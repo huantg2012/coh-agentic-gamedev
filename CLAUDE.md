@@ -7,7 +7,7 @@
 - **Agent 定义**：`.claude/agents/*` 与 `.cursor/agents/*`（ideation / director / design / code / art / qa；两份**正文**必须逐字一致，frontmatter 的 `model` 按运行时取值）
 - **约束与参考文档**：`guides/**`、本文件（`CLAUDE.md`）中的框架规则
 - **文档模板**：`docs/**/_template-*.md`（agent 据此生成具体游戏的活文档）
-- **项目 skill**：`.cursor/skills/`（HOW；自定义 agent 不会自动加载，必须显式 Read）
+- **项目 skill**：`.agents/skills/`（可移植正文）及 `.codex/skills/`、`.cursor/skills/` 镜像（HOW；自定义 agent 必须显式 Read）；`game-state` 可单独复制使用，不依赖这六个角色
 - **可复用工具**：`tools/art-pipeline/`（构建期美术资源后处理与机器验收，自包含、可独立运行）
 - **用户入口**：`START-HERE.md`
 - **Cursor 钩子**：`AGENTS.md` + `.cursor/rules/*.mdc`（alwaysApply；正文仍是本文件）
@@ -34,7 +34,7 @@
 2. **搜索**：Grep 以下范围查找所有引用：
    - `.claude/agents/*.md`
    - `.cursor/agents/*.md`
-   - `.cursor/skills/**`
+   - `.agents/skills/**`、`.codex/skills/**`、`.cursor/skills/**`
    - `docs/**/*.md`
    - `guides/**`
    - `START-HERE.md`
@@ -54,7 +54,7 @@
 ```
 .claude/agents/*.md 与 .cursor/agents/*.md = AI 的执行标准（最高权威；两份正文逐字一致，
                                             frontmatter 仅 model 允许按运行时差异）
-.cursor/skills/                          = HOW（自定义 agent 必须显式 Read）
+.agents/skills/ 及运行时镜像              = HOW（自定义 agent 必须显式 Read）
 CLAUDE.md                                = 项目执行标准正文（阶段、硬约束、路由）
 AGENTS.md                                = Cursor 侧钩子（指向 CLAUDE.md + 硬约束摘要，不复制全文）
 START-HERE.md                            = 人的操作入口
@@ -71,7 +71,10 @@ guides/*.md                              = 人的参考资料（设计原理记�
 .claude/agents/ 与 .cursor/agents/ → ideation, director, design, code, art, qa（两份正文一致）
 .cursor/skills/        → 项目 skill（自定义 agent 须显式 Read）
                          ├── in-game-ux/        → in-game UI 的 HOW（开工闸门 + 写完自检）
-                         └── pixel-art-schools/ → 像素风格六轴坐标与被锁死的技术栈
+                         ├── pixel-art-schools/ → 像素风格六轴坐标与被锁死的技术栈
+                         └── game-state/       → 全游戏现状索引、证据、影响检查与按需浏览图
+.agents/skills/        → 可移植技能正文（game-state 可独立使用）
+.codex/skills/         → Codex 运行时技能镜像
 guides/                → 人的参考手册（00-overview ~ 15-explore-vs-iterate, 98-field-notes, 99-review）
 docs/**/_template-*.md → 游戏活文档的模板（实例在游戏分支开发时生成）
 tools/art-pipeline/    → 构建期美术资源后处理与机器验收工具（自包含）
@@ -93,7 +96,8 @@ docs/
 ├── audio-direction.md     ← 音频方向
 ├── specs/system-*.md      ← 系统规则 + schema
 ├── content/*.md           ← 内容条目（物品/敌人/技能/关卡/进度曲线）
-├── progress/              ← 进度管理（roadmap/current-slice/decisions-log）
+├── game-state/            ← 当前全貌：文本源、证据、派生 INDEX.md；atlas.html 按需生成
+├── progress/              ← 进度管理（roadmap/current-slice 或 current-iteration/decisions-log）
 ├── tasks/                 ← Task Briefs（per-Slice 文件：slice-01.md, slice-02.md...）
 ├── qa/                    ← 验收报告
 └── art/                   ← 资产规格 + 生成 prompt 记录
@@ -160,7 +164,18 @@ Slice-based iterative development：
 ### 分级加载协议（L0/L1/L2）
 - 每个 spec 的 frontmatter 必含 `interfaces-with`（声明依赖）和 `exposes`（声明对外输出）
 - 正文首行必须是 TL;DR（1-2 句系统摘要）
-- Agent 加载顺序：L0 读 CLAUDE.md → L1 Grep frontmatter 判断相关性 → L2 读完整 spec
+- Agent 加载顺序：L0 读 CLAUDE.md 路由 + `docs/game-state/INDEX.md` 全貌 + 当前工作指针 → L1 按 feature ID / 依赖定位，再读 spec frontmatter → L2 读相关正文与实现/验证证据
+
+## 游戏现状与长期记忆（所有 Agent 遵守）
+
+- **入口只管路由与约束**：本文件不再维护游戏系统全景、内容数量或累计进度。当前工作读 `docs/progress/current-iteration.md`（采用迭代制时）或 `current-slice.md`，路线读 `roadmap.md`。游戏分支若残留旧“当前阶段”长段，只作历史，不能覆盖这些活入口。
+- **先读全貌，再读局部**：`docs/game-state/INDEX.md` 是文本源生成的快捷索引；权威流程与字段约定在 `.agents/skills/game-state/SKILL.md` → `references/protocol.md`。涉及游戏状态的建立、查询、变更与收口时显式 Read；运行时可使用同内容镜像。索引不复制 spec、策划表或 QA 报告。
+- **三个事实分开**：设计意图、实现接入（`unknown/design/dev/production/retired`）、验证证据分别记录；工作状态（`active/paused/settled`）另列。文件存在、构建通过、指纹一致均不证明玩家可用，`production` 也不表示体验获人认可。
+- **任务绑定能力**：开工声明受影响的 feature ID，读取其依赖/有效约束；收尾更新所辖文本源、实际入口、证据与未知项，由 Director 汇总校验。共享系统变动检查下游证据是否仍适用；不静默删除挂起项或提升验证等级。
+- **渐进接入**：旧项目没有索引时，先按 skill 建覆盖全游戏的分类骨架，未核实项显式记为未知；当前任务只核实相关分支。紧急修复可先记录 feature ID / 待补项，再随该修复收口，不要求先全游戏考古。
+- **人读视图按需生成**：文本源日常增量维护，`INDEX.md` 随源刷新；`atlas.html` 由同一工具按需生成，不手改派生视图。快照/`baseline` 只记录文件指纹，不刷新验证结果或把旧证据变新。
+
+独立使用、迁移及刷新方式见 `guides/12-project-state.md`。框架角色负责分工；离开本框架，一个 Agent 可依次承担相同步骤。
 
 ---
 

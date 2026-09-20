@@ -1,6 +1,6 @@
 # Cursor / 通用 Agent 入口
 
-**项目执行标准的唯一正文是 `CLAUDE.md`。** 本文件是 Cursor 侧钩子，不复制那份全文。开工先读 `CLAUDE.md`（阶段、硬约束、路由），细节按 L1/L2 再读 spec。
+**项目执行标准的唯一正文是 `CLAUDE.md`。** 本文件是 Cursor 侧钩子，不复制那份全文。开工先读 `CLAUDE.md`（硬约束、路由），再读 `docs/game-state/INDEX.md`（全貌）与当前工作指针，细节按 L1/L2 加载。
 
 自定义 agent 定义：`.cursor/agents/`（与 `.claude/agents/` 正文逐字一致，仅 `model` 可不同）。人的操作入口：`START-HERE.md`。
 
@@ -13,5 +13,6 @@
 5. **探索策略按"一次评估要多久"选，不按任务重不重要**（宽抽窄迭）。抽卡（并行低保真候选 + 人挑）破框；迭代守方向。**写不出可否证的验收句 = 还在找方向 = 该抽，不该进正式迭代**（唯一转折判据）。先验偏斜维度（in-game UI 首当其冲）必须先钉具名参考 + 禁令再采样，否则得到同一个错答案的 N 份副本。数值/经济/系统组合禁止开并行候选。有效结果当场落成耐用件（数值+推导 / 禁令 / 参考锚点），否则这轮作废。**禁止 agent 自评"抽中了 / 已收敛"**；无判据的维度不许用 loop 假装验证过。
 6. **框架内路由不用 Cursor Auto**；按具名 agent 派发。模型档位见 `CLAUDE.md`。
 7. 改 agent 定义后跑 `node tools/agent-parity/check.mjs`。
+8. **游戏现状不靠聊天记忆**：遵守 `.agents/skills/game-state/SKILL.md` 与其 `references/protocol.md`；任务绑定 feature ID，增量更新文本源和证据。接入、工作状态、验证分开；文件存在/构建通过不等于玩家可用。无索引的旧项目按需初始化，不阻塞无关工作。
 
-游戏分支的进度以该分支 `CLAUDE.md`「当前阶段」和 `docs/progress/roadmap.md` 为准。
+游戏全貌读 `docs/game-state/INDEX.md`；当前工作读 `docs/progress/current-iteration.md`（若采用迭代制）或 `current-slice.md`，进度与路线以对应活文件和 `roadmap.md` 为准。旧入口的长进度段只作历史参考。
