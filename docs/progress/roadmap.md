@@ -9,6 +9,8 @@ note: DEC-221同化/疗愈已接入，限定QA通过、长期平衡待验；Godo
 
 # Roadmap
 
+**最新美术设计（F054/F039）：** 2026-10-24 DEC-229补全同化控制美术：六族主形/负形/承重与连续混合、角色全身立绘、五件装备图标/地上物/详情立绘及挂载；品质与功能级分离，效果数值未改。四项质量分别裁决，旧画法不作上限。B0-art按六族灰材→两件动态首件与立绘/一件装备→扩产推进；仅设计与静态复核，新资产/性能/美术人审未通过，正式游戏未变。 [身体设计](../art/assimilation-appearance-study.md#six-family-body-design) · [装备设计](../art/contaminant-item-icons.md#assimilation-control-equipment-art) · [首件计划](../tasks/assimilation-control-2026-10-23.md)。
+
 **最新设计任务（F054，同化控制）：** 2026-10-24 F054成长/装备八项反馈已写回候选设计：五条三级永久能力、自主分支投资、临时装备无学习许可；引纳可选已自然接触家族且不强制P100，定向疗愈低强度起步，异源减轻仅作用惩罚幅度。主spec/CSV/任务与复审一致；500多源算术、22情境及18递推假设限定通过。DEC-228将星盘式成长登记为后续独立方向，本轮不制作星盘。正式仍persistent-v1，数值/费用/供给/图标与长期体验待验；DEC-227不做旧档兼容，B1尚未启动。 [设计正文](../specs/system-assimilation-healing.md#six-family-control-design) · [分批计划](../tasks/assimilation-control-2026-10-23.md) · [设计审查](../qa/assimilation-control-design-2026-10-23.md)。此前局部打磨/长期验证保留，不据此扩108世界或关闭终局设计。
 
 **后续成长方向（DEC-228）：** 将现有线性成长改造为星盘式成长，另行审查节点关系、投资路径与界面。当前保留22步路线，只先接独立同化分支及稳定节点数据；不把星盘混入本轮实施范围。

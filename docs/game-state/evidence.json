@@ -11915,5 +11915,44 @@
         "role": "data"
       }
     ]
+  },
+  {
+    "id": "COH-E300",
+    "kind": "source",
+    "result": "partial",
+    "date": "2026-10-24",
+    "revision": "b7676c70",
+    "scope": "F054/F039/F023美术设计补全及独立文档复核；六族形体/连续混合、两类立绘、五件装备与四项质量要求，CSV仅名字/美术意图更正，机制数据保持。",
+    "limitations": "仅设计文本与已有两张静帧参考，不是新模型、图标、立绘或动态成品；未实机/浏览器操作，性能与用户美术未验。正式persistent-v1与三世界开放范围不变。",
+    "sources": [
+      {
+        "path": "docs/art-direction.md",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/assimilation-appearance-study.md",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/contaminant-item-icons.md",
+        "role": "art"
+      },
+      {
+        "path": "docs/tasks/assimilation-control-2026-10-23.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/assimilation-control-design-2026-10-23.md",
+        "role": "doc"
+      },
+      {
+        "path": "data/assimilation-control-content-proposal.csv",
+        "role": "data"
+      },
+      {
+        "path": "docs/specs/system-assimilation-healing.md",
+        "role": "spec"
+      }
+    ]
   }
 ]
