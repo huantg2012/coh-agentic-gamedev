@@ -2,10 +2,18 @@
 status: ACTIVE
 created-by: art agent
 created-date: 2026-07-22
-last-modified: 2026-08-20
+last-modified: 2026-10-24
 ---
 
 # 资产规格
+
+## 同化控制新增资产登记（设计候选，COH-F054/039/023）
+
+以下为2026-10-24候选，不覆盖旧目录的已实现状态。历史32px人物规格不能作为本批角色造型的上限。
+
+- 六族角色模型、混合、功能锚点、动作、同源全身立绘和独立性能预算：[身体美术正文](assimilation-appearance-study.md#six-family-body-design)。世界局部画布以64×80为工程起点，立绘首件160×224；实际游玩尺度与碰撞不随画布扩大。
+- 三类五件控制装备：24×24图标、32×32地上物、64×64详情立绘；同item跨品质同图，未知外壳不泄露身份。构造、挂载和分批数量：[物件美术正文](contaminant-item-icons.md#assimilation-control-equipment-art)。
+- 源稿/导出/消费版本保持同一身份，当前没有这批新资产或正式加载入口。按B0-art首件通过后再定生产清单，不能以文档登记冒称资产齐备。
 
 ## 命名规范
 

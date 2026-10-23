@@ -14,8 +14,8 @@ learn_anchor_3,technique,anchor,3,锚定运用 3,learn_anchor_2,已学会前一�
 learn_bridge_1,technique,bridge,1,双族接合 1,,两族成功归返且同化历史峰值>=30,12,none,0,bridge_efficiency,0.1,conversion_ratio,,proposal
 learn_bridge_2,technique,bridge,2,双族接合 2,learn_bridge_1,已学会前一级,18,none,0,bridge_efficiency,0.2,conversion_ratio,,proposal
 learn_bridge_3,technique,bridge,3,双族接合 3,learn_bridge_2,已学会前一级,26,none,0,bridge_efficiency,0.3,conversion_ratio,,proposal
-control_lining,equipment,,0,旧银护符,,既有污染物获取及供奉成熟链；无学习许可,0,passive,3,foreign_penalty_relief,0.15,penalty_reduction_ratio,磨损银坠与深色裂缝；完整吊坠剪影,proposal
-control_lining_fine,equipment,,0,旧银护符·优良,,既有污染物获取及供奉成熟链；无学习许可,0,passive,3,foreign_penalty_relief,0.2,penalty_reduction_ratio,同一银坠剪影；修补边缘区分品质,proposal
-control_lining_rare,equipment,,0,旧银护符·珍稀,,既有污染物获取及供奉成熟链；无学习许可,0,passive,3,foreign_penalty_relief,0.25,penalty_reduction_ratio,同一银坠剪影；清晰裂缝与铆补区分品质,proposal
-control_staple,equipment,,0,铁扣护腕,,既有污染物获取及供奉成熟链；无学习许可,0,passive,3,anchor_one_family,10,percentage_points,旧皮革护腕上横跨一枚粗铁扣；宽实外轮廓,proposal
-control_graft,equipment,,0,双生指环,,既有污染物获取及供奉成熟链；无学习许可,0,passive,2,bridge_efficiency,0.2,conversion_ratio,两枚相扣的异质戒环；中央负形清晰,proposal
+control_lining,equipment,,0,旧银护符,,既有污染物获取及供奉成熟链；无学习许可,0,passive,3,foreign_penalty_relief,0.15,penalty_reduction_ratio,窄银框与乌暗内片错开；偏心吊耳及侧隙,proposal
+control_lining_fine,equipment,,0,双层银牌,,既有污染物获取及供奉成熟链；无学习许可,0,passive,3,foreign_penalty_relief,0.2,penalty_reduction_ratio,双牌偏轴错位；双层断面及分叉下沿,proposal
+control_lining_rare,equipment,,0,护心银匣,,既有污染物获取及供奉成熟链；无学习许可,0,passive,3,foreign_penalty_relief,0.25,penalty_reduction_ratio,闭合扁匣与内折回边；狭口内露异物,proposal
+control_staple,equipment,,0,铁扣护腕,,既有污染物获取及供奉成熟链；无学习许可,0,passive,3,anchor_one_family,10,percentage_points,C形厚皮圈与横向咬合铁扣；接触处组织受约束,proposal
+control_graft,equipment,,0,双生指环,,既有污染物获取及供奉成熟链；无学习许可,0,passive,2,bridge_efficiency,0.2,conversion_ratio,异质厚环与开口扁环偏心套接；两个不等负形,proposal
