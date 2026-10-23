@@ -32,3 +32,4 @@ active_uptake_hold_seconds,1.5,seconds,proposal
 control_exemption_fine,14,percentage_points,proposal
 control_exemption_rare,20,percentage_points,proposal
 active_uptake_pollution_target,100,percentage_points,proposal
+directed_departures_per_random,3,committed_departures,proposal
