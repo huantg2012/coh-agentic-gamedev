@@ -1,10 +1,21 @@
-id,kind,name,requirement,cost_kindling,slot,uses,effect,value,status
-learn_uptake,technique,引纳,真实归返且曾满污染,4,none,0,uptake,2,proposal
-learn_targeted,technique,定向疗愈,两族成功归返且同化历史峰值>=15,6,none,0,heal_target,10,proposal
-learn_anchor,technique,锚定运用,两族成功归返且同化历史峰值>=30,12,none,0,unlock_anchor,20,proposal
-learn_bridge,technique,双族接合,三族成功归返且同化历史峰值>=45,18,none,0,unlock_bridge,0.5,proposal
-control_lining,equipment,隔相衬,既有供奉成熟链,0,passive,3,foreign_exemption,8,proposal
-control_lining_fine,equipment,隔相衬·优良,既有供奉成熟链,0,passive,3,foreign_exemption,14,proposal
-control_lining_rare,equipment,隔相衬·珍稀,既有供奉成熟链,0,passive,3,foreign_exemption,20,proposal
-control_staple,equipment,缝界扣,锚定技术及既有供奉成熟链,0,passive,3,anchor_one_family,20,proposal
-control_graft,equipment,双纹接骨片,接合技术及两族各>=15及既有供奉成熟链,0,passive,2,bridge_min_component,0.5,proposal
+id,kind,track,rank,name,prev_id,requirement,cost_kindling,slot,uses,effect,value,unit,icon_intent,status
+learn_healing_1,technique,healing,1,疗愈增效 1,,真实成功归返一次,4,none,0,broad_healing_bonus,3,percentage_points_per_cycle,,proposal
+learn_healing_2,technique,healing,2,疗愈增效 2,learn_healing_1,已学会前一级,8,none,0,broad_healing_bonus,6,percentage_points_per_cycle,,proposal
+learn_healing_3,technique,healing,3,疗愈增效 3,learn_healing_2,已学会前一级,14,none,0,broad_healing_bonus,9,percentage_points_per_cycle,,proposal
+learn_targeted_1,technique,targeted,1,定向疗愈 1,,真实成功归返一次且同化历史峰值>=5,6,none,0,targeted_healing_efficiency,0.2,ratio_of_broad_healing,,proposal
+learn_targeted_2,technique,targeted,2,定向疗愈 2,learn_targeted_1,已学会前一级,10,none,0,targeted_healing_efficiency,0.25,ratio_of_broad_healing,,proposal
+learn_targeted_3,technique,targeted,3,定向疗愈 3,learn_targeted_2,已学会前一级,16,none,0,targeted_healing_efficiency,0.3,ratio_of_broad_healing,,proposal
+learn_uptake_1,technique,uptake,1,引纳 1,,真实成功归返一次且曾由自然暴露获得家族同化,4,none,0,uptake_redirect,0.15,incoming_share,,proposal
+learn_uptake_2,technique,uptake,2,引纳 2,learn_uptake_1,已学会前一级,8,none,0,uptake_redirect,0.3,incoming_share,,proposal
+learn_uptake_3,technique,uptake,3,引纳 3,learn_uptake_2,已学会前一级,14,none,0,uptake_redirect,0.45,incoming_share,,proposal
+learn_anchor_1,technique,anchor,1,锚定运用 1,,两族成功归返且同化历史峰值>=15,8,none,0,anchor_one_family,5,percentage_points,,proposal
+learn_anchor_2,technique,anchor,2,锚定运用 2,learn_anchor_1,已学会前一级,12,none,0,anchor_one_family,10,percentage_points,,proposal
+learn_anchor_3,technique,anchor,3,锚定运用 3,learn_anchor_2,已学会前一级,18,none,0,anchor_one_family,15,percentage_points,,proposal
+learn_bridge_1,technique,bridge,1,双族接合 1,,两族成功归返且同化历史峰值>=30,12,none,0,bridge_efficiency,0.1,conversion_ratio,,proposal
+learn_bridge_2,technique,bridge,2,双族接合 2,learn_bridge_1,已学会前一级,18,none,0,bridge_efficiency,0.2,conversion_ratio,,proposal
+learn_bridge_3,technique,bridge,3,双族接合 3,learn_bridge_2,已学会前一级,26,none,0,bridge_efficiency,0.3,conversion_ratio,,proposal
+control_lining,equipment,,0,旧银护符,,既有污染物获取及供奉成熟链；无学习许可,0,passive,3,foreign_penalty_relief,0.15,penalty_reduction_ratio,磨损银坠与深色裂缝；完整吊坠剪影,proposal
+control_lining_fine,equipment,,0,旧银护符·优良,,既有污染物获取及供奉成熟链；无学习许可,0,passive,3,foreign_penalty_relief,0.2,penalty_reduction_ratio,同一银坠剪影；修补边缘区分品质,proposal
+control_lining_rare,equipment,,0,旧银护符·珍稀,,既有污染物获取及供奉成熟链；无学习许可,0,passive,3,foreign_penalty_relief,0.25,penalty_reduction_ratio,同一银坠剪影；清晰裂缝与铆补区分品质,proposal
+control_staple,equipment,,0,铁扣护腕,,既有污染物获取及供奉成熟链；无学习许可,0,passive,3,anchor_one_family,10,percentage_points,旧皮革护腕上横跨一枚粗铁扣；宽实外轮廓,proposal
+control_graft,equipment,,0,双生指环,,既有污染物获取及供奉成熟链；无学习许可,0,passive,2,bridge_efficiency,0.2,conversion_ratio,两枚相扣的异质戒环；中央负形清晰,proposal
