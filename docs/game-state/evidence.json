@@ -11792,5 +11792,28 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E295",
+    "kind": "automated",
+    "result": "partial",
+    "date": "2026-10-23",
+    "revision": "a25721bc",
+    "scope": "2026-10-23六家族同化控制已完成候选设计与独立审查，未实施：六维质量守恒、同源收益/异源代价、有限主动引纳、20pp锚定、负担豁免、受限双族桥接、定向疗愈、角色非人形组织与有界更新路线。候选数值单列CSV，正式persistent-v1保持。路线预告/两家族择一已向用户征询，尚未裁决；B1从纯规则/冻结状态/迁移开始。500算术夹具不代表游戏平衡或体验通过。",
+    "limitations": "设计算术脚本，非运行时代码测试；成长序列假设4分钟满污染与0/1/3引纳点，没有实机、自然经济或新美术证据。",
+    "sources": [
+      {
+        "path": "docs/qa/assimilation-control-design-2026-10-23.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-control-design-2026-10-23/checks.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-control-design-2026-10-23/evaluate.py",
+        "role": "test"
+      }
+    ]
   }
 ]
