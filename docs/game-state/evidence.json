@@ -11977,5 +11977,32 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E302",
+    "kind": "source",
+    "result": "partial",
+    "date": "2026-10-24",
+    "revision": "f59cce8d",
+    "scope": "B0-art.1六族A100静态真实几何及灰材/剪影/尺度展板交付；有限几何、近地实体、画布裁切、锚点和15组剪影检查通过，ES2020类型与离线导出通过。独立审图后修正膜/胶/颗粒主形，复看可交用户比较。",
+    "limitations": "仅静态构型，用户艺术终审待定；未做动画、六维连续混合、最终材料/立绘或运行时功能性能验证。凝胶静态仍可能读成俯身的人，动作须验证体积转移。未实机试玩或接入游戏，未启动B1、未解锁世界。",
+    "sources": [
+      {
+        "path": "docs/qa/assimilation-gray-bodies-2026-10-24.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/assimilation-gray-bodies/model.ts",
+        "role": "art"
+      },
+      {
+        "path": "tools/assimilation-gray-bodies/export.mjs",
+        "role": "code"
+      },
+      {
+        "path": "docs/art/previews/assimilation-gray-bodies/manifest.json",
+        "role": "test"
+      }
+    ]
   }
 ]

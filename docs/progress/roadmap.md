@@ -9,7 +9,7 @@ note: DEC-221同化/疗愈已接入，限定QA通过、长期平衡待验；Godo
 
 # Roadmap
 
-**同化控制交接已就绪：** 2026-10-24设计与开发计划交接复核完成：下一批明确为B0-art.1六族A100灰材各一姿态；B2/B3未接学习入口时仅用隔离夹具，B4b统一负责装备供给/品质寿命，B6正式切换依赖B5b三开放家族表现及相应UX。当前可开始有界实施，无用户信息缺口；本轮未制作资产或启动B1。 [执行入口](../tasks/assimilation-control-2026-10-23.md#implementation-readiness)。
+**同化控制开发首批已交付：** 2026-10-24 B0-art.1六族纯源A100灰材模型与静态展板已交付待人审，含游戏等效尺度、去配件剪影、法线/深度及功能锚点。一次独立审图后修正膜/胶/颗粒轮廓和承重；几何导出及ES2020类型检查通过。凝胶的流体承重须在后续动作中证明。没有实机试玩、生产接入或B1规则实现；下一小批B0-art.2先吸收构型反馈。 [静态展板](../art/previews/assimilation-gray-bodies/index.html) · [本批QA](../qa/assimilation-gray-bodies-2026-10-24.md) · [分批计划](../tasks/assimilation-control-2026-10-23.md)。
 
 **最新美术设计（F054/F039）：** 2026-10-24 DEC-229补全同化控制美术：六族主形/负形/承重与连续混合、角色全身立绘、五件装备图标/地上物/详情立绘及挂载；品质与功能级分离，效果数值未改。四项质量分别裁决，旧画法不作上限。B0-art按六族灰材→两件动态首件与立绘/一件装备→扩产推进；仅设计与静态复核，新资产/性能/美术人审未通过，正式游戏未变。 [身体设计](../art/assimilation-appearance-study.md#six-family-body-design) · [装备设计](../art/contaminant-item-icons.md#assimilation-control-equipment-art) · [首件计划](../tasks/assimilation-control-2026-10-23.md)。
 
