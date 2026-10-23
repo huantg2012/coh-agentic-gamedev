@@ -7,7 +7,7 @@ P = {r['key']:float(r['value']) for r in csv.DictReader((ROOT/'data/assimilation
 F = ['folded-slab','fibre-knot','broken-shell','granular-ridge','membrane-rim','gel-flow']
 def context(a,c,bridge=None,exemption=0):
     h=a[c]
-    if bridge and c in bridge and min(a[i] for i in bridge)>=P['bridge_min_component']:
+    if bridge and c in bridge:  # bridge is a previously admitted departure configuration
         other=next(i for i in bridge if i!=c)
         h += P['control_bridge']*min(a[c],a[other])
     h/=100; e=max(0,sum(a)/100-h-exemption/100)
@@ -37,7 +37,7 @@ for label,a,c,pair,exc in [
  ('foreign60_lining',[0,60,0,0,0,0],0,None,8),('foreign60_rare_lining',[0,60,0,0,0,0],0,None,20)]:
     rows.append({'scenario':label,**{k:round(v,6) for k,v in context(a,c,pair,exc).items()}})
 with (OUT/'scenarios.csv').open('w') as f:
-    w=csv.DictWriter(f,fieldnames=rows[0].keys());w.writeheader();w.writerows(rows)
+    w=csv.DictWriter(f,fieldnames=rows[0].keys(),lineterminator='\n');w.writeheader();w.writerows(rows)
 progress=[]
 for grade in ['low','medium','severe']:
  for resistance in [1,.32]:
@@ -50,7 +50,7 @@ for grade in ['low','medium','severe']:
       gain_below_cap=round(gain,4),sorties_to_30=math.ceil(30/gain),
       replacement_at_cap=round(replace,4),sorties_to_replace60=math.ceil(60/replace)))
 with (OUT/'progression.csv').open('w') as f:
- w=csv.DictWriter(f,fieldnames=progress[0].keys());w.writeheader();w.writerows(progress)
+ w=csv.DictWriter(f,fieldnames=progress[0].keys(),lineterminator='\n');w.writeheader();w.writerows(progress)
 rng=random.Random(20261023)
 for i in range(500):
  a=[rng.random() for _ in range(6)]; total=rng.uniform(0,100);a=[v/sum(a)*total for v in a]
@@ -64,6 +64,7 @@ for i in range(500):
 # Foreign mass cannot manufacture adaptation where the paired local mass is absent.
 assert context([100,0,0,0,0,0],1,(0,1))['compatible']==0
 assert context([50,50,0,0,0,0],0,(0,1))['compatible']==75
+assert abs(context([50,14.99,0,0,0,0],0,(0,1))['compatible']-57.495)<1e-8
 assert add([100,0,0,0,0,0],0,2,True)==[100,0,0,0,0,0]
 # Fractional yield and checkpoint arithmetic: 5 small pieces at max affinity -> +1.
 carry=0; extra=0
