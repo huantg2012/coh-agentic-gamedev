@@ -69,7 +69,7 @@ function foldedSlab(m: Model): Omit<SocketSet, 'toolTip' | 'forward'> {
   loft(m, [node(.03, .72, .06, .20, .22), node(.14, .86, .16, .36, .29), node(.17, 1.00, .20, .32, .31)], 6, .12);
   tube(m, [n(-.10, .54, -.08, .10), n(-.05, 1.28, -.14, .12)], 6);
   loft(m, [node(-.07, 1.10, -.04, .24, .24), node(-.17, 1.28, -.07, .34, .27), node(-.12, 1.42, -.06, .28, .22)], 6, .05);
-  loft(m, [node(-.12, 1.43, -.07, .16, .15), node(-.01, 1.54, .00, .19, .15), node(.02, 1.61, -.02, .12, .10)], 6);
+  loft(m, [node(-.12, 1.39, -.07, .16, .15), node(-.01, 1.54, .00, .19, .15), node(.02, 1.61, -.02, .12, .10)], 6);
   tube(m, [n(.22, .91, .24, .1), n(.23, .84, .39, .075)]);
   return { feet, lamp: [-.21, 1.27, .19], grip: [.23, .84, .39], pack: [-.1, .9, -.26] };
 }
@@ -129,15 +129,15 @@ function brokenShell(m: Model): Omit<SocketSet, 'toolTip' | 'forward'> {
 }
 
 function granularRidge(m: Model): Omit<SocketSet, 'toolTip' | 'forward'> {
-  const feet = [foot(m, -.20, -.13, .36, .35), foot(m, .23, .23, .29, .32)];
-  // Unequal compacted masses intersect along narrow compression valleys.
-  loft(m, [node(-.12, .08, -.03, .29, .26), node(-.21, .28, -.08, .38, .31), node(-.17, .61, -.09, .37, .30), node(-.11, .86, -.08, .26, .22), node(-.05, 1.01, -.07, .12, .12)], 9, .3);
-  loft(m, [node(.24, .07, .23, .12, .15), node(.30, .23, .27, .24, .24), node(.27, .46, .23, .23, .21), node(.20, .67, .16, .14, .15)], 7, .05);
-  loft(m, [node(-.10, .70, -.07, .14, .14), node(.07, .91, -.11, .24, .22), node(.12, 1.14, -.10, .20, .16), node(.09, 1.29, -.11, .09, .10)], 7, .3);
-  tube(m, [n(.12, .65, .12, .13), n(.20, .67, .33, .11), n(.28, .61, .44, .08)], 6);
-  // Short dragged back mass remains attached; no particle cloud supplies shape.
-  loft(m, [node(-.28, .07, -.29, .13, .12), node(-.31, .20, -.32, .19, .17), node(-.26, .41, -.25, .14, .14)], 6);
-  return { feet, lamp: [.10, 1.12, .09], grip: [.28, .61, .44], pack: [-.33, .72, -.25] };
+  const feet: V3[] = [[-.23, 0, -.04], [.31, 0, .08]];
+  // Weight reaches broad ground-contact faces; the masses are the supports.
+  loft(m, [node(-.23, 0, -.04, .23, .22), node(-.28, .15, -.06, .34, .29), node(-.25, .40, -.10, .36, .29), node(-.17, .67, -.08, .29, .24), node(-.11, .82, -.07, .13, .12)], 8, .3);
+  loft(m, [node(.31, 0, .08, .20, .20), node(.35, .16, .09, .25, .24), node(.28, .38, .08, .26, .23), node(.16, .54, .06, .14, .16)], 7, .05);
+  loft(m, [node(-.12, .50, -.06, .17, .17), node(.03, .75, -.11, .24, .23), node(.09, .98, -.10, .19, .17), node(.04, 1.11, -.12, .08, .10)], 7, .3);
+  tube(m, [n(.15, .52, .08, .13), n(.31, .48, .24, .11), n(.39, .48, .36, .08)], 6);
+  // A short rear compression lobe grows into, rather than hangs off, the core.
+  loft(m, [node(-.40, .02, -.22, .14, .13), node(-.43, .15, -.24, .18, .17), node(-.33, .35, -.20, .17, .16)], 6);
+  return { feet, lamp: [.06, .94, .11], grip: [.39, .48, .36], pack: [-.36, .56, -.25] };
 }
 
 /** A folded thick surface with its reverse and all boundary returns. */
@@ -159,35 +159,37 @@ function membrane(m: Model, rows: V3[][], thickness: number): void {
 }
 
 function membraneRim(m: Model): Omit<SocketSet, 'toolTip' | 'forward'> {
-  const feet = [foot(m, -.23, -.1, .22, .26), foot(m, .19, .17, .23, .27)];
-  tube(m, [n(-.23, .14, -.1, .10), n(-.30, .63, -.08, .12), n(-.15, 1.3, -.04, .10)]);
-  tube(m, [n(.19, .14, .17, .1), n(.28, .59, .22, .11), n(.22, 1.04, .15, .09)]);
-  // Broad, thick returned folds; endpoints enter support knots.
+  const feet = [foot(m, -.24, -.04, .25, .27), foot(m, .31, .05, .24, .28)];
+  tube(m, [n(-.24, .14, -.04, .11), n(-.38, .57, -.02, .11), n(-.30, 1.22, .02, .11)]);
+  tube(m, [n(.31, .14, .05, .11), n(.35, .46, .08, .13), n(.12, .70, .12, .11)]);
+  // A wide returned pocket with a deep side bite. The lower fold carries
+  // weight to the front knot; the upper lobe curls left instead of hanging.
   membrane(m, [
-    [[-.25, .25, -.08], [-.07, .34, -.20], [.20, .22, .12]],
-    [[-.39, .69, .05], [-.12, .66, -.18], [.28, .59, .22]],
-    [[-.33, 1.13, .08], [-.08, 1.05, -.17], [.14, .97, .11]],
-    [[-.15, 1.46, -.01], [.03, 1.32, -.16], [.08, 1.13, .06]],
+    [[-.25, .22, -.05], [.02, .24, -.15], [.34, .23, .10]],
+    [[-.46, .55, .05], [-.08, .51, -.16], [.50, .51, .12]],
+    [[-.40, .91, .04], [-.12, .83, -.18], [.05, .76, .10]],
+    [[-.48, 1.26, -.01], [-.25, 1.30, -.12], [-.02, 1.13, .07]],
   ], .065);
   membrane(m, [
-    [[-.10, .45, .17], [.10, .38, .29], [.26, .58, .24]],
-    [[-.19, .79, .25], [-.01, .63, .34], [.31, .85, .19]],
-    [[-.10, 1.10, .26], [.02, .85, .36], [.23, 1.15, .15]],
-    [[-.16, 1.38, .09], [-.04, 1.27, .24], [.11, 1.44, .02]],
+    [[-.20, .30, .15], [.08, .24, .27], [.35, .32, .17]],
+    [[-.40, .62, .23], [-.06, .46, .35], [.49, .53, .17]],
+    [[-.30, .90, .25], [-.18, .71, .34], [.06, .77, .14]],
+    [[-.46, 1.25, .06], [-.22, 1.10, .27], [-.02, 1.12, .07]],
   ], .075);
-  tube(m, [n(.26, .60, .24, .11), n(.24, .66, .43, .075)]);
-  return { feet, lamp: [-.17, 1.28, .16], grip: [.24, .66, .43], pack: [-.30, .83, -.17] };
+  tube(m, [n(.35, .46, .10, .12), n(.40, .51, .36, .08)]);
+  return { feet, lamp: [-.31, 1.14, .13], grip: [.40, .51, .36], pack: [-.37, .75, -.17] };
 }
 
 function gelFlow(m: Model): Omit<SocketSet, 'toolTip' | 'forward'> {
-  const feet = [foot(m, -.19, -.13, .33, .33), foot(m, .22, .24, .23, .30)];
-  // The main volume leans backward and then pours forward through a thick neck.
-  loft(m, [node(-.19, .03, -.12, .17, .17), node(-.19, .16, -.13, .27, .26), node(-.20, .40, -.17, .32, .28), node(-.24, .75, -.19, .29, .28), node(-.17, 1.07, -.12, .28, .28), node(-.04, 1.27, -.04, .19, .23), node(.02, 1.36, .00, .08, .11)], 12, .1);
-  tube(m, [n(-.11, .98, -.06, .22, .20), n(.17, .90, .04, .20, .19), n(.30, .62, .17, .16, .17), n(.22, .18, .24, .12, .14)], 10);
-  // The short bridge is continuous with both masses. Its underside is open.
-  tube(m, [n(-.22, .64, -.05, .11), n(-.07, .53, .13, .11), n(.21, .57, .22, .10)], 9);
-  tube(m, [n(.25, .74, .17, .13), n(.25, .71, .43, .09)], 9);
-  return { feet, lamp: [-.06, 1.17, .19], grip: [.25, .71, .43], pack: [-.35, .80, -.32] };
+  const feet = [foot(m, -.28, -.06, .38, .35), foot(m, .38, .08, .26, .31)];
+  // Low forward support and a backward swollen mass read across the frame,
+  // not only in depth. The neck is a continuous load-bearing pour.
+  loft(m, [node(-.28, .03, -.06, .20, .18), node(-.30, .16, -.08, .27, .26), node(-.31, .39, -.11, .30, .29), node(-.29, .67, -.12, .28, .28), node(-.20, .92, -.08, .24, .25), node(-.10, 1.08, -.02, .14, .18), node(-.06, 1.13, .00, .06, .08)], 12, .1);
+  tube(m, [n(-.20, .85, -.05, .20, .19), n(.10, .73, .01, .18, .20), n(.34, .43, .06, .15, .17), n(.38, .16, .08, .13, .14)], 10);
+  // Side bridge leaves a short open underside, with a descending asymmetrical arch.
+  tube(m, [n(-.21, .58, .03, .10), n(.01, .56, .16, .10), n(.29, .42, .14, .10)], 9);
+  tube(m, [n(.32, .47, .08, .13), n(.42, .48, .32, .09)], 9);
+  return { feet, lamp: [-.15, .95, .15], grip: [.42, .48, .32], pack: [-.42, .62, -.22] };
 }
 
 const designs: Record<GrayFamily, Design> = {

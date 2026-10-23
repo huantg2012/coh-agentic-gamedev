@@ -1,5 +1,5 @@
 ---
-status: IN-PROGRESS / OFFLINE-ART / NOT-INTEGRATED
+status: DELIVERED-FOR-REVIEW / OFFLINE-ART / NOT-INTEGRATED
 created-date: 2026-10-24
 feature: COH-F054
 related-features: [COH-F039]
@@ -21,4 +21,33 @@ related-features: [COH-F039]
 
 ## 产物、检查与剩余问题
 
-制作中；结果、导出命令、机器检查和独立审图将在本节原地补齐。机器检查不签美术或实际游戏可用性，用户终审保持待定。
+入口：[六族静态展板](../art/previews/assimilation-gray-bodies/index.html)，[完整对照图](../art/previews/assimilation-gray-bodies/overview.png)，[几何与导出记录](../art/previews/assimilation-gray-bodies/manifest.json)。可编辑源在 `tools/assimilation-gray-bodies/model.ts`，导出入口与通道说明见该目录README。
+
+复现命令：`node --import tsx tools/assimilation-gray-bodies/export.mjs`。此命令只栅格离线模型，不启动游戏、服务器或浏览器。六族各含灰材、整体/纯身体剪影、法线、深度及0.8倍率尺度参照；原角色提供同角度尺度基准。
+
+### 首轮审图与一次定点修正
+
+[首轮图](artifacts/assimilation-gray-bodies-2026-10-24/first-review.png)与[对应导出记录](artifacts/assimilation-gray-bodies-2026-10-24/first-review-manifest.json)保留；首轮不是获批版本。主执行者与独立美术代理分别看图，得到两个主要问题：
+
+1. 壳体、膜体、凝胶在正常尺度都收成竖直窄囊，放大后的内面差异不足以区分主体。膜体需要更明显的侧向折回/凹入，凝胶需要低前撑与后鼓构成的斜厚体。
+2. 颗粒的大块像侧挂硬板，下方细支承重不清。厚重承压体须进入下部轮廓，而非靠增加小颗粒补体积。
+
+类型检查另发现两处数组`.at()`不符合项目ES2020目标，已用末项索引修正；厚壳内外壁绕向也已纠正。本批最多一次合并造型修正，不扩动作或材质填补轮廓缺陷。
+
+修正结果：膜体改为横向折回、右上凹入的楔形囊，凝胶降为后鼓/低前撑的斜厚体；颗粒降低重核，两个宽实心压结直接落地。层片顶折片也压入下片，消除0.01作者单位悬缝。相机、灰材光照和展示倍率保持相同。
+
+独立美术代理复看末次图：原两项均明显改善，允许交用户作本批静态构型比较；不是艺术终审PASS。层片/纤维分别读为错层与空架，壳体读为竖向包腔，膜体/凝胶不再和壳体收成同一窄囊，颗粒的下部承重进入剪影。
+
+### 限定检查
+
+- 六份模型的顶点/法线/锚点有限、主体有实际近地实体、64×80原生画布无裁切，脚点靠近实际主体。六族体三角数（含旧物）为592/578/928/492/512/650；纯身体覆盖450–689像素。这些是结构与输出检查，不是正式碰撞或挥击合同。
+- 去灯/工具/背包后15组两两剪影重合率0.3650–0.6922；只排除“实际上同一轮廓”，不以此代替独立审图。壳体的盲腔不是贯穿孔，纯黑剪影不能显示其内壁，必须结合灰材检查。
+- 独立ES2020严格类型检查通过：`npx tsc --noEmit --strict --skipLibCheck --target ES2020 --module ESNext --moduleResolution bundler --allowImportingTsExtensions tools/assimilation-gray-bodies/model.ts`；导出脚本语法及全部导出断言通过。
+- 当前39张PNG合计87,299字节；单族建模、四次小幅离线栅格及PNG写出合计约7.37–31.68ms（本机末次一次采样）。它包含文件输出，不是运行时帧耗或GPU测量，不能据此宣布未来局部更新预算通过。源哈希与实际每次耗时保留于manifest。
+- 产物为静态页面及离线图像，未加载游戏、未改存档或世界开放范围。没有游戏UI样式变动；此页是作者比较工具，游戏内UX闸门不适用。
+
+### 剩余风险与交接
+
+凝胶静帧仍可能读成俯身的人，后续必须靠“前撑抓地—后部体积流入”的真实质量转移证明其流体承重，而非只换纹理。全向支撑/背面连接、工具相位、主形连续成长/疗愈与六维混合均未在本批验证；灰材也不签正式暗场可读性、材料、立绘或装备图标。
+
+B0-art.1到此交付待人审，不继续扩动作库。下一小批仍按计划为壳体A90与纤维70+膜20两动态首件、两张立绘和一件装备；进入前先吸收本批构型反馈。正式游戏仍使用此前认可的模型与persistent-v1机制。

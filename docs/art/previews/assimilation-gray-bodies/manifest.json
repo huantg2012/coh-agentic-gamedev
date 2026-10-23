@@ -1,0 +1,1020 @@
+{
+  "version": 1,
+  "status": "offline-static-candidate-not-integrated",
+  "scope": "B0-art.1: six pure families, A100, one shared pose/view",
+  "camera": {
+    "width": 64,
+    "height": 80,
+    "origin": [
+      32,
+      66
+    ],
+    "scale": 26.5,
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "direction": [
+      19,
+      24,
+      30
+    ]
+  },
+  "yaw": 0.08456939366810001,
+  "riftScale": 0.8,
+  "grayLight": [
+    -0.363696483726654,
+    0.5819143739626463,
+    0.727392967453308
+  ],
+  "entries": [
+    {
+      "family": "folded-slab",
+      "label": "层片｜错位的叠身",
+      "shape": "三层主片的重心前后错开，由短撑和背侧承压柱托住。",
+      "negativeSpace": "两道短深错层缝；薄厚、伸出量和倾向均不同，不是整齐百叶。",
+      "channels": {
+        "gray": {
+          "file": "assets/folded-slab-gray.png",
+          "sha256": "46a6484146d02c98c798c116583304dbeecb7b8ed63ce42fa7fc618e5a0cd632"
+        },
+        "silhouette": {
+          "file": "assets/folded-slab-silhouette.png",
+          "sha256": "6466f8ac56841dc5d0373fe023fbab901390abe9efdea7c2c15f6f63302afee5"
+        },
+        "body": {
+          "file": "assets/folded-slab-body.png",
+          "sha256": "0a7a25786ca88758b2eb69079d153fe456dafede7ec75ec49d3c7a0376547b27"
+        },
+        "normal": {
+          "file": "assets/folded-slab-normal.png",
+          "sha256": "d2dd45813101371ad51dddcad35d180dc5584b1aa6928dad89615ce36d4023ec"
+        },
+        "depth": {
+          "file": "assets/folded-slab-depth.png",
+          "sha256": "0abf037387c3c85035cf0358738a145b7cdc1827a21bf246bb4c0e13c1415773"
+        },
+        "game": {
+          "file": "assets/folded-slab-game.png",
+          "sha256": "48ced27aa3fed2aed0df0961daeb04c3fb877d0f8bbf146e4b65d53858361f15"
+        }
+      },
+      "triangles": 592,
+      "bodyTriangles": 364,
+      "bounds": {
+        "lo": [
+          -0.5191,
+          0,
+          -0.33
+        ],
+        "hi": [
+          0.5055,
+          1.61,
+          0.7965
+        ]
+      },
+      "bodyBounds": {
+        "lo": [
+          -0.5191,
+          0,
+          -0.309
+        ],
+        "hi": [
+          0.5055,
+          1.61,
+          0.4782
+        ]
+      },
+      "alphaBounds": [
+        21,
+        29,
+        41,
+        70
+      ],
+      "bodyPixels": 491,
+      "supportVertexDistances": [
+        0,
+        0
+      ],
+      "anchors": {
+        "feet": [
+          [
+            -0.15,
+            0,
+            -0.07
+          ],
+          [
+            0.19,
+            0,
+            0.18
+          ]
+        ],
+        "lamp": [
+          -0.21,
+          1.27,
+          0.19
+        ],
+        "grip": [
+          0.23,
+          0.84,
+          0.39
+        ],
+        "pack": [
+          -0.1,
+          0.9,
+          -0.26
+        ],
+        "toolTip": [
+          0.17500000000000002,
+          0.6799999999999999,
+          0.78
+        ],
+        "forward": [
+          0,
+          0,
+          1
+        ]
+      },
+      "projectedAnchors": {
+        "feet": [
+          [
+            29.3308,
+            64.0508,
+            -0.1088
+          ],
+          [
+            34.2633,
+            69.6711,
+            0.205
+          ]
+        ],
+        "lamp": [
+          24.7388,
+          39.178,
+          0.7704
+        ],
+        "grip": [
+          32.6337,
+          54.2664,
+          0.845
+        ],
+        "pack": [
+          32.8311,
+          42.1324,
+          0.2746
+        ],
+        "toolTip": [
+          26.5685,
+          62.5356,
+          1.0209
+        ],
+        "forward": [
+          -12.2371,
+          13.1621,
+          0.7349
+        ]
+      },
+      "offlineBuildAndExportMs": 31.682
+    },
+    {
+      "family": "fibre-knot",
+      "label": "纤维｜被牵起的束架",
+      "shape": "三条相连承力束围出偏斜空架，前后两束实际接地。",
+      "negativeSpace": "一处大楔孔与上侧小回拉孔；空缺就是躯干，不依赖纹理。",
+      "channels": {
+        "gray": {
+          "file": "assets/fibre-knot-gray.png",
+          "sha256": "0505601ce8975c695f680dd046fdf9a2b5b39729ee1eeb6d36f89f89f9d3fec4"
+        },
+        "silhouette": {
+          "file": "assets/fibre-knot-silhouette.png",
+          "sha256": "65234a08dc56a514b52a1535db448bb2a1d20b5650ab0a278916ba477dad1b9a"
+        },
+        "body": {
+          "file": "assets/fibre-knot-body.png",
+          "sha256": "f9b8f017bd25e3918c7863bdab8616564b5c24a897010e5273c751d47a38b7a0"
+        },
+        "normal": {
+          "file": "assets/fibre-knot-normal.png",
+          "sha256": "db9c4aade9fe208178f8f268fbc10698218761fc7c8022f0e2565c8a97ccd98d"
+        },
+        "depth": {
+          "file": "assets/fibre-knot-depth.png",
+          "sha256": "38951b98b4b664e8b6d6de95a4cd3ab0acc3bd2f2e779e80ec0231f224952424"
+        },
+        "game": {
+          "file": "assets/fibre-knot-game.png",
+          "sha256": "1e803a23305b73b23e188810ee87a9c7f9e7e9bae27e63780d63f4a6dcebebe2"
+        }
+      },
+      "triangles": 578,
+      "bodyTriangles": 350,
+      "bounds": {
+        "lo": [
+          -0.407,
+          0,
+          -0.3
+        ],
+        "hi": [
+          0.4164,
+          1.6224,
+          0.8265
+        ]
+      },
+      "bodyBounds": {
+        "lo": [
+          -0.407,
+          0,
+          -0.2785
+        ],
+        "hi": [
+          0.4164,
+          1.6224,
+          0.4578
+        ]
+      },
+      "alphaBounds": [
+        23,
+        30,
+        40,
+        70
+      ],
+      "bodyPixels": 450,
+      "supportVertexDistances": [
+        0,
+        0
+      ],
+      "anchors": {
+        "feet": [
+          [
+            -0.23,
+            0,
+            -0.12
+          ],
+          [
+            0.2,
+            0,
+            0.15
+          ]
+        ],
+        "lamp": [
+          -0.06,
+          1.4,
+          0.16
+        ],
+        "grip": [
+          0.26,
+          0.78,
+          0.42
+        ],
+        "pack": [
+          -0.2,
+          1.12,
+          -0.23
+        ],
+        "toolTip": [
+          0.20500000000000002,
+          0.62,
+          0.81
+        ],
+        "forward": [
+          0,
+          0,
+          1
+        ]
+      },
+      "projectedAnchors": {
+        "feet": [
+          [
+            28.0622,
+            62.8445,
+            -0.1762
+          ],
+          [
+            34.8655,
+            69.3448,
+            0.1868
+          ]
+        ],
+        "lamp": [
+          28.6317,
+          36.9567,
+          0.8786
+        ],
+        "grip": [
+          32.9718,
+          56.1842,
+          0.8449
+        ],
+        "pack": [
+          30.1135,
+          37.0118,
+          0.3816
+        ],
+        "toolTip": [
+          26.9065,
+          64.4534,
+          1.0209
+        ],
+        "forward": [
+          -12.2371,
+          13.1621,
+          0.7349
+        ]
+      },
+      "offlineBuildAndExportMs": 12.1004
+    },
+    {
+      "family": "broken-shell",
+      "label": "壳体｜抱住空腔的偏壳",
+      "shape": "厚背壳包住偏侧凹腔，较小前瓣向内扣合。",
+      "negativeSpace": "开口有内壁、深底和厚壳唇；前瓣遮住部分腔体。",
+      "channels": {
+        "gray": {
+          "file": "assets/broken-shell-gray.png",
+          "sha256": "c63340067d418224fddfe007bac3fe555a5003b97924769a4f4f2b3ec890a5d6"
+        },
+        "silhouette": {
+          "file": "assets/broken-shell-silhouette.png",
+          "sha256": "9d8acc897cd3a05a488f6371d13da643dccad5e7b4d984d0999d6c466dc89feb"
+        },
+        "body": {
+          "file": "assets/broken-shell-body.png",
+          "sha256": "1e58c124d2449676661d1a731c731c84cf720c45954a7107f716adc927407452"
+        },
+        "normal": {
+          "file": "assets/broken-shell-normal.png",
+          "sha256": "a8e168cb55d4971ffb61048f343206190a4202b3d04d1574f28650e7579f7237"
+        },
+        "depth": {
+          "file": "assets/broken-shell-depth.png",
+          "sha256": "14735c1fd1c8a03906add6274ee60dd5d3fb9f8ff717cf7ca6386d74e9577391"
+        },
+        "game": {
+          "file": "assets/broken-shell-game.png",
+          "sha256": "fbf21b126c6a48c3d6e0f1be000ee5ea7f62be88bc5c1b9a2f81981379d6bca5"
+        }
+      },
+      "triangles": 928,
+      "bodyTriangles": 700,
+      "bounds": {
+        "lo": [
+          -0.498,
+          0,
+          -0.49
+        ],
+        "hi": [
+          0.4805,
+          1.6302,
+          0.8165
+        ]
+      },
+      "bodyBounds": {
+        "lo": [
+          -0.498,
+          0,
+          -0.4566
+        ],
+        "hi": [
+          0.4805,
+          1.6302,
+          0.4263
+        ]
+      },
+      "alphaBounds": [
+        19,
+        28,
+        40,
+        71
+      ],
+      "bodyPixels": 689,
+      "supportVertexDistances": [
+        0,
+        0
+      ],
+      "anchors": {
+        "feet": [
+          [
+            -0.24,
+            0,
+            -0.04
+          ],
+          [
+            0.2,
+            0,
+            0.2
+          ]
+        ],
+        "lamp": [
+          -0.26,
+          1.28,
+          0.15
+        ],
+        "grip": [
+          0.25,
+          0.65,
+          0.41
+        ],
+        "pack": [
+          -0.22,
+          0.91,
+          -0.42
+        ],
+        "toolTip": [
+          0.195,
+          0.49,
+          0.8
+        ],
+        "forward": [
+          0,
+          0,
+          1
+        ]
+      },
+      "projectedAnchors": {
+        "feet": [
+          [
+            26.8482,
+            63.829,
+            -0.1212
+          ],
+          [
+            34.2536,
+            70.0029,
+            0.2235
+          ]
+        ],
+        "lamp": [
+          24.053,
+          38.0893,
+          0.7275
+        ],
+        "grip": [
+          32.8591,
+          58.8383,
+          0.7609
+        ],
+        "pack": [
+          31.9684,
+          38.9847,
+          0.1167
+        ],
+        "toolTip": [
+          26.7938,
+          67.1075,
+          0.9369
+        ],
+        "forward": [
+          -12.2371,
+          13.1621,
+          0.7349
+        ]
+      },
+      "offlineBuildAndExportMs": 12.8065
+    },
+    {
+      "family": "granular-ridge",
+      "label": "颗粒｜沉坠的压结",
+      "shape": "低重核、偏上压团和前撑团咬合，后侧短团链落地。",
+      "negativeSpace": "大小不均的受压裂谷；没有松散颗粒替代真实承重。",
+      "channels": {
+        "gray": {
+          "file": "assets/granular-ridge-gray.png",
+          "sha256": "0a7ec6756b4b6ed855182c45482de956ec72bd55372aaaf998b2915441c83280"
+        },
+        "silhouette": {
+          "file": "assets/granular-ridge-silhouette.png",
+          "sha256": "2f64712a1bb0453b5b81ffec9a3d4e9a5a605dad6d8c4d055c762bc03d77a86e"
+        },
+        "body": {
+          "file": "assets/granular-ridge-body.png",
+          "sha256": "3d5bbbeaea1859cf869dbfa2644bf3d37be7f74501fca21b6649ac625e3bcb52"
+        },
+        "normal": {
+          "file": "assets/granular-ridge-normal.png",
+          "sha256": "b49a015e6c2b82311e5ccf16d19407f3ff3489e7869bd2643de135ef13aac35f"
+        },
+        "depth": {
+          "file": "assets/granular-ridge-depth.png",
+          "sha256": "b9605f25077e1c224585d1f0536fd1888c6a3303991895b0521a8fd61080ab8e"
+        },
+        "game": {
+          "file": "assets/granular-ridge-game.png",
+          "sha256": "6df1e6c4c1e1fdffa76d3d52ff92a9eda808521a1e4c75758bc84d61e475c27c"
+        }
+      },
+      "triangles": 492,
+      "bodyTriangles": 264,
+      "bounds": {
+        "lo": [
+          -0.6127,
+          0,
+          -0.398
+        ],
+        "hi": [
+          0.6053,
+          1.11,
+          0.7665
+        ]
+      },
+      "bodyBounds": {
+        "lo": [
+          -0.6127,
+          0,
+          -0.398
+        ],
+        "hi": [
+          0.6053,
+          1.11,
+          0.4044
+        ]
+      },
+      "alphaBounds": [
+        18,
+        39,
+        44,
+        71
+      ],
+      "bodyPixels": 553,
+      "supportVertexDistances": [
+        0,
+        0
+      ],
+      "anchors": {
+        "feet": [
+          [
+            -0.23,
+            0,
+            -0.04
+          ],
+          [
+            0.31,
+            0,
+            0.08
+          ]
+        ],
+        "lamp": [
+          0.06,
+          0.94,
+          0.11
+        ],
+        "grip": [
+          0.39,
+          0.48,
+          0.36
+        ],
+        "pack": [
+          -0.36,
+          0.56,
+          -0.25
+        ],
+        "toolTip": [
+          0.335,
+          0.31999999999999995,
+          0.75
+        ],
+        "forward": [
+          0,
+          0,
+          1
+        ]
+      },
+      "projectedAnchors": {
+        "feet": [
+          [
+            27.0833,
+            63.8975,
+            -0.1174
+          ],
+          [
+            38.3077,
+            69.1772,
+            0.1774
+          ]
+        ],
+        "lamp": [
+          32.0642,
+          47.2205,
+          0.6302
+        ],
+        "grip": [
+          36.7617,
+          62.872,
+          0.6826
+        ],
+        "pack": [
+          26.5974,
+          47.9474,
+          -0.0079
+        ],
+        "toolTip": [
+          30.6964,
+          71.1412,
+          0.8585
+        ],
+        "forward": [
+          -12.2371,
+          13.1621,
+          0.7349
+        ]
+      },
+      "offlineBuildAndExportMs": 7.3695
+    },
+    {
+      "family": "membrane-rim",
+      "label": "膜体｜折回自身的囊褶",
+      "shape": "宽膜从前后结点折回自身，底部由短实心结承担重量。",
+      "negativeSpace": "两层膜之间有深折口；厚缘和回面保持真实体积。",
+      "channels": {
+        "gray": {
+          "file": "assets/membrane-rim-gray.png",
+          "sha256": "35d21c466f964531ecf9fe9b4d12bd0c55ebf1af73882f70f2142cce85bcac99"
+        },
+        "silhouette": {
+          "file": "assets/membrane-rim-silhouette.png",
+          "sha256": "f96c26b2b96665551e113f57f111db0a73138d481f5fc8c7909600622d343e36"
+        },
+        "body": {
+          "file": "assets/membrane-rim-body.png",
+          "sha256": "6c31906f399cf8a04683bb700d89a786fe1cc2549f924b1d5e8dca34007be390"
+        },
+        "normal": {
+          "file": "assets/membrane-rim-normal.png",
+          "sha256": "74576c74851b1237a3bcfd625061b787a00036596523a05b57cdca29f09903a8"
+        },
+        "depth": {
+          "file": "assets/membrane-rim-depth.png",
+          "sha256": "fd7535b0810be26e59066fe0fc9d8dab85a20c6e7622a554d78449e0471d6988"
+        },
+        "game": {
+          "file": "assets/membrane-rim-game.png",
+          "sha256": "bd1e8446e8ea6acc0588e8cb6bb45bdd9f89481fa34541e664dee029557e1830"
+        }
+      },
+      "triangles": 512,
+      "bodyTriangles": 284,
+      "bounds": {
+        "lo": [
+          -0.4871,
+          0,
+          -0.245
+        ],
+        "hi": [
+          0.5,
+          1.3,
+          0.7665
+        ]
+      },
+      "bodyBounds": {
+        "lo": [
+          -0.4871,
+          0,
+          -0.245
+        ],
+        "hi": [
+          0.5,
+          1.3,
+          0.3808
+        ]
+      },
+      "alphaBounds": [
+        20,
+        33,
+        42,
+        70
+      ],
+      "bodyPixels": 491,
+      "supportVertexDistances": [
+        0,
+        0
+      ],
+      "anchors": {
+        "feet": [
+          [
+            -0.24,
+            0,
+            -0.04
+          ],
+          [
+            0.31,
+            0,
+            0.05
+          ]
+        ],
+        "lamp": [
+          -0.31,
+          1.14,
+          0.13
+        ],
+        "grip": [
+          0.4,
+          0.51,
+          0.36
+        ],
+        "pack": [
+          -0.37,
+          0.75,
+          -0.17
+        ],
+        "toolTip": [
+          0.34500000000000003,
+          0.35,
+          0.75
+        ],
+        "forward": [
+          0,
+          0,
+          1
+        ]
+      },
+      "projectedAnchors": {
+        "feet": [
+          [
+            26.8482,
+            63.829,
+            -0.1212
+          ],
+          [
+            38.6748,
+            68.7823,
+            0.1553
+          ]
+        ],
+        "lamp": [
+          23.1225,
+          40.5573,
+          0.6153
+        ],
+        "grip": [
+          36.9968,
+          62.2818,
+          0.7032
+        ],
+        "pack": [
+          25.3833,
+          44.7603,
+          0.1535
+        ],
+        "toolTip": [
+          30.9315,
+          70.5511,
+          0.8792
+        ],
+        "forward": [
+          -12.2371,
+          13.1621,
+          0.7349
+        ]
+      },
+      "offlineBuildAndExportMs": 8.7982
+    },
+    {
+      "family": "gel-flow",
+      "label": "凝胶｜携着旧物的流身",
+      "shape": "倾斜连续厚体从后核流入前撑，短黏连桥在腰侧连接。",
+      "negativeSpace": "前撑与后核之间的低通口，不用脸、圆眼或透明度辨认主体。",
+      "channels": {
+        "gray": {
+          "file": "assets/gel-flow-gray.png",
+          "sha256": "49b4cf859825fe76c56f503d5175269e40a8344b2461a1a7de2ac44122a472b2"
+        },
+        "silhouette": {
+          "file": "assets/gel-flow-silhouette.png",
+          "sha256": "c1c962ca7853e9ff1c97b1987ca0363e38d0535798fd341a782ae1f1859ade47"
+        },
+        "body": {
+          "file": "assets/gel-flow-body.png",
+          "sha256": "90f467370adbb2b9e4aba8c173b10b90c0dd18e905619a2ea6b45250a166ae2a"
+        },
+        "normal": {
+          "file": "assets/gel-flow-normal.png",
+          "sha256": "41844f0fc87d3c1b022c8fdecafb82d6008eabc8be2e3560a42d12f24789b166"
+        },
+        "depth": {
+          "file": "assets/gel-flow-depth.png",
+          "sha256": "5e98a378c61e2aad50838d0fdeb18f2a6790f03f571f2a8c56e1540bfbaa1e63"
+        },
+        "game": {
+          "file": "assets/gel-flow-game.png",
+          "sha256": "b3c85d2c1f5d920e4a459f82252206e9bc424872940312540e344168f976f39d"
+        }
+      },
+      "triangles": 650,
+      "bodyTriangles": 422,
+      "bounds": {
+        "lo": [
+          -0.5985,
+          0,
+          -0.4008
+        ],
+        "hi": [
+          0.5322,
+          1.13,
+          0.7265
+        ]
+      },
+      "bodyBounds": {
+        "lo": [
+          -0.5985,
+          0,
+          -0.4008
+        ],
+        "hi": [
+          0.5322,
+          1.13,
+          0.3546
+        ]
+      },
+      "alphaBounds": [
+        18,
+        39,
+        43,
+        71
+      ],
+      "bodyPixels": 530,
+      "supportVertexDistances": [
+        0,
+        0
+      ],
+      "anchors": {
+        "feet": [
+          [
+            -0.28,
+            0,
+            -0.06
+          ],
+          [
+            0.38,
+            0,
+            0.08
+          ]
+        ],
+        "lamp": [
+          -0.15,
+          0.95,
+          0.15
+        ],
+        "grip": [
+          0.42,
+          0.48,
+          0.32
+        ],
+        "pack": [
+          -0.42,
+          0.62,
+          -0.22
+        ],
+        "toolTip": [
+          0.365,
+          0.31999999999999995,
+          0.71
+        ],
+        "forward": [
+          0,
+          0,
+          1
+        ]
+      },
+      "projectedAnchors": {
+        "feet": [
+          [
+            26.1527,
+            63.2916,
+            -0.1512
+          ],
+          [
+            39.9531,
+            69.6568,
+            0.2042
+          ]
+        ],
+        "lamp": [
+          26.6386,
+          46.0885,
+          0.5848
+        ],
+        "grip": [
+          37.9564,
+          62.5511,
+          0.6646
+        ],
+        "pack": [
+          24.8199,
+          46.6138,
+          0.0248
+        ],
+        "toolTip": [
+          31.8911,
+          70.8203,
+          0.8406
+        ],
+        "forward": [
+          -12.2371,
+          13.1621,
+          0.7349
+        ]
+      },
+      "offlineBuildAndExportMs": 8.5505
+    }
+  ],
+  "pairwiseSilhouetteIoU": [
+    {
+      "a": "folded-slab",
+      "b": "fibre-knot",
+      "iou": 0.6308
+    },
+    {
+      "a": "folded-slab",
+      "b": "broken-shell",
+      "iou": 0.655
+    },
+    {
+      "a": "folded-slab",
+      "b": "granular-ridge",
+      "iou": 0.4051
+    },
+    {
+      "a": "folded-slab",
+      "b": "membrane-rim",
+      "iou": 0.442
+    },
+    {
+      "a": "folded-slab",
+      "b": "gel-flow",
+      "iou": 0.365
+    },
+    {
+      "a": "fibre-knot",
+      "b": "broken-shell",
+      "iou": 0.6179
+    },
+    {
+      "a": "fibre-knot",
+      "b": "granular-ridge",
+      "iou": 0.4494
+    },
+    {
+      "a": "fibre-knot",
+      "b": "membrane-rim",
+      "iou": 0.4913
+    },
+    {
+      "a": "fibre-knot",
+      "b": "gel-flow",
+      "iou": 0.4649
+    },
+    {
+      "a": "broken-shell",
+      "b": "granular-ridge",
+      "iou": 0.4526
+    },
+    {
+      "a": "broken-shell",
+      "b": "membrane-rim",
+      "iou": 0.5486
+    },
+    {
+      "a": "broken-shell",
+      "b": "gel-flow",
+      "iou": 0.4687
+    },
+    {
+      "a": "granular-ridge",
+      "b": "membrane-rim",
+      "iou": 0.5421
+    },
+    {
+      "a": "granular-ridge",
+      "b": "gel-flow",
+      "iou": 0.6922
+    },
+    {
+      "a": "membrane-rim",
+      "b": "gel-flow",
+      "iou": 0.682
+    }
+  ],
+  "sourceHashes": {
+    "tools/assimilation-gray-bodies/model.ts": "57a0345c5c7516f7f6a87770891f788509f7e70f00c814819cf08e9b38476fde",
+    "tools/assimilation-gray-bodies/export.mjs": "259028a1ec881d6807db1ff482c0bff01165e6b1efee50d4f2d315c78c93cb56",
+    "docs/art/demos/purification-last-light/model.ts": "edabcec3345472bba38f37cfce3cde2510668496ffc0ee4aecf20ddf0106381a",
+    "docs/art/demos/purification-last-light/render.ts": "c4ca06629cc58d81810755d5d12e287bf2daf0562a4906c6b4d7622db860a128",
+    "docs/art/demos/purification-last-light/actor.ts": "0219732fde9324003ca2b9f2eab7a7baf42e271baedd1fbef2481ed3362f1c0b",
+    "src/entities/player-last-light-math.ts": "bf2ab41026c6cf4b009ec7d8bfa45a24c830d9d58b72596168614d3c79a4dfac"
+  },
+  "checks": {
+    "finiteGeometry": true,
+    "grounded": true,
+    "unclipped": true,
+    "boundedTriangleCount": true,
+    "supportSocketsNearBody": true,
+    "nonIdenticalSilhouettes": true
+  },
+  "limitations": [
+    "No animation, mixture, gameplay mounting or save changes.",
+    "Offline build/export times are not runtime/GPU budgets.",
+    "Grey inspection lighting is not production visibility or final materials.",
+    "Geometry sockets are initial author anchors, not certified attack/collision contracts."
+  ]
+}
