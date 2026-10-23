@@ -10,6 +10,12 @@ note: Foundation Step 2。已通过独立技术审查并经人最终批准。**�
 
 # 技术架构
 
+## 六族同化灰材构型样件（2026-10-24，F054/F039，离线）
+
+`tools/assimilation-gray-bodies/model.ts` 用现有 `Model` 表达六族实体、空腔与支撑，保留身体/工具/灯座/载物部的独立对象ID及作者空间功能锚点。`export.mjs` 复用Last Light相机和几何栅格，统一从几何法线与AO生成灰材、纯身体剪影、法线及深度；相同几何以Rift 0.8倍率另栅格一张尺度参照。灰材不读取材料纹理或自发光，轮廓差异不能由换色伪造。
+
+产物仅写入 `docs/art/previews/assimilation-gray-bodies/`；没有新增场景入口、运行时依赖、存档或机制状态。当前锚点是制作输入，尚未通过全向动作、挥击相位及正式碰撞合同。导出耗时只计离线制作，不冒充Worker局部更新或GPU预算；后续动态表示须按[美术正文](art/assimilation-appearance-study.md#six-family-body-design)独立验证。[本批QA](qa/assimilation-gray-bodies-2026-10-24.md)记录实际范围。
+
 ## 连续吞光的正式视野（2026-10-20，F007/F012/F054）
 
 用户已认可连续侵蚀样片并授权接入。`RiftScene.syncVisionState()`在首次可见帧及正常更新中统一绑定真实污染、持久同化和A人物肩灯；仅三开放原生世界的`persistent-v1`使用`light-eater`，旧150协议仍用legacy。显式DEV投影可覆盖，自动时间线和无伤仍只属于样片。
