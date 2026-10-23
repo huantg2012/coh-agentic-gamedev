@@ -11861,5 +11861,24 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E298",
+    "kind": "human",
+    "result": "pass",
+    "date": "2026-10-24",
+    "scope": "用户明确旧存档不用理会：family-v2移除旧档迁移/兼容与过渡账，按新开局实施；新档保存/续玩与事务校验仍保留。",
+    "limitations": "仅设计范围决定，不代表新系统实现、当前存档删除或游戏验证。",
+    "sources": [
+      {
+        "path": "docs/progress/decisions-log.md",
+        "role": "decision"
+      },
+      {
+        "path": "docs/qa/assimilation-control-design-2026-10-23.md",
+        "role": "doc"
+      }
+    ],
+    "revision": "da5f66be"
   }
 ]
