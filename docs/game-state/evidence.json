@@ -11815,5 +11815,51 @@
         "role": "test"
       }
     ]
+  },
+  {
+    "id": "COH-E296",
+    "kind": "human",
+    "result": "pass",
+    "date": "2026-10-24",
+    "revision": "b340335b",
+    "scope": "用户明确“就这样设计”：确认六家族同化控制的有限择图、相容收益与异源代价并存、控制能力需有取舍；以3次定向后1次随机作为首轮基线。",
+    "limitations": "设计方向认可，不是运行时、平衡或美术验收；次数、效果系数及随机轮次完成条件保留调校。",
+    "sources": [
+      {
+        "path": "docs/progress/decisions-log.md",
+        "role": "decision"
+      },
+      {
+        "path": "docs/specs/system-assimilation-healing.md",
+        "role": "spec"
+      },
+      {
+        "path": "docs/qa/assimilation-control-design-2026-10-23.md",
+        "role": "doc"
+      }
+    ]
+  },
+  {
+    "id": "COH-E297",
+    "kind": "automated",
+    "result": "partial",
+    "date": "2026-10-24",
+    "revision": "b340335b",
+    "scope": "候选公式离线核对：500向量守恒夹具、19个构筑场景、18组指定暴露假设、108家族映射通过；新增等本地分量但不同异源负担仍并存的检查。",
+    "limitations": "非运行时测试；无随机路线状态机、真实搜撤、失败重试经济或游戏平衡证据。",
+    "sources": [
+      {
+        "path": "docs/qa/artifacts/assimilation-control-design-2026-10-23/checks.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-control-design-2026-10-23/evaluate.py",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/assimilation-control-design-2026-10-23.md",
+        "role": "doc"
+      }
+    ]
   }
 ]
