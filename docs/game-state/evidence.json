@@ -11954,5 +11954,28 @@
         "role": "spec"
       }
     ]
+  },
+  {
+    "id": "COH-E301",
+    "kind": "source",
+    "result": "partial",
+    "date": "2026-10-24",
+    "revision": "ddfdd488",
+    "scope": "F054设计/开发计划交接就绪复核：修正学习资格阶段边界、B5b发布前置、B4b装备供给归属；明确唯一输入、下一小批与停止点，新增链接/锚点检查通过。",
+    "limitations": "文档交接就绪，不是实现/资产/经济/性能/人审通过；未启动B1或美术样件，未实机试玩。既有三世界开放、persistent-v1及所有验证缺口保持。",
+    "sources": [
+      {
+        "path": "docs/tasks/assimilation-control-2026-10-23.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/specs/system-assimilation-healing.md",
+        "role": "spec"
+      },
+      {
+        "path": "docs/qa/assimilation-control-design-2026-10-23.md",
+        "role": "doc"
+      }
+    ]
   }
 ]
