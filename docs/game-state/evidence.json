@@ -11880,5 +11880,40 @@
       }
     ],
     "revision": "da5f66be"
+  },
+  {
+    "id": "COH-E299",
+    "kind": "automated",
+    "result": "partial",
+    "date": "2026-10-24",
+    "revision": "4141838c",
+    "scope": "F054/F029八项反馈设计落稿与独立静态复审；CSV五线15级、无许可装备、初级3/双满7.2疗愈；500多源守恒/保护/排序、22情境、18递推假设离线通过。",
+    "limitations": "仅候选设计算术，正式persistent-v1未变；不是游戏运行、经济平衡、自然获取或图标人审。部分换族夹具14趟超过观察目标，仍待调校；星盘仅后续方向。",
+    "sources": [
+      {
+        "path": "docs/qa/assimilation-control-design-2026-10-23.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-control-design-2026-10-23/evaluate.py",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-control-design-2026-10-23/checks.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/specs/system-assimilation-healing.md",
+        "role": "spec"
+      },
+      {
+        "path": "data/assimilation-control-content-proposal.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/assimilation-control-proposal.csv",
+        "role": "data"
+      }
+    ]
   }
 ]
