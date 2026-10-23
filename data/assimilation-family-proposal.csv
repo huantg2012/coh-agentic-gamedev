@@ -1,0 +1,7 @@
+family,label,specialty,maximum,unit,phase,status
+fibre-knot,纤维,search_duration_reduction,0.12,ratio,B5,proposal
+membrane-rim,膜体,walking_noise_radius_reduction,0.15,ratio,B5,proposal
+folded-slab,层片,melee_damage_gain,0.12,ratio,B5,proposal
+broken-shell,壳体,enemy_melee_damage_reduction,0.1,ratio,B5,proposal
+granular-ridge,颗粒,weight_speed_penalty_reduction,0.2,ratio,B5,proposal
+gel-flow,凝胶,hit_recovery_duration_reduction,0.15,ratio,B5-conditional,proposal

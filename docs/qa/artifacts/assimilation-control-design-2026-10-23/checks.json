@@ -1,0 +1,16 @@
+{
+  "design_only": true,
+  "random_arithmetic_cases": 500,
+  "contexts": 12,
+  "progression_assumptions": 18,
+  "world_family_mapping": 108,
+  "mass_and_caps": true,
+  "bridge_no_free_family": true,
+  "fractional_yield": true,
+  "limitations": [
+    "Not runtime tests or gameplay simulation",
+    "Four saturated minutes and node counts are assumptions, not observed trip duration",
+    "No healing economy / mortality / loot probability simulation",
+    "No proof of fun, visual quality, GPU cost or balance"
+  ]
+}

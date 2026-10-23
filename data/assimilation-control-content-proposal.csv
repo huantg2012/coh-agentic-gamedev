@@ -1,0 +1,10 @@
+id,kind,name,requirement,cost_kindling,slot,uses,effect,value,status
+learn_uptake,technique,引纳,真实归返且曾满污染,4,none,0,uptake,2,proposal
+learn_targeted,technique,定向疗愈,两族成功归返且同化历史峰值>=15,6,none,0,heal_target,10,proposal
+learn_anchor,technique,锚定运用,两族成功归返且同化历史峰值>=30,12,none,0,unlock_anchor,20,proposal
+learn_bridge,technique,双族接合,三族成功归返且同化历史峰值>=45,18,none,0,unlock_bridge,0.5,proposal
+control_lining,equipment,隔相衬,既有供奉成熟链,0,passive,3,foreign_exemption,8,proposal
+control_lining_fine,equipment,隔相衬·优良,既有供奉成熟链,0,passive,3,foreign_exemption,14,proposal
+control_lining_rare,equipment,隔相衬·珍稀,既有供奉成熟链,0,passive,3,foreign_exemption,20,proposal
+control_staple,equipment,缝界扣,锚定技术及既有供奉成熟链,0,passive,3,anchor_one_family,20,proposal
+control_graft,equipment,双纹接骨片,接合技术及两族各>=15及既有供奉成熟链,0,passive,2,bridge_min_component,0.5,proposal

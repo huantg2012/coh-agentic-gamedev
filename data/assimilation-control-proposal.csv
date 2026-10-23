@@ -28,3 +28,7 @@ light_human_threshold,20,percentage_points,proposal
 structure_threshold,40,percentage_points,proposal
 major_morph_threshold,65,percentage_points,proposal
 inhuman_threshold,85,percentage_points,proposal
+active_uptake_hold_seconds,1.5,seconds,proposal
+control_exemption_fine,14,percentage_points,proposal
+control_exemption_rare,20,percentage_points,proposal
+active_uptake_pollution_target,100,percentage_points,proposal
