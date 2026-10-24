@@ -37,6 +37,7 @@ interface PreparedFrame {
   readonly offsets: Uint16Array;
   /** Native local XYZ, native normal XYZ, albedo RGB, AO, emission. */
   readonly pixels: Float32Array;
+  readonly roughness?:Float32Array;
   readonly contact: ImageData | null;
   readonly depths: Float32Array;
   readonly lamp: readonly [number, number, number];
@@ -162,6 +163,8 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
   private readonly contactTexture: Phaser.Textures.CanvasTexture;
   private readonly output = new ImageData(64, 80);
   private readonly light: [number, number, number] = [0, 0, 0];
+  private readonly specularLight:[number,number,number]=[0,0,0];
+  private readonly viewDirection=lastLightToNative(BASIS.back);
   private readonly lamp = { x: 0, y: 0, z: 0 };
   private frameIndex = 0;
   private previousContactFrame = -1;
@@ -259,7 +262,7 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
     if (source&&attackSample>=0){
       const base=this.assets.frames[this.frameIndex]!.source;
       const strike=source.getFrame({yaw:base.yaw,phase:null,breath:0,part:'strike',attackSample});
-      if(strike){this.assimilationModel=this.prepareModelFrame(strike);this.assimilationBodyWithoutArm=this.assimilationAttackArm=null;this.wholeBodyAttack=true;return;}
+      if(strike){this.turnPresentation.select({yaw:base.yaw,phase:null,breath:0,part:'strike'},this.modelYaws,performance.now());this.assimilationModel=this.prepareModelFrame(strike);this.assimilationBodyWithoutArm=this.assimilationAttackArm=null;this.wholeBodyAttack=true;return;}
     }
     if (!source) {
       // The isolated single-frame study has no split body. Never combine a
@@ -303,7 +306,7 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
       return cached;
     }
     const { albedo, normal, material, depth } = value;
-    const offsets: number[] = [], pixels: number[] = [], glovePixels: number[] = [];
+    const offsets: number[] = [], pixels: number[] = [], glovePixels: number[] = [], roughness:number[]=[];
     const depths = new Float32Array(64 * 80).fill(-Infinity);
     for (let y = 0; y < 80; y++) for (let x = 0; x < 64; x++) {
       const j = (y * 64 + x) * 4;
@@ -312,7 +315,7 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
       depths[j / 4] = d;
       const point = unprojectLastLight(x + .5, y + .5, d, CAMERA, BASIS), p = lastLightToNative(point);
       const n = lastLightToNative([normal[j]! / 127.5 - 1, normal[j + 1]! / 127.5 - 1, normal[j + 2]! / 127.5 - 1]);
-      offsets.push(j);
+      offsets.push(j);roughness.push(material[j]!/255);
       pixels.push(p[0] * CAMERA.scale, p[1] * CAMERA.scale, p[2] * CAMERA.scale, ...n,
         albedo[j]!, albedo[j + 1]!, albedo[j + 2]!, material[j + 2]! / 255, material[j + 3]! / 255 * 2);
       if (Math.hypot(...point.map((v, i) => v - value.meta.wrist.world[i]!)) < .1) glovePixels.push(j / 4);
@@ -326,7 +329,7 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
         phase: value.meta.phase ?? 0, rect: [0, 0, 64, 80], lampWorld: value.meta.lamp,
         wristWorld: value.meta.wrist.world, shoulderWorld: value.meta.shoulder.world,
         wrist: screen(value.meta.wrist), shoulder: screen(value.meta.shoulder), glovePixels, sweep: value.meta.sweep },
-      offsets: new Uint16Array(offsets), pixels: new Float32Array(pixels), depths, contact: value.meta.feet ? new ImageData(jointContactPixels(value.meta.feet),64,80) : null,
+      offsets: new Uint16Array(offsets), pixels: new Float32Array(pixels), roughness:value.meta.materialBaked?new Float32Array(roughness):undefined, depths, contact: value.meta.feet ? new ImageData(jointContactPixels(value.meta.feet),64,80) : null,
       lamp: [lamp[0] * CAMERA.scale, lamp[1] * CAMERA.scale, lamp[2] * CAMERA.scale],
       wrist: lastLightToNative(value.meta.wrist.world), shoulder: lastLightToNative(value.meta.shoulder.world),
     };
@@ -436,10 +439,10 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
         }
       }
       sampleWorldMaterialLight(this.lighting,this.image.x+(pixels[p]!+wx)*DISPLAY_SCALE,this.image.y+(pixels[p+1]!+wy)*DISPLAY_SCALE,(pixels[p+2]!+wz)*DISPLAY_SCALE,
-        nx,ny,nz,true,this.light);
+        nx,ny,nz,true,this.light,frame.roughness?this.specularLight:undefined,frame.roughness?.[i]??1,this.viewDirection);
       const received=this.light[0]*.2126+this.light[1]*.7152+this.light[2]*.0722;
       const shadeGain=pixels[p+10]!>0?1:1+.28*Math.max(0,1-received/.8);
-      for(let c=0;c<3;c++)target[out+c]=(surface?this.assimilationScratch[c]!:pixels[p+6+c]!)*(this.light[c]!*shadeGain*pixels[p+9]!+pixels[p+10]!);
+      for(let c=0;c<3;c++)target[out+c]=(surface?this.assimilationScratch[c]!:pixels[p+6+c]!)*(this.light[c]!*shadeGain*pixels[p+9]!+pixels[p+10]!)+(frame.roughness?this.specularLight[c]!*180:0);
       target[out+3]=255;
     }
   }

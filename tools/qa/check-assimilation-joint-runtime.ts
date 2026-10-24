@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import sharp from 'sharp';
 import {bakeAssimilationModel} from '../../src/art/assimilation-model/worker';
 import {buildContinuousJoint} from '../../src/art/assimilation-joint/continuous';
@@ -8,10 +8,20 @@ import {REST_POSE} from '../../src/art/assimilation-joint/protocol';
 import {AssimilationStatePresentation} from '../../src/art/assimilation-state-presentation';
 import {JointTurnPresentation,runtimeJointPose} from '../../src/art/assimilation-model/motion';
 import {jointContactPixels} from '../../src/art/assimilation-model/contact';
+import {sampleWorldMaterialLight} from '../../src/entities/form-renderers/d/world-material-light';
 import {renderCrowbarPixels} from '../../src/art/crowbar-pixels';
 import type {AssimilationModelRequest,AssimilationModelFrame,JointAppearance} from '../../src/art/assimilation-model/protocol';
 const out='docs/qa/artifacts/assimilation-joint-runtime-2026-10-24';
 mkdirSync(out,{recursive:true});
+const enabled=readFileSync('data/rift-native-worlds.csv','utf8').trim().split('\n').slice(1).map(l=>l.split(',')).filter(r=>r[3]==='true').map(r=>r[0]).sort();
+assert.deepEqual(enabled,['cinder-ridge','crystal-fibre','ruptured-film']);
+const lighting={lights:[{x:0,y:0,z:10,radius:100,intensity:1,color:[1,1,1] as const}]};
+const diffuse:[number,number,number]=[0,0,0],specular:[number,number,number]=[0,0,0];
+const oldLight=[...sampleWorldMaterialLight(lighting,0,0,0,0,0,1,true)];
+sampleWorldMaterialLight(lighting,0,0,0,0,0,1,true,diffuse,specular,.32,[0,0,1]);
+assert.deepEqual(diffuse,oldLight,'opt-in roughness preserves existing diffuse lighting');assert(specular.every(v=>v>0));
+sampleWorldMaterialLight({...lighting,shadeAt:()=>0},0,0,0,0,0,1,true,diffuse,specular,.32,[0,0,1]);assert(specular.every(v=>v===0),'occluded lights cannot create wet highlights');
+sampleWorldMaterialLight(lighting,0,0,0,0,0,1,true,diffuse,specular,1,[0,0,1]);assert(specular.every(v=>v===0),'rough surface cannot read as gel');
 const projection=new AssimilationStatePresentation();
 const joint=(worlds:Record<string,number>,amount=100):JointAppearance=>{
  projection.update(amount,{version:1,worlds,unattributed:0},0,false,false);
@@ -93,7 +103,7 @@ for(let n=0;n<cards.length;n++){
  composites.push({input:labelSvg,left:col*160,top:row*192});
 }
 await sharp({create:{width:960,height:Math.ceil(cards.length/6)*192,channels:4,background:'#0d1518'}}).composite(composites).png().toFile(`${out}/production-frames.png`);
-const report={pass:true,frames,maxOfflineFrameMs:Number(maxMs.toFixed(2)),threeWorldsRemainLocked:true,checks:['persistent family selection','healing source ratio','four material channels','finite sockets','ground contacts','midpoint continuity','mixed sources','live turn interruption','travel calibration','malformed request rejection'],limits:'Offline production baker and pure presentation scheduling only; no actual gameplay, browser Worker throughput, GPU, or runtime human acceptance.'};
+const report={pass:true,frames,maxOfflineFrameMs:Number(maxMs.toFixed(2)),threeWorldsRemainLocked:true,checks:['persistent family selection','healing source ratio','four material channels','finite sockets','ground contacts','midpoint continuity','mixed sources','live turn interruption','travel calibration','malformed request rejection','three-world CSV lock','real-light roughness and shadow parity'],limits:'Offline production baker and pure presentation scheduling only; no actual gameplay, browser Worker throughput, GPU, or runtime human acceptance.'};
 writeFileSync(`${out}/checks.json`,JSON.stringify(report,null,2)+'\n');
 writeFileSync(`${out}/index.html`, `<!doctype html><meta charset="utf-8"><title>同化形体 · 正式管线离线检查</title><style>body{background:#0d1518;color:#c9d1c8;font:16px system-ui;max-width:1000px;margin:32px auto}img{width:960px;image-rendering:pixelated}</style><h1>同化形体 · 正式管线离线检查</h1><p>正式 Worker 输出的颜色、法线、深度与材质；固定检查光。不是游戏截图。举械采用实际撬棍贴图；尚未进行游戏实机验证。</p><p>GEL 凝胶 / SLAB 层片；IDLE 站立 / SIT 停驻 / RAISE 蓄力 / HIT 挥击。两族接入备用，三图锁定保持。</p><img src="production-frames.png"><p><a href="checks.json">限定检查结果</a></p>`);
 console.log(JSON.stringify(report,null,2));

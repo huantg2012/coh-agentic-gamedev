@@ -1,7 +1,7 @@
 {
   "pass": true,
   "frames": 435,
-  "maxOfflineFrameMs": 45.13,
+  "maxOfflineFrameMs": 161.73,
   "threeWorldsRemainLocked": true,
   "checks": [
     "persistent family selection",
@@ -13,7 +13,9 @@
     "mixed sources",
     "live turn interruption",
     "travel calibration",
-    "malformed request rejection"
+    "malformed request rejection",
+    "three-world CSV lock",
+    "real-light roughness and shadow parity"
   ],
   "limits": "Offline production baker and pure presentation scheduling only; no actual gameplay, browser Worker throughput, GPU, or runtime human acceptance."
 }

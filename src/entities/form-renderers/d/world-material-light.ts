@@ -19,12 +19,14 @@ export function sampleWorldMaterialLight(
   context: WorldMaterialLighting, x: number, y: number, z: number,
   nx: number, ny: number, nz: number, volume: boolean,
   out: MutableLight = [0, 0, 0],
+  specularOut?: MutableLight, roughness = 1, view?: readonly [number,number,number],
 ): readonly [number, number, number] {
   const normalLength = Math.max(.0001, Math.hypot(nx, ny, nz));
   nx /= normalLength; ny /= normalLength; nz /= normalLength;
   const hemisphere = .48 + .52 * Math.max(0, (nx * -.4 + ny * -.5 + nz * .76) / SKY_LENGTH);
   const ambient = volume ? .46 * hemisphere : .36;
   let r = ambient, g = ambient, b = ambient;
+  if(specularOut)specularOut.fill(0);
   for (let index = 0; index < Math.min(8, context.lights.length); index++) {
     const light = context.lights[index]!;
     if (light.radius <= 0 || light.intensity <= 0) continue;
@@ -39,6 +41,12 @@ export function sampleWorldMaterialLight(
     r += light.color[0] * received;
     g += light.color[1] * received;
     b += light.color[2] * received;
+    if(specularOut&&view&&roughness<1&&diffuse>0){
+      const d=Math.max(.01,distance),hx=dx/d+view[0],hy=dy/d+view[1],hz=dz/d+view[2];
+      const half=Math.max(0,(nx*hx+ny*hy+nz*hz)/Math.max(.001,Math.hypot(hx,hy,hz)));
+      const highlight=(1-roughness)*.30*Math.pow(half,12)*energy;
+      for(let c=0;c<3;c++)specularOut[c]!+=light.color[c]!*highlight;
+    }
   }
   out[0] = r / (1 + .28 * r) * 1.15;
   out[1] = g / (1 + .28 * g) * 1.15;
