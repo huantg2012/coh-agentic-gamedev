@@ -2,6 +2,8 @@
 
 Feature: COH-F054 / COH-F039. Two families only: gel-flow and folded-slab.
 
+2026-10-24: the approved author modules now live in `src/art/assimilation-joint/`; matching tool modules only re-export that source. Runtime integration uses `src/art/assimilation-model/joint-runtime.ts` and the real combat clock / equipped item. The offline viewer stays a manual authoring tool. Both families are integrated in reserve; the three-world lock is retained. See `docs/qa/assimilation-joint-runtime-2026-10-24.md`.
+
 - `geometry.ts` binds the accepted grey bodies to named local parts and evaluates body, contacts and attachments together. Reference triangle order is immutable. This is a bounded prototype binding, not a production skeleton or a six-family blend resolver.
 - `render.ts` rasterizes current geometry and interpolates the corresponding reference surface for procedural albedo/roughness. Normal and depth derive from the current surface. This probe uses geometric normals, not a finished normal-detail texture. Body palettes come from the existing world material data; no per-map art branch is added.
 - `stages.ts` builds five discrete model checkpoints (0/25/50/75/100). The low stages retain the accepted A actor, add family anatomy and alter posture; the upper stages use the nonhuman bodies. This is not a finished continuous topology transition.
@@ -19,6 +21,6 @@ npx tsc --noEmit -p tools/assimilation-joint-study/tsconfig.json
 node --import tsx tools/assimilation-joint-study/check-actions.mjs
 ```
 
-The current check covers 540 frames (six actions × five levels × two families × nine samples), including finite geometry, stable reference surfaces, shared channel coverage, frame bounds, foot contact, rigid weapon length and contact-frame weapon visibility. It also checks both turn feet lifting/repositioning and strike participation of the trunk/lamp/pack. It exports `action-levels.png`, `attack-sequence.png`, `turn-sequence.png` and `action-checks.json`.
+The current check covers 550 frames (six actions × five levels × two families × nine samples, plus ten exact windup peaks), including finite geometry, stable reference surfaces, shared channel coverage, frame bounds, foot contact, rigid weapon length and contact-frame weapon visibility. It also checks both turn feet lifting/repositioning and strike participation of the trunk/lamp/pack. It exports `action-levels.png`, `attack-sequence.png`, `turn-sequence.png` and `action-checks.json`.
 
 `export.mjs` aliases the current checker. The rejected 20-second sequence and one-foot pivot are removed; previous 241-pose evidence remains historical and requires its original Git revision to reproduce. These offline checks do not prove finished anatomy, full animation quality, game combat timing, mixed-source morph or GPU performance. Review and limitations: `docs/qa/assimilation-joint-study-2026-10-24.md`.

@@ -12222,5 +12222,51 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E309",
+    "kind": "human",
+    "result": "pass",
+    "date": "2026-10-24",
+    "revision": "1c0de3eb",
+    "scope": "用户明确“pass，接入游戏”；追加决定保留三图锁定，两族形体先接入备用，继续后续家族制作。",
+    "limitations": "认可获批凝胶／层片作者样件并授权正式接线，不代替本轮生产适配的实机/GPU验证，也不授权解锁世界或代签另四族。",
+    "sources": [
+      {
+        "path": "docs/qa/assimilation-joint-runtime-2026-10-24.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/tasks/assimilation-control-2026-10-23.md",
+        "role": "doc"
+      }
+    ]
+  },
+  {
+    "id": "COH-E310",
+    "kind": "automated",
+    "result": "partial",
+    "date": "2026-10-24",
+    "revision": "63bf6b49",
+    "scope": "正式角色表现接线：435离线烘焙帧、来源投影／同比疗愈、旧材料7128样本、旧几何／坐姿回归、277模拟Worker请求、类型检查及生产构建通过。两族备用、三图全身攻击／换步转身；静态正式buffer图已复看。",
+    "limitations": "没有实机试玩、生产浏览器Worker吞吐、全向自然战斗、GPU或长期缓存验证；两个新族在当前三图中不能自然获得。九档／四向等有限样本不等于完整连续混合或新坐姿美术通过。",
+    "sources": [
+      {
+        "path": "docs/qa/assimilation-joint-runtime-2026-10-24.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-assimilation-joint-runtime.ts",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-joint-runtime-2026-10-24/checks.json",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-assimilation-model-client.ts",
+        "role": "test"
+      }
+    ]
   }
 ]
