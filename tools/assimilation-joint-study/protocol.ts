@@ -10,6 +10,8 @@ export interface StudyPose {
   /** 0=stopped, 1=full stride. */
   stride: number;
   yaw: number;
+  /** Optional step-turn clip progress, not a permanent pivot on either foot. */
+  turn?: number;
   /** 0..1: windup -> contact -> recovery. 0 is at rest. */
   attack: number;
   /** 0..1: standing -> folded resting posture. */

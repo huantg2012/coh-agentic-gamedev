@@ -1,6 +1,7 @@
 import { Model, add, sub, mul, cross, dot, type Triangle, type V3 } from '../../docs/art/demos/purification-last-light/model.ts';
 import { buildGrayBody } from '../assimilation-gray-bodies/model.ts';
 import type { JointFrame, JointSurface, StudyFamily, StudyPose } from './protocol.ts';
+import {solveMotion} from './motion.ts';
 
 /** B0-art.1b-1 only. Stable reference vertices are carried through every pose.
  * The two approved gray constructions stay editable in their original source;
@@ -26,9 +27,6 @@ const ranges: Record<StudyFamily, readonly PartRange[]> = {
   ],
 };
 const cache = new Map<StudyFamily, Reference>();
-const TAU = Math.PI * 2;
-const STEP = .65;
-const DUTY = .64;
 const clamp = (x: number, a = 0, b = 1): number => Math.max(a, Math.min(b, x));
 const smooth = (x: number): number => { const t = clamp(x); return t * t * (3 - 2 * t); };
 const mix = (a: V3, b: V3, t: number): V3 => add(mul(a, 1 - t), mul(b, t));
@@ -64,65 +62,34 @@ function reference(family: StudyFamily): Reference {
   return value;
 }
 
-interface FootState { point: V3; stance: boolean; delta: V3; }
-function footPose(base: V3, offset: number, pose: StudyPose): FootState {
-  const q = pose.gait / TAU + offset;
-  const cycle = Math.floor(q), u = q - cycle;
-  const stance = u < DUTY;
-  const swing = smooth((u - DUTY) / (1 - DUTY));
-  // Landing is fixed in world space during stance. With travel=STEP*gait/TAU,
-  // adding the returned root exactly cancels local stance motion at full stride.
-  const landing = STEP * (cycle - offset + DUTY / 2);
-  const relative = landing + (u < DUTY ? 0 : STEP * swing) - pose.travel;
-  const lift = u < DUTY ? 0 : .10 * Math.sin(Math.PI * clamp((u - DUTY) / (1 - DUTY)));
-  // Stride controls upper-body response, never the planted support. The
-  // caller decelerates gait/travel together and stops at a double stance.
-  const delta: V3 = [0, lift, relative];
-  return { point: add(base, delta), stance, delta };
-}
-
-function attackAngle(a: number): number {
-  if (a <= 0 || a >= 1) return 0;
-  if (a < .28) return -.82 * smooth(a / .28);
-  if (a < .5) return -.82 + 1.38 * smooth((a - .28) / .22);
-  return .56 * (1 - smooth((a - .5) / .5));
-}
-
 export function buildJointFrame(family: StudyFamily, requested: StudyPose): JointFrame {
   const ref = reference(family);
   const pose: StudyPose = { ...requested, stride: clamp(requested.stride), attack: clamp(requested.attack), settle: clamp(requested.settle), amount: clamp(requested.amount, .9, 1) };
-  for (const value of Object.values(pose)) if (!Number.isFinite(value)) throw new Error('Joint pose must be finite');
-  const back = footPose(ref.anchors.feet[0]!, .5, pose), front = footPose(ref.anchors.feet[1]!, 0, pose);
-  // The stopped yaw probe pivots on the actual front contact. Rear support
-  // leaves the floor continuously; its connected seam uses this same delta.
-  const turnLift = .08 * smooth(Math.abs(pose.yaw) / .25);
-  if (turnLift > 0) {
-    back.delta = add(back.delta, [0, turnLift, 0]);
-    back.point = add(back.point, [0, turnLift, 0]);
-    back.stance = false;
-  }
-  const face = (p: V3): V3 => pose.yaw === 0 ? p : add(front.point, rotateY(sub(p, front.point), pose.yaw));
+  for (const value of Object.values(pose)) if (value!==undefined&&!Number.isFinite(value)) throw new Error('Joint pose must be finite');
+  const motion=solveMotion(pose);
+  const back=motion.foot(ref.anchors.feet[0]!,.5),front=motion.foot(ref.anchors.feet[1]!,0);
+  const face=motion.toWorld;
   const phase = pose.gait, stride = pose.stride, settle = pose.settle, healing = (1 - pose.amount) * 10;
   const sway = Math.sin(phase) * stride;
-  const hit = attackAngle(pose.attack);
+  const hit = motion.armYaw;
   const bodyShift: V3 = [.013 * sway, .012 * Math.sin(phase * 2) ** 2 * stride + (pose.breath??0), .025 * sway];
 
   // Rigid plates rotate/slide independently. Only the named seam primitives
   // interpolate between supports, so a plate never stretches into rubber.
-  const lower = (p: V3): V3 => around(p, [-.07, .48, .03], .035 * sway - .07 * settle, 0,
+  const lower = (p: V3): V3 => around(p, [-.07, .48, .03], .035 * sway - .07 * settle + motion.pitch*.3, motion.pelvisYaw,
     add(bodyShift, [0, -.055 * settle, -.025 * settle]));
-  const middle = (p: V3): V3 => around(p, [.12, .86, .15], .045 * Math.sin(phase - .3) * stride + .07 * settle, -.035 * sway,
+  const middle = (p: V3): V3 => around(p, [.12, .86, .15], .045 * Math.sin(phase - .3) * stride + .07 * settle + motion.pitch*.7, -.035 * sway + motion.chestYaw*.75,
     add(bodyShift, [.015 * sway, -.13 * settle, -.025 * settle + .018 * healing]));
-  const upper = (p: V3): V3 => around(p, [-.15, 1.28, -.07], .055 * Math.sin(phase - .6) * stride + .16 * settle, -.035 * Math.sin(phase - .4) * stride,
+  const upper = (p: V3): V3 => around(p, [-.15, 1.28, -.07], .055 * Math.sin(phase - .6) * stride + .16 * settle + motion.pitch, -.035 * Math.sin(phase - .4) * stride + motion.chestYaw,
     add(bodyShift, [.018 * Math.sin(phase - .4) * stride, -.23 * settle, -.065 * settle + .035 * healing]));
   const slabShoulder: V3 = [.22, .91, .24];
-  const slabHand = (p: V3): V3 => add(middle(slabShoulder), rotateY(sub(p, slabShoulder), hit));
+  const slabHand = (p: V3): V3 => middle(add(slabShoulder, rotateY(rotateX(sub(p, slabShoulder),motion.armPitch),hit)));
   const slabMap = (p: V3, part: string): V3 => {
     switch (part) {
-      case 'slab-foot-back': return add(p, back.delta);
-      case 'slab-foot-front': return add(p, front.delta);
-      case 'slab-support-back': return mix(add(p, back.delta), middle(p), smooth((p[1] - .15) / .65));
-      case 'slab-support-front': return mix(add(p, front.delta), lower(p), smooth((p[1] - .15) / .45));
+      case 'slab-foot-back': return back.map(p);
+      case 'slab-foot-front': return front.map(p);
+      case 'slab-support-back': return mix(back.map(p), middle(p), smooth((p[1] - .15) / .65));
+      case 'slab-support-front': return mix(front.map(p), lower(p), smooth((p[1] - .15) / .45));
       case 'slab-lower': return lower(p);
       case 'slab-middle': return middle(p);
       case 'slab-spine': return mix(lower(p), upper(p), smooth((p[1] - .54) / .74));
@@ -145,7 +112,7 @@ export function buildJointFrame(family: StudyFamily, requested: StudyPose): Join
     const q: V3 = [c[0] + v[0] * sx - .025 * sway,
       c[1] + v[1] * sy + (pose.breath??0) - .14 * settle + .035 * healing,
       c[2] + v[2] * sz + .11 * Math.sin(phase - .5) * stride - .025 * settle];
-    return mix(add(p, back.delta), q, smooth((p[1] - .04) / .40));
+    return mix(back.map(p), around(q,c,motion.pitch*.65,motion.pelvisYaw,[0,0,0]), smooth((p[1] - .04) / .40));
   };
   const gelFront = (p: V3): V3 => {
     const c: V3 = [.32, .48, .10], v = sub(p, c);
@@ -154,15 +121,17 @@ export function buildJointFrame(family: StudyFamily, requested: StudyPose): Join
     const q: V3 = [c[0] + v[0] * radial + .018 * sway,
       c[1] + v[1] * stretch - .065 * settle + .012 * healing,
       c[2] + v[2] * radial + .025 * sway];
-    return mix(add(p, front.delta), q, smooth((p[1] - .14) / .30));
+    return mix(front.map(p), around(q,c,motion.pitch,motion.chestYaw,[0,0,0]), smooth((p[1] - .14) / .30));
   };
   const gelBridge = (p: V3): V3 => mix(gelRear(p), gelFront(p), smooth((p[0] + .19) / .50));
   const gelShoulder: V3 = [.32, .47, .08];
-  const gelHand = (p: V3): V3 => add(gelFront(gelShoulder), rotateY(sub(p, gelShoulder), hit));
+  // A low torso needs the wrist to counter-pitch, keeping the long tool's
+  // sweep above the floor while the mass leans into the strike.
+  const gelHand = (p: V3): V3 => add(gelFront(gelShoulder),rotateY(rotateX(sub(p,gelShoulder),motion.armPitch-motion.pitch),hit+motion.chestYaw));
   const gelMap = (p: V3, part: string): V3 => {
     switch (part) {
-      case 'gel-foot-back': return add(p, back.delta);
-      case 'gel-foot-front': return add(p, front.delta);
+      case 'gel-foot-back': return back.map(p);
+      case 'gel-foot-front': return front.map(p);
       case 'gel-rear': return gelRear(p);
       case 'gel-pour': case 'gel-bridge': return gelBridge(p);
       case 'gel-grip': return mix(gelFront(p), gelHand(p), smooth((p[2] - .08) / .24));
