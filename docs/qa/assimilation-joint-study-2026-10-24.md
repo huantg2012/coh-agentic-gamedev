@@ -1,5 +1,5 @@
 ---
-status: VIEWER-REVISION / OFFLINE-ART / NOT-INTEGRATED
+status: VIEWER-REVISED / HUMAN-REVIEW-PENDING / OFFLINE-ART / NOT-INTEGRATED
 created-date: 2026-10-24
 feature: COH-F054
 related-features: [COH-F039]
@@ -15,7 +15,20 @@ related-features: [COH-F039]
 
 验收：六动作分别可控；更换档位必须改变实际几何/材质，不能继续夹紧到A90；播放结束停在本动作末帧；初载、档位/模式切换不自动启动；武器有实体握持及明显扫动，所有档位均可查看。分档形体是离线美术样件，不据此宣称完整连续同化或正式战斗通过。
 
-## 制作前约定
+## 回修交付与验证（当前版本）
+
+[查看器](../art/previews/assimilation-joint-bodies/index.html)现分为待机、行走、停步、转身、持械挥击、收拢六个独立区域。每项有自己的同化档位、单次播放/暂停、速度、重置与进度条；默认全部静止，一项播放时其他项暂停，结束停在末帧。切换模型保持动作时刻，不自动启动。后台只保留一笔Worker请求，隐藏页面暂停。
+
+0/25/50/75/100五档都是真实形体与表面变化：低中档沿用A人体并改变姿态、增加家族组织；75档保留被异形身体包入的兜帽残部；100档采用原高同化身体。这是**五个离散检查点，不是完整连续变形**。新增实体撬棍的杆、弯钩与握带，几何跟随握持锚点，全部动作/档位保留；暗场下加宽至可稳定栅格的截面并提高磨亮金属明度，没有贴屏幕武器或自发光补丁。
+
+- [五档同一动作帧](../art/previews/assimilation-joint-bodies/action-levels.png)、[挥击关键帧](../art/previews/assimilation-joint-bodies/attack-sequence.png)、[当前查看器截图](../art/previews/assimilation-joint-bodies/viewer-actions.png)、[本轮检查](../art/previews/assimilation-joint-bodies/action-checks.json)。
+- 严格TypeScript检查通过；`check-actions.mjs`检查540帧（6动作×5档×2族×9时刻）。参考表面顺序、派生通道覆盖、有限几何、帧内边界、承重脚锁定、武器长度及挥击接触帧可见性通过。A0两族采用同一人体；五档几何确实不同。
+- 只操作独立美术查看器，观察初载六项静止、A0挥击到1.40秒停住、停在0.70秒切换A50/A100且保持时刻。未启动游戏、读取存档或做实机试玩。
+- 当前模型628–2706三角；本机离线单模型建模/栅格耗时详见JSON，浏览器A0双模型约5.6ms、A100约3.1ms为单次观测，不是稳定分位统计或正式场景预算。静止无动画轮询，初载只生成六组静帧。
+
+回修代码提交`6a6b86c0`；`fdb089e3`修正播放中拖动进度被暂停回写覆盖的问题，并在作者页验证播放中跳到末帧后准确停住。本批停在查看器及五档样件复核，等待用户美术判断；不扩到第三族、完整连续混合或正式流程。以下为回修前高同化研究的历史证据，不代表当前查看器行为/帧数/性能。
+
+## 回修前制作约定与历史证据
 
 身体是携灯、持具且能落地承重的异化实体。凝胶须表现低前撑抓地后后部体积流入；层片须由硬片转动和软连接传力，不能整体橡皮拉伸。灯、工具、背包使用同一个变形求值，不作独立屏幕贴图。
 
@@ -25,7 +38,7 @@ related-features: [COH-F039]
 
 ## 结果
 
-[动态查看器](../art/previews/assimilation-joint-bodies/index.html)打开即循环播放。支持暂停/拖动、三种表面模式、两种代表光、1×/3×/5×最近邻显示；两族共用20秒动作输入，世界位移连续累计。页面不导入游戏场景或存档。[材质动作帧](../art/previews/assimilation-joint-bodies/material-sequence.png)、[表面标记帧](../art/previews/assimilation-joint-bodies/markers-sequence.png)、[灰材帧](../art/previews/assimilation-joint-bodies/gray-sequence.png)、[浏览器画面](../art/previews/assimilation-joint-bodies/viewer.png)、[测量记录](../art/previews/assimilation-joint-bodies/manifest.json)均已保存。
+原查看器曾打开即循环播放（已被用户否决并替换）。支持暂停/拖动、三种表面模式、两种代表光、1×/3×/5×最近邻显示；两族共用20秒动作输入，世界位移连续累计。页面不导入游戏场景或存档。[材质动作帧](../art/previews/assimilation-joint-bodies/material-sequence.png)、[表面标记帧](../art/previews/assimilation-joint-bodies/markers-sequence.png)、[灰材帧](../art/previews/assimilation-joint-bodies/gray-sequence.png)、[浏览器画面](../art/previews/assimilation-joint-bodies/viewer.png)、[测量记录](../art/previews/assimilation-joint-bodies/manifest.json)均已保存。
 
 源在 `tools/assimilation-joint-study/`，复现命令见其README。没有改变正式模型或机制；当前只有这两族的有限部件绑定，不能称作六族生产骨架。
 
@@ -55,4 +68,4 @@ related-features: [COH-F039]
 
 本批交付两族**联合可行性样件，待美术人审**。凝胶是否充分摆脱俯身人读法、层片上部的表面阅读仍待判断；准确体积守恒、全朝向/完整战斗动作、混合主次互换、正式碰撞/命中、真实场景阴影/GPU及生产缓存均未完成。灰材、标记和最终表面必须持续共用求值；不可回到先定型再补动画的顺序。
 
-本轮不扩第三族。下一计划小批是纤维＋膜体的同类联验；壳体＋颗粒随后，B0-art.2动态成品/立绘/装备首件及B1规则线仍按原依赖执行。
+本轮不扩第三族。先完成当前查看器的人审，再按原计划推进纤维＋膜体的同类联验；壳体＋颗粒随后，B0-art.2动态成品/立绘/装备首件及B1规则线仍按原依赖执行。

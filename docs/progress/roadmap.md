@@ -9,7 +9,7 @@ note: DEC-221同化/疗愈已接入，限定QA通过、长期平衡待验；Godo
 
 # Roadmap
 
-**同化控制联合样件（F054/F039）：** 2026-10-24 B0-art.1b-1凝胶＋层片联合样件已交付待人审：同源部件动作与挂点、固定参考表面材料、法线/深度、接地枢转及A90–100局部往返；三显示模式与代表光照的离线动态查看器已开启。每族241姿态及严格类型检查通过，独立审图后强化凝胶质量转移。凝胶非人阅读与成品表面待人审，正式GPU/场景性能未验；未实机试玩或接入游戏。下一小批纤维＋膜体，B1未启动。 [动态样件](../art/previews/assimilation-joint-bodies/index.html) · [限定QA](../qa/assimilation-joint-study-2026-10-24.md) · [开发计划](../tasks/assimilation-control-2026-10-23.md)。
+**同化控制查看器回修（F054/F039）：** 2026-10-24用户否决自动串联查看器后已回修：六动作独立展示，默认静止、手动单次播放；每项可切换0/25/50/75/100五档模型并保留动作时刻。全档持有实体撬棍。540离线采样帧、严格类型和查看器限定交互检查通过；五档为离散形体检查点，连续重塑/混合及美术人审未通过。仅修两族作者样件，未实机试玩或接入游戏；本批待复核后再推进纤维＋膜体，B1未启动。 [动作查看器](../art/previews/assimilation-joint-bodies/index.html) · [限定QA](../qa/assimilation-joint-study-2026-10-24.md) · [开发计划](../tasks/assimilation-control-2026-10-23.md)。
 
 **最新美术设计（F054/F039）：** 2026-10-24 DEC-229补全同化控制美术：六族主形/负形/承重与连续混合、角色全身立绘、五件装备图标/地上物/详情立绘及挂载；品质与功能级分离，效果数值未改。四项质量分别裁决，旧画法不作上限。B0-art按六族灰材→两件动态首件与立绘/一件装备→扩产推进；仅设计与静态复核，新资产/性能/美术人审未通过，正式游戏未变。 [身体设计](../art/assimilation-appearance-study.md#six-family-body-design) · [装备设计](../art/contaminant-item-icons.md#assimilation-control-equipment-art) · [首件计划](../tasks/assimilation-control-2026-10-23.md)。
 

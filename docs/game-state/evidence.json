@@ -12078,5 +12078,52 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E305",
+    "kind": "automated",
+    "result": "partial",
+    "date": "2026-10-24",
+    "revision": "fdb089e3",
+    "scope": "两族独立动作查看器回修：六动作、五档模型、实体持械，540离线采样帧和严格TS通过；作者页单次播放停驻、固定时刻切档已观察。",
+    "limitations": "仅离线作者工具；未实机游戏测试或正式接入。分档形体非连续变形，成品/人审及GPU预算未通过。截图为提交后同代码查看器取证。",
+    "sources": [
+      {
+        "path": "tools/assimilation-joint-study/stages.ts",
+        "role": "art"
+      },
+      {
+        "path": "tools/assimilation-joint-study/weapon.ts",
+        "role": "art"
+      },
+      {
+        "path": "tools/assimilation-joint-study/check-actions.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/previews/assimilation-joint-bodies/action-checks.json",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/previews/assimilation-joint-bodies/action-levels.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/previews/assimilation-joint-bodies/attack-sequence.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/previews/assimilation-joint-bodies/viewer-actions.png",
+        "role": "art"
+      },
+      {
+        "path": "tools/assimilation-joint-study/viewer.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/qa/assimilation-joint-study-2026-10-24.md",
+        "role": "doc"
+      }
+    ]
   }
 ]
