@@ -138,17 +138,19 @@ export function buildJointFrame(family: StudyFamily, requested: StudyPose): Join
   const rearVolume = 1 - transfer, frontVolume = 1 + transfer * ref.gelVolumeRatio;
   const gelRear = (p: V3): V3 => {
     const c: V3 = [-.28, .56, -.08], v = sub(p, c);
-    const stretch = 1 + .045 * sway;
-    const sx = Math.sqrt(rearVolume / stretch), sy = stretch, sz = sx;
+    const stretch = 1 + .13 * sway;
+    // Settling lowers the rear cage; the stored volume spreads horizontally
+    // above the planted contact instead of disappearing with the lowered top.
+    const sx = Math.sqrt(rearVolume / stretch) * (1 + .075 * settle), sy = stretch, sz = sx;
     const q: V3 = [c[0] + v[0] * sx - .025 * sway,
       c[1] + v[1] * sy - .14 * settle + .035 * healing,
-      c[2] + v[2] * sz + .048 * Math.sin(phase - .5) * stride - .025 * settle];
+      c[2] + v[2] * sz + .11 * Math.sin(phase - .5) * stride - .025 * settle];
     return mix(add(p, back.delta), q, smooth((p[1] - .04) / .40));
   };
   const gelFront = (p: V3): V3 => {
     const c: V3 = [.32, .48, .10], v = sub(p, c);
     const stretch = 1 - .035 * sway;
-    const radial = Math.sqrt(Math.max(.8, frontVolume) / stretch);
+    const radial = Math.sqrt(Math.max(.8, frontVolume) / stretch) * (1 + .045 * settle);
     const q: V3 = [c[0] + v[0] * radial + .018 * sway,
       c[1] + v[1] * stretch - .065 * settle + .012 * healing,
       c[2] + v[2] * radial + .025 * sway];

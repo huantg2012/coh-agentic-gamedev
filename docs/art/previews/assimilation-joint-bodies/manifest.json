@@ -5,9 +5,12 @@
   "performanceScope": "Node CPU build+64x80 shade; warmed samples; not browser/GPU/game performance",
   "sourceHashes": {
     "protocol.ts": "d7928097893c61b94dfb4b8617f9a87dbccea8f6ecfc40461fa0f5643e2f930a",
-    "geometry.ts": "7e115c947feeb66d3d45ff714dbab185ca6c9b2229e918cc5416f9ae3a834b5a",
-    "render.ts": "18af0e15f66007e23915b29e6cd9185be57dee08bdf56c043d77a89627c0728c",
-    "timeline.ts": "c0426067de3a21e643e5fe8ff073acd13f37948bd8e8ab00c886af3613658754"
+    "geometry.ts": "743aa4183eddb706732d50b69570fa5d7607ded6464f939417385ae582631fe2",
+    "render.ts": "13179b630deb98c2a87c594d91f0052afd722c28c244961a9a83dad8e315dbe9",
+    "timeline.ts": "c0426067de3a21e643e5fe8ff073acd13f37948bd8e8ab00c886af3613658754",
+    "../assimilation-gray-bodies/model.ts": "57a0345c5c7516f7f6a87770891f788509f7e70f00c814819cf08e9b38476fde",
+    "../../src/generated/enemy-world-materials.ts": "45cc9623f059fa0706ac67afa6569fb7284f82fd6c2012161e1982d404063f2e",
+    "../../src/generated/r100-world-appearance.ts": "11b5690fc573f4a4085d3816b51fdbd6f7008b582b735bcdf7ecffb427c6e387"
   },
   "results": [
     {
@@ -20,7 +23,7 @@
       "rigidEdgeError": 0,
       "toolLengthError": 1.1102230246251565e-16,
       "bodyVolumeRatio": [
-        0.8991533499625911,
+        0.9350787303295928,
         1.0244852417706398
       ],
       "minTriangleArea": 0.000018872005401933558,
@@ -36,8 +39,8 @@
         72
       ],
       "cpuBuildAndShadeMs": {
-        "p50": 0.5717500000000086,
-        "p95": 0.8944999999999936
+        "p50": 0.5644999999999527,
+        "p95": 0.8757499999999823
       }
     },
     {
@@ -66,8 +69,8 @@
         72
       ],
       "cpuBuildAndShadeMs": {
-        "p50": 0.5715830000000324,
-        "p95": 0.9866250000000036
+        "p50": 0.5857090000000653,
+        "p95": 1.06899999999996
       }
     }
   ]

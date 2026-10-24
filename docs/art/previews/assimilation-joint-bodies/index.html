@@ -59,6 +59,12 @@
     </section>
   </div>
   <p class="legend">地面标记固定在世界坐标，随真实 root 位移相对身体移动；接触影只用于辨认支点。测试平面与角色都使用固定原生像素格。</p>
+  <details>
+    <summary>静态关键帧与派生通道</summary>
+    <p><a href="material-sequence.png">家族材质动作帧</a> · <a href="gray-sequence.png">灰材动作帧</a> · <a href="markers-sequence.png">固定标记动作帧</a> · <a href="manifest.json">离线检查记录</a></p>
+    <p>凝胶：<a href="assets/gel-flow-albedo.png">基础色</a> · <a href="assets/gel-flow-normal.png">几何法线</a> · <a href="assets/gel-flow-depth.png">深度</a> · <a href="assets/gel-flow-rough-spec.png">粗糙度／反光</a> · <a href="assets/gel-flow-lamp-off.png">关闭灯与自发光</a></p>
+    <p>层片：<a href="assets/folded-slab-albedo.png">基础色</a> · <a href="assets/folded-slab-normal.png">几何法线</a> · <a href="assets/folded-slab-depth.png">深度</a> · <a href="assets/folded-slab-rough-spec.png">粗糙度／反光</a> · <a href="assets/folded-slab-lamp-off.png">关闭灯与自发光</a></p>
+  </details>
   <footer>
     <p>单 Worker 依次计算两族，最多每秒请求 20 帧、最多一笔在途，只显示最新设置的结果。每 20 秒循环，位移连续累计；滑杆显示当前周期。暂停或隐藏页面时停止请求并冻结时间；拖动时间线暂停，只请求当前位置。耗时是本机离线 CPU 计算及页面首帧等待，不代表生产 GPU 或游戏帧预算通过。</p>
     <p>本批为可行性联验：两族局部动作不替代完整朝向、混合来源、正式接入、自然游玩或美术终审。静态构型、动态表现、材料阅读与性能分别判断。</p>

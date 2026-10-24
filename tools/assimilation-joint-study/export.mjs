@@ -61,6 +61,10 @@ for(let f=0;f<families.length;f++){
    await fs.writeFile(`${output}/assets/${family}-normal.png`,await rgbaPNG(r.normal));
    await fs.writeFile(`${output}/assets/${family}-albedo.png`,await rgbaPNG(r.albedo));
    await fs.writeFile(`${output}/assets/${family}-rough-spec.png`,await rgbaPNG(r.roughSpec));
+   const depthBytes=new Uint8ClampedArray(r.rgba.length),values=[...r.depth].filter(Number.isFinite),lo=Math.min(...values),hi=Math.max(...values);
+   for(let i=0;i<5120;i++)if(Number.isFinite(r.depth[i])){const q=40+200*(r.depth[i]-lo)/(hi-lo||1);depthBytes.set([q,q,q,255],i*4);}
+   await fs.writeFile(`${output}/assets/${family}-depth.png`,await rgbaPNG(depthBytes));
+   const unlit=renderJointFrame(frame,family,mode,'rift',false);await fs.writeFile(`${output}/assets/${family}-lamp-off.png`,await rgbaPNG(unlit.rgba));
    const haven=renderJointFrame(frame,family,mode,'haven');await fs.writeFile(`${output}/assets/${family}-haven.png`,await rgbaPNG(haven.rgba));
   }
  }
@@ -71,6 +75,6 @@ for(const mode of ['material','markers','gray']){
  const svg=`<svg width="1420" height="710"><rect width="100%" height="100%" fill="#10181b"/><g fill="#c9d3c9" font-family="sans-serif"><text x="24" y="28" font-size="20">${title} · 3× 最近邻 · 离线样件</text>${names.map((n,f)=>`<text x="24" y="${65+f*308}" font-size="16">${n}</text>`).join('')}${names.flatMap((_,f)=>labels.map((l,i)=>`<text x="${40+i*196}" y="${338+f*308}" font-size="15">${l} / ${times[i]}s</text>`)).join('')}<text x="24" y="692" font-size="14">A90–100局部联验；代表光照灯架。非正式关卡截图；未进入游戏流程。</text></g></svg>`;
  await sharp(Buffer.from(svg)).composite(boards[mode]).png().toFile(`${output}/${mode}-sequence.png`);
 }
-const sources=['protocol.ts','geometry.ts','render.ts','timeline.ts'];const sourceHashes={};for(const p of sources)sourceHashes[p]=sha(await fs.readFile(`tools/assimilation-joint-study/${p}`));
+const sources=['protocol.ts','geometry.ts','render.ts','timeline.ts','../assimilation-gray-bodies/model.ts','../../src/generated/enemy-world-materials.ts','../../src/generated/r100-world-appearance.ts'];const sourceHashes={};for(const p of sources)sourceHashes[p]=sha(await fs.readFile(`tools/assimilation-joint-study/${p}`));
 await fs.writeFile(`${output}/manifest.json`,JSON.stringify({scope:'B0-art.1b-1 / offline two-family probe only',date:'2026-10-24',checks:'241 poses/family; stance, rigid edges, reference surface, finite geometry, tool length, volume, bounds, shared channel coverage',performanceScope:'Node CPU build+64x80 shade; warmed samples; not browser/GPU/game performance',sourceHashes,results},null,2)+'\n');
 console.log(JSON.stringify(results,null,2));

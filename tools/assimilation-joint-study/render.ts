@@ -47,7 +47,7 @@ export function sampleJointSurface(family:StudyFamily,surface:JointSurface,p:V3,
 
 export interface JointRender {rgba:Uint8ClampedArray;width:number;height:number;albedo:Uint8ClampedArray;normal:Uint8ClampedArray;roughSpec:Uint8ClampedArray;depth:Float32Array;coverage:number;}
 /** Local 64×80 CPU probe. Same visibility buffer drives every derived channel. */
-export function renderJointFrame(frame:JointFrame,family:StudyFamily,mode:RenderMode,lighting:StudyLighting):JointRender {
+export function renderJointFrame(frame:JointFrame,family:StudyFamily,mode:RenderMode,lighting:StudyLighting,lampEnabled=true):JointRender {
   const depth=new Float32Array(N).fill(-Infinity),ids=new Int32Array(N).fill(-1);
   const bary=new Float32Array(N*2);
   for(let id=0;id<frame.model.triangles.length;id++){
@@ -75,14 +75,14 @@ export function renderJointFrame(frame:JointFrame,family:StudyFamily,mode:Render
     const surface=sampleJointSurface(family,frame.surfaces[id]!,p,mode),n=tri.normal;
     const pos:V3=[u*tri.a[0]+v*tri.b[0]+w*tri.c[0],u*tri.a[1]+v*tri.b[1]+w*tri.c[1],u*tri.a[2]+v*tri.b[2]+w*tri.c[2]];
     const lampVector=sub(frame.anchors.lamp,pos),lampDistance=Math.hypot(...lampVector);
-    const lamp=.10*Math.max(0,dot(n,unit(lampVector)))/(1+lampDistance*lampDistance*7);
+    const lamp=(lampEnabled?.10:0)*Math.max(0,dot(n,unit(lampVector)))/(1+lampDistance*lampDistance*7);
     const diffuse=.32+.67*Math.max(0,dot(n,key));
     const spec=(1-surface.roughness)*.30*Math.pow(Math.max(0,dot(n,half)),12);
     for(let k=0;k<3;k++){
       const o=i*4+k;albedo[o]=surface.color[k]!;normal[o]=127.5*(n[k]!+1);
-      rgba[o]=mode==='markers'?surface.color[k]!:surface.color[k]!*(diffuse*warmth[k]!+lamp+surface.emission)+spec*180;
+      rgba[o]=mode==='markers'?surface.color[k]!:surface.color[k]!*(diffuse*warmth[k]!+lamp+(lampEnabled?surface.emission:0))+spec*180;
     }
-    roughSpec[i*4]=surface.roughness*255;roughSpec[i*4+1]=(1-surface.roughness)*255;roughSpec[i*4+2]=surface.emission*255;
+    roughSpec[i*4]=surface.roughness*255;roughSpec[i*4+1]=(1-surface.roughness)*255;roughSpec[i*4+2]=(lampEnabled?surface.emission:0)*255;
     rgba[i*4+3]=albedo[i*4+3]=normal[i*4+3]=roughSpec[i*4+3]=255;
   }
   return {rgba,width:W,height:H,albedo,normal,roughSpec,depth,coverage};
