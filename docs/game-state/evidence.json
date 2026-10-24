@@ -12031,5 +12031,52 @@
         "role": "code"
       }
     ]
+  },
+  {
+    "id": "COH-E304",
+    "kind": "automated",
+    "result": "partial",
+    "date": "2026-10-24",
+    "revision": "0b6d1d5a",
+    "scope": "B0-art.1b-1凝胶/层片形体、动作与表面联合离线样件；每族241姿态几何/通道/接地/刚性检查、严格TS、动态作者页交互及独立关键帧审图后一次定点改进。",
+    "limitations": "未实机试玩或正式接入；两族局部范围不代六族混合/完整动作/人物立绘。材料为参考表面程序纹理，几何法线非成品细节法线；近似体积及凝胶非人阅读待后续，人审未签。CPU样件不代正式GPU/场景预算。",
+    "sources": [
+      {
+        "path": "tools/assimilation-joint-study/geometry.ts",
+        "role": "art"
+      },
+      {
+        "path": "tools/assimilation-joint-study/render.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/assimilation-joint-study/timeline.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/assimilation-joint-study/viewer.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/assimilation-joint-study/preview-worker.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/assimilation-joint-study/export.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/previews/assimilation-joint-bodies/index.html",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/previews/assimilation-joint-bodies/manifest.json",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/assimilation-joint-study-2026-10-24.md",
+        "role": "doc"
+      }
+    ]
   }
 ]
