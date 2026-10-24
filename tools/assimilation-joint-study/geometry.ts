@@ -105,7 +105,7 @@ export function buildJointFrame(family: StudyFamily, requested: StudyPose): Join
   const phase = pose.gait, stride = pose.stride, settle = pose.settle, healing = (1 - pose.amount) * 10;
   const sway = Math.sin(phase) * stride;
   const hit = attackAngle(pose.attack);
-  const bodyShift: V3 = [.013 * sway, .012 * Math.sin(phase * 2) ** 2 * stride, .025 * sway];
+  const bodyShift: V3 = [.013 * sway, .012 * Math.sin(phase * 2) ** 2 * stride + (pose.breath??0), .025 * sway];
 
   // Rigid plates rotate/slide independently. Only the named seam primitives
   // interpolate between supports, so a plate never stretches into rubber.
@@ -143,7 +143,7 @@ export function buildJointFrame(family: StudyFamily, requested: StudyPose): Join
     // above the planted contact instead of disappearing with the lowered top.
     const sx = Math.sqrt(rearVolume / stretch) * (1 + .075 * settle), sy = stretch, sz = sx;
     const q: V3 = [c[0] + v[0] * sx - .025 * sway,
-      c[1] + v[1] * sy - .14 * settle + .035 * healing,
+      c[1] + v[1] * sy + (pose.breath??0) - .14 * settle + .035 * healing,
       c[2] + v[2] * sz + .11 * Math.sin(phase - .5) * stride - .025 * settle];
     return mix(add(p, back.delta), q, smooth((p[1] - .04) / .40));
   };

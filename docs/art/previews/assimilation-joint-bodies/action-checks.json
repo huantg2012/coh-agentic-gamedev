@@ -1,0 +1,230 @@
+{
+  "scope": "offline independent action viewer correction",
+  "date": "2026-10-24",
+  "frames": 540,
+  "sourceHashes": {
+    "stages.ts": "71d7144e2936eb52efa0d4b61e47cee8aa304dfb27584de4bc340efc85d0d5bc",
+    "weapon.ts": "09935e7156e181ef5dcce914f1dd4582002f5183de8d45f8ad8e9d94179b5bb0",
+    "geometry.ts": "64e87031c00945cba9aa84b9bb66e063b773e6693aa1005e02fc7c505f16c35e",
+    "render.ts": "ba07b964b747d22c170f778d1a801d829cc4badd1dd4f734a41599ac8d5287bd",
+    "timeline.ts": "24674e33c356c80d40145a6a3a028a78c398b1ae26808dd015aaf2ae4ac298a7",
+    "viewer.ts": "76003b98cd565ee82572bf3f1552bd563ecb3ec5eb02fb1ffcf8b9fb037237a8",
+    "preview-worker.ts": "92f14ab2af554394ee2c2c937ac5fc1a97b65d696f08710adcd5d3d3fe5111c3",
+    "protocol.ts": "6d2c15939b8391534dcac8c944a048c53604727a5644a61234e83aa5e7bb96ff",
+    "check-actions.mjs": "7711be98273db9f79eab6e5c502c7e7e1d7e82f0f4e9437b02eb06bfd7b4b07d"
+  },
+  "checks": "6 clamped clips × 5 discrete levels × 2 families × 9 samples; finite geometry, stable reference surface, matching channels, frame bounds, rigid crowbar, attack contact visibility, walk stance lock",
+  "limitations": "Five authored checkpoints, not continuous 0–100 morph. CPU build/shade measurement, not game/GPU performance. No gameplay test. Art pending human review.",
+  "results": [
+    {
+      "family": "gel-flow",
+      "level": 0,
+      "frames": 54,
+      "triangles": 2458,
+      "referenceHash": "1978c24464ec93f592a59db811e5e8d1d6bf250e2a92d067b4ea43dda8474af5",
+      "weaponLength": 0.726171467354646,
+      "toolLengthError": 3.3306690738754696e-16,
+      "stanceDrift": 0,
+      "minVisibleWeaponPixels": 25,
+      "bounds": [
+        15,
+        36,
+        47,
+        71
+      ],
+      "cpuBuildShadeMs": {
+        "p50": 3.5096249999999714,
+        "p95": 5.656334000000015
+      }
+    },
+    {
+      "family": "gel-flow",
+      "level": 25,
+      "frames": 54,
+      "triangles": 2626,
+      "referenceHash": "e113db4d945faef892446ed0d201ef41769a30854c67be03cbcc8f511c2f4a7b",
+      "weaponLength": 0.726171467354646,
+      "toolLengthError": 3.3306690738754696e-16,
+      "stanceDrift": 0,
+      "minVisibleWeaponPixels": 26,
+      "bounds": [
+        15,
+        38,
+        46,
+        71
+      ],
+      "cpuBuildShadeMs": {
+        "p50": 3.4388750000000528,
+        "p95": 5.466209000000049
+      }
+    },
+    {
+      "family": "gel-flow",
+      "level": 50,
+      "frames": 54,
+      "triangles": 2706,
+      "referenceHash": "676205d5df8b9ea4d17f7ceb1db1616b33b9cc8b0fa518ec14c1fe11ed9a97ed",
+      "weaponLength": 0.7261714673546461,
+      "toolLengthError": 2.220446049250313e-16,
+      "stanceDrift": 0,
+      "minVisibleWeaponPixels": 24,
+      "bounds": [
+        15,
+        40,
+        46,
+        71
+      ],
+      "cpuBuildShadeMs": {
+        "p50": 3.159458000000086,
+        "p95": 5.764124999999922
+      }
+    },
+    {
+      "family": "gel-flow",
+      "level": 75,
+      "frames": 54,
+      "triangles": 1108,
+      "referenceHash": "193c3b9ebcd10f60bb3d3f27d6b35fd1baf2a6bbdd5fb381057e40362b1e0dc3",
+      "weaponLength": 0.7261714673546462,
+      "toolLengthError": 3.3306690738754696e-16,
+      "stanceDrift": 1.1102230246251565e-16,
+      "minVisibleWeaponPixels": 29,
+      "bounds": [
+        12,
+        44,
+        52,
+        75
+      ],
+      "cpuBuildShadeMs": {
+        "p50": 1.4389999999998508,
+        "p95": 1.8950420000001031
+      }
+    },
+    {
+      "family": "gel-flow",
+      "level": 100,
+      "frames": 54,
+      "triangles": 686,
+      "referenceHash": "22aa04a2f6fe13470d424bf18e64319f8cce8c839936db5fb75c52d819a84ba0",
+      "weaponLength": 0.7261714673546462,
+      "toolLengthError": 3.3306690738754696e-16,
+      "stanceDrift": 1.1102230246251565e-16,
+      "minVisibleWeaponPixels": 29,
+      "bounds": [
+        12,
+        44,
+        52,
+        75
+      ],
+      "cpuBuildShadeMs": {
+        "p50": 0.8476670000000013,
+        "p95": 1.3503749999999854
+      }
+    },
+    {
+      "family": "folded-slab",
+      "level": 0,
+      "frames": 54,
+      "triangles": 2458,
+      "referenceHash": "1978c24464ec93f592a59db811e5e8d1d6bf250e2a92d067b4ea43dda8474af5",
+      "weaponLength": 0.726171467354646,
+      "toolLengthError": 3.3306690738754696e-16,
+      "stanceDrift": 0,
+      "minVisibleWeaponPixels": 25,
+      "bounds": [
+        15,
+        36,
+        47,
+        71
+      ],
+      "cpuBuildShadeMs": {
+        "p50": 2.991375000000062,
+        "p95": 3.5847499999999854
+      }
+    },
+    {
+      "family": "folded-slab",
+      "level": 25,
+      "frames": 54,
+      "triangles": 2530,
+      "referenceHash": "d8362a8099d4bb503e3a2472f52645b502f7e8cdf8eed4aa5a709d51f9a4f95c",
+      "weaponLength": 0.726171467354646,
+      "toolLengthError": 3.3306690738754696e-16,
+      "stanceDrift": 0,
+      "minVisibleWeaponPixels": 26,
+      "bounds": [
+        15,
+        36,
+        47,
+        71
+      ],
+      "cpuBuildShadeMs": {
+        "p50": 2.9119580000001406,
+        "p95": 3.931166999999732
+      }
+    },
+    {
+      "family": "folded-slab",
+      "level": 50,
+      "frames": 54,
+      "triangles": 2602,
+      "referenceHash": "77f6dea5b34a5800d3f3144d113f231550b84f813c0c84f66e3e1bb056498f36",
+      "weaponLength": 0.726171467354646,
+      "toolLengthError": 3.3306690738754696e-16,
+      "stanceDrift": 0,
+      "minVisibleWeaponPixels": 25,
+      "bounds": [
+        15,
+        37,
+        48,
+        71
+      ],
+      "cpuBuildShadeMs": {
+        "p50": 3.0859999999997854,
+        "p95": 5.087582999999995
+      }
+    },
+    {
+      "family": "folded-slab",
+      "level": 75,
+      "frames": 54,
+      "triangles": 1050,
+      "referenceHash": "d6db3e8ab5578542ea5fd83728d77f8ae1bc5a86e51d9f592b7563064766fefc",
+      "weaponLength": 0.7261714673546461,
+      "toolLengthError": 2.220446049250313e-16,
+      "stanceDrift": 0,
+      "minVisibleWeaponPixels": 27,
+      "bounds": [
+        13,
+        36,
+        46,
+        71
+      ],
+      "cpuBuildShadeMs": {
+        "p50": 1.3505000000004657,
+        "p95": 2.0543330000000424
+      }
+    },
+    {
+      "family": "folded-slab",
+      "level": 100,
+      "frames": 54,
+      "triangles": 628,
+      "referenceHash": "81e28aa1e653b92b0c2098ec9ab40171a463a08a7ebd529720ddbd472845c5af",
+      "weaponLength": 0.7261714673546461,
+      "toolLengthError": 2.220446049250313e-16,
+      "stanceDrift": 0,
+      "minVisibleWeaponPixels": 27,
+      "bounds": [
+        13,
+        36,
+        46,
+        71
+      ],
+      "cpuBuildShadeMs": {
+        "p50": 0.8497499999994034,
+        "p95": 1.383958999999777
+      }
+    }
+  ]
+}

@@ -2,10 +2,11 @@ import type { Model, Triangle, V3 } from '../../docs/art/demos/purification-last
 
 /** Offline B0-art.1b-1 contracts. Author metres, Y up, +Z forward. */
 export type StudyFamily = 'gel-flow' | 'folded-slab';
-export type SurfaceKind = 'body' | 'seam' | 'lamp' | 'tool' | 'pack';
+export type SurfaceKind = 'body' | 'seam' | 'lamp' | 'tool' | 'pack' | 'human';
 export interface StudyPose {
   /** Unwrapped gait in radians; one cycle advances 0.65 author units. */
   gait: number;
+  breath?: number;
   /** 0=stopped, 1=full stride. */
   stride: number;
   yaw: number;
@@ -13,12 +14,12 @@ export interface StudyPose {
   attack: number;
   /** 0..1: standing -> folded resting posture. */
   settle: number;
-  /** 0.9..1 local assimilation range only; no claim of full A0 mapping. */
+  /** Selected review model level, 0..1. The legacy high-body solver has a narrower range. */
   amount: number;
   /** Root translation along fixed world +Z; turning pivots around root. */
   travel: number;
 }
-export interface JointSurface { part: string; kind: SurfaceKind; }
+export interface JointSurface { part: string; kind: SurfaceKind; material?: string; tint?: number; infection?: number; }
 export interface JointFrame {
   /** Posed triangles, rotated by pose.yaw, relative to root. */
   model: Model;
