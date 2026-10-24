@@ -4,12 +4,14 @@ created-date: 2026-10-23
 last-modified-date: 2026-10-24
 readiness: READY-FOR-BOUNDED-IMPLEMENTATION
 next-batch: B0-art.1b-2 (fibre + membrane)
-active-batch: B0-art.1b-1 turn approved; raised windup delivered, attack review pending
+active-batch: B0-art.1b-1 approved; two-family runtime integration
 feature: COH-F054
 related-features: [COH-F003, COH-F008, COH-F010, COH-F011, COH-F013, COH-F015, COH-F019, COH-F023, COH-F029, COH-F037, COH-F039, COH-F042]
 ---
 
 # 同化控制：六家族身体构筑
+
+**2026-10-24 当前接入授权：** 用户对举械回修明确“pass，接入游戏”。本批将获批凝胶/层片形体、稳定纹理与动作接入现行persistent-v1表现链；不启动family-v2机制、不解锁世界、不扩未审四族。正式同化来源驱动形体，其他来源保留原表现；归返和疗愈继续读取同一持久来源。五档审查形体需补连续衔接，真实攻击相位驱动全身而非只替换右臂，实际装备控制工具显隐/外观。受光/深度/灯/阴影同源，后台准备有界。先共享获批源，再接Worker与场景，最后作有限离线合同/受光帧检查及构建；禁止实机试玩。
 
 设计、数值种子与有界开发计划已就绪，当前进入分批实施，首批六族静态灰材已交付待人审；不切换游戏协议、不解锁世界、不实机试玩。用户提出六维同化、同源收益/异源代价、成长控制和可失去人形的深度异化。唯一规则仍在原同化spec候选章节，当前正式机制保持，禁止把候选当成已经实现。
 
