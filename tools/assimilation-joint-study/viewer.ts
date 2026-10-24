@@ -53,7 +53,7 @@ worker.addEventListener('message',(e:MessageEvent<PreviewResponse>)=>{
 for(const c of cards.values()){
  c.play.addEventListener('click',()=>{if(active===c.action){pause();schedule();return;}pause();if(c.time>=c.duration)c.time=0;active=c.action;clockTime=c.time;clockStart=performance.now();clockSpeed=Number(c.speed.value);changed(c);});
  get(`reset-${c.action}`).addEventListener('click',()=>{if(active===c.action)pause();c.time=0;changed(c);});
- c.range.addEventListener('input',()=>{if(active===c.action)pause();c.time=Number(c.range.value);changed(c);});
+ c.range.addEventListener('input',()=>{const selectedTime=Number(c.range.value);if(active===c.action)pause();c.time=selectedTime;changed(c);});
  c.select.addEventListener('change',()=>{if(active===c.action)pause();c.amount=Number(c.select.value)/100;changed(c);});
  c.speed.addEventListener('change',()=>{if(active===c.action)pause();changed(c);});
 }

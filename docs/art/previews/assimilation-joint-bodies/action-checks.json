@@ -8,7 +8,7 @@
     "geometry.ts": "64e87031c00945cba9aa84b9bb66e063b773e6693aa1005e02fc7c505f16c35e",
     "render.ts": "ba07b964b747d22c170f778d1a801d829cc4badd1dd4f734a41599ac8d5287bd",
     "timeline.ts": "24674e33c356c80d40145a6a3a028a78c398b1ae26808dd015aaf2ae4ac298a7",
-    "viewer.ts": "76003b98cd565ee82572bf3f1552bd563ecb3ec5eb02fb1ffcf8b9fb037237a8",
+    "viewer.ts": "30ea667289fe712e1ec0fa4ab394b037868e2618397899843c5ce2710beaadf9",
     "preview-worker.ts": "92f14ab2af554394ee2c2c937ac5fc1a97b65d696f08710adcd5d3d3fe5111c3",
     "protocol.ts": "6d2c15939b8391534dcac8c944a048c53604727a5644a61234e83aa5e7bb96ff",
     "check-actions.mjs": "7711be98273db9f79eab6e5c502c7e7e1d7e82f0f4e9437b02eb06bfd7b4b07d"
