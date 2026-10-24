@@ -60,7 +60,13 @@ export function bakeJointRuntime(request:AssimilationModelRequest):AssimilationM
  const look=new AssimilationLookParameters();look.set(weights.legacy);
  const surfaceData=new Uint8Array(ASSIMILATION_SURFACE_STRIDE),sample=new Float32Array(5);
  const r=renderJointFrame(frame,'folded-slab','material','rift',true,{scale:ASSIMILATION_MODEL_CAMERA.scale,surface:(s,p)=>{
-  if(s.kind!=='legacy')return sampleJointSurface(s.family??'folded-slab',s,p,'material',s.family==='gel-flow'?weights.gelPalette:weights.slabPalette);
+  if(s.kind!=='legacy'){
+   if(s.gelMix!==undefined){
+    const a=sampleJointSurface('folded-slab',s,p,'material',weights.slabPalette),b=sampleJointSurface('gel-flow',s,p,'material',weights.gelPalette),t=s.gelMix;
+    return {color:a.color.map((v,i)=>v+(b.color[i]!-v)*t) as unknown as V3,roughness:a.roughness+(b.roughness-a.roughness)*t,emission:a.emission+(b.emission-a.emission)*t};
+   }
+   return sampleJointSurface(s.family??'folded-slab',s,p,'material',s.family==='gel-flow'?weights.gelPalette:weights.slabPalette);
+  }
   const base=sampleJointSurface('folded-slab',{...s,kind:'human',infection:0},p,'material');
   writeAssimilationSurface(...p,Math.max(...base.color),base.emission,surfaceData,0);
   sampleAssimilationSurface(surfaceData,0,look,...base.color,sample);

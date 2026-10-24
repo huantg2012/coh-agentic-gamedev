@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import sharp from 'sharp';
 import {bakeAssimilationModel} from '../../src/art/assimilation-model/worker';
-import {buildContinuousJoint} from '../../src/art/assimilation-joint/continuous';
+import {buildContinuousJoint,blendJointFrames} from '../../src/art/assimilation-joint/continuous';
 import {cross,sub,dot} from '../../docs/art/demos/purification-last-light/model';
 import {REST_POSE} from '../../src/art/assimilation-joint/protocol';
 import {AssimilationStatePresentation} from '../../src/art/assimilation-state-presentation';
@@ -59,6 +59,8 @@ for(const [family,world] of [['gel-flow','gel-rafts'],['folded-slab','ash-strata
   const a=bounds(amount-1e-6),b=bounds(amount+1e-6);assert(a.every((v,i)=>Math.abs(v-b[i]!)<.001));
  }
 }
+const mixedSkin=blendJointFrames(buildContinuousJoint('folded-slab',{...REST_POSE,amount:.5}),buildContinuousJoint('gel-flow',{...REST_POSE,amount:.5}),.8).surfaces.filter(s=>s.kind==='human'&&s.gelMix!==undefined);
+assert(mixedSkin.length>100&&mixedSkin.every(s=>Math.abs(s.gelMix!-.8)<1e-9),'shared human skin must follow both family weights, not the first family');
 for(const weights of [{gel:.5,slab:.5},{gel:.25,slab:0},{gel:0,slab:.3}]){
  const j={...joint({'gel-rafts':50,'ash-strata':50}),...weights};
  const f=bakeAssimilationModel({id:++id,...base,amount:.7,joint:j,part:'strike',attackSample:3});
@@ -103,7 +105,7 @@ for(let n=0;n<cards.length;n++){
  composites.push({input:labelSvg,left:col*160,top:row*192});
 }
 await sharp({create:{width:960,height:Math.ceil(cards.length/6)*192,channels:4,background:'#0d1518'}}).composite(composites).png().toFile(`${out}/production-frames.png`);
-const report={pass:true,frames,maxOfflineFrameMs:Number(maxMs.toFixed(2)),threeWorldsRemainLocked:true,checks:['persistent family selection','healing source ratio','four material channels','finite sockets','ground contacts','midpoint continuity','mixed sources','live turn interruption','travel calibration','malformed request rejection','three-world CSV lock','real-light roughness and shadow parity'],limits:'Offline production baker and pure presentation scheduling only; no actual gameplay, browser Worker throughput, GPU, or runtime human acceptance.'};
+const report={pass:true,frames,maxOfflineFrameMs:Number(maxMs.toFixed(2)),threeWorldsRemainLocked:true,checks:['persistent family selection','healing source ratio','four material channels','finite sockets','ground contacts','midpoint continuity','mixed sources and shared-skin weights','live turn interruption','travel calibration','malformed request rejection','three-world CSV lock','real-light roughness and shadow parity'],limits:'Offline production baker and pure presentation scheduling only; no actual gameplay, browser Worker throughput, GPU, or runtime human acceptance.'};
 writeFileSync(`${out}/checks.json`,JSON.stringify(report,null,2)+'\n');
 writeFileSync(`${out}/index.html`, `<!doctype html><meta charset="utf-8"><title>同化形体 · 正式管线离线检查</title><style>body{background:#0d1518;color:#c9d1c8;font:16px system-ui;max-width:1000px;margin:32px auto}img{width:960px;image-rendering:pixelated}</style><h1>同化形体 · 正式管线离线检查</h1><p>正式 Worker 输出的颜色、法线、深度与材质；固定检查光。不是游戏截图。举械采用实际撬棍贴图；尚未进行游戏实机验证。</p><p>GEL 凝胶 / SLAB 层片；IDLE 站立 / SIT 停驻 / RAISE 蓄力 / HIT 挥击。两族接入备用，三图锁定保持。</p><img src="production-frames.png"><p><a href="checks.json">限定检查结果</a></p>`);
 console.log(JSON.stringify(report,null,2));

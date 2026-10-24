@@ -1,7 +1,7 @@
 {
   "pass": true,
   "frames": 435,
-  "maxOfflineFrameMs": 161.73,
+  "maxOfflineFrameMs": 43.47,
   "threeWorldsRemainLocked": true,
   "checks": [
     "persistent family selection",
@@ -10,7 +10,7 @@
     "finite sockets",
     "ground contacts",
     "midpoint continuity",
-    "mixed sources",
+    "mixed sources and shared-skin weights",
     "live turn interruption",
     "travel calibration",
     "malformed request rejection",

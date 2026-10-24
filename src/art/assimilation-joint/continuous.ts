@@ -26,7 +26,7 @@ export function blendJointFrames(a:JointFrame,b:JointFrame,t:number):JointFrame{
  };
  a.model.triangles.forEach((tri,i)=>{
   const s=a.surfaces[i]!,r=a.restTriangles[i]!,j=indexes.get(key(r,s))?.shift();
-  if(j!==undefined){used.add(j);const bs=b.surfaces[j]!;emit(tri,b.model.triangles[j]!,r,{...s,infection:(s.infection??0)+((bs.infection??0)-(s.infection??0))*t});}
+  if(j!==undefined){used.add(j);const bs=b.surfaces[j]!;const ga=s.gelMix??(s.family==='gel-flow'?1:0),gb=bs.gelMix??(bs.family==='gel-flow'?1:0);emit(tri,b.model.triangles[j]!,r,{...s,gelMix:s.family&&bs.family?ga+(gb-ga)*t:undefined,infection:(s.infection??0)+((bs.infection??0)-(s.infection??0))*t});}
   else{const p=support(b,r,s);emit(tri,{...tri,a:p,b:p,c:p},r,s);}
  });
  b.model.triangles.forEach((tri,i)=>{if(used.has(i))return;const s=b.surfaces[i]!,r=b.restTriangles[i]!,p=support(a,r,s);emit({...tri,a:p,b:p,c:p},tri,r,s);});

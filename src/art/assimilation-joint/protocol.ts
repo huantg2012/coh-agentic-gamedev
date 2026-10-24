@@ -26,7 +26,7 @@ export interface StudyPose {
   /** Root translation along fixed world +Z; turning pivots around root. */
   travel: number;
 }
-export interface JointSurface { family?: StudyFamily; part: string; kind: SurfaceKind; material?: string; tint?: number; infection?: number; }
+export interface JointSurface { gelMix?: number; family?: StudyFamily; part: string; kind: SurfaceKind; material?: string; tint?: number; infection?: number; }
 export interface JointFrame {
   /** Posed triangles, rotated by pose.yaw, relative to root. */
   model: Model;
