@@ -1,11 +1,15 @@
 ---
-status: MOTION-REVISED / HUMAN-REVIEW-PENDING / OFFLINE-ART / NOT-INTEGRATED
+status: TURN-APPROVED / RAISED-WINDUP-REVISION / OFFLINE-ART / NOT-INTEGRATED
 created-date: 2026-10-24
 feature: COH-F054
 related-features: [COH-F039]
 ---
 
 # B0-art.1b-1 · 凝胶与层片联合样件
+
+## 举械蓄力回修（当前）
+
+用户明确“转身 pass”；该认可只适用于当前转身，不扩展为攻击或整套美术通过。转身形体/挂点采样及关键帧冻结，本轮仅提高攻击蓄力的肩肘、握持点和武器姿态，使撬棍弯钩明确举到头侧上方，再接既有全身下挥。覆盖两族五档，保留落脚、完整收势、武器尺寸与单次播放。仅离线样件，不接游戏。
 
 ## 本轮转身与挥击回修
 
