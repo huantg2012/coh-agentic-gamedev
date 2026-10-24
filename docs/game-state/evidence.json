@@ -12125,5 +12125,52 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E306",
+    "kind": "automated",
+    "result": "partial",
+    "date": "2026-10-24",
+    "revision": "852e1299",
+    "scope": "离线两族五档步转和全身挥击：540帧、双脚抬落/承重稳定、身体及灯包参与、参考表面和裁切检查、严格TS；人体/深同化关键帧复看。",
+    "limitations": "独立动作页首屏已见，后续标签句柄失效，不冒充完成动态UI复核。无实机游戏测试或正式接入；动态美术、人审、连续混合及GPU预算仍待。",
+    "sources": [
+      {
+        "path": "tools/assimilation-joint-study/motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/art/previews/assimilation-joint-bodies/turn-sequence.png",
+        "role": "art"
+      },
+      {
+        "path": "tools/assimilation-joint-study/geometry.ts",
+        "role": "art"
+      },
+      {
+        "path": "tools/assimilation-joint-study/stages.ts",
+        "role": "art"
+      },
+      {
+        "path": "tools/assimilation-joint-study/timeline.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/assimilation-joint-study/check-actions.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/previews/assimilation-joint-bodies/action-checks.json",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/previews/assimilation-joint-bodies/attack-sequence.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/assimilation-joint-study-2026-10-24.md",
+        "role": "doc"
+      }
+    ]
   }
 ]
