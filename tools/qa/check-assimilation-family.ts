@@ -108,6 +108,22 @@ for (let i = 0; i < 180; i++) {
   assert.deepEqual(a.vector, b.vector); assert.deepEqual(a.sources, b.sources); assertSnapshot(a);
   assert.equal(appearanceProjection(a).total, totalUnits(a.vector) / U); checks += 4;
 }
+// Full capacity with no movable mass: a legal alternate parameter fixture, never shipped tuning.
+const lockedRules = structuredClone(createFamilySnapshot().ruleset);
+lockedRules.rules.anchor_cap = 100;
+const anchorRank = lockedRules.ranks.find(row => row.track === 'anchor' && row.rank === 3)!;
+anchorRank.value = 100;
+let locked = { ...body({ 'fibre-knot': 100 }), ruleset: lockedRules,
+  levels: { healing: 0, targeted: 0, uptake: 1, anchor: 3, bridge: 0 },
+  targets: { uptake: null, anchor: 'fibre-knot' as Family, bridge: null } };
+const lockedRun = depart(locked, 'membrane-rim');
+assert.equal(applyAssimilationInput(lockedRun, 2 * U, 'active', 'blocked'), lockedRun);
+// Fractions of replacement accumulate rather than vanishing when supplied in tiny quanta.
+let tiny = depart(body({ 'fibre-knot': 100 }), 'membrane-rim');
+for (let i = 0; i < 100; i++) tiny = applyAssimilationInput(tiny, 1, 'natural');
+assert.equal(tiny.vector['membrane-rim'], 35); assert.equal(totalUnits(tiny.vector), BODY_UNITS);
+assert.throws(() => freezeControl(tiny));
+checks += 4;
 for (const change of [ { protocol: 'persistent-v1' }, { vector: { ...emptyVector(), 'gel-flow': -1 } },
   { vector: { ...emptyVector(), 'gel-flow': NaN } }, { vector: { ...emptyVector(), 'gel-flow': .1 } },
   { vector: { ...emptyVector(), unknown: 0 } }, { vector: { ...emptyVector(), 'gel-flow': BODY_UNITS + 1 } },

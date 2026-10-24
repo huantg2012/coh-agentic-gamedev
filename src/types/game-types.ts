@@ -272,7 +272,9 @@ export interface SaveDataV1 {
 export interface SaveDataV2 extends Omit<SaveDataV1, 'version' | 'contaminants' | 'defenseSlots' | 'sortieLoadout'> {
   version: 2;
   /** All three fields absent is legacy. Versioned physiology requires both values. */
-  physiologyVersion?: 1;
+  physiologyVersion?: 1 | 2;
+  /** Version 2 owns the body vector; scalar/source-v1 fields must be absent. */
+  familyAssimilation?: import('../systems/assimilation-family/types').FamilySnapshot;
   assimilation?: number;
   /** Optional for earlier physiology records; missing history remains unattributed. */
   assimilationSources?: import('../systems/assimilation-system').AssimilationSources;

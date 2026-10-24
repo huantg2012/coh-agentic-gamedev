@@ -25,6 +25,7 @@ import { impactSystem, validImpactForecastState } from '@/systems/impact-system'
 import { checkpointChecksum, validRiftCheckpoint, validRiftDeparture, type RiftDepartureIntent, type RiftCheckpoint } from '@/types/rift-checkpoint';
 import { runtimeInteger, runtimeNumber, runtimeRecord } from '@/systems/ai/runtime-validation';
 import { validAssimilationSources } from '@/systems/assimilation-system';
+import { validSnapshot as validFamilySnapshot } from '@/systems/assimilation-family/contract';
 
 const SAVE = GAME_CONSTANTS.SAVE;
 
@@ -99,11 +100,20 @@ function validSaveEnvelope(data: ExpeditionSaveData): boolean {
   if (data.moduleSwapActive !== undefined && typeof data.moduleSwapActive !== 'boolean') return false;
   const probe = new InventoryStore();
   if (data.version === 2) {
-    const hasPhysiology = ['physiologyVersion', 'assimilation', 'healingCycles', 'assimilationSources']
-      .some(field => Object.prototype.hasOwnProperty.call(data, field));
-    if (hasPhysiology && (data.physiologyVersion !== 1 || !runtimeNumber(data.assimilation, 0, 100)
-      || !runtimeInteger(data.healingCycles, 0))) return false;
-    if (data.assimilationSources !== undefined && !validAssimilationSources(data.assimilationSources, data.assimilation ?? 0)) return false;
+    if (data.physiologyVersion === 2) {
+      if (!validFamilySnapshot(data.familyAssimilation) || !runtimeInteger(data.healingCycles, 0)
+        || Object.prototype.hasOwnProperty.call(data, 'assimilation') || Object.prototype.hasOwnProperty.call(data, 'assimilationSources')) return false;
+      // B1 supports new base records. In-flight whole-frame wiring belongs to B3;
+      // do not silently recover a six-family body into a persistent-v1 Rift.
+      if (data.familyAssimilation.departure !== null || data.riftCheckpoint || data.riftDeparture || data.inventory?.run?.status === 'active') return false;
+    } else {
+      if (data.familyAssimilation !== undefined) return false;
+      const hasPhysiology = ['physiologyVersion', 'assimilation', 'healingCycles', 'assimilationSources']
+        .some(field => Object.prototype.hasOwnProperty.call(data, field));
+      if (hasPhysiology && (data.physiologyVersion !== 1 || !runtimeNumber(data.assimilation, 0, 100)
+        || !runtimeInteger(data.healingCycles, 0))) return false;
+      if (data.assimilationSources !== undefined && !validAssimilationSources(data.assimilationSources, data.assimilation ?? 0)) return false;
+    }
     if (!probe.loadState(data.inventory)) return false;
     if (data.riftCheckpoint !== undefined || data.riftDeparture !== undefined) {
       if (data.riftCheckpoint !== undefined && data.riftDeparture !== undefined) return false;
@@ -162,6 +172,8 @@ function mergeRuntimeState(
 
 function collectSave(inventory: InventoryState, forecast = true): SaveDataV2 {
   const gs = gameState.getState();
+  if (gs.familyAssimilation && (gs.familyAssimilation.departure !== null || inventory.run?.status === 'active'
+    || currentRiftCheckpoint || currentRiftDeparture)) throw Error('family-v2 in-flight adapter is not enabled');
   if (forecast) impactSystem.generateForecast(tideSystem.getCurrentIntensity(), growthSystem.getModifiers().forecastClarity,
     tideSystem.peekNextIntensity());
   return {
@@ -174,9 +186,8 @@ function collectSave(inventory: InventoryState, forecast = true): SaveDataV2 {
     modules: gs.modules,
     moduleMaxHpTier: gs.moduleMaxHpTier,
     cycle: gs.cycle,
-    physiologyVersion: 1,
-    assimilation: gs.assimilation,
-    assimilationSources: gs.assimilationSources,
+    ...(gs.familyAssimilation ? { physiologyVersion: 2 as const, familyAssimilation: gs.familyAssimilation }
+      : { physiologyVersion: 1 as const, assimilation: gs.assimilation, assimilationSources: gs.assimilationSources }),
     healingCycles: gs.healingCycles,
     tide: tideSystem.getState(),
     inventory,
@@ -442,6 +453,7 @@ export const saveManager = {
       upgradeDiscount: data.upgradeDiscount,
       moduleSwapActive: data.moduleSwapActive,
       cycle: data.cycle,
+      familyAssimilation: data.version === 2 ? data.familyAssimilation : undefined,
       assimilation: data.version === 2 ? data.assimilation : 0,
       assimilationSources: data.version === 2 ? data.assimilationSources : undefined,
       healingCycles: data.version === 2 ? data.healingCycles : 0,
@@ -492,7 +504,7 @@ export const saveManager = {
     // still initialize their first one, as the original V1 migration did.
     if ((!loadedRun || loadedRun.baseSettled) && (data.version === 1 || data.inventory.version < 4
       || data.growth.schemaVersion === undefined || data.physiologyVersion === undefined
-      || data.assimilationSources === undefined || repairedSlots)) {
+      || (data.physiologyVersion !== 2 && data.assimilationSources === undefined) || repairedSlots)) {
       try { writeRecord(JSON.stringify(attachCheckpoint(collectSave(inventoryStore.getState(), data.impactForecast === undefined)))); }
       catch { /* trySave exposes retry; do not erase the readable old record */ }
     }

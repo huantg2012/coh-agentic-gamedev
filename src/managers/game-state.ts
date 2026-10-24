@@ -13,6 +13,8 @@ import { GROWTH_ROUTE_DATA } from '@/generated/growth-route-data';
 import type { PendingSideEffect } from '@/systems/defense-engine';
 import { calculateKindlingYieldExamples, type KindlingYieldExamples } from '@/systems/kindling-yield';
 import { normalizeAssimilationSources, validAssimilationWorldId, type AssimilationSources } from '@/systems/assimilation-system';
+import { createFamilySnapshot, assertSnapshot, totalUnits } from '@/systems/assimilation-family/contract';
+import { UNITS_PER_POINT, type FamilySnapshot } from '@/systems/assimilation-family/types';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -43,6 +45,7 @@ export interface KindlingYieldRepair {
 }
 
 export interface GameStateSnapshot {
+  familyAssimilation?: FamilySnapshot;
   kindlingReserve: number;
   cycle: number;
   assimilation: number;
@@ -57,6 +60,7 @@ export interface GameStateSnapshot {
 }
 
 export interface GameStateLoadInput {
+  familyAssimilation?: FamilySnapshot;
   kindlingReserve: number;
   cycle: number;
   assimilation?: number;
@@ -79,7 +83,22 @@ const P = GAME_CONSTANTS.PURIFICATION;
 let kindlingReserve = 0;
 let cycle = 0;
 let assimilation = 0;
+let familyAssimilation: FamilySnapshot | undefined;
 let assimilationSources = { version: 1 as const, worlds: {} as Record<string, number>, unattributed: 0 };
+function installFamily(snapshot: FamilySnapshot | undefined): void {
+  if (!snapshot) { familyAssimilation = undefined; return; }
+  assertSnapshot(snapshot);
+  // Borrowed views must not let renderers/preview code mutate authoritative state.
+  const freeze = (value: object): void => {
+    for (const child of Object.values(value)) if (child && typeof child === 'object') freeze(child);
+    Object.freeze(value);
+  };
+  const copy = structuredClone(snapshot); freeze(copy); familyAssimilation = copy;
+  // Legacy appearance consumers get a derived view only. Expression-aware art uses its own projection.
+  const worlds: Record<string, number> = {};
+  for (const source of copy.sources) worlds[source.exposureWorldId] = (worlds[source.exposureWorldId] ?? 0) + source.units / UNITS_PER_POINT;
+  assimilationSources = { version: 1, worlds, unattributed: 0 };
+}
 let healingCycles = 0;
 let impactIntensity = 1.0;
 let pendingSideEffects: PendingSideEffect[] = [];
@@ -374,11 +393,23 @@ export const gameState = {
   },
 
   /** Persistent body burden, independent of the current Rift's pollution. */
-  getAssimilation(): number { return assimilation; },
+  getAssimilation(): number { return familyAssimilation ? totalUnits(familyAssimilation.vector) / UNITS_PER_POINT : assimilation; },
+  getFamilyAssimilation(): FamilySnapshot | undefined { return familyAssimilation; },
+  /** Candidate new-game hook. Normal start remains persistent-v1 until B6. Never migrates a body. */
+  initializeFamilyAssimilation(seed = 1): void {
+    if (familyAssimilation || cycle !== 0 || assimilation !== 0 || healingCycles !== 0) throw Error('family-v2 requires a fresh record');
+    installFamily(createFamilySnapshot(seed));
+  },
+  setFamilyAssimilation(next: FamilySnapshot): void {
+    if (!familyAssimilation || next.ruleset.version !== familyAssimilation.ruleset.version
+      || next.revision < familyAssimilation.revision) throw Error('Invalid family-v2 transition');
+    installFamily(next);
+  },
   /** Borrowed read-only view: rendering can sample it without per-frame copies. */
   getAssimilationSources(): AssimilationSources { return assimilationSources; },
   /** Only genuine growth is attributed. Healing scales all historical sources together. */
   setAssimilation(value: number, sourceWorldId?: string): void {
+    if (familyAssimilation) throw Error('family-v2 must update its vector, not a scalar');
     if (!Number.isFinite(value)) throw new Error('Assimilation must be finite');
     if (sourceWorldId !== undefined && !validAssimilationWorldId(sourceWorldId)) throw new Error('Invalid assimilation world');
     const next = Math.max(0, Math.min(100, value));
@@ -415,7 +446,8 @@ export const gameState = {
     return {
       kindlingReserve,
       cycle,
-      assimilation,
+      assimilation: this.getAssimilation(),
+      familyAssimilation,
       assimilationSources: { ...assimilationSources, worlds: { ...assimilationSources.worlds } },
       healingCycles,
       modules: modules.map((m) => ({ id: m.id, type: m.type, hp: m.hp, maxHp: m.maxHp })),
@@ -428,12 +460,14 @@ export const gameState = {
   },
 
   loadState(state: GameStateLoadInput): void {
-    const nextAssimilation = state.assimilation ?? 0;
-    const nextSources = normalizeAssimilationSources(nextAssimilation, state.assimilationSources);
+    if (state.familyAssimilation !== undefined) assertSnapshot(state.familyAssimilation);
+    const nextAssimilation = state.familyAssimilation ? 0 : state.assimilation ?? 0;
+    const nextSources = normalizeAssimilationSources(nextAssimilation, state.familyAssimilation ? undefined : state.assimilationSources);
     kindlingReserve = state.kindlingReserve;
     cycle = state.cycle;
     assimilation = Math.max(0, Math.min(100, nextAssimilation));
     assimilationSources = { ...nextSources, worlds: { ...nextSources.worlds } };
+    installFamily(state.familyAssimilation);
     healingCycles = state.healingCycles ?? 0;
     moduleMaxHpTier = clampTier(state.moduleMaxHpTier);
     ensurePurifier(P.MODULE_INITIAL_HP);
@@ -513,6 +547,7 @@ export const gameState = {
     kindlingReserve = 0;
     cycle = 0;
     assimilation = 0;
+    familyAssimilation = undefined;
     assimilationSources = { version: 1, worlds: {}, unattributed: 0 };
     healingCycles = 0;
     impactIntensity = 1.0;

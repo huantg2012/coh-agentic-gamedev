@@ -22,6 +22,7 @@ function finish(state: FamilySnapshot, patch: Partial<FamilySnapshot>): FamilySn
   assertSnapshot(next); return next;
 }
 export function freezeControl(state: FamilySnapshot, targets: Targets = state.targets, equipmentId: string | null = null): FrozenControl {
+  requireCondition(state.departure === null, 'cannot reconfigure controls during a Rift');
   assertSnapshot({ ...state, targets, departure: null });
   const control = buildControl(state.levels, targets, equipmentId, state.ruleset);
   requireCondition(targets.uptake === null || control.redirect > 0, 'uptake not learned');
