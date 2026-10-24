@@ -19,6 +19,7 @@
 2. 内存后端调用真实GameState/SaveManager：零值初始化、仅向量落盘、完整冷载、冻结参数/等级/目标/历史/路线牌、拒写保持旧记录、重复请求/重试、坏账拒绝且不改活状态、默认仍v1，均通过。未读取真实玩家存档。
 3. `check-assimilation-persistence.ts`、`check-assimilation-sources.ts`（含100k步）、`check-assimilation-runtime.ts`：现行单值协议、原疗愈事务、旧来源谱、三种归返及污染运行回归通过。
 4. `npm run typecheck`与`npm run build`通过；构建保留既有大chunk提示。没有独立lint脚本。
+5. game-state影响核对与索引刷新完成，结构无错误；历史来源漂移及两份原生空间测试未登记提示保留，未盲目刷新全库baseline。
 
 ## 明确留给后续批次
 
