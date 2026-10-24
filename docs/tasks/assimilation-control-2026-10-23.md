@@ -3,13 +3,15 @@ status: IMPLEMENTING / JOINT-ART-PROBE-DELIVERED / NOT-INTEGRATED
 created-date: 2026-10-23
 last-modified-date: 2026-10-24
 readiness: READY-FOR-BOUNDED-IMPLEMENTATION
-next-batch: B0-art.1b-2 (fibre + membrane)
-active-batch: B0-art.1b-1 runtime integrated; B0-art.1b-2 next
+next-batch: B1 (six-family rules and new-record persistence)
+active-batch: B1 implementation; additional art production deferred
 feature: COH-F054
 related-features: [COH-F003, COH-F008, COH-F010, COH-F011, COH-F013, COH-F015, COH-F019, COH-F023, COH-F029, COH-F037, COH-F039, COH-F042]
 ---
 
 # 同化控制：六家族身体构筑
+
+**2026-10-24 最新主线裁决：** 用户明确“美术有打样就行，应该开始主线开发了”。暂停扩大家族美术制作，当前执行B1：CSV合同→六维纯规则→新档原子持久化及限定离线验证，各步独立提交。既有样件保留；后续接入先复用可用表现，不以补完全部美术为B1–B4开工前置。B2–B6仍按依赖逐批推进，本批不改正常玩家入口、不解锁地图、不实机试玩、不push。
 
 **2026-10-24 当前接入授权：** 用户对举械回修明确“pass，接入游戏”。本批将获批凝胶/层片形体、稳定纹理与动作接入现行persistent-v1表现链；不启动family-v2机制、不解锁世界、不扩未审四族。用户进一步确认继续保留三图锁定，两族先接入备用，随后制作当前开放家族。正式同化来源驱动形体，其他来源保留原表现；归返和疗愈继续读取同一持久来源。五档审查形体需补连续衔接，真实攻击相位驱动全身而非只替换右臂，实际装备控制工具显隐/外观。受光/深度/灯/阴影同源，后台准备有界。先共享获批源，再接Worker与场景，最后作有限离线合同/受光帧检查及构建；禁止实机试玩。
 
