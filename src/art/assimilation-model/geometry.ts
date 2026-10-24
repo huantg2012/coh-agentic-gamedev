@@ -184,6 +184,11 @@ function growStructure(model: Model, request: AssimilationModelRequest): void {
 export interface BuiltAssimilationModel { readonly model: Model; readonly meta: AssimilationModelMeta }
 export function buildAssimilationModel(request: AssimilationModelRequest): BuiltAssimilationModel {
   validateAssimilationModelRequest(request);
+  // Recovery ends at the live mother-model idle, including its hand socket.
+  if(request.part==='strike'&&request.attackSample===LAST_LIGHT_ATTACK_SAMPLES.length-1){
+    const idle=buildAssimilationModel({...request,part:'body',attackSample:undefined});
+    return {...idle,meta:{...idle.meta,part:'strike',attackSample:request.attackSample}};
+  }
   // buildActor and its capsule rig treat the final recovery sample as exact
   // neutral idle. Growth and sockets must make the same choice.
   const settle = request.settle ?? 0;
@@ -240,6 +245,15 @@ export function buildAssimilationModel(request: AssimilationModelRequest): Built
   if (part === 'arm') {
     sourceCapsules[9] = [...arm.shoulder, ...arm.elbow, .089];
     sourceCapsules[10] = [...arm.elbow, ...arm.wrist, .073];
+  }
+  if(strike){
+    const rig=solveMotion(runtimeJointPose({...request,amount:0,yaw:0,turnFromYaw:request.turnFromYaw===undefined?undefined:request.turnFromYaw-request.yaw}));
+    for(const c of sourceCapsules){
+      const a=rig.toWorld(humanTrunk([c[0]!,c[1]!,c[2]!],rig)),b=rig.toWorld(humanTrunk([c[3]!,c[4]!,c[5]!],rig));
+      c.splice(0,6,...a,...b);
+    }
+    const shoulder=rig.toWorld(humanTrunk([.276,1.145,.008],rig)),wrist=strike.anchors.grip,elbow=blend(shoulder,wrist,.52);
+    sourceCapsules[9]=[...shoulder,...elbow,.089];sourceCapsules[10]=[...elbow,...wrist,.073];
   }
   const capsules = sourceCapsules
     .map(c => [...worldPoint([c[0]!, c[1]!, c[2]!]), ...worldPoint([c[3]!, c[4]!, c[5]!]), c[6]!]);

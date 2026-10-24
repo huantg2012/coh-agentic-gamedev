@@ -1,0 +1,19 @@
+{
+  "pass": true,
+  "frames": 435,
+  "maxOfflineFrameMs": 45.13,
+  "threeWorldsRemainLocked": true,
+  "checks": [
+    "persistent family selection",
+    "healing source ratio",
+    "four material channels",
+    "finite sockets",
+    "ground contacts",
+    "midpoint continuity",
+    "mixed sources",
+    "live turn interruption",
+    "travel calibration",
+    "malformed request rejection"
+  ],
+  "limits": "Offline production baker and pure presentation scheduling only; no actual gameplay, browser Worker throughput, GPU, or runtime human acceptance."
+}
