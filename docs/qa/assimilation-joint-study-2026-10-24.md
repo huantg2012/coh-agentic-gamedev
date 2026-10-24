@@ -1,5 +1,5 @@
 ---
-status: DELIVERED-FOR-REVIEW / OFFLINE-ART / NOT-INTEGRATED
+status: VIEWER-REVISION / OFFLINE-ART / NOT-INTEGRATED
 created-date: 2026-10-24
 feature: COH-F054
 related-features: [COH-F039]
@@ -8,6 +8,12 @@ related-features: [COH-F039]
 # B0-art.1b-1 · 凝胶与层片联合样件
 
 按[联合合同](../art/assimilation-appearance-study.md#body-motion-surface-contract)制作两族形体、动作和表面联验。只做离线样件；不启动B1，不加载游戏、存档或关卡，不制作完整动作库。最多两次技术尝试、一次合并美术修正。
+
+## 查看器回修（2026-10-24，用户否决当前查看器）
+
+每个动作独立展示、默认静止、手动单次播放；每个动作单独选择0/25/50/75/100同化档位。挥击必须真实持有可辨认的撬棍，握持、武器与作用端使用相同姿态。此次补齐两个家族的分档观察模型，不扩大到其他家族或游戏接入。旧20秒自动串联及A90–100范围不再作为当前查看器交付。
+
+验收：六动作分别可控；更换档位必须改变实际几何/材质，不能继续夹紧到A90；播放结束停在本动作末帧；初载、档位/模式切换不自动启动；武器有实体握持及明显扫动，所有档位均可查看。分档形体是离线美术样件，不据此宣称完整连续同化或正式战斗通过。
 
 ## 制作前约定
 

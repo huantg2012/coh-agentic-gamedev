@@ -4,7 +4,7 @@ created-date: 2026-10-23
 last-modified-date: 2026-10-24
 readiness: READY-FOR-BOUNDED-IMPLEMENTATION
 next-batch: B0-art.1b-2 (fibre + membrane)
-active-batch: B0-art.1b-1 delivered for art review
+active-batch: B0-art.1b-1 viewer revision
 feature: COH-F054
 related-features: [COH-F003, COH-F008, COH-F010, COH-F011, COH-F013, COH-F015, COH-F019, COH-F023, COH-F029, COH-F037, COH-F039, COH-F042]
 ---
