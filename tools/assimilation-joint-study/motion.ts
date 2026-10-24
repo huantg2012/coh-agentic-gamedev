@@ -21,7 +21,7 @@ function footTurn(t:number,front:boolean):{yaw:number;lift:number;stance:boolean
  return {yaw:1.30*(q-r),lift,stance:lift<1e-7};
 }
 export interface MotionRig {
- pelvisYaw:number;chestYaw:number;pitch:number;armYaw:number;armPitch:number;
+ pelvisYaw:number;chestYaw:number;pitch:number;armYaw:number;armPitch:number;raise:number;
  toWorld:(p:V3)=>V3;
  toLocal:(p:V3)=>V3;
  foot:(base:V3,offset:number)=>{point:V3;stance:boolean;map:(p:V3)=>V3};
@@ -45,7 +45,9 @@ export function solveMotion(p:StudyPose):MotionRig{
  return {
   pelvisYaw:track(a,[0,-.18,.30,.36,0]),chestYaw:track(a,[0,-.44,.58,.72,0])+lead,
   pitch:track(a,[0,-.10,.22,.27,0]),
-  armYaw:track(a,[0,-.88,.66,.96,0]),armPitch:track(a,[0,-.35,.14,.25,0]),
+  // The shoulder carries the windup above the head; contact and recovery
+  // retain their existing poses. This envelope is zero for every other clip.
+  armYaw:track(a,[0,-.88,.66,.96,0]),armPitch:track(a,[0,-1.55,.14,.25,0]),raise:track(a,[0,1,0,0,0]),
   toWorld,toLocal,
   foot(base,offset){
    const q=p.gait/TAU+offset,cycle=Math.floor(q),u=q-cycle;

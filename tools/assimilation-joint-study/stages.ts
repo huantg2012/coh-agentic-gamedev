@@ -57,10 +57,10 @@ export function buildReviewFrame(family:StudyFamily,pose:StudyPose):JointFrame{
  const posedHuman=new Model();
  for(const t of neutral.triangles)posedHuman.triangle(face(bodyPoint(t.a)),face(bodyPoint(t.b)),face(bodyPoint(t.c)),t.material,t.tint);
  append(posedHuman,neutral.triangles,'human',amount);
- const shoulder=bodyPoint(armRest.shoulder),baseWrist=bodyPoint(armRest.wrist);
- const angle=motion.armYaw,wrist=add(shoulder,rotate(pitchPoint(sub(baseWrist,shoulder),motion.armPitch),angle));
+ const baseShoulder=bodyPoint(armRest.shoulder),shoulder=add(baseShoulder,[0,.04*motion.raise,0]),baseWrist=bodyPoint(armRest.wrist);
+ const angle=motion.armYaw,wrist=add(shoulder,rotate(pitchPoint(sub(baseWrist,baseShoulder),motion.armPitch),angle));
  const elbow=mix(shoulder,wrist,.52),arm=new Model();
- const armPose:ActorRightArmPose={shoulder:face(shoulder),elbow:face(add(elbow,[.07,-.035,-.03])),wrist:face(wrist)};
+ const armPose:ActorRightArmPose={shoulder:face(shoulder),elbow:face(add(elbow,[.07+.035*motion.raise,-.035-.045*motion.raise,-.03])),wrist:face(wrist)};
  buildActorRightArm(arm,armPose);append(arm,referenceArm.triangles,'human',amount);
  // Family anatomy grows on torso supports; no additional ground feet or gear.
  if(amount>0){

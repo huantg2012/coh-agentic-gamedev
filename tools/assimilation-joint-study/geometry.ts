@@ -83,7 +83,7 @@ export function buildJointFrame(family: StudyFamily, requested: StudyPose): Join
   const upper = (p: V3): V3 => around(p, [-.15, 1.28, -.07], .055 * Math.sin(phase - .6) * stride + .16 * settle + motion.pitch, -.035 * Math.sin(phase - .4) * stride + motion.chestYaw,
     add(bodyShift, [.018 * Math.sin(phase - .4) * stride, -.23 * settle, -.065 * settle + .035 * healing]));
   const slabShoulder: V3 = [.22, .91, .24];
-  const slabHand = (p: V3): V3 => middle(add(slabShoulder, rotateY(rotateX(sub(p, slabShoulder),motion.armPitch),hit)));
+  const slabHand = (p: V3): V3 => middle(add(add(slabShoulder,[0,.12*motion.raise,0]), rotateY(rotateX(sub(p, slabShoulder),motion.armPitch),hit)));
   const slabMap = (p: V3, part: string): V3 => {
     switch (part) {
       case 'slab-foot-back': return back.map(p);
@@ -127,7 +127,7 @@ export function buildJointFrame(family: StudyFamily, requested: StudyPose): Join
   const gelShoulder: V3 = [.32, .47, .08];
   // A low torso needs the wrist to counter-pitch, keeping the long tool's
   // sweep above the floor while the mass leans into the strike.
-  const gelHand = (p: V3): V3 => add(gelFront(gelShoulder),rotateY(rotateX(sub(p,gelShoulder),motion.armPitch-motion.pitch),hit+motion.chestYaw));
+  const gelHand = (p: V3): V3 => add(add(gelFront(gelShoulder),[0,.04*motion.raise,0]),rotateY(rotateX(sub(p,gelShoulder),motion.armPitch-motion.pitch),hit+motion.chestYaw));
   const gelMap = (p: V3, part: string): V3 => {
     switch (part) {
       case 'gel-foot-back': return back.map(p);

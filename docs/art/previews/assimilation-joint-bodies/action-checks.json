@@ -1,30 +1,30 @@
 {
-  "scope": "offline step-turn and full-body strike correction",
+  "scope": "offline raised-windup correction; approved turn retained",
   "date": "2026-10-24",
-  "frames": 540,
+  "frames": 550,
   "sourceHashes": {
-    "motion.ts": "1eb8b6d5bb0d7bea7b26bed2d96f2d160308a9168e8880ccc98b539bcd8293e6",
-    "stages.ts": "9ceb3ceebee4fca548eee6dc03c0f44d628f89f79390237e8b13b5c49e9bb4de",
+    "motion.ts": "762c85004404d9c8e18535deb368419fc27a289504eada2801fe7ea980ef183f",
+    "stages.ts": "22a23713d04240c1b22a1ff88051495a447cace3b81afc4016ed0f91c1204f28",
     "weapon.ts": "09935e7156e181ef5dcce914f1dd4582002f5183de8d45f8ad8e9d94179b5bb0",
-    "geometry.ts": "b0bdca9c1682bda85ac490275be2a53d2a5d68bcb80bf009fb2f42b1dbb54202",
+    "geometry.ts": "7f0ae15b50e03560dda20e38943009988fab15bc5dd72ad00bd307e4a2cd80a7",
     "render.ts": "ba07b964b747d22c170f778d1a801d829cc4badd1dd4f734a41599ac8d5287bd",
     "timeline.ts": "9c625e48d8138590da5b4e8fb8b045c9c90b03a9a35aa204e56645db26c57173",
     "viewer.ts": "30ea667289fe712e1ec0fa4ab394b037868e2618397899843c5ce2710beaadf9",
     "preview-worker.ts": "92f14ab2af554394ee2c2c937ac5fc1a97b65d696f08710adcd5d3d3fe5111c3",
     "protocol.ts": "38f3248c00ecdfac0ff42ddf65927f20824d52bd6249041d572f76b0be2e89e8",
-    "check-actions.mjs": "34a4678fa4afbd898b239a8269554d256543a33bfa5ac4da05d0e0621ca968cd"
+    "check-actions.mjs": "ac009556e69c2b9e418496a33f96c76c4f634e911a021f7e27a75cd2826c1789"
   },
-  "checks": "6 clamped clips × 5 discrete levels × 2 families × 9 samples; finite geometry, stable reference surface, matching channels, frame bounds, rigid crowbar, attack contact visibility, walk/turn stance lock, both turn feet reposition/lift, full-body strike participation",
-  "limitations": "Five authored checkpoints, not continuous 0–100 morph. CPU build/shade measurement, not game/GPU performance. No gameplay test. Art pending human review.",
+  "checks": "6 clamped clips × 5 discrete levels × 2 families × 9 samples plus 10 exact windup peaks; finite geometry, stable reference surface, matching channels, frame bounds, rigid crowbar, contact/raised weapon visibility, raised grip and tip above body, walk/turn stance lock, both turn feet reposition/lift, full-body strike participation",
+  "limitations": "Five authored checkpoints, not continuous 0–100 morph. CPU build/shade measurement, not game/GPU performance. No gameplay test. Turn approved; raised attack pending human review.",
   "results": [
     {
       "family": "gel-flow",
       "level": 0,
-      "frames": 54,
+      "frames": 55,
       "triangles": 2458,
       "referenceHash": "1978c24464ec93f592a59db811e5e8d1d6bf250e2a92d067b4ea43dda8474af5",
       "weaponLength": 0.7261714673546461,
-      "toolLengthError": 1.1102230246251565e-16,
+      "toolLengthError": 2.220446049250313e-16,
       "stanceDrift": 0,
       "turn": {
         "stanceDrift": 6.206411756725311e-17,
@@ -40,24 +40,35 @@
       "attack": {
         "bodyTravel": 0.18511987933817503,
         "lampTravel": 0.22048339537497258,
-        "packTravel": 0.23394081951283863
+        "packTravel": 0.23394081951283863,
+        "windup": {
+          "tipAboveBody": 0.5008872714284267,
+          "gripRise": 0.5562890360143032,
+          "visibleWeaponPixels": 33,
+          "bounds": [
+            25,
+            29,
+            41,
+            71
+          ]
+        }
       },
       "minVisibleWeaponPixels": 23,
       "bounds": [
-        15,
-        36,
+        16,
+        29,
         50,
         73
       ],
       "cpuBuildShadeMs": {
-        "p50": 4.0278749999999945,
-        "p95": 5.975542000000019
+        "p50": 3.940249999999992,
+        "p95": 5.669500000000028
       }
     },
     {
       "family": "gel-flow",
       "level": 25,
-      "frames": 54,
+      "frames": 55,
       "triangles": 2626,
       "referenceHash": "e113db4d945faef892446ed0d201ef41769a30854c67be03cbcc8f511c2f4a7b",
       "weaponLength": 0.7261714673546461,
@@ -77,28 +88,39 @@
       "attack": {
         "bodyTravel": 0.18488692384106112,
         "lampTravel": 0.23902449717590105,
-        "packTravel": 0.2185390948415436
+        "packTravel": 0.2185390948415436,
+        "windup": {
+          "tipAboveBody": 0.4796002012093823,
+          "gripRise": 0.47231100657953606,
+          "visibleWeaponPixels": 37,
+          "bounds": [
+            24,
+            31,
+            40,
+            71
+          ]
+        }
       },
-      "minVisibleWeaponPixels": 24,
+      "minVisibleWeaponPixels": 23,
       "bounds": [
-        15,
-        38,
+        16,
+        31,
         50,
         73
       ],
       "cpuBuildShadeMs": {
-        "p50": 5.113374999999905,
-        "p95": 7.771875000000023
+        "p50": 5.250833999999941,
+        "p95": 14.58120800000006
       }
     },
     {
       "family": "gel-flow",
       "level": 50,
-      "frames": 54,
+      "frames": 55,
       "triangles": 2706,
       "referenceHash": "676205d5df8b9ea4d17f7ceb1db1616b33b9cc8b0fa518ec14c1fe11ed9a97ed",
       "weaponLength": 0.7261714673546461,
-      "toolLengthError": 1.1102230246251565e-16,
+      "toolLengthError": 2.220446049250313e-16,
       "stanceDrift": 0,
       "turn": {
         "stanceDrift": 6.206411756725311e-17,
@@ -114,24 +136,35 @@
       "attack": {
         "bodyTravel": 0.18937627803872945,
         "lampTravel": 0.24753508152950066,
-        "packTravel": 0.207654176959126
+        "packTravel": 0.207654176959126,
+        "windup": {
+          "tipAboveBody": 0.45705241789802975,
+          "gripRise": 0.38707226405246153,
+          "visibleWeaponPixels": 34,
+          "bounds": [
+            23,
+            34,
+            40,
+            71
+          ]
+        }
       },
-      "minVisibleWeaponPixels": 24,
+      "minVisibleWeaponPixels": 23,
       "bounds": [
-        15,
-        39,
+        17,
+        34,
         50,
         73
       ],
       "cpuBuildShadeMs": {
-        "p50": 4.617165999999997,
-        "p95": 6.9784169999998085
+        "p50": 4.814750000000004,
+        "p95": 7.475625000000036
       }
     },
     {
       "family": "gel-flow",
       "level": 75,
-      "frames": 54,
+      "frames": 55,
       "triangles": 1108,
       "referenceHash": "193c3b9ebcd10f60bb3d3f27d6b35fd1baf2a6bbdd5fb381057e40362b1e0dc3",
       "weaponLength": 0.7261714673546462,
@@ -151,24 +184,35 @@
       "attack": {
         "bodyTravel": 0.21309312249495224,
         "lampTravel": 0.23795772395970433,
-        "packTravel": 0.22971120169592507
+        "packTravel": 0.22971120169592507,
+        "windup": {
+          "tipAboveBody": 0.23152244130733335,
+          "gripRise": 0.19250943555697808,
+          "visibleWeaponPixels": 37,
+          "bounds": [
+            22,
+            42,
+            40,
+            72
+          ]
+        }
       },
-      "minVisibleWeaponPixels": 28,
+      "minVisibleWeaponPixels": 26,
       "bounds": [
-        17,
-        44,
+        19,
+        42,
         52,
         76
       ],
       "cpuBuildShadeMs": {
-        "p50": 1.734791000000314,
-        "p95": 2.4741250000001855
+        "p50": 1.8524590000001808,
+        "p95": 2.3712500000001455
       }
     },
     {
       "family": "gel-flow",
       "level": 100,
-      "frames": 54,
+      "frames": 55,
       "triangles": 686,
       "referenceHash": "22aa04a2f6fe13470d424bf18e64319f8cce8c839936db5fb75c52d819a84ba0",
       "weaponLength": 0.7261714673546462,
@@ -188,28 +232,39 @@
       "attack": {
         "bodyTravel": 0.15735438963995518,
         "lampTravel": 0.23795772395970433,
-        "packTravel": 0.22971120169592507
+        "packTravel": 0.22971120169592507,
+        "windup": {
+          "tipAboveBody": 0.23152244130733335,
+          "gripRise": 0.19250943555697808,
+          "visibleWeaponPixels": 37,
+          "bounds": [
+            22,
+            42,
+            40,
+            72
+          ]
+        }
       },
-      "minVisibleWeaponPixels": 28,
+      "minVisibleWeaponPixels": 26,
       "bounds": [
-        17,
-        44,
+        19,
+        42,
         52,
         76
       ],
       "cpuBuildShadeMs": {
-        "p50": 1.1224580000002788,
-        "p95": 2.3697919999999613
+        "p50": 1.1568750000001273,
+        "p95": 1.795415999999932
       }
     },
     {
       "family": "folded-slab",
       "level": 0,
-      "frames": 54,
+      "frames": 55,
       "triangles": 2458,
       "referenceHash": "1978c24464ec93f592a59db811e5e8d1d6bf250e2a92d067b4ea43dda8474af5",
       "weaponLength": 0.7261714673546461,
-      "toolLengthError": 1.1102230246251565e-16,
+      "toolLengthError": 2.220446049250313e-16,
       "stanceDrift": 0,
       "turn": {
         "stanceDrift": 6.206411756725311e-17,
@@ -225,24 +280,35 @@
       "attack": {
         "bodyTravel": 0.18511987933817503,
         "lampTravel": 0.22048339537497258,
-        "packTravel": 0.23394081951283863
+        "packTravel": 0.23394081951283863,
+        "windup": {
+          "tipAboveBody": 0.5008872714284267,
+          "gripRise": 0.5562890360143032,
+          "visibleWeaponPixels": 33,
+          "bounds": [
+            25,
+            29,
+            41,
+            71
+          ]
+        }
       },
       "minVisibleWeaponPixels": 23,
       "bounds": [
-        15,
-        36,
+        16,
+        29,
         50,
         73
       ],
       "cpuBuildShadeMs": {
-        "p50": 3.718290999999681,
-        "p95": 4.351333000000068
+        "p50": 3.526082999999744,
+        "p95": 5.9105829999998605
       }
     },
     {
       "family": "folded-slab",
       "level": 25,
-      "frames": 54,
+      "frames": 55,
       "triangles": 2530,
       "referenceHash": "d8362a8099d4bb503e3a2472f52645b502f7e8cdf8eed4aa5a709d51f9a4f95c",
       "weaponLength": 0.7261714673546461,
@@ -262,24 +328,35 @@
       "attack": {
         "bodyTravel": 0.1807284130443669,
         "lampTravel": 0.2329773169913086,
-        "packTravel": 0.2263800986588156
+        "packTravel": 0.2263800986588156,
+        "windup": {
+          "tipAboveBody": 0.5109250683960167,
+          "gripRise": 0.5378690138942683,
+          "visibleWeaponPixels": 36,
+          "bounds": [
+            25,
+            29,
+            42,
+            71
+          ]
+        }
       },
       "minVisibleWeaponPixels": 24,
       "bounds": [
-        15,
-        36,
+        16,
+        29,
         50,
         73
       ],
       "cpuBuildShadeMs": {
-        "p50": 4.175666999999976,
-        "p95": 4.700749999999971
+        "p50": 3.9322910000000775,
+        "p95": 5.76754099999971
       }
     },
     {
       "family": "folded-slab",
       "level": 50,
-      "frames": 54,
+      "frames": 55,
       "triangles": 2602,
       "referenceHash": "77f6dea5b34a5800d3f3144d113f231550b84f813c0c84f66e3e1bb056498f36",
       "weaponLength": 0.7261714673546461,
@@ -299,24 +376,35 @@
       "attack": {
         "bodyTravel": 0.17952321738050697,
         "lampTravel": 0.24296489085580264,
-        "packTravel": 0.21955379867163724
+        "packTravel": 0.21955379867163724,
+        "windup": {
+          "tipAboveBody": 0.521780055006082,
+          "gripRise": 0.5202661814167088,
+          "visibleWeaponPixels": 33,
+          "bounds": [
+            25,
+            30,
+            42,
+            71
+          ]
+        }
       },
-      "minVisibleWeaponPixels": 25,
+      "minVisibleWeaponPixels": 24,
       "bounds": [
-        15,
-        37,
+        17,
+        30,
         51,
         73
       ],
       "cpuBuildShadeMs": {
-        "p50": 4.2867089999999735,
-        "p95": 7.467209000000366
+        "p50": 3.973417000000154,
+        "p95": 4.337249999999585
       }
     },
     {
       "family": "folded-slab",
       "level": 75,
-      "frames": 54,
+      "frames": 55,
       "triangles": 1050,
       "referenceHash": "d6db3e8ab5578542ea5fd83728d77f8ae1bc5a86e51d9f592b7563064766fefc",
       "weaponLength": 0.7261714673546461,
@@ -336,24 +424,35 @@
       "attack": {
         "bodyTravel": 0.15831687639952374,
         "lampTravel": 0.2895912812611645,
-        "packTravel": 0.35901334675361074
+        "packTravel": 0.35901334675361074,
+        "windup": {
+          "tipAboveBody": 0.22172418951997885,
+          "gripRise": 0.27282364667237646,
+          "visibleWeaponPixels": 38,
+          "bounds": [
+            23,
+            33,
+            38,
+            71
+          ]
+        }
       },
       "minVisibleWeaponPixels": 27,
       "bounds": [
-        14,
-        36,
+        15,
+        33,
         48,
         73
       ],
       "cpuBuildShadeMs": {
-        "p50": 1.3040829999999914,
-        "p95": 1.9513749999996435
+        "p50": 1.184332999999242,
+        "p95": 1.819749999999658
       }
     },
     {
       "family": "folded-slab",
       "level": 100,
-      "frames": 54,
+      "frames": 55,
       "triangles": 628,
       "referenceHash": "81e28aa1e653b92b0c2098ec9ab40171a463a08a7ebd529720ddbd472845c5af",
       "weaponLength": 0.7261714673546461,
@@ -373,18 +472,29 @@
       "attack": {
         "bodyTravel": 0.1652052506041455,
         "lampTravel": 0.2895912812611645,
-        "packTravel": 0.35901334675361074
+        "packTravel": 0.35901334675361074,
+        "windup": {
+          "tipAboveBody": 0.22172418951997885,
+          "gripRise": 0.27282364667237646,
+          "visibleWeaponPixels": 38,
+          "bounds": [
+            23,
+            33,
+            38,
+            71
+          ]
+        }
       },
       "minVisibleWeaponPixels": 27,
       "bounds": [
-        14,
-        36,
+        15,
+        33,
         48,
         73
       ],
       "cpuBuildShadeMs": {
-        "p50": 0.8561250000002474,
-        "p95": 1.9966660000000047
+        "p50": 0.7434579999999187,
+        "p95": 1.2139160000006086
       }
     }
   ]
