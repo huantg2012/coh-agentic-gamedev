@@ -12004,5 +12004,32 @@
         "role": "test"
       }
     ]
+  },
+  {
+    "id": "COH-E303",
+    "kind": "source",
+    "result": "partial",
+    "date": "2026-10-24",
+    "revision": "47475c92",
+    "scope": "F054/F039六族形体/动画/蒙皮联合设计原地补齐，并调整分批开发顺序。只读核对灰模与现有管线，明确静态挂点不等于绑定、现有Triangle无UV；独立审查后补混合主次互换与疗愈联验条目。",
+    "limitations": "文档和源码能力核查；未实现动作/绑定、参考表面坐标、材质或新动态样件。E302灰模交付仍有效，仅静态构型参考，不升级为生产定型、艺术或性能通过；未实机试玩。",
+    "sources": [
+      {
+        "path": "docs/art/assimilation-appearance-study.md",
+        "role": "art"
+      },
+      {
+        "path": "docs/tasks/assimilation-control-2026-10-23.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/assimilation-gray-bodies-2026-10-24.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/assimilation-gray-bodies/model.ts",
+        "role": "code"
+      }
+    ]
   }
 ]
