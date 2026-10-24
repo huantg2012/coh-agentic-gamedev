@@ -52,10 +52,10 @@ export function solveMotion(p:StudyPose):MotionRig{
   foot(base,offset){
    const q=p.gait/TAU+offset,cycle=Math.floor(q),u=q-cycle;
    const gaitLift=u<.64?0:.10*Math.sin(Math.PI*(u-.64)/.36);
-   const z=.65*(cycle-offset+.32+(u<.64?0:smoothMotion((u-.64)/.36)))-p.travel;
-   const starting=add(base,[0,gaitLift,z]);
+   const z=(p.strideLength??.65)*(cycle-offset+.32+(u<.64?0:smoothMotion((u-.64)/.36)))-p.travel;
+   const starting=add(base,mul([0,gaitLift,z],p.footMotionScale??1));
    const turning=offset===0?frontTurn:rearTurn;
-   const angle=turning?.yaw??p.yaw;
+   const angle=turning?(p.turnBaseYaw??0)+turning.yaw*(p.turnAngle??1.30)/1.30:p.yaw;
    let target=add(yawPoint(starting,angle),[0,turning?.lift??0,0]);
    let stance=u<.64&&(turning?.stance??true);
    if(offset===0&&a>0){

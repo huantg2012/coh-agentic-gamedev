@@ -1,3 +1,5 @@
+import {JointTurnPresentation} from '@/art/assimilation-model/motion';
+import {jointContactPixels} from '@/art/assimilation-model/contact';
 import { decodeLastLightDataPng } from './player-last-light-png';
 import Phaser from 'phaser';
 import { renderCrowbarPixels, type CrowbarQuality, type CrowbarVariant } from '@/art/crowbar-pixels';
@@ -20,7 +22,7 @@ import type { AssimilationModelFrame, AssimilationModelFrameSource, Assimilation
 type MutableModelQuery = { -readonly [K in keyof AssimilationModelFrameQuery]: AssimilationModelFrameQuery[K] };
 
 interface ExportFrame {
-  key: string; yawIndex: number; yaw: number; pose: 'idle' | 'walk' | 'attack'; phase: number | string;
+  materialBaked?: boolean; toolTip?:LightVector; key: string; yawIndex: number; yaw: number; pose: 'idle' | 'walk' | 'attack'; phase: number | string;
   wristWorld: LightVector; shoulderWorld: LightVector; wrist: LightVector; shoulder: LightVector; glovePixels: number[]; sweep?: number;
   rect: [number, number, number, number]; lampWorld: LightVector;
 }
@@ -147,6 +149,9 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
   private variant: CrowbarVariant = 'standard';
   private attackPose: Readonly<WeaponAttackPose> | null = null;
   private attackIndex = -1;
+  private wholeBodyAttack=false;
+  private readonly turnPresentation=new JointTurnPresentation();
+  private readonly modelYaws:readonly number[];
   private armOffsetX = 0;
   private armOffsetY = 0;
   private armDepthDelta = 0;
@@ -178,6 +183,7 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
   private assimilationBasePrepared = false;
   constructor(private readonly scene: Phaser.Scene, private readonly player: PlayerPresentationSource,
     private readonly assets: LastLightPlayerAssets, private readonly lighting: WorldMaterialLighting) {
+    this.modelYaws=assets.frames.filter(f=>f.source.pose==='idle').map(f=>f.source.yaw);
     const key = `last-light-player-a-${++nextTextureId}`;
     const texture = scene.textures.createCanvas(key, 64, 80);
     const contactTexture = scene.textures.createCanvas(`${key}-contact`, 64, 80);
@@ -212,7 +218,7 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
     this.selectAssimilationFrames(sample);
     const frame = this.assimilationModel ?? this.assets.frames[this.frameIndex]!;
     this.image.setPosition(position.x, groundY); this.contact.setPosition(position.x, groundY); this.glove.setPosition(position.x, groundY);
-    const arm = this.attackIndex < 0 ? null : this.assimilationAttackArm ?? this.assets.attackArm[this.attackIndex]!;
+    const arm = this.attackIndex < 0 || this.wholeBodyAttack ? null : this.assimilationAttackArm ?? this.assets.attackArm[this.attackIndex]!;
     let wrist = frame.source.wrist;
     this.armOffsetX = this.armOffsetY = this.armDepthDelta = 0; this.armNativeDelta.fill(0);
     if (arm) {
@@ -229,7 +235,8 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
     const gx = Math.max(0,Math.min(63,Math.floor(wrist[0]+this.armOffsetX))), gy = Math.max(0,Math.min(79,Math.floor(wrist[1]+this.armOffsetY)));
     const body = arm ? this.assimilationBodyWithoutArm ?? this.assets.bodyWithoutArm[this.frameIndex]! : frame;
     this.weaponBehind = wrist[2] + this.armDepthDelta < body.depths[gy * 64 + gx]! - .03;
-    this.weapon.setPosition(this.grip.x, this.grip.y).setRotation(lastLightScreenHeading(frame.source.yaw) + (arm?.source.sweep ?? .55) + Math.PI / 2);
+    this.weapon.setScale(.68*DISPLAY_SCALE).setPosition(this.grip.x, this.grip.y).setRotation(lastLightScreenHeading(frame.source.yaw) + (arm?.source.sweep ?? .55) + Math.PI / 2);
+    if(frame.source.toolTip&&!arm){const tip=frame.source.toolTip;this.weapon.setRotation(Math.atan2(tip[1]-wrist[1],tip[0]-wrist[0])+Math.PI/2);this.weapon.setScale(Math.hypot(tip[0]-wrist[0],tip[1]-wrist[1])/20*DISPLAY_SCALE);}
     this.weapon.setDepth(this.groundDepth + (this.weaponBehind ? .08 : .14));
     this.lamp.x = position.x + frame.lamp[0] * DISPLAY_SCALE;
     this.lamp.y = groundY + frame.lamp[1] * DISPLAY_SCALE; this.lamp.z = frame.lamp[2] * DISPLAY_SCALE;
@@ -247,13 +254,22 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
     this.assimilationModel = this.assimilationBodyWithoutArm = this.assimilationAttackArm = null;
   }
   private selectAssimilationFrames(attackSample: number): void {
+    this.wholeBodyAttack=false;
     const source = this.assimilationModelSource;
+    if (source&&attackSample>=0){
+      const base=this.assets.frames[this.frameIndex]!.source;
+      const strike=source.getFrame({yaw:base.yaw,phase:null,breath:0,part:'strike',attackSample});
+      if(strike){this.assimilationModel=this.prepareModelFrame(strike);this.assimilationBodyWithoutArm=this.assimilationAttackArm=null;this.wholeBodyAttack=true;return;}
+    }
     if (!source) {
       // The isolated single-frame study has no split body. Never combine a
       // complete rest arm with a second attack arm.
       if (attackSample >= 0) this.assimilationModel = null;
       return;
     }
+    const live=this.assets.frames[this.frameIndex]!.source;
+    const turn=this.turnPresentation.select({yaw:live.yaw,phase:live.pose==='walk'?Number(live.phase):null,breath:0,part:attackSample>=0?'strike':'body'},this.modelYaws,performance.now());
+    if(turn.pose==='turn'&&attackSample<0){const stepped=source.getFrame(turn);if(stepped){this.assimilationModel=this.prepareModelFrame(stepped);this.assimilationBodyWithoutArm=this.assimilationAttackArm=null;return;}}
     if (this.assimilationLook.amount <= 0) {
       this.assimilationModel = this.assimilationBodyWithoutArm = this.assimilationAttackArm = null;
       return;
@@ -305,17 +321,17 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
       [socket.screen[0], socket.screen[1], socket.world.reduce((v, p, i) => v + p * BASIS.back[i]!, 0)];
     const lamp = lastLightToNative(value.meta.lamp);
     const frame: PreparedFrame = {
-      source: { key: `assimilation-${value.id}`, yawIndex: 0, yaw: value.meta.yaw,
+      source: { materialBaked:value.meta.materialBaked,toolTip:value.meta.toolTip?screen(value.meta.toolTip):undefined,key: `assimilation-${value.id}`, yawIndex: 0, yaw: value.meta.yaw,
         pose: value.meta.part === 'arm' ? 'attack' : value.meta.phase === null ? 'idle' : 'walk',
         phase: value.meta.phase ?? 0, rect: [0, 0, 64, 80], lampWorld: value.meta.lamp,
         wristWorld: value.meta.wrist.world, shoulderWorld: value.meta.shoulder.world,
         wrist: screen(value.meta.wrist), shoulder: screen(value.meta.shoulder), glovePixels, sweep: value.meta.sweep },
-      offsets: new Uint16Array(offsets), pixels: new Float32Array(pixels), depths, contact: null,
+      offsets: new Uint16Array(offsets), pixels: new Float32Array(pixels), depths, contact: value.meta.feet ? new ImageData(jointContactPixels(value.meta.feet),64,80) : null,
       lamp: [lamp[0] * CAMERA.scale, lamp[1] * CAMERA.scale, lamp[2] * CAMERA.scale],
       wrist: lastLightToNative(value.meta.wrist.world), shoulder: lastLightToNative(value.meta.shoulder.world),
     };
     this.assimilationFrames.set(value.id, frame);
-    this.prepareAssimilationSurface(frame);
+    if(!value.meta.materialBaked)this.prepareAssimilationSurface(frame);
     while (this.assimilationFrames.size > 64) {
       const oldest = this.assimilationFrames.keys().next().value!;
       const oldFrame = this.assimilationFrames.get(oldest)!;
@@ -365,7 +381,7 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
     const measure = import.meta.env.DEV && this.assimilationLook.enabled, start = measure ? performance.now() : 0;
     if (measure) this.assimilationMetrics.changedPixels = 0;
     const original = this.assimilationModel ?? this.assets.frames[this.frameIndex]!;
-    const arm = this.attackIndex < 0 ? null : this.assimilationAttackArm ?? this.assets.attackArm[this.attackIndex]!;
+    const arm = this.attackIndex < 0 || this.wholeBodyAttack ? null : this.assimilationAttackArm ?? this.assets.attackArm[this.attackIndex]!;
     const body = arm ? this.assimilationBodyWithoutArm ?? this.assets.bodyWithoutArm[this.frameIndex]! : original;
     this.output.data.fill(0); this.composedDepth.fill(-Infinity); this.composedArm.fill(0);
     this.drawFrame(body, 0, 0, 0, 0, 0, 0, false);
@@ -388,10 +404,11 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
     this.gloveTexture.context.putImageData(this.gloveOutput,0,0); this.gloveTexture.refresh();
     const contactIndex = this.assimilationModel ? nearestLastLightYaw(lastLightScreenHeading(original.source.yaw), this.assets.headings) * 13
       + (original.source.pose === 'walk' ? 1 + Math.round(Number(original.source.phase) / (Math.PI * 2) * 12) % 12 : 0) : this.frameIndex;
-    const contactFrame = this.assets.frames[contactIndex]!;
-    if (this.previousContactFrame !== contactIndex && contactFrame.contact) {
+    const contactFrame = original.contact?original:this.assets.frames[contactIndex]!;
+    const contactKey=original.contact&&this.assimilationModel?-Number(original.source.key.slice(13))-1:contactIndex;
+    if (this.previousContactFrame !== contactKey && contactFrame.contact) {
       this.contactTexture.context.putImageData(contactFrame.contact, 0, 0); this.contactTexture.refresh();
-      this.previousContactFrame = contactIndex;
+      this.previousContactFrame = contactKey;
     }
     this.rendered = true;
     if (measure) recordAssimilationLookTime(this.assimilationMetrics, start);
@@ -399,7 +416,7 @@ export class LastLightPlayerPresentation implements PlayerExternalVisuals {
   private drawFrame(frame:PreparedFrame, dx:number, dy:number, wx:number, wy:number, wz:number, depthDelta:number, arm:boolean):void {
     const pixels=frame.pixels,target=this.output.data;
     const look=this.assimilationLook;
-    const surface=look.amount>0?this.assimilationSurfaces.get(frame):undefined;
+    const surface=look.amount>0&&!frame.source.materialBaked?this.assimilationSurfaces.get(frame):undefined;
     for(let i=0;i<frame.offsets.length;i++) {
       const source=frame.offsets[i]!/4, x=source%64+dx,y=Math.floor(source/64)+dy;
       if(x<0||x>=64||y<0||y>=80)continue;

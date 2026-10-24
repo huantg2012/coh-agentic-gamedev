@@ -18,7 +18,7 @@ export function projectStudy(p:V3):V3{return [32+dot(p,right)*STUDY_CAMERA.scale
 
 /** All pattern coordinates are immutable REFERENCE coordinates, never the
  * current vertex, screen pixel, frame counter, or a freshly sampled seed. */
-export function sampleJointSurface(family:StudyFamily,surface:JointSurface,p:V3,mode:RenderMode):{color:V3;roughness:number;emission:number}{
+export function sampleJointSurface(family:StudyFamily,surface:JointSurface,p:V3,mode:RenderMode,paletteOverride?:{dark:EnemyWorldColor;mid:EnemyWorldColor;light:EnemyWorldColor}):{color:V3;roughness:number;emission:number}{
   if(mode==='gray')return {color:[157,164,158],roughness:.95,emission:0};
   if(mode==='markers'){
     const cell=Math.floor(p[0]*9)+Math.floor(p[1]*9)+Math.floor(p[2]*9);
@@ -35,7 +35,7 @@ export function sampleJointSurface(family:StudyFamily,surface:JointSurface,p:V3,
     const amount=surface.infection??0,field=.22+.5*(.5+.5*Math.sin(p[1]*7+p[0]*5-p[2]*6));
     const take=clamp((amount-field)/.28);
     if(take===0)return {color,roughness:.9,emission:0};
-    const adopted=sampleJointSurface(family,{kind:'body',part:'adopted'},p,mode);
+    const adopted=sampleJointSurface(family,{kind:'body',part:'adopted'},p,mode,paletteOverride);
     return {color:mix(color,adopted.color,take),roughness:.9+(adopted.roughness-.9)*take,emission:0};
   }
   if(surface.kind==='tool')return surface.material==='cloth'
@@ -43,7 +43,7 @@ export function sampleJointSurface(family:StudyFamily,surface:JointSurface,p:V3,
     :{color:mix([155,160,149],[204,206,188],.55+grain*.2),roughness:.43,emission:0};
   if(surface.kind==='pack')return {color:mix([49,40,28],[108,84,50],.25+grain*.35),roughness:.96,emission:0};
   if(surface.kind==='lamp')return {color:mix([115,92,48],[221,186,110],.45+grain*.4),roughness:.55,emission:.25};
-  const palette=profiles[family];
+  const palette=paletteOverride??profiles[family];
   if(family==='folded-slab'){
     // Uneven lamination is fixed to the original slab, so it rotates rigidly.
     const band=frac(p[1]*15+.16*Math.sin(p[0]*8)+.12*Math.sin(p[2]*11));
@@ -61,11 +61,12 @@ export function sampleJointSurface(family:StudyFamily,surface:JointSurface,p:V3,
 
 export interface JointRender {rgba:Uint8ClampedArray;width:number;height:number;albedo:Uint8ClampedArray;normal:Uint8ClampedArray;roughSpec:Uint8ClampedArray;depth:Float32Array;coverage:number;toolCoverage:number;}
 /** Local 64×80 CPU probe. Same visibility buffer drives every derived channel. */
-export function renderJointFrame(frame:JointFrame,family:StudyFamily,mode:RenderMode,lighting:StudyLighting,lampEnabled=true):JointRender {
+export function renderJointFrame(frame:JointFrame,family:StudyFamily,mode:RenderMode,lighting:StudyLighting,lampEnabled=true,options?:{scale?:number;surface?:(s:JointSurface,p:V3)=>ReturnType<typeof sampleJointSurface>}):JointRender {
+  const project=(p:V3):V3=>{const scale=options?.scale??STUDY_CAMERA.scale;return [32+dot(p,right)*scale,66-dot(p,up)*scale,dot(p,back)];};
   const depth=new Float32Array(N).fill(-Infinity),ids=new Int32Array(N).fill(-1);
   const bary=new Float32Array(N*2);
   for(let id=0;id<frame.model.triangles.length;id++){
-    const t=frame.model.triangles[id]!,a=projectStudy(t.a),b=projectStudy(t.b),c=projectStudy(t.c);
+    const t=frame.model.triangles[id]!,a=project(t.a),b=project(t.b),c=project(t.c);
     const det=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(det)<1e-8)continue;
     const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),x1=Math.min(W-1,Math.ceil(Math.max(a[0],b[0],c[0])));
     const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),y1=Math.min(H-1,Math.ceil(Math.max(a[1],b[1],c[1])));
@@ -86,7 +87,7 @@ export function renderJointFrame(frame:JointFrame,family:StudyFamily,mode:Render
     const tri=frame.model.triangles[id]!,rest=frame.restTriangles[id]!;
     const u=bary[i*2]!,v=bary[i*2+1]!,w=1-u-v;
     const p:V3=[u*rest.a[0]+v*rest.b[0]+w*rest.c[0],u*rest.a[1]+v*rest.b[1]+w*rest.c[1],u*rest.a[2]+v*rest.b[2]+w*rest.c[2]];
-    const surface=sampleJointSurface(family,frame.surfaces[id]!,p,mode),n=tri.normal;
+    const surface=options?.surface?options.surface(frame.surfaces[id]!,p):sampleJointSurface(family,frame.surfaces[id]!,p,mode),n=tri.normal;
     const pos:V3=[u*tri.a[0]+v*tri.b[0]+w*tri.c[0],u*tri.a[1]+v*tri.b[1]+w*tri.c[1],u*tri.a[2]+v*tri.b[2]+w*tri.c[2]];
     const lampVector=sub(frame.anchors.lamp,pos),lampDistance=Math.hypot(...lampVector);
     const lamp=(lampEnabled?.10:0)*Math.max(0,dot(n,unit(lampVector)))/(1+lampDistance*lampDistance*7);

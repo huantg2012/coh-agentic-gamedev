@@ -1,5 +1,9 @@
 /** The accepted A is the authoring source, not an image
  * displacement. Every transformed triangle gets its normal recomputed. */
+import {buildReviewFrame} from '../assimilation-joint/stages';
+import {runtimeJointPose} from './motion';
+export {jointAttackProgress} from './motion';
+import {solveMotion,humanTrunk} from '../assimilation-joint/motion';
 import {
   Model, add, cross, mul, sub, unit, type V3,
 } from '../../../docs/art/demos/purification-last-light/model';
@@ -32,16 +36,24 @@ export function validateAssimilationModelRequest(request: AssimilationModelReque
     || !Number.isFinite(request.fibre) || request.fibre < 0 || request.fibre > 1
     || (request.structure !== undefined && (!Number.isFinite(request.structure) || request.structure < 0 || request.structure > 1))
     || (request.settle !== undefined && (!Number.isFinite(request.settle) || request.settle < 0 || request.settle > 1))
-    || (request.part !== undefined && !['body', 'withoutArm', 'arm'].includes(request.part))
-    || (request.pose !== undefined && !['idle', 'walk', 'sit'].includes(request.pose))
+    || (request.part !== undefined && !['body', 'withoutArm', 'arm', 'strike'].includes(request.part))
+    || (request.pose !== undefined && !['idle', 'walk', 'sit', 'turn'].includes(request.pose))
     || (request.seatHeight !== undefined && (!Number.isFinite(request.seatHeight) || request.seatHeight < .2 || request.seatHeight > .8))
-    || (request.part === 'arm' && (!Number.isInteger(request.attackSample) || request.attackSample! < 0
+    || ((request.part === 'arm'||request.part==='strike') && (!Number.isInteger(request.attackSample) || request.attackSample! < 0
       || request.attackSample! >= LAST_LIGHT_ATTACK_SAMPLES.length))
     || (request.pose === 'sit' && request.part !== undefined && request.part !== 'body')
     || (request.pose === 'walk' && request.phase === null)
+    || (request.pose === 'turn' && (!Number.isFinite(request.turnFromYaw) || ![0,1].includes(request.turnStage!) || ![-1,1].includes(request.turnDirection!)))
     || !Number.isFinite(request.yaw) || !Number.isFinite(request.breath)
     || !(request.phase === null || Number.isFinite(request.phase)))
     throw new Error('Invalid assimilation model request');
+  if (request.joint) {
+    const j=request.joint;
+    const palette=(p: typeof j.gelPalette)=>p&&[p.dark,p.mid,p.light].every(c=>c.length===3&&c.every(v=>Number.isFinite(v)&&v>=0&&v<=255));
+    if (![j.gel,j.slab].every(v=>Number.isFinite(v)&&v>=0&&v<=1)||j.gel+j.slab>1.000001
+      ||!palette(j.gelPalette)||!palette(j.slabPalette)||!j.legacy||!Number.isFinite(j.legacy.amount))
+      throw new Error('Invalid joint appearance');
+  }
 }
 
 /** A continuous author-space deformation. Soles and lower legs retain their
@@ -178,14 +190,18 @@ export function buildAssimilationModel(request: AssimilationModelRequest): Built
   const part = request.part ?? 'body', poseName = request.pose ?? (request.phase === null ? 'idle' : 'walk');
   const pose: AssimilationModelRequest = poseName === 'sit' || poseName === 'idle' || settle >= 1
     ? { ...request, pose: poseName, phase: null, breath: settle >= 1 ? 0 : request.breath, settle: 0 } : request;
-  const sample = part === 'arm' ? LAST_LIGHT_ATTACK_SAMPLES[request.attackSample!]! : null;
+  const sample = part === 'arm'||part==='strike' ? LAST_LIGHT_ATTACK_SAMPLES[request.attackSample!]! : null;
   const attackArm = sample ? lastLightAttackArm(sample.phase, sample.progress) : null;
   const arm: ActorRightArmPose = attackArm
     ? { shoulder: [...attackArm.shoulder], elbow: [...attackArm.elbow], wrist: [...attackArm.wrist] }
     : poseName === 'sit' ? seatedArm(true, request.seatHeight ?? .48)
       : pose.phase === null ? restArm(true, pose.breath) : lastLightWalkArm(true, pose.phase / (Math.PI * 2), pose.settle ?? 0);
   const source = new Model();
-  if (part === 'arm') {
+  const strike=part==='strike'||poseName==='turn'?buildReviewFrame('folded-slab',runtimeJointPose({...request,amount:0,yaw:0,turnFromYaw:request.turnFromYaw===undefined?undefined:request.turnFromYaw-request.yaw})):null;
+  if(strike){
+    strike.model.triangles.forEach((t,i)=>{if(strike.surfaces[i]!.kind!=='tool')source.triangles.push(t);});
+    source.light(strike.anchors.lamp,[1,.83,.55],1,2.6,{kind:'shoulder',id:'actor-shoulder'});
+  } else if (part === 'arm') {
     source.at([0, 0, 0], 0, 7, () => buildActorRightArm(source, arm));
     source.light(actorLampAnchor([0, 0, 0], 0, 0), [1, .83, .55], 1, 2.6, { kind: 'shoulder', id: 'actor-shoulder' });
   } else if (poseName === 'sit') {
@@ -193,7 +209,12 @@ export function buildAssimilationModel(request: AssimilationModelRequest): Built
   } else {
     buildActor(source, [0, 0, 0], 0, pose.breath, pose.phase ?? undefined, pose.settle ?? 0, part === 'withoutArm' ? null : undefined);
   }
-  if (request.amount > 0 && part !== 'arm') growStructure(source, pose);
+  if (request.amount > 0 && part !== 'arm') {
+    const first=source.triangles.length;growStructure(source, pose);
+    if(strike){const rig=solveMotion(runtimeJointPose({...request,amount:0,yaw:0,turnFromYaw:request.turnFromYaw===undefined?undefined:request.turnFromYaw-request.yaw}));
+      for(let i=first;i<source.triangles.length;i++){const t=source.triangles[i]!;const m=new Model();m.triangle(...([t.a,t.b,t.c].map(p=>rig.toWorld(humanTrunk(p,rig))) as [V3,V3,V3]),t.material,t.tint);source.triangles[i]=m.triangles[0]!;}
+    }
+  }
   const point = (p: V3): V3 => morphAssimilationPosePoint(p, pose);
   const model = new Model();
   model.at([0, 0, 0], request.yaw, 7, () => {
@@ -229,7 +250,9 @@ export function buildAssimilationModel(request: AssimilationModelRequest): Built
     structure: request.structure ?? 1,
     part, pose: poseName, seatHeight: request.seatHeight, attackSample: request.attackSample,
     sweep: sample ? lastLightSwingSample(sample.phase, sample.progress).sweep : undefined,
-    anchor: [32, 66], lamp: lamp.position, wrist: socket(arm.wrist), shoulder: socket(arm.shoulder),
+    anchor: [32, 66], lamp: lamp.position, wrist: socket(strike?.anchors.grip??arm.wrist), shoulder: socket(strike?.anchors.grip??arm.shoulder),
+    toolTip:strike?socket(strike.anchors.toolTip):undefined,
+    feet:strike?strike.anchors.feet.map(worldPoint):undefined,
     shadowCapsules: capsules,
   } };
 }

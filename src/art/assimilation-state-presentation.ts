@@ -10,10 +10,12 @@ import {
   type AssimilationLookState, type AssimilationPalette,
 } from './assimilation-appearance';
 
+import type {JointAppearance} from './assimilation-model/protocol';
+
 type Color = [number, number, number];
 type MutablePalette = { dark: Color; mid: Color; light: Color };
 type MutableLook = { -readonly [K in keyof AssimilationLookState]: AssimilationLookState[K] };
-type Source = { kind: 'fibre' | 'membrane' | 'neutral'; palette: AssimilationPalette };
+type Source = { kind: 'fibre' | 'membrane' | 'neutral' | 'gel' | 'slab'; palette: AssimilationPalette };
 const worldAppearance = new Map(R100_WORLD_APPEARANCES.map(row => [row.worldId, row]));
 const sourceCache = new Map<string, Source>();
 const colors = ['dark', 'mid', 'light'] as const;
@@ -24,7 +26,7 @@ function sourceOf(worldId: string): Source {
   if (known) return known;
   const adaptation = resolveEnemyWorldAdaptation(worldId);
   const solid = worldAppearance.get(worldId)?.solid;
-  const source: Source = adaptation && (adaptation.kind === 'fibre' || adaptation.kind === 'membrane') ? { kind: adaptation.kind, palette: adaptation }
+  const source: Source = adaptation && (adaptation.kind === 'fibre' || adaptation.kind === 'membrane' || adaptation.kind === 'gel' || adaptation.kind === 'slab') ? { kind: adaptation.kind, palette: adaptation }
     : { kind: 'neutral', palette: solid ? { dark: rgb(solid.dark), mid: rgb(solid.mid), light: rgb(solid.light) }
       : ASSIMILATION_NEUTRAL_PALETTE };
   sourceCache.set(worldId, source);
@@ -36,19 +38,23 @@ export class AssimilationStatePresentation {
   private readonly fibrePalette = emptyPalette();
   private readonly membranePalette = emptyPalette();
   private readonly neutralPalette = emptyPalette();
-  private readonly totals = new Float64Array(27);
+  private readonly totals = new Float64Array(45);
   private readonly state: MutableLook = {
     amount: 0, fibre: 0, membrane: 0, seconds: 0, motion: false, subjective: false,
     palettes: [this.fibrePalette, this.membranePalette], neutralFraction: 0, neutralPalette: this.neutralPalette,
     paletteRevision: 0,
   };
   readonly look: AssimilationLookState = this.state;
+  private readonly gelPalette=emptyPalette();
+  private readonly slabPalette=emptyPalette();
+  private readonly jointState={gel:0,slab:0,gelPalette:this.gelPalette,slabPalette:this.slabPalette,legacy:this.state};
+  readonly joint:JointAppearance=this.jointState;
   typedFraction = 0;
 
   update(assimilation: number, sources: AssimilationSources, seconds: number, motion: boolean, subjective: boolean): void {
     const amount = Number.isFinite(assimilation) ? Math.max(0, Math.min(100, assimilation)) : 0;
     this.totals.fill(0);
-    let fibre = 0, membrane = 0, neutralKnown = 0;
+    let fibre = 0, membrane = 0, neutralKnown = 0, gel=0, slab=0;
     for (const worldId in sources.worlds) {
       if (!Object.prototype.hasOwnProperty.call(sources.worlds, worldId)) continue;
       const points = sources.worlds[worldId]!;
@@ -59,7 +65,13 @@ export class AssimilationStatePresentation {
       else if (slot === 1) membrane += points;
       else neutralKnown += points;
       this.accumulate(slot, source.palette, points);
+      if(source.kind==='gel'){gel+=points;this.accumulate(3,source.palette,points);}
+      if(source.kind==='slab'){slab+=points;this.accumulate(4,source.palette,points);}
     }
+    this.jointState.gel=amount>0?Math.min(1,gel/amount):0;
+    this.jointState.slab=amount>0?Math.min(1-this.jointState.gel,slab/amount):0;
+    this.finish(3,this.gelPalette,gel,ASSIMILATION_NEUTRAL_PALETTE);
+    this.finish(4,this.slabPalette,slab,ASSIMILATION_NEUTRAL_PALETTE);
     const typed = fibre + membrane;
     const neutral = Math.max(0, amount - typed);
     this.accumulate(2, ASSIMILATION_NEUTRAL_PALETTE, Math.max(0, neutral - neutralKnown));

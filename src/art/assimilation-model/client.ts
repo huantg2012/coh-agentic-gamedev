@@ -2,16 +2,18 @@ import { LAST_LIGHT_IDLE_FRAMES, LAST_LIGHT_SETTLE_STAGES, LAST_LIGHT_WALK_FRAME
 import { LAST_LIGHT_ATTACK_SAMPLES } from '@/entities/player-last-light-combat';
 import type {
   AssimilationModelFrame, AssimilationModelFrameQuery, AssimilationModelFrameSource,
-  AssimilationModelRequest, AssimilationModelResponse,
+  AssimilationModelRequest, AssimilationModelResponse, JointAppearance,
 } from './protocol';
 
 export interface AssimilationModelSource {
   readonly amount: number;
   readonly fibre: number;
   readonly structure?: number;
+  readonly joint?: JointAppearance | null;
 }
 export interface AssimilationModelClientOptions {
   readonly profile: 'rift' | 'haven';
+  readonly jointActions?: boolean;
   readonly yaws: readonly number[];
   readonly seatHeight?: number;
   readonly priority?: 'foreground' | 'background';
@@ -60,8 +62,18 @@ const totals = { requests: 0, completed: 0, cancelled: 0, lastBuildMs: 0, lastBa
 
 function normalizeSource(value: AssimilationModelSource): Source {
   const unit = (n: number): number => Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
-  return { amount: Math.round(unit(value.amount) * 40) / 40, fibre: Math.round(unit(value.fibre) * 20) / 20,
-    structure: Math.round(unit(value.structure ?? 1) * 20) / 20 };
+  const amount=Math.round(unit(value.amount)*40)/40,fibre=Math.round(unit(value.fibre)*20)/20,structure=Math.round(unit(value.structure??1)*20)/20;
+  let joint:JointAppearance|null=null;
+  if(value.joint&&value.joint.gel+value.joint.slab>0){
+    const q=(n:number)=>Math.round(unit(n)*40)/40,gel=q(value.joint.gel),slab=Math.min(1-gel,q(value.joint.slab));
+    const palette=(p:JointAppearance['gelPalette'])=>({dark:p.dark.map(Math.round),mid:p.mid.map(Math.round),light:p.light.map(Math.round)}) as unknown as JointAppearance['gelPalette'];
+    const old=value.joint.legacy;
+    joint={gel,slab,gelPalette:palette(value.joint.gelPalette),slabPalette:palette(value.joint.slabPalette),legacy:{
+      amount,fibre,membrane:1-fibre,seconds:0,motion:false,subjective:false,neutralFraction:1-structure,
+      palettes:old.palettes?[palette(old.palettes[0]),palette(old.palettes[1])]:undefined,
+      neutralPalette:old.neutralPalette?palette(old.neutralPalette):undefined}};
+  }
+  return {amount,fibre,structure,joint};
 }
 function validateOptions(options: AssimilationModelClientOptions): AssimilationModelClientOptions {
   const maximum = options.profile === 'rift' ? 8 : 15;
@@ -72,10 +84,10 @@ function validateOptions(options: AssimilationModelClientOptions): AssimilationM
   return { ...options, yaws: [...options.yaws] };
 }
 function profileKey(options: AssimilationModelClientOptions): string {
-  return `${options.profile}:${options.yaws.join(',')}:${options.seatHeight ?? .48}`;
+  return `${options.profile}:${options.jointActions?1:0}:${options.yaws.join(',')}:${options.seatHeight ?? .48}`;
 }
 function bankKey(source: Source, options: AssimilationModelClientOptions): string {
-  return `${profileKey(options)}/${source.amount}/${source.fibre}/${source.structure}`;
+  return `${profileKey(options)}/${source.amount}/${source.fibre}/${source.structure}/${JSON.stringify(source.joint)}`;
 }
 function phaseFrame(phase: number, count: number): number {
   return ((Math.round(phase / TAU * count) % count) + count) % count;
@@ -87,18 +99,19 @@ function queryKey(query: AssimilationModelFrameQuery, options: AssimilationModel
     if (difference < best) { best = difference; yawIndex = i; }
   }
   const part = query.part ?? 'body';
-  if (part === 'arm') return `arm/${yawIndex}/${query.attackSample}`;
+  if (part === 'arm'||part==='strike') return `${part}/${yawIndex}/${query.attackSample}`;
   const pose = query.pose ?? (query.phase === null ? 'idle' : 'walk');
+  if (pose === 'turn') return `${part}/${yawIndex}/turn/${query.turnDirection}/${query.turnStage}`;
   if (pose === 'sit') return `${part}/${yawIndex}/sit`;
   if (pose === 'idle' || query.phase === null) return `${part}/${yawIndex}/idle/${options.profile === 'rift' ? 0 : phaseFrame(query.breath, LAST_LIGHT_IDLE_FRAMES)}`;
   return `${part}/${yawIndex}/walk/${phaseFrame(query.phase, LAST_LIGHT_WALK_FRAMES)}/${Math.round((query.settle ?? 0) * LAST_LIGHT_SETTLE_STAGES)}`;
 }
-function poseRequests(options: AssimilationModelClientOptions): AssimilationModelFrameQuery[] {
+function poseRequests(options: AssimilationModelClientOptions,source:Source): AssimilationModelFrameQuery[] {
   const requests: AssimilationModelFrameQuery[] = [];
   // Each yaw's full action set is contiguous. Work starts with the supplied
   // preferred yaw, without exposing a partially completed bank to a renderer.
   for (const yaw of options.yaws) {
-    const parts = options.profile === 'rift' ? ['body', 'withoutArm'] as const : ['body'] as const;
+    const parts = source.amount===0&&options.jointActions?[]:options.profile === 'rift'&&!options.jointActions ? ['body', 'withoutArm'] as const : ['body'] as const;
     for (const part of parts) {
       const idleCount = options.profile === 'rift' ? 1 : LAST_LIGHT_IDLE_FRAMES;
       for (let idle = 0; idle < idleCount; idle++)
@@ -110,9 +123,14 @@ function poseRequests(options: AssimilationModelClientOptions): AssimilationMode
             breath: 0, settle: stage / LAST_LIGHT_SETTLE_STAGES });
       }
     }
+    if(options.jointActions){
+      const sorted=[...options.yaws].sort((a,b)=>a-b),index=sorted.indexOf(yaw);
+      for(const direction of [-1,1] as const)for(const stage of [0,1] as const)
+        requests.push({part:'body',pose:'turn',yaw,phase:null,breath:0,turnDirection:direction,turnStage:stage,turnFromYaw:sorted[(index-direction+sorted.length)%sorted.length]});
+    }
     if (options.profile === 'rift') {
       for (let attackSample = 0; attackSample < LAST_LIGHT_ATTACK_SAMPLES.length; attackSample++)
-        requests.push({ part: 'arm', yaw, phase: null, breath: 0, settle: 0, attackSample });
+        requests.push({ part: options.jointActions?'strike':'arm', yaw, phase: null, breath: 0, settle: 0, attackSample });
     } else requests.push({ part: 'body', yaw, pose: 'sit', phase: null, breath: 0, seatHeight: options.seatHeight ?? .48 });
   }
   if (requests.length > MAX_BANK_FRAMES) throw new Error('Assimilation action bank exceeds frame budget');
@@ -246,7 +264,7 @@ function acquire(source: Source, options: AssimilationModelClientOptions, onChan
   let bank = banks.get(key);
   if (!bank) {
     if (!prune(0, 1)) throw new Error('Assimilation cache already has four live action banks');
-    bank = { key, source, options, requests: poseRequests(options), frames: new Map(), watchers: new Set(),
+    bank = { key, source, options, requests: poseRequests(options,source), frames: new Map(), watchers: new Set(),
       state: 'building', completed: 0, bytes: 0, error: '', elapsedMs: 0, startedAt: performance.now(), usedAt: ++clock, handoffTimer: null };
     banks.set(key, bank);
   }
@@ -298,13 +316,14 @@ export class AssimilationModelClient implements AssimilationModelFrameSource {
   update(value: AssimilationModelSource): void {
     if (this.disposed) return;
     const source = normalizeSource(value);
-    if (this.source && source.amount === this.source.amount && source.fibre === this.source.fibre && source.structure === this.source.structure) return;
+    if (this.source && source.amount === this.source.amount && source.fibre === this.source.fibre && source.structure === this.source.structure && JSON.stringify(source.joint)===JSON.stringify(this.source.joint)) return;
     this.source = source; this.error = '';
     if (this.desired && this.desired !== this.active) this.desired.release();
     this.desired = null;
     for (const lease of this.prewarms.values()) lease.release();
     this.prewarms.clear();
-    if (source.amount === 0) { this.active?.release(); this.active = null; return; }
+    if (source.amount === 0 && !(this.options.profile==='rift'&&this.options.jointActions)) { this.active?.release(); this.active = null; return; }
+    if(source.amount===0){this.active?.release();this.active=null;}
     try {
       this.desired = acquire(source, this.options, this.changed); this.changed();
       for (const [key, options] of this.prewarmOptions) this.prewarms.set(key, acquire(source, options, () => {}));

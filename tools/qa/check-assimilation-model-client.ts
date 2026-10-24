@@ -154,5 +154,27 @@ assert.equal(failed.getFrame(baseQuery), null, 'Worker failure leaves the accura
 const metrics = failed.metrics;
 failed.destroy(); disposeAssimilationModelCache();
 assert.equal(FakeWorker.live, 0);
+// New whole-body profile uses the same scheduler, including A0 and turn steps.
+const jointRift=createAssimilationModelClient({profile:'rift',yaws:[0],jointActions:true});
+jointRift.update({amount:0,fibre:0});await ready(jointRift);
+assert.equal(jointRift.status.total,19);
+for(let attackSample=0;attackSample<15;attackSample++)assert(jointRift.getFrame({...baseQuery,part:'strike',attackSample}));
+assert(jointRift.getFrame({...baseQuery,pose:'turn',turnDirection:1,turnStage:0}));
+assert.equal(jointRift.getFrame(baseQuery),null,'A0 rest continues to use the original atlas');
+const palette={dark:[20,20,20],mid:[60,60,60],light:[100,100,100]} as const;
+const joint={gel:.6,slab:.4,gelPalette:palette,slabPalette:palette,legacy:{amount:.75,fibre:0,membrane:0,seconds:1,motion:false,subjective:false}};
+jointRift.update({amount:.75,fibre:0,joint});await ready(jointRift);
+assert.equal(jointRift.status.total,32);
+const requests=FakeWorker.requests;
+jointRift.update({amount:.75,fibre:0,joint:{...joint,legacy:{...joint.legacy,seconds:123,motion:true,subjective:true}}});
+assert.equal(FakeWorker.requests,requests,'material clock and scene subjectivity cannot invalidate geometry banks');
+jointRift.update({amount:0,fibre:0});
+assert.equal(jointRift.getFrame({...baseQuery,part:'strike',attackSample:3})?.meta.amount??0,0,'healing cannot display a stale high-A strike');
+await ready(jointRift);jointRift.destroy();disposeAssimilationModelCache();
+const jointHaven=createAssimilationModelClient({profile:'haven',yaws:[0],jointActions:true});
+jointHaven.update({amount:.75,fibre:0,joint});await ready(jointHaven);
+assert.equal(jointHaven.status.total,73);assert.equal(73*15,1095,'full Haven bank remains below 1100-frame cap');
+assert(jointHaven.getFrame({...baseQuery,pose:'sit'}));
+jointHaven.destroy();disposeAssimilationModelCache();assert.equal(FakeWorker.live,0);
 console.log(JSON.stringify({ pass: true, requests: FakeWorker.requests, metrics,
   limits: 'Finite fake-worker scheduler/cache checks; actual raster, browser transfer throughput and scene integration are separate.' }, null, 2));

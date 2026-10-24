@@ -1,3 +1,4 @@
+import {JointTurnPresentation} from './assimilation-model/motion';
 import { lastLightBasis, projectLastLight,
   type LastLightCamera, type LightVector } from './last-light-spatial';
 import { LastLightShadowMaps, LAST_LIGHT_SHADOW_GLSL } from './last-light-shadows';
@@ -80,7 +81,7 @@ uniform vec3 uCapsuleB[14];
 uniform vec3 uShadowLights[2];
 uniform float uCoreGain;
 uniform vec2 uAssimilationAnchor,uAssimilationSubjective;
-uniform float uAssimilationSeatHeight;
+uniform float uAssimilationSeatHeight,uAssimilationBaked;
 ${ASSIMILATION_APPEARANCE_GLSL}
 ${LAST_LIGHT_SHADOW_GLSL}
 vec4 energyFrame(vec2 uv,float frame){return texture(uEnergy,(vec2(mod(frame,4.),1.-floor(frame/4.))+uv)/vec2(4,2));}
@@ -176,7 +177,7 @@ void main(){
    float faceZ=materialPoint.x*uAssimilationYaw.y+materialPoint.z*uAssimilationYaw.x;
    bool seatedVisor=uAssimilationSeatHeight>0.&&materialPoint.y>uAssimilationSeatHeight+.54&&
      faceZ>.05&&max(actor.r,max(actor.g,actor.b))<20./255.;
-   if(!seatedVisor)assimilationMaterial(materialPoint,actor.rgb,an,mat);
+   if(!seatedVisor&&uAssimilationBaked<.5)assimilationMaterial(materialPoint,actor.rgb,an,mat);
    vec3 lit=actor.rgb*(.18+.12*max(an.y,0.)+.19*max(0.,dot(an,uBack)))*mat.b*vec3(.97,1.,1.025);
    for(int i=0;i<40;i++){
     if(i>=uLightCount)break;
@@ -240,9 +241,12 @@ export class LastLightRenderer {
   private assimilationRenderState: LastLightRenderState | null = null;
   private assimilationModelSource: AssimilationModelFrameSource | null = null;
   private assimilationUploadedFrame: AssimilationModelFrame | null = null;
+  private readonly modelYaws:readonly number[];
+  private readonly turnPresentation=new JointTurnPresentation();
   private readonly assimilationPose: MutableModelQuery = { yaw: 0, phase: null, breath: 0, part: 'body', pose: 'idle', settle: 0 };
 
   constructor(private readonly pack: LastLightRenderPack) {
+    this.modelYaws=[...new Set(pack.frames.map(frame=>frame.yaw))];
     this.canvas = document.createElement('canvas');
     this.canvas.width = pack.camera.width; this.canvas.height = pack.camera.height;
     const gl = this.canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
@@ -355,7 +359,7 @@ export class LastLightRenderer {
     pose.breath = frame.pose === 'idle' ? frame.phase / LAST_LIGHT_IDLE_FRAMES * Math.PI * 2 : 0;
     pose.settle = isSettle ? ((frame.phase - LAST_LIGHT_WALK_FRAMES) % LAST_LIGHT_SETTLE_STAGES + 1) / LAST_LIGHT_SETTLE_STAGES : 0;
     pose.seatHeight = frame.pose === 'sit' ? .48 : undefined;
-    return pose;
+    return this.turnPresentation.select(pose,this.modelYaws,performance.now());
   }
   setAssimilationModelSource(source: AssimilationModelFrameSource | null): void {
     if (this.destroyed || this.assimilationModelSource === source) return;
@@ -372,7 +376,7 @@ export class LastLightRenderer {
     if (this.assimilationUploadedFrame?.id === value?.id) return;
     this.assimilationUploadedFrame = value;
     this.assimilationModel = value ? { x: 0, y: 0, width: 64, height: 80, anchor: value.meta.anchor,
-      yaw: value.meta.yaw, pose: value.meta.pose, phase: value.meta.phase ?? 0,
+      yaw: value.meta.yaw, pose: value.meta.pose==='turn'?'idle':value.meta.pose, phase: value.meta.phase ?? 0,
       lamp: value.meta.lamp, shadowCapsules: value.meta.shadowCapsules } : null;
     if (value) {
       const gl = this.gl;
@@ -453,6 +457,7 @@ export class LastLightRenderer {
     const look = this.assimilationLook;
     gl.uniform4f(this.uniform(c, 'uAssimilation'), look.amount, look.fibre,
       state.reducedMotion ? 0 : look.fibrePhase, state.reducedMotion ? 0 : look.membranePhase);
+    gl.uniform1f(this.uniform(c,'uAssimilationBaked'),this.assimilationUploadedFrame?.meta.materialBaked?1:0);
     gl.uniform1f(this.uniform(c, 'uAssimilationNeutralFraction'), look.neutralFraction);
     gl.uniform1f(this.uniform(c, 'uAssimilationSeatHeight'), frame.pose === 'sit' ? .48 : 0);
     gl.uniform2f(this.uniform(c, 'uAssimilationSubjective'), look.subjective ? 1 : 0,

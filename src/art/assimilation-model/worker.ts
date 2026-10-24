@@ -1,10 +1,13 @@
 /// <reference lib="webworker" />
+import {bakeJointRuntime} from './joint-runtime';
 import { renderMaterialBuffers } from '../../../docs/art/demos/purification-last-light/render';
-import { ASSIMILATION_MODEL_CAMERA, buildAssimilationModel } from './geometry';
+import { ASSIMILATION_MODEL_CAMERA, buildAssimilationModel, validateAssimilationModelRequest } from './geometry';
 import type { AssimilationModelFrame, AssimilationModelRequest, AssimilationModelResponse } from './protocol';
 
 /** Also callable by finite offline checks; runtime calls this only in a Worker. */
 export function bakeAssimilationModel(request: AssimilationModelRequest): AssimilationModelFrame {
+  validateAssimilationModelRequest(request);
+  const joint=bakeJointRuntime(request);if(joint)return joint;
   const start = performance.now(), { model, meta } = buildAssimilationModel(request), built = performance.now();
   const frame = renderMaterialBuffers(model, ASSIMILATION_MODEL_CAMERA);
   const depth = new Uint8Array(64 * 80 * 4);

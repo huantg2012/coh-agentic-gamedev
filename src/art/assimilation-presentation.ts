@@ -25,11 +25,11 @@ export class AssimilationPresentation {
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   constructor(private readonly renderer: AssimilationRenderer, private readonly options: Options) {
-    this.client = createAssimilationModelClient({ profile: options.profile, yaws: options.yaws });
+    this.client = createAssimilationModelClient({ profile: options.profile, yaws: options.yaws, jointActions:true });
     renderer.setAssimilationModelSource(this.client);
     this.update(0);
     if (options.profile === 'rift' && options.havenYaws?.length) {
-      this.client.prewarm({ profile: 'haven', yaws: options.havenYaws, priority: 'background' });
+      this.client.prewarm({ profile: 'haven', yaws: options.havenYaws, priority: 'background', jointActions:true });
     }
   }
 
@@ -41,7 +41,7 @@ export class AssimilationPresentation {
       !this.reducedMotion.matches, this.options.profile === 'haven');
     this.renderer.setAssimilationLook(this.projection.look);
     this.client.update({ amount: amount / 100, fibre: this.projection.look.fibre,
-      structure: this.projection.typedFraction });
+      structure: this.projection.typedFraction, joint:this.projection.joint });
   }
 
   /** Diagnostics only; no loading percentages or mechanism prose in the HUD. */

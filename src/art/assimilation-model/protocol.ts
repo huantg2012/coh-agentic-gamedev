@@ -1,15 +1,18 @@
+import type {AssimilationPalette, AssimilationLookState} from '../assimilation-appearance';
+export interface JointAppearance { readonly gel:number; readonly slab:number; readonly gelPalette:AssimilationPalette; readonly slabPalette:AssimilationPalette; readonly legacy:AssimilationLookState; }
 /** Author-model worker contract. Coordinates are Y-up author metres.
  * A response is one complete frame; consumers must replace pixels and metadata
  * atomically, and discard stale request IDs. No gameplay/save data is accepted. */
 export type AssimilationModelPoint = readonly [number, number, number];
-export type AssimilationModelPart = 'body' | 'withoutArm' | 'arm';
-export type AssimilationModelPose = 'idle' | 'walk' | 'sit';
+export type AssimilationModelPart = 'body' | 'withoutArm' | 'arm' | 'strike';
+export type AssimilationModelPose = 'idle' | 'walk' | 'sit' | 'turn';
 export interface AssimilationModelRequest {
   readonly id: number;
   readonly amount: number;
   readonly fibre: number;
   /** Fraction of the source spectrum with an admitted fibre/film template. */
   readonly structure?: number;
+  readonly joint?: JointAppearance | null;
   /** Original gait phase in radians; null selects standing/breathing. */
   readonly phase: number | null;
   /** Stop recovery of the original gait: 0=walking, 1=fully settled. */
@@ -21,6 +24,9 @@ export interface AssimilationModelRequest {
   /** Defaults to idle/walk according to phase. */
   readonly pose?: AssimilationModelPose;
   readonly seatHeight?: number;
+  readonly turnFromYaw?: number;
+  readonly turnDirection?: -1 | 1;
+  readonly turnStage?: 0 | 1;
   readonly attackSample?: number;
 }
 export interface AssimilationModelSocket {
@@ -40,6 +46,9 @@ export interface AssimilationModelMeta {
   readonly seatHeight?: number;
   readonly attackSample?: number;
   readonly sweep?: number;
+  readonly toolTip?: AssimilationModelSocket;
+  readonly materialBaked?: boolean;
+  readonly feet?: readonly AssimilationModelPoint[];
   readonly anchor: readonly [32, 66];
   readonly lamp: AssimilationModelPoint;
   readonly wrist: AssimilationModelSocket;
@@ -62,7 +71,7 @@ export interface AssimilationModelFrame {
   readonly bakeMs: number;
   readonly triangles: number;
 }
-export type AssimilationModelFrameQuery = Omit<AssimilationModelRequest, 'id' | 'amount' | 'fibre' | 'structure'>;
+export type AssimilationModelFrameQuery = Omit<AssimilationModelRequest, 'id' | 'amount' | 'fibre' | 'structure' | 'joint'>;
 /** The active source epoch supplies complete actions synchronously. */
 export interface AssimilationModelFrameSource {
   getFrame(pose: AssimilationModelFrameQuery): AssimilationModelFrame | null;

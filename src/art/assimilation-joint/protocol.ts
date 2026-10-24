@@ -2,7 +2,7 @@ import type { Model, Triangle, V3 } from '../../../docs/art/demos/purification-l
 
 /** Offline B0-art.1b-1 contracts. Author metres, Y up, +Z forward. */
 export type StudyFamily = 'gel-flow' | 'folded-slab';
-export type SurfaceKind = 'body' | 'seam' | 'lamp' | 'tool' | 'pack' | 'human';
+export type SurfaceKind = 'body' | 'seam' | 'lamp' | 'tool' | 'pack' | 'human' | 'legacy';
 export interface StudyPose {
   /** Unwrapped gait in radians; one cycle advances 0.65 author units. */
   gait: number;
@@ -12,6 +12,11 @@ export interface StudyPose {
   yaw: number;
   /** Optional step-turn clip progress, not a permanent pivot on either foot. */
   turn?: number;
+  /** Runtime turn starts at a real heading; author viewer defaults stay unchanged. */
+  turnAngle?: number;
+  turnBaseYaw?: number;
+  strideLength?: number;
+  footMotionScale?: number;
   /** 0..1: windup -> contact -> recovery. 0 is at rest. */
   attack: number;
   /** 0..1: standing -> folded resting posture. */
@@ -21,7 +26,7 @@ export interface StudyPose {
   /** Root translation along fixed world +Z; turning pivots around root. */
   travel: number;
 }
-export interface JointSurface { part: string; kind: SurfaceKind; material?: string; tint?: number; infection?: number; }
+export interface JointSurface { family?: StudyFamily; part: string; kind: SurfaceKind; material?: string; tint?: number; infection?: number; }
 export interface JointFrame {
   /** Posed triangles, rotated by pose.yaw, relative to root. */
   model: Model;
