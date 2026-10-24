@@ -12172,5 +12172,55 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E307",
+    "kind": "human",
+    "result": "pass",
+    "date": "2026-10-24",
+    "revision": "d7ed4a01",
+    "scope": "用户明确“转身 pass”，认可独立动作查看器中的两族转身。",
+    "limitations": "仅转身认可；用户要求继续抬高攻击蓄力，不代表攻击、整套身体或正式接入通过。",
+    "sources": [
+      {
+        "path": "docs/qa/assimilation-joint-study-2026-10-24.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/previews/assimilation-joint-bodies/turn-sequence.png",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E308",
+    "kind": "automated",
+    "result": "partial",
+    "date": "2026-10-24",
+    "revision": "b9448b8f",
+    "scope": "两族五档举械蓄力回修：550离线采样及严格TS通过；精确蓄力峰值检查握点上移、工具过头及原生可见像素，90个批准转身形体/锚点快照未变；静态图已复看。",
+    "limitations": "攻击动态美术待用户复核，未实机游戏操作或生产接入；离散五档，非连续混合或正式性能验证。",
+    "sources": [
+      {
+        "path": "tools/assimilation-joint-study/motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/assimilation-joint-study/check-actions.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/previews/assimilation-joint-bodies/action-checks.json",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/previews/assimilation-joint-bodies/windup-levels.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/assimilation-joint-study-2026-10-24.md",
+        "role": "doc"
+      }
+    ]
   }
 ]

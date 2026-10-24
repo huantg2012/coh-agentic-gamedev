@@ -1,5 +1,5 @@
 ---
-status: TURN-APPROVED / RAISED-WINDUP-REVISION / OFFLINE-ART / NOT-INTEGRATED
+status: TURN-APPROVED / RAISED-WINDUP-DELIVERED / OFFLINE-ART / NOT-INTEGRATED
 created-date: 2026-10-24
 feature: COH-F054
 related-features: [COH-F039]
@@ -11,7 +11,11 @@ related-features: [COH-F039]
 
 用户明确“转身 pass”；该认可只适用于当前转身，不扩展为攻击或整套美术通过。转身形体/挂点采样及关键帧冻结，本轮仅提高攻击蓄力的肩肘、握持点和武器姿态，使撬棍弯钩明确举到头侧上方，再接既有全身下挥。覆盖两族五档，保留落脚、完整收势、武器尺寸与单次播放。仅离线样件，不接游戏。
 
-## 本轮转身与挥击回修
+`b9448b8f`完成举械回修：共享蓄力的持械俯仰由约20°上抬改为约89°，肩部/组织握持支段同步上提，人体肘部保持弯曲；接触及回收姿态沿用前版。武器尺寸、像素尺度与转身逻辑未改。两族五档蓄力峰值的握持点比静息高0.193–0.556作者单位，撬棍顶端超过主体最高点0.222–0.522，可见工具33–38原生像素。数字仅防回归，不替代美术评价。
+
+严格TypeScript与550个离线采样通过（原540帧＋10个精确蓄力峰值），覆盖参考表面、通道/深度、刚性工具、帧内边界、身体参与及新举高检查。90个已批准转身的完整形体/锚点快照逐一哈希相同，转身关键帧PNG也未变化。复看[两族五档举械图](../art/previews/assimilation-joint-bodies/windup-levels.png)与[完整挥击序列](../art/previews/assimilation-joint-bodies/attack-sequence.png)，可见举高到下挥的姿态差；动态观感待用户原查看器确认。未操作实际游戏。
+
+## 上一轮转身与挥击回修
 
 用户只指出两项动作问题，范围限定为当前两族、五档、离线查看器。转身改为正常双足的换重→抬脚改向→另一脚跟进，躯干围绕自身中心跟转，两支点先后重新落地；取消长期固定一条支撑腿的圆规式绕转。凝胶/层片沿用同一动作意图，只改变组织传力方式。
 
@@ -29,7 +33,7 @@ related-features: [COH-F039]
 
 本轮复看[人体与深同化挥击序列](../art/previews/assimilation-joint-bodies/attack-sequence.png)、[迈步转身序列](../art/previews/assimilation-joint-bodies/turn-sequence.png)及[五档接触帧](../art/previews/assimilation-joint-bodies/action-levels.png)。离线作者页静止帧正常显示；随后浏览器标签句柄失效，未据此声称完成本轮动态UI复核。没有实机游戏操作。本批到两项动作修正收口，动态美术待用户在原查看器复核。
 
-旧20秒串联时间轴与依赖单脚枢转的导出程序已退出当前代码；`export.mjs`现在转调当前独立动作检查。原241帧及旧性能数值只作历史证据，需原Git版本复现。当前检查JSON已替换为本轮540帧，CPU样件仍不代表GPU或正式游戏预算。
+旧20秒串联时间轴与依赖单脚枢转的导出程序已退出当前代码；`export.mjs`现在转调当前独立动作检查。原241帧及旧性能数值只作历史证据，需原Git版本复现。当轮检查JSON为540帧；当前已由上述550帧回修替换，CPU样件仍不代表GPU或正式游戏预算。
 
 按[联合合同](../art/assimilation-appearance-study.md#body-motion-surface-contract)制作两族形体、动作和表面联验。只做离线样件；不启动B1，不加载游戏、存档或关卡，不制作完整动作库。最多两次技术尝试、一次合并美术修正。
 
