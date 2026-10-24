@@ -1,0 +1,74 @@
+{
+  "scope": "B0-art.1b-1 / offline two-family probe only",
+  "date": "2026-10-24",
+  "checks": "241 poses/family; stance, rigid edges, reference surface, finite geometry, tool length, volume, bounds, shared channel coverage",
+  "performanceScope": "Node CPU build+64x80 shade; warmed samples; not browser/GPU/game performance",
+  "sourceHashes": {
+    "protocol.ts": "d7928097893c61b94dfb4b8617f9a87dbccea8f6ecfc40461fa0f5643e2f930a",
+    "geometry.ts": "7e115c947feeb66d3d45ff714dbab185ca6c9b2229e918cc5416f9ae3a834b5a",
+    "render.ts": "18af0e15f66007e23915b29e6cd9185be57dee08bdf56c043d77a89627c0728c",
+    "timeline.ts": "c0426067de3a21e643e5fe8ff073acd13f37948bd8e8ab00c886af3613658754"
+  },
+  "results": [
+    {
+      "family": "gel-flow",
+      "triangles": 650,
+      "referenceHash": "190e3642ebabe6c52973f9ce27af80137831515d449f36f0f2cb6d6af1449923",
+      "sampledFrames": 241,
+      "stanceDrift": 1.1102230246251565e-16,
+      "pivotDrift": 0,
+      "rigidEdgeError": 0,
+      "toolLengthError": 1.1102230246251565e-16,
+      "bodyVolumeRatio": [
+        0.8991533499625911,
+        1.0244852417706398
+      ],
+      "minTriangleArea": 0.000018872005401933558,
+      "minBodyY": 0,
+      "pixels": [
+        262,
+        378
+      ],
+      "bounds": [
+        12,
+        44,
+        53,
+        72
+      ],
+      "cpuBuildAndShadeMs": {
+        "p50": 0.5717500000000086,
+        "p95": 0.8944999999999936
+      }
+    },
+    {
+      "family": "folded-slab",
+      "triangles": 592,
+      "referenceHash": "8c1ca2833c45225f0bd6bd56a2b967bdfe5cb6f375b72b47bdb1db7dff1c44df",
+      "sampledFrames": 241,
+      "stanceDrift": 5.551115123125783e-17,
+      "pivotDrift": 0,
+      "rigidEdgeError": 3.608224830031759e-16,
+      "toolLengthError": 1.1102230246251565e-16,
+      "bodyVolumeRatio": [
+        0.9649303381278017,
+        1.0020756830147912
+      ],
+      "minTriangleArea": 0.00001887200540193303,
+      "minBodyY": 0,
+      "pixels": [
+        279,
+        390
+      ],
+      "bounds": [
+        13,
+        36,
+        47,
+        72
+      ],
+      "cpuBuildAndShadeMs": {
+        "p50": 0.5715830000000324,
+        "p95": 0.9866250000000036
+      }
+    }
+  ]
+}

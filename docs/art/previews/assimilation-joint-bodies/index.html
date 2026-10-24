@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>凝胶与层片 · 动作／蒙皮联合样件</title>
+  <style>
+    :root{color-scheme:dark;--stage-width:480px;--stage-height:336px}
+    *{box-sizing:border-box}body{margin:0;background:#11191c;color:#dfdfd4;font:15px/1.65 system-ui,sans-serif}
+    main{max-width:1160px;margin:32px auto;padding:0 24px}h1{margin:0;font-size:28px;line-height:1.35}h2{font-size:21px;margin:0}p{margin:9px 0;color:#a5b3af}header p{max-width:960px}a{color:#bdcec4}.eyebrow{color:#8d9f99;font-size:12px;letter-spacing:.08em;margin:0 0 8px}.scope{color:#d8d8c4}nav{font-size:13px;margin:16px 0 24px}
+    .controls{padding:17px 0;border-top:1px solid #3b4c4a;border-bottom:1px solid #3b4c4a}.row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.row+.row{margin-top:12px}label{display:flex;gap:8px;align-items:center}button,select{font:inherit;color:#dedfd3;background:#24312f;border:1px solid #52615c;border-radius:2px;padding:5px 10px}button{cursor:pointer}button:hover{background:#31423c}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #c5d2a6;outline-offset:3px}button:disabled{opacity:.5;cursor:default}#timeline{flex:1;min-width:260px;accent-color:#a7b99f}output{font-variant-numeric:tabular-nums}#time{min-width:108px}#phase{color:#d9deca}.dim,figcaption{color:#8d9f99;font-size:12px}.status{margin-top:10px;font-size:12px}.error{padding:14px;background:#3f2928;color:#f0c9b9;border:1px solid #98564b;white-space:pre-wrap}.error[hidden]{display:none}
+    .comparison-scroll{overflow-x:auto;margin-top:22px;padding-bottom:8px}.comparison{display:grid;grid-template-columns:repeat(2,max-content);gap:24px}article{width:max(320px,var(--stage-width));border-top:1px solid #3b4c4a;padding-top:14px}article p{min-height:52px;max-width:480px;font-size:14px}.stage{display:block;width:var(--stage-width);height:var(--stage-height);image-rendering:pixelated;image-rendering:crisp-edges;background:#141d20}figure{margin:0}figcaption{margin-top:7px}.native{display:flex;align-items:center;gap:14px;margin:18px 0 8px}.native canvas{display:block;width:160px;height:112px;image-rendering:pixelated;image-rendering:crisp-edges}.metrics{font:12px/1.7 ui-monospace,SFMono-Regular,monospace;color:#a4b2ad;white-space:pre-wrap}.readout{font-size:13px;min-height:25px;font-variant-numeric:tabular-nums}footer{font-size:13px;color:#91a19b;border-top:1px solid #3b4c4a;padding-top:18px;margin-top:26px}footer p{max-width:1000px}.legend{font-size:12px;margin-top:12px}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">B0-art.1b-1 · COH-F054 / COH-F039 · 离线作者样件</p>
+    <h1>凝胶与层片：形体、动作与表面一起看</h1>
+    <p>两族共用同一段 20 秒动作输入，打开即循环播放，检查承重、停步、转向、挥击、停驻与相邻同化变化。灰材、固定表面标记和家族材料复用同一几何与动作求值。</p>
+    <p class="scope">仅 A90–100 局部范围。下方是受光测试平面，不是正式关卡；此页没有游戏、存档或完整战斗流程。</p>
+  </header>
+  <nav><a href="../../assimilation-appearance-study.md#body-motion-surface-contract">联合设计合同</a> · <a href="../../../qa/assimilation-joint-study-2026-10-24.md">本批检查与缺陷</a> · <a href="../assimilation-gray-bodies/index.html">六族静态草模</a></nav>
+
+  <section class="controls" aria-label="样件播放与显示">
+    <div class="row">
+      <button id="play" type="button" aria-pressed="true" disabled>暂停</button>
+      <button id="restart" type="button" disabled>回到起点</button>
+      <label for="timeline">时间</label><input id="timeline" type="range" min="0" max="20" step="0.025" value="0" disabled aria-label="时间线，拖动时暂停">
+      <output id="time" for="timeline">0.00 / 20.00 s</output>
+    </div>
+    <div class="row">
+      <label>显示<select id="mode"><option value="material">家族材料</option><option value="gray">灰材</option><option value="markers">固定表面标记</option></select></label>
+      <label>代表光照<select id="lighting"><option value="rift">Rift 暗场</option><option value="haven">净化点</option></select></label>
+      <label>像素倍率<select id="scale"><option value="1">1×</option><option value="3" selected>3×</option><option value="5">5×</option></select></label>
+      <span class="dim">最近邻整数显示 · 下方始终保留 1× 对照</span>
+    </div>
+    <div class="row"><span id="phase">准备 Worker…</span><output id="pose" class="dim"></output></div>
+    <p id="status" class="status" role="status">正在载入离线绘制模块。</p>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+
+  <div class="comparison-scroll">
+    <section class="comparison" aria-label="同相位两族对照">
+      <article>
+        <h2>凝胶｜前撑与后鼓</h2>
+        <p>前撑抓地，后体输送体积；工具由夹持核直驱。观察表面标记是否随组织连续运动。</p>
+        <figure><canvas id="gel-flow-stage" class="stage" width="160" height="112" aria-label="凝胶动态样件"></canvas><figcaption class="scale-caption">3× · 160 × 112 测试平面 / 64 × 80 角色图</figcaption></figure>
+        <div class="native"><canvas id="gel-flow-native" width="160" height="112" aria-label="凝胶原生像素对照"></canvas><span class="dim">1× 原生尺寸<br>同帧、同光照、同相机</span></div>
+        <div id="gel-flow-metrics" class="metrics">等待首帧。</div>
+      </article>
+      <article>
+        <h2>层片｜刚片错移</h2>
+        <p>主片保持自身形状，接缝传力，落地片先承重。观察片间缝隙与工具连接是否稳定。</p>
+        <figure><canvas id="folded-slab-stage" class="stage" width="160" height="112" aria-label="层片动态样件"></canvas><figcaption class="scale-caption">3× · 160 × 112 测试平面 / 64 × 80 角色图</figcaption></figure>
+        <div class="native"><canvas id="folded-slab-native" width="160" height="112" aria-label="层片原生像素对照"></canvas><span class="dim">1× 原生尺寸<br>同帧、同光照、同相机</span></div>
+        <div id="folded-slab-metrics" class="metrics">等待首帧。</div>
+      </article>
+    </section>
+  </div>
+  <p class="legend">地面标记固定在世界坐标，随真实 root 位移相对身体移动；接触影只用于辨认支点。测试平面与角色都使用固定原生像素格。</p>
+  <footer>
+    <p>单 Worker 依次计算两族，最多每秒请求 20 帧、最多一笔在途，只显示最新设置的结果。每 20 秒循环，位移连续累计；滑杆显示当前周期。暂停或隐藏页面时停止请求并冻结时间；拖动时间线暂停，只请求当前位置。耗时是本机离线 CPU 计算及页面首帧等待，不代表生产 GPU 或游戏帧预算通过。</p>
+    <p>本批为可行性联验：两族局部动作不替代完整朝向、混合来源、正式接入、自然游玩或美术终审。静态构型、动态表现、材料阅读与性能分别判断。</p>
+  </footer>
+</main>
+<script>
+  // Keep module-load failures visible even if viewer.ts never evaluates.
+  window.addEventListener('error', function (event) {
+    var notice = document.getElementById('error');
+    notice.hidden = false;
+    notice.textContent = '样件加载或计算失败\n' + (event.message || '页面模块无法载入。');
+  });
+</script>
+<script type="module" src="/tools/assimilation-joint-study/viewer.ts"></script>
+</body>
+</html>
