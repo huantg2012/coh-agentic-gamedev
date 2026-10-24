@@ -10,6 +10,12 @@ note: Foundation Step 2。已通过独立技术审查并经人最终批准。**�
 
 # 技术架构
 
+## 六维同化规则与新档底座（2026-10-24，B1）
+
+`systems/assimilation-family/{types,contract,control,rules}.ts`负责固定精度向量、来源质量校验、永久等级/临时单槽控制、同源/异源统一投影及增长/疗愈纯变化。`csv-codegen/assimilation-family.mjs`生成独立候选参数，包含全库家族映射；不切换现行参数。GameState显式初始化候选新档后持有深冻结向量，总A只读派生，旧标量写入禁止。SaveManager的physiologyVersion:2沿现有原子事务保存，不另建存储后端，不做旧档转换。
+
+正常开局仍persistent-v1；B1候选净化点保存/冷载已检验，在途整帧由B3绑定，未绑定时拒绝误存。UI/疗愈完整周期、3＋1发牌归B2，实际消费者归B3，学习与装备供给归B4。美术现有样件保留，当前主线不扩产。[限定QA](qa/assimilation-family-core-2026-10-24.md)。
+
 ## 六族同化灰材构型样件（2026-10-24，F054/F039，离线）
 
 `tools/assimilation-gray-bodies/model.ts` 用现有 `Model` 表达六族实体、空腔与支撑，保留身体/工具/灯座/载物部的独立对象ID及作者空间功能锚点。`export.mjs` 复用Last Light相机和几何栅格，统一从几何法线与AO生成灰材、纯身体剪影、法线及深度；相同几何以Rift 0.8倍率另栅格一张尺度参照。灰材不读取材料纹理或自发光，轮廓差异不能由换色伪造。

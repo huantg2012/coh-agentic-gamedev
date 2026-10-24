@@ -12268,5 +12268,28 @@
         "role": "test"
       }
     ]
+  },
+  {
+    "id": "COH-E311",
+    "kind": "automated",
+    "result": "partial",
+    "date": "2026-10-24",
+    "revision": "98bda5ed",
+    "scope": "B1六维纯规则1129比较，CSV一致、候选净化点新档真实SaveManager内存后端保存/拒写/幂等重试/冷载，现行单值同化及来源回归（100k步）、类型检查与构建通过。",
+    "limitations": "未切换正常玩家入口；在途整帧绑定、择图/疗愈UI、实际消费者、学习/装备取得留B2–B6。未实机试玩、长期平衡或GPU验收。",
+    "sources": [
+      {
+        "path": "docs/qa/assimilation-family-core-2026-10-24.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-assimilation-family.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-assimilation-family-persistence.ts",
+        "role": "test"
+      }
+    ]
   }
 ]

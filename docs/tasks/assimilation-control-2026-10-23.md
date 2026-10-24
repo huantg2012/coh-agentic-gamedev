@@ -1,21 +1,21 @@
 ---
-status: IMPLEMENTING / JOINT-ART-PROBE-DELIVERED / NOT-INTEGRATED
+status: IMPLEMENTING / B1-CORE-VERIFIED / DEFAULT-NOT-SWITCHED
 created-date: 2026-10-23
 last-modified-date: 2026-10-24
 readiness: READY-FOR-BOUNDED-IMPLEMENTATION
-next-batch: B1 (six-family rules and new-record persistence)
-active-batch: B1 implementation; additional art production deferred
+next-batch: B2 (bounded destination choice and healing loop)
+active-batch: B1 core delivered; additional art production deferred
 feature: COH-F054
 related-features: [COH-F003, COH-F008, COH-F010, COH-F011, COH-F013, COH-F015, COH-F019, COH-F023, COH-F029, COH-F037, COH-F039, COH-F042]
 ---
 
 # 同化控制：六家族身体构筑
 
-**2026-10-24 最新主线裁决：** 用户明确“美术有打样就行，应该开始主线开发了”。暂停扩大家族美术制作，当前执行B1：CSV合同→六维纯规则→新档原子持久化及限定离线验证，各步独立提交。既有样件保留；后续接入先复用可用表现，不以补完全部美术为B1–B4开工前置。B2–B6仍按依赖逐批推进，本批不改正常玩家入口、不解锁地图、不实机试玩、不push。
+**2026-10-24 最新主线裁决：** 用户明确“美术有打样就行，应该开始主线开发了”。暂停扩大家族美术制作，B1已完成CSV合同→六维纯规则→新档基础原子持久化及限定离线验证，各步独立提交；下一批进入B2。既有样件保留；后续接入先复用可用表现，不以补完全部美术为B1–B4开工前置。B2–B6仍按依赖逐批推进，本批不改正常玩家入口、不解锁地图、不实机试玩、不push。
 
-**2026-10-24 当前接入授权：** 用户对举械回修明确“pass，接入游戏”。本批将获批凝胶/层片形体、稳定纹理与动作接入现行persistent-v1表现链；不启动family-v2机制、不解锁世界、不扩未审四族。用户进一步确认继续保留三图锁定，两族先接入备用，随后制作当前开放家族。正式同化来源驱动形体，其他来源保留原表现；归返和疗愈继续读取同一持久来源。五档审查形体需补连续衔接，真实攻击相位驱动全身而非只替换右臂，实际装备控制工具显隐/外观。受光/深度/灯/阴影同源，后台准备有界。先共享获批源，再接Worker与场景，最后作有限离线合同/受光帧检查及构建；禁止实机试玩。
+**此前美术接入范围（推进顺序已由DEC-230调整）：** 用户对举械回修明确“pass，接入游戏”。本批将获批凝胶/层片形体、稳定纹理与动作接入现行persistent-v1表现链；不启动family-v2机制、不解锁世界、不扩未审四族。用户进一步确认继续保留三图锁定，两族先接入备用，随后制作当前开放家族。正式同化来源驱动形体，其他来源保留原表现；归返和疗愈继续读取同一持久来源。五档审查形体需补连续衔接，真实攻击相位驱动全身而非只替换右臂，实际装备控制工具显隐/外观。受光/深度/灯/阴影同源，后台准备有界。先共享获批源，再接Worker与场景，最后作有限离线合同/受光帧检查及构建；禁止实机试玩。
 
-设计、数值种子与有界开发计划已就绪，当前分批实施：六族静态灰材已交付，凝胶／层片联合样件获批并接入备用；下一小批纤维＋膜体。正式机制仍persistent-v1，不解锁世界、不实机试玩。用户提出六维同化、同源收益/异源代价、成长控制和可失去人形的深度异化。唯一规则仍在原同化spec候选章节，当前正式机制保持，禁止把候选当成已经实现。
+**B1底座已交付（2026-10-24）：** 独立CSV生成、六维纯函数、来源子账及现有保存器中的候选新档已完成；1129比较、新档拒写/冷载与现行同化回归、构建通过。正常游戏默认仍persistent-v1。领域在途DTO已定义，正式在途整帧绑定留B3，当前保存器主动拒绝误接。下一主线B2，美术暂停扩产。见[本批QA](../qa/assimilation-family-core-2026-10-24.md)。
 
 核心体验：玩家决定把多少身体留给哪种世界，再承担由这种选择产生的探索优势、异地风险和疗愈成本。六种材料家族是玩法分类，不新增六种货币，不把108世界逐一设计适配。
 
@@ -27,16 +27,16 @@ related-features: [COH-F003, COH-F008, COH-F010, COH-F011, COH-F013, COH-F015, C
 
 本轮顺序：现状审计 → 规则与数值草案 → 模型/UX生产路线 → 独立设计审查 → 修订与开发分批。执行禁止全库重建、实机游戏操作、运行候选数值于正式存档、顺带修复其他历史待办。小步提交；本轮不自动push。
 
-候选数值由 `data/assimilation-control-proposal.csv` 保存，**未接codegen和运行时**。唯一规则正文是 `docs/specs/system-assimilation-healing.md` 的候选章节；本任务只维护计划与完成状态。
+候选数值由 `data/assimilation-control-proposal.csv` 保存，**已接独立family-v2 codegen和规则模块，尚未切换正常游戏玩法**。唯一规则正文是 `docs/specs/system-assimilation-healing.md` 的候选章节；本任务只维护计划与完成状态。
 
 <a id="implementation-readiness"></a>
 ## 实施就绪与交接入口（2026-10-24复核）
 
-**设计与分批计划已就绪，可进入有界实施；B0规则设计及B0-art文字设计已完成，B0-art.1六族灰材及静态展板已交付待人审，B0-art.1b-1两族联合样件已交付待人审，两族备用接入已完成（见本页最新范围），其余美术批及B1–B6实现未开始。** 首轮数值是可执行基线，艺术效果与长期平衡须以产物验证；这些验证不是本次已通过事项。当前没有机制设计信息缺口；凝胶＋层片联合样件现已交付待人审，下一美术小批是纤维＋膜体；灰模反馈只认方向，不据静态检查定型或扩产。
+**设计与分批计划已就绪，可进入有界实施；B0规则设计及B0-art文字设计已完成，B0-art.1六族灰材及静态展板已交付待人审，B0-art.1b-1两族联合样件已交付待人审，两族备用接入已完成（见本页最新范围），其余美术批暂停；B1规则/新档底座已交付，B2–B6未开始。** 首轮数值是可执行基线，艺术效果与长期平衡须以产物验证；这些验证不是本次已通过事项。当前没有机制设计信息缺口；凝胶＋层片联合样件现已交付待人审，下一主线是B2，美术扩产暂停；灰模反馈只认方向，不据静态检查定型或扩产。
 
 执行者按下列唯一正文取输入，不从旧聊天恢复规则：
 
-- **玩法、数值与持久化**：[主spec候选A–J](../specs/system-assimilation-healing.md#six-family-control-design)；三份候选CSV分别为[共享参数](../../data/assimilation-control-proposal.csv)、[家族专长](../../data/assimilation-family-proposal.csv)、[成长/装备](../../data/assimilation-control-content-proposal.csv)。CSV未接正式codegen。
+- **玩法、数值与持久化**：[主spec候选A–J](../specs/system-assimilation-healing.md#six-family-control-design)；三份候选CSV分别为[共享参数](../../data/assimilation-control-proposal.csv)、[家族专长](../../data/assimilation-family-proposal.csv)、[成长/装备](../../data/assimilation-control-content-proposal.csv)。CSV已接独立family-v2 codegen，不改现行persistent-v1参数。
 - **人物、混合与角色立绘**：[身体美术](../art/assimilation-appearance-study.md#six-family-body-design)；**装备造型、三尺度稿与挂载**：[物件美术](../art/contaminant-item-icons.md#assimilation-control-equipment-art)；**四项品质裁决**：[总美术方向](../art-direction.md#art-quality-evolution)。
 - **验收与限制**：[本轮设计复核](../qa/assimilation-control-design-2026-10-23.md)；实现/离线验证/用户美术认可分别记录。正式开放仍三世界，不做旧档迁移、不默认启动实机试玩、不自动push。
 
@@ -44,11 +44,11 @@ related-features: [COH-F003, COH-F008, COH-F010, COH-F011, COH-F013, COH-F015, C
 
 推进依赖：B0-art.1静态草模 → B0-art.1b分族动作/蒙皮联验 → 相关族通过后B0-art.2两动态成品首件/立绘/一件装备 → B0-art.3补全母版；独立规则线B1 → B2 → B3 → B4。B5a承接美术首件并依赖B1投影合同，B5b完成三开放家族的正式动作/跨场景表现。B6a可先准备经济回放夹具，完整供给验证等待B4b参数；B6b正式切换须B2/B3/B4/B5b全部达到各自验收，不凭B5a两个样件发布。
 
-**已分派、尚待实施收口的事项：** B1锁定精度与事务细节；B2完成实际UI样片及随机义务困锁检查；B4b定稿装备掉落权重/成熟成本/首件路径/品质寿命映射；B5测量形体、立绘和GPU预算；B6a用真实供给校准投资与换族节奏。每项在所属批次进入消费或发布前完成，不能让程序、美术或UX自行补一套机制。美术样片仍按既有流程交用户判断，实机试玩继续单独遵守授权约束。
+**尚待实施收口的事项：** B1已固定整数精度与基础保存事务；B2完成实际UI样片及随机义务困锁检查；B4b定稿装备掉落权重/成熟成本/首件路径/品质寿命映射；B5测量形体、立绘和GPU预算；B6a用真实供给校准投资与换族节奏。每项在所属批次进入消费或发布前完成，不能让程序、美术或UX自行补一套机制。美术样片仍按既有流程交用户判断，实机试玩继续单独遵守授权约束。
 
 ## 开发计划与发布边界
 
-规则文档集中在[原spec候选章节](../specs/system-assimilation-healing.md#six-family-control-design)。首轮参数、家族专长、技术/装备分别在三个`assimilation-*-proposal.csv`；正式codegen不读取它们。审查见[设计QA](../qa/assimilation-control-design-2026-10-23.md)。
+规则文档集中在[原spec候选章节](../specs/system-assimilation-healing.md#six-family-control-design)。首轮参数、家族专长、技术/装备分别在三个`assimilation-*-proposal.csv`；独立family-v2 codegen已读取共享参数与成长/装备效果；家族专长仍留B5。审查见[设计QA](../qa/assimilation-control-design-2026-10-23.md)。
 
 ### B0 · 本轮设计收口（本轮交付）
 
@@ -69,7 +69,9 @@ DEC-229要求四项分别提高：世界观契合、功能契合、想象力、�
 
 艺术首件应早于B4/B5批量内容制作；不阻塞独立纯规则B1，也不能用B1机器绿灯跳过艺术选择。B0-art.2纤维/膜混合件必须另验固定总A90时70/20→45/45→20/70往返及一次同比部分疗愈，在挥击中核对支点/孔壁/材料边界/工具锚点连续；单族联验不替混合签字。完整对照须看同状态的小模型、立绘、装备图标和去特效版本，按总美术方向四项分别裁决，不以比旧稿多细节宣称升级。
 
-### B1 · 六维规则内核与新档持久化（中等；实施起点）
+### B1 · 六维规则内核与新档持久化（底座已交付；正式在途接线归B3）
+
+2026-10-24实现和限定验证见[QA](../qa/assimilation-family-core-2026-10-24.md)。三次小步代码提交：6ae3adae → ab9bba11 → 98bda5ed。
 
 范围：新协议纯函数、策划CSV→codegen、五条三级能力及三类装备数据合同、向量验证、有效关系解析、多源同时增长/置换/治疗预览、冻结参数及新档持久化。按DEC-227只面向新开局，不做旧单值/旧谱迁移、旧在途兼容或过渡账；新协议本身的保存与续玩仍完整。先做离线夹具，不改正式默认，不在此批重做地图/渲染/UI。
 
@@ -85,7 +87,7 @@ DEC-229要求四项分别提高：世界观契合、功能契合、想象力、�
 
 ### B3 · 正式消费者与主动引纳（中等；依赖B1/B2）
 
-范围：Chaos、视野、感知、移动、攻击、薪柴结余和真实翻找引纳接线；有限三开放世界启用候选入口。保持几何、资源投放和Host数量。暴露来源与奖励按真实世界family，不绑定案例世界名称；新改写按行前引纳目标分流，至少55%本土、无P100收费，不伪造新族接触记录。
+范围：Chaos、视野、感知、移动、攻击、薪柴结余和真实翻找引纳接线；完成family-v2在途整帧、外层向量一致性和冷续，替换B1暂拒在途保存的保护；有限三开放世界启用候选入口。保持几何、资源投放和Host数量。暴露来源与奖励按真实世界family，不绑定案例世界名称；新改写按行前引纳目标分流，至少55%本土、无P100收费，不伪造新族接触记录。
 
 阶段边界：主动引纳需要真实能力资格。B4之前以隔离已学习夹具测试行为和持久化；候选入口不绕过学习前置，也不向正式库存赠物。正式学习→引纳→归返的获得链由B4/B6补验。
 
