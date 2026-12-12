@@ -12713,5 +12713,28 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E330",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "灯与晶像素版天空、远雾与光晕分开处理。以 2af87ea2 为对照，720p 关闭抖色时晶林侧向机位暖色天空局部的相邻行强色差从 898 对降至 46 对。泵站与晶林四档颜色、曝光、分屏及晶林远近运镜检查通过，构建通过。",
+    "limitations": "仅开发小样。局部读数包含漂浮粒子，未在不同显示器上进行观感验收。",
+    "sources": [
+      {
+        "path": "tools/qa/check-pixel-study.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-grove-motion.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      }
+    ]
   }
 ]

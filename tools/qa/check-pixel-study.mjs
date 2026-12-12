@@ -31,6 +31,31 @@ async function sample() {
       colors.add(rgb);
       hash = (Math.imul(31, hash) + rgb) | 0;
     }
+    // Test the palette on the torso, away from the lamp and the eye.
+    // The full frame now deliberately contains full-colour gradients.
+    function region(x, y, w, h) {
+      const palette = new Set();
+      let jumps = 0;
+      for (let j = 0; j < h; j++)
+        for (let i = 0; i < w; i++) {
+          const k = ((c.height - 1 - y - j) * c.width + x + i) * 4;
+          palette.add(buf[k] * 65536 + buf[k + 1] * 256 + buf[k + 2]);
+          const above = k + c.width * 4;
+          if (
+            j &&
+            Math.max(
+              Math.abs(buf[k] - buf[above]),
+              Math.abs(buf[k + 1] - buf[above + 1]),
+              Math.abs(buf[k + 2] - buf[above + 2]),
+            ) > 7
+          )
+            jumps++;
+        }
+      return { colors: palette.size, jumps: jumps / (w * (h - 1)) };
+    }
+    const torso = region(608, 245, 78, 120);
+    // The strip above the creature contains sky and a few motes.
+    const sky = region(555, 6, 150, 39);
     // Average small screen regions so pixel boundaries and the dither matrix
     // do not dominate measurements of exposure and colour drift.
     const blocks = [];
@@ -44,8 +69,13 @@ async function sample() {
           }
         blocks.push(rgb.map((v) => v / 144));
       }
-    return { count: colors.size, hash, blocks };
+    return { count: colors.size, hash, blocks, torso, sky };
   });
+}
+function checkSky(sky) {
+  // A coarse palette flattens the sky into bands. Strong noise can hide those
+  // contours but introduces equally abrupt transitions between adjacent rows.
+  assert(sky.colors > 120 && sky.jumps < 0.02, 'Grove sky gradient broke up into steps or noise');
 }
 function drift(reference, actual) {
   const luma = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -95,7 +125,7 @@ try {
     for (const index of [0, 1, 2, 3]) {
       await page.locator('#sizes button').nth(index).click();
       assert.equal(new URL(page.url()).searchParams.get('lines'), ['720', '480', '360', '240'][index]);
-      const { count, hash, blocks } = await sample();
+      const { count, hash, blocks, torso, sky } = await sample();
       const stats = drift(original.blocks, blocks);
       console.log(name, index, count, stats);
       if (name === 'keeper' && index === 0) keeperHash = hash;
@@ -105,7 +135,8 @@ try {
         console.log('Green / teal fraction', mint);
         assert(mint > 0.005 && mint < 0.18);
       }
-      assert(count > 22 && count < original.count / 10);
+      if (name === 'bearer') checkSky(sky);
+      assert(torso.colors > 22 && torso.colors < original.torso.colors / 10);
       assert(
         stats.rgb < 6 &&
           Math.abs(stats.bias) < 4 &&
@@ -125,7 +156,9 @@ try {
     await page.locator('#zero').click();
     assert.equal((await sample()).hash, baseline.hash);
     await page.locator('#dither').click();
-    hashes.add((await sample()).hash);
+    const plain = await sample();
+    hashes.add(plain.hash);
+    if (name === 'bearer') checkSky(plain.sky);
     await page.locator('#dither').click();
     await page.locator('#modesStudy button').first().click();
     assert((await sample()).count > 500);

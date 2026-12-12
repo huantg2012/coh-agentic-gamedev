@@ -3,13 +3,13 @@ import * as T from 'three';
 const fragment = `
 varying vec2 st;
 uniform sampler2D source,depthMap;
-uniform vec2 grid;
-uniform float split, strength;
+uniform vec2 grid,clipPlanes;
+uniform float split, strength, fogDensity;
 uniform bool pattern;
-float depthAt(vec2 uv) {
-  float d=texture2D(depthMap,uv).r;
-  return .05/(1.-d*(1.-.05/60.));
+float viewDepth(float d) {
+  return clipPlanes.x/(1.-d*(1.-clipPlanes.x/clipPlanes.y));
 }
+float depthAt(vec2 uv) {return viewDepth(texture2D(depthMap,uv).r);}
 vec3 getColor(vec2 uv){return min(texture2D(source,uv).rgb,vec3(6.));}
 vec3 grade(vec3 c,vec2 uv){
   vec2 q=uv-.5;
@@ -59,8 +59,10 @@ void main(){
   bool pixel=st.x>=split;
   vec2 dp=1./grid;
   vec2 uv=pixel?(floor(st*grid)+.5)*dp:st;
-  vec3 c=getColor(uv);
-  float z=depthAt(uv);
+  vec4 sampleColor=texture2D(source,uv);
+  vec3 c=min(sampleColor.rgb,vec3(6.));
+  float depth=texture2D(depthMap,uv).r;
+  float z=viewDepth(depth);
   float edge=0.;
   if(pixel){
     // Integrate subpixel glints, keeping samples on the same side of the silhouette.
@@ -84,12 +86,23 @@ void main(){
     glow+=max(vec3(0.),getColor(uv+d)-.85);
   }
   vec3 col=grade(c+.058*glow,uv);
+  float grain=0.;
   if(pixel){
     float noise=pattern?patternAt(ivec2(st*grid)):0.;
     float dark=edge*1.35*(1.-smoothstep(.20,.84,max(max(col.r,col.g),col.b)));
-    col=ink(col,noise,dark);
+    // A clear depth belongs to the sky. For distant geometry use the
+    // scene's exponential fog, not a colour cutoff that also catches skin.
+    float fog=1.-exp(-fogDensity*fogDensity*z*z);
+    float air=depth == 1. ? 1. : smoothstep(.48,.94,fog);
+    // Additive sprites accumulate alpha above the opaque base of 1 in
+    // this floating-point target. Preserve silhouettes through the halo.
+    float halo=smoothstep(.01,.25,sampleColor.a-1.)*(1.-edge);
+    float continuous=max(air,halo);
+    col=mix(ink(col,noise,dark),col,continuous);
+    grain=noise*continuous/255.;
   }
   gl_FragColor=sRGBTransferOETF(vec4(col,1.));
+  gl_FragColor.rgb+=grain;
 }`;
 
 export const pixelHeights = [720, 480, 360, 240] as const;
@@ -105,9 +118,11 @@ export class PixelFilm {
     source: { value: this.target.texture },
     depthMap: { value: this.target.depthTexture },
     grid: { value: new T.Vector2() },
+    clipPlanes: { value: new T.Vector2() },
     split: { value: 0 },
     pattern: { value: true },
     strength: { value: 0.78 },
+    fogDensity: { value: 0 },
   };
   private screen = new T.Mesh(
     new T.PlaneGeometry(2, 2),
@@ -126,6 +141,8 @@ export class PixelFilm {
     const h = this.height,
       w = Math.round(h * camera.aspect);
     this.uniforms.grid.value.set(w, h);
+    this.uniforms.clipPlanes.value.set(camera.near, camera.far);
+    this.uniforms.fogDensity.value = scene.fog instanceof T.FogExp2 ? scene.fog.density : 0;
     this.uniforms.split.value = this.split;
     this.uniforms.pattern.value = this.dither;
     renderer.setRenderTarget(this.target);
