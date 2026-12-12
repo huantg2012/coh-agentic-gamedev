@@ -2,8 +2,8 @@
 status: ACTIVE
 created-by: design agent
 created-date: 2026-07-27
-last-modified-by: code / director（DEC-156：真实挥击呈现与末次武器）
-last-modified-date: 2026-09-13
+last-modified-by: Codex（晶化林床第一人称）
+last-modified-date: 2026-12-12
 interface-changed: true
 slice: 1
 interfaces-with:
@@ -13,6 +13,7 @@ interfaces-with:
   - system-chaos-scavenge-extract  # T3：emit ENEMY_DAMAGED/PLAYER_DIED/PLAYER_HEALTH_CHANGED 供其消费；本 spec 不自行修改混乱值
   - tilemap-renderer               # T6：提供 OccluderGrid（攻击不穿墙判定）
 exposes:
+  - CombatHooks.externalHitEffects（晶化林床按事件绘制三维命中反馈）
   - PlayerCombat.getHealth() / getMaxHealth() / isDead() / isInvulnerable() / getAttackState()
   - CombatSystem.requestPlayerAttack()   # 由场景层在按下攻击键时调用（按键读取归 RiftScene）
   - CombatSystem.getWeaponVisualState() / getWeaponVisualDefinitionId() # 只读整次挥击与末次物件呈现
@@ -26,6 +27,12 @@ exposes:
 ---
 
 # 系统设计：简化战斗
+
+## 晶化林床第一人称（2026-12-12）
+
+带 crystalFamily 的新局在首次有效接触时通过 applyHazardHit 造成一次伤害，持续接触每秒再尝试一次。伤害沿用战斗系统的无敌与死亡规则。多个危险域重叠时，只结算减速最强的一种，减速相同按生成顺序取第一种。所有危险域共用一个伤害间隔，离开后剩余时间继续倒数，防止反复进出边缘造成额外伤害。接触时按模拟时间持续增加污染，危险解除立即撤掉 crystal_contact 移速倍率与 HUD 提示。生命与已经积累的污染不回滚。
+
+锁定鼠标后的左键与空格共用一次挥击请求。装备状态、耐久、攻击时序和伤害继续从战斗系统与装备表读取。系统在起手时记录水平角，玩家随后环视不改变该次扇形。俯仰只影响观察，近战沿地面平面判定。三维手模读取蓄力、有效、恢复三段，命中、死亡与受击效果读取实际事件。无装备时右手空置。
 
 ## 迭代23：承重连接与夹合接触
 

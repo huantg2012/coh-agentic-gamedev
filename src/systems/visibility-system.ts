@@ -412,7 +412,7 @@ export class VisibilitySystem {
   }
 
   /** Call once per frame after the physics step. */
-  update(origin: Vector2, facingAngle: number, deltaMs: number): void {
+  update(origin: Vector2, facingAngle: number, deltaMs: number, queryOnly = false): void {
     this.frameIndex++;
     this.elapsedMs = advancePerceptionTime(this.elapsedMs, deltaMs);
     this.origin.x = origin.x;
@@ -450,7 +450,7 @@ export class VisibilitySystem {
       this.usedCacheLastFrame = true;
     }
 
-    this.render(facingAngle);
+    if (!queryOnly) this.render(facingAngle);
   }
 
   // ------------------------------------------------------------ chaos modulators

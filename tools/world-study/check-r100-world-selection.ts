@@ -7,7 +7,7 @@ import { describeR100World, r100WorldNeighborDistance, r100WorldSelectionWeights
 import { appendRiftWorldVisit, emptyRiftWorldHistory, type RiftWorldHistory } from '../../src/types/rift-world-history';
 import { mix32 } from '../../src/generation/seed-fork';
 
-const catalog = R100_NATIVE_WORLDS, enabled = catalog.filter(row => row.enabled);
+const catalog = R100_NATIVE_WORLDS, enabled = catalog.filter(row => row.enabled && (!policy.departureWorld || row.id === policy.departureWorld));
 assert(enabled.length > 0, 'At least one admitted native world must remain selectable');
 assert.equal(new Set(catalog.map(row => row.id)).size, catalog.length, 'Native world identities must be unique');
 assert(catalog.every(row => /^[a-z][a-z0-9-]+$/.test(row.id) && ['low', 'medium', 'severe'].every(grade => row.definitions.some(definition => definition.grade === grade))), 'Every catalog entry retains a legal identity and all pollution grades');
@@ -58,7 +58,10 @@ function sample(useHistory: boolean) {
 const uniform = sample(false), recent = sample(true), expected = samples / enabled.length;
 for (const [id, count] of Object.entries(uniform.counts)) assert(Math.abs(count - expected) < 7 * Math.sqrt(expected), `${id}: uniform sampling outside conservative 7-sigma bound`);
 for (const counts of recent.perGrade) assert(Object.values(counts).every(count => count > 0), 'every enabled world remains reachable at every grade');
-assert(recent.repeats < uniform.repeats * .65, 'history should materially reduce immediate repeats');
+if (enabled.length === 1) {
+  assert.equal(recent.repeats, samples - 1, 'Recent history cannot reopen excluded worlds');
+  assert.equal(uniform.repeats, samples - 1);
+} else assert(recent.repeats < uniform.repeats * .65, 'history should materially reduce immediate repeats');
 if (uniform.near > 100) assert(recent.near < uniform.near * .9, 'history should reduce near repeats');
 const report = { policy, catalogSourceHash: R100_NATIVE_CATALOG_SOURCE_HASH, policySourceHash: R100_SELECTION_SOURCE_HASH, worldIds: enabled.map(row => row.id).sort(),
   descriptors: [...descriptors.values()], neighbors, uniform, recent,

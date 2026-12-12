@@ -1,5 +1,5 @@
 /** A bounded visual study over the real Rift scene. Storage belongs to the gym's memory adapter. */
-import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100AutomaticRecipe } from '@/generation/world-study/r100-package';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
 import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
 import { prepareR100Presentation } from '@/systems/r100-world-presentation';
@@ -55,7 +55,7 @@ function initialize(): void {
     el('waiting').textContent = `准备${world.selectedOptions[0]?.text}…`;
     history.replaceState(null, '', `${location.pathname}?world=${world.value}`);
     try {
-      const recipe = createR100ProductionRecipe(world.value, seeds[world.value]!, 'medium');
+      const recipe = createR100AutomaticRecipe(world.value, seeds[world.value]!, 'medium');
       const wire = await client.generate({ kind: 'departure', generation: recipe }, signal);
       if (current !== revision || signal.aborted) return;
       const result = hydrateRiftGeneration(wire);

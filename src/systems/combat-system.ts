@@ -62,6 +62,7 @@ export interface CombatHooks {
   /** Actual model texture, copied synchronously before entity destruction. */
   /** Called once at the first real contact in a swing. False keeps the swing harmless; scene reports persistence failures. */
   consumeWeaponUse?(): boolean;
+  externalHitEffects?: boolean;
   captureEnemyVisual?(enemyId: string): FormFlashSource | undefined;
   onNoise(pos: Readonly<Vector2>, radius: number, level: NoiseLevel): void;
   /** Optional until an audio manager exists. */
@@ -1324,6 +1325,7 @@ export class CombatSystem implements CombatSystemAPI {
     durationMs: number,
     fade: boolean
   ): void {
+    if (this.hooks.externalHitEffects) return;
     let slot: FxSlot | undefined;
     for (const candidate of this.fx) {
       if (candidate.remainingMs <= 0) {

@@ -3,11 +3,11 @@
     "id": "COH-F011",
     "title": "正式随机世界与空间配方池",
     "domain": "world",
-    "summary": "DEC-224已接正式新出发：三个开放世界使用r14共享构造和自适应供给，其余105世界仍锁定。空白改按实际半径与遮蔽路径准入；深域外框跨度及路线孔占比仅品质提示。物理空白≤160px，至少99%可走中心到真实遮蔽≤320px、全域≤448px，身体全连通；宽域48%底线／50%目标与约2H:1S保留。资源按真实面积与通行跨度计算，稀缺风险席位优先并前向保留剩余配额，深处同时接受≥960px长途接近且邻近真实危险。固定三世界×三档9例完整生产生成／hydrate通过，余烬低档JSON重放一致；三份旧r13签名与布局不变，构建通过。未实机试玩、未验证全seed成功率或全库，最慢离线单次17.68秒。见E288。",
+    "summary": "2026-12-12 新出发的晶化林床冻结十种怪物，按种子安排到原有遭遇位置。 2026-12-12 正式新出发只进入第一人称晶化林床。低、中、重污染共用这个入口，地图种子仍随机生成。余烬脊、破膜盆地及旧版晶化林床已有的有效行程可以继续。 2026-12-12 晶化林床新出发在三档启用 first-person-v2，向外扩展可走林地、保留内部空洞，几何候选上限为八，其他地图与旧档沿用原预算。 历史 DEC-224 接入范围为三个开放世界使用r14共享构造和自适应供给，其余105世界仍锁定。空白改按实际半径与遮蔽路径准入；深域外框跨度及路线孔占比仅品质提示。物理空白≤160px，至少99%可走中心到真实遮蔽≤320px、全域≤448px，身体全连通；宽域48%底线／50%目标与约2H:1S保留。资源按真实面积与通行跨度计算，稀缺风险席位优先并前向保留剩余配额，深处同时接受≥960px长途接近且邻近真实危险。固定三世界×三档9例完整生产生成／hydrate通过，余烬低档JSON重放一致；三份旧r13签名与布局不变，构建通过。未实机试玩、未验证全seed成功率或全库，最慢离线单次17.68秒。见E288。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
-      "正常备行新出发 → createR100ProductionRecipe → 对enabled世界使用r14共享构造／自动资源；继续游戏仍消费存档冻结配方。",
+      "净化点 → 裂隙备行 → selectR100ProductionRecipe → 仅晶化林床，按随机种子生成。继续游戏沿用原配方。",
       "历史入口（新出发已由E288替代）：净化点 → 两阶段裂隙备行 → 普通随机池：仅三开放世界，正常createR100ProductionRecipe仍为r13；另一个注册r13世界吸光釉原锁定，其余104世界保留r11",
       "标题继续 → 原存档的v1/v2/v3执行器和冻结数据",
       "DEV rift-spatial-prototype.html → 余烬脊去雾地形、路线地点与实体占地",
@@ -18,7 +18,10 @@
       "DEC-214：同一native-construction三样本入口应用共享中尺度扩展；当前前后同尺度图册 docs/qa/artifacts/native-three-extensions-2026-10-15/browser/index.html，三图未完整准入。",
       "DEC-215：native-construction.html?sample=cinder-ridge进入当前四材质打磨组；另有crystal-fibre/ruptured-film/ivory-basin。图册 docs/qa/artifacts/native-diverse-samples-2026-10-15/browser/index.html。",
       "历史入口（新出发已由E288替代）：DEC-216：data/rift-native-construction-production.csv显式登记四图r13资格；完整作者CSV/岸线/意图冻结进新出发recipe，正常Rift与恢复共用直接构造链。",
-      "历史入口（新出发已由E288替代）：DEC-224显式离线入口：r100-package.ts:createR100AutomaticRecipe(worldId, seed, grade) → r14 createR100ProductionMap；tools/native-spatial/check-automatic-package.ts无参数只核324配方输入，指定world/grade/seed/report才执行一份完整生成与JSON重放。不是普通玩家入口。"
+      "历史入口（新出发已由E288替代）：DEC-224显式离线入口：r100-package.ts:createR100AutomaticRecipe(worldId, seed, grade) → r14 createR100ProductionMap；tools/native-spatial/check-automatic-package.ts无参数只核324配方输入，指定world/grade/seed/report才执行一份完整生成与JSON重放。不是普通玩家入口。",
+      "开发服 /r100-gym.html?world=crystal-fibre&grade=low&seed=156 → 正式生成和场景，使用独立内存存档。",
+      "净化点出发 → 核心区部署通过 → growCrystalSpace 扩展外围并生成空间空洞。",
+      "三档生成配方 → populateCrystal → 地面敌人与宿主。"
     ],
     "sources": [
       {
@@ -1964,6 +1967,34 @@
       {
         "path": "tools/world-study/check-automatic-supply.ts",
         "role": "test"
+      },
+      {
+        "path": "src/dev/r100-gym.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/world-study/codegen-r100-selection.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/generation/world-study/crystal-space.ts",
+        "role": "code"
+      },
+      {
+        "path": "data/crystal-fauna.csv",
+        "role": "data"
+      },
+      {
+        "path": "src/generation/world-study/crystal-fauna.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/crystal-fauna.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/codegen.mjs",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -2056,7 +2087,11 @@
       "COH-E285",
       "COH-E286",
       "COH-E287",
-      "COH-E288"
+      "COH-E288",
+      "COH-E312",
+      "COH-E313",
+      "COH-E315",
+      "COH-E316"
     ],
     "unknowns": [
       "最终真实交互站位版本的恢复20组、生产生成专项、94例离线资格与正式浏览器一趟搜撤/刷新通过；30组合使用代表/上下界与4个已知正式选池种子，不是未筛选随机总体。有限检查不证明所有连续参数、全种子拒绝率、重试尾部或长期加载/重玩质量。",
@@ -2089,7 +2124,7 @@
     "id": "COH-F012",
     "title": "共享多层地表与材料表现",
     "domain": "world",
-    "summary": "四认可构型保留完整medium母体及原世界材料，三污染档保持各自气氛；r13地表与冻结几何同源。两world真实human/fungal与材料桥已接线，VOID受光修复和受控挂载有证据；最终正式动态场景仍待收口。 2026-10-20用户认可连续吞光样片并授权接入。三开放世界persistent-v1正式启用：真实P/A及肩灯驱动连续吸收，半径沿原55%→90%规则；同化扩冷辨认、不恢复暖照明，工具/Host/副作用独立合成。已修移动锚点错帧和旧阈值色闪叠层，三图16项正式浏览器检查、9截图、类型/构建及限定静态art复看通过。旧150协议保留；自然全趟与长期性能仍待。 DEC-225：六材料家族共享规则已接正式新出发，108世界配方自动获得类人／地面占漆结构与材料；开放池仍3世界。独立enemyAppearance@2冻结外观，渲染不改form／AI／核／危险域，旧两试点战斗合同和旧局保持。324配方、2592帧、54占漆、48模拟挂载及r14/r11两条完整生成/hydrate通过，构建通过；六家族图册待人审。没有实机试玩、全库实战或GPU性能通过结论。",
+    "summary": "2026-12-12 晶化林床树冠、林地和空洞共用距离失焦与污染雾。 2026-12-12 晶化林床改用低雾、赤色日蚀、分层树冠和青绿矿脉，远景生长不改变通行判定。 2026-12-12 晶化林床按种子和实际边界生成连绵的晶林、立体空洞与地面纤维。 四认可构型保留完整medium母体及原世界材料，三污染档保持各自气氛；r13地表与冻结几何同源。两world真实human/fungal与材料桥已接线，VOID受光修复和受控挂载有证据；最终正式动态场景仍待收口。 2026-10-20用户认可连续吞光样片并授权接入。三开放世界persistent-v1正式启用：真实P/A及肩灯驱动连续吸收，半径沿原55%→90%规则；同化扩冷辨认、不恢复暖照明，工具/Host/副作用独立合成。已修移动锚点错帧和旧阈值色闪叠层，三图16项正式浏览器检查、9截图、类型/构建及限定静态art复看通过。旧150协议保留；自然全趟与长期性能仍待。 DEC-225：六材料家族共享规则已接正式新出发，108世界配方自动获得类人／地面占漆结构与材料；开放池仍3世界。独立enemyAppearance@2冻结外观，渲染不改form／AI／核／危险域，旧两试点战斗合同和旧局保持。324配方、2592帧、54占漆、48模拟挂载及r14/r11两条完整生成/hydrate通过，构建通过；六家族图册待人审。没有实机试玩、全库实战或GPU性能通过结论。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -2098,7 +2133,9 @@
       "DEC-212：DEV native-construction.html?sample=split-rib-causeway（另有gel-rafts/ash-strata），三图固定medium/20261012；真实材质与同构型剪影切换，仅几何打磨入口，无内容/撤离/存档。",
       "DEC-213：native-construction.html保持同3样本/medium/20261012；宏观骨架已重排，新增外环诊断，前后图册 docs/qa/artifacts/native-three-macro-2026-10-15/browser/index.html。",
       "仅DEV美术：docs/art/previews/rift-light-eater-study/；三世界内存会话，连续往返/手动渐变/暂停/移动，无伤、不消费正式自语记录。",
-      "正式三开放世界的新协议出发／冷续：连续肩灯吞光；实际污染与持久同化联动。旧150协议不切换。"
+      "正式三开放世界的新协议出发／冷续：连续肩灯吞光；实际污染与持久同化联动。旧150协议不切换。",
+      "RiftScene → CrystalRuntime → growForest 与 absences，按实际格边线构造立体暗区。",
+      "CrystalRuntime 绘制世界后调用 Haze，最后绘制手持物。"
     ],
     "sources": [
       {
@@ -2931,6 +2968,30 @@
         "path": "docs/content/rift-open-worlds.md",
         "role": "doc",
         "note": "三图优化唯一推广登记册：RIFT-OPT-01～11，覆盖条件、专用配置、接入依赖和验证边界；不是新规则正文。"
+      },
+      {
+        "path": "src/systems/crystal/forest.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/patina.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/generation/world-study/crystal-space.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/absences.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/haze.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -3004,7 +3065,11 @@
       "COH-E273",
       "COH-E274",
       "COH-E284",
-      "COH-E289"
+      "COH-E289",
+      "COH-E312",
+      "COH-E314",
+      "COH-E315",
+      "COH-E317"
     ],
     "unknowns": [
       "旧v1/v2及v3修订1/2/3按各自封存身份恢复；历史修订4/7及当前修订8仍是单层可走空间，不支持多层攀爬或动态改变碰撞。",
@@ -3828,7 +3893,7 @@
     "id": "COH-F014",
     "title": "探索记忆、小地图与已知退路",
     "domain": "world",
-    "summary": "探索仍只记录实际观察，未知撤离不预先显示；r13固定认可物理构型，内容先按请求seed尝试，末槽从冻结认证内容候选选择。有限browser证据不等于四图自然未知搜撤或动态潜行通过。",
+    "summary": "2026-12-12 晶化林床的探索记忆随水平视角扫过地形，小地图以连续角度显示朝向。 探索仍只记录实际观察，未知撤离不预先显示；r13固定认可物理构型，内容先按请求seed尝试，末槽从冻结认证内容候选选择。有限browser证据不等于四图自然未知搜撤或动态潜行通过。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -4089,7 +4154,8 @@
       "COH-E239",
       "COH-E250",
       "COH-E251",
-      "COH-E255"
+      "COH-E255",
+      "COH-E312"
     ],
     "unknowns": [
       "全图只读导航的测试不代表普通玩家可凭局部记忆顺利找到出口。",

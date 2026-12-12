@@ -14,6 +14,8 @@ export interface VolumePresenceInput {
   substrate: string; coverage: string; elapsedMs: number; rect: Readonly<VolumeRect>; active: boolean;
   /** Optional release clock. Ambient drift keeps advancing on elapsedMs. */
   phaseElapsedMs?: number;
+  /** A continuously hazardous cloud advected inside the admitted stage. */
+  crystal?: boolean;
   isWalkableFloor?: (col: number, row: number) => boolean;
 }
 const MIST_LENGTH = [.46, .57, .39, .35] as const;
@@ -83,6 +85,20 @@ export function updateVolumePresenceFrame(f: VolumePresenceFrame, input: VolumeP
   }
   for (let i = 0; i < f.partCount; i++) {
     const a = f.parts[i]!; a.cos = Math.cos(a.angle); a.sin = Math.sin(a.angle);
+  }
+  if (input.crystal) {
+    const clock = input.elapsedMs / 1000;
+    f.hazardActive = input.active;
+    for (let i = 0; i < f.partCount; i++) {
+      const a = f.parts[i]!, theta = clock * .63 + i * 1.82;
+      // Move the whole envelope, then breathe individual lobes. Keep the
+      // mist bank's clear central passage fixed across the short axis.
+      const bank = f.substrate === 'mist_bank';
+      if (!bank || w >= h) a.cx += w * (.27 * Math.sin(.48*clock) + .065*Math.sin(theta));
+      if (!bank || w < h) a.cy += h * (.24 * Math.cos(.41*clock) + .09*Math.cos(theta));
+      a.rx *= 1 + .15*Math.sin(theta);
+      a.ry *= 1 + .19*Math.cos(theta);
+    }
   }
   f.hasPresence = false;
   // Prefer a lobe centre. Terrain clipping may erase one; never leave a hittable

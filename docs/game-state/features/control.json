@@ -3,13 +3,15 @@
     "id": "COH-F006",
     "title": "玩家移动、转向与碰撞",
     "domain": "controls",
-    "summary": "净化点保留1.8m/s世界步速、完整脚圆碰撞、贴边滑动、单西坡与1035帧距离步态。2026-09-30新裂隙切口参与同源导航，七处交互调用实际脚圆可达判定；本轮10组移动检查通过。94faa33的7851帧贴边节奏与38076步进为历史证据，不自动覆盖新切口或当前全场手感；新几何边界回归及自然往返范围以本轮QA为准。 R100-I02的DEV巡查通过可选方向输入驱动既有Player；键盘优先，五站沿边和入口往返均经过真实速度/碰撞/动画，不直接移动精灵。正式入口不提供巡查回调。 原生v3的20px身体现按solid同源三角形连续扫掠，VOID保留8px支持；工具与存档复用同一查询，旧v1/v2保持。 DEC-197大图优化增加只读空间桶，原完整扫掠、接触次序、滑动及豁免行为以独立旧实现等价检查；不会把VOID变为可通。",
+    "summary": "2026-12-12 晶化接触倍率与其他移速倍率相乘，脱离立即撤销。 2026-12-12 第一人称 v2 靠近晶林边缘时只逐渐减慢向外分量。 2026-12-12 晶化林床新局采用视线相对移动、横移和独立俯仰。 净化点保留1.8m/s世界步速、完整脚圆碰撞、贴边滑动、单西坡与1035帧距离步态。2026-09-30新裂隙切口参与同源导航，七处交互调用实际脚圆可达判定；本轮10组移动检查通过。94faa33的7851帧贴边节奏与38076步进为历史证据，不自动覆盖新切口或当前全场手感；新几何边界回归及自然往返范围以本轮QA为准。 R100-I02的DEV巡查通过可选方向输入驱动既有Player；键盘优先，五站沿边和入口往返均经过真实速度/碰撞/动画，不直接移动精灵。正式入口不提供巡查回调。 原生v3的20px身体现按solid同源三角形连续扫掠，VOID保留8px支持；工具与存档复用同一查询，旧v1/v2保持。 DEC-197大图优化增加只读空间桶，原完整扫掠、接触次序、滑动及豁免行为以独立旧实现等价检查；不会把VOID变为可通。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
       "主菜单新游戏/继续/归来→净化点：WASD/方向键；单西坡上下层、宽桥到核心，无跳跃或楼梯模式。",
-      "进入 Rift 后使用既有俯视移动与原角色呈现。",
-      "DEV：rift-r100-masters.html → 沿边巡查 / 60秒灯光往返；真实键盘接管或暂停停止巡查。"
+      "晶化林床新局使用 WASD 相对移动与鼠标或方向键环视，其他裂隙及历史局保留俯视。",
+      "DEV：rift-r100-masters.html → 沿边巡查 / 60秒灯光往返；真实键盘接管或暂停停止巡查。",
+      "晶化林床 → 沿林缘移动或向内折返。",
+      "在占漆或占空内行走，再走出危险区。"
     ],
     "sources": [
       {
@@ -358,6 +360,18 @@
         "path": "docs/qa/stealth-obstacles-2026-10-13.md",
         "role": "doc",
         "note": "三代表17件实体局部接入及有限验证；全库与潜行未结案。"
+      },
+      {
+        "path": "src/systems/crystal/controls.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/generation/world-study/crystal-space.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/exposure.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [],
@@ -386,7 +400,10 @@
       "COH-E172",
       "COH-E212",
       "COH-E220",
-      "COH-E239"
+      "COH-E239",
+      "COH-E312",
+      "COH-E315",
+      "COH-E316"
     ],
     "unknowns": [
       "2026-09-30十组移动检查不等于全部新切口边界、根页自然按键路线或帧率验收；当前新增浏览器记录主要针对交互资格，后续脚圆边界回归须有本轮执行记录后才算覆盖。",
@@ -406,7 +423,7 @@
     "id": "COH-F007",
     "title": "有限视野与不可照亮的空间空洞",
     "domain": "controls",
-    "summary": "正式r11的VOID阻行遮视、solid只阻身体/近战保持。DEC-215四张新材质DEV图有效H:S为16:8/16:8/14:7/12:6，身体全可达；晶纤/釉原G2通过、余烬/破膜G2仍失败，无动态潜行或自然探索验证。 COH-F054已接新规则污染缩视及同化回补：只改变玩家视距，VOID遮视与可见记忆规则保持；满污染不再沿旧溢出段降至失明。 2026-10-20用户认可连续吞光样片并授权接入。三开放世界persistent-v1正式启用：真实P/A及肩灯驱动连续吸收，半径沿原55%→90%规则；同化扩冷辨认、不恢复暖照明，工具/Host/副作用独立合成。已修移动锚点错帧和旧阈值色闪叠层，三图16项正式浏览器检查、9截图、类型/构建及限定静态art复看通过。旧150协议保留；自然全趟与长期性能仍待。",
+    "summary": "2026-12-12 晶化林床按深度渐进失焦，晶尘随污染加重，物体亮度与显隐读取实际可见度。 2026-12-12 晶化林床按外缘距离渐入林雾，内部立体空洞在视线高度与遮挡格对齐。 2026-12-12 晶化林床第一人称视野受实体和空洞遮挡，污染改变可视距离和提灯强度。 正式r11的VOID阻行遮视、solid只阻身体/近战保持。DEC-215四张新材质DEV图有效H:S为16:8/16:8/14:7/12:6，身体全可达；晶纤/釉原G2通过、余烬/破膜G2仍失败，无动态潜行或自然探索验证。 COH-F054已接新规则污染缩视及同化回补：只改变玩家视距，VOID遮视与可见记忆规则保持；满污染不再沿旧溢出段降至失明。 2026-10-20用户认可连续吞光样片并授权接入。三开放世界persistent-v1正式启用：真实P/A及肩灯驱动连续吸收，半径沿原55%→90%规则；同化扩冷辨认、不恢复暖照明，工具/Host/副作用独立合成。已修移动锚点错帧和旧阈值色闪叠层，三图16项正式浏览器检查、9截图、类型/构建及限定静态art复看通过。旧150协议保留；自然全趟与长期性能仍待。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -417,7 +434,9 @@
       "DEC-213：native-construction.html保持同3样本/medium/20261012；宏观骨架已重排，新增外环诊断，前后图册 docs/qa/artifacts/native-three-macro-2026-10-15/browser/index.html。",
       "历史对照、已否决方向：DEV：docs/art/previews/rift-vision-study/，三开放世界，原/新表现及受控P/A光学投影，独立内存会话；非平衡试玩。",
       "仅DEV美术：docs/art/previews/rift-light-eater-study/；三世界内存会话，连续往返/手动渐变/暂停/移动，无伤、不消费正式自语记录。",
-      "正式三开放世界的新协议出发／冷续：连续肩灯吞光；实际污染与持久同化联动。旧150协议不切换。"
+      "正式三开放世界的新协议出发／冷续：连续肩灯吞光；实际污染与持久同化联动。旧150协议不切换。",
+      "晶化林床 → 绕行、仰视空洞或走入外缘浓雾。",
+      "从入口后退再靠近第二处晶芽，转身看晶林。"
     ],
     "sources": [
       {
@@ -962,6 +981,46 @@
         "path": "docs/content/rift-open-worlds.md",
         "role": "doc",
         "note": "三图优化唯一推广登记册：RIFT-OPT-01～11，覆盖条件、专用配置、接入依赖和验证边界；不是新规则正文。"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/generation/world-study/crystal-space.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/absences.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/haze.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/reveal.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/equipment.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/actors.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/colonies.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/vision-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/browser.mjs",
+        "role": "test"
       }
     ],
     "dependsOn": [
@@ -1015,7 +1074,10 @@
       "COH-E272",
       "COH-E273",
       "COH-E274",
-      "COH-E284"
+      "COH-E284",
+      "COH-E312",
+      "COH-E315",
+      "COH-E317"
     ],
     "unknowns": [
       "历史I28所列全世界光照、压力与动态辨识扩展验收仍沿原挂起边界；R100专项按当前任务推进，不由旧记录判通过。",
@@ -1043,12 +1105,13 @@
     "id": "COH-F008",
     "title": "混乱压力与污染抗性",
     "domain": "controls",
-    "summary": "R100新出击v3冻结CSV低/中/重时间曲线及规则；ChaosSystem按有效模拟时间精确积分，再应用核心修正、抗性及追击。保存后更改当前CSV不会改变旧局曲线；暂停/恢复保持累计时间。未指定等级的v1/v2及历史局仍沿原算法，真实占漆/占空走Host接触。 COH-F054为新出击增加persistent-v1规则：污染100封顶，仅满污染的有效模拟时间累积持久同化；无该标记的旧在途局保留0–150协议。污染曲线冻结与同化规则版本标记分开，当前不承诺同化CSV整包冻结。",
+    "summary": "2026-12-12 晶化危险域按接触时间产生可抵抗的污染。 R100新出击v3冻结CSV低/中/重时间曲线及规则；ChaosSystem按有效模拟时间精确积分，再应用核心修正、抗性及追击。保存后更改当前CSV不会改变旧局曲线；暂停/恢复保持累计时间。未指定等级的v1/v2及历史局仍沿原算法，真实占漆/占空走Host接触。 COH-F054为新出击增加persistent-v1规则：污染100封顶，仅满污染的有效模拟时间累积持久同化；无该标记的旧在途局保留0–150协议。污染曲线冻结与同化规则版本标记分开，当前不承诺同化CSV整包冻结。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
       "Rift 出发后持续模拟；HUD 读取混乱和效果",
-      "DEV：rift-r100-masters.html → 低/中/重污染母版；等级由devFixture传入"
+      "DEV：rift-r100-masters.html → 低/中/重污染母版；等级由devFixture传入",
+      "持续接触 → ChaosSystem.addChaos。"
     ],
     "sources": [
       {
@@ -1111,6 +1174,18 @@
         "path": "docs/specs/system-assimilation-healing.md",
         "role": "spec",
         "note": "COH-F054跨系统合同；原系统正文仍维护自身规则。"
+      },
+      {
+        "path": "src/systems/crystal/exposure.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/contamination-host-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "data/crystal-fauna.csv",
+        "role": "data"
       }
     ],
     "dependsOn": [
@@ -1132,7 +1207,8 @@
       "COH-E144",
       "COH-E147",
       "COH-E264",
-      "COH-E265"
+      "COH-E265",
+      "COH-E316"
     ],
     "unknowns": [
       "90/180秒无接触曲线与抗性检查不等于自然搜撤平衡；开发局初始核心状态影响起点/速率，不能直接套用零起点理论值。",
@@ -1144,11 +1220,12 @@
     "id": "COH-F009",
     "title": "近战、前兆与受击",
     "domain": "controls",
-    "summary": "装备撬棍后以空格挥击，按合法目标、距离与遮挡结算；有效命中扣耐久，末次挥击完成后卸下损坏武器。R100-I02 DEV可显式提供独立combatGrid：普通实体不吞视野，仍阻断近战；未提供该hook时沿用原sightGrid，正式默认行为保持。 03d4e4c受击闪白改为原生上下身透明轮廓，暂停/结束/死亡清理；真实命中/恢复/死亡及专项通过。 DEC-219三图A通过PlayerExternalVisuals接同一装备/挥击时序/触击停顿和原生tint闪白；真实按键三阶段及受控伤害、暂停、死亡清理已核，数值与命中规则不变。",
+    "summary": "2026-12-12 晶化危险域共享一秒伤害间隔。 2026-12-12 晶化林床可锁定鼠标左键或按空格沿水平朝向挥击。 装备撬棍后以空格挥击，按合法目标、距离与遮挡结算；有效命中扣耐久，末次挥击完成后卸下损坏武器。R100-I02 DEV可显式提供独立combatGrid：普通实体不吞视野，仍阻断近战；未提供该hook时沿用原sightGrid，正式默认行为保持。 03d4e4c受击闪白改为原生上下身透明轮廓，暂停/结束/死亡清理；真实命中/恢复/死亡及专项通过。 DEC-219三图A通过PlayerExternalVisuals接同一装备/挥击时序/触击停顿和原生tint闪白；真实按键三阶段及受控伤害、暂停、死亡清理已核，数值与命中规则不变。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
-      "Rift 内装备武器后 Space"
+      "Rift 内装备武器后 Space",
+      "进入活动域 → applyHazardHit，接触结束后停止。"
     ],
     "sources": [
       {
@@ -1196,6 +1273,18 @@
       {
         "path": "tools/contamination-lexicon/check-player-hit-flash.ts",
         "role": "test"
+      },
+      {
+        "path": "src/systems/crystal/equipment.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/exposure.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/contamination-host-system.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -1208,7 +1297,9 @@
       "COH-E-SRC-control",
       "COH-E-HIST-CYCLE",
       "COH-E127",
-      "COH-E262"
+      "COH-E262",
+      "COH-E312",
+      "COH-E316"
     ],
     "unknowns": [
       "战斗场覆盖与少量正式近战样本不代表全部敌人组合难度已平衡。",

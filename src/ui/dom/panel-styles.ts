@@ -387,6 +387,12 @@ const CSS = `
 .purif-prompt-inner .purif-readout-slot { justify-content:center; }
 .purif-prompt-inner .purif-readout-slot + .purif-readout-slot { opacity:.6; margin-top:3px; }
 #rift-hud { position:absolute; inset:0; pointer-events:none; font:11px/16px var(--ui-font); }
+[data-crystal] ~ #rift-hud :is(#rift-hud-status,#rift-hud-chaos,#rift-hud-tools) { opacity:1; }
+[data-crystal] ~ #rift-hud :is(.rift-hud-value,.rift-hud-label,.rift-hud-state,.rift-tool-key,.rift-tool-uses),
+[data-crystal] ~ #rift-hud #rift-hud-resource-stack > * > span:first-child { color:#d6e5df; }
+[data-crystal] ~ #rift-hud #rift-hud-tools { filter:brightness(1.6); }
+[data-crystal] ~ #rift-hud .device-plate, [data-crystal] ~ #loot-search-prompt { text-shadow:0 1px 2px #000,0 0 5px #000; }
+[data-crystal] ~ #loot-search-prompt span { color:#fff0cc; }
 #rift-hud-status-stack { position:absolute; top:24px; left:24px; width:218px; display:flex; flex-direction:column; gap:8px; }
 #rift-hud-resource-stack { position:absolute; top:24px; right:24px; min-width:112px; display:flex; flex-direction:column; gap:2px; }
 #rift-hud-resource-stack > div,#rift-hud-resource-stack > button { position:relative; display:grid; grid-template-columns:24px minmax(0,1fr); column-gap:8px; align-items:start; height:16px; box-sizing:border-box; padding:0 2px 0 0; margin:0; opacity:1; white-space:nowrap; }

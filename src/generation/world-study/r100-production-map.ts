@@ -14,6 +14,8 @@ import { createNativeSpatialGeometryCandidates, type NativeSpatialAttemptTrace, 
 import { selectNativeSpatialExtraction } from './native-spatial-extraction';
 import { evaluateNativeSpatialRoutes } from './native-spatial-routes';
 import type {NativeSpatialRouteFeedback} from './native-spatial-route-feedback';
+import { populateCrystal } from './crystal-fauna';
+import { growCrystalSpace } from './crystal-space';
 import { createMasterWorld } from './r100-master-world';
 import type { NativeSpatialCandidateTrace, NativeSpatialGateResult } from './native-spatial-types';
 import { deployR100Expedition } from './r100-expedition';
@@ -78,7 +80,10 @@ export function createR100ProductionMap(recipe: WorldProductionRecipeV3): WorldP
 function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3):WorldProductionMap {
   const started=performance.now(),attempts:NativeSpatialAttemptTrace[]=[],rejected:{seed:number;reason:string}[]=[];
   const failure=(message:string)=>Object.assign(new Error(message),{diagnostics:{algorithm:'native-auto-construction-v1',attempts,rejected}});
-  for(let geometryAttempt=0;geometryAttempt<2;geometryAttempt++){
+  // In dense crystal forests the clearance solver may discard several entire
+  // candidates before any deployment. Keep old receipts on their original budget.
+  const geometryLimit = recipe.crystalView ? 8 : 2;
+  for(let geometryAttempt=0;geometryAttempt<geometryLimit;geometryAttempt++){
     const geometrySeed=geometryAttempt===0?recipe.requestedSeed:mix32(recipe.requestedSeed,`native-auto-geometry-v1:${geometryAttempt}`);
     const trace:NativeSpatialAttemptTrace={geometrySeed,proposalBudget:1,layoutProposals:0,geometryEvaluations:0,
       fullCandidates:0,feedbackBases:[],candidates:[],deploymentRejections:[],stopReason:'searching'};
@@ -229,8 +234,15 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
         ...(recipe.nativeConstruction?{construction:{algorithm:recipe.nativeConstruction.algorithm,version:recipe.nativeConstruction.version,sourceHash:recipe.nativeConstruction.sourceHash,geometrySeed,seedMode:recipe.nativeConstruction.seedMode,contentAttempt:attempt,contentSeed:seed,contentSeedSource:context.contentSeedSource??'requested'}}:{}),
         ...(recipe.nativeAuto?{automaticConstruction:{algorithm:recipe.nativeAuto.algorithm,version:recipe.nativeAuto.version,sourceHash:recipe.nativeAuto.policy.sourceHash,geometrySeed,contentSeed:seed}}:{}),
         attempts:nativeSpatialReplayAttempts(attempts),fragmentShape:candidate.layout.fragmentShape,assemblies:candidate.layout.assemblies,holes:candidate.layout.holes,bays:candidate.layout.bays,positiveLandRects:candidate.layout.plan.land,landJoins:candidate.layout.landJoins,gates:{...candidate.trace.gates,routes},extraction,extractionCandidateField:summary}};
-    const native=serializeR100MasterWorld({...master,algorithmRevision:recipe.package.algorithmRevision,searchSites:deployed.searchSites,appearance:recipe.appearance,layout,diagnostics},recipe.gradeDefinition,recipe.package.dependencyHash);
-    return{accepted:true,map:{sample:master.sample,layout,hostTileMap:master.hostTileMap,native,
+    // Only expand the perimeter after admitting the core expedition. Preserve
+    // all seats and their original route witnesses, including frozen v1 saves.
+    const crystal=recipe.crystalView ? growCrystalSpace(layout,recipe.crystalView==='first-person-v2') : null;
+    const fauna=recipe.crystalFamily ? populateCrystal(crystal!.layout,recipe.crystalFamily) : null;
+    const finalLayout=fauna?.layout ?? crystal?.layout ?? layout;
+    const native=serializeR100MasterWorld({...master,algorithmRevision:recipe.package.algorithmRevision,searchSites:deployed.searchSites,
+      appearance:recipe.appearance,layout:finalLayout,diagnostics,...(crystal?{crystalSpace:crystal.space}:{}),
+      ...(fauna?{crystalPopulation:fauna.population,pollution:{...master.pollution,forms:fauna.fields}}:{})},recipe.gradeDefinition,recipe.package.dependencyHash);
+    return{accepted:true,map:{sample:master.sample,layout:finalLayout,hostTileMap:master.hostTileMap,native,
       metadata:{world:recipe.package.id,space:recipe.nativeDefinition.id,contentFragmentTypeId:recipe.contentFragmentTypeId,
         requestedSeed:recipe.requestedSeed,effectiveSeed:layout.seed,attempt,rejected,
         signature:checkpointChecksum({recipe,geometry:master.diagnostics.geometryFingerprint,content:deployed.diagnostics,nativeSpatial:diagnostics.nativeSpatial}),

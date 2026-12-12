@@ -2,8 +2,8 @@
 status: ACTIVE
 created-by: design agent
 created-date: 2026-07-26
-last-modified-by: design/code（三开放世界低污染补给修正）
-last-modified-date: 2026-10-20
+last-modified-by: Codex（晶化林床怪物族）
+last-modified-date: 2026-12-12
 slice: 1 (extended in 5.5, 6, 7, 迭代 10)
 interface-changed: true
 interfaces-with:
@@ -34,6 +34,8 @@ exposes:
 > **当前合同摘要（2026-10-19）**：新出发以`conditions.assimilationMode = 'persistent-v1'`进入[同化与疗愈](system-assimilation-healing.md)协议，污染0–100封顶后继续按有效模拟时间累积跨局同化。未带标记的旧在途仍为0–150；不能按当前数值或地图代际猜版本。本文拥有污染来源、搜刮与撤离，新同化数值和后果只在链接规格维护。
 
 ## 当前污染协议与接口
+
+2026-12-12 晶化林床新怪物族按 data/crystal-fauna.csv 的 pollution 列逐帧向 ChaosSystem.addChaos 传入基础污染量。此项受抗性和上限影响，与环境增长并行。同一危险域不再另外结算踩格污染或旧体积污染。战况栏列出物种、减益名称、减速、每秒伤害和每秒基础污染。
 
 `ChaosSystemConfig`接收`assimilationMode`、`getAssimilation/setAssimilation`和`growthResistance`；跨局值权威归GameState，完整候选通过既有在途事务持久化。`ChaosRuntimeState`在新协议中带同化模式/当前值/成长减缓，用于恢复一致性检查；旧运行态不补造新模式。新协议按满污染后的真实模拟时长更新，不把离散超额污染兑换同化，不依赖封顶后可能停发的`CHAOS_CHANGED`。
 

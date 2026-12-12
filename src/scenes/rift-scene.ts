@@ -3,6 +3,10 @@ import { AssimilationPresentation } from '@/art/assimilation-presentation';
 import { RIFT_PLAYER_PRESENTATIONS } from '@/generated/rift-player-presentations';
 import { nativeRiftPlayerForRestore, NATIVE_BODY_GEOMETRY_VERSION } from '@/systems/native-rift-body-recovery';
 import { nativeBodyCollision, type NativeBodyCollision, type NativeBodyMotion } from '@/generation/world-study/native-body-collision';
+import { crystalPresentation } from '@/systems/crystal/admission';
+import { CrystalExposure } from '@/systems/crystal/exposure';
+import { CrystalControls } from '@/systems/crystal/controls';
+import { crystalFloors } from '@/systems/rift-host-manifest';
 import { createR100WorldPresentation, getPreparedR100Presentation } from '@/systems/r100-world-presentation';
 import { resolveRuntimeEnemyWorldAppearance } from '@/entities/form-renderers/d/world-runtime';
 import type { WorldMaterialLighting } from '@/entities/form-renderers/d/world-material-light';
@@ -154,7 +158,14 @@ export interface RiftDevRuntimeContext {
   readonly getFootprint: () => Readonly<{ x: number; y: number; width: number; height: number }>;
   readonly getGroundVisualDepth: (groundY: number) => number;
   readonly revealProjectedTerrain: (image: Phaser.GameObjects.Image, visibility: number) => void;
-  /** Read-only production frame for a complete alternative DEV renderer. */
+  /** Additional inputs for the first-person renderer. */
+  readonly crystal?: {
+    controls: CrystalControls;
+    hosts: ContaminationHostSystem;
+    range(): number;
+    pressure(): number;
+    isRewriter(id: string): boolean;
+  };
   readonly readPresentationFrame: () => RiftPresentationView;
   /** Adapts the existing directional HUD to the renderer's camera; no input/rule changes. */
   readonly setWorldProjector: (projector: RiftWorldProjector | null) => void;
@@ -267,6 +278,7 @@ export class RiftScene extends Phaser.Scene {
   private devRuntime: RiftDevRuntime | null = null;
   private hasWorldMaterialActors = false;
   /** Production rendering owns only its surfaces; native Hosts remain scene-owned. */
+  private crystal: CrystalControls | null = null;
   private nativeWorldPresentation: ReturnType<typeof createR100WorldPresentation> | null = null;
   private worldSurface: WorldPlaySurface | null = null;
   private hostFloorGrid: TileGrid | null = null;
@@ -450,7 +462,15 @@ export class RiftScene extends Phaser.Scene {
     if (productionWorld?.native) {
       if (!nativeRecipe || nativeRecipe.package.dependencyHash !== productionWorld.native.packageHash)
         throw new Error('Native production terrain requires its matching frozen v3 departure');
-      this.nativeWorldPresentation = createR100WorldPresentation(productionWorld.native, generated, getPreparedR100Presentation(nativeRecipe));
+      if (nativeRecipe.crystalView) {
+        const space = productionWorld.native.crystalSpace;
+        if (!space) throw new Error('Missing crystal terrain');
+        this.crystal = new CrystalControls(this.game.canvas, () => this.scene.isActive() && !this.scene.isPaused()
+          && !this.stagedEntry?.isActive() && !this.nativeEntryFence?.isActive() && !this.entryView.active
+          && !this.frameCommit?.isBlocked() && !this.runController.isRunEnded() && !inventoryPanel.isOpen() && !pauseMenu.isOpen(),
+          space, () => this.player.getPosition());
+      }
+      this.nativeWorldPresentation = this.crystal ? crystalPresentation(generated) : createR100WorldPresentation(productionWorld.native, generated, getPreparedR100Presentation(nativeRecipe));
       this.devPresentation = createPresentationFrame();
       this.nativeBody = nativeBodyCollision(productionWorld.native, generated);
       if (!this.entryView.active) this.nativeEntryFence = this.createNativeEntryFence();
@@ -474,7 +494,7 @@ export class RiftScene extends Phaser.Scene {
     const suppressVoidNoise = !!productionWorld || !!this.devFixture?.suppressVoidNoise;
     const tileMap = generated.tileMap;
     const grid = new TileGrid(tileMap);
-    const sightGrid = nativePresentation?.world.sight ?? this.devFixture?.createSightGrid?.(generated, grid) ?? grid;
+    const sightGrid = this.crystal ? grid : nativePresentation?.world.sight ?? this.devFixture?.createSightGrid?.(generated, grid) ?? grid;
     const combatGrid = nativePresentation?.world.combat ?? this.devFixture?.createCombatGrid?.(generated, grid, sightGrid) ?? sightGrid;
     this.formFloorGrid = grid;
     const hostTileMap = productionWorld?.hostTileMap ?? this.devFixture?.hostTileMap;
@@ -518,10 +538,10 @@ export class RiftScene extends Phaser.Scene {
     const explicitPlayerA = this.devFixture?.playerModel === 'last-light-a';
     const formalPlayerA = !!productionWorld?.native && !!nativeRecipe
       && RIFT_PLAYER_PRESENTATIONS[nativeRecipe.package.id] === 'last-light-a';
-    const playerAssets = explicitPlayerA ? this.devFixture?.playerModelAssets
+    const playerAssets = this.crystal ? undefined : explicitPlayerA ? this.devFixture?.playerModelAssets
       : formalPlayerA ? getPreparedLastLightPlayerAssets() : undefined;
-    if ((explicitPlayerA || formalPlayerA) && !playerAssets) throw new Error('Player A assets must be prepared before entry');
-    this.player.create(this, { spawn: layout.spawnPoint, depth: DEPTH.player, facing: 'right', readMovementInput: this.devFixture?.readMovementInput, externalPresentation: !!playerAssets });
+    if (!this.crystal && (explicitPlayerA || formalPlayerA) && !playerAssets) throw new Error('Player A assets must be prepared before entry');
+    this.player.create(this, { spawn: layout.spawnPoint, depth: DEPTH.player, facing: 'right', readMovementInput: this.devFixture?.readMovementInput, externalPresentation: !!playerAssets || !!this.crystal, relativeLook: this.crystal?.move });
     if (playerAssets) {
       const scene = this, emptyLights: WorldMaterialLighting['lights'] = [];
       const lighting: WorldMaterialLighting = {
@@ -559,7 +579,7 @@ export class RiftScene extends Phaser.Scene {
     if (hearingCount !== 1) throw new Error(`Rift hearing budget invalid: ${hearingCount}`);
     const floorHearingCount = layout.enemySpawns.filter(spawn => spawn.form?.lexemes.sense === 'sense_hear').length;
     if (stagedNative) yield;
-    this.ai.create(this, layout.enemySpawns, sightGrid, grid, { requireExactlyOneRewriter: floorHearingCount === 1,
+    this.ai.create(this, layout.enemySpawns, sightGrid, grid, { bodyOnly: !!this.crystal, requireExactlyOneRewriter: floorHearingCount === 1,
       recovery: this.recovery ? { runSeed: seed, signature: this.recovery.identity.signature } : undefined });
     this.ai.setVisibilityProvider(this.visibilityAt);
     this.ai.addWallCollider(layer);
@@ -571,7 +591,7 @@ export class RiftScene extends Phaser.Scene {
     // whiffed swing is audible yet emits nothing, so there is no event to carry it.
     this.combat.create(this, combatGrid, this.player, this.ai, {
       onNoise: this.reportNoise,
-      onCue: this.onCombatCue,
+      onCue: this.onCombatCue, externalHitEffects: !!this.crystal,
       captureEnemyVisual: (id) => this.formVisuals.get(id)?.getFlashSource?.(),
       consumeWeaponUse: () => {
         const id = inventoryStore.getEquipment().weaponId;
@@ -639,7 +659,12 @@ export class RiftScene extends Phaser.Scene {
       getPollutionResistance: () => sumPollutionResistance([getSurvivalAttributes().resistancePercent, this.toolSystem.getPollutionResistanceBonus()]),
     });
     const hostLayout = hostTileMap ? { ...layout, tileMap: hostTileMap } : layout;
+    const population = nativePresentation?.world.crystalPopulation;
     this.hosts.create(this, hostLayout, this.combat, this.chaos, this.visibilityAt, { liveMotion: true, occluders: this.hostFloorGrid, sightGrid,
+      crystalExposure: population ? new CrystalExposure(population, scale => {
+        if (scale === 1) this.player.clearSpeedModifier('crystal_contact');
+        else this.player.setSpeedModifier('crystal_contact', scale);
+      }) : undefined,
       hearingPolicy: {
         getRangeMultiplier: () => this.ai.getHearingRangeMultiplier(),
         suppressDiscovery: (id) => this.ai.trySuppressHearingDiscovery(id),
@@ -671,7 +696,8 @@ export class RiftScene extends Phaser.Scene {
       getVisibilityAt: this.visibilityAt,
       fragmentTypeId: generated.fragmentTypeId,
       // Visual source is the restored world profile, not the gameplay loot-table fragment.
-      createVisual: this.devFixture?.createSearchObjectVisual ?? (productionWorld
+      createVisual: this.crystal ? (_, position) => ({ ...position, setVisibility() {}, setRummaging() {},
+        playReveal() {}, update() {}, destroy() {} }) : this.devFixture?.createSearchObjectVisual ?? (productionWorld
         ? (scene, position, visualSeed, getPlayerPos) => productionWorld.native?.searchSites
           ? createGroundedWorldSearchVisual(scene, position, visualSeed, getPlayerPos, productionWorld.sample.profile)
           : createWorldSearchVisual(
@@ -807,7 +833,8 @@ export class RiftScene extends Phaser.Scene {
         // their surroundings. The legacy through-fog disk would cover the art.
         ...(!nativePresentation ? { registerGlowSource: (id: string, pos: Vector2, r: number) =>
           this.visibility.registerGlowSource(id, pos, this.devFixture?.extractionGlowRadius ?? (productionWorld ? 8 : r)) } : {}),
-        ...(nativePresentation && productionWorld && nativeRecipe ? {
+        ...(this.crystal ? { createVisual: () => ({ update() {}, destroy() {} }) }
+          : nativePresentation && productionWorld && nativeRecipe ? {
           createVisual: (scene: Phaser.Scene, pos: Readonly<Vector2>) => createR100ExtractionVisual(scene, pos,
             productionWorld.sample.profile, getPreparedR100Presentation(nativeRecipe)),
         } : {}),
@@ -825,7 +852,14 @@ export class RiftScene extends Phaser.Scene {
     });
 
     if (stagedNative) yield;
-    this.attachSchemeD();
+    if (this.crystal) {
+      this.hosts.setSkipPaint(true);
+      for (const enemy of this.ai.getEnemies()) if (enemy instanceof Enemy) enemy.setLocomotionMode('continuous');
+      layout.contaminationPins.paintFloors.forEach((pin, index) => {
+        this.hosts.setStepFloors('ENM_BING_' + String(index + 1).padStart(2, '0'),
+          crystalFloors(pin.floorCol, pin.floorRow, this.hostFloorGrid!));
+      });
+    } else this.attachSchemeD();
     if (stagedNative) yield;
     this.syncDevPresentation();
     try {
@@ -852,6 +886,9 @@ export class RiftScene extends Phaser.Scene {
         }),
         getGroundVisualDepth: groundY => this.groundDepthSorter?.depthAt(groundY) ?? 29,
         revealProjectedTerrain: (image, visibility) => this.visibility.revealProjectedTerrain(image, visibility),
+        crystal: this.crystal ? { controls: this.crystal, hosts: this.hosts,
+          range: () => this.visibility.getEffectiveRadius(0), pressure: () => this.chaos.getValue(),
+          isRewriter: id => this.ai.getEnemyById(id)?.getRole() === 'rewriter' } : undefined,
         readPresentationFrame: () => {
           if (!this.devPresentation) throw new Error('Presentation bridge requires an active world renderer');
           return this.devPresentation;
@@ -974,7 +1011,8 @@ export class RiftScene extends Phaser.Scene {
     if (!dashing) this.ai.update(delta, this.player.getPosition(), this.player.isMoving());
 
     // Edge-triggered: holding the key does not chain swings.
-    if (this.attackKey && Phaser.Input.Keyboard.JustDown(this.attackKey) && !inventoryPanel.isOpen() && !this.runController.isRunEnded()) {
+    const click = !!this.crystal?.takeAttack();
+    if (((this.attackKey && Phaser.Input.Keyboard.JustDown(this.attackKey)) || click) && !inventoryPanel.isOpen() && !this.runController.isRunEnded()) {
       this.combat.requestPlayerAttack();
     }
     // After the AI, always. Whether an enemy may swing is read from this frame's engaged
@@ -1003,7 +1041,7 @@ export class RiftScene extends Phaser.Scene {
       playerPos: this.player.getPosition(),
       searchHeld: this.probeSearchHeld || Boolean(this.extractKey?.isDown),
       moving: this.player.isMoving() || dashing,
-      attacking: Boolean(this.attackKey?.isDown),
+      attacking: click || Boolean(this.attackKey?.isDown),
       toolPressed: toolJustDown.some(Boolean),
       hitThisFrame: this.hitThisFrame,
       paused: false,
@@ -1013,7 +1051,7 @@ export class RiftScene extends Phaser.Scene {
     });
     this.fieldInventory.update(delta, {
       interactHeld: Boolean(this.extractKey?.isDown), pickupPriority: this.search.getPrompt() === 'pickup',
-      blocked: inventoryPanel.isOpen() || this.runController.isRunEnded() || this.hitThisFrame || this.player.isMoving() || dashing || Boolean(this.attackKey?.isDown) || toolJustDown.some(Boolean),
+      blocked: inventoryPanel.isOpen() || this.runController.isRunEnded() || this.hitThisFrame || this.player.isMoving() || dashing || click || Boolean(this.attackKey?.isDown) || toolJustDown.some(Boolean),
     });
     this.hitThisFrame = false;
     if (!this.runController.isRunEnded()) this.toolSystem.update(delta);
@@ -1091,19 +1129,19 @@ export class RiftScene extends Phaser.Scene {
       if (!this.nativeEntryFence.needsPresentation()) return;
       // This frame paints the restored/fresh instant without an AI, physics,
       // combat, tool, pollution or animation clock tick.
-      this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), 0);
+      this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), 0, !!this.crystal);
       this.syncSchemeDPoses(0);
       this.groundDepthSorter?.update();
       this.toolSystem.syncBodyVisuals();
       this.syncMinimapExploration();
-      this.minimap.update(this.player.getPosition(), this.player.getFacing4(), 0);
+      this.minimap.update(this.player.getPosition(), this.crystal ? this.player.getFacingAngle() : this.player.getFacing4(), 0);
       this.syncDetectionPulse(0);
       this.syncDevPresentation();
       this.devRuntime?.afterUpdate(this.devElapsedMs);
       this.lastLightPlayerPresentation?.revealBody(this.visibility);
       this.worldSurface?.afterUpdate(this.devElapsedMs);
       if (!this.commitRuntimeFrame(true)) return;
-      this.cameras.main.setVisible(true);
+      this.cameras.main.setVisible(!this.crystal);
       this.nativeEntryFence.markPresented();
       return;
     }
@@ -1121,7 +1159,7 @@ export class RiftScene extends Phaser.Scene {
       this.lastLightPlayerPresentation?.syncPose();
       if (this.lastLightPlayerPresentation) this.devRuntime?.prepareWorldMaterialLighting?.();
       this.lastLightPlayerPresentation?.render();
-      this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), 0);
+      this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), 0, !!this.crystal);
       this.syncDevPresentation();
       if (!this.commitRuntimeFrame()) return;
       this.devRuntime?.afterUpdate(this.devElapsedMs);
@@ -1130,7 +1168,7 @@ export class RiftScene extends Phaser.Scene {
       this.frameCommit?.begin();
       return;
     }
-    this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), delta);
+    this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), delta, !!this.crystal);
     // Enemies are drawn last of the three: their visibility is looked up against the mask
     // this frame produced, so an enemy is never drawn into darkness (rule R4).
     this.ai.postUpdate(delta);
@@ -1139,7 +1177,7 @@ export class RiftScene extends Phaser.Scene {
     this.toolSystem.syncBodyVisuals();
     // Minimap after visibility so explored tiles match this frame's field + occlusion.
     this.syncMinimapExploration();
-    this.minimap.update(this.player.getPosition(), this.player.getFacing4(), delta);
+    this.minimap.update(this.player.getPosition(), this.crystal ? this.player.getFacingAngle() : this.player.getFacing4(), delta);
     this.syncDetectionPulse(delta);
     this.syncDevPresentation();
     if (!this.commitRuntimeFrame()) return;
@@ -1225,6 +1263,7 @@ export class RiftScene extends Phaser.Scene {
     const playerTileY = Math.floor(playerPos.y / tileSize);
     const range = Math.ceil(Math.max(GAME_CONSTANTS.VISIBILITY.RADIUS_FORWARD, this.visibility.getEffectiveRadius(0)) / tileSize) + 1;
 
+    const yaw = this.player.getFacingAngle(), forwardX = Math.cos(yaw), forwardY = Math.sin(yaw);
     for (let dy = -range; dy <= range; dy++) {
       for (let dx = -range; dx <= range; dx++) {
         const tileX = playerTileX + dx;
@@ -1233,6 +1272,12 @@ export class RiftScene extends Phaser.Scene {
         const top = tileY * tileSize;
         const midX = left + tileSize * 0.5;
         const midY = top + tileSize * 0.5;
+        if (this.crystal) {
+          // The camera spans 69° vertically at 3:2. Keep immediate footing,
+          // then only remember terrain swept by the horizontal field of view.
+          const x = midX - playerPos.x, y = midY - playerPos.y;
+          if (x*x + y*y > 32*32 && x*forwardX + y*forwardY < Math.abs(y*forwardX - x*forwardY) * .97) continue;
+        }
         if (
           this.isMinimapSampleVisible(midX, midY) ||
           this.isMinimapSampleVisible(left - 1, midY) ||
@@ -1414,6 +1459,7 @@ export class RiftScene extends Phaser.Scene {
    * the enemies mid-windup and the player's swing slow.
    */
   private readonly onRunEnded = (): void => {
+    this.crystal?.release();
     this.clearNarration();
     const freeze = this.devFixture?.freezeAfterEnd === true;
     if (freeze && this.endFrozen) return;
@@ -1452,6 +1498,7 @@ export class RiftScene extends Phaser.Scene {
   }
 
   private readonly onNarrationPause = (): void => {
+    this.crystal?.release();
     this.encounter.setHidden(true);
     if (this.thresholdOverlay) this.thresholdOverlay.style.visibility = 'hidden';
   };
@@ -2137,6 +2184,7 @@ export class RiftScene extends Phaser.Scene {
     this.attackKey?.reset();
     this.extractKey?.reset();
     for (const key of this.toolKeys) key.reset();
+    this.crystal?.release();
     this.player.setInputEnabled(false);
     openInventory({ mode: 'rift', getPollutionResistanceBonus: () => this.toolSystem.getPollutionResistanceBonus(),
       getAssimilation: () => this.chaos.isAssimilationEnabled() ? gameState.getAssimilation() : null, onClose: () => {
@@ -2201,6 +2249,7 @@ export class RiftScene extends Phaser.Scene {
       this.focusPauseRequested = false;
       return;
     }
+    this.crystal?.release();
     if (focusLoss) inventoryPanel.close();
     else if (inventoryPanel.isOpen() || this.time.now - this.inventoryClosedAt < 150) return;
     this.input.keyboard?.resetKeys();
@@ -2452,7 +2501,7 @@ export class RiftScene extends Phaser.Scene {
         this.input.keyboard?.resetKeys();
         this.syncPlayerInput();
         this.syncVisionState();
-        this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), 0);
+        this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), 0, !!this.crystal);
         // AI.postUpdate(0) is not a visual refresh: it resets the stuck watchdog.
         this.syncSchemeDPoses(0);
         this.syncDevPresentation();
@@ -2472,6 +2521,7 @@ export class RiftScene extends Phaser.Scene {
     this.frameCommit = new RiftFrameCommit({ capture: sequence => this.captureRuntimeCheckpoint(sequence),
       onFailure: retry => {
         // Keep the completed candidate, RNG, velocities and attack phase intact.
+        this.crystal?.release();
         this.scene.pause(); audioManager.pauseAll();
         this.showSettlementRetry('这一刻尚未保存，行动已停住。', retry);
       },
@@ -2605,6 +2655,7 @@ export class RiftScene extends Phaser.Scene {
     this.restoreVisionLamp();
     this.worldSurface?.destroy();
     this.worldSurface = null;
+    this.crystal?.destroy(); this.crystal = null;
     this.devRuntime?.destroy(); this.devRuntime = null; this.devEnemyVisuals.length = 0;
     this.assimilationPresentation?.destroy(); this.assimilationPresentation = null;
     this.lastLightPlayerPresentation?.destroy(); this.lastLightPlayerPresentation = null;
@@ -2783,7 +2834,7 @@ export class RiftScene extends Phaser.Scene {
     this.debugPanel.textContent = lines.join('\n');
   }
 
-  /** Development review only: exposes production state without a second simulation. */
+  /** Scene events for presentation, including the crystal hit and death effects. */
   private recordDevPresentationEvent(kind: RiftPresentationEvent['kind'], id: string, source: string, amount: number,
     position: Readonly<Vector2>, from?: Readonly<Vector2>): void {
     const frame = this.devPresentation;

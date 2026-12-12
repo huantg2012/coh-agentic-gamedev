@@ -3,8 +3,8 @@ status: ACTIVE
 created-by: design agent
 created-date: 2026-08-19
 created-when: Slice 9 设计阶段
-last-modified-by: code agent
-last-modified-date: 2026-09-15
+last-modified-by: Codex（晶化林床怪物族）
+last-modified-date: 2026-12-12
 interface-changed: true
 slice: 9
 interfaces-with:
@@ -27,6 +27,10 @@ exposes:
 ---
 
 # 系统设计：音频（氛围床 + 裂隙分层 + 清单音效）
+
+## 晶化林床接触音效（2026-12-12）
+
+玩家进入占漆时播放 sfx-suspended-sea-drain，进入占空时播放 sfx-suspended-sea-fall。继续接触时，伤害倒计时回到起点会分别触发 sfx-suspended-sea-shell-hit 和 sfx-shared-chaos-tick。音频管理器沿用现有音量、并发上限与去重规则。续局恢复 HUD 时不补播进入音效。
 
 ## 迭代23：观察场承重音景（DEC-164 / DEC-165）
 

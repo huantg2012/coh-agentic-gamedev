@@ -2,9 +2,8 @@
  * Enemy entity and factory. One class, two perception profiles.
  *
  * The entity owns what the player sees and carries the mutable `ai` state block.
- * Role is frozen from the CSV row at spawn. Both roles paint upright
- * procedural pixels (DEC-066 — not a temporary sheet). facingAngle is for
- * perception only; the GameObject never rotates.
+ * Role is frozen from the CSV row at spawn. A body-only enemy delegates all
+ * rendering to the 3D scene. The Arcade collider remains axis-aligned.
  */
 
 import Phaser from 'phaser';
@@ -73,6 +72,7 @@ const HITCH_PLANT_MULT = 0.2;
 const HITCH_LUNGE_MULT = 1.8;
 
 export interface EnemyFactoryConfig {
+  readonly bodyOnly?: boolean;
   /** Render depth of the body. Indicators sit one above, afterimages one below. */
   readonly depth: number;
 }
@@ -147,8 +147,8 @@ export class Enemy implements EnemyView {
   private readonly form: ContaminationForm;
 
   private readonly body: Phaser.Physics.Arcade.Image;
-  private readonly dots: [Phaser.GameObjects.Image, Phaser.GameObjects.Image];
-  private readonly lock: Phaser.GameObjects.Image;
+  private readonly dots?: [Phaser.GameObjects.Image, Phaser.GameObjects.Image];
+  private readonly lock?: Phaser.GameObjects.Image;
   private readonly afterimages: Phaser.GameObjects.Image[] = [];
   private readonly afterimageLifeMs: number[] = [];
   private afterimageSlot = 0;
@@ -162,9 +162,9 @@ export class Enemy implements EnemyView {
   private hitchWasLunge = false;
   private pendingFlakeBurst = false;
   private shownFacing: Facing4 = 'right';
-  private readonly lag: FacingLagGhost;
-  private readonly flakes: ContamFlakes;
-  private readonly stain: ContamStain | null;
+  private readonly lag?: FacingLagGhost;
+  private readonly flakes?: ContamFlakes;
+  private readonly stain?: ContamStain | null;
   /** Hide stand-in body when scheme D (or a gym candidate) is attached. Arcade + AI stay. */
   private visualSuppressed = false;
   private locomotionMode: 'legacy-hitch' | 'continuous' = 'legacy-hitch';
@@ -251,6 +251,16 @@ export class Enemy implements EnemyView {
     const ai = GAME_CONSTANTS.AI;
     const depth = factoryConfig.depth;
     const rewriter = config.role === 'rewriter';
+    if (factoryConfig.bodyOnly) {
+      // Only an invisible physics proxy. No creature texture, trails or hit readouts.
+      this.body = scene.physics.add.image(spawnPosition.x, spawnPosition.y, '__WHITE').setVisible(false);
+      this.shownFacing = this.ai.facing4;
+      const body = this.body.body as Phaser.Physics.Arcade.Body;
+      body.setSize(config.bodySize, config.bodySize, true);
+      body.setCollideWorldBounds(true);
+      body.setImmovable(this.isStaticObstacle());
+      return;
+    }
     const startKey = rewriter
       ? rewriterTextureFor(this.ai.facing4, 'patrol')
       : INFILTRATOR_TEXTURE[this.ai.facing4];
@@ -347,8 +357,9 @@ export class Enemy implements EnemyView {
 
   /** Detection indicators remain above ground-sorted bodies and below fog. */
   setReadoutDepth(depth: number): void {
+    if (!this.dots) return;
     for (const dot of this.dots) dot.setDepth(depth);
-    this.lock.setDepth(depth);
+    this.lock?.setDepth(depth);
   }
 
   getForm(): ContaminationForm {
@@ -419,6 +430,7 @@ export class Enemy implements EnemyView {
     const rewriter = this.config.role === 'rewriter';
 
     this.body.setPosition(this.ai.position.x, this.ai.position.y);
+    if (!this.dots) return;
     this.stepGait(deltaMs);
     freezeActorRotation(this.body);
 
@@ -430,10 +442,10 @@ export class Enemy implements EnemyView {
       } else {
         this.applyInfiltratorBody();
       }
-      this.lag.sync(this.body.x, this.body.y, visibility > 0, deltaMs);
+      this.lag?.sync(this.body.x, this.body.y, visibility > 0, deltaMs);
 
       this.stepAfterimages(deltaMs, visibility);
-      this.flakes.sync(
+      this.flakes?.sync(
         this.body.x,
         this.body.y,
         this.ai.facing4,
@@ -443,7 +455,7 @@ export class Enemy implements EnemyView {
       );
       if (this.pendingFlakeBurst) {
         this.pendingFlakeBurst = false;
-        this.flakes.burst(
+        this.flakes?.burst(
           this.body.x,
           this.body.y,
           this.ai.facing4,
@@ -478,21 +490,21 @@ export class Enemy implements EnemyView {
         this.indicatorPhase += hz * dt;
         const breath = 0.75 + 0.25 * Math.sin(this.indicatorPhase * Math.PI * 2);
         this.showDots(1, this.ai.position.x, indicatorY, breath * visibility);
-        this.lock.setVisible(false);
+        this.lock?.setVisible(false);
         break;
       }
       case AIState.ALERT: {
         this.indicatorPhase += ai.ALERT_BLINK_HZ * dt;
         const on = this.indicatorPhase % 1 < 0.5;
         this.showDots(2, this.ai.position.x, indicatorY, (on ? 1 : 0.1) * visibility);
-        this.lock.setVisible(false);
+        this.lock?.setVisible(false);
         break;
       }
       case AIState.CHASE: {
         this.indicatorPhase = 0;
-        this.dots[0].setVisible(false);
-        this.dots[1].setVisible(false);
-        this.lock.setVisible(true).setPosition(this.ai.position.x, indicatorY).setAlpha(visibility);
+        this.dots?.[0].setVisible(false);
+        this.dots?.[1].setVisible(false);
+        this.lock?.setVisible(true).setPosition(this.ai.position.x, indicatorY).setAlpha(visibility);
         break;
       }
       default:
@@ -506,11 +518,12 @@ export class Enemy implements EnemyView {
     for (const trail of this.afterimages) trail.destroy();
     this.afterimages.length = 0;
     this.afterimageLifeMs.length = 0;
+    if (!this.dots) { this.body.destroy(); return; }
     this.dots[0].destroy();
     this.dots[1].destroy();
-    this.lock.destroy();
-    this.lag.destroy();
-    this.flakes.destroy();
+    this.lock?.destroy();
+    this.lag?.destroy();
+    this.flakes?.destroy();
     this.stain?.destroy();
     this.body.destroy();
   }
@@ -518,7 +531,7 @@ export class Enemy implements EnemyView {
   private stepGait(deltaMs: number): void {
     this.motionElapsedMs += deltaMs;
     if (this.ai.facing4 !== this.shownFacing) {
-      this.lag.trigger(this.shownFacing, this.body.texture.key);
+      this.lag?.trigger(this.shownFacing, this.body.texture.key);
       this.shownFacing = this.ai.facing4;
     }
   }
@@ -526,7 +539,7 @@ export class Enemy implements EnemyView {
   private currentGait(): { gait: 'idle' | 'walk'; frame: number } {
     const speed = Math.hypot(this.ai.velocity.x, this.ai.velocity.y);
     const walking = isActorWalking(speed);
-    const turning = this.lag.isTurning;
+    const turning = this.lag?.isTurning;
     const gait = walking || turning ? 'walk' : 'idle';
     const rewriter = this.config.role === 'rewriter';
     const fps = rewriter
@@ -604,21 +617,22 @@ export class Enemy implements EnemyView {
 
   private showDots(count: number, x: number, y: number, alpha: number): void {
     const spread = count > 1 ? INDICATOR_DOT_SPREAD : 0;
-    this.dots[0].setVisible(true).setPosition(x - spread, y).setAlpha(alpha);
-    this.dots[1].setVisible(count > 1).setPosition(x + spread, y).setAlpha(alpha);
+    this.dots?.[0].setVisible(true).setPosition(x - spread, y).setAlpha(alpha);
+    this.dots?.[1].setVisible(count > 1).setPosition(x + spread, y).setAlpha(alpha);
   }
 
   private hideIndicators(): void {
-    this.dots[0].setVisible(false);
-    this.dots[1].setVisible(false);
-    this.lock.setVisible(false);
+    this.dots?.[0].setVisible(false);
+    this.dots?.[1].setVisible(false);
+    this.lock?.setVisible(false);
   }
 
   private hideStandInBody(): void {
     this.body.setVisible(false);
-    this.lag.sync(this.body.x, this.body.y, false, 0);
+    if (!this.lag) return;
+    this.lag?.sync(this.body.x, this.body.y, false, 0);
     this.pendingFlakeBurst = false;
-    this.flakes.sync(this.body.x, this.body.y, this.ai.facing4, this.ai.state, 0, 0);
+    this.flakes?.sync(this.body.x, this.body.y, this.ai.facing4, this.ai.state, 0, 0);
     this.stain?.sync(this.body.x, this.body.y, 0, 0);
     for (let i = 0; i < this.afterimages.length; i++) {
       this.afterimages[i]!.setVisible(false);

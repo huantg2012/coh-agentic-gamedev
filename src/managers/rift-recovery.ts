@@ -5,7 +5,7 @@ import { readR100PreparedGameplay, requireR100GameplayPreparation } from '@/syst
 import { selectMasterSourceCells } from '@/systems/r100-world/source-cells';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
 import { r100PresentationIdentity, validR100PresentationState } from '@/systems/r100-world/presentation-state';
-import { selectR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100ProductionRecipe, selectR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import type { PollutionGrade } from '@/generation/world-study/pollution-grade';
 import type { WorldProductionMap } from '@/generation/world-study/production-map';
@@ -59,7 +59,9 @@ function hostManifest(layout: GeneratedRiftLayout): RiftHostManifest {
   }
   const cached = hostManifests.get(layout);
   if (cached) return cached;
-  const manifest = createRiftHostManifest(layout, world?.hostTileMap ?? layout.tileMap);
+  const recipe = generationRecipes.get(layout);
+  const manifest = createRiftHostManifest(layout, world?.hostTileMap ?? layout.tileMap, undefined,
+    recipe?.version === 3 && !!recipe.crystalView);
   hostManifests.set(layout, manifest);
   return manifest;
 }
@@ -121,7 +123,10 @@ async function prepareGeneratedLayout(input: RiftGenerationInput, options: Proce
 export async function prepareProceduralDeparture(options: ProceduralPreparationOptions = {}): Promise<RiftCheckpoint['identity']> {
   throwIfCancelled(options.signal);
   const values = new Uint32Array(1); crypto.getRandomValues(values);
-  const generation = selectR100ProductionRecipe(values[0]!, options.pollutionGrade ?? 'low', options.worldHistory);
+  const query = import.meta.env?.DEV && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const generation = query?.get('rift') === 'crystal-fibre'
+    ? createR100ProductionRecipe('crystal-fibre', Number(query.get('seed') ?? values[0]), options.pollutionGrade ?? 'low')
+    : selectR100ProductionRecipe(values[0]!, options.pollutionGrade ?? 'low', options.worldHistory);
   const identity = await prepareGeneratedLayout({ kind: 'departure', generation }, options);
   return { ...identity, catalogVersion: 'contaminant-v1', lootAlgorithmVersion: 1, combatRulesVersion: 2 };
 }

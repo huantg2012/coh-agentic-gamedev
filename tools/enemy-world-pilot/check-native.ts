@@ -12,7 +12,7 @@ import { lightModelPixels } from '../../src/entities/form-renderers/d/model-visu
 import { createVolumePresenceFrame, updateVolumePresenceFrame, sampleVolumeDensity, volumeTimeAtPhase } from '../../src/systems/volume-presence';
 import { paintNativeVolume } from '../../src/entities/form-renderers/d/native-volume-paint';
 import { R100_NATIVE_WORLDS } from '../../src/generated/r100-native-worlds';
-import { createR100ProductionRecipe, validR100ProductionRecipe } from '../../src/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, createR100ProductionRecipe, validR100ProductionRecipe } from '../../src/generation/world-study/r100-package';
 import { withEnemyAppearance } from '../../src/generation/world-study/enemy-appearance-contract';
 import type { CreaturePhase } from '../../src/entities/form-renderers/d/model-raster';
 
@@ -90,7 +90,15 @@ for (const { worldId } of worlds) {
 assert(minMargin >= 3, `native geometry margin ${minMargin}`);
 for (const [key, values] of masks) assert(values.size >= 3, `${key}: materials must change structure as well as pigment`);
 for (const world of R100_NATIVE_WORLDS) for (const grade of ['low', 'medium', 'severe'] as const) {
-  const current = createR100ProductionRecipe(world.id, 20261023, grade), old = withEnemyAppearance(current, 2);
+  const production = createR100ProductionRecipe(world.id, 20261023, grade);
+  if (world.id === 'crystal-fibre') {
+    assert.equal(production.crystalView, 'first-person-v2');
+    assert(validR100ProductionRecipe(production) && !production.enemyAppearance && !production.enemyMaterial);
+    assert(!validR100ProductionRecipe(withEnemyAppearance(production)));
+  }
+  // Continue testing the v2/v3 pixel receipts used by saved runs.
+  const forPixelTests = production.crystalView ? createR100AutomaticRecipe(world.id, 20261023, grade) : production;
+  const current = forPixelTests, old = withEnemyAppearance(current, 2);
   assert.equal(current.enemyAppearance!.version, 3);
   assert(validR100ProductionRecipe(JSON.parse(JSON.stringify(current)))); assert(validR100ProductionRecipe(old));
   const { enemyAppearance: a, ...base } = current, { enemyAppearance: b, ...oldBase } = old;

@@ -2,13 +2,27 @@
 status: APPROVED
 created-by: code agent (mode A)
 created-date: 2026-07-22
-last-modified: 2026-10-20
+last-modified: 2026-12-12
 approved-date: 2026-07-22
 changed-this-slice: true
 note: Foundation Step 2。已通过独立技术审查并经人最终批准。**开发练习场（2026-08-20）**：独立 `gym.html`，入口 `docs/dev/gym.md`。角色程序像素 HOW：`docs/art/actor-pixels.md`。玩家加厚像素已接出击（DEC-068）。裂隙地面污染氛围簇已下线（DEC-104 / I8-G）。整团胀缩活层技术已锁（DEC-070）；应用改为占漆宿主（DEC-071 / DEC-104）。迷雾下亮度人终审 PASS（2026-08-28）。污染句法已接到出击（DEC-073 / DEC-076 / DEC-077），**COMPLETE（2026-08-28，体验已验证）**；遭遇识别旁白是同一套体系的识别面（DEC-074 / DEC-075）。**迭代 2 COMPLETE（练习场）。迭代 3（DEC-084）COMPLETE（2026-08-28，人试玩裂隙 PASS）。迭代 4（DEC-085 / DEC-086）COMPLETE（2026-08-28，人再滚甲大厅 PASS）。****迭代 5（DEC-087 / DEC-088 / DEC-098）：** 甲外形基因谱；`tools/contam-preview/` 论证不进 `src/**`；双路径 DEC-ARCH-013（I5-J 已交：出击 `d-mixed` 占地 = `attachJiaGenomeD`；不升生产 ramp）。I5-N：基因谱甲必须消费朝向与信号相。**I5-T：** 三种生物已翻出击（灯柱 / 栏柱仍 gym）。**迭代 6（DEC-088 / DEC-089 / DEC-090 / DEC-092 / DEC-093 / DEC-094）：** 碎片配色 / 世界美术；色温分组量化服务第二层；四张可生成（只开旧图书馆）；DEC-093 放弃底色色温承担身份；DEC-094 质量语法 / 渍色 / 划痕先等价再拆档；共享地面量化 DEC-ARCH-014。生产渲染器已迁入 `src/entities/form-renderers/`（I3-B）；A/B/C 冻结对照留 gym。合同 `docs/tasks/iteration-5.md`、`docs/tasks/iteration-6.md`。
 ---
 
 # 技术架构
+
+## 晶化林床的第一人称场景（2026-12-12）
+
+正式新局与续局通过冻结的 crystalView 字段分流。入口在生成工作线程返回地图后，调用 prepareCrystal 按需加载 Three.js 与 Blender 导出的模型，计算宿主目标、声源与物品来源。取消时移除待接入对象。没有此字段的存档继续使用原有表现路径。
+
+生成工作线程在核心区部署通过后调用 `growCrystalSpace`。它从地形中分离外缘与内部空洞，把带正负号的距离数组和逐个空洞的轮廓随 `MasterWorld.crystalSpace` 传给主线程。正值表示走向林缘还剩的距离，负值表示已到外侧。v2 扩展地面后重新生成通行网格，v1 仅派生距离和轮廓。控制器按距离变化方向衰减外行分量，`forest.ts` 和 `absences.ts` 分别读取连续地表与立体空洞。恢复时同一种子与配方重建这些数据，无须保存每个顶点。
+
+在带有 crystalFamily 的新配方中，工作线程调用 populateCrystal，按原有出生点和宿主编号生成 crystalPopulation。地面 AI 读取替换后的基体。ContaminationHostSystem 每步检查活核覆盖格与漂移雾区，把候选接触交给 CrystalExposure 统一结算。宿主存档保存生效编号与下一次伤害前的剩余时间，玩家存档保存速度倍率。Colonies 使用宿主提供的格与实时密度绘制表面和局部体积，Affliction 从生效行读取 HUD、屏幕着色和接触声音。两者不向模拟写入伤害。
+
+RiftScene 仍负责唯一的模拟、库存、伤害与存档。CrystalControls 将鼠标及方向键意图交给 Player。物理步结束后，场景把已提交的角色、战斗、搜取和工具状态传给 CrystalRuntime。Three.js 使用透视相机绘制世界，Haze 读取世界颜色和深度来合成远景。它从深度还原眼睛到各个表面的距离，以当前有效视距和林缘压力确定失焦强度。它将远景的颜色乘以失焦权重再缩小，保留权重供采样后归一化，避免近处发亮物体晕染远景。两层雾按世界坐标采样，沿视线折射远景，最后统一转换到屏幕颜色。完成后清除深度，再绘制双手和提灯。销毁场景时一并释放中间纹理和着色器。此过程只使用当前帧。
+
+reveal.ts 接收模拟层已计算的可见度，用固定的像素覆盖图案在雾中逐步显露实体，并保留可见表面的深度。遮挡归零时立刻关掉模型、光晕与附带灯光，续局首帧直接采用实际值。画面与原有读数共用 #dom-ui-root 的固定缩放，画布不拦截鼠标，Phaser 主相机停绘。退出释放输入监听、音频、材质、缓冲区和 WebGL 上下文。水平角沿用 Player 存档，俯仰角保存在世界表现状态。旧局继续读原协议。
+
+模型源脚本为 tools/crystal/export.py，输出 public/crystal/remnants.glb。Blender 为每种人形和动物分别计算凹陷处的遮蔽，写入顶点颜色 COLOR_0。patina.ts 根据关节局部坐标计算壳层裂痕、潮湿反光与纤维纹理，角色转身或攻击时纹理随关节移动。树冠的二级枝条与地平线使用独立随机序列，地形碰撞和搜取位置仍取自生成器。关卡生成、模型结构与配方隔离可用 npm run check:crystal 验证。
 
 ## 六维同化规则与新档底座（2026-10-24，B1）
 

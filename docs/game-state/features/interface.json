@@ -3,12 +3,13 @@
     "id": "COH-F032",
     "title": "Rift 战况与装备 HUD",
     "domain": "interface",
-    "summary": "DEC-223：生命/污染为主层，同化为右上次级常驻；移除机制介绍与操作帮助。用户选定的右上三行文字已正式接入：标签左缘/数字右缘一致、18px步进、5×7点阵数字及等价DOM文本；负重按容量比例连续染铁锈红，同化按持久值连续染灰橄榄绿。点击负重/Tab随身、legacy150/null保持；左上组距8px、装备四行102px。 2026-10-19用户明确HUD就到这里，本轮HUD收口，转向视野美术。",
+    "summary": "2026-12-12 晶化接触提示列出物种、减益名称、减速比例、每秒伤害和污染。 2026-12-12 晶化林床沿用战况读数，增加准心和短暂的视角操作提示。 DEC-223：生命/污染为主层，同化为右上次级常驻；移除机制介绍与操作帮助。用户选定的右上三行文字已正式接入：标签左缘/数字右缘一致、18px步进、5×7点阵数字及等价DOM文本；负重按容量比例连续染铁锈红，同化按持久值连续染灰橄榄绿。点击负重/Tab随身、legacy150/null保持；左上组距8px、装备四行102px。 2026-10-19用户明确HUD就到这里，本轮HUD收口，转向视野美术。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
       "进入Rift自动显示即时战况；点击或键盘打开Tab随身查询。",
-      "获选美术参考：docs/art/previews/rift-hud-pressure/index.html；其文字、点阵数值与连续压力色已接入正式RiftHud，真实入口和三状态截图见本轮QA。"
+      "获选美术参考：docs/art/previews/rift-hud-pressure/index.html；其文字、点阵数值与连续压力色已接入正式RiftHud，真实入口和三状态截图见本轮QA。",
+      "接触后查看战况栏和跳动的剩余时间条。"
     ],
     "sources": [
       {
@@ -66,6 +67,22 @@
       {
         "path": "tools/qa/capture-rift-pressure-hud.mjs",
         "role": "test"
+      },
+      {
+        "path": "src/ui/dom/panel-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/affliction.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/exposure.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/fauna-smoke.mjs",
+        "role": "test"
       }
     ],
     "dependsOn": [
@@ -74,7 +91,8 @@
       "COH-F010",
       "COH-F019",
       "COH-F021",
-      "COH-F035"
+      "COH-F035",
+      "COH-F016"
     ],
     "evidence": [
       "COH-E-SRC-interface",
@@ -82,7 +100,9 @@
       "COH-E266",
       "COH-E267",
       "COH-E268",
-      "COH-E269"
+      "COH-E269",
+      "COH-E312",
+      "COH-E316"
     ],
     "unknowns": [
       "样例外观已获用户选定与接入授权；限定正式实景与交互已核，不代签自然物件交易、跨世界动态背景、跨设备、长期性能或玩家最终体验。",

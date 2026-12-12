@@ -12291,5 +12291,147 @@
         "role": "test"
       }
     ]
+  },
+  {
+    "id": "COH-E312",
+    "kind": "runtime",
+    "result": "partial",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "scope": "晶化林床三档生成及低档重放、两种关节模型。Chrome 低档 156 搜取、冷续、战斗、撤离、归返及独立阵亡流程。",
+    "limitations": "自动化辅助转向与寻路，未验证全种子、自然发现性、全部装备、弱设备或美术终审。历史俯视证据不覆盖此分支。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E313",
+    "kind": "runtime",
+    "result": "partial",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "scope": "晶化林床成为唯一正式新出发世界。两组各 32768 次选关、72 次出发配方及低档 Chrome 随机入场。",
+    "limitations": "旧在途局保留原准入。抽样覆盖选关，未逐个生成所有种子的地图。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E314",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "result": "partial",
+    "revision": "2026-12-12 工作树",
+    "scope": "晶化林床三维人形重制、顶点遮蔽与林床光照。低污染种子 3 在 Chrome 主入口追击、受击和击杀实测。",
+    "limitations": "自动化辅助转向。近景对照包含固定机位预览。未验证低配帧率、完整设备覆盖或用户视觉终审。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E315",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "result": "partial",
+    "revision": "2026-12-12 工作树",
+    "scope": "晶化林床的渐进林缘、三维空间空洞和撤离路径。三档离线生成及遮挡、身体扫掠、同种子重放、旧版签名回归。低污染 156 在 Chrome 走入林缘后冷续、退回，另一次出发沿空洞绕行并撤离成功。",
+    "limitations": "浏览器使用独立存储和脚本辅助转向。固定机位补查遮挡和上方轮廓。未穷举全部种子或验证低配帧率。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E316",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "第一人称晶化林床的十种怪物。三档离线生成、关节与贴地覆盖、体积漂移、减益周期和快照校验。重污染 156 实机接触六种危险域，核对声音播放、HUD、伤害、污染、移速与离开。低污染 156 在苔面冷续，低污染 2 交战。独立练习页复核初始分布，打包版随机出发。",
+    "limitations": "接触测试定位到合法支撑点，交战使用辅助转向，模型近景使用固定机位。未覆盖所有种子、低配性能、长时间平衡或审美终审。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/fauna-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "code"
+      }
+    ]
+  },
+  {
+    "id": "COH-E317",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "晶化林床第一人称远景失焦与污染显隐。同机位画面对比，实机步行进出视野、高污染与刷新续局、空洞遮挡、三距离 WebGL 条纹明暗差、六种危险域和打包版随机出发。",
+    "limitations": "视觉对比含固定机位，污染用测试注入，遮挡样本仅移动表现层。未覆盖弱显卡与全部种子。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/vision-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/browser.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/fauna-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      }
+    ]
   }
 ]

@@ -9,6 +9,7 @@ export interface R100PresentationState {
   readonly identity: string;
   readonly elapsedMs: number;
   readonly lastElapsedMs: number;
+  readonly pitch?: number;
   readonly audio: MasterMaterialAudioState;
 }
 
@@ -24,6 +25,7 @@ export function validR100PresentationState(value: unknown, identity?: string): v
     && (identity === undefined || state.identity === identity)
     && Number.isFinite(state.elapsedMs) && state.elapsedMs >= 0
     && Number.isFinite(state.lastElapsedMs) && state.lastElapsedMs >= state.elapsedMs
+    && (state.pitch === undefined || (Number.isFinite(state.pitch) && state.pitch >= -1.35 && state.pitch <= 1.22))
     && validMasterMaterialAudioState(state.audio)
     && (state.audio.clock === null || state.audio.clock <= state.elapsedMs);
 }

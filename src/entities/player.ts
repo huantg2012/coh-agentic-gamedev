@@ -38,6 +38,7 @@ export interface PlayerConfig {
   /** World position (px) to spawn at. */
   readonly spawn: Vector2;
   /** Explicit scene fixture intent source. Native keyboard always takes priority. */
+  readonly relativeLook?: (intent: Vector2, angle: number, deltaMs: number) => number;
   readonly readMovementInput?: PlayerMovementInputReader;
   /** Texture keys; defaults are the dense pixels generated in BootScene. */
   readonly bodyTexture?: string;
@@ -112,6 +113,7 @@ export class Player {
   private readonly inputVector: Vector2 = { x: 0, y: 0 };
   private readonly keyboardVector: Vector2 = { x: 0, y: 0 };
   private readonly movementInputFrame = { position: this.position, keyboard: this.keyboardVector, keyboardActive: false, deltaMs: 0 };
+  private relativeLook?: PlayerConfig['relativeLook'];
   private movementInputReader: PlayerMovementInputReader | undefined;
 
   private baseSpeed: number = GAME_CONSTANTS.PLAYER.SPEED;
@@ -142,6 +144,7 @@ export class Player {
 
   create(scene: Phaser.Scene, config: PlayerConfig): void {
     this.scene = scene;
+    this.relativeLook = config.relativeLook;
     this.movementInputReader = config.readMovementInput;
     this.inputEnabled = true;
     this.moving = false;
@@ -208,7 +211,8 @@ export class Player {
     }
 
     const targetFacing = this.resolveFacingTarget();
-    if (this.weaponPose && this.weaponPose.phase !== 'idle') this.facingAngle = this.weaponPose.facing;
+    if (this.relativeLook) this.facingAngle = this.relativeLook(this.inputVector, this.facingAngle, deltaMs);
+    else if (this.weaponPose && this.weaponPose.phase !== 'idle') this.facingAngle = this.weaponPose.facing;
     else if (targetFacing !== null) this.stepFacing(targetFacing, dt);
     this.updateFacing4();
 
@@ -376,7 +380,7 @@ export class Player {
   setWeaponAttackPose(pose: Readonly<WeaponAttackPose>): void {
     this.weaponPose = pose;
     this.externalVisuals?.setWeaponAttackPose(pose);
-    if (pose.phase !== 'idle') { this.facingAngle = pose.facing; this.updateFacing4(); }
+    if (!this.relativeLook && pose.phase !== 'idle') { this.facingAngle = pose.facing; this.updateFacing4(); }
   }
 
   setBurdenSpeedFactor(factor: number): void {
@@ -407,6 +411,7 @@ export class Player {
   }
 
   destroy(): void {
+    this.relativeLook = undefined;
     this.movementInputReader = undefined;
     this.inputVector.x = 0; this.inputVector.y = 0;
     this.keyboardVector.x = 0; this.keyboardVector.y = 0;
@@ -442,6 +447,11 @@ export class Player {
       return key;
     };
 
+    if (this.relativeLook) {
+      this.keyUp = [add(codes.W)]; this.keyDown = [add(codes.S)];
+      this.keyLeft = [add(codes.A)]; this.keyRight = [add(codes.D)];
+      return;
+    }
     this.keyUp = [add(codes.W), add(codes.UP)];
     this.keyDown = [add(codes.S), add(codes.DOWN)];
     this.keyLeft = [add(codes.A), add(codes.LEFT)];

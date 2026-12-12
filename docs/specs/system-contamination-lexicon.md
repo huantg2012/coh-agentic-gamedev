@@ -2,8 +2,8 @@
 status: DRAFT
 created-by: design conversation（迭代 1）
 created-when: 2026-08-20
-last-modified-by: code（两世界本土材料显式DEV试点）
-last-modified-date: 2026-10-16
+last-modified-by: Codex（晶化林床第一人称）
+last-modified-date: 2026-12-12
 interface-changed: true
 interfaces-with:
   - system-enemy-ai                 # 一份五态仍由本接口的消费方拥有；句法只决定孔谱与填词，禁止第二份 FSM。出击甲 spawn 带 form
@@ -14,6 +14,7 @@ interfaces-with:
   - system-atmosphere-narration    # 全游戏选句记忆与环境/阈值优先级
   - ui-encounter-narration          # 本体系的识别表面（载体 / 视觉 / U1–U12）；不是独立玩法。逻辑在本文
 exposes:
+  - ContaminationHostSystem.getColonyTiles(id)（当前有效的菌群地块中心）
   - 底材（基体 × 覆盖深度）、孔谱（连续性 × 占位）、词素四槽、成句配方
   - 止损衍生表（连续性 × 覆盖深度 → family / core_policy；不是第五词素槽）
   - 六件套合同（外观 / 生命期 / 移动 / 感知 / 攻击 / 死亡）——合法个体必须一次写完；攻击通道必须非空
@@ -43,6 +44,10 @@ note: |
 ---
 
 # 系统设计：污染句法
+
+## 晶化林床第一人称（2026-12-12）
+
+本关新配方跳过二维怪物装配和像素烘焙。两种人形和两种动物使用 Blender 关节模型。占漆菌群以部署锚点为中心取 5 × 5 范围内去掉四角的合法宿主地块，使用原有分散选核规则。接触、核位置、续局目标清单和三维菌丝共用同一组地块。核死亡后，模型只在仍由活核覆盖的格上生长。新局的髓蜜囊、噬光苔和镜血膜始终附着在地块上，胶泡、触丝和晶刺随表面一起起伏。逆潮雾、烬尘群和髓息母在部署范围内漂移，各自的密度中心、宽度和高度轮廓持续变化。渲染器对每条视线在局部雾体内采样积分，地面接触判定和雾体使用同一份水平密度数据。逆潮雾保留可穿过的中间缝隙。玩家进入危险浓度的区域或踏上活核覆盖的地块就会受影响，停下仍会持续生效。受到压制的危险域颜色变暗并暂停接触效果。详见战斗规格和 data/crystal-fauna.csv。
 
 ## 两世界材料与实际投放合同（2026-10-16）
 

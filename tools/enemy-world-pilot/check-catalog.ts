@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { R100_NATIVE_WORLDS } from '../../src/generated/r100-native-worlds';
 import { ENEMY_WORLD_MATERIAL_RULES, ENEMY_WORLD_MATERIAL_ROUTING } from '../../src/generated/enemy-world-materials';
-import { createR100ProductionRecipe, validR100ProductionRecipe } from '../../src/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, createR100ProductionRecipe, validR100ProductionRecipe } from '../../src/generation/world-study/r100-package';
 import { withEnemyAppearance } from '../../src/generation/world-study/enemy-appearance-contract';
 import { resolveEnemyWorldAdaptation } from '../../src/entities/form-renderers/d/world-adaptation';
 import { resolveRuntimeEnemyWorldAppearance } from '../../src/entities/form-renderers/d/world-runtime';
@@ -22,7 +22,15 @@ const phases: HumanPhase[] = ['idle','walk','alert','windup','strike','recover']
 let contracts=0, frames=0, paints=0, minimumMargin=64;
 const bakeTimes:number[]=[];
 for(const world of R100_NATIVE_WORLDS) for(const grade of ['low','medium','severe'] as const) {
-  const recipe=createR100ProductionRecipe(world.id,20261023,grade);
+  const production = createR100ProductionRecipe(world.id, 20261023, grade);
+  if (world.id === 'crystal-fibre') {
+    assert.equal(production.crystalView, 'first-person-v2');
+    assert(validR100ProductionRecipe(production) && !production.enemyAppearance && !production.enemyMaterial);
+    assert(!validR100ProductionRecipe(withEnemyAppearance(production)));
+  }
+  // Continue testing the v2/v3 pixel receipts used by saved runs.
+  const forPixelTests = production.crystalView ? createR100AutomaticRecipe(world.id, 20261023, grade) : production;
+  const recipe = forPixelTests;
   assert(recipe.enemyAppearance,world.id);
   assert(validR100ProductionRecipe(JSON.parse(JSON.stringify(recipe))),`${world.id}/${grade}`);
   const {enemyAppearance,...geometry}=recipe;

@@ -2,8 +2,8 @@
 status: ACTIVE
 created-by: design agent
 created-date: 2026-07-26
-last-modified-by: design（同化主动感知距离来源与追击边界）
-last-modified-date: 2026-10-19
+last-modified-by: Codex（晶化林床第一人称）
+last-modified-date: 2026-12-12
 interface-changed: true
 slice: 8
 interfaces-with:
@@ -15,6 +15,7 @@ interfaces-with:
   - system-contamination-lexicon   # 迭代 1：孔谱决定哪些五态可达；禁止第二份 FSM。乙丙丁走宿主，不进本 FSM
   - ui-detection-pulse             # 屏缘干涉读 getDetection / getState / getPosition / getRole；无新事件；丙丁第一版不接
 exposes:
+  - AISystem.create 的 bodyOnly 选项（外部三维场景负责呈现）
   - AISystem.setPlayerRecognitionRangeMultiplier(multiplier)
   - AIState 枚举（patrol | suspicious | alert | chase | return，沿用 src/types/game-types.ts 既有定义）
   - EnemyRole（infiltrator | rewriter）与 PerceptionProfile（感知剖面，禁止复制第二份 FSM）
@@ -30,6 +31,12 @@ exposes:
 ---
 
 # 系统设计：敌人 AI（五态 FSM · 两种感知剖面）
+
+## 晶化林床第一人称（2026-12-12）
+
+新局的两种人形分别是负晶行者和鸣骨祭司。前者保留颌骨，后者的肩背长出扇状晶簇。两种动物在渗透者席位生成。裂颌猎犬背生青晶，四足交替，颌、尾和脊背参与扑击。织晶蛛腹部长出橙晶，八条腿分组迈步，前足随蓄力抬起。生成器将物种对应的基体写入每个敌人的 form.substrate，AI 从 data/contamination-body-profiles.csv 读取身体参数。猎犬按 1.1 倍速度移动，前摇 550 毫秒，攻击半角 35°。蛛按 1 倍速度移动，前摇 350 毫秒，攻击半角 60°。两者沿用原席位的感知和巡逻规则。
+
+地面污染体继续使用 CSV 的角色、感知和活动规则。AI 创建仅参与物理模拟的隐形碰撞体，跳过二维贴图、残影、粒子及指示器。三维模型读取实际位移、朝向、警觉、攻击和控制状态。听觉改写者一侧肩背长出扇形晶片，普通渗透者保留更完整的颌骨和单眼。蓄力与出手时，面部光晕从青绿转为橙红。两者都有分节动作，脱离视线或死亡时隐藏。
 
 ## 2026-10-19 同化主动感知距离
 

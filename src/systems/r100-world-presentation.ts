@@ -1,3 +1,4 @@
+import { prepareCrystal, discardCrystal } from './crystal/admission';
 import { installR100PreparedGameplay, type R100PreparedGameplay } from './r100-world/prepared-gameplay';
 import type { SourceRegionAssignment } from '@/generation/contaminant-source-regions';
 /** Formal native-material presentation. No DEV fixture owns this lifecycle. */
@@ -77,17 +78,19 @@ function discardSurface(key:string):void {
 }
 /** Drop an unconsumed preparation after an entry transaction is abandoned. */
 export function discardPreparedR100Presentation(world:WorldProductionMap):void {
+ discardCrystal(world.layout);
  if(world.native)discardSurface(r100SurfaceIdentity(world.native));
 }
 function yieldPreparation(signal?:AbortSignal):Promise<void>{
  return new Promise((resolve,reject)=>setTimeout(()=>signal?.aborted?reject(abortError()):resolve(),0));
 }
 export async function prepareR100Presentation(recipe:WorldProductionRecipeV3,
- options:{readonly signal?:AbortSignal;readonly world:WorldProductionMap}):Promise<PaintedMaterial>{
+ options:{readonly signal?:AbortSignal;readonly world:WorldProductionMap}):Promise<PaintedMaterial | void>{
  if(options.signal?.aborted)throw abortError();
  const key=preparationKey(recipe),native=options.world.native;
  if(!native||native.packageHash!==recipe.package.dependencyHash||native.definition.id!==recipe.nativeDefinition.id)
   throw new Error('Native preparation requires its admitted generated world');
+ if (recipe.crystalView) return prepareCrystal(native, options.world.layout, options.signal);
  const surfaceKey=r100SurfaceIdentity(native),ticket=Symbol(surfaceKey);
  preparations.set(surfaceKey,ticket);discardSurface(surfaceKey);
  let renderer:MasterSurfaceRenderer|undefined;
@@ -135,7 +138,7 @@ export interface R100WorldPresentation {
   readonly world: MasterWorld;
   readonly sourceRegions: ReadonlyMap<string,SourceRegionAssignment>;
   readonly takePaintGenome: (form:ContaminationForm,seed:number,fragmentTypeId:string)=>PreparedPaintGenome;
-  readonly createRuntime: (context: RiftDevRuntimeContext) => MasterPresentation;
+  readonly createRuntime: (context: RiftDevRuntimeContext) => import('@/scenes/rift-scene').RiftDevRuntime;
   /** Release only this scene's preparation if construction ended before handoff. */
   readonly disposeUnconsumed: () => void;
 }

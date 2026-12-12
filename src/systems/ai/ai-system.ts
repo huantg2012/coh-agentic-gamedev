@@ -162,7 +162,7 @@ export interface AISystemAPI {
     spawns: readonly EnemySpawnData[],
     occluders: OccluderGrid,
     walk: WalkGrid,
-    options?: { requireExactlyOneRewriter?: boolean; recovery?: AIRuntimeRecoveryOptions },
+    options?: { bodyOnly?: boolean; requireExactlyOneRewriter?: boolean; recovery?: AIRuntimeRecoveryOptions },
   ): void;
   update(deltaMs: number, playerPos: Readonly<Vector2>, playerIsMoving: boolean): void;
   exportRuntimeState(): AIRuntimeState;
@@ -309,7 +309,7 @@ export class AISystem implements AISystemAPI {
     spawns: readonly EnemySpawnData[],
     occluders: OccluderGrid,
     walk: WalkGrid,
-    options?: { requireExactlyOneRewriter?: boolean; recovery?: AIRuntimeRecoveryOptions },
+    options?: { bodyOnly?: boolean; requireExactlyOneRewriter?: boolean; recovery?: AIRuntimeRecoveryOptions },
   ): void {
     const recovery = options?.recovery;
     this.playerRecognitionRangeMultiplier = 1;
@@ -323,6 +323,7 @@ export class AISystem implements AISystemAPI {
     this.recoveryRandom = recovery ? new AIRuntimeRandom(recovery.runSeed) : null;
     this.pendingRuntimeRestore = null;
     this.detachPhysicsHandles();
+    this.bodyOnly = !!options?.bodyOnly;
     this.scene = scene;
     this.observedWorld = scene.physics.world;
     this.observedWorld.on('worldstep', this.onWorldStep, this);
@@ -1267,6 +1268,7 @@ export class AISystem implements AISystemAPI {
     };
   }
 
+  private bodyOnly = false;
   private spawnEnemy(spawn: EnemySpawnData, index: number, total: number): Enemy {
     const tileSize = this.walk.tileSize;
     this.scratch.x = (spawn.spawn.col + 0.5) * tileSize;
@@ -1285,7 +1287,7 @@ export class AISystem implements AISystemAPI {
     }
 
     const enemy = createEnemy(this.scene, spawn, createEnemyTypeConfig(spawn.type, spawn.form), this.scratch, {
-      depth: ENEMY_DEPTH,
+      depth: ENEMY_DEPTH, bodyOnly: this.bodyOnly,
     });
 
     // Stagger the perception phase so several enemies never raycast on the same frame.

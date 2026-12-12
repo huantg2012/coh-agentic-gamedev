@@ -1,0 +1,119 @@
+# 晶化林床第一人称验证记录
+
+2026-12-12 · COH-E312 · 当前工作树 · Chrome，独立浏览器存储
+
+## 如何试玩
+
+启动开发服 `npm run dev -- --port 3177`。用[固定种子练习](http://127.0.0.1:3177/r100-gym.html?world=crystal-fibre&grade=low&seed=156)直接进入第一人称场景。练习页只写内存。[正式游戏](http://127.0.0.1:3177/) 从净化点按 A 向左走，按 E 踏入裂隙。2026-12-12 正式新出发只进入第一人称晶化林床。低、中、重污染共用这个入口，地图种子仍随机生成。余烬脊、破膜盆地及旧版晶化林床已有的有效行程可以继续。开发服可使用[定向出发](http://127.0.0.1:3177/?rift=crystal-fibre&seed=156)指定晶化林床，主入口仍读写该站点存档。历史俯视在途局继续按存档中的配方恢复。
+
+单击场景后移动鼠标环视，也可以用方向键或右键拖动。WASD 移动。锁定后单击左键或按空格挥击，按住 E 搜取金色晶芽，在青白螺旋旁按 E 撤离。近战用水平朝向判定。
+
+## 远景失焦与污染雾（COH-E317）
+
+2026-12-12 工作树，Chrome 独立存储，低污染种子 156。入口朝前能看见两处晶芽。向后走到外缘，观察第二处晶芽怎样隐入雾里，再向前走。转向左侧晶林可观察枝梢与雾流的相对运动。
+
+| 观察位置 | 对照一 | 对照二 |
+| --- | --- | --- |
+| 入口正前方 | [改动前](artifacts/crystal-first-person/vision-before.jpg) | [改动后](artifacts/crystal-first-person/vision-after.jpg) |
+| 左侧晶林 | [改动前](artifacts/crystal-first-person/vision-trees-before.jpg) | [改动后](artifacts/crystal-first-person/vision-trees-after.jpg) |
+| 步行后同一位置 | [污染 16](artifacts/crystal-first-person/vision-low.jpg) | [污染 94](artifacts/crystal-first-person/vision-high.jpg) |
+
+前两组在暂停的独立场景中固定位置、方向与表现时间，只用于画面对照。第三组使用实际行走和模拟，在原地通过 ChaosSystem 增加 78 点污染。没有改动视野查询或已探索范围。
+
+- 启动 3177 开发服，运行 `node tools/crystal/vision-smoke.mjs`。可通过 PLAYWRIGHT_MODULE 和 CHROME_PATH 指定浏览器依赖，通过 CAPTURE_DIR 指定已有的截图目录。脚本从正式入口出发，用 S 后退、W 接近，核对第二处晶芽的可见度、模型与光晕。在一轮采样中，x 约为 67、118、153 时，可见度依次为 0、0.19、0.79，光晕不透明度为 0、0.25、0.44。高污染时视距从约 216 降至 134，第二处晶芽消失。刷新继续后位置与隐藏结果保持。
+- 续局后步行至首个空洞旁。脚本只移动表现层的测试敌人。距角色 38 个世界像素时可见。位于 (372, 716) 的支撑点处于灯光范围内，遮挡查询返回零，模型随即隐藏。模拟层未移动敌人。
+- 通过当前 WebGL 渲染器绘制周期为 4 个屏幕像素的明暗条纹，在中央读取连续 128 个像素。固定参考视距 216，距眼 35、197、350 个世界像素时，绿色通道明暗差分别约为 189、63、0.06，近处的高污染对照仍为 189。相机位置和雾纹相位会影响中远景读数。测试验证实际空间滤波，未用统一降亮度代替模糊。
+- `npm run check:crystal`、六种危险域浏览器测试、`npm run build` 和打包版随机出发测试通过。Vite 仍有大文件提示。只验证本机 Chrome，未测低配显卡的帧率与显存峰值。
+
+## 晶化怪物族（COH-E316）
+
+2026-12-12 工作树。可在[重污染种子 156](http://127.0.0.1:3177/r100-gym.html?world=crystal-fibre&grade=severe&seed=156)一次看到全部 10 种、13 个个体。打开「地形诊断」可以暂停并查看[初始分布图](artifacts/crystal-first-person/fauna-map.jpg)，点击「返回实景」继续。图中标记占空的活动区域中心，实际雾团会漂移。入口附近北侧有噬光苔，南侧有烬尘群。正式存档在下一次新出发时采用新怪物族。低档 5 个个体，中档 9 个个体，物种随种子轮换。
+
+### 近景与接触
+
+四张行动者近景来自暂停实景后移动模型的对照机位。它们用于检查关节、污染晶簇和材质。地表与雾体由程序实时生成。下表中的场景与接触图来自同一重污染实机行程，脚本把角色定位到合法支撑点，未修改生命、污染、抗性或危险判定。
+
+| 类别 | 物种近景 | 识别与行为 |
+| --- | --- | --- |
+| 人形 | [负晶行者](artifacts/crystal-first-person/fauna-Bearer.jpg) | 单眼、残颌和青绿肩晶 |
+| 人形 | [鸣骨祭司](artifacts/crystal-first-person/fauna-Choir.jpg) | 听声追击，偏侧骨扇长出浅金晶片 |
+| 动物 | [裂颌猎犬](artifacts/crystal-first-person/fauna-Hound.jpg) | 四足奔行，背晶和开合的裂颌随扑击前倾 |
+| 动物 | [织晶蛛](artifacts/crystal-first-person/fauna-Loom.jpg) | 八足交错，蓄力时抬起前足，腹部簇生橙晶 |
+
+| 类别 | 场景 | 接触与提示 | 减速 | 每秒伤害 | 每秒基础污染 |
+| --- | --- | --- | ---: | ---: | ---: |
+| 占漆 | [髓蜜囊](artifacts/crystal-first-person/fauna-Resinview.jpg) | [黏缚](artifacts/crystal-first-person/fauna-Resin.jpg) | 42% | 3 | 1.5 |
+| 占漆 | [噬光苔](artifacts/crystal-first-person/fauna-Mossview.jpg) | [孢蚀](artifacts/crystal-first-person/fauna-Moss.jpg) | 22% | 4 | 3 |
+| 占漆 | [镜血膜](artifacts/crystal-first-person/fauna-Slickview.jpg) | [割裂](artifacts/crystal-first-person/fauna-Slick.jpg) | 28% | 6 | 1 |
+| 占空 | [逆潮雾](artifacts/crystal-first-person/fauna-Brumeview.jpg) | [凝滞](artifacts/crystal-first-person/fauna-Brume.jpg) | 34% | 3 | 2 |
+| 占空 | [烬尘群](artifacts/crystal-first-person/fauna-Cinderview.jpg) | [灼肺](artifacts/crystal-first-person/fauna-Cinder.jpg) | 18% | 5 | 2.5 |
+| 占空 | [髓息母](artifacts/crystal-first-person/fauna-Veilview.jpg) | [窒息](artifacts/crystal-first-person/fauna-Veil.jpg) | 26% | 4 | 4 |
+
+HUD 列出当前生效的物种与基础数值，细线显示距离下一次伤害的剩余间隔。占漆从画面下方泛色，雾体在视野周边泛色。玩家污染抗性、无敌时间会影响实际结果。接触减速与其他移速修正相乘，合并倍率最低为 0.5。多个危险域相交时只结算减速最强的一种。
+
+### 验证范围
+
+- `npm run check:crystal` 核对 CSV 与生成物，加载四种 GLB 模型，检查关节和凹陷遮蔽。对六种接触分别验证一秒污染量、持续伤害、进出、共享计时、重叠和快照恢复。对三种雾体复查密度中心移动、半径变化与时间重放。覆盖 72 组选关，低档 156 重复生成，另含低档 3、中档 156 和重档 156。v1 原签名为 `f24e492d`。改动前 v2 低档 156 的部署与场景摘要仍为 `5bcd3cb32c880084`。
+- 使用独立 Chrome 存储，从主菜单进入净化点，经备行页选择重污染。在开发服运行 `node tools/crystal/fauna-smoke.mjs`，默认使用 3177 端口，可通过 DEV_URL 指定开发服。浏览器脚本支持通过 PLAYWRIGHT_MODULE、CHROME_PATH 指定 Playwright 模块和 Chrome 可执行文件。六次接触均核对首击伤害、污染增长、移速倍率、音频管理器中正在播放的进入音效、HUD 各项数值和脱离清除。另一次观察中，烬尘群漂离静止玩家后，减速和提示自行解除。
+- 低档 156 的实机在 (848, 400) 踏入噬光苔，完整度从 100 降至 96、92。刷新后从标题[继续](artifacts/crystal-first-person/fauna-resume.jpg)，角色位置不变，完整度仍为 92，伤害倒计时从 698 毫秒续至 567 毫秒。离开后移速修正中不再有 crystal_contact，HUD 隐藏。
+- 低档种子 2 使用脚本辅助转向，W 接近裂颌猎犬，[实际交战](artifacts/crystal-first-person/fauna-hunt.jpg)时记录到前摇和恢复，玩家完整度从 100 降至 85。用空格反击，撬棍耐久从 60 降至 57，记录到 ENM_INF_01 的命中和死亡事件。
+- `npm run build` 及打包版 `node tools/crystal/smoke.mjs` 通过。独立练习页显示 10 种、13 个个体，切换诊断图后再回实景，画面和 HUD 正常恢复。Vite 仍有大文件提示。未穷举全部种子、长期生存平衡或低配机帧率。音效测试核对实际播放状态，未进行听感终审。
+
+## 渐进林缘与立体空洞（COH-E315）
+
+2026-12-12 工作树。可用上方固定种子练习直接观察。种子 156 低污染出生时，沿正前方走向第二处金色晶芽，抬头观察近处空洞，再从左侧绕过。要看边界，可在出生后转身向林中走，直到草叶增高、雾气变浓、前进逐渐变慢。向后走即可离开。练习使用独立内存，不覆盖正式在途存档。
+
+- 正式流程实机。Chrome 独立存储，从首页经净化点和备行页出发。测试脚本调用入口并辅助转向，以 W/S 输入移动。向西越过原先 x=72 的林缘后，向外速度从约 79 降到 52、19、9，最后降到每秒约 1 个世界像素。松键时[林缘位置](artifacts/crystal-first-person/space-edge.jpg)为 (30.76, 665.80)。刷新页面、从标题[继续](artifacts/crystal-first-person/space-resume.jpg)，位置和朝向一致。按 S 退回，速度回到约 79，转身向前走到[空洞近处](artifacts/crystal-first-person/space-walk.jpg)。
+- 另一次低污染 156 从 (148, 652) 出发，脚本按实际身体支撑查询路线，用 W 行走，绕过首处空洞北侧，经 (364, 588) 前往[退路](artifacts/crystal-first-person/space-exit.jpg)。进入 (1084, 476) 周围 48 像素的触发范围，完整度为 100，按 E 得到[撤离成功](artifacts/crystal-first-person/space-extracted.jpg)。此趟没有搜取物品。
+- 固定机位。主入口生成同一地图后暂停模拟，移动调试相机，核对[正面](artifacts/crystal-first-person/space-near.jpg)、[侧面](artifacts/crystal-first-person/space-side.jpg)和[高处俯看](artifacts/crystal-first-person/space-above.jpg)的同一空洞。头顶暗区与下方体积之间可见天空，碎片前后遮挡随角度变化。高处机位仅供检查，游戏角色不具备飞行能力。
+- `npm run check:crystal` 覆盖 72 个选关组合。低污染 156 重复生成，低污染 3 和中、重污染 156 分别生成。每例用 20 × 20 身体逐段扫掠验证核心区到撤离点的可达性，检查空洞边线、遮挡、不可通行、水平双向及自上而下的三维射线命中。低档两张图各有 6 处，中档 10 处，重档 14 处。低档 156 比 v1 增加 5096 个地面格，原有物品、敌人、撤离点和内部空洞保持原位。改动前保存的 v1 低档 156 地图校验值为 `f24e492d`，按旧协议重放一致。
+- 开发服固定种子 156 练习页的低、中、重污染三档均进入第一人称，切换总览后正常隐藏三维场景。本机这次记录的生成时间依次为 5.69、8.52、28.13 秒。同时运行了其他验证，耗时仅供参考。
+- `npm run build` 和 `tools/crystal/smoke.mjs` 通过。打包版用随机种子从主菜单进入净化点，步行到入口，在备行界面出发后确认 WebGL 有效，锁定鼠标再打开行装，指针正常释放。Vite 仍提示部分打包文件超过 500 kB。抽样不覆盖全部种子、低配帧率和整局平衡。
+
+## 林床和人形近景重制（COH-E314）
+
+玩家看到的青绿细脉从地表延伸到污染体表面。晶片与垂丝在一侧集中生长，保留另一侧被覆盖的颌骨或眼窝。提灯照近时，矿化外壳、深缝和潮湿纤维分别响应光线。两种模型在 Blender 中按静止姿势独立烘焙凹陷处的遮蔽，每个顶点采样 28 条射线。关节运动时表面纹理随各自部位移动。攻击阶段的暖色光晕、受击和控制反馈仍读取战斗状态。
+
+- 低污染种子 156 的[出发实机](artifacts/crystal-first-person/fibre-entry-156.jpg)与[近战实机](artifacts/crystal-first-person/fibre-encounter-156.jpg)。下方 E312 的同种子旧画面可作对照。
+- 低污染种子 3 的[出发实机](artifacts/crystal-first-person/fibre-landscape.jpg)与[近战实机](artifacts/crystal-first-person/fibre-combat.jpg)。两局均从开发服主菜单进入，使用脚本辅助寻路和转向，按 W 和空格交战，均受击两次、击杀一名改写者，余 70 完整度、56 耐久。未修改角色位置、伤害或血量。
+- [渗透体](artifacts/crystal-first-person/fibre-bearer-preview.jpg)与[听觉改写者](artifacts/crystal-first-person/fibre-choir-preview.jpg)是调试阶段固定机位的材质预览，使用暂停后的渲染对象摆位，单独用于检查轮廓与表面。最终版本进一步降低了拾取物亮度，调整了地平线和裂缝发光。
+- 新模型为 36156 和 51962 个三角形，合计约 2.1 MiB。测试检查了所有网格的遮蔽值域和明暗分布。新增林间细枝使用单独的随机数序列，相关指纹包含装饰物的变换矩阵，不能直接与旧版指纹对比。低配帧率、全种子和人工视觉验收待核实。
+- 本轮 `npm run build` 与 `npm run check:crystal` 均通过。种子 156 低污染两次指纹均为 37ec47477310dc32，中污染为 42218b397df3768f，重污染为 15d0576cd9a07780。改用低污染种子 3 后为 3bd4bdeafdef47d4。
+
+## 唯一出发世界（COH-E313）
+
+正式新出发的三档均只选晶化林床。选关策略测试分别使用空历史和滚动历史，各抽取 32768 次，都只有晶化林床。专项检查还覆盖 3 档、6 个种子、4 种满历史，共 72 次正式出发配方，均保留请求种子、污染档位和第一人称版本。开发服和本次打包版均从首页进入，不带查询参数，以独立浏览器存储从净化点步行到入口，成功以随机种子进入第一人称，验证指针锁定、行装与解锁。未修改旧存档的准入判定。
+
+## 打包版入口
+
+在 Vite 预览服务中打开生产构建，使用独立浏览器存储。按 Enter，从净化点出生处按住 A 向左走，出现「踏入裂隙」时按 E。选择低污染、整理行装、出发。测试只在这次出发时把随机数固定为 3，游戏使用正式选关逻辑选择晶化林床。已确认[打包版场景](artifacts/crystal-first-person/production.jpg)与开发服 156 的地形、搜取位置不同。角色停在原地会被接近的敌人击倒，结算带回 0。
+
+构建后运行 `node tools/crystal/smoke.mjs` 可用随机种子验证入场、指针和行装。运行 `node tools/crystal/smoke.mjs --defeat` 可以复测主菜单、步行入场、WebGL 上下文、锁定鼠标、打开行装和解锁、阵亡及按 R 归返。本次通过。脚本用 Vite 临时启动本地预览并在结束时关闭。需要 Playwright 与 Chromium。若使用外部安装，可用环境变量 PLAYWRIGHT_MODULE 指向 Playwright 模块入口，用 CHROME_PATH 指向浏览器可执行文件。CRYSTAL_SCREENSHOT 可指定截图路径。
+
+## 开发服正式流程的受控实测
+
+Playwright 在新浏览器上下文打开主菜单，按 Enter 到净化点，调用该场景自身的 enterRift 打开准备界面。选择低污染，点击「整理行装」和「踏入裂隙」。没有跳过生成、加载、碰撞、伤害或结算。模拟路线读取地图碰撞与目标位置，向视角控制器输入转角，再按 W、空格和 E。没有传送、修改生命、派发击杀或直接发放奖励。
+
+- 单击锁定后，鼠标横纵移动能改变朝向与俯仰，下一次单击进入攻击起手。一次独立试跑中搜到 1 薪柴后被击倒，结算带回 0，按 R 回到净化点。
+- 低污染 156 前进搜取 1 薪柴，转动视角、暂停、刷新页面、从标题继续。恢复的水平角、俯仰角、位置和薪柴与刷新前相同。
+- 接近听觉改写者，三次有效挥击，撬棍耐久从 60 变为 57，完整度剩余 85。抵达退路后按 E，结算带回 1 薪柴，击杀 1。按 R 返回净化点，三维画布已移除。
+- 最后一次复测中，刷新前后位置均为 (188.68, 652)，水平角 −0.5520，俯仰角 −0.4393。受击两次后，完整度为 70，耐久为 56，63 秒撤离，仍带回 1 薪柴、击杀 1。按 R 后只有净化点场景处于活动状态，三维画布数量为 0，指针已释放。以下四张图取自这次复测。
+- [出发](artifacts/crystal-first-person/entry.jpg) · [近战](artifacts/crystal-first-person/encounter.jpg) · [退路](artifacts/crystal-first-person/beacon.jpg) · [撤离结算](artifacts/crystal-first-person/result.jpg)
+
+## 第一版生成和渲染（E312，以下为重制前记录）
+
+训练页的三次浏览器测试均请求并取得种子 156。三档均显示 WebGL 画面，切换到地形总览时画布隐藏。下表的耗时取自页面诊断，测试期间另有构建和回归任务并行运行，不能当作独占性能基准。
+
+| 污染档 | 薪柴 | 污染物 | 地面敌人 | 准备秒数 |
+| --- | ---: | ---: | ---: | ---: |
+| 低 | 13 | 4 | 2 | 13.41 |
+| 中 | 10 | 6 | 3 | 17.16 |
+| 重 | 9 | 7 | 4 | 44.27 |
+
+- `npm run check:crystal` 通过。Blender 导出的两个模型分别有 3620 和 4798 个三角形。低档 156 两次指纹同为 fc67e0b3b25b7c30，改为种子 3 后为 4c7e96f21271f7e6。中、重档为 b88631f68d95da35、1f890f2fc2f8ffb2。另验配方隔离、关节、菌群及目标清单。
+- `npm run check:crowbar-combat` 和 `npm run build` 通过，构建仍提示有较大的脚本分块。
+- 旧表现路径的 `tools/enemy-world-pilot/check-runtime.ts` 通过，覆盖旧版地面、菌群和占空体以及视野与光照。
+- 全世界目录检查在未开放的 ash-strata 低档失败。用改动前 HEAD 的源码独立运行也在此处失败，未改动该世界。
+- 功能索引已刷新，共 54 项功能、313 条证据。基线指上次核对过的文件版本。npm run state:check 返回 2，与基线不一致的登记来源由 1733 增至 1759，新增 26 条均为本轮涉及的来源。另有 6 个未归属的旧工具，与改动前一致。本次未重置全库基线。
+
+这些测试未覆盖玩家自主寻路、全种子、所有装备、长期难度、低配性能或人工视觉验收。中、重档只验证了生成与入场。

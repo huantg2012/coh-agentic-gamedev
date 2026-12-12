@@ -43,7 +43,9 @@ export interface WorldProductionRecipeV3 extends Omit<WorldProductionRecipeV1, '
   readonly nativeAuto?: import('./native-auto-types').NativeAutoRuntimeInput;
   readonly automaticSupplyPolicy?: import('./automatic-supply-policy').R100AutomaticSupplyPolicy;
   readonly surfacePixelBudget?: 8388608;
-  /** Independent visual receipt: does not rewrite map layout or combat forms. */
+  /** Frozen first-person generation. v1 retains original support, v2 expands the forest margin. */
+  readonly crystalFamily?: readonly import('./crystal-fauna').Species[];
+  readonly crystalView?: 'first-person-v1' | 'first-person-v2';
   readonly enemyAppearance?: import('./enemy-appearance-contract').EnemyAppearanceContract;
   readonly enemyMaterialVersion?: 1;
   readonly enemyMaterial?: import('@/entities/form-renderers/d/world-adaptation').EnemyWorldAdaptation;

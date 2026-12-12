@@ -1,0 +1,71 @@
+import type { GeneratedRiftLayout } from '@/generation/types';
+import { hydrateR100MasterWorld, type R100NativeWorldData } from '@/generation/world-study/r100-native-data';
+import { createContaminantSourceRegions } from '@/generation/contaminant-source-regions';
+import { TileGrid } from '../tile-grid';
+import { createRiftHostManifest } from '../rift-host-manifest';
+import { installR100PreparedGameplay, r100NativePreparationIdentity } from '../r100-world/prepared-gameplay';
+import { selectMasterSourceCells } from '../r100-world/source-cells';
+import type { R100WorldPresentation } from '../r100-world-presentation';
+
+const ready = new WeakMap<GeneratedRiftLayout, R100WorldPresentation>();
+
+export function discardCrystal(layout: GeneratedRiftLayout) {
+  ready.get(layout)?.disposeUnconsumed();
+}
+
+export async function prepareCrystal(native: R100NativeWorldData, layout: GeneratedRiftLayout, signal?: AbortSignal) {
+  const { CrystalRuntime, loadRemnants } = await import('./runtime');
+  signal?.throwIfAborted();
+  const models = await loadRemnants(signal);
+  signal?.throwIfAborted();
+  discardCrystal(layout);
+  const world = hydrateR100MasterWorld(native, layout);
+  const sourceCells = selectMasterSourceCells(world);
+  const sourceRegions = createContaminantSourceRegions({
+    grid: new TileGrid(layout.tileMap),
+    spawn: layout.spawnPoint,
+    nodes: [...layout.kindlingNodes, ...layout.contaminantNodes],
+    seed: layout.seed,
+  });
+  const release = installR100PreparedGameplay(layout, native, {
+    identity: r100NativePreparationIdentity(native),
+    sourceCells,
+    sourceRegions,
+    hostManifest: createRiftHostManifest(layout, native.hostTileMap, undefined, true),
+  });
+  function detach() {
+    signal?.removeEventListener('abort', cancel);
+    ready.delete(layout);
+  }
+  function cancel() {
+    if (ready.get(layout) !== presentation) return;
+    detach();
+    release();
+  }
+  const presentation: R100WorldPresentation = {
+    world,
+    sourceRegions,
+    disposeUnconsumed: cancel,
+    takePaintGenome() {
+      throw new Error('Crystal colonies use spatial contact, not pixel masks');
+    },
+    createRuntime(context) {
+      if (ready.get(layout) !== presentation || context.layout !== layout) throw new Error('Stale crystal layout');
+      detach();
+      try {
+        return new CrystalRuntime(context, world, sourceCells, models);
+      } catch (error) {
+        release();
+        throw error;
+      }
+    },
+  };
+  ready.set(layout, presentation);
+  signal?.addEventListener('abort', cancel, { once: true });
+}
+
+export function crystalPresentation(layout: GeneratedRiftLayout) {
+  const presentation = ready.get(layout);
+  if (!presentation) throw new Error('Crystal layout was not prepared');
+  return presentation;
+}

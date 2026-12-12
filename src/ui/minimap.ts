@@ -180,9 +180,9 @@ export class Minimap {
   /**
    * Draw the local circular window. `deltaMs` only drives the abyss reveal countdown
    * (Slice 5 T1); fog-of-war itself is not time-based. Facing comes from the scene
-   * (`Player.getFacing4()`); last facing is kept by the player when standing still.
+   * (`Player.getFacing4()` or first-person yaw); last facing is kept by the player when standing still.
    */
-  update(playerWorldPos: Vector2, facing: Facing4, deltaMs = 0): void {
+  update(playerWorldPos: Vector2, facing: Facing4 | number, deltaMs = 0): void {
     if (this.abyssRemainingMs > 0) {
       this.abyssRemainingMs -= deltaMs;
       if (this.abyssRemainingMs <= 0) {
@@ -291,7 +291,7 @@ export class Minimap {
     this.ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
   }
 
-  private drawFrame(originTileX: number, originTileY: number, facing: Facing4): void {
+  private drawFrame(originTileX: number, originTileY: number, facing: Facing4 | number): void {
     const ctx = this.ctx;
     const scale = MINIMAP_SCALE * this.tileSize / DISPLAY_TILE_SIZE;
     const windowTiles = WINDOW_TILES * DISPLAY_TILE_SIZE / this.tileSize;
@@ -343,11 +343,25 @@ export class Minimap {
     return { cx, cy };
   }
 
-  private drawPlayerCross(facing: Facing4): void {
+  private drawPlayerCross(facing: Facing4 | number): void {
     const ctx = this.ctx;
     const cx = CLIP_CX;
     const cy = CLIP_CY;
     ctx.fillStyle = PLAYER_COLOR;
+    if (typeof facing === 'number') {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(facing);
+      ctx.beginPath();
+      ctx.moveTo(6, 0); ctx.lineTo(-3, -3); ctx.lineTo(-1, 0); ctx.lineTo(-3, 3);
+      ctx.closePath();
+      ctx.strokeStyle = '#151b2a';
+      ctx.stroke();
+      ctx.fillStyle = '#fff1bc';
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
     ctx.fillRect(cx - 2, cy, 5, 2);
     ctx.fillRect(cx, cy - 2, 2, 5);
     if (facing === 'up') ctx.fillRect(cx, cy - 4, 2, 2);
@@ -380,7 +394,7 @@ export class Minimap {
     ctx.globalAlpha = 1;
   }
 
-  private drawMarks(originTileX: number, originTileY: number, facing: Facing4): void {
+  private drawMarks(originTileX: number, originTileY: number, facing: Facing4 | number): void {
     if (this.abyssRemainingMs > 0) {
       const alpha = this.abyssDotAlpha();
       if (alpha > 0) {

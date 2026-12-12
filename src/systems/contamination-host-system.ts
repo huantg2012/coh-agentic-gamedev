@@ -2,6 +2,7 @@ import { checkpointChecksum } from '@/types/rift-checkpoint';
 import { runtimeRecord, runtimeNumber, runtimeInteger, runtimeVector } from './ai/runtime-validation';
 import type { ActivityRuntimeState, ReverseActivityRuntimeState } from './ai/activity-state';
 import type { HazardControlRuntimeState } from './environment-hazard-control';
+import { CrystalExposure, validExposure, type ExposureState } from './crystal/exposure';
 import { findTerrainSafeVolumeSeat, isMaterialVolume } from '@/generation/terrain-safe-volume-seat';
 import { createVolumePresenceFrame, updateVolumePresenceFrame, isVolumeDangerousAt, sampleVolumeDensity, type VolumePresenceFrame } from './volume-presence';
 import { doorwayWallSeats } from '@/generation/wall-host-placement';
@@ -146,6 +147,7 @@ interface YiHost extends HostBase {
 }
 
 export interface HostSystemOptions {
+  readonly crystalExposure?: CrystalExposure;
   /**
    * Default false. `RiftScene` and the lexicon lesson pass `{ liveMotion: true }`.
    * The map lesson omits this so still-frame ticks stay in use.
@@ -212,6 +214,7 @@ export interface HostVisualPin {
 export type HostVisualSignal = 'idle' | 'strike' | 'inflated' | 'awake';
 
 export interface HostRuntimeState {
+  crystalExposure?: ExposureState;
   version: 1;
   signature: string;
   lastPlayerTile: { col: number; row: number };
@@ -263,6 +266,7 @@ export function validateHostRuntimeSnapshot(value: unknown, draw: SortieDraw): v
         || !new ReverseActivityClock().validateRuntimeState(row.reverseActivity)) return false;
     } else return false; // Production has no wall hosts; legacy gym worlds retain their own adapter.
   }
+  if (value.crystalExposure !== undefined && !validExposure(value.crystalExposure, ids)) return false;
   return value.controls.every(row => Array.isArray(row) && row.length === 2 && ids.has(row[0]) && EnvironmentHazardControl.validateRuntimeState(row[1]))
     && new Set(value.controls.map(row => row[0])).size === value.controls.length
     && value.flashes.every(row => Array.isArray(row) && row.length === 2 && ids.has(row[0]) && runtimeNumber(row[1], 0, 80));
@@ -278,6 +282,10 @@ export class ContaminationHostSystem {
   private readonly hazardControls = new Map<string, EnvironmentHazardControl>();
   private controlProtectionEnabled = false;
   private volumeSight = 1;
+  private exposure?: CrystalExposure;
+  getCrystalExposure() { return this.exposure; }
+  private readonly contactDamage = (id: string, amount: number) => this.combat?.applyHazardHit(id, amount);
+  private readonly contactPollution = (amount: number) => this.chaos?.addChaos('crystal_contact', amount);
   private lastPlayerTile = { col: -1, row: -1 };
   private lastDraw: SortieDraw | null = null;
   private scene: Phaser.Scene | null = null;
@@ -304,7 +312,7 @@ export class ContaminationHostSystem {
    */
   /** Host clocks, damaged nuclei and temporary controls belong to the same frame as actors. */
   exportRuntimeState(): HostRuntimeState {
-    return { version: 1, signature: checkpointChecksum(this.lastDraw), lastPlayerTile: { ...this.lastPlayerTile }, volumeSight: this.volumeSight,
+    return { version: 1, ...(this.exposure ? { crystalExposure: this.exposure.export() } : {}), signature: checkpointChecksum(this.lastDraw), lastPlayerTile: { ...this.lastPlayerTile }, volumeSight: this.volumeSight,
       hosts: this.hosts.map(host => ({ id: host.id, kind: host.kind,
         state: Object.fromEntries(HOST_RUNTIME_KEYS[host.kind].map(key => [key, structuredClone((host as unknown as Record<string, unknown>)[key])])),
         activity: host.activity.exportRuntimeState(), ...(host.kind === 'ding' ? { reverseActivity: host.reverseActivity.exportRuntimeState() } : {}),
@@ -325,6 +333,7 @@ export class ContaminationHostSystem {
         && (host.kind !== 'ding' || host.reverseActivity.validateRuntimeState(row.reverseActivity));
     })) return false;
     const ids = new Set(this.hosts.map(host => host.id));
+    if (this.exposure ? !validExposure(value.crystalExposure, ids) : value.crystalExposure !== undefined) return false;
     return value.controls.every(row => Array.isArray(row) && row.length === 2 && ids.has(row[0]) && EnvironmentHazardControl.validateRuntimeState(row[1]))
       && new Set(value.controls.map(row => row[0])).size === value.controls.length
       && value.flashes.every(row => Array.isArray(row) && row.length === 2 && ids.has(row[0]) && runtimeNumber(row[1], 0, 80));
@@ -332,6 +341,7 @@ export class ContaminationHostSystem {
 
   restoreRuntimeState(value: unknown): void {
     if (!this.validateRuntimeState(value)) throw new Error('Invalid contamination host state');
+    if (value.crystalExposure) this.exposure?.restore(value.crystalExposure);
     this.lastPlayerTile = { ...value.lastPlayerTile }; this.volumeSight = value.volumeSight;
     for (let index = 0; index < value.hosts.length; index++) {
       const row = value.hosts[index]!, host = this.hosts[index]!;
@@ -340,6 +350,9 @@ export class ContaminationHostSystem {
       if (!host.alive) { host.gfx.clear(); host.marks?.clear(); if (host.kind === 'yi') host.telegraph.clear(); }
     }
     this.hazardControls.clear(); for (const [id, state] of value.controls) { const control = new EnvironmentHazardControl(); control.setControlProtectionEnabled(this.controlProtectionEnabled); control.restoreRuntimeState(state); this.hazardControls.set(id, control); }
+    if (this.exposure) for (const host of this.hosts) {
+      if (host.kind === 'ding') this.refreshVolumePresence(host, host.elapsedMs, this.volumeActive(host));
+    }
     this.coreFlashMs.clear(); for (const [id, remaining] of value.flashes) this.coreFlashMs.set(id, remaining);
   }
 
@@ -362,6 +375,7 @@ export class ContaminationHostSystem {
     combat?.registerMeleeTargets(this);
     this.chaos = chaos;
     this.getVisibility = getVisibilityAt;
+    this.exposure = options?.crystalExposure;
     this.liveMotion = options?.liveMotion === true;
     this.hearingPolicy = options?.hearingPolicy;
     this.occluders = options?.occluders ?? new TileGrid(layout.tileMap);
@@ -397,6 +411,7 @@ export class ContaminationHostSystem {
     }
     this.hosts = [];
     this.combat?.unregisterMeleeTargets(this);
+    this.exposure = undefined;
     this.combat = null;
     this.chaos = null;
     this.getVisibility = null;
@@ -668,6 +683,18 @@ export class ContaminationHostSystem {
     return undefined;
   }
 
+  /** Exact live contact tiles, including lost nuclei and clipped margins. */
+  getColonyTiles(id: string) {
+    const host = this.hosts.find(h => h.alive && h.id === id);
+    if (host?.kind !== 'bing') return [];
+    const tiles = [];
+    for (const key of this.paintFloors.get(id) ?? []) {
+      const [col, row] = key.split(',').map(Number) as [number, number];
+      if (this.bingOnPaint(host, col, row)) tiles.push({ x: (col + .5) * TILE, y: (row + .5) * TILE });
+    }
+    return tiles;
+  }
+
   getVisualSignal(hostId: string): HostVisualSignal {
     const host = this.hosts.find((h) => h.id === hostId && h.alive);
     if (!host) return 'idle';
@@ -711,11 +738,11 @@ export class ContaminationHostSystem {
     if (!host.presence) return;
     updateVolumePresenceFrame(host.presence, { substrate: host.form.substrate, coverage: host.form.coverage,
       elapsedMs, phaseElapsedMs: host.previewTimeMs ?? host.phaseElapsedMs,
-      rect: host.live, active, isWalkableFloor: this.volumeFloorAllowed });
+      rect: host.live, active, crystal: !!this.exposure, isWalkableFloor: this.volumeFloorAllowed });
     const control = this.hazardControls.get(host.id);
     if (control) {
       control.observeVolumePhase(host.presence.phase);
-      if (control.suppressed) host.presence.hazardActive = false;
+      if (control.suppressed || (this.exposure && control.delayRemainingMs > 0)) host.presence.hazardActive = false;
     }
     if (host.presence.hasPresence) { host.core.x = host.presence.coreX; host.core.y = host.presence.coreY; }
   }
@@ -837,6 +864,7 @@ export class ContaminationHostSystem {
       else if (host.kind === 'bing') this.tickBing(host, col, row, dtMs);
       else this.tickDing(host, col, row, playerPos, dtMs);
     }
+    this.exposure?.tick(dtMs, this.contactDamage, this.contactPollution);
     this.lastPlayerTile = { col, row };
   }
 
@@ -1133,7 +1161,9 @@ export class ContaminationHostSystem {
     control?.observePaintInflation(inflated);
     const stepped = col !== this.lastPlayerTile.col || row !== this.lastPlayerTile.row;
     const channel = resolveContactChannel(host.form.portfolio, host.form.lexemes.contact);
-    if (channel === 'step_chaos' && stepped && !control?.suppressed) {
+    if (this.exposure) {
+      if (!control?.suppressed && this.bingOnPaint(host,col,row)) this.exposure.contact(host.id);
+    } else if (channel === 'step_chaos' && stepped && !control?.suppressed) {
       if (this.bingOnPaint(host, col, row)) {
         const amount = inflated ? C.PAINT_STEP_CHAOS_INFLATED : C.PAINT_STEP_CHAOS_REST;
         this.chaos?.addChaos('paint_step', amount);
@@ -1246,7 +1276,9 @@ export class ContaminationHostSystem {
     const active = this.volumeActive(host);
     this.refreshVolumePresence(host, host.previewTimeMs ?? host.elapsedMs, active);
     const inside = host.presence ? isVolumeDangerousAt(host.presence, playerPos.x, playerPos.y) : pointInRect(playerPos, host.live);
-    if (channel === 'volume_chaos_sight' && inside && active) {
+    if (this.exposure) {
+      if (inside && active) this.exposure.contact(host.id);
+    } else if (channel === 'volume_chaos_sight' && inside && active) {
       this.volumeSight = C.VOLUME_SIGHT_MULT;
       this.chaos?.addChaos('volume_field', C.VOLUME_CHAOS_PER_SEC * (dtMs / 1000));
     }

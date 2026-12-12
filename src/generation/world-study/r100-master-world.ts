@@ -39,6 +39,8 @@ export interface MasterDefinition {
   readonly authoredErosion?: true;
 }
 export interface MasterWorld {
+  readonly crystalPopulation?: import('./crystal-fauna').CrystalPopulation;
+  readonly crystalSpace?: import('./crystal-space').CrystalSpace;
   /** New packages opt into current presentation; absence preserves frozen r4. */
   readonly algorithmRevision?: 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
   /** Explicit budget frozen with the larger directly constructed r13 worlds. */

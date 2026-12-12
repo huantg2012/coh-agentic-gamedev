@@ -6,7 +6,7 @@ import { saveManager } from '@/managers/save-manager';
 import { audioManager } from '@/managers/audio-manager';
 import { beginNewExpedition } from '@/managers/session';
 import { bindDomUiRootToGame } from '@/ui/dom/panel-styles';
-import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100AutomaticRecipe } from '@/generation/world-study/r100-package';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
 import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
 import { prepareR100Presentation } from '@/systems/r100-world-presentation';
@@ -188,7 +188,7 @@ function initialize(): void {
   }
   async function build(): Promise<void> {
     try {
-      const recipe=createR100ProductionRecipe(selected,selected==='crystal-fibre'?156:82,'medium');
+      const recipe=createR100AutomaticRecipe(selected,selected==='crystal-fibre'?156:82,'medium');
       const client=new RiftGenerationClient();
       const wire=await client.generate({kind:'departure',generation:recipe},controller.signal);
       const result=hydrateRiftGeneration(wire);

@@ -48,12 +48,17 @@ export function r100WorldNeighborDistance(a: R100SelectionDescriptor, b: R100Sel
     + relativeDifference(a.meanHeight, b.meanHeight) + relativeDifference(a.aspectRatio, b.aspectRatio)) / 7;
 }
 
+/** New departures have a separate gate. Disabling a catalog row would also abandon live saves. */
+export function isR100DepartureWorld(world: R100NativeWorldEntry): boolean {
+  return world.enabled && (!policy.departureWorld || world.id === policy.departureWorld);
+}
+
 export function r100WorldSelectionWeights(
   history: RiftWorldHistory = emptyRiftWorldHistory(),
   catalog: readonly R100NativeWorldEntry[] = R100_NATIVE_WORLDS,
 ): readonly R100WorldSelectionWeight[] {
   if (!validRiftWorldHistory(history)) throw new Error('Invalid recent world history');
-  const choices = catalog.filter(world => world.enabled).slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const choices = catalog.filter(isR100DepartureWorld).slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   if (!choices.length) throw new Error('No admitted native world is enabled');
   if (new Set(choices.map(world => world.id)).size !== choices.length) throw new Error('Duplicate native world identity');
   const descriptors = new Map(catalog.map(world => [world.id, describeR100World(world)]));
@@ -75,7 +80,7 @@ export function r100WorldSelectionWeights(
 }
 
 /** Same history and seed give the same result, regardless of CSV row order.
- * Every enabled identity retains positive probability. No retries/redraws. */
+ * Every eligible departure identity retains positive probability. No retries/redraws. */
 export function selectR100WorldId(
   seed: number, history: RiftWorldHistory = emptyRiftWorldHistory(),
   catalog: readonly R100NativeWorldEntry[] = R100_NATIVE_WORLDS,

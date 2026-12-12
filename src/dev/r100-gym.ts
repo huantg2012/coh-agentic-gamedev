@@ -1,5 +1,6 @@
 import { prepareLastLightPlayerAssets } from '@/entities/player-last-light-presentation';
 /** Catalog inspection uses the formal v3 worker and RiftScene in memory storage. */
+import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { BUILD_LAB_LOADOUTS } from '@/generated/build-lab-data';
 import { createR100ProductionRecipe, createR100NativeSpatialDevelopmentRecipe } from '@/generation/world-study/r100-package';
@@ -57,8 +58,12 @@ function initialize(): void {
   function stopScan(): void { scan = false; el('scan').textContent = '巡检全部世界 × 三级'; }
   function syncView(): void {
     el('game-container').classList.toggle('concealed', overview);
+    const crystal = document.querySelector<HTMLElement>('[data-crystal]');
+    if (crystal) crystal.hidden = overview;
+    const hud = document.getElementById('dom-ui-root');
+    if (hud) hud.hidden = overview;
     el('map').hidden = !overview;
-    el('mode').textContent = overview ? 'GEOMETRY / 地形诊断，非美术画面' : 'NORMAL PLAY / 正常游玩';
+    el('mode').textContent = overview ? (map?.native?.crystalPopulation ? '地形诊断 · 怪物初始分布' : 'GEOMETRY / 地形诊断，非美术画面') : 'NORMAL PLAY / 正常游玩';
     el('overview').textContent = overview ? '返回实景' : '地形诊断';
     if (overview) { runtime.pause(); drawMap(); }
     else { if (runtime.getState().paused) runtime.togglePause(); el('game-container').focus({ preventScroll: true }); }
@@ -85,6 +90,37 @@ function initialize(): void {
     ctx.fillStyle = '#e5e5cf'; ctx.fillRect(map.layout.spawnPoint.x - 5, map.layout.spawnPoint.y - 5, 10, 10);
     const exit = map.layout.extractionPoint.position;
     ctx.strokeStyle = '#a1c7c2'; ctx.strokeRect(exit.x - 7, exit.y - 7, 14, 14);
+    const population = map.native?.crystalPopulation;
+    if (!population || !map.native) return;
+    const pins = map.layout.contaminationPins, unit = map.native.hostTileMap.tileSize;
+    ctx.font = 'bold 23px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#050909';
+    for (const [text, pos] of [['入口', map.layout.spawnPoint], ['退路', exit]] as const) {
+      ctx.strokeText(text, pos.x, pos.y - 14);
+      ctx.fillStyle = '#f0e8c5';
+      ctx.fillText(text, pos.x, pos.y - 14);
+    }
+    const label = (id: string, x: number, y: number) => {
+      const species = population[id];
+      if (!species) return;
+      ctx.fillStyle = '#' + species.crystal;
+      ctx.beginPath();
+      ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fill();
+      const cx = Math.max(65, Math.min(canvas.width - 65, x)), cy = y < 46 ? y + 36 : y - 14;
+      ctx.strokeText(species.name, cx, cy);
+      ctx.fillText(species.name, cx, cy);
+    };
+    for (const { id, spawn } of map.layout.enemySpawns)
+      label(id, (spawn.col + .5) * grid.tileSize, (spawn.row + .5) * grid.tileSize);
+    pins.paintFloors.forEach((p, i) => label(`ENM_BING_${String(i + 1).padStart(2, '0')}`,
+      (p.floorCol + .5) * unit, (p.floorRow + .5) * unit));
+    pins.corridorAabbs.forEach((p, i) => label(`ENM_DING_${String(i + 1).padStart(2, '0')}`,
+      (p.minCol + p.maxCol + 1) * unit / 2, (p.minRow + p.maxRow + 1) * unit / 2));
   }
   async function build(): Promise<void> {
     if (!ready) return; // Boot owns initial assets; the latest selected controls are read on ready.
@@ -105,9 +141,11 @@ function initialize(): void {
       map = result.world; recipe = frozen; generatedMs = performance.now() - start;
       const entry = R100_NATIVE_WORLDS.find(row => row.id === world.value)!;
       el('map-title').textContent = `${entry.label} · ${frozen.gradeDefinition.label}`;
-      el('qualification').textContent = playerModelA ? 'DEV · A 角色空手模型审阅 · 独立内存存档' : nativeDevelopment ? 'DEV r12 · 未准入正常游戏' : entry.enabled ? '正式随机池' : '候选 · 尚未进入随机池';
+      el('qualification').textContent = playerModelA ? 'DEV · A 角色空手模型审阅 · 独立内存存档' : nativeDevelopment ? 'DEV r12 · 未准入正常游戏' : isR100DepartureWorld(entry) ? '正式出发' : entry.enabled ? '仅供练习和旧局继续' : '候选 · 尚未进入随机池';
       for (const button of catalogButtons) button.setAttribute('aria-current', String(button.dataset.world === world.value));
-      el('metrics').textContent = `请求 ${frozen.requestedSeed} → 实际 ${map.layout.seed} · ${map.layout.kindlingNodes.length} 薪柴 / ${map.layout.contaminantNodes.length} 污染物 / ${map.layout.enemySpawns.length} 敌人 · ${(generatedMs / 1000).toFixed(2)} 秒`;
+      const fauna = Object.values(map.native?.crystalPopulation ?? {});
+      const count = fauna.length ? `${new Set(fauna.map(row => row.id)).size} 种怪物，共 ${fauna.length} 个体` : `${map.layout.enemySpawns.length} 敌人`;
+      el('metrics').textContent = `请求 ${frozen.requestedSeed} → 实际 ${map.layout.seed} · ${map.layout.kindlingNodes.length} 薪柴 / ${map.layout.contaminantNodes.length} 污染物 / ${count} · ${(generatedMs / 1000).toFixed(2)} 秒`;
       runtime.start(map, loadout.value, { productionRecipe: frozen, pollutionGrade: frozen.nativeDefinition.grade,
         ...(playerModelAssets ? { playerModel: 'last-light-a', playerModelAssets } : {}) });
       el('waiting').hidden = true; el<HTMLButtonElement>('export').disabled = false; syncView();
