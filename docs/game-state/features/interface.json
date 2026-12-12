@@ -683,7 +683,7 @@
     "id": "COH-F037",
     "title": "暂停、记录菜单与失焦保护",
     "domain": "interface",
-    "summary": "暂停与记录共用居中操作列表，确认页单列损失说明，默认保留进度。 手动Esc按场景显示记录/继续或明确放弃本趟；净化点失焦不显式暂停，Rift失焦或隐藏统一暂停并打开系统菜单，回焦仍需明确继续。建场与保存失败保留待处理暂停。 2026-10-20出发preparation模式从普通记录菜单分离，单取消，真实阶段自语与环境渲染接管；关闭和销毁释放视觉监听。",
+    "summary": "净化点和晶化林床暂停时都可更改场景分辨率，Esc 逐级返回。暂停与记录共用居中操作列表，确认页单列损失说明，默认保留进度。 手动Esc按场景显示记录/继续或明确放弃本趟；净化点失焦不显式暂停，Rift失焦或隐藏统一暂停并打开系统菜单，回焦仍需明确继续。建场与保存失败保留待处理暂停。 2026-10-20出发preparation模式从普通记录菜单分离，单取消，真实阶段自语与环境渲染接管；关闭和销毁释放视觉监听。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
@@ -757,6 +757,18 @@
       {
         "path": "src/ui/dom/panel-styles.ts",
         "role": "code"
+      },
+      {
+        "path": "src/ui/dom/display-menu.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/render/display-settings.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-game-display.mjs",
+        "role": "test"
       }
     ],
     "dependsOn": [
@@ -770,7 +782,8 @@
       "COH-E-HIST-CYCLE",
       "COH-E258",
       "COH-E281",
-      "COH-E321"
+      "COH-E321",
+      "COH-E331"
     ],
     "unknowns": [
       "暂停菜单不是设置页；未把“存在 Esc 菜单”解释成有音量、键位或显示设置。"

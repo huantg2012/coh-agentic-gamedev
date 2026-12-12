@@ -1,15 +1,21 @@
 import * as T from 'three';
+import { PixelFilm, sceneWidth, sceneHeight } from '../render/pixel-film';
 
 // Retain bright radiance until after the glass/air pass. The depth image is
 // sampled at full resolution so the shoulder does not bleed into the skyline.
-export function optics(w: number, h: number) {
+export function optics(renderer: T.WebGLRenderer) {
+  const w = sceneWidth,
+    h = sceneHeight;
+  const type = renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType;
+  const depth = new T.DepthTexture(w, h, T.UnsignedIntType);
+  const pixels = new PixelFilm({ depth, type });
   const target = new T.WebGLRenderTarget(w, h, {
-    type: T.HalfFloatType,
-    depthTexture: new T.DepthTexture(w, h, T.UnsignedIntType),
-    samples: 2,
+    type,
+    depthTexture: depth,
+    samples: 4,
   });
   const bright = new T.WebGLRenderTarget(w / 4, h / 4, {
-    type: T.HalfFloatType,
+    type,
     depthBuffer: false,
     generateMipmaps: true,
     minFilter: T.LinearMipMapLinearFilter,
@@ -47,7 +53,6 @@ export function optics(w: number, h: number) {
  }
  vec3 bright(vec3 c){return max(c-.39,vec3(0.));}
  void main(){
- vec2 q=st-.5;
  float d=depth(st);
  float rand=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.0058388))));
  float ao=0.;
@@ -61,7 +66,8 @@ export function optics(w: number, h: number) {
  ao+=smoothstep(.06,.62,(a+b)/radius)*(1.-smoothstep(.19,.81,occ));
  dir=mat2(-.737,.676,-.676,-.737)*dir;
  }
- vec3 rgb=texture2D(source,st).rgb;
+ vec4 base=texture2D(source,st);
+ vec3 rgb=base.rgb;
  vec3 nearGlow=textureLod(soft,st,1.).rgb;
  vec3 farGlow=textureLod(soft,st,4.).rgb;
  rgb=mix(rgb,nearGlow,.37*smoothstep(12.,47.,d));
@@ -70,24 +76,22 @@ export function optics(w: number, h: number) {
  float vapour=smoothstep(7.,40.,d);
  rgb+=vapour*vec3(.013,.029,.034);
  rgb=mix(vec3(dot(rgb,vec3(.26,.64,.1))),rgb,.88);
- rgb*=vec3(.92,.98,.99)*(1.-.78*smoothstep(.08,.61,dot(q,q)));
- gl_FragColor=vec4(rgb,1.);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- gl_FragColor.rgb+=vec3(.012,.018,.023)+.031*(rand-.5);
+ gl_FragColor=vec4(rgb*vec3(.92,.98,.99),base.a);
  }`,
     }),
   );
   return {
-    render: (renderer: T.WebGLRenderer, scene: T.Scene, eye: T.Camera) => {
+    render: (scene: T.Scene, eye: T.PerspectiveCamera) => {
       renderer.setRenderTarget(target);
       renderer.render(scene, eye);
       renderer.setRenderTarget(bright);
       renderer.render(downsample, camera);
-      renderer.setRenderTarget(null);
+      renderer.setRenderTarget(pixels.target);
       renderer.render(film, camera);
+      pixels.present(renderer, scene, eye);
     },
     dispose: () => {
+      pixels.dispose();
       geo.dispose();
       downsample.material.dispose();
       film.material.dispose();

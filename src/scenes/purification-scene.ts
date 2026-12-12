@@ -337,7 +337,7 @@ export class PurificationScene extends Phaser.Scene {
     // One sole-space layout drives drawing, solid boundaries and operation anchors.
     this.physics.world.setBounds(0, 0, CHAMBER_SIZE.width, CHAMBER_SIZE.height);
     const camera = this.cameras.main;
-    camera.setZoom(CHAMBER_CAMERA.zoom).setBackgroundColor(0x080a0c).setRoundPixels(true);
+    camera.setZoom(CHAMBER_CAMERA.zoom).setBackgroundColor('rgba(0,0,0,0)').setRoundPixels(true);
     camera.centerOn(CHAMBER_CAMERA.x, CHAMBER_CAMERA.y);
     this.chamber = new Haven(this);
     this.player.create(this, {

@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { PixelFilm, sceneWidth, sceneHeight } from '../render/pixel-film';
+import type { Hands } from './equipment';
 import { grain } from './patina';
 
 // The grove, the atmosphere, then the player's hands each have their own pass.
@@ -64,7 +66,8 @@ const resolve =
   }
 
   void main(){
-    vec3 source=texture2D(world,uv0).rgb;
+    vec4 layer=texture2D(world,uv0);
+    vec3 source=layer.rgb;
     float dist=distanceAt(uv0);
     float rel=dist/reach;
     float blur=spread(dist);
@@ -108,9 +111,7 @@ const resolve =
       color+=vec3(.028,.052,.032)*amount*air*(thread+pow(motes,7.)*.41)*(.58+pressure);
       color*=1.+amount*.099*(motes-.5);
     }
-    gl_FragColor=vec4(color,1.);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
+    gl_FragColor=vec4(color,layer.a);
   }`;
 
 export class Haze {
@@ -122,11 +123,17 @@ export class Haze {
   private prepare;
   private composite;
 
-  constructor(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
-    const { x: w, y: h } = renderer.getDrawingBufferSize(new T.Vector2());
+  private film: PixelFilm;
+  constructor(
+    renderer: T.WebGLRenderer,
+    camera: T.PerspectiveCamera,
+    private hands: Hands,
+  ) {
+    const w = sceneWidth,
+      h = sceneHeight;
     const type = renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType;
     const depth = new T.DepthTexture(w, h, T.UnsignedIntType);
-    this.world = new T.WebGLRenderTarget(w, h, { type, depthTexture: depth, samples: 2 });
+    this.world = new T.WebGLRenderTarget(w, h, { type, depthTexture: depth, samples: 4 });
     this.layers = new T.WebGLRenderTarget(w / 2, h / 2, {
       type,
       depthBuffer: false,
@@ -147,6 +154,11 @@ export class Haze {
       reach: { value: 0 },
       pressure: { value: 0 },
       edge: { value: 0 },
+    });
+    this.film = new PixelFilm({
+      depth,
+      type,
+      nearPass: { camera: hands.eye, lens: uniforms.lens, reach: uniforms.reach },
     });
     const config = { uniforms, vertexShader, depthWrite: false, depthTest: false };
     this.prepare = new T.ShaderMaterial({ ...config, fragmentShader: prefilter, toneMapped: false });
@@ -177,14 +189,19 @@ export class Haze {
       this.quad.material = this.prepare;
       renderer.setRenderTarget(this.layers);
       renderer.render(this.quad, this.camera);
+      renderer.setRenderTarget(this.film.target);
+      renderer.clear();
+      this.quad.material = this.composite;
+      renderer.render(this.quad, this.camera);
+      renderer.render(this.hands.scene, this.hands.eye);
+      this.film.present(renderer, scene, camera);
     } finally {
       renderer.setRenderTarget(null);
     }
-    this.quad.material = this.composite;
-    renderer.render(this.quad, this.camera);
   }
 
   dispose() {
+    this.film.dispose();
     this.world.dispose();
     this.layers.dispose();
     this.prepare.dispose();

@@ -7,12 +7,13 @@ import { abandonInterruptedExpedition, beginNewExpedition, hasReadableSave, load
   type ExpeditionEntryMode } from '@/managers/session';
 import { saveManager } from '@/managers/save-manager';
 import { audioManager } from '@/managers/audio-manager';
+import { displayMenu } from '@/ui/dom/display-menu';
 import { getDomUiRoot } from '@/ui/dom/panel-styles';
 import { t } from '@/i18n';
 import '@/ui/dom/main-menu.css';
 
 export const TITLE_ART_URL = '/assets/art/keeper-at-dusk.webp';
-type MenuMode = 'root' | 'overwrite' | 'abandon' | 'loading';
+type MenuMode = 'settings' | 'root' | 'overwrite' | 'abandon' | 'loading';
 interface MenuAction { label: string; run: () => void; }
 /** Review hooks never change the production storage or session implementation. */
 interface TitleMotion {
@@ -141,7 +142,12 @@ export class MainMenuScene extends Phaser.Scene {
     warning.hidden = mode === 'root';
     this.titleRoot.querySelector<HTMLParagraphElement>('.joint-back-hint')!.hidden = mode === 'root';
     this.titleRoot.querySelector<HTMLParagraphElement>('.joint-english')!.hidden = mode !== 'root';
-    if (mode === 'loading') {
+    if (mode === 'settings') {
+      const menu = displayMenu(() => this.renderMenu('settings'), () => this.renderMenu());
+      warning.textContent = menu.description;
+      this.actions = menu.choices.map(({ label, action }) => ({ label, run: action }));
+      this.selected = menu.selected;
+    } else if (mode === 'loading') {
       warning.textContent = '正在辨认归途。原记录仍保留。';
       this.actions = [{ label: '取消载入', run: () => this.loadAbort?.abort() }];
     } else if (mode === 'overwrite') {
@@ -164,6 +170,7 @@ export class MainMenuScene extends Phaser.Scene {
         if (saveManager.getRecordPresence() === 'present') this.renderMenu('overwrite');
         else this.startNew();
       } });
+      this.actions.push({ label: '画面设置', run: () => this.renderMenu('settings') });
     }
     this.titleRoot.dataset.count = String(this.actions.length);
     this.renderSummary(mode === 'root');

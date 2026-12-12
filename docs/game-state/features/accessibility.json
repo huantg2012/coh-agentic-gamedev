@@ -45,11 +45,12 @@
     "id": "COH-F047",
     "title": "设置与无障碍覆盖边界",
     "domain": "accessibility",
-    "summary": "已定位固定逻辑尺寸、键盘入口、失焦暂停和标题 reduced-motion 响应；未确认统一设置页或全游戏无障碍选项。",
-    "delivery": "unknown",
+    "summary": "主菜单与游戏内暂停菜单提供画面设置，默认 720p，可选 480p、360p、240p。浏览器独立保存偏好，无法保存时仅本次有效。",
+    "delivery": "production",
     "work": "active",
     "entryPoints": [
-      "已确认标题读取系统减少动态偏好；其它设置入口待盘点"
+      "标题或净化点、晶化林床 Esc 暂停菜单 → 画面设置 → 选择场景分辨率。",
+      "标题读取系统减少动态偏好。"
     ],
     "sources": [
       {
@@ -75,6 +76,30 @@
       {
         "path": "src/ui/dom/pause-menu.ts",
         "role": "code"
+      },
+      {
+        "path": "src/ui/dom/display-menu.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/render/display-settings.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/render/pixel-film.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/main-menu-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/specs/ui-menu-entry-transition.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-game-display.mjs",
+        "role": "test"
       }
     ],
     "dependsOn": [
@@ -83,7 +108,8 @@
       "COH-F037"
     ],
     "evidence": [
-      "COH-E-SRC-accessibility"
+      "COH-E-SRC-accessibility",
+      "COH-E331"
     ],
     "unknowns": [
       "音量/静音、重绑键位、手柄、字幕、色觉适配、字号与全游戏减少动态支持未系统盘点，不能从开发页功能推断正式游戏支持。"

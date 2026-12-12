@@ -18,7 +18,7 @@ const VIEW: Omit<Phaser.Types.Core.GameConfig, 'scene'> = {
   height: 640,
   pixelArt: true,
   roundPixels: true,
-  backgroundColor: '#0a0b0d',
+  transparent: true,
   physics: {
     default: 'arcade',
     arcade: {

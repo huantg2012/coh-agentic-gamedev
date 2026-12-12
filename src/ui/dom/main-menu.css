@@ -307,3 +307,21 @@
     transition: none !important;
   }
 }
+
+.joint-title[data-menu-mode='root'][data-count='3'] .joint-copy {
+  top: 72px;
+}
+.joint-title[data-menu-mode='root'][data-count='3'] .joint-menu {
+  margin-top: 32px;
+}
+.joint-title[data-menu-mode='settings'] .joint-copy {
+  top: 46px;
+}
+.joint-title[data-menu-mode='settings'] .joint-warning {
+  margin-bottom: 10px;
+  color: var(--gilt);
+}
+.joint-title[data-menu-mode='settings'] .joint-action {
+  min-height: 40px;
+  font-variant-numeric: tabular-nums;
+}

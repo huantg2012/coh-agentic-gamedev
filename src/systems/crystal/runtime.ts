@@ -54,7 +54,7 @@ export async function loadRemnants(signal?: AbortSignal) {
 
 export class CrystalRuntime implements RiftDevRuntime {
   private renderer = new T.WebGLRenderer({
-    antialias: true,
+    antialias: false,
     alpha: false,
     powerPreference: 'high-performance',
   });
@@ -100,15 +100,13 @@ export class CrystalRuntime implements RiftDevRuntime {
       y: Math.floor(cell / world.raster.width),
     }));
     try {
-      renderer.setSize(1440, 960, false);
-      this.haze = new Haze(renderer, this.camera);
       renderer.toneMapping = T.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.18;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = T.PCFShadowMap;
       renderer.autoClear = false;
       renderer.domElement.style.cssText =
-        'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+        'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated';
       scene.fog = this.mist;
       sun.castShadow = true;
       sun.shadow.mapSize.set(1024, 1024);
@@ -142,6 +140,7 @@ export class CrystalRuntime implements RiftDevRuntime {
       );
       scene.add(this.motes);
       this.hands = new Hands(this.tex);
+      this.haze = new Haze(renderer, this.camera, this.hands);
       this.actors = new Actors(context, scene, models, this.tex);
       this.layout = landmarks(scene, context.readPresentationFrame(), this.tex);
       glass.dataset.crystal = 'first-person';
@@ -240,8 +239,6 @@ export class CrystalRuntime implements RiftDevRuntime {
         ? '晶化林床　·　WASD 移动　单击锁定视角　左键挥击　长按 E 翻找'
         : '右键拖动或方向键转向　空格挥击　Tab 行装';
     this.haze.render(renderer, this.scene, camera, t, range(), pressure(), edge);
-    renderer.clearDepth();
-    renderer.render(this.hands.scene, this.hands.eye);
   }
   exportRuntimeState(): R100PresentationState {
     return {

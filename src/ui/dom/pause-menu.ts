@@ -1,3 +1,4 @@
+import { displayMenu, resolutionDescription } from './display-menu';
 import { inventoryStore } from '@/systems/inventory-store';
 /**
  * In-game Esc record menu.
@@ -18,7 +19,7 @@ import { beginNewExpedition, hasReadableSave, loadExpedition } from '@/managers/
 import { saveManager } from '@/managers/save-manager';
 import { getDomUiRoot, injectPanelStyles } from './panel-styles';
 
-type MenuMode = 'root' | 'confirmOverwrite' | 'confirmAbandon' | 'preparing';
+type MenuMode = 'settings' | 'root' | 'confirmOverwrite' | 'confirmAbandon' | 'preparing';
 export type RiftPreparationStage = 'layout' | 'surface' | 'entering';
 export interface PauseMenuOptions {
   onAbandon?: () => void;
@@ -164,10 +165,26 @@ function onLoadSave(): void {
   });
 }
 
+function returnToPause(): void {
+  mode = 'root';
+  buildRootItems();
+  paint();
+}
+
+function showSettings(): void {
+  mode = 'settings';
+  const menu = displayMenu(showSettings, returnToPause);
+  items = menu.choices;
+  selectedIndex = menu.selected;
+  paint();
+}
+
 function buildRootItems(): void {
+  const settings = { label: '画面设置', action: showSettings };
   if (recoveryOptions?.onAbandon) {
     items = [
       { label: '合上，继续本趟', action: () => pauseMenu.close() },
+      settings,
       { label: '放弃本趟', action: () => {
         mode = 'confirmAbandon';
         items = [{ label: '保留本趟，返回', action: () => { mode = 'root'; buildRootItems(); paint(); } },
@@ -181,6 +198,7 @@ function buildRootItems(): void {
   if (hasReadableSave()) {
     items.push({ label: '载入已保存的记录', action: onLoadSave });
   }
+  items.push(settings);
   items.push({ label: t('menu.resume'), action: () => pauseMenu.close() });
   selectedIndex = items.length - 1;
 }
@@ -224,6 +242,10 @@ function paint(): void {
     (mode === 'root' ? `<div class="readout-note">合上后 <span class="key">Tab</span> ${host?.scene.key === 'PurificationScene' ? '存续报告 · 物件' : '随身 · 世界继续'}</div>` : '');
   panel.querySelector('.panel-title')!.textContent = isDeparturePreparation
     ? recoveryOptions?.preparation?.title ?? t('menu.pauseTitle') : t('menu.pauseTitle');
+  if (mode === 'settings') {
+    panel.querySelector('.panel-title')!.textContent = '画面设置';
+    panel.querySelector('.readout-note')!.textContent = resolutionDescription();
+  }
   if (isDeparturePreparation) paintPreparationLog();
 
   panel.querySelectorAll<HTMLElement>('.pause-menu-row').forEach((row) => {
@@ -250,7 +272,7 @@ function buildKeyHintBar(): string {
     return `<div class="key-hint-bar"><span><span class="key">Enter</span> / <span class="key">Esc</span> ${selectedLabel}</span></div>`;
   }
 
-  if (mode === 'confirmOverwrite' || mode === 'confirmAbandon') {
+  if (mode === 'confirmOverwrite' || mode === 'confirmAbandon' || mode === 'settings') {
     return `<div class="key-hint-bar">
     <span><span class="key">↑↓</span> 选中</span>
     <span><span class="key">Enter</span> ${selectedLabel}</span>
@@ -285,7 +307,7 @@ function onKey(e: KeyboardEvent): void {
     e.stopImmediatePropagation();
     if (performance.now() < ignoreEscUntil) return;
     if (loadAbort) { loadAbort.abort(); return; }
-    if (mode === 'confirmOverwrite' || mode === 'confirmAbandon') {
+    if (mode === 'confirmOverwrite' || mode === 'confirmAbandon' || mode === 'settings') {
       mode = 'root';
       buildRootItems();
       paint();

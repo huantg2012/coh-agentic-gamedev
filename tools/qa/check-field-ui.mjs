@@ -275,7 +275,7 @@ try {
       await wait(640);
       await key('Escape');
       await shot('pauseRift');
-      await p.locator('.pause-menu-row[data-index="1"]').click();
+      await p.getByRole('button', { name: '放弃本趟', exact: true }).click();
       await p.locator('[data-mode=confirmAbandon]').waitFor({ timeout: 3500 });
       await shot('abandon');
       await key('Escape');

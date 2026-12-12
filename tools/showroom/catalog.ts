@@ -63,9 +63,10 @@ export function showroomCatalog(): Plugin {
         )
           continue;
         const code = this.getModuleInfo(id)?.code || '';
+        // These passes only draw screen-space quads, never model assets.
         if (
           /new (?:\w+\.)?(?:Mesh|InstancedMesh|SkinnedMesh)\(/.test(code) &&
-          !/\/systems\/(?:crystal\/haze|haven\/optics)\.ts$/.test(id)
+          !/\/systems\/(?:crystal\/haze|haven\/optics|render\/pixel-film)\.ts$/.test(id)
         )
           this.error('模型陈列室未覆盖 ' + id + '，请在 *.models.ts 中接入生成器。');
       }

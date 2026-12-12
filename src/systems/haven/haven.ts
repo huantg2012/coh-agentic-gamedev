@@ -10,14 +10,12 @@ import { keeper } from './keeper';
 import { pumpingHouse } from './station';
 export type { LastLightState };
 
-let nextId = 0;
 const centerHeight = { core: 2.1, purifier: 1, storage: 0.93, offering: 1.31, growth: 1.45, rift: 1.36 };
 const back = (a: number) => v(Math.sin(a), 0, Math.cos(a));
 const right = (a: number) => v(Math.cos(a), 0, -Math.sin(a));
 const damp = T.MathUtils.damp;
 const angular = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 export class Haven {
-  private readonly film = optics(1440, 960);
   private readonly world = new T.Scene();
   private readonly camera = new T.PerspectiveCamera(58, 1.5, 0.05, 180);
   private readonly renderer = new T.WebGLRenderer({
@@ -30,9 +28,9 @@ export class Haven {
   private readonly clock = { value: 0 };
   private readonly city = drownedCity(this.world, this.f, this.clock);
   private readonly house = pumpingHouse(this.world, this.f, this.clock);
-  private readonly image: Phaser.GameObjects.Image;
-  private readonly texture: Phaser.Textures.Texture;
-  private readonly key = 'pump-house-' + ++nextId;
+  private readonly film = optics(this.renderer);
+  private readonly viewport = document.createElement('div');
+  private readonly resize = new ResizeObserver(() => this.fit());
   private readonly events = new AbortController();
   private readonly keys = new Set<string>();
   private readonly reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -59,7 +57,6 @@ export class Haven {
 
   constructor(private scene: Phaser.Scene) {
     const { world, renderer } = this;
-    renderer.setSize(1440, 960, false);
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.07;
     renderer.shadowMap.enabled = true;
@@ -132,11 +129,21 @@ export class Haven {
       if (id === 'rift') continue;
       this.occluders.push(g.children[0]!);
     }
-    const texture = scene.textures.addImage(this.key, renderer.domElement as unknown as HTMLImageElement);
-    if (!texture) throw Error('Cannot allocate pump house texture');
-    this.texture = texture;
-    texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-    this.image = scene.add.image(0, 0, this.key).setOrigin(0).setDisplaySize(960, 640).setDepth(10);
+    // Phaser still owns input and device readouts at 960 × 640. Keep the
+    // native scene below its transparent canvas to avoid a second downsample.
+    const canvas = scene.game.canvas;
+    this.viewport.style.cssText = 'position:fixed;overflow:hidden;pointer-events:none';
+    renderer.domElement.style.cssText =
+      'width:100%;height:100%;display:block;image-rendering:pixelated;transform-origin:0 0';
+    renderer.domElement.dataset.world = 'haven';
+    this.viewport.append(renderer.domElement);
+    canvas.parentElement!.before(this.viewport);
+    this.previousPosition = canvas.style.position;
+    canvas.style.position = 'relative';
+    this.fit();
+    this.resize.observe(canvas);
+    window.addEventListener('resize', this.fit, { signal: this.events.signal });
+    scene.events.on(Phaser.Scenes.Events.RENDER, this.syncCamera);
     scene.game.canvas.dataset.lastLightRenderer = 'haven-shoulder';
     const options = { signal: this.events.signal };
     const inside = (e: MouseEvent) => {
@@ -195,6 +202,24 @@ export class Haven {
       options,
     );
   }
+  private readonly fit = () => {
+    const { left, top, width, height } = this.scene.game.canvas.getBoundingClientRect();
+    Object.assign(this.viewport.style, {
+      left: left + 'px',
+      top: top + 'px',
+      width: width + 'px',
+      height: height + 'px',
+    });
+  };
+  private readonly origin = new Phaser.Math.Vector2();
+  private readonly previousPosition: string;
+  private readonly syncCamera = () => {
+    const camera = this.scene.cameras.main;
+    camera.getWorldPoint(0, 0, this.origin);
+    const x = -this.origin.x * camera.zoom;
+    const y = -this.origin.y * camera.zoom;
+    this.renderer.domElement.style.transform = `translate(${(100 * x) / camera.width}%,${(100 * y) / camera.height}%) scale(${camera.zoom})`;
+  };
   private orbit(x: number, y: number) {
     this.yaw += x;
     this.pitch = T.MathUtils.clamp(this.pitch + y, -0.83, 0.55);
@@ -290,8 +315,7 @@ export class Haven {
     this.actor.infection.scale.x = Math.min(1, 0.3 + gameState.getAssimilation() / 85);
     this.lamp.position.copy(this.actor.lantern.localToWorld(v(0, -0.21, 0)));
     this.aim(dt);
-    this.film.render(this.renderer, this.world, this.camera);
-    this.texture.source[0]!.update();
+    this.film.render(this.world, this.camera);
   }
   private project(p: T.Vector3) {
     p.project(this.camera);
@@ -340,15 +364,21 @@ export class Haven {
     const face = this.actor.root.localToWorld(v(0, 1.52, 0));
     c.position.copy(this.actor.root.localToWorld(v(0.26, 1.61, 0.85)));
     c.lookAt(face);
-    this.film.render(this.renderer, this.world, c);
-    return this.renderer.domElement.toDataURL('image/jpeg', 0.9);
+    try {
+      this.film.render(this.world, c);
+      return this.renderer.domElement.toDataURL('image/jpeg', 0.9);
+    } finally {
+      this.film.render(this.world, this.camera);
+    }
   }
   destroy() {
     if (this.disposed) return;
     this.disposed = true;
     this.events.abort();
-    this.image.destroy();
-    this.scene.textures.remove(this.key);
+    this.scene.events.off(Phaser.Scenes.Events.RENDER, this.syncCamera);
+    this.resize.disconnect();
+    this.viewport.remove();
+    this.scene.game.canvas.style.position = this.previousPosition;
     delete this.scene.game.canvas.dataset.lastLightRenderer;
     this.world.traverse((o) => {
       if (o instanceof T.Mesh || o instanceof T.Points) {

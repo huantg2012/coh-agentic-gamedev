@@ -12736,5 +12736,36 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E331",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "构建后的正式主页，Chrome 独立存储。主菜单按键与鼠标选档，净化点和晶化林床实测 1080×720、720×480、540×360 和 360×240。检查暂停切换、画布对齐、调整窗口、跨场景沿用、刷新续档、无效偏好回退及写入失败提示。陈列室像素对比和晶林慢速运镜回归通过。",
+    "limitations": "正式包检查覆盖一次低污染晶化林床出发与续档。旧俯视存档不使用这套效果，未做跨显卡帧率与长期运行验证。",
+    "sources": [
+      {
+        "path": "tools/qa/check-game-display.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-pixel-study.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-grove-motion.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/specs/ui-menu-entry-transition.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/architecture.md",
+        "role": "doc"
+      }
+    ]
   }
 ]

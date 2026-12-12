@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { PixelFilm, pixelHeights } from './pixel-film';
+import { PixelFilm, pixelHeights } from '@/systems/render/pixel-film';
 import { diorama } from './pixel-scene';
 import { collect } from './catalog';
 import './pixel-study.css';

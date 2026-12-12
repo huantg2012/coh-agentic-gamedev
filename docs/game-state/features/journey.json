@@ -77,7 +77,7 @@
     "id": "COH-F002",
     "title": "标题菜单、新游戏与继续记录",
     "domain": "loop",
-    "summary": "开始页使用沉城港口与提灯守望者。首次提供开始，有记录时展示潮次、出击次数与稳定度。重新开始须经默认保留记录的确认。正式新出发仅晶化林床。",
+    "summary": "主菜单可在开始或继续前选择场景分辨率。开始页使用沉城港口与提灯守望者。首次提供开始，有记录时展示潮次、出击次数与稳定度。重新开始须经默认保留记录的确认。正式新出发仅晶化林床。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -421,6 +421,18 @@
       {
         "path": "src/scenes/menu-entry-transition.ts",
         "role": "code"
+      },
+      {
+        "path": "src/ui/dom/display-menu.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/render/display-settings.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-game-display.mjs",
+        "role": "test"
       }
     ],
     "dependsOn": [
@@ -446,7 +458,8 @@
       "COH-E255",
       "COH-E263",
       "COH-E321",
-      "COH-E322"
+      "COH-E322",
+      "COH-E331"
     ],
     "unknowns": [
       "2026-12-12 守灯人首页未作跨设备长测，画面与转场待用户体验。此前关于 F 版的记录为历史信息。",
