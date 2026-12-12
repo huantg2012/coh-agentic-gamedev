@@ -1,3 +1,6 @@
+import { journalStyles } from './journal-styles';
+import { packStyles } from './pack-styles';
+import { fieldStyles } from './field-styles';
 /** Shared UI primitives for fixed 960×640 device readouts.
  * Panels and HUDs mount under #dom-ui-root. Fonts, spacing and selection states
  * are defined here so individual surfaces can concentrate on information order.
@@ -390,15 +393,12 @@ const CSS = `
 [data-crystal] ~ #rift-hud :is(#rift-hud-status,#rift-hud-chaos,#rift-hud-tools) { opacity:1; }
 [data-crystal] ~ #rift-hud :is(.rift-hud-value,.rift-hud-label,.rift-hud-state,.rift-tool-key,.rift-tool-uses),
 [data-crystal] ~ #rift-hud #rift-hud-resource-stack > * > span:first-child { color:#d6e5df; }
-[data-crystal] ~ #rift-hud #rift-hud-tools { filter:brightness(1.6); }
 [data-crystal] ~ #rift-hud .device-plate, [data-crystal] ~ #loot-search-prompt { text-shadow:0 1px 2px #000,0 0 5px #000; }
 [data-crystal] ~ #loot-search-prompt span { color:#fff0cc; }
 #rift-hud-status-stack { position:absolute; top:24px; left:24px; width:218px; display:flex; flex-direction:column; gap:8px; }
 #rift-hud-resource-stack { position:absolute; top:24px; right:24px; min-width:112px; display:flex; flex-direction:column; gap:2px; }
 #rift-hud-resource-stack > div,#rift-hud-resource-stack > button { position:relative; display:grid; grid-template-columns:24px minmax(0,1fr); column-gap:8px; align-items:start; height:16px; box-sizing:border-box; padding:0 2px 0 0; margin:0; opacity:1; white-space:nowrap; }
 #rift-hud-resource-stack > * > span:first-child { font:11px/16px var(--ui-font); color:#8a8f96; text-align:left; }
-#rift-hud-resource-stack .rift-pixel-value { justify-self:end; font-size:0; line-height:0; text-shadow:none; margin-top:2px; }
-.rift-pixel-value canvas { display:block; image-rendering:pixelated; }
 #rift-hud-resource-stack #rift-hud-assimilation[hidden],#dom-ui-root:has(.game-panel,.inventory-wrap) #rift-hud-resource-stack #rift-hud-assimilation { display:none; }
 #rift-hud-status { position:relative; width:144px; opacity:.8; }
 #rift-hud-chaos { position:relative; width:144px; opacity:.75; }
@@ -454,7 +454,7 @@ export function injectPanelStyles(): void {
 
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = CSS;
+  style.textContent = CSS + fieldStyles + journalStyles + packStyles;
   document.head.appendChild(style);
   injected = true;
 }

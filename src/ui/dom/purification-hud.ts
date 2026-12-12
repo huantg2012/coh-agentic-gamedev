@@ -1,3 +1,4 @@
+import { glyph, instrument } from './engraving';
 /** Net purification readout, anchored to the shared 960×640 DOM overlay.
  * Resource, tide and forecast remain separate rows. The prompt presents the
  * nearby action and its current consequence without reducing text opacity.
@@ -24,16 +25,16 @@ export interface InteractionTarget {
 }
 
 // ---------------------------------------------------------------------------
-// Color palette (ui-art-overhaul.md A2 / A5-3 / A8 — locked values only)
+// Values remain readable against the light and dark parts of the station.
 // ---------------------------------------------------------------------------
 
 const COL = {
-  kindlingOrange: '#b29a73',
-  dangerRed: '#cc3333',
-  tideCyan: '#729887',
-  dimText: '#8a8f96',
-  brightText: '#b5bbaf',
-  plateEdge: '#2a2d32',
+  kindlingOrange: '#f6c881',
+  dangerRed: '#ff9274',
+  tideCyan: '#98e4d5',
+  dimText: '#c2cec9',
+  brightText: '#fff0cf',
+  plateEdge: '#ad9a73',
 } as const;
 
 const MODULE_LABEL: Record<string, string> = { CORE: '核心', STORAGE: '储藏', PURIFIER: '净化器' };
@@ -112,8 +113,8 @@ export class PurificationHud {
 
     const html =
       `<div class="purif-hud-inner">` +
-        `<div class="purif-hud-kindling">${this.name('薪柴')}${this.span(String(reserve), COL.kindlingOrange, 11, 'font-family:var(--ui-mono);')}</div>` +
-        `<div class="purif-hud-details">` +
+        `<div class="purif-hud-kindling">${glyph('flame')}${this.name('薪柴')}${this.span(String(reserve), COL.kindlingOrange, 11, 'font-family:var(--ui-mono);')}</div>` +
+        `<div class="purif-hud-details">${instrument('waves',tideState.phase)}` +
           this.buildTideSlot(tideState.tideNumber, tideState.phase) +
           this.buildForecastSlot() +
           this.buildLookaheadSlot() +
@@ -222,10 +223,6 @@ export class PurificationHud {
     return `<div class="purif-readout-slot" style="${extra}">${inner}</div>`;
   }
 
-  private sep(): string {
-    return this.span('│', COL.plateEdge, 11, 'margin:0 8px;');
-  }
-
   /** 轻微/中等 stay dim so they don't steal kindling orange. 剧烈/极端 use danger. */
   private gradeColor(severity: ForecastSeverity): string {
     return severity === 'heavy' || severity === 'extreme' ? COL.dangerRed : COL.dimText;
@@ -270,7 +267,7 @@ export class PurificationHud {
       this.name('下次归来') +
       this.qty(`${targetName}${forecast.targetCertain ? '' : '？'}`, this.targetColor(forecast.targetId)) +
       this.grade(`${SEVERITY_LABEL[forecast.severity]}${forecast.severityCertain ? '' : '？'}`, this.gradeColor(forecast.severity)),
-      forecast.severity === 'extreme' ? 'border-left:2px solid #cc3333;padding-left:6px;' : '',
+      forecast.severity === 'extreme' ? 'border-left:2px solid #ff9274;padding-left:6px;' : '',
     );
   }
 
@@ -287,28 +284,17 @@ export class PurificationHud {
     );
   }
 
-  private buildChromeHints(): string {
-    return this.span('Tab', COL.brightText, 11, 'font-family:var(--ui-mono);') +
-      this.name('存续报告') + this.sep() +
-      this.span('Esc', COL.brightText, 11, 'font-family:var(--ui-mono);') +
-      this.name('纪录');
-  }
-
   private buildIdlePrompt(): string {
-    return `<div class="purif-prompt-hints">` +
-      this.span('WASD', COL.brightText, 11, 'font-family:var(--ui-mono);') + this.name('移动') + this.sep() +
-      this.buildChromeHints() + '</div>';
+    return '<div class="purif-prompt-hints"><kbd>WASD</kbd>移动<kbd>拖动</kbd>环视<kbd>滚轮</kbd>远近<kbd>Esc</kbd>记录</div>';
   }
 
   private buildNearPrompt(target: InteractionTarget): string {
     const preview = this.buildPromptPreview(target);
-    return `<div class="purif-prompt-inner">` +
-      `<div class="purif-readout-slot">` +
-        this.span('[E]', COL.brightText, 11, 'font-family:var(--ui-mono);') +
-        this.span(ACTION_LABEL[target.type], COL.brightText, 11) +
-      `</div>` +
-      (preview ? `<div class="purif-readout-slot">${preview}</div>` : '') +
-      `</div>`;
+    const mark = target.type === 'defense' ? 'offering' : target.type === 'stand' ? 'rest' : target.type;
+    return `<div class="purif-prompt-inner">
+      <div class="purif-readout-slot"><kbd>E</kbd>${glyph(mark)}<strong>${ACTION_LABEL[target.type]}</strong></div>
+      ${preview ? `<div class="purif-readout-slot">${preview}</div>` : ''}
+      </div>`;
   }
 
   /**

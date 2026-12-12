@@ -1,4 +1,5 @@
 import { apparition, coverage } from './reveal';
+import { Fractures } from './fracture';
 import { Colonies } from './colonies';
 import { weather } from './patina';
 import * as T from 'three';
@@ -52,7 +53,7 @@ export function flare(parent: T.Object3D, tex: T.Texture, color: number, size: n
   return sprite;
 }
 
-function remnant(template: T.Object3D, texture: T.Texture, accent = 0x46ffdf) {
+export function remnant(template: T.Object3D, texture: T.Texture, accent = 0x46ffdf) {
   const root = template.clone();
   const joint = (name: string) => root.getObjectByName(root.name + name)!;
   const spine = joint('Spine'),
@@ -175,6 +176,7 @@ function remnant(template: T.Object3D, texture: T.Texture, accent = 0x46ffdf) {
 }
 
 export class Actors {
+  private readonly fractures: Fractures;
   private readonly colonies?: Colonies;
   private readonly enemies = new Map<string, ReturnType<typeof remnant>>();
   private readonly thorns = new T.InstancedMesh(
@@ -203,6 +205,11 @@ export class Actors {
     tex: T.Texture,
   ) {
     const family = context.crystal!.hosts.getCrystalExposure()?.population;
+    this.fractures = new Fractures(
+      scene,
+      family,
+      context.readPresentationFrame().enemies.length + context.crystal!.hosts.getSubjects().length,
+    );
     if (family) this.colonies = new Colonies(scene, context, family);
     for (const enemy of context.readPresentationFrame().enemies) {
       const row = family?.[enemy.id];
@@ -241,6 +248,7 @@ export class Actors {
     batch.setColorAt(batch.count++, this.color.set(shade));
   }
   update(frame: Frame, time: number) {
+    this.fractures.update(frame, this.context.visibilityAt);
     for (const actor of this.enemies.values()) actor.root.visible = false;
     for (const enemy of frame.enemies) {
       const actor = this.enemies.get(enemy.id);
@@ -355,13 +363,12 @@ export class Actors {
       if (
         age < 0 ||
         age > 0.6 ||
-        event.kind === 'player-hit' ||
+        event.kind !== 'enemy-hit' ||
         this.context.visibilityAt(event.position) <= 0
       )
         continue;
-      const rand = randomStream(event.sequence),
-        death = event.kind === 'enemy-death';
-      for (let i = 0; i < (death ? 96 : 24); i++) {
+      const rand = randomStream(event.sequence);
+      for (let i = 0; i < 24; i++) {
         const x = event.position.x + (rand() - 0.5) * age * 70,
           z = event.position.y + (rand() - 0.5) * age * 70;
         const y = 12 + rand() * 19 + age * rand() * 33 - age * age * 130;

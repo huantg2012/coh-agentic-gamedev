@@ -53,7 +53,7 @@ try {
       const level = growthSystem.getLevel('growth_forecast_clarity');
       const publicReading = impactSystem.getForecastReading(level);
       hud.refresh(); hud.updatePrompt({ type: 'rift', distance: 0 });
-      const prompt = document.getElementById('purif-prompt').textContent;
+      const prompt = document.getElementById('purif-prompt').textContent.trim();
       const marginal = document.getElementById('purif-hud').textContent;
       assert(!/x\s*\d/.test(prompt), label + ': no raw intensity multiplier');
       assert(prompt.includes('第 3 次'), label + ': departure sequence remains');
@@ -65,7 +65,7 @@ try {
         assert(!prompt.includes('强度'), label + ': absent forecast must not derive a tide reading');
       }
       const spans = [...document.querySelectorAll('#purif-prompt span')];
-      assert(spans.every(span => span.style.fontSize === '11px'), label + ': locked text size');
+      assert(spans.every(span => getComputedStyle(span).fontSize === '12px'), label + ': locked text size');
       assert(document.querySelector('#dom-ui-root #purif-prompt'), label + ': shared overlay root');
       readings.push({ label, level, publicReading, prompt, marginal });
       return publicReading;

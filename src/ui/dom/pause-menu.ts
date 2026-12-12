@@ -208,10 +208,11 @@ function paint(): void {
 
   const rows = items.map((item, i) => {
     const selected = i === selectedIndex;
-    return `<div class="pause-menu-row${selected ? ' is-selected' : ''}" data-index="${i}" role="button" tabindex="-1">${item.label}</div>`;
+    return `<div class="pause-menu-row${selected ? ' is-selected' : ''}" data-index="${i}" aria-current="${selected}" role="button" tabindex="-1">${item.label}</div>`;
   }).join('');
 
   const isDeparturePreparation = mode === 'preparing' && !!recoveryOptions?.preparation;
+  panel.dataset.mode = mode;
   panel.classList.toggle('scene-menu-preparing', isDeparturePreparation);
   panel.innerHTML =
     `<div class="panel-title"></div>` +

@@ -151,10 +151,8 @@ export class CrystalRuntime implements RiftDevRuntime {
         'position:absolute;inset:0;background:linear-gradient(180deg,#09080770,transparent 22%,transparent 74%,#060808be),radial-gradient(ellipse at center,transparent 42%,#08070695)';
       glass.append(renderer.domElement, shade);
       const reticle = document.createElement('i');
-      reticle.style.cssText =
-        'position:absolute;left:478px;top:318px;width:4px;height:4px;background:#fff1cc;box-shadow:0 0 3px #160e10;transform:rotate(45deg)';
-      hint.style.cssText =
-        'position:absolute;top:81px;left:0;width:100%;text-align:center;color:#ffebc1;font:14px serif;letter-spacing:1px;text-shadow:0 1px 4px #000,0 0 8px #000';
+      reticle.className = 'field-reticle';
+      hint.className = 'field-help';
       this.reticleLayer.style.cssText = 'position:absolute;inset:0';
       glass.append(this.reticleLayer, reticle, hint);
       this.affliction = new Affliction(glass);

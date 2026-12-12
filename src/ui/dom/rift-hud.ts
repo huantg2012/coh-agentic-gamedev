@@ -1,5 +1,6 @@
+import { instrument, glyph } from './engraving';
 import { commitEffects } from '@/core/commit-effects';
-import { PixelHudReadout, pressureReadoutColor } from './rift-pressure-readout';
+import { FieldReadout, pressureReadoutColor } from './rift-pressure-readout';
 /**
  * RiftHud - DOM overlay for the rift scene (A-class world-in-device readout,
  * ui-art-overhaul.md v2 §A0 #2/#3/#4).
@@ -41,7 +42,7 @@ import { getDomUiRoot, injectPanelStyles, showToastInline } from './panel-styles
 const MARGIN = 12; // was BAR_MARGIN 8
 const HEALTH_BAR_WIDTH = 144;
 const CHAOS_BAR_WIDTH = 144;
-const BAR_HEIGHT = 2; // was 4
+const BAR_HEIGHT = 6;
 
 const CHAOS_COLOR = '#1aad96';
 const CHAOS_OVERFLOW_COLOR = '#2ae6c8';
@@ -49,12 +50,12 @@ const CHAOS_GAIN_PEAK = '#2ae6c8';
 const CHAOS_OVERFLOW_GAIN_PEAK = '#3cffd4';
 const CHAOS_GAIN_HOLD_MS = 80;
 const CHAOS_GAIN_TOTAL_MS = 180;
-const HEALTH_COLOR = '#8a8f96';
-const HEALTH_LOW_COLOR = '#cc3333';
+const HEALTH_COLOR = '#f4be76';
+const HEALTH_LOW_COLOR = '#fe7158';
 const HEALTH_LOW_THRESHOLD = 0.25;
 const KINDLING_COLOR = '#c4873a';
-const TEXT_BRIGHT = '#c8cdd4';
-const TEXT_DIM = '#8a8f96';
+const TEXT_BRIGHT = '#fff3d7';
+const TEXT_DIM = '#c1d5cb';
 const NOISE_SVG =
   "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.10  0 0 0 0 0.68  0 0 0 0 0.59  0 0 0 0.55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>\")";
 
@@ -175,9 +176,9 @@ export class RiftHud {
   private kindlingEl!: HTMLDivElement;
   private burdenEl!: HTMLButtonElement;
   private burdenValueEl!: HTMLSpanElement;
-  private burdenReadout!: PixelHudReadout;
-  private kindlingReadout!: PixelHudReadout;
-  private assimilationReadout!: PixelHudReadout;
+  private burdenReadout!: FieldReadout;
+  private kindlingReadout!: FieldReadout;
+  private assimilationReadout!: FieldReadout;
   private lastBurden = "";
   private assimilationEl!: HTMLDivElement;
   private assimilationValueEl!: HTMLSpanElement;
@@ -284,7 +285,7 @@ export class RiftHud {
     this.burdenEl.setAttribute('aria-label', `查看随身物品，负重 ${next}`);
     this.burdenReadout.set(next, [
       { text: (weight / 10).toFixed(1), color: pressureReadoutColor('burden', capacity > 0 ? weight / capacity : weight > 0 ? 1 : 0) },
-      { text: `/${(capacity / 10).toFixed(1)}`, color: '#8a8f96', gap: 2 },
+      { text: ` / ${(capacity / 10).toFixed(1)}`, color: '#c6ccc0' },
     ]);
   }
 
@@ -395,6 +396,7 @@ export class RiftHud {
     hpLabel.className = 'rift-hud-label';
 
     const hpBarWrap = document.createElement('div');
+    hpBarWrap.className = 'field-gauge';
     hpBarWrap.style.cssText = `width:${HEALTH_BAR_WIDTH}px;height:${BAR_HEIGHT}px;background:#080a0c;border:0;position:relative;overflow:hidden;`;
     this.hpFill = document.createElement('div');
     this.hpFill.style.cssText = `height:100%;width:100%;background:${HEALTH_COLOR};`;
@@ -419,6 +421,7 @@ export class RiftHud {
     chaosLabel.className = 'rift-hud-label';
 
     const chaosBarWrap = document.createElement('div');
+    chaosBarWrap.className = 'field-gauge';
     chaosBarWrap.style.cssText = `width:${CHAOS_BAR_WIDTH}px;height:${BAR_HEIGHT}px;background:#080a0c;border:0;position:relative;overflow:hidden;`;
     this.chaosFill = document.createElement('div');
     this.chaosFill.style.cssText = `position:absolute;left:0;top:0;height:100%;width:0;background:${CHAOS_COLOR};`;
@@ -465,7 +468,8 @@ export class RiftHud {
     kindlingLabel.className = 'rift-hud-label';
     const kindlingValue = document.createElement('span');
     kindlingValue.className = 'rift-hud-value';
-    this.kindlingReadout = new PixelHudReadout(kindlingValue);
+    this.kindlingReadout = new FieldReadout(kindlingValue);
+    this.kindlingEl.insertAdjacentHTML('afterbegin',glyph('flame'));
     this.kindlingEl.appendChild(kindlingLabel);
     this.kindlingEl.appendChild(kindlingValue);
     this.burdenEl = document.createElement('button');
@@ -474,10 +478,10 @@ export class RiftHud {
     this.burdenEl.setAttribute('aria-label', '查看负重与随身物品');
     this.burdenEl.setAttribute('aria-keyshortcuts', 'Tab');
     this.burdenEl.hidden = !this.config.onInventory;
-    this.burdenEl.innerHTML = '<span>负重</span>';
+    this.burdenEl.innerHTML = glyph('pack') + '<span>负重</span>';
     this.burdenValueEl = document.createElement('span');
     this.burdenValueEl.className = 'hud-entry-weight';
-    this.burdenReadout = new PixelHudReadout(this.burdenValueEl);
+    this.burdenReadout = new FieldReadout(this.burdenValueEl);
     this.burdenEl.append(this.burdenValueEl);
     this.burdenEl.addEventListener('click', event => { event.stopPropagation(); if (!this.config.isRunEnded()) this.config.onInventory?.(); });
     for (const name of ['pointerdown', 'keydown', 'keyup'] as const) this.burdenEl.addEventListener(name, event => { if (!(event instanceof KeyboardEvent) || ['Enter', ' '].includes(event.key)) event.stopPropagation(); });
@@ -492,14 +496,15 @@ export class RiftHud {
     assimilationLabel.textContent = '同化';
     this.assimilationValueEl = document.createElement('span');
     this.assimilationValueEl.className = 'rift-assimilation-value';
-    this.assimilationReadout = new PixelHudReadout(this.assimilationValueEl);
+    this.assimilationReadout = new FieldReadout(this.assimilationValueEl);
+    this.assimilationEl.insertAdjacentHTML('afterbegin',glyph('drop'));
     this.assimilationEl.append(assimilationLabel, this.assimilationValueEl);
     this.lastAssimilation = null;
 
     this.extractPromptEl = document.createElement('div');
     this.extractPromptEl.id = 'rift-extract-prompt';
     this.extractPromptEl.className = 'device-plate';
-    this.extractPromptEl.textContent = '[E] 撤离';
+    this.extractPromptEl.innerHTML = '<kbd>E</kbd> 撤离';
 
     this.overflowVeil = document.createElement('div');
     this.overflowVeil.style.cssText = [
@@ -523,6 +528,7 @@ export class RiftHud {
     root.appendChild(this.overflowJump);
     const statusStack = document.createElement('div');
     statusStack.id = 'rift-hud-status-stack';
+    statusStack.innerHTML = instrument('heart');
     statusStack.append(statusPlate, chaosCluster, this.effectsEl);
     const resourceStack = document.createElement('div');
     resourceStack.id = 'rift-hud-resource-stack';
@@ -553,6 +559,7 @@ export class RiftHud {
     const overflowing = value > gate;
     const overflowFrac = !adapted && overflowing ? Math.min((value - gate) / (cap - gate), 1) : 0;
 
+    this.root?.style.setProperty('--pressure', (Math.min(1,value/cap)*270-135)+'deg');
     this.chaosFill.style.width = `${CHAOS_BAR_WIDTH * Math.min(value, gate) / cap}px`;
     this.chaosOverflowFill.style.left = `${CHAOS_BAR_WIDTH * gate / cap}px`;
     this.chaosOverflowFill.style.width = `${CHAOS_BAR_WIDTH * Math.max(0, Math.min(value, cap) - gate) / cap}px`;
@@ -635,10 +642,12 @@ export class RiftHud {
   }
 
   private updateHealthBar(): void {
+    this.root?.style.setProperty('--vital', String(100 * Math.max(0,Math.min(1,this.healthFrac))));
     this.hpFill.style.width = `${HEALTH_BAR_WIDTH * this.healthFrac}px`;
     this.hpValue.textContent = `${Math.round(this.healthCurrent)}/${Math.round(this.healthMax)}`;
 
     const low = this.healthFrac < HEALTH_LOW_THRESHOLD;
+    this.root?.classList.toggle('critical',low);
     this.hpFill.style.background = low ? HEALTH_LOW_COLOR : HEALTH_COLOR;
     this.hpFill.style.animation = low ? 'rift-hud-pulse 300ms ease-in-out infinite' : '';
     this.hpValue.style.color = TEXT_BRIGHT;
@@ -647,7 +656,7 @@ export class RiftHud {
   }
 
   private updateKindlingText(): void {
-    this.kindlingReadout.set(String(this.kindling), [{ text: String(this.kindling), color: '#b89040' }]);
+    this.kindlingReadout.set(String(this.kindling), [{ text: String(this.kindling), color: '#f9cb87' }]);
   }
 
   private renderEffectsText(): void {

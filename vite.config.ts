@@ -1,7 +1,10 @@
 import { defineConfig } from 'vite';
 import path from 'path';
 
+import { showroomCatalog } from './tools/showroom/catalog';
+
 export default defineConfig({
+  plugins: [showroomCatalog()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -18,6 +21,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, 'index.html'),
+        showroom: path.resolve(__dirname, 'model-showroom.html'),
         gym: path.resolve(__dirname, 'gym.html'),
         inspector: path.resolve(__dirname, 'enemy-inspector.html'),
         combatLab: path.resolve(__dirname, 'combat-lab.html'),

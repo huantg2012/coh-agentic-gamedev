@@ -1,0 +1,98 @@
+import * as T from 'three';
+
+// Retain bright radiance until after the glass/air pass. The depth image is
+// sampled at full resolution so the shoulder does not bleed into the skyline.
+export function optics(w: number, h: number) {
+  const target = new T.WebGLRenderTarget(w, h, {
+    type: T.HalfFloatType,
+    depthTexture: new T.DepthTexture(w, h, T.UnsignedIntType),
+    samples: 2,
+  });
+  const bright = new T.WebGLRenderTarget(w / 4, h / 4, {
+    type: T.HalfFloatType,
+    depthBuffer: false,
+    generateMipmaps: true,
+    minFilter: T.LinearMipMapLinearFilter,
+  });
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const geo = new T.PlaneGeometry(2, 2);
+  const vertexShader = `varying vec2 st;void main(){st=uv; gl_Position=vec4(position.xy,0.,1.);}`;
+  const uniforms = { source: { value: target.texture }, pixel: { value: new T.Vector2(1 / w, 1 / h) } };
+  const downsample = new T.Mesh(
+    geo,
+    new T.ShaderMaterial({
+      uniforms,
+      vertexShader,
+      fragmentShader: `
+ varying vec2 st;uniform sampler2D source;uniform vec2 pixel;
+ void main(){
+ vec3 radiance=vec3(0.);
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
+ radiance+=min(vec3(6.),texture2D(source,st+pixel*vec2(float(i),float(j))*1.32).rgb);
+ gl_FragColor=vec4(radiance/9.,1.);
+ }`,
+    }),
+  );
+  const film = new T.Mesh(
+    geo,
+    new T.ShaderMaterial({
+      uniforms: { ...uniforms, depthMap: { value: target.depthTexture }, soft: { value: bright.texture } },
+      vertexShader,
+      fragmentShader: `
+ varying vec2 st;
+ uniform sampler2D source,depthMap,soft;
+ uniform vec2 pixel;
+ float depth(vec2 p){
+ return .05/(1.-texture2D(depthMap,p).r*(1.-.05/180.));
+ }
+ vec3 bright(vec3 c){return max(c-.39,vec3(0.));}
+ void main(){
+ vec2 q=st-.5;
+ float d=depth(st);
+ float rand=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.0058388))));
+ float ao=0.;
+ vec2 dir=vec2(cos(rand*6.28),sin(rand*6.28));
+ // Paired horizon samples reject a continuous plane, even on the ramp.
+ for(int i=0;i<6;i++){
+ float radius=.017+.036*float(i);
+ vec2 delta=dir*vec2(.60,.90)*radius/max(d,.95);
+ float a=d-depth(st+delta),b=d-depth(st-delta);
+ float occ=max(a,b);
+ ao+=smoothstep(.06,.62,(a+b)/radius)*(1.-smoothstep(.19,.81,occ));
+ dir=mat2(-.737,.676,-.676,-.737)*dir;
+ }
+ vec3 rgb=texture2D(source,st).rgb;
+ vec3 nearGlow=textureLod(soft,st,1.).rgb;
+ vec3 farGlow=textureLod(soft,st,4.).rgb;
+ rgb=mix(rgb,nearGlow,.37*smoothstep(12.,47.,d));
+ rgb*=1.-.68*ao/6.*(1.-smoothstep(6.,21.,d));
+ rgb+=.28*bright(nearGlow)+.31*bright(textureLod(soft,st,2.7).rgb)+.41*bright(farGlow);
+ float vapour=smoothstep(7.,40.,d);
+ rgb+=vapour*vec3(.013,.029,.034);
+ rgb=mix(vec3(dot(rgb,vec3(.26,.64,.1))),rgb,.88);
+ rgb*=vec3(.92,.98,.99)*(1.-.78*smoothstep(.08,.61,dot(q,q)));
+ gl_FragColor=vec4(rgb,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ gl_FragColor.rgb+=vec3(.012,.018,.023)+.031*(rand-.5);
+ }`,
+    }),
+  );
+  return {
+    render: (renderer: T.WebGLRenderer, scene: T.Scene, eye: T.Camera) => {
+      renderer.setRenderTarget(target);
+      renderer.render(scene, eye);
+      renderer.setRenderTarget(bright);
+      renderer.render(downsample, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(film, camera);
+    },
+    dispose: () => {
+      geo.dispose();
+      downsample.material.dispose();
+      film.material.dispose();
+      target.dispose();
+      bright.dispose();
+    },
+  };
+}

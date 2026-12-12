@@ -61,6 +61,8 @@ export interface IntegrityPlacementInput {
   readonly reserved?: readonly IntegrityRect[];
   /** Used only while fading the retained side; never crosses the actor. */
   readonly lockSide?: IntegritySide;
+  /** The focused panel may occupy both side lanes on wide devices. */
+  readonly allowVerticalPlacement?: boolean;
 }
 
 export function integrityPlacementIsSafe(rect: IntegrityRect, input: IntegrityPlacementInput): boolean {
@@ -106,6 +108,13 @@ export function placeIntegrityReadout(input: IntegrityPlacementInput): Integrity
     for (const y of ys) {
       const rect = initial(side, y);
       if (legal(rect)) return { side, rect, visible: true };
+    }
+  }
+  if (input.allowVerticalPlacement && !input.lockSide) {
+    const left = (device.left + device.right - width) / 2;
+    for (const top of [device.bottom + gap, device.top - gap - height]) {
+      const rect = { left, top, right: left + width, bottom: top + height };
+      if (legal(rect)) return { side: preferred, rect, visible: true };
     }
   }
   // A transient camera crop may leave no honest space. Never cover the actor.

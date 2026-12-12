@@ -11,6 +11,7 @@ import { audioManager } from '@/managers/audio-manager';
 import { inventoryStore } from '@/systems/inventory-store';
 import { bindDomUiRootToGame, getDomUiRoot } from '@/ui/dom/panel-styles';
 import { pauseMenu } from '@/ui/dom/pause-menu';
+import { JointTitleMotion } from './title-motion';
 import { MainMenuScene } from '@/scenes/main-menu-scene';
 
 declare global { interface Window { __openingJointStorageReady?: boolean; } }
@@ -84,7 +85,7 @@ class JointRiftScene extends RiftScene {
 
 class JointTitleScene extends MainMenuScene {
   constructor() {
-    super({ artUrl: TITLE_URL, animate: TITLE_CANDIDATE === 'f',
+    super({ artUrl: TITLE_URL, createMotion: art => new JointTitleMotion(art), animate: TITLE_CANDIDATE === 'f',
       canInteract: () => phase === 'title' && !focusPaused && !comparing,
       onTitle: () => { phase = 'title'; }, onStatus: refreshControls,
       onEnter: () => { phase = 'entering'; refreshControls(); },

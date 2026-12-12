@@ -165,8 +165,12 @@ export class ChamberIntegrityLifecycle {
     }
     // Preserve the old side's anchor under this frame's camera. Width/gap are in
     // the caller's coordinate space, so DOM width stays fixed during zoom.
-    const left = previous.placement.side === 'left'
-      ? input.device.left - input.gap - input.width : input.device.right + input.gap;
+    // Wide machines leave room only above or below their silhouette. Keep that
+    // anchor for the safety check so a rejected side cannot restart the fade.
+    const centered = input.allowVerticalPlacement && previous.placement.rect.left < previous.device.right
+      && previous.placement.rect.right > previous.device.left;
+    const left = centered ? (input.device.left + input.device.right - input.width) / 2
+      : previous.placement.side === 'left' ? input.device.left - input.gap - input.width : input.device.right + input.gap;
     const scaleY = (input.device.bottom - input.device.top) / (previous.device.bottom - previous.device.top || 1);
     const relativeY = previous.placement.rect.top - (previous.device.top + previous.device.bottom) / 2;
     const top = (input.device.top + input.device.bottom) / 2 + relativeY * scaleY;

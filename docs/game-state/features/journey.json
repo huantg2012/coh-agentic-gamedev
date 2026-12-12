@@ -77,15 +77,15 @@
     "id": "COH-F002",
     "title": "标题菜单、新游戏与继续记录",
     "domain": "loop",
-    "summary": "DEC-220：正式只开放余烬脊、晶化林床、破膜盆地，三污染档共用名单；其余105世界保留定义但不开放。非开放世界的有效旧active局按用户授权自动abandon返回净化点，丢弃随身物及本趟收获，基地进度保留；已结算记录正常返程。 标题支持新记录、有效存档继续与明确弃局。I31记录安全语义保持：坏包也须明确替换，首笔完整保存成功后才替换原记录。用户认可48b700c并授权推广，正式默认采用F首页与已认可动效；MainMenuScene保留记录摘要、安全覆盖和在途弃局恢复。DEV比较继续隔离正式存档，生产执行范围按本轮QA记录。 冷续局先以Worker准备原世界，期间显示取消载入；原记录不写入/不替换，场景销毁和迟到载入回调已防护。",
+    "summary": "开始页使用沉城港口与提灯守望者。首次提供开始，有记录时展示潮次、出击次数与稳定度。重新开始须经默认保留记录的确认。正式新出发仅晶化林床。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
-      "/ → MainMenuScene：已认可F正式首页；方向键、Enter/Space或鼠标，继续/重新开始/记录摘要。",
+      "正式入口 / → MainMenuScene。守灯人开始页使用方向键、Enter、空格或鼠标选择，Esc 返回或取消等待。",
       "DEV：docs/art/demos/opening-three/index.html；三版独立首页→同一真实净化点，非生产默认。",
       "DEV：docs/art/demos/opening-joint/index.html；一个联合方向、独立完整实景资产、页内Map记录与真实场景操作。",
       "DEV画法对照：docs/art/demos/opening-pixel-candidates/index.html；默认已选F静帧，保留原版及A–E历史图、统一局部与实景截帧。",
-      "DEV对照：docs/art/demos/opening-joint/index.html复用正式F菜单与共用动效；?title=0及A–E历史静图，页内记录隔离。"
+      "DEV对照：docs/art/demos/opening-joint/index.html复用菜单逻辑，旧 F 动效单独注入；?title=0及A–E历史静图，页内记录隔离。"
     ],
     "sources": [
       {
@@ -99,12 +99,12 @@
       {
         "path": "src/scenes/main-menu-atmosphere.ts",
         "role": "code",
-        "note": "旧首页历史实现，正式F已由src/art/title-motion.ts接替。"
+        "note": "旧首页历史实现，后续旧版 F 由src/art/title-motion.ts接替。"
       },
       {
         "path": "src/scenes/main-menu-actor.ts",
         "role": "code",
-        "note": "旧首页人物分层历史实现，正式F保持已认可坐姿静态轮廓。"
+        "note": "旧首页人物分层历史实现，旧版 F 保持已认可坐姿静态轮廓。"
       },
       {
         "path": "docs/specs/ui-menu-entry-transition.md",
@@ -307,11 +307,13 @@
       },
       {
         "path": "src/art/title-motion.ts",
-        "role": "code"
+        "role": "code",
+        "note": "旧 F 版开始页，历史对照。"
       },
       {
         "path": "src/art/title-exterior.ts",
-        "role": "code"
+        "role": "code",
+        "note": "旧 F 版开始页，历史对照。"
       },
       {
         "path": "src/ui/dom/main-menu.css",
@@ -319,7 +321,8 @@
       },
       {
         "path": "public/assets/art/menu-refuge-f.png",
-        "role": "art"
+        "role": "art",
+        "note": "旧 F 版开始页，历史对照。"
       },
       {
         "path": "docs/qa/2026-10-01-opening-production.md",
@@ -354,6 +357,70 @@
       {
         "path": "tools/recovery/check-closed-world-entry.ts",
         "role": "test"
+      },
+      {
+        "path": "docs/qa/field-ui.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-field-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/ui/dom/engraving.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/field-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/journal-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/panel-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/qa/harbour-title.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-opening-production.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/recovery/check-async-destroy.ts",
+        "role": "test"
+      },
+      {
+        "path": "public/assets/art/keeper-at-dusk.webp",
+        "role": "art"
+      },
+      {
+        "path": "src/art/harbour-mark.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/art/harbour-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/boot-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/menu-entry-transition.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -377,9 +444,12 @@
       "COH-E129",
       "COH-E251",
       "COH-E255",
-      "COH-E263"
+      "COH-E263",
+      "COH-E321",
+      "COH-E322"
     ],
     "unknowns": [
+      "2026-12-12 守灯人首页未作跨设备长测，画面与转场待用户体验。此前关于 F 版的记录为历史信息。",
       "2026-10-01三版首页已制作，A/C入场与切换有限验证，WASD/E/Tab及B完整到场未验；用户尚未选中且对连续性仍不满意；均接同一初始净化点，未做每张同位几何匹配或坐姿起身衔接。生成图与DEV接线不代表生产替换或人审通过。",
       "2026-10-01用户对三版均不满意：须同时满足首页吸引力和进入实景的风格/内容连续，合理降级限于描绘细节而非视觉身份；暂不推进生产替换。",
       "2026-10-01用户认可48b700c联合画面与动效并授权正式推广，巨影不再记人审待定。正式资源原样推广，运行与存档/生命周期证据按统一QA实际范围判断，不由旧DEV结果推定。首页图像域遮罩与实景真实深度管线保持；跨设备/Canvas动态、长期性能及完整搜撤交易未自动扩验。",
@@ -391,7 +461,7 @@
     "id": "COH-F003",
     "title": "入口备行与出击配置",
     "domain": "loop",
-    "summary": "入口先选污染，再单列整理行装；认可动态遮罩、连续过渡和72句状态自语已接入。PI-01上下文回收与PI-03换装还原自语已修复并限定验证，PI-02兼容静态三档仍待办。",
+    "summary": "左侧保留人物，右侧按风险、行前准备和资源分列三档污染，第二页共用物品栏。 入口先选污染，再单列整理行装；认可动态遮罩、连续过渡和72句状态自语已接入。PI-01上下文回收与PI-03换装还原自语已修复并限定验证，PI-02兼容静态三档仍待办。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -705,6 +775,38 @@
       {
         "path": "tools/qa/check-r100-production-browser.mjs",
         "role": "test"
+      },
+      {
+        "path": "docs/qa/field-ui.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-field-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/ui/dom/engraving.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/field-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/journal-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/panel-styles.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -766,7 +868,8 @@
       "COH-E207",
       "COH-E208",
       "COH-E251",
-      "COH-E255"
+      "COH-E255",
+      "COH-E321"
     ],
     "unknowns": [
       "2026-09-30旧阈边受控实机仅验证裂口E打开正式备行，不自动覆盖本次全周交互区；新范围验证由本轮QA单独记录。未据此重验Shift+Enter实际出击、Rift全程、结算归来、持久localStorage或长期经济。",
@@ -894,7 +997,7 @@
     "id": "COH-F005",
     "title": "资源加载与场景过渡",
     "domain": "loop",
-    "summary": "2026-12-12 晶化林床新配方在地图生成后单独加载三维运行时及 GLB，继续和新局共用入口。 Boot与F首页、净化点会话和短过渡保持既有入口。正式Rift生成与表面准备由可取消Worker执行，分段建场并在完整首帧后交控；首次未确认启动的Worker错误可在原截止内同请求重启一次。修订7扩大世界的三档正式进入/冷续已通过限定浏览器验证，新大图7例重污染运行预算已限定通过；旧修订3/6入口及48自然流程证据保持历史范围。弱设备已豁免且未测。 DEC-216四认可图已启用r13，最终认证bank与真实怪物合同后的四图中档入场/冷续功能4/4通过；入场7.636–21.126秒，长任务50–404ms，50ms预算未通过。 2026-10-20净化点出发等待独立「临行」读数，真实layout/surface阶段逐行自语，原过场显示「该走了。」；环境渲染继续，场景模拟/输入/库存冻结，取消无消费。",
+    "summary": "启动进度读取 Phaser 加载事件。标题向提灯收暗，全暗时切入泵站并从炉边显现。 2026-12-12 晶化林床新配方在地图生成后单独加载三维运行时及 GLB，继续和新局共用入口。 Boot与守灯人首页、净化点会话和短过渡保持既有入口。正式Rift生成与表面准备由可取消Worker执行，分段建场并在完整首帧后交控；首次未确认启动的Worker错误可在原截止内同请求重启一次。修订7扩大世界的三档正式进入/冷续已通过限定浏览器验证，新大图7例重污染运行预算已限定通过；旧修订3/6入口及48自然流程证据保持历史范围。弱设备已豁免且未测。 DEC-216四认可图已启用r13，最终认证bank与真实怪物合同后的四图中档入场/冷续功能4/4通过；入场7.636–21.126秒，长任务50–404ms，50ms预算未通过。 2026-10-20净化点出发等待独立「临行」读数，真实layout/surface阶段逐行自语，原过场显示「该走了。」；环境渲染继续，场景模拟/输入/库存冻结，取消无消费。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -1095,11 +1198,13 @@
       },
       {
         "path": "src/art/title-motion.ts",
-        "role": "code"
+        "role": "code",
+        "note": "旧 F 版开始页，历史对照。"
       },
       {
         "path": "src/art/title-exterior.ts",
-        "role": "code"
+        "role": "code",
+        "note": "旧 F 版开始页，历史对照。"
       },
       {
         "path": "public/assets/last-light/manifest.json",
@@ -1197,6 +1302,66 @@
       {
         "path": "src/systems/r100-world-presentation.ts",
         "role": "code"
+      },
+      {
+        "path": "docs/qa/field-ui.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-field-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/ui/dom/engraving.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/field-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/journal-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/qa/harbour-title.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-opening-production.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/recovery/check-async-destroy.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/recovery/check-save-replacement.ts",
+        "role": "test"
+      },
+      {
+        "path": "public/assets/art/keeper-at-dusk.webp",
+        "role": "art"
+      },
+      {
+        "path": "src/art/harbour-mark.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/art/harbour-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/main-menu.css",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -1225,9 +1390,12 @@
       "COH-E251",
       "COH-E255",
       "COH-E281",
-      "COH-E312"
+      "COH-E312",
+      "COH-E321",
+      "COH-E322"
     ],
     "unknowns": [
+      "2026-12-12 守灯人首页未作跨设备长测，画面与转场待用户体验。此前关于 F 版的记录为历史信息。",
       "闪帧专项的同实例重启仅验证可见性/角色重建，不作为自然搜撤返程证据。",
       "2026-10-01三版首页已制作，A/C入场与切换有限验证，WASD/E/Tab及B完整到场未验；用户尚未选中且对连续性仍不满意；均接同一初始净化点，未做每张同位几何匹配或坐姿起身衔接。生成图与DEV接线不代表生产替换或人审通过。",
       "2026-10-01用户对三版均不满意：须同时满足首页吸引力和进入实景的风格/内容连续，合理降级限于描绘细节而非视觉身份；暂不推进生产替换。",

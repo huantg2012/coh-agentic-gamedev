@@ -1,0 +1,116 @@
+import * as T from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+export const categories = ['角色', '怪物', '装备', '装置', '环境', '地貌', '源文件'] as const;
+export type Category = (typeof categories)[number];
+export interface Exhibit {
+  id: string;
+  name: string;
+  group: Category;
+  source: string;
+  context: string;
+  roots: T.Object3D[];
+  tick?: (time: number, dt: number) => void;
+  pitch?: number;
+}
+export type Asset = { root: T.Object3D; clips: T.AnimationClip[] };
+export interface Registry {
+  add: (entry: Exhibit) => void;
+  assets: Map<string, Asset>;
+  warn: (message: string) => void;
+}
+
+async function read(path: string, version: number): Promise<Asset> {
+  const url = import.meta.env.BASE_URL + path.split('/').map(encodeURIComponent).join('/') + '?v=' + version;
+  const ext = path.split('.').pop()?.toLowerCase();
+  if (ext === 'glb' || ext === 'gltf') {
+    const gltf = await new GLTFLoader().loadAsync(url);
+    return { root: gltf.scene, clips: gltf.animations };
+  }
+  if (ext === 'fbx') {
+    const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js');
+    const root = await new FBXLoader().loadAsync(url);
+    return { root, clips: root.animations };
+  }
+  if (ext === 'obj') {
+    const { OBJLoader } = await import('three/examples/jsm/loaders/OBJLoader.js');
+    return { root: await new OBJLoader().loadAsync(url), clips: [] };
+  }
+  const loader =
+    ext === 'ply'
+      ? new (await import('three/examples/jsm/loaders/PLYLoader.js')).PLYLoader()
+      : new (await import('three/examples/jsm/loaders/STLLoader.js')).STLLoader();
+  const geometry = await loader.loadAsync(url);
+  if (!geometry.hasAttribute('normal')) geometry.computeVertexNormals();
+  return {
+    root: new T.Mesh(geometry, new T.MeshStandardMaterial({ vertexColors: geometry.hasAttribute('color') })),
+    clips: [],
+  };
+}
+
+export function meshes(roots: T.Object3D[]) {
+  const list: T.Mesh[] = [];
+  for (const root of roots)
+    root.traverseVisible((o) => {
+      if (o instanceof T.Mesh && (!(o instanceof T.InstancedMesh) || o.count)) list.push(o);
+    });
+  return list;
+}
+
+export async function collect() {
+  const entries: Exhibit[] = [],
+    errors: string[] = [];
+  const registry: Registry = {
+    assets: new Map(),
+    warn: (message) => errors.push(message),
+    add(entry) {
+      if (entries.some((other) => other.id === entry.id)) throw new Error('重复的模型编号 ' + entry.id);
+      entries.push(entry);
+    },
+  };
+  const files: { path: string; version: number }[] = await (
+    await fetch(import.meta.env.BASE_URL + 'showroom-models.json', { cache: 'no-store' })
+  ).json();
+  for (const { path, version } of files) {
+    try {
+      registry.assets.set(path, await read(path, version));
+    } catch (e) {
+      registry.warn(path + ' · ' + e);
+    }
+  }
+  const sources = import.meta.glob<{ default: (r: Registry) => void }>('/src/**/*.models.ts', {
+    eager: true,
+  });
+  for (const [path, provider] of Object.entries(sources)) {
+    try {
+      provider.default(registry);
+    } catch (e) {
+      registry.warn(path + ' · ' + e);
+      console.error(e);
+    }
+  }
+  for (const [path, { root, clips }] of registry.assets) {
+    const mixer = new T.AnimationMixer(root);
+    if (clips[0]) mixer.clipAction(clips[0]).play();
+    const parts = root.children.filter((child) => meshes([child]).length);
+    const items = parts.length > 1 ? [root, ...parts] : [root];
+    const used = new Set<string>();
+    items.forEach((part, i) => {
+      const label = i ? part.name || '分组 ' + i : path.split('/').pop()!;
+      const key = path + (i ? '/' + label : '');
+      const id = used.has(key) ? key + '-' + i : key;
+      used.add(id);
+      registry.add({
+        id,
+        name: label,
+        group: '源文件',
+        context: i ? '独立节点' : '原始资产',
+        source: 'public/' + path,
+        roots: [part],
+        tick: clips.length ? (t) => mixer.setTime(t) : undefined,
+      });
+    });
+  }
+  entries.sort((a, b) => categories.indexOf(a.group) - categories.indexOf(b.group));
+  return { entries, errors };
+}

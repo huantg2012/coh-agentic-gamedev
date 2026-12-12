@@ -1,16 +1,18 @@
 [
   {
     "id": "COH-F048",
-    "title": "共享开发练习场、敌人检视与战斗场",
+    "title": "开发练习场、敌人检视、战斗场与模型陈列室",
     "domain": "development",
-    "summary": "独立 DEV 页面复用正式角色、生成、敌人/战斗能力用于定向体验；训练给装、无迷雾等差异不算正式生产体验。",
+    "summary": "灯与晶运镜检查覆盖负晶行者肩部晶簇、面罩、前臂和细丝。灯与晶小样对原图和像素版共同启用四倍多重采样。陈列室支持泵站和晶林的实时像素化小样对比，默认 720p，原图与像素版可以同步调整曝光。制作人可在模型陈列室检查角色、怪物、装置和环境的三维模型。独立 DEV 页面复用正式角色、生成、敌人/战斗能力用于定向体验；训练给装、无迷雾等差异不算正式生产体验。",
     "delivery": "dev",
     "work": "settled",
     "entryPoints": [
       "gym.html",
       "enemy-inspector.html",
       "combat-lab.html",
-      "gym.html → Rift全地图巡览（rift-gym.html，F049）"
+      "gym.html → Rift全地图巡览（rift-gym.html，F049）",
+      "npm run showroom → model-showroom.html，支持通过 model 参数选择模型",
+      "model-showroom.html?study=pixel → 灯与晶"
     ],
     "sources": [
       {
@@ -36,6 +38,90 @@
       {
         "path": "src/scenes/boot-scene.ts",
         "role": "code"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-showroom.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-showroom-sync.mjs",
+        "role": "test"
+      },
+      {
+        "path": "model-showroom.html",
+        "role": "code"
+      },
+      {
+        "path": "tools/showroom/catalog.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/showroom/open.mjs",
+        "role": "code"
+      },
+      {
+        "path": "vite.config.ts",
+        "role": "code"
+      },
+      {
+        "path": "package.json",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/catalog.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/crystal.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/forest.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/haven.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/main.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/studio.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/style.css",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-pixel-study.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/dev/showroom/pixel-film.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/pixel-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/pixel-study.css",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/pixel-study.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-grove-motion.mjs",
+        "role": "test"
       }
     ],
     "dependsOn": [
@@ -43,14 +129,24 @@
       "COH-F009",
       "COH-F013",
       "COH-F015",
-      "COH-F016"
+      "COH-F016",
+      "COH-F012",
+      "COH-F026"
     ],
     "evidence": [
       "COH-E-SRC-development",
-      "COH-E121"
+      "COH-E121",
+      "COH-E323",
+      "COH-E324",
+      "COH-E325",
+      "COH-E326",
+      "COH-E327",
+      "COH-E328",
+      "COH-E329"
     ],
     "unknowns": [
-      "DEV #rift/#purif 深链与正式存档路径不是同等证据；旧 #rift=0 持久首帧限制仍见漆面专项报告。"
+      "DEV #rift/#purif 深链与正式存档路径不是同等证据；旧 #rift=0 持久首帧限制仍见漆面专项报告。",
+      "陈列室的独立摄影棚与固定生成样本用于观察模型，无法替代正式游戏中的光照、战斗和关卡验证。"
     ]
   },
   {

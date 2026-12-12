@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="application-name" content="coh-model-showroom" />
+    <title>模型陈列室 · COH</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <svg class="mark" viewBox="0 0 36 36" aria-hidden="true">
+        <path
+          d="m18 2 14 8v16l-14 8-14-8V10z M4 10l14 8 14-8M18 18v16M11 14v8l7 4 7-4v-8M11 14l7-4 7 4M18 2v8"
+        />
+      </svg>
+      <b>模型陈列室</b><span class="brand">COH &nbsp; / &nbsp; MODEL STUDIO</span>
+      <div class="spacer"></div>
+      <a href="?study=pixel" style="color: #efc789; text-decoration: none; padding: 8px">像素小样 ↗</a>
+      <button id="share" title="复制当前模型链接"><i data-icon="link"></i>复制链接</button>
+      <button id="snap"><i data-icon="camera"></i>导出画面</button>
+      <button id="focus" title="专注模式（Z）" aria-label="专注模式"><i data-icon="focus"></i></button>
+    </header>
+    <main>
+      <aside class="library">
+        <div class="filters">
+          <h2>模型库 <span id="count"></span></h2>
+          <label class="search"
+            ><i data-icon="search"></i
+            ><input type="search" placeholder="搜索名称或文件" aria-label="搜索模型" /><kbd>/</kbd></label
+          >
+          <nav id="groups"></nav>
+        </div>
+        <section id="results"></section>
+      </aside>
+      <section id="stage">
+        <div class="title">
+          <div id="crumb"></div>
+          <h1 id="title">正在生成模型…</h1>
+          <div id="identifier"></div>
+        </div>
+        <div class="views">
+          <button id="fit" title="适配视图（F）" aria-label="适配视图"><i data-icon="fit"></i></button>
+          <button id="front">正</button><button id="side">侧</button><button id="top">顶</button>
+        </div>
+        <div id="split" hidden><span></span><i>‹ ›</i></div>
+        <div class="dock">
+          <div id="modes"></div>
+          <div class="hint">左键旋转　·　右键平移　·　滚轮缩放　·　F 复位</div>
+        </div>
+        <div id="status" role="status" hidden></div>
+      </section>
+      <aside class="inspector">
+        <section>
+          <h2>视图控制</h2>
+          <div class="row">
+            <button id="spin"><i data-icon="rotate"></i>转台</button
+            ><button id="motion"><i data-icon="motion"></i>动画</button>
+          </div>
+          <div class="row">
+            <button id="floor" aria-pressed="true"><i data-icon="grid"></i>网格</button
+            ><button id="compare"><i data-icon="split"></i>对比</button>
+          </div>
+        </section>
+        <section>
+          <h2>摄影棚 <button id="restore">重置</button></h2>
+          <div class="setting">
+            背景
+            <div id="swatches"></div>
+          </div>
+          <label class="setting" for="angle">主光方位 <output id="deg"></output></label>
+          <input type="range" min="-180" max="180" id="angle" value="-38" />
+          <label class="setting" for="exposure">曝光 <output id="ev"></output></label>
+          <input type="range" min="-2" max="2" step=".05" id="exposure" value="0" />
+          <p id="note"></p>
+        </section>
+        <section>
+          <h2>模型信息</h2>
+          <dl id="stats"></dl>
+          <p class="source" id="path"></p>
+        </section>
+        <section>
+          <h2>模型结构 <button id="all">显示全部</button></h2>
+          <div id="parts"></div>
+        </section>
+      </aside>
+    </main>
+    <script type="module" src="/src/dev/showroom/main.ts"></script>
+  </body>
+</html>

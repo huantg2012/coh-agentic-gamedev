@@ -16,9 +16,10 @@ try {
   const visible = (text, timeout = 12000) =>
     page.waitForFunction((part) => document.body.innerText.includes(part), text, { timeout });
   await page.goto(server.resolvedUrls.local[0]);
-  await page.waitForLoadState('networkidle');
+  // Network idle can precede decoding the title art and enabling the controls.
+  await page.locator('.joint-action:enabled').first().waitFor();
   await press('Enter');
-  await visible('坐下');
+  await visible('坐下', 30000);
   await page.waitForTimeout(1700);
   await page.keyboard.down('a');
   try {

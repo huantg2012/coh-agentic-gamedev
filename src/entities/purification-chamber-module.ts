@@ -7,6 +7,7 @@ import { INTEGRITY_COLORS, integrityCapacityRatio, integrityFillColor, moduleInt
 import { ChamberIntegrityLifecycle, type IntegrityPresentation } from '@/ui/chamber-integrity-lifecycle';
 
 export interface ChamberModuleGeometry {
+  readonly project?: () => IntegrityRect | undefined;
   readonly base: Readonly<{x:number;y:number}>;
   readonly bounds: readonly [number,number,number,number];
 }
@@ -34,6 +35,8 @@ export class ChamberModule {
   }
 
   getWorldBounds():IntegrityRect {
+    const projected = this.authoredGeometry?.project?.();
+    if (projected) return projected;
     const {x,y}=this.visualBase,b=this.authoredGeometry?.bounds;
     return b ? {left:x+b[0],top:y+b[1],right:x+b[2],bottom:y+b[3]} : moduleIntegrityBounds(this.id,x,y);
   }

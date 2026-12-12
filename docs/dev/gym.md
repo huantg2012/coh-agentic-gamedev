@@ -5,6 +5,8 @@ purpose: 开发练习场（gym）的 Agent 入口。人要看敌人怎么走、a
 
 # 开发练习场
 
+查看角色、怪物和环境的三维模型时，打开[模型陈列室](model-showroom.md)。可直接执行 `npm run showroom`。
+
 ## 视野美术样片（2026-10-19，DEV）
 
 [打开动态样片](http://127.0.0.1:3027/docs/art/previews/rift-vision-study/)：三开放世界、正式材质与A角色，独立内存会话；原/新表现同站位切换、污染／同化光学投影与暂停。仅改光学参数，HUD在样片隐藏，战斗／经济值保留；不能用于平衡试玩。生产默认尚未切换。见[三阶段任务](../tasks/rift-experience-polish-2026-10-19.md)。

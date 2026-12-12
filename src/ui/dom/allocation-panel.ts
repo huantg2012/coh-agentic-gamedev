@@ -161,7 +161,7 @@ function positionIntegrityReadout(): void {
   const geometry = coreContext.getIntegrityGeometry();
   // Keep the complete decision, including long yield/bonus notes and key hints,
   // inside the fixed 960×640 overlay as the device camera finishes moving.
-  work.style.top = `${Math.round(Math.max(16, Math.min(624 - work.offsetHeight, coreContext.getAnchor().y - 118)))}px`;
+  work.style.top = `${Math.round(Math.max(16, Math.min(624 - work.offsetHeight, coreContext.getAnchor().y - work.offsetHeight / 2)))}px`;
   const identity = panel.querySelector<HTMLElement>('.core-identity');
   if (identity) {
     const width = identity.offsetWidth, height = identity.offsetHeight;
@@ -175,7 +175,7 @@ function positionIntegrityReadout(): void {
   }
   const input: IntegrityPlacementInput = {
     ...geometry, previousSide: integritySide, width: readout.offsetWidth,
-    height: readout.offsetHeight, gap: 14, clearance: 8,
+    height: readout.offsetHeight, gap: 10, clearance: 8, allowVerticalPlacement: true,
     viewport: { left: 16, top: 16, right: 944, bottom: 624 },
     reserved: [...(geometry.reserved ?? []), ...[work, identity].filter((element): element is HTMLElement => element !== null && element.style.visibility !== 'hidden')
       .map(element => ({ left: element.offsetLeft, top: element.offsetTop,
@@ -388,7 +388,7 @@ function render(type: ModuleType, hp: number, maxHp: number): void {
           <button id="alloc-confirm" ${selectedAmount <= 0 || committing ? 'disabled' : ''}><span>Enter</span> 投入</button>
           <button id="alloc-close"><span>Esc</span> 离开</button>
         </div>
-        <div class="core-controls">← → 调整 · Shift ×5<br>Home 归零 · End 拉满</div>
+        <div class="core-controls"><span>← → 调整 · Shift ×5</span> <span>Home 归零 · End 拉满</span></div>
       </div>`;
     bindEvents(maxAllocatable);
     positionIntegrityReadout();

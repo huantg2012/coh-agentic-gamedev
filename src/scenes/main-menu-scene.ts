@@ -1,7 +1,7 @@
-/** Selected F title, shared with the isolated art review. Scene clocks own
- * motion; the existing session and transition own all persistent game actions. */
+/** The harbour is presentation only. Session owns all writes and scene handoffs. */
+import { harbourMark, tideSeal } from '@/art/harbour-mark';
+import { HarbourMotion } from '@/art/harbour-motion';
 import Phaser from 'phaser';
-import { JointTitleMotion } from '@/art/title-motion';
 import { MenuEntryTransition } from './menu-entry-transition';
 import { abandonInterruptedExpedition, beginNewExpedition, hasReadableSave, loadExpedition,
   type ExpeditionEntryMode } from '@/managers/session';
@@ -11,11 +11,17 @@ import { getDomUiRoot } from '@/ui/dom/panel-styles';
 import { t } from '@/i18n';
 import '@/ui/dom/main-menu.css';
 
-export const TITLE_ART_URL = '/assets/art/menu-refuge-f.png';
+export const TITLE_ART_URL = '/assets/art/keeper-at-dusk.webp';
 type MenuMode = 'root' | 'overwrite' | 'abandon' | 'loading';
 interface MenuAction { label: string; run: () => void; }
 /** Review hooks never change the production storage or session implementation. */
+interface TitleMotion {
+  readonly canvas: HTMLCanvasElement;
+  update(delta: number): void;
+  destroy(): void;
+}
 interface TitlePresentation {
+  createMotion?: (art: HTMLImageElement) => TitleMotion;
   artUrl?: string;
   animate?: boolean;
   canInteract?: () => boolean;
@@ -31,12 +37,13 @@ export class MainMenuScene extends Phaser.Scene {
   private handedOff = false;
   private generation = 0;
   private ready = false;
+  private blurred = false;
   private mode: MenuMode = 'root';
   private actions: MenuAction[] = [];
   private selected = 0;
   private abort: AbortController | null = null;
   private loadAbort: AbortController | null = null;
-  private motion: JointTitleMotion | null = null;
+  private motion: TitleMotion | null = null;
 
   constructor(private readonly presentation: TitlePresentation = {}) { super({ key: 'MainMenuScene' }); }
 
@@ -45,14 +52,30 @@ export class MainMenuScene extends Phaser.Scene {
     this.mode = 'root'; this.input.enabled = true;
     this.abort = new AbortController();
     const signal = this.abort.signal;
+    this.blurred = false;
+    window.addEventListener('blur', () => { this.blurred = true; }, { signal });
+    window.addEventListener('focus', () => { this.blurred = false; }, { signal });
     const generation = ++this.generation;
     this.presentation.onTitle?.(); this.presentation.onStatus?.('画面载入中');
     const root = document.createElement('div');
-    root.className = 'joint-title'; root.dataset.titleVariant = this.presentation.animate === false ? 'historical' : 'f';
-    root.innerHTML = '<img class="joint-art" alt="" draggable="false">'
-      + '<div class="joint-copy"><h1>那天之后</h1><p class="joint-english">AFTER THAT DAY</p>'
-      + '<p class="joint-warning" hidden></p><div class="joint-actions" aria-label="游戏菜单"></div>'
-      + '<div class="joint-summary" hidden></div><p class="joint-back-hint" hidden>Esc 返回</p></div><div class="joint-load-note" role="status"></div>';
+    root.className = 'joint-title'; root.dataset.titleVariant = this.presentation.artUrl ? 'historical' : 'harbour';
+    root.innerHTML = `<img class="joint-art" alt="" draggable="false">
+      <section class="joint-copy" aria-label="游戏主菜单">
+        <header>${tideSeal()}<h1><span>那天之后</span>${harbourMark()}</h1>
+          <p class="joint-english" lang="en">After That Day</p>
+        </header>
+        <div class="joint-menu">
+          <p class="joint-warning" role="status" hidden></p>
+          <div class="joint-actions" role="group" aria-label="游戏菜单"></div>
+          <div class="joint-summary" aria-label="存档摘要" hidden></div>
+        </div>
+      </section>
+      <div class="joint-foot">
+        <span class="joint-select-hint"><kbd>↑</kbd><kbd>↓</kbd>选择</span>
+        <span><kbd>Enter</kbd>确认</span>
+        <span class="joint-back-hint" hidden><kbd>Esc</kbd>返回</span>
+      </div>
+      <div class="joint-load-note" role="status"></div>`;
     this.titleRoot = root;
     getDomUiRoot().appendChild(root);
     this.renderMenu();
@@ -75,9 +98,9 @@ export class MainMenuScene extends Phaser.Scene {
         }
         art.classList.add('is-ready'); note.textContent = '';
         this.motion?.destroy();
-        // Motion is authored for F's exact emitters and silhouettes. Historical
-        // images stay static rather than inheriting another image's masks.
-        this.motion = this.presentation.animate !== false ? new JointTitleMotion(art) : null;
+        // A historical comparison can supply the animation for its own artwork.
+        this.motion = this.presentation.animate === false ? null
+          : this.presentation.createMotion?.(art) ?? (this.presentation.artUrl ? null : new HarbourMotion());
         if (this.motion) art.after(this.motion.canvas);
         this.ready = true; this.refreshActions(); this.presentation.onStatus?.();
       } catch {
@@ -87,6 +110,7 @@ export class MainMenuScene extends Phaser.Scene {
         retry.type = 'button'; retry.className = 'joint-retry'; retry.textContent = '重新载入';
         retry.addEventListener('click', () => { art.removeAttribute('src'); void loadArt(); }, { once: true, signal });
         note.append(document.createElement('br'), retry); this.presentation.onStatus?.('等待画面');
+        retry.focus({preventScroll:true});
       }
     };
     void loadArt();
@@ -141,6 +165,7 @@ export class MainMenuScene extends Phaser.Scene {
         else this.startNew();
       } });
     }
+    this.titleRoot.dataset.count = String(this.actions.length);
     this.renderSummary(mode === 'root');
     const container = this.titleRoot.querySelector<HTMLDivElement>('.joint-actions')!;
     container.replaceChildren();
@@ -148,7 +173,13 @@ export class MainMenuScene extends Phaser.Scene {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'joint-action'; button.textContent = action.label;
       // A replaced confirmation under a stationary pointer keeps its safe default.
-      button.addEventListener('pointermove', () => { if (this.interactive()) { this.selected = index; this.refreshActions(); } });
+      button.addEventListener('pointermove', () => {
+        if (this.interactive() && this.selected !== index) {
+          this.selected = index;
+          this.refreshActions();
+          audioManager.playSFX('sfx-ui-hover');
+        }
+      });
       button.addEventListener('focus', () => { if (this.interactive()) { this.selected = index; this.refreshActions(); } });
       button.addEventListener('click', () => { this.selected = index; this.activate(); });
       container.appendChild(button);
@@ -158,7 +189,7 @@ export class MainMenuScene extends Phaser.Scene {
 
 
   private interactive(): boolean {
-    return this.ready && !this.transition && this.input.enabled && this.scene.isActive()
+    return this.ready && !this.blurred && !this.transition && this.input.enabled && this.scene.isActive()
       && !this.scene.isPaused() && this.presentation.canInteract?.() !== false;
   }
 
@@ -211,7 +242,9 @@ export class MainMenuScene extends Phaser.Scene {
     }
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault(); this.selected = (this.selected + (event.key === 'ArrowDown' ? 1 : -1) + this.actions.length) % this.actions.length;
-      this.refreshActions(); audioManager.playSFX('sfx-ui-hover');
+      this.refreshActions();
+      if (this.actions.length > 1) this.titleRoot?.querySelector<HTMLButtonElement>('.joint-action.is-selected')?.focus({ preventScroll: true });
+      if (this.actions.length > 1) audioManager.playSFX('sfx-ui-hover');
     }
     if (event.key === 'Enter' || event.code === 'Space') { event.preventDefault(); this.activate(); }
   }
@@ -246,8 +279,7 @@ export class MainMenuScene extends Phaser.Scene {
     if (this.transition || !this.scene.isActive()) return;
     this.ready = false; this.input.enabled = false;
     this.presentation.onEnter?.();
-    const copy = this.titleRoot?.querySelector<HTMLElement>('.joint-copy');
-    if (copy) copy.style.opacity = '0';
+    this.titleRoot?.classList.add('is-departing');
     const transition = this.presentation.createTransition?.(mode) ?? new MenuEntryTransition(mode);
     this.transition = transition; this.refreshActions();
     transition.depart(this, [], () => {

@@ -2205,7 +2205,7 @@ export class RiftScene extends Phaser.Scene {
     // the scene menus so this notice is both readable and reachable by pointer.
     const notice = document.createElement('div');
     notice.id = 'inventory-settlement-retry';
-    notice.className = 'game-panel scene-menu';
+    notice.className = 'game-panel scene-menu field-retry';
     notice.style.cssText = 'left:288px;top:504px;width:432px;height:auto;gap:8px;align-items:flex-start;overflow:visible;z-index:3000';
     const copy = document.createElement('div');
     copy.className = 'readout-note';

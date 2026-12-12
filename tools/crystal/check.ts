@@ -177,6 +177,45 @@ const old = createR100ProductionMap(frozen);
 assert.equal(generatedRiftIdentity(old.layout, frozen, old).signature, 'f24e492d');
 assert(!validR100ProductionRecipe({ ...frozen, crystalView: 'first-person-v2' }));
 
+// Exercise Three's actual morphed positions. Changing only the shader colour,
+// camera or rigid transform cannot satisfy this check.
+function verifyCurrents(scene: Scene, field: ReturnType<typeof growForest>) {
+  const meshes = scene.children.filter((o): o is Mesh => o instanceof Mesh && o.name === 'crystal-absence');
+  const point = new Vector3();
+  for (const mesh of meshes) {
+    const pos = mesh.geometry.getAttribute('position');
+    const samples: number[][] = [];
+    for (const time of [0, 0.37, 0.91, 1.65, 3.22, 7.7, 0.37]) {
+      field.update(0, 0, time);
+      const sample: number[] = [];
+      let eye = 0,
+        foot = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        mesh.getVertexPosition(i, point);
+        assert(Number.isFinite(point.lengthSq()));
+        if (y === 0 || y === 29 || y === 32) {
+          if (y === 0) foot++;
+          else eye++;
+          assert(point.x === pos.getX(i) && point.y === y && point.z === pos.getZ(i), 'Boundary drift');
+        }
+        if (y > 32) assert(point.y > 32, 'Crown enters sight band');
+        if (y > 0 && y < 29) assert(point.y > 0 && point.y < 29, 'Waist crossed the anchor');
+        if (y > 36) sample.push(point.x, point.y, point.z);
+      }
+      assert(eye > 0 && foot > 0 && sample.length > 0);
+      if (samples.length) {
+        const previous = samples.at(-1)!;
+        const rms = Math.sqrt(sample.reduce((acc, v, k) => acc + (v - previous[k]!) ** 2, 0) / sample.length);
+        assert(rms > 0.35, 'Static shell');
+      }
+      samples.push(sample);
+    }
+    assert.deepEqual(samples[1], samples.at(-1), 'Pose depends on frame history');
+  }
+  field.update(0, 0, 0);
+}
+
 function verifySpace(
   world: ReturnType<typeof hydrateR100MasterWorld>,
   forest: Scene,
@@ -278,7 +317,8 @@ function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily =
   assert(manifest.targets.length);
   const forest = new Scene();
   const world = hydrateR100MasterWorld(native, layout);
-  growForest(forest, world);
+  const field = growForest(forest, world);
+  verifyCurrents(forest, field);
   verifySpace(world, forest, collision);
   if (grade === 'low' && seed === 156) {
     assert.deepEqual(layout.extractionPoint, old.layout.extractionPoint);

@@ -34,7 +34,7 @@ try {
           interactive: s?.scene.isActive() ? s.interactive() : false, focused: document.hasFocus(), mode: s?.mode });
       }, true);
     }, { saved });
-    if (row.delayedArtMs) await page.route('**/assets/art/menu-refuge-f.png', async route => { await new Promise(resolve => setTimeout(resolve, row.delayedArtMs)); await route.continue(); });
+    if (row.delayedArtMs) await page.route('**/assets/art/keeper-at-dusk.webp', async route => { await new Promise(resolve => setTimeout(resolve, row.delayedArtMs)); await route.continue(); });
     try {
       await page.goto(report.url);
       await page.waitForFunction(() => window.__game?.scene.isActive('MainMenuScene'));

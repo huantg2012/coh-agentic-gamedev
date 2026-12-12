@@ -2,7 +2,7 @@
 status: ACTIVE
 slice: 2 (extended in 4.5, 5, 5.5, 7)
 last-modified-by: director（DEC-223解除同化与冲击强度关联）
-last-modified-date: 2026-10-19
+last-modified-date: 2026-12-12
 interface-changed: true
 interfaces-with:
   - system-assimilation-healing # 培养藏主动疗愈、净化器资格；同化不改变冲击预算
@@ -32,13 +32,19 @@ exposes:
      Slice 5.5 新增 slotDisclosures 供结算面板逐槽归因）
   - getDefenseRuntimeState() / loadDefenseRuntimeState(state) / ContaminantRuntimeState
   - AllocationPanel.open(moduleId)
-  - LastLightLocomotion.update(delta) / getRoute() / canInteract(device) / getInteractionDistance(key) / getNearestInteraction(previous)
+  - LastLightLocomotion.update(delta,cameraYaw) / getRoute() / canInteract(device) / getInteractionDistance(key) / getNearestInteraction(previous)
   - lastLightInteractionDistance(state,profile,canStand) / chooseLastLightInteraction(distances,previous)
   - PurificationChamberLocomotion.update(delta) / getRoute() / canInteract(device)（历史R10兼容）
   - PurificationChamberVisual.update(time,delta,state) / pulse(kind,target) / destroy()
   - getChamberObservation(feet,moduleId) / isChamberObservationRayClear(eye,target)（只读可观察资格）
   - ChamberIntegritySelection / ChamberIntegrityLifecycle（单一读数与world/focused交接）
 ---
+
+## 2026-12-12 越肩净化点
+
+本节取代早期正式净化点的固定镜头、人物帧和远中近景绘制约定。玩家在旧泵站内自由转动越肩镜头，鼠标左键拖动和方向键控制水平、俯仰，滚轮调距离。WASD 按相机水平朝向移动。玩家停步后可以绕到人物正面。建筑和机器阻挡镜头时缩短视距。坐下、设备交互和出发整备使用独立构图，关闭后返回原视角。面板打开期间不接受环视输入。
+
+主层、坡道、二层、六处操作点和炉边座位沿用既有支撑、接近判定、目标滞回与 E 键语义。外景使用受潮城区、倒悬残楼与巨型泵轮。灯火、飞灰、天象和潮水均属表现，不提前泄露冲击目标，不改变潮汐或行动成本。角色背具显示装备状态。核心、储藏和净化器的读数跟随设备投影，数值仍取自模块状态。见[实机检查](../qa/haven.md)。
 
 ## 2026-10-19 培养藏疗愈周期（DEC-223修正）
 

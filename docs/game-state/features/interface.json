@@ -3,7 +3,7 @@
     "id": "COH-F032",
     "title": "Rift 战况与装备 HUD",
     "domain": "interface",
-    "summary": "2026-12-12 晶化接触提示列出物种、减益名称、减速比例、每秒伤害和污染。 2026-12-12 晶化林床沿用战况读数，增加准心和短暂的视角操作提示。 DEC-223：生命/污染为主层，同化为右上次级常驻；移除机制介绍与操作帮助。用户选定的右上三行文字已正式接入：标签左缘/数字右缘一致、18px步进、5×7点阵数字及等价DOM文本；负重按容量比例连续染铁锈红，同化按持久值连续染灰橄榄绿。点击负重/Tab随身、legacy150/null保持；左上组距8px、装备四行102px。 2026-10-19用户明确HUD就到这里，本轮HUD收口，转向视野美术。",
+    "summary": "左上显示生命、污染和等级。右上按 23 像素行距显示薪柴、负重和同化，等宽数字与辅助名称对应，负重随容量占比、同化随持久值变色。旧协议保留混乱上限，隐藏同化。左下显示装备，右下显示地图。晶化林床有准心、短时操作提示和接触减益。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
@@ -83,6 +83,42 @@
       {
         "path": "tools/crystal/fauna-smoke.mjs",
         "role": "test"
+      },
+      {
+        "path": "docs/qa/field-ui.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-field-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/ui/minimap.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/engraving.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/field-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/journal-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -102,7 +138,8 @@
       "COH-E268",
       "COH-E269",
       "COH-E312",
-      "COH-E316"
+      "COH-E316",
+      "COH-E321"
     ],
     "unknowns": [
       "样例外观已获用户选定与接入授权；限定正式实景与交互已核，不代签自然物件交易、跨世界动态背景、跨设备、长期性能或玩家最终体验。",
@@ -113,7 +150,7 @@
     "id": "COH-F033",
     "title": "净化点 HUD 与就近交互提示",
     "domain": "interface",
-    "summary": "R9六装置与读数锚随偏置布局迁移，原R8单目标观察/显隐/切侧状态机保持；E资格与观察分离。HUD与裂隙提示继续只读分级公开预兆。",
+    "summary": "左上潮盘显示潮次和公开预兆，右上保留薪柴与报告入口。下方 E 提示按目标显示装置和操作。 净化点在三维视图中投影装置和人物。完整度观察与 E 资格分开，开面板时切换相机并保留原读数逻辑。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -228,6 +265,50 @@
       {
         "path": "tools/qa/check-i30-r8-transactions.mjs",
         "role": "test"
+      },
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/haven/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/haven/motion.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/haven/haven.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/qa/field-ui.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-field-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/ui/dom/engraving.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/field-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/journal-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -251,9 +332,12 @@
       "COH-E-I30-R8-TECHNICAL",
       "COH-E-I30-R8-REVIEW",
       "COH-E-I30-R8-TRANSACTIONS",
-      "COH-E-I30-R9-GEOMETRY"
+      "COH-E-I30-R9-GEOMETRY",
+      "COH-E320",
+      "COH-E321"
     ],
     "unknowns": [
+      "2026-12-12 旧泵站已接入正式入口。六站测试使用合法脚点，跨设备性能和观感待验。以下早期证据仅适用于对应历史版本。",
       "R9已验证六点聚焦开关/冻结及新作者墙观察；沿用R8显隐避让状态机。所有墙角、快速跨界与全状态读色未穷尽，旧R8证据不冒充新布局全覆盖。",
       "真实100/115加厚、固定100效能与供奉事件另有交易实录；隔离UI数值帧仍不能作为全场损伤视效证据。所有明暗地面读色与用户终审未穷尽。"
     ]
@@ -262,7 +346,7 @@
     "id": "COH-F034",
     "title": "存续报告及已见物件",
     "domain": "interface",
-    "summary": "四页存续报告沿原入口；已刻入能力显示当前等级/上限与当前效果，蜕变只披露下一项、条件及22步进度，潮汐按预兆级数公开。I31装置报告使用已含亲和的小/中/大份每堆整数所得，与备行和翻找结算一致。",
+    "summary": "存续报告使用四枚分页签。潮汐图只标示当前潮相，冲击信息仍取公开预兆。 四页存续报告沿原入口；已刻入能力显示当前等级/上限与当前效果，蜕变只披露下一项、条件及22步进度，潮汐按预兆级数公开。I31装置报告使用已含亲和的小/中/大份每堆整数所得，与备行和翻找结算一致。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
@@ -316,6 +400,38 @@
       {
         "path": "src/ui/dom/inventory-panel-styles.ts",
         "role": "code"
+      },
+      {
+        "path": "docs/qa/field-ui.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-field-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/ui/dom/engraving.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/field-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/journal-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/panel-styles.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -335,7 +451,8 @@
       "COH-E-I29-R2-RUNTIME",
       "COH-E-I29-R4-RUNTIME",
       "COH-E101",
-      "COH-E102"
+      "COH-E102",
+      "COH-E321"
     ],
     "unknowns": [
       "I31每堆整数所得示例已接入，新的收益读法仍待玩家人审；不代表长期经济或成长体验已通过。"
@@ -345,7 +462,7 @@
     "id": "COH-F035",
     "title": "随身身体查询、拾获与交换",
     "domain": "interface",
-    "summary": "Tab随身保持原未装配物件/附近物件浏览、丢放与交换；新同化协议上方增加只读身体三事实（同化、视距、感知），不含冲击增幅，A0显示、legacy隐藏，阅读不暂停。身体字段在完整帧提交后按显示精度更新，不重建列表。受控真内容投影及键鼠/滚动复核通过，本轮未重测真实丢放交换交易。",
+    "summary": "随身、装备和交换沿用统一的选中标识、物品行和详情栏。 Tab随身保持原未装配物件/附近物件浏览、丢放与交换；新同化协议上方增加只读身体三事实（同化、视距、感知），不含冲击增幅，A0显示、legacy隐藏，阅读不暂停。身体字段在完整帧提交后按显示精度更新，不重建列表。受控真内容投影及键鼠/滚动复核通过，本轮未重测真实丢放交换交易。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -391,6 +508,42 @@
       {
         "path": "docs/qa/rift-hud-correction-2026-10-19.md",
         "role": "doc"
+      },
+      {
+        "path": "docs/qa/field-ui.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-field-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/ui/dom/engraving.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/field-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/journal-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/panel-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/capture-rift-pressure-hud.mjs",
+        "role": "test"
       }
     ],
     "dependsOn": [
@@ -404,7 +557,8 @@
       "COH-E-SRC-interface",
       "COH-E-HIST-CATALOG",
       "COH-E266",
-      "COH-E267"
+      "COH-E267",
+      "COH-E321"
     ],
     "unknowns": [
       "DEC-222原完全隐藏同化方向已被用户否决；DEC-223改为次级常驻；未代签用户审美、自然物件交易、完整旧档、跨世界动态背景或后续视野/混合同化形象。"
@@ -414,7 +568,7 @@
     "id": "COH-F036",
     "title": "行动结果与归来侵蚀报告",
     "domain": "interface",
-    "summary": "行动结束后呈现本趟结果；基地报告归来损伤、防御与供奉揭晓，首归零损伤也显示，保存失败留重试。I31用出发时冻结的catalog被动回执展示“本趟伴随 / 整趟生效”、公开名称、效果与消耗1趟；与真实事件触发次数分开，死亡或结算清除绑定后仍可报告。",
+    "summary": "归来结算以标题图标和文字区分撤离、放弃和阵亡。保存重试保留可点击入口。 行动结束后呈现本趟结果；基地报告归来损伤、防御与供奉揭晓，首归零损伤也显示，保存失败留重试。I31用出发时冻结的catalog被动回执展示“本趟伴随 / 整趟生效”、公开名称、效果与消耗1趟；与真实事件触发次数分开，死亡或结算清除绑定后仍可报告。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
@@ -472,6 +626,38 @@
       {
         "path": "docs/qa/iteration-31.md",
         "role": "doc"
+      },
+      {
+        "path": "docs/qa/field-ui.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-field-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/ui/dom/engraving.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/field-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/journal-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/panel-styles.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -486,7 +672,8 @@
       "COH-E-HIST-PRODUCTION",
       "COH-E-HIST-CATALOG",
       "COH-E101",
-      "COH-E102"
+      "COH-E102",
+      "COH-E321"
     ],
     "unknowns": [
       "旧已结算记录未保存整趟被动回执时，不倒推或伪造历史作用；I31结果页的新收益表达仍待玩家人审。"
@@ -496,7 +683,7 @@
     "id": "COH-F037",
     "title": "暂停、记录菜单与失焦保护",
     "domain": "interface",
-    "summary": "手动Esc按场景显示记录/继续或明确放弃本趟；净化点失焦不显式暂停，Rift失焦或隐藏统一暂停并打开系统菜单，回焦仍需明确继续。建场与保存失败保留待处理暂停。 2026-10-20出发preparation模式从普通记录菜单分离，单取消，真实阶段自语与环境渲染接管；关闭和销毁释放视觉监听。",
+    "summary": "暂停与记录共用居中操作列表，确认页单列损失说明，默认保留进度。 手动Esc按场景显示记录/继续或明确放弃本趟；净化点失焦不显式暂停，Rift失焦或隐藏统一暂停并打开系统菜单，回焦仍需明确继续。建场与保存失败保留待处理暂停。 2026-10-20出发preparation模式从普通记录菜单分离，单取消，真实阶段自语与环境渲染接管；关闭和销毁释放视觉监听。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
@@ -538,6 +725,38 @@
       {
         "path": "docs/qa/rift-loading-2026-10-20.md",
         "role": "doc"
+      },
+      {
+        "path": "docs/qa/field-ui.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-field-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/ui/dom/engraving.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/field-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/journal-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/panel-styles.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -550,7 +769,8 @@
       "COH-E-SRC-interface",
       "COH-E-HIST-CYCLE",
       "COH-E258",
-      "COH-E281"
+      "COH-E281",
+      "COH-E321"
     ],
     "unknowns": [
       "暂停菜单不是设置页；未把“存在 Esc 菜单”解释成有音量、键位或显示设置。"
@@ -560,7 +780,7 @@
     "id": "COH-F038",
     "title": "面板共同交互与信息呈现",
     "domain": "interface",
-    "summary": "共享overlay根与固定逻辑尺寸承载面板；正常备行人物/文字保护和两环节层级保持。PI-01显式context回收已通过60次开关主世界回归，PI-02兼容路径缺三档静态遮罩仍待。",
+    "summary": "标题、泵站、裂隙和结算共用黄铜刻度、灯纹、青绿读数和风险标记。 共享overlay根与固定逻辑尺寸承载面板；正常备行人物/文字保护和两环节层级保持。PI-01显式context回收已通过60次开关主世界回归，PI-02兼容路径缺三档静态遮罩仍待。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -867,6 +1087,38 @@
       {
         "path": "docs/qa/preparation-p1-p3-fix-2026-10-10.md",
         "role": "doc"
+      },
+      {
+        "path": "docs/qa/field-ui.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-field-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/ui/dom/main-menu.css",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/engraving.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/field-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/journal-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [],
@@ -897,7 +1149,8 @@
       "COH-E205",
       "COH-E206",
       "COH-E207",
-      "COH-E208"
+      "COH-E208",
+      "COH-E321"
     ],
     "unknowns": [
       "R8读数限定范围已验证，用户美术终审待定；不均匀帧间隔双显反例已修复并独立重放，不据此声称所有 UI 时序组合无缺陷。",

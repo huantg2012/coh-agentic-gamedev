@@ -12433,5 +12433,285 @@
         "role": "test"
       }
     ]
+  },
+  {
+    "id": "COH-E318",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "晶化林床左手提灯、右腕挥击与实际接触停顿。正式菜单进入，普通撬棍三次击杀鸣骨祭司。验证碎晶散落、遮挡、事件窗口滚动和定时消散。",
+    "limitations": "固定种子 156，分步推进战斗时钟，角色定位至合法支撑点。未验证全部敌人逐种实战与玩家手感。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/model-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/browser.mjs",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E319",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "晶化林床空间空洞持续变形，固定视角采样与录像，时钟回放、接地线、视线带和三档生成检查。",
+    "limitations": "录像使用正式场景受控机位，逐帧推进空洞时钟。未遍历所有种子或测量低配机帧率。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/surge-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/vision-smoke.mjs",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E320",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "正式主菜单进入越肩净化点，鼠标环视、按键步行上西坡至二层、炉边休息、刷新继续，六站交互与整备人物位置。",
+    "limitations": "六站矩阵使用开发运行时合法脚点。未做跨设备性能测试，观感、手感及长期同化外观待人审。",
+    "sources": [
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/haven/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/haven/motion.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E321",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "正式游戏菜单与读数重绘。检查标题、泵站、六站操作、出发、战况、随身、记录和归来。另用隔离输入复查危险状态。",
+    "limitations": "开发版六站检查使用合法脚点。部分边界状态由测试数据触发。一次随机重污染出发等待生成超时。观感待人审，未覆盖所有存档和设备。",
+    "sources": [
+      {
+        "path": "docs/qa/field-ui.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-field-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E322",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "守灯人开始页。正式构建的标题动效、减少动态效果、失焦、开始和继续、覆盖确认及异常存档。",
+    "limitations": "失焦和准备故障为受控触发，未验证所有旧存档、设备、长时性能或人类审美验收。",
+    "sources": [
+      {
+        "path": "docs/qa/harbour-title.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-opening-production.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/recovery/check-async-destroy.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/recovery/check-save-replacement.ts",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E323",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "模型陈列室构建后以 Chrome 检查 93 个浏览项的光照、白模与纹理，以及七个样本的线框、法线与 UV，共 300 次非空帧。另验搜索、指定名称、部件、分屏、PNG 下载和开发服务自动收录、替换及移除 OBJ。",
+    "limitations": "包含组合、部件和源节点，条目数不等于独立资产数。按固定输入抽样，未覆盖所有种子、未来新增格式、跨设备性能或制作人审美验收。",
+    "sources": [
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-showroom.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-showroom-sync.mjs",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E324",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "灯与晶独立小样。Chrome 验证两场景三档像素画面、颜色数、关闭抖色的差异、原图、分屏拖动、缩放和返回陈列室。",
+    "limitations": "受控布光，尚未在正式第一人称移动和第三人称跟随镜头验证闪烁或性能。",
+    "sources": [
+      {
+        "path": "tools/qa/check-pixel-study.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      }
+    ]
+  },
+  {
+    "id": "COH-E325",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "灯与晶颜色校正。Chrome 暂停后将原图与三档像素版按 12×12 屏幕像素分区对照。泵站和晶林标准档在 0–255 的平均加权亮度差分别约为 −0.4 和 −0.5。检查暗部、亮部、RGB 偏差、曝光补偿和归零。",
+    "limitations": "数据仅反映两个小样机位与默认布光的画面读数，未在正式关卡或不同显示器上做视觉验收。",
+    "sources": [
+      {
+        "path": "tools/qa/check-pixel-study.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      }
+    ]
+  },
+  {
+    "id": "COH-E326",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "灯与晶负晶行者小样。Chrome 默认机位三档像素画面按 12×12 分块，平均通道 G−R 大于 22 且 G 不低于 B−6 的区块约占 3%。暂停后从泵站切至晶林再返回，泵站画面哈希一致。",
+    "limitations": "颜色占比是默认机位回归指标，仅覆盖小样。",
+    "sources": [
+      {
+        "path": "tools/qa/check-pixel-study.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      }
+    ]
+  },
+  {
+    "id": "COH-E327",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "灯与晶默认档 720p。Chrome 验证 16∶9 视口渲染画布与像素采样均为 1280 × 720。泵站和晶林分别检查 720、480、360、240 行、亮度、色彩、抖色、分屏及曝光重置。",
+    "limitations": "仅开发小样，未验证正式关卡或全屏运行性能。",
+    "sources": [
+      {
+        "path": "tools/qa/check-pixel-study.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      }
+    ]
+  },
+  {
+    "id": "COH-E328",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "Chrome 720p 负晶行者小样按相同轨迹采集 18 帧。原图大幅亮度跳变占比在晶柱从 7.08% 降至 1.77%，湿地从 13.99% 降至 3.03%。像素版两处也下降。双场景四档对照、构建及正式包随机出发进入晶林通过。",
+    "limitations": "局部读数含正常轮廓运动。正式包只验证入口、渲染和交互，未测量全地图闪烁或跨设备性能。",
+    "sources": [
+      {
+        "path": "tools/qa/check-grove-motion.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-pixel-study.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      }
+    ]
+  },
+  {
+    "id": "COH-E329",
+    "kind": "runtime",
+    "date": "2026-12-12",
+    "revision": "2026-12-12 工作树",
+    "result": "partial",
+    "scope": "负晶行者 720p 同轨运镜。原图肩部晶簇大幅亮度跳变从 8.26% 降至 1.45%，像素版从 8.76% 降至 1.04%。面罩、前臂和下颌细丝均下降，双场景四档对照及关卡受击与碎片消散检查通过。",
+    "limitations": "定量对照只覆盖陈列室负晶行者两个机位，统计包含正常轮廓移动。未对所有物种或战斗动作做定量测量。",
+    "sources": [
+      {
+        "path": "tools/qa/check-grove-motion.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/model-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-pixel-study.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      }
+    ]
   }
 ]

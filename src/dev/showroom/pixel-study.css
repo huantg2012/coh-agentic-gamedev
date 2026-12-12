@@ -1,0 +1,222 @@
+.study {
+  min-width: 0;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: 58px 1fr 64px;
+  background: #0c1216;
+  overflow: hidden;
+}
+.study header,
+.study footer {
+  display: flex;
+  align-items: center;
+  padding: 0 2.2vw;
+  gap: 12px;
+  background: #11191c;
+}
+.study a {
+  color: #b4c5c8;
+  text-decoration: none;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+.study a:hover {
+  color: #ffe2b2;
+}
+.study button {
+  height: 34px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+.study .choices {
+  display: flex;
+  background: #0a1014;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid #283337;
+}
+.study button[aria-pressed='true'] {
+  background: #304443;
+  color: #b3ebd8;
+}
+.study #modesStudy button[aria-pressed='true'] {
+  background: #efc789;
+  color: #241e19;
+  font-weight: 600;
+}
+.study #size,
+.study #help {
+  font-size: 12px;
+  color: #93a2a4;
+}
+.study #size {
+  font-family: var(--mono);
+  width: 94px;
+  text-align: right;
+}
+.study #help {
+  margin: auto;
+}
+.study #meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #b4c5c8;
+  font-size: 12px;
+}
+.study #compensation {
+  width: clamp(80px, 8vw, 142px);
+  margin: 0;
+  accent-color: #efc789;
+}
+.study #zero {
+  padding: 0 4px;
+  width: 66px;
+  font: 12px var(--mono);
+  color: #efc789;
+}
+.study #frame {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.study canvas {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  display: block;
+}
+.study canvas:active {
+  cursor: grabbing;
+}
+.study #caption {
+  pointer-events: none;
+  position: absolute;
+  left: 3.5%;
+  top: 6%;
+  color: #ffe6bd;
+  text-shadow: 0 2px 5px #000;
+}
+.study #caption small {
+  font: 11px var(--mono);
+  letter-spacing: 2px;
+}
+.study #caption strong {
+  display: block;
+  font:
+    600 32px/1.6 'Songti SC',
+    serif;
+  letter-spacing: 6px;
+}
+.study #loading {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  text-align: center;
+}
+.study #handle {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 24px;
+  transform: translateX(-50%);
+  touch-action: none;
+  cursor: ew-resize;
+  background: linear-gradient(90deg, transparent calc(50% - 0.5px), #ffe2ab 50%, transparent calc(50% + 1px));
+}
+.study #handle span,
+.study #handle b {
+  position: absolute;
+  white-space: nowrap;
+  border-radius: 4px;
+  padding: 4px 10px;
+  background: #101618dd;
+  color: #f8ddad;
+  font-size: 12px;
+}
+.study #handle span {
+  top: 4%;
+  right: 100%;
+}
+.study #handle span + span {
+  right: auto;
+  left: 100%;
+}
+.study #handle b {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 1px solid #ffe3a9;
+  border-radius: 18px;
+  padding: 4px 9px;
+  font-size: 16px;
+}
+.study #sizes button {
+  padding: 0 clamp(6px, 0.85vw, 13px);
+  font: 12px var(--mono);
+}
+@media (max-width: 1230px) {
+  .study #help {
+    display: none;
+  }
+  .study footer {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 990px) {
+  .study #size {
+    display: none;
+  }
+  .study button {
+    padding: 0 9px;
+  }
+}
+@media (max-width: 750px) {
+  .study #meter {
+    position: absolute;
+    bottom: 78px;
+    right: 10px;
+    padding: 0 9px;
+    border-radius: 8px;
+    background: #101618dd;
+  }
+}
+@media (max-width: 640px) {
+  .study header,
+  .study footer {
+    gap: 3px;
+  }
+  .study button,
+  .study a {
+    font-size: 11px;
+    padding: 0 5px;
+  }
+  .study #reset,
+  .study #caption {
+    display: none;
+  }
+  .study #shots button {
+    width: 74px;
+  }
+}
+
+@media (max-width: 475px) {
+  .study {
+    grid-template-rows: 58px 1fr 98px;
+  }
+  .study footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 3px 10px;
+  }
+  .study #sizes {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  .study #sizes button,
+  .study #modesStudy button {
+    flex: 1;
+  }
+  .study #meter {
+    bottom: 106px;
+  }
+}

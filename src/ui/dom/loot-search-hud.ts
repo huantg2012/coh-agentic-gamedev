@@ -99,7 +99,7 @@ export class LootSearchHud {
       prompt.style.display = 'none';
       return;
     }
-    key.textContent = '[E]';
+    key.textContent = 'E';
     action.textContent = kind === 'extract' ? t('hud.prompt.extract')
       : kind === 'pickup' ? t('hud.prompt.pickup') : `${t('hud.prompt.search')}${sourceHint ? ` · ${sourceHint}` : ''}`;
     prompt.style.display = 'block';

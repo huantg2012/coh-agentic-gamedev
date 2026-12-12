@@ -1,3 +1,4 @@
+import { gradeSign } from './engraving';
 /** Shared inventory PRESENTATION. Ownership, slots, item stats, transactions,
  * capacity validation, and world time remain the injected domain's concern. */
 import { getDomUiRoot, injectPanelStyles } from './panel-styles';
@@ -514,6 +515,7 @@ class InventoryPanel {
         this.options?.onSelectDepartureGrade?.(option.id);
         this.update();
       });
+      control.insertAdjacentHTML('afterbegin', gradeSign(option.id));
       control.dataset.departureGrade = option.id;
       control.setAttribute('aria-pressed', String(option.id === grades.selected));
       choices.append(control);

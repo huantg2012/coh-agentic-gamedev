@@ -8,6 +8,56 @@
 
 单击场景后移动鼠标环视，也可以用方向键或右键拖动。WASD 移动。锁定后单击左键或按空格挥击，按住 E 搜取金色晶芽，在青白螺旋旁按 E 撤离。近战用水平朝向判定。
 
+## 晶林运镜稳定性（COH-E328）
+
+在开发服运行 `node tools/qa/check-grove-motion.mjs`。Chrome 以 1280 × 720 显示负晶行者小样，暂停场景动画，鼠标从（640，400）拖至（649，396）后松开，按固定时钟记录 18 帧。脚本分别检查右上晶柱与右下湿地。对每个像素，若前后两次帧间亮度变化之差的绝对值超过 48（亮度范围 0–255），就计一次跳变。分母是每个区域的像素数乘以 16。移动的轮廓也会计入，只比较同一运镜。
+
+| 画面 | 晶柱修复前 → 修复后 | 湿地修复前 → 修复后 |
+| --- | --- | --- |
+| 原图 | 7.08% → 1.77% | 13.99% → 3.03% |
+| 像素版 | 7.20% → 2.78% | 12.24% → 2.88% |
+
+另通过 `tools/qa/check-pixel-study.mjs` 的双场景四档检查和 `npm run build`。运行 `node tools/crystal/smoke.mjs` 后，正式包可从主菜单经净化点进入随机晶林，锁定鼠标、转动视角并打开背包。正式包未执行同轨亮度测量，也未评估不同显卡的帧率。
+
+## 负晶行者近景（COH-E329）
+
+`tools/qa/check-grove-motion.mjs` 同时检查默认机位和拉近机位（滚轮 deltaY 为 −390）。两者都从初始视角独立启动，使用上文同一段 18 帧运镜与统计方法。下表为角色近景中大幅亮度跳变的采样占比。
+
+| 区域 | 原图修复前 → 修复后 | 像素版修复前 → 修复后 |
+| --- | --- | --- |
+| 肩部晶簇 | 8.26% → 1.45% | 8.76% → 1.04% |
+| 面罩 | 4.48% → 1.30% | 4.38% → 0.85% |
+| 前臂 | 9.04% → 2.36% | 9.78% → 1.31% |
+| 下颌细丝 | 7.70% → 2.79% | 5.19% → 1.80% |
+
+原图肩部平均亮度从 94.84 变为 100.61。默认机位原图肩部跳变从 6.71% 降至 1.48%，晶柱、地面读数与 COH-E328 一致。双场景四档画面回归通过。`tools/crystal/model-smoke.mjs` 从主菜单经净化点进入低污染晶林，验证敌人受击、72 枚碎片的落地、遮挡及消散。此处定量结果仅对应陈列室负晶行者的静止姿态，未测所有物种、动作及光照组合。
+
+## 空间空洞涌动（COH-E319）
+
+[6 秒固定机位录像](artifacts/crystal-first-person/void-surge.webm) · 2026-12-12 · Chrome · 低污染种子 156
+
+从正式菜单进入净化点并出发。正常运行时，玩家静止超过 640 毫秒，空洞主体的变形权重发生变化。随后暂停自动更新，将观察位置固定在可站立的 (220, 641)，朝向 0.055 弧度，俯仰 0.2 弧度。保持手部、相机、光源和污染雾时钟不动，只让森林中的空洞从第 20 秒开始变化。录像由正式 WebGL 画布的 144 帧按每秒 24 帧编码，不含 DOM 读数和声音，不用于评估帧率。
+
+- 启动 3177 开发服，运行 `node tools/crystal/surge-smoke.mjs`。可设置 PLAYWRIGHT_MODULE 与 CHROME_PATH。将 CAPTURE_DIR 指向已有目录即可逐帧保存。读取画面中央 320 × 310 像素，每半秒对照一次，RGB 三通道绝对差之和超过 26 的像素占比在 37.8% 至 53.7% 之间。时间回到第 20 秒后，超过该阈值的像素为零。
+- `npm run check:crystal` 从三维网格读取实际变形后的顶点，比较不同时刻的空间位置，检查接地线、视线带、上下层越界、时间回放、视线与通行。覆盖低、中、重污染样本，不代表全部种子。生成数据沿用原有校验值。
+- 单独运行三档回归通过，低、中、重污染种子 156 分别检查 6、10、14 处空洞。与构建和视频编码同时运行时，重污染样本曾在生成阶段超过 60 秒限制，未修改该限制。生产构建通过，仍有大文件提示。
+- `node tools/crystal/vision-smoke.mjs` 通过。刷新继续行程后，位于 (261.34, 652.36) 的角色能看见前方目标，表现层将同一目标移至空洞后的 (373.34, 716.36) 时模型隐藏。WebGL 未报告错误。
+- 本次只调整世界内的空洞及其周围碎屑，未更改玩家操作、界面、伤害与存档结构。
+
+## 提灯、挥击与碎晶（COH-E318）
+
+2026-12-12，Chrome 独立存储，正式菜单进入净化点，选择低污染，固定种子 156。开发服运行时执行 `node tools/crystal/model-smoke.mjs`。可设置 PLAYWRIGHT_MODULE、CHROME_PATH 和 CAPTURE_DIR。只改三维近景与世界表现，未改 HUD 布局、装备数值和命中规则。
+
+动画设计参考 [Fatshark 的第一人称近战动画开发记录](https://store.steampowered.com/news/posts/?appids=552500&enddate=1603283546&feed=steam_community_announcements)中通过起势表达动作意图的方法，以及[樱井政博的攻击动画分段讲解](https://www.youtube.com/watch?v=LewXWM7HDd8)。手臂和撬棍使用本项目自定的三维姿势与时间曲线。
+
+- [待机与提灯](artifacts/crystal-first-person/model-idle.jpg)可见左手握在提梁上方。脚本单独输入步态，检查提梁摆角会变化。
+- [起手](artifacts/crystal-first-person/model-stroke-110.jpg)、[扫入](artifacts/crystal-first-person/model-stroke-135.jpg)、[经过准星](artifacts/crystal-first-person/model-stroke-150.jpg)、[扫出](artifacts/crystal-first-person/model-stroke-165.jpg)、[随挥](artifacts/crystal-first-person/model-stroke-219.jpg)、[回位](artifacts/crystal-first-person/model-stroke-350.jpg)。镜头宽度归一到 −1 至 1 后，棍尖在 120、150、180 毫秒时的横坐标分别约为 −0.755、−0.005、0.659。分别对照 119/120、179/180、399/400 毫秒的握点与旋转，并扣除呼吸起伏检查回位。
+- [鸣骨祭司存活](artifacts/crystal-first-person/model-alive.jpg)、[死亡后 130 毫秒](artifacts/crystal-first-person/model-shards-130.jpg)、[落地](artifacts/crystal-first-person/model-shards-1100.jpg)、[4.5 秒](artifacts/crystal-first-person/model-shards-4500.jpg)、[6.1 秒](artifacts/crystal-first-person/model-shards-6100.jpg)、[7.05 秒](artifacts/crystal-first-person/model-shards-7050.jpg)。普通撬棍三次命中后，75 点生命的敌人从 AI 名单移除，生成一批 72 片碎晶。命中停顿期间手腕旋转保持，结束后恢复。遮挡查询返回零时整簇隐藏，清空事件历史不影响已生成的晶簇，最后实例数与残留记录都归零。
+
+以上逐帧检查暂停场景的自动更新，将玩家定位到敌人附近的合法位置，分步推进正式战斗与渲染时钟。没有直接修改生命值或制造击杀事件。遮挡检查使用受控可见度输入。截图中的 HUD 不参与分步计时。未覆盖所有种子、帧率和独立显卡环境，手感留待试玩。
+
+另用 `node tools/crystal/model-smoke.mjs --live` 的重污染场景在正常运行中走动、按空格、锁定鼠标后按左键。两个输入分别触发独立挥击并回位。随后仅向表现层注入十种怪物、13 个个体的同时死亡事件，核对 936 个实例在第 7 秒清零。此项验证批量渲染容量，不代表十种怪物均可用撬棍击杀。生产构建与打包版随机出发检查通过。
+
 ## 远景失焦与污染雾（COH-E317）
 
 2026-12-12 工作树，Chrome 独立存储，低污染种子 156。入口朝前能看见两处晶芽。向后走到外缘，观察第二处晶芽怎样隐入雾里，再向前走。转向左侧晶林可观察枝梢与雾流的相对运动。

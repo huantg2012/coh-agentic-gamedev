@@ -5,7 +5,6 @@
 
 import Phaser from 'phaser';
 import { installPreparationNarration } from '@/narrative/preparation-narration-adapter';
-import { LastLightVisual } from './last-light-visual';
 import { AUDIO_ASSETS, audioUrlsFor } from '@/managers/audio-catalog';
 import { audioManager } from '@/managers/audio-manager';
 import {
@@ -23,7 +22,8 @@ import { enqueueEntranceSheets } from '@/scenes/rift-entrance-visual';
 import { enqueueOfferingSheet } from '@/scenes/offering-stand-visual';
 import { enqueueGrowthSheet } from '@/scenes/growth-console-visual';
 import { generatePlaceholderTextures } from '@/scenes/placeholder-textures';
-import { injectPanelStyles } from '@/ui/dom/panel-styles';
+import { eclipse } from '@/ui/dom/engraving';
+import { getDomUiRoot, injectPanelStyles } from '@/ui/dom/panel-styles';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -33,35 +33,17 @@ export class BootScene extends Phaser.Scene {
   preload(): void {
     installPreparationNarration();
     injectPanelStyles();
-    LastLightVisual.preload(this);
-    this.load.image('menu-refuge-f', 'assets/art/menu-refuge-f.png');
-    // Create loading bar
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
-
-    const progressBar = this.add.graphics();
-    const progressBox = this.add.graphics();
-    progressBox.fillStyle(0x222222, 0.8);
-    progressBox.fillRect(width / 2 - 160, height / 2 - 15, 320, 30);
-
-    const loadingText = this.add.text(width / 2, height / 2 - 40, '载入', {
-      fontSize: '16px',
-      color: '#cccccc',
-    });
-    loadingText.setOrigin(0.5, 0.5);
-    loadingText.setPadding({ top: 4, right: 0, bottom: 0, left: 0 });
-
-    this.load.on('progress', (value: number) => {
-      progressBar.clear();
-      progressBar.fillStyle(0x666666, 1);
-      progressBar.fillRect(width / 2 - 155, height / 2 - 10, 310 * value, 20);
-    });
-
-    this.load.on('complete', () => {
-      progressBar.destroy();
-      progressBox.destroy();
-      loadingText.destroy();
-    });
+    this.load.image('keeper-at-dusk', 'assets/art/keeper-at-dusk.webp');
+    const loading = document.createElement('div');
+    loading.className = 'field-loading';
+    loading.setAttribute('role','status');
+    loading.innerHTML = eclipse() + '<span>载入</span><progress max="1" value="0" aria-label="载入进度"></progress>';
+    getDomUiRoot().appendChild(loading);
+    const meter = loading.querySelector('progress')!;
+    this.load.on('progress', (value: number) => { meter.value = value; });
+    const clear = () => loading.remove();
+    this.load.once('complete', clear);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, clear);
 
     for (const asset of AUDIO_ASSETS) {
       this.load.audio(asset.key, audioUrlsFor(asset));

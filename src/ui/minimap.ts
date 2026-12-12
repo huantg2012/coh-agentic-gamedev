@@ -68,9 +68,9 @@ const CLIP_CX = (CANVAS_SIZE - 1) / 2;
 const CLIP_CY = CLIP_CX;
 const CLIP_RADIUS = CLIP_CX;
 
-const BG_COLOR = '#080a0c';
-const EXPLORED_FLOOR = '#30383b';
-const EXPLORED_WALL = '#4a4e55';
+const BG_COLOR = '#081216';
+const EXPLORED_FLOOR = '#244246';
+const EXPLORED_WALL = '#587373';
 const PLAYER_COLOR = '#c4873a';
 const EXTRACTION_COLOR = '#b0fff5';
 const ABYSS_ENEMY_COLOR = '#9db5a8';
@@ -355,7 +355,7 @@ export class Minimap {
       ctx.beginPath();
       ctx.moveTo(6, 0); ctx.lineTo(-3, -3); ctx.lineTo(-1, 0); ctx.lineTo(-3, 3);
       ctx.closePath();
-      ctx.strokeStyle = '#151b2a';
+      ctx.strokeStyle = '#a68858';
       ctx.stroke();
       ctx.fillStyle = '#fff1bc';
       ctx.fill();

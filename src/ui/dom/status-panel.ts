@@ -1,3 +1,4 @@
+import { glyph, tidePlate } from './engraving';
 import { calculateKindlingYieldExamples } from '@/systems/kindling-yield';
 /**
  * 存续报告：四分页、模块列表与单项详情；出击条件与自身完整度明确归属。
@@ -229,6 +230,7 @@ function deviceDetailHtml(): string {
     const item = gameState.getModule(id);
     if (!item) return '';
     return `<div class="module-report-row${id === selectedModule ? ' is-selected' : ''}" data-module-id="${id}">
+      ${glyph(id === 'CORE' ? 'core' : id === 'STORAGE' ? 'storage' : 'purifier')}
       <div class="readout-label">${MODULE_LABEL[id]}</div><div>${item.hp} / ${item.maxHp}</div>
       <div class="pbar-wrap"><div class="pbar-fill" style="width:${item.hp / item.maxHp * 100}%;background:${BAR_COLOR[id]};"></div></div>
     </div>`;
@@ -253,7 +255,11 @@ function tideDetailHtml(): string {
   const state = tideSystem.getState();
   const forecast = impactSystem.getForecastReading(growthSystem.getLevel('growth_forecast_clarity'));
   const target = forecast ? MODULE_LABEL[forecast.targetId as ModuleType] : null;
-  return `<div class="scroll-area">
+  return `<div class="report-plate">
+    <div class="tide-dial">${tidePlate(state.phase)}
+      <div class="phase-scale">${Object.entries(PHASE_LABEL).map(([phase,label]) => `<span class="${state.phase === phase ? 'active' : ''}">${label}</span>`).join('')}</div>
+    </div>
+    <div class="scroll-area">
     <div class="readout-section">下次归来</div>
     ${forecast ? `<div class="readout-hero"><span class="readout-label">${forecast.targetCertain ? '重点已辨明' : '重点推测'}</span><span class="readout-value">${target}</span></div>
       <div class="stat-row"><span class="readout-label">${forecast.severityCertain ? '强度已辨明' : '强度推测'}</span><span>${SEVERITY_LABEL[forecast.severity]}</span></div>
@@ -262,7 +268,7 @@ function tideDetailHtml(): string {
     <div class="stat-row"><span class="readout-label">潮汐</span><span>第 ${state.tideNumber} 潮</span><span>${PHASE_LABEL[state.phase]}</span></div>
     <div class="separator"></div><div class="readout-section">净化稳定度</div>
     <div class="readout-hero"><span class="readout-value">${Math.round(stabilityTracker.getProgress())}%</span><span>${stabilityTracker.isReached() ? '已完成' : '未完成'}</span></div>
-  </div>`;
+  </div></div>`;
 }
 
 function growthDetailHtml(): string {
@@ -295,7 +301,7 @@ function growthDetailHtml(): string {
     body += `</div>`;
   }
 
-  let html = `<div class="scroll-area">${body}</div>`;
+  let html = `<div class="report-plate"><div class="report-seal">${glyph('growth')}</div><div class="scroll-area">${body}</div></div>`;
   if (inscribed.length > 0) {
     html = `<div class="decision-layout"><div class="decision-main scroll-area">${body}</div><div class="decision-aside readout-detail inspect-dock" id="status-inspect-dock">${computeUpgradeInspectHtml(inscribed)}</div></div>`;
   }

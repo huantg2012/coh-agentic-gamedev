@@ -56,6 +56,7 @@ class Field {
   private cells = new Map<string, { matrices: T.Matrix4[]; colors: T.Color[] }>();
   private model = new T.Object3D();
   constructor(
+    private name: string,
     private geo: T.BufferGeometry,
     private surface: T.Material,
     private shadow = false,
@@ -89,12 +90,33 @@ class Field {
         batch.setMatrixAt(i, matrix);
         batch.setColorAt(i, colors[i]!);
       });
+      batch.name = this.name;
       batch.castShadow = this.shadow;
       batch.receiveShadow = true;
       scene.add(batch);
     }
   }
 }
+
+// Measure a screen pixel in each noise layer's own coordinates. A layer that
+// no longer fits under the pixel converges to its mean, not a random sample.
+const mineralFilter = grain + `
+float footprint(vec2 uv){
+  vec2 dx=dFdx(uv),dy=dFdy(uv);
+  return sqrt(max(dot(dx,dx),dot(dy,dy)));
+}
+float resolved(float span){
+  return 1.-smoothstep(.25,1.18,span);
+}
+float mineralNoise(vec2 uv){
+  return mix(.5,noise2(uv),resolved(footprint(uv)));
+}
+// Widen narrow veins to the filter footprint and preserve their integrated emission.
+float veinCoverage(float distanceToVein,float width,float span){
+  float radius=sqrt(width*width+.32*span*span);
+  return (1.-smoothstep(0.,radius,abs(distanceToVein)))*width/radius;
+}
+`;
 
 function groundMaterial() {
   const material = new T.MeshStandardMaterial({ roughness: 0.56, metalness: 0.18, side: T.DoubleSide });
@@ -104,21 +126,37 @@ function groundMaterial() {
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock=position;');
     s.fragmentShader =
       'varying vec3 vRock;\n' +
-      grain +
+      mineralFilter +
+      `
+// Analytic derivatives of the interpolated value noise. The slope stays
+// attached to the rock as the camera moves, even at grazing angles.
+vec2 rockSlope(vec2 p){
+  vec2 a=floor(p),u=fract(p);
+  vec2 f=u*u*(3.-2.*u);
+  float a0=hash(a),a1=hash(a+vec2(1.,0.)),b0=hash(a+vec2(0.,1.)),b1=hash(a+1.);
+  return 6.*u*(1.-u)*vec2(mix(a1-a0,b1-b0,f.y),mix(b0-a0,b1-a1,f.x));
+}
+` +
       s.fragmentShader
         .replace(
           '#include <color_fragment>',
           `
-      vec2 p=vRock.xz+vRock.yy*.4;
-      p=mat2(.8,-.6,.6,.8)*p;
-      float cloud=noise2(p*.036)+.5*noise2(p*.082);
-      p.y+=cloud*6.3+1.12*noise2(p*.26);
-      float stripe=noise2(p*vec2(.083,.62))*.54+noise2(p*vec2(.021,.26))*.46;
-      float flake=noise2(p*1.3);
+      // Measure on the unwarped rock to avoid differentiating filtered noise.
+      vec2 baseUV=mat2(.8,-.6,.6,.8)*(vRock.xz+vRock.yy*.4);
+      vec2 p=baseUV;
+      float cloud=mineralNoise(p*.036)+.5*mineralNoise(p*.082);
+      p.y+=cloud*6.3+1.12*mineralNoise(p*.26);
+      vec2 fineScale=vec2(.083,.62),broadScale=vec2(.021,.26);
+      vec2 fine=p*fineScale,broad=p*broadScale;
+      float fineSpan=footprint(baseUV*fineScale),broadSpan=footprint(baseUV*broadScale);
+      float stripe=mix(.5,noise2(fine),resolved(fineSpan))*.54
+                  +mix(.5,noise2(broad),resolved(broadSpan))*.46;
+      float flake=mix(.5,noise2(p*1.3),resolved(footprint(baseUV)*1.3));
       float salt=smoothstep(.64,.91,stripe)*.49;
       vec3 earth=mix(vec3(.018,.009,.009),vec3(.072,.088,.058),cloud*.76);
       diffuseColor.rgb=earth*(.38+stripe*.79+flake*.46)+vec3(.23,.34,.237)*salt;
-      float ore=1.-smoothstep(.005,.033,abs(noise2(p*vec2(.015,.094))-.46));
+      vec2 oreScale=vec2(.015,.094);
+      float ore=veinCoverage(noise2(p*oreScale)-.46,.033,footprint(baseUV*oreScale));
       ore*=smoothstep(.55,.84,cloud)*smoothstep(.25,.54,flake);
       diffuseColor.rgb+=vec3(.092,.376,.283)*ore;
     `,
@@ -126,10 +164,15 @@ function groundMaterial() {
         .replace(
           '#include <normal_fragment_maps>',
           `
-      float crust=stripe+flake*.51+noise2(p*4.61)*.35;
-      vec3 slope=vec3(dFdx(crust),dFdy(crust),0.);
-      roughnessFactor=clamp(.68-.56*stripe+.22*flake,.17,.88);
-      normal=normalize(normal-slope*.98);
+      float detail=resolved(fineSpan*1.6);
+      vec2 slope=rockSlope(broad)*vec2(.014,.049)*resolved(broadSpan)
+                 +rockSlope(fine)*vec2(.018,.055)*detail;
+      slope=mat2(.8,.6,-.6,.8)*slope;
+      vec3 tilt=mat3(viewMatrix)*vec3(slope.x,0.,slope.y);
+      normal=normalize(normal-tilt+normal*dot(tilt,normal));
+      // Unresolved facets broaden the specular lobe rather than producing white pinpricks.
+      float rough=clamp(.66-.45*stripe+.1*(flake-.5),.32,.82);
+      roughnessFactor=sqrt(rough*rough+.052*(1.-detail));
     `,
         )
         .replace(
@@ -209,6 +252,21 @@ function sky() {
   return dome;
 }
 
+export function forestRock(mesh: MasterWorld['meshes'][number]) {
+  // Use exactly the triangles supplied to nativeBodyCollision for the bases.
+  const positions = mesh.positions.slice();
+  for (let i = 0; i < positions.length; i += 3) {
+    const z = positions[i + 1]!;
+    positions[i + 1] = Math.max(0, positions[i + 2]!) * 1.4;
+    positions[i + 2] = z;
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
+  geometry.setIndex(new T.BufferAttribute(mesh.indices, 1));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 export function growForest(scene: T.Scene, world: MasterWorld) {
   const random = randomStream(world.layout.seed ^ 0x28993);
   const map = world.layout.tileMap,
@@ -229,30 +287,39 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal=position;');
     shader.fragmentShader =
       'varying vec3 vLocal;\n' +
-      grain +
+      mineralFilter +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `
       vec2 uv=vec2(vLocal.x+vLocal.z*.672,vLocal.y);
       float edge=1.-abs(dot(normal,normalize(vViewPosition)));
-      float band=noise2(uv*vec2(52.,4.));
-      float rift=noise2(uv*vec2(4.,12.));
-      float gold=smoothstep(.93,.99,band)*smoothstep(.23,.56,rift);
-      float seam=(1.-smoothstep(.0,.033,abs(rift-.41)))*smoothstep(.54,.78,band);
+      vec2 bandUV=uv*vec2(52.,4.),riftUV=uv*vec2(4.,12.);
+      // Keep broad striations and the average seam coverage as fine bands recede.
+      float bandWeight=resolved(footprint(bandUV));
+      float grainBand=mineralNoise(uv*vec2(8.,3.));
+      float band=mix(.5+.52*(grainBand-.5),noise2(bandUV),bandWeight);
+      float rift=noise2(riftUV);
+      float span=footprint(riftUV);
+      float mask=mix(.32,smoothstep(.46,.83,band),bandWeight);
+      float seam=veinCoverage(rift-.41,.033,span)*mask;
+      rift=mix(.5,rift,resolved(span));
+      float gold=smoothstep(.87,1.,band)*smoothstep(.23,.56,rift);
       totalEmissiveRadiance+=vec3(.003,.065,.048)*(.2+pow(edge,3.)*2.)*(.23+band)
         +vec3(.105,.48,.315)*(gold+.36*seam);
       diffuseColor.rgb*=.25+band*.72+rift*.32;
-      float ring=noise2(uv*vec2(43.,36.)+band*.23);
+      vec2 ringUV=uv*vec2(43.,36.);
+      float ring=mix(.5,noise2(ringUV+band*.23),resolved(footprint(ringUV)));
       diffuseColor.rgb*=.35+1.1*ring;
       totalEmissiveRadiance+=vec3(.094,.135,.084)*smoothstep(.82,.98,ring)*band;
     `,
       );
   };
-  const crystal = new Field(shard, surface, true);
-  const grass = new Field(shard, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
-  const cords = new Field(shard, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
-  const silk = new Field(shard, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
+  const crystal = new Field('crystal', shard, surface, true);
+  const grass = new Field('grass', shard, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
+  const cords = new Field('cords', shard, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
+  const silk = new Field('silk', shard, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
   const stone = new Field(
+    'stone',
     new T.DodecahedronGeometry(1),
     new T.MeshStandardMaterial({ roughness: 0.7, flatShading: true }),
     true,
@@ -260,7 +327,9 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   const space = world.crystalSpace!;
   const margin = (x: number, z: number) => forestMargin(space, x, z);
   const clearance = (x: number, z: number, radius: number) => margin(x, z) < -radius * 1.24 - 6;
+  const firstHollow = scene.children.length;
   const pulse = absences(scene, space.hollows, randomStream(world.layout.seed ^ 0x93b2));
+  const hollowParts = scene.children.slice(firstHollow);
   const sprout = randomStream(world.layout.seed ^ 0x481ab);
   function spire(x: number, z: number, size: number, solid = false) {
     const tilt = 0.09 + random() * 0.18;
@@ -416,19 +485,11 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   scene.add(bed);
   for (const mesh of world.meshes) {
     if (!mesh.spec.blocking) continue;
-    // Use exactly the triangles supplied to nativeBodyCollision for the bases.
-    const positions = mesh.positions.slice();
-    for (let i = 0; i < positions.length; i += 3) {
-      const z = positions[i + 1]!;
-      positions[i + 1] = Math.max(0, positions[i + 2]!) * 1.4;
-      positions[i + 2] = z;
-    }
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
-    geometry.setIndex(new T.BufferAttribute(mesh.indices, 1));
-    geometry.computeVertexNormals();
+    const geometry = forestRock(mesh);
+    const positions = geometry.attributes.position!.array;
     const rock = new T.Mesh(geometry, ground);
     rock.castShadow = rock.receiveShadow = true;
+    rock.name = mesh.spec.shapeProfile ?? mesh.spec.family;
     scene.add(rock);
     for (let i = 0; i < 3; i++) {
       let idx = 0;
@@ -469,6 +530,8 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   for (const field of [crystal, grass, silk, stone, cords]) field.build(scene);
   return {
     dome,
+    bed,
+    hollowParts,
     update(x: number, z: number, time: number) {
       pulse(time);
       const edge = forestPressure(space, x, z);

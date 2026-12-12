@@ -14,7 +14,7 @@ import { getEquipmentLifecycle, type OfferingTransformResult } from '@/types/inv
 import { WEAPON_DATA } from '@/generated/weapon-data';
 import { inventoryPanel } from '@/ui/dom/inventory-panel';
 import { openInventory, inventoryError } from '@/ui/inventory-presenter';
-import { LastLightVisual, type LastLightState } from './last-light-visual';
+import { Haven, type LastLightState } from '../systems/haven/haven';
 import { CHAMBER_DEVICE_ANCHORS, CHAMBER_DEVICE_BASES, CHAMBER_SPAWN_POINT, CHAMBER_CAMERA, CHAMBER_SIZE, CHAMBER_CONTACTS, CHAMBER_DEVICE_VISUAL_BOUNDS, REST_POSITION, REST_YAW, REST_APPROACH, chamberFeetToPlayerPosition, type ChamberDevice } from '@/systems/last-light-layout';
 import { LastLightLocomotion } from '@/systems/last-light-locomotion';
 import type { LastLightInteractionKey } from '@/systems/last-light-interaction';
@@ -26,7 +26,7 @@ import { HavenNarration } from '@/ui/dom/haven-narration';
  *
  * The authored Last Light geometry supplies the two terraces, west ramp, broken
  * forecourt and surviving gallery. Movement remains three-dimensional; projected
- * feet adapt the existing business/UI contracts. Rift movement stays top-down.
+ * feet adapt the existing business/UI contracts. Haven owns the orbit camera.
  * Existing settlement, inventory and growth transactions remain scene owners.
  *
  * Scene data received: { kindlingGained: number, survived: boolean }
@@ -171,7 +171,7 @@ export class PurificationScene extends Phaser.Scene {
   private unsubscribeWeapon: (() => void) | null = null;
   private unsubscribeForecast: (() => void) | null = null;
   private unsubscribeOffering: (() => void) | null = null;
-  private chamber: LastLightVisual | null = null;
+  private chamber: Haven | null = null;
   private locomotion: LastLightLocomotion | null = null;
   private readonly chamberState: LastLightState = {
     moduleHealth: { core: 1, storage: 1, purifier: 1 }, thickenLevel: 0,
@@ -183,8 +183,7 @@ export class PurificationScene extends Phaser.Scene {
   private lastDiagnosticAt = -Infinity;
   private resting = false;
   private havenNarration = new HavenNarration();
-  private restCamera: { scrollX: number; scrollY: number; zoom: number } | null = null;
-  private restTween: Phaser.Tweens.Tween | null = null;
+  private restGate: Phaser.Time.TimerEvent | null = null;
   private coreModule!: ChamberModule;
   private storageModule!: ChamberModule;
   private purifierModule!: ChamberModule;
@@ -204,8 +203,8 @@ export class PurificationScene extends Phaser.Scene {
   private menuEntry: MenuEntryTransition | null = null;
   private transitionDelay: Phaser.Time.TimerEvent | null = null;
   private transitionOverlay: HTMLDivElement | null = null;
-  private interactionFocusReturn: { scrollX: number; scrollY: number; zoom: number } | null = null;
-  private interactionFocusTween: Phaser.Tweens.Tween | null = null;
+  private interactionFocused = false;
+  private focusGate: Phaser.Time.TimerEvent | null = null;
   private readonly interactionWorldPoint = { x: 0, y: 0 };
   private interactionModule: ChamberModule | null = null;
   private readonly interactionScreenAnchor = { x: 0, y: 0 };
@@ -226,10 +225,6 @@ export class PurificationScene extends Phaser.Scene {
     super({ key: 'PurificationScene' });
   }
 
-  preload(): void {
-    LastLightVisual.preload(this);
-  }
-
   create(data?: { kindlingGained?: number; survived?: boolean; fromMenu?: boolean; menuEntry?: MenuEntryTransition; devSession?: PurificationDevSession }): void {
     this.havenNarration.destroy();
     this.havenNarration = new HavenNarration();
@@ -238,7 +233,6 @@ export class PurificationScene extends Phaser.Scene {
     this.shuttingDown = false;
     this.cleanupComplete = false;
     this.resting = false;
-    this.restCamera = null;
     this.lastOverlapType = null;
     this.lastDiagnosticAt = -Infinity;
     this.devSession = import.meta.env?.DEV ? data?.devSession ?? null : null;
@@ -345,28 +339,32 @@ export class PurificationScene extends Phaser.Scene {
     const camera = this.cameras.main;
     camera.setZoom(CHAMBER_CAMERA.zoom).setBackgroundColor(0x080a0c).setRoundPixels(true);
     camera.centerOn(CHAMBER_CAMERA.x, CHAMBER_CAMERA.y);
-    this.chamber = new LastLightVisual(this);
+    this.chamber = new Haven(this);
     this.player.create(this, {
       spawn: chamberFeetToPlayerPosition(CHAMBER_SPAWN_POINT), depth: 100 + CHAMBER_SPAWN_POINT.y, facing: 'right',
-      body: PURIFICATION_PLAYER_BODY, movementMode: 'constrained', externalLampGround: true, externalPresentation: true,
+      body: PURIFICATION_PLAYER_BODY, movementMode: 'constrained', relativeLook: (_, angle) => angle, externalLampGround: true, externalPresentation: true,
     });
     this.locomotion = new LastLightLocomotion(this.player);
     const syncWeapon = (): void => {
       const id = inventoryStore.getEquipment().weaponId;
       const item = id ? inventoryStore.getItem(id) : undefined;
       const weapon = item?.kind === 'weapon' ? WEAPON_DATA[item.weapon.definitionId] : undefined;
+      if (this.chamber) this.chamber.equipped = !!weapon;
       this.player.setWeaponVisual(weapon?.quality ?? null, weapon?.variant ?? 'standard');
     };
     syncWeapon();
     this.unsubscribeWeapon = inventoryStore.subscribe(syncWeapon);
     this.coreModule = new ChamberModule(this, 'CORE', CORE_POS, {
       base: CHAMBER_DEVICE_BASES.core, bounds: CHAMBER_DEVICE_VISUAL_BOUNDS.core,
+      project: () => this.chamber?.bounds('core'),
     });
     this.storageModule = new ChamberModule(this, 'STORAGE', STORAGE_POS, {
       base: CHAMBER_DEVICE_BASES.storage, bounds: CHAMBER_DEVICE_VISUAL_BOUNDS.storage,
+      project: () => this.chamber?.bounds('storage'),
     });
     this.purifierModule = new ChamberModule(this, 'PURIFIER', PURIFIER_POS, {
       base: CHAMBER_DEVICE_BASES.purifier, bounds: CHAMBER_DEVICE_VISUAL_BOUNDS.purifier,
+      project: () => this.chamber?.bounds('purifier'),
     });
     this.syncInvestmentVisuals();
     this.updateChamberVisuals(0, 0);
@@ -489,7 +487,9 @@ export class PurificationScene extends Phaser.Scene {
     if (this.transitioning || this.shuttingDown) return;
 
     this.player.update(delta);
-    this.locomotion?.update(delta);
+    const yaw = this.chamber?.controls(delta, !this.isAnyPanelOpen() && !this.resting && !this.restGate
+      && !pauseMenu.isOpen() && !this.menuEntry && !this.interactionFocused) ?? 0;
+    this.locomotion?.update(delta, yaw);
 
     const pos = this.player.getPosition();
     this.tickPurificationAudio(time, pos);
@@ -504,13 +504,13 @@ export class PurificationScene extends Phaser.Scene {
     this.lastOverlapType = target?.type ?? null;
     purificationHud.updatePrompt(target);
     this.havenNarration.tick(delta, {
-      blocked: this.isAnyPanelOpen() || pauseMenu.isOpen() || !!this.menuEntry || !!this.interactionFocusReturn,
+      blocked: this.isAnyPanelOpen() || pauseMenu.isOpen() || !!this.menuEntry || this.interactionFocused,
       resting: this.resting, moving: this.player.isMoving(), target: target?.type ?? null,
     });
 
     // During the standing-up camera return E is intentionally blocked; do not
     // advertise another action until that same input gate has reopened.
-    purificationHud.setPromptVisible(!this.isAnyPanelOpen() && (this.resting || !this.restTween));
+    purificationHud.setPromptVisible(!this.isAnyPanelOpen() && (this.resting || !this.restGate));
 
     this.updateChamberVisuals(time, delta);
     if (import.meta.env.DEV && time - this.lastDiagnosticAt >= 200) {
@@ -529,7 +529,7 @@ export class PurificationScene extends Phaser.Scene {
 
     // Interaction key (edge-triggered)
     if (this.interactKey && Phaser.Input.Keyboard.JustDown(this.interactKey)) {
-      if (this.isAnyPanelOpen() || (!this.resting && this.restTween)) return;
+      if (this.isAnyPanelOpen() || (!this.resting && this.restGate)) return;
 
       switch (target?.type) {
         case 'core':
@@ -584,7 +584,7 @@ export class PurificationScene extends Phaser.Scene {
       } else if (statusPanel.isOpen()) {
         statusPanel.close();
         this.panelClosedAt = this.time.now;
-      } else if (!this.restTween && !this.interactionFocusReturn && !pauseMenu.isOpen() && this.time.now - this.panelClosedAt > 150) {
+      } else if (!this.restGate && !this.interactionFocused && !pauseMenu.isOpen() && this.time.now - this.panelClosedAt > 150) {
         if (this.devSession?.onPause) this.devSession.onPause();
         else pauseMenu.open(this);
       }
@@ -594,7 +594,7 @@ export class PurificationScene extends Phaser.Scene {
     if (this.tabKey && Phaser.Input.Keyboard.JustDown(this.tabKey)) {
       if (statusPanel.isOpen()) {
         statusPanel.close();
-      } else if (!this.resting && !this.restTween && !this.isAnyPanelOpen()) {
+      } else if (!this.resting && !this.restGate && !this.isAnyPanelOpen()) {
         this.openStatusPanel();
       }
     }
@@ -633,18 +633,10 @@ export class PurificationScene extends Phaser.Scene {
   }
 
   private sitDown(): void {
-    if (this.resting || this.restTween || this.isAnyPanelOpen() || !this.locomotion?.canRest()) return;
+    if (this.resting || this.restGate || this.isAnyPanelOpen() || !this.locomotion?.canRest()) return;
     this.resting = true;
     this.player.setInputEnabled(false);
-    const camera = this.cameras.main;
-    this.restCamera = { scrollX: camera.scrollX, scrollY: camera.scrollY, zoom: camera.zoom };
-    const zoom = CHAMBER_CAMERA.zoom * 1.18;
-    // A gentle move toward the hearth retains the surrounding broken world.
-    const centerX = CHAMBER_CAMERA.x * .7 + REST_APPROACH.x * .3;
-    const centerY = CHAMBER_CAMERA.y * .7 + REST_APPROACH.y * .3;
-    this.restTween = this.tweens.add({ targets: camera, zoom,
-      scrollX: centerX - camera.width / 2, scrollY: centerY - camera.height / 2,
-      duration: 700, ease: 'Sine.easeInOut', onComplete: () => { this.restTween = null; } });
+    this.restGate = this.time.delayedCall(700, () => { this.restGate = null; });
     this.havenNarration.sit();
   }
 
@@ -652,19 +644,15 @@ export class PurificationScene extends Phaser.Scene {
     if (!this.resting) return;
     this.resting = false;
     this.havenNarration.stand();
-    this.restTween?.stop(); this.restTween = null;
-    const previous = this.restCamera;
-    this.restCamera = null;
+    this.restGate?.remove(false); this.restGate = null;
     const finish = (): void => {
-      this.restTween = null;
+      this.restGate = null;
       if (this.shuttingDown) return;
       this.consumeEntryKeys();
       this.panelClosedAt = this.time.now;
       this.player.setInputEnabled(!this.isAnyPanelOpen());
     };
-    if (previous) this.restTween = this.tweens.add({ targets: this.cameras.main, ...previous,
-      duration: 350, ease: 'Sine.easeInOut', onComplete: finish });
-    else finish();
+    this.restGate = this.time.delayedCall(350, finish);
   }
 
   private readonly onNarrationPause = (): void => this.havenNarration.setPaused(true);
@@ -717,7 +705,6 @@ export class PurificationScene extends Phaser.Scene {
     if (this.shuttingDown) return;
     this.player.postUpdate();
     const actorBounds = this.chamber?.getActorBounds(this.interactionPlayerBounds) ?? this.player.getVisualBounds(this.interactionPlayerBounds);
-    const player = this.player.getPosition();
     const modules = [this.coreModule, this.storageModule, this.purifierModule];
     const focused = this.interactionModule?.id ?? null;
     const masked = this.resting || this.transitioning || !!this.menuEntry || pauseMenu.isOpen()
@@ -734,18 +721,18 @@ export class PurificationScene extends Phaser.Scene {
       const blocked = masked || !candidates.find(candidate => candidate.id === mod.id)?.visible
         || (focused !== null && focused !== mod.id);
       mod.setObservationActive(!blocked && observation.selectedId === mod.id && observation.active, blocked);
-      mod.syncIntegrityReadout(actorBounds, player.x, { viewport, reserved: this.integrityReservedBounds(mod.id) });
+      mod.syncIntegrityReadout(actorBounds, actorBounds.centerX, { viewport, reserved: this.integrityReservedBounds(mod.id) });
     }
     this.chamber?.getLampPosition(this.chamberState.lamp);
-    this.chamber?.syncPlayerLight(this.player.getPosition(), this.chamberState.lamp);
+
   }
 
   private isAnyPanelOpen(): boolean {
-    return inventoryPanel.isOpen() || saveManager.hasPendingSave() || this.interactionFocusReturn !== null || allocationPanel.isOpen() || defensePanel.isOpen() || growthPanel.isOpen() || loadoutPanel.isOpen() || statusPanel.isOpen() || impactResultPanel.isOpen();
+    return inventoryPanel.isOpen() || saveManager.hasPendingSave() || this.interactionFocused || allocationPanel.isOpen() || defensePanel.isOpen() || growthPanel.isOpen() || loadoutPanel.isOpen() || statusPanel.isOpen() || impactResultPanel.isOpen();
   }
 
   private openAllocationPanel(moduleId: 'CORE' | 'STORAGE' | 'PURIFIER'): void {
-    if (this.resting || this.restTween || this.isAnyPanelOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
+    if (this.resting || this.restGate || this.isAnyPanelOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
     const mod = moduleId === 'CORE' ? this.coreModule : moduleId === 'STORAGE' ? this.storageModule : this.purifierModule;
     this.focusWorldInteraction(CHAMBER_DEVICE_BASES[moduleId.toLowerCase() as 'core' | 'storage' | 'purifier'], 320, mod);
     allocationPanel.open(moduleId, () => this.restoreInteractionFocus(), {
@@ -784,6 +771,8 @@ export class PurificationScene extends Phaser.Scene {
   }
 
   private readonly getInteractionScreenAnchor = (): { x: number; y: number } => {
+    const target = this.chamber?.anchor();
+    if (target) return target;
     const camera = this.cameras.main;
     const originX = camera.width * camera.originX;
     const originY = camera.height * camera.originY;
@@ -794,11 +783,11 @@ export class PurificationScene extends Phaser.Scene {
   };
 
   private integrityReservedBounds(moduleId: 'CORE' | 'STORAGE' | 'PURIFIER'): IntegrityRect[] {
-    return (Object.entries(CHAMBER_DEVICE_VISUAL_BOUNDS) as [ChamberDevice, readonly [number,number,number,number]][])
-      .filter(([id]) => id !== moduleId.toLowerCase()).map(([id,b]) => {
-        const base = CHAMBER_DEVICE_BASES[id];
-        return { left: base.x+b[0], top: base.y+b[1], right: base.x+b[2], bottom: base.y+b[3] };
-      });
+    if (this.interactionFocused) return [];
+    return (Object.keys(CHAMBER_DEVICE_BASES) as ChamberDevice[])
+      .filter(id => id !== moduleId.toLowerCase())
+      .map(id => this.chamber?.bounds(id))
+      .filter((rect): rect is IntegrityRect => !!rect);
   }
 
   /** Project the actual module silhouette and complete actor into DOM logical pixels. */
@@ -815,7 +804,7 @@ export class PurificationScene extends Phaser.Scene {
     return {
       device: project(mod.getWorldBounds()),
       player: project(this.chamber?.getActorBounds(this.interactionPlayerBounds) ?? this.player.getVisualBounds(this.interactionPlayerBounds)),
-      playerX: camera.x + ox + (this.player.getPosition().x - camera.scrollX - ox) * camera.zoom,
+      playerX: this.interactionPlayerBounds.centerX,
       hysteresis: 8 * camera.zoom,
       reserved: this.integrityReservedBounds(moduleId).map(project),
     };
@@ -829,67 +818,42 @@ export class PurificationScene extends Phaser.Scene {
     this.interactionWorldPoint.y = point.y + (bounds ? (bounds[1] + bounds[3]) / 2 : -24);
     this.interactionModule = mod;
     mod?.setInteractionReadoutActive(true);
-    const camera = this.cameras.main;
-    this.interactionFocusReturn = { scrollX: camera.scrollX, scrollY: camera.scrollY, zoom: camera.zoom };
-    const zoom = 2.2;
-    const originX = camera.width * camera.originX;
-    const originY = camera.height * camera.originY;
-    this.interactionFocusTween = this.tweens.add({
-      targets: camera,
-      zoom,
-      scrollX: point.x - originX - (screenX - camera.x - originX) / zoom,
-      scrollY: this.interactionWorldPoint.y - originY - (330 - camera.y - originY) / zoom,
-      duration: 260,
-      ease: 'Sine.easeInOut',
-      onComplete: () => { this.interactionFocusTween = null; },
-    });
+    this.interactionFocused = true;
+    this.chamber?.focus(device ?? null, screenX);
   }
 
   private restoreInteractionFocus(immediate = false): void {
-    // CameraManager handles SHUTDOWN before this scene listener. Its main camera
-    // has already been removed; discard our snapshot instead of touching it.
+    this.focusGate?.remove(false);
+    this.focusGate = null;
     if (this.shuttingDown) {
-      this.interactionFocusReturn = null;
-      this.interactionFocusTween = null;
+      this.interactionFocused = false;
       this.interactionModule = null;
       return;
     }
-    const previous = this.interactionFocusReturn;
-    if (!previous) return;
-    this.interactionFocusTween?.stop();
-    this.interactionFocusTween = null;
+    if (!this.interactionFocused) return;
+    this.chamber?.focus(null);
     const finish = (): void => {
       this.interactionModule?.setInteractionReadoutActive(false);
       this.interactionModule = null;
-      this.interactionFocusReturn = null;
-      this.interactionFocusTween = null;
+      this.interactionFocused = false;
+      this.focusGate = null;
       if (this.shuttingDown) return;
       this.panelClosedAt = this.time.now;
       this.player.setInputEnabled(!this.isAnyPanelOpen());
       purificationHud.refresh();
     };
-    if (immediate || this.shuttingDown) {
-      this.cameras.main.setScroll(previous.scrollX, previous.scrollY).setZoom(previous.zoom);
-      finish();
-      return;
-    }
-    this.interactionFocusTween = this.tweens.add({
-      targets: this.cameras.main,
-      ...previous,
-      duration: 180,
-      ease: 'Sine.easeInOut',
-      onComplete: finish,
-    });
+    if (immediate) finish();
+    else this.focusGate = this.time.delayedCall(180, finish);
   }
 
   private openDefensePanel(): void {
-    if (this.resting || this.restTween || this.isAnyPanelOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
+    if (this.resting || this.restGate || this.isAnyPanelOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
     this.focusWorldInteraction(CHAMBER_DEVICE_BASES.offering, 184);
     defensePanel.open(() => this.restoreInteractionFocus(), { getAnchor: this.getInteractionScreenAnchor });
   }
 
   private openGrowthPanel(): void {
-    if (this.resting || this.restTween || this.isAnyPanelOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
+    if (this.resting || this.restGate || this.isAnyPanelOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
     this.focusWorldInteraction(CHAMBER_DEVICE_BASES.growth, 184);
     growthPanel.open(() => this.restoreInteractionFocus(), { getAnchor: this.getInteractionScreenAnchor }, () => this.performHealing());
   }
@@ -937,7 +901,7 @@ export class PurificationScene extends Phaser.Scene {
 
   /** A1 + B1: Open the combined status & inventory panel. */
   private openStatusPanel(): void {
-    if (this.resting || this.restTween || this.isAnyPanelOpen() || pauseMenu.isOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
+    if (this.resting || this.restGate || this.isAnyPanelOpen() || pauseMenu.isOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
     this.player.setInputEnabled(false);
     statusPanel.open(() => {
       this.player.setInputEnabled(true);
@@ -945,7 +909,7 @@ export class PurificationScene extends Phaser.Scene {
   }
 
   private enterRift(): void {
-    if (this.resting || this.restTween || this.isAnyPanelOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
+    if (this.resting || this.restGate || this.isAnyPanelOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
     this.departureGrade = 'low';
     this.focusWorldInteraction(CHAMBER_DEVICE_BASES.rift, 184);
     openInventory({ mode: 'prepare', portrait: this.chamber?.getPortrait(), onClose: () => this.restoreInteractionFocus(),
@@ -1385,7 +1349,7 @@ export class PurificationScene extends Phaser.Scene {
     dispose('transition-delay', () => this.transitionDelay?.remove(false)); this.transitionDelay = null;
     dispose('transition-overlay', () => this.transitionOverlay?.remove()); this.transitionOverlay = null;
     dispose('rest', () => {
-      this.restTween?.stop(); this.restTween = null; this.havenNarration.destroy(); this.restCamera = null; this.resting = false;
+      this.restGate?.remove(false); this.restGate = null; this.havenNarration.destroy(); this.resting = false;
       this.events.off(Phaser.Scenes.Events.PAUSE, this.onNarrationPause, this);
       this.events.off(Phaser.Scenes.Events.RESUME, this.onNarrationResume, this);
     });

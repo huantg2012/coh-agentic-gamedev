@@ -74,6 +74,7 @@ export const riftResultPanel = {
 
     panel = document.createElement('div');
     panel.id = 'rift-result-panel';
+    panel.dataset.outcome = data.survived ? 'return' : 'lost';
     panel.className = 'game-panel crt-stack scene-menu scene-menu-result';
     panel.style.zIndex = '1001';
     continueCallback = onContinue ?? null;

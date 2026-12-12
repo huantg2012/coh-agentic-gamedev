@@ -200,16 +200,21 @@ function moveCandidate(state:LastLightMovementState,dx:number,dz:number):LastLig
 }
 /** Substeps are bounded in metres; even an extreme speed cannot tunnel through
  * an edge. No floor snapping, waypoint teleport, or scripted walking is used. */
-export function stepLastLightMovement(state:LastLightMovementState,input:ChamberPoint,deltaMs:number,speed:number):void{
+export function stepLastLightMovement(state:LastLightMovementState,input:ChamberPoint,deltaMs:number,speed:number,cameraYaw?:number):void{
  if(![deltaMs,speed,input.x,input.y].every(Number.isFinite)||deltaMs<=0||speed<=0)return;
  const length=Math.hypot(input.x,input.y);if(length<EPS)return;
  const ux=input.x/Math.max(1,length),uy=input.y/Math.max(1,length);
  const startX=state.x,startZ=state.z;
  let remaining=Math.min(deltaMs,LAST_LIGHT_MAX_STEP_MS)*speed/1000;
- // A 0.5 native-pixel budget is < 4cm on the steepest authored chart.
+ // The orbit camera supplies a horizontal basis in metres. Legacy flat
+ // projections still use their local inverse and native-pixel budget.
+ const world=cameraYaw===undefined?null:{
+ x:Math.cos(cameraYaw)*ux+Math.sin(cameraYaw)*uy,
+ z:-Math.sin(cameraYaw)*ux+Math.cos(cameraYaw)*uy
+ };
  let attempts=0;
- while(remaining>EPS&&attempts++<10000){const pixels=Math.min(remaining,.5);remaining-=pixels;
-  const d=lastLightWorldDelta(state.route,state,ux*pixels,uy*pixels);
+ while(remaining>EPS&&attempts++<10000){const step=Math.min(remaining,world ? .03 : .5);remaining-=step;
+  const d=world?{x:world.x*step,z:world.z*step}:lastLightWorldDelta(state.route,state,ux*step,uy*step);
   const next=moveCandidate(state,d.x,d.z);
   if(!next)continue;
   Object.assign(state,next);
@@ -292,10 +297,10 @@ export class LastLightLocomotion{
   prepareSight();
   this.updateInteractions();
  }
- update(deltaMs:number):void{
+ update(deltaMs:number,cameraYaw=0):void{
   const input=this.player.getMovementInput();
-  const speed=lastLightProjectedWalkingSpeed(this.state,input,LAST_LIGHT_WORLD_WALK_SPEED*this.player.getEffectiveSpeed()/GAME_CONSTANTS.PLAYER.SPEED);
-  stepLastLightMovement(this.state,input,deltaMs,speed);
+  const speed=LAST_LIGHT_WORLD_WALK_SPEED*this.player.getEffectiveSpeed()/GAME_CONSTANTS.PLAYER.SPEED;
+  stepLastLightMovement(this.state,input,deltaMs,speed,cameraYaw);
   const feet=projectLastLight(this.state);this.player.applyConstrainedMovement(feet.x,feet.y-CHAMBER_GROUND_OFFSET_Y);
   this.updateInteractions();
  }

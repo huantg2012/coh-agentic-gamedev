@@ -5,10 +5,9 @@ import { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';
 import Phaser from 'phaser';
 import { GAME_CONSTANTS } from '../../src/config/constants';
-import { checkpointChecksum } from '../../src/types/rift-checkpoint';
 import type { SaveDataV2 } from '../../src/types/game-types';
 
-Object.assign(Phaser, { Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } });
+Object.assign(Phaser, { Core: { Events: { PRE_RENDER: 'prerender' } }, Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } });
 class Element extends EventTarget {
   id = ''; className = ''; innerHTML = ''; textContent = ''; hidden = false; disabled = false;
   isConnected = true; naturalWidth = 960; naturalHeight = 640;
@@ -75,7 +74,7 @@ function plugin() {
 }
 
 const havenPlugin = plugin(), haven = new PurificationScene();
-Object.assign(haven, { events: new EventEmitter(), scene: havenPlugin });
+Object.assign(haven, { game: { events: new EventEmitter() }, events: new EventEmitter(), scene: havenPlugin });
 const havenGate = haven as unknown as { prepareRiftDeparture(): Promise<void>; departureAbort: AbortController | null; shuttingDown: boolean };
 const pending = havenGate.prepareRiftDeparture();
 assert(pauseMenu.isOpen());
@@ -83,22 +82,27 @@ assert(pauseMenu.isOpen());
 // invalidates its manager before these scene-owned waiting handlers run.
 havenPlugin.manager = null; haven.events.emit('destroy');
 await pending;
+assert.equal(haven.game.events.listenerCount('prerender'),0);
 assert.equal(havenPlugin.invalidAccess, 0); assert.equal(pauseMenu.isOpen(), false);
 assert.equal(havenGate.departureAbort, null); assert(havenGate.shuttingDown);
 assert.equal(records.get(key), bytes); assert.deepEqual(inventoryStore.getState(), inventory);
 assert(PendingWorker.instances.at(-1)!.terminated);
 console.log('PASS direct haven destruction: invalid ScenePlugin is never resumed; actual waiting DOM discarded, bytes/inventory unchanged');
 
-const fixture = JSON.parse(readFileSync('tools/recovery/fixtures/formal-active.json', 'utf8'));
-const active = structuredClone(base);
-active.inventory = fixture.inventory; active.riftCheckpoint = fixture.checkpoint; active.cycle = fixture.checkpoint.state.conditions.cycle;
-active.checkpointChecksum = checkpointChecksum(active); records.set(key, JSON.stringify(active));
+// The former checkpoint belongs to a disabled world and resolves synchronously.
+// An enabled, active outing must own a distinct pending worker at destruction.
+const active = JSON.parse(readFileSync('tools/recovery/fixtures/open-native-active.json', 'utf8')).record;
+const activeBytes = JSON.stringify(active);
+records.set(key, activeBytes);
+const previousWorkers = PendingWorker.instances.length;
 const titlePlugin = plugin(), title = new MainMenuScene({ animate: false });
 Object.assign(title, { events: new EventEmitter(), scene: titlePlugin, input: { enabled: true } });
 title.create();
 const titleGate = title as unknown as { continueRecord(): void; titleRoot: Element | null; loadAbort: AbortController | null };
 const titleRoot = titleGate.titleRoot!, art = titleRoot.querySelector('.joint-art');
 titleGate.continueRecord(); assert(titleGate.loadAbort);
+assert.equal(PendingWorker.instances.length, previousWorkers + 1);
+assert(!PendingWorker.instances.at(-1)!.terminated);
 const rejection: unknown[] = [], onRejection = (reason: unknown): void => { rejection.push(reason); };
 process.on('unhandledRejection', onRejection);
 titlePlugin.manager = null; title.events.emit('destroy'); art.decodeResolve!();
@@ -107,6 +111,7 @@ process.off('unhandledRejection', onRejection);
 assert.equal(titlePlugin.invalidAccess, 0); assert.equal(titleGate.loadAbort, null); assert.equal(titleGate.titleRoot, null);
 assert.equal(titleRoot.isConnected, false); assert.deepEqual(rejection, []);
 assert(PendingWorker.instances.at(-1)!.terminated);
+assert.equal(records.get(key), activeBytes);
 assert.equal(title.events.listenerCount('shutdown'), 0); assert.equal(title.events.listenerCount('destroy'), 0);
 title.events.emit('shutdown'); // A redundant lifecycle signal is harmless.
 assert.equal(titlePlugin.invalidAccess, 0);

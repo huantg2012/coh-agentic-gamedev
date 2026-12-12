@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { ChamberIntegrityLifecycle, ChamberIntegritySelection } from '../../src/ui/chamber-integrity-lifecycle.ts';
 import { distanceToIntegrityFootprint, integrityRectsOverlap, type IntegrityPlacementInput } from '../../src/ui/chamber-integrity-placement.ts';
-import { CHAMBER_DEVICE_FOOTPRINTS } from '../../src/systems/purification-chamber-layout.ts';
+import { CHAMBER_DEVICE_FOOTPRINTS, CHAMBER_DEVICE_BASES, CHAMBER_DEVICE_ANCHORS } from '../../src/systems/purification-chamber-layout.ts';
 
 let checks = 0;
 const check = (condition: unknown, message: string): void => { checks++; assert(condition, message); };
@@ -32,8 +32,8 @@ result = selection.update(16, candidates(1, 100, false));
 check(!result.active, 'Opaque occlusion receives no grace');
 selection.reset();
 check(selection.update(100, candidates(45)).selectedId === null, '45 px is outside entry range');
-check(distanceToIntegrityFootprint({ x: 253, y: 318 }, CHAMBER_DEVICE_FOOTPRINTS.core) <= 44, 'Old failing front approach observes the actual core footprint');
-near(distanceToIntegrityFootprint({ x: 253, y: 299 }, CHAMBER_DEVICE_FOOTPRINTS.core), 0, 'Point inside footprint is distance zero');
+check(distanceToIntegrityFootprint(CHAMBER_DEVICE_ANCHORS.core, CHAMBER_DEVICE_FOOTPRINTS.core) <= 44, 'The operation anchor observes the actual core footprint');
+near(distanceToIntegrityFootprint(CHAMBER_DEVICE_BASES.core, CHAMBER_DEVICE_FOOTPRINTS.core), 0, 'Point inside footprint is distance zero');
 near(distanceToIntegrityFootprint({ x: 5, y: 5 }, [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 0, y: 4 }]), 4.6, 'Footprint distance follows a sloped edge, not its bounding box');
 
 const base: IntegrityPlacementInput = {
@@ -114,5 +114,15 @@ for (const zoom of [1, 1.5, 2, 2.6, 3]) {
   const sample = camera.sample('focused', input, 300 + zoom * 100);
   check(sample.placement.rect.right === input.device.left - input.gap, 'Camera zoom uses current-frame device edge');
   check(sample.opacity > 0 && !integrityRectsOverlap(sample.placement.rect, input.reserved[0]!), 'Current projection respects controls');
+}
+const wide = new ChamberIntegrityLifecycle();
+wide.setFocused(true, 0);
+const wideInput = { ...base, width: 104, height: 88, allowVerticalPlacement: true,
+  device: {left: 60, right: 532, top: 140, bottom: 490},
+  reserved: [{left: 579, right: 934, top: 50, bottom: 610}] };
+for (let t = 500; t < 1300; t += 16) {
+  const sample = wide.sample('focused', wideInput, t);
+  check(sample.opacity > .98 && sample.placement.visible, 'Wide device retains its gauge across frames');
+  check(sample.placement.rect.top >= wideInput.device.bottom, 'Gauge stays below the machine');
 }
 console.log(`I30 R8 integrity lifecycle: ${checks} checks passed.`);
