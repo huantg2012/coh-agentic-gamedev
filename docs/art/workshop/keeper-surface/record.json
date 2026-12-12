@@ -1,0 +1,15 @@
+{
+  "legacy": true,
+  "model": "keeper",
+  "stage": "surface",
+  "title": "旧版留档 · 全身基础色",
+  "date": "2026-12-12T15:59:30.325Z",
+  "note": "陈列室的纹理视图。用于对比布料、皮革和金属的底色与斑驳分布，不含摄影棚光照。",
+  "files": [
+    {
+      "file": "keeper.png",
+      "name": "纹理视图"
+    }
+  ],
+  "reviews": []
+}

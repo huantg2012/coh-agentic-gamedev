@@ -12767,5 +12767,212 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E332",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树",
+    "result": "partial",
+    "scope": "Chrome 隔离项目验证七阶段、旧版多图直达、GLB 绘制、上传、截图、追加评审、刷新切换版本、模型隔离、返回与拒绝非工坊写入。陈列室 93 项共 300 次渲染及目录增改删检查通过。构建通过，静态包只读入口与六张归档图解码已核实。",
+    "limitations": "本机开发服务写入，静态包只读。未验证所有 GLB 扩展、多人同时写入与跨设备表现。旧版留档不代表审美通过。",
+    "sources": [
+      {
+        "path": "tools/qa/check-workshop.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review/record.json",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E333",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树",
+    "result": "partial",
+    "scope": "在项目目录之外执行两个 macOS 脚本，捕获传给 open 的网址并在隔离 Chrome 中验证陈列室选中守灯人、正式入口创建游戏画布。临时项目使用独立端口组，验证端口冲突后启动服务、复用服务和含空格的目录。",
+    "limitations": "未在 Finder 中手动双击，也未操作玩家存档。浏览器存储随地址和端口区分。",
+    "sources": [
+      {
+        "path": "启动模型陈列室.command",
+        "role": "code"
+      },
+      {
+        "path": "启动正式游戏.command",
+        "role": "code"
+      },
+      {
+        "path": "tools/showroom/open.mjs",
+        "role": "code"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      }
+    ]
+  },
+  {
+    "id": "COH-E334",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树",
+    "result": "partial",
+    "scope": "守灯人角色原画和三视图各三版。Chrome 验证工坊能解码六张图片，进入对应阶段默认选中 V3，刷新后保留版本，两阶段均为待评审。核对 A 姿势、左肩补缝、软管、左侧腰包和背罐。",
+    "limitations": "图像供造型参考，无三维骨骼和实机渲染验收。第 3 阶段待制作。",
+    "sources": [
+      {
+        "path": "docs/art/workshop/keeper-concept-03/keeper-concept.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-concept-03/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-prompts.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/keeper-views-03/keeper-views.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-views-03/record.json",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E335",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树",
+    "result": "partial",
+    "scope": "守灯人按已选定的 V3 制作 A 姿势素模。Blender 重新打开源文件，核对 1.75 米身高、双脚接地、网格封闭、左肘和右膝单侧弯曲与复位。npm run build 通过。Chrome 在本机开发服务和静态构建分别检查工坊第 3 步默认白模、转台、光照、复位、三张配图、刷新保留选项和切换当前模型。",
+    "limitations": "素模 V1 待制作人评审。投影对照未验证衣物或装备的实际贴合。未检查正式动画与实机表现，未替换正式角色。",
+    "sources": [
+      {
+        "path": "docs/art/workshop/keeper-body-01/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-body.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-fit.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-fit.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-joints.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-ortho.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-concept-03/review-aac5a2aa-236e-4cc4-8e7a-4f8000c926cf.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-views-03/review-f2f21fe0-83ce-4f03-a404-7beca563a34d.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-views-03/keeper-views.png",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E336",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树",
+    "result": "partial",
+    "scope": "建模工坊按角色、第一人称、怪物、装置与静态模型显示阶段。隔离项目 Chrome 验证三项新增阶段的归档、52 骨骼透视与截图、多片段 GLB、切换、倍速、逐帧、循环、暂停帧链接及旧版评审。陈列室 93 项检视通过。npm run build 和静态只读检查通过，守灯人本轮进度为 3/10。",
+    "limitations": "验证范围为开发工具。泵站旧模型采样仅供预览。未验收 V3 人体及穿戴绑定、正式动作或实机表现。",
+    "sources": [
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/showroom/catalog.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/catalog.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/haven.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workflow.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.html",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.css",
+        "role": "code"
+      },
+      {
+        "path": "tools/showroom/workshop.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-workshop.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/workshop/keeper-clothes/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-gear/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-surface/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-body.glb",
+        "role": "art"
+      }
+    ]
   }
 ]

@@ -36,6 +36,10 @@ function notify(msg: string, persist = false) {
 }
 
 async function main() {
+  if (new URLSearchParams(location.search).get('study') === 'workshop') {
+    const { workshop } = await import('./workshop');
+    return workshop();
+  }
   if (new URLSearchParams(location.search).get('study') === 'pixel') {
     const { study } = await import('./pixel-study');
     return study().catch((error) => {
@@ -122,6 +126,8 @@ async function main() {
   function syncURL() {
     const query = new URLSearchParams({ model: selected.id, mode: studio.mode });
     history.replaceState(null, '', '?' + query);
+    query.set('study', 'workshop');
+    (el('workshop') as HTMLAnchorElement).href = '?' + query;
   }
   function select(e: Exhibit) {
     selected = e;

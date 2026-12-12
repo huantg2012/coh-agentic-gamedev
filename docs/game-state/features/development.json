@@ -3,7 +3,7 @@
     "id": "COH-F048",
     "title": "开发练习场、敌人检视、战斗场与模型陈列室",
     "domain": "development",
-    "summary": "小样与正式游戏共用像素处理，陈列室的分辨率和曝光控件独立。灯与晶的天空和光晕保留柔和渐变，角色与晶柱保留像素色阶。灯与晶运镜检查覆盖负晶行者肩部晶簇、面罩、前臂和细丝。灯与晶小样对原图和像素版共同启用四倍多重采样。陈列室支持泵站和晶林的实时像素化小样对比，默认 720p，原图与像素版可以同步调整曝光。制作人可在模型陈列室检查角色、怪物、装置和环境的三维模型。独立 DEV 页面复用正式角色、生成、敌人/战斗能力用于定向体验；训练给装、无迷雾等差异不算正式生产体验。",
+    "summary": "制作人选定守灯人原画与三视图 V3。工坊已收录 A 姿势人体素模 V1、三视图、轮廓对照与关节图，素模待评审。建模工坊按模型类型显示制作流程。角色十步分开记录骨骼绑定、服装与装备绑定和动作制作，支持骨架透视及多片段 GLB 逐帧检查。旧版参考保留原评审，单独统计本轮进度。小样与正式游戏共用像素处理，陈列室的分辨率和曝光控件独立。灯与晶的天空和光晕保留柔和渐变，角色与晶柱保留像素色阶。灯与晶运镜检查覆盖负晶行者肩部晶簇、面罩、前臂和细丝。灯与晶小样对原图和像素版共同启用四倍多重采样。陈列室支持泵站和晶林的实时像素化小样对比，默认 720p，原图与像素版可以同步调整曝光。制作人可在模型陈列室检查角色、怪物、装置和环境的三维模型。独立 DEV 页面复用正式角色、生成、敌人/战斗能力用于定向体验；训练给装、无迷雾等差异不算正式生产体验。",
     "delivery": "dev",
     "work": "settled",
     "entryPoints": [
@@ -12,7 +12,12 @@
       "combat-lab.html",
       "gym.html → Rift全地图巡览（rift-gym.html，F049）",
       "npm run showroom → model-showroom.html，支持通过 model 参数选择模型",
-      "model-showroom.html?study=pixel → 灯与晶"
+      "model-showroom.html?study=pixel → 灯与晶",
+      "model-showroom.html?study=workshop&model=keeper → 建模工坊",
+      "macOS 双击 启动模型陈列室.command → model-showroom.html，启动正式游戏.command → 正式主菜单 /（F002）",
+      "model-showroom.html?study=workshop&model=keeper&stage=body&revision=keeper-body-01 → 守灯人 A 姿势人体素模 V1",
+      "model-showroom.html?study=workshop&model=keeper&stage=rig → 第 4 步骨骼绑定，可查看素模骨架",
+      "model-showroom.html?study=workshop&model=keeper&stage=animation → 第 8 步动作制作，当前模型可预览旧版动作"
     ],
     "sources": [
       {
@@ -130,6 +135,174 @@
       {
         "path": "tools/qa/check-game-display.mjs",
         "role": "test"
+      },
+      {
+        "path": "src/dev/showroom/workflow.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.html",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.css",
+        "role": "code"
+      },
+      {
+        "path": "tools/showroom/workshop.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-workshop.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/workshop/keeper-clothes/keeper-coat.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-clothes/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-gear/keeper-hood.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-gear/keeper-lantern.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-gear/keeper-pack.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-gear/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review/keeper.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-surface/keeper.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-surface/record.json",
+        "role": "art"
+      },
+      {
+        "path": "启动模型陈列室.command",
+        "role": "code"
+      },
+      {
+        "path": "启动正式游戏.command",
+        "role": "code"
+      },
+      {
+        "path": "tools/ensure-deps.mjs",
+        "role": "code"
+      },
+      {
+        "path": "docs/art/workshop/keeper-concept-01/keeper-concept.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-concept-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-concept-02/keeper-concept.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-concept-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-concept-03/keeper-concept.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-concept-03/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-prompts.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/keeper-views-01/keeper-views.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-views-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-views-02/keeper-views.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-views-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-views-03/keeper-views.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-views-03/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-body.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-fit.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-fit.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-joints.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-ortho.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-concept-03/review-aac5a2aa-236e-4cc4-8e7a-4f8000c926cf.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-views-03/review-f2f21fe0-83ce-4f03-a404-7beca563a34d.json",
+        "role": "art"
       }
     ],
     "dependsOn": [
@@ -152,11 +325,17 @@
       "COH-E328",
       "COH-E329",
       "COH-E330",
-      "COH-E331"
+      "COH-E331",
+      "COH-E332",
+      "COH-E333",
+      "COH-E334",
+      "COH-E335",
+      "COH-E336"
     ],
     "unknowns": [
       "DEV #rift/#purif 深链与正式存档路径不是同等证据；旧 #rift=0 持久首帧限制仍见漆面专项报告。",
-      "陈列室的独立摄影棚与固定生成样本用于观察模型，无法替代正式游戏中的光照、战斗和关卡验证。"
+      "陈列室的独立摄影棚与固定生成样本用于观察模型，无法替代正式游戏中的光照、战斗和关卡验证。",
+      "守灯人素模 V1 待制作人评审。第 4 步借用素模的基础骨架，第 8 步预览旧版程序动作，均无独立新版产出。第 7 步未开始。正式角色未替换。"
     ]
   },
   {

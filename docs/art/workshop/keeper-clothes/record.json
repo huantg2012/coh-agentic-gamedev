@@ -1,0 +1,15 @@
+{
+  "legacy": true,
+  "model": "keeper",
+  "stage": "clothes",
+  "title": "旧版留档 · 拼接外套",
+  "date": "2026-12-12T15:59:29.286Z",
+  "note": "白模下的披肩、束带和腰包。披肩外缘较硬，肩部的支撑和布料下垂需要进一步区分。",
+  "files": [
+    {
+      "file": "keeper-coat.png",
+      "name": "披肩与外套"
+    }
+  ],
+  "reviews": []
+}

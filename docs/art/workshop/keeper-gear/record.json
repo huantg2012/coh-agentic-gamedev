@@ -1,0 +1,23 @@
+{
+  "legacy": true,
+  "model": "keeper",
+  "stage": "gear",
+  "title": "旧版留档 · 随身装备",
+  "date": "2026-12-12T15:59:30.091Z",
+  "note": "单独查看三件装备。下一版需要结合头部、肩背和手掌核对佩戴与握持关系。",
+  "files": [
+    {
+      "file": "keeper-hood.png",
+      "name": "防护面罩"
+    },
+    {
+      "file": "keeper-pack.png",
+      "name": "背负装置"
+    },
+    {
+      "file": "keeper-lantern.png",
+      "name": "提灯"
+    }
+  ],
+  "reviews": []
+}

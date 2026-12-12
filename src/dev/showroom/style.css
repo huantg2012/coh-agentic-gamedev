@@ -97,6 +97,12 @@ header button {
   height: 32px;
   font-size: 12px;
 }
+#workshop {
+  color: var(--a);
+  padding: 8px;
+  text-decoration: none;
+}
+#workshop:hover { text-decoration: underline; }
 #snap {
   background: var(--a);
   color: #112c26;

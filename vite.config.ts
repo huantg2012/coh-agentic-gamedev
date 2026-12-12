@@ -1,10 +1,11 @@
+import { workshop } from './tools/showroom/workshop';
 import { defineConfig } from 'vite';
 import path from 'path';
 
 import { showroomCatalog } from './tools/showroom/catalog';
 
 export default defineConfig({
-  plugins: [showroomCatalog()],
+  plugins: [showroomCatalog(), workshop()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

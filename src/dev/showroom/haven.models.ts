@@ -37,10 +37,56 @@ const names: Record<string, string> = {
   debris: '悬浮残片',
 };
 
+// Sample the existing dev instance once. This allows repeatable scrubbing without
+// attempting to run the game's stateful stride integrator backwards.
+function keeperSamples(actor: ReturnType<typeof keeper>) {
+  const dt = 1 / 30;
+  const nodes: T.Object3D[] = [];
+  actor.root.traverse((node) => {
+    if (node instanceof T.Group) nodes.push(node);
+  });
+  const bind = nodes.map((n) => ({ position: n.position.clone(), quaternion: n.quaternion.clone() }));
+  function sample(name: string, seconds: number, speed: number, sit: (time: number) => number) {
+    const times = Array.from({ length: seconds * 30 + 1 }, (_, i) => i * dt);
+    const frames = nodes.map(() => ({ position: [] as number[], quaternion: [] as number[] }));
+    // Warm up with one full gait cycle, then include both ends of the clip.
+    for (let i = 0; i < 30; i++) actor.pose(0, dt, speed * dt, 0);
+    for (const time of times) {
+      actor.pose(time, dt, time === 0 ? 0 : speed * dt, sit(time));
+      nodes.forEach((n, i) => {
+        const f = frames[i]!;
+        n.position.toArray(f.position, f.position.length);
+        n.quaternion.toArray(f.quaternion, f.quaternion.length);
+      });
+    }
+    const tracks: T.KeyframeTrack[] = [];
+    nodes.forEach((n, i) => {
+      const initial = bind[i]!,
+        f = frames[i]!;
+      for (const key of ['position', 'quaternion'] as const) {
+        const base = initial[key].toArray();
+        if (!f[key].some((v, k) => Math.abs(v - base[k % base.length]!) > 1e-7)) continue;
+        const Track = key === 'position' ? T.VectorKeyframeTrack : T.QuaternionKeyframeTrack;
+        tracks.push(new Track(n.uuid + '.' + key, times, f[key]));
+      }
+      n.position.copy(initial.position);
+      n.quaternion.copy(initial.quaternion);
+    });
+    return new T.AnimationClip(name, seconds, tracks);
+  }
+  const smooth = T.MathUtils.smoothstep;
+  return [
+    sample('待机', 3, 0, () => 0),
+    sample('行走', 3, 1.49, () => 0),
+    sample('坐下与起身', 4, 0, (t) => smooth(t, 0.25, 1.25) - smooth(t, 2.4, 3.55)),
+  ];
+}
+
 export default function haven({ add }: Registry) {
   const f = new Foundry(),
     clock = { value: 0 };
   const character = keeper(new T.Scene(), f);
+  let samples: T.AnimationClip[] | undefined;
   const source = 'src/systems/haven/keeper.ts';
   const context = '净化点';
   add({
@@ -50,6 +96,12 @@ export default function haven({ add }: Registry) {
     context,
     group: '角色',
     roots: [character.root],
+    motion: {
+      root: character.root,
+      get clips() {
+        return (samples ??= keeperSamples(character));
+      },
+    },
     tick: (time, dt) => character.pose(time, dt, 0, 0),
   });
   const equipment: Record<string, string> = {

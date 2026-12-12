@@ -2,7 +2,7 @@
 status: APPROVED
 created-by: code agent (mode A)
 created-date: 2026-07-22
-last-modified: 2026-12-12
+last-modified: 2026-12-13
 approved-date: 2026-07-22
 changed-this-slice: true
 note: Foundation Step 2。已通过独立技术审查并经人最终批准。**开发练习场（2026-08-20）**：独立 `gym.html`，入口 `docs/dev/gym.md`。角色程序像素 HOW：`docs/art/actor-pixels.md`。玩家加厚像素已接出击（DEC-068）。裂隙地面污染氛围簇已下线（DEC-104 / I8-G）。整团胀缩活层技术已锁（DEC-070）；应用改为占漆宿主（DEC-071 / DEC-104）。迷雾下亮度人终审 PASS（2026-08-28）。污染句法已接到出击（DEC-073 / DEC-076 / DEC-077），**COMPLETE（2026-08-28，体验已验证）**；遭遇识别旁白是同一套体系的识别面（DEC-074 / DEC-075）。**迭代 2 COMPLETE（练习场）。迭代 3（DEC-084）COMPLETE（2026-08-28，人试玩裂隙 PASS）。迭代 4（DEC-085 / DEC-086）COMPLETE（2026-08-28，人再滚甲大厅 PASS）。****迭代 5（DEC-087 / DEC-088 / DEC-098）：** 甲外形基因谱；`tools/contam-preview/` 论证不进 `src/**`；双路径 DEC-ARCH-013（I5-J 已交：出击 `d-mixed` 占地 = `attachJiaGenomeD`；不升生产 ramp）。I5-N：基因谱甲必须消费朝向与信号相。**I5-T：** 三种生物已翻出击（灯柱 / 栏柱仍 gym）。**迭代 6（DEC-088 / DEC-089 / DEC-090 / DEC-092 / DEC-093 / DEC-094）：** 碎片配色 / 世界美术；色温分组量化服务第二层；四张可生成（只开旧图书馆）；DEC-093 放弃底色色温承担身份；DEC-094 质量语法 / 渍色 / 划痕先等价再拆档；共享地面量化 DEC-ARCH-014。生产渲染器已迁入 `src/entities/form-renderers/`（I3-B）；A/B/C 冻结对照留 gym。合同 `docs/tasks/iteration-5.md`、`docs/tasks/iteration-6.md`。
@@ -238,6 +238,8 @@ prepared-only作用域要求完整配方键缓存和身份吻合，任何miss/�
 ## 2026-10-02：Rift v2 地图巡览 gym
 
 陈列室在 `study=pixel` 时动态加载 `pixel-study.ts`。它从模型库取出守灯人、负晶行者、泵站装置和晶林材质组装两处小景。PixelFilm 对小样的场景缓冲区使用四倍多重采样，从同一帧的颜色和深度缓冲区同时计算原图和像素版。晶林小样与正式场景共用 `forest.ts` 的材质。材质根据单个屏幕像素在模型上覆盖的范围过滤细纹，并按岩层局部坡度计算地面反光。两侧共用曝光补偿和 ACES 色调映射，像素侧在输出 sRGB 前单独量化实体的明度和色度。PixelFilm 用深度缓冲识别天空，按场景雾密度和相机深度计算远雾权重。浮点颜色缓冲的 alpha 超过 1 的部分表示叠加光晕的强度。天空保留连续色彩，远雾与光晕按权重恢复渐变，光晕在实体轮廓处减弱这种处理。小样和正式晶林的人形、动物与死亡碎片共用 `patina.ts` 的角色材质。它按模型局部纹理的坡度计算凹凸，随骨骼或碎片旋转，按屏幕采样范围过滤微小纹理与高光。小样的分屏、分辨率和曝光调整只影响陈列室。
+
+建模工坊（COH-F048）在陈列室以 `study=workshop` 加载。它复用模型目录和摄影棚，按模型编号和稳定的阶段编号查询版本。`workflow.ts` 按模型类型生成阶段序列，保留旧版归档入口。`workshop-motion.ts` 在工坊中独立驱动动画片段并投影骨骼。泵站旧守灯人的预览仅从陈列室实例采样，不写入正式角色或新版本。工坊将归档图片和 GLB 与实时模型分开显示。Vite 插件 `tools/showroom/workshop.ts` 在本机开发时提供 `showroom-workshop.json`，仅允许本机同源请求追加版本和评审。原件存于 `docs/art/workshop/`，独立于正式模型目录。构建时插件输出只读清单与附件。具体操作见[建模工坊](dev/model-showroom.md#建模工坊)。
 
 [模型陈列室](dev/model-showroom.md) 使用独立入口 `model-showroom.html`。Vite 枚举 `public/` 的模型文件和 `src/**/*.models.ts` 的程序模型来源。陈列室调用净化点和晶化林床的生成器，通过 Three.js 的渲染层隔离部件，用一个渲染器绘制缩略图和主视口。临时替换的材质在绘制后恢复。正式游戏不导入陈列室，也不共享存档数据。
 

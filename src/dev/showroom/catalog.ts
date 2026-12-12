@@ -11,6 +11,7 @@ export interface Exhibit {
   context: string;
   roots: T.Object3D[];
   tick?: (time: number, dt: number) => void;
+  motion?: { root: T.Object3D; clips: T.AnimationClip[] };
   pitch?: number;
 }
 export type Asset = { root: T.Object3D; clips: T.AnimationClip[] };
@@ -107,6 +108,7 @@ export async function collect() {
         context: i ? '独立节点' : '原始资产',
         source: 'public/' + path,
         roots: [part],
+        motion: clips.length ? { root, clips } : undefined,
         tick: clips.length ? (t) => mixer.setTime(t) : undefined,
       });
     });
