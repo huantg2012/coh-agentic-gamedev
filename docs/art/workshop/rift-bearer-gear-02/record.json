@@ -1,0 +1,22 @@
+{
+  "model": "Bearer",
+  "alsoFor": [
+    "fauna/Bearer/low",
+    "fauna/Bearer/severe"
+  ],
+  "stage": "gear",
+  "title": "负晶行者 · 中污染 · 装备建模",
+  "note": "侧看弓背承受斜罐重量的姿势，留意手指下垂时距地面的高度。观察面钟、罐口、鞍垫和挂索在背负时的位置。此阶段用于核对穿戴关系。",
+  "files": [
+    {
+      "file": "gear.webp",
+      "name": "负晶行者 · 中污染 · 装备建模"
+    },
+    {
+      "file": "gear.glb",
+      "name": "装备建模 · 可旋转模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:49.146Z"
+}

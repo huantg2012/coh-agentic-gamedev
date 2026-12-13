@@ -1,0 +1,18 @@
+{
+  "model": "ford/pump",
+  "stage": "review",
+  "title": "逆转泵塔 · 整体验收",
+  "note": "检查轮毂、塔架、曲柄和下垂的软管。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "逆转泵塔 · 整体验收"
+    },
+    {
+      "file": "low-air-pump.jpg",
+      "name": "整关巡览 · 逆转泵塔"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:26.536Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "hands/bar",
+  "stage": "animation",
+  "title": "撬棍 · 运转动画",
+  "note": "核对握点、磨损红漆和弯端的亮边。按图下方标注的预览时刻对同一模型采样，动作节奏以正式交互为准。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "撬棍 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:25.561Z"
+}

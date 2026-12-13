@@ -1,8 +1,24 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 export const categories = ['角色', '怪物', '装备', '装置', '环境', '地貌', '源文件'] as const;
 export type Category = (typeof categories)[number];
+
+// Preserve existing inspection URLs and history without registering copies of
+// a retired mesh alongside its replacement.
+export function resolveModelId(id: string) {
+  switch (id) {
+    case 'landmark/pile':
+      return 'landmark/fractured-fibres';
+    case 'landmark/ground-item':
+      return 'landmark/flake';
+    case 'landmark/bundle':
+      return 'landmark/splinter';
+    default:
+      return id;
+  }
+}
 export interface Exhibit {
   id: string;
   name: string;
@@ -11,8 +27,30 @@ export interface Exhibit {
   context: string;
   roots: T.Object3D[];
   tick?: (time: number, dt: number) => void;
+  /** Seekable, time-based pose sample, in seconds. It is not a baked GLB clip. */
+  previewSeconds?: number;
+  pivots?: T.Object3D[];
   motion?: { root: T.Object3D; clips: T.AnimationClip[] };
+  /** Live held props can open directly at the player’s viewpoint. */
+  nearCamera?: T.PerspectiveCamera;
   pitch?: number;
+  yaw?: number;
+}
+
+export function modelKeywords({ name, id, source, group, context }: Exhibit) {
+  const rift = context.startsWith('晶化林床') || id.startsWith('terrain/') || id.startsWith('crystal/');
+  return [name, id, group, context, source, rift ? '裂隙 失声潮林 晶化林床' : ''].join(' ').toLowerCase();
+}
+
+export function findModel(entries: Exhibit[], query: string) {
+  const id = resolveModelId(query.trim().toLowerCase());
+  if (!id) return undefined;
+  // Preserve the pre-grade bookmarks by localized species name, too.
+  return (
+    entries.find((e) => e.id.toLowerCase() === id) ??
+    entries.find((e) => e.name.toLowerCase() === id) ??
+    entries.find((e) => e.group === '怪物' && e.name === id + ' · 中污染')
+  );
 }
 export type Asset = { root: T.Object3D; clips: T.AnimationClip[] };
 export interface Registry {
@@ -66,6 +104,9 @@ export async function collect() {
     warn: (message) => errors.push(message),
     add(entry) {
       if (entries.some((other) => other.id === entry.id)) throw new Error('重复的模型编号 ' + entry.id);
+      // Environmental previews are evaluated at absolute time. Give them a
+      // seekable inspection window even where the motion has no natural loop.
+      if (entry.tick && entry.context.startsWith('晶化林床')) entry.previewSeconds ??= 30;
       entries.push(entry);
     },
   };
@@ -90,9 +131,15 @@ export async function collect() {
       console.error(e);
     }
   }
-  for (const [path, { root, clips }] of registry.assets) {
-    const mixer = new T.AnimationMixer(root);
-    if (clips[0]) mixer.clipAction(clips[0]).play();
+  for (const [path, asset] of registry.assets) {
+    // A raw crystal file contains mutually exclusive inlays or two separate
+    // hands. Never animate the neutral rig from which the exhibits clone.
+    const human = /^crystal\/(bearer|choir)\.glb$/.test(path);
+    const arms = path === 'crystal/arms.glb';
+    const root = human || arms ? cloneRig(asset.root) : asset.root;
+    if (human) {
+      for (const grade of ['Low', 'Severe']) root.getObjectByName('Crystal' + grade)?.removeFromParent();
+    }
     const parts = root.children.filter((child) => meshes([child]).length);
     const items = parts.length > 1 ? [root, ...parts] : [root];
     const used = new Set<string>();
@@ -101,11 +148,16 @@ export async function collect() {
       const key = path + (i ? '/' + label : '');
       const id = used.has(key) ? key + '-' + i : key;
       used.add(id);
+      const clips =
+        arms && i ? asset.clips.filter((clip) => clip.name === 'Flex' + part.name.slice(-1)) : asset.clips;
+      const mixer = new T.AnimationMixer(root);
+      if (clips[0]) mixer.clipAction(clips[0]).play();
       registry.add({
         id,
         name: label,
         group: '源文件',
-        context: i ? '独立节点' : '原始资产',
+        pitch: arms ? 1.23 : undefined,
+        context: human ? '原始资产 · 中污染' : i ? '独立节点' : '原始资产',
         source: 'public/' + path,
         roots: [part],
         motion: clips.length ? { root, clips } : undefined,

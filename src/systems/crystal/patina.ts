@@ -173,3 +173,41 @@ export function weather(material: MeshStandardMaterial, organic: boolean) {
   };
   return material;
 }
+
+// Keep the four bodies on the same cavity/reveal path as the rest of the
+// grove. Only their exposed shells carry curved accretion bands. The worn
+// cloth beneath the mineral has a coarse orthogonal weave instead.
+export function remnantSurface(material: MeshStandardMaterial) {
+  const shell = ['Nacre', 'Glass', 'Chalk', 'Salt'].includes(material.name);
+  const cloth = material.name === 'Sailcloth';
+  weather(material, true);
+  if (!shell && !cloth) return material;
+  const prepare = material.onBeforeCompile.bind(material);
+  material.customProgramCacheKey = () => (shell ? 'remnant-nacre' : 'remnant-weave');
+  material.onBeforeCompile = (shader, renderer) => {
+    prepare(shader, renderer);
+    const detail = shell
+      ? /* glsl */ `
+        // Project in joint space: the fans, plates and eye sockets keep
+        // their rings as the view changes and the underlying joint turns.
+        float growth = length(cut*vec2(1.04,.77)+vec2(.41,1.67));
+        float band = growth*2.21 + .54*swell + .12*etch + .31*sin(.84*cut.y);
+        float rim = skinLine(abs(fract(band)-.52),.14,span*3.2);
+        float glint = skinLine(abs(fract(.52*band)-.36),.11,span*1.8);
+        vec3 pearl = mix(vec3(.79,1.04,1.17), vec3(1.31,1.,.71),.5+.5*cos(2.71*band)*ridgeWeight);
+        diffuseColor.rgb = mix(diffuseColor.rgb, base*pearl*(1.14-.33*pit-.57*crack),.46);
+        diffuseColor.rgb *= 1.-.46*rim;
+        diffuseColor.rgb += vec3(.14,.17,.17)*glint*vColor.r;
+      `
+      : /* glsl */ `
+        float weave = sin(32.*cut.x+2.*swell)*sin(28.*cut.y-1.7*tendon);
+        float stain = smoothstep(.49,.73,mix(.5,noise2(.42*cut),bodyWeight));
+        diffuseColor.rgb *= 1.13+.29*weave*skinDetail(6.*span)-.56*stain;
+      `;
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',
+      detail + '\n#include <roughnessmap_fragment>',
+    );
+  };
+  return material;
+}

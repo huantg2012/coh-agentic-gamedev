@@ -1,8 +1,24 @@
 <header>
   <a id="back" href="./model-showroom.html">‹　模型陈列室</a>
   <b>建模工坊</b>
-  <select id="subject" aria-label="选择模型"></select>
+  <div class="subject-tools">
+    <select id="subject" aria-label="选择模型"></select>
+    <div class="subject-search">
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input id="model-search" type="search" role="combobox" placeholder="搜索模型" aria-label="搜索模型"
+          aria-expanded="false" aria-controls="model-results" aria-autocomplete="list" aria-keyshortcuts="/"
+          autocomplete="off" spellcheck="false" disabled />
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+      <div id="model-popup" hidden>
+        <div id="model-count" role="status"></div>
+        <div id="model-results" role="listbox" aria-label="匹配的模型"></div>
+      </div>
+    </div>
+  </div>
   <div class="spacer"></div>
+  <a id="explore" hidden>整关巡览 ↗</a>
   <button id="copy">复制链接</button>
   <button id="create" class="primary">＋ 记录产出</button>
 </header>

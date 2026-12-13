@@ -1,0 +1,22 @@
+{
+  "model": "landmark/exit",
+  "stage": "review",
+  "title": "撤离信标 · 整体验收",
+  "note": "刻度轮和绞盘联动，青白水丝逆流。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "撤离信标 · 整体验收"
+    },
+    {
+      "file": "low-full-exit.jpg",
+      "name": "整关巡览 · 信标正面"
+    },
+    {
+      "file": "medium-exit.jpg",
+      "name": "实机 · 靠近信标"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:15.693Z"
+}

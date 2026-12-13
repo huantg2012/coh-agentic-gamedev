@@ -1,0 +1,14 @@
+{
+  "model": "absence/crown",
+  "stage": "animation",
+  "title": "空洞冠岩 · 运转动画",
+  "note": "黑核上方留出断层，冠岩在上方悬移。按图下方标注的预览时刻对同一模型采样，动作节奏以正式交互为准。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "空洞冠岩 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:32.765Z"
+}

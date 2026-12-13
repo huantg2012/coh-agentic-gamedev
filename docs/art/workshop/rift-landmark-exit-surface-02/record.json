@@ -1,0 +1,14 @@
+{
+  "model": "landmark/exit",
+  "stage": "surface",
+  "title": "撤离信标 · 材质与纹理",
+  "note": "刻度轮和绞盘联动，青白水丝逆流。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "撤离信标 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:15.594Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "absence/wake",
+  "stage": "surface",
+  "title": "牵丝与断晶 · 材质与纹理",
+  "note": "细丝随流向绕行，断晶在路径上翻转。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "牵丝与断晶 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:33.435Z"
+}

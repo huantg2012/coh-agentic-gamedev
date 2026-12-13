@@ -68,18 +68,38 @@ class ClipPlayer {
   }
 }
 
-function skeleton(roots: T.Object3D[]) {
-  const joints = new Set<T.Bone>();
+// A scene pose can be sampled without baking a second, possibly different
+// animation. The clip and the sampled clock share transport controls.
+class PosePlayer {
+  time = 0;
+  constructor(
+    readonly duration: number,
+    private sample: NonNullable<Exhibit['tick']>,
+  ) {}
+  seek(time: number) {
+    this.time = T.MathUtils.clamp(time, 0, this.duration);
+    this.sample(this.time, 0);
+  }
+  advance(dt: number, loop: boolean) {
+    this.time = loop ? (this.time + dt) % this.duration : Math.min(this.duration, this.time + dt);
+    this.sample(this.time, dt);
+  }
+}
+
+export function skeleton(roots: T.Object3D[], pivots: T.Object3D[] = []) {
+  const joints = new Set<T.Object3D>(pivots);
   for (const root of roots)
-    root.traverse((o) => {
+    root.traverseVisible((o) => {
       if (o instanceof T.Bone) joints.add(o);
-      if (o instanceof T.SkinnedMesh) for (const b of o.skeleton.bones) joints.add(b);
+      // A detached detail may share a much larger skeleton. When the
+      // exhibit supplies pivots, only infer bones inside the shown subtree.
+      if (!pivots.length && o instanceof T.SkinnedMesh) for (const b of o.skeleton.bones) joints.add(b);
     });
   return new Map(Array.from(joints, (b) => [b, new T.Vector3()] as const));
 }
 
 // Project actual joint origins after the studio renders the pose, including when paused.
-function project(joints: ReturnType<typeof skeleton>, studio: Studio, canvas: HTMLCanvasElement) {
+export function project(joints: ReturnType<typeof skeleton>, studio: Studio, canvas: HTMLCanvasElement) {
   const view = studio.renderer.domElement;
   if (canvas.width !== view.width || canvas.height !== view.height) {
     canvas.width = view.width;
@@ -93,12 +113,17 @@ function project(joints: ReturnType<typeof skeleton>, studio: Studio, canvas: HT
   ctx.clearRect(0, 0, w, h);
   for (const [b, p] of joints) {
     p.setFromMatrixPosition(b.matrixWorld).project(studio.camera);
+    for (let parent: T.Object3D | null = b; parent; parent = parent.parent)
+      if (!parent.visible) {
+        p.z = 2;
+        break;
+      }
     p.x = ((p.x + 1) * w) / 2;
     p.y = ((1 - p.y) * h) / 2;
   }
   ctx.beginPath();
   for (const [b, p] of joints) {
-    const q = joints.get(b.parent as T.Bone);
+    const q = b.parent && joints.get(b.parent);
     if (!q || Math.abs(p.z) > 1 || Math.abs(q.z) > 1) continue;
     ctx.moveTo(q.x, q.y);
     ctx.lineTo(p.x, p.y);
@@ -115,7 +140,7 @@ function project(joints: ReturnType<typeof skeleton>, studio: Studio, canvas: HT
   ctx.fillStyle = '#ffcf87';
   for (const [b, p] of joints) {
     if (Math.abs(p.z) > 1) continue;
-    const q = joints.get(b.parent as T.Bone);
+    const q = b.parent && joints.get(b.parent);
     const radius = q ? T.MathUtils.clamp(Math.hypot(p.x - q.x, p.y - q.y) * 0.16, 1.8, 4) : 4;
     ctx.beginPath();
     ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
@@ -129,7 +154,7 @@ export function motionTools(studio: Studio) {
     speed = control<HTMLSelectElement>('speed');
   const timeline = control<HTMLInputElement>('timeline'),
     overlay = control<HTMLCanvasElement>('joints');
-  let player: ClipPlayer | undefined;
+  let player: ClipPlayer | PosePlayer | undefined;
   let joints: ReturnType<typeof skeleton> = new Map();
   function running(on: boolean) {
     studio.running = on;
@@ -164,7 +189,7 @@ export function motionTools(studio: Studio) {
   }
   control('bones').onclick = () => bones(overlay.hidden);
   function clear() {
-    player?.dispose();
+    if (player instanceof ClipPlayer) player.dispose();
     player = undefined;
     joints.clear();
     bones(false);
@@ -175,6 +200,10 @@ export function motionTools(studio: Studio) {
     const { motion } = entry;
     const clips = motion?.clips.filter((c) => c.duration > 0 && Number.isFinite(c.duration)) ?? [];
     if (motion && clips.length) player = new ClipPlayer(motion.root, clips);
+    else if (entry.tick && entry.previewSeconds) {
+      player = new PosePlayer(entry.previewSeconds, entry.tick);
+      player.seek(0.7);
+    }
     // Never apply the catalog's default animation on top of an explicitly selected clip.
     const preview = { ...entry, tick: player ? undefined : entry.tick };
     const names = clips.map((c, i) => c.name || '动作 ' + (i + 1));
@@ -182,12 +211,12 @@ export function motionTools(studio: Studio) {
     clip.hidden = !names.length;
     clip.onchange = () => {
       const index = clip.selectedIndex;
-      if (player) player.switch(index, studio.running && pressed('blend'));
+      if (player instanceof ClipPlayer) player.switch(index, studio.running && pressed('blend'));
       timecode();
     };
-    joints = skeleton(entry.roots);
+    joints = skeleton(entry.roots, entry.pivots);
     control('bones').hidden = !joints.size;
-    control('bones').textContent = '骨架 · ' + joints.size;
+    control('bones').textContent = (entry.pivots ? '关节 · ' : '骨架 · ') + joints.size;
     bones(showBones && !!joints.size);
     speed.value = '1';
     for (const id of ['previous', 'next', 'repeat', 'scrub']) control(id).hidden = !player;
@@ -199,7 +228,11 @@ export function motionTools(studio: Studio) {
     // Frame the same initial pose even when a link opens halfway through a sit or stride.
     studio.select(preview);
     if (bookmark?.has('bones') && joints.size) bones(bookmark.get('bones') === '1');
-    if (player && bookmark?.has('clip')) {
+    if (player instanceof PosePlayer && bookmark?.has('at')) {
+      const at = Number(bookmark.get('at'));
+      if (Number.isFinite(at)) seek(at);
+    }
+    if (player instanceof ClipPlayer && bookmark?.has('clip')) {
       const index = Number(bookmark.get('clip'));
       const at = Number(bookmark.get('at'));
       if (Number.isInteger(index) && clips[index]) {
@@ -213,7 +246,7 @@ export function motionTools(studio: Studio) {
   function bookmark(params: URLSearchParams) {
     if (joints.size) params.set('bones', overlay.hidden ? '0' : '1');
     if (!player) return;
-    params.set('clip', clip.value);
+    if (player instanceof ClipPlayer) params.set('clip', clip.value);
     if (!studio.running) params.set('at', String(player.time));
   }
   function draw(dt: number) {

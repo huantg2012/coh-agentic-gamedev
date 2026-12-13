@@ -4,6 +4,20 @@
 
 制作人可以在 COH 项目里说“陈列室”“查看模型”或“查看模型 织晶蛛”。本机的 Codex 口令由个人技能 `coh-showroom` 处理。其他机器可以在项目根目录执行 `npm run showroom`、`npm run 陈列室` 或 `npm run 查看模型 -- 织晶蛛`。启动器会优先复用已运行的本地服务，直接打开 `model-showroom.html`。页面独立运行，不访问游戏存档。
 
+## 整关建模
+
+### 裂隙 · 失声潮林
+
+[整关工坊](../../model-showroom.html?study=workshop&model=grove&stage=concept)有十个阶段。布局、行走灰模和路线各有低、中、重污染三个样本。第 03 步可切换三个静态灰模 GLB，第 06 步附猎犬与织晶蛛的基础 GLB。两个人形的完整骨架、动作和三档晶体网格分别保存在各自的绑定阶段。点「当前模型」可以检查游戏采用的动作和嵌晶。[第 10 步](../../model-showroom.html?study=workshop&model=grove&stage=review)的三档记录来自独立临时存档。定点接敌的截图单独标明。
+
+[整关巡览](../../model-showroom.html?study=grove&grade=severe&view=spawn)可选三档污染，种子固定为 156。切换完整场景、行走灰模、林床结构、天幕与远景。选择出生点、空洞、信标、地貌或生物机位，按暂停键可固定画面。点「从出生点步行」后用 WASD 移动，用右键或方向键转向。这里不触发战斗、翻找或存档。
+
+共 108 个条目，含整关、30 种生物与分档组合、23 个地貌样本、26 个手臂和物件条目、27 个环境与动态景观条目，以及破碎晶簇。低、中、重污染各用独立模型条目，输入「裂隙 猎犬 重污染」可缩小范围。旧的薪柴堆链接会跳到[断纤晶结](../../model-showroom.html?model=landmark%2Ffractured-fibres)。[拨纤动作](../../model-showroom.html?study=workshop&model=hands%2Freach&stage=rig&view=live&bones=1&at=0.65)可暂停、逐帧或反向拖动。没有固定周期的场景动态提供 30 秒观察窗口。
+
+九组设定共十张 AI 原画。另有三张建模前的三视原画，与实际模型转面并列。设定图由主条目保管，其余条目标明「共用设定」，独立评审不共用。旧版分色图仅作历史技术参考。详见[实机与陈列室验证](../qa/crystal-first-person.md)。
+
+[双臂](../../model-showroom.html?study=workshop&model=hands&stage=views)、[负晶行者](../../model-showroom.html?study=workshop&model=Bearer&stage=views)、[鸣骨祭司](../../model-showroom.html?study=workshop&model=Choir&stage=views)各有十个阶段。第二步可对照造型原画与模型。素模、骨架、服装、装备和绑定阶段提供独立 GLB。两个人形各自的三档共用未分档的素模、骨架、服装和装备，绑定后才切换实际嵌晶。原始人形文件默认展示中污染组合。双臂的第一人称机位取自实际近景镜头。可在右手特写中单看掌骨和十五根指骨，或切换到油布袖口查看肘腕关节。四个可编辑的 Blender 文件和从空目录复建的命令见[制作记录](../../tools/crystal/README.md)。
+
 ## 建模工坊
 
 在陈列室选中模型，点击顶部的“建模工坊”。[守灯人留档](../../model-showroom.html?study=workshop&model=keeper&stage=review)保留重做之前的光照画面。返回陈列室时会恢复所选模型和进入时的显示模式。

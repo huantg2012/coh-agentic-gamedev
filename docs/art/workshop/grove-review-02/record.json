@@ -1,0 +1,54 @@
+{
+  "model": "grove",
+  "stage": "review",
+  "title": "失声潮林 · 三档出发与归来",
+  "note": "三档均使用隔离的临时存档，从入口用键鼠行走、翻找、撤离并结算。每档带回 1 份薪柴。遭遇与破碎两帧另取自定点接敌测试。三档的翻找处按位置出现不同外形，与奖励无关。本记录供制作人评审。",
+  "files": [
+    {
+      "file": "low-entry.jpg",
+      "name": "低污染 · 踏入林床"
+    },
+    {
+      "file": "medium-entry.jpg",
+      "name": "中污染 · 踏入林床"
+    },
+    {
+      "file": "severe-entry.jpg",
+      "name": "重污染 · 踏入林床"
+    },
+    {
+      "file": "low-deposit.jpg",
+      "name": "实机 · 拉紧"
+    },
+    {
+      "file": "severe-reach.jpg",
+      "name": "实机 · 张开"
+    },
+    {
+      "file": "severe-spent.jpg",
+      "name": "实机 · 搜尽"
+    },
+    {
+      "file": "04-encounter.jpg",
+      "name": "定点遭遇 · 祭司"
+    },
+    {
+      "file": "06-fracture.jpg",
+      "name": "定点遭遇 · 碎晶"
+    },
+    {
+      "file": "medium-trail-0.jpg",
+      "name": "实机 · 向林缘走去"
+    },
+    {
+      "file": "medium-exit.jpg",
+      "name": "实机 · 到达信标"
+    },
+    {
+      "file": "severe-settled.jpg",
+      "name": "实机 · 留下的薪柴"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:08:18.158Z"
+}

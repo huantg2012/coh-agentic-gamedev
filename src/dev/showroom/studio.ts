@@ -96,7 +96,19 @@ class Materials {
   }
 }
 
+function heldCamera(cam: T.PerspectiveCamera, source: T.PerspectiveCamera) {
+  cam.position.copy(source.position);
+  cam.quaternion.copy(source.quaternion);
+  cam.fov = T.MathUtils.radToDeg(
+    2 * Math.atan(Math.tan(T.MathUtils.degToRad(source.fov * 0.5)) * Math.max(1, source.aspect / cam.aspect)),
+  );
+  cam.near = source.near;
+  cam.far = source.far;
+  cam.updateProjectionMatrix();
+}
+
 function frame(cam: T.PerspectiveCamera, b: Bounds, yaw: number, pitch: number, padding: number) {
+  cam.fov = 32;
   const { center, size } = b;
   const v = new T.Vector3().setFromSphericalCoords(1, Math.PI / 2 - pitch, yaw);
   cam.position.copy(center).add(v);
@@ -183,13 +195,21 @@ export class Studio {
     this.grid.scale.setScalar(span * 0.48);
     this.reset();
   }
-  reset(yaw = 0.47, pitch = this.entry.pitch ?? 0.19) {
+  reset(yaw?: number, pitch?: number) {
     this.orbit.autoRotate = false;
     this.orbit.enableDamping = false;
     this.orbit.update();
     this.orbit.enableDamping = true;
-    this.orbit.target.copy(this.stats.center);
-    frame(this.camera, this.stats, yaw, pitch, 0.77);
+    const { entry } = this;
+    // The workshop drives pose time externally, so a first-person exhibit can
+    // retain the player's camera even while its own tick callback is suspended.
+    if (yaw === undefined && pitch === undefined && entry.nearCamera) {
+      heldCamera(this.camera, entry.nearCamera);
+      this.orbit.target.set(0, 0, -1.97).applyQuaternion(this.camera.quaternion).add(this.camera.position);
+    } else {
+      this.orbit.target.copy(this.stats.center);
+      frame(this.camera, this.stats, yaw ?? entry.yaw ?? 0.47, pitch ?? entry.pitch ?? 0.19, 0.77);
+    }
     this.orbit.update();
   }
   // Use the original hierarchy, including skeletons, joint parents and world-space shaders.
@@ -199,7 +219,8 @@ export class Studio {
     const angle = ((mini ? -38 : this.angle) * Math.PI) / 180;
     this.key.position.set(Math.sin(angle), 1.12, Math.cos(angle));
     this.rim.position.set(-Math.sin(angle), 0.57, -Math.cos(angle));
-    this.grid.visible = !mini && this.showGrid;
+    this.grid.visible =
+      !mini && this.showGrid && e.id !== 'forest/sky' && !(e.nearCamera && camera.fov !== 32);
     r.toneMapping = mode === '光照' || mode === '白模' ? T.ACESFilmicToneMapping : T.NoToneMapping;
     r.toneMappingExposure = mini ? 1.2 : this.exposure;
     const parents = new Set<T.Object3D>();
@@ -211,6 +232,8 @@ export class Studio {
       root.traverse((o) => {
         if (!(o instanceof T.Mesh) && !(mode === '光照' && (o instanceof T.Sprite || o instanceof T.Light)))
           return;
+        // A ray-marching envelope would become an opaque box over its internal anatomy.
+        if (o.userData.densityEnvelope && mode !== '光照' && mode !== '纹理') return;
         const mask = o.layers.mask;
         o.layers.enable(1);
         restore.push(() => {
@@ -249,7 +272,8 @@ export class Studio {
     if (e.tick && e.tick !== this.entry.tick) e.tick(0.7, 0);
     const b = measure(e.roots);
     this.thumbnail.aspect = w / h;
-    frame(this.thumbnail, b, 0.47, e.pitch ?? 0.22, 0.88);
+    if (e.nearCamera) heldCamera(this.thumbnail, e.nearCamera);
+    else frame(this.thumbnail, b, e.yaw ?? 0.47, e.pitch ?? 0.22, 0.88);
     r.setScissorTest(true);
     r.setViewport(0, 0, w / d, h / d);
     r.setScissor(0, 0, w / d, h / d);

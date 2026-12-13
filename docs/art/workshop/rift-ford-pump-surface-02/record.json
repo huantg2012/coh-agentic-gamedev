@@ -1,0 +1,14 @@
+{
+  "model": "ford/pump",
+  "stage": "surface",
+  "title": "逆转泵塔 · 材质与纹理",
+  "note": "检查轮毂、塔架、曲柄和下垂的软管。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "逆转泵塔 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:26.444Z"
+}

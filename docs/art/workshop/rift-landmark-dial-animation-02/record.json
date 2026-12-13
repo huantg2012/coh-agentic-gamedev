@@ -1,0 +1,14 @@
+{
+  "model": "landmark/dial",
+  "stage": "animation",
+  "title": "撤离信标 · 潮刻转轮 · 运转动画",
+  "note": "磨损的刻度环绕轴转动。按图下方标注的预览时刻对同一模型采样，动作节奏以正式交互为准。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "撤离信标 · 潮刻转轮 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:21.755Z"
+}

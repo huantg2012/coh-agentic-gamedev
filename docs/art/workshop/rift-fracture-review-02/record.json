@@ -1,0 +1,26 @@
+{
+  "model": "fracture",
+  "stage": "review",
+  "title": "破碎晶簇 · 整体验收",
+  "note": "碎片在生物原位置弹起后散落消隐，可见性随视野收缩。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "破碎晶簇 · 整体验收"
+    },
+    {
+      "file": "model-shards-130.jpg",
+      "name": "动作测试 · 130 毫秒"
+    },
+    {
+      "file": "model-shards-1100.jpg",
+      "name": "动作测试 · 1100 毫秒"
+    },
+    {
+      "file": "model-shards-4500.jpg",
+      "name": "动作测试 · 4500 毫秒"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:23.860Z"
+}

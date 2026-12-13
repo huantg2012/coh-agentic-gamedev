@@ -1,0 +1,22 @@
+{
+  "model": "hands",
+  "stage": "surface",
+  "title": "第一人称双臂 · 材质与纹理",
+  "note": "左腕承灯，右手在持握、空手和拨纤之间转换。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "第一人称双臂 · 材质与纹理"
+    },
+    {
+      "file": "handwear.jpg",
+      "name": "灯下手套与油布袖"
+    },
+    {
+      "file": "leather.jpg",
+      "name": "手部拱面、指缝与掌侧"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:21.915Z"
+}

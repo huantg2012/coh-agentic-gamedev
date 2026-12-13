@@ -1,0 +1,14 @@
+{
+  "model": "absence/wall",
+  "stage": "surface",
+  "title": "吞光壁 · 材质与纹理",
+  "note": "眼高处轮廓固定，顶部允许起伏。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "吞光壁 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:31.733Z"
+}

@@ -1,0 +1,18 @@
+{
+  "model": "ford/steps",
+  "stage": "review",
+  "title": "沉没的石板路 · 整体验收",
+  "note": "只让石块的上沿露出浅水。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "沉没的石板路 · 整体验收"
+    },
+    {
+      "file": "low-full-steps.jpg",
+      "name": "整关巡览 · 沉没的石板路"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:27.632Z"
+}

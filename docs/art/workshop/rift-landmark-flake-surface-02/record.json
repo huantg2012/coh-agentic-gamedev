@@ -1,0 +1,14 @@
+{
+  "model": "landmark/flake",
+  "stage": "surface",
+  "title": "掉落物 · 污染碎片 · 材质与纹理",
+  "note": "污染残片采用低矮的剥落外形。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "掉落物 · 污染碎片 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:16.050Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "landmark/winch",
+  "stage": "surface",
+  "title": "撤离信标 · 绞盘 · 材质与纹理",
+  "note": "收紧时绞盘与刻度轮反向。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "撤离信标 · 绞盘 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:22.669Z"
+}

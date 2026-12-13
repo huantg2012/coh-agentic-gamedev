@@ -1,0 +1,14 @@
+{
+  "model": "hands/right",
+  "stage": "surface",
+  "title": "右手与撬棍 · 材质与纹理",
+  "note": "检查虎口、掌心与握把接触。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "右手与撬棍 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:27.428Z"
+}

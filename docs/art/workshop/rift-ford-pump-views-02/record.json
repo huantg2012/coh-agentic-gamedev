@@ -1,0 +1,14 @@
+{
+  "model": "ford/pump",
+  "stage": "views",
+  "title": "逆转泵塔 · 三视图",
+  "note": "检查轮毂、塔架、曲柄和下垂的软管。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "逆转泵塔 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:25.997Z"
+}

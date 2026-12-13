@@ -1,6 +1,6 @@
 import './style.css';
 import type * as T from 'three';
-import { collect, categories, meshes, type Exhibit } from './catalog';
+import { collect, categories, meshes, findModel, modelKeywords, type Exhibit } from './catalog';
 import { Studio, modes, type Mode } from './studio';
 
 const paths: Record<string, string> = {
@@ -36,6 +36,10 @@ function notify(msg: string, persist = false) {
 }
 
 async function main() {
+  if (new URLSearchParams(location.search).get('study') === 'grove') {
+    const { groveStudy } = await import('./grove-study');
+    return groveStudy();
+  }
   if (new URLSearchParams(location.search).get('study') === 'workshop') {
     const { workshop } = await import('./workshop');
     return workshop();
@@ -90,12 +94,11 @@ async function main() {
   empty.textContent = '没有找到匹配的模型';
   el('results').append(empty);
   function filter() {
-    const q = search.value.trim().toLowerCase();
+    const terms = search.value.trim().toLowerCase().split(/\s+/);
     visible.clear();
     for (const [e, card] of cards) {
-      const show =
-        (group === '全部' || e.group === group) &&
-        [e.name, e.id, e.source, e.context, e.group].join(' ').toLowerCase().includes(q);
+      const keywords = modelKeywords(e);
+      const show = (group === '全部' || e.group === group) && terms.every((term) => keywords.includes(term));
       card.style.display = show ? '' : 'none';
       if (show) visible.add(e);
     }
@@ -317,11 +320,8 @@ async function main() {
       select(list[n < 0 ? 0 : (n + (event.key === 'ArrowLeft' ? -1 : 1) + list.length) % list.length]!);
     }
   });
-  const id = params.get('model')?.toLowerCase();
-  const initial =
-    entries.find((e) => e.id.toLowerCase() === id) ||
-    entries.find((e) => e.name.toLowerCase() === id) ||
-    entries.find((e) => id && e.name.includes(id));
+  const id = params.get('model')?.toLowerCase() ?? '';
+  const initial = findModel(entries, id) || entries.find((e) => id && e.name.includes(id));
   studio.mode = modes.find((name) => name === params.get('mode')) ?? '光照';
   select(initial ?? entries[0]!);
   if (id && !initial) notify('未找到该模型，已返回模型库首项');

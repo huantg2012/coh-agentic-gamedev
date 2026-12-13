@@ -1,0 +1,46 @@
+{
+  "model": "grove",
+  "stage": "exterior",
+  "title": "云隙与断渠",
+  "note": "巡览取景。从林下向外看，近处水尺标出旧水线，断渠和缓转的泵塔在远处。渠墩、残尺和泵塔位于通行边界之外。天幕分层运动，云隙保留最亮的光。",
+  "files": [
+    {
+      "file": "low-air-sky.jpg",
+      "name": "云隙 · 向上看"
+    },
+    {
+      "file": "low-full-edge.jpg",
+      "name": "低污染 · 林界"
+    },
+    {
+      "file": "medium-full-edge.jpg",
+      "name": "中污染 · 林界"
+    },
+    {
+      "file": "severe-full-edge.jpg",
+      "name": "重污染 · 林界"
+    },
+    {
+      "file": "low-air-span.jpg",
+      "name": "完整渠跨"
+    },
+    {
+      "file": "low-air-breach.jpg",
+      "name": "破拱与残筋"
+    },
+    {
+      "file": "low-air-pump.jpg",
+      "name": "逆转泵塔"
+    },
+    {
+      "file": "low-full-ruler.jpg",
+      "name": "测潮尺"
+    },
+    {
+      "file": "low-full-stump.jpg",
+      "name": "斜断残尺"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:02.733Z"
+}

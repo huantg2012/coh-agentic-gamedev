@@ -1,0 +1,117 @@
+import * as T from 'three';
+import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
+import type { RiftDevRuntimeContext } from '@/scenes/rift-scene';
+import { flare, lit } from './actors';
+import { randomStream } from './forest';
+import { apparition } from './reveal';
+import { inlayMaterial } from './inlay';
+import { fibreSite, strandedItem, wetFibre } from './gear-fibres';
+import { tideGate } from './gear-beacon';
+import { Fittings, type Point, rainSkin } from './fittings';
+
+function exitBeacon(frame: RiftPresentationView, texture: T.Texture, skin: T.Material, mineral: T.Material) {
+  const root = new T.Group(),
+    tide = new T.Group(),
+    wisps = new T.Group();
+  root.name = 'exit';
+  root.position.set(frame.exit.position.x, 0, frame.exit.position.y);
+  root.add(tide, wisps);
+  const current = new Fittings(),
+    flecks = new Fittings();
+  const rand = randomStream(32250);
+  const gate = tideGate(root, skin, mineral, rand);
+  // Keep the centre open at eye height. The tide splits to both sides of
+  // the sight line, joining above the worn wheel.
+  for (let i = 0; i < 8; i++) {
+    const a = 2.41 * i,
+      r = 6.38 + rand() * 5.33;
+    const path = Array.from({ length: 9 }, (_, j): Point => {
+      const t = j / 8,
+        b = a - t * 2.17,
+        w = r * Math.sin(t * Math.PI);
+      return [
+        w * Math.sin(b) - 2.82 * Math.sin(t * 7.12),
+        t * (67 + rand() * 6),
+        w * Math.cos(b) + 2.13 * Math.sin(t * 8.85),
+      ];
+    });
+    current.line(path, [0.06, 0.52, 0.19, 0.47, 0.29, 0.019], i % 3 ? 0x4ec6b6 : 0xb2ffec, 0, 25, 5);
+  }
+  current.line(
+    [
+      [1, 0, -1],
+      [-2, 21, 1],
+      [2.71, 49, -3.13],
+      [-2.19, 67, 0.82],
+      [-0.6, 76, 2],
+    ],
+    [0.24, 1.28, 0.23, 1.46, 0.05],
+    0xdcfff3,
+    0,
+    32,
+    6,
+  );
+  const luster = lit(0xffffff);
+  luster.vertexColors = true;
+  current.mount(tide, luster);
+  for (let i = 0; i < 39; i++) {
+    const a = rand() * Math.PI * 2,
+      h = 6 + rand() * 60,
+      r = 3 + rand() * 11;
+    flecks.part(
+      new T.OctahedronGeometry(1).scale(0.48, 0.66 + rand() * 1.18, 0.32),
+      i % 4 ? 0x88e6ce : 0xe7fff4,
+      [r * Math.cos(a), h, r * Math.sin(a)],
+      0,
+      [0.33, a, -0.33],
+    );
+  }
+  flecks.mount(wisps, luster);
+  const glow = flare(tide, texture, 0x54ebd3, 103, 31);
+  const beacon = new T.PointLight(0x58ffd8, 850, 83, 1.45);
+  beacon.position.y = 12;
+  root.add(beacon);
+  const reveal = apparition(root, true);
+  return {
+    root,
+    update(value: number, time: number) {
+      beacon.intensity = 850 * reveal(value, time);
+      if (!root.visible) return;
+      gate(time);
+      tide.rotation.y = 0.107 * time;
+      wisps.rotation.y = -0.123 * time;
+      wisps.position.y = 2.3 * Math.sin(time * 1.28);
+      glow.scale.setScalar(93 + 9 * Math.sin(time * 1.9));
+      tide.scale.y = 1 + 0.009 * Math.sin(time * 1.27);
+    },
+  };
+}
+
+export function landmarks(scene: T.Scene, initial: RiftPresentationView, texture: T.Texture) {
+  const skin = rainSkin(0.52),
+    fibre = wetFibre(),
+    mineral = inlayMaterial();
+  skin.side = T.DoubleSide;
+  const piles = initial.piles.map((pile) => {
+    const item = fibreSite(pile, fibre, mineral);
+    scene.add(item.root);
+    return item;
+  });
+  const exit = exitBeacon(initial, texture, skin, mineral);
+  scene.add(exit.root);
+  const drops: ReturnType<typeof strandedItem>[] = [];
+  return (frame: RiftPresentationView, time: number, visibility: RiftDevRuntimeContext['visibilityAt']) => {
+    for (let i = 0; i < piles.length; i++) piles[i]!.update(frame.piles[i]!, time);
+    exit.update(visibility(frame.exit.position), time);
+    for (let i = frame.groundItems.length; i < drops.length; i++) drops[i]!.reveal(0, time);
+    for (let i = 0; i < frame.groundItems.length; i++) {
+      let drop = drops[i];
+      if (!drop) {
+        drop = strandedItem(fibre, mineral);
+        drops.push(drop);
+        scene.add(drop.root);
+      }
+      drop.place(frame.groundItems[i]!, time);
+    }
+  };
+}

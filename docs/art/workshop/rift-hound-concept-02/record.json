@@ -1,0 +1,21 @@
+{
+  "model": "Hound",
+  "alsoFor": [
+    "fauna/Hound/low",
+    "fauna/Hound/severe",
+    "fauna/Loom/low",
+    "Loom",
+    "fauna/Loom/severe"
+  ],
+  "stage": "concept",
+  "title": "涉水兽 · 裂颌与织晶",
+  "note": "上方猎犬沿背脊长出斜断晶，保留头颈向前探出的低姿。下方织晶蛛的晶体嵌在背壳与步足，保留腹端吐丝器和节肢间的负形。 本轮按组独立生成的 AI 设定图。细部与分档见对应模型的转台和实景。",
+  "files": [
+    {
+      "file": "beasts.png",
+      "name": "设计稿 · 涉水兽 · 裂颌与织晶"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T08:34:23.531Z"
+}

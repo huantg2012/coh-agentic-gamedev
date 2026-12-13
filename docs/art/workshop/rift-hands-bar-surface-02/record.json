@@ -1,0 +1,14 @@
+{
+  "model": "hands/bar",
+  "stage": "surface",
+  "title": "撬棍 · 材质与纹理",
+  "note": "核对握点、磨损红漆和弯端的亮边。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "撬棍 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:25.623Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "hands/lantern",
+  "stage": "surface",
+  "title": "手提灯 · 材质与纹理",
+  "note": "提灯从弧柄悬下，灯身绕两耳的轴线轻摆。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "手提灯 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:26.070Z"
+}

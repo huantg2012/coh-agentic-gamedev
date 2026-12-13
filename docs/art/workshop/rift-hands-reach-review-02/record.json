@@ -1,0 +1,18 @@
+{
+  "model": "hands/reach",
+  "stage": "review",
+  "title": "双臂 · 拨开断纤 · 整体验收",
+  "note": "工具先沉到视野下方，右腕再探入裂口。翻找中断时手指收回。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "双臂 · 拨开断纤 · 整体验收"
+    },
+    {
+      "file": "severe-reach.jpg",
+      "name": "实机 · 手指接触断口"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:23.131Z"
+}

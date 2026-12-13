@@ -1,12 +1,58 @@
 # 晶化林床第一人称验证记录
 
-2026-12-12 · COH-E312 · 当前工作树 · Chrome，独立浏览器存储
+当前版本为 2026-12-13 的失声潮林，采用断纤晶结。下方保留早期试验与旧版证据。
 
 ## 如何试玩
 
 启动开发服 `npm run dev -- --port 3177`。用[固定种子练习](http://127.0.0.1:3177/r100-gym.html?world=crystal-fibre&grade=low&seed=156)直接进入第一人称场景。练习页只写内存。[正式游戏](http://127.0.0.1:3177/) 从净化点按 A 向左走，按 E 踏入裂隙。2026-12-12 正式新出发只进入第一人称晶化林床。低、中、重污染共用这个入口，地图种子仍随机生成。余烬脊、破膜盆地及旧版晶化林床已有的有效行程可以继续。开发服可使用[定向出发](http://127.0.0.1:3177/?rift=crystal-fibre&seed=156)指定晶化林床，主入口仍读写该站点存档。历史俯视在途局继续按存档中的配方恢复。
 
-单击场景后移动鼠标环视，也可以用方向键或右键拖动。WASD 移动。锁定后单击左键或按空格挥击，按住 E 搜取金色晶芽，在青白螺旋旁按 E 撤离。近战用水平朝向判定。
+单击场景后移动鼠标环视，也可以用方向键或右键拖动。WASD 移动。锁定后单击左键或按空格挥击，按住 E 拨开断纤晶结，在逆流水丝穿过的青白信标旁按 E 撤离。近战用水平朝向判定。
+
+## 2026-12-13 · 失声潮林的晶体嵌合与断纤晶结 · COH-E349、E350
+
+[断纤晶结](../art/workshop/rift-landmark-fractured-fibres-concept-02/fibres.png) · [实际翻找](artifacts/crystal-first-person/inlay/reach.mp4) · [三档巡览](../../model-showroom.html?study=grove&grade=severe&view=spawn) · [关卡工坊](../../model-showroom.html?study=workshop&model=grove&stage=review)
+
+### 三档连续试走
+
+测试脚本每次新建独立的临时 Chrome 存储。开发服使用晶化林床种子 156。脚本在主菜单按回车，进入净化点后按 A 走到裂隙门前，按 E 打开出发选择，选档后从出生点出发。脚本按键走到第一处断纤晶结，短按 E 中断一次，确认控制器和纤维回到初姿。重新按住 E，完成后检查主束降至原高的 42%、蜜色断面关闭。沿碰撞可通行路径走到信标，按 E 撤离，结算后按 R 返回净化点。步行期间不设置玩家坐标。另运行 `node tools/crystal/grade-walk.mjs --resume`，三档分别在搜尽后刷新页面，继续时位置和薪柴数量保持，晶结的形态、高度和断面状态与刷新前相同。下表中的重载记录列出刷新前后的位置、薪柴数量和恢复后的晶结状态。
+
+| 污染档与过程记录 | 地图与静态路线 | 晶结 | 空洞 | 实际出现的种类 | 撤离时完整度 | 带回薪柴 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| [低](artifacts/crystal-first-person/inlay/low-walk.json) · [重载](artifacts/crystal-first-person/inlay/low-resume.json) | [地图](../art/workshop/grove-layout-02/low.png) · [路线](../art/workshop/grove-routes-02/low.png) | 17 | 6 | 5 | 88 | 1 |
+| [中](artifacts/crystal-first-person/inlay/medium-walk.json) · [重载](artifacts/crystal-first-person/inlay/medium-resume.json) | [地图](../art/workshop/grove-layout-02/medium.png) · [路线](../art/workshop/grove-routes-02/medium.png) | 16 | 10 | 8 | 100 | 1 |
+| [重](artifacts/crystal-first-person/inlay/severe-walk.json) · [重载](artifacts/crystal-first-person/inlay/severe-resume.json) | [地图](../art/workshop/grove-layout-02/severe.png) · [路线](../art/workshop/grove-routes-02/severe.png) | 16 | 14 | 10 | 94 | 1 |
+
+[重污染入场](../art/workshop/grove-review-02/severe-entry.jpg) → [拨纤](../art/workshop/grove-review-02/severe-reach.jpg) → [搜尽](../art/workshop/grove-review-02/severe-spent.jpg) → [撤离](../art/workshop/grove-routes-02/severe-exit.jpg) → [结算](../art/workshop/grove-review-02/severe-settled.jpg)。三种晶结姿态由位置选择，与收益无关。
+
+在工坊复核[鸣骨祭司关节](artifacts/crystal-first-person/inlay/choir.png)与[拨纤指节](artifacts/crystal-first-person/inlay/reach.png)。另用定点接敌检查[遇敌](../art/workshop/grove-review-02/04-encounter.jpg)和[破碎](../art/workshop/grove-review-02/06-fracture.jpg)。这组测试会设置位置，不能证明自然遭遇了所有敌人。每次破碎产生 72 枚晶片。碎晶从出现时刻起保留 7 秒，以到期时刻判断清除。用 3500.3 毫秒的小数起点验证第 6999 毫秒仍有 72 枚，第 7000 毫秒全部收回。构建版从正式入口核对[随机出发](artifacts/crystal-first-person/inlay/random.png)和[种子 3 阵亡](artifacts/crystal-first-person/inlay/defeat.png)后返回。
+
+### 双臂、提灯和两个人形
+
+原试作的人形由脚本拼件完成，双人图绘于该试作之后。旧版双臂和两具人形被否决，均已替换。新版在建模前先完成独立的三视设计，再从净化点守灯人的连续人体素模制作各自的几何、骨架、服装和装备。图像工具负责绘制原画，Blender 脚本根据造型和动作要求制作网格。见[原画来源、可编辑工程与复建命令](../../tools/crystal/README.md)。
+
+| 对象 | 原画与成品 | 实际关节和晶体 |
+| --- | --- | --- |
+| 双臂 | [原画](../art/workshop/rift-hands-views-02/design.png) · [模型](../art/workshop/rift-hands-views-02/orthographic.png) · [实机翻找](artifacts/crystal-first-person/inlay/reach.mp4) | [左右各 19 根骨骼](artifacts/crystal-first-person/inlay/hands.png)，每只手各有 15 根指骨 |
+| 负晶行者 | [原画](../art/workshop/rift-bearer-views-02/design.png) · [模型](../art/workshop/rift-bearer-views-02/orthographic.png) | [70 根骨骼](artifacts/crystal-first-person/inlay/bearer.png)，低、中、重各 2、4、17 枚晶体 |
+| 鸣骨祭司 | [原画](../art/workshop/rift-choir-views-02/design.png) · [模型](../art/workshop/rift-choir-views-02/orthographic.png) | [88 根骨骼](artifacts/crystal-first-person/inlay/choir.png)，低、中、重各 3、10、47 枚晶体 |
+
+每只手的皮手套主面有 12393 个顶点，每侧检查 81 个屈伸姿势，未见主面自交。左手紧握时检查四指和弯提梁，测得指腹对握柄表面的压入量为 0.022 至 0.49 毫米。灯具检查覆盖 45 个通风孔、17 个摆角、玻璃内外壁和握点。游戏侧逐段检查行走、空手、换手势、挥击接触、受击回护和翻找打断，包括移动时的右手停顿与左灯摆动。陈列室从不同位置拖到翻找末尾，手势须完全一致。
+
+负晶行者在 229 个姿势下检查了 5267 个晶根接触，844 次支撑足取样的最大离地误差约 0.23 毫米。鸣骨祭司的三档合计 60 枚晶体均检测到嵌合，五段动作取样 257 次，手掌未穿过检查目标。另在重污染临时局分别移近两个人形，检查默认俯仰角下待机、蓄势、出手和恢复时的取景。此项只验证近身画面。
+
+在空目录重建四套工程，核对游戏四份 GLB 和工坊十一份前序网格。成品除了切线方向末位的舍入差异，其余数据一致。复拍 107 张同机位图时，106 张 WebP 文件逐字节相同。唯一不同的是双臂素模。改用 PNG 复测，1136960 个像素中有 16 个像素不同。手部截面封口会改变顶点与面的导出顺序，按朝向核对三角形后，素模及骨架阶段的各面顶点属性均相同。
+
+### 实际视野、碰撞与空气运动
+
+[同一点低污染](../art/workshop/grove-surface-02/vision-low.jpg)与[高污染](../art/workshop/grove-surface-02/vision-high.jpg)的角色辨认距离从约 216 缩至 134。录制时改变角色污染，地图档位不变。重载后遮挡仍然有效。本轮近、中、远三处的对比度读数约为 127.2、41.7、4.8。提高污染后近处仍为 127.2。
+
+[空洞固定视点](artifacts/crystal-first-person/inlay/void.mp4)按场景时间重放。高空洞的根尖原先会穿入黑核。现在根尖落在空洞主壳高度的 69% 附近。对三档 30 个空洞分别检查根脚高度，并从六个方向观察。相邻空洞和生物会自然遮住部分机位。见[调整后近景](../art/workshop/grove-animation-02/low-full-hollow.jpg)。49 组几何、537264 个顶点和 1470 条射线检查了实体边界、眼高和空洞的遮挡关系。天幕每两秒、空洞每半秒采样，变化像素比例最低分别约 6.94% 和 43.02%。种子 156 的低、中、重档地表分别检查 2368、3479、4884 根同向晶体。其中 21、35、64 根嵌入岩脊。另有 712、888、1040 根界外晶体。泵塔、残拱、断桩和水尺均在边界外。静态路径不计敌人和接触伤害。
+
+### 陈列室与复核方式
+
+[整关设定](../art/workshop/grove-concept-02/record.json)收录两张原画，其余八张分属另八组。部分设定与建模并行或绘于试作之后。新版双臂和两个人形的三张建模前三视原画单独收录。其余转面、素模、关节、表面与实机图来自三维模型。共 108 个条目、583 份第二版阶段记录、757 项附件引用，含 19 份 GLB。其中三份为关卡灰模，一份为猎犬与织晶蛛的共用文件，其余十五份为双臂、提灯和两个人形的阶段与成品文件。四套 Blender 工程与对应成品一起保存在工坊目录。
+
+在项目根目录运行 `npm run check:crystal`。道具检查命令为 `TSX_TSCONFIG_PATH=tools/contam-preview/tsconfig.json node --import tsx tools/crystal/check-props.mjs`。将文件名依次换成 `check-feet.mjs` 和 `fauna-inlay-check.mjs`，分别核对支撑足和嵌晶。以 `DEV_URL` 指向开发服并设置 `PLAYWRIGHT_MODULE` 和 `CHROME_PATH`，依次运行 `tools/crystal/` 下的 `grade-walk.mjs`、`journey-smoke.mjs`、`encounter-smoke.mjs`、`model-smoke.mjs --live`、`vision-smoke.mjs`、`fauna-smoke.mjs`、`surge-smoke.mjs`、`weather-check.mjs`、`study-smoke.mjs`、`check-workshop.mjs`。构建版用 `node tools/crystal/smoke.mjs` 和 `node tools/crystal/smoke.mjs --defeat`，分别用 `CRYSTAL_SCREENSHOT` 和 `CRYSTAL_DEFEAT_SCREENSHOT` 指定入场和阵亡画面的保存路径。浏览器测试全部使用临时存储。地图种子、机型与测试动作有限，不能替代制作人对视觉和操作感的评审。
 
 ## 晶林运镜稳定性（COH-E328）
 

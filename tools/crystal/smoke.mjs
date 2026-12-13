@@ -60,6 +60,8 @@ try {
     // With no input the nearby rewriter will approach and attack.
     await visible('阵亡', 90000);
     await page.waitForTimeout(1400);
+    if (process.env.CRYSTAL_DEFEAT_SCREENSHOT)
+      await page.screenshot({ path: process.env.CRYSTAL_DEFEAT_SCREENSHOT });
     await press('r');
     await canvas.waitFor({ state: 'detached' });
     await visible('归来之后');

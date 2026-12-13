@@ -2,36 +2,28 @@ import * as T from 'three';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import type { CrystalPopulation, Species } from '@/generation/world-study/crystal-fauna';
 import type { RiftDevRuntimeContext } from '@/scenes/rift-scene';
-import { needle, randomStream } from './forest';
-import { weather } from './patina';
+import { randomStream } from './forest';
+import { inlayGeometry, inlayMaterial } from './inlay';
 import { coverage } from './reveal';
 
-// Use the creature's pitted shell and leave a little light inside fresh
-// fractures. Tint comes from the baked species palette via instanceColor.
-function splinterSurface() {
-  const surface = weather(
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      side: T.DoubleSide,
-      metalness: 0.27,
-      roughness: 0.37,
-    }),
-    true,
-  );
-  const weathered = surface.onBeforeCompile.bind(surface);
-  surface.customProgramCacheKey = () => 'crystal-shard';
-  surface.onBeforeCompile = (shader, renderer) => {
-    weathered(shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <emissivemap_fragment>',
-      `
-      #include <emissivemap_fragment>
-      float vein=smoothstep(.54,.94,etch+.18*grainFine);
-      totalEmissiveRadiance+=vColor.rgb*(.09+.46*vein+1.2*crack+.19*score)*(1.-.88*pit);
-    `,
-    );
-  };
-  return surface;
+// Break across a second oblique plane below the polished tip. Retain
+// the green root and let instanceColor carry the species into the fresh cut.
+function splinter() {
+  const geometry = inlayGeometry(8);
+  const p = geometry.getAttribute('position');
+  const color = geometry.getAttribute('color');
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    const sheen = T.MathUtils.smoothstep(y, 0.28, 0.93);
+    const salt = 0.047 + sheen * (0.51 + 0.21 * color.getY(i));
+    p.setXYZ(i, x * (0.44 + 0.41 * y) + 0.21 * y, y * (0.72 + 0.19 * x - 0.13 * z), z);
+    color.setXYZ(i, color.getX(i) * 0.6 + salt, color.getY(i) * 0.86 + salt, color.getZ(i) * 0.85 + salt);
+  }
+  geometry.computeVertexNormals();
+  geometry.name = '新断晶片';
+  return geometry;
 }
 
 const LIFE_MS = 7000;
@@ -54,25 +46,27 @@ function fracture(event: Death, species?: Species) {
     const reach = chip ? 4 + rand() * 11 : rand() * 2.75;
     const h = 0.6 + height * rand();
     const loft = 5 + rand() * 27;
-    const size = chip ? 0.38 + rand() * 0.71 : 0.72 + rand() * 1.27;
+    const size = chip ? 0.38 + rand() * 0.71 : 0.82 + rand() * 1.39;
     const spin = rand() * 6.28;
+    const impact = Math.sqrt(loft * loft + 408 * h);
     return {
       sourceX: side * rand() * 6,
       sourceZ: forward * rand() * 5,
       h,
       loft,
-      landing: (loft + Math.sqrt(loft * loft + 4 * 102 * h)) / 204,
+      landing: (loft + impact) / 204,
+      rebound: Math.min(18, impact * (chip ? 0.22 : 0.13)),
       x: side * reach + (chip ? 0 : [0, -5, 4][hub]!),
       z: forward * reach + (chip ? 0 : [0, 2, -3][hub]!),
-      angle,
+      angle: angle + Math.PI / 2,
       spin,
       size,
       length: chip ? 1.4 + rand() * 3.8 : (hub === 0 ? 5 : 2.7) + rand() * 8.5,
-      lean: chip ? 1.08 + rand() * 0.45 : 0.24 + rand() * 0.89,
+      lean: chip ? 1.08 + rand() * 0.45 : 0.18 + rand() * (hub === 0 ? 0.78 : 1.05),
       tone: color
         .clone()
         .lerp(new T.Color(0xd9fffa), rand() ** 4 * 0.41)
-        .multiplyScalar(0.3 + rand() ** 2 * 1.92),
+        .multiplyScalar(0.23 + rand() ** 2 * 1.54),
       fadeAt: 4.8 + rand() * 0.86,
     };
   });
@@ -90,7 +84,11 @@ export class Fractures {
     private readonly family: CrystalPopulation | undefined,
     capacity: number,
   ) {
-    this.batch = new T.InstancedMesh(needle(), splinterSurface(), Math.max(1, capacity) * PIECES);
+    this.batch = new T.InstancedMesh(splinter(), inlayMaterial(), Math.max(1, capacity) * PIECES);
+    this.batch.name = 'fractured-lamellae';
+    this.batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    this.batch.setColorAt(0, this.tint);
+    this.batch.instanceColor!.setUsage(T.DynamicDrawUsage);
     this.batch.frustumCulled = false;
     this.batch.count = 0;
     this.batch.castShadow = this.batch.receiveShadow = true;
@@ -104,16 +102,18 @@ export class Fractures {
     for (const event of frame.events) {
       if (event.sequence <= this.seen) continue;
       this.seen = event.sequence;
-      if (event.kind === 'enemy-death' && frame.elapsedMs - event.elapsedMs < LIFE_MS)
+      if (event.kind === 'enemy-death' && frame.elapsedMs < event.elapsedMs + LIFE_MS)
         this.piles.push(fracture(event, this.family?.[event.id]));
     }
     for (let i = this.piles.length - 1; i >= 0; i--) {
       const { position, start, pieces } = this.piles[i]!;
-      const ms = frame.elapsedMs - start;
-      if (ms >= LIFE_MS) {
+      // Test the same absolute deadline used on admission. Fractional frame
+      // timestamps can round a subtraction down at the exact expiry frame.
+      if (frame.elapsedMs >= start + LIFE_MS) {
         this.piles.splice(i, 1);
         continue;
       }
+      const ms = frame.elapsedMs - start;
       const light = coverage(visibilityAt(position));
       if (!light || ms < 0) continue;
       const age = ms * 0.001;
@@ -121,14 +121,21 @@ export class Fractures {
         const u = Math.min(1, age / p.landing);
         const travel = 1 - (1 - u) ** 2;
         const bounced = Math.max(0, age - p.landing);
-        const y = u < 1 ? p.h + age * (p.loft - age * 102) : Math.max(0, bounced * (13 - 86 * bounced));
+        const y =
+          u < 1 ? p.h + age * (p.loft - age * 102) : Math.max(0, bounced * (p.rebound - 102 * bounced));
+        const rock = Math.sin(bounced * 42) * Math.exp(-bounced * 16);
         const scale = light * (1 - T.MathUtils.smoothstep(age, p.fadeAt, LIFE_MS * 0.001));
         pose.position.set(
           position.x + T.MathUtils.lerp(p.sourceX, p.x, travel),
           y + 0.08,
           position.y + T.MathUtils.lerp(p.sourceZ, p.z, travel),
         );
-        pose.rotation.set(0, p.angle, p.lean + (1 - travel) * p.spin, 'YXZ');
+        pose.rotation.set(
+          (1 - u) * p.spin,
+          p.angle + rock * 0.13,
+          p.lean + (1 - travel) * p.spin + 0.23 * rock,
+          'YXZ',
+        );
         pose.scale.set(p.size * scale, p.length * scale, p.size * 0.73 * scale);
         pose.updateMatrix();
         batch.setMatrixAt(batch.count, pose.matrix);

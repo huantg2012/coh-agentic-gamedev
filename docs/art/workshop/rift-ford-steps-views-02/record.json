@@ -1,0 +1,14 @@
+{
+  "model": "ford/steps",
+  "stage": "views",
+  "title": "沉没的石板路 · 三视图",
+  "note": "只让石块的上沿露出浅水。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "沉没的石板路 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:27.311Z"
+}

@@ -1,0 +1,46 @@
+{
+  "model": "grove",
+  "stage": "surface",
+  "title": "银蓝断纤、青晶和蜜色夹层",
+  "note": "前三张是巡览取景，其后依次是手提灯照射下的实机近照和受控视野检查。不同姿态只取决于位置。信标使用青白色逆流水丝，湿纤维浅脊没有蜜色断口。",
+  "files": [
+    {
+      "file": "low-full-fibres.jpg",
+      "name": "低污染 · 晶结近照"
+    },
+    {
+      "file": "medium-full-fibres.jpg",
+      "name": "中污染 · 晶结近照"
+    },
+    {
+      "file": "severe-full-fibres.jpg",
+      "name": "重污染 · 晶结近照"
+    },
+    {
+      "file": "low-deposit.jpg",
+      "name": "低污染 · 实机灯下"
+    },
+    {
+      "file": "medium-deposit.jpg",
+      "name": "中污染 · 实机灯下"
+    },
+    {
+      "file": "severe-deposit.jpg",
+      "name": "重污染 · 实机灯下"
+    },
+    {
+      "file": "low-full-exit.jpg",
+      "name": "整关巡览 · 逆流信标"
+    },
+    {
+      "file": "vision-low.jpg",
+      "name": "可视距离检查 · 低压力"
+    },
+    {
+      "file": "vision-high.jpg",
+      "name": "可视距离检查 · 高压力"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:02.673Z"
+}

@@ -1,6 +1,12 @@
 import * as T from 'three';
 import type { Hollow } from '@/generation/world-study/crystal-space';
+import { inlayGeometry, inlayMaterial } from './inlay';
 import { grain } from './patina';
+
+/** Height of the neck where the solid shell closes beneath its floating cap. */
+export function hollowPeak(h: Hollow) {
+  return h.height * (0.82 + 0.095 * Math.cos(h.phase * 3));
+}
 
 // Build one continuous skin over the exposed edges of the actual missing cells.
 // The profile bends above the sight line. No camera-relative billboards.
@@ -13,14 +19,17 @@ function shell(h: Hollow) {
     Math.abs(h.edges.reduce((sum, [x, z, X, Z]) => sum + x * Z - X * z, 0)) / (2 * Math.PI),
   );
   const lift = 32,
-    peak = h.height * (0.66 + 0.16 * Math.cos(h.phase * 3)),
-    rings = 34;
-  const axis = (f: number) =>
-    new T.Vector3(
-      h.x + radius * (0.38 * Math.sin(f * 3) * Math.cos(h.phase) + 0.35 * f * Math.sin(h.phase)),
+    peak = hollowPeak(h),
+    rings = 28;
+  const levels = [-6, 0, 3, 6, 10, 14, 18, 22, 26, 29, lift];
+  const axis = Array.from({ length: rings }, (_, i) => {
+    const f = (i + 1) / rings;
+    return new T.Vector3(
+      h.x + radius * (0.31 * Math.sin(f * 3) * Math.cos(h.phase) + 0.42 * f * f * Math.sin(h.phase)),
       lift + f * (peak - lift),
-      h.z + radius * (0.38 * Math.sin(f * 3) * Math.sin(h.phase) - 0.35 * f * Math.cos(h.phase)),
+      h.z + radius * (0.31 * Math.sin(f * 3) * Math.sin(h.phase) - 0.42 * f * f * Math.cos(h.phase)),
     );
+  });
   function meridian(x: number, z: number) {
     const key = x + ',' + z;
     const existing = corners.get(key);
@@ -31,27 +40,32 @@ function shell(h: Hollow) {
     const r = Math.hypot(z - h.z, x - h.x);
     // Keep the contact and the whole eye band exact. A scalloped underside
     // pinches inward between them, taking the stair steps out of the profile.
-    for (const y of [-6, 0, 3, 6, 10, 14, 18, 22, 26, 29, 32]) {
+    for (const y of levels) {
       const waist = Math.sin(Math.PI * T.MathUtils.clamp(y / 29, 0, 1));
-      const d =
-        r *
-        (1 - Math.pow(waist, 1.32) * (0.39 + 0.18 * Math.sin(a * 4 + h.phase) + 0.085 * Math.cos(a * 13)));
-      const sweep = a + 0.24 * waist;
+      if (y <= 0 || y >= 29) {
+        points.push(x, y, z);
+        continue;
+      }
+      const d = r * (1 - waist * (0.18 + 0.065 * Math.sin(a * 4 + h.phase) + 0.042 * Math.cos(a * 9)));
+      const sweep = a + 0.097 * waist;
       points.push(h.x + d * Math.cos(sweep), y, h.z + d * Math.sin(sweep));
     }
     for (let j = 1; j <= rings; j++) {
       const f = j / rings,
-        c = axis(f);
-      const warp = T.MathUtils.smoothstep(f, 0, 0.28);
-      const spin = a + f * f * (1.22 + Math.sin(h.phase));
+        c = axis[j - 1]!;
+      const warp = T.MathUtils.smoothstep(f, 0, 0.24);
+      const spin = a + f * f * (1.13 + 0.65 * Math.sin(h.phase));
       const flank =
         1 +
-        0.106 * Math.sin(a * 3 + h.phase + f * 6) +
-        0.074 * Math.cos(a * 7 - f * 5) +
-        0.032 * Math.sin(a * 13 + f * 11);
+        0.124 * Math.sin(a * 3 + h.phase + f * 6) +
+        0.059 * Math.cos(a * 7 - f * 5) +
+        0.038 * Math.sin(a * 13 + f * 11) +
+        0.13 * Math.pow(0.5 + 0.5 * Math.cos(a * 6 - f * 4), 5);
+      // A swollen lip turns inward, then opens into a second, narrower crest.
+      // The dip climbs a spiral instead of following a horizontal ring.
+      const dip = (f - 0.68 - 0.056 * Math.sin(a * 2 + h.phase)) / 0.134;
       const bulge =
-        Math.sqrt(1 - f * f) *
-        (1 + 0.13 * Math.sin(f * 4.7) + 0.14 * Math.cos(h.phase * 4) * Math.sin(f * 6.28));
+        Math.pow(1 - f, 0.48) * (1 + 0.22 * Math.sin(f * 5.8) - 0.34 * Math.exp(-dip * dip) + 0.31 * f * f);
       const d = T.MathUtils.lerp(r, radius * flank, warp * 0.94) * bulge;
       const twist =
         Math.min(radius * 0.21, (peak - lift) * 0.25) * Math.sin(spin + h.phase) * Math.sin(Math.PI * f);
@@ -60,15 +74,25 @@ function shell(h: Hollow) {
     return start;
   }
   for (const [x, z, X, Z] of h.edges) {
+    // Interpolate on the real straight segments. This doubles angular
+    // resolution in the twisted upper skin without rounding a single corner
+    // out of the actual collision / sight contour.
     const a = meridian(x, z),
+      m = meridian((x + X) / 2, (z + Z) / 2),
       b = meridian(X, Z);
-    for (let j = 0; j < rings + 10; j++) indices.push(a + j, a + j + 1, b + j, b + j, a + j + 1, b + j + 1);
+    for (let j = 0; j < rings + levels.length - 1; j++) {
+      const l = a + j,
+        c = m + j,
+        r = b + j;
+      indices.push(l, l + 1, c, c, l + 1, c + 1, c, c + 1, r, r, c + 1, r + 1);
+    }
   }
   g.setAttribute('position', new T.Float32BufferAttribute(points, 3));
   g.setIndex(indices);
   g.computeVertexNormals();
+  g.name = '吞光壁';
   currents(g, h, radius, peak);
-  return { g, radius, axis, peak };
+  return { g, radius, tip: axis[rings - 1]!, peak };
 }
 
 // Each sine/cosine pair advances a travelling wave across the *same* closed
@@ -128,12 +152,25 @@ function currents(g: T.BufferGeometry, h: Hollow, radius: number, peak: number) 
   g.morphAttributes.position = modes;
 }
 
-function ink() {
-  const t = new T.Uniform(0);
-  const material = new T.ShaderMaterial({
+function ink(t: T.Uniform<number>, radius = 0, height = 0, lean = 0) {
+  // The centre and inverse radii are constant for the entire life of a
+  // hollow. A zero horizontal extent selects the detached crown material.
+  const basin = new T.Vector3(
+    radius ? 1 / (0.793 * radius) : 0,
+    1 / Math.max(24, 0.468 * height),
+    Math.max(29, 0.387 * height),
+  );
+  const slope = new T.Vector3(0.49 * Math.cos(lean), 0.49 * Math.sin(lean), lean);
+  return new T.ShaderMaterial({
+    name: radius ? '吞光壁 · 向内回流' : '浮冠 · 背光薄壳',
     side: T.DoubleSide,
     fog: true,
-    uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), t },
+    uniforms: {
+      ...T.UniformsUtils.clone(T.UniformsLib.fog),
+      t,
+      basin: new T.Uniform(basin),
+      slope: new T.Uniform(slope),
+    },
     vertexShader: `
       varying vec3 p,n,heart;
       #include <fog_pars_vertex>
@@ -153,21 +190,36 @@ function ink() {
       #include <fog_pars_fragment>
       varying vec3 p,n,heart;
       uniform float t;
+      uniform vec3 basin,slope;
+      // Closest approach to the tilted ellipsoid inside the volume. Only
+      // the skin is shaded. The mesh continues to write solid depth.
+      vec2 aperture(vec3 eye){
+        vec3 offset=p-heart-vec3(0.,basin.z,0.);
+        offset.xz-=slope.xy*offset.y;
+        vec3 ray=normalize((eye-vec3(slope.x,0.,slope.y)*eye.y)*basin.xyx);
+        vec3 samplePoint=offset*basin.xyx;
+        vec3 closest=samplePoint-ray*max(0.,dot(samplePoint,ray));
+        float toe=dot(closest.xz,vec2(-slope.y,slope.x));
+        float pinch=sin(5.1*closest.y+6.2*toe+.53*t+slope.z);
+        float cut=sin(7.6*toe-2.4*closest.y-1.18*t+slope.z);
+        return vec2(length(closest)-.65+.076*pinch+.053*cut,cut);
+      }
       void main(){
         vec3 eye=normalize(cameraPosition-p);
-        vec3 face=normalize(cross(dFdx(p),dFdy(p)));
-        float fall=1.-clamp(.72*abs(dot(face,eye))+.28*abs(dot(normalize(n),eye)),0.,1.);
+        vec3 grad=cross(dFdx(p),dFdy(p));
+        vec3 face=grad*inversesqrt(max(1.e-13,dot(grad,grad)));
+        float fall=1.-clamp(.57*abs(dot(face,eye))+.43*abs(dot(n,eye)),0.,1.);
         float root=exp(-abs(p.y)*.095);
         // Two crossing currents travel through the skin. Sample the second
         // one deeper along the view ray so that the dark core has parallax.
         // In the neck, look into the volume instead of tracing the hard
         // steps in the collision contour. Neither the depth nor the mask moves.
         vec3 centre=heart+vec3(0.,30.,0.);
-        float core=(1.-smoothstep(6.,32.,abs(p.y-30.)))*step(heart.y,1.);
+        float core=basin.x>0.?1.-smoothstep(3.,27.,abs(p.y-30.)):0.;
         vec3 layer=p-eye*max(0.,dot(p-centre,eye));
-        vec3 q=mix(p,layer,core);
+        vec3 q=mix(p,layer,.37*core);
         vec3 inner=q-eye*(18.+9.*core);
-        fall*=1.-.91*core;
+        fall*=1.-.86*core;
         vec2 deep=vec2(inner.x*.049-inner.z*.053,inner.y*.067)+vec2(-.21,-.46)*t;
         float under=noise2(deep+.7*noise2(deep*1.83+t*.29));
         vec2 uv=vec2(q.x*.81+q.z*.63,q.y)*.048;
@@ -182,48 +234,85 @@ function ink() {
         float curlEdge=abs(.62*fold+.34*whirl+.12*tear-.54);
         float seam=1.-smoothstep(.002,.022+min(.052,fwidth(curlEdge)*.29),curlEdge);
         float plume=smoothstep(.53,.94,whirl+.17*under)*(.23+.77*tear);
-        float rim=pow(fall,2.5)+.86*exp(-abs(p.y)*.39);
+        float rim=pow(fall,2.5)+.46*exp(-abs(p.y)*.41);
         float thread=pow(fall,6.)*1.64+pow(tear,6.)*(.056+root*.34);
-        vec3 stars=eye*112.+q*.026;
-        vec2 sky=stars.xy+stars.z*vec2(.71,.27)+vec2(wave,under)*.87+vec2(.23,-.63)*t;
-        float spark=smoothstep(.956,.999,hash(floor(sky)))*(1.-smoothstep(.01,.19,length(fract(sky)-.5)));
-        vec3 c=vec3(.0016,.00058,.0017)*(.39+.77*wave)+vec3(.71,.53,.41)*spark;
-        c+=vec3(.009,.056,.047)*plume*(.21+1.2*under)*(whirl+.18);
-        c+=vec3(.051,.18,.143)*rim*(.18+wave*.67)*(.24+tear);
-        c+=vec3(.89,.245,.044)*thread*(.04+smoothstep(.61,1.24,wave))*(dust+.18);
-        c+=vec3(.49,.126,.037)*root*pow(ragged,4.)*(tear+dust);
-        c+=mix(vec3(.11,.49,.42),vec3(1.,.39,.085),smoothstep(.51,1.16,wave))*seam
-           *(.043+plume+rim*.72)*(.08+ragged)*(.08+tear);
+        vec3 c=vec3(.00038,.00057,.0012)*wave;
+        c+=vec3(.014,.069,.087)*plume*(.22+under)*whirl;
+        c+=vec3(.052,.24,.28)*rim*(.32+wave*.67)*(.37+tear);
+        c+=vec3(.39,.38,.28)*thread*(.08+smoothstep(.61,1.24,wave))*(dust+.18);
+        c+=vec3(.29,.177,.101)*root*pow(ragged,4.)*(tear+dust);
+        c+=mix(vec3(.11,.49,.42),vec3(.8,.63,.47),smoothstep(.51,1.16,wave))*seam
+           *(.094+plume+rim*.83)*(.13+ragged)*(.09+tear);
         // Amber striations caught in the returning current.
         float vein=noise2(curl*vec2(5.,17.)+vec2(tear,fold*2.2)+t*.31);
         float lace=pow(max(0.,1.-abs(vein-.54)*9.),3.);
         c+=vec3(.64,.245,.082)*lace*pow(ragged,3.)*(rim+.38*plume)*dust;
-        c*=.64+.52*dust;
+        c*=(.71+.52*dust)*mix(.045,1.,smoothstep(.018,.56,fall+root+plume*.83));
+        // Fine, slipping lamellae trace only the outer current. The centre
+        // absorbs both the lamp and the moving highlights around it.
+        float tide=smoothstep(.24,.72,whirl+.22*under);
+        float shell=smoothstep(.03,.31,fall+root+.17*plume+.29*(1.-core));
+        float lip=smoothstep(31.,43.,p.y)*(1.-smoothstep(72.,113.,p.y))*smoothstep(.22,.71,wave);
+        c+=vec3(.051,.164,.171)*lip*ragged*whirl;
+        c+=vec3(.27,.49,.46)*lip*seam*(fold+.13)*dust;
+        c+=vec3(.028,.119,.147)*shell*tide*(.23+.77*fold)*(.21+.79*ragged);
+        if(basin.x>0.){
+          vec2 gap=aperture(eye);
+          float cut=gap.y;
+          float ring=gap.x+.105*(under-.5)+.056*(wave-.7);
+          float ramp=smoothstep(-.086,.34,ring);
+          float edge=abs(ring);
+          float feather=clamp(fwidth(ring)*.63,.001,.06);
+          float curlRim=1.-smoothstep(.005,.016+feather,edge);
+          float caustic=exp(-edge*10.);
+          float glint=.026+.974*smoothstep(.38,.81,.61*tear+.52*whirl+.17*cut);
+          float dustLine=exp(-abs(ring-.047-.049*fold)*95.);
+          vec3 absent=vec3(.00013,.00026,.00057)*(.31+under);
+          float gate=smoothstep(2.,13.,p.y);
+          vec3 film=c*(.39+.42*ramp);
+          film+=vec3(.028,.151,.136)*caustic*(.28+wave)*(.24+fold)*(.26+glint);
+          vec3 silver=mix(vec3(.165,.47,.422),vec3(.79,.53,.26),smoothstep(.72,.94,under));
+          film+=silver*glint*(curlRim+.37*dustLine)*(.22+ragged);
+          film+=vec3(.62,.33,.156)*caustic*lace*tear*ragged;
+          c=mix(c*.48,mix(absent,film,smoothstep(-.17+.076*cut,.036,ring)),gate);
+          c+=vec3(.014,.056,.051)*smoothstep(.57,.89,fall)*wave*ramp;
+          // Fade the exposed grid seam to wet shadow. A few veins leak out
+          // between the embedded splinters, several units above the floor.
+          float foot=smoothstep(-.32,8.+8.*fold,p.y+2.*(tear-.5));
+          c=mix(vec3(.0012,.0042,.0051),c,foot);
+          c+=vec3(.035,.16,.129)*seam*(.19+under)*ragged*(1.-foot)*foot;
+        } else {
+          c*=.57+.42*fall;
+        }
         gl_FragColor=vec4(c,1.);
+        #ifdef USE_FOG
+          #ifdef FOG_EXP2
+            float depth=fogDensity*vFogDepth;
+            gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,1.-exp(-depth*depth*.20));
+          #else
+            #include <fog_fragment>
+          #endif
+        #endif
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        float depth=fogDensity*vFogDepth;
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,1.-exp(-depth*depth*.20));
       }`,
   });
-  return { material, t };
 }
 
 export function absences(scene: T.Scene, hollows: Hollow[], random: () => number) {
   if (!hollows.length) return () => {};
-  const { material, t } = ink();
+  const t = new T.Uniform(0);
+  const crown = ink(t);
   const flows: ((seconds: number) => void)[] = [];
-  const splinter = new T.OctahedronGeometry(1);
-  const stone = new T.MeshStandardMaterial({
-    color: 0x422d28,
-    metalness: 0.49,
-    roughness: 0.61,
-    flatShading: true,
-  });
+  const splinter = inlayGeometry(31).translate(0, -0.43, 0);
+  const stone = inlayMaterial();
   // Lift each chip along its own tilted axis. Keep the original generated
   // instance transforms immutable (they are part of the frozen layout check).
-  const suspended = stone.clone();
-  suspended.onBeforeCompile = (shader) => {
+  const suspended = inlayMaterial();
+  const finish = suspended.onBeforeCompile.bind(suspended);
+  suspended.customProgramCacheKey = () => stone.customProgramCacheKey() + '-suspended';
+  suspended.onBeforeCompile = (shader, renderer) => {
+    finish(shader, renderer);
     shader.uniforms.currentTime = t;
     shader.vertexShader =
       'uniform float currentTime;\n' +
@@ -234,23 +323,29 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
       vec3 base=instanceMatrix[3].xyz;
       float phase=dot(base.xz,vec2(.624,.952));
       float drag=currentTime*(1.8+.63*sin(phase)) + phase;
-      transformed.y+=.31+1.12*sin(drag)+.38*sin(1.61*drag);
-      transformed.x+=1.45*cos(drag);
+      // The embedded chips have a buried centre. They share the draw but
+      // never leave the seam when the fragments above them start to drift.
+      if(base.y>0.){
+        transformed.y+=.31+1.12*sin(drag)+.38*sin(1.61*drag);
+        transformed.x+=1.45*cos(drag);
+      }
     `,
       );
   };
   const thread = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
   const transform = new T.Object3D();
   for (const h of hollows) {
-    const { g, radius, axis, peak } = shell(h);
-    const missing = new T.Mesh(g, material);
+    const { g, radius, tip, peak } = shell(h);
+    const missing = new T.Mesh(g, ink(t, radius, peak, h.x * 0.017 + h.z * 0.031));
     missing.position.set(h.x, 0, h.z);
     missing.updateMatrixWorld();
     missing.name = 'crystal-absence';
     missing.castShadow = true;
     scene.add(missing);
-    const ash = new T.InstancedMesh(splinter, suspended, h.edges.length * 3);
-    for (let i = 0; i < ash.count; i++) {
+    const loose = h.edges.length * 3;
+    const ash = new T.InstancedMesh(splinter, suspended, loose + h.edges.length * 2);
+    ash.name = 'absence-drift';
+    for (let i = 0; i < loose; i++) {
       const [x, z, X, Z] = h.edges[Math.floor(i / 3)]!;
       const u = random(),
         lift = random();
@@ -269,13 +364,32 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
       transform.updateMatrix();
       ash.setMatrixAt(i, transform.matrix);
     }
+    // Pairs of unequal tips share a fracture. Follow the actual tangent,
+    // including concave edges where a radial guess would bury both tips.
+    for (let i = loose; i < ash.count; i++) {
+      const [x, z, X, Z] = h.edges[Math.floor((i - loose) / 2)]!;
+      const lead = (i - loose) % 2 === 0;
+      const lean = Math.sin(i * 7.56 + h.phase);
+      const tilt = Math.cos(i * 4.16 - h.phase);
+      const fracture = Math.cos(x * 0.17 + z * 0.094 - h.phase);
+      const u = 0.5 + 0.31 * fracture + (lead ? -0.1 : 0.09) + lean * 0.066;
+      const a = T.MathUtils.lerp(x, X, u);
+      const b = T.MathUtils.lerp(z, Z, u);
+      const angle = Math.atan2(Z - z, X - x);
+      const size = (lead ? 2.6 : 1.55) * (0.94 + 0.34 * lean + 0.24 * tilt);
+      const outward = 1.4 + fracture;
+      transform.position.set(a + Math.sin(angle) * outward, -0.28, b - Math.cos(angle) * outward);
+      transform.rotation.set(0, -angle - 0.54 * tilt, (lead ? 0.82 : -0.56) + 0.32 * tilt, 'YXZ');
+      transform.scale.set(size, 4.3 + 3.8 * size + 2.9 * fracture, size * 0.74);
+      transform.updateMatrix();
+      ash.setMatrixAt(i, transform.matrix);
+    }
     ash.computeBoundingSphere();
     ash.boundingSphere!.radius += 14;
     scene.add(ash);
     const crowns: T.Mesh[] = [];
     // The highest fragment is physically separate. Sky and branches are
     // visible through the split from below, with different parallax on each side.
-    const tip = axis(1);
     for (let j = 0; j < 4; j++) {
       const shell = new T.IcosahedronGeometry(1, j ? 3 : 7);
       const v = shell.getAttribute('position');
@@ -296,7 +410,7 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
           const surge = 0.24 * l * Math.sin(turn);
           churn[k]!.setXYZ(i, x * surge, y * surge + 0.16 * l * Math.cos(turn), z * surge);
         }
-        v.setXYZ(i, (x * 1.24 + y * 0.91) * l, y * 0.78 * l, z * l * 0.69);
+        v.setXYZ(i, (x * 1.52 + y * 0.82) * l, (y * 0.51 + x * x * 0.86 + x * 0.53) * l, z * l * 0.54);
       }
       shell.rotateY(angle);
       const rotation = new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationY(angle));
@@ -304,24 +418,26 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
       shell.morphAttributes.position = churn;
       shell.morphTargetsRelative = true;
       shell.computeVertexNormals();
-      const rock = new T.Mesh(shell, material);
+      const rock = new T.Mesh(shell, crown);
+      rock.name = 'absence-crown';
       crowns.push(rock);
       scene.add(rock);
     }
     const orbit = new T.Group();
+    orbit.name = 'absence-wake';
     scene.add(orbit);
 
     // Split the wake into broken, eccentric filaments and entrained fragments.
     const positions: number[] = [],
       colors: number[] = [],
       indices: number[] = [];
-    for (let j = 0; j < 58; j++) {
+    for (let j = 0; j < 33; j++) {
       const from = random() * 6.28,
-        length = 0.26 + random() * 3.1;
-      const r = radius * (1.12 + random() * 0.61);
+        length = 0.18 + random() * 1.17;
+      const r = radius * (0.84 + random() * 0.54);
       const y = (random() - 0.5) * radius * 0.41;
-      const width = 0.053 + Math.pow(random(), 3) * 0.43;
-      const color = new T.Color([0xffc372, 0xb15a35, 0x66ac96, 0x502622][j % 4]!);
+      const width = 0.054 + Math.pow(random(), 2) * 0.55;
+      const color = new T.Color([0x86b5c5, 0x80624c, 0xd8cdab, 0x4e938d][j % 4]!);
       const start = positions.length / 3;
       for (let i = 0; i <= 48; i++) {
         const f = i / 48,
@@ -331,7 +447,7 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
         for (const side of [-1, 1]) {
           positions.push(
             Math.cos(a) * (d + w * side),
-            y * (1 - f) + 0.073 * d * Math.cos(a * 2) + side * w,
+            y * (1 - f) + 0.17 * d * Math.cos(a * 3) + side * w * 1.6 + radius * 0.61 * (f - 0.5),
             Math.sin(a) * (d + w * side),
           );
           const grain = 0.22 + random() * 1.15;
@@ -345,22 +461,25 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
     ribbons.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
     ribbons.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     ribbons.setIndex(indices);
-    orbit.add(new T.Mesh(ribbons, thread));
+    const stream = new T.Mesh(ribbons, thread);
+    stream.name = 'absence-filaments';
+    orbit.add(stream);
     const debris = new T.InstancedMesh(splinter, stone, 170);
+    debris.name = 'absence-prisms';
     for (let j = 0; j < debris.count; j++) {
       const a = random() * Math.PI * 2,
-        d = radius * (1.16 + random() * 0.62);
-      const size = 0.25 + Math.pow(random(), 4) * 3.5;
+        d = radius * (0.79 + random() * 0.64);
+      const size = 0.37 + Math.pow(random(), 3) * 4.9;
       transform.position.set(d * Math.cos(a), (random() - 0.5) * radius * 0.54, d * Math.sin(a));
       transform.rotation.set(random(), -a, random() * 0.6);
-      transform.scale.set(size, size * 0.56, size * (1 + random() * 2.7));
+      transform.scale.set(size, size * (1 + random() * 2.8), size * 0.51);
       transform.updateMatrix();
       debris.setMatrixAt(j, transform.matrix);
     }
     orbit.add(debris);
     const orbitY = Math.max(peak - 5, 42 + radius * 0.75);
     const weights = missing.morphTargetInfluences!;
-    const speed = 0.9 + 0.19 * Math.cos(3 * h.phase);
+    const speed = 1.04 + 0.095 * Math.cos(3 * h.phase);
     const speeds = [0.89, 2.06, -1.53, 2.83];
     flows.push((seconds) => {
       const clock = seconds * speed + h.phase;
@@ -380,7 +499,7 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
         const angle = h.phase + j * 2.4 + 0.31 * Math.sin(phase * 0.64);
         part.morphTargetInfluences![0] = Math.cos(phase * 1.54);
         part.morphTargetInfluences![1] = Math.sin(phase * 1.54);
-        const d = radius * (j ? 0.89 : 0.38) * (1 + 0.24 * Math.sin(phase + 0.36));
+        const d = radius * (j ? 0.84 : 0.34) * (1 + 0.24 * Math.sin(phase + 0.36));
         part.position.set(
           tip.x + dx + d * Math.cos(angle),
           peak +
@@ -399,7 +518,7 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
         part.scale.set(1 / stretch, stretch, 1 + 0.16 * Math.cos(phase));
       }
       orbit.position.set(tip.x + dx * 0.8, orbitY + radius * 0.14 * Math.cos(drift), tip.z + dz * 0.8);
-      orbit.rotation.set(0.26 + 0.18 * Math.sin(clock), clock * 0.29, 0.17 * Math.cos(clock * 1.23), 'YXZ');
+      orbit.rotation.set(0.47 + 0.14 * Math.sin(clock), clock * 0.248, 0.17 * Math.cos(clock * 1.23), 'YXZ');
       orbit.scale.set(
         1 + 0.1 * Math.sin(clock * 1.4),
         1 + 0.26 * Math.cos(clock * 1.72),

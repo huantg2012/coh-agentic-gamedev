@@ -1,8 +1,13 @@
+import { humanoid } from './humanoid';
+import { part, source, type ModelBank } from './models';
 import { apparition, coverage } from './reveal';
 import { Fractures } from './fracture';
 import { Colonies } from './colonies';
+import { dressRemnant } from './fauna-inlay';
+import { cloneSections, sectionSurface } from './fauna-sections';
 import { weather } from './patina';
 import * as T from 'three';
+import type { MasterGrade } from '@/generation/world-study/r100-master-world';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import type { RiftDevRuntimeContext } from '@/scenes/rift-scene';
 import type { MeleeTarget } from '../weapon-swing';
@@ -53,33 +58,82 @@ export function flare(parent: T.Object3D, tex: T.Texture, color: number, size: n
   return sprite;
 }
 
-export function remnant(template: T.Object3D, texture: T.Texture, accent = 0x46ffdf) {
-  const root = template.clone();
+// Each GLB joint carries a rigid section of shell. Solve the two links in
+// body space and counter-rotate the paw so only the airborne toes curl.
+function bindLeg(leg: T.Object3D, shin: T.Object3D, foot: T.Object3D) {
+  const upper = shin.position.length();
+  const lower = foot.position.length();
+  const restUpper = shin.position.clone().normalize();
+  const restLower = foot.position.clone().normalize();
+  const toe = leg.position.clone().add(shin.position).add(foot.position);
+  // The authored knee is the pole. Hocks bend opposite to front knees.
+  const axis = toe.clone().sub(leg.position).normalize();
+  const pole = restUpper.clone().addScaledVector(axis, -axis.dot(restUpper)).normalize();
+  const target = new T.Vector3(),
+    knee = new T.Vector3();
+  const lowerRotation = new T.Quaternion(),
+    flex = new T.Quaternion();
+  const bend = new T.Vector3(1, 0, 0);
+  return (inverseBody: T.Quaternion, x: number, y: number, z: number, curl: number) => {
+    target
+      .set(toe.x + x, toe.y + y, toe.z + z)
+      .applyQuaternion(inverseBody)
+      .sub(leg.position);
+    const distance = T.MathUtils.clamp(target.length(), Math.abs(upper - lower) + 0.02, upper + lower - 0.02);
+    axis.copy(target).normalize();
+    const along = (upper * upper - lower * lower + distance * distance) / (2 * distance);
+    const away = Math.sqrt(Math.max(0, upper * upper - along * along));
+    knee.copy(pole).addScaledVector(axis, -axis.dot(pole)).setLength(away).addScaledVector(axis, along);
+    target.copy(axis).multiplyScalar(distance).sub(knee).normalize();
+    leg.quaternion.setFromUnitVectors(restUpper, knee.normalize());
+    lowerRotation.setFromUnitVectors(restLower, target);
+    shin.quaternion.copy(leg.quaternion).invert().multiply(lowerRotation);
+    foot.quaternion
+      .copy(lowerRotation)
+      .invert()
+      .multiply(inverseBody)
+      .multiply(flex.setFromAxisAngle(bend, curl));
+  };
+}
+
+export function remnant(
+  models: ModelBank,
+  id: string,
+  texture: T.Texture,
+  accent = 0x46ffdf,
+  grade: MasterGrade = 'medium',
+  reflection?: T.Texture | null,
+) {
+  if (id === 'Bearer' || id === 'Choir') return humanoid(models, id, texture, accent, grade, reflection);
+  if (id !== 'Loom' && id !== 'Hound') throw new Error('未知的晶化动物 ' + id);
+  const root = cloneSections(part(source(models, 'remnants').root, id));
   const joint = (name: string) => root.getObjectByName(root.name + name)!;
-  const spine = joint('Spine'),
-    mask = joint('Mask');
   const hound = root.name === 'Hound',
     spider = root.name === 'Loom';
-  const limbs = Array.from({ length: hound ? 4 : spider ? 8 : 0 }, (_, i) => ({
-    leg: joint('Leg' + i),
-    shin: joint('Shin' + i),
-  }));
-  const jaw = joint('Jaw'),
-    tail = joint('Tail');
-  const sides = (limbs.length ? [] : ['L', 'R']).map((id) => ({
-    arm: joint('Arm' + id),
-    claw: joint('Claw' + id),
-    leg: joint('Leg' + id),
-    shin: joint('Shin' + id),
-  }));
+  const mask = joint('Mask'),
+    bloom = joint('Bloom'),
+    jaw = joint('Jaw');
+  const tail = joint('Tail'),
+    tip = joint('Tip'),
+    crest = joint('Crest');
+  const fangs = spider ? [joint('FangL'), joint('FangR')] : [];
+  const ears = hound ? [joint('EarL'), joint('EarR')] : [];
+  const spinner = spider ? joint('Spinner') : undefined;
+  const load = grade === 'low' ? 0 : grade === 'medium' ? 0.5 : 1;
+  const legs = Array.from({ length: hound ? 4 : 8 }, (_, i) => {
+    const id = String(i);
+    return bindLeg(joint('Leg' + id), joint('Shin' + id), joint('Foot' + id));
+  });
+  const inverseBody = new T.Quaternion();
+  const rollAxis = new T.Vector3(0, 0, 1);
   const surfaces = new Map<T.Material, T.MeshStandardMaterial>();
   root.traverse((m) => {
     if (!(m instanceof T.Mesh)) return;
     m.castShadow = true;
     if (!surfaces.has(m.material)) {
-      const mat = weather(m.material.clone(), true);
+      const mat = sectionSurface(m.material);
       if (mat.name === 'Glass') {
-        mat.color.set(accent).multiplyScalar(0.51);
+        mat.color.set(accent).multiplyScalar(0.34);
         mat.roughness = 0.24;
         mat.metalness = 0.39;
       }
@@ -88,78 +142,152 @@ export function remnant(template: T.Object3D, texture: T.Texture, accent = 0x46f
     }
     m.material = surfaces.get(m.material);
   });
-  const aura = flare(mask, texture, accent, 12, spider ? 1.2 : 3.4, hound ? 7.5 : 5.1);
+  const mineral = dressRemnant(root, grade);
+  const aura = flare(mask, texture, accent, 12, spider ? 1.28 : 0.11, hound ? 5.13 : 6.44);
+  const secondEye = hound ? flare(mask, texture, accent, 3, 0.11, 5.13) : undefined;
+  if (secondEye) {
+    aura.position.x = -2.26;
+    secondEye.position.x = 2.26;
+  }
   const warning = new T.PointLight(0xff4019, 0, 52, 1.6);
-  warning.position.set(0, spider ? 13 : hound ? 19 : 25, hound ? 14 : 8);
+  warning.position.set(0, spider ? 13 : 19, hound ? 14 : 8);
   root.add(warning);
   let step = 0,
     last = 0;
   return {
     root,
     reveal: apparition(root),
-    pose(enemy: Frame['enemies'][number], time: number, hit: boolean, light: number) {
-      const speed = Math.min(1, Math.hypot(enemy.velocity.x, enemy.velocity.y) / 35);
-      const dt = Math.max(0, Math.min(0.1, time - last));
+    pose(
+      enemy: Frame['enemies'][number],
+      time: number,
+      hit: boolean,
+      light: number,
+      walkingSeconds?: number,
+    ) {
+      const dt = T.MathUtils.clamp(time - last, 0, 0.1);
       last = time;
-      step += dt * speed * 7.7;
       const { phase, progress: p } = enemy.attack;
-      const wind = phase === 'windup' ? p : 0;
-      const strike = phase === 'strike' ? 1 : phase === 'recover' ? 1 - p : 0;
-      const breath = Math.sin(time * 2 + step * 0.3);
+      // Blend the last braced pose into extension instead of teleporting
+      // the jaw and forefeet on the first frame of the strike.
+      const extension = T.MathUtils.smoothstep(p, 0, 0.46);
+      const wind =
+        phase === 'windup' ? T.MathUtils.smoothstep(p, 0, 1) : phase === 'strike' ? 1 - extension : 0;
+      const strike =
+        phase === 'strike' ? extension : phase === 'recover' ? 1 - T.MathUtils.smoothstep(p, 0, 1) : 0;
       const bound = enemy.restraint?.snared || enemy.motionSuppressed;
       const dormant = enemy.activity.phase !== 'active';
-      const tilt = dormant ? 0.34 : enemy.state === 'chase' ? -0.055 : 0;
-      root.position.set(enemy.position.x, Math.abs(Math.sin(step)) * speed * 0.65, enemy.position.y);
-      root.rotation.y = Math.PI / 2 - (enemy.attack.facingAngle ?? enemy.facing);
-      if (limbs.length) {
-        const gait = step * (hound ? 1.34 : 1.65);
-        const lunge = strike * 4.6 - wind * 1.85;
-        root.position.x += Math.sin(root.rotation.y) * lunge;
-        root.position.z += Math.cos(root.rotation.y) * lunge;
-        root.position.y = 0.44 * breath + 0.62 * Math.abs(Math.sin(gait)) * speed - 1.6 * wind;
-        root.rotation.z = (bound ? 0.24 : 0) + 0.034 * Math.sin(gait) * speed;
-        mask.rotation.set(
-          0.056 * breath - 0.39 * wind + 0.37 * strike - (hit ? 0.54 : 0),
-          0.13 * Math.sin(time * 1.7),
-          0.084 * breath,
+      const velocity = Math.hypot(enemy.velocity.x, enemy.velocity.y);
+      const stride = spider ? 3.61 : 4.39;
+      const speed = bound ? 0 : Math.min(1, velocity / 35);
+      // The planted half-cycle covers two half strides at world speed.
+      // Phase follows distance, with shorter steps at walking speeds.
+      // The turntable can seek backwards. Its mock walk provides actual time
+      // spent moving so a paused frame never depends on the previous selection.
+      if (walkingSeconds !== undefined)
+        step = ((Math.PI * walkingSeconds * 35) / (2 * stride)) % (2 * Math.PI);
+      else if (speed)
+        step = (step + (Math.PI * dt * Math.min(82, velocity)) / (2 * stride * speed)) % (2 * Math.PI);
+      const breath = Math.sin(time * 1.91 + 0.13 * Math.cos(time));
+      const rest = (1 - speed) * (1 - wind - strike);
+      const sway = Math.sin(step) * speed;
+      const sink = Math.cos(2 * step) * speed;
+      const yaw = Math.PI / 2 - (enemy.attack.facingAngle ?? enemy.facing);
+      const vx = (enemy.velocity.x * Math.cos(yaw) - enemy.velocity.y * Math.sin(yaw)) / (velocity || 1);
+      const vz = (enemy.velocity.x * Math.sin(yaw) + enemy.velocity.y * Math.cos(yaw)) / (velocity || 1);
+      const lunge = strike * 4.6 - wind * 1.85;
+      const roll = (bound ? 0.16 : 0) + 0.043 * sway;
+      const bob =
+        0.27 * breath -
+        (spider ? 0.21 : 0.38) * (speed + sink) -
+        wind * 1.61 -
+        (dormant ? 0.73 : 0) -
+        (hit ? 0.47 : 0);
+      root.position.set(
+        enemy.position.x + Math.sin(yaw) * lunge,
+        bob,
+        enemy.position.y + Math.cos(yaw) * lunge,
+      );
+      root.rotation.set(0, yaw, roll, 'YXZ');
+      inverseBody.setFromAxisAngle(rollAxis, -roll);
+
+      // Alternate diagonals on the hound and two sets of four on the loom.
+      // Keep the hind feet planted while the first pair opens for the strike.
+      for (let i = 0; i < legs.length; i++) {
+        const side = i % 2 ? 1 : -1;
+        const cycle = ((step + ((i >> 1) % 2 === i % 2 ? Math.PI : 0)) % (2 * Math.PI)) / Math.PI;
+        const reach = cycle < 1 ? 1 - 2 * cycle : 2 * T.MathUtils.smoothstep(cycle, 1, 2) - 1;
+        const lift = cycle < 1 ? 0 : Math.sin(Math.PI * cycle) ** 2 * speed;
+        const stretch = reach * stride * speed;
+        const front = i < 2;
+        const rise = front ? wind * (spider ? 8.2 : 3.41) : 0;
+        const advance = front ? wind * (spider ? 2.7 : 2.1) + strike * (hound ? 3.7 : 2.76) : 0;
+        legs[i]!(
+          inverseBody,
+          stretch * vx + side * (0.53 * lift + (front ? 1.7 * wind : 0)),
+          (spider ? 3.84 : 2.51) * lift + rise - bob,
+          stretch * vz + advance - 0.72 * lunge,
+          lift * 0.37 + (front ? wind * 0.68 : 0),
         );
-        if (hound) {
-          jaw.rotation.x = 0.06 + 0.062 * breath + 0.51 * wind + 0.17 * strike;
-          tail.rotation.y = 0.34 * Math.sin(time * 2.6 + step);
-        }
-        limbs.forEach(({ leg, shin }, i) => {
-          const side = i % 2 ? 1 : -1;
-          const cycle = gait + (Math.floor(i / 2) % 2 === i % 2 ? Math.PI : 0);
-          const stride = Math.sin(cycle) * speed,
-            lift = Math.max(0, Math.cos(cycle)) * speed;
-          if (spider) {
-            leg.rotation.y = side * stride * 0.27;
-            leg.rotation.z = side * (lift * 0.17 + (i < 2 ? wind * 0.46 - strike * 0.13 : 0.012 * breath));
-            shin.rotation.z = -side * (lift * 0.24 + 0.045 * breath);
-          } else {
-            leg.rotation.x = stride * 0.53 + (i < 2 ? -0.37 * wind + 0.31 * strike : 0);
-            shin.rotation.x = lift * 0.72 - 0.09 * stride;
-          }
-        });
-      } else {
-        spine.rotation.set(
-          0.17 + tilt + 0.036 * breath - 0.45 * wind + 0.55 * strike - (hit ? 0.38 : 0),
-          0.14 * Math.sin(step) * speed,
-          0.05 * breath + (bound ? 0.28 : 0),
-        );
-        mask.rotation.set(-0.14 + 0.19 * wind, 0.16 * Math.sin(time * 1.4), 0.15 * Math.cos(time * 0.67));
-        sides.forEach(({ arm, claw, leg, shin }, i) => {
-          const swing = (i ? 1 : -1) * Math.sin(step) * speed;
-          leg.rotation.x = swing * 0.56;
-          shin.rotation.x = Math.max(0, Math.cos(step) * (i ? 1 : -1)) * 0.73 * speed;
-          arm.rotation.x = -0.18 - swing * 0.4 - wind * 2.15 - strike * 1.41;
-          arm.rotation.z = (i ? 1 : -1) * (0.08 + 0.11 * breath + wind * 0.42);
-          claw.rotation.x = -0.14 - 0.15 * breath - wind * 0.6;
-        });
       }
-      aura.scale.setScalar((dormant ? 2 : 6) + wind * 16 + breath);
-      (aura.material as T.SpriteMaterial).color.set(wind + strike > 0 ? 0xff693a : accent);
+      mask.rotation.set(
+        0.056 * breath - 0.39 * wind + 0.37 * strike - (hit ? 0.54 : 0),
+        0.13 * Math.sin(time * 1.7),
+        0.084 * breath,
+      );
+      if (hound) {
+        const sniff = rest * Math.max(0, Math.sin(time * 1.07)) ** 5;
+        mask.rotation.x += 0.15 * sniff + 0.043 * load + 0.038 * sink;
+        jaw.rotation.x = -0.027 + 0.036 * breath + 0.49 * wind + 0.08 * strike + 0.09 * speed;
+        for (let i = 0; i < ears.length; i++) {
+          const ear = ears[i]!;
+          const flick = Math.max(0, Math.sin(time * 3.72 + i * 1.61)) ** 12;
+          ear.rotation.set(
+            -0.49 * wind - 0.24 * speed - 0.17 * rest * flick - (hit ? 0.55 : 0),
+            (i ? 1 : -1) * (0.16 * breath + 0.34 * sniff),
+            (i ? -1 : 1) * (0.28 * wind + 0.16 * rest * flick),
+          );
+        }
+        tail.rotation.set(
+          0.14 * breath + 0.46 * wind - 0.16 * strike,
+          0.37 * Math.sin(time * 2.26 + step),
+          -0.09 * sway,
+        );
+        tip.rotation.set(
+          0.097 * Math.sin(time * 1.91 - 0.42) + 0.15 * sway,
+          0.31 * Math.sin(time * 2.26 + step - 1.18),
+          0.09 * breath,
+        );
+        crest.rotation.x = 0.037 * breath + 0.041 * sink - 0.19 * wind + 0.14 * strike;
+      } else {
+        spinner!.rotation.set(
+          0.16 * breath - 0.24 * wind,
+          0.21 * Math.sin(time * 1.67) - 0.12 * sway,
+          0.11 * sink,
+        );
+        bloom.rotation.set(
+          0.037 * breath - 0.12 * wind + 0.18 * strike - 0.043 * load,
+          0.052 * sway,
+          0.06 * Math.sin(time * 1.42),
+        );
+        for (let i = 0; i < 2; i++)
+          fangs[i]!.rotation.set(
+            0.13 * breath - 0.44 * wind + 0.31 * strike,
+            (i ? 1 : -1) * (0.15 + 0.091 * Math.sin(time * 2.19 + i) + 0.31 * wind - 0.16 * strike),
+            0,
+          );
+      }
+      aura.scale.setScalar(
+        hound ? 0.78 + 7.6 * wind + 0.17 * breath : (dormant ? 2 : 5.4) + 16 * wind + 0.71 * breath,
+      );
+      aura.material.color.set(wind + strike > 0 ? 0xff693a : accent);
+      if (secondEye) {
+        secondEye.scale.copy(aura.scale);
+        secondEye.material.color.copy(aura.material.color);
+      }
       warning.intensity = (wind + strike) * 76 * light;
+      if (hit) mineral.emissive.setRGB(0.67, 0.24, 0.11);
+      else if (bound) mineral.emissive.setRGB(0.02, 0.21, 0.32);
+      else mineral.emissive.set(accent).multiplyScalar(0.013 + 0.009 * breath + 0.071 * wind);
       for (const [base, mat] of surfaces) {
         if (hit) mat.emissive.setRGB(1.5, 0.53, 0.22);
         else if (bound) mat.emissive.setRGB(0.02, 0.37, 0.52);
@@ -201,8 +329,10 @@ export class Actors {
   constructor(
     private context: RiftDevRuntimeContext,
     scene: T.Scene,
-    models: T.Group,
+    models: ModelBank,
     tex: T.Texture,
+    grade: MasterGrade = 'medium',
+    reflection?: T.Texture | null,
   ) {
     const family = context.crystal!.hosts.getCrystalExposure()?.population;
     this.fractures = new Fractures(
@@ -210,11 +340,18 @@ export class Actors {
       family,
       context.readPresentationFrame().enemies.length + context.crystal!.hosts.getSubjects().length,
     );
-    if (family) this.colonies = new Colonies(scene, context, family);
+    if (family) this.colonies = new Colonies(scene, context, family, grade);
     for (const enemy of context.readPresentationFrame().enemies) {
       const row = family?.[enemy.id];
       const name = row?.id ?? (context.crystal!.isRewriter(enemy.id) ? 'Choir' : 'Bearer');
-      const model = remnant(models.getObjectByName(name)!, tex, row ? parseInt(row.crystal, 16) : undefined);
+      const model = remnant(
+        models,
+        name,
+        tex,
+        row ? parseInt(row.crystal, 16) : undefined,
+        grade,
+        reflection,
+      );
       this.enemies.set(enemy.id, model);
       scene.add(model.root);
     }

@@ -1,0 +1,22 @@
+{
+  "model": "Bearer",
+  "alsoFor": [
+    "fauna/Bearer/low",
+    "fauna/Bearer/severe"
+  ],
+  "stage": "rig",
+  "title": "负晶行者 · 中污染 · 骨骼绑定",
+  "note": "侧看弓背承受斜罐重量的姿势，留意手指下垂时距地面的高度。骨架包含70 根骨骼，重心前移，足底在负重姿势下贴住地面。",
+  "files": [
+    {
+      "file": "rig.webp",
+      "name": "负晶行者 · 中污染 · 骨骼绑定"
+    },
+    {
+      "file": "rig.glb",
+      "name": "骨骼绑定 · 可旋转模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:48.551Z"
+}

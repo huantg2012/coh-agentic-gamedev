@@ -1,0 +1,21 @@
+{
+  "model": "Bearer",
+  "alsoFor": [
+    "fauna/Bearer/low",
+    "fauna/Bearer/severe",
+    "fauna/Choir/low",
+    "Choir",
+    "fauna/Choir/severe"
+  ],
+  "stage": "concept",
+  "title": "负晶行者与鸣骨祭司",
+  "note": "这张双人设定图最初绘于已撤下的拼件试作之后。本轮以此图为起点，分别画出三视图，再用连续人体制作两具素模。行者弓背承受斜罐重量。祭司收窄面骨，两侧的残袍下垂，骨扇的四口钟跟随身体摆动。 本轮按组独立生成的 AI 设定图。细部与分档见对应模型的转台和实景。",
+  "files": [
+    {
+      "file": "biped.png",
+      "name": "设计稿 · 负晶行者与鸣骨祭司"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T08:28:15.495Z"
+}

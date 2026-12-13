@@ -1,0 +1,18 @@
+{
+  "model": "hands/fingers",
+  "stage": "review",
+  "title": "右手套 · 拨纤指节 · 整体验收",
+  "note": "右手五指分节，屈伸时力度和延迟各不相同。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "右手套 · 拨纤指节 · 整体验收"
+    },
+    {
+      "file": "severe-reach.jpg",
+      "name": "实机 · 手指接触断口"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:29.388Z"
+}

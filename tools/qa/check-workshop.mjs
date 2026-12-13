@@ -253,8 +253,12 @@ try {
   assert.deepEqual(await steps(), ['concept', 'views', 'body', 'surface', 'review']);
   await page.selectOption('#subject', 'landmark/exit');
   assert.equal(await page.textContent('[data-stage=rig] b'), '关节与约束');
-  await page.selectOption('#subject', 'Bearer');
+  await page.selectOption('#subject', 'Hound');
   assert.deepEqual(await steps(), ['concept', 'views', 'body', 'rig', 'animation', 'surface', 'review']);
+  for (const id of ['Choir', 'fauna/Bearer/severe', 'fauna/Choir/low', 'Bearer']) {
+    await page.selectOption('#subject', id);
+    assert.deepEqual(await steps(), full);
+  }
   assert.equal(await page.locator('#missing').isVisible(), true);
   await click('#back');
   await page.waitForSelector('[data-model=Bearer][aria-pressed=true]');

@@ -1,0 +1,53 @@
+{
+  "model": "forest/absence",
+  "alsoFor": [
+    "fracture",
+    "canopy/hook",
+    "canopy/graft",
+    "canopy/fork",
+    "canopy/lean",
+    "absence/wall",
+    "absence/drift",
+    "absence/crown",
+    "absence/wake",
+    "forest/quartz",
+    "forest/crystal",
+    "forest/stone",
+    "forest/cords",
+    "forest/silk",
+    "terrain/folded-slab",
+    "terrain/fibre-knot",
+    "terrain/broken-shell",
+    "terrain/granular-ridge",
+    "terrain/membrane-rim",
+    "terrain/gel-flow",
+    "terrain/rib-vault",
+    "terrain/pleated-sheet",
+    "terrain/cellular-shell",
+    "terrain/lobed-cushion",
+    "terrain/monolith-buttress",
+    "terrain/terrace-shelf",
+    "terrain/pleated-tear",
+    "terrain/fracture-fan",
+    "terrain/fallen-bundle",
+    "terrain/clamp-bank",
+    "terrain/torn-sheet",
+    "terrain/compressed-wedge",
+    "terrain/porous-break",
+    "terrain/settled-sheet",
+    "terrain/settled-fan",
+    "terrain/settled-bundle",
+    "terrain/settled-clamp"
+  ],
+  "stage": "concept",
+  "title": "空洞、鲸肋树与层岩",
+  "note": "黑核保留不反光的负形。悬离的冠岩、弯折的根脚和剥开的页岩以斜向断口呼应。下方是层岩、肋拱和沉积面三类形体研究，实际地形由地图生成。 本轮按组独立生成的 AI 设定图。细部与分档见对应模型的转台和实景。",
+  "files": [
+    {
+      "file": "geology.png",
+      "name": "设计稿 · 空洞、鲸肋树与层岩"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T08:51:21.199Z"
+}

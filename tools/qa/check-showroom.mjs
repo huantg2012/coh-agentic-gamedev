@@ -17,7 +17,10 @@ try {
   await page.waitForSelector('[data-model="Bearer"][aria-pressed=true]');
   const ids = await page.locator('[data-model]').evaluateAll((nodes) => nodes.map((n) => n.dataset.model));
   const rows = (await readFile('data/crystal-fauna.csv', 'utf8')).trim().split(/\r?\n/).slice(1);
-  for (const row of rows) assert(ids.includes(row.split(',')[0]), row);
+  for (const row of rows) {
+    const id = row.split(',')[0];
+    for (const key of [id, 'fauna/' + id + '/low', 'fauna/' + id + '/severe']) assert(ids.includes(key), key);
+  }
   for (const key of [
     'keeper',
     'station',
@@ -26,14 +29,22 @@ try {
     'hands/bar',
     'drowned-city',
     'crystal/remnants.glb',
+    'crystal/arms.glb',
+    'crystal/arms.glb/ArmL',
+    'crystal/arms.glb/ArmR',
+    'crystal/lantern.glb',
+    'crystal/bearer.glb',
+    'crystal/choir.glb',
   ])
     assert(ids.includes(key), key);
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(await page.locator('#status').textContent(), '');
   await page.locator('input[type=search]').fill('猎犬');
+  assert.equal(await page.locator('[data-model]:visible').count(), 3);
+  await page.locator('input[type=search]').fill('裂隙 猎犬 重污染');
   assert.equal(await page.locator('[data-model]:visible').count(), 1);
   await page.keyboard.press('Enter');
-  assert.equal(await page.locator('#title').textContent(), '裂颌猎犬');
+  assert.equal(await page.locator('#title').textContent(), '裂颌猎犬 · 重污染');
   await page.locator('input[type=search]').fill('');
   await page.locator('#floor').click();
   await page.locator('#compare').click();
@@ -43,7 +54,7 @@ try {
   await page.locator('#all').click();
   const download = page.waitForEvent('download');
   await page.locator('#snap').click();
-  assert.match((await download).suggestedFilename(), /猎犬-光照.png$/);
+  assert.match((await download).suggestedFilename(), /猎犬 · 重污染-光照\.png$/);
   await page.addStyleTag({
     content: '#stage {width:360px;height:340px} #results {visibility:hidden;height:0}',
   });

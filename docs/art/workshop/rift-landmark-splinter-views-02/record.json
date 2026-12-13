@@ -1,0 +1,14 @@
+{
+  "model": "landmark/splinter",
+  "stage": "views",
+  "title": "掉落物 · 工具残片 · 三视图",
+  "note": "工具残片保留独立拾取轮廓。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "掉落物 · 工具残片 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:16.281Z"
+}

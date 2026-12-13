@@ -1,0 +1,22 @@
+{
+  "model": "Bearer",
+  "alsoFor": [
+    "fauna/Bearer/low",
+    "fauna/Bearer/severe"
+  ],
+  "stage": "body",
+  "title": "负晶行者 · 中污染 · 人体素模",
+  "note": "侧看弓背承受斜罐重量的姿势，留意手指下垂时距地面的高度。三个档位共用这具素模。净化点的人体底稿提供连续的皮肤拓扑，肩、胸、前足和长指按三视原画重新塑形。",
+  "files": [
+    {
+      "file": "body.webp",
+      "name": "负晶行者 · 中污染 · 人体素模"
+    },
+    {
+      "file": "body.glb",
+      "name": "人体素模 · 可旋转模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:48.345Z"
+}

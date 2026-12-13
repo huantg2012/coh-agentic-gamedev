@@ -1,0 +1,14 @@
+{
+  "model": "landmark/fibre-seam",
+  "stage": "animation",
+  "title": "断纤间的蜜色残渣 · 运转动画",
+  "note": "蜜色碎屑附在断口，翻找时从缝里抽离。按图下方标注的预览时刻对同一模型采样，动作节奏以正式交互为准。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "断纤间的蜜色残渣 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:20.566Z"
+}

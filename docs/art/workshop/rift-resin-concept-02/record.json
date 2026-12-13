@@ -1,0 +1,33 @@
+{
+  "model": "Resin",
+  "alsoFor": [
+    "fauna/Resin/low",
+    "fauna/Resin/severe",
+    "fauna/Moss/low",
+    "Moss",
+    "fauna/Moss/severe",
+    "fauna/Slick/low",
+    "Slick",
+    "fauna/Slick/severe",
+    "fauna/Brume/low",
+    "Brume",
+    "fauna/Brume/severe",
+    "fauna/Cinder/low",
+    "Cinder",
+    "fauna/Cinder/severe",
+    "fauna/Veil/low",
+    "Veil",
+    "fauna/Veil/severe"
+  ],
+  "stage": "concept",
+  "title": "附地与浮空 · 六种晶化生物",
+  "note": "上排从左至右为烬尘群、髓息母和逆潮雾。下排为髓蜜囊、噬光苔和镜血膜。保留每种生物的本色、组织和活动轮廓。青晶只占局部。 本轮按组独立生成的 AI 设定图。细部与分档见对应模型的转台和实景。",
+  "files": [
+    {
+      "file": "colonies.png",
+      "name": "设计稿 · 附地与浮空 · 六种晶化生物"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T08:47:04.698Z"
+}

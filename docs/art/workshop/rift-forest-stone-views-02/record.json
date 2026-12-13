@@ -1,0 +1,14 @@
+{
+  "model": "forest/stone",
+  "stage": "views",
+  "title": "剥落的页岩 · 三视图",
+  "note": "近地剥片保留厚度和湿润的断口。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "剥落的页岩 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:36.719Z"
+}

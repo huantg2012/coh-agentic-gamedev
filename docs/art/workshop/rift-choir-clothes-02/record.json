@@ -1,0 +1,22 @@
+{
+  "model": "Choir",
+  "alsoFor": [
+    "fauna/Choir/low",
+    "fauna/Choir/severe"
+  ],
+  "stage": "clothes",
+  "title": "鸣骨祭司 · 中污染 · 服装建模",
+  "note": "观察面骨、骨扇和四组悬垂件的前后关系。长袍从头巾延伸到拖地的衣摆，各片受力方向不同，留出长指向外展开的位置。",
+  "files": [
+    {
+      "file": "clothes.webp",
+      "name": "鸣骨祭司 · 中污染 · 服装建模"
+    },
+    {
+      "file": "cloth.glb",
+      "name": "服装建模 · 可旋转模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:53.331Z"
+}

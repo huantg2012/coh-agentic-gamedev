@@ -1,0 +1,14 @@
+{
+  "model": "forest/grass",
+  "stage": "animation",
+  "title": "盐穗晶草 · 运转动画",
+  "note": "穗头和叶片分别取样，叶根不随风漂移。按图下方标注的预览时刻对同一模型采样，动作节奏以正式交互为准。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "盐穗晶草 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:36.462Z"
+}

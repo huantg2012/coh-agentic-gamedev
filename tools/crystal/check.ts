@@ -1,13 +1,13 @@
 /** Run with tsx --tsconfig tools/contam-preview/tsconfig.json tools/crystal/check.ts */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readModels } from './read-models.mjs';
 import { createHash } from 'node:crypto';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { source, modelFiles, type ModelBank } from '@/systems/crystal/models';
 import { forestMargin, resistOutward } from '@/generation/world-study/crystal-space';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
 import { TileType } from '@/types/game-types';
 import { hasLineOfSight } from '@/utils/grid-raycast';
-import { Scene, InstancedMesh, Mesh, Vector3, Raycaster } from 'three';
+import { Scene, InstancedMesh, Mesh, SkinnedMesh, Matrix4, Vector3, Raycaster } from 'three';
 import {
   createR100ProductionRecipe,
   createR100AutomaticRecipe,
@@ -17,7 +17,10 @@ import {
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
-import { growForest } from '@/systems/crystal/forest';
+import { growForest, mineralVein } from '@/systems/crystal/forest';
+import { keeperEyeHeight } from '@/systems/crystal/equipment';
+import { hollowPeak } from '@/systems/crystal/absences';
+import { fibreYaw } from '@/systems/crystal/inlay';
 import { createRiftHostManifest } from '@/systems/rift-host-manifest';
 
 import { CrystalExposure, validExposure } from '@/systems/crystal/exposure';
@@ -30,6 +33,9 @@ import {
 } from '@/systems/volume-presence';
 
 assert(validFamily(CRYSTAL_FAUNA));
+// The anchors at y=29 and y=32 do not move. Even the maximum simultaneous
+// walking and breathing displacement must leave the eye in that fixed band.
+assert(keeperEyeHeight - 0.58 >= 29 && keeperEyeHeight + 0.58 <= 32);
 const altered = structuredClone(CRYSTAL_FAUNA) as any;
 altered[4].slow = 99;
 assert(!validFamily(altered));
@@ -122,9 +128,40 @@ for (const row of CRYSTAL_FAUNA) {
 console.log(
   '6 species: damage cadence, pollution, speed, snapshot, exit, re-entry, overlap, mist drift passed',
 );
-const bytes = readFileSync('public/crystal/remnants.glb');
-const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, '');
-for (const id of ['Bearer', 'Choir', 'Loom', 'Hound']) {
+const models: ModelBank = await readModels();
+for (const file of modelFiles) {
+  const { root, clips } = source(models, file);
+  let triangles = 0;
+  const bones = new Set<string>();
+  root.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    const { geometry: g } = o;
+    assert(g.index);
+    triangles += g.index.count / 3;
+    for (const key of Object.keys(g.attributes)) {
+      const a = g.getAttribute(key);
+      assert(a.array.every(Number.isFinite), file + ' ' + o.name + '.' + key);
+    }
+    if (o instanceof SkinnedMesh) o.skeleton.bones.forEach((b) => bones.add(b.name));
+  });
+  if (file === 'lantern') assert(root.getObjectByName('Grip') && root.getObjectByName('Cage'));
+  if (file === 'arms') assert.equal(bones.size, 38);
+  if (file === 'bearer' || file === 'choir') {
+    assert(bones.size >= 60 && triangles > 100000);
+    for (const piece of ['Mask', 'Eye', 'Spine', 'FootL', 'FootR', 'PalmL', 'PalmR'])
+      assert(bones.has(piece), piece);
+    for (const part of ['CrystalLow', 'CrystalMedium', 'CrystalSevere'])
+      assert(root.getObjectByName(part)?.userData.crystalCount > 0, part);
+    assert.deepEqual(clips.map((c) => c.name).sort(), ['Idle', 'Recover', 'Strike', 'Walk', 'Windup']);
+  }
+  for (const clip of clips) {
+    assert(clip.duration > 0 && clip.validate(), file + ' ' + clip.name);
+    for (const track of clip.tracks) assert(track.values.every(Number.isFinite));
+  }
+  console.log(file, triangles, 'triangles incl. variations,', bones.size, 'bones,', clips.length, 'clips');
+}
+const scene = source(models, 'remnants').root;
+for (const id of ['Loom', 'Hound']) {
   const body = scene.getObjectByName(id)!;
   let triangles = 0,
     shaded = 0,
@@ -143,25 +180,9 @@ for (const id of ['Bearer', 'Choir', 'Loom', 'Hound']) {
   });
   assert(shaded > 100 && exposed > 100, 'Cavity shading lost its tonal range');
   assert(triangles > 500);
-  if (id === 'Loom' || id === 'Hound') {
-    for (let i = 0; i < (id === 'Loom' ? 8 : 4); i++)
-      for (const limb of ['Leg', 'Shin']) assert(body.getObjectByName(id + limb + i));
-    assert(body.getObjectByName(id + 'Mask'));
-  } else
-    for (const j of [
-      'Bloom',
-      'Spine',
-      'Mask',
-      'ArmL',
-      'ArmR',
-      'ClawL',
-      'ClawR',
-      'LegL',
-      'LegR',
-      'ShinL',
-      'ShinR',
-    ])
-      assert(body.getObjectByName(id + j));
+  for (let i = 0; i < (id === 'Loom' ? 8 : 4); i++)
+    for (const limb of ['Leg', 'Shin']) assert(body.getObjectByName(id + limb + i));
+  assert(body.getObjectByName(id + 'Mask'));
   console.log(id, triangles, 'triangles');
 }
 const legacy = createR100AutomaticRecipe('crystal-fibre', 156, 'low');
@@ -248,7 +269,7 @@ function verifySpace(
       [0, -1, 0],
     ] as const) {
       const dir = new Vector3(dx, dy, dz);
-      const origin = new Vector3(h.x, 30, h.z).addScaledVector(dir, -320);
+      const origin = new Vector3(h.x, keeperEyeHeight, h.z).addScaledVector(dir, -320);
       const hits = new Raycaster(origin, dir).intersectObject(object);
       assert(hits.length >= 2 || dy === -1, 'No volume across eye line');
       assert(hits[0] && (dy === 0 || hits[0].point.y > 42), 'No overhead surface');
@@ -279,6 +300,154 @@ function verifySpace(
   }
   assert(seen.has(end), 'The exit must be reachable through the interior');
   console.log('volumes', voids.length, 'exit reachable', seen.size);
+}
+
+function verifyScenery(
+  world: ReturnType<typeof hydrateR100MasterWorld>,
+  scene: Scene,
+  field: ReturnType<typeof growForest>,
+) {
+  const space = world.crystalSpace!;
+  const matrix = new Matrix4(),
+    point = new Vector3();
+  const geometries = new Set<string>();
+  const offshore = new Set(['ford/pump', 'ford/breach', 'ford/span', 'ford/stump', 'ford/ruler']);
+  const canopy = new Set(field.canopy.map(({ tree }) => tree.crystal));
+  const rooted = new Set<number>();
+  const banks = new Map<string, number>();
+  let roots = 0,
+    crestCuts = 0,
+    aligned = 0,
+    outsideCuts = 0;
+  scene.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    const g = o.geometry;
+    if (!geometries.has(g.uuid)) {
+      geometries.add(g.uuid);
+      const pos = g.getAttribute('position');
+      assert(pos?.count && pos.count >= 3, o.name + ' empty');
+      for (const key in g.attributes) {
+        const attr = g.getAttribute(key);
+        assert(attr.count === pos.count && attr.array.every(Number.isFinite), o.name + ' ' + key);
+      }
+      if (g.index)
+        assert(
+          g.index.array.every((i: number) => i >= 0 && i < pos.count),
+          o.name + ' index',
+        );
+      g.computeBoundingBox();
+    }
+    if (!(o instanceof InstancedMesh)) return;
+    const trunk = canopy.has(g);
+    if (o.name === 'crystal' && !trunk) {
+      const points = g.getAttribute('position');
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, matrix);
+        const forward = matrix.elements[4]!,
+          sideways = matrix.elements[6]!;
+        const bearing = Math.atan2(-sideways, forward);
+        assert(Math.abs(bearing - fibreYaw) <= 0.211, 'Ground inlay against the pull');
+        aligned++;
+        if (matrix.elements[13] !== -5) continue;
+        outsideCuts++;
+        let clearance = banks.get('ford/offshore-crystal') ?? Infinity;
+        for (let v = 0; v < points.count; v++) {
+          point.fromBufferAttribute(points, v).applyMatrix4(matrix);
+          clearance = Math.min(clearance, -forestMargin(space, point.x, point.z));
+        }
+        banks.set('ford/offshore-crystal', clearance);
+      }
+    }
+    if (!offshore.has(o.name) && !trunk) return;
+    const coords = g.getAttribute('position');
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, matrix);
+      point.setFromMatrixPosition(matrix);
+      if (trunk) {
+        if (forestMargin(space, point.x, point.z) >= 0) {
+          const bottom = g.boundingBox!.min.y * matrix.elements[5]! + point.y;
+          assert(bottom > 32, 'Root in the eye band ' + bottom);
+          const k = space.hollows.findIndex(
+            (h) => Math.abs(h.x - point.x) < 0.01 && Math.abs(h.z - point.z) < 0.1 * h.height,
+          );
+          if (k >= 0) {
+            const peak = hollowPeak(space.hollows[k]!);
+            assert(bottom > 0.68 * peak && bottom < peak, 'Root misses the hollow lip ' + k);
+            rooted.add(k);
+          }
+          roots++;
+        }
+        continue;
+      }
+      // Test each mesh vertex, not just the distant origin of a 168-unit span.
+      let depth = banks.get(o.name) ?? Infinity;
+      for (let v = 0; v < coords.count; v++) {
+        point.fromBufferAttribute(coords, v).applyMatrix4(matrix);
+        depth = Math.min(depth, -forestMargin(space, point.x, point.z));
+      }
+      banks.set(o.name, depth);
+    }
+  });
+  assert.equal(field.canopy.length, 3);
+  assert(roots >= space.hollows.length);
+  assert.equal(rooted.size, space.hollows.length, 'Each hollow must have an arch at its upper lip');
+  const rocks = scene.children.slice(
+    scene.children.indexOf(field.bed) + 1,
+    scene.children.indexOf(field.bed) + 1 + world.meshes.length,
+  );
+  assert.equal(rocks.length, world.meshes.length);
+  for (const [i, mesh] of world.meshes.entries()) {
+    const rock = rocks[i]!;
+    assert(rock instanceof Mesh && rock.name === (mesh.spec.shapeProfile ?? mesh.spec.family));
+    if (!mesh.spec.blocking) {
+      const top = rock.position.y + rock.geometry.boundingBox!.max.y * rock.scale.y;
+      assert(top <= 1.19, 'Walkable low relief is too high ' + top);
+      continue;
+    }
+    const positions = rock.geometry.getAttribute('position');
+    const density = world.definition.grade === 'low' ? 1 : world.definition.grade === 'medium' ? 1.21 : 1.47;
+    mineralVein(mesh, rock.geometry, density, (x, y, z, _r, length, lean, spin) => {
+      // Invert the actual shaft rotation, including its horizontal offset.
+      // The cut must pierce a native vertex at 25% of its height.
+      const axis = new Vector3(
+        -Math.cos(spin) * Math.sin(lean),
+        Math.cos(lean),
+        Math.sin(spin) * Math.sin(lean),
+      );
+      const cut = axis.multiplyScalar(length * 0.25).add(new Vector3(x, y, z));
+      let distance = Infinity;
+      for (let j = 0; j < positions.count; j += 3)
+        distance = Math.min(distance, point.fromBufferAttribute(positions, j).distanceToSquared(cut));
+      assert(distance < 1e-9, 'Crest crystal has no socket ' + rock.name);
+      crestCuts++;
+    });
+  }
+  assert(crestCuts && outsideCuts && aligned >= crestCuts + outsideCuts);
+  assert(banks.get('ford/offshore-crystal')! > 0, 'Offshore crystal crossed the bank');
+  console.log('Aligned', aligned, 'including', crestCuts, 'crest sockets and', outsideCuts, 'exterior cuts');
+  const start = world.layout.spawnPoint;
+  field.update(start.x, start.y, 1.125, true);
+  assert.equal(field.dome.material.uniforms.seconds!.value, 1.125);
+  for (const o of scene.children) {
+    if (!(o instanceof InstancedMesh) || o.visible) continue;
+    assert(['grass', 'stone', 'ford/shelf', 'ford/seam', 'ford/steps', 'ford/fern'].includes(o.name));
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, matrix);
+      point.setFromMatrixPosition(matrix);
+      assert(Math.hypot(point.x - start.x, point.z - start.y) > 389.99, 'Near field culled');
+    }
+  }
+  for (const id of offshore) {
+    const depth = banks.get(id);
+    assert(depth !== undefined && depth > 0, id + ' enters playable space or is absent: ' + depth);
+  }
+  console.log(
+    geometries.size,
+    'distinct meshes',
+    roots,
+    'inner trunks; minimum distance beyond boundary',
+    [...banks].map(([id, d]) => id.slice(5) + ' ' + d.toFixed(2)).join(', '),
+  );
 }
 
 function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily = false) {
@@ -318,6 +487,7 @@ function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily =
   const forest = new Scene();
   const world = hydrateR100MasterWorld(native, layout);
   const field = growForest(forest, world);
+  verifyScenery(world, forest, field);
   verifyCurrents(forest, field);
   verifySpace(world, forest, collision);
   if (grade === 'low' && seed === 156) {
@@ -353,6 +523,13 @@ function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily =
   const digest = createHash('sha256').update(
     JSON.stringify([layout.tileMap.tiles, layout.enemySpawns, layout.extractionPoint, manifest.targets]),
   );
+  // Freeze gameplay independently of the visual instances. This is the
+  // prefix measured on the pre-family recipe with the original renderer.
+  if (beforeFamily)
+    assert.equal(
+      digest.copy().digest('hex'),
+      '55deba397a476b9277131a9fad1b303148456f6bd67c70fb40777973dc84830e',
+    );
   let count = 0;
   forest.traverse((node) => {
     if (node instanceof InstancedMesh) {
@@ -389,7 +566,9 @@ for (const grade of ['low', 'medium', 'severe'] as const) {
   }
 }
 console.log('72 departures: crystal-fibre only, all grades and seeds preserved');
-assert.equal(verify(156, 'low', true), '5bcd3cb32c880084');
+// Visual layout with the arches seated above the aperture on the upper lip.
+// The separate pre-family gameplay digest above must remain unchanged.
+assert.equal(verify(156, 'low', true), '2e7ecf0305c07312');
 const first = verify(156, 'low');
 assert.equal(verify(156, 'low'), first);
 assert.notEqual(verify(3, 'low'), first);

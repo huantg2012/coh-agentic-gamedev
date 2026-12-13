@@ -1,0 +1,14 @@
+{
+  "model": "hands/impact",
+  "stage": "surface",
+  "title": "双臂 · 受击回护 · 材质与纹理",
+  "note": "受击先缩腕，双臂回护，再回到原姿。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "双臂 · 受击回护 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:24.085Z"
+}

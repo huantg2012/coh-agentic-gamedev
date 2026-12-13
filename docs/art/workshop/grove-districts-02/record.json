@@ -1,0 +1,58 @@
+{
+  "model": "grove",
+  "stage": "districts",
+  "title": "断纤晶结与十种生物",
+  "note": "取自重污染 156 的整关巡览。镜头沿用实际出生位与群落占地，生物固定在初始位置，便于近看。最后一项是猎犬和织晶蛛共用的动物基础文件。两个人形各自的三档嵌晶和五段动作保存在负晶行者、鸣骨祭司的装备与晶体绑定阶段。附地和浮空生物可在各自的当前模型中查看。",
+  "files": [
+    {
+      "file": "severe-full-fibres.jpg",
+      "name": "断纤晶结"
+    },
+    {
+      "file": "severe-full-enm_rwr_01.jpg",
+      "name": "鸣骨祭司 · 重污染"
+    },
+    {
+      "file": "severe-full-keeper.jpg",
+      "name": "负晶行者 · 重污染"
+    },
+    {
+      "file": "severe-full-beast.jpg",
+      "name": "织晶蛛 · 重污染"
+    },
+    {
+      "file": "severe-full-enm_inf_03.jpg",
+      "name": "裂颌猎犬 · 重污染"
+    },
+    {
+      "file": "severe-full-colony.jpg",
+      "name": "噬光苔 · 重污染"
+    },
+    {
+      "file": "severe-full-colony2.jpg",
+      "name": "镜血膜 · 重污染"
+    },
+    {
+      "file": "severe-full-colony3.jpg",
+      "name": "髓蜜囊 · 重污染"
+    },
+    {
+      "file": "severe-full-volume2.jpg",
+      "name": "髓息母 · 重污染"
+    },
+    {
+      "file": "severe-full-volume.jpg",
+      "name": "烬尘群 · 重污染"
+    },
+    {
+      "file": "severe-full-volume3.jpg",
+      "name": "逆潮雾 · 重污染"
+    },
+    {
+      "file": "remnants.glb",
+      "name": "两具动物模型 · 原始文件"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:02.673Z"
+}

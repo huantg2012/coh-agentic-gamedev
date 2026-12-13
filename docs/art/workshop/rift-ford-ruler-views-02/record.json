@@ -1,0 +1,14 @@
+{
+  "model": "ford/ruler",
+  "stage": "views",
+  "title": "斜断测潮尺 · 三视图",
+  "note": "深色刻线与旧漆红线保留在断面一侧。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "斜断测潮尺 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:24.113Z"
+}

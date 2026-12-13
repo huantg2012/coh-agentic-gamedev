@@ -1,0 +1,22 @@
+{
+  "model": "forest/absence",
+  "stage": "review",
+  "title": "空间空洞 · 整体验收",
+  "note": "观察固定的吞光边缘、浮动冠岩和环绕的断晶。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "空间空洞 · 整体验收"
+    },
+    {
+      "file": "low-full-hollow.jpg",
+      "name": "整关巡览 · 空洞"
+    },
+    {
+      "file": "low-full-hollow-late.jpg",
+      "name": "整关巡览 · 同机位稍后"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:35.098Z"
+}

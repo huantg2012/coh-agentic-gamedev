@@ -1,0 +1,14 @@
+{
+  "model": "landmark/exit",
+  "stage": "views",
+  "title": "撤离信标 · 三视图",
+  "note": "刻度轮和绞盘联动，青白水丝逆流。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "撤离信标 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:15.058Z"
+}

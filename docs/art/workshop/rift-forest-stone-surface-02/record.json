@@ -1,0 +1,14 @@
+{
+  "model": "forest/stone",
+  "stage": "surface",
+  "title": "剥落的页岩 · 材质与纹理",
+  "note": "近地剥片保留厚度和湿润的断口。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "剥落的页岩 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:36.862Z"
+}

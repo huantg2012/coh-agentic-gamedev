@@ -1,0 +1,14 @@
+{
+  "model": "ford/stump",
+  "stage": "surface",
+  "title": "残尺与系缆环 · 材质与纹理",
+  "note": "残尺低于整尺，半埋的铜环靠近水面。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "残尺与系缆环 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:24.832Z"
+}

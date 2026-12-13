@@ -1,0 +1,14 @@
+{
+  "model": "terrain/fracture-fan",
+  "stage": "surface",
+  "title": "裂扇 · 材质与纹理",
+  "note": "采用原地形三角面与真实岩脊顶点。晶体沿林床受力方向嵌入顶面。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "裂扇 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:41.833Z"
+}

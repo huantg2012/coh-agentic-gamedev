@@ -1,0 +1,34 @@
+{
+  "model": "grove",
+  "stage": "routes",
+  "title": "出生点到撤离点 · 三档通行检查",
+  "note": "图上每一段都用角色连续碰撞检测核对。图示是可行路径之一，实际玩家可以绕行。后三张取自三个独立的临时存档，角色通过方向输入走到撤离点。",
+  "files": [
+    {
+      "file": "low.png",
+      "name": "低污染 · 通行路线"
+    },
+    {
+      "file": "medium.png",
+      "name": "中污染 · 通行路线"
+    },
+    {
+      "file": "severe.png",
+      "name": "重污染 · 通行路线"
+    },
+    {
+      "file": "low-exit.jpg",
+      "name": "低污染 · 实机到达信标"
+    },
+    {
+      "file": "medium-exit.jpg",
+      "name": "中污染 · 实机到达信标"
+    },
+    {
+      "file": "severe-exit.jpg",
+      "name": "重污染 · 实机到达信标"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:07:52.067Z"
+}

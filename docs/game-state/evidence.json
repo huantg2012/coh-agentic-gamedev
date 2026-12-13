@@ -12974,5 +12974,1227 @@
         "role": "art"
       }
     ]
+  },
+  {
+    "id": "COH-E349",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树 · 晶化林床断纤晶结",
+    "result": "pass",
+    "scope": "晶化林床三档种子 156，独立临时存档从主菜单按键试走。中断并重新翻找断纤晶结，带回一份薪柴，按 R 返回。另测三档搜尽后重载并撤离、构建版随机出发、种子 3 阵亡和返回、污染视距缩短及重载遮挡。核对 72 个出发请求、实景地形、界外构件、49 个空洞几何样本、三档 30 处空洞的根脚遮挡、三档十种生物的关节及嵌晶、手势与搜尽后的低伏残床。近身分别检查两个人形的四个战斗阶段。另测两侧手套各 81 个屈伸姿势、提梁接触和灯体转轴。",
+    "limitations": "脚本预读静态路径。定点接敌另测，未覆盖任意种子、所有自然遭遇、长期性能和用户观感。仅此三维关卡。",
+    "sources": [
+      {
+        "path": "docs/art-direction.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/architecture.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/inlay.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/equipment.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/absences.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/cloud-break.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/haze.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/drift.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/reveal.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/exposure.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/surge-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/weather-check.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/vision-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/specs/system-movement-vision.md",
+        "role": "spec"
+      },
+      {
+        "path": "src/systems/crystal/nacre.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/forest.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/ford.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/patina.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/browser.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/grade-walk.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/route.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/references.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/check-cast.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/read-models.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-fit.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/crystal/models.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/arms/build.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/arms/glove.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/arms/grain.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/arms/plates.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/arms/pose.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/arms/sleeve.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/arms/surface.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/arms/verify.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/arms/workbench.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/lantern/build.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/lantern/form.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/lantern/lamp.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/lantern/patina.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/lantern/verify.py",
+        "role": "test"
+      },
+      {
+        "path": "public/crystal/arms.glb",
+        "role": "art"
+      },
+      {
+        "path": "public/crystal/lantern.glb",
+        "role": "art"
+      },
+      {
+        "path": "src/systems/crystal/hand-lamp.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/gear-hand.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/gear-inlay.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/gear-beacon.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-gear.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/tide-relics.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/fittings.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-props.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/journey-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/crystal/gear-fibres.ts",
+        "role": "code"
+      },
+      {
+        "path": "data/rift-search-remains.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/rift-world-profiles.csv",
+        "role": "data"
+      },
+      {
+        "path": "docs/world.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/specs/system-chaos-scavenge-extract.md",
+        "role": "spec"
+      },
+      {
+        "path": "src/systems/crystal/colonies.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/colony-shell.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/fauna-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/fauna-inlay-check.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/bearer/anatomy.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/build.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/casting.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/contacts.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/crystals.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/motion.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/panels.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/plates.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/pressure.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/relief.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/verify.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/views.json",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/bearer/weather.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/choir/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/choir/anatomy.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/choir/build.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/choir/check-contact.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/choir/check.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/choir/coating.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/choir/forge.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/choir/performance.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/choir/reliquary.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/choir/vestment.py",
+        "role": "test"
+      },
+      {
+        "path": "public/crystal/bearer.glb",
+        "role": "art"
+      },
+      {
+        "path": "public/crystal/choir.glb",
+        "role": "art"
+      },
+      {
+        "path": "tools/crystal/encounter-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/crystal/humanoid.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/actors.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/fauna-inlay.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/fauna-pelt.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/fauna-sections.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/fracture.ts",
+        "role": "code"
+      },
+      {
+        "path": "public/crystal/remnants.glb",
+        "role": "art"
+      },
+      {
+        "path": "tools/crystal/export.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/check-feet.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/model-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/bearer.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/choir.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/defeat.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/hands.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/low-resume.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/low-walk.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/medium-resume.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/medium-walk.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/random.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/reach.mp4",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/reach.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/severe-resume.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/severe-walk.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/void.mp4",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E350",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树 · 晶化林床断纤晶结",
+    "result": "pass",
+    "scope": "失声潮林三档分层巡览、整关十步和 107 个单件条目。检查 583 份阶段记录、757 项附件引用、19 份 GLB 和四个 Blender 工程，实测旧链接、搜索、动作定位和关节投影。十张设定图分九组，另有三张独立的建模前三视图。从空目录核验四个成品及十一个阶段网格。",
+    "limitations": "巡览全显地标，不模拟战斗和翻找。旧双人图绘于撤下的试作之后。新双臂与两个人形先绘制独立三视图，再建模。成品切线有末位舍入差异。共用设定不等于单件评审，品质待人审。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art-direction.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/architecture.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/references.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/check-cast.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/read-models.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-fit.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/crystal/models.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/dev/showroom/catalog.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/studio.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/grove-blockout.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/grove-study.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/main.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/crystal.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/forest.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/gear-inlay.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/fauna-inlay.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workflow.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/pixel-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.html",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.css",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/grove-study.css",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/plates.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/check-workshop.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/study-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/route.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/blockout.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-showroom.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-workshop.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-showroom-sync.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-pixel-study.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-grove-motion.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-concept-02/fibres.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-concept-02/biped.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-concept-02/beasts.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-concept-02/colonies.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-concept-02/hands.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-concept-02/gear.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-concept-02/geology.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-concept-02/hydro.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-concept-02/ford.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-concept-02/wader.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-views-02/design.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-views-02/grasp.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-views-02/orthographic.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-views-02/reach.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-gear-02/gear.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-gear-02/lantern.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-gear-02/lantern.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-gear-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-binding-02/arms.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-binding-02/binding.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-binding-02/final.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-binding-02/grasp.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-binding-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-views-02/design.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-views-02/orthographic.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-gear-02/gear.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-gear-02/gear.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-gear-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-binding-02/bearer.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-binding-02/binding.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-binding-02/final.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-binding-02/pollution.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-binding-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-views-02/design.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-views-02/orthographic.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-gear-02/gear.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-gear-02/gear.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-gear-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-binding-02/binding.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-binding-02/choir.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-binding-02/final.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-binding-02/pollution.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-binding-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-layout-02/low.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-layout-02/medium.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-layout-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-layout-02/severe.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/low-mass-hollow.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/low-mass-plan.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/low-mass-walk.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/low.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/medium-mass-plan.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/medium.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/severe-mass-plan.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/severe.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/low-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/low.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/medium-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/medium.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/severe-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/severe.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-full-edge.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-full-fern.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-full-grove.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-full-seam.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-full-shelf.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-full-steps.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-shell-grove.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-shell-hollow.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/medium-shell-grove.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/severe-shell-grove.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/remnants.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-beast.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-colony.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-colony2.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-colony3.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-enm_inf_03.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-enm_rwr_01.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-fibres.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-keeper.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-volume.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-volume2.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-volume3.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-air-breach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-air-pump.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-air-sky.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-air-span.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-full-edge.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-full-ruler.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-full-stump.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/medium-full-edge.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/severe-full-edge.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/low-deposit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/low-full-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/low-full-fibres.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/medium-deposit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/medium-full-fibres.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/severe-deposit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/severe-full-fibres.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/vision-high.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/vision-low.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/brume.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/cinder.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/low-full-hollow-late.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/low-full-hollow.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/low-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/medium-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/model-shards-1100.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/model-shards-130.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/model-shards-4500.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/severe-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/veil.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/04-encounter.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/06-fracture.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/low-deposit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/low-entry.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/medium-entry.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/medium-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/medium-trail-0.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/severe-entry.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/severe-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/severe-settled.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/severe-spent.jpg",
+        "role": "art"
+      }
+    ]
   }
 ]

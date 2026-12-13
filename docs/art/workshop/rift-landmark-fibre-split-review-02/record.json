@@ -1,0 +1,22 @@
+{
+  "model": "landmark/fibre-split",
+  "stage": "review",
+  "title": "断纤晶结 · 分股 · 整体验收",
+  "note": "侧股受力分开，露出第二排断尖。拨开绿晶下的断纤才能见到蜜色残渣。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "断纤晶结 · 分股 · 整体验收"
+    },
+    {
+      "file": "severe-deposit.jpg",
+      "name": "实机 · 断纤晶结 · 分股"
+    },
+    {
+      "file": "severe-reach.jpg",
+      "name": "实机 · 拨开断口"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:17.365Z"
+}

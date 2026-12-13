@@ -1,0 +1,14 @@
+{
+  "model": "landmark/crown",
+  "stage": "surface",
+  "title": "撤离信标 · 晶化断冠 · 材质与纹理",
+  "note": "两根立柱在不同高度折断，断口长出晶体。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "撤离信标 · 晶化断冠 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:23.131Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "hands/empty",
+  "stage": "surface",
+  "title": "双臂 · 空手行走 · 材质与纹理",
+  "note": "空手时去除右手握物，保留摆臂。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "双臂 · 空手行走 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:25.155Z"
+}

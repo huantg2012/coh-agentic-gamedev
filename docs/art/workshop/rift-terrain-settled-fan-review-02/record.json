@@ -1,0 +1,14 @@
+{
+  "model": "terrain/settled-fan",
+  "stage": "review",
+  "title": "沉积扇 · 整体验收",
+  "note": "地面样本采用与实景相同的低浮雕高度，保留可通行表面。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "沉积扇 · 整体验收"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:43.998Z"
+}

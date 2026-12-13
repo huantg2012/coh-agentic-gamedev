@@ -1,0 +1,14 @@
+{
+  "model": "ford/shelf",
+  "stage": "views",
+  "title": "晶根板岩 · 三视图",
+  "note": "晶体从剥开的页岩间同向伸出。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "晶根板岩 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:27.755Z"
+}

@@ -1,0 +1,26 @@
+{
+  "model": "hands",
+  "stage": "review",
+  "title": "第一人称双臂 · 整体验收",
+  "note": "左腕承灯，右手在持握、空手和拨纤之间转换。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "第一人称双臂 · 整体验收"
+    },
+    {
+      "file": "low-entry.jpg",
+      "name": "实机 · 初入林床"
+    },
+    {
+      "file": "low-reach.jpg",
+      "name": "实机 · 拨纤"
+    },
+    {
+      "file": "model-stroke-150.jpg",
+      "name": "动作测试 · 挥动"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:22.039Z"
+}

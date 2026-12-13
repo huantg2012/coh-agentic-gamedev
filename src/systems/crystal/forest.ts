@@ -1,8 +1,13 @@
+import { saltDrift } from './drift';
+import { fordModels, type FordModel } from './ford';
+import { fibreYaw, inlayGeometry, inlayMaterial } from './inlay';
+import { arch, rush, shard } from './nacre';
+import { cloudBreak } from './cloud-break';
 import { grain } from './patina';
 import * as T from 'three';
 import { TileType } from '@/types/game-types';
 import { forestMargin, forestPressure } from '@/generation/world-study/crystal-space';
-import { absences } from './absences';
+import { absences, hollowPeak } from './absences';
 import type { MasterWorld } from '@/generation/world-study/r100-master-world';
 
 export function randomStream(seed: number) {
@@ -12,42 +17,8 @@ export function randomStream(seed: number) {
   };
 }
 
-// The crystal splits along the grain. A short bevel catches a different band of sky.
 export function needle() {
-  const verts: number[] = [],
-    colors: number[] = [];
-  const ring = (i: number, r: number, h: number) => [
-    r * Math.cos((i * Math.PI) / 3),
-    h,
-    r * Math.sin((i * Math.PI) / 3),
-  ];
-  const levels = [
-    [1.05, 0, 0.14],
-    [0.86, 0.68, 0.54],
-    [0.73, 0.82, 0.95],
-    [0.01, 1, 1.6],
-  ];
-  for (let i = 0; i < 6; i++)
-    for (let j = 1; j < levels.length; j++) {
-      for (const [side, layer] of [
-        [0, 0],
-        [0, 1],
-        [1, 0],
-        [1, 0],
-        [0, 1],
-        [1, 1],
-      ] as const) {
-        const [r, h, brightness] = levels[j - 1 + layer] as number[];
-        const c = brightness! * [0.75, 1, 0.42, 0.82, 0.46, 1.1][i]!;
-        verts.push(...ring(i + side, r!, h!));
-        colors.push(c * (0.55 + h! * 0.45), c, c * 1.18);
-      }
-    }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
-  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  return geo;
+  return shard();
 }
 
 // World coordinates stay in the simulation's pixels. Group by spatial cell so
@@ -83,8 +54,8 @@ class Field {
     cell.matrices.push(m.matrix.clone());
     cell.colors.push(new T.Color(color));
   }
-  build(scene: T.Scene) {
-    for (const { matrices, colors } of this.cells.values()) {
+  build(scene: T.Scene, groundBatches: GroundBatch[]) {
+    for (const [cell, { matrices, colors }] of this.cells) {
       const batch = new T.InstancedMesh(this.geo, this.surface, matrices.length);
       matrices.forEach((matrix, i) => {
         batch.setMatrixAt(i, matrix);
@@ -93,14 +64,25 @@ class Field {
       batch.name = this.name;
       batch.castShadow = this.shadow;
       batch.receiveShadow = true;
+      if (['stone', 'grass', 'ford/fern', 'ford/shelf', 'ford/steps', 'ford/seam'].includes(this.name)) {
+        const [x, z] = cell.split('/').map(Number);
+        groundBatches.push({ batch, x: x! * 256 + 128, z: z! * 256 + 128 });
+      }
       scene.add(batch);
     }
   }
 }
+interface GroundBatch {
+  batch: T.InstancedMesh;
+  x: number;
+  z: number;
+}
 
 // Measure a screen pixel in each noise layer's own coordinates. A layer that
 // no longer fits under the pixel converges to its mean, not a random sample.
-const mineralFilter = grain + `
+const mineralFilter =
+  grain +
+  `
 float footprint(vec2 uv){
   vec2 dx=dFdx(uv),dy=dFdy(uv);
   return sqrt(max(dot(dx,dx),dot(dy,dy)));
@@ -118,14 +100,15 @@ float veinCoverage(float distanceToVein,float width,float span){
 }
 `;
 
-function groundMaterial() {
+function groundMaterial(tide: T.Uniform<number>) {
   const material = new T.MeshStandardMaterial({ roughness: 0.56, metalness: 0.18, side: T.DoubleSide });
   material.onBeforeCompile = (s) => {
+    s.uniforms.fordTide = tide;
     s.vertexShader =
       'varying vec3 vRock;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock=position;');
     s.fragmentShader =
-      'varying vec3 vRock;\n' +
+      'varying vec3 vRock; uniform float fordTide;\n' +
       mineralFilter +
       `
 // Analytic derivatives of the interpolated value noise. The slope stays
@@ -142,7 +125,8 @@ vec2 rockSlope(vec2 p){
           '#include <color_fragment>',
           `
       // Measure on the unwarped rock to avoid differentiating filtered noise.
-      vec2 baseUV=mat2(.8,-.6,.6,.8)*(vRock.xz+vRock.yy*.4);
+      mat2 warp=mat2(${Math.cos(fibreYaw)},${Math.sin(fibreYaw)},${-Math.sin(fibreYaw)},${Math.cos(fibreYaw)});
+      vec2 baseUV=warp*(vRock.xz+vRock.yy*.4);
       vec2 p=baseUV;
       float cloud=mineralNoise(p*.036)+.5*mineralNoise(p*.082);
       p.y+=cloud*6.3+1.12*mineralNoise(p*.26);
@@ -152,13 +136,72 @@ vec2 rockSlope(vec2 p){
       float stripe=mix(.5,noise2(fine),resolved(fineSpan))*.54
                   +mix(.5,noise2(broad),resolved(broadSpan))*.46;
       float flake=mix(.5,noise2(p*1.3),resolved(footprint(baseUV)*1.3));
-      float salt=smoothstep(.64,.91,stripe)*.49;
-      vec3 earth=mix(vec3(.018,.009,.009),vec3(.072,.088,.058),cloud*.76);
-      diffuseColor.rgb=earth*(.38+stripe*.79+flake*.46)+vec3(.23,.34,.237)*salt;
+      float salt=smoothstep(.64,.91,stripe)*.19*flake;
+      // A sheared cellular field cuts the strata into tilted slate plates.
+      vec2 fault=(p+vec2(cloud,flake)*1.6)*vec2(.057,.173);
+      vec2 cell=floor(fault),part=fract(fault);
+      vec2 nearest=vec2(0.);
+      float first=10.,second=10.;
+      for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+        vec2 id=vec2(float(i),float(j));
+        vec2 delta=id-part+.16+.68*vec2(hash(cell+id),hash(cell+id+4.17));
+        float rr=dot(delta,delta);
+        if(rr<first){second=first;first=rr;nearest=cell+id;}
+        else second=min(rr,second);
+      }
+      float lip=second-first;
+      float scale=resolved(footprint(fault));
+      float split=(1.-smoothstep(.0,.081,lip))*scale;
+      float glint=(1.-smoothstep(.0,.044,abs(lip-.11)))*scale;
+      float shade=mix(.5,hash(nearest),scale);
+      vec3 earth=mix(vec3(.033,.022,.027),vec3(.122,.154,.179),cloud*.71);
+      earth*=.43+.92*shade;
+      earth*=1.-.77*split;
+      earth+=vec3(.047,.048,.046)*glint*flake;
+      diffuseColor.rgb=earth*(.38+stripe*.79+flake*.46)+vec3(.31,.29,.25)*salt;
       vec2 oreScale=vec2(.015,.094);
       float ore=veinCoverage(noise2(p*oreScale)-.46,.033,footprint(baseUV*oreScale));
       ore*=smoothstep(.55,.84,cloud)*smoothstep(.25,.54,flake);
-      diffuseColor.rgb+=vec3(.092,.376,.283)*ore;
+      diffuseColor.rgb+=vec3(.15,.264,.257)*ore;
+      // Broken, shallow runnels. Terrain above the tide line remains dry.
+      float basin=mineralNoise(baseUV*vec2(.012,.023))+.23*cloud;
+      float water=(1.-smoothstep(.09,.57,vRock.y))*smoothstep(.797,.866,basin+.061*flake);
+      float strand=veinCoverage(basin-.801,.013,footprint(baseUV*.021));
+      vec2 pool=baseUV/32.;
+      vec2 drop=floor(pool);
+      vec2 centre=.25+.5*vec2(hash(drop),hash(drop+9.));
+      float age=fract(fordTide*.46+hash(drop+3.));
+      float front=length(fract(pool)-centre)-.245*sqrt(age);
+      float ripple=(veinCoverage(front,.007,footprint(pool))+.32*veinCoverage(front+.053,.005,footprint(pool)))*
+        (1.-age)*smoothstep(.0,.08,age);
+      float wake=mineralNoise(p*vec2(.077,.53)+vec2(.009,-.17)*fordTide);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.32+vec3(.008,.024,.026),water*.96);
+      diffuseColor.rgb+=vec3(.088,.074,.048)*strand*smoothstep(.22,.87,stripe);
+      float moss=smoothstep(.73,1.,cloud)*smoothstep(.37,.69,flake)*(1.-water);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.086,.089,.048),moss*.47);
+      // Ripples run across, rather than along, the local warp of the fibre bed.
+      // Exposed pale fibres stop at fractures, leaving the low water black.
+      vec2 fibreUV=baseUV*vec2(.032,1.18)+vec2(0.,cloud*3.+2.28*stripe);
+      float fibre=mix(.5,noise2(fibreUV),resolved(footprint(baseUV*vec2(.032,1.18))*1.4));
+      float wisp=smoothstep(.68,.9,fibre)*smoothstep(.49,.71,cloud)*(1.-water)*(1.-split);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.196,.159)*(.43+flake),wisp*.62);
+      // A receding waterline exposes pleated layers of slate. The bands
+      // run continuously across neighbouring faces and fade below the silt.
+      float cliff=smoothstep(2.4,12.,vRock.y);
+      float sheet=vRock.y*.104+baseUV.y*.041+baseUV.x*.017;
+      vec2 bed=vec2(.027*baseUV.x+.016*baseUV.y,.026*vRock.y);
+      float upheaval=mineralNoise(bed);
+      float planes=sheet+1.42*upheaval+.41*cloud+.32*stripe;
+      float pitch=max(.0001,fwidth(sheet));
+      float mica=veinCoverage(fract(planes)-.44,.04,pitch);
+      float trace=veinCoverage(fract(planes*2.13-.14)-.42,.115,pitch*2.13);
+      float slit=veinCoverage(fract(planes*.53-.04)-.21,.08,pitch*.53);
+      float wash=smoothstep(.25,.74,.68*upheaval+.19*cloud+.13*flake);
+      vec3 schist=mix(vec3(.037,.024,.019),vec3(.015,.054,.071),wash);
+      vec3 slate=schist*(.24+cloud)*(.21+stripe+.42*flake);
+      vec3 seam=(vec3(.071,.119,.13)*trace+vec3(.2,.21,.18)*mica)*wash;
+      diffuseColor.rgb=mix(diffuseColor.rgb,
+        (slate+diffuseColor.rgb*.56+seam*(.04+.93*flake))*(1.-.64*slit),cliff);
     `,
         )
         .replace(
@@ -167,89 +210,80 @@ vec2 rockSlope(vec2 p){
       float detail=resolved(fineSpan*1.6);
       vec2 slope=rockSlope(broad)*vec2(.014,.049)*resolved(broadSpan)
                  +rockSlope(fine)*vec2(.018,.055)*detail;
-      slope=mat2(.8,.6,-.6,.8)*slope;
-      vec3 tilt=mat3(viewMatrix)*vec3(slope.x,0.,slope.y);
+      slope+=(vec2(shade,hash(nearest+27.))-.5)*scale*(.28+.29*glint);
+      slope+=.17*rockSlope(p*1.16)*resolved(footprint(baseUV)*1.32);
+      slope=slope*warp;
+      slope=mix(slope,vec2(wake-.5,ripple-.31)*.12,water);
+      vec3 tilt=mat3(viewMatrix)*vec3(slope.x,cliff*(.18*trace+.16*mica-.21*slit),slope.y);
       normal=normalize(normal-tilt+normal*dot(tilt,normal));
       // Unresolved facets broaden the specular lobe rather than producing white pinpricks.
-      float rough=clamp(.66-.45*stripe+.1*(flake-.5),.32,.82);
-      roughnessFactor=sqrt(rough*rough+.052*(1.-detail));
+      float rough=clamp(.79-.42*stripe+.39*(flake-.5)+.14*split,.37,.97);
+      roughnessFactor=mix(sqrt(rough*rough+.052*(1.-detail)),.15+.19*wake,water);
     `,
         )
         .replace(
           '#include <emissivemap_fragment>',
           `
-      totalEmissiveRadiance+=vec3(.019,.15,.124)*ore;
+      vec3 refl=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      float window=smoothstep(.19,.68,refl.y+.26*wake)*(.12+.8*mineralNoise(refl.xz*6.+p*.015));
+      float reflection=smoothstep(.39,.71,noise2(refl.xz*vec2(11.,3.4)+wake*.35));
+      totalEmissiveRadiance+=vec3(.007,.025,.026)*ore+water*vec3(.098,.179,.213)*
+        (.04+window*(.11+reflection)+.71*ripple+.16*wake);
+      totalEmissiveRadiance+=vec3(.013,.027,.032)*cliff*(.13+wash*(.71*mica+.54*trace))*(.16+flake);
     `,
         );
   };
   return material;
 }
 
-function sky() {
-  const material = new T.ShaderMaterial({
-    side: T.BackSide,
-    uniforms: { fringe: new T.Uniform(0) },
-    depthWrite: false,
-    vertexShader: `varying vec3 d;
-      void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:
-      grain +
-      `
-    varying vec3 d;
-    uniform float fringe;
-    void main(){
-      vec3 dir=normalize(d);
-      // A wound in the cloud deck. Vertical streaks take the same path as
-      // the suspended threads in the canopy and the torn seams on a face.
-      vec2 uv=dir.xz/(.24+max(.0,dir.y));
-      vec2 skyP=vec2(atan(dir.z,dir.x), dir.y);
-      float drift=noise2(uv*1.5)+.58*noise2(uv*3.2)+.23*noise2(uv*11.2);
-      float thread=noise2(dir.xz*63.+drift*1.3);
-      float dust=noise2(uv*32.)+.43*noise2(uv*81.)+.28*noise2(uv*210.);
-      float ink=drift+.35*dust+.11*thread;
-      vec3 haze=mix(vec3(.004,.019,.021),vec3(.053,.164,.136),smoothstep(.59,1.61,ink));
-      vec3 c=mix(haze,vec3(.004,.009,.008),smoothstep(.19,.85,dir.y+.08*thread));
-      vec3 moon=normalize(vec3(1.,.31,-.31));
-      vec3 delta=dir-moon;
-      float r=length(delta);
-      float a=atan(delta.y,dot(delta,normalize(cross(moon,vec3(0,1,0)))));
-      vec2 bend=vec2(cos(a),sin(a));
-      float filament=noise2(bend*72.+r*9.)*.57+noise2(bend*13.+r*4.)*.73;
-      filament=mix(filament,.47+.14*dust,smoothstep(.21,.72,r));
-      float limb=.148+.009*noise2(bend*13.)+.005*filament;
-      float shell=abs(r-limb);
-      float cloud=smoothstep(.56,1.56,ink);
-      float rays=smoothstep(.35,1.18,filament);
-      c+=vec3(.69,.084,.021)*exp(-r*3.8)*(.13+1.71*cloud)*(.24+rays);
-      c+=vec3(.93,.25,.047)*(.012/(shell+.004))*(.19+1.42*rays);
-      c+=vec3(1.7,.84,.38)*(.53+rays)*exp(-shell*200.);
-      float wake=skyP.x+.30+.04*sin(dir.y*7.);
-      float silk=noise2(vec2(wake*391.,dir.y*3.1));
-      float curtain=smoothstep(.19,.72,thread*.7+silk*.53)*smoothstep(.0,.24,.24-abs(wake));
-      if(r<limb) {
-        c=vec3(.0042,.0024,.0023)*(.18+ink)+vec3(.31,.033,.002)*exp(-shell*95.)*rays;
-      }
-      c*=1.-.74*curtain*(1.-smoothstep(.02,.35,dir.y));
-      c+=vec3(.73,.19,.054)*pow(silk,9.)*curtain*(1.-smoothstep(.09,.29,dir.y));
-      c*=.68+.36*dust;
-      float skyline=.067*noise2(dir.xz*7.)+.083*noise2(dir.xz*14.)+.044*noise2(dir.xz*88.);
-      float tide=smoothstep(.018,.22,dir.y+.03*thread);
-      c=mix(vec3(.009,.035,.029),c,tide);
-      float coast=1.-smoothstep(-.004,.014,dir.y-skyline);
-      c=mix(c, vec3(.014,.051,.046)*(.65+.23*thread),coast*.74);
-      float scatter=pow(max(0.,dot(dir,moon)),9.)*exp(-abs(dir.y-.08)*10.);
-      c+=vec3(.172,.081,.029)*scatter*(.69+thread*.5);
-      // Linear light. The horizon and the distant grove enter the same haze pass.
-      float shelf=smoothstep(-.023,.14,dir.y+.036*(ink-.85));
-      vec3 low=vec3(.011,.038,.041)*(.68+.41*drift+.16*thread);
-      low+=vec3(.066,.029,.008)*scatter*(.26+.56*dust);
-      c=mix(low,c,shelf);
-      gl_FragColor=vec4(mix(c,vec3(.03,.08,.069),fringe*(1.-smoothstep(.06,.66,dir.y))),1.);
-    }`,
+function splitSlate() {
+  const slate = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.62,
+    metalness: 0.13,
+    side: T.DoubleSide,
   });
-  const dome = new T.Mesh(new T.SphereGeometry(820, 40, 28), material);
-  dome.renderOrder = -10;
-  return dome;
+  slate.customProgramCacheKey = () => 'tide-shale';
+  slate.onBeforeCompile = (s) => {
+    s.vertexShader =
+      'varying vec3 fault;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      fault=position;
+      #ifdef USE_INSTANCING
+        fault.xz+=instanceMatrix[3].xz*.023;
+      #endif
+    `,
+      );
+    s.fragmentShader =
+      'varying vec3 fault;\n' +
+      mineralFilter +
+      s.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `
+      #include <color_fragment>
+      vec2 sheet=vec2(fault.x+.36*fault.z,fault.z+fault.y*.83-.51*fault.x);
+      float cut=mineralNoise(sheet*vec2(1.28,3.7));
+      float frost=mineralNoise(sheet*vec2(4.3,12.7)+cut*.39);
+      float chalk=veinCoverage(cut-.53,.034,footprint(sheet*2.2));
+      float chip=mineralNoise(sheet*29.);
+      float tide=smoothstep(.29,.93,fault.y-.09*cut);
+      diffuseColor.rgb*=mix(vec3(.38,.48,.53),vec3(.94,.88,.81),tide)*(.14+.45*cut+.39*frost+.57*chip);
+      diffuseColor.rgb+=vec3(.083,.114,.107)*chalk*(.19+.81*frost);
+      diffuseColor.rgb+=vec3(.21,.19,.15)*smoothstep(.65,.8,.42*chip+.58*frost)*tide;
+    `,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `
+      float roughnessFactor=.26+.47*tide-.16*cut+.14*chip;
+    `,
+        );
+  };
+  return slate;
 }
 
 export function forestRock(mesh: MasterWorld['meshes'][number]) {
@@ -263,144 +297,264 @@ export function forestRock(mesh: MasterWorld['meshes'][number]) {
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
   geometry.setIndex(new T.BufferAttribute(mesh.indices, 1));
-  geometry.computeVertexNormals();
-  return geometry;
+  // Split each supporting triangle inward. Shared borders stay untouched,
+  // including the entire collision silhouette and every ground contact.
+  const g = geometry.toNonIndexed(),
+    p = g.attributes.position!;
+  const cuts: number[] = [];
+  const a = new T.Vector3(),
+    b = new T.Vector3(),
+    c = new T.Vector3();
+  for (let k = 0; k < p.count; k += 3) {
+    a.fromBufferAttribute(p, k);
+    b.fromBufferAttribute(p, k + 1);
+    c.fromBufferAttribute(p, k + 2);
+    const inset = a.clone().lerp(b, 0.57).lerp(c, 0.34);
+    const size = Math.min(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c));
+    const relief = Math.sin(inset.z * 0.91 + inset.x * 0.61 + inset.y * 1.57);
+    inset.y -= Math.min(2.8, 0.25 * inset.y, 0.29 * size) * (0.59 + 0.41 * relief);
+    cuts.push(
+      ...a.toArray(),
+      ...b.toArray(),
+      ...inset.toArray(),
+      ...b.toArray(),
+      ...c.toArray(),
+      ...inset.toArray(),
+      ...c.toArray(),
+      ...a.toArray(),
+      ...inset.toArray(),
+    );
+  }
+  const relief = new T.BufferGeometry();
+  relief.setAttribute('position', new T.Float32BufferAttribute(cuts, 3));
+  // Low deposits are walkable in the simulation. Bake the actual shallow
+  // relief here so the viewer and the strata shader see the same heights.
+  if (!mesh.spec.blocking) {
+    relief.scale(1, Math.min(0.44, 1.19 / Math.max(1, mesh.bounds.maxZ * 1.4)), 1);
+    relief.translate(0, -0.13, 0);
+  }
+  relief.computeVertexNormals();
+  return relief;
+}
+
+// Samples of a cleaved crest and the live level share the exact same binding.
+// Each crystal starts just below one of the native rock vertices.
+export function mineralVein(
+  mesh: MasterWorld['meshes'][number],
+  geometry: T.BufferGeometry,
+  density: number,
+  emit: Field['add'],
+) {
+  const random = randomStream(mesh.spec.seed ^ Math.imul(mesh.spec.id, 0x8f4a3));
+  const positions = geometry.attributes.position!.array;
+  let top = 0;
+  for (let k = 0; k < positions.length; k += 3) if (positions[k + 1]! > positions[top + 1]!) top = k;
+  const x = positions[top]!,
+    z = positions[top + 2]!;
+  const summit = positions[top + 1]!;
+  const yaw = mesh.spec.rotation;
+  // Crests follow the native topology. Roots land on actual rock vertices;
+  // do not plant rings of spikes around an arbitrary centroid.
+  const main = Math.min(46, Math.max(16, summit * 0.81)) * density;
+  const facets = 4 + Math.floor(3 * density);
+  for (let i = 0; i < facets; i++) {
+    const along = mesh.spec.length * (i / facets - 0.44) * 0.74;
+    const aimX = x + Math.cos(yaw) * along,
+      aimZ = z + Math.sin(yaw) * along;
+    let chosen = top,
+      score = Infinity;
+    for (let j = 0; j < positions.length; j += 9) {
+      const h = positions[j + 1]!;
+      if (h < Math.min(12, summit * 0.55)) continue;
+      const v = (positions[j]! - aimX) ** 2 + (positions[j + 2]! - aimZ) ** 2 - 0.115 * h * h;
+      if (v < score) {
+        score = v;
+        chosen = j;
+      }
+    }
+    const len = main * (i === 3 ? 1 : 0.28 + 0.38 * random()),
+      r = len * (0.114 + 0.078 * random());
+    // Set the socket a quarter of a shaft into the crest along the cutting
+    // axis. The centreline now crosses the chosen vertex even on a steep wall.
+    const lean = -0.54 - 0.42 * random(),
+      spin = fibreYaw + 0.29 * (random() - 0.5),
+      inset = len * 0.25;
+    emit(
+      positions[chosen]! + Math.cos(spin) * Math.sin(lean) * inset,
+      positions[chosen + 1]! - Math.cos(lean) * inset,
+      positions[chosen + 2]! - Math.sin(spin) * Math.sin(lean) * inset,
+      r,
+      len,
+      lean,
+      spin,
+      0xf8f5ea,
+      r * 0.78,
+    );
+  }
+
+  return { x, z, summit };
 }
 
 export function growForest(scene: T.Scene, world: MasterWorld) {
-  const random = randomStream(world.layout.seed ^ 0x28993);
+  const spawn = world.layout.spawnPoint;
   const map = world.layout.tileMap,
     tile = map.tileSize;
-  const ground = groundMaterial();
-  const dome = sky();
-  scene.add(dome);
-  const shard = needle();
-  const surface = new T.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.31,
-    metalness: 0.32,
-    side: T.DoubleSide,
-  });
-  surface.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec3 vLocal;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal=position;');
-    shader.fragmentShader =
-      'varying vec3 vLocal;\n' +
-      mineralFilter +
-      shader.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
+  const tide = new T.Uniform(0);
+  const ground = groundMaterial(tide);
+  const drift = saltDrift(randomStream(world.layout.seed));
+  const dome = cloudBreak();
+  scene.add(dome, drift.cloud);
+  const quartz = inlayGeometry(3),
+    surface = inlayMaterial();
+  const models = fordModels(tide);
+  const accents = new Map<FordModel, Field[]>();
+  const sights = new Map<
+    string,
+    { x: number; y: number; z: number; angle: number; size: number; vertical: number }
+  >();
+  function place(
+    model: FordModel,
+    x: number,
+    y: number,
+    z: number,
+    angle: number,
+    size = 1,
+    tint = 0xffffff,
+    vertical = size,
+  ) {
+    if (!accents.has(model))
+      accents.set(
+        model,
+        model.parts.map(
+          (part) =>
+            new Field(
+              'ford/' + model.id,
+              part.geometry,
+              part.material,
+              !model.distant && part.finish !== 'fern' && part.finish !== 'shingle',
+            ),
+        ),
+      );
+    const old = sights.get(model.id);
+    if (
+      !old ||
+      (spawn && Math.hypot(x - spawn.x, z - spawn.y) < Math.hypot(old.x - spawn.x, old.z - spawn.y))
+    )
+      sights.set(model.id, { x, y, z, angle, size, vertical });
+    for (const field of accents.get(model)!) field.add(x, y, z, size, vertical, 0, angle, tint);
+  }
+  const detail = randomStream(world.layout.seed ^ 0x538fb2);
+  const density =
+    world.definition?.grade === 'severe' ? 1.47 : world.definition?.grade === 'medium' ? 1.21 : 1;
+  const crystal = new Field('crystal', quartz, surface, true);
+  const blades = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+  blades.onBeforeCompile = (s) => {
+    s.uniforms.tide = tide;
+    s.vertexShader =
+      'uniform float tide;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
         `
-      vec2 uv=vec2(vLocal.x+vLocal.z*.672,vLocal.y);
-      float edge=1.-abs(dot(normal,normalize(vViewPosition)));
-      vec2 bandUV=uv*vec2(52.,4.),riftUV=uv*vec2(4.,12.);
-      // Keep broad striations and the average seam coverage as fine bands recede.
-      float bandWeight=resolved(footprint(bandUV));
-      float grainBand=mineralNoise(uv*vec2(8.,3.));
-      float band=mix(.5+.52*(grainBand-.5),noise2(bandUV),bandWeight);
-      float rift=noise2(riftUV);
-      float span=footprint(riftUV);
-      float mask=mix(.32,smoothstep(.46,.83,band),bandWeight);
-      float seam=veinCoverage(rift-.41,.033,span)*mask;
-      rift=mix(.5,rift,resolved(span));
-      float gold=smoothstep(.87,1.,band)*smoothstep(.23,.56,rift);
-      totalEmissiveRadiance+=vec3(.003,.065,.048)*(.2+pow(edge,3.)*2.)*(.23+band)
-        +vec3(.105,.48,.315)*(gold+.36*seam);
-      diffuseColor.rgb*=.25+band*.72+rift*.32;
-      vec2 ringUV=uv*vec2(43.,36.);
-      float ring=mix(.5,noise2(ringUV+band*.23),resolved(footprint(ringUV)));
-      diffuseColor.rgb*=.35+1.1*ring;
-      totalEmissiveRadiance+=vec3(.094,.135,.084)*smoothstep(.82,.98,ring)*band;
+      #include <begin_vertex>
+      vec2 root=instanceMatrix[3].xz;
+      float current=sin(dot(root,vec2(.06,-.032))-tide*1.61);
+      transformed.x+=position.y*position.y*(.48*current+.14*sin(current*3.+tide*2.+root.y));
     `,
       );
   };
-  const crystal = new Field('crystal', shard, surface, true);
-  const grass = new Field('grass', shard, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
-  const cords = new Field('cords', shard, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
-  const silk = new Field('silk', shard, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
-  const stone = new Field(
-    'stone',
-    new T.DodecahedronGeometry(1),
-    new T.MeshStandardMaterial({ roughness: 0.7, flatShading: true }),
-    true,
-  );
+  const grass = new Field('grass', rush(false), blades);
+  const heads = new Field('grass', rush(true), blades);
+  const stone = new Field('stone', shard(true), splitSlate());
+  const pearl = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
+  const bark = new T.MeshStandardMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+    roughness: 0.47,
+    metalness: 0.19,
+  });
+  bark.onBeforeCompile = (s) => {
+    s.vertexShader =
+      'varying vec2 growth;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ngrowth=uv;');
+    s.fragmentShader =
+      'varying vec2 growth;\n' +
+      mineralFilter +
+      s.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `
+      #include <color_fragment>
+      vec2 surfaceUV=growth*vec2(17.,9.);
+      float whorl=mineralNoise(surfaceUV*.53);
+      surfaceUV+=vec2(.57,.89)*whorl;
+      float layer=mineralNoise(surfaceUV);
+      vec2 threadUV=surfaceUV*vec2(6.7,3.4);
+      float flakes=mix(.5,noise2(threadUV+layer),resolved(footprint(threadUV)));
+      float grainV=mineralNoise(surfaceUV*11.);
+      vec2 cut=surfaceUV*vec2(1.77,14.);
+      float crust=mix(.5,noise2(cut+vec2(whorl,layer*4.)),resolved(footprint(cut)));
+      float salt=smoothstep(.49,.86,layer*.48+crust*.52)*(.3+.7*grainV);
+      float band=veinCoverage(layer-.64,.061,footprint(surfaceUV))*(.1+flakes);
+      float edge=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));
+      diffuseColor.rgb*=.11+.62*layer+.83*flakes*grainV+.41*crust;
+      diffuseColor.rgb+=mix(vec3(.077,.178,.19),vec3(.29,.266,.21),whorl)*salt;
+      diffuseColor.rgb+=vec3(.34,.27,.197)*band+vec3(.052,.125,.122)*smoothstep(.72,1.,layer)*flakes;
+      diffuseColor.rgb+=vec3(.053,.095,.099)*pow(edge,3.)*flakes;
+    `,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `
+      #include <roughnessmap_fragment>
+      roughnessFactor=clamp(.32+.21*crust+.22*grainV-.14*flakes,.32,.81);
+    `,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `
+      totalEmissiveRadiance+=diffuseColor.rgb*(.12+.16*layer)+vec3(.022,.055,.063)*edge*band;
+    `,
+        );
+  };
+  const beard = bark.clone();
+  beard.onBeforeCompile = (s, r) => {
+    bark.onBeforeCompile(s, r);
+    wind(s);
+  };
+  function wind(s: T.WebGLProgramParametersWithUniforms) {
+    s.uniforms.tide = tide;
+    s.vertexShader =
+      'attribute float drift; uniform float tide;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      float phase=dot(position.xz,vec2(6.,3.2))-tide*1.26;
+      transformed.xz+=vec2(.087*sin(phase),.033*cos(phase*1.3))*drift;
+    `,
+      );
+  }
+  pearl.onBeforeCompile = wind;
+  const trees = [0, 1, 2].map((i) => arch(i, randomStream(1543 + i)));
+  const specimens = trees.map((body) => {
+    return [
+      new Field('crystal', body.crystal, bark, true),
+      new Field('cords', body.cords, beard),
+      new Field('silk', body.silk, pearl),
+      new Field('graft', body.graft, surface, true),
+    ];
+  });
+  const canopy = trees.map((tree, i) => ({ tree, materials: [bark, beard, pearl, surface], variant: i }));
   const space = world.crystalSpace!;
   const margin = (x: number, z: number) => forestMargin(space, x, z);
-  const clearance = (x: number, z: number, radius: number) => margin(x, z) < -radius * 1.24 - 6;
   const firstHollow = scene.children.length;
   const pulse = absences(scene, space.hollows, randomStream(world.layout.seed ^ 0x93b2));
   const hollowParts = scene.children.slice(firstHollow);
   const sprout = randomStream(world.layout.seed ^ 0x481ab);
-  function spire(x: number, z: number, size: number, solid = false) {
-    const tilt = 0.09 + random() * 0.18;
-    // A buried knot pins a suspended stand to its base even when the broadest
-    // individual shard failed the edge clearance check.
-    const radius = Math.min(12, size * 0.06);
-    if (solid || clearance(x, z, radius + 4)) {
-      crystal.add(x, solid ? 0 : -56, z, radius, size * 0.81 + (solid ? 0 : 56), 0.025, 0.82, 0x264b43);
-    }
-    for (let i = 0; i < 9; i++) {
-      const h = size * (i ? 0.18 + random() * 0.71 : 1);
-      const r = h * (0.035 + random() * 0.066);
-      const dx = i ? (random() - 0.5) * size * 0.21 : 0;
-      const y = z + (random() - 0.5) * 12,
-        spin = 0.59 + random() * 0.4;
-      const slope = tilt - (dx / size) * 2;
-      if (!solid && !clearance(x + dx, y, r * 1.16 + Math.abs(Math.tan(slope)) * 54)) continue;
-      const start = solid ? 40 : -6;
-      // Keep the crown on the central trunk instead of starting in mid-air.
-      crystal.add(
-        solid ? x + dx * 0.32 : x + dx,
-        start,
-        solid ? z + (y - z) * 0.32 : y,
-        r,
-        h,
-        slope,
-        spin,
-        [0x284445, 0x496852, 0x1b514f, 0x54433e, 0x7d573f][i % 5]!,
-      );
-    }
-    for (let i = 0; i < 6; i++) {
-      const a = random() * Math.PI * 2,
-        h = size * (0.53 + random() * 0.36);
-      const len = size * (0.25 + random() * 0.45);
-      const lean = 0.78 + random() * 0.53;
-      const bx = x - tilt * (h - (solid ? 40 : 0)) * 0.72,
-        bz = z + tilt * (h - (solid ? 40 : 0)) * 0.72;
-      crystal.add(bx, h, bz, size * 0.027, len, lean, a, 0x436655);
-      // Secondary branches and hanging bundles stay clear of travel height.
-      // Their growth follows the slope of the parent rather than the world axes.
-      for (let j = 0; j < 12; j++) {
-        const t = 0.25 + 0.73 * sprout();
-        const cx = bx - Math.cos(a) * Math.sin(lean) * len * t;
-        const cz = bz + Math.sin(a) * Math.sin(lean) * len * t;
-        const cy = h + Math.cos(lean) * len * t;
-        const shoot = j % 3 === 0;
-        const l = size * (0.06 + sprout() * 0.28);
-        const spread = a + (sprout() - 0.5) * 1.6;
-        cords.add(
-          cx,
-          cy,
-          cz,
-          (shoot ? 0.014 : 0.006) * size,
-          shoot ? l : Math.max(1, Math.min(l, cy - 53)),
-          shoot ? 0.46 + sprout() * 0.53 : Math.PI + 0.13 * sprout(),
-          spread,
-          0x436c58,
-        );
-      }
-      for (let k = 0; k < 22; k++) {
-        const t = 0.22 + random() * 0.7;
-        const tx = bx - Math.cos(a) * Math.sin(lean) * len * t;
-        const tz = bz + Math.sin(a) * Math.sin(lean) * len * t;
-        const y = h + Math.cos(lean) * len * t;
-        const drop = Math.min(y - 63, (0.11 + random() * 0.35) * size);
-        if (drop < 5) continue;
-        cords.add(tx, y, tz, random() * 0.82 + 0.12, drop, Math.PI + 0.12 * sprout(), 0.9, k % 2 ? 0x6da393 : 0x799479);
-        if (k % 3 === 0)
-          silk.add(tx + drop * 0.037, y - drop, tz - drop * 0.047, 0.42, 2.2, 0, 0, k % 2 ? 0xffca80 : 0x4ebc98);
-      }
-    }
+  function spire(x: number, z: number, size: number, angle: number, foot: number, variant: number) {
+    const tint = [0xfff2db, 0xe2edff, 0xc0d6d2][Math.floor(3 * sprout())]!;
+    const width = size * (0.79 + 0.36 * sprout());
+    for (const part of specimens[variant]!) part.add(x, foot, z, width, size, 0, angle, tint, size);
   }
   // Walkable ground continues into distant swells. Rise only beyond the
   // playable margin; the underlying physics surface stays exactly level.
@@ -408,8 +562,12 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     faces: number[] = [];
   function rise(x: number, z: number) {
     const d = Math.max(0, -margin(x, z) - 24);
-    const swell = Math.sin(x * 0.044 + Math.cos(z * 0.028)) + Math.cos(z * 0.072 + x * 0.041);
-    return Math.min(d, 190) * (0.27 + swell * 0.085 + 0.087 * Math.sin(z * 0.025 - x * 0.014));
+    const sweep = x * 0.014 - z * 0.009 + Math.sin(z * 0.021);
+    const headland = Math.sin(sweep) + 0.58 * Math.cos(x * 0.021 + z * 0.017);
+    const shelf = Math.cos(z * 0.037 + 1.41 * Math.sin(x * 0.025) - x * 0.026);
+    const step = Math.min(d, 225) * (0.184 + 0.067 * headland) + Math.min(d, 62) * 0.077 * shelf;
+    const reef = 8.6 * Math.floor(step / 8.6);
+    return 0.48 * step + 0.52 * (reef + 8.6 * T.MathUtils.smoothstep(step - reef, 5.6, 8.6));
   }
   const span = tile * 2,
     pad = 480;
@@ -423,58 +581,124 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     }
   }
   const verge = randomStream(world.layout.seed ^ 0x3df27);
-  for (let j = -16; j < map.rows + 16; j++)
-    for (let i = -16; i < map.cols + 16; i++) {
-      const x = i * tile,
-        z = j * tile,
-        edge = margin(x + 4, z + 4);
-      if (edge < 68) {
-        const thick = T.MathUtils.smoothstep(68 - edge, 0, 100);
-        const tuft = thick * (0.61 + 0.36 * Math.sin(x * 0.097 + Math.cos(z * 0.05)) + 0.21 * Math.cos(z * 0.13));
-        if (edge < -42 && verge() < 0.006 && clearance(x, z, 34)) spire(x, z, 112 + verge() * 175);
-        if (edge > -108 && tuft > 0.08)
-          for (let k = 0; k < 6; k++) {
-            const a = x + verge() * tile,
-              b = z + verge() * tile;
-            const h = 2 + tuft * (4 + verge() * (edge > 0 ? 12 : 31));
-            grass.add(
-              a,
-              rise(a, b) - 1,
-              b,
-              0.22 + verge() * 0.62,
-              h,
-              0.14 + verge() * 0.69,
-              1.28 + Math.sin(x * 0.04 + z * 0.02),
-              k % 3 ? 0x659984 : 0xba7948,
-              0.32,
-            );
-            if (!k) silk.add(a, rise(a, b), b, 0.16, h, 0.35, 1.25, 0xffb368);
-          }
-      }
-      if (edge < 0 || map.tiles[j]?.[i] === TileType.VOID) continue;
-      const density = Math.sin(x * 0.075 + Math.cos(z * 0.09)) + Math.sin(z * 0.086 + x * 0.041);
-      if (density > 0.03 || random() < 0.065) {
-        for (let k = 0; k < 9; k++) {
-          const a = x + random() * tile,
-            b = z + random() * tile;
-          const h = 1.2 + random() * (3 + density * 3);
-          grass.add(
+  // Islands of sedge, seed heads and calved shale. Keep exposed stretches
+  // between islands so the strata and the route underfoot stay legible.
+  for (let j = -8; j < map.rows + 8; j++)
+    for (let i = -8; i < map.cols + 8; i++) {
+      const x = (i + verge()) * tile,
+        z = (j + verge()) * tile,
+        edge = margin(x, z);
+      if (edge < -88 || (edge >= 0 && map.tiles[j]?.[i] === TileType.VOID)) continue;
+      const y = rise(x, z);
+      const shoal =
+        Math.sin(0.055 * x + 1.9 * Math.sin(0.087 * z)) +
+        0.63 * Math.cos(z * 0.051 - x * 0.032) +
+        0.46 * Math.sin(x * 0.27 + z * 0.16);
+      const tuft = shoal + T.MathUtils.smoothstep(74 - edge, 0, 120);
+      if (tuft > 1.34 && detail() < 0.19)
+        place(models.fern, x, y - 0.27, z, detail() * 6.28, 0.48 + detail() * 0.89);
+      if (shoal < -0.88 && detail() < 0.049 * density)
+        place(models.shelf, x, y - 0.43, z, fibreYaw + (detail() - 0.5) * 0.35, 0.71 + 0.54 * detail());
+      if (tuft > 1.28 || verge() < 0.019) {
+        const h = (3.5 + verge() * 8) * (edge < 0 ? 1.44 : 1);
+        const spin = verge() * 6.28;
+        for (let k = 0; k < 7; k++) {
+          const height = h * (0.48 + verge() * 0.6),
+            a = spin + 2.4 * k;
+          const seed = k === 0 && verge() < 0.67;
+          (seed ? heads : grass).add(
+            x + verge() * 1.5,
+            y - 0.45,
+            z + verge() * 1.5,
+            (seed ? 0.16 : 0.105) * height,
+            seed ? h * 1.37 : height,
+            -0.18 - verge() * 0.66,
             a,
-            0,
-            b,
-            0.075 + random() * 0.36,
-            h,
-            0.08 + random() * 0.77,
-            0.21 + random() * 0.91,
-            k % 4 ? 0x648172 : 0xac6545,
-            0.17,
+            seed ? 0xffdead : k % 3 ? 0xb28253 : 0x898f75,
+            height * 0.16,
           );
-          if (k === 0 && random() < 0.34) silk.add(a, 0.25, b, 0.14, h * 0.82, 0.35, 0.7, 0xffbb6c);
         }
       }
-      if (random() < 0.31)
-        stone.add(x + 3, -0.9, z + 2, 1 + random() * 4, 1 + random() * 2, 0.17, 0.76, 0x494038, 1 + random() * 2);
+      if (shoal < -0.88 || verge() < 0.14) {
+        const size = 1 + verge() ** 2 * 3.4;
+        const vein = verge() < 0.055 * density;
+        for (let k = 0; k < 3; k++) {
+          const h = size * (1 - 0.22 * k);
+          const a = x + verge() * 4,
+            b = z + verge() * 3;
+          stone.add(
+            a,
+            y - 0.47,
+            b,
+            h,
+            0.45 + h * 0.31,
+            0.24 * verge(),
+            0.54 + verge() * 0.88,
+            k % 2 ? 0x999d9f : 0x667387,
+          );
+          if (vein)
+            crystal.add(
+              a,
+              y - 0.28,
+              b,
+              h * 0.32,
+              h * 1.65,
+              -0.28 - verge() * 0.69,
+              fibreYaw + (verge() - 0.5) * 0.42,
+              k % 3 ? 0xe1f5f7 : 0xafcac1,
+            );
+        }
+      }
     }
+
+  // Short discontinuous paved reaches follow a contour. Never bridge a missing
+  // section or imply a route through a hollow. Only the paving lip clears y=0.
+  const open = (x: number, z: number) =>
+    map.tiles[Math.floor(z / tile)]?.[Math.floor(x / tile)] === TileType.FLOOR;
+  // The aligned strips harden in short reaches. Check the entire footprint so
+  // none can grow across a void, through an interaction, or out over the shore.
+  const seamSeed = randomStream(world.layout.seed ^ 0x48b375);
+  const seats = (world.searchSites ?? []).map((site) => site.position);
+  const strips: Array<{ x: number; z: number }> = [];
+  const seam = (x: number, z: number) => {
+    if (
+      margin(x, z) < 28 ||
+      seats.some((p) => Math.hypot(p.x - x, p.y - z) < 34) ||
+      strips.some((p) => Math.hypot(p.x - x, p.z - z) < 38)
+    )
+      return;
+    const yaw = fibreYaw + 0.23 * (seamSeed() - 0.5);
+    const dx = Math.cos(yaw),
+      dz = -Math.sin(yaw);
+    for (let j = -24; j <= 24; j += 4)
+      for (const side of [-5, 0, 5]) if (!open(x + j * dx - side * dz, z + j * dz + side * dx)) return;
+    strips.push({ x, z });
+    place(models.seam, x, -0.38, z, yaw, 0.58 + 0.45 * seamSeed(), 0xc5cfca);
+  };
+  if (spawn) for (const sign of [-1, 1]) seam(spawn.x + 82, spawn.y + sign * 48);
+  for (let i = 0; i < (map.cols * map.rows) / 135; i++)
+    seam(seamSeed() * map.cols * tile, seamSeed() * map.rows * tile);
+  const trail = (x: number, z: number, dir: number, steps: number) => {
+    for (let i = 0; i < steps; i++) {
+      if (margin(x, z) < 8 || !open(x, z)) break;
+      if ([-8, 0, 8].every((dx) => [-8, 0, 8].every((dz) => open(x + dx, z + dz))) && detail() > 0.18)
+        place(
+          models.steps,
+          x,
+          -0.23,
+          z,
+          dir + 0.13 * detail(),
+          0.89 + 0.18 * detail(),
+          detail() > 0.5 ? 0xe9e4d9 : 0xb8c6c9,
+        );
+      dir += 0.23 * Math.sin(0.64 * i) + 0.07 * (detail() - 0.5);
+      x += Math.sin(dir) * 11.8;
+      z += Math.cos(dir) * 11.8;
+    }
+  };
+  if (spawn) trail(spawn.x - 6, spawn.y, 1.36, 10);
+  for (let n = 0; n < (map.cols * map.rows) / 1034; n++)
+    trail(detail() * map.cols * tile, detail() * map.rows * tile, detail() * 6.28, 6 + detail() * 12);
   const floor = new T.BufferGeometry();
   floor.setAttribute('position', new T.Float32BufferAttribute(land, 3));
   floor.setIndex(faces);
@@ -484,57 +708,183 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   bed.receiveShadow = true;
   scene.add(bed);
   for (const mesh of world.meshes) {
-    if (!mesh.spec.blocking) continue;
     const geometry = forestRock(mesh);
-    const positions = geometry.attributes.position!.array;
     const rock = new T.Mesh(geometry, ground);
-    rock.castShadow = rock.receiveShadow = true;
+    rock.receiveShadow = true;
+    rock.castShadow = !!mesh.spec.blocking;
     rock.name = mesh.spec.shapeProfile ?? mesh.spec.family;
     scene.add(rock);
-    for (let i = 0; i < 3; i++) {
-      let idx = 0;
-      for (let k = 0; k < 32; k++) {
-        const next = 3 * Math.floor((random() * positions.length) / 3);
-        if (positions[next + 1]! > positions[idx + 1]!) idx = next;
+    if (!mesh.spec.blocking) continue;
+    const { x, z, summit } = mineralVein(mesh, geometry, density, crystal.add.bind(crystal));
+    if (summit > 75) {
+      const size = 137 + sprout() * 69;
+      spire(x, z, size, sprout() * 6.28, Math.max(33 + 0.16 * size, summit - 12), 1);
+    }
+  }
+  // Root tips meet the upper lip of the hollow, above its black aperture.
+  // A fixed eye-level offset would let long roots poke out through the core
+  // of taller hollows. The arch extends 16% of its scale below its origin.
+  for (const [i, h] of space.hollows.entries()) {
+    const sign = i % 2 ? 1 : -1;
+    const size = h.height * (1.29 + sprout() * 0.3);
+    const foot = Math.max(33, 0.69 * hollowPeak(h)) + 0.16 * size;
+    spire(h.x, h.z + sign * 0.08 * h.height, size, sign * 1.69 + 0.32 * sprout(), foot, i % 3);
+  }
+  // Ruined measuring posts straddle the inaccessible shore. The readable side
+  // faces back towards the trail. Use a dedicated stream so extra details cannot
+  // perturb spawn, enemies or the outline.
+  const banks = randomStream(world.layout.seed ^ 0x287e3);
+  const outside = (x: number, z: number) =>
+    Math.atan2(margin(x + 7, z) - margin(x - 7, z), margin(x, z + 7) - margin(x, z - 7));
+  // The bank is a bilinear field between tile centres. Bound the complete
+  // rotated prop, including the projecting crystal, then check all corners
+  // of the field cells inside that rectangle. The base alone is insufficient
+  // at an inlet, where the margin can change direction under one post.
+  const banksBounds = new Map<FordModel, T.Box3>();
+  const offshore = (model: FordModel, x: number, z: number, dir: number, size: number) => {
+    let bounds = banksBounds.get(model);
+    if (!bounds) {
+      bounds = new T.Box3();
+      for (const { geometry } of model.parts) {
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        bounds.union(geometry.boundingBox!);
       }
-      const x = positions[idx]!,
-        z = positions[idx + 2]!;
-      crystal.add(x, 0, z, 7, 84, 0.07, 0.6, 0x546853);
-      spire(x, z, 122 + random() * 103, true);
+      banksBounds.set(model, bounds);
     }
-  }
-  // Trunks beyond the trail form a second, staggered skyline.
-  for (let j = -160; j < map.rows * tile + 160; j += 82)
-    for (let i = -160; i < map.cols * tile + 160; i += 82) {
-      if (!clearance(i, j, 110) || random() < 0.63) continue;
-      crystal.add(i, -112, j, 16 + random() * 21, 239 + random() * 280, 0.15 + random() * 0.22, 0.75, 0x324c4a);
+    const box = bounds
+      .clone()
+      .applyMatrix4(new T.Matrix4().makeRotationY(dir).scale(new T.Vector3(size, 1, size)));
+    const cuts = (lo: number, hi: number) => {
+      const out = [lo, hi];
+      for (let v = (Math.ceil(lo / tile - 0.5) + 0.5) * tile; v < hi; v += tile) out.push(v);
+      return out;
+    };
+    const xs = cuts(x + box.min.x, x + box.max.x),
+      zs = cuts(z + box.min.z, z + box.max.z);
+    return xs.every((a) => zs.every((b) => margin(a, b) < -1));
+  };
+  const stations: Array<{ x: number; z: number }> = [];
+  for (let j = 0; j < map.rows; j += 2)
+    for (let i = 0; i < map.cols; i += 2) {
+      const x = (i + 0.5) * tile,
+        z = (j + 0.5) * tile,
+        d = margin(x, z);
+      if (
+        d > -9 ||
+        d < -23 ||
+        banks() < 0.42 ||
+        stations.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < 118 ** 2)
+      )
+        continue;
+      stations.push({ x, z });
+      const model = stations.length % 3 === 1 ? models.stump : models.ruler;
+      const dir = outside(x, z),
+        size = 0.81 + banks() * 0.24;
+      for (let setback = 0; setback <= 20; setback += 2) {
+        const a = x - setback * Math.sin(dir),
+          b = z - setback * Math.cos(dir);
+        if (!offshore(model, a, b, dir, size)) continue;
+        place(model, a, rise(a, b) - 0.36, b, dir, size);
+        break;
+      }
     }
-  // A buried belt of thin spires separates the real edge from the sky dome.
-  for (let j = -170; j < map.rows * tile + 170; j += 45) {
-    for (let i = -170; i < map.cols * tile + 170; i += 45) {
-      if (!clearance(i, j, 66) || sprout() < 0.26) continue;
-      const h = 144 + sprout() * 94;
-      for (let k = 0; k < 5; k++)
+  // Arches run across contour tangents. Keep all masonry outside the walkable
+  // fringe, even where it folds sharply inwards.
+  const towers: Array<{ x: number; z: number }> = [];
+  const masonry: Array<{ x: number; z: number }> = [];
+  const pumps: Array<{ x: number; z: number }> = [];
+  for (let j = -140; j < map.rows * tile + 210; j += 58)
+    for (let i = -140; i < map.cols * tile + 210; i += 58) {
+      const x = i + 19 * banks(),
+        z = j + 19 * banks(),
+        depth = -margin(x, z);
+      if (depth < 151 || depth > 225 || towers.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < 374 ** 2))
+        continue;
+      const dir = outside(x, z),
+        u = Math.cos(dir),
+        v = -Math.sin(dir);
+      const h = 1.02 + 0.37 * banks();
+      const run = towers.length;
+      towers.push({ x, z });
+      for (let slot = -1; slot <= 1; slot++) {
+        const a = x + slot * u * 148,
+          b = z + slot * v * 148;
+        if (margin(a, b) > -132 || masonry.some((p) => Math.hypot(a - p.x, b - p.z) < 132)) continue;
+        const model = (run + slot) % 3 === 0 ? models.breach : models.span;
+        if (!offshore(model, a, b, dir, 1)) continue;
+        masonry.push({ x: a, z: b });
+        place(model, a, 0, b, dir, 1, 0xffffff, h);
+      }
+      if (run % 2 === 0) {
+        const a = x + Math.sin(dir) * 77 - u * 69,
+          b = z + Math.cos(dir) * 77 - v * 69;
+        if (margin(a, b) < -72) {
+          const size = 0.95 + 0.33 * banks();
+          if (!offshore(models.pump, a, b, dir, size)) continue;
+          pumps.push({ x: a, z: b });
+          place(models.pump, a, rise(a, b) - 16, b, dir, size);
+        }
+      }
+    }
+  // Stagger the outer wall. At eye level the widest part of a buttress
+  // stays beyond the playable margin, even for a sideways hook.
+  for (let z = -190; z < map.rows * tile + 220; z += 98)
+    for (let x = -190; x < map.cols * tile + 220; x += 98) {
+      const a = x + sprout() * 94,
+        b = z + sprout() * 94;
+      const depth = -margin(a, b);
+      if (depth < 26) continue;
+      const size = Math.min(277, depth * 1.43);
+      if (
+        size > 111 &&
+        sprout() < 0.43 &&
+        !masonry.some((p) => Math.hypot(a - p.x, b - p.z) < 0.26 * size + 47) &&
+        !pumps.some((p) => Math.hypot(a - p.x, b - p.z) < 0.26 * size + 51)
+      ) {
+        const dx = margin(a + 8, b) - margin(a - 8, b),
+          dz = margin(a, b + 8) - margin(a, b - 8);
+        spire(a, b, size, -Math.atan2(dz, dx) + sprout() * 1.9 - 0.95, rise(a, b), Math.floor(sprout() * 3));
+      }
+      const scale = Math.min(depth * 0.45, 88) * (0.55 + sprout());
+      for (let k = 0; k < 4; k++) {
+        const height = scale * (0.64 + sprout());
         crystal.add(
-          i + sprout() * 14,
-          -107,
-          j + sprout() * 14,
-          2 + sprout() * 5,
-          h * (0.77 + 0.32 * sprout()),
-          sprout() * 0.36 - 0.18,
-          1.1,
-          0x264540,
+          a + (sprout() - 0.5) * 10,
+          -5,
+          b + (sprout() - 0.5) * 10,
+          3 + height * 0.061,
+          height,
+          -0.15 - sprout() * 0.29,
+          fibreYaw + (sprout() - 0.5) * 0.36,
+          [0x849b91, 0xc1d2c3, 0x879080][k % 3]!,
         );
+      }
     }
-  }
-  for (const field of [crystal, grass, silk, stone, cords]) field.build(scene);
+  const groundBatches: GroundBatch[] = [];
+  for (const field of [crystal, grass, heads, stone, ...specimens.flat(), ...[...accents.values()].flat()])
+    field.build(scene, groundBatches);
   return {
     dome,
     bed,
     hollowParts,
-    update(x: number, z: number, time: number) {
+    drift,
+    models,
+    canopy,
+    sights,
+    update(x: number, z: number, time: number, walkingCamera = false) {
+      // Only ankle-height dressing already behind the far-field filter.
+      // Keep tall silhouettes, actors, shadows and gameplay visibility independent.
+      if (walkingCamera)
+        for (const group of groundBatches) {
+          const dx = Math.max(0, Math.abs(group.x - x) - 128);
+          const dz = Math.max(0, Math.abs(group.z - z) - 128);
+          group.batch.visible = dx * dx + dz * dz < 390 * 390;
+        }
       pulse(time);
+      tide.value = time;
+      dome.material.uniforms.seconds!.value = time;
       const edge = forestPressure(space, x, z);
+      drift.update(x, z, time, edge);
       dome.material.uniforms.fringe!.value = edge;
       return edge;
     },

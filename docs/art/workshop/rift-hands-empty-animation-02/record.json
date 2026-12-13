@@ -1,0 +1,14 @@
+{
+  "model": "hands/empty",
+  "stage": "animation",
+  "title": "双臂 · 空手行走 · 动作分解",
+  "note": "空手时去除右手握物，保留摆臂。按图下方标注的预览时刻对同一模型采样，动作节奏以正式交互为准。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "双臂 · 空手行走 · 动作分解"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:24.988Z"
+}

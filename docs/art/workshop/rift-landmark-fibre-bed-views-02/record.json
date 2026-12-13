@@ -1,0 +1,14 @@
+{
+  "model": "landmark/fibre-bed",
+  "stage": "views",
+  "title": "贴地断纤床 · 三视图",
+  "note": "两端扎入湿泥，中段保留透光间隙。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "贴地断纤床 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:19.061Z"
+}

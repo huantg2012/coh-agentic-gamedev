@@ -1,0 +1,26 @@
+{
+  "model": "hands",
+  "alsoFor": [
+    "hands/reach",
+    "hands/impact",
+    "hands/empty",
+    "hands/bar",
+    "hands/lantern",
+    "hands/left",
+    "hands/right",
+    "hands/cuff-l",
+    "hands/cuff-r",
+    "hands/fingers"
+  ],
+  "stage": "concept",
+  "title": "守灯人的双手与提灯",
+  "note": "重做前先定下灯侧握姿、掌背的三道省缝和油布袖的叠褶。右手虚张，拇指和食指分开拨纤。实机将吊环的一侧做成直握段，手指包住握段，灯体能绕轴摆动。 本轮按组独立生成的 AI 设定图。细部与分档见对应模型的转台和实景。",
+  "files": [
+    {
+      "file": "hands.png",
+      "name": "设计稿 · 守灯人的双手与提灯"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T10:37:06.373Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "landmark/fibre-rind",
+  "stage": "views",
+  "title": "弓形晶化纤维 · 三视图",
+  "note": "上、下两股纤维分开，晶体跟随各自的着生点。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "弓形晶化纤维 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:19.533Z"
+}

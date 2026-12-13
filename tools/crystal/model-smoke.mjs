@@ -19,12 +19,13 @@ await withRift('low', async (page) => {
     };
     check(
       hands.bar.visible &&
-        hands.light.cage.getWorldPosition(hands.handle.position.clone()).y < hands.left.position.y,
+        hands.lamp.cage.getWorldPosition(hands.lamp.root.position.clone()).y <
+          hands.leftArm.anchor.position.y,
       'lantern not suspended',
     );
-    const initial = hands.handle.rotation.z;
+    const initial = hands.lamp.cage.rotation.x;
     hands.update(f, 3, 1);
-    check(hands.handle.rotation.z !== initial, 'no swing on walk');
+    check(hands.lamp.cage.rotation.x !== initial, 'no swing on walk');
     hands.update(f, 0, 0);
     // Hold world physics still. Step the real combat clock below, not a mock pose.
     s.scene.pause();
@@ -47,10 +48,13 @@ await withRift('low', async (page) => {
     window.stepStroke = (next) => {
       check(next >= elapsed, 'backwards');
       tick(next - elapsed);
-      const hand = hands.right;
-      const head = hands.bar.localToWorld(new hand.position.constructor(-0.43, 1.2, 0)).project(hands.eye);
+      const hand = hands.rightArm.anchor;
+      const head = hands.bar.children[0]
+        .localToWorld(new hand.position.constructor(-0.451, 1.172, 0))
+        .project(hands.eye);
       return {
         head: head.x,
+        height: head.y,
         grip: [
           hand.position.x,
           hand.position.y - 0.009 * Math.sin(f.elapsedMs * 0.001 * 1.6),
@@ -78,8 +82,14 @@ await withRift('low', async (page) => {
   }
   assert(distance(states[0].grip, states[400].grip) < 1e-6, 'rest pose');
   console.log([120, 150, 180].map((t) => states[t].head));
-  assert(states[120].head < -0.45 && Math.abs(states[150].head) < 0.09 && states[180].head > 0.6);
-  assert(states[135].head < states[150].head && states[150].head < states[165].head);
+  // The new arc starts over the right shoulder. Project a point on the
+  // actual geometry rather than the old unscaled group-space proxy.
+  assert(
+    states[120].head > 0.9 &&
+      Math.hypot(states[150].head, states[150].height) < 0.06 &&
+      states[180].head < -0.38,
+  );
+  assert(states[135].head > states[150].head && states[150].head > states[165].head);
   const enemy = await page.evaluate(() => {
     const { s, r, f, draw, check } = window.fixture;
     for (const e of [...f.enemies].reverse()) {
@@ -120,9 +130,9 @@ await withRift('low', async (page) => {
       tick(30);
       if (!f.player.attack.contactRemainingMs) tick(1);
       check(f.player.attack.contactRemainingMs > 0, 'missed target');
-      const q = r.hands.right.quaternion.clone();
+      const q = r.hands.rightArm.anchor.quaternion.clone();
       tick(10);
-      check(q.angleTo(r.hands.right.quaternion) < 0.0001, 'lost impact hold');
+      check(q.angleTo(r.hands.rightArm.anchor.quaternion) < 0.0001, 'lost impact hold');
       if (!s.combat.getEnemyHealth(id)) break;
       tick(340);
     }
@@ -171,8 +181,8 @@ if (process.argv.includes('--live'))
         window.samples.push([
           s.combat.getSwingSnapshot().sequence,
           f.player.attack.phase,
-          r.hands.right.position.x,
-          r.hands.handle.rotation.z,
+          r.hands.rightArm.anchor.position.x,
+          r.hands.lamp.cage.rotation.x,
           f.player.attack.elapsedMs,
         ]);
       });

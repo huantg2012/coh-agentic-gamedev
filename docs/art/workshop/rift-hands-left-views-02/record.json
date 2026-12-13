@@ -1,0 +1,14 @@
+{
+  "model": "hands/left",
+  "stage": "views",
+  "title": "左手套 · 提梁握姿 · 三视图",
+  "note": "检查指缝与灯柄的距离。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "左手套 · 提梁握姿 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:26.282Z"
+}

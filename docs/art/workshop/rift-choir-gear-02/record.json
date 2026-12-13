@@ -1,0 +1,22 @@
+{
+  "model": "Choir",
+  "alsoFor": [
+    "fauna/Choir/low",
+    "fauna/Choir/severe"
+  ],
+  "stage": "gear",
+  "title": "鸣骨祭司 · 中污染 · 装备建模",
+  "note": "观察面骨、骨扇和四组悬垂件的前后关系。面壳覆在额部，十根骨管依附脊柱。四座铜钟各有独立悬链。此阶段保留中度嵌晶以检查承托。",
+  "files": [
+    {
+      "file": "gear.webp",
+      "name": "鸣骨祭司 · 中污染 · 装备建模"
+    },
+    {
+      "file": "gear.glb",
+      "name": "装备建模 · 可旋转模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:53.522Z"
+}

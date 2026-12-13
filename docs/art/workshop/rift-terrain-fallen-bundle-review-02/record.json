@@ -1,0 +1,14 @@
+{
+  "model": "terrain/fallen-bundle",
+  "stage": "review",
+  "title": "倒伏束 · 整体验收",
+  "note": "采用原地形三角面与真实岩脊顶点。晶体沿林床受力方向嵌入顶面。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "倒伏束 · 整体验收"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:42.198Z"
+}

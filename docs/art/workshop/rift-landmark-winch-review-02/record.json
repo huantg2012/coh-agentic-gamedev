@@ -1,0 +1,14 @@
+{
+  "model": "landmark/winch",
+  "stage": "review",
+  "title": "撤离信标 · 绞盘 · 整体验收",
+  "note": "收紧时绞盘与刻度轮反向。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "撤离信标 · 绞盘 · 整体验收"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:22.771Z"
+}

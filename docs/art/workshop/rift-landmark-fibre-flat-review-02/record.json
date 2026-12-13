@@ -1,0 +1,22 @@
+{
+  "model": "landmark/fibre-flat",
+  "stage": "review",
+  "title": "断纤晶结 · 贴地 · 整体验收",
+  "note": "两束压平贴水。拨开绿晶下的断纤才能见到蜜色残渣。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "断纤晶结 · 贴地 · 整体验收"
+    },
+    {
+      "file": "medium-deposit.jpg",
+      "name": "实机 · 断纤晶结 · 贴地"
+    },
+    {
+      "file": "medium-reach.jpg",
+      "name": "实机 · 拨开断口"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:18.553Z"
+}

@@ -1,26 +1,225 @@
-import { coverage, dissolve } from './reveal';
 import * as T from 'three';
 import type { CrystalPopulation, Species } from '@/generation/world-study/crystal-fauna';
+import type { MasterGrade } from '@/generation/world-study/r100-master-world';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import type { RiftDevRuntimeContext } from '@/scenes/rift-scene';
 import { sampleVolumeDensity, type VolumePresenceFrame } from '../volume-presence';
-import { needle, randomStream } from './forest';
-import { grain, weather } from './patina';
+import { dustHash } from '../dust-flow';
+import { colonyShell } from './colony-shell';
+import { grain } from './patina';
+import { coverage, dissolve } from './reveal';
 
 type Position = { x: number; y: number };
+const MAX_TILES = 25;
+const GROWTHS = 8;
+
 function pigment(row: Species) {
   return { t: { value: 0 }, tint: { value: new T.Color('#' + row.crystal) }, strength: { value: 1 } };
 }
-const vertex = `
-  varying vec3 pos;
-  void main(){
-    pos=(modelMatrix*vec4(position,1.)).xyz;
-    gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
-  }`;
+type Field = {
+  field: { value: T.DataTexture };
+  lo: { value: T.Vector3 };
+  span: { value: T.Vector3 };
+};
 
+// Both paint and the living tissue above it are drawn once per visible host.
+// XZ for volume bodies is normalized to the host's live ellipse. Clip even
+// moving tips to the same texture as the vapour to preserve the traversable gap.
+function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>, field?: Field) {
+  const geo = colonyShell(row, grade);
+  const capacity = field ? 5 : MAX_TILES * GROWTHS;
+  const motion = new T.InstancedBufferAttribute(new Float32Array(2 * capacity), 2);
+  motion.setUsage(T.DynamicDrawUsage);
+  geo.setAttribute('motion', motion);
+  const material = new T.ShaderMaterial({
+    uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...u, ...field },
+    fog: true,
+    side: T.DoubleSide,
+    defines: { [row.id.toUpperCase()]: 1, IN_AIR: Number(!!field) },
+    vertexShader: `
+      #include <fog_pars_vertex>
+      uniform float t, strength;
+      attribute vec3 layers;
+      attribute vec4 anchor;
+      attribute vec2 motion;
+      varying vec3 pos, tissueColor, tissueNormal;
+      varying vec2 grainUv;
+      varying float reveal, phase, mineral;
+      void main() {
+        reveal=motion.x;
+        phase=motion.y;
+        mineral=step(.5,anchor.w);
+        vec3 p=mix(position,anchor.xyz,step(.5,abs(anchor.w)));
+        vec3 offset=position-p;
+        // The root deforms with the tissue, but the faces above it move
+        // together. Small differences in length break repeated silhouettes.
+        #if IN_AIR
+          offset*=mix(1.,.93+.14*cos(anchor.w*2.4+phase),mineral);
+        #else
+          offset*=.81+.23*cos(.73*phase+anchor.w)*cos(3.11*phase)+.13*sin(phase);
+        #endif
+        vec3 n=normal;
+        grainUv=uv; tissueColor=layers;
+        float rise=p.y*.08;
+        #ifdef RESIN
+          float swell=sin(phase+1.63*t-2.4*rise);
+          p.xz*=1.+.117*swell*rise;
+          p.y*=1.-.074*swell;
+        #elif defined(MOSS)
+          float tilt=sin(t*1.37+phase-rise*.83);
+          p.x+=1.57*tilt*rise;
+          p.y+=rise*(.52*sin(p.x*.6+t*2.11+phase)-tilt*.27*p.x);
+          p.z+=.83*rise*sin(t*.86-phase);
+        #elif defined(SLICK)
+          p.x+=rise*.94*sin(t*2.48+phase-rise*1.6+p.z*.29);
+          p.z+=rise*.63*cos(t*1.23+phase);
+        #elif defined(BRUME)
+          float tide=phase+t*1.58-p.y*.19+p.x*4.;
+          p.x+=.088*sin(tide);
+          p.y+=1.75*sin(tide*.66);
+          p.z+=.14*cos(tide);
+        #elif defined(CINDER)
+          float angle=phase+.57*t+.51*sin(.13*p.y+phase+1.19*t);
+          mat2 swirl=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          p.xz=swirl*p.xz;
+          offset.xz=swirl*offset.xz;
+          n.xz=swirl*n.xz;
+          p.y+=2.15*cos(phase+2.16*t+p.x*4.)+1.6*sin(1.2*t-p.z*3.);
+        #else
+          float drop=clamp((36.-p.y)/31.,0.,1.);
+          float pulse=sin(t*1.57+phase+rise*.62);
+          p.xz*=1.+.102*pulse;
+          p.y+=2.1*pulse-.81*sin(t*3.14+phase);
+          p.xz+=drop*vec2(.19*sin(.15*p.y+2.05*t),.123*cos(.23*p.y-1.7*t));
+        #endif
+        mat3 basis=mat3(instanceMatrix);
+        vec3 scale2=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
+        tissueNormal=basis*(n/scale2);
+        pos=(instanceMatrix*vec4(p+offset,1.)).xyz;
+        vec4 mvPosition=viewMatrix*vec4(pos,1.);
+        gl_Position=projectionMatrix*mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader:
+      grain +
+      `
+      #include <fog_pars_fragment>
+      uniform vec3 tint;
+      uniform float t, strength;
+      varying vec3 pos,tissueColor,tissueNormal;
+      varying vec2 grainUv;
+      varying float reveal, phase, mineral;
+      #if IN_AIR
+        uniform sampler2D field;
+        uniform vec3 lo,span;
+      #endif
+      void main() {
+        vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
+        vec3 eye=normalize(cameraPosition-pos);
+        if(mineral<.5 && dot(tissueNormal,tissueNormal)>.000001) {
+          vec3 fibreNormal=normalize(tissueNormal);
+          n=normalize(mix(n,faceforward(fibreNormal,-eye,fibreNormal),.76));
+        }
+        float rim=pow(1.-min(1.,abs(dot(n,eye))),2.);
+        vec2 g=grainUv*vec2(13.,6.)+phase;
+        float screenScale=length(fwidth(g));
+        float detail=1.-smoothstep(.16,1.21,screenScale);
+        ${dissolve}
+        #if IN_AIR
+          vec2 st=(pos.xz-lo.xz)/span.xz;
+          if(any(lessThan(st,vec2(0.)))||any(greaterThan(st,vec2(1.))))discard;
+          float density=texture2D(field,st).r;
+          float closeFade=smoothstep(6.,22.,length(cameraPosition-pos));
+          if(threshold>=smoothstep(.1,.35,density)*closeFade)discard;
+        #endif
+        float layer=noise2(g*.57);
+        float flake=noise2(g*vec2(2.1,1.2)+layer);
+        float fibre=noise2(g*vec2(3.1,.68)-flake*.13);
+        float pore=mix(.5,noise2(g*9.3),detail);
+        float crust=.34+.45*layer+.35*flake+.28*pore;
+        float band=mix(.45,fibre,detail);
+        float wet=pow(max(0.,dot(reflect(-eye,n),normalize(vec3(.26,.76,.41)))),29.);
+        float light=.24+.72*max(0.,n.y)+.29*abs(n.z);
+        float pulse=.78+.22*sin(t*2.12+phase+grainUv.y*7.);
+        float cut=tissueColor.z*(.3+band*.88)*pulse;
+        float lacquer=tissueColor.x;
+        #ifdef RESIN
+          float bubbles=1.-smoothstep(.07,.26,length(fract(g*.89)-.5));
+          cut+=detail*bubbles*smoothstep(.45,.72,flake)*lacquer*1.04;
+          cut+=rim*.13*lacquer;
+          lacquer*=.63+.6*layer;
+        #elif defined(SLICK)
+          cut*=1.37;
+          wet+=pow(.5+.5*sin(7.2*reflect(-eye,n).y+1.37),15.)*.5;
+        #elif defined(CINDER)
+          cut*=1.16+.68*sin(t*4.+pos.y);
+        #endif
+        vec3 pearl=mix(vec3(.15,.33,.3),vec3(.79,.66,.42),pore*flake);
+        vec3 body=vec3(.009,.016,.021)+tint*lacquer*.19+pearl*tissueColor.y*.52;
+        vec3 c=body*light*crust*crust+tint*cut*crust*.72;
+        c+=vec3(.59,.8,.76)*(.44*wet+.077*rim)*crust;
+        if(mineral>.5) {
+          // Match the emerald cleavages on the articulated hosts. The same
+          // density and reveal test above clips even the brightest summit.
+          float h=clamp(grainUv.y,0.,1.);
+          float silk=mix(.5,noise2(grainUv*vec2(42.,4.)),detail);
+          vec3 ray=reflect(-eye,n);
+          float sky=smoothstep(.27,.86,ray.y);
+          float slit=smoothstep(.73,.89,dot(ray,normalize(vec3(-.64,.68,.31))));
+          float sheen=smoothstep(.16,.92,h);
+          c=tissueColor*(.52+.44*layer+.51*silk)*light;
+          c+=sheen*vec3(.009,.093,.069)*(.23+.73*band);
+          c+=sheen*vec3(.16,.34,.33)*(rim*.61+sky*(.08+.31*silk));
+          c+=vec3(.46,.57,.53)*slit*(.12+.88*smoothstep(.45,.93,h))*(.6+.69*silk);
+          c+=tint*(1.-sheen)*.04*pulse;
+        }
+        c*=.46+.54*smoothstep(0.,7.,pos.y);
+        gl_FragColor=vec4(mix(vec3(.012,.045,.057)+c*.08,c,strength),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+  });
+  const mesh = new T.InstancedMesh(geo, material, capacity);
+  mesh.name = 'tissue-' + row.id;
+  mesh.frustumCulled = false;
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  mesh.count = 0;
+  const pose = new T.Object3D();
+  return {
+    mesh,
+    place(
+      x: number,
+      y: number,
+      z: number,
+      rx: number,
+      h: number,
+      rz: number,
+      angle: number,
+      light: number,
+      phase: number,
+    ) {
+      pose.position.set(x, y, z);
+      pose.scale.set(rx, h, rz);
+      pose.rotation.y = angle;
+      pose.updateMatrix();
+      mesh.setMatrixAt(mesh.count, pose.matrix);
+      motion.setXY(mesh.count++, light, phase);
+    },
+    flush() {
+      mesh.visible = mesh.count > 0;
+      if (!mesh.visible) return;
+      for (const a of [motion, mesh.instanceMatrix]) {
+        a.clearUpdateRanges();
+        a.addUpdateRange(0, mesh.count * a.itemSize);
+        a.needsUpdate = true;
+      }
+    },
+  };
+}
 // Sample the same moving lobes used by the Host. A ray inside the local box
 // integrates density along its length, including when the camera is in fog.
-function cloud(row: Species) {
+function cloud(row: Species, grade: MasterGrade) {
   const w = 72,
     h = 48,
     data = new Uint8Array(w * h);
@@ -32,11 +231,18 @@ function cloud(row: Species) {
     lo: { value: new T.Vector3() },
     span: { value: new T.Vector3() },
   };
+  const body = tissue(row, grade, u, u);
   const material = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     uniforms: u,
-    vertexShader: vertex,
+    defines: { [row.id.toUpperCase()]: 1 },
+    vertexShader: `
+      varying vec3 pos;
+      void main(){
+        pos=(modelMatrix*vec4(position,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
+      }`,
     fragmentShader:
       grain +
       `
@@ -51,38 +257,58 @@ function cloud(row: Species) {
       float start=max(0.,max(nearP.x,max(nearP.y,nearP.z)));
       float end=min(farP.x,min(farP.y,farP.z));
       if(end<=start)discard;
-      float stepLen=(end-start)/20.;
+      float stepLen=(end-start)/18.;
       float dist=start+stepLen*hash(floor(gl_FragCoord.xy));
       float alpha=0.;
       vec3 rgb=vec3(0.);
-      for(int i=0;i<20;i++){
+      for(int i=0;i<18;i++){
         vec3 p=cameraPosition+dist*d;
         vec3 q=(p-lo)/span;
         float density=texture2D(field,q.xz).r;
         if(density>.018){
-          vec2 uv=p.xz*.092+vec2(.028,-.053)*p.y;
-          float fold=noise2(uv+vec2(.12*t,-t*.21))+.53*noise2(uv*2.71+t*.32);
-          float fibre=noise2(uv*6.1+vec2(fold*2.,t*.69));
-          float middle=.395+.13*sin(t+uv.y*1.63)+fold*.08;
-          float profile=1.-smoothstep(.05,.5,abs(q.y-middle)+.22*(.65-density));
-          float smoke=profile*sqrt(density)*smoothstep(.23,1.2,fold+.31*fibre);
-          float opacity=(1.-exp(-smoke*stepLen*.098))*(1.-alpha);
-          rgb+=opacity*(vec3(.018,.021,.026)+tint*(.019+.16*fold+1.22*pow(fibre,6.))*(.34+q.y));
+          vec2 wind=p.xz*.092;
+          float profile;
+          #ifdef BRUME
+            wind+=vec2(sin(p.y*.23+t*.81),cos(p.y*.15-t*.53))*.61;
+            profile=.52+.11*sin(p.x*.13+t);
+          #elif defined(CINDER)
+            wind+=vec2(.24*t,-.31*t)+vec2(sin(p.y*.26),cos(p.y*.24))*.86;
+            profile=.38+.19*noise2(wind+t*.28);
+          #else
+            wind+=vec2(.09*t,-.08*t)+.29*sin(p.y*.17+t*.86+wind.y);
+            profile=.48+.2*density-.12*sin(1.57*t);
+          #endif
+          float fold=noise2(wind+.12*t)+.48*noise2(wind*2.1+vec2(-p.y*.18,.31*t));
+          float fleck=noise2(wind*4.+vec2(fold+t*.27,p.y*.13));
+          float plume=1.-smoothstep(.07,.54,abs(q.y-profile)+.16*(.6-density));
+          float low=.4*(1.-smoothstep(.04,.24,q.y));
+          float edge=smoothstep(0.,.13,q.y)*(1.-smoothstep(.89,1.,q.y));
+          float smoke=(plume+low)*edge*sqrt(density)*smoothstep(.14,1.26,fold+.26*fleck);
+          float opacity=(1.-exp(-smoke*stepLen*.064))*(1.-alpha);
+          vec3 body=vec3(.012,.021,.026)+tint*(.044+.18*fold+.61*pow(fleck,6.))*(.34+q.y);
+          rgb+=opacity*body;
           alpha+=opacity;
         }
         dist+=stepLen;
       }
       if(alpha<.008)discard;
-      gl_FragColor=vec4(rgb/alpha,alpha*strength);
+      #ifdef VEIL
+        float ratio=.43+.57*(1.-smoothstep(0.,23.,start));
+      #else
+        float ratio=.78;
+      #endif
+      gl_FragColor=vec4(rgb/alpha,alpha*strength*ratio);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
   });
   const mesh = new T.Mesh(new T.BoxGeometry(1, 1, 1), material);
   mesh.name = 'mist-' + row.id;
+  mesh.userData.densityEnvelope = true;
   const p = { x: 0, y: 0 };
   return {
     mesh,
+    tissue: body.mesh,
     texture,
     update(
       frame: Readonly<VolumePresenceFrame>,
@@ -112,339 +338,262 @@ function cloud(row: Species) {
           data[k] = d > 0 ? Math.round(255 * d * coverage(context.visibilityAt(p))) : 0;
           if (data[k]) visible = true;
         }
-      texture.needsUpdate = true;
       mesh.visible = visible;
+      if (!visible) return;
+      texture.needsUpdate = true;
+
+      // Veil forms a single bell around the moving centre of its three
+      // overlapping lobes. The mantle follows expansion of the live field.
+      body.mesh.count = 0;
+      if (row.id === 'Veil') {
+        let x = 0,
+          z = 0,
+          rx = 0,
+          rz = 0;
+        const n = frame.partCount;
+        for (let i = 0; i < n; i++) {
+          const a = frame.parts[i]!;
+          x += a.cx;
+          z += a.cy;
+          rx += a.rx;
+          rz += a.ry;
+        }
+        body.place(x / n, 4, z / n, rx / n, 1, rz / n, 0, 1, 0);
+      } else {
+        for (let i = 0; i < frame.partCount; i++) {
+          const a = frame.parts[i]!;
+          const phase = i * 2.61;
+          if (row.id === 'Brume') {
+            const across = r.h > r.w;
+            const dir = (across ? -Math.PI / 2 : 0) + (i % 2) * Math.PI;
+            body.place(a.cx, 4, a.cy, across ? a.ry : a.rx, 1, across ? a.rx : a.ry, dir, 1, phase);
+          } else {
+            body.place(a.cx, 4, a.cy, a.rx, 1, a.ry, -a.angle, 1, phase);
+          }
+        }
+      }
+      body.flush();
     },
   };
 }
-
-// Adjacent cells share world-space displacement. Only the exposed edges
-// contract into the ground. Removing a nucleus opens the actual cleared lane.
-function mat(row: Species) {
+// Shared boundaries use the same world-space displacement. Only exposed
+// margins recede, so a destroyed nucleus leaves an actual break in the film.
+function mat(row: Species, grade: MasterGrade) {
   const u = pigment(row);
-  const geo = new T.PlaneGeometry(32, 32, 28, 28).rotateX(-Math.PI / 2);
-  const border = new T.InstancedBufferAttribute(new Float32Array(25 * 4), 4);
+  const body = tissue(row, grade, u);
+  const geo = new T.PlaneGeometry(32, 32, 24, 24).rotateX(-Math.PI / 2);
+  const border = new T.InstancedBufferAttribute(new Float32Array(MAX_TILES * 4), 4);
+  const diagonal = new T.InstancedBufferAttribute(new Float32Array(MAX_TILES * 4), 4);
+  const transmission = new T.InstancedBufferAttribute(new Float32Array(MAX_TILES), 1);
   geo.setAttribute('border', border);
-  const light = new T.InstancedBufferAttribute(new Float32Array(25), 1);
-  geo.setAttribute('transmission', light);
+  geo.setAttribute('diagonal', diagonal);
+  geo.setAttribute('transmission', transmission);
   const material = new T.ShaderMaterial({
     uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...u },
     fog: true,
     side: T.DoubleSide,
-    defines: { RESIN: Number(row.id === 'Resin'), MOSS: Number(row.id === 'Moss') },
+    defines: { [row.id.toUpperCase()]: 1 },
     vertexShader:
       grain +
       `
-     #include <fog_pars_vertex>
-     attribute vec4 border;
-     attribute float transmission;
-     uniform float t,strength;
-     varying vec3 pos;
-     varying float wet, reveal;
-     void main(){
-       reveal=transmission;
-       pos=(instanceMatrix*vec4(position,1.)).xyz;
-       vec4 b=vec4(position.xz,-position.xz)+16.+border*32.;
-       float rim=min(min(b.x,b.y),min(b.z,b.w));
-       vec2 flow=pos.xz*.086;
-       float clump=noise2(flow+vec2(.19*t,.32*sin(t+flow.x)));
-       float rope=noise2(flow*2.43+clump+.24*t);
-       float crease=max(0.,11.-min(b.x,b.z))*max(0.,11.-min(b.y,b.w));
-       wet=smoothstep(.0,8.,rim+rope*5.5-2.-crease*.065);
-       pos.xz+=vec2(clump-.5,rope-.5)*(1.-wet)*2.;
-       pos.y=.14+wet*strength*(.96+clump*1.89+rope*1.56);
-       #if RESIN
-         pos.y+=wet*strength*pow(clump,3.)*8.;
-       #elif MOSS
-         pos.y+=wet*strength*rope*2.8;
-       #else
-         pos.y*=.66;
-       #endif
-       vec4 mvPosition=viewMatrix*vec4(pos,1.);
-       gl_Position=projectionMatrix*mvPosition;
-       #include <fog_vertex>
-     }`,
+      #include <fog_pars_vertex>
+      attribute vec4 border, diagonal;
+      attribute float transmission;
+      uniform float t,strength;
+      varying vec3 pos;
+      varying float wet,reveal;
+      void main(){
+        reveal=transmission;
+        pos=(instanceMatrix*vec4(position,1.)).xyz;
+        // Distance to the nearest missing neighbour, including inside
+        // corners. The edge vertices of adjacent tiles get identical heights.
+        vec4 edge=vec4(position.xz,-position.xz)+16.;
+        vec4 b=edge+border*32.;
+        float rim=min(min(b.x,b.y),min(b.z,b.w));
+        vec4 corner=sqrt(edge.xzxz*edge.xzxz+edge.yyww*edge.yyww)+diagonal*32.;
+        rim=min(rim,min(min(corner.x,corner.y),min(corner.z,corner.w)));
+        // Round exposed convex corners without detaching the shared edge.
+        vec2 nearest=min(b.xy,b.zw);
+        rim=min(rim,9.6-length(max(9.6-nearest,0.)));
+        vec2 flow=pos.xz*.1;
+        float clump=noise2(flow+.19*sin(t+flow.x));
+        float rope=noise2(flow*2.43+clump+.14*t);
+        float lobe=noise2(flow*1.63+clump);
+        wet=smoothstep(0.,6.8,rim+rope*3.9+lobe*4.2-4.3)*smoothstep(0.,2.4,rim);
+        #ifdef RESIN
+          float h=.64+pow(clump,2.)*2.76+.67*rope;
+        #elif defined(MOSS)
+          float h=.86+.9*clump+rope*2.1;
+        #else
+          float h=.58+.43*clump+rope*.81;
+        #endif
+        pos.y=.064+strength*h*wet*wet;
+        vec4 mvPosition=viewMatrix*vec4(pos,1.);
+        gl_Position=projectionMatrix*mvPosition;
+        #include <fog_vertex>
+      }`,
     fragmentShader:
       grain +
       `
-     #include <fog_pars_fragment>
-     uniform vec3 tint;
-     uniform float t,strength;
-     varying vec3 pos;
-     varying float wet, reveal;
-     void main(){
-       ${dissolve}
-       vec2 uv=pos.xz*.104;
-       float drift=noise2(uv*.83+t*.23);
-       uv+=.6*vec2(drift,noise2(uv-.14*t));
-       float fleck=noise2(uv*23.);
-       if(wet<.07+.105*fleck)discard;
-       float fold=noise2(uv-vec2(.24,.17)*t)+.43*noise2(uv*2.85+.14*t);
-       float grainy=noise2(uv*9.+fold);
-       float vein=1.-smoothstep(.004,.037,abs(fold+.09*grainy-.68));
-       float strands=noise2(uv*vec2(15.,2.3)+fold*4.);
-       float grainMix=.25*fleck+.48*grainy+.42*strands;
-       float tide=.56+.42*sin(fold*21.+t*1.85);
-       vec3 eye=normalize(cameraPosition-pos);
-       vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
-       n=normalize(n+vec3(dFdx(grainMix),0.,dFdy(grainMix))*.91);
-       float spec=pow(abs(dot(reflect(-eye,n),normalize(vec3(.42,.72,-.37)))),24.);
-       float sheen=pow(1.-abs(dot(n,eye)),3.);
-       vec3 c=tint*(.007+.095*tide*fold+.52*vein*(.08+grainy)+.023*sheen)*wet;
-       c*=.08+1.46*grainMix*grainMix;
-       c+=vec3(.036,.069,.047)*pow(strands,4.);
-       c+=vec3(.42,.77,.63)*(.48*spec+.054*sheen)*(.1+grainy)*grainMix;
-       c+=tint*(1.-wet)*.23*grainy*grainy;
-       gl_FragColor=vec4(mix(vec3(.016,.065,.083),c,strength),1.);
-       #include <tonemapping_fragment>
-       #include <colorspace_fragment>
-       #include <fog_fragment>
-     }`,
+      #include <fog_pars_fragment>
+      uniform vec3 tint;
+      uniform float t,strength;
+      varying vec3 pos;
+      varying float wet,reveal;
+      void main(){
+        vec3 eye=normalize(cameraPosition-pos);
+        vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
+        float atDistance=smoothstep(.4,3.9,length(fwidth(pos.xz)));
+        ${dissolve}
+        vec2 flow=pos.xz*.134;
+        float bulge=noise2(flow*.76+t*.093);
+        vec2 uv=flow+.61*vec2(bulge,noise2(flow*.71-.11*t));
+        float fleck=noise2(uv*17.);
+        if(wet<.031+.147*fleck)discard;
+        float scar=noise2(uv*1.61+bulge);
+        float grainMix=mix(noise2(uv*7.1+scar),.5,atDistance);
+        float strands=noise2(uv*vec2(12.,1.6)+bulge*3.);
+        float split=1.-smoothstep(.002,.054,abs(scar+grainMix*.082-.55));
+        float glint=pow(abs(dot(reflect(-eye,n),normalize(vec3(.39,.62,-.42)))),22.);
+        float sheen=pow(1.-min(1.,abs(dot(n,eye))),3.);
+        float tide=.6+.37*sin(bulge*14.+t*1.25);
+        vec3 c=vec3(.009,.015,.018);
+        #ifdef RESIN
+          float meniscus=1.-smoothstep(.013,.11,abs(scar-.68));
+          c+=tint*(.13*bulge+.12*scar*scar+tide*(.14*split+.27*meniscus));
+          glint+=.26*meniscus*grainMix;
+        #elif defined(MOSS)
+          float curl=.5+.5*sin(scar*27.+grainMix*1.5+t*.37);
+          c+=tint*(.032+.11*strands+.12*pow(curl,4.)+.08*tide*split);
+          glint*=.37;
+        #else
+          float cut=1.-smoothstep(.01,.06,abs(strands-.48));
+          c+=tint*(.025+.057*scar+.34*split+.15*cut*tide);
+          glint+=.095*pow(.5+.5*sin(12.*reflect(-eye,n).y+bulge*5.),3.);
+        #endif
+        c*=.084+.62*grainMix*grainMix+.134*fleck;
+        c+=vec3(.38,.61,.64)*(.34*glint+.083*sheen)*(.23+grainMix);
+        c=mix(c*.48+tint*.083*split,c,wet);
+        c+=tint*.12*(1.-smoothstep(.04,.43,wet))*(.36+.64*strands);
+        gl_FragColor=vec4(mix(vec3(.016,.042,.051)+c*.14,c,strength),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
   });
-  const mesh = new T.InstancedMesh(geo, material, 25);
+  const mesh = new T.InstancedMesh(geo, material, MAX_TILES);
   mesh.name = 'paint-' + row.id;
   mesh.frustumCulled = false;
   const mx = new T.Matrix4();
   return {
     mesh,
-    update(tiles: (Position & { light: number })[], time: number, held: boolean) {
+    tissue: body.mesh,
+    update(tiles: Position[], context: RiftDevRuntimeContext, time: number, held: boolean) {
       u.t.value = time;
       u.strength.value = held ? 0.2 : 1;
-      mesh.count = 0;
-      for (const { x, y, light: amount } of tiles) {
-        light.setX(mesh.count, amount);
-        const has = (dx: number, dz: number) => Number(tiles.some((p) => p.x === x + dx && p.y === y + dz));
-        border.setXYZW(mesh.count, has(-32, 0), has(0, -32), has(32, 0), has(0, 32));
+      mesh.count = body.mesh.count = 0;
+      for (const tile of tiles) {
+        const amount = coverage(context.visibilityAt(tile));
+        if (!amount) continue;
+        const { x, y } = tile;
+        let west = 0,
+          north = 0,
+          east = 0,
+          south = 0;
+        let nw = 0,
+          ne = 0,
+          sw = 0,
+          se = 0;
+        for (const neighbor of tiles) {
+          if (neighbor.y === y) {
+            if (neighbor.x === x - 32) west = 1;
+            if (neighbor.x === x + 32) east = 1;
+          } else if (neighbor.x === x) {
+            if (neighbor.y === y - 32) north = 1;
+            if (neighbor.y === y + 32) south = 1;
+          } else if (neighbor.x === x - 32) {
+            if (neighbor.y === y - 32) nw = 1;
+            if (neighbor.y === y + 32) sw = 1;
+          } else if (neighbor.x === x + 32) {
+            if (neighbor.y === y - 32) ne = 1;
+            if (neighbor.y === y + 32) se = 1;
+          }
+        }
+        transmission.setX(mesh.count, amount);
+        border.setXYZW(mesh.count, west, north, east, south);
+        diagonal.setXYZW(mesh.count, nw, ne, sw, se);
         mesh.setMatrixAt(mesh.count++, mx.makeTranslation(x, 0, y));
+
+        // Alternate low, sparse stretches with taller tufts along the flow.
+        // Sample only world space so a destroyed neighbour never moves a root.
+        const seed = x * 771 + y;
+        const roll = dustHash(seed) * Math.PI * 2;
+        const band = Math.sin(x * 0.058 + y * 0.037 + 1.1 * Math.cos(y * 0.065));
+        const vigour = 0.48 + 0.24 * band + 0.28 * dustHash(seed + 63);
+        const count = Math.round(3 + (GROWTHS - 3) * vigour);
+        for (let i = 0; i < count; i++) {
+          const key = seed + i * 7;
+          const a = roll + i * 2.4 + dustHash(key + 5) * 0.72;
+          const reach = i === 0 ? 0.7 + dustHash(key + 1) * 6.1 : 5.1 + dustHash(key + 1) * 5.8;
+          const px = x + Math.cos(a) * reach,
+            pz = y + Math.sin(a) * reach;
+          const turn = dustHash(key + 2) * 6.283;
+          const az =
+            row.id === 'Slick' ? -0.41 + 0.52 * Math.sin(px * 0.039 + pz * 0.052) + turn * 0.076 : turn;
+          const size = i === 0 ? 0.58 + vigour * 0.68 : 0.25 + vigour * 0.25;
+          const width = Math.min((16 - reach) / 8.8, size + dustHash(key + 3) * 0.34);
+          const h = (held ? 0.28 : 1) * width * (0.4 + vigour * 0.44 + dustHash(key + 4) * 0.46);
+          const phase = px * 0.13 + pz * 0.094 + turn * 0.18;
+          body.place(px, 0, pz, width, h, width, az, amount, phase);
+        }
       }
-      mesh.visible = !!mesh.count;
-      mesh.instanceMatrix.needsUpdate = border.needsUpdate = light.needsUpdate = true;
+      mesh.visible = mesh.count > 0;
+      mesh.instanceMatrix.needsUpdate =
+        border.needsUpdate =
+        diagonal.needsUpdate =
+        transmission.needsUpdate =
+          true;
+      body.flush();
     },
   };
 }
 
 export class Colonies {
-  private mats = new Map<string, ReturnType<typeof mat>>();
-  private clouds = new Map<string, ReturnType<typeof cloud>>();
-  private buds = new T.InstancedMesh(
-    new T.IcosahedronGeometry(1, 2),
-    weather(new T.MeshStandardMaterial({ roughness: 0.22, metalness: 0.34 }), false),
-    4096,
-  );
-  private stalks = new T.InstancedMesh(
-    needle(),
-    weather(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.28 }), false),
-    32768,
-  );
-  private glow = new T.InstancedMesh(new T.OctahedronGeometry(), new T.MeshBasicMaterial(), 4096);
-  private model = new T.Object3D();
-  private color = new T.Color();
+  private readonly mats = new Map<string, ReturnType<typeof mat>>();
+  private readonly clouds = new Map<string, ReturnType<typeof cloud>>();
   constructor(
     scene: T.Scene,
-    private context: RiftDevRuntimeContext,
-    private family: CrystalPopulation,
+    private readonly context: RiftDevRuntimeContext,
+    family: CrystalPopulation,
+    grade: MasterGrade = 'medium',
   ) {
     for (const [id, row] of Object.entries(family)) {
       if (row.kind === 'paint') {
-        const m = mat(row);
+        const m = mat(row, grade);
         this.mats.set(id, m);
-        scene.add(m.mesh);
-      }
-      if (row.kind === 'volume') {
-        const m = cloud(row);
+        scene.add(m.mesh, m.tissue);
+      } else if (row.kind === 'volume') {
+        const m = cloud(row, grade);
         this.clouds.set(id, m);
-        scene.add(m.mesh);
+        scene.add(m.mesh, m.tissue);
       }
-    }
-    for (const batch of [this.buds, this.stalks, this.glow]) {
-      batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
-      batch.setColorAt(0, this.color);
-      batch.instanceColor!.setUsage(T.DynamicDrawUsage);
-      batch.frustumCulled = false;
-      batch.count = 0;
-      scene.add(batch);
     }
   }
   dispose() {
     for (const m of this.clouds.values()) m.texture.dispose();
   }
-  private place(
-    batch: T.InstancedMesh,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    lean: number,
-    az: number,
-    color: number,
-  ) {
-    const o = this.model;
-    if (batch.count >= batch.instanceMatrix.count) return;
-    o.position.set(x, y, z);
-    o.scale.set(w, h, w);
-    o.rotation.set(0, az, lean, 'YXZ');
-    o.updateMatrix();
-    batch.setMatrixAt(batch.count, o.matrix);
-    batch.setColorAt(batch.count++, this.color.set(color));
-  }
   update(frame: RiftPresentationView, time: number) {
-    for (const m of [...this.mats.values(), ...this.clouds.values()]) m.mesh.visible = false;
-    this.buds.count = this.stalks.count = this.glow.count = 0;
-    const { hosts, range } = this.context.crystal!,
-      p = frame.player.position;
+    for (const m of this.mats.values()) m.mesh.visible = m.tissue.visible = false;
+    for (const m of this.clouds.values()) m.mesh.visible = m.tissue.visible = false;
+    const { hosts, range } = this.context.crystal!;
+    const p = frame.player.position;
     for (const host of hosts.getSubjects()) {
-      const id = host.id,
-        row = this.family[id]!;
+      const id = host.id;
       if (Math.hypot(host.position.x - p.x, host.position.y - p.y) > range() + 224) continue;
       const held = !!hosts.getToolVisualControl(id);
-      const color = held ? 0x4684a9 : parseInt(row.crystal, 16);
       const volume = hosts.getVolumePresenceFrame(id);
-      if (volume?.hasPresence) {
-        this.clouds.get(id)!.update(volume, p, this.context, time, held);
-        const r = volume.rect,
-          rand = randomStream(875);
-        for (let i = 0; i < 270; i++) {
-          const x = r.x + rand() * r.w,
-            z = r.y + rand() * r.h,
-            f = rand(),
-            spin = rand() * 6.28;
-          const density = sampleVolumeDensity(volume, x, z);
-          if (density < 0.12) continue;
-          const light = coverage(this.context.visibilityAt({ x, y: z }));
-          if (!light) continue;
-          const y = 6 + f * 27 + 4 * Math.sin(time + spin);
-          this.place(
-            this.glow,
-            x,
-            y,
-            z,
-            (0.07 + density * 0.22) * light,
-            density * (row.id === 'Brume' ? 4 : 1.48),
-            time + spin,
-            spin,
-            color,
-          );
-        }
-        for (let i = 0; i < volume.partCount; i++) {
-          const a = volume.parts[i]!;
-          if (sampleVolumeDensity(volume, a.cx, a.cy) < volume.dangerThreshold) continue;
-          const fade =
-            coverage(this.context.visibilityAt({ x: a.cx, y: a.cy })) *
-            T.MathUtils.smoothstep(Math.hypot(a.cx - p.x, a.cy - p.y), 9, 33);
-          if (fade < 0.03) continue;
-          for (let j = 0; j < 9; j++) {
-            const spin = time * 0.42 + j * 2.4 + i;
-            this.place(
-              this.stalks,
-              a.cx + Math.cos(spin) * 2,
-              21 + 3 * Math.sin(time + i) + j * 0.42,
-              a.cy + Math.sin(spin) * 2,
-              0.97 * fade,
-              (4.3 + j * 0.4) * fade,
-              spin * 1.5,
-              spin,
-              color,
-            );
-          }
-        }
-      } else if (row.kind === 'paint') {
-        const tiles = hosts
-          .getColonyTiles(id)
-          .map((q) => ({ ...q, light: coverage(this.context.visibilityAt(q)) }))
-          .filter((q) => q.light > 0);
-        this.mats.get(id)!.update(tiles, time, held);
-        for (const q of tiles) {
-          const rand = randomStream(q.x * 771 + q.y);
-          const moss = row.id === 'Moss',
-            resin = row.id === 'Resin';
-          for (let i = 0; i < (moss ? 68 : 28); i++) {
-            const x = q.x + rand() * 30 - 15,
-              z = q.y + rand() * 30 - 15;
-            const spin = rand() * 6.28;
-            const wriggle = Math.sin(time * 1.31 + x * 0.17 + z * 0.073);
-            const size = q.light * (held ? 0.43 : 1) * (0.53 + Math.pow(rand(), 1.62) * 1.57);
-            if (resin && i % 3 !== 0) {
-              this.place(
-                this.buds,
-                x,
-                4,
-                z,
-                1.62 * size,
-                (2.55 + wriggle) * size,
-                0.4 * wriggle,
-                spin,
-                i % 2 ? 0x985328 : 0x632d1a,
-              );
-            } else {
-              const lean = 0.46 * wriggle + (moss ? 0.27 : 0.61);
-              const length = size * (moss ? 5.6 : 8.5);
-              if (!resin && i % 3) {
-                // Strand follows a travelling bend. Its luminous tip uses the same
-                // last segment as the dark stem, even during a contraction.
-                let px = x,
-                  py = 1,
-                  pz = z;
-                for (let l = 0; l < 5; l++) {
-                  const dir = spin + Math.sin(time * 0.92 + l * 0.72 + spin) * 0.75;
-                  const bend = lean + Math.cos(l * 0.73 + time * 1.45 + spin) * 0.57;
-                  const seg = length / 5;
-                  this.place(
-                    this.stalks,
-                    px,
-                    py,
-                    pz,
-                    (moss ? 0.45 : 0.64) * (1 - l * 0.138),
-                    seg * 1.63,
-                    bend,
-                    dir,
-                    i % 2 ? 0x3b2a24 : color,
-                  );
-                  px -= seg * Math.sin(bend) * Math.cos(dir);
-                  py += seg * Math.cos(bend);
-                  pz += seg * Math.sin(bend) * Math.sin(dir);
-                }
-                if (i % 5 === 1)
-                  this.place(this.glow, px, py, pz, 0.29 * size, 0.46 * size, lean, spin, color);
-                continue;
-              }
-              this.place(
-                this.stalks,
-                x,
-                1,
-                z,
-                moss ? 0.46 : 0.94,
-                length,
-                lean,
-                spin,
-                i % 4 ? color : 0x371e19,
-              );
-              if (i % 4) continue;
-              const d = -length * Math.sin(lean);
-              this.place(
-                this.glow,
-                x + d * Math.cos(spin),
-                1 + length * Math.cos(lean),
-                z - d * Math.sin(spin),
-                moss ? 0.36 : 0.32,
-                moss ? 0.56 : 1.12,
-                lean,
-                spin,
-                color,
-              );
-            }
-          }
-        }
-      }
-    }
-    // Upload only the visible fragments of the colonies.
-    for (const m of [this.buds, this.stalks, this.glow]) {
-      if (!m.count) continue;
-      for (const attr of [m.instanceMatrix, m.instanceColor!]) {
-        attr.clearUpdateRanges();
-        attr.addUpdateRange(0, attr.itemSize * m.count);
-        attr.needsUpdate = true;
-      }
+      if (volume?.hasPresence) this.clouds.get(id)?.update(volume, p, this.context, time, held);
+      else this.mats.get(id)?.update(hosts.getColonyTiles(id), this.context, time, held);
     }
   }
 }

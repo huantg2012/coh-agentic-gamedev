@@ -1,0 +1,14 @@
+{
+  "model": "hands/left",
+  "stage": "animation",
+  "title": "左手套 · 提梁握姿 · 运转动画",
+  "note": "检查指缝与灯柄的距离。按图下方标注的预览时刻对同一模型采样，动作节奏以正式交互为准。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "左手套 · 提梁握姿 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:26.644Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "ford/steps",
+  "stage": "surface",
+  "title": "沉没的石板路 · 材质与纹理",
+  "note": "只让石块的上沿露出浅水。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "沉没的石板路 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:27.531Z"
+}

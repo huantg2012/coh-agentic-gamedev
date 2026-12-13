@@ -13,12 +13,17 @@ await withRift('low', async (page) => {
       const r = s.devRuntime;
       const p = s.devPresentation.piles[1],
         o = r.scene.getObjectByName(p.id);
-      const glow = o.children.find((i) => i.isGroup).children.find((i) => i.isSprite);
+      const seam = o.children.find((i) => i.userData.gear === 'fibre-seam');
+      const resin = seam.children.find((i) => i.isMesh);
+      // This is the actual screen-door coverage uniform used by the amber
+      // seam. There is no always-visible flare attached to a search node.
+      const reveal = r.renderer.properties.get(resin.material).uniforms?.reveal;
+      if (!reveal && o.visible) throw Error('Missing search-site reveal uniform');
       return {
         x: s.player.getPosition().x,
         visibility: p.visibility,
         visible: o.visible,
-        glow: glow.material.opacity,
+        coverage: reveal?.value ?? null,
         pressure: r.context.crystal.pressure(),
         range: r.context.crystal.range(),
       };
@@ -46,8 +51,8 @@ await withRift('low', async (page) => {
   const lit = await at('w', 147);
   console.log({ first, hidden, dim, lit });
   assert.equal(hidden.visibility, 0);
-  assert(!hidden.visible && hidden.glow === 0);
-  assert(dim.visible && dim.glow > 0 && dim.glow < lit.glow);
+  assert(!hidden.visible && hidden.coverage === 0);
+  assert(dim.visible && dim.coverage > 0 && dim.coverage < lit.coverage);
   assert(lit.visible && lit.visibility > dim.visibility);
   await page.waitForTimeout(500);
   await capture('low');
@@ -58,8 +63,7 @@ await withRift('low', async (page) => {
   await capture('high');
   console.log({ sick });
   await page.reload();
-  await page.waitForFunction(() => window.__game?.scene.isActive('MainMenuScene'));
-  await page.waitForTimeout(450);
+  await page.locator('.joint-action:enabled').first().waitFor();
   await page.keyboard.press('Enter', { delay: 75 });
   await page.waitForFunction(
     () =>
@@ -72,7 +76,10 @@ await withRift('low', async (page) => {
   const resumed = await sample();
   console.log({ resumed });
   assert(
-    Math.abs(resumed.x - sick.x) < 1 && Math.abs(resumed.pressure - sick.pressure) < 2 && !resumed.visible,
+    Math.abs(resumed.x - sick.x) < 1 &&
+      Math.abs(resumed.pressure - sick.pressure) < 2 &&
+      !resumed.visible && resumed.visibility === 0 &&
+      (resumed.coverage === null || resumed.coverage === 0),
   );
 
   // Walk close to the first hollow. Find a supported point behind it that

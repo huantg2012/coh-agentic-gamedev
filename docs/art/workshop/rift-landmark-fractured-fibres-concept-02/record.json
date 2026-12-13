@@ -1,0 +1,26 @@
+{
+  "model": "landmark/fractured-fibres",
+  "alsoFor": [
+    "landmark/flake",
+    "landmark/splinter",
+    "landmark/fibre-split",
+    "landmark/fibre-split-spent",
+    "landmark/fibre-flat",
+    "landmark/fibre-flat-spent",
+    "landmark/fibre-bed",
+    "landmark/fibre-rind",
+    "landmark/fibre-seam",
+    "landmark/fibre-spent"
+  ],
+  "stage": "concept",
+  "title": "断纤晶结 · 同向晶化后的断面",
+  "note": "此处的薪柴是两种污染相抵后留在断纤间的残渣。湿纤维受同一方向的拉力拱起，深青晶体穿出，蜜色碎屑嵌在裂口。搜尽后只留暗色残床。三种外形不表示品质。右侧为断口和残床的设想。 本轮按组独立生成的 AI 设定图。细部与分档见对应模型的转台和实景。",
+  "files": [
+    {
+      "file": "fibres.png",
+      "name": "设计稿 · 断纤晶结 · 同向晶化后的断面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T08:20:13.900Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "landmark/fibre-flat",
+  "stage": "animation",
+  "title": "断纤晶结 · 贴地 · 运转动画",
+  "note": "两束压平贴水。拨开绿晶下的断纤才能见到蜜色残渣。按图下方标注的预览时刻对同一模型采样，动作节奏以正式交互为准。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "断纤晶结 · 贴地 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:18.332Z"
+}

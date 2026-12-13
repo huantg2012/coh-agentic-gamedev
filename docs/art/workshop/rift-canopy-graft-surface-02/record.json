@@ -1,0 +1,14 @@
+{
+  "model": "canopy/graft",
+  "stage": "surface",
+  "title": "树脊嵌晶 · 材质与纹理",
+  "note": "只看嵌入树身的晶片。完整位置见垂钩树。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "树脊嵌晶 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:29.952Z"
+}

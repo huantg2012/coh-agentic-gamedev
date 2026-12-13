@@ -1,0 +1,14 @@
+{
+  "model": "forest/absence",
+  "stage": "views",
+  "title": "空间空洞 · 三视图",
+  "note": "观察固定的吞光边缘、浮动冠岩和环绕的断晶。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "空间空洞 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:34.608Z"
+}

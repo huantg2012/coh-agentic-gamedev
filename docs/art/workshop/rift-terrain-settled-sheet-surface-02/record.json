@@ -1,0 +1,14 @@
+{
+  "model": "terrain/settled-sheet",
+  "stage": "surface",
+  "title": "沉积片 · 材质与纹理",
+  "note": "地面样本采用与实景相同的低浮雕高度，保留可通行表面。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "沉积片 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:43.644Z"
+}

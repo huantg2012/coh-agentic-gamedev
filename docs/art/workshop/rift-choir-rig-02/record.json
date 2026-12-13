@@ -1,0 +1,22 @@
+{
+  "model": "Choir",
+  "alsoFor": [
+    "fauna/Choir/low",
+    "fauna/Choir/severe"
+  ],
+  "stage": "rig",
+  "title": "鸣骨祭司 · 中污染 · 骨骼绑定",
+  "note": "观察面骨、骨扇和四组悬垂件的前后关系。骨架包含88 根骨骼，分开控制面壳、骨管、链条与钟舌。",
+  "files": [
+    {
+      "file": "rig.webp",
+      "name": "鸣骨祭司 · 中污染 · 骨骼绑定"
+    },
+    {
+      "file": "rig.glb",
+      "name": "骨骼绑定 · 可旋转模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:53.005Z"
+}

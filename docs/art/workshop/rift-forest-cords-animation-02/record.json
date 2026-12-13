@@ -1,0 +1,14 @@
+{
+  "model": "forest/cords",
+  "stage": "animation",
+  "title": "垂须 · 运转动画",
+  "note": "垂须的着生端随枝干定位。按图下方标注的预览时刻对同一模型采样，动作节奏以正式交互为准。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "垂须 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:37.208Z"
+}

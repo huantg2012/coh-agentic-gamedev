@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { collect, type Exhibit } from './catalog';
+import { collect, findModel, modelKeywords, resolveModelId, type Exhibit } from './catalog';
 import { Studio, modes, type Mode } from './studio';
 import { motionTools } from './workshop-motion';
 import { workflow, verdicts, maxBytes, type Revision } from './workflow';
@@ -20,7 +20,18 @@ const pathFor = (row: Revision, index: number) =>
 async function load(): Promise<Revision[]> {
   const res = await fetch(endpoint, { cache: 'no-store' });
   if (!res.ok) throw Error('无法读取工坊记录');
-  return res.json();
+  const records: Revision[] = await res.json();
+  return records.map((r) => {
+    if (!/^(grove|rift)-.*-01$/.test(r.id)) return r;
+    // The first archive bundled recoloured model renders with some paintings.
+    // Identify those exports at display time. Never rewrite a reviewed record.
+    const old = { ...r, model: resolveModelId(r.model), legacy: true };
+    if (r.stage !== 'concept' || !r.files.some((f) => f.file === 'concept.webp')) return old;
+    old.title = r.files.length === 1 ? '模型分色图 · 技术参考' : '旧设计与模型分色图';
+    old.note = '旧版分色图由模型画面生成，仅用于检查外轮廓。' + r.note.replace('轮廓推演采用分色剪影。', '');
+    old.files = r.files.map((f) => (f.file === 'concept.webp' ? { ...f, name: '模型分色图 · 技术参考' } : f));
+    return old;
+  });
 }
 
 // Archived models own their resources. Catalog entries share materials and must stay alive.
@@ -33,10 +44,24 @@ async function modelFromFile(url: string, base: Exhibit) {
   });
   const { scene, animations } = await new GLTFLoader(manager).loadAsync(target);
 
+  // The production files include three interchangeable inlays. Show exactly
+  // one, including when an archived copy is opened independently of the game.
+  if (/^(?:Bearer|Choir|fauna\/(?:Bearer|Choir)\/)/.test(base.id)) {
+    const grade = base.id.endsWith('/low') ? 'Low' : base.id.endsWith('/severe') ? 'Severe' : 'Medium';
+    for (const tier of ['Low', 'Medium', 'Severe']) {
+      const shell = scene.getObjectByName('Crystal' + tier);
+      if (shell) shell.visible = grade === tier;
+    }
+  }
+  scene.updateMatrixWorld(true);
   const entry: Exhibit = {
     ...base,
     roots: [scene],
-    pitch: undefined,
+    pitch: scene.getObjectByName('ArmL') && scene.getObjectByName('ArmR') ? 1.22 : undefined,
+    yaw: undefined,
+    nearCamera: undefined,
+    previewSeconds: undefined,
+    pivots: undefined,
     motion: { root: scene, clips: animations },
     tick: undefined,
   };
@@ -94,6 +119,110 @@ function imageControls() {
   };
 }
 
+function modelSearch(entries: Exhibit[], choose: (entry: Exhibit) => void) {
+  const input = get<HTMLInputElement>('model-search');
+  const popup = get('model-popup');
+  const list = get('model-results');
+  const catalog = entries.map((entry) => {
+    const { name, id } = entry;
+    return {
+      entry,
+      names: [name, id].map((s) => s.toLowerCase()),
+      text: modelKeywords(entry),
+    };
+  });
+  let matches: Exhibit[] = [];
+  let active = -1;
+
+  function highlight(index: number) {
+    list.children[active]?.setAttribute('aria-selected', 'false');
+    active = index;
+    const option = list.children[index];
+    if (!option) {
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
+    option.setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', option.id);
+    option.scrollIntoView({ block: 'nearest' });
+  }
+  function close() {
+    popup.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    highlight(-1);
+    matches = [];
+  }
+  function commit(index: number) {
+    const entry = matches[index];
+    if (!entry) return;
+    input.blur();
+    choose(entry);
+  }
+  function filter() {
+    const query = input.value.trim().toLowerCase();
+    if (!query) return close();
+    const terms = query.split(/\s+/);
+    // Prefer the model itself over its parts and matches in shared file paths.
+    function rank(names: string[]) {
+      if (names.includes(query)) return 0;
+      if (names.some((name) => name.startsWith(query))) return 1;
+      return names.some((name) => name.includes(query)) ? 2 : 3;
+    }
+    matches = catalog
+      .filter(({ text }) => terms.every((term) => text.includes(term)))
+      .map(({ entry, names }) => ({ entry, rank: rank(names) }))
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ entry }) => entry);
+    list.replaceChildren(
+      ...matches.map((entry, i) => {
+        const option = document.createElement('div');
+        option.id = 'model-match-' + i;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+        const name = document.createElement('span');
+        name.textContent = entry.name;
+        const group = document.createElement('small');
+        group.textContent = entry.group;
+        const id = document.createElement('code');
+        id.textContent = entry.id;
+        option.title = [entry.name, entry.context, entry.source].join(' · ');
+        option.append(name, group, id);
+        option.onmousedown = (event) => event.preventDefault();
+        option.onclick = () => commit(i);
+        return option;
+      }),
+    );
+    get('model-count').textContent = matches.length
+      ? `找到 ${matches.length} 个模型`
+      : '没有找到模型，请换个名称或编号';
+    popup.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    list.scrollTop = 0;
+    highlight(matches.length ? 0 : -1);
+  }
+  input.disabled = false;
+  input.oninput = filter;
+  input.onblur = () => {
+    input.value = '';
+    close();
+  };
+  input.onkeydown = (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      input.blur();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      commit(active);
+    } else if (matches.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      const delta = e.key === 'ArrowDown' ? 1 : -1;
+      highlight((active + delta + matches.length) % matches.length);
+    }
+  };
+  return input;
+}
+
 export async function workshop() {
   document.body.className = 'workshop';
   document.body.innerHTML = template;
@@ -113,8 +242,8 @@ export async function workshop() {
   const motion = motionTools(studio);
   const returnMode = modes.find((m) => m === params.get('mode')) ?? '光照';
   let rows = initial;
-  let model =
-    entries.find((e) => e.id === params.get('model') || e.name === params.get('model')) ?? entries[0]!;
+  const requested = findModel(entries, params.get('model') ?? '');
+  let model = requested ?? entries[0]!;
   let step = 0,
     row: Revision | undefined,
     reference: { row: Revision; index: number } | undefined,
@@ -130,8 +259,7 @@ export async function workshop() {
     clearTimeout(timeout);
     timeout = window.setTimeout(() => (get('status').hidden = true), 3800);
   }
-  if (params.has('model') && ![model.name, model.id].includes(params.get('model')!))
-    notify('未找到该模型，已打开模型库首项。');
+  if (params.has('model') && !requested) notify('未找到该模型，已打开模型库首项。');
   if (errors.length) notify(errors.join(' · '));
   for (const e of entries) subject.add(new Option(e.name + ' · ' + e.group, e.id));
   for (const m of modes) mode.add(new Option(m));
@@ -144,7 +272,15 @@ export async function workshop() {
   let stages: ReturnType<typeof workflow>['sequence'];
   let steps: HTMLButtonElement[];
   function sequence(key?: string | null) {
-    const route = workflow({ id: model.id, group: model.group, animated: !!model.motion }, rows, key);
+    const route = workflow(
+      {
+        id: model.id,
+        group: model.group,
+        animated: !!model.motion || (!!model.tick && model.context.startsWith('晶化林床')),
+      },
+      rows,
+      key,
+    );
     get('profile').textContent = route.name + '流程';
     stages = route.sequence;
     get('sequence').replaceChildren();
@@ -176,12 +312,24 @@ export async function workshop() {
     if (index) q.set('item', String(index));
     if (live) q.set('view', 'live');
     history.replaceState(null, '', '?' + q);
+    anchor('explore').hidden = model.id !== 'grove';
+    anchor('explore').href =
+      '?' +
+      new URLSearchParams({
+        study: 'grove',
+        stage: stages[step]![0],
+        return: q.toString(),
+      });
     anchor('back').href = '?' + new URLSearchParams({ model: model.id, mode: returnMode });
   }
   function open(i: number, id?: string | null, item = 0, current = false) {
     step = i;
     const stage = stages[i]!;
-    const all = rows.filter((r) => r.model === model.id);
+    const sharedLabel = (r: Revision) => (r.stage === 'concept' ? '共用设定' : '共用模型');
+    const shared = (r: Revision) => r.model !== model.id && !!r.alsoFor?.includes(model.id);
+    // A model-specific study takes precedence over a family reference.
+    const own = rows.filter((r) => r.model === model.id);
+    const all = [...own.filter((r) => !r.legacy), ...rows.filter(shared), ...own.filter((r) => r.legacy)];
     const history = all.filter((r) => r.stage === stage[0]);
     row = history.find((r) => r.id === id) ?? history[0];
     index = Number.isInteger(item) && row?.files[item] ? item : 0;
@@ -194,13 +342,28 @@ export async function workshop() {
     live = current || !(row || reference);
     document.title = model.name + ' · ' + stage[1] + ' · 建模工坊';
     subject.value = model.id;
-    const progress = new Set(all.filter((r) => !r.legacy).map((r) => r.stage)).size;
-    get('progress').textContent = progress + ' / ' + stages.length + ' 已留档';
+    const progress = new Set(own.filter((r) => !r.legacy).map((r) => r.stage));
+    const sharedStages = new Set(
+      all
+        .filter(shared)
+        .map((r) => r.stage)
+        .filter((id) => !progress.has(id)),
+    );
+    get('progress').textContent =
+      progress.size +
+      sharedStages.size +
+      ' / ' +
+      stages.length +
+      ' 已留档' +
+      (sharedStages.size ? '（含共用 ' + sharedStages.size + ' 项）' : '');
     steps.forEach((b, n) => {
       const latest = all.find((r) => r.stage === stages[n]![0]);
-      const status = latest?.legacy
-        ? '旧版参考'
-        : (latest?.reviews.slice(-1)[0]?.status ?? (latest ? '待评审' : '待制作'));
+      const status =
+        latest && shared(latest)
+          ? sharedLabel(latest)
+          : latest?.legacy
+            ? '旧版参考'
+            : (latest?.reviews.slice(-1)[0]?.status ?? (latest ? '待评审' : '待制作'));
       b.dataset.status = status;
       b.children[2]!.textContent = status;
       press(b, n === i);
@@ -216,20 +379,47 @@ export async function workshop() {
     get('missing').hidden = !!row;
     get('history').hidden = get('comments').hidden = !row;
     button('archive').disabled = !row && !reference;
-    button('archive').textContent = reference ? '素模参考' : row?.legacy ? '旧版参考' : '归档产出';
+    const groupReference = row && shared(row);
+    button('review').hidden =
+      !writable || !!groupReference || (!!row?.legacy && /^(grove|rift)-/.test(row.id));
+    button('archive').textContent = reference
+      ? '素模参考'
+      : groupReference
+        ? sharedLabel(row!)
+        : row?.legacy
+          ? '旧版参考'
+          : '归档产出';
     get('ledger').scrollTop = 0;
     if (row) {
-      get('versions').textContent = history.length + ' 版';
+      const referenceOnly = (r: Revision) => shared(r) || (r.legacy && /^(grove|rift)-/.test(r.id));
+      const total = history.filter((r) => !referenceOnly(r)).length;
+      get('versions').textContent =
+        total +
+        ' 版' +
+        (history.some(shared) ? ' ＋ 共用' : '') +
+        (history.some((r) => r.legacy && referenceOnly(r)) ? ' ＋ 旧版' : '');
+      let version = total;
       revision.replaceChildren(
-        ...history.map((r, n) => new Option('V' + (history.length - n) + '　' + r.title, r.id)),
+        ...history.map(
+          (r) =>
+            new Option(
+              (shared(r) ? '共用' : referenceOnly(r) ? '历史' : 'V' + version--) + '　' + r.title,
+              r.id,
+            ),
+        ),
       );
       revision.value = row.id;
       revision.title = row.title;
       get('date').textContent = shortDate(row.date);
-      const status = row.reviews.slice(-1)[0]?.status ?? '待评审';
+      const status = groupReference
+        ? sharedLabel(row)
+        : row.legacy && /^(grove|rift)-/.test(row.id)
+          ? '旧版参考'
+          : (row.reviews.slice(-1)[0]?.status ?? '待评审');
       get('verdict').textContent = status;
       get('verdict').dataset.status = status;
-      get('memo').textContent = row.note;
+      get('memo').textContent =
+        (groupReference ? '本项沿用同一模型的原始记录，评审保存在原条目。' : '') + row.note;
       const assets = get('assets');
       assets.replaceChildren();
       row.files.forEach((file, n) => {
@@ -252,8 +442,12 @@ export async function workshop() {
         assets.append(b);
       });
       const feedback = get('feedback');
-      feedback.textContent = row.reviews.length ? '' : '暂无评审意见';
-      for (const review of [...row.reviews].reverse()) {
+      feedback.textContent = groupReference
+        ? '此处展示共用资料，独立评审请前往原条目。'
+        : row.reviews.length
+          ? ''
+          : '暂无评审意见';
+      for (const review of groupReference ? [] : [...row.reviews].reverse()) {
         const box = document.createElement('article'),
           label = document.createElement('strong'),
           p = document.createElement('p');
@@ -337,10 +531,13 @@ export async function workshop() {
     rendering = true;
   }
 
-  subject.onchange = () => {
-    model = entries.find((e) => e.id === subject.value)!;
+  function selectModel(entry: Exhibit) {
+    if (entry === model) return;
+    model = entry;
     open(sequence());
-  };
+  }
+  subject.onchange = () => selectModel(entries[subject.selectedIndex]!);
+  const search = modelSearch(entries, selectModel);
   revision.onchange = () => open(step, revision.value);
   button('archive').onclick = () => show(false);
   button('live').onclick = () => show(true);
@@ -368,6 +565,10 @@ export async function workshop() {
       e.ctrlKey
     )
       return;
+    if (e.key === '/' && !e.isComposing) {
+      e.preventDefault();
+      search.focus();
+    }
     if (e.key === 'ArrowLeft' && step > 0) open(step - 1);
     if (e.key === 'ArrowRight' && step < steps.length - 1) open(step + 1);
     if (e.key.toLowerCase() === 'f' && rendering) studio.reset();

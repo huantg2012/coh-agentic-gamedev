@@ -1,0 +1,22 @@
+{
+  "model": "Choir",
+  "stage": "surface",
+  "title": "鸣骨祭司 · 中污染 · 材质与纹理",
+  "note": "观察面骨、骨扇和四组悬垂件的前后关系。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "鸣骨祭司 · 中污染 · 材质与纹理"
+    },
+    {
+      "file": "mask.png",
+      "name": "额缝与面壳"
+    },
+    {
+      "file": "organ.png",
+      "name": "骨管、晶根与悬钟"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:54.311Z"
+}

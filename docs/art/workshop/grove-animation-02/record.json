@@ -1,0 +1,54 @@
+{
+  "model": "grove",
+  "stage": "animation",
+  "title": "黑核边界与断晶流向",
+  "note": "前两张是同一巡览机位相隔两秒的空洞。后续按时间采样生物动作与实机碎晶，碎晶使用受控测试时钟。末三张是各自独立出发后按住翻找时的实机动作。",
+  "files": [
+    {
+      "file": "low-full-hollow.jpg",
+      "name": "空洞 · 7.25 秒"
+    },
+    {
+      "file": "low-full-hollow-late.jpg",
+      "name": "空洞 · 9.25 秒"
+    },
+    {
+      "file": "brume.webp",
+      "name": "转台 · 逆潮雾 · 重污染"
+    },
+    {
+      "file": "veil.webp",
+      "name": "转台 · 髓息母 · 重污染"
+    },
+    {
+      "file": "cinder.webp",
+      "name": "转台 · 烬尘群 · 重污染"
+    },
+    {
+      "file": "model-shards-130.jpg",
+      "name": "碎晶测试 · 130 毫秒"
+    },
+    {
+      "file": "model-shards-1100.jpg",
+      "name": "碎晶测试 · 1100 毫秒"
+    },
+    {
+      "file": "model-shards-4500.jpg",
+      "name": "碎晶测试 · 4500 毫秒"
+    },
+    {
+      "file": "low-reach.jpg",
+      "name": "低污染 · 实机拨纤"
+    },
+    {
+      "file": "medium-reach.jpg",
+      "name": "中污染 · 实机拨纤"
+    },
+    {
+      "file": "severe-reach.jpg",
+      "name": "重污染 · 实机拨纤"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:07.475Z"
+}

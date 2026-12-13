@@ -3,10 +3,11 @@
     "id": "COH-F019",
     "title": "主动翻找与一次揭晓",
     "domain": "items",
-    "summary": "108世界按住E翻找仍为1200ms，打断/一次揭晓/容量不足留地事务保持。当地材料的断落、剥离或积留进入真实地表灯场，collected唯一驱动翻后残迹；外观不读取隐藏奖励，旧局走相应封存绘制。 2026-10-20三开放世界新低档safe两处翻找必得薪柴，不参与武器替换；其余翻找继续盲翻。真实E翻找低档safe点已验证一例1薪柴并携回。",
+    "summary": "薪柴堆随本世界的污染源成形。三维晶化林床用断纤晶结表现纤维床的破损。双手与断层共享翻找进度，打断复位，搜尽才露出塌下的残床。 108世界按住E翻找仍为1200ms，打断/一次揭晓/容量不足留地事务保持。当地材料的断落、剥离或积留进入真实地表灯场，collected唯一驱动翻后残迹；外观不读取隐藏奖励，旧局走相应封存绘制。 2026-10-20三开放世界新低档safe两处翻找必得薪柴，不参与武器替换；其余翻找继续盲翻。真实E翻找低档safe点已验证一例1薪柴并携回。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
+      "晶化林床 → 靠近蜜色断面，按住 E 拨开纤维。",
       "Rift 靠近可翻堆 → 按住 E"
     ],
     "sources": [
@@ -192,6 +193,70 @@
         "path": "docs/content/rift-open-worlds.md",
         "role": "doc",
         "note": "三图优化唯一推广登记册：RIFT-OPT-01～11，覆盖条件、专用配置、接入依赖和验证边界；不是新规则正文。"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/inlay.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/gear-fibres.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/gear-inlay.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/equipment.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-props.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/grade-walk.mjs",
+        "role": "test"
+      },
+      {
+        "path": "data/rift-world-profiles.csv",
+        "role": "data"
+      },
+      {
+        "path": "docs/world.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/low-walk.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/medium-walk.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/reach.mp4",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/reach.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/severe-walk.json",
+        "role": "doc"
       }
     ],
     "dependsOn": [
@@ -215,7 +280,8 @@
       "COH-E239",
       "COH-E280",
       "COH-E282",
-      "COH-E284"
+      "COH-E284",
+      "COH-E349"
     ],
     "unknowns": [
       "E134支持五来源/九组母版的14张当批正常镜头和三种中档有限翻找；不证明所有种子、暗处发现率、全部奖励分支或长期自然搜撤。采集后并行地形材料已改，截图不证明新的完整地形版本；用户已认可来源差异与风格，显著性精修已取得E137的有限图像/运行证据；后续I01/I02明确整体验收归E138，历史证据范围不变。",

@@ -1,0 +1,14 @@
+{
+  "model": "absence/wall",
+  "stage": "animation",
+  "title": "吞光壁 · 运转动画",
+  "note": "眼高处轮廓固定，顶部允许起伏。按图下方标注的预览时刻对同一模型采样，动作节奏以正式交互为准。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "吞光壁 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:31.632Z"
+}

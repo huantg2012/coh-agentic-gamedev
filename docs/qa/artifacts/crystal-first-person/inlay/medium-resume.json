@@ -1,0 +1,133 @@
+{
+  "start": {
+    "world": "crystal-fibre",
+    "grade": "medium",
+    "seed": 156,
+    "spawn": {
+      "x": 140,
+      "y": 812
+    },
+    "site": {
+      "x": 212,
+      "y": 804
+    },
+    "exit": {
+      "x": 1380,
+      "y": 628
+    },
+    "piles": 16,
+    "hollows": 10,
+    "species": [
+      "Loom",
+      "Bearer",
+      "Choir",
+      "Moss",
+      "Slick",
+      "Resin",
+      "Cinder",
+      "Veil"
+    ]
+  },
+  "ready": {
+    "form": "flat",
+    "visible": true,
+    "seam": true,
+    "height": 1,
+    "collected": false
+  },
+  "spent": {
+    "form": "flat",
+    "visible": true,
+    "seam": false,
+    "height": 0.42000000000000004,
+    "collected": true
+  },
+  "site": "r100-kindling-safe-1",
+  "route": {
+    "radius": 22,
+    "path": [
+      {
+        "x": 1380,
+        "y": 740
+      },
+      {
+        "x": 1380,
+        "y": 628
+      }
+    ]
+  },
+  "trace": [
+    {
+      "x": 167.5124677666084,
+      "y": 808.91122625921,
+      "angle": -0.1118,
+      "pitch": -0.169,
+      "hp": 100,
+      "chaos": 15.219502289999994,
+      "prompt": "search",
+      "amount": 0
+    },
+    {
+      "x": 1373.1498517593848,
+      "y": 739.6796626630432,
+      "angle": -0.057199999999999994,
+      "pitch": -0.16899999999999998,
+      "hp": 100,
+      "chaos": 21.05503810799975,
+      "prompt": null,
+      "amount": 1
+    },
+    {
+      "x": 1378.8927226431606,
+      "y": 671.4959480377254,
+      "angle": -1.547,
+      "pitch": -0.16899999999999998,
+      "hp": 100,
+      "chaos": 21.420555623999764,
+      "prompt": "extract",
+      "amount": 1
+    }
+  ],
+  "final": {
+    "x": 1378.9703143691797,
+    "y": 668.2359037332295,
+    "angle": -1.5444,
+    "pitch": 0.11959999999999998,
+    "hp": 100,
+    "chaos": 21.453735623999766,
+    "prompt": "extract",
+    "amount": 1
+  },
+  "settled": 1,
+  "resumed": true,
+  "recovery": {
+    "before": {
+      "x": 171.03565463828116,
+      "y": 808.5156846020443,
+      "angle": -0.10919999999999999,
+      "pitch": -0.5304,
+      "hp": 100,
+      "chaos": 15.875338169999972,
+      "prompt": null,
+      "amount": 1
+    },
+    "after": {
+      "x": 171.03565463828116,
+      "y": 808.5156846020443,
+      "angle": -0.10919999999999999,
+      "pitch": -0.5304,
+      "hp": 100,
+      "chaos": 15.890823275999972,
+      "prompt": null,
+      "amount": 1
+    },
+    "restored": {
+      "form": "flat",
+      "visible": true,
+      "seam": false,
+      "height": 0.42000000000000004,
+      "collected": true
+    }
+  },
+  "returned": true
+}

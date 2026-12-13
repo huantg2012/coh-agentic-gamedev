@@ -1,0 +1,14 @@
+{
+  "model": "terrain/settled-clamp",
+  "stage": "views",
+  "title": "沉积钳 · 三视图",
+  "note": "地面样本采用与实景相同的低浮雕高度，保留可通行表面。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "沉积钳 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:44.362Z"
+}

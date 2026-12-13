@@ -73,23 +73,34 @@ const resolve =
     float blur=spread(dist);
     vec3 color=source;
     if(rel>.39){
-      vec3 ray=normalize(rotation*viewRay(uv0));
+      vec3 view=viewRay(uv0);
+      vec3 ray=normalize(rotation*view);
+      // The dome doesn't write depth. Keep its torn coastline visible down
+      // to the fog bank. Distant solids still lose detail with distance.
+      float clear=step(.9998*clipPlanes.y*length(view),dist);
+      if(clear>0.&&ray.y>=.54){
+        gl_FragColor=layer;
+        return;
+      }
       float air=1.-smoothstep(.08,.69,ray.y);
-      float light=pow(max(0.,dot(ray,normalize(vec3(1.,.31,-.31)))),9.);
-      float sky=smoothstep(.10,.46,ray.y)*smoothstep(1.07,2.8,rel);
-      vec2 nearMist=vapour(eye+ray*min(dist*.81,132.),time);
-      vec2 farMist=vapour(eye+ray*min(dist*.97,291.),time*.67+62.);
+      float light=pow(max(0.,dot(ray,normalize(vec3(1.,.54,.46)))),9.);
+      float sky=max(clear*smoothstep(-.045,.145,ray.y),
+         smoothstep(.12,.45,ray.y)*smoothstep(1.06,2.14,rel)*.68);
+      vec3 nearPoint=eye+ray*min(dist*.81,132.);
+      vec3 farPoint=eye+ray*min(dist*.97,291.);
+      vec2 nearMist=vapour(nearPoint,time);
+      vec2 farMist=vapour(farPoint,time*.67+62.);
       float cloud=smoothstep(.45,1.36,mix(nearMist.x,farMist.x,.47));
       float sickness=clamp(.12+pressure*.88+edge*.45,0.,1.);
       float amount=smoothstep(.39,1.35,rel);
       float mist=amount*amount*(.17+.83*cloud);
-      float diffusion=smoothstep(.49,1.39,rel+.16*(cloud-.5))*(1.-.24*sky);
+      float diffusion=smoothstep(.49,1.39,rel+.16*(cloud-.5))*(1.-.94*sky);
 
       // Four trilinear taps follow a slightly refracted, anisotropic footprint.
-      float footprint=(2.+blur*(6.8+8.*sickness))*(.63+.72*cloud)*(1.-.75*sky);
+      float footprint=(2.+blur*(5.95+9.*sickness))*(.63+.72*cloud)*(1.-.75*sky);
       float lod=max(0.,log2(footprint*.42));
       vec2 drift=vec2(nearMist.x-farMist.x,nearMist.y-.5);
-      vec2 sampleAt=uv0+texel*drift*diffusion*(3.7+14.*sickness);
+      vec2 sampleAt=uv0+texel*drift*diffusion*(1.25+7.*sickness);
       vec2 u=texel*footprint*vec2(.43,.18);
       vec2 v=texel*footprint*vec2(-.13,.37);
       vec4 sum=textureLod(layers,sampleAt+u,lod)+textureLod(layers,sampleAt-u,lod)
@@ -97,19 +108,40 @@ const resolve =
       vec3 soft=sum.rgb/max(sum.a,.0001);
       color=mix(source,soft,diffusion*smoothstep(.001,.05,sum.a));
 
-      float shaft=light*(.32+.68*air);
+      // Backlit lanes are projected along the moon's direction in world
+      // space. The near and far curtains move in opposition across them.
+      vec2 skyLine=vec2(.418,-.908);
+      float slant=dot(nearPoint.xz,skyLine)+nearPoint.y*.21;
+      float lane=noise2(vec2(slant*.093+.024*time,nearMist.y*.49));
+      float shaft=light*(.32+.68*air)*(.49+.94*lane);
       float thread=pow(nearMist.y,5.)*smoothstep(.28,.83,farMist.x);
-      vec3 cold=mix(vec3(.006,.018,.023),vec3(.039,.113,.095),cloud);
+      float bank=1.-smoothstep(3.,16.,abs(nearPoint.y-12.-nearMist.x*7.+5.*farMist.y));
+      float undertow=bank*smoothstep(.27,.83,nearMist.y+.19*lane)*air;
+      vec3 cold=mix(vec3(.006,.018,.023),vec3(.057,.103,.124),cloud);
       cold=mix(cold,vec3(.016,.036,.034)+vec3(.091,.064,.014)*cloud,sickness*.68);
-      vec3 radiance=cold*(.59+.55*air)+vec3(.20,.06,.009)*shaft*(.48+cloud);
-      radiance+=vec3(.043,.084,.051)*thread*(.47+sickness);
-      float veil=(.25+.28*air+.27*sickness)*mist*(1.-.84*sky);
+      vec3 radiance=cold*(.59+.55*air)+vec3(.065,.069,.062)*shaft*(.48+cloud);
+      radiance+=vec3(.043,.068,.075)*thread*(.47+sickness);
+      radiance+=vec3(.047,.066,.063)*undertow*(.41+farMist.y);
+      float veil=(.14+.17*air+.19*sickness+.103*undertow)*mist*(1.-.84*sky);
       color=mix(color,radiance,veil);
+      // Preserve the dark axis of an absence. Neither this scatter nor the
+      // near-current highlights should paint a torch into a black volume.
+      float surface=smoothstep(.001,.031,dot(source,vec3(.21,.71,.08)));
+      color+=vec3(.029,.046,.045)*shaft*amount*(.37+lane)*
+        (1.-sky)*surface*smoothstep(.33,.69,nearMist.x+.16*farMist.y);
+      // At the verge the scene fog approaches a single opaque green. Keep
+      // the high branches in cool silhouette, fading towards the next bank.
+      // Only tint the already softened colour, well above the eye band.
+      float high=smoothstep(27.,86.,farPoint.y-eye.y)*(1.-clear);
+      float recession=smoothstep(148.,446.,dist);
+      vec3 shade=mix(vec3(.31,.42,.56),vec3(.73,.84,.92),recession);
+      color*=mix(vec3(1.),shade*(.79+.32*farMist.y),high*edge*edge*amount);
       // A broken secondary edge where light scatters in mineral fibres.
       vec3 field=ray*279.+eye*.53+nearMist.xyx*3.;
       float motes=mix(noise2(field.xy+time*.36),noise2(field.zy-time*.32),ray.x*ray.x);
-      color+=vec3(.028,.052,.032)*amount*air*(thread+pow(motes,7.)*.41)*(.58+pressure);
+      color+=vec3(.028,.052,.032)*amount*air*(thread+pow(motes,7.)*.41)*(.58+pressure)*(.31+.69*surface);
       color*=1.+amount*.099*(motes-.5);
+      color=mix(color,source,clear*smoothstep(.24,.54,ray.y));
     }
     gl_FragColor=vec4(color,layer.a);
   }`;

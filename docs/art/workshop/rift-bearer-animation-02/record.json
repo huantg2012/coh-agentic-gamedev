@@ -1,0 +1,22 @@
+{
+  "model": "Bearer",
+  "stage": "animation",
+  "title": "负晶行者 · 中污染 · 动作制作",
+  "note": "侧看弓背承受斜罐重量的姿势，留意手指下垂时距地面的高度。按图下方标注的预览时刻对同一模型采样，动作节奏以正式交互为准。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "负晶行者 · 中污染 · 动作制作"
+    },
+    {
+      "file": "march.png",
+      "name": "弓背步态"
+    },
+    {
+      "file": "lunge.png",
+      "name": "探身与收势"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:49.733Z"
+}

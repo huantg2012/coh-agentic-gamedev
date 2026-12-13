@@ -1,0 +1,42 @@
+{
+  "model": "grove",
+  "stage": "blockout",
+  "title": "林床与空洞 · 三档灰模",
+  "note": "巡览层可试走。静态 GLB 文件分别保存各档原生地面、阻挡岩体、7.25 秒的空洞表面和 31.375 单位的静止眼高标尺。没有打包远景、生物和交互。",
+  "files": [
+    {
+      "file": "low-mass-plan.jpg",
+      "name": "低污染 · 鸟瞰"
+    },
+    {
+      "file": "medium-mass-plan.jpg",
+      "name": "中污染 · 鸟瞰"
+    },
+    {
+      "file": "severe-mass-plan.jpg",
+      "name": "重污染 · 鸟瞰"
+    },
+    {
+      "file": "low-mass-walk.jpg",
+      "name": "低污染 · 眼高"
+    },
+    {
+      "file": "low-mass-hollow.jpg",
+      "name": "低污染 · 空洞"
+    },
+    {
+      "file": "low.glb",
+      "name": "低污染 · 静态空间模型"
+    },
+    {
+      "file": "medium.glb",
+      "name": "中污染 · 静态空间模型"
+    },
+    {
+      "file": "severe.glb",
+      "name": "重污染 · 静态空间模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:27.914Z"
+}

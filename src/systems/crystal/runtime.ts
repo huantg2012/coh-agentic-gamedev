@@ -1,6 +1,6 @@
 import { Haze } from './haze';
 import * as T from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { ModelBank } from './models';
 import type { RiftDevRuntime, RiftDevRuntimeContext } from '@/scenes/rift-scene';
 import type { MasterWorld } from '@/generation/world-study/r100-master-world';
 import { audioManager } from '@/managers/audio-manager';
@@ -13,44 +13,12 @@ import {
   validR100PresentationState,
   type R100PresentationState,
 } from '../r100-world/presentation-state';
-import { growForest, randomStream } from './forest';
+import { growForest } from './forest';
 import { Affliction } from './affliction';
 import { Actors, glowTexture } from './actors';
-import { Hands, landmarks } from './equipment';
+import { Hands, landmarks, keeperEyeHeight } from './equipment';
 
-export async function loadRemnants(signal?: AbortSignal) {
-  const response = await fetch(import.meta.env.BASE_URL + 'crystal/remnants.glb', { signal });
-  if (!response.ok) throw new Error('未能读取晶化林床的污染体');
-  const { scene } = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '');
-  for (const root of ['Bearer', 'Choir'])
-    for (const part of [
-      '',
-      'Spine',
-      'Mask',
-      'ArmL',
-      'ArmR',
-      'ClawL',
-      'ClawR',
-      'LegL',
-      'LegR',
-      'ShinL',
-      'ShinR',
-    ])
-      if (!scene.getObjectByName(root + part)) throw new Error('晶化林床的污染体模型不完整');
-  for (const [id, n] of [
-    ['Hound', 4],
-    ['Loom', 8],
-  ] as const) {
-    for (const joint of [
-      '',
-      'Mask',
-      ...Array.from({ length: n }, (_, i) => ['Leg' + i, 'Shin' + i]).flat(),
-      ...(id === 'Hound' ? ['Tail', 'Jaw'] : []),
-    ])
-      if (!scene.getObjectByName(id + joint)) throw new Error('晶化动物的关节不完整');
-  }
-  return scene;
-}
+export { loadRemnants } from './models';
 
 export class CrystalRuntime implements RiftDevRuntime {
   private renderer = new T.WebGLRenderer({
@@ -62,10 +30,9 @@ export class CrystalRuntime implements RiftDevRuntime {
   private camera = new T.PerspectiveCamera(69, 1.5, 0.55, 920);
   private haze;
   private mist = new T.FogExp2(0x244447, 0.006);
-  private sun = new T.DirectionalLight(0x8bbcac, 1.87);
+  private sun = new T.DirectionalLight(0xc5d8e2, 2.04);
   private lamp = new T.PointLight(0xffc581, 410, 144, 1.46);
   private forest;
-  private motes;
   private hands;
   private actors;
   private layout;
@@ -87,7 +54,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     private context: RiftDevRuntimeContext,
     private world: MasterWorld,
     cells: readonly MasterSourceCell[],
-    models: T.Group,
+    models: ModelBank,
   ) {
     const { scene, renderer, sun, glass, hint } = this;
     this.identity = r100PresentationIdentity(world.definition.id, world.sample.seed, world.packageHash);
@@ -115,33 +82,18 @@ export class CrystalRuntime implements RiftDevRuntime {
       sun.shadow.normalBias = 0.25;
       sun.shadow.bias = -0.00034;
       sun.shadow.radius = 2;
-      scene.add(new T.HemisphereLight(0x86cabc, 0x985337, 0.68), sun, sun.target, this.lamp);
+      scene.add(new T.HemisphereLight(0x99b6cc, 0x815855, 0.82), sun, sun.target, this.lamp);
       this.forest = growForest(scene, world);
-      const rand = randomStream(world.layout.seed);
-      const particles = new T.BufferGeometry();
-      particles.setAttribute(
-        'position',
-        new T.Float32BufferAttribute(
-          Array.from({ length: 3000 }, () => rand() * 320 - 160),
-          3,
-        ),
-      );
-      this.motes = new T.Points(
-        particles,
-        new T.PointsMaterial({
-          size: 1.66,
-          color: 0xffbf77,
-          map: this.tex,
-          transparent: true,
-          opacity: 0.87,
-          blending: T.AdditiveBlending,
-          depthWrite: false,
-        }),
-      );
-      scene.add(this.motes);
-      this.hands = new Hands(this.tex);
+      this.hands = new Hands(models);
       this.haze = new Haze(renderer, this.camera, this.hands);
-      this.actors = new Actors(context, scene, models, this.tex);
+      this.actors = new Actors(
+        context,
+        scene,
+        models,
+        this.tex,
+        world.definition.grade,
+        this.hands.scene.environment,
+      );
       this.layout = landmarks(scene, context.readPresentationFrame(), this.tex);
       glass.dataset.crystal = 'first-person';
       glass.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden';
@@ -200,7 +152,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     const shock = hit ? 1 - (frame.elapsedMs - hit.elapsedMs) / 320 : 0;
     const pulse = r100MaterialPressure(this.time, this.world.definition.motion_period);
     this.audio.update(this.time, pulse, p.position, this.sources, true);
-    camera.position.set(x, 30 + 0.48 * walking * Math.sin(step * 2) + 0.1 * Math.sin(t * 2), z);
+    camera.position.set(x, keeperEyeHeight + 0.48 * walking * Math.sin(step * 2) + 0.1 * Math.sin(t * 2), z);
     camera.rotation.set(
       controls.pitch + shock * 0.052,
       -Math.PI / 2 - a,
@@ -208,18 +160,11 @@ export class CrystalRuntime implements RiftDevRuntime {
       'YXZ',
     );
     this.forest.dome.position.copy(camera.position);
-    this.motes.position.set(
-      Math.round(x / 125) * 125,
-      36 + Math.sin(t * 0.45) * 6,
-      Math.round(z / 125) * 125,
-    );
-    this.motes.rotation.y = t * 0.027;
     sun.position.set(x + 125, 208, z - 83);
     sun.target.position.set(x, 0, z);
-    const edge = this.forest.update(x, z, t);
-    this.mist.density = 0.62 / Math.max(40, range()) + edge * edge * 0.005;
-    this.mist.color.setRGB(0.011 + edge * 0.019, 0.038 + edge * 0.042, 0.041 + edge * 0.027);
-    this.motes.material.size = 1.66 + edge * 2.1;
+    const edge = this.forest.update(x, z, t, true);
+    this.mist.density = 0.49 / Math.max(40, range()) + edge * edge * 0.005;
+    this.mist.color.setRGB(0.029 + edge * 0.019, 0.063 + edge * 0.042, 0.077 + edge * 0.027);
     this.lamp.position.set(x + 8 * Math.sin(a) + Math.cos(a) * 6, 21, z - 8 * Math.cos(a) + Math.sin(a) * 6);
     this.lamp.intensity = (405 + 20 * Math.sin(t * 8) + 40 * pulse) * (1 - 0.007 * pressure());
     this.actors.update(frame, t);
@@ -277,9 +222,17 @@ export class CrystalRuntime implements RiftDevRuntime {
           for (const mat of [obj.material].flat()) materials.add(mat);
         }
         if (obj instanceof T.InstancedMesh) obj.dispose();
+        if (obj instanceof T.SkinnedMesh) obj.skeleton.dispose();
       });
     geometry.forEach((g) => g.dispose());
-    materials.forEach((m) => m.dispose());
+    const textures = new Set<T.Texture>();
+    for (const m of materials) {
+      for (const item of Object.values(m)) if (item instanceof T.Texture) textures.add(item);
+      m.dispose();
+    }
+    if (this.hands?.scene.environment) textures.add(this.hands.scene.environment);
+    textures.delete(this.tex);
+    textures.forEach((t) => t.dispose());
     this.actors?.dispose();
     this.tex.dispose();
     this.sun.shadow.dispose();

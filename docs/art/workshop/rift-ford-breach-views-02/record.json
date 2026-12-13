@@ -1,0 +1,14 @@
+{
+  "model": "ford/breach",
+  "stage": "views",
+  "title": "断渠与垂筋 · 三视图",
+  "note": "两端残拱中间断开，残筋外翻。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "断渠与垂筋 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:25.535Z"
+}

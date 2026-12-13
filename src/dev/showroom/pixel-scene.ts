@@ -2,7 +2,7 @@ import { glowTexture } from '@/systems/crystal/actors';
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Foundry, group, box, pipe, drum, weld, seed, v } from '@/systems/haven/forge';
-import { needle } from '@/systems/crystal/forest';
+import { fibreYaw } from '@/systems/crystal/inlay';
 import type { Exhibit } from './catalog';
 
 export function diorama(entries: Exhibit[], canvas: HTMLCanvasElement) {
@@ -134,13 +134,14 @@ export function diorama(entries: Exhibit[], canvas: HTMLCanvasElement) {
   contact.rotation.x = -Math.PI / 2;
   contact.position.set(0, 0.006, 0.02);
   scene.add(contact);
-  const thorns = new T.InstancedMesh(needle(), (item('forest/crystal').roots[0] as T.Mesh).material, 2100);
+  const quartz = item('forest/quartz').roots[0] as T.InstancedMesh;
+  const thorns = new T.InstancedMesh(quartz.geometry, quartz.material, 2100);
   const matrix = new T.Object3D(),
     tint = new T.Color();
   thorns.count = 0;
   function thorn(x: number, z: number, y: number, h: number, w: number, bend: number, color: number) {
     matrix.position.set(x, y, z);
-    matrix.rotation.set(0.16 * random(), random() * 6, bend, 'YXZ');
+    matrix.rotation.set(0.08 * random(), fibreYaw + (random() - 0.5) * 0.4, -0.19 - Math.abs(bend), 'YXZ');
     matrix.scale.set(w, h, w * 0.88);
     matrix.updateMatrix();
     thorns.setMatrixAt(thorns.count, matrix.matrix);

@@ -1,0 +1,14 @@
+{
+  "model": "hands/lantern",
+  "stage": "animation",
+  "title": "手提灯 · 运转动画",
+  "note": "提灯从弧柄悬下，灯身绕两耳的轴线轻摆。按图下方标注的预览时刻对同一模型采样，动作节奏以正式交互为准。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "手提灯 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:25.996Z"
+}

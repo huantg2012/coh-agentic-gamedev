@@ -1,0 +1,14 @@
+{
+  "model": "forest/grass",
+  "stage": "surface",
+  "title": "盐穗晶草 · 材质与纹理",
+  "note": "穗头和叶片分别取样，叶根不随风漂移。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "盐穗晶草 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:36.553Z"
+}

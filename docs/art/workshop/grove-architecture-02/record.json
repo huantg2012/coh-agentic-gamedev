@@ -1,0 +1,50 @@
+{
+  "model": "grove",
+  "stage": "architecture",
+  "title": "鲸肋林与撕开的岩岸",
+  "note": "巡览取景。先看主枝和岩岸的接触，再对照同一空间中纤维床的浅脊与裂口。近地的盐穗和银叶潮蕨在步行视角下留出空隙。",
+  "files": [
+    {
+      "file": "low-shell-grove.jpg",
+      "name": "低污染 · 晶肋结构"
+    },
+    {
+      "file": "medium-shell-grove.jpg",
+      "name": "中污染 · 晶肋结构"
+    },
+    {
+      "file": "severe-shell-grove.jpg",
+      "name": "重污染 · 晶肋结构"
+    },
+    {
+      "file": "low-shell-hollow.jpg",
+      "name": "岩壁与冠岩"
+    },
+    {
+      "file": "low-full-grove.jpg",
+      "name": "鲸肋林"
+    },
+    {
+      "file": "low-full-edge.jpg",
+      "name": "投向岸外的分根"
+    },
+    {
+      "file": "low-full-shelf.jpg",
+      "name": "晶根板岩"
+    },
+    {
+      "file": "low-full-steps.jpg",
+      "name": "沉没石板路"
+    },
+    {
+      "file": "low-full-seam.jpg",
+      "name": "贴地浅脊"
+    },
+    {
+      "file": "low-full-fern.jpg",
+      "name": "银叶潮蕨"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:11:03.144Z"
+}

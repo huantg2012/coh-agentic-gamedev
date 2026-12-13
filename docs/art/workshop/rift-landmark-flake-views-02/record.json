@@ -1,0 +1,14 @@
+{
+  "model": "landmark/flake",
+  "stage": "views",
+  "title": "掉落物 · 污染碎片 · 三视图",
+  "note": "污染残片采用低矮的剥落外形。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "掉落物 · 污染碎片 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:15.827Z"
+}

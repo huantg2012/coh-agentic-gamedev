@@ -1,0 +1,14 @@
+{
+  "model": "forest/cords",
+  "stage": "surface",
+  "title": "垂须 · 材质与纹理",
+  "note": "垂须的着生端随枝干定位。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "垂须 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:37.273Z"
+}

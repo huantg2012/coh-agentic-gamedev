@@ -1,0 +1,14 @@
+{
+  "model": "landmark/dial",
+  "stage": "surface",
+  "title": "撤离信标 · 潮刻转轮 · 材质与纹理",
+  "note": "磨损的刻度环绕轴转动。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "撤离信标 · 潮刻转轮 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:21.871Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "absence/wake",
+  "stage": "views",
+  "title": "牵丝与断晶 · 三视图",
+  "note": "细丝随流向绕行，断晶在路径上翻转。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "牵丝与断晶 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:33.043Z"
+}

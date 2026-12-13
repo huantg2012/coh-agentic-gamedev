@@ -1,0 +1,19 @@
+{
+  "model": "landmark/exit",
+  "alsoFor": [
+    "landmark/dial",
+    "landmark/winch",
+    "landmark/crown"
+  ],
+  "stage": "concept",
+  "title": "撤离信标 · 缺口环与测潮柱",
+  "note": "取右侧的信标设计。两端立柱在不同高度断开，留出的环口朝向天光，水丝逆向流入缺口。左半张为早期手部设想，已停用。新版双臂设计另见双臂条目。 本轮按组独立生成的 AI 设定图。细部与分档见对应模型的转台和实景。",
+  "files": [
+    {
+      "file": "gear.png",
+      "name": "设计稿 · 撤离信标 · 缺口环与测潮柱"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T08:49:17.837Z"
+}

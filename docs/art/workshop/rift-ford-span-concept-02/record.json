@@ -1,0 +1,25 @@
+{
+  "model": "ford/span",
+  "alsoFor": [
+    "ford/ruler",
+    "ford/stump",
+    "ford/breach",
+    "ford/pump",
+    "ford/fern",
+    "ford/steps",
+    "ford/shelf",
+    "ford/seam",
+    "forest/grass"
+  ],
+  "stage": "concept",
+  "title": "旧引水渠与测潮遗迹",
+  "note": "整拱与破拱交替，泵塔的飞轮仍在缓慢逆转。近景的蚀铜系缆环、红线和刻痕属于旧水尺。远处轮廓用于标明林缘，水工遗迹没有搜寻交互。 本轮按组独立生成的 AI 设定图。细部与分档见对应模型的转台和实景。",
+  "files": [
+    {
+      "file": "hydro.png",
+      "name": "设计稿 · 旧引水渠与测潮遗迹"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T08:57:36.900Z"
+}

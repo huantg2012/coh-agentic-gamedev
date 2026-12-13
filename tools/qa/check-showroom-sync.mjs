@@ -1,5 +1,5 @@
 import { createServer } from 'vite';
-import { mkdtemp, writeFile, unlink, mkdir, copyFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, unlink, cp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -15,8 +15,8 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader'],
 });
 try {
-  await mkdir(path.join(publicDir, 'crystal'));
-  await copyFile('public/crystal/remnants.glb', path.join(publicDir, 'crystal/remnants.glb'));
+  // The catalog needs the full set of independent character and prop rigs.
+  await cp('public/crystal', path.join(publicDir, 'crystal'), { recursive: true });
   await server.listen();
   const page = await browser.newPage();
   const file = path.join(publicDir, 'crystal', '新模型.obj');
@@ -25,6 +25,7 @@ try {
   const current = page.locator('#stats dd').first();
   await page.goto(server.resolvedUrls.local[0] + 'model-showroom.html');
   await page.waitForSelector('[data-model=keeper]');
+  for (const id of ['hands', 'Bearer', 'Choir']) await page.waitForSelector('[data-model="' + id + '"]');
   const count = await page.locator('[data-model]').count();
   await writeFile(file, triangle);
   await card.click();

@@ -2,7 +2,7 @@
 status: ACTIVE / OPENING-HAVEN-HUMAN-APPROVED / PRODUCTION-INTEGRATED
 created-by: art agent
 created-date: 2026-07-22
-last-modified: 2026-10-02
+last-modified: 2026-12-13
 foundation-approved-date: 2026-07-24
 changed-this-slice: true
 note: Last Light A保持；2026-09-30裂隙改地坪贯穿断沿的窄内喉，六站与坐席按真实操作边缘识别。源模型/正式资源/导航同源，整体美术仍待人审。
@@ -12,7 +12,19 @@ note: Last Light A保持；2026-09-30裂隙改地坪贯穿断沿的窄内喉，�
 
 <a id="current-art-design"></a>
 
-## 当前美术设计（2026-09-30）
+## 当前美术设计
+
+### 2026-12-13 · 裂隙「失声潮林」待评审
+
+「失声潮林」是这次的美术名称，游戏里仍称晶化林床。这里的污染把湿纤维沿同一方向拉紧、压实，最后凝成墨绿色斜断晶。[整关原画](art/workshop/grove-concept-02/ford.png)中的云隙给水面和鲸肋根脚勾出冷光。[旧引水渠](art/workshop/rift-ford-span-concept-02/hydro.png)在林外断开，近处只露出测潮尺和剥落的页岩。水尺没有交互。
+
+[薪柴](world.md#为什么薪柴有效)是两种污染模式冲突后留下的残渣。**每个世界用自己的污染源决定薪柴堆的形状。** 本轮只在第一人称晶化林床实现[断纤晶结](art/workshop/rift-landmark-fractured-fibres-concept-02/fibres.png)。银蓝纤维从泥面两侧拱起，晶体的一端埋在纤维里，缝里露出一点蜜色。翻找时手指拨开断层，碎屑才被抽离。搜尽后只剩塌下的暗色纤维。附近的浅脊没有蜜色断面。保留守灯人的手提灯，现场不放营火、棚布、木料或物资箱。
+
+[空洞、树根与层岩](art/workshop/rift-forest-absence-concept-02/geology.png)要让人看出重量和着生点。晶体根部近黑，几道窄斜边接天光。先保留[行者和祭司](art/workshop/rift-bearer-concept-02/biped.png)的肩背差别、[猎犬和织晶蛛](art/workshop/rift-hound-concept-02/beasts.png)的步态，以及[六类群落](art/workshop/rift-resin-concept-02/colonies.png)的本色和轮廓，再让硬晶沿骨缝、甲片或组织长入。污染加重会增大真实嵌晶的占比。远处由青白逆流水丝引出撤离信标。
+
+[负晶行者](art/workshop/rift-bearer-views-02/design.png)背罐压肩，铜面钟伸在胸前，长臂落到胫骨旁。中污染时的三枚主晶从罐口斜穿出来，与背罐共用斜线。[鸣骨祭司](art/workshop/rift-choir-views-02/design.png)的竖长面骨藏在垂布内，肋扇从一侧肩背上翻。断晶沿着中空骨管长入，四口铜钟悬在下缘。两者在暗处分别依靠低处的青色圆镜和高处的骨缝辨认。加晶时保留这两处轮廓。
+
+[守灯人的双臂](art/workshop/rift-hands-concept-02/hands.png)沿用净化点人物的深青油布大衣、褐色旧皮手套和黄铜扣。手背留三条低缝，腕部收窄，厚褶压在翻袖上方。左手拇指与指腹扣住弯提梁，右手的食指先触到断纤。以[实机翻找](qa/artifacts/crystal-first-person/inlay/reach.mp4)和[三档记录](qa/crystal-first-person.md)核对可读性。
 
 <a id="resume-art-rebuild"></a>
 

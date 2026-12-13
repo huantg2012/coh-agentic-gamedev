@@ -1,0 +1,14 @@
+{
+  "model": "hands/fingers",
+  "stage": "surface",
+  "title": "右手套 · 拨纤指节 · 材质与纹理",
+  "note": "右手五指分节，屈伸时力度和延迟各不相同。以两种观察方向对照受光面和背光面。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "右手套 · 拨纤指节 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:14:29.303Z"
+}

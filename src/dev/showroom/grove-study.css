@@ -1,0 +1,73 @@
+/* This route owns the page. Size the 3:2 frame from the space remaining
+   after the controls, including when the camera list wraps onto a new row. */
+body.grove-study {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  min-width: 0;
+  background: #10191b;
+}
+
+.grove-study header {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  height: auto;
+  min-height: 56px;
+  padding: 8px 16px;
+}
+
+.grove-study header b {
+  margin-right: auto;
+  font-size: 15px;
+}
+
+.grove-study a {
+  color: var(--a);
+  text-decoration: none;
+}
+
+.grove-study :is(a, button, select):focus-visible {
+  outline: 2px solid var(--a);
+  outline-offset: 2px;
+}
+
+.grove-study :is(button, select) {
+  height: 32px;
+  padding-inline: 10px;
+  border: 1px solid #364849;
+  border-radius: 6px;
+  background: #212f30;
+}
+
+.grove-study :is(button, select):enabled:hover {
+  border-color: var(--a);
+}
+
+.grove-study section {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  overflow: hidden;
+  background: #080e10;
+}
+
+.grove-study canvas {
+  width: min(100cqw, 150cqh);
+  height: auto;
+  aspect-ratio: 3 / 2;
+  cursor: grab;
+}
+
+.grove-study canvas:active {
+  cursor: grabbing;
+}
+
+.grove-study footer {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  padding: 8px 16px;
+  color: var(--sub);
+  text-align: center;
+  line-height: 1.6;
+}

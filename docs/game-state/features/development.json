@@ -3,10 +3,14 @@
     "id": "COH-F048",
     "title": "开发练习场、敌人检视、战斗场与模型陈列室",
     "domain": "development",
-    "summary": "制作人选定守灯人原画与三视图 V3。工坊已收录 A 姿势人体素模 V1、三视图、轮廓对照与关节图，素模待评审。建模工坊按模型类型显示制作流程。角色十步分开记录骨骼绑定、服装与装备绑定和动作制作，支持骨架透视及多片段 GLB 逐帧检查。旧版参考保留原评审，单独统计本轮进度。小样与正式游戏共用像素处理，陈列室的分辨率和曝光控件独立。灯与晶的天空和光晕保留柔和渐变，角色与晶柱保留像素色阶。灯与晶运镜检查覆盖负晶行者肩部晶簇、面罩、前臂和细丝。灯与晶小样对原图和像素版共同启用四倍多重采样。陈列室支持泵站和晶林的实时像素化小样对比，默认 720p，原图与像素版可以同步调整曝光。制作人可在模型陈列室检查角色、怪物、装置和环境的三维模型。独立 DEV 页面复用正式角色、生成、敌人/战斗能力用于定向体验；训练给装、无迷雾等差异不算正式生产体验。",
+    "summary": "失声潮林有整关十步与 107 项单件，含十种生物三档模型。巡览可看三档地形并试走。工坊区分共用设定和实际模型转面。双臂、行者、祭司各有独立的建模前三视图、阶段 GLB 和可编辑工程。支持搜索、动作定位与实际关节查看。 制作人选定守灯人原画与三视图 V3。工坊已收录 A 姿势人体素模 V1、三视图、轮廓对照与关节图，素模待评审。建模工坊按模型类型显示制作流程。角色十步分开记录骨骼绑定、服装与装备绑定和动作制作，支持骨架透视及多片段 GLB 逐帧检查。旧版参考保留原评审，单独统计本轮进度。小样与正式游戏共用像素处理，陈列室的分辨率和曝光控件独立。灯与晶的天空和光晕保留柔和渐变，角色与晶柱保留像素色阶。灯与晶运镜检查覆盖负晶行者肩部晶簇、面罩、前臂和细丝。灯与晶小样对原图和像素版共同启用四倍多重采样。陈列室支持泵站和晶林的实时像素化小样对比，默认 720p，原图与像素版可以同步调整曝光。制作人可在模型陈列室检查角色、怪物、装置和环境的三维模型。独立 DEV 页面复用正式角色、生成、敌人/战斗能力用于定向体验；训练给装、无迷雾等差异不算正式生产体验。",
     "delivery": "dev",
     "work": "settled",
     "entryPoints": [
+      "model-showroom.html?study=workshop&model=grove&stage=concept → 失声潮林十步、三档巡览与单件模型。",
+      "model-showroom.html?study=workshop&model=hands&stage=views → 双臂建模前三视图与成品转面。",
+      "model-showroom.html?study=workshop&model=Bearer&stage=views → 负晶行者。",
+      "model-showroom.html?study=workshop&model=Choir&stage=views → 鸣骨祭司。",
       "gym.html",
       "enemy-inspector.html",
       "combat-lab.html",
@@ -303,6 +307,5466 @@
       {
         "path": "docs/art/workshop/keeper-views-03/review-f2f21fe0-83ce-4f03-a404-7beca563a34d.json",
         "role": "art"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/inlay.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/art-direction.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/architecture.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/references.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/check-cast.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/read-models.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/crystal/models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/grove-blockout.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/grove-study.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/gear-inlay.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/fauna-inlay.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/grove-study.css",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/plates.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/check-workshop.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/study-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/route.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/blockout.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-concept-02/fibres.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-concept-02/biped.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-concept-02/beasts.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-concept-02/colonies.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-concept-02/hands.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-concept-02/gear.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-concept-02/geology.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-concept-02/hydro.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-concept-02/ford.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-concept-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-concept-02/wader.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-views-02/design.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-views-02/grasp.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-views-02/orthographic.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-views-02/reach.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-body-02/body.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-rig-02/rig.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-clothes-02/cloth.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-clothes-02/clothes.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-clothes-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-gear-02/gear.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-gear-02/lantern.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-gear-02/lantern.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-gear-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-binding-02/arms.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-binding-02/binding.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-binding-02/final.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-binding-02/grasp.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-binding-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-animation-02/fingers.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-animation-02/reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-animation-02/swing.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-animation-02/walk.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-surface-02/handwear.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-surface-02/leather.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-review-02/low-entry.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-review-02/low-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-review-02/model-stroke-150.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-reach-review-02/severe-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-impact-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-impact-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-impact-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-impact-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-impact-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-impact-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-impact-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-impact-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-impact-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-impact-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-impact-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-impact-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-empty-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-empty-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-empty-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-empty-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-empty-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-empty-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-empty-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-empty-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-empty-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-empty-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-empty-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-empty-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-low-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-low-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-low-binding-02/binding.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-low-binding-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-low-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-low-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-low-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-low-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-low-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-low-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-views-02/design.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-views-02/orthographic.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-body-02/body.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-rig-02/rig.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-clothes-02/cloth.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-clothes-02/clothes.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-clothes-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-gear-02/gear.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-gear-02/gear.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-gear-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-binding-02/bearer.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-binding-02/binding.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-binding-02/final.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-binding-02/pollution.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-binding-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-animation-02/lunge.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-animation-02/march.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-surface-02/material.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-review-02/medium-full-keeper.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-binding-02/binding.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-binding-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-animation-02/joints.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-review-02/encounter-012.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-review-02/encounter-021.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-review-02/encounter-024.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-bearer-severe-review-02/severe-full-keeper.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-low-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-low-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-low-binding-02/binding.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-low-binding-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-low-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-low-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-low-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-low-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-low-review-02/low-full-keeper.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-low-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-low-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-views-02/design.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-views-02/orthographic.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-body-02/body.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-rig-02/rig.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-clothes-02/cloth.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-clothes-02/clothes.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-clothes-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-gear-02/gear.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-gear-02/gear.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-gear-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-binding-02/binding.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-binding-02/choir.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-binding-02/final.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-binding-02/pollution.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-binding-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-animation-02/chant.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-animation-02/moves.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-surface-02/mask.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-surface-02/organ.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-review-02/medium-full-enm_rwr_01.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-binding-02/binding.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-binding-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-animation-02/joints.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-review-02/encounter-021.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-review-02/encounter-036.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-review-02/encounter-039.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-choir-severe-review-02/severe-full-enm_rwr_01.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-low-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-low-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-low-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-low-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-low-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-low-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-low-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-low-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-low-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-low-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-low-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-low-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-hound-severe-review-02/severe-full-enm_inf_03.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-review-02/low-full-beast.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-low-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-review-02/medium-full-beast.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-loom-severe-review-02/severe-full-beast.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-low-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-low-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-low-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-low-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-low-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-low-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-low-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-low-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-low-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-low-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-low-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-low-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-review-02/medium-full-colony3.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-resin-severe-review-02/severe-full-colony3.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-review-02/low-full-colony.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-low-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-review-02/medium-full-colony.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-moss-severe-review-02/severe-full-colony.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-review-02/low-full-colony2.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-low-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-review-02/medium-full-colony2.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-slick-severe-review-02/severe-full-colony2.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-low-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-low-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-low-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-low-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-low-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-low-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-low-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-low-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-low-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-low-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-low-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-low-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-brume-severe-review-02/severe-full-volume3.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-review-02/low-full-volume.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-low-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-review-02/medium-full-volume.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-cinder-severe-review-02/severe-full-volume.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-low-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-low-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-low-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-low-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-low-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-low-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-low-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-low-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-low-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-low-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-low-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-low-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-review-02/medium-full-volume2.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fauna-veil-severe-review-02/severe-full-volume2.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-bar-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-bar-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-bar-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-bar-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-bar-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-bar-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-bar-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-bar-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-bar-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-bar-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-bar-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-bar-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-lantern-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-lantern-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-lantern-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-lantern-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-lantern-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-lantern-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-lantern-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-lantern-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-lantern-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-lantern-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-lantern-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-lantern-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-left-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-left-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-left-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-left-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-left-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-left-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-left-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-left-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-left-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-left-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-left-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-left-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-right-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-right-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-right-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-right-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-right-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-right-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-right-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-right-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-right-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-right-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-right-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-right-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-l-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-l-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-l-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-l-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-l-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-l-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-l-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-l-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-l-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-l-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-l-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-l-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-r-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-r-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-r-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-r-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-r-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-r-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-r-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-r-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-r-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-r-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-r-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-cuff-r-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hands-fingers-review-02/severe-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-review-02/low-deposit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-review-02/low-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fractured-fibres-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-review-02/low-full-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-review-02/medium-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-exit-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-flake-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-flake-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-flake-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-flake-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-flake-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-flake-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-flake-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-flake-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-splinter-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-splinter-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-splinter-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-splinter-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-splinter-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-splinter-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-splinter-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-splinter-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-review-02/severe-deposit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-review-02/severe-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-spent-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-spent-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-spent-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-spent-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-spent-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-spent-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-spent-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-spent-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-split-spent-review-02/severe-spent.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-review-02/medium-deposit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-review-02/medium-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-spent-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-spent-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-spent-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-spent-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-spent-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-spent-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-spent-review-02/medium-spent.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-spent-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-flat-spent-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-bed-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-bed-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-bed-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-bed-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-bed-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-bed-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-bed-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-bed-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-rind-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-rind-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-rind-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-rind-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-rind-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-rind-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-rind-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-rind-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-rind-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-rind-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-rind-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-rind-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-seam-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-seam-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-seam-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-seam-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-seam-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-seam-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-seam-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-seam-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-seam-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-seam-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-seam-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-seam-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-spent-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-spent-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-spent-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-spent-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-spent-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-spent-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-spent-review-02/low-spent.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-spent-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-fibre-spent-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-dial-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-dial-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-dial-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-dial-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-dial-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-dial-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-dial-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-dial-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-dial-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-dial-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-dial-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-dial-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-winch-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-winch-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-winch-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-winch-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-winch-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-winch-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-winch-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-winch-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-winch-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-winch-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-winch-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-winch-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-crown-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-crown-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-crown-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-crown-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-crown-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-crown-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-crown-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-landmark-crown-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-review-02/model-shards-1100.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-review-02/model-shards-130.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-review-02/model-shards-4500.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-fracture-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-ruler-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-ruler-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-ruler-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-ruler-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-ruler-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-ruler-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-ruler-review-02/low-full-ruler.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-ruler-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-ruler-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-stump-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-stump-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-stump-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-stump-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-stump-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-stump-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-stump-review-02/low-full-stump.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-stump-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-stump-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-review-02/low-air-span.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-span-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-breach-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-breach-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-breach-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-breach-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-breach-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-breach-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-breach-review-02/low-air-breach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-breach-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-breach-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-review-02/low-air-pump.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-pump-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-review-02/low-full-fern.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-fern-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-steps-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-steps-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-steps-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-steps-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-steps-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-steps-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-steps-review-02/low-full-steps.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-steps-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-steps-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-shelf-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-shelf-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-shelf-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-shelf-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-shelf-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-shelf-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-shelf-review-02/low-full-shelf.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-shelf-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-shelf-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-seam-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-seam-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-seam-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-seam-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-seam-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-seam-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-seam-review-02/low-full-seam.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-seam-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-ford-seam-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-air-salt-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-air-salt-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-air-salt-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-air-salt-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-air-salt-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-air-salt-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-air-salt-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-air-salt-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-air-salt-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-air-salt-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-air-salt-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-air-salt-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-hook-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-hook-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-hook-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-hook-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-hook-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-hook-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-hook-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-hook-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-hook-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-hook-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-hook-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-hook-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-graft-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-graft-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-graft-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-graft-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-graft-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-graft-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-graft-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-graft-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-fork-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-fork-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-fork-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-fork-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-fork-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-fork-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-fork-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-fork-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-fork-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-fork-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-fork-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-fork-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-lean-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-lean-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-lean-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-lean-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-lean-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-lean-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-lean-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-lean-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-lean-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-lean-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-lean-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-canopy-lean-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wall-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wall-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wall-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wall-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wall-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wall-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wall-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wall-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wall-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wall-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wall-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wall-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-drift-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-drift-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-drift-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-drift-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-drift-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-drift-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-drift-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-drift-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-drift-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-drift-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-drift-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-drift-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-crown-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-crown-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-crown-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-crown-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-crown-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-crown-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-crown-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-crown-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-crown-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-crown-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-crown-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-crown-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wake-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wake-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wake-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wake-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wake-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wake-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wake-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wake-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wake-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wake-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wake-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-absence-wake-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-quartz-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-quartz-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-quartz-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-quartz-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-quartz-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-quartz-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-quartz-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-quartz-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-review-02/low-air-sky.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-sky-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-review-02/low-full-hollow-late.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-review-02/low-full-hollow.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-absence-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-review-02/low-full-seam.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-bed-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-crystal-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-crystal-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-crystal-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-crystal-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-crystal-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-crystal-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-crystal-review-02/low-full-edge.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-crystal-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-crystal-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-grass-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-grass-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-grass-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-grass-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-grass-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-grass-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-grass-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-grass-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-grass-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-grass-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-grass-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-grass-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-stone-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-stone-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-stone-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-stone-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-stone-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-stone-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-stone-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-stone-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-cords-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-cords-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-cords-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-cords-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-cords-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-cords-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-cords-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-cords-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-cords-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-cords-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-cords-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-cords-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-silk-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-silk-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-silk-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-silk-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-silk-rig-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-silk-rig-02/rig.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-silk-animation-02/animation.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-silk-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-silk-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-silk-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-silk-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-forest-silk-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-folded-slab-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-folded-slab-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-folded-slab-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-folded-slab-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-folded-slab-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-folded-slab-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-folded-slab-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-folded-slab-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fibre-knot-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fibre-knot-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fibre-knot-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fibre-knot-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fibre-knot-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fibre-knot-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fibre-knot-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fibre-knot-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-broken-shell-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-broken-shell-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-broken-shell-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-broken-shell-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-broken-shell-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-broken-shell-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-broken-shell-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-broken-shell-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-granular-ridge-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-granular-ridge-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-granular-ridge-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-granular-ridge-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-granular-ridge-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-granular-ridge-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-granular-ridge-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-granular-ridge-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-membrane-rim-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-membrane-rim-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-membrane-rim-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-membrane-rim-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-membrane-rim-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-membrane-rim-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-membrane-rim-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-membrane-rim-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-gel-flow-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-gel-flow-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-gel-flow-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-gel-flow-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-gel-flow-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-gel-flow-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-gel-flow-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-gel-flow-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-rib-vault-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-rib-vault-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-rib-vault-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-rib-vault-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-rib-vault-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-rib-vault-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-rib-vault-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-rib-vault-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-sheet-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-sheet-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-sheet-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-sheet-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-sheet-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-sheet-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-sheet-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-sheet-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-cellular-shell-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-cellular-shell-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-cellular-shell-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-cellular-shell-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-cellular-shell-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-cellular-shell-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-cellular-shell-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-cellular-shell-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-lobed-cushion-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-lobed-cushion-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-lobed-cushion-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-lobed-cushion-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-lobed-cushion-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-lobed-cushion-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-lobed-cushion-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-lobed-cushion-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-monolith-buttress-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-monolith-buttress-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-monolith-buttress-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-monolith-buttress-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-monolith-buttress-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-monolith-buttress-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-monolith-buttress-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-monolith-buttress-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-terrace-shelf-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-terrace-shelf-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-terrace-shelf-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-terrace-shelf-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-terrace-shelf-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-terrace-shelf-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-terrace-shelf-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-terrace-shelf-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-tear-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-tear-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-tear-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-tear-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-tear-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-tear-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-tear-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-pleated-tear-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fracture-fan-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fracture-fan-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fracture-fan-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fracture-fan-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fracture-fan-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fracture-fan-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fracture-fan-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fracture-fan-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fallen-bundle-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fallen-bundle-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fallen-bundle-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fallen-bundle-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fallen-bundle-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fallen-bundle-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fallen-bundle-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-fallen-bundle-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-clamp-bank-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-clamp-bank-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-clamp-bank-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-clamp-bank-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-clamp-bank-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-clamp-bank-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-clamp-bank-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-clamp-bank-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-torn-sheet-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-torn-sheet-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-torn-sheet-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-torn-sheet-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-torn-sheet-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-torn-sheet-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-torn-sheet-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-torn-sheet-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-compressed-wedge-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-compressed-wedge-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-compressed-wedge-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-compressed-wedge-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-compressed-wedge-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-compressed-wedge-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-compressed-wedge-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-compressed-wedge-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-porous-break-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-porous-break-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-porous-break-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-porous-break-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-porous-break-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-porous-break-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-porous-break-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-porous-break-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-sheet-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-sheet-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-sheet-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-sheet-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-sheet-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-sheet-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-sheet-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-sheet-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-fan-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-fan-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-fan-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-fan-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-fan-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-fan-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-fan-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-fan-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-bundle-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-bundle-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-bundle-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-bundle-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-bundle-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-bundle-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-bundle-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-bundle-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-clamp-views-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-clamp-views-02/views.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-clamp-body-02/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-clamp-body-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-clamp-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-clamp-surface-02/surface.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-clamp-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/rift-terrain-settled-clamp-review-02/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-layout-02/low.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-layout-02/medium.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-layout-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-layout-02/severe.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/low-mass-hollow.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/low-mass-plan.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/low-mass-walk.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/low.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/medium-mass-plan.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/medium.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/severe-mass-plan.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-02/severe.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/low-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/low.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/medium-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/medium.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/severe-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-02/severe.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-full-edge.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-full-fern.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-full-grove.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-full-seam.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-full-shelf.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-full-steps.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-shell-grove.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/low-shell-hollow.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/medium-shell-grove.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-02/severe-shell-grove.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/remnants.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-beast.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-colony.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-colony2.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-colony3.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-enm_inf_03.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-enm_rwr_01.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-fibres.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-keeper.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-volume.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-volume2.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-02/severe-full-volume3.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-air-breach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-air-pump.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-air-sky.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-air-span.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-full-edge.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-full-ruler.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/low-full-stump.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/medium-full-edge.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-02/severe-full-edge.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/low-deposit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/low-full-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/low-full-fibres.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/medium-deposit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/medium-full-fibres.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/severe-deposit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/severe-full-fibres.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/vision-high.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-02/vision-low.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/brume.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/cinder.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/low-full-hollow-late.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/low-full-hollow.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/low-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/medium-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/model-shards-1100.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/model-shards-130.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/model-shards-4500.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/severe-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-02/veil.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/04-encounter.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/06-fracture.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/low-deposit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/low-entry.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/medium-entry.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/medium-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/medium-trail-0.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/severe-entry.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/severe-reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/severe-settled.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-02/severe-spent.jpg",
+        "role": "art"
       }
     ],
     "dependsOn": [
@@ -312,7 +5776,10 @@
       "COH-F015",
       "COH-F016",
       "COH-F012",
-      "COH-F026"
+      "COH-F026",
+      "COH-F040",
+      "COH-F019",
+      "COH-F007"
     ],
     "evidence": [
       "COH-E-SRC-development",
@@ -330,9 +5797,11 @@
       "COH-E333",
       "COH-E334",
       "COH-E335",
-      "COH-E336"
+      "COH-E336",
+      "COH-E350"
     ],
     "unknowns": [
+      "失声潮林的三档形体、动态和实际视觉效果待制作人评审。",
       "DEV #rift/#purif 深链与正式存档路径不是同等证据；旧 #rift=0 持久首帧限制仍见漆面专项报告。",
       "陈列室的独立摄影棚与固定生成样本用于观察模型，无法替代正式游戏中的光照、战斗和关卡验证。",
       "守灯人素模 V1 待制作人评审。第 4 步借用素模的基础骨架，第 8 步预览旧版程序动作，均无独立新版产出。第 7 步未开始。正式角色未替换。"

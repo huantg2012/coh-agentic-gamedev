@@ -1,0 +1,14 @@
+{
+  "model": "terrain/monolith-buttress",
+  "stage": "views",
+  "title": "岩柱 · 三视图",
+  "note": "采用原地形三角面与真实岩脊顶点。晶体沿林床受力方向嵌入顶面。对同一份模型从前、侧、后取景。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "岩柱 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:40.780Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "landmark/splinter",
+  "stage": "review",
+  "title": "掉落物 · 工具残片 · 整体验收",
+  "note": "工具残片保留独立拾取轮廓。首图取自当前模型转台。视觉结论待评审。",
+  "files": [
+    {
+      "file": "review.webp",
+      "name": "掉落物 · 工具残片 · 整体验收"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T13:12:16.620Z"
+}
