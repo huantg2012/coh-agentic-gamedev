@@ -1,28 +1,50 @@
 /** Exact translated obstacle masks and a reusable spawn-connected body graph.
  * Every edge is a swept square measured by the live collision implementation. */
 import {createNativeBodyPrimitiveProbe} from './native-body-collision';
-import {NATIVE_SPATIAL_DIRECTIONS,nativePrimitiveDistance,type NativeSpatialPrimitive,type NativeSpatialBvh} from './native-spatial-geometry';
+import {NATIVE_SPATIAL_BODY_HALF,NATIVE_SPATIAL_CELL,NATIVE_SPATIAL_DIRECTIONS,nativePrimitiveDistance,type NativeSpatialPrimitive,type NativeSpatialBvh} from './native-spatial-geometry';
 import type {NativeAutoGroundField} from './native-auto-shape';
 interface Point {readonly x:number;readonly y:number}
 export interface NativeAutoTraversalTemplate {
   supported(x:number,y:number):boolean;
   links(x:number,y:number):number;
 }
-export function createNativeAutoTraversalTemplate(primitives:readonly NativeSpatialPrimitive[]):NativeAutoTraversalTemplate {
-  const probe=createNativeBodyPrimitiveProbe(primitives.map(p=>{
-    const points:Point[]=[];for(let i=0;i<p.points.length;i+=2)points.push({x:p.points[i]!,y:p.points[i+1]!});return points;
-  }));
+export type NativeAutoSweepMode='whole'|'per-primitive';
+function corners(p:NativeSpatialPrimitive):Point[] {
+  const points:Point[]=[];
+  for(let i=0;i<p.points.length;i+=2)points.push({x:p.points[i]!,y:p.points[i+1]!});
+  return points;
+}
+export function createNativeAutoTraversalTemplate(primitives:readonly NativeSpatialPrimitive[],mode:NativeAutoSweepMode='whole'):NativeAutoTraversalTemplate {
   const left=Math.floor((Math.min(...primitives.map(p=>p.minX))-24)/8),top=Math.floor((Math.min(...primitives.map(p=>p.minY))-24)/8);
   const right=Math.ceil((Math.max(...primitives.map(p=>p.maxX))+24)/8),bottom=Math.ceil((Math.max(...primitives.map(p=>p.maxY))+24)/8);
-  const cols=right-left+1,rows=bottom-top+1,supported=new Uint8Array(cols*rows),edges=new Uint8Array(cols*rows);
-  for(let gy=top;gy<=bottom;gy++)for(let gx=left;gx<=right;gx++){
-    const point={x:gx*8+4,y:gy*8+4},cell=(gy-top)*cols+gx-left;
-    if(!probe.supports(point))continue;supported[cell]=1;
-    for(let direction=0;direction<8;direction++){
-      const [dx,dy]=NATIVE_SPATIAL_DIRECTIONS[direction]!;
-      if(probe.displacementFraction(point,dx*8,dy*8)>=1-1e-9)edges[cell]=edges[cell]!|(1<<direction);
+  const cols=right-left+1,rows=bottom-top+1,supported=new Uint8Array(cols*rows).fill(1),edges=new Uint8Array(cols*rows).fill(255);
+  // Support and each of the eight links must survive every polygon. Intersect
+  // the masks using the same swept-square probe and fraction as the whole set.
+  function intersect(probe:ReturnType<typeof createNativeBodyPrimitiveProbe>,x0:number,y0:number,x1:number,y1:number) {
+    for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){
+      const cell=(gy-top)*cols+gx-left;
+      if(!supported[cell])continue;
+      const point={x:gx*8+4,y:gy*8+4};
+      if(!probe.supports(point)){supported[cell]=0;edges[cell]=0;continue;}
+      let mask=edges[cell]!;
+      for(let direction=0;direction<8;direction++){
+        const bit=1<<direction;
+        if(!(mask&bit))continue;
+        const [dx,dy]=NATIVE_SPATIAL_DIRECTIONS[direction]!;
+        if(probe.displacementFraction(point,dx*8,dy*8)<1-1e-9)mask&=~bit;
+      }
+      edges[cell]=mask;
     }
   }
+  if(mode==='per-primitive'){
+    // A centre at (grid + 0.5) * cell can reach at most one step plus
+    // the body half width on either axis, including a diagonal sweep.
+    const step=NATIVE_SPATIAL_CELL,reach=NATIVE_SPATIAL_BODY_HALF+step;
+    const first=(v:number)=>Math.ceil((v-reach-step/2)/step);
+    const last=(v:number)=>Math.floor((v+reach-step/2)/step);
+    for(const p of primitives)intersect(createNativeBodyPrimitiveProbe([corners(p)]),
+      first(p.minX),first(p.minY),last(p.maxX),last(p.maxY));
+  }else intersect(createNativeBodyPrimitiveProbe(primitives.map(corners)),left,top,right,bottom);
   const index=(x:number,y:number)=>{const gx=Math.round((x-4)/8)-left,gy=Math.round((y-4)/8)-top;return gx<0||gy<0||gx>=cols||gy>=rows?-1:gy*cols+gx;};
   return{supported:(x,y)=>{const cell=index(x,y);return cell<0||supported[cell]===1;},links:(x,y)=>{const cell=index(x,y);return cell<0?255:edges[cell]!;}};
 }
@@ -56,8 +78,8 @@ export interface NativeAutoBodyField {
   readonly connected:(available:Uint8Array,links:Uint8Array)=>boolean;
 }
 export function createNativeAutoBodyField(ground:NativeAutoGroundField,source:NativeSpatialBvh,
-  sourcePrimitives:readonly NativeSpatialPrimitive[],frame:readonly[number,number],spawn:Point):NativeAutoBodyField {
-  const template=createNativeAutoTraversalTemplate(sourcePrimitives),points:NativeAutoBodyPoint[]=[],links:number[]=[];
+  sourcePrimitives:readonly NativeSpatialPrimitive[],frame:readonly[number,number],spawn:Point,sweeps:NativeAutoSweepMode='whole'):NativeAutoBodyField {
+  const template=createNativeAutoTraversalTemplate(sourcePrimitives,sweeps),points:NativeAutoBodyPoint[]=[],links:number[]=[];
   for(let gy=0;gy*8+4<frame[1];gy++)for(let gx=0;gx*8+4<frame[0];gx++){
     const point={x:gx*8+4,y:gy*8+4};
     if(!ground.supportsBody(point)||!template.supported(point.x,point.y))continue;

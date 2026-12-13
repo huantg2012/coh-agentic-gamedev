@@ -17,6 +17,8 @@ import {
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
+import { createNativeAutoTraversalTemplate } from '@/generation/world-study/native-auto-traversal';
+import { nativePrimitive } from '@/generation/world-study/native-spatial-geometry';
 import { growForest, mineralVein } from '@/systems/crystal/forest';
 import { keeperEyeHeight } from '@/systems/crystal/equipment';
 import { hollowPeak } from '@/systems/crystal/absences';
@@ -32,6 +34,34 @@ import {
   isVolumeDangerousAt,
 } from '@/systems/volume-presence';
 
+// Compare the opt-in 3D path with the full polygon probe. Include opposite
+// windings, negative local coordinates, overlaps, a diagonal sliver and a
+// 20px-wide passage. A centre may be clear but have no traversable edge.
+function checkSweeps() {
+  const polygons = [
+    [-88, -80, -6, -80, -6, 82, -88, 82],
+    [14, 82, 14, -80, 96, -80, 96, 82],
+    [96, -80, 170.25, 69.75, 100, 80],
+    [179, 110, 63, -30, 178, 110],
+    [46, -86.000001, -125, -105, -38, -65],
+    [-94, 82.000001, -56, 88, -98, 114],
+    [-148, -152, -148, -152, -148, -152],
+  ].map((points, id) => nativePrimitive(points, id));
+  let cells = 0;
+  for (const set of [polygons.slice(0, 2), polygons, [...polygons].reverse()]) {
+    const full = createNativeAutoTraversalTemplate(set);
+    const local = createNativeAutoTraversalTemplate(set, 'per-primitive');
+    for (let y = -196; y <= 156; y += 8) {
+      for (let x = -196; x <= 228; x += 8) {
+        assert.equal(local.supported(x, y), full.supported(x, y), `support at ${x},${y}`);
+        assert.equal(local.links(x, y), full.links(x, y), `swept links at ${x},${y}`);
+        cells++;
+      }
+    }
+  }
+  console.log('Identical support and eight directional sweeps at', cells, 'centres');
+}
+checkSweeps();
 assert(validFamily(CRYSTAL_FAUNA));
 // The anchors at y=29 and y=32 do not move. Even the maximum simultaneous
 // walking and breathing displacement must leave the eye in that fixed band.
@@ -570,7 +600,8 @@ console.log('72 departures: crystal-fibre only, all grades and seeds preserved')
 // The separate pre-family gameplay digest above must remain unchanged.
 assert.equal(verify(156, 'low', true), '2e7ecf0305c07312');
 const first = verify(156, 'low');
+assert.equal(first, 'efafe7d685651349');
 assert.equal(verify(156, 'low'), first);
-assert.notEqual(verify(3, 'low'), first);
-verify(156, 'medium');
-verify(156, 'severe');
+assert.equal(verify(3, 'low'), 'aa6b73f3c09eafb1');
+assert.equal(verify(156, 'medium'), '8ab794dc6b2e8409');
+assert.equal(verify(156, 'severe'), '9f5369867d15a2cd');

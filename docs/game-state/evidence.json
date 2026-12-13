@@ -14196,5 +14196,40 @@
         "role": "art"
       }
     ]
+  },
+  {
+    "id": "COH-E351",
+    "kind": "automated",
+    "date": "2026-12-14",
+    "revision": "2026-12-14 工作树 · 失声潮林入场通路",
+    "result": "pass",
+    "scope": "晶化林床 first-person-v2 三档种子 156。对照 f5f04b92 的 102 组实际地形，89,565 个格心的站立和八方向通行结果一致。三档布局、原生数据与宿主地图的九组摘要分别相同。打包后三档另用独立临时存档核对五份模型、转向、锁定和背包。",
+    "limitations": "只核对种子 156 的通路与入场。机器繁忙时仍可能在生成地图阶段超时。该检查不评定加载体验和视觉品质。",
+    "sources": [
+      {
+        "path": "src/generation/world-study/native-auto-generation.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/generation/world-study/native-auto-layout.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/generation/world-study/native-auto-traversal.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      }
+    ]
   }
 ]
