@@ -14317,5 +14317,40 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E354",
+    "kind": "runtime",
+    "date": "2026-12-14",
+    "revision": "2026-12-14 工作树 · 统一启动页",
+    "result": "pass",
+    "scope": "启动脚本在 3177 端口提供启动页。点击陈列室和工坊后分别加载模型列表与制作阶段，启动页保留。核对正式游戏入口的地址与页面标题，原脚本复用同一服务。",
+    "limitations": "仅核对入口和工具页面，未启动正式游戏或验证存档。",
+    "sources": [
+      {
+        "path": "tools/showroom/open.mjs",
+        "role": "code"
+      },
+      {
+        "path": "package.json",
+        "role": "code"
+      },
+      {
+        "path": "vite.config.ts",
+        "role": "code"
+      },
+      {
+        "path": "启动那天之后.command",
+        "role": "code"
+      },
+      {
+        "path": "public/launcher.html",
+        "role": "code"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      }
+    ]
   }
 ]

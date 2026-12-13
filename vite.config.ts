@@ -13,7 +13,7 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    open: true,
+    open: '/launcher.html',
   },
   build: {
     target: 'es2020',

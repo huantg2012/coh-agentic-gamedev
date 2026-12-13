@@ -2,9 +2,14 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'vite';
 import { fileURLToPath } from 'node:url';
 process.chdir(fileURLToPath(new URL('../../', import.meta.url)));
-const game = process.argv[2] === '--game';
-const page = game ? '/' : '/model-showroom.html';
-const marker = game ? '<title>那天之后 · After That Day</title>' : 'coh-model-showroom';
+const [option] = process.argv.slice(2);
+const game = option === '--game';
+const launcher = option === '--launcher';
+const [label, page, marker] = launcher
+  ? ['那天之后 · 启动页', '/launcher.html', 'coh-launcher']
+  : game
+    ? ['正式游戏', '/', '<title>那天之后 · After That Day</title>']
+    : ['模型陈列室', '/model-showroom.html', 'coh-model-showroom'];
 const ports = [3177, 3000, 3188];
 let url;
 let availablePort;
@@ -28,8 +33,8 @@ if (!url) {
   url = server.resolvedUrls.local[0] + page.slice(1);
   console.log('本窗口正在运行本地服务。请保持窗口打开，按 Control+C 停止服务。');
 }
-if (!game && process.argv[2]) url += '?model=' + encodeURIComponent(process.argv.slice(2).join(' '));
-console.log((game ? '正式游戏  ' : '模型陈列室  ') + url);
+if (!game && !launcher && option) url += '?model=' + encodeURIComponent(process.argv.slice(2).join(' '));
+console.log(label + '  ' + url);
 const windows = process.platform === 'win32';
 const child = spawn(windows ? 'explorer' : process.platform === 'darwin' ? 'open' : 'xdg-open', [url], {
   stdio: 'ignore',
