@@ -3,6 +3,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Foundry, group, box, pipe, drum, weld, seed, v } from '@/systems/haven/forge';
 import { fibreYaw } from '@/systems/crystal/inlay';
+import { canopyReflection } from '@/systems/crystal/hand-lamp';
 import type { Exhibit } from './catalog';
 
 export function diorama(entries: Exhibit[], canvas: HTMLCanvasElement) {
@@ -29,8 +30,18 @@ export function diorama(entries: Exhibit[], canvas: HTMLCanvasElement) {
   const lantern = item('keeper-lantern').roots[0]!;
   const person = group(scene, 0, 0, 0, -0.43);
   person.add(...keeper.roots);
-  const creature = group(scene, 0, 0, 0, 0.38);
+  // The tank and the embedded shoulder crystals sit on the loaded side.
+  const creature = group(scene, 0, 0, 0, -0.43);
   creature.add(...bearer.roots);
+  const canopy = canopyReflection();
+  creature.traverse((node) => {
+    if (!(node instanceof T.Mesh)) return;
+    const material = node.material;
+    if (material instanceof T.MeshStandardMaterial && material.name === 'BearerInlay') {
+      material.envMap = canopy;
+      material.envMapIntensity = 0.65;
+    }
+  });
   bearer.tick?.(0.1, 0);
   const bounds = new T.Box3().setFromObject(creature);
   const scale = 2.14 / (bounds.max.y - bounds.min.y);
@@ -195,7 +206,6 @@ export function diorama(entries: Exhibit[], canvas: HTMLCanvasElement) {
   const ambient = new T.HemisphereLight(0xb1f4ff, 0x795963, 0.9);
   scene.add(sun, rim, ambient);
   const face = new T.PointLight(0xffdbac, 2.65, 3.35, 1.7);
-  face.position.set(-0.59, 1.83, 0.98);
   scene.add(face);
   const lamp = new T.PointLight(0xffa040, 1.35, 2.45, 1.6);
   scene.add(lamp);
@@ -228,7 +238,10 @@ export function diorama(entries: Exhibit[], canvas: HTMLCanvasElement) {
   );
   scene.add(motes);
   function reset() {
-    controls.target.set(0, person.visible ? 0.94 : 1.03, 0);
+    // Rotate around the forward-leaning chest, keeping the projecting mask
+    // close to the pivot. Keep the viewing angle and orbit speed unchanged.
+    if (person.visible) controls.target.set(0, 0.94, 0);
+    else controls.target.set(0, 1.048, 0.32);
     camera.position.set(0.025, 1.25, person.visible ? 3.38 : 3.96);
     controls.update();
   }
@@ -236,19 +249,21 @@ export function diorama(entries: Exhibit[], canvas: HTMLCanvasElement) {
     person.visible = machinery.visible = !monster;
     creature.visible = flora.visible = monster;
     face.color.set(monster ? 0xf4ccaf : 0xffddb6);
-    face.intensity = monster ? 5.1 : 2.8;
+    if (monster) face.position.set(0.45, 1.89, 1.24);
+    else face.position.set(-0.59, 1.83, 0.98);
+    face.intensity = monster ? 4 : 2.8;
     sun.color.set(monster ? 0xffad87 : 0xffd2a5);
     // Reserve the mint accent for the living crystal. Keep the haze and the reflected light separate.
-    sky.set(monster ? 0x63738a : 0x60999b);
+    sky.set(monster ? 0x415367 : 0x60999b);
     fog.color.set(monster ? 0x48566c : 0x508987);
     ambient.color.set(monster ? 0xc9d2e1 : 0xb1f4ff);
     rim.color.set(monster ? 0xa6bbeb : 0x82e9ff);
     back.color.set(monster ? 0xff8c54 : 0x64efeb);
     upperGlow.material.color.set(monster ? 0xffad68 : 0x90faff);
     lowerGlow.material.color.set(monster ? 0xed6637 : 0x7ed4c9);
-    upperGlow.material.opacity = monster ? 1.75 : 1.22;
-    lowerGlow.material.opacity = monster ? 0.87 : 0.49;
-    rim.intensity = monster ? 3.45 : 4.4;
+    upperGlow.material.opacity = monster ? 0.54 : 1.22;
+    lowerGlow.material.opacity = monster ? 0.21 : 0.49;
+    rim.intensity = monster ? 4.3 : 4.4;
     reset();
   }
   function update(t: number, dt: number) {

@@ -8,9 +8,33 @@ const browser = await chromium.launch({
 });
 const root = process.env.SHOWROOM_URL ?? 'http://127.0.0.1:3177/';
 const errors = [];
+// Preserve every earlier rectangle and ceiling. The rebuilt figure faces
+// the other way, so also follow its actual shoulder, arms and diving mask.
+// Each row gives the name, x, y, width, height and fraction above threshold.
+const wideRegions = [
+  ['harness', 537, 141, 94, 74, 0.04],
+  ['crystal', 840, 80, 315, 275, 0.05],
+  ['ground', 830, 525, 360, 155, 0.08],
+  ['shoulder', 590, 165, 94, 74, 0.04],
+  ['tank crystal', 656, 45, 120, 104, 0.05],
+];
+const closeRegions = [
+  ['crown', 515, 85, 116, 104, 0.04],
+  ['tank straps', 630, 49, 101, 108, 0.034],
+  ['hem', 484, 365, 44, 103, 0.055],
+  ['upper arm', 652, 164, 78, 78, 0.055],
+  ['shoulder', 589, 140, 116, 104, 0.04],
+  ['mask', 441, 105, 101, 108, 0.034],
+  ['forearm', 725, 303, 44, 103, 0.055],
+  ['fibres', 501, 203, 78, 78, 0.055],
+  ['lens and rim', 435, 163, 78, 78, 0.055],
+  ['comb', 445, 205, 78, 78, 0.055],
+];
 try {
   for (const view of ['original', 'pixel']) {
     for (const close of [false, true]) {
+      const regions = close ? closeRegions : wideRegions;
+      const boxes = regions.map((r) => r.slice(1, 5));
       const page = await browser.newPage({ viewport: { width: 1280, height: 842 } });
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (msg) => {
@@ -39,24 +63,10 @@ try {
       await page.mouse.up();
       for (let i = 0; i < 18; i++) {
         await page.clock.runFor(16);
-        await page.evaluate((close) => {
+        await page.evaluate((areas) => {
           const canvas = document.querySelector('#frame canvas');
           if (canvas.width !== 1280 || canvas.height !== 720) throw new Error('Expected 1280 × 720 study');
           const gl = canvas.getContext('webgl2');
-          // Close-up covers shoulder crystal, mask, arm and hanging fibres.
-          // At default zoom retain the two environment probes and the shoulder.
-          const areas = close
-            ? [
-                [515, 85, 116, 104],
-                [630, 49, 101, 108],
-                [484, 365, 44, 103],
-                [652, 164, 78, 78],
-              ]
-            : [
-                [537, 141, 94, 74],
-                [840, 80, 315, 275],
-                [830, 525, 360, 155],
-              ];
           window.metrics ??= areas.map(() => ({ n: 0, energy: 0, spikes: 0, total: 0, travel: 0 }));
           areas.forEach(([x, y, w, h], index) => {
             const bytes = new Uint8Array(w * h * 4);
@@ -79,7 +89,7 @@ try {
             m.prev2 = m.prev;
             m.prev = a;
           });
-        }, close);
+        }, boxes);
       }
       const metrics = await page.evaluate(() =>
         window.metrics.map((m) => ({
@@ -90,13 +100,12 @@ try {
         })),
       );
       assert.deepEqual(errors, []);
-      const regions = close ? ['shoulder', 'mask', 'forearm', 'fibres'] : ['shoulder', 'crystal', 'ground'];
-      const limits = close ? [0.04, 0.034, 0.055, 0.055] : [0.04, 0.05, 0.08];
+      assert.equal(metrics.length, regions.length);
       for (const [i, m] of metrics.entries()) {
-        const label = [view, close ? 'close' : 'wide', regions[i]].join(' ');
+        const label = [view, close ? 'close' : 'wide', regions[i][0]].join(' ');
         console.log(label, JSON.stringify(m));
         assert(m.travel > 3 && m.mean > 10, label + ' missing motion or blank image');
-        assert(m.spikes < limits[i], label + ' brightness spikes increased');
+        assert(m.spikes < regions[i][5], label + ' brightness spikes increased');
       }
       await page.close();
     }

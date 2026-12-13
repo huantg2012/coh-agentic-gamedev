@@ -14231,5 +14231,64 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E352",
+    "kind": "runtime",
+    "date": "2026-12-14",
+    "revision": "2026-12-14 工作树 · 行者转面和模型工坊",
+    "result": "pass",
+    "scope": "陈列室负晶行者原图与像素视图的近远两档转动。每种视图保留原 7 个检测区，另加 8 个近景及远景区域，30 组检查均通过。验证工坊重载后的两版切换和评审回读。",
+    "limitations": "固定视角的短时转动检查，只适用于陈列室。工坊写入测试位于隔离目录。人物造型与动画仍待人审。",
+    "sources": [
+      {
+        "role": "doc",
+        "path": "docs/qa/crystal-first-person.md"
+      },
+      {
+        "role": "doc",
+        "path": "docs/dev/model-showroom.md"
+      },
+      {
+        "role": "doc",
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/bearer-orbit.png"
+      },
+      {
+        "role": "doc",
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/bearer-comb.png"
+      },
+      {
+        "role": "code",
+        "path": "src/dev/showroom/pixel-scene.ts"
+      },
+      {
+        "role": "code",
+        "path": "src/dev/showroom/workshop.html"
+      },
+      {
+        "role": "code",
+        "path": "src/dev/showroom/workshop.ts"
+      },
+      {
+        "role": "code",
+        "path": "src/systems/crystal/hand-lamp.ts"
+      },
+      {
+        "role": "test",
+        "path": "tools/qa/check-grove-motion.mjs"
+      },
+      {
+        "role": "test",
+        "path": "tools/qa/check-pixel-study.mjs"
+      },
+      {
+        "role": "test",
+        "path": "tools/qa/check-workshop.mjs"
+      },
+      {
+        "role": "test",
+        "path": "tools/crystal/check-workshop.mjs"
+      }
+    ]
   }
 ]

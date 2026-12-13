@@ -7,6 +7,7 @@
     "delivery": "dev",
     "work": "settled",
     "entryPoints": [
+      "模型陈列室 → 灯与晶 → 负晶行者。拖动查看面罩、负重肩与背筒，滚轮推近。",
       "model-showroom.html?study=workshop&model=grove&stage=concept → 失声潮林十步、三档巡览与单件模型。",
       "model-showroom.html?study=workshop&model=hands&stage=views → 双臂建模前三视图与成品转面。",
       "model-showroom.html?study=workshop&model=Bearer&stage=views → 负晶行者。",
@@ -5767,6 +5768,18 @@
       {
         "path": "docs/art/workshop/grove-review-02/severe-spent.jpg",
         "role": "art"
+      },
+      {
+        "role": "doc",
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/bearer-orbit.png"
+      },
+      {
+        "role": "doc",
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/bearer-comb.png"
+      },
+      {
+        "role": "code",
+        "path": "src/systems/crystal/hand-lamp.ts"
       }
     ],
     "dependsOn": [
@@ -5798,7 +5811,8 @@
       "COH-E334",
       "COH-E335",
       "COH-E336",
-      "COH-E350"
+      "COH-E350",
+      "COH-E352"
     ],
     "unknowns": [
       "失声潮林的三档形体、动态和实际视觉效果待制作人评审。",

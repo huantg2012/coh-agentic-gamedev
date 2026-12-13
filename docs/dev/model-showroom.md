@@ -18,6 +18,8 @@
 
 [双臂](../../model-showroom.html?study=workshop&model=hands&stage=views)、[负晶行者](../../model-showroom.html?study=workshop&model=Bearer&stage=views)、[鸣骨祭司](../../model-showroom.html?study=workshop&model=Choir&stage=views)各有十个阶段。第二步可对照造型原画与模型。素模、骨架、服装、装备和绑定阶段提供独立 GLB。两个人形各自的三档共用未分档的素模、骨架、服装和装备，绑定后才切换实际嵌晶。原始人形文件默认展示中污染组合。双臂的第一人称机位取自实际近景镜头。可在右手特写中单看掌骨和十五根指骨，或切换到油布袖口查看肘腕关节。四个可编辑的 Blender 文件和从空目录复建的命令见[制作记录](../../tools/crystal/README.md)。
 
+[行者转面](../../model-showroom.html?study=pixel&model=Bearer&lines=720&view=original)从背筒一侧观察。拖动旋转，滚轮推近，按空格对比原图和像素画面，按 F 复位。
+
 ## 建模工坊
 
 在陈列室选中模型，点击顶部的“建模工坊”。[守灯人留档](../../model-showroom.html?study=workshop&model=keeper&stage=review)保留重做之前的光照画面。返回陈列室时会恢复所选模型和进入时的显示模式。

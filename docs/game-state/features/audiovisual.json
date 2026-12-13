@@ -1332,6 +1332,30 @@
       {
         "path": "tools/crystal/fauna-smoke.mjs",
         "role": "test"
+      },
+      {
+        "role": "doc",
+        "path": "docs/dev/model-showroom.md"
+      },
+      {
+        "role": "doc",
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/bearer-orbit.png"
+      },
+      {
+        "role": "doc",
+        "path": "docs/qa/artifacts/crystal-first-person/inlay/bearer-comb.png"
+      },
+      {
+        "role": "code",
+        "path": "src/dev/showroom/pixel-scene.ts"
+      },
+      {
+        "role": "code",
+        "path": "src/systems/crystal/hand-lamp.ts"
+      },
+      {
+        "role": "test",
+        "path": "tools/qa/check-pixel-study.mjs"
       }
     ],
     "dependsOn": [
@@ -1350,7 +1374,8 @@
       "COH-E317",
       "COH-E318",
       "COH-E329",
-      "COH-E349"
+      "COH-E349",
+      "COH-E352"
     ],
     "unknowns": [
       "失声潮林的三档形体、动态和实际视觉效果待制作人评审。",
