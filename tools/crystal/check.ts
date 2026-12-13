@@ -17,6 +17,7 @@ import {
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
+import { createNativeAutoPlan } from '@/generation/world-study/native-auto-layout';
 import { createNativeAutoTraversalTemplate } from '@/generation/world-study/native-auto-traversal';
 import { nativePrimitive } from '@/generation/world-study/native-spatial-geometry';
 import { growForest, mineralVein } from '@/systems/crystal/forest';
@@ -62,6 +63,34 @@ function checkSweeps() {
   console.log('Identical support and eight directional sweeps at', cells, 'centres');
 }
 checkSweeps();
+// A different ranking may still yield a playable map. Compare the entire
+// placement, coverage scores, search trace and checkpoint count with the
+// uncached solver, including the rejected first proposal of the severe trip.
+function checkPlacement(grade: 'low' | 'severe') {
+  const { nativeDefinition, nativeAuto, crystalView } = createR100ProductionRecipe('crystal-fibre', 156, grade);
+  assert.equal(crystalView, 'first-person-v2');
+  assert(nativeAuto && nativeAuto.geometrySeed === 156);
+  const run = (mode: 'whole' | 'per-primitive') => {
+    let checks = 0;
+    const checkpoint = () => {
+      checks++;
+    };
+    try {
+      const plan = createNativeAutoPlan(nativeDefinition, structuredClone(nativeAuto), checkpoint, mode);
+      return { plan, checks };
+    } catch (error) {
+      if (!(error instanceof Error) || !error.message.startsWith('Automatic joint assignment rejected:'))
+        throw error;
+      return { rejected: error.message, checks };
+    }
+  };
+  const reference = run('whole');
+  assert.equal('plan' in reference, grade === 'low');
+  assert.deepEqual(run('per-primitive'), reference);
+  console.log(grade, 'identical first proposal and', reference.checks, 'checkpoints');
+}
+checkPlacement('low');
+checkPlacement('severe');
 assert(validFamily(CRYSTAL_FAUNA));
 // The anchors at y=29 and y=32 do not move. Even the maximum simultaneous
 // walking and breathing displacement must leave the eye in that fixed band.

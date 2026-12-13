@@ -14290,5 +14290,32 @@
         "path": "tools/crystal/check-workshop.mjs"
       }
     ]
+  },
+  {
+    "id": "COH-E353",
+    "kind": "automated",
+    "date": "2026-12-14",
+    "revision": "2026-12-14 工作树 · 晶化林床布局复算",
+    "result": "pass",
+    "scope": "第一人称晶化林床对照 19 次布局尝试。复算 21,946,720 个距离与 84,150 次碰撞判定，结果相同。种子 156 三档最终布局、地形与宿主地图一致。独立打包后三档入场、装备与转向通过，种子 3 阵亡归来通过。",
+    "limitations": "只测所列候选和本机环境。复算用临时进程，常规命令只复查种子 156 首次布局和固定样本。系统高负载时仍可能超时。",
+    "sources": [
+      {
+        "path": "src/generation/world-study/native-auto-layout.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      }
+    ]
   }
 ]

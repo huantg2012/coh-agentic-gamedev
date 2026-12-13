@@ -90,7 +90,13 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
       depthMinPx:p.shoreDepthMinPx,depthMaxPx:p.shoreDepthMaxPx,protectedGapPx:p.shoreProtectedGapPx,maxCleanRunPx:p.maxCleanRunPx});
   const compiled=nativeAutoCompiledField([...land,...shore.additions],[],shore.cuts,[],[world.frameWidthPx,world.frameHeightPx],seed,p.sourceHash);
   const bodyField=createNativeAutoBodyField(compiled.ground,sourceTree,source.solidPrimitives,[world.frameWidthPx,world.frameHeightPx],spawn,sweeps);
-  const sourceClear=(box:Rect)=>sourceProbe.supports({x:box[0]+box[2]/2,y:box[1]+box[3]/2},box[2]/2+p.objectClearancePx,box[3]/2+p.objectClearancePx);
+  // All placed triangles, including relief, stay inside this envelope. A
+  // one-pixel guard keeps borderline cases on the original per-triangle test.
+  const envelope=sweeps==='per-primitive'?bounds(source.supportBounds):undefined;
+  const sourceClear=(box:Rect)=>{
+    if(envelope&&!overlaps(box,envelope,p.objectClearancePx+1))return true;
+    return sourceProbe.supports({x:box[0]+box[2]/2,y:box[1]+box[3]/2},box[2]/2+p.objectClearancePx,box[3]/2+p.objectClearancePx);
+  };
   const targetCount=Math.round(world.targetWalkAreaPx2/(spatial.policy.planningCellFactor*spatial.policy.spacingPx**2));
   const minUnits=Math.max(spatial.policy.minSolidCount,Math.ceil(Math.ceil(targetCount*(1-spatial.policy.countToleranceRatio))/3));
   const maxUnits=Math.floor(Math.floor(targetCount*(1+spatial.policy.countToleranceRatio))/3);
@@ -170,14 +176,6 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   const objectByCell:number[]=[];let nextHole=0,nextSolid=0;
   cells.forEach((_,index)=>objectByCell.push(solidCells.has(index)?solids[nextSolid++]!:holes[nextHole++]!));
   const cellByObject=new Map(objectByCell.map((object,index)=>[object,index]));
-  const cellCoverage=(object:PlannedObject,site:Pick<Site,'x'|'y'>,cellIndex:number)=>{
-    let maximum=0,deepExcess=0;
-    for(const index of cells[cellIndex]!.points){const point=bodyField.points[index]!;
-      const structureDistance=Math.min(point.source,nativeAutoObjectDistance(object,site,point))+Math.SQRT2*4;
-      maximum=Math.max(maximum,Math.min(structureDistance,point.margin+Math.SQRT2*4));deepExcess+=Math.max(0,structureDistance-spatial.policy.deepEmptyThresholdPx);
-    }
-    return{maximum,deepExcess};
-  };
   const siteIndex=new Map(sites.map((site,index)=>[`${site.x}:${site.y}`,index]));
   const projectedDomains=new Map<number,{site:Site;index:number;box:Rect}[]>();
   for(const objectIndex of objectByCell){
@@ -211,9 +209,17 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   const assignmentDomains=objectByCell.map((objectIndex,variable)=>{
     checkpoint();const object=objects[objectIndex]!,cellIndex=cellByObject.get(objectIndex)!,cell=cells[cellIndex]!;
     const offsets:{x:number;y:number;wide:boolean}[]=[],box=object.bounds;
-    for(let gy=Math.floor((box[1]-coverLimit-4)/8);gy<=Math.ceil((box[1]+box[3]+coverLimit-4)/8);gy++){
-      for(let gx=Math.floor((box[0]-coverLimit-4)/8);gx<=Math.ceil((box[0]+box[2]+coverLimit-4)/8);gx++){
+    const x0=Math.floor((box[0]-coverLimit-4)/8),x1=Math.ceil((box[0]+box[2]+coverLimit-4)/8);
+    const y0=Math.floor((box[1]-coverLimit-4)/8),y1=Math.ceil((box[1]+box[3]+coverLimit-4)/8);
+    // Sites translate by whole cells. Keep the same double-precision distances
+    // for all translations of this footprint, before applying any thresholds.
+    const width=x1-x0+1,size=width*(y1-y0+1);
+    const local=sweeps==='per-primitive'&&size*Float64Array.BYTES_PER_ELEMENT<=2*1024*1024
+      ? new Float64Array(size) : undefined;
+    for(let gy=y0;gy<=y1;gy++){
+      for(let gx=x0;gx<=x1;gx++){
         const distance=nativeAutoObjectDistance(object,{x:0,y:0},{x:gx*8+4,y:gy*8+4});
+        if(local)local[(gy-y0)*width+gx-x0]=distance;
         if(distance<=coverLimit)offsets.push({x:gx,y:gy,wide:distance<spatial.policy.wideRadiusPx});
       }
     }
@@ -225,7 +231,19 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
         covers[index>>>5]=covers[index>>>5]!|(1<<(index&31));
         if(offset.wide&&Math.min(points[index]!.source,points[index]!.margin)>=spatial.policy.wideRadiusPx)wideLoss++;
       }
-      return {...candidate,variable,object:objectIndex,covers,wideLoss,...cellCoverage(object,candidate.site,cellIndex),
+      // Cells may extend beyond the coverage box. Use the exact query there
+      // and whenever a site does not share the body's eight-pixel grid.
+      const aligned=Number.isInteger(x)&&Number.isInteger(y);
+      let maximum=0,deepExcess=0;
+      for(const index of cell.points){
+        const point=points[index]!,gx=point.gx-x,gy=point.gy-y;
+        const distance=local&&aligned&&gx>=x0&&gx<=x1&&gy>=y0&&gy<=y1
+          ?local[(gy-y0)*width+gx-x0]!:nativeAutoObjectDistance(object,candidate.site,point);
+        const structureDistance=Math.min(point.source,distance)+Math.SQRT2*4;
+        maximum=Math.max(maximum,Math.min(structureDistance,point.margin+Math.SQRT2*4));
+        deepExcess+=Math.max(0,structureDistance-spatial.policy.deepEmptyThresholdPx);
+      }
+      return {...candidate,variable,object:objectIndex,covers,wideLoss,maximum,deepExcess,
         distance:Math.hypot(candidate.site.x-cell.x,candidate.site.y-cell.y)};
     }).sort((a,b)=>Math.max(0,a.maximum-spatial.policy.maxEmptyRadiusPx)-Math.max(0,b.maximum-spatial.policy.maxEmptyRadiusPx)
       ||a.deepExcess-b.deepExcess||a.wideLoss-b.wideLoss||a.distance-b.distance||a.site.rank-b.site.rank);
