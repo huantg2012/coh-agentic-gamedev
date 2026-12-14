@@ -1,6 +1,6 @@
 import { GAME_CONSTANTS } from '@/config/constants';
 import { ease } from '../motion/phrasing';
-import { playerResponse } from './hand-motion';
+import { playerResponse, swingView } from './hand-motion';
 import { Haze } from './haze';
 import * as T from 'three';
 import type { ModelBank } from './models';
@@ -19,7 +19,7 @@ import {
 import { growForest } from './forest';
 import { Affliction } from './affliction';
 import { Actors, glowTexture } from './actors';
-import { Hands, landmarks, keeperEyeHeight } from './equipment';
+import { Hands, landmarks, keeperEyeHeight, groveFieldOfView, groveAspect } from './equipment';
 
 export { loadRemnants } from './models';
 
@@ -30,7 +30,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     powerPreference: 'high-performance',
   });
   private scene = new T.Scene();
-  private camera = new T.PerspectiveCamera(69, 1.5, 0.55, 920);
+  private camera = new T.PerspectiveCamera(groveFieldOfView, groveAspect, 0.55, 920);
   private haze;
   private mist = new T.FogExp2(0x244447, 0.006);
   private sun = new T.DirectionalLight(0xc5d8e2, 2.04);
@@ -50,6 +50,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   private last = 0;
   private step = 0;
   private walking = 0;
+  private readonly reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private tex = glowTexture();
   private disposed = false;
   private terminalAt?: number;
@@ -184,15 +185,16 @@ export class CrystalRuntime implements RiftDevRuntime {
     const { x, y: z } = p.position;
     const { controls, range, pressure } = this.context.crystal!;
     const { age, direction, recoil } = playerResponse(frame, 0);
+    const weight = this.reduceMotion.matches ? undefined : swingView(p.attack);
     const hit = age < 0.32;
     const shock = hit ? 1 - age / 0.32 : 0;
     const pulse = r100MaterialPressure(this.time, this.world.definition.motion_period);
     this.audio.update(this.time, pulse, p.position, this.sources, true);
     camera.position.set(x, keeperEyeHeight + 0.48 * walking * Math.sin(step * 2) + 0.1 * Math.sin(t * 2), z);
     camera.rotation.set(
-      controls.pitch + recoil * 0.052,
+      controls.pitch + recoil * 0.052 + (weight?.pitch ?? 0),
       -Math.PI / 2 - a,
-      walking * 0.005 * Math.sin(step) - direction * recoil * 0.038,
+      walking * 0.005 * Math.sin(step) - direction * recoil * 0.038 + (weight?.roll ?? 0),
       'YXZ',
     );
     this.forest.dome.position.copy(camera.position);

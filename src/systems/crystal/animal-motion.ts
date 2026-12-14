@@ -97,7 +97,7 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
   ) {
     const dormant = enemy.activity.phase !== 'active';
     const bound = enemy.restraint?.snared || enemy.motionSuppressed;
-    const { kick, lag, catchStep, side, fall, flash } = reaction(motion.response);
+    const { kick, lag, catchStep, side, fall, flash, lift } = reaction(motion.response);
     const t = beat(enemy.attack);
     const figure = motion.take;
     const bias = figure === 1 ? -1 : figure === 2 ? 1 : 0;
@@ -166,7 +166,8 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
       0.23 * canter * cos(angle - 0.4) +
       0.095 * sniff +
       heave * hold -
-      0.16 * stunned +
+      0.16 * stunned -
+      0.124 * lift +
       (hound ? 0.353 : 0.188) * lose -
       (hound ? 0.27 : 0.16) * hitGround -
       0.048 * twitch;
@@ -196,7 +197,8 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
       0.61 * load * gait -
       dip * hold -
       1.55 * rest * hold -
-      0.76 * kick -
+      0.76 * kick +
+      0.847 * lift -
       1.09 * catchStep +
       2.05 * leap -
       0.51 * low -

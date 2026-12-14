@@ -1,3 +1,6 @@
+import { CRYSTAL_SWINGS, type StrokeId } from '@/generated/crystal-swings';
+import { strokeContactProgress } from '@/systems/motion/crystal-contact';
+import { STROKE_TAIL_MS, type WeaponAttackPose } from '@/systems/weapon-swing';
 import { GAME_CONSTANTS } from '@/config/constants';
 import { createPresentationFrame, type RiftPresentationEnemy } from '@/dev/spatial-study/stage/bridge';
 import { ENEMY_DATA } from '@/generated/enemy-data';
@@ -146,45 +149,96 @@ export function creatureTakes(actor: ReturnType<typeof remnant>, id: keyof typeo
   return { tick, previewSeconds, takes, roots: [actor.root, debris] };
 }
 
+type PreviewStroke = {
+  id: StrokeId;
+  startMs: number;
+  contacts: number[];
+  joinMs: number;
+  from?: StrokeId;
+  releaseMs: number;
+};
+const base = WEAPON_ATTACK_PROFILES[WEAPON_DATA.crowbar_plain!.profileId]!;
+const duration = base.windupMs + base.activeMs + base.recoveryMs;
+
+// The studio seeks straight to any frame. Reconstruct the same paused
+// stroke clock from the angular contacts instead of running a physics scene.
+function swingStudy(
+  id: StrokeId,
+  startMs: number,
+  bearings: readonly number[],
+  previous?: PreviewStroke,
+): PreviewStroke {
+  const { windupMs, activeMs, holdMs } = CRYSTAL_SWINGS[id];
+  const contacts = bearings
+    .map((angle) => strokeContactProgress(id, (angle * Math.PI) / 180))
+    .filter((p): p is number => p !== null)
+    .map((p) => windupMs + p * activeMs)
+    .sort((a, b) => a - b);
+  const joinMs = previous ? startMs - previous.releaseMs : 0;
+  return {
+    id,
+    startMs,
+    contacts,
+    joinMs,
+    from: previous?.id,
+    releaseMs: startMs + duration + contacts.length * holdMs,
+  };
+}
+
+function sampleStudy(attack: WeaponAttackPose, clock: number, study: PreviewStroke[]) {
+  let i = study.length - 1;
+  while (i >= 0 && clock < study[i]!.startMs) i--;
+  const clip = study[i];
+  attack.stroke = undefined;
+  attack.phase = 'idle';
+  attack.sequence = i + 1;
+  attack.elapsedMs = attack.contactElapsedMs = attack.contactRemainingMs = 0;
+  if (!clip || clock >= clip.releaseMs + STROKE_TAIL_MS) return;
+  const { id, joinMs, from, contacts } = clip;
+  const profile = CRYSTAL_SWINGS[id];
+  attack.windupMs = profile.windupMs;
+  attack.activeMs = profile.activeMs;
+  attack.recoveryMs = profile.recoveryMs;
+  attack.contactHoldMs = profile.holdMs;
+  attack.stroke = { id, from, joinMs, tailMs: Math.max(0, clock - clip.releaseMs) };
+  if (clock >= clip.releaseMs) return;
+  let ms = clock - clip.startMs;
+  for (const contact of contacts) {
+    if (ms < contact) break;
+    attack.contactElapsedMs = contact;
+    attack.contactRemainingMs = Math.max(0, profile.holdMs - (ms - contact));
+    ms = Math.max(contact, ms - profile.holdMs);
+  }
+  attack.elapsedMs = ms;
+  attack.phase =
+    ms < profile.windupMs ? 'windup' : ms < profile.windupMs + profile.activeMs ? 'active' : 'recovery';
+}
+
 export function handTakes(hands: Hands) {
   const tool = WEAPON_DATA.crowbar_plain!;
-  const { windupMs, activeMs, recoveryMs, contactHoldMs, minIntervalMs } =
-    WEAPON_ATTACK_PROFILES[tool.profileId]!;
-  const duration = windupMs + activeMs + recoveryMs;
   const frame = createPresentationFrame();
   const { attack } = frame.player;
-  Object.assign(attack, { windupMs, activeMs, recoveryMs, contactHoldMs });
   const search = GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS / 1000;
   const fall = GAME_CONSTANTS.EXTRACTION.SETTLE_DELAY_MS / 1000;
-  const contact = windupMs + activeMs * 0.5;
   function pose(
     t: number,
-    walk = 0,
-    swing = -1,
-    take = 0,
-    hit?: number,
-    fatal = false,
-    reach?: number,
-    empty = false,
+    options: {
+      walk?: number;
+      hit?: number;
+      fatal?: boolean;
+      reach?: number;
+      empty?: boolean;
+      study?: PreviewStroke[];
+      offset?: number;
+    } = {},
   ) {
-    const elapsedMs = swing * 1000;
+    const { walk = 0, hit, fatal, reach, empty, study = [], offset = 0 } = options;
     frame.elapsedMs = t * 1000;
     frame.player.weaponDefinitionId = empty ? null : tool.id;
     frame.events.length = 0;
     frame.search.channelId = reach === undefined ? null : 'fibres';
     frame.search.progress = reach ?? null;
-    attack.sequence = take + 1;
-    attack.elapsedMs = Math.max(0, elapsedMs);
-    attack.phase =
-      elapsedMs < 0 || elapsedMs >= duration
-        ? 'idle'
-        : elapsedMs < windupMs
-          ? 'windup'
-          : elapsedMs < windupMs + activeMs
-            ? 'active'
-            : 'recovery';
-    attack.contactElapsedMs = contact;
-    attack.contactRemainingMs = elapsedMs >= contact ? Math.max(0, contact + contactHoldMs - elapsedMs) : 0;
+    sampleStudy(attack, frame.elapsedMs - offset, study);
     if (hit !== undefined)
       frame.events.push({
         kind: 'player-hit',
@@ -200,38 +254,55 @@ export function handTakes(hands: Hands) {
     hands.sample(frame, t * 6.7, walk, death);
     hands.scene.updateMatrixWorld(true);
   }
+  const sequence = (hit: boolean) => {
+    const list: PreviewStroke[] = [];
+    let id: StrokeId = 'forehand';
+    for (let i = 0; i < 4; i++) {
+      list.push(swingStudy(id, i * base.minIntervalMs, hit ? [0] : [], list[i - 1]));
+      id = CRYSTAL_SWINGS[id].next;
+    }
+    return list;
+  };
+  const series = sequence(true);
+  const clip = (name: string, study: PreviewStroke[]): PoseTake => ({
+    name,
+    seconds: (study[study.length - 1]!.releaseMs + STROKE_TAIL_MS + 520) / 1000,
+    sample: (t) => pose(t, { study, offset: 320 }),
+  });
+  const single = (id: StrokeId) => clip('攻击 · ' + CRYSTAL_SWINGS[id].name, [swingStudy(id, 0, [0])]);
+  // Keep historical links to hit, death, and gathering takes stable.
   const takes: PoseTake[] = [
     { name: '持灯待机', seconds: 4, sample: (t) => pose(t) },
-    { name: '带具行走', seconds: 3, sample: (t) => pose(t, 1) },
-    ...['平扫', '低位上挑', '高位斜落'].map((name, i) => ({
-      name: '攻击 · ' + name,
-      seconds: duration / 1000 + 0.66,
-      sample: (t: number) => pose(t, 0, t - 0.32, i),
-    })),
-    { name: '受击 · 左侧', seconds: 1.08, sample: (t) => pose(t, 0, -1, 0, 1) },
-    { name: '受击 · 右侧', seconds: 1.08, sample: (t) => pose(t, 0, -1, 0, -1) },
-    { name: '死亡 · 垂灯', seconds: 0.3 + fall, sample: (t) => pose(t, 0, -1, 0, 1, true) },
+    { name: '带具行走', seconds: 3, sample: (t) => pose(t, { walk: 1 }) },
+    single('forehand'),
+    single('backhand'),
+    single('drop'),
+    { name: '受击 · 左侧', seconds: 1.08, sample: (t) => pose(t, { hit: 1 }) },
+    { name: '受击 · 右侧', seconds: 1.08, sample: (t) => pose(t, { hit: -1 }) },
+    { name: '死亡 · 垂灯', seconds: 0.3 + fall, sample: (t) => pose(t, { hit: 1, fatal: true }) },
     {
       name: '翻找 · 分纤拔取',
       seconds: search + 0.54,
-      sample: (t) => pose(t, 0, -1, 0, undefined, false, Math.min(1, Math.max(0, (t - 0.2) / search))),
+      sample: (t) => pose(t, { reach: Math.min(1, Math.max(0, (t - 0.2) / search)) }),
     },
-    { name: '空手行走', seconds: 3, sample: (t) => pose(t, 1, -1, 0, undefined, false, undefined, true) },
-    { name: '空手受击', seconds: 1.08, sample: (t) => pose(t, 0, -1, 0, -1, false, undefined, true) },
+    { name: '空手行走', seconds: 3, sample: (t) => pose(t, { walk: 1, empty: true }) },
+    { name: '空手受击', seconds: 1.08, sample: (t) => pose(t, { hit: -1, empty: true }) },
     {
       name: '死亡 · 空手撑扶',
       seconds: 0.3 + fall,
-      sample: (t) => pose(t, 0, -1, 0, -1, true, undefined, true),
+      sample: (t) => pose(t, { hit: 1, empty: true, fatal: true }),
     },
+    single('sweep'),
+    clip('连击 · 四次命中', series),
+    clip('连击 · 全部空挥', sequence(false)),
+    clip('横扫 · 左右双目标', [swingStudy('sweep', 0, [26, -24])]),
   ];
-  const gap = minIntervalMs / 1000;
-  const end = 2.6 + 2 * gap + duration / 1000;
+  const end = 2.6 + (series[series.length - 1]!.releaseMs + STROKE_TAIL_MS) / 1000;
   const previewSeconds = end + 1.45;
   function tick(t: number) {
     const u = t % previewSeconds;
-    const take = Math.max(0, Math.min(2, Math.floor((u - 2.6) / gap)));
-    if (u >= end + 0.25) pose(u - end - 0.25, 0, -1, 0, 1);
-    else pose(u, arc(u, 0.7, 1.2, 2.1, 2.6), u - 2.6 - gap * take, take);
+    if (u >= end + 0.25) pose(u - end - 0.25, { hit: 1 });
+    else pose(u, { study: series, walk: arc(u, 0.7, 1.2, 2.1, 2.6), offset: 2600 });
   }
   return { tick, previewSeconds, takes };
 }

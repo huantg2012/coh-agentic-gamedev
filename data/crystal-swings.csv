@@ -1,0 +1,5 @@
+id,name,next,windup_ms,active_ms,hold_ms,buffer_ms,half_width_deg
+forehand,正手斜落,backhand,139,96,28,165,0
+backhand,反手回扫,drop,110,92,23,165,0
+drop,纵向重落,sweep,191,82,42,175,14
+sweep,横向挥扫,forehand,131,106,25,165,0

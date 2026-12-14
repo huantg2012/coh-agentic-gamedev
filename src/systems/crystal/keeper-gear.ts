@@ -3,6 +3,11 @@ import { WEAPON_DATA } from '@/generated/weapon-data';
 import { Fittings, aged, brass, crimson, iron, leather, oxide, thread, welt } from './fittings';
 
 export function carriedBar(parent: T.Group, skin: T.Material) {
+  const crown: [number, number, number] = [-0.228, 1.402, 0];
+  const contact = new T.Object3D();
+  contact.name = 'GripContact';
+  contact.position.set(...crown);
+  parent.add(contact);
   const p = new Fittings();
   p.line(
     [
@@ -11,7 +16,7 @@ export function carriedBar(parent: T.Group, skin: T.Material) {
       [-0.08, 0.9, 0],
       [-0.08, 1.22, 0],
       [-0.124, 1.35, 0],
-      [-0.228, 1.402, 0],
+      crown,
       [-0.345, 1.361, 0],
       [-0.421, 1.253, 0],
     ],

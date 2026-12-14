@@ -92,7 +92,7 @@ export function bipedMotion(root: T.Object3D, kind: 'Bearer' | 'Choir') {
     motion: Performance,
   ) {
     const { phase, weight: walk, run, turn: bank } = stride;
-    const { kick, lag, catchStep, side, fall } = reaction(motion.response);
+    const { kick, lag, catchStep, side, fall, lift } = reaction(motion.response);
     const t = beat(enemy.attack);
     const take = motion.take;
     const hand = take === 1 ? 1 : -1;
@@ -136,7 +136,8 @@ export function bipedMotion(root: T.Object3D, kind: 'Bearer' | 'Choir') {
       0.074 * rest +
       0.068 * brace +
       0.06 * push +
-      0.048 * kick +
+      0.048 * kick -
+      0.065 * lift +
       0.09 * catchStep +
       (loaded ? 0.31 : 0.22) * buckle +
       0.49 * collapse -
@@ -161,7 +162,7 @@ export function bipedMotion(root: T.Object3D, kind: 'Bearer' | 'Choir') {
     );
     rig.turn(
       'Spine',
-      0.39 * lead - 0.17 * kick + 0.114 * catchStep + 0.37 * slump,
+      0.39 * lead - 0.17 * kick - 0.138 * lift + 0.114 * catchStep + 0.37 * slump,
       0.32 * wind + 0.035 * drift,
       -0.095 * side * kick - 0.14 * handedness * tip,
     );
@@ -186,7 +187,7 @@ export function bipedMotion(root: T.Object3D, kind: 'Bearer' | 'Choir') {
     );
     rig.turn(
       'Mask',
-      -0.47 * lead + 0.088 * drift - 0.24 * lag + 0.15 * catchStep + 0.36 * tip,
+      -0.47 * lead + 0.088 * drift - 0.24 * lag - 0.15 * lift + 0.15 * catchStep + 0.36 * tip,
       -0.56 * wind +
         0.29 * bank * alive +
         0.15 * sample +

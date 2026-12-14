@@ -668,7 +668,8 @@ export class Colonies {
         continue;
       }
       const kick = arc(age, 0, 0.062, 0.094, 0.245) - 0.38 * arc(age, 0.113, 0.198, 0.212, 0.383);
-      recoil.set(event.direction.x, event.direction.y, kick, fatal ? ease(age, 0, duration) : 0);
+      const push = event.impact ?? event.direction;
+      recoil.set(push.x, push.y, kick, fatal ? ease(age, 0, duration) : 0);
       if (fatal && seen) {
         m.u.t.value = time;
         m.u.strength.value = 0.49;

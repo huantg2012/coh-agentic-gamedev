@@ -1,3 +1,5 @@
+import type { StrokeId } from '@/generated/crystal-swings';
+
 /** Engine-independent geometry and damage stream shared by bodies and host cores. */
 export interface MeleeTarget {
   readonly id: string;
@@ -37,9 +39,21 @@ export function swingContactProgress(
   return Math.max(0, Math.min(1, (relative + half) / arcRadians));
 }
 
+/** Only the first-person grove has a continuation between two committed swings.
+ * At most one previous tail is needed; a windup consumes the whole blend. */
+export interface CrystalStroke {
+  readonly id: StrokeId;
+  readonly from?: StrokeId;
+  readonly joinMs: number;
+  tailMs: number;
+}
+/** Time for the unpenalised follow-through after releasing the movement slow. */
+export const STROKE_TAIL_MS = 320;
+
 export interface WeaponAttackPose {
   /** Committed swing index. Presentation only, never advances the damage stream. */
   sequence?: number;
+  stroke?: CrystalStroke;
   phase: 'idle' | 'windup' | 'active' | 'recovery';
   elapsedMs: number;
   facing: number;

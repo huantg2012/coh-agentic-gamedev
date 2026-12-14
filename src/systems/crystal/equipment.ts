@@ -6,18 +6,14 @@ import { ViewArm } from './gear-hand';
 import { HandLamp, canopyReflection } from './hand-lamp';
 import type { ModelBank } from './models';
 import { rainSkin } from './fittings';
-import { playerResponse, swingPose } from './hand-motion';
+import { playerResponse, strikeImpulse, swingPose } from './hand-motion';
 import { arc, ease } from '../motion/phrasing';
+import { groveAspect } from './contact-effects';
 export { landmarks } from './tide-relics';
-
-// Shared with the walkable grove study. This is the world camera height,
-// independent of the short-range lens used for the hands.
-// The full walking and breathing arc (+/-0.58) stays inside the fixed
-// 29..32 strip on the hollow curtain, including at the apex of a step.
-export const keeperEyeHeight = 31.375;
+export { keeperEyeHeight, groveFieldOfView, groveAspect } from './contact-effects';
 
 export function handCamera() {
-  return new T.PerspectiveCamera(66, 1.5, 0.035, 8);
+  return new T.PerspectiveCamera(66, groveAspect, 0.035, 8);
 }
 
 /** Independent near pass so the hand cannot cut through the cliff at contact. */
@@ -32,7 +28,8 @@ export class Hands {
   private readonly palmOffset = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), -Math.PI / 2);
   private readonly freePose = new T.Quaternion();
   private readonly reachAngles = new T.Euler(0, 0, 0, 'YXZ');
-  private readonly pose = new Float64Array(10);
+  private readonly pose = new Float64Array(13);
+  private readonly trail = new Float64Array(13);
   private resumeAt = 0;
   private delay = 0;
   private swing = -1;
@@ -88,22 +85,22 @@ export class Hands {
     const dying = death > 0 && this.captured;
     const pose = this.pose;
     const p = frame.player.attack;
-    // Pin the bar to the actual contact, including when a long tick passed
-    // across it. Pay that time back gradually during the follow-through.
+    // Pre-choreography saves have an advancing swing clock during the hold.
+    // New attacks pause in combat itself, so the grip must never lag twice.
     const index = p.sequence ?? 0;
     if (p.phase === 'idle' || p.phase === 'windup' || index !== this.swing) this.delay = 0;
     this.swing = index;
-    if (p.contactRemainingMs > 0 && p.contactElapsedMs !== undefined) {
+    if (!p.stroke && p.contactRemainingMs > 0 && p.contactElapsedMs !== undefined) {
       this.resumeAt = p.elapsedMs + p.contactRemainingMs;
       this.delay = this.resumeAt - p.contactElapsedMs;
     }
     const end = p.windupMs + p.activeMs + p.recoveryMs;
     const elapsed =
-      this.delay > 0
+      !p.stroke && this.delay > 0
         ? Math.max(p.elapsedMs, this.resumeAt) -
           this.delay * (1 - T.MathUtils.smoothstep(p.elapsedMs, this.resumeAt, end))
         : p.elapsedMs;
-    swingPose(p, death ? 0 : elapsed, pose);
+    swingPose(p, death ? 0 : elapsed, pose, this.trail);
     const { brace, catchUp, recoil: flinch, direction, drop, lastReach } = playerResponse(frame, death);
     const side = direction * flinch;
     const sway = Math.sin(step - 0.31) * walk * 0.075;
@@ -135,7 +132,11 @@ export class Hands {
     const lower = returning ? 1 - T.MathUtils.smoothstep(returnTime, 0.53, 1) : draw * (1 - returnTime);
     const reach = Math.min(lower, reveal);
     const retreat = pose[9]!;
-    const low = (p.sequence ?? 1) % 3 === 2 ? retreat * retreat : 0;
+    const counter = pose[10]!;
+    const impact = strikeImpulse(p);
+    // Fold the lamp to the ribs BEFORE the right arm crosses it. The
+    // articulated bail keeps pivoting even with the cage below the lens.
+    const tuck = pose[12]!;
     const crouch = lower - reach;
     // Feel for a gap, hook a fibre, then draw it down and back. The search
     // clock also drives the opening in the world object.
@@ -150,24 +151,41 @@ export class Hands {
     left.position.set(
       -1.047 +
         sway -
-        0.478 * retreat -
-        0.45 * low +
+        0.374 * retreat -
+        0.19 * tuck +
+        0.164 * counter +
         (0.14 + 0.17 * feel) * reach +
         0.302 * flinch +
         0.196 * side -
         0.37 * drop,
       -0.027 +
         lift -
-        0.462 * retreat +
+        0.389 * retreat +
+        0.139 * counter -
+        0.059 * impact -
+        0.76 * tuck +
         (0.085 + 0.115 * tug) * reach +
         0.218 * brace -
         0.16 * catchUp -
         1.88 * drop,
-      -2.009 + 0.237 * retreat - 0.237 * reach + 0.23 * flinch + 0.105 * lag + 0.12 * drop,
+      -2.009 +
+        0.18 * retreat +
+        0.194 * counter +
+        0.621 * tuck -
+        0.237 * reach +
+        0.23 * flinch +
+        0.105 * lag +
+        0.12 * drop,
     );
     left.rotation.set(
-      0.578 + 0.029 * retreat + 0.086 * walk * Math.cos(step) + 0.093 * reach - 0.162 * flinch + 0.36 * drop,
-      -0.043 + 0.33 * retreat - 0.19 * reach + 0.097 * lag + 0.19 * side,
+      0.755 +
+        0.045 * retreat -
+        0.239 * tuck +
+        0.086 * walk * Math.cos(step) +
+        0.093 * reach -
+        0.162 * flinch +
+        0.36 * drop,
+      -0.048 + 0.317 * retreat + 0.014 * tuck - 0.153 * counter - 0.19 * reach + 0.097 * lag + 0.19 * side,
       -0.055 +
         0.063 * walk * Math.sin(step - 0.42) -
         0.112 * retreat +
@@ -183,9 +201,27 @@ export class Hands {
       this.startLamp.copy(left.position);
       this.startBail.copy(left.quaternion);
     }
-    this.lamp.move(left, t, step, walk, retreat, reach, flinch, catchUp, death);
+    this.lamp.move(
+      left,
+      t,
+      step,
+      walk,
+      retreat,
+      tuck,
+      reach,
+      flinch,
+      catchUp,
+      death,
+      pose[11]! + 0.063 * impact,
+    );
     this.leftArm.flex(1 - 0.003 * (1 + breath));
-    this.leftArm.solve(-1.243 - 0.538 * retreat + 0.11 * reach, -1.514 - 0.17 * reach + 0.042 * lag, flinch);
+    // Let the elbow move out under the handle, then lower it as the lamp
+    // comes in. A fixed elbow would kink the wrist on the way back out.
+    this.leftArm.solve(
+      -1.802 - 0.471 * retreat + 0.319 * tuck + 0.11 * reach,
+      -1.11 - 0.457 * retreat - 0.339 * tuck - 0.17 * reach + 0.042 * lag,
+      flinch,
+    );
 
     const item = dying ? this.heldItem : frame.player.weaponDefinitionId;
     const equipped = !!item;
@@ -200,14 +236,22 @@ export class Hands {
     // Align the open and closed routes as the hand leaves the frustum.
     const off = equipped ? lower : 1;
     const pull = T.MathUtils.smoothstep(progress, 0.58, 0.74);
+    // Keep the striking hand on the baked path even if the keeper is hurt.
+    // The lantern, body and camera still react during this short window.
+    const contactEnd = p.windupMs + p.activeMs;
+    const reaction =
+      p.stroke && p.phase !== 'idle' && !death
+        ? 1 - arc(elapsed, p.windupMs * 0.53, p.windupMs, contactEnd, contactEnd + p.recoveryMs * 0.62)
+        : 1;
+    const gripFlinch = flinch * reaction;
     right.position.set(
       T.MathUtils.lerp(pose[1]!, 0.877, off) +
         sway * bob -
         0.035 * unloaded +
         0.347 * stow -
         (0.69 + 0.084 * rummage + 0.166 * feel - 0.281 * gather + 0.075 * tug) * reach +
-        0.236 * flinch +
-        0.335 * side -
+        0.236 * gripFlinch +
+        0.335 * side * reaction -
         0.375 * lastReach +
         0.47 * drop,
       T.MathUtils.lerp(pose[2]!, -0.729, off) +
@@ -215,15 +259,15 @@ export class Hands {
         0.354 * unloaded -
         (equipped ? 1.343 : 0.135) * crouch +
         (0.624 - 0.045 * rummage - 0.32 * gather + 0.14 * tug) * reach +
-        0.365 * brace -
-        0.16 * catchUp +
+        0.365 * brace * reaction -
+        0.16 * catchUp * reaction +
         0.322 * lastReach -
         2.348 * drop,
       T.MathUtils.lerp(pose[3]!, -1.836, off) -
         0.131 * unloaded +
         0.595 * stow -
         (0.634 - 0.49 * pull + 0.089 * feel) * reach +
-        0.218 * flinch -
+        0.218 * gripFlinch -
         0.26 * lastReach +
         0.29 * drop -
         0.112 * lag * bob,
@@ -239,11 +283,17 @@ export class Hands {
       0.216 * reach -
       0.29 * unloaded -
       0.754 * stow;
-    this.bar.quaternion.copy(this.rightArm.pivot(poleX, poleY, flinch));
+    this.bar.quaternion.copy(this.rightArm.pivot(poleX, poleY, gripFlinch));
     this.bar.rotateZ(
-      T.MathUtils.lerp(pose[4]!, 0.178, off) + 0.466 * flinch + 0.29 * side - 1.408 * stow - 1.052 * drop,
+      T.MathUtils.lerp(pose[4]!, 0.178, off) +
+        0.466 * gripFlinch +
+        0.29 * side * reaction -
+        1.408 * stow -
+        1.052 * drop,
     );
-    this.bar.rotateX(-T.MathUtils.lerp(pose[5]!, 0.387, off) + 0.191 * flinch + 0.171 * stow + 0.517 * drop);
+    this.bar.rotateX(
+      -T.MathUtils.lerp(pose[5]!, 0.387, off) + 0.191 * gripFlinch + 0.171 * stow + 0.517 * drop,
+    );
     this.bar.rotateY(T.MathUtils.lerp(pose[6]!, -0.087, off) + sway * bob);
     if (dying) this.bar.quaternion.slerp(this.startRotation, 1 - settle);
     this.bar.visible = equipped && !openPalm;
@@ -278,6 +328,6 @@ export class Hands {
     const pluck = 0.058 + 0.49 * gather + 0.207 * tug + 0.139 * (0.5 + 0.5 * Math.sin(progress * 23 - 1.46));
     const relaxed = 0.34 + 0.079 * lag + 0.047 * breath + 0.27 * brace - 0.095 * catchUp - 0.253 * lastReach;
     this.rightArm.flex(T.MathUtils.lerp(0.998, T.MathUtils.lerp(relaxed, pluck, reach), free));
-    this.rightArm.solve(poleX, poleY, flinch);
+    this.rightArm.solve(poleX, poleY, gripFlinch);
   }
 }

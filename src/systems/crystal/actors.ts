@@ -1,3 +1,4 @@
+import { scatterContact } from './contact-effects';
 import { animalMotion } from './animal-motion';
 import { CastMember, neutral, type Performance } from './cast-motion';
 import { humanoid } from './humanoid';
@@ -369,6 +370,16 @@ export class Actors {
       )
         continue;
       const rand = randomStream(event.sequence);
+      if (event.impact) {
+        scatterContact(
+          event,
+          age,
+          this.enemies.get(event.id)?.cast.species,
+          rand,
+          (x, y, z, w, h, color, lean, spin) => this.mark(this.bulbs, x, y, z, w, h, w, color, lean, spin),
+        );
+        continue;
+      }
       for (let i = 0; i < 24; i++) {
         const x = event.position.x + (rand() - 0.5) * age * 70,
           z = event.position.y + (rand() - 0.5) * age * 70;

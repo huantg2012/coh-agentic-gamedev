@@ -4,7 +4,7 @@ import { arc, ease, lateral } from '../motion/phrasing';
 
 type Enemy = RiftPresentationView['enemies'][number];
 type Event = RiftPresentationView['events'][number];
-export type Response = { age: number; side: number; fatal: boolean };
+export type Response = { age: number; side: number; fatal: boolean; lift?: number };
 export type Performance = { take: number; response?: Response };
 export const neutral: Performance = { take: 0 };
 
@@ -25,10 +25,16 @@ export function beat({ phase, progress }: Enemy['attack']) {
 }
 
 export function responseAt(event: Event, elapsedMs: number, facing: number): Response {
-  const side = lateral(event.direction, facing);
+  const side = lateral(event.impact ?? event.direction, facing);
   return {
     age: Math.max(0, elapsedMs - event.elapsedMs) * 0.001,
-    side: Math.abs(side) < 0.16 ? (event.sequence % 2 ? -0.48 : 0.48) : side,
+    lift: event.impact?.lift,
+    side:
+      Math.abs(side) < 0.16 && (!event.impact || event.kind === 'enemy-death')
+        ? event.sequence % 2
+          ? -0.48
+          : 0.48
+        : side,
     fatal: event.kind === 'enemy-death',
   };
 }
@@ -42,7 +48,10 @@ export function reaction(r?: Response) {
   const lag = arc(t, 0.022, 0.105, 0.13, 0.335);
   const catchStep = arc(t, 0.106, 0.236, 0.257, 0.456);
   const side = r?.side ?? 0;
-  return { kick, lag, catchStep, side, fall, flash: 1 - ease(t, 0.023, 0.115) };
+  const lift = (r?.lift ?? 0) * (kick - 0.33 * catchStep);
+  // The warm contact itself is bright. Keep the rest of the costume readable.
+  const flash = r?.lift === undefined ? 1 - ease(t, 0.023, 0.115) : 0.41 * (1 - ease(t, 0.017, 0.091));
+  return { kick, lag, catchStep, side, fall, lift, flash };
 }
 
 export function collapse(id: string) {

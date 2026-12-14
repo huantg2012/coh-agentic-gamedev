@@ -111,7 +111,7 @@ const hands = new Hands(models);
 const { takes } = handTakes(hands);
 const tool = hands.scene.getObjectByName('bar');
 const grips = new Set();
-for (const action of takes.slice(2, 5)) {
+for (const action of takes.filter((take) => take.name.startsWith('攻击 · '))) {
   action.sample(0.412);
   const a = tool.matrixWorld.clone();
   grips.add(a.toArray().join('/'));
@@ -119,7 +119,7 @@ for (const action of takes.slice(2, 5)) {
   action.sample(0.412);
   assert(a.equals(tool.matrixWorld), action.name + ' seek');
 }
-assert.equal(grips.size, 3);
+assert.equal(grips.size, 4);
 console.log(
-  '4 species × 3 windups, death after removal, occlusion, 7 s expiry and 3 first-person grips passed.',
+  '4 species × 3 windups, death after removal, occlusion, 7 s expiry and 4 first-person grips passed.',
 );

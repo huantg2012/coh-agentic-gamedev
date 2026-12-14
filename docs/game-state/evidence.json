@@ -14510,5 +14510,195 @@
         "role": "code"
       }
     ]
+  },
+  {
+    "id": "COH-E357",
+    "kind": "automated",
+    "date": "2026-12-14",
+    "revision": "2026-12-14 工作树 · 晶化林床第一人称挥击",
+    "result": "pass",
+    "scope": "从正式手模重新生成四段轨迹。离线检查提前输入、转向、遮挡、多目标顺序、接触期间的受击反应与恢复。比较战斗帧和工坊连续命中、全部空挥时双手与持物的姿势。每 8 毫秒抽样检查双腕在骨架和镜头上的弯折。类型检查、临时目录构建和旧版近战检查通过。",
+    "limitations": "固定角度的模拟目标及少量给定采样时刻。未进入游戏，未覆盖任意移动目标或真实存档。",
+    "sources": [
+      {
+        "path": "data/crystal-swings.csv",
+        "role": "data"
+      },
+      {
+        "path": "src/generated/crystal-swings.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/weapon-swing.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/combat-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/crystal-contact.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/rift-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/spatial-study/stage/bridge.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/contact-effects.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/specs/system-combat.md",
+        "role": "spec"
+      },
+      {
+        "path": "src/systems/crystal/equipment.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/hand-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/hand-lamp.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-gear.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/actors.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/animal-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/biped-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/cast-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/colonies.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/bake-swings.mjs",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-swings.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/check-motion.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/dev/showroom/cast-takes.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-props.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/inventory/check-crowbar-combat.ts",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      }
+    ]
+  },
+  {
+    "id": "COH-E358",
+    "kind": "runtime",
+    "date": "2026-12-14",
+    "revision": "2026-12-14 工作树 · 晶化林床第一人称挥击",
+    "result": "pass",
+    "scope": "离线 WebGL 预览中观察双臂和负晶行者。双目标放在左右各 23° 时，正手先右后左，反手先左后右，重落落空，横扫先右后左。",
+    "limitations": "本地独立预览使用固定站位及手动推进的动画帧。未启动正式场景，不证明实际帧率、完整音效或关内手感。",
+    "sources": [
+      {
+        "path": "src/systems/crystal/equipment.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/hand-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/hand-lamp.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-gear.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/actors.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/animal-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/biped-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/cast-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/colonies.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/combat-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/crystal-contact.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/contact-effects.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/crystal-swings.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      }
+    ]
   }
 ]

@@ -20,13 +20,24 @@
 
 行者与祭司的 GLB 保留五段基础动画。运行时的 `biped-motion.ts` 在其上调整重心、手足和背负物。`animal-motion.ts` 独立计算猎犬和织晶蛛的步态。`cast-motion.ts` 根据战斗帧选择攻击、受击和退场，`hand-motion.ts` 负责双臂的轨迹与反应。完整动作可在[工坊](../../docs/dev/model-showroom.md#查看角色动作)切换。单独打开原始 GLB 只能看到其中的基础动作。
 
-在项目根目录执行下列命令即可离线检查。第一项核对四种移动污染体的起手差异、死亡后移除和遮挡，以及三套挥击的定点采样。第二项检查握姿、翻找中断和场景道具。第三项列出各姿势的足底高度，供观察接地误差。
+在项目根目录执行下列命令即可离线检查。第一项核对四种移动污染体的起手差异、死亡后移除和遮挡，以及四套挥击的定点采样。第二项检查握姿、翻找中断和场景道具。第三项列出各姿势的足底高度，供观察接地误差。
 
 ```sh
 node --import tsx tools/crystal/check-motion.mjs
 node --import tsx tools/crystal/check-props.mjs
 node --import tsx tools/crystal/check-feet.mjs
 ```
+
+### 修改第一人称挥击
+
+`data/crystal-swings.csv` 给出招式顺序、阶段时长、命中停顿、提前按键时间以及重落半宽。`hand-motion.ts` 则控制右手、肘部、左手和提灯。调整以上两处、手部骨架、右手持物或镜头后，在项目根目录执行以下命令。
+
+```sh
+node --import tsx tools/crystal/bake-swings.mjs
+npm run check:crystal-swings
+```
+
+生成脚本加载正式手臂和提灯，按有效期等距采样持物端点 `GripContact` 的 33 个位置，换算成世界镜头的水平角和画面高度，写入 `src/generated/crystal-swings.ts`。命中角度需要保持单向变化，重落的高度需要单向穿过准星。检查会比对生成文件，再用战斗系统和工坊采样同一组命中、空挥与连续动作。检查同时测量掌背轴与前臂轴在三维空间和第一人称画面里的夹角。调整关键帧时让握拳和手肘一起走弧线，避免单靠弯曲手腕把端点移到准星。流程不启动游戏或访问存档。
 
 ## 从空目录复建
 

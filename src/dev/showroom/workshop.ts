@@ -472,7 +472,7 @@ export async function workshop() {
       if (model.id === 'keeper' && model.source.endsWith('.glb')) {
         goal = '选择动作片段，查看行走、转身和举灯。全身演练供对照第一人称动作，净化点内没有战斗。';
       } else if (model.id === 'hands') {
-        goal = '从下方切换三种挥击、左右受击、翻找和倒地。用 0.25 倍速查看握姿和提灯的摆动。';
+        goal = '选择「连击」对比四次命中与全部空挥。用 0.25 倍速查看手腕回弹、提灯惯性和横扫经过两个目标的时刻。';
       } else if (model.takes?.length && model.group === '怪物') {
         goal = model.pivots?.length
           ? '切换追逐、三种攻击与左右受击。倒地片段保留落姿，选择「倒地与碎裂」可看完整退场。'

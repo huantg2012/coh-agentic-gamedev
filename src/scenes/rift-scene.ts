@@ -42,6 +42,7 @@ import type { CoverageId } from '@/generated/contamination-lexicon-data';
 import { createPresentationFrame } from '@/dev/spatial-study/stage/bridge';
 import type { RiftPresentationFrame, RiftPresentationView, RiftWorldProjector, RiftPresentationEvent } from '@/dev/spatial-study/stage/bridge';
 import type { MeleeTarget } from '@/systems/weapon-swing';
+import { strokeImpact } from '@/systems/motion/crystal-contact';
 /**
  * Rift Scene - core gameplay.
  *
@@ -591,7 +592,7 @@ export class RiftScene extends Phaser.Scene {
     // whiffed swing is audible yet emits nothing, so there is no event to carry it.
     this.combat.create(this, combatGrid, this.player, this.ai, {
       onNoise: this.reportNoise,
-      onCue: this.onCombatCue, externalHitEffects: !!this.crystal,
+      onCue: this.onCombatCue, externalHitEffects: !!this.crystal, firstPersonStrokes: !!this.crystal,
       captureEnemyVisual: (id) => this.formVisuals.get(id)?.getFlashSource?.(),
       consumeWeaponUse: () => {
         const id = inventoryStore.getEquipment().weaponId;
@@ -2842,7 +2843,10 @@ export class RiftScene extends Phaser.Scene {
     if (!frame) return;
     const dx = from ? position.x - from.x : 0, dy = from ? position.y - from.y : 0;
     const length = Math.hypot(dx, dy) || 1;
+    const stroke = this.crystal && kind !== 'player-hit' ? this.combat.getResolvingStroke() : undefined;
+    const impact = stroke && strokeImpact(stroke, dx, dy, this.crystal!.pitch);
     frame.events.push({ sequence: ++this.devEventSequence, elapsedMs: this.devElapsedMs, kind, id, source, amount,
+      ...(impact && { impact }),
       position: { x: position.x, y: position.y }, direction: { x: dx / length, y: dy / length } });
     if (frame.events.length > 32) frame.events.shift();
   }

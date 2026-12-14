@@ -1,3 +1,4 @@
+import type { CrystalImpact } from '@/systems/crystal/contact-effects';
 import type { WeaponAttackPose } from '@/systems/weapon-swing';
 import type { FormAttackPose } from '@/entities/form-renderers/form-renderer';
 import { createToolPresentationFrame, type ToolPresentationView } from '@/systems/tool-presentation';
@@ -27,6 +28,7 @@ export interface RiftPresentationItem {
   position: PresentationPoint; visibility: number;
 }
 export interface RiftPresentationEvent {
+  impact?: CrystalImpact;
   sequence: number; elapsedMs: number; kind: 'player-hit' | 'enemy-hit' | 'enemy-death';
   id: string; source: string; amount: number; position: PresentationPoint; direction: PresentationPoint;
 }
