@@ -12,6 +12,20 @@ const [header, ...rows] = readFileSync('data/crystal-swings.csv', 'utf8').trim()
 assert.equal(header, 'id,name,next,windup_ms,active_ms,hold_ms,buffer_ms,half_width_deg');
 const base = WEAPON_ATTACK_PROFILES.crowbar;
 const duration = base.windupMs + base.activeMs + base.recoveryMs;
+const [speedHeader, ...speedRows] = readFileSync('data/crystal-attack-speed.csv', 'utf8')
+  .trim()
+  .split(/\r?\n/);
+assert.equal(speedHeader, 'base_interval_ms,min_multiplier,max_multiplier');
+assert.equal(speedRows.length, 1);
+const speedFields = speedRows[0].split(',').map(Number);
+assert(speedFields.length === 3 && speedFields.every((n) => Number.isFinite(n) && n > 0));
+const [baseIntervalMs, minMultiplier, maxMultiplier] = speedFields;
+assert(Number.isInteger(baseIntervalMs) && minMultiplier <= 1 && maxMultiplier >= 1);
+// The tail may be cancelled when equipment changes. The residual cooldown
+// must still fit a plain idle snapshot, even at the slowest permitted rate.
+const slowestRate = (base.minIntervalMs * minMultiplier) / baseIntervalMs;
+assert((base.minIntervalMs - duration) / slowestRate <= base.minIntervalMs);
+const speed = { baseIntervalMs, minMultiplier, maxMultiplier };
 const frame = createPresentationFrame();
 const p = frame.player.attack;
 frame.player.weaponDefinitionId = 'crowbar_plain';
@@ -61,7 +75,7 @@ for (const row of rows) {
   console.log(
     name,
     'centre',
-    (windupMs + activeMs * mid).toFixed(1) + 'ms',
+    (((windupMs + activeMs * mid) * baseIntervalMs) / base.minIntervalMs).toFixed(1) + 'ms @ 1x',
     'range',
     travel[0],
     travel.at(-1),
@@ -87,7 +101,10 @@ for (let i = 0; i < rows.length; i++) {
 }
 const path = 'src/generated/crystal-swings.ts';
 const source =
-  '// Generated from data/crystal-swings.csv and the actual hand rig by tools/crystal/bake-swings.mjs.\n' +
+  '// Generated from data/crystal-{swings,attack-speed}.csv and the hand rig by tools/crystal/bake-swings.mjs.\n' +
+  'export const CRYSTAL_ATTACK_SPEED = ' +
+  JSON.stringify(speed) +
+  ' as const;\n' +
   'export const CRYSTAL_SWINGS = {\n' +
   Object.entries(records)
     .map(([id, data]) => '  ' + id + ': ' + JSON.stringify(data) + ',')

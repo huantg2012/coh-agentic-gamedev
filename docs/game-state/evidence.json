@@ -14700,5 +14700,80 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E359",
+    "kind": "automated",
+    "date": "2026-12-14",
+    "revision": "2026-12-14 工作树 · 晶化林床攻速",
+    "result": "pass",
+    "scope": "检查默认与上下限攻速的四击顺序、双目标和提前按键。合并装备与成长倍率，在连击中切换速度、恢复当次进度并对照工坊抽样。另核对独立页面的接招时刻。旧版近战检查、类型检查及临时构建通过。",
+    "limitations": "仅离线目标与工坊样本。未进入正式关卡或读写游戏存档，未给现有装备或成长项目添加加成。",
+    "sources": [
+      {
+        "path": "data/crystal-attack-speed.csv",
+        "role": "data"
+      },
+      {
+        "path": "src/systems/motion/attack-speed.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/hand-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/cast-takes.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/weapon-swing.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/combat-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/crystal-contact.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/crystal-swings.ts",
+        "role": "code"
+      },
+      {
+        "path": "data/crystal-swings.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/weapon-attack-profiles.csv",
+        "role": "data"
+      },
+      {
+        "path": "tools/crystal/bake-swings.mjs",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-swings.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/specs/system-combat.md",
+        "role": "spec"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/inventory/check-crowbar-combat.ts",
+        "role": "test"
+      }
+    ]
   }
 ]

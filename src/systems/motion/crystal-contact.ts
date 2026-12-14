@@ -1,12 +1,20 @@
 import { groveFieldOfView, contactSlope, type CrystalImpact } from '../crystal/contact-effects';
 import { CRYSTAL_SWINGS, type StrokeId } from '@/generated/crystal-swings';
 import { STROKE_TAIL_MS, type CrystalStroke } from '../weapon-swing';
+import { attackIntervalMs, validAttackInterval, type AttackSpeedModifiers } from './attack-speed';
 
-export function startStroke(previous?: Readonly<CrystalStroke>): CrystalStroke {
-  if (!previous || previous.tailMs >= STROKE_TAIL_MS) return { id: 'forehand', joinMs: 0, tailMs: 0 };
+export function startStroke(
+  previous?: Readonly<CrystalStroke>,
+  modifiers?: AttackSpeedModifiers,
+): CrystalStroke {
+  const intervalMs = attackIntervalMs(modifiers);
+  if (!previous || previous.tailMs >= STROKE_TAIL_MS)
+    return { id: 'forehand', intervalMs, joinMs: 0, tailMs: 0 };
   return {
     id: CRYSTAL_SWINGS[previous.id].next,
+    intervalMs,
     from: previous.id,
+    fromIntervalMs: previous.intervalMs,
     joinMs: previous.tailMs,
     tailMs: 0,
   };
@@ -18,7 +26,9 @@ function isId(value: unknown): value is StrokeId {
 
 export function validStroke(value: unknown): value is CrystalStroke {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const { id, from, joinMs, tailMs } = value as CrystalStroke;
+  const { id, from, intervalMs, fromIntervalMs, joinMs, tailMs } = value as CrystalStroke;
+  if (intervalMs !== undefined && !validAttackInterval(intervalMs)) return false;
+  if (fromIntervalMs !== undefined && (!from || !validAttackInterval(fromIntervalMs))) return false;
   const inTail = (n: number) => Number.isFinite(n) && n >= 0 && n < STROKE_TAIL_MS;
   if (!isId(id) || !inTail(joinMs) || !inTail(tailMs)) return false;
   return from === undefined

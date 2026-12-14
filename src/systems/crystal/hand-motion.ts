@@ -1,9 +1,8 @@
 import { GAME_CONSTANTS } from '@/config/constants';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import { arc, curve, ease, lateral } from '../motion/phrasing';
-
 import type { StrokeId } from '@/generated/crystal-swings';
-import { STROKE_TAIL_MS } from '../weapon-swing';
+import { STROKE_TAIL_MS, strokeRate } from '../weapon-swing';
 
 // The drawing clock uses the old 120/60/220 landmarks, retimed by the
 // actual stroke. The last 320 ms run under idle, with no movement penalty.
@@ -114,7 +113,7 @@ type Attack = RiftPresentationView['player']['attack'];
 export function strikeImpulse(p: Attack) {
   const zero = p.contactElapsedMs ?? 0;
   if (!p.stroke || !zero || p.phase === 'idle') return 0;
-  const age = p.elapsedMs - zero + p.contactHoldMs - p.contactRemainingMs;
+  const age = (p.elapsedMs - zero) / strokeRate(p.stroke.intervalMs) + p.contactHoldMs - p.contactRemainingMs;
   const weight = p.stroke.id === 'drop' ? 1.34 : p.stroke.id === 'backhand' ? 0.79 : 1;
   return (
     weight *
@@ -148,7 +147,8 @@ export function swingPose(p: Attack, elapsed: number, out: Float64Array, trail: 
     // Continue the previous drift with its incoming velocity. Join the
     // preparatory arc directly, bypassing the neutral drawing altogether.
     const left = 1 - t / 104;
-    curve(swings[stroke.from], 400 + stroke.joinMs + (elapsed * (1 + left)) / 2, trail);
+    const drift = (elapsed * strokeRate(stroke.fromIntervalMs)) / strokeRate(stroke.intervalMs);
+    curve(swings[stroke.from], 400 + stroke.joinMs + (drift * (1 + left)) / 2, trail);
     curve(swings[id], t + 52 * left * left, out);
     const k = ease(t, 0, 104);
     for (let j = 1; j < out.length; j++) out[j] = trail[j]! + (out[j]! - trail[j]!) * k;

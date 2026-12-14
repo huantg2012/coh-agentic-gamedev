@@ -1,4 +1,5 @@
 import { enemyRelease } from './motion/attack-clock';
+import { strokeBufferMs, strokeHoldMs, type AttackSpeedModifiers } from './motion/attack-speed';
 import { CRYSTAL_SWINGS } from '@/generated/crystal-swings';
 import { startStroke, strokeContactProgress, validStroke } from './motion/crystal-contact';
 import { notifyVisualHit } from '@/entities/hit-reaction';
@@ -9,7 +10,7 @@ import Phaser from 'phaser';
 import { runtimeEnemyForm, runtimeInteger, runtimeNumber, runtimeRecord, runtimeStrings } from '@/systems/ai/runtime-validation';
 import { WEAPON_DATA, WEAPON_ATTACK_PROFILES } from '@/generated/weapon-data';
 import type { CrowbarQuality, CrowbarVariant } from '@/art/crowbar-pixels';
-import { swingDamage, swingContactProgress, STROKE_TAIL_MS, type CrystalStroke, type MeleeTarget, type WeaponAttackPose } from '@/systems/weapon-swing';
+import { swingDamage, swingContactProgress, STROKE_TAIL_MS, strokeRate, type CrystalStroke, type MeleeTarget, type WeaponAttackPose } from '@/systems/weapon-swing';
 import type { FormAttackPose, FormFlashSource } from '@/entities/form-renderers/form-renderer';
 import { GAME_CONSTANTS } from '@/config/constants';
 import { BODY_PROFILE_DATA, type ContaminationBodyProfile } from '@/generated/contamination-body-data';
@@ -68,6 +69,8 @@ export interface CombatHooks {
   externalHitEffects?: boolean;
   /** Only the 3D grove opts into the hand rig's projected swing tracks. */
   firstPersonStrokes?: boolean;
+  /** Resolve equipment and growth only when a stroke actually begins, including queued attacks. */
+  getAttackSpeedModifiers?(weaponDefinitionId: string): AttackSpeedModifiers | undefined;
   captureEnemyVisual?(enemyId: string): FormFlashSource | undefined;
   onNoise(pos: Readonly<Vector2>, radius: number, level: NoiseLevel): void;
   /** Optional until an audio manager exists. */
@@ -170,6 +173,8 @@ export const COMBAT_FX_DEPTH = 40;
 
 /** The key of the one speed modifier this system writes. */
 const SLOW_SOURCE = 'attack';
+// Fractional attack rates and frame deltas must not defer a boundary by a frame.
+const STROKE_EPSILON_MS = 1e-8;
 
 /** Per-enemy combat state. Health lives here only - the entity does not keep a copy. */
 interface EnemyCombatState {
@@ -315,13 +320,13 @@ export function validateCombatRuntimeState(value: unknown, maxHealth: number = G
     || !runtimeNumber(maxHealth, Number.MIN_VALUE) || !runtimeNumber(value.health, 0, maxHealth) || value.dead !== (value.health === 0)
     || !['idle', 'windup', 'active', 'recovery'].includes(value.phase as string)
     || !runtimeNumber(value.swingElapsedMs, 0, p.windupMs + p.activeMs + p.recoveryMs)
-    || !runtimeNumber(value.attackAngle) || !runtimeNumber(value.cooldownRemainingMs, 0, p.minIntervalMs)
+    || !runtimeNumber(value.attackAngle) || !runtimeNumber(value.cooldownRemainingMs, 0, value.stroke?.intervalMs ?? p.minIntervalMs)
     || !runtimeNumber(value.invulnRemainingMs, 0, c.PLAYER_IFRAME_MS)
     || !runtimeNumber(value.flashRemainingMs, 0, c.PLAYER_HIT_FLASH_MS)
     || !runtimeWeapon(value.weaponId) || !runtimeWeapon(value.swingWeaponId)
     || !runtimeInteger(value.runSeed, 0, 0xffffffff) || !runtimeInteger(value.attackSequence)
-    || !runtimeInteger(value.damageThisSwing) || !runtimeNumber(value.bufferedMs, 0, track?.bufferMs ?? 100)
-    || !runtimeNumber(value.contactRemainingMs, 0, track?.holdMs ?? p.contactHoldMs)
+    || !runtimeInteger(value.damageThisSwing) || !runtimeNumber(value.bufferedMs, 0, value.stroke ? strokeBufferMs(value.stroke) : 100)
+    || !runtimeNumber(value.contactRemainingMs, 0, value.stroke ? strokeHoldMs(value.stroke) : p.contactHoldMs)
     || !runtimeNumber(value.contactElapsedMs, 0, timing.windupMs + timing.activeMs)
     || !runtimeInteger(value.attackTokensInUse, 0, c.ENEMY_ATTACK_TOKENS)
     || !Array.isArray(value.enemies) || value.enemies.length > 4096) return false;
@@ -535,6 +540,7 @@ export class CombatSystem implements CombatSystemAPI {
     if (enabled) return;
     this.clearPlayerHitFlash();
     this.clearAttackBuffer();
+    if (this.stroke) this.cooldownRemainingMs = 0;
     this.cancelSwing();
     this.clearAllWindups();
   }
@@ -708,8 +714,8 @@ export class CombatSystem implements CombatSystemAPI {
   requestPlayerAttack(): void {
     if (!this.enabled || this.dead || this.weaponId === null) return;
     if (this.cooldownRemainingMs > 0 || this.phase !== 'idle') {
-      const buffer = this.stroke ? CRYSTAL_SWINGS[this.stroke.id].bufferMs : 100;
-      if (this.cooldownRemainingMs <= buffer) this.bufferedMs = buffer;
+      const buffer = this.stroke ? strokeBufferMs(this.stroke) : 100;
+      if (this.cooldownRemainingMs <= buffer + (this.stroke ? STROKE_EPSILON_MS : 0)) this.bufferedMs = buffer;
       return;
     }
     this.beginSwing();
@@ -724,12 +730,14 @@ export class CombatSystem implements CombatSystemAPI {
     const profile = WEAPON_ATTACK_PROFILES.crowbar!;
     this.attackAngle = this.player.getFacingAngle();
     this.damageThisSwing = swingDamage(this.runSeed, ++this.attackSequence, weapon.damageMin, weapon.damageMax);
-    this.stroke = this.hooks.firstPersonStrokes ? startStroke(this.stroke) : undefined;
+    this.stroke = this.hooks.firstPersonStrokes
+      ? startStroke(this.stroke, this.hooks.getAttackSpeedModifiers?.(weapon.id))
+      : undefined;
     this.contactElapsedMs = this.contactRemainingMs = 0;
     this.phase = 'windup';
     this.syncEquippedVisual();
     this.swingElapsedMs = 0;
-    this.cooldownRemainingMs = profile.minIntervalMs;
+    this.cooldownRemainingMs = this.stroke?.intervalMs ?? profile.minIntervalMs;
     this.bufferedMs = 0;
     this.hitSet.clear();
     this.hitHosts.clear();
@@ -881,11 +889,12 @@ export class CombatSystem implements CombatSystemAPI {
     // Split exactly at a queued legal start; a long frame never adds input latency.
     let remaining = dtMs;
     do {
-      const queued = this.bufferedMs > 0 && this.cooldownRemainingMs <= this.bufferedMs;
+      const epsilon = this.stroke ? STROKE_EPSILON_MS : 0;
+      const queued = this.bufferedMs > 0 && this.cooldownRemainingMs <= this.bufferedMs + epsilon;
       const step = queued ? Math.min(remaining, this.cooldownRemainingMs) : remaining;
       const previous = this.swingElapsedMs;
       const p = WEAPON_ATTACK_PROFILES.crowbar!;
-      this.cooldownRemainingMs = Math.max(0, this.cooldownRemainingMs - step);
+      this.cooldownRemainingMs = this.cooldownRemainingMs <= step + epsilon ? 0 : this.cooldownRemainingMs - step;
       if (this.stroke) {
         this.advanceStroke(step, this.stroke);
       } else if (this.phase !== 'idle') {
@@ -910,12 +919,15 @@ export class CombatSystem implements CombatSystemAPI {
    * swing stops; the input deadline, enemies and world keep their own clocks. */
   private advanceStroke(ms: number, stroke: CrystalStroke): void {
     const profile = CRYSTAL_SWINGS[stroke.id];
+    // Only advance the clip clock at attack speed. Holds and the caller's
+    // cooldown run in simulation time, including any remainder of this frame.
+    const rate = strokeRate(stroke.intervalMs);
     const begin = profile.windupMs, finish = begin + profile.activeMs;
     const end = finish + profile.recoveryMs;
     while (ms > 0) {
       if (this.phase === 'idle') {
-        stroke.tailMs += ms;
-        if (stroke.tailMs >= STROKE_TAIL_MS) this.stroke = undefined;
+        stroke.tailMs += ms * rate;
+        if (stroke.tailMs + STROKE_EPSILON_MS >= STROKE_TAIL_MS) this.stroke = undefined;
         return;
       }
       if (this.contactRemainingMs > 0) {
@@ -925,13 +937,14 @@ export class CombatSystem implements CombatSystemAPI {
         continue;
       }
       const before = this.swingElapsedMs;
-      let after = Math.min(end, before + ms);
+      const projected = before + ms * rate;
+      let after = projected + STROKE_EPSILON_MS >= end ? end : projected;
       // The near pass is camera-relative. Test the visible piece of the arc
       // against the current yaw, without sweeping through skipped view angles.
       if (before < finish) this.attackAngle = this.player.getFacingAngle();
       // This sample peaks about 50 ms in. Start it on acceleration, not
       // when the player first draws back. Crossing only once also handles saves.
-      const whoosh = begin - 24;
+      const whoosh = begin - 24 * rate;
       if (before < whoosh && after >= whoosh) this.cue('combat.cue.swing', this.player.getPosition());
       if (after >= begin && before < finish) {
         const start = Math.max(0, (before - begin) / profile.activeMs);
@@ -939,7 +952,7 @@ export class CombatSystem implements CombatSystemAPI {
         this.resolveSwing(start, stop);
         if (this.contactRemainingMs > 0) after = Math.max(before, this.contactElapsedMs);
       }
-      ms = Math.max(0, ms - (after - before));
+      ms = after >= projected ? 0 : ms - (after - before) / rate;
       this.swingElapsedMs = after;
       this.phase = after < begin ? 'windup' : after < finish ? 'active' : 'recovery';
       if (after >= end) this.cancelSwing(this.weaponId === this.swingWeaponId);
@@ -956,7 +969,7 @@ export class CombatSystem implements CombatSystemAPI {
     pose.stroke = this.stroke;
     pose.phase = this.phase; pose.elapsedMs = this.swingElapsedMs; pose.facing = this.attackAngle;
     pose.windupMs = timing.windupMs; pose.activeMs = timing.activeMs; pose.recoveryMs = timing.recoveryMs;
-    pose.contactHoldMs = track?.holdMs ?? p.contactHoldMs; pose.contactRemainingMs = this.contactRemainingMs;
+    pose.contactHoldMs = this.stroke ? strokeHoldMs(this.stroke) : p.contactHoldMs; pose.contactRemainingMs = this.contactRemainingMs;
     pose.contactElapsedMs = this.contactElapsedMs;
     this.player?.setWeaponAttackPose?.(pose);
   }
@@ -1026,7 +1039,7 @@ export class CombatSystem implements CombatSystemAPI {
         this.resolvingProgress = undefined;
       }
       const track = this.stroke ? CRYSTAL_SWINGS[this.stroke.id] : undefined;
-      this.contactRemainingMs = track?.holdMs ?? p.contactHoldMs;
+      this.contactRemainingMs = this.stroke ? strokeHoldMs(this.stroke) : p.contactHoldMs;
       this.contactElapsedMs = track
         ? Math.max(this.swingElapsedMs, track.windupMs + selected.progress * track.activeMs)
         : p.windupMs + selected.progress * p.activeMs;

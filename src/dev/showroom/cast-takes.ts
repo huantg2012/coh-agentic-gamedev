@@ -1,6 +1,12 @@
 import { CRYSTAL_SWINGS, type StrokeId } from '@/generated/crystal-swings';
 import { strokeContactProgress } from '@/systems/motion/crystal-contact';
-import { STROKE_TAIL_MS, type WeaponAttackPose } from '@/systems/weapon-swing';
+import { attackIntervalMs, strokeHoldMs } from '@/systems/motion/attack-speed';
+import {
+  STROKE_TAIL_MS,
+  strokeRate,
+  type CrystalStroke,
+  type WeaponAttackPose,
+} from '@/systems/weapon-swing';
 import { GAME_CONSTANTS } from '@/config/constants';
 import { createPresentationFrame, type RiftPresentationEnemy } from '@/dev/spatial-study/stage/bridge';
 import { ENEMY_DATA } from '@/generated/enemy-data';
@@ -150,15 +156,16 @@ export function creatureTakes(actor: ReturnType<typeof remnant>, id: keyof typeo
 }
 
 type PreviewStroke = {
-  id: StrokeId;
+  stroke: CrystalStroke;
   startMs: number;
   contacts: number[];
-  joinMs: number;
-  from?: StrokeId;
   releaseMs: number;
 };
 const base = WEAPON_ATTACK_PROFILES[WEAPON_DATA.crowbar_plain!.profileId]!;
-const duration = base.windupMs + base.activeMs + base.recoveryMs;
+const intervalMs = attackIntervalMs();
+const rate = strokeRate(intervalMs);
+const duration = (base.windupMs + base.activeMs + base.recoveryMs) / rate;
+const tailMs = STROKE_TAIL_MS / rate;
 
 // The studio seeks straight to any frame. Reconstruct the same paused
 // stroke clock from the angular contacts instead of running a physics scene.
@@ -168,20 +175,25 @@ function swingStudy(
   bearings: readonly number[],
   previous?: PreviewStroke,
 ): PreviewStroke {
-  const { windupMs, activeMs, holdMs } = CRYSTAL_SWINGS[id];
+  const { windupMs, activeMs } = CRYSTAL_SWINGS[id];
   const contacts = bearings
     .map((angle) => strokeContactProgress(id, (angle * Math.PI) / 180))
     .filter((p): p is number => p !== null)
     .map((p) => windupMs + p * activeMs)
     .sort((a, b) => a - b);
-  const joinMs = previous ? startMs - previous.releaseMs : 0;
-  return {
+  const stroke: CrystalStroke = {
     id,
+    intervalMs,
+    from: previous?.stroke.id,
+    fromIntervalMs: previous?.stroke.intervalMs,
+    joinMs: previous ? (startMs - previous.releaseMs) * rate : 0,
+    tailMs: 0,
+  };
+  return {
+    stroke,
     startMs,
     contacts,
-    joinMs,
-    from: previous?.id,
-    releaseMs: startMs + duration + contacts.length * holdMs,
+    releaseMs: startMs + duration + contacts.length * strokeHoldMs(stroke),
   };
 }
 
@@ -193,21 +205,21 @@ function sampleStudy(attack: WeaponAttackPose, clock: number, study: PreviewStro
   attack.phase = 'idle';
   attack.sequence = i + 1;
   attack.elapsedMs = attack.contactElapsedMs = attack.contactRemainingMs = 0;
-  if (!clip || clock >= clip.releaseMs + STROKE_TAIL_MS) return;
-  const { id, joinMs, from, contacts } = clip;
-  const profile = CRYSTAL_SWINGS[id];
+  if (!clip || clock >= clip.releaseMs + tailMs) return;
+  const { stroke, contacts } = clip;
+  const profile = CRYSTAL_SWINGS[stroke.id];
   attack.windupMs = profile.windupMs;
   attack.activeMs = profile.activeMs;
   attack.recoveryMs = profile.recoveryMs;
-  attack.contactHoldMs = profile.holdMs;
-  attack.stroke = { id, from, joinMs, tailMs: Math.max(0, clock - clip.releaseMs) };
+  attack.contactHoldMs = strokeHoldMs(stroke);
+  attack.stroke = { ...stroke, tailMs: Math.max(0, clock - clip.releaseMs) * rate };
   if (clock >= clip.releaseMs) return;
-  let ms = clock - clip.startMs;
+  let ms = (clock - clip.startMs) * rate;
   for (const contact of contacts) {
     if (ms < contact) break;
     attack.contactElapsedMs = contact;
-    attack.contactRemainingMs = Math.max(0, profile.holdMs - (ms - contact));
-    ms = Math.max(contact, ms - profile.holdMs);
+    attack.contactRemainingMs = Math.max(0, attack.contactHoldMs - (ms - contact) / rate);
+    ms = Math.max(contact, ms - attack.contactHoldMs * rate);
   }
   attack.elapsedMs = ms;
   attack.phase =
@@ -258,7 +270,7 @@ export function handTakes(hands: Hands) {
     const list: PreviewStroke[] = [];
     let id: StrokeId = 'forehand';
     for (let i = 0; i < 4; i++) {
-      list.push(swingStudy(id, i * base.minIntervalMs, hit ? [0] : [], list[i - 1]));
+      list.push(swingStudy(id, i * intervalMs, hit ? [0] : [], list[i - 1]));
       id = CRYSTAL_SWINGS[id].next;
     }
     return list;
@@ -266,7 +278,7 @@ export function handTakes(hands: Hands) {
   const series = sequence(true);
   const clip = (name: string, study: PreviewStroke[]): PoseTake => ({
     name,
-    seconds: (study[study.length - 1]!.releaseMs + STROKE_TAIL_MS + 520) / 1000,
+    seconds: (study[study.length - 1]!.releaseMs + tailMs + 520) / 1000,
     sample: (t) => pose(t, { study, offset: 320 }),
   });
   const single = (id: StrokeId) => clip('攻击 · ' + CRYSTAL_SWINGS[id].name, [swingStudy(id, 0, [0])]);
@@ -297,7 +309,7 @@ export function handTakes(hands: Hands) {
     clip('连击 · 全部空挥', sequence(false)),
     clip('横扫 · 左右双目标', [swingStudy('sweep', 0, [26, -24])]),
   ];
-  const end = 2.6 + (series[series.length - 1]!.releaseMs + STROKE_TAIL_MS) / 1000;
+  const end = 2.6 + (series[series.length - 1]!.releaseMs + tailMs) / 1000;
   const previewSeconds = end + 1.45;
   function tick(t: number) {
     const u = t % previewSeconds;
