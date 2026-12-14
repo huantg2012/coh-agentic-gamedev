@@ -8,13 +8,20 @@ import { dustHash } from '../dust-flow';
 import { colonyShell } from './colony-shell';
 import { grain } from './patina';
 import { coverage, dissolve } from './reveal';
+import { collapse } from './cast-motion';
+import { arc, ease } from '../motion/phrasing';
 
 type Position = { x: number; y: number };
 const MAX_TILES = 25;
 const GROWTHS = 8;
 
 function pigment(row: Species) {
-  return { t: { value: 0 }, tint: { value: new T.Color('#' + row.crystal) }, strength: { value: 1 } };
+  return {
+    t: { value: 0 },
+    tint: { value: new T.Color('#' + row.crystal) },
+    strength: { value: 1 },
+    recoil: { value: new T.Vector4(0, 0, 0, 0) },
+  };
 }
 type Field = {
   field: { value: T.DataTexture };
@@ -39,6 +46,7 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
     vertexShader: `
       #include <fog_pars_vertex>
       uniform float t, strength;
+      uniform vec4 recoil;
       attribute vec3 layers;
       attribute vec4 anchor;
       attribute vec2 motion;
@@ -92,10 +100,39 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
           p.y+=2.1*pulse-.81*sin(t*3.14+phase);
           p.xz+=drop*vec2(.19*sin(.15*p.y+2.05*t),.123*cos(.23*p.y-1.7*t));
         #endif
+        // A brief compression and a separate rebound. Use the same anchor
+        // for the mineral and its socket. All six hosts keep their own
+        // characteristic collapse instead of sharing a uniform scale.
+        float k=recoil.z, death=recoil.w;
+        float fold=smoothstep(.126+.12*sin(phase),.89,death);
+        #ifdef RESIN
+          p.xz*=1.+.21*k+.36*fold;
+          p.y*=1.-.32*k-.94*fold;
+        #elif defined(MOSS)
+          p.x+=rise*(2.8*k+4.1*fold)*cos(phase);
+          p.z+=rise*(2.8*k+4.1*fold)*sin(phase);
+          p.y*=1.-.13*k-.89*fold;
+        #elif defined(SLICK)
+          p.xz*=1.-.31*k-.76*fold;
+          p.y*=1.+.23*k-.94*fold;
+        #elif defined(BRUME)
+          p.xz+=vec2(.21,-.23)*sin(phase)*k;
+          p.xz*=1.+.37*fold;
+          p.y*=1.-.31*k-.67*fold;
+        #elif defined(CINDER)
+          p.xz*=1.-.29*k+.58*fold;
+          p.y+=k*4.8+fold*(9.+4.*sin(phase));
+        #else
+          p.xz*=1.+.17*k-.63*fold;
+          p.y*=1.-.19*k-.87*fold;
+        #endif
+        offset*=1.-.9*fold;
+        reveal*=1.-smoothstep(.55,1.,death);
         mat3 basis=mat3(instanceMatrix);
         vec3 scale2=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
         tissueNormal=basis*(n/scale2);
         pos=(instanceMatrix*vec4(p+offset,1.)).xyz;
+        pos.xz+=recoil.xy*k*clamp(pos.y*.28,0.,4.);
         vec4 mvPosition=viewMatrix*vec4(pos,1.);
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
@@ -106,6 +143,7 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
       #include <fog_pars_fragment>
       uniform vec3 tint;
       uniform float t, strength;
+      uniform vec4 recoil;
       varying vec3 pos,tissueColor,tissueNormal;
       varying vec2 grainUv;
       varying float reveal, phase, mineral;
@@ -174,6 +212,8 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
           c+=tint*(1.-sheen)*.04*pulse;
         }
         c*=.46+.54*smoothstep(0.,7.,pos.y);
+        c+=max(0.,recoil.z)*vec3(.28,.12,.062);
+        c*=1.-.83*recoil.w;
         gl_FragColor=vec4(mix(vec3(.012,.045,.057)+c*.08,c,strength),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -309,7 +349,19 @@ function cloud(row: Species, grade: MasterGrade) {
   return {
     mesh,
     tissue: body.mesh,
+    u,
     texture,
+    recede(context: RiftDevRuntimeContext) {
+      // The vapour itself has already gone. A fading shell can only lose
+      // pixels from the last live density mask, including behind occluders.
+      for (let i = 0; i < data.length; i++) {
+        if (!data[i]) continue;
+        p.x = u.lo.value.x + (((i % w) + 0.5) * u.span.value.x) / w;
+        p.y = u.lo.value.z + ((Math.floor(i / w) + 0.5) * u.span.value.z) / h;
+        data[i] = Math.min(data[i]!, Math.round(255 * coverage(context.visibilityAt(p))));
+      }
+      texture.needsUpdate = true;
+    },
     update(
       frame: Readonly<VolumePresenceFrame>,
       player: Position,
@@ -485,9 +537,21 @@ function mat(row: Species, grade: MasterGrade) {
   mesh.name = 'paint-' + row.id;
   mesh.frustumCulled = false;
   const mx = new T.Matrix4();
+  const last = { x: 0, y: 0 };
   return {
     mesh,
     tissue: body.mesh,
+    u,
+    recede(context: RiftDevRuntimeContext) {
+      const opacity = body.mesh.geometry.getAttribute('motion');
+      for (let i = 0; i < body.mesh.count; i++) {
+        body.mesh.getMatrixAt(i, mx);
+        last.x = mx.elements[12];
+        last.y = mx.elements[14];
+        opacity.setX(i, Math.min(opacity.getX(i), coverage(context.visibilityAt(last))));
+      }
+      opacity.needsUpdate = true;
+    },
     update(tiles: Position[], context: RiftDevRuntimeContext, time: number, held: boolean) {
       u.t.value = time;
       u.strength.value = held ? 0.2 : 1;
@@ -561,20 +625,24 @@ function mat(row: Species, grade: MasterGrade) {
 export class Colonies {
   private readonly mats = new Map<string, ReturnType<typeof mat>>();
   private readonly clouds = new Map<string, ReturnType<typeof cloud>>();
+  private readonly events = new Map<string, RiftPresentationView['events'][number]>();
+  private readonly bodies = new Map<string, ReturnType<typeof cloud> | ReturnType<typeof mat>>();
   constructor(
     scene: T.Scene,
     private readonly context: RiftDevRuntimeContext,
-    family: CrystalPopulation,
+    private readonly family: CrystalPopulation,
     grade: MasterGrade = 'medium',
   ) {
     for (const [id, row] of Object.entries(family)) {
       if (row.kind === 'paint') {
         const m = mat(row, grade);
         this.mats.set(id, m);
+        this.bodies.set(id, m);
         scene.add(m.mesh, m.tissue);
       } else if (row.kind === 'volume') {
         const m = cloud(row, grade);
         this.clouds.set(id, m);
+        this.bodies.set(id, m);
         scene.add(m.mesh, m.tissue);
       }
     }
@@ -583,12 +651,36 @@ export class Colonies {
     for (const m of this.clouds.values()) m.texture.dispose();
   }
   update(frame: RiftPresentationView, time: number) {
-    for (const m of this.mats.values()) m.mesh.visible = m.tissue.visible = false;
-    for (const m of this.clouds.values()) m.mesh.visible = m.tissue.visible = false;
+    for (const event of frame.events ?? []) {
+      if (event.kind !== 'player-hit' && this.bodies.has(event.id)) this.events.set(event.id, event);
+    }
+    for (const [id, m] of this.bodies) {
+      const seen = m.tissue.visible && m.tissue.count > 0;
+      m.mesh.visible = m.tissue.visible = false;
+      const recoil = m.u.recoil.value.set(0, 0, 0, 0);
+      const event = this.events.get(id);
+      if (!event) continue;
+      const age = (frame.elapsedMs - event.elapsedMs) * 0.001;
+      const fatal = event.kind === 'enemy-death';
+      const duration = fatal ? collapse(this.family[id]!.id) : 0.4;
+      if (age < 0 || age >= duration) {
+        this.events.delete(id);
+        continue;
+      }
+      const kick = arc(age, 0, 0.062, 0.094, 0.245) - 0.38 * arc(age, 0.113, 0.198, 0.212, 0.383);
+      recoil.set(event.direction.x, event.direction.y, kick, fatal ? ease(age, 0, duration) : 0);
+      if (fatal && seen) {
+        m.u.t.value = time;
+        m.u.strength.value = 0.49;
+        m.recede(this.context);
+        m.tissue.visible = true;
+      }
+    }
     const { hosts, range } = this.context.crystal!;
     const p = frame.player.position;
     for (const host of hosts.getSubjects()) {
       const id = host.id;
+      if (this.events.get(id)?.kind === 'enemy-death') continue;
       if (Math.hypot(host.position.x - p.x, host.position.y - p.y) > range() + 224) continue;
       const held = !!hosts.getToolVisualControl(id);
       const volume = hosts.getVolumePresenceFrame(id);

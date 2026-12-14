@@ -1,3 +1,4 @@
+import { enemyRelease } from './motion/attack-clock';
 import { notifyVisualHit } from '@/entities/hit-reaction';
 /** Shared crowbar swing authority. Bodies and host cores consume one damage sample,
  * one swept arc and one target budget. AI, chaos and movement remain separately owned. */
@@ -777,8 +778,7 @@ export class CombatSystem implements CombatSystemAPI {
     if (state.attackPhase === 'cooldown') {
       const elapsed = profile.cooldownMs - state.cooldownRemainingMs;
       // These windows animate an already-resolved hit; damage/cooldown are unchanged.
-      if (elapsed < 80) return { phase: 'strike', progress: elapsed / 80, facingAngle: state.attackAngle };
-      if (elapsed < 320) return { phase: 'recover', progress: (elapsed - 80) / 240, facingAngle: state.attackAngle };
+      return enemyRelease(elapsed, state.attackAngle);
     }
     return { phase: 'idle', progress: 0 };
   }
@@ -875,6 +875,7 @@ export class CombatSystem implements CombatSystemAPI {
   private syncWeaponPose(): void {
     const p = WEAPON_ATTACK_PROFILES.crowbar!;
     const pose = this.weaponPose;
+    pose.sequence = this.attackSequence;
     pose.phase = this.phase; pose.elapsedMs = this.swingElapsedMs; pose.facing = this.attackAngle;
     pose.windupMs = p.windupMs; pose.activeMs = p.activeMs; pose.recoveryMs = p.recoveryMs;
     pose.contactHoldMs = p.contactHoldMs; pose.contactRemainingMs = this.contactRemainingMs;

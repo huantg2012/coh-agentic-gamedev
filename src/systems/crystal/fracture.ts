@@ -4,6 +4,7 @@ import type { CrystalPopulation, Species } from '@/generation/world-study/crysta
 import type { RiftDevRuntimeContext } from '@/scenes/rift-scene';
 import { randomStream } from './forest';
 import { inlayGeometry, inlayMaterial } from './inlay';
+import { collapse } from './cast-motion';
 import { coverage } from './reveal';
 
 // Break across a second oblique plane below the polished tip. Retain
@@ -32,7 +33,8 @@ type Death = RiftPresentationView['events'][number];
 
 // Splinters start throughout the volume of the old body, then fall into three
 // uneven fans. Store the initial conditions once, never an enemy or a loot item.
-function fracture(event: Death, species?: Species) {
+function fracture(event: Death, species?: Species, body?: string) {
+  const delay = Math.max(0, collapse(body ?? species?.id ?? '') - 0.295);
   const rand = randomStream(event.sequence * 1701);
   const color = new T.Color(species ? parseInt(species.crystal, 16) : 0x55ecc7);
   const height =
@@ -44,7 +46,7 @@ function fracture(event: Death, species?: Species) {
     const chip = i >= 45;
     const hub = i % 3;
     const reach = chip ? 4 + rand() * 11 : rand() * 2.75;
-    const h = 0.6 + height * rand();
+    const h = 0.6 + height * rand() * (delay ? 0.36 : 1);
     const loft = 5 + rand() * 27;
     const size = chip ? 0.38 + rand() * 0.71 : 0.82 + rand() * 1.39;
     const spin = rand() * 6.28;
@@ -70,7 +72,12 @@ function fracture(event: Death, species?: Species) {
       fadeAt: 4.8 + rand() * 0.86,
     };
   });
-  return { position: { ...event.position }, start: event.elapsedMs, pieces };
+  return {
+    position: { ...event.position },
+    start: event.elapsedMs + delay * 1000,
+    expires: event.elapsedMs + LIFE_MS,
+    pieces,
+  };
 }
 
 export class Fractures {
@@ -83,6 +90,7 @@ export class Fractures {
     scene: T.Scene,
     private readonly family: CrystalPopulation | undefined,
     capacity: number,
+    private readonly fallen?: (id: string) => string | undefined,
   ) {
     this.batch = new T.InstancedMesh(splinter(), inlayMaterial(), Math.max(1, capacity) * PIECES);
     this.batch.name = 'fractured-lamellae';
@@ -103,13 +111,13 @@ export class Fractures {
       if (event.sequence <= this.seen) continue;
       this.seen = event.sequence;
       if (event.kind === 'enemy-death' && frame.elapsedMs < event.elapsedMs + LIFE_MS)
-        this.piles.push(fracture(event, this.family?.[event.id]));
+        this.piles.push(fracture(event, this.family?.[event.id], this.fallen?.(event.id)));
     }
     for (let i = this.piles.length - 1; i >= 0; i--) {
-      const { position, start, pieces } = this.piles[i]!;
+      const { position, start, expires, pieces } = this.piles[i]!;
       // Test the same absolute deadline used on admission. Fractional frame
       // timestamps can round a subtraction down at the exact expiry frame.
-      if (frame.elapsedMs >= start + LIFE_MS) {
+      if (frame.elapsedMs >= expires) {
         this.piles.splice(i, 1);
         continue;
       }
@@ -124,7 +132,7 @@ export class Fractures {
         const y =
           u < 1 ? p.h + age * (p.loft - age * 102) : Math.max(0, bounced * (p.rebound - 102 * bounced));
         const rock = Math.sin(bounced * 42) * Math.exp(-bounced * 16);
-        const scale = light * (1 - T.MathUtils.smoothstep(age, p.fadeAt, LIFE_MS * 0.001));
+        const scale = light * (1 - T.MathUtils.smoothstep(age, p.fadeAt, (expires - start) * 0.001));
         pose.position.set(
           position.x + T.MathUtils.lerp(p.sourceX, p.x, travel),
           y + 0.08,

@@ -40,6 +40,8 @@ export class HandLamp {
     retreat: number,
     reach: number,
     flinch: number,
+    catchUp: number,
+    death: number,
   ) {
     // The hand closes on the uphill part of the bow. Rotation around its
     // tangent lets the fingers take the weight without tilting the oil well.
@@ -51,16 +53,19 @@ export class HandLamp {
     );
     this.cage.rotation.x =
       -0.522 +
-      0.116 * walk * Math.cos(step - 1.68) +
+      0.178 * walk * Math.cos(step - 1.68) +
       0.093 * retreat +
-      0.174 * flinch -
+      0.208 * flinch -
+      0.244 * catchUp +
+      0.42 * Math.sin(death * Math.PI) -
       0.061 * reach +
       0.031 * Math.sin(2 * t - 0.5);
     const pulse = Math.sin(7 * t) + 0.43 * Math.sin(17 * t);
     this.wick.scale.set(1 - 0.041 * pulse, 1 + 0.076 * pulse, 1 + 0.038 * pulse);
     this.wick.rotation.z = 0.061 * pulse - 0.11 * walk * Math.sin(step - 0.48) - 0.093 * flinch;
-    this.wick.material.emissiveIntensity = 3.75 + 0.21 * pulse;
-    this.light.intensity = 0.79 + 0.059 * pulse;
+    const light = 1 - T.MathUtils.smoothstep(death, 0.31, 0.74);
+    this.wick.material.emissiveIntensity = (3.75 + 0.21 * pulse) * light;
+    this.light.intensity = (0.79 + 0.059 * pulse) * light;
   }
 }
 

@@ -1,3 +1,6 @@
+import { GAME_CONSTANTS } from '@/config/constants';
+import { ease } from '../motion/phrasing';
+import { playerResponse } from './hand-motion';
 import { Haze } from './haze';
 import * as T from 'three';
 import type { ModelBank } from './models';
@@ -49,6 +52,9 @@ export class CrystalRuntime implements RiftDevRuntime {
   private walking = 0;
   private tex = glowTexture();
   private disposed = false;
+  private terminalAt?: number;
+  private lastEdge = 0;
+  private finished = false;
 
   constructor(
     private context: RiftDevRuntimeContext,
@@ -140,6 +146,35 @@ export class CrystalRuntime implements RiftDevRuntime {
     if (frame.ended) {
       this.hint.hidden = true;
       this.affliction.update();
+      // The simulation clock freezes immediately. Only animate the last
+      // visible pose during the scene's existing settlement delay. No extra
+      // simulation step, visibility query or delay on an extraction/abandon.
+      if (frame.player.hp <= 0 && frame.player.maxHp > 0 && !this.finished) {
+        const now = this.context.scene.time.now;
+        this.terminalAt ??= now;
+        const progress = T.MathUtils.clamp(
+          (now - this.terminalAt) / GAME_CONSTANTS.EXTRACTION.SETTLE_DELAY_MS,
+          0,
+          1,
+        );
+        const fall = ease(progress, 0.13, 0.94);
+        this.hands.update(frame, this.step, this.walking * (1 - fall), Math.max(0.0001, progress));
+        const { direction, recoil } = playerResponse(frame, progress);
+        this.camera.rotation.x = this.context.crystal!.controls.pitch + 0.052 * recoil - 0.337 * fall;
+        this.camera.rotation.z = -0.038 * direction * recoil - (Math.sign(direction) || 1) * 0.189 * fall;
+        this.lamp.intensity = 405 * (1 - 0.81 * fall);
+        const { range, pressure } = this.context.crystal!;
+        this.haze.render(
+          this.renderer,
+          this.scene,
+          this.camera,
+          this.time / 1000,
+          range(),
+          pressure(),
+          this.lastEdge,
+        );
+        this.finished = progress >= 1;
+      }
       return;
     }
     const { camera, sun, renderer, walking, step } = this;
@@ -148,21 +183,22 @@ export class CrystalRuntime implements RiftDevRuntime {
       a = p.facing;
     const { x, y: z } = p.position;
     const { controls, range, pressure } = this.context.crystal!;
-    const hit = frame.events.find((e) => e.kind === 'player-hit' && frame.elapsedMs - e.elapsedMs < 320);
-    const shock = hit ? 1 - (frame.elapsedMs - hit.elapsedMs) / 320 : 0;
+    const { age, direction, recoil } = playerResponse(frame, 0);
+    const hit = age < 0.32;
+    const shock = hit ? 1 - age / 0.32 : 0;
     const pulse = r100MaterialPressure(this.time, this.world.definition.motion_period);
     this.audio.update(this.time, pulse, p.position, this.sources, true);
     camera.position.set(x, keeperEyeHeight + 0.48 * walking * Math.sin(step * 2) + 0.1 * Math.sin(t * 2), z);
     camera.rotation.set(
-      controls.pitch + shock * 0.052,
+      controls.pitch + recoil * 0.052,
       -Math.PI / 2 - a,
-      walking * 0.005 * Math.sin(step) + shock * 0.034,
+      walking * 0.005 * Math.sin(step) - direction * recoil * 0.038,
       'YXZ',
     );
     this.forest.dome.position.copy(camera.position);
     sun.position.set(x + 125, 208, z - 83);
     sun.target.position.set(x, 0, z);
-    const edge = this.forest.update(x, z, t, true);
+    const edge = (this.lastEdge = this.forest.update(x, z, t, true));
     this.mist.density = 0.49 / Math.max(40, range()) + edge * edge * 0.005;
     this.mist.color.setRGB(0.029 + edge * 0.019, 0.063 + edge * 0.042, 0.077 + edge * 0.027);
     this.lamp.position.set(x + 8 * Math.sin(a) + Math.cos(a) * 6, 21, z - 8 * Math.cos(a) + Math.sin(a) * 6);

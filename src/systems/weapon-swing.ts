@@ -38,6 +38,8 @@ export function swingContactProgress(
 }
 
 export interface WeaponAttackPose {
+  /** Committed swing index. Presentation only, never advances the damage stream. */
+  sequence?: number;
   phase: 'idle' | 'windup' | 'active' | 'recovery';
   elapsedMs: number;
   facing: number;

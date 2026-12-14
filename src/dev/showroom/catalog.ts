@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { prepareKeeperTakes } from './keeper-takes';
 
 export const categories = ['角色', '怪物', '装备', '装置', '环境', '地貌', '源文件'] as const;
 export type Category = (typeof categories)[number];
@@ -19,6 +20,11 @@ export function resolveModelId(id: string) {
       return id;
   }
 }
+export interface PoseTake {
+  name: string;
+  seconds: number;
+  sample: (seconds: number) => void;
+}
 export interface Exhibit {
   id: string;
   name: string;
@@ -29,6 +35,8 @@ export interface Exhibit {
   tick?: (time: number, dt: number) => void;
   /** Seekable, time-based pose sample, in seconds. It is not a baked GLB clip. */
   previewSeconds?: number;
+  /** Named, seekable performances using the same joint solvers as the game. */
+  takes?: PoseTake[];
   pivots?: T.Object3D[];
   motion?: { root: T.Object3D; clips: T.AnimationClip[] };
   /** Live held props can open directly at the player’s viewpoint. */
@@ -131,6 +139,9 @@ export async function collect() {
       console.error(e);
     }
   }
+  const keeper = entries.find((entry) => entry.id === 'keeper');
+  const dressed = registry.assets.get('haven/keeper-v3.glb');
+  if (keeper && dressed) prepareKeeperTakes(keeper, dressed);
   for (const [path, asset] of registry.assets) {
     // A raw crystal file contains mutually exclusive inlays or two separate
     // hands. Never animate the neutral rig from which the exhibits clone.

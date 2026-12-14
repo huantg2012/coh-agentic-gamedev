@@ -46,11 +46,11 @@ export function apparition(root: T.Object3D, shared = false) {
     node.material = materials.get(base)!;
   });
   let last: number | undefined;
-  return (transmission: number, time: number) => {
+  return (transmission: number, time: number, seek = false) => {
     const target = coverage(transmission);
     // A sight line opening abruptly (such as passing a corner) can only
     // increase coverage over time. Loss of sight always wins immediately.
-    const step = last === undefined || time < last ? 1 : Math.max(0, time - last) * 7;
+    const step = seek || last === undefined || time < last ? 1 : Math.max(0, time - last) * 7;
     amount.value = Math.min(target, amount.value + step);
     last = time;
     root.visible = amount.value > 0;

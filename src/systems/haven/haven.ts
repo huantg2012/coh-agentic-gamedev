@@ -2,6 +2,7 @@ import { optics } from './optics';
 import Phaser from 'phaser';
 import * as T from 'three';
 import { gameState } from '../../managers/game-state';
+import { keeperDirection } from './keeper-motion';
 import type { LastLightState } from '../../scenes/last-light-visual';
 import { type ChamberDevice, LAST_LIGHT_STATIONS, REST_YAW } from '../last-light-layout';
 import { Foundry, v, seed } from './forge';
@@ -51,6 +52,7 @@ export class Haven {
   private screenX = 0;
   private initialized = false;
   private heading = this.yaw + Math.PI;
+  private readonly movement = keeperDirection(this.actor.root);
   private previous = v(0, 0, 0);
   private disposed = false;
   equipped = false;
@@ -308,7 +310,9 @@ export class Haven {
       this.target === 'rift' ? 0.87 : this.heading,
       this.initialized ? 1 - Math.exp(-dt * 15) : 1,
     );
+    this.movement?.restore();
     this.actor.pose(t, dt, travel, this.sit);
+    this.movement?.update(t, dt, travel, this.sit);
     this.house.devices.get('rift')!.visible = this.target !== 'rift';
     this.actor.tool.visible = this.equipped;
     this.actor.infection.visible = gameState.getAssimilation() > 0;

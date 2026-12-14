@@ -430,28 +430,56 @@ export function keeper(scene: T.Scene, f: Foundry) {
     tool,
     infection,
     pose(time: number, dt: number, travel: number, sit: number) {
-      stride = T.MathUtils.damp(stride, Math.min(1, travel / Math.max(0.001, dt * 1.45)), 13, dt);
-      phase += (travel * tau) / 1.49;
-      const step = sin(phase) * stride,
-        breath = sin(time * 2.14);
-      chest.rotation.set(0.068 + 0.014 * breath + stride * 0.069 + sit * 0.15, -step * 0.106, 0.039 * step);
-      chest.position.y = 0.93 - 0.422 * sit + 0.005 * breath - 0.031 * stride * Math.abs(step);
+      // The older coat uses rigid thigh/shin pairs; the boot is welded to
+      // the shin. Measure the front and back of that sole after the toe roll.
+      const { smoothstep, damp, lerp } = T.MathUtils;
+      stride = damp(stride, Math.min(1, travel / Math.max(0.001, dt * 1.45)), 15, dt);
+      phase = (phase + (travel * tau) / 1.49) % tau;
+      const gait = stride * (1 - sit);
+      const step = cos(phase) * gait;
+      const transfer = sin(phase - 0.29) * gait;
+      const breath = sin(time * 1.87 + 0.16 * sin(time * 0.89));
+      const glance = sin(time * 0.77) * (1 - gait);
+      const lean = Math.sin(sit * Math.PI);
+      const look = (1 - stride) * (1 - sit) * smoothstep(sin(time * 0.66 - 1.45), 0.4, 0.95);
+      const pitch = 0.058 + 0.026 * breath + gait * 0.12 + 0.126 * sit + 0.285 * lean;
+      chest.rotation.set(pitch, -step * 0.184 + 0.063 * glance, 0.063 * transfer);
+      chest.position.x = 0.045 * transfer - 0.021 * look;
+      chest.position.y = 0.927 - 0.422 * sit + 0.008 * breath - 0.049 * step * step - 0.036 * lean;
       head.rotation.set(
-        -0.052 + 0.027 * sin(time * 1.19) + 0.024 * stride,
-        0.091 * sin(time * 0.78) + step * 0.09,
-        -0.035 * step,
+        -0.053 + 0.052 * sin(time * 1.19) - 0.104 * gait - 0.151 * lean - 0.103 * look,
+        0.238 * glance + step * 0.158 - 0.142 * look,
+        -0.062 * transfer - 0.067 * look,
       );
-      pack.rotation.x = 0.05 * step;
-      pack.rotation.z = 0.037 * sin(phase - 0.45) * stride;
+      pack.rotation.x = 0.074 * sin(phase - 0.42) * gait - 0.156 * lean;
+      pack.rotation.z = -0.089 * sin(phase - 0.85) * gait;
       for (let i = 0; i < 2; i++) {
         const s = i ? 1 : -1;
-        legs[i]!.position.y = 0.923 - 0.42 * sit - 0.03 * stride * Math.abs(step);
-        legs[i]!.rotation.x = -1.49 * sit - 0.45 * s * step - 0.12 * stride;
-        knees[i]!.rotation.x = 0.092 + 1.24 * sit + 0.77 * stride * Math.max(0, -s * cos(phase));
-        arms[i]!.rotation.set(0.091 + 0.31 * s * step - 0.67 * sit, 0, s * (0.128 + 0.026 * breath));
-        elbows[i]!.rotation.x = -0.305 - 0.116 * s * step - 0.37 * sit;
+        const u = (phase / tau + (i ? 0 : 0.5)) % 1;
+        const flight = smoothstep(u, 0.56, 1);
+        const forward = (0.28 - u + flight) * 1.49 * gait;
+        const lift = (u <= 0.56 ? 0 : sin((Math.PI * (u - 0.56)) / 0.44) ** 2) * gait;
+        const knee = lerp(0.156 + 0.71 * lift + 0.072 * gait, 1.299, sit);
+        const hip = lerp(-Math.asin(forward / 0.91) - 0.5 * knee + 0.031, -1.472, sit);
+        const shin = hip + knee;
+        const sole = 0.441 * cos(hip) + 0.014 * sin(hip) + 0.477 * cos(shin)
+          + (sin(shin) > 0 ? 0.186 : -0.108) * sin(shin);
+        legs[i]!.position.y = sole + 0.134 * lift;
+        legs[i]!.rotation.x = hip;
+        knees[i]!.rotation.x = knee;
+        const guard = i ? look : 0.29 * lean;
+        arms[i]!.rotation.set(
+          0.08 + (i ? 0.28 : 0.47) * s * step - 0.63 * sit - 0.67 * guard,
+          -s * 0.07 * guard,
+          s * (0.149 + 0.033 * breath + 0.053 * gait + 0.108 * guard),
+        );
+        elbows[i]!.rotation.x = -0.37 - 0.152 * s * transfer - 0.37 * sit - 0.61 * guard;
       }
-      lantern.rotation.x = 0.143 + 0.24 * stride * cos(phase) + 0.66 * sit;
+      lantern.rotation.set(
+        -pitch - arms[1]!.rotation.x - elbows[1]!.rotation.x + 0.207 * sin(phase - 0.7) * gait,
+        0.089 * glance,
+        -arms[1]!.rotation.z - 0.102 * transfer,
+      );
     },
   };
 }

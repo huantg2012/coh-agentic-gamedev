@@ -1,0 +1,223 @@
+import * as T from 'three';
+import { Rig } from '../motion/rig';
+import { arc, ease } from '../motion/phrasing';
+
+const { sin, cos, PI, exp } = Math;
+
+// The base clips own the boot trajectories and the grip. These accents are
+// additive, described in figure space, and are applied before measuring Wick.
+export interface KeeperBeat {
+  breath: number;
+  sway: number;
+  glance: number;
+  stride: number;
+  push: number;
+  brake: number;
+  turn: number;
+  sit: number;
+  lean: number;
+  watch: number;
+  fatigue: number;
+}
+
+export function keeperAccents(root: T.Object3D) {
+  const rig = new Rig(root);
+  const lamp = rig.pendulum('Lantern');
+  const legs = (['L', 'R'] as const).map((s) => rig.limb('thigh' + s, 'shin' + s, 'foot' + s));
+  const left = rig.limb('upper_armL', 'forearmL', 'handL');
+  const right = rig.limb('upper_armR', 'forearmR', 'handR');
+  const restore = () => rig.restore();
+  const support = rig.solePlane();
+  function plant() {
+    const height = support();
+    if (Math.abs(height) < 0.065) rig.move('pelvis', 0, -height, 0);
+  }
+
+  function pose(cue: KeeperBeat) {
+    const { breath, sway, glance, stride, push, brake, turn, sit, lean, watch, fatigue } = cue;
+    for (const leg of legs) leg.pin();
+    lamp.pin();
+    // Derive the counter-swing from the actual ankle separation. Playback
+    // can be scrubbed, accelerated, or reversed without a second gait clock.
+    const l = legs[0]!.goal,
+      r = legs[1]!.goal;
+    const spread = T.MathUtils.clamp((l.z - r.z) / 0.68, -1, 1) * stride;
+    const transfer = T.MathUtils.clamp((l.y - r.y) * 10, -1, 1) * stride;
+    const swing = 0.93 * spread - 0.39 * transfer;
+    const seated = ease(sit, 0.13, 0.96);
+    const free = 1 - seated;
+    const shift = free * (0.029 * sway - 0.023 * watch - 0.029 * turn) + 0.014 * spread;
+    const rock = 0.079 * push - 0.081 * brake + 0.141 * lean + 0.038 * fatigue;
+    const twist = 0.119 * turn + 0.079 * glance + 0.091 * spread;
+    const drop =
+      free * (0.018 * Math.abs(sway) + 0.028 * brake + 0.037 * push + 0.023 * watch + 0.014 * Math.abs(turn));
+    rig.move('pelvis', shift, -drop, 0.031 * push - 0.021 * brake);
+    rig.turn('pelvis', 0.013 * lean, -0.032 * spread - 0.093 * turn, -0.024 * sway * free);
+    rig.turn('spine', 0.48 * rock - 0.022 * breath, 0.43 * twist, 0.039 * turn + 0.023 * sway);
+    rig.turn(
+      'ribs',
+      0.36 * rock - 0.021 * breath,
+      0.38 * twist + 0.037 * watch,
+      -0.022 * transfer - 0.02 * sway,
+    );
+    rig.turn(
+      'chest',
+      0.24 * rock + 0.019 * sway + 0.029 * fatigue,
+      0.34 * twist + 0.079 * turn,
+      -0.041 * lean + 0.054 * watch,
+    );
+    rig.turn('neck', -0.45 * rock + 0.046 * fatigue, 0.098 * glance + 0.108 * turn, -0.039 * turn);
+    rig.turn(
+      'head',
+      -0.43 * rock + 0.044 * breath + 0.118 * fatigue + 0.088 * lean - 0.08 * watch,
+      0.192 * glance + 0.235 * turn - 0.115 * spread,
+      -0.047 * sway - 0.059 * watch - 0.053 * turn,
+    );
+
+    // The unloaded right arm swings more freely. The left elbow raises
+    // first. The hanging lamp keeps its own vertical and trails the wrist.
+    rig.turn('clavicleR', -0.08 * swing, -0.057 * spread, -0.055 * push);
+    rig.turn(
+      'upper_armR',
+      -0.209 * swing + 0.068 * sway - 0.08 * brake - 0.11 * push,
+      -0.056 * turn,
+      -0.043 * breath - 0.053 * stride,
+    );
+    rig.turn(
+      'forearmR',
+      0.052 * spread - 0.091 * transfer - 0.12 * brake - 0.074 * watch,
+      0.043 * sway,
+      -0.04 * stride,
+    );
+    rig.turn(
+      'handR',
+      0.094 * transfer + 0.051 * breath - 0.17 * push + 0.12 * brake,
+      0.078 * glance,
+      -0.051 * fatigue,
+    );
+    rig.turn('clavicleL', 0.032 * swing, 0.06 * spread - 0.095 * watch, 0.063 * watch);
+    rig.turn(
+      'upper_armL',
+      0.093 * swing - 0.061 * push + 0.079 * brake,
+      0.037 * turn,
+      0.063 * stride + 0.023 * sway,
+    );
+    rig.turn('forearmL', -0.071 * transfer - 0.047 * breath + 0.06 * push, -0.06 * turn, 0.019 * stride);
+    if (watch > 0) {
+      left.goal.set(0.358 + 0.115 * glance, 1.6 + 0.051 * breath, 0.47 - 0.05 * sway);
+      left.pole.set(1, -0.19, -0.33);
+      left.solve(watch);
+    }
+    if (lean > 0) {
+      right.goal.set(-0.25, 0.58 + 0.12 * (1 - sit), 0.293);
+      right.pole.set(-1, 0.27, -0.58);
+      right.solve(0.61 * lean);
+    }
+    lamp.swing(
+      0.085 * transfer + 0.086 * push - 0.135 * brake - 0.077 * lean + 0.051 * sway,
+      0.065 * glance - 0.078 * turn,
+      -0.18 * turn - 0.048 * spread + 0.055 * lean,
+    );
+    for (let i = 0; i < legs.length; i++) {
+      const leg = legs[i]!,
+        s = i ? -1 : 1;
+      // Keep the authored toe roll and the support sole on the same plane.
+      leg.pole.set(s * (0.145 + 0.176 * seated), 0, 1);
+      leg.solve(T.MathUtils.clamp((drop * 120 + Math.abs(shift) * 52 + Math.abs(turn)) * free, 0, 1), true);
+      const side = i ? 'R' : 'L';
+      rig.turn(
+        'skirtside' + side,
+        -0.076 * s * transfer + 0.08 * brake,
+        -0.07 * turn,
+        s * (0.035 * stride + 0.082 * lean),
+      );
+      rig.turn('hem' + side, 0.076 * s * swing - 0.079 * brake - 0.09 * push, -0.111 * turn, 0.044 * sway);
+    }
+    rig.turn('Satchel', 0.094 * transfer - 0.124 * brake, 0.13 * turn, 0.055 * sway);
+    plant();
+  }
+  return { pose, restore, rig, plant };
+}
+
+// Additional weight on starts, braking and changes of heading. Distances are
+// measured after collision; waiting at a wall never generates another step.
+export function keeperDirection(root: T.Object3D) {
+  const model = root.children.find(
+    (child) => child.getObjectByName('Lantern') && child.getObjectByName('pelvis'),
+  );
+  if (!model) return; // The legacy articulated figure has a different hierarchy.
+  const layer = keeperAccents(model);
+  let moving = false,
+    age = Infinity,
+    waiting = 0;
+  let speed = 0,
+    look = 0,
+    previous: number | undefined,
+    previousSit = 0,
+    lift = 0;
+  function update(time: number, dt: number, distance: number, sit: number) {
+    const yaw = root.rotation.y;
+    const angle = previous === undefined ? 0 : yaw - previous;
+    previous = yaw;
+    const target = T.MathUtils.clamp(Math.atan2(sin(angle), cos(angle)) / Math.max(dt * 6, 0.01), -1, 1);
+    look += (target - look) * (1 - exp(-dt * 21));
+    const walking = distance > 1e-5 && sit < 0.2;
+    if (walking !== moving) {
+      moving = walking;
+      age = 0;
+    }
+    age += dt;
+    speed += (+moving - speed) * (1 - exp(-dt * 17));
+    waiting = moving || sit > 0.08 ? 0 : waiting + dt;
+    const stage = waiting % 19;
+    const watch = arc(stage, 3.74, 4.98, 6.18, 7.25);
+    lift += (watch - lift) * (1 - exp(-dt * 7));
+    const tired = arc(stage, 11.13, 13.05, 15.04, 16.86);
+    const bound = 1 - speed;
+    const rising = previousSit > sit;
+    previousSit = sit;
+    const cue = {
+      breath: sin(time * 1.76 + 0.18 * sin(time * 0.91)),
+      sway: bound * sin(time * 1.19 - 0.83),
+      glance:
+        bound *
+        (arc(stage, 0.87, 1.48, 1.92, 2.7) -
+          arc(stage, 4.1, 4.95, 5.33, 6.08) +
+          arc(stage, 5.44, 6.21, 6.5, 7.42) -
+          0.67 * arc(stage, 14.77, 15.63, 16.9, 18.24)),
+      stride: speed,
+      push: moving ? arc(age, 0, 0.122, 0.158, 0.394) : 0,
+      brake: !moving ? arc(age, 0, 0.094, 0.135, 0.428) : 0,
+      turn: look * (1 - sit),
+      sit,
+      lean: rising ? arc(sit, 0.023, 0.15, 0.74, 1) : arc(sit, 0, 0.56, 0.81, 0.996),
+      watch: lift,
+      fatigue: tired,
+    };
+    layer.pose(cue);
+  }
+  return { restore: layer.restore, update };
+}
+
+export function studioBeat(name: string, u: number): KeeperBeat {
+  const loop = u * PI * 2;
+  const walking = name === '行走',
+    start = name === '起步与收步';
+  const turn = name === '原地转身',
+    sit = name === '坐下与起身';
+  const tired = name === '疲惫待机',
+    lamp = name === '举灯观察';
+  return {
+    breath: sin(loop * (tired ? 2 : 1)),
+    sway: walking ? 0.26 * sin(loop) : sin(loop - 0.81),
+    glance: walking ? 0 : arc(u, 0.06, 0.21, 0.33, 0.46) - arc(u, 0.47, 0.63, 0.76, 0.91),
+    stride: walking ? 1 : start ? arc(u, 0.05, 0.21, 0.68, 0.87) : 0,
+    push: start ? arc(u, 0.005, 0.095, 0.138, 0.246) : 0,
+    brake: start ? arc(u, 0.662, 0.756, 0.796, 0.981) : 0,
+    turn: turn ? arc(u, 0.01, 0.117, 0.213, 0.436) - arc(u, 0.493, 0.599, 0.701, 0.894) : 0,
+    sit: sit ? arc(u, 0.08, 0.391, 0.596, 0.92) : 0,
+    lean: sit ? arc(u, 0.011, 0.194, 0.239, 0.418) + arc(u, 0.523, 0.665, 0.717, 0.941) : 0,
+    watch: lamp ? 0.36 * arc(u, 0.08, 0.294, 0.651, 0.882) : 0,
+    fatigue: tired ? arc(u, 0.082, 0.281, 0.594, 0.861) : 0,
+  };
+}

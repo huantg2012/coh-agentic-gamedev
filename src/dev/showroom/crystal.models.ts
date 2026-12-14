@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { WEAPON_ATTACK_PROFILES, WEAPON_DATA } from '@/generated/weapon-data';
+import { handTakes } from './cast-takes';
 import { glowTexture } from '@/systems/crystal/actors';
 import { Fractures } from '@/systems/crystal/fracture';
 import { Hands, landmarks } from '@/systems/crystal/equipment';
@@ -22,32 +22,8 @@ export default function crystal({ add, assets }: Registry) {
   const hands = new Hands(assets);
   const source = base + 'equipment.ts',
     context = '晶化林床';
-  const tool = WEAPON_DATA.crowbar_plain!;
-  const { windupMs, activeMs, recoveryMs } = WEAPON_ATTACK_PROFILES[tool.profileId]!;
-  const grip = {
-    elapsedMs: 0,
-    player: { attack: { phase: 'idle' }, weaponDefinitionId: tool.id },
-  } as unknown as Frame;
-  const hold = (time: number) => {
-    const elapsedMs = ((time % 4) - 2.6) * 1000;
-    const phase =
-      elapsedMs < 0 || elapsedMs >= windupMs + activeMs + recoveryMs
-        ? 'idle'
-        : elapsedMs < windupMs
-          ? 'windup'
-          : elapsedMs < windupMs + activeMs
-            ? 'active'
-            : 'recovery';
-    const attack = { phase, elapsedMs, windupMs, activeMs, recoveryMs };
-    const stride =
-      T.MathUtils.smoothstep(time % 4, 0.7, 1.2) * (1 - T.MathUtils.smoothstep(time % 4, 2.1, 2.6));
-    hands.update(
-      { ...grip, elapsedMs: time * 1000, player: { ...grip.player, attack } } as Frame,
-      time * 6.7,
-      stride,
-    );
-    hands.scene.updateMatrixWorld(true);
-  };
+  const playback = handTakes(hands);
+  const hold = playback.tick;
   hold(0);
   add({
     id: 'hands',
@@ -58,8 +34,7 @@ export default function crystal({ add, assets }: Registry) {
     roots: hands.scene.children.filter((c) => !(c instanceof T.Light)),
     pivots: hands.scene.children.filter((c) => c.name === 'left' || c.name === 'right' || c.userData.gear),
     nearCamera: hands.eye,
-    previewSeconds: 4,
-    tick: hold,
+    ...playback,
   });
   for (const [id, label, roots] of [
     ['bar', '撬棍', [hands.scene.getObjectByName('bar')!]],

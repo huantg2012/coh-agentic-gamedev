@@ -1,5 +1,5 @@
 import * as T from 'three';
-import type { Exhibit } from './catalog';
+import type { Exhibit, PoseTake } from './catalog';
 import type { Studio } from './studio';
 
 const control = <E extends HTMLElement = HTMLButtonElement>(id: string) => document.getElementById(id) as E;
@@ -72,10 +72,19 @@ class ClipPlayer {
 // animation. The clip and the sampled clock share transport controls.
 class PosePlayer {
   time = 0;
-  constructor(
-    readonly duration: number,
-    private sample: NonNullable<Exhibit['tick']>,
-  ) {}
+  private take?: PoseTake;
+  constructor(private readonly entry: Exhibit) {}
+  get duration() {
+    return this.take?.seconds ?? this.entry.previewSeconds!;
+  }
+  switch(index: number) {
+    this.take = this.entry.takes?.[index - 1];
+    this.seek(0);
+  }
+  private sample(time: number, dt: number) {
+    if (this.take) this.take.sample(time);
+    else this.entry.tick!(time, dt);
+  }
   seek(time: number) {
     this.time = T.MathUtils.clamp(time, 0, this.duration);
     this.sample(this.time, 0);
@@ -201,17 +210,21 @@ export function motionTools(studio: Studio) {
     const clips = motion?.clips.filter((c) => c.duration > 0 && Number.isFinite(c.duration)) ?? [];
     if (motion && clips.length) player = new ClipPlayer(motion.root, clips);
     else if (entry.tick && entry.previewSeconds) {
-      player = new PosePlayer(entry.previewSeconds, entry.tick);
+      player = new PosePlayer(entry);
       player.seek(0.7);
     }
     // Never apply the catalog's default animation on top of an explicitly selected clip.
     const preview = { ...entry, tick: player ? undefined : entry.tick };
-    const names = clips.map((c, i) => c.name || '动作 ' + (i + 1));
+    const names =
+      player instanceof PosePlayer && entry.takes?.length
+        ? ['连续演示', ...entry.takes.map((take) => take.name)]
+        : clips.map((c, i) => c.name || '动作 ' + (i + 1));
     clip.replaceChildren(...names.map((n, i) => new Option(n, String(i))));
     clip.hidden = !names.length;
     clip.onchange = () => {
       const index = clip.selectedIndex;
       if (player instanceof ClipPlayer) player.switch(index, studio.running && pressed('blend'));
+      else if (player instanceof PosePlayer) player.switch(index);
       timecode();
     };
     joints = skeleton(entry.roots, entry.pivots);
@@ -228,25 +241,21 @@ export function motionTools(studio: Studio) {
     // Frame the same initial pose even when a link opens halfway through a sit or stride.
     studio.select(preview);
     if (bookmark?.has('bones') && joints.size) bones(bookmark.get('bones') === '1');
-    if (player instanceof PosePlayer && bookmark?.has('at')) {
-      const at = Number(bookmark.get('at'));
-      if (Number.isFinite(at)) seek(at);
-    }
-    if (player instanceof ClipPlayer && bookmark?.has('clip')) {
+    if (player && bookmark) {
       const index = Number(bookmark.get('clip'));
-      const at = Number(bookmark.get('at'));
-      if (Number.isInteger(index) && clips[index]) {
+      if (Number.isInteger(index) && index > 0 && names[index]) {
         clip.selectedIndex = index;
-        if (index) player.switch(index, false);
-        if (bookmark.has('at') && Number.isFinite(at)) seek(at);
+        player.switch(index, false);
       }
+      const at = Number(bookmark.get('at'));
+      if (bookmark.has('at') && Number.isFinite(at)) seek(at);
     }
     timecode();
   }
   function bookmark(params: URLSearchParams) {
     if (joints.size) params.set('bones', overlay.hidden ? '0' : '1');
     if (!player) return;
-    if (player instanceof ClipPlayer) params.set('clip', clip.value);
+    if (!clip.hidden) params.set('clip', clip.value);
     if (!studio.running) params.set('at', String(player.time));
   }
   function draw(dt: number) {

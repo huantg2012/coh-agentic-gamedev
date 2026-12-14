@@ -14352,5 +14352,163 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E355",
+    "kind": "automated",
+    "date": "2026-12-14",
+    "revision": "2026-12-14 工作树 · 守灯人与晶化林床动作",
+    "result": "pass",
+    "scope": "离线读取实际骨架，核对四种移动污染体各三种起手、死亡后的姿势保留与遮挡、7 秒碎晶回收、三种第一人称挥击的重复采样、空手、手指、受击和中断翻找。记录脚底高度。类型检查和临时目录构建完成。",
+    "limitations": "输入为采样帧。未覆盖正式局、任意动作混合、长期性能或观感验收。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/check-motion.mjs",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-props.mjs",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-feet.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/attack-clock.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/phrasing.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/rig.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/cast-takes.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/actors.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/cast-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/locomotion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/biped-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/animal-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/humanoid.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/reveal.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/fracture.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/hand-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/equipment.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/hand-lamp.ts",
+        "role": "code"
+      }
+    ]
+  },
+  {
+    "id": "COH-E356",
+    "kind": "runtime",
+    "date": "2026-12-14",
+    "revision": "2026-12-14 工作树 · 守灯人与晶化林床动作",
+    "result": "pass",
+    "scope": "在浏览器工坊打开守灯人 V3 斜落、双臂上挑和负晶行者倒地与碎裂的定点链接，核对片段、暂停时间和前进一帧。另用相同模型离线渲染玩家动作、四种移动污染体与六种群落。",
+    "limitations": "仅观察模型和工坊，守灯人全身战斗演练限工坊。未进入正式游戏、读取存档或验证关内体验。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/crystal/colonies.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/haven.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/rig.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/cast-takes.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/keeper-takes.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/catalog.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/crystal.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/fauna-inlay.models.ts",
+        "role": "code"
+      }
+    ]
   }
 ]

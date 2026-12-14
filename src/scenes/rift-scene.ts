@@ -1406,7 +1406,8 @@ export class RiftScene extends Phaser.Scene {
 
   private readonly onEnemyDamaged = ({ enemyId, amount, source }: { enemyId: string; amount: number; source?: string }): void => {
     this.frameCommit?.markChanged();
-    const position = this.ai.getEnemyById(enemyId)?.getPosition();
+    const position = this.ai.getEnemyById(enemyId)?.getPosition()
+      ?? (this.crystal ? this.hosts.getSubjects().find(host => host.id === enemyId)?.position : undefined);
     if (position) this.recordDevPresentationEvent('enemy-hit', enemyId, source ?? 'player', amount, position, this.player.getPosition());
     this.ai.reportDamage(enemyId, this.player.getPosition());
   };

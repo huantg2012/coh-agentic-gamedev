@@ -4,6 +4,15 @@
 
 原有的 `启动模型陈列室.command` 和 `启动正式游戏.command` 仍可直达陈列室和游戏主菜单。三个启动器共用本机服务，优先检查 127.0.0.1 的 3177、3000 和 3188 端口。首次启动服务的终端窗口需要保持打开。浏览器按地址与端口区分存档，换端口后可能看不到原有进度。
 
+## 查看角色动作
+
+打开建模工坊，在「动作制作」选择「当前模型」，从下方片段列表挑选动作。点暂停后可以逐帧前进、后退或拖动时间条。复制链接会保留片段，暂停时还会保留时间。带历史版本号的归档链接仍打开对应文件。
+
+- [守灯人全身演练](../../model-showroom.html?study=workshop&model=keeper&stage=animation&view=live&clip=9)可对照[双臂上挑](../../model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=4)和[空手撑扶](../../model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=12)。全身演练使用守灯人 V3，仅供工坊观察发力和重心。泵堂内不开放战斗。
+- [负晶行者跪倒与碎裂](../../model-showroom.html?study=workshop&model=Bearer&stage=animation&view=live&clip=11)、[鸣骨祭司振扇探掌](../../model-showroom.html?study=workshop&model=Choir&stage=animation&view=live&clip=5)、[裂颌猎犬侧扑](../../model-showroom.html?study=workshop&model=Hound&stage=animation&view=live&clip=5)和[织晶蛛回钩](../../model-showroom.html?study=workshop&model=Loom&stage=animation&view=live&clip=5)均可切换追逐、三种攻击、左右受击和死亡。「死亡」保留最终落姿，「倒地与碎裂」展示落地到碎晶散开的衔接。六种群落可以单独查看受击和消散。
+
+## 其他打开方式
+
 制作人可以在 COH 项目里说“陈列室”“查看模型”或“查看模型 织晶蛛”。本机的 Codex 口令由个人技能 `coh-showroom` 处理。其他机器可以在项目根目录执行 `npm run showroom`、`npm run 陈列室` 或 `npm run 查看模型 -- 织晶蛛`。启动器会优先复用已运行的本地服务，直接打开 `model-showroom.html`。页面独立运行，不访问游戏存档。
 
 ## 整关建模

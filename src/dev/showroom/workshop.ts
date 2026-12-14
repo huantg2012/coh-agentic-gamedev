@@ -339,7 +339,10 @@ export async function workshop() {
       const glb = body?.files.findIndex((f) => /\.glb$/i.test(f.file)) ?? -1;
       if (body && glb >= 0) reference = { row: body, index: glb };
     }
-    live = current || !(row || reference);
+    // Opening the action stage should show today's playable takes. A link
+    // to an explicit archived revision must still open that exact file.
+    const inspectMotion = stage[0] === 'animation' && !id && !item && (model.takes?.length || model.id === 'keeper');
+    live = current || !!inspectMotion || !(row || reference);
     document.title = model.name + ' · ' + stage[1] + ' · 建模工坊';
     subject.value = model.id;
     const progress = new Set(own.filter((r) => !r.legacy).map((r) => r.stage));
@@ -463,6 +466,20 @@ export async function workshop() {
 
   async function show(current: boolean) {
     live = current;
+    const stageInfo = stages[step]!;
+    let goal = stageInfo[2];
+    if (live && stageInfo[0] === 'animation') {
+      if (model.id === 'keeper' && model.source.endsWith('.glb')) {
+        goal = '选择动作片段，查看行走、转身和举灯。全身演练供对照第一人称动作，净化点内没有战斗。';
+      } else if (model.id === 'hands') {
+        goal = '从下方切换三种挥击、左右受击、翻找和倒地。用 0.25 倍速查看握姿和提灯的摆动。';
+      } else if (model.takes?.length && model.group === '怪物') {
+        goal = model.pivots?.length
+          ? '切换追逐、三种攻击与左右受击。倒地片段保留落姿，选择「倒地与碎裂」可看完整退场。'
+          : '查看受击时的回弹与消散时的收缩。危险区域随群落消失，残余组织只保留短暂的退场动作。';
+      }
+    }
+    get('goal').textContent = goal;
     url();
     const token = ++request;
     rendering = false;

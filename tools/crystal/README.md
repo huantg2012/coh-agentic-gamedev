@@ -16,6 +16,18 @@
 
 建模前的手部设计和三个角色的三视图采用 AI 绘制。[图像生成记录](references.md)保存当时的提示词。表中右手转面使用未加载屈伸动作的绑定姿态。行者与祭司的成品在游戏中各有三套互斥的嵌晶，打开工程时应单独显示其中一套。工坊的素模、骨架、服装与装备阶段分别保存几何文件。成品 GLB 与游戏使用的文件逐字节相同。
 
+## 查看和复核动作
+
+行者与祭司的 GLB 保留五段基础动画。运行时的 `biped-motion.ts` 在其上调整重心、手足和背负物。`animal-motion.ts` 独立计算猎犬和织晶蛛的步态。`cast-motion.ts` 根据战斗帧选择攻击、受击和退场，`hand-motion.ts` 负责双臂的轨迹与反应。完整动作可在[工坊](../../docs/dev/model-showroom.md#查看角色动作)切换。单独打开原始 GLB 只能看到其中的基础动作。
+
+在项目根目录执行下列命令即可离线检查。第一项核对四种移动污染体的起手差异、死亡后移除和遮挡，以及三套挥击的定点采样。第二项检查握姿、翻找中断和场景道具。第三项列出各姿势的足底高度，供观察接地误差。
+
+```sh
+node --import tsx tools/crystal/check-motion.mjs
+node --import tsx tools/crystal/check-props.mjs
+node --import tsx tools/crystal/check-feet.mjs
+```
+
 ## 从空目录复建
 
 在已安装项目依赖的仓库根目录运行。复核环境为 Blender 5.2.2 LTS、Node.js 22、Playwright 与支持 WebGL 2 的 Chrome。将 `BLENDER` 设为可执行文件路径。若未指定，脚本会从 PATH 查找 `blender`。Playwright 安装在其他位置时，将 `PLAYWRIGHT_MODULE` 指向其 `index.mjs`，将 `CHROME_PATH` 指向浏览器程序。
