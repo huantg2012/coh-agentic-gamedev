@@ -4,6 +4,7 @@
  */
 
 import Phaser from 'phaser';
+import { prepareKeeper } from '@/systems/haven/keeper-model';
 import { installPreparationNarration } from '@/narrative/preparation-narration-adapter';
 import { AUDIO_ASSETS, audioUrlsFor } from '@/managers/audio-catalog';
 import { audioManager } from '@/managers/audio-manager';
@@ -26,11 +27,14 @@ import { eclipse } from '@/ui/dom/engraving';
 import { getDomUiRoot, injectPanelStyles } from '@/ui/dom/panel-styles';
 
 export class BootScene extends Phaser.Scene {
+  private keeperReady!: Promise<void>;
+
   constructor() {
     super({ key: 'BootScene' });
   }
 
   preload(): void {
+    this.keeperReady = prepareKeeper();
     installPreparationNarration();
     injectPanelStyles();
     this.load.image('keeper-at-dusk', 'assets/art/keeper-at-dusk.webp');
@@ -42,7 +46,6 @@ export class BootScene extends Phaser.Scene {
     const meter = loading.querySelector('progress')!;
     this.load.on('progress', (value: number) => { meter.value = value; });
     const clear = () => loading.remove();
-    this.load.once('complete', clear);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, clear);
 
     for (const asset of AUDIO_ASSETS) {
@@ -85,7 +88,10 @@ export class BootScene extends Phaser.Scene {
 
     generatePlaceholderTextures(this);
 
-    this.startFirstScene();
+    // Join the parallel character load before the first playable frame.
+    void this.keeperReady.then(() => {
+      if (this.sys.isActive()) this.startFirstScene();
+    });
   }
 
   private startFirstScene(): void {

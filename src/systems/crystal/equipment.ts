@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 
-import { carriedBar } from './keeper-gear';
+import { carriedBar, fitKeeperGrip } from './keeper-gear';
 import { ViewArm } from './gear-hand';
 import { HandLamp, canopyReflection } from './hand-lamp';
 import type { ModelBank } from './models';
@@ -24,6 +24,17 @@ export class Hands {
   readonly rightArm: ViewArm;
   private readonly lamp: HandLamp;
   private readonly bar = new T.Group();
+  private readonly handle = new T.Group();
+  // The world-space skeleton follows the resolved near view, including
+  // interruptions and the last implement still in hand at the instant of death.
+  readonly bodyMotion = {
+    hand: this.bar.position,
+    active: 0,
+    counter: 0,
+    roll: 0,
+    reach: 0,
+    carrying: false,
+  };
   private readonly binding;
   private readonly palmOffset = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), -Math.PI / 2);
   private readonly freePose = new T.Quaternion();
@@ -40,6 +51,7 @@ export class Hands {
   private readonly startPalm = new T.Quaternion();
   private readonly startPosition = new T.Vector3();
   private readonly startRotation = new T.Quaternion();
+  private readonly startBody = { active: 0, counter: 0, roll: 0, reach: 0 };
   private lastSearchMs = -Infinity;
   private lastProgress = 0;
 
@@ -48,7 +60,7 @@ export class Hands {
     this.rightArm = new ViewArm(models, 'R');
     this.lamp = new HandLamp(models);
     this.bar.name = 'bar';
-    const handle = new T.Group();
+    const handle = this.handle;
     handle.scale.set(0.58, 1, 0.58);
     handle.position.x = 0.08 * handle.scale.x;
     this.bar.add(handle);
@@ -63,6 +75,10 @@ export class Hands {
     const bounce = new T.DirectionalLight(0x7497a6, 0.77);
     bounce.position.set(1.8, 0.75, -1.49);
     this.scene.add(new T.HemisphereLight(0xc7efff, 0xa78170, 1.01), rim, key, bounce);
+  }
+
+  cloneCarriedMesh() {
+    return fitKeeperGrip(this.handle.clone(true));
   }
 
   // Studio scrubbing has no prior frame. Reconstruct contact lag directly
@@ -284,23 +300,40 @@ export class Hands {
       0.29 * unloaded -
       0.754 * stow;
     this.bar.quaternion.copy(this.rightArm.pivot(poleX, poleY, gripFlinch));
-    this.bar.rotateZ(
+    const roll =
       T.MathUtils.lerp(pose[4]!, 0.178, off) +
-        0.466 * gripFlinch +
-        0.29 * side * reaction -
-        1.408 * stow -
-        1.052 * drop,
-    );
+      0.466 * gripFlinch +
+      0.29 * side * reaction -
+      1.408 * stow -
+      1.052 * drop;
+    this.bar.rotateZ(roll);
     this.bar.rotateX(
       -T.MathUtils.lerp(pose[5]!, 0.387, off) + 0.191 * gripFlinch + 0.171 * stow + 0.517 * drop,
     );
     this.bar.rotateY(T.MathUtils.lerp(pose[6]!, -0.087, off) + sway * bob);
     if (dying) this.bar.quaternion.slerp(this.startRotation, 1 - settle);
     this.bar.visible = equipped && !openPalm;
+    const body = this.bodyMotion;
+    body.active = retreat * (1 - lower) * (1 - drop);
+    body.counter = counter * (1 - lower) * (1 - drop);
+    body.roll = roll;
+    body.reach = reach;
+    body.carrying = this.bar.visible;
+    const start = this.startBody;
+    if (dying && settle < 1) {
+      body.active = T.MathUtils.lerp(start.active, body.active, settle);
+      body.counter = T.MathUtils.lerp(start.counter, body.counter, settle);
+      body.roll = T.MathUtils.lerp(start.roll, body.roll, settle);
+      body.reach = T.MathUtils.lerp(start.reach, body.reach, settle);
+    }
     if (!death) {
       // The terminal combat frame clears the equipped item. Catch the last
       // visible grip even if the hit interrupted a committed swing.
       this.heldItem = this.bar.visible ? item : null;
+      start.active = body.active;
+      start.counter = body.counter;
+      start.roll = body.roll;
+      start.reach = body.reach;
       this.startPosition.copy(right.position);
       this.startRotation.copy(this.bar.quaternion);
     }

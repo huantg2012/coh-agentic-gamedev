@@ -14775,5 +14775,315 @@
         "role": "test"
       }
     ]
+  },
+  {
+    "id": "COH-E360",
+    "kind": "automated",
+    "date": "2026-12-14",
+    "revision": "2026-12-14 工作树 · 正式动作接线",
+    "result": "pass",
+    "scope": "检查守灯人七段基础动作、双臂与全身投影四种出手、翻找、受击和倒地。验证四种移动污染体各三种起手、死亡后退场和遮挡。用独立表格副本验证装备、等级倍率及原武器目录稳定性。检查启动传输超时后的重试和模型复用。类型检查、正式构建与 npm run check:crystal-swings 通过。",
+    "limitations": "离线采样和配置检查不能替代实机手感评审。未增加装备或蜕变项目。",
+    "sources": [
+      {
+        "path": "data/weapons.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/upgrades.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/crystal-attack-speed.csv",
+        "role": "data"
+      },
+      {
+        "path": "tools/csv-codegen/generate.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/survival-data.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/attack-speed.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/actors.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/cast-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/colonies.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/boot-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "public/haven/keeper-v3.glb",
+        "role": "art"
+      },
+      {
+        "path": "src/systems/haven/keeper.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-playback.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-model.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/haven.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/admission.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/equipment.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/hand-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-shadow.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-gear.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/keeper-combat.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/rift-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/combat-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/growth-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/crystal-contact.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/keeper-takes.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/haven.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/cast-takes.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-motion.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/check-swings.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/specs/system-combat.md",
+        "role": "spec"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      }
+    ]
+  },
+  {
+    "id": "COH-E361",
+    "kind": "runtime",
+    "date": "2026-12-14",
+    "revision": "2026-12-14 正式构建 · 晶化林床",
+    "result": "pass",
+    "scope": "从正式构建的统一启动页打开主菜单。每次使用独立的临时浏览器存档。轻污染使用种子 3，中、重污染使用种子 156。三档均从净化点经出击门进入，使用守灯人 V3 和五份裂隙模型。轻污染的四次出手依次为正手、反手、重落和横扫，每击保存的间隔均为 625 毫秒。验证了玩家受击、阵亡及归返。另一次与鸣骨祭司遭遇时，目标生命从 75 降到 50、22，反手命中后击杀数从 0 增至 1，画面保留倒地和碎裂。中、重污染都步行靠近断纤晶结，按住 E 完成翻找，已搜节点从 0 增至 1。三档均能锁定视角、打开行装并释放鼠标。",
+    "limitations": "真实遭遇只核对了鸣骨祭司。其余三种移动污染体按正式模型离线检查，六种群落只核对事件调用。高负载下的早期尝试各出现过一次角色回退和一次地图生成超时。调整角色加载和重试后，最终构建的三档都已进入。地图生成原有的 60 秒上限保持不变。没有访问玩家存档，没有进行全图或长期平衡验收。",
+    "sources": [
+      {
+        "path": "public/launcher.html",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/boot-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "public/haven/keeper-v3.glb",
+        "role": "art"
+      },
+      {
+        "path": "src/systems/haven/keeper.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-playback.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-model.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/haven.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/admission.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/equipment.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/hand-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-shadow.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-gear.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/keeper-combat.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/rift-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/combat-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/growth-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/crystal-contact.ts",
+        "role": "code"
+      },
+      {
+        "path": "data/weapons.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/upgrades.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/crystal-attack-speed.csv",
+        "role": "data"
+      },
+      {
+        "path": "tools/csv-codegen/generate.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/survival-data.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/attack-speed.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/actors.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/cast-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/colonies.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/live-20261214/keeper.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/live-20261214/reach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/live-20261214/reach-severe.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/live-20261214/approach.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/live-20261214/landed.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/live-20261214/fall.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/live-20261214/shatter.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/live-20261214/player-hit.jpg",
+        "role": "art"
+      }
+    ]
   }
 ]

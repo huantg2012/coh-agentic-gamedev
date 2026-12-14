@@ -2,12 +2,11 @@ import { optics } from './optics';
 import Phaser from 'phaser';
 import * as T from 'three';
 import { gameState } from '../../managers/game-state';
-import { keeperDirection } from './keeper-motion';
 import type { LastLightState } from '../../scenes/last-light-visual';
 import { type ChamberDevice, LAST_LIGHT_STATIONS, REST_YAW } from '../last-light-layout';
 import { Foundry, v, seed } from './forge';
 import { drownedCity } from './drowned-city';
-import { keeper } from './keeper';
+import { havenKeeper } from './keeper-model';
 import { pumpingHouse } from './station';
 export type { LastLightState };
 
@@ -25,7 +24,7 @@ export class Haven {
     alpha: false,
   });
   private readonly f = new Foundry();
-  private readonly actor = keeper(this.world, this.f);
+  private readonly actor = havenKeeper(this.world, this.f);
   private readonly clock = { value: 0 };
   private readonly city = drownedCity(this.world, this.f, this.clock);
   private readonly house = pumpingHouse(this.world, this.f, this.clock);
@@ -52,7 +51,6 @@ export class Haven {
   private screenX = 0;
   private initialized = false;
   private heading = this.yaw + Math.PI;
-  private readonly movement = keeperDirection(this.actor.root);
   private previous = v(0, 0, 0);
   private disposed = false;
   equipped = false;
@@ -138,6 +136,7 @@ export class Haven {
     renderer.domElement.style.cssText =
       'width:100%;height:100%;display:block;image-rendering:pixelated;transform-origin:0 0';
     renderer.domElement.dataset.world = 'haven';
+    renderer.domElement.dataset.keeper = this.actor.version;
     this.viewport.append(renderer.domElement);
     canvas.parentElement!.before(this.viewport);
     this.previousPosition = canvas.style.position;
@@ -310,14 +309,11 @@ export class Haven {
       this.target === 'rift' ? 0.87 : this.heading,
       this.initialized ? 1 - Math.exp(-dt * 15) : 1,
     );
-    this.movement?.restore();
     this.actor.pose(t, dt, travel, this.sit);
-    this.movement?.update(t, dt, travel, this.sit);
     this.house.devices.get('rift')!.visible = this.target !== 'rift';
     this.actor.tool.visible = this.equipped;
-    this.actor.infection.visible = gameState.getAssimilation() > 0;
-    this.actor.infection.scale.x = Math.min(1, 0.3 + gameState.getAssimilation() / 85);
-    this.lamp.position.copy(this.actor.lantern.localToWorld(v(0, -0.21, 0)));
+    this.actor.setAssimilation(gameState.getAssimilation());
+    this.actor.wick.getWorldPosition(this.lamp.position);
     this.aim(dt);
     this.film.render(this.world, this.camera);
   }
@@ -379,6 +375,7 @@ export class Haven {
     if (this.disposed) return;
     this.disposed = true;
     this.events.abort();
+    this.actor.dispose();
     this.scene.events.off(Phaser.Scenes.Events.RENDER, this.syncCamera);
     this.resize.disconnect();
     this.viewport.remove();

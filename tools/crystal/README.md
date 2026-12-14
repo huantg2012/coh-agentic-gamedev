@@ -28,11 +28,13 @@ node --import tsx tools/crystal/check-props.mjs
 node --import tsx tools/crystal/check-feet.mjs
 ```
 
+正式入口的净化点和晶化林床共用 `public/haven/keeper-v3.glb`。净化点的七段基础动作由行进、转向、休息和待机状态触发。`check-motion.mjs` 在同一个表现帧中更新双臂和投影，核对四式挥击、翻找收手、倒地和退场释放。正式攻击只由战斗系统推进，工坊的播放器不会进场。
+
 ### 修改第一人称挥击
 
 调整默认攻速时修改 `data/crystal-attack-speed.csv` 的 `base_interval_ms`。其余两列控制装备和成长合并后的倍率上下限。`data/crystal-swings.csv` 给出原始招式顺序、阶段时长、命中停顿、提前按键时间以及重落半宽。`hand-motion.ts` 控制右手、肘部、左手和提灯。
 
-场景可通过 `CombatHooks.getAttackSpeedModifiers(weaponDefinitionId)` 提供 `equipmentMultiplier` 和 `growthMultiplier`。例如两项分别为 1.1 和 1.2 时，合计每秒出手次数提高 32%。每击只在开始时取值一次，升级和换装无需改动轨迹。工坊按默认攻速取样，播放倍速只用于观察。
+正式 `RiftScene` 只在三维晶化林床通过 `CombatHooks.getAttackSpeedModifiers(weaponDefinitionId)` 提供 `equipmentMultiplier` 和 `growthMultiplier`。修改 `data/weapons.csv` 的 `attack_speed_multiplier` 或 `data/upgrades.csv` 的 `attack_speed_bonus_per_level` 后运行 `npm run codegen`。后者是每级增量，已购等级乘以该列后累加至基础倍率 1。例如两项分别为 1.1 和 1.2 时，合计每秒出手次数提高 32%。每击只在开始时取值一次，升级和换装无需改动轨迹。工坊按默认攻速取样，播放倍速只用于观察。
 
 调整上述表格、动作、骨架、右手持物或镜头后，在项目根目录执行以下命令。
 

@@ -901,7 +901,7 @@
     "id": "COH-F004",
     "title": "撤离、死亡与归返结算",
     "domain": "loop",
-    "summary": "晶化林床只在生命归零时利用原结算等待播放垂灯、撑扶和视野下沉。 DEC-220：正式只开放余烬脊、晶化林床、破膜盆地，三污染档共用名单；其余105世界保留定义但不开放。非开放世界的有效旧active局按用户授权自动abandon返回净化点，丢弃随身物及本趟收获，基地进度保留；已结算记录正常返程。 撤离只结算实际携回物；死亡遗失随身装备和收获；结果页返回净化点后冲击只结算一次，首次归返免伤但仍显示报告。 2026-10-20关闭场景先退订库存，避免帧回滚刷新已销毁武器图片。七项受控归返回归及一例真实E翻找/撤离/鼠标返回均显示首归免伤报告且只结算一次；原始漏报仍未复现。",
+    "summary": "守灯人的投影与双臂在原结算等待期间一起倒下。 晶化林床只在生命归零时利用原结算等待播放垂灯、撑扶和视野下沉。 DEC-220：正式只开放余烬脊、晶化林床、破膜盆地，三污染档共用名单；其余105世界保留定义但不开放。非开放世界的有效旧active局按用户授权自动abandon返回净化点，丢弃随身物及本趟收获，基地进度保留；已结算记录正常返程。 撤离只结算实际携回物；死亡遗失随身装备和收获；结果页返回净化点后冲击只结算一次，首次归返免伤但仍显示报告。 2026-10-20关闭场景先退订库存，避免帧回滚刷新已销毁武器图片。七项受控归返回归及一例真实E翻找/撤离/鼠标返回均显示首归免伤报告且只结算一次；原始漏报仍未复现。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -1001,6 +1001,26 @@
       {
         "path": "docs/qa/crystal-first-person.md",
         "role": "doc"
+      },
+      {
+        "path": "src/systems/crystal/admission.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-shadow.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-gear.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/keeper-combat.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-motion.mjs",
+        "role": "test"
       }
     ],
     "dependsOn": [
@@ -1020,7 +1040,9 @@
       "COH-E191",
       "COH-E263",
       "COH-E282",
-      "COH-E355"
+      "COH-E355",
+      "COH-E360",
+      "COH-E361"
     ],
     "unknowns": [
       "首归及结算有针对性证据；不等于每种死亡来源和全部物件组合都已自然实玩。",

@@ -1,7 +1,7 @@
-﻿id,name,axis,responsibility,max_level,effect_per_level,effect_unit,description
-growth_chaos_resist,渗透抗性,出击效率,body,5,0.04,混乱增速减免比例,反复暴露于异源模式后身体产生微量适应性
-growth_kindling_affinity,薪柴亲和,资源效率,body,3,1,每次拾取额外薪柴,辨识和提取残渣的能力增强
-growth_vitality,生命强化,生存韧性,body,4,15,最大生命值增加,厌恶污染覆盖，身体逐渐变得坚韧。
-growth_sortie_slot,出击扩容,出击扩展,equipment,1,1,解锁第4个出击工具槽位,多携带一个主动工具——被动仍只能选一个且携带重量照常计入
-growth_defense_slot,供奉扩容,防御扩展,base,3,1,增加1个供奉槽位,同一次冲击可以再供奉一个物件——不增加成熟速度或物件供给
-growth_forecast_clarity,预兆洞察,信息优势,base,3,1,信息层,逐层辨清下次冲击的强度、重点模块及各模块防御前压力
+﻿id,name,axis,responsibility,max_level,effect_per_level,effect_unit,description,attack_speed_bonus_per_level
+growth_chaos_resist,渗透抗性,出击效率,body,5,0.04,混乱增速减免比例,反复暴露于异源模式后身体产生微量适应性,0
+growth_kindling_affinity,薪柴亲和,资源效率,body,3,1,每次拾取额外薪柴,辨识和提取残渣的能力增强,0
+growth_vitality,生命强化,生存韧性,body,4,15,最大生命值增加,厌恶污染覆盖，身体逐渐变得坚韧。,0
+growth_sortie_slot,出击扩容,出击扩展,equipment,1,1,解锁第4个出击工具槽位,多携带一个主动工具——被动仍只能选一个且携带重量照常计入,0
+growth_defense_slot,供奉扩容,防御扩展,base,3,1,增加1个供奉槽位,同一次冲击可以再供奉一个物件——不增加成熟速度或物件供给,0
+growth_forecast_clarity,预兆洞察,信息优势,base,3,1,信息层,逐层辨清下次冲击的强度、重点模块及各模块防御前压力,0

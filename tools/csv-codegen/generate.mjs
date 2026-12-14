@@ -1520,10 +1520,24 @@ function generateWeapons() {
     const p = profiles[row.weapon_type];
     if (!p.targetLimit || !p.activeMs || p.minIntervalMs < p.windupMs + p.activeMs + p.recoveryMs) throw new Error('[codegen] invalid attack clock');
   }
+  // Recovery compares the entire serialized weapon catalog for in-flight
+  // runs. Keep per-strike modifiers outside that immutable combat signature.
+  const attackSpeedByWeapon = {};
+  const attackSpeedByUpgrade = [];
+  for (const row of asRows('upgrades.csv')) {
+    const bonus = Number(row.attack_speed_bonus_per_level);
+    if (!row.attack_speed_bonus_per_level?.trim() || !Number.isFinite(bonus) || bonus < 0) {
+      throw new Error('[codegen] invalid attack speed bonus for ' + row.id);
+    }
+    if (bonus > 0) attackSpeedByUpgrade.push({ id: row.id, bonus });
+  }
   const entries = {};
   for (const row of asRows('weapons.csv')) {
     const q = qualities[row.quality_id];
     if (!row.id || entries[row.id] || !q || !profiles[row.weapon_type] || !['standard','light','resistant'].includes(row.variant_id)) throw new Error('[codegen] invalid weapon reference');
+    const multiplier = Number(row.attack_speed_multiplier);
+    if (!Number.isFinite(multiplier) || multiplier <= 0) throw new Error('[codegen] invalid attack speed for ' + row.id);
+    attackSpeedByWeapon[row.id] = multiplier;
     entries[row.id] = { id: row.id, name: row.name, type: row.weapon_type, profileId: row.weapon_type, quality: row.quality_id, qualityName: q.name, qualityRank: q.rank, variant: row.variant_id,
       offeringCharges: q.offeringCharges, maxUses: q.maxUses, weight: integer(row.weight_tenths, 1, 9999), damageMin: q.damageMin, damageMax: q.damageMax, damage: (q.damageMin + q.damageMax) / 2,
       pollutionResistance: integer(row.pollution_resistance, 0, 60), visualKey: row.visual_key };
@@ -1558,7 +1572,13 @@ function generateWeapons() {
   for (const [id, max] of [['resistance_cap_percent',100],['burden_slow_start_ratio',1],['burden_max_slow_ratio',1]]) {
     if (!Number.isFinite(survival[id]) || survival[id] < 0 || survival[id] >= max) throw new Error('[codegen] invalid survival rule ' + id);
   }
-  writeFileSync(resolve(OUT_DIR, 'survival-data.ts'), '// Generated from data/survival-attributes.csv. Do not edit.\nexport const SURVIVAL_RULES = '+JSON.stringify(survival,null,2)+' as const;\n');
+  writeFileSync(resolve(OUT_DIR, 'survival-data.ts'), [
+    '// Generated from data/survival-attributes.csv, weapons.csv and upgrades.csv. Do not edit.',
+    "import type { GrowthUpgradeId } from '@/types/game-types';",
+    'export const SURVIVAL_RULES = '+JSON.stringify(survival,null,2)+' as const;',
+    'export const ATTACK_SPEED_BY_WEAPON: Readonly<Record<string, number>> = '+JSON.stringify(attackSpeedByWeapon,null,2)+';',
+    'export const ATTACK_SPEED_BY_UPGRADE: readonly { readonly id: GrowthUpgradeId; readonly bonus: number }[] = '+JSON.stringify(attackSpeedByUpgrade,null,2)+';', '',
+  ].join('\n'));
 }
 
 console.log('[codegen] Generating typed data from CSV...');

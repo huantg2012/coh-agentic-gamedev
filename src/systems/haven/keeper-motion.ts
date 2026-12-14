@@ -141,7 +141,10 @@ export function keeperAccents(root: T.Object3D) {
 
 // Additional weight on starts, braking and changes of heading. Distances are
 // measured after collision; waiting at a wall never generates another step.
-export function keeperDirection(root: T.Object3D) {
+export function keeperDirection(
+  root: T.Object3D,
+  sample: (time: number, dt: number, travel: number, sit: number, cue: KeeperBeat, stage: number, age: number) => void,
+) {
   const model = root.children.find(
     (child) => child.getObjectByName('Lantern') && child.getObjectByName('pelvis'),
   );
@@ -191,12 +194,15 @@ export function keeperDirection(root: T.Object3D) {
       turn: look * (1 - sit),
       sit,
       lean: rising ? arc(sit, 0.023, 0.15, 0.74, 1) : arc(sit, 0, 0.56, 0.81, 0.996),
-      watch: lift,
+      // The full observation clip carries the lamp. Only add its pendulum lag.
+      watch: lift * 0.36,
       fatigue: tired,
     };
+    layer.restore();
+    sample(time, dt, distance, sit, cue, stage, age);
     layer.pose(cue);
   }
-  return { restore: layer.restore, update };
+  return { update };
 }
 
 export function studioBeat(name: string, u: number): KeeperBeat {

@@ -1,4 +1,6 @@
 import { CRYSTAL_ATTACK_SPEED, CRYSTAL_SWINGS } from '@/generated/crystal-swings';
+import { ATTACK_SPEED_BY_UPGRADE, ATTACK_SPEED_BY_WEAPON } from '@/generated/survival-data';
+import type { GrowthUpgradeId } from '@/types/game-types';
 import { strokeRate, type CrystalStroke } from '../weapon-swing';
 
 /** Factors multiply attacks per second. A 10% bonus is 1.1, not 0.1. */
@@ -8,6 +10,17 @@ export interface AttackSpeedModifiers {
 }
 
 const { baseIntervalMs, minMultiplier, maxMultiplier } = CRYSTAL_ATTACK_SPEED;
+
+/** Read the equipped definition already accepted by combat. Each purchased
+ * level contributes its listed bonus to the player's single growth factor. */
+export function readAttackSpeedModifiers(
+  weaponDefinitionId: string,
+  getLevel: (id: GrowthUpgradeId) => number,
+): AttackSpeedModifiers {
+  let growthMultiplier = 1;
+  for (const { id, bonus } of ATTACK_SPEED_BY_UPGRADE) growthMultiplier += getLevel(id) * bonus;
+  return { equipmentMultiplier: ATTACK_SPEED_BY_WEAPON[weaponDefinitionId] ?? 1, growthMultiplier };
+}
 
 function factor(value = 1): number {
   return Number.isFinite(value) && value > 0 ? value : 1;

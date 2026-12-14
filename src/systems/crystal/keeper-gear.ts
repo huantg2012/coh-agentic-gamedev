@@ -2,6 +2,13 @@ import * as T from 'three';
 import { WEAPON_DATA } from '@/generated/weapon-data';
 import { Fittings, aged, brass, crimson, iron, leather, oxide, thread, welt } from './fittings';
 
+/** Convert the near-view prop to the keeper's metre-scale hand socket. */
+export function fitKeeperGrip(handle: T.Group) {
+  handle.scale.set(0.237, 0.341, 0.237);
+  handle.position.x = 0.08 * handle.scale.x;
+  return handle;
+}
+
 export function carriedBar(parent: T.Group, skin: T.Material) {
   const crown: [number, number, number] = [-0.228, 1.402, 0];
   const contact = new T.Object3D();

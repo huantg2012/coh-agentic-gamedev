@@ -30,6 +30,7 @@ import type { RiftCheckpoint } from '@/types/rift-checkpoint';
 import { hasLineOfSight } from '@/utils/grid-raycast';
 import { collectToolRevealSnapshot, findStitchPlacement, findSingleWallLanding, findSoundLureLanding } from '@/systems/tool-targeting';
 import { getSurvivalAttributes, sumPollutionResistance } from '@/systems/survival-attributes';
+import { readAttackSpeedModifiers } from '@/systems/motion/attack-speed';
 import { inventoryStore } from '@/systems/inventory-store';
 import { FieldLootInventory, notifyFieldAcquisition } from '@/systems/field-loot-inventory';
 import { openInventory, projectInventoryItem } from '@/ui/inventory-presenter';
@@ -593,6 +594,9 @@ export class RiftScene extends Phaser.Scene {
     this.combat.create(this, combatGrid, this.player, this.ai, {
       onNoise: this.reportNoise,
       onCue: this.onCombatCue, externalHitEffects: !!this.crystal, firstPersonStrokes: !!this.crystal,
+      getAttackSpeedModifiers: this.crystal
+        ? weaponDefinitionId => readAttackSpeedModifiers(weaponDefinitionId, growthSystem.getLevel)
+        : undefined,
       captureEnemyVisual: (id) => this.formVisuals.get(id)?.getFlashSource?.(),
       consumeWeaponUse: () => {
         const id = inventoryStore.getEquipment().weaponId;

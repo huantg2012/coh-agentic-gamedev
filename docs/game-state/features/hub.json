@@ -3,7 +3,7 @@
     "id": "COH-F026",
     "title": "净化点步行与六处交互",
     "domain": "progression",
-    "summary": "正式净化点使用实时越肩相机。主层与二层由西坡相连，按相机水平朝向移动。六站和炉边沿用脚圆支撑、同层 1.4 米操作边与 0.16 米目标滞回。提示与 E 采用同一目标。",
+    "summary": "净化点的守灯人在真实起停、转向、休息和等待时调度七段动作。 正式净化点使用实时越肩相机。主层与二层由西坡相连，按相机水平朝向移动。六站和炉边沿用脚圆支撑、同层 1.4 米操作边与 0.16 米目标滞回。提示与 E 采用同一目标。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -635,6 +635,38 @@
       {
         "path": "src/systems/haven/station.ts",
         "role": "code"
+      },
+      {
+        "path": "src/scenes/boot-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "public/haven/keeper-v3.glb",
+        "role": "art"
+      },
+      {
+        "path": "src/systems/haven/keeper.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-playback.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-motion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-model.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-motion.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
       }
     ],
     "dependsOn": [
@@ -698,7 +730,9 @@
       "COH-E104",
       "COH-E105",
       "COH-E106",
-      "COH-E320"
+      "COH-E320",
+      "COH-E360",
+      "COH-E361"
     ],
     "unknowns": [
       "2026-12-12 旧泵站已接入正式入口。六站测试使用合法脚点，跨设备性能和观感待验。以下早期证据仅适用于对应历史版本。",
@@ -968,7 +1002,7 @@
     "id": "COH-F029",
     "title": "永久蜕变、容量成长与装置加厚",
     "domain": "progression",
-    "summary": "22步线性蜕变、只买下一项；Level/最高级、单次与累计效果独立。R100起步生命/薪柴亲和费用调整为4/6，后20项保留，全路线419；旧已购效果和已付款不重算。价格由CSV生成，真实低档12趟已支付64并购得前7项，持续经营验证另见P13。 I13当前修订6低中主链12趟进一步真实支付33将渗透抗性3→4；服务维持与长期工具再生产分别验收。 COH-F054复用GR-04减缓满污染后的同化，原自然污染作用保持；培养藏疗愈独立于成长等级，单次操作及真实冲击成本显式呈现。 DEC-228后续设计：保留22步，新增五条三级可自主投资的同化成长，学习固化角色属性；星盘式成长另行规划，均未实施。",
+    "summary": "三维晶化林床按已购等级累加每级攻速增量，现有蜕变的增量均为 0。 22步线性蜕变、只买下一项；Level/最高级、单次与累计效果独立。R100起步生命/薪柴亲和费用调整为4/6，后20项保留，全路线419；旧已购效果和已付款不重算。价格由CSV生成，真实低档12趟已支付64并购得前7项，持续经营验证另见P13。 I13当前修订6低中主链12趟进一步真实支付33将渗透抗性3→4；服务维持与长期工具再生产分别验收。 COH-F054复用GR-04减缓满污染后的同化，原自然污染作用保持；培养藏疗愈独立于成长等级，单次操作及真实冲击成本显式呈现。 DEC-228后续设计：保留22步，新增五条三级可自主投资的同化成长，学习固化角色属性；星盘式成长另行规划，均未实施。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -1162,6 +1196,42 @@
         "path": "data/assimilation-control-content-proposal.csv",
         "role": "data",
         "note": "仅候选：永久等级与有限装备，不进入正式codegen。"
+      },
+      {
+        "path": "data/weapons.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/crystal-attack-speed.csv",
+        "role": "data"
+      },
+      {
+        "path": "src/generated/survival-data.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/attack-speed.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/rift-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/combat-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/crystal-contact.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-motion.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
       }
     ],
     "dependsOn": [
@@ -1194,7 +1264,8 @@
       "COH-E184",
       "COH-E264",
       "COH-E265",
-      "COH-E299"
+      "COH-E299",
+      "COH-E360"
     ],
     "unknowns": [
       "R3限定验证通过；22步顺序与线性加厚时机的原局部证据保留；当前R100总价419，90趟实际成长另列E155/E156，长期采样沿I28挂起。",

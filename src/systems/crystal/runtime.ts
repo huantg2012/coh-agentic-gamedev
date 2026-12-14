@@ -20,8 +20,10 @@ import { growForest } from './forest';
 import { Affliction } from './affliction';
 import { Actors, glowTexture } from './actors';
 import { Hands, landmarks, keeperEyeHeight, groveFieldOfView, groveAspect } from './equipment';
+import { keeperShadow } from './keeper-shadow';
 
 export { loadRemnants } from './models';
+export { prepareKeeper } from '../haven/keeper-model';
 
 export class CrystalRuntime implements RiftDevRuntime {
   private renderer = new T.WebGLRenderer({
@@ -37,6 +39,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   private lamp = new T.PointLight(0xffc581, 410, 144, 1.46);
   private forest;
   private hands;
+  private bodyShadow?: ReturnType<typeof keeperShadow>;
   private actors;
   private layout;
   private glass = document.createElement('div');
@@ -92,6 +95,12 @@ export class CrystalRuntime implements RiftDevRuntime {
       scene.add(new T.HemisphereLight(0x99b6cc, 0x815855, 0.82), sun, sun.target, this.lamp);
       this.forest = growForest(scene, world);
       this.hands = new Hands(models);
+      // A missing or incompatible keeper skin must never block a saved trip.
+      try {
+        this.bodyShadow = keeperShadow(scene, this.hands);
+      } catch (error) {
+        console.warn('守灯人投影未能绑定，保留第一人称双臂', error);
+      }
       this.haze = new Haze(renderer, this.camera, this.hands);
       this.actors = new Actors(
         context,
@@ -159,7 +168,9 @@ export class CrystalRuntime implements RiftDevRuntime {
           1,
         );
         const fall = ease(progress, 0.13, 0.94);
-        this.hands.update(frame, this.step, this.walking * (1 - fall), Math.max(0.0001, progress));
+        const death = Math.max(0.0001, progress);
+        this.hands.update(frame, this.step, this.walking * (1 - fall), death);
+        this.bodyShadow?.update(frame, death);
         const { direction, recoil } = playerResponse(frame, progress);
         this.camera.rotation.x = this.context.crystal!.controls.pitch + 0.052 * recoil - 0.337 * fall;
         this.camera.rotation.z = -0.038 * direction * recoil - (Math.sign(direction) || 1) * 0.189 * fall;
@@ -209,6 +220,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.affliction.update(this.context.crystal!.hosts.getCrystalExposure());
     this.layout(frame, t, this.context.visibilityAt);
     this.hands.update(frame, step, walking);
+    this.bodyShadow?.update(frame);
     this.hint.hidden = this.time > 15000 || controls.locked;
     this.reticleLayer.style.boxShadow =
       'inset 0 0 105px 24px rgba(2,6,6,' + (0.53 + 0.003 * pressure()) + ')';
@@ -251,6 +263,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.context.setWorldProjector(null);
     this.glass.remove();
     this.audio.destroy();
+    this.bodyShadow?.dispose();
     const materials = new Set<T.Material>(),
       geometry = new Set<T.BufferGeometry>();
     for (const scene of [this.scene, this.hands?.scene])

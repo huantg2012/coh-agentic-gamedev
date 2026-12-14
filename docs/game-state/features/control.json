@@ -3,7 +3,7 @@
     "id": "COH-F006",
     "title": "玩家移动、转向与碰撞",
     "domain": "controls",
-    "summary": "守灯人根据实际位移、转角与脚踝位置转移重心，第一人称步行会带动双臂和灯体。 2026-12-12 晶化接触倍率与其他移速倍率相乘，脱离立即撤销。 2026-12-12 第一人称 v2 靠近晶林边缘时只逐渐减慢向外分量。 2026-12-12 晶化林床新局采用视线相对移动、横移和独立俯仰。 净化点保留1.8m/s世界步速、完整脚圆碰撞、贴边滑动、单西坡与1035帧距离步态。2026-09-30新裂隙切口参与同源导航，七处交互调用实际脚圆可达判定；本轮10组移动检查通过。94faa33的7851帧贴边节奏与38076步进为历史证据，不自动覆盖新切口或当前全场手感；新几何边界回归及自然往返范围以本轮QA为准。 R100-I02的DEV巡查通过可选方向输入驱动既有Player；键盘优先，五站沿边和入口往返均经过真实速度/碰撞/动画，不直接移动精灵。正式入口不提供巡查回调。 原生v3的20px身体现按solid同源三角形连续扫掠，VOID保留8px支持；工具与存档复用同一查询，旧v1/v2保持。 DEC-197大图优化增加只读空间桶，原完整扫掠、接触次序、滑动及豁免行为以独立旧实现等价检查；不会把VOID变为可通。",
+    "summary": "净化点以碰撞后的位移驱动步态，按转速采样上身转向。 守灯人根据实际位移、转角与脚踝位置转移重心，第一人称步行会带动双臂和灯体。 2026-12-12 晶化接触倍率与其他移速倍率相乘，脱离立即撤销。 2026-12-12 第一人称 v2 靠近晶林边缘时只逐渐减慢向外分量。 2026-12-12 晶化林床新局采用视线相对移动、横移和独立俯仰。 净化点保留1.8m/s世界步速、完整脚圆碰撞、贴边滑动、单西坡与1035帧距离步态。2026-09-30新裂隙切口参与同源导航，七处交互调用实际脚圆可达判定；本轮10组移动检查通过。94faa33的7851帧贴边节奏与38076步进为历史证据，不自动覆盖新切口或当前全场手感；新几何边界回归及自然往返范围以本轮QA为准。 R100-I02的DEV巡查通过可选方向输入驱动既有Player；键盘优先，五站沿边和入口往返均经过真实速度/碰撞/动画，不直接移动精灵。正式入口不提供巡查回调。 原生v3的20px身体现按solid同源三角形连续扫掠，VOID保留8px支持；工具与存档复用同一查询，旧v1/v2保持。 DEC-197大图优化增加只读空间桶，原完整扫掠、接触次序、滑动及豁免行为以独立旧实现等价检查；不会把VOID变为可通。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -408,6 +408,26 @@
       {
         "path": "docs/qa/crystal-first-person.md",
         "role": "doc"
+      },
+      {
+        "path": "src/scenes/boot-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "public/haven/keeper-v3.glb",
+        "role": "art"
+      },
+      {
+        "path": "src/systems/haven/keeper-playback.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-model.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-motion.mjs",
+        "role": "test"
       }
     ],
     "dependsOn": [],
@@ -440,7 +460,9 @@
       "COH-E312",
       "COH-E315",
       "COH-E316",
-      "COH-E356"
+      "COH-E356",
+      "COH-E360",
+      "COH-E361"
     ],
     "unknowns": [
       "2026-09-30十组移动检查不等于全部新切口边界、根页自然按键路线或帧率验收；当前新增浏览器记录主要针对交互资格，后续脚圆边界回归须有本轮执行记录后才算覆盖。",
@@ -1292,7 +1314,7 @@
     "id": "COH-F009",
     "title": "近战、前兆与受击",
     "domain": "controls",
-    "summary": "晶化林床在每击开始时确定出手间隔。装备和成长可分别提供攻速倍率，连击中变速只影响下一击。玩家按正手斜落、反手回扫、纵向重落和横向挥扫连续出手。根据持物端点和当前朝向依次判定，重落只覆盖准星左右各 14°。命中暂停本次挥击，提前按键只保留一次，完全回稳后从正手重新起势。受击按来向偏转，死亡时双臂与视野下沉。 2026-12-12 晶化危险域共享一秒伤害间隔。 2026-12-12 晶化林床可锁定鼠标左键或按空格沿水平朝向挥击。 装备撬棍后以空格挥击，按合法目标、距离与遮挡结算；有效命中扣耐久，末次挥击完成后卸下损坏武器。R100-I02 DEV可显式提供独立combatGrid：普通实体不吞视野，仍阻断近战；未提供该hook时沿用原sightGrid，正式默认行为保持。 03d4e4c受击闪白改为原生上下身透明轮廓，暂停/结束/死亡清理；真实命中/恢复/死亡及专项通过。 DEC-219三图A通过PlayerExternalVisuals接同一装备/挥击时序/触击停顿和原生tint闪白；真实按键三阶段及受控伤害、暂停、死亡清理已核，数值与命中规则不变。",
+    "summary": "三维晶化林床按当前武器和已购蜕变等级读取攻速。双臂、全身投影与接触进度共同响应连续输入。 晶化林床在每击开始时确定出手间隔。装备和成长可分别提供攻速倍率，连击中变速只影响下一击。玩家按正手斜落、反手回扫、纵向重落和横向挥扫连续出手。根据持物端点和当前朝向依次判定，重落只覆盖准星左右各 14°。命中暂停本次挥击，提前按键只保留一次，完全回稳后从正手重新起势。受击按来向偏转，死亡时双臂与视野下沉。 2026-12-12 晶化危险域共享一秒伤害间隔。 2026-12-12 晶化林床可锁定鼠标左键或按空格沿水平朝向挥击。 装备撬棍后以空格挥击，按合法目标、距离与遮挡结算；有效命中扣耐久，末次挥击完成后卸下损坏武器。R100-I02 DEV可显式提供独立combatGrid：普通实体不吞视野，仍阻断近战；未提供该hook时沿用原sightGrid，正式默认行为保持。 03d4e4c受击闪白改为原生上下身透明轮廓，暂停/结束/死亡清理；真实命中/恢复/死亡及专项通过。 DEC-219三图A通过PlayerExternalVisuals接同一装备/挥击时序/触击停顿和原生tint闪白；真实按键三阶段及受控伤害、暂停、死亡清理已核，数值与命中规则不变。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
@@ -1445,6 +1467,38 @@
       {
         "path": "src/systems/motion/attack-speed.ts",
         "role": "code"
+      },
+      {
+        "path": "data/weapons.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/upgrades.csv",
+        "role": "data"
+      },
+      {
+        "path": "tools/csv-codegen/generate.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/survival-data.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/admission.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-shadow.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/keeper-combat.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/growth-system.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -1465,20 +1519,22 @@
       "COH-E356",
       "COH-E357",
       "COH-E358",
-      "COH-E359"
+      "COH-E359",
+      "COH-E360",
+      "COH-E361"
     ],
     "unknowns": [
       "战斗场覆盖与少量正式近战样本不代表全部敌人组合难度已平衡。",
       "DEV combat/sight分离的局部合同检查不等于所有敌人、碰撞边角、能力组合或正式出击全链重验。",
       "2026-12-14 动作已做离线采样与工坊观察，正式关内的动作衔接与可读性待人审。",
-      "攻速调整后的关内移动、敌人前兆与连击手感待实际体验。"
+      "实机检查只覆盖限定操作，连续遭遇中的追击与回避节奏仍待制作人体验。"
     ]
   },
   {
     "id": "COH-F010",
     "title": "生命、负重与行动属性",
     "domain": "controls",
-    "summary": "生命上限来自成长；裂隙负重包含装备和收获并影响速度，基地收存不限容量；抗污等增益通过统一属性入口汇总。",
+    "summary": "三维晶化林床可合并装备和成长的攻速倍率，现有配置保持 1 倍。 生命上限来自成长；裂隙负重包含装备和收获并影响速度，基地收存不限容量；抗污等增益通过统一属性入口汇总。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
@@ -1504,6 +1560,58 @@
       {
         "path": "docs/specs/system-survival-attributes.md",
         "role": "spec"
+      },
+      {
+        "path": "data/weapons.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/upgrades.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/crystal-attack-speed.csv",
+        "role": "data"
+      },
+      {
+        "path": "tools/csv-codegen/generate.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/survival-data.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/attack-speed.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/rift-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/combat-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/growth-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/crystal-contact.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/specs/system-combat.md",
+        "role": "spec"
+      },
+      {
+        "path": "tools/crystal/check-motion.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
       }
     ],
     "dependsOn": [
@@ -1513,7 +1621,8 @@
     "evidence": [
       "COH-E-SRC-control",
       "COH-E-HIST-CATALOG",
-      "COH-E-HIST-CYCLE"
+      "COH-E-HIST-CYCLE",
+      "COH-E360"
     ],
     "unknowns": []
   }

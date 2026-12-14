@@ -1,8 +1,8 @@
 ---
 status: ACTIVE
 slice: 3 (extended in 5, 5.5)
-last-modified-date: 2026-10-19
-last-modified-by: design（疗愈真实潮汐/供奉周期、GR04同化作用与积分边界）
+last-modified-date: 2026-12-14
+last-modified-by: Codex（晶化林床攻速的成长来源）
 interface-changed: true
 interfaces-with:
   - system-assimilation-healing # 疗愈推进真实周期，GR04独立减慢同化
@@ -41,6 +41,8 @@ exposes:
 `finishOfferingImpact(isHighTide,bonusCharges,snapshotIds,impactId)`新增持久幂等键。整趟视距/容量被动以有效出发扣一趟，生命周期与未知UI归`system-field-inventory`。以下迭代27/20的13族内容保持为legacy协议，不再充当新出发的掉落白名单。
 
 # 系统设计：成长 + 潮汐经济
+
+三维晶化林床每次出手时从 `growthSystem.getLevel` 读取已购等级。`data/upgrades.csv` 的 `attack_speed_bonus_per_level` 为每级攻速增量，详见[攻速倍率](system-combat.md#攻速倍率)。现有各行都为 0，蜕变顺序、价格、存档和已有收益保持不变。
 
 ## 迭代27：正式十三族在途恢复
 

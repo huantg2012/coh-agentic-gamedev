@@ -3,7 +3,7 @@ status: APPROVED-FOR-IMPLEMENTATION
 phase: IMPLEMENTING
 created-by: director
 created-date: 2026-09-08
-last-modified-date: 2026-09-12
+last-modified-date: 2026-12-14
 interfaces-with: [system-combat, system-field-inventory, system-survival-attributes, system-chaos-scavenge-extract, system-growth-tide, system-contamination-lexicon, system-audio]
 exposes: [WeaponFamily, WeaponQuality, WeaponDefinition, AttackInstance]
 interface-changed: true
@@ -55,9 +55,11 @@ note: DEC-138用户批准实施当前R4系统与素材；具体数值用已审�
 
 伤害浮动使旧固定击数承诺失效：当前75HP身体，普通可能3–4击，优良3击，精良2–3击，卓越2击；50HP核对应2–3／2／2／1–2击。精确概率见内容表及复算脚本。特别是普通22–28会有约44.6%的情况从旧固定三击变成四击，属于须测试的初始区间代价；必要时调整区间，不能用暗中保底、临界补伤或改敌人HP伪造稳定击数。
 
-## 4. 撬棍只有一个攻击模式
+## 4. 撬棍的连续攻击
 
-全家族共用40px、120°短弧、最多2个合法目标、120ms起手/60ms有效/220ms回收、500ms攻击间隔。无穿透、无溅射、无迟到余击、无减速、无品质专属击晕，所有等级都保持同样的交战距离与操作节奏。
+在三维晶化林床，每次按键出手一次。连续输入依次衔接正手、反手、重落和横扫。各品质和倾向沿用相同的动作与距离。战斗系统在每次出手时读取 `weapons.csv` 的 `attack_speed_multiplier`。当前全部为 1，默认间隔 625 毫秒。具体时序、连击和判定见[晶化林床第一人称战斗](system-combat.md#挥击接续与命中)。
+
+其他裂隙与练习场共用 40 像素、120° 短弧、最多 2 个合法目标、120 毫秒起手、60 毫秒有效、220 毫秒回收和 500 毫秒攻击间隔。无穿透、无溅射、无迟到余击、无减速、无品质专属击晕，所有等级都保持同样的交战距离与操作节奏。
 
 一次AttackInstance统一武器实例、伤害区间与本挥抽样快照、锁定朝向、时间、轨迹和目标记录；Combat身体、Host核与已登记的环境交互目标消费同一份，不各读一组常量。目标按真实接触先后排序，遮挡校验后扣共同预算；每挥同一目标一次，同宿主最多一核。没有有效命中资格的场体不进入候选；能被击偏的壳片是独立登记的交互目标，不用敌人血量或Host死亡冒充资格。
 

@@ -3,7 +3,7 @@
     "id": "COH-F019",
     "title": "主动翻找与一次揭晓",
     "domain": "items",
-    "summary": "拨开断纤晶结时，右手先分纤、再拉紧拔取和收回，左手提灯让位。 薪柴堆随本世界的污染源成形。三维晶化林床用断纤晶结表现纤维床的破损。双手与断层共享翻找进度，打断复位，搜尽才露出塌下的残床。 108世界按住E翻找仍为1200ms，打断/一次揭晓/容量不足留地事务保持。当地材料的断落、剥离或积留进入真实地表灯场，collected唯一驱动翻后残迹；外观不读取隐藏奖励，旧局走相应封存绘制。 2026-10-20三开放世界新低档safe两处翻找必得薪柴，不参与武器替换；其余翻找继续盲翻。真实E翻找低档safe点已验证一例1薪柴并携回。",
+    "summary": "翻找时守灯人的投影与双臂同步放下持物。 拨开断纤晶结时，右手先分纤、再拉紧拔取和收回，左手提灯让位。 薪柴堆随本世界的污染源成形。三维晶化林床用断纤晶结表现纤维床的破损。双手与断层共享翻找进度，打断复位，搜尽才露出塌下的残床。 108世界按住E翻找仍为1200ms，打断/一次揭晓/容量不足留地事务保持。当地材料的断落、剥离或积留进入真实地表灯场，collected唯一驱动翻后残迹；外观不读取隐藏奖励，旧局走相应封存绘制。 2026-10-20三开放世界新低档safe两处翻找必得薪柴，不参与武器替换；其余翻找继续盲翻。真实E翻找低档safe点已验证一例1薪柴并携回。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -261,6 +261,26 @@
       {
         "path": "src/systems/crystal/hand-motion.ts",
         "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/admission.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-shadow.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-gear.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/keeper-combat.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-motion.mjs",
+        "role": "test"
       }
     ],
     "dependsOn": [
@@ -286,7 +306,9 @@
       "COH-E282",
       "COH-E284",
       "COH-E349",
-      "COH-E355"
+      "COH-E355",
+      "COH-E360",
+      "COH-E361"
     ],
     "unknowns": [
       "E134支持五来源/九组母版的14张当批正常镜头和三种中档有限翻找；不证明所有种子、暗处发现率、全部奖励分支或长期自然搜撤。采集后并行地形材料已改，截图不证明新的完整地形版本；用户已认可来源差异与风格，显著性精修已取得E137的有限图像/运行证据；后续I01/I02明确整体验收归E138，历史证据范围不变。",
@@ -486,7 +508,7 @@
     "id": "COH-F022",
     "title": "撬棍品质、倾向与耐久",
     "domain": "items",
-    "summary": "武器目录通过品质和倾向表达伤害/生存差别，共享供奉和有限耐久生命周期；基地无就绪武器时沿既定基础替补避免死锁。",
+    "summary": "三维晶化林床按武器定义读取攻速倍率，目前所有装备均为 1。 武器目录通过品质和倾向表达伤害/生存差别，共享供奉和有限耐久生命周期；基地无就绪武器时沿既定基础替补避免死锁。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
@@ -538,6 +560,50 @@
         "path": "docs/qa/rift-r100-i13.md",
         "role": "doc",
         "note": "原始资产核账与有限实际续行分别取证，不代签普遍平衡。"
+      },
+      {
+        "path": "data/upgrades.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/crystal-attack-speed.csv",
+        "role": "data"
+      },
+      {
+        "path": "tools/csv-codegen/generate.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/survival-data.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/attack-speed.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/rift-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/combat-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/growth-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/motion/crystal-contact.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-motion.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
       }
     ],
     "dependsOn": [
@@ -550,7 +616,8 @@
       "COH-E181",
       "COH-E182",
       "COH-E183",
-      "COH-E184"
+      "COH-E184",
+      "COH-E360"
     ],
     "unknowns": [
       "目录与基础替补规则已追踪；本轮未运行所有品质/倾向与耗尽组合。"

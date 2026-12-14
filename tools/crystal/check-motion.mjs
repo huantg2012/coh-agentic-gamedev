@@ -1,11 +1,17 @@
 // Offline samples of the native renderer contract, without a scene, controller or save.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import * as T from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createPresentationFrame } from '@/dev/spatial-study/stage/bridge';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
+import { CRYSTAL_SWINGS } from '@/generated/crystal-swings';
 import { Actors, glowTexture } from '@/systems/crystal/actors';
 import { collapse } from '@/systems/crystal/cast-motion';
 import { Hands } from '@/systems/crystal/equipment';
+import { keeperShadow } from '@/systems/crystal/keeper-shadow';
+import { keeperAsset } from '@/systems/haven/keeper-model';
+import { startStroke } from '@/systems/motion/crystal-contact';
 import { handTakes } from '@/dev/showroom/cast-takes';
 import { enemyRelease } from '@/systems/motion/attack-clock';
 import { readModels } from './read-models.mjs';
@@ -120,6 +126,53 @@ for (const action of takes.filter((take) => take.name.startsWith('攻击 · ')))
   assert(a.equals(tool.matrixWorld), action.name + ' seek');
 }
 assert.equal(grips.size, 4);
+
+// Feed the live near pass and the shadow the same frame, without a workshop
+// mixer. Terminal frames clear the equipment while the last grip is visible.
+const raw = await readFile('public/' + keeperAsset);
+const asset = await new GLTFLoader().parseAsync(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length), '');
+const shadow = keeperShadow(scene, hands, asset);
+const root = scene.getObjectByName('keeper-shadow');
+const wrist = root.getObjectByName('handR');
+const head = root.getObjectByName('head');
+const grip = root.getObjectByName('GripContact').parent.parent;
+const live = createPresentationFrame();
+live.player.weaponDefinitionId = 'crowbar_plain';
+function draw(death = 0) {
+  live.elapsedMs += 33;
+  hands.update(live, 0, 0, death);
+  shadow.update(live, death);
+  root.updateMatrixWorld(true);
+  assert(wrist.matrixWorld.elements.every(Number.isFinite));
+  return wrist.matrixWorld.toArray().map((v) => v.toFixed(3)).join('/');
+}
+draw();
+const height = head.matrixWorld.elements[13];
+const reaches = new Set();
+const attack = live.player.attack;
+for (let i = 1; i <= 4; ++i) {
+  const stroke = startStroke(attack.stroke);
+  const { windupMs, activeMs, recoveryMs } = CRYSTAL_SWINGS[stroke.id];
+  Object.assign(attack, { stroke, sequence: i, windupMs, activeMs, recoveryMs, phase: 'active',
+    elapsedMs: windupMs + 0.5 * activeMs });
+  reaches.add(draw());
+}
+assert.equal(reaches.size, 4, 'full-body swings');
+Object.assign(attack, { phase: 'idle', elapsedMs: 0, stroke: undefined });
+Object.assign(live.search, { channelId: 'fibres', progress: 0.5 });
+draw();
+assert.equal(grip.visible, false, 'stowed while searching');
+Object.assign(live.search, { channelId: null, progress: null });
+live.elapsedMs += 800;
+draw();
+assert.equal(grip.visible, true);
+live.player.weaponDefinitionId = null;
+draw(0.001);
+assert.equal(grip.visible, true, 'keep the last grip during the fall');
+draw(1);
+assert(head.matrixWorld.elements[13] < height * 0.75, 'fall');
+shadow.dispose();
+assert.equal(root.parent, null);
 console.log(
-  '4 species × 3 windups, death after removal, occlusion, 7 s expiry and 4 first-person grips passed.',
+  '4 species × 3 windups, death after removal, occlusion, 7 s expiry, 4 grips and the keeper shadow passed.',
 );

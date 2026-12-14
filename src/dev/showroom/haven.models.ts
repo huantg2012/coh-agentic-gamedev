@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { keeper } from '@/systems/haven/keeper';
+import { keeperAsset } from '@/systems/haven/keeper-model';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { pumpingHouse } from '@/systems/haven/station';
 import { drownedCity } from '@/systems/haven/drowned-city';
 import { Foundry } from '@/systems/haven/forge';
@@ -82,18 +84,38 @@ function keeperSamples(actor: ReturnType<typeof keeper>) {
   ];
 }
 
-export default function haven({ add }: Registry) {
+export default function haven({ add, assets }: Registry) {
   const f = new Foundry(),
     clock = { value: 0 };
   const character = keeper(new T.Scene(), f);
   let samples: T.AnimationClip[] | undefined;
   const source = 'src/systems/haven/keeper.ts';
-  const context = '净化点';
+  const released = assets.get(keeperAsset);
+  if (released) {
+    // The raw file has its own player. Give the character a separate skeleton.
+    const root = clone(released.root);
+    const clips = released.clips;
+    const mixer = new T.AnimationMixer(root);
+    const idle = T.AnimationClip.findByName(clips, '持灯待机');
+    if (idle) mixer.clipAction(idle).play();
+    mixer.setTime(0);
+    add({
+      id: 'keeper',
+      name: '守灯人',
+      source: 'public/' + keeperAsset,
+      context: '净化点 · 潮痕 V3',
+      group: '角色',
+      roots: [root],
+      motion: { root, clips },
+      tick: (t) => mixer.setTime(t),
+    });
+  }
+  const fallbackContext = '净化点 · 备用模型';
   add({
-    id: 'keeper',
-    name: '守灯人',
+    id: released ? 'keeper-legacy' : 'keeper',
+    name: released ? '守灯人（旧版）' : '守灯人',
     source,
-    context,
+    context: fallbackContext,
     group: '角色',
     roots: [character.root],
     motion: {
@@ -117,8 +139,16 @@ export default function haven({ add }: Registry) {
   for (const [key, part] of Object.entries(character.parts)) {
     part.name = labels[key] ?? key;
     if (key === 'chest' || key === 'head') continue;
-    add({ id: 'keeper-' + key, name: part.name, source, context, group: '装备', roots: [part] });
+    add({
+      id: 'keeper-' + key,
+      name: part.name,
+      source,
+      context: fallbackContext,
+      group: '装备',
+      roots: [part],
+    });
   }
+  const context = '净化点';
   const station = new T.Scene(),
     city = new T.Scene();
   const house = pumpingHouse(station, f, clock);

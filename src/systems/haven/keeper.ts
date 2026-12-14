@@ -1,5 +1,19 @@
 import * as T from 'three';
-import { type Foundry, type XYZ, box, drum, group, hoop, mesh, oval, pipe, seed, tau, weld } from './forge';
+import {
+  type Foundry,
+  type XYZ,
+  beam,
+  box,
+  drum,
+  group,
+  hoop,
+  mesh,
+  oval,
+  pipe,
+  seed,
+  tau,
+  weld,
+} from './forge';
 const { sin, cos } = Math;
 // A garment is lofted through fitted horizontal sections. The same displaced
 // surface drives the stitched panels and the piping along the cut edges.
@@ -303,21 +317,6 @@ export function keeper(scene: T.Scene, f: Foundry) {
   hoop(tag, iron, 0, 0.039, 0, 0.013, 0.004);
   weld(pack);
   weld(coat);
-  const infection = group(pack),
-    random = seed(103);
-  for (let j = 0; j < 9; j++) {
-    const x = random() * 0.22 - 0.11;
-    pipe(
-      infection,
-      f.ice,
-      0.0018,
-      Array.from(
-        { length: 10 },
-        (_, i) => [x + 0.02 * sin(i * 2 + j), -0.18 + 0.03 * i, -0.15 - 0.036 * sin(i * 0.36)] as XYZ,
-      ),
-    );
-  }
-  weld(infection, false);
   const legs: T.Group[] = [],
     knees: T.Group[] = [],
     arms: T.Group[] = [],
@@ -403,24 +402,7 @@ export function keeper(scene: T.Scene, f: Foundry) {
     drum(lantern, iron, 0.06 * cos((i * tau) / 6), -0.212, 0.06 * sin((i * tau) / 6), 0.005, 0.16);
   weld(lantern);
   f.glow(lantern, 0, -0.197, 0, 0.82);
-  const tool = group(pack, -0.16, 0, -0.18);
-  tool.rotation.z = -0.42;
-  pipe(
-    tool,
-    iron,
-    0.014,
-    [
-      [0, -0.43, 0],
-      [0, -0.23, 0],
-      [0, 0.29, 0],
-      [-0.016, 0.37, 0],
-      [-0.071, 0.386, 0],
-      [-0.127, 0.341, 0],
-    ],
-    42,
-  );
-  drum(tool, f.oxide, 0, -0.181, 0, 0.017, 0.331);
-  weld(tool);
+  const { tool, infection, setAssimilation } = packIndicators(pack, f, 'satchel');
   let phase = 0,
     stride = 0;
   return {
@@ -429,6 +411,7 @@ export function keeper(scene: T.Scene, f: Foundry) {
     lantern,
     tool,
     infection,
+    setAssimilation,
     pose(time: number, dt: number, travel: number, sit: number) {
       // The older coat uses rigid thigh/shin pairs; the boot is welded to
       // the shin. Measure the front and back of that sole after the toe roll.
@@ -482,4 +465,102 @@ export function keeper(scene: T.Scene, f: Foundry) {
       );
     },
   };
+}
+
+// pack's local Y follows the cylinder axis on V3; -Z points towards the dial.
+// The fallback has a broad flat leather panel with two vertical webbing straps.
+export function packIndicators(pack: T.Group, f: Foundry, shape: 'reservoir' | 'satchel') {
+  const tank = shape === 'reservoir';
+  const tool = group(pack);
+  tool.name = '随身工具';
+  const x = tank ? -0.11 : -0.162,
+    z = tank ? -0.047 : -0.17,
+    tilt = tank ? -0.117 : -0.085;
+  const shaft = group(tool, x, 0, z);
+  shaft.rotation.z = tilt;
+  pipe(
+    shaft,
+    f.iron,
+    0.014,
+    [
+      [0, -0.302, 0],
+      [0, -0.16, 0],
+      [0, 0.256, 0],
+      [-0.016, 0.324, 0],
+      [-0.071, 0.34, 0],
+      [-0.127, 0.295, 0],
+    ],
+    42,
+  );
+  drum(shaft, f.oxide, 0, -0.154, 0, 0.017, 0.271);
+  // A pair of saddles runs from the load-bearing cuffs to collars on the shaft.
+  const spacing = tank ? 0.077 : 0.067;
+  for (const sign of [-1, 1]) {
+    const h = sign * spacing;
+    const y = h / cos(tilt);
+    const end: XYZ = [x - y * sin(tilt), h, z];
+    const foot: XYZ = tank ? [-0.054, h, -0.043] : [-0.145, h, -0.136];
+    beam(tool, f.iron, foot, end, 0.014);
+    beam(tool, f.bronze, foot, [foot[0] - 0.008, h, foot[2] - 0.007], 0.019);
+    drum(shaft, f.black, 0, y, 0, 0.023, 0.034, undefined, 14);
+    for (const dy of [-0.014, 0.014]) drum(shaft, f.bronze, 0, y + dy, 0, 0.024, 0.005, undefined, 14);
+    drum(shaft, f.bronze, 0, y, -0.023, 0.006, 0.007, undefined, 6).rotation.x = Math.PI / 2;
+  }
+  weld(tool);
+
+  // Seed the two main veins under the lower cuff. Their paths skirt the
+  // pressure gauge. Branches emerge from points on those paths, in order.
+  const infection = group(pack);
+  infection.name = '同化纹';
+  const glow = f.lit(0x2ae6c8, 1);
+  const random = seed(103);
+  function surface(side: number, u: number, t: number): XYZ {
+    if (!tank) return [side * (0.145 + (u - 1) * 0.018), -0.128 + 0.202 * t, -0.1416];
+    const radius = 0.0671 - 0.00054 * t;
+    return [side * radius * sin(u), -0.06 + 0.12 * t, -radius * cos(u)];
+  }
+  const paths: XYZ[][] = [];
+  const trunks = [-1, 1].map((side) => {
+    const angles = Array.from({ length: 17 }, (_, i) => {
+      const t = i / 16;
+      return 0.41 + 0.54 * sin(t * Math.PI) + 0.18 * t + 0.16 * (random() - 0.5);
+    });
+    const line = angles.map((angle, i) => surface(side, angle, i / 16));
+    paths.push(line);
+    return { side, angles, line };
+  });
+  for (const { side, angles, line } of trunks) {
+    for (const [index, direction] of [
+      [5, 1],
+      [11, -1],
+      [8, 1],
+      [3, -1],
+    ] as const) {
+      const angle = angles[index]!;
+      const branch = [line[index]!];
+      for (let i = 1; i <= 5; i++) {
+        const u = angle + i * 0.073 + (random() - 0.5) * 0.16;
+        branch.push(surface(side, u, (index + direction * i * 0.56) / 16));
+      }
+      paths.push(branch);
+    }
+  }
+  const sides = 6;
+  for (const [i, path] of paths.entries())
+    pipe(infection, glow, i < 2 ? 0.00165 : 0.00107, path, 2 * (path.length - 1), sides);
+  weld(infection, false);
+  const geometry = (infection.children[0] as T.Mesh).geometry;
+  const rings = geometry.index!.count / (sides * 6);
+  // Grow along the surface by revealing complete tube segments. Scaling X
+  // would detach the veins from the shell or bury them inside the metal.
+  let lastAmount = -1;
+  function setAssimilation(amount: number) {
+    infection.visible = amount > 0;
+    if (!infection.visible || amount === lastAmount) return;
+    lastAmount = amount;
+    const growth = Math.min(1, 0.3 + amount / 85);
+    geometry.setDrawRange(0, Math.ceil(rings * growth) * sides * 6);
+    glow.color.set(0x2ae6c8).multiplyScalar(0.38 + 0.86 * growth);
+  }
+  return { tool, infection, setAssimilation };
 }

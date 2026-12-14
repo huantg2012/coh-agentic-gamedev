@@ -407,6 +407,14 @@
       {
         "path": "docs/qa/crystal-first-person.md",
         "role": "doc"
+      },
+      {
+        "path": "src/systems/crystal/colonies.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-motion.mjs",
+        "role": "test"
       }
     ],
     "dependsOn": [
@@ -433,7 +441,9 @@
       "COH-E312",
       "COH-E314",
       "COH-E316",
-      "COH-E355"
+      "COH-E355",
+      "COH-E360",
+      "COH-E361"
     ],
     "unknowns": [
       "具有听觉诱导行为不等于所有布置下都已验证稳定的诱离后搜取收益。",

@@ -14,9 +14,11 @@ export function discardCrystal(layout: GeneratedRiftLayout) {
 }
 
 export async function prepareCrystal(native: R100NativeWorldData, layout: GeneratedRiftLayout, signal?: AbortSignal) {
-  const { CrystalRuntime, loadRemnants } = await import('./runtime');
+  const { CrystalRuntime, loadRemnants, prepareKeeper } = await import('./runtime');
   signal?.throwIfAborted();
-  const models = await loadRemnants(signal);
+  // Normally this reuses the boot promise. If boot fell back to the older
+  // figure after a timeout, recover the full skeleton alongside the hands.
+  const [models] = await Promise.all([loadRemnants(signal), prepareKeeper()]);
   signal?.throwIfAborted();
   discardCrystal(layout);
   const world = hydrateR100MasterWorld(native, layout);
