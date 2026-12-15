@@ -1,0 +1,160 @@
+import * as T from 'three';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { keeperMotionSource, prepareKeeper } from '@/systems/haven/keeper-model';
+import { dressKeeper, type WornModels } from '@/systems/outfit/dressing';
+import { canopyReflection } from '@/systems/crystal/hand-lamp';
+
+/** An independent idle pose of the production actor. Only the skeleton and
+ * dressing are local to the fitting room. The original scene keeps its pose. */
+export class OutfitStage {
+  private readonly world = new T.Scene();
+  private readonly camera = new T.PerspectiveCamera(27, 450 / 402, .05, 10);
+  private readonly turntable = new T.Group();
+  private readonly lamp = new T.PointLight(0xffa538, .31, 1.06, 1.9);
+  private readonly glow: T.Sprite;
+  private readonly renderer: T.WebGLRenderer;
+  private readonly controls = new AbortController();
+  private actor?: T.Object3D;
+  private flame?: T.Object3D;
+  private idle?: T.AnimationMixer;
+  private appearance?: ReturnType<typeof dressKeeper>;
+  private look?: WornModels;
+  private target = -.255;
+  private close = false;
+  private height = .879;
+  private z = 4.29;
+  private last = 0;
+  private request = 0;
+  private disposed = false;
+  private paused = false;
+  private focus = 'mask';
+  private readonly motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  constructor(private host: HTMLElement) {
+    const renderer = this.renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+    renderer.setSize(900, 804, false);
+    renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    renderer.domElement.setAttribute('aria-label', '守灯人试装，拖动可转身');
+    this.host.append(renderer.domElement);
+    this.world.environment = canopyReflection();
+    this.world.environmentIntensity = .59;
+    const key = new T.DirectionalLight(0xffdfa8, 2.34);
+    key.position.set(-2.4, 3, 3.2);
+    const rim = new T.DirectionalLight(0x9adde9, 4.1);
+    rim.position.set(.93, 1.37, -1.5);
+    const edge = new T.DirectionalLight(0xffb457, 1.29);
+    edge.position.set(-1.9, .77, -2.1);
+    this.turntable.rotation.y = this.target;
+    const disk = document.createElement('canvas');
+    disk.width = disk.height = 128;
+    const ctx = disk.getContext('2d')!;
+    const light = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    light.addColorStop(0, '#fff2ba'); light.addColorStop(.23, '#ffae384f');
+    light.addColorStop(.57, '#e7932e16'); light.addColorStop(1, '#ab702000');
+    ctx.fillStyle = light; ctx.fillRect(0, 0, 128, 128);
+    const map = new T.CanvasTexture(disk);
+    map.colorSpace = T.SRGBColorSpace;
+    this.glow = new T.Sprite(new T.SpriteMaterial({
+      map, depthWrite: false, transparent: true, blending: T.AdditiveBlending, toneMapped: false,
+    }));
+    this.glow.scale.set(.57, .57, 1);
+    this.world.add(this.turntable, key, rim, edge, this.lamp, this.glow, new T.HemisphereLight(0xd1e9ff, 0xad907b, 1.32));
+    const el = renderer.domElement, signal = this.controls.signal;
+    let drag: { x: number; angle: number } | undefined;
+    el.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      el.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, angle: this.turntable.rotation.y };
+    }, { signal });
+    el.addEventListener('pointermove', e => {
+      if (!drag || !el.hasPointerCapture(e.pointerId)) return;
+      this.target = drag.angle + (e.clientX - drag.x) * 7.5 / Math.max(1, el.getBoundingClientRect().width);
+      this.turntable.rotation.y = this.target;
+    }, { signal });
+    el.addEventListener('lostpointercapture', () => { drag = undefined; }, { signal });
+    void this.load().catch(error => {
+      if (!this.disposed) this.host.dataset.unavailable = 'true';
+      console.warn('行装试穿预览未能载入', error);
+    });
+  }
+
+  private async load() {
+    await prepareKeeper();
+    if (this.disposed) return;
+    const source = keeperMotionSource();
+    if (!source) throw Error('角色不可用');
+    const actor = this.actor = clone(source.scene);
+    actor.traverse(o => { if (o instanceof T.Mesh) o.frustumCulled = false; });
+    this.flame = actor.getObjectByName('Wick');
+    this.idle = new T.AnimationMixer(actor);
+    const rest = T.AnimationClip.findByName(source.animations, '持灯待机');
+    if (rest) this.idle.clipAction(rest).play();
+    this.turntable.add(actor);
+    this.appearance = dressKeeper(actor);
+    if (this.look) void this.appearance.set(this.look);
+    this.idle.update(.87);
+    this.host.dataset.ready = 'true';
+    this.request = requestAnimationFrame(this.render);
+  }
+  private render = (now: number) => {
+    if (this.disposed) return;
+    this.request = requestAnimationFrame(this.render);
+    if (document.hidden || this.paused || !this.host.isConnected) { this.last = 0; return; }
+    const age = now - this.last;
+    if (age < 31) return;
+    const dt = Math.min(.07, age / 1000);
+    this.last = now;
+    const steady = this.motion.matches;
+    if (!steady) this.idle?.update(dt);
+    this.appearance?.pose(steady ? 0 : now / 1000);
+    const k = steady ? 1 : 1 - Math.exp(-dt * 11);
+    const high = this.focus === 'mask' ? 1.49 : this.focus === 'weapon' ? 1.25 :
+      this.focus === 'coat' ? 1.26 : this.focus === 'charm' ? .64 : .97;
+    this.height = T.MathUtils.lerp(this.height, this.close ? high : .879, k);
+    this.z = T.MathUtils.lerp(this.z, this.close ? (this.focus === 'mask' ? 1.64 : 2.14) : 4.29, k);
+    const x = this.close && this.focus === 'charm' ? .29 : 0;
+    this.camera.position.x = T.MathUtils.lerp(this.camera.position.x, x, k);
+    this.camera.position.y = this.height + .127;
+    this.camera.position.z = this.z;
+    this.camera.lookAt(this.camera.position.x, this.height, 0);
+    this.turntable.rotation.y = T.MathUtils.lerp(this.turntable.rotation.y, this.target, k);
+    if (this.flame) {
+      this.flame.getWorldPosition(this.lamp.position);
+      this.glow.position.copy(this.lamp.position);
+      this.glow.position.z += .093;
+      this.glow.material.opacity = steady ? .62 : .62 + .062 * Math.sin(.006 * now);
+    }
+    this.renderer.render(this.world, this.camera);
+  };
+  set(look: WornModels) {
+    this.look = look;
+    void this.appearance?.set(look);
+  }
+  visible(yes: boolean) { this.paused = !yes; }
+  slot(id: string, rotate = true) {
+    this.focus = id;
+    if (rotate) this.face(id === 'weapon' ? Math.PI + .27 : id === 'charm' ? -.32 : -.135);
+  }
+  private face(angle: number) {
+    const d = angle - this.turntable.rotation.y;
+    this.target = this.turntable.rotation.y + Math.atan2(Math.sin(d), Math.cos(d));
+  }
+  turn() { this.face(this.target + Math.PI); }
+  zoom() { return this.close = !this.close; }
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.request);
+    this.controls.abort();
+    this.appearance?.dispose();
+    this.idle?.stopAllAction();
+    const bones = new Set<T.Skeleton>();
+    this.actor?.traverse(o => { if (o instanceof T.SkinnedMesh) bones.add(o.skeleton); });
+    bones.forEach(s => s.dispose());
+    this.world.environment?.dispose();
+    this.glow.material.map?.dispose(); this.glow.material.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.renderer.domElement.remove();
+  }
+}

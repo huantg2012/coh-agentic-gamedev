@@ -38,13 +38,7 @@ export const packStyles = `
 #dom-ui-root #inventory-panel .inventory-primary:disabled{color:var(--dim)!important;border-color:#84979466!important;background:none!important}
 #dom-ui-root #inventory-panel .inventory-key-help{font-size:11px;color:var(--fog)}
 #dom-ui-root #inventory-panel .inventory-message{font-size:12px;line-height:18px;color:var(--gold)}
-#dom-ui-root #inventory-panel.is-prepare .inventory-equipment{height:74px;gap:7px}
-#dom-ui-root #inventory-panel.is-prepare .inventory-slot{padding:8px 3px 6px 35px!important;border:1px solid #b59a6647!important;background:#040c0f7d!important}
-#dom-ui-root #inventory-panel.is-prepare .inventory-slot:is(:hover,.is-looking){background:var(--selected)!important;border-color:var(--gold)!important}
-#dom-ui-root #inventory-panel.is-prepare .inventory-slot-label{color:var(--gold);font:12px/18px var(--ui-font)}
-#dom-ui-root #inventory-panel.is-prepare .inventory-slot-name{color:var(--ivory)}
-#dom-ui-root #inventory-panel.is-prepare .inventory-slot-uses{color:var(--fog);font-size:11px}
-#dom-ui-root #inventory-panel.is-prepare .inventory-slot .inventory-slot-icon{left:6px;top:24px}
+#dom-ui-root #inventory-panel img[src*="/outfit/icons/"]{image-rendering:auto!important;object-fit:contain}
 #dom-ui-root #inventory-panel .inventory-slot-icon:empty::after{content:"";position:absolute;inset:6px;rotate:45deg;border:1px solid var(--line)}
 #dom-ui-root #inventory-panel .inventory-filters{height:32px;border-bottom:1px solid var(--line);gap:16px;align-items:center}
 #dom-ui-root #inventory-panel .inventory-filter{font-size:12px!important;letter-spacing:.5px;color:var(--fog)!important;padding:4px 1px!important}

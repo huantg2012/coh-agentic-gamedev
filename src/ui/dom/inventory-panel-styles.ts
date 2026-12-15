@@ -35,7 +35,7 @@ const CSS = `
 #inventory-panel.is-prepare .inventory-context{font-size:11px;line-height:18px;color:#7e8a7e}
 #inventory-panel.is-prepare .inventory-close{font-size:11px!important;color:#a7afa2!important}
 #inventory-panel.is-prepare .inventory-prepare-viewport{position:absolute;top:40px;bottom:70px;left:0;right:0}
-#inventory-panel.is-prepare .inventory-prepare-pollution,#inventory-panel.is-prepare .inventory-prepare-editor{position:relative;height:100%;animation:prepare-content-in 160ms ease-out}
+#inventory-panel.is-prepare .inventory-prepare-pollution{position:relative;height:100%;animation:prepare-content-in 160ms ease-out}
 #inventory-panel.is-prepare .inventory-grade-choice{position:absolute;left:0;right:0;top:26px;height:244px;padding:0;margin:0;display:grid;grid-template-columns:146px 1fr;gap:44px;background:none}
 #inventory-panel.is-prepare .inventory-grade-options{display:flex;flex-direction:column;align-items:stretch;padding-top:16px;gap:0}
 #inventory-panel.is-prepare .inventory-grade-option{position:relative;height:64px;flex:none;padding:0 0 0 18px!important;border:0!important;font-size:12px!important;line-height:21px;color:#939f90!important;transition:color 100ms}
@@ -47,36 +47,6 @@ const CSS = `
 #inventory-panel.is-prepare .inventory-grade-choice p{margin:0;font-size:12px;line-height:21px;color:#afb3ad}
 #inventory-panel.is-prepare .inventory-grade-choice .inventory-grade-reward{color:#b39b75}
 #inventory-panel.is-prepare .inventory-grade-choice .inventory-grade-legacy{grid-column:1/-1;align-self:center;color:#939f90}
-#inventory-panel.is-prepare .inventory-equipment{height:66px;display:flex;align-items:stretch;gap:12px;margin:0}
-#inventory-panel.is-prepare .inventory-slot{position:relative;flex:1;min-width:0;margin:0;padding:0 0 0 28px;display:grid;grid-template-columns:1fr;grid-template-rows:18px minmax(18px,1fr) 18px;gap:0;justify-content:start;align-items:start;border:0!important;text-align:left}
-#inventory-panel.is-prepare .inventory-slot .inventory-slot-icon{position:absolute;left:0;top:20px;width:24px;height:24px}
-#inventory-panel.is-prepare .inventory-slot-label{font:11px/18px var(--ui-font);color:#7e8a7e}
-#inventory-panel.is-prepare .inventory-slot-name{font-size:12px;line-height:18px;color:#a7b29e;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;max-width:100%;min-width:0}
-#inventory-panel.is-prepare .inventory-slot-uses{font-size:11px;line-height:18px;color:#8f9b8b;white-space:nowrap}
-#inventory-panel.is-prepare .inventory-slot.is-looking .inventory-slot-name{color:#b3baae}
-#inventory-panel.is-prepare .inventory-slot.is-locked{opacity:.5}
-#inventory-panel.is-prepare .inventory-prepare-editor>.inventory-prepare-equipment-host{position:absolute;top:8px;left:0;right:0;height:66px}
-#inventory-panel.is-prepare .inventory-prepare-editor>.inventory-filters{position:absolute;top:90px;left:0;right:0;height:28px;gap:20px}
-#inventory-panel.is-prepare .inventory-filter{font-size:12px!important;color:#8f9b8b!important}
-#inventory-panel.is-prepare .inventory-filter.is-current{color:#b3baae!important}
-#inventory-panel.is-prepare .inventory-prepare-editor>.inventory-body{position:absolute;top:128px;bottom:12px;left:0;right:0;grid-template-columns:310px 248px;gap:26px}
-#inventory-panel.is-prepare .inventory-item{position:relative;height:48px;padding-left:14px!important}
-#inventory-panel.is-prepare .inventory-item.is-looking::before{content:'';position:absolute;left:0;top:23px;width:6px;height:1px;background:#b3baae}
-#inventory-panel.is-prepare .inventory-item-name{font-size:12px;line-height:20px;color:#a7b29e}
-#inventory-panel.is-prepare .inventory-item.is-looking .inventory-item-name{font-weight:500;color:#c0c6ac}
-#inventory-panel.is-prepare .inventory-item-caption{font-size:11px;line-height:18px;color:#8f9b8b}
-#inventory-panel.is-prepare .inventory-column-heading,#inventory-panel.is-prepare .inventory-position{font-size:11px;color:#7e8a7e}
-#inventory-panel.is-prepare .inventory-detail-column{background:none;text-shadow:none}
-#inventory-panel.is-prepare .inventory-detail{padding-left:16px;border-left-color:var(--ui-edge,#263525)}
-#inventory-panel.is-prepare .inventory-detail p,#inventory-panel.is-prepare .inventory-stat,#inventory-panel.is-prepare .inventory-explanation{font-size:12px;line-height:21px;color:#afb3ad}
-#inventory-panel.is-prepare .inventory-detail-meta,#inventory-panel.is-prepare .inventory-stat span{font-size:11px;color:#8f9b8b}
-#inventory-panel.is-prepare .inventory-detail .inventory-art{display:none}
-#inventory-panel.is-prepare .inventory-detail h3{font-size:18px;line-height:26px;font-weight:500;color:#b3baae}
-#inventory-panel.is-prepare .inventory-detail-uses strong{font:16px/24px var(--ui-mono);color:#b3baae}
-#inventory-panel.is-prepare .inventory-detail-hint{font-size:10px;color:#8f9b8b}
-#inventory-panel.is-prepare .inventory-detail-column>.inventory-actions{padding-left:16px;border-left-color:var(--ui-edge,#263525);gap:4px 10px}
-#inventory-panel.is-prepare .inventory-action{font-size:12px!important;line-height:21px}
-#inventory-panel.is-prepare .inventory-action:not(:disabled){font-weight:500}
 #inventory-panel.is-prepare .inventory-bottom{position:absolute;bottom:0;left:0;right:0;height:62px;min-height:0;margin:0;display:flex;flex-direction:column;justify-content:end}
 #inventory-panel.is-prepare .inventory-message{font-size:11px;line-height:18px;min-height:18px;max-height:36px;overflow:auto;margin:0 0 6px;color:#9eaa98}
 #inventory-panel.is-prepare .inventory-bottom-row{gap:14px;min-height:30px}
@@ -95,7 +65,7 @@ const CSS = `
 #inventory-panel.is-prepare .inventory-grade-resources{position:absolute;top:190px;display:flex;align-items:baseline;gap:19px}
 #inventory-panel.is-prepare .inventory-prepare-narration{position:absolute;left:190px;right:0;top:298px;margin:0;min-height:44px;font:13px/22px "Songti SC","Noto Serif CJK SC","SimSun",serif;font-weight:400;letter-spacing:.3px;color:#b0b4a5}
 @keyframes prepare-content-in{from{opacity:.45}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){#inventory-panel.is-prepare .inventory-prepare-pollution,#inventory-panel.is-prepare .inventory-prepare-editor,#inventory-panel.is-prepare .inventory-grade-facts{animation:none}}
+@media(prefers-reduced-motion:reduce){#inventory-panel.is-prepare .inventory-prepare-pollution,#inventory-panel.is-prepare .inventory-grade-facts{animation:none}}
 
 `;
 export function ensureInventoryPanelStyles(): void {

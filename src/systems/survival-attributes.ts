@@ -1,4 +1,5 @@
 /** One projection of committed inventory. No extra burden resource or item copies. */
+import type { ApparelDefinition } from '@/generated/outfit-data';
 import { SURVIVAL_RULES } from '@/generated/survival-data';
 import { WEAPON_DATA } from '@/generated/weapon-data';
 import { inventoryStore } from '@/systems/inventory-store';
@@ -30,9 +31,13 @@ export function getSurvivalAttributes(): SurvivalAttributes {
   const item = eq.weaponId ? inventoryStore.getItem(eq.weaponId) : undefined;
   const resistance = item?.kind === 'weapon' && item.location.kind === 'carried'
     ? WEAPON_DATA[item.weapon.definitionId]?.pollutionResistance ?? 0 : 0;
-  const weight = inventoryStore.getCarryWeight();
-  const capacity = inventoryStore.getCapacity();
-  const mask = inventoryStore.getWornApparel('mask'), coat = inventoryStore.getWornApparel('coat');
+  return projectSurvival(resistance, inventoryStore.getWornApparel('mask'), inventoryStore.getWornApparel('coat'),
+    inventoryStore.getCarryWeight(), inventoryStore.getCapacity());
+}
+
+/** Identical calculations in the fitting room and the live simulation. */
+export function projectSurvival(resistance: number, mask: ApparelDefinition | undefined,
+  coat: ApparelDefinition | undefined, weight: number, capacity: number): SurvivalAttributes {
   return {
     guardPercent: (coat?.guard ?? 0) + (mask?.guard ?? 0),
     sightPercent: (mask?.sight ?? 0) + (coat?.sight ?? 0),

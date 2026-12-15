@@ -7,7 +7,7 @@ import { assimilationHostilityMultiplier, getAssimilationModulators, POLLUTION_S
 import { growthSystem } from '@/systems/growth-system';
 import { calculateKindlingYieldExamples } from '@/systems/kindling-yield';
 import { formatChaosRateDelta } from './side-effect-labels';
-import { outfitIcon } from '@/systems/outfit/catalog';
+import { outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
 import { getContaminantQualityName, getContaminantQualityRank, getContaminantMaxUses, supportsContaminantQuality } from '@/systems/contaminant-quality';
 /** Projects the one inventory owner into the shared base / field view. */
 import { GAME_CONSTANTS } from '@/config/constants';
@@ -66,7 +66,7 @@ export function projectInventoryItem(item: InventoryItem, mode: InventoryPanelMo
   const equippedLabel = eq.weaponId === item.id ? '在手' : slot >= 0 ? (slot === contaminantSystem.getSortiePassiveSlotIndex() ? '被动挂位' : `工具 ${GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS[slot] ?? slot + 1}`) : undefined;
   const lifecycle = getEquipmentLifecycle(item);
   const canEquip = lifecycle.stage === 'tool' && lifecycle.usesRemaining > 0;
-  const common = { id: item.id, kind: item.kind, weight: inventoryStore.getWeight(item), location: item.location.kind, equippedLabel, canEquip, usesRemaining: lifecycle.stage === 'tool' ? lifecycle.usesRemaining : undefined, stageLabel: lifecycle.stage === 'tool' ? '已成熟' : '未成熟', canOffer: lifecycle.stage === 'defense' && item.location.kind === 'stash' };
+  const common = { id: item.id, modelId: outfitModelId(item), kind: item.kind, weight: inventoryStore.getWeight(item), location: item.location.kind, equippedLabel, canEquip, usesRemaining: lifecycle.stage === 'tool' ? lifecycle.usesRemaining : undefined, stageLabel: lifecycle.stage === 'tool' ? '已成熟' : '未成熟', canOffer: lifecycle.stage === 'defense' && item.location.kind === 'stash' };
   if (item.kind === 'apparel') {
     const def = APPAREL_DATA[item.apparel.definitionId]!;
     const equipped = eq[`${def.slot}Id`] === item.id;
@@ -116,7 +116,8 @@ export function projectInventoryItem(item: InventoryItem, mode: InventoryPanelMo
     quality: view.inert ? undefined : unknown ? `结构保持性 · ${qualityName}` : qualityName,
     qualityRank: view.inert ? 0 : getContaminantQualityRank(c), toolSlots, icon: itemIconUrl(c),
     usesRemaining: view.usesRemaining, useUnit: unknown || view.inert ? undefined : runConsumption ? '趟' : '次', canEquip: canEquip && !view.inert, canOffer: common.canOffer && !view.inert,
-    description: view.inert ? `${view.summary} 可留存或丢弃，不能携入裂隙。` : unknown ? `供奉：${view.offeringSummary} 完成供奉后，揭晓真实物件及裂隙能力。` : view.inert ? view.summary + ' 可在临行整备中挂到提灯上，原件留在库中。' : view.summary,
+    description: view.inert ? view.summary + ' 临行可选为提灯挂饰，丢弃原件仍保留挂饰。'
+      : unknown ? `供奉：${view.offeringSummary} 完成供奉后，揭晓真实物件及裂隙能力。` : view.summary,
     explanations: [{ label: unknown ? '供奉说明' : '物件说明', text: view.description }],
     stats: [
       ...(view.inert ? [] : [{ label: unknown ? '结构保持性' : '品质', value: qualityName }]),
@@ -163,6 +164,12 @@ function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
       { label: '每堆所得示例', value: calculateKindlingYieldExamples(growthSystem.getModifiers().kindlingAffinity, modifiers.kindlingValueModifier).join(' / '), note: '小 / 中 / 大份 · 已含亲和' },
       { label: '起始混乱', value: modifiers.startingChaos },
     ] : undefined,
+    lanternCharm: eq.lanternCharm ?? null,
+    charms: options.mode === 'prepare' ? projectDiscoveredCatalogItems(inventoryStore.getDiscoveredCatalogIds())
+      .filter(view => view.inert).map(view => ({
+        id: view.definitionId, modelId: view.definitionId, name: view.name, icon: outfitIcon(view.definitionId),
+        description: view.summary, discovery: true, canEquip: true, weight: 0, location: 'stash' as const, kind: 'contaminant' as const,
+      })) : undefined,
     discoveries: options.mode === 'catalog' ? projectDiscoveredCatalogItems(inventoryStore.getDiscoveredCatalogIds()).map(view => ({
       id: `discovery:${view.definitionId}`, kind: 'contaminant' as const, discovery: true, name: view.name,
       weight: 0, location: 'stash' as const, description: view.summary,
@@ -189,6 +196,7 @@ function act(action: InventoryPanelAction, options: InventoryPresenterOptions): 
   const canDrop = options.canDrop ?? (() => false);
   const field = options.mode === 'rift';
   if (options.mode === 'prepare' && action.type === 'equipWeapon') result = inventoryStore.prepareWeapon(action.itemId);
+  else if (options.mode === 'prepare' && action.type === 'hang') result = inventoryStore.prepareCharm(action.itemId);
   else if (options.mode === 'prepare' && action.type === 'wear') result = inventoryStore.prepareApparel(action.slot, action.itemId);
   else if (options.mode === 'prepare' && action.type === 'equipTool') result = inventoryStore.prepareTool(action.itemId, Number(action.slotId));
   else if (options.mode === 'catalog' && action.type === 'discard') result = inventoryStore.discardAtBase(action.itemId);

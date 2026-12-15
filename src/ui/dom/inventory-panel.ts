@@ -1,3 +1,4 @@
+import { OutfitRoom } from './outfit-panel';
 import { gradeSign } from './engraving';
 /** Shared inventory PRESENTATION. Ownership, slots, item stats, transactions,
  * capacity validation, and world time remain the injected domain's concern. */
@@ -13,6 +14,7 @@ export interface InventoryPanelStat { label: string; value: string | number; com
 export interface InventoryPanelItem {
   id: string;
   kind: 'weapon' | 'apparel' | 'contaminant';
+  modelId?: string;
   apparelSlot?: 'mask' | 'coat';
   name: string;
   /** A learned identity record, not an owned inventory instance. */
@@ -58,6 +60,8 @@ export interface InventoryPanelSnapshot {
   departureConditions?: readonly { label: string; value: string | number; note?: string }[];
   items: readonly InventoryPanelItem[];
   discoveries?: readonly InventoryPanelItem[];
+  lanternCharm?: string | null;
+  charms?: readonly InventoryPanelItem[];
   equipment: readonly InventoryEquipmentSlot[];
   weight: number;
   capacity: number;
@@ -70,6 +74,7 @@ export interface InventoryPanelSnapshot {
 export type InventoryPanelAction =
   | { type: 'inspect'; itemId: string }
   | { type: 'discard'; itemId: string }
+  | { type: 'hang'; itemId: string | null }
   | { type: 'wear'; slot: 'mask' | 'coat'; itemId: string | null }
   | { type: 'equipWeapon'; itemId: string }
   | { type: 'equipTool'; itemId: string; slotId: string }
@@ -93,7 +98,7 @@ export interface InventoryPanelOptions {
   isPreparationPaused?: () => boolean;
   preparationNarration?: PreparationNarrationPort;
 }
-type Filter = 'all' | 'weapon' | 'contaminant' | 'discovered';
+type Filter = 'all' | 'weapon' | 'apparel' | 'contaminant' | 'discovered';
 type Sort = 'kept' | 'name' | 'weight';
 type Lane = 'main' | 'nearby';
 interface ViewMemory { focus: string | null; scroll: number }
@@ -136,7 +141,7 @@ class InventoryPanel {
   private takes = new Set<string>();
   private memory = new Map<string, ViewMemory>();
   private lists: Partial<Record<Lane, ListElements>> = {};
-  private equipment!: HTMLDivElement;
+  private room?: OutfitRoom;
   private gradePanel!: HTMLDivElement;
   private gradeSignature = '';
   private detail!: HTMLElement;
@@ -149,7 +154,6 @@ class InventoryPanel {
   private primary!: HTMLButtonElement;
   private exchangeInspect!: HTMLElement;
   private filters = new Map<Filter, HTMLButtonElement>();
-  private equipmentSignature = '';
   private detailSignature = '';
   private signature = '';
   private localMessage = '';
@@ -163,12 +167,9 @@ class InventoryPanel {
   private prepareView: 'pollution' | 'equipment' = 'pollution';
   private prepareViewport!: HTMLDivElement;
   private preparePollution!: HTMLDivElement;
-  private prepareEditor!: HTMLDivElement;
-  private prepareEditorEquipment!: HTMLDivElement;
   private prepareContext!: HTMLElement;
   private prepareBack!: HTMLButtonElement;
   private prepareHelp!: HTMLElement;
-  private prepareDetailScroll = 0;
   private prepareVeil: VeilController | null = null;
   private prepareCanvas: HTMLCanvasElement | null = null;
   private prepareNarration: HTMLElement | null = null;
@@ -232,9 +233,9 @@ class InventoryPanel {
     this.options = options;
     this.filter = 'all'; this.sort = 'kept';
     this.focusId = null; this.lane = 'main'; this.pendingScroll.clear();
-    this.prepareView = 'pollution'; this.prepareDetailScroll = 0;
+    this.prepareView = 'pollution';
     this.picks.clear(); this.takes.clear(); this.memory.clear(); this.filters.clear();
-    this.signature = ''; this.equipmentSignature = ''; this.detailSignature = ''; this.localMessage = ''; this.busy = false; this.suggestedGround = false;
+    this.signature = ''; this.detailSignature = ''; this.localMessage = ''; this.busy = false; this.suggestedGround = false;
     this.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.revision++;
     this.create();
@@ -267,6 +268,7 @@ class InventoryPanel {
     window.removeEventListener('focus', this.preparationVisibilityChanged);
     this.prepareMotionPreference?.removeEventListener('change', this.preparationMotionChanged);
     this.prepareMotionPreference = null;
+    this.room?.dispose(); this.room = undefined;
     this.prepareVeil?.dispose(); this.prepareVeil = null;
     this.prepareCanvas?.remove(); this.prepareCanvas = null; this.prepareNarration = null;
     const callback = this.options?.onClose;
@@ -325,12 +327,10 @@ class InventoryPanel {
     header.hidden = embedded;
     this.prepareContext = element('span', 'inventory-context');
     header.append(this.prepareContext);
-    this.equipment = element('div', 'inventory-equipment');
     this.weight = element('div', 'inventory-weight'); header.append(this.weight);
     const close = button('inventory-close', this.options!.mode === 'prepare' ? '离开备行' : 'Esc 收起', () => this.close()); close.setAttribute('aria-label', this.options!.mode === 'prepare' ? '离开备行' : '合上随身'); header.append(close);
-    this.equipment.setAttribute('aria-label', '本趟装备'); this.equipment.hidden = this.options!.mode !== 'prepare';
     const filters = element('nav', 'inventory-filters'); filters.setAttribute('aria-label', '物件筛选');
-    for (const [value, label] of [['all', '全部'], ['weapon', '武器'], ['contaminant', '污染物']] as const) {
+    for (const [value, label] of [['all', '全部'], ['weapon', '撬棍'], ['apparel', '防具'], ['contaminant', '污染物']] as const) {
       const control = button('inventory-filter', label, () => this.changeFilter(value)); this.filters.set(value, control); filters.append(control);
     }
     if (this.options!.mode === 'catalog') {
@@ -374,18 +374,14 @@ class InventoryPanel {
     if (this.options!.mode === 'prepare') {
       this.prepareViewport = element('div', 'inventory-prepare-viewport');
       this.preparePollution = element('div', 'inventory-prepare-pollution');
-      this.prepareEditor = element('div', 'inventory-prepare-editor');
       this.prepareNarration = element('p', 'inventory-prepare-narration');
       this.prepareNarration.setAttribute('aria-live', 'polite');
       this.preparePollution.append(this.gradePanel, this.prepareNarration);
-      this.prepareEditorEquipment = element('div', 'inventory-prepare-equipment-host');
-      this.prepareEditorEquipment.append(this.equipment);
-      this.prepareEditor.append(this.prepareEditorEquipment, filters, body);
       this.prepareViewport.append(this.preparePollution);
       panel.append(header, this.prepareViewport, bottom);
       panel.dataset.prepareView = 'pollution';
     } else {
-      panel.append(header, this.equipment, this.gradePanel);
+      panel.append(header, this.gradePanel);
       if (this.options!.mode === 'rift') {
         this.physiology = element('section', 'inventory-physiology');
         this.physiology.setAttribute('aria-label', '身体');
@@ -450,15 +446,20 @@ class InventoryPanel {
 
   private render(): void {
     if (!this.panel || !this.snapshot) return;
+    this.renderDepartureGrades();
+    if (this.options?.mode === 'prepare') {
+      this.room?.update(this.snapshot);
+      this.renderFooter();
+      return;
+    }
     this.renderPhysiology();
     this.panel.classList.toggle('is-exchange', this.exchange);
     this.lists.nearby!.column.hidden = !this.exchange;
     this.lists.nearby!.heading.textContent = '附近';
     this.lists.nearby!.list.setAttribute('aria-label', '附近物件');
-    this.lists.main!.heading.textContent = this.options?.mode === 'rift' ? '本趟拾获' : this.options?.mode === 'prepare' ? '选择装配' : this.filter === 'discovered' ? '已见物件 · 不代表当前持有' : '全部物件';
+    this.lists.main!.heading.textContent = this.options?.mode === 'rift' ? '本趟拾获' : this.filter === 'discovered' ? '已见物件 · 不代表当前持有' : '全部物件';
     for (const [filter, control] of this.filters) { control.classList.toggle('is-current', filter === this.filter); control.setAttribute('aria-pressed', String(filter === this.filter)); }
-    this.renderEquipment();
-    this.renderDepartureGrades();
+
     const previousIds = this.lists[this.lane]?.ids ?? [];
     const oldIndex = Math.max(0, previousIds.indexOf(this.focusId ?? ''));
     this.renderList('nearby'); this.renderList('main');
@@ -544,28 +545,6 @@ class InventoryPanel {
     if (focused) [...choices.querySelectorAll<HTMLButtonElement>('button')].find(button => button.dataset.departureGrade === focused)?.focus({ preventScroll: true });
   }
 
-  private renderEquipment(): void {
-    if (this.options?.mode !== 'prepare') return;
-    const signature = JSON.stringify([this.snapshot!.equipment, this.snapshot!.equipment.map(slot => this.item(slot.itemId ?? null))]);
-    if (signature === this.equipmentSignature) return;
-    this.equipmentSignature = signature;
-    const activeId = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.slotId : undefined;
-    this.equipment.replaceChildren();
-    for (const slot of this.snapshot!.equipment) {
-      const item = this.item(slot.itemId ?? null);
-      const control = button('inventory-slot', '', () => {
-        this.showPrepareEquipment(slot.id);
-      });
-      control.dataset.slotId = slot.id; control.classList.toggle('is-locked', !!slot.locked);
-      control.setAttribute('aria-label', `${slot.label} · ${item?.name ?? (slot.locked ? '未开放' : '空')}`);
-      const art = element('span', 'inventory-slot-icon'); putIcon(art, item);
-      control.append(art, element('span', 'inventory-slot-label', slot.label), element('span', 'inventory-slot-name', item?.name ?? '未装配'));
-      if (item?.usesRemaining !== undefined) control.append(element('span', 'inventory-slot-uses', item.kind === 'weapon' ? `耐久 ${item.usesRemaining} / ${item.maxDurability ?? '—'}` : `余${item.useUnit ?? '次'} ${item.usesRemaining}`));
-      this.equipment.append(control);
-      if (activeId === slot.id) control.focus({ preventScroll: true });
-    }
-  }
-
   private renderList(lane: Lane): void {
     const view = this.lists[lane]!;
     const items = this.visibleItems(lane), ids = items.map(item => item.id);
@@ -632,7 +611,6 @@ class InventoryPanel {
       row.setAttribute('aria-selected', String(this.exchange ? this.picks.has(id) || this.takes.has(id) : looking));
       row.tabIndex = looking ? 0 : -1;
     }
-    for (const node of this.equipment.querySelectorAll<HTMLButtonElement>('[data-slot-id]')) node.classList.toggle('is-looking', this.snapshot?.equipment.find(slot => slot.id === node.dataset.slotId)?.itemId === this.focusId);
   }
 
   private renderDetail(): void {
@@ -661,13 +639,6 @@ class InventoryPanel {
     const actions = this.detailActions;
     const action = (label: string, run: () => void, disabled = false) => { const control = button('inventory-action', label, run); control.disabled = disabled; actions.append(control); };
     if (this.options?.mode !== 'rift') {
-      if (this.options?.mode === 'prepare' && item.canEquip && (item.location === 'carried' || item.location === 'stash')) {
-        if (item.kind === 'weapon') action('换到在手', () => void this.dispatch({ type: 'equipWeapon', itemId: item.id }), this.isEquipped(item));
-        else for (const slot of this.snapshot!.equipment.filter(slot => slot.id !== 'weapon' && !slot.locked && (!item.toolSlots || item.toolSlots.includes(slot.id)))) {
-          if (slot.itemId === item.id) action(`卸下 ${slot.label}`, () => void this.dispatch({ type: 'unequipTool', slotId: slot.id }));
-          else action(`装到 ${slot.label}`, () => void this.dispatch({ type: 'equipTool', itemId: item.id, slotId: slot.id }));
-        }
-      }
       if (item.canOffer && this.options?.onOffering) action('前往供奉台', () => this.goToOffering());
       if (this.options?.mode === 'catalog' && !item.discovery && item.location === 'stash' && !this.isEquipped(item)) actions.append(this.makeDiscardControl(item));
       if (item.location === 'defense') this.detail.append(element('p', 'inventory-locked-note', '正在净化点守护中'));
@@ -751,7 +722,7 @@ class InventoryPanel {
   private renderFooter(): void {
     if (!this.panel || !this.snapshot) return;
     const preview = this.preview(); const changed = this.exchange && (this.takes.size > 0 || this.picks.size > 0);
-    this.weight.hidden = this.options?.mode !== 'rift';
+    this.weight.hidden = this.options?.mode !== 'rift' && !(this.options?.mode === 'prepare' && this.prepareView === 'equipment');
     this.weight.replaceChildren(document.createTextNode('负重'), element('strong', '', `${formatWeight(this.snapshot.weight)}${changed ? ` → ${formatWeight(preview.result)}` : ''} / ${formatWeight(this.snapshot.capacity)}`));
     if (this.options?.mode === 'rift' && this.snapshot.survival) this.weight.append(element('span', 'inventory-survival', `移动 −${Math.round((1 - this.snapshot.survival.burdenSpeedFactor) * 100)}% · 抗性 ${this.snapshot.survival.resistancePercent}%`));
     this.weight.classList.toggle('is-over', changed ? preview.result > this.snapshot.capacity : this.snapshot.weight > this.snapshot.capacity);
@@ -771,11 +742,19 @@ class InventoryPanel {
     } else if (this.options?.mode === 'prepare' && this.options.onDepart) {
       const grades = this.snapshot.departureGrades;
       const grade = grades?.options.find(option => option.id === grades.selected)?.label;
-      const emptyTools = this.snapshot.equipment.some(slot => slot.id !== 'weapon' && !slot.locked && !slot.itemId);
-      const guidance = [this.prepareView === 'equipment' ? '只装配已成熟物件' : '', emptyTools ? '空工具位不妨碍出发' : ''].filter(Boolean).join(' · ');
+      const fitting = this.room?.preview;
+      const trying = !!fitting?.trial;
+      const guidance = fitting?.trial && fitting.weight > fitting.capacity ? '试装后超重 · 请减轻负重或提高携行上限'
+        : trying ? '试装尚未保存 · 出发使用已装配的行装' : '选择部位查看可用物件 · 双击物件可直接装配';
+      if (fitting?.trial) {
+        this.weight.replaceChildren(document.createTextNode('试装负重 '),
+          element('span', '', formatWeight(this.snapshot.weight) + ' / ' + formatWeight(this.snapshot.capacity) + ' → '),
+          element('strong', '', formatWeight(fitting.weight) + ' / ' + formatWeight(fitting.capacity)));
+        this.weight.classList.toggle('is-over', fitting.weight > fitting.capacity);
+      }
       this.primary.dataset.prepareAction = 'depart';
-      this.primary.replaceChildren(element('span', '', '踏入裂隙'), element('small', '', 'Shift+Enter'));
-      this.primary.setAttribute('aria-label', `${grade ? `${grade} · ` : ''}踏入裂隙`); this.primary.disabled ||= this.snapshot.canDepart === false;
+      this.primary.replaceChildren(element('span', '', trying ? '按现有装配出发' : '踏入裂隙'), element('small', '', 'Shift+Enter'));
+      this.primary.setAttribute('aria-label', `${grade ? `${grade} · ` : ''}${trying ? '按现有装配出发' : '踏入裂隙'}`); this.primary.disabled ||= this.snapshot.canDepart === false;
       this.message.textContent = [...new Set([this.snapshot.departReason, this.localMessage || this.snapshot.message].filter(Boolean))].join(' ') || guidance;
     } else {
       const item = this.item(this.focusId);
@@ -813,15 +792,11 @@ class InventoryPanel {
     if (this.exchange) { this.togglePick(item); return; }
     if (this.options.mode === 'rift') {
       if (item.location === 'carried' && !this.isEquipped(item)) void this.dispatch({ type: 'drop', itemIds: [item.id] });
-    } else if (this.options.mode === 'prepare' && item.canEquip && (item.location === 'carried' || item.location === 'stash') && item.kind === 'weapon' && !this.isEquipped(item)) void this.dispatch({ type: 'equipWeapon', itemId: item.id });
-    else if (item.canOffer && this.options.onOffering) this.goToOffering();
-    else if (this.options.mode === 'prepare' && item.canEquip && (item.location === 'carried' || item.location === 'stash') && item.kind === 'contaminant') {
-      const target = this.detailActions.querySelector<HTMLButtonElement>('.inventory-action:not(:disabled)'); target?.focus({ preventScroll: true });
-    }
+    } else if (item.canOffer && this.options.onOffering) this.goToOffering();
   }
 
   private goToOffering(): void {
-    if (!this.panel || this.busy || this.options?.mode === 'rift' || !this.item(this.focusId)?.canOffer) return;
+    if (!this.panel || this.busy || this.options?.mode === 'rift' || (this.options?.mode !== 'prepare' && !this.item(this.focusId)?.canOffer)) return;
     const navigate = this.options?.onOffering;
     if (!navigate) return;
     this.close();
@@ -837,40 +812,25 @@ class InventoryPanel {
     (this.gradePanel.querySelector<HTMLElement>('[aria-pressed="true"]') ?? this.primary)?.focus({ preventScroll: true });
   }
 
-  private showPrepareEquipment(slotId?: string): void {
-    if (!this.panel || this.options?.mode !== 'prepare' || this.busy) return;
-    const entering = this.prepareView === 'pollution';
+  private showPrepareEquipment(): void {
+    if (!this.panel || this.options?.mode !== 'prepare' || this.busy || !this.snapshot) return;
     this.prepareView = 'equipment'; this.panel.dataset.prepareView = 'equipment';
-    this.prepareViewport.replaceChildren(this.prepareEditor);
+    this.room ??= new OutfitRoom({
+      dispatch: action => void this.dispatch(action),
+      offer: this.options.onOffering ? () => this.goToOffering() : undefined,
+      trialChanged: () => { this.localMessage = ''; this.renderFooter(); },
+    });
+    this.prepareViewport.replaceChildren(this.room.root);
     this.prepareBack.hidden = false;
-    this.prepareHelp.textContent = '↑↓ 查看 · Enter 操作 · Esc 返回';
-    if (entering) this.restore();
+    this.prepareHelp.textContent = '拖动转身 · 方向键选择 · Enter 操作';
+    this.localMessage = '';
     this.render();
-    const slot = this.snapshot?.equipment.find(value => value.id === slotId);
-    const item = slot?.itemId ? this.item(slot.itemId) : undefined;
-    if (slot) {
-      this.changeFilter(slot.id === 'weapon' ? 'weapon' : 'contaminant');
-      const target = item ?? this.visibleItems('main').find(value => value.canEquip &&
-        (slot.id === 'weapon' ? value.kind === 'weapon' : value.toolSlots?.includes(slot.id)));
-      if (target) this.select(target.id, 'main', true);
-      else {
-        this.focusId = null; this.renderSelection(); this.renderDetail();
-        this.showMessage(slot.locked ? '这个挂点尚未开放' : slot.id === 'weapon' ? '尚无可用的成熟撬棍' : `暂无可装入${slot.label}的成熟物件；空工具位不妨碍出发`);
-        this.prepareBack.focus({ preventScroll: true });
-      }
-    } else if (this.focusId) {
-      // Returning to the editor preserves the user's scroll, even when its
-      // selected item is outside the viewport. A slot click deliberately locates.
-      this.lists.main?.rows.get(this.focusId)?.focus({ preventScroll: true });
-      this.detail.scrollTop = this.prepareDetailScroll;
-    }
-    else this.prepareBack.focus({ preventScroll: true });
-    this.renderPosition('main'); this.updateDetailOverflow();
+    this.room.open();
   }
 
   private showPreparePollution(): void {
     if (!this.panel || this.options?.mode !== 'prepare' || this.busy) return;
-    this.remember(); this.prepareDetailScroll = this.detail.scrollTop;
+    this.room?.hide();
     this.prepareView = 'pollution'; this.panel.dataset.prepareView = 'pollution';
     this.prepareViewport.replaceChildren(this.preparePollution);
     this.prepareBack.hidden = true;
@@ -891,7 +851,9 @@ class InventoryPanel {
         this.picks.clear(); this.takes.clear();
       }
       this.busy = false;
-      this.update(); this.renderSelection(); this.renderDetail(); this.renderFooter();
+      this.update();
+      if (this.options?.mode === 'prepare') { this.renderFooter(); return; }
+      this.renderSelection(); this.renderDetail(); this.renderFooter();
       if (focusBefore instanceof HTMLElement && (!focusBefore.isConnected || (focusBefore instanceof HTMLButtonElement && focusBefore.disabled)) && this.focusId) this.lists[this.lane]?.rows.get(this.focusId)?.focus({ preventScroll: true });
     } catch {
       if (!this.panel || revision !== this.revision) return;
@@ -949,7 +911,7 @@ class InventoryPanel {
     if (event.key === 'Enter' && event.shiftKey) { event.preventDefault(); event.stopImmediatePropagation(); if (!event.repeat) this.depart(); return; }
     if (this.options.mode === 'prepare' && target === this.primary && ['Enter', ' '].includes(event.key)) {
       event.preventDefault(); event.stopImmediatePropagation();
-      if (this.prepareView === 'pollution' && !event.repeat) this.primary.click();
+      if (!event.repeat) this.primary.click();
       return;
     }
     if (target?.tagName === 'SUMMARY' && ['Enter', ' '].includes(event.key)) { event.stopImmediatePropagation(); return; }
@@ -963,6 +925,10 @@ class InventoryPanel {
     const handled = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', 'Enter', ' '].includes(event.key);
     if (handled) {
       event.preventDefault(); event.stopImmediatePropagation();
+      if (this.options.mode === 'prepare' && this.prepareView === 'equipment') {
+        if (!this.busy) this.room?.key(event, target);
+        return;
+      }
       if (this.options.mode === 'prepare' && this.prepareView === 'pollution') {
         if (!event.repeat && ['Enter', ' '].includes(event.key) && target instanceof HTMLButtonElement) target.click();
         return;
