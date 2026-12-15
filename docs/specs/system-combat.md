@@ -15,6 +15,7 @@ interfaces-with:
 exposes:
   - CombatHooks.externalHitEffects（晶化林床按事件绘制三维命中反馈）
   - CombatHooks.firstPersonStrokes（仅晶化林床使用第一人称轨迹）
+  - CombatHooks.getGuardPercent?() # 读取本趟穿戴的防具减伤率
   - CombatHooks.getAttackSpeedModifiers?(weaponDefinitionId) # 每次出手时读取装备与成长倍率
   - CombatSystem.getResolvingStroke() # 场景只在目标受击与阵亡的同步回调内读取接触位置
   - PlayerCombat.getHealth() / getMaxHealth() / isDead() / isInvulnerable() / getAttackState()
@@ -50,11 +51,15 @@ exposes:
 
 战斗系统在冷却的最后 206.25 毫秒接收一次预输入，重落后扩大至 218.75 毫秒。重复按键只保留一次。冷却结束时自动接上这一击。默认动作经过 500 毫秒及实际命中停顿后解除自身减速，双臂继续回稳 400 毫秒。期间接招会沿用上一击的末姿与速度。第四击后接第一击，完全回稳后重新从正手起势。换装和中断清除接续状态。
 
+#### 防具承伤
+
+战斗系统在结算污染体接触和环境伤害时调用 `getGuardPercent()`，按实装防具的减伤率扣减本次伤害，保留两位小数。伤害事件与生命值使用同一结果。防具不改变无敌时间，污染累积另按广谱抗性结算。
+
 #### 攻速倍率
 
 `data/crystal-attack-speed.csv` 规定基础间隔和总倍率范围。每次实际出手时，战斗系统向场景请求当下装备和成长的攻速倍率。两项独立相乘，缺省、非正或非有限值逐项按 1 处理。乘积限制在 0.5 到 2 之间。正式晶化林床从当前装备和已购买的蜕变等级读取这两项数值。
 
-- 装备倍率来自 `data/weapons.csv` 的 `attack_speed_multiplier`，按本次出手的武器定义查找。现有 10 件装备的倍率均为 1。
+- 装备倍率来自 `data/weapons.csv` 的 `attack_speed_multiplier`，按本次出手的武器定义查找。普通、标准型和抗污型为 1，优良、精良、卓越轻型依次为 1.08、1.12、1.16。
 - 成长倍率从 1 开始。每项蜕变把已购等级乘以 `data/upgrades.csv` 的 `attack_speed_bonus_per_level`，再加到成长倍率上。现有 6 项的每级加成均为 0。
 - 实际间隔等于基础间隔除以总倍率。攻速提高 25% 时，倍率为 1.25，出手间隔为 500 毫秒。中途改变倍率只影响下一击，包括已提前按键但尚未出手的一击。
 - `data/crystal-swings.csv` 中的时长对应原始动作。每个模拟毫秒推进的动作毫秒数等于原始间隔除以实际间隔。蓄势、有效期、回收、预输入和回稳一起变速。判定和双臂读取同一进度。
