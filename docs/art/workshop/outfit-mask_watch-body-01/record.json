@@ -1,0 +1,14 @@
+{
+  "model": "outfit/mask_watch",
+  "stage": "body",
+  "title": "守望镜面 · 形体素模",
+  "note": "翻起小镜，青玻璃上的回光滑向远处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "守望镜面 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:03:25.370Z"
+}

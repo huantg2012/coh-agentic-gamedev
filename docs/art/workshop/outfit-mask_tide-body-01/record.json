@@ -1,0 +1,14 @@
+{
+  "model": "outfit/mask_tide",
+  "stage": "body",
+  "title": "退潮螺面 · 形体素模",
+  "note": "贝脊分流雾气，琥珀色眼缝收住远光。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "退潮螺面 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:03:25.437Z"
+}

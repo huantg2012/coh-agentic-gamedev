@@ -1,0 +1,14 @@
+{
+  "model": "outfit/mask_bilge",
+  "stage": "body",
+  "title": "舱底滤面 · 形体素模",
+  "note": "螺纹陶芯截住浮尘，呼气时凝出盐雾。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "舱底滤面 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:03:25.287Z"
+}

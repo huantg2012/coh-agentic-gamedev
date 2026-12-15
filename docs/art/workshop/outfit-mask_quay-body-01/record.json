@@ -1,0 +1,14 @@
+{
+  "model": "outfit/mask_quay",
+  "stage": "body",
+  "title": "封港双罐 · 形体素模",
+  "note": "两只绛红滤罐交替排气，在浓雾里压低侵蚀。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "封港双罐 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:03:25.420Z"
+}
