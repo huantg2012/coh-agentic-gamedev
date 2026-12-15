@@ -21,6 +21,7 @@
 |库存规则|独立内存库存核对翻找的防具候选、击杀四类掉落、拾取、带回、成熟前禁用、重复结算、装配、两种换装顺序下超重禁行和减重后出发、恢复与阵亡归属。|
 |试装|独立展示库存对照[更换沉钟防护服](artifacts/outfit/room-coat.webp)和[选择停摆怀表](artifacts/outfit/room-relics.webp)。物件数量只为展示排布。|
 |工坊|[原画和成品对照](../art/outfit/index.html)包含 87 件模型、451 条工序记录。核对正式 GLB、成品图与工坊版本的一致性，以及八件防具的骨骼顺序和动作数。|
+|工坊改稿|用临时目录按网页上传格式存放珠母防护服的原画和三视图副本。重新生成试样，完成第二版素模、绑定、穿戴动作、材质与成品，核对临时图录关联两张设计稿。未更改正式版本和评审。|
 |陈列室|[独立成品](artifacts/outfit/official-showroom.webp)和工坊都登记了 87 件。正式构建包含上述 87 件与 451 条记录。在构建后的陈列室检查了[假身](artifacts/outfit/sample-empty_photo_frame.webp)、绊线和[防护服受击](artifacts/outfit/sample-coat_diver.webp)的展示片段。这些片段使用独立位置与时钟，没有执行战斗。|
 
 ```sh

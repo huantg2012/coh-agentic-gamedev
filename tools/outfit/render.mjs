@@ -39,6 +39,7 @@ try {
       store('review.webp',await sharp(parse(images.review)).webp({quality:94}).toBuffer());
       store('icon.webp',await sharp(parse(images.icon)).trim({threshold:4}).resize(180,180,{fit:'contain',background:'#00000000'}).webp({quality:96}).toBuffer());
       if(images.worn)store('worn.webp',await sharp(parse(images.worn)).webp({quality:93}).toBuffer());
+      store('finish.json', JSON.stringify(JSON.parse(readFileSync(join(dir,'study.json'),'utf8')).meshes));
     }
     const pic=await sharp(parse(images.proof)).resize(400,400).png().toBuffer();
     store('proof.png',pic);

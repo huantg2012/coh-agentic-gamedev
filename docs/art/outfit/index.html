@@ -81,6 +81,7 @@ small{color:var(--muted);font-size:12px}
 <path d="M15 10a5 5 0 1 1 10 0M16 10h8l10 7H6zm-8 7 4 22-4 4h24l-4-4 4-22m-20 22h16M12 20l16 16m-16 0 16-16M17 46h6"/>
 <path d="M20 19l4 9-4 8-4-8z" fill="#ffdd99"/></svg>
 <h1>守灯人的行装</h1><span class="subtitle">造型图录</span><span class="series">晶化林床　／　建模工坊</span>
+<a href="../../qa/artifacts/outfit/showcase.mp4" target="_blank" rel="noopener">▶ 穿戴与特效 · 17 秒</a>
 </header>
 <div class="layout">
 <aside>
@@ -265,18 +266,28 @@ function select(item) {
   $('detail').textContent = detail.replaceAll('；','，')
   $('stageCount').textContent = Object.keys(rev).length+' 道工序'
   document.title = name + ' · 守灯人的行装'
-  const source = (step,file) => '../workshop/outfit-'+id+'-'+step+'-'+rev[step]+'/'+file
+  const source = (step,file) => Array.isArray(rev[step]) ? '../workshop/'+rev[step][0]
+    : '../workshop/outfit-'+id+'-'+step+'-'+rev[step]+'/'+file
   for (const [key,stage] of [['body','body'],['rig','rig'],['anim','animation'],['glb','review']]) {
     $(key).hidden = !rev[stage]
     if (rev[stage]) { $(key).href = source(stage,stage+'.glb'); $(key).download = id+'-'+stage+'.glb' }
   }
   for (const [key,stage,file] of [['concept','concept','concept'],['views','views','views'],['finished','review','review'],['motion','animation','worn']]) {
     const figure = $(key), img = figure.querySelector('img')
+    figure.querySelectorAll('a').forEach(link=>link.remove())
     figure.hidden = !rev[stage]
     if (rev[stage]) {
       img.alt = name + ' · ' + figure.querySelector('figcaption').firstChild.textContent
       img.src = source(stage,file+'.webp')
       figure.querySelector('button').onclick = () => show(key)
+      if (Array.isArray(rev[stage])) rev[stage].slice(1).forEach((path,i)=>{
+        const link = document.createElement('a')
+        link.textContent = '　附图 '+(i+2)
+        link.href = '../workshop/'+path
+        link.target = '_blank'
+        link.rel = 'noopener'
+        figure.querySelector('figcaption').append(link)
+      })
     }
   }
   if (zoom.open) show($(shown).hidden ? 'finished' : shown)

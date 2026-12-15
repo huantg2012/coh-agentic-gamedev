@@ -1,34 +1,85 @@
-import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
 export function rows(file) {
   const [header,...rows] = readFileSync('data/'+file+'.csv','utf8').trim().split(/\r?\n/).map(line=>line.split(','));
   return rows.map(row=>Object.fromEntries(header.map((k,i)=>[k,row[i]])));
 }
-const barDetails = [
-  '红漆磨出铁底，柄尾留旧皮缠带。','弯头套黄铜帽，柄顶双箍。','银色单羽与藏青螺纹缠带。','绿锈漆与细铜丝笼包住的墨绿滤胆。',
-  '蓝铁上嵌灯塔盾章与三枚铜箭纹。','冰蓝漆、双羽和加长卷带。','青釉胆嵌在双铜箍里，杆身两道皮束。',
-  '钴蓝珐琅上浮出浪花与月桂灯塔盾章。','三片青尖银羽，握柄蓝白交缠。','镂空金枝环抱青玉滤胆，孔雀绿旧漆。'
-];
+const barDetails = {
+  crowbar_plain: '红漆磨出铁底，柄尾留旧皮缠带。',
+  crowbar_good_standard: '弯头套黄铜帽，柄顶双箍。',
+  crowbar_good_light: '银色单羽与藏青螺纹缠带。',
+  crowbar_good_resistant: '绿锈漆与细铜丝笼包住的墨绿滤胆。',
+  crowbar_fine_standard: '蓝铁上嵌灯塔盾章与三枚铜箭纹。',
+  crowbar_fine_light: '冰蓝漆、双羽和加长卷带。',
+  crowbar_fine_resistant: '青釉胆嵌在双铜箍里，杆身两道皮束。',
+  crowbar_excellent_standard: '钴蓝珐琅上浮出浪花与月桂灯塔盾章。',
+  crowbar_excellent_light: '三片青尖银羽，握柄蓝白交缠。',
+  crowbar_excellent_resistant: '镂空金枝环抱青玉滤胆，孔雀绿旧漆。',
+};
 const legacy=new Map(rows('contaminants').map(r=>[r.id,r.display_name_tool]));
 export const subjects = [
  ...rows('apparel').map(r=>({id:r.id,name:r.name,detail:r.detail,group:r.slot})),
- ...rows('weapons').map((r,i)=>({id:r.id,name:r.name,detail:barDetails[i],group:'bar'})),
+ ...rows('weapons').map(r=>({id:r.id,name:r.name,detail:barDetails[r.id],group:'bar'})),
  ...rows('contaminant-items').map(r=>({id:r.item_id,name:r.display_name,detail:r.icon_brief,group:'relic'})),
  ...rows('contaminant-appearances').map(r=>({id:r.appearance_id,name:r.display_name,detail:r.icon_brief,group:'sealed'})),
  ...rows('../docs/art/outfit/legacy').map(r=>({id:r.id,name:legacy.get(r.id),detail:r.detail,group:'legacy'}))
 ];
-export const archive = (id,stage,version='01') => join('docs/art/workshop','outfit-'+id+'-'+stage+'-'+version);
-export function save(item,stage,caption,note,files,version='01') {
+const root = 'docs/art/workshop';
+export const archive = (id,stage,version='01') => join(root,'outfit-'+id+'-'+stage+'-'+version);
+export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const read = dir => JSON.parse(readFileSync(join(root,dir,'record.json'),'utf8'));
+
+// Browser uploads have UUID directories and numbered files. Read their records
+// exactly as the workshop does, independent of the original plate filenames.
+export function drawingSources() {
+  const drawings = new Map();
+  for (const dir of readdirSync(root)) {
+    if (!/^[a-z0-9_-]+$/i.test(dir) || !existsSync(join(root,dir,'record.json'))) continue;
+    const {model,stage,date} = read(dir);
+    if (!model.startsWith('outfit/') || !['concept','views'].includes(stage)) continue;
+    if (!drawings.has(model)) drawings.set(model,{});
+    const item = drawings.get(model);
+    if (!item[stage] || date > item[stage].date) item[stage] = {dir,date};
+  }
+  return id => {
+    const pair = drawings.get('outfit/'+id);
+    if (!pair?.concept || !pair.views || pair.concept.date > pair.views.date)
+      throw Error(id+' 缺少原画或与当前原画配套的三视图');
+    return readDrawings(id,pair.concept.dir,pair.views.dir);
+  };
+}
+
+export function readDrawings(id,concept,views) {
+  const result = {};
+  for (const [stage,dir] of Object.entries({concept,views})) {
+    if (!/^[a-z0-9_-]+$/i.test(dir)) throw Error('工坊版本无效 '+dir);
+    const record = read(dir);
+    const files = record.files.map(f=>f.file).filter(f=>/^[a-z0-9_-]+\.(png|jpe?g|webp)$/i.test(f));
+    if (!files.length || record.model!=='outfit/'+id || record.stage!==stage) throw Error('缺少设计稿 '+dir);
+    result[stage] = {dir, files, hashes:files.map(file=>{
+      const bytes = readFileSync(join(root,dir,file));
+      if (!bytes.length) throw Error('设计稿为空 '+dir+'/'+file);
+      return digest(bytes);
+    })};
+  }
+  return result;
+}
+
+export function save(item,stage,caption,note,files,version='01',sourceArt) {
+  if (!/^\d{2,}$/.test(version) || Number(version) < 1) throw Error('版本号应为 01、02 等正整数');
   const dir = archive(item.id,stage,version);
   if (existsSync(join(dir,'record.json'))) throw Error('已留档，请保留历史记录 '+dir);
-  const before = {views:'concept',body:'views',rig:'body',animation:'rig',surface:'body',review:'surface'}[stage];
-  if (before && !existsSync(join(archive(item.id,before), 'record.json'))) throw Error('缺少前序产出 '+before);
+  const fit = item.group==='mask'||item.group==='coat';
+  const before = {views:'concept',rig:'body',animation:'rig',surface:fit?'animation':'body',review:'surface'}[stage];
+  if (stage==='body' && !sourceArt) throw Error('素模必须注明原画与三视图来源');
+  if (before && !existsSync(join(archive(item.id,before,version), 'record.json'))) throw Error('缺少本版前序产出 '+before);
   mkdirSync(dir,{recursive:true});
   const list = files.map(([file,name,content])=>{
     writeFileSync(join(dir,file),content);
     return {file, name};
   });
-  const row = {model:'outfit/'+item.id,stage,title:item.name+' · '+caption,note,files:list,reviews:[],date:new Date().toISOString()};
+  const row = {model:'outfit/'+item.id,stage,title:item.name+' · '+caption,note,files:list,sourceArt,reviews:[],date:new Date().toISOString()};
   writeFileSync(join(dir,'record.json'),JSON.stringify(row,null,2)+'\n');
 }

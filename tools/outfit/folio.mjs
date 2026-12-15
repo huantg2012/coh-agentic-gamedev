@@ -1,10 +1,9 @@
 /** Build an offline contact book directly from the *published* workshop records.
  * Review images, turnarounds and animations stay at their canonical paths. */
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { rows, subjects } from './archive.mjs';
+import { rows, subjects, archive, digest, readDrawings } from './archive.mjs';
 import { bones } from './keeper.mjs';
 
 const byId = (path, key = 'id') => new Map(rows(path).map(v => [v[key], v]));
@@ -13,17 +12,15 @@ const catalog = byId('contaminant-items','item_id'), skills = byId('contaminant-
 const legacy = byId('contaminants');
 const ranks = new Map([...qualities.values()].map(q => [q.quality_rank, q.display_name]));
 const labels = {mask:'面罩', coat:'防护服', bar:'撬棍', sealed:'未鉴定外壳', legacy:'旧藏'};
-const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const book = 'docs/art/outfit/index.html';
 const path = 'docs/art/workshop';
-const stages = new Map();
+// In-progress designs must not silently replace the drawings of a published GLB.
+const published = new Map();
 for (const file of readdirSync(path)) {
-  const m = /^outfit-([a-z_0-9]+)-([a-z]+)-(\d+)$/.exec(file);
+  const m = /^outfit-([a-z_0-9]+)-review-(\d+)$/.exec(file);
   if (!m) continue;
-  const [, id, stage, rev] = m;
-  if (!stages.has(id)) stages.set(id, {});
-  const record = stages.get(id);
-  if (!record[stage] || Number(rev) > Number(record[stage])) record[stage] = rev;
+  const [, id, rev] = m;
+  if (Number(rev) > Number(published.get(id) ?? 0)) published.set(id, rev);
 }
 
 function describe({id, name, group, detail}) {
@@ -69,14 +66,25 @@ let count = 0;
 const entries = subjects.map(item => {
   const {id, name, group} = item;
   const fit = group === 'mask' || group === 'coat';
-  const versions = stages.get(id);
-  const from = (s,f) => join(path,'outfit-'+id+'-'+s+'-'+versions[s],f);
+  const rev = published.get(id);
+  assert(rev,id+' 缺少成品');
+  const body = JSON.parse(readFileSync(join(archive(id,'body',rev),'record.json'),'utf8'));
+  const art = body.sourceArt;
+  // The first series predates explicit links. All drawings were revision 01.
+  if (art) assert.deepEqual(readDrawings(id,art.concept.dir,art.views.dir),art,id+' 设计稿发生变动');
+  else assert.equal(rev,'01',id+' 素模未记录设计稿来源');
+  const from = (s,f) => join(art?.[s] ? join(path,art[s].dir) : archive(id,s,rev), f);
   const files = (s,f) => readFileSync(from(s,f));
   const sequence = ['concept','views','body',...(fit ? ['rig','animation'] : []),'surface','review'];
+  const versions = Object.fromEntries([...sequence].sort().map(s => [s,art?.[s] ?
+    art[s].files.map(f=>art[s].dir+'/'+f) : rev]));
+  let previous = '';
   for (const step of sequence) {
     const r = JSON.parse(files(step,'record.json'));
     assert.equal(r.model,'outfit/'+id);
     assert.equal(r.stage,step);
+    assert(r.date >= previous,id+' 工序时间错误 '+step);
+    previous = r.date;
     for (const {file} of r.files) {
       if (file.endsWith('.glb')) {
         const g = model(from(step,file));
