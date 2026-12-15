@@ -1,0 +1,14 @@
+{
+  "model": "outfit/one_eyed_puppet_head",
+  "stage": "body",
+  "title": "独目偶首 · 形体素模",
+  "note": "偏方木偶头下方留有颈部插孔；单只偏大嵌眼不居中；另一侧是平整木面而非伤口 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "独目偶首 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:18:42.181Z"
+}

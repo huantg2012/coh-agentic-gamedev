@@ -1,0 +1,14 @@
+{
+  "model": "outfit/ceramic_charcoal_box",
+  "stage": "surface",
+  "title": "陶壁炭盒 · 材质与纹理",
+  "note": "带窄提耳的矮陶盒半开一片厚盖；盒内炭块被陶壁挤成一整面；釉裂只沿一侧接缝生长 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "陶壁炭盒 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:18:42.479Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/blind_needle_compass",
+  "stage": "body",
+  "title": "盲针罗盘 · 形体素模",
+  "note": "圆形罗盘藏在半开八角盒中；宽针指向盒盖的内侧；浅刻度与缺一角的金属护边分开 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "盲针罗盘 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:18:42.180Z"
+}

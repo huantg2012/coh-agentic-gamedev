@@ -1,0 +1,14 @@
+{
+  "model": "outfit/frosted_furnace_core",
+  "stage": "body",
+  "title": "结霜炉芯 · 形体素模",
+  "note": "短粗炉芯保留三道竖直肋和底部安装脚；冷凝白壳只贴在向内的肋面；中心裂隙不画燃烧焰 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "结霜炉芯 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:18:42.183Z"
+}

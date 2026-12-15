@@ -1,0 +1,14 @@
+{
+  "model": "outfit/brass_back_buckle",
+  "stage": "body",
+  "title": "黄铜背扣 · 形体素模",
+  "note": "双孔黄铜扣连接一小截厚背带；扣舌错过原孔咬进孔间空处；轮廓以双内孔辨认 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "黄铜背扣 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:18:42.183Z"
+}

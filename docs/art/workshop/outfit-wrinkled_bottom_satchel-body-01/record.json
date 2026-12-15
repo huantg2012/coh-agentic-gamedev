@@ -1,0 +1,14 @@
+{
+  "model": "outfit/wrinkled_bottom_satchel",
+  "stage": "body",
+  "title": "皱底挎包 · 形体素模",
+  "note": "横宽软包有短侧带与压扁翻盖；底部连褶明显多于上口；口沿和包底分别形成清楚的体量层 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皱底挎包 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:18:42.184Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/reverse_woven_basket",
+  "stage": "body",
+  "title": "反编藤篮 · 形体素模",
+  "note": "椭圆提篮带一根偏心拱把；篮壁上下编向相反并在中腰交接；深浅藤条成束而不铺单像素棋盘 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "反编藤篮 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:18:42.184Z"
+}

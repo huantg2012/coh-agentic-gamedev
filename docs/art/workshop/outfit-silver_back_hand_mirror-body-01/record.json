@@ -1,0 +1,14 @@
+{
+  "model": "outfit/silver_back_hand_mirror",
+  "stage": "body",
+  "title": "银背袖镜 · 形体素模",
+  "note": "小卵圆镜面接短柄；银背翻起一条窄边；镜面反光只占偏侧一块不绘人脸图案 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "银背袖镜 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:18:42.178Z"
+}
