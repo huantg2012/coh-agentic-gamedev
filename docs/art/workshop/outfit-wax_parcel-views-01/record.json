@@ -1,0 +1,14 @@
+{
+  "model": "outfit/wax_parcel",
+  "stage": "views",
+  "title": "蜡封包 · 正侧背结构",
+  "note": "不透明厚蜡封住折包；偏侧封缝 · 从左至右为正面、侧面和背面，依此确定厚度及背部结构。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "蜡封包 · 正侧背结构"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T02:44:39.667Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/wax_sealed_button",
+  "stage": "views",
+  "title": "蜡封纽扣 · 正侧背结构",
+  "note": "厚蜡偏包一枚四孔纽扣；至少留两个可辨孔位 · 从左至右为正面、侧面和背面，依此确定厚度及背部结构。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "蜡封纽扣 · 正侧背结构"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T02:43:38.311Z"
+}
