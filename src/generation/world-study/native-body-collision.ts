@@ -162,14 +162,17 @@ export class NativeBodyCollision implements PhysicalBodyQueries {
     for (let row = Math.floor((center.y - halfH + EPSILON) / size); row <= Math.floor((center.y + halfH - EPSILON) / size); row++)
       for (let col = Math.floor((center.x - halfW + EPSILON) / size); col <= Math.floor((center.x + halfW - EPSILON) / size); col++)
         if (this.map.tiles[row]![col] === TileType.VOID) return false;
-    this.collectCandidates(center.x - halfW, center.y - halfH, center.x + halfW, center.y + halfH);
-    for (let word = 0; word < this.candidateBits.length; word++) {
-      let bits = this.candidateBits[word]!;
-      while (bits !== 0) {
-        const index = word * 32 + 31 - Math.clz32(bits & -bits);
-        if (overlap(this.solids[index]!, center, halfW, halfH)) return false;
-        bits &= bits - 1;
-      }
+    // Boolean overlap has no contact-order requirement. Visit just these
+    // buckets directly instead of scanning a mask the size of the whole map.
+    const left = this.bucketCoordinate(center.x - halfW, this.bucketCols);
+    const right = this.bucketCoordinate(center.x + halfW, this.bucketCols);
+    const top = this.bucketCoordinate(center.y - halfH, this.bucketRows);
+    const bottom = this.bucketCoordinate(center.y + halfH, this.bucketRows);
+    for (let row = top; row <= bottom; row++) for (let col = left; col <= right; col++) {
+      const bucket = row * this.bucketCols + col;
+      const end = this.bucketOffsets[bucket + 1]!;
+      for (let i = this.bucketOffsets[bucket]!; i < end; i++)
+        if (overlap(this.solids[this.bucketSolids[i]!]!, center, halfW, halfH)) return false;
     }
     return true;
   }
@@ -226,18 +229,34 @@ export class NativeBodyCollision implements PhysicalBodyQueries {
     }
   }
 
-  private trace(center: Point, halfW: number, halfH: number, dx: number, dy: number, exemption?: Readonly<PhysicalSolidExemption>): Hit {
+  /** Generation only. Both endpoints are already supported body centres.
+   * The smoother needs a yes/no witness, never a contact normal or location. */
+  canJoinSupported(from: Point, to: Point): boolean {
+    return this.trace(from, 10, 10, to.x - from.x, to.y - from.y, undefined, true).fraction >= 1 - 1e-9;
+  }
+
+  private trace(center: Point, halfW: number, halfH: number, dx: number, dy: number, exemption?: Readonly<PhysicalSolidExemption>, clearanceOnly = false): Hit {
     const hit = this.hit; hit.fraction = 1; hit.normalX = 0; hit.normalY = 0;
     const size = this.map.tileSize;
     const minCol = Math.max(-1, Math.floor((Math.min(center.x, center.x + dx) - halfW) / size));
     const maxCol = Math.min(this.map.cols, Math.floor((Math.max(center.x, center.x + dx) + halfW) / size));
     const minRow = Math.max(-1, Math.floor((Math.min(center.y, center.y + dy) - halfH) / size));
     const maxRow = Math.min(this.map.rows, Math.floor((Math.max(center.y, center.y + dy) + halfH) / size));
-    for (let row = minRow; row <= maxRow; row++) for (let col = minCol; col <= maxCol; col++) {
-      if (row >= 0 && col >= 0 && row < this.map.rows && col < this.map.cols && this.map.tiles[row]![col] !== TileType.VOID) continue;
-      const cell = this.cell; cell.minX = col * size; cell.maxX = (col + 1) * size; cell.minY = row * size; cell.maxY = (row + 1) * size;
-      cell.axes[0]!.min = cell.minX; cell.axes[0]!.max = cell.maxX; cell.axes[1]!.min = cell.minY; cell.axes[1]!.max = cell.maxY;
-      sweepPolygon(cell, center, halfW, halfH, dx, dy, hit);
+    // For a long diagonal only a thin strip of each row can touch the
+    // swept body. Expand by the full body radius and half a tile along y.
+    const slope = clearanceOnly && dy !== 0 ? dx / dy : 0;
+    const spread = halfW + Math.abs(slope) * (halfH + size / 2) + EPSILON;
+    for (let row = minRow; row <= maxRow; row++) {
+      const x = center.x + slope * ((row + 0.5) * size - center.y);
+      const left = slope ? Math.max(minCol, Math.floor((x - spread) / size)) : minCol;
+      const right = slope ? Math.min(maxCol, Math.floor((x + spread) / size)) : maxCol;
+      for (let col = left; col <= right; col++) {
+        if (row >= 0 && col >= 0 && row < this.map.rows && col < this.map.cols && this.map.tiles[row]![col] !== TileType.VOID) continue;
+        const cell = this.cell; cell.minX = col * size; cell.maxX = (col + 1) * size; cell.minY = row * size; cell.maxY = (row + 1) * size;
+        cell.axes[0]!.min = cell.minX; cell.axes[0]!.max = cell.maxX; cell.axes[1]!.min = cell.minY; cell.axes[1]!.max = cell.maxY;
+        sweepPolygon(cell, center, halfW, halfH, dx, dy, hit);
+        if (clearanceOnly && hit.fraction < 1 - 1e-9) return hit;
+      }
     }
     this.collectCandidates(Math.min(center.x, center.x + dx) - halfW, Math.min(center.y, center.y + dy) - halfH,
       Math.max(center.x, center.x + dx) + halfW, Math.max(center.y, center.y + dy) + halfH);
@@ -247,6 +266,7 @@ export class NativeBodyCollision implements PhysicalBodyQueries {
         const solid = this.solids[word * 32 + 31 - Math.clz32(bits & -bits)]!;
         if (exemption) for (const piece of outsideExemption(solid, exemption)) sweepPolygon(piece, center, halfW, halfH, dx, dy, hit);
         else sweepPolygon(solid, center, halfW, halfH, dx, dy, hit);
+        if (clearanceOnly && hit.fraction < 1 - 1e-9) return hit;
         bits &= bits - 1;
       }
     }

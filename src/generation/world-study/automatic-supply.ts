@@ -78,8 +78,10 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
   if (!passes(legalCoverage)) fail('legal-tier-coverage-infeasible', legalCoverage);
   let spaced = admissible;
   for (let slot = 0; slot < policy.maxNodes; slot++) {
-    const coverage = navigation.coverage(coverageDistance), earlyFuel = slot < policy.earlyFuelNodes;
-    if (slot >= budget && quotas.every(quota => quota.remaining === 0) && passes(coverage)) break;
+    const earlyFuel = slot < policy.earlyFuelNodes;
+    const coverage = slot >= budget && quotas.every(quota => quota.remaining === 0)
+      ? navigation.coverage(coverageDistance) : undefined;
+    if (coverage && passes(coverage)) break;
     // Allocate scarce risk tiers before coverage-driven fillers can occupy
     // their only spaced locations. Counts and tier eligibility never change.
     // Placement only removes seats. Prior slots have already excluded theirs.
@@ -97,11 +99,25 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
       tierAvailable.get(tier)! - tierRemaining.get(tier)! < 9 * largestBucket);
     const spacedCells = scarce ? new Set(spaced.map(candidate => candidate.cell)) : undefined;
     const priority = earlyFuel ? required.find(quota=>quota.kind==='kindling'&&quota.tier==='safe') : required[0];
-    const targetDistance = !earlyFuel && selected.length ? navigation.distancesFrom([coverage.worstCell]) : undefined;
+    const targetDistance = !earlyFuel && selected.length ? navigation.distancesFrom([coverage?.worstCell ?? navigation.farthest(coverageDistance)]) : undefined;
     let best: AutomaticSupplyCandidate | undefined, bestQuota: Quota | undefined, bestScore = Infinity;
+    // No environmental or seeded term can overcome a route disadvantage
+    // greater than 2 * 100 * 1e-6 + 1e-7. Keep ties in original cell order.
+    const tieWindow = 0.000201;
+    let shortest = Infinity;
+    const contenders: { candidate: AutomaticSupplyCandidate; quota: Quota | undefined; route: number }[] = [];
     for (const candidate of spaced) {
       const quota = priority && candidate.tiers.includes(priority.tier) ? priority : undefined;
       if (required.length && !quota) continue;
+      let route = candidate.approachDistance;
+      if (targetDistance) {
+        route = Infinity;
+        for (const cell of candidate.interactionCells) {
+          if (targetDistance[cell]! < route) route = targetDistance[cell]!;
+          if (route === 0) break;
+        }
+      }
+      if (route > shortest + tieWindow) continue;
       // One near-spawn choice must not consume every remaining safe seat.
       // Local buckets count the candidates this footprint would exclude; no
       // map-wide pair search or relaxed spacing is needed.
@@ -118,13 +134,12 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
         if ((['safe','contested','deep'] as const).some(tier =>
           tierAvailable.get(tier)! - blocked[tier] < tierRemaining.get(tier)! - Number(quota?.tier === tier))) continue;
       }
-      let route = candidate.approachDistance;
-      if (targetDistance) {
-        route = Infinity;
-        for (const cell of candidate.interactionCells) route = Math.min(route, targetDistance[cell]!);
-      }
-      // Geodesic proximity has priority; source-material preference and seeded
-      // order only break subpixel ties, and never consume hidden reward fields.
+      if (route + tieWindow < shortest) contenders.length = 0;
+      if (route < shortest) shortest = route;
+      contenders.push({ candidate, quota, route });
+    }
+    for (const { candidate, quota, route } of contenders) {
+      if (route > shortest + tieWindow) continue;
       const score = route - Math.min(100, Math.max(-100, candidate.environmentScore)) * .000001
         + mix32(seed, `automatic-supply-${slot}-${candidate.cell}`) / 0x100000000 * .0000001;
       if (score < bestScore || score === bestScore && candidate.cell < (best?.cell ?? Infinity)) { best = candidate; bestQuota = quota; bestScore = score; }

@@ -46,7 +46,9 @@ function project(p:Point,ax:number,ay:number,bx:number,by:number):Vector2 {const
 function edges(p:NativeSpatialPrimitive):readonly (readonly number[])[]{const a=p.points;return a.length===4?[a]:[[a[0]!,a[1]!,a[2]!,a[3]!],[a[2]!,a[3]!,a[4]!,a[5]!],[a[4]!,a[5]!,a[0]!,a[1]!]];}
 /** Test an actual ground-side point facing this observer, not an object's centroid. */
 function encounters(p:Point,structure:NativeSpatialStructure,geometry:NativeSpatialGeometry,radius:number):boolean {
-  if(structure.distance(p)>radius)return false;
+  const box = structure.bounds;
+  if (p.x + radius < box.minX || p.x - radius > box.maxX || p.y + radius < box.minY || p.y - radius > box.maxY ||
+      structure.distance(p) > radius) return false;
   for(const primitive of structure.boundary){if(Math.max(primitive.minX-p.x,0,p.x-primitive.maxX)**2+Math.max(primitive.minY-p.y,0,p.y-primitive.maxY)**2>radius*radius)continue;
     for(const [ax,ay,bx,by] of edges(primitive)){const near=project(p,ax!,ay!,bx!,by!),length=distance(p,near);if(length>radius||length<1e-7)continue;
       const facing={x:near.x+(p.x-near.x)/length*.5,y:near.y+(p.y-near.y)/length*.5};
@@ -70,8 +72,27 @@ function eventBodyEdge(point:Point,at:number,cells:readonly number[],cols:number
 }
 function rawPath(target:number,parent:Int32Array):number[]{const result:number[]=[];let cell=target;while(cell>=0){result.push(cell);cell=parent[cell]!;}return result.reverse();}
 /** Farthest feasible point first, from each already accepted point; never alter ties for H:S. */
-function smooth(cells:readonly number[],geometry:NativeSpatialGeometry):Vector2[]{if(!cells.length)return[];const points=cells.map(cell=>nativeCellPoint(cell,geometry.terrain.cols)),result=[points[0]!];let from=0;
-  while(from<points.length-1){let to=points.length-1;for(;to>from+1;to--){const a=points[from]!,b=points[to]!;if(geometry.collision.displacementFraction(a,10,10,b.x-a.x,b.y-a.y)>=1-1e-9)break;}result.push(points[to]!);from=to;}return result;
+function smooth(cells: readonly number[], geometry: NativeSpatialGeometry, segments: Map<number, boolean>): Vector2[] {
+  if (!cells.length) return [];
+  const points = cells.map(cell => nativeCellPoint(cell, geometry.terrain.cols)), result = [points[0]!];
+  let from = 0;
+  while (from < points.length - 1) {
+    let to = points.length - 1;
+    for (; to > from + 1; to--) {
+      // Different trips share portions of the same shortest-path trees.
+      // Retain direction and the farthest-first tie break of the original.
+      const key = cells[from]! * geometry.supported.length + cells[to]!;
+      let clear = segments.get(key);
+      if (clear === undefined) {
+        clear = geometry.collision.canJoinSupported(points[from]!, points[to]!);
+        segments.set(key, clear);
+      }
+      if (clear) break;
+    }
+    result.push(points[to]!);
+    from = to;
+  }
+  return result;
 }
 interface Sample {readonly point:Vector2;readonly at:number;readonly span:number}
 function samplePath(points:readonly Point[]):{samples:Sample[];length:number;at:(d:number)=>Vector2}{const offsets=[0];for(let i=1;i<points.length;i++)offsets.push(offsets[i-1]!+distance(points[i-1]!,points[i]!));const length=offsets[offsets.length-1]??0;
@@ -134,16 +155,29 @@ export function evaluateNativeSpatialRoutes(geometry:NativeSpatialGeometry,struc
   const routes:{id:string;target:number;kind:string;interactionSeats?:number;cells:number[];legs:number[][]}[]=[{id:'direct-exit',target:exit,kind:'exit',cells:rawPath(exit,fromSpawn.parent),legs:[rawPath(exit,fromSpawn.parent)]}];
   function add(id:string,target:number,kind:string,interactionSeats?:number):void {const outward=rawPath(target,fromSpawn.parent),homeward=rawPath(target,fromExit.parent).reverse();routes.push({id,target,kind,interactionSeats,cells:[...outward,...homeward.slice(1)],legs:[outward,homeward]});}
   for(const node of [...layout.kindlingNodes,...layout.contaminantNodes].sort((a,b)=>a.id.localeCompare(b.id))){let target=-1,cost=Infinity,seats=0;const radius=GAME_CONSTANTS.LOOT.SEARCH_RADIUS;
-    for(const cell of reachable){const p=nativeCellPoint(cell,cols);if(distance(p,node.position)>radius||!hasLineOfSight(geometry.sight,p,node.position,radius+.001))continue;seats++;const value=fromSpawn.distance[cell]!+fromExit.distance[cell]!;if(value<cost||(value===cost&&cell<target)){cost=value;target=cell;}}
+    const left = Math.max(0, Math.floor((node.position.x - radius) / 8));
+    const top = Math.max(0, Math.floor((node.position.y - radius) / 8));
+    const right = Math.min(cols - 1, Math.floor((node.position.x + radius) / 8));
+    const bottom = Math.min(geometry.terrain.rows - 1, Math.floor((node.position.y + radius) / 8));
+    for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
+      const cell = y * cols + x;
+      if (!geometry.reachable[cell]) continue;
+      const p = nativeCellPoint(cell,cols);
+      if (distance(p,node.position)>radius || !hasLineOfSight(geometry.sight,p,node.position,radius+.001)) continue;
+      seats++;
+      const value = fromSpawn.distance[cell]! + fromExit.distance[cell]!;
+      if(value < cost || (value === cost && cell < target)) { cost=value; target=cell; }
+    }
     if(target<0)reasons.push(`node:${node.id}:no-legal-interaction-seat`);else add(`node:${node.id}`,target,'search',seats);
   }
   regions.forEach((cells,index)=>{if(!cells.length)return;let x=0,y=0;for(const cell of cells){const p=nativeCellPoint(cell,cols);x+=p.x;y+=p.y;}const center={x:x/cells.length,y:y/cells.length};let best=cells[0]!,d=Infinity;for(const cell of cells){const candidate=distance(nativeCellPoint(cell,cols),center);if(candidate<d){d=candidate;best=cell;}}add(`explore:${index}`,best,'explore');});
   const results:Record<string,unknown>[]=[],uniqueEdges=new Map<string,readonly[number,number]>();
   const firstEvents:{id:string;kind:'hole'|'solid';region:number;bodyEdge:string;routeId:string;at:number}[]=[];let sufficient=0;
+  const segments = new Map<number, boolean>();
   for(const route of routes){
     for(let i=1;i<route.cells.length;i++){const a=route.cells[i-1]!,b=route.cells[i]!,key=a<b?`${a}:${b}`:`${b}:${a}`;if(!uniqueEdges.has(key))uniqueEdges.set(key,[a,b]);}
     // Smooth each leg independently so the real stop/turn at a searched node remains present.
-    const legPaths=route.legs.map(leg=>smooth(leg,geometry)),points=legPaths.flatMap((leg,i)=>i?leg.slice(1):leg),path=samplePath(points),seen=new Set<string>(),events:{id:string;kind:'hole'|'solid';at:number;region:number;bodyEdge:string}[]=[];
+    const legPaths=route.legs.map(leg=>smooth(leg,geometry,segments)),points=legPaths.flatMap((leg,i)=>i?leg.slice(1):leg),path=samplePath(points),seen=new Set<string>(),events:{id:string;kind:'hole'|'solid';at:number;region:number;bodyEdge:string}[]=[];
     for(const sample of path.samples)for(const structure of ordered)if(!seen.has(structure.id)&&encounters(sample.point,structure,geometry,policy.encounterRadiusPx)){seen.add(structure.id);const event={id:structure.id,kind:structure.kind,at:sample.at,region:regionOf(sample.point),bodyEdge:eventBodyEdge(sample.point,sample.at,route.cells,cols)};events.push(event);firstEvents.push({...event,routeId:route.id});}
     const holes=events.filter(event=>event.kind==='hole').length,eligible=path.length>=policy.minRouteLengthPx&&events.length>=policy.minRouteEncounters,share=events.length?holes/events.length:null,windowFailures:number[]=[];
     const holeShareAdmission=eligible?classifyNativeRouteHoleShare(holes,events.length,policy):null;

@@ -167,7 +167,8 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   let automaticSupply: AutomaticSupplyPlan | undefined;
   if (frozenSupplyPolicy) {
     const automaticCandidates = candidates.map(seat => ({ ...seat, interactionCells: seat.interactionCells!,
-      environmentScore: searchSites?.score(seat.position) ?? 0,
+      // Only candidates within the score tie interval need an exact mesh query.
+      get environmentScore() { return searchSites?.score(seat.position) ?? 0; },
       tiers: TIERS.filter(tier => {
         const minimum = spatial ? tier === 'safe' ? 0 : spatial[`${tier}_min_extra_travel_px`] : maxDistance * (tier === 'safe' ? 0 : tier === 'contested' ? .32 : .65);
         const maximum = spatial ? spatial[`${tier}_max_extra_travel_px`] : maxDistance * (tier === 'safe' ? .4 : tier === 'contested' ? .8 : 1);

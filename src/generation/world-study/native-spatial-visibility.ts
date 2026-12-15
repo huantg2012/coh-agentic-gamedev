@@ -5,24 +5,80 @@ import {NATIVE_SPATIAL_DIRECTIONS as directions,NATIVE_SPATIAL_EDGE_COSTS as cos
 import type {NativeSpatialStructure} from './native-spatial-structures';
 import type {NativeSpatialGateResult,NativeSpatialPolicy} from './native-spatial-types';
 
-/** Integer costs and (cost,y,x) heap order are part of native-spatial-v1. */
-export function nativeSpatialShortestPaths(geometry:NativeSpatialGeometry,starts:readonly number[],limitPx=Infinity):{distance:Float64Array;parent:Int32Array;visited:readonly number[]} {
-  const count=geometry.reachable.length,cols=geometry.terrain.cols,distance=new Float64Array(count),parent=new Int32Array(count);
-  distance.fill(Infinity);parent.fill(-1);
-  const heap:{cell:number;cost:number}[]=[],visited:number[]=[];
-  const before=(a:{cell:number;cost:number},b:{cell:number;cost:number}):boolean=>a.cost<b.cost||(a.cost===b.cost&&a.cell<b.cell);
-  function push(cell:number,cost:number):void {const value={cell,cost};let at=heap.length;heap.push(value);while(at>0){const up=(at-1)>>1;if(!before(value,heap[up]!))break;heap[at]=heap[up]!;at=up;}heap[at]=value;}
-  function pop():{cell:number;cost:number} {const first=heap[0]!,last=heap.pop()!;if(heap.length){let at=0;while(at*2+1<heap.length){let next=at*2+1;if(next+1<heap.length&&before(heap[next+1]!,heap[next]!))next++;if(!before(heap[next]!,last))break;heap[at]=heap[next]!;at=next;}heap[at]=last;}return first;}
-  for(const cell of [...new Set(starts)].sort((a,b)=>a-b))if(geometry.reachable[cell]){distance[cell]=0;push(cell,0);}
-  while(heap.length){const item=pop(),cell=item.cell;if(item.cost!==distance[cell])continue;visited.push(cell);
-    for(let direction=0;direction<8;direction++)if(geometry.links8[cell]!&(1<<direction)){
-      const [dx,dy]=directions[direction]!,next=cell+dx+dy*cols,cost=item.cost+costs[direction]!;
-      if(!geometry.reachable[next]||cost>limitPx*1000)continue;
-      if(cost<distance[next]!){distance[next]=cost;parent[next]=cell;push(next,cost);}
-      else if(cost===distance[next]&&(parent[next]===-1||cell<parent[next]!))parent[next]=cell;
+/** Reuse one frontier across the hundreds of short reveal probes. Reset only
+ * touched cells. The heap holds a single entry per cell and preserves the
+ * frozen (integer cost, row, column) order, including on a decrease-key. */
+function createRouteSearch(geometry: NativeSpatialGeometry) {
+  const count = geometry.reachable.length, cols = geometry.terrain.cols;
+  const offsets = directions.map(([dx, dy]) => dx + dy * cols);
+  const distance = new Float64Array(count).fill(Infinity), parent = new Int32Array(count).fill(-1);
+  const heap = new Int32Array(count), positions = new Int32Array(count).fill(-1);
+  const touched = new Int32Array(count);
+  let length = 0, used = 0;
+  const before = (a: number, b: number) =>
+    distance[a]! < distance[b]! || (distance[a] === distance[b] && a < b);
+
+  function offer(cell: number, cost: number, via: number) {
+    if (distance[cell] === Infinity) touched[used++] = cell;
+    distance[cell] = cost;
+    parent[cell] = via;
+    let at = positions[cell]!;
+    if (at === -1) at = length++;
+    while (at > 0) {
+      const up = (at - 1) >> 1, old = heap[up]!;
+      if (!before(cell, old)) break;
+      heap[at] = old; positions[old] = at; at = up;
     }
+    heap[at] = cell; positions[cell] = at;
   }
-  return{distance,parent,visited};
+
+  function pop() {
+    const first = heap[0]!, last = heap[--length]!;
+    positions[first] = -1;
+    if (length) {
+      let at = 0;
+      while (at * 2 + 1 < length) {
+        let child = at * 2 + 1;
+        if (child + 1 < length && before(heap[child + 1]!, heap[child]!)) child++;
+        const next = heap[child]!;
+        if (!before(next, last)) break;
+        heap[at] = next; positions[next] = at; at = child;
+      }
+      heap[at] = last; positions[last] = at;
+    }
+    return first;
+  }
+
+  return (starts: readonly number[], limitPx: number, stop?: (cell: number, cost: number) => boolean) => {
+    for (let i = 0; i < used; i++) {
+      const cell = touched[i]!;
+      distance[cell] = Infinity; positions[cell] = -1;
+    }
+    used = length = 0;
+    const visited: number[] = [];
+    for (const start of starts)
+      if (geometry.reachable[start] && distance[start] !== 0) offer(start, 0, -1);
+    const limit = limitPx * 1000;
+    while (length) {
+      const cell = pop(), base = distance[cell]!, mask = geometry.links8[cell]!;
+      if (stop) {
+        if (stop(cell, base)) break;
+      } else visited.push(cell);
+      for (let dir = 0; dir < 8; dir++) {
+        if (!(mask & (1 << dir))) continue;
+        const next = cell + offsets[dir]!, cost = base + costs[dir]!;
+        if (cost > limit || !geometry.reachable[next]) continue;
+        if (cost < distance[next]!) offer(next, cost, cell);
+        else if (cost === distance[next] && cell < parent[next]!) parent[next] = cell;
+      }
+    }
+    return { distance, parent, visited };
+  };
+}
+
+// Public results are independent. Only local visibility probes reuse storage.
+export function nativeSpatialShortestPaths(geometry: NativeSpatialGeometry, starts: readonly number[], limitPx = Infinity) {
+  return createRouteSearch(geometry)(starts, limitPx);
 }
 interface Witness {readonly q:number;readonly v:number;readonly t:number;readonly routePx:number;readonly sightPx:number}
 export function evaluateNativeSpatialVisibility(geometry:NativeSpatialGeometry,structures:readonly NativeSpatialStructure[],policy:NativeSpatialPolicy):NativeSpatialGateResult {
@@ -33,25 +89,49 @@ export function evaluateNativeSpatialVisibility(geometry:NativeSpatialGeometry,s
   const qUnion=new Set<number>(),holeReports:Record<string,unknown>[]=[],reasons:string[]=[];
   // Both q and v must be within the same reference sight range of t.
   const maxQT=policy.referenceSightPx;
+  const search = createRouteSearch(geometry);
+  const offsets: {dx: number; dy: number}[] = [];
+  for (const [dx,dy] of directions)
+    for (let r = stride; Math.hypot(dx * r, dy * r) * 8 <= maxQT; r += stride)
+      offsets.push({dx: dx * r, dy: dy * r});
   for(const hole of structures.filter(item=>item.kind==='hole').sort((a,b)=>a.id.localeCompare(b.id))){
     const removed=new Set(hole.cells),ablated:OccluderGrid={...geometry.sight,isOpaque:(col,row)=>col<0||row<0||col>=cols||row>=rows||(!removed.has(row*cols+col)&&geometry.sight.isOpaque(col,row))};
     const witnesses:Witness[]=[],failureCounts={outsideWitnessBound:0,noAttributedTarget:0,noReachableReveal:0};let testedQ=0;
-    for(const q of probes){const qp=nativeCellPoint(q,cols);if(hole.distance(qp)>maxQT){failureCounts.outsideWitnessBound++;continue;}testedQ++;
-      const targets:number[]=[];
-      // Stable direction then radius order. These are reference points, never spawned enemies.
-      for(const [dx,dy] of directions)for(let radius=stride;Math.hypot(dx*radius,dy*radius)*8<=maxQT;radius+=stride){
-        const col=q%cols+dx*radius,row=Math.floor(q/cols)+dy*radius,t=row*cols+col;
-        if(col<0||row<0||col>=cols||row>=rows||!geometry.reachable[t])continue;
-        const tp=nativeCellPoint(t,cols);
-        if(!hasLineOfSight(geometry.sight,qp,tp)&&hasLineOfSight(ablated,qp,tp))targets.push(t);
+    const box = hole.bounds;
+    for (const q of probes) {
+      const qp = nativeCellPoint(q, cols);
+      if (qp.x + maxQT < box.minX || qp.x - maxQT > box.maxX || qp.y + maxQT < box.minY ||
+          qp.y - maxQT > box.maxY || hole.distance(qp) > maxQT) {
+        failureCounts.outsideWitnessBound++;
+        continue;
       }
-      if(!targets.length){failureCounts.noAttributedTarget++;continue;}
-      const paths=nativeSpatialShortestPaths(geometry,[q],policy.revealRouteMaxPx);
-      const reveals=paths.visited.filter(v=>paths.distance[v]!>=policy.revealRouteMinPx*1000&&v%cols%stride===0&&Math.floor(v/cols)%stride===0);
-      let witness:Witness|undefined;
-      for(const t of targets){const tp=nativeCellPoint(t,cols);for(const v of reveals){const vp=nativeCellPoint(v,cols),length=Math.hypot(vp.x-tp.x,vp.y-tp.y);
-        if(length<=policy.referenceSightPx&&hasLineOfSight(geometry.sight,vp,tp)){witness={q,v,t,routePx:paths.distance[v]!/1000,sightPx:length};break;}
-      }if(witness)break;}
+      testedQ++;
+      const targets: number[] = [];
+      for (const {dx, dy} of offsets) {
+        const col = q % cols + dx, row = Math.floor(q / cols) + dy, t = row * cols + col;
+        if (col < 0 || row < 0 || col >= cols || row >= rows || !geometry.reachable[t]) continue;
+        const tp = nativeCellPoint(t, cols);
+        if (!hasLineOfSight(geometry.sight, qp, tp) && hasLineOfSight(ablated, qp, tp)) targets.push(t);
+      }
+      if (!targets.length) { failureCounts.noAttributedTarget++; continue; }
+      // Target order wins over route length. Once a target is witnessed only
+      // earlier targets can supersede it. Target zero settles the query.
+      let witness: Witness | undefined;
+      let best = targets.length;
+      search([q], policy.revealRouteMaxPx, (v, cost) => {
+        if (cost < policy.revealRouteMinPx * 1000 || v % cols % stride || Math.floor(v / cols) % stride) return false;
+        const vp = nativeCellPoint(v, cols);
+        for (let i = 0; i < best; i++) {
+          const t = targets[i]!, tp = nativeCellPoint(t, cols);
+          const length = Math.hypot(vp.x - tp.x, vp.y - tp.y);
+          if (length <= maxQT && hasLineOfSight(geometry.sight, vp, tp)) {
+            witness = { q, v, t, routePx: cost / 1000, sightPx: length };
+            best = i;
+            break;
+          }
+        }
+        return best === 0;
+      });
       if(witness){witnesses.push(witness);qUnion.add(q);}else failureCounts.noReachableReveal++;
     }
     if(!witnesses.length)reasons.push(`hole:${hole.id}:no-witness-in-frozen-probes`);

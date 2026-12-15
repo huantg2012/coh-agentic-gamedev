@@ -119,7 +119,11 @@ export function buildNativeSpatialGeometry(definition:MasterDefinition,seed:numb
     for(let direction=0;direction<8;direction++) {
       const [dx,dy]=NATIVE_SPATIAL_DIRECTIONS[direction]!,x=col+dx,y=row+dy,next=y*cols+x;
       if(x<0||y<0||x>=cols||y>=rows||!supported[next])continue;
-      if(collision.displacementFraction(p,10,10,dx*step,dy*step)>=1-1e-9)links8[cell]=links8[cell]!|(1<<direction);
+      // An 8 px step is shorter than the 20 px body. The two endpoint
+      // squares cover the entire axial sweep. For a diagonal, all four
+      // supported corners cover its swept rectangle. Otherwise use exact SAT.
+      const covered = !dx || !dy || (supported[row * cols + x] && supported[y * cols + col]);
+      if (covered || collision.displacementFraction(p,10,10,dx*step,dy*step)>=1-1e-9) links8[cell]=links8[cell]!|(1<<direction);
     }
   }
   const start=Math.floor(terrain.spawnPoint.y/step)*cols+Math.floor(terrain.spawnPoint.x/step),queue=new Int32Array(count);

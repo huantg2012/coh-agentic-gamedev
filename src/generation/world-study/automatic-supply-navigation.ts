@@ -110,6 +110,16 @@ export class AutomaticSupplyNavigation {
       }
     }
   }
+  /** Placement only needs the first farthest cell until its node budget
+   * and quotas are satisfied. Do not sort the entire graph after every pick. */
+  farthest(distance: Float64Array): number {
+    let maxPx = -1, worst = -1;
+    for (const cell of this.cells) {
+      const value = distance[cell]!;
+      if (value > maxPx) { maxPx = value; worst = cell; }
+    }
+    return worst;
+  }
   coverage(distance: Float64Array): AutomaticSupplyCoverage {
     const values: number[] = [];
     let maxPx = -1, worstCell = -1, uncovered = 0;
