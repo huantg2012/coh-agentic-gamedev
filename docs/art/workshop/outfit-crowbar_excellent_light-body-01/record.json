@@ -1,0 +1,14 @@
+{
+  "model": "outfit/crowbar_excellent_light",
+  "stage": "body",
+  "title": "卓越轻型撬棍 · 形体素模",
+  "note": "三片青尖银羽，握柄蓝白交缠。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "卓越轻型撬棍 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:08:16.400Z"
+}

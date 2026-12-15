@@ -1,0 +1,14 @@
+{
+  "model": "outfit/crowbar_good_resistant",
+  "stage": "body",
+  "title": "优良抗污撬棍 · 形体素模",
+  "note": "绿锈漆与细铜丝笼包住的墨绿滤胆。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "优良抗污撬棍 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:08:16.363Z"
+}

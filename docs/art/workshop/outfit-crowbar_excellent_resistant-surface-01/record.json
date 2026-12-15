@@ -1,0 +1,14 @@
+{
+  "model": "outfit/crowbar_excellent_resistant",
+  "stage": "surface",
+  "title": "卓越抗污撬棍 · 材质与纹理",
+  "note": "镂空金枝环抱青玉滤胆，孔雀绿旧漆。 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "卓越抗污撬棍 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:08:21.187Z"
+}

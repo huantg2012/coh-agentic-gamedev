@@ -1,0 +1,14 @@
+{
+  "model": "outfit/crowbar_plain",
+  "stage": "body",
+  "title": "普通撬棍 · 形体素模",
+  "note": "红漆磨出铁底，柄尾留旧皮缠带。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "普通撬棍 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:08:16.306Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/crowbar_good_standard",
+  "stage": "body",
+  "title": "优良撬棍 · 形体素模",
+  "note": "弯头套黄铜帽，柄顶双箍。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "优良撬棍 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:08:16.324Z"
+}

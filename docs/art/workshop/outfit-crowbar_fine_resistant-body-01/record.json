@@ -1,0 +1,14 @@
+{
+  "model": "outfit/crowbar_fine_resistant",
+  "stage": "body",
+  "title": "精良抗污撬棍 · 形体素模",
+  "note": "青釉胆嵌在双铜箍里，杆身两道皮束。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "精良抗污撬棍 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:08:16.381Z"
+}
