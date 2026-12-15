@@ -1,0 +1,9 @@
+id,slot,name,rank,weight_tenths,offering_charges,pollution_resistance,sight_percent,guard_percent,capacity_tenths,effect,detail
+mask_bilge,mask,舱底滤面,1,6,3,9,0,0,0,salt,螺纹陶芯截住浮尘，呼气时凝出盐雾。
+mask_watch,mask,守望镜面,2,8,3,3,14,0,0,lens,翻起小镜，青玻璃上的回光滑向远处。
+mask_quay,mask,封港双罐,3,15,3,23,0,0,0,twin,两只绛红滤罐交替排气，在浓雾里压低侵蚀。
+mask_tide,mask,退潮螺面,4,12,3,14,9,0,0,shell,贝脊分流雾气，琥珀色眼缝收住远光。
+coat_sail,coat,绗帆防护服,1,15,3,0,0,12,0,quilt,叠起厚帆缝进肩背，受击时扬起碎纤维。
+coat_pilot,coat,领航防护服,2,19,3,0,0,5,50,cargo,斜挎带的四只皮匣能多装几件寻回物。
+coat_diver,coat,沉钟防护服,3,35,3,0,0,30,0,plate,冲击沿三层铜肩甲卸开，迸出细短火星。
+coat_pearl,coat,珠母防护服,4,26,3,10,0,17,0,nacre,护肩的贝鳞层层咬合，承力时泛起潮光。

@@ -11,6 +11,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generateOutfit } from './outfit.mjs';
 import { generateContaminantCatalog } from './contaminant-catalog.mjs';
 import { generateAtmosphereCopy } from '../atmosphere-copy/generate.mjs';
 import { generateAssimilation } from './assimilation.mjs';
@@ -1503,6 +1504,7 @@ function generateWeapons() {
     if (value === '' || !Number.isSafeInteger(n) || n < min || n > max) throw new Error('[codegen] invalid weapon value: ' + value);
     return n;
   };
+  generateOutfit(asRows, OUT_DIR);
   const qualities = {};
   for (const row of asRows('weapon-qualities.csv')) {
     if (qualities[row.id]) throw new Error('[codegen] duplicate quality');

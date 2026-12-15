@@ -1,0 +1,4 @@
+tier,search_percent,kill_percent,mask_weight,coat_weight,bar_weight,curio_weight,rank1_weight,rank2_weight,rank3_weight,rank4_weight
+safe,13,33,26,26,16,32,66,26,8,0
+contested,19,48,23,23,20,34,27,46,23,4
+deep,25,65,21,21,22,36,9,31,43,17
