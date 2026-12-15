@@ -2,7 +2,7 @@ import * as T from 'three';
 import type { ViewArm } from '../crystal/gear-hand';
 import type { HandLamp } from '../crystal/hand-lamp';
 import { APPAREL_DATA } from '@/generated/outfit-data';
-import { pendant, readWornModels } from './dressing';
+import { pendant, type WornModels } from './dressing';
 import { ModelSlot, rigidCopy } from './assets';
 
 const clothDyes: Record<string, number> = {
@@ -66,8 +66,7 @@ function fitCuff(arm: ViewArm, source: T.Group, side: -1 | 1, dye: number) {
   };
 }
 
-export function nearKit(left: ViewArm, right: ViewArm, lamp: HandLamp, handle: T.Group, fallback: T.Group) {
-  const appearance = readWornModels();
+export function nearKit(left: ViewArm, right: ViewArm, lamp: HandLamp, handle: T.Group, fallback: T.Group, appearance: WornModels) {
   const coat = new ModelSlot((template, id) => {
     const dye = clothDyes[APPAREL_DATA[id]!.effect]!;
     const resetL = fitCuff(left, template, 1, dye);

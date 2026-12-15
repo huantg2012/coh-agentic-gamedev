@@ -2,6 +2,7 @@ import { GAME_CONSTANTS } from '@/config/constants';
 import { ease } from '../motion/phrasing';
 import { playerResponse, swingView } from './hand-motion';
 import { FieldPowers } from '../outfit/field-powers';
+import { readWornModels } from '../outfit/dressing';
 import { FieldLens } from '../outfit/field-lens';
 import { Haze } from './haze';
 import * as T from 'three';
@@ -98,7 +99,7 @@ export class CrystalRuntime implements RiftDevRuntime {
       sun.shadow.radius = 2;
       scene.add(new T.HemisphereLight(0x99b6cc, 0x815855, 0.82), sun, sun.target, this.lamp);
       this.forest = growForest(scene, world);
-      this.hands = new Hands(models, true);
+      this.hands = new Hands(models, readWornModels());
       // A missing or incompatible keeper skin must never block a saved trip.
       try {
         this.bodyShadow = keeperShadow(scene, this.hands);

@@ -3,7 +3,8 @@ import type { RiftPresentationView as Frame } from '@/dev/spatial-study/stage/br
 import { CATALOG_ITEMS, type CatalogAbilityFamily } from '@/generated/contaminant-catalog-data';
 import { inventoryStore } from '../inventory-store';
 import { ModelSlot, rigidCopy } from './assets';
-import { readWornModels } from './dressing';
+import { APPAREL_DATA } from '@/generated/outfit-data';
+import { readWornModels, type WornModels } from './dressing';
 
 const hue: Record<CatalogAbilityFamily, number> = {
   solidify: 0x85e3ee, sight: 0xddedb4, resistance: 0x8edbb0, dash: 0xf1c891,
@@ -121,14 +122,11 @@ export class FieldLens {
     this.readout.add(object);
     return () => { object.removeFromParent(); owned.forEach(m => m.dispose()); };
   });
-  private readonly mask = inventoryStore.getWornApparel('mask')?.effect;
-  private readonly coat = inventoryStore.getWornApparel('coat')?.effect;
-  private readonly worn = readWornModels();
-  private readonly sight = this.worn.tools.some(id => id && CATALOG_ITEMS[id]?.familyId === 'sight');
-  private readonly capacity = this.worn.tools.some(id => id && CATALOG_ITEMS[id]?.familyId === 'capacity');
+  private readonly sight: boolean;
+  private readonly capacity: boolean;
   private readonly uniforms = {
     clock: new T.Uniform(0), pressure: new T.Uniform(0), hit: new T.Uniform(0), hitSign: new T.Uniform(0),
-    mask: new T.Uniform(filterStyle[this.mask ?? ''] ?? 0), weave: new T.Uniform(weaves[this.coat ?? ''] ?? 0),
+    mask: new T.Uniform(0), weave: new T.Uniform(0),
     resist: new T.Uniform(0), mute: new T.Uniform(0), dash: new T.Uniform(0), sight: new T.Uniform(0),
     carry: new T.Uniform(0), activation: new T.Uniform(0), tint: new T.Uniform(new T.Color()),
     crest: new T.Uniform(new T.Vector2()),
@@ -138,13 +136,22 @@ export class FieldLens {
     blending: T.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false,
   }));
   private lastPickup = -Infinity;
-  private weight = inventoryStore.getCarryWeight();
-  private unsubscribe: () => void;
+  private weight = 0;
+  private unsubscribe?: () => void;
   private clock = 0;
-  constructor(view: T.Scene) {
+  constructor(view: T.Scene, sampleOutfit?: WornModels) {
+    const worn = sampleOutfit ?? readWornModels();
+    const filter = APPAREL_DATA[worn.mask ?? '']?.effect;
+    const weave = APPAREL_DATA[worn.coat ?? '']?.effect;
+    this.uniforms.mask.value = filterStyle[filter ?? ''] ?? 0;
+    this.uniforms.weave.value = weaves[weave ?? ''] ?? 0;
+    this.sight = filter === 'lens' || worn.tools.some(id => id && CATALOG_ITEMS[id]?.familyId === 'sight');
+    this.capacity = weave === 'cargo' || worn.tools.some(id => id && CATALOG_ITEMS[id]?.familyId === 'capacity');
     this.veil.renderOrder = 90;
     this.veil.frustumCulled = false;
     view.add(this.veil, this.readout);
+    if (sampleOutfit) return;
+    this.weight = inventoryStore.getCarryWeight();
     this.unsubscribe = inventoryStore.subscribe(() => {
       const next = inventoryStore.getCarryWeight();
       if (next > this.weight) this.lastPickup = this.clock;
@@ -169,8 +176,8 @@ export class FieldLens {
       break;
     }
     const entry = reduced ? 0 : 1 - smoothstep(this.clock, .38, 1.9);
-    u.sight.value = this.sight || this.mask === 'lens' ? entry : 0;
-    u.carry.value = this.capacity || this.coat === 'cargo'
+    u.sight.value = this.sight ? entry : 0;
+    u.carry.value = this.capacity
       ? Math.max(entry * .5, 1 - smoothstep(this.clock - this.lastPickup, 0, .46)) : 0;
     u.resist.value = tools.siphonRemainingMs > 0 ? .58 : 0;
     u.mute.value = tools.muffleEpisodeActive ? .6 : 0;
@@ -200,7 +207,7 @@ export class FieldLens {
       u.sight.value || u.resist.value || u.mute.value || u.dash.value);
   }
   dispose() {
-    this.unsubscribe();
+    this.unsubscribe?.();
     this.item.clear();
     this.readout.removeFromParent();
     this.veil.removeFromParent();

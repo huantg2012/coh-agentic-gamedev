@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 
+import type { WornModels } from '../outfit/dressing';
 import { nearKit } from '../outfit/field-kit';
 import { carriedBar, fitKeeperGrip } from './keeper-gear';
 import { ViewArm } from './gear-hand';
@@ -57,7 +58,7 @@ export class Hands {
   private lastSearchMs = -Infinity;
   private lastProgress = 0;
 
-  constructor(models: ModelBank, live = false) {
+  constructor(models: ModelBank, worn?: WornModels) {
     this.leftArm = new ViewArm(models, 'L');
     this.rightArm = new ViewArm(models, 'R');
     this.lamp = new HandLamp(models);
@@ -69,7 +70,7 @@ export class Hands {
     const fallback = new T.Group();
     handle.add(fallback);
     this.binding = carriedBar(fallback, rainSkin(14));
-    if (live) this.kit = nearKit(this.leftArm, this.rightArm, this.lamp, handle, fallback);
+    if (worn) this.kit = nearKit(this.leftArm, this.rightArm, this.lamp, handle, fallback, worn);
     this.scene.add(this.leftArm.anchor, this.rightArm.anchor, this.bar, this.lamp.root);
     this.scene.environment = canopyReflection();
     this.scene.environmentIntensity = 0.71;

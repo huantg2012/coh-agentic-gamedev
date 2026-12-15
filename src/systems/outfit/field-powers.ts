@@ -5,7 +5,7 @@ import { CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
 import { coverage } from '../crystal/reveal';
 import { keeperEyeHeight } from '../crystal/contact-effects';
 import { keeperMotionSource, prepareKeeper } from '../haven/keeper-model';
-import { dressKeeper, readWornModels } from './dressing';
+import { dressKeeper, readWornModels, type WornModels } from './dressing';
 import { ModelSlot, rigidCopy } from './assets';
 
 type Power = RiftPresentationView['tools']['powers'][number];
@@ -75,7 +75,7 @@ class Threads {
 
 /** The decoy is a separate keeper in the original keeper's idle pose, bound
  * to the combat system's fixed lure point. No pathfinding or target logic. */
-function createAfterimage(world: T.Scene, facing: number) {
+function createAfterimage(world: T.Scene, facing: number, worn = readWornModels()) {
   const keeper = keeperMotionSource();
   if (!keeper) return;
   const actor = clone(keeper.scene);
@@ -121,7 +121,7 @@ function createAfterimage(world: T.Scene, facing: number) {
     }
   });
   const outfit = dressKeeper(actor, { shadow: material });
-  void outfit.set(readWornModels());
+  void outfit.set(worn);
   const mixer = new T.AnimationMixer(actor);
   const idle = T.AnimationClip.findByName(keeper.animations, '持灯待机');
   if (idle) mixer.clipAction(idle).play();
@@ -168,7 +168,7 @@ export class FieldPowers {
   private echoId?: string;
   private anchors = new Map<string, ReturnType<typeof makeAnchor>>();
   private sample = { x: 0, y: 0 };
-  constructor(private world: T.Scene, private sight: Sight) {
+  constructor(private world: T.Scene, private sight: Sight, private sampleOutfit?: WornModels) {
     this.brush = new Threads(world);
   }
   update(frame: RiftPresentationView) {
@@ -196,7 +196,7 @@ export class FieldPowers {
           this.echoId = e.id;
           if (!keeperMotionSource()) void prepareKeeper();
         }
-        if (!this.echo && keeperMotionSource()) this.echo = createAfterimage(this.world, frame.player.facing);
+        if (!this.echo && keeperMotionSource()) this.echo = createAfterimage(this.world, frame.player.facing, this.sampleOutfit);
         if (!this.echo) this.anchor(e, e.point, age, light, 17);
         this.echo?.draw(e.point, age, light * smoothstep(Math.hypot(player.x - x, player.y - z), 6, 21));
         this.brush.ring(x, .64, z, 8.2, age, TAU, .13, 0x9fd3bc, light);
