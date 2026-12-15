@@ -920,7 +920,7 @@ export class PurificationScene extends Phaser.Scene {
     if (this.resting || this.restGate || this.isAnyPanelOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
     this.departureGrade = 'low';
     this.focusWorldInteraction(CHAMBER_DEVICE_BASES.rift, 184);
-    openInventory({ mode: 'prepare', portrait: this.chamber?.getPortrait(), onClose: () => this.restoreInteractionFocus(),
+    openInventory({ mode: 'prepare', onClose: () => this.restoreInteractionFocus(),
       preparationNarration: this.preparationNarration ?? undefined,
       getPreparationActorRegion: this.getPreparationActorRegion,
       isPreparationPaused: () => this.scene.isPaused() || this.shuttingDown,

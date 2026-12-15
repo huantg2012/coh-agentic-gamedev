@@ -37,10 +37,13 @@ export class Haven {
   private readonly reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   private readonly flame: T.PointLight;
   private readonly lamp = new T.PointLight(0xffb152, 1.12, 2.4);
-  private readonly occluders: T.Object3D[] = [];
-  private readonly shoulder = new ShoulderCamera(this.occluders);
+  private readonly shoulder: ShoulderCamera;
   private readonly motion = new T.Vector3();
   private readonly deviceBounds = new Map<string, T.Vector3[]>();
+  private readonly projectedBounds = new Map<string, { left: number; right: number; top: number; bottom: number }>();
+  private readonly boundsView = new T.Matrix4();
+  private readonly boundsProjection = new T.Matrix4();
+  private readonly boundsProbe = new T.Vector3();
   private yaw = LAST_LIGHT_ARRIVAL_YAW;
   private pitch = 0.042;
   private length = shoulderDistance;
@@ -68,7 +71,7 @@ export class Haven {
     const { world, renderer } = this;
     this.flame = tideLighting(world, renderer);
     world.add(this.lamp);
-    this.occluders.push(...this.house.occluders);
+    const occluders: T.Object3D[] = [...this.house.occluders];
     for (const [id, g] of this.house.devices) {
       g.updateWorldMatrix(true, true);
       const bounds = new T.Box3().setFromObject(g.children[0]!);
@@ -88,8 +91,9 @@ export class Haven {
             for (const z of [bounds.min.z, bounds.max.z]) points.push(v(x, y, z));
       this.deviceBounds.set(id, points);
       if (id === 'rift') continue;
-      this.occluders.push(g.children[0]!);
+      occluders.push(g.children[0]!);
     }
+    this.shoulder = new ShoulderCamera(occluders);
     // Phaser still owns input and device readouts at 960 × 640. Keep the
     // native scene below its transparent canvas to avoid a second downsample.
     const canvas = scene.game.canvas;
@@ -328,17 +332,29 @@ export class Haven {
   bounds(id: string) {
     const b = this.deviceBounds.get(id);
     if (!b) return;
-    const probe = new T.Vector3();
-    const rect = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
-    for (const point of b) {
-      const p = this.project(probe.copy(point));
-      if (p.z > 1 || p.z < -1) continue;
-      rect.left = Math.min(rect.left, p.x);
-      rect.right = Math.max(rect.right, p.x);
-      rect.top = Math.min(rect.top, p.y);
-      rect.bottom = Math.max(rect.bottom, p.y);
+    // All three integrity labels reserve the other stations' silhouettes.
+    // Their world-space samples are immutable, including during a focus cut.
+    const { matrixWorldInverse, projectionMatrix } = this.camera;
+    if (!this.boundsView.equals(matrixWorldInverse) || !this.boundsProjection.equals(projectionMatrix)) {
+      this.projectedBounds.clear();
+      this.boundsView.copy(matrixWorldInverse);
+      this.boundsProjection.copy(projectionMatrix);
     }
-    return isFinite(rect.left) ? rect : { left: -200, right: -190, top: -200, bottom: -190 };
+    const cached = this.projectedBounds.get(id);
+    if (cached) return cached;
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (const point of b) {
+      const p = this.boundsProbe.copy(point).project(this.camera);
+      if (p.z > 1 || p.z < -1) continue;
+      const x = (1 + p.x) * 480, y = (1 - p.y) * 320;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+    const rect = isFinite(left) ? { left, right, top, bottom } : { left: -200, right: -190, top: -200, bottom: -190 };
+    this.projectedBounds.set(id, rect);
+    return rect;
   }
   getActorBounds(out: Phaser.Geom.Rectangle) {
     if (!this.actor.root.visible) return out.setTo(-30, -30, 0, 0);
@@ -356,18 +372,6 @@ export class Haven {
   }
   pulse(_kind: string, target = 'player') {
     this.house.pulse(target, this.actor.root.position);
-  }
-  getPortrait() {
-    const c = this.camera.clone();
-    const face = this.actor.root.localToWorld(v(0, 1.52, 0));
-    c.position.copy(this.actor.root.localToWorld(v(0.26, 1.61, 0.85)));
-    c.lookAt(face);
-    try {
-      this.film.render(this.world, c);
-      return this.renderer.domElement.toDataURL('image/jpeg', 0.9);
-    } finally {
-      this.film.render(this.world, this.camera);
-    }
   }
   destroy() {
     if (this.disposed) return;

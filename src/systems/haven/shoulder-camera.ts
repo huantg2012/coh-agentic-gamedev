@@ -2,6 +2,7 @@ import * as T from 'three';
 import { REST_YAW } from '../last-light-layout';
 import type { KeeperGait } from './keeper-pace';
 import { stair } from './tide-masonry';
+import { ShoulderObstacles } from './shoulder-obstacles';
 
 const { clamp, damp, lerp, smoothstep } = T.MathUtils;
 const { sin, cos, PI } = Math;
@@ -60,7 +61,11 @@ export class ShoulderCamera {
   private slope = 0;
   private height = 0;
 
-  constructor(private readonly occluders: T.Object3D[]) {}
+  private readonly obstacles: ShoulderObstacles;
+
+  constructor(occluders: T.Object3D[]) {
+    this.obstacles = new ShoulderObstacles(occluders);
+  }
 
   // Device shots own the view until release. The player's orbit and zoom
   // live in Haven and survive the cut, but prior running inertia does not.
@@ -129,15 +134,16 @@ export class ShoulderCamera {
     this.arm.normalize();
     this.ray.set(this.pivot, this.arm);
     this.ray.far = length + 0.14;
-    const hit = this.ray.intersectObjects(this.occluders, true)[0];
-    const safe = hit ? Math.max(0.16, hit.distance - 0.14) : length;
+    const distance = this.obstacles.nearest(this.ray);
+    const hit = Number.isFinite(distance);
+    const safe = hit ? Math.max(0.16, distance - 0.14) : length;
     // Shorten immediately; recover gently after passing a pillar. Separate
     // hide/show thresholds prevent flicker in a narrow doorway.
     if (this.compressed && this.clearance < safe - 0.001) {
       this.clearance = damp(this.clearance, safe, 8, dt);
     } else {
       this.clearance = safe;
-      this.compressed = !!hit;
+      this.compressed = hit;
     }
     this.eye.copy(this.pivot).addScaledVector(this.arm, this.clearance);
     this.visible = this.clearance > (this.visible ? 0.57 : 0.69);

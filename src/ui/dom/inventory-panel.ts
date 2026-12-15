@@ -93,7 +93,6 @@ export interface InventoryPanelOptions {
   onSelectDepartureGrade?: (id: string) => void;
   onOffering?: () => void;
   mount?: HTMLElement;
-  portrait?: string;
   getPreparationActorRegion?: () => ActorRegion | null;
   isPreparationPaused?: () => boolean;
   preparationNarration?: PreparationNarrationPort;

@@ -54,8 +54,10 @@ export function optics(renderer: T.WebGLRenderer) {
  vec3 bright(vec3 c){return max(c-.56,vec3(0.));}
  void main(){
  float d=depth(st);
- float rand=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.0058388))));
  float ao=0.;
+ // The horizon term below fades to exactly zero at 21 m.
+ if(d<21.){
+ float rand=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.0058388))));
  vec2 dir=vec2(cos(rand*6.28),sin(rand*6.28));
  // Paired horizon samples reject a continuous plane, even on the ramp.
  for(int i=0;i<6;i++){
@@ -65,6 +67,7 @@ export function optics(renderer: T.WebGLRenderer) {
  float occ=max(a,b);
  ao+=smoothstep(.06,.62,(a+b)/radius)*(1.-smoothstep(.19,.81,occ));
  dir=mat2(-.737,.676,-.676,-.737)*dir;
+ }
  }
  vec4 base=texture2D(source,st);
  vec3 rgb=base.rgb;

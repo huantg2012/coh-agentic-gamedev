@@ -45,7 +45,6 @@ export interface InventoryPresenterOptions {
   /** Navigation only; offering remains owned by the purification scene. */
   onOffering?: () => void;
   mount?: HTMLElement;
-  portrait?: string;
   preparationNarration?: InventoryPanelOptions['preparationNarration'];
   getPreparationActorRegion?: InventoryPanelOptions['getPreparationActorRegion'];
   isPreparationPaused?: InventoryPanelOptions['isPreparationPaused'];
