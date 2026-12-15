@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { type KeeperGait, runGait, slowGait } from './keeper-pace';
 import { Rig } from '../motion/rig';
 import { arc, ease } from '../motion/phrasing';
 
@@ -11,6 +12,9 @@ export interface KeeperBeat {
   sway: number;
   glance: number;
   stride: number;
+  phase?: number;
+  running?: number;
+  pivotPhase?: number;
   push: number;
   brake: number;
   turn: number;
@@ -28,13 +32,18 @@ export function keeperAccents(root: T.Object3D) {
   const right = rig.limb('upper_armR', 'forearmR', 'handR');
   const restore = () => rig.restore();
   const support = rig.solePlane();
-  function plant() {
+  function plant(flight = 0) {
     const height = support();
-    if (Math.abs(height) < 0.065) rig.move('pelvis', 0, -height, 0);
+    if (Math.abs(height) < 0.065)
+      rig.move('pelvis', 0, -height * (height > 0 ? 1 - flight : 1), 0);
   }
 
+  const supportOffset = [0, 0];
+  let previousRun = 0;
+  let previousPhase: number | undefined;
   function pose(cue: KeeperBeat) {
     const { breath, sway, glance, stride, push, brake, turn, sit, lean, watch, fatigue } = cue;
+    const running = cue.running ?? 0;
     for (const leg of legs) leg.pin();
     lamp.pin();
     // Derive the counter-swing from the actual ankle separation. Playback
@@ -43,7 +52,7 @@ export function keeperAccents(root: T.Object3D) {
       r = legs[1]!.goal;
     const spread = T.MathUtils.clamp((l.z - r.z) / 0.68, -1, 1) * stride;
     const transfer = T.MathUtils.clamp((l.y - r.y) * 10, -1, 1) * stride;
-    const swing = 0.93 * spread - 0.39 * transfer;
+    const swing = (0.93 * spread - 0.39 * transfer) * (1 - 0.78 * running);
     const seated = ease(sit, 0.13, 0.96);
     const free = 1 - seated;
     const shift = free * (0.029 * sway - 0.023 * watch - 0.029 * turn) + 0.014 * spread;
@@ -118,12 +127,32 @@ export function keeperAccents(root: T.Object3D) {
       0.065 * glance - 0.078 * turn,
       -0.18 * turn - 0.048 * spread + 0.055 * lean,
     );
+    const phase = cue.phase;
     for (let i = 0; i < legs.length; i++) {
       const leg = legs[i]!,
         s = i ? -1 : 1;
       // Keep the authored toe roll and the support sole on the same plane.
+      if (phase !== undefined) {
+        // The two takes plant at different distances from the hip. Cancel
+        // the change in reach while weighted, release it on the next swing.
+        const u = (phase + i * 0.5) % 1;
+        const off = T.MathUtils.lerp(slowGait.toeOff, runGait.toeOff, running);
+        const difference = slowGait.reach - runGait.reach + (runGait.cycle - slowGait.cycle) * u;
+        const delta = (running - previousRun) * difference;
+        if (previousPhase === undefined || u < (previousPhase + i * 0.5) % 1 || stride < 0.01)
+          supportOffset[i] = 0;
+        else if (u < off)
+          supportOffset[i] = T.MathUtils.clamp(supportOffset[i]! + delta, -0.14, 0.14);
+        leg.goal.z += supportOffset[i]! * stride * (1 - ease(u, off, 0.94));
+        // Alternate the supporting boot while the body turns in place.
+        const pivot = (cue.pivotPhase ?? 0) + i * PI;
+        const lift = Math.max(0, sin(pivot)) ** 2;
+        const weight = Math.abs(turn) * free * (1 - stride);
+        leg.goal.y += 0.068 * lift * weight;
+        leg.goal.z += 0.063 * cos(pivot) * turn * free * (1 - stride);
+      }
       leg.pole.set(s * (0.145 + 0.176 * seated), 0, 1);
-      leg.solve(T.MathUtils.clamp((drop * 120 + Math.abs(shift) * 52 + Math.abs(turn)) * free, 0, 1), true);
+      leg.solve(T.MathUtils.clamp((stride + drop * 120 + Math.abs(shift) * 52 + Math.abs(turn)) * free, 0, 1), true);
       const side = i ? 'R' : 'L';
       rig.turn(
         'skirtside' + side,
@@ -134,7 +163,11 @@ export function keeperAccents(root: T.Object3D) {
       rig.turn('hem' + side, 0.076 * s * swing - 0.079 * brake - 0.09 * push, -0.111 * turn, 0.044 * sway);
     }
     rig.turn('Satchel', 0.094 * transfer - 0.124 * brake, 0.13 * turn, 0.055 * sway);
-    plant();
+    previousRun = running;
+    previousPhase = phase;
+    // At speed the push-off precedes the next heel strike by three frames.
+    // Do not pull the first centimetres of the flight arc back to the floor.
+    plant(phase !== undefined && phase % 0.5 > runGait.toeOff ? running * stride : 0);
   }
   return { pose, restore, rig, plant };
 }
@@ -143,7 +176,7 @@ export function keeperAccents(root: T.Object3D) {
 // measured after collision; waiting at a wall never generates another step.
 export function keeperDirection(
   root: T.Object3D,
-  sample: (time: number, dt: number, travel: number, sit: number, cue: KeeperBeat, stage: number, age: number) => void,
+  sample: (time: number, dt: number, travel: number, sit: number, cue: KeeperBeat, stage: number, age: number) => KeeperGait,
 ) {
   const model = root.children.find(
     (child) => child.getObjectByName('Lantern') && child.getObjectByName('pelvis'),
@@ -153,6 +186,7 @@ export function keeperDirection(
   let moving = false,
     age = Infinity,
     waiting = 0;
+  let pivotPhase = 0;
   let speed = 0,
     look = 0,
     previous: number | undefined,
@@ -164,6 +198,7 @@ export function keeperDirection(
     previous = yaw;
     const target = T.MathUtils.clamp(Math.atan2(sin(angle), cos(angle)) / Math.max(dt * 6, 0.01), -1, 1);
     look += (target - look) * (1 - exp(-dt * 21));
+    pivotPhase += Math.abs(Math.atan2(sin(angle), cos(angle))) * 2;
     const walking = distance > 1e-5 && sit < 0.2;
     if (walking !== moving) {
       moving = walking;
@@ -189,6 +224,7 @@ export function keeperDirection(
           arc(stage, 5.44, 6.21, 6.5, 7.42) -
           0.67 * arc(stage, 14.77, 15.63, 16.9, 18.24)),
       stride: speed,
+      pivotPhase,
       push: moving ? arc(age, 0, 0.122, 0.158, 0.394) : 0,
       brake: !moving ? arc(age, 0, 0.094, 0.135, 0.428) : 0,
       turn: look * (1 - sit),
@@ -199,21 +235,25 @@ export function keeperDirection(
       fatigue: tired,
     };
     layer.restore();
-    sample(time, dt, distance, sit, cue, stage, age);
-    layer.pose(cue);
+    const gait = sample(time, dt, distance, sit, cue, stage, age);
+    layer.pose({ ...cue, ...gait });
+    return gait;
   }
   return { update };
 }
 
 export function studioBeat(name: string, u: number): KeeperBeat {
   const loop = u * PI * 2;
-  const walking = name === '行走',
+  const paced = name === '慢走' || name === '跑步';
+  const walking = name === '行走' || paced,
     start = name === '起步与收步';
   const turn = name === '原地转身',
     sit = name === '坐下与起身';
   const tired = name === '疲惫待机',
     lamp = name === '举灯观察';
   return {
+    phase: paced ? u : undefined,
+    running: name === '跑步' ? 1 : 0,
     breath: sin(loop * (tired ? 2 : 1)),
     sway: walking ? 0.26 * sin(loop) : sin(loop - 0.81),
     glance: walking ? 0 : arc(u, 0.06, 0.21, 0.33, 0.46) - arc(u, 0.47, 0.63, 0.76, 0.91),

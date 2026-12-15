@@ -1,0 +1,14 @@
+{
+  "model": "terrain/lobed-cushion",
+  "stage": "concept",
+  "title": "瓣垫 · 造型原画",
+  "note": "边缘抬起的肉瓣。生成器保留原轮廓，视图沿每个面的内部凿出细折面，让断面露出湿岩层。图中采用固定尺寸的生成器样本。轮廓推演采用分色剪影。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "瓣垫 · 造型原画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:29:00.862Z"
+}

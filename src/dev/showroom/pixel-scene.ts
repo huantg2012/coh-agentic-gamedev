@@ -28,6 +28,8 @@ export function diorama(entries: Exhibit[], canvas: HTMLCanvasElement) {
     bearer = item('Bearer'),
     station = item('station');
   const lantern = item('keeper-lantern').roots[0]!;
+  const wick = keeper.roots[0]?.getObjectByName('Wick');
+  if (wick) wick.visible = false;
   const person = group(scene, 0, 0, 0, -0.43);
   person.add(...keeper.roots);
   // The tank and the embedded shoulder crystals sit on the loaded side.
@@ -62,10 +64,9 @@ export function diorama(entries: Exhibit[], canvas: HTMLCanvasElement) {
     if (o instanceof T.Sprite) o.material.opacity = 0.35;
     if (o instanceof T.Mesh && o.material instanceof T.MeshBasicMaterial) o.material.color.set(0xc8541c);
   });
-  prop('shelf-east', 2.37, -2.32, -0.45);
-  prop('supply-crate', 1.83, -0.69, -0.35);
-  prop('supply-can', 1.25, -0.38, 0.15, 0.78);
-  prop('shelf-middle', -4.05, -1.68, 0.65);
+  prop('purifier', 2.37, -2.32, -0.45, .86);
+  prop('storage', 1.88, -.84, -.36, .77);
+  prop('offering', -3.25, -1.68, .65, .94);
   const random = seed(403);
   const deck = group(machinery);
   for (let x = -8; x <= 8; x++)
@@ -271,7 +272,8 @@ export function diorama(entries: Exhibit[], canvas: HTMLCanvasElement) {
     if (machinery.visible) station.tick?.(t, dt);
     if (person.visible) {
       keeper.tick?.(t, dt);
-      lamp.position.copy(lantern.localToWorld(v(0, -0.21, 0.035)));
+      if (wick) wick.getWorldPosition(lamp.position);
+      else lamp.position.copy(lantern.localToWorld(v(0, -0.21, 0.035)));
       lamp.intensity = 1.38 + 0.1 * Math.sin(t * 7);
     } else {
       bearer.tick?.(t, dt);

@@ -1,0 +1,12 @@
+{
+  "rig-check": ["rig",{"cols":[{"yaw":0},{"yaw":-48,"time":0.28},{"yaw":41,"time":0.485},{"yaw":67,"time":0.73}],"clip":"关节检查","height":2.15,"target":[0,0.91,0],"w":550,"h":690,"white":true}],
+  "coat": ["clothes",{"cols":[0,90,180],"white":true,"height":1.97,"w":660,"h":810}],
+  "kit": ["gear",{"cols":[0,-45,175],"height":1.99,"target":[0.1,0.91,0],"w":840,"h":800}],
+  "fit": ["binding",{"cols":[{"clip":"行走","time":0.17,"yaw":48},{"clip":"举灯观察","time":0.5,"yaw":78},{"clip":"坐下与起身","time":0.48,"yaw":62,"height":1.64,"target":[0,0.705,-0.155]}],"w":634,"h":760}],
+  "stride": ["animation",{"cols":[{"time":0.02,"yaw":71},{"time":0.16,"yaw":71},{"time":0.31,"yaw":71},{"time":0.48,"yaw":71},{"time":0.66,"yaw":71},{"time":0.8,"yaw":71}],"clip":"行走","height":1.99,"w":359,"h":631}],
+  "study": ["final",{"cols":[{"yaw":-22,"target":[0,1.51,0.05]},{"yaw":155,"target":[0.01,1.27,-0.17]}],"height":0.735,"w":890,"h":885,"clip":"持灯待机","time":0.21}],
+  "leather": ["final",{"cols":[{"yaw":40,"target":[0.134,0.978,0.062],"height":0.48},{"yaw":13,"target":[0.4,0.614,0.14],"height":0.64},{"yaw":63,"target":[0.093,0.191,0.08],"height":0.465}],"w":667,"h":733,"clip":"持灯待机","time":0.18}],
+  "keeper": ["final",{"cols":[-16,50,157],"w":580,"h":914,"clip":"持灯待机","time":0.18,"height":1.96,"target":[0,0.91,0]}],
+  "actions": ["final",{"cols":[{"yaw":17,"clip":"疲惫待机","time":0.42},{"yaw":70,"clip":"行走","time":0.17},{"yaw":39,"clip":"举灯观察","time":0.5,"target":[0.02,0.92,0.1]},{"yaw":-57,"clip":"坐下与起身","time":0.46,"height":1.67,"target":[0,0.7,-0.11]}],"w":620,"h":773}],
+  "hold": ["final",{"cols":[{"yaw":0,"clip":"持灯待机"},{"yaw":68,"clip":"举灯观察","time":0.49,"target":[0,0.95,0.1]},{"yaw":138,"clip":"行走","time":0.17}],"w":602,"h":912,"height":1.986}]
+}

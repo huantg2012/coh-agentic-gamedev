@@ -1,0 +1,26 @@
+{
+  "model": "station",
+  "stage": "surface",
+  "title": "铜锈、雨水与灯火",
+  "note": "黄铜嵌线和铁篦区分罗盘与石材。石缝附近有碎裂、积水和盐迹，湿面近似反射天光。西侧逆光，东廊以窗灯、弧顶和铁件划分前后。",
+  "files": [
+    {
+      "file": "bronze.png",
+      "name": "铜盘与湿石板"
+    },
+    {
+      "file": "court.png",
+      "name": "广场 · 明暗关系"
+    },
+    {
+      "file": "purifier.jpg",
+      "name": "帆布与斑驳铜罐"
+    },
+    {
+      "file": "storage.jpg",
+      "name": "木柜、金属与窗灯"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T01:18:13.484Z"
+}

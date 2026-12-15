@@ -1,0 +1,78 @@
+PASS 2261 stair lanes × both directions, 60 Hz and long frames at edges and center, 17 side impacts
+PASS 30 orbit directions, normalized diagonals, 7 approaches on foot, observation, stair ascent/descent, void, walls and solids
+{
+  "passed": 10,
+  "checks": [
+    "7 approved approaches, 59 full-front and 118 front-side positions; 13 reachable rear positions rejected",
+    "all seven interactables reject wrong floor, height and invalid coordinates",
+    "1371 exact glasshouse distances; 7 interrupted, 933 rear and 18 out-of-range samples rejected",
+    "two diagonal approaches maintain glasshouse interaction up to contact; storage west face stops movement",
+    "274 independently located rift bank, inner-end and convex-corner positions form continuous usable approaches",
+    "rift wrap preserves complete-foot support, actual cut/platform limits, nearby solid obstacles and storey/height rejection",
+    "purifier entire close operating face and diagonal contact motion retain interaction",
+    "actual floor breaks at both stair levels, the solid storage cabinet and ramp/storey separation block reach",
+    "deterministic nearest edge selection, 0.16m switch hysteresis and immediate invalidation",
+    "225 continuous approach samples from contact to reach limit"
+  ]
+}
+{
+  "passed": 10,
+  "checks": [
+    "all six independent interaction approaches and seat have full 0.22m clearance",
+    "spawn → purifier / offering / Rift / rest walking paths",
+    "spawn ↔ core via the paved forecourt",
+    "spawn → stair → growth → storage → stair → spawn",
+    "continuous camera-relative forward input clears the upper landing",
+    "13 full-width landing lanes ascend/descend with supported cross-sections; both wings turn down/back up; ramp sides remain closed",
+    "stair openings and Rift cut excluded; no invalid spawn snap, cross-floor interaction, or fast edge tunneling",
+    "projection compatibility: normalized eight-way screen-relative speed on floor and stair, zero/invalid input freeze, 100ms stall cap",
+    "projection compatibility: 1.8m/s world pace across input axes and stair, independent of foreshortening",
+    "3D device observation and real upper-floor occlusion"
+  ],
+  "benchmark": {
+    "iterations": 1000,
+    "movementAndSixInteractionQueriesMeanMs": 0.009861750000000028
+  }
+}
+
+> coh@0.1.0 check:haven-narration
+> node --import tsx tools/qa/check-haven-narration.ts
+
+{
+  "status": "PASS",
+  "checks": 6,
+  "details": [
+    "arrival consumes only on presentation; shared DOM mount; active-frame fade and removal",
+    "panels block consumption, dismiss with a quiet gap, and clear existing text",
+    "movement resets dwell; each object once; at most two object observations per visit",
+    "every separate rest rotates immediately; continued rest stays silent; resting never queues other observations",
+    "expired arrivals are not consumed; destroy clears pending work and next scene has no duplicate DOM",
+    "real 18-line rest pool exhausted without repeats within 8 seconds; cycle boundary and restored history rotate"
+  ]
+}
+
+PASS 3720 samples, one full turn, stroke 0.9546585244612427 m, max pin error 1.7798229048217483e-15 m
+PASS 2099 low rift vertices within cut, five device signal changes, pulse positions and fade
+
+PASS 48 files, 10 stages, previous version, pause, layers, V3 climbs in both the massing study and the complete level, return link
+[]
+
+canvas[data-world="haven"] { width: 1080, height: 720, aligned: true, lost: false }
+canvas[data-world="haven"] { width: 1080, height: 720, aligned: true, lost: false }
+canvas[data-world="haven"] { width: 360, height: 240, aligned: true, lost: false }
+canvas[data-world="haven"] { width: 540, height: 360, aligned: true, lost: false }
+canvas[data-world="haven"] { width: 720, height: 480, aligned: true, lost: false }
+[data-crystal] canvas { width: 720, height: 480, aligned: true, lost: false }
+[data-crystal] canvas { width: 540, height: 360, aligned: true, lost: false }
+[data-crystal] canvas { width: 360, height: 240, aligned: true, lost: false }
+[data-crystal] canvas { width: 1080, height: 720, aligned: true, lost: false }
+[data-crystal] canvas { width: 1080, height: 720, aligned: true, lost: false }
+PASS title, persistence, both scenes and pause settings, resume from save
+
+93 entries {
+  missing: [],
+  tested: 300,
+  samples: [ 14791, 14795, 14794, 15312, 14794, 14794 ]
+} errors []
+
+PASS default keeper, rest, walk, reload, continue and fallback

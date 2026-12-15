@@ -117,7 +117,16 @@ try {
   await page.waitForSelector('#bones:visible');
   assert.equal(await page.isVisible('#motion'), false);
   await click('[data-stage=animation]');
-  assert.deepEqual(await page.locator('#clip option').allTextContents(), ['待机', '行走', '坐下与起身']);
+  assert.equal(await page.textContent('#source-label'), '当前模型 · 泵站正式版');
+  assert.deepEqual(await page.locator('#clip option').allTextContents(), [
+    '持灯待机',
+    '行走',
+    '起步与收步',
+    '原地转身',
+    '坐下与起身',
+    '举灯观察',
+    '疲惫待机',
+  ]);
   await page.selectOption('#clip', '1');
   await page.selectOption('#speed', '0.5');
   await page.waitForFunction(() => document.querySelector('#timeline').valueAsNumber > 0.3);
@@ -135,16 +144,16 @@ try {
   await page.locator('#timeline').press('ArrowRight');
   assert.equal(await page.textContent('#heading'), '动作制作');
   await click('#repeat');
-  await scrub(2.99);
+  await scrub(1.19);
   await click('#play');
   await page.waitForFunction(() => document.querySelector('#play').textContent === '播放');
-  assert.equal(await page.inputValue('#timeline'), '3');
+  assert.ok(Math.abs(Number(await page.inputValue('#timeline')) - 1.2) < 0.0001);
   await click('#repeat');
   await click('#play');
   await page.waitForFunction(() => document.querySelector('#timeline').valueAsNumber < 1);
   await click('#blend');
-  await page.selectOption('#clip', '2');
-  assert.equal(await page.getAttribute('#timeline', 'max'), '4');
+  await page.selectOption('#clip', '4');
+  assert.equal(await page.getAttribute('#timeline', 'max'), '5');
   // Export two deterministic tracks solely inside the temporary project.
   const fixture = await page.evaluate(async () => {
     const T = await import('/node_modules/three/build/three.module.js');
@@ -242,10 +251,44 @@ try {
   await save('截图测试');
   assert.equal(await page.textContent('#verdict'), '待评审');
   await page.reload();
-  await page.waitForSelector('#revision');
+  await page.waitForFunction(() => document.querySelector('#revision')?.options.length === 2);
   assert.equal(await page.textContent('#versions'), '2 版');
   await page.selectOption('#revision', first);
   assert.equal(await page.textContent('#verdict'), '需修改');
+  const search = page.getByRole('combobox', { name: '搜索模型' });
+  const options = page.locator('#model-results [role=option]');
+  const savedURL = page.url();
+  await click('#heading');
+  await page.keyboard.press('/');
+  assert(await search.evaluate((el) => el === document.activeElement));
+  await search.fill('没有这样的模型');
+  await search.press('Enter');
+  assert.match(await page.innerText('#model-count'), /没有找到/);
+  await search.fill('  KeEpEr ');
+  assert.equal(await options.first().locator('code').textContent(), 'keeper');
+  await search.press('ArrowDown');
+  assert.equal(await options.nth(1).getAttribute('aria-selected'), 'true');
+  await search.press('ArrowUp');
+  await search.press('ArrowLeft');
+  await search.press('Escape');
+  assert.equal(page.url(), savedURL);
+  assert.equal(await search.inputValue(), '');
+  assert(await page.locator('#model-popup').isHidden());
+  await search.fill('守灯人');
+  await search.press('Enter');
+  assert.equal(await page.inputValue('#revision'), first);
+  await search.fill('提灯 装备');
+  await search.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  assert.equal(page.url(), savedURL);
+  await options.filter({ hasText: 'keeper-lantern' }).click();
+  assert.equal(await page.inputValue('#subject'), 'keeper-lantern');
+  assert.equal(new URL(page.url()).searchParams.get('model'), 'keeper-lantern');
+  await search.fill('潮钟泵堂');
+  await search.press('Enter');
+  assert.equal(await page.inputValue('#subject'), 'station');
+  assert(await page.locator('#explore').isVisible());
+  assert((await steps()).includes('architecture'));
+  assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   await page.selectOption('#subject', 'hands');
   assert.deepEqual(await steps(), full);
   assert.equal(await page.textContent('[data-stage=body] b'), '双臂素模');
@@ -267,7 +310,7 @@ try {
   assert.equal((await readdir(dir)).length, count + 5);
   assert.deepEqual(errors, []);
   console.log(
-    'Workshop OK: subject workflows, skeleton capture, motion controls, multi-clip GLB, links, images, reviews, version history, model isolation, return mode, local write guard.',
+    'Workshop OK: model search, subject workflows, skeleton capture, motion controls, multi-clip GLB, links, images, reviews, version history, model isolation, return mode, local write guard.',
   );
 } finally {
   await browser?.close();

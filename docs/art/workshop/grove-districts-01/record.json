@@ -1,0 +1,42 @@
+{
+  "model": "grove",
+  "stage": "districts",
+  "title": "失落营地与改写者",
+  "note": "营地低矮、破布偏斜，撤离肋柱高而透空。四种实体和六种群落共享珠母覆层，各有感知与运动器官。下列机位取自低污染 156，十种形态可在工坊单独检索。",
+  "files": [
+    {
+      "file": "full-camp.jpg",
+      "name": "搜寻营地"
+    },
+    {
+      "file": "full-exit.jpg",
+      "name": "撤离信标"
+    },
+    {
+      "file": "full-keeper.jpg",
+      "name": "鸣骨祭司"
+    },
+    {
+      "file": "full-beast.jpg",
+      "name": "织晶蛛"
+    },
+    {
+      "file": "full-colony.jpg",
+      "name": "噬光苔"
+    },
+    {
+      "file": "full-colony2.jpg",
+      "name": "镜血膜"
+    },
+    {
+      "file": "full-volume.jpg",
+      "name": "烬尘群"
+    },
+    {
+      "file": "live-remnants.glb",
+      "name": "定稿 · 四体关节层级"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:28:53.332Z"
+}

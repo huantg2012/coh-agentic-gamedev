@@ -20,6 +20,8 @@ export interface LastLightInteractionProfile {
   readonly reach: number;
   /** Openings allow access around the physical perimeter, without a back face. */
   readonly perimeter?: boolean;
+  /** Use the actual base for range. Segments are only a guide for the plan view. */
+  readonly arc?: { readonly center: WorldPoint; readonly radius: number };
   readonly backstop?: { readonly x: number; readonly z: number; readonly nx: number; readonly nz: number };
 }
 export type LastLightStandQuery = (point: WorldPoint, route: LastLightRoute) => boolean;
@@ -59,6 +61,7 @@ function profileFor(station: StationGeometry): LastLightInteractionProfile {
   let edges: readonly LastLightInteractionEdge[];
   let backstop: LastLightInteractionProfile['backstop'];
   let perimeter = false;
+  let arc: LastLightInteractionProfile['arc'];
   if (station.interaction) {
     const authored = station.interaction;
     const point = (p: readonly number[]): WorldPoint => ({ x: p[0]!, y: p[1]!, z: p[2]! });
@@ -81,6 +84,20 @@ function profileFor(station: StationGeometry): LastLightInteractionProfile {
       if (length < EPSILON) throw new Error(`Invalid ${key} interaction normal`);
       edges = [{ a: point(authored.edge[0]), b: point(authored.edge[1]), nx: authored.outward[0] / length, nz: authored.outward[1] / length }];
     }
+  } else if (obstacle?.kind === 'circle') {
+    const center = world(0, 0), radius = obstacle.bounds[2]!;
+    const dx = approach[0]! - center.x, dz = approach[2]! - center.z;
+    const length = Math.hypot(dx, dz);
+    if (length < EPSILON || radius <= 0) throw Error('Invalid circular station ' + key);
+    backstop = { x: center.x, z: center.z, nx: dx / length, nz: dz / length };
+    arc = { center, radius };
+    const heading = Math.atan2(dx, dz);
+    const divisions = 24, step = Math.PI / divisions;
+    const at = (a: number) => ({x: center.x + Math.sin(a) * radius, y: center.y, z: center.z + Math.cos(a) * radius});
+    edges = Array.from({ length: divisions }, (_, i) => {
+      const a = heading - Math.PI / 2 + i * step;
+      return { a: at(a), b: at(a + step), nx: Math.sin(a + step / 2), nz: Math.cos(a + step / 2) };
+    });
   } else if (obstacle) {
     // The physical base comes from the authored mesh. The approved approach
     // chooses its operating face; it is no longer a compulsory parking point.
@@ -109,7 +126,7 @@ function profileFor(station: StationGeometry): LastLightInteractionProfile {
     edges = [{ a: { x: x - nz * .46, y: position[1]!, z: z + nx * .46 },
       b: { x: x + nz * .46, y: position[1]!, z: z - nx * .46 }, nx, nz }];
   }
-  return { key, route: station.floor, edges, backstop, perimeter, reach: LAST_LIGHT_INTERACTION_REACH };
+  return { key, route: station.floor, edges, backstop, perimeter, arc, reach: LAST_LIGHT_INTERACTION_REACH };
 }
 export const LAST_LIGHT_INTERACTION_PROFILES: readonly LastLightInteractionProfile[] = [
   ...LAST_LIGHT_STATIONS.map(station => profileFor(station as StationGeometry)),
@@ -144,6 +161,16 @@ export function lastLightInteractionDistance(
   if (state.route !== profile.route || !Number.isFinite(state.x + state.y + state.z)) return Infinity;
   const backstop = profile.backstop;
   if (backstop && (state.x - backstop.x) * backstop.nx + (state.z - backstop.z) * backstop.nz < -EPSILON) return Infinity;
+  if (profile.arc) {
+    const { center, radius } = profile.arc;
+    const dx = state.x - center.x, dz = state.z - center.z;
+    const length = Math.hypot(dx, dz), distance = length - radius;
+    if (distance < LAST_LIGHT_FOOT_RADIUS - EPSILON || distance > profile.reach + EPSILON ||
+        Math.abs(state.y - center.y) > .16) return Infinity;
+    const scale = Math.min(1, (radius + STAND_OFF) / length);
+    return reachableStandingEdge(state, center.x + scale * dx, center.z + scale * dz, canStand)
+      ? distance : Infinity;
+  }
   let nearest = Infinity;
   for (const edge of profile.edges) {
     if (Math.abs(state.y - edge.a.y) > .16) continue;

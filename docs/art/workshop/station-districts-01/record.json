@@ -1,0 +1,34 @@
+{
+  "model": "station",
+  "stage": "districts",
+  "title": "西侧水处理与东侧温室",
+  "note": "西侧以双罐、帆布和供奉天平指路。东侧有透镜灯塔、蜕变温室和储藏工坊。长椅旁保留火盆、书本和杂物。",
+  "files": [
+    {
+      "file": "east.png",
+      "name": "石阶与储藏廊"
+    },
+    {
+      "file": "west.png",
+      "name": "西侧净化与供奉"
+    },
+    {
+      "file": "tower.png",
+      "name": "核心 · 透镜灯塔"
+    },
+    {
+      "file": "garden.png",
+      "name": "蜕变 · 玻璃温室"
+    },
+    {
+      "file": "hearth.png",
+      "name": "火盆与长椅"
+    },
+    {
+      "file": "rift.jpg",
+      "name": "裂隙入口"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T01:18:13.482Z"
+}

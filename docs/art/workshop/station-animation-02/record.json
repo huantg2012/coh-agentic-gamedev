@@ -1,0 +1,42 @@
+{
+  "model": "station",
+  "stage": "animation",
+  "title": "迟滞的泵轮与逆流",
+  "note": "西闸仍在排水，东闸的水只从一条窄缝挤出。泵轮带动活塞，风吹动吊钩和油布。下列各组为相隔四秒的实拍，在整关巡览中可看连续运动。",
+  "files": [
+    {
+      "file": "gate.png",
+      "name": "北闸 · 1.2 秒"
+    },
+    {
+      "file": "gate-full.png",
+      "name": "北闸 · 5.2 秒"
+    },
+    {
+      "file": "east.png",
+      "name": "东廊 · 1.2 秒"
+    },
+    {
+      "file": "east-full.png",
+      "name": "东廊 · 5.2 秒"
+    },
+    {
+      "file": "sea-air.png",
+      "name": "外海 · 1.2 秒"
+    },
+    {
+      "file": "sea-air-late.png",
+      "name": "外海 · 5.2 秒"
+    },
+    {
+      "file": "hearth.png",
+      "name": "炉火 · 1.2 秒"
+    },
+    {
+      "file": "hearth-full.png",
+      "name": "炉火 · 5.2 秒"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T02:08:27.170Z"
+}

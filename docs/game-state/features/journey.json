@@ -478,6 +478,7 @@
     "delivery": "production",
     "work": "active",
     "entryPoints": [
+      "潮钟泵堂出生点向左靠近南岸裂隙，按 E 进入备行。",
       "净化点左前裂口：同层走近可达地面，提示踏入裂隙时E → 选择污染程度 → 整理行装 → 鼠标或Shift+Enter出发",
       "DEV隔离：/prepare-review.html?fixture=equipped，正式净化点/备行/出发链，所有记录与偏好用页内存储。",
       "独立视觉样例：/docs/art/demos/preparation-threat-sample/，同一世界底图上的整层UI遮罩三档持续流动/连续切档与实际录像，稳定人物保护；无业务桥、存档或出发。"
@@ -820,6 +821,50 @@
       {
         "path": "src/ui/dom/panel-styles.ts",
         "role": "code"
+      },
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "data/tide-house.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/tide-house-floors.csv",
+        "role": "data"
+      },
+      {
+        "path": "tools/haven/layout.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/tide-layout.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/haven/motion.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/haven/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/last-light/check-interaction.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/last-light/check-movement.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-keeper-haven.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-game-display.mjs",
+        "role": "test"
       }
     ],
     "dependsOn": [
@@ -882,9 +927,12 @@
       "COH-E208",
       "COH-E251",
       "COH-E255",
-      "COH-E321"
+      "COH-E321",
+      "COH-E340",
+      "COH-E342"
     ],
     "unknowns": [
+      "2026-12-13 潮钟泵堂已完成本机限定路线和交互验证，跨设备性能与视觉仍待评审。历史证据保留原适用范围。",
       "2026-09-30旧阈边受控实机仅验证裂口E打开正式备行，不自动覆盖本次全周交互区；新范围验证由本轮QA单独记录。未据此重验Shift+Enter实际出击、Rift全程、结算归来、持久localStorage或长期经济。",
       "I31每堆整数所得示例已接入，新的收益读法仍待玩家人审；不代表长期经济或成长体验已通过。",
       "E142补齐本批六十格Shift+Enter与冷恢复；E139历史单例范围保持不变。长期供给和玩家终审未由此通过。",

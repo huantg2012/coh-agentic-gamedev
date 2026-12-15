@@ -3,21 +3,22 @@ import Phaser from 'phaser';
 import * as T from 'three';
 import { gameState } from '../../managers/game-state';
 import type { LastLightState } from '../../scenes/last-light-visual';
-import { type ChamberDevice, LAST_LIGHT_STATIONS, REST_YAW } from '../last-light-layout';
-import { Foundry, v, seed } from './forge';
+import { type ChamberDevice, LAST_LIGHT_ARRIVAL_YAW, LAST_LIGHT_STATIONS } from '../last-light-layout';
+import { Foundry, v } from './forge';
 import { drownedCity } from './drowned-city';
 import { havenKeeper } from './keeper-model';
-import { pumpingHouse } from './station';
+import type { KeeperGait } from './keeper-pace';
+import { ShoulderCamera, shoulderDistance, shoulderFov } from './shoulder-camera';
+import { firelight, pumpingHouse, tideLighting } from './station';
 export type { LastLightState };
 
-const centerHeight = { core: 2.1, purifier: 1, storage: 0.93, offering: 1.31, growth: 1.45, rift: 1.36 };
+const centerHeight = { core: 2.2, purifier: 1.62, storage: 0.99, offering: 1.25, growth: 1.48, rift: 0.52 };
 const back = (a: number) => v(Math.sin(a), 0, Math.cos(a));
 const right = (a: number) => v(Math.cos(a), 0, -Math.sin(a));
-const damp = T.MathUtils.damp;
 const angular = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 export class Haven {
   private readonly world = new T.Scene();
-  private readonly camera = new T.PerspectiveCamera(58, 1.5, 0.05, 180);
+  private readonly camera = new T.PerspectiveCamera(shoulderFov, 1.5, 0.05, 180);
   private readonly renderer = new T.WebGLRenderer({
     antialias: false,
     preserveDrawingBuffer: true,
@@ -34,80 +35,40 @@ export class Haven {
   private readonly events = new AbortController();
   private readonly keys = new Set<string>();
   private readonly reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  private readonly flame = new T.PointLight(0xff7124, 20, 8);
+  private readonly flame: T.PointLight;
   private readonly lamp = new T.PointLight(0xffb152, 1.12, 2.4);
-  private readonly dust: T.Points;
-  private readonly ray = new T.Raycaster();
   private readonly occluders: T.Object3D[] = [];
+  private readonly shoulder = new ShoulderCamera(this.occluders);
+  private readonly motion = new T.Vector3();
   private readonly deviceBounds = new Map<string, T.Vector3[]>();
-  private yaw = 0.38;
-  private pitch = -0.134;
-  private length = 1.58;
+  private yaw = LAST_LIGHT_ARRIVAL_YAW;
+  private pitch = 0.042;
+  private length = shoulderDistance;
   private dragging = false;
   private active = false;
-  private distance = 1.58;
+  private transition?: {
+    eye: T.Vector3;
+    rotation: T.Quaternion;
+    fov: number;
+    age: number;
+    duration: number;
+  };
+  private readonly standing = new T.Vector3();
+  private readonly bench = new T.Vector3();
+  private seatProgress = 0;
   private sit = 0;
   private target: ChamberDevice | null = null;
   private screenX = 0;
   private initialized = false;
-  private heading = this.yaw + Math.PI;
   private previous = v(0, 0, 0);
   private disposed = false;
   equipped = false;
 
   constructor(private scene: Phaser.Scene) {
     const { world, renderer } = this;
-    renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.07;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = T.PCFShadowMap;
-    world.fog = new T.FogExp2(0x405e66, 0.031);
-    world.add(new T.HemisphereLight(0xc1ebff, 0x574139, 1.32));
-    const sun = new T.DirectionalLight(0xffce91, 3.7);
-    sun.position.set(-6, 10, -12);
-    sun.target.position.set(4, 0, 0);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -15, right: 15, bottom: -14, top: 14, near: 0.1, far: 44 });
-    sun.shadow.normalBias = 0.018;
-    sun.shadow.bias = -0.00015;
-    sun.shadow.radius = 3;
-    world.add(sun, sun.target, this.flame, this.lamp);
-    const rim = new T.DirectionalLight(0x81dbff, 1.78);
-    rim.position.set(7, 4, -3);
-    world.add(rim);
-    this.flame.position.set(5.65, 1.23, 3.83);
-    const add = (x: number, y: number, z: number, c: number, p: number) => {
-      const l = new T.PointLight(c, p, 7);
-      l.position.set(x, y, z);
-      world.add(l);
-    };
-    add(11.24, 2, 2.53, 0xff8434, 24);
-    add(1.44, 1.23, 4.98, 0x40e8ff, 8);
-    add(6.24, 4, -4.14, 0xffa141, 11);
-    add(-2, 1.36, -2.91, 0xff8a31, 11);
-    const rnd = seed(417),
-      geo = new T.BufferGeometry();
-    geo.setAttribute(
-      'position',
-      new T.Float32BufferAttribute(
-        Array.from({ length: 3700 }, () => [(rnd() - 0.31) * 28, rnd() * 9 - 0.3, (rnd() - 0.5) * 23]).flat(),
-        3,
-      ),
-    );
-    this.dust = new T.Points(
-      geo,
-      new T.PointsMaterial({
-        color: 0xffcf81,
-        transparent: true,
-        opacity: 0.68,
-        size: 0.013,
-        depthWrite: false,
-        blending: T.AdditiveBlending,
-      }),
-    );
-    world.add(this.dust);
-    this.occluders.push(this.house.floor);
+    this.flame = tideLighting(world, renderer);
+    world.add(this.lamp);
+    this.occluders.push(...this.house.occluders);
     for (const [id, g] of this.house.devices) {
       g.updateWorldMatrix(true, true);
       const bounds = new T.Box3().setFromObject(g.children[0]!);
@@ -233,56 +194,88 @@ export class Haven {
     else this.dragging = false;
     return this.yaw;
   }
-  focus(key: ChamberDevice | null, screenX = 320) {
+  focus(key: ChamberDevice | null, screenX = 320, immediate = false) {
+    if (key !== this.target) {
+      if (key) this.shoulder.park();
+      // Capture the visible shot, including a partly completed transition.
+      // Return exactly when the scene releases its 180 ms input gate.
+      this.transition = immediate || !this.initialized ? undefined : {
+        eye: this.camera.position.clone(),
+        rotation: this.camera.quaternion.clone(),
+        fov: this.camera.fov,
+        age: 0,
+        duration: key ? 0.25 : 0.18,
+      };
+    }
     this.target = key;
     this.screenX = screenX;
   }
-  private aim(dt: number) {
+  private aim(dt: number, gait: KeeperGait) {
     const { camera, actor, target } = this;
     const p = actor.root.position;
-    const heading = angular(this.yaw, REST_YAW + Math.PI + 0.82, this.sit);
-    const pitch = this.pitch * (1 - this.sit) - 0.23 * this.sit;
-    const from = p.clone();
-    from.y += 1.51 - 0.39 * this.sit;
-    let eye = from.clone(),
-      rotation = new T.Quaternion();
+    let eye: T.Vector3;
+    let rotation: T.Quaternion;
+    let fov = shoulderFov;
     if (target && target !== 'rift') {
       const station = LAST_LIGHT_STATIONS.find((s) => s.key === target)!;
       const aim = this.house.devices.get(target)!.position.clone();
       aim.y += centerHeight[target];
-      const a =
-        target === 'storage' ? -1.21 : Math.atan2(station.approach[0]! - aim.x, station.approach[2]! - aim.z);
-      const dist = target === 'core' ? 8.2 : target === 'storage' ? 4.1 : 4.12;
+      const a = Math.atan2(station.approach[0]! - aim.x, station.approach[2]! - aim.z);
+      const dist =
+        target === 'core'
+          ? 8.2
+          : target === 'storage'
+            ? 5.45
+            : target === 'purifier'
+              ? 6.45
+              : target === 'growth'
+                ? 5.55
+                : 4.12;
       eye = aim.clone().addScaledVector(back(a), dist);
       eye.y += 0.66;
-      const side = ((480 - this.screenX) / 320) * Math.tan(T.MathUtils.degToRad(camera.fov * 0.5)) * dist;
+      const side = ((480 - this.screenX) / 320) * Math.tan(T.MathUtils.degToRad(fov * 0.5)) * dist;
       eye.addScaledVector(right(a), side);
-      rotation.setFromEuler(new T.Euler(-Math.atan(0.66 / dist), a, 0, 'YXZ'));
+      rotation = new T.Quaternion().setFromEuler(new T.Euler(-Math.atan(0.66 / dist), a, 0, 'YXZ'));
     } else if (target === 'rift') {
       const a = 0.72;
       eye = p.clone().addScaledVector(back(a), 2.13).addScaledVector(right(a), 1.095);
       eye.y += 1.48;
-      rotation.setFromEuler(new T.Euler(-0.202, a, 0, 'YXZ'));
+      rotation = new T.Quaternion().setFromEuler(new T.Euler(-0.202, a, 0, 'YXZ'));
     } else {
-      this.distance = damp(this.distance, this.length, 10, dt);
-      const reach = this.distance + this.sit * 0.94;
-      const offset = back(heading)
-        .multiplyScalar(reach * Math.cos(pitch))
-        .addScaledVector(right(heading), 0.34 * reach);
-      offset.y = -reach * Math.sin(pitch) + 0.065;
-      const length = offset.length();
-      this.ray.set(from, offset.normalize());
-      this.ray.far = length + 0.13;
-      const hit = this.ray.intersectObjects(this.occluders, true)[0];
-      const actual = hit ? Math.max(0.16, hit.distance - 0.14) : length;
-      eye.addScaledVector(offset, actual);
-      rotation.setFromEuler(new T.Euler(pitch, heading, 0, 'YXZ'));
+      this.shoulder.update(dt, {
+        position: p,
+        motion: this.motion,
+        gait,
+        yaw: this.yaw,
+        pitch: this.pitch,
+        zoom: this.length,
+        seated: this.sit,
+        reduced: this.reduce.matches,
+      });
+      eye = this.shoulder.eye;
+      rotation = this.shoulder.rotation;
+      fov = this.shoulder.fov;
     }
-    const k = this.initialized ? 1 - Math.exp(-dt * (target ? 17 : 25)) : 1;
-    camera.position.lerp(eye, k);
-    camera.quaternion.slerp(rotation, k);
+    const shot = this.transition;
+    if (shot) {
+      shot.age += dt;
+      const k = T.MathUtils.smoothstep(shot.age, 0, shot.duration);
+      camera.position.lerpVectors(shot.eye, eye, k);
+      camera.quaternion.slerpQuaternions(shot.rotation, rotation, k);
+      fov = T.MathUtils.lerp(shot.fov, fov, k);
+      if (k === 1) this.transition = undefined;
+    } else {
+      camera.position.copy(eye);
+      camera.quaternion.copy(rotation);
+    }
+    if (Math.abs(camera.fov - fov) > 0.0001) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
     camera.updateMatrixWorld();
-    actor.root.visible = (!target || target === 'rift') && camera.position.distanceTo(from) > 0.57;
+    actor.root.visible = target ? target === 'rift' : this.shoulder.visible;
+    if (shot && actor.root.visible && Math.hypot(camera.position.x - p.x, camera.position.z - p.z) < 0.54)
+      actor.root.visible = false;
     this.initialized = true;
   }
   update(_time: number, ms: number, state: LastLightState) {
@@ -291,31 +284,36 @@ export class Haven {
     const t = this.clock.value;
     this.city();
     this.house.update(state, dt);
-    this.flame.intensity = 19 + 2.6 * Math.sin(t * 9) + 1.8 * Math.cos(t * 16);
-    this.dust.position.set(Math.sin(t * 0.37), 0.41 * Math.sin(t * 0.76), Math.cos(t * 0.3));
+    this.flame.intensity = firelight(t);
     const p = this.actor.root.position,
       dest = state.worldPlayer;
-    const travel =
-      this.initialized && state.walking && !state.resting
-        ? Math.hypot(dest.x - this.previous.x, dest.z - this.previous.z)
-        : 0;
+    if (this.initialized && state.walking && !state.resting) this.motion.copy(dest).sub(this.previous);
+    else this.motion.set(0, 0, 0);
+    const travel = Math.hypot(this.motion.x, this.motion.z);
     this.previous.copy(dest);
-    this.sit = damp(this.sit, Number(state.resting), 8, dt);
-    if (!this.initialized || (!state.resting && this.sit < 0.025)) p.copy(dest);
-    else p.lerp(this.previous, 1 - Math.exp(-dt * 10));
-    if (state.walking || state.resting) this.heading = state.facingYaw;
-    this.actor.root.rotation.y = angular(
-      this.actor.root.rotation.y,
-      this.target === 'rift' ? 0.87 : this.heading,
-      this.initialized ? 1 - Math.exp(-dt * 15) : 1,
-    );
-    this.actor.pose(t, dt, travel, this.sit);
+    // The bench marker can be metres from the player's legal standing spot.
+    // Ease the visual root and orbit along the same curve, never feed the
+    // transfer into the walking distance or move the physical player.
+    (state.resting ? this.bench : this.standing).copy(dest);
+    this.seatProgress = this.initialized
+      ? T.MathUtils.clamp(this.seatProgress + (state.resting ? dt / 0.5 : -dt / 0.35), 0, 1)
+      : Number(state.resting);
+    this.sit = T.MathUtils.smoothstep(this.seatProgress, 0, 1);
+    p.lerpVectors(this.standing, this.bench, this.sit);
+    const yaw = this.actor.root.rotation.y;
+    const targetYaw = this.target === 'rift' ? 0.87 : state.facingYaw;
+    const turn = angular(yaw, targetYaw, 1) - yaw;
+    this.actor.root.rotation.y = this.initialized
+      ? yaw + T.MathUtils.clamp(turn * (1 - Math.exp(-dt * 14)), -6 * dt, 6 * dt)
+      : targetYaw;
+    const gait = this.actor.pose(t, dt, travel, this.sit);
     this.house.devices.get('rift')!.visible = this.target !== 'rift';
     this.actor.tool.visible = this.equipped;
     this.actor.setAssimilation(gameState.getAssimilation());
     this.actor.wick.getWorldPosition(this.lamp.position);
-    this.aim(dt);
+    this.aim(dt, gait);
     this.film.render(this.world, this.camera);
+    return gait.landed;
   }
   private project(p: T.Vector3) {
     p.project(this.camera);
@@ -382,7 +380,7 @@ export class Haven {
     this.scene.game.canvas.style.position = this.previousPosition;
     delete this.scene.game.canvas.dataset.lastLightRenderer;
     this.world.traverse((o) => {
-      if (o instanceof T.Mesh || o instanceof T.Points) {
+      if (o instanceof T.Mesh || o instanceof T.Points || o instanceof T.LineSegments) {
         o.geometry.dispose();
         o.material.dispose();
         if (o instanceof T.InstancedMesh) o.dispose();

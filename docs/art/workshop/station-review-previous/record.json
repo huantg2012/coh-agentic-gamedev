@@ -1,0 +1,19 @@
+{
+  "legacy": true,
+  "model": "station",
+  "stage": "review",
+  "title": "前版泵站 · 守灯人 V3 实机",
+  "note": "重建前的同一位守灯人和旧场景。画面取自 COH-E339 的正式入口记录，旧泵站模型源码保留在 Git e7f90ee2。",
+  "files": [
+    {
+      "file": "haven.png",
+      "name": "原抵达镜头"
+    },
+    {
+      "file": "rest.png",
+      "name": "原炉边坐姿"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T00:56:16.759Z"
+}

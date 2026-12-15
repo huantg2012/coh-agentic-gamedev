@@ -2171,6 +2171,7 @@
     "work": "active",
     "entryPoints": [
       "三档晶化林床 → 观察地表、空洞、鲸肋根系与林外水渠。",
+      "正式三档出发 → 晶化林床 → growForest 和空洞回流。",
       "正式新世界 Rift 地表；研究页可定向查看",
       "DEC-206当前代表：DEV r100-gym.html?world=cinder-ridge&grade=medium&seed=20261011 使用正式worker/RiftScene与隔离内存存档；新出发池也消费相同作者数据。旧独立rift-spatial-prototype不读取本批CSV。",
       "DEC-212：DEV native-construction.html?sample=split-rib-causeway（另有gel-rafts/ash-strata），三图固定medium/20261012；真实材质与同构型剪影切换，仅几何打磨入口，无内容/撤离/存档。",
@@ -3045,19 +3046,51 @@
         "role": "test"
       },
       {
+        "path": "src/systems/crystal/nacre.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/cloud-break.ts",
+        "role": "code"
+      },
+      {
         "path": "tools/crystal/check.ts",
         "role": "test"
+      },
+      {
+        "path": "tools/crystal/route.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/journey-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/grove/random.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/grove/defeat.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/grove/walk-exit.jpg",
+        "role": "art"
       },
       {
         "path": "docs/qa/crystal-first-person.md",
         "role": "doc"
       },
       {
-        "path": "src/systems/crystal/inlay.ts",
-        "role": "code"
+        "path": "docs/architecture.md",
+        "role": "doc"
       },
       {
-        "path": "src/systems/crystal/nacre.ts",
+        "path": "docs/art-direction.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/crystal/inlay.ts",
         "role": "code"
       },
       {
@@ -3070,10 +3103,6 @@
       },
       {
         "path": "tools/crystal/grade-walk.mjs",
-        "role": "test"
-      },
-      {
-        "path": "tools/crystal/route.mjs",
         "role": "test"
       },
       {
@@ -3159,6 +3188,7 @@
       "COH-E317",
       "COH-E319",
       "COH-E328",
+      "COH-E347",
       "COH-E349"
     ],
     "unknowns": [

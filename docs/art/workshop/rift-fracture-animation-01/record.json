@@ -1,0 +1,26 @@
+{
+  "model": "fracture",
+  "stage": "animation",
+  "title": "破碎晶簇 · 运转动画",
+  "note": "裂开的矿片保留原有物种的晶色。死亡事件触发解体、落地、回弹和最终消退。分时取样来自陈列室的运行模型，可切到当前模型播放。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "破碎晶簇 · 运转动画"
+    },
+    {
+      "file": "model-shards-130.jpg",
+      "name": "落地试演 · 130 ms"
+    },
+    {
+      "file": "model-shards-1100.jpg",
+      "name": "落地试演 · 1100 ms"
+    },
+    {
+      "file": "model-shards-4500.jpg",
+      "name": "落地试演 · 4500 ms"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:28:53.306Z"
+}

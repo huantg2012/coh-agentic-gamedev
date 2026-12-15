@@ -1,0 +1,22 @@
+{
+  "model": "station",
+  "stage": "architecture",
+  "title": "铸铁拱、双闸与东侧工坊",
+  "note": "建筑层隐藏装置、海面和人物。查看承重石墩与通透铁拱、石阶下的工棚、东侧屋架及残存的玻璃拱顶。",
+  "files": [
+    {
+      "file": "hall-shell.png",
+      "name": "南面 · 北闸及高廊"
+    },
+    {
+      "file": "plan-shell.png",
+      "name": "斜俯视 · 承重体量"
+    },
+    {
+      "file": "east-shell.png",
+      "name": "东侧 · 拱券与肋架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T01:18:13.481Z"
+}

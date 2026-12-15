@@ -312,11 +312,11 @@ export async function workshop() {
     if (index) q.set('item', String(index));
     if (live) q.set('view', 'live');
     history.replaceState(null, '', '?' + q);
-    anchor('explore').hidden = model.id !== 'grove';
+    anchor('explore').hidden = !['station', 'grove'].includes(model.id);
     anchor('explore').href =
       '?' +
       new URLSearchParams({
-        study: 'grove',
+        study: model.id === 'grove' ? 'grove' : 'tide',
         stage: stages[step]![0],
         return: q.toString(),
       });
@@ -394,7 +394,10 @@ export async function workshop() {
           : '归档产出';
     get('ledger').scrollTop = 0;
     if (row) {
-      const referenceOnly = (r: Revision) => shared(r) || (r.legacy && /^(grove|rift)-/.test(r.id));
+      // The pre-rebuild station is reference material. Count pump-house revisions
+      // consistently with the other nine stages, even when a reference is present.
+      const referenceOnly = (r: Revision) =>
+        shared(r) || (r.legacy && (model.id === 'station' || /^(grove|rift)-/.test(r.id)));
       const total = history.filter((r) => !referenceOnly(r)).length;
       get('versions').textContent =
         total +
@@ -493,13 +496,15 @@ export async function workshop() {
     const item = reference?.index ?? index;
     const file = live ? undefined : source?.files[item];
     const label =
-      live && model.id === 'keeper'
-        ? '当前模型 · 程序动作采样'
-        : live && !row
-          ? '当前模型 · 仅供参考'
-          : !live && reference
-            ? '素模参考 · ' + reference.row.title
-            : '';
+      live && model.id === 'keeper' && model.source.endsWith('.glb')
+        ? '当前模型 · 泵站正式版'
+        : live && (model.id === 'keeper-legacy' || model.id === 'keeper')
+          ? '备用模型 · 程序动作采样'
+          : live && !row
+            ? '当前模型 · 仅供参考'
+            : !live && reference
+              ? '素模参考 · ' + reference.row.title
+              : '';
     get('source-label').textContent = label;
     get('source-label').hidden = !label;
     const image = file && !/\.glb$/i.test(file.file);

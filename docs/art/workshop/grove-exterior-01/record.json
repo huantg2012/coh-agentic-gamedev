@@ -1,0 +1,22 @@
+{
+  "model": "grove",
+  "stage": "exterior",
+  "title": "天光被吞掉的地方",
+  "note": "晶肋从黑色林缘向内卷，三层矿化远岸在雾里断开。极远处的裂光随云层开合，靠近边界时，晶尘收窄视距。",
+  "files": [
+    {
+      "file": "air-sky.jpg",
+      "name": "云隙与悬枝"
+    },
+    {
+      "file": "full-edge.jpg",
+      "name": "林缘逆光"
+    },
+    {
+      "file": "left.png",
+      "name": "持灯者的侧视野"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:28:53.334Z"
+}

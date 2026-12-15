@@ -1,0 +1,34 @@
+{
+  "model": "station",
+  "stage": "districts",
+  "title": "守灯人的日常",
+  "note": "货秤还在用。温室外壳开了缝，东廊窗户封了大半。长椅的一头搭着旧布，针线和杯子就在手边。",
+  "files": [
+    {
+      "file": "east.png",
+      "name": "封窗与储藏工坊"
+    },
+    {
+      "file": "west.png",
+      "name": "西岸双罐与旧货秤"
+    },
+    {
+      "file": "hearth.png",
+      "name": "长椅与火盆"
+    },
+    {
+      "file": "tower.png",
+      "name": "核心的铁箍和电光"
+    },
+    {
+      "file": "garden.png",
+      "name": "培养藏与裂玻璃"
+    },
+    {
+      "file": "rift.png",
+      "name": "从地坪渗出的异光"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T02:08:27.167Z"
+}

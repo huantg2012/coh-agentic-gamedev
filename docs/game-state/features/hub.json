@@ -3,12 +3,12 @@
     "id": "COH-F026",
     "title": "净化点步行与六处交互",
     "domain": "progression",
-    "summary": "净化点的守灯人在真实起停、转向、休息和等待时调度七段动作。 正式净化点使用实时越肩相机。主层与二层由西坡相连，按相机水平朝向移动。六站和炉边沿用脚圆支撑、同层 1.4 米操作边与 0.16 米目标滞回。提示与 E 采用同一目标。",
+    "summary": "净化点从守灯人右肩后方入场。镜头随起坐、走跑和东廊坡面平滑调整。净化点默认慢走，按住 Shift 跑步，松开回到慢走。起停渐变，折返换脚。休息和等待沿用原动作。 潮钟泵堂通过东廊斜阶连接两层，按相机水平朝向移动。检修盖处分路至西侧净化和供奉、东侧核心及炉边裂口。上层为储藏和蜕变，温室按圆形底座前半弧计算距离。六站和长椅共用同层 1.4 米操作范围与 0.16 米目标滞回。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
       "主菜单新游戏/继续/归来→PurificationScene；主层核心/净化器/供奉/裂隙，上层储藏/蜕变，靠近后 E 操作。",
-      "按住鼠标左键拖动或用方向键环视，滚轮调节距离。WASD 移动。炉边按 E 坐下或起身。",
+      "按住鼠标左键拖动或用方向键环视，滚轮调节距离。WASD 慢走，按住 Shift 跑步。炉边按 E 坐下或起身。",
       "历史艺术样景 docs/art/demos/purification-last-light/index.html 与方案对照页保留为制作参照；正式入口为项目根 index.html。",
       "限定DEV验收：docs/qa/interactive/last-light-interaction-review.html；真实生产场景，页内Map存档，六站合法脚点按钮与WASD/E/Esc；不是正式存档入口。",
       "只读区域查看器：docs/qa/interactive/last-light-interaction-regions.html；从正式判定采样的七处脚底资格叠图与设计意图，不是游戏入口或存档会话。"
@@ -637,6 +637,90 @@
         "role": "code"
       },
       {
+        "path": "data/tide-house.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/tide-house-floors.csv",
+        "role": "data"
+      },
+      {
+        "path": "tools/haven/layout.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/tide-layout.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-keeper-haven.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-game-display.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/haven/drowned-city.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/forge.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-device-metal.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-device-upper.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-devices.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-gallery.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-gate.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-hearth.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-masonry.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-sky.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-waterfall.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/architecture.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/haven/tide-weather.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/haven/check-machinery.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/haven/optics.ts",
+        "role": "code"
+      },
+      {
         "path": "src/scenes/boot-scene.ts",
         "role": "code"
       },
@@ -667,6 +751,14 @@
       {
         "path": "docs/qa/crystal-first-person.md",
         "role": "doc"
+      },
+      {
+        "path": "src/systems/haven/keeper-pace.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/shoulder-camera.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -731,10 +823,15 @@
       "COH-E105",
       "COH-E106",
       "COH-E320",
+      "COH-E340",
+      "COH-E342",
       "COH-E360",
-      "COH-E361"
+      "COH-E361",
+      "COH-E362",
+      "COH-E363"
     ],
     "unknowns": [
+      "2026-12-13 潮钟泵堂已完成本机限定路线和交互验证，跨设备性能与视觉仍待评审。历史证据保留原适用范围。",
       "2026-12-12 旧泵站已接入正式入口。六站测试使用合法脚点，跨设备性能和观感待验。以下早期证据仅适用于对应历史版本。",
       "2026-09-30旧判定已确认净化器原approach及圆角E、裂口E进正式备行的受控实机链，不自动覆盖本次裂隙全周范围；新范围、坐下和其余站点、从出生完整自然往返等证据由本轮QA限定，不能把作者定位按钮当通路人审。整体美术待人审，I28维持挂起。",
       "历史截至2026-09-28的覆盖限制：2026-09-28人物专项已完成自动检查与正式Renderer走停/四斜向/坡面限定复核；正式根页只验证继续存档及W/A短移停下，不含完整六站、坐下UI、场景重入或Rift全链。动作自然度与整体美术仍待用户复看。",

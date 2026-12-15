@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { runGait, runWeight, slowGait } from './keeper-pace';
 import {
   type Foundry,
   type XYZ,
@@ -404,6 +405,7 @@ export function keeper(scene: T.Scene, f: Foundry) {
   f.glow(lantern, 0, -0.197, 0, 0.82);
   const { tool, infection, setAssimilation } = packIndicators(pack, f, 'satchel');
   let phase = 0,
+    running = 0,
     stride = 0;
   return {
     root,
@@ -416,16 +418,22 @@ export function keeper(scene: T.Scene, f: Foundry) {
       // The older coat uses rigid thigh/shin pairs; the boot is welded to
       // the shin. Measure the front and back of that sole after the toe roll.
       const { smoothstep, damp, lerp } = T.MathUtils;
-      stride = damp(stride, Math.min(1, travel / Math.max(0.001, dt * 1.45)), 15, dt);
-      phase = (phase + (travel * tau) / 1.49) % tau;
+      const speed = travel / Math.max(0.001, dt);
+      stride = damp(stride, Math.min(1, speed), 15, dt);
+      running = runWeight(speed, running, dt);
+      const cycle = lerp(slowGait.cycle, runGait.cycle, running);
+      const next = phase + (travel * tau) / cycle;
+      const landed = Math.floor(next / Math.PI) !== Math.floor(phase / Math.PI);
+      phase = next % tau;
       const gait = stride * (1 - sit);
+      const run = running * gait;
       const step = cos(phase) * gait;
       const transfer = sin(phase - 0.29) * gait;
       const breath = sin(time * 1.87 + 0.16 * sin(time * 0.89));
       const glance = sin(time * 0.77) * (1 - gait);
       const lean = Math.sin(sit * Math.PI);
       const look = (1 - stride) * (1 - sit) * smoothstep(sin(time * 0.66 - 1.45), 0.4, 0.95);
-      const pitch = 0.058 + 0.026 * breath + gait * 0.12 + 0.126 * sit + 0.285 * lean;
+      const pitch = 0.058 + 0.026 * breath + gait * 0.1 + 0.18 * run + 0.126 * sit + 0.285 * lean;
       chest.rotation.set(pitch, -step * 0.184 + 0.063 * glance, 0.063 * transfer);
       chest.position.x = 0.045 * transfer - 0.021 * look;
       chest.position.y = 0.927 - 0.422 * sit + 0.008 * breath - 0.049 * step * step - 0.036 * lean;
@@ -439,15 +447,16 @@ export function keeper(scene: T.Scene, f: Foundry) {
       for (let i = 0; i < 2; i++) {
         const s = i ? 1 : -1;
         const u = (phase / tau + (i ? 0 : 0.5)) % 1;
-        const flight = smoothstep(u, 0.56, 1);
-        const forward = (0.28 - u + flight) * 1.49 * gait;
-        const lift = (u <= 0.56 ? 0 : sin((Math.PI * (u - 0.56)) / 0.44) ** 2) * gait;
-        const knee = lerp(0.156 + 0.71 * lift + 0.072 * gait, 1.299, sit);
+        const off = lerp(slowGait.toeOff, runGait.toeOff, running);
+        const flight = smoothstep(u, off, 1);
+        const forward = (off / 2 - u + flight) * cycle * gait;
+        const lift = (u <= off ? 0 : sin((Math.PI * (u - off)) / (1 - off)) ** 2) * gait;
+        const knee = lerp(0.156 + (0.71 + 0.48 * running) * lift + 0.072 * gait + 0.21 * run, 1.299, sit);
         const hip = lerp(-Math.asin(forward / 0.91) - 0.5 * knee + 0.031, -1.472, sit);
         const shin = hip + knee;
         const sole = 0.441 * cos(hip) + 0.014 * sin(hip) + 0.477 * cos(shin)
           + (sin(shin) > 0 ? 0.186 : -0.108) * sin(shin);
-        legs[i]!.position.y = sole + 0.134 * lift;
+        legs[i]!.position.y = sole + (0.134 + 0.12 * running) * lift;
         legs[i]!.rotation.x = hip;
         knees[i]!.rotation.x = knee;
         const guard = i ? look : 0.29 * lean;
@@ -456,13 +465,14 @@ export function keeper(scene: T.Scene, f: Foundry) {
           -s * 0.07 * guard,
           s * (0.149 + 0.033 * breath + 0.053 * gait + 0.108 * guard),
         );
-        elbows[i]!.rotation.x = -0.37 - 0.152 * s * transfer - 0.37 * sit - 0.61 * guard;
+        elbows[i]!.rotation.x = -0.37 - 0.152 * s * transfer - 0.37 * sit - 0.61 * guard - run * (i ? 0.38 : 0.85);
       }
       lantern.rotation.set(
         -pitch - arms[1]!.rotation.x - elbows[1]!.rotation.x + 0.207 * sin(phase - 0.7) * gait,
         0.089 * glance,
         -arms[1]!.rotation.z - 0.102 * transfer,
       );
+      return { phase: phase / tau, stride: gait, running, landed: landed && gait > 0.35 };
     },
   };
 }

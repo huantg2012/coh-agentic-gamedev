@@ -1,0 +1,26 @@
+{
+  "model": "station",
+  "stage": "routes",
+  "title": "炉边出发 · 穿过修补的石阶",
+  "note": "路线图记录移动系统采样的 828 个位置。人物脚底的碰撞范围直径为 44 厘米。另附正式游戏从炉边登阶、登上东廊和返回时的实拍。",
+  "files": [
+    {
+      "file": "route.png",
+      "name": "行走轨迹与碰撞范围"
+    },
+    {
+      "file": "ramp.jpg",
+      "name": "上行"
+    },
+    {
+      "file": "gallery.jpg",
+      "name": "登上东廊"
+    },
+    {
+      "file": "return.jpg",
+      "name": "回到长椅"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T02:08:27.165Z"
+}

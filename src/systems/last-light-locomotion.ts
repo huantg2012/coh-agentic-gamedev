@@ -1,10 +1,10 @@
 import type {Player} from '../entities/player';
 import {GAME_CONSTANTS} from '../config/constants';
-import {LAST_LIGHT_OCCLUSION_BASE64} from '../generated/last-light-layout';
+import {LAST_LIGHT_OCCLUSION_BASE64} from '../generated/tide-layout';
 import { LAST_LIGHT_INTERACTION_PROFILES, lastLightInteractionDistance, chooseLastLightInteraction, type LastLightInteractionKey } from './last-light-interaction';
 import {
  LAST_LIGHT_WALK,LAST_LIGHT_OBSTACLES,LAST_LIGHT_STATIONS,LAST_LIGHT_SPAWN,LAST_LIGHT_FOOT_RADIUS,
- LAST_LIGHT_CAMERA,LAST_LIGHT_BASIS,LAST_LIGHT_MAX_STEP_MS,LAST_LIGHT_WORLD_WALK_SPEED,
+ LAST_LIGHT_CAMERA,LAST_LIGHT_BASIS,LAST_LIGHT_ARRIVAL_YAW,LAST_LIGHT_MAX_STEP_MS,LAST_LIGHT_WORLD_WALK_SPEED,LAST_LIGHT_WORLD_RUN_SPEED,
  CHAMBER_GROUND_OFFSET_Y,
  projectLastLight,sampleLastLightSurface,worldPoint,
  type WorldPoint,type ChamberPoint,type ChamberDevice,type LastLightRoute,
@@ -22,13 +22,14 @@ function closest(p:{x:number;z:number},e:Edge):{x:number;z:number;distance:numbe
  const t=Math.max(0,Math.min(1,((p.x-e.ax)*e.dx+(p.z-e.az)*e.dz)/e.length2));
  const x=e.ax+e.dx*t,z=e.az+e.dz*t;return{x,z,distance:Math.hypot(p.x-x,p.z-z)};
 }
-const rampT=(x:number,z:number)=>((x-2)*1.5+(z+.5)*-3.5)/14.5;
 const rampTriangles=LAST_LIGHT_WALK.filter(t=>t.route==='west-ramp');
 const rampVertices=rampTriangles.flatMap(t=>t.points).filter((p,i,ps)=>ps.findIndex(q=>Math.hypot(p[0]!-q[0]!,p[2]!-q[2]!)<EPS)===i);
-const bottom=rampVertices.filter(p=>p[1]!<.1),top=rampVertices.filter(p=>p[1]!>2.6);
+const bottom=rampVertices.filter(p=>p[1]!<.1),top=rampVertices.filter(p=>p[1]!>.1);
 if(bottom.length!==2||top.length!==2)throw new Error('Last Light must have one full-width west ramp');
 const lowerPortal=edge(bottom[0]![0]!,bottom[0]![2]!,bottom[1]![0]!,bottom[1]![2]!);
 const upperPortal=edge(top[0]![0]!,top[0]![2]!,top[1]![0]!,top[1]![2]!);
+const run=edge((lowerPortal.ax+lowerPortal.bx)/2,(lowerPortal.az+lowerPortal.bz)/2,(upperPortal.ax+upperPortal.bx)/2,(upperPortal.az+upperPortal.bz)/2);
+const rampT=(x:number,z:number)=>((x-run.ax)*run.dx+(z-run.az)*run.dz)/run.length2;
 function ownSupport(route:LastLightRoute,x:number,z:number):boolean{
  if(!sampleLastLightSurface(route,x,z))return false;
  // The solid ramp occupies the main-floor volume; its ends, not its side,
@@ -52,9 +53,6 @@ const perimeterEdges=(route:LastLightRoute):Edge[]=>{
   cuts.sort((a,b)=>a-b);const length=Math.sqrt(e.length2),nx=-e.dz/length,nz=e.dx/length;
   for(let i=1;i<cuts.length;i++){const a=cuts[i-1]!,b=cuts[i]!;if(b-a<EPS)continue;const t=(a+b)/2,x=e.ax+e.dx*t,z=e.az+e.dz*t;
    if(ownSupport(route,x+nx*.00003,z+nz*.00003)===ownSupport(route,x-nx*.00003,z-nz*.00003))continue;
-   // The broken upper polygon slightly overlaps the ramp top. Its irregular
-   // edge inside that landing is a supported seam, not a collision wall.
-   if(route==='upper'&&rampT(x,z)>.90&&sampleLastLightSurface('west-ramp',x,z))continue;
    const portal=(route==='main'? [lowerPortal]:route==='upper'?[upperPortal]:[lowerPortal,upperPortal]).some(p=>closest({x,z},p).distance<1e-5);
    if(!portal)result.push(edge(e.ax+e.dx*a,e.az+e.dz*a,e.ax+e.dx*b,e.az+e.dz*b));
   }
@@ -90,7 +88,7 @@ export function canStandLastLight(p:WorldPoint,route:LastLightRoute):boolean{
 }
 export function createLastLightMovementState(p:WorldPoint=LAST_LIGHT_SPAWN,route:LastLightRoute='main'):LastLightMovementState{
  const surface=sampleLastLightSurface(route,p.x,p.z);if(!surface)throw new Error('Last Light spawn has no matching physical surface');
- const state={x:p.x,y:surface.height,z:p.z,route,facing:Math.atan2(9,-.4)};
+ const state={x:p.x,y:surface.height,z:p.z,route,facing:LAST_LIGHT_ARRIVAL_YAW+Math.PI};
  if(!canStandLastLight(state,route))throw new Error('Last Light spawn lacks full foot clearance');return state;
 }
 function candidate(state:LastLightMovementState,x:number,z:number):LastLightMovementState|null{
@@ -297,10 +295,68 @@ export class LastLightLocomotion{
   prepareSight();
   this.updateInteractions();
  }
- update(deltaMs:number,cameraYaw=0):void{
+ // Metres/second before player modifiers. Holding Shift at rest does not
+ // charge a burst; a running start also travels through walking speed.
+ private pace=0;
+ private bearing=0;
+ private pivot=0;
+ private brakeRate=0;
+ resetMomentum():void{
+  this.pace=this.pivot=this.brakeRate=0;
+ }
+ private advancePace(target:number,dt:number,reversing:boolean):number{
+  const before=this.pace;
+  const difference=target-before;
+  if(target>0||before===0)this.brakeRate=0;
+  if(difference===0)return before;
+  const gaitGap=LAST_LIGHT_WORLD_RUN_SPEED-LAST_LIGHT_WORLD_WALK_SPEED;
+  let rate:number;
+  if(target===0){
+   // Latch deceleration at release. Recomputing it from a falling speed
+   // every frame would leave a long tail of small sliding steps.
+   this.brakeRate=Math.max(this.brakeRate,LAST_LIGHT_WORLD_WALK_SPEED/.30,before/(reversing ? .22 : .36));
+   rate=this.brakeRate;
+  }else if(difference>0){
+   rate=target>LAST_LIGHT_WORLD_WALK_SPEED?gaitGap/.40:LAST_LIGHT_WORLD_WALK_SPEED/.25;
+  }else{
+   rate=gaitGap/.36;
+  }
+  // Integrate only the part of this frame spent accelerating. The rest
+  // travels at target speed even at low frame rates.
+  const ramp=Math.min(dt,Math.abs(difference)/rate);
+  this.pace=dt*rate>=Math.abs(difference)?target:before+Math.sign(difference)*ramp*rate;
+  return this.pace+(before-this.pace)*.5*ramp/dt;
+ }
+ update(deltaMs:number,cameraYaw=0,running=false):void{
   const input=this.player.getMovementInput();
-  const speed=LAST_LIGHT_WORLD_WALK_SPEED*this.player.getEffectiveSpeed()/GAME_CONSTANTS.PLAYER.SPEED;
-  stepLastLightMovement(this.state,input,deltaMs,speed,cameraYaw);
+  const modifier=this.player.getEffectiveSpeed()/GAME_CONSTANTS.PLAYER.SPEED;
+  const dt=Math.min(LAST_LIGHT_MAX_STEP_MS,Math.max(0,deltaMs))/1000;
+  const enabled=this.player.isMovementInputEnabled()&&modifier>0;
+  const amount=enabled?Math.min(1,Math.hypot(input.x,input.y)):0;
+  const desired=Math.atan2(input.x,input.y)+cameraYaw;
+  const delta=desired-this.bearing;
+  const reversing=amount>0 && this.pace>0 && Math.cos(delta)<-.45;
+  // Brake on the old bearing before planting for a reversal. A panel freeze
+  // cancels momentum immediately, even on the first frame after closing.
+  if(!enabled){
+   this.resetMomentum();
+  }else if(amount>0 && !reversing){
+   if(this.pace===0 && this.pivot===0){
+    const angle=desired-this.state.facing;
+    const arc=Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle)));
+    if(arc>1.65)this.pivot=(arc-1.05)/6;
+   }
+   this.bearing=desired;
+   this.state.facing=desired;
+  }else this.pivot=0;
+  const target=reversing||this.pivot>0?0:amount*(running?LAST_LIGHT_WORLD_RUN_SPEED:LAST_LIGHT_WORLD_WALK_SPEED);
+  this.pivot=Math.max(0,this.pivot-dt);
+  const speed=dt>0?this.advancePace(target,dt,reversing)*modifier:0;
+  if(speed>0){
+   const {x,z}=this.state;
+   stepLastLightMovement(this.state,{x:Math.sin(this.bearing),y:Math.cos(this.bearing)},deltaMs,speed,0);
+   if(Math.hypot(x-this.state.x,z-this.state.z)<EPS)this.pace=0;
+  }
   const feet=projectLastLight(this.state);this.player.applyConstrainedMovement(feet.x,feet.y-CHAMBER_GROUND_OFFSET_Y);
   this.updateInteractions();
  }

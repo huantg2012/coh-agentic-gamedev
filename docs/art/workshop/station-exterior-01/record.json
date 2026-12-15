@@ -1,0 +1,22 @@
+{
+  "model": "station",
+  "stage": "exterior",
+  "title": "暗日、沉城与外海",
+  "note": "拱门以外仍有完整海域。塔楼与断桥按距离隐入海雾，近岸由残轮、漂木与碎礁围合。打开“整关巡览”可绕看天际线。",
+  "files": [
+    {
+      "file": "sea-air.png",
+      "name": "西北天际线"
+    },
+    {
+      "file": "quay-air.png",
+      "name": "南侧残轮与碎礁"
+    },
+    {
+      "file": "quay.png",
+      "name": "从上层回望广场"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T01:18:13.483Z"
+}

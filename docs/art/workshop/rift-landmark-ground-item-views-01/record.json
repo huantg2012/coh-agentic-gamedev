@@ -1,0 +1,14 @@
+{
+  "model": "landmark/ground-item",
+  "stage": "views",
+  "title": "掉落物 · 三视图",
+  "note": "低矮的遗失物放在地面，暖色玻璃与包边分开受光。亮度随可见度衰减。三个视角共用模型基准轴，便于核对前后轮廓。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "掉落物 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:28:53.296Z"
+}

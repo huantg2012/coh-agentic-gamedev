@@ -1,0 +1,87 @@
+2026-12-13 · 守灯人 V3 · Blender 5.2.2 LTS
+rig.blend 52 bones, 1 meshes
+关节检查: 181 frames, floor -0.0002..0.0001 mm, max joint travel 729.81 mm, loop delta 0.00000 mm / 0 axis, 12.0s
+PASS 1 actions, 181 samples including end keys. Review any layer warnings separately.
+Tested meshes: {'glove.R': 1, 'glove.L': 1, 'skirt': 8, 'pouch': 16, 'legs': 6, 'torso': 2, 'cuffs': 4, 'sleeves': 2, 'cape': 1, 'tread': 36, 'lamp': 61, 'guard': 1, 'seat': 1}
+keeper.blend 62 bones, 577 meshes
+持灯待机: 157 frames, floor -0.0002..0.0001 mm, max joint travel 47.48 mm, loop delta 0.00000 mm / 0 axis, 9.8s
+行走: 37 frames, floor -0.0001..0.0002 mm, max joint travel 709.43 mm, loop delta 0.00000 mm / 0 axis, 3.2s
+  1.2 m stride: 36 intervals, peak tread slip 1.093 mm
+起步与收步: 103 frames, floor -0.0002..0.0001 mm, max joint travel 340.86 mm, loop delta 0.00000 mm / 0 axis, 7.5s
+原地转身: 109 frames, floor -0.0002..0.0002 mm, max joint travel 687.91 mm, loop delta 0.00000 mm / 0 axis, 6.7s
+坐下与起身: 151 frames, floor -0.0003..0.0001 mm, max joint travel 554.30 mm, loop delta 0.00000 mm / 0 axis, 11.4s
+举灯观察: 127 frames, floor -0.0001..0.0001 mm, max joint travel 760.11 mm, loop delta 0.00000 mm / 0 axis, 7.1s
+疲惫待机: 145 frames, floor -0.0002..0.0001 mm, max joint travel 55.42 mm, loop delta 0.00000 mm / 0 axis, 9.8s
+PASS 7 actions, 829 samples including end keys. Review any layer warnings separately.
+
+Khronos glTF Validator · 文件、三角面、顶点、错误、警告、提示类型
+rig 62196 31392 0 0 []
+clothes 94674 50757 0 0 []
+gear 139208 77430 0 0 []
+binding 139208 77430 0 0 []
+animation 139208 77430 0 0 []
+portable 139208 114410 0 0 [ 'UNUSED_MESH_TANGENT', 'UNUSED_OBJECT', 'IMAGE_NPOT_DIMENSIONS' ]
+
+Chrome · 开发服务
+keeper-review-01 { images: 8, models: 1, clips: 7, verdict: '待评审' }
+keeper-concept-03 { images: 1, models: 0, clips: 0, verdict: '已通过' }
+keeper-views-03 { images: 1, models: 0, clips: 0, verdict: '已通过' }
+keeper-body-01 { images: 3, models: 1, clips: 0, verdict: '待评审' }
+keeper-rig-01 { images: 1, models: 1, clips: 1, verdict: '待评审' }
+keeper-clothes-01 { images: 1, models: 1, clips: 0, verdict: '待评审' }
+keeper-gear-01 { images: 1, models: 1, clips: 0, verdict: '待评审' }
+keeper-binding-01 { images: 1, models: 1, clips: 3, verdict: '待评审' }
+keeper-animation-01 { images: 1, models: 1, clips: 7, verdict: '待评审' }
+keeper-surface-01 { images: 2, models: 1, clips: 7, verdict: '待评审' }
+COH-F048 守灯人工坊 10 步检查通过 http://127.0.0.1:3177/model-showroom.html?study=workshop&model=keeper
+Workshop OK: subject workflows, skeleton capture, motion controls, multi-clip GLB, links, images, reviews, version history, model isolation, return mode, local write guard.
+93 entries {
+  missing: [],
+  tested: 300,
+  samples: [ 16515, 14278, 14275, 14666, 14278, 14278 ]
+} errors []
+
+Chrome · 模拟移动和坐起，单位为毫米
+{
+  '18': {
+    minMM: -0.20582689160275613,
+    maxMM: 0.00013740662740957532,
+    restMM: 2.655015908924696
+  },
+  '30': {
+    minMM: -0.3445146915370678,
+    maxMM: 0.00012484295153214475,
+    restMM: 2.9346870323934127
+  },
+  '60': {
+    minMM: -0.47764075718736976,
+    maxMM: 0.00014658858127347685,
+    restMM: 3.067999703052493
+  },
+  tread: 1466,
+  flame: 1,
+  maxOffset: 8.822131680721835,
+  released: true
+}
+
+Vite · 构建及静态服务
+✓ built in 28.15s
+COH-F048 守灯人工坊 10 步检查通过 http://127.0.0.1:42881/model-showroom.html?study=workshop&model=keeper
+haven 1386746
+rest 1474254
+wide 1509442
+front 1181358
+step 1151314
+PASS title, persistence, both scenes and pause settings, resume from save
+
+SHA-256
+0d23b2501cc5ba9e537873628e4011decff29e17afdb5d8d3904fbfd8996d4f2  keeper-rig-01/rig.glb
+605f7c0d54543bcae063994bc5f5e00d51b405fc48c5b70cb5b7f2c5bbcea690  keeper-clothes-01/clothes.glb
+d9c7f42726f35945a10405259a1ed59e79460b02513cfec98ea7ab8fc8c90b8d  keeper-gear-01/gear.glb
+cd381a26e3048fe80b4679eb0b2cb195c303c0b390e3a4044060d98094289bb3  keeper-binding-01/binding.glb
+994217c14f12443d4ca2714193eaf1962a0faa5878b4e14104e826fb4bd96330  keeper-animation-01/animation.glb
+d72acef27fe7a7e6b9e06631a21fa61b75da78676957634e0eacded860f56aee  keeper-surface-01/surface.glb
+d72acef27fe7a7e6b9e06631a21fa61b75da78676957634e0eacded860f56aee  keeper-review-01/keeper.glb
+748b2597c6d43eddadc6cfe9d68540406ec1c2a97c564dfa92c144fb23b56a84  keeper-rig-01/rig.blend
+822b176f78df0cfd0c6c2943bcb5988153330bc6a89d09c268ed20319bee7c1e  keeper-review-01/keeper.blend
+e99f8248f4183872087ff8bd41dc36d79b7be682dd7cd6480e68264f29032ec7  keeper-review-01/keeper.mp4

@@ -12976,6 +12976,2226 @@
     ]
   },
   {
+    "id": "COH-E337",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树",
+    "result": "partial",
+    "scope": "守灯人 V3 工坊 10/10 留档。Blender 重新打开源文件，检查 52 骨骼关节测试 181 帧和穿戴版七段动作 829 帧。指定服装、手套与提灯组合未检出穿插，步态支撑点最大滑差为每帧 1.093 毫米。六种 GLB 的标准校验均无错误或警告。开发服务与构建后的静态页面均逐项通过图片、转台、骨架与回放检查。",
+    "limitations": "第 03～10 步待人审。只检查指定组合及采样帧，未穷尽所有动作混合。",
+    "sources": [
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/keeper-concept-03/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-views-03/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-body-01/keeper-fit.blend",
+        "role": "art"
+      },
+      {
+        "path": "src/dev/showroom/catalog.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/main.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/pixel-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/pixel-study.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-keeper.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/workshop/keeper-rig-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-rig-01/rig-check.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-rig-01/rig.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-rig-01/rig.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-clothes-01/clothes.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-clothes-01/coat.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-clothes-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-gear-01/gear.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-gear-01/kit.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-gear-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-binding-01/binding.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-binding-01/fit.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-binding-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-animation-01/animation.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-animation-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-animation-01/stride.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-surface-01/leather.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-surface-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-surface-01/study.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-surface-01/surface.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/actions.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/checks.txt",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/front.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/haven.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/hold.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/keeper.blend",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/keeper.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/keeper.mp4",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/keeper.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/pixel.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/rest.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/step.png",
+        "role": "art"
+      },
+      {
+        "path": "tools/keeper/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/keeper/accessories.py",
+        "role": "code"
+      },
+      {
+        "path": "tools/keeper/bake.py",
+        "role": "code"
+      },
+      {
+        "path": "tools/keeper/build.py",
+        "role": "code"
+      },
+      {
+        "path": "tools/keeper/check.py",
+        "role": "test"
+      },
+      {
+        "path": "tools/keeper/motion.py",
+        "role": "code"
+      },
+      {
+        "path": "tools/keeper/outfit.py",
+        "role": "code"
+      },
+      {
+        "path": "tools/keeper/patina.py",
+        "role": "code"
+      },
+      {
+        "path": "tools/keeper/plates.json",
+        "role": "code"
+      },
+      {
+        "path": "tools/keeper/plates.mjs",
+        "role": "code"
+      },
+      {
+        "path": "tools/keeper/portrait.py",
+        "role": "code"
+      },
+      {
+        "path": "tools/keeper/surface.py",
+        "role": "code"
+      },
+      {
+        "path": "tools/keeper/views.mjs",
+        "role": "code"
+      }
+    ]
+  },
+  {
+    "id": "COH-E338",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树",
+    "result": "partial",
+    "scope": "Chrome 独立环境从主菜单进入 keeper=v3 泵站，开发服务与静态构建均在 720p 检查肩后、旋转、行走、坐下与起身。普通入口复测主菜单、净化点和晶化林床、分辨率、暂停与读档。",
+    "limitations": "V3 只在指定试用入口载入。模拟帧率的鞋底接触测试不代表游戏帧率，未验证长时间运行、所有装备组合或终审观感。",
+    "sources": [
+      {
+        "path": "src/systems/haven/haven.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-playback.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-keeper-haven.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/keeper.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/checks.txt",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-game-display.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/haven.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/rest.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/step.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/keeper-review-01/front.png",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E339",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树",
+    "result": "pass",
+    "scope": "守灯人 V3 正式接入。开发及静态构建的普通入口通过新局、移动、坐起、继续与无效模型回退检查。陈列室 95 项共 306 次检视，工坊 10 步和当前模型七段动作检查通过。正式 GLB 与第 10 步归档及构建输出相同。",
+    "limitations": "限泵站第三人称。第一人称双手维持原方案，未验证全部装备组合、长期性能或动作美术终审。",
+    "sources": [
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "public/haven/keeper-v3.glb",
+        "role": "art"
+      },
+      {
+        "path": "src/scenes/boot-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-model.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-playback.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/haven.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-keeper-haven.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-game-display.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-v3/haven.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-v3/rest.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-v3/front.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-v3/resume.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-v3/fallback.png",
+        "role": "art"
+      },
+      {
+        "path": "src/dev/showroom/haven.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/pixel-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-workshop.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-showroom.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-keeper.mjs",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E340",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树",
+    "result": "pass",
+    "scope": "潮钟泵堂接入正式净化点。守灯人 V3 以鼠标、键盘连续上下石阶，操作六站后走回炉边。移动和交互各 10 组通过，另验 2,261 条梯道双向通行、17 次侧碰、圆形温室与裂口交互。构建包验证 V3、坐起、继续、模型回退、四档分辨率及经裂隙出击。",
+    "limitations": "独立 Chrome 档案。连续走访用开发服务读取脚点，不写入角色位置。面板打开与退出不涵盖全部资源结算、装备和长期性能。视觉待人审。",
+    "sources": [
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art-direction.md",
+        "role": "art"
+      },
+      {
+        "path": "docs/design-notes/purification-scene-art-plan.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/architecture.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/haven/drowned-city.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/forge.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/haven.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/station.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-device-metal.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-device-upper.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-devices.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-gallery.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-gate.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-hearth.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-masonry.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-sky.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-waterfall.ts",
+        "role": "code"
+      },
+      {
+        "path": "data/tide-house.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/tide-house-floors.csv",
+        "role": "data"
+      },
+      {
+        "path": "tools/haven/layout.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/tide-layout.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/last-light-layout.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/last-light-locomotion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/last-light-interaction.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/haven/motion.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/haven/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/last-light/check-interaction.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/last-light/check-movement.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-keeper-haven.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-game-display.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/arrival.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/core-panel.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/gallery.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/growth-panel.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/journey.txt",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/offering-panel.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/purifier-panel.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/ramp.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/release.png",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/return.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/rift-panel.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/storage-panel.jpg",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E341",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树",
+    "result": "pass",
+    "scope": "潮钟泵堂在建模工坊采用整关流程，静态构建逐项检查 10 步 43 个文件、旧场景对照、四层巡览及动态暂停。灰模与成品均可从出生点操控 V3 登上东廊。陈列室 93 项 300 次显示无空白或浏览器错误，既有工坊回归通过。",
+    "limitations": "巡览使用样例状态，完整交互见 COH-E340。原画和场景观感未获人审，旧版认可不转移。",
+    "sources": [
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/dev/showroom/haven.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/main.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/tide-blockout.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/tide-study.css",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/tide-study.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workflow.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.css",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.html",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/haven/plan.mjs",
+        "role": "code"
+      },
+      {
+        "path": "tools/haven/capture.mjs",
+        "role": "code"
+      },
+      {
+        "path": "tools/haven/check-workshop.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-showroom.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-workshop.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-01/east-full.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-01/east.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-01/gate-full.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-01/gate.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-01/hearth-full.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-01/hearth.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-architecture-01/east-shell.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-architecture-01/hall-shell.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-architecture-01/plan-shell.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-architecture-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-blockout-01/blockout.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-blockout-01/east-mass.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-blockout-01/plan-mass.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-blockout-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-blockout-01/walk-mass.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-concept-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-concept-01/tidehouse.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-01/east.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-01/garden.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-01/hearth.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-01/rift.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-01/tower.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-01/west.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-01/quay-air.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-01/quay.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-01/sea-air.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-layout-01/plan.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-layout-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/arrival.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/core-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/growth-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/hall.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/hearth.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/offering-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/plan.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/purifier-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/ramp.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/rift-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/storage-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/tide.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-previous/haven.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-previous/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-previous/rest.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-01/gallery.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-01/ramp.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-01/route.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-surface-01/bronze.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-surface-01/court.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-surface-01/purifier.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-surface-01/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-surface-01/storage.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/archive.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/mass.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house/overview.jpg",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E342",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树 · 潮钟泵堂第二版",
+    "result": "pass",
+    "scope": "正式净化点改用断拱、偏心排水机与受潮东廊。开发服务两次从主菜单实走，经长椅、续档和上下层访问六站并回到炉边。构建包验证守灯人 V3 与回退、四档画质、裂隙出击和继续。机械检查覆盖 3720 帧、五台装置反馈和裂隙底部。行走、交互及旁白检查通过。",
+    "limitations": "仅本机指定路线与状态。未覆盖付费操作、长期平衡或多机型性能。制作人要求修改初版氛围。本轮尚未视觉终审。",
+    "sources": [
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art-direction.md",
+        "role": "art"
+      },
+      {
+        "path": "docs/design-notes/purification-scene-art-plan.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/architecture.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/haven/drowned-city.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/forge.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/haven.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/station.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-device-metal.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-device-upper.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-devices.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-gallery.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-gate.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-hearth.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-masonry.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-sky.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-waterfall.ts",
+        "role": "code"
+      },
+      {
+        "path": "data/tide-house.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/tide-house-floors.csv",
+        "role": "data"
+      },
+      {
+        "path": "tools/haven/layout.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/tide-layout.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/last-light-layout.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/last-light-locomotion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/last-light-interaction.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/haven/motion.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/haven/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/last-light/check-interaction.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/last-light/check-movement.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-keeper-haven.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-game-display.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/haven/tide-weather.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/haven/check-machinery.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/haven/optics.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/specs/system-purification-impact.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-haven-narration.ts",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house-v2/checks.txt",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house-v2/journey.txt",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house-v2/release.png",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house-v2/repeat.txt",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house-v2/rest.png",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/arrival.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/compare.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/core-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/growth-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/hall.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/hearth.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/offering-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/plan.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/purifier-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/ramp.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/rift-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/storage-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-02/gallery.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-02/ramp.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-02/return.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-02/route.png",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E343",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树 · 潮钟泵堂第二版",
+    "result": "pass",
+    "scope": "构建包检查净化点十步各两版、重建前参考、初版评价和新版待评审状态。逐项打开新版 48 个文件。灰模与成品均操控 V3 登阶。分层、暂停和返回通过，陈列室 93 项共 300 次显示无空项或浏览器错误。",
+    "limitations": "工坊巡览使用样例状态，实机操作见 COH-E342。第一步的氛围稿取自实时三维场景。旧版反馈不转移给新版。",
+    "sources": [
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/dev/showroom/haven.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/main.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/tide-blockout.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/tide-study.css",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/tide-study.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workflow.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.css",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.html",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/haven/plan.mjs",
+        "role": "code"
+      },
+      {
+        "path": "tools/haven/capture.mjs",
+        "role": "code"
+      },
+      {
+        "path": "tools/haven/check-workshop.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-showroom.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/haven/tide-weather.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/art/workshop/station-review-01/review-fcab439e-bab9-4f20-b793-6b88e120de31.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-02/east-full.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-02/east.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-02/gate-full.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-02/gate.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-02/hearth-full.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-02/hearth.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-02/sea-air-late.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-animation-02/sea-air.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-architecture-02/east-shell.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-architecture-02/hall-shell.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-architecture-02/plan-shell.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-architecture-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-blockout-02/blockout.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-blockout-02/east-mass.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-blockout-02/plan-mass.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-blockout-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-blockout-02/walk-mass.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-concept-02/direction.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-concept-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-concept-02/walk.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-02/east.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-02/garden.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-02/hearth.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-02/rift.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-02/tower.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-districts-02/west.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-02/quay-air.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-02/quay.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-02/sea-air.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-02/tide.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-layout-02/plan.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-layout-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/arrival.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/compare.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/core-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/growth-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/hall.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/hearth.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/offering-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/plan.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/purifier-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/ramp.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/rift-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-review-02/storage-panel.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-02/gallery.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-02/ramp.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-02/return.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-routes-02/route.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-surface-02/bronze.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-surface-02/court.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-surface-02/purifier.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-surface-02/record.json",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-surface-02/storage.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house-v2/archive.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house-v2/checks.txt",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house-v2/full.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house-v2/mass.jpg",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/tide-house-v2/overview.jpg",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E344",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树 · 建模工坊搜索",
+    "result": "pass",
+    "scope": "隔离工坊验证快捷键、中文名称、多词筛选、输入法合成期间回车保护、鼠标和键盘选取、空结果、取消、版本保留和模型流程切换。开发服务实测 93 个模型的编号转大写后搜索均首项命中，长列表键盘滚动与点击外部取消通过。",
+    "limitations": "仅本机 Chrome。合成事件由测试模拟，未逐一测试系统输入法。",
+    "sources": [
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/dev/showroom/catalog.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.html",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.css",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-workshop.mjs",
+        "role": "test"
+      }
+    ]
+  },
+  {
+    "id": "COH-E345",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树 · 守灯人背具",
+    "result": "pass",
+    "scope": "同机位复现并修正工具与光带悬空。检查装备显隐、同化值 0/1/26/100、束箍接触、纹路贴合、坐下起身与转身行走。构建产物验证进场、继续、资源异常时回退与陈列室巡检。",
+    "limitations": "本机 Chrome。开发服务中用隔离页面设置装备和同化值，未验证自然积累。几何测量仅覆盖 V3 的采样动作，视觉待人评。",
+    "sources": [
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/haven/keeper-model.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/haven.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-keeper-pack.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-keeper-haven.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-showroom.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-pack/before.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-pack/compare.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-pack/fallback.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-pack/high.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-pack/seat.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-pack/side.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-pack/step.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/keeper-pack/unloaded.png",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E346",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树 · 逆海",
+    "result": "pass",
+    "scope": "重做净化点天海。越肩实拍、步行上楼、休息、六站面板和巡览暂停恢复。核对倒城与碎石共用天幕时间。生产构建两机位与开发版同时间复拍一致。工坊 10 步 50 份当期文件、陈列室 93 项 300 次采样、正式构建进入与读档回退。",
+    "limitations": "本机 Chrome，开发服务机位测试指定视角。没有跨机型性能或付费操作验证。天海氛围待人评。",
+    "sources": [
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art-direction.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/architecture.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/specs/system-purification-impact.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-03/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/haven/tide-sky.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/tide-skyline.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/tide-study.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/haven.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/qa/check-tide-sky.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/haven/check-workshop.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/haven/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-showroom.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-keeper-haven.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/undertow/checks.txt",
+        "role": "test"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-03/undertow.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-03/compare.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-03/walk.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-03/sky.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-03/upper.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/station-exterior-03/hall.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/undertow/release.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/undertow/reverse.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/undertow/sea-late.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/haven/undertow/sea.png",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E347",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树 · 失声潮林",
+    "result": "pass",
+    "scope": "晶化林床三档生成、冻结配方回放、视野和空洞涌动通过。四体共 2880 帧足端与全身检查，六种环境接触，装备与地标显隐，战斗碎片，低污染搜寻战斗撤离回泵堂。生产构建随机出发及种子 3 阵亡返回。",
+    "limitations": "Chrome 独立存储。战斗脚本在接战与接近出口前各定位一次。另测低污染 156 全程按键步行搜撤，未安排定点战斗。历史俯视档只验配方分流。氛围和动作待人审。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/architecture.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art-direction.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/crystal/forest.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/nacre.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/cloud-break.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/haze.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/absences.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/route.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/journey-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/surge-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/crystal/keeper-gear.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/equipment.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/fittings.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/tide-relics.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/check-props.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/crystal/actors.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/colonies.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/colony-shell.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/patina.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/fracture.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/export.py",
+        "role": "code"
+      },
+      {
+        "path": "public/crystal/remnants.glb",
+        "role": "art"
+      },
+      {
+        "path": "tools/crystal/check-feet.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/fauna-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/model-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/vision-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/grove/random.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/grove/defeat.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/crystal-first-person/grove/walk-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-01/full-hollow.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-01/full-hollow-late.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-01/contact.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/level.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/01-explore.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/02-search.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/03-found.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/04-encounter.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/05-strike.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/06-fracture.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/07-retreat.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/08-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/09-settled.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/10-return.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/before-level.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-01/route.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-01/full-walk.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-bearer-review-01/field.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-brume-review-01/field.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-choir-review-01/field.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-cinder-review-01/field.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-hound-review-01/field.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-loom-review-01/field.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-moss-review-01/field.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-resin-review-01/field.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-slick-review-01/field.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/rift-veil-review-01/field.jpg",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E348",
+    "kind": "runtime",
+    "date": "2026-12-13",
+    "revision": "2026-12-13 工作树 · 失声潮林",
+    "result": "pass",
+    "scope": "整关 10 步及 52 项单件，323 个阶段共 396 份产出。构建版逐件比对，实测当前模型、动画、两组 GLB、搜索、返回链接与 14 机位分层巡览。陈列室全库 96 项、309 次抽样。像素小样原图和像素版远近运镜通过。",
+    "limitations": "巡览为低污染种子 156，地标全显，不模拟交互与战斗。单件剪影与结构图从模型提取，未代替制作人评审。",
+    "sources": [
+      {
+        "path": "docs/qa/crystal-first-person.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/architecture.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art-direction.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/dev/showroom/forest.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/crystal.models.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/main.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/pixel-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/studio.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workshop.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/workflow.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/grove-study.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/crystal/plates.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/check-workshop.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/study-smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/crystal/route.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-01/full-hollow.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-01/full-hollow-late.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-animation-01/contact.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-01/shell-grove.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-01/shell-hollow.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-01/body.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-architecture-01/review.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-01/mass-walk.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-01/mass-hollow.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-01/mass-plan.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-blockout-01/remnants.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-concept-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-concept-01/concept.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-concept-01/fauna.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-concept-01/silhouettes.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-01/full-camp.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-01/full-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-01/full-keeper.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-01/full-beast.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-01/full-colony.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-01/full-colony2.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-01/full-volume.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-districts-01/live-remnants.glb",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-01/air-sky.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-01/full-edge.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-exterior-01/left.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-layout-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-layout-01/plan.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-layout-01/mass-plan.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/level.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/01-explore.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/02-search.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/03-found.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/04-encounter.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/05-strike.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/06-fracture.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/07-retreat.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/08-exit.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/09-settled.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/10-return.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-review-01/before-level.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-01/route.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-routes-01/full-walk.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-01/record.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-01/ground.png",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-01/full-grove.jpg",
+        "role": "art"
+      },
+      {
+        "path": "docs/art/workshop/grove-surface-01/color.png",
+        "role": "art"
+      }
+    ]
+  },
+  {
     "id": "COH-E349",
     "kind": "runtime",
     "date": "2026-12-13",
@@ -15083,6 +17303,64 @@
       {
         "path": "docs/qa/artifacts/crystal-first-person/live-20261214/player-hit.jpg",
         "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E362",
+    "kind": "runtime",
+    "date": "2026-12-15",
+    "revision": "2026-12-15 净化点守灯人 V3 双配速工作区",
+    "result": "pass",
+    "scope": "隔离开发服务的正式净化点，W、左 Shift、释放 Shift 和停止。基于碰撞后位移观察 1 和 2.8 米/秒及减速恢复。全身侧面取样观察慢走承重、跑步摆臂、腾空与落地。",
+    "limitations": "仅配速与姿态，临时跟拍镜头。未验音频、陈列室或完整游戏流程，观感待人审。",
+    "sources": [
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/scenes/purification-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/last-light-locomotion.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-playback.ts",
+        "role": "code"
+      },
+      {
+        "path": "public/haven/keeper-v3.glb",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E363",
+    "kind": "runtime",
+    "date": "2026-12-15",
+    "revision": "2026-12-15 净化点正式场景越肩跟拍工作区",
+    "result": "pass",
+    "scope": "隔离浏览器从主菜单进入净化点，正式机位记录炉边起坐、环视、走跑切换、转向、上楼、横移和停步。13 秒内人物始终可见。视野从 58° 放宽到 61° 后恢复。",
+    "limitations": "仅观察录像路线上的配速、姿态和镜头衔接。未实测下楼、近墙遮挡、设备切换或减少动态效果，观感待人审。",
+    "sources": [
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/haven/shoulder-camera.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/haven.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-pace.ts",
+        "role": "code"
       }
     ]
   }

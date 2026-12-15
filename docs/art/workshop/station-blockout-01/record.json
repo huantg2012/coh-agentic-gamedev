@@ -1,0 +1,26 @@
+{
+  "model": "station",
+  "stage": "blockout",
+  "title": "体量与通行尺度",
+  "note": "灰模沿用实际可走地面和装置底座。打开“整关巡览”，点击“从出生点步行”，可用守灯人试走。此阶段保留光滑坡面，成品覆盖 16 级踏步。",
+  "files": [
+    {
+      "file": "blockout.glb",
+      "name": "泵堂体量 · 可旋转.glb"
+    },
+    {
+      "file": "plan-mass.png",
+      "name": "灰模鸟瞰"
+    },
+    {
+      "file": "walk-mass.png",
+      "name": "肩后机位"
+    },
+    {
+      "file": "east-mass.png",
+      "name": "楼梯接缝"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T01:18:13.479Z"
+}

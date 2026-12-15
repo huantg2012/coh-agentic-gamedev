@@ -32,6 +32,23 @@ const characterStages = [
   ],
 ] as const;
 
+const levelStages = [
+  ['concept', '整关概念图', '从抵达视角确认暗日、断拱、泵机和炉边的主次关系。', '整关原画与构图推演'],
+  ['layout', '空间与分区', '沿泵井检修盖检查分路、楼层、装置朝向和海岸边界。', '标高与分区平面图'],
+  ['blockout', '可行走灰模', '在灰模中试走，核对人物尺度、通道宽度和远景视线。', '体量模型或灰模实拍'],
+  ['routes', '动线与碰撞', '核对上下层连接、裂口避让、装置前沿与返回路线。', '真实行走轨迹或碰撞图'],
+  [
+    'architecture',
+    '建筑与结构',
+    '检视断拱、闸墩、起重架和工坊屋面的承重关系。',
+    '建筑剖视、骨架模型或结构图',
+  ],
+  ['districts', '装置与陈设', '从走道辨认各个操作位置，检查器具、灯火和人物的尺度。', '功能分区与近景'],
+  ['exterior', '海域与远景', '绕场查看暗日、桥群、海面和废城的远近层次。', '环景或远景分层图'],
+  ['surface', '材质与光照', '对照潮湿石板、铜锈、玻璃和织物，查看逆光与室内亮度。', '光照与材质对照'],
+  ['animation', '机关与环境动态', '观察活塞、闸口泄水、倒悬桥下的逆流和风中的吊钩。', '运转过程或分时刻实拍'],
+  ['review', '整关验收', '以守灯人实机镜头走完一圈，检查遮挡、行走、交互和回程。', '实机画面与操作记录'],
+] as const;
 const groveStages = [
   ['concept', '整关概念图', '从持灯者视点检查弓形晶肋、天光和断纤晶结的主次。', '失声潮林原画与设计推演'],
   ['layout', '空间与分区', '查看本次出发的林缘、空洞、藏物与撤离地点。', '实机生成平面图'],
@@ -46,7 +63,7 @@ const groveStages = [
 ] as const;
 export const stages = [
   ...characterStages,
-  ...groveStages.filter(([key]) => !characterStages.some(([id]) => id === key)),
+  ...levelStages.filter(([key]) => !characterStages.some(([id]) => id === key)),
 ];
 
 type StageId = (typeof stages)[number][0];
@@ -193,6 +210,16 @@ function profile(subject: Subject): Profile {
 
 export function workflow(subject: Subject, records: Revision[], requested?: string | null) {
   if (subject.id === 'grove') return { name: '整关建模', sequence: [...groveStages] as Stage[] };
+  if (subject.id === 'station') {
+    const sequence: Stage[] = [...levelStages];
+    for (const stage of characterStages)
+      if (
+        !sequence.some(([id]) => stage[0] === id) &&
+        records.some((r) => r.model === 'station' && r.stage === stage[0])
+      )
+        sequence.push(stage);
+    return { name: '整关建模', sequence };
+  }
   const { name, omit, labels } = profile(subject);
   // Keep old links and archived stages accessible even after reclassifying a model.
   const archived = new Set(records.filter((r) => r.model === subject.id && !r.legacy).map((r) => r.stage));

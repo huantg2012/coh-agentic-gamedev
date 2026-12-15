@@ -1,0 +1,22 @@
+{
+  "model": "grove",
+  "stage": "animation",
+  "title": "涨落的空洞 · 反向回流",
+  "note": "空洞底部与视线高度保持原遮挡轮廓。比较同一机位相隔两秒的壳面、上部裂片与反卷碎屑。四种实体另附各六组足端采样，每组 120 帧。",
+  "files": [
+    {
+      "file": "full-hollow.jpg",
+      "name": "涌动 · 7.25 秒"
+    },
+    {
+      "file": "full-hollow-late.jpg",
+      "name": "涌动 · 9.25 秒"
+    },
+    {
+      "file": "contact.png",
+      "name": "负重与步态 · 2880 帧"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:28:53.338Z"
+}

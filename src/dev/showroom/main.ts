@@ -40,6 +40,10 @@ async function main() {
     const { groveStudy } = await import('./grove-study');
     return groveStudy();
   }
+  if (new URLSearchParams(location.search).get('study') === 'tide') {
+    const { tideStudy } = await import('./tide-study');
+    return tideStudy();
+  }
   if (new URLSearchParams(location.search).get('study') === 'workshop') {
     const { workshop } = await import('./workshop');
     return workshop();

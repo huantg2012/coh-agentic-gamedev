@@ -1,0 +1,26 @@
+{
+  "model": "grove",
+  "stage": "architecture",
+  "title": "从层岩长出的鲸肋",
+  "note": "横剖面沿主干的弯曲方向旋转，根板和鳍枝绕主轴分叉。林床内只在空洞上方与阻挡岩体高处生长大树。单件搜索「鲸肋晶树」「垂须」「断生晶簇」可看三视图。",
+  "files": [
+    {
+      "file": "shell-grove.jpg",
+      "name": "树冠与分叉"
+    },
+    {
+      "file": "shell-hollow.jpg",
+      "name": "根脚和空洞"
+    },
+    {
+      "file": "body.webp",
+      "name": "主干放样"
+    },
+    {
+      "file": "review.webp",
+      "name": "垂须分层"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:28:53.328Z"
+}

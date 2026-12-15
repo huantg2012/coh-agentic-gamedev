@@ -1,0 +1,14 @@
+{
+  "model": "landmark/ground-item",
+  "stage": "animation",
+  "title": "掉落物 · 运转动画",
+  "note": "低矮的遗失物放在地面，暖色玻璃与包边分开受光。亮度随可见度衰减。分时取样来自陈列室的运行模型，可切到当前模型播放。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "掉落物 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:28:53.297Z"
+}

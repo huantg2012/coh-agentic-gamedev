@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   CHAMBER_DEVICE_WORLD_ANCHORS, LAST_LIGHT_FOOT_RADIUS, LAST_LIGHT_OBSTACLES,
-  LAST_LIGHT_STATIONS,
+  LAST_LIGHT_STATIONS, LAST_LIGHT_WORLD_WALK_SPEED,
   REST_WORLD_APPROACH, sampleLastLightSurface,
   type LastLightRoute, type WorldPoint,
 } from '../../src/systems/last-light-layout.ts';
@@ -15,44 +15,48 @@ import {
   canInteractLastLight, stepLastLightMovement, lastLightProjectedWalkingSpeed,
   type LastLightMovementState,
 } from '../../src/systems/last-light-locomotion.ts';
-import { LAST_LIGHT_DATA } from '../../src/generated/last-light-layout.ts';
+import { LAST_LIGHT_DATA } from '../../src/generated/tide-layout.ts';
 
 const results: string[] = [];
 const stateAt = (point: WorldPoint, route: LastLightRoute): LastLightMovementState => createLastLightMovementState(point, route);
 const eligible = (state: LastLightMovementState, profile: LastLightInteractionProfile): boolean =>
   Number.isFinite(lastLightInteractionDistance(state, profile, canStandLastLight));
-const crossesStorageFloorBreak = (profile: LastLightInteractionProfile, point: WorldPoint): boolean =>
-  profile.key === 'storage' && Math.abs(point.z + 3.178025) < .0001 && point.x < 8.35;
+// Test the conservatory from the authored round base. Its straight plan-view
+// segments are only a visual guide, never a source of expected interaction ranges.
+const glasshouse = LAST_LIGHT_OBSTACLES.find(o => o.id === 'growth')!;
+assert.equal(glasshouse.kind, 'circle');
+const onRadius = (degrees: number, distance: number): WorldPoint => {
+  const angle = glasshouse.yaw + degrees * Math.PI / 180;
+  const radius = glasshouse.bounds[2]! + distance;
+  return { x: glasshouse.position[0]! + radius * Math.sin(angle), y: glasshouse.position[1]!,
+    z: glasshouse.position[2]! + radius * Math.cos(angle) };
+};
 let frontSamples = 0, sideSamples = 0, rearSamples = 0, approachSamples = 0;
 for (const profile of LAST_LIGHT_INTERACTION_PROFILES) {
   const approach = profile.key === 'rest' ? REST_WORLD_APPROACH : CHAMBER_DEVICE_WORLD_ANCHORS[profile.key];
   assert(eligible(stateAt(approach, profile.route), profile), `${profile.key}: approved approach remains usable`);
   approachSamples++;
   let nearFront = 0, nearSide = 0;
-  // The rift is a floor opening, not a machine with a front. Its complete
-  // perimeter is checked independently against author-space bank positions below.
-  for (let edgeIndex = 0; profile.key !== 'rift' && edgeIndex < profile.edges.length; edgeIndex++) {
+  // The circular base and floor opening have independent tests below.
+  const straight = profile.key !== 'rift' && profile.key !== 'growth';
+  for (let edgeIndex = 0; straight && edgeIndex < profile.edges.length; edgeIndex++) {
     const edge = profile.edges[edgeIndex]!;
     for (const fraction of [.15, .5, .85]) {
       for (const distance of [LAST_LIGHT_FOOT_RADIUS + .012, .5, .9, 1.25]) {
         const point = { x: edge.a.x + (edge.b.x - edge.a.x) * fraction + edge.nx * distance,
           y: edge.a.y, z: edge.a.z + (edge.b.z - edge.a.z) * fraction + edge.nz * distance };
         if (!canStandLastLight(point, profile.route)) continue;
-        if (crossesStorageFloorBreak(profile, point)) {
-          assert(!eligible(stateAt(point, profile.route), profile), 'storage: broken upper-floor edge must interrupt reach');
-          continue;
-        }
         assert(eligible(stateAt(point, profile.route), profile), `${profile.key}: legal ${edgeIndex ? 'front side' : 'front'} approach ${fraction} at ${distance}m lost interaction`);
         if (edgeIndex === 0) { frontSamples++; nearFront++; } else { sideSamples++; nearSide++; }
       }
     }
   }
-  if (profile.key !== 'rift') {
+  if (straight) {
     assert(nearFront >= 3, `${profile.key}: insufficient usable frontage`);
     if (profile.edges.length > 1) assert(nearSide >= 2, `${profile.key}: no reasonable side approach`);
   }
   const obstacle = LAST_LIGHT_OBSTACLES.find(item => item.id === profile.key);
-  if (obstacle && profile.backstop) {
+  if (straight && obstacle && profile.backstop) {
     const front = profile.edges[0]!, center = profile.backstop;
     const depth = Math.abs((front.a.x - center.x) * center.nx + (front.a.z - center.z) * center.nz);
     for (const distance of [.24, .5, 1]) {
@@ -70,6 +74,62 @@ for (const profile of LAST_LIGHT_INTERACTION_PROFILES) {
 }
 results.push(`${approachSamples} approved approaches, ${frontSamples} full-front and ${sideSamples} front-side positions; ${rearSamples} reachable rear positions rejected`);
 results.push('all seven interactables reject wrong floor, height and invalid coordinates');
+
+// Regression: a square interaction boundary around a round collider lost the
+// prompt on both 45° approaches and granted excess reach farther out.
+let usableArc = 0, blockedArc = 0, rearArc = 0, farArc = 0;
+for (let degrees = -180; degrees < 180; degrees += 5) {
+  const front = Math.abs(degrees) <= 90;
+  for (let i = 0; i <= 47; i++) {
+    const distance = .235 + .025 * i;
+    const p = onRadius(degrees, distance);
+    if (front && i === 0) assert(canStandLastLight(p, 'upper'), 'missing glasshouse contact at ' + degrees);
+    if (!canStandLastLight(p, 'upper')) continue;
+    const actual = getLastLightInteractionDistance(stateAt(p, 'upper'), 'growth');
+    const label = 'growth ' + degrees + '° at ' + distance.toFixed(3) + 'm';
+    if (!front) {
+      assert.equal(actual, Infinity, label + ': rear activation');
+      rearArc++;
+    } else if (distance > 1.4) {
+      assert.equal(actual, Infinity, label + ': exceeds physical reach');
+      farArc++;
+    } else if (degrees === 55 && distance > 1) {
+      // Behind the stair notch there is floor under the feet, but not along
+      // the radial reach. Reject these samples explicitly instead of skipping.
+      assert(!canStandLastLight(onRadius(55, .96), 'upper'), 'stair notch fixture lost its break');
+      assert.equal(actual, Infinity, label + ': reached through the upper floor break');
+      blockedArc++;
+    } else {
+      assert(Math.abs(actual - distance) < 1e-6, label + ': wrong circular clearance ' + actual);
+      usableArc++;
+    }
+  }
+}
+assert(usableArc > 1000 && blockedArc > 0 && rearArc > 0 && farArc > 0);
+results.push(`${usableArc} exact glasshouse distances; ${blockedArc} interrupted, ${rearArc} rear and ${farArc} out-of-range samples rejected`);
+
+// Drive the production camera-relative movement into both former blind spots.
+// Keep holding forward after contact: the prompt must remain and feet must stop.
+for (const degrees of [-45, 45]) {
+  const state = stateAt(onRadius(degrees, .55), 'upper');
+  for (let tick = 0; tick < 20; tick++) {
+    stepLastLightMovement(state, { x: 0, y: -1 }, 100, LAST_LIGHT_WORLD_WALK_SPEED,
+      glasshouse.yaw + degrees * Math.PI / 180);
+    assert.equal(state.route, 'upper');
+    assert(canStandLastLight(state, 'upper') && canInteractLastLight(state, 'growth'),
+      'growth: losing clearance or interaction while pushing against ' + degrees + '°');
+  }
+  const foot = onRadius(degrees, LAST_LIGHT_FOOT_RADIUS);
+  assert(Math.hypot(state.x - foot.x, state.z - foot.z) < .001, 'growth: movement must stop at the round base');
+}
+const againstStorage = stateAt({ x: 10, y: 2.6, z: -5.25 }, 'upper');
+for (let tick = 0; tick < 20; tick++) {
+  stepLastLightMovement(againstStorage, { x: 1, y: 0 }, 100, LAST_LIGHT_WORLD_WALK_SPEED, 0);
+  assert(canStandLastLight(againstStorage, 'upper'), 'storage: feet entered the cabinet');
+}
+assert(Math.abs(againstStorage.x - (11.75 - 1.1 - LAST_LIGHT_FOOT_RADIUS)) < .001,
+  'storage: must stop one foot radius from the west face');
+results.push('two diagonal approaches maintain glasshouse interaction up to contact; storage west face stops movement');
 
 // These positions come from the authored floor cut, not interaction.edges:
 // copying the old single threshold into expected test points hid both banks.
@@ -159,15 +219,34 @@ for (const fraction of [.04, .12, .5, .88, .96]) {
 }
 results.push('purifier entire close operating face and diagonal contact motion retain interaction');
 
-// Real forecourt breach: the two feet positions are legal but the shorter line
-// crosses the missing floor. A generous reach may never bypass topology.
-const holeState = stateAt({ x: 7.7, y: 0, z: 3.08 }, 'main');
-const acrossHole: LastLightInteractionProfile = { key: 'rift', route: 'main', reach: 8,
-  edges: [{ a: { x: 7.2, y: .057, z: -.325 }, b: { x: 8.2, y: .057, z: -.325 }, nx: 0, nz: 1 }] };
-assert(!eligible(holeState, acrossHole), 'may not interact across the actual forecourt hole');
-const slope = stateAt({ x: 2.75, y: 0, z: -2.25 }, 'west-ramp');
+// Isolate the line-of-reach test with two legal endpoints, an in-range
+// synthetic operating edge and a real obstruction halfway along the route.
+// A positive control proves that the same edge is usable from its own side.
+function assertBarrier(route: 'main' | 'upper', start: number, end: number, z: number, mid: number, kind: 'stair' | 'solid') {
+  const y = route === 'main' ? 0 : 2.6;
+  const at = (x: number): WorldPoint => ({x, y, z});
+  const from = stateAt(at(start), route);
+  const to = stateAt(at(end - LAST_LIGHT_FOOT_RADIUS - .025), route);
+  const probe: LastLightInteractionProfile = { key: 'storage', route, reach: 8,
+    edges: [{ a: {x: end, y, z: z - .1}, b: {x: end, y, z: z + .1}, nx: -1, nz: 0 }] };
+  const label = route + ' ' + kind;
+  assert(end - start < probe.reach && eligible(to, probe), label + ': invalid operating edge');
+  assert(!canStandLastLight(at(mid), route), label + ': crossing must be blocked');
+  if (kind === 'stair') {
+    assert(!sampleLastLightSurface(route, mid, z), label + ': missing floor fixture was filled');
+    assert(sampleLastLightSurface('west-ramp', mid, z), label + ': fixture should cross stair projection');
+  } else {
+    assert(sampleLastLightSurface(route, mid, z), label + ': expected a solid on supported floor');
+  }
+  assert(!eligible(from, probe), label + ': interaction crossed the obstruction');
+}
+assertBarrier('main', 4.6, 9.5, -2.35, 7.25, 'stair');
+assertBarrier('upper', 5.7, 11.7, -4.15, 7.7, 'stair');
+assertBarrier('upper', 10, 13.5, -5.25, 11.75, 'solid');
+const slope = stateAt({ x: 7.25, y: 1.3, z: -2.35 }, 'west-ramp');
+assert(Math.abs(slope.y - 1.3) < 1e-6, 'fixture must stand midway up the stair');
 for (const profile of LAST_LIGHT_INTERACTION_PROFILES) assert(!eligible(slope, profile), 'ramp must not reach either storey through projection');
-results.push('actual floor breach and ramp/storey separation block reach');
+results.push('actual floor breaks at both stair levels, the solid storage cabinet and ramp/storey separation block reach');
 
 // Distances are physical edge distances. A tie has deterministic order; a
 // small candidate crossover does not flicker, but leaving clears immediately.
@@ -191,14 +270,13 @@ results.push('deterministic nearest edge selection, 0.16m switch hysteresis and 
 // limit; no annulus where retreating activates but touching loses the target.
 let continuousSamples = 0;
 for (const profile of LAST_LIGHT_INTERACTION_PROFILES) {
-  if (profile.key === 'rift') continue; // Complete floor-opening approaches tested above.
+  if (profile.key === 'rift' || profile.key === 'growth') continue; // Perimeter and radial sweeps above.
   const edge = profile.edges[0]!;
   for (let distance = .235; distance <= 1.39; distance += .025) {
     const point = { x: (edge.a.x + edge.b.x) / 2 + edge.nx * distance,
       y: edge.a.y, z: (edge.a.z + edge.b.z) / 2 + edge.nz * distance };
     const surface = sampleLastLightSurface(profile.route, point.x, point.z);
     if (!surface || !canStandLastLight(point, profile.route)) continue;
-    if (crossesStorageFloorBreak(profile, point)) continue;
     const state = stateAt(point, profile.route);
     assert(Number.isFinite(getLastLightInteractionDistance(state, profile.key)), `${profile.key}: hole in operating belt at ${distance}`);
     continuousSamples++;

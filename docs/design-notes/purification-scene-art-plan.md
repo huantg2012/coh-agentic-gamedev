@@ -1,7 +1,7 @@
 ---
-status: R11-LAST-LIGHT-ACTOR-FULL-BODY / IMPLEMENTED / LOCAL-VERIFIED / HUMAN-CHANGES-REQUESTED
+status: TIDE-HOUSE / IMPLEMENTED / LOCAL-VERIFIED / HUMAN-REVIEW-PENDING
 created-date: 2026-09-23
-last-modified-date: 2026-09-30
+last-modified-date: 2026-12-13
 owner: director
 baseline: 35f17ba（完整像素画法） / 5445d15（A与裂隙方向认可）
 features: COH-F042 / COH-F026 / COH-F006 / COH-F039
@@ -10,6 +10,10 @@ features: COH-F042 / COH-F026 / COH-F006 / COH-F039
 # 净化点美术重构计划
 
 ## 当前决定
+
+2026-12-13 制作人认可建模精度，要求消除游乐园感。第二版沿用两层空间、支撑和操作位置，按[氛围修订稿](../art/workshop/station-concept-02/direction.jpg)调整整关轮廓、机械、生活痕迹与海天。[前后对照](../art/workshop/station-review-02/compare.jpg)标明两轮实景。以[潮钟泵堂原画](../art/workshop/station-concept-01/tidehouse.png)为设计起点，十步产出见[建模工坊](../../model-showroom.html?study=workshop&model=station&stage=concept)，可在[巡览](../../model-showroom.html?study=tide)切换灰模、建筑、远景和完整场景。具体美术方向见[集中正文](../art-direction.md#current-art-design)。正式实测见[净化点记录](../qa/haven.md)，用户尚未终审。
+
+## 2026-09-30 历史方案与当时的工作状态
 
 保留已选 A 断裂回廊与 Last Light 成功画法。2026-09-30用户要求重做裂隙位置/视觉及全部交互识别。旧52%竖向薄面不再是当前方案：现为左前地坪穿断沿的狭长内喉，具体空间/画法只维护在[集中美术正文](../art-direction.md#resume-art-rebuild)。六站及坐席改为米制可操作边缘，不要求站到唯一approach点。
 

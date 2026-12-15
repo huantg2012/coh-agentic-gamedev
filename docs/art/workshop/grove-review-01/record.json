@@ -1,0 +1,58 @@
+{
+  "model": "grove",
+  "stage": "review",
+  "title": "正式出击 · 带回第一份薪柴",
+  "note": "正式游戏低污染 156。步行到第一堆遗留物，搜寻、交战、拾获结算并返回泵堂。测试在交战和接近出口前各定位一次，输入和结算走正式逻辑。最后一张保留旧版同机位。",
+  "files": [
+    {
+      "file": "level.png",
+      "name": "失声潮林 · 成品实机"
+    },
+    {
+      "file": "01-explore.jpg",
+      "name": "出发"
+    },
+    {
+      "file": "02-search.jpg",
+      "name": "搜寻"
+    },
+    {
+      "file": "03-found.jpg",
+      "name": "发现薪柴"
+    },
+    {
+      "file": "04-encounter.jpg",
+      "name": "接敌"
+    },
+    {
+      "file": "05-strike.jpg",
+      "name": "命中"
+    },
+    {
+      "file": "06-fracture.jpg",
+      "name": "破碎"
+    },
+    {
+      "file": "07-retreat.jpg",
+      "name": "接近出口"
+    },
+    {
+      "file": "08-exit.jpg",
+      "name": "撤离交互"
+    },
+    {
+      "file": "09-settled.jpg",
+      "name": "结算"
+    },
+    {
+      "file": "10-return.jpg",
+      "name": "回到泵堂"
+    },
+    {
+      "file": "before-level.png",
+      "name": "改造前 · 同机位"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:29:00.788Z"
+}

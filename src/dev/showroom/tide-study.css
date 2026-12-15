@@ -1,0 +1,58 @@
+body.tide-study {
+  height: 100vh;
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr) 42px;
+  background: #11191b;
+  overflow: hidden;
+}
+.tide-study header,
+.tide-study footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--sub);
+  padding: 0 16px;
+}
+.tide-study header {
+  border-bottom: 1px solid var(--edge);
+}
+.tide-study a,
+.tide-study b {
+  color: var(--a);
+  text-decoration: none;
+}
+.tide-study b {
+  margin-right: auto;
+  color: var(--ink);
+}
+.tide-study section {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #090e10;
+}
+.tide-study canvas {
+  width: min(100vw, calc((100vh - 98px) * 1.5));
+  height: auto;
+  aspect-ratio: 1.5;
+  cursor: grab;
+}
+.tide-study canvas:active {
+  cursor: grabbing;
+}
+.tide-study button,
+.tide-study select {
+  height: 32px;
+  background: #222f31;
+  border: 1px solid #344649;
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 0 11px;
+}
+.tide-study button:hover {
+  border-color: var(--a);
+}
+.tide-study button:disabled {
+  opacity: 0.44;
+}

@@ -1,0 +1,26 @@
+{
+  "model": "station",
+  "stage": "exterior",
+  "title": "海水向上流",
+  "note": "暗日被低云遮住一角。城区沉在海雾里，倒悬的桥墩悬在残桥上方，海水沿着断面回流。切到远景层可以独立绕看海面。",
+  "files": [
+    {
+      "file": "sea-air.png",
+      "name": "倒悬桥与逆流"
+    },
+    {
+      "file": "quay-air.png",
+      "name": "近岸残轮与雾中高塔"
+    },
+    {
+      "file": "quay.png",
+      "name": "从东廊俯瞰炉边"
+    },
+    {
+      "file": "tide.jpg",
+      "name": "实机 · 温室回望"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T02:08:27.168Z"
+}

@@ -1,0 +1,26 @@
+{
+  "model": "grove",
+  "stage": "blockout",
+  "title": "行走灰模 · 贴地视线",
+  "note": "打开整关巡览，切换行走灰模，从出生点走向第一处空洞。地面网格用于感知尺度，眼高为 30。",
+  "files": [
+    {
+      "file": "mass-walk.jpg",
+      "name": "眼高与营地尺度"
+    },
+    {
+      "file": "mass-hollow.jpg",
+      "name": "黑区边界体量"
+    },
+    {
+      "file": "mass-plan.jpg",
+      "name": "俯视灰模"
+    },
+    {
+      "file": "remnants.glb",
+      "name": "第一版生物灰模 · 四体节点"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:28:53.325Z"
+}

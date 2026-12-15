@@ -1,0 +1,26 @@
+{
+  "model": "station",
+  "stage": "blockout",
+  "title": "从断拱看向海面",
+  "note": "灰模保留实际通行面和装置底座。西跨留空，北闸加装排水机，东侧换成低矮屋面和起重架。进入巡览可从出生点试走斜坡。",
+  "files": [
+    {
+      "file": "blockout.glb",
+      "name": "泵堂体量 · 可旋转.glb"
+    },
+    {
+      "file": "plan-mass.png",
+      "name": "灰模鸟瞰"
+    },
+    {
+      "file": "walk-mass.png",
+      "name": "肩后看断拱"
+    },
+    {
+      "file": "east-mass.png",
+      "name": "石阶与上层"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T02:08:27.164Z"
+}

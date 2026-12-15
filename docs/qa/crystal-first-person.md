@@ -125,6 +125,47 @@
 
 在项目根目录运行 `npm run check:crystal`。道具检查命令为 `TSX_TSCONFIG_PATH=tools/contam-preview/tsconfig.json node --import tsx tools/crystal/check-props.mjs`。将文件名依次换成 `check-feet.mjs` 和 `fauna-inlay-check.mjs`，分别核对支撑足和嵌晶。以 `DEV_URL` 指向开发服并设置 `PLAYWRIGHT_MODULE` 和 `CHROME_PATH`，依次运行 `tools/crystal/` 下的 `grade-walk.mjs`、`journey-smoke.mjs`、`encounter-smoke.mjs`、`model-smoke.mjs --live`、`vision-smoke.mjs`、`fauna-smoke.mjs`、`surge-smoke.mjs`、`weather-check.mjs`、`study-smoke.mjs`、`check-workshop.mjs`。构建版用 `node tools/crystal/smoke.mjs` 和 `node tools/crystal/smoke.mjs --defeat`，分别用 `CRYSTAL_SCREENSHOT` 和 `CRYSTAL_DEFEAT_SCREENSHOT` 指定入场和阵亡画面的保存路径。浏览器测试全部使用临时存储。地图种子、机型与测试动作有限，不能替代制作人对视觉和操作感的评审。
 
+## 历史第一版 · 失声潮林 · COH-E347、E348
+
+[整关原画](../art/workshop/grove-concept-01/concept.png) · [同机位改造前](../art/workshop/grove-review-01/before-level.png) · [当时版本](../art/workshop/grove-review-01/level.png) · [整关巡览](../../model-showroom.html?study=grove&view=spawn) · [分步档案](../../model-showroom.html?study=workshop&model=grove&stage=concept)
+
+### 空间与实际操作
+
+第一人称三档新局继续由晶化林床配方生成。低污染 156 的眼高为 30。原图上有 6 个空洞、17 处遗留物、2 个游荡敌人和 3 处环境群落。[平面图](../art/workshop/grove-layout-01/plan.png)来自正式生成结果。[灰模](../art/workshop/grove-blockout-01/mass-plan.jpg)显示同一张地图的遮挡体。用身体宽高 20 × 20 做[碰撞寻路](../art/workshop/grove-routes-01/route.png)，存在一条约 965 世界像素、分成四段的路径。它只证明静态可通行，不计敌人和接触危险。
+
+[第一处营地](../art/workshop/grove-review-01/02-search.jpg) → [取得薪柴](../art/workshop/grove-review-01/03-found.jpg) → [遇敌](../art/workshop/grove-review-01/04-encounter.jpg) → [击碎](../art/workshop/grove-review-01/06-fracture.jpg) → [撤离](../art/workshop/grove-review-01/08-exit.jpg) → [结算](../art/workshop/grove-review-01/09-settled.jpg) → [返回泵堂](../art/workshop/grove-review-01/10-return.jpg)。脚本从出生点按 W 到第一堆，长按 E 搜寻，锁定鼠标并单击交战，步行接近出口后按 E 撤离，带回 1 份薪柴，按 R 返回。战斗和接近出口前各定位玩家一次。这次分段测试主要核对战斗和交互。
+
+独立的连续试走使用同一张地图。玩家从出生点按 W 和 A 绕过空洞，途中搜寻并穿过噬光苔，走到[信标出现撤离提示](artifacts/crystal-first-person/grove/walk-exit.jpg)时完整度为 88，污染为 24。按 E 结算 1 份薪柴后按 R 返回泵堂。全程没有改写坐标，也没有安排定点战斗。复测时运行 `node tools/crystal/journey-smoke.mjs --walk`。
+
+构建版另测[随机出发](artifacts/crystal-first-person/grove/random.png)的指针锁定、行装和解锁，以及[种子 3](artifacts/crystal-first-person/grove/defeat.png)的阵亡与返回。视野测试确认远处营灯随真实可见度渐显，高污染时消失，重载后遮挡有效。固定视点观察空洞，每半秒比较一次，12 次都超过原有 8% 变化要求。重放同一时间得到一致图像，脚线和 29、32 高度的锚点不动。
+
+### 个体与工坊
+
+重污染 156 的以下图片拍自正式场景。固定游戏时间，将观察者放到每个目标附近有支撑且视线可达的地点。工坊的「当前模型」另有独立的演示节奏，战斗时长以正式游戏为准。
+
+| 形态 | 实机近景 | 检查重点 |
+|---|---|---|
+| 人形 | [负晶行者](../art/workshop/rift-bearer-review-01/field.jpg)、[鸣骨祭司](../art/workshop/rift-choir-review-01/field.jpg) | 分辨负壳、偏心听扇、短摆与垂袖 |
+| 动物 | [裂颌猎犬](../art/workshop/rift-hound-review-01/field.jpg)、[织晶蛛](../art/workshop/rift-loom-review-01/field.jpg) | 对角支撑、八足换步、下颌与腹晶 |
+| 占漆 | [髓蜜囊](../art/workshop/rift-resin-review-01/field.jpg)、[噬光苔](../art/workshop/rift-moss-review-01/field.jpg)、[镜血膜](../art/workshop/rift-slick-review-01/field.jpg) | 囊壁、褶扇和逆向刃片贴合地表 |
+| 占空 | [逆潮雾](../art/workshop/rift-brume-review-01/field.jpg)、[烬尘群](../art/workshop/rift-cinder-review-01/field.jpg)、[髓息母](../art/workshop/rift-veil-review-01/field.jpg) | 气核与密度随宿主变化，接触、减速、伤害和离开均复测 |
+
+四体最终导出 75,388 个三角面。[接地抽样](../art/workshop/grove-animation-01/contact.png)按每种六组动作、每组 120 帧计算，最低支撑点离地 0.009 至 0.022。遍历全身顶点也未测到衣摆或附肢穿地。双手回归覆盖 10 个装备定义、空手、半开箱盖、灯火熄灭与掉落物复用。死亡测试检查 72 片碎晶的弹跳、落地和消退。
+
+整关、双臂各十步，另有十种生物、四个手部组件、四个地标与掉落物、一组碎晶、九种环境模型、二十三个地貌样本。共 53 个条目、323 个阶段、396 份文件。工坊保留两份不同阶段的生物 GLB。独立剪影与技术图由同一份几何体渲染。整关原画、四体原画、早期灰模和实机截图单独归档。23 个地貌是生成器的形状库，实际地图只选取部分实体。陈列室全库 96 项，309 次视图采样均有内容。负晶行者像素对照页的远近镜头分别检查了原图与像素版的运动亮度。
+
+### 复现与兼容
+
+- 运行 `npm run check:crystal`，再用 `node_modules/.bin/tsx --tsconfig tools/contam-preview/tsconfig.json` 分别执行 `tools/crystal/check-feet.mjs` 和 `tools/crystal/check-props.mjs`。同一执行方式运行 `tools/crystal/route.mjs <输出目录>` 可以重新生成两张地图。
+- 在本机开发服务运行 `node tools/crystal/<脚本>.mjs`，依次检查 `vision-smoke`、`surge-smoke`、`fauna-smoke`、`model-smoke`、`journey-smoke`、`study-smoke`、`check-workshop`。用 `DEV_URL` 指向服务，`PLAYWRIGHT_MODULE` 和 `CHROME_PATH` 可指定测试工具路径。`plates.mjs <输出目录>` 可重新渲染单件技术图。运行 `tools/qa` 下的 `check-showroom.mjs`、`check-workshop.mjs` 和 `check-grove-motion.mjs` 做陈列室回归。
+- `npm run build` 后运行 `node tools/crystal/smoke.mjs`，再加 `--defeat` 验证返回。生产预览复查了工坊文件、分层试走和机位切换。构建仍有大分块提醒。
+- 旧版第一人称配方标识保持 `f24e492d`。在引入物种族之前的 156 低污染配方上，旧渲染器的混合指纹为 `5bcd3cb32c880084`。从原版单独提取的地格、敌人、撤离点与交互目标指纹以 `55deba397a476b92` 开头，新版逐字节匹配。加入新渲染实例后混合指纹为 `9680e36683c64dd8`。当前低污染 156 两次均为 `5c745751c8cb6aa1`，中污染为 `c81b6a8cd03da225`，重污染为 `7153cb3ba039dd0e`。旧版俯视世界只核对了配方分流，未逐份加载历史玩家档。
+- 以上验证使用本机 Chrome 独立浏览器数据。视觉风格、动作观感及不同显卡上的帧率仍需分别评估。
+
+## 历史验证
+
+2026-12-12 · COH-E312 · Chrome，独立浏览器存储
+
 ## 晶林运镜稳定性（COH-E328）
 
 在开发服运行 `node tools/qa/check-grove-motion.mjs`。Chrome 以 1280 × 720 显示负晶行者小样，暂停场景动画，鼠标从（640，400）拖至（649，396）后松开，按固定时钟记录 18 帧。脚本分别检查右上晶柱与右下湿地。对每个像素，若前后两次帧间亮度变化之差的绝对值超过 48（亮度范围 0–255），就计一次跳变。分母是每个区域的像素数乘以 16。移动的轮廓也会计入，只比较同一运镜。

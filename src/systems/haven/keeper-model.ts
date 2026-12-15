@@ -44,7 +44,7 @@ function dressedKeeper(scene: T.Scene, f: Foundry, asset: GLTF) {
   const model = clone(asset.scene);
   const wick = model.getObjectByName('Wick')!;
   const chest = model.getObjectByName('chest')!;
-  const playback = keeperPlayback(model, asset.animations);
+  const playback = keeperPlayback(model, asset.animations, 'haven');
   const skeletons = new Set<T.Skeleton>();
   const textures = new Set<T.Texture>();
   model.traverse((o) => {
@@ -74,7 +74,7 @@ function dressedKeeper(scene: T.Scene, f: Foundry, asset: GLTF) {
     pose(t: number, dt: number, travel: number, sit: number) {
       // The pelvis moves 33 cm behind the ankles. Align it with the bench marker.
       model.position.z = 0.33 * sit;
-      movement.update(t, dt, travel, sit);
+      return movement.update(t, dt, travel, sit);
     },
     dispose() {
       playback.dispose();

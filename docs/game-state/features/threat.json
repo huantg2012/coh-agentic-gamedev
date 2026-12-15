@@ -464,6 +464,7 @@
     "work": "active",
     "entryPoints": [
       "重污染晶化林床 → 观察六种群落的位移和附着。",
+      "重污染晶化林床 → 进入并离开三种占漆和三种占空。",
       "正式生成的环境 Host 区域内靠近、穿越或攻击核心",
       "DEV /enemy-world-pilot.html：晶化林床／破膜盆地各单类人＋单菌毯，去雾动态观察；无真实AI／Host战斗或存档。",
       "正式新配方enemyAppearance@3→RiftScene.attachSchemeD→13基体的版本化绘制器；v2保留历史路径。",
@@ -827,12 +828,24 @@
         "role": "test"
       },
       {
-        "path": "tools/crystal/check.ts",
-        "role": "test"
+        "path": "src/systems/crystal/colony-shell.ts",
+        "role": "code"
       },
       {
         "path": "docs/qa/crystal-first-person.md",
         "role": "doc"
+      },
+      {
+        "path": "docs/architecture.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art-direction.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
       },
       {
         "path": "src/systems/crystal/runtime.ts",
@@ -840,10 +853,6 @@
       },
       {
         "path": "src/systems/crystal/inlay.ts",
-        "role": "code"
-      },
-      {
-        "path": "src/systems/crystal/colony-shell.ts",
         "role": "code"
       },
       {
@@ -878,6 +887,7 @@
       "COH-E312",
       "COH-E316",
       "COH-E317",
+      "COH-E347",
       "COH-E349",
       "COH-E356"
     ],

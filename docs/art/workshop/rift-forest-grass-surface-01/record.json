@@ -1,0 +1,14 @@
+{
+  "model": "forest/grass",
+  "stage": "surface",
+  "title": "盐穗晶草 · 材质与纹理",
+  "note": "叶片从叶鞘分出，弯曲的穗秆沿风向起伏。风只推动远离根部的部分。对比受光面和背光面的材质。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "盐穗晶草 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:29:00.809Z"
+}

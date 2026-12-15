@@ -1,0 +1,14 @@
+{
+  "model": "landmark/ground-item",
+  "stage": "surface",
+  "title": "掉落物 · 材质与纹理",
+  "note": "低矮的遗失物放在地面，暖色玻璃与包边分开受光。亮度随可见度衰减。对比受光面和背光面的材质。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "掉落物 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:28:53.298Z"
+}

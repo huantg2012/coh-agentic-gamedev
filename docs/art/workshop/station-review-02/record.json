@@ -1,0 +1,58 @@
+{
+  "model": "station",
+  "stage": "review",
+  "title": "潮钟泵堂 · 风雨中的避难所",
+  "note": "前两张为整关巡览。对照图中左侧是初版，右侧是本轮修订。其余为正式入口实拍，守灯人从长椅出发，走访六处装置。可从版本菜单查看两个旧版本。",
+  "files": [
+    {
+      "file": "hall.png",
+      "name": "潮钟泵堂 · 全景"
+    },
+    {
+      "file": "plan.png",
+      "name": "两层泵堂与海岸"
+    },
+    {
+      "file": "compare.jpg",
+      "name": "前后对照 · 全景和抵达"
+    },
+    {
+      "file": "arrival.jpg",
+      "name": "抵达 · 越肩"
+    },
+    {
+      "file": "hearth.jpg",
+      "name": "坐在炉边"
+    },
+    {
+      "file": "ramp.jpg",
+      "name": "踏上东廊石阶"
+    },
+    {
+      "file": "storage-panel.jpg",
+      "name": "储藏"
+    },
+    {
+      "file": "growth-panel.jpg",
+      "name": "蜕变"
+    },
+    {
+      "file": "core-panel.jpg",
+      "name": "核心"
+    },
+    {
+      "file": "purifier-panel.jpg",
+      "name": "净化"
+    },
+    {
+      "file": "offering-panel.jpg",
+      "name": "供奉"
+    },
+    {
+      "file": "rift-panel.jpg",
+      "name": "裂隙整备"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T02:08:27.171Z"
+}

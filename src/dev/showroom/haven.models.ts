@@ -27,16 +27,24 @@ const names: Record<string, string> = {
   'pier-under-middle': '中央底柱',
   'pier-under-east': '东侧底柱',
   deck: '甲板构架',
+  compass: '泵井检修盖',
+  arcade: '桥下工棚',
+  vault: '东廊起重架',
+  workshop: '东廊工坊',
+  pennants: '吊钩与残布',
+  balustrade: '栏杆与缆绳',
+  stair: '修补石阶',
+  'tide-gate': '潮钟与双闸',
   floor: '踏面',
   substructure: '底层支架',
   shell: '泵站外壳',
   sky: '沉城天幕',
   tide: '潮面',
   ruins: '淹没城区',
-  inverted: '倒悬城区',
-  windows: '楼群窗格',
+  inverted: '倒悬构件',
+  windows: '塔楼窗格',
   bones: '潮汐机骸',
-  debris: '悬浮残片',
+  debris: '漂浮残片',
 };
 
 // Sample the existing dev instance once. This allows repeatable scrubbing without
@@ -52,9 +60,9 @@ function keeperSamples(actor: ReturnType<typeof keeper>) {
     const times = Array.from({ length: seconds * 30 + 1 }, (_, i) => i * dt);
     const frames = nodes.map(() => ({ position: [] as number[], quaternion: [] as number[] }));
     // Warm up with one full gait cycle, then include both ends of the clip.
-    for (let i = 0; i < 30; i++) actor.pose(0, dt, speed * dt, 0);
+    for (let i = 0; i < 40; i++) actor.pose(0, dt, speed * dt, 0);
     for (const time of times) {
-      actor.pose(time, dt, time === 0 ? 0 : speed * dt, sit(time));
+      actor.pose(time, dt, speed * dt, sit(time));
       nodes.forEach((n, i) => {
         const f = frames[i]!;
         n.position.toArray(f.position, f.position.length);
@@ -79,8 +87,9 @@ function keeperSamples(actor: ReturnType<typeof keeper>) {
   const smooth = T.MathUtils.smoothstep;
   return [
     sample('待机', 3, 0, () => 0),
-    sample('行走', 3, 1.49, () => 0),
+    sample('慢走', 4, 1, () => 0),
     sample('坐下与起身', 4, 0, (t) => smooth(t, 0.25, 1.25) - smooth(t, 2.4, 3.55)),
+    sample('跑步', 88 / 30, 2.8, () => 0),
   ];
 }
 
@@ -170,7 +179,7 @@ export default function haven({ add, assets }: Registry) {
     const source = 'src/systems/haven/' + file + '.ts';
     add({
       id: file,
-      name: file === 'station' ? '泵站全景' : '沉城全景',
+      name: file === 'station' ? '净化点 · 潮钟泵堂' : '沉城全景',
       context,
       source,
       group: '环境',
@@ -179,9 +188,12 @@ export default function haven({ add, assets }: Registry) {
       pitch: 0.54,
     });
     for (const [key, roots] of groups) {
+      // Wind and mist belong to the full level. They have no standalone solid surface.
+      if (key === 'salt-wind') continue;
       add({
         id: file + '/' + key,
         name: names[key] ?? key,
+        pitch: key === 'sky' ? -0.31 : undefined,
         group: house.devices.has(key) ? '装置' : '环境',
         source,
         context,

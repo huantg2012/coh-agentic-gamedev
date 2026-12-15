@@ -1,0 +1,26 @@
+{
+  "model": "station",
+  "stage": "surface",
+  "title": "盐渍、旧铁和局部火光",
+  "note": "检修盖有一角换上了篦条。磨损的石面留下积水，云间的光被涟漪打碎。靠近设备才能看清仪表和灯下的铜锈。",
+  "files": [
+    {
+      "file": "bronze.png",
+      "name": "泵井盖与湿石板"
+    },
+    {
+      "file": "court.png",
+      "name": "广场与海面反光"
+    },
+    {
+      "file": "purifier.jpg",
+      "name": "双罐与帆布"
+    },
+    {
+      "file": "storage.jpg",
+      "name": "木柜与工具灯"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T02:08:27.169Z"
+}

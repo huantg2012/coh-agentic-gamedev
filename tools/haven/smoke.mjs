@@ -59,6 +59,7 @@ try {
   });
   console.log('keeper triangles', count);
   assert(count > 100000);
+  assert.equal(await page.locator('canvas[data-world=haven]').getAttribute('data-keeper'), 'v3');
   await shot('arrival');
   await press('e');
   await wait(890);
@@ -98,10 +99,15 @@ try {
     const { worldPlayer: p, yaw } = await scene();
     const delta = Math.atan2(p.x - x, p.z - z) - yaw;
     const dx = -Math.round(Math.atan2(Math.sin(delta), Math.cos(delta)) / 0.005);
-    await page.mouse.move(576, 384);
-    await page.mouse.down();
-    await page.mouse.move(576 + dx, 384, { steps: 8 });
-    await page.mouse.up();
+    // Keep the pointer inside the logical viewport during a half-turn.
+    for (let left = dx; left !== 0;) {
+      const drag = Math.max(-450, Math.min(450, left));
+      await page.mouse.move(576, 384);
+      await page.mouse.down();
+      await page.mouse.move(576 + drag, 384, { steps: 5 });
+      await page.mouse.up();
+      left -= drag;
+    }
     await wait(240);
   };
   const forwardUntil = async (z) => {
@@ -116,9 +122,9 @@ try {
       await page.keyboard.up('w');
     }
   };
-  await facePoint(1.83, -0.102);
-  await forwardUntil(-0.03);
-  await facePoint(3.71, -4.49);
+  await facePoint(5.6, -0.15);
+  await forwardUntil(0.0);
+  await facePoint(8.96, -4.63);
   await forwardUntil(-2.23);
   assert.equal((await scene()).route, 'west-ramp');
   await shot('ramp');
@@ -130,23 +136,69 @@ try {
   await wait(1380);
   await page.keyboard.up('ArrowLeft');
   await shot('tide');
-  // Only the station matrix uses fixtures. The actual locomotion, E handler,
-  // scene, equipment, camera and panels all run from the normal game entry.
-  for (const key of ['core', 'purifier', 'offering', 'growth', 'storage', 'rift']) {
-    await page.evaluate(async (key) => {
-      const {
-        CHAMBER_DEVICE_WORLD_ANCHORS: anchors,
-        CHAMBER_DEVICE_FLOORS: floors,
-        LAST_LIGHT_STATIONS: stations,
-      } = await import('/src/systems/last-light-layout.ts');
-      const { createLastLightMovementState } = await import('/src/systems/last-light-locomotion.ts');
-      const s = window.__game.scene.getScene('PurificationScene');
-      const a = anchors[key],
-        b = stations.find((x) => x.key === key).position;
-      const yaw = Math.atan2(a.x - b[0], a.z - b[2]);
-      Object.assign(s.locomotion.state, createLastLightMovementState(a, floors[key]));
-      Object.assign(s.chamber, { yaw, pitch: -0.16, heading: yaw + Math.PI });
+  // Continue the same trip. Only pointer, wheel and key events can move the actor.
+  await page.mouse.wheel(0, -440);
+  const go = async (x, z) => {
+    const p = (await scene()).worldPlayer;
+    if (Math.hypot(x - p.x, z - p.z) < 0.1) return;
+    await facePoint(x, z);
+    await page.keyboard.down('w');
+    try {
+      await page.waitForFunction(
+        ([x, z]) => {
+          const at = window.__game.scene.getScene('PurificationScene').locomotion.getWorldPosition();
+          return Math.hypot(at.x - x, at.z - z) < 0.115;
+        },
+        [x, z],
+        { timeout: 8500 },
+      );
+    } catch (error) {
+      console.error('Missed waypoint', x, z, (await scene()).worldPlayer);
+      throw error;
+    } finally {
+      await page.keyboard.up('w');
+    }
+  };
+  const visits = [
+    ['storage', []],
+    [
+      'growth',
+      [
+        [8.96, -4.63],
+        [7.63, -5.63],
+      ],
+    ],
+    [
+      'core',
+      [
+        [7.63, -5.63],
+        [8.96, -4.63],
+        [5.6, -0.15],
+        [7.45, 1.3],
+      ],
+    ],
+    [
+      'purifier',
+      [
+        [6.42, 1.35],
+        [2.8, 0.85],
+      ],
+    ],
+    ['offering', []],
+    ['rift', [[1, 0.4]]],
+  ];
+  for (const [key, points] of visits) {
+    for (const [x, z] of points) await go(x, z);
+    const {
+      approach: [x, , z],
+      position: [tx, , tz],
+    } = await page.evaluate(async (key) => {
+      const { LAST_LIGHT_STATIONS } = await import('/src/systems/last-light-layout.ts');
+      return LAST_LIGHT_STATIONS.find((s) => s.key === key);
     }, key);
+    // Aim just inside the front edge of the interaction zone, allowing one frame of braking.
+    await go(x + (tx - x) * 0.1, z + (tz - z) * 0.1);
+    await facePoint(tx, tz);
     await wait(775);
     assert.equal((await scene()).nearTarget, key === 'offering' ? 'defense' : key);
     await shot(key);
@@ -178,6 +230,11 @@ try {
     }
     assert.equal((await scene()).target, null);
   }
+  await go(3.8, 3.8);
+  await wait(350);
+  assert.equal((await scene()).nearTarget, 'rest');
+  assert.equal((await scene()).route, 'main');
+  await shot('return');
   assert.deepEqual(errors, []);
   console.log('PASS');
 } finally {

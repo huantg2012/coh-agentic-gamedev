@@ -1,0 +1,22 @@
+{
+  "model": "grove",
+  "stage": "surface",
+  "title": "湿岩、珠母、旧铜",
+  "note": "天光照出树皮上的壳片，地面斜向切出岩唇、细缝与盐渍。绛红缠布和暖色旧灯沿用守灯人的行装。",
+  "files": [
+    {
+      "file": "ground.png",
+      "name": "提灯照亮林床"
+    },
+    {
+      "file": "full-grove.jpg",
+      "name": "珠母层理"
+    },
+    {
+      "file": "color.png",
+      "name": "行装与地标材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:28:53.337Z"
+}

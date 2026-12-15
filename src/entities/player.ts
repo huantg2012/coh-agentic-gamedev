@@ -398,6 +398,8 @@ export class Player {
   }
 
   /** Freezes input (DOM panels, run settlement). The body still decelerates normally. */
+  isMovementInputEnabled(): boolean { return this.inputEnabled; }
+
   setInputEnabled(enabled: boolean): void {
     this.inputEnabled = enabled;
     if (!enabled) {

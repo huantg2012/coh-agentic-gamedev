@@ -1,0 +1,64 @@
+2026-12-13  Chrome  720p  /  DEV
+arrival {"route":"main","yaw":0.21,"pitch":0.042,"sit":0,"time":1.5984533333333355,"pos":[4.654474390469812,1.5086595081193044,5.231941442646406],"lost":false}
+Distant shore { triangles: 18996, shards: 189, shared: true }
+eclipse {"route":"main","yaw":0.63,"pitch":0.31,"sit":0,"time":2.3484333333333347,"pos":[5.120550643221909,1.0930075474520002,4.6993402034380845],"lost":false}
+sky {"route":"main","yaw":0.63,"pitch":0.55,"sit":0,"time":3.1317233333333316,"pos":[5.027643778650183,0.7491543379781018,4.571915454439444],"lost":false}
+reverse {"route":"main","yaw":-2.51,"pitch":0.36,"sit":0,"time":3.9316833333333285,"pos":[2.493353181768385,1.0184065863507679,2.923725256989029],"lost":false}
+hearth {"route":"main","yaw":-2.51,"pitch":0.36,"sit":0.9999545746391567,"time":5.398303333333333,"pos":[6.638762072092748,1.75942356390347,7.881547834976304],"lost":false}
+gallery {"route":"upper","yaw":-0.638236264226123,"pitch":0.042,"sit":2.2889316129970612e-23,"time":12.081383333333255,"pos":[8.267450985761224,4.108659507844769,-2.7947260135068057],"lost":false}
+upper {"route":"upper","yaw":2.64,"pitch":0.33,"sit":7.409184973219024e-26,"time":12.79802333333324,"pos":[9.024183189312655,3.663012222047123,-5.951550689269863],"lost":false}
+upper-late {"route":"upper","yaw":2.64,"pitch":0.33,"sit":7.5700614659452265e-34,"time":15.097923333333199,"pos":[9.024183540658282,3.663012015136108,-5.951552154962159],"lost":false}
+west {"route":"upper","yaw":1.57,"pitch":0.26,"sit":1.1008596483354998e-36,"time":15.914583333333182,"pos":[10.30382507342564,3.7688126956457104,-4.918617657672899],"lost":false}
+tide {"route":"upper","yaw":2.95,"pitch":0.15,"sit":2.389219281366956e-39,"time":16.681193333333212,"pos":[8.546621751600206,3.9388876716875765,-6.018600373262214],"lost":false}
+undertow 1396920
+sea 1356756
+sea-late 1363664
+Mean absolute RGB difference across top sixth of sea view 4.103479456018518
+hall 1366860
+PASS real game and showroom
+keeper triangles 142216
+arrival rest null { x: 3.8, y: 0, z: 3.8 } 57
+hearth stand null { x: 3.8, y: 0, z: 3.8 } 59
+mask rest null { x: 3.8, y: 0, z: 3.8 } 59
+storage [ 'coh-save-v1' ]
+ramp null null { x: 7.187896000334926, y: 1.2273515194707123, z: -2.2394058062960194 } 60
+gallery null null { x: 8.753781425346753, y: 2.6000000000000005, z: -4.3646550025107596 } 60
+tide null null { x: 8.753781425346753, y: 2.6000000000000005, z: -4.3646550025107596 } 60
+storage storage null { x: 11.640632170586722, y: 2.6, z: -3.9995729856388462 } 60
+storage-panel storage storage { x: 11.640632170586722, y: 2.6, z: -3.9995729856388462 } 61
+growth growth null { x: 5.732006792532583, y: 2.6, z: -4.43223371142468 } 61
+growth-panel growth growth { x: 5.732006792532583, y: 2.6, z: -4.43223371142468 } 61
+core core null { x: 10.743975741331564, y: 0, z: 2.337023945844815 } 61
+core-panel core core { x: 10.743975741331564, y: 0, z: 2.337023945844815 } 61
+purifier purifier null { x: -0.8498283473478447, y: 0, z: 1.789148859556974 } 61
+purifier-panel purifier purifier { x: -0.8498283473478447, y: 0, z: 1.789148859556974 } 60
+offering defense null { x: -2.0709955357957748, y: 0, z: -2.3545285016445723 } 60
+offering-panel defense offering { x: -2.0709955357957748, y: 0, z: -2.3545285016445723 } 61
+rift rift null { x: 1.367856329886439, y: 0, z: 3.5726545744481903 } 61
+rift-panel rift rift { x: 1.367856329886439, y: 0, z: 3.5726545744481903 } 60
+prep {
+  actor: {
+    x: 74.70931512367378,
+    y: 105.52897079438407,
+    width: 184.85167057527005,
+    height: 462.1291764381751
+  },
+  depth: 0.9585910980787843
+}
+return rest null { x: 3.6977570264725235, y: 0, z: 3.7890472481497817 } 60
+PASS
+[]
+vite preview
+✓ built in 29.48s
+PASS default keeper, rest, walk, reload, continue and fallback
+PASS 50 files, 10 stages, previous version, pause, layers, V3 climbs in both the massing study and the complete level, return link
+[]
+93 entries {
+  missing: [],
+  tested: 300,
+  samples: [ 14791, 14795, 14794, 15312, 14794, 14794 ]
+} errors []
+dev / preview 1.2s match undertow
+7145c6d549fd62fc7af707e1b4758b6992e4ab25cfbf96935f19f4ba1c048c11
+dev / preview 1.2s match sea
+41ddd178b4c25af340c87fd346cf0fbd678e5bf85813d3f95e9900531cf3b076

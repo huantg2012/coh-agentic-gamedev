@@ -32,11 +32,27 @@
 
 [双臂](../../model-showroom.html?study=workshop&model=hands&stage=views)、[负晶行者](../../model-showroom.html?study=workshop&model=Bearer&stage=views)、[鸣骨祭司](../../model-showroom.html?study=workshop&model=Choir&stage=views)各有十个阶段。第二步可对照造型原画与模型。素模、骨架、服装、装备和绑定阶段提供独立 GLB。两个人形各自的三档共用未分档的素模、骨架、服装和装备，绑定后才切换实际嵌晶。原始人形文件默认展示中污染组合。双臂的第一人称机位取自实际近景镜头。可在右手特写中单看掌骨和十五根指骨，或切换到油布袖口查看肘腕关节。四个可编辑的 Blender 文件和从空目录复建的命令见[制作记录](../../tools/crystal/README.md)。
 
+### 净化点 · 潮钟泵堂
+
+选择「净化点 · 潮钟泵堂」，进入[建模工坊](../../model-showroom.html?study=workshop&model=station&stage=concept)。左侧按整关概念图、空间与分区、可行走灰模、动线与碰撞、建筑与结构、装置与陈设、海域与远景、材质与光照、机关与环境动态、整关验收依次留档。第 03 步有独立的灰模 GLB。每一步的版本菜单都可切换初版与第二版。[第 07 步「海域与远景」](../../model-showroom.html?study=workshop&model=station&stage=exterior)另有 V3「逆海」，从该步进入整关巡览会直接打开[逆海机位](../../model-showroom.html?study=tide&stage=exterior&view=undertow)。选「沉城」可回到第二版的取景角度。第 01 步初版为整关原画，第二版为三维取景的氛围修订稿。第 10 步另有重建前的历史泵站、初版反馈和[同机位对照](../art/workshop/station-review-02/compare.jpg)。历史泵站不参与潮钟泵堂的版本编号。归档图片与 GLB 是当时的快照，“当前模型”和“整关巡览”始终反映工作树或构建包中的实现。
+
+从页头打开[整关巡览](../../model-showroom.html?study=tide)。左键拖动环绕，右键平移，滚轮缩放。机位菜单可以快速定位到双闸、温室或炉边。切到完整场景或行走灰模，点“从出生点步行”，使用 WASD 移动。灰模与成品共用行走和碰撞规则。巡览可以暂停环境动态，保留自由移动。它不读写游戏档案，E 键操作、真实装备、修复及出击请在[正式游戏](../../index.html)验证。
+
+整关源文件和复现命令见[净化点实机记录](../qa/haven.md)。泵堂和潮林分别使用 `station` 与 `grove` 的整关阶段，不会改变人物、单体装置和怪物的步骤。新增产出或评审仍沿用工坊原有的追加保存规则。
+
 [行者转面](../../model-showroom.html?study=pixel&model=Bearer&lines=720&view=original)从背筒一侧观察。拖动旋转，滚轮推近，按空格对比原图和像素画面，按 F 复位。
 
 ## 建模工坊
 
-在陈列室选中模型，点击顶部的“建模工坊”。[守灯人留档](../../model-showroom.html?study=workshop&model=keeper&stage=review)保留重做之前的光照画面。返回陈列室时会恢复所选模型和进入时的显示模式。
+在陈列室选中模型，点击顶部的“建模工坊”。[守灯人整体验收](../../model-showroom.html?study=workshop&model=keeper&stage=review)默认打开《潮痕》V3 的成品模型。版本菜单保留重做前的光照画面。返回陈列室时会恢复所选模型和进入时的显示模式。
+
+在工坊顶部点击“搜索模型”或按 `/`，输入名称、编号、分组、所属场景或源文件路径。用空格组合关键词，例如“提灯 装备”。列表优先显示名称或编号完全匹配的模型。按 ↑ ↓ 选择，回车打开，也可直接点击结果。按 Esc 或点击其他区域取消。取消或选中当前模型时，阶段、版本与正在查看的文件保持不变。
+
+### 守灯人《潮痕》V3
+
+工坊已留档 10 步。可在[穿戴绑定](../../model-showroom.html?study=workshop&model=keeper&stage=binding)查看三组动作，或在[成品](../../model-showroom.html?study=workshop&model=keeper&stage=review&clip=5)打开举灯观察，再切换其余六段动作。第 09 步有布料、皮革、金属和玻璃的近景。第 10 步保留多角度画面、像素小样与泵站实景。[动作短片、Blender 源文件与检查记录](../art/workshop/keeper-review-01/README.md)存放在项目里。
+
+[摄影棚](../../model-showroom.html?model=keeper)、[灯与晶](../../model-showroom.html?study=pixel&model=keeper)和[正式游戏泵站](../../index.html)默认使用 `public/haven/keeper-v3.glb`。正式游戏从主菜单开始或继续时读写本机存档。可在陈列室单独选择[守灯人（旧版）](../../model-showroom.html?model=keeper-legacy)对照。
 
 ### 制作阶段
 
@@ -60,7 +76,7 @@
 - [第 4 步骨骼绑定](../../model-showroom.html?study=workshop&model=keeper&stage=rig)没有独立版本时，工坊可借用最新素模版本中的 GLB，并标明“素模参考”。带骨架的模型可以切换骨架透视，数字代表骨骼数。连线显示关节父子关系，末端没有独立子关节时只显示关节原点。截图包含当前可见的骨架。
 - [第 7 步服装与装备绑定](../../model-showroom.html?study=workshop&model=keeper&stage=binding)单独保存穿戴后的变形和跟随测试。检查抬臂、屈膝、迈步时的袖口、衣摆、软管和握点。该步骤由制作人检查，工坊不会自动判定穿模。
 - [第 8 步动作制作](../../model-showroom.html?study=workshop&model=keeper&stage=animation)可切换 GLB 中的动作片段，拖动时间轴即暂停。上帧和下帧按每秒 30 帧检查，时间以秒显示。播放支持 0.25、0.5、1、2 倍速和循环。打开“过渡”后，播放中切换片段会混合最多 0.25 秒。暂停时切换直接查看新片段的起点。复制链接可保留骨架开关、片段和暂停位置。
-- 守灯人的“当前模型”从泵站旧模型的程序姿势采样出待机、行走、坐下与起身，供操作预览。新素模只含骨架，未带动作片段。参考预览均不自动生成阶段版本。其他仅由程序实时驱动的模型可以暂停和调速，缺少独立片段时不显示时间轴。
+- 守灯人的“当前模型”保留七段原动作和六段全身演练，另有净化点正式使用的[慢走](../../model-showroom.html?study=workshop&model=keeper&stage=animation&view=live&clip=13)与[跑步](../../model-showroom.html?study=workshop&model=keeper&stage=animation&view=live&clip=14)。旧版从程序姿势采样出待机、慢走、坐下与起身、跑步。第 03 步素模只含骨架，未带动作片段。参考预览均不自动生成阶段版本。其他仅由程序实时驱动的模型可以暂停和调速，缺少独立片段时不显示时间轴。
 
 本机开发服务把文件保存在 `docs/art/workshop/<版本编号>/`。每版独立存放 `record.json`、原件与后续的 `review-*.json`。换浏览器后访问同一项目服务即可查看。更新工作树后刷新页面。工坊只在本机开发服务中允许追加记录，静态构建包含当时全部原件和评审，只支持查看与下载。存入工坊不会自动提交 Git 或替换游戏中的模型。
 
@@ -96,7 +112,7 @@
 
 ## 验证
 
-`node tools/qa/check-workshop.mjs` 启动隔离的临时项目，检查分类流程、骨架透视与截图、动作切换和逐帧、暂停链接、文件直达、图片缩放、GLB 绘制、截图、评审、版本留存、切换模型、返回显示模式及本机写入限制。与陈列室检查共用 Playwright 和 Chrome 的环境变量。
+`node tools/qa/check-workshop.mjs` 启动隔离的临时项目，检查搜索、键盘选取、输入法合成事件、取消与旧版保留、分类流程、骨架透视与截图、动作切换和逐帧、暂停链接、文件直达、图片缩放、GLB 绘制、截图、评审、版本留存、切换模型、返回显示模式及本机写入限制。与陈列室检查共用 Playwright 和 Chrome 的环境变量。
 
 `tools/qa/check-pixel-study.mjs` 分别检查两名角色躯干的颜色数量和晶林天空的渐变，覆盖四档分辨率与 720p 抖色开关。COH-E330 同机位补测时，关闭抖色，负晶行者右侧暖色天空 131 × 282 像素区域中，相邻两行同列任一 RGB 通道相差超过 7 的像素对由 898 降至 46，共 36,811 对。星屑也会计入。
 

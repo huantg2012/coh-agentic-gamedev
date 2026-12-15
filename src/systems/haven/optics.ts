@@ -51,7 +51,7 @@ export function optics(renderer: T.WebGLRenderer) {
  float depth(vec2 p){
  return .05/(1.-texture2D(depthMap,p).r*(1.-.05/180.));
  }
- vec3 bright(vec3 c){return max(c-.39,vec3(0.));}
+ vec3 bright(vec3 c){return max(c-.56,vec3(0.));}
  void main(){
  float d=depth(st);
  float rand=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.0058388))));
@@ -72,10 +72,10 @@ export function optics(renderer: T.WebGLRenderer) {
  vec3 farGlow=textureLod(soft,st,4.).rgb;
  rgb=mix(rgb,nearGlow,.37*smoothstep(12.,47.,d));
  rgb*=1.-.68*ao/6.*(1.-smoothstep(6.,21.,d));
- rgb+=.28*bright(nearGlow)+.31*bright(textureLod(soft,st,2.7).rgb)+.41*bright(farGlow);
+ rgb+=.23*bright(nearGlow)+.23*bright(textureLod(soft,st,2.7).rgb)+.26*bright(farGlow);
  float vapour=smoothstep(7.,40.,d);
- rgb+=vapour*vec3(.013,.029,.034);
- rgb=mix(vec3(dot(rgb,vec3(.26,.64,.1))),rgb,.88);
+ rgb+=vapour*vec3(.007,.014,.017);
+ rgb=mix(vec3(dot(rgb,vec3(.26,.64,.1))),rgb,.82);
  gl_FragColor=vec4(rgb*vec3(.92,.98,.99),base.a);
  }`,
     }),

@@ -1,4 +1,4 @@
-import { LAST_LIGHT_DATA } from '../generated/last-light-layout';
+import { LAST_LIGHT_DATA } from '../generated/tide-layout';
 
 export interface WorldPoint { readonly x:number; readonly y:number; readonly z:number }
 export interface ChamberPoint { readonly x:number; readonly y:number }
@@ -15,7 +15,10 @@ export const CHAMBER_GROUND_OFFSET_Y=10;
 export const LAST_LIGHT_FOOT_RADIUS=LAST_LIGHT_DATA.footRadius;
 export const LAST_LIGHT_MAX_STEP_MS=100;
 /** World metres per second: fixed screen speed made depth-axis travel sprint. */
-export const LAST_LIGHT_WORLD_WALK_SPEED=1.8;
+export const LAST_LIGHT_WORLD_WALK_SPEED=1;
+export const LAST_LIGHT_WORLD_RUN_SPEED=2.8;
+// Camera looks down local -Z; the keeper's forward axis is +Z.
+export const LAST_LIGHT_ARRIVAL_YAW=0.21;
 export const LAST_LIGHT_CAMERA=LAST_LIGHT_DATA.camera;
 const direction=LAST_LIGHT_CAMERA.direction;
 const norm=Math.hypot(...direction),horizontal=Math.hypot(direction[0]!,direction[2]!);

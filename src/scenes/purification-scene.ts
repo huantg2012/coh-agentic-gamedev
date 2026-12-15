@@ -192,6 +192,7 @@ export class PurificationScene extends Phaser.Scene {
   private escKey: Phaser.Input.Keyboard.Key | null = null;
   private saveRetryTimer: number | null = null;
   private tabKey: Phaser.Input.Keyboard.Key | null = null;
+  private runKey: Phaser.Input.Keyboard.Key | null = null;
   private transitioning = false;
   private devSession: PurificationDevSession | null = null;
   private productionDeparture: RiftCheckpoint['identity'] | null = null;
@@ -213,7 +214,6 @@ export class PurificationScene extends Phaser.Scene {
   private cleanupComplete = false;
   private cleanupStage = 'ready';
   private panelClosedAt = 0;
-  private lastStepAt = -1000;
   private lastBoundaryPulseAt = -10000;
   /** Same nearest overlap as the prompt bar; passed into 存续报告身份带. */
   private lastOverlapType: InteractionTarget['type'] | null = null;
@@ -396,7 +396,8 @@ export class PurificationScene extends Phaser.Scene {
       this.interactKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E, true, false);
       this.escKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC, true, false);
       this.tabKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TAB, true, false);
-
+      // Phaser maps both Shift keys to SHIFT. Leave panel shortcuts untouched.
+      this.runKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT, false, false);
     }
 
     // C2: Listen for allocation confirmed to flash modules
@@ -408,6 +409,9 @@ export class PurificationScene extends Phaser.Scene {
 
     // Post-update for visibility sync
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.onPostUpdate, this);
+    this.events.on(Phaser.Scenes.Events.PAUSE, this.stopMovement, this);
+    this.game.events.on(Phaser.Core.Events.BLUR, this.stopMovement, this);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.stopMovement, this);
     this.events.on(Phaser.Scenes.Events.PAUSE, this.onNarrationPause, this);
     this.events.on(Phaser.Scenes.Events.RESUME, this.onNarrationResume, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
@@ -489,7 +493,7 @@ export class PurificationScene extends Phaser.Scene {
     this.player.update(delta);
     const yaw = this.chamber?.controls(delta, !this.isAnyPanelOpen() && !this.resting && !this.restGate
       && !pauseMenu.isOpen() && !this.menuEntry && !this.interactionFocused) ?? 0;
-    this.locomotion?.update(delta, yaw);
+    this.locomotion?.update(delta, yaw, this.runKey?.isDown);
 
     const pos = this.player.getPosition();
     this.tickPurificationAudio(time, pos);
@@ -655,6 +659,11 @@ export class PurificationScene extends Phaser.Scene {
     this.restGate = this.time.delayedCall(350, finish);
   }
 
+  private stopMovement(): void {
+    this.runKey?.reset();
+    this.locomotion?.resetMomentum();
+  }
+
   private readonly onNarrationPause = (): void => this.havenNarration.setPaused(true);
   private readonly onNarrationResume = (): void => this.havenNarration.setPaused(false);
 
@@ -681,10 +690,6 @@ export class PurificationScene extends Phaser.Scene {
   }
 
   private tickPurificationAudio(time: number, pos: { x: number; y: number }): void {
-    if (this.player.isMoving() && time - this.lastStepAt >= 400) {
-      this.lastStepAt = time;
-      audioManager.playSFX('sfx-shared-player-step-metal', { priority: 'low' });
-    }
     const contact = Object.values(CHAMBER_CONTACTS).reduce((nearest, candidate) =>
       Math.hypot(candidate.x - pos.x, candidate.y - pos.y)
       < Math.hypot(nearest.x - pos.x, nearest.y - pos.y) ? candidate : nearest);
@@ -831,7 +836,7 @@ export class PurificationScene extends Phaser.Scene {
       return;
     }
     if (!this.interactionFocused) return;
-    this.chamber?.focus(null);
+    this.chamber?.focus(null, undefined, immediate);
     const finish = (): void => {
       this.interactionModule?.setInteractionReadoutActive(false);
       this.interactionModule = null;
@@ -1240,7 +1245,8 @@ export class PurificationScene extends Phaser.Scene {
     this.chamberState.facingYaw = this.resting ? REST_YAW : this.locomotion?.getWorldFacing() ?? 0;
     this.chamberState.walking = !this.resting && this.player.isMoving();
     this.chamberState.resting = this.resting;
-    this.chamber?.update(time, delta, this.chamberState);
+    const landed = this.chamber?.update(time, delta, this.chamberState);
+    if (landed) audioManager.playSFX('sfx-shared-player-step-metal', { priority: 'low' });
   }
 
   private pulseModuleRepair(mod: ChamberModule, _tint?: number): void {
@@ -1335,6 +1341,9 @@ export class PurificationScene extends Phaser.Scene {
       eventBus.off(GameEvent.GROWTH_PURCHASED, this.onGrowthPurchased);
       eventBus.off(GameEvent.STABILITY_CHANGED, this.onStabilityChanged);
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.onPostUpdate, this);
+      this.events.off(Phaser.Scenes.Events.PAUSE, this.stopMovement, this);
+      this.game.events.off(Phaser.Core.Events.BLUR, this.stopMovement, this);
+      this.game.events.off(Phaser.Core.Events.HIDDEN, this.stopMovement, this);
     });
     dispose('departure', () => this.devDeparture?.cancel()); this.devDeparture = null; this.devSession = null;
     dispose('prepared-world', () => {
@@ -1361,10 +1370,10 @@ export class PurificationScene extends Phaser.Scene {
       ['inventory', () => inventoryPanel.close()], ['status', () => statusPanel.close()],
       ['impact-result', () => impactResultPanel.destroy()], ['pause', () => pauseMenu.discard()],
     ] as const) dispose(`panel:${name}`, close);
-    for (const key of [this.interactKey, this.escKey, this.tabKey]) {
+    for (const key of [this.interactKey, this.escKey, this.tabKey, this.runKey]) {
       if (key) dispose(`input:${key.keyCode}`, () => this.input.keyboard?.removeKey(key, true));
     }
-    this.interactKey = null; this.escKey = null; this.tabKey = null;
+    this.interactKey = null; this.escKey = null; this.tabKey = null; this.runKey = null;
     this.locomotion = null;
     this.integritySelection.reset();
     for (const [name, resource] of [

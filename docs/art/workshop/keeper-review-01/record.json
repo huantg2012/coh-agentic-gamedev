@@ -1,0 +1,46 @@
+{
+  "model": "keeper",
+  "stage": "review",
+  "title": "潮痕 · 守灯人 V3 全身与实机",
+  "note": "成品可旋转并播放 7 段动作。全身图与动作图使用同一份模型，泵站截图来自 720p 实机试用。切换到“当前模型”即可对照正式版本。",
+  "files": [
+    {
+      "file": "keeper.glb",
+      "name": "潮痕 · 可旋转与回放.glb"
+    },
+    {
+      "file": "keeper.png",
+      "name": "全身 · 三个角度"
+    },
+    {
+      "file": "hold.png",
+      "name": "正面、举灯与背影"
+    },
+    {
+      "file": "actions.png",
+      "name": "疲惫、迈步、举灯与坐姿"
+    },
+    {
+      "file": "pixel.png",
+      "name": "像素小样 · 泵站"
+    },
+    {
+      "file": "haven.png",
+      "name": "泵站 · 肩后镜头"
+    },
+    {
+      "file": "front.png",
+      "name": "泵站 · 正面全身"
+    },
+    {
+      "file": "step.png",
+      "name": "泵站 · 起步"
+    },
+    {
+      "file": "rest.png",
+      "name": "泵站 · 坐下"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-12T17:36:20.654Z"
+}

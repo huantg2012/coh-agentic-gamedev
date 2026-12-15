@@ -1,0 +1,58 @@
+{
+  "model": "station",
+  "stage": "review",
+  "title": "潮钟泵堂 · 整关与游戏实景",
+  "note": "前两张为整关巡览，其余来自正式游戏入口，角色为守灯人《潮痕》V3。出生点可坐下，斜阶可往返。切换版本可对照旧泵站。操作测试与视觉评审分开记录。",
+  "files": [
+    {
+      "file": "hall.png",
+      "name": "潮钟泵堂 · 全景"
+    },
+    {
+      "file": "plan.png",
+      "name": "场地与近岸"
+    },
+    {
+      "file": "arrival.jpg",
+      "name": "抵达 · 越肩"
+    },
+    {
+      "file": "hearth.jpg",
+      "name": "炉边坐下"
+    },
+    {
+      "file": "ramp.jpg",
+      "name": "踏上石阶"
+    },
+    {
+      "file": "tide.jpg",
+      "name": "上层回望"
+    },
+    {
+      "file": "core-panel.jpg",
+      "name": "灯塔 · 核心"
+    },
+    {
+      "file": "purifier-panel.jpg",
+      "name": "双罐 · 净化"
+    },
+    {
+      "file": "offering-panel.jpg",
+      "name": "天平 · 供奉"
+    },
+    {
+      "file": "storage-panel.jpg",
+      "name": "抽屉 · 储藏"
+    },
+    {
+      "file": "growth-panel.jpg",
+      "name": "温室 · 蜕变"
+    },
+    {
+      "file": "rift-panel.jpg",
+      "name": "裂隙 · 出击准备"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T01:18:13.486Z"
+}

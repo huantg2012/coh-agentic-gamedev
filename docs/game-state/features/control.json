@@ -3,11 +3,11 @@
     "id": "COH-F006",
     "title": "玩家移动、转向与碰撞",
     "domain": "controls",
-    "summary": "净化点以碰撞后的位移驱动步态，按转速采样上身转向。 守灯人根据实际位移、转角与脚踝位置转移重心，第一人称步行会带动双臂和灯体。 2026-12-12 晶化接触倍率与其他移速倍率相乘，脱离立即撤销。 2026-12-12 第一人称 v2 靠近晶林边缘时只逐渐减慢向外分量。 2026-12-12 晶化林床新局采用视线相对移动、横移和独立俯仰。 净化点保留1.8m/s世界步速、完整脚圆碰撞、贴边滑动、单西坡与1035帧距离步态。2026-09-30新裂隙切口参与同源导航，七处交互调用实际脚圆可达判定；本轮10组移动检查通过。94faa33的7851帧贴边节奏与38076步进为历史证据，不自动覆盖新切口或当前全场手感；新几何边界回归及自然往返范围以本轮QA为准。 R100-I02的DEV巡查通过可选方向输入驱动既有Player；键盘优先，五站沿边和入口往返均经过真实速度/碰撞/动画，不直接移动精灵。正式入口不提供巡查回调。 原生v3的20px身体现按solid同源三角形连续扫掠，VOID保留8px支持；工具与存档复用同一查询，旧v1/v2保持。 DEC-197大图优化增加只读空间桶，原完整扫掠、接触次序、滑动及豁免行为以独立旧实现等价检查；不会把VOID变为可通。",
+    "summary": "净化点横移时镜头向行进方向留出空间，手动环视方向保持不变。净化点按住 Shift 跑步，松开回到慢走，以碰撞后的位移驱动步态，按转速采样上身转向。 守灯人根据实际位移、转角与脚踝位置转移重心，第一人称步行会带动双臂和灯体。 2026-12-12 晶化接触倍率与其他移速倍率相乘，脱离立即撤销。 2026-12-12 第一人称 v2 靠近晶林边缘时只逐渐减慢向外分量。 2026-12-12 晶化林床新局采用视线相对移动、横移和独立俯仰。 净化点保留完整脚圆碰撞、贴边滑动、东廊石阶和守灯人 V3 的距离步态。2026-09-30新裂隙切口参与同源导航，七处交互调用实际脚圆可达判定；本轮10组移动检查通过。94faa33的7851帧贴边节奏与38076步进为历史证据，不自动覆盖新切口或当前全场手感；新几何边界回归及自然往返范围以本轮QA为准。 R100-I02的DEV巡查通过可选方向输入驱动既有Player；键盘优先，五站沿边和入口往返均经过真实速度/碰撞/动画，不直接移动精灵。正式入口不提供巡查回调。 原生v3的20px身体现按solid同源三角形连续扫掠，VOID保留8px支持；工具与存档复用同一查询，旧v1/v2保持。 DEC-197大图优化增加只读空间桶，原完整扫掠、接触次序、滑动及豁免行为以独立旧实现等价检查；不会把VOID变为可通。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
-      "主菜单新游戏/继续/归来→净化点：WASD/方向键；单西坡上下层、宽桥到核心，无跳跃或楼梯模式。",
+      "净化点使用 WASD 慢走、按住 Shift 跑步、鼠标拖动或方向键环视。可从中央铜盘沿东廊石阶双向通行。",
       "晶化林床新局使用 WASD 相对移动与鼠标或方向键环视，其他裂隙及历史局保留俯视。",
       "DEV：rift-r100-masters.html → 沿边巡查 / 60秒灯光往返；真实键盘接管或暂停停止巡查。",
       "晶化林床 → 沿林缘移动或向内折返。",
@@ -374,6 +374,42 @@
         "role": "code"
       },
       {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "data/tide-house.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/tide-house-floors.csv",
+        "role": "data"
+      },
+      {
+        "path": "tools/haven/layout.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/tide-layout.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/haven/motion.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/haven/smoke.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-keeper-haven.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-game-display.mjs",
+        "role": "test"
+      },
+      {
         "path": "src/systems/haven/keeper-motion.ts",
         "role": "code"
       },
@@ -428,6 +464,14 @@
       {
         "path": "tools/crystal/check-motion.mjs",
         "role": "test"
+      },
+      {
+        "path": "src/systems/haven/keeper-pace.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/shoulder-camera.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [],
@@ -460,11 +504,16 @@
       "COH-E312",
       "COH-E315",
       "COH-E316",
+      "COH-E340",
+      "COH-E342",
       "COH-E356",
       "COH-E360",
-      "COH-E361"
+      "COH-E361",
+      "COH-E362",
+      "COH-E363"
     ],
     "unknowns": [
+      "2026-12-13 潮钟泵堂已完成本机限定路线和交互验证，跨设备性能与视觉仍待评审。历史证据保留原适用范围。",
       "2026-09-30十组移动检查不等于全部新切口边界、根页自然按键路线或帧率验收；当前新增浏览器记录主要针对交互资格，后续脚圆边界回归须有本轮执行记录后才算覆盖。",
       "历史截至2026-09-28的覆盖限制：本轮截图同侧SE顶住静息与E沿边连续已由正式Renderer确定性seek回放复看；它不是正式键盘业务全程或实时渲染FPS。精灵步相速率与浏览器帧率分开记录；用户整体操作手感未代签通过。4c1573a历史朝向验证不再宣称解决慢动作。",
       "历史截至2026-09-28的覆盖限制：本轮边界四例正式Renderer受控回放已限定验证：外沿/坡侧持续滑动，箱角被挡后稳定idle；坡下结构遮住身体，只确认灯光连续，不能声称完整角色可见。无正式根游戏键盘/六站业务全程覆盖，用户整体手感待复看；旧744轨迹未见gait重启不是全量体验通过。",
@@ -1087,19 +1136,27 @@
         "role": "test"
       },
       {
-        "path": "tools/crystal/check.ts",
-        "role": "test"
+        "path": "src/systems/crystal/cloud-break.ts",
+        "role": "code"
       },
       {
         "path": "docs/qa/crystal-first-person.md",
         "role": "doc"
       },
       {
-        "path": "src/systems/crystal/inlay.ts",
-        "role": "code"
+        "path": "docs/architecture.md",
+        "role": "doc"
       },
       {
-        "path": "src/systems/crystal/cloud-break.ts",
+        "path": "docs/art-direction.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/crystal/check.ts",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/crystal/inlay.ts",
         "role": "code"
       },
       {
@@ -1171,6 +1228,7 @@
       "COH-E315",
       "COH-E317",
       "COH-E319",
+      "COH-E347",
       "COH-E349"
     ],
     "unknowns": [

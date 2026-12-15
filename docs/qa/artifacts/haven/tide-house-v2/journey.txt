@@ -1,0 +1,40 @@
+keeper triangles 142568
+arrival rest null { x: 3.8, y: 0, z: 3.8 } 56
+hearth stand null { x: 3.8, y: 0, z: 3.8 } 55
+mask rest null { x: 3.8, y: 0, z: 3.8 } 57
+storage [ 'coh-save-v1' ]
+ramp null null { x: 7.18786281211633, y: 1.2273106282399722, z: -2.2393422308549997 } 60
+gallery null null { x: 8.753790945909195, y: 2.6, z: -4.364649392231887 } 60
+tide null null { x: 8.753790945909195, y: 2.6, z: -4.364649392231887 } 60
+storage storage null {
+  x: 11.640653342065486,
+  y: 2.6000000000000005,
+  z: -3.9995160402861725
+} 60
+storage-panel storage storage {
+  x: 11.640653342065486,
+  y: 2.6000000000000005,
+  z: -3.9995160402861725
+} 60
+growth growth null { x: 5.732004215352314, y: 2.6, z: -4.432259088214733 } 61
+growth-panel growth growth { x: 5.732004215352314, y: 2.6, z: -4.432259088214733 } 61
+core core null { x: 10.743825303720733, y: 0, z: 2.337001643188966 } 61
+core-panel core core { x: 10.743825303720733, y: 0, z: 2.337001643188966 } 60
+purifier purifier null { x: -0.8501462083548963, y: 0, z: 1.7889135507752383 } 60
+purifier-panel purifier purifier { x: -0.8501462083548963, y: 0, z: 1.7889135507752383 } 60
+offering defense null { x: -2.0712124258021753, y: 0, z: -2.354680974195202 } 61
+offering-panel defense offering { x: -2.0712124258021753, y: 0, z: -2.354680974195202 } 61
+rift rift null { x: 1.3837609474156258, y: 0, z: 3.5703458309489853 } 61
+rift-panel rift rift { x: 1.3837609474156258, y: 0, z: 3.5703458309489853 } 60
+prep {
+  actor: {
+    x: 74.70931507876139,
+    y: 105.52897079102362,
+    width: 184.8516705737558,
+    height: 462.1291764343895
+  },
+  depth: 0.9585910980791882
+}
+return rest null { x: 3.713622119317125, y: 0, z: 3.7867747831012895 } 60
+PASS
+[]

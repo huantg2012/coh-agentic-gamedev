@@ -1,0 +1,14 @@
+{
+  "model": "landmark/ground-item",
+  "stage": "body",
+  "title": "掉落物 · 形体素模",
+  "note": "低矮的遗失物放在地面，暖色玻璃与包边分开受光。亮度随可见度衰减。移除色彩后查看实体体量和连接处。",
+  "files": [
+    {
+      "file": "body.webp",
+      "name": "掉落物 · 形体素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:28:53.296Z"
+}

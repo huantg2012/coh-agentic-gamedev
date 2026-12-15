@@ -1,0 +1,34 @@
+{
+  "model": "station",
+  "stage": "exterior",
+  "title": "逆海 · 沉城翻上天穹",
+  "note": "泵堂里，雨水仍往地上落。越过断墙，海面却沿着暗日向上卷，连整段街区都翻了过去。进整关巡览，选「逆海」看桥墩下的倒流和掠过暗日的碎石。",
+  "files": [
+    {
+      "file": "undertow.png",
+      "name": "逆海 · 暗日前的碎石与逆流"
+    },
+    {
+      "file": "compare.jpg",
+      "name": "外海与广场 · 同机位对照"
+    },
+    {
+      "file": "walk.jpg",
+      "name": "抵达、炉边与二层 · 同机位对照"
+    },
+    {
+      "file": "sky.png",
+      "name": "实机 · 仰望倒城"
+    },
+    {
+      "file": "upper.png",
+      "name": "实机 · 二层南望"
+    },
+    {
+      "file": "hall.png",
+      "name": "整关 · 北闸上方的风暴"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T02:56:14.427Z"
+}

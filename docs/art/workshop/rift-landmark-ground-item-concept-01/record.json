@@ -1,0 +1,14 @@
+{
+  "model": "landmark/ground-item",
+  "stage": "concept",
+  "title": "掉落物 · 造型原画",
+  "note": "低矮的遗失物放在地面，暖色玻璃与包边分开受光。亮度随可见度衰减。轮廓推演采用分色剪影。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "掉落物 · 造型原画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T03:28:53.295Z"
+}

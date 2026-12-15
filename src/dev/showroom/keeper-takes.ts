@@ -137,6 +137,9 @@ export function prepareKeeperTakes(entry: Exhibit, asset: Asset) {
   }
 
   const first = bake(idle);
+  // Keep existing links to the six practice takes stable. New game gaits
+  // follow them, while the raw GLB retains the Blender action order.
+  const isGait = (clip: T.AnimationClip) => clip.name === '慢走' || clip.name === '跑步';
   const mixer = new T.AnimationMixer(target);
   mixer.clipAction(first).play();
   entry.tick = (t) => mixer.setTime(t);
@@ -145,8 +148,9 @@ export function prepareKeeperTakes(entry: Exhibit, asset: Asset) {
     root: target,
     get clips() {
       return (clips ??= [
-        ...asset.clips.map((c) => (c === idle ? first : bake(c))),
+        ...asset.clips.filter((c) => !isGait(c)).map((c) => (c === idle ? first : bake(c))),
         ...exercises.map((_, i) => bake(idle, i)),
+        ...asset.clips.filter(isGait).map((c) => bake(c)),
       ]);
     },
   };

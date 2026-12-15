@@ -1,0 +1,22 @@
+{
+  "model": "station",
+  "stage": "architecture",
+  "title": "断拱、排水泵与起重架",
+  "note": "建筑层隐藏装置、海面和人物。西跨只余两截拱脚。七根轮辐围住偏心轴，东廊的钢架上挂着滑轮组。",
+  "files": [
+    {
+      "file": "hall-shell.png",
+      "name": "断拱与排水泵"
+    },
+    {
+      "file": "plan-shell.png",
+      "name": "屋架和检修盖"
+    },
+    {
+      "file": "east-shell.png",
+      "name": "东廊支架与排管"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-13T02:08:27.166Z"
+}
