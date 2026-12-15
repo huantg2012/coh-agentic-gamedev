@@ -1,0 +1,14 @@
+{
+  "model": "outfit/stitched_pouch",
+  "stage": "body",
+  "title": "缝合布囊 · 形体素模",
+  "note": "短布囊被缝成不对称口；外形不取决于内物 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "缝合布囊 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:13:27.245Z"
+}

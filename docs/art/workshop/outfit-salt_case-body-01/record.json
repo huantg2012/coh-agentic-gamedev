@@ -1,0 +1,14 @@
+{
+  "model": "outfit/salt_case",
+  "stage": "body",
+  "title": "盐壳匣 · 形体素模",
+  "note": "偏长盐壳结住无纹匣；一端低伏 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "盐壳匣 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:13:27.244Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/ash_cocoon",
+  "stage": "surface",
+  "title": "灰结茧 · 材质与纹理",
+  "note": "粗纤维缠成矮茧；灰壳沿接缝聚集 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "灰结茧 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:13:27.517Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/layered_hide",
+  "stage": "body",
+  "title": "叠皮囊 · 形体素模",
+  "note": "叠皮包成扁囊；一角折口向内 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "叠皮囊 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:13:27.243Z"
+}

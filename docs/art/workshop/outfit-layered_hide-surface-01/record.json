@@ -1,0 +1,14 @@
+{
+  "model": "outfit/layered_hide",
+  "stage": "surface",
+  "title": "叠皮囊 · 材质与纹理",
+  "note": "叠皮包成扁囊；一角折口向内 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "叠皮囊 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:13:27.521Z"
+}
