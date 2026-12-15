@@ -1,4 +1,4 @@
-import { outfitModels, outfitIcon } from '@/systems/outfit/catalog';
+import { outfitModels } from '@/systems/outfit/catalog';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -36,6 +36,7 @@ export interface Exhibit {
   thumbnail?: string;
   load?: () => Promise<void>;
   wearable?: boolean;
+  tryOn?: () => void;
   tick?: (time: number, dt: number) => void;
   /** Seekable, time-based pose sample, in seconds. It is not a baked GLB clip. */
   previewSeconds?: number;
@@ -68,6 +69,7 @@ export type Asset = { root: T.Object3D; clips: T.AnimationClip[] };
 export interface Registry {
   add: (entry: Exhibit) => void;
   assets: Map<string, Asset>;
+  outfitAssets: Map<string, () => Promise<Asset>>;
   warn: (message: string) => void;
 }
 
@@ -113,6 +115,7 @@ export async function collect() {
     errors: string[] = [];
   const registry: Registry = {
     assets: new Map(),
+    outfitAssets: new Map(),
     warn: (message) => errors.push(message),
     add(entry) {
       if (entries.some((other) => other.id === entry.id)) throw new Error('重复的模型编号 ' + entry.id);
@@ -128,21 +131,8 @@ export async function collect() {
   for (const { path, version } of files) {
     // Load the inventory on demand. The supplied thumbnail is a studio render of this GLB.
     const id = path.match(/^outfit\/([a-z0-9_]+)\.glb$/)?.[1];
-    const design = id && outfitModels.get(id);
-    if (design) {
-      let pending: Promise<void> | undefined;
-      const entry: Exhibit = {
-        id: 'outfit/' + id, name: design.name, group: '装备', source: 'public/' + path,
-        context: '晶化林床 · 守灯人行装 · ' + design.section, roots: [],
-        thumbnail: outfitIcon(design.id), wearable: design.wearable,
-        load() {
-          return pending ??= read(path, version).then(({root}) => {
-            entry.roots = [root];
-            entry.load = undefined;
-          }).catch(error => { pending = undefined; throw error; });
-        },
-      };
-      registry.add(entry);
+    if (id && outfitModels.has(id)) {
+      registry.outfitAssets.set(id, () => read(path, version));
       continue;
     }
     try {

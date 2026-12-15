@@ -161,6 +161,8 @@ async function main() {
     el('identifier').textContent = e.id;
     document.title = e.name + ' · 模型陈列室';
     el('path').textContent = e.source;
+    el('outfit-try').hidden = !e.tryOn;
+    el('outfit-try').onclick = e.tryOn ?? null;
     (el('motion') as HTMLButtonElement).disabled = !e.tick;
     pressed(el('motion'), !!e.tick && studio.running);
     activate(e);
@@ -322,7 +324,7 @@ async function main() {
     a.click();
   };
   document.addEventListener('keydown', (event) => {
-    if (event.metaKey || event.altKey || event.ctrlKey || event.target === search) return;
+    if (event.metaKey || event.altKey || event.ctrlKey || event.target === search || document.querySelector('dialog[open]')) return;
     if (event.key === '/') {
       event.preventDefault();
       search.focus();
@@ -355,7 +357,7 @@ async function main() {
       studio.preview(next, card.querySelector('canvas')!);
       card.dataset.ready = '1';
     }
-    studio.draw(Math.min(0.05, (now - last) * 0.001));
+    if (!document.querySelector('.outfit-view[open]')) studio.draw(Math.min(0.05, (now - last) * 0.001));
     last = now;
     requestAnimationFrame(loop);
   }

@@ -226,6 +226,15 @@ function sampleStudy(attack: WeaponAttackPose, clock: number, study: PreviewStro
     ms < profile.windupMs ? 'windup' : ms < profile.windupMs + profile.activeMs ? 'active' : 'recovery';
 }
 
+/** Sample the same two linked clips at the equipped implement's tempo. */
+export function sampleOutfitSwing() {
+  const first = swingStudy('forehand', 0, [0]);
+  const second = swingStudy(CRYSTAL_SWINGS.forehand.next, intervalMs, [0], first);
+  const pair = [first, second];
+  return (attack: WeaponAttackPose, elapsedMs: number, speed: number) =>
+    sampleStudy(attack, (elapsedMs - 550) * speed, pair);
+}
+
 export function handTakes(hands: Hands) {
   const tool = WEAPON_DATA.crowbar_plain!;
   const frame = createPresentationFrame();
