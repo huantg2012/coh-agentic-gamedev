@@ -1,0 +1,14 @@
+{
+  "model": "outfit/crooked_hook_needle",
+  "stage": "body",
+  "title": "弯头钩针 · 形体素模",
+  "note": "长针在一端弯成开口钩并穿过一圈线结；针身只作两段硬亮面；线尾贴回针旁不散成孤点 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "弯头钩针 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:16:23.871Z"
+}

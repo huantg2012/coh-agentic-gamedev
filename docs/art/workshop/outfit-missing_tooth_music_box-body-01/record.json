@@ -1,0 +1,14 @@
+{
+  "model": "outfit/missing_tooth_music_box",
+  "stage": "body",
+  "title": "缺齿八音盒 · 形体素模",
+  "note": "方匣掀开一块窄盖露出横向齿梳；齿梳留有明显缺齿；摇柄偏在一角并与匣体保持完整连接 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "缺齿八音盒 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:16:23.871Z"
+}

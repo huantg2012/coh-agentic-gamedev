@@ -1,0 +1,14 @@
+{
+  "model": "outfit/split_tongue_bell",
+  "stage": "surface",
+  "title": "裂舌铜铃 · 材质与纹理",
+  "note": "小铜铃呈敞口梯形配短柄；断成两截的铃舌互相错开；铜口厚薄不匀而不添声波符号 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "裂舌铜铃 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:16:24.261Z"
+}

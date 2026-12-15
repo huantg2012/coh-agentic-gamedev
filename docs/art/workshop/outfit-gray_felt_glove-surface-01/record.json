@@ -1,0 +1,14 @@
+{
+  "model": "outfit/gray_felt_glove",
+  "stage": "surface",
+  "title": "灰毡手套 · 材质与纹理",
+  "note": "侧折的连指厚手套显出短拇指；毡毛只在袖口成簇；掌心折缝吞没内侧纹理 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "灰毡手套 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:16:24.252Z"
+}

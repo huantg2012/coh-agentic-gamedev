@@ -1,0 +1,14 @@
+{
+  "model": "outfit/broken_eye_scale_weight",
+  "stage": "surface",
+  "title": "断耳秤砣 · 材质与纹理",
+  "note": "梨形铁砣顶部提耳断去一侧；厚重下腹压成斜底；两条磨亮受力面围住粗暗铁皮 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "断耳秤砣 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:16:24.277Z"
+}
