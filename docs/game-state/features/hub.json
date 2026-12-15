@@ -1000,7 +1000,7 @@
     "id": "COH-F028",
     "title": "供奉槽、防御反应与成熟",
     "domain": "progression",
-    "summary": "供奉台按已占用／当前解锁容量展示，真实容量由成长从1扩至4；武器与污染物共用槽，满槽说明先取下一件。供奉、防御与成熟规则保持。 COH-F054疗愈承受真实冲击，供奉正常参与防御与成熟；独立疗愈周期不伪造出击或重复结算。",
+    "summary": "防具与撬棍共用供奉积累，完成后回库，报告展示造型和效果。 供奉台按已占用／当前解锁容量展示，真实容量由成长从1扩至4；撬棍、防具和污染物共用槽，满槽说明先取下一件。供奉、防御与成熟规则保持。 COH-F054疗愈承受真实冲击，供奉正常参与防御与成熟；独立疗愈周期不伪造出击或重复结算。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -1065,6 +1065,10 @@
         "path": "docs/specs/system-assimilation-healing.md",
         "role": "spec",
         "note": "COH-F054跨系统合同；原系统正文仍维护自身规则。"
+      },
+      {
+        "path": "src/ui/apparel-presentation.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -1089,7 +1093,9 @@
       "COH-E184",
       "COH-E257",
       "COH-E264",
-      "COH-E265"
+      "COH-E265",
+      "COH-E365",
+      "COH-E366"
     ],
     "unknowns": [
       "COH-F054机器范围见E264，晶化林床低档受控浏览器8项见E265；自然搜撤、人审及长期经济未验。"

@@ -17363,5 +17363,192 @@
         "role": "code"
       }
     ]
+  },
+  {
+    "id": "COH-E365",
+    "kind": "automated",
+    "date": "2026-12-15",
+    "revision": "245b25b5f",
+    "result": "pass",
+    "scope": "独立内存库存检查了翻找防具候选、击杀四类掉落、拾取、归来、供奉防重、槽位兼容和死亡损失。",
+    "limitations": "限本次行装的内存状态，不包含旧档完整旅程和掉率平衡。",
+    "sources": [
+      {
+        "path": "docs/qa/outfit.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/outfit/check.ts",
+        "role": "test"
+      },
+      {
+        "path": "src/systems/outfit-loot.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/inventory-store.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/equipment-lifecycle.ts",
+        "role": "code"
+      },
+      {
+        "path": "data/outfit-loot.csv",
+        "role": "data"
+      },
+      {
+        "path": "data/apparel.csv",
+        "role": "data"
+      }
+    ]
+  },
+  {
+    "id": "COH-E366",
+    "kind": "runtime",
+    "date": "2026-12-15",
+    "revision": "1d977a9a8",
+    "result": "pass",
+    "scope": "隔离临时存档通过主菜单进入泵堂。供奉前禁止装配，供奉后更换撬棍、面罩、外套、主动、被动与灯饰。低污染晶化林床中使用盐封药瓶，触发首杀，按 E 拾取待供奉防具。",
+    "limitations": "仅此次限定流程。临时预置待供奉实物，调用积累与游戏伤害接口，未模拟多次自然归返。截图早于长名称和提示调整。",
+    "sources": [
+      {
+        "path": "docs/qa/outfit.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/ui/dom/outfit-panel.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/rift-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/purification-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/qa/artifacts/outfit/production-fit.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/outfit/production-active.webp",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E367",
+    "kind": "automated",
+    "date": "2026-12-15",
+    "revision": "245b25b5f",
+    "result": "pass",
+    "scope": "图录核对 87 件模型、451 道工序。成品和正式文件一致，8 件穿戴装备匹配原角色 62 关节及四段穿戴动作。正式构建通过。",
+    "limitations": "只核对来源、结构与构建，制作人的造型与动作评审尚未进行。",
+    "sources": [
+      {
+        "path": "docs/qa/outfit.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/outfit/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/outfit/index.html",
+        "role": "art"
+      },
+      {
+        "path": "tools/outfit/folio.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/outfit/bind.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/outfit/catalog.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/showroom/outfit.models.ts",
+        "role": "code"
+      }
+    ]
+  },
+  {
+    "id": "COH-E368",
+    "kind": "runtime",
+    "date": "2026-12-15",
+    "revision": "245b25b5f",
+    "result": "pass",
+    "scope": "陈列室与工坊均列出 87 件。查看过珠母防护服的穿戴绑定和动作，正式包陈列室可并排观察全身与第一人称的假身、绊线和承伤片段。",
+    "limitations": "展台独立取样，不模拟世界和存档，不代替实战效果或制作人评审。",
+    "sources": [
+      {
+        "path": "docs/qa/outfit.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/dev/showroom/outfit-view.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/outfit/field-lens.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/outfit/field-powers.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/qa/artifacts/outfit/sample-empty_photo_frame.webp",
+        "role": "art"
+      },
+      {
+        "path": "docs/qa/artifacts/outfit/sample-coat_diver.webp",
+        "role": "art"
+      }
+    ]
+  },
+  {
+    "id": "COH-E369",
+    "kind": "source",
+    "date": "2026-12-15",
+    "revision": "245b25b5f",
+    "result": "pass",
+    "scope": "核对穿戴属性、死亡与卸装、物件总览、返程装备合计、供奉揭晓和 HUD 接入点。",
+    "limitations": "代码核查，不代表逐种情况的实机验收。",
+    "sources": [
+      {
+        "path": "docs/qa/outfit.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/ui/inventory-presenter.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/rift-result-panel.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/impact-result-panel.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/combat-system.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/survival-attributes.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/rift-recovery-state.ts",
+        "role": "code"
+      }
+    ]
   }
 ]

@@ -3,7 +3,7 @@
     "id": "COH-F019",
     "title": "主动翻找与一次揭晓",
     "domain": "items",
-    "summary": "翻找时守灯人的投影与双臂同步放下持物。 拨开断纤晶结时，右手先分纤、再拉紧拔取和收回，左手提灯让位。 薪柴堆随本世界的污染源成形。三维晶化林床用断纤晶结表现纤维床的破损。双手与断层共享翻找进度，打断复位，搜尽才露出塌下的残床。 108世界按住E翻找仍为1200ms，打断/一次揭晓/容量不足留地事务保持。当地材料的断落、剥离或积留进入真实地表灯场，collected唯一驱动翻后残迹；外观不读取隐藏奖励，旧局走相应封存绘制。 2026-10-20三开放世界新低档safe两处翻找必得薪柴，不参与武器替换；其余翻找继续盲翻。真实E翻找低档safe点已验证一例1薪柴并携回。",
+    "summary": "晶化林床薪柴堆未出撬棍时有机会追加一件防具。 翻找时守灯人的投影与双臂同步放下持物。 拨开断纤晶结时，右手先分纤、再拉紧拔取和收回，左手提灯让位。 薪柴堆随本世界的污染源成形。三维晶化林床用断纤晶结表现纤维床的破损。双手与断层共享翻找进度，打断复位，搜尽才露出塌下的残床。 108世界按住E翻找仍为1200ms，打断/一次揭晓/容量不足留地事务保持。当地材料的断落、剥离或积留进入真实地表灯场，collected唯一驱动翻后残迹；外观不读取隐藏奖励，旧局走相应封存绘制。 2026-10-20三开放世界新低档safe两处翻找必得薪柴，不参与武器替换；其余翻找继续盲翻。真实E翻找低档safe点已验证一例1薪柴并携回。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -281,6 +281,10 @@
       {
         "path": "tools/crystal/check-motion.mjs",
         "role": "test"
+      },
+      {
+        "path": "src/systems/outfit-loot.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -308,7 +312,8 @@
       "COH-E349",
       "COH-E355",
       "COH-E360",
-      "COH-E361"
+      "COH-E361",
+      "COH-E365"
     ],
     "unknowns": [
       "E134支持五来源/九组母版的14张当批正常镜头和三种中档有限翻找；不证明所有种子、暗处发现率、全部奖励分支或长期自然搜撤。采集后并行地形材料已改，截图不证明新的完整地形版本；用户已认可来源差异与风格，显著性精修已取得E137的有限图像/运行证据；后续I01/I02明确整体验收归E138，历史证据范围不变。",
@@ -323,9 +328,9 @@
     "id": "COH-F020",
     "title": "污染物目录与供奉鉴定",
     "domain": "items",
-    "summary": "新污染物以未知外壳拾获，供奉期间只公开反应；完成后揭晓真实物件/能力并留发现记录，同壳其他实例继续未知；无能力物只在基地留存或丢弃。",
+    "summary": "八种封装和揭晓后的物件各用独立造型。四件无能力藏品揭晓后解锁提灯挂饰。 新污染物以未知外壳拾获，供奉期间只公开反应；完成后揭晓真实物件/能力并留发现记录，同壳其他实例继续未知。",
     "delivery": "production",
-    "work": "paused",
+    "work": "active",
     "entryPoints": [
       "翻堆拾获 → 带回 → 供奉台 → 达进度归来揭晓"
     ],
@@ -369,6 +374,10 @@
       {
         "path": "docs/specs/system-field-inventory.md",
         "role": "spec"
+      },
+      {
+        "path": "src/systems/outfit/catalog.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -379,7 +388,10 @@
     "evidence": [
       "COH-E-SRC-items",
       "COH-E-HIST-CATALOG",
-      "COH-E-HUMAN-CATALOG"
+      "COH-E-HUMAN-CATALOG",
+      "COH-E365",
+      "COH-E366",
+      "COH-E367"
     ],
     "unknowns": [
       "弱效/无能力全程真实按键样本、长期噪声占比与等待体验仍挂起；目录人 PASS 不代表这些项目已完成。"
@@ -389,9 +401,9 @@
     "id": "COH-F021",
     "title": "主动工具与整趟被动能力",
     "domain": "items",
-    "summary": "新目录共用能力执行器，主动有效才消费，整趟被动出发扣次且末次本趟有效。I31将已消费的catalog被动绑定冻结为本趟收益回执，结算解除绑定或死亡后仍能诚实报告整趟生效；不改效果/扣趟，不伪造事件次数。",
+    "summary": "发动显示原物与能力反馈，视距和负重被动在左下标明本趟生效。 新目录共用能力执行器，主动有效才消费，整趟被动出发扣次且末次本趟有效。I31将已消费的catalog被动绑定冻结为本趟收益回执，结算解除绑定或死亡后仍能诚实报告整趟生效；不改效果/扣趟，不伪造事件次数。",
     "delivery": "production",
-    "work": "paused",
+    "work": "active",
     "entryPoints": [
       "备行装备 → Rift Q/F，成长后 G；被动随本趟生效"
     ],
@@ -479,6 +491,18 @@
         "path": "tools/world-study/r100-i13-continuation-policy.mjs",
         "role": "test",
         "note": "I13有界公开输入续推执行器；非生产机制。"
+      },
+      {
+        "path": "src/systems/outfit/field-powers.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/outfit/field-lens.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/tool-presentation.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -498,7 +522,9 @@
       "COH-E181",
       "COH-E182",
       "COH-E183",
-      "COH-E184"
+      "COH-E184",
+      "COH-E366",
+      "COH-E368"
     ],
     "unknowns": [
       "受控机制比较与一项凝滞自然链已记录，全部能力的持续选择价值尚未得到证明；长期平衡采样挂起。"
@@ -508,9 +534,9 @@
     "id": "COH-F022",
     "title": "撬棍品质、倾向与耐久",
     "domain": "items",
-    "summary": "三维晶化林床按武器定义读取攻速倍率，目前所有装备均为 1。 武器目录通过品质和倾向表达伤害/生存差别，共享供奉和有限耐久生命周期；基地无就绪武器时沿既定基础替补避免死锁。",
+    "summary": "四档十种成品。轻型按优良、精良、卓越依次提高 8%、12%、16% 攻速，标准和抗污型有不同重量与抗性。 武器目录通过品质和倾向表达伤害/生存差别，共享供奉和有限耐久生命周期；基地无就绪武器时沿既定基础替补避免死锁。",
     "delivery": "production",
-    "work": "settled",
+    "work": "active",
     "entryPoints": [
       "翻堆武器 → 供奉 → 入口武器挂位；新档基础撬棍"
     ],
@@ -604,6 +630,18 @@
       {
         "path": "docs/qa/crystal-first-person.md",
         "role": "doc"
+      },
+      {
+        "path": "src/systems/outfit/field-kit.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/contact-effects.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/outfit/bars.mjs",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -617,7 +655,10 @@
       "COH-E182",
       "COH-E183",
       "COH-E184",
-      "COH-E360"
+      "COH-E360",
+      "COH-E365",
+      "COH-E366",
+      "COH-E367"
     ],
     "unknowns": [
       "目录与基础替补规则已追踪；本轮未运行所有品质/倾向与耗尽组合。"
@@ -627,7 +668,7 @@
     "id": "COH-F023",
     "title": "唯一库存与携带所有权",
     "domain": "items",
-    "summary": "同一物件实例在基地、供奉、携带和地面间转移，装备引用实例，消耗与结算走统一事务。库存schema4加入最近世界记录并与beginRun原子保存，旧schema1–3迁移空历史。48实际连续出征核工具扣次、准备成本及死亡携带损失，死亡遗失与耗尽/销毁明确区分；经济规则保持。 2026-10-24 DEC-229补全同化控制美术：六族主形/负形/承重与连续混合、角色全身立绘、五件装备图标/地上物/详情立绘及挂载；品质与功能级分离，效果数值未改。四项质量分别裁决，旧画法不作上限。B0-art按六族灰材→两件动态首件与立绘/一件装备→扩产推进；仅设计与静态复核，新资产/性能/美术人审未通过，正式游戏未变。",
+    "summary": "实物增加独立的面罩和外套引用，灯饰只引用已发现藏品。 同一物件实例在基地、供奉、携带和地面间转移，装备引用实例，消耗与结算走统一事务。库存schema4加入最近世界记录并与beginRun原子保存，旧schema1–3迁移空历史。48实际连续出征核工具扣次、准备成本及死亡携带损失，死亡遗失与耗尽/销毁明确区分；经济规则保持。 2026-10-24 DEC-229补全同化控制美术：六族主形/负形/承重与连续混合、角色全身立绘、五件装备图标/地上物/详情立绘及挂载；品质与功能级分离，效果数值未改。四项质量分别裁决，旧画法不作上限。B0-art按六族灰材→两件动态首件与立绘/一件装备→扩产推进；仅设计与静态复核，新资产/性能/美术人审未通过，正式游戏未变。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -745,6 +786,14 @@
       {
         "path": "docs/qa/assimilation-control-design-2026-10-23.md",
         "role": "doc"
+      },
+      {
+        "path": "src/systems/outfit/dressing.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/outfit/check.ts",
+        "role": "test"
       }
     ],
     "dependsOn": [
@@ -767,7 +816,9 @@
       "COH-E195",
       "COH-E196",
       "COH-E197",
-      "COH-E300"
+      "COH-E300",
+      "COH-E365",
+      "COH-E366"
     ],
     "unknowns": [
       "当前修订5为有限内部验收；原20修订4人审不扩为新增32/当前版本人审。静帧与熟练控制器路线不代表新手或全种子品质；实际听感R100-R10独立保留，I14较弱设备补测已获用户豁免（未测）；I13有限经营结论见E183，未扩为无限供给或全部档位净收益排序。",
@@ -779,9 +830,9 @@
     "id": "COH-F024",
     "title": "来源片区、掉落与首件教学",
     "domain": "items",
-    "summary": "出发固定掉落计划与来源片区，节点揭晓不因读档重抽；新档首件教学在实际揭出后消耗资格。",
+    "summary": "晶化林床每趟首杀掉落防具，后续按档位抽取四类物件。击杀物先落地，按本趟种子及击杀身份恢复。 出发固定掉落计划与来源片区，节点揭晓不因读档重抽；新档首件教学在实际揭出后消耗资格。",
     "delivery": "production",
-    "work": "settled",
+    "work": "active",
     "entryPoints": [
       "新出击生成 dropPlan → 首次/后续翻堆"
     ],
@@ -831,6 +882,14 @@
         "path": "docs/qa/rift-r100-i13.md",
         "role": "doc",
         "note": "原始资产核账与有限实际续行分别取证，不代签普遍平衡。"
+      },
+      {
+        "path": "src/systems/outfit-loot.ts",
+        "role": "code"
+      },
+      {
+        "path": "data/outfit-loot.csv",
+        "role": "data"
       }
     ],
     "dependsOn": [
@@ -845,7 +904,9 @@
       "COH-E181",
       "COH-E182",
       "COH-E183",
-      "COH-E184"
+      "COH-E184",
+      "COH-E365",
+      "COH-E366"
     ],
     "unknowns": [
       "首件可取得和一次使用窗口已证，不代表无引导玩家已经理解供奉与技能。"
@@ -901,6 +962,150 @@
     ],
     "unknowns": [
       "兼容只覆盖当前注册版本；未来改参数仍须保留 resolver，不能复用旧版本号暗改。"
+    ]
+  },
+  {
+    "id": "COH-F055",
+    "title": "面罩、防护服与守灯人随身外观",
+    "domain": "items",
+    "summary": "待供奉装备从晶化林床寻回，成熟后经临行检视穿戴。守灯人在泵堂、全身试装、裂隙投影和第一人称共用行装。面罩影响抗污和视距，防护服提供减伤、抗污或额外携行空间。束带显示本趟工具，提灯可挂已解锁藏品。",
+    "delivery": "production",
+    "work": "active",
+    "entryPoints": [
+      "泵堂 → 南岸裂隙 → 选择污染程度 → 整理行装 → 选择部位 → 试装与确认 → 出发",
+      "裂隙翻找或击杀获得 → 撤离 → 供奉台 → 承受冲击至成熟"
+    ],
+    "sources": [
+      {
+        "path": "docs/specs/system-field-inventory.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/specs/system-survival-attributes.md",
+        "role": "doc"
+      },
+      {
+        "path": "data/apparel.csv",
+        "role": "data"
+      },
+      {
+        "path": "tools/csv-codegen/outfit.mjs",
+        "role": "code"
+      },
+      {
+        "path": "src/generated/outfit-data.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/types/inventory-types.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/equipment-lifecycle.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/inventory-store.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/survival-attributes.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/outfit/bind.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/outfit/catalog.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/outfit/assets.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/outfit/dressing.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/outfit/field-kit.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/outfit/field-lens.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/outfit/field-powers.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/apparel-presentation.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/outfit-preview.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/outfit-panel.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/outfit-stage.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/outfit-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/runtime.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/keeper-shadow.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/equipment.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-model.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/art/outfit/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/outfit/index.html",
+        "role": "art"
+      },
+      {
+        "path": "tools/outfit/check.ts",
+        "role": "test"
+      }
+    ],
+    "dependsOn": [
+      "COH-F020",
+      "COH-F021",
+      "COH-F022",
+      "COH-F023",
+      "COH-F024",
+      "COH-F028",
+      "COH-F039"
+    ],
+    "evidence": [
+      "COH-E365",
+      "COH-E366",
+      "COH-E367",
+      "COH-E368"
+    ],
+    "unknowns": [
+      "八件穿戴装备的全动作贴合、跨旧档和高污染下的收益取舍待复看。逐件人审仍在工坊。"
     ]
   }
 ]

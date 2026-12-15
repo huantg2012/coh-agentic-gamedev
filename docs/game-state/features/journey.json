@@ -474,7 +474,7 @@
     "id": "COH-F003",
     "title": "入口备行与出击配置",
     "domain": "loop",
-    "summary": "左侧保留人物，右侧按风险、行前准备和资源分列三档污染，第二页共用物品栏。 入口先选污染，再单列整理行装；认可动态遮罩、连续过渡和72句状态自语已接入。PI-01上下文回收与PI-03换装还原自语已修复并限定验证，PI-02兼容静态三档仍待办。",
+    "summary": "备行先选污染程度，再围绕全身守灯人分部位试装，确认后才修改装备。出发使用已装配方案。 认可动态遮罩、连续过渡和72句状态自语已接入。PI-01上下文回收与PI-03换装还原自语已修复并限定验证，PI-02兼容静态三档仍待办。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -865,6 +865,22 @@
       {
         "path": "tools/qa/check-game-display.mjs",
         "role": "test"
+      },
+      {
+        "path": "src/ui/dom/outfit-panel.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/outfit-stage.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/outfit-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/outfit-preview.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -872,7 +888,8 @@
       "COH-F022",
       "COH-F023",
       "COH-F044",
-      "COH-F038"
+      "COH-F038",
+      "COH-F055"
     ],
     "evidence": [
       "COH-E-SRC-journey",
@@ -929,7 +946,8 @@
       "COH-E255",
       "COH-E321",
       "COH-E340",
-      "COH-E342"
+      "COH-E342",
+      "COH-E366"
     ],
     "unknowns": [
       "2026-12-13 潮钟泵堂已完成本机限定路线和交互验证，跨设备性能与视觉仍待评审。历史证据保留原适用范围。",
