@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 // Use an isolated profile. Playwright and Chrome may be supplied outside this repo.
-export async function withRift(grade, run, { walkToGate = false } = {}) {
+export async function withRift(grade, run, { walkToGate = false, beforeDeparture } = {}) {
   const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
   try {
@@ -21,6 +21,7 @@ export async function withRift(grade, run, { walkToGate = false } = {}) {
       const chamber = window.__game?.scene.getScene('PurificationScene');
       return chamber?.scene.isActive() && !chamber.menuEntry && document.body.innerText.includes('坐下');
     });
+    await beforeDeparture?.(page);
     if (walkToGate) {
       await page.keyboard.down('a');
       try {
