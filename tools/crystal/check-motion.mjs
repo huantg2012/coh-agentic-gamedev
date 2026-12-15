@@ -131,11 +131,19 @@ assert.equal(grips.size, 4);
 // mixer. Terminal frames clear the equipment while the last grip is visible.
 const raw = await readFile('public/' + keeperAsset);
 const asset = await new GLTFLoader().parseAsync(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length), '');
-const shadow = keeperShadow(scene, hands, asset);
+const sun = new T.DirectionalLight();
+const shadow = keeperShadow(scene, hands, sun.shadow.getFrustum(), asset);
 const root = scene.getObjectByName('keeper-shadow');
+sun.shadow.updateMatrices(sun);
+root.traverse(node => {
+  if (!node.isMesh) return;
+  assert(node.frustumCulled && node.castShadow);
+  assert(node.intersectsFrustum(sun.shadow.getFrustum()));
+  assert(!node.intersectsFrustum(new T.Frustum()));
+});
 const wrist = root.getObjectByName('handR');
 const head = root.getObjectByName('head');
-const grip = root.getObjectByName('GripContact').parent.parent;
+const grip = root.getObjectByName('keeper-shadow-grip');
 const live = createPresentationFrame();
 live.player.weaponDefinitionId = 'crowbar_plain';
 function draw(death = 0) {

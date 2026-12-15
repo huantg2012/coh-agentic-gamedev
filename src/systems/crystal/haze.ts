@@ -152,6 +152,7 @@ export class Haze {
   private uniforms;
   private camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private quad;
+  private backdrop;
   private prepare;
   private composite;
 
@@ -195,8 +196,16 @@ export class Haze {
     const config = { uniforms, vertexShader, depthWrite: false, depthTest: false };
     this.prepare = new T.ShaderMaterial({ ...config, fragmentShader: prefilter, toneMapped: false });
     this.composite = new T.ShaderMaterial({ ...config, fragmentShader: resolve });
-    this.quad = new T.Mesh(new T.PlaneGeometry(2, 2), this.composite);
+    const screen = new T.PlaneGeometry(2, 2);
+    this.quad = new T.Mesh(screen, this.prepare);
     this.quad.frustumCulled = false;
+    // Each renderer.render resolves the multisampled target. Draw the
+    // atmosphere first in the near pass, so only the finished colour and
+    // hand depth are resolved. The shader writes clip space and no depth.
+    this.backdrop = new T.Mesh(screen, this.composite);
+    this.backdrop.frustumCulled = false;
+    this.backdrop.renderOrder = -1;
+    hands.scene.add(this.backdrop);
   }
 
   render(
@@ -218,14 +227,12 @@ export class Haze {
       renderer.clear();
       renderer.render(scene, camera);
       u.rotation.value.setFromMatrix4(camera.matrixWorld);
-      this.quad.material = this.prepare;
       renderer.setRenderTarget(this.layers);
       renderer.render(this.quad, this.camera);
       renderer.setRenderTarget(this.film.target);
       renderer.clear();
-      this.quad.material = this.composite;
-      renderer.render(this.quad, this.camera);
-      renderer.render(this.hands.scene, this.hands.eye);
+      if (this.hands.scene.visible) renderer.render(this.hands.scene, this.hands.eye);
+      else renderer.render(this.backdrop, this.camera); // hand-free showroom view
       this.film.present(renderer, scene, camera);
     } finally {
       renderer.setRenderTarget(null);
@@ -233,6 +240,7 @@ export class Haze {
   }
 
   dispose() {
+    this.backdrop.removeFromParent();
     this.film.dispose();
     this.world.dispose();
     this.layers.dispose();

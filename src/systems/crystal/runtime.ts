@@ -20,6 +20,7 @@ import {
   type R100PresentationState,
 } from '../r100-world/presentation-state';
 import { growForest } from './forest';
+import { useLocalLights } from '../render/local-lights';
 import { Affliction } from './affliction';
 import { Actors, glowTexture } from './actors';
 import { Hands, landmarks, keeperEyeHeight, groveFieldOfView, groveAspect } from './equipment';
@@ -63,6 +64,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   private disposed = false;
   private terminalAt?: number;
   private lastEdge = 0;
+  private lastPressure?: number;
   private finished = false;
 
   constructor(
@@ -82,6 +84,9 @@ export class CrystalRuntime implements RiftDevRuntime {
       y: Math.floor(cell / world.raster.width),
     }));
     try {
+      // The world root never moves. Dynamic children still update their
+      // matrices, static instance batches no longer inherit a forced update.
+      scene.matrixAutoUpdate = false;
       renderer.toneMapping = T.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.18;
       renderer.shadowMap.enabled = true;
@@ -102,7 +107,7 @@ export class CrystalRuntime implements RiftDevRuntime {
       this.hands = new Hands(models, readWornModels());
       // A missing or incompatible keeper skin must never block a saved trip.
       try {
-        this.bodyShadow = keeperShadow(scene, this.hands);
+        this.bodyShadow = keeperShadow(scene, this.hands, sun.shadow.getFrustum());
       } catch (error) {
         console.warn('守灯人投影未能绑定，保留第一人称双臂', error);
       }
@@ -118,6 +123,7 @@ export class CrystalRuntime implements RiftDevRuntime {
         this.hands.scene.environment,
       );
       this.layout = landmarks(scene, context.readPresentationFrame(), this.tex);
+      useLocalLights(scene);
       glass.dataset.crystal = 'first-person';
       glass.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden';
       const shade = document.createElement('div');
@@ -201,7 +207,9 @@ export class CrystalRuntime implements RiftDevRuntime {
       p = frame.player,
       a = p.facing;
     const { x, y: z } = p.position;
-    const { controls, range, pressure } = this.context.crystal!;
+    const crystal = this.context.crystal!;
+    const { controls } = crystal;
+    const range = crystal.range(), pressure = crystal.pressure();
     const { age, direction, recoil } = playerResponse(frame, 0);
     const weight = this.reduceMotion.matches ? undefined : swingView(p.attack);
     const hit = age < 0.32;
@@ -219,30 +227,35 @@ export class CrystalRuntime implements RiftDevRuntime {
     sun.position.set(x + 125, 208, z - 83);
     sun.target.position.set(x, 0, z);
     const edge = (this.lastEdge = this.forest.update(x, z, t, true));
-    this.mist.density = 0.49 / Math.max(40, range()) + edge * edge * 0.005;
+    this.mist.density = 0.49 / Math.max(40, range) + edge * edge * 0.005;
     this.mist.color.setRGB(0.029 + edge * 0.019, 0.063 + edge * 0.042, 0.077 + edge * 0.027);
     this.lamp.position.set(x + 8 * Math.sin(a) + Math.cos(a) * 6, 21, z - 8 * Math.cos(a) + Math.sin(a) * 6);
-    this.lamp.intensity = (405 + 20 * Math.sin(t * 8) + 40 * pulse) * (1 - 0.007 * pressure());
+    this.lamp.intensity = (405 + 20 * Math.sin(t * 8) + 40 * pulse) * (1 - 0.007 * pressure);
     this.actors.update(frame, t);
     this.affliction.update(this.context.crystal!.hosts.getCrystalExposure());
     this.layout(frame, t, this.context.visibilityAt);
     this.powers.update(frame);
-    this.lens.update(frame, pressure(), this.reduceMotion.matches);
+    this.lens.update(frame, pressure, this.reduceMotion.matches);
     this.hands.update(frame, step, walking);
     this.bodyShadow?.update(frame);
-    this.hint.hidden = this.time > 15000 || controls.locked;
-    this.reticleLayer.style.boxShadow =
-      'inset 0 0 105px 24px rgba(2,6,6,' + (0.53 + 0.003 * pressure()) + ')';
+    const hidden = this.time > 15000 || controls.locked;
+    if (this.hint.hidden !== hidden) this.hint.hidden = hidden;
+    if (pressure !== this.lastPressure) {
+      this.lastPressure = pressure;
+      this.reticleLayer.style.boxShadow =
+        'inset 0 0 105px 24px rgba(2,6,6,' + (0.53 + 0.003 * pressure) + ')';
+    }
     this.reticleLayer.style.backgroundImage = hit
       ? 'radial-gradient(ellipse at center, transparent 28%, rgba(131,8,6,' + shock * 0.76 + '))'
       : 'none';
     this.reticleLayer.style.backgroundColor = shock ? 'rgba(255,34,16,' + shock * 0.27 + ')' : 'transparent';
-    this.hint.textContent = controls.locked
+    const message = controls.locked
       ? ''
       : this.time < 10000
         ? '晶化林床　·　WASD 移动　单击锁定视角　左键挥击　长按 E 翻找'
         : '右键拖动或方向键转向　空格挥击　Tab 行装';
-    this.haze.render(renderer, this.scene, camera, t, range(), pressure(), edge);
+    if (this.hint.textContent !== message) this.hint.textContent = message;
+    this.haze.render(renderer, this.scene, camera, t, range, pressure, edge);
   }
   exportRuntimeState(): R100PresentationState {
     return {
@@ -273,6 +286,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.glass.remove();
     this.audio.destroy();
     this.bodyShadow?.dispose();
+    this.haze?.dispose();
     this.hands?.disposeKit();
     this.layout?.dispose();
     this.powers?.dispose();
@@ -300,7 +314,6 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.actors?.dispose();
     this.tex.dispose();
     this.sun.shadow.dispose();
-    this.haze?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

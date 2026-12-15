@@ -1,4 +1,5 @@
 import { optics } from './optics';
+import { useLocalLights } from '../render/local-lights';
 import Phaser from 'phaser';
 import * as T from 'three';
 import { gameState } from '../../managers/game-state';
@@ -71,6 +72,7 @@ export class Haven {
     const { world, renderer } = this;
     this.flame = tideLighting(world, renderer);
     world.add(this.lamp);
+    useLocalLights(world);
     const occluders: T.Object3D[] = [...this.house.occluders];
     for (const [id, g] of this.house.devices) {
       g.updateWorldMatrix(true, true);

@@ -13,7 +13,7 @@ import { playerResponse } from './hand-motion';
 
 /** A second skeleton for the existing sunlight pass. Never draw a second
  * set of hands into the main camera, the fog depth, or the near-view pass. */
-export function keeperShadow(scene: T.Scene, hands: Hands, asset = keeperMotionSource()) {
+export function keeperShadow(scene: T.Scene, hands: Hands, sunlight: T.Frustum, asset = keeperMotionSource()) {
   if (!asset) return;
   const root = new T.Group();
   root.name = 'keeper-shadow';
@@ -25,6 +25,7 @@ export function keeperShadow(scene: T.Scene, hands: Hands, asset = keeperMotionS
   const body = keeperCombat(rig);
   const playback = keeperPlayback(model, asset.animations);
   const held = new T.Group();
+  held.name = 'keeper-shadow-grip';
   held.position.copy(body.socket);
   held.quaternion.copy(body.orientation);
   const handle = fitKeeperGrip(new T.Group());
@@ -36,6 +37,16 @@ export function keeperShadow(scene: T.Scene, hands: Hands, asset = keeperMotionS
   const material = new T.MeshBasicMaterial({
     colorWrite: false, depthWrite: false, depthFunc: T.NeverDepth,
   });
+  // Three r186 calls intersectsFrustum separately for the eye and the sun.
+  // The sun moves its existing frustum every frame. Accept that pass only,
+  // without computing a skinned bounding sphere or submitting invisible skin.
+  const inSunlight = (frustum: T.Frustum) => frustum === sunlight;
+  function shadowOnly(mesh: T.Mesh) {
+    mesh.material = material;
+    mesh.castShadow = true;
+    mesh.frustumCulled = true;
+    Object.assign(mesh, { intersectsFrustum: inSunlight });
+  }
   // These are all internal trim or transparent layers, below one shadow texel.
   const trim = new Set(['edge', 'thread', 'stitch', 'gold', 'glass', 'glint', 'flame', 'smoke', 'ember']);
   root.traverse((node) => {
@@ -44,11 +55,9 @@ export function keeperShadow(scene: T.Scene, hands: Hands, asset = keeperMotionS
       skeletons.add(node.skeleton);
       if (trim.has(node.material.name)) node.visible = false;
     }
-    node.frustumCulled = false;
-    node.castShadow = true;
-    node.material = material;
+    shadowOnly(node);
   });
-  const appearance = dressKeeper(model, { shadow: material, held: handle, fallback });
+  const appearance = dressKeeper(model, { configureMesh: shadowOnly, held: handle, fallback });
   const unfollow = appearance.follow();
   scene.add(root);
 

@@ -3,7 +3,9 @@ import type { ApparelSlot } from '@/generated/outfit-data';
 
 /** The authored garments and the keeper share inverse bind matrices in metres.
  * Reuse the live skeleton so movement, transition and recovery always have one clock. */
-export function bindApparel(keeper: T.Object3D, source: T.Object3D, slot: ApparelSlot): () => void {
+export function bindApparel(
+  keeper: T.Object3D, source: T.Object3D, slot: ApparelSlot, configureMesh?: (mesh: T.Mesh) => void,
+): () => void {
   const targets: T.SkinnedMesh[] = [];
   keeper.traverse(o => { if (o instanceof T.SkinnedMesh && !o.userData.worn) targets.push(o); });
   const body = targets[0];
@@ -22,6 +24,7 @@ export function bindApparel(keeper: T.Object3D, source: T.Object3D, slot: Appare
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     mesh.bind(body.skeleton, body.bindMatrix);
+    configureMesh?.(mesh);
     worn.add(mesh);
   });
   if (!worn.children.length) throw Error('缺少穿戴网格');

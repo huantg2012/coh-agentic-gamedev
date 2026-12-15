@@ -120,7 +120,13 @@ function createAfterimage(world: T.Scene, facing: number, worn = readWornModels(
       node.material = material;
     }
   });
-  const outfit = dressKeeper(actor, { shadow: material });
+  const outfit = dressKeeper(actor, {
+    configureMesh(mesh) {
+      mesh.material = material;
+      mesh.castShadow = true;
+      mesh.frustumCulled = false;
+    },
+  });
   void outfit.set(worn);
   const mixer = new T.AnimationMixer(actor);
   const idle = T.AnimationClip.findByName(keeper.animations, '持灯待机');

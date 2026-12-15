@@ -38,7 +38,18 @@ function restSocket(skeleton: T.Skeleton, bone: string, x: number, y: number, z:
   return socket;
 }
 
-export function pendant(parent: T.Group, size: number, drop: number) {
+type ConfigureMesh = (mesh: T.Mesh) => void;
+
+// Apply the shadow or afterimage surface once, on the copy being mounted.
+// ModelSlot rejects stale loads before they can reach these callbacks.
+function configureCopy(root: T.Object3D, configureMesh?: ConfigureMesh) {
+  if (!configureMesh) return;
+  root.traverse(node => {
+    if (node instanceof T.Mesh) configureMesh(node);
+  });
+}
+
+export function pendant(parent: T.Group, size: number, drop: number, configureMesh?: ConfigureMesh) {
   const pivot = new T.Group();
   parent.add(pivot);
   const loop = new T.TorusGeometry(size * .116, size * .022, 6, 16);
@@ -48,12 +59,14 @@ export function pendant(parent: T.Group, size: number, drop: number) {
   clasp.position.y = -.074 * size;
   cord.position.y = -.5 * drop;
   pivot.add(cord, clasp);
+  configureCopy(pivot, configureMesh);
   pivot.visible = false;
   const slot = new ModelSlot((template, id) => {
     const item = rigidCopy(template, size);
     item.name = id;
     const h = new T.Box3().setFromObject(item).getSize(new T.Vector3()).y;
     item.position.y = -drop - h * .43;
+    configureCopy(item, configureMesh);
     pivot.add(item);
     pivot.visible = true;
     return () => { item.removeFromParent(); pivot.visible = false; };
@@ -71,7 +84,7 @@ export function pendant(parent: T.Group, size: number, drop: number) {
 }
 
 interface DressingOptions {
-  shadow?: T.Material;
+  configureMesh?: ConfigureMesh;
   fallback?: T.Object3D;
   held?: T.Group;
 }
@@ -94,6 +107,7 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
       mesh.scale.set(.257, .348, .257);
       mesh.rotation.set(.086, -.24, -.121);
     }
+    configureCopy(mesh, options.configureMesh);
     barMount.add(mesh);
     if (options.fallback) options.fallback.visible = false;
     return () => {
@@ -101,39 +115,21 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
       if (options.fallback) options.fallback.visible = true;
     };
   });
-  const mask = new ModelSlot(source => bindApparel(keeper, source, 'mask'));
-  const coat = new ModelSlot(source => bindApparel(keeper, source, 'coat'));
-  const lamp = pendant(mount('Lantern', .559, .712, .139), .077, .049);
+  const mask = new ModelSlot(source => bindApparel(keeper, source, 'mask', options.configureMesh));
+  const coat = new ModelSlot(source => bindApparel(keeper, source, 'coat', options.configureMesh));
+  const lamp = pendant(mount('Lantern', .559, .712, .139), .077, .049, options.configureMesh);
   lamp.pivot.rotation.y = -1.16;
   const belt = [-.139, -.049, .041, .135].map(x => {
     const socket = mount('pelvis', x, 1.013, .219 - 1.31 * x*x);
-    const charm = pendant(socket, .087, .026);
+    const charm = pendant(socket, .087, .026, options.configureMesh);
     charm.pivot.rotation.y = x * 3.5;
     return charm;
   });
   let disposed = false;
-  let revision = 0;
-  function hideFromCamera() {
-    if (!options.shadow) return;
-    for (const group of [...sockets, barMount, keeper.getObjectByName('Worn-mask'), keeper.getObjectByName('Worn-coat')]) {
-      group?.traverse(node => {
-        if (!(node instanceof T.Mesh)) return;
-        node.material = options.shadow!;
-        node.castShadow = true;
-        node.frustumCulled = false;
-      });
-    }
-  }
-  function set(selection: WornModels) {
-    if (disposed) return Promise.resolve();
-    const rev = ++revision;
-    // A shadow-only attachment must never appear in the colour pass even if
-    // a different piece is still downloading.
-    const ops = [mask.set(selection.mask), coat.set(selection.coat), bar.set(selection.weapon),
-      lamp.slot.set(selection.charm), ...belt.map((b, i) => b.slot.set(selection.tools[i]))];
-    return Promise.all(ops.map(job => options.shadow ? job.then(() => {
-      if (rev === revision) hideFromCamera();
-    }) : job)).then(() => {});
+  async function set(selection: WornModels) {
+    if (disposed) return;
+    await Promise.all([mask.set(selection.mask), coat.set(selection.coat), bar.set(selection.weapon),
+      lamp.slot.set(selection.charm), ...belt.map((b, i) => b.slot.set(selection.tools[i]))]);
   }
   function pose(time: number, movement = 0) {
     const amount = .035 + .105 * Math.min(1, movement);
@@ -144,7 +140,16 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
     }
   }
   function follow() {
-    const update = () => void set(readWornModels());
+    // Loot and charge changes also notify the store, but don't rebind a rig.
+    let previous: WornModels | undefined;
+    const update = () => {
+      const next = readWornModels();
+      if (previous && previous.mask === next.mask && previous.coat === next.coat &&
+          previous.weapon === next.weapon && previous.charm === next.charm &&
+          previous.tools.length === next.tools.length && previous.tools.every((id, i) => id === next.tools[i])) return;
+      previous = next;
+      void set(next);
+    };
     update();
     return inventoryStore.subscribe(update);
   }
@@ -152,7 +157,6 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
     set, pose, follow,
     dispose() {
       disposed = true;
-      revision++;
       mask.clear(); coat.clear(); bar.clear(); lamp.dispose();
       for (const b of belt) b.dispose();
       for (const socket of sockets) socket.removeFromParent();
