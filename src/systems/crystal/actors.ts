@@ -5,6 +5,7 @@ import { humanoid } from './humanoid';
 import { part, source, type ModelBank } from './models';
 import { apparition, coverage } from './reveal';
 import { Fractures } from './fracture';
+import { flushParticles } from './instances';
 import { Colonies } from './colonies';
 import { dressRemnant } from './fauna-inlay';
 import { cloneSections, sectionSurface } from './fauna-sections';
@@ -171,6 +172,7 @@ export class Actors {
     }),
     4096,
   );
+  private readonly batches = [this.thorns, this.bulbs, this.floaters];
   private readonly model = new T.Object3D();
   private readonly color = new T.Color();
   private readonly targets: MeleeTarget[] = [];
@@ -207,8 +209,11 @@ export class Actors {
       this.enemies.set(enemy.id, { actor: model, cast: new CastMember(name, index) });
       scene.add(model.root);
     }
-    for (const mesh of [this.thorns, this.bulbs, this.floaters]) {
+    for (const mesh of this.batches) {
       mesh.frustumCulled = false;
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      mesh.setColorAt(0, this.color);
+      mesh.instanceColor!.setUsage(T.DynamicDrawUsage);
       mesh.count = 0;
       scene.add(mesh);
     }
@@ -269,7 +274,7 @@ export class Actors {
     const { hosts } = this.context.crystal!;
     this.targets.length = 0;
     hosts.collectMeleeTargets(this.targets);
-    const batches = [this.thorns, this.bulbs, this.floaters];
+    const { batches } = this;
     for (const b of batches) b.count = 0;
     if (this.colonies) this.colonies.update(frame, time);
     else
@@ -412,9 +417,6 @@ export class Actors {
           0.7,
           0xffc370,
         );
-    for (const b of batches) {
-      b.instanceMatrix.needsUpdate = true;
-      if (b.instanceColor) b.instanceColor.needsUpdate = true;
-    }
+    for (const b of batches) flushParticles(b);
   }
 }

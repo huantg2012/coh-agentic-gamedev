@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { uploadInstances } from './instances';
 import type { CrystalPopulation, Species } from '@/generation/world-study/crystal-fauna';
 import type { MasterGrade } from '@/generation/world-study/r100-master-world';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
@@ -249,11 +250,8 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
     flush() {
       mesh.visible = mesh.count > 0;
       if (!mesh.visible) return;
-      for (const a of [motion, mesh.instanceMatrix]) {
-        a.clearUpdateRanges();
-        a.addUpdateRange(0, mesh.count * a.itemSize);
-        a.needsUpdate = true;
-      }
+      uploadInstances(motion, mesh.count);
+      uploadInstances(mesh.instanceMatrix, mesh.count);
     },
   };
 }
@@ -535,6 +533,8 @@ function mat(row: Species, grade: MasterGrade) {
   });
   const mesh = new T.InstancedMesh(geo, material, MAX_TILES);
   mesh.name = 'paint-' + row.id;
+  for (const attribute of [mesh.instanceMatrix, border, diagonal, transmission])
+    attribute.setUsage(T.DynamicDrawUsage);
   mesh.frustumCulled = false;
   const mx = new T.Matrix4();
   const last = { x: 0, y: 0 };
@@ -612,11 +612,10 @@ function mat(row: Species, grade: MasterGrade) {
         }
       }
       mesh.visible = mesh.count > 0;
-      mesh.instanceMatrix.needsUpdate =
-        border.needsUpdate =
-        diagonal.needsUpdate =
-        transmission.needsUpdate =
-          true;
+      uploadInstances(mesh.instanceMatrix, mesh.count);
+      uploadInstances(border, mesh.count);
+      uploadInstances(diagonal, mesh.count);
+      uploadInstances(transmission, mesh.count);
       body.flush();
     },
   };

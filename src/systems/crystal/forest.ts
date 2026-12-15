@@ -1,3 +1,4 @@
+import { fieldBounds, FieldBatch, fieldCellSize } from './forest-batch';
 import { saltDrift } from './drift';
 import { fordModels, type FordModel } from './ford';
 import { fibreYaw, inlayGeometry, inlayMaterial } from './inlay';
@@ -43,7 +44,7 @@ class Field {
     color: number,
     thickness = width,
   ) {
-    const key = Math.floor(x / 256) + '/' + Math.floor(z / 256);
+    const key = Math.floor(x / fieldCellSize) + '/' + Math.floor(z / fieldCellSize);
     let cell = this.cells.get(key);
     if (!cell) this.cells.set(key, (cell = { matrices: [], colors: [] }));
     const m = this.model;
@@ -55,18 +56,23 @@ class Field {
     cell.colors.push(new T.Color(color));
   }
   build(scene: T.Scene, groundBatches: GroundBatch[]) {
+    const box = fieldBounds(this.name, this.geo);
+    const transformed = new T.Box3();
     for (const [cell, { matrices, colors }] of this.cells) {
-      const batch = new T.InstancedMesh(this.geo, this.surface, matrices.length);
-      matrices.forEach((matrix, i) => {
-        batch.setMatrixAt(i, matrix);
-        batch.setColorAt(i, colors[i]!);
-      });
+      const batch = new FieldBatch(this.geo, this.surface, matrices.length);
+      batch.matrixAutoUpdate = false;
       batch.name = this.name;
       batch.castShadow = this.shadow;
       batch.receiveShadow = true;
+      if (box && !this.shadow && matrices.length > 8) batch.enableTiles();
+      matrices.forEach((matrix, i) => {
+        batch.setMatrixAt(i, matrix);
+        batch.setColorAt(i, colors[i]!);
+        if (box) batch.include(i, transformed.copy(box).applyMatrix4(matrix).expandByScalar(0.001), matrix);
+      });
       if (['stone', 'grass', 'ford/fern', 'ford/shelf', 'ford/steps', 'ford/seam'].includes(this.name)) {
         const [x, z] = cell.split('/').map(Number);
-        groundBatches.push({ batch, x: x! * 256 + 128, z: z! * 256 + 128 });
+        groundBatches.push({ batch, x: (x! + 0.5) * fieldCellSize, z: (z! + 0.5) * fieldCellSize });
       }
       scene.add(batch);
     }
@@ -876,8 +882,8 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
       // Keep tall silhouettes, actors, shadows and gameplay visibility independent.
       if (walkingCamera)
         for (const group of groundBatches) {
-          const dx = Math.max(0, Math.abs(group.x - x) - 128);
-          const dz = Math.max(0, Math.abs(group.z - z) - 128);
+          const dx = Math.max(0, Math.abs(group.x - x) - fieldCellSize * 0.5);
+          const dz = Math.max(0, Math.abs(group.z - z) - fieldCellSize * 0.5);
           group.batch.visible = dx * dx + dz * dz < 390 * 390;
         }
       pulse(time);

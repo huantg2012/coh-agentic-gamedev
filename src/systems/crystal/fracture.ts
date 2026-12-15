@@ -6,6 +6,7 @@ import { randomStream } from './forest';
 import { inlayGeometry, inlayMaterial } from './inlay';
 import { collapse } from './cast-motion';
 import { coverage } from './reveal';
+import { flushParticles } from './instances';
 
 // Break across a second oblique plane below the polished tip. Retain
 // the green root and let instanceColor carry the species into the fresh cut.
@@ -151,10 +152,6 @@ export class Fractures {
         batch.setColorAt(batch.count++, tint);
       }
     }
-    batch.visible = batch.count > 0;
-    if (batch.visible) {
-      batch.instanceMatrix.needsUpdate = true;
-      batch.instanceColor!.needsUpdate = true;
-    }
+    flushParticles(batch);
   }
 }
