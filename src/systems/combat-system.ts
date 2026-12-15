@@ -70,6 +70,7 @@ export interface CombatHooks {
   /** Only the 3D grove opts into the hand rig's projected swing tracks. */
   firstPersonStrokes?: boolean;
   /** Resolve equipment and growth only when a stroke actually begins, including queued attacks. */
+  getGuardPercent?(): number;
   getAttackSpeedModifiers?(weaponDefinitionId: string): AttackSpeedModifiers | undefined;
   captureEnemyVisual?(enemyId: string): FormFlashSource | undefined;
   onNoise(pos: Readonly<Vector2>, radius: number, level: NoiseLevel): void;
@@ -838,6 +839,7 @@ export class CombatSystem implements CombatSystemAPI {
   applyHazardHit(sourceId: string, amount: number): boolean {
     if (!this.enabled || this.dead || amount <= 0) return false;
     if (this.isInvulnerable()) return false;
+    amount = this.afterGuard(amount);
     this.health = Math.max(0, this.health - amount);
     this.invulnRemainingMs = GAME_CONSTANTS.COMBAT.PLAYER_IFRAME_MS;
     this.flashRemainingMs = GAME_CONSTANTS.COMBAT.PLAYER_HIT_FLASH_MS;
@@ -1254,10 +1256,16 @@ export class CombatSystem implements CombatSystemAPI {
     this.applyEnemyHit(state.id);
   }
 
+  private afterGuard(incoming: number): number {
+    const percent = this.hooks.getGuardPercent?.() ?? 0;
+    return percent ? Math.round(incoming * (100 - percent)) / 100 : incoming;
+  }
+
   private applyEnemyHit(enemyId: string): void {
     const combat = GAME_CONSTANTS.COMBAT;
 
-    this.health = Math.max(0, this.health - combat.ENEMY_DAMAGE_BASE);
+    const amount = this.afterGuard(combat.ENEMY_DAMAGE_BASE);
+    this.health = Math.max(0, this.health - amount);
     this.invulnRemainingMs = combat.PLAYER_IFRAME_MS;
     this.flashRemainingMs = combat.PLAYER_HIT_FLASH_MS;
     this.cue('combat.cue.playerHurt', this.player.getPosition());
@@ -1266,7 +1274,7 @@ export class CombatSystem implements CombatSystemAPI {
     // it", the other says "health is now this much". Neither carries the other's
     // information, so neither can stand in for the other.
     eventBus.emit(GameEvent.PLAYER_DAMAGED, {
-      amount: combat.ENEMY_DAMAGE_BASE,
+      amount,
       source: enemyId,
     });
     this.emitHealth();

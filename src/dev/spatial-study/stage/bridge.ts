@@ -23,7 +23,7 @@ export interface RiftPresentationPile {
   searching: boolean; targeted: boolean; progress: number;
 }
 export interface RiftPresentationItem {
-  id: string; kind: 'weapon' | 'contaminant'; definitionId: string;
+  id: string; kind: 'weapon' | 'contaminant' | 'apparel'; definitionId: string; modelId?: string;
   quality?: ContaminantQuality;
   position: PresentationPoint; visibility: number;
 }

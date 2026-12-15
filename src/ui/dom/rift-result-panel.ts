@@ -117,7 +117,7 @@ export const riftResultPanel = {
     }
 
     if (data.weapons?.length) {
-      html += `<div class="section-title">带回武器</div><div class="tile-grid">`;
+      html += `<div class="section-title">带回装备</div><div class="tile-grid">`;
       for (const name of data.weapons) html += `<span class="pill">${name.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))}</span>`;
       html += `</div>`;
     }

@@ -1,3 +1,7 @@
+import { APPAREL_DATA } from '@/generated/outfit-data';
+import { ATTACK_SPEED_BY_WEAPON } from '@/generated/survival-data';
+import { getEquipmentLifecycle } from '@/types/inventory-types';
+import { rankName, slotName, apparelStats } from './apparel-presentation';
 import { gameState } from '@/managers/game-state';
 import { assimilationHostilityMultiplier, getAssimilationModulators, POLLUTION_SATURATION } from '@/systems/assimilation-system';
 import { growthSystem } from '@/systems/growth-system';
@@ -60,9 +64,23 @@ export function projectInventoryItem(item: InventoryItem, mode: InventoryPanelMo
   const eq = inventoryStore.getEquipment();
   const slot = eq.toolIds.indexOf(item.id);
   const equippedLabel = eq.weaponId === item.id ? '在手' : slot >= 0 ? (slot === contaminantSystem.getSortiePassiveSlotIndex() ? '被动挂位' : `工具 ${GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS[slot] ?? slot + 1}`) : undefined;
-  const lifecycle = item.kind === 'weapon' ? item.weapon : item.contaminant;
+  const lifecycle = getEquipmentLifecycle(item);
   const canEquip = lifecycle.stage === 'tool' && lifecycle.usesRemaining > 0;
   const common = { id: item.id, kind: item.kind, weight: inventoryStore.getWeight(item), location: item.location.kind, equippedLabel, canEquip, usesRemaining: lifecycle.stage === 'tool' ? lifecycle.usesRemaining : undefined, stageLabel: lifecycle.stage === 'tool' ? '已成熟' : '未成熟', canOffer: lifecycle.stage === 'defense' && item.location.kind === 'stash' };
+  if (item.kind === 'apparel') {
+    const def = APPAREL_DATA[item.apparel.definitionId]!;
+    const equipped = eq[`${def.slot}Id`] === item.id;
+    const current = equipped ? undefined : inventoryStore.getWornApparel(def.slot);
+    return { ...common, name: def.name, apparelSlot: def.slot, quality: rankName[def.rank], qualityRank: def.rank,
+      usesRemaining: undefined, equippedLabel: equipped ? slotName[def.slot] : undefined,
+      icon: `/outfit/icons/${def.id}.webp`,
+      description: def.detail + (canEquip ? '穿戴后整趟生效，归来可继续穿戴。' : '带回供奉台，承受归来冲击后才能穿戴。'),
+      stats: [
+        { label: '部位', value: slotName[def.slot] },
+        ...apparelStats(def, current),
+        ...(!canEquip ? [{ label: '供奉积累', value: `${lifecycle.impactCharges} / ${def.offeringCharges}` }] : []),
+      ] };
+  }
   if (item.kind === 'weapon') {
     const def = WEAPON_DATA[item.weapon.definitionId];
     const held = inventoryStore.getItems().find(value => value.id === eq.weaponId);
@@ -72,6 +90,8 @@ export function projectInventoryItem(item: InventoryItem, mode: InventoryPanelMo
     const stats: InventoryPanelItem['stats'] = [
       { label: '品质', value: def?.qualityName ?? '—', comparison: comparing ? current.qualityName : undefined },
       { label: '构造', value: def ? { standard: '标准', light: '轻型', resistant: '抗污' }[def.variant] : '—' },
+      { label: '攻速', value: `×${(ATTACK_SPEED_BY_WEAPON[item.weapon.definitionId] ?? 1).toFixed(2)}`,
+        comparison: comparing ? `×${(ATTACK_SPEED_BY_WEAPON[current.id] ?? 1).toFixed(2)}` : undefined },
       { label: '伤害', value: damage, comparison: comparing ? `${current.damageMin}–${current.damageMax}` : undefined },
       { label: '污染抗性', value: `${def?.pollutionResistance ?? 0}%`, comparison: comparing ? `${current.pollutionResistance}%` : undefined },
       ...(mode === 'rift' ? [{ label: '负重', value: (common.weight / 10).toFixed(1), comparison: comparing ? (current.weight / 10).toFixed(1) : undefined }] : []),
@@ -131,7 +151,7 @@ function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
     return (view.slot === 'passive') !== (index === count - 1) ? [`${view.name}需放入${view.slot === 'passive' ? '被动' : '主动'}挂位`] : [];
   });
   const reason = inventoryStore.getRun()?.status === 'active' ? '本次出击尚未结算。'
-    : !eq.weaponId ? '请先装上一把已成熟的撬棍。' : misplaced.length ? `${misplaced.join('；')}。` : '';
+    : weight > capacity ? '超过负重上限，请减少携带。' : !eq.weaponId ? '请先装上一把已成熟的撬棍。' : misplaced.length ? `${misplaced.join('；')}。` : '';
   const carriedOut = new Set(inventoryStore.getRun()?.carriedOutIds ?? []);
   const survival = getSurvivalAttributes();
   const modifiers = gameState.getSortieModifiers();
@@ -153,6 +173,8 @@ function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
       ? (item.location.kind === 'carried' && !carriedOut.has(item.id) && !inventoryStore.isEquipped(item.id)) || nearby.has(item.id)
       : item.location.kind !== 'ground').map(item => projectInventoryItem(item, options.mode)),
     equipment: options.mode === 'rift' ? [] : [{ id: 'weapon', label: '在手', itemId: eq.weaponId, locked: false },
+      { id: 'mask', label: '面罩', itemId: eq.maskId ?? null, locked: false },
+      { id: 'coat', label: '防护服', itemId: eq.coatId ?? null, locked: false },
       ...Array.from({ length: count }, (_, i) => ({ id: String(i), label: i === count - 1 ? '被动' : `工具 ${GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS[i] ?? i + 1}`, itemId: eq.toolIds[i], locked: false }))],
     equippedWeight: inventoryStore.getItems().reduce((sum, item) => sum + (item.location.kind === 'carried' && carriedOut.has(item.id) ? inventoryStore.getWeight(item) : 0), 0),
     weight, capacity, survival: { ...survival, resistancePercent: sumPollutionResistance([survival.resistancePercent, options.getPollutionResistanceBonus?.() ?? 0]) }, canDepart: !reason, departReason: reason,
@@ -167,6 +189,7 @@ function act(action: InventoryPanelAction, options: InventoryPresenterOptions): 
   const canDrop = options.canDrop ?? (() => false);
   const field = options.mode === 'rift';
   if (options.mode === 'prepare' && action.type === 'equipWeapon') result = inventoryStore.prepareWeapon(action.itemId);
+  else if (options.mode === 'prepare' && action.type === 'wear') result = inventoryStore.prepareApparel(action.slot, action.itemId);
   else if (options.mode === 'prepare' && action.type === 'equipTool') result = inventoryStore.prepareTool(action.itemId, Number(action.slotId));
   else if (options.mode === 'catalog' && action.type === 'discard') result = inventoryStore.discardAtBase(action.itemId);
   else if (options.mode === 'prepare' && action.type === 'unequipTool') result = inventoryStore.prepareTool(null, Number(action.slotId));

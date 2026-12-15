@@ -1,9 +1,11 @@
+import { killDrop } from './outfit-loot';
 import { INVENTORY_RULES, CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
 import { getCatalogDefinition,getCatalogItemWeight,getCatalogRuntimeAbility,getContaminantSlot,validateCatalogContaminant } from './contaminant-catalog';
 import { validateContaminantDropPlan, type ContaminantDropPlan } from './contaminant-drop-plan';
 import { migrateContaminant } from './contaminant-migration';
-import { createWeaponInstance, equipmentLifecycleDefinition } from './equipment-lifecycle';
-import { getEquipmentLifecycle, type OfferingTransformResult } from '../types/inventory-types';
+import { APPAREL_DATA, type ApparelSlot } from '@/generated/outfit-data';
+import { createWeaponInstance, equipmentLifecycleDefinition, wornApparel, validApparel } from './equipment-lifecycle';
+import { getEquipmentLifecycle, wornIds, type OfferingTransformResult } from '../types/inventory-types';
 import { CONTAMINANT_DATA } from '../generated/contaminant-data';
 import { isContaminantQuality, supportsContaminantQuality } from './contaminant-quality';
 import { createRunPassiveReceipt, restoreRunPassiveReceipts } from './run-passive-receipt';
@@ -30,6 +32,8 @@ function validContaminant(contaminant: Contaminant | undefined): boolean {
     && (c.quality === undefined || (isContaminantQuality(c.quality) && supportsContaminantQuality(c.type)));
 }
 function clearReferences(state: InventoryState, id: string): void {
+  if (state.equipment.maskId === id) state.equipment.maskId = null;
+  if (state.equipment.coatId === id) state.equipment.coatId = null;
   if (state.equipment.weaponId === id) state.equipment.weaponId = null;
   state.equipment.toolIds = state.equipment.toolIds.map(value => value === id ? null : value);
   state.equipment.defenseIds = state.equipment.defenseIds.map(value => value === id ? null : value);
@@ -87,21 +91,24 @@ export class InventoryStore {
   isCatalogTutorialEligible():boolean { return !this.state.catalogTutorialRevealed; }
   getDiscoveredCatalogIds():readonly string[] { return this.state.discoveredCatalogIds??[]; }
   getCapacity(): number { return this.capacity(this.state); }
+  getWornApparel(slot: ApparelSlot) { return wornApparel(this.state, slot); }
   private capacity(state: InventoryState): number {
+    const base = this.rules.capacity + (wornApparel(state, 'coat')?.capacity ?? 0);
     const item = state.items.find(item => item.kind === 'contaminant' && state.equipment.toolIds.includes(item.id) && getCatalogRuntimeAbility(item.contaminant)?.familyId === 'capacity');
-    if(item?.kind !== 'contaminant')return this.rules.capacity;
+    if(item?.kind !== 'contaminant')return base;
     const c=item.contaminant, ability=getCatalogRuntimeAbility(c)!;
-    if(state.run?.status === 'active')return this.rules.capacity + (c.catalog?.runBinding?.runId === state.run.id ? c.catalog.runBinding.benefit * 10 : 0);
-    return this.rules.capacity + (c.usesRemaining > 0 ? ability.paramValue * 10 : 0);
+    if(state.run?.status === 'active')return base + (c.catalog?.runBinding?.runId === state.run.id ? c.catalog.runBinding.benefit * 10 : 0);
+    return base + (c.usesRemaining > 0 ? ability.paramValue * 10 : 0);
   }
   getWeight(itemOrId: InventoryItem | string): number {
     const item = typeof itemOrId === 'string' ? this.getItem(itemOrId) : itemOrId;
     if (!item) return Infinity;
-    const weight = item.kind === 'contaminant' ? (item.contaminant.type === 'catalog' ? getCatalogItemWeight(item.contaminant) : this.rules.contaminantWeight) : this.rules.weaponDefinition(item.weapon.definitionId)?.weight;
+    const weight = item.kind === 'apparel' ? APPAREL_DATA[item.apparel.definitionId]?.weight :
+      item.kind === 'contaminant' ? (item.contaminant.type === 'catalog' ? getCatalogItemWeight(item.contaminant) : this.rules.contaminantWeight) : this.rules.weaponDefinition(item.weapon.definitionId)?.weight;
     return weight !== undefined && Number.isSafeInteger(weight) && weight > 0 ? weight : Infinity;
   }
   getCarryWeight(): number { return this.weight(this.state); }
-  isEquipped(id: string): boolean { return this.state.equipment.weaponId === id || this.state.equipment.toolIds.includes(id); }
+  isEquipped(id: string): boolean { return wornIds(this.state.equipment).includes(id); }
   /** Legacy lifecycle facade only: payload identity must remain stable for ToolSystem. */
   getContaminants(): Contaminant[] { return this.state.items.flatMap(item => item.kind === 'contaminant' ? [item.contaminant] : []); }
   /** These arrays are owned here; legacy lifecycle transforms mutate them at base only. */
@@ -201,7 +208,9 @@ export class InventoryStore {
     const ids = new Set<string>();
     for (const item of state.items) {
       if (!item || typeof item.id !== 'string' || !item.id || ids.has(item.id) || !item.location || !['stash', 'carried', 'ground', 'defense'].includes(item.location.kind)) return false;
-      if (item.kind === 'weapon') {
+      if (item.kind === 'apparel') {
+        if (item.apparel?.id !== item.id || !validApparel(item.apparel)) return false;
+      } else if (item.kind === 'weapon') {
         if (item.weapon?.id !== item.id || typeof item.weapon.definitionId !== 'string') return false;
         const w = item.weapon;
         if (!['defense', 'tool'].includes(w.stage) || !Number.isFinite(w.impactCharges) || w.impactCharges < 0 || !Number.isSafeInteger(w.usesRemaining) || w.usesRemaining < 0 || (w.stage === 'tool' && w.usesRemaining === 0)) return false;
@@ -216,11 +225,14 @@ export class InventoryStore {
       ids.add(item.id);
     }
     const equipped = new Set<string>();
-    const refs = [state.equipment.weaponId, ...state.equipment.toolIds, ...state.equipment.defenseIds];
+    const refs = [...wornIds(state.equipment), ...state.equipment.defenseIds];
     for (const id of refs) {
       if (id === null) continue;
       if (typeof id !== 'string' || !ids.has(id) || equipped.has(id)) return false;
       equipped.add(id);
+    }
+    for (const slot of ['mask', 'coat'] as const) {
+      if (state.equipment[`${slot}Id`] && !wornApparel(state, slot)) return false;
     }
     if (state.equipment.weaponId) {
       const weapon = state.items.find(item => item.id === state.equipment.weaponId);
@@ -254,7 +266,7 @@ export class InventoryStore {
       if(meta.identification==='revealed'&&!state.discoveredCatalogIds!.includes(meta.definitionId))return false;
       if(meta.runBinding&&(state.run?.status!=='active'||meta.runBinding.runId!==state.run.id||item.location.kind!=='carried'||!state.equipment.toolIds.includes(item.id)))return false;
     }
-    for(const [key,receipts] of Object.entries(state.offeringReceipts!))if(!key||!Array.isArray(receipts)||receipts.some(r=>!r||typeof r.itemId!=='string'||!['weapon','contaminant'].includes(r.kind)||typeof r.definitionId!=='string'||!Number.isInteger(r.slotIndex)||r.slotIndex<0))return false;
+    for(const [key,receipts] of Object.entries(state.offeringReceipts!))if(!key||!Array.isArray(receipts)||receipts.some(r=>!r||typeof r.itemId!=='string'||!['weapon','apparel','contaminant'].includes(r.kind)||typeof r.definitionId!=='string'||!Number.isInteger(r.slotIndex)||r.slotIndex<0))return false;
     if (!restoreRunPassiveReceipts(state)) return false;
     this.notifyReplacement();
     this.publish(copy(state));
@@ -310,6 +322,24 @@ export class InventoryStore {
       item.location = { kind: 'carried' };
       state.equipment.weaponId = id;
       return success(undefined);
+    });
+  }
+  prepareApparel(slot: ApparelSlot, id: string | null): InventoryResult {
+    return this.transaction(state => {
+      if (state.run?.status === 'active') return fail('run-active');
+      if (slot !== 'mask' && slot !== 'coat') return fail('incompatible');
+      const key = `${slot}Id` as const;
+      const item = state.items.find(entry => entry.id === id);
+      if (id !== null) {
+        if (item?.kind !== 'apparel' || APPAREL_DATA[item.apparel.definitionId]?.slot !== slot) return fail('incompatible');
+        if (item.apparel.stage !== 'tool' || !validApparel(item.apparel)) return fail('not-ready');
+        if (item.location.kind !== 'stash' && item.location.kind !== 'carried') return fail('wrong-location');
+      }
+      const old = state.items.find(entry => entry.id === state.equipment[key]);
+      if (old) old.location = { kind: 'stash' };
+      if (item) item.location = { kind: 'carried' };
+      state.equipment[key] = id;
+      return this.weight(state) > this.capacity(state) ? fail('overweight') : success(undefined);
     });
   }
   prepareTool(id: string | null, slot: number): InventoryResult {
@@ -380,7 +410,10 @@ export class InventoryStore {
           || item.contaminant.usesRemaining <= 0
           || (getContaminantSlot(item.contaminant) === 'passive') !== (slot === toolSlotCount - 1)) return fail('incompatible');
       }
-      const equipped = new Set([state.equipment.weaponId, ...state.equipment.toolIds]);
+      for (const slot of ['mask', 'coat'] as const) {
+        if (state.equipment[`${slot}Id`] && !wornApparel(state, slot)) return fail('incompatible');
+      }
+      const equipped = new Set(wornIds(state.equipment));
       if (state.items.some(item => item.location.kind === 'carried' && !equipped.has(item.id))) return fail('wrong-location');
       for(const id of state.equipment.toolIds) {
         const item=state.items.find(item=>item.id===id);if(item?.kind!=='contaminant'||item.contaminant.type!=='catalog')continue;
@@ -415,17 +448,22 @@ export class InventoryStore {
       const existing = run.revealedNodes[nodeId];
       if (existing) return success({ ids: [...existing], taken: existing.every(id => state.items.find(item => item.id === id)?.location.kind === 'carried') });
       if (!Number.isFinite(position.x) || !Number.isFinite(position.y)) return fail('invalid-ground');
-      const expectedCatalog = run.dropPlan?.entries.find(entry => entry.nodeId === nodeId)?.contaminant;
+      const fromKill = nodeId.startsWith('salvage:');
+      const expected = fromKill ? killDrop(run, nodeId) : null;
+      if (fromKill && (!expected || items.length !== 1 || JSON.stringify(expected) !== JSON.stringify(items[0]))) return fail('invalid-item');
+      const expectedCatalog = expected?.kind === 'contaminant' ? expected.contaminant :
+        run.dropPlan?.entries.find(entry => entry.nodeId === nodeId)?.contaminant;
       if (expectedCatalog && (items.length !== 1 || items[0]?.kind !== 'contaminant'
         || JSON.stringify(items[0].contaminant) !== JSON.stringify(expectedCatalog))) return fail('invalid-item');
       const ids = new Set(state.items.map(item => item.id));
       for (const item of items) {
         if (ids.has(item.id)) return fail('duplicate-id');
-        if (item.id !== (item.kind === 'weapon' ? item.weapon.id : item.contaminant.id) || !Number.isFinite(this.getWeight({ ...item, location: { kind: 'stash' } }))) return fail('invalid-item');
+        if (item.id !== getEquipmentLifecycle(item)?.id || !Number.isFinite(this.getWeight({ ...item, location: { kind: 'stash' } }))) return fail('invalid-item');
+        if (item.kind === 'apparel' && (!validApparel(item.apparel) || item.apparel.stage !== 'defense')) return fail('invalid-item');
         if (item.kind === 'weapon' && (!['defense', 'tool'].includes(item.weapon.stage) || !Number.isSafeInteger(item.weapon.usesRemaining) || item.weapon.usesRemaining < 0)) return fail('invalid-item');
         if (item.kind === 'contaminant' && !validContaminant(item.contaminant)) return fail('invalid-item');
         if(item.kind==='contaminant'&&item.contaminant.type==='catalog') {
-          const planned=run.dropPlan?.entries.find(entry=>entry.nodeId===nodeId)?.contaminant;
+          const planned=expectedCatalog;
           if(!planned||JSON.stringify(planned)!==JSON.stringify(item.contaminant))return fail('invalid-item');
         }
         ids.add(item.id);
@@ -435,7 +473,7 @@ export class InventoryStore {
         item.contaminant = migrateContaminant(item.contaminant);
         if(item.contaminant.catalog)item.contaminant.catalog.acquiredOrdinal=state.nextAcquiredOrdinal!++;
       }
-      const taken = this.weight(state) + revealed.reduce((sum, item) => sum + this.getWeight(item), 0) <= this.capacity(state);
+      const taken = !fromKill && this.weight(state) + revealed.reduce((sum, item) => sum + this.getWeight(item), 0) <= this.capacity(state);
       if (taken) for (const item of revealed) item.location = { kind: 'carried' };
       state.items.push(...revealed);
       run.revealedNodes[nodeId] = revealed.map(item => item.id);
@@ -478,6 +516,7 @@ export class InventoryStore {
       if(actionId && state.run?.actionReceipts?.[actionId])return fail('duplicate-action');
       const item = state.items.find(value => value.id === id);
       if (!item) return fail('invalid-item');
+      if (item.kind === 'apparel') return fail('incompatible');
       if(item.kind==='contaminant' && getCatalogRuntimeAbility(item.contaminant)?.slot==='passive')return fail('incompatible');
       const lifecycle = getEquipmentLifecycle(item);
       if (lifecycle.stage !== 'tool' || lifecycle.usesRemaining <= 0) return fail('invalid-item');
@@ -526,7 +565,7 @@ export class InventoryStore {
         }
         item.location = { kind: 'stash' }; state.equipment.defenseIds[slot] = null;
         results.push({ itemId: id, kind: item.kind,
-          definitionId: item.kind === 'weapon' ? item.weapon.definitionId : item.contaminant.catalog?.definitionId ?? item.contaminant.type, slotIndex: slot });
+          definitionId: item.kind === 'weapon' ? item.weapon.definitionId : item.kind === 'apparel' ? item.apparel.definitionId : item.contaminant.catalog?.definitionId ?? item.contaminant.type, slotIndex: slot });
       }
       if(impactId)Object.defineProperty(state.offeringReceipts!,impactId,{value:copy(results),enumerable:true,writable:true,configurable:true});
       return success(results);
@@ -553,7 +592,7 @@ export class InventoryStore {
         if (item.location.kind !== 'carried') return true;
         if (outcome === 'death' || outcome === 'abandon' || (outcome === 'abandon-keep' && !run.carriedOutIds.includes(item.id))) { clearReferences(state, item.id); return false; }
         if (!run.carriedOutIds.includes(item.id)) returnedIds.push(item.id);
-        if (state.equipment.weaponId !== item.id && !state.equipment.toolIds.includes(item.id)) item.location = { kind: 'stash' };
+        if (!wornIds(state.equipment).includes(item.id)) item.location = { kind: 'stash' };
         return true;
       });
       const expired:string[]=[];

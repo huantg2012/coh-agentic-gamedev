@@ -7,13 +7,17 @@ export type ItemLocation =
   | { kind: 'ground'; runId: string; position: Vector2 };
 export interface ItemSource { nodeId?: string; runId?: string; fragmentId?: string }
 export interface EquipmentLifecycle { stage: 'defense' | 'tool' | 'broken' | 'inert'; impactCharges: number; usesRemaining: number }
-export interface WeaponInstance extends EquipmentLifecycle { id: string; definitionId: string }
-export interface OfferingTransformResult { itemId: string; kind: 'weapon' | 'contaminant'; definitionId: string; slotIndex: number }
+export interface GearInstance extends EquipmentLifecycle { id: string; definitionId: string }
+export type WeaponInstance = GearInstance;
+export type ApparelInstance = GearInstance;
+export interface OfferingTransformResult { itemId: string; kind: 'weapon' | 'apparel' | 'contaminant'; definitionId: string; slotIndex: number }
 export type InventoryItem = (
+  | { kind: 'apparel'; apparel: ApparelInstance }
   | { kind: 'weapon'; weapon: WeaponInstance }
   | { kind: 'contaminant'; contaminant: Contaminant }
 ) & { id: string; location: ItemLocation; source?: ItemSource };
-export interface InventoryEquipment { weaponId: string | null; toolIds: (string | null)[]; defenseIds: (string | null)[] }
+/** Missing apparel keys on pre-outfit saves mean empty sockets. */
+export interface InventoryEquipment { maskId?: string | null; coatId?: string | null; weaponId: string | null; toolIds: (string | null)[]; defenseIds: (string | null)[] }
 /** Durable facts paid at departure; these are not event trigger counts. */
 export interface RunPassiveReceipt {
   itemId: string;
@@ -68,13 +72,19 @@ export interface InventoryRules {
   defenseSlotCount: () => number;
   starterDefinitionId?: string;
 }
-export type NewInventoryItem = Omit<Extract<InventoryItem, { kind: 'weapon' }>, 'location'> | Omit<Extract<InventoryItem, { kind: 'contaminant' }>, 'location'>;
+type BeforePickup<T> = T extends InventoryItem ? Omit<T, 'location'> : never;
+export type NewInventoryItem = BeforePickup<InventoryItem>;
 export interface InventoryGroundValidation {
   canTake: (item: Readonly<InventoryItem>) => boolean;
   canDrop: (position: Readonly<Vector2>) => boolean;
 }
 
 /** One lifecycle payload per item; never a parallel mutable inventory field. */
-export function getEquipmentLifecycle(item: InventoryItem): EquipmentLifecycle {
+export function getEquipmentLifecycle(item: InventoryItem | NewInventoryItem): EquipmentLifecycle & { id: string } {
+  if (item.kind === 'apparel') return item.apparel;
   return item.kind === 'weapon' ? item.weapon : item.contaminant;
+}
+
+export function wornIds(eq: InventoryEquipment): (string | null)[] {
+  return [eq.weaponId, eq.maskId ?? null, eq.coatId ?? null, ...eq.toolIds];
 }

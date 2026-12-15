@@ -1,3 +1,6 @@
+import { APPAREL_DATA } from '@/generated/outfit-data';
+import { createApparelInstance } from './equipment-lifecycle';
+import { searchApparel, matchesKillDrop } from './outfit-loot';
 import { validateCatalogContaminant, projectItemForPlayer } from '@/systems/contaminant-catalog';
 import type { ContaminantDropPlan } from '@/systems/contaminant-drop-plan';
 import type { SourceRegionAssignment } from '@/generation/contaminant-source-regions';
@@ -64,6 +67,7 @@ export interface LootSearchCreateConfig {
   readonly preview?: boolean;
   /** Opt-in only after scene begin/settle/recovery ownership is connected. */
   readonly inventoryEnabled?: boolean;
+  readonly apparelEnabled?: boolean;
   readonly runSeed?: number;
   readonly dropPlan?: ContaminantDropPlan;
   readonly sourceRegions?: ReadonlyMap<string, SourceRegionAssignment>;
@@ -83,7 +87,7 @@ interface SearchNode {
   visual: SearchObjectVisual;
   /** Generated once, retained even when durable inventory publication fails. */
   revealedItem?: NewInventoryItem;
-  weaponDefinitionId?: string | null;
+  gearDefinitionId?: string | null;
   tier?: KindlingTier;
   lootPoolId?: string;
   allowWeapon?: boolean;
@@ -95,7 +99,7 @@ interface ChannelState {
 }
 
 type SearchWeaponRoll = { readonly state: 'unrolled' } | { readonly state: 'none' }
-  | { readonly state: 'weapon'; readonly definitionId: string };
+  | { readonly state: 'weapon' | 'apparel'; readonly definitionId: string };
 export interface LootSearchRuntimeState {
   readonly version: 1;
   readonly runSeed: number;
@@ -118,8 +122,9 @@ export interface LootSearchRuntimeState {
 function validRevealedItem(value: unknown): value is NewInventoryItem {
   if (!runtimeRecord(value) || typeof value.id !== 'string' || !value.id || !runtimeRecord(value.source)
     || typeof value.source.fragmentId !== 'string' || value.source.nodeId !== undefined || value.source.runId !== undefined) return false;
-  const body = value.kind === 'weapon' ? value.weapon : value.kind === 'contaminant' ? value.contaminant : null;
+  const body = value.kind === 'apparel' ? value.apparel : value.kind === 'weapon' ? value.weapon : value.kind === 'contaminant' ? value.contaminant : null;
   if (!runtimeRecord(body) || body.id !== value.id || body.stage !== 'defense' || body.impactCharges !== 0 || body.usesRemaining !== 0) return false;
+  if (value.kind === 'apparel') return typeof body.definitionId === 'string' && !!APPAREL_DATA[body.definitionId]?.slot;
   if (value.kind === 'weapon') return typeof body.definitionId === 'string' && Object.prototype.hasOwnProperty.call(WEAPON_DATA, body.definitionId);
   if (body.type === 'catalog') return validateCatalogContaminant(body as unknown as import('@/types/game-types').Contaminant);
   return typeof body.type === 'string' && Object.prototype.hasOwnProperty.call(CONTAMINANT_DATA, body.type)
@@ -140,7 +145,7 @@ export function validateLootSearchRuntimeState(value: unknown): value is LootSea
       || !runtimeNumber(node.value, 0) || !(node.tier === null || node.tier === 'safe' || node.tier === 'contested' || node.tier === 'deep')
       || !(node.lootPoolId === null || typeof node.lootPoolId === 'string')
       || !(node.allowWeapon === null || typeof node.allowWeapon === 'boolean') || typeof node.collected !== 'boolean'
-      || !runtimeRecord(node.weaponRoll) || !['unrolled', 'none', 'weapon'].includes(node.weaponRoll.state as string)
+      || !runtimeRecord(node.weaponRoll) || !['unrolled', 'none', 'weapon', 'apparel'].includes(node.weaponRoll.state as string)
       || !(node.revealedItem === null || validRevealedItem(node.revealedItem))) return false;
     ids.add(node.id);
     const item = node.revealedItem;
@@ -150,6 +155,9 @@ export function validateLootSearchRuntimeState(value: unknown): value is LootSea
     }
     if (node.kind === 'contaminant') {
       if (node.weaponRoll.state !== 'unrolled' || (item && item.kind !== 'contaminant') || (node.collected && !item)) return false;
+    } else if (node.weaponRoll.state === 'apparel') {
+      if (item?.kind !== 'apparel' || node.weaponRoll.definitionId !== item.apparel.definitionId ||
+          node.weaponRoll.definitionId !== searchApparel(value.runSeed, node.id, node.tier ?? 'safe')) return false;
     } else if (node.weaponRoll.state === 'weapon') {
       if (node.allowWeapon === false || item?.kind !== 'weapon' || node.weaponRoll.definitionId !== item.weapon.definitionId) return false;
     } else if (item || (node.collected && node.weaponRoll.state === 'unrolled')) return false;
@@ -186,6 +194,7 @@ export class LootSearchSystem {
   private onNoise: LootSearchCreateConfig['onNoise'];
   private preview = false;
   private inventoryEnabled = false;
+  private apparelEnabled = false;
   private runSeed = 0;
   private dropPlan: ContaminantDropPlan | undefined;
   private sourceRegions: ReadonlyMap<string, SourceRegionAssignment> | undefined;
@@ -215,8 +224,8 @@ export class LootSearchSystem {
       nodes: this.nodes.map(node => ({
         id: node.id, kind: node.kind, position: copyRuntimeVector(node.position), value: node.value, tier: node.tier ?? null,
         lootPoolId: node.lootPoolId ?? null, allowWeapon: node.allowWeapon ?? null, collected: node.collected,
-        weaponRoll: node.weaponDefinitionId === undefined ? { state: 'unrolled' }
-          : node.weaponDefinitionId === null ? { state: 'none' } : { state: 'weapon', definitionId: node.weaponDefinitionId },
+        weaponRoll: node.gearDefinitionId === undefined ? { state: 'unrolled' }
+          : node.gearDefinitionId === null ? { state: 'none' } : { state: APPAREL_DATA[node.gearDefinitionId] ? 'apparel' : 'weapon', definitionId: node.gearDefinitionId },
         revealedItem: node.revealedItem ? structuredClone(node.revealedItem) : null,
       })),
     };
@@ -230,7 +239,8 @@ export class LootSearchSystem {
       || (value.kindlingAffinity ?? 0) !== this.kindlingAffinity
       || value.nodes.length !== this.nodes.length) return false;
     const run = inventoryStore.getRun();
-    if (!run || run.status !== 'active' || Object.keys(run.revealedNodes).some(id => !value.nodes.some(node => node.id === id))) return false;
+    if (!run || run.status !== 'active' || Object.entries(run.revealedNodes).some(([id, ids]) =>
+      !value.nodes.some(node => node.id === id) && (ids.length !== 1 || !matchesKillDrop(run, id, inventoryStore.getItem(ids[0]!))))) return false;
     for (let i = 0; i < value.nodes.length; i++) {
       const saved = value.nodes[i]!, node = this.nodes[i]!;
       if (saved.id !== node.id || saved.kind !== node.kind || saved.position.x !== node.position.x || saved.position.y !== node.position.y
@@ -246,6 +256,7 @@ export class LootSearchSystem {
         const actual = inventoryStore.getItem(cached.id);
         if (!actual) { if (!run.destroyedIds.includes(cached.id)) return false; }
         else if (actual.kind !== cached.kind || actual.source?.nodeId !== saved.id || actual.source.runId !== run.id
+          || (actual.kind === 'apparel' && cached.kind === 'apparel' && actual.apparel.definitionId !== cached.apparel.definitionId)
           || (actual.kind === 'weapon' && cached.kind === 'weapon' && actual.weapon.definitionId !== cached.weapon.definitionId)
           || (actual.kind === 'contaminant' && cached.kind === 'contaminant'
             && (actual.contaminant.type !== cached.contaminant.type || actual.contaminant.quality !== cached.contaminant.quality
@@ -267,7 +278,7 @@ export class LootSearchSystem {
       const saved = value.nodes[i]!, node = this.nodes[i]!;
       node.collected = saved.collected;
       node.revealedItem = saved.revealedItem ? structuredClone(saved.revealedItem) : undefined;
-      node.weaponDefinitionId = saved.weaponRoll.state === 'unrolled' ? undefined
+      node.gearDefinitionId = saved.weaponRoll.state === 'unrolled' ? undefined
         : saved.weaponRoll.state === 'none' ? null : saved.weaponRoll.definitionId;
       node.visual.setRummaging(false);
       node.visual.setVisibility(0);
@@ -291,6 +302,7 @@ export class LootSearchSystem {
     this.onNoise = config.onNoise;
     this.preview = config.preview === true;
     this.inventoryEnabled = config.inventoryEnabled === true;
+    this.apparelEnabled = config.apparelEnabled === true;
     this.runSeed = config.runSeed ?? 0;
     this.dropPlan = config.dropPlan;
     this.sourceRegions = config.sourceRegions;
@@ -611,19 +623,22 @@ export class LootSearchSystem {
 
     if (node.kind === 'kindling') {
       if (this.inventoryEnabled && !this.preview) {
-        if (node.weaponDefinitionId === undefined) node.weaponDefinitionId = rollWeaponDrop({
+        if (node.gearDefinitionId === undefined) node.gearDefinitionId = rollWeaponDrop({
           runSeed: this.runSeed, nodeId: node.id, tier: node.tier ?? 'safe',
           firstWeaponDiscovered: inventoryStore.getState().firstWeaponDiscovered,
           allowWeapon: node.allowWeapon,
-        });
-        if (node.weaponDefinitionId) {
+        }) ?? (this.apparelEnabled ? searchApparel(this.runSeed, node.id, node.tier ?? 'safe') : null);
+        if (node.gearDefinitionId) {
           if (!node.revealedItem) {
-            const id = `WPN_${crypto.randomUUID()}`;
-            node.revealedItem = { id, kind: 'weapon', weapon: createWeaponInstance(node.weaponDefinitionId, false, id), source: { fragmentId: this.fragmentTypeId } };
+            const source = { fragmentId: this.fragmentTypeId };
+            const id = `${APPAREL_DATA[node.gearDefinitionId] ? 'GAR' : 'WPN'}_${crypto.randomUUID()}`;
+            node.revealedItem = APPAREL_DATA[node.gearDefinitionId]
+              ? { id, kind: 'apparel', apparel: createApparelInstance(node.gearDefinitionId, id), source }
+              : { id, kind: 'weapon', weapon: createWeaponInstance(node.gearDefinitionId, false, id), source };
           }
           const result = inventoryStore.revealBatch(node.id, [node.revealedItem], node.position);
           if (!result.ok) { this.onMessage?.('未能记下所得。物件仍留在原处。'); return; }
-          const definition = WEAPON_DATA[node.weaponDefinitionId];
+          const definition = APPAREL_DATA[node.gearDefinitionId] ?? WEAPON_DATA[node.gearDefinitionId];
           if (result.value.taken) {
             notifyFieldAcquisition(result.value.ids);
             this.onMessage?.(`${definition?.name ?? '撬棍'} 已收好 · 负重 ${inventoryStore.getCarryWeight() / 10} / ${inventoryStore.getCapacity() / 10}`);

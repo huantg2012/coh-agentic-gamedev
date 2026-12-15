@@ -17,6 +17,8 @@ export function getBurdenSpeedFactor(weight: number, capacity: number): number {
 
 export interface SurvivalAttributes {
   readonly resistancePercent: number;
+  readonly guardPercent: number;
+  readonly sightPercent: number;
   readonly burdenSpeedFactor: number;
   readonly weight: number;
   readonly capacity: number;
@@ -30,5 +32,9 @@ export function getSurvivalAttributes(): SurvivalAttributes {
     ? WEAPON_DATA[item.weapon.definitionId]?.pollutionResistance ?? 0 : 0;
   const weight = inventoryStore.getCarryWeight();
   const capacity = inventoryStore.getCapacity();
-  return { resistancePercent: sumPollutionResistance([resistance]), burdenSpeedFactor: getBurdenSpeedFactor(weight, capacity), weight, capacity };
+  const mask = inventoryStore.getWornApparel('mask'), coat = inventoryStore.getWornApparel('coat');
+  return {
+    guardPercent: (coat?.guard ?? 0) + (mask?.guard ?? 0),
+    sightPercent: (mask?.sight ?? 0) + (coat?.sight ?? 0),
+    resistancePercent: sumPollutionResistance([resistance, mask?.resistance ?? 0, coat?.resistance ?? 0]), burdenSpeedFactor: getBurdenSpeedFactor(weight, capacity), weight, capacity };
 }

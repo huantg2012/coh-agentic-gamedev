@@ -1,3 +1,5 @@
+import { APPAREL_DATA } from '@/generated/outfit-data';
+import { killDrop, killKey, type SalvageTier } from '@/systems/outfit-loot';
 import { LastLightPlayerPresentation, getPreparedLastLightPlayerAssets, type LastLightPlayerAssets } from '@/entities/player-last-light-presentation';
 import { AssimilationPresentation } from '@/art/assimilation-presentation';
 import { RIFT_PLAYER_PRESENTATIONS } from '@/generated/rift-player-presentations';
@@ -594,6 +596,7 @@ export class RiftScene extends Phaser.Scene {
     this.combat.create(this, combatGrid, this.player, this.ai, {
       onNoise: this.reportNoise,
       onCue: this.onCombatCue, externalHitEffects: !!this.crystal, firstPersonStrokes: !!this.crystal,
+      getGuardPercent: () => getSurvivalAttributes().guardPercent,
       getAttackSpeedModifiers: this.crystal
         ? weaponDefinitionId => readAttackSpeedModifiers(weaponDefinitionId, growthSystem.getLevel)
         : undefined,
@@ -692,7 +695,10 @@ export class RiftScene extends Phaser.Scene {
     }
     this.ai.setControlProtectionEnabled(run?.combatRulesVersion === 2);
     this.hosts.setControlProtectionEnabled(run?.combatRulesVersion === 2);
+    const grade = nativePresentation?.world.definition.grade ?? this.devFixture?.pollutionGrade;
+    this.salvageTier = grade === 'severe' ? 'deep' : grade === 'medium' ? 'contested' : 'safe';
     this.search.create(this, layout.kindlingNodes, layout.contaminantNodes, {
+      apparelEnabled: !!this.crystal && newCatalogRun,
       dropPlan: inventoryStore.getRun()?.dropPlan, sourceRegions,
       inventoryEnabled: true,
       runSeed: seed,
@@ -1210,7 +1216,7 @@ export class RiftScene extends Phaser.Scene {
     // this multiplier; applying chaosVisionScale again would double the penalty.
     const externalScale = this.hosts.getVolumeSightMult() * (this.productionLightEater ? this.defenseVisionScale : 1);
     this.visibility.setRadiusScale((presentation === 'light-eater' ? 1 : this.chaosVisionScale) * externalScale);
-    this.visibility.setAbilityRadiusMultiplier(this.toolSystem.getVisionRadiusMultiplier());
+    this.visibility.setAbilityRadiusMultiplier(this.toolSystem.getVisionRadiusMultiplier() * (1 + getSurvivalAttributes().sightPercent / 100));
     if (presentation === 'light-eater') {
       const pollution = visionPreview?.pollution ?? this.chaos.getValue();
       const assimilation = visionPreview?.assimilation ?? gameState.getAssimilation();
@@ -1417,12 +1423,23 @@ export class RiftScene extends Phaser.Scene {
     this.ai.reportDamage(enemyId, this.player.getPosition());
   };
 
+  private salvageTier: SalvageTier = 'safe';
+
   private readonly onEnemyKilled = ({ enemyId, position }: { enemyId: string; position: Vector2 }): void => {
     this.frameCommit?.markChanged();
     this.recordDevPresentationEvent('enemy-death', enemyId, 'player', 0, position, this.player.getPosition());
     this.destroySchemeDVisual(enemyId);
     this.ai.despawn(enemyId);
     this.sortieKillCount++;
+    const run = inventoryStore.getRun();
+    if (!this.crystal || !run?.dropPlan || run.status !== 'active') return;
+    const key = killKey(this.salvageTier, this.sortieKillCount, enemyId);
+    const item = killDrop(run, key);
+    if (!item) return;
+    const result = inventoryStore.revealBatch(key, [item], position);
+    const name = item.kind === 'apparel' ? APPAREL_DATA[item.apparel.definitionId]!.name :
+      item.kind === 'weapon' ? WEAPON_DATA[item.weapon.definitionId]!.name : projectItemForPlayer(item.contaminant).name;
+    afterStateCommit(() => showToastInline(result.ok ? `落下了${name} · 靠近后按 E 拾取` : '未能记下掉落。', { channel: 'field-loot' }));
   };
 
   private readonly onContaminantAcquired = ({ contaminant }: { contaminant: Contaminant }): void => {
@@ -1451,7 +1468,7 @@ export class RiftScene extends Phaser.Scene {
       }),
       weapons: (inventoryStore.getRun()?.returnedIds ?? []).flatMap(id => {
         const item = inventoryStore.getItem(id);
-        return item?.kind === 'weapon' ? [WEAPON_DATA[item.weapon.definitionId]?.name ?? '撬棍'] : [];
+        return item?.kind === 'apparel' ? [APPAREL_DATA[item.apparel.definitionId]!.name] : item?.kind === 'weapon' ? [WEAPON_DATA[item.weapon.definitionId]?.name ?? '撬棍'] : [];
       }),
       passiveTriggers: this.sortiePassiveTriggers,
       passiveCompanions: projectRunPassiveReceipts(inventoryStore.getRun()?.passiveReceipts),
@@ -1788,7 +1805,7 @@ export class RiftScene extends Phaser.Scene {
       ? assimilationHostilityMultiplier(gameState.getAssimilation()) : 1);
     this.chaosVisionScale = mods.radiusScale;
     this.visibility.setRadiusScale((this.productionLightEater ? this.defenseVisionScale : mods.radiusScale) * this.hosts.getVolumeSightMult());
-    this.visibility.setAbilityRadiusMultiplier(this.toolSystem.getVisionRadiusMultiplier());
+    this.visibility.setAbilityRadiusMultiplier(this.toolSystem.getVisionRadiusMultiplier() * (1 + getSurvivalAttributes().sightPercent / 100));
     this.visibility.setEdgeCorruption(mods.edgeCorruption);
     this.visibility.setScreenFlicker(mods.screenFlicker);
     this.player.setSpeedModifier('chaos', mods.speedMult);
@@ -2912,8 +2929,11 @@ export class RiftScene extends Phaser.Scene {
       let target = frame.groundItems[index];
       if (!target) { target = { id: '', kind: 'contaminant', definitionId: '', quality: 'ordinary', position: { x: 0, y: 0 }, visibility: 0 }; frame.groundItems.push(target); }
       target.id = item.id; target.kind = item.kind;
-      target.definitionId = item.kind === 'weapon' ? item.weapon.definitionId : item.contaminant.type;
-      target.quality = item.kind === 'weapon' ? WEAPON_DATA[item.weapon.definitionId]!.quality : getContaminantQuality(item.contaminant);
+      target.definitionId = item.kind === 'weapon' ? item.weapon.definitionId :
+        item.kind === 'apparel' ? item.apparel.definitionId : item.contaminant.type;
+      const identity = item.kind === 'contaminant' ? item.contaminant.catalog : undefined;
+      target.modelId = identity ? (identity.identification === 'revealed' ? identity.definitionId : identity.appearanceId) : target.definitionId;
+      target.quality = item.kind === 'apparel' ? 'ordinary' : item.kind === 'weapon' ? WEAPON_DATA[item.weapon.definitionId]!.quality : getContaminantQuality(item.contaminant);
       Object.assign(target.position, item.location.position); target.visibility = this.visibilityAt(target.position); index++;
     }
     frame.groundItems.length = index;

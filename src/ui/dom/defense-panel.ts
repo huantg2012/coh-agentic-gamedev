@@ -1,3 +1,5 @@
+import { APPAREL_DATA } from '@/generated/outfit-data';
+import { rankName, slotName, apparelStats } from '../apparel-presentation';
 import { getContaminantQualityName, getContaminantQualityRank, supportsContaminantQuality } from '@/systems/contaminant-quality';
 /**
  * 供奉：已装填槽和库存为主区、单项检视为从区；键鼠共享选择状态。
@@ -43,6 +45,10 @@ let onCloseCallback: (() => void) | null = null;
 let actionError = '';
 const escape = (value: string): string => value.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
 function offeringMeta(item: InventoryItem) {
+  if (item.kind === 'apparel') {
+    const def = APPAREL_DATA[item.apparel.definitionId]!;
+    return { name: def.name, rank: def.rank, badge: rankName[def.rank]!, color: '#8cc4b7', threshold: def.offeringCharges, icon: `/outfit/icons/${def.id}.webp`, summary: slotName[def.slot] };
+  }
   if (item.kind === 'weapon') {
     const def = WEAPON_DATA[item.weapon.definitionId]!;
     return { name: def.name, rank: def.qualityRank, badge: def.qualityName, color: '#a3b3a0', threshold: def.offeringCharges, icon: `/assets/weapons/crowbars/${def.id}-icon.png`, summary: '承受冲击' };
@@ -393,7 +399,7 @@ function computeInspectHtml(
 
   if (target.kind === 'slot') {
     const c = slots[target.index];
-    if (!c) return `<div class="readout-section">供奉槽 ${target.index + 1}</div><p class="readout-copy">未供奉。</p><p class="readout-note">${inventory.length > 0 ? "用 Tab 切到库存，选择物件后供奉。" : "取得武器或污染物后，在此承受归来冲击，完成供奉。"}</p>`;
+    if (!c) return `<div class="readout-section">供奉槽 ${target.index + 1}</div><p class="readout-copy">未供奉。</p><p class="readout-note">${inventory.length > 0 ? "用 Tab 切到库存，选择物件后供奉。" : "取得装备或污染物后，在此承受归来冲击，完成供奉。"}</p>`;
     return inspectOffering(c, true, true);
   }
 
@@ -409,6 +415,16 @@ function inspectOffering(item: InventoryItem, slotted: boolean, canEquip: boolea
   if (item.kind === 'contaminant') return art + buildDefenseInspectHtml(item.contaminant, {
     chargeThreshold: meta.threshold, slotState: slotted ? 'slotted' : 'unslotted', canEquip,
   });
+  if (item.kind === 'apparel') {
+    const def = APPAREL_DATA[item.apparel.definitionId]!;
+    return art + `<div class="readout-section">${escape(meta.name)}</div>
+      <p class="readout-copy">${meta.badge} · ${slotName[def.slot]}</p>
+      <p class="readout-copy">供奉进度 ${life.impactCharges} / ${meta.threshold}</p>
+      <p class="readout-note">${escape(def.detail)}</p>
+      <div class="readout-section">供奉完成后 · 穿戴生效</div>
+      <p class="readout-copy">${apparelStats(def).map(s => s.label + ' ' + s.value).join(' · ')}</p>
+      <p class="readout-note">${slotted ? '取下仍保留供奉进度。' : canEquip ? 'Enter 供奉到空槽。' : '供奉槽已满。'}</p>`;
+  }
   const def = WEAPON_DATA[item.weapon.definitionId]!;
   return art + `<div class="readout-section">${escape(meta.name)}</div>
     <p class="readout-copy">${escape(meta.badge)} · 武器</p>

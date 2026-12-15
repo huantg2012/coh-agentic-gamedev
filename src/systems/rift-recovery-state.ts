@@ -1,3 +1,5 @@
+import { matchesKillDrop } from './outfit-loot';
+import { validApparel, wornApparel } from './equipment-lifecycle';
 /** Shared finite Rift recovery boundary. The outer checkpoint owns world identity,
  * revision and elapsed time; the runtime validates the world-specific payload. */
 import { getBoundCatalogPassive, getContaminantSlot, getCatalogRuntimeAbility } from '@/systems/contaminant-catalog';
@@ -98,7 +100,7 @@ function inventoryShape(inventory: Readonly<InventoryState>): boolean {
     && runtimeRecord(inventory.run.revealedNodes)
     && Object.values(inventory.run.revealedNodes).every(ids => runtimeStrings(ids, 4096))
     && inventory.items.every(item => runtimeRecord(item) && typeof item.id === 'string'
-      && (item.kind === 'weapon' || item.kind === 'contaminant') && runtimeRecord(item.location))
+      && (item.kind === 'weapon' || item.kind === 'apparel' || item.kind === 'contaminant') && runtimeRecord(item.location))
     && new Set(inventory.items.map(item => item.id)).size === inventory.items.length;
 }
 function validateInventoryBindings(value: RiftRecoveryState, inventory: Readonly<InventoryState>): boolean {
@@ -118,6 +120,11 @@ function validateInventoryBindings(value: RiftRecoveryState, inventory: Readonly
       && typeof row[1].protectionRemainingMs === 'number' && row[1].protectionRemainingMs > 0)) return false;
   }
   const items = new Map(inventory.items.map(item => [item.id, item]));
+  for (const slot of ['mask','coat'] as const) {
+    const id = inventory.equipment[`${slot}Id`];
+    if (id != null && (!wornApparel(inventory, slot) || !ledger.carriedOutIds.includes(id))) return false;
+  }
+  if (inventory.items.some(i => i.kind === 'apparel' && (!validApparel(i.apparel) || i.apparel.id !== i.id))) return false;
   const weapon = inventory.equipment.weaponId ? items.get(inventory.equipment.weaponId) : null;
   if (weapon && (weapon.kind !== 'weapon' || !weapon.weapon || weapon.location.kind !== 'carried'
     || weapon.weapon.stage !== 'tool' || !runtimeInteger(weapon.weapon.usesRemaining, 1)
@@ -164,7 +171,14 @@ function validateInventoryBindings(value: RiftRecoveryState, inventory: Readonly
   } else if (value.tools.loadoutIds.some(id => id && items.get(id)?.kind === 'contaminant'
     && (items.get(id) as {contaminant?:{type:string}}).contaminant?.type === 'catalog')) return false;
   const nodeIds = new Set(value.search.nodes.map(node => node.id));
-  if (Object.keys(ledger.revealedNodes).some(id => !nodeIds.has(id))) return false;
+  const kills = new Set<number>();
+  for (const [id, ids] of Object.entries(ledger.revealedNodes)) {
+    if (nodeIds.has(id)) continue;
+    const ordinal = Number(id.split(':')[2]);
+    if (ids.length !== 1 || kills.has(ordinal) || ordinal > value.result.killCount ||
+        !matchesKillDrop(ledger, id, items.get(ids[0]!))) return false;
+    kills.add(ordinal);
+  }
   for (const node of value.search.nodes) {
     const revealed = ledger.revealedNodes[node.id], cached = node.revealedItem;
     const planned = ledger.dropPlan?.entries.find(entry => entry.nodeId === node.id)?.contaminant;
@@ -179,6 +193,8 @@ function validateInventoryBindings(value: RiftRecoveryState, inventory: Readonly
         if (actual.kind !== cached.kind || actual.source?.runId !== ledger.id || actual.source.nodeId !== node.id
           || actual.source.fragmentId !== value.search.fragmentTypeId) return false;
         if (actual.location.kind !== 'carried' && (actual.location.kind !== 'ground' || actual.location.runId !== ledger.id)) return false;
+        if (actual.kind === 'apparel' && cached.kind === 'apparel'
+          && (actual.apparel.definitionId !== cached.apparel.definitionId || actual.apparel.stage !== 'defense')) return false;
         if (actual.kind === 'weapon' && cached.kind === 'weapon'
           && (!actual.weapon || actual.weapon.definitionId !== cached.weapon.definitionId)) return false;
         if (actual.kind === 'contaminant' && cached.kind === 'contaminant'

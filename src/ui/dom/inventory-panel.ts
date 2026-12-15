@@ -12,7 +12,8 @@ export type InventoryPanelMode = 'catalog' | 'prepare' | 'rift';
 export interface InventoryPanelStat { label: string; value: string | number; comparison?: string | number }
 export interface InventoryPanelItem {
   id: string;
-  kind: 'weapon' | 'contaminant';
+  kind: 'weapon' | 'apparel' | 'contaminant';
+  apparelSlot?: 'mask' | 'coat';
   name: string;
   /** A learned identity record, not an owned inventory instance. */
   discovery?: boolean;
@@ -61,7 +62,7 @@ export interface InventoryPanelSnapshot {
   weight: number;
   capacity: number;
   equippedWeight?: number;
-  survival?: { resistancePercent: number; burdenSpeedFactor: number };
+  survival?: { resistancePercent: number; burdenSpeedFactor: number; guardPercent?: number; sightPercent?: number };
   message?: string;
   canDepart?: boolean;
   departReason?: string;
@@ -69,6 +70,7 @@ export interface InventoryPanelSnapshot {
 export type InventoryPanelAction =
   | { type: 'inspect'; itemId: string }
   | { type: 'discard'; itemId: string }
+  | { type: 'wear'; slot: 'mask' | 'coat'; itemId: string | null }
   | { type: 'equipWeapon'; itemId: string }
   | { type: 'equipTool'; itemId: string; slotId: string }
   | { type: 'unequipTool'; slotId: string }

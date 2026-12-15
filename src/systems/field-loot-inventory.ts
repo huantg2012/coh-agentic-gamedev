@@ -205,6 +205,12 @@ export class FieldLootInventory {
         // Turn the actual native model onto the ground, preserving every pixel.
         graphics.fillStyle(color, 1).fillRect(y - 16, x - 16, 1, 1);
       }
+    } else if (item.kind === 'apparel') {
+      const mask = item.apparel.definitionId.startsWith('mask_');
+      graphics.fillStyle(0x3e5757).fillRect(-5,-4,10,8);
+      graphics.fillStyle(0xbf9262).fillRect(-5,-4,10,2);
+      if (mask) graphics.fillStyle(0x83b6b4).fillRect(-4,-1,3,2).fillRect(1,-1,3,2);
+      else graphics.fillStyle(0x795f45).fillRect(-8,-3,3,6).fillRect(5,-3,3,6).fillRect(-1,-2,2,6);
     } else {
       const pixels = itemWorldPixels(item.contaminant);
       for (let y = 0; y < pixels.height; y++) for (let x = 0; x < pixels.width; x++) {

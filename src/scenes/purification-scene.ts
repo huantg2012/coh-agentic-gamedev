@@ -1,3 +1,4 @@
+import { APPAREL_DATA } from '@/generated/outfit-data';
 import { restoreProceduralWorld } from '@/managers/rift-recovery';
 import { projectItemForPlayer } from '@/systems/contaminant-catalog';
 import { itemIconUrl } from '@/ui/contaminant-presentation';
@@ -1299,10 +1300,10 @@ export class PurificationScene extends Phaser.Scene {
     return inventoryStore.getOfferingItems().flatMap((item, slotIndex) => item ? [{
       slotIndex, id: item.id, type: item.kind === 'contaminant' ? item.contaminant.type : null,
       weaponDefinitionId: item.kind === 'weapon' ? item.weapon.definitionId : undefined,
-      publicName: item.kind === 'contaminant' ? projectItemForPlayer(item.contaminant).name : WEAPON_DATA[item.weapon.definitionId]!.name,
-      publicIcon: item.kind === 'contaminant' ? itemIconUrl(item.contaminant) : undefined,
+      publicName: item.kind === 'contaminant' ? projectItemForPlayer(item.contaminant).name : item.kind === 'apparel' ? APPAREL_DATA[item.apparel.definitionId]!.name : WEAPON_DATA[item.weapon.definitionId]!.name,
+      publicIcon: item.kind === 'contaminant' ? itemIconUrl(item.contaminant) : item.kind === 'apparel' ? `/outfit/icons/${item.apparel.definitionId}.webp` : undefined,
       charges: getEquipmentLifecycle(item).impactCharges,
-      threshold: item.kind === 'weapon' ? WEAPON_DATA[item.weapon.definitionId]!.offeringCharges : GAME_CONSTANTS.TIDE.TRANSFORM_THRESHOLD,
+      threshold: item.kind === 'apparel' ? APPAREL_DATA[item.apparel.definitionId]!.offeringCharges : item.kind === 'weapon' ? WEAPON_DATA[item.weapon.definitionId]!.offeringCharges : GAME_CONSTANTS.TIDE.TRANSFORM_THRESHOLD,
     }] : []);
   }
 
