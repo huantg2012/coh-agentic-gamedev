@@ -1,0 +1,14 @@
+{
+  "model": "outfit/coat_sail",
+  "stage": "surface",
+  "title": "绗帆防护服 · 材质与纹理",
+  "note": "叠起厚帆缝进肩背，受击时扬起碎纤维。 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "绗帆防护服 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:09:43.486Z"
+}

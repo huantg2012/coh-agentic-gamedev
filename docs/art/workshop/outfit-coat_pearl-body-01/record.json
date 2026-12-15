@@ -1,0 +1,14 @@
+{
+  "model": "outfit/coat_pearl",
+  "stage": "body",
+  "title": "珠母防护服 · 形体素模",
+  "note": "护肩的贝鳞层层咬合，承力时泛起潮光。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "珠母防护服 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:09:43.202Z"
+}
