@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>守灯人的行装 · 造型图录</title>
+<style>
+:root{color-scheme:dark;--ink:#edf0e7;--muted:#a5babc;--brass:#edc182;--mint:#91dccc;--line:#b1c7ba2f;--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
+*{box-sizing:border-box}
+body{margin:0;background:#0e191e;color:var(--ink);font:14px/1.6 "PingFang SC","Microsoft Yahei",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+a{color:var(--mint);text-decoration:none}
+button{border:0;background:none;padding:0}
+button:disabled{opacity:.3;cursor:auto}
+a:hover,button:not(:disabled):hover{color:var(--brass)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+h1,h2,p,figure{margin:0}
+h1,h2{font:700 25px/1.2 var(--serif);letter-spacing:2px}
+header,.row,nav,.controls,.filters,.panel,figcaption{display:flex;align-items:center}
+body>header{height:75px;gap:16px;padding:0 29px;border-bottom:1px solid var(--line);background:#0b1418}
+svg{width:32px;height:46px;color:var(--brass)}
+header .subtitle{font:15px var(--serif);letter-spacing:3px;color:var(--muted);border-left:1px solid var(--line);padding-left:18px}
+header .series{margin-left:auto;letter-spacing:.18em;font:12px var(--serif);color:var(--muted)}
+.layout{display:grid;grid-template-columns:clamp(292px,23vw,368px) minmax(0,1fr);height:calc(100dvh - 75px)}
+aside,main{min-width:0;min-height:0}
+aside{display:flex;flex-direction:column;border-right:1px solid var(--line);background:#0c161b}
+aside .controls{justify-content:space-between;padding:18px 21px 10px;color:var(--muted)}
+strong{font-size:14px;color:var(--ink);letter-spacing:1px}
+#count{font:13px/20px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 19px 15px}
+select,input{width:100%;border:1px solid var(--line);border-radius:2px;background:#16252b;padding:7px 8px;font-size:13px;min-width:0}
+input{grid-column:1/-1;background:#091317}
+input::placeholder{color:#8ca2a4}
+#library{overflow:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:12px 8px;padding:4px 18px 24px}
+#library button{position:relative;display:block;background:linear-gradient(165deg,#1b2b31,#101d22);border:1px solid var(--line);border-radius:3px;align-self:stretch;color:#d6e4dc;padding:3px 3px 6px}
+#library .title{display:block;font-size:12px;line-height:1.3;overflow-wrap:anywhere;padding:0 2px}
+#library img{display:block;width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(2px 4px 3px #0007);margin-bottom:4px}
+#library button:hover{border-color:#71968c}
+#library button[aria-current=true]{border-color:var(--brass);background:radial-gradient(ellipse at top,#493e2e,#162125);color:var(--brass)}
+#library button[aria-current=true]::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;background:var(--brass);transform:rotate(45deg)}
+#library p{grid-column:1/-1;color:var(--muted)}
+main{overflow:auto;background:radial-gradient(ellipse at 76% -150px,#203a3e,#101c20 610px,#0e181d)}
+.article{max-width:1200px;margin:auto;padding:27px clamp(20px,3vw,54px) 48px}
+.row{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.meta{color:var(--brass);font:14px/1.5 var(--serif);letter-spacing:1px;margin-bottom:7px}
+h2{font-size:clamp(26px,2.4vw,40px);letter-spacing:3px;display:inline-block}
+.controls{gap:10px}
+.controls span{color:var(--muted);font-variant-numeric:tabular-nums}
+.controls button,button.open{padding:5px 13px;border:1px solid var(--line);border-radius:3px;color:#e4e6df}
+#effect{margin:13px 0 5px;font-size:16px;color:var(--mint);font-variant-numeric:tabular-nums}
+#detail{color:#bececc;max-width:64em}
+.panel{gap:18px;padding:14px 0;border-top:1px solid var(--line);margin-top:19px;flex-wrap:wrap}
+.panel a{font-size:13px}
+.panel a:first-of-type{margin-left:auto}
+.panel span{font:13px var(--serif);color:var(--muted);letter-spacing:1px}
+.panel b{font-size:13px;letter-spacing:1px}
+.compare{display:grid;grid-template-columns:1fr 3fr;gap:12px}
+figure{display:flex;flex-direction:column;min-width:0;flex:1}
+figcaption{color:#a9c0bf;justify-content:space-between;margin:6px 0 8px;font:600 14px/22px var(--serif);letter-spacing:1px}
+figcaption span{color:var(--brass);font-weight:400;font-size:12px}
+figure button{display:block;overflow:hidden;width:100%;height:100%;background:#2c3439;border-radius:2px;cursor:zoom-in}
+figure img{display:block;width:100%;height:auto}
+.compare figure button{aspect-ratio:1;height:auto;flex:1}
+.compare figure:last-child button{aspect-ratio:3}
+.compare img{height:100%;object-fit:contain;background:#474449}
+figure button:hover{outline:1px solid var(--brass)}
+#finished,#motion{margin-top:16px}
+#motion[hidden]{display:none}
+dialog{width:100%;max-width:100%;height:100%;max-height:100%;border:none;background:#071014f7;color:var(--ink);margin:0;padding:0;text-align:center}
+dialog img{max-width:96vw;max-height:calc(100dvh - 100px);object-fit:contain;cursor:zoom-out}
+dialog .row{height:72px;padding:0 4vw}
+small{color:var(--muted);font-size:12px}
+@media(max-width:860px){.layout{grid-template-columns:220px 1fr}#library{grid-template-columns:1fr 1fr;padding:4px 10px 18px}.filters{grid-template-columns:1fr;padding-inline:10px}.panel{gap:12px}.panel span{display:none}.compare{gap:6px}}
+@media(max-width:640px){body>header{height:57px;padding:0 13px;gap:9px}h1{font-size:20px}header .subtitle{font-size:13px;letter-spacing:1px;padding-left:10px}header .series,aside .controls{display:none}.layout{display:flex;height:auto;flex-direction:column}aside{border-bottom:1px solid var(--line);border-right:none}.filters{grid-template-columns:1fr 1fr 1.36fr;padding:10px;gap:4px}input{grid-column:auto}#library{display:flex;overflow-x:auto;gap:8px;padding:0 10px 10px}#library button{flex:0 0 77px}.article{padding:20px 14px}.compare{grid-template-columns:1fr 2.6fr}figcaption span,small{display:none}h2{font-size:23px}#effect{font-size:14px}.controls button{padding:4px 10px}.controls{gap:6px}}
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 40 50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true">
+<path d="M15 10a5 5 0 1 1 10 0M16 10h8l10 7H6zm-8 7 4 22-4 4h24l-4-4 4-22m-20 22h16M12 20l16 16m-16 0 16-16M17 46h6"/>
+<path d="M20 19l4 9-4 8-4-8z" fill="#ffdd99"/></svg>
+<h1>守灯人的行装</h1><span class="subtitle">造型图录</span><span class="series">晶化林床　／　建模工坊</span>
+</header>
+<div class="layout">
+<aside>
+<div class="controls"><strong>馆藏目录</strong><span id="count"></span></div>
+<div class="filters">
+<select id="group" aria-label="按部位与种类筛选"><option value="">全部种类</option></select>
+<select id="ability" aria-label="按能力筛选"><option value="">全部能力</option></select>
+<input id="query" type="search" aria-label="搜索" placeholder="名称、效果或编号">
+</div>
+<nav id="library" aria-label="行装列表"></nav>
+</aside>
+<main><div class="article">
+<div class="row">
+<div><p class="meta" id="meta"></p><h2 id="title"></h2></div>
+<div class="controls"><button id="prev" aria-label="上一件">←</button><span id="ordinal"></span><button id="next" aria-label="下一件">→</button></div>
+</div>
+<p id="effect"></p><p id="detail"></p>
+<div class="panel"><b>造型与结构</b><span id="stageCount"></span><a id="body" download>素模 ↓</a><a id="rig" download>绑定 ↓</a><a id="anim" download>动作 ↓</a><a id="glb" download>成品 GLB ↓</a></div>
+<div class="compare">
+<figure id="concept"><figcaption>原画</figcaption><button><img alt=""></button></figure>
+<figure id="views"><figcaption>三视图<span>正面　侧面　背面</span></figcaption><button><img alt=""></button></figure>
+</div>
+<figure id="finished"><figcaption>模型转面<span>成品与局部细节</span></figcaption><button><img alt=""></button></figure>
+<figure id="motion"><figcaption>穿戴对照<span>慢走　跑步　转身　举灯</span></figcaption><button><img alt=""></button></figure>
+<div class="panel"><small>点击图片放大，使用 ← → 翻看物件。模型文件来自建模工坊。</small></div>
+</div></main>
+</div>
+<dialog id="zoom"><div class="row"><strong></strong><button class="open">关闭　Esc</button></div><img alt=""></dialog>
+<script type="application/json" id="data">[
+["mask_bilge","舱底滤面","面罩","普通","抗污 +9%　重量 0.6","螺纹陶芯截住浮尘，呼气时凝出盐雾。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["mask_watch","守望镜面","面罩","优良","抗污 +3%　视距 +14%　重量 0.8","翻起小镜，青玻璃上的回光滑向远处。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["mask_quay","封港双罐","面罩","精良","抗污 +23%　重量 1.5","两只绛红滤罐交替排气，在浓雾里压低侵蚀。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["mask_tide","退潮螺面","面罩","卓越","抗污 +14%　视距 +9%　重量 1.2","贝脊分流雾气，琥珀色眼缝收住远光。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["coat_sail","绗帆防护服","防护服","普通","减伤 +12%　重量 1.5","叠起厚帆缝进肩背，受击时扬起碎纤维。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["coat_pilot","领航防护服","防护服","优良","减伤 +5%　容量 +5　重量 1.9","斜挎带的四只皮匣能多装几件寻回物。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["coat_diver","沉钟防护服","防护服","精良","减伤 +30%　重量 3.5","冲击沿三层铜肩甲卸开，迸出细短火星。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["coat_pearl","珠母防护服","防护服","卓越","抗污 +10%　减伤 +17%　重量 2.6","护肩的贝鳞层层咬合，承力时泛起潮光。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["crowbar_plain","普通撬棍","撬棍","普通 · 琥珀火星","伤害 22–28　耐久 60　重量 3","红漆磨出铁底，柄尾留旧皮缠带。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["crowbar_good_standard","优良撬棍","撬棍","优良 · 琥珀火星","伤害 29–35　耐久 75　抗污 +2%　重量 3","弯头套黄铜帽，柄顶双箍。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["crowbar_good_light","优良轻型撬棍","撬棍","优良 · 冰蓝拖光","伤害 29–35　耐久 75　攻速 ×1.08　重量 2.7","银色单羽与藏青螺纹缠带。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["crowbar_good_resistant","优良抗污撬棍","撬棍","优良 · 绿青晶屑","伤害 29–35　耐久 75　抗污 +4%　重量 3.3","绿锈漆与细铜丝笼包住的墨绿滤胆。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["crowbar_fine_standard","精良撬棍","撬棍","精良 · 琥珀火星","伤害 36–44　耐久 90　抗污 +2%　重量 3","蓝铁上嵌灯塔盾章与三枚铜箭纹。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["crowbar_fine_light","精良轻型撬棍","撬棍","精良 · 冰蓝拖光","伤害 36–44　耐久 90　攻速 ×1.12　重量 2.7","冰蓝漆、双羽和加长卷带。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["crowbar_fine_resistant","精良抗污撬棍","撬棍","精良 · 绿青晶屑","伤害 36–44　耐久 90　抗污 +4%　重量 3.3","青釉胆嵌在双铜箍里，杆身两道皮束。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["crowbar_excellent_standard","卓越撬棍","撬棍","卓越 · 琥珀火星","伤害 46–56　耐久 110　抗污 +2%　重量 3","钴蓝珐琅上浮出浪花与月桂灯塔盾章。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["crowbar_excellent_light","卓越轻型撬棍","撬棍","卓越 · 冰蓝拖光","伤害 46–56　耐久 110　攻速 ×1.16　重量 2.7","三片青尖银羽，握柄蓝白交缠。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["crowbar_excellent_resistant","卓越抗污撬棍","撬棍","卓越 · 绿青晶屑","伤害 46–56　耐久 110　抗污 +4%　重量 3.3","镂空金枝环抱青玉滤胆，孔雀绿旧漆。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["amber_beetle","琥珀甲虫","核心污染物","主动 · 凝滞","停住一敌2.5秒；受伤解除","偏扁五角琥珀包住一只内收足的甲虫；半透明树脂断面与深色虫身分成两团；一条裂缝停在虫壳前",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["stopped_pocket_watch","停摆怀表","核心污染物","主动 · 凝滞","停住一敌4秒；受伤解除","圆铜壳带大提环与侧翻表盖；表针被一颗砂粒抵住；铜壳暗面和褪白表盘分开成面",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["sealed_hourglass","封底沙漏","核心污染物","主动 · 凝滞","停住一敌5.5秒；受伤解除","窄腰双瓶嵌在两根短立柱间；底瓶被厚蜡封住；砂束悬在腰口但不做全身发光",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["brass_monocle","铜框单镜","核心污染物","被动 · 视距","本趟视距增加10%","单圆镜片连一根偏弯短柄；铜框缺一小段；镜内高光在缺口两侧错开且不做光圈",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["milky_fish_eye","白膜鱼眼","核心污染物","被动 · 视距","本趟视距增加20%","椭圆眼体包着层叠白膜；深色瞳孔偏离眼体中心；保留湿润窄亮面并避开球形宝石读法",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["doorless_lantern","缺门提灯","核心污染物","被动 · 视距","本趟视距增加30%","竖高折角灯壳带弧形提把；正面门片缺失而灯芯仍在暗处；侧面裂开窄缝不新增暖色灯焰",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["salted_vial","盐封药瓶","核心污染物","主动 · 抗污","30秒内抗污增加20","矮肩玻璃瓶配宽软木塞；盐壳只结在瓶颈一侧；瓶内沉淀斜面与瓶外竖直边不一致",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["bone_clasp_mask","骨扣面罩","核心污染物","主动 · 抗污","30秒内抗污增加30","横宽软面罩由左右两枚骨扣撑开；鼻部三道折线向内折合；一边系带收进面罩阴影",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["lead_fastened_breastplate","铅扣护胸","核心污染物","主动 · 抗污","30秒内抗污增加40","上宽下窄的双层护胸配偏心铅扣；衬层沿破口反向卷入；大块金属面与粗布背衬分明",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["split_heel_boot","断跟短靴","核心污染物","主动 · 短冲","沿可走地面短冲48像素","侧向短靴有断开的低鞋跟；鞋头宽而鞋筒收窄；断跟两截保留向内对应的磨损面",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["coiled_tape_measure","回卷尺","核心污染物","主动 · 短冲","沿可走地面短冲72像素","扁圆量尺壳露出一截弯折尺带；尺带从壳口折回自身背面；刻度用少量断续亮点不写小字",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["hollow_loom_shuttle","空心梭","核心污染物","主动 · 短冲","沿可走地面短冲96像素","细长双尖木梭包着纵向空腔；一端铜护角被挤进另一端的轮廓；中孔作为主要负形",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["gray_felt_glove","灰毡手套","核心污染物","主动 · 消声","5秒内自身行动消声","侧折的连指厚手套显出短拇指；毡毛只在袖口成簇；掌心折缝吞没内侧纹理",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["scorched_scarf","焦边围巾","核心污染物","主动 · 消声","8秒内自身行动消声","长围巾折成不对称环并垂下一长一短尾；焦边沿褶皱中断；纤维团沿单一织向而非散点噪声",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["unlined_coat","脱衬风衣","核心污染物","主动 · 消声","11秒内自身行动消声","风衣折起后仍保留宽翻领和一截袖管；里衬从下摆翻出形成深浅两层；衣袋口与褶皱相互错位",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["split_tongue_bell","裂舌铜铃","核心污染物","主动 · 声诱","抛出声诱饵持续4秒","小铜铃呈敞口梯形配短柄；断成两截的铃舌互相错开；铜口厚薄不匀而不添声波符号",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["crooked_clay_whistle","弯颈陶哨","核心污染物","主动 · 声诱","抛出声诱饵持续6秒","梨形陶腔接弯折细吹嘴；侧孔斜向下而吹嘴向上；釉面大片缺失露出粗陶底",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["missing_tooth_music_box","缺齿八音盒","核心污染物","主动 · 声诱","抛出声诱饵持续8秒","方匣掀开一块窄盖露出横向齿梳；齿梳留有明显缺齿；摇柄偏在一角并与匣体保持完整连接",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["crooked_hook_needle","弯头钩针","核心污染物","主动 · 绊线","铺线绊停跨线敌人1秒","长针在一端弯成开口钩并穿过一圈线结；针身只作两段硬亮面；线尾贴回针旁不散成孤点",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["wooden_thread_spool","木芯线轴","核心污染物","主动 · 绊线","铺线绊停跨线敌人1.5秒","双挡片夹紧粗线团形成横卧短轴；一端挡片破缺；线股从缺口折返穿入线团中央",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["double_clasp_strap","双扣束带","核心污染物","主动 · 绊线","铺线绊停跨线敌人2秒","扁宽束带折成浅U形且两端各有一枚不同形状的扣件；一侧扣舌反向咬住内层；带面磨损沿受力方向",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["lead_type_stamp","铅字印章","核心污染物","主动 · 重区","脚下重区使敌移速减30%","短方印座承着小拱形柄；底部铅字面厚重并错开一角；只表现大片压痕不描可读文字",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["broken_eye_scale_weight","断耳秤砣","核心污染物","主动 · 重区","脚下重区使敌移速减45%","梨形铁砣顶部提耳断去一侧；厚重下腹压成斜底；两条磨亮受力面围住粗暗铁皮",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["waterlogged_spine","沉水脊骨","核心污染物","主动 · 重区","脚下重区使敌移速减60%","三节宽脊骨错层连成短弧；骨孔向下塌缩而表面附有细薄沉积；保持骨质实体轮廓不画内脏",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["silver_back_hand_mirror","银背袖镜","核心污染物","主动 · 假身","原地留下假身5秒","小卵圆镜面接短柄；银背翻起一条窄边；镜面反光只占偏侧一块不绘人脸图案",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["empty_photo_frame","空白相框","核心污染物","主动 · 假身","原地留下假身8秒","斜置长方相框缺掉一角；框内纸面空白而背撑露出；框内投影与外框倾斜方向不一致",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["inverted_face_mask","倒脸面具","核心污染物","主动 · 假身","原地留下假身11秒","瘦长面具的额部宽而下颌窄；五官压痕上下倒置但不画夸张表情；边缘一截绑带连在破孔上",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["blind_needle_compass","盲针罗盘","核心污染物","主动 · 探查","探查4格内目标位置","圆形罗盘藏在半开八角盒中；宽针指向盒盖的内侧；浅刻度与缺一角的金属护边分开",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["creased_negative","折角底片","核心污染物","主动 · 探查","探查5格内目标位置","宽窄不等的两帧底片相连并折起一角；两侧齿孔形成断续负形；片中只保留模糊地面轮廓",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["one_eyed_puppet_head","独目偶首","核心污染物","主动 · 探查","探查6格内目标位置","偏方木偶头下方留有颈部插孔；单只偏大嵌眼不居中；另一侧是平整木面而非伤口",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["cold_ash_pipe","冷灰烟斗","核心污染物","主动 · 压制","压住一处污染源3秒","细弯斗柄连着厚壁小斗碗；碗内灰面朝外倾斜却不掉落；暗木与冷灰分别成面且没有火点",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["ceramic_charcoal_box","陶壁炭盒","核心污染物","主动 · 压制","压住一处污染源5秒","带窄提耳的矮陶盒半开一片厚盖；盒内炭块被陶壁挤成一整面；釉裂只沿一侧接缝生长",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["frosted_furnace_core","结霜炉芯","核心污染物","主动 · 压制","压住一处污染源7秒","短粗炉芯保留三道竖直肋和底部安装脚；冷凝白壳只贴在向内的肋面；中心裂隙不画燃烧焰",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["brass_back_buckle","黄铜背扣","核心污染物","被动 · 负重","本趟负重上限增加4","双孔黄铜扣连接一小截厚背带；扣舌错过原孔咬进孔间空处；轮廓以双内孔辨认",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["wrinkled_bottom_satchel","皱底挎包","核心污染物","被动 · 负重","本趟负重上限增加6","横宽软包有短侧带与压扁翻盖；底部连褶明显多于上口；口沿和包底分别形成清楚的体量层",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["reverse_woven_basket","反编藤篮","核心污染物","被动 · 负重","本趟负重上限增加8","椭圆提篮带一根偏心拱把；篮壁上下编向相反并在中腰交接；深浅藤条成束而不铺单像素棋盘",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["wax_sealed_button","蜡封纽扣","弱效污染物","主动 · 凝滞","停住一敌1秒；受伤解除","厚蜡偏包一枚四孔纽扣；至少留两个可辨孔位",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["clouded_lens","雾斑镜片","弱效污染物","被动 · 视距","本趟视距增加5%","半月缺口镜片带一片凝斑；边缘窄亮面",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["ceramic_capsule","陶衣药丸","弱效污染物","主动 · 抗污","30秒内抗污增加10","两瓣陶衣包成横向短胶囊；一侧釉色成整面",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["hollow_reed_joint","空节苇管","弱效污染物","主动 · 声诱","抛出声诱饵持续2秒","斜切短苇管保留一处节疤与敞口负形",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["sunken_inkstone","凹心砚台","弱效污染物","主动 · 重区","脚下重区使敌移速减10%","浅方砚带偏心凹面；残墨只聚一角不铺噪点",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["hollow_eyelet","空眼铜环","弱效污染物","主动 · 探查","探查2格内目标位置","开口不相接的短铜环；背侧留连接皮片",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["ash_tooth","灰釉齿","弱效污染物","主动 · 压制","压住一处污染源1秒","短根尖齿包半侧灰釉；根部深孔与尖端区分",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["creased_ticket_wallet","折页票夹","弱效污染物","被动 · 负重","本趟负重上限增加2","对折薄票夹撑开两层夹页；一角反卷",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["double_hole_token","双孔票牌","藏品","提灯挂饰","揭晓后解锁挂饰，原件留在库中。","狭长硬票牌有大小两个孔；两层边缘错开",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["sealed_flower_calyx","封口花萼","藏品","提灯挂饰","揭晓后解锁挂饰，原件留在库中。","合拢五角花萼包住空腔；一瓣内翻露深色面",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["split_porcelain_spoon","分叉瓷匙","藏品","提灯挂饰","揭晓后解锁挂饰，原件留在库中。","短柄匙头分成不对称两瓣；瓷断面厚而硬",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["paper_spiral","折纸螺","藏品","提灯挂饰","揭晓后解锁挂饰，原件留在库中。","宽纸带沿方折线卷成矮螺形；末端反折入内",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["wax_parcel","蜡封包","未鉴定外壳","供奉前","同一种外壳可以藏着不同物件。供奉成熟后，内物才会显露。","不透明厚蜡封住折包；偏侧封缝",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["resin_nodule","树脂团","未鉴定外壳","供奉前","同一种外壳可以藏着不同物件。供奉成熟后，内物才会显露。","混浊树脂呈不规则短块；内物不可见",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["ash_cocoon","灰结茧","未鉴定外壳","供奉前","同一种外壳可以藏着不同物件。供奉成熟后，内物才会显露。","粗纤维缠成矮茧；灰壳沿接缝聚集",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["layered_hide","叠皮囊","未鉴定外壳","供奉前","同一种外壳可以藏着不同物件。供奉成熟后，内物才会显露。","叠皮包成扁囊；一角折口向内",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["ceramic_seal","陶封块","未鉴定外壳","供奉前","同一种外壳可以藏着不同物件。供奉成熟后，内物才会显露。","钝角陶块带错位接缝；不露内腔",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["salt_case","盐壳匣","未鉴定外壳","供奉前","同一种外壳可以藏着不同物件。供奉成熟后，内物才会显露。","偏长盐壳结住无纹匣；一端低伏",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["stitched_pouch","缝合布囊","未鉴定外壳","供奉前","同一种外壳可以藏着不同物件。供奉成熟后，内物才会显露。","短布囊被缝成不对称口；外形不取决于内物",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["thin_shell_ovoid","薄壳卵","未鉴定外壳","供奉前","同一种外壳可以藏着不同物件。供奉成熟后，内物才会显露。","不透明卵形壳有偏置棱线；不画透视胚形",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["solidify","凝滞的石块","旧藏","主动","停滞4秒，受伤解除。","扁平墨绿石块，淡金色裂缝将它截成三片，仍悬合。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["scatter","重影碎片","旧藏","被动","被动。新怀疑填充减速30%。","三片同形错开的蓝灰色玻璃碎片，前后层叠。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["retrograde","记忆碎片","旧藏","被动","被动。失去视线时保留最后位置6秒。","立着的焦黄小玻璃方片里是暗色的岸灯倒影，左上缺角。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["delay","不落的砂砾","旧藏","主动","推迟尚未释放的危险5秒。","一个细黄铜线圈里悬着几粒金砂，不带玻璃壳。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["siphon","附着的空壳","旧藏","被动","受伤后抗污+20，持续8秒。","乳白色锥状藤壶空壳，唇边有一圈寄生的青苔。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["expand","带缺口的石头","旧藏","主动","越过薄墙，实体化1秒。","深蓝岩石拱桥，中央有一道完整的楔形缺口，断面泛冷蓝。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["muffle","消声的旧布","旧藏","被动","压住听觉，遭遇扣次。","旧靛蓝色折布裹住一小只铜扣，边缘散线。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["kindle","回声空壳","旧藏","主动","抛出声音诱饵6秒；不解除已确认的追逐。","破碎的浅褐色大海螺，有朝外张开的粉铜色螺唇。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["stitch","打结的细线","旧藏","主动","横铺短线，跨线止步。","盘曲的绛红色细线中央勒着一团乱结，双尾下坠。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["compress","沉重的石块","旧藏","主动","脚下重区，敌移速减半。","深灰玄武岩长方块嵌黑色束铁与三颗铆钉，压扁的底角。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["mirror","留影玻璃","旧藏","主动","留下视觉诱饵8秒。","银色三角厚玻璃薄锈窄框，斜贯一条断纹。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["abyss","映出别处的珠子","旧藏","主动","近处位置快照，保留6秒。","黄铜支座上嵌一颗深蓝色珠子，映出一线金色水面。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
+["combust","冷却的余烬","旧藏","主动","压住活动污染源5秒。","雪白灰壳中几块黑炭，内部有微弱的橙红余温。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}]
+]</script>
+<script>
+const $ = id => document.getElementById(id)
+const entries = JSON.parse($('data').textContent).map(([id,name,group,tag,effect,detail,rev]) => ({
+  id,name,group,tag,effect,detail,rev,
+  skill:tag.includes(' · ') && group.endsWith('污染物') ? tag.split(' · ')[1] : '',
+  find:[id,name,group,tag,effect,detail].join(' ').toLowerCase(),
+}))
+let selected = entries.find(e => e.id === location.hash.slice(1)) ?? entries.find(e => e.id === 'coat_pearl') ?? entries[0]
+let filtered = [], currentCard, shown
+const library = $('library'), zoom = $('zoom')
+for (const [field,key] of [['group','group'],['ability','skill']]) {
+  for (const value of new Set(entries.map(e => e[key]).filter(Boolean))) $(field).add(new Option(value,value))
+  $(field).onchange = () => {
+    if (field === 'ability' && $('ability').value && !$('group').value.endsWith('污染物')) $('group').value = ''
+    if (field === 'group' && !$('group').value.endsWith('污染物')) $('ability').value = ''
+    filter()
+  }
+}
+$('query').oninput = filter
+function filter() {
+  const words = $('query').value.trim().toLowerCase().split(/\s+/)
+  filtered = entries.filter(e => (!$('group').value || e.group === $('group').value)
+    && (!$('ability').value || e.skill === $('ability').value) && words.every(word => e.find.includes(word)))
+  library.replaceChildren()
+  $('count').textContent = filtered.length + ' / ' + entries.length
+  if (!filtered.length) {
+    const p = document.createElement('p')
+    p.textContent = '没有匹配的物件。'
+    library.append(p)
+    const clear = document.createElement('button')
+    clear.textContent = '清空筛选'
+    clear.onclick = () => { $('ability').value = $('group').value = $('query').value = ''; filter() }
+    library.append(clear)
+  }
+  for (const item of filtered) {
+    const b = document.createElement('button'), img = new Image(), span = document.createElement('span')
+    img.alt = ''
+    img.src = '../../../public/outfit/icons/' + item.id + '.webp'
+    span.className = 'title'
+    span.textContent = item.name
+    b.title = item.name + ' · ' + item.tag
+    b.append(img,span)
+    b.onclick = () => select(item)
+    library.append(b)
+    item.card = b
+  }
+  select(filtered.includes(selected) ? selected : filtered[0] ?? selected)
+}
+function select(item) {
+  selected = item
+  const {id,name,group,tag,effect,detail,rev} = item
+  const index = filtered.indexOf(item)
+  if (currentCard) currentCard.removeAttribute('aria-current')
+  currentCard = index < 0 ? undefined : item.card
+  if (currentCard) {
+    currentCard.setAttribute('aria-current','true')
+    currentCard.scrollIntoView({block:'nearest',inline:'nearest'})
+  }
+  $('prev').disabled = index <= 0
+  $('next').disabled = index < 0 || index >= filtered.length - 1
+  $('ordinal').textContent = index < 0 ? '—' : (index+1)+' / '+filtered.length
+  $('meta').textContent = group+'　／　'+tag
+  $('title').textContent = name
+  $('effect').textContent = effect.replaceAll('；','，')
+  $('detail').textContent = detail.replaceAll('；','，')
+  $('stageCount').textContent = Object.keys(rev).length+' 道工序'
+  document.title = name + ' · 守灯人的行装'
+  const source = (step,file) => '../workshop/outfit-'+id+'-'+step+'-'+rev[step]+'/'+file
+  for (const [key,stage] of [['body','body'],['rig','rig'],['anim','animation'],['glb','review']]) {
+    $(key).hidden = !rev[stage]
+    if (rev[stage]) { $(key).href = source(stage,stage+'.glb'); $(key).download = id+'-'+stage+'.glb' }
+  }
+  for (const [key,stage,file] of [['concept','concept','concept'],['views','views','views'],['finished','review','review'],['motion','animation','worn']]) {
+    const figure = $(key), img = figure.querySelector('img')
+    figure.hidden = !rev[stage]
+    if (rev[stage]) {
+      img.alt = name + ' · ' + figure.querySelector('figcaption').firstChild.textContent
+      img.src = source(stage,file+'.webp')
+      figure.querySelector('button').onclick = () => show(key)
+    }
+  }
+  if (zoom.open) show($(shown).hidden ? 'finished' : shown)
+  try { history.replaceState(null,'','#'+id) } catch {}
+}
+function show(key) {
+  shown = key
+  const img = $(key).querySelector('img')
+  zoom.querySelector('img').src = img.src
+  zoom.querySelector('img').alt = zoom.querySelector('strong').textContent = img.alt
+  if (!zoom.open) zoom.showModal()
+}
+function move(step) {
+  const entry = filtered[filtered.indexOf(selected)+step]
+  if (entry) select(entry)
+}
+$('prev').onclick = () => move(-1)
+$('next').onclick = () => move(1)
+zoom.onclick = () => zoom.close()
+window.addEventListener('keydown', e => {
+  if (e.target.matches('input,select') || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault()
+    move(e.key === 'ArrowLeft' ? -1 : 1)
+  }
+})
+filter()
+</script>
+</body></html>

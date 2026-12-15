@@ -1,7 +1,7 @@
 import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-function rows(file) {
+export function rows(file) {
   const [header,...rows] = readFileSync('data/'+file+'.csv','utf8').trim().split(/\r?\n/).map(line=>line.split(','));
   return rows.map(row=>Object.fromEntries(header.map((k,i)=>[k,row[i]])));
 }
