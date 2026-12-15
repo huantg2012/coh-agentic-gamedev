@@ -41,6 +41,7 @@ export interface ChargeChangeEntry {
   revealedInert?: boolean;
   revealedSlot?: 'active' | 'passive' | null;
   revealedUses?: number;
+  revealedPerTrip?: boolean;
   /** Integer tenths, matching the public inventory projection. */
   revealedWeight?: number;
 }
@@ -153,6 +154,7 @@ function buildChargeChanges(chargeChanges: readonly ChargeChangeEntry[] | undefi
     for (const c of chargeChanges) {
       const name = c.publicName ?? (c.weaponDefinitionId ? WEAPON_DATA[c.weaponDefinitionId]?.name ?? '武器' : c.type ? getDefenseName(c.type) : '物件');
       html += `<div class="stat-row">
+        ${c.publicIcon ? `<img src="${c.publicIcon}" width="25" height="25" style="object-fit:contain" alt="">` : ''}
         <span class="stat-label">${name}</span>
         <span class="stat-value">${c.before}</span>
         <span>→</span>
@@ -162,8 +164,8 @@ function buildChargeChanges(chargeChanges: readonly ChargeChangeEntry[] | undefi
         ${c.transformed ? `<span>供奉完成</span><span class="stat-value" style="color:#729887;">${c.revealedName ?? (c.type ? getToolName(c.type) : name)}</span>` : ''}
       </div>`;
       if (c.transformed && c.revealedName) {
-        html += `<div class="stat-row">${c.revealedIcon ? `<img src="${c.revealedIcon}" width="48" height="48" alt="" style="image-rendering:pixelated;flex:none">` : ''}<span class="stat-label">${c.revealedInert ? '没有可用的裂隙能力，可留存或丢弃' : `${c.revealedSummary ?? ''} · 可在备行时装配`}</span></div>`;
-        html += `<div class="stat-row">${!c.revealedInert && c.revealedSlot ? `<span class="stat-label">${c.revealedSlot === 'passive' ? '被动' : '主动'}</span>${c.revealedUses !== undefined ? `<span class="stat-value">${c.revealedUses}</span><span>${c.revealedSlot === 'passive' ? '趟' : '次'}</span>` : ''}` : ''}${c.revealedWeight !== undefined ? `<span class="stat-label">重量</span><span class="stat-value">${c.revealedWeight / 10}</span>` : ''}</div>`;
+        html += `<div class="stat-row">${c.revealedIcon ? `<img src="${c.revealedIcon}" width="48" height="48" alt="" style="object-fit:contain;flex:none">` : ''}<span class="stat-label">${c.revealedInert ? '提灯挂饰已解锁 · 不占挂位和负重，原件可留存或丢弃' : `${c.revealedSummary ?? ''} · 可在备行时装配`}</span></div>`;
+        html += `<div class="stat-row">${!c.revealedInert && c.revealedSlot ? `<span class="stat-label">${c.revealedSlot === 'passive' ? '被动' : '主动'}</span>${c.revealedUses !== undefined ? `<span class="stat-value">${c.revealedUses}</span><span>${c.revealedPerTrip ? '趟' : '次'}</span>` : ''}` : ''}${c.revealedWeight !== undefined ? `<span class="stat-label">重量</span><span class="stat-value">${c.revealedWeight / 10}</span>` : ''}</div>`;
       }
     }
   }

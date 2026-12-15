@@ -1,7 +1,9 @@
 import { APPAREL_DATA } from '@/generated/outfit-data';
 import { restoreProceduralWorld } from '@/managers/rift-recovery';
 import { projectItemForPlayer } from '@/systems/contaminant-catalog';
-import { itemIconUrl } from '@/ui/contaminant-presentation';
+import { outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
+import { equipmentLifecycleDefinition } from '@/systems/equipment-lifecycle';
+import { apparelStats } from '@/ui/apparel-presentation';
 import { prepareProceduralDeparture, installProceduralRiftRecovery, withPreparedProceduralRecovery } from '@/managers/rift-recovery';
 import { prepareR100Presentation, discardPreparedR100Presentation } from '@/systems/r100-world-presentation';
 import type { WorldProductionMap } from '@/generation/world-study/production-map';
@@ -1191,7 +1193,11 @@ export class PurificationScene extends Phaser.Scene {
     // Completion is known only after the saved return and its report are resolved.
     this.chamber?.pulse('offering-complete', 'offering');
 
-    const names = transformResults.map(r => { const item = inventoryStore.getItem(r.itemId); return item?.kind === 'contaminant' ? projectItemForPlayer(item.contaminant).name : WEAPON_DATA[r.definitionId]?.name ?? '物件'; });
+    const names = transformResults.map(r => {
+      const item = inventoryStore.getItem(r.itemId);
+      if (item?.kind === 'contaminant') return projectItemForPlayer(item.contaminant).name;
+      return APPAREL_DATA[r.definitionId]?.name ?? WEAPON_DATA[r.definitionId]?.name ?? '物件';
+    });
     const text = `供奉完成：${names.join('、')}。已揭晓并收入储藏。`;
 
     showToastInline(text, {
@@ -1301,9 +1307,9 @@ export class PurificationScene extends Phaser.Scene {
       slotIndex, id: item.id, type: item.kind === 'contaminant' ? item.contaminant.type : null,
       weaponDefinitionId: item.kind === 'weapon' ? item.weapon.definitionId : undefined,
       publicName: item.kind === 'contaminant' ? projectItemForPlayer(item.contaminant).name : item.kind === 'apparel' ? APPAREL_DATA[item.apparel.definitionId]!.name : WEAPON_DATA[item.weapon.definitionId]!.name,
-      publicIcon: item.kind === 'contaminant' ? itemIconUrl(item.contaminant) : item.kind === 'apparel' ? `/outfit/icons/${item.apparel.definitionId}.webp` : undefined,
+      publicIcon: outfitIcon(outfitModelId(item)),
       charges: getEquipmentLifecycle(item).impactCharges,
-      threshold: item.kind === 'apparel' ? APPAREL_DATA[item.apparel.definitionId]!.offeringCharges : item.kind === 'weapon' ? WEAPON_DATA[item.weapon.definitionId]!.offeringCharges : GAME_CONSTANTS.TIDE.TRANSFORM_THRESHOLD,
+      threshold: equipmentLifecycleDefinition(item).offeringCharges,
     }] : []);
   }
 
@@ -1316,12 +1322,18 @@ export class PurificationScene extends Phaser.Scene {
       const current = inventoryStore.getItem(entry.id);
       const transformed = transformedIds.has(entry.id);
       const revealed = transformed && current?.kind === 'contaminant' ? projectItemForPlayer(current.contaminant) : null;
+      const apparel = transformed && current?.kind === 'apparel' ? APPAREL_DATA[current.apparel.definitionId] : undefined;
+      const weapon = transformed && current?.kind === 'weapon' ? WEAPON_DATA[current.weapon.definitionId] : undefined;
+      const gearSummary = apparel ? apparelStats(apparel).map(stat => stat.label + ' ' + stat.value).join(' · ') :
+        weapon ? `伤害 ${weapon.damageMin}–${weapon.damageMax} · 耐久 ${weapon.maxUses}` : undefined;
       return { itemId: entry.id, slotIndex: entry.slotIndex, type: entry.type, weaponDefinitionId: entry.weaponDefinitionId,
         publicName: entry.publicName, publicIcon: entry.publicIcon,
-        revealedName: revealed?.name, revealedSummary: revealed?.summary,
-        revealedIcon: revealed && current?.kind === 'contaminant' ? itemIconUrl(current.contaminant) : undefined,
+        revealedName: revealed?.name ?? apparel?.name ?? weapon?.name, revealedSummary: revealed?.summary ?? gearSummary,
+        revealedIcon: transformed && current ? outfitIcon(outfitModelId(current)) : undefined,
         revealedInert: revealed?.inert,
-        revealedSlot: revealed?.slot, revealedUses: revealed?.usesRemaining, revealedWeight: revealed?.weight,
+        revealedSlot: revealed?.slot, revealedUses: revealed?.usesRemaining,
+        revealedPerTrip: current?.kind === 'contaminant' && current.contaminant.type === 'catalog' && revealed?.slot === 'passive',
+        revealedWeight: revealed?.weight ?? apparel?.weight ?? weapon?.weight,
         before: entry.charges, after: transformed ? entry.threshold : current ? getEquipmentLifecycle(current).impactCharges : entry.charges,
         threshold: entry.threshold, transformed };
     });

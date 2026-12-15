@@ -1,4 +1,4 @@
-import { outfitModelId } from '@/systems/outfit/catalog';
+import { outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
 import { APPAREL_DATA } from '@/generated/outfit-data';
 import { killDrop, killKey, type SalvageTier } from '@/systems/outfit-loot';
 import { LastLightPlayerPresentation, getPreparedLastLightPlayerAssets, type LastLightPlayerAssets } from '@/entities/player-last-light-presentation';
@@ -1465,11 +1465,13 @@ export class RiftScene extends Phaser.Scene {
       elapsedMs: this.runController.getElapsedMs(),
       acquired: (inventoryStore.getRun()?.returnedIds ?? []).flatMap(id => {
         const item = inventoryStore.getItem(id);
-        return item?.kind === 'contaminant' ? [{ type: item.contaminant.type, rarity: item.contaminant.rarity, quality: item.contaminant.quality, publicName: projectItemForPlayer(item.contaminant).name }] : [];
+        return item?.kind === 'contaminant' ? [{ type: item.contaminant.type, rarity: item.contaminant.rarity, quality: item.contaminant.quality, publicName: projectItemForPlayer(item.contaminant).name, icon: outfitIcon(outfitModelId(item)) }] : [];
       }),
-      weapons: (inventoryStore.getRun()?.returnedIds ?? []).flatMap(id => {
+      equipment: (inventoryStore.getRun()?.returnedIds ?? []).flatMap(id => {
         const item = inventoryStore.getItem(id);
-        return item?.kind === 'apparel' ? [APPAREL_DATA[item.apparel.definitionId]!.name] : item?.kind === 'weapon' ? [WEAPON_DATA[item.weapon.definitionId]?.name ?? '撬棍'] : [];
+        if (!item || item.kind === 'contaminant') return [];
+        const view = projectInventoryItem(item, 'catalog');
+        return [{ name: view.name, icon: view.icon }];
       }),
       passiveTriggers: this.sortiePassiveTriggers,
       passiveCompanions: projectRunPassiveReceipts(inventoryStore.getRun()?.passiveReceipts),

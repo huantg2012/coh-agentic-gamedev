@@ -298,7 +298,7 @@ function render(selectionOnly = false, revealSelection = false): void {
 function inventoryEmptyHtml(slots: (InventoryItem | null)[]): string {
   const hasSlotted = slots.some((s) => s !== null);
   return `<div class="readout-empty"><div class="readout-section">${hasSlotted ? '待供奉物件已全部装填' : '尚无待供奉物件'}</div>
-    <p class="readout-copy">${hasSlotted ? '物件在归来冲击中完成供奉。选择槽位可取下，已有进度保留。' : '裂隙中拾获的武器与污染物，都在这里完成供奉后用于出击。'}</p>
+    <p class="readout-copy">${hasSlotted ? '物件在归来冲击中完成供奉。选择槽位可取下，已有进度保留。' : '裂隙中寻回的装备和污染物，都在这里完成供奉后用于出击。'}</p>
     ${hasSlotted ? '' : '<p class="readout-note">关闭供奉，前往裂隙入口。</p>'}</div>`;
 }
 
@@ -421,7 +421,7 @@ function inspectOffering(item: InventoryItem, slotted: boolean, canEquip: boolea
     return art + `<div class="readout-section">${escape(meta.name)}</div>
       <p class="readout-copy">${meta.badge} · ${slotName[def.slot]}</p>
       <p class="readout-copy">供奉进度 ${life.impactCharges} / ${meta.threshold}</p>
-      <p class="readout-note">${escape(def.detail)}</p>
+      <p class="readout-note">${escape(def.detail)} 供奉期间不提供装置防护。</p>
       <div class="readout-section">供奉完成后 · 穿戴生效</div>
       <p class="readout-copy">${apparelStats(def).map(s => s.label + ' ' + s.value).join(' · ')}</p>
       <p class="readout-note">${slotted ? '取下仍保留供奉进度。' : canEquip ? 'Enter 供奉到空槽。' : '供奉槽已满。'}</p>`;

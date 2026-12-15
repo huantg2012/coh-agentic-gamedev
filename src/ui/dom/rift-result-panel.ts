@@ -31,9 +31,10 @@ export interface RiftResultData {
   peakChaos: number;
   elapsedMs: number;
   /** Every contaminant picked up this sortie, in pickup order. */
-  acquired: readonly { type: ContaminantType; rarity: ContaminantRarity; quality?: ContaminantQuality; publicName?: string }[];
+  acquired: readonly { type: ContaminantType; rarity: ContaminantRarity; quality?: ContaminantQuality; publicName?: string; icon?: string }[];
   /** Passive tool trigger counts this sortie, keyed by contaminant type. */
   weapons?: readonly string[];
+  equipment?: readonly { name: string; icon?: string }[];
   passiveTriggers: ReadonlyMap<ContaminantType, number>;
   passiveCompanions?: readonly RunPassiveReceiptView[];
 }
@@ -111,14 +112,15 @@ export const riftResultPanel = {
         const name = c.publicName ?? getDefenseName(c.type);
         const color = supportsContaminantQuality(c.type) ? '#a3b3a0' : RARITY_COLORS[c.rarity];
         const stars = supportsContaminantQuality(c.type) ? getContaminantQualityName(c) : RARITY_STARS[c.rarity];
-        html += `<span class="pill" style="color:${color};">${name} ${stars}</span>`;
+        html += `<span class="pill" style="color:${color};">${c.icon ? `<img src="${c.icon}" width="24" height="24" alt="" style="object-fit:contain">` : ''}${name} ${stars}</span>`;
       }
       html += `</div>`;
     }
 
-    if (data.weapons?.length) {
+    const equipment = data.equipment ?? data.weapons?.map(name => ({ name, icon: undefined }));
+    if (equipment?.length) {
       html += `<div class="section-title">带回装备</div><div class="tile-grid">`;
-      for (const name of data.weapons) html += `<span class="pill">${name.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))}</span>`;
+      for (const { name, icon } of equipment) html += `<span class="pill">${icon ? `<img src="${icon}" width="24" height="24" alt="" style="object-fit:contain">` : ''}${name.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))}</span>`;
       html += `</div>`;
     }
     if (data.passiveTriggers.size > 0) {
