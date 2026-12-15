@@ -7,8 +7,9 @@ import type {NativeSpatialGateResult,NativeSpatialPolicy} from './native-spatial
 
 /** Reuse one frontier across the hundreds of short reveal probes. Reset only
  * touched cells. The heap holds a single entry per cell and preserves the
- * frozen (integer cost, row, column) order, including on a decrease-key. */
-function createRouteSearch(geometry: NativeSpatialGeometry) {
+ * frozen (integer cost, row, column) order, including on a decrease-key.
+ * Distance and parent views are valid until the next call to this search. */
+export function createNativeRouteSearch(geometry: NativeSpatialGeometry) {
   const count = geometry.reachable.length, cols = geometry.terrain.cols;
   const offsets = directions.map(([dx, dy]) => dx + dy * cols);
   const distance = new Float64Array(count).fill(Infinity), parent = new Int32Array(count).fill(-1);
@@ -52,7 +53,7 @@ function createRouteSearch(geometry: NativeSpatialGeometry) {
   return (starts: readonly number[], limitPx: number, stop?: (cell: number, cost: number) => boolean) => {
     for (let i = 0; i < used; i++) {
       const cell = touched[i]!;
-      distance[cell] = Infinity; positions[cell] = -1;
+      distance[cell] = Infinity; positions[cell] = parent[cell] = -1;
     }
     used = length = 0;
     const visited: number[] = [];
@@ -78,7 +79,7 @@ function createRouteSearch(geometry: NativeSpatialGeometry) {
 
 // Public results are independent. Only local visibility probes reuse storage.
 export function nativeSpatialShortestPaths(geometry: NativeSpatialGeometry, starts: readonly number[], limitPx = Infinity) {
-  return createRouteSearch(geometry)(starts, limitPx);
+  return createNativeRouteSearch(geometry)(starts, limitPx);
 }
 interface Witness {readonly q:number;readonly v:number;readonly t:number;readonly routePx:number;readonly sightPx:number}
 export function evaluateNativeSpatialVisibility(geometry:NativeSpatialGeometry,structures:readonly NativeSpatialStructure[],policy:NativeSpatialPolicy):NativeSpatialGateResult {
@@ -89,7 +90,7 @@ export function evaluateNativeSpatialVisibility(geometry:NativeSpatialGeometry,s
   const qUnion=new Set<number>(),holeReports:Record<string,unknown>[]=[],reasons:string[]=[];
   // Both q and v must be within the same reference sight range of t.
   const maxQT=policy.referenceSightPx;
-  const search = createRouteSearch(geometry);
+  const search = createNativeRouteSearch(geometry);
   const offsets: {dx: number; dy: number}[] = [];
   for (const [dx,dy] of directions)
     for (let r = stride; Math.hypot(dx * r, dy * r) * 8 <= maxQT; r += stride)

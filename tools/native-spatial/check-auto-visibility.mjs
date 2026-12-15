@@ -10,12 +10,23 @@ import {
   nativeVoidCellBoundary,
 } from '../../src/generation/world-study/native-spatial-geometry.ts';
 import {
+  createNativeRouteSearch,
   evaluateNativeSpatialVisibility,
   nativeSpatialShortestPaths,
 } from '../../src/generation/world-study/native-spatial-visibility.ts';
 import {certifyNativeAutoVisibility} from '../../src/generation/world-study/native-auto-visibility.ts';
 import {hasLineOfSight} from '../../src/utils/grid-raycast.ts';
 
+function checkSearchReuse(geometry) {
+  const search = createNativeRouteSearch(geometry);
+  const cells = Array.from(geometry.reachable.keys()).filter(i => geometry.reachable[i]);
+  const a = cells[0], b = cells.at(-1);
+  for (const [start, range] of [[[a, b], Infinity], [[a], 20], [[b], 8], [[], 0], [[a], Infinity]]) {
+    assert.deepEqual(search(start, range), nativeSpatialShortestPaths(geometry, start, range));
+    // An early exit leaves an unsettled frontier. It must not leak into a later search.
+    search([b], Infinity, cell => cell !== b);
+  }
+}
 const rectangle=(x,y,width,height)=>[
   {x,y},{x:x+width,y},{x:x+width,y:y+height},{x,y:y+height},
 ];
@@ -29,6 +40,7 @@ const geometry=buildNativeSpatialGeometry({
   fragmentShapeVersion:'rectilinear-fragment-v1',
   spawn_x:24,spawn_y:24,
 },12345);
+checkSearchReuse(geometry);
 const {cols,rows}=geometry.terrain;
 const cells=Array.from(geometry.terrain.erosion,(value,cell)=>value?cell:-1).filter(cell=>cell>=0);
 const boundary=nativeVoidCellBoundary(cells,cols,rows,1);

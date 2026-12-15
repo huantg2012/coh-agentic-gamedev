@@ -3,7 +3,7 @@
 import {hasLineOfSight} from '@/utils/grid-raycast';
 import type {OccluderGrid} from '@/types/map-types';
 import {nativeCellPoint,NATIVE_SPATIAL_DIRECTIONS as directions,type NativeSpatialGeometry} from './native-spatial-geometry';
-import {nativeSpatialShortestPaths} from './native-spatial-visibility';
+import {createNativeRouteSearch, type nativeSpatialShortestPaths} from './native-spatial-visibility';
 import type {NativeSpatialStructure} from './native-spatial-structures';
 import type {NativeSpatialGateResult,NativeSpatialPolicy} from './native-spatial-types';
 
@@ -71,7 +71,11 @@ export function certifyNativeAutoVisibility(geometry:NativeSpatialGeometry,struc
   const qUnion=new Set<number>(cells as number[]),witnesses:Witness[]=[];
   const work={qAttempts:0,losChecks:0,pathQueries:0,coverageRecomputes:1};
   checkpoint();
-  let coveragePaths=nativeSpatialShortestPaths(geometry,[...qUnion]);
+  // Coverage parents are still needed while evaluating each reveal. Give
+  // the bounded local probes a separate workspace, reused for up to 512 starts.
+  const coverSearch = createNativeRouteSearch(geometry);
+  const revealSearch = createNativeRouteSearch(geometry);
+  let coveragePaths = coverSearch([...qUnion], Infinity);
   const coarseCoverage=measureCoverage(geometry,coveragePaths,policy.maxCoverRoutePx);
   let coverage=coarseCoverage;
   const attemptedQ=new Set(qUnion);
@@ -104,7 +108,7 @@ export function certifyNativeAutoVisibility(geometry:NativeSpatialGeometry,struc
       if(!targets.length)continue;
       if(!paths){
         if(work.pathQueries>=budget.maxPathQueries)throw new CertificateBudgetStop('path-budget');
-        checkpoint();work.pathQueries++;paths=nativeSpatialShortestPaths(geometry,[q],policy.revealRouteMaxPx);
+        checkpoint();work.pathQueries++;paths=revealSearch([q],policy.revealRouteMaxPx);
       }
       const reveals=paths.visited.filter(v=>paths!.distance[v]!>=policy.revealRouteMinPx*1000);
       for(const t of targets){
@@ -128,7 +132,7 @@ export function certifyNativeAutoVisibility(geometry:NativeSpatialGeometry,struc
       const witness=prove(q);if(!witness)continue;
       witnesses.push(witness);qUnion.add(q);
       checkpoint();work.coverageRecomputes++;
-      coveragePaths=nativeSpatialShortestPaths(geometry,[...qUnion]);
+      coveragePaths=coverSearch([...qUnion], Infinity);
       coverage=measureCoverage(geometry,coveragePaths,policy.maxCoverRoutePx);
       if(coverage.overLimit){
         if(work.qAttempts>=budget.maxQ)throw new CertificateBudgetStop('q-budget');
