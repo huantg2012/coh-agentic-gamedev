@@ -61,6 +61,24 @@ assert.equal(ok(s.finishOfferingImpact([curio],100,{},'three')).length,1);
 assert(!s.prepareApparel('coat',mask).ok);
 ok(s.prepareApparel('mask',mask)); ok(s.prepareApparel('coat',coat)); ok(s.prepareWeapon(bar));
 assert(s.getWornApparel('mask') && s.getWornApparel('coat'));
+// The hub accepts intermediate overweight combinations in either order.
+const limit = s.getCarryWeight() - (s.getWornApparel('coat')?.capacity ?? 0) - 1;
+for (const maskFirst of [true, false]) {
+  const full = store();
+  assert(full.loadState(s.getState()));
+  full.configure({ capacity:limit });
+  ok(full.prepareApparel('mask',null));
+  ok(full.prepareApparel('coat',null));
+  if (maskFirst) ok(full.prepareApparel('mask',mask));
+  ok(full.prepareApparel('coat',coat));
+  if (!maskFirst) ok(full.prepareApparel('mask',mask));
+  assert.equal(full.getCarryWeight(), full.getCapacity()+1);
+  const blocked = full.beginRun('over',version);
+  assert(!blocked.ok && blocked.error === 'overweight');
+  assert.notEqual(full.getRun()?.id, 'over');
+  ok(full.prepareApparel('mask',null));
+  ok(full.beginRun('lighter',version));
+}
 const restored=store();
 assert(restored.loadState(s.getState()));
 assert.deepEqual(restored.getEquipment(),s.getEquipment());

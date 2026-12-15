@@ -345,7 +345,10 @@ export class InventoryStore {
       if (old) old.location = { kind: 'stash' };
       if (item) item.location = { kind: 'carried' };
       state.equipment[key] = id;
-      return this.weight(state) > this.capacity(state) ? fail('overweight') : success(undefined);
+      // Like weapon and tool slots, this is a loadout at the hub. Removing a
+      // capacity bonus must never trap the player in a particular equip order.
+      // beginRun() enforces the final weight against the resulting capacity.
+      return success(undefined);
     });
   }
   prepareCharm(id: string | null): InventoryResult {
