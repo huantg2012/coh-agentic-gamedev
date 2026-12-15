@@ -72,12 +72,47 @@ export interface MasterWorld {
 }
 const TILE = 32, SUPPORT = 8, HALF_BODY = GAME_CONSTANTS.PLAYER.BODY_SIZE / 2;
 
-export function createMasterWorld(definition: MasterDefinition, seed: number, frozen?: { readonly grade: PollutionGradeDefinition; readonly profile: WorldProfile; readonly projectionOnly?: boolean; readonly spatialDeployment?: R100SpatialDeploymentPolicy; readonly surfacePixelBudget?: 8388608; readonly geometrySeed?: number; readonly enemyDeployment?: NativeEnemyDeployment }): MasterWorld {
+interface MasterOptions {
+  readonly grade: PollutionGradeDefinition;
+  readonly profile: WorldProfile;
+  readonly projectionOnly?: boolean;
+  readonly spatialDeployment?: R100SpatialDeploymentPolicy;
+  readonly surfacePixelBudget?: 8388608;
+  readonly geometrySeed?: number;
+  readonly enemyDeployment?: NativeEnemyDeployment;
+}
+export function createMasterWorld(definition: MasterDefinition, seed: number, frozen?: MasterOptions): MasterWorld {
+  return prepareMasterWorld(definition, seed, frozen)(seed);
+}
+
+/** Bound to one geometry proposal. Rejected content rolls can replace the
+ * extraction point and pollution without re-meshing the same island. */
+export function prepareMasterWorld(definition: MasterDefinition, seed: number, frozen?: MasterOptions) {
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('种子必须是 0–4294967295 的整数');
   if (frozen?.spatialDeployment) validateR100SpatialDeploymentPolicy(frozen.spatialDeployment);
-  const { width, height, cols, rows, land, walls, flowAngle, deposition, matter, erosion, roles, meshes,
-    tileMap, grid, reachable, start, reachableBodySeats, spawnPoint, exitPoint, searchPoint, enemyPoint, matterAt } = compileNativeTerrain(definition, frozen?.geometrySeed ?? seed);
-  const raster = compileNativeVolumeRaster(meshes, { x:0, y:0, width, height, pixelSize:1, supportCellSize:SUPPORT, opticalHeight:24, ...(frozen?.surfacePixelBudget ? {maxPixels:frozen.surfacePixelBudget} : {}) }, frozen?.projectionOnly === true);
+  const terrain = compileNativeTerrain(definition, frozen?.geometrySeed ?? seed);
+  const { meshes, width, height } = terrain;
+  const raster = compileNativeVolumeRaster(meshes, {
+    x: 0, y: 0, width, height, pixelSize: 1, supportCellSize: SUPPORT, opticalHeight: 24,
+    ...(frozen?.surfacePixelBudget ? { maxPixels: frozen.surfacePixelBudget } : {}),
+  }, frozen?.projectionOnly === true);
+  return (contentSeed: number, exit?: Readonly<Vector2>) =>
+    populateMasterWorld(terrain, raster, frozen, contentSeed, exit);
+}
+
+function populateMasterWorld(terrain: ReturnType<typeof compileNativeTerrain>, raster: NativeVolumeProjection,
+  frozen: MasterOptions | undefined, seed: number, exit?: Readonly<Vector2>): MasterWorld {
+  const { cols, rows, land, walls, flowAngle, deposition, matter, erosion, roles, meshes,
+    tileMap, grid, reachable, start, reachableBodySeats, spawnPoint, searchPoint, enemyPoint, matterAt } = terrain;
+  const definition = exit ? { ...terrain.definition, exit_x: exit.x, exit_y: exit.y } : terrain.definition;
+  const exitPoint = exit ? { ...exit } : terrain.exitPoint;
+  // The original compiler snaps to the nearest reachable centre, then rejects
+  // any displacement of the measured endpoint. Test that same condition here.
+  if (exit) {
+    const col = exit.x / SUPPORT - .5, row = exit.y / SUPPORT - .5;
+    if (!Number.isInteger(col) || !Number.isInteger(row) || col < 0 || row < 0 || col >= cols || row >= rows || !reachable[row * cols + col])
+      throw new Error('Native final deployment moved a measured spawn/extraction endpoint');
+  }
   const roleAt = (x:number,y:number): MasterPhysicalRole | null => {
     if (!matterAt(x,y)) return null;
     return roles.get(raster.objectId[Math.floor(y) * raster.width + Math.floor(x)]!) ?? null;

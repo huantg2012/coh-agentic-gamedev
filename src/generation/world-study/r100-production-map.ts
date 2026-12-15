@@ -11,14 +11,14 @@ import { mix32 } from '@/generation/seed-fork';
 /** V3 generation. A failed seed fails that exact frozen trip; it never changes grade. */
 import { checkpointChecksum } from '@/types/rift-checkpoint';
 import { createNativeSpatialGeometryCandidates, type NativeSpatialAttemptTrace, type NativeSpatialGeometryCandidate, type NativeSpatialGeometryWorkTrace } from './native-spatial-generation';
-import { selectNativeSpatialExtraction } from './native-spatial-extraction';
+import { prepareNativeSpatialExtraction } from './native-spatial-extraction';
 import { evaluateNativeSpatialRoutes } from './native-spatial-routes';
 import type {NativeSpatialRouteFeedback} from './native-spatial-route-feedback';
 import { populateCrystal } from './crystal-fauna';
 import { growCrystalSpace } from './crystal-space';
-import { createMasterWorld } from './r100-master-world';
+import { prepareMasterWorld } from './r100-master-world';
 import type { NativeSpatialCandidateTrace, NativeSpatialGateResult } from './native-spatial-types';
-import { deployR100Expedition } from './r100-expedition';
+import { deployR100Expedition, type ExpeditionRetry } from './r100-expedition';
 import { createR100ProductionMap as createFrozenR100ProductionMap } from '../legacy-r100-v2/executor.js';
 import { serializeR100MasterWorld } from './r100-native-data';
 import { validR100ProductionRecipe } from './r100-package';
@@ -96,13 +96,16 @@ function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3):WorldPro
       rejected.push({seed:geometrySeed,reason:error instanceof Error?error.message:String(error)});continue;
     }
     if(!candidate.trace.accepted){trace.stopReason='geometry-work-budget';rejected.push({seed:geometrySeed,reason:candidate.trace.reasons.join('; ')});continue;}
+    // One proposal, up to four independent content rolls. No state survives
+    // a change of geometry seed or a new generation request.
+    const retry = recipe.crystalView === 'first-person-v2' ? {} : undefined;
     for(let contentAttempt=0;contentAttempt<4;contentAttempt++){
       const current=contentAttempt===0?trace:{...trace,layoutProposals:0,geometryEvaluations:0,finalGeometryEvaluations:0,
         fullCandidates:0,feedbackBases:[],candidates:[candidate.trace],deploymentRejections:[],stopReason:'searching' as const};
       if(contentAttempt>0)attempts.push(current);
       const attempt=attempts.length-1;
       const attemptCheckpoint=()=>{if(performance.now()-started>=60000){current.stopReason='deadline';throw failure('Automatic construction exceeded its 60 second deadline');}};
-      const result=completeNativeSpatialCandidate(recipe,candidate,{attempt,trace:current,attempts,rejected,checkpoint:attemptCheckpoint,
+      const result=completeNativeSpatialCandidate(recipe,candidate,{attempt,trace:current,attempts,rejected,checkpoint:attemptCheckpoint,retry,
         contentSeed:contentAttempt===0?recipe.requestedSeed:mix32(recipe.requestedSeed,`native-auto-content-v1:${geometryAttempt}:${contentAttempt}`)});
       if(result.accepted)return result.map;
       current.stopReason='full-candidate-budget';
@@ -152,6 +155,10 @@ export interface NativeSpatialCompleteCandidateContext {
   readonly rejected:{seed:number;reason:string}[];
   readonly checkpoint:()=>void;
   /** Explicit content seed for r13/r14; geometry remains unchanged. */
+  readonly retry?: ExpeditionRetry & {
+    prepare?: ReturnType<typeof prepareMasterWorld>;
+    extraction?: ReturnType<typeof prepareNativeSpatialExtraction>;
+  };
   readonly contentSeed?:number;
   readonly contentSeedSource?:'certified'|'certification';
 }
@@ -203,14 +210,19 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
   const stageDiagnostics:Record<string,unknown>={geometry:candidate.trace.gates};
   try {
     checkpoint();
-    const {extraction,summary}=selectNativeSpatialExtraction(candidate.geometry,input.extraction,seed);
+    const selector = context.retry?.extraction ?? prepareNativeSpatialExtraction(candidate.geometry, input.extraction);
+    if (context.retry) context.retry.extraction = selector;
+    const { extraction, summary } = selector.select(seed);
     stageDiagnostics.extraction={extraction,summary};stage='master';
     const point=candidate.geometry.terrain.spawnPoint;
     const definition={...candidate.layout.definition,spawn_x:point.x,spawn_y:point.y,exit_x:extraction.point.x,exit_y:extraction.point.y};
-    const master=createMasterWorld(definition,seed,{grade:recipe.gradeDefinition,profile:recipe.profile,spatialDeployment:input.deployment,
+    const cached = context.retry?.prepare;
+    const prepare = cached ?? prepareMasterWorld(definition,seed,{grade:recipe.gradeDefinition,profile:recipe.profile,spatialDeployment:input.deployment,
       projectionOnly:recipe.crystalView==='first-person-v2',
       ...(recipe.package.algorithmRevision>=13?{surfacePixelBudget:recipe.surfacePixelBudget!,geometrySeed}:{}),
       ...(recipe.enemyDeployment?{enemyDeployment:recipe.enemyDeployment}:{})});
+    if (context.retry) context.retry.prepare = prepare;
+    const master = prepare(seed, cached ? extraction.point : undefined);
     if(master.layout.spawnPoint.x!==point.x||master.layout.spawnPoint.y!==point.y||master.layout.extractionPoint.position.x!==extraction.point.x||master.layout.extractionPoint.position.y!==extraction.point.y)
       throw new Error('Native final deployment moved a measured spawn/extraction endpoint');
     // Ground-edge presentation cannot replace the support measured by G1–G4.
@@ -218,11 +230,11 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
       throw new Error('Native full raster changed its admitted physical geometry');
     checkpoint();
     stageDiagnostics.master=master.diagnostics;stage='deployment';
-    const deployed=deployR100Expedition(master,recipe.contentDefinition,recipe.searchSitePolicy,recipe.automaticSupplyPolicy),layout=deployed.layout;
+    const deployed=deployR100Expedition(master,recipe.contentDefinition,recipe.searchSitePolicy,recipe.automaticSupplyPolicy,context.retry),layout=deployed.layout;
     checkpoint();
     stageDiagnostics.deployment=deployed.diagnostics;stage='routes';
     const routes=evaluateNativeSpatialRoutes(candidate.geometry,candidate.groups.structures,input.policy,layout,
-      recipe.package.algorithmRevision===14?{transverseMode:'per-leg',encounterShareQualityOnly:recipe.nativeAuto?.policy.emptyRegionMetric==='radius-and-cover-route-v1'}:undefined);
+      recipe.package.algorithmRevision===14?{spawnPaths:selector.paths,transverseMode:'per-leg',encounterShareQualityOnly:recipe.nativeAuto?.policy.emptyRegionMetric==='radius-and-cover-route-v1'}:undefined);
     if(!routes.accepted){
       trace.deploymentRejections.push({candidate:selected,stage,reason:routes.reasons.join('; '),gate:routes,diagnostics:stageDiagnostics});rejected.push({seed,reason:`candidate ${selected}: ${routes.reasons.join('; ')}`});
       // Per-route quality diagnostics do not launch the old tuple/probe loop.

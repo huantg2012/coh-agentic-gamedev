@@ -5,6 +5,12 @@ import {nativeSpatialShortestPaths} from './native-spatial-visibility';
 import {selectSpatialExtraction,type SpatialExtractionPolicy,type SpatialExtractionField,type SpatialExtractionCandidate} from './spatial-extraction-selection';
 
 export function selectNativeSpatialExtraction(geometry:NativeSpatialGeometry,policy:SpatialExtractionPolicy,seed:number) {
+  return prepareNativeSpatialExtraction(geometry, policy).select(seed);
+}
+
+/** Eligibility is a property of the terrain. Only the final draw depends on
+ * the content seed. Keep the unrounded spawn paths for the route gate. */
+export function prepareNativeSpatialExtraction(geometry: NativeSpatialGeometry, policy: SpatialExtractionPolicy) {
   const {cols,rows,spawnPoint:spawn}=geometry.terrain,start=Math.floor(spawn.y/8)*cols+Math.floor(spawn.x/8);
   const paths=nativeSpatialShortestPaths(geometry,[start]),distances=Float64Array.from(paths.distance,d=>d/1000);
   let maxPathDistancePx=0;
@@ -32,5 +38,5 @@ export function selectNativeSpatialExtraction(geometry:NativeSpatialGeometry,pol
   const field:SpatialExtractionField={cols,rows,tileSize:8,spawn,policy,distances,parents:paths.parent,candidates,
     summary:{reachableCount:paths.visited.length,maxPathDistancePx,minCandidatePathDistancePx,maxCandidatePathDistancePx,candidateCount:candidates.length,
       regionCount:Object.keys(regionCounts).length,distanceBandCount:Object.keys(distanceBandCounts).length,regionCounts,distanceBandCounts}};
-  return{extraction:selectSpatialExtraction(field,seed),summary:field.summary};
+  return { paths, select: (seed: number) => ({ extraction: selectSpatialExtraction(field, seed), summary: field.summary }) };
 }

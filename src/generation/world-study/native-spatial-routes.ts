@@ -16,6 +16,8 @@ export interface NativeSpatialRouteLayout {
   readonly contaminantNodes:readonly Readonly<{id:string;position:Point}>[];
 }
 export interface NativeSpatialRouteOptions {
+  /** Same immutable body graph as the extraction selector. */
+  readonly spawnPaths?: ReturnType<typeof nativeSpatialShortestPaths>;
   /** Revision 14 opts in. Omission preserves revision 12/13 measurements exactly. */
   readonly transverseMode?:'legacy-complete'|'per-leg';
   /** Global object ratio and actual shelter coverage remain separate hard gates. */
@@ -146,7 +148,8 @@ export function evaluateNativeSpatialRoutes(geometry:NativeSpatialGeometry,struc
   const perLeg=options.transverseMode==='per-leg';
   const {cols}=geometry.terrain,start=cellAt(layout.spawnPoint,cols),exit=cellAt(layout.extractionPoint.position,cols),reasons:string[]=[],qualityDiagnostics:string[]=[];
   if(!geometry.reachable[start]||!geometry.reachable[exit])return{accepted:false,reasons:['route-endpoint-outside-body-domain'],metrics:{start,exit}};
-  const fromSpawn=nativeSpatialShortestPaths(geometry,[start]),fromExit=nativeSpatialShortestPaths(geometry,[exit]);
+  const fromSpawn = options.spawnPaths?.distance[start] === 0 ? options.spawnPaths : nativeSpatialShortestPaths(geometry, [start]);
+  const fromExit = nativeSpatialShortestPaths(geometry, [exit]);
   const ordered=[...structures].sort((a,b)=>a.id.localeCompare(b.id)),solidTree=nativePrimitiveTree(geometry.solidPrimitives),reachable:number[]=[];
   let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
   for(let cell=0;cell<geometry.reachable.length;cell++)if(geometry.reachable[cell]){reachable.push(cell);const p=nativeCellPoint(cell,cols);minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);}

@@ -103,16 +103,42 @@ function pathTo(grid: TileGrid, parent: Int32Array, cell: number): TileCoord[] {
     .map(value => ({ col: value % grid.cols, row: Math.floor(value / grid.cols) }));
 }
 
-export function deployR100Expedition(world: MasterWorld, definition: R100ExpeditionDefinition, searchSitePolicy?: R100SearchSitePolicy, frozenSupplyPolicy?: R100AutomaticSupplyPolicy): {
-  readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>>;
-  readonly searchSites?: readonly R100SearchSitePlacement[];
-} {
+/** Only shared between rolls on one admitted terrain, never across trips. */
+export interface ExpeditionRetry {
+  origin?: ReturnType<typeof prepareExpeditionOrigin>;
+}
+function prepareExpeditionOrigin(world: MasterWorld) {
   const base = world.layout, grid = new TileGrid(base.tileMap), start = cellOf(grid, base.spawnPoint);
-  // Support depends only on the immutable floor and the player's footprint.
   const seats = new Uint8Array(grid.cols * grid.rows);
   for (let cell = 0; cell < seats.length; cell++)
     seats[cell] = bodyHasSupport(grid, center(grid, cell), HALF, HALF) ? 1 : 0;
   const field = routes(grid, seats, start);
+  // An interaction ray between cell centres cannot leave their enclosing
+  // rectangle. Empty windows need no per-seat ray casts. Near voids keep
+  // the exact original traversal, including corner and endpoint rules.
+  const stride = grid.cols + 1, opaque = new Uint32Array(stride * (grid.rows + 1));
+  for (let y = 0; y < grid.rows; y++) {
+    let row = 0;
+    for (let x = 0; x < grid.cols; x++) {
+      row += Number(world.sight.isOpaque(x, y));
+      opaque[(y + 1) * stride + x + 1] = opaque[y * stride + x + 1]! + row;
+    }
+  }
+  const clearWindow = (x: number, y: number, radius: number) => {
+    const l = Math.max(0, x - radius), r = Math.min(grid.cols, x + radius + 1);
+    const t = Math.max(0, y - radius) * stride, b = Math.min(grid.rows, y + radius + 1) * stride;
+    return opaque[b + r]! - opaque[b + l]! - opaque[t + r]! + opaque[t + l]! === 0;
+  };
+  return { grid, start, seats, field, clearWindow };
+}
+export function deployR100Expedition(world: MasterWorld, definition: R100ExpeditionDefinition, searchSitePolicy?: R100SearchSitePolicy,
+  frozenSupplyPolicy?: R100AutomaticSupplyPolicy, retry?: ExpeditionRetry): {
+  readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>>;
+  readonly searchSites?: readonly R100SearchSitePlacement[];
+} {
+  const base = world.layout, origin = retry?.origin ?? prepareExpeditionOrigin(world);
+  if (retry) retry.origin = origin;
+  const { grid, start, seats, field, clearWindow } = origin;
   const searchSites = searchSitePolicy ? new SearchSitePlanner(world, searchSitePolicy) : undefined;
   const safePoints = world.pollution.safeRoute;
   const exitSeats: number[] = [];
@@ -147,11 +173,12 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
     let interactionDistance = Infinity, approachDistance = Infinity, interactionSeats = 0;
     const interactionCells: number[] | undefined = frozenSupplyPolicy ? [] : undefined;
     const col = cell % grid.cols, row = Math.floor(cell / grid.cols);
+    const clear = clearWindow(col, row, steps);
     for (const { dx, dy } of offsets) {
       if (col + dx < 0 || row + dy < 0 || col + dx >= grid.cols || row + dy >= grid.rows) continue;
-      const seat = (row + dy) * grid.cols + col + dx, seatPoint = center(grid, seat);
+      const seat = (row + dy) * grid.cols + col + dx;
       if (!Number.isFinite(field.distance[seat]) || !Number.isFinite(toExit.distance[seat])
-        || !hasLineOfSight(world.sight, seatPoint, position, radius + .001)) continue;
+        || (!clear && !hasLineOfSight(world.sight, center(grid, seat), position, radius + .001))) continue;
       interactionSeats++;
       interactionCells?.push(seat);
       interactionDistance = Math.min(interactionDistance, r100ExtraTravelPx(field.distance[seat]!,toExit.distance[seat]!,directReturn));
