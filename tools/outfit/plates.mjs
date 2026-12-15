@@ -4,17 +4,23 @@ import sharp from 'sharp';
 import { save, subjects } from './archive.mjs';
 const [key,source] = process.argv.slice(2);
 const cuts = {
+  relics1: [24,264,[0,276,494,754,1004,1248,1536]],
+  relics2: [30,288,[0,254,526,786,1022,1265,1536]],
+  relics3: [36,291,[0,307,544,770,1008,1288,1536]],
+  relics4: [42,266,[0,266,513,762,1037,1254,1536]],
+  relics5: [48,[293,269,271,271,264,271],[0,255,505,752,1006,1236,1536]],
   masks: [0,315,[0,295,600,907,1246]],
   coats: [4,313,[0,330,663,991,1330]],
   bars1: [8,393,[33,224,406,578,768,957]],
   bars2: [13,393,[33,224,406,578,768,957]],
   relics0: [18,278,[0,229,505,755,1026,1210,1536]],
 };
-const [offset,gutter,lines] = cuts[key];
+const [offset,gutters,lines] = cuts[key];
 const {width,height}=await sharp(source).metadata();
-if (height<lines.at(-1) || width < 3*gutter) throw Error('画板尺寸变化');
+if (height<lines.at(-1) || width < 3*Math.max(...[gutters].flat())) throw Error('画板尺寸变化');
 for (let i=0;i<lines.length-1;i++) {
   const item=subjects[offset+i];
+  const gutter = Array.isArray(gutters) ? gutters[i] : gutters;
   for(const [stage,left,right,caption] of [['concept',0,gutter,'造型原画'],['views',gutter,width,'正侧背结构']]) {
     const box={left, width:right-left, top:lines[i]+1, height:lines[i+1]-lines[i]-2};
     const image=await sharp(source).extract(box).webp({quality:96,effort:5}).toBuffer();
