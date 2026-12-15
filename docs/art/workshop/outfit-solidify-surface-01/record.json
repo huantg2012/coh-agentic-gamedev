@@ -1,0 +1,14 @@
+{
+  "model": "outfit/solidify",
+  "stage": "surface",
+  "title": "凝滞的石块 · 材质与纹理",
+  "note": "扁平墨绿石块，淡金色裂缝将它截成三片，仍悬合。 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "凝滞的石块 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:25:44.414Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/combust",
+  "stage": "surface",
+  "title": "冷却的余烬 · 材质与纹理",
+  "note": "雪白灰壳中几块黑炭，内部有微弱的橙红余温。 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "冷却的余烬 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:25:44.445Z"
+}
