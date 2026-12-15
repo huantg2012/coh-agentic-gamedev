@@ -72,6 +72,14 @@ type Subject = { id: string; group: string; animated: boolean };
 type Profile = { name: string; omit?: StageId[]; labels?: Partial<Record<StageId, Stage>> };
 
 function profile(subject: Subject): Profile {
+  if (/^outfit\/(coat|mask)_/.test(subject.id)) return {
+    name: '穿戴装备',
+    omit: ['clothes', 'gear', 'binding'],
+    labels: {
+      rig: ['rig', '穿戴绑定', '核对原角色骨骼、面部与衣摆的贴合程度。', '带权重的穿戴件'],
+      animation: ['animation', '穿戴动作', '切换慢走、跑步、转身和举灯，检查轮廓与关节。', '动作片段和穿戴对照'],
+    },
+  };
   if (subject.group === '角色' && subject.id.startsWith('hands/'))
     return {
       name: '双臂动作',

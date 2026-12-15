@@ -1,3 +1,4 @@
+import { outfitModels, outfitIcon } from '@/systems/outfit/catalog';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -32,6 +33,9 @@ export interface Exhibit {
   source: string;
   context: string;
   roots: T.Object3D[];
+  thumbnail?: string;
+  load?: () => Promise<void>;
+  wearable?: boolean;
   tick?: (time: number, dt: number) => void;
   /** Seekable, time-based pose sample, in seconds. It is not a baked GLB clip. */
   previewSeconds?: number;
@@ -122,6 +126,25 @@ export async function collect() {
     await fetch(import.meta.env.BASE_URL + 'showroom-models.json', { cache: 'no-store' })
   ).json();
   for (const { path, version } of files) {
+    // Load the inventory on demand. The supplied thumbnail is a studio render of this GLB.
+    const id = path.match(/^outfit\/([a-z0-9_]+)\.glb$/)?.[1];
+    const design = id && outfitModels.get(id);
+    if (design) {
+      let pending: Promise<void> | undefined;
+      const entry: Exhibit = {
+        id: 'outfit/' + id, name: design.name, group: '装备', source: 'public/' + path,
+        context: '晶化林床 · 守灯人行装 · ' + design.section, roots: [],
+        thumbnail: outfitIcon(design.id), wearable: design.wearable,
+        load() {
+          return pending ??= read(path, version).then(({root}) => {
+            entry.roots = [root];
+            entry.load = undefined;
+          }).catch(error => { pending = undefined; throw error; });
+        },
+      };
+      registry.add(entry);
+      continue;
+    }
     try {
       registry.assets.set(path, await read(path, version));
     } catch (e) {

@@ -92,7 +92,14 @@ async function main() {
     el('results').append(card);
     cards.set(e, card);
     lookup.set(card, e);
-    observer.observe(card);
+    if (e.thumbnail) {
+      const icon = new Image();
+      icon.onload = () => {
+        canvas.getContext('2d')?.drawImage(icon, 24, 0, 180, 180);
+        card.dataset.ready = '1';
+      };
+      icon.src = e.thumbnail;
+    } else observer.observe(card);
   }
   const empty = document.createElement('p');
   empty.textContent = '没有找到匹配的模型';
@@ -136,7 +143,16 @@ async function main() {
     query.set('study', 'workshop');
     (el('workshop') as HTMLAnchorElement).href = '?' + query;
   }
-  function select(e: Exhibit) {
+  let selection = 0;
+  async function select(e: Exhibit) {
+    const token = ++selection;
+    if (e.load) {
+      try { await e.load(); } catch {
+        if (token === selection) notify('无法载入' + e.name + '，请重新选择。', true);
+        return;
+      }
+    }
+    if (token !== selection) return;
     selected = e;
     for (const [item, card] of cards) pressed(card, item === e);
     cards.get(e)?.scrollIntoView({ block: 'nearest' });
@@ -327,7 +343,7 @@ async function main() {
   const id = params.get('model')?.toLowerCase() ?? '';
   const initial = findModel(entries, id) || entries.find((e) => id && e.name.includes(id));
   studio.mode = modes.find((name) => name === params.get('mode')) ?? '光照';
-  select(initial ?? entries[0]!);
+  await select(initial ?? entries[0]!);
   if (id && !initial) notify('未找到该模型，已返回模型库首项');
   if (errors.length) notify(errors.join(' · '), true);
   let last = performance.now();

@@ -276,7 +276,7 @@ export async function workshop() {
       {
         id: model.id,
         group: model.group,
-        animated: !!model.motion || (!!model.tick && model.context.startsWith('晶化林床')),
+        animated: !!model.wearable || !!model.motion || (!!model.tick && model.context.startsWith('晶化林床')),
       },
       rows,
       key,
@@ -518,6 +518,14 @@ export async function workshop() {
       return;
     }
     let entry = model;
+    if (!file && entry.load) {
+      get('notice').textContent = '正在载入行装…';
+      try { await entry.load(); } catch {
+        if (token === request) get('notice').textContent = '行装载入失败，请重新选择。';
+        return;
+      }
+      if (token !== request) return;
+    }
     anchor('file3d').hidden = !file;
     if (file) {
       const url = pathFor(source!, item);
