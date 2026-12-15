@@ -17550,5 +17550,68 @@
         "role": "code"
       }
     ]
+  },
+  {
+    "id": "COH-E370",
+    "kind": "runtime",
+    "result": "pass",
+    "date": "2026-12-15",
+    "revision": "f22c26e56693d4a2ad53a93b59aea2c0f9be404b",
+    "scope": "开发服务与正式包的启动页都能在新标签页打开行装图录，87 件物品的缩略图、默认物件的原画和模型转面可读，成品 GLB 和穿戴视频均返回对应格式。启动页显示 Last Lamplighter，主菜单的独立排版预览与启动页共用中文版字标。",
+    "limitations": "仅检查启动页、图录和独立标题排版。未进入游戏、操作存档或重新试玩。旧版文档和历史截图仍使用当时名称。",
+    "sources": [
+      {
+        "path": "index.html",
+        "role": "code"
+      },
+      {
+        "path": "src/i18n/locales/zh-CN.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/i18n/locales/en.ts",
+        "role": "code"
+      },
+      {
+        "path": "public/assets/art/last-lamplighter.svg",
+        "role": "art"
+      },
+      {
+        "path": "public/launcher.html",
+        "role": "code"
+      },
+      {
+        "path": "tools/showroom/open.mjs",
+        "role": "code"
+      },
+      {
+        "path": "tools/showroom/workshop.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/scenes/main-menu-scene.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/art/harbour-mark.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/main-menu.css",
+        "role": "code"
+      },
+      {
+        "path": "README.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/art/outfit/index.html",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/outfit/showcase.mp4",
+        "role": "doc"
+      }
+    ]
   }
 ]
