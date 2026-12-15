@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';
 import Phaser from 'phaser';
+import sharp from 'sharp';
+import type { WorldProductionMap } from '../../src/generation/world-study/production-map';
+import { modelFiles } from '../../src/systems/crystal/models';
 import { GAME_CONSTANTS } from '../../src/config/constants';
 import { executeRiftGeneration } from '../../src/generation/rift-generation-execute';
 import type { RiftGenerationRequest, RiftGenerationResponse } from '../../src/generation/rift-generation-protocol';
@@ -27,16 +30,26 @@ Object.defineProperty(globalThis, 'Image', { configurable: true, value: Prepared
 Object.defineProperty(globalThis, 'ImageData', { configurable: true, value: class {
   constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {}
 } });
-// The enabled worlds now share Player A. Read its actual export/manifest while
-// adapting browser bitmap rasterization just like the existing material canvas.
+// Both the earlier painted checkpoint and today's GLBs use real file bytes.
+// GLTFLoader uses blob URLs for the embedded textures.
+Object.defineProperty(globalThis, 'self', { configurable: true, value: globalThis });
+const nativeFetch = globalThis.fetch;
+const crystalPaths = modelFiles.map(file => '/crystal/' + file + '.glb');
+const modelRequests: string[] = [];
+let onModelRequests: (() => void) | undefined;
 Object.defineProperty(globalThis, 'fetch', { configurable: true, value: async (url: string, options?: RequestInit) => {
   options?.signal?.throwIfAborted();
-  assert(url.startsWith('/assets/player-last-light-a/'), `Unexpected fixture asset request: ${url}`);
+  if (url.startsWith('blob:')) return nativeFetch(url, options);
+  if (crystalPaths.includes(url)) {
+    modelRequests.push(url);
+    if (modelRequests.length === crystalPaths.length) onModelRequests?.();
+  } else assert(url.startsWith('/assets/player-last-light-a/') || url === '/haven/keeper-v3.glb',
+    `Unexpected fixture asset request: ${url}`);
   return new Response(readFileSync(`public${url}`));
 } });
 Object.defineProperty(globalThis, 'createImageBitmap', { configurable: true, value: async (blob: Blob) => {
-  const view = new DataView(await blob.arrayBuffer());
-  return { width: view.getUint32(16), height: view.getUint32(20), close() {} };
+  const { width, height } = await sharp(Buffer.from(await blob.arrayBuffer())).metadata();
+  return { width, height, close() {} };
 } });
 const surfaceHandles = new Set<object>();
 let afterSurfaceAllocation: (() => void) | undefined;
@@ -120,6 +133,7 @@ const { PurificationScene } = await import('../../src/scenes/purification-scene'
 const { pauseMenu } = await import('../../src/ui/dom/pause-menu');
 const { inventoryPanel } = await import('../../src/ui/dom/inventory-panel');
 const { withPreparedProceduralRecovery, restoreProceduralLayout, restoreProceduralWorld } = await import('../../src/managers/rift-recovery');
+const { crystalPresentation } = await import('../../src/systems/crystal/admission');
 const { discardPreparedR100Presentation } = await import('../../src/systems/r100-world-presentation');
 const records = new Map<string, string>();
 let failWrites = false;
@@ -218,6 +232,38 @@ await check('admitted original checkpoint routes the saved world without rewriti
   assert.equal(surfaceHandles.size, 0, 'completed checkpoint scene releases its own prepared surface');
 });
 
+// The earlier checkpoint allocates the painted GL surface during preparation.
+const paintedBytes = records.get(key)!;
+const paintedHistory = inventoryStore.getRiftWorldHistory();
+await check('record replacement after native GPU allocation rejects handoff and releases the abandoned scene', async () => {
+  const atStart = facts(), routeCount = routes.length, replacement = JSON.stringify(base);
+  afterSurfaceAllocation = () => records.set(key, replacement);
+  assert.equal(await loadExpedition(host, undefined, undefined, options), 'failed');
+  assert.deepEqual(facts(), atStart); assert.equal(records.get(key), replacement);
+  assert.equal(routes.length, routeCount); assert.equal(surfaceHandles.size, 0);
+  assert.equal(afterSurfaceAllocation, undefined, 'race occurs after real surface allocation');
+  records.set(key, paintedBytes);
+});
+
+await check('scene-start failure retains the checkpoint but releases its unconsumed GPU resources', async () => {
+  const brokenHost = { events: new EventEmitter(), scene: { start() { throw new Error('Injected scene handoff failure'); } } } as unknown as Phaser.Scene;
+  afterSurfaceAllocation = () => {};
+  assert.equal(await loadExpedition(brokenHost, undefined, undefined, options), 'failed');
+  assert.equal(records.get(key), paintedBytes); assert.equal(surfaceHandles.size, 0);
+  assert.equal(afterSurfaceAllocation, undefined);
+  assert.deepEqual(inventoryStore.getRiftWorldHistory(), paintedHistory, 'admitted checkpoint never recounts the visit');
+  assert.equal(brokenHost.events.listenerCount('shutdown'), 0); assert.equal(brokenHost.events.listenerCount('destroy'), 0);
+});
+
+await check('blur after GPU allocation cancels without retaining an unconsumed renderer', async () => {
+  const atStart = facts(), routeCount = routes.length;
+  afterSurfaceAllocation = () => windowTarget.dispatchEvent(new Event('blur'));
+  assert.equal(await loadExpedition(host, undefined, undefined, options), 'cancelled');
+  assert.deepEqual(facts(), atStart); assert.equal(records.get(key), paintedBytes);
+  assert.equal(routes.length, routeCount); assert.equal(surfaceHandles.size, 0);
+  assert.equal(afterSurfaceAllocation, undefined);
+});
+
 await check('SaveManager expected snapshot rejects replacement even at the final synchronous boundary', () => {
   const snapshot = saveManager.captureLoadSnapshot()!;
   records.set(key, JSON.stringify(base));
@@ -239,7 +285,7 @@ let finished = 0, retry: (() => void) | undefined;
 Object.assign(scene, { events: new EventEmitter(), requestSaveRetry: (afterSaved: () => void) => {
   retry = () => { assert(saveManager.trySave()); afterSaved(); };
 }, finishRiftDeparture: () => { finished++; } });
-const gate = scene as unknown as { transitionToRift(): void; prepareRiftDeparture(): Promise<void>; departureAbort: AbortController | null };
+const gate = scene as unknown as { transitionToRift(): void; prepareRiftDeparture(): Promise<void>; departureAbort: AbortController | null; preparedDepartureWorld: WorldProductionMap | null };
 
 await check('actual departure cancels before beginRun; duplicate confirm launches only one worker', async () => {
   const pending = gate.prepareRiftDeparture(), workers = ControlledWorker.all.length;
@@ -250,12 +296,21 @@ await check('actual departure cancels before beginRun; duplicate confirm launche
 });
 
 await check('actual departure retains one frozen transaction and identity across a failed save and retry', async () => {
+  const fetching = new Promise<void>(resolve => { onModelRequests = resolve; });
   const pending = gate.prepareRiftDeparture(), worker = lastWorker();
   assert.equal(worker.request.input.kind, 'departure');
+  assert(worker.request.input.generation.version === 3 && worker.request.input.generation.crystalView);
+  // Hold generation until all five reads have started. Serial loading would stall.
+  await Promise.race([fetching, pending]);
+  onModelRequests = undefined;
+  assert.deepEqual([...modelRequests].sort(), [...crystalPaths].sort());
+  assert(!worker.terminated);
   assert.deepEqual(facts(), departureBefore, 'waiting consumes no gear or cycle');
   failWrites = true; worker.complete(); await pending;
   assert(saveManager.hasPendingSave()); assert(retry); assert.equal(finished, 0);
-  assert(surfaceHandles.size > 0, 'failed write retains the already prepared native scene for exact retry');
+  const world = gate.preparedDepartureWorld;
+  assert(world, 'failed write retains the already prepared scene for exact retry');
+  const presentation = crystalPresentation(world.layout);
   assert.equal(records.get(key), departureBytes, 'failed setItem retains the old record');
   const runId = inventoryStore.getRun()!.id, cycle = gameState.getCycle(), workers = ControlledWorker.all.length;
   const history = inventoryStore.getRiftWorldHistory();
@@ -273,39 +328,26 @@ await check('actual departure retains one frozen transaction and identity across
   assert.equal(saveManager.peekRiftDeparture()?.runId, runId);
   assert.deepEqual(inventoryStore.getRiftWorldHistory(), history, 'retry never appends a second history visit');
   assert.deepEqual((JSON.parse(records.get(key)!) as SaveDataV2).inventory.riftWorldHistory, history);
-  assert(surfaceHandles.size > 0, 'successful retry retains resources until actual scene handoff');
+  assert.equal(crystalPresentation(world.layout), presentation, 'retry retains the same models until handoff');
+  assert.equal(modelRequests.length, crystalPaths.length, 'no second model fetch');
+  discardPreparedR100Presentation(world);
+  assert.throws(() => crystalPresentation(world.layout), /not prepared/);
 });
 
-// Start from an actual v3 departure saved above, rather than a mocked preparation.
-const preparedDepartureBytes = records.get(key)!;
-const preparedHistory = inventoryStore.getRiftWorldHistory();
-await check('record replacement after native GPU allocation rejects handoff and releases the abandoned scene', async () => {
-  const atStart = facts(), routeCount = routes.length, replacement = JSON.stringify(base);
-  afterSurfaceAllocation = () => records.set(key, replacement);
-  assert.equal(await loadExpedition(host, undefined, undefined, options), 'failed');
-  assert.deepEqual(facts(), atStart); assert.equal(records.get(key), replacement);
-  assert.equal(routes.length, routeCount); assert.equal(surfaceHandles.size, 0);
-  assert.equal(afterSurfaceAllocation, undefined, 'race occurs after real surface allocation');
-  records.set(key, preparedDepartureBytes);
-});
-
-await check('scene-start failure retains the durable departure but releases its unconsumed GPU resources', async () => {
-  const brokenHost = { events: new EventEmitter(), scene: { start() { throw new Error('Injected scene handoff failure'); } } } as unknown as Phaser.Scene;
-  afterSurfaceAllocation = () => {};
+await check('cold 3D handoff failure releases unconsumed models and preserves the departure', async () => {
+  const saved = records.get(key), history = inventoryStore.getRiftWorldHistory();
+  const world = restoreProceduralWorld(saveManager.peekRiftDeparture()!.identity)!;
+  let reachedHandoff = false;
+  const brokenHost = { events: new EventEmitter(), scene: { start() {
+    assert(crystalPresentation(world.layout));
+    reachedHandoff = true;
+    throw new Error('Injected scene handoff failure');
+  } } } as unknown as Phaser.Scene;
   assert.equal(await loadExpedition(brokenHost, undefined, undefined, options), 'failed');
-  assert.equal(records.get(key), preparedDepartureBytes); assert.equal(surfaceHandles.size, 0);
-  assert.equal(afterSurfaceAllocation, undefined);
-  assert.deepEqual(inventoryStore.getRiftWorldHistory(), preparedHistory, 'admitted cold departure never recounts the visit');
-  assert.equal(brokenHost.events.listenerCount('shutdown'), 0); assert.equal(brokenHost.events.listenerCount('destroy'), 0);
-});
-
-await check('blur after GPU allocation cancels without retaining an unconsumed renderer', async () => {
-  const atStart = facts(), routeCount = routes.length;
-  afterSurfaceAllocation = () => windowTarget.dispatchEvent(new Event('blur'));
-  assert.equal(await loadExpedition(host, undefined, undefined, options), 'cancelled');
-  assert.deepEqual(facts(), atStart); assert.equal(records.get(key), preparedDepartureBytes);
-  assert.equal(routes.length, routeCount); assert.equal(surfaceHandles.size, 0);
-  assert.equal(afterSurfaceAllocation, undefined);
+  assert(reachedHandoff);
+  assert.throws(() => crystalPresentation(world.layout), /not prepared/);
+  assert.equal(records.get(key), saved);
+  assert.deepEqual(inventoryStore.getRiftWorldHistory(), history);
 });
 
 assert.equal(host.events.listenerCount('shutdown'), 0); assert.equal(host.events.listenerCount('destroy'), 0);

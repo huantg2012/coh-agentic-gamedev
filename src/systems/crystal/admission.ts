@@ -1,3 +1,4 @@
+import type { ModelBank } from './models';
 import type { GeneratedRiftLayout } from '@/generation/types';
 import { hydrateR100MasterWorld, type R100NativeWorldData } from '@/generation/world-study/r100-native-data';
 import { createContaminantSourceRegions } from '@/generation/contaminant-source-regions';
@@ -13,12 +14,24 @@ export function discardCrystal(layout: GeneratedRiftLayout) {
   ready.get(layout)?.disposeUnconsumed();
 }
 
-export async function prepareCrystal(native: R100NativeWorldData, layout: GeneratedRiftLayout, signal?: AbortSignal) {
-  const { CrystalRuntime, loadRemnants, prepareKeeper } = await import('./runtime');
+export async function loadCrystalModels(signal?: AbortSignal): Promise<ModelBank> {
+  signal?.throwIfAborted();
+  const { loadRemnants, prepareKeeper } = await import('./runtime');
   signal?.throwIfAborted();
   // Normally this reuses the boot promise. If boot fell back to the older
   // figure after a timeout, recover the full skeleton alongside the hands.
   const [models] = await Promise.all([loadRemnants(signal), prepareKeeper()]);
+  signal?.throwIfAborted();
+  return models;
+}
+
+export async function prepareCrystal(
+  native: R100NativeWorldData, layout: GeneratedRiftLayout, signal?: AbortSignal, prepared?: ModelBank,
+) {
+  // Recovery has no speculative work. A fresh trip owns its models only for
+  // this attempt, and the presentation is still bound to the admitted layout.
+  const models = prepared ?? await loadCrystalModels(signal);
+  const { CrystalRuntime } = await import('./runtime');
   signal?.throwIfAborted();
   discardCrystal(layout);
   const world = hydrateR100MasterWorld(native, layout);

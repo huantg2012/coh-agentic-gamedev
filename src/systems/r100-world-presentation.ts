@@ -1,4 +1,5 @@
 import { prepareCrystal, discardCrystal } from './crystal/admission';
+import type { ModelBank } from './crystal/models';
 import { installR100PreparedGameplay, type R100PreparedGameplay } from './r100-world/prepared-gameplay';
 import type { SourceRegionAssignment } from '@/generation/contaminant-source-regions';
 /** Formal native-material presentation. No DEV fixture owns this lifecycle. */
@@ -85,12 +86,12 @@ function yieldPreparation(signal?:AbortSignal):Promise<void>{
  return new Promise((resolve,reject)=>setTimeout(()=>signal?.aborted?reject(abortError()):resolve(),0));
 }
 export async function prepareR100Presentation(recipe:WorldProductionRecipeV3,
- options:{readonly signal?:AbortSignal;readonly world:WorldProductionMap}):Promise<PaintedMaterial | void>{
+ options:{readonly signal?:AbortSignal;readonly world:WorldProductionMap;readonly crystalModels?:ModelBank}):Promise<PaintedMaterial | void>{
  if(options.signal?.aborted)throw abortError();
  const key=preparationKey(recipe),native=options.world.native;
  if(!native||native.packageHash!==recipe.package.dependencyHash||native.definition.id!==recipe.nativeDefinition.id)
   throw new Error('Native preparation requires its admitted generated world');
- if (recipe.crystalView) return prepareCrystal(native, options.world.layout, options.signal);
+ if (recipe.crystalView) return prepareCrystal(native, options.world.layout, options.signal, options.crystalModels);
  const surfaceKey=r100SurfaceIdentity(native),ticket=Symbol(surfaceKey);
  preparations.set(surfaceKey,ticket);discardSurface(surfaceKey);
  let renderer:MasterSurfaceRenderer|undefined;

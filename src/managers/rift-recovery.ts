@@ -9,7 +9,7 @@ import { createR100ProductionRecipe, selectR100ProductionRecipe, validR100Produc
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import type { PollutionGrade } from '@/generation/world-study/pollution-grade';
 import type { WorldProductionMap } from '@/generation/world-study/production-map';
-import { type WorldProductionRecipe } from '@/generation/world-study/production-recipe';
+import type { WorldProductionRecipe, WorldProductionRecipeV3 } from '@/generation/world-study/production-recipe';
 import { validateHostRuntimeSnapshot } from '@/systems/contamination-host-system';
 import { createCombatRuntimeConfigurationSignature } from '@/systems/combat-system';
 /** Formal 2D world admission. Generation is deterministic; no runtime is replayed on load. */
@@ -120,14 +120,22 @@ async function prepareGeneratedLayout(input: RiftGenerationInput, options: Proce
 }
 
 /** Freeze one random recipe before the cancellable wait; commit remains the scene's responsibility. */
-export async function prepareProceduralDeparture(options: ProceduralPreparationOptions = {}): Promise<RiftCheckpoint['identity']> {
+export async function prepareProceduralDeparture(options: ProceduralPreparationOptions & {
+  readonly prepareAssets?: (recipe: WorldProductionRecipeV3) => Promise<void>;
+} = {}): Promise<RiftCheckpoint['identity']> {
   throwIfCancelled(options.signal);
   const values = new Uint32Array(1); crypto.getRandomValues(values);
   const query = import.meta.env?.DEV && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const generation = query?.get('rift') === 'crystal-fibre'
     ? createR100ProductionRecipe('crystal-fibre', Number(query.get('seed') ?? values[0]), options.pollutionGrade ?? 'low')
     : selectR100ProductionRecipe(values[0]!, options.pollutionGrade ?? 'low', options.worldHistory);
-  const identity = await prepareGeneratedLayout({ kind: 'departure', generation }, options);
+  // Asset selection only needs the frozen recipe. Geometry validation and
+  // fetching can overlap, but neither alone admits a departure.
+  const [identity] = await Promise.all([
+    prepareGeneratedLayout({ kind: 'departure', generation }, options),
+    options.prepareAssets?.(generation),
+  ]);
+  throwIfCancelled(options.signal);
   return { ...identity, catalogVersion: 'contaminant-v1', lootAlgorithmVersion: 1, combatRulesVersion: 2 };
 }
 

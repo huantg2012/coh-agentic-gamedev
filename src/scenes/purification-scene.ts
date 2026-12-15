@@ -6,6 +6,8 @@ import { equipmentLifecycleDefinition } from '@/systems/equipment-lifecycle';
 import { apparelStats } from '@/ui/apparel-presentation';
 import { prepareProceduralDeparture, installProceduralRiftRecovery, withPreparedProceduralRecovery } from '@/managers/rift-recovery';
 import { prepareR100Presentation, discardPreparedR100Presentation } from '@/systems/r100-world-presentation';
+import { loadCrystalModels } from '@/systems/crystal/admission';
+import type { ModelBank } from '@/systems/crystal/models';
 import type { WorldProductionMap } from '@/generation/world-study/production-map';
 import { isPollutionGrade, type PollutionGrade } from '@/generation/world-study/pollution-grade';
 import { R100_EXPEDITION_GRADES } from '@/generated/rift-expedition-grade-data';
@@ -1030,13 +1032,19 @@ export class PurificationScene extends Phaser.Scene {
     let retainedForDeparture = false;
     try {
       installProceduralRiftRecovery();
-      const identity = await prepareProceduralDeparture({ signal: controller.signal, pollutionGrade: this.departureGrade,
-        worldHistory: inventoryStore.getRiftWorldHistory() });
+      let crystalModels: ModelBank | undefined;
+      const identity = await prepareProceduralDeparture({
+        signal: controller.signal, pollutionGrade: this.departureGrade,
+        worldHistory: inventoryStore.getRiftWorldHistory(),
+        prepareAssets: async recipe => {
+          if (recipe.crystalView) crystalModels = await loadCrystalModels(controller.signal);
+        },
+      });
       if (controller.signal.aborted || this.shuttingDown || this.departureAbort !== controller) return;
       if (identity.generation?.version === 3) {
         pauseMenu.setPreparationStage('surface', '脚下有了些轮廓。');
         const world = restoreProceduralWorld(identity)!;
-        await prepareR100Presentation(identity.generation, { signal: controller.signal, world });
+        await prepareR100Presentation(identity.generation, { signal: controller.signal, world, crystalModels });
         this.preparedDepartureWorld = world;
       }
       if (controller.signal.aborted || this.shuttingDown || this.departureAbort !== controller) return;
