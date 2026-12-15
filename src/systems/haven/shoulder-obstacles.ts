@@ -25,7 +25,11 @@ function partition(source: T.Mesh<T.BufferGeometry, T.Material>) {
   }
   // This CPU-only mesh borrows the positions and indices. Its groups can be
   // filtered per query without touching the renderer's geometry or draw range.
-  return { source, probe: new T.Mesh(geometry, [source.material]), ranges };
+  const probe: T.Mesh = source.clone(false);
+  const surface = [source.material];
+  probe.geometry = geometry;
+  probe.material = surface;
+  return { source, probe, surface, ranges };
 }
 
 export class ShoulderObstacles {
@@ -52,7 +56,7 @@ export class ShoulderObstacles {
     const { hits, segment, origin, end, inverse } = this;
     hits.length = 0;
     cast.intersectObjects(this.other, false, hits);
-    for (const { source, probe, ranges } of this.surfaces) {
+    for (const { source, probe, surface, ranges } of this.surfaces) {
       if (!source.layers.test(cast.layers)) continue;
       inverse.copy(source.matrixWorld).invert();
       origin.copy(cast.ray.origin).applyMatrix4(inverse);
@@ -66,7 +70,7 @@ export class ShoulderObstacles {
       for (const part of ranges) if (segment.intersectsBox(part.box)) groups.push(part);
       if (!groups.length) continue;
       probe.matrixWorld.copy(source.matrixWorld);
-      probe.material[0] = source.material;
+      surface[0] = source.material;
       probe.raycast(cast, hits);
     }
     let nearest = Infinity;
