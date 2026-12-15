@@ -89,6 +89,8 @@ export const riftResultPanel = {
     const titleText = data.abandoned ? '放弃本趟' : data.survived ? '撤离成功' : '阵亡';
     const elapsedS = Math.round(data.elapsedMs / 1000);
     const peak = Math.round(data.peakChaos);
+    const equipment = data.equipment ?? data.weapons?.map(name => ({ name, icon: undefined })) ?? [];
+    const returned = data.acquired.length + equipment.length;
 
     let html = `<div class="panel-title">${titleText}</div><div class="scroll-area">
       <div class="readout-note" data-result-narration></div>
@@ -98,7 +100,7 @@ export const riftResultPanel = {
       </div>`;
 
     html += `<div class="stat-grid" style="margin-bottom:8px;">
-      <div class="stat-row"><span class="stat-label">带回残渣</span><span class="stat-value">${data.acquired.length}</span></div>
+      <div class="stat-row"><span class="stat-label">带回物件</span><span class="stat-value">${returned}</span></div>
       <div class="stat-row"><span class="stat-label">击杀</span><span class="stat-value">${data.killCount}</span></div>
       <div class="stat-row"><span class="stat-label">峰值混乱</span><span class="stat-value">${peak}</span></div>
       <div class="stat-row"><span class="stat-label">用时</span><span class="stat-value">${elapsedS}s</span></div>
@@ -106,7 +108,7 @@ export const riftResultPanel = {
 
     if (data.acquired.length > 0) {
       html += `<div class="separator"></div>`;
-      html += `<div class="section-title">实际带回</div>`;
+      html += `<div class="section-title">带回污染物</div>`;
       html += `<div class="tile-grid">`;
       for (const c of data.acquired) {
         const name = c.publicName ?? getDefenseName(c.type);
@@ -117,12 +119,12 @@ export const riftResultPanel = {
       html += `</div>`;
     }
 
-    const equipment = data.equipment ?? data.weapons?.map(name => ({ name, icon: undefined }));
-    if (equipment?.length) {
+    if (equipment.length) {
       html += `<div class="section-title">带回装备</div><div class="tile-grid">`;
       for (const { name, icon } of equipment) html += `<span class="pill">${icon ? `<img src="${icon}" width="24" height="24" alt="" style="object-fit:contain">` : ''}${name.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))}</span>`;
       html += `</div>`;
     }
+    if (returned > 0) html += '<div class="readout-note">把新物件放上供奉台。供奉完成后，可在临行时装配。</div>';
     if (data.passiveTriggers.size > 0) {
       html += `<div class="section-title">被动触发</div>`;
       html += `<div class="tile-grid">`;
@@ -147,7 +149,7 @@ export const riftResultPanel = {
     </div>`;
 
     panel.innerHTML = html;
-    const hasReturns = data.kindlingGained > 0 || data.acquired.length > 0 || (data.weapons?.length ?? 0) > 0;
+    const hasReturns = data.kindlingGained > 0 || returned > 0;
     panel.querySelector('[data-result-narration]')!.textContent = pickAtmosphere(data.abandoned ? 'result.abandon'
       : !data.survived ? 'result.death' : hasReturns ? 'result.return' : 'result.empty');
     panel.querySelector('#rift-result-continue')?.addEventListener('click', () => {
