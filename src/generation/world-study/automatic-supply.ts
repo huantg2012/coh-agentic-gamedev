@@ -50,7 +50,14 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
   const admissible = candidates.filter(candidate => candidate.tiers.length > 0 && candidate.interactionCells.length > 0);
   const buckets=new Map<string,AutomaticSupplyCandidate[]>();
   const bucketKey=(x:number,y:number)=>`${Math.floor(x/nodeSpacingPx)}:${Math.floor(y/nodeSpacingPx)}`;
-  for(const candidate of admissible){const key=bucketKey(candidate.position.x,candidate.position.y);const bucket=buckets.get(key)??[];bucket.push(candidate);buckets.set(key,bucket);}
+  let largestBucket = 0;
+  for (const candidate of admissible) {
+    const key = bucketKey(candidate.position.x, candidate.position.y);
+    const bucket = buckets.get(key) ?? [];
+    bucket.push(candidate);
+    buckets.set(key, bucket);
+    largestBucket = Math.max(largestBucket, bucket.length);
+  }
   const kindlingShare = quotas.filter(quota => quota.kind === 'kindling').reduce((sum, quota) => sum + quota.remaining, 0) / minimumNodes;
   let legalCoverage: AutomaticSupplyCoverage | undefined;
   const passes = (coverage: AutomaticSupplyCoverage): boolean => coverage.maxPx <= policy.maxCoveragePx && coverage.p95Px <= policy.p95CoveragePx;
@@ -69,19 +76,26 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
   legalCoverage = navigation.coverage(navigation.distancesFrom([...legalSources]));
   if(quotas.some(quota=>quota.remaining>0&&!admissible.some(candidate=>candidate.tiers.includes(quota.tier))))fail('risk-tier-infeasible',legalCoverage);
   if (!passes(legalCoverage)) fail('legal-tier-coverage-infeasible', legalCoverage);
+  let spaced = admissible;
   for (let slot = 0; slot < policy.maxNodes; slot++) {
     const coverage = navigation.coverage(coverageDistance), earlyFuel = slot < policy.earlyFuelNodes;
     if (slot >= budget && quotas.every(quota => quota.remaining === 0) && passes(coverage)) break;
     // Allocate scarce risk tiers before coverage-driven fillers can occupy
     // their only spaced locations. Counts and tier eligibility never change.
-    const spaced = admissible.filter(candidate => !selected.some(other =>
-      Math.hypot(other.seat.position.x-candidate.position.x,other.seat.position.y-candidate.position.y)<nodeSpacingPx));
-    const spacedCells=new Set(spaced.map(candidate=>candidate.cell));
+    // Placement only removes seats. Prior slots have already excluded theirs.
+    const previous = selected[slot - 1]?.seat.position;
+    if (previous) spaced = spaced.filter(({ position }) =>
+      Math.hypot(previous.x - position.x, previous.y - position.y) >= nodeSpacingPx);
     const tierRemaining=new Map((['safe','contested','deep'] as const).map(tier=>[tier,quotas.filter(quota=>quota.tier===tier).reduce((sum,quota)=>sum+quota.remaining,0)]));
     const tierAvailable=new Map((['safe','contested','deep'] as const).map(tier=>[tier,spaced.filter(candidate=>candidate.tiers.includes(tier)).length]));
     const required = quotas.filter(quota => quota.remaining > 0);
-    const availability = new Map(required.map(quota => [quota,spaced.filter(candidate=>candidate.tiers.includes(quota.tier)).length]));
-    required.sort((a,b)=>availability.get(a)!/a.remaining-availability.get(b)!/b.remaining);
+    required.sort((a,b)=>tierAvailable.get(a.tier)!/a.remaining-tierAvailable.get(b.tier)!/b.remaining);
+    // A footprint reaches at most the surrounding 3 × 3 buckets. If every
+    // tier has that many spare seats even in the worst case, no candidate
+    // can exhaust its quota. Scarce layouts still count exact exclusions.
+    const scarce = required.some(({ tier }) =>
+      tierAvailable.get(tier)! - tierRemaining.get(tier)! < 9 * largestBucket);
+    const spacedCells = scarce ? new Set(spaced.map(candidate => candidate.cell)) : undefined;
     const priority = earlyFuel ? required.find(quota=>quota.kind==='kindling'&&quota.tier==='safe') : required[0];
     const targetDistance = !earlyFuel && selected.length ? navigation.distancesFrom([coverage.worstCell]) : undefined;
     let best: AutomaticSupplyCandidate | undefined, bestQuota: Quota | undefined, bestScore = Infinity;
@@ -91,13 +105,24 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
       // One near-spawn choice must not consume every remaining safe seat.
       // Local buckets count the candidates this footprint would exclude; no
       // map-wide pair search or relaxed spacing is needed.
-      const blocked={safe:0,contested:0,deep:0},bx=Math.floor(candidate.position.x/nodeSpacingPx),by=Math.floor(candidate.position.y/nodeSpacingPx);
-      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)for(const other of buckets.get(`${bx+dx}:${by+dy}`)??[]){
-        if(spacedCells.has(other.cell)&&Math.hypot(other.position.x-candidate.position.x,other.position.y-candidate.position.y)<nodeSpacingPx)
-          for(const tier of other.tiers)blocked[tier]++;
+      if (spacedCells) {
+        const blocked = { safe: 0, contested: 0, deep: 0 };
+        const bx = Math.floor(candidate.position.x / nodeSpacingPx), by = Math.floor(candidate.position.y / nodeSpacingPx);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          for (const other of buckets.get(`${bx+dx}:${by+dy}`) ?? []) {
+            if (spacedCells.has(other.cell) &&
+                Math.hypot(other.position.x - candidate.position.x, other.position.y - candidate.position.y) < nodeSpacingPx)
+              for (const tier of other.tiers) blocked[tier]++;
+          }
+        }
+        if ((['safe','contested','deep'] as const).some(tier =>
+          tierAvailable.get(tier)! - blocked[tier] < tierRemaining.get(tier)! - Number(quota?.tier === tier))) continue;
       }
-      if((['safe','contested','deep'] as const).some(tier=>tierAvailable.get(tier)!-blocked[tier]<tierRemaining.get(tier)!-Number(quota?.tier===tier)))continue;
-      const route = earlyFuel || selected.length === 0 ? candidate.approachDistance : Math.min(...candidate.interactionCells.map(cell => targetDistance![cell]!));
+      let route = candidate.approachDistance;
+      if (targetDistance) {
+        route = Infinity;
+        for (const cell of candidate.interactionCells) route = Math.min(route, targetDistance[cell]!);
+      }
       // Geodesic proximity has priority; source-material preference and seeded
       // order only break subpixel ties, and never consume hidden reward fields.
       const score = route - Math.min(100, Math.max(-100, candidate.environmentScore)) * .000001

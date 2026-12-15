@@ -111,6 +111,42 @@ export function createNativeAutoRuntimeInput(native:MasterDefinition,grade:Pollu
   return structuredClone(input);
 }
 
+// A checkpoint revalidates several independent copies of the same recipe.
+// Remember just the last geometric reference, never a validation result or a
+// caller-owned object. The source fingerprint alone is not collision-free.
+type Reference = Pick<ReturnType<typeof nativeAutoSourceProjection>, 'instances' | 'areaPx2'>;
+let crystalReference: {
+  family: MasterDefinition['family'];
+  source: MasterDefinition['instances'];
+  seed: number;
+  scale: number;
+  clearance: number;
+  expected: Reference;
+} | undefined;
+
+function validationReference(native: MasterDefinition, seed: number, scale: number, clearance: number): Reference {
+  if (native.profile !== 'crystal-fibre') return nativeAutoSourceProjection(native, seed, scale, clearance);
+  const last = crystalReference;
+  if (last && last.family === native.family && last.seed === seed && last.scale === scale &&
+      last.clearance === clearance && last.source.length === native.instances.length &&
+      last.source.every((snapshot, i) => {
+        // Each instance is a flat record of scalar shape and placement fields.
+        const current = native.instances[i];
+        if (!current) return false;
+        const keys = Object.keys(snapshot) as (keyof typeof snapshot)[];
+        return keys.length === Object.keys(current).length && keys.every(key =>
+          Object.prototype.hasOwnProperty.call(current, key) && Object.is(snapshot[key], current[key]));
+      })) return last.expected;
+
+  const { instances, areaPx2 } = nativeAutoSourceProjection(native, seed, scale, clearance);
+  const expected = { instances, areaPx2 };
+  crystalReference = {
+    family: native.family, source: native.instances.map(item => ({ ...item })),
+    seed, scale, clearance, expected,
+  };
+  return expected;
+}
+
 /** Recovery validates the captured values, without reading the current policy catalog. */
 export function validNativeAutoRuntimeInput(value:unknown,native:MasterDefinition,worldId:string):value is NativeAutoRuntimeInput {
   if(!value||typeof value!=='object'||Array.isArray(value))return false;
@@ -148,7 +184,7 @@ export function validNativeAutoRuntimeInput(value:unknown,native:MasterDefinitio
   if(!prepared||Object.keys(prepared).sort().join(',')!=='algorithm,instances'||prepared.algorithm!=='native-source-clearance-v1'
     ||!Array.isArray(prepared.instances)||prepared.instances.length!==native.instances.length)return false;
   try{
-    const expected=nativeAutoSourceProjection(native,input.geometrySeed,assembly.sourceScale,p.objectClearancePx);
+    const expected=validationReference(native,input.geometrySeed,assembly.sourceScale,p.objectClearancePx);
     return expected.areaPx2<=p.targetWalkAreaPx2*p.maxSourceAreaPercent/100
       &&prepared.instances.every((instance,index)=>{
         const source=expected.instances[index]!;

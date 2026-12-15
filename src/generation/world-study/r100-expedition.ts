@@ -54,9 +54,8 @@ function center(grid: TileGrid, cell: number): Vector2 {
 function cellOf(grid: TileGrid, point: Readonly<Vector2>): number {
   return Math.floor(point.y / grid.tileSize) * grid.cols + Math.floor(point.x / grid.tileSize);
 }
-function routes(grid: TileGrid, starts: number | readonly number[]): RouteField {
-  const size = grid.cols * grid.rows, seats = new Uint8Array(size);
-  for (let cell = 0; cell < size; cell++) seats[cell] = bodyHasSupport(grid, center(grid, cell), HALF, HALF) ? 1 : 0;
+function routes(grid: TileGrid, seats: Uint8Array, starts: number | readonly number[], limit = Infinity): RouteField {
+  const size = seats.length;
   const distance = new Float64Array(size).fill(Infinity), parent = new Int32Array(size).fill(-1);
   const heap: { cell: number; distance: number }[] = [];
   const push = (cell: number, cost: number): void => {
@@ -79,6 +78,9 @@ function routes(grid: TileGrid, starts: number | readonly number[]): RouteField 
   }
   while (heap.length) {
     const entry = pop(), cell = entry.cell;
+    // Pop in the original heap order (including ties) so selected patrols
+    // keep their exact parent chains. No later pop can reach a nearer seat.
+    if (entry.distance > limit) break;
     if (entry.distance !== distance[cell]) continue;
     const col = cell % grid.cols, row = Math.floor(cell / grid.cols), position = center(grid, cell);
     for (const [dx, dy] of DIRECTIONS) {
@@ -105,7 +107,12 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>>;
   readonly searchSites?: readonly R100SearchSitePlacement[];
 } {
-  const base = world.layout, grid = new TileGrid(base.tileMap), start = cellOf(grid, base.spawnPoint), field = routes(grid, start);
+  const base = world.layout, grid = new TileGrid(base.tileMap), start = cellOf(grid, base.spawnPoint);
+  // Support depends only on the immutable floor and the player's footprint.
+  const seats = new Uint8Array(grid.cols * grid.rows);
+  for (let cell = 0; cell < seats.length; cell++)
+    seats[cell] = bodyHasSupport(grid, center(grid, cell), HALF, HALF) ? 1 : 0;
+  const field = routes(grid, seats, start);
   const searchSites = searchSitePolicy ? new SearchSitePlanner(world, searchSitePolicy) : undefined;
   const safePoints = world.pollution.safeRoute;
   const exitSeats: number[] = [];
@@ -113,7 +120,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
     const point = center(grid, cell);
     if (Math.hypot(point.x - base.extractionPoint.position.x, point.y - base.extractionPoint.position.y) <= base.extractionPoint.triggerRadius) exitSeats.push(cell);
   }
-  const toExit = routes(grid, exitSeats), directReturn = toExit.distance[start]!;
+  const toExit = routes(grid, seats, exitSeats), directReturn = toExit.distance[start]!;
   if (!Number.isFinite(directReturn)) throw new Error('Native production cannot reach its extraction area');
   const pollutionDistance = (point: Readonly<Vector2>): number => {
     let distance = Infinity;
@@ -126,6 +133,10 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
     return distance;
   };
   const candidates: Seat[] = [];
+  const radius = GAME_CONSTANTS.LOOT.SEARCH_RADIUS, steps = Math.ceil(radius / grid.tileSize);
+  const offsets: { dx: number; dy: number }[] = [];
+  for (let dy = -steps; dy <= steps; dy++) for (let dx = -steps; dx <= steps; dx++)
+    if (Math.hypot(dx, dy) * grid.tileSize <= radius) offsets.push({ dx, dy });
   for (let cell = 0; cell < field.distance.length; cell++) {
     if (!Number.isFinite(field.distance[cell])) continue;
     const position = center(grid, cell);
@@ -135,10 +146,9 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
       || Math.hypot(position.x - base.extractionPoint.position.x, position.y - base.extractionPoint.position.y) < 48) continue;
     let interactionDistance = Infinity, approachDistance = Infinity, interactionSeats = 0;
     const interactionCells: number[] | undefined = frozenSupplyPolicy ? [] : undefined;
-    const radius = GAME_CONSTANTS.LOOT.SEARCH_RADIUS, steps = Math.ceil(radius / grid.tileSize);
     const col = cell % grid.cols, row = Math.floor(cell / grid.cols);
-    for (let dy = -steps; dy <= steps; dy++) for (let dx = -steps; dx <= steps; dx++) {
-      if (Math.hypot(dx, dy) * grid.tileSize > radius || col + dx < 0 || row + dy < 0 || col + dx >= grid.cols || row + dy >= grid.rows) continue;
+    for (const { dx, dy } of offsets) {
+      if (col + dx < 0 || row + dy < 0 || col + dx >= grid.cols || row + dy >= grid.rows) continue;
       const seat = (row + dy) * grid.cols + col + dx, seatPoint = center(grid, seat);
       if (!Number.isFinite(field.distance[seat]) || !Number.isFinite(toExit.distance[seat])
         || !hasLineOfSight(world.sight, seatPoint, position, radius + .001)) continue;
@@ -227,26 +237,28 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   }
   const threats = chosen.filter(item => item.tier !== 'safe').sort((a, b) => b.seat.distance - a.seat.distance);
   const enemies: EnemySpawnData[] = [];
-  for (let slot = 0; slot < definition.enemy_count; slot++) {
-    const target = threats[Math.floor(slot * threats.length / definition.enemy_count)]!.seat;
-    const allowed = candidates.filter(seat => seat.distance >= (spatial?.contested_min_extra_travel_px ?? maxDistance * .38) && seat.pollutionDistance >= 14
+  const safeNodes = chosen.filter(item => item.tier === 'safe');
+  const spawns = candidates.filter(seat => seat.distance >= (spatial?.contested_min_extra_travel_px ?? maxDistance * .38) && seat.pollutionDistance >= 14
       && (!spatial || seat.approachDistance <= spatial.max_search_approach_px)
       && Math.hypot(seat.position.x - base.spawnPoint.x, seat.position.y - base.spawnPoint.y) >= 170
-      && chosen.filter(item => item.tier === 'safe').every(item => Math.hypot(seat.position.x - item.seat.position.x, seat.position.y - item.seat.position.y) >= 112)
-      && chosen.every(item => Math.hypot(seat.position.x - item.seat.position.x, seat.position.y - item.seat.position.y) >= 40)
-      && enemies.every(enemy => Math.hypot(seat.position.x - (enemy.spawn.col + .5) * 8, seat.position.y - (enemy.spawn.row + .5) * 8) >= 96));
+      && safeNodes.every(item => Math.hypot(seat.position.x - item.seat.position.x, seat.position.y - item.seat.position.y) >= 112)
+      && chosen.every(item => Math.hypot(seat.position.x - item.seat.position.x, seat.position.y - item.seat.position.y) >= 40));
+  const endpoints = candidates.filter(point => point.pollutionDistance >= 14
+      && Math.hypot(point.position.x - base.spawnPoint.x, point.position.y - base.spawnPoint.y) >= 144
+      && safeNodes.every(item => Math.hypot(point.position.x - item.seat.position.x, point.position.y - item.seat.position.y) >= 96)
+      && chosen.every(item => Math.hypot(point.position.x - item.seat.position.x, point.position.y - item.seat.position.y) >= 40));
+  const patrolLimit = 200;
+  for (let slot = 0; slot < definition.enemy_count; slot++) {
+    const target = threats[Math.floor(slot * threats.length / definition.enemy_count)]!.seat;
+    const allowed = spawns.filter(seat => enemies.every(enemy => Math.hypot(seat.position.x - (enemy.spawn.col + .5) * 8, seat.position.y - (enemy.spawn.row + .5) * 8) >= 96));
     allowed.sort((a, b) => Math.abs(Math.hypot(a.position.x - target.position.x, a.position.y - target.position.y) - 78)
       - Math.abs(Math.hypot(b.position.x - target.position.x, b.position.y - target.position.y) - 78) || a.cell - b.cell);
     // A legal spawn is not enough: narrow pockets can have no full patrol leg.
     // Test the ranked spawn candidates before committing an enemy to one of them.
     let seat: Seat | undefined, local: RouteField | undefined, end: Seat | undefined;
-    const endpoints = candidates.filter(point => point.pollutionDistance >= 14
-      && Math.hypot(point.position.x - base.spawnPoint.x, point.position.y - base.spawnPoint.y) >= 144
-      && chosen.filter(item => item.tier === 'safe').every(item => Math.hypot(point.position.x - item.seat.position.x, point.position.y - item.seat.position.y) >= 96)
-      && chosen.every(item => Math.hypot(point.position.x - item.seat.position.x, point.position.y - item.seat.position.y) >= 40));
     for (const candidate of allowed) {
-      const route = routes(grid, candidate.cell);
-      const patrolTargets = endpoints.filter(point => route.distance[point.cell]! >= 88 && route.distance[point.cell]! <= 200);
+      const route = routes(grid, seats, candidate.cell, patrolLimit);
+      const patrolTargets = endpoints.filter(point => route.distance[point.cell]! >= 88 && route.distance[point.cell]! <= patrolLimit);
       patrolTargets.sort((a, b) => mix32(base.seed, `patrol-${slot}-${a.cell}`) - mix32(base.seed, `patrol-${slot}-${b.cell}`));
       if (!patrolTargets.length) continue;
       seat = candidate; local = route; end = patrolTargets[0]; break;
