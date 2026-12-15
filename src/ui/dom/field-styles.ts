@@ -77,7 +77,7 @@ export const fieldStyles = `
 #dom-ui-root #rift-hud-effects{opacity:1;gap:4px;margin:1px 0 0 -62px}
 #dom-ui-root .device-effect{align-items:center;justify-content:space-between}
 #dom-ui-root .device-effect-name,#dom-ui-root .device-effect-time{font:12px/17px var(--ui-font);color:var(--ivory)}
-#dom-ui-root #rift-hud-tools{bottom:21px;left:21px;width:221px;padding:5px 22px 5px 10px;background:linear-gradient(90deg,#091317ef,#071216c2 77%,transparent);border-left:2px solid #d6a96f;opacity:1;filter:none;gap:3px}
+#dom-ui-root #rift-hud-tools{bottom:21px;left:21px;width:244px;padding:5px 22px 5px 10px;background:linear-gradient(90deg,#091317ef,#071216c2 77%,transparent);border-left:2px solid #d6a96f;opacity:1;filter:none;gap:3px}
 #dom-ui-root .rift-equipment-row{grid-template-columns:24px 32px minmax(0,1fr) auto;color:var(--ivory);align-items:center}
 #dom-ui-root .rift-equipment-row img[src*="/outfit/"]{image-rendering:auto;object-fit:contain;filter:drop-shadow(0 1px 2px #010606)}
 #dom-ui-root .rift-equipment-row.is-empty{opacity:.73;min-height:17px}
@@ -95,6 +95,8 @@ export const fieldStyles = `
 #dom-ui-root #rift-encounter-log{bottom:92px}
 .field-reticle{position:absolute;top:318px;left:478px;width:4px;height:4px;background:#fff5c9;box-shadow:0 0 3px #000;rotate:45deg}
 .field-reticle::before{position:absolute;content:"";inset:-7px;border:1px solid #f4e3bbab;border-radius:50%;border-inline-color:transparent;filter:drop-shadow(0 0 1px #000)}
+#dom-ui-root:has(#toast-inline-queue .toast-inline) [data-crystal] .field-help{visibility:hidden}
+#dom-ui-root:has([data-crystal]) #toast-inline-queue .toast-inline{padding:5px 28px;font:600 13px/20px var(--ui-font);background:linear-gradient(90deg,transparent,#071014e8 12% 88%,transparent);text-shadow:0 1px 3px #000}
 .field-help:not(:empty){position:absolute;top:116px;left:50%;translate:-50% 0;padding:8px 38px;color:var(--ivory);font:600 13px/21px var(--ui-title);text-shadow:0 1px 4px #000;letter-spacing:.6px;white-space:nowrap;background:var(--hair) top/100% 1px no-repeat,linear-gradient(90deg,transparent,#071014d1 12% 88%,transparent)}
 [data-crystal-affliction]{top:165px!important;left:21px!important;color:#ff967c;background:linear-gradient(90deg,#1e100feb,#101617da 81%,transparent)!important}
 [data-crystal-affliction] strong{font:600 16px/25px var(--ui-title)!important}
