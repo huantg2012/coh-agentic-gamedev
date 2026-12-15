@@ -31,6 +31,11 @@ function validContaminant(contaminant: Contaminant | undefined): boolean {
     && Number.isSafeInteger(c.usesRemaining) && c.usesRemaining >= 0
     && (c.quality === undefined || (isContaminantQuality(c.quality) && supportsContaminantQuality(c.type)));
 }
+function knownCharm(state: InventoryState, id: string | null): boolean {
+  return id === null || (typeof id === 'string' && CATALOG_ITEMS[id]?.class === 'inert' &&
+    state.discoveredCatalogIds?.includes(id) === true);
+}
+
 function clearReferences(state: InventoryState, id: string): void {
   if (state.equipment.maskId === id) state.equipment.maskId = null;
   if (state.equipment.coatId === id) state.equipment.coatId = null;
@@ -205,6 +210,7 @@ export class InventoryStore {
     state.discoveredCatalogIds ??= []; state.offeringReceipts ??= {}; state.nextAcquiredOrdinal ??= 1;
     if(!Array.isArray(state.discoveredCatalogIds) || new Set(state.discoveredCatalogIds).size !== state.discoveredCatalogIds.length || state.discoveredCatalogIds.some(id=>!CATALOG_ITEMS[id])
       || !Number.isSafeInteger(state.nextAcquiredOrdinal) || state.nextAcquiredOrdinal < 1 || !state.offeringReceipts || typeof state.offeringReceipts !== 'object' || Array.isArray(state.offeringReceipts)) return false;
+    if (!knownCharm(state, state.equipment.lanternCharm ?? null)) return false;
     const ids = new Set<string>();
     for (const item of state.items) {
       if (!item || typeof item.id !== 'string' || !item.id || ids.has(item.id) || !item.location || !['stash', 'carried', 'ground', 'defense'].includes(item.location.kind)) return false;
@@ -340,6 +346,14 @@ export class InventoryStore {
       if (item) item.location = { kind: 'carried' };
       state.equipment[key] = id;
       return this.weight(state) > this.capacity(state) ? fail('overweight') : success(undefined);
+    });
+  }
+  prepareCharm(id: string | null): InventoryResult {
+    return this.transaction(state => {
+      if (state.run?.status === 'active') return fail('run-active');
+      if (!knownCharm(state, id)) return fail('not-ready');
+      state.equipment.lanternCharm = id;
+      return success(undefined);
     });
   }
   prepareTool(id: string | null, slot: number): InventoryResult {

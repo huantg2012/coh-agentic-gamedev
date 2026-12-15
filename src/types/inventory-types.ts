@@ -17,7 +17,10 @@ export type InventoryItem = (
   | { kind: 'contaminant'; contaminant: Contaminant }
 ) & { id: string; location: ItemLocation; source?: ItemSource };
 /** Missing apparel keys on pre-outfit saves mean empty sockets. */
-export interface InventoryEquipment { maskId?: string | null; coatId?: string | null; weaponId: string | null; toolIds: (string | null)[]; defenseIds: (string | null)[] }
+export interface InventoryEquipment {
+  /** Cosmetic definition unlocked by revelation. Never an item reference. */
+  lanternCharm?: string | null;
+  maskId?: string | null; coatId?: string | null; weaponId: string | null; toolIds: (string | null)[]; defenseIds: (string | null)[] }
 /** Durable facts paid at departure; these are not event trigger counts. */
 export interface RunPassiveReceipt {
   itemId: string;

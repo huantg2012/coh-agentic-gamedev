@@ -1,5 +1,6 @@
 /** A single in-memory sortie. Does not touch the game's IndexedDB or launch a scene. */
 import assert from 'node:assert/strict';
+import { CATALOG_ITEMS } from '../../src/generated/contaminant-catalog-data';
 import { APPAREL_DATA } from '../../src/generated/outfit-data';
 import { WEAPON_DATA } from '../../src/generated/weapon-data';
 import { InventoryStore } from '../../src/systems/inventory-store';
@@ -63,9 +64,21 @@ assert(s.getWornApparel('mask') && s.getWornApparel('coat'));
 const restored=store();
 assert(restored.loadState(s.getState()));
 assert.deepEqual(restored.getEquipment(),s.getEquipment());
+const charm = Object.values(CATALOG_ITEMS).find(d => d.class === 'inert' && !s.getDiscoveredCatalogIds().includes(d.id))!;
+assert(!restored.prepareCharm(charm.id).ok);
+const state = s.getState();
+state.equipment.lanternCharm = charm.id;
+assert(!store().loadState(state));
+state.discoveredCatalogIds!.push(charm.id);
+assert(restored.loadState(state));
+ok(restored.prepareCharm(null));
+ok(restored.prepareCharm(charm.id));
+assert.equal(s.getCarryWeight(),restored.getCarryWeight());
 ok(restored.beginRun('other',version));
 assert(!restored.prepareApparel('mask',null).ok);
+assert(!restored.prepareCharm(null).ok);
 assert(!restored.consumeEquipmentUse(mask).ok);
 ok(restored.settleRun('other','death'));
+assert.equal(restored.getEquipment().lanternCharm, charm.id);
 assert(!restored.getWornApparel('mask') && !restored.getWornApparel('coat'));
 console.log('行装 · 翻找、四类落地、供奉重试、换装、接续和死亡归属通过');

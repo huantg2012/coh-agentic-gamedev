@@ -7,7 +7,7 @@ import { assimilationHostilityMultiplier, getAssimilationModulators, POLLUTION_S
 import { growthSystem } from '@/systems/growth-system';
 import { calculateKindlingYieldExamples } from '@/systems/kindling-yield';
 import { formatChaosRateDelta } from './side-effect-labels';
-import { catalogIconUrl } from '@/art/contaminant-catalog-icons';
+import { outfitIcon } from '@/systems/outfit/catalog';
 import { getContaminantQualityName, getContaminantQualityRank, getContaminantMaxUses, supportsContaminantQuality } from '@/systems/contaminant-quality';
 /** Projects the one inventory owner into the shared base / field view. */
 import { GAME_CONSTANTS } from '@/config/constants';
@@ -73,7 +73,7 @@ export function projectInventoryItem(item: InventoryItem, mode: InventoryPanelMo
     const current = equipped ? undefined : inventoryStore.getWornApparel(def.slot);
     return { ...common, name: def.name, apparelSlot: def.slot, quality: rankName[def.rank], qualityRank: def.rank,
       usesRemaining: undefined, equippedLabel: equipped ? slotName[def.slot] : undefined,
-      icon: `/outfit/icons/${def.id}.webp`,
+      icon: outfitIcon(def.id),
       description: def.detail + (canEquip ? '穿戴后整趟生效，归来可继续穿戴。' : '带回供奉台，承受归来冲击后才能穿戴。'),
       stats: [
         { label: '部位', value: slotName[def.slot] },
@@ -98,7 +98,7 @@ export function projectInventoryItem(item: InventoryItem, mode: InventoryPanelMo
       ...(lifecycle.stage === 'tool' ? [] : [{ label: '供奉积累', value: `${lifecycle.impactCharges} / ${def?.offeringCharges ?? '—'}` }]),
     ];
     return { ...common, name: def?.name ?? '未识别武器', quality: def?.qualityName, qualityRank: def?.qualityRank, maxDurability: def?.maxUses,
-      icon: def ? `/assets/weapons/crowbars/${def.id}-icon.png` : undefined,
+      icon: def ? outfitIcon(def.id) : undefined,
       description: canEquip ? '已完成供奉。每次有效命中消耗 1 点耐久度，同次挥击只扣一次，空挥不消耗；耐久归零后损坏。伤害在区间内浮动。' : '尚未成熟。带回后在供奉台承受冲击，再装配出击。',
       stats,
 
@@ -116,7 +116,7 @@ export function projectInventoryItem(item: InventoryItem, mode: InventoryPanelMo
     quality: view.inert ? undefined : unknown ? `结构保持性 · ${qualityName}` : qualityName,
     qualityRank: view.inert ? 0 : getContaminantQualityRank(c), toolSlots, icon: itemIconUrl(c),
     usesRemaining: view.usesRemaining, useUnit: unknown || view.inert ? undefined : runConsumption ? '趟' : '次', canEquip: canEquip && !view.inert, canOffer: common.canOffer && !view.inert,
-    description: view.inert ? `${view.summary} 可留存或丢弃，不能携入裂隙。` : unknown ? `供奉：${view.offeringSummary} 完成供奉后，揭晓真实物件及裂隙能力。` : view.summary,
+    description: view.inert ? `${view.summary} 可留存或丢弃，不能携入裂隙。` : unknown ? `供奉：${view.offeringSummary} 完成供奉后，揭晓真实物件及裂隙能力。` : view.inert ? view.summary + ' 可在临行整备中挂到提灯上，原件留在库中。' : view.summary,
     explanations: [{ label: unknown ? '供奉说明' : '物件说明', text: view.description }],
     stats: [
       ...(view.inert ? [] : [{ label: unknown ? '结构保持性' : '品质', value: qualityName }]),
@@ -166,8 +166,8 @@ function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
     discoveries: options.mode === 'catalog' ? projectDiscoveredCatalogItems(inventoryStore.getDiscoveredCatalogIds()).map(view => ({
       id: `discovery:${view.definitionId}`, kind: 'contaminant' as const, discovery: true, name: view.name,
       weight: 0, location: 'stash' as const, description: view.summary,
-      stageLabel: view.inert ? '无裂隙能力' : view.slot === 'passive' ? '整趟被动' : '主动',
-      icon: catalogIconUrl({ kind: 'item', definitionId: view.iconId }), canEquip: false, canOffer: false,
+      stageLabel: view.inert ? '提灯挂饰' : view.slot === 'passive' ? '整趟被动' : '主动',
+      icon: outfitIcon(view.definitionId), canEquip: false, canOffer: false,
     })) : undefined,
     items: inventoryStore.getItems().filter(item => options.mode === 'rift'
       ? (item.location.kind === 'carried' && !carriedOut.has(item.id) && !inventoryStore.isEquipped(item.id)) || nearby.has(item.id)

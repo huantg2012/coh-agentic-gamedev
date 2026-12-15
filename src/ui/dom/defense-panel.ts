@@ -12,6 +12,7 @@ import { gameState } from '@/managers/game-state';
 import { inventoryStore } from '@/systems/inventory-store';
 import { getEquipmentLifecycle, type InventoryItem } from '@/types/inventory-types';
 import { WEAPON_DATA } from '@/generated/weapon-data';
+import { outfitIcon } from '@/systems/outfit/catalog';
 import { itemIconUrl } from '@/ui/contaminant-presentation';
 import { projectItemForPlayer } from '@/systems/contaminant-catalog';
 import { GAME_CONSTANTS } from '@/config/constants';
@@ -47,16 +48,16 @@ const escape = (value: string): string => value.replace(/[&<>"]/g, c => ({'&':'&
 function offeringMeta(item: InventoryItem) {
   if (item.kind === 'apparel') {
     const def = APPAREL_DATA[item.apparel.definitionId]!;
-    return { name: def.name, rank: def.rank, badge: rankName[def.rank]!, color: '#8cc4b7', threshold: def.offeringCharges, icon: `/outfit/icons/${def.id}.webp`, summary: slotName[def.slot] };
+    return { name: def.name, rank: def.rank, badge: rankName[def.rank]!, color: '#8cc4b7', threshold: def.offeringCharges, icon: outfitIcon(def.id), summary: slotName[def.slot] };
   }
   if (item.kind === 'weapon') {
     const def = WEAPON_DATA[item.weapon.definitionId]!;
-    return { name: def.name, rank: def.qualityRank, badge: def.qualityName, color: '#a3b3a0', threshold: def.offeringCharges, icon: `/assets/weapons/crowbars/${def.id}-icon.png`, summary: '承受冲击' };
+    return { name: def.name, rank: def.qualityRank, badge: def.qualityName, color: '#a3b3a0', threshold: def.offeringCharges, icon: outfitIcon(def.id), summary: '承受冲击' };
   }
   const c = item.contaminant, view = projectItemForPlayer(c);
   return { name: view.name, rank: getContaminantQualityRank(c), badge: supportsContaminantQuality(c.type) ? getContaminantQualityName(c) : getRarityStars(c.rarity), color: supportsContaminantQuality(c.type) ? '#a3b3a0' : RARITY_COLORS[c.rarity], threshold: GAME_CONSTANTS.TIDE.TRANSFORM_THRESHOLD, icon: itemIconUrl(c), summary: view.offeringSummary };
 }
-function offeringIcon(item: InventoryItem, size = 24): string { return `<img src="${escape(offeringMeta(item).icon)}" alt="" width="${size}" height="${size}" style="object-fit:contain;image-rendering:pixelated;flex:none;vertical-align:middle">`; }
+function offeringIcon(item: InventoryItem, size = 24): string { return `<img src="${escape(offeringMeta(item).icon)}" alt="" width="${size}" height="${size}" style="object-fit:contain;image-rendering:auto;flex:none;vertical-align:middle">`; }
 function changeSlot(id: string | null, slot: number): void {
   const result = inventoryStore.slotOffering(id, slot);
   actionError = result.ok ? '' : result.error === 'storage-failed' ? '未能保存，物件位置未改变。请重试。' : '物件或槽位已变化，请重新选择。';
