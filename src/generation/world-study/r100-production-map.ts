@@ -208,6 +208,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
     const point=candidate.geometry.terrain.spawnPoint;
     const definition={...candidate.layout.definition,spawn_x:point.x,spawn_y:point.y,exit_x:extraction.point.x,exit_y:extraction.point.y};
     const master=createMasterWorld(definition,seed,{grade:recipe.gradeDefinition,profile:recipe.profile,spatialDeployment:input.deployment,
+      projectionOnly:recipe.crystalView==='first-person-v2',
       ...(recipe.package.algorithmRevision>=13?{surfacePixelBudget:recipe.surfacePixelBudget!,geometrySeed}:{}),
       ...(recipe.enemyDeployment?{enemyDeployment:recipe.enemyDeployment}:{})});
     if(master.layout.spawnPoint.x!==point.x||master.layout.spawnPoint.y!==point.y||master.layout.extractionPoint.position.x!==extraction.point.x||master.layout.extractionPoint.position.y!==extraction.point.y)

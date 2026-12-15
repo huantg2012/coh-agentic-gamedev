@@ -9,7 +9,9 @@ export interface NativeVolumeRasterConfig {
    * enlarged DEV reference frames may opt in, with an absolute 8M ceiling. */
   maxPixels?: number;
 }
-export interface NativeVolumeRaster {
+/** Shared projection for contact, optical queries and visible emitter ownership.
+ * First-person worlds shade their 3D surfaces directly in the renderer. */
+export interface NativeVolumeProjection {
   readonly config: Readonly<NativeVolumeRasterConfig>;
   readonly width: number; readonly height: number; readonly pixelSize: number;
   readonly cellSize: number; readonly columns: number; readonly rows: number;
@@ -22,13 +24,21 @@ export interface NativeVolumeRaster {
   readonly region: Uint8Array;
   readonly family: Uint8Array;
   readonly heightField: Float32Array;
-  readonly normals: Float32Array;
-  readonly uv: Float32Array;
   /** One bit per winning shoreline pixel. Kept separate from material/region
    * IDs so physics, construction events and all existing fields stay exact. */
   readonly groundEdgePixels?: Uint32Array;
   readonly occupiedPixels: Uint32Array;
+}
+/** Additional channels consumed only by the orthographic surface baker. */
+export interface NativeVolumeRaster extends NativeVolumeProjection {
+  readonly normals: Float32Array;
+  readonly uv: Float32Array;
   readonly ambientOcclusion: Float32Array;
+}
+export function requireSurfaceRaster(raster: NativeVolumeProjection): NativeVolumeRaster {
+  if (!('normals' in raster && 'uv' in raster && 'ambientOcclusion' in raster))
+    throw new Error('First-person projection cannot be baked as a 2D surface');
+  return raster as NativeVolumeRaster;
 }
 export type NativeVolumeColor = readonly [number, number, number];
 /** RGB colours are bytes. Dynamic light colour below is RGB in [0, 1]. */
@@ -70,7 +80,9 @@ interface SurfaceShadowCache {
 
 /** Static preparation only: barycentric, highest-Z opaque surface. Source UV,
  * normal, object and material IDs survive the bake for moving-light response. */
-export function compileNativeVolumeRaster(meshes: readonly NativeVolumeMesh[], config: Readonly<NativeVolumeRasterConfig>): NativeVolumeRaster {
+export function compileNativeVolumeRaster(meshes: readonly NativeVolumeMesh[], config: Readonly<NativeVolumeRasterConfig>): NativeVolumeRaster;
+export function compileNativeVolumeRaster(meshes: readonly NativeVolumeMesh[], config: Readonly<NativeVolumeRasterConfig>, projectionOnly: boolean): NativeVolumeProjection;
+export function compileNativeVolumeRaster(meshes: readonly NativeVolumeMesh[], config: Readonly<NativeVolumeRasterConfig>, projectionOnly = false): NativeVolumeProjection {
   const pixelSize = config.pixelSize ?? 1, cellSize = config.supportCellSize ?? 8;
   if (![config.x, config.y, config.width, config.height, pixelSize, cellSize, config.opticalHeight].every(Number.isFinite)
     || config.width <= 0 || config.height <= 0 || pixelSize < 1 || cellSize < pixelSize
@@ -81,7 +93,10 @@ export function compileNativeVolumeRaster(meshes: readonly NativeVolumeMesh[], c
   if (width * height > maxPixels) throw new Error(config.maxPixels === undefined ? 'Native volume raster exceeds its bounded 4M pixel allocation' : 'Native volume raster exceeds its explicit pixel allocation');
   const size = width * height, columns = Math.ceil(config.width / cellSize), rows = Math.ceil(config.height / cellSize);
   const matter = new Uint8Array(size), objectId = new Int32Array(size), material = new Uint8Array(size), family = new Uint8Array(size), region = new Uint8Array(size);
-  const heightField = new Float32Array(size), normals = new Float32Array(size * 3), uv = new Float32Array(size * 2);
+  const heightField = new Float32Array(size);
+  const shading = projectionOnly ? null : {
+    normals: new Float32Array(size * 3), uv: new Float32Array(size * 2), ambientOcclusion: new Float32Array(size),
+  };
   const groundEdgePixels = meshes.some(mesh => mesh.groundEdgeStart !== undefined)
     ? new Uint32Array(Math.ceil(size / 32)) : undefined;
   heightField.fill(-Infinity);
@@ -119,6 +134,8 @@ export function compileNativeVolumeRaster(meshes: readonly NativeVolumeMesh[], c
           }
           region[index] = mesh.regions[f]!;
           family[index] = FAMILY_ID[mesh.spec.family]; heightField[index] = z;
+          if (!shading) continue;
+          const { normals, uv } = shading;
           let nx = n[a]! * wa + n[b]! * wb + n[c]! * wc;
           let ny = n[a + 1]! * wa + n[b + 1]! * wb + n[c + 1]! * wc;
           let nz = n[a + 2]! * wa + n[b + 2]! * wb + n[c + 2]! * wc;
@@ -134,7 +151,7 @@ export function compileNativeVolumeRaster(meshes: readonly NativeVolumeMesh[], c
     }
   }
   const occupancy = new Uint8Array(columns * rows), optical = new Uint8Array(columns * rows), cellHeight = new Float32Array(columns * rows);
-  const occupied: number[] = [], ambientOcclusion = new Float32Array(size);
+  const occupied: number[] = [];
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const i = y * width + x;
     if (!matter[i]) continue;
@@ -142,6 +159,7 @@ export function compileNativeVolumeRaster(meshes: readonly NativeVolumeMesh[], c
     const cell = Math.floor((y + .5) * pixelSize / cellSize) * columns + Math.floor((x + .5) * pixelSize / cellSize);
     occupancy[cell] = 1; cellHeight[cell] = Math.max(cellHeight[cell]!, heightField[i]!);
     if (heightField[i]! >= config.opticalHeight) optical[cell] = 1;
+    if (!shading) continue;
     let occlusion = 0;
     // Near-field horizon sampled once from the same opaque height field.
     for (let direction = 0; direction < 8; direction++) {
@@ -155,26 +173,26 @@ export function compileNativeVolumeRaster(meshes: readonly NativeVolumeMesh[], c
       }
       occlusion += horizon / (Math.PI * .5);
     }
-    ambientOcclusion[i] = 1 - Math.min(.67, occlusion / 8 * .9);
+    shading.ambientOcclusion[i] = 1 - Math.min(.67, occlusion / 8 * .9);
   }
   return { config: Object.freeze({ ...config }), width, height, pixelSize, cellSize, columns, rows,
-    occupancy, optical, cellHeight, matter, objectId, material, region, family, heightField, normals, uv,
-    occupiedPixels: new Uint32Array(occupied), ambientOcclusion, ...(groundEdgePixels ? { groundEdgePixels } : {}) };
+    occupancy, optical, cellHeight, matter, objectId, material, region, family, heightField, ...shading,
+    occupiedPixels: new Uint32Array(occupied), ...(groundEdgePixels ? { groundEdgePixels } : {}) };
 }
 
 /** No matter is represented by -Infinity, never by a black-emitting material. */
-export function nativeVolumeHeightAt(raster: NativeVolumeRaster, x: number, y: number): number {
+export function nativeVolumeHeightAt(raster: NativeVolumeProjection, x: number, y: number): number {
   const px = Math.floor((x - raster.config.x) / raster.pixelSize), py = Math.floor((y - raster.config.y) / raster.pixelSize);
   return px < 0 || py < 0 || px >= raster.width || py >= raster.height ? -Infinity : raster.heightField[py * raster.width + px]!;
 }
 
-export function nativeVolumeOccludesAt(raster: NativeVolumeRaster, x: number, y: number, z: number): boolean {
+export function nativeVolumeOccludesAt(raster: NativeVolumeProjection, x: number, y: number, z: number): boolean {
   return nativeVolumeHeightAt(raster, x, y) > z + .5;
 }
 
 /** A bounded opaque height-field ray. This is not an undercut/cave tracer: the
  * I02 contract disallows walking under these solid projected envelopes. */
-export function nativeVolumeLightVisibility(raster: NativeVolumeRaster, x: number, y: number, z: number, light: Readonly<NativeVolumeLight>): number {
+export function nativeVolumeLightVisibility(raster: NativeVolumeProjection, x: number, y: number, z: number, light: Readonly<NativeVolumeLight>): number {
   const dx = light.x - x, dy = light.y - y, dz = light.z - z;
   const distance = Math.sqrt(dx * dx + dy * dy);
   const steps = Math.min(48, Math.max(2, Math.ceil(distance / 4)));

@@ -11,7 +11,7 @@ import { measureOutline } from '@/generation/outline-mask';
 import type { GeneratedRiftLayout } from '@/generation/types';
 import { type NativeVolumeMesh, type NativeVolumeSpec, type NativeVolumeFamily } from '@/generation/world-study/native-volume-geometry';
 import { compileNativeTerrain } from './native-terrain';
-import { compileNativeVolumeRaster } from '@/generation/world-study/native-volume-raster';
+import { compileNativeVolumeRaster, type NativeVolumeProjection } from '@/generation/world-study/native-volume-raster';
 import { worldProfileById } from '@/generation/world-study/profiles';
 import type { WorldSample } from '@/generation/world-study/types';
 import { TileType, type Vector2 } from '@/types/game-types';
@@ -56,7 +56,7 @@ export interface MasterWorld {
   readonly packageHash?: string;
   readonly definition: MasterDefinition;
   readonly meshes: readonly NativeVolumeMesh[];
-  readonly raster: ReturnType<typeof compileNativeVolumeRaster>;
+  readonly raster: NativeVolumeProjection;
   readonly sample: WorldSample;
   readonly layout: GeneratedRiftLayout;
   readonly hostTileMap: TileMapData;
@@ -72,12 +72,12 @@ export interface MasterWorld {
 }
 const TILE = 32, SUPPORT = 8, HALF_BODY = GAME_CONSTANTS.PLAYER.BODY_SIZE / 2;
 
-export function createMasterWorld(definition: MasterDefinition, seed: number, frozen?: { readonly grade: PollutionGradeDefinition; readonly profile: WorldProfile; readonly spatialDeployment?: R100SpatialDeploymentPolicy; readonly surfacePixelBudget?: 8388608; readonly geometrySeed?: number; readonly enemyDeployment?: NativeEnemyDeployment }): MasterWorld {
+export function createMasterWorld(definition: MasterDefinition, seed: number, frozen?: { readonly grade: PollutionGradeDefinition; readonly profile: WorldProfile; readonly projectionOnly?: boolean; readonly spatialDeployment?: R100SpatialDeploymentPolicy; readonly surfacePixelBudget?: 8388608; readonly geometrySeed?: number; readonly enemyDeployment?: NativeEnemyDeployment }): MasterWorld {
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('种子必须是 0–4294967295 的整数');
   if (frozen?.spatialDeployment) validateR100SpatialDeploymentPolicy(frozen.spatialDeployment);
   const { width, height, cols, rows, land, walls, flowAngle, deposition, matter, erosion, roles, meshes,
     tileMap, grid, reachable, start, reachableBodySeats, spawnPoint, exitPoint, searchPoint, enemyPoint, matterAt } = compileNativeTerrain(definition, frozen?.geometrySeed ?? seed);
-  const raster = compileNativeVolumeRaster(meshes, { x:0, y:0, width, height, pixelSize:1, supportCellSize:SUPPORT, opticalHeight:24, ...(frozen?.surfacePixelBudget ? {maxPixels:frozen.surfacePixelBudget} : {}) });
+  const raster = compileNativeVolumeRaster(meshes, { x:0, y:0, width, height, pixelSize:1, supportCellSize:SUPPORT, opticalHeight:24, ...(frozen?.surfacePixelBudget ? {maxPixels:frozen.surfacePixelBudget} : {}) }, frozen?.projectionOnly === true);
   const roleAt = (x:number,y:number): MasterPhysicalRole | null => {
     if (!matterAt(x,y)) return null;
     return roles.get(raster.objectId[Math.floor(y) * raster.width + Math.floor(x)]!) ?? null;

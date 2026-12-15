@@ -19,7 +19,9 @@ import { createR100ProductionMap } from '@/generation/world-study/r100-productio
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { createNativeAutoPlan } from '@/generation/world-study/native-auto-layout';
-import { createNativeAutoTraversalTemplate } from '@/generation/world-study/native-auto-traversal';
+import { compileNativeVolumeRaster } from '@/generation/world-study/native-volume-raster';
+import { selectMasterSourceCells } from '@/systems/r100-world/source-cells';
+import { createNativeAutoConnectivity, createNativeAutoTraversalTemplate } from '@/generation/world-study/native-auto-traversal';
 import { nativePrimitive } from '@/generation/world-study/native-spatial-geometry';
 import { growForest, mineralVein } from '@/systems/crystal/forest';
 import { keeperEyeHeight } from '@/systems/crystal/equipment';
@@ -53,6 +55,21 @@ function checkSweeps() {
   for (const set of [polygons.slice(0, 2), polygons, [...polygons].reverse()]) {
     const full = createNativeAutoTraversalTemplate(set);
     const local = createNativeAutoTraversalTemplate(set, 'per-primitive');
+    // A translated patch must produce the same full graph as probing all cells,
+    // including half-cell ties and obstacles clipped by a world boundary.
+    const stride = 60, points = Array.from({ length: stride ** 2 }, (_, i) => ({ gx: i % stride, gy: Math.floor(i / stride) }));
+    const lookup = Int32Array.from(points, (_, i) => i);
+    const connected = createNativeAutoConnectivity(points, { x: 244, y: 244 });
+    for (const site of [{ x: 4, y: 4 }, { x: 232, y: 168 }, { x: 376, y: 348 }, { x: 479, y: 407 }]) {
+      const allowed = new Uint8Array(points.length).fill(1), edges = new Uint8Array(points.length).fill(255);
+      const area = local.place(site, lookup, stride, allowed, edges);
+      for (let i = 0; i < points.length; i++) {
+        const { gx, gy } = points[i]!, x = gx * 8 + 4 - site.x, y = gy * 8 + 4 - site.y;
+        assert.equal(allowed[i], Number(full.supported(x, y)));
+        if (allowed[i]) assert.equal(edges[i], full.links(x, y));
+      }
+      assert.equal(connected(allowed, edges, area), connected(allowed, edges));
+    }
     for (let y = -196; y <= 156; y += 8) {
       for (let x = -196; x <= 228; x += 8) {
         assert.equal(local.supported(x, y), full.supported(x, y), `support at ${x},${y}`);
@@ -561,6 +578,31 @@ function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily =
   assert(manifest.targets.length);
   const forest = new Scene();
   const world = hydrateR100MasterWorld(native, layout);
+  assert(!('normals' in native.raster || 'uv' in native.raster || 'ambientOcclusion' in native.raster));
+  if (beforeFamily) {
+    const { normals, uv, ambientOcclusion, ...projection } = compileNativeVolumeRaster(world.meshes, world.raster.config);
+    assert.deepEqual(world.raster, projection);
+    const sources = world.meshes.flatMap((mesh, meshIndex) => {
+      const joint = mesh.joints[Math.floor(mesh.joints.length * .55)] ?? mesh.spec;
+      let cell = -1, distance = Infinity;
+      for (const id of projection.occupiedPixels) {
+        if (projection.objectId[id] !== mesh.spec.id || projection.material[id] !== 3) continue;
+        const d = (id % projection.width - joint.x) ** 2 + (Math.floor(id / projection.width) - joint.y) ** 2;
+        if (d < distance) { distance = d; cell = id; }
+      }
+      return cell >= 0 && world.matterAt(cell % projection.width, Math.floor(cell / projection.width)) ? [{ cell, meshIndex }] : [];
+    });
+    assert.deepEqual(selectMasterSourceCells(world), sources);
+  }
+  const { cols, rows } = layout.tileMap;
+  const seats = [];
+  for (let y = 4; y < rows * 8; y += 48) for (let x = 4; x < cols * 8; x += 48) {
+    if (collision.supports({ x, y }, 10, 10)) seats.push({ x, y });
+  }
+  for (let i = 0; i < seats.length; i++) {
+    const a = seats[i]!, b = seats[(i * 43 + 19) % seats.length]!;
+    assert.equal(collision.canJoinSupported(a, b), collision.displacementFraction(a, 10, 10, b.x - a.x, b.y - a.y) >= 1 - 1e-9);
+  }
   const field = growForest(forest, world);
   verifyScenery(world, forest, field);
   verifyCurrents(forest, field);

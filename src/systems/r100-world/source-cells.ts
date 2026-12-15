@@ -5,15 +5,24 @@ const cache=new WeakMap<MasterWorld['raster'],{readonly tileMap:MasterWorld['lay
 export function selectMasterSourceCells(world:MasterWorld):readonly MasterSourceCell[]{
  const old=cache.get(world.raster);if(old?.tileMap===world.layout.tileMap)return old.cells;
  const r=world.raster,cells:MasterSourceCell[]=[];
+ // The raster already identifies the winning mesh at each pixel. Scan it once,
+ // preserving ascending pixel order on ties and mesh order in the result.
+ const owners=new Map<number,number>();
+ const joints=world.meshes.map((mesh,i)=>{
+  owners.set(mesh.spec.id,i);
+  return mesh.joints[Math.floor(mesh.joints.length*.55)]??mesh.spec;
+ });
+ const nearest=new Int32Array(joints.length).fill(-1);
+ const distance=new Float64Array(joints.length).fill(Infinity);
+ for(const cell of r.occupiedPixels){
+  if(r.material[cell]!==3)continue;
+  const i=owners.get(r.objectId[cell]!);
+  if(i===undefined)continue;
+  const joint=joints[i]!,x=cell%r.width,y=Math.floor(cell/r.width),d=(x-joint.x)**2+(y-joint.y)**2;
+  if(d<distance[i]!){nearest[i]=cell;distance[i]=d;}
+ }
  for(let meshIndex=0;meshIndex<world.meshes.length;meshIndex++){
-  const mesh=world.meshes[meshIndex]!;
-  const joint=mesh.joints[Math.floor(mesh.joints.length*.55)]??{x:mesh.spec.x,y:mesh.spec.y,z:mesh.spec.height*.3};
-  let index=-1,distance=Infinity;
-  for(const cell of r.occupiedPixels){
-   if(r.objectId[cell]!==mesh.spec.id||r.material[cell]!==3)continue;
-   const x=cell%r.width,y=Math.floor(cell/r.width),d=(x-joint.x)**2+(y-joint.y)**2;
-   if(d<distance){index=cell;distance=d;}
-  }
+  const index=nearest[meshIndex]!;
   if(index<0)continue;
   if(!world.matterAt(index%r.width,Math.floor(index/r.width)))continue;
   cells.push(Object.freeze({cell:index,meshIndex}));

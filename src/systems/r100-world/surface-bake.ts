@@ -11,7 +11,7 @@ import { bakeMasterWorldSurface as bakeRevision3Surface } from '@/generation/leg
 import { mapWorldPigment, paintedToneRange, sampleWorldAppearance, type WorldAppearanceField, type PaintedToneRange } from '@/generation/world-study/world-material-pigment';
 import type { PaintedSurface } from './painted-material';
 import type { MasterGroundSurface } from '@/generation/world-study/master-ground-field';
-import { NativeVolumeLighting, type NativeVolumeMaterialSet } from '@/generation/world-study/native-volume-raster';
+import { NativeVolumeLighting, requireSurfaceRaster, type NativeVolumeMaterialSet } from '@/generation/world-study/native-volume-raster';
 import type { MasterWorld } from '@/generation/world-study/r100-master-world';
 import type { MasterSurfaceWorld } from './surface-world';
 import type { PaintedMaterial } from './painted-material';
@@ -40,7 +40,7 @@ export function masterVolumePalette(world:MasterSurfaceWorld):NativeVolumeMateri
  };
 }
 export function bakeMasterSurface(world:MasterSurfaceWorld,ground:MasterGroundSurface,volume:NativeVolumeLighting,painting?:PaintedMaterial):MasterSurfaceBake {
- const r=world.raster,w=r.width,h=r.height,size=w*h;
+ const r=requireSurfaceRaster(world.raster),w=r.width,h=r.height,size=w*h;
   const fields=buildMasterSurfaceFields(world),ramp=deriveFragmentContamRamp('frag-outdoor');
   const diagnostics={structuralEmissionPixels:fields.infection.reduce((n,v)=>n+(v>.15?1:0),0),erosionEdgePixels:fields.erosion.reduce((n,v)=>n+(v>.1?1:0),0),blockingSurfaceMaterial:painting?.solid?'dedicated compact skin/fracture atlas and finish; geometric face normals':'object-local UV; no perimeter brightening',greenOwnership:'actual fractured object or authored light-eaten edge; never the whole floor'};
   const albedo=new Uint8Array(size*4),normal=new Uint8Array(size*4),response=new Uint8Array(size*4),emission=new Uint8Array(size*4);
@@ -207,5 +207,5 @@ export function bakeMasterWorldSurface(world:MasterWorld,painting?:PaintedMateri
  if(world.algorithmRevision===9)return bakeRevision9Surface(world,painting);
  if(world.algorithmRevision===10)return bakeRevision10Surface(world,painting);
  if(world.algorithmRevision===11)return bakeRevision11Surface(world,painting);
- return bakeMasterSurface(world,paintMasterGround(world),new NativeVolumeLighting(world.raster,masterVolumePalette(world),{seed:world.sample.seed,axis:world.definition.axis}),painting);
+ return bakeMasterSurface(world,paintMasterGround(world),new NativeVolumeLighting(requireSurfaceRaster(world.raster),masterVolumePalette(world),{seed:world.sample.seed,axis:world.definition.axis}),painting);
 }
