@@ -1,6 +1,8 @@
 import { GAME_CONSTANTS } from '@/config/constants';
 import { ease } from '../motion/phrasing';
 import { playerResponse, swingView } from './hand-motion';
+import { FieldPowers } from '../outfit/field-powers';
+import { FieldLens } from '../outfit/field-lens';
 import { Haze } from './haze';
 import * as T from 'three';
 import type { ModelBank } from './models';
@@ -42,6 +44,8 @@ export class CrystalRuntime implements RiftDevRuntime {
   private bodyShadow?: ReturnType<typeof keeperShadow>;
   private actors;
   private layout;
+  private powers: FieldPowers;
+  private lens: FieldLens;
   private glass = document.createElement('div');
   private affliction;
   private reticleLayer = document.createElement('div');
@@ -101,6 +105,8 @@ export class CrystalRuntime implements RiftDevRuntime {
       } catch (error) {
         console.warn('守灯人投影未能绑定，保留第一人称双臂', error);
       }
+      this.powers = new FieldPowers(scene, context.visibilityAt);
+      this.lens = new FieldLens(this.hands.scene);
       this.haze = new Haze(renderer, this.camera, this.hands);
       this.actors = new Actors(
         context,
@@ -219,6 +225,8 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.actors.update(frame, t);
     this.affliction.update(this.context.crystal!.hosts.getCrystalExposure());
     this.layout(frame, t, this.context.visibilityAt);
+    this.powers.update(frame);
+    this.lens.update(frame, pressure(), this.reduceMotion.matches);
     this.hands.update(frame, step, walking);
     this.bodyShadow?.update(frame);
     this.hint.hidden = this.time > 15000 || controls.locked;
@@ -266,6 +274,8 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.bodyShadow?.dispose();
     this.hands?.disposeKit();
     this.layout?.dispose();
+    this.powers?.dispose();
+    this.lens?.dispose();
     const materials = new Set<T.Material>(),
       geometry = new Set<T.BufferGeometry>();
     for (const scene of [this.scene, this.hands?.scene])

@@ -1,5 +1,6 @@
 /** Versioned item effects. Inventory owns charges; this owns only committed effect lifetimes. */
 import type Phaser from 'phaser';
+import type { FieldPower } from './tool-presentation';
 import type { Vector2 } from '@/types/game-types';
 import type { EnemyView } from '@/types/ai-types';
 import type { HostToolTarget } from '@/systems/contamination-host-system';
@@ -166,6 +167,26 @@ export class CatalogAbilityRuntime {
   getResistanceBonus(): number {
     return this.effects.find(effect => effect.resolvedParams.familyId === 'resistance')?.resolvedParams.paramValue ?? 0;
   }
+  projectField(out: FieldPower[]) {
+    let index = 0;
+    for (const e of this.effects) {
+      const p = e.resolvedParams;
+      if (e.remainingTime <= 0) continue;
+      let effect = out[index];
+      if (!effect || effect.id !== e.effectId || effect.model !== e.definitionId) {
+        effect = out[index] = { id: e.effectId, family: p.familyId, model: e.definitionId,
+          point: e.position, line: e.line, radius: p.rangePx,
+          durationMs: p.durationMs, remainingMs: e.remainingTime, pulseMs: e.pulseElapsedMs };
+      }
+      effect.point = e.position;
+      effect.line = e.line;
+      effect.remainingMs = e.remainingTime;
+      effect.pulseMs = e.pulseElapsedMs;
+      index++;
+    }
+    out.length = index;
+  }
+
   getActiveEffects(): readonly { definitionId: string; familyId: CatalogAbilityFamily; remainingMs: number; durationMs: number; resistanceBonus?: number }[] {
     return this.effects.map(effect => ({ definitionId: effect.definitionId, familyId: effect.resolvedParams.familyId,
       remainingMs: effect.remainingTime, durationMs: effect.resolvedParams.durationMs,

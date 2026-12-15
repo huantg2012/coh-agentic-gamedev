@@ -967,7 +967,7 @@ export class RiftScene extends Phaser.Scene {
       const makeSlot = (slotId: string, itemId: string | null | undefined, label: string, isPassive = false): RiftEquipmentSlot => {
         const item = itemId ? inventoryStore.getItem(itemId) : undefined;
         const view = item ? projectInventoryItem(item, 'prepare') : undefined;
-        return { slotId, itemId: view?.id, label, name: view?.name ?? '未装配', icon: view?.icon, usesRemaining: view?.usesRemaining, maxDurability: view?.maxDurability, isPassive };
+        return { slotId, itemId: view?.id, label, name: view?.name ?? '未装配', icon: view?.icon, usesRemaining: view?.usesRemaining, maxDurability: view?.maxDurability, isPassive, perTrip: isPassive && view?.useUnit === '趟' };
       };
       const passive = contaminantSystem.getSortiePassiveSlotIndex();
       this.hud.setEquipment([makeSlot('weapon', equipment.weaponId, '武器'), ...Array.from({ length: contaminantSystem.getSortieSlotCount() }, (_, index) => makeSlot(String(index), equipment.toolIds[index], index === passive ? '被动' : GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS[index] ?? '?', index === passive))]);
@@ -2868,7 +2868,7 @@ export class RiftScene extends Phaser.Scene {
     const stroke = this.crystal && kind !== 'player-hit' ? this.combat.getResolvingStroke() : undefined;
     const impact = stroke && strokeImpact(stroke, dx, dy, this.crystal!.pitch);
     frame.events.push({ sequence: ++this.devEventSequence, elapsedMs: this.devElapsedMs, kind, id, source, amount,
-      ...(impact && { impact }),
+      ...(impact && { impact, contactModel: frame.player.weaponDefinitionId ?? undefined }),
       position: { x: position.x, y: position.y }, direction: { x: dx / length, y: dy / length } });
     if (frame.events.length > 32) frame.events.shift();
   }

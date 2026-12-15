@@ -24,6 +24,7 @@ import { crossesToolLine, selectNearestVisibleTarget, type ToolLine, type ToolRe
 import { EnemyControlState, type EnemyControlEffect } from '@/systems/enemy-control-state';
 import type { EnemyView } from '@/types/ai-types';
 import type { HostToolTarget } from '@/systems/contamination-host-system';
+import { publicRelicId } from './outfit/catalog';
 import { createToolPresentationFrame, type ToolPresentationView } from '@/systems/tool-presentation';
 import { inventoryStore } from '@/systems/inventory-store';
 import { copyRuntimeVector, runtimeInteger, runtimeNumber, runtimeRecord, runtimeStrings, runtimeVector } from '@/systems/ai/runtime-validation';
@@ -631,6 +632,7 @@ export class ToolSystem {
       const item = id ? inventoryStore.getItem(id) : undefined;
       return item?.kind === 'contaminant' ? item.contaminant : null;
     });
+    this.presentation.uses.length = this.presentation.powers.length = 0;
     this.elapsedMs = value.elapsedMs; this.controlSerial = value.controlSerial; this.presentationSerial = value.presentationSerial;
     this.controlIds = new WeakMap(); this.presentationIds = new WeakMap();
     this.lastUseFailure = value.lastUseFailure;
@@ -803,6 +805,7 @@ export class ToolSystem {
     this.isTargetAlive = options?.isTargetAlive;
     this.isTargetVisible = options?.isTargetVisible;
     this.hasTargetLineOfSight = options?.hasTargetLineOfSight;
+    this.presentation.uses.length = this.presentation.powers.length = 0;
     this.elapsedMs = 0;
     this.presentationIds = new WeakMap();
     this.presentationSerial = 0;
@@ -935,6 +938,8 @@ export class ToolSystem {
   getPresentationState(): ToolPresentationView {
     const out = this.presentation;
     out.elapsedMs = this.elapsedMs;
+    this.catalogAbilities?.projectField(out.powers);
+    while (out.uses.length && this.elapsedMs - out.uses[0]!.timeMs >= 1000) out.uses.shift();
     for (let i = 0; i < this.loadout.length; i++) out.loadoutTypes[i] = this.loadout[i]?.type ?? null;
     out.loadoutTypes.length = this.loadout.length;
     out.siphonRemainingMs = this.siphonEffectRemainingMs;
@@ -1040,6 +1045,10 @@ export class ToolSystem {
     if (!contaminant || contaminant.stage !== 'tool' || contaminant.usesRemaining <= 0) return false;
     const result = contaminantSystem.tryConsumeTool(contaminant.id, actionId);
     if (!result.ok) { this.lastUseFailure = result.error === 'storage-failed' ? '未能保存，本次未施放，未消耗次数。' : '物品状态已改变，本次未施放。'; return false; }
+    // This final-use cue also covers legacy passive triggers. Never start it
+    // on a keydown or a rejected target, and never persist a visual replay.
+    this.presentation.uses.push({ slot: slotIndex, model: publicRelicId(contaminant), timeMs: this.elapsedMs });
+    if (this.presentation.uses.length > 8) this.presentation.uses.shift();
     if (result.value.broken) this.loadout[slotIndex] = null;
     return true;
   }

@@ -128,7 +128,7 @@ export interface ToolSlotInfo {
 
 /** A sortie-duration status effect line (IA S10 "生效中状态"). */
 export interface RiftEquipmentSlot {
-  slotId: string; itemId?: string; label: string; name: string; icon?: string; usesRemaining?: number; maxDurability?: number; isPassive?: boolean;
+  slotId: string; itemId?: string; label: string; name: string; icon?: string; usesRemaining?: number; maxDurability?: number; isPassive?: boolean; perTrip?: boolean;
 }
 
 export interface ActiveEffectInfo {
@@ -311,8 +311,8 @@ export class RiftHud {
       const icon = document.createElement('img'); if (slot.icon) icon.src = slot.icon; else icon.style.visibility = 'hidden'; icon.alt = '';
       const key = document.createElement('span'); key.className = 'rift-equipment-key'; key.textContent = slot.label;
       const name = document.createElement('span'); name.className = 'rift-equipment-name'; name.textContent = slot.name;
-      const uses = document.createElement('span'); uses.className = 'rift-equipment-uses'; uses.textContent = slot.usesRemaining === undefined ? '—' : slot.maxDurability !== undefined ? `${slot.usesRemaining}/${slot.maxDurability}` : String(slot.usesRemaining);
-      row.append(icon, key, name, uses); row.setAttribute('aria-label', `${slot.label} ${slot.name}${slot.usesRemaining === undefined ? '' : slot.maxDurability !== undefined ? `，耐久度 ${slot.usesRemaining} / ${slot.maxDurability}` : `，剩余 ${slot.usesRemaining} 次`}`); this.toolSlotEl.append(row);
+      const uses = document.createElement('span'); uses.className = 'rift-equipment-uses'; uses.textContent = slot.perTrip ? '本趟' : slot.usesRemaining === undefined ? '—' : slot.maxDurability !== undefined ? `${slot.usesRemaining}/${slot.maxDurability}` : String(slot.usesRemaining);
+      row.append(icon, key, name, uses); row.setAttribute('aria-label', `${slot.label} ${slot.name}${slot.perTrip ? '，本趟生效' : slot.usesRemaining === undefined ? '' : slot.maxDurability !== undefined ? `，耐久度 ${slot.usesRemaining} / ${slot.maxDurability}` : `，剩余 ${slot.usesRemaining} 次`}`); this.toolSlotEl.append(row);
     }
   }
 

@@ -1,3 +1,4 @@
+import { WEAPON_DATA } from '@/generated/weapon-data';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 
 // The 0.58-unit walk/breath excursion stays inside the hollow's eye strip.
@@ -66,24 +67,28 @@ export function scatterContact(
   const x = event.position.x - event.direction.x * inset;
   const z = event.position.y - event.direction.y * inset;
   const turn = Math.atan2(push.x, push.y);
-  for (let i = 0; i < 18; i++) {
+  const gear = event.contactModel ? WEAPON_DATA[event.contactModel] : undefined;
+  const quality = gear?.qualityRank ?? 1;
+  const light = gear?.variant === 'light', mineral = gear?.variant === 'resistant';
+  const palette = light ? [0x90ddfa, 0xf2f3cb, 0x8ebccf] : mineral ? [0x62d5c3, 0xe6edbd, 0x3faba5] : [0xff934b, 0xffdb99, 0xa9fff1];
+  for (let i = 0; i < 16 + quality * 2; i++) {
     const carry = i < 7;
     const t = age / (carry ? 0.22 : 0.41);
-    const speed = (carry ? 33 : 9) + random() * 20;
-    const angle = turn + (random() - 0.5) * (carry ? 0.86 : 5.5);
+    const speed = (carry ? light ? 49 : mineral ? 24 : 33 : 9) + random() * 20;
+    const angle = turn + (random() - 0.5) * (carry ? light ? .47 : mineral ? 1.7 : .86 : 5.5);
     const vertical = (carry ? push.lift * speed : 12) + (random() - 0.38) * 31;
     const scale = (0.13 + random() * 0.19) * Math.max(0, 1 - t * t);
     if (scale <= 0) continue;
     const radius = (0.015 + age * (1 - 0.4 * t)) * speed;
     const y = high + vertical * (age + 0.015) - age * age * 99;
     if (y <= 0) continue;
-    const color = i % 4 === 0 ? 0xa9fff1 : i % 3 === 0 ? 0xffdb99 : 0xff934b;
+    const color = palette[i % 4 === 0 ? 2 : i % 3 === 0 ? 1 : 0]!;
     emit(
       x + Math.sin(angle) * radius,
       y,
       z + Math.cos(angle) * radius,
       scale,
-      scale * (carry ? 4.2 : 1.93),
+      scale * (carry ? light ? 6.2 : mineral ? 2.1 : 4.2 : 1.93),
       color,
       Math.atan2(speed, vertical - 198 * age) + (carry ? 0 : age * 15),
       angle - Math.PI / 2,

@@ -79,6 +79,7 @@ export const fieldStyles = `
 #dom-ui-root .device-effect-name,#dom-ui-root .device-effect-time{font:12px/17px var(--ui-font);color:var(--ivory)}
 #dom-ui-root #rift-hud-tools{bottom:21px;left:21px;width:221px;padding:5px 22px 5px 10px;background:linear-gradient(90deg,#091317ef,#071216c2 77%,transparent);border-left:2px solid #d6a96f;opacity:1;filter:none;gap:3px}
 #dom-ui-root .rift-equipment-row{grid-template-columns:24px 32px minmax(0,1fr) auto;color:var(--ivory);align-items:center}
+#dom-ui-root .rift-equipment-row img[src*="/outfit/"]{image-rendering:auto;object-fit:contain;filter:drop-shadow(0 1px 2px #010606)}
 #dom-ui-root .rift-equipment-row.is-empty{opacity:.73;min-height:17px}
 #dom-ui-root .rift-equipment-row.is-empty img{height:14px}
 #dom-ui-root .rift-equipment-row span{font-size:12px;color:inherit}

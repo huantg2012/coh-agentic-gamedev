@@ -29,6 +29,7 @@ export interface RiftPresentationItem {
 }
 export interface RiftPresentationEvent {
   impact?: CrystalImpact;
+  contactModel?: string;
   sequence: number; elapsedMs: number; kind: 'player-hit' | 'enemy-hit' | 'enemy-death';
   id: string; source: string; amount: number; position: PresentationPoint; direction: PresentationPoint;
 }
