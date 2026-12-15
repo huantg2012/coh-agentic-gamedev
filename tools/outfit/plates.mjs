@@ -4,6 +4,9 @@ import sharp from 'sharp';
 import { save, subjects } from './archive.mjs';
 const [key,source] = process.argv.slice(2);
 const cuts = {
+  old0: [74,286,[0,262,511,766,1008,1269,1536]],
+  old1: [80,290,[0,389,753,1120,1536]],
+  old2: [84,346,[0,402,806,1254]],
   relics6: [54,290,[0,282,543,737,1014,1243,1536]],
   relics7: [60,262,[0,269,523,758,1010,1280,1536]],
   relics8: [66,277,[0,394,752,1139,1536]],
