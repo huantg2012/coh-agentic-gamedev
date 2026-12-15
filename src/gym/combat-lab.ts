@@ -22,7 +22,7 @@ import './combat-lab.css';
 // game-config transitively imports production save wiring. Disconnect before any lab mutation.
 inventoryStore.setPersistence(null);
 const root = document.getElementById('combat-lab-root')!;
-root.innerHTML = `<header><h1>战斗试验场</h1><p>那天之后 · 出手、交锋与受伤</p><a id="inspector-link" href="/enemy-inspector.html">敌人检视室</a><a href="/">返回游戏</a></header>
+root.innerHTML = `<header><h1>战斗试验场</h1><p>最后的守灯人 · 出手、交锋与受伤</p><a id="inspector-link" href="/enemy-inspector.html">敌人检视室</a><a href="/">返回游戏</a></header>
 <main><aside aria-label="对练配置">
 <fieldset><legend>手中之物</legend><label for="weapon">撬棍</label><select id="weapon"></select>
 <div class="weapon-preview"><img id="weapon-icon" alt="撬棍像素图标"/><div><strong id="weapon-name"></strong><span id="weapon-stats"></span></div></div>

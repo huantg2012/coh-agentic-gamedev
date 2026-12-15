@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -8 661 122" role="img" aria-label="最后的守灯人">
+  <title>最后的守灯人 · Last Lamplighter</title>
+  <defs>
+    <linearGradient id="foil" x1=".1" y1="0" x2=".15" y2="1">
+      <stop stop-color="#fffbe7"/><stop offset=".45" stop-color="#f3dfba"/>
+      <stop offset=".8" stop-color="#dab585"/><stop offset="1" stop-color="#b58c5b"/>
+    </linearGradient>
+    <filter id="weathered" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" seed="21" baseFrequency=".45 .72" numOctaves="3" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.65" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feColorMatrix in="grain" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  4 0 0 0 -.67"/>
+      <feComposite in="rough" operator="in"/>
+    </filter>
+  </defs>
+  <g fill="url(#foil)" filter="url(#weathered)">
+    <!-- 最 -->
+    <path transform="translate(0 2)" d="
+      M21 8L31 10L69 6L74 2L84 9L80 13L77 31L71 36L68 31L32 34L28 39L24 37Z
+      M31 14L32 30L69 27L71 10Z
+      M29 22L53 18L58 15L66 20L31 25Z
+      M1 45L83 38L90 32L101 40L7 49Z
+      M16 47L27 46L24 51L24 79L16 81Z
+      M21 56L35 54L39 50L46 56L22 60Z
+      M21 68L35 65L39 61L46 67L22 71Z
+      M0 82L52 72L52 74L9 90L6 93Z
+      M42 44L53 43L50 48L50 91L46 102L41 97L42 82Z
+      M52 54L79 50L84 45L94 52L89 56Q78 83 50 97Q72 78 79 54L57 58Z
+      M56 59Q78 81 104 85L104 87L94 89L88 95Q68 83 55 61Z"/>
+    <!-- 后 -->
+    <path transform="translate(109 3)" d="
+      M19 21Q51 15 73 1L86 10L78 11L30 23Q29 77 1 94Q21 64 19 21Z
+      M24 40L81 33L88 25L101 35L24 44Z
+      M34 55L44 57L78 52L84 47L94 54L90 58L86 81L91 85L46 88L43 95L37 96Z
+      M45 61L46 83L76 80L79 57Z"/>
+    <!-- 的 -->
+    <path transform="translate(218 4)" d="
+      M24 2L37 7L32 10L17 26L15 25Q22 11 24 2Z
+      M4 23L14 26L32 23L37 18L46 25L42 29L41 80L36 88L32 80L16 83L13 91L8 87Z
+      M14 30L16 78L33 75L34 27Z
+      M12 52L24 49L28 44L36 51L15 56Z
+      M60 0L73 5L68 9Q56 36 41 47Q55 25 60 0Z
+      M58 27L87 23L92 17L102 25L98 30Q96 75 89 87Q85 96 73 98Q72 90 58 84L59 82L76 85Q86 84 88 27L59 32Z
+      M52 44Q77 51 70 62Q66 68 62 59Q59 51 52 44Z"/>
+    <!-- 守 -->
+    <path transform="translate(326 0)" d="
+      M39 0Q63 1 57 16Q53 22 49 15Q47 8 39 0Z
+      M14 14Q20 32 10 41Q1 45 2 36Q12 25 14 14Z
+      M15 24L83 18L88 13L101 24L93 26L76 38L74 37L84 22L15 29Z
+      M0 52L83 45L91 38L103 47L6 57Z
+      M57 29L72 33L68 38L69 86Q69 98 57 103Q55 94 37 89L37 87L55 88Q60 88 60 83L59 42Z
+      M20 60Q47 65 39 79Q34 85 30 75Q28 68 20 60Z"/>
+    <!-- 灯 -->
+    <path transform="translate(436 4)" d="
+      M8 28Q19 42 10 54Q4 59 2 53Q1 50 5 45Q9 37 8 28Z
+      M22 2L36 6L32 11Q34 74 -2 98Q25 66 22 2Z
+      M43 21L54 29L49 30L30 46L28 44Q39 31 43 21Z
+      M28 56Q54 65 47 79Q42 85 38 76Q36 67 27 59Z
+      M43 15L86 10L94 3L106 12L48 19Z
+      M66 15L79 14L76 19L77 82Q77 94 64 99Q63 91 46 85L46 83L63 85Q68 85 68 81L67 24Z"/>
+    <!-- 人 -->
+    <path transform="translate(541 2)" d="
+      M42 4L58 9L54 14Q49 76 -2 98Q40 68 42 4Z
+      M51 29Q70 71 108 82L108 84L96 86L87 93Q61 74 49 34Z"/>
+  </g>
+</svg>

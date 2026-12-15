@@ -6,9 +6,9 @@ const [option] = process.argv.slice(2);
 const game = option === '--game';
 const launcher = option === '--launcher';
 const [label, page, marker] = launcher
-  ? ['那天之后 · 启动页', '/launcher.html', 'coh-launcher']
+  ? ['最后的守灯人 · 启动页', '/launcher.html', 'coh-launcher']
   : game
-    ? ['正式游戏', '/', '<title>那天之后 · After That Day</title>']
+    ? ['正式游戏', '/', 'content="coh-game"']
     : ['模型陈列室', '/model-showroom.html', 'coh-model-showroom'];
 const ports = [3177, 3000, 3188];
 let url;

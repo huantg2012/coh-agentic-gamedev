@@ -1,1 +1,1 @@
-启动那天之后.command
+启动最后的守灯人.command

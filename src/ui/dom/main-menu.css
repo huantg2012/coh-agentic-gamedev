@@ -87,17 +87,18 @@
 .harbour-mark {
   display: block;
   width: 100%;
+  height: auto;
   filter: drop-shadow(0 3px 7px #0008);
 }
 .joint-english {
-  margin: 14px 0 0;
+  margin: 18px 0 0;
   font:
     13px/20px Georgia,
     'Times New Roman',
     serif;
   text-transform: uppercase;
-  letter-spacing: 7px;
-  text-indent: 7px;
+  letter-spacing: 6px;
+  text-indent: 6px;
   color: #d8bf98;
 }
 .joint-menu {

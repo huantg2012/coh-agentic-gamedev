@@ -20,7 +20,7 @@ export const zhCN: LocaleSchema = {
 
   // Main Menu
   menu: {
-    title: '那天之后',
+    title: '最后的守灯人',
     subtitle: '边界仍在，光尚未熄',
     newGame: '进入净化点',
     continue: '沿旧路返回',

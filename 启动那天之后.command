@@ -1,5 +1,1 @@
-#!/bin/zsh
-set -e
-cd -- "${0:A:h}"
-export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
-exec npm start
+启动最后的守灯人.command

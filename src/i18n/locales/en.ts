@@ -20,7 +20,7 @@ export const en: LocaleSchema = {
 
   // Main Menu
   menu: {
-    title: 'After That Day',
+    title: 'Last Lamplighter',
     subtitle: 'The boundary holds. The light has not gone out.',
     newGame: 'Enter the Purification Point',
     continue: 'Return by the old path',

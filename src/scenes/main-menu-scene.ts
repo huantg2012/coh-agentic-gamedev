@@ -62,8 +62,8 @@ export class MainMenuScene extends Phaser.Scene {
     root.className = 'joint-title'; root.dataset.titleVariant = this.presentation.artUrl ? 'historical' : 'harbour';
     root.innerHTML = `<img class="joint-art" alt="" draggable="false">
       <section class="joint-copy" aria-label="游戏主菜单">
-        <header>${tideSeal()}<h1><span>那天之后</span>${harbourMark()}</h1>
-          <p class="joint-english" lang="en">After That Day</p>
+        <header>${tideSeal()}<h1><span>最后的守灯人</span>${harbourMark()}</h1>
+          <p class="joint-english" lang="en">Last Lamplighter</p>
         </header>
         <div class="joint-menu">
           <p class="joint-warning" role="status" hidden></p>
