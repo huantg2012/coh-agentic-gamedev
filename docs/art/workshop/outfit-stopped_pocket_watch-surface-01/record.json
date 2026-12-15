@@ -1,0 +1,14 @@
+{
+  "model": "outfit/stopped_pocket_watch",
+  "stage": "surface",
+  "title": "停摆怀表 · 材质与纹理",
+  "note": "圆铜壳带大提环与侧翻表盖；表针被一颗砂粒抵住；铜壳暗面和褪白表盘分开成面 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "停摆怀表 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:14:13.306Z"
+}

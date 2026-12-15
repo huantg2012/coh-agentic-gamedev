@@ -47,7 +47,7 @@ async function shoot(id:string,group:string,mode:string){
     camera.updateProjectionMatrix();render.render(scene,camera);
     ctx.drawImage(render.domElement,x,y);
   }
-  const pose=id==='mask_tide'?.37:mask?-.44:group==='coat'?-.29:bar?-.3:-.43;
+  const pose=id==='split_heel_boot'?-.94:id==='mask_tide'?.37:mask?-.44:group==='coat'?-.29:bar?-.3:-.43;
   const elev=bar?.03:mask?.085:.195,rot=bar?-.57:0;
   const lens=length*(mask?1.18:group==='coat'?1.085:bar?1:1.24);
   const capture=()=>canvas.toDataURL();

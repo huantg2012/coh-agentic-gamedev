@@ -1,0 +1,14 @@
+{
+  "model": "outfit/coiled_tape_measure",
+  "stage": "surface",
+  "title": "回卷尺 · 材质与纹理",
+  "note": "扁圆量尺壳露出一截弯折尺带；尺带从壳口折回自身背面；刻度用少量断续亮点不写小字 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "回卷尺 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:14:13.415Z"
+}

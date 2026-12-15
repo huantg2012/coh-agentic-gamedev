@@ -1,0 +1,14 @@
+{
+  "model": "outfit/hollow_loom_shuttle",
+  "stage": "surface",
+  "title": "空心梭 · 材质与纹理",
+  "note": "细长双尖木梭包着纵向空腔；一端铜护角被挤进另一端的轮廓；中孔作为主要负形 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "空心梭 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:14:13.424Z"
+}

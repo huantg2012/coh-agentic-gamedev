@@ -1,0 +1,14 @@
+{
+  "model": "outfit/stopped_pocket_watch",
+  "stage": "body",
+  "title": "停摆怀表 · 形体素模",
+  "note": "圆铜壳带大提环与侧翻表盖；表针被一颗砂粒抵住；铜壳暗面和褪白表盘分开成面 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "停摆怀表 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:14:10.745Z"
+}

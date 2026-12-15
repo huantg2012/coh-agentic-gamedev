@@ -1,0 +1,14 @@
+{
+  "model": "outfit/lead_fastened_breastplate",
+  "stage": "body",
+  "title": "铅扣护胸 · 形体素模",
+  "note": "上宽下窄的双层护胸配偏心铅扣；衬层沿破口反向卷入；大块金属面与粗布背衬分明 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "铅扣护胸 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:14:10.820Z"
+}

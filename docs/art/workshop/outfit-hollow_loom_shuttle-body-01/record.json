@@ -1,0 +1,14 @@
+{
+  "model": "outfit/hollow_loom_shuttle",
+  "stage": "body",
+  "title": "空心梭 · 形体素模",
+  "note": "细长双尖木梭包着纵向空腔；一端铜护角被挤进另一端的轮廓；中孔作为主要负形 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "空心梭 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:14:10.848Z"
+}
