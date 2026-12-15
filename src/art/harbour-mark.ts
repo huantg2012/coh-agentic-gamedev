@@ -1,7 +1,7 @@
 /** The launcher and menu display the same hand-lettered gold leaf mark.
  * The heading supplies its searchable, accessible name. */
 export function harbourMark(): string {
-  return '<img class="harbour-mark" src="/assets/art/last-lamplighter.svg" width="661" height="122" alt="" draggable="false">';
+  return '<img class="harbour-mark" src="/assets/art/last-lamplighter.svg" width="1008" height="234" alt="" draggable="false">';
 }
 
 /** A brass sun over the waterline. */

@@ -150,7 +150,7 @@ class MenuElement {
   setAttribute(): void {}
   closest(): null { return null; }
 }
-const elements = new Map(['.joint-warning', '.joint-back-hint', '.joint-english', '.joint-summary', '.joint-actions']
+const elements = new Map(['.joint-warning', '.joint-back-hint', '.joint-summary', '.joint-actions']
   .map(selector => [selector, new MenuElement()]));
 const titleRoot = Object.assign(new MenuElement(), {
   querySelector: (selector: string) => elements.get(selector) ?? null,

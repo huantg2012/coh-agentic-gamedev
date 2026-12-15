@@ -62,9 +62,7 @@ export class MainMenuScene extends Phaser.Scene {
     root.className = 'joint-title'; root.dataset.titleVariant = this.presentation.artUrl ? 'historical' : 'harbour';
     root.innerHTML = `<img class="joint-art" alt="" draggable="false">
       <section class="joint-copy" aria-label="游戏主菜单">
-        <header>${tideSeal()}<h1><span>最后的守灯人</span>${harbourMark()}</h1>
-          <p class="joint-english" lang="en">Last Lamplighter</p>
-        </header>
+        <header>${tideSeal()}<h1 lang="en"><span>Last Lamplighter</span>${harbourMark()}</h1></header>
         <div class="joint-menu">
           <p class="joint-warning" role="status" hidden></p>
           <div class="joint-actions" role="group" aria-label="游戏菜单"></div>
@@ -141,7 +139,6 @@ export class MainMenuScene extends Phaser.Scene {
     const warning = this.titleRoot.querySelector<HTMLParagraphElement>('.joint-warning')!;
     warning.hidden = mode === 'root';
     this.titleRoot.querySelector<HTMLParagraphElement>('.joint-back-hint')!.hidden = mode === 'root';
-    this.titleRoot.querySelector<HTMLParagraphElement>('.joint-english')!.hidden = mode !== 'root';
     if (mode === 'settings') {
       const menu = displayMenu(() => this.renderMenu('settings'), () => this.renderMenu());
       warning.textContent = menu.description;

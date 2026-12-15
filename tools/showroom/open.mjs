@@ -6,7 +6,7 @@ const [option] = process.argv.slice(2);
 const game = option === '--game';
 const launcher = option === '--launcher';
 const [label, page, marker] = launcher
-  ? ['最后的守灯人 · 启动页', '/launcher.html', 'coh-launcher']
+  ? ['Last Lamplighter · Launcher', '/launcher.html', 'coh-launcher']
   : game
     ? ['正式游戏', '/', 'content="coh-game"']
     : ['模型陈列室', '/model-showroom.html', 'coh-model-showroom'];

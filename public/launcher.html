@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="application-name" content="coh-launcher" />
-    <title>最后的守灯人 · 启动页</title>
+    <title>Last Lamplighter · Launcher</title>
     <link rel="icon" href="./favicon.svg" />
     <style>
       * { box-sizing: border-box }
@@ -36,20 +36,12 @@
       a { text-decoration: none; color: inherit }
       a:focus-visible { outline: 3px solid white; outline-offset: 5px }
       .hero { padding-block: clamp(12px, 8vh, 112px) clamp(40px, 12vh, 146px) }
-      .emblem { display: block; width: 134px; color: var(--gold) }
       h1 {
-        width: min(100%, clamp(350px, 48vw, 630px));
-        margin: 14px 0 10px -.05em;
+        width: min(100%, clamp(360px, 53vw, 708px));
+        margin: 22px 0 16px -.05em;
         filter: drop-shadow(0 3px 12px #031112);
       }
       h1 img { width: 100%; height: auto; display: block }
-      .english {
-        color: var(--gold);
-        font: clamp(13px, 1.55vw, 22px)/1.5 Georgia, serif;
-        letter-spacing: .38em;
-        text-transform: uppercase;
-        padding-left: .25em;
-      }
       .game {
         display: inline-flex;
         align-items: center;
@@ -143,12 +135,7 @@
   <body>
     <main>
       <section class="hero">
-        <svg class="emblem" viewBox="0 0 134 36" fill="none" stroke="currentColor" aria-hidden="true">
-          <path d="M0 18h45m44 0h45M67 0v8m0 20v8M54 5l4 4m18 18 4 4M54 31l4-4M76 9l4-4"/>
-          <circle cx="67" cy="18" r="13"/><path d="m67 9 5 9-5 9-5-9z" fill="currentColor"/>
-        </svg>
-        <h1><img src="./assets/art/last-lamplighter.svg" width="661" height="122" alt="最后的守灯人" /></h1>
-        <div class="english" lang="en">Last Lamplighter</div>
+        <h1 lang="en"><img src="./assets/art/last-lamplighter.svg" width="1008" height="234" alt="Last Lamplighter" /></h1>
         <a class="game" href="./" target="_blank" rel="noopener">
           进入正式游戏
           <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
