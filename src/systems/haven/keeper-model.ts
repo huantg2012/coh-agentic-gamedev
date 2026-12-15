@@ -4,6 +4,7 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { type Foundry, group } from './forge';
 import { keeper, packIndicators } from './keeper';
 import { keeperPlayback } from './keeper-playback';
+import { dressKeeper } from '../outfit/dressing';
 import { keeperDirection } from './keeper-motion';
 
 export const keeperAsset = 'haven/keeper-v3.glb';
@@ -62,21 +63,31 @@ function dressedKeeper(scene: T.Scene, f: Foundry, asset: GLTF) {
   pack.rotation.x = Math.atan(0.093);
   chest.attach(pack);
   const indicators = packIndicators(pack, f, 'reservoir');
+  // Keep the visibility switch owned by Haven separate from the simple
+  // fallback. While a model streams in, only the latter is replaced.
+  const visibility = group(pack);
+  visibility.add(indicators.tool);
   const root = group(scene);
   root.add(model);
   const movement = keeperDirection(root, playback.pose);
   if (!movement) throw new Error('守灯人缺少动作骨架');
+  const appearance = dressKeeper(model, { fallback: indicators.tool });
+  const unfollow = appearance.follow();
   return {
     root,
     wick,
     ...indicators,
+    tool: visibility,
     version: 'v3',
     pose(t: number, dt: number, travel: number, sit: number) {
       // The pelvis moves 33 cm behind the ankles. Align it with the bench marker.
       model.position.z = 0.33 * sit;
+      appearance.pose(t, dt > 0 ? travel / dt : 0);
       return movement.update(t, dt, travel, sit);
     },
     dispose() {
+      unfollow();
+      appearance.dispose();
       playback.dispose();
       skeletons.forEach((skeleton) => skeleton.dispose());
       // Free GPU resources but retain decoded images in the template.

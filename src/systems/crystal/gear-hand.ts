@@ -36,6 +36,8 @@ export class ViewArm {
   readonly glove: T.Object3D;
   readonly cuff: T.Object3D;
   readonly sleeve: T.Object3D;
+  /** Wrist-relative axes in metres, before the close camera scales the arm. */
+  readonly brace = new T.Group();
   readonly palm: T.Object3D;
   private readonly mixer: T.AnimationMixer;
   private readonly flexion: T.AnimationAction;
@@ -72,6 +74,8 @@ export class ViewArm {
     this.palm = part(hand, side + '_Palm');
     this.forearm = new Bend(hand, side + '_Forearm', this.palm.quaternion);
     const frame = this.palm.quaternion.clone().multiply(this.forearm.rest);
+    this.brace.quaternion.copy(frame).invert();
+    this.forearm.node.add(this.brace);
     this.upper = new Bend(hand, side + '_Upper', frame);
     this.fold = new Bend(hand, side + '_Fold', frame);
     this.foreLength = hand.userData.elbow_mm * mm * handScale;

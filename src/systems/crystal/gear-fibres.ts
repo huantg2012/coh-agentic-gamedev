@@ -4,6 +4,8 @@ import { grain } from './patina';
 import { randomStream } from './forest';
 import { growth } from './gear-inlay';
 import { fibreYaw } from './inlay';
+import { ModelSlot, rigidCopy } from '../outfit/assets';
+import { APPAREL_DATA } from '@/generated/outfit-data';
 import { apparition } from './reveal';
 import { Fittings, type Point } from './fittings';
 
@@ -841,8 +843,8 @@ export function fibreSite(pile: Pile, skin: T.Material, mineral: T.Material) {
   };
 }
 
-// Ground drops are smaller pieces of that same break. The long splinter
-// and the broad flake retain the two public drop silhouettes.
+// The opened fibres cradle the public model of the item. A brief mineral
+// silhouette is retained while the asset loads or for an older study.
 export function strandedItem(skin: T.Material, mineral: T.Material) {
   const root = new T.Group(),
     splinter = new T.Group(),
@@ -925,15 +927,43 @@ export function strandedItem(skin: T.Material, mineral: T.Material) {
   }
   sap.mount(root, amberSkin());
   const reveal = apparition(root, true);
+  const holder = new T.Group();
+  root.add(holder);
+  let show: ReturnType<typeof apparition> | undefined;
+  const slot = new ModelSlot((template, id) => {
+    const garment = APPAREL_DATA[id];
+    const bar = id.startsWith('crowbar_');
+    const model = rigidCopy(template, bar ? 15 : garment?.slot === 'coat' ? 11.5 : 7.1);
+    model.rotation.set(garment?.slot === 'coat' ? -1.09 : -.43, -.14, bar ? 1.29 : .16);
+    const bounds = new T.Box3().setFromObject(model);
+    model.position.y = .96 - bounds.min.y;
+    holder.add(model);
+    show = apparition(model, true);
+    splinter.visible = flake.visible = false;
+    return () => {
+      model.removeFromParent();
+      // Only the private dissolve materials belong to this ground item.
+      const materials = new Set<T.Material>();
+      model.traverse(node => { if (node instanceof T.Mesh) materials.add(node.material); });
+      materials.forEach(mat => mat.dispose());
+      show = undefined;
+    };
+  });
   return {
-    root,
-    reveal,
-    place(item: RiftPresentationView['groundItems'][number], time: number) {
-      root.position.set(item.position.x, 0, item.position.y);
-      root.rotation.y = fibreYaw;
-      splinter.visible = item.kind === 'weapon';
-      flake.visible = !splinter.visible;
+    root, reveal,
+    release: () => slot.clear(),
+    place(item: RiftPresentationView['groundItems'][number], time: number, offset = 0) {
+      const a = offset * 2.4;
+      const r = offset ? Math.min(8, 5 + offset) : 0;
+      root.position.set(item.position.x + Math.sin(a) * r, 0, item.position.y + Math.cos(a) * r);
+      root.rotation.y = fibreYaw + a;
+      if (item.visibility > 0) void slot.set(item.modelId);
+      splinter.visible = !show && item.kind === 'weapon';
+      flake.visible = !show && item.kind !== 'weapon';
       reveal(item.visibility, time);
+      holder.position.y = .43 + Math.sin(time * 1.72 + a) * .25;
+      holder.rotation.y = .18 * Math.sin(time * .64 + a);
+      show?.(item.visibility, time);
     },
   };
 }

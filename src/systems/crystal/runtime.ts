@@ -94,7 +94,7 @@ export class CrystalRuntime implements RiftDevRuntime {
       sun.shadow.radius = 2;
       scene.add(new T.HemisphereLight(0x99b6cc, 0x815855, 0.82), sun, sun.target, this.lamp);
       this.forest = growForest(scene, world);
-      this.hands = new Hands(models);
+      this.hands = new Hands(models, true);
       // A missing or incompatible keeper skin must never block a saved trip.
       try {
         this.bodyShadow = keeperShadow(scene, this.hands);
@@ -264,6 +264,8 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.glass.remove();
     this.audio.destroy();
     this.bodyShadow?.dispose();
+    this.hands?.disposeKit();
+    this.layout?.dispose();
     const materials = new Set<T.Material>(),
       geometry = new Set<T.BufferGeometry>();
     for (const scene of [this.scene, this.hands?.scene])

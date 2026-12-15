@@ -100,10 +100,13 @@ export function landmarks(scene: T.Scene, initial: RiftPresentationView, texture
   const exit = exitBeacon(initial, texture, skin, mineral);
   scene.add(exit.root);
   const drops: ReturnType<typeof strandedItem>[] = [];
-  return (frame: RiftPresentationView, time: number, visibility: RiftDevRuntimeContext['visibilityAt']) => {
+  const update = (frame: RiftPresentationView, time: number, visibility: RiftDevRuntimeContext['visibilityAt']) => {
     for (let i = 0; i < piles.length; i++) piles[i]!.update(frame.piles[i]!, time);
     exit.update(visibility(frame.exit.position), time);
-    for (let i = frame.groundItems.length; i < drops.length; i++) drops[i]!.reveal(0, time);
+    for (let i = frame.groundItems.length; i < drops.length; i++) {
+      drops[i]!.reveal(0, time);
+      drops[i]!.release();
+    }
     for (let i = 0; i < frame.groundItems.length; i++) {
       let drop = drops[i];
       if (!drop) {
@@ -111,7 +114,14 @@ export function landmarks(scene: T.Scene, initial: RiftPresentationView, texture
         drops.push(drop);
         scene.add(drop.root);
       }
-      drop.place(frame.groundItems[i]!, time);
+      const item = frame.groundItems[i]!;
+      let offset = 0;
+      for (let j = i - 1; j >= 0; --j) {
+        const p = frame.groundItems[j]!.position;
+        if (p.x === item.position.x && p.y === item.position.y) offset++;
+      }
+      drop.place(item, time, offset);
     }
   };
+  return Object.assign(update, { dispose: () => drops.forEach(drop => drop.release()) });
 }

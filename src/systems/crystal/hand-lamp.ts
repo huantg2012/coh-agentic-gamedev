@@ -5,7 +5,7 @@ import { handScale } from './gear-hand';
 export class HandLamp {
   readonly root = new T.Group();
   private readonly handleAngle: number;
-  private readonly cage: T.Object3D;
+  readonly cage: T.Object3D;
   private readonly wick: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
   private readonly light = new T.PointLight(0xff9a37, 0.78, 1.42, 2);
   constructor(models: ModelBank) {

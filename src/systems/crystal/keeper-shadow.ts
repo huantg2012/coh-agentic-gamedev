@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
+import { dressKeeper } from '../outfit/dressing';
+import { fitKeeperGrip } from './keeper-gear';
 import { keeperMotionSource } from '../haven/keeper-model';
 import { keeperPlayback } from '../haven/keeper-playback';
 import { keeperCombat } from '../motion/keeper-combat';
@@ -25,7 +27,9 @@ export function keeperShadow(scene: T.Scene, hands: Hands, asset = keeperMotionS
   const held = new T.Group();
   held.position.copy(body.socket);
   held.quaternion.copy(body.orientation);
-  held.add(hands.cloneCarriedMesh());
+  const handle = fitKeeperGrip(new T.Group());
+  const fallback = hands.cloneCarriedMesh();
+  held.add(handle, fallback);
   rig.joint('handR').bone.add(held);
 
   const skeletons = new Set<T.Skeleton>();
@@ -44,6 +48,8 @@ export function keeperShadow(scene: T.Scene, hands: Hands, asset = keeperMotionS
     node.castShadow = true;
     node.material = material;
   });
+  const appearance = dressKeeper(model, { shadow: material, held: handle, fallback });
+  const unfollow = appearance.follow();
   scene.add(root);
 
   let previousMs: number | undefined;
@@ -61,6 +67,7 @@ export function keeperShadow(scene: T.Scene, hands: Hands, asset = keeperMotionS
     rig.restore();
     playback.pose(frame.elapsedMs * 0.001, dt, distance, 0);
     held.visible = carrying;
+    appearance.pose(frame.elapsedMs * .001, dt > 0 ? distance / dt : 0);
     // Convert the exaggerated close-camera reach into a metre-scale arm
     // target. The counterweight and travel use the same held frame as the
     // contact test, even when the next stroke starts at a different speed.
@@ -88,6 +95,8 @@ export function keeperShadow(scene: T.Scene, hands: Hands, asset = keeperMotionS
   function dispose() {
     // Mesh buffers and the source animations belong to the cached keeper and
     // the near hands. Disconnect before the scene's general disposal walk.
+    unfollow();
+    appearance.dispose();
     root.removeFromParent();
     playback.dispose();
     skeletons.forEach((skeleton) => skeleton.dispose());

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 
+import { nearKit } from '../outfit/field-kit';
 import { carriedBar, fitKeeperGrip } from './keeper-gear';
 import { ViewArm } from './gear-hand';
 import { HandLamp, canopyReflection } from './hand-lamp';
@@ -36,6 +37,7 @@ export class Hands {
     carrying: false,
   };
   private readonly binding;
+  private readonly kit?: ReturnType<typeof nearKit>;
   private readonly palmOffset = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), -Math.PI / 2);
   private readonly freePose = new T.Quaternion();
   private readonly reachAngles = new T.Euler(0, 0, 0, 'YXZ');
@@ -55,7 +57,7 @@ export class Hands {
   private lastSearchMs = -Infinity;
   private lastProgress = 0;
 
-  constructor(models: ModelBank) {
+  constructor(models: ModelBank, live = false) {
     this.leftArm = new ViewArm(models, 'L');
     this.rightArm = new ViewArm(models, 'R');
     this.lamp = new HandLamp(models);
@@ -64,7 +66,10 @@ export class Hands {
     handle.scale.set(0.58, 1, 0.58);
     handle.position.x = 0.08 * handle.scale.x;
     this.bar.add(handle);
-    this.binding = carriedBar(handle, rainSkin(14));
+    const fallback = new T.Group();
+    handle.add(fallback);
+    this.binding = carriedBar(fallback, rainSkin(14));
+    if (live) this.kit = nearKit(this.leftArm, this.rightArm, this.lamp, handle, fallback);
     this.scene.add(this.leftArm.anchor, this.rightArm.anchor, this.bar, this.lamp.root);
     this.scene.environment = canopyReflection();
     this.scene.environmentIntensity = 0.71;
@@ -76,6 +81,8 @@ export class Hands {
     bounce.position.set(1.8, 0.75, -1.49);
     this.scene.add(new T.HemisphereLight(0xc7efff, 0xa78170, 1.01), rim, key, bounce);
   }
+
+  disposeKit() { this.kit?.dispose(); }
 
   cloneCarriedMesh() {
     return fitKeeperGrip(this.handle.clone(true));
@@ -242,6 +249,7 @@ export class Hands {
     const item = dying ? this.heldItem : frame.player.weaponDefinitionId;
     const equipped = !!item;
     this.binding(item);
+    this.kit?.update(item, t, step, walk, flinch);
     const release =
       T.MathUtils.smoothstep(progress, 0.155, 0.267) *
       (1 - T.MathUtils.smoothstep(progress, 0.747, 0.857)) *
