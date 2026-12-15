@@ -1,4 +1,5 @@
 import { outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
+import { CONTAMINANT_QUALITY_ORDER } from '@/generated/contaminant-quality-data';
 import { APPAREL_DATA } from '@/generated/outfit-data';
 import { killDrop, killKey, type SalvageTier } from '@/systems/outfit-loot';
 import { LastLightPlayerPresentation, getPreparedLastLightPlayerAssets, type LastLightPlayerAssets } from '@/entities/player-last-light-presentation';
@@ -2935,7 +2936,8 @@ export class RiftScene extends Phaser.Scene {
       target.definitionId = item.kind === 'weapon' ? item.weapon.definitionId :
         item.kind === 'apparel' ? item.apparel.definitionId : item.contaminant.type;
       target.modelId = outfitModelId(item);
-      target.quality = item.kind === 'apparel' ? 'ordinary' : item.kind === 'weapon' ? WEAPON_DATA[item.weapon.definitionId]!.quality : getContaminantQuality(item.contaminant);
+      target.quality = item.kind === 'apparel' ? CONTAMINANT_QUALITY_ORDER[APPAREL_DATA[item.apparel.definitionId]!.rank - 1] :
+        item.kind === 'weapon' ? WEAPON_DATA[item.weapon.definitionId]!.quality : getContaminantQuality(item.contaminant);
       Object.assign(target.position, item.location.position); target.visibility = this.visibilityAt(target.position); index++;
     }
     frame.groundItems.length = index;

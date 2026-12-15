@@ -1,7 +1,8 @@
+import { CONTAMINANT_QUALITY_DATA, CONTAMINANT_QUALITY_ORDER } from '@/generated/contaminant-quality-data';
 import type { ApparelDefinition, ApparelSlot } from '@/generated/outfit-data';
 
 export const slotName: Record<ApparelSlot, string> = { mask: '面罩', coat: '防护服' };
-export const rankName = ['', '普通', '优良', '精良', '卓越'];
+export const rankName = ['', ...CONTAMINANT_QUALITY_ORDER.map(key => CONTAMINANT_QUALITY_DATA[key].name)];
 
 export function apparelStats(def: ApparelDefinition, compare?: ApparelDefinition) {
   const rows = [
