@@ -1,7 +1,5 @@
 ---
 status: TEMPLATE
-created-by: design agent
-created-when: 系统 Slice（首批条目）或内容 Slice（批量条目）
 note: |
   实际使用时复制为 [type].md（如 enemies.md, items.md, skills.md）。
   当条目超过 30 时，本文件变为索引，详细条目拆分到 [type]/ 子目录下。

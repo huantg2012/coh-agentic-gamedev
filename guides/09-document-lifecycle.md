@@ -8,6 +8,8 @@ note: 本文档写于 Sprint 模型时期。现已采用 Slice 模型。核心�
 
 # 进度文档生命周期
 
+> 历史参考。这里记录了旧版流程和分工。当前用法见[开始使用](../START-HERE.md)。
+
 > 状态机制已迁移：CLAUDE.md 不再存当前全景，执行 game-state 协议；文本源/证据/按需人读图的生命周期见 [12-project-state.md](12-project-state.md)。下文其他 Sprint 历史叙述仍按页首迁移说明阅读。
 
 ## 全部文档一览

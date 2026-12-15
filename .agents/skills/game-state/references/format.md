@@ -57,6 +57,4 @@
 
 ## 迁移与集成
 
-复制完整 game-state skill 到其他工具能读取的技能目录；命令中的 `<skill>` 改成实际路径。脚本只需 Node 18+，无 npm install。将“开工读索引，收尾维护证据和 check”两条路由加入对方框架即可；不要求对方使用本框架的 agent 名称或项目文档目录。
-
-可按项目习惯将命令加入 npm scripts / Makefile / CI，不能用 CI 全绿表示 gameplay pass。版本 1 不自动安装 Git hook，也不自动提交、推送或改存档。
+复制完整的 game-state 目录，按实际路径调用脚本即可。脚本使用 Node.js 18 及以上版本，运行时只依赖 Node.js 内置模块。可按需接入项目命令或持续集成。

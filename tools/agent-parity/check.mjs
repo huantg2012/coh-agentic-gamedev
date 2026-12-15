@@ -42,11 +42,16 @@ for (const dir of Object.values(DIRS)) {
   let entries;
   try {
     entries = await readdir(dir);
-  } catch {
-    errors.push(`目录不存在：${dir}`);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
     continue;
   }
   for (const f of entries.filter((f) => f.endsWith('.md'))) names.add(f);
+}
+
+if (!names.size) {
+  console.log('当前项目没有 Claude 或 Cursor 自定义角色，跳过镜像对照。');
+  process.exit(0);
 }
 
 for (const name of [...names].sort()) {
