@@ -1,7 +1,5 @@
 ---
 status: TEMPLATE
-created-by: director agent
-created-when: 每个 Slice 开始时（一个 Slice 一个文件）
 note: 实际使用时命名为 slice-[N].md（如 slice-01.md）
 ---
 
@@ -12,9 +10,9 @@ Slice 类型：[系统/内容/功能/集成/打磨]
 
 ---
 
-## Task: T1 | assignee: [code/design/art/qa]
+## Task: T1
 
-Title: [任务标题] | Priority: [P0/P1/P2] | Dispatch: [🟢/🔴]
+Title: [任务标题] | Priority: [P0/P1/P2]
 
 ### 目标
 [一句话说清楚要达到什么效果]
@@ -37,9 +35,9 @@ Title: [任务标题] | Priority: [P0/P1/P2] | Dispatch: [🟢/🔴]
 
 ---
 
-## Task: T2 | assignee: [code/design/art/qa]
+## Task: T2
 
-Title: [任务标题] | Priority: [P0/P1/P2] | Dispatch: [🟢/🔴]
+Title: [任务标题] | Priority: [P0/P1/P2]
 
 ### 目标
 [一句话]

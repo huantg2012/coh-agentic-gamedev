@@ -1,13 +1,13 @@
 # 《那天之后》/ coh：按需接入
 
-仅协调者或C/D阶段读取。此文件提供入口与用户已明确的评审原则，不替代项目活文档，也不作为首次接触者的讲解稿。路径相对于当前仓库根，典型位置为`/Users/yilungao/coh`；路径失效时先在项目查找，不假定内容已删除或机制不再存在。
+此文件提供入口与用户已明确的评审原则，不替代项目活文档，也不作为首次接触者的讲解稿。路径相对于当前仓库根，典型位置为`/Users/yilungao/coh`；路径失效时先在项目查找，不假定内容已删除或机制不再存在。
 
 ## 当前事实从哪里核实
 
 - 执行规则先读`CLAUDE.md`，活状态核对`docs/progress/current-iteration.md`、`docs/progress/roadmap.md`与相关任务合同；历史阶段文字可能滞后，不能据旧状态替当前作判断。
-- 创作意图：`docs/vision.md`、`docs/world.md`、`docs/art-direction.md`；UI当前方向：`docs/design-notes/ui-art-overhaul.md`。world用于C阶段世界逻辑核对，不在A阶段替玩家解释对象。
+- 创作意图：`docs/vision.md`、`docs/world.md`、`docs/art-direction.md`；UI当前方向：`docs/design-notes/ui-art-overhaul.md`。世界观可用来核对设计意图。
 - 专项机制以对应`docs/specs/system-*.md`、正式`data/*.csv`及实际生产消费链核对。历史目录数量、通过记录与旧草案不作为本次事实。
-- 游戏内UI或像素模型的制作合规复核分别使用项目`in-game-ux`/`pixel-models` skill；只在对应范围读取。HOW合规不能代替独立品质判断。仅审查不自行重画。
+- 评审界面或场景时，结合当前机位、画面和交互状态判断视觉效果。
 
 ## 模块路由
 
@@ -32,6 +32,6 @@
 
 原方法正文在`docs/qa/rift-world-review-standard.md`，后续覆盖补充在`docs/qa/game-wide-review-plan.md`。它们提供本skill的六领域、分阶段披露、六轴美术与完整循环方法来源。这里提炼方法，不保存第二份项目机制规范。
 
-C/D阶段需要历史比较时，再读`docs/qa/rift-world-review-2026-09-18.md`、`game-wide-review-2026-09-18.md`和后续迭代QA。旧问题可能已修复，旧样板可能已接入生产；先定位当前代码/版本，不把旧报告当现状。
+需要历史比较时，再读`docs/qa/rift-world-review-2026-09-18.md`、`game-wide-review-2026-09-18.md`和后续迭代QA。旧问题可能已修复，旧样板可能已接入生产；先定位当前代码/版本，不把旧报告当现状。
 
 前期经验的通用化：地图审查不能覆盖基地/物件/成长；能力触发不能代表战术收益；静态目录通过不能代表动态与长期生态；新入口通过不能代表旧局；正常终帧不能排除转场闪帧。把这些用于选择证据，不能把每个旧故障都变成每次评审必跑的整套回归。

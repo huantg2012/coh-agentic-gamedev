@@ -1,7 +1,7 @@
 ---
 description: 裂隙地图活策略入口——锚+种子+邻域抖动；扩空间走合同清单
-globs: src/generation/**/*.ts,tools/map-preview/**/*.ts,data/rift-fragments.csv,docs/specs/system-map-generation.md,docs/design-notes/**
-alwaysApply: true
+globs: src/generation/**/*.ts,tools/map-preview/**/*.ts,data/rift-fragments.csv,docs/specs/system-map-generation.md,docs/design-notes/slice-6-layered-generation.md
+alwaysApply: false
 ---
 
 # 地图生成策略（找 / 扩）

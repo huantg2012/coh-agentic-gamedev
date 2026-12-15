@@ -1,4 +1,6 @@
 interface:
-  display_name: "游戏系统评审"
-  short_description: "从品类、玩家决策与美术语言出发，系统评审整款游戏或指定模块"
-  default_prompt: "使用 $game-review 对当前游戏做系统性专业评审；先确定范围和证据计划，再输出独立美术判断、关键问题与可验证的优化优先级。"
+  display_name: "游戏评审"
+  short_description: "评审指定体验或整款游戏，按玩家受到的影响排列问题"
+  default_prompt: "用 $game-review 评审指定内容，说明最值得保留和最需要改善的地方。"
+policy:
+  allow_implicit_invocation: false

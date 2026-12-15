@@ -6,6 +6,8 @@ date: 2026-07-17
 
 # 多模态资产生成工作流
 
+> 历史参考。这里记录了旧版流程和分工。当前用法见[开始使用](../START-HERE.md)。
+
 ## 概述
 
 游戏的美术和音频资产由外部 AI 工具生成（Midjourney、Stable Diffusion、Suno 等）。Claude Code 本身不直接生成图片/音频，而是：

@@ -1,7 +1,7 @@
 ---
 description: 裂隙地图生成的连通性硬约束（FATAL）
-globs: src/generation/**/*.ts,tools/map-preview/**/*.ts,docs/specs/system-map-generation.md,docs/design-notes/**
-alwaysApply: true
+globs: src/generation/**/*.ts,tools/map-preview/**/*.ts,docs/specs/system-map-generation.md,docs/design-notes/slice-6-layered-generation.md
+alwaysApply: false
 ---
 
 # 地图生成连通性（FATAL）

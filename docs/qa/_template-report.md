@@ -1,7 +1,5 @@
 ---
 status: TEMPLATE
-created-by: qa agent
-created-when: Slice 验收时
 note: 实际使用时复制为 report-[name].md
 ---
 
