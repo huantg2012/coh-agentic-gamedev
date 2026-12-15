@@ -134,6 +134,40 @@ export function createNativeAutoConnectivity(points:readonly {readonly gx:number
 }
 
 export interface NativeAutoBodyPoint extends Point {readonly gx:number;readonly gy:number;readonly margin:number;readonly source:number}
+export interface NativeCoverSpan { readonly y: number; readonly left: number; right: number; readonly wide: boolean }
+
+/** Body points are numbered in row order, omitting blocked cells. A span of
+ * a translated footprint therefore covers one contiguous range of point IDs,
+ * even if the terrain inside the span contains holes. */
+export function createNativeCoverProjector(points: readonly NativeAutoBodyPoint[], lookup: Int32Array,
+  cols: number, wideRadius: number) {
+  const rows = lookup.length / cols;
+  const count = new Uint32Array(lookup.length + 1), wide = new Uint32Array(count.length);
+  for (let cell = 0; cell < lookup.length; cell++) {
+    const i = lookup[cell]!;
+    count[cell + 1] = count[cell]! + Number(i >= 0);
+    wide[cell + 1] = wide[cell]! + Number(i >= 0 && Math.min(points[i]!.source, points[i]!.margin) >= wideRadius);
+  }
+  return (spans: readonly NativeCoverSpan[], x: number, y: number, covers: Uint32Array) => {
+    let wideLoss = 0;
+    for (const span of spans) {
+      const row = span.y + y;
+      if (row < 0 || row >= rows) continue;
+      const left = Math.max(0, span.left + x), right = Math.min(cols, span.right + x);
+      if (left >= right) continue;
+      const first = row * cols + left, after = row * cols + right;
+      if (span.wide) wideLoss += wide[after]! - wide[first]!;
+      const end = count[after]!;
+      for (let i = count[first]!; i < end;) {
+        const n = Math.min(32 - (i & 31), end - i);
+        covers[i >>> 5] = covers[i >>> 5]! | (0xffffffff >>> (32 - n)) << (i & 31);
+        i += n;
+      }
+    }
+    return wideLoss;
+  };
+}
+
 export interface NativeAutoBodyField {
   readonly points:readonly NativeAutoBodyPoint[];
   readonly baseLinks:Uint8Array;

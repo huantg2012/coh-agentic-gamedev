@@ -60,15 +60,25 @@ export function nativePrimitiveDistance(root: NativeSpatialBvh, x: number, y: nu
 /** Pass the current bound through recursion rather than allocating a recursive
  * closure for every point query. The arithmetic and child order stay exact. */
 function visitPrimitiveDistance(node: NativeSpatialBvh, x: number, y: number, best: number): number {
-  if (boundsDistanceSq(x, y, node) >= best) return best;
-  if (node.items) {for (const item of node.items) best = Math.min(best, distanceSq(x, y, item)); return best;}
-  const left = node.left!, right = node.right!;
-  if (boundsDistanceSq(x, y, left) <= boundsDistanceSq(x, y, right)) {
-    best = visitPrimitiveDistance(left, x, y, best);
-    return visitPrimitiveDistance(right, x, y, best);
+  if (node.items) {
+    for (const item of node.items) {
+      best = Math.min(best, distanceSq(x, y, item));
+      if (best === 0) break;
+    }
+    return best;
   }
-  best = visitPrimitiveDistance(right, x, y, best);
-  return visitPrimitiveDistance(left, x, y, best);
+  // Each child bound is needed to order the search. Use the same value to
+  // prune it before recursion, including after the nearer branch improves best.
+  const left = node.left!, right = node.right!;
+  const dl = boundsDistanceSq(x, y, left), dr = boundsDistanceSq(x, y, right);
+  if (dl <= dr) {
+    if (dl < best) best = visitPrimitiveDistance(left, x, y, best);
+    if (dr < best) best = visitPrimitiveDistance(right, x, y, best);
+  } else {
+    if (dr < best) best = visitPrimitiveDistance(right, x, y, best);
+    if (dl < best) best = visitPrimitiveDistance(left, x, y, best);
+  }
+  return best;
 }
 export function nativeSolidPrimitives(terrain: NativeTerrain, includeRelief=false): NativeSpatialPrimitive[] {
   const ids = new Set(terrain.definition.instances.filter(item => includeRelief || item.role === 'solid').map(item => item.id)), result: NativeSpatialPrimitive[] = [];

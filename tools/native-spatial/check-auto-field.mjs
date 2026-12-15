@@ -1,5 +1,6 @@
 /** Exact field contract, independent of any admitted world or successful seed. */
 import assert from 'node:assert/strict';
+import { fillNativePolygon } from '../../src/generation/world-study/native-terrain.ts';
 import {nativeAutoCounts} from '../../src/generation/world-study/native-auto-counts.ts';
 import {nativeAutoCompiledField} from '../../src/generation/world-study/native-auto-shape.ts';
 import {compileR100FragmentShape} from '../../src/generation/world-study/r100-fragment-shape.ts';
@@ -7,6 +8,30 @@ import {buildNativeSpatialGeometry,nativeCellPoint} from '../../src/generation/w
 import {NATIVE_AUTO_CONSTRUCTION_POLICIES} from '../../src/generated/r100-native-auto-construction.ts';
 import {NATIVE_SPATIAL_POLICY} from '../../src/generated/r100-native-spatial.ts';
 import {R100_NATIVE_WORLDS} from '../../src/generated/r100-native-worlds.ts';
+
+// Scanlines must honour the former strict ray rule, including vertices
+// exactly on a cell centre, concave notches and overlapping erosion loops.
+function inside(points, x, y) {
+  let result = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const a = points[i], b = points[j];
+    if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) result = !result;
+  }
+  return result;
+}
+const rings = [
+  [[4,4],[52,4],[52,92],[28,36],[12,76],[-8,12]],
+  [[28,4],[60,28],[52,68],[60,68],[84,4]],
+  [[3.999999,3.999999],[44,44],[52,61],[4.000001,91]],
+].map(points => points.map(([x,y]) => ({x,y})));
+for (const group of [rings, ...rings.map(p => [p]), ...rings.map(p => [p.slice().reverse()])]) {
+  const mask = new Uint8Array(10 * 12);
+  for (const ring of group) fillNativePolygon(mask, 10, ring);
+  for (let i = 0; i < mask.length; i++) {
+    const x = i % 10 * 8 + 4, y = Math.floor(i / 10) * 8 + 4;
+    assert.equal(Boolean(mask[i]), group.some(ring => inside(ring, x, y)));
+  }
+}
 
 for(const policy of NATIVE_AUTO_CONSTRUCTION_POLICIES){
   const counts=nativeAutoCounts(policy.targetWalkAreaPx2,NATIVE_SPATIAL_POLICY);

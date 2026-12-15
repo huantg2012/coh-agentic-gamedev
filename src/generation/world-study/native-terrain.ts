@@ -21,13 +21,27 @@ export interface NativeTerrain {
 const TILE = 32, SUPPORT = 8, HALF_BODY = GAME_CONSTANTS.PLAYER.BODY_SIZE / 2;
 const DIRECTIONS = [[1,0],[-1,0],[0,1],[0,-1]] as const;
 
-function insidePolygon(points: readonly Readonly<Vector2>[], x: number, y: number): boolean {
-  let inside = false;
-  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-    const a = points[i]!, b = points[j]!;
-    if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+/** Draw the union of closed rings at 8px cell centres. This is the original
+ * even/odd right-ray rule: crossings exactly at x no longer count. Each ring
+ * writes its own spans so overlapping erosion regions never cancel out. */
+export function fillNativePolygon(mask: Uint8Array, cols: number, points: readonly Readonly<Vector2>[]): void {
+  const crossings: number[] = [];
+  let top = Infinity, bottom = -Infinity;
+  for (const p of points) { top = Math.min(top, p.y); bottom = Math.max(bottom, p.y); }
+  for (let row = Math.max(0, Math.floor(top / SUPPORT)); row < mask.length / cols && row * SUPPORT < bottom; row++) {
+    const y = (row + .5) * SUPPORT;
+    crossings.length = 0;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const a = points[i]!, b = points[j]!;
+      if ((a.y > y) !== (b.y > y)) crossings.push((b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x);
+    }
+    crossings.sort((a,b) => a - b);
+    for (let i = 0; i < crossings.length; i += 2) {
+      const left = Math.max(0, Math.ceil(crossings[i]! / SUPPORT - .5));
+      const right = Math.min(cols, Math.ceil(crossings[i + 1]! / SUPPORT - .5));
+      if (left < right) mask.fill(1, row * cols + left, row * cols + right);
+    }
   }
-  return inside;
 }
 
 /** Project solid triangles onto physical cells, independently of visible surfaces.
@@ -74,11 +88,13 @@ export function compileNativeTerrain(definition: MasterDefinition, seed: number,
   }
   const cols=width/SUPPORT, rows=height/SUPPORT;
   const matter = new Uint8Array(cols * rows), erosion = new Uint8Array(matter.length);
+  if (positiveTerrain) fillNativePolygon(matter, cols, definition.terrainOutline!);
+  for (const polygon of definition.erosion) fillNativePolygon(erosion, cols, polygon);
   for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
     const x = (col + .5) * SUPPORT, y = (row + .5) * SUPPORT, index = row * cols + col;
-    const floor = positiveTerrain ? insidePolygon(definition.terrainOutline!, x, y)
+    const floor = positiveTerrain ? matter[index] === 1
       : land[Math.floor(y / TILE) * definition.cols + Math.floor(x / TILE)] === 1;
-    erosion[index] = floor && definition.erosion.some(polygon => insidePolygon(polygon, x, y)) ? 1 : 0;
+    if (!floor) erosion[index] = 0;
     matter[index] = floor && !erosion[index] ? 1 : 0;
     // The coarse material sample follows physical support, never clips it.
     if (positiveTerrain && matter[index]) land[Math.floor(y / TILE) * definition.cols + Math.floor(x / TILE)] = 1;

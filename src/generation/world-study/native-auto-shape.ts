@@ -1,5 +1,6 @@
 /** Compile independent material boundaries once. Planning and final terrain use
  * these identical contours; moving an object only translates its frozen shape. */
+import { fillNativePolygon } from './native-terrain';
 import {compileR100FragmentShape} from './r100-fragment-shape';
 import {nativeVoidCellBoundary,nativePrimitiveTree,nativePrimitiveDistance,NATIVE_SPATIAL_DIRECTIONS} from './native-spatial-geometry';
 import {NativeBodyCollision} from './native-body-collision';
@@ -44,28 +45,8 @@ export function nativeAutoCompiledField(land:readonly Rect[],holes:readonly (rea
     sourceHash,seedMode:'run-seed',seedSalt:0,edgeSeed:seed,layout:{worldScale:2,authoringFrame:[frame[0]/2,frame[1]/2],
       landRects:land.map(r=>r.map(v=>v/2)),voidRects:[...holes.flat(),...cuts].map(r=>r.map(v=>v/2))}},seed);
   const cols=frame[0]/8,rows=frame[1]/8,matter=new Uint8Array(cols*rows),cells:number[]=[];
-  // Intersections only depend on the scanline. Reuse them for every
-  // centre on that row, with the same strict rightward test as contains().
-  const outline = compiled.terrainOutline;
-  const crossings: number[] = [];
-  for (let row = 0; row < rows; row++) {
-    const y = row * 8 + 4;
-    crossings.length = 0;
-    for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
-      const a = outline[i]!, b = outline[j]!;
-      if ((a.y > y) !== (b.y > y)) crossings.push((b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x);
-    }
-    crossings.sort((a,b) => a - b);
-    let edge = 0;
-    for (let col = 0; col < cols; col++) {
-      while (edge < crossings.length && crossings[edge]! <= col * 8 + 4) edge++;
-      if ((crossings.length - edge) & 1) {
-        const cell = row * cols + col;
-        matter[cell] = 1;
-        cells.push(cell);
-      }
-    }
-  }
+  fillNativePolygon(matter, cols, compiled.terrainOutline);
+  for (let cell = 0; cell < matter.length; cell++) if (matter[cell]) cells.push(cell);
   const boundary=nativePrimitiveTree(nativeVoidCellBoundary(cells,cols,rows,-1));
   const prefix=new Uint32Array((cols+1)*(rows+1));
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)prefix[(y+1)*(cols+1)+x+1]=Number(!matter[y*cols+x])+prefix[y*(cols+1)+x+1]!+prefix[(y+1)*(cols+1)+x]!-prefix[y*(cols+1)+x]!;

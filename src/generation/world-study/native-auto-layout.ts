@@ -10,7 +10,7 @@ import type {MasterDefinition} from './r100-master-world';
 import type {NativeAutoRuntimeInput,NativeAutoRect as Rect} from './native-auto-types';
 import {nativeAutoObjectDistance,type NativeAutoCoverageObject,type NativeAutoCoverageScore} from './native-auto-refinement';
 import {nativeAutoCompiledField,nativeAutoCompileHole,nativeAutoPolygonRects,type NativeAutoPoint} from './native-auto-shape';
-import {createNativeAutoTraversalTemplate,createNativeAutoBodyField,type NativeAutoSweepMode} from './native-auto-traversal';
+import {createNativeAutoTraversalTemplate,createNativeAutoBodyField,createNativeCoverProjector,type NativeCoverSpan,type NativeAutoSweepMode} from './native-auto-traversal';
 import {createNativeBodyPrimitiveProbe} from './native-body-collision';
 import {createNativeAutoCoverage} from './native-auto-coverage';
 import {nativeAutoCoverageCells,nativeAutoSplitCoverageCell} from './native-auto-cells';
@@ -226,9 +226,12 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
     lookup[point.gy*cols+point.gx]=index;
     if(Math.min(point.source,point.margin)>coverLimit)required[index>>>5]=required[index>>>5]!|(1<<(index&31));
   });
+  const project = sweeps === 'per-primitive' && sites.every(s => s.x % 8 === 0 && s.y % 8 === 0)
+    ? createNativeCoverProjector(points, lookup, cols, spatial.policy.wideRadiusPx) : undefined;
   const assignmentDomains=objectByCell.map((objectIndex,variable)=>{
     checkpoint();const object=objects[objectIndex]!,cellIndex=cellByObject.get(objectIndex)!,cell=cells[cellIndex]!;
     const offsets:{x:number;y:number;wide:boolean}[]=[],box=object.bounds;
+    const spans: NativeCoverSpan[] = [];
     const x0=Math.floor((box[0]-coverLimit-4)/8),x1=Math.ceil((box[0]+box[2]+coverLimit-4)/8);
     const y0=Math.floor((box[1]-coverLimit-4)/8),y1=Math.ceil((box[1]+box[3]+coverLimit-4)/8);
     // Sites translate by whole cells. Keep the same double-precision distances
@@ -240,11 +243,17 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
       for(let gx=x0;gx<=x1;gx++){
         const distance=nativeAutoObjectDistance(object,{x:0,y:0},{x:gx*8+4,y:gy*8+4});
         if(local)local[(gy-y0)*width+gx-x0]=distance;
-        if(distance<=coverLimit)offsets.push({x:gx,y:gy,wide:distance<spatial.policy.wideRadiusPx});
+        if (distance > coverLimit) continue;
+        const wide = distance < spatial.policy.wideRadiusPx;
+        if (!project) { offsets.push({ x: gx, y: gy, wide }); continue; }
+        const last = spans[spans.length - 1];
+        if (last && last.y === gy && last.right === gx && last.wide === wide) last.right++;
+        else spans.push({ left: gx, right: gx + 1, y: gy, wide });
       }
     }
     return projectedDomains.get(objectIndex)!.map(candidate=>{
-      const covers=new Uint32Array(words),x=candidate.site.x/8,y=candidate.site.y/8;let wideLoss=0;
+      const covers=new Uint32Array(words),x=candidate.site.x/8,y=candidate.site.y/8;
+      let wideLoss = project ? project(spans, x, y, covers) : 0;
       for(const offset of offsets){
         const gx=offset.x+x,gy=offset.y+y;if(gx<0||gy<0||gx>=cols||gy>=gridRows)continue;
         const index=lookup[gy*cols+gx]!;if(index<0)continue;
