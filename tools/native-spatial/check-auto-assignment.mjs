@@ -21,6 +21,20 @@ const forced=assignNativeAutoCoverage({...input,complete:()=>true,domains:[[a1],
 assert(forced.accepted);
 assert.equal(forced.states,2,'Unique responsibility removes an insufficient candidate before search');
 assert(forced.assignment.includes(b1));
+// Missing words can occur between obligations and after earlier choices
+// have satisfied an entire region. Those gaps must not shift diagnostic IDs.
+const sparse = bits => Uint32Array.of(0, bits[0], 0, 0, bits[1], 0);
+const sparseInput = {
+  ...input,
+  required: sparse(input.required),
+  domains: input.domains.map(domain => domain.map(c => ({ ...c, covers: sparse(c.covers) }))),
+};
+const scattered = assignNativeAutoCoverage(sparseInput);
+assert.deepEqual(scattered.assignment.map(c => c.name), joint.assignment.map(c => c.name));
+assert.equal(scattered.states, joint.states);
+assert.equal(assignNativeAutoCoverage({ ...sparseInput, required: sparse(mask(0,31,32,33)) }).uncoveredBit, 129);
+const noNeeds = assignNativeAutoCoverage({ ...sparseInput, required: new Uint32Array(6), connected: () => false });
+assert.equal(noNeeds.accepted, false, 'Even a fully covered map still needs navigable passages');
 const cut=assignNativeAutoCoverage({...input,connected:c=>c!==b1});
 assert.equal(cut.accepted,false,'Coverage never overrides passage rejection');
 const exhausted=assignNativeAutoCoverage({...input,maxStates:1});

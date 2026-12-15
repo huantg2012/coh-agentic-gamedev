@@ -44,8 +44,27 @@ export function nativeAutoCompiledField(land:readonly Rect[],holes:readonly (rea
     sourceHash,seedMode:'run-seed',seedSalt:0,edgeSeed:seed,layout:{worldScale:2,authoringFrame:[frame[0]/2,frame[1]/2],
       landRects:land.map(r=>r.map(v=>v/2)),voidRects:[...holes.flat(),...cuts].map(r=>r.map(v=>v/2))}},seed);
   const cols=frame[0]/8,rows=frame[1]/8,matter=new Uint8Array(cols*rows),cells:number[]=[];
-  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(contains(compiled.terrainOutline,x*8+4,y*8+4)){
-    matter[y*cols+x]=1;cells.push(y*cols+x);
+  // Intersections only depend on the scanline. Reuse them for every
+  // centre on that row, with the same strict rightward test as contains().
+  const outline = compiled.terrainOutline;
+  const crossings: number[] = [];
+  for (let row = 0; row < rows; row++) {
+    const y = row * 8 + 4;
+    crossings.length = 0;
+    for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+      const a = outline[i]!, b = outline[j]!;
+      if ((a.y > y) !== (b.y > y)) crossings.push((b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x);
+    }
+    crossings.sort((a,b) => a - b);
+    let edge = 0;
+    for (let col = 0; col < cols; col++) {
+      while (edge < crossings.length && crossings[edge]! <= col * 8 + 4) edge++;
+      if ((crossings.length - edge) & 1) {
+        const cell = row * cols + col;
+        matter[cell] = 1;
+        cells.push(cell);
+      }
+    }
   }
   const boundary=nativePrimitiveTree(nativeVoidCellBoundary(cells,cols,rows,-1));
   const prefix=new Uint32Array((cols+1)*(rows+1));
@@ -56,7 +75,11 @@ export function nativeAutoCompiledField(land:readonly Rect[],holes:readonly (rea
   const ground:NativeAutoGroundField={
     margin:p=>present(Math.floor(p.x/8),Math.floor(p.y/8))?nativePrimitiveDistance(boundary,p.x,p.y):-1,
     supportsBody:p=>collision.supports(p,10,10),
-    links:p=>{let links=0;for(let direction=0;direction<8;direction++){
+    links:p=>{
+      // On open ground all eight 20 px body sweeps fit in the 36 px box.
+      // At a rim keep the original continuous collision tests.
+      if (ground.containsRect([p.x - 18, p.y - 18, 36, 36], 0)) return 255;
+      let links=0;for(let direction=0;direction<8;direction++){
       const [dx,dy]=NATIVE_SPATIAL_DIRECTIONS[direction]!;
       if(collision.displacementFraction(p,10,10,dx*8,dy*8)>=1-1e-9)links|=1<<direction;
     }return links;},

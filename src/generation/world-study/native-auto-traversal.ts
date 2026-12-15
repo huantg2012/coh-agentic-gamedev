@@ -4,9 +4,11 @@ import {createNativeBodyPrimitiveProbe} from './native-body-collision';
 import {NATIVE_SPATIAL_BODY_HALF,NATIVE_SPATIAL_CELL,NATIVE_SPATIAL_DIRECTIONS,nativePrimitiveDistance,type NativeSpatialPrimitive,type NativeSpatialBvh} from './native-spatial-geometry';
 import type {NativeAutoGroundField} from './native-auto-shape';
 interface Point {readonly x:number;readonly y:number}
+interface ChangedArea { left: number; top: number; right: number; bottom: number }
 export interface NativeAutoTraversalTemplate {
   supported(x:number,y:number):boolean;
   links(x:number,y:number):number;
+  place(site: Point, lookup: Int32Array, cols: number, available: Uint8Array, links: Uint8Array): ChangedArea;
 }
 export type NativeAutoSweepMode='whole'|'per-primitive';
 function corners(p:NativeSpatialPrimitive):Point[] {
@@ -46,7 +48,26 @@ export function createNativeAutoTraversalTemplate(primitives:readonly NativeSpat
       first(p.minX),first(p.minY),last(p.maxX),last(p.maxY));
   }else intersect(createNativeBodyPrimitiveProbe(primitives.map(corners)),left,top,right,bottom);
   const index=(x:number,y:number)=>{const gx=Math.round((x-4)/8)-left,gy=Math.round((y-4)/8)-top;return gx<0||gy<0||gx>=cols||gy>=rows?-1:gy*cols+gx;};
-  return{supported:(x,y)=>{const cell=index(x,y);return cell<0||supported[cell]===1;},links:(x,y)=>{const cell=index(x,y);return cell<0?255:edges[cell]!;}};
+  return {
+    supported(x,y) { const cell=index(x,y);return cell<0||supported[cell]===1; },
+    links(x,y) { const cell=index(x,y);return cell<0?255:edges[cell]!; },
+    place(site, lookup, stride, available, links) {
+      // Invert the exact rounding used by index(). Outside this window the
+      // template always reports supported and all eight edges enabled.
+      const dx = -Math.round(-site.x / 8), dy = -Math.round(-site.y / 8);
+      const area = { left: left + dx, right: right + dx, top: top + dy, bottom: bottom + dy };
+      const x0 = Math.max(0, area.left), x1 = Math.min(stride - 1, area.right);
+      const y0 = Math.max(0, area.top), y1 = Math.min(lookup.length / stride - 1, area.bottom);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const i = lookup[y * stride + x]!;
+        if (i < 0 || !available[i]) continue;
+        const offset = (y - area.top) * cols + x - area.left;
+        if (!supported[offset]) available[i] = 0;
+        else links[i] = links[i]! & edges[offset]!;
+      }
+      return area;
+    },
+  };
 }
 export function createNativeAutoConnectivity(points:readonly {readonly gx:number;readonly gy:number}[],spawn:Point,spacing=8){
   const cols=Math.max(...points.map(p=>p.gx))+1,rows=Math.max(...points.map(p=>p.gy))+1,lookup=new Int32Array(cols*rows).fill(-1);
@@ -57,10 +78,51 @@ export function createNativeAutoConnectivity(points:readonly {readonly gx:number
     const x=point.gx+dx,y=point.gy+dy;if(x>=0&&y>=0&&x<cols&&y<rows)neighbors[index*8+direction]=lookup[y*cols+x]!;
   }));
   const seen=new Uint32Array(points.length),queue=new Int32Array(points.length);let epoch=0;
-  return (available:Uint8Array,links:Uint8Array):boolean=>{
+  const region = new Uint32Array(points.length);
+  const reverse = NATIVE_SPATIAL_DIRECTIONS.map(([x,y]) =>
+    1 << NATIVE_SPATIAL_DIRECTIONS.findIndex(([dx,dy]) => dx === -x && dy === -y));
+  function nextEpoch() {
+    if (++epoch === 0xffffffff) { seen.fill(0); region.fill(0); epoch = 1; }
+  }
+  // The parent graph was connected. Any former path crossing the changed
+  // cells enters and leaves through their unchanged one-cell rim. If every
+  // remaining vertex inside this window can reach every other via reciprocal
+  // edges, every such segment has a replacement. A split window proves
+  // nothing about paths going round the outside, so run the full search.
+  function locallyConnected(available: Uint8Array, links: Uint8Array, area: ChangedArea) {
+    nextEpoch();
+    const x0 = Math.max(0, area.left - 1), x1 = Math.min(cols - 1, area.right + 1);
+    const y0 = Math.max(0, area.top - 1), y1 = Math.min(rows - 1, area.bottom + 1);
+    let count = 0, anchor = -1;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const i = lookup[y * cols + x]!;
+      if (i < 0 || !available[i]) continue;
+      region[i] = epoch;
+      anchor = i;
+      count++;
+    }
+    if (anchor < 0) return false;
+    let head = 0, tail = 1;
+    queue[0] = anchor;
+    seen[anchor] = epoch;
+    while (head < tail) {
+      const i = queue[head++]!;
+      for (let d = 0; d < 8; d++) {
+        const neighbor = neighbors[i * 8 + d]!;
+        if (neighbor < 0 || region[neighbor] !== epoch || seen[neighbor] === epoch ||
+            !(links[i]! & (1 << d)) || !(links[neighbor]! & reverse[d]!)) continue;
+        queue[tail++] = neighbor;
+        seen[neighbor] = epoch;
+      }
+    }
+    return count === tail;
+  }
+  return (available:Uint8Array,links:Uint8Array,changeFromConnectedParent?:ChangedArea):boolean=>{
     if(start<0||!available[start])return false;
-    epoch++;if(epoch===0xffffffff){seen.fill(0);epoch=1;}
-    let count=0;for(const value of available)count+=Number(value!==0);
+    if (changeFromConnectedParent && locallyConnected(available, links, changeFromConnectedParent)) return true;
+    nextEpoch();
+    let count = 0;
+    for (let i = 0; i < available.length; i++) count += Number(available[i] !== 0);
     let head=0,tail=1;queue[0]=start;seen[start]=epoch;
     while(head<tail){const cell=queue[head++]!;
       for(let direction=0;direction<8;direction++)if(links[cell]!&(1<<direction)){
@@ -75,7 +137,7 @@ export interface NativeAutoBodyPoint extends Point {readonly gx:number;readonly 
 export interface NativeAutoBodyField {
   readonly points:readonly NativeAutoBodyPoint[];
   readonly baseLinks:Uint8Array;
-  readonly connected:(available:Uint8Array,links:Uint8Array)=>boolean;
+  readonly connected:ReturnType<typeof createNativeAutoConnectivity>;
 }
 export function createNativeAutoBodyField(ground:NativeAutoGroundField,source:NativeSpatialBvh,
   sourcePrimitives:readonly NativeSpatialPrimitive[],frame:readonly[number,number],spawn:Point,sweeps:NativeAutoSweepMode='whole'):NativeAutoBodyField {

@@ -47,8 +47,12 @@ function cellInsideTriangle(x:number,y:number,triangle:NativeSpatialPrimitive,ha
   });
 }
 
+function separated(a: ReturnType<typeof bounds>, b: ReturnType<typeof bounds>) {
+  return a.maxX+20<=b.minX||b.maxX+20<=a.minX||a.maxY+20<=b.minY||b.maxY+20<=a.minY;
+}
+
 function bodyGapClosed(a:NativeSpatialPrimitive,b:NativeSpatialPrimitive):boolean {
-  if(a.maxX+20<=b.minX||b.maxX+20<=a.minX||a.maxY+20<=b.minY||b.maxY+20<=a.minY)return false;
+  if(separated(a,b))return false;
   const axes:number[][]=[[1,0],[0,1]];
   for(const triangle of [a,b])for(let i=0;i<6;i+=2){const j=(i+2)%6;axes.push([triangle.points[j+1]!-triangle.points[i+1]!,-(triangle.points[j]!-triangle.points[i]!)]);}
   for(const [nx,ny]of axes){
@@ -74,6 +78,7 @@ export function identifyNativeSpatialStructures(geometry:NativeSpatialGeometry,a
       componentCount:identities.componentCountByLabel.get(label)!,thickRadiusLowerPx:core,distance:p=>nativePrimitiveDistance(tree,p.x,p.y)});
   }
   const ids=new Set<number>(),assemblyCells: number[][]=[],assemblyPrimitives:NativeSpatialPrimitive[][]=[];
+  const assemblyBounds: ReturnType<typeof bounds>[] = [];
   for(const assembly of assemblies){
     for(const id of assembly.instanceIds){if(ids.has(id))throw new Error(`Solid ${id} belongs to more than one authored assembly`);ids.add(id);}
     const idSet=new Set(assembly.instanceIds),primitives=geometry.solidPrimitives.filter(p=>idSet.has(p.objectId)),tree=nativePrimitiveTree(primitives),box=bounds(primitives),cells:number[]=[];
@@ -81,20 +86,36 @@ export function identifyNativeSpatialStructures(geometry:NativeSpatialGeometry,a
     if(Math.max(box.maxX-box.minX,box.maxY-box.minY)>assembly.maxSpanPx)throw new Error(`Assembly ${assembly.assemblyId} exceeds its authored span`);
     for(let y=Math.max(0,Math.floor(box.minY/8));y<Math.min(rows,Math.ceil(box.maxY/8));y++)for(let x=Math.max(0,Math.floor(box.minX/8));x<Math.min(cols,Math.ceil(box.maxX/8));x++){
       const p=nativeCellPoint(y*cols+x,cols);if(nativePrimitiveDistance(tree,p.x,p.y)<=CORNER_ERROR)cells.push(y*cols+x);
-    }assemblyCells.push(cells);assemblyPrimitives.push(primitives);
+    }assemblyCells.push(cells);assemblyPrimitives.push(primitives);assemblyBounds.push(box);
   }
   for(const instance of geometry.terrain.definition.instances)if(instance.role==='solid'&&!ids.has(instance.id))throw new Error(`Solid ${instance.id} has no frozen assembly identity`);
   const solidGroups=new Groups(assemblies.length);
   // Exact projected triangle footprints expanded by the 10px half-body on
   // each side. Raster cell intersection cannot merge a real 24px passage.
   for(let a=0;a<assemblies.length;a++)for(let b=a+1;b<assemblies.length;b++){
+    if (separated(assemblyBounds[a]!, assemblyBounds[b]!)) continue;
     if(assemblyPrimitives[a]!.some(pa=>assemblyPrimitives[b]!.some(pb=>bodyGapClosed(pa,pb))))solidGroups.join(a,b);
   }
   const grouped=new Map<number,number[]>();assemblies.forEach((_,i)=>{const root=solidGroups.root(i),list=grouped.get(root)??[];list.push(i);grouped.set(root,list);});
   for(const indices of grouped.values()){
     const primitives=indices.flatMap(i=>assemblyPrimitives[i]!),tree=nativePrimitiveTree(primitives),box=bounds(primitives),cells=[...new Set(indices.flatMap(i=>assemblyCells[i]!))],mask=new Uint8Array(count);
-    let lower=0;for(const cell of cells){mask[cell]=1;const p=nativeCellPoint(cell,cols);if(primitives.some(triangle=>cellInsideTriangle(p.x,p.y,triangle)))lower+=64;
-      else for(let dy=-3;dy<=3;dy+=2)for(let dx=-3;dx<=3;dx+=2)if(primitives.some(triangle=>cellInsideTriangle(p.x+dx,p.y+dy,triangle,1)))lower+=4;}
+    // Reuse the same conservative candidate set for the cell and all sixteen
+    // subcells. Each accepted square still needs all corners in one triangle.
+    const nearby: NativeSpatialPrimitive[] = [];
+    let lower = 0;
+    for (const cell of cells) {
+      mask[cell] = 1;
+      const { x, y } = nativeCellPoint(cell,cols);
+      nearby.length = 0;
+      for (const t of primitives) {
+        if (t.maxX < x - 4 || t.minX > x + 4 || t.maxY < y - 4 || t.minY > y + 4) continue;
+        nearby.push(t);
+      }
+      if (!nearby.length) continue;
+      if (nearby.some(t => cellInsideTriangle(x, y, t))) lower += 64;
+      else for (let dy = -3; dy <= 3; dy += 2) for (let dx = -3; dx <= 3; dx += 2)
+        if (nearby.some(t => cellInsideTriangle(x + dx, y + dy, t, 1))) lower += 4;
+    }
     const id=`S-${indices.map(i=>assemblies[i]!.assemblyId).sort().join('+')}`,reasons:string[]=[];
     if(lower<policy.minSolidAreaPx2)reasons.push('solid-effective-area-too-small');if(Math.max(box.maxX-box.minX,box.maxY-box.minY)<policy.minSolidSpanPx)reasons.push('solid-effective-span-too-small');
     if(!nearbyReachable(cells,geometry))reasons.push('solid-is-not-approachable');

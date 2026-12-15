@@ -32,12 +32,16 @@ export function nativeAutoScoreImproves(candidate:Pick<NativeAutoCoverageScore,'
 }
 const shifted=(r:Rect,p:Point):Rect=>[r[0]+p.x,r[1]+p.y,r[2],r[3]];
 const overlaps=(a:Rect,b:Rect,gap:number)=>a[0]<b[0]+b[2]+gap&&a[0]+a[2]>b[0]-gap&&a[1]<b[1]+b[3]+gap&&a[1]+a[3]>b[1]-gap;
-const rectangleDistance=(r:Rect,x:number,y:number)=>Math.hypot(Math.max(r[0]-x,0,x-r[0]-r[2]),Math.max(r[1]-y,0,y-r[1]-r[3]));
 export function nativeAutoObjectDistance(object:NativeAutoCoverageObject,position:Point,point:Point):number {
   const x=point.x-position.x,y=point.y-position.y;
   if(object.kind==='solid')return nativePrimitiveDistance(object.tree!,x,y);
   let distance=Infinity;
-  for(const rect of object.coverageRects??object.rects)distance=Math.min(distance,rectangleDistance(rect,x,y));
+  for (const rect of object.coverageRects ?? object.rects) {
+    const dx = Math.max(rect[0] - x, 0, x - rect[0] - rect[2]);
+    if (dx >= distance) continue;
+    const dy = Math.max(rect[1] - y, 0, y - rect[1] - rect[3]);
+    if (dy < distance) distance = Math.min(distance, Math.hypot(dx, dy));
+  }
   return distance;
 }
 export function refineNativeAutoPlan(objects:readonly NativeAutoCoverageObject[],sites:readonly Point[],

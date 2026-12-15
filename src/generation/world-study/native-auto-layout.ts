@@ -2,7 +2,7 @@
  * A selected object is committed only while the whole body graph stays connected. */
 import {mix32} from '@/generation/seed-fork';
 import {nativeConstructionFootprints,constructNativeMacroShore,type NativeConstructionShoreResult} from './native-spatial-construction-shore';
-import {nativePrimitive,nativePrimitiveTree,nativePrimitiveDistance} from './native-spatial-geometry';
+import {nativePrimitive,nativePrimitiveTree} from './native-spatial-geometry';
 import {nativeSpatialLandJoins} from './native-spatial-bay-layout';
 import type {NativeSpatialHoleProfile} from './native-spatial-types';
 import {NATIVE_CONSTRUCTION_REFERENCE_COLUMNS,type NativeSpatialConstructionReference} from './native-spatial-construction-reference';
@@ -16,7 +16,7 @@ import {createNativeAutoCoverage} from './native-auto-coverage';
 import {nativeAutoCoverageCells,nativeAutoSplitCoverageCell} from './native-auto-cells';
 import {assignNativeAutoCoverage} from './native-auto-assignment';
 type Row=NativeSpatialConstructionReference['rows'][number];
-interface Site {readonly x:number;readonly y:number;readonly rank:number;readonly sourceDistance:number}
+interface Site {readonly x:number;readonly y:number;readonly rank:number}
 interface PlannedObject extends NativeAutoCoverageObject {readonly id:string;readonly row:Partial<Row>;readonly polygon?:readonly NativeAutoPoint[]}
 const snap=(value:number)=>Math.round(value/8)*8;
 const overlaps=(a:Readonly<Rect>,b:Readonly<Rect>,gap=0)=>a[0]<b[0]+b[2]+gap&&a[0]+a[2]>b[0]-gap&&a[1]<b[1]+b[3]+gap&&a[1]+a[3]>b[1]-gap;
@@ -126,16 +126,20 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
     const rank=mix32(seed,`auto-site:${x}:${y}`),jitter=(n:number)=>snap((n/65535*2-1)*p.siteJitterPx);
     const px=x+jitter(rank&65535),py=y+jitter(rank>>>16);
     if(land.some(r=>px>=r[0]&&px<=r[0]+r[2]&&py>=r[1]&&py<=r[1]+r[3]))
-      sites.push({x:px,y:py,rank,sourceDistance:nativePrimitiveDistance(sourceTree,px,py)});
+      sites.push({x:px,y:py,rank});
   }
-  const domains=objects.map(object=>sites.map((site,index)=>({site,index,box:shifted(object.bounds,site)}))
-    .filter(({box})=>compiled.ground.containsRect(box,p.objectClearancePx)&&sourceClear(box)&&!reserved.some(r=>overlaps(box,r,p.objectClearancePx))));
+  const baseSiteCount = sites.length;
+  const legal = (box: Rect) => compiled.ground.containsRect(box, p.objectClearancePx) &&
+    sourceClear(box) && !reserved.some(r => overlaps(box, r, p.objectClearancePx));
   const chosen=new Map<number,number>();
   const available=new Uint8Array(bodyField.points.length).fill(1),links=bodyField.baseLinks.slice();
   const structure=Float32Array.from(bodyField.points.map(point=>point.source)),holeDistances=new Float32Array(available.length).fill(Infinity);
   const deepSpanDiagnosticOnly=p.emptyRegionMetric==='radius-and-cover-route-v1';
-  const coverage=createNativeAutoCoverage(bodyField,spatial.policy,deepSpanDiagnosticOnly);
-  let measured=coverage.measure(available,links,structure,holeDistances);const before=measured.score;
+  // A placement rejected by connectivity never needs a full route/area
+  // measurement or any of its scratch fields.
+  let coverage: ReturnType<typeof createNativeAutoCoverage> | undefined;
+  let measured!: ReturnType<ReturnType<typeof createNativeAutoCoverage>['measure']>;
+  let before!: NativeAutoCoverageScore;
 
   const holes=objects.map((object,index)=>({object,index})).filter(({object})=>object.kind==='hole').map(({index})=>index);
   const solids=objects.map((object,index)=>({object,index})).filter(({object})=>object.kind==='solid').map(({index})=>index);
@@ -180,20 +184,36 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   const projectedDomains=new Map<number,{site:Site;index:number;box:Rect}[]>();
   for(const objectIndex of objectByCell){
     const object=objects[objectIndex]!,cell=cells[cellByObject.get(objectIndex)!]!;
-    const domain=[...domains[objectIndex]!],nearest=domain.reduce<typeof domain[number]|undefined>((best,candidate)=>!best||
-      Math.hypot(candidate.site.x-cell.x,candidate.site.y-cell.y)<Math.hypot(best.site.x-cell.x,best.site.y-cell.y)?candidate:best,undefined);
+    // Find the same first legal minimum without compiling a whole-map
+    // footprint domain. Ignore the local sites added by earlier objects.
+    let nearest: Site | undefined, minimum = Infinity;
+    for (let i = 0; i < baseSiteCount; i++) {
+      const site = sites[i]!;
+      const distance = Math.hypot(site.x - cell.x, site.y - cell.y);
+      if (distance >= minimum || !legal(shifted(object.bounds, site))) continue;
+      minimum = distance;
+      nearest = site;
+    }
     if(!nearest)throw new Error(`Automatic coverage cell has no supported footprint for ${object.id}`);
+    const domain: { site: Site; index: number; box: Rect }[] = [];
+    const close = (site: Site) => Math.hypot(site.x - nearest.x, site.y - nearest.y) <= spatial.policy.spacingPx / 2;
+    for (let index = 0; index < baseSiteCount; index++) {
+      const site = sites[index]!;
+      if (!close(site)) continue;
+      const box = shifted(object.bounds, site);
+      if (legal(box)) domain.push({site,index,box});
+    }
     // Only this cell and its nearest legal projection receive an 8px local
     // solve. No distant whole-map move is considered or scored.
     const added=new Set(domain.map(candidate=>candidate.index));
-    for(const origin of [cell,nearest.site])for(let dy=-16;dy<=16;dy+=8)for(let dx=-16;dx<=16;dx+=8){
+    for(const origin of [cell,nearest])for(let dy=-16;dy<=16;dy+=8)for(let dx=-16;dx<=16;dx+=8){
       const x=snap(origin.x+dx),y=snap(origin.y+dy),key=`${x}:${y}`;let index=siteIndex.get(key);
       if(index===undefined){if(siteEvaluations>=p.maxSiteEvaluations)continue;siteEvaluations++;
-        index=sites.length;sites.push({x,y,rank:mix32(seed,`auto-cell:${x}:${y}`),sourceDistance:nativePrimitiveDistance(sourceTree,x,y)});siteIndex.set(key,index);}
+        index=sites.length;sites.push({x,y,rank:mix32(seed,`auto-cell:${x}:${y}`)});siteIndex.set(key,index);}
       if(added.has(index))continue;const site=sites[index]!,box=shifted(object.bounds,site);
-      if(compiled.ground.containsRect(box,p.objectClearancePx)&&sourceClear(box)&&!reserved.some(r=>overlaps(box,r,p.objectClearancePx))){domain.push({site,index,box});added.add(index);}
+      if(close(site)&&legal(box)){domain.push({site,index,box});added.add(index);}
     }
-    projectedDomains.set(objectIndex,domain.filter(candidate=>Math.hypot(candidate.site.x-nearest.site.x,candidate.site.y-nearest.site.y)<=spatial.policy.spacingPx/2));
+    projectedDomains.set(objectIndex,domain);
   }
   // Compile each actual footprint's cover once in object-local coordinates.
   // Every original body sample remains an obligation until fixed source/shore
@@ -254,12 +274,52 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   type AssignmentCandidate=typeof assignmentDomains[number][number];
   const distanceCache=new Map<AssignmentCandidate,Float32Array>();
   const maxCachedFields=Math.max(1,Math.floor(16*1024*1024/(Float32Array.BYTES_PER_ELEMENT*points.length)));
-  const distanceField=(candidate:AssignmentCandidate)=>{
-    let field=distanceCache.get(candidate);if(!field){
-      field=Float32Array.from(points,point=>nativeAutoObjectDistance(objects[candidate.object]!,candidate.site,point));
-      if(distanceCache.size>=maxCachedFields)distanceCache.delete(distanceCache.keys().next().value!);
-      distanceCache.set(candidate,field);
-    }return field;
+  // A distance to a footprint can change by at most the distance travelled.
+  // Group nearby samples. A footprint farther from the group centre than the
+  // nearest one plus the diagonal cannot win at any sample in the group.
+  // Holes and rock are minimized separately. Keep full Float32 precision at
+  // each winning sample, including the uncommon conflict probe below.
+  const blocks = new Map<number, { x: number; y: number; indices: number[] }>();
+  const blockSide = 64;
+  const diameter = Math.SQRT2 * blockSide + 0.001;
+  const scoreDistances = (selection: readonly AssignmentCandidate[]) => {
+    if (!blocks.size) points.forEach((point, index) => {
+      const x = Math.floor(point.x / blockSide), y = Math.floor(point.y / blockSide);
+      const key = y * cols + x;
+      let block = blocks.get(key);
+      if (!block) {
+        block = { x: (x + 0.5) * blockSide, y: (y + 0.5) * blockSide, indices: [] };
+        blocks.set(key, block);
+      }
+      block.indices.push(index);
+    });
+    const fields = selection.map(candidate => {
+      let field = distanceCache.get(candidate);
+      if (!field) {
+        field = new Float32Array(points.length).fill(-1);
+        if (distanceCache.size >= maxCachedFields) distanceCache.delete(distanceCache.keys().next().value!);
+        distanceCache.set(candidate, field);
+      }
+      return { object: objects[candidate.object]!, site: candidate.site, field, center: 0 };
+    });
+    for (const block of blocks.values()) {
+      let nearestHole = Infinity, nearestRock = Infinity;
+      for (const entry of fields) {
+        entry.center = nativeAutoObjectDistance(entry.object, entry.site, block);
+        if (entry.object.kind === 'hole') nearestHole = Math.min(nearestHole, entry.center);
+        else nearestRock = Math.min(nearestRock, entry.center);
+      }
+      for (const { object, site, field, center } of fields) {
+        const hole = object.kind === 'hole';
+        if (center > (hole ? nearestHole : nearestRock) + diameter) continue;
+        for (const index of block.indices) {
+          if (field[index]! < 0) field[index] = nativeAutoObjectDistance(object, site, points[index]!);
+          const distance = field[index]!;
+          if (distance < structure[index]!) structure[index] = distance;
+          if (hole && distance < holeDistances[index]!) holeDistances[index] = distance;
+        }
+      }
+    }
   };
   const assignment=assignNativeAutoCoverage({domains:assignmentDomains,required,maxStates:p.maxPlacementStates,branchLimit:p.placementBranchLimit,checkpoint,
     compatible:(a,b)=>!overlaps(a.box,b.box,p.objectClearancePx),
@@ -267,21 +327,18 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
       const trialBody=bodyStates[depth+1]!,trialLinks=linkStates[depth+1]!;
       trialBody.set(bodyStates[depth]!);trialLinks.set(linkStates[depth]!);
       const template=objects[candidate.object]!.traversal!,site=candidate.site;
-      for(let i=0;i<points.length;i++)if(trialBody[i]){
-        const point=points[i]!,x=point.x-site.x,y=point.y-site.y;
-        if(!template.supported(x,y))trialBody[i]=0;else trialLinks[i]=trialLinks[i]!&template.links(x,y);
-      }
-      return bodyField.connected(trialBody,trialLinks);
+      const area = template.place(site, lookup, cols, trialBody, trialLinks);
+      return bodyField.connected(trialBody, trialLinks, area);
     },
     complete:selection=>{
-      structure.set(Float32Array.from(points,point=>point.source));holeDistances.fill(Infinity);
-      for(const candidate of selection){const object=objects[candidate.object]!,field=distanceField(candidate);
-        for(let i=0;i<points.length;i++){
-          const distance=field[i]!;
-          structure[i]=Math.min(structure[i]!,distance);
-          if(object.kind==='hole')holeDistances[i]=Math.min(holeDistances[i]!,distance);
-        }
+      if (!coverage) {
+        coverage = createNativeAutoCoverage(bodyField, spatial.policy, deepSpanDiagnosticOnly);
+        before = coverage.measure(available, links, structure, holeDistances).score;
+      } else {
+        for (let i = 0; i < points.length; i++) structure[i] = points[i]!.source;
+        holeDistances.fill(Infinity);
       }
+      scoreDistances(selection);
       measured=coverage.measure(bodyStates[objectCount]!,linkStates[objectCount]!,structure,holeDistances);
       if(measured.accepted)return true;
       const conflicts=new Set<number>(),score=measured.score,reasons:string[]=[];
@@ -289,7 +346,7 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
         if(index<0)return;const point=points[index]!;
         for(const candidate of selection){
           const object=objects[candidate.object]!;if(holesOnly&&object.kind!=='hole')continue;
-          if(opening?distanceField(candidate)[index]!<radius:
+          if(opening?Math.fround(nativeAutoObjectDistance(object,candidate.site,point))<radius:
             assignmentDomains[candidate.variable]!.some(option=>nativeAutoObjectDistance(object,option.site,point)<=radius))conflicts.add(candidate.variable);
         }
       };

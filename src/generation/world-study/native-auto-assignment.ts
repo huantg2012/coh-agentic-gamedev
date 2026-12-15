@@ -19,40 +19,75 @@ export function assignNativeAutoCoverage<T extends NativeAutoAssignmentCandidate
   const selected:T[]=[],assigned=new Uint8Array(domains.length);
   let states=0,backtracks=0,coveragePrunes=0,passagePrunes=0,completeChecks=0,uncoveredBit=-1;
   let exhausted=false,backjumps=0,lastRejection='';
-  const includes=(cover:Uint32Array,need:Uint32Array)=>{
-    for(let word=0;word<words;word++)if(((cover[word]!&need[word]!)>>>0)!==need[word]!)return false;
+  // Each word represents 32 ground samples. Most of the map has no coverage
+  // requirement or has already been covered by an earlier choice.
+  const requiredWords: number[] = [];
+  for (let word = 0; word < words; word++) if (required[word]) requiredWords.push(word);
+  const includes=(cover:Uint32Array,need:Uint32Array,indices:readonly number[])=>{
+    for(const word of indices)if(((cover[word]!&need[word]!)>>>0)!==need[word]!)return false;
     return true;
   };
   const conflict=()=>new Set(selected.map(candidate=>candidate.variable));
-  const search=(covered:Uint32Array):Set<number>|null=>{
+  // Domains do not change outside the neighbourhood of the new obstacle.
+  // Preserve those arrays by identity, including their coverage union.
+  const unionsByDomain = new WeakMap<readonly T[], Uint32Array>();
+  const coverageOf = (domain: readonly T[]) => {
+    let union = unionsByDomain.get(domain);
+    if (union) return union;
+    union = new Uint32Array(words);
+    for (const candidate of domain) for (const word of requiredWords)
+      union[word] = union[word]! | candidate.covers[word]!;
+    unionsByDomain.set(domain, union);
+    return union;
+  };
+  const search=(covered:Uint32Array, previous: readonly (readonly T[])[]):Set<number>|null=>{
     checkpoint();
     if(selected.length===domains.length){
-      completeChecks++;if(!includes(covered,required))return conflict();
+      completeChecks++;if(!includes(covered,required,requiredWords))return conflict();
       const result=options.complete(selected);if(result===true)return null;
       if(result===false)return conflict();lastRejection=result.reason;return new Set(result.conflicts);
     }
-    const pending=domains.map((domain,index)=>assigned[index]?[]:domain.filter(candidate=>selected.every(old=>options.compatible(candidate,old))));
-    const need=Uint32Array.from(required,(mask,word)=>mask&~covered[word]!);
+    const last = selected[selected.length - 1];
+    const compatible = last ? previous.map((domain, index) => {
+      if (assigned[index]) return [];
+      const remaining = domain.filter(candidate => options.compatible(candidate, last));
+      return remaining.length === domain.length ? domain : remaining;
+    }) : previous;
+    // Forced coverage is local to this search node. Pass only pairwise
+    // exclusions to the next level so prune reasons and order stay identical.
+    const pending = compatible.slice();
+    const need = new Uint32Array(words), active: number[] = [];
+    for (const word of requiredWords) {
+      need[word] = required[word]! & ~covered[word]!;
+      if (need[word]) active.push(word);
+    }
     // Forward checking: a point must remain coverable, and if only one
     // remaining object can cover it, that object's domain must honor it.
     for(let pass=0;pass<domains.length;pass++){
-      const once=new Uint32Array(words),multiple=new Uint32Array(words),unions=pending.map(()=>new Uint32Array(words));
+      const once=new Uint32Array(words),multiple=new Uint32Array(words),unions: Uint32Array[] = [];
       for(let variable=0;variable<domains.length;variable++)if(!assigned[variable]){
         if(!pending[variable]!.length){passagePrunes++;return conflict();}
-        const union=unions[variable]!;
-        for(const candidate of pending[variable]!)for(let word=0;word<words;word++)union[word]=union[word]!|candidate.covers[word]!;
-        for(let word=0;word<words;word++){multiple[word]=multiple[word]!|(once[word]!&union[word]!);once[word]=once[word]!|union[word]!;}
+        const union = coverageOf(pending[variable]!);
+        unions[variable] = union;
+        for(const word of active){multiple[word]=multiple[word]!|(once[word]!&union[word]!);once[word]=once[word]!|union[word]!;}
       }
-      for(let word=0;word<words;word++)if(((once[word]!&need[word]!)>>>0)!==need[word]!){
+      for(const word of active)if(((once[word]!&need[word]!)>>>0)!==need[word]!){
         const missing=(need[word]!&~once[word]!)>>>0;
         uncoveredBit=word*32+31-Math.clz32(missing&-missing);coveragePrunes++;return conflict();
       }
       let reduced=false;
+      const forced = new Uint32Array(words), forcedWords: number[] = [];
       for(let variable=0;variable<domains.length;variable++)if(!assigned[variable]){
-        const forced=Uint32Array.from(need,(mask,word)=>mask&unions[variable]![word]!&~multiple[word]!);
-        const old=pending[variable]!;pending[variable]=old.filter(candidate=>includes(candidate.covers,forced));
-        if(!pending[variable]!.length){coveragePrunes++;return conflict();}
-        reduced ||= old.length!==pending[variable]!.length;
+        forcedWords.length = 0;
+        for (const word of active) {
+          forced[word] = need[word]! & unions[variable]![word]! & ~multiple[word]!;
+          if (forced[word]) forcedWords.push(word);
+        }
+        if (!forcedWords.length) continue;
+        const old = pending[variable]!;
+        const remaining = old.filter(candidate => includes(candidate.covers, forced, forcedWords));
+        if (!remaining.length) { coveragePrunes++; return conflict(); }
+        if (remaining.length !== old.length) { pending[variable] = remaining; reduced = true; }
       }
       if(!reduced)break;checkpoint();
     }
@@ -63,8 +98,9 @@ export function assignNativeAutoCoverage<T extends NativeAutoAssignmentCandidate
       checkpoint();if(states>=options.maxStates){exhausted=true;return conflict();}states++;
       if(!options.connected(candidate,selected.length)){passagePrunes++;continue;}
       selected.push(candidate);assigned[variable]=1;
-      const next=Uint32Array.from(covered,(mask,word)=>mask|candidate.covers[word]!);
-      const rejected=search(next);if(rejected===null)return null;
+      const next = covered.slice();
+      for (const word of active) next[word] = covered[word]! | candidate.covers[word]!;
+      const rejected=search(next,compatible);if(rejected===null)return null;
       selected.pop();assigned[variable]=0;backtracks++;
       if(exhausted)return rejected;
       // A completed layout reports which assignments can affect its failed
@@ -74,6 +110,6 @@ export function assignNativeAutoCoverage<T extends NativeAutoAssignmentCandidate
     }
     return causes.size?causes:conflict();
   };
-  const accepted=search(new Uint32Array(words))===null;
+  const accepted=search(new Uint32Array(words),domains)===null;
   return {accepted,assignment:accepted?[...selected]:[],states,backtracks,coveragePrunes,passagePrunes,completeChecks,uncoveredBit,exhausted,backjumps,lastRejection};
 }
