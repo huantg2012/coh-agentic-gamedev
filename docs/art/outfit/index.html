@@ -236,7 +236,7 @@ function filter() {
   for (const item of filtered) {
     const b = document.createElement('button'), img = new Image(), span = document.createElement('span')
     img.alt = ''
-    img.src = '../../../public/outfit/icons/' + item.id + '.webp'
+    img.src = '../workshop/outfit-' + item.id + '-review-' + item.rev.review + '/icon.webp'
     span.className = 'title'
     span.textContent = item.name
     b.title = item.name + ' · ' + item.tag

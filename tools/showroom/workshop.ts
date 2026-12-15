@@ -130,9 +130,11 @@ async function append(root: string, form: FormData) {
 
 export function workshop(): Plugin {
   let root: string;
+  let projectRoot: string;
   return {
     name: 'coh-workshop',
     configResolved(config) {
+      projectRoot = config.root;
       root = path.resolve(config.root, archive);
     },
     configureServer(server) {
@@ -166,6 +168,10 @@ export function workshop(): Plugin {
     generateBundle() {
       const rows = records(root);
       this.emitFile({ type: 'asset', fileName: manifest, source: JSON.stringify(rows) });
+      // Keep the offline folio's relative links to the same workshop assets.
+      for (const fileName of ['docs/art/outfit/index.html', 'docs/qa/artifacts/outfit/showcase.mp4']) {
+        this.emitFile({ type: 'asset', fileName, source: fs.readFileSync(path.join(projectRoot, fileName)) });
+      }
       for (const row of rows)
         for (const { file } of row.files)
           this.emitFile({
