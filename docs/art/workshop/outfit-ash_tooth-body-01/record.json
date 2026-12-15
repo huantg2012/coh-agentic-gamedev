@@ -1,0 +1,14 @@
+{
+  "model": "outfit/ash_tooth",
+  "stage": "body",
+  "title": "灰釉齿 · 形体素模",
+  "note": "短根尖齿包半侧灰釉；根部深孔与尖端区分 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "灰釉齿 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.115Z"
+}

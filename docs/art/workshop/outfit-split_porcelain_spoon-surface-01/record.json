@@ -1,0 +1,14 @@
+{
+  "model": "outfit/split_porcelain_spoon",
+  "stage": "surface",
+  "title": "分叉瓷匙 · 材质与纹理",
+  "note": "短柄匙头分成不对称两瓣；瓷断面厚而硬 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "分叉瓷匙 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.400Z"
+}

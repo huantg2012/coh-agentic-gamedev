@@ -1,0 +1,14 @@
+{
+  "model": "outfit/sealed_flower_calyx",
+  "stage": "body",
+  "title": "封口花萼 · 形体素模",
+  "note": "合拢五角花萼包住空腔；一瓣内翻露深色面 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "封口花萼 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.117Z"
+}

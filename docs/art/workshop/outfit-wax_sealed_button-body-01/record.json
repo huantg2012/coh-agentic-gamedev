@@ -1,0 +1,14 @@
+{
+  "model": "outfit/wax_sealed_button",
+  "stage": "body",
+  "title": "蜡封纽扣 · 形体素模",
+  "note": "厚蜡偏包一枚四孔纽扣；至少留两个可辨孔位 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "蜡封纽扣 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.112Z"
+}

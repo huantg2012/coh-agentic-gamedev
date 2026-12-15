@@ -1,0 +1,14 @@
+{
+  "model": "outfit/ceramic_capsule",
+  "stage": "body",
+  "title": "陶衣药丸 · 形体素模",
+  "note": "两瓣陶衣包成横向短胶囊；一侧釉色成整面 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "陶衣药丸 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.113Z"
+}

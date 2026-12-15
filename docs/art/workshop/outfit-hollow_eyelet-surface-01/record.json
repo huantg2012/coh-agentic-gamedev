@@ -1,0 +1,14 @@
+{
+  "model": "outfit/hollow_eyelet",
+  "stage": "surface",
+  "title": "空眼铜环 · 材质与纹理",
+  "note": "开口不相接的短铜环；背侧留连接皮片 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "空眼铜环 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.393Z"
+}

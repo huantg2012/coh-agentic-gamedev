@@ -1,0 +1,14 @@
+{
+  "model": "outfit/hollow_eyelet",
+  "stage": "body",
+  "title": "空眼铜环 · 形体素模",
+  "note": "开口不相接的短铜环；背侧留连接皮片 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "空眼铜环 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.115Z"
+}

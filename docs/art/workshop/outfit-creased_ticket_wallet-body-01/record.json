@@ -1,0 +1,14 @@
+{
+  "model": "outfit/creased_ticket_wallet",
+  "stage": "body",
+  "title": "折页票夹 · 形体素模",
+  "note": "对折薄票夹撑开两层夹页；一角反卷 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "折页票夹 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.115Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/paper_spiral",
+  "stage": "body",
+  "title": "折纸螺 · 形体素模",
+  "note": "宽纸带沿方折线卷成矮螺形；末端反折入内 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "折纸螺 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.117Z"
+}

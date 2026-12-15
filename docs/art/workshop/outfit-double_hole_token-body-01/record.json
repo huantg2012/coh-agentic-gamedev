@@ -1,0 +1,14 @@
+{
+  "model": "outfit/double_hole_token",
+  "stage": "body",
+  "title": "双孔票牌 · 形体素模",
+  "note": "狭长硬票牌有大小两个孔；两层边缘错开 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "双孔票牌 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.116Z"
+}

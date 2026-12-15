@@ -1,0 +1,14 @@
+{
+  "model": "outfit/hollow_reed_joint",
+  "stage": "body",
+  "title": "空节苇管 · 形体素模",
+  "note": "斜切短苇管保留一处节疤与敞口负形 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "空节苇管 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.114Z"
+}

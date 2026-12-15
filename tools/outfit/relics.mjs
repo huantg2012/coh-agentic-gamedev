@@ -545,6 +545,142 @@ const pieces={
       return [r*signPow(sin(a),.797),-.331+v*.467+.012*s*cos(22*a),r*signPow(cos(a),.797)];
     },102,.018,s<0?timber:rope,'linen');
     for(const s of sides)o.band(t=>[.461*cos(pi*t),.124+.445*sin(pi*t)+.013*s*sin(71*t),.012*s*cos(71*t)],87,.026,s<0?timber:rope,'linen');
+  },
+  wax_sealed_button(o){
+    const holes=sides.flatMap(x=>sides.map(y=>circle(x*.097,y*.097,.054,17)));
+    o.poly(circle(0,0,.379,43),.089,bone,'glaze',0,.013,holes);
+    o.ring([0,0,.042],.328,.028,0xbd9872,'glaze');
+    // Flowing wax obscures one of the four buttonholes.
+    const wax=(u,v)=>{
+      const a=tau*u,r=.37+.024*sin(a*7)+.013*cos(a*13);
+      const q=lerp(1,.63+.49*sin(a-.63)+.086*cos(6*a),v);
+      return [r*q*cos(a),r*q*sin(a),.031+.099*sin(pi*v*.816)+.025*cos(a*3)];
+    };
+    o.patch(69,12,wax,0x972e20,'glaze');
+    o.disc([0,0,-.057],.41,.063,red,'glaze',undefined,27);
+    o.band(t=>wax(t,.02),68,.036,red,'glaze');
+  },
+  clouded_lens(o){
+    const outline=ellipse([0,0],[.412,.412],43,-.231,pi*1.55);
+    outline.push([.109,-.262],[.196,-.194],[.212,-.127],[.314,-.083]);
+    o.poly(outline,.071,0x8a9290,'glass',0,.015);
+    o.line(arc(42,t=>[.418*cos(t*5.102-.231),.418*sin(t*5.102-.231),0]),.017,brass,'metal',47);
+    for(let i=0;i<43;i++){
+      const a=rand(i)*tau,d=.149*rand(21+i);
+      o.oval([.111+d*sin(a),-.019+d*cos(a),.023],[.021+.048*rand(i+21),.038,.019],bone,'glass',O,9);
+    }
+    crack(o,[-.282,.25,.045],[-.089,.041,.043],.0028,ivory);
+    o.line([[-.271,.215,.041],[-.209,.289,.063],[-.147,.322,.026]],[.003,.015,.002],ivory,'glaze');
+  },
+  ceramic_capsule(o){
+    for(const s of sides)o.scope(O,[0,0,s*pi/2],1,()=>{
+      const profile=[[-.001,.197],[.018,.208],[.239,.211],[.3,.199],[.361,.164],[.42,.093],[.438,.001]];
+      o.lathe(profile,s>0?ivory:0x244456,'glaze',36);
+      o.ring([0,.004,0],.208,.007,brass,'metal',up);
+      for(let k=0;k<3;k++)o.line(arc(13,t=>{
+        const angle=t*.711+.039*sin(t*27)+k*.492-.709;
+        return [.211*sin(angle),.059+.173*t,.211*cos(angle)];
+      }),.0023,s>0?clay:brass,'stone',14,4);
+    });
+  },
+  hollow_reed_joint(o){
+    const reed=(t,v)=>{
+      const a=tau*t,r=.197+.009*sin(14*a)+.009*cos(3*a)+.031*sin(pi*v);
+      return [r*sin(a)+.052*v,-.433+v*(.808-.171*cos(a)+.012*cos(a*11)),r*cos(a)];
+    };
+    o.patch(49,17,reed,(x,y,z)=>sin(x*84+z*47)>.341?0xb99354:0x977136,'linen',false,true);
+    o.patch(49,8,(u,v)=>{const [x,y,z]=reed(u,v);return [x*.91,y,z*.884];},timber,'hide',true,true);
+    o.band(u=>reed(u,1),47,.012,ivory,'stone');
+    o.band(u=>reed(u,0),44,.015,bone,'stone');
+    o.ring([.007,-.171,0],.215,.025,0x83602f,'hide',up,35);
+    o.pin([.076,-.175,.221],.042,leather);
+  },
+  sunken_inkstone(o){
+    o.scope(O,[.451,.31,.005],1,()=>{
+      const body=[[-.41,-.342],[.317,-.384],[.402,-.314],[.392,.316],[.312,.39],[-.322,.392],[-.391,.331]];
+      o.poly(body,.127,0x514a48,'stone',-.056,.027);
+      o.poly(body,.058,0x645750,'stone',.032,.022,[flat(0,0,.329,.301,28)]);
+      o.oval([-.043,-.144,.04],[.243,.127,.013],black,'lens');
+      crack(o,[-.353,.199,.082],[-.322,.319,.081]);
+      crack(o,[.21,-.291,.077],[.245,-.355,.077]);
+      for(let k=0;k<22;k++)o.oval([.138*sin(k)+.061,-.101+.08*rand(k),.041],[.031,.024,.006],black,'glaze',O,8);
+    });
+  },
+  hollow_eyelet(o){
+    o.ring([0,-.082,0],.338,.065,0x9a7448,'metal',[0,0,-1.32],38,tau-.524);
+    for(const s of sides)o.oval([s*.089,-.408,0],[.011,.066,.061],brass,'metal',[0,0,-.21*s],14);
+    const strap=(t,v)=>[(v-.5)*.264,.298+.154*cos(t*tau),.103*sin(t*tau)];
+    o.patch(26,5,strap,leather,'hide');
+    for(const v of [0,1])o.seam(t=>strap(t,.06+.88*v),18,.007,thread);
+    o.line([[-.117,.372,.093],[.117,.372,.093]],.009,cocoa,'hide');
+  },
+  ash_tooth(o){
+    const crown=[[-.433,.133],[-.381,.207],[-.179,.241],[-.119,.256],[.105,.206],[.317,.097],[.503,.014],[.531,.001]];
+    const erosion=([x,y,z],a,t)=>[x+.064*t*t+.022*sin(5*a)*sin(t*pi),y+.061*cos(4*a)*(1-t)**5,z+.031*sin(a*4)*sin(pi*t)];
+    o.lathe(crown,(x,y,z)=>y<-.061+.054*sin(29*x+3*z)?0x79533d:0xb5aaa0,'stone',29,.71,erosion);
+    o.lathe([[-.446,.14],[-.388,.114],[-.17,.001]],cocoa,'stone',28,.91,erosion);
+    for(const s of sides)o.line([[s*.144,-.374,.113],[s*.201,-.168,.137],[s*.117,.113,.183],[.081,.431,.051]],[.004,.012,.005,.001],bone,'stone');
+  },
+  creased_ticket_wallet(o){
+    for(const k of [-1,0,1])o.scope([0,0,k*.049],[0,0,k*.026],1,()=>{
+      const contour=[[-.397,-.332],[.41,-.323],[.392,.213],[.251,.347],[-.411,.327]];
+      o.poly(contour,.031,k===0?0xcbb08a:k===1?iron:timber,k===0?'linen':'hide',0,.009);
+    });
+    o.patch(26,6,(u,v)=>[.252+u*.139,.345-u*.151-.141*v*(1-u),.072+.037*sin(u*pi)+.029*v],rope,'linen');
+    o.band(t=>[-.398,-.32+.64*t,.019+.034*sin(pi*t)],23,.047,leather,'hide');
+    o.seam(t=>[-.349,-.307+.618*t,.081],15,.0064,thread);
+    o.line([[-.35,-.283,.079],[0,-.294,.079],[.376,-.271,.079]],.004,brass);
+  },
+  double_hole_token(o){
+    const contour=[[-.536,-.113],[-.472,-.201],[.454,-.187],[.552,-.106],[.532,.139],[.441,.214],[-.436,.206],[-.543,.141]];
+    for(const s of sides)o.scope([s*.006,-s*.016,.032*s],[0,0,s*.032],1,()=>{
+      o.poly(contour,.043,s===1?0xc2a478:0x77644d,'metal',0,.012,[circle(-.294,.009,.119),circle(.374,.019,.059)]);
+    });
+    for(let i=0;i<14;i++){
+      const x=.23*rand(i)-.075,y=.316*rand(33+i)-.131;
+      o.pin([x,y,.066],.002+.009*rand(23+i),bronze,'stone');
+    }
+  },
+  sealed_flower_calyx(o){
+    o.oval(O,[.271,.263,.246],0x482621,'hide');
+    for(let i=0;i<5;i++)o.scope(O,[0,0,tau*i/5],1,()=>{
+      const petal=(u,v)=>{
+        const w=.296*Math.pow(sin(v*pi),.77),k=u*2-1;
+        return [k*w+.127*v*v,.504-.552*v-.147*k*k*v*(1-v),
+          -.078+.216*v+.196*sin(pi*v)+k*.103*sin(pi*v)-.096*k*k+(i===1?-.153*v:0)];
+      };
+      o.patch(14,19,petal,i===1?0x8c5b37:0xb79568,'hide',true);
+      o.band(t=>petal(.5,t),18,.013,bone,'linen');
+      o.band(t=>petal(.91,t),18,.0067,ivory,'linen');
+      o.patch(12,14,(u,v)=>{const [x,y,z]=petal(u,v);return [x,y,-z*.861];},0x947353,'hide');
+    });
+  },
+  split_porcelain_spoon(o){
+    const spoon=(u,v)=>{
+      const a=(u-.5)*2,y=lerp(.141,-.466,v);
+      const w=.332*Math.pow(sin(pi*v),.671)+.039;
+      return [a*w,y+.069*cos(a*pi)*v*v,.13*a*a-.057*sin(pi*v)];
+    };
+    for(const s of sides){
+      const fork=(u,v)=>spoon(.5+s*(.5*u+(1-u)*Math.max(v-.37,0)*.334),v*(s===1?.937:1));
+      o.patch(16,21,fork,ivory,'glaze',s>0);
+      o.band(t=>fork(0,t),23,.023,bone,'glaze');
+      o.band(t=>fork(1,t),21,.017,ivory,'glaze');
+    }
+    o.poly([[-.071,.11],[.07,.11],[.059,.292],[.122,.417],[.091,.551],[-.091,.551],[-.122,.417],[-.059,.289]],.057,ivory,'glaze',.023,.013,[circle(0,.459,.049)]);
+    o.line([[-.071,.176,.057],[.011,.106,.048],[.09,.117,.062]],.004,clay,'stone');
+  },
+  paper_spiral(o){
+    const path=[[.013,.038],[.132,-.094],[.153,.127],[-.089,.17],[-.223,-.093],[.05,-.267],[.304,-.141],[.244,.263],[-.121,.353],[-.39,.149],[-.377,-.229],[-.036,-.425],[.425,-.207],[.41,.244],[.061,.389]];
+    for(let i=0;i<path.length-1;i++){
+      const strip=(u,v)=>{
+        const [x,y]=path[i].map((a,k)=>lerp(a,path[i+1][k],u));
+        return [x+.052*(v-.5),y+.015*sin(v*pi),.301*(v-.5)+.014*cos(4*u+i)];
+      };
+      o.patch(5,4,strip,i%3?0xa4885e:0xd0af7d,'linen');
+      for(const v of [0,1])o.band(t=>strip(t,v),6,.007,bone,'linen');
+      o.band(t=>strip(0,t),4,.008,timber,'hide');
+    }
   }
 };
 export default function relic(o,id) {

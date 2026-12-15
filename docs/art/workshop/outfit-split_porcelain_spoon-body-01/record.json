@@ -1,0 +1,14 @@
+{
+  "model": "outfit/split_porcelain_spoon",
+  "stage": "body",
+  "title": "分叉瓷匙 · 形体素模",
+  "note": "短柄匙头分成不对称两瓣；瓷断面厚而硬 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "分叉瓷匙 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.117Z"
+}

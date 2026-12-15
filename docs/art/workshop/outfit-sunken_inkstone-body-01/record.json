@@ -1,0 +1,14 @@
+{
+  "model": "outfit/sunken_inkstone",
+  "stage": "body",
+  "title": "凹心砚台 · 形体素模",
+  "note": "浅方砚带偏心凹面；残墨只聚一角不铺噪点 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "凹心砚台 · 无材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T03:20:12.114Z"
+}
