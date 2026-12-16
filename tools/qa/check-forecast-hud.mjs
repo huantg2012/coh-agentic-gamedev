@@ -59,13 +59,13 @@ try {
       assert(prompt.includes('第 3 次'), label + ': departure sequence remains');
       if (publicReading) {
         const value = SEVERITY_LABEL[publicReading.severity] + (publicReading.severityCertain ? '' : '？');
-        assert(prompt.endsWith('强度' + value), label + ': entrance follows public certainty and grade');
-        assert(marginal.includes(value), label + ': top HUD and entrance agree');
+        assert(prompt.endsWith('预计冲击' + value), label + ': entrance follows public certainty and grade');
+        assert(marginal.includes(value), label + ': tide print and entrance agree');
       } else {
-        assert(!prompt.includes('强度'), label + ': absent forecast must not derive a tide reading');
+        assert(!prompt.includes('预计冲击'), label + ': absent forecast must not derive a tide reading');
       }
       const spans = [...document.querySelectorAll('#purif-prompt span')];
-      assert(spans.every(span => getComputedStyle(span).fontSize === '12px'), label + ': locked text size');
+      assert(spans.length && spans.every(span => getComputedStyle(span).fontSize === '12px'), label + ': locked text size');
       assert(document.querySelector('#dom-ui-root #purif-prompt'), label + ': shared overlay root');
       readings.push({ label, level, publicReading, prompt, marginal });
       return publicReading;
@@ -84,7 +84,7 @@ try {
       same(impactSystem.getForecastState(), initial, 'purchase and presentation must not redraw frozen forecast');
     }
     checks.push('L0/L1/L2/L3: actual purchases change public certainty; no raw multiplier or pressure at entrance');
-    checks.push('All purchased levels preserve frozen facts; top HUD and nearby entrance agree');
+    checks.push('All purchased levels preserve frozen facts; tide print and nearby entrance agree');
 
     for (const committed of [false, true]) {
       impactSystem.loadForecastState({ version: 1, targetId: 'CORE', committed, consumed: false,

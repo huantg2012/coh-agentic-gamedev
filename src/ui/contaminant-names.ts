@@ -11,7 +11,7 @@ import { getContaminantQualityRank } from '@/systems/contaminant-quality';
  * `docs/design-notes/ui-art-overhaul.md` A1).
  *
  * C2 wired the rift HUD and `rift-scene.ts`'s side-effect toast onto the name
- * getters. C3 wired `loadout-panel.ts` / `defense-panel.ts` / `status-panel.ts`
+ * getters. C3 wired `defense-panel.ts` / `status-panel.ts`
  * onto both the name getters and `sortContaminants` (IA §S13 "库存排序"), and
  * added `getRarityStars`. C4 wired the two remaining holdouts —
  * `src/ui/dom/impact-result-panel.ts` `TYPE_NAMES` and

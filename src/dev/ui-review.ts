@@ -18,7 +18,6 @@ import { statusPanel } from '@/ui/dom/status-panel';
 import { allocationPanel } from '@/ui/dom/allocation-panel';
 import { defensePanel } from '@/ui/dom/defense-panel';
 import { growthPanel } from '@/ui/dom/growth-panel';
-import { loadoutPanel } from '@/ui/dom/loadout-panel';
 import { impactResultPanel } from '@/ui/dom/impact-result-panel';
 import { riftResultPanel } from '@/ui/dom/rift-result-panel';
 import { pauseMenu } from '@/ui/dom/pause-menu';
@@ -104,7 +103,7 @@ if (import.meta.env.DEV) {
   }
   function closeScreens(): void {
     statusPanel.close(); allocationPanel.close(true); defensePanel.close();
-    growthPanel.close(); loadoutPanel.close(); pauseMenu.close();
+    growthPanel.close(); pauseMenu.close();
     riftResultPanel.close();
     // Impact has an intentionally keyboard-owned dismissal. Its development
     // button is wired through the same visible close action.

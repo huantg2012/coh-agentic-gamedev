@@ -84,7 +84,7 @@ export class HavenNarration {
     const line = document.createElement('div');
     line.id = resting ? 'purification-rest-line' : 'haven-atmosphere-line';
     line.textContent = text;
-    line.style.cssText = 'position:absolute;left:180px;top:534px;width:600px;text-align:center;pointer-events:none;color:#a1ac97;font:13px/23px var(--ui-title);letter-spacing:1px;text-shadow:0 2px 5px #000;z-index:30;opacity:0';
+    line.style.opacity = '0';
     getDomUiRoot().append(line);
     this.line = line;
     this.shownAt = this.now;

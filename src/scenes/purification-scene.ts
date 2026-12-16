@@ -67,7 +67,6 @@ import { allocationPanel } from '@/ui/dom/allocation-panel';
 import { type IntegrityRect } from '@/ui/chamber-integrity-placement';
 import { defensePanel } from '@/ui/dom/defense-panel';
 import { growthPanel } from '@/ui/dom/growth-panel';
-import { loadoutPanel } from '@/ui/dom/loadout-panel';
 import { statusPanel } from '@/ui/dom/status-panel';
 import { purificationHud } from '@/ui/dom/purification-hud';
 import type { InteractionTarget } from '@/ui/dom/purification-hud';
@@ -382,8 +381,12 @@ export class PurificationScene extends Phaser.Scene {
     });
 
     // Purification HUD (DOM overlay)
-    purificationHud.create(() => this.openStatusPanel());
-    purificationHud.refresh();
+    purificationHud.create(() => this.openStatusPanel(), type => {
+      // Reject a stale click if walking or a camera handoff changed the target.
+      if (this.shuttingDown || this.transitioning || this.menuEntry || !this.scene.isActive()) return;
+      const current = this.resting ? 'stand' : this.findNearestTarget()?.type;
+      if (type === current) this.interact(type);
+    });
     this.unsubscribeForecast = inventoryStore.subscribe(() => {
       impactSystem.generateForecast(tideSystem.getCurrentIntensity(), growthSystem.getModifiers().forecastClarity,
         tideSystem.peekNextIntensity());
@@ -511,15 +514,13 @@ export class PurificationScene extends Phaser.Scene {
 
     const target: InteractionTarget | null = this.resting ? { type: 'stand', distance: 0 } : this.findNearestTarget();
     this.lastOverlapType = target?.type ?? null;
+    purificationHud.setPromptVisible(!this.isAnyPanelOpen() && (this.resting || !this.restGate));
+    purificationHud.setReportAvailable(!this.resting && !this.restGate);
     purificationHud.updatePrompt(target);
     this.havenNarration.tick(delta, {
       blocked: this.isAnyPanelOpen() || pauseMenu.isOpen() || !!this.menuEntry || this.interactionFocused,
       resting: this.resting, moving: this.player.isMoving(), target: target?.type ?? null,
     });
-
-    // During the standing-up camera return E is intentionally blocked; do not
-    // advertise another action until that same input gate has reopened.
-    purificationHud.setPromptVisible(!this.isAnyPanelOpen() && (this.resting || !this.restGate));
 
     this.updateChamberVisuals(time, delta);
     if (import.meta.env.DEV && time - this.lastDiagnosticAt >= 200) {
@@ -538,36 +539,7 @@ export class PurificationScene extends Phaser.Scene {
 
     // Interaction key (edge-triggered)
     if (this.interactKey && Phaser.Input.Keyboard.JustDown(this.interactKey)) {
-      if (this.isAnyPanelOpen() || (!this.resting && this.restGate)) return;
-
-      switch (target?.type) {
-        case 'core':
-          this.openAllocationPanel('CORE');
-          break;
-        case 'storage':
-          this.openAllocationPanel('STORAGE');
-          break;
-        case 'purifier':
-          this.openAllocationPanel('PURIFIER');
-          break;
-        case 'defense':
-          this.openDefensePanel();
-          break;
-        case 'growth':
-          this.openGrowthPanel();
-          break;
-        case 'rest':
-          this.sitDown();
-          break;
-        case 'stand':
-          this.standUp();
-          break;
-        case 'rift':
-          this.enterRift();
-          break;
-        default:
-          break;
-      }
+      if (target) this.interact(target.type);
     }
 
     // ESC
@@ -585,10 +557,6 @@ export class PurificationScene extends Phaser.Scene {
         this.panelClosedAt = this.time.now;
       } else if (growthPanel.isOpen()) {
         growthPanel.close();
-        this.panelClosedAt = this.time.now;
-      } else if (loadoutPanel.isOpen()) {
-        loadoutPanel.close();
-    inventoryPanel.close();
         this.panelClosedAt = this.time.now;
       } else if (statusPanel.isOpen()) {
         statusPanel.close();
@@ -623,6 +591,20 @@ export class PurificationScene extends Phaser.Scene {
   }
 
   // ------------------------------------------------------------------ private
+
+  private interact(type: InteractionTarget['type']): void {
+    if (this.isAnyPanelOpen() || pauseMenu.isOpen() || (!this.resting && this.restGate)) return;
+    switch (type) {
+      case 'core': this.openAllocationPanel('CORE'); break;
+      case 'storage': this.openAllocationPanel('STORAGE'); break;
+      case 'purifier': this.openAllocationPanel('PURIFIER'); break;
+      case 'defense': this.openDefensePanel(); break;
+      case 'growth': this.openGrowthPanel(); break;
+      case 'rest': this.sitDown(); break;
+      case 'stand': this.standUp(); break;
+      case 'rift': this.enterRift(); break;
+    }
+  }
 
   /** One physical candidate drives both the visible prompt and this frame's E action. */
   private findNearestTarget(): InteractionTarget | null {
@@ -738,7 +720,7 @@ export class PurificationScene extends Phaser.Scene {
   }
 
   private isAnyPanelOpen(): boolean {
-    return inventoryPanel.isOpen() || saveManager.hasPendingSave() || this.interactionFocused || allocationPanel.isOpen() || defensePanel.isOpen() || growthPanel.isOpen() || loadoutPanel.isOpen() || statusPanel.isOpen() || impactResultPanel.isOpen();
+    return inventoryPanel.isOpen() || saveManager.hasPendingSave() || this.interactionFocused || allocationPanel.isOpen() || defensePanel.isOpen() || growthPanel.isOpen() || statusPanel.isOpen() || impactResultPanel.isOpen();
   }
 
   private openAllocationPanel(moduleId: 'CORE' | 'STORAGE' | 'PURIFIER'): void {
@@ -1387,7 +1369,7 @@ export class PurificationScene extends Phaser.Scene {
     dispose('audio', () => audioManager.haltNonBgm());
     for (const [name, close] of [
       ['allocation', () => allocationPanel.close(true)], ['defense', () => defensePanel.close()],
-      ['growth', () => growthPanel.close()], ['loadout', () => loadoutPanel.close()],
+      ['growth', () => growthPanel.close()],
       ['inventory', () => inventoryPanel.close()], ['status', () => statusPanel.close()],
       ['impact-result', () => impactResultPanel.destroy()], ['pause', () => pauseMenu.discard()],
     ] as const) dispose(`panel:${name}`, close);

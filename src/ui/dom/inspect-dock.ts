@@ -5,7 +5,7 @@ import { getContaminantQualityName, getContaminantMaxUses, supportsContaminantQu
  *
  * This module only builds the HTML string for the fixed `.inspect-dock` container
  * (styles + container element live in `panel-styles.ts`). Focus tracking (keyboard
- * cursor + mouse hover) is wired per-panel in `loadout-panel.ts` / `defense-panel.ts`.
+ * cursor + mouse hover) is wired per-panel in `defense-panel.ts`.
  *
  * Five layers per item:
  *   L1 身份   — name (CSV-authoritative via contaminant-names.ts) · rarity · stage · category

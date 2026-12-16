@@ -1,3 +1,5 @@
+import { pressStyles } from './press-styles';
+import { havenStyles } from './haven-styles';
 import { journalStyles } from './journal-styles';
 import { packStyles } from './pack-styles';
 import { fieldStyles } from './field-styles';
@@ -10,14 +12,6 @@ const STYLE_ID = 'game-panel-styles';
 
 const CSS = `
 /* Quiet marginalia: the world carries the image; interface carries only decisions. */
-#dom-ui-root {
-  --ui-font: "PingFang SC", "Microsoft YaHei", sans-serif;
-  --ui-title: "Songti SC", "Noto Serif CJK SC", "SimSun", serif;
-  --ui-mono: "SFMono-Regular", Consolas, monospace;
-  --ui-body: 12px; --ui-label: 11px;
-  --ui-text: #afb3ad; --ui-muted: #78847d; --ui-edge: rgba(147,160,146,.19);
-  font-family: var(--ui-font); font-synthesis: none; color: var(--ui-text);
-}
 .game-panel {
   position: absolute; top: 104px; left: 256px; width: 680px; height: 468px;
   box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
@@ -369,26 +363,10 @@ const CSS = `
 #impact-result-panel.game-panel.scene-menu-impact { left:400px; top:124px; width:496px; height:464px; }
 /* HUD has no solid plate. Small stable readings sit in the margins. */
 .device-plate { position:absolute; box-sizing:border-box; padding:0; border:0; background:transparent; font:11px/16px var(--ui-font); color:#8a9a88; pointer-events:none; text-shadow:0 1px 3px #000; }
-.hud-report-entry{display:flex;align-items:baseline;justify-content:flex-end;gap:7px;padding:4px;border:0;background:transparent;color:#929e91;font:11px/18px var(--ui-font);text-shadow:0 1px 3px #000;pointer-events:auto;cursor:pointer;white-space:nowrap}
-.hud-report-entry .hud-entry-key{font:11px/18px var(--ui-mono);color:#b0b7a7}.hud-report-entry .hud-entry-weight{font:10px/18px var(--ui-mono);color:#879581}
-.hud-report-entry:hover,.hud-report-entry:focus-visible{color:#c0c3b0}.hud-report-entry:focus-visible{outline:1px solid #727e66;outline-offset:1px}.hud-report-entry.is-heavy .hud-entry-weight{color:#b0a689}
-.hud-report-entry[hidden],#dom-ui-root:has(.game-panel,.inventory-wrap) .hud-report-entry{visibility:hidden;pointer-events:none}
-#purif-report-entry{align-self:flex-end;margin-right:-4px}
 #rift-hud-assimilation[hidden],#dom-ui-root:has(.game-panel,.inventory-wrap) #rift-hud-assimilation{display:none}
 .rift-assimilation-label{font:10px/14px var(--ui-font);color:#7e8a7e}
 .rift-assimilation-value{font:11px/16px var(--ui-mono);color:#a5b09a}
 .rift-equipment-row{display:grid;grid-template-columns:24px 25px minmax(0,1fr) max-content;gap:6px;align-items:center;min-height:24px}.rift-equipment-row img{width:24px;height:24px;image-rendering:pixelated;object-fit:contain}.rift-equipment-row .rift-equipment-name{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rift-equipment-row.is-empty{opacity:.45}.rift-equipment-key{font:9px/14px var(--ui-mono);color:#8e9e81}.rift-equipment-uses{font:10px/14px var(--ui-mono);text-align:right;color:#b1b49c}
-#purif-hud { top:22px; right:24px; width:auto; min-width:162px; z-index:999; opacity:.68; }
-.purif-hud-inner { display:flex; flex-direction:column; gap:5px; }
-.purif-hud-kindling { display:flex; justify-content:flex-end; align-items:baseline; gap:8px; }
-.purif-hud-details { display:flex; flex-direction:column; gap:2px; }
-.purif-readout-slot { display:flex; align-items:baseline; gap:7px; white-space:nowrap; }
-#purif-hud .purif-readout-slot { justify-content:flex-end; }
-#purif-prompt { bottom:22px; left:50%; transform:translateX(-50%); max-width:480px; min-height:0; opacity:.8; z-index:999; transition:opacity .2s; }
-.purif-prompt-hints { display:flex; align-items:baseline; gap:6px; opacity:.5; }
-.purif-prompt-inner { text-align:center; }
-.purif-prompt-inner .purif-readout-slot { justify-content:center; }
-.purif-prompt-inner .purif-readout-slot + .purif-readout-slot { opacity:.6; margin-top:3px; }
 #rift-hud { position:absolute; inset:0; pointer-events:none; font:11px/16px var(--ui-font); }
 [data-crystal] ~ #rift-hud :is(#rift-hud-status,#rift-hud-chaos,#rift-hud-tools) { opacity:1; }
 [data-crystal] ~ #rift-hud :is(.rift-hud-value,.rift-hud-label,.rift-hud-state,.rift-tool-key,.rift-tool-uses),
@@ -438,7 +416,7 @@ const CSS = `
 #toast-inline-queue { position:absolute; top:114px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:4px; align-items:center; pointer-events:none; z-index:1500; }
 #toast-inline-queue .toast-inline { position:static; }
 .toast-stamp { position:fixed; inset:0; background:rgba(4,9,7,.7); display:flex; align-items:center; justify-content:center; font:20px/32px var(--ui-title); letter-spacing:2px; color:#b2aa90; text-align:center; cursor:pointer; z-index:2000; }
-#dom-ui-root:has(.game-panel) #purif-hud, #dom-ui-root:has(.game-panel) #purif-prompt { visibility:hidden; }
+
 
 `;
 
@@ -454,7 +432,7 @@ export function injectPanelStyles(): void {
 
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = CSS + fieldStyles + journalStyles + packStyles;
+  style.textContent = CSS + fieldStyles + journalStyles + packStyles + pressStyles + havenStyles;
   document.head.appendChild(style);
   injected = true;
 }

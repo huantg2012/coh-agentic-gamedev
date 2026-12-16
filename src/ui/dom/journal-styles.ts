@@ -12,7 +12,6 @@ const chapters: Record<string, SymbolName> = {
   '#growth-panel': 'growth',
   '#defense-panel': 'offering',
   '#allocation-panel': 'flame',
-  '#loadout-panel': 'pack',
   '#impact-result-panel': 'waves',
   '#rift-result-panel': 'return',
   '#rift-result-panel[data-outcome=lost]': 'wound',
