@@ -1006,7 +1006,7 @@ export class PurificationScene extends Phaser.Scene {
     const savedRecord = saveManager.captureLoadSnapshot();
     inventoryPanel.close();
     pauseMenu.open(this, { preparation: {
-      title: '临行', stage: 'layout', message: '我还看不清那边。', cancel,
+      title: '临行', grade: this.departureGrade, stage: 'layout', message: '我还看不清那边。', cancel,
       onVisualFrame: (time, delta) => this.updateChamberVisuals(time, delta),
     } });
     window.addEventListener('blur', cancel, { once: true });

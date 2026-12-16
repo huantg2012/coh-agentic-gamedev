@@ -1,3 +1,4 @@
+import { pauseStyles } from './pause-styles';
 import { departureStyles } from './departure-styles';
 import { outfitStyles } from './outfit-styles';
 import { pressStyles } from './press-styles';
@@ -203,15 +204,11 @@ const CSS = `
 .game-panel .pbar-preview { position:absolute; top:0; height:100%; background:#748b6d; opacity:.45; }
 .game-panel .pbar-label { display:flex; justify-content:space-between; font-size:10px; color:#6d816b; }
 .game-panel-backdrop { position:absolute; inset:0; background:rgba(2,6,5,.16); z-index:998; pointer-events:auto; }
-.game-panel.pause-menu-panel, #rift-result-panel.game-panel { top:50%; left:50%; height:auto; max-height:450px; transform:translate(-50%,-50%); }
-.game-panel.pause-menu-panel { width:330px; }
+#rift-result-panel.game-panel { top:50%; left:50%; height:auto; max-height:450px; transform:translate(-50%,-50%); }
 #rift-result-panel.game-panel { width:450px; }
 #rift-result-panel .tile-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 #rift-result-panel .pill { margin:0; padding:1px 0; line-height:18px; }
 #impact-result-panel.game-panel { width:520px; left:360px; height:440px; }
-.pause-menu-list { display:flex; flex-direction:column; gap:4px; margin:10px 0; }
-.pause-menu-row { min-height:30px; padding:6px 10px; font-size:12px; cursor:pointer; color:#82917d; }
-.pause-menu-row.is-selected { color:#b4bda7; background:linear-gradient(90deg,rgba(138,155,119,.1),transparent); }
 .crt-empty { display:flex; align-items:center; gap:12px; min-height:80px; }
 .crt-empty-why, .crt-empty-next { font-size:12px; line-height:21px; color:#82927c; }
 .crt-empty-next { margin-top:8px; }
@@ -344,21 +341,6 @@ const CSS = `
 .scene-menu-report .crt-tab { padding:3px 0 6px; }
 .scene-menu-report .module-report-row { padding-left:12px; background:none; }
 .scene-menu-report .module-report-row.is-selected { border-left-color:#7e8c70; background:none; color:#b1b99f; }
-.game-panel.scene-menu-pause { left:536px; top:220px; width:304px; height:auto; max-height:368px; transform:none; }
-.scene-menu-pause .pause-menu-list { gap:8px; margin:20px 0 12px; }
-.scene-menu-pause .pause-menu-row { position:relative; padding:5px 0 5px 16px; min-height:28px; background:none; }
-.scene-menu-pause .pause-menu-row::before { content:''; position:absolute; left:0; top:14px; width:5px; height:1px; background:transparent; }
-.scene-menu-pause .pause-menu-row.is-selected { color:#b9bca9; background:none; }
-.scene-menu-pause .pause-menu-row.is-selected::before { background:#a69e7d; }
-.scene-menu-preparing .rift-preparation-log { display:flex; flex-direction:column; gap:5px; height:70px; flex:none; margin:5px 0; }
-.scene-menu-preparing .rift-preparation-line { display:flex; align-items:baseline; gap:6px; font:11px/18px var(--ui-font); color:#7e8a7e; }
-.scene-menu-preparing .rift-preparation-line.is-current { font-size:12px; line-height:20px; color:var(--ui-text); animation:world-decision-in 180ms ease-out both; }
-.scene-menu-preparing .rift-preparation-activity { display:inline-block; overflow:hidden; width:0; flex:none; white-space:nowrap; font:12px/20px var(--ui-mono); animation:rift-preparation-wait 1.2s steps(4,end) infinite; }
-@keyframes rift-preparation-wait { to { width:3ch; } }
-@media (prefers-reduced-motion:reduce) {
-  .scene-menu-preparing .rift-preparation-line.is-current { animation:none; }
-  .scene-menu-preparing .rift-preparation-activity { animation:none; width:3ch; }
-}
 #rift-result-panel.game-panel.scene-menu-result { left:504px; top:138px; width:392px; height:auto; max-height:464px; transform:none; }
 .scene-menu-result .readout-hero { margin:10px 0; border-bottom-color:rgba(147,160,146,.12); }
 .scene-menu-result .pill { border-bottom-color:rgba(147,160,146,.12); }
@@ -383,7 +365,7 @@ export function injectPanelStyles(): void {
 
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = CSS + fieldStyles + journalStyles + packStyles + pressStyles + havenStyles + departureStyles + outfitStyles;
+  style.textContent = CSS + fieldStyles + journalStyles + packStyles + pressStyles + havenStyles + departureStyles + outfitStyles + pauseStyles;
   document.head.appendChild(style);
   injected = true;
 }

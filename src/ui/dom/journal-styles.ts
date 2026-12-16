@@ -15,9 +15,6 @@ const chapters: Record<string, SymbolName> = {
   '#impact-result-panel': 'waves',
   '#rift-result-panel': 'return',
   '#rift-result-panel[data-outcome=lost]': 'wound',
-  '.pause-menu-panel': 'pause',
-  '.pause-menu-panel.scene-menu-preparing': 'lamp',
-  '.pause-menu-panel:is([data-mode=confirmAbandon],[data-mode=confirmOverwrite])': 'danger',
   '#inventory-panel': 'pack',
   '#inventory-panel[data-prepare-view=pollution]': 'rift',
 };
@@ -139,21 +136,6 @@ ${Object.entries(chapters)
 #dom-ui-root .core-actions button{flex:1}
 #dom-ui-root .core-controls{margin-top:12px;display:flex;justify-content:space-between;font-size:11px}
 /* Pause, departures and records */
-#dom-ui-root .scene-menu-pause{width:396px;left:282px;top:50%;translate:0 -50%;max-height:582px;overflow:auto;text-align:center}
-#dom-ui-root .scene-menu-pause>.panel-title{justify-content:center;font-size:27px}
-#dom-ui-root .scene-menu-pause .pause-menu-list{gap:4px;margin:13px 0}
-#dom-ui-root .pause-menu-row{min-height:38px;display:flex;justify-content:center;align-items:center;padding:5px;letter-spacing:2px;font:15px/22px var(--ui-font);color:#cbd4ca}
-#dom-ui-root .pause-menu-row.is-selected{color:#ffda96;background:var(--beam)}
-#dom-ui-root .pause-menu-row::before,#dom-ui-root .pause-menu-row::after{position:static;content:"";margin:0 16px;width:5px;height:5px;rotate:45deg;background:transparent}
-#dom-ui-root .pause-menu-row.is-selected::before,#dom-ui-root .pause-menu-row.is-selected::after{background:currentColor;box-shadow:0 0 6px #f4b25b66}
-#dom-ui-root .scene-menu-pause .key-hint-bar{justify-content:center;margin:0 0 10px;font-size:11px;gap:6px 12px}
-#dom-ui-root .scene-menu-pause .hint{color:var(--rust);margin-top:13px!important;text-align:center!important}
-#dom-ui-root .scene-menu-pause:is([data-mode=confirmAbandon],[data-mode=confirmOverwrite]) .panel-title{color:var(--rust)}
-#dom-ui-root .scene-menu-preparing .rift-preparation-log{height:auto;min-height:90px;justify-content:center;align-items:center}
-#dom-ui-root .rift-preparation-line{font:13px/20px var(--ui-font);color:var(--dim)}
-#dom-ui-root .rift-preparation-line.is-current{font:600 16px/24px var(--ui-title);color:var(--ivory)}
-#dom-ui-root .scene-menu-preparing .panel-title::before{animation:pump-pulse 1.8s ease-in-out infinite alternate}
-@keyframes pump-pulse{from{opacity:.54}to{filter:drop-shadow(0 0 6px #ffac51)}}
 /* End-of-run reports and urgent exceptions */
 #dom-ui-root #impact-result-panel,#dom-ui-root #rift-result-panel{left:367px;top:63px;width:553px;height:514px;max-height:514px;transform:none}
 #dom-ui-root #rift-result-panel{height:auto;top:50%;translate:0 -50%}
@@ -176,7 +158,6 @@ ${Object.entries(chapters)
 .phase-scale .active{color:var(--gold);text-shadow:0 0 10px #e7962c}
 .report-seal{position:relative;width:180px;height:180px;display:grid;place-items:center;margin:auto;border:1px solid var(--line);border-radius:50%;outline:1px dashed var(--line);outline-offset:9px;background:radial-gradient(#ad7f3933,transparent 75%)}
 .report-seal .engraving{color:var(--gold);width:99px;height:99px;stroke-width:.55}
-#dom-ui-root :is([data-mode=confirmAbandon] .pause-menu-row[data-index="1"],[data-mode=confirmOverwrite] .pause-menu-row[data-index="0"]){color:var(--rust)}
 #dom-ui-root #scene-transition-overlay{background:radial-gradient(ellipse,#122428,#050d10 70%)!important;font:600 19px/28px var(--ui-title)!important;letter-spacing:3px;color:var(--ivory)!important;flex-direction:column;gap:18px}
 #scene-transition-overlay::before{content:"";width:46px;height:46px;background:var(--gold);mask:${stencil('lamp')} center/contain no-repeat}
 @media(prefers-reduced-motion:reduce){#dom-ui-root .toast-inline{animation:none!important}}
