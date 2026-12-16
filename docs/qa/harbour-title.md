@@ -1,5 +1,7 @@
 # 守灯人开始页
 
+下文记录 12 月 12 日的版本。当前界面见[第二版实机记录](last-lamplighter-ui-v2.md)。
+
 2026-12-12 工作树，COH-E322。正式入口为游戏根地址，对应 F002、F005、F042。
 
 ![无存档的开始页](artifacts/harbour-title/start.jpg)
