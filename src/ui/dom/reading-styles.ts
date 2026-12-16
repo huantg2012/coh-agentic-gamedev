@@ -75,7 +75,7 @@ export const readingStyles = `
 .inspect-l4 {color:#d7ac9d}
 .inspect-l5,.inspect-empty {font:500 13px/22px var(--ui-title);color:var(--fog)}
 .station-print {width:100%;height:auto;color:#99b7b2;--figure-ink:#d0c9ab;animation:press-arrive .38s var(--ease-out)}
-.station-print[data-figure=CORE] {--figure-ink:#d79580;color:#c6beb1}
+.station-print[data-figure=CORE] {--figure-ink:#a4d8cc;color:#bcb7a9}
 .station-print[data-figure=PURIFIER] {--figure-ink:#9fcfc9;color:#a1b7b5}
 .station-print[data-figure=STORAGE] {--figure-ink:#c9ad96;color:#aab7b3}
 `;

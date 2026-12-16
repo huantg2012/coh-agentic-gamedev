@@ -1,162 +1,194 @@
 import type { ModuleType } from '@/managers/game-state';
 
-/** Section drawings of the pump hall. The silhouettes follow the flue,
- * nine-drawer store, coupled settling tanks and gimbal in the actual room.
- * Small cuts are drawn as groups, never as a new filter per control. */
-const repeat = (count: number, draw: (n: number) => string) =>
-  Array.from({ length: count }, (_, n) => draw(n)).join('');
+/** Pump hall elevation prints. The same plates are used at two scales: the
+ * notebook has room for the scoring, the smaller station views read by silhouette.
+ * Geometry follows tide-device-metal, tide-device-upper and tide-devices. */
+const repeat = (n: number, draw: (index: number) => string) =>
+  Array.from({ length: n }, (_, i) => draw(i)).join('');
+const pair = (draw: string) => `<g>${draw}</g><g transform="scale(-1 1)">${draw}</g>`;
+const bronze = 'var(--figure-ink)';
+const dark = '#152323';
 
-function rim(cx: number, cy: number, r: number, n: number) {
-  return `<g transform="translate(${cx} ${cy})">
-    <circle r="${r}" stroke-width="1.8"/><circle r="${r - 4}" opacity=".6"/>
-    ${repeat(n, (i) => `<path transform="rotate(${(i * 360) / n})" d="M0 -${r - 1}v3" stroke-width="1.6"/>`)}
+function flange(x: number, y: number, width: number, screws = 8) {
+  return `<g transform="translate(${x} ${y})">
+    <path d="M0 0h${width}v7H0Z" fill="${dark}" stroke-width="1.5"/>
+    <path d="M2 2H${width - 2}" opacity=".38"/>
+    ${repeat(screws, (i) => `<circle cx="${4 + ((width - 8) * i) / (screws - 1)}" cy="4" r="1.25" fill="${bronze}" stroke="none"/>`)}
+   </g>`;
+}
+function pipe(d: string, width = 7) {
+  return `<path d="${d}" stroke-width="${width}"/><path d="${d}" stroke-width="${width - 2.6}" stroke="${dark}"/><path d="${d}" stroke-width=".9" transform="translate(-1 .6)" opacity=".55"/>`;
+}
+function dial(x: number, y: number, r: number, angle: number, wheel = false) {
+  return `<g transform="translate(${x} ${y}) scale(${r / 15})" stroke="${bronze}">
+    <circle r="15" fill="${dark}" stroke-width="2"/>
+    <circle r="12" stroke-width="1.2"/>
+    ${
+      wheel
+        ? repeat(7, (i) => `<path transform="rotate(${(i * 360) / 7})" d="M0 0V12" stroke-width="2"/>`)
+        : repeat(
+            17,
+            (i) => `<path transform="rotate(${i * 15 - 120})" d="M0 -11V-${i % 4 === 0 ? 7 : 9}"/>`,
+          ) + `<path transform="rotate(${angle})" d="M0 -10L-1.1 5H1Z" fill="${bronze}"/>`
+    }
+    <circle r="2.5" fill="${bronze}"/>
   </g>`;
 }
-function wheel(x: number, y: number, r: number) {
+function lamp(x: number, y: number) {
   return `<g transform="translate(${x} ${y})">
-    ${rim(0, 0, r, 16)}
-    <g stroke-width="2">${repeat(8, (i) => `<path transform="rotate(${45 * i})" d="M0 0V${r - 5}"/>`)}</g>
-    <circle r="5" fill="currentColor"/><circle r="2" fill="var(--ink)"/>
+    <path d="M-12 0H12V-4H9L8 -27H11L6 -32H3A5 5 0 1 0 -3 -32H-6L-11 -27H-8L-9 -4H-12Z" fill="${dark}"/>
+    <path d="M-9 -26H9M-9 -5H9M-7 -23L6 -6M7 -23L-6 -6"/>
+    <path d="M-4 -22H4L5 -7H-5Z" stroke="${bronze}" fill="${bronze}" fill-opacity=".58"/>
   </g>`;
 }
-function cylinder(x: number, y: number, w: number, h: number) {
-  return `<g transform="translate(${x} ${y})">
-    <path fill="#142324" d="M0 0Q0 -${w * 0.36} ${w / 2} -${w * 0.36}T${w} 0V${h}Q${w / 2} ${h + 6} 0 ${h}Z"/>
-    <path d="M3 -2Q6 -${w * 0.32} ${w * 0.54} -${w * 0.32}M4 5V${h - 5}" opacity=".7"/>
-    <g opacity=".44" stroke-width=".8">${repeat(10, (i) => `<path d="M${w - 2 - i * w * 0.033} 3v${h - 5}"/>`)}</g>
-    ${[0, 10, h - 13, h - 2]
-      .map(
-        (y) => `<g transform="translate(0 ${y})">
-      <path d="M-2 0h${w + 4}v5h-${w + 4}z" fill="#132324"/>
-      <path stroke-dasharray="1 8" stroke-width="1.7" d="M1 2.5H${w - 1}"/></g>`,
-      )
-      .join('')}
-    </g>`;
-}
+
 function core() {
-  return `<g transform="translate(175 0)">
-    <path d="M-23 61V15h46v46M-21 17Q0 -3 21 17" fill="#122123"/>
-    ${repeat(4, (i) => `<path transform="translate(0 ${16 + i * 9})" d="M-24 0H24L29 4V6H-29V4Z" fill="#122123"/>`)}
-    <path stroke-width="6" d="M-79 145V87Q-79 56 -35 54H35Q79 56 79 87V145"/>
-    <path stroke="#122123" stroke-width="3" d="M-79 145V87Q-79 56 -35 54H35Q79 56 79 87V145"/>
-    <path d="M-72 213L-62 197H62L72 213Z" fill="#152023"/>
-    ${cylinder(-60, 72, 120, 127)}
-    ${[-1, 1].map((d) => cylinder(d * 74 - 17, 111, 34, 95)).join('')}
-    <g transform="translate(0 140)">
-      <circle r="56" fill="#142021"/><circle r="49" stroke-width="3"/>
-      ${rim(0, 0, 55, 32)}
-      <g stroke="var(--figure-ink)" fill="var(--figure-ink)">
-        ${repeat(8, (i) => `<path transform="rotate(${45 * i})" d="M-1 -12Q-13 -28 -10 -41Q0 -44 10 -41L4 -12Z" fill-opacity=".32"/>`)}
-        <circle r="43" fill="none" stroke-width="1.8"/><circle r="14" fill-opacity=".46"/><circle r="9"/>
-      </g>
+  return `<g transform="translate(169 0)">
+    ${pipe('M16 30 C16 4 75 6 75 55V134Q75 166 45 177', 9)}
+    ${pipe('M25 30 Q64 8 64 68V156', 5)}
+    <path d="M69 45h12M70 137h11M66 47h14M70 140h11" stroke-width="2.4"/>
+    <path d="M-68 211V176Q-67 164 -48 160L-40 145H40L48 160Q67 164 68 176V211Z" fill="${dark}"/>
+    ${flange(-70, 170, 140, 12)}${flange(-72, 204, 144, 12)}
+    ${pair(`<path d="M51 177V204H55V177M23 179V202M26 180V202M62 181V200M34 156L57 166" opacity=".7"/>`)}
+    <path d="M-64 216H66V212H-64Z M-37 207V169Q-37 162 -50 160H-69V186" stroke-width="1.8"/>
+    ${dial(0, 190, 12, -32)}${dial(-35, 192, 8, 0, true)}${dial(35, 192, 9, 0, true)}
+    <path d="M-43 153V47Q-42 31 -18 25H-11V15H11V25H18Q42 31 43 47V153Z" fill="${dark}"/>
+    <path d="M-15 14H15V26H-15Z M-21 27H21 M-38 36H38" stroke-width="1.4"/>
+    <path opacity=".6" d="M-25 32Q-19 25 0 27H22M-30 38H32M-8 17V24M6 17V23"/>
+    ${flange(-48, 41, 96)}${flange(-48, 53, 96)}${flange(-48, 132, 96)}${flange(-48, 146, 96)}
+    ${pair(`<path d="M23 60V132H42V60ZM27 63V127M36 62V129M43 80H48V113H43"/>
+     ${repeat(15, (i) => `<path d="M29 ${66 + i * 4}l5 -3" opacity=".48"/>`)}
+     <path d="M19 49V142M22 51V143M46 62V78M46 115V129" stroke-width="1.5"/>
+     <path d="M18 61L23 67M19 126L24 119" stroke-width="2.5"/>`)}
+    <g stroke="${bronze}">
+      <path d="M-17 60H17V132H-17Z" fill="${bronze}" stroke="none" fill-opacity=".09"/>
+      ${repeat(13, (i) => {
+        const r = 7 + 8 * Math.sqrt(1 - ((i - 6) / 6) ** 2);
+        return `<path transform="translate(${Math.sin(i * 5.4)} ${69 + i * 4.45})" d="M-${r} 0L-${r * 0.68} -1H${r}L${r - 1} 1H-${r * 0.7}Z" opacity=".78"/>`;
+      })}
+      <path stroke-width="1.9" d="M-3 62C18 78 -25 104 4 130M5 62C-19 83 22 116 -1 130"/>
+      <path d="M0 64V127" stroke-width="2.4"/>
     </g>
-    <path d="M-77 215H75M-61 76H61M-72 209H72M-57 69Q-46 49 -18 48" opacity=".66"/>
   </g>`;
 }
+
 function storage() {
-  return `<g transform="translate(78 22)">
-    <path d="M0 21L114 0 194 26V183L79 201 0 172Z" fill="#142324"/>
-    <path d="M0 21L79 46 194 26M79 46V201M4 24L77 48V192L4 167Z"/>
-    <path stroke="var(--figure-ink)" stroke-width="2" d="M2 25L80 49 191 30M84 49V193M7 30V164M40 39V179"/>
-    ${[0, 1]
-      .map(
-        (i) => `<g transform="translate(${8 + 35 * i} ${32 + 11 * i}) skewY(17)">
-      <path d="M0 0H30V134H0Z M0 85H30"/>
-      ${repeat(6, (n) => `<path d="M3 ${13 + n * 5}h24" stroke-width="2"/>`)}
-      <path d="M5 58h20v4H5zM7 69H23V75H7Z" fill="var(--figure-ink)"/>
-      ${repeat(6, (n) => `<path opacity=".4" d="M${12 + n * 3} 88v44"/>`)}
-    </g>`,
-      )
-      .join('')}
-    <g transform="translate(86 52) skewY(-9)">
-      ${repeat(
-        9,
-        (i) => `<g transform="translate(${(i % 3) * 35} ${Math.floor(i / 3) * 46})">
-        <path d="M0 0H32V43H0ZM2 3H30M2 4V39M16 4V8"/>
-        <path stroke="var(--figure-ink)" d="M9 9h14v4H9ZM5 21H27V26H5Z" fill="currentColor" fill-opacity=".45"/>
-        <path opacity=".4" stroke-dasharray="1 2" d="M2 41H31V1"/>
-      </g>`,
-      )}
-    </g>
-    ${repeat(21, (n) => `<path opacity=".38" d="M${9 + n * 3.1} ${21 + n * 0.96}l101 -17"/>`)}
-    <path d="M26 6V-1L47 -5 58 0V7L36 11ZM47 -5V3L26 6M66 3V-4L86 -8 96 -3V4L76 7Z" fill="#142324"/>
+  // The third row is missing a drawer. Two rings and a broken brace cross its opening.
+  const rows = [4, 4, 3, 3]
+    .map((count, row) => {
+      const w = 192 / count;
+      return repeat(count, (i) => {
+        const mid = w / 2;
+        if (row === 2 && i === 0)
+          return `<g transform="translate(0 62)">
+        <path opacity=".62" d="M3 7Q40 -4 61 13M5 12Q36 1 60 17M0 5v22H62V4"/>
+        ${repeat(3, (k) => `<circle cx="${14 + k * 16}" cy="19" r="6" stroke="${bronze}"/>`)}
+        <path d="M0 21L61 6 62 11 0 27Z" fill="${dark}" stroke-width="1.7"/></g>`;
+        return `<g transform="translate(${w * i} ${row * 31})${i === 1 && row === 1 ? ' rotate(-2 24 16)' : ''}">
+        <path d="M1 1H${w - 1}V29H1ZM4 3H${w - 4}V26H4Z" fill="${dark}"/>
+        <path opacity=".63" d="M2 26H${w - 3}M4 7V23M${w - 5} 7V21"/>
+        <g transform="translate(${mid} 0)" stroke="${bronze}">
+          <path d="M-10 6H10V12H-10Z" fill="${bronze}" fill-opacity="${row === 1 && i === 2 ? 0.72 : 0.23}"/>
+          <path d="M-8 17V19Q-8 24 0 24T8 19V17" stroke-width="1.6"/>
+          <circle cx="-8" cy="17" r="1.4"/><circle cx="8" cy="17" r="1.4"/>
+        </g></g>`;
+      });
+    })
+    .join('');
+  return `<g transform="translate(175 0)">
+    <path d="M-99 46h44v32H-99ZM-106 51h57v5h-57ZM-69 22h45v24h-45ZM-66 27h37M-58 25v20M-35 25v20" fill="${dark}"/>
+    ${lamp(-30, 72)}
+    <path d="M-7 71V38H57V70 M-9 41H60V47H-9Z M-4 64H55M4 47V65M49 47V64" fill="${dark}"/>
+    ${repeat(3, (i) => `<g transform="translate(${69 + i * 12} ${[48, 37, 45][i]})"><path d="M-2 0H3V8L6 11V${[23, 34, 26][i]}H-5V11L-2 8Z" fill="${dark}"/><path d="M-4 3H4M-2 12V22"/></g>`)}
+    <path d="M-105 75H105V208H-105Z" fill="${dark}" stroke-width="2"/>
+    ${flange(-111, 72, 222, 12)}
+    <g transform="translate(-96 80)">${rows}</g>
+    ${flange(-111, 204, 222, 12)}
+    ${pair(`<path d="M81 212V216H104V212M106 116H114V128H106M109 129Q123 161 115 153Q107 157 109 140Z"/>`)}
   </g>`;
 }
+
 function purifier() {
   return `<g transform="translate(175 0)">
-    ${[-1, 1]
-      .map(
-        (d) => `<g transform="scale(${d} 1)">
-      <path d="M0 96V55Q8 17 48 21T72 88" stroke-width="10"/>
-      <path d="M0 96V55Q8 17 48 21T72 88" stroke="#122123" stroke-width="6"/>
-      <path d="M16 21L24 37M60 14L52 31" stroke-width="3"/>
-      ${cylinder(32, 79, 83, 129)}
-      ${wheel(73, 137, 26)}
-      <path d="M35 212h77M53 215h40M115 99h10v57h-10M122 100v47"/>
-    </g>`,
-      )
-      .join('')}
-    ${cylinder(-35, 143, 70, 74)}
-    <g stroke="var(--figure-ink)">
-      <path d="M-27 159V68H27V159ZM-32 68H32V63H-32ZM-11 61V50H11V61" fill="#142426"/>
-      ${repeat(8, (i) => `<path d="M-31 ${72 + i * 11}h62v6H-31Z" fill="var(--figure-ink)" fill-opacity="${0.12 + 0.48 * Math.sin(i * 0.42)}"/>`)}
-      <path d="M-21 69V151M-15 69V151M22 69V151" opacity=".7"/>
+    <path d="M-126 215V25L-131 21M-122 214V27M126 215V21L131 16M122 214V27" stroke-width="2"/>
+    <path d="M-133 18Q-30 56 126 15L119 37L113 35 110 45Q77 55 63 51L59 59 52 52Q-16 70 -78 45L-91 46 -99 36 -127 31Z" fill="${dark}"/>
+    <path d="M-128 22Q-41 66 121 20M-119 27Q-14 61 116 28" opacity=".68"/>
+    <path opacity=".8" stroke="${bronze}" stroke-dasharray="3 2" d="M-106 30Q3 79 106 34M-90 30L-78 45M51 33L41 56"/>
+    ${pipe('M-44 97V78Q-44 67 -33 67H33Q44 67 44 78V97', 11)}
+    <path d="M-55 81H-34M-55 85H-34M34 81H55M34 85H55" stroke-width="2"/>
+    ${pair(`<path d="M12 202V114C12 73 83 73 83 114V202Z" fill="${dark}" stroke-width="1.5"/>
+      <path d="M20 191V109Q21 95 41 90 M69 191V112Q65 90 51 89 M47 89V190 M75 112V191" opacity=".73"/>
+      ${flange(10, 107, 75, 7)}${flange(10, 191, 75, 7)}
+      ${dial(46, 133, 13, 32)}${dial(46, 171, 16, 0, true)}
+      ${pipe('M82 143h11v35q0 10 -11 10', 5)}
+      <path d="M12 201H84V209H12Z" fill="${dark}"/>
+      ${flange(8, 206, 80, 7)}
+    `)}
+    <rect x="-6" y="72" width="12" height="118" fill="${dark}"/>
+    <g stroke="${bronze}">
+      <path d="M-10 98H10V187H-10ZM-7 104H7V180H-7ZM-12 96H12V102H-12ZM-12 182H12V189H-12Z" fill="${dark}"/>
+      <path d="M-3 113V174H3V113Z" fill="${bronze}" fill-opacity=".36"/>
+      ${repeat(11, (i) => `<path d="M4 ${116 + i * 5}H${i % 5 === 0 ? -4 : 0}"/>`)}
     </g>
-    <path d="M-106 63V31H-93M-94 32h-30m15 4v17"/>
+    <path d="M-110 212H111V216H-110Z M103 49V86M101 50V84"/>
+    ${lamp(102, 122)}
+  </g>`;
+}
+function conservatory() {
+  return `<g transform="translate(172 0)">
+    ${pipe('M-29 63C-46 -6 -108 25 -108 77V157Q-108 176 -81 176', 6)}
+    ${pipe('M25 55C48 3 107 12 101 74L95 166', 8)}
+    <path d="M-90 196V77Q-89 48 -68 45L-23 36V23H21V36L69 46Q90 52 90 79V196Z" fill="${dark}"/>
+    <path d="M-24 27H24M-24 34H24 M-80 57Q-19 43 81 56M-67 50Q-84 58 -78 83M68 49Q81 58 79 81"/>
+    ${flange(-93, 65, 186, 14)}
+    <g stroke-width="1.1">
+    ${repeat(4, (i) => `<path transform="translate(${-75 + 50 * i} 0)" d="M-10 181q-6 -26 8 -41q8 10 5 31M-1 155q14 -27 18 -19q-3 10 -16 18M-1 167q16 -18 21 -8q-4 6 -21 8" fill="${bronze}" fill-opacity=".17"/>`)}
+    <path d="M-83 92H83M-84 140H84M-80 159H-30M30 159H82" opacity=".6"/>
+    ${repeat(6, (i) => `<path transform="translate(${[-83, -64, -35, 35, 64, 83][i]} 0)" d="M-2 72V184H2V72ZM-4 75H4V80H-4ZM-4 171H4V177H-4Z" fill="${dark}"/>`)}
+    <path d="M-82 111L-65 99 -58 109 -40 88M-59 108l-4 17M41 93l22 19 13 -10M42 125l15 -6 7 -7" opacity=".52"/>
+    </g>
+    <path d="M-27 164V84H27V164Q0 175 -27 164Z" fill="${dark}"/>
+    ${flange(-29, 83, 58, 6)}${flange(-29, 160, 58, 6)}
+    <path d="M-20 94V158 M19 96V158 M-17 102V135M23 73V81" opacity=".52"/>
+    <g stroke="${bronze}" stroke-width="1.55">
+      <path d="M-4 95C23 112 -25 135 3 155M7 94C-23 113 19 138 -7 154"/>
+      <path d="M6 101L0 106 -8 98M-3 107L6 113 13 108M-10 137L0 146 10 138M3 130L-4 136 -14 131"/>
+      <path d="M-6 123Q0 113 5 123Q1 136 -6 123Z" fill="${bronze}"/>
+    </g>
+    <path d="M-81 181H81M-86 191H86V208L74 215H-73L-86 208Z" fill="${dark}"/>
+    ${flange(-93, 184, 186, 14)}${flange(-90, 201, 180, 14)}
+  </g>`;
+}
+function balance() {
+  return `<g transform="translate(175 0)">
+    <path d="M-92 163H92V212H-92Z" fill="${dark}"/>
+    ${repeat(8, (i) => `<path d="M${-83 + 21 * i} 168h18v36h-18Z" opacity=".7"/>`)}
+    ${pair(`<path d="M75 171V203M81 171V203" stroke-width="1.8"/><circle cx="78" cy="176" r="1.6"/><circle cx="78" cy="198" r="1.6"/>`)}
+    ${flange(-98, 159, 196, 14)}${flange(-96, 207, 192, 14)}
+    <path d="M21 158L40 93V47H63V136L73 154V157Z M48 50V141H44V50ZM55 57V117M27 151L40 108" fill="${dark}"/>
+    <path d="M12 158V150H82V158Z" stroke-width="1.6"/>
+    <path d="M-43 36L86 24V39L-43 47Z M-34 40L73 31M77 26V40" fill="${dark}" stroke-width="1.45"/>
+    <path d="M-47 34L-17 33V50L-47 52Z M71 27V42M84 41V61M81 43V59" fill="${dark}"/>
+    ${dial(50, 35, 15, -29, true)}
+    <path d="M74 61H91V94H74ZM71 62H94V68H71ZM71 88H94V94H71Z" fill="${dark}"/>
+    <path d="M-38 51V58A6 6 0 1 0 -26 58V51 M-31 63L-66 119M-30 63L3 119M-29 65L-29 124" stroke="${bronze}" stroke-width="1.8"/>
+    <path d="M-68 118Q-30 144 7 118Q-1 143 -31 143Q-54 143 -68 118ZM-55 152H-8L-19 158H-45Z" fill="${dark}"/>
+    <g stroke="${bronze}">
+      <ellipse cx="-31" cy="118" rx="38" ry="8" stroke-width="2"/>
+      <ellipse cx="-31" cy="118" rx="32" ry="5" stroke-width="1" fill="${bronze}" fill-opacity=".43"/>
+      ${repeat(15, (i) => `<path transform="rotate(${i * 8 - 56} -31 117)" d="M-31 102V${i % 3 === 0 ? 89 : 95}" opacity=".73"/>`)}
+    </g>
+    ${lamp(-80, 158)}
   </g>`;
 }
 
-function gyroscope() {
-  return `<g transform="translate(175 103)">
-    ${cylinder(-55, 74, 110, 33)}
-    <path d="M-57 74L-77 66V62H77V66L53 74M-38 58V48H-30V60M30 58V48H38V60"/>
-    <circle r="19" stroke-width="2" fill="var(--figure-ink)" fill-opacity=".48"/>
-    <circle r="12" fill="var(--figure-ink)"/>
-    <g stroke="var(--figure-ink)">${repeat(45, (i) => `<path transform="rotate(${i * 8})" d="M0 23V${i % 3 ? 27 + (i % 5) * 3 : 47}" opacity=".65"/>`)}</g>
-    ${[18, 91, 145]
-      .map(
-        (a, i) => `<g transform="rotate(${a})">
-      <ellipse rx="96" ry="30" stroke-width="1.7"/>
-      <ellipse rx="92" ry="27" opacity=".6"/>
-      <ellipse rx="102" ry="35" stroke-dasharray="1 4"/>
-      <path d="M-101 -3H-90V3H-101Z M90 -3H101V3H90Z" stroke-width="2"/>
-      <circle cx="${i === 2 ? -41 : 54}" cy="${i === 2 ? 27 : -25}" r="4" fill="currentColor"/>
-    </g>`,
-      )
-      .join('')}
-  </g>`;
-}
-/** Five organ pipes behind the ring, four votives on the rail. */
-function altar() {
-  return `<g transform="translate(175 0)">
-    ${repeat(5, (i) => {
-      const height = [92, 121, 144, 121, 92][i]!;
-      return `<g transform="translate(${(i - 2) * 30} ${160 - height})">
-        <path fill="#152120" d="M-12 0H12V${height}H-12Z"/>
-        <path stroke-width="1.8" d="M-13 2H13V9H-13ZM-12 ${height - 10}H12"/>
-        <path opacity=".63" d="M-7 12V${height - 2}M-5 14V${height * 0.78}M9 13V${height - 4}"/>
-      </g>`;
-    })}
-    <g stroke="var(--figure-ink)" stroke-width="1.7">${rim(0, 87, 61, 36)}</g>
-    <path fill="#122022" stroke-width="1.5" d="M-99 158H99V164H92V211H-92V164H-99Z"/>
-    <path d="M-92 164H92M-91 204H91"/>
-    ${repeat(
-      4,
-      (i) => `<g transform="translate(${(i - 1.5) * 44} 0)">
-      <path fill="#182526" d="M-17 151H17L11 158H-11ZM-4 137H4V151H-4Z"/>
-      <path fill="var(--figure-ink)" d="M0 135Q-8 130 2 119Q1 123 4 128Q5 133 0 135"/>
-      <path d="M-22 165V204M22 165V204"/><circle r="10" cy="184"/><circle r="8" cy="184"/>
-    </g>`,
-    )}
-  </g>`;
-}
 type Station = ModuleType | 'GROWTH' | 'OFFERING';
 const plates: Record<Station, () => string> = {
   CORE: core,
   STORAGE: storage,
   PURIFIER: purifier,
-  GROWTH: gyroscope,
-  OFFERING: altar,
+  GROWTH: conservatory,
+  OFFERING: balance,
 };
 const cache = new Map<Station, string>();
 
