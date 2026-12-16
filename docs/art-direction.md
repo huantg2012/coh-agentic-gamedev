@@ -14,6 +14,12 @@ note: 首页沿用原评审。净化点采用潮钟泵堂，整关视觉待人�
 
 ## 当前美术设计
 
+### 2026-12-16 · 踏入裂隙
+
+出发时，三幅限色版画都从守灯人的视角讲起。在[晶化林床](qa/artifacts/rift-loading/crystal-fibre.jpg)，守灯人在水边举灯，断渠的影子一直伸到脚边。在[余烬脊](qa/artifacts/rift-loading/cinder-ridge.jpg)，守灯人顺着索道走向瓶窑，碎砖正从坡上升起。到了[破膜盆地](qa/artifacts/rift-loading/ruptured-film.jpg)，守灯人停在滩头，仰望悬在红膜里的船。
+
+[制图脚本](../tools/art/rift-loading/print.mjs)从净化点的守灯人模型中取出三帧动作，按衣料和受光分色。各关的地形、建筑和刻线分别绘制。运行 `node tools/art/rift-loading/print.mjs` 可以重新导出三张 WebP。游戏按目的地读取一张，超宽屏会露出画面两侧的前景。
+
 ### 2026-12-16 · 裂隙「悬潮船墓」待评审
 
 游戏里的地名是破膜盆地。这里的退潮发生在头顶。从[落点](art/workshop/soundings-review-01/low-entry.jpg)望过去，透光的薄膜兜着一艘舷窗还亮着的船。走到[另一端](art/workshop/soundings-architecture-01/severe-full-whaler.webp)，船板已经脱光，海面从肋架中间露了出来。风里只有一口钟在摆。两艘船的明暗和完整程度帮玩家辨认来路。

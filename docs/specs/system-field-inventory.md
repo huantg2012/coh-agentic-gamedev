@@ -3,7 +3,7 @@ status: APPROVED-FOR-IMPLEMENTATION
 phase: IMPLEMENTING / USER-REVIEW-PENDING
 created-by: director
 created-date: 2026-09-08
-last-modified-date: 2026-12-15
+last-modified-date: 2026-12-16
 last-modified-by: 行装与供奉
 interfaces-with: [system-player-weapons, system-growth-tide, system-chaos-scavenge-extract, system-combat, system-survival-attributes, system-map-generation, system-assimilation-healing]
 exposes: [ItemLocation, EquipmentLifecycle, CarryBudget, InventoryTransaction, RunInventoryLedger, RiftWorldHistory, inventoryStore.getRiftWorldHistory(), inventoryStore.reconcileExpandedToolSlots(previousSlotCount), SaveLoadSnapshot, saveManager.captureLoadSnapshot(), saveManager.matchesLoadSnapshot(snapshot), loadExpedition, SaveDataV2.assimilation, SaveDataV2.healingCycles]
@@ -197,7 +197,7 @@ Tab/Esc收起，Esc先取消交换草稿；移动意图退出并交回移动，�
 
 - **新出击**：在生成前固定该次尝试的种子/完整配方，并记录当前行装、cycle、出击修正与存档字节。等待时不执行 `beginRun`、被动扣次、cycle 增量或存档写入。成功后再次核对行装与存档未变，才在原事务内提交 `beginRun + cycle + departure intent`；重复确认不能同时开始第二次准备。准备失败后保留既有装配选择，下一次明确出发才开始新尝试。
 - **冷续局**：`captureLoadSnapshot()`只读取原始字节与合法包的检查点/出发身份，不进入世界准入、不改变 live state。按原身份完成后台准备后，在同一无 await 同步段复核原始字节，并通过 prepared-only 作用域调用 `load(undefined, snapshot)`；loader 自身再次比较精确字节。等待期间记录变更、不可读取或缓存不匹配均拒绝此次载入，不加载另一个包，不同步重新生成。实际建场仍再次核对已准备身份。
-- **出发加载页**：确认踏入裂隙后，全屏显示本次世界的原画、名称和污染等级。进度按模型读取、地图验证、场景准备、保存与建场的完成情况加权。首帧交付后显示 100% 并淡出。玩家无法取消，切换窗口也不会中止出发。写入失败时加载页让位给重试提示，成功后恢复。
+- **出发加载页**：确认踏入裂隙后，全屏显示本次世界的版画、名称和污染等级。进度按模型读取、地图验证、场景准备、保存与建场的完成情况加权。首帧交付后显示 100% 并淡出。玩家无法取消，切换窗口也不会中止出发。写入失败时加载页让位给重试提示，成功后恢复。
 - **生命周期**：冷续局可主动取消，失焦也会终止冷续局。两种流程在提交前遇到超时、生成错误、SHUTDOWN 或直接 DESTROY 均终止等待，保留原存档与未消费行装。退出的请求不能因迟到回包再次提交或跳场景。直接销毁时先撤销 controller/UI 所有权，异步收尾不得调用失效 ScenePlugin。Rift内的失焦保护遵循下文系统菜单规则。载入期间新建/再次载入互斥。
 - **保存失败**：成功准备后的出发事务沿用原有冻结/同字节重试。写入失败时原存档仍保留，但内存出发候选已冻结；不再提供“取消准备”来伪装回滚，也不重抽身份、重开 run 或重复扣次。重试只提交同一候选，成功后再入场。
 - **坏出行救援**：异步生成/身份验证失败并不取消既有显式弃局入口。仅当原始快照仍相同、基地和库存可准入且调用方有弃局确认界面时，显示保留记录/明确放弃本趟的原选择；不自动结损。取消不触发救援，等待时被替换的记录不沿旧包提供救援，完全不可读的包不声称可救回基地。

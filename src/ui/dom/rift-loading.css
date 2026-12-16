@@ -41,7 +41,9 @@
   z-index: -1;
 }
 .crossing-landscape {
-  background: var(--view) center center/cover;
+  /* The centre 1920 × 1200 holds the scene. Reveal the print's side margins
+     on wide screens to keep the masts, kiln and keeper in the frame. */
+  background: var(--view) center 44% / max(100vw, 213.34vh, min(133.33vw, 236vh)) auto no-repeat;
   animation: crossing-drift 24s ease-out both;
 }
 .rift-loading::before {
@@ -50,7 +52,7 @@
 }
 .rift-loading::after {
   background:
-    linear-gradient(0deg, #04090bf7, rgba(4, 10, 13, 0.78) 13%, transparent 44%),
+    linear-gradient(0deg, #04090bf7, rgba(4, 10, 13, 0.65) 12%, transparent 34%),
     radial-gradient(ellipse at 50% 40%, transparent 42%, #02070992 100%);
 }
 .crossing-caption,
@@ -185,7 +187,7 @@
 }
 @keyframes crossing-drift {
   to {
-    transform: scale(1.07);
+    transform: scale(1.045);
   }
 }
 @media (max-aspect-ratio: 1/1), (max-width: 760px) {
@@ -209,6 +211,20 @@
   }
   .rift-loading::after {
     background: linear-gradient(0deg, #04090b 0%, #04090bc9 26%, transparent 70%);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .crossing-landscape {
+    background-size: cover;
+    height: min(100vh, 122vw);
+    top: max(0px, 40vh - 48.8vw);
+    mask-image: linear-gradient(transparent, #000 14% 78%, transparent);
+  }
+  .rift-loading[data-world='cinder-ridge'] .crossing-landscape {
+    background-position-x: 41%;
+  }
+  .rift-loading::after {
+    background: linear-gradient(0deg, #04090b 0%, #04090bc9 21%, transparent 47%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
