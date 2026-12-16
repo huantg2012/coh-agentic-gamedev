@@ -15,12 +15,8 @@ export class Affliction {
     const { root, wash, title, rate, pulse } = this;
     root.dataset.crystalAffliction = '';
     root.setAttribute('role', 'status');
-    root.style.cssText =
-      'position:absolute;left:23px;top:123px;padding:6px 34px 8px 12px;min-width:204px;background:linear-gradient(90deg,#100f0bdd,rgba(5,11,11,.67) 72%,transparent);font:12px/1.65 serif;text-shadow:0 1px 3px black;border-left:2px solid currentColor';
-    title.style.cssText = 'font:bold 14px/1.6 serif;letter-spacing:1px';
-    rate.style.cssText = 'color:#f5e8ce';
-    pulse.style.cssText =
-      'height:1px;width:193px;transform-origin:left;background:currentColor;margin-top:3px;box-shadow:0 0 5px currentColor';
+    rate.className = 'exposure-rate';
+    pulse.className = 'exposure-beat';
     wash.style.cssText = 'position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen';
     root.append(title, rate, pulse);
     root.hidden = wash.hidden = true;
@@ -40,7 +36,8 @@ export class Affliction {
     const beat = contact.remaining / 1000;
     if (row.id !== this.last) {
       this.last = row.id;
-      this.root.style.color = color;
+      this.root.style.setProperty('--source',color);
+      this.root.dataset.kind = row.kind;
       this.title.textContent = (paint ? '占漆' : '占空') + ' · ' + row.name + '　' + row.affliction;
       this.rate.textContent = '移速 −' + row.slow + '%　每秒伤害 ' + row.damage + '　污染 +' + row.pollution + '/秒';
       this.wash.style.background = paint

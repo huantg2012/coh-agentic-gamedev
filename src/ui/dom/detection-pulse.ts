@@ -1,13 +1,5 @@
-/**
- * Rift rim interference — world-device veil bite on #dom-ui-root.
- *
- * Carrier A (world device). Dead Space / Barotrauma / Signalis for the action,
- * not the skin. Pixel contract: docs/specs/ui-detection-pulse.md.
- * Scene translates EnemyView → threats. This module does not import AI.
- *
- * Mechanical pass only. Aesthetic sign-off is the human's.
- */
-
+/** Off-screen suspicion, pursuit and lock. The scene provides view-relative
+ * bearings, never undiscovered positions on the chart. */
 import { getDomUiRoot } from '@/ui/dom/panel-styles';
 import { AIState } from '@/types/game-types';
 
@@ -16,23 +8,18 @@ const LOGICAL_H = 640;
 const RIM_ID = 'rift-detection-rim';
 const Z_INDEX = 40;
 
-const CONTAM_CORE = '#1aad96';
-const CONTAM_GLOW = '#2ae6c8';
-
 const APPEAR_LINE = 0.15;
-const HIDE_LINE = 0.10;
+const HIDE_LINE = 0.1;
 const MERGE_DEG = 28;
 const MIN_SAME_EDGE = 20;
 const CORNER_GUARD = 24;
 
 const LEGAL = {
-  top: { x0: 280, x1: 680, y: 2 },
-  bottom: { x0: 180, x1: 824, y: 622 },
-  left: { x: 2, y0: 56, y1: 560 },
-  right: { x: 942, y0: 56, y1: 508 },
+  top: { x0: 64, x1: 761, y: 1 },
+  bottom: { x0: 278, x1: 637, y: 639 },
+  left: { x: 1, y0: 55, y1: 466 },
+  right: { x: 959, y0: 181, y1: 459 },
 } as const;
-
-const CIRCLE_REJECT = { x: 833, y: 513 };
 
 const STATE_RANK: Readonly<Record<AIState, number>> = {
   [AIState.CHASE]: 3,
@@ -85,54 +72,39 @@ interface Slot {
   dying: boolean;
 }
 
-const FORM: Record<PulseForm, { teeth: number; w: number; h: number; gap: number }> = {
-  notice: { teeth: 3, w: 1, h: 8, gap: 10 },
-  search: { teeth: 5, w: 2, h: 11, gap: 8 },
-  lock: { teeth: 7, w: 2, h: 14, gap: 6 },
-};
-
 export class DetectionPulse {
   private wrap: HTMLDivElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
   private readonly sticky = new Set<string>();
   private slots: Slot[] = [];
   private clock = 0;
+  private still?: MediaQueryList;
 
   create(): void {
     this.destroy();
     const wrap = document.createElement('div');
     wrap.id = RIM_ID;
-    wrap.style.cssText = [
-      'position:absolute',
-      'inset:0',
-      `z-index:${Z_INDEX}`,
-      'pointer-events:none',
-    ].join(';');
+    wrap.style.cssText = ['position:absolute', 'inset:0', `z-index:${Z_INDEX}`, 'pointer-events:none'].join(
+      ';',
+    );
 
     const canvas = document.createElement('canvas');
     canvas.width = LOGICAL_W;
     canvas.height = LOGICAL_H;
-    canvas.style.cssText = [
-      'width:100%',
-      'height:100%',
-      'image-rendering:pixelated',
-      'image-rendering:crisp-edges',
-      'pointer-events:none',
-      'display:block',
-    ].join(';');
+    canvas.style.cssText = ['width:100%', 'height:100%', 'pointer-events:none', 'display:block'].join(';');
 
     wrap.appendChild(canvas);
     getDomUiRoot().appendChild(wrap);
     this.wrap = wrap;
     this.ctx = canvas.getContext('2d');
-    if (this.ctx) this.ctx.imageSmoothingEnabled = false;
+    this.still = window.matchMedia('(prefers-reduced-motion:reduce)');
   }
 
   update(
     deltaMs: number,
     view: PulseViewBox,
     playerWorld: { x: number; y: number },
-    threats: readonly DetectionThreatView[]
+    threats: readonly DetectionThreatView[],
   ): void {
     const ctx = this.ctx;
     if (!ctx) return;
@@ -143,6 +115,7 @@ export class DetectionPulse {
     const py = worldToScreenY(view, playerWorld.y);
     const live = this.pick(view, px, py, threats);
     this.syncSlots(live, deltaMs);
+    if (this.wrap) this.wrap.hidden = this.slots.length === 0;
     for (const slot of this.slots) this.drawSlot(ctx, slot);
   }
 
@@ -158,7 +131,7 @@ export class DetectionPulse {
     view: PulseViewBox,
     px: number,
     py: number,
-    threats: readonly DetectionThreatView[]
+    threats: readonly DetectionThreatView[],
   ): Candidate[] {
     const raw: Candidate[] = [];
     for (const t of threats) {
@@ -241,9 +214,13 @@ export class DetectionPulse {
 
   private syncSlots(live: Candidate[], deltaMs: number): void {
     const next: Slot[] = [];
+    const candidates = this.slots.filter((s) => !s.dying);
     for (const cand of live) {
       const key = `${cand.edge}:${Math.round(cand.cx / 4)}:${Math.round(cand.cy / 4)}`;
-      const prev = this.slots.find((s) => s.key === key && !s.dying) ?? this.slots.find((s) => !s.dying && s.form === cand.form && s.edge === cand.edge);
+      const prev =
+        candidates.find((s) => s.key === key) ??
+        candidates.find((s) => s.form === cand.form && s.edge === cand.edge);
+      if (prev) candidates.splice(candidates.indexOf(prev), 1);
       if (prev) {
         prev.form = cand.form;
         prev.detection = cand.detection;
@@ -280,52 +257,36 @@ export class DetectionPulse {
   }
 
   private drawSlot(ctx: CanvasRenderingContext2D, slot: Slot): void {
-    const d = slot.detection;
-    const extra = Math.floor(d * 2);
-    const spec = FORM[slot.form];
-    const appear = slot.appearMs < 33 ? 0.4 : 1;
-    const peak = 0.22 + 0.7 * d;
-    const t = slot.phase / 1000;
-    let alpha = peak;
-    let color = CONTAM_CORE;
-    let under = 0;
-
-    if (slot.form === 'notice') {
-      const hz = 1.5 + 1.5 * d;
-      alpha = peak * (0.72 + 0.28 * Math.sin(Math.PI * 2 * hz * t));
-      color = CONTAM_CORE;
-    } else if (slot.form === 'search') {
-      const on = (t * 3) % 1 < 0.5;
-      alpha = on ? peak : 0.1;
-      color = CONTAM_GLOW;
-      under = 0.12;
-    } else {
-      const on = (t * 6) % 1 < 0.88;
-      alpha = on ? Math.min(0.95, 0.58 + 0.37 * d) : 0.42;
-      color = CONTAM_GLOW;
-      under = 0.28;
+    const locked = slot.form === 'lock';
+    const searching = slot.form === 'search';
+    const size = locked ? 43 : searching ? 29 : 20;
+    const depth = locked ? 12 : searching ? 9 : 6;
+    const appear = Math.min(1, 0.5 + slot.appearMs / 100);
+    const swell = this.still?.matches ? 1 : 0.85 + 0.15 * Math.sin(slot.phase * (locked ? 0.012 : 0.007));
+    ctx.save();
+    ctx.translate(slot.cx, slot.cy);
+    ctx.rotate({ top: 0, bottom: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 }[slot.edge]);
+    ctx.globalAlpha = (0.5 + 0.46 * slot.detection) * appear * slot.fade * swell;
+    ctx.fillStyle = locked ? '#d5806b' : searching ? '#c4cec6' : '#96bbb5';
+    ctx.beginPath();
+    ctx.moveTo(-size, 0);
+    ctx.quadraticCurveTo(-size * 0.24, 2, 0, depth * 0.5);
+    ctx.quadraticCurveTo(size * 0.24, 2, size, 0);
+    ctx.quadraticCurveTo(size * 0.3, 4, 0, depth);
+    ctx.closePath();
+    ctx.fill();
+    if (locked || searching) {
+      ctx.fillStyle = locked ? '#ebac92' : '#a6bcb7';
+      ctx.beginPath();
+      ctx.moveTo(-8, 0);
+      ctx.lineTo(8, 0);
+      ctx.lineTo(0, 4);
+      ctx.fill();
     }
-
-    alpha *= appear * slot.fade;
-    const along = slot.edge === 'top' || slot.edge === 'bottom';
-    const mid = along ? slot.cx : slot.cy;
-    const start = mid - ((spec.teeth - 1) * spec.gap) / 2;
-
-    for (let i = 0; i < spec.teeth; i++) {
-      const c = Math.round(start + i * spec.gap);
-      const len = spec.h + extra;
-      if (along) {
-        const x = c;
-        const y = slot.edge === 'top' ? slot.cy : slot.cy - len + 1;
-        if (under > 0) fill(ctx, CONTAM_CORE, under * appear * slot.fade, x, y, 1, len);
-        fill(ctx, color, alpha, x, y, spec.w, len);
-      } else {
-        const y = c;
-        const x = slot.edge === 'left' ? slot.cx : slot.cx - len + 1;
-        if (under > 0) fill(ctx, CONTAM_CORE, under * appear * slot.fade, x, y, len, 1);
-        fill(ctx, color, alpha, x, y, len, spec.w);
-      }
+    if (locked) {
+      ctx.fillRect(-0.75, depth + 1, 1.5, 4);
     }
+    ctx.restore();
   }
 }
 
@@ -344,7 +305,12 @@ function worldToScreenY(view: PulseViewBox, y: number): number {
   return ((y - view.worldY) / view.worldH) * LOGICAL_H;
 }
 
-function projectToRim(px: number, py: number, tx: number, ty: number): { edge: Edge; x: number; y: number } | null {
+function projectToRim(
+  px: number,
+  py: number,
+  tx: number,
+  ty: number,
+): { edge: Edge; x: number; y: number } | null {
   const dx = tx - px;
   const dy = ty - py;
   if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return null;
@@ -403,7 +369,6 @@ function clampToLegal(edge: Edge, x: number, y: number): { edge: Edge; x: number
     if (y > LEGAL.right.y1) cy = LEGAL.right.y1;
   }
 
-  if (cx >= CIRCLE_REJECT.x && cy >= CIRCLE_REJECT.y) return null;
   return { edge, x: Math.round(cx), y: Math.round(cy) };
 }
 
@@ -411,20 +376,4 @@ function angleDelta(a: number, b: number): number {
   let d = Math.abs(a - b) % (Math.PI * 2);
   if (d > Math.PI) d = Math.PI * 2 - d;
   return d;
-}
-
-function fill(
-  ctx: CanvasRenderingContext2D,
-  color: string,
-  alpha: number,
-  x: number,
-  y: number,
-  w: number,
-  h: number
-): void {
-  if (alpha <= 0 || w <= 0 || h <= 0) return;
-  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-  ctx.globalAlpha = 1;
 }

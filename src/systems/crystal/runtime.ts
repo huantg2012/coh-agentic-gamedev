@@ -210,10 +210,8 @@ export class CrystalRuntime implements RiftDevRuntime {
     const crystal = this.context.crystal!;
     const { controls } = crystal;
     const range = crystal.range(), pressure = crystal.pressure();
-    const { age, direction, recoil } = playerResponse(frame, 0);
+    const { direction, recoil } = playerResponse(frame, 0);
     const weight = this.reduceMotion.matches ? undefined : swingView(p.attack);
-    const hit = age < 0.32;
-    const shock = hit ? 1 - age / 0.32 : 0;
     const pulse = r100MaterialPressure(this.time, this.world.definition.motion_period);
     this.audio.update(this.time, pulse, p.position, this.sources, true);
     camera.position.set(x, keeperEyeHeight + 0.48 * walking * Math.sin(step * 2) + 0.1 * Math.sin(t * 2), z);
@@ -245,15 +243,11 @@ export class CrystalRuntime implements RiftDevRuntime {
       this.reticleLayer.style.boxShadow =
         'inset 0 0 105px 24px rgba(2,6,6,' + (0.53 + 0.003 * pressure) + ')';
     }
-    this.reticleLayer.style.backgroundImage = hit
-      ? 'radial-gradient(ellipse at center, transparent 28%, rgba(131,8,6,' + shock * 0.76 + '))'
-      : 'none';
-    this.reticleLayer.style.backgroundColor = shock ? 'rgba(255,34,16,' + shock * 0.27 + ')' : 'transparent';
     const message = controls.locked
       ? ''
       : this.time < 10000
         ? '晶化林床　·　WASD 移动　单击锁定视角　左键挥击　长按 E 翻找'
-        : '右键拖动或方向键转向　空格挥击　Tab 行装';
+        : '右键拖动或方向键转向　空格挥击　Tab 背包';
     if (this.hint.textContent !== message) this.hint.textContent = message;
     this.haze.render(renderer, this.scene, camera, t, range, pressure, edge);
   }

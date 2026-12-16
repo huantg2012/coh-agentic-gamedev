@@ -114,7 +114,7 @@ export class PurificationHud {
       control?.addEventListener('pointerdown', (event) => event.stopPropagation());
       for (const type of ['keydown', 'keyup'] as const)
         control?.addEventListener(type, (event) => {
-          if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+          if (event instanceof KeyboardEvent && (event.key === 'Enter' || event.key === ' ')) event.stopPropagation();
         });
     }
     root.append(this.hudEl, this.promptEl);

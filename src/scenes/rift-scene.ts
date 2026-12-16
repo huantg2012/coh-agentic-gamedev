@@ -1413,8 +1413,13 @@ export class RiftScene extends Phaser.Scene {
     this.atmosphereSchedule.interrupt();
     if (this.encounter.isAtmosphere()) this.encounter.clear();
     inventoryPanel.close();
-    this.recordDevPresentationEvent('player-hit', 'player', source, amount, this.player.getPosition(),
-      this.ai.getEnemyById(source)?.getPosition());
+    const player = this.player.getPosition();
+    const attacker = this.ai.getEnemyById(source)?.getPosition();
+    this.recordDevPresentationEvent('player-hit', 'player', source, amount, player, attacker);
+    const origin = { ...player }, incoming = { ...(attacker ?? player) };
+    this.devWorldProjector?.(player, origin);
+    this.devWorldProjector?.(attacker ?? player, incoming);
+    this.hud.showInjury(incoming.x - origin.x, incoming.y - origin.y);
   };
 
   private readonly onEnemyDamaged = ({ enemyId, amount, source }: { enemyId: string; amount: number; source?: string }): void => {
@@ -1422,6 +1427,7 @@ export class RiftScene extends Phaser.Scene {
     const position = this.ai.getEnemyById(enemyId)?.getPosition()
       ?? (this.crystal ? this.hosts.getSubjects().find(host => host.id === enemyId)?.position : undefined);
     if (position) this.recordDevPresentationEvent('enemy-hit', enemyId, source ?? 'player', amount, position, this.player.getPosition());
+    if (this.crystal && this.combat.getResolvingStroke()) this.hud.showContact();
     this.ai.reportDamage(enemyId, this.player.getPosition());
   };
 
@@ -1564,7 +1570,7 @@ export class RiftScene extends Phaser.Scene {
         if (legacyFlash) {
           const overlay = document.createElement('div'); overlay.className = 'chaos-threshold-overlay';
           overlay.style.cssText = 'position:absolute;inset:0;z-index:38;pointer-events:none';
-          overlay.style.background = level === 3 ? 'rgba(220,40,40,.15)' : `rgba(0,180,160,${level === 2 ? .12 : .08})`;
+          overlay.dataset.level = String(level);
           getDomUiRoot().appendChild(overlay); this.thresholdOverlay = overlay;
         }
       }

@@ -1,6 +1,6 @@
 /** Field readings use the same type and baseline as equipment durability. */
-const REST = [179, 186, 174] as const;
-const COST = { burden: [189, 104, 94], assimilation: [140, 153, 115] } as const;
+const REST = [212, 218, 211] as const;
+const COST = { burden: [220, 142, 120], assimilation: [145, 190, 184] } as const;
 
 /** ratio is weight/capacity or persistent assimilation/100. No gameplay thresholds. */
 export function pressureReadoutColor(kind: keyof typeof COST, ratio: number): string {

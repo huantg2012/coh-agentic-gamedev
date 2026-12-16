@@ -26,22 +26,6 @@ export type SymbolName = keyof typeof marks;
 export function glyph(name: SymbolName) {
   return `<svg aria-hidden="true" class="engraving" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="${marks[name]}"/></svg>`;
 }
-export function instrument(name: SymbolName, phase = '') {
-  const graduations = Array.from(
-    { length: 60 },
-    (_, i) =>
-      `<path transform="rotate(${6 * i} 50 50)" d="M50 5v${i % 5 ? 3 : 7}" stroke-width="${i % 5 ? 0.72 : 1.65}"/>`,
-  ).join('');
-  return `<span aria-hidden="true" class="instrument" data-phase="${phase}">
- <svg viewBox="0 0 100 100" class="bezel" fill="none" stroke="currentColor">
- <circle cx="50" cy="50" r="46.8" stroke-dasharray="68 5.51" transform="rotate(3 50 50)"/>
- <g opacity=".77">${graduations}</g>
- <circle cx="50" cy="50" r="35" stroke-width=".8"/>
- <path d="M15 50H0M85 50H100M50 15V0M50 85V100"/>
- <circle class="meter" pathLength="100" cx="50" cy="50" r="39" stroke-width="3.4" transform="rotate(-90 50 50)"/>
- <path class="index" d="M47 7L50 15L53 7Z" fill="currentColor"/>
- </svg>${glyph(name)}</span>`;
-}
 /** More of the dial is swallowed by ink at each departure grade. */
 export function gradeSign(grade: string) {
   const count = grade === 'low' ? 1 : grade === 'medium' ? 2 : 3;

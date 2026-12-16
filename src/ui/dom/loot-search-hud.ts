@@ -1,175 +1,114 @@
-/** Shared bottom-edge search/extraction readout. Timing and eligibility belong
- * to the caller; this component only displays the supplied prompt and progress.
- */
+/** A single action under the reticle. Search timing belongs to LootSearchSystem. */
 import type { ContaminantRarity } from '@/types/game-types';
 import { t } from '@/i18n';
-import {
-  injectPanelStyles,
-  showToastInline,
-} from '@/ui/dom/panel-styles';
+import { injectPanelStyles, showToastInline } from './panel-styles';
 
 export type LootSearchPromptKind = 'search' | 'extract' | 'pickup' | null;
-
 export interface LootSearchHudOptions {
   readonly showKindling?: boolean;
 }
-
-const KINDLING_COLOR = '#c4873a';
-const RARITY_COLOR: Record<ContaminantRarity, string> = {
-  common: '#8a8f96',
-  fine: '#1aad96',
-  rare: '#3cffd4',
-};
-const STARS: Record<ContaminantRarity, string> = {
-  common: '★',
-  fine: '★★',
-  rare: '★★★',
-};
+const GRADE: Record<ContaminantRarity, string> = { common: '普通', fine: '精良', rare: '稀有' };
 
 export class LootSearchHud {
   private root: HTMLElement | null = null;
-  private promptEl: HTMLDivElement | null = null;
-  private promptKeyEl: HTMLSpanElement | null = null;
-  private promptActionEl: HTMLSpanElement | null = null;
-  private channelEl: HTMLDivElement | null = null;
-  private fillEl: HTMLDivElement | null = null;
-  private kindlingValueEl: HTMLSpanElement | null = null;
-  private promptKind: LootSearchPromptKind = null;
-  private channelVisible = false;
-  private sourceHint = '';
+  private prompt: HTMLDivElement | null = null;
+  private action: HTMLElement | null = null;
+  private hint: HTMLElement | null = null;
+  private channel: HTMLDivElement | null = null;
+  private arc: SVGCircleElement | null = null;
+  private kindling: HTMLDivElement | null = null;
+  private kind: LootSearchPromptKind = null;
+  private source = '';
+  private progress: number | null = null;
 
   create(overlayRoot: HTMLElement, options?: LootSearchHudOptions): void {
     this.destroy();
     injectPanelStyles();
     this.root = overlayRoot;
-
     if (options?.showKindling) {
-      const kindling = document.createElement('div');
-      kindling.id = 'loot-search-kindling';
-      kindling.className = 'device-plate';
-      const kindlingLabel = document.createElement('span');
-      kindlingLabel.className = 'kindling-label';
-      kindlingLabel.textContent = t('hud.kindling.label');
-      const kindlingValue = document.createElement('span');
-      kindlingValue.className = 'kindling-value';
-      kindlingValue.textContent = '0';
-      kindling.appendChild(kindlingLabel);
-      kindling.appendChild(kindlingValue);
-      overlayRoot.appendChild(kindling);
-      this.kindlingValueEl = kindlingValue;
+      this.kindling = document.createElement('div');
+      this.kindling.id = 'loot-search-kindling';
+      this.setKindling(0);
+      overlayRoot.append(this.kindling);
     }
-
-    const prompt = document.createElement('div');
+    const prompt = (this.prompt = document.createElement('div'));
     prompt.id = 'loot-search-prompt';
-    prompt.className = 'device-plate';
-    const key = document.createElement('span');
-    key.className = 'prompt-key';
-    const action = document.createElement('span');
-    action.className = 'prompt-action';
-    prompt.appendChild(key);
-    prompt.appendChild(action);
-    overlayRoot.appendChild(prompt);
-    this.promptEl = prompt;
-    this.promptKeyEl = key;
-    this.promptActionEl = action;
-
-    const channel = document.createElement('div');
+    prompt.hidden = true;
+    prompt.innerHTML =
+      '<strong class="press-command"><kbd class="prompt-key">E</kbd><span class="prompt-action"></span></strong><div class="prompt-source"></div>';
+    this.action = prompt.querySelector('.prompt-action');
+    this.hint = prompt.querySelector('.prompt-source');
+    const channel = (this.channel = document.createElement('div'));
     channel.id = 'loot-search-channel';
-    channel.className = 'device-plate';
-    const track = document.createElement('div');
-    track.className = 'channel-track';
-    const fill = document.createElement('div');
-    fill.className = 'channel-fill';
-    track.appendChild(fill);
-    channel.appendChild(track);
-    overlayRoot.appendChild(channel);
-    this.channelEl = channel;
-    this.fillEl = fill;
+    channel.hidden = true;
+    channel.setAttribute('role', 'progressbar');
+    channel.setAttribute('aria-label', '翻找进度');
+    channel.innerHTML = `<svg viewBox="-47 -47 94 94" fill="none" aria-hidden="true">
+      <circle r="36" stroke="#101b1f" stroke-width="8"/>
+      <circle r="36" stroke="#85928d" stroke-width="2"/>
+      <circle class="channel-fill" r="36" stroke="#d0d6cd" stroke-width="5" pathLength="100" transform="rotate(-90)"/>
+    </svg>`;
+    this.arc = channel.querySelector('.channel-fill');
+    overlayRoot.append(prompt, channel);
   }
 
   setPrompt(kind: LootSearchPromptKind, sourceHint = ''): void {
-    if (kind === this.promptKind && sourceHint === this.sourceHint) return;
-    this.sourceHint = sourceHint;
-    this.promptKind = kind;
-    const prompt = this.promptEl;
-    const key = this.promptKeyEl;
-    const action = this.promptActionEl;
-    if (!prompt || !key || !action) return;
-    if (kind === null) {
-      prompt.style.display = 'none';
-      return;
-    }
-    key.textContent = 'E';
-    action.textContent = kind === 'extract' ? t('hud.prompt.extract')
-      : kind === 'pickup' ? t('hud.prompt.pickup') : `${t('hud.prompt.search')}${sourceHint ? ` · ${sourceHint}` : ''}`;
-    prompt.style.display = 'block';
+    if (this.kind === kind && this.source === sourceHint) return;
+    this.kind = kind;
+    this.source = sourceHint;
+    if (!this.prompt || !this.action || !this.hint) return;
+    this.prompt.hidden = !kind;
+    if (kind !== 'search') this.setChannel(null);
+    this.action.textContent =
+      kind === 'pickup'
+        ? t('hud.prompt.pickup')
+        : kind === 'extract'
+          ? t('hud.prompt.extract')
+          : this.progress === null
+            ? '长按翻找'
+            : '正在翻找';
+    this.hint.textContent = kind === 'search' ? sourceHint : '';
   }
 
   setChannel(progress01: number | null): void {
-    const channel = this.channelEl;
-    const fill = this.fillEl;
-    if (!channel || !fill) return;
-    if (progress01 === null) {
-      if (this.channelVisible) {
-        channel.style.display = 'none';
-        fill.style.width = '0%';
-        this.channelVisible = false;
-      }
-      return;
+    if (this.progress === progress01 || !this.channel || !this.arc) return;
+    this.progress = progress01;
+    this.channel.hidden = progress01 === null;
+    if (this.kind === 'search' && this.action) {
+      const label = progress01 === null ? '长按翻找' : '正在翻找';
+      if (this.action.textContent !== label) this.action.textContent = label;
     }
-    if (!this.channelVisible) {
-      channel.style.display = 'block';
-      this.channelVisible = true;
-    }
-    const pct = progress01 <= 0 ? 0 : progress01 >= 1 ? 100 : progress01 * 100;
-    fill.style.width = `${pct}%`;
+    if (progress01 === null) return;
+    const pct = Math.min(1, Math.max(0, progress01)) * 100;
+    this.arc.style.strokeDasharray = `${pct} 100`;
+    this.channel.setAttribute('aria-valuenow', String(Math.round(pct)));
   }
 
   setKindling(total: number): void {
-    if (this.kindlingValueEl) this.kindlingValueEl.textContent = String(total);
+    if (this.kindling) this.kindling.textContent = `${t('hud.kindling.label')}　${total}`;
   }
 
   flashKindling(amount: number): void {
-    if (!this.root) return;
-    showToastInline(`+${amount}`, {
-      host: this.root,
-      skipQueue: true,
-      position: 'top:66px;right:12px;',
-      color: KINDLING_COLOR,
-      extraStyle: 'font-size:12px;background:#0f1114;padding:4px 8px;',
-      durationMs: 800,
-    });
+    if (this.root)
+      showToastInline(`薪柴　+${amount}`, { channel: 'pickup', color: '#d2d8d4', durationMs: 850 });
   }
 
   flashResidue(rarity: ContaminantRarity, qualityLabel?: string): void {
-    if (!this.root) return;
-    const color = qualityLabel ? '#a3b3a0' : RARITY_COLOR[rarity];
-    showToastInline(
-      `<span>${t('hud.residue.label')}</span> <span>${qualityLabel ?? STARS[rarity]}</span>`,
-      {
-        host: this.root,
-        skipQueue: true,
-        position: 'top:98px;right:12px;',
-        color,
-        extraStyle: 'font-size:12px;background:#0f1114;padding:4px 8px;',
+    if (this.root)
+      showToastInline(`${t('hud.residue.label')}　${qualityLabel ?? GRADE[rarity]}`, {
+        channel: 'pickup',
+        color: rarity === 'common' ? '#c2ccc8' : '#a4c6bf',
         durationMs: 1200,
-      },
-    );
+      });
   }
 
   destroy(): void {
-    this.promptEl?.remove();
-    this.channelEl?.remove();
-    this.kindlingValueEl?.parentElement?.remove();
-    this.root = null;
-    this.promptEl = null;
-    this.promptKeyEl = null;
-    this.promptActionEl = null;
-    this.channelEl = null;
-    this.fillEl = null;
-    this.kindlingValueEl = null;
-    this.promptKind = null;
-    this.sourceHint = '';
-    this.channelVisible = false;
+    this.prompt?.remove();
+    this.channel?.remove();
+    this.kindling?.remove();
+    this.root = this.prompt = this.channel = this.kindling = null;
+    this.action = this.hint = this.arc = null;
+    this.kind = this.progress = null;
+    this.source = '';
   }
 }

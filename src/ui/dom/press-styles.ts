@@ -8,6 +8,9 @@ export const pressStyles = `
   --ivory:#d5dad4; --fog:#adbab8; --sea:#99beb9; --rust:#da9784;
   --ink:#10191a; --line:#abb8b445; --dim:#91a09d; --patina:#a29882;
   --ui-text:var(--ivory); --ui-muted:var(--fog); --ui-edge:var(--line);
+  --gold:var(--patina);
+  --edge:var(--stroke); --beam:linear-gradient(90deg,#d2dad011,transparent);
+  --glass:linear-gradient(110deg,#192322f8,#131f1ef9);
   --shadow:0 1px 3px #000,0 0 7px #000e;
   --hair:linear-gradient(90deg,transparent,#a7b3aa73 25%,#a7b3aa73 70%,transparent);
   --stroke:linear-gradient(90deg,#b9c1b766, #abb4af30 84%,transparent);
@@ -15,6 +18,7 @@ export const pressStyles = `
   font:13px/1.5 var(--ui-font);font-variant-numeric:tabular-nums;color:var(--ui-text);
   font-synthesis:none;user-select:none;
 }
+.engraving {display:inline-block;width:20px;height:20px;vertical-align:middle;flex:none;pointer-events:none}
 #dom-ui-root [hidden] {display:none!important}
 #dom-ui-root :is(button,[role=button]):focus-visible {outline:1px solid #a2bfba;outline-offset:3px}
 #dom-ui-root button:disabled {cursor:default}
@@ -43,7 +47,7 @@ export const pressStyles = `
   text-shadow:none;letter-spacing:0;transition:scale .16s;
 }
 #dom-ui-root button:active .press-command kbd {scale:.9}
-@keyframes press-arrive {from{opacity:0;translate:0 6px}to{opacity:1;translate:none}}
+@keyframes press-arrive {from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes press-select {from{opacity:.32;translate:-6px 0}to{opacity:1;translate:none}}
 @keyframes press-folio {from{opacity:.55;translate:9px -5px;rotate:1.1deg}to{opacity:1;translate:none;rotate:none}}
 @media(prefers-reduced-motion:reduce){

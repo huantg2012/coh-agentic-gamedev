@@ -32,25 +32,45 @@ export interface MinimapRuntimeState {
 }
 
 export function validateMinimapRuntimeState(value: unknown): value is MinimapRuntimeState {
-  if (!runtimeRecord(value) || value.version !== 1 || !runtimeInteger(value.mapWidth, 1, 4096)
-    || !runtimeInteger(value.mapHeight, 1, 4096) || value.mapWidth * value.mapHeight > 1_048_576
-    || !runtimeNumber(value.tileSize, 1) || !runtimeRecord(value.extractionTile)
-    || !runtimeInteger(value.extractionTile.x, 0, value.mapWidth - 1)
-    || !runtimeInteger(value.extractionTile.y, 0, value.mapHeight - 1)
-    || typeof value.extractionDiscovered !== 'boolean' || !Array.isArray(value.explored)
-    || value.explored.length !== value.mapWidth * value.mapHeight
-    || !value.explored.every(cell => cell === 0 || cell === 1)) return false;
+  if (
+    !runtimeRecord(value) ||
+    value.version !== 1 ||
+    !runtimeInteger(value.mapWidth, 1, 4096) ||
+    !runtimeInteger(value.mapHeight, 1, 4096) ||
+    value.mapWidth * value.mapHeight > 1_048_576 ||
+    !runtimeNumber(value.tileSize, 1) ||
+    !runtimeRecord(value.extractionTile) ||
+    !runtimeInteger(value.extractionTile.x, 0, value.mapWidth - 1) ||
+    !runtimeInteger(value.extractionTile.y, 0, value.mapHeight - 1) ||
+    typeof value.extractionDiscovered !== 'boolean' ||
+    !Array.isArray(value.explored) ||
+    value.explored.length !== value.mapWidth * value.mapHeight ||
+    !value.explored.every((cell) => cell === 0 || cell === 1)
+  )
+    return false;
   if (value.abyss !== undefined) {
     const abyss = value.abyss;
-    if (!runtimeRecord(abyss) || !runtimeNumber(abyss.totalMs, 0, 60_000)
-      || !runtimeNumber(abyss.remainingMs, 0, abyss.totalMs)) return false;
+    if (
+      !runtimeRecord(abyss) ||
+      !runtimeNumber(abyss.totalMs, 0, 60_000) ||
+      !runtimeNumber(abyss.remainingMs, 0, abyss.totalMs)
+    )
+      return false;
     for (const key of ['enemyPositions', 'corePositions', 'nodePositions']) {
       const positions = abyss[key];
-      if (!Array.isArray(positions) || positions.length > 4096 || !positions.every(runtimeVector)
-        || (abyss.remainingMs === 0 && positions.length > 0)) return false;
+      if (
+        !Array.isArray(positions) ||
+        positions.length > 4096 ||
+        !positions.every(runtimeVector) ||
+        (abyss.remainingMs === 0 && positions.length > 0)
+      )
+        return false;
     }
   }
-  return value.extractionDiscovered === (value.explored[value.extractionTile.y * value.mapWidth + value.extractionTile.x] === 1);
+  return (
+    value.extractionDiscovered ===
+    (value.explored[value.extractionTile.y * value.mapWidth + value.extractionTile.x] === 1)
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -64,21 +84,21 @@ const DISPLAY_TILE_SIZE = 32;
 const WINDOW_TILES = 33;
 const WINDOW_RADIUS_TILES = (WINDOW_TILES - 1) / 2;
 const CANVAS_SIZE = WINDOW_TILES * MINIMAP_SCALE;
-const CLIP_CX = (CANVAS_SIZE - 1) / 2;
+const CLIP_CX = CANVAS_SIZE / 2;
 const CLIP_CY = CLIP_CX;
 const CLIP_RADIUS = CLIP_CX;
 
-const BG_COLOR = '#081216';
-const EXPLORED_FLOOR = '#244246';
-const EXPLORED_WALL = '#587373';
-const PLAYER_COLOR = '#c4873a';
-const EXTRACTION_COLOR = '#b0fff5';
+const INK_SCALE = 2;
+const EXPLORED_FLOOR = '#3b595c';
+const EXPLORED_WALL = '#879b99';
+const PLAYER_COLOR = '#d9e0d4';
+const EXTRACTION_COLOR = '#bee3d9';
 const ABYSS_ENEMY_COLOR = '#9db5a8';
-const ABYSS_NODE_COLOR = '#1aad96';
+const ABYSS_NODE_COLOR = '#89b9b0';
 
 /** Bounded, stale positions: mobile bodies are solid, cores hollow, loot diamond-shaped.
  * Brightness ages with the captured record; none of these marks reads live positions. */
-const ABYSS_DOT_ALPHA_FLOOR = 0.30;
+const ABYSS_DOT_ALPHA_FLOOR = 0.3;
 const ABYSS_FLICKER_WINDOW_MS = 1000;
 const ABYSS_FLICKER_PERIOD_MS = 180;
 
@@ -123,8 +143,11 @@ export class Minimap {
     this.tiles = mapTiles;
     this.explored = new Uint8Array(mapWidth * mapHeight);
     this.extractionDiscovered = false;
-    this.abyssEnemyPositions = []; this.abyssCorePositions = []; this.abyssNodePositions = [];
-    this.abyssRemainingMs = 0; this.abyssTotalMs = 0;
+    this.abyssEnemyPositions = [];
+    this.abyssCorePositions = [];
+    this.abyssNodePositions = [];
+    this.abyssRemainingMs = 0;
+    this.abyssTotalMs = 0;
 
     this.extractionTile = {
       x: Math.floor(extractionPos.x / tileSize),
@@ -135,11 +158,10 @@ export class Minimap {
 
     const wrap = document.createElement('div');
     wrap.id = 'rift-minimap';
-    wrap.className = 'device-plate';
 
     this.canvas = document.createElement('canvas');
-    this.canvas.width = CANVAS_SIZE;
-    this.canvas.height = CANVAS_SIZE;
+    this.canvas.width = CANVAS_SIZE * INK_SCALE;
+    this.canvas.height = CANVAS_SIZE * INK_SCALE;
     wrap.appendChild(this.canvas);
     this.legend = document.createElement('div');
     this.legend.className = 'rift-minimap-legend';
@@ -152,6 +174,7 @@ export class Minimap {
     this.wrap = wrap;
 
     this.ctx = this.canvas.getContext('2d')!;
+    this.ctx.scale(INK_SCALE, INK_SCALE);
     this.drawClear();
   }
 
@@ -195,7 +218,7 @@ export class Minimap {
 
     const playerTileX = Math.floor(playerWorldPos.x / this.tileSize);
     const playerTileY = Math.floor(playerWorldPos.y / this.tileSize);
-    const radius = WINDOW_RADIUS_TILES * DISPLAY_TILE_SIZE / this.tileSize;
+    const radius = (WINDOW_RADIUS_TILES * DISPLAY_TILE_SIZE) / this.tileSize;
     const originTileX = playerTileX - radius;
     const originTileY = playerTileY - radius;
 
@@ -209,37 +232,53 @@ export class Minimap {
     durationMs: number,
     corePositions: readonly Vector2[] = [],
   ): void {
-    this.abyssCorePositions = corePositions.map(position => ({ ...position }));
-    this.abyssEnemyPositions = enemyPositions.map(position => ({ ...position }));
-    this.abyssNodePositions = nodePositions.map(position => ({ ...position }));
+    this.abyssCorePositions = corePositions.map((position) => ({ ...position }));
+    this.abyssEnemyPositions = enemyPositions.map((position) => ({ ...position }));
+    this.abyssNodePositions = nodePositions.map((position) => ({ ...position }));
     this.abyssRemainingMs = durationMs;
     this.abyssTotalMs = durationMs;
   }
 
   exportRuntimeState(): MinimapRuntimeState {
     if (!this.extractionTile) throw new Error('Minimap has not been created');
-    return { version: 1, mapWidth: this.mapWidth, mapHeight: this.mapHeight, tileSize: this.tileSize,
-      extractionTile: { ...this.extractionTile }, extractionDiscovered: this.extractionDiscovered,
+    return {
+      version: 1,
+      mapWidth: this.mapWidth,
+      mapHeight: this.mapHeight,
+      tileSize: this.tileSize,
+      extractionTile: { ...this.extractionTile },
+      extractionDiscovered: this.extractionDiscovered,
       explored: Array.from(this.explored),
-      abyss: { enemyPositions: this.abyssEnemyPositions.map(p => ({ ...p })),
-        corePositions: this.abyssCorePositions.map(p => ({ ...p })), nodePositions: this.abyssNodePositions.map(p => ({ ...p })),
-        remainingMs: this.abyssRemainingMs, totalMs: this.abyssTotalMs } };
+      abyss: {
+        enemyPositions: this.abyssEnemyPositions.map((p) => ({ ...p })),
+        corePositions: this.abyssCorePositions.map((p) => ({ ...p })),
+        nodePositions: this.abyssNodePositions.map((p) => ({ ...p })),
+        remainingMs: this.abyssRemainingMs,
+        totalMs: this.abyssTotalMs,
+      },
+    };
   }
 
   validateRuntimeState(value: unknown): value is MinimapRuntimeState {
-    return validateMinimapRuntimeState(value) && value.mapWidth === this.mapWidth
-      && value.mapHeight === this.mapHeight && value.tileSize === this.tileSize
-      && value.extractionTile.x === this.extractionTile?.x && value.extractionTile.y === this.extractionTile?.y;
+    return (
+      validateMinimapRuntimeState(value) &&
+      value.mapWidth === this.mapWidth &&
+      value.mapHeight === this.mapHeight &&
+      value.tileSize === this.tileSize &&
+      value.extractionTile.x === this.extractionTile?.x &&
+      value.extractionTile.y === this.extractionTile?.y
+    );
   }
 
   restoreRuntimeState(value: unknown): void {
     if (!this.validateRuntimeState(value)) throw new Error('Invalid or incompatible minimap runtime state');
     this.explored = Uint8Array.from(value.explored);
     this.extractionDiscovered = value.extractionDiscovered;
-    this.abyssEnemyPositions = value.abyss?.enemyPositions.map(p => ({ ...p })) ?? [];
-    this.abyssCorePositions = value.abyss?.corePositions.map(p => ({ ...p })) ?? [];
-    this.abyssNodePositions = value.abyss?.nodePositions.map(p => ({ ...p })) ?? [];
-    this.abyssRemainingMs = value.abyss?.remainingMs ?? 0; this.abyssTotalMs = value.abyss?.totalMs ?? 0;
+    this.abyssEnemyPositions = value.abyss?.enemyPositions.map((p) => ({ ...p })) ?? [];
+    this.abyssCorePositions = value.abyss?.corePositions.map((p) => ({ ...p })) ?? [];
+    this.abyssNodePositions = value.abyss?.nodePositions.map((p) => ({ ...p })) ?? [];
+    this.abyssRemainingMs = value.abyss?.remainingMs ?? 0;
+    this.abyssTotalMs = value.abyss?.totalMs ?? 0;
     this.updateLegend();
   }
 
@@ -265,8 +304,12 @@ export class Minimap {
 
   private updateLegend(): void {
     if (this.legend) this.legend.textContent = this.extractionDiscovered ? '退路已记' : '退路未见';
-    this.wrap?.setAttribute('aria-label', this.extractionDiscovered
-      ? '已见地形；浅色刻记指向已发现的退路，方向不代表通路' : '已见地形；退路尚未发现');
+    this.wrap?.setAttribute(
+      'aria-label',
+      this.extractionDiscovered
+        ? '已见地形；浅色刻记指向已发现的退路，方向不代表通路'
+        : '已见地形；退路尚未发现',
+    );
   }
 
   /**
@@ -287,16 +330,14 @@ export class Minimap {
   }
 
   private drawClear(): void {
-    this.ctx.fillStyle = BG_COLOR;
-    this.ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    this.ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
   }
 
   private drawFrame(originTileX: number, originTileY: number, facing: Facing4 | number): void {
     const ctx = this.ctx;
-    const scale = MINIMAP_SCALE * this.tileSize / DISPLAY_TILE_SIZE;
-    const windowTiles = WINDOW_TILES * DISPLAY_TILE_SIZE / this.tileSize;
-    ctx.fillStyle = BG_COLOR;
-    ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    const scale = (MINIMAP_SCALE * this.tileSize) / DISPLAY_TILE_SIZE;
+    const windowTiles = (WINDOW_TILES * DISPLAY_TILE_SIZE) / this.tileSize;
+    this.drawClear();
 
     ctx.save();
     ctx.beginPath();
@@ -335,45 +376,61 @@ export class Minimap {
   ): { cx: number; cy: number } | null {
     const wx = tileX - originTileX;
     const wy = tileY - originTileY;
-    const scale = MINIMAP_SCALE * this.tileSize / DISPLAY_TILE_SIZE;
-    const windowTiles = WINDOW_TILES * DISPLAY_TILE_SIZE / this.tileSize;
+    const scale = (MINIMAP_SCALE * this.tileSize) / DISPLAY_TILE_SIZE;
+    const windowTiles = (WINDOW_TILES * DISPLAY_TILE_SIZE) / this.tileSize;
     if (wx < 0 || wx >= windowTiles || wy < 0 || wy >= windowTiles) return null;
-    const cx = (wx + .5) * scale;
-    const cy = (wy + .5) * scale;
+    const cx = (wx + 0.5) * scale;
+    const cy = (wy + 0.5) * scale;
     return { cx, cy };
   }
 
-  private drawPlayerCross(facing: Facing4 | number): void {
+  private drawHeading(facing: Facing4 | number): void {
     const ctx = this.ctx;
-    const cx = CLIP_CX;
-    const cy = CLIP_CY;
+    ctx.save();
+    ctx.translate(CLIP_CX, CLIP_CY);
+    ctx.rotate(
+      typeof facing === 'number'
+        ? facing
+        : { right: 0, left: Math.PI, up: -Math.PI / 2, down: Math.PI / 2 }[facing],
+    );
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 13, -0.78, 0.78);
+    ctx.closePath();
+    ctx.fillStyle = '#9ac4bd44';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(6, 0);
+    ctx.lineTo(-4, -3.5);
+    ctx.lineTo(-2, 0);
+    ctx.lineTo(-4, 3.5);
+    ctx.closePath();
+    ctx.strokeStyle = '#143232';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.fillStyle = PLAYER_COLOR;
-    if (typeof facing === 'number') {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(facing);
-      ctx.beginPath();
-      ctx.moveTo(6, 0); ctx.lineTo(-3, -3); ctx.lineTo(-1, 0); ctx.lineTo(-3, 3);
-      ctx.closePath();
-      ctx.strokeStyle = '#a68858';
-      ctx.stroke();
-      ctx.fillStyle = '#fff1bc';
-      ctx.fill();
-      ctx.restore();
-      return;
-    }
-    ctx.fillRect(cx - 2, cy, 5, 2);
-    ctx.fillRect(cx, cy - 2, 2, 5);
-    if (facing === 'up') ctx.fillRect(cx, cy - 4, 2, 2);
-    else if (facing === 'right') ctx.fillRect(cx + 3, cy, 2, 2);
-    else if (facing === 'down') ctx.fillRect(cx, cy + 3, 2, 2);
-    else ctx.fillRect(cx - 4, cy, 2, 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   private drawExtractSlit(cx: number, cy: number): void {
     const ctx = this.ctx;
     ctx.fillStyle = EXTRACTION_COLOR;
-    ctx.fillRect(cx - 1, cy - 3, 2, 7);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    ctx.moveTo(1, -5);
+    ctx.lineTo(-3, 1);
+    ctx.lineTo(-1, 1);
+    ctx.lineTo(-2, 5);
+    ctx.lineTo(3, -1);
+    ctx.lineTo(1, -1);
+    ctx.closePath();
+    ctx.strokeStyle = '#071316';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
   }
 
   private drawEnemySquare(cx: number, cy: number, alpha: number): void {
@@ -408,7 +465,12 @@ export class Minimap {
           if (cell) this.drawNodeDiamond(cell.cx, cell.cy, alpha);
         }
         for (const pos of this.abyssCorePositions) {
-          const cell = this.windowCellCenter(Math.floor(pos.x / this.tileSize), Math.floor(pos.y / this.tileSize), originTileX, originTileY);
+          const cell = this.windowCellCenter(
+            Math.floor(pos.x / this.tileSize),
+            Math.floor(pos.y / this.tileSize),
+            originTileX,
+            originTileY,
+          );
           if (cell) {
             this.ctx.globalAlpha = alpha;
             this.ctx.fillStyle = '#a49778';
@@ -442,19 +504,31 @@ export class Minimap {
         this.drawExtractSlit(cell.cx, cell.cy);
       } else {
         // Knowledge is earned by sight. A remembered bearing is not a path through unseen void.
-        const radius = WINDOW_RADIUS_TILES * DISPLAY_TILE_SIZE / this.tileSize;
+        const radius = (WINDOW_RADIUS_TILES * DISPLAY_TILE_SIZE) / this.tileSize;
         const dx = this.extractionTile.x - originTileX - radius;
         const dy = this.extractionTile.y - originTileY - radius;
         const length = Math.hypot(dx, dy);
         if (length > 0) {
           this.ctx.fillStyle = EXTRACTION_COLOR;
-          for (const radius of [CLIP_RADIUS - 3, CLIP_RADIUS - 5, CLIP_RADIUS - 7]) {
-            this.ctx.fillRect(Math.round(CLIP_CX + dx / length * radius), Math.round(CLIP_CY + dy / length * radius), 2, 2);
-          }
+          const ctx = this.ctx;
+          ctx.save();
+          ctx.translate(CLIP_CX, CLIP_CY);
+          ctx.rotate(Math.atan2(dy, dx));
+          ctx.translate(CLIP_RADIUS - 1, 0);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-6, -4);
+          ctx.lineTo(-4, 0);
+          ctx.lineTo(-6, 4);
+          ctx.closePath();
+          ctx.strokeStyle = '#061920';
+          ctx.stroke();
+          ctx.fill();
+          ctx.restore();
         }
       }
     }
 
-    this.drawPlayerCross(facing);
+    this.drawHeading(facing);
   }
 }
