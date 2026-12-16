@@ -1,3 +1,4 @@
+import { returnStyles } from './return-styles';
 import { stationStyles } from './station-styles';
 import { allocationStyles } from './allocation-styles';
 import { readingStyles } from './reading-styles';
@@ -41,7 +42,8 @@ export function injectPanelStyles(): void {
     pauseStyles +
     boundaryStyles +
     allocationStyles +
-    stationStyles;
+    stationStyles +
+    returnStyles;
   document.head.appendChild(style);
   injected = true;
 }

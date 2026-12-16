@@ -1,11 +1,9 @@
 import { WEAPON_DATA } from '@/generated/weapon-data';
-/**
- * ImpactResultPanel — 在当前场景展开的归来/冲击结算报告。
- *
- * I11-B4c：保持结果屏骨架（标题 + 逐模块基础/实际 + 逐槽归因 + 潮汐/稳定度并入）。
- * 不要身份带、顶 Tab、`.crt-focus`、空状态三件套、出击预估。挂 #dom-ui-root。
- */
-
+import { stationPrint } from '@/art/station-print';
+import { gameState, type ModuleType } from '@/managers/game-state';
+import { MODULE_LABEL } from './module-labels';
+import { printText } from './print-text';
+import { bindReportScroll } from './report-scroll';
 import type { ImpactDamageEntry, ForecastSeverity } from '@/systems/impact-system';
 import { SEVERITY_LABEL } from '@/systems/impact-system';
 import type { DefenseResult, SlotDisclosure } from '@/systems/defense-engine';
@@ -13,7 +11,7 @@ import type { PhaseChangeInfo } from '@/systems/tide-system';
 import type { ContaminantType } from '@/types/game-types';
 import { getDefenseName, getToolName } from '@/ui/contaminant-names';
 import { describeSideEffectBody } from '@/ui/side-effect-labels';
-import { createGamePanel, getDomUiRoot, scrollFocusedIntoView } from './panel-styles';
+import { createGamePanel, getDomUiRoot } from './panel-styles';
 import { audioManager } from '@/managers/audio-manager';
 import { pickAtmosphere } from '@/narrative/atmosphere';
 
@@ -56,7 +54,12 @@ export interface ImpactPanelOptions {
   /** Per-module damage before defense reduction — only meaningful alongside `defenseResult`. */
   baseDamagePerModule?: Record<string, number>;
   /** The forecast the player saw before this impact happened (may be misreported/blurred). */
-  forecastPrediction?: { targetId: string; severity: ForecastSeverity } | null;
+  forecastPrediction?: {
+    targetId: string;
+    severity: ForecastSeverity;
+    targetCertain?: boolean;
+    severityCertain?: boolean;
+  } | null;
   /** Ground truth for this impact, to compare against the prediction above. */
   actualPrimaryModuleId?: string;
   actualSeverity?: ForecastSeverity;
@@ -75,8 +78,8 @@ export interface ImpactPanelOptions {
 let panel: HTMLDivElement | null = null;
 let onDoneCallback: (() => void) | null = null;
 
-const MODULE_LABELS: Record<string, string> = { CORE: '核心', STORAGE: '储藏', PURIFIER: '净化器' };
-const MODULE_COLORS: Record<string, string> = { CORE: '#b5bbaf', STORAGE: '#b29a73', PURIFIER: '#729887' };
+let stopReading: (() => void) | null = null;
+const MODULE_LABELS: Readonly<Record<string, string>> = MODULE_LABEL;
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -98,11 +101,11 @@ export const impactResultPanel = {
 
     onDoneCallback = onDone;
     panel = createGamePanel('impact-result-panel');
-    panel.classList.add('scene-menu', 'scene-menu-impact');
+    panel.setAttribute('aria-labelledby', 'impact-heading');
 
     const root = getDomUiRoot();
     const backdrop = document.createElement('div');
-    backdrop.className = 'game-panel-backdrop scene-menu-backdrop';
+    backdrop.className = 'game-panel-backdrop';
     backdrop.id = 'impact-backdrop';
     root.appendChild(backdrop);
 
@@ -112,12 +115,17 @@ export const impactResultPanel = {
       note.className = 'readout-note';
       note.dataset.impactNarration = '';
       // Only damage that actually occurred may claim something broke this return.
-      note.textContent = pickAtmosphere(damages.some(entry => entry.damage > 0 && entry.newHp <= 0)
-        ? 'impact.broken' : damages.some(entry => entry.damage > 0) ? 'impact.damaged' : 'impact.held');
-      panel.querySelector('.scroll-area')?.prepend(note);
+      note.textContent = pickAtmosphere(
+        damages.some((entry) => entry.damage > 0 && entry.newHp <= 0)
+          ? 'impact.broken'
+          : damages.some((entry) => entry.damage > 0)
+            ? 'impact.damaged'
+            : 'impact.held',
+      );
+      panel.querySelector('.panel-heading')?.append(note);
     }
     root.appendChild(panel);
-    scrollFocusedIntoView(panel);
+    stopReading = bindReportScroll(panel);
 
     // Wire close button click
     panel.querySelector('#impact-close-btn')?.addEventListener('click', dismiss);
@@ -141,244 +149,241 @@ export const impactResultPanel = {
 // Rendering
 // ---------------------------------------------------------------------------
 
-function severityColor(severity: ForecastSeverity): string {
-  if (severity === 'light') return '#8a8f96';
-  if (severity === 'moderate') return '#b89040';
-  return '#cc3333';
+function chargeLine(c: ChargeChangeEntry): string {
+  const publicName =
+    c.publicName ??
+    (c.weaponDefinitionId
+      ? (WEAPON_DATA[c.weaponDefinitionId]?.name ?? '武器')
+      : c.type
+        ? getDefenseName(c.type)
+        : '物件');
+  const name = printText(publicName);
+  const reveal = c.transformed ? (c.revealedName ?? (c.type ? getToolName(c.type) : publicName)) : null;
+  const icon = (c.transformed && c.revealedIcon) || c.publicIcon;
+  const details: string[] = [];
+  if (c.transformed && c.revealedName) {
+    if (c.revealedInert) {
+      details.push('提灯挂饰已解锁 · 不占工具位和负重，原件可留存或丢弃');
+    } else {
+      if (c.revealedSummary) details.push(printText(c.revealedSummary));
+      if (c.revealedSlot) {
+        details.push(
+          (c.revealedSlot === 'passive' ? '被动' : '主动') +
+            (c.revealedUses === undefined ? '' : ` ${c.revealedUses} ${c.revealedPerTrip ? '趟' : '次'}`),
+        );
+      }
+      details.push('可在备行时装配');
+    }
+    if (c.revealedWeight !== undefined) details.push(`重量 ${c.revealedWeight / 10}`);
+  }
+  return `<section class="impact-offering" data-slot="${c.slotIndex}">
+    ${icon ? `<img src="${printText(icon)}" width="52" height="52" alt="">` : ''}
+    <div>
+      <div class="impact-line"><span>${name}</span><b>${c.before} → ${c.after} / ${c.threshold}</b></div>
+      ${reveal ? `<p class="impact-unlock">供奉完成${reveal !== publicName ? ` · ${printText(reveal)}` : ''}</p>` : ''}
+      ${details.length ? `<p class="readout-note">${details.join(' · ')}</p>` : ''}
+    </div>
+  </section>`;
 }
 
-function buildChargeChanges(chargeChanges: readonly ChargeChangeEntry[] | undefined): string {
-  let html = '';
-  if (chargeChanges && chargeChanges.length > 0) {
-    html += `<div class="section-title">供奉变化</div>`;
-    for (const c of chargeChanges) {
-      const name = c.publicName ?? (c.weaponDefinitionId ? WEAPON_DATA[c.weaponDefinitionId]?.name ?? '武器' : c.type ? getDefenseName(c.type) : '物件');
-      html += `<div class="stat-row">
-        ${c.publicIcon ? `<img src="${c.publicIcon}" width="25" height="25" style="object-fit:contain" alt="">` : ''}
-        <span class="stat-label">${name}</span>
-        <span class="stat-value">${c.before}</span>
-        <span>→</span>
-        <span class="stat-value">${c.after}</span>
-        <span>/</span>
-        <span class="stat-value">${c.threshold}</span>
-        ${c.transformed ? `<span>供奉完成</span><span class="stat-value" style="color:#729887;">${c.revealedName ?? (c.type ? getToolName(c.type) : name)}</span>` : ''}
-      </div>`;
-      if (c.transformed && c.revealedName) {
-        html += `<div class="stat-row">${c.revealedIcon ? `<img src="${c.revealedIcon}" width="48" height="48" alt="" style="object-fit:contain;flex:none">` : ''}<span class="stat-label">${c.revealedInert ? '提灯挂饰已解锁 · 不占工具位和负重，原件可留存或丢弃' : `${c.revealedSummary ?? ''} · 可在备行时装配`}</span></div>`;
-        html += `<div class="stat-row">${!c.revealedInert && c.revealedSlot ? `<span class="stat-label">${c.revealedSlot === 'passive' ? '被动' : '主动'}</span>${c.revealedUses !== undefined ? `<span class="stat-value">${c.revealedUses}</span><span>${c.revealedPerTrip ? '趟' : '次'}</span>` : ''}` : ''}${c.revealedWeight !== undefined ? `<span class="stat-label">重量</span><span class="stat-value">${c.revealedWeight / 10}</span>` : ''}</div>`;
-      }
-    }
-  }
-
-  return html;
-}
-
-function buildHtml(
-  damages: readonly ImpactDamageEntry[],
-  intensity: number,
-  options: ImpactPanelOptions,
-): string {
-  const severity = options.actualSeverity;
-  const exempt = options.firstReturnExempt;
-  let html = `<div class="panel-title">${options.healing ? '疗愈周期' : exempt ? '归来之后' : '冲击之后'}</div>`;
-  html += `<div class="scroll-area">`;
-  if (options.healing) html += `<div class="readout-hero"><span class="readout-label">同化</span><strong>${options.healing.before.toFixed(1)}% → ${options.healing.after.toFixed(1)}%</strong></div><p class="readout-note">已承受一轮冲击，潮汐与供奉已推进。</p>`;
-  const worst = damages.reduce<ImpactDamageEntry | undefined>((current, entry) =>
-    !current || entry.damage > current.damage ? entry : current, undefined);
-  html += exempt
-    ? `<div class="readout-hero"><span class="readout-label">装置 · 本次损伤</span><strong>0</strong></div>
-      <div class="readout-note">首次归来，本次免受冲击；供奉积累不增加。</div>`
-    : `<div class="readout-hero"><span class="readout-label">${worst ? MODULE_LABELS[worst.moduleId] ?? worst.moduleId : '装置'} · 最大损伤</span>
-      <strong>${worst?.damage ? `−${worst.damage}` : '0'}</strong></div>
-      <div class="readout-note">冲击强度 x${intensity.toFixed(2)}${severity ? ` / ${SEVERITY_LABEL[severity]}` : ''}</div>`;
-  const hasRevelation = options.chargeChanges?.some(change => change.transformed) ?? false;
-  if (hasRevelation) html += buildChargeChanges(options.chargeChanges);
-  html += `<div class="section-title">装置完整度</div>`;
-
-  const base = options.baseDamagePerModule;
-  const maxDmg = Math.max(
-    ...damages.map((d) => Math.max(d.damage, base?.[d.moduleId] ?? d.damage)),
-    1,
-  );
-  for (const d of damages) {
-    const color = MODULE_COLORS[d.moduleId] ?? '#b5bbaf';
-    const label = MODULE_LABELS[d.moduleId] ?? d.moduleId;
-    const barPct = Math.round((d.damage / maxDmg) * 100);
-    const baseDmg = base?.[d.moduleId] ?? d.damage;
-    html += `<div class="dmg-row">
-      <span class="stat-label" style="color:${color};">${label}</span>
-      <span class="stat-value">${d.newHp + d.damage}</span>
-      <span>→</span>
-      <span class="stat-value">${d.newHp}</span>
-      <span class="readout-note">损伤</span><span class="stat-value">${d.damage ? `−${d.damage}` : '0'}</span>
-      <div class="dmg-bar-wrap">
-        <div class="dmg-bar-fill" style="width:${barPct}%;background:#9b6b5b;"></div>
-      </div>
-    </div>${baseDmg !== d.damage ? `<div class="readout-note">${label}：基础损伤 ${baseDmg} → 实际损伤 ${d.damage}</div>` : ''}`;
-  }
-
-  const defenseResult = options.defenseResult;
-
-  const disclosures = defenseResult?.slotDisclosures ?? [];
-  if (disclosures.length > 0) html += '<div class="section-title">供奉作用</div>';
-  for (const sd of disclosures) {
-    const name = options.chargeChanges?.find(change => change.itemId === sd.contaminantId)?.publicName ?? getDefenseName(sd.type);
-    const facts = buildSlotFacts(sd);
-    html += `<div class="stat-row">
-      <span class="stat-label">${name}</span>
-      ${facts.map((f) => `<span class="stat-label">${f.label}</span><span class="stat-value" style="color:${f.color};">${f.value}</span>${f.unit ? `<span>${f.unit}</span>` : ''}`).join('')}
-    </div>`;
-  }
-
-  if (!hasRevelation) html += buildChargeChanges(options.chargeChanges);
-
-  if (defenseResult && defenseResult.sideEffects.length > 0) {
-    const rows = defenseResult.sideEffects
-      .map((e) => {
-        const body = describeSideEffectBody(e);
-        if (!body) return null;
-        const split = body.search(/[+\-x]/);
-        const fact = split > 0 ? body.slice(0, split).trim() : body;
-        const value = split > 0 ? body.slice(split) : '';
-        const src = e.source ? getDefenseName(e.source as ContaminantType) : '';
-        const duration = e.durationMs ? `${e.durationMs / 1000}s` : '';
-        return { fact, value, src, duration };
-      })
-      .filter((x): x is { fact: string; value: string; src: string; duration: string } => x !== null);
-    if (rows.length > 0) {
-      html += `<div class="separator"></div>`;
-      for (const row of rows) {
-        html += `<div class="stat-row">
-          <span class="stat-label">本次残留</span>
-          <span>${row.fact}</span>
-          ${row.value ? `<span class="stat-value" style="color:#729887;">${row.value}</span>` : ''}
-          ${row.duration ? `<span>${row.duration}</span>` : ''}
-          ${row.src ? `<span>←</span><span>${row.src}</span>` : ''}
-        </div>`;
-      }
-    }
-  }
-
-  const forecastHtml = buildForecastHtml(options);
-  if (forecastHtml) {
-    html += `<div class="separator"></div>`;
-    html += forecastHtml;
-  }
-  if (options.phaseChange) {
-    const notice = buildPhaseChangeNotice(options.phaseChange);
-    html += `<div class="separator"></div>`;
-    html += `<div class="stat-row"><span class="stat-label">潮汐</span><span style="color:${notice.color};">${notice.text}</span></div>`;
-  }
-  if (options.stabilityMilestoneMessage) {
-    html += `<div class="stat-row"><span class="stat-label">稳定度</span><span>${options.stabilityMilestoneMessage}</span></div>`;
-  }
-
-  html += `</div>`;
-
-  html += `<div class="key-hint-bar">
-    <button class="action-btn" id="impact-close-btn"><span class="key">Enter</span> / <span class="key">Esc</span> 合上</button>
+function moduleDamage(d: ImpactDamageEntry, options: ImpactPanelOptions) {
+  const { moduleId, damage, newHp } = d;
+  const base = options.baseDamagePerModule?.[moduleId] ?? damage;
+  // Impact entries snapshot the hit before any equalization or local heal.
+  // Use the resolved module only where the receipt says this later step happened.
+  const defense = options.defenseResult;
+  const changed = defense?.healOut?.[moduleId] || defense?.stitchEqualization?.[moduleId];
+  const finalHp = changed ? (gameState.getModule(moduleId)?.hp ?? newHp) : newHp;
+  const max = gameState.getModuleMaxHp();
+  const pct = (hp: number) => Math.min(100, Math.max(0, (hp / max) * 100));
+  const change = finalHp - newHp;
+  const detail = [
+    base !== damage ? `基础损伤 ${base} → 实际损伤 ${damage}` : '',
+    change ? `冲击后 ${newHp} · ${change > 0 ? '修复 +' : '转出 −'}${Math.abs(change)}` : '',
+  ].filter(Boolean);
+  return `<div class="dmg-row${finalHp <= 0 ? ' damaged' : ''}">
+    <div class="dmg-numbers">
+      <span>${printText(MODULE_LABELS[moduleId] ?? moduleId)}${finalHp <= 0 ? ' · 损毁' : ''}</span>
+      <span>${newHp + damage} <i>→</i> <b>${finalHp}</b></span>
+      <span>损伤 <b>${damage ? '−' + damage : '0'}</b></span>
+    </div>
+    <div class="pbar-wrap" aria-hidden="true">
+      <div class="dmg-removed" style="width:${pct(newHp + damage)}%"></div>
+      <div class="dmg-resolved" style="width:${pct(finalHp)}%"></div>
+    </div>
+    ${detail.length ? `<p class="readout-note">${detail.join(' · ')}</p>` : ''}
   </div>`;
+}
 
-  return html;
+function defenseNotes(options: ImpactPanelOptions) {
+  const result = options.defenseResult;
+  if (!result) return '';
+  const disclosures = result.slotDisclosures.map((sd) => {
+    const name =
+      options.chargeChanges?.find((c) => c.itemId === sd.contaminantId)?.publicName ??
+      getDefenseName(sd.type);
+    const facts = buildSlotFacts(sd).map(
+      (f) =>
+        `<span>${f.label} <b class="${f.tone}">${printText(f.value)}${printText(f.unit ?? '')}</b></span>`,
+    );
+    return `<div class="impact-line"><span>${printText(name)}</span><div>${facts.join(' · ')}</div></div>`;
+  });
+  const residue = result.sideEffects
+    .map((e) => {
+      const effect = describeSideEffectBody(e);
+      if (!effect) return '';
+      const name = e.source ? getDefenseName(e.source as ContaminantType) : '';
+      return `<div class="impact-line"><span>${printText(name)}</span><span>${printText(effect)}${e.durationMs ? ` · ${e.durationMs / 1000} 秒` : ''}</span></div>`;
+    })
+    .join('');
+  return `${disclosures.length ? `<h3>供奉作用</h3>${disclosures.join('')}` : ''}${residue ? `<h3>本次残留</h3>${residue}` : ''}`;
+}
+
+function buildHtml(damages: readonly ImpactDamageEntry[], intensity: number, options: ImpactPanelOptions) {
+  const { firstReturnExempt: exempt, healing, actualSeverity: severity, phaseChange: phase } = options;
+  const worst = damages.reduce<ImpactDamageEntry | undefined>(
+    (current, entry) => (!current || entry.damage > current.damage ? entry : current),
+    undefined,
+  );
+  const target = worst?.damage ? worst.moduleId : (options.actualPrimaryModuleId ?? 'CORE');
+  const illustration = Object.prototype.hasOwnProperty.call(MODULE_LABELS, target)
+    ? stationPrint(target as ModuleType)
+    : '';
+  const heading = healing ? '疗愈周期' : exempt ? '归来之后' : '冲击之后';
+  const headline = exempt
+    ? '首次归来'
+    : worst?.damage
+      ? `${printText(MODULE_LABELS[target] ?? target)} · 最大损伤`
+      : '装置 · 本次损伤';
+  const note = exempt
+    ? '本次免受冲击，供奉积累不增加。'
+    : `冲击强度 × ${intensity.toFixed(2)}${severity ? ' · ' + SEVERITY_LABEL[severity] : ''}`;
+  const changes = options.chargeChanges ?? [];
+  const charges = changes.length ? `<h3>供奉变化</h3>${changes.map(chargeLine).join('')}` : '';
+  const prediction = exempt ? '' : buildForecastHtml(options);
+  const notes = defenseNotes(options);
+  const tide = phase
+    ? `<h3>潮汐</h3><p class="${phase.to === 'crest' ? 'warn' : 'readout-copy'}">${buildPhaseChangeNotice(phase)}</p>`
+    : '';
+  const milestone = options.stabilityMilestoneMessage
+    ? `<h3>稳定度</h3><p>${printText(options.stabilityMilestoneMessage)}</p>`
+    : '';
+  const journal = charges + notes + prediction + tide + milestone;
+  return `<div class="panel-heading">
+    <h2 class="panel-title" id="impact-heading">${heading}</h2>
+  </div>
+  <div class="impact-spread">
+    <div class="impact-summary">
+      <div class="impact-score">
+        <span>${headline}</span><strong>${worst?.damage ? '−' + worst.damage : '0'}</strong>
+      </div>
+      <p class="readout-note">${note}</p>
+      <h3 class="readout-section">装置完整度</h3>
+      ${damages.map((d) => moduleDamage(d, options)).join('')}
+    </div>
+    <div class="impact-leaf">
+      <div class="scroll-area">
+        <div class="impact-contents">
+          ${
+            healing
+              ? `<h3>深层同化</h3><div class="healed">${healing.before.toFixed(1)}% → ${healing.after.toFixed(1)}%</div>
+            <p class="readout-note">已承受一轮冲击，潮汐与供奉已推进。</p>`
+              : ''
+          }
+          ${!charges && !notes && !healing ? illustration : ''}
+          ${journal || (healing ? '' : `<p class="readout-copy">${exempt ? '三台装置维持原有的完整度。' : '本次没有供奉变化。'}</p>`)}
+          ${exempt ? '<p class="readout-note">下次归来将承受冲击。可在泵堂查看预告，提前修复装置或放置供奉。</p>' : ''}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="key-hint-bar">
+    <span data-report-scroll hidden><kbd>↑ ↓</kbd> 翻阅</span>
+    <button type="button" id="impact-close-btn"><kbd>Enter</kbd> / <kbd>Esc</kbd> 合上</button>
+  </div>`;
 }
 
 interface SlotFact {
   label: string;
   value: string;
-  color: string;
+  tone: string;
   unit?: string;
 }
 
 function buildSlotFacts(sd: SlotDisclosure): SlotFact[] {
   const facts: SlotFact[] = [];
-  const teal = '#729887';
-  const warm = '#b29a73';
-  const mid = '#8a8f96';
-  const warn = '#b89040';
-
   if (sd.expandNullified) {
-    facts.push({ label: '效果', value: '完全无效化', color: teal });
+    facts.push({ label: '效果', value: '完全无效化', tone: 'help' });
   } else if (sd.scatterRedistributed) {
-    facts.push({ label: '效果', value: '伤害均摊', color: teal });
+    facts.push({ label: '效果', value: '伤害均摊', tone: 'help' });
   } else if (sd.damageBlocked > 0) {
-    facts.push({ label: '挡下', value: String(sd.damageBlocked), color: teal });
+    facts.push({ label: '挡下', value: String(sd.damageBlocked), tone: 'help' });
   } else if (sd.type === 'expand') {
-    facts.push({ label: '效果', value: '未生效', color: warn });
+    facts.push({ label: '效果', value: '未生效', tone: 'warn' });
   }
 
-  if (sd.kindlingGain > 0) facts.push({ label: '返还', value: String(sd.kindlingGain), color: warm, unit: '薪柴' });
-  if (sd.kindlingReturned) facts.push({ label: '返还', value: String(sd.kindlingReturned), color: warm, unit: '薪柴' });
+  if (sd.kindlingGain > 0)
+    facts.push({ label: '返还', value: String(sd.kindlingGain), tone: 'normal', unit: '薪柴' });
+  if (sd.kindlingReturned)
+    facts.push({ label: '返还', value: String(sd.kindlingReturned), tone: 'normal', unit: '薪柴' });
   if (sd.stabilityChange !== 0) {
-    facts.push({ label: '稳定度', value: `${sd.stabilityChange > 0 ? '+' : ''}${sd.stabilityChange}`, color: mid });
+    facts.push({
+      label: '稳定度',
+      value: `${sd.stabilityChange > 0 ? '+' : ''}${sd.stabilityChange}`,
+      tone: 'normal',
+    });
   }
   if (sd.upgradeDiscount > 0) {
-    facts.push({ label: '改造折扣', value: `+${Math.round(sd.upgradeDiscount * 100)}%`, color: teal });
+    facts.push({ label: '改造折扣', value: `+${Math.round(sd.upgradeDiscount * 100)}%`, tone: 'help' });
   }
-  if (sd.toolUseGrant) facts.push({ label: '随机工具', value: '次数+1', color: teal });
-  if (sd.moduleSwapTriggered) facts.push({ label: '效果', value: '模块互换', color: warn });
-  if (sd.transferredDamage) facts.push({ label: '转移伤害', value: String(sd.transferredDamage), color: teal, unit: `至${MODULE_LABELS[sd.transferModuleId ?? ''] ?? ''}` });
-  if (sd.repairBonusHp) facts.push({ label: '下次有效注入', value: `至多+${sd.repairBonusHp}`, color: teal, unit: '完整度' });
-  if (sd.equalizationAmount) facts.push({ label: '均摊', value: String(sd.equalizationAmount), color: teal });
+  if (sd.toolUseGrant) facts.push({ label: '随机工具', value: '次数+1', tone: 'help' });
+  if (sd.moduleSwapTriggered) facts.push({ label: '效果', value: '模块互换', tone: 'warn' });
+  if (sd.transferredDamage)
+    facts.push({
+      label: '转移伤害',
+      value: String(sd.transferredDamage),
+      tone: 'help',
+      unit: `至${MODULE_LABELS[sd.transferModuleId ?? ''] ?? ''}`,
+    });
+  if (sd.repairBonusHp)
+    facts.push({ label: '下次有效注入', value: `至多+${sd.repairBonusHp}`, tone: 'help', unit: '完整度' });
+  if (sd.equalizationAmount)
+    facts.push({ label: '均摊', value: String(sd.equalizationAmount), tone: 'help' });
   if (sd.healAmount) {
     const moduleLabel = MODULE_LABELS[sd.healModuleId ?? ''] ?? sd.healModuleId ?? '';
-    facts.push({ label: '修复', value: String(sd.healAmount), color: teal, unit: moduleLabel });
+    facts.push({ label: '修复', value: String(sd.healAmount), tone: 'help', unit: moduleLabel });
   }
   if (sd.bonusChargesGranted) {
-    facts.push({ label: '其他槽', value: `+${sd.bonusChargesGranted}`, color: teal, unit: '冲击计数' });
+    facts.push({ label: '其他槽', value: `+${sd.bonusChargesGranted}`, tone: 'help', unit: '冲击计数' });
   }
   if (sd.bonusDamageDealt) {
     const moduleLabel = MODULE_LABELS[sd.bonusDamageModuleId ?? ''] ?? sd.bonusDamageModuleId ?? '';
-    facts.push({ label: '额外命中', value: `-${sd.bonusDamageDealt}`, color: '#cc3333', unit: moduleLabel });
+    facts.push({ label: '额外命中', value: `-${sd.bonusDamageDealt}`, tone: 'warn', unit: moduleLabel });
   }
 
   if (facts.length === 0) {
-    facts.push({ label: '减伤', value: `${Math.round(sd.damageReductionPct * 100)}%`, color: teal });
+    facts.push({ label: '减伤', value: `${Math.round(sd.damageReductionPct * 100)}%`, tone: 'help' });
   }
   return facts;
 }
 
-function buildForecastHtml(options: ImpactPanelOptions): string | null {
+function buildForecastHtml(options: ImpactPanelOptions): string {
   const predicted = options.forecastPrediction;
-  if (!predicted || !options.actualPrimaryModuleId || !options.actualSeverity) return null;
-
-  const predictedModule = MODULE_LABELS[predicted.targetId] ?? predicted.targetId;
-  const actualModule = MODULE_LABELS[options.actualPrimaryModuleId] ?? options.actualPrimaryModuleId;
-  const matched = predicted.targetId === options.actualPrimaryModuleId
-    && predicted.severity === options.actualSeverity;
-
-  const predictedColor = MODULE_COLORS[predicted.targetId] ?? '#b5bbaf';
-  const actualColor = MODULE_COLORS[options.actualPrimaryModuleId] ?? '#b5bbaf';
-
-  let rest = `<span style="font-size:12px;color:${predictedColor};">${predictedModule}</span>
-    <span style="font-size:12px;color:${severityColor(predicted.severity)};">${SEVERITY_LABEL[predicted.severity]}</span>`;
-  if (matched) {
-    rest += `<span style="font-size:12px;color:#8a8f96;">与实际一致</span>`;
-  } else {
-    rest += `<span style="font-size:12px;color:#8a8f96;">实际</span>
-      <span style="font-size:12px;color:${actualColor};">${actualModule}</span>
-      <span style="font-size:12px;color:${severityColor(options.actualSeverity)};">${SEVERITY_LABEL[options.actualSeverity]}</span>`;
-  }
-
-  return `<div class="stat-row">
-    <span class="stat-label">预告</span>
-    ${rest}
-  </div>`;
+  const actualId = options.actualPrimaryModuleId;
+  const actualSeverity = options.actualSeverity;
+  if (!predicted || !actualId || !actualSeverity) return '';
+  const name = (id: string) => printText(MODULE_LABELS[id] ?? id);
+  const matched = predicted.targetId === actualId && predicted.severity === actualSeverity;
+  return `<h3>预告</h3>
+    <div class="impact-line"><span>${name(predicted.targetId)}${predicted.targetCertain === false ? '？' : ''} · ${SEVERITY_LABEL[predicted.severity]}${predicted.severityCertain === false ? '？' : ''}</span>
+    <span class="${matched ? 'help' : 'warn'}">${matched ? '与实际一致' : `实际 ${name(actualId)} · ${SEVERITY_LABEL[actualSeverity]}`}</span></div>`;
 }
 
-function buildPhaseChangeNotice(info: PhaseChangeInfo): { text: string; color: string } {
-  // Colors mapped to the locked palette while relocating this block from its old
-  // standalone overlay (which predated the A2 color audit): crest = danger red
-  // (pressure at peak), new tide = the same teal already used for the tide row's
-  // "current position" marker in purification-hud.ts (COL.tideCyan), ebb = neutral
-  // (pressure easing is "fading to neutral", not "turning green" — A2).
-  if (info.to === 'crest') return { text: '潮峰期。冲击强度维持峰值。', color: '#cc3333' };
-  if (info.to === 'ebb') return { text: '退潮期。压力暂缓。', color: '#8a8f96' };
-  return { text: `第${info.newTideNumber}潮汐。边界压力上升。`, color: '#729887' };
+function buildPhaseChangeNotice(info: PhaseChangeInfo) {
+  if (info.to === 'crest') return '潮峰期。冲击强度维持峰值。';
+  if (info.to === 'ebb') return '退潮期。压力暂缓。';
+  return `第 ${info.newTideNumber} 潮。边界压力上升。`;
 }
-
-// ---------------------------------------------------------------------------
-// Internal
-// ---------------------------------------------------------------------------
 
 function onKeyDown(e: KeyboardEvent): void {
   if (e.key === 'Escape' || e.key === 'Enter') {
@@ -397,6 +402,8 @@ function dismiss(): void {
 }
 
 function destroyPanel(): void {
+  stopReading?.();
+  stopReading = null;
   document.removeEventListener('keydown', onKeyDown);
   onDoneCallback = null;
   if (panel) {

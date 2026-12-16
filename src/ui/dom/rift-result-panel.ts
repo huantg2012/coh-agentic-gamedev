@@ -1,25 +1,11 @@
 import { getContaminantQualityName, supportsContaminantQuality } from '@/systems/contaminant-quality';
-import type { ContaminantQuality } from '@/types/game-types';
-/**
- * RiftResultPanel - DOM overlay for the rift sortie result (extraction / death).
- *
- * B-class world-in-terminal (ui-art-overhaul.md v2 §A0 #4): a device readout
- * report, visually of a piece with the impact result panel (#13). Replaces the
- * old centered Phaser Text version (V-A5-2, "结算面板仍是 Phaser Text").
- *
- * Pure presentation: RiftScene/HUD own the R-key restart binding, this module
- * only renders what happened.
- */
-
-import type { ContaminantRarity, ContaminantType } from '@/types/game-types';
-import { getDefenseName, getToolName } from '@/ui/contaminant-names';
-import { getDomUiRoot, injectPanelStyles } from './panel-styles';
+import type { ContaminantQuality, ContaminantRarity, ContaminantType } from '@/types/game-types';
+import { getDefenseName, getRarityName, getToolName } from '@/ui/contaminant-names';
+import { createGamePanel, getDomUiRoot } from './panel-styles';
 import type { RunPassiveReceiptView } from '@/systems/run-passive-receipt';
 import { pickAtmosphere } from '@/narrative/atmosphere';
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
+import { printText } from './print-text';
+import { bindReportScroll } from './report-scroll';
 
 export interface RiftResultData {
   survived: boolean;
@@ -30,153 +16,132 @@ export interface RiftResultData {
   killCount: number;
   peakChaos: number;
   elapsedMs: number;
-  /** Every contaminant picked up this sortie, in pickup order. */
-  acquired: readonly { type: ContaminantType; rarity: ContaminantRarity; quality?: ContaminantQuality; publicName?: string; icon?: string }[];
-  /** Passive tool trigger counts this sortie, keyed by contaminant type. */
+  /** Contaminants returned by the settled run, in receipt order. */
+  acquired: readonly {
+    type: ContaminantType;
+    rarity: ContaminantRarity;
+    quality?: ContaminantQuality;
+    publicName?: string;
+    icon?: string;
+  }[];
   weapons?: readonly string[];
   equipment?: readonly { name: string; icon?: string }[];
   passiveTriggers: ReadonlyMap<ContaminantType, number>;
   passiveCompanions?: readonly RunPassiveReceiptView[];
 }
 
-// Same rarity ramp as loadout/defense/status/impact panels (Degree not Kind,
-// ui-art-overhaul.md §A2) - kept local here rather than importing one of those
-// panel modules, since none of them exports it as a shared constant yet.
-const RARITY_STARS: Record<ContaminantRarity, string> = {
-  common: '★',
-  fine: '★★',
-  rare: '★★★',
-};
-const RARITY_COLORS: Record<ContaminantRarity, string> = {
-  common: '#8a8f96',
-  fine: '#729887',
-  rare: '#9bb3a2',
-};
-
-// ---------------------------------------------------------------------------
-// State
-// ---------------------------------------------------------------------------
-
 let panel: HTMLDivElement | null = null;
-let continueCallback: (() => boolean | void) | null = null;
+let stopReading: (() => void) | null = null;
 
-// ---------------------------------------------------------------------------
-// Public API
-// ---------------------------------------------------------------------------
+function cargoLine(name: string, icon?: string, quality?: string) {
+  return `<li>${icon ? `<img alt="" src="${printText(icon)}" width="37" height="37">` : ''}<span>${printText(name)}</span>
+    ${quality ? `<small>${printText(quality)}</small>` : ''}</li>`;
+}
 
+function cargoDetails(data: RiftResultData, equipment: readonly { name: string; icon?: string }[]) {
+  const lines: string[] = [];
+  const addLines = (title: string, list: string[], wide = false) => {
+    if (!list.length) return;
+    lines.push(
+      `<section><h3>${title}</h3><ul class="${wide ? 'receipt-long' : ''}">${list.join('')}</ul></section>`,
+    );
+  };
+  addLines(
+    '带回污染物',
+    data.acquired.map((item) =>
+      cargoLine(
+        item.publicName ?? getDefenseName(item.type),
+        item.icon,
+        supportsContaminantQuality(item.type) ? getContaminantQualityName(item) : getRarityName(item.rarity),
+      ),
+    ),
+  );
+  addLines(
+    '带回装备',
+    equipment.map((item) => cargoLine(item.name, item.icon)),
+  );
+  if (data.acquired.length + equipment.length) {
+    lines.push('<p>将新物件放上供奉台。供奉完成后，便可在临行时装配。</p>');
+  }
+  addLines(
+    '被动触发',
+    Array.from(data.passiveTriggers, ([type, count]) =>
+      cargoLine(getToolName(type), undefined, `× ${count}`),
+    ),
+  );
+  addLines(
+    '本趟伴随',
+    (data.passiveCompanions ?? []).map((c) =>
+      cargoLine(c.name, undefined, `整趟生效 · ${c.effect} · ${c.consumption}`),
+    ),
+    true,
+  );
+  return lines.length ? `<div class="scroll-area result-manifest"><div>${lines.join('')}</div></div>` : '';
+}
+
+/** R remains owned by the scene. Both routes honor its settlement guard. */
 export const riftResultPanel = {
   isOpen(): boolean {
     return panel !== null;
   },
-
   show(data: RiftResultData, onContinue?: () => boolean | void): void {
     if (panel) destroyPanel();
-    injectPanelStyles();
-
-    panel = document.createElement('div');
-    panel.id = 'rift-result-panel';
+    panel = createGamePanel('rift-result-panel');
     panel.dataset.outcome = data.survived ? 'return' : 'lost';
-    panel.className = 'game-panel crt-stack scene-menu scene-menu-result';
-    panel.style.zIndex = '1001';
-    continueCallback = onContinue ?? null;
+    panel.dataset.ending = data.abandoned ? 'abandon' : data.survived ? 'extract' : 'death';
+    panel.setAttribute('aria-labelledby', 'rift-result-title');
 
     const root = getDomUiRoot();
     const backdrop = document.createElement('div');
-    backdrop.className = 'game-panel-backdrop scene-menu-backdrop scene-menu-compact-backdrop';
     backdrop.id = 'rift-result-backdrop';
+    backdrop.className = 'game-panel-backdrop';
     root.appendChild(backdrop);
 
-    const titleText = data.abandoned ? '放弃本趟' : data.survived ? '撤离成功' : '阵亡';
-    const elapsedS = Math.round(data.elapsedMs / 1000);
-    const peak = Math.round(data.peakChaos);
-    const equipment = data.equipment ?? data.weapons?.map(name => ({ name, icon: undefined })) ?? [];
+    const title = data.abandoned ? '放弃本趟' : data.survived ? '撤离成功' : '阵亡';
+    const equipment = data.equipment ?? data.weapons?.map((name) => ({ name })) ?? [];
     const returned = data.acquired.length + equipment.length;
-
-    let html = `<div class="panel-title">${titleText}</div><div class="scroll-area">
-      <div class="readout-note" data-result-narration></div>
-      ${data.survived ? '' : '<div class="readout-note">本次出击结束。带入的装备与沿途所得全部遗失。</div>'}
-      <div class="readout-hero"><span class="readout-label">带回薪柴</span>
-        <strong style="color:#b29a73">${data.kindlingGained}</strong>
-      </div>`;
-
-    html += `<div class="stat-grid" style="margin-bottom:8px;">
-      <div class="stat-row"><span class="stat-label">带回物件</span><span class="stat-value">${returned}</span></div>
-      <div class="stat-row"><span class="stat-label">击杀</span><span class="stat-value">${data.killCount}</span></div>
-      <div class="stat-row"><span class="stat-label">峰值混乱</span><span class="stat-value">${peak}</span></div>
-      <div class="stat-row"><span class="stat-label">用时</span><span class="stat-value">${elapsedS}s</span></div>
-    </div>`;
-
-    if (data.acquired.length > 0) {
-      html += `<div class="separator"></div>`;
-      html += `<div class="section-title">带回污染物</div>`;
-      html += `<div class="tile-grid">`;
-      for (const c of data.acquired) {
-        const name = c.publicName ?? getDefenseName(c.type);
-        const color = supportsContaminantQuality(c.type) ? '#a3b3a0' : RARITY_COLORS[c.rarity];
-        const stars = supportsContaminantQuality(c.type) ? getContaminantQualityName(c) : RARITY_STARS[c.rarity];
-        html += `<span class="pill" style="color:${color};">${c.icon ? `<img src="${c.icon}" width="24" height="24" alt="" style="object-fit:contain">` : ''}${name} ${stars}</span>`;
-      }
-      html += `</div>`;
-    }
-
-    if (equipment.length) {
-      html += `<div class="section-title">带回装备</div><div class="tile-grid">`;
-      for (const { name, icon } of equipment) html += `<span class="pill">${icon ? `<img src="${icon}" width="24" height="24" alt="" style="object-fit:contain">` : ''}${name.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))}</span>`;
-      html += `</div>`;
-    }
-    if (returned > 0) html += '<div class="readout-note">把新物件放上供奉台。供奉完成后，可在临行时装配。</div>';
-    if (data.passiveTriggers.size > 0) {
-      html += `<div class="section-title">被动触发</div>`;
-      html += `<div class="tile-grid">`;
-      for (const [type, count] of data.passiveTriggers) {
-        html += `<span class="pill">${getToolName(type)} x${count}</span>`;
-      }
-      html += `</div>`;
-    }
-    if (data.passiveCompanions?.length) {
-      html += `<div class="section-title">本趟伴随</div><div class="readout-note">整趟生效</div><div class="tile-grid">`;
-      for (const companion of data.passiveCompanions) {
-        const text = `${companion.name} · ${companion.effect} · ${companion.consumption}`;
-        html += `<span class="pill">${text.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!))}</span>`;
-      }
-      html += `</div>`;
-    }
-
-    html += `</div><div class="key-hint-bar">
-      ${continueCallback ? '<button class="action-btn" id="rift-result-continue">' : '<span>'}
-      <span class="key">R</span> ${data.returnLabel ?? '返回净化点'}
-      ${continueCallback ? '</button>' : '</span>'}
-    </div>`;
-
-    panel.innerHTML = html;
     const hasReturns = data.kindlingGained > 0 || returned > 0;
-    panel.querySelector('[data-result-narration]')!.textContent = pickAtmosphere(data.abandoned ? 'result.abandon'
-      : !data.survived ? 'result.death' : hasReturns ? 'result.return' : 'result.empty');
+    const narration = pickAtmosphere(
+      data.abandoned
+        ? 'result.abandon'
+        : !data.survived
+          ? 'result.death'
+          : hasReturns
+            ? 'result.return'
+            : 'result.empty',
+    );
+    const action = `<span class="press-command"><kbd class="prompt-key">R</kbd>${data.returnLabel ?? '返回净化点'}</span>`;
+    const stat = (name: string, value: number, suffix = '') =>
+      `<span>${name}<b>${Math.round(value)}</b>${suffix}</span>`;
+    panel.innerHTML = `<div class="result-story">
+      <h2 class="panel-title" id="rift-result-title">${title}</h2>
+      <p data-result-narration>${printText(narration)}</p>
+      <div class="result-imprint" aria-hidden="true"></div>
+      ${data.survived ? '' : '<p class="result-loss">带入的装备与沿途所得全部遗失。</p>'}
+      <div class="result-totals" aria-label="本趟结算">
+        ${stat('带回薪柴', data.kindlingGained)}${stat('带回物件', returned)}${stat('击杀', data.killCount)}
+        ${stat('峰值污染', data.peakChaos)}${stat('用时', data.elapsedMs / 1000, ' 秒')}
+      </div>
+      ${cargoDetails(data, equipment)}
+      <div class="result-actions">
+        <span data-report-scroll hidden><kbd>↑ ↓</kbd> 翻阅</span>
+        ${onContinue ? `<button type="button" id="rift-result-continue">${action}</button>` : action}
+      </div>
+    </div>`;
     panel.querySelector('#rift-result-continue')?.addEventListener('click', () => {
-      const callback = continueCallback;
-      if (callback?.() !== false) destroyPanel();
+      if (onContinue?.() !== false) destroyPanel();
     });
     root.appendChild(panel);
+    stopReading = bindReportScroll(panel);
   },
-
-  close(): void {
-    destroyPanel();
-  },
-
-  destroy(): void {
-    destroyPanel();
-  },
+  close: destroyPanel,
+  destroy: destroyPanel,
 };
 
-// ---------------------------------------------------------------------------
-// Internal
-// ---------------------------------------------------------------------------
-
 function destroyPanel(): void {
-  continueCallback = null;
-  if (panel) {
-    panel.remove();
-    panel = null;
-  }
+  stopReading?.();
+  stopReading = null;
+  panel?.remove();
+  panel = null;
   document.getElementById('rift-result-backdrop')?.remove();
 }
