@@ -23,7 +23,7 @@ try {
   await page.getByRole('button', { name: '画面设置' }).click();
   await page.getByRole('button', { name: /^720p/ }).click();
   await page.keyboard.press('Escape', { delay: 100 });
-  await page.getByRole('button', { name: '开始', exact: true }).click();
+  await page.getByRole('button', { name: '新游戏', exact: true }).click();
   await page.waitForSelector('canvas[data-world=haven][data-keeper=v3]');
   await page.waitForTimeout(1200);
   const set = async (amount, equipped, yaw) => {

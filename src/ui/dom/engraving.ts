@@ -42,26 +42,6 @@ export function instrument(name: SymbolName, phase = '') {
  <path class="index" d="M47 7L50 15L53 7Z" fill="currentColor"/>
  </svg>${glyph(name)}</span>`;
 }
-// The corona of the title is drawn at native resolution. It uses the same
-// graduations as the much smaller health and tide indicators.
-export function eclipse() {
-  const rays = Array.from({ length: 176 }, (_, i) => {
-    const n = i % 11 === 0 ? 49 : i % 4 === 0 ? 26 : 4 + 13 * Math.sin(i * 13.21) ** 2;
-    return `<path transform="rotate(${(i * 360) / 176})" opacity="${i % 4 ? 0.52 : 0.9}" d="M0 -63v-${n.toFixed(1)}"/>`;
-  }).join('');
-  return `<svg class="occultation" viewBox="-150 -130 300 260" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".85">
- <defs><radialGradient id="corona"><stop stop-color="#ffc56d" stop-opacity=".78"/><stop offset=".53" stop-color="#ed9042" stop-opacity=".36"/><stop offset="1" stop-color="#f7a655" stop-opacity="0"/></radialGradient></defs>
- <circle r="103" fill="url(#corona)" stroke="none"/>
- <g class="rays">${rays}</g>
- <circle r="93" stroke-dasharray="1 4"/><circle r="56" stroke-width="1.6"/><circle r="84" opacity=".54"/>
- <circle r="51" fill="#0b1618"/><path d="M-50 0A50 50 0 0 1 50 0A52 58 0 0 0 -50 0" fill="#ffe5ae"/>
- <path d="M0 -126V-53M-145 0H-38M145 0H38M0 126V-53M-118 -4L-114 0L-118 4L-122 0ZM118 -4L114 0L118 4L122 0Z"/>
- <path d="M0 -39L-10 4L-19 22L-5 16L0 32L5 16L19 22L10 4Z" stroke-width="1.6"/>
- <path d="M0 -24L-4 4L0 13L4 4Z" fill="#fff1bf"/>
- <path d="M-54 35Q-31 30 0 36T54 35M-44 42Q-23 37 0 43T44 42M-32 49Q-14 45 0 50T32 49" stroke="#85bbb7" stroke-width="1.7"/>
- </svg>`;
-}
-
 /** More of the dial is swallowed by ink at each departure grade. */
 export function gradeSign(grade: string) {
   const count = grade === 'low' ? 1 : grade === 'medium' ? 2 : 3;

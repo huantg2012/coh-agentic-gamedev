@@ -18,8 +18,8 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const context=await browser.newContext({viewport:{width:1100,height:800}}),page=await context.newPage(),errors=[];
 page.on('pageerror',e=>errors.push(String(e)));await mkdir(out,{recursive:true});
 try{
-  await page.goto(url);await page.getByRole('button',{name:'开始',exact:true}).waitFor({timeout:60000});
-  await page.getByRole('button',{name:'开始',exact:true}).click();await page.locator('#purif-hud').waitFor({timeout:30000});
+  await page.goto(url);await page.getByRole('button',{name:'新游戏',exact:true}).waitFor({timeout:60000});
+  await page.getByRole('button',{name:'新游戏',exact:true}).click();await page.locator('#purif-hud').waitFor({timeout:30000});
   await page.locator('#menu-entry-transition').waitFor({state:'detached',timeout:30000});
   assert.equal(await page.locator('canvas[data-last-light-renderer="webgl2"]').count(),1);
   const clock=()=>page.evaluate(async()=>{const {audioManager}=await import('/src/managers/audio-manager.ts');return audioManager.game.scene.getScene('PurificationScene').chamber.renderState.exteriorSeconds;});
@@ -66,8 +66,8 @@ try{
   const paused=await clock();await page.waitForTimeout(300);assert.equal(await clock(),paused);
   // Real scene reconstruction in this test-owned Game, preserving its clock.
   await page.evaluate(async()=>{const {audioManager}=await import('/src/managers/audio-manager.ts');audioManager.game.scene.getScene('PurificationScene').scene.start('MainMenuScene');});
-  await page.getByRole('button',{name:'继续',exact:true}).waitFor({timeout:30000});
-  await page.getByRole('button',{name:'继续',exact:true}).click();await page.locator('#purif-hud').waitFor({timeout:30000});
+  await page.getByRole('button',{name:'继续游戏',exact:true}).waitFor({timeout:30000});
+  await page.getByRole('button',{name:'继续游戏',exact:true}).click();await page.locator('#purif-hud').waitFor({timeout:30000});
   await page.locator('#menu-entry-transition').waitFor({state:'detached',timeout:30000});
   const returned=await clock();assert(returned>=paused,'Scene reentry must retain ambience clock');
   assert.deepEqual(errors,[]);

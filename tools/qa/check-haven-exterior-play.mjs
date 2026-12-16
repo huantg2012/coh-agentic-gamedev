@@ -39,7 +39,7 @@ async function walk(x,z){
  await keys([]);throw new Error(`Could not reach ${x},${z}: ${JSON.stringify(await state())}`);
 }
 try{
- await page.goto(url);await page.getByRole('button',{name:'开始',exact:true}).click({timeout:60000});
+ await page.goto(url);await page.getByRole('button',{name:'新游戏',exact:true}).click({timeout:60000});
  await page.locator('#purif-hud').waitFor({timeout:30000});await page.locator('#menu-entry-transition').waitFor({state:'detached',timeout:30000});
  const initial=await state();await snapshot('01-entry');assert.equal(initial.nearTarget,'rest');
  await page.evaluate(()=>{

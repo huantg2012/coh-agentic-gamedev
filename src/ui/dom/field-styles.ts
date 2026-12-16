@@ -1,14 +1,10 @@
 /** The field instruments and the journal share the same palette, inlay and keys. */
 export const fieldStyles = `
-.field-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse,#122428,#050d10 70%);gap:20px;color:var(--ivory);font:600 16px/24px var(--ui-title);letter-spacing:6px}
-.field-loading progress{appearance:none;width:245px;height:3px;accent-color:var(--gold);background:#243435;border:0}
-.field-loading progress::-webkit-progress-bar{background:#243435}
-.field-loading progress::-webkit-progress-value{background:var(--gold);box-shadow:0 0 8px #eb9246}
 #dom-ui-root{
  --gold:#ebc184;--ivory:#f3e8cd;--sea:#8cd5cb;--rust:#f88b70;
  --fog:#aebfba;--ink:#081216;--line:#b99c6959;--dim:#859b9d;
  --ui-font:"PingFang SC","Microsoft YaHei",sans-serif;--ui-title:"Songti SC","STSong","Noto Serif CJK SC",serif;
- --ui-mono:"SFMono-Regular","Menlo",Consolas,monospace;--ui-text:#e1dfd0;--ui-muted:var(--fog);--ui-edge:var(--line);
+ --ui-num:"Helvetica Neue",Arial,sans-serif;--ui-mono:"SFMono-Regular","Menlo",Consolas,monospace;--ui-text:#e1dfd0;--ui-muted:var(--fog);--ui-edge:var(--line);
  --hair:linear-gradient(90deg,transparent,#cfac73 22%,#f1d69c 50%,#cfac73 78%,transparent);
  --beam:var(--hair) top/100% 1px no-repeat,var(--hair) bottom/100% 1px no-repeat,linear-gradient(90deg,transparent,#d6984124 25%,#eaa85438 50%,#d6984124 75%,transparent);
  --glass:linear-gradient(110deg,rgba(17,33,36,.97),rgba(8,20,24,.96) 54%,rgba(6,14,17,.98));

@@ -101,8 +101,8 @@ async function fixture(assimilation, hp = 70) {
 try {
   await step('production-start-isolated', async () => {
     await page.goto(process.env.COH_REVIEW_BASE_URL || 'http://127.0.0.1:3027/');
-    await page.getByRole('button', { name: '开始', exact: true }).waitFor({ timeout: 30000 });
-    const modules = await bind(); await page.getByRole('button', { name: '开始', exact: true }).click(); await waitBase();
+    await page.getByRole('button', { name: '新游戏', exact: true }).waitFor({ timeout: 30000 });
+    const modules = await bind(); await page.getByRole('button', { name: '新游戏', exact: true }).click(); await waitBase();
     await page.evaluate(() => { const q = window.__qa; q.gameState.addKindling(Math.max(0, 100 - q.gameState.getKindlingReserve())); });
     await fixture(30, 70);
     return { modules, snapshot: await snap() };
@@ -181,8 +181,8 @@ try {
   let baseSaved;
   await step('base-cold-continue-does-not-replay-healing', async () => {
     baseSaved = (await snap()).saved;
-    await page.reload(); await page.getByRole('button', { name: '继续', exact: true }).waitFor({ timeout: 30000 });
-    const modules = await bind(); await page.getByRole('button', { name: '继续', exact: true }).click(); await waitBase();
+    await page.reload(); await page.getByRole('button', { name: '继续游戏', exact: true }).waitFor({ timeout: 30000 });
+    const modules = await bind(); await page.getByRole('button', { name: '继续游戏', exact: true }).click(); await waitBase();
     const restored = await snap(); assert.equal(restored.state.assimilation, baseSaved.assimilation); assert.equal(restored.state.healingCycles, baseSaved.healingCycles);
     assert.deepEqual(restored.state.modules, baseSaved.modules); assert.deepEqual(restored.tide, baseSaved.tide); assert.equal(await page.locator('#impact-result-panel').count(), 0);
     return { modules, restored, image: await picture('base-cold-continue') };
@@ -217,8 +217,8 @@ try {
   await step('active-rift-cold-continue-preserves-A-and-mode', async () => {
     await page.keyboard.press('Escape'); await page.waitForTimeout(120);
     const frozen = await snap(); assert(frozen.rift.paused); assert.equal(frozen.saved.assimilation, frozen.rift.chaos.assimilationValue);
-    await page.reload(); await page.getByRole('button', { name: '继续', exact: true }).waitFor({ timeout: 30000 }); await bind();
-    const started = Date.now(); await page.getByRole('button', { name: '继续', exact: true }).click();
+    await page.reload(); await page.getByRole('button', { name: '继续游戏', exact: true }).waitFor({ timeout: 30000 }); await bind();
+    const started = Date.now(); await page.getByRole('button', { name: '继续游戏', exact: true }).click();
     await page.waitForFunction(() => { const s = window.__qa?.game?.scene.getScene('RiftScene'); return s?.chaos && s.recovery?.checkpoint && !s.stagedEntry?.isActive() && !s.nativeEntryFence?.isActive(); }, null, { timeout: 90000 });
     const restored = await snap(); assert(restored.rift.enabled); assert.equal(restored.rift.loadedChaos.assimilationValue, frozen.saved.assimilation);
     assert.equal(restored.rift.loadedChaos.clockMs, frozen.saved.checkpoint.chaos.clockMs); assert.equal(restored.saved.run.id, frozen.saved.run.id);

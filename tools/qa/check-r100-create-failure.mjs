@@ -167,7 +167,7 @@ try {
   // An entry error opens the explicit preserve/abandon sub-menu. Preserve the
   // run first, then use the ordinary Continue button on the root title menu.
   await page.getByRole('button', { name: '保留记录，返回', exact: true }).click();
-  await page.getByRole('button', { name: '继续', exact: true }).click();
+  await page.getByRole('button', { name: '继续游戏', exact: true }).click();
   await page.waitForFunction(() => {
     const s = window.__game?.scene.getScene('RiftScene');
     return s?.scene.isActive() && s.nativeWorldPresentation && s.devRuntime && s.devElapsedMs >= 900;

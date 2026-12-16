@@ -21,7 +21,7 @@ try{
  if(process.env.QA_FORMAL==='1'){
   await page.goto(`${base}/`);
   await page.waitForFunction(()=>window.__game?.scene.getScene('MainMenuScene')?.interactive(),null,{timeout:120000});
-  await page.getByRole('button',{name:'开始',exact:true}).click();
+  await page.getByRole('button',{name:'新游戏',exact:true}).click();
   await page.waitForFunction(()=>{const s=window.__game?.scene.getScene('PurificationScene');return s?.scene.isActive()&&!s.menuEntry&&!s.transitioning;});
   await page.evaluate(()=>window.__game.scene.getScene('PurificationScene').enterRift());
   await page.locator(`[data-departure-grade="${grade}"]`).click();
@@ -226,7 +226,7 @@ try{
   assert(original.riftCheckpoint?.state.search.nodes.find(n=>n.id===target.node.id)?.collected);
   fs.writeFileSync(path.join(out,'saved-before.json'),JSON.stringify(original,null,2));
   await page.reload();await page.waitForFunction(()=>window.__game?.scene.getScene('MainMenuScene')?.interactive(),null,{timeout:120000});
-  await page.getByRole('button',{name:'继续',exact:true}).click();
+  await page.getByRole('button',{name:'继续游戏',exact:true}).click();
   await page.waitForFunction(()=>{const s=window.__game?.scene.getScene('RiftScene');return s?.scene.isActive()&&s.nativeWorldPresentation&&s.devRuntime&&!s.stagedEntry?.isActive()&&!s.nativeEntryFence?.isActive();},null,{timeout:120000});
   report.cold=await page.evaluate(nodeId=>{const s=window.__game.scene.getScene('RiftScene'),node=s.search.nodes.find(n=>n.id===nodeId);return{position:{...s.player.getPosition()},state:s.devRuntime.snapshot().searchSites,collected:node.collected,revealVisible:node.visual.reveal.some(p=>p.visible),carried:s.search.getCarriedKindling()};},target.node.id);
   assert(report.cold.collected&&report.cold.state.collected.includes(target.node.id));assert(!report.cold.revealVisible);

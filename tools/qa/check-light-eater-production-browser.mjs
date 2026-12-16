@@ -93,7 +93,7 @@ try {
       await page.goto(process.env.GAME_URL ?? 'http://127.0.0.1:3027/');
       await page.waitForFunction(() => window.__game?.scene.getScene('MainMenuScene')?.interactive());
       await bind(page);
-      await page.getByRole('button', { name: '开始', exact: true }).click();
+      await page.getByRole('button', { name: '新游戏', exact: true }).click();
       await page.waitForFunction(() => {
         const s = window.__game?.scene.getScene('PurificationScene');
         return s?.scene.isActive() && !s.resting && !s.restTween && !s.isAnyPanelOpen() &&
@@ -176,7 +176,7 @@ try {
       await page.reload();
       await page.waitForFunction(() => window.__game?.scene.getScene('MainMenuScene')?.interactive());
       await bind(page);
-      await page.getByRole('button', { name: '继续', exact: true }).click();
+      await page.getByRole('button', { name: '继续游戏', exact: true }).click();
       await waitRift(page); await page.waitForTimeout(250);
       row.restored = await snapshot(page); checkOptics(row.restored);
       assert.equal(row.restored.world, row.entry.world);

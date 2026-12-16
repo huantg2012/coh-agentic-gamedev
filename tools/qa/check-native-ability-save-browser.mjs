@@ -19,7 +19,7 @@ try{
  await page.screenshot({path:path.join(out,'01-active-dash-paused.png')});
  await page.reload();await page.waitForFunction(()=>window.__game?.scene.isActive('MainMenuScene'));
  await page.evaluate(async()=>{const{saveManager}=await import('/src/managers/save-manager.ts');const original=saveManager.prepareRiftCommit;window.__coldCandidates=[];saveManager.prepareRiftCommit=function(checkpoint,...args){const commit=original.call(this,checkpoint,...args);window.__coldCandidates.push(structuredClone(checkpoint));return commit;};});
- await page.getByRole('button',{name:'继续',exact:true}).click();
+ await page.getByRole('button',{name:'继续游戏',exact:true}).click();
  await page.waitForFunction(()=>{const s=window.__game?.scene.getScene('RiftScene');return s?.scene.isActive()&&!s.nativeEntryFence?.isActive()&&window.__coldCandidates?.length;},null,{timeout:60000});
  await page.keyboard.press('Escape');await page.waitForFunction(()=>window.__game.scene.isPaused('RiftScene'));
  const cold=await page.evaluate(()=>({save:JSON.parse(localStorage.getItem('coh-save-v1')),candidates:window.__coldCandidates}));

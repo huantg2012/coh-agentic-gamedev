@@ -23,7 +23,7 @@ async function picture(name) {
 }
 try {
   await page.goto(process.env.COH_QA_BASE_URL ?? 'http://127.0.0.1:3027');
-  await page.getByRole('button', { name: '开始', exact: true }).waitFor({ timeout: 30000 });
+  await page.getByRole('button', { name: '新游戏', exact: true }).waitFor({ timeout: 30000 });
   await page.evaluate(async () => {
     async function loaded(file) { return import(performance.getEntriesByType('resource').filter(e => new URL(e.name).pathname === file).at(-1)?.name ?? file); }
     const { audioManager } = await loaded('/src/managers/audio-manager.ts');
@@ -33,7 +33,7 @@ try {
     const { CONTAMINANT_DATA } = await loaded('/src/generated/contaminant-data.ts');
     window.__hudCorrection = { game: audioManager.game, gameState, inventoryPanel, projectInventoryItem, CONTAMINANT_DATA };
   });
-  await page.getByRole('button', { name: '开始', exact: true }).click();
+  await page.getByRole('button', { name: '新游戏', exact: true }).click();
   await page.waitForFunction(() => { const s = window.__hudCorrection.game.scene.getScene('PurificationScene'); return s?.scene.isActive() && s.player && !s.menuEntry && !s.interactionFocusReturn; }, null, { timeout: 30000 });
   await page.evaluate(() => window.__hudCorrection.game.scene.getScene('PurificationScene').enterRift());
   await page.locator('[data-departure-grade="low"]').click();

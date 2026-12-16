@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="application-name" content="coh-game" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/art/last-lamplighter.svg" as="image" />
     <title>Last Lamplighter</title>
     <style>
       * {
@@ -16,7 +17,7 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: #0a0a0a;
+        background: #030607;
       }
       #game-container {
         width: 100%;
@@ -24,6 +25,13 @@
         display: flex;
         align-items: center;
         justify-content: center;
+      }
+      #game-container:empty::before {
+        content: "";
+        position: absolute;
+        width: min(48vw, 72vh);
+        aspect-ratio: 870 / 375;
+        background: url("/assets/art/last-lamplighter.svg") center / contain no-repeat;
       }
       /* DOM UI overlay root (#dom-ui-root) is created and scale-synced at runtime by
          src/ui/dom/panel-styles.ts — see bindDomUiRootToGame() in src/main.ts. */

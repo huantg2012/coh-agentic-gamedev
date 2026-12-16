@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="254" height="75" viewBox="0 0 254 75" ><defs>
+<filter id="salt" x="-10%" width="120%" y="-25%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".25 .48" numOctaves="3" seed="22" result="stone"/><feColorMatrix in="stone" type="matrix" values="0 0 0 0 0.1 0 0 0 0 .063 0 0 0 0 .035 3.65 0 0 0 -1.84" result="ink"/><feComposite in="ink" in2="SourceGraphic" operator="in" result="speck"/><feBlend in="SourceGraphic" in2="speck" mode="multiply"/></filter>
+<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="B"/></filter>
+<filter id='weak' x='-10%' y='-40%' width='120%' height='180%'><feTurbulence type='fractalNoise' baseFrequency='.16' numOctaves='3' result='n'/><feDisplacementMap in='SourceGraphic' in2='n' scale='2.6' xChannelSelector='R' yChannelSelector='B'/></filter></defs><g filter="url(#weak)"><path fill="#b8b9aa" d="M5 16L17 5H246L250 8V64L240 69H17L5 60Z" />
+<path fill="#817961" d="M6 55L17 65H248L242 70H16Z" />
+<path fill="none" stroke="#5c604e" stroke-width="1.4" d="M12 16L21 10H244V61H20L12 54Z" /><circle cx="24" cy="37" r="5" fill="#1d2a26"/><circle cx="24" cy="37" r="3" fill="#52615a"/></g>
+</svg>

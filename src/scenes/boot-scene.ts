@@ -23,7 +23,7 @@ import { enqueueEntranceSheets } from '@/scenes/rift-entrance-visual';
 import { enqueueOfferingSheet } from '@/scenes/offering-stand-visual';
 import { enqueueGrowthSheet } from '@/scenes/growth-console-visual';
 import { generatePlaceholderTextures } from '@/scenes/placeholder-textures';
-import { eclipse } from '@/ui/dom/engraving';
+import { harbourMark } from '@/art/harbour-mark';
 import { getDomUiRoot, injectPanelStyles } from '@/ui/dom/panel-styles';
 
 export class BootScene extends Phaser.Scene {
@@ -41,10 +41,17 @@ export class BootScene extends Phaser.Scene {
     const loading = document.createElement('div');
     loading.className = 'field-loading';
     loading.setAttribute('role','status');
-    loading.innerHTML = eclipse() + '<span>载入</span><progress max="1" value="0" aria-label="载入进度"></progress>';
+    loading.innerHTML = `<h1 aria-label="Last Lamplighter">${harbourMark()}</h1>
+      <progress max="1" value="0" aria-label="载入进度"></progress><span>正在载入</span>`;
     getDomUiRoot().appendChild(loading);
     const meter = loading.querySelector('progress')!;
-    this.load.on('progress', (value: number) => { meter.value = value; });
+    const phase = loading.querySelector('span')!;
+    let modelReady = false;
+    void this.keeperReady.then(() => { modelReady = true; });
+    this.load.on('progress', (value: number) => {
+      meter.value = value;
+      if (value === 1) phase.textContent = modelReady ? '正在展开画面' : '正在准备守灯人';
+    });
     const clear = () => loading.remove();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, clear);
 

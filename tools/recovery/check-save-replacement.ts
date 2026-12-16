@@ -171,14 +171,14 @@ check('title new-game enters confirmation for damaged/future/empty records; canc
     records.set(key, bytes);
     const before = snapshot(), beforeRemoves = removes, beforeEntries = entries;
     menu.renderMenu();
-    assert.equal(menu.actions.at(-1)?.label, '开始');
-    menu.actions.at(-1)!.run();
+    assert.deepEqual(menu.actions.map(a => a.label), ['新游戏', '画面设置']);
+    menu.actions[0]!.run();
     assert.equal(menu.mode, 'overwrite');
     assert.equal(menu.actions[menu.selected]?.label, '保留记录，返回');
     menu.actions[menu.selected]!.run();
     assert.equal(menu.mode, 'root');
     assert.equal(records.get(key), bytes);
-    menu.actions.at(-1)!.run();
+    menu.actions[0]!.run();
     let prevented = false;
     menu.keyDown({ key: 'Escape', target: null, repeat: false, preventDefault() { prevented = true; } } as unknown as KeyboardEvent);
     assert(prevented, 'Escape is handled by the real menu keyboard path');

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="153" height="163" viewBox="-4 -4 161 171" ><defs>
+<filter id="salt" x="-10%" width="120%" y="-25%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".25 .48" numOctaves="3" seed="22" result="stone"/><feColorMatrix in="stone" type="matrix" values="0 0 0 0 0.1 0 0 0 0 .063 0 0 0 0 .035 3.65 0 0 0 -1.84" result="ink"/><feComposite in="ink" in2="SourceGraphic" operator="in" result="speck"/><feBlend in="SourceGraphic" in2="speck" mode="multiply"/></filter>
+<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="B"/></filter>
+<filter id='weak' x='-10%' y='-40%' width='120%' height='180%'><feTurbulence type='fractalNoise' baseFrequency='.16' numOctaves='3' result='n'/><feDisplacementMap in='SourceGraphic' in2='n' scale='2.6' xChannelSelector='R' yChannelSelector='B'/></filter></defs><g fill="none" filter="url(#weak)" stroke="#cd9986"><path d="M39 9C-36 50 7 151 71 148C173 150 173 4 81 0Q41 0 19 31" stroke-width="3" opacity=".86"/>
+<path d="M129 123C195 37 88 -48 15 32C-29 91 44 169 101 141" stroke-width="1.1" opacity=".75"/></g>
+</svg>

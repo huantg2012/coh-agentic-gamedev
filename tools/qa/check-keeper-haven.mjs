@@ -43,7 +43,7 @@ try {
   await btn('画面设置').click();
   await btn(/^720p/).click();
   await page.keyboard.press('Escape', { delay: 100 });
-  await btn('开始').click();
+  await btn('新游戏').click();
   const rest = page.getByText('坐下', { exact: false }).first();
   await rest.waitFor();
   await page.waitForSelector('canvas[data-world=haven][data-keeper=v3]');
@@ -70,7 +70,7 @@ try {
   }
   // Reload through the menu and resume a saved pump-house visit.
   await page.reload();
-  await btn('继续').click();
+  await btn('继续游戏').click();
   await page.waitForSelector('canvas[data-world=haven][data-keeper=v3]');
   await shot('resume');
   assert.deepEqual(errors, []);
@@ -79,7 +79,7 @@ try {
     route.fulfill({ contentType: 'model/gltf-binary', body: 'malformed asset' }),
   );
   await page.reload();
-  await btn('继续').click();
+  await btn('继续游戏').click();
   await page.waitForSelector('canvas[data-world=haven][data-keeper=fallback]');
   await shot('fallback');
   assert.ok(warned);

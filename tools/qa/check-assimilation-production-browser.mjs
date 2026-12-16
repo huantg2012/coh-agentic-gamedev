@@ -159,7 +159,7 @@ async function enter(page, world) {
   await page.goto(process.env.GAME_URL ?? 'http://127.0.0.1:3027/');
   await page.waitForFunction(() => window.__game?.scene.getScene('MainMenuScene')?.interactive());
   await bind(page);
-  await page.getByRole('button', { name: '开始', exact: true }).click();
+  await page.getByRole('button', { name: '新游戏', exact: true }).click();
   await waitHaven(page);
   await page.waitForFunction(() => !window.__game.scene.getScene('PurificationScene').isAnyPanelOpen());
   await page.evaluate(() => window.__game.scene.getScene('PurificationScene').enterRift());
@@ -224,7 +224,7 @@ async function journey(page, row) {
   await page.reload();
   await page.waitForFunction(() => window.__game?.scene.getScene('MainMenuScene')?.interactive());
   await bind(page);
-  await page.getByRole('button', { name: '继续', exact: true }).click();
+  await page.getByRole('button', { name: '继续游戏', exact: true }).click();
   await waitRift(page);
   row.restoredImmediate = await snapshot(page);
   checkAmount(row.restoredImmediate, 85);
@@ -332,7 +332,7 @@ try {
         await page.goto(process.env.GAME_URL ?? 'http://127.0.0.1:3027/');
         await page.waitForFunction(() => window.__game?.scene.getScene('MainMenuScene')?.interactive());
         await bind(page);
-        await page.getByRole('button', { name: '开始', exact: true }).click();
+        await page.getByRole('button', { name: '新游戏', exact: true }).click();
         await waitHaven(page);
         await page.waitForFunction(() => !window.__game.scene.getScene('PurificationScene').isAnyPanelOpen());
         await havenJourney(page, row);

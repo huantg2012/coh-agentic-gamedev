@@ -33,6 +33,7 @@ const sourceFingerprints = Object.fromEntries(
     'src/scenes/menu-entry-transition.ts',
     'src/art/harbour-motion.ts',
     'src/art/harbour-mark.ts',
+    'public/assets/art/last-lamplighter.svg',
     'src/ui/dom/main-menu.css',
     'public/assets/art/keeper-at-dusk.webp',
   ].map((file) => [file, hash(readFileSync(file))]),
@@ -163,7 +164,7 @@ try {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   checks.push('production reduced-motion clears the overlay');
 
-  await page.getByRole('button', { name: '开始', exact: true }).click();
+  await page.getByRole('button', { name: '新游戏', exact: true }).click();
   await page.locator('#menu-entry-transition[data-mode=new]').waitFor();
   await page.waitForTimeout(165);
   await page.screenshot({ path: out + '/depart.jpg', quality: 94 });
@@ -173,14 +174,14 @@ try {
   await page.screenshot({ path: out + '/haven.jpg', quality: 94 });
   checks.push('real start enters promoted haven, removes title motion and persists a full save');
   await page.reload();
-  await page.getByRole('button', { name: '继续', exact: true }).waitFor({ timeout: 60000 });
+  await page.getByRole('button', { name: '继续游戏', exact: true }).waitFor({ timeout: 60000 });
   await page.locator('.joint-action:enabled').first().waitFor();
   assert.equal(await saved(page), record);
   assert.equal(await page.locator('.joint-summary-row').count(), 3);
   checks.push('reload reads the genuine created save and restores Continue plus three summary rows');
   await shot('continue');
   await page.keyboard.press('ArrowDown');
-  assert.match(await page.locator('.joint-action.is-selected').innerText(), /重新开始/);
+  assert.match(await page.locator('.joint-action.is-selected').innerText(), /新游戏/);
   await page.keyboard.press('Enter');
   await shot('confirm');
   assert.equal(await page.locator('.joint-title').getAttribute('data-menu-mode'), 'overwrite');
@@ -189,7 +190,7 @@ try {
   assert.equal(await page.locator('.joint-title').getAttribute('data-menu-mode'), 'root');
   assert.equal(await saved(page), record);
   checks.push('restart confirmation defaults to keeping the record; Escape preserves exact bytes');
-  await page.getByRole('button', { name: '继续', exact: true }).click();
+  await page.getByRole('button', { name: '继续游戏', exact: true }).click();
   await haven(page);
   const resumed = JSON.parse(await saved(page)),
     original = JSON.parse(record);
@@ -198,7 +199,7 @@ try {
   checks.push('real Continue returns to haven with modules, cycle, tide, growth and reserve retained');
 
   page = await make('{"broken":"preserve-me"');
-  await page.getByRole('button', { name: '开始', exact: true }).click();
+  await page.getByRole('button', { name: '新游戏', exact: true }).click();
   assert.equal(await page.locator('.joint-title').getAttribute('data-menu-mode'), 'overwrite');
   assert.match(await page.locator('.joint-action.is-selected').innerText(), /保留记录/);
   await shot('damaged');
@@ -210,13 +211,13 @@ try {
   );
 
   // Explicit replacement is exercised on disposable malformed bytes only.
-  await page.getByRole('button', { name: '开始', exact: true }).click();
+  await page.getByRole('button', { name: '新游戏', exact: true }).click();
   await page.getByRole('button', { name: '清除后进入', exact: true }).click();
   await haven(page);
   assert.equal(JSON.parse(await saved(page)).modules.length, 3);
   checks.push('explicit replacement creates a complete new record');
   page = await make(undefined, true);
-  await page.getByRole('button', { name: '开始', exact: true }).click();
+  await page.getByRole('button', { name: '新游戏', exact: true }).click();
   assert.match(await page.locator('.joint-warning').innerText(), /无法安全创建记录/);
   assert.equal(await page.locator('#purif-hud').count(), 0);
   assert.equal(await page.locator('.joint-title').count(), 1);
@@ -242,14 +243,14 @@ try {
       }
     };
   });
-  await page.getByRole('button', { name: '继续', exact: true }).click();
+  await page.getByRole('button', { name: '继续游戏', exact: true }).click();
   await page.locator('[data-menu-mode=loading]').waitFor();
   await shot('loading');
   await page.keyboard.press('Escape');
   await page.locator('[data-menu-mode=root]').waitFor();
   assert.equal(await saved(page), active);
   checks.push('cancel pending native generation leaves exact active record');
-  await page.getByRole('button', { name: '继续', exact: true }).click();
+  await page.getByRole('button', { name: '继续游戏', exact: true }).click();
   await page.evaluate(() => window.failGeneration());
   await page.waitForTimeout(250);
   if (await page.locator('[data-menu-mode=loading]').count())

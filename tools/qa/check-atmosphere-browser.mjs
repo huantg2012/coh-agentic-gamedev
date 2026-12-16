@@ -21,7 +21,7 @@ const fromPool = (text, pool) => page.evaluate(async ({ text, pool }) => {
 }, { text, pool });
 try {
   await page.goto(origin);
-  await page.getByRole('button', { name: '开始', exact: true }).click({ timeout: 60000 });
+  await page.getByRole('button', { name: '新游戏', exact: true }).click({ timeout: 60000 });
   await page.locator('#purif-hud').waitFor({ timeout: 30000 });
   await page.locator('#menu-entry-transition').waitFor({ state: 'detached', timeout: 30000 });
   await page.locator('#haven-atmosphere-line').waitFor(); await page.waitForTimeout(600);
@@ -52,7 +52,7 @@ try {
   lines.push({ context: 'third sit in same scene without 30-second cooldown', text: second }); checks.push('three separate sits in the same scene consume three different lines');
   await key('Escape'); await page.waitForTimeout(650);
   const history = await page.evaluate(() => localStorage.getItem('coh.atmosphere.v1'));
-  await page.reload(); await page.getByRole('button', { name: '继续', exact: true }).click({ timeout: 60000 });
+  await page.reload(); await page.getByRole('button', { name: '继续游戏', exact: true }).click({ timeout: 60000 });
   await page.locator('#menu-entry-transition').waitFor({ state: 'detached', timeout: 30000 });
   await page.locator('#purif-hud').waitFor(); await key('e');
   await page.locator('#purification-rest-line').waitFor();

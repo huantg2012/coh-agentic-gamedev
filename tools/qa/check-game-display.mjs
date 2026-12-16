@@ -84,7 +84,7 @@ try {
   assert.match(await page.locator('.joint-action.is-selected').innerText(), /480p/);
   await btn(/^720p/).click();
   await key('Escape');
-  await btn('开始').click();
+  await btn('新游戏').click();
   await page.getByText('坐下', { exact: false }).first().waitFor({ timeout: 60000 });
   await wait(2050);
   await shot('haven');
@@ -133,7 +133,7 @@ try {
   await btn('画面设置').click();
   assert.match(await page.locator('.joint-action.is-selected').innerText(), /720p/);
   await btn('返回').click();
-  await btn('继续').click();
+  await btn('继续游戏').click();
   await page.locator(crystal).waitFor({ timeout: 90000 });
   await wait(1900);
   await size(crystal, 720);

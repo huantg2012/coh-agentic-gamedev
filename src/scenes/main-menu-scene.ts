@@ -1,5 +1,5 @@
 /** The harbour is presentation only. Session owns all writes and scene handoffs. */
-import { harbourMark, tideSeal } from '@/art/harbour-mark';
+import { harbourMark } from '@/art/harbour-mark';
 import { HarbourMotion } from '@/art/harbour-motion';
 import Phaser from 'phaser';
 import { MenuEntryTransition } from './menu-entry-transition';
@@ -62,20 +62,23 @@ export class MainMenuScene extends Phaser.Scene {
     root.className = 'joint-title'; root.dataset.titleVariant = this.presentation.artUrl ? 'historical' : 'harbour';
     root.innerHTML = `<img class="joint-art" alt="" draggable="false">
       <section class="joint-copy" aria-label="游戏主菜单">
-        <header>${tideSeal()}<h1 lang="en"><span>Last Lamplighter</span>${harbourMark()}</h1></header>
+        <h1 lang="en" aria-label="Last Lamplighter">${harbourMark()}</h1>
         <div class="joint-menu">
-          <p class="joint-warning" role="status" hidden></p>
+          <div class="joint-marker" aria-hidden="true"></div>
           <div class="joint-actions" role="group" aria-label="游戏菜单"></div>
-          <div class="joint-summary" aria-label="存档摘要" hidden></div>
         </div>
+        <div class="joint-summary" aria-label="存档摘要" hidden></div>
+        <p class="joint-warning" role="status" hidden></p>
+        <p class="joint-note"></p>
       </section>
       <div class="joint-foot">
-        <span class="joint-select-hint"><kbd>↑</kbd><kbd>↓</kbd>选择</span>
-        <span><kbd>Enter</kbd>确认</span>
-        <span class="joint-back-hint" hidden><kbd>Esc</kbd>返回</span>
+        <button class="joint-back-hint" type="button" hidden><kbd>Esc</kbd>　返回</button>
       </div>
       <div class="joint-load-note" role="status"></div>`;
     this.titleRoot = root;
+    root.querySelector('.joint-back-hint')!.addEventListener('click', () => {
+      if (this.interactive()) this.back();
+    }, { signal });
     getDomUiRoot().appendChild(root);
     this.renderMenu();
     if (data?.recoveryError) {
@@ -162,8 +165,8 @@ export class MainMenuScene extends Phaser.Scene {
         { label: '确认放弃本趟，返回净化点', run: () => abandonInterruptedExpedition(this, this.enter) }];
     } else {
       this.actions = [];
-      if (hasReadableSave()) this.actions.push({ label: '继续', run: () => this.continueRecord() });
-      this.actions.push({ label: this.actions.length ? '重新开始' : '开始', run: () => {
+      if (hasReadableSave()) this.actions.push({ label: '继续游戏', run: () => this.continueRecord() });
+      this.actions.push({ label: '新游戏', run: () => {
         if (saveManager.getRecordPresence() === 'present') this.renderMenu('overwrite');
         else this.startNew();
       } });
@@ -206,10 +209,10 @@ export class MainMenuScene extends Phaser.Scene {
     const phaseKey = summary.phase === 'rise' ? 'menu.phaseRise'
       : summary.phase === 'crest' ? 'menu.phaseCrest' : 'menu.phaseEbb';
     const rows = [
-      [t('menu.summaryTide'), t('menu.tideNth', { n: summary.tideNumber }), t(phaseKey)],
-      [t('menu.summaryCycle'), String(summary.cycle)],
+      [t('menu.tideNth', { n: summary.tideNumber }), '·', t(phaseKey)],
+      [t('menu.summaryCycle'), String(summary.cycle), '次'],
       [t('menu.summaryStability'), `${Math.round(summary.progress)}%`,
-        t(summary.reached ? 'menu.stabilityComplete' : 'menu.stabilityIncomplete')],
+        ...(summary.reached ? [t('menu.stabilityComplete')] : [])],
     ];
     for (const fields of rows) {
       const row = document.createElement('div'); row.className = 'joint-summary-row';
@@ -219,11 +222,26 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   private refreshActions(): void {
+    const marker = this.titleRoot?.querySelector<HTMLElement>('.joint-marker');
+    if (marker) marker.style.translate = `0 calc(var(--step) * ${this.selected})`;
+    const summary = this.titleRoot?.querySelector<HTMLElement>('.joint-summary');
+    if (summary) summary.hidden = !summary.children.length || this.selected !== 0;
     this.titleRoot?.querySelectorAll<HTMLButtonElement>('.joint-action').forEach((button, index) => {
       button.disabled = !this.ready || !!this.transition;
       button.setAttribute('aria-current', index === this.selected ? 'true' : 'false');
       button.classList.toggle('is-selected', index === this.selected);
     });
+    if (this.mode === 'root') {
+      const note = this.titleRoot?.querySelector<HTMLElement>('.joint-note');
+      if (note) note.textContent = this.selected === this.actions.length - 1
+        ? '调整场景分辨率。'
+        : this.selected === 1 ? '确认开始新游戏后，将替换当前记录。' : '';
+    }
+  }
+
+  private back(): void {
+    if (this.mode === 'loading') this.loadAbort?.abort();
+    else this.renderMenu();
   }
 
   private warn(message: string): void {
@@ -234,6 +252,8 @@ export class MainMenuScene extends Phaser.Scene {
   private keyDown(event: KeyboardEvent): void {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.target instanceof HTMLElement && event.target.closest('.joint-controls, .joint-retry')) return;
+    if (event.target instanceof HTMLElement && event.target.closest('.joint-back-hint')
+      && (event.key === 'Enter' || event.code === 'Space')) return;
     const menuKey = ['Escape', 'ArrowUp', 'ArrowDown', 'Enter'].includes(event.key) || event.code === 'Space';
     if (!menuKey) return;
     // Suppress native focused-button activation even for repeats or while the
@@ -242,7 +262,7 @@ export class MainMenuScene extends Phaser.Scene {
     if (!this.interactive() || event.repeat) return;
     if (event.key === 'Escape' && this.mode !== 'root') {
       event.preventDefault();
-      if (this.mode === 'loading') this.loadAbort?.abort(); else this.renderMenu();
+      this.back();
     }
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault(); this.selected = (this.selected + (event.key === 'ArrowDown' ? 1 : -1) + this.actions.length) % this.actions.length;

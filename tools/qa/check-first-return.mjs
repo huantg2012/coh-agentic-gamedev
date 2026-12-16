@@ -37,7 +37,7 @@ async function fixture({ formalEntry = false } = {}) {
   await page.goto(`${process.env.GAME_URL ?? 'http://127.0.0.1:3021'}/${formalEntry ? '' : '#purif'}`);
   if (formalEntry) {
     await page.waitForFunction(() => window.__game?.scene.getScene('MainMenuScene')?.interactive());
-    await page.getByRole('button', { name: '开始', exact: true }).click();
+    await page.getByRole('button', { name: '新游戏', exact: true }).click();
   }
   await page.waitForFunction(() => window.__game?.scene.isActive('PurificationScene'));
   if (formalEntry) {
