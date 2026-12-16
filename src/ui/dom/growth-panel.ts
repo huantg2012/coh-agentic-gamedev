@@ -20,7 +20,7 @@ import {
 } from '@/systems/assimilation-system';
 import { previewThickening } from '@/ui/growth-presentation';
 import type { GrowthUpgradeId } from '@/types/game-types';
-import { renderPanelContent } from './panel-render-state';
+import { renderPanelContent, scrollPanelDetails } from './panel-render-state';
 import { bindWorldInteraction, type WorldInteractionContext } from './world-interaction';
 import { createGamePanel, getDomUiRoot, scrollFocusedIntoView, showToastStamp } from './panel-styles';
 
@@ -174,6 +174,7 @@ function destroyPanel(): void {
 }
 
 function onKeyDown(e: KeyboardEvent): void {
+  if (scrollPanelDetails(panel, e)) return;
   if (e.key === 'Escape') {
     e.stopPropagation();
     e.preventDefault();

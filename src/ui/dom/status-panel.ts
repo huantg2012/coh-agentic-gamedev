@@ -28,7 +28,7 @@ import { formatChaosRateDelta } from '@/ui/side-effect-labels';
 import type { InteractionTargetType } from './purification-hud';
 import type { GrowthUpgradeId, TidePhase } from '@/types/game-types';
 import { createGamePanel, getDomUiRoot, scrollFocusedIntoView } from './panel-styles';
-import { renderPanelContent } from './panel-render-state';
+import { renderPanelContent, scrollPanelDetails } from './panel-render-state';
 
 const TABS = ['装置', '物件', '潮汐', '蜕变'] as const;
 type TabIndex = 0 | 1 | 2 | 3;
@@ -126,6 +126,7 @@ function destroyPanel(): void {
 }
 
 function onKeyDown(e: KeyboardEvent): void {
+  if (scrollPanelDetails(panel, e)) return;
   if (e.key === 'Escape' || e.key === 'Tab') {
     e.stopPropagation();
     e.preventDefault();

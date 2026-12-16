@@ -53,7 +53,37 @@ export const packStyles = `
 #inventory-panel button.inventory-filter.is-current {font-weight:700;color:var(--ivory)}
 .inventory-filter.is-current::after {content:"";position:absolute;inset:auto -3px -2px;height:4px;background:#ab6653;
   clip-path:polygon(0 65%,33% 23%,97% 0,100% 62%,31% 100%);animation:press-select .19s var(--ease-out)}
-#inventory-panel .inventory-sort {font:12px/20px var(--ui-font);color:var(--fog);margin-left:auto;padding:4px 2px;cursor:pointer}
+#inventory-panel .inventory-sort {
+  font:12px/20px var(--ui-font);color:var(--fog);margin-left:auto;padding:5px 2px;cursor:pointer;
+  transition:color .18s
+}
+#inventory-panel .inventory-sort:is(:hover,:focus-visible) {color:var(--ivory)}
+/* Use the native select's top layer so the list never clips its choices. */
+@supports (appearance:base-select) and selector(select::picker(select)) {
+  #inventory-panel .inventory-sort,#inventory-panel .inventory-sort::picker(select) {appearance:base-select}
+  #inventory-panel .inventory-sort {align-items:center;gap:7px}
+  .inventory-sort::picker-icon {
+    content:"";width:10px;height:6px;background:currentColor;transition:rotate .16s;
+    clip-path:polygon(0 0,48% 49%,100% 0,51% 96%)
+  }
+  .inventory-sort:open::picker-icon {rotate:180deg}
+  .inventory-sort::picker(select) {
+    color:var(--fog);border:0;border-block:1px solid var(--line);padding:5px 0;min-width:7.6em;
+    position-area:bottom span-left;justify-self:end;
+    background:linear-gradient(126deg,#223331,#0c171a 86%);box-shadow:0 6px 19px #030809b5;
+    font:500 clamp(12px,min(1.46vw,2.19vh),24px)/1.6 var(--ui-title)
+  }
+  .inventory-sort option {padding:.4em .9em .4em .45em;gap:.6em;cursor:pointer}
+  .inventory-sort option:is(:checked,:hover,:focus-visible) {
+    background:linear-gradient(90deg,#adc7ba20,transparent);color:var(--ivory)
+  }
+  .inventory-sort option:focus-visible {
+    outline:none;box-shadow:inset 2px 0 var(--sea);background:linear-gradient(90deg,#adc7ba3b,transparent)
+  }
+  .inventory-sort option::checkmark {
+    content:"";width:.7em;height:.6em;background:var(--rust);clip-path:polygon(0 0,95% 45%,0 100%,21% 48%)
+  }
+}
 .inventory-body {display:flex;align-items:stretch;gap:19px;flex:1;min-height:0}
 .inventory-list-column {min-width:0;display:flex;flex-direction:column;flex:1}
 .inventory-column-heading {display:flex;gap:8px;align-items:baseline;justify-content:space-between;letter-spacing:1px;

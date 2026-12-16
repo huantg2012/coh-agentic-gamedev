@@ -354,7 +354,7 @@ class InventoryPanel {
       this.filters.set('discovered', control); filters.append(control);
     }
     const sort = element('select', 'inventory-sort'); sort.setAttribute('aria-label', '物件排序');
-    for (const [value, label] of [['kept', '原来顺序'], ['name', '按名称'], ['weight', '按负重']] as const) {
+    for (const [value, label] of [['kept', '默认顺序'], ['name', '按名称'], ['weight', '按负重']] as const) {
       if (value === 'weight' && this.options!.mode !== 'rift') continue;
       const option = element('option', '', label); option.value = value; sort.append(option);
     }
@@ -947,6 +947,13 @@ class InventoryPanel {
     if (!this.panel || !this.options) return;
     const target = event.target instanceof HTMLElement ? event.target : null;
     const key = event.key.toLowerCase();
+    // A customizable select sends option keys through the document. Esc must
+    // dismiss that picker alone, and its arrows must never move a bag cursor.
+    if (target instanceof HTMLOptionElement ||
+        (target instanceof HTMLSelectElement && CSS.supports('selector(:open)') && target.matches(':open'))) {
+      event.stopImmediatePropagation();
+      return;
+    }
     if (this.discardControl && (event.shiftKey || !['Enter', ' '].includes(event.key))) this.cancelDiscardHold();
     if (!event.shiftKey && (event.key === 'Enter' || event.key === ' ') && target instanceof HTMLButtonElement && target.dataset.discardId) {
       event.preventDefault(); event.stopImmediatePropagation();

@@ -1,3 +1,20 @@
+const details = '.decision-aside, .module-report-layout > .readout-detail';
+
+/** Page through the right leaf without advancing the selection on the left. */
+export function scrollPanelDetails(panel: HTMLElement | null, event: KeyboardEvent): boolean {
+  if (!panel || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return false;
+  const page = event.key === 'PageDown' || event.key === 'PageUp';
+  const line = event.shiftKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp');
+  if (!page && !line) return false;
+  const leaf = panel.querySelector<HTMLElement>(details);
+  if (!leaf) return false;
+  event.preventDefault();
+  event.stopPropagation();
+  const direction = event.key.endsWith('Up') ? -1 : 1;
+  leaf.scrollTop += direction * (page ? Math.max(42, leaf.clientHeight - 34) : 42);
+  return true;
+}
+
 /**
  * Preserve reading position when a panel refreshes its contents. Selection changes
  * keep the list nodes alive: replacing the hovered row can itself trigger another
@@ -9,11 +26,11 @@ export function renderPanelContent(
   selectionOnly: boolean,
   resetScroll = false,
 ): void {
-  const scrollSelector = '.scroll-area, .decision-aside, .module-report-layout > .readout-detail';
+  const scrollSelector = '.scroll-area, ' + details;
   const positions = resetScroll
     ? []
     : Array.from(panel.querySelectorAll<HTMLElement>(scrollSelector), (area) => ({
-        top: area.scrollTop,
+        top: selectionOnly && area.matches(details) ? 0 : area.scrollTop,
         left: area.scrollLeft,
       }));
 
@@ -52,4 +69,10 @@ export function renderPanelContent(
     area.scrollTop = position.top;
     area.scrollLeft = position.left;
   });
+  const leaf = panel.querySelector<HTMLElement>(details);
+  if (leaf && leaf.scrollHeight > leaf.clientHeight + 1) {
+    const hint = document.createElement('span');
+    hint.innerHTML = '<kbd>Shift + ↑ ↓</kbd> 翻阅';
+    panel.querySelector('.key-hint-bar')?.lastElementChild?.before(hint);
+  }
 }

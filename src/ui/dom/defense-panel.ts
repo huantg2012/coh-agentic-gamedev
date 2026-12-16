@@ -18,7 +18,7 @@ import { itemIconUrl } from '@/ui/contaminant-presentation';
 import { projectItemForPlayer } from '@/systems/contaminant-catalog';
 import { getRarityName } from '@/ui/contaminant-names';
 import { buildDefenseInspectHtml, INSPECT_EMPTY_HTML } from './inspect-dock';
-import { renderPanelContent } from './panel-render-state';
+import { renderPanelContent, scrollPanelDetails } from './panel-render-state';
 import { bindWorldInteraction, type WorldInteractionContext } from './world-interaction';
 import { createGamePanel, getDomUiRoot, scrollFocusedIntoView } from './panel-styles';
 let panel: HTMLDivElement | null = null;
@@ -154,6 +154,7 @@ function destroyPanel(): void {
 // ---------------------------------------------------------------------------
 
 function onKeyDown(e: KeyboardEvent): void {
+  if (scrollPanelDetails(panel, e)) return;
   if (e.key === 'Escape') {
     e.stopPropagation();
     e.preventDefault();
