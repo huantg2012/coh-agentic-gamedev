@@ -1,0 +1,24 @@
+{
+  "model": "kilns/bottle",
+  "alsoFor": [
+    "kilns/ruin",
+    "kilns/arches",
+    "kilns/throat",
+    "kilns/headstock",
+    "kilns/skip",
+    "kilns/vane",
+    "kilns/flue",
+    "kilns/exit"
+  ],
+  "stage": "concept",
+  "title": "窑群、机架与悬窑",
+  "note": "完整瓶窑有一个低矮的拱形火口。两道钢索从塔上垂下，悬空的窑圈缺了数段砖。参照器物的比例、楔砖砌法和侧风方向。 建模前的原画，生成提示词收录在 tools/cinder/references.md。",
+  "files": [
+    {
+      "file": "kilnworks.png",
+      "name": "窑群、机架与悬窑 · 设定图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T10:34:15.962Z"
+}

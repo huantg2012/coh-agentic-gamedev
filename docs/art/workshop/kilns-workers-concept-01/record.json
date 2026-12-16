@@ -1,0 +1,21 @@
+{
+  "model": "kilns/Bearer",
+  "alsoFor": [
+    "kilns/Bearer/low",
+    "kilns/Bearer/severe",
+    "kilns/Choir",
+    "kilns/Choir/low",
+    "kilns/Choir/severe"
+  ],
+  "stage": "concept",
+  "title": "两名窑工",
+  "note": "负窑人的重心压在胸腹。司风者的白瓷面具悬在风轮下。检查站姿、负重和布料的主方向。 建模前的原画，生成提示词收录在 tools/cinder/references.md。",
+  "files": [
+    {
+      "file": "workers.png",
+      "name": "两名窑工 · 设定图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T10:26:30.948Z"
+}

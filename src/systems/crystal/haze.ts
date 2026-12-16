@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { PixelFilm, sceneWidth, sceneHeight } from '../render/pixel-film';
 import type { Hands } from './equipment';
+import { dustResolve } from '../cinder/ash-sky';
+import { brineResolve } from '../basin/refraction';
 import { grain } from './patina';
 
 // The grove, the atmosphere, then the player's hands each have their own pass.
@@ -43,7 +45,9 @@ const prefilter =
   }
 `;
 
-const resolve =
+// Keep depth, pollution, edge contraction and the two moving fog layers in
+// one optical path. Water can sample that path at the reflected hit as well.
+const perception =
   focus +
   grain +
   `
@@ -65,23 +69,17 @@ const resolve =
     return vec2(billow*.72+.38*curl+.16*lace+.12*fibre, mix(fibre,lace,.55));
   }
 
-  void main(){
-    vec4 layer=texture2D(world,uv0);
-    vec3 source=layer.rgb;
-    float dist=distanceAt(uv0);
+  vec3 perceive(vec2 uv,vec3 source,float dist){
     float rel=dist/reach;
     float blur=spread(dist);
     vec3 color=source;
     if(rel>.39){
-      vec3 view=viewRay(uv0);
+      vec3 view=viewRay(uv);
       vec3 ray=normalize(rotation*view);
       // The dome doesn't write depth. Keep its torn coastline visible down
       // to the fog bank. Distant solids still lose detail with distance.
       float clear=step(.9998*clipPlanes.y*length(view),dist);
-      if(clear>0.&&ray.y>=.54){
-        gl_FragColor=layer;
-        return;
-      }
+      if(clear>0.&&ray.y>=.54) return source;
       float air=1.-smoothstep(.08,.69,ray.y);
       float light=pow(max(0.,dot(ray,normalize(vec3(1.,.54,.46)))),9.);
       float sky=max(clear*smoothstep(-.045,.145,ray.y),
@@ -100,7 +98,7 @@ const resolve =
       float footprint=(2.+blur*(5.95+9.*sickness))*(.63+.72*cloud)*(1.-.75*sky);
       float lod=max(0.,log2(footprint*.42));
       vec2 drift=vec2(nearMist.x-farMist.x,nearMist.y-.5);
-      vec2 sampleAt=uv0+texel*drift*diffusion*(1.25+7.*sickness);
+      vec2 sampleAt=uv+texel*drift*diffusion*(1.25+7.*sickness);
       vec2 u=texel*footprint*vec2(.43,.18);
       vec2 v=texel*footprint*vec2(-.13,.37);
       vec4 sum=textureLod(layers,sampleAt+u,lod)+textureLod(layers,sampleAt-u,lod)
@@ -143,7 +141,14 @@ const resolve =
       color*=1.+amount*.099*(motes-.5);
       color=mix(color,source,clear*smoothstep(.24,.54,ray.y));
     }
-    gl_FragColor=vec4(color,layer.a);
+    return color;
+  }
+`;
+
+const groveResolve = `
+  void main(){
+    vec4 layer=texture2D(world,uv0);
+    gl_FragColor=vec4(perceive(uv0,layer.rgb,distanceAt(uv0)),layer.a);
   }`;
 
 export class Haze {
@@ -161,6 +166,7 @@ export class Haze {
     renderer: T.WebGLRenderer,
     camera: T.PerspectiveCamera,
     private hands: Hands,
+    worldId = 'crystal-fibre',
   ) {
     const w = sceneWidth,
       h = sceneHeight;
@@ -195,7 +201,13 @@ export class Haze {
     });
     const config = { uniforms, vertexShader, depthWrite: false, depthTest: false };
     this.prepare = new T.ShaderMaterial({ ...config, fragmentShader: prefilter, toneMapped: false });
-    this.composite = new T.ShaderMaterial({ ...config, fragmentShader: resolve });
+    this.composite = new T.ShaderMaterial({
+      ...config,
+      fragmentShader:
+        worldId === 'cinder-ridge'
+          ? focus + dustResolve
+          : perception + (worldId === 'ruptured-film' ? brineResolve : groveResolve),
+    });
     const screen = new T.PlaneGeometry(2, 2);
     this.quad = new T.Mesh(screen, this.prepare);
     this.quad.frustumCulled = false;

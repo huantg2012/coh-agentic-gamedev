@@ -2,8 +2,8 @@
 status: ACTIVE
 created-by: design agent
 created-date: 2026-07-27
-last-modified-by: Codex（晶化林床第一人称攻速与接续）
-last-modified-date: 2026-12-14
+last-modified-by: Codex（破膜盆地第一人称）
+last-modified-date: 2026-12-16
 interface-changed: true
 slice: 1
 interfaces-with:
@@ -13,8 +13,8 @@ interfaces-with:
   - system-chaos-scavenge-extract  # T3：emit ENEMY_DAMAGED/PLAYER_DIED/PLAYER_HEALTH_CHANGED 供其消费；本 spec 不自行修改混乱值
   - tilemap-renderer               # T6：提供 OccluderGrid（攻击不穿墙判定）
 exposes:
-  - CombatHooks.externalHitEffects（晶化林床按事件绘制三维命中反馈）
-  - CombatHooks.firstPersonStrokes（仅晶化林床使用第一人称轨迹）
+  - CombatHooks.externalHitEffects（晶化林床、余烬脊和破膜盆地按事件绘制三维命中反馈）
+  - CombatHooks.firstPersonStrokes（晶化林床、余烬脊和破膜盆地使用第一人称轨迹）
   - CombatHooks.getGuardPercent?() # 读取本趟穿戴的防具减伤率
   - CombatHooks.getAttackSpeedModifiers?(weaponDefinitionId) # 每次出手时读取装备与成长倍率
   - CombatSystem.getResolvingStroke() # 场景只在目标受击与阵亡的同步回调内读取接触位置
@@ -32,13 +32,13 @@ exposes:
 
 # 系统设计：简化战斗
 
-## 晶化林床第一人称（2026-12-14）
+## 三个第一人称裂隙（2026-12-16）
 
 带 crystalFamily 的新局在首次有效接触时通过 applyHazardHit 造成一次伤害，持续接触每秒再尝试一次。伤害沿用战斗系统的无敌与死亡规则。多个危险域重叠时，只结算减速最强的一种，减速相同按生成顺序取第一种。所有危险域共用一个伤害间隔，离开后剩余时间继续倒数，防止反复进出边缘造成额外伤害。接触时按模拟时间持续增加污染，危险解除立即撤掉 crystal_contact 移速倍率与 HUD 提示。生命与已经积累的污染不回滚。
 
 ### 挥击、接续与命中
 
-鼠标锁定后的左键与空格共用一次挥击请求。每次按下只请求一击。没有装备时右手空置。以下规则只适用于晶化林床。其他裂隙及练习场保留原有朝向、扇形和 500 毫秒间隔。所有场景的伤害、随机序列、距离上限 40、视线遮挡和每次最多两个目标均沿用原规则。同一挥击只在首次有效接触时扣一次耐久。
+鼠标锁定后的左键与空格共用一次挥击请求。每次按下只请求一击。没有装备时右手空置。以下规则适用于晶化林床、余烬脊与破膜盆地的第一人称行程。其他裂隙及练习场保留原有朝向、扇形和 500 毫秒间隔。所有场景的伤害、随机序列、距离上限 40、视线遮挡和每次最多两个目标均沿用原规则。同一挥击只在首次有效接触时扣一次耐久。
 
 默认攻速为 1.0 倍，两次出手至少间隔 625 毫秒。连续两次间隔共 1.25 秒，接近一次翻找的 1.2 秒。人形污染体的攻击前兆为 350 毫秒。双方同时起手、目标在正中且保持有效距离时，正手约 237 毫秒接触，重落约 299 毫秒接触。玩家可以根据前兆决定继续接击还是退开。
 
@@ -57,7 +57,7 @@ exposes:
 
 #### 攻速倍率
 
-`data/crystal-attack-speed.csv` 规定基础间隔和总倍率范围。每次实际出手时，战斗系统向场景请求当下装备和成长的攻速倍率。两项独立相乘，缺省、非正或非有限值逐项按 1 处理。乘积限制在 0.5 到 2 之间。正式晶化林床从当前装备和已购买的蜕变等级读取这两项数值。
+`data/crystal-attack-speed.csv` 规定基础间隔和总倍率范围。每次实际出手时，战斗系统向场景请求当下装备和成长的攻速倍率。两项独立相乘，缺省、非正或非有限值逐项按 1 处理。乘积限制在 0.5 到 2 之间。两关都从当前装备和已购买的蜕变等级读取这两项数值。
 
 - 装备倍率来自 `data/weapons.csv` 的 `attack_speed_multiplier`，按本次出手的武器定义查找。普通、标准型和抗污型为 1，优良、精良、卓越轻型依次为 1.08、1.12、1.16。
 - 成长倍率从 1 开始。每项蜕变把已购等级乘以 `data/upgrades.csv` 的 `attack_speed_bonus_per_level`，再加到成长倍率上。现有 6 项的每级加成均为 0。

@@ -61,6 +61,30 @@ const groveStages = [
   ['animation', '空洞与潮流', '检查空洞翻涌时的固定边界、枝梢风向和群落动作。', '分时实拍与变形对照'],
   ['review', '整关验收', '在正式游戏检查踏入、搜寻、遭遇和撤离。', '实机交互记录与成片'],
 ] as const;
+const kilnStages = [
+  ['concept', '整关概念图', '从提灯视角确认红砂、悬窑和冷釉的明暗节奏。', '倒灰窑场原画与设计图'],
+  ['layout', '空间与分区', '对照三档污染的实际落点、岩脊、空洞与窑场边缘。', '实机生成地形'],
+  ['blockout', '可行走灰模', '切到第一人称，查看缺失地面和阻挡物的轮廓。', '三档灰模与视角对照'],
+  ['routes', '动线与碰撞', '核对守灯人从落点绕开空洞、翻找和抵达回风钟的路线。', '真实通行轨迹'],
+  ['architecture', '瓶窑与索道', '检查窑砖、火膛、铁箍、索塔和吊斗的轮廓。', '结构及三视图'],
+  ['districts', '瓷巢与生物', '检查瓷巢、回风钟和十种生物的尺寸与辨识度。', '陈设、角色及群落'],
+  ['exterior', '天幕与风蚀带', '观察斜阳下的窑群、风幡和场外断面。', '窑场天际线'],
+  ['surface', '材质与光照', '比较粗铁砂、粉灰、瓷釉开片和窑砖受光。', '地层与瓷片近景'],
+  ['animation', '倒灰与风幡', '观察逆升的灰流、离散的岩片和幡尾。', '分时动态与倒悬窑口'],
+  ['review', '整关验收', '从净化点出击，检查灯下搜寻、存档恢复、遭遇和撤离。', '实机记录与截图'],
+] as const;
+const basinStages = [
+  ['concept', '整关概念图', '从潮床仰望海面，确认船腹、透光薄膜与卷浪的剪影。', '悬潮船墓原画'],
+  ['layout', '空间与分区', '比较三档污染中的泄口、礁脊、搜寻点和返程位置。', '实机地形图'],
+  ['blockout', '可行走灰模', '检查落脚面与暗水的分界，沿钙化的浪缘绕行。', '俯瞰和人眼高度灰模'],
+  ['routes', '动线与碰撞', '核对从落点到翻蚌、绕行和撤离的路线。', '实际通行轨迹'],
+  ['architecture', '船体与悬索', '沿龙骨和桅杆找到薄膜的受力点，检查悬挂尺度。', '船体、索具与卷浪'],
+  ['districts', '潮床与生物', '从玩家视角区分可搜寻的蚌、浮灯、活动敌人与危险群落。', '陈设和生物'],
+  ['exterior', '悬海与礁岸', '从低处看水面透光，沿岸观察远处浪峰的层次。', '天幕与边界'],
+  ['surface', '材质与光照', '查看湿滩倒影、珠母内层、盐结与薄膜的透光。', '材质近景'],
+  ['animation', '潮汐与漂浮', '观察破膜受潮流牵引、浮灯起伏和水光变化。', '分时对照'],
+  ['review', '整关验收', '从净化点出发，检查翻找、续局、遭遇与撤离。', '实机记录与截图'],
+] as const;
 export const stages = [
   ...characterStages,
   ...levelStages.filter(([key]) => !characterStages.some(([id]) => id === key)),
@@ -137,6 +161,27 @@ function profile(subject: Subject): Profile {
     };
   if (subject.group === '角色') return { name: '角色' };
   const shape: Stage = ['body', '形体素模', '核对比例、轮廓、支撑点和结构层次。', '独立素模或多角度截图'];
+  if (/^soundings\/(Bearer|Choir)(\/(low|severe))?$/.test(subject.id))
+    return {
+      name: '人形污染体',
+      labels: {
+        concept: ['concept', '角色原画', '确认潜水盔、贝壳头纱和身上压着的海物。', '悬潮船墓船员原画'],
+        views: ['views', '三视图', '核对盔颈、背索、贝壳和衣摆的相对位置。', '正侧背结构对照'],
+        gear: ['gear', '装备建模', '逐件查看潜水盔、贝壳、绳结和听潮器。', '装具与背负结构'],
+        binding: ['binding', '装备与甲壳绑定', '查看衣物在动作中如何牵动绳索与甲壳，比较三档生长。', '带蒙皮的正式模型'],
+        animation: ['animation', '动作制作', '检查足底支撑、蓄势、出手与收势。', '五段动作与实机演出'],
+      },
+    };
+  if (/^kilns\/(Bearer|Choir)(\/(low|severe))?$/.test(subject.id))
+    return {
+      name: '人形污染体',
+      labels: {
+        concept: ['concept','角色原画','先看头部的火格和釉缝，再看背负结构与步态。','余烬脊人形原画'],
+        gear: ['gear','装备建模','确认面具、砖窑、束带和风轮的受力关系。','装具结构模型'],
+        binding: ['binding','装备与瓷甲绑定','检查窑甲、风叶在动作中的承托关系，比较三档污染生长。','带蒙皮的正式文件及对照'],
+        animation: ['animation','动作制作','拖动时间轴检查蓄势、出手、收势与脚底接触。','五段基础动作及在场演出'],
+      },
+    };
   if (/^(?:Bearer|Choir|fauna\/(?:Bearer|Choir)\/(?:low|severe))$/.test(subject.id))
     return {
       name: '人形污染体',
@@ -221,6 +266,8 @@ function profile(subject: Subject): Profile {
 }
 
 export function workflow(subject: Subject, records: Revision[], requested?: string | null) {
+  if (subject.id === 'soundings') return { name: '整关建模', sequence: [...basinStages] as Stage[] };
+  if (subject.id === 'kilns') return { name: '整关建模', sequence: [...kilnStages] as Stage[] };
   if (subject.id === 'grove') return { name: '整关建模', sequence: [...groveStages] as Stage[] };
   if (subject.id === 'station') {
     const sequence: Stage[] = [...levelStages];

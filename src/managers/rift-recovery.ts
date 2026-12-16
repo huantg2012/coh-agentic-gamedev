@@ -1,3 +1,4 @@
+import { supportsFirstPerson } from '@/generation/world-study/first-person';
 import { nativeRiftPlayerForRestore } from '@/systems/native-rift-body-recovery';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { createRiftHostManifest, type RiftHostManifest } from '@/systems/rift-host-manifest';
@@ -121,18 +122,23 @@ async function prepareGeneratedLayout(input: RiftGenerationInput, options: Proce
 
 /** Freeze one random recipe before the cancellable wait; commit remains the scene's responsibility. */
 export async function prepareProceduralDeparture(options: ProceduralPreparationOptions & {
+  readonly onLayoutReady?: () => void;
   readonly prepareAssets?: (recipe: WorldProductionRecipeV3) => Promise<void>;
 } = {}): Promise<RiftCheckpoint['identity']> {
   throwIfCancelled(options.signal);
   const values = new Uint32Array(1); crypto.getRandomValues(values);
   const query = import.meta.env?.DEV && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-  const generation = query?.get('rift') === 'crystal-fibre'
-    ? createR100ProductionRecipe('crystal-fibre', Number(query.get('seed') ?? values[0]), options.pollutionGrade ?? 'low')
+  const preview = query?.get('rift');
+  const generation = supportsFirstPerson(preview)
+    ? createR100ProductionRecipe(preview, Number(query?.get('seed') ?? values[0]), options.pollutionGrade ?? 'low')
     : selectR100ProductionRecipe(values[0]!, options.pollutionGrade ?? 'low', options.worldHistory);
   // Asset selection only needs the frozen recipe. Geometry validation and
   // fetching can overlap, but neither alone admits a departure.
   const [identity] = await Promise.all([
-    prepareGeneratedLayout({ kind: 'departure', generation }, options),
+    prepareGeneratedLayout({ kind: 'departure', generation }, options).then(identity => {
+      options.onLayoutReady?.();
+      return identity;
+    }),
     options.prepareAssets?.(generation),
   ]);
   throwIfCancelled(options.signal);

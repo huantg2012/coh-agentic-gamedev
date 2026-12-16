@@ -1,0 +1,14 @@
+{
+  "model": "kilns/Brume",
+  "stage": "animation",
+  "title": "浮砂涡 · 中污染 · 动作制作",
+  "note": "一层层砂片绕风眼卷动，中间的空隙跟着密度变化。 此处截取三个时刻。实时模型可以暂停和拖动时间轴。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "浮砂涡 · 中污染 · 动作制作"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.318Z"
+}

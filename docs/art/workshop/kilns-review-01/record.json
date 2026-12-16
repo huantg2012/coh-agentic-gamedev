@@ -1,0 +1,58 @@
+{
+  "model": "kilns",
+  "stage": "review",
+  "title": "三档出发、续玩与撤离",
+  "note": "三次分别使用隔离存档，在开发环境指定余烬脊和种子 92。守灯人用键鼠走到瓷巢，翻找后刷新续玩，再穿过窑场抵达回风钟。完整记录和两名窑工的独立近身检查见 docs/qa/cinder-ridge.md。",
+  "files": [
+    {
+      "file": "low-entry.jpg",
+      "name": "低污染 · 踏入"
+    },
+    {
+      "file": "low-deposit.jpg",
+      "name": "低污染 · 取物前"
+    },
+    {
+      "file": "low-spent.jpg",
+      "name": "低污染 · 取空后"
+    },
+    {
+      "file": "low-resumed.jpg",
+      "name": "低污染 · 读档恢复"
+    },
+    {
+      "file": "low-trail-3.jpg",
+      "name": "低污染 · 穿过灰流"
+    },
+    {
+      "file": "medium-trail-0.jpg",
+      "name": "中污染 · 熔蜡瘤"
+    },
+    {
+      "file": "medium-trail-2.jpg",
+      "name": "中污染 · 索道下方"
+    },
+    {
+      "file": "severe-entry.jpg",
+      "name": "重污染 · 踏入"
+    },
+    {
+      "file": "severe-reach.jpg",
+      "name": "重污染 · 翻找"
+    },
+    {
+      "file": "severe-trail-2.jpg",
+      "name": "重污染 · 接近回风钟"
+    },
+    {
+      "file": "severe-exit.jpg",
+      "name": "重污染 · 回风钟"
+    },
+    {
+      "file": "severe-settled.jpg",
+      "name": "重污染 · 结算"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T12:06:17.609Z"
+}

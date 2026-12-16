@@ -1,0 +1,22 @@
+{
+  "model": "soundings/Choir",
+  "alsoFor": [
+    "soundings/Choir/low",
+    "soundings/Choir/severe"
+  ],
+  "stage": "gear",
+  "title": "听潮妇 · 装备建模",
+  "note": "薄纱垂到胸口，两扇耳壳围住头部。长衣盖住腿根，脚下留出迈步的距离。核对各件装具在颈肩、腰背和手掌上的位置。",
+  "files": [
+    {
+      "file": "gear.webp",
+      "name": "听潮妇 · 装备建模"
+    },
+    {
+      "file": "gear.glb",
+      "name": "阶段模型 · 装备建模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.814Z"
+}

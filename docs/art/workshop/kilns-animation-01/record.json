@@ -1,0 +1,58 @@
+{
+  "model": "kilns",
+  "stage": "animation",
+  "title": "向上流的灰",
+  "note": "同一镜头取 7.25、8.55、10.40 秒三帧。灰从空洞底部升向倒窑，碎砖绕过窑唇。司风幡、索道和回风钟各有自己的运动周期。",
+  "files": [
+    {
+      "file": "low-full-hollow.webp",
+      "name": "倒灰 · 7.25 秒"
+    },
+    {
+      "file": "low-full-hollow-8_55.webp",
+      "name": "倒灰 · 8.55 秒"
+    },
+    {
+      "file": "low-full-hollow-10_4.webp",
+      "name": "倒灰 · 10.4 秒"
+    },
+    {
+      "file": "low-full-vane.webp",
+      "name": "风幡 · 7.25 秒"
+    },
+    {
+      "file": "low-full-vane-8_55.webp",
+      "name": "风幡 · 8.55 秒"
+    },
+    {
+      "file": "low-full-vane-10_4.webp",
+      "name": "风幡 · 10.4 秒"
+    },
+    {
+      "file": "low-full-skip.webp",
+      "name": "吊斗 · 7.25 秒"
+    },
+    {
+      "file": "low-full-skip-8_55.webp",
+      "name": "吊斗 · 8.55 秒"
+    },
+    {
+      "file": "low-full-skip-10_4.webp",
+      "name": "吊斗 · 10.4 秒"
+    },
+    {
+      "file": "low-full-exit.webp",
+      "name": "回风钟 · 7.25 秒"
+    },
+    {
+      "file": "low-full-exit-8_55.webp",
+      "name": "回风钟 · 8.55 秒"
+    },
+    {
+      "file": "low-full-exit-10_4.webp",
+      "name": "回风钟 · 10.4 秒"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T12:04:26.125Z"
+}

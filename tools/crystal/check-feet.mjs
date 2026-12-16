@@ -4,16 +4,19 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { remnant, glowTexture } from '@/systems/crystal/actors';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
+import { CINDER_FAUNA } from '@/generated/cinder-fauna';
+import { BASIN_FAUNA } from '@/generated/basin-fauna';
+const basin = process.argv.includes('--basin');
 const d = process.env.CAPTURE_DIR;
-const models = await readModels(['bearer', 'choir', 'remnants']);
+const kilns = process.argv.includes('--kilns');
+const models = await readModels(
+  ['bearer', 'choir', 'remnants'],
+  basin ? 'ruptured-film' : kilns ? 'cinder-ridge' : 'crystal-fibre',
+);
 const tex = glowTexture();
-const rows = CRYSTAL_FAUNA.filter((row) => row.kind === 'animal' || row.kind === 'human').map((r) => [
-  r.id,
-  r.name,
-  r.kind,
-  r.substrate,
-  r.crystal,
-]);
+const rows = (basin ? BASIN_FAUNA : kilns ? CINDER_FAUNA : CRYSTAL_FAUNA)
+  .filter((row) => row.kind === 'animal' || row.kind === 'human')
+  .map((r) => [r.id, r.name, r.kind, r.substrate, r.crystal]);
 const samples = [];
 const stance = ([id, name, kind, substrate, color]) => {
   const a = remnant(models, id, tex, parseInt(color, 16), 'severe');

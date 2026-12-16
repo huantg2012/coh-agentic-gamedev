@@ -1,0 +1,1654 @@
+{
+  "policy": {
+    "version": 1,
+    "historyLimit": 8,
+    "repeatWeight": 0.2,
+    "neighborWeight": 0.55,
+    "neighborDistance": 0.28,
+    "departureWorlds": [
+      "crystal-fibre",
+      "cinder-ridge",
+      "ruptured-film"
+    ]
+  },
+  "catalogSourceHash": "ac9c03266df9a28816710bf15ec3ee54bd253997232414d5e63001c660e47a84",
+  "policySourceHash": "58f59b99a1c920a06aaba013d0021018ea10b0117eab106c6b6a7b9d09e9a741",
+  "worldIds": [
+    "cinder-ridge",
+    "crystal-fibre",
+    "ruptured-film"
+  ],
+  "descriptors": [
+    {
+      "id": "ash-strata",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "folded-slab"
+      ],
+      "organization": "bands",
+      "solidCount": 1,
+      "meanHeight": 24,
+      "aspectRatio": 2.1363636363636362
+    },
+    {
+      "id": "crystal-fibre",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "fibre-knot"
+      ],
+      "organization": "clusters",
+      "solidCount": 1,
+      "meanHeight": 43,
+      "aspectRatio": 2.6
+    },
+    {
+      "id": "ivory-basin",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "broken-shell"
+      ],
+      "organization": "patches",
+      "solidCount": 1,
+      "meanHeight": 48,
+      "aspectRatio": 1.1578947368421053
+    },
+    {
+      "id": "cinder-ridge",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "granular-ridge"
+      ],
+      "shapes": [
+        "granular-ridge"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 51.944136291600636,
+      "aspectRatio": 1.558538034865293
+    },
+    {
+      "id": "pallid-membrane",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "membrane-rim"
+      ],
+      "organization": "patches",
+      "solidCount": 2,
+      "meanHeight": 24.745677325705504,
+      "aspectRatio": 2.1555308884429834
+    },
+    {
+      "id": "silt-gel",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "gel-flow"
+      ],
+      "shapes": [
+        "gel-flow"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 26.568073019722984,
+      "aspectRatio": 2.189336397097934
+    },
+    {
+      "id": "schist-shear",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "folded-slab"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 44.42763836369887,
+      "aspectRatio": 2.4310759711240975
+    },
+    {
+      "id": "splayed-fibres",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "fibre-knot"
+      ],
+      "organization": "clusters",
+      "solidCount": 2,
+      "meanHeight": 51.12714416655755,
+      "aspectRatio": 1.7734712583475187
+    },
+    {
+      "id": "shell-chain",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "broken-shell"
+      ],
+      "organization": "patches",
+      "solidCount": 4,
+      "meanHeight": 40.948396523879104,
+      "aspectRatio": 1.3091017457509806
+    },
+    {
+      "id": "grain-laminate",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "folded-slab",
+        "granular-ridge"
+      ],
+      "shapes": [
+        "folded-slab",
+        "granular-ridge"
+      ],
+      "organization": "bands",
+      "solidCount": 3,
+      "meanHeight": 36.375630822981364,
+      "aspectRatio": 2.3215013586956523
+    },
+    {
+      "id": "tension-membrane",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "fibre-knot",
+        "membrane-rim"
+      ],
+      "shapes": [
+        "fibre-knot",
+        "membrane-rim"
+      ],
+      "organization": "clusters",
+      "solidCount": 3,
+      "meanHeight": 43.69769083392155,
+      "aspectRatio": 2.912029847736211
+    },
+    {
+      "id": "shell-gel-delta",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "broken-shell",
+        "gel-flow"
+      ],
+      "shapes": [
+        "broken-shell",
+        "gel-flow"
+      ],
+      "organization": "bands",
+      "solidCount": 3,
+      "meanHeight": 41.1085072977845,
+      "aspectRatio": 1.6664340679575895
+    },
+    {
+      "id": "pressed-dunes",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "granular-ridge"
+      ],
+      "shapes": [
+        "granular-ridge"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 34.31667422313675,
+      "aspectRatio": 5.410560457573327
+    },
+    {
+      "id": "ruptured-film",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "membrane-rim"
+      ],
+      "organization": "patches",
+      "solidCount": 2,
+      "meanHeight": 24.081127875340094,
+      "aspectRatio": 1.7501855058125158
+    },
+    {
+      "id": "reversed-flow",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "gel-flow"
+      ],
+      "shapes": [
+        "gel-flow"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 40.39891424550115,
+      "aspectRatio": 1.868000402131296
+    },
+    {
+      "id": "laminate-shell",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "broken-shell",
+        "folded-slab"
+      ],
+      "shapes": [
+        "broken-shell",
+        "folded-slab"
+      ],
+      "organization": "bands",
+      "solidCount": 3,
+      "meanHeight": 36.94031876916889,
+      "aspectRatio": 2.0478488946989124
+    },
+    {
+      "id": "fibre-silt",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot",
+        "granular-ridge"
+      ],
+      "shapes": [
+        "fibre-knot",
+        "granular-ridge"
+      ],
+      "organization": "clusters",
+      "solidCount": 3,
+      "meanHeight": 38.71461835116059,
+      "aspectRatio": 2.862184384777705
+    },
+    {
+      "id": "film-laminate",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab",
+        "membrane-rim"
+      ],
+      "shapes": [
+        "folded-slab",
+        "membrane-rim"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 33.09882659713168,
+      "aspectRatio": 1.78748370273794
+    },
+    {
+      "id": "gel-fibre",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "fibre-knot",
+        "gel-flow"
+      ],
+      "shapes": [
+        "fibre-knot",
+        "gel-flow"
+      ],
+      "organization": "bands",
+      "solidCount": 3,
+      "meanHeight": 34.059820269427256,
+      "aspectRatio": 2.4080693294667093
+    },
+    {
+      "id": "shell-grit",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell",
+        "granular-ridge"
+      ],
+      "shapes": [
+        "broken-shell",
+        "granular-ridge"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 35.49811169483301,
+      "aspectRatio": 1.7033356541553264
+    },
+    {
+      "id": "rib-vault",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "rib-vault"
+      ],
+      "organization": "clusters",
+      "solidCount": 2,
+      "meanHeight": 67.87220680590039,
+      "aspectRatio": 1.3446034759748795
+    },
+    {
+      "id": "pleated-hide",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "pleated-sheet"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 61.829443447037704,
+      "aspectRatio": 2.764466233945588
+    },
+    {
+      "id": "blister-field",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "cellular-shell"
+      ],
+      "organization": "patches",
+      "solidCount": 1,
+      "meanHeight": 58,
+      "aspectRatio": 1.8156424581005586
+    },
+    {
+      "id": "wax-tongues",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "gel-flow"
+      ],
+      "shapes": [
+        "lobed-cushion"
+      ],
+      "organization": "patches",
+      "solidCount": 2,
+      "meanHeight": 45.10204458160715,
+      "aspectRatio": 1.7706680532027306
+    },
+    {
+      "id": "monolith-sill",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "monolith-buttress"
+      ],
+      "organization": "patches",
+      "solidCount": 1,
+      "meanHeight": 105,
+      "aspectRatio": 1.236842105263158
+    },
+    {
+      "id": "bleached-court",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "terrace-shelf"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 80.26907807675342,
+      "aspectRatio": 2.5147772386413765
+    },
+    {
+      "id": "split-rib-causeway",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "rib-vault"
+      ],
+      "organization": "clusters",
+      "solidCount": 7,
+      "meanHeight": 52.91385846672283,
+      "aspectRatio": 1.435393850042123
+    },
+    {
+      "id": "satin-fan",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "lobed-cushion"
+      ],
+      "organization": "patches",
+      "solidCount": 1,
+      "meanHeight": 45,
+      "aspectRatio": 1.4705882352941178
+    },
+    {
+      "id": "chalk-steps",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "granular-ridge"
+      ],
+      "shapes": [
+        "terrace-shelf"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 82.70188679245283,
+      "aspectRatio": 2.125
+    },
+    {
+      "id": "porcelain-maw",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "cellular-shell"
+      ],
+      "organization": "clusters",
+      "solidCount": 2,
+      "meanHeight": 82.4494382022472,
+      "aspectRatio": 1.4630149812734083
+    },
+    {
+      "id": "amber-ribs",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "gel-flow"
+      ],
+      "shapes": [
+        "rib-vault"
+      ],
+      "organization": "clusters",
+      "solidCount": 1,
+      "meanHeight": 68,
+      "aspectRatio": 1.325
+    },
+    {
+      "id": "pale-sail",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "pleated-sheet"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 100.91245622811405,
+      "aspectRatio": 2.073536768384192
+    },
+    {
+      "id": "root-cistern",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "rib-vault"
+      ],
+      "organization": "clusters",
+      "solidCount": 2,
+      "meanHeight": 73.2718204488778,
+      "aspectRatio": 1.7211138819617622
+    },
+    {
+      "id": "scab-islands",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "lobed-cushion"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 46.37614678899082,
+      "aspectRatio": 1.4128440366972477
+    },
+    {
+      "id": "foam-trenches",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "cellular-shell"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 70.63333333333334,
+      "aspectRatio": 1.4314814814814816
+    },
+    {
+      "id": "resin-fall",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "gel-flow"
+      ],
+      "shapes": [
+        "terrace-shelf"
+      ],
+      "organization": "bands",
+      "solidCount": 1,
+      "meanHeight": 98,
+      "aspectRatio": 2.142857142857143
+    },
+    {
+      "id": "tendon-shelves",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "monolith-buttress"
+      ],
+      "organization": "clusters",
+      "solidCount": 2,
+      "meanHeight": 109.46073298429319,
+      "aspectRatio": 1.3369823893384103
+    },
+    {
+      "id": "felt-basin",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "cellular-shell",
+        "pleated-sheet"
+      ],
+      "organization": "clusters",
+      "solidCount": 3,
+      "meanHeight": 49.161417322834644,
+      "aspectRatio": 1.3562992125984252
+    },
+    {
+      "id": "cork-shelves",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "granular-ridge"
+      ],
+      "shapes": [
+        "terrace-shelf"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 81.31756756756756,
+      "aspectRatio": 2.4464285714285716
+    },
+    {
+      "id": "lacquer-court",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "pleated-sheet",
+        "terrace-shelf"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 41.134835903519175,
+      "aspectRatio": 2.8726769474100435
+    },
+    {
+      "id": "ribbed-delta",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "fibre-knot",
+        "gel-flow"
+      ],
+      "shapes": [
+        "rib-vault"
+      ],
+      "organization": "clusters",
+      "solidCount": 1,
+      "meanHeight": 76,
+      "aspectRatio": 1.6571428571428573
+    },
+    {
+      "id": "bladder-weave",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "fibre-knot",
+        "membrane-rim"
+      ],
+      "shapes": [
+        "cellular-shell",
+        "rib-vault"
+      ],
+      "organization": "clusters",
+      "solidCount": 4,
+      "meanHeight": 53.07027768255057,
+      "aspectRatio": 1.7997943092218032
+    },
+    {
+      "id": "flake-thicket",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "pleated-sheet"
+      ],
+      "organization": "bands",
+      "solidCount": 3,
+      "meanHeight": 71.24394565859421,
+      "aspectRatio": 2.2900177200236267
+    },
+    {
+      "id": "resin-hollows",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "gel-flow"
+      ],
+      "shapes": [
+        "cellular-shell"
+      ],
+      "organization": "clusters",
+      "solidCount": 3,
+      "meanHeight": 64.15308641975308,
+      "aspectRatio": 1.251440329218107
+    },
+    {
+      "id": "sentinel-mass",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "monolith-buttress"
+      ],
+      "organization": "clusters",
+      "solidCount": 2,
+      "meanHeight": 130.99854967367656,
+      "aspectRatio": 1.7857142857142858
+    },
+    {
+      "id": "stepped-bowl",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "terrace-shelf"
+      ],
+      "organization": "clusters",
+      "solidCount": 2,
+      "meanHeight": 68.6679462571977,
+      "aspectRatio": 2.0062380038387717
+    },
+    {
+      "id": "draped-bay",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "folded-slab",
+        "membrane-rim"
+      ],
+      "shapes": [
+        "monolith-buttress",
+        "pleated-sheet"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 101.34375,
+      "aspectRatio": 2.34375
+    },
+    {
+      "id": "ember-cushions",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "gel-flow"
+      ],
+      "shapes": [
+        "lobed-cushion"
+      ],
+      "organization": "patches",
+      "solidCount": 4,
+      "meanHeight": 47.32770745428973,
+      "aspectRatio": 1.5194561650257852
+    },
+    {
+      "id": "splinter-rotunda",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "rib-vault"
+      ],
+      "organization": "clusters",
+      "solidCount": 3,
+      "meanHeight": 77.30833004342676,
+      "aspectRatio": 1.6052112120015791
+    },
+    {
+      "id": "quilted-scars",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "lobed-cushion"
+      ],
+      "organization": "patches",
+      "solidCount": 4,
+      "meanHeight": 39.95482546201232,
+      "aspectRatio": 1.549794661190965
+    },
+    {
+      "id": "silt-colonnade",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "granular-ridge"
+      ],
+      "shapes": [
+        "monolith-buttress"
+      ],
+      "organization": "clusters",
+      "solidCount": 3,
+      "meanHeight": 100.74096385542168,
+      "aspectRatio": 1.1204819277108433
+    },
+    {
+      "id": "shell-causeway",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell",
+        "folded-slab"
+      ],
+      "shapes": [
+        "cellular-shell"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 65.62645914396887,
+      "aspectRatio": 1.4202334630350195
+    },
+    {
+      "id": "cleft-tableland",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "fracture-fan"
+      ],
+      "organization": "patches",
+      "solidCount": 2,
+      "meanHeight": 25.559322033898304,
+      "aspectRatio": 1.22661644695543
+    },
+    {
+      "id": "fallen-spines",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "fallen-bundle"
+      ],
+      "organization": "bands",
+      "solidCount": 5,
+      "meanHeight": 40.85164715229938,
+      "aspectRatio": 2.6342474963110423
+    },
+    {
+      "id": "clamped-shore",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell",
+        "gel-flow"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 2,
+      "meanHeight": 57.3696682464455,
+      "aspectRatio": 2.1868360843275045
+    },
+    {
+      "id": "torn-reservoir",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "torn-sheet"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 25.128914361657944,
+      "aspectRatio": 1.7987374366641748
+    },
+    {
+      "id": "braided-seam",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "fallen-bundle"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 31.125954198473284,
+      "aspectRatio": 2.1172603901611535
+    },
+    {
+      "id": "scalloped-reach",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 34.99474079639369,
+      "aspectRatio": 1.6841660405709993
+    },
+    {
+      "id": "offset-pan",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "fracture-fan"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 27.68521417390067,
+      "aspectRatio": 1.7102129879986718
+    },
+    {
+      "id": "thin-delta",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "gel-flow"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 1,
+      "meanHeight": 48,
+      "aspectRatio": 1.5333333333333334
+    },
+    {
+      "id": "shard-switchback",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "compressed-wedge",
+        "fallen-bundle",
+        "fracture-fan"
+      ],
+      "organization": "patches",
+      "solidCount": 6,
+      "meanHeight": 34.91717489671454,
+      "aspectRatio": 1.6304757689028788
+    },
+    {
+      "id": "hollow-wreckage",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 2,
+      "meanHeight": 51.792500910083724,
+      "aspectRatio": 1.8208955223880596
+    },
+    {
+      "id": "knotted-run",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "fallen-bundle"
+      ],
+      "organization": "clusters",
+      "solidCount": 9,
+      "meanHeight": 44.88521465581051,
+      "aspectRatio": 1.83130088823094
+    },
+    {
+      "id": "rolled-fragments",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "torn-sheet"
+      ],
+      "organization": "bands",
+      "solidCount": 5,
+      "meanHeight": 28.24173553719008,
+      "aspectRatio": 1.737551652892562
+    },
+    {
+      "id": "fibre-choke",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "broken-shell",
+        "fibre-knot"
+      ],
+      "shapes": [
+        "clamp-bank",
+        "fallen-bundle"
+      ],
+      "organization": "clusters",
+      "solidCount": 5,
+      "meanHeight": 45.49882528833832,
+      "aspectRatio": 2.1067385732592907
+    },
+    {
+      "id": "buried-lamellae",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab",
+        "granular-ridge"
+      ],
+      "shapes": [
+        "fallen-bundle",
+        "fracture-fan"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 31.67813863305865,
+      "aspectRatio": 1.9080950072709646
+    },
+    {
+      "id": "pressed-rim",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "broken-shell",
+        "gel-flow"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 2,
+      "meanHeight": 57.45652173913044,
+      "aspectRatio": 1.4719202898550725
+    },
+    {
+      "id": "wedged-hide",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "folded-slab",
+        "membrane-rim"
+      ],
+      "shapes": [
+        "fracture-fan",
+        "torn-sheet"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 45.73174689021093,
+      "aspectRatio": 1.3996755002704164
+    },
+    {
+      "id": "quiet-spur",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "granular-ridge"
+      ],
+      "shapes": [
+        "fallen-bundle",
+        "fracture-fan"
+      ],
+      "organization": "patches",
+      "solidCount": 6,
+      "meanHeight": 32.399960954512004,
+      "aspectRatio": 1.356049798014687
+    },
+    {
+      "id": "split-fall",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "compressed-wedge",
+        "fallen-bundle",
+        "fracture-fan"
+      ],
+      "organization": "clusters",
+      "solidCount": 6,
+      "meanHeight": 34.94795365896257,
+      "aspectRatio": 1.8859521453105896
+    },
+    {
+      "id": "three-shelves",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 52.01796821008984,
+      "aspectRatio": 1.7208016586040082
+    },
+    {
+      "id": "frayed-outwash",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "fallen-bundle"
+      ],
+      "organization": "bands",
+      "solidCount": 5,
+      "meanHeight": 41.98061217858458,
+      "aspectRatio": 1.7828022442215627
+    },
+    {
+      "id": "short-fibre-mat",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "compressed-wedge"
+      ],
+      "organization": "patches",
+      "solidCount": 1,
+      "meanHeight": 44,
+      "aspectRatio": 1.441176470588235
+    },
+    {
+      "id": "marrow-break",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "granular-ridge"
+      ],
+      "shapes": [
+        "porous-break"
+      ],
+      "organization": "patches",
+      "solidCount": 2,
+      "meanHeight": 51.593023255813954,
+      "aspectRatio": 1.433139534883721
+    },
+    {
+      "id": "felt-wedges",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "compressed-wedge"
+      ],
+      "organization": "clusters",
+      "solidCount": 3,
+      "meanHeight": 40.340314136125656,
+      "aspectRatio": 1.5615183246073299
+    },
+    {
+      "id": "pore-bank",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "granular-ridge"
+      ],
+      "shapes": [
+        "porous-break"
+      ],
+      "organization": "bands",
+      "solidCount": 1,
+      "meanHeight": 64,
+      "aspectRatio": 1.3529411764705883
+    },
+    {
+      "id": "staggered-cups",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "cellular-shell"
+      ],
+      "organization": "clusters",
+      "solidCount": 2,
+      "meanHeight": 53.809355000202956,
+      "aspectRatio": 1.3779750226636178
+    },
+    {
+      "id": "split-tows",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "fallen-bundle"
+      ],
+      "organization": "bands",
+      "solidCount": 4,
+      "meanHeight": 46.20624183257745,
+      "aspectRatio": 2.0946524201194046
+    },
+    {
+      "id": "curled-flats",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "torn-sheet"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 46.08238882248691,
+      "aspectRatio": 1.1793780653670198
+    },
+    {
+      "id": "pitch-forks",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "gel-flow"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 53.50820636892696,
+      "aspectRatio": 2.0802763791712984
+    },
+    {
+      "id": "grain-weld",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "folded-slab",
+        "granular-ridge"
+      ],
+      "shapes": [
+        "fallen-bundle",
+        "fracture-fan"
+      ],
+      "organization": "bands",
+      "solidCount": 3,
+      "meanHeight": 44.474022570839594,
+      "aspectRatio": 1.7217253065930611
+    },
+    {
+      "id": "silk-catch",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "fibre-knot",
+        "membrane-rim"
+      ],
+      "shapes": [
+        "fallen-bundle",
+        "torn-sheet"
+      ],
+      "organization": "clusters",
+      "solidCount": 3,
+      "meanHeight": 47.25358646777532,
+      "aspectRatio": 1.632169961696762
+    },
+    {
+      "id": "resin-sleeve",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "broken-shell",
+        "gel-flow"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 51.07976187117343,
+      "aspectRatio": 2.2044550404875434
+    },
+    {
+      "id": "shell-threads",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell",
+        "fibre-knot"
+      ],
+      "shapes": [
+        "fallen-bundle"
+      ],
+      "organization": "clusters",
+      "solidCount": 2,
+      "meanHeight": 51.16719550890896,
+      "aspectRatio": 2.1471198437881376
+    },
+    {
+      "id": "chalk-divide",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "granular-ridge"
+      ],
+      "shapes": [
+        "fallen-bundle",
+        "fracture-fan"
+      ],
+      "organization": "bands",
+      "solidCount": 4,
+      "meanHeight": 45.7554996675628,
+      "aspectRatio": 1.3132425635244125
+    },
+    {
+      "id": "red-vault-fragments",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "clusters",
+      "solidCount": 4,
+      "meanHeight": 51.71393905885244,
+      "aspectRatio": 2.3376643322275465
+    },
+    {
+      "id": "blue-fault",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "fracture-fan"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 52.387052341597794,
+      "aspectRatio": 1.8348382818079787
+    },
+    {
+      "id": "pale-pressure",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "clamp-bank",
+        "compressed-wedge",
+        "torn-sheet"
+      ],
+      "organization": "patches",
+      "solidCount": 5,
+      "meanHeight": 44.00730067419024,
+      "aspectRatio": 1.3005459475304118
+    },
+    {
+      "id": "notched-backwater",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "gel-flow"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 6,
+      "meanHeight": 40.39892909924027,
+      "aspectRatio": 2.0286365695528508
+    },
+    {
+      "id": "crossed-casings",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "clusters",
+      "solidCount": 3,
+      "meanHeight": 50.04855398185057,
+      "aspectRatio": 2.3026142820795523
+    },
+    {
+      "id": "fibre-stumpfield",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "fallen-bundle"
+      ],
+      "organization": "clusters",
+      "solidCount": 6,
+      "meanHeight": 47.276843228917436,
+      "aspectRatio": 1.08433025361652
+    },
+    {
+      "id": "sloughed-court",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "torn-sheet"
+      ],
+      "organization": "patches",
+      "solidCount": 7,
+      "meanHeight": 36.25193522651314,
+      "aspectRatio": 1.628345947344589
+    },
+    {
+      "id": "crushed-seam",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "compressed-wedge",
+        "fallen-bundle",
+        "fracture-fan"
+      ],
+      "organization": "bands",
+      "solidCount": 4,
+      "meanHeight": 36.510122230710465,
+      "aspectRatio": 1.3939839572192514
+    },
+    {
+      "id": "husk-reef",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 4,
+      "meanHeight": 45.69945065854789,
+      "aspectRatio": 1.9925210139651863
+    },
+    {
+      "id": "fibre-scree",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "fallen-bundle"
+      ],
+      "organization": "clusters",
+      "solidCount": 6,
+      "meanHeight": 44.139938877271994,
+      "aspectRatio": 1.779596268296606
+    },
+    {
+      "id": "gel-rafts",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "gel-flow"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 8,
+      "meanHeight": 35.75149105367793,
+      "aspectRatio": 1.7389348121795543
+    },
+    {
+      "id": "double-return",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab"
+      ],
+      "shapes": [
+        "compressed-wedge",
+        "fallen-bundle",
+        "fracture-fan"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 39.70961887477314,
+      "aspectRatio": 1.8428614640048397
+    },
+    {
+      "id": "offset-basins",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 2,
+      "meanHeight": 48.50655903128153,
+      "aspectRatio": 1.941473259334006
+    },
+    {
+      "id": "pinched-fan",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "granular-ridge",
+        "membrane-rim"
+      ],
+      "shapes": [
+        "fracture-fan",
+        "torn-sheet"
+      ],
+      "organization": "patches",
+      "solidCount": 4,
+      "meanHeight": 36.40919918140034,
+      "aspectRatio": 1.3991008823430737
+    },
+    {
+      "id": "spliced-reaches",
+      "primaryMaterial": "fibre-knot",
+      "materials": [
+        "fibre-knot"
+      ],
+      "shapes": [
+        "fallen-bundle"
+      ],
+      "organization": "bands",
+      "solidCount": 2,
+      "meanHeight": 41.43239227340268,
+      "aspectRatio": 1.5787518573551262
+    },
+    {
+      "id": "white-scarfield",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "granular-ridge"
+      ],
+      "shapes": [
+        "fallen-bundle"
+      ],
+      "organization": "bands",
+      "solidCount": 3,
+      "meanHeight": 50.52646370023419,
+      "aspectRatio": 1.2388758782201406
+    },
+    {
+      "id": "black-lacuna",
+      "primaryMaterial": "gel-flow",
+      "materials": [
+        "gel-flow"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 1,
+      "meanHeight": 52,
+      "aspectRatio": 1.625
+    },
+    {
+      "id": "ochre-folds",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "membrane-rim"
+      ],
+      "shapes": [
+        "pleated-tear"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 57.6694733837591,
+      "aspectRatio": 1.620750677893535
+    },
+    {
+      "id": "violet-marrows",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "granular-ridge"
+      ],
+      "shapes": [
+        "porous-break"
+      ],
+      "organization": "clusters",
+      "solidCount": 2,
+      "meanHeight": 50.017029328287606,
+      "aspectRatio": 1.771365499842321
+    },
+    {
+      "id": "fractured-estuary",
+      "primaryMaterial": "folded-slab",
+      "materials": [
+        "folded-slab",
+        "gel-flow"
+      ],
+      "shapes": [
+        "clamp-bank"
+      ],
+      "organization": "patches",
+      "solidCount": 2,
+      "meanHeight": 36.421265141318976,
+      "aspectRatio": 1.4670255720053835
+    },
+    {
+      "id": "woven-quarters",
+      "primaryMaterial": "membrane-rim",
+      "materials": [
+        "fibre-knot",
+        "membrane-rim"
+      ],
+      "shapes": [
+        "compressed-wedge",
+        "fallen-bundle"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 42.18487394957983,
+      "aspectRatio": 1.9617180205415499
+    },
+    {
+      "id": "shell-patchwork",
+      "primaryMaterial": "broken-shell",
+      "materials": [
+        "broken-shell",
+        "membrane-rim"
+      ],
+      "shapes": [
+        "clamp-bank",
+        "torn-sheet"
+      ],
+      "organization": "patches",
+      "solidCount": 3,
+      "meanHeight": 43.324296848525925,
+      "aspectRatio": 1.5909861064046087
+    },
+    {
+      "id": "last-shelf",
+      "primaryMaterial": "granular-ridge",
+      "materials": [
+        "folded-slab",
+        "granular-ridge"
+      ],
+      "shapes": [
+        "compressed-wedge",
+        "fracture-fan"
+      ],
+      "organization": "patches",
+      "solidCount": 2,
+      "meanHeight": 41.3,
+      "aspectRatio": 2.2557471264367814
+    }
+  ],
+  "neighbors": {
+    "crystal-fibre": [],
+    "cinder-ridge": [],
+    "ruptured-film": []
+  },
+  "uniform": {
+    "counts": {
+      "crystal-fibre": 10881,
+      "cinder-ridge": 10988,
+      "ruptured-film": 10899
+    },
+    "perGrade": [
+      {
+        "crystal-fibre": 3594,
+        "cinder-ridge": 3696,
+        "ruptured-film": 3633
+      },
+      {
+        "crystal-fibre": 3652,
+        "cinder-ridge": 3680,
+        "ruptured-film": 3591
+      },
+      {
+        "crystal-fibre": 3635,
+        "cinder-ridge": 3612,
+        "ruptured-film": 3675
+      }
+    ],
+    "repeats": 11000,
+    "near": 0,
+    "samples": 32768
+  },
+  "recent": {
+    "counts": {
+      "crystal-fibre": 10939,
+      "cinder-ridge": 10922,
+      "ruptured-film": 10907
+    },
+    "perGrade": [
+      {
+        "crystal-fibre": 3618,
+        "cinder-ridge": 3670,
+        "ruptured-film": 3635
+      },
+      {
+        "crystal-fibre": 3656,
+        "cinder-ridge": 3706,
+        "ruptured-film": 3561
+      },
+      {
+        "crystal-fibre": 3665,
+        "cinder-ridge": 3546,
+        "ruptured-film": 3711
+      }
+    ],
+    "repeats": 6230,
+    "near": 0,
+    "samples": 32768
+  },
+  "scope": "Seed sampling and policy invariants only; not actual journey, performance or visual acceptance."
+}

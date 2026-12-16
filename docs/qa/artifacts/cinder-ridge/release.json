@@ -1,0 +1,41 @@
+[
+  {
+    "world": "cinder-ridge",
+    "title": "余烬脊",
+    "grade": "medium",
+    "errors": [],
+    "assets": [
+      "/cinder/beasts.glb",
+      "/cinder/reader.glb",
+      "/cinder/stoker.glb",
+      "/crystal/arms.glb",
+      "/crystal/lantern.glb"
+    ]
+  },
+  {
+    "world": "cinder-ridge",
+    "title": "余烬脊",
+    "grade": "severe",
+    "errors": [],
+    "assets": [
+      "/cinder/beasts.glb",
+      "/cinder/reader.glb",
+      "/cinder/stoker.glb",
+      "/crystal/arms.glb",
+      "/crystal/lantern.glb"
+    ]
+  },
+  {
+    "world": "crystal-fibre",
+    "title": "晶化林床",
+    "grade": "low",
+    "errors": [],
+    "assets": [
+      "/crystal/arms.glb",
+      "/crystal/bearer.glb",
+      "/crystal/choir.glb",
+      "/crystal/lantern.glb",
+      "/crystal/remnants.glb"
+    ]
+  }
+]

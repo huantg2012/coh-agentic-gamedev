@@ -1,0 +1,30 @@
+{
+  "model": "kilns/Choir",
+  "alsoFor": [
+    "kilns/Choir/low",
+    "kilns/Choir/severe"
+  ],
+  "stage": "binding",
+  "title": "司风者 · 装备与瓷甲绑定",
+  "note": "不对称的风轮从肩背向外张开，缺口下垂着布条。面具中央的釉缝与风轮分开。 三个污染档共用一份成品，陈列室按当前档位显示。下方三组姿势按档位分别标出。",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "绑定成品 · 五段基础动作"
+    },
+    {
+      "file": "low.webp",
+      "name": "低污染 · 绑定测试"
+    },
+    {
+      "file": "medium.webp",
+      "name": "中污染 · 绑定测试"
+    },
+    {
+      "file": "severe.webp",
+      "name": "重污染 · 绑定测试"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.214Z"
+}

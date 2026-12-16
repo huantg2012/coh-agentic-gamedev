@@ -2,10 +2,10 @@
 status: ACTIVE / OPENING-HAVEN-HUMAN-APPROVED / PRODUCTION-INTEGRATED
 created-by: art agent
 created-date: 2026-07-22
-last-modified: 2026-12-13
+last-modified: 2026-12-16
 foundation-approved-date: 2026-07-24
 changed-this-slice: true
-note: 首页沿用原评审。净化点采用潮钟泵堂，整关视觉待人审。晶化林床的晶体嵌合与断纤晶结待人审。
+note: 首页沿用原评审。净化点采用潮钟泵堂，整关视觉待人审。晶化林床的晶体嵌合与断纤晶结、余烬脊的倒灰窑场、破膜盆地的悬潮船墓待人审。
 ---
 
 # 美术方向
@@ -13,6 +13,26 @@ note: 首页沿用原评审。净化点采用潮钟泵堂，整关视觉待人�
 <a id="current-art-design"></a>
 
 ## 当前美术设计
+
+### 2026-12-16 · 裂隙「悬潮船墓」待评审
+
+游戏里的地名是破膜盆地。这里的退潮发生在头顶。从[落点](art/workshop/soundings-review-01/low-entry.jpg)望过去，透光的薄膜兜着一艘舷窗还亮着的船。走到[另一端](art/workshop/soundings-architecture-01/severe-full-whaler.webp)，船板已经脱光，海面从肋架中间露了出来。风里只有一口钟在摆。两艘船的明暗和完整程度帮玩家辨认来路。
+
+把海绿留给悬海和湿滩的倒影，酒红留给撕裂的筋膜，米白留给盐壳。水没有从泄口里流尽，呈暗色直立在壳缘下面。侧光扫过时，硬壳表面能看见生长纹。玩家低头能看到[蚌心](art/workshop/soundings-surface-01/low-full-reach.webp)，抬眼能看到[返潮浮灯](art/workshop/soundings-surface-01/severe-full-exit.webp)。蚌心照亮内壳，浮灯把冷光投到湿滩上。
+
+[负蚌潜夫](art/workshop/soundings-districts-01/severe-full-keeper.webp)肩背沉重，旧潜水盔只留一只圆眼。[听潮妇](art/workshop/soundings-districts-01/severe-full-ENM_RWR_01.webp)把贝壳戴在耳边，半张脸隐在帘下。鳍鬣獭的脊背像一排湿透的鱼鳍，寄舟蟹背上伏着一艘破船。高处银鱼的反光一闪就过，低处赤鳞游群的暖色边界则始终可辨。
+
+[十张原画](../tools/basin/references.md) · [制作工具与源文件](../tools/basin/README.md) · [工坊与漫游](dev/model-showroom.md#裂隙--悬潮船墓) · [实机和短片](qa/ruptured-film.md)
+
+### 2026-12-15 · 裂隙「倒灰窑场」待评审
+
+游戏里的地名仍是余烬脊。这里曾经靠窑火谋生，如今一粒灰比一块砖更早失去重量。贴地看，铁砂和白灰各自成带。抬头看，缺地处的黑渣裹着灰粉升向半截倒悬的窑口。远处的瓶窑和索塔还直立着，吊斗沿索道穿过云隙。静止的窑身、横向飘的风幡和逆升的灰流让人分辨三种运动方向。[原画](art/workshop/kilns-concept-01/ridge.png) · [窑场远景](art/workshop/kilns-exterior-01/low-full-grove.webp) · [实机转身](qa/artifacts/cinder-ridge/release-view.jpg) · [动态巡览](qa/artifacts/cinder-ridge/kilns.mp4)
+
+斜光照出深褐色的砂砾和陶土断边，远处的灰蓝天光压住火色。翻找点是两种[凝灰瓷巢](art/workshop/kilns-surface-01/severe-full-fibres.webp)，裂口里透出冷釉光。守灯人伸手时瓷瓣松开，取尽后折倒，留下暗色残壳。撤离处的回风钟把同一抹冷光提到人眼以上，离得远也能与地上的碎瓷区分。
+
+[负窑人](art/workshop/kilns-districts-01/severe-full-keeper.webp)背着缠满铁箍的小窑，低垂的脸只剩一排火格。[司风者](art/workshop/kilns-districts-01/severe-full-ENM_RWR_01.webp)把一轮破叶片背在身后，白面朝前，眼缝细长。掘灰獾的鼻爪适合翻开硬壳，瓷腹蠹的八足从胀裂的腹甲下探出来。三档污染沿受力处增加瓷甲。六种附地或漂浮的群落在受压时失去亮度。
+
+[制作工具与源文件](../tools/cinder/README.md) · [工坊与整关漫游](dev/model-showroom.md#裂隙--倒灰窑场) · [实机与验证边界](qa/cinder-ridge.md)
 
 ### 2026-12-13 · 裂隙「失声潮林」待评审
 

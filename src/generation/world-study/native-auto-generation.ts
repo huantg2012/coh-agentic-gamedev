@@ -16,7 +16,7 @@ export function createNativeAutoCandidate(recipe:WorldProductionRecipeV3,input:N
   attempt:NativeSpatialAttemptTrace,checkpoint:()=>void):NativeSpatialGeometryCandidate {
   if(!validNativeAutoRuntimeInput(input,recipe.nativeDefinition,recipe.profile.id))throw new Error('Invalid frozen automatic construction input');
   checkpoint();attempt.layoutProposals++;
-  const sweeps=input.worldId==='crystal-fibre' && recipe.crystalView==='first-person-v2' ? 'per-primitive' : 'whole';
+  const sweeps=recipe.crystalView && recipe.crystalView!=='first-person-v1' ? 'per-primitive' : 'whole';
   const plan=createNativeAutoPlan(recipe.nativeDefinition,input,checkpoint,sweeps),p=input.policy,spatial=input.nativeSpatial;
   const layout=constructNativeSpatialReference({...recipe,requestedSeed:input.geometrySeed,nativeSpatial:spatial,
     package:{...recipe.package,algorithmRevision:12}},plan.reference,undefined,

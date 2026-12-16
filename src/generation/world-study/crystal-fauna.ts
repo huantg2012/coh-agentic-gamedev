@@ -1,10 +1,19 @@
 import type { GeneratedRiftLayout } from '@/generation/types';
+import type { BASIN_FAUNA } from '@/generated/basin-fauna';
+import type { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
 import { mix32 } from '@/generation/seed-fork';
 
-export type Species = (typeof CRYSTAL_FAUNA)[number];
+// IDs are motion/footprint slots. The saved world supplies the actual
+// organism, contact effect and material without altering existing recipes.
+export type Species =
+  | (typeof CRYSTAL_FAUNA)[number]
+  | (typeof CINDER_FAUNA)[number]
+  | (typeof BASIN_FAUNA)[number];
+export const basinSpecies = (row: Species) => 'origin' in row && row.origin === 'ruptured-film';
+export const kilnSpecies = (row: Species) => 'origin' in row && row.origin === 'cinder-ridge';
 export type CrystalPopulation = Readonly<Record<string, Species>>;
-export function validFamily(value: unknown): value is readonly Species[] {
+export function validFamily(value: unknown, world = 'crystal-fibre'): value is readonly Species[] {
   if (!Array.isArray(value) || value.length !== CRYSTAL_FAUNA.length) return false;
   // The recipe freezes balance; only the supported rigs and simulation
   // profiles have to match today's build.
@@ -12,6 +21,7 @@ export function validFamily(value: unknown): value is readonly Species[] {
     const base = CRYSTAL_FAUNA[i]!;
     return (
       row?.id === base.id &&
+      (world === 'cinder-ridge' || world === 'ruptured-film' ? row.origin === world : !('origin' in row)) &&
       row.kind === base.kind &&
       row.substrate === base.substrate &&
       typeof row.name === 'string' &&
@@ -44,7 +54,8 @@ export function populateCrystal(layout: GeneratedRiftLayout, family: readonly Sp
   }
   let beasts = 0;
   const enemySpawns = layout.enemySpawns.map((e, i) => {
-    const row = e.type === 'rewriter' ? pick('human', 1) : i === 1 ? pick('human', 0) : pick('animal', beasts++);
+    const row =
+      e.type === 'rewriter' ? pick('human', 1) : i === 1 ? pick('human', 0) : pick('animal', beasts++);
     population[e.id] = row;
     return { ...e, form: { ...e.form!, substrate: row.substrate } };
   });

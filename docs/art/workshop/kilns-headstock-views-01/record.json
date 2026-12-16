@@ -1,0 +1,14 @@
+{
+  "model": "kilns/headstock",
+  "stage": "views",
+  "title": "索道 · 索塔 · 三视图",
+  "note": "两侧斜撑收拢到高处的轮架。吊索跨过窑场，支脚留在边界外。 按正、侧、背三面核对外轮廓。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "索道 · 索塔 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.399Z"
+}

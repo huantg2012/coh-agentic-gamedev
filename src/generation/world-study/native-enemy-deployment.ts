@@ -25,11 +25,11 @@ function validForm(value:unknown,role:'infiltrator'|'rewriter'|'paint',paintCove
     &&lexemes.rhythm===(paint?'rhythm_cluster':'rhythm_open')
     &&lexemes.contact===(paint?'contact_step_chaos':'contact_melee_three');
 }
-/** Version 1 deliberately admits only the two reviewed world/form contracts. */
+/** Version 1 deliberately admits only worlds using the shared first-person roles or legacy pilot. */
 export function validNativeEnemyDeployment(value:unknown,worldId:string,grade:PollutionGrade,paintCoverage:string):value is NativeEnemyDeployment {
   if(!value||typeof value!=='object'||Array.isArray(value)||!keys(value,['version','worldId','grade','sourceHash','infiltrator','rewriter','paint']))return false;
   const input=value as NativeEnemyDeployment;
-  return ['crystal-fibre','ruptured-film'].includes(worldId)&&input.version===1&&input.worldId===worldId&&input.grade===grade
+  return ['crystal-fibre','ruptured-film','cinder-ridge'].includes(worldId)&&input.version===1&&input.worldId===worldId&&input.grade===grade
     &&/^[0-9a-f]{64}$/.test(input.sourceHash)&&['infiltrate','rewrite','overwrite'].includes(paintCoverage)
     &&validForm(input.infiltrator,'infiltrator',paintCoverage)&&validForm(input.rewriter,'rewriter',paintCoverage)&&validForm(input.paint,'paint',paintCoverage);
 }

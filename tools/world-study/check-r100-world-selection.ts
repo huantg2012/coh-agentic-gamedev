@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { R100_NATIVE_WORLDS, R100_NATIVE_CATALOG_SOURCE_HASH } from '../../src/generated/r100-native-worlds';
 import { R100_WORLD_SELECTION_POLICY as policy, R100_SELECTION_SOURCE_HASH } from '../../src/generated/r100-world-selection';
-import { describeR100World, r100WorldNeighborDistance, r100WorldSelectionWeights, selectR100WorldId } from '../../src/generation/world-study/r100-world-selection';
+import { isR100DepartureWorld, describeR100World, r100WorldNeighborDistance, r100WorldSelectionWeights, selectR100WorldId } from '../../src/generation/world-study/r100-world-selection';
 import { appendRiftWorldVisit, emptyRiftWorldHistory, type RiftWorldHistory } from '../../src/types/rift-world-history';
 import { mix32 } from '../../src/generation/seed-fork';
 
-const catalog = R100_NATIVE_WORLDS, enabled = catalog.filter(row => row.enabled && (!policy.departureWorld || row.id === policy.departureWorld));
+const catalog = R100_NATIVE_WORLDS, enabled = catalog.filter(isR100DepartureWorld);
 assert(enabled.length > 0, 'At least one admitted native world must remain selectable');
 assert.equal(new Set(catalog.map(row => row.id)).size, catalog.length, 'Native world identities must be unique');
 assert(catalog.every(row => /^[a-z][a-z0-9-]+$/.test(row.id) && ['low', 'medium', 'severe'].every(grade => row.definitions.some(definition => definition.grade === grade))), 'Every catalog entry retains a legal identity and all pollution grades');
@@ -43,9 +43,17 @@ assert.throws(() => selectR100WorldId(1, undefined, [...catalog, enabled[0]!]), 
 const samples = 32_768;
 function sample(useHistory: boolean) {
   let history = emptyRiftWorldHistory(), repeats = 0, near = 0, previous: string | undefined;
+  let expectedRepeats = 0;
   const counts = Object.fromEntries(enabled.map(row => [row.id, 0]));
   const perGrade = ['low', 'medium', 'severe'].map(() => ({ ...counts }));
   for (let index = 0; index < samples; index++) {
+    if (previous && enabled.length === 2) {
+      // In a pair, even the alternative is usually still in recent history.
+      // Compare the observed repeat count to the conditional probabilities.
+      const weights = r100WorldSelectionWeights(useHistory ? history : undefined);
+      expectedRepeats += weights.find(w => w.worldId === previous)!.weight /
+        (weights[0]!.weight + weights[1]!.weight);
+    }
     const id = selectR100WorldId(mix32(index, 'i09-sampling-evidence'), useHistory ? history : undefined);
     counts[id]!++; perGrade[index % 3]![id]!++;
     if (id === previous) repeats++;
@@ -53,6 +61,7 @@ function sample(useHistory: boolean) {
     if (useHistory) history = appendRiftWorldVisit(history, { worldId: id, grade: (['low', 'medium', 'severe'] as const)[index % 3]! });
     previous = id;
   }
+  if (enabled.length === 2) assert(Math.abs(repeats - expectedRepeats) < 3.5 * Math.sqrt(samples));
   return { counts, perGrade, repeats, near, samples };
 }
 const uniform = sample(false), recent = sample(true), expected = samples / enabled.length;
@@ -61,6 +70,8 @@ for (const counts of recent.perGrade) assert(Object.values(counts).every(count =
 if (enabled.length === 1) {
   assert.equal(recent.repeats, samples - 1, 'Recent history cannot reopen excluded worlds');
   assert.equal(uniform.repeats, samples - 1);
+} else if (enabled.length === 2) {
+  assert(recent.repeats < uniform.repeats * .85, 'history should still reduce consecutive visits in a pair');
 } else assert(recent.repeats < uniform.repeats * .65, 'history should materially reduce immediate repeats');
 if (uniform.near > 100) assert(recent.near < uniform.near * .9, 'history should reduce near repeats');
 const report = { policy, catalogSourceHash: R100_NATIVE_CATALOG_SOURCE_HASH, policySourceHash: R100_SELECTION_SOURCE_HASH, worldIds: enabled.map(row => row.id).sort(),

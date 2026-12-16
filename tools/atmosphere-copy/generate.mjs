@@ -8,7 +8,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 export const PRODUCTION_ATMOSPHERE_POOLS=Object.freeze([
   'haven.rest','haven.core','haven.storage','haven.purifier','haven.defense','haven.growth','haven.rift','haven.arrival','haven.return','haven.return-lost',
   'rift.entry.generic','rift.quiet.generic','chaos.1','chaos.2','chaos.3','result.return','result.empty','result.death','result.abandon','impact.held','impact.damaged','impact.broken',
-  ...['ash-strata','crystal-fibre','ivory-basin','carmine-lacquer','cobalt-gold'].flatMap(world=>[`rift.entry.${world}`,`rift.quiet.${world}`]),
+  ...['ash-strata','crystal-fibre','cinder-ridge','ruptured-film','ivory-basin','carmine-lacquer','cobalt-gold'].flatMap(world=>[`rift.entry.${world}`,`rift.quiet.${world}`]),
 ]);
 const preparationGrades=['low','medium','severe'];
 const preparationContexts=['baseline','new_weapon','ready_item','body_growth','return_gain','return_loss','loss_new_weapon','worn_weapon'];

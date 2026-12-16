@@ -1,0 +1,45 @@
+{
+  "model": "soundings/Hound",
+  "alsoFor": [
+    "soundings/Hound/low",
+    "soundings/Hound/severe",
+    "soundings/Loom",
+    "soundings/Loom/low",
+    "soundings/Loom/severe"
+  ],
+  "stage": "rig",
+  "title": "鳍鬣獭与寄舟蟹 · 活动关节",
+  "note": "两只动物共用一个模型文件。鳍鬣獭有四足和两段尾，寄舟蟹的钳和步足能独立运动。动作由游戏按步频和攻击状态驱动。",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "游戏模型 · 两只动物与三档甲壳"
+    },
+    {
+      "file": "hound-low.webp",
+      "name": "鳍鬣獭 · 低污染"
+    },
+    {
+      "file": "hound-medium.webp",
+      "name": "鳍鬣獭 · 中污染"
+    },
+    {
+      "file": "hound-severe.webp",
+      "name": "鳍鬣獭 · 重污染"
+    },
+    {
+      "file": "loom-low.webp",
+      "name": "寄舟蟹 · 低污染"
+    },
+    {
+      "file": "loom-medium.webp",
+      "name": "寄舟蟹 · 中污染"
+    },
+    {
+      "file": "loom-severe.webp",
+      "name": "寄舟蟹 · 重污染"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:23.940Z"
+}

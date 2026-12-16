@@ -1,0 +1,46 @@
+{
+  "model": "kilns",
+  "stage": "blockout",
+  "title": "在岩体与倒窑之间试走",
+  "note": "灰模保留地面、岩层与空洞的实机边界。整关漫游支持第一人称步行。下方三份模型可分别旋转查看。",
+  "files": [
+    {
+      "file": "low-mass-walk.webp",
+      "name": "低污染 · 步行"
+    },
+    {
+      "file": "low-mass-plan.webp",
+      "name": "低污染 · 鸟瞰"
+    },
+    {
+      "file": "medium-mass-walk.webp",
+      "name": "中污染 · 步行"
+    },
+    {
+      "file": "medium-mass-plan.webp",
+      "name": "中污染 · 鸟瞰"
+    },
+    {
+      "file": "severe-mass-walk.webp",
+      "name": "重污染 · 步行"
+    },
+    {
+      "file": "severe-mass-plan.webp",
+      "name": "重污染 · 鸟瞰"
+    },
+    {
+      "file": "low.glb",
+      "name": "低污染 · 灰模"
+    },
+    {
+      "file": "medium.glb",
+      "name": "中污染 · 灰模"
+    },
+    {
+      "file": "severe.glb",
+      "name": "重污染 · 灰模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:49:33.524Z"
+}

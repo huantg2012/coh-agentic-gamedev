@@ -8,7 +8,7 @@
 
 打开建模工坊，在「动作制作」选择「当前模型」，从下方片段列表挑选动作。点暂停后可以逐帧前进、后退或拖动时间条。复制链接会保留片段，暂停时还会保留时间。带历史版本号的归档链接仍打开对应文件。
 
-第一人称双臂按[晶化林床的默认攻速](../specs/system-combat.md#攻速倍率)播放。用 1 倍播放观察出手节奏，放慢播放可以查看接触和回稳。工坊的播放速度不会改变角色属性。
+第一人称双臂按[三个第一人称裂隙的默认攻速](../specs/system-combat.md#攻速倍率)播放。用 1 倍播放观察出手节奏，放慢播放可以查看接触和回稳。工坊的播放速度不会改变角色属性。
 
 - 在第一人称双臂的[正手斜落](../../model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=3)、[反手回扫](../../model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=4)、[纵向重落](../../model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=5)和[横向挥扫](../../model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=13)之间切换。对照[四次命中](../../model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=14)和[全部空挥](../../model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=15)，可以看出持物碰到目标后如何停住和回弹。用 0.25 倍速播放[横扫双目标](../../model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=16)可观察两次停顿。工坊只显示动作，接触时刻由预设目标方位计算。
 - [守灯人全身演练](../../model-showroom.html?study=workshop&model=keeper&stage=animation&view=live&clip=9)可对照[双臂反手回扫](../../model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=4)和[空手撑扶](../../model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=12)。工坊与正式游戏共用守灯人 V3 的全身骨骼控制。工坊可单独观察发力和重心。正式裂隙里，第一人称双臂按玩家输入连击，日光下的全身投影跟随真实握点、受击和倒地过程。泵堂内不开放战斗。
@@ -19,6 +19,20 @@
 制作人可以在 COH 项目里说“陈列室”“查看模型”或“查看模型 织晶蛛”。本机的 Codex 口令由个人技能 `coh-showroom` 处理。其他机器可以在项目根目录执行 `npm run showroom`、`npm run 陈列室` 或 `npm run 查看模型 -- 织晶蛛`。启动器会优先复用已运行的本地服务，直接打开 `model-showroom.html`。页面独立运行，不访问游戏存档。
 
 ## 整关建模
+
+### 裂隙 · 悬潮船墓
+
+[整关工坊](../../model-showroom.html?study=workshop&model=soundings&stage=concept)收录破膜盆地的十个制作阶段。检索「破膜盆地」可查看整关、11 件场景与交互物件、10 种生物各三档，共 42 项。选[负蚌潜夫](../../model-showroom.html?study=workshop&model=soundings%2FBearer&stage=views)可比较三视原画和实物转面。切到[扇壳藏薪蚌](../../model-showroom.html?study=workshop&model=soundings%2Ffan&stage=animation&view=live)可以播放开壳与取空的动作。
+
+[整关漫游](../../model-showroom.html?study=soundings&grade=severe&view=grove)在独立页面使用正式生成器，请求种子 156。机位包括[悬船](../../model-showroom.html?study=soundings&grade=low&view=packet)、[覆舟](../../model-showroom.html?study=soundings&grade=severe&view=whaler)与[返潮浮灯](../../model-showroom.html?study=soundings&grade=severe&view=exit)。切换到步行即可沿实际通行边界移动。漫游不创建存档。翻找和战斗的现场记录见[实机验收](../qa/ruptured-film.md)。
+
+### 裂隙 · 倒灰窑场
+
+[整关工坊](../../model-showroom.html?study=workshop&model=kilns&stage=concept)记录余烬脊从原画到[实机验收](../../model-showroom.html?study=workshop&model=kilns&stage=review)的十个阶段。第三步可旋转三档灰模，第六步列出重污染样本里的十种生物，第九步可逐帧比较灰流、风幡、吊斗和回风钟。
+
+[整关漫游](../../model-showroom.html?study=kilns&grade=severe&view=grove)使用正式生成器和种子 92。可以在低、中、重污染间切换，单看行走灰模、窑场结构、天幕与远景。选步行后用 WASD 移动，按住右键或用方向键转向。漫游不启动战斗、翻找或存档。游戏内的出发与实走见[专项记录](../qa/cinder-ridge.md)。
+
+工坊为余烬脊归档了 45 个条目，包括整关、14 件场景与交互物件、10 种生物各三档。输入「余烬脊」也能找到原始模型文件。共用的原画、骨架和成品也会在对应阶段显示。可对照[重污染负窑人](../../model-showroom.html?study=workshop&model=kilns%2FBearer%2Fsevere&stage=binding)、[低污染司风者](../../model-showroom.html?study=workshop&model=kilns%2FChoir%2Flow&stage=binding)，也可以拖动[瓷巢翻找](../../model-showroom.html?study=workshop&model=kilns%2Fnest&stage=animation)的时间轴。
 
 ### 裂隙 · 失声潮林
 

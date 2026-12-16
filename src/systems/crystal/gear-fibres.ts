@@ -926,6 +926,12 @@ export function strandedItem(skin: T.Material, mineral: T.Material) {
     }
   }
   sap.mount(root, amberSkin());
+  return displayDrop(root, splinter, flake, fibreYaw);
+}
+
+/** Both surfaces reveal the same real pickup at exactly the same offsets.
+ * A local cradle and fallback shapes are supplied by each environment. */
+export function displayDrop(root: T.Group, splinter: T.Group, flake: T.Group, yaw: number) {
   const reveal = apparition(root, true);
   const holder = new T.Group();
   root.add(holder);
@@ -956,7 +962,7 @@ export function strandedItem(skin: T.Material, mineral: T.Material) {
       const a = offset * 2.4;
       const r = offset ? Math.min(8, 5 + offset) : 0;
       root.position.set(item.position.x + Math.sin(a) * r, 0, item.position.y + Math.cos(a) * r);
-      root.rotation.y = fibreYaw + a;
+      root.rotation.y = yaw + a;
       if (item.visibility > 0) void slot.set(item.modelId);
       splinter.visible = !show && item.kind === 'weapon';
       flake.visible = !show && item.kind !== 'weapon';

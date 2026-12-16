@@ -1,0 +1,14 @@
+{
+  "model": "kilns/headstock",
+  "stage": "surface",
+  "title": "索道 · 索塔 · 材质与纹理",
+  "note": "两侧斜撑收拢到高处的轮架。吊索跨过窑场，支脚留在边界外。 从两个角度比较受光、粗糙度与磨损。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "索道 · 索塔 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.401Z"
+}

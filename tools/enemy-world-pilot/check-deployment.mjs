@@ -32,8 +32,8 @@ try{
     const r12=createR100NativeSpatialDevelopmentRecipe(world,Number(seedText),grade);assert.equal(r12.enemyDeployment,undefined);assert(validR100ProductionRecipe(r12));
     if((!worldOnly||worldOnly===world)&&(!gradeOnly||gradeOnly===grade))recipes.push(recipe);
   }
-  for(const world of R100_NATIVE_WORLDS)if(!['crystal-fibre','ruptured-film'].includes(world.id))assert.equal(createR100ProductionRecipe(world.id,42,'medium').enemyDeployment,undefined);
-  assert(recipes.length);report.checks.push('6 frozen legal form contracts; changed/missing data rejected; r12 and other 106 worlds have no deployment override');
+  for(const world of R100_NATIVE_WORLDS)if(!['crystal-fibre','ruptured-film','cinder-ridge'].includes(world.id))assert.equal(createR100ProductionRecipe(world.id,42,'medium').enemyDeployment,undefined);
+  assert(recipes.length);report.checks.push('6 frozen legal form contracts; changed/missing data rejected; r12 and other 105 worlds have no deployment override');
   // Only this isolated process loses today's deployment catalog. Saved contracts
   // must still validate and reconstruct; no generated file is edited.
   NATIVE_ENEMY_DEPLOYMENTS.splice(0);

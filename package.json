@@ -133,6 +133,8 @@
     "prebuild": "node tools/enemy-world-pilot/codegen.mjs --check",
     "generate:enemy-materials": "node tools/enemy-world-pilot/codegen.mjs",
     "check:crystal-swings": "node --import tsx tools/crystal/bake-swings.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/crystal/check-swings.mjs",
+    "check:basin": "node tools/basin/codegen.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/basin/check.ts && tsx --tsconfig tools/contam-preview/tsconfig.json tools/crystal/check-feet.mjs --basin",
+    "check:cinder": "node tools/cinder/codegen.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/cinder/check.ts && node --import tsx tools/crystal/check-feet.mjs --kilns",
     "check:crystal": "node tools/crystal/codegen.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/crystal/check.ts",
     "check:enemy-world": "node tools/enemy-world-pilot/codegen.mjs --check && TSX_TSCONFIG_PATH=tools/contam-preview/tsconfig.json node --import tsx tools/enemy-world-pilot/check-catalog.ts && TSX_TSCONFIG_PATH=tools/contam-preview/tsconfig.json node --import tsx tools/enemy-world-pilot/check-runtime.ts",
     "check:enemy-air": "TSX_TSCONFIG_PATH=tools/contam-preview/tsconfig.json node --import tsx tools/enemy-world-pilot/check-air-readability.ts",

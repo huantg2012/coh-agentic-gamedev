@@ -1,0 +1,220 @@
+/* Animate both readouts from one value, even when several model reads finish together. */
+@property --passage {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+.rift-loading {
+  transition: --passage 0.2s ease-out;
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  overflow: hidden;
+  isolation: isolate;
+  background: #070f12;
+  color: #e3e7de;
+  user-select: none;
+  cursor: wait;
+  touch-action: none;
+  font-family: 'Songti SC', 'Noto Serif CJK SC', SimSun, serif;
+  --glass: #abcac6;
+  --margin: 7vw;
+  --baseline: 10vh;
+  text-shadow: 0 2px 12px #000;
+}
+.rift-loading[data-world='crystal-fibre'] {
+  --view: url('/art/rift-loading/ford.webp');
+}
+.rift-loading[data-world='ruptured-film'] {
+  --view: url('/art/rift-loading/basin.webp');
+}
+.rift-loading[data-world='cinder-ridge'] {
+  --view: url('/art/rift-loading/ridge.webp');
+  --glass: #d6b9a8;
+}
+.crossing-landscape,
+.rift-loading::before,
+.rift-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.crossing-landscape {
+  background: var(--view) center center/cover;
+  animation: crossing-drift 24s ease-out both;
+}
+.rift-loading::before {
+  z-index: -2;
+  background: radial-gradient(ellipse, #203136, transparent 70%);
+}
+.rift-loading::after {
+  background:
+    linear-gradient(0deg, #04090bf7, rgba(4, 10, 13, 0.78) 13%, transparent 44%),
+    radial-gradient(ellipse at 50% 40%, transparent 42%, #02070992 100%);
+}
+.crossing-caption,
+.crossing-meter {
+  position: absolute;
+  bottom: var(--baseline);
+}
+.crossing-caption {
+  left: var(--margin);
+}
+.crossing-caption div {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  color: var(--glass);
+  font-size: clamp(14px, 1.12vw, 22px);
+  letter-spacing: 0.32em;
+}
+.crossing-caption i {
+  width: 3.5em;
+  height: 1px;
+  background: currentColor;
+  position: relative;
+}
+.crossing-caption i:after,
+.crossing-track i:after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  transform: translate(50%, -50%) rotate(45deg);
+  background: currentColor;
+}
+.crossing-caption h1 {
+  margin: 0.28em 0 0 -0.04em;
+  font:
+    600 clamp(46px, 4.5vw, 94px) / 1.12 'Songti SC',
+    'Noto Serif CJK SC',
+    SimSun,
+    serif;
+  letter-spacing: 0.18em;
+}
+.crossing-meter {
+  right: var(--margin);
+  width: clamp(340px, 34vw, 740px);
+  color: var(--glass);
+}
+.crossing-meter svg {
+  display: block;
+  width: clamp(68px, 6.6vw, 140px);
+  margin: 0 0 1.4em auto;
+  filter: drop-shadow(0 2px 6px #020707);
+}
+.crossing-dial {
+  animation: crossing-turn 18s linear infinite;
+}
+.crossing-flame {
+  fill: #f0d4b9;
+  filter: drop-shadow(0 0 4px #e69e70);
+  animation: crossing-pulse 1.2s ease-in-out alternate infinite;
+}
+.crossing-track {
+  height: 1px;
+  background: #d1e1da54;
+  position: relative;
+}
+.crossing-track:before {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+  background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 10%);
+  opacity: 0.4;
+  border-right: 1px solid;
+}
+.crossing-track i {
+  width: calc(var(--passage) * 1%);
+  position: relative;
+  display: block;
+  background: linear-gradient(90deg, currentColor, #edf4e8);
+  height: 2px;
+}
+.crossing-track i:after {
+  width: 7px;
+  height: 7px;
+  color: #eef7ee;
+  box-shadow: 0 0 10px var(--glass);
+  outline: 1px solid var(--glass);
+  outline-offset: 3px;
+}
+.crossing-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 1em;
+  font:
+    500 clamp(16px, 1.25vw, 26px) / 1.3 'PingFang SC',
+    'Microsoft Yahei',
+    sans-serif;
+  letter-spacing: 0.16em;
+  color: #d9dfd9;
+}
+.crossing-readout b {
+  font:
+    normal 1.25em Georgia,
+    serif;
+  letter-spacing: 0.05em;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--glass);
+}
+.crossing-readout b::after {
+  counter-reset: passage var(--passage);
+  content: counter(passage) '%';
+}
+.rift-loading.arrived {
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.34s 0.12s,
+    --passage 0.1s ease-out;
+}
+@keyframes crossing-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes crossing-pulse {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes crossing-drift {
+  to {
+    transform: scale(1.07);
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-width: 760px) {
+  .rift-loading {
+    --baseline: 7vh;
+  }
+  .crossing-caption {
+    bottom: calc(var(--baseline) + 90px);
+  }
+  .crossing-meter {
+    width: 86vw;
+  }
+  .crossing-meter svg {
+    position: absolute;
+    right: 0;
+    bottom: 90px;
+    width: 60px;
+  }
+  .crossing-caption h1 {
+    font-size: min(9vw, 54px);
+  }
+  .rift-loading::after {
+    background: linear-gradient(0deg, #04090b 0%, #04090bc9 26%, transparent 70%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rift-loading,
+  .rift-loading * {
+    animation: none;
+    transition: none;
+  }
+}

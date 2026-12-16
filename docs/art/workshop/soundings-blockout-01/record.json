@@ -1,0 +1,46 @@
+{
+  "model": "soundings",
+  "stage": "blockout",
+  "title": "悬潮船墓 · 可行走灰模",
+  "note": "从上方确认各处泄口的尺度，再回到玩家眼高检查绕行空间。每档都附带独立的灰模，可在工坊里转动查看。",
+  "files": [
+    {
+      "file": "low-mass-plan.webp",
+      "name": "低污染 · 俯视灰模"
+    },
+    {
+      "file": "low-mass-walk.webp",
+      "name": "低污染 · 眼高灰模"
+    },
+    {
+      "file": "medium-mass-plan.webp",
+      "name": "中污染 · 俯视灰模"
+    },
+    {
+      "file": "medium-mass-walk.webp",
+      "name": "中污染 · 眼高灰模"
+    },
+    {
+      "file": "severe-mass-plan.webp",
+      "name": "重污染 · 俯视灰模"
+    },
+    {
+      "file": "severe-mass-walk.webp",
+      "name": "重污染 · 眼高灰模"
+    },
+    {
+      "file": "low.glb",
+      "name": "低污染 · 通行灰模"
+    },
+    {
+      "file": "medium.glb",
+      "name": "中污染 · 通行灰模"
+    },
+    {
+      "file": "severe.glb",
+      "name": "重污染 · 通行灰模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:59:55.902Z"
+}

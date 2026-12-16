@@ -1,0 +1,42 @@
+{
+  "model": "soundings",
+  "stage": "architecture",
+  "title": "悬潮船墓 · 船体与悬索",
+  "note": "从尚有灯光的悬船出发，穿过两片相连的膜翼，走向只剩下龙骨和悬钟的覆舟。两艘船的轮廓给玩家指示来路和去路。",
+  "files": [
+    {
+      "file": "low-full-grove.webp",
+      "name": "低污染 · 悬潮船墓 · 7.25 秒"
+    },
+    {
+      "file": "low-full-packet.webp",
+      "name": "低污染 · 悬船"
+    },
+    {
+      "file": "low-full-rigging.webp",
+      "name": "低污染 · 桅顶与悬索"
+    },
+    {
+      "file": "low-full-canopy.webp",
+      "name": "低污染 · 膜翼 · 7.25 秒"
+    },
+    {
+      "file": "severe-full-whaler.webp",
+      "name": "重污染 · 覆舟"
+    },
+    {
+      "file": "severe-full-bell.webp",
+      "name": "重污染 · 悬钟"
+    },
+    {
+      "file": "low-shell-grove.webp",
+      "name": "低污染 · 悬索结构 · 7.25 秒"
+    },
+    {
+      "file": "severe-shell-hollow.webp",
+      "name": "重污染 · 泄口结构 · 7.25 秒"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:59:55.919Z"
+}

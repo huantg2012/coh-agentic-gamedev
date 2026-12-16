@@ -2,8 +2,8 @@
 status: ACTIVE
 created-by: design agent
 created-date: 2026-07-26
-last-modified-by: Codex（守灯人与晶化林床动作）
-last-modified-date: 2026-12-14
+last-modified-by: Codex（破膜盆地第一人称）
+last-modified-date: 2026-12-16
 interface-changed: true
 slice: 8
 interfaces-with:
@@ -31,6 +31,14 @@ exposes:
 ---
 
 # 系统设计：敌人 AI（五态 FSM · 两种感知剖面）
+
+## 破膜盆地第一人称（2026-12-16）
+
+生成器先从破膜盆地的部署表读取本档人形、动物与群落的数量，再从 `data/basin-fauna.csv` 指定物种。负蚌潜夫占人形渗透者席位，听潮妇占改写者席位。鳍鬣獭和寄舟蟹分别使用哺乳类和昆虫基体。四者的待机、移步、蓄势、出手与恢复跟随原有敌人状态。银鱼位于悬海中，只参与远景绘制。
+
+## 余烬脊第一人称（2026-12-15）
+
+生成器按 `data/cinder-fauna.csv` 把物种分配给已获准的席位。负窑人和司风者分别占人形渗透者和改写者席位。掘灰獾与瓷腹蠹使用哺乳类和昆虫基体，沿用下述相同基体的移动、感知和出手规则。不同污染档改变形体附着物与物种组合。人形动作和兽形步态跟随现场状态。
 
 ## 晶化林床第一人称（2026-12-12）
 

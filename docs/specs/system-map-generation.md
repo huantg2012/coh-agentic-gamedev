@@ -2,8 +2,8 @@
 status: ACTIVE
 created-by: design agent
 created-when: 2026-08-16
-last-modified-by: Codex（晶化林床第一人称）
-last-modified-date: 2026-12-12
+last-modified-by: Codex（破膜盆地第一人称）
+last-modified-date: 2026-12-16
 note: Slice 6 COMPLETE。换路硬保证（规则 21）。裂隙用锚+种子+邻域抖动生成并烤图。天空+尘点低分辨率叠层循环。画廊是样例不是成品图库。练习场可锁 generateRiftLayout 的可选参数。**DEC-104 / I8-R：** 地面不再以崩坏簇为生产主签名；看得见的漆是有主占漆。整团胀缩技术保留，应用改为占漆宿主。迷雾下亮度人终审 PASS（2026-08-28）。污染句法钉层已交（DEC-076 / DEC-077）；巡逻过渡期仍是 3–4 + 恰好 1 个改写体。I3-A：EnemySpawnData 带 form；布局交出一份 contaminationDraw。DEC-088 / DEC-089 / DEC-090 / DEC-093 / DEC-094：第二层量化仍走色温分组；碎片身份不靠底色色温；质量语法 / 渍色 / 划痕先等价再拆档；旧图书馆已启用（生产路径）；居民区公寓本迭代不启用（簇是参数点，不再当未实现生成器）。
 interface-changed: true
 slice: 6
@@ -15,7 +15,7 @@ interfaces-with:
   - system-contamination-lexicon   # 交出墙缘折线 / 占漆地板格（贪婪薪柴路径） / 走廊包围盒 + 一份 contaminationDraw；菌落与场不得加墙
   - system-growth-tide             # 输出污染物节点；工具 abyss 不得再直读固定图薪柴坐标
 exposes:
-  - WorldProductionRecipeV3.crystalView（新出发 first-person-v2，旧局保留 first-person-v1，可选，参与包校验）
+  - WorldProductionRecipeV3.crystalView（晶化林床 first-person-v2，余烬脊 first-person-v3，破膜盆地 first-person-v4，旧局可保留 first-person-v1，可选，参与包校验）
   - R100SearchSitePlacement（修订10注册世界：冻结来源/位置/视觉seed，不含隐藏奖励；native.searchSites与layout节点一一对应）
   - generateRectilinearFragment(request) → RectilinearFragmentResult（共享作者编译器；修订8余烬脊生成/恢复消费）
   - fragmentContoursToWorld(result)（同一作者结果到世界坐标的转换；经空间策略派生正式地形）
@@ -36,11 +36,27 @@ exposes:
 
 # 系统设计：裂隙地图生成
 
-2026-12-12 正式新出发只进入第一人称晶化林床。低、中、重污染共用这个入口，地图种子仍随机生成。余烬脊、破膜盆地及旧版晶化林床已有的有效行程可以继续。正式选关从 data/rift-world-selection.csv 读取 departure_world，仅在 enabled 目录内选择指定世界。历史权重不能引入其他世界。若指定项不可用，拒绝出发。字段留空时才恢复多世界选择。
+从 2026-12-16 起，三个污染档的新出发均在第一人称晶化林床、余烬脊和破膜盆地间抽选。地图种子随机生成。生成脚本将 `data/rift-world-selection.csv` 中的 `departure_world` 按 `|` 拆成名单，拒绝重复、未知或未启用的世界。空字段允许全部启用项。正式选关先取启用世界与名单的交集，再按近期历史加权。若无候选，终止出发。恢复已保存的行程时沿用原配方，不再抽选。
 
 旧局准入范围（DEC-220，2026-10-18）：`data/rift-native-worlds.csv` 的 `enabled` 只开放余烬脊／晶化林床／破膜盆地，三污染档共用同一名单；其他105世界不进入正式随机池，目录和开发显式构建保留。近期历史不能绕过该过滤。未开放世界的旧active局由会话层按用户授权作废、走既有abandon返回净化点；更早且不属于这三个世界的有效旧局同样处理，已结算局正常返程。开放检查先于世界准备，不将“未开放”伪造成冻结配方非法；三图有效旧局仍按原修订恢复。逐图已完成内容及后续推广依赖见[三图优化与推广登记册](../content/rift-open-worlds.md#optimization-register)，废局事务归统一库存spec。
 
 冻结旧协议接入（DEC-216）：用户已认可四种材质样本的构型和两世界怪物材料，要求进入正式游戏。r13 接线只针对余烬脊／晶化林床／破膜盆地／吸光釉原；开放状态另由上方DEC-220控制。其它104世界保持r11，原r12搜索仅DEV保留。有效内孔约为实体两倍、禁止巨大空白、真实遮视、通路及完整内容要求保持。
+
+## 破膜盆地第一人称（2026-12-16）
+
+`createR100ProductionRecipe` 在 `ruptured-film` 三档新局中写入 `first-person-v4`，使用破膜盆地原有的敌人部署和 `data/basin-fauna.csv`。部署基体和当地物种随配方保存。生成器拒绝与世界不符的视角或生物表。没有 `crystalView` 的旧版盆地配方按原有规则恢复。
+
+新局沿用第 14 版自动构造和供给规则，和余烬脊共用下述分配搜索次数与逐步缩小投影的办法。地图几何与内容部署可以使用不同的种子。工坊请求种子 156 时，中污染在原地形上重试内容部署后采用 1994243856。低、重污染的有效种子均为 156。正式出发不固定种子。
+
+悬潮船墓使用碰撞网格确定暗水和岸线。桅杆、船肋和膜翼悬在行走空间上方。搜寻点和浮灯分别读取已准入的资源位置和唯一撤离点。[三档检查](../qa/ruptured-film.md)包含可行走灰模和按键记录。
+
+## 余烬脊第一人称（2026-12-15）
+
+`createR100ProductionRecipe` 在三个污染档的 `cinder-ridge` 新局中写入 `first-person-v3`。配方保留 r14 的颗粒母体、地形、撤离和按面积配置供给的规则。它从晶化林床的部署表复用巡逻和群落席位，记录本次世界标识，再用 `data/cinder-fauna.csv` 写入当地物种、身体基体与危险效果。世界、视角版本、物种和部署都参与配方校验。旧余烬脊配方没有 `crystalView`，继续走原有生成与恢复流程。
+
+颗粒母体的尺寸会随几何种子改变。生成器把摆放搜索次数分给最多八套方案，第一套沿用原始尺度。后续每套都用自己的种子重算投影和跨度，逐步把允许母体占用的面积收紧至初始预算的一半。这里缩放的是母体，玩家活动面积和通路要求仍由同一档位控制。每套合格地形最多尝试四次内容部署，全程保留 60 秒截止。失败时终止本次出发。
+
+空洞脚下和视线高度的轮廓直接取通行网格。倒灰、漂移砖块与悬窑在轮廓上方运动。瓶窑和索塔立在可达区域以外，吊斗从上方经过。装饰不产生新的阻挡。关卡漫游和测试用种子 92 作对照，正式出发没有固定种子。见[余烬脊记录](../qa/cinder-ridge.md)。
 
 ## 晶化林床第一人称（2026-12-12）
 
@@ -422,7 +438,7 @@ I11另有两个显式v4形体：`compressed-wedge`为连体压实短纤及不等
 
 同步生成函数仍供既有离线检查与明确 DEV 入口使用。`#rift`、pollution-review 等不带正式 recovery 的 DEV 直入，以及自行提供布局的 DEV fixture 保持原开发用途；有正式出发/恢复身份的路径始终走已准备准入，不能借 DEV 例外补救正式缓存 miss。这些入口不新增正式可选世界，也不将 I02 母版翻入生产。
 
-取消、失焦、SHUTDOWN、直接 DESTROY 均撤销等待所有权；请求编号隔离过期消息，Worker 完成或终止后释放监听、计时器与 Worker。直接销毁可能先使 ScenePlugin 失效，因此 Promise 收尾不得恢复、渲染或访问失效场景。
+新出发加载期间不接受玩家取消，失焦也不中止。冷续局取消或失焦、任一流程 SHUTDOWN 或直接 DESTROY 均撤销等待所有权；请求编号隔离过期消息，Worker 完成或终止后释放监听、计时器与 Worker。直接销毁可能先使 ScenePlugin 失效，因此 Promise 收尾不得恢复、渲染或访问失效场景。
 
 此批实现改变任务执行位置，不证明总生成时长达标。主线程的接收/重建/签名复核、完整状态准入、Host 清单、表面预烤和首次建场仍须分段测量；既有自然样本 p95 超预算结论不因使用 Worker 自动关闭。三级玩法、I03 及世界资格不随本批代码接线宣告完成。
 

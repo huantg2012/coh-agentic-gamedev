@@ -1,4 +1,7 @@
 import * as T from 'three';
+import { BASIN_FAUNA } from '@/generated/basin-fauna';
+import { CINDER_FAUNA } from '@/generated/cinder-fauna';
+import { fieldModels } from '@/systems/crystal/models';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
 import { glowTexture, remnant } from '@/systems/crystal/actors';
 import { Colonies } from '@/systems/crystal/colonies';
@@ -17,18 +20,33 @@ const grades = Object.keys(levels) as MasterGrade[];
 
 export default function faunaInlay({ add, assets }: Registry) {
   const texture = glowTexture();
-  for (const row of CRYSTAL_FAUNA) {
+  const kilnBank = fieldModels(assets, 'cinder-ridge');
+  const basinBank = fieldModels(assets, 'ruptured-film');
+  for (const row of [...CRYSTAL_FAUNA, ...CINDER_FAUNA, ...BASIN_FAUNA]) {
+    const basin = 'origin' in row && row.origin === 'ruptured-film';
+    const ash = 'origin' in row && row.origin === 'cinder-ridge';
     const { id, kind } = row;
     for (const grade of grades) {
       // The middle grade keeps existing inspection URLs and bookmarks valid.
       const entry = {
-        id: grade === 'medium' ? id : 'fauna/' + id + '/' + grade,
+        id:
+          ash || basin
+            ? (basin ? 'soundings/' : 'kilns/') + id + (grade === 'medium' ? '' : '/' + grade)
+            : grade === 'medium'
+              ? id
+              : 'fauna/' + id + '/' + grade,
         name: row.name + ' · ' + levels[grade],
-        context: '晶化林床 · ' + kinds[kind],
+        context: (basin ? '破膜盆地 · ' : ash ? '余烬脊 · ' : '晶化林床 · ') + kinds[kind],
         group: '怪物' as const,
       };
       if (kind === 'human' || kind === 'animal') {
-        const actor = remnant(assets, id, texture, parseInt(row.crystal, 16), grade);
+        const actor = remnant(
+          basin ? basinBank : ash ? kilnBank : assets,
+          id,
+          texture,
+          parseInt(row.crystal, 16),
+          grade,
+        );
         const playback = creatureTakes(actor, id, row.substrate);
         const pivots: T.Object3D[] = [];
         actor.root.traverse((o) => {
@@ -44,7 +62,15 @@ export default function faunaInlay({ add, assets }: Registry) {
           ...entry,
           pivots,
           ...playback,
-          source: kind === 'human' ? 'src/systems/crystal/humanoid.ts' : 'src/systems/crystal/actors.ts',
+          source: basin
+            ? 'tools/basin/' + (kind === 'animal' ? 'littoral' : id === 'Bearer' ? 'diver' : 'cantor') + '.py'
+            : ash
+              ? kind === 'animal'
+                ? 'tools/cinder/beasts.py'
+                : 'tools/cinder/' + (id === 'Bearer' ? 'stoker' : 'reader') + '.py'
+              : kind === 'human'
+                ? 'src/systems/crystal/humanoid.ts'
+                : 'src/systems/crystal/actors.ts',
           yaw: id === 'Hound' ? 1.26 : id === 'Loom' ? 0.56 : id === 'Choir' ? -0.18 : 0.24,
           pitch: id === 'Loom' ? 0.32 : 0.14,
         });
@@ -108,7 +134,7 @@ export default function faunaInlay({ add, assets }: Registry) {
       tick(0);
       add({
         ...entry,
-        source: 'src/systems/crystal/colonies.ts',
+        source: 'src/systems/' + (basin ? 'basin' : ash ? 'cinder' : 'crystal') + '/colonies.ts',
         roots: [...scene.children],
         yaw: kind === 'paint' ? -0.41 : id === 'Brume' ? -0.39 : 0.09,
         pitch: kind === 'paint' ? 0.45 : 0.16,

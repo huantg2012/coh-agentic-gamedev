@@ -36,9 +36,10 @@ function notify(msg: string, persist = false) {
 }
 
 async function main() {
-  if (new URLSearchParams(location.search).get('study') === 'grove') {
+  const landscape = new URLSearchParams(location.search).get('study');
+  if (landscape === 'soundings' || landscape === 'grove' || landscape === 'kilns') {
     const { groveStudy } = await import('./grove-study');
-    return groveStudy();
+    return groveStudy(landscape === 'soundings' ? 'ruptured-film' : landscape === 'kilns' ? 'cinder-ridge' : 'crystal-fibre');
   }
   if (new URLSearchParams(location.search).get('study') === 'tide') {
     const { tideStudy } = await import('./tide-study');

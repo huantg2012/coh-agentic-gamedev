@@ -1,0 +1,22 @@
+{
+  "model": "soundings/Choir",
+  "alsoFor": [
+    "soundings/Choir/low",
+    "soundings/Choir/severe"
+  ],
+  "stage": "body",
+  "title": "听潮妇 · 人体素模",
+  "note": "薄纱垂到胸口，两扇耳壳围住头部。长衣盖住腿根，脚下留出迈步的距离。保留提交给骨架的身体网格，查看站姿、肩宽和四肢比例。",
+  "files": [
+    {
+      "file": "body.webp",
+      "name": "听潮妇 · 人体素模"
+    },
+    {
+      "file": "body.glb",
+      "name": "阶段模型 · 人体素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.811Z"
+}

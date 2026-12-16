@@ -51,8 +51,19 @@ export interface Exhibit {
 }
 
 export function modelKeywords({ name, id, source, group, context }: Exhibit) {
+  const basin = context.startsWith('破膜盆地') || id.startsWith('basin/');
+  const kilns = context.startsWith('余烬脊') || id.startsWith('cinder/');
   const rift = context.startsWith('晶化林床') || id.startsWith('terrain/') || id.startsWith('crystal/');
-  return [name, id, group, context, source, rift ? '裂隙 失声潮林 晶化林床' : ''].join(' ').toLowerCase();
+  return [
+    name,
+    id,
+    group,
+    context,
+    source,
+    basin ? '裂隙 悬潮船墓 破膜盆地' : kilns ? '裂隙 倒灰窑场 余烬脊' : rift ? '裂隙 失声潮林 晶化林床' : '',
+  ]
+    .join(' ')
+    .toLowerCase();
 }
 
 export function findModel(entries: Exhibit[], query: string) {
@@ -158,9 +169,18 @@ export async function collect() {
   for (const [path, asset] of registry.assets) {
     // A raw crystal file contains mutually exclusive inlays or two separate
     // hands. Never animate the neutral rig from which the exhibits clone.
-    const human = /^crystal\/(bearer|choir)\.glb$/.test(path);
+    const human = /^(crystal\/(bearer|choir)|cinder\/(stoker|reader)|basin\/(diver|cantor))\.glb$/.test(path);
+    const beasts = path === 'cinder/beasts.glb' || path === 'basin/beasts.glb';
     const arms = path === 'crystal/arms.glb';
-    const root = human || arms ? cloneRig(asset.root) : asset.root;
+    const root = human || arms ? cloneRig(asset.root) : beasts ? asset.root.clone() : asset.root;
+    if (beasts) {
+      for (const part of root.getObjectsByProperty('isMesh', true)) {
+        const grade = part.userData.ashGrade ?? part.userData.basinGrade;
+        if (grade && grade !== 'medium') part.removeFromParent();
+      }
+      root.getObjectByName('Loom')!.position.x = 25;
+      root.getObjectByName('Hound')!.position.x = -23;
+    }
     if (human) {
       for (const grade of ['Low', 'Severe']) root.getObjectByName('Crystal' + grade)?.removeFromParent();
     }

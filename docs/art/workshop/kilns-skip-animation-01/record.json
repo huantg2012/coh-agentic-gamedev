@@ -1,0 +1,14 @@
+{
+  "model": "kilns/skip",
+  "stage": "animation",
+  "title": "索道 · 吊斗 · 运转动画",
+  "note": "滚轮压住吊索。两条挂杆在斗口分开，斗体轻微摆动。 此处截取三个时刻。实时模型可以暂停和拖动时间轴。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "索道 · 吊斗 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.407Z"
+}

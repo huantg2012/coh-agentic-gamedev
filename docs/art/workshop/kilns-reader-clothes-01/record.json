@@ -1,0 +1,22 @@
+{
+  "model": "kilns/Choir",
+  "alsoFor": [
+    "kilns/Choir/low",
+    "kilns/Choir/severe"
+  ],
+  "stage": "clothes",
+  "title": "司风者 · 服装建模",
+  "note": "不对称的风轮从肩背向外张开，缺口下垂着布条。面具中央的釉缝与风轮分开。 检查衣摆、层叠关系和肩背的穿戴余量。",
+  "files": [
+    {
+      "file": "clothes.webp",
+      "name": "司风者 · 服装建模"
+    },
+    {
+      "file": "cloth.glb",
+      "name": "司风者 · 服装建模 · 阶段模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.211Z"
+}

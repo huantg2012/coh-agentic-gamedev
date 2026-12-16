@@ -50,7 +50,7 @@ export function r100WorldNeighborDistance(a: R100SelectionDescriptor, b: R100Sel
 
 /** New departures have a separate gate. Disabling a catalog row would also abandon live saves. */
 export function isR100DepartureWorld(world: R100NativeWorldEntry): boolean {
-  return world.enabled && (!policy.departureWorld || world.id === policy.departureWorld);
+  return world.enabled && (!policy.departureWorlds.length || policy.departureWorlds.some(id => id === world.id));
 }
 
 export function r100WorldSelectionWeights(

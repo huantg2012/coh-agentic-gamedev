@@ -1,0 +1,20 @@
+{
+  "model": "soundings/fan",
+  "alsoFor": [
+    "soundings/cupped",
+    "soundings/exit",
+    "soundings/weapon",
+    "soundings/contaminant"
+  ],
+  "stage": "concept",
+  "title": "藏薪蚌与返潮浮灯",
+  "note": "潮水留下空壳、附着物和打捞器具。蚌内的光接近地面，撤离灯则高出视线，玩家能从远处区分两种目标。",
+  "files": [
+    {
+      "file": "relics.png",
+      "name": "藏薪蚌与返潮浮灯 · 设定原画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.787Z"
+}

@@ -1,0 +1,22 @@
+{
+  "model": "kilns/Bearer",
+  "alsoFor": [
+    "kilns/Bearer/low",
+    "kilns/Bearer/severe"
+  ],
+  "stage": "rig",
+  "title": "负窑人 · 骨骼绑定",
+  "note": "沿用晶化林床同一动作角色的连续人体底模和蒙皮。这里保存加入新衣物与装具前的模型。查看线框和关节在动作中的相对位置。",
+  "files": [
+    {
+      "file": "rig.webp",
+      "name": "负窑人 · 骨骼绑定"
+    },
+    {
+      "file": "rig.glb",
+      "name": "负窑人 · 骨骼绑定 · 阶段模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.193Z"
+}

@@ -1,0 +1,21 @@
+{
+  "model": "soundings/Hound",
+  "alsoFor": [
+    "soundings/Hound/low",
+    "soundings/Hound/severe",
+    "soundings/Loom",
+    "soundings/Loom/low",
+    "soundings/Loom/severe"
+  ],
+  "stage": "concept",
+  "title": "鳍鬣獭与寄舟蟹",
+  "note": "獭沿着脊背长出成排的赤鳍，低头贴地疾行。蟹把一截船壳背在身上，钳足伸出两舷。",
+  "files": [
+    {
+      "file": "beasts.png",
+      "name": "鳍鬣獭与寄舟蟹 · 设定原画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.794Z"
+}

@@ -1,0 +1,30 @@
+{
+  "model": "kilns",
+  "stage": "surface",
+  "title": "釉裂与风积纹",
+  "note": "灯下的瓷片边缘沾着锈灰。看向地面，粗铁砂、浅灰和潮湿的黑渣沿一条风向分层。",
+  "files": [
+    {
+      "file": "severe-full-fibres.webp",
+      "name": "冷釉裂口"
+    },
+    {
+      "file": "medium-full-fibres.webp",
+      "name": "瓷巢背光"
+    },
+    {
+      "file": "low-full-walk.webp",
+      "name": "提灯下的砂粒"
+    },
+    {
+      "file": "severe-full-scarp.webp",
+      "name": "卷层岩断面"
+    },
+    {
+      "file": "medium-full-hollow.webp",
+      "name": "黑渣与悬砖"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T12:04:26.127Z"
+}

@@ -1,0 +1,30 @@
+{
+  "model": "soundings",
+  "stage": "surface",
+  "title": "悬潮船墓 · 材质与光照",
+  "note": "沿潮床看向搜寻点，蚌壳内层有珠光，低洼积水映出头顶的船骨。泄口的暗水和返潮浮灯的冷光在薄雾里仍可辨认。",
+  "files": [
+    {
+      "file": "low-full-reach.webp",
+      "name": "低污染 · 滩涂"
+    },
+    {
+      "file": "low-full-fibres.webp",
+      "name": "低污染 · 藏薪蚌"
+    },
+    {
+      "file": "medium-full-hollow.webp",
+      "name": "中污染 · 泄口 · 7.25 秒"
+    },
+    {
+      "file": "severe-full-exit.webp",
+      "name": "重污染 · 返潮浮灯 · 7.25 秒"
+    },
+    {
+      "file": "severe-full-walk.webp",
+      "name": "重污染 · 步行"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:59:55.925Z"
+}

@@ -14,10 +14,12 @@ import { TileGrid } from '../../src/systems/tile-grid.ts';
 
 const output = process.argv[2];
 assert(output, 'Supply an output directory');
-const seed = 156;
+const kilns = process.argv.includes('--kilns');
+const basin = process.argv.includes('--basin');
+const seed = kilns ? 92 : 156;
 const grade = process.argv[3] ?? 'low';
 assert(['low', 'medium', 'severe'].includes(grade));
-const { layout, native } = createR100ProductionMap(createR100ProductionRecipe('crystal-fibre', seed, grade));
+const { layout, native } = createR100ProductionMap(createR100ProductionRecipe(basin ? 'ruptured-film' : kilns ? 'cinder-ridge' : 'crystal-fibre', seed, grade));
 const space = native.crystalSpace;
 const { cols, rows, tileSize: t } = space;
 const width = t * cols,
@@ -97,7 +99,7 @@ function mask(test, fill, opacity = 1) {
   }
   return '<path fill="' + fill + '" opacity="' + opacity + '" d="' + d + '"/>';
 }
-const gold = '#f3c586',
+const gold = basin ? '#dea8ad' : kilns ? '#dfa886' : '#f3c586',
   cyan = '#a0ead9',
   ivory = '#dee8df',
   blue = '#90acbd',
@@ -166,8 +168,8 @@ for (const tracing of [false, true]) {
     <pattern id="stone" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#121e34"/><circle cx="4" cy="4" r="1.3" fill="#4e6477"/></pattern>
     <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M0 64V0H64" fill="none" stroke="#aeccd5" opacity=".22"/></pattern>
   </defs><rect width="${w}" height="${h}" fill="${ink}"/>`;
-  svg += text(66, 66, '晶 化 林 床　 ／　 失 声 的 潮 林', 25, gold);
-  svg += text(64, 146, tracing ? '04　出生至撤离 · 碰撞寻路校验' : '02　林床分区与物件投放', 53);
+  svg += text(66, 66, basin ? '破 膜 盆 地　 ／　 悬 潮 船 墓' : kilns ? '余 烬 脊　 ／　 倒 灰 窑 场' : '晶 化 林 床　 ／　 失 声 的 潮 林', 25, gold);
+  svg += text(64, 146, tracing ? '04　出生至撤离 · 碰撞寻路校验' : basin ? '02　贝床分区与物件投放' : kilns ? '02　窑场分区与物件投放' : '02　林床分区与物件投放', 53);
   svg += text(w - 68, 76, native.gradeDefinition.label + '　　 种子  ' + seed, 31, gold, 'end');
   svg += text(w - 68, 137, width + ' × ' + height + '　世界像素', 25, blue, 'end');
   svg +=
@@ -225,7 +227,7 @@ for (const tracing of [false, true]) {
   const notes = tracing
     ? ['青线沿可通行地面绕开阻挡。', '每段都按角色实际宽度扫过，', '沿途采样避开林缘高压区。']
     : ['青灰色地面可供角色站立。', '接近林缘时颜色逐渐变深，', '斜纹标出环境生物部署区。'];
-  for (const [i, n] of notes.entries()) svg += text(x - 20, 1066 + i * 58, n, 25, blue);
+  for (const [i, n] of notes.entries()) svg += text(x - 20, 1066 + i * 58, basin || kilns ? n.replace('林缘','外缘') : n, 25, blue);
   svg += line(64, h - 92, w - 68, h - 92);
   svg += text(
     64,

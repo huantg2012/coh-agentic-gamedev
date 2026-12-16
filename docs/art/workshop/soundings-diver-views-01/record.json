@@ -1,0 +1,22 @@
+{
+  "model": "soundings/Bearer",
+  "alsoFor": [
+    "soundings/Bearer/low",
+    "soundings/Bearer/severe"
+  ],
+  "stage": "views",
+  "title": "负蚌潜夫 · 三视图",
+  "note": "铜盔的单眼被深色胶圈包住，肩背上的蚌壳沿潜水服的皮带展开。第一张为制作模型前的三视原画，第二张为中污染模型的正交投影。",
+  "files": [
+    {
+      "file": "diver.png",
+      "name": "建模参考 · 正侧背原画"
+    },
+    {
+      "file": "orthographic.webp",
+      "name": "模型实拍 · 正交转面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.802Z"
+}

@@ -1,0 +1,22 @@
+{
+  "model": "soundings/Choir",
+  "alsoFor": [
+    "soundings/Choir/low",
+    "soundings/Choir/severe"
+  ],
+  "stage": "clothes",
+  "title": "听潮妇 · 服装建模",
+  "note": "薄纱垂到胸口，两扇耳壳围住头部。长衣盖住腿根，脚下留出迈步的距离。隐藏随身装具，单看衣层厚度、折边与关节间隙。",
+  "files": [
+    {
+      "file": "clothes.webp",
+      "name": "听潮妇 · 服装建模"
+    },
+    {
+      "file": "cloth.glb",
+      "name": "阶段模型 · 服装建模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.813Z"
+}

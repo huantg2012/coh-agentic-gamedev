@@ -7,7 +7,13 @@ import { withRift } from './browser.mjs';
 
 // --resume also reloads after a successful search, then walks out of the same run.
 const resume = process.argv.includes('--resume');
-const requested = process.argv.slice(2).filter((value) => value !== '--resume');
+const kilns = process.argv.includes('--kilns');
+const basin = process.argv.includes('--basin');
+const world = basin ? 'ruptured-film' : kilns ? 'cinder-ridge' : 'crystal-fibre';
+const seed = kilns ? 92 : 156;
+const requested = process.argv
+  .slice(2)
+  .filter((value) => value !== '--resume' && value !== '--kilns' && value !== '--basin');
 for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) {
   assert(['low', 'medium', 'severe'].includes(grade));
   const cross = async (page) => {
@@ -18,6 +24,8 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
     };
     const wait = (fn, arg, timeout = 16000) => page.waitForFunction(fn, arg, { timeout });
     await wait(() => window.__game.scene.getScene('RiftScene').devRuntime.time > 120);
+    const hint = await page.locator('[data-rift] .field-help').textContent();
+    assert(hint?.startsWith((basin ? '破膜盆地' : kilns ? '余烬脊' : '晶化林床') + '　·　'), hint);
     const start = await page.evaluate(() => {
       const scene = window.__game.scene.getScene('RiftScene');
       const { world } = scene.devRuntime;
@@ -40,8 +48,10 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
       };
     });
     assert.equal(start.grade, grade);
-    assert.equal(start.world, 'crystal-fibre');
-    assert.equal(start.seed, 156);
+    assert.equal(start.world, world);
+    // The medium basin keeps the requested geometry, but the first
+    // deployment fails admission. Pin the admitted deterministic content.
+    assert.equal(start.seed, basin && grade === 'medium' ? 1994243856 : seed);
     console.log(grade, JSON.stringify(start));
     const read = () =>
       page.evaluate(() => {
@@ -125,10 +135,14 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
           root = s.devRuntime.scene.getObjectByName(id);
         const part = (k) => root.children.find((c) => c.userData.gear === k);
         return {
-          form: root.userData.fibreForm,
+          form: root.userData.basinForm ?? root.userData.fibreForm ?? root.userData.kilnForm,
           visible: root.visible,
-          seam: part('fibre-seam').visible,
-          height: part('fibre-rind').scale.y,
+          seam: (root.getObjectByName('basin/cache/heart') ?? part('fibre-seam') ?? part('cold-seam'))
+            .visible,
+          // The upper valve rolls aside after looting. Its pitch breathes even at rest.
+          ...(root.userData.basinForm
+            ? { lidRoll: root.getObjectByName('basin/cache/upper').rotation.z }
+            : { height: (part('fibre-rind') ?? part('shell').children[0]).scale.y }),
           collected: s.search.getPresentationNodes().find((o) => o.id === id).collected,
         };
       }, site);
@@ -141,8 +155,14 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
     await wait(() => window.__game.scene.getScene('RiftScene').search.getChannelProgress01() === null);
     assert.deepEqual(await inspect(), ready);
     assert.equal((await read()).amount, here.amount);
+    let reaching;
     await hold('e', async () => {
       await wait(() => window.__game.scene.getScene('RiftScene').search.getChannelProgress01() > 0.42);
+      if (basin) {
+        reaching = await inspect();
+        assert(reaching.visible && reaching.seam && !reaching.collected);
+        assert(reaching.lidRoll < ready.lidRoll);
+      }
       await capture('reach');
       await wait(
         (id) =>
@@ -154,7 +174,8 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
       );
     });
     const spent = await inspect();
-    assert(spent.visible && !spent.seam && spent.collected && spent.height < ready.height);
+    assert(spent.visible && !spent.seam && spent.collected);
+    assert(basin ? spent.lidRoll > ready.lidRoll : spent.height < ready.height);
     await page.waitForTimeout(320);
     await capture('spent');
     const amount = (await read()).amount;
@@ -173,7 +194,7 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
           return s?.devRuntime?.time > 120 && !s.stagedEntry?.isActive() && !s.nativeEntryFence?.isActive();
         },
         null,
-        90000,
+        kilns || basin ? 180000 : 90000,
       );
       const after = await read();
       assert(Math.hypot(after.x - position.x, after.y - position.y) < 1);
@@ -226,7 +247,7 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
         for (let j = previous[last]; j !== first; j = previous[j]) path.unshift(point(j));
         path.unshift(start);
         const result = [];
-        for (let i = 0; i < path.length - 1;) {
+        for (let i = 0; i < path.length - 1; ) {
           let j = path.length - 1;
           while (j > i && !safe(path[i], path[j])) j--;
           if (i === j) {
@@ -265,6 +286,7 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
     const record = {
       start,
       ready,
+      reaching,
       spent,
       site,
       route,
@@ -278,5 +300,5 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
     if (output) await writeFile(output + '/walk.json', JSON.stringify(record, null, 2) + '\n');
     console.log('PASS', grade, final, 'returned');
   };
-  await withRift(grade, cross, { walkToGate: true });
+  await withRift(grade, cross, { walkToGate: true, world, seed });
 }

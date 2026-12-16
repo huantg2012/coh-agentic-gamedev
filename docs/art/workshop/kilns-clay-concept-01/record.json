@@ -1,0 +1,20 @@
+{
+  "model": "kilns/nest",
+  "alsoFor": [
+    "kilns/shallow",
+    "kilns/weapon",
+    "kilns/contaminant",
+    "kilns/scarp"
+  ],
+  "stage": "concept",
+  "title": "凝灰瓷巢与风化层",
+  "note": "白釉的薄边向同一侧翻卷，风把铁砂磨成黑红的小珠。瓷巢从沉积层里长出来，冷色釉缝标出可以翻找的位置。 建模前的原画，生成提示词收录在 tools/cinder/references.md。",
+  "files": [
+    {
+      "file": "porcelain.png",
+      "name": "凝灰瓷巢与风化层 · 设定图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T10:34:16.028Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "soundings/Brume/low",
+  "stage": "body",
+  "title": "气泡幕 · 低污染 · 形体素模",
+  "note": "小泡从低处升起，细线标出水流扭转的方向。核对比例、轮廓、支撑点和结构层次。",
+  "files": [
+    {
+      "file": "body.webp",
+      "name": "气泡幕 · 低污染 · 形体素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:24.005Z"
+}

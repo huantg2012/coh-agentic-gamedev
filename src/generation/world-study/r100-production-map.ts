@@ -83,6 +83,7 @@ function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3):WorldPro
   // In dense crystal forests the clearance solver may discard several entire
   // candidates before any deployment. Keep old receipts on their original budget.
   const geometryLimit = recipe.crystalView ? 8 : 2;
+  const refit = recipe.crystalView === 'first-person-v3' || recipe.crystalView === 'first-person-v4';
   for(let geometryAttempt=0;geometryAttempt<geometryLimit;geometryAttempt++){
     const geometrySeed=geometryAttempt===0?recipe.requestedSeed:mix32(recipe.requestedSeed,`native-auto-geometry-v1:${geometryAttempt}`);
     const trace:NativeSpatialAttemptTrace={geometrySeed,proposalBudget:1,layoutProposals:0,geometryEvaluations:0,
@@ -90,7 +91,11 @@ function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3):WorldPro
     attempts.push(trace);
     const checkpoint=()=>{if(performance.now()-started>=60000){trace.stopReason='deadline';throw failure('Automatic construction exceeded its 60 second deadline');}};
     let candidate:NativeSpatialGeometryCandidate;
-    try{candidate=createNativeAutoCandidate(recipe,nativeAutoInputForGeometrySeed(recipe.nativeAuto!,recipe.nativeDefinition,geometrySeed),trace,checkpoint);}
+    try {
+      const proposal = nativeAutoInputForGeometrySeed(recipe.nativeAuto!, recipe.nativeDefinition, geometrySeed,
+        refit ? {index: geometryAttempt, count: geometryLimit} : undefined);
+      candidate = createNativeAutoCandidate(recipe, proposal, trace, checkpoint);
+    }
     catch(error){
       if(trace.stopReason==='deadline')throw error;
       rejected.push({seed:geometrySeed,reason:error instanceof Error?error.message:String(error)});continue;
@@ -98,7 +103,7 @@ function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3):WorldPro
     if(!candidate.trace.accepted){trace.stopReason='geometry-work-budget';rejected.push({seed:geometrySeed,reason:candidate.trace.reasons.join('; ')});continue;}
     // One proposal, up to four independent content rolls. No state survives
     // a change of geometry seed or a new generation request.
-    const retry = recipe.crystalView === 'first-person-v2' ? {} : undefined;
+    const retry = recipe.crystalView && recipe.crystalView !== 'first-person-v1' ? {} : undefined;
     for(let contentAttempt=0;contentAttempt<4;contentAttempt++){
       const current=contentAttempt===0?trace:{...trace,layoutProposals:0,geometryEvaluations:0,finalGeometryEvaluations:0,
         fullCandidates:0,feedbackBases:[],candidates:[candidate.trace],deploymentRejections:[],stopReason:'searching' as const};
@@ -218,7 +223,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
     const definition={...candidate.layout.definition,spawn_x:point.x,spawn_y:point.y,exit_x:extraction.point.x,exit_y:extraction.point.y};
     const cached = context.retry?.prepare;
     const prepare = cached ?? prepareMasterWorld(definition,seed,{grade:recipe.gradeDefinition,profile:recipe.profile,spatialDeployment:input.deployment,
-      projectionOnly:recipe.crystalView==='first-person-v2',
+      projectionOnly:!!recipe.crystalView && recipe.crystalView!=='first-person-v1',
       ...(recipe.package.algorithmRevision>=13?{surfacePixelBudget:recipe.surfacePixelBudget!,geometrySeed}:{}),
       ...(recipe.enemyDeployment?{enemyDeployment:recipe.enemyDeployment}:{})});
     if (context.retry) context.retry.prepare = prepare;
@@ -249,7 +254,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
         attempts:nativeSpatialReplayAttempts(attempts),fragmentShape:candidate.layout.fragmentShape,assemblies:candidate.layout.assemblies,holes:candidate.layout.holes,bays:candidate.layout.bays,positiveLandRects:candidate.layout.plan.land,landJoins:candidate.layout.landJoins,gates:{...candidate.trace.gates,routes},extraction,extractionCandidateField:summary}};
     // Only expand the perimeter after admitting the core expedition. Preserve
     // all seats and their original route witnesses, including frozen v1 saves.
-    const crystal=recipe.crystalView ? growCrystalSpace(layout,recipe.crystalView==='first-person-v2') : null;
+    const crystal=recipe.crystalView ? growCrystalSpace(layout,recipe.crystalView!=='first-person-v1') : null;
     const fauna=recipe.crystalFamily ? populateCrystal(crystal!.layout,recipe.crystalFamily) : null;
     const finalLayout=fauna?.layout ?? crystal?.layout ?? layout;
     const native=serializeR100MasterWorld({...master,algorithmRevision:recipe.package.algorithmRevision,searchSites:deployed.searchSites,

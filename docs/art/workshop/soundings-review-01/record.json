@@ -1,0 +1,70 @@
+{
+  "model": "soundings",
+  "stage": "review",
+  "title": "悬潮船墓 · 整关验收",
+  "note": "三档都从净化点进入。翻找中断后继续取物，重新加载后经过原先的位置，确认空壳未补货，再步行返回净化点。两次遭遇单独调到敌人附近，记录其自行追近时的视角。",
+  "files": [
+    {
+      "file": "low-entry.jpg",
+      "name": "低污染 · 进入盆地"
+    },
+    {
+      "file": "low-deposit.jpg",
+      "name": "低污染 · 靠近藏薪蚌"
+    },
+    {
+      "file": "low-reach.jpg",
+      "name": "低污染 · 翻找"
+    },
+    {
+      "file": "low-spent.jpg",
+      "name": "低污染 · 取空"
+    },
+    {
+      "file": "low-resumed.jpg",
+      "name": "低污染 · 续局"
+    },
+    {
+      "file": "medium-entry.jpg",
+      "name": "中污染 · 进入盆地"
+    },
+    {
+      "file": "medium-trail-0.jpg",
+      "name": "中污染 · 绕行"
+    },
+    {
+      "file": "severe-entry.jpg",
+      "name": "重污染 · 进入盆地"
+    },
+    {
+      "file": "severe-trail-1.jpg",
+      "name": "重污染 · 穿过垂涎囊"
+    },
+    {
+      "file": "bearer.jpg",
+      "name": "负蚌潜夫 · 遭遇"
+    },
+    {
+      "file": "choir.jpg",
+      "name": "听潮妇 · 遭遇"
+    },
+    {
+      "file": "low-exit.jpg",
+      "name": "低污染 · 撤离"
+    },
+    {
+      "file": "medium-exit.jpg",
+      "name": "中污染 · 撤离"
+    },
+    {
+      "file": "severe-exit.jpg",
+      "name": "重污染 · 撤离"
+    },
+    {
+      "file": "severe-settled.jpg",
+      "name": "重污染 · 撤离结算"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:59:55.932Z"
+}

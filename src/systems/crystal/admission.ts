@@ -14,13 +14,13 @@ export function discardCrystal(layout: GeneratedRiftLayout) {
   ready.get(layout)?.disposeUnconsumed();
 }
 
-export async function loadCrystalModels(signal?: AbortSignal): Promise<ModelBank> {
+export async function loadCrystalModels(signal?: AbortSignal, world = 'crystal-fibre', onProgress?: (fraction: number) => void): Promise<ModelBank> {
   signal?.throwIfAborted();
   const { loadRemnants, prepareKeeper } = await import('./runtime');
   signal?.throwIfAborted();
   // Normally this reuses the boot promise. If boot fell back to the older
   // figure after a timeout, recover the full skeleton alongside the hands.
-  const [models] = await Promise.all([loadRemnants(signal), prepareKeeper()]);
+  const [models] = await Promise.all([loadRemnants(signal, world, onProgress), prepareKeeper()]);
   signal?.throwIfAborted();
   return models;
 }
@@ -30,7 +30,7 @@ export async function prepareCrystal(
 ) {
   // Recovery has no speculative work. A fresh trip owns its models only for
   // this attempt, and the presentation is still bound to the admitted layout.
-  const models = prepared ?? await loadCrystalModels(signal);
+  const models = prepared ?? await loadCrystalModels(signal, native.definition.profile);
   const { CrystalRuntime } = await import('./runtime');
   signal?.throwIfAborted();
   discardCrystal(layout);

@@ -1,0 +1,22 @@
+{
+  "model": "kilns/Bearer",
+  "alsoFor": [
+    "kilns/Bearer/low",
+    "kilns/Bearer/severe"
+  ],
+  "stage": "gear",
+  "title": "负窑人 · 装备建模",
+  "note": "窑身被铁箍勒住，贴着两肩向上伸出。辨识点是面罩上五条竖向火格。 检查装具与身体的接合处。",
+  "files": [
+    {
+      "file": "gear.webp",
+      "name": "负窑人 · 装备建模"
+    },
+    {
+      "file": "gear.glb",
+      "name": "负窑人 · 装备建模 · 阶段模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.195Z"
+}

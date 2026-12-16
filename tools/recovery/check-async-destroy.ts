@@ -10,14 +10,14 @@ import type { SaveDataV2 } from '../../src/types/game-types';
 Object.assign(Phaser, { Core: { Events: { PRE_RENDER: 'prerender' } }, Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } });
 class Element extends EventTarget {
   id = ''; className = ''; innerHTML = ''; textContent = ''; hidden = false; disabled = false;
-  isConnected = true; naturalWidth = 960; naturalHeight = 640;
-  style = { cssText: '', opacity: '' }; dataset: Record<string, string> = {};
+  isConnected = false; naturalWidth = 960; naturalHeight = 640;
+  style = { cssText: '', opacity: '', setProperty() {} }; dataset: Record<string, string> = {};
   children: Element[] = []; selectors = new Map<string, Element>();
   classList = { add() {}, toggle() {}, remove() {} };
   decodeResolve: (() => void) | null = null;
   decode(): Promise<void> { return new Promise(resolve => { this.decodeResolve = resolve; }); }
-  appendChild(child: Element): Element { this.children.push(child); return child; }
-  append(...children: Element[]): void { this.children.push(...children); }
+  appendChild(child: Element): Element { child.isConnected = this.isConnected; this.children.push(child); return child; }
+  append(...children: Element[]): void { for (const child of children) this.appendChild(child); }
   replaceChildren(...children: Element[]): void { this.children = children; }
   setAttribute(): void {}
   remove(): void { this.isConnected = false; }
@@ -30,8 +30,9 @@ class Element extends EventTarget {
   }
 }
 const root = new Element(), style = new Element();
+root.isConnected = true;
 const documentHost = Object.assign(new EventTarget(), {
-  hidden: false, hasFocus: () => true, createElement: () => new Element(),
+  body: root, hidden: false, hasFocus: () => true, createElement: () => new Element(),
   getElementById: (id: string) => id === 'dom-ui-root' ? root : style,
 });
 Object.defineProperty(globalThis, 'document', { configurable: true, value: documentHost });
@@ -77,12 +78,14 @@ const havenPlugin = plugin(), haven = new PurificationScene();
 Object.assign(haven, { game: { events: new EventEmitter() }, events: new EventEmitter(), scene: havenPlugin });
 const havenGate = haven as unknown as { prepareRiftDeparture(): Promise<void>; departureAbort: AbortController | null; shuttingDown: boolean };
 const pending = havenGate.prepareRiftDeparture();
-assert(pauseMenu.isOpen());
+const loading = root.children.find(child => child.className === 'rift-loading');
+assert(loading?.isConnected);
 // Phaser sys.destroy does not call shutdown. The plugin's destroy listener
 // invalidates its manager before these scene-owned waiting handlers run.
 havenPlugin.manager = null; haven.events.emit('destroy');
 await pending;
 assert.equal(haven.game.events.listenerCount('prerender'),0);
+assert(!loading.isConnected);
 assert.equal(havenPlugin.invalidAccess, 0); assert.equal(pauseMenu.isOpen(), false);
 assert.equal(havenGate.departureAbort, null); assert(havenGate.shuttingDown);
 assert.equal(records.get(key), bytes); assert.deepEqual(inventoryStore.getState(), inventory);

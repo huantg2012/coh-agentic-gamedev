@@ -265,7 +265,7 @@ for (const id of ['Loom', 'Hound']) {
 const legacy = createR100AutomaticRecipe('crystal-fibre', 156, 'low');
 assert(validR100ProductionRecipe(legacy) && legacy.enemyAppearance && !legacy.crystalView);
 for (const other of ['cinder-ridge', 'ruptured-film']) {
-  const recipe = createR100ProductionRecipe(other, 156, 'low');
+  const recipe = createR100AutomaticRecipe(other, 156, 'low');
   assert(validR100ProductionRecipe(recipe) && !recipe.crystalView && recipe.enemyAppearance);
   assert(!validR100ProductionRecipe({ ...recipe, crystalView: 'first-person-v2' }));
 }
@@ -668,6 +668,11 @@ function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily =
   return hash;
 }
 // Actual production departures, including a full history of repeat visits.
+const activeViews: Record<string, string> = {
+  'r100-crystal-fibre': 'first-person-v2',
+  'r100-cinder-ridge': 'first-person-v3',
+  'r100-ruptured-film': 'first-person-v4',
+};
 for (const grade of ['low', 'medium', 'severe'] as const) {
   for (const seed of [0, 1, 2, 3, 156, 0xffffffff]) {
     for (const worldId of ['crystal-fibre', 'cinder-ridge', 'ruptured-film', 'retired-world']) {
@@ -675,14 +680,14 @@ for (const grade of ['low', 'medium', 'severe'] as const) {
         version: 1,
         visits: Array.from({ length: 8 }, () => ({ worldId, grade })),
       });
-      assert.equal(recipe.package.id, 'r100-crystal-fibre');
-      assert.equal(recipe.crystalView, 'first-person-v2');
+      assert(Object.hasOwn(activeViews, recipe.package.id));
+      assert.equal(recipe.crystalView, activeViews[recipe.package.id]);
       assert.equal(recipe.requestedSeed, seed);
       assert.equal(recipe.package.grade, grade);
     }
   }
 }
-console.log('72 departures: crystal-fibre only, all grades and seeds preserved');
+console.log('72 departures: three first-person worlds, all grades and seeds preserved');
 // Visual layout with the arches seated above the aperture on the upper lip.
 // The separate pre-family gameplay digest above must remain unchanged.
 assert.equal(verify(156, 'low', true), '2e7ecf0305c07312');

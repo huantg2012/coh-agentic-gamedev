@@ -1,6 +1,14 @@
 import * as T from 'three';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
-import type { CrystalPopulation, Species } from '@/generation/world-study/crystal-fauna';
+import { spall } from '../cinder/colonies';
+import { fired } from '../cinder/fired';
+import { chip, chipMaterial } from '../basin/colonies';
+import {
+  basinSpecies,
+  kilnSpecies,
+  type CrystalPopulation,
+  type Species,
+} from '@/generation/world-study/crystal-fauna';
 import type { RiftDevRuntimeContext } from '@/scenes/rift-scene';
 import { randomStream } from './forest';
 import { inlayGeometry, inlayMaterial } from './inlay';
@@ -93,7 +101,13 @@ export class Fractures {
     capacity: number,
     private readonly fallen?: (id: string) => string | undefined,
   ) {
-    this.batch = new T.InstancedMesh(splinter(), inlayMaterial(), Math.max(1, capacity) * PIECES);
+    const basin = family && Object.values(family).some(basinSpecies);
+    const ash = family && Object.values(family).some(kilnSpecies);
+    this.batch = new T.InstancedMesh(
+      basin ? chip() : ash ? spall() : splinter(),
+      basin ? chipMaterial() : ash ? fired('porcelain') : inlayMaterial(),
+      Math.max(1, capacity) * PIECES,
+    );
     this.batch.name = 'fractured-lamellae';
     this.batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.batch.setColorAt(0, this.tint);

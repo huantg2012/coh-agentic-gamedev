@@ -1,0 +1,17 @@
+{
+  "model": "soundings/packet",
+  "alsoFor": [
+    "soundings/canopy"
+  ],
+  "stage": "concept",
+  "title": "悬船与膜翼",
+  "note": "薄膜从船腹托住木船，桅杆和索具仍保持完整。暖色舷窗和破开的膜孔能让人从落点认出船的朝向。",
+  "files": [
+    {
+      "file": "wreck.png",
+      "name": "悬船与膜翼 · 设定原画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.778Z"
+}

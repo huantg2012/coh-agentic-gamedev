@@ -1,0 +1,14 @@
+{
+  "model": "soundings/Brume/severe",
+  "stage": "views",
+  "title": "气泡幕 · 重污染 · 三视图",
+  "note": "小泡从低处升起，细线标出水流扭转的方向。对齐正面、侧面和背面的身高、关节与装备位置。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "气泡幕 · 重污染 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:24.014Z"
+}

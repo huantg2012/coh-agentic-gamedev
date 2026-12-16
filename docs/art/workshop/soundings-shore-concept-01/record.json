@@ -1,0 +1,18 @@
+{
+  "model": "soundings/cleft",
+  "alsoFor": [
+    "soundings/breaker",
+    "soundings/shore"
+  ],
+  "stage": "concept",
+  "title": "钙化卷浪与泄口",
+  "note": "海水从膜口漏下，坚硬的贝壳在边上叠出一圈白色翻边。帽贝和残藻在低处扎根。远处浪峰和地面的破口共用这套形状。",
+  "files": [
+    {
+      "file": "shore.png",
+      "name": "钙化卷浪与泄口 · 设定原画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.784Z"
+}

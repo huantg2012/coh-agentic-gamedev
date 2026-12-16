@@ -1,6 +1,12 @@
 import * as T from 'three';
 import { uploadInstances } from './instances';
-import type { CrystalPopulation, Species } from '@/generation/world-study/crystal-fauna';
+import { current, iridescence } from '../basin/iridescence';
+import {
+  basinSpecies,
+  kilnSpecies,
+  type CrystalPopulation,
+  type Species,
+} from '@/generation/world-study/crystal-fauna';
 import type { MasterGrade } from '@/generation/world-study/r100-master-world';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import type { RiftDevRuntimeContext } from '@/scenes/rift-scene';
@@ -43,7 +49,12 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
     uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...u, ...field },
     fog: true,
     side: T.DoubleSide,
-    defines: { [row.id.toUpperCase()]: 1, IN_AIR: Number(!!field) },
+    defines: {
+      BASIN: Number(basinSpecies(row)),
+      KILN: Number(kilnSpecies(row)),
+      [row.id.toUpperCase()]: 1,
+      IN_AIR: Number(!!field),
+    },
     vertexShader: `
       #include <fog_pars_vertex>
       uniform float t, strength;
@@ -53,11 +64,12 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
       attribute vec2 motion;
       varying vec3 pos, tissueColor, tissueNormal;
       varying vec2 grainUv;
-      varying float reveal, phase, mineral;
+      varying float reveal, phase, mineral, anchorFilm;
       void main() {
         reveal=motion.x;
         phase=motion.y;
         mineral=step(.5,anchor.w);
+        anchorFilm=step(.5,-anchor.w);
         vec3 p=mix(position,anchor.xyz,step(.5,abs(anchor.w)));
         vec3 offset=position-p;
         // The root deforms with the tissue, but the faces above it move
@@ -70,7 +82,9 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
         vec3 n=normal;
         grainUv=uv; tissueColor=layers;
         float rise=p.y*.08;
-        #ifdef RESIN
+        #if BASIN
+          ${current}
+        #elif defined(RESIN)
           float swell=sin(phase+1.63*t-2.4*rise);
           p.xz*=1.+.117*swell*rise;
           p.y*=1.-.074*swell;
@@ -83,11 +97,23 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
           p.x+=rise*.94*sin(t*2.48+phase-rise*1.6+p.z*.29);
           p.z+=rise*.63*cos(t*1.23+phase);
         #elif defined(BRUME)
+          #if KILN
+            float curl=t*1.42+phase+.14*sin(2.1*t+p.y*.16);
+            p.xz=mat2(cos(curl),sin(curl),-sin(curl),cos(curl))*p.xz;
+            p.y+=1.23*sin(t*2.-.29*p.y);
+          #else
           float tide=phase+t*1.58-p.y*.19+p.x*4.;
           p.x+=.088*sin(tide);
           p.y+=1.75*sin(tide*.66);
           p.z+=.14*cos(tide);
+          #endif
         #elif defined(CINDER)
+          #if KILN
+            float flutter=sin(t*16.4+phase+2.81*p.y);
+            float wing=length(offset.xz);
+            offset.y+=wing*13.*flutter;
+            offset.xz*=1.-.34*abs(flutter);
+          #endif
           float angle=phase+.57*t+.51*sin(.13*p.y+phase+1.19*t);
           mat2 swirl=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
           p.xz=swirl*p.xz;
@@ -147,7 +173,7 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
       uniform vec4 recoil;
       varying vec3 pos,tissueColor,tissueNormal;
       varying vec2 grainUv;
-      varying float reveal, phase, mineral;
+      varying float reveal, phase, mineral, anchorFilm;
       #if IN_AIR
         uniform sampler2D field;
         uniform vec3 lo,span;
@@ -212,6 +238,27 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
           c+=vec3(.46,.57,.53)*slit*(.12+.88*smoothstep(.45,.93,h))*(.6+.69*silk);
           c+=tint*(1.-sheen)*.04*pulse;
         }
+        #if BASIN
+          ${iridescence}
+        #elif KILN
+          float edge=smoothstep(.69,.91,abs(grainUv.x*2.-1.));
+          float ash=clamp(.47*band+.31*layer+.39*flake,.0,1.);
+          vec3 oxides=mix(vec3(.019,.011,.013),vec3(.173,.041,.012),ash);
+          #ifdef MOSS
+            oxides=mix(oxides,vec3(.159,.142,.087),.51+lacquer*.37);
+          #elif defined(SLICK)
+            oxides*=vec3(1.9,.57,.81);
+          #elif defined(CINDER)
+            oxides=mix(oxides,vec3(.031,.013,.023),.74*fibre);
+            cut+=.14*edge*flake;
+          #elif defined(VEIL)
+            oxides=vec3(.042,.063,.086)*(.41+ash);
+          #endif
+          vec3 glaze=mix(vec3(.27,.18,.116),vec3(.61,.63,.61),ash);
+          c=mix(oxides,glaze,tissueColor.y)*(.53+light)*crust;
+          c+=tint*(.109*lacquer+.849*cut)*crust;
+          c+=vec3(.67,.57,.42)*(.25*wet+.081*rim)*crust;
+        #endif
         c*=.46+.54*smoothstep(0.,7.,pos.y);
         c+=max(0.,recoil.z)*vec3(.28,.12,.062);
         c*=1.-.83*recoil.w;
@@ -274,7 +321,7 @@ function cloud(row: Species, grade: MasterGrade) {
     transparent: true,
     depthWrite: false,
     uniforms: u,
-    defines: { [row.id.toUpperCase()]: 1 },
+    defines: { BASIN: Number(basinSpecies(row)), KILN: Number(kilnSpecies(row)), [row.id.toUpperCase()]: 1 },
     vertexShader: `
       varying vec3 pos;
       void main(){
@@ -322,8 +369,37 @@ function cloud(row: Species, grade: MasterGrade) {
           float low=.4*(1.-smoothstep(.04,.24,q.y));
           float edge=smoothstep(0.,.13,q.y)*(1.-smoothstep(.89,1.,q.y));
           float smoke=(plume+low)*edge*sqrt(density)*smoothstep(.14,1.26,fold+.26*fleck);
+          #if KILN
+            #ifdef BRUME
+              float h=q.y;
+              vec2 axis=q.xz-.5-vec2(.084*sin(7.*h+t),.069*cos(8.*h-t));
+              float sweep=atan(axis.x,axis.y)+h*9.12-t*2.2;
+              float cyclone=abs(length(axis)-.063-.27*h+.034*cos(3.*sweep));
+              float wrap=1.-smoothstep(.003,.092+.14*h,cyclone);
+              float curl=.56+.44*sin(3.*sweep+p.y*.38);
+              smoke=smoke*.43+wrap*(.63+.72*curl)*edge*density;
+            #elif defined(CINDER)
+              smoke*=.47+.42*low;
+            #else
+              smoke*=.86+.42*fold;
+            #endif
+          #endif
           float opacity=(1.-exp(-smoke*stepLen*.064))*(1.-alpha);
           vec3 body=vec3(.012,.021,.026)+tint*(.044+.18*fold+.61*pow(fleck,6.))*(.34+q.y);
+          #if BASIN
+            #ifdef BRUME
+              body=mix(vec3(.011,.073,.069),vec3(.21,.431,.346),fleck*fold);
+              opacity*=.47;
+            #elif defined(CINDER)
+              body=vec3(.186,.027,.012)*(.68+.38*fold)+pow(fleck,8.)*vec3(.481,.162,.034);
+              opacity*=.58;
+            #else
+              body=vec3(.098,.069,.198)*(.43+.51*fleck)+vec3(.297,.11,.193)*pow(fleck,5.);
+              opacity*=.71;
+            #endif
+          #elif KILN && defined(BRUME)
+            body+=vec3(.27,.183,.098)*(curl*.41+wrap*.73);
+          #endif
           rgb+=opacity*body;
           alpha+=opacity;
         }
@@ -442,7 +518,7 @@ function mat(row: Species, grade: MasterGrade) {
     uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...u },
     fog: true,
     side: T.DoubleSide,
-    defines: { [row.id.toUpperCase()]: 1 },
+    defines: { BASIN: Number(basinSpecies(row)), KILN: Number(kilnSpecies(row)), [row.id.toUpperCase()]: 1 },
     vertexShader:
       grain +
       `
@@ -470,6 +546,12 @@ function mat(row: Species, grade: MasterGrade) {
         float rope=noise2(flow*2.43+clump+.14*t);
         float lobe=noise2(flow*1.63+clump);
         wet=smoothstep(0.,6.8,rim+rope*3.9+lobe*4.2-4.3)*smoothstep(0.,2.4,rim);
+        #if BASIN
+          // Fray the fringe inside the live host tiles. All neighbours
+          // evaluate noise at the same world coordinates, including corners.
+          float cuts=noise2(1.78*flow+clump)*2.73 + noise2(.89*flow.yx+1.9)*1.52;
+          wet=smoothstep(-.16,5.1,rim-cuts+.81+.64*rope)*smoothstep(.0,1.14,rim);
+        #endif
         #ifdef RESIN
           float h=.64+pow(clump,2.)*2.76+.67*rope;
         #elif defined(MOSS)
@@ -499,7 +581,12 @@ function mat(row: Species, grade: MasterGrade) {
         float bulge=noise2(flow*.76+t*.093);
         vec2 uv=flow+.61*vec2(bulge,noise2(flow*.71-.11*t));
         float fleck=noise2(uv*17.);
-        if(wet<.031+.147*fleck)discard;
+        #if BASIN
+          float margin=.03+.31*fleck+.14*noise2(pos.xz*.39);
+          if(wet<margin)discard;
+        #else
+          if(wet<.031+.147*fleck)discard;
+        #endif
         float scar=noise2(uv*1.61+bulge);
         float grainMix=mix(noise2(uv*7.1+scar),.5,atDistance);
         float strands=noise2(uv*vec2(12.,1.6)+bulge*3.);
@@ -520,6 +607,18 @@ function mat(row: Species, grade: MasterGrade) {
           float cut=1.-smoothstep(.01,.06,abs(strands-.48));
           c+=tint*(.025+.057*scar+.34*split+.15*cut*tide);
           glint+=.095*pow(.5+.5*sin(12.*reflect(-eye,n).y+bulge*5.),3.);
+        #endif
+        #if BASIN
+          c+=mix(vec3(.039,.006,.014),vec3(.173,.069,.077),bulge*scar);
+          float fibre=abs(.5-noise2(flow*2.77+vec2(.59*strands,1.11*bulge)));
+          float ridge=1.-smoothstep(.01,.06+min(.11,fwidth(fibre)),fibre);
+          c+=tint*(.12*pow(grainMix,3.)+.14*ridge*ridge+.19*split*tide);
+          c+=vec3(.131,.083,.094)*glint;
+          c+=mix(tint,vec3(.46,.31,.27),.39)*.31*(1.-wet)*fleck;
+          grainMix=.11+.72*grainMix;
+        #elif KILN
+          c+=mix(vec3(.012,.009,.012),vec3(.215,.045,.014),bulge*scar);
+          c+=vec3(.118,.073,.047)*pow(grainMix,4.);
         #endif
         c*=.084+.62*grainMix*grainMix+.134*fleck;
         c+=vec3(.38,.61,.64)*(.34*glint+.083*sheen)*(.23+grainMix);

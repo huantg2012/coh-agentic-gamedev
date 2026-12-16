@@ -1,6 +1,6 @@
 // AUTO-GENERATED from data/atmosphere-lines.csv — DO NOT EDIT
 export interface AtmosphereLine { readonly id: string; readonly text: string }
-export type AtmospherePool = "haven.rest" | "haven.core" | "haven.storage" | "haven.purifier" | "haven.defense" | "haven.growth" | "haven.rift" | "haven.arrival" | "haven.return" | "haven.return-lost" | "rift.entry.generic" | "rift.entry.ash-strata" | "rift.entry.crystal-fibre" | "rift.entry.ivory-basin" | "rift.entry.carmine-lacquer" | "rift.entry.cobalt-gold" | "rift.quiet.generic" | "rift.quiet.ash-strata" | "rift.quiet.crystal-fibre" | "rift.quiet.ivory-basin" | "rift.quiet.carmine-lacquer" | "rift.quiet.cobalt-gold" | "chaos.1" | "chaos.2" | "chaos.3" | "result.return" | "result.empty" | "result.death" | "result.abandon" | "impact.held" | "impact.damaged" | "impact.broken";
+export type AtmospherePool = "haven.rest" | "haven.core" | "haven.storage" | "haven.purifier" | "haven.defense" | "haven.growth" | "haven.rift" | "haven.arrival" | "haven.return" | "haven.return-lost" | "rift.entry.generic" | "rift.entry.ash-strata" | "rift.entry.crystal-fibre" | "rift.entry.cinder-ridge" | "rift.entry.ruptured-film" | "rift.entry.ivory-basin" | "rift.entry.carmine-lacquer" | "rift.entry.cobalt-gold" | "rift.quiet.generic" | "rift.quiet.ash-strata" | "rift.quiet.crystal-fibre" | "rift.quiet.cinder-ridge" | "rift.quiet.ruptured-film" | "rift.quiet.ivory-basin" | "rift.quiet.carmine-lacquer" | "rift.quiet.cobalt-gold" | "chaos.1" | "chaos.2" | "chaos.3" | "result.return" | "result.empty" | "result.death" | "result.abandon" | "impact.held" | "impact.damaged" | "impact.broken";
 export const ATMOSPHERE_LINES: Readonly<Record<AtmospherePool, readonly AtmosphereLine[]>> = {
   "haven.rest": [
     {
@@ -308,6 +308,42 @@ export const ATMOSPHERE_LINES: Readonly<Record<AtmospherePool, readonly Atmosphe
       "text": "一簇挨着一簇，没留出长歪的余地。"
     }
   ],
+  "rift.entry.cinder-ridge": [
+    {
+      "id": "entry_kilns_01",
+      "text": "脚底的灰在往上飘。"
+    },
+    {
+      "id": "entry_kilns_02",
+      "text": "窑口朝下，怎么还在吃灰？"
+    },
+    {
+      "id": "entry_kilns_03",
+      "text": "隔着靴底，也能觉出细砂在动。"
+    },
+    {
+      "id": "entry_kilns_04",
+      "text": "白灰从红砂里钻出来，一路往天上去。"
+    }
+  ],
+  "rift.entry.ruptured-film": [
+    {
+      "id": "entry_basin_01",
+      "text": "头顶那片水，怎么还没落下来？"
+    },
+    {
+      "id": "entry_basin_02",
+      "text": "靴底粘了一层薄膜。"
+    },
+    {
+      "id": "entry_basin_03",
+      "text": "船底朝着我，桅杆却还在吃风。"
+    },
+    {
+      "id": "entry_basin_04",
+      "text": "这座盆地，退潮退到了天上。"
+    }
+  ],
   "rift.entry.ivory-basin": [
     {
       "id": "entry_ivory_01",
@@ -418,6 +454,42 @@ export const ATMOSPHERE_LINES: Readonly<Record<AtmospherePool, readonly Atmosphe
     {
       "id": "quiet_crystal_04",
       "text": "这些东西长得太齐了。"
+    }
+  ],
+  "rift.quiet.cinder-ridge": [
+    {
+      "id": "quiet_kilns_01",
+      "text": "那些吊斗还在晃。"
+    },
+    {
+      "id": "quiet_kilns_02",
+      "text": "灰落在灯罩上，一会儿就散了。"
+    },
+    {
+      "id": "quiet_kilns_03",
+      "text": "红砂底下还有一层白的。"
+    },
+    {
+      "id": "quiet_kilns_04",
+      "text": "刚踩过的地方，脚印已经浅了。"
+    }
+  ],
+  "rift.quiet.ruptured-film": [
+    {
+      "id": "quiet_basin_01",
+      "text": "听见缆绳在响了。"
+    },
+    {
+      "id": "quiet_basin_02",
+      "text": "刚才那只蚌，好像合了一下。"
+    },
+    {
+      "id": "quiet_basin_03",
+      "text": "水洼里有浪，脚边却没风。"
+    },
+    {
+      "id": "quiet_basin_04",
+      "text": "船上要是还有人，能看见我的灯吗？"
     }
   ],
   "rift.quiet.ivory-basin": [

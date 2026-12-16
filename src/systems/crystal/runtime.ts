@@ -5,6 +5,7 @@ import { FieldPowers } from '../outfit/field-powers';
 import { readWornModels } from '../outfit/dressing';
 import { FieldLens } from '../outfit/field-lens';
 import { Haze } from './haze';
+import { fieldFogDensity } from './field-fog';
 import * as T from 'three';
 import type { ModelBank } from './models';
 import type { RiftDevRuntime, RiftDevRuntimeContext } from '@/scenes/rift-scene';
@@ -19,6 +20,12 @@ import {
   validR100PresentationState,
   type R100PresentationState,
 } from '../r100-world/presentation-state';
+import { raiseBasin } from '../basin/basin';
+import { lightBasin, setTideLight } from '../basin/tide';
+import { basinLandmarks } from '../basin/landmarks';
+import { raiseKilns } from '../cinder/ridge';
+import { lightKilns, setAshLight } from '../cinder/ash-sky';
+import { kilnLandmarks } from '../cinder/landmarks';
 import { growForest } from './forest';
 import { useLocalLights } from '../render/local-lights';
 import { Affliction } from './affliction';
@@ -41,6 +48,8 @@ export class CrystalRuntime implements RiftDevRuntime {
   private mist = new T.FogExp2(0x244447, 0.006);
   private sun = new T.DirectionalLight(0xc5d8e2, 2.04);
   private lamp = new T.PointLight(0xffc581, 410, 144, 1.46);
+  private readonly kilns: boolean;
+  private readonly basin: boolean;
   private forest;
   private hands;
   private bodyShadow?: ReturnType<typeof keeperShadow>;
@@ -74,6 +83,8 @@ export class CrystalRuntime implements RiftDevRuntime {
     models: ModelBank,
   ) {
     const { scene, renderer, sun, glass, hint } = this;
+    this.basin = world.definition.profile === 'ruptured-film';
+    this.kilns = world.definition.profile === 'cinder-ridge';
     this.identity = r100PresentationIdentity(world.definition.id, world.sample.seed, world.packageHash);
     this.audio = new MasterMaterialAudio(
       { family: world.definition.family, grade: world.definition.grade, seed: world.sample.seed },
@@ -102,9 +113,22 @@ export class CrystalRuntime implements RiftDevRuntime {
       sun.shadow.normalBias = 0.25;
       sun.shadow.bias = -0.00034;
       sun.shadow.radius = 2;
-      scene.add(new T.HemisphereLight(0x99b6cc, 0x815855, 0.82), sun, sun.target, this.lamp);
-      this.forest = growForest(scene, world);
+      scene.add(sun, sun.target, this.lamp);
       this.hands = new Hands(models, readWornModels());
+      if (this.basin) {
+        this.camera.far = 1930;
+        this.camera.updateProjectionMatrix();
+        lightBasin(scene, sun, this.hands.scene);
+        this.forest = raiseBasin(scene, world);
+      } else if (this.kilns) {
+        this.camera.far = 1630;
+        this.camera.updateProjectionMatrix();
+        lightKilns(scene, sun, this.hands.scene);
+        this.forest = raiseKilns(scene, world);
+      } else {
+        scene.add(new T.HemisphereLight(0x99b6cc, 0x815855, 0.82));
+        this.forest = growForest(scene, world);
+      }
       // A missing or incompatible keeper skin must never block a saved trip.
       try {
         this.bodyShadow = keeperShadow(scene, this.hands, sun.shadow.getFrustum());
@@ -113,7 +137,7 @@ export class CrystalRuntime implements RiftDevRuntime {
       }
       this.powers = new FieldPowers(scene, context.visibilityAt);
       this.lens = new FieldLens(this.hands.scene);
-      this.haze = new Haze(renderer, this.camera, this.hands);
+      this.haze = new Haze(renderer, this.camera, this.hands, world.definition.profile);
       this.actors = new Actors(
         context,
         scene,
@@ -122,9 +146,11 @@ export class CrystalRuntime implements RiftDevRuntime {
         world.definition.grade,
         this.hands.scene.environment,
       );
-      this.layout = landmarks(scene, context.readPresentationFrame(), this.tex);
+      const assemble = this.basin ? basinLandmarks : this.kilns ? kilnLandmarks : landmarks;
+      this.layout = assemble(scene, context.readPresentationFrame(), this.tex);
       useLocalLights(scene);
       glass.dataset.crystal = 'first-person';
+      glass.dataset.rift = world.definition.profile;
       glass.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden';
       const shade = document.createElement('div');
       shade.style.cssText =
@@ -209,7 +235,8 @@ export class CrystalRuntime implements RiftDevRuntime {
     const { x, y: z } = p.position;
     const crystal = this.context.crystal!;
     const { controls } = crystal;
-    const range = crystal.range(), pressure = crystal.pressure();
+    const range = crystal.range(),
+      pressure = crystal.pressure();
     const { direction, recoil } = playerResponse(frame, 0);
     const weight = this.reduceMotion.matches ? undefined : swingView(p.attack);
     const pulse = r100MaterialPressure(this.time, this.world.definition.motion_period);
@@ -222,11 +249,17 @@ export class CrystalRuntime implements RiftDevRuntime {
       'YXZ',
     );
     this.forest.dome.position.copy(camera.position);
-    sun.position.set(x + 125, 208, z - 83);
-    sun.target.position.set(x, 0, z);
     const edge = (this.lastEdge = this.forest.update(x, z, t, true));
-    this.mist.density = 0.49 / Math.max(40, range) + edge * edge * 0.005;
-    this.mist.color.setRGB(0.029 + edge * 0.019, 0.063 + edge * 0.042, 0.077 + edge * 0.027);
+    if (this.basin) {
+      setTideLight(this.mist, sun, x, z, range, edge);
+    } else if (this.kilns) {
+      setAshLight(this.mist, sun, x, z, range, edge);
+    } else {
+      sun.position.set(x + 125, 208, z - 83);
+      sun.target.position.set(x, 0, z);
+      this.mist.density = fieldFogDensity(range, edge);
+      this.mist.color.setRGB(0.029 + edge * 0.019, 0.063 + edge * 0.042, 0.077 + edge * 0.027);
+    }
     this.lamp.position.set(x + 8 * Math.sin(a) + Math.cos(a) * 6, 21, z - 8 * Math.cos(a) + Math.sin(a) * 6);
     this.lamp.intensity = (405 + 20 * Math.sin(t * 8) + 40 * pulse) * (1 - 0.007 * pressure);
     this.actors.update(frame, t);
@@ -246,7 +279,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     const message = controls.locked
       ? ''
       : this.time < 10000
-        ? '晶化林床　·　WASD 移动　单击锁定视角　左键挥击　长按 E 翻找'
+        ? this.world.sample.profile.label + '　·　WASD 移动　单击锁定视角　左键挥击　长按 E 翻找'
         : '右键拖动或方向键转向　空格挥击　Tab 背包';
     if (this.hint.textContent !== message) this.hint.textContent = message;
     this.haze.render(renderer, this.scene, camera, t, range, pressure, edge);

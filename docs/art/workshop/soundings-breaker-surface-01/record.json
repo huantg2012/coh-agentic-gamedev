@@ -1,0 +1,14 @@
+{
+  "model": "soundings/breaker",
+  "stage": "surface",
+  "title": "卷浪礁 · 材质与纹理",
+  "note": "钙化的浪头卷向岸内。薄片和盐壳层层覆盖，背光处露出较暗的内层。对比布料、皮革、金属与玻璃，检查粗糙度和磨损位置。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "卷浪礁 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:24.076Z"
+}

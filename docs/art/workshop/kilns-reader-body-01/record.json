@@ -1,0 +1,22 @@
+{
+  "model": "kilns/Choir",
+  "alsoFor": [
+    "kilns/Choir/low",
+    "kilns/Choir/severe"
+  ],
+  "stage": "body",
+  "title": "司风者 · 人体素模",
+  "note": "沿用晶化林床同一动作角色的连续人体底模和蒙皮。这里保存加入新衣物与装具前的模型。对比主要体块、背面和支撑位置。",
+  "files": [
+    {
+      "file": "body.webp",
+      "name": "司风者 · 人体素模"
+    },
+    {
+      "file": "body.glb",
+      "name": "司风者 · 人体素模 · 阶段模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.209Z"
+}

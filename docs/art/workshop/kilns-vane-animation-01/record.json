@@ -1,0 +1,14 @@
+{
+  "model": "kilns/vane",
+  "stage": "animation",
+  "title": "司风幡 · 运转动画",
+  "note": "破布在杆身处固定，向幡尾逐步放大风力的影响。 此处截取三个时刻。实时模型可以暂停和拖动时间轴。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "司风幡 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.411Z"
+}

@@ -1,0 +1,58 @@
+{
+  "model": "kilns",
+  "stage": "districts",
+  "title": "瓷巢、回风钟与窑场生物",
+  "note": "重污染样本中可以找到两种窑工、两种兽形、三种地面群落和三种空中群落。用实际生成的位置检查它们在烟尘与逆光中的轮廓。",
+  "files": [
+    {
+      "file": "severe-full-fibres.webp",
+      "name": "凝灰瓷巢"
+    },
+    {
+      "file": "severe-full-exit.webp",
+      "name": "回风钟"
+    },
+    {
+      "file": "severe-full-keeper.webp",
+      "name": "负窑人"
+    },
+    {
+      "file": "severe-full-ENM_RWR_01.webp",
+      "name": "司风者 · 01"
+    },
+    {
+      "file": "severe-full-ENM_INF_03.webp",
+      "name": "掘灰獾 · 03"
+    },
+    {
+      "file": "severe-full-beast.webp",
+      "name": "瓷腹蠹"
+    },
+    {
+      "file": "severe-full-colony.webp",
+      "name": "熔蜡瘤"
+    },
+    {
+      "file": "severe-full-colony2.webp",
+      "name": "灰筛菌"
+    },
+    {
+      "file": "severe-full-colony3.webp",
+      "name": "割足瓷"
+    },
+    {
+      "file": "severe-full-volume.webp",
+      "name": "焙火蛾"
+    },
+    {
+      "file": "severe-full-volume2.webp",
+      "name": "冷釉烟"
+    },
+    {
+      "file": "severe-full-volume3.webp",
+      "name": "浮砂涡"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T12:04:26.126Z"
+}

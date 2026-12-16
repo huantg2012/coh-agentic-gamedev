@@ -59,6 +59,7 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
   const ears = hound ? [joint('EarL'), joint('EarR')] : [];
   const spinner = hound ? undefined : joint('Spinner');
   const fangs = hound ? [] : [joint('FangL'), joint('FangR')];
+  const pincers = hound ? [] : [joint('PincerL'), joint('PincerR')];
   const legs = Array.from({ length: hound ? 4 : 8 }, (_, i) =>
     bindLeg(joint('Leg' + i), joint('Shin' + i), joint('Foot' + i), hound),
   );
@@ -362,6 +363,20 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
       for (let i = 0; i < 2; i++) {
         const s = i ? 1 : -1;
         const close = arc(t + 0.032 * s * bias, -0.203, 0.034, 0.067, 0.45);
+        const finger = pincers[i];
+        if (finger) {
+          // A chela is longer than a fang. Raise the wrist against the
+          // forward pitch of the head and snap the movable finger at contact.
+          const poise = 0.04 * sin(time * 3.17 + 2.61 * i);
+          const spread = (0.1 + 0.18 * wind + 0.031 * breath) * hold;
+          finger.rotation.x = -spread * (1 - close) + 0.062 * close + 0.13 * lose;
+          fangs[i]!.rotation.set(
+            -0.26 - 0.91 * (pitch + mask.rotation.x) + poise - 0.46 * wind + 0.074 * close + 0.4 * lose,
+            s * (0.23 + poise + 0.33 * wind - 0.21 * close + 0.27 * lag),
+            s * (0.16 * lag - 0.24 * wind + 0.29 * close),
+          );
+          continue;
+        }
         fangs[i]!.rotation.set(
           0.17 * breath - 0.63 * wind + 0.56 * close - 0.22 * lag + 0.53 * lose,
           s * (0.135 + 0.108 * sin(time * 2.19 + i) * hold + 0.54 * wind - 0.29 * close - 0.23 * hitGround),

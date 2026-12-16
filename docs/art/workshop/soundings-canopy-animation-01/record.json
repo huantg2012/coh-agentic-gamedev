@@ -1,0 +1,14 @@
+{
+  "model": "soundings/canopy",
+  "stage": "animation",
+  "title": "承船膜翼 · 运转动画",
+  "note": "薄膜在两端收束，筋脉从受力点向外散开。破洞使背后的悬海露出来。慢放检查启动、运转与停止过程中的干涉和循环。",
+  "files": [
+    {
+      "file": "animation.webp",
+      "name": "承船膜翼 · 运转动画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:24.065Z"
+}

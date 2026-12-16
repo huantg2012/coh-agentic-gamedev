@@ -46,12 +46,24 @@ async function modelFromFile(url: string, base: Exhibit) {
 
   // The production files include three interchangeable inlays. Show exactly
   // one, including when an archived copy is opened independently of the game.
-  if (/^(?:Bearer|Choir|fauna\/(?:Bearer|Choir)\/)/.test(base.id)) {
+  if (/^(?:(?:fauna|kilns|soundings)\/)?(?:Bearer|Choir)(?:\/|$)/.test(base.id)) {
     const grade = base.id.endsWith('/low') ? 'Low' : base.id.endsWith('/severe') ? 'Severe' : 'Medium';
     for (const tier of ['Low', 'Medium', 'Severe']) {
       const shell = scene.getObjectByName('Crystal' + tier);
       if (shell) shell.visible = grade === tier;
     }
+  }
+  const animal = base.id.match(/^(?:kilns|soundings)\/(Hound|Loom)(?:\/(low|severe))?$/);
+  if (animal) {
+    const [, name, grade = 'medium'] = animal;
+    for (const species of ['Hound', 'Loom']) {
+      const rig = scene.getObjectByName(species);
+      if (rig) rig.visible = species === name;
+    }
+    scene.traverse((o) => {
+      const tier = o.userData.ashGrade ?? o.userData.basinGrade;
+      if (tier) o.visible = tier === grade;
+    });
   }
   scene.updateMatrixWorld(true);
   const entry: Exhibit = {
@@ -61,6 +73,7 @@ async function modelFromFile(url: string, base: Exhibit) {
     yaw: undefined,
     nearCamera: undefined,
     previewSeconds: undefined,
+    takes: undefined,
     pivots: undefined,
     motion: { root: scene, clips: animations },
     tick: undefined,
@@ -276,7 +289,7 @@ export async function workshop() {
       {
         id: model.id,
         group: model.group,
-        animated: !!model.wearable || !!model.motion || (!!model.tick && model.context.startsWith('晶化林床')),
+        animated: !!model.wearable || !!model.motion || (!!model.tick && /^(晶化林床|余烬脊|破膜盆地)/.test(model.context)),
       },
       rows,
       key,
@@ -312,11 +325,11 @@ export async function workshop() {
     if (index) q.set('item', String(index));
     if (live) q.set('view', 'live');
     history.replaceState(null, '', '?' + q);
-    anchor('explore').hidden = !['station', 'grove'].includes(model.id);
+    anchor('explore').hidden = !['station', 'grove', 'kilns', 'soundings'].includes(model.id);
     anchor('explore').href =
       '?' +
       new URLSearchParams({
-        study: model.id === 'grove' ? 'grove' : 'tide',
+        study: model.id === 'station' ? 'tide' : model.id,
         stage: stages[step]![0],
         return: q.toString(),
       });

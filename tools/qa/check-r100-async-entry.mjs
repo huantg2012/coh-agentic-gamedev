@@ -32,10 +32,11 @@ const ready=()=>page.waitForFunction(()=>window.__game?.scene.isActive('MainMenu
 const scene=key=>page.waitForFunction(key=>window.__game?.scene.isActive(key),key,{timeout:65000});
 async function snap(name){await page.screenshot({path:path.join(out,`${name}.jpg`)});}
 async function openPrepare(){
-  await page.evaluate(()=>window.__game.scene.getScene('PurificationScene').openWorldInteraction('rift'));
+  await page.evaluate(()=>window.__game.scene.getScene('PurificationScene').enterRift());
+  await page.getByRole('button',{name:'整理行装'}).click();
   await page.getByRole('button',{name:/踏入裂隙/}).waitFor({state:'visible'});await page.waitForTimeout(350);
 }
-async function prepare(){await openPrepare();await press('Shift+Enter');}
+async function prepare(){await openPrepare();await page.getByRole('button',{name:/踏入裂隙/}).click();}
 async function timing(label){
   const p=await page.evaluate(async()=>({probe:window.__asyncEntryProbe,preparation:(await import('/src/managers/rift-recovery.ts')).getProceduralPreparationMetrics?.()}));
   const workers=p.probe.workers.map(w=>({...w,longTasks:p.probe.tasks.filter(t=>t.start>=w.start&&t.start<(w.messages[0]??w.end??Infinity)),
@@ -45,11 +46,11 @@ async function timing(label){
 try{
   await page.goto(process.env.GAME_URL??'http://127.0.0.1:3027/');await ready();await press('Enter');await scene('PurificationScene');await page.waitForTimeout(1800);
   const base=await save();assert(base,'fresh base was saved');
-  await prepare();await page.getByRole('button',{name:'取消准备',exact:true}).waitFor({state:'visible'});await snap('01-cancellable-departure');
-  await page.getByRole('button',{name:'取消准备',exact:true}).click();await page.waitForTimeout(500);
-  assert((await save())===base,'cancelled generation does not begin or consume a run');
-  assert.equal(await page.evaluate(()=>window.__game.scene.isActive('PurificationScene')),true);report.checks.push('departure cancellation preserves exact save and haven');
-  await prepare();await scene('RiftScene');await page.waitForTimeout(200);await press('Escape');await page.waitForTimeout(250);
+  await prepare();await page.locator('.rift-loading').waitFor();await press('Escape');
+  await snap('01-fullscreen-departure');
+  await scene('RiftScene');await page.locator('.rift-loading').waitFor({state:'detached'});
+  report.checks.push('Escape during departure does not cancel entry');
+  await press('Escape');await page.waitForTimeout(250);
   const departed=JSON.parse(await save());assert.equal(departed.inventory.run.status,'active');assert(departed.riftCheckpoint);await timing('new departure');await snap('02-rift-paused');
   report.checks.push('background generation enters a real saved Rift');
   await page.reload();await ready();

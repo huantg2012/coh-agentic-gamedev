@@ -1,0 +1,33 @@
+{
+  "model": "soundings/Resin",
+  "alsoFor": [
+    "soundings/Resin/low",
+    "soundings/Resin/severe",
+    "soundings/Moss",
+    "soundings/Moss/low",
+    "soundings/Moss/severe",
+    "soundings/Slick",
+    "soundings/Slick/low",
+    "soundings/Slick/severe",
+    "soundings/Brume",
+    "soundings/Brume/low",
+    "soundings/Brume/severe",
+    "soundings/Cinder",
+    "soundings/Cinder/low",
+    "soundings/Cinder/severe",
+    "soundings/Veil",
+    "soundings/Veil/low",
+    "soundings/Veil/severe"
+  ],
+  "stage": "concept",
+  "title": "滩涂附生物与游群",
+  "note": "垂涎囊、针口葵、锯缘蚌生在潮床上。气泡幕、赤鳞游群、丧钟水母悬在其上，各自用上升、摆尾与伞盖收缩标出危险区。",
+  "files": [
+    {
+      "file": "colonies.png",
+      "name": "滩涂附生物与游群 · 设定原画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.797Z"
+}

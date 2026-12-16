@@ -1,0 +1,22 @@
+{
+  "model": "soundings/Bearer",
+  "alsoFor": [
+    "soundings/Bearer/low",
+    "soundings/Bearer/severe"
+  ],
+  "stage": "clothes",
+  "title": "负蚌潜夫 · 服装建模",
+  "note": "铜盔的单眼被深色胶圈包住，肩背上的蚌壳沿潜水服的皮带展开。隐藏随身装具，单看衣层厚度、折边与关节间隙。",
+  "files": [
+    {
+      "file": "clothes.webp",
+      "name": "负蚌潜夫 · 服装建模"
+    },
+    {
+      "file": "cloth.glb",
+      "name": "阶段模型 · 服装建模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.805Z"
+}

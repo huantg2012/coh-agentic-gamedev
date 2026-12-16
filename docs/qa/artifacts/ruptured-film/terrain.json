@@ -1,0 +1,74 @@
+[
+  {
+    "grade": "low",
+    "requestedSeed": 17,
+    "signature": "2661da4a",
+    "openings": 8,
+    "edges": 512,
+    "caches": 16
+  },
+  {
+    "grade": "medium",
+    "requestedSeed": 17,
+    "signature": "4d279ccf",
+    "openings": 10,
+    "edges": 634,
+    "caches": 17
+  },
+  {
+    "grade": "severe",
+    "requestedSeed": 17,
+    "signature": "e4f51e27",
+    "openings": 14,
+    "edges": 890,
+    "caches": 17
+  },
+  {
+    "grade": "low",
+    "requestedSeed": 20261216,
+    "signature": "49eddd77",
+    "openings": 6,
+    "edges": 368,
+    "caches": 17
+  },
+  {
+    "grade": "medium",
+    "requestedSeed": 20261216,
+    "signature": "2472faf6",
+    "openings": 10,
+    "edges": 616,
+    "caches": 17
+  },
+  {
+    "grade": "severe",
+    "requestedSeed": 20261216,
+    "signature": "5b8b9b11",
+    "openings": 14,
+    "edges": 886,
+    "caches": 17
+  },
+  {
+    "grade": "low",
+    "requestedSeed": 4294967295,
+    "signature": "d8958fd2",
+    "openings": 8,
+    "edges": 490,
+    "caches": 17
+  },
+  {
+    "grade": "medium",
+    "requestedSeed": 4294967295,
+    "signature": "7dc40994",
+    "openings": 10,
+    "edges": 628,
+    "caches": 17
+  },
+  {
+    "grade": "severe",
+    "requestedSeed": 4294967295,
+    "signature": "fd40f9b6",
+    "openings": 14,
+    "edges": 876,
+    "caches": 17
+  }
+]

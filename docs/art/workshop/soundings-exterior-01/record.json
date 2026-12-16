@@ -1,0 +1,30 @@
+{
+  "model": "soundings",
+  "stage": "exterior",
+  "title": "悬潮船墓 · 悬海与礁岸",
+  "note": "头顶的水层随视角移动。两群银鱼沿着悬海游动，远处浪峰把可以走的岸线围在中间。",
+  "files": [
+    {
+      "file": "severe-full-sky.webp",
+      "name": "重污染 · 悬海"
+    },
+    {
+      "file": "low-full-edge.webp",
+      "name": "低污染 · 潮线"
+    },
+    {
+      "file": "low-full-breaker.webp",
+      "name": "低污染 · 卷浪礁"
+    },
+    {
+      "file": "medium-air-sky.webp",
+      "name": "中污染 · 悬海 · 远景"
+    },
+    {
+      "file": "severe-air-edge.webp",
+      "name": "重污染 · 潮线 · 远景"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:59:55.924Z"
+}

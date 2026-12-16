@@ -1,0 +1,21 @@
+{
+  "model": "kilns/Hound",
+  "alsoFor": [
+    "kilns/Hound/low",
+    "kilns/Hound/severe",
+    "kilns/Loom",
+    "kilns/Loom/low",
+    "kilns/Loom/severe"
+  ],
+  "stage": "concept",
+  "title": "掘灰獾与瓷腹蠹",
+  "note": "獾的肩高背厚，陶片沿背脊压到臀部。蠹靠八只长足撑起腹部的白瓷器身。 建模前的原画，生成提示词收录在 tools/cinder/references.md。",
+  "files": [
+    {
+      "file": "beasts.png",
+      "name": "掘灰獾与瓷腹蠹 · 设定图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T10:34:16.312Z"
+}

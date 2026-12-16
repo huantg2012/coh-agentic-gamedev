@@ -1,0 +1,30 @@
+{
+  "model": "soundings/Bearer",
+  "alsoFor": [
+    "soundings/Bearer/low",
+    "soundings/Bearer/severe"
+  ],
+  "stage": "binding",
+  "title": "负蚌潜夫 · 服装与装具绑定",
+  "note": "铜盔的单眼被深色胶圈包住，肩背上的蚌壳沿潜水服的皮带展开。同一副骨架带动衣物和三档甲壳。下方分别收录游戏使用的模型和三档的装配图。",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "游戏模型 · 三档与动作"
+    },
+    {
+      "file": "low.webp",
+      "name": "负蚌潜夫 · 低污染"
+    },
+    {
+      "file": "medium.webp",
+      "name": "负蚌潜夫 · 中污染"
+    },
+    {
+      "file": "severe.webp",
+      "name": "负蚌潜夫 · 重污染"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.808Z"
+}

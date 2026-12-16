@@ -219,6 +219,7 @@ import { Minimap } from '@/ui/minimap';
 import { getDefenseName, getToolName } from '@/ui/contaminant-names';
 import { describeSideEffectBody, formatChaosMultDelta } from '@/ui/side-effect-labels';
 import { riftResultPanel } from '@/ui/dom/rift-result-panel';
+import type { RiftLoading } from '@/ui/dom/rift-loading';
 import { pauseMenu } from '@/ui/dom/pause-menu';
 import { getDomUiRoot, injectPanelStyles, showToastInline, clearToastInline } from '@/ui/dom/panel-styles';
 import type { PendingSideEffect } from '@/systems/defense-engine';
@@ -233,7 +234,7 @@ import { clamp } from '@/utils/math';
 // Cosmetic budgets are scoped by a genuine run identity, never a gameplay seed
 // draw. Retain a few recent runs for in-process scene restoration only.
 const atmosphereSchedules = new Map<string, RiftAtmosphereSchedule>();
-const NARRATED_WORLDS = new Set(['ash-strata', 'crystal-fibre', 'ivory-basin', 'carmine-lacquer', 'cobalt-gold']);
+const NARRATED_WORLDS = new Set(['ash-strata', 'crystal-fibre', 'cinder-ridge', 'ruptured-film', 'ivory-basin', 'carmine-lacquer', 'cobalt-gold']);
 
 /** Render depths. The gaps leave room for decals, entities and the HUD. */
 const DEPTH = {
@@ -369,7 +370,10 @@ export class RiftScene extends Phaser.Scene {
     super({ key: 'RiftScene' });
   }
 
-  create(data?: { modifiers?: SortieModifiers; cycle?: number; loadout?: (Contaminant | null)[]; devFixture?: RiftDevFixture; recovery?: RiftDevFixture['recovery'] }): void {
+  private departureLoading?: RiftLoading;
+
+  create(data?: { loading?: RiftLoading; modifiers?: SortieModifiers; cycle?: number; loadout?: (Contaminant | null)[]; devFixture?: RiftDevFixture; recovery?: RiftDevFixture['recovery'] }): void {
+    this.departureLoading = data?.loading;
     this.createRun(data);
   }
 
@@ -386,6 +390,7 @@ export class RiftScene extends Phaser.Scene {
   private createRun(data?: { modifiers?: SortieModifiers; cycle?: number; loadout?: (Contaminant | null)[]; devFixture?: RiftDevFixture; recovery?: RiftDevFixture['recovery'] }): void {
     this.stagedEntry?.destroy();
     this.stagedEntry = new RiftStagedEntry(this.createRunSteps(data), () => {
+      this.departureLoading?.progress(98);
       this.nativeEntryFence?.finishConstruction();
       if (this.constructionClockPaused !== null) { this.time.paused = this.constructionClockPaused; this.constructionClockPaused = null; }
       if (this.focusPauseRequested || document.hidden || !document.hasFocus()) this.onFocusLost();
@@ -584,6 +589,7 @@ export class RiftScene extends Phaser.Scene {
     const hearingCount = layout.contaminationDraw.forms.filter(form => form.lexemes.sense === 'sense_hear').length;
     if (hearingCount !== 1) throw new Error(`Rift hearing budget invalid: ${hearingCount}`);
     const floorHearingCount = layout.enemySpawns.filter(spawn => spawn.form?.lexemes.sense === 'sense_hear').length;
+    this.departureLoading?.progress(90);
     if (stagedNative) yield;
     this.ai.create(this, layout.enemySpawns, sightGrid, grid, { bodyOnly: !!this.crystal, requireExactlyOneRewriter: floorHearingCount === 1,
       recovery: this.recovery ? { runSeed: seed, signature: this.recovery.identity.signature } : undefined });
@@ -927,6 +933,7 @@ export class RiftScene extends Phaser.Scene {
       },
     }, productionWorld.sample) : null;
 
+    this.departureLoading?.progress(96);
     if (stagedNative) yield;
     this.hud.create({
       getAssimilation: () => this.chaos.isAssimilationEnabled() ? gameState.getAssimilation() : null,
@@ -2125,6 +2132,8 @@ export class RiftScene extends Phaser.Scene {
         return () => this.game.events.off(Phaser.Core.Events.POST_RENDER, listener);
       },
       released: () => {
+        this.departureLoading?.complete();
+        this.departureLoading = undefined;
         this.resetEntryHeldKeys();
         this.startRiftAudio(!this.recovery?.checkpoint);
         if (this.nativeEntryPauseRequested || this.focusPauseRequested) {
@@ -2225,6 +2234,8 @@ export class RiftScene extends Phaser.Scene {
   }
 
   private showSettlementRetry(message: string, retry: () => void, actionLabel = '重试保存'): void {
+    this.departureLoading?.remove();
+    this.departureLoading = undefined;
     if (document.getElementById('inventory-settlement-retry')) return;
     injectPanelStyles();
     // The overlay root passes input through. Use the same interactive carrier as
@@ -2660,6 +2671,8 @@ export class RiftScene extends Phaser.Scene {
   }
 
   private onShutdown(): void {
+    this.departureLoading?.remove();
+    this.departureLoading = undefined;
     if (this.shutdownComplete) return;
     this.shutdownComplete = true;
     // Cancelling the pending frame publishes an inventory rollback. Phaser may

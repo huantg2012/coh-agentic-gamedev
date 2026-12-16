@@ -6,6 +6,8 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const output = process.argv[2];
+const basin = process.argv.includes('--basin');
+const kilns = process.argv.includes('--kilns');
 assert(output, '请指定输出目录');
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 try {
@@ -21,13 +23,19 @@ try {
   // Source passes must show the actual precursor meshes, not a clay
   // material over the fully clothed models. The override reads a fresh
   // Blender export before its first publication in the workshop.
-  const studies = process.env.CRYSTAL_STUDIES;
+  const studies = basin ? process.env.BASIN_STUDIES : kilns ? process.env.CINDER_STUDIES : process.env.CRYSTAL_STUDIES;
   await page.route('**/studies/*.glb', (r) => {
     const url = new URL(r.request().url());
-    const [, model, file] = /^\/studies\/(arms|bearer|choir)-(body|rig|cloth|gear)\.glb$/.exec(url.pathname);
+    const [, model, file] = /^\/studies\/(arms|bearer|choir|reader|stoker|diver|cantor)-(body|rig|cloth|gear)\.glb$/.exec(
+      url.pathname,
+    );
     const id = model === 'arms' ? 'hands' : model;
     const stage = file === 'cloth' ? 'clothes' : file;
-    const folder = studies ? path.join(studies, model) : 'docs/art/workshop/rift-' + id + '-' + stage + '-02';
+    const folder = studies
+      ? path.join(studies, model)
+      : basin || kilns
+        ? 'docs/art/workshop/' + (basin ? 'soundings-' : 'kilns-') + id + '-' + stage + '-01'
+        : 'docs/art/workshop/rift-' + id + '-' + stage + '-02';
     return r.fulfill({ contentType: 'model/gltf-binary', path: path.join(folder, file + '.glb') });
   });
   await page.route('**/plates', (r) =>
@@ -37,7 +45,7 @@ try {
     }),
   );
   await page.goto(new URL('plates', process.env.DEV_URL ?? 'http://127.0.0.1:3177').href);
-  const list = await page.evaluate(async () => {
+  const list = await page.evaluate(async ({kilns,basin}) => {
     const { AnimationMixer, LoopOnce } = await import('/@id/three');
     const { GLTFLoader } = await import('/@id/three/examples/jsm/loaders/GLTFLoader.js');
     const { collect } = await import('/src/dev/showroom/catalog.ts');
@@ -65,7 +73,8 @@ try {
     const W = plate.width,
       H = plate.height;
     function view(e, stage, mode, yaw, pitch, time, box, caption) {
-      e.tick?.(time, 0.06);
+      if (stage === 'animation' && /^(kilns\/(nest|shallow)|soundings\/(fan|cupped))$/.test(e.id)) e.takes[0].sample(time);
+      else e.tick?.(time, 0.06);
       studio.stats = measure(e.roots);
       const firstPerson = e.nearCamera && ['review', 'binding', 'animation'].includes(stage);
       if (firstPerson) studio.reset();
@@ -125,7 +134,15 @@ try {
       ctx.textAlign = 'left';
     }
     async function precursor(entry, stage) {
-      const model = { hands: 'arms', Bearer: 'bearer', Choir: 'choir' }[entry.id];
+      const model = {
+        hands: 'arms',
+        Bearer: 'bearer',
+        Choir: 'choir',
+        'kilns/Bearer': 'stoker',
+        'soundings/Bearer': 'diver',
+        'soundings/Choir': 'cantor',
+        'kilns/Choir': 'reader',
+      }[entry.id];
       const file = { body: 'body', rig: 'rig', clothes: 'cloth', gear: 'gear' }[stage];
       if (!model || !file || (model === 'arms' && file === 'gear')) return entry;
       const { scene, animations } = await new GLTFLoader().loadAsync(
@@ -166,7 +183,7 @@ try {
       ctx.fillStyle = '#bcbeab44';
       ctx.fillRect(50, 105, W - 100, 1);
       ctx.fillRect(50, 757, W - 100, 1);
-      label('裂 隙     /     失 声 潮 林', 51, 44, tint, 17);
+      label(basin ? '破 膜 盆 地     /     悬 潮 船 墓' : kilns ? '余 烬 脊     /     倒 灰 窑 场' : '裂 隙     /     失 声 潮 林', 51, 44, tint, 17);
       label(e.name, 50, 84, pale, 30);
       ctx.textAlign = 'right';
       label(String(index + 1).padStart(2, '0') + '     ' + title, W - 50, 80, pale, 23);
@@ -181,7 +198,12 @@ try {
       const high = ['terrain/', 'forest/bed', 'landmark/fractured-fibres', 'forest/stone', 'fracture'].some(
         (prefix) => id.startsWith(prefix),
       );
-      const baseline = id === 'forest/sky' ? -0.38 : high ? 0.32 : 0.075;
+      const baseline =
+        id === 'forest/sky'
+          ? -0.38
+          : high || /^(kilns|soundings)\/(fan|cupped|nest|shallow|weapon|contaminant)/.test(id)
+            ? 0.32
+            : 0.075;
       const preferred = e.yaw ?? 0.47;
       const samples = {
         'hands/reach': [0.24, 0.64, 1.08],
@@ -301,24 +323,32 @@ try {
       return plate.toDataURL('image/webp', 0.91).split(',')[1];
     };
     return entries
-      .filter((e) => e.context.startsWith('晶化林床') || e.id.startsWith('terrain/'))
+      .filter((e) =>
+        basin ? e.context.startsWith('破膜盆地') : kilns
+          ? e.context.startsWith('余烬脊')
+          : e.context.startsWith('晶化林床') || e.id.startsWith('terrain/'),
+      )
       .map((e) => ({
         id: e.id,
         name: e.name,
-        stages: workflow({ ...e, animated: !!e.motion || (!!e.tick && e.context.startsWith('晶化林床')) }, [])
-          .sequence,
+        stages: workflow(
+          { ...e, animated: !!e.motion || (!!e.tick && /^(余烬脊|晶化林床|破膜盆地)/.test(e.context)) },
+          [],
+        ).sequence,
       }));
-  });
+  }, {kilns,basin});
   fs.mkdirSync(output, { recursive: true });
   fs.writeFileSync(path.join(output, 'models.json'), JSON.stringify(list, null, 2));
-  const match = new RegExp(process.argv[3] ?? '.*');
+  const match = new RegExp(process.argv.slice(3).find((v) => v !== '--kilns' && v !== '--basin') ?? '.*');
   for (const { id, stages } of list) {
-    if (id === 'grove' || !match.test(id)) continue;
+    if (id === 'grove' || id === 'kilns' || id === 'soundings' || !match.test(id)) continue;
     const dir = path.join(output, id.replaceAll('/', '-'));
     fs.mkdirSync(dir, { recursive: true });
     for (const [index, [stage, title]] of stages.entries()) {
       if (stage === 'concept') continue;
-      if (/^fauna\/(Bearer|Choir)\//.test(id) && ['body', 'rig', 'clothes', 'gear'].includes(stage)) continue;
+      if (/^(fauna|kilns|soundings)\/(Bearer|Choir)\//.test(id) && ['body', 'rig', 'clothes', 'gear'].includes(stage))
+        continue;
+      if ((kilns || basin) && stage === 'views' && /^(kilns|soundings)\/(Bearer|Choir)/.test(id)) continue;
       const file = path.join(dir, stage + '.webp');
       if (process.env.RESUME && fs.existsSync(file)) continue;
       const image = await page.evaluate((args) => window.record(...args), [id, stage, title, index]);

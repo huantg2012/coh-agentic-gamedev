@@ -30,6 +30,8 @@ export function prepareKeeper() {
 
 async function loadKeeper() {
   const response = await fetch(import.meta.env.BASE_URL + keeperAsset, {
+    // New clips ship at the same URL. Revalidate the cached GLB once at boot.
+    cache: 'no-cache',
     // The 16 MiB skin competes with the title art and audio on cold boot.
     priority: 'high',
     signal: AbortSignal.timeout(45_000),

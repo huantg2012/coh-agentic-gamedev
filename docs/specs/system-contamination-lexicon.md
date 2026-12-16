@@ -2,8 +2,8 @@
 status: DRAFT
 created-by: design conversation（迭代 1）
 created-when: 2026-08-20
-last-modified-by: Codex（晶化林床第一人称）
-last-modified-date: 2026-12-12
+last-modified-by: Codex（破膜盆地第一人称）
+last-modified-date: 2026-12-16
 interface-changed: true
 interfaces-with:
   - system-enemy-ai                 # 一份五态仍由本接口的消费方拥有；句法只决定孔谱与填词，禁止第二份 FSM。出击甲 spawn 带 form
@@ -44,6 +44,14 @@ note: |
 ---
 
 # 系统设计：污染句法
+
+## 破膜盆地第一人称（2026-12-16）
+
+`data/basin-fauna.csv` 为破膜盆地提供三种附地群落和三种漂移群落。垂涎囊、针口葵、锯缘蚌按活核覆盖地块分布，分别造成胶缚、麻痹和割裂。气泡幕、赤鳞游群、丧钟水母跟随各自的密度场，分别造成溺滞、啮咬和毒蜇。施加效果的条件、频率和数值边界与晶化林床的对应类型相同。三档形态与现场画面见[破膜盆地验收](../qa/ruptured-film.md)。
+
+## 余烬脊第一人称（2026-12-15）
+
+`data/cinder-fauna.csv` 的物种标识与晶化林床共用动作和接触类型。窑场提供自己的外形、名称和危险提示。熔蜡瘤、灰筛菌和割足瓷附着在活核覆盖的地块上。浮砂涡、焙火蛾和冷釉烟按各自的水平密度场绘制，边界和压制状态沿用下述规则。重污染样本与三档实走见[余烬脊验收](../qa/cinder-ridge.md)。
 
 ## 晶化林床第一人称（2026-12-12）
 

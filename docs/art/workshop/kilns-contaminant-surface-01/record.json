@@ -1,0 +1,14 @@
+{
+  "model": "kilns/contaminant",
+  "stage": "surface",
+  "title": "冷釉粒 · 遗落的污染物 · 材质与纹理",
+  "note": "小块冷釉夹在浅色碎片间，用来识别遗落的污染物。 从两个角度比较受光、粗糙度与磨损。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "冷釉粒 · 遗落的污染物 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.419Z"
+}

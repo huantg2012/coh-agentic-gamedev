@@ -6,6 +6,7 @@ import { createPresentationFrame, type RiftPresentationEnemy } from '@/dev/spati
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
 import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
 import type { GeneratedRiftLayout } from '@/generation/types';
+import type { FirstPersonWorld } from '@/generation/world-study/first-person';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { hydrateR100MasterWorld, type R100NativeWorldData } from '@/generation/world-study/r100-native-data';
 import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
@@ -24,6 +25,12 @@ import {
 } from '@/systems/volume-presence';
 import { CrystalControls } from '@/systems/crystal/controls';
 import { Hands, landmarks, keeperEyeHeight } from '@/systems/crystal/equipment';
+import { surveyBasin } from './soundings.models';
+import { lightBasin, setTideLight } from '@/systems/basin/tide';
+import { basinLandmarks } from '@/systems/basin/landmarks';
+import { raiseKilns } from '@/systems/cinder/ridge';
+import { lightKilns, setAshLight } from '@/systems/cinder/ash-sky';
+import { kilnLandmarks } from '@/systems/cinder/landmarks';
 import { growForest } from '@/systems/crystal/forest';
 import { Haze } from '@/systems/crystal/haze';
 import { walkableBed } from './grove-blockout';
@@ -31,6 +38,72 @@ import './grove-study.css';
 
 type XYZ = [number, number, number];
 type Shot = [string, XYZ, XYZ];
+// The works sit on the inaccessible bank. Sample clear lines of sight in
+// the assembled level so a change of shore does not bury a camera in rock.
+function kilnCameras(views: Record<string, Shot>, forest: ReturnType<typeof raiseKilns>, stage: T.Scene) {
+  const lenses: Record<string, [string, number, number, number, number]> = {
+    arches: ['连窑烟道', 133, 33, 0.07, 0.184],
+    bottle: ['瓶窑', 151, 57, 0.23, 0.093],
+    ruin: ['塌窑', 136, 43, 0.12, 0.18],
+    headstock: ['索塔', 129, 63, 1.09, 0.16],
+    skip: ['吊斗', 19, -5, -0.24, 0.06],
+    scarp: ['卷层岩', 123, 24, 1.03, 0.176],
+    vane: ['司风幡', 41, 20, 1.05, 0.04],
+  };
+  stage.updateMatrixWorld(true);
+  const walls = stage.children.filter((m) =>
+    [
+      'bed',
+      'flue',
+      'throat',
+      'bottle',
+      'ruin',
+      'arches',
+      'headstock',
+      'scarp',
+      'shoulder',
+      'chimneys',
+    ].includes(m.name.slice(6)),
+  );
+  const probe = new T.Raycaster();
+  const point = new T.Vector3(),
+    dir = new T.Vector3();
+  for (const [id, { x, y, z, size, angle }] of forest.sights) {
+    const lens = lenses[id];
+    if (!lens) continue;
+    const [label, d, h, offset, pitch] = lens;
+    const target: XYZ = [x, y + h * size, z];
+    const reach = d * size;
+    let best = Infinity;
+    for (const addHeight of [0, 0.34, 0.74]) {
+      for (const delta of [0, 0.52, -0.58, 1.16, -1.29, Math.PI, 2.42, -2.5]) {
+        const cost = addHeight + Math.abs(delta) * 0.11;
+        if (cost >= best) continue;
+        const yaw = angle + offset + delta;
+        const position: XYZ = [
+          x + reach * Math.sin(yaw),
+          target[1] + (pitch + addHeight) * reach,
+          z + reach * Math.cos(yaw),
+        ];
+        point.fromArray(position);
+        probe.set(point, dir.set(0, 1, 0));
+        probe.far = 1000;
+        if (probe.intersectObject(forest.bed, false).length) continue;
+        dir.fromArray(target).sub(point);
+        // Leave the final portion of the ray inside the model itself.
+        probe.far = dir.length() * (id === 'arches' ? 0.9 : id === 'headstock' ? 0.82 : 0.6);
+        probe.set(point, dir.normalize());
+        const wall = probe.intersectObjects(walls, false)[0];
+        const score = cost + (wall ? 1.6 + (1 - wall.distance / probe.far) * 2 : 0);
+        if (score < best) {
+          views[id] = [label, position, target];
+          best = score;
+        }
+      }
+    }
+  }
+}
+
 const starts: Record<string, string> = {
   routes: 'plan',
   blockout: 'plan',
@@ -145,23 +218,27 @@ function previewColonies(
   };
 }
 
-export async function groveStudy() {
+export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
+  const ash = worldId === 'cinder-ridge';
+  const basin = worldId === 'ruptured-film';
+  const level = basin ? '破膜盆地' : ash ? '余烬脊' : '晶化林床';
+  const title = basin ? '悬潮船墓' : ash ? '倒灰窑场' : '失声潮林';
   const args = new URLSearchParams(location.search),
     stage = args.get('stage') ?? 'review';
   const requestedGrade = args.get('grade');
   const grade = isPollutionGrade(requestedGrade) ? requestedGrade : 'low';
   const back = new URLSearchParams(args.get('return') ?? '');
   back.set('study', 'workshop');
-  back.set('model', 'grove');
+  back.set('model', basin ? 'soundings' : ash ? 'kilns' : 'grove');
   back.set('stage', stage);
-  document.title = '晶化林床 · 失声潮林 · 整关巡览';
+  document.title = `${level} · ${title} · 整关巡览`;
   document.body.className = 'grove-study';
-  document.body.innerHTML = `<header><a>‹　建模工坊</a><b>晶化林床　/　失声潮林</b>
-    <select aria-label="分层" disabled><option value="full">完整场景</option><option value="mass">行走灰模</option><option value="shell">林床结构</option><option value="air">天幕与远景</option></select>
+  document.body.innerHTML = `<header><a>‹　建模工坊</a><b>${level}　/　${title}</b>
+    <select aria-label="分层" disabled><option value="full">完整场景</option><option value="mass">行走灰模</option><option value="shell">${basin ? '船墓' : ash ? '窑场' : '林床'}结构</option><option value="air">天幕与远景</option></select>
     <select aria-label="机位" disabled></select>
     <select aria-label="污染等级" disabled><option value="low">低污染</option><option value="medium">中污染</option><option value="severe">重污染</option></select>
     <button id="walk" disabled>从出生点步行</button><button id="pause" disabled>暂停动态</button><button id="reset" disabled>重置机位</button></header>
-    <section><span>正在生成晶化林床…</span></section><footer></footer>`;
+    <section><span>正在生成${level}…</span></section><footer></footer>`;
   document.querySelector('a')!.href = '?' + back;
   const host = document.querySelector('section')!,
     help = document.querySelector('footer')!;
@@ -186,18 +263,18 @@ export async function groveStudy() {
   );
   const [wire, models] = await Promise.all([
     new RiftGenerationClient().generate(
-      { kind: 'departure', generation: createR100ProductionRecipe('crystal-fibre', 156, grade) },
+      { kind: 'departure', generation: createR100ProductionRecipe(worldId, ash ? 92 : 156, grade) },
       signal,
     ),
-    loadRemnants(signal),
+    loadRemnants(signal, worldId),
   ]).catch((error) => {
-    host.textContent = '晶化林床加载失败，请刷新后重试。';
+    host.textContent = level + '加载失败，请刷新后重试。';
     throw error;
   });
   if (signal.aborted) return;
   const { layout, world } = hydrateRiftGeneration(wire);
   const native = world?.native;
-  if (!native?.crystalSpace) throw new Error('缺少晶化林床地形');
+  if (!native?.crystalSpace) throw new Error('缺少' + level + '地形');
   const map = hydrateR100MasterWorld(native, layout);
   const collision = nativeBodyCollision(native, layout);
   const {
@@ -240,46 +317,67 @@ export async function groveStudy() {
   const scene = new T.Scene(),
     forestScene = new T.Scene(),
     props = new T.Scene();
-  const forest = growForest(forestScene, map);
-  for (const model of Object.values(forest.models)) {
-    const sight = forest.sights.get(model.id);
-    if (!sight) continue;
-    const { x, y, z, angle, size, vertical } = sight;
-    const distance =
-      size *
-      (model.distant
-        ? model.id === 'pump'
-          ? 127
-          : 195
-        : model.id === 'ruler'
-          ? 49
-          : model.id === 'seam'
-            ? 31
-            : model.id === 'stump'
-              ? 34
-              : 16);
-    const centre =
-      y +
-      vertical *
+  const forest = basin
+    ? surveyBasin(forestScene, map, views, fibres)
+    : ash
+      ? raiseKilns(forestScene, map)
+      : growForest(forestScene, map);
+  if (!('ship' in forest) && !('models' in forest)) {
+    const hole = [...native.crystalSpace.hollows].sort(
+      (a, b) => Math.hypot(a.x - spawn.x, a.z - spawn.y) - Math.hypot(b.x - spawn.x, b.z - spawn.y),
+    )[0]!;
+    views.fibres = ['凝灰瓷巢', [fibres.x - 34, 27, fibres.y + 9], [fibres.x, 5, fibres.y]];
+    views.hollow = ['倒悬窑口', [hole.x - 179, 49, hole.z + 54], [hole.x, hole.height * 0.46, hole.z]];
+    views.grove = [
+      '倒灰窑场',
+      [spawn.x, 46, spawn.y],
+      [spawn.x + 91, 78, spawn.y + (spawn.y < cz ? -261 : 261)],
+    ];
+    views.edge = ['沉降带', [spawn.x + 76, 42, spawn.y + 6], [spawn.x - 130, 56, spawn.y - 41]];
+    views.exit = ['回风钟', [exit.x - 89, 34, exit.y + 14], [exit.x, 32, exit.y]];
+    views.sky = ['逆光云隙', [cx, 173, cz], [cx + 426, 317, cz - 185]];
+    kilnCameras(views, forest, forestScene);
+  } else if ('models' in forest) {
+    for (const model of Object.values(forest.models)) {
+      const sight = forest.sights.get(model.id);
+      if (!sight) continue;
+      const { x, y, z, angle, size, vertical } = sight;
+      const distance =
+        size *
         (model.distant
           ? model.id === 'pump'
-            ? 95
-            : 102
+            ? 127
+            : 195
           : model.id === 'ruler'
-            ? 23
-            : model.id === 'stump'
-              ? 14
-              : 3);
-    const a = angle + (model.distant ? 0.14 : 0.32);
-    views[model.id] = [
-      model.label,
-      [
-        x + distance * Math.sin(a),
-        centre + distance * (model.distant ? 0.1 : ['steps', 'seam'].includes(model.id) ? 0.79 : 0.28),
-        z + distance * Math.cos(a),
-      ],
-      [x, centre, z],
-    ];
+            ? 49
+            : model.id === 'seam'
+              ? 31
+              : model.id === 'stump'
+                ? 34
+                : 16);
+      const centre =
+        y +
+        vertical *
+          (model.distant
+            ? model.id === 'pump'
+              ? 95
+              : 102
+            : model.id === 'ruler'
+              ? 23
+              : model.id === 'stump'
+                ? 14
+                : 3);
+      const a = angle + (model.distant ? 0.14 : 0.32);
+      views[model.id] = [
+        model.label,
+        [
+          x + distance * Math.sin(a),
+          centre + distance * (model.distant ? 0.1 : ['steps', 'seam'].includes(model.id) ? 0.79 : 0.28),
+          z + distance * Math.cos(a),
+        ],
+        [x, centre, z],
+      ];
+    }
   }
   const feet = { ...spawn },
     frame = createPresentationFrame(),
@@ -295,7 +393,7 @@ export async function groveStudy() {
   }));
   frame.player.weaponDefinitionId = 'crowbar_plain';
   frame.exit.position = exit;
-  const updateProps = landmarks(props, frame, texture);
+  const updateProps = (basin ? basinLandmarks : ash ? kilnLandmarks : landmarks)(props, frame, texture);
   const hands = new Hands(models);
   const residents = layout.enemySpawns.map(({ id, spawn, facing, type }) => {
     const row = native.crystalPopulation![id]!;
@@ -332,6 +430,29 @@ export async function groveStudy() {
     return { rig, idle };
   });
   const patches = previewColonies(native, layout, views);
+  if (ash || basin) {
+    // A host may occupy any supported patch. Keep the inspection lens on
+    // the same side of the hollow rather than peering through its wall.
+    for (const [key, [, from, to]] of Object.entries(views)) {
+      if (!/^(volume|colony)/.test(key) && !(basin && /^(keeper|beast|ENM_|fibres|exit)/.test(key))) continue;
+      const dx = from[0] - to[0],
+        dz = from[2] - to[2];
+      approach: for (const factor of basin ? [1, 0.88, 0.76, 0.62] : [1])
+        for (const theta of [0, 0.54, -0.54, 1.12, -1.12, 1.69, -1.69, 2.23, -2.23, Math.PI]) {
+          const x = (dx * Math.cos(theta) - dz * Math.sin(theta)) * factor;
+          const z = (dz * Math.cos(theta) + dx * Math.sin(theta)) * factor;
+          if (
+            ![0.2, 0.4, 0.6, 0.8, 1].every((t) =>
+              collision.supports({ x: to[0] + x * t, y: to[2] + z * t }, 5, 5),
+            )
+          )
+            continue;
+          from[0] = to[0] + x;
+          from[2] = to[2] + z;
+          break approach;
+        }
+    }
+  }
   const bed = walkableBed(layout);
   const clay = new T.MeshStandardMaterial({ color: 0xc8bda5, roughness: 0.83, side: T.DoubleSide });
   const origin = new T.Mesh(
@@ -348,7 +469,11 @@ export async function groveStudy() {
   sun.shadow.normalBias = 0.25;
   sun.shadow.bias = -0.00034;
   scene.add(forestScene, props, patches.scene, bed, origin, sun, sun.target, sky, glow);
-  const backdrop = new T.Color(0x213033);
+  if (ash || basin) {
+    scene.remove(sky);
+    (basin ? lightBasin : lightKilns)(scene, sun, hands.scene);
+  }
+  const backdrop = new T.Color(basin ? 0x18383a : ash ? 0x393236 : 0x213033);
   const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   const canvas = renderer.domElement;
   renderer.setSize(1440, 960, false);
@@ -358,7 +483,7 @@ export async function groveStudy() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.autoClear = false;
   const eye = new T.PerspectiveCamera(69, 1.5, 0.55, 920);
-  const haze = new Haze(renderer, eye, hands);
+  const haze = new Haze(renderer, eye, hands, worldId);
   const orbit = new OrbitControls(eye, canvas);
   orbit.minDistance = 4;
   orbit.maxDistance = 2300;
@@ -384,7 +509,17 @@ export async function groveStudy() {
   if (!layer.value) layer.value = stageLayer;
   for (const [id, [label]] of Object.entries(views)) view.add(new Option(label, id));
   const requestedView = args.get('view');
-  view.value = requestedView === 'camp' ? 'fibres' : (requestedView ?? starts[stage] ?? 'spawn');
+  const defaultShot =
+    basin && stage === 'architecture'
+      ? 'packet'
+      : basin && stage === 'animation'
+        ? 'canopy'
+        : ash && stage === 'animation'
+          ? 'hollow'
+          : ash && stage === 'architecture'
+            ? 'bottle'
+            : starts[stage];
+  view.value = requestedView === 'camp' ? 'fibres' : (requestedView ?? defaultShot ?? 'spawn');
   if (!view.value) view.value = layer.value === 'air' ? 'sky' : 'spawn';
   for (const control of [layer, view, grades, walk, pause, reset]) control.disabled = false;
   let paused = args.has('time') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -441,7 +576,7 @@ export async function groveStudy() {
     orbit.enabled = !roaming;
     const [, from, to] = views[view.value]!;
     eye.position.set(...from);
-    eye.far = plan || shell || mass ? 4200 : 920;
+    eye.far = plan || shell || mass ? 4200 : basin ? 1930 : ash ? 1630 : 920;
     eye.fov = plan ? 56 : 69;
     eye.updateProjectionMatrix();
     orbit.target.set(...to);
@@ -459,6 +594,50 @@ export async function groveStudy() {
     for (const effect of effects) effect.visible = !plain;
     hands.scene.visible = roaming;
     for (const o of forestScene.children) {
+      if (basin) {
+        if (o.name === 'basin/sprats') {
+          o.visible = !plain && !plan;
+          continue;
+        }
+        const fine = o.name === 'basin/strandline' || o === forest.drift.cloud;
+        const boundary = ['basin/cleft', 'basin/reef', 'basin/bank'].includes(o.name);
+        if (o.name === 'basin/cleft') {
+          for (const part of o.children) part.visible = !mass || part.name === 'basin/pool';
+        }
+        o.visible = mass
+          ? boundary
+          : shell
+            ? !fine && o !== forest.dome
+            : air
+              ? !fine && !boundary
+              : !plan || (!fine && o !== forest.dome);
+        continue;
+      }
+      if (ash) {
+        const fine = ['kilns/peel', 'kilns/talus', 'kilns/crosswind', 'kilns/rising-ash'].includes(o.name);
+        const outlook = [
+          'kilns/sky',
+          'kilns/bottle',
+          'kilns/ruin',
+          'kilns/hoops',
+          'kilns/draft',
+          'kilns/bed',
+          'kilns/chimneys',
+          'kilns/wire',
+          'kilns/skip',
+          'kilns/headstock',
+          'kilns/arches',
+          'kilns/scarp',
+        ].includes(o.name);
+        o.visible = mass
+          ? ['kilns/flue', 'kilns/shoulder', 'kilns/fan'].includes(o.name)
+          : shell
+            ? o !== forest.dome && !fine
+            : air
+              ? o === forest.dome || outlook
+              : !plan || !fine;
+        continue;
+      }
       if (air && ['span', 'breach', 'pump'].includes(view.value)) {
         o.visible =
           o === forest.dome || o === forest.bed || ['ford/span', 'ford/breach', 'ford/pump'].includes(o.name);
@@ -487,7 +666,7 @@ export async function groveStudy() {
     sky.color.setHex(plain ? 0xd5e4f8 : 0x86cabc);
     sky.groundColor.setHex(plain ? 0x978770 : 0x985337);
     glow.visible = full && !plan;
-    sun.color.setHex(plain ? 0xffecd7 : 0xc5d8e2);
+    sun.color.setHex(plain ? 0xffecd7 : basin ? 0xfff2d9 : ash ? 0xffcf9c : 0xc5d8e2);
     const radius = plan ? 1190 : roaming ? 155 : 310;
     Object.assign(sun.shadow.camera, {
       left: -radius,
@@ -502,7 +681,7 @@ export async function groveStudy() {
       ? 'WASD 行走　·　单击锁定视角　·　右键拖动或方向键转向　·　Esc 释放　·　巡览不写入存档'
       : '拖动旋转　·　滚轮缩放　·　右键平移　·　' +
         grades.selectedOptions[0]!.text +
-        '林床　·　' +
+        (basin ? '盆地　·　' : ash ? '窑场　·　' : '林床　·　') +
         (mass ? '铜色人形标记出生点，缺口与阻挡沿用正式地图' : '巡览不触发战斗或搜寻');
     syncUrl();
     dirty = true;
@@ -575,6 +754,15 @@ export async function groveStudy() {
     glow.intensity = 415 + 18 * Math.sin(t * 8);
     fog.density = plan ? 0.00037 : roaming ? 0.00271 + 0.005 * edge * edge : air ? 0.0028 : 0.00241;
     fog.color.setRGB(0.029 + edge * 0.019, 0.063 + edge * 0.042, 0.077 + edge * 0.027);
+    if ((ash || basin) && !plan && (air || full))
+      (basin ? setTideLight : setAshLight)(
+        fog,
+        sun,
+        cx,
+        cz,
+        roaming ? 181 : air ? 385 : 345,
+        roaming ? edge : 0.24 * edge,
+      );
     frame.elapsedMs = t * 1000;
     frame.player.position.x = x;
     frame.player.position.y = z;

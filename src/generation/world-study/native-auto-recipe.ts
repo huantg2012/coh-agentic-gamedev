@@ -1,5 +1,6 @@
 /** Automatic construction reads shared policies only. It never looks up a
  * world's hand-positioned spatial intent, assembly registration or layout CSV. */
+import { supportsFirstPerson } from './first-person';
 import {NATIVE_AUTO_CONSTRUCTION_POLICIES} from '@/generated/r100-native-auto-construction';
 import {NATIVE_SPATIAL_POLICY,NATIVE_SPATIAL_HOLE_PROFILES,NATIVE_SPATIAL_BAY_PROFILES,NATIVE_SPATIAL_SUBORDINATE_PROFILES} from '@/generated/r100-native-spatial';
 import {R100_SPATIAL_CONFIG as CONFIG} from '@/generated/r100-spatial-data';
@@ -18,8 +19,27 @@ import type {NativeAutoRuntimeInput} from './native-auto-types';
 const ceil16=(value:number)=>Math.ceil(value/16)*16;
 /** A bounded alternative varies the projection seed, never the captured policy
  * or source model. Rebind its prepared geometry to that same seed. */
-export function nativeAutoInputForGeometrySeed(input:NativeAutoRuntimeInput,native:MasterDefinition,geometrySeed:number):NativeAutoRuntimeInput {
-  if(geometrySeed===input.geometrySeed)return input;
+export function nativeAutoInputForGeometrySeed(input:NativeAutoRuntimeInput,native:MasterDefinition,geometrySeed:number,search?:{index:number;count:number}):NativeAutoRuntimeInput {
+  if(!search && geometrySeed===input.geometrySeed)return input;
+  // A grain ridge changes its whole footprint with the seed. Reusing the
+  // first scale on a wider roll can exhaust every retry at the area gate.
+  // Only newly admitted trips opt in. Replays keep their original search.
+  if (search) {
+    const p = input.policy;
+    // Distribute the existing search budget across proposals. Leave successively
+    // more room for wide routes, down to half the original area allowance.
+    const maxPlacementStates = Math.ceil(p.maxPlacementStates / search.count);
+    const policy = {...p, maxPlacementStates};
+    if (search.index === 0) return {...input, policy};
+    const share = Math.max(0.5, 1 - search.index / search.count);
+    const fit = nativeAutoBudgetSource(native, geometrySeed,
+      p.targetWalkAreaPx2 * p.maxSourceAreaPercent * share / 100, p.objectClearancePx);
+    const assembly = {...input.nativeSpatial.assemblies[0]!, sourceScale: fit.scale,
+      maxSpanPx: ceil16(Math.max(fit.width, fit.height) + 16)};
+    return {...input, geometrySeed, policy,
+      nativeSpatial: {...input.nativeSpatial, assemblies: [assembly]},
+      preparedSource: {algorithm: input.preparedSource.algorithm, instances: fit.instances}};
+  }
   return {...input,geometrySeed,preparedSource:{algorithm:input.preparedSource.algorithm,
     instances:nativeAutoPreparedSourceInstances(native,geometrySeed,input.nativeSpatial.assemblies[0]!.sourceScale,input.policy.objectClearancePx)}};
 }
@@ -125,7 +145,7 @@ let crystalReference: {
 } | undefined;
 
 function validationReference(native: MasterDefinition, seed: number, scale: number, clearance: number): Reference {
-  if (native.profile !== 'crystal-fibre') return nativeAutoSourceProjection(native, seed, scale, clearance);
+  if (!supportsFirstPerson(native.profile)) return nativeAutoSourceProjection(native, seed, scale, clearance);
   const last = crystalReference;
   if (last && last.family === native.family && last.seed === seed && last.scale === scale &&
       last.clearance === clearance && last.source.length === native.instances.length &&

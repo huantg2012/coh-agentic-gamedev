@@ -1,0 +1,54 @@
+[
+  {
+    "world": "crystal-fibre",
+    "title": "晶化林床",
+    "grade": "medium",
+    "errors": [],
+    "assets": [
+      "/crystal/arms.glb",
+      "/crystal/bearer.glb",
+      "/crystal/choir.glb",
+      "/crystal/lantern.glb",
+      "/crystal/remnants.glb"
+    ]
+  },
+  {
+    "world": "crystal-fibre",
+    "title": "晶化林床",
+    "grade": "severe",
+    "errors": [],
+    "assets": [
+      "/crystal/arms.glb",
+      "/crystal/bearer.glb",
+      "/crystal/choir.glb",
+      "/crystal/lantern.glb",
+      "/crystal/remnants.glb"
+    ]
+  },
+  {
+    "world": "crystal-fibre",
+    "title": "晶化林床",
+    "grade": "low",
+    "errors": [],
+    "assets": [
+      "/crystal/arms.glb",
+      "/crystal/bearer.glb",
+      "/crystal/choir.glb",
+      "/crystal/lantern.glb",
+      "/crystal/remnants.glb"
+    ]
+  },
+  {
+    "world": "ruptured-film",
+    "title": "破膜盆地",
+    "grade": "medium",
+    "errors": [],
+    "assets": [
+      "/basin/beasts.glb",
+      "/basin/cantor.glb",
+      "/basin/diver.glb",
+      "/crystal/arms.glb",
+      "/crystal/lantern.glb"
+    ]
+  }
+]

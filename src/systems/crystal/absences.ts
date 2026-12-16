@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { Hollow } from '@/generation/world-study/crystal-space';
 import { inlayGeometry, inlayMaterial } from './inlay';
+import { hollowFog } from './field-fog';
 import { grain } from './patina';
 
 /** Height of the neck where the solid shell closes beneath its floating cap. */
@@ -285,14 +286,7 @@ function ink(t: T.Uniform<number>, radius = 0, height = 0, lean = 0) {
           c*=.57+.42*fall;
         }
         gl_FragColor=vec4(c,1.);
-        #ifdef USE_FOG
-          #ifdef FOG_EXP2
-            float depth=fogDensity*vFogDepth;
-            gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,1.-exp(-depth*depth*.20));
-          #else
-            #include <fog_fragment>
-          #endif
-        #endif
+        ${hollowFog}
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

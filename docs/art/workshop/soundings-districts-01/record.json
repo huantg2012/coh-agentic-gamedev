@@ -1,0 +1,50 @@
+{
+  "model": "soundings",
+  "stage": "districts",
+  "title": "悬潮船墓 · 潮床与生物",
+  "note": "重污染地图可以同时遇到十种当地生物。观察船员的视线、两种动物的步足，以及附着在地面和漂浮在空中的两组群落。",
+  "files": [
+    {
+      "file": "severe-full-keeper.webp",
+      "name": "重污染 · 负蚌潜夫"
+    },
+    {
+      "file": "severe-full-ENM_RWR_01.webp",
+      "name": "重污染 · 听潮妇 · 01"
+    },
+    {
+      "file": "severe-full-ENM_INF_03.webp",
+      "name": "重污染 · 鳍鬣獭 · 03"
+    },
+    {
+      "file": "severe-full-beast.webp",
+      "name": "重污染 · 寄舟蟹"
+    },
+    {
+      "file": "severe-full-colony3.webp",
+      "name": "重污染 · 垂涎囊"
+    },
+    {
+      "file": "severe-full-colony.webp",
+      "name": "重污染 · 针口葵"
+    },
+    {
+      "file": "severe-full-colony2.webp",
+      "name": "重污染 · 锯缘蚌"
+    },
+    {
+      "file": "severe-full-volume3.webp",
+      "name": "重污染 · 气泡幕"
+    },
+    {
+      "file": "severe-full-volume.webp",
+      "name": "重污染 · 赤鳞游群"
+    },
+    {
+      "file": "severe-full-volume2.webp",
+      "name": "重污染 · 丧钟水母"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:59:55.922Z"
+}

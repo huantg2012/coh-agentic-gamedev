@@ -1,0 +1,22 @@
+{
+  "model": "soundings/Bearer",
+  "alsoFor": [
+    "soundings/Bearer/low",
+    "soundings/Bearer/severe"
+  ],
+  "stage": "gear",
+  "title": "负蚌潜夫 · 装备建模",
+  "note": "铜盔的单眼被深色胶圈包住，肩背上的蚌壳沿潜水服的皮带展开。核对各件装具在颈肩、腰背和手掌上的位置。",
+  "files": [
+    {
+      "file": "gear.webp",
+      "name": "负蚌潜夫 · 装备建模"
+    },
+    {
+      "file": "gear.glb",
+      "name": "阶段模型 · 装备建模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.806Z"
+}

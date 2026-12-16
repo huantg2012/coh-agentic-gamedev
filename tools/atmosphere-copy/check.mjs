@@ -92,7 +92,7 @@ const checks=[];
   const expectedPools=[
     'haven.rest','haven.core','haven.storage','haven.purifier','haven.defense','haven.growth','haven.rift','haven.arrival','haven.return','haven.return-lost',
     'rift.entry.generic','rift.quiet.generic','chaos.1','chaos.2','chaos.3','result.return','result.empty','result.death','result.abandon','impact.held','impact.damaged','impact.broken',
-    ...['ash-strata','crystal-fibre','ivory-basin','carmine-lacquer','cobalt-gold'].flatMap(world=>[`rift.entry.${world}`,`rift.quiet.${world}`]),
+    ...['ash-strata','crystal-fibre','cinder-ridge','ruptured-film','ivory-basin','carmine-lacquer','cobalt-gold'].flatMap(world=>[`rift.entry.${world}`,`rift.quiet.${world}`]),
   ];
   assert.deepEqual(PRODUCTION_ATMOSPHERE_POOLS,expectedPools,'The precise production allowlist must not expand with prepared content');
   const expectedPreparationPools=[
@@ -108,7 +108,7 @@ const checks=[];
   const sources=atmosphereSources(real,metadata);
   const productionCsv=real.trim().split(/\r?\n/).filter((line,index)=>index===0||expectedPools.includes(line.split(',')[1])).join('\n');
   assert.equal(sources.atmosphere,atmosphereSource(productionCsv),'Prepared rows must never enter production AtmospherePool or ATMOSPHERE_LINES');
-  checks.push('CSV schema, stable IDs, 40-character limit and parity; exact 32 production pools remain isolated from 12 prepared pools');
+  checks.push('CSV schema, stable IDs, 40-character limit and parity; exact 34 production pools remain isolated from 12 prepared pools');
 
   const replaceMetadata=(pool,transform)=>metadata.trim().split(/\r?\n/).map(line=>line.startsWith(`${pool},`)?transform(line.split(',')).join(','):line).join('\n');
   const baseline='prepare.baseline.low',ready='prepare.ready_item';

@@ -1,0 +1,34 @@
+{
+  "model": "kilns",
+  "stage": "layout",
+  "title": "落点与沉降带",
+  "note": "种子 92 的三档实际地形。比较狭口、空洞、翻找点与撤离位置。档位改变时重新生成地貌。",
+  "files": [
+    {
+      "file": "low.png",
+      "name": "低污染 · 地形与落点"
+    },
+    {
+      "file": "medium.png",
+      "name": "中污染 · 地形与落点"
+    },
+    {
+      "file": "severe.png",
+      "name": "重污染 · 地形与落点"
+    },
+    {
+      "file": "low-full-plan.webp",
+      "name": "低污染 · 鸟瞰"
+    },
+    {
+      "file": "medium-full-plan.webp",
+      "name": "中污染 · 鸟瞰"
+    },
+    {
+      "file": "severe-full-plan.webp",
+      "name": "重污染 · 鸟瞰"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T12:04:26.127Z"
+}

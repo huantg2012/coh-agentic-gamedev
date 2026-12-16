@@ -3,6 +3,7 @@
  * Creates the Phaser game instance.
  */
 
+import './ui/dom/rift-loading.css';
 import Phaser from 'phaser';
 import { gameConfig } from '@/config/game-config';
 import { assertBalanceInvariants } from '@/config/invariants';

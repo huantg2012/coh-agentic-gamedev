@@ -1,0 +1,21 @@
+{
+  "model": "soundings/Bearer",
+  "alsoFor": [
+    "soundings/Bearer/low",
+    "soundings/Bearer/severe",
+    "soundings/Choir",
+    "soundings/Choir/low",
+    "soundings/Choir/severe"
+  ],
+  "stage": "concept",
+  "title": "负蚌潜夫与听潮妇",
+  "note": "潜夫披着压肩的蚌壳，正面只有一个圆形视窗。听潮妇脸前垂着细帘，耳侧的壳向两边张开。两人都保留海难发生时的衣物和姿态。",
+  "files": [
+    {
+      "file": "crew.png",
+      "name": "负蚌潜夫与听潮妇 · 设定原画"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.790Z"
+}

@@ -1,5 +1,8 @@
+import { BASIN_FAUNA } from '@/generated/basin-fauna';
+import { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
 import { validFamily } from './crystal-fauna';
+import { currentView, supportsFirstPerson } from './first-person';
 import { withEnemyAppearance, validEnemyAppearance } from './enemy-appearance-contract';
 import { validR100ProductionRecipe as validRevision11Recipe } from '../legacy-r100-v11/executor-recovery.js';
 import { validR100ProductionRecipe as validRevision10Recipe } from '../legacy-r100-v10/executor-recovery.js';
@@ -93,9 +96,20 @@ export function createR100AutomaticRecipe(worldId:string,seed:number,grade:Pollu
     throw new Error(`Missing native automatic source: ${worldId}/${grade}`);
   const nativeAuto=createNativeAutoRuntimeInput(nativeDefinition,grade,seed);
   const automaticSupplyPolicy=createAutomaticSupplyPolicy(grade);
-  // Preserve the existing pilot combat contracts; this is not the visual admission list.
-  const enemyDeployment=NATIVE_ENEMY_DEPLOYMENTS.find(row=>row.worldId===worldId&&row.grade===grade);
-  if (firstPerson && (worldId !== 'crystal-fibre' || !enemyDeployment)) throw new Error('Invalid crystal deployment');
+  // The ridge borrows the forest's patrol and colony slots. The basin has
+  // its own deployment. Older ridge trips have no deployment override.
+  const ridge = worldId === 'cinder-ridge';
+  const basin = worldId === 'ruptured-film';
+  const baseWorld = firstPerson && ridge ? 'crystal-fibre' : worldId;
+  const roles = NATIVE_ENEMY_DEPLOYMENTS.find(row => row.worldId === baseWorld && row.grade === grade);
+  const enemyDeployment = roles && { ...roles, worldId };
+  let view: WorldProductionRecipeV3['crystalView'];
+  if (firstPerson) {
+    if (!enemyDeployment || !supportsFirstPerson(worldId) ||
+        (firstPerson === 'first-person-v1' && worldId !== 'crystal-fibre'))
+      throw new Error('Invalid first-person deployment');
+    view = firstPerson === true ? currentView[worldId] : firstPerson;
+  }
   const enemyMaterial=enemyDeployment && !firstPerson ?resolveEnemyWorldAdaptation(worldId):undefined;
   if(enemyDeployment&&((!firstPerson && !enemyMaterial)||!validNativeEnemyDeployment(enemyDeployment,worldId,grade,gradeDefinition.paintCoverage)))
     throw new Error(`Missing admitted automatic enemy presentation: ${worldId}/${grade}`);
@@ -103,8 +117,11 @@ export function createR100AutomaticRecipe(worldId:string,seed:number,grade:Pollu
     version:3,requestedSeed:seed,paintGeometryVersion:2,profile:profileWithWorldAppearance(world.profile,appearance),
     appearance,space:SPACE_PROFILES[0]!,contentFragmentTypeId:'frag-outdoor',nativeDefinition,gradeDefinition,contentDefinition,
     searchSitePolicy,nativeAuto,nativeSpatial:nativeAuto.nativeSpatial,automaticSupplyPolicy,surfacePixelBudget:8388608,
-    ...(firstPerson ? { crystalView: firstPerson === true ? 'first-person-v2' : firstPerson, ...(firstPerson===true?{crystalFamily:CRYSTAL_FAUNA}:{}), enemyDeployment }
-      : enemyMaterial ? {enemyMaterialVersion:1,enemyMaterial,enemyDeployment} : {})
+    ...(view ? {
+      crystalView: view,
+      ...(view !== 'first-person-v1' ? { crystalFamily: basin ? BASIN_FAUNA : ridge ? CINDER_FAUNA : CRYSTAL_FAUNA } : {}),
+      enemyDeployment,
+    } : enemyMaterial ? {enemyMaterialVersion:1,enemyMaterial,enemyDeployment} : {})
   };
   const materials=materialDependencies(nativeDefinition,appearance);
   const recipe: WorldProductionRecipeV3 = structuredClone({...frozen,package:{id:`r100-${worldId}`,algorithm:'r100-native',version:3,algorithmRevision:14,
@@ -115,8 +132,8 @@ export function createR100AutomaticRecipe(worldId:string,seed:number,grade:Pollu
  * that also have an experimental native-spatial authoring definition. */
 export function createR100ProductionRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
   return R100_NATIVE_WORLDS.some(world=>world.id===worldId&&world.enabled)
-    ?createR100AutomaticRecipe(worldId,seed,grade,worldId==='crystal-fibre')
-    :withEnemyAppearance(createR100Recipe(worldId,seed,grade,false));
+    ? createR100AutomaticRecipe(worldId, seed, grade, supportsFirstPerson(worldId))
+    : withEnemyAppearance(createR100Recipe(worldId, seed, grade, false));
 }
 /** Explicit DEV opt-in. Unavailable native intent rejects instead of silently
  * substituting a production recipe. Frozen r12 validation/replay is unchanged. */
@@ -187,9 +204,18 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
   try {
     if (!value || typeof value !== 'object') return false;
     const recipe = value as WorldProductionRecipeV3, native = recipe.nativeDefinition, pack = recipe.package;
-    if ('crystalFamily' in recipe && (recipe.crystalView!=='first-person-v2'||!validFamily(recipe.crystalFamily))) return false;
-    if ('crystalView' in recipe && ((recipe.crystalView !== 'first-person-v1' && recipe.crystalView !== 'first-person-v2') || pack?.algorithmRevision !== 14
-        || pack.id !== 'r100-crystal-fibre' || 'enemyAppearance' in recipe || 'enemyMaterial' in recipe || 'enemyMaterialVersion' in recipe)) return false;
+    if ('crystalFamily' in recipe && (!recipe.crystalView || recipe.crystalView === 'first-person-v1' ||
+        !validFamily(recipe.crystalFamily, recipe.appearance?.worldId))) return false;
+    if ('crystalView' in recipe) {
+      if (pack?.algorithmRevision !== 14 || 'enemyAppearance' in recipe ||
+          'enemyMaterial' in recipe || 'enemyMaterialVersion' in recipe) return false;
+      if (recipe.crystalView === 'first-person-v4') {
+        if (pack.id !== 'r100-ruptured-film' || !recipe.crystalFamily) return false;
+      } else if (recipe.crystalView === 'first-person-v3') {
+        if (pack.id !== 'r100-cinder-ridge' || !recipe.crystalFamily) return false;
+      } else if (pack.id !== 'r100-crystal-fibre' ||
+          (recipe.crystalView !== 'first-person-v1' && recipe.crystalView !== 'first-person-v2')) return false;
+    }
     if (Object.prototype.hasOwnProperty.call(recipe, 'enemyAppearance')) {
       if (!validEnemyAppearance(recipe)) return false;
       const { enemyAppearance: _appearance, ...geometryRecipe } = recipe;
@@ -229,7 +255,10 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
         ||!validAutomaticSupplyPolicy(recipe.automaticSupplyPolicy)||recipe.automaticSupplyPolicy.grade!==native.grade)return false;
       const hasMaterial=['crystal-fibre','ruptured-film'].includes(recipe.appearance.worldId);
       if(!recipe.crystalView && (hasMaterial?recipe.enemyMaterialVersion!==1||!validFrozenEnemyMaterial(recipe.enemyMaterial,recipe.appearance.worldId):recipe.enemyMaterial!==undefined||recipe.enemyMaterialVersion!==undefined))return false;
-      if(hasMaterial?!validNativeEnemyDeployment(recipe.enemyDeployment,recipe.appearance.worldId,native.grade,recipe.gradeDefinition.paintCoverage):Object.prototype.hasOwnProperty.call(recipe,'enemyDeployment'))return false;
+      if (hasMaterial || recipe.crystalView) {
+        if (!validNativeEnemyDeployment(recipe.enemyDeployment, recipe.appearance.worldId, native.grade, recipe.gradeDefinition.paintCoverage))
+          return false;
+      } else if (Object.prototype.hasOwnProperty.call(recipe, 'enemyDeployment')) return false;
     }else if(pack.algorithmRevision===13){
       if(['nativeAuto','automaticSupplyPolicy'].some(key=>Object.prototype.hasOwnProperty.call(recipe,key)))return false;
       if(recipe.surfacePixelBudget!==8388608||!validNativeConstructionRuntimeInput(recipe.nativeConstruction,recipe.appearance.worldId))return false;

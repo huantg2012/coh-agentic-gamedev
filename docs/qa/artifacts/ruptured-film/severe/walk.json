@@ -1,0 +1,156 @@
+{
+  "start": {
+    "world": "ruptured-film",
+    "grade": "severe",
+    "seed": 156,
+    "spawn": {
+      "x": 148,
+      "y": 476
+    },
+    "site": {
+      "x": 212,
+      "y": 484
+    },
+    "exit": {
+      "x": 1124,
+      "y": 1036
+    },
+    "piles": 16,
+    "hollows": 16,
+    "species": [
+      "Loom",
+      "Bearer",
+      "Hound",
+      "Choir",
+      "Moss",
+      "Slick",
+      "Resin",
+      "Cinder",
+      "Veil",
+      "Brume"
+    ]
+  },
+  "ready": {
+    "form": "cupped",
+    "visible": true,
+    "seam": true,
+    "lidRoll": 0.067,
+    "collected": false
+  },
+  "reaching": {
+    "form": "cupped",
+    "visible": true,
+    "seam": true,
+    "lidRoll": 0.05232923302350072,
+    "collected": false
+  },
+  "spent": {
+    "form": "cupped",
+    "visible": true,
+    "seam": false,
+    "lidRoll": 0.18,
+    "collected": true
+  },
+  "site": "r100-kindling-safe-1",
+  "route": {
+    "radius": 22,
+    "path": [
+      {
+        "x": 1004,
+        "y": 500
+      },
+      {
+        "x": 1004,
+        "y": 740
+      },
+      {
+        "x": 1124,
+        "y": 1036
+      }
+    ]
+  },
+  "trace": [
+    {
+      "x": 167.64017336103444,
+      "y": 478.4638987110088,
+      "angle": 0.12480000000000023,
+      "pitch": -0.169,
+      "hp": 100,
+      "chaos": 15.842557119999977,
+      "prompt": "search",
+      "amount": 0
+    },
+    {
+      "x": 996.8153156012261,
+      "y": 500.3510684014271,
+      "angle": 0.02600000000000023,
+      "pitch": -0.16899999999999998,
+      "hp": 100,
+      "chaos": 22.346762367999737,
+      "prompt": null,
+      "amount": 1
+    },
+    {
+      "x": 1003.7826153012734,
+      "y": 732.3415264454435,
+      "angle": 1.5548000000000002,
+      "pitch": -0.16899999999999998,
+      "hp": 100,
+      "chaos": 23.96462169599965,
+      "prompt": null,
+      "amount": 1
+    },
+    {
+      "x": 1107.3246839525118,
+      "y": 994.7026782626945,
+      "angle": 1.1908000000000003,
+      "pitch": -0.16899999999999998,
+      "hp": 94,
+      "chaos": 28.448147391999566,
+      "prompt": "extract",
+      "amount": 1
+    }
+  ],
+  "final": {
+    "x": 1108.5259608748731,
+    "y": 997.7103184001767,
+    "angle": 1.1882000000000004,
+    "pitch": 0.11959999999999998,
+    "hp": 94,
+    "chaos": 28.515548927999564,
+    "prompt": "extract",
+    "amount": 1
+  },
+  "settled": 1,
+  "resumed": true,
+  "recovery": {
+    "before": {
+      "x": 170.89577353742135,
+      "y": 478.87232021171076,
+      "angle": 0.12480000000000023,
+      "pitch": -0.5304,
+      "hp": 100,
+      "chaos": 16.887435135999937,
+      "prompt": null,
+      "amount": 1
+    },
+    "after": {
+      "x": 170.89577353742135,
+      "y": 478.87232021171076,
+      "angle": 0.12480000000000023,
+      "pitch": -0.5304,
+      "hp": 100,
+      "chaos": 16.905960319999938,
+      "prompt": null,
+      "amount": 1
+    },
+    "restored": {
+      "form": "cupped",
+      "visible": true,
+      "seam": false,
+      "lidRoll": 0.18,
+      "collected": true
+    }
+  },
+  "returned": true
+}

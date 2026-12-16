@@ -1,0 +1,11 @@
+id,name,kind,substrate,crystal,affliction,slow,damage,pollution
+Bearer,负窑人,human,human_remnant,ff813a,,0,0,0
+Choir,司风者,human,human_remnant,8ce7ff,,0,0,0
+Hound,掘灰獾,animal,mammal_remnant,ffb94c,,0,0,0
+Loom,瓷腹蠹,animal,insect_remnant,85e6f5,,0,0,0
+Resin,熔蜡瘤,paint,fungal_mat,ffad4f,烫滞,42,3,1.5
+Moss,灰筛菌,paint,fungal_mat,bfcf82,积灰,22,4,3
+Slick,割足瓷,paint,fungal_mat,ef7164,割裂,28,6,1
+Brume,浮砂涡,volume,mist_bank,ffcc8a,砂缚,34,3,2
+Cinder,焙火蛾,volume,dust_swarm,ff8052,灼肺,18,5,2.5
+Veil,冷釉烟,volume,gas_mass,9fc4fa,窒息,26,4,4

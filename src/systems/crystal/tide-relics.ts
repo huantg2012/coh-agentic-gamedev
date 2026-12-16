@@ -99,6 +99,15 @@ export function landmarks(scene: T.Scene, initial: RiftPresentationView, texture
   });
   const exit = exitBeacon(initial, texture, skin, mineral);
   scene.add(exit.root);
+  return watchLandmarks(scene, piles, exit, () => strandedItem(fibre, mineral));
+}
+
+export function watchLandmarks(
+  scene: T.Scene,
+  piles: { update(state: RiftPresentationView['piles'][number], time: number): void }[],
+  exit: { update(visibility: number, time: number): void },
+  createDrop: () => ReturnType<typeof strandedItem>,
+) {
   const drops: ReturnType<typeof strandedItem>[] = [];
   const update = (frame: RiftPresentationView, time: number, visibility: RiftDevRuntimeContext['visibilityAt']) => {
     for (let i = 0; i < piles.length; i++) piles[i]!.update(frame.piles[i]!, time);
@@ -110,7 +119,7 @@ export function landmarks(scene: T.Scene, initial: RiftPresentationView, texture
     for (let i = 0; i < frame.groundItems.length; i++) {
       let drop = drops[i];
       if (!drop) {
-        drop = strandedItem(fibre, mineral);
+        drop = createDrop();
         drops.push(drop);
         scene.add(drop.root);
       }

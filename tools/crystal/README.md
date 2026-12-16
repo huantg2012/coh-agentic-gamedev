@@ -1,6 +1,6 @@
 # 晶化林床 · 角色建模与验证
 
-本目录只负责第一人称晶化林床。[整关记录](../../docs/qa/crystal-first-person.md)列出场景、十种生物、真实视野和独立存档的验证方法。[陈列室](../../docs/dev/model-showroom.md)给出整关、单件和动作入口。
+本目录保留第一人称晶化林床的制作脚本。灰模、路线、模型转面、步行、落足和近身检查也可用 `--kilns` 检查[余烬脊](../cinder/README.md)，或用 `--basin` 检查[破膜盆地](../basin/README.md)。[整关记录](../../docs/qa/crystal-first-person.md)列出场景、十种生物、真实视野和独立存档的验证方法。[陈列室](../../docs/dev/model-showroom.md)给出整关、单件和动作入口。
 
 ## 从设定到实机
 

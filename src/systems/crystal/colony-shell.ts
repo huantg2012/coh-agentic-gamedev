@@ -1,5 +1,7 @@
 import * as T from 'three';
-import type { Species } from '@/generation/world-study/crystal-fauna';
+import { colony } from '../basin/colonies';
+import { basinSpecies, kilnSpecies, type Species } from '@/generation/world-study/crystal-fauna';
+import { kilnColony } from '../cinder/colonies';
 import type { MasterGrade } from '@/generation/world-study/r100-master-world';
 import { writeInlay, type Point } from './fauna-inlay';
 import { randomStream } from './forest';
@@ -10,7 +12,7 @@ const turn = 2 * PI;
 // A single indexed skin per species. UV follow the growth direction, with
 // separate channels for stained tissue, exposed nacre and light in the cut.
 type Sample = (u: number, v: number) => [number, number, number, number, number, number];
-class Shell {
+export class Shell {
   private xyz: number[] = [];
   private uv: number[] = [];
   private layers: number[] = [];
@@ -413,6 +415,8 @@ function veil(s: Shell) {
 
 export function colonyShell(row: Species, grade: MasterGrade = 'medium'): T.BufferGeometry {
   const shell = new Shell(grade, row.kind === 'volume' ? 18 : 1);
+  if (basinSpecies(row)) return colony(shell, row.id);
+  if (kilnSpecies(row)) return kilnColony(shell, row.id);
   switch (row.id) {
     case 'Resin':
       resin(shell);

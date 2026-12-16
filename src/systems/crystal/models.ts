@@ -1,4 +1,5 @@
 import type * as T from 'three';
+import { currentView } from '@/generation/world-study/first-person';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 // The first-person pass, the forest and the showroom share the exact same
@@ -7,29 +8,61 @@ export type ForestModel = { root: T.Object3D; clips: T.AnimationClip[] };
 export type ModelBank = ReadonlyMap<string, ForestModel>;
 export const modelFiles = ['remnants', 'arms', 'lantern', 'bearer', 'choir'] as const;
 
-export function source(models: ModelBank, file: (typeof modelFiles)[number]) {
-  const asset = models.get('crystal/' + file + '.glb');
-  if (!asset) throw new Error('晶化林床缺少模型 ' + file);
-  return asset;
+type FileId = (typeof modelFiles)[number];
+const basinFiles = { bearer: 'diver', choir: 'cantor', remnants: 'beasts' } as const;
+const kilnFiles = { bearer: 'stoker', choir: 'reader', remnants: 'beasts' } as const;
+
+export function fieldFile(file: FileId, world = 'crystal-fibre') {
+  if (world === 'ruptured-film' && file !== 'arms' && file !== 'lantern')
+    return 'basin/' + basinFiles[file] + '.glb';
+  if (world === 'cinder-ridge' && file !== 'arms' && file !== 'lantern')
+    return 'cinder/' + kilnFiles[file] + '.glb';
+  return 'crystal/' + file + '.glb';
+}
+
+/** The showroom opens several banks. Each cast must see the same five slots
+ * as a single expedition. In particular, only the keeper is shared. */
+export function fieldModels(models: ModelBank, world: string) {
+  const selected = new Map<string, ForestModel>();
+  for (const id of modelFiles) {
+    const path = fieldFile(id, world);
+    const entry = models.get(path);
+    if (!entry) throw new Error('缺少裂隙模型 ' + path);
+    selected.set(path, entry);
+  }
+  return selected;
+}
+
+const worlds = Object.keys(currentView);
+
+export function modelWorld(models: ModelBank, file: FileId) {
+  const world = worlds.find((id) => models.has(fieldFile(file, id)));
+  if (!world) throw new Error('裂隙缺少模型 ' + file);
+  return world;
+}
+
+export function source(models: ModelBank, file: FileId) {
+  return models.get(fieldFile(file, modelWorld(models, file)))!;
 }
 
 export function part(parent: T.Object3D, name: string) {
   const node = parent.getObjectByName(name);
-  if (!node) throw new Error('晶化林床缺少部件 ' + name);
+  if (!node) throw new Error('裂隙缺少部件 ' + name);
   return node;
 }
 
-export async function loadRemnants(signal?: AbortSignal): Promise<ModelBank> {
+export async function loadRemnants(signal?: AbortSignal, world = 'crystal-fibre', onProgress?: (fraction: number) => void): Promise<ModelBank> {
   const loader = new GLTFLoader();
   const models = new Map<string, ForestModel>();
   await Promise.all(
     modelFiles.map(async (id) => {
-      const path = 'crystal/' + id + '.glb';
+      const path = fieldFile(id, world);
       const response = await fetch(import.meta.env.BASE_URL + path, { signal });
-      if (!response.ok) throw new Error('未能读取晶化林床的模型 ' + id);
+      if (!response.ok) throw new Error('未能读取裂隙模型 ' + path);
       const { scene, animations } = await loader.parseAsync(await response.arrayBuffer(), '');
       signal?.throwIfAborted();
       models.set(path, { root: scene, clips: animations });
+      onProgress?.(models.size / modelFiles.length);
     }),
   );
   const animals = source(models, 'remnants').root;

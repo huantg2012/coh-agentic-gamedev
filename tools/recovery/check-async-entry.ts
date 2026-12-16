@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import Phaser from 'phaser';
 import sharp from 'sharp';
 import type { WorldProductionMap } from '../../src/generation/world-study/production-map';
-import { modelFiles } from '../../src/systems/crystal/models';
+import { fieldFile, modelFiles } from '../../src/systems/crystal/models';
 import { GAME_CONSTANTS } from '../../src/config/constants';
 import { executeRiftGeneration } from '../../src/generation/rift-generation-execute';
 import type { RiftGenerationRequest, RiftGenerationResponse } from '../../src/generation/rift-generation-protocol';
@@ -34,15 +34,16 @@ Object.defineProperty(globalThis, 'ImageData', { configurable: true, value: clas
 // GLTFLoader uses blob URLs for the embedded textures.
 Object.defineProperty(globalThis, 'self', { configurable: true, value: globalThis });
 const nativeFetch = globalThis.fetch;
-const crystalPaths = modelFiles.map(file => '/crystal/' + file + '.glb');
+const fieldPaths = new Set(['crystal-fibre','ruptured-film','cinder-ridge'].flatMap(world =>
+  modelFiles.map(file => '/' + fieldFile(file, world))));
 const modelRequests: string[] = [];
 let onModelRequests: (() => void) | undefined;
 Object.defineProperty(globalThis, 'fetch', { configurable: true, value: async (url: string, options?: RequestInit) => {
   options?.signal?.throwIfAborted();
   if (url.startsWith('blob:')) return nativeFetch(url, options);
-  if (crystalPaths.includes(url)) {
+  if (fieldPaths.has(url)) {
     modelRequests.push(url);
-    if (modelRequests.length === crystalPaths.length) onModelRequests?.();
+    if (modelRequests.length === modelFiles.length) onModelRequests?.();
   } else assert(url.startsWith('/assets/player-last-light-a/') || url === '/haven/keeper-v3.glb',
     `Unexpected fixture asset request: ${url}`);
   return new Response(readFileSync(`public${url}`));
@@ -63,8 +64,11 @@ const surfaceGl = new Proxy({
   getExtension: () => ({ loseContext() {} }),
 }, { get(target, name) { return name in target ? Reflect.get(target, name) : /^[A-Z0-9_]+$/.test(String(name)) ? 0 : () => {}; } });
 Object.defineProperty(globalThis, 'document', { configurable: true, value: {
-  hidden: false, hasFocus: () => true,
+  body: { append() {} }, hidden: false, hasFocus: () => true,
   createElement(kind: string) {
+    if (kind === 'div') return Object.assign(new EventTarget(), {
+      style: { setProperty() {} }, dataset: {}, querySelector() { return {setAttribute() {}}; }, remove() {},
+    });
     assert.equal(kind, 'canvas');
     const canvas = { width: 0, height: 0, getContext: (type: string) => type === 'webgl2' ? (() => {
       const hook = afterSurfaceAllocation; afterSurfaceAllocation = undefined; if (hook) queueMicrotask(hook); return surfaceGl;
@@ -130,7 +134,6 @@ const { inventoryStore } = await import('../../src/systems/inventory-store');
 const { gameState } = await import('../../src/managers/game-state');
 const { loadExpedition, beginNewExpedition } = await import('../../src/managers/session');
 const { PurificationScene } = await import('../../src/scenes/purification-scene');
-const { pauseMenu } = await import('../../src/ui/dom/pause-menu');
 const { inventoryPanel } = await import('../../src/ui/dom/inventory-panel');
 const { withPreparedProceduralRecovery, restoreProceduralLayout, restoreProceduralWorld } = await import('../../src/managers/rift-recovery');
 const { crystalPresentation } = await import('../../src/systems/crystal/admission');
@@ -277,20 +280,19 @@ await check('SaveManager expected snapshot rejects replacement even at the final
 assert(saveManager.load());
 const departureBefore = facts(), departureBytes = records.get(key);
 inventoryPanel.close = () => {};
-let cancelPreparation: (() => void) | undefined;
-pauseMenu.open = (_scene, options) => { cancelPreparation = options?.preparation?.cancel; };
-pauseMenu.finishPreparation = () => { cancelPreparation = undefined; };
 const scene = new PurificationScene();
 let finished = 0, retry: (() => void) | undefined;
-Object.assign(scene, { events: new EventEmitter(), requestSaveRetry: (afterSaved: () => void) => {
+Object.assign(scene, { scene: {pause() {}, resume() {}}, input: {}, events: new EventEmitter(), requestSaveRetry: (afterSaved: () => void) => {
   retry = () => { assert(saveManager.trySave()); afterSaved(); };
 }, finishRiftDeparture: () => { finished++; } });
 const gate = scene as unknown as { transitionToRift(): void; prepareRiftDeparture(): Promise<void>; departureAbort: AbortController | null; preparedDepartureWorld: WorldProductionMap | null };
 
-await check('actual departure cancels before beginRun; duplicate confirm launches only one worker', async () => {
+await check('blur and duplicate confirm leave the same worker running until lifecycle abort', async () => {
   const pending = gate.prepareRiftDeparture(), workers = ControlledWorker.all.length;
   gate.transitionToRift(); assert.equal(ControlledWorker.all.length, workers);
-  assert(cancelPreparation); cancelPreparation(); await pending;
+  windowTarget.dispatchEvent(new Event('blur'));
+  assert(!lastWorker().terminated);
+  gate.departureAbort!.abort(); await pending;
   assert.deepEqual(facts(), departureBefore); assert.equal(records.get(key), departureBytes);
   assert.equal(finished, 0); assert.equal(gate.departureAbort, null);
 });
@@ -303,7 +305,8 @@ await check('actual departure retains one frozen transaction and identity across
   // Hold generation until all five reads have started. Serial loading would stall.
   await Promise.race([fetching, pending]);
   onModelRequests = undefined;
-  assert.deepEqual([...modelRequests].sort(), [...crystalPaths].sort());
+  const worldId = worker.request.input.generation.profile.id;
+  assert.deepEqual([...modelRequests].sort(), modelFiles.map(file => '/' + fieldFile(file, worldId)).sort());
   assert(!worker.terminated);
   assert.deepEqual(facts(), departureBefore, 'waiting consumes no gear or cycle');
   failWrites = true; worker.complete(); await pending;
@@ -329,7 +332,7 @@ await check('actual departure retains one frozen transaction and identity across
   assert.deepEqual(inventoryStore.getRiftWorldHistory(), history, 'retry never appends a second history visit');
   assert.deepEqual((JSON.parse(records.get(key)!) as SaveDataV2).inventory.riftWorldHistory, history);
   assert.equal(crystalPresentation(world.layout), presentation, 'retry retains the same models until handoff');
-  assert.equal(modelRequests.length, crystalPaths.length, 'no second model fetch');
+  assert.equal(modelRequests.length, modelFiles.length, 'no second model fetch');
   discardPreparedR100Presentation(world);
   assert.throws(() => crystalPresentation(world.layout), /not prepared/);
 });

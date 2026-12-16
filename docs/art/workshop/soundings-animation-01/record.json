@@ -1,0 +1,58 @@
+{
+  "model": "soundings",
+  "stage": "animation",
+  "title": "悬潮船墓 · 潮汐与漂浮",
+  "note": "在相同机位下比较第 7.25、8.55 和 10.4 秒的画面。留意膜面的波动、暗水中的气泡、浮灯的升降与海色的变化。",
+  "files": [
+    {
+      "file": "low-full-canopy.webp",
+      "name": "低污染 · 膜翼 · 7.25 秒"
+    },
+    {
+      "file": "low-full-canopy-8_55.webp",
+      "name": "低污染 · 膜翼 · 8.55 秒"
+    },
+    {
+      "file": "low-full-canopy-10_4.webp",
+      "name": "低污染 · 膜翼 · 10.4 秒"
+    },
+    {
+      "file": "low-full-hollow.webp",
+      "name": "低污染 · 泄口 · 7.25 秒"
+    },
+    {
+      "file": "low-full-hollow-8_55.webp",
+      "name": "低污染 · 泄口 · 8.55 秒"
+    },
+    {
+      "file": "low-full-hollow-10_4.webp",
+      "name": "低污染 · 泄口 · 10.4 秒"
+    },
+    {
+      "file": "low-full-exit.webp",
+      "name": "低污染 · 返潮浮灯 · 7.25 秒"
+    },
+    {
+      "file": "low-full-exit-8_55.webp",
+      "name": "低污染 · 返潮浮灯 · 8.55 秒"
+    },
+    {
+      "file": "low-full-exit-10_4.webp",
+      "name": "低污染 · 返潮浮灯 · 10.4 秒"
+    },
+    {
+      "file": "low-full-grove.webp",
+      "name": "低污染 · 悬潮船墓 · 7.25 秒"
+    },
+    {
+      "file": "low-full-grove-8_55.webp",
+      "name": "低污染 · 悬潮船墓 · 8.55 秒"
+    },
+    {
+      "file": "low-full-grove-10_4.webp",
+      "name": "低污染 · 悬潮船墓 · 10.4 秒"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:59:55.928Z"
+}

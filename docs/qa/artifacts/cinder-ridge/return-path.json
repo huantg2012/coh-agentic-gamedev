@@ -1,0 +1,751 @@
+{
+  "world": "cinder-ridge",
+  "grade": "severe",
+  "seed": 92,
+  "actor": "ENM_INF_03",
+  "lastPatrolPoint": {
+    "x": 212,
+    "y": 340
+  },
+  "returnTestFromLastSample": [
+    {
+      "maxNodes": 3000,
+      "expanded": 3000,
+      "path": []
+    },
+    {
+      "maxNodes": 100000,
+      "expanded": 4746,
+      "path": [
+        {
+          "x": 1740,
+          "y": 996
+        },
+        {
+          "x": 1092,
+          "y": 788
+        },
+        {
+          "x": 508,
+          "y": 508
+        },
+        {
+          "x": 500,
+          "y": 500
+        },
+        {
+          "x": 492,
+          "y": 500
+        },
+        {
+          "x": 484,
+          "y": 500
+        },
+        {
+          "x": 476,
+          "y": 492
+        },
+        {
+          "x": 292,
+          "y": 412
+        },
+        {
+          "x": 212,
+          "y": 340
+        }
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "ms": 2518,
+      "stateAndFailures": "suspicious/0",
+      "x": 146.6,
+      "y": 302.8,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 2718,
+      "stateAndFailures": "chase/0",
+      "x": 147.2,
+      "y": 307.6,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 3235,
+      "stateAndFailures": "chase/0",
+      "x": 157.3,
+      "y": 343.1,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 3752,
+      "stateAndFailures": "chase/0",
+      "x": 176.2,
+      "y": 374.7,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 4268,
+      "stateAndFailures": "chase/0",
+      "x": 202.4,
+      "y": 400.7,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 4785,
+      "stateAndFailures": "chase/0",
+      "x": 233.4,
+      "y": 420.5,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 5302,
+      "stateAndFailures": "chase/0",
+      "x": 267.4,
+      "y": 435.1,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 5802,
+      "stateAndFailures": "chase/0",
+      "x": 301.6,
+      "y": 445.3,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 6318,
+      "stateAndFailures": "chase/0",
+      "x": 337.8,
+      "y": 452.9,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 6835,
+      "stateAndFailures": "chase/0",
+      "x": 374.3,
+      "y": 458.3,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 7351,
+      "stateAndFailures": "chase/0",
+      "x": 411,
+      "y": 462.3,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 7851,
+      "stateAndFailures": "chase/0",
+      "x": 446.7,
+      "y": 465.1,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 8368,
+      "stateAndFailures": "chase/0",
+      "x": 483.5,
+      "y": 467.2,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 8868,
+      "stateAndFailures": "chase/0",
+      "x": 519.3,
+      "y": 468.8,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 9368,
+      "stateAndFailures": "chase/0",
+      "x": 555,
+      "y": 470,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 9885,
+      "stateAndFailures": "chase/0",
+      "x": 591.9,
+      "y": 470.9,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 10401,
+      "stateAndFailures": "chase/0",
+      "x": 628.8,
+      "y": 471.7,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 10901,
+      "stateAndFailures": "chase/0",
+      "x": 664.6,
+      "y": 472.2,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 11418,
+      "stateAndFailures": "chase/0",
+      "x": 701.5,
+      "y": 472.7,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 11918,
+      "stateAndFailures": "chase/0",
+      "x": 737.3,
+      "y": 473.1,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 12435,
+      "stateAndFailures": "chase/0",
+      "x": 774.2,
+      "y": 473.4,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 12951,
+      "stateAndFailures": "chase/0",
+      "x": 811.2,
+      "y": 473.6,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 13468,
+      "stateAndFailures": "chase/0",
+      "x": 848.1,
+      "y": 473.9,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 13968,
+      "stateAndFailures": "chase/0",
+      "x": 883.8,
+      "y": 474.1,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 14484,
+      "stateAndFailures": "chase/0",
+      "x": 920.8,
+      "y": 474.3,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 15001,
+      "stateAndFailures": "chase/0",
+      "x": 957.7,
+      "y": 474.4,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 15518,
+      "stateAndFailures": "chase/0",
+      "x": 994.7,
+      "y": 474.6,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 16034,
+      "stateAndFailures": "chase/0",
+      "x": 1031.6,
+      "y": 474.7,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 16551,
+      "stateAndFailures": "chase/0",
+      "x": 1068.6,
+      "y": 474.8,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 17068,
+      "stateAndFailures": "chase/0",
+      "x": 1105.5,
+      "y": 474.9,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 17584,
+      "stateAndFailures": "chase/0",
+      "x": 1142.4,
+      "y": 475.1,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 18101,
+      "stateAndFailures": "chase/0",
+      "x": 1179.4,
+      "y": 475.2,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 18601,
+      "stateAndFailures": "chase/0",
+      "x": 1215.1,
+      "y": 475.3,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 19118,
+      "stateAndFailures": "chase/0",
+      "x": 1252.1,
+      "y": 475.4,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 19634,
+      "stateAndFailures": "chase/0",
+      "x": 1289,
+      "y": 475.6,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 20134,
+      "stateAndFailures": "chase/0",
+      "x": 1324.3,
+      "y": 480.7,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 20651,
+      "stateAndFailures": "chase/0",
+      "x": 1359.5,
+      "y": 492,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 21167,
+      "stateAndFailures": "chase/0",
+      "x": 1392.8,
+      "y": 507.8,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 21684,
+      "stateAndFailures": "chase/0",
+      "x": 1424.5,
+      "y": 526.8,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 22201,
+      "stateAndFailures": "chase/0",
+      "x": 1454.8,
+      "y": 547.9,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 22717,
+      "stateAndFailures": "chase/0",
+      "x": 1483.9,
+      "y": 570.7,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 23234,
+      "stateAndFailures": "chase/0",
+      "x": 1511.6,
+      "y": 595.1,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 23751,
+      "stateAndFailures": "chase/0",
+      "x": 1538.4,
+      "y": 620.6,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 24267,
+      "stateAndFailures": "chase/0",
+      "x": 1564.3,
+      "y": 646.9,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 24784,
+      "stateAndFailures": "chase/0",
+      "x": 1589.6,
+      "y": 673.8,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 25301,
+      "stateAndFailures": "chase/0",
+      "x": 1614.4,
+      "y": 701.1,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 25817,
+      "stateAndFailures": "chase/0",
+      "x": 1638.9,
+      "y": 728.8,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 26334,
+      "stateAndFailures": "chase/0",
+      "x": 1663.2,
+      "y": 756.7,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 26851,
+      "stateAndFailures": "chase/0",
+      "x": 1687.2,
+      "y": 784.7,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 27367,
+      "stateAndFailures": "chase/0",
+      "x": 1711.1,
+      "y": 812.9,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 27884,
+      "stateAndFailures": "chase/0",
+      "x": 1734.8,
+      "y": 841.2,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 28401,
+      "stateAndFailures": "chase/0",
+      "x": 1758.5,
+      "y": 869.6,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 28917,
+      "stateAndFailures": "chase/0",
+      "x": 1782.1,
+      "y": 898,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 29434,
+      "stateAndFailures": "chase/0",
+      "x": 1805.6,
+      "y": 926.5,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 29950,
+      "stateAndFailures": "chase/0",
+      "x": 1829.1,
+      "y": 955,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 30467,
+      "stateAndFailures": "chase/0",
+      "x": 1852.6,
+      "y": 983.5,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 30967,
+      "stateAndFailures": "chase/0",
+      "x": 1874.3,
+      "y": 1011.8,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 31484,
+      "stateAndFailures": "chase/0",
+      "x": 1893,
+      "y": 1043.7,
+      "supported": true,
+      "toX": 0,
+      "toY": 0,
+      "aiLastPathNodes": 0
+    },
+    {
+      "ms": 32000,
+      "stateAndFailures": "chase/0",
+      "x": 1899.8,
+      "y": 1062,
+      "supported": true,
+      "toX": 1963,
+      "toY": 1190,
+      "aiLastPathNodes": 81
+    },
+    {
+      "ms": 32517,
+      "stateAndFailures": "chase/0",
+      "x": 1900.1,
+      "y": 1062,
+      "supported": true,
+      "toX": 1963,
+      "toY": 1195,
+      "aiLastPathNodes": 79
+    },
+    {
+      "ms": 33034,
+      "stateAndFailures": "chase/0",
+      "x": 1900.1,
+      "y": 1062,
+      "supported": true,
+      "toX": 1963,
+      "toY": 1195,
+      "aiLastPathNodes": 79
+    },
+    {
+      "ms": 33534,
+      "stateAndFailures": "chase/0",
+      "x": 1900,
+      "y": 1062,
+      "supported": true,
+      "toX": 1963,
+      "toY": 1195,
+      "aiLastPathNodes": 79
+    },
+    {
+      "ms": 34034,
+      "stateAndFailures": "chase/0",
+      "x": 1900.5,
+      "y": 1062,
+      "supported": true,
+      "toX": 1963,
+      "toY": 1195,
+      "aiLastPathNodes": 79
+    },
+    {
+      "ms": 34550,
+      "stateAndFailures": "chase/0",
+      "x": 1900.3,
+      "y": 1062,
+      "supported": true,
+      "toX": 1963,
+      "toY": 1195,
+      "aiLastPathNodes": 79
+    },
+    {
+      "ms": 35050,
+      "stateAndFailures": "chase/0",
+      "x": 1900.2,
+      "y": 1062,
+      "supported": true,
+      "toX": 1963,
+      "toY": 1195,
+      "aiLastPathNodes": 79
+    },
+    {
+      "ms": 35567,
+      "stateAndFailures": "chase/0",
+      "x": 1900.2,
+      "y": 1062,
+      "supported": true,
+      "toX": 1963,
+      "toY": 1195,
+      "aiLastPathNodes": 79
+    },
+    {
+      "ms": 36084,
+      "stateAndFailures": "chase/0",
+      "x": 1900.1,
+      "y": 1062,
+      "supported": true,
+      "toX": 1963,
+      "toY": 1195,
+      "aiLastPathNodes": 79
+    },
+    {
+      "ms": 36600,
+      "stateAndFailures": "chase/0",
+      "x": 1900.1,
+      "y": 1062,
+      "supported": true,
+      "toX": 1963,
+      "toY": 1195,
+      "aiLastPathNodes": 79
+    },
+    {
+      "ms": 37117,
+      "stateAndFailures": "chase/0",
+      "x": 1900.6,
+      "y": 1062,
+      "supported": true,
+      "toX": 1963,
+      "toY": 1195,
+      "aiLastPathNodes": 79
+    }
+  ]
+}

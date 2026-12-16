@@ -1,0 +1,14 @@
+{
+  "model": "soundings/canopy",
+  "stage": "views",
+  "title": "承船膜翼 · 三视图",
+  "note": "薄膜在两端收束，筋脉从受力点向外散开。破洞使背后的悬海露出来。核对正、侧、背面的尺寸与部件关系。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "承船膜翼 · 三视图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:24.063Z"
+}

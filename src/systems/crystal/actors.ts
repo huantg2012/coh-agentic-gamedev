@@ -1,8 +1,9 @@
+import { mantle } from '../basin/heart';
 import { scatterContact } from './contact-effects';
 import { animalMotion } from './animal-motion';
 import { CastMember, neutral, type Performance } from './cast-motion';
 import { humanoid } from './humanoid';
-import { part, source, type ModelBank } from './models';
+import { modelWorld, part, source, type ModelBank } from './models';
 import { apparition, coverage } from './reveal';
 import { Fractures } from './fracture';
 import { flushParticles } from './instances';
@@ -72,7 +73,26 @@ export function remnant(
 ) {
   if (id === 'Bearer' || id === 'Choir') return humanoid(models, id, texture, accent, grade, reflection);
   if (id !== 'Loom' && id !== 'Hound') throw new Error('未知的晶化动物 ' + id);
-  const root = cloneSections(part(source(models, 'remnants').root, id));
+  const template = part(source(models, 'remnants').root, id);
+  const world = modelWorld(models, 'remnants');
+  const basin = world === 'ruptured-film';
+  const layered = basin || world === 'cinder-ridge';
+  const gradeKey = basin ? 'basinGrade' : 'ashGrade';
+  const root = layered ? template.clone() : cloneSections(template);
+  // These animals carry articulated deposits in the exported file. Keep
+  // one layer and its owning pivot. Never share its hit flash with the hide.
+  let growth: T.MeshStandardMaterial | undefined;
+  if (layered) {
+    for (const level of ['low', 'medium', 'severe']) {
+      const skin = root.getObjectsByProperty('isMesh', true).find((o) => o.userData[gradeKey] === level);
+      if (!(skin instanceof T.Mesh)) throw new Error('裂隙缺少污染附着层 ' + id + '/' + level);
+      if (grade !== level) skin.removeFromParent();
+      else {
+        growth = skin.material.clone() as T.MeshStandardMaterial;
+        skin.material = growth;
+      }
+    }
+  }
   const joint = (name: string) => root.getObjectByName(root.name + name)!;
   const hound = root.name === 'Hound',
     spider = root.name === 'Loom';
@@ -82,8 +102,9 @@ export function remnant(
   root.traverse((m) => {
     if (!(m instanceof T.Mesh)) return;
     m.castShadow = true;
+    if (m.material === growth) return;
     if (!surfaces.has(m.material)) {
-      const mat = sectionSurface(m.material);
+      const mat = layered ? (m.material.clone() as T.MeshStandardMaterial) : sectionSurface(m.material);
       if (mat.name === 'Glass') {
         mat.color.set(accent).multiplyScalar(0.34);
         mat.roughness = 0.24;
@@ -94,12 +115,14 @@ export function remnant(
     }
     m.material = surfaces.get(m.material);
   });
-  const mineral = dressRemnant(root, grade);
-  const aura = flare(mask, texture, accent, 12, spider ? 1.28 : 0.11, hound ? 5.13 : 6.44);
-  const secondEye = hound ? flare(mask, texture, accent, 3, 0.11, 5.13) : undefined;
+  const mineral = growth ?? dressRemnant(root, grade);
+  const eyeY = basin ? (hound ? 0.66 : 3.99) : layered ? (hound ? 0.06 : 0.28) : spider ? 1.28 : 0.11;
+  const eyeZ = hound ? (basin ? 6.7 : layered ? 6.04 : 5.13) : 6.44;
+  const aura = flare(mask, texture, accent, 12, eyeY, eyeZ);
+  const secondEye = hound || basin ? flare(mask, texture, accent, 3, eyeY, eyeZ) : undefined;
   if (secondEye) {
-    aura.position.x = -2.26;
-    secondEye.position.x = 2.26;
+    secondEye.position.x = basin ? (hound ? 3.23 : 1.68) : layered ? 2.47 : 2.26;
+    aura.position.x = -secondEye.position.x;
   }
   const warning = new T.PointLight(0xff4019, 0, 52, 1.6);
   warning.position.set(0, spider ? 13 : 19, hound ? 14 : 8);
@@ -172,7 +195,8 @@ export class Actors {
     }),
     4096,
   );
-  private readonly batches = [this.thorns, this.bulbs, this.floaters];
+  private readonly hearts?: T.InstancedMesh;
+  private readonly batches: T.InstancedMesh[] = [this.thorns, this.bulbs, this.floaters];
   private readonly model = new T.Object3D();
   private readonly color = new T.Color();
   private readonly targets: MeleeTarget[] = [];
@@ -192,6 +216,11 @@ export class Actors {
       (id) => this.enemies.get(id)?.cast.species,
     );
     if (family) this.colonies = new Colonies(scene, context, family, grade);
+    if (modelWorld(models, 'remnants') === 'ruptured-film') {
+      this.hearts = mantle();
+      this.hearts.name = 'basin/host-heart';
+      this.batches.push(this.hearts);
+    }
     const variations = new Map<string, number>();
     for (const enemy of context.readPresentationFrame().enemies) {
       const row = family?.[enemy.id];
@@ -350,6 +379,25 @@ export class Actors {
       const light = coverage(this.context.visibilityAt(pos));
       if (!light) continue;
       const h = hosts.getVisualPin(target.hostId ?? '')?.kind === 'volume' ? 18 : 9;
+      if (this.hearts) {
+        const phase = time * 2.4 + pos.x * 0.074 + pos.y * 0.026;
+        const breath = 0.94 + 0.052 * Math.sin(phase);
+        const y = h + 0.33 * Math.sin(phase);
+        this.mark(
+          this.hearts,
+          pos.x,
+          y,
+          pos.y,
+          breath * light,
+          1.19 * light,
+          breath * light,
+          0xffffff,
+          0.079 * Math.sin(phase),
+          pos.y + time * 0.23,
+        );
+        this.mark(this.bulbs, pos.x, y, pos.y, 2.71 * light, 3.21 * breath * light, 2.71 * light, 0xffad73);
+        continue;
+      }
       this.mark(this.bulbs, pos.x, h, pos.y, 3 * light, 4 * light, 3 * light, 0xffd889);
       for (let i = 0; i < 10; i++)
         this.mark(

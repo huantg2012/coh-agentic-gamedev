@@ -1,0 +1,30 @@
+{
+  "model": "kilns/Bearer",
+  "alsoFor": [
+    "kilns/Bearer/low",
+    "kilns/Bearer/severe"
+  ],
+  "stage": "binding",
+  "title": "负窑人 · 装备与瓷甲绑定",
+  "note": "窑身被铁箍勒住，贴着两肩向上伸出。辨识点是面罩上五条竖向火格。 三个污染档共用一份成品，陈列室按当前档位显示。下方三组姿势按档位分别标出。",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "绑定成品 · 五段基础动作"
+    },
+    {
+      "file": "low.webp",
+      "name": "低污染 · 绑定测试"
+    },
+    {
+      "file": "medium.webp",
+      "name": "中污染 · 绑定测试"
+    },
+    {
+      "file": "severe.webp",
+      "name": "重污染 · 绑定测试"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.198Z"
+}

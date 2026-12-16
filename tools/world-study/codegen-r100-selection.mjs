@@ -14,9 +14,12 @@ if (version !== 1 || !Number.isInteger(historyLimit) || historyLimit < 2 || hist
   || !(repeatWeight > 0 && repeatWeight < neighborWeight && neighborWeight < 1)
   || !(neighborDistance > 0 && neighborDistance < 1)) throw new Error('Invalid world selection policy');
 // A blank departure_world restores the full enabled pool without changing save admission.
-const departureWorld = rows[1][5] || null;
-if (departureWorld && !/^[a-z][a-z0-9-]{0,79}$/.test(departureWorld)) throw new Error('Invalid departure world');
-const policy = { version, historyLimit, repeatWeight, neighborWeight, neighborDistance, departureWorld };
+const departureWorlds = rows[1][5] ? rows[1][5].split('|') : [];
+const enabled = new Set(readFileSync('data/rift-native-worlds.csv', 'utf8').trim().split(/\r?\n/)
+  .map(line => line.split(',')).filter(row => row[3] === 'true').map(row => row[0]));
+if (new Set(departureWorlds).size !== departureWorlds.length ||
+    departureWorlds.some(id => !enabled.has(id))) throw new Error('Invalid departure pool');
+const policy = { version, historyLimit, repeatWeight, neighborWeight, neighborDistance, departureWorlds };
 const output = `// GENERATED from ${source}; do not hand edit.\nexport const R100_SELECTION_SOURCE_HASH = '${createHash('sha256').update(input).digest('hex')}';\nexport const R100_WORLD_SELECTION_POLICY = ${JSON.stringify(policy, null, 2)} as const;\n`;
 const target = 'src/generated/r100-world-selection.ts';
 if (process.argv.includes('--check')) {

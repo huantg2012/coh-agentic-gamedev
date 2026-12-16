@@ -71,6 +71,7 @@ import { statusPanel } from '@/ui/dom/status-panel';
 import { purificationHud } from '@/ui/dom/purification-hud';
 import type { InteractionTarget } from '@/ui/dom/purification-hud';
 import { impactResultPanel } from '@/ui/dom/impact-result-panel';
+import { RiftLoading } from '@/ui/dom/rift-loading';
 import { pauseMenu } from '@/ui/dom/pause-menu';
 import type { ChargeChangeEntry } from '@/ui/dom/impact-result-panel';
 import type { PhaseChangeInfo } from '@/systems/tide-system';
@@ -203,6 +204,7 @@ export class PurificationScene extends Phaser.Scene {
   private preparedDepartureWorld: WorldProductionMap | null = null;
   private preparationNarration: PreparationNarrationJourney | null = null;
   private departureGrade: PollutionGrade = 'low';
+  private departureLoading: RiftLoading | null = null;
   private departureAbort: AbortController | null = null;
   private devDeparture: PurificationDevDeparture | null = null;
   private menuEntry: MenuEntryTransition | null = null;
@@ -994,7 +996,6 @@ export class PurificationScene extends Phaser.Scene {
   private async prepareRiftDeparture(): Promise<void> {
     const controller = new AbortController();
     this.departureAbort = controller;
-    const cancel = (): void => controller.abort();
     const destroy = (): void => {
       // Direct sys.destroy can invalidate ScenePlugin without SHUTDOWN. The
       // pending continuation must neither resume that plugin nor repaint a menu.
@@ -1002,7 +1003,8 @@ export class PurificationScene extends Phaser.Scene {
       controller.abort();
       if (this.departureAbort === controller) {
         this.departureAbort = null;
-        pauseMenu.discard();
+        this.departureLoading?.remove();
+        this.departureLoading = null;
       }
     };
     const preparationState = (): string => JSON.stringify({ inventory: inventoryStore.getState(),
@@ -1010,26 +1012,33 @@ export class PurificationScene extends Phaser.Scene {
     const before = preparationState();
     const savedRecord = saveManager.captureLoadSnapshot();
     inventoryPanel.close();
-    pauseMenu.open(this, { preparation: {
-      title: '临行', grade: this.departureGrade, stage: 'layout', message: '我还看不清那边。', cancel,
-      onVisualFrame: (time, delta) => this.updateChamberVisuals(time, delta),
-    } });
-    window.addEventListener('blur', cancel, { once: true });
+    const grade = R100_EXPEDITION_GRADES.find(g => g.grade_id === this.departureGrade)!;
+    const loading = this.departureLoading = new RiftLoading(grade.label);
+    this.scene.pause();
+    audioManager.pauseAll();
     this.events.once(Phaser.Scenes.Events.DESTROY, destroy);
     let retainedForDeparture = false;
     try {
       installProceduralRiftRecovery();
       let crystalModels: ModelBank | undefined;
+      // Map and models finish independently. Each contributes only its own share.
+      let layoutReady = false, models = 0;
+      const report = () => loading.progress(6 + (layoutReady ? 30 : 0) + Math.round(36 * models),
+        layoutReady ? '辨认远处的轮廓' : models === 1 ? '沿着灯光探路' : '穿过裂隙边缘');
       const identity = await prepareProceduralDeparture({
         signal: controller.signal, pollutionGrade: this.departureGrade,
         worldHistory: inventoryStore.getRiftWorldHistory(),
+        onLayoutReady: () => { layoutReady = true; report(); },
         prepareAssets: async recipe => {
-          if (recipe.crystalView) crystalModels = await loadCrystalModels(controller.signal);
+          loading.destination(recipe.profile.id, recipe.profile.label);
+          report();
+          if (recipe.crystalView) crystalModels = await loadCrystalModels(controller.signal, recipe.profile.id,
+            fraction => { models = fraction; report(); });
         },
       });
       if (controller.signal.aborted || this.shuttingDown || this.departureAbort !== controller) return;
       if (identity.generation?.version === 3) {
-        pauseMenu.setPreparationStage('surface', '脚下有了些轮廓。');
+        loading.progress(74, '寻找落脚处');
         const world = restoreProceduralWorld(identity)!;
         await prepareR100Presentation(identity.generation, { signal: controller.signal, world, crystalModels });
         this.preparedDepartureWorld = world;
@@ -1038,8 +1047,7 @@ export class PurificationScene extends Phaser.Scene {
       if (!savedRecord || !saveManager.matchesLoadSnapshot(savedRecord) || before !== preparationState() || saveManager.hasPendingSave())
         throw new Error('行装或记录已发生变化，请重新准备。');
       this.productionDeparture = identity;
-      // Cancel is no longer offered once the durable departure transaction starts.
-      pauseMenu.finishPreparation();
+      loading.progress(84, '记下归途');
       retainedForDeparture = withPreparedProceduralRecovery(identity, () => this.commitRiftDeparture());
     } catch (reason) {
       if (!controller.signal.aborted && !this.shuttingDown) {
@@ -1047,7 +1055,6 @@ export class PurificationScene extends Phaser.Scene {
         showToastInline('这次未能备好裂隙，请重试。行装与原记录已保留。', {});
       }
     } finally {
-      window.removeEventListener('blur', cancel);
       this.events.off(Phaser.Scenes.Events.DESTROY, destroy);
       // A failed persistence write retains the exact prepared world for Retry.
       // All other abandoned preparation paths release their GPU allocation.
@@ -1057,7 +1064,13 @@ export class PurificationScene extends Phaser.Scene {
       }
       if (this.departureAbort === controller) {
         this.departureAbort = null;
-        if (!this.shuttingDown) pauseMenu.finishPreparation();
+        if (!retainedForDeparture || saveManager.hasPendingSave()) loading.remove();
+        if (!retainedForDeparture) this.departureLoading = null;
+        if (!this.shuttingDown) {
+          this.input.keyboard?.resetKeys();
+          this.scene.resume();
+          audioManager.resumeAll();
+        }
       }
     }
   }
@@ -1093,6 +1106,41 @@ export class PurificationScene extends Phaser.Scene {
     // Save before entering rift (captures loadout selection)
     eventBus.emit(GameEvent.RIFT_ENTERED, { cycle });
 
+    const start = () => {
+      this.transitionDelay = null;
+      // scene.start is queued until the next frame. Stop drawing this scene
+      // before removing the cover and disposing its actors, or the remaining
+      // ground renders alone for one frame. Systems.start restores visibility.
+      this.sys.setVisible(false);
+      this.transitionOverlay?.remove();
+      this.transitionOverlay = null;
+      const loading = this.departureLoading;
+      this.departureLoading = null;
+      const departure = this.devDeparture;
+      this.devDeparture = null; // A synchronous scene shutdown must not cancel the handed-off run.
+      const preparedWorld = this.preparedDepartureWorld;
+      this.preparedDepartureWorld = null; // Ownership passes to the admitted RiftScene below.
+      // Dispose owned callbacks while Phaser's scene plugins are still alive.
+      // SHUTDOWN remains a once-only fallback for menu/load transitions.
+      try {
+        const cleanupError = this.onShutdown();
+        if (cleanupError) throw cleanupError;
+        if (departure) departure.start({ modifiers, cycle, loadout });
+        else this.scene.start('RiftScene', { loading, modifiers, cycle, loadout, recovery: this.productionDeparture ? { identity: this.productionDeparture, externalTargetIds: [] } : undefined });
+      } catch (reason) {
+        loading?.remove();
+        if (preparedWorld) discardPreparedR100Presentation(preparedWorld);
+        console.error(`Purification departure cleanup failed at ${this.cleanupStage}; saved departure retained`, reason);
+        this.scene.start('MainMenuScene', { recoveryError: '场景切换未完成，原出行记录已保留。' });
+      }
+    };
+    if (this.departureLoading) {
+      // A failed save temporarily detached the cover to expose the retry prompt.
+      this.departureLoading.mount();
+      this.departureLoading.progress(86, '踏入裂隙');
+      this.transitionDelay = this.time.delayedCall(1, start);
+      return;
+    }
     const glowOverlay = mountCrossing('enter');
     this.transitionOverlay = glowOverlay;
     this.transitionDelay = this.time.delayedCall(300, () => {
@@ -1100,31 +1148,7 @@ export class PurificationScene extends Phaser.Scene {
       const overlay = mountCrossing('enter', '该走了。');
       this.transitionOverlay = overlay;
 
-      this.transitionDelay = this.time.delayedCall(500, () => {
-        this.transitionDelay = null;
-        // scene.start is queued until the next frame. Stop drawing this scene
-        // before removing the cover and disposing its actors, or the remaining
-        // ground renders alone for one frame. Systems.start restores visibility.
-        this.sys.setVisible(false);
-        overlay.remove();
-        this.transitionOverlay = null;
-        const departure = this.devDeparture;
-        this.devDeparture = null; // A synchronous scene shutdown must not cancel the handed-off run.
-        const preparedWorld = this.preparedDepartureWorld;
-        this.preparedDepartureWorld = null; // Ownership passes to the admitted RiftScene below.
-        // Dispose owned callbacks while Phaser's scene plugins are still alive.
-        // SHUTDOWN remains a once-only fallback for menu/load transitions.
-        try {
-          const cleanupError = this.onShutdown();
-          if (cleanupError) throw cleanupError;
-          if (departure) departure.start({ modifiers, cycle, loadout });
-          else this.scene.start('RiftScene', { modifiers, cycle, loadout, recovery: this.productionDeparture ? { identity: this.productionDeparture, externalTargetIds: [] } : undefined });
-        } catch (reason) {
-          if (preparedWorld) discardPreparedR100Presentation(preparedWorld);
-          console.error(`Purification departure cleanup failed at ${this.cleanupStage}; saved departure retained`, reason);
-          this.scene.start('MainMenuScene', { recoveryError: '场景切换未完成，原出行记录已保留。' });
-        }
-      });
+      this.transitionDelay = this.time.delayedCall(500, start);
     });
   }
 
@@ -1272,6 +1296,7 @@ export class PurificationScene extends Phaser.Scene {
     this.cleanupComplete = true;
     this.shuttingDown = true;
     this.departureAbort?.abort(); this.departureAbort = null;
+    this.departureLoading?.remove(); this.departureLoading = null;
     const failures: string[] = [];
     const dispose = (stage: string, action: () => void): void => {
       this.cleanupStage = stage;

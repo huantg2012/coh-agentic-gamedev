@@ -4,21 +4,25 @@ import { withRift } from './browser.mjs';
 import assert from 'node:assert/strict';
 import { writeFileSync, mkdirSync } from 'node:fs';
 const folder = process.env.CAPTURE_DIR;
-const order = process.argv.slice(2);
+const kilns = process.argv.includes('--kilns');
+const basin = process.argv.includes('--basin');
+const order = process.argv.slice(2).filter((arg) => arg !== '--kilns' && arg !== '--basin');
 if (folder) mkdirSync(folder, { recursive: true });
 for (const kind of order.length ? order : ['Bearer', 'Choir']) {
   assert(['Bearer', 'Choir'].includes(kind));
   await withRift(
     'severe',
     async (page) => {
+      await page.waitForFunction(() => window.__game.scene.getScene('RiftScene').devRuntime.time > 280);
+      // Let the scene receive its first interactive frame before clicking.
       await page.mouse.click(572, 389);
-      await page.waitForFunction(() => document.pointerLockElement);
+      await page.waitForFunction(() => document.pointerLockElement, null, { timeout: 5000 });
       await page.waitForTimeout(500);
       const info = await page.evaluate(() => {
         const scene = window.__game.scene.getScene('RiftScene'),
           r = scene.devRuntime,
           frame = scene.devPresentation;
-        const name = (e) => r.actors.enemies.get(e.id).root.name;
+        const name = (e) => r.actors.enemies.get(e.id).actor.root.name;
         window.people = { scene, r, frame, name };
         return frame.enemies.map((e) => [
           name(e),
@@ -75,7 +79,7 @@ for (const kind of order.length ? order : ['Bearer', 'Choir']) {
           s.visibility.update(pos, look, 16, true);
           const enemy = f.enemies.find((e) => e.id === id);
           if (s.visibilityAt(enemy.position) <= 0) continue;
-          const root = r.actors.enemies.get(id).root;
+          const root = r.actors.enemies.get(id).actor.root;
           const joint = (key) => root.getObjectByName(key);
           const log = { kind, candidate: c, observations: [], names: [...root.children].map((o) => o.name) };
           window.sampleLog = log;
@@ -150,6 +154,9 @@ for (const kind of order.length ? order : ['Bearer', 'Choir']) {
       console.log('Highest eye projection at contact:', highest);
       assert(highest < 0.95, 'Eye exits the frame before impact');
     },
-    { walkToGate: true },
+    {
+      walkToGate: true,
+      ...(basin ? { world: 'ruptured-film' } : kilns ? { world: 'cinder-ridge', seed: 92 } : {}),
+    },
   );
 }

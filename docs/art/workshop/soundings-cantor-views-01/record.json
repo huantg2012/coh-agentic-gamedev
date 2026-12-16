@@ -1,0 +1,22 @@
+{
+  "model": "soundings/Choir",
+  "alsoFor": [
+    "soundings/Choir/low",
+    "soundings/Choir/severe"
+  ],
+  "stage": "views",
+  "title": "听潮妇 · 三视图",
+  "note": "薄纱垂到胸口，两扇耳壳围住头部。长衣盖住腿根，脚下留出迈步的距离。第一张为制作模型前的三视原画，第二张为中污染模型的正交投影。",
+  "files": [
+    {
+      "file": "cantor.png",
+      "name": "建模参考 · 正侧背原画"
+    },
+    {
+      "file": "orthographic.webp",
+      "name": "模型实拍 · 正交转面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:15.810Z"
+}

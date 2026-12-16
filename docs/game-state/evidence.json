@@ -17365,6 +17365,33 @@
     ]
   },
   {
+    "id": "COH-E364",
+    "kind": "runtime",
+    "date": "2026-12-15",
+    "revision": "2026-12-15 守灯人动画本地正式包",
+    "result": "pass",
+    "scope": "本地构建通过，正式包守灯人模型与九段动画源文件逐字节一致。隔离浏览器经主菜单进入净化点，读取动画权重，确认待机、慢走、Shift 跑步、松开回到慢走、收步待机。",
+    "limitations": "限于本地正式包的载入与配速切换。",
+    "sources": [
+      {
+        "path": "docs/qa/haven.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/haven/keeper-model.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/haven/keeper-playback.ts",
+        "role": "code"
+      },
+      {
+        "path": "public/haven/keeper-v3.glb",
+        "role": "art"
+      }
+    ]
+  },
+  {
     "id": "COH-E365",
     "kind": "automated",
     "date": "2026-12-15",

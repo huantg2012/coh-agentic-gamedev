@@ -1,0 +1,33 @@
+{
+  "model": "kilns/Resin",
+  "alsoFor": [
+    "kilns/Resin/low",
+    "kilns/Resin/severe",
+    "kilns/Moss",
+    "kilns/Moss/low",
+    "kilns/Moss/severe",
+    "kilns/Slick",
+    "kilns/Slick/low",
+    "kilns/Slick/severe",
+    "kilns/Brume",
+    "kilns/Brume/low",
+    "kilns/Brume/severe",
+    "kilns/Cinder",
+    "kilns/Cinder/low",
+    "kilns/Cinder/severe",
+    "kilns/Veil",
+    "kilns/Veil/low",
+    "kilns/Veil/severe"
+  ],
+  "stage": "concept",
+  "title": "窑场的六种群落",
+  "note": "上排三类贴地生长，沿基底蔓延。下排三类随密度聚散，保留核与薄缘的明度差。 建模前的原画，生成提示词收录在 tools/cinder/references.md。",
+  "files": [
+    {
+      "file": "fields.png",
+      "name": "窑场的六种群落 · 设定图"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T10:34:16.580Z"
+}

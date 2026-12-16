@@ -4,9 +4,9 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { modelFiles } from '@/systems/crystal/models';
+import { modelFiles, fieldFile } from '@/systems/crystal/models';
 
-export async function readModels(files = modelFiles) {
+export async function readModels(files = modelFiles, world = 'crystal-fibre') {
   globalThis.self ??= globalThis;
   globalThis.createImageBitmap ??= async function (blob) {
     const { data, info } = await sharp(Buffer.from(await blob.arrayBuffer()))
@@ -19,7 +19,7 @@ export async function readModels(files = modelFiles) {
   const models = new Map();
   const loader = new GLTFLoader();
   for (const id of files) {
-    const path = 'crystal/' + id + '.glb';
+    const path = fieldFile(id, world);
     const raw = await readFile('public/' + path);
     assert.equal(raw.toString('ascii', 0, 4), 'glTF', path);
     assert.equal(raw.readUInt32LE(8), raw.byteLength, path);

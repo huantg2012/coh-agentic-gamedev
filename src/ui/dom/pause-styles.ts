@@ -47,12 +47,6 @@ export const pauseStyles = `
 }
 .pause-menu-panel .key-hint-bar kbd {margin-right:3px}
 .pause-menu-panel[data-mode=preparing] .rift-print {width:390px;margin:12px 0 12px -25px;--grade:#9cb7af;transition:clip-path .72s var(--ease-out)}
-.pause-menu-panel[data-stage=layout] .rift-print {clip-path:inset(0 0 0 0);mask-image:radial-gradient(ellipse,#000 10%,transparent 66%)}
-.pause-menu-panel[data-stage=surface] .rift-print {mask-image:radial-gradient(ellipse,#000 32%,transparent 80%)}
-.rift-preparation-log {display:flex;flex-direction:column;gap:7px;min-height:112px;margin:14px 0}
-.rift-preparation-line {color:var(--dim);display:flex;align-items:baseline;gap:10px;font:500 14px/24px var(--ui-title);letter-spacing:1px}
-.rift-preparation-line.is-current {color:var(--ivory);font:600 18px/27px var(--ui-title);animation:press-arrive .35s both}
-.rift-preparation-activity {letter-spacing:3px;color:var(--sea);animation:lamp-breathe 1.45s ease-in-out infinite alternate}
 @keyframes lamp-breathe {from{opacity:.25}to{opacity:1}}
 #dom-ui-root .pause-menu-panel[data-mode=preparing] .pause-menu-list {margin:12px 0 0}
 #dom-ui-root .pause-menu-panel[data-mode=preparing] .pause-menu-row {color:var(--fog);translate:none;font:500 14px/24px var(--ui-font);letter-spacing:1px}

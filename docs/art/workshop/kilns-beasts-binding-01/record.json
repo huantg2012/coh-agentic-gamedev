@@ -1,0 +1,45 @@
+{
+  "model": "kilns/Hound",
+  "alsoFor": [
+    "kilns/Hound/low",
+    "kilns/Hound/severe",
+    "kilns/Loom",
+    "kilns/Loom/low",
+    "kilns/Loom/severe"
+  ],
+  "stage": "rig",
+  "title": "掘灰獾与瓷腹蠹 · 关节和支撑",
+  "note": "一份模型包含两套独立的分节肢体，陈列室按物种和污染档位显示。游戏根据脚掌、膝部和根部的相对位置计算步态。",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "正式分节模型 · 当前物种和污染档"
+    },
+    {
+      "file": "kilns-Hound.webp",
+      "name": "掘灰獾 · 中污染 · 转轴"
+    },
+    {
+      "file": "kilns-Hound-low.webp",
+      "name": "掘灰獾 · 低污染 · 转轴"
+    },
+    {
+      "file": "kilns-Hound-severe.webp",
+      "name": "掘灰獾 · 重污染 · 转轴"
+    },
+    {
+      "file": "kilns-Loom.webp",
+      "name": "瓷腹蠹 · 中污染 · 转轴"
+    },
+    {
+      "file": "kilns-Loom-low.webp",
+      "name": "瓷腹蠹 · 低污染 · 转轴"
+    },
+    {
+      "file": "kilns-Loom-severe.webp",
+      "name": "瓷腹蠹 · 重污染 · 转轴"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T11:43:22.428Z"
+}

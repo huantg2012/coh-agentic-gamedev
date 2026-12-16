@@ -1,0 +1,42 @@
+{
+  "model": "kilns",
+  "stage": "architecture",
+  "title": "窑身、烟道与悬索",
+  "note": "瓶窑外箍压住开裂的砖墙。窑群的通风廊跨过沉降带，索塔把烧料吊斗送向远处。近处散落着被风卷起的岩层。",
+  "files": [
+    {
+      "file": "low-full-bottle.webp",
+      "name": "瓶窑"
+    },
+    {
+      "file": "low-full-ruin.webp",
+      "name": "塌窑"
+    },
+    {
+      "file": "low-full-arches.webp",
+      "name": "连窑烟道"
+    },
+    {
+      "file": "low-full-headstock.webp",
+      "name": "索塔"
+    },
+    {
+      "file": "low-full-skip.webp",
+      "name": "吊斗"
+    },
+    {
+      "file": "low-full-vane.webp",
+      "name": "司风幡"
+    },
+    {
+      "file": "low-full-scarp.webp",
+      "name": "卷层岩"
+    },
+    {
+      "file": "medium-shell-grove.webp",
+      "name": "窑群轮廓"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T12:04:26.126Z"
+}

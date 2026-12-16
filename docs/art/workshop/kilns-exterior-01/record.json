@@ -1,0 +1,30 @@
+{
+  "model": "kilns",
+  "stage": "exterior",
+  "title": "云隙与索道下的窑群",
+  "note": "低处的尘雾逐层遮住窑身，索道和干枯的烟囱仍然可辨。观察斜光如何穿过沉降带。",
+  "files": [
+    {
+      "file": "low-full-grove.webp",
+      "name": "索塔背光"
+    },
+    {
+      "file": "severe-full-grove.webp",
+      "name": "连窑与灰流"
+    },
+    {
+      "file": "medium-full-edge.webp",
+      "name": "沉降带"
+    },
+    {
+      "file": "medium-full-sky.webp",
+      "name": "云隙"
+    },
+    {
+      "file": "low-air-edge.webp",
+      "name": "远景层"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-15T12:04:26.126Z"
+}

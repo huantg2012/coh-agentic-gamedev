@@ -1,0 +1,14 @@
+{
+  "model": "soundings/contaminant",
+  "stage": "surface",
+  "title": "潮痕 · 遗落的污染物 · 材质与纹理",
+  "note": "潮痕托住落在地上的污染物，沿外缘能看见贝壳的缺口。对比布料、皮革、金属与玻璃，检查粗糙度和磨损位置。",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "潮痕 · 遗落的污染物 · 材质与纹理"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-16T07:58:24.074Z"
+}
