@@ -502,7 +502,7 @@ class InventoryPanel {
     } else this.prepareContext.removeAttribute('title');
     const title = this.panel?.querySelector('.inventory-title');
     if (title) title.textContent = this.prepareView === 'equipment' ? '行装' : '裂隙彼端';
-    const exit = this.panel?.querySelector('.inventory-close kbd');
+    const exit = this.panel?.querySelector<HTMLElement>('.inventory-close kbd');
     if (exit) exit.hidden = this.prepareView === 'equipment';
     if (!grades) {
       this.prepareHelp.textContent = this.prepareView === 'equipment' ? '方向键查看 · Enter 操作 · Tab 移步' : 'Tab 移步 · Esc 离开';
