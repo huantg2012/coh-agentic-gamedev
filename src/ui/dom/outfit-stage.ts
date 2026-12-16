@@ -87,6 +87,9 @@ export class OutfitStage {
     );
     const el = renderer.domElement,
       signal = this.controls.signal;
+    this.motion.addEventListener('change', this.invalidate, { signal });
+    document.addEventListener('visibilitychange', this.invalidate, { signal });
+    el.addEventListener('webglcontextrestored', this.invalidate, { signal });
     let drag: { x: number; angle: number } | undefined;
     el.addEventListener(
       'pointerdown',
@@ -104,6 +107,7 @@ export class OutfitStage {
         this.target =
           drag.angle + ((e.clientX - drag.x) * 7.5) / Math.max(1, el.getBoundingClientRect().width);
         this.turntable.rotation.y = this.target;
+        this.invalidate();
       },
       { signal },
     );
@@ -135,23 +139,27 @@ export class OutfitStage {
     if (rest) this.idle.clipAction(rest).play();
     this.turntable.add(actor);
     this.appearance = dressKeeper(actor);
-    if (this.look) void this.appearance.set(this.look);
+    if (this.look) this.set(this.look);
     this.idle.update(0.87);
-    this.host.dataset.ready = 'true';
-    this.request = requestAnimationFrame(this.render);
+    this.invalidate();
   }
-  private render = (now: number) => {
-    if (this.disposed) return;
+  /** A still pose only needs a frame after input or a model has arrived. */
+  private invalidate = () => {
+    if (this.request || !this.actor || this.disposed || document.hidden || this.paused) return;
     this.request = requestAnimationFrame(this.render);
-    if (document.hidden || this.paused || !this.host.isConnected) {
+  };
+  private render = (now: number) => {
+    this.request = 0;
+    if (this.disposed || document.hidden || this.paused || !this.host.isConnected) {
       this.last = 0;
       return;
     }
+    const steady = this.motion.matches;
+    if (!steady) this.invalidate();
     const age = now - this.last;
-    if (age < 31) return;
+    if (!steady && age < 31) return;
     const dt = Math.min(0.07, age / 1000);
     this.last = now;
-    const steady = this.motion.matches;
     if (!steady) this.idle?.update(dt);
     this.appearance?.pose(steady ? 0 : now / 1000);
     const k = steady ? 1 : 1 - Math.exp(-dt * 11);
@@ -180,6 +188,7 @@ export class OutfitStage {
       this.glow.material.opacity = steady ? 0.62 : 0.62 + 0.062 * Math.sin(0.006 * now);
     }
     this.renderer.render(this.world, this.camera);
+    if (!this.host.dataset.ready) this.host.dataset.ready = 'true';
     // Project the left silhouette for this framing. Use the lamp's moving
     // wick to follow a swinging charm, even when the keeper turns around.
     const anchor = this.anchor;
@@ -194,10 +203,11 @@ export class OutfitStage {
   };
   set(look: WornModels) {
     this.look = look;
-    void this.appearance?.set(look);
+    void this.appearance?.set(look).then(this.invalidate);
   }
   visible(yes: boolean) {
     this.paused = !yes;
+    if (yes) this.invalidate();
   }
   slot(id: string) {
     this.focus = id;
@@ -206,11 +216,13 @@ export class OutfitStage {
   private face(angle: number) {
     const d = angle - this.turntable.rotation.y;
     this.target = this.turntable.rotation.y + Math.atan2(Math.sin(d), Math.cos(d));
+    this.invalidate();
   }
   turn() {
     this.face(this.target + Math.PI);
   }
   zoom() {
+    this.invalidate();
     return (this.close = !this.close);
   }
   dispose() {
