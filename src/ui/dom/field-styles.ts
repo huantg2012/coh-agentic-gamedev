@@ -32,7 +32,8 @@ export const fieldStyles = `
  linear-gradient(#d8dcd6 0 0) right center/3px 1px no-repeat,
  linear-gradient(#d8dcd6 0 0) center bottom/1px 3px no-repeat}
 #dom-ui-root:has(#loot-search-channel:not([hidden])) .field-reticle::before {display:none}
-#rift-hud-status-stack {position:absolute;bottom:23px;left:34px;width:182px}
+#rift-hud-status-stack {position:absolute;bottom:23px;left:34px;width:max-content;max-width:288px}
+#rift-hud-status,#rift-hud-chaos {width:182px}
 .rift-readout-header {display:flex;align-items:baseline;gap:9px;white-space:nowrap}
 .rift-hud-state {font:500 12px/20px var(--ui-font);color:#b1cac6}
 .rift-hud-value,.field-value,.rift-equipment-uses {margin-left:auto;font:500 16px/1.2 var(--ui-num);letter-spacing:.25px;font-variant-numeric:tabular-nums}
@@ -61,7 +62,7 @@ export const fieldStyles = `
 .gauge-overflow {background:#b3d5c8}
 .critical #rift-hud-status .gauge-fill,.pressure-overflow .gauge-overflow {animation:gauge-beat 1.2s ease-in-out infinite}
 @keyframes gauge-beat {50%{opacity:.68}}
-.field-conditions {display:flex;align-items:end;gap:14px;margin-bottom:11px;width:288px;color:var(--fog);letter-spacing:.3px;font-size:12px}
+.field-conditions {display:flex;align-items:end;gap:14px;margin-bottom:11px;color:var(--fog);letter-spacing:.3px;font-size:12px}
 #rift-hud-assimilation {white-space:nowrap}
 .rift-assimilation-value.field-value {font-size:12.5px;font-weight:500}
 #rift-hud-effects {display:flex;flex-direction:column;gap:2px}

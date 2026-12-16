@@ -24,9 +24,17 @@ export const boundaryStyles = `
   background:url('/assets/print/lantern.svg') center/contain no-repeat;animation:lamp-curtain .21s ease-out both}
 #scene-transition-overlay[data-direction=return]::before {background-image:url('/assets/print/tide.svg')}
 #dom-ui-root :is(#inventory-settlement-retry,#save-retry-notice) {
-  z-index:3000;display:flex;align-items:center;gap:15px;position:absolute;inset:auto 160px 75px;
-  padding:27px 67px 24px;min-height:118px;background:linear-gradient(90deg,transparent,#0d171afc 10% 90%,transparent);
-  border-image:var(--hair) 1;border-block:1px solid transparent;animation:press-arrive .3s var(--ease-out)
+  z-index:3000;inset:0;align-items:center;justify-content:flex-end;gap:16px;
+  padding:50px 197px 84px;animation:lamp-curtain .26s ease-out both;
+  background:linear-gradient(0deg,#02080bfa 3%,#061014e8 28%,#060e1282 53%,#0a141a24)
+}
+#dom-ui-root :is(#inventory-settlement-retry,#save-retry-notice)::before {
+  content:"";width:286px;height:40px;
+  background:url('/assets/print/lantern.svg') center / contain no-repeat,
+    linear-gradient(90deg,transparent,#b4c4ba7a 33%,transparent 43% 57%,#b4c4ba7a 67%,transparent) center / 100% 1px no-repeat
+}
+#dom-ui-root :is(#inventory-settlement-retry,#save-retry-notice) button:focus-visible {
+  outline:none;filter:brightness(1.09) drop-shadow(0 2px 0 #85a7a2);
 }
 #dom-ui-root :is(#inventory-settlement-retry,#save-retry-notice) .readout-note {
   text-align:center;font:600 16px/25px var(--ui-title);white-space:pre-line;letter-spacing:1px;color:#ddb7a9
