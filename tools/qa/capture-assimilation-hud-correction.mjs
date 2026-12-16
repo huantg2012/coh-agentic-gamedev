@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.COH_PLAYWRIGHT_MODULE ?? path.join(homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
-const output = path.resolve('docs/qa/artifacts/assimilation-hud-correction-2026-10-19');
+const output = path.resolve(process.env.COH_QA_OUTPUT ?? 'docs/qa/artifacts/assimilation-hud-correction-2026-10-19');
 await fs.mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: process.env.COH_CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 const context = await browser.newContext({ viewport: { width: 1264, height: 1000 }, deviceScaleFactor: 1 });
@@ -41,7 +41,7 @@ try {
   await page.locator('[data-prepare-action="depart"]').click();
   await page.waitForFunction(() => { const s = window.__hudCorrection.game.scene.getScene('RiftScene'); return s?.scene.isActive() && s.chaos && !s.stagedEntry?.isActive() && !s.nativeEntryFence?.isActive() && !s.entryView?.active; }, null, { timeout: 90000 });
   report.world = await page.evaluate(() => window.__hudCorrection.game.scene.getScene('RiftScene').recovery?.identity?.generation?.package?.id);
-  check('zero assimilation remains visible', await page.locator('#rift-hud-assimilation').isVisible() && await page.locator('.rift-assimilation-value').textContent() === '0.0%');
+  check('zero assimilation leaves the sight line clear', await page.locator('#rift-hud-assimilation').isHidden() && await page.locator('.rift-assimilation-value').textContent() === '0.0%');
   await page.evaluate(() => window.__hudCorrection.gameState.setAssimilation(30));
   await page.waitForFunction(() => document.querySelector('.rift-assimilation-value')?.textContent === '30.0%');
   check('scene commit refreshes secondary readout', await page.locator('.rift-assimilation-value').textContent() === '30.0%');
@@ -49,14 +49,12 @@ try {
   check('HUD has no mechanic explanation or impact claim', !/跨趟保留|污染已满|冲击增幅/.test(hud), hud);
   check('assimilation is separate from primary bars', !(await page.locator('#rift-hud-status,#rift-hud-chaos').allTextContents()).join(' ').includes('同化'));
   await picture('hud-assimilation-secondary');
-  await page.locator('#rift-hud-help summary').click();
   const layout = await page.evaluate(() => {
-    const a = document.querySelector('#rift-hud-assimilation').getBoundingClientRect(), h = document.querySelector('#rift-hud-help').getBoundingClientRect(), e = document.querySelector('#rift-hud-burden').getBoundingClientRect();
-    return { separate: a.left > h.right && a.top > e.bottom, assimilation: a.toJSON(), help: h.toJSON(), entry: e.toJSON() };
+    const rect = id=>document.querySelector(id).getBoundingClientRect().toJSON();
+    const a = rect('#rift-hud-assimilation'), life = rect('#rift-hud-status'), e = rect('#rift-hud-burden');
+    return {separate: a.width>0 && a.bottom<life.top && a.right<e.left, assimilation:a, life, entry:e};
   });
-  check('expanded help and entry remain separate', layout.separate, layout);
-  await picture('hud-help-expanded');
-  await page.locator('#rift-hud-help summary').click();
+  check('assimilation is above life and separate from the pack',layout.separate,layout);
   await page.locator('#rift-hud-burden').click();
   check('body query hides underlying secondary HUD', !(await page.locator('#rift-hud-assimilation').isVisible()));
   const body = await page.locator('.inventory-physiology').innerText();
@@ -72,8 +70,8 @@ try {
   });
   report.bodyLayout = await page.locator('#inventory-panel').evaluate(panel => {
     const list = panel.querySelector('.inventory-list[data-lane="main"]'), footer = panel.querySelector('.inventory-bottom'), rect = panel.getBoundingClientRect();
-    const row = list.querySelector('.inventory-item').getBoundingClientRect();
-    return { listHeight: list.clientHeight, rowHeight: row.height / (rect.width / 598), rows: list.children.length, footerInside: footer.getBoundingClientRect().bottom <= rect.bottom + 1 };
+    const row = list.querySelector('.inventory-item');
+    return { listHeight: list.clientHeight, rowHeight: row.offsetHeight, rows: list.children.length, footerInside: footer.getBoundingClientRect().bottom <= rect.bottom + 1 };
   });
   check('six item list retains three full rows and fixed actions', report.bodyLayout.rows === 6 && report.bodyLayout.listHeight >= report.bodyLayout.rowHeight * 3 && report.bodyLayout.footerInside, report.bodyLayout);
   await picture('body-three-facts');
