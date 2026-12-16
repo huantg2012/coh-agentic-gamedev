@@ -19,7 +19,7 @@ import { itemIconUrl, itemStageLabel } from './contaminant-presentation';
 import { getSurvivalAttributes, sumPollutionResistance } from '@/systems/survival-attributes';
 import type { InventoryError, InventoryItem, InventoryResult } from '@/types/inventory-types';
 import type { Vector2 } from '@/types/game-types';
-import { getRarityStars } from './contaminant-names';
+import { getRarityName } from './contaminant-names';
 import { inventoryPanel, type InventoryPanelOptions, type InventoryPanelAction, type InventoryPanelActionResult, type InventoryPanelItem, type InventoryPanelMode, type InventoryPanelSnapshot } from './dom/inventory-panel';
 
 const ERRORS: Record<InventoryError, string> = {
@@ -109,7 +109,7 @@ export function projectInventoryItem(item: InventoryItem, mode: InventoryPanelMo
   const runConsumption = !unknown && getCatalogRuntimeAbility(c)?.scope === 'run';
   const toolSlots = canEquip && view.slot
     ? Array.from({ length: count }, (_, i) => i).filter(i => passive === (i === count - 1)).map(String) : [];
-  const qualityName = supportsContaminantQuality(c.type) ? getContaminantQualityName(c) : getRarityStars(c.rarity);
+  const qualityName = supportsContaminantQuality(c.type) ? getContaminantQualityName(c) : getRarityName(c.rarity);
   const maxUses = view.maxUses ?? (unknown || view.inert ? 0 : getContaminantMaxUses(c));
   return { ...common, name: view.name, stageLabel: itemStageLabel(c),
     quality: view.inert ? undefined : unknown ? `结构保持性 · ${qualityName}` : qualityName,

@@ -13,7 +13,7 @@ import { getContaminantQualityRank } from '@/systems/contaminant-quality';
  * C2 wired the rift HUD and `rift-scene.ts`'s side-effect toast onto the name
  * getters. C3 wired `defense-panel.ts` / `status-panel.ts`
  * onto both the name getters and `sortContaminants` (IA §S13 "库存排序"), and
- * added `getRarityStars`. C4 wired the two remaining holdouts —
+ * added `getRarityName`. C4 wired the two remaining holdouts —
  * `src/ui/dom/impact-result-panel.ts` `TYPE_NAMES` and
  * `src/scenes/purification-scene.ts` `TOOL_NAMES` — onto `getDefenseName` /
  * `getToolName`, so no panel in the project maintains its own copy of these
@@ -36,16 +36,14 @@ export function getDefenseName(type: ContaminantType | Contaminant): string {
   return type === 'catalog' ? '未识别物件' : CONTAMINANT_DATA[type]?.displayNameDefense ?? type;
 }
 
-const RARITY_STARS: Record<ContaminantRarity, string> = {
-  common: '★',
-  fine: '★★',
-  rare: '★★★',
+const RARITY_NAMES: Record<ContaminantRarity, string> = {
+  common: '普通',
+  fine: '精良',
+  rare: '稀有',
 };
 
-/** Star-count rarity badge. World.md does not yet name the three rarity tiers in
- *  Chinese (IA §S15 类别3) — ★ count remains the interim canonical representation. */
-export function getRarityStars(rarity: ContaminantRarity): string {
-  return RARITY_STARS[rarity] ?? '';
+export function getRarityName(rarity: ContaminantRarity): string {
+  return RARITY_NAMES[rarity] ?? '';
 }
 
 // ---------------------------------------------------------------------------

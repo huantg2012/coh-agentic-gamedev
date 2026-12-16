@@ -111,5 +111,5 @@ export const fieldStyles = `
 #dom-ui-root:has(#toast-inline-queue .toast-inline) .field-help,
 #dom-ui-root:has(#loot-search-prompt:not([hidden])) #rift-encounter-log {visibility:hidden}
 #dom-ui-root:has(.game-panel,.inventory-wrap) :is(#rift-hud,#rift-minimap,#rift-hud-assimilation,#rift-detection-rim,#rift-encounter-log,
-   .field-help,.field-reticle,[data-crystal-affliction],#loot-search-prompt,#loot-search-channel) {display:none}
+   .field-help,.field-reticle,[data-crystal-affliction],#loot-search-prompt,#loot-search-channel,#rift-extract-prompt,#loot-search-kindling) {display:none}
 `;

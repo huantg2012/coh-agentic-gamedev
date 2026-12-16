@@ -16,7 +16,7 @@ import { afterStateCommit } from '@/core/commit-effects';
 import { eventBus } from '@/core/event-bus';
 import { runtimeInteger, runtimeNumber, runtimeRecord } from '@/systems/ai/runtime-validation';
 import { GameEvent } from '@/types/events';
-import { getDomUiRoot } from '@/ui/dom/panel-styles';
+import { mountCrossing } from '@/ui/dom/panel-styles';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -91,6 +91,8 @@ export class RunController {
   private settlementDeadlineMs: number | null = null;
   private settlementSchedulingQueued = false;
   private returnPresented = false;
+  private returnCover: HTMLDivElement | null = null;
+  private returnTimer?: ReturnType<typeof setTimeout>;
   private created = false;
   private restorePending = false;
   /** Invalidates callbacks retained by a previous scene or pre-restore timer. */
@@ -110,6 +112,7 @@ export class RunController {
   }
 
   create(scene: Phaser.Scene, deps: RunControllerDeps): void {
+    this.clearReturnCover();
     this.lifecycleRevision++;
     this.created = true;
     this.restorePending = false;
@@ -165,6 +168,7 @@ export class RunController {
     if (!this.validateRuntimeState(value)) throw new Error('Invalid run runtime state');
     const clock = this.deps.getElapsedMs?.() ?? this.scene.time.now;
     if (!runtimeNumber(clock, 0, Number.MAX_SAFE_INTEGER)) throw new Error('Invalid live run clock');
+    this.clearReturnCover();
     this.lifecycleRevision++;
     this.restorePending = true;
     this.runEnded = value.runEnded;
@@ -213,6 +217,7 @@ export class RunController {
   }
 
   destroy(): void {
+    this.clearReturnCover();
     this.lifecycleRevision++;
     this.created = false;
     this.restorePending = false;
@@ -303,83 +308,26 @@ export class RunController {
     });
   }
 
+  private clearReturnCover(): void {
+    clearTimeout(this.returnTimer);
+    this.returnTimer = undefined;
+    this.returnCover?.remove();
+    this.returnCover = null;
+  }
+
   private transitionToPurification(): void {
-    // Inject transition animation styles once
-    this.injectTransitionStyles();
-
-    // Phase 1: 0.3s shrink + teal glow effect on game canvas
-    const glowOverlay = document.createElement('div');
-    glowOverlay.id = 'scene-transition-glow';
-    glowOverlay.style.cssText = [
-      'position:absolute', 'inset:0',
-      'z-index:1999', 'pointer-events:none',
-      'animation:rift-collapse-glow 0.3s ease-in forwards',
-    ].join(';');
-    getDomUiRoot().appendChild(glowOverlay);
-
-    // Apply shrink to the game canvas
-    const canvas = document.querySelector('#game-container canvas') as HTMLElement | null;
-    if (canvas) {
-      canvas.style.transition = 'transform 0.3s ease-in';
-      canvas.style.transform = 'scale(0.95)';
-    }
-
-    // Phase 2: After 0.3s, show black screen with text
-    setTimeout(() => {
-      glowOverlay.remove();
-      if (canvas) {
-        canvas.style.transition = '';
-        canvas.style.transform = '';
-      }
-
-      const overlay = document.createElement('div');
-      overlay.id = 'scene-transition-overlay';
-      overlay.style.cssText = [
-        'position:absolute', 'inset:0',
-        'z-index:2000', 'background:#000', 'display:flex',
-        'align-items:center', 'justify-content:center',
-        // C6: was #5a5f66 (metal-light, border/divider-only per A1 V1/V2 - unreadable
-        // as text on black). Same bright text colour the chaos-threshold narration uses.
-        "font:14px 'Courier New',monospace", 'color:#c8cdd4',
-      ].join(';');
-      overlay.textContent = '裂隙坍缩。回到净化点。';
-      getDomUiRoot().appendChild(overlay);
-
-      setTimeout(() => {
-        overlay.remove();
+    this.clearReturnCover();
+    this.returnCover = mountCrossing('return');
+    this.returnTimer = setTimeout(() => {
+      this.returnCover?.remove();
+      this.returnCover = mountCrossing('return', '裂隙坍缩。回到净化点。');
+      this.returnTimer = setTimeout(() => {
+        this.clearReturnCover();
         this.scene.scene.start('PurificationScene', {
           kindlingGained: this.lastKindling,
           survived: this.lastEndReason === 'extract',
         });
       }, 500);
     }, 300);
-  }
-
-  /** Inject CSS keyframes for scene transition animations (idempotent). */
-  private injectTransitionStyles(): void {
-    if (document.getElementById('scene-transition-styles')) return;
-    const style = document.createElement('style');
-    style.id = 'scene-transition-styles';
-    style.textContent = `
-      @keyframes rift-collapse-glow {
-        from {
-          box-shadow: inset 0 0 0px rgba(0, 180, 160, 0);
-          background: transparent;
-        }
-        to {
-          box-shadow: inset 0 0 60px rgba(0, 180, 160, 0.3);
-          background: rgba(0, 0, 0, 0.3);
-        }
-      }
-      @keyframes rift-enter-glow {
-        from {
-          background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 180, 160, 0) 100%);
-        }
-        to {
-          background: radial-gradient(ellipse at center, transparent 30%, rgba(0, 180, 160, 0.25) 100%);
-        }
-      }
-    `;
-    document.head.appendChild(style);
   }
 }

@@ -1,8 +1,4 @@
-/**
- * 薪柴分配：投入 → 修复与效果预览 → 剩余薪柴；键鼠共用投入状态。
- * 迭代 11 DEC-119；共享终端样式，挂 #dom-ui-root。
- */
-
+import { stationPrint } from '@/art/station-print';
 import type { WorldInteractionContext } from './world-interaction';
 import { integrityCapacityRatio, integrityCondition, integrityConditionLabel, integrityFillColor,
   placeIntegrityReadout, type IntegrityPlacementInput, type IntegrityRect, type IntegritySide } from '@/ui/chamber-integrity-placement';
@@ -17,12 +13,8 @@ import { GAME_CONSTANTS } from '@/config/constants';
 import { growthSystem } from '@/systems/growth-system';
 import { calculateKindlingYieldExamples } from '@/systems/kindling-yield';
 import { formatChaosRateDelta } from '@/ui/side-effect-labels';
-import {
-  BAR_COLOR,
-  MODULE_LABEL,
-  NUM_ACTIVE,
-} from './module-identity-strip';
-import { createCrtPanel, getDomUiRoot, scrollFocusedIntoView } from './panel-styles';
+import { MODULE_LABEL } from './module-labels';
+import { createGamePanel, getDomUiRoot } from './panel-styles';
 
 // ---------------------------------------------------------------------------
 // State
@@ -53,22 +45,11 @@ let currentModuleId: string | null = null;
 let selectedAmount = 0;
 let onCloseCallback: (() => void) | null = null;
 
-const MODULE_HP_LABEL: Record<ModuleType, string> = {
-  CORE: '核心完整度',
-  STORAGE: '储藏完整度',
-  PURIFIER: '净化器完整度',
-};
 const EFFECT_LABEL: Record<ModuleType, string> = {
   CORE: '混乱增速',
   STORAGE: '薪柴价值',
   PURIFIER: '起始混乱',
 };
-const EFFECT_NUM: Record<ModuleType, string> = {
-  CORE: '#729887',
-  STORAGE: '#b29a73',
-  PURIFIER: '#729887',
-};
-
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -83,6 +64,7 @@ export const allocationPanel = {
     currentModuleId = moduleId;
     coreContext = context ?? null;
     selectedAmount = 0;
+    previousFraction=0;
     integritySide = undefined;
     closing = false;
     saveFailed = false;
@@ -119,11 +101,9 @@ function createPanel(): void {
   const mod = gameState.getModule(currentModuleId!);
   if (!mod) return;
 
-  panel = createCrtPanel('allocation-panel');
-  if (coreContext) {
-    panel.classList.add('core-allocation', `allocation-${mod.type.toLowerCase()}`);
-
-  }
+  panel = createGamePanel('allocation-panel');
+  panel.classList.add('core-allocation', `allocation-${mod.type.toLowerCase()}`);
+  panel.classList.toggle('is-unanchored', !coreContext?.getIntegrityGeometry);
 
   const root = getDomUiRoot();
   const backdrop = document.createElement('div');
@@ -229,6 +209,7 @@ function onKeyDown(e: KeyboardEvent): void {
   if (!mod) return;
   const maxAllocatable = getMaxAllocatable(mod.hp, mod.maxHp);
 
+  if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) saveFailed=false;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.stopPropagation();
     e.preventDefault();
@@ -258,7 +239,7 @@ function onKeyDown(e: KeyboardEvent): void {
   if (e.key === 'Enter') {
     e.stopPropagation();
     e.preventDefault();
-    confirmAllocation();
+    if (!e.repeat) confirmAllocation();
   }
 }
 
@@ -347,100 +328,111 @@ function render(type: ModuleType, hp: number, maxHp: number): void {
   const yieldRows = `<div class="core-yield-heading">每堆所得 · 示例</div><div class="core-yields">${beforeYields.map((value, index) =>
     `<div><span>${yieldLabels[index]}</span><b>${value}${selectedAmount > 0 ? ` <i>→</i> <strong>${afterYields[index]}</strong>` : ''}</b></div>`).join('')}</div>`;
   const thresholdNote = !isYield ? '' : nextYield
-    ? `从当前投入 ${nextYield.kindlingCost} 薪柴：${nextYield.yields.flatMap((value, index) => value !== beforeYields[index] ? [`${yieldLabels[index]} ${beforeYields[index]}→${value}`] : []).join('，')}${nextYield.kindlingCost > reserve ? `（尚缺 ${nextYield.kindlingCost - reserve}）` : ''}`
+    ? `投入 ${nextYield.kindlingCost} 薪柴后，${nextYield.yields.flatMap((value, index) => value !== beforeYields[index] ? [`${yieldLabels[index]} ${beforeYields[index]}→${value}`] : []).join('，')}${nextYield.kindlingCost > reserve ? `（尚缺 ${nextYield.kindlingCost - reserve}）` : ''}`
     : hp >= maxHp ? '装置已完整，示例所得已达上限。' : '继续修复不再增加示例所得。';
   const swapNote = type !== 'PURIFIER' && gameState.isModuleSwapActive() ? `作用互换：${MODULE_LABEL[type]}影响${isYield ? '薪柴所得' : '混乱增速'}。` : '';
   const unchangedNote = hp >= GAME_CONSTANTS.PURIFICATION.MODULE_EFFECT_HP_REF ? '效能已满，本次增加承压余量。'
     : isYield ? '本次增加完整度，示例产出不变。' : `本次修复不改变${EFFECT_LABEL[effectType]}。`;
-  const effectColor = EFFECT_NUM[type];
-  const numColor = NUM_ACTIVE[type];
-  const barColor = coreContext ? integrityFillColor(hp, maxHp) : BAR_COLOR[type];
   const siphonNote = repairBonus > 0 ? ` · 下次注入另修复至多 ${repairBonus} 完整度（仅一次）` : '';
 
-  const reason = saveFailed ? '记录未能保存，注入未扣除。请重试。' : hp >= maxHp ? '装置已完整，无需注入。' : reserve <= 0
-    ? '暂无薪柴。翻找裂隙中的翻堆并撤离后可带回薪柴。'
-    : selectedAmount === 0 ? '尚未选择投入数量。用加号或 → 调整。' : '';
-  if (coreContext) {
-    // The device supplies the image and identity. Only the current decision is
-    // drawn beside it; the readout remains anchored to its real ground contact.
-    panel.innerHTML = `
-      <div class="core-identity"><span>${MODULE_LABEL[type]}</span></div>
-      <div class="core-integrity" data-condition="${integrityCondition(hp)}" style="--integrity-color:${barColor};" aria-live="polite">
-        <div class="core-integrity-label"><span>完整度</span><span class="core-integrity-condition">${integrityConditionLabel(hp)}</span></div>
-        <div class="core-integrity-value" style="color:${barColor};">${hp}<small> / ${maxHp}</small></div>
-        <div class="pbar-wrap"><div class="pbar-preview" style="left:${hpPct}%;width:${previewPct}%;"></div><div class="pbar-fill" style="width:${hpPct}%;background:${barColor};"></div></div>
-        <div class="core-repair-preview">${committing ? '修复已生效' : selectedAmount > 0 ? `修复至 ${repairedHp} <span>+${repairedHp - hp}</span>` : ' '}</div>
+  const feedback = committing ? '修复已生效。' : saveFailed ? '记录未能保存，薪柴未扣除。请重试。'
+    : hp >= maxHp ? `${MODULE_LABEL[type]}已完整，无需修复。`
+    : reserve === 0 ? '暂无薪柴。撤离裂隙可带回薪柴。'
+    : !selectedAmount ? '选择这次投入的份数。'
+    : currentEffect === afterEffect ? unchangedNote : '';
+  const tone = integrityFillColor(hp, maxHp);
+  const projected = selectedAmount > 0 && !committing;
+  const fraction = maxAllocatable > 0 ? selectedAmount / maxAllocatable : 0;
+  const duration = Math.max(90, Math.round(240 * Math.abs(fraction - previousFraction)));
+  const staticSheet = !coreContext?.getIntegrityGeometry;
+  const header = MODULE_LABEL[type];
+  const activeControl = document.activeElement instanceof HTMLButtonElement && panel.contains(document.activeElement) ? document.activeElement.id : '';
+  panel.setAttribute('aria-label', `${header}投入薪柴`);
+  panel.innerHTML = `
+    ${staticSheet ? `<div class="station-fallback">${stationPrint(type)}</div>` : ''}
+    <div class="core-identity"><span>${header}</span></div>
+    <div class="core-integrity" data-condition="${integrityCondition(hp)}" style="--integrity-color:${tone}" aria-live="polite">
+      <div class="core-integrity-label"><span>完整度</span><span class="core-integrity-condition">${integrityConditionLabel(hp)}</span></div>
+      <div class="core-integrity-value">${hp}<small> / ${maxHp}</small></div>
+      <div class="pbar-wrap"><div class="pbar-preview" style="left:${hpPct}%;width:${previewPct}%"></div><div class="pbar-fill" style="width:${hpPct}%"></div></div>
+      <div class="core-repair-preview">${committing ? '修复已生效' : projected ? `修复至 ${repairedHp} <span>+${repairedHp - hp}</span>` : ''}</div>
+    </div>
+    <section class="core-work${isYield ? ' core-work-yield' : ''}">
+      <header class="core-work-heading">
+        <h2 class="panel-title">${committing ? '已投入' : '投入薪柴'}</h2>
+        <span class="core-reserve">储备 <strong>${reserve}</strong></span>
+      </header>
+      <div class="core-amount" data-idle="${!maxAllocatable || committing}">
+        ${dial(maxAllocatable, fraction)}
+        <button type="button" class="allocation-step" id="alloc-minus" aria-label="减少一份薪柴" ${!selectedAmount || committing ? 'disabled' : ''}>−</button>
+        <output aria-live="polite"><strong>${committing ? '—' : selectedAmount}</strong><span>份</span></output>
+        <button type="button" class="allocation-step" id="alloc-plus" aria-label="增加一份薪柴" ${selectedAmount >= maxAllocatable || committing ? 'disabled' : ''}>+</button>
       </div>
-      <div class="core-work${isYield ? ' core-work-yield' : ''}">
-        <div class="core-work-heading"><span>${committing ? '已投入' : '投入薪柴'}</span><span class="core-reserve">储备 ${reserve}</span></div>
-        <div class="core-amount">
-          <button class="allocation-step" id="alloc-minus" aria-label="减少一份薪柴" ${selectedAmount <= 0 || committing ? 'disabled' : ''}>−</button>
-          <strong>${committing ? '—' : selectedAmount}</strong><span class="core-unit">份</span>
-          <button class="allocation-step" id="alloc-plus" aria-label="增加一份薪柴" ${selectedAmount >= maxAllocatable || committing ? 'disabled' : ''}>+</button>
-        </div>
-        <div class="core-efficiency">每份修复 ${repairPer} 完整度${siphonNote}</div>
-        ${isYield ? yieldRows : `<div class="core-outcome"><span>${EFFECT_LABEL[effectType]}</span><span>${currentEffect}${selectedAmount > 0 ? ` <i>→</i> <strong>${afterEffect}</strong>` : ''}</span></div>`}
-        ${isYield ? `<div class="core-yield-note">已含薪柴亲和 · 每堆单独取整<br>${thresholdNote}</div>` : ''}
-        ${swapNote ? `<div class="core-yield-note">${swapNote}</div>` : ''}
-        <div class="core-outcome core-remaining"><span>余下薪柴</span><span>${remaining}</span></div>
-        <div class="core-reason" role="status">${saveFailed ? reason : committing ? '修复已生效。' : selectedAmount > 0 && currentEffect === afterEffect ? unchangedNote : hp >= maxHp ? `${MODULE_LABEL[type]}已完整。` : reserve <= 0 ? '暂无薪柴。撤离裂隙可带回薪柴。' : selectedAmount === 0 ? '选择这次投入的份数。' : ''}</div>
-        <div class="core-actions">
-          <button id="alloc-confirm" ${selectedAmount <= 0 || committing ? 'disabled' : ''}><span>Enter</span> 投入</button>
-          <button id="alloc-close"><span>Esc</span> 离开</button>
-        </div>
-        <div class="core-controls"><span>← → 调整 · Shift ×5</span> <span>Home 归零 · End 拉满</span></div>
-      </div>`;
-    bindEvents(maxAllocatable);
-    positionIntegrityReadout();
-    return;
+      <div class="core-efficiency">每份修复 ${repairPer} 完整度${siphonNote}</div>
+      ${isYield ? yieldRows : `<div class="core-outcome"><span>${EFFECT_LABEL[effectType]}</span><span>${currentEffect}${projected ? ` <i>→</i> <strong>${afterEffect}</strong>` : ''}</span></div>`}
+      ${isYield ? `<div class="core-yield-note">已含薪柴亲和，每堆单独取整。<br>${thresholdNote}</div>` : ''}
+      ${swapNote ? `<div class="core-yield-note">${swapNote}</div>` : ''}
+      <div class="core-outcome core-remaining"><span>余下薪柴</span><span>${remaining}</span></div>
+      <div class="core-reason" role="status" data-error="${saveFailed}">${feedback}</div>
+      <div class="core-actions">
+        <button type="button" class="paper-tab" id="alloc-confirm" ${!projected ? 'disabled' : ''}><kbd>Enter</kbd> 投入</button>
+        <button type="button" id="alloc-close"><kbd>Esc</kbd> 离开</button>
+      </div>
+      <div class="core-controls">
+        <span><kbd>← →</kbd> 调整　Shift ×5</span>
+        <button type="button" id="alloc-zero" ${!selectedAmount || committing ? 'disabled' : ''}><kbd>Home</kbd> 归零</button>
+        <button type="button" id="alloc-max" ${selectedAmount >= maxAllocatable || committing ? 'disabled' : ''}><kbd>End</kbd> 拉满</button>
+      </div>
+    </section>`;
+  const needle = panel.querySelector<SVGElement>('.core-needle');
+  if (needle && previousFraction !== fraction && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    needle.animate([{transform:`rotate(${sweep(previousFraction)}deg)`},{transform:`rotate(${sweep(fraction)}deg)`}], {duration,easing:'ease-out'});
   }
-  let html = `<div class="panel-heading"><div class="panel-title">分配 · ${MODULE_LABEL[type]}</div><div class="panel-reserve"><span>薪柴</span><strong>${reserve}</strong></div></div>`;
-  html += `<div class="scroll-area">
-    <div class="readout-hero"><span class="readout-label">${MODULE_HP_LABEL[type]}</span><span class="readout-value" style="color:${numColor};">${hp} / ${maxHp}</span></div>
-    <div class="pbar-wrap"><div class="pbar-preview" style="left:${hpPct}%;width:${previewPct}%;"></div><div class="pbar-fill" style="width:${hpPct}%;background:${barColor};"></div></div>
-    <div class="allocation-input"><span>投入</span><strong class="readout-value">${selectedAmount}</strong><span class="readout-label">薪柴</span>
-      <button class="allocation-step" id="alloc-minus" aria-label="减少一份薪柴" ${selectedAmount <= 0 ? 'disabled' : ''}>−</button>
-      <button class="allocation-step" id="alloc-plus" aria-label="增加一份薪柴" ${selectedAmount >= maxAllocatable ? 'disabled' : ''}>+</button></div>
-    <div class="readout-note">← → ±1 · Shift+←→ ±5 · Home 归零 · End 拉满</div>
-    <div class="readout-section">注入结果</div>
-    <div class="stat-row"><span class="readout-label">装置完整度</span><span>${hp}</span><span>→</span><span>${repairedHp} / ${maxHp}</span></div>
-    <div class="stat-row"><span class="readout-label">${isYield ? '每堆所得示例（小 / 中 / 大份）' : EFFECT_LABEL[effectType]}</span><span style="color:${effectColor};">${currentEffect}</span><span>→</span><span style="color:${effectColor};">${afterEffect}</span></div>
-    ${isYield ? `<div class="readout-note">已含薪柴亲和 · 每堆单独取整。${thresholdNote}</div>` : ''}
-    ${swapNote ? `<div class="readout-note">${swapNote}</div>` : ''}
-    ${selectedAmount > 0 && currentEffect === afterEffect ? `<div class="readout-note">${unchangedNote}</div>` : ''}
-    <div class="stat-row"><span class="readout-label">注入后剩余薪柴</span><span class="readout-value">${remaining}</span><span class="readout-note">/ 储备 ${reserve}</span></div>
-    <div class="readout-note">1 薪柴 = ${repairPer} 完整度${siphonNote}</div>
-    ${reason ? `<p class="readout-note" role="status">${reason}</p>` : ''}
-  </div>`;
-  html += `<div class="key-hint-bar">
-    ${selectedAmount > 0 ? '<button class="action-btn" id="alloc-confirm"><span class="key">Enter</span> 注入</button>' : `<span class="readout-note">${hp >= maxHp ? '无需修复' : reserve <= 0 ? '暂无薪柴' : '等待投入'}</span>`}
-    <button class="action-btn" id="alloc-close"><span class="key">Esc</span> 离开</button>
-  </div>`;
-
-  panel.innerHTML = html;
-  scrollFocusedIntoView(panel);
+  previousFraction = fraction;
   bindEvents(maxAllocatable);
+  positionIntegrityReadout();
+  if(activeControl) panel.querySelector<HTMLElement>('#'+activeControl)?.focus({preventScroll:true});
 }
 
-function bindEvents(maxAllocatable: number): void {
-  if (!panel) return;
+let previousFraction=0;
+function sweep(fraction:number) {return (fraction-.5)*102}
+function dial(max:number, fraction:number) {
+  const steps=Math.min(32,max||16);
+  const ticks=Array.from({length:steps+1},(_,i)=>`<path transform="rotate(${sweep(i/steps)} 145 165)" opacity="${max && i/steps<=fraction ? 1:.55}" d="M145 16v${i===0||i===steps||i*2===steps?15:7}"/>`).join('');
+  return `<svg class="core-dial" viewBox="0 0 290 105" aria-hidden="true" fill="none" stroke="currentColor">
+    <path d="M25 68A154 154 0 0 1 265 68" opacity=".6"/>
+    <path stroke-dasharray="1 4" d="M21 64A159 159 0 0 1 269 64"/>
+    <g stroke-width="1.5">${ticks}</g>
+    <path d="M40 80A135 135 0 0 1 250 80" stroke-width="2" opacity=".46"/>
+    ${max>0?`<g class="core-needle" style="transform:rotate(${sweep(fraction)}deg)">
+       <path d="M145 7L149 37 145 45 141 37Z" fill="var(--rust)" stroke="#45241f"/><circle cx="145" cy="36" r="2" fill="var(--ink)"/>
+    </g>`:''}
+  </svg>`;
+}
 
-  panel.querySelector('#alloc-minus')?.addEventListener('click', () => {
-    if (!closing && !committing && selectedAmount > 0) {
-      selectedAmount--;
-      rerender();
-    }
+function bindEvents(maxAllocatable:number):void {
+  if(!panel)return;
+  function adjust(value:number) {
+    if(closing||committing)return;
+    const next=Math.min(maxAllocatable,Math.max(0,value));
+    if(next===selectedAmount)return;
+    selectedAmount=next;
+    saveFailed=false;
+    rerender();
+  }
+  for(const [id,dir] of [['alloc-minus',-1],['alloc-plus',1]] as const) {
+    panel.querySelector<HTMLButtonElement>('#'+id)?.addEventListener('click',event=>adjust(selectedAmount+dir*(event.shiftKey?5:1)));
+  }
+  panel.querySelector('#alloc-zero')?.addEventListener('click', ()=>adjust(0));
+  panel.querySelector('#alloc-max')?.addEventListener('click', ()=>adjust(maxAllocatable));
+  panel.querySelector<SVGElement>('.core-dial')?.addEventListener('click',event=>{
+    if(!maxAllocatable)return;
+    const box=(event.currentTarget as SVGElement).getBoundingClientRect();
+    const angle=Math.atan2((event.clientX-box.left)*290/box.width-145,165-(event.clientY-box.top)*105/box.height);
+    adjust(Math.round((.5+angle*180/Math.PI/102)*maxAllocatable));
   });
-
-  panel.querySelector('#alloc-plus')?.addEventListener('click', () => {
-    if (!closing && !committing && selectedAmount < maxAllocatable) {
-      selectedAmount++;
-      rerender();
-    }
-  });
-
-  panel.querySelector('#alloc-confirm')?.addEventListener('click', confirmAllocation);
-  panel.querySelector('#alloc-close')?.addEventListener('click', () => allocationPanel.close());
+  panel.querySelector('#alloc-confirm')?.addEventListener('click',confirmAllocation);
+  panel.querySelector('#alloc-close')?.addEventListener('click',()=>allocationPanel.close());
 }
 
 function rerender(): void {

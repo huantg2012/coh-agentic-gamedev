@@ -22,7 +22,7 @@ import { getContaminantQualityName, getContaminantMaxUses, supportsContaminantQu
 
 import { projectItemForPlayer } from '@/systems/contaminant-catalog';
 import { CONTAMINANT_DATA } from '@/generated/contaminant-data';
-import { getDefenseName, getRarityStars, getToolName } from '@/ui/contaminant-names';
+import { getDefenseName, getRarityName, getToolName } from '@/ui/contaminant-names';
 import type { Contaminant } from '@/types/game-types';
 import { GAME_CONSTANTS } from '@/config/constants';
 
@@ -58,10 +58,10 @@ export function buildDefenseInspectHtml(c: Contaminant, ctx: DefenseInspectConte
   }
   const def = CONTAMINANT_DATA[c.type];
   const name = getDefenseName(c.type);
-  const stars = supportsContaminantQuality(c.type) ? getContaminantQualityName(c) : getRarityStars(c.rarity);
+  const quality = supportsContaminantQuality(c.type) ? getContaminantQualityName(c) : getRarityName(c.rarity);
   const reductionPct = Math.round(def.defenseReduction * 100);
 
-  const l1 = `${name} ${stars} · 防御 · ${def.defenseCategory}`;
+  const l1 = `${name} ${quality} · 防御 · ${def.defenseCategory}`;
   const l2 = def.summaryDefense;
   const l3 = ctx.slotState === 'slotted'
     ? `减伤 ${reductionPct}% · 充能 ${c.impactCharges}/${ctx.chargeThreshold}`
@@ -103,11 +103,11 @@ export function buildToolInspectHtml(c: Contaminant, ctx: ToolInspectContext): s
   }
   const def = CONTAMINANT_DATA[c.type];
   const name = getToolName(c.type);
-  const stars = supportsContaminantQuality(c.type) ? getContaminantQualityName(c) : getRarityStars(c.rarity);
+  const quality = supportsContaminantQuality(c.type) ? getContaminantQualityName(c) : getRarityName(c.rarity);
   const isPassive = def.toolType === 'passive';
   const typeLabel = isPassive ? '被动' : '主动';
 
-  const l1 = `${name} ${stars} · 工具 · ${typeLabel}`;
+  const l1 = `${name} ${quality} · 工具 · ${typeLabel}`;
   const l2 = def.summaryTool;
   const rangeLabel = def.toolRangePx > 0 ? `${Math.round(def.toolRangePx / GAME_CONSTANTS.TILE_SIZE)}格` : '无范围';
   const durationLabel = def.toolDurationMs > 0 ? `${(def.toolDurationMs / 1000).toFixed(0)}秒` : '即时';

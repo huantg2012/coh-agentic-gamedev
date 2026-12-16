@@ -13,7 +13,7 @@ import type { PhaseChangeInfo } from '@/systems/tide-system';
 import type { ContaminantType } from '@/types/game-types';
 import { getDefenseName, getToolName } from '@/ui/contaminant-names';
 import { describeSideEffectBody } from '@/ui/side-effect-labels';
-import { createCrtPanel, getDomUiRoot, scrollFocusedIntoView } from './panel-styles';
+import { createGamePanel, getDomUiRoot, scrollFocusedIntoView } from './panel-styles';
 import { audioManager } from '@/managers/audio-manager';
 import { pickAtmosphere } from '@/narrative/atmosphere';
 
@@ -97,7 +97,7 @@ export const impactResultPanel = {
     if (panel) destroyPanel();
 
     onDoneCallback = onDone;
-    panel = createCrtPanel('impact-result-panel');
+    panel = createGamePanel('impact-result-panel');
     panel.classList.add('scene-menu', 'scene-menu-impact');
 
     const root = getDomUiRoot();

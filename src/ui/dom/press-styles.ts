@@ -8,7 +8,6 @@ export const pressStyles = `
   --ivory:#d5dad4; --fog:#adbab8; --sea:#99beb9; --rust:#da9784;
   --ink:#10191a; --line:#abb8b445; --dim:#91a09d; --patina:#a29882;
   --ui-text:var(--ivory); --ui-muted:var(--fog); --ui-edge:var(--line);
-  --gold:var(--patina);
   --edge:var(--stroke); --beam:linear-gradient(90deg,#d2dad011,transparent);
   --glass:linear-gradient(110deg,#192322f8,#131f1ef9);
   --shadow:0 1px 3px #000,0 0 7px #000e;

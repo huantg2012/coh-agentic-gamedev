@@ -9,7 +9,7 @@ export const CHAMBER_MODULE_BOUNDS = {
   CORE: [-30, -92, 32, 3], STORAGE: [-22, -42, 23, 3], PURIFIER: [-29, -41, 31, 3],
 } as const;
 export const INTEGRITY_COLORS = {
-  normal: '#9eaaa8', damaged: '#bf965b', danger: '#bd685e', track: '#2a2d32', outline: '#101716',
+  normal: '#abc0ba', damaged: '#c4aa93', danger: '#db8976', track: '#293335', outline: '#101716',
 } as const;
 export type IntegrityCondition = 'stable' | 'damaged' | 'danger' | 'failed';
 /** Performance is capped at 100 HP. Extra capacity is a buffer, not lost efficacy. */

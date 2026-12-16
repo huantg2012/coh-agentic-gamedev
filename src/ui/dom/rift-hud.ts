@@ -556,7 +556,7 @@ export class RiftHud {
             : type === 'retrograde'
               ? '留下旧影'
               : '生效';
-    showToastInline(`<span>${name}</span> <span>${meaning}</span>`, {
+    showToastInline(`${name}　${meaning}`, {
       color: '#a6c4bf',
       durationMs: 800,
     });

@@ -1921,14 +1921,7 @@ export class RiftScene extends Phaser.Scene {
     const messages = effects.map(describeEffect).filter((m): m is string => m !== null);
     if (messages.length === 0) return;
 
-    const extraStyle = "background:rgba(15,17,20,0.92);border:1px solid #cc3333;padding:8px 16px;" +
-      "font:12px 'Courier New',monospace;text-align:left;line-height:1.6;";
-    for (const msg of messages) {
-      showToastInline(msg, {
-        color: '#cc3333',
-        extraStyle,
-      });
-    }
+    for (const message of messages) showToastInline(message, { color: 'var(--rust)', durationMs: 2800 });
   }
 
   private applySingleSideEffect(effect: PendingSideEffect): void {
@@ -2238,8 +2231,10 @@ export class RiftScene extends Phaser.Scene {
     // the scene menus so this notice is both readable and reachable by pointer.
     const notice = document.createElement('div');
     notice.id = 'inventory-settlement-retry';
-    notice.className = 'game-panel scene-menu field-retry';
-    notice.style.cssText = 'left:288px;top:504px;width:432px;height:auto;gap:8px;align-items:flex-start;overflow:visible;z-index:3000';
+    notice.className = 'game-panel field-retry';
+    notice.setAttribute('role', 'alertdialog');
+    notice.setAttribute('aria-modal', 'true');
+    notice.setAttribute('aria-label', '保存中断');
     const copy = document.createElement('div');
     copy.className = 'readout-note';
     copy.setAttribute('role', 'alert');
@@ -2247,7 +2242,7 @@ export class RiftScene extends Phaser.Scene {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'action-btn';
     button.textContent = actionLabel;
-    button.onclick = () => { notice.remove(); retry(); };
+    button.onclick = () => { button.disabled = true; notice.remove(); retry(); };
     notice.append(copy, button);
     getDomUiRoot().append(notice);
     button.focus({ preventScroll: true });

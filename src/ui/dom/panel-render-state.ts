@@ -10,10 +10,12 @@ export function renderPanelContent(
   resetScroll = false,
 ): void {
   const scrollSelector = '.scroll-area, .decision-aside, .module-report-layout > .readout-detail';
-  const positions = resetScroll ? [] : Array.from(panel.querySelectorAll<HTMLElement>(scrollSelector), (area) => ({
-    top: area.scrollTop,
-    left: area.scrollLeft,
-  }));
+  const positions = resetScroll
+    ? []
+    : Array.from(panel.querySelectorAll<HTMLElement>(scrollSelector), (area) => ({
+        top: area.scrollTop,
+        left: area.scrollLeft,
+      }));
 
   if (selectionOnly) {
     const next = document.createElement('template');
@@ -22,9 +24,20 @@ export function renderPanelContent(
     const nextRows = next.content.querySelectorAll<HTMLElement>(rowSelector);
     panel.querySelectorAll<HTMLElement>(rowSelector).forEach((row, index) => {
       const nextRow = nextRows[index];
-      if (nextRow) row.className = nextRow.className;
+      if (nextRow) {
+        row.className = nextRow.className;
+        for (const attr of ['aria-pressed', 'aria-selected', 'tabindex']) {
+          const value = nextRow.getAttribute(attr);
+          if (value !== null) row.setAttribute(attr, value);
+        }
+      }
     });
-    for (const selector of ['.decision-aside', '.module-report-layout > .readout-detail', '.key-hint-bar']) {
+    for (const selector of [
+      '.device-illustration',
+      '.decision-aside',
+      '.module-report-layout > .readout-detail',
+      '.key-hint-bar',
+    ]) {
       const current = panel.querySelector<HTMLElement>(selector);
       const replacement = next.content.querySelector<HTMLElement>(selector);
       if (current && replacement) current.innerHTML = replacement.innerHTML;

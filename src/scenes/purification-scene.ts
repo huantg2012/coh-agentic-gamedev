@@ -76,7 +76,7 @@ import type { ChargeChangeEntry } from '@/ui/dom/impact-result-panel';
 import type { PhaseChangeInfo } from '@/systems/tide-system';
 import { TileType } from '@/types/game-types';
 import type { ContaminantType } from '@/types/game-types';
-import { createCrtPanel, getDomUiRoot, showToastInline } from '@/ui/dom/panel-styles';
+import { createGamePanel, getDomUiRoot, showToastInline, mountCrossing } from '@/ui/dom/panel-styles';
 import { GameEvent } from '@/types/events';
 import type { TileMapData } from '@/types/map-types';
 
@@ -949,8 +949,9 @@ export class PurificationScene extends Phaser.Scene {
 
   private requestSaveRetry(onSaved?: () => void): void {
     if (this.saveRetryTimer !== null) return;
-    const notice = createCrtPanel('save-retry-notice');
-    notice.style.cssText = 'left:310px;bottom:24px;top:auto;width:340px;height:auto;padding:8px;z-index:3000;pointer-events:auto';
+    const notice = createGamePanel('save-retry-notice');
+    notice.setAttribute('aria-label','保存失败');
+    notice.setAttribute('role','alertdialog');
     if (saveManager.hasUncommittedNewRecord()) {
       const explanation = document.createElement('div');
       explanation.className = 'readout-note';
@@ -965,7 +966,11 @@ export class PurificationScene extends Phaser.Scene {
     retry.textContent = '尚未保存 · 点击重试';
     notice.append(retry);
     getDomUiRoot().append(notice);
-    retry.onclick = () => { if (saveManager.trySave()) { notice.remove(); this.saveRetryTimer = null; onSaved?.(); } };
+    retry.onclick = () => {
+      retry.disabled = true;
+      if (saveManager.trySave()) { notice.remove(); this.saveRetryTimer = null; onSaved?.(); }
+      else { retry.disabled = false; retry.textContent = '仍未保存 · 再试一次'; }
+    };
     this.saveRetryTimer = 1;
     retry.focus();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { notice.remove(); this.saveRetryTimer = null; });
@@ -975,7 +980,7 @@ export class PurificationScene extends Phaser.Scene {
   private transitionToRift(): void {
     if (this.transitioning || this.shuttingDown || this.departureAbort || saveManager.hasPendingSave()) return;
     if (contaminantSystem.getSortieLoadout().some(item => item && item.type !== 'catalog' && !ACTIVE_CONTAMINANT_TYPES.includes(item.type))) {
-      showToastInline('行装中有已封存的旧式工具。请先将它卸下，再进入裂隙；物件仍会保留在储藏中。', {});
+      showToastInline('行装中有已封存的旧式工具。卸下后才能进入裂隙，物件会保留在储藏中。', {});
       return;
     }
     if (!this.devSession) { void this.prepareRiftDeparture(); return; }
@@ -1088,36 +1093,11 @@ export class PurificationScene extends Phaser.Scene {
     // Save before entering rift (captures loadout selection)
     eventBus.emit(GameEvent.RIFT_ENTERED, { cycle });
 
-    // Inject transition animation styles once
-    this.injectTransitionStyles();
-
-    // Phase 1: 0.3s teal radial glow from edges inward
-    const glowOverlay = document.createElement('div');
-    glowOverlay.id = 'scene-transition-glow';
-    glowOverlay.style.cssText = [
-      'position:absolute', 'inset:0',
-      'z-index:1999', 'pointer-events:none',
-      'animation:rift-enter-glow 0.3s ease-in forwards',
-    ].join(';');
-    getDomUiRoot().appendChild(glowOverlay);
+    const glowOverlay = mountCrossing('enter');
     this.transitionOverlay = glowOverlay;
-
-    // Phase 2: After 0.3s, show black screen with text
     this.transitionDelay = this.time.delayedCall(300, () => {
       glowOverlay.remove();
-
-      const overlay = document.createElement('div');
-      overlay.id = 'scene-transition-overlay';
-      overlay.style.cssText = [
-        'position:absolute', 'inset:0',
-        'z-index:2000', 'background:#000', 'display:flex',
-        'align-items:center', 'justify-content:center',
-        // C6: was #5a5f66 (metal-light, border/divider-only per A1 V1/V2 - unreadable
-        // as text on black). Same bright text colour the chaos-threshold narration uses.
-        "font:14px 'Courier New',monospace", 'color:#c8cdd4',
-      ].join(';');
-      overlay.textContent = '该走了。';
-      getDomUiRoot().appendChild(overlay);
+      const overlay = mountCrossing('enter', '该走了。');
       this.transitionOverlay = overlay;
 
       this.transitionDelay = this.time.delayedCall(500, () => {
@@ -1148,36 +1128,6 @@ export class PurificationScene extends Phaser.Scene {
     });
   }
 
-  /** Inject CSS keyframes for scene transition animations (idempotent). */
-  private injectTransitionStyles(): void {
-    if (document.getElementById('scene-transition-styles')) return;
-    const style = document.createElement('style');
-    style.id = 'scene-transition-styles';
-    style.textContent = `
-      @keyframes rift-collapse-glow {
-        from {
-          box-shadow: inset 0 0 0px rgba(0, 180, 160, 0);
-          background: transparent;
-        }
-        to {
-          box-shadow: inset 0 0 60px rgba(0, 180, 160, 0.3);
-          background: rgba(0, 0, 0, 0.3);
-        }
-      }
-      @keyframes rift-enter-glow {
-        from {
-          background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 180, 160, 0) 100%);
-        }
-        to {
-          background: radial-gradient(ellipse at center, transparent 30%, rgba(0, 180, 160, 0.25) 100%);
-        }
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
-  /** B3: Show a Channel-B toast (C6 shared primitive) when new tools are available
-   *  from transformation. */
   private showNewToolToast(transformResults: OfferingTransformResult[]): void {
     if (transformResults.length === 0) return;
     // Completion is known only after the saved return and its report are resolved.
@@ -1190,11 +1140,7 @@ export class PurificationScene extends Phaser.Scene {
     });
     const text = `供奉完成：${names.join('、')}。已揭晓并收入储藏。`;
 
-    showToastInline(text, {
-      color: '#2ae6c8',
-      extraStyle: "background:rgba(15,17,20,0.92);border:1px solid #1aad96;padding:8px 16px;" +
-        "font:12px 'Courier New',monospace;",
-    });
+    showToastInline(text, { color: 'var(--sea)', durationMs: 3000 });
   }
 
   /** C2: Flash the module entity when repair is confirmed. */
@@ -1280,15 +1226,7 @@ export class PurificationScene extends Phaser.Scene {
   }
 
   private showStabilityMilestone(message: string): void {
-    // C6: was #44aa66 (green) - "绿色=好" has no narrative home in this project's four-
-    // layer colour architecture (ui-art-overhaul.md §A2, same reasoning as the CORE
-    // module colour fix). Stability progress is a human-side positive outcome, so it
-    // takes the warm palette instead, same family as the growth-panel purchase flash.
-    showToastInline(message, {
-      color: '#e0a848',
-      extraStyle: "background:rgba(15,17,20,0.92);padding:8px 16px;" +
-        "font:13px 'Courier New',monospace;text-align:center;",
-    });
+    showToastInline(message, { color: 'var(--ivory)', durationMs: 3300 });
   }
 
   /** Snapshot current defense slot charge levels before impact application (D2). */

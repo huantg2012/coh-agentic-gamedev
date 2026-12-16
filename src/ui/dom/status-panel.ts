@@ -1,4 +1,6 @@
-import { glyph, tidePlate } from './engraving';
+import {integrityConditionLabel} from '@/ui/chamber-integrity-placement';
+import { tidePlate } from './engraving';
+import { stationPrint } from '@/art/station-print';
 import { calculateKindlingYieldExamples } from '@/systems/kindling-yield';
 /**
  * 存续报告：四分页、模块列表与单项详情；出击条件与自身完整度明确归属。
@@ -6,7 +8,11 @@ import { calculateKindlingYieldExamples } from '@/systems/kindling-yield';
  */
 
 import { GAME_CONSTANTS } from '@/config/constants';
-import { GROWTH_UPGRADE_DISPLAY, GROWTH_UPGRADE_NAMES, formatGrowthLevel } from '@/config/growth-upgrade-display';
+import {
+  GROWTH_UPGRADE_DISPLAY,
+  GROWTH_UPGRADE_NAMES,
+  formatGrowthLevel,
+} from '@/config/growth-upgrade-display';
 import { gameState } from '@/managers/game-state';
 import type { ModuleType } from '@/managers/game-state';
 import { audioManager } from '@/managers/audio-manager';
@@ -17,11 +23,11 @@ import { openInventory } from '@/ui/inventory-presenter';
 import { inventoryPanel } from './inventory-panel';
 import { impactSystem, SEVERITY_LABEL } from '@/systems/impact-system';
 import { INSPECT_EMPTY_HTML } from './inspect-dock';
-import { BAR_COLOR, MODULE_LABEL, MODULE_ORDER } from './module-identity-strip';
+import { MODULE_LABEL, MODULE_ORDER } from './module-labels';
 import { formatChaosRateDelta } from '@/ui/side-effect-labels';
 import type { InteractionTargetType } from './purification-hud';
 import type { GrowthUpgradeId, TidePhase } from '@/types/game-types';
-import { createCrtPanel, getDomUiRoot, scrollFocusedIntoView } from './panel-styles';
+import { createGamePanel, getDomUiRoot, scrollFocusedIntoView } from './panel-styles';
 import { renderPanelContent } from './panel-render-state';
 
 const TABS = ['装置', '物件', '潮汐', '蜕变'] as const;
@@ -95,12 +101,12 @@ function overlapToModule(overlap: InteractionTargetType | null | undefined): Mod
 // ---------------------------------------------------------------------------
 
 function createPanel(): void {
-  panel = createCrtPanel('status-panel');
-  panel.classList.add('scene-menu', 'scene-menu-report');
+  panel = createGamePanel('status-panel');
+  panel.setAttribute('aria-label', '存续报告');
 
   const root = getDomUiRoot();
   const backdrop = document.createElement('div');
-  backdrop.className = 'game-panel-backdrop scene-menu-backdrop';
+  backdrop.className = 'game-panel-backdrop';
   backdrop.id = 'status-backdrop';
   root.appendChild(backdrop);
 
@@ -123,7 +129,7 @@ function onKeyDown(e: KeyboardEvent): void {
   if (e.key === 'Escape' || e.key === 'Tab') {
     e.stopPropagation();
     e.preventDefault();
-    statusPanel.close();
+    if (!e.repeat) statusPanel.close();
     return;
   }
 
@@ -143,16 +149,18 @@ function onKeyDown(e: KeyboardEvent): void {
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.stopPropagation();
     e.preventDefault();
-    const dir = (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : -1;
+    const dir = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
     if (activeTab === 0) {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        const idx = MODULE_ORDER.indexOf(selectedModule);
-        selectedModule = MODULE_ORDER[(idx + dir + MODULE_ORDER.length) % MODULE_ORDER.length]!;
-        render(true, true);
-      }
+      const idx = MODULE_ORDER.indexOf(selectedModule);
+      selectedModule = MODULE_ORDER[(idx + dir + MODULE_ORDER.length) % MODULE_ORDER.length]!;
+      render(true, true);
       return;
     }
-    if (activeTab === 2) return;
+    if (activeTab === 2) {
+      const details = panel?.querySelector<HTMLElement>('.scroll-area');
+      if (details) details.scrollTop += dir * 42;
+      return;
+    }
     const count = getInspectableCount();
     if (count === 0) return;
     cursorIndex = (cursorIndex + dir + count) % count;
@@ -176,13 +184,6 @@ function listInscribedIds(): GrowthUpgradeId[] {
   return growthSystem.getAllUpgradeIds().filter((id) => growthSystem.getLevel(id) > 0);
 }
 
-function integrityWord(hp: number, maxHp: number): string {
-  const pct = maxHp <= 0 ? 0 : (hp / maxHp) * 100;
-  if (pct > 60) return '健康';
-  if (pct >= 30) return '受损';
-  return '严重受损';
-}
-
 // ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
@@ -190,33 +191,46 @@ function integrityWord(hp: number, maxHp: number): string {
 function render(selectionOnly = false, revealSelection = false, resetScroll = false): void {
   if (!panel) return;
 
-  let html = `<div class="panel-heading"><div class="panel-title">存续报告</div><div class="panel-reserve"><span>薪柴</span><strong>${gameState.getKindlingReserve()}</strong></div></div>`;
-  html += tabsHtml();
+  panel.dataset.page = TABS[activeTab];
+  let html = `<div class="panel-heading"><h2 class="panel-title">存续报告</h2>${tabsHtml()}<div class="panel-reserve"><span>薪柴</span><strong>${gameState.getKindlingReserve()}</strong></div></div>`;
   html += detailHtml();
   html += `<div class="key-hint-bar">
     <span><span class="key">[</span> <span class="key">]</span> 切页</span>
-    <span><span class="key">↑↓←→</span> 浏览</span>
-    <span id="status-close-btn"><span class="key">Tab</span> / <span class="key">Esc</span> 合上</span>
+    <span><kbd>↑ ↓</kbd> 浏览</span>
+    ${activeTab === 1 ? '<span><kbd>← →</kbd> 操作</span><span><kbd>Shift + ↑ ↓</kbd> 翻阅详情</span>' : ''}
+    <button type="button" id="status-close-btn"><kbd>Tab</kbd> / <kbd>Esc</kbd> 合上</button>
   </div>`;
 
   inventoryPanel.close();
   renderPanelContent(panel, html, selectionOnly, resetScroll);
   if (revealSelection) scrollFocusedIntoView(panel);
   bindEvents(selectionOnly);
-  if (activeTab === 1) openInventory({ mode: 'catalog', mount: panel.querySelector<HTMLElement>('#status-inventory-host')!, onClose: () => {}, onOffering: onOfferingCallback ? () => { const callback = onOfferingCallback; statusPanel.close(); callback?.(); } : undefined });
+  if (activeTab === 1)
+    openInventory({
+      mode: 'catalog',
+      mount: panel.querySelector<HTMLElement>('#status-inventory-host')!,
+      onClose: () => {},
+      onOffering: onOfferingCallback
+        ? () => {
+            const callback = onOfferingCallback;
+            statusPanel.close();
+            callback?.();
+          }
+        : undefined,
+    });
 }
 
 function tabsHtml(): string {
   const items = TABS.map((name, i) => {
     const selected = activeTab === i ? ' is-selected' : '';
-    return `<div class="crt-tab${selected}" data-tab="${i}">${name}</div>`;
+    return `<button type="button" class="crt-tab${selected}" role="tab" aria-selected="${activeTab === i}" data-tab="${i}">${name}</button>`;
   }).join('');
-  return `<div class="crt-tabs">${items}</div>`;
+  return `<div class="crt-tabs" role="tablist" aria-label="存续报告分页">${items}</div>`;
 }
 
 function detailHtml(): string {
   if (activeTab === 0) return deviceDetailHtml();
-  if (activeTab === 1) return '<div id="status-inventory-host" style="min-height:0;flex:1;display:flex;"></div>';
+  if (activeTab === 1) return '<div id="status-inventory-host"></div>';
   if (activeTab === 2) return tideDetailHtml();
   return growthDetailHtml();
 }
@@ -229,26 +243,36 @@ function deviceDetailHtml(): string {
   const list = MODULE_ORDER.map((id) => {
     const item = gameState.getModule(id);
     if (!item) return '';
-    return `<div class="module-report-row${id === selectedModule ? ' is-selected' : ''}" data-module-id="${id}">
-      ${glyph(id === 'CORE' ? 'core' : id === 'STORAGE' ? 'storage' : 'purifier')}
-      <div class="readout-label">${MODULE_LABEL[id]}</div><div>${item.hp} / ${item.maxHp}</div>
-      <div class="pbar-wrap"><div class="pbar-fill" style="width:${item.hp / item.maxHp * 100}%;background:${BAR_COLOR[id]};"></div></div>
-    </div>`;
+    const selected = id === selectedModule;
+    return `<button type="button" class="module-report-row${selected ? ' is-selected' : ''}" data-module-id="${id}" aria-pressed="${selected}">
+      <span class="readout-label">${MODULE_LABEL[id]}</span>
+      <span class="pbar-wrap"><span class="pbar-fill" style="width:${(item.hp / item.maxHp) * 100}%"></span></span>
+      <span class="device-number">${item.hp} <small>/ ${item.maxHp}</small></span>
+    </button>`;
   }).join('');
-  const effectCopy = selectedModule === 'CORE' ? '核心抑制裂隙中的混乱增长。'
-    : selectedModule === 'STORAGE' ? '储藏提高带回薪柴的价值。' : '净化器降低踏入裂隙时的起始混乱。';
-  const body = mod ? `<div class="readout-hero"><span class="readout-label">${MODULE_HP_LABEL[selectedModule]}</span><span class="readout-value">${mod.hp} / ${mod.maxHp}</span></div>
-    <div class="readout-note">${integrityWord(mod.hp, mod.maxHp)}${forecast?.targetId === selectedModule ? ' · 下次冲击预告目标' : ''}</div>
+  const effectCopy =
+    selectedModule === 'CORE'
+      ? '核心抑制裂隙中的混乱增长。'
+      : selectedModule === 'STORAGE'
+        ? '储藏提高带回薪柴的价值。'
+        : '净化器降低踏入裂隙时的起始混乱。';
+  const body = mod
+    ? `<div class="readout-hero"><span class="readout-label">${MODULE_HP_LABEL[selectedModule]}</span><span class="readout-value">${mod.hp} / ${mod.maxHp}</span></div>
+    <div class="readout-note">${integrityConditionLabel(mod.hp)}${forecast?.targetId === selectedModule ? forecast.targetCertain ? ' · 下次冲击目标' : ' · 可能承受下次冲击' : ''}</div>
     <p class="readout-copy">${effectCopy}</p>
     ${gameState.isModuleSwapActive() ? '<p class="readout-note">功能互换生效中：核心与储藏互用完整度计算效果。</p>' : ''}
-    <div class="readout-section">下次踏入</div>
+    <div class="separator"></div><div class="readout-section">下次踏入</div>
     <div class="stat-row"><span class="readout-label">自身完整度</span><span class="readout-value">${playerHp}</span></div>
     <div class="readout-metrics">
-      <div class="readout-metric"><span class="readout-label">装置·混乱增速</span><span class="readout-value">${formatChaosRateDelta(mods.chaosRateModifier)}</span></div>
+      <div class="readout-metric"><span class="readout-label">混乱增速</span><span class="readout-value">${formatChaosRateDelta(mods.chaosRateModifier)}</span></div>
       <div class="readout-metric"><span class="readout-label">每堆所得示例</span><span class="readout-value">${calculateKindlingYieldExamples(growthSystem.getModifiers().kindlingAffinity, mods.kindlingValueModifier).join(' / ')}</span></div>
-      <div class="readout-metric"><span class="readout-label">装置·初始混乱</span><span class="readout-value">${mods.startingChaos}</span></div>
-    </div><div class="readout-note">小 / 中 / 大份 · 已含薪柴亲和，每堆单独取整。</div>` : '';
-  return `<div class="module-report-layout"><div class="module-report-list">${list}</div><div class="readout-detail">${body}</div></div>`;
+      <div class="readout-metric"><span class="readout-label">起始混乱</span><span class="readout-value">${mods.startingChaos}</span></div>
+    </div><div class="readout-note">小 / 中 / 大份 · 已含薪柴亲和，每堆单独取整。</div>`
+    : '';
+  return `<div class="module-report-layout">
+    <div class="module-report-list"><div class="device-illustration">${stationPrint(selectedModule)}</div>${list}</div>
+    <div class="readout-detail ledger-leaf" aria-live="polite"><div class="device-facts">${body}</div></div>
+  </div>`;
 }
 
 function tideDetailHtml(): string {
@@ -256,16 +280,22 @@ function tideDetailHtml(): string {
   const forecast = impactSystem.getForecastReading(growthSystem.getLevel('growth_forecast_clarity'));
   const target = forecast ? MODULE_LABEL[forecast.targetId as ModuleType] : null;
   return `<div class="report-plate">
-    <div class="tide-dial">${tidePlate(state.phase)}
-      <div class="phase-scale">${Object.entries(PHASE_LABEL).map(([phase,label]) => `<span class="${state.phase === phase ? 'active' : ''}">${label}</span>`).join('')}</div>
+    <div class="tide-dial"><div class="tide-leaf-title">第 ${state.tideNumber} 潮</div>${tidePlate(state.phase)}
+      <div class="phase-scale">${Object.entries(PHASE_LABEL)
+        .map(([phase, label]) => `<span class="${state.phase === phase ? 'active' : ''}">${label}</span>`)
+        .join('')}</div>
     </div>
-    <div class="scroll-area">
+    <div class="scroll-area ledger-leaf">
     <div class="readout-section">下次归来</div>
-    ${forecast ? `<div class="readout-hero"><span class="readout-label">${forecast.targetCertain ? '重点已辨明' : '重点推测'}</span><span class="readout-value">${target}</span></div>
+    ${
+      forecast
+        ? `<div class="readout-hero"><span class="readout-label">${forecast.targetCertain ? '重点已辨明' : '重点推测'}</span><span class="readout-value">${target}</span></div>
       <div class="stat-row"><span class="readout-label">${forecast.severityCertain ? '强度已辨明' : '强度推测'}</span><span>${SEVERITY_LABEL[forecast.severity]}</span></div>
-      ${forecast.baseDamagePerModule ? `<div class="readout-section">供奉作用前</div>${MODULE_ORDER.map(id => `<div class="stat-row"><span class="readout-label">${MODULE_LABEL[id]}</span><span class="readout-value">${forecast.baseDamagePerModule![id] ?? 0}</span></div>`).join('')}<p class="readout-note">原始压力；供奉反应与当前完整度会改变实际损失。</p>` : ''}
-      ${forecast.legacy && !forecast.targetCertain && growthSystem.getLevel('growth_forecast_clarity') > 0 ? '<p class="readout-note">沿用上次留下的预告；新读取能力从下一份预告生效。</p>' : ''}` : '<p class="readout-note">暂无冲击预告。</p>'}
-    <div class="stat-row"><span class="readout-label">潮汐</span><span>第 ${state.tideNumber} 潮</span><span>${PHASE_LABEL[state.phase]}</span></div>
+      ${forecast.baseDamagePerModule ? `<div class="readout-section">供奉作用前</div>${MODULE_ORDER.map((id) => `<div class="stat-row"><span class="readout-label">${MODULE_LABEL[id]}</span><span class="readout-value">${forecast.baseDamagePerModule![id] ?? 0}</span></div>`).join('')}<p class="readout-note">原始压力；供奉反应与当前完整度会改变实际损失。</p>` : ''}
+      ${forecast.legacy && !forecast.targetCertain && growthSystem.getLevel('growth_forecast_clarity') > 0 ? '<p class="readout-note">沿用上次留下的预告；新读取能力从下一份预告生效。</p>' : ''}`
+        : '<p class="readout-note">暂无冲击预告。</p>'
+    }
+
     <div class="separator"></div><div class="readout-section">净化稳定度</div>
     <div class="readout-hero"><span class="readout-value">${Math.round(stabilityTracker.getProgress())}%</span><span>${stabilityTracker.isReached() ? '已完成' : '未完成'}</span></div>
   </div></div>`;
@@ -287,7 +317,11 @@ function growthDetailHtml(): string {
     </div>`;
 
   if (inscribed.length === 0) {
-    body += emptyStateHtml('尚未刻入改造', '培养藏可消耗薪柴刻入永久改造。', '关闭报告，前往培养藏查看蜕变。');
+    body += emptyStateHtml(
+      '尚未刻入改造',
+      '培养藏可消耗薪柴刻入永久改造。',
+      '关闭报告，前往培养藏查看蜕变。',
+    );
   } else {
     body += `<div class="readout-list">`;
     inscribed.forEach((id, i) => {
@@ -301,9 +335,9 @@ function growthDetailHtml(): string {
     body += `</div>`;
   }
 
-  let html = `<div class="report-plate"><div class="report-seal">${glyph('growth')}</div><div class="scroll-area">${body}</div></div>`;
+  let html = `<div class="report-plate"><div class="report-seal">${stationPrint('GROWTH')}</div><div class="scroll-area ledger-leaf">${body}</div></div>`;
   if (inscribed.length > 0) {
-    html = `<div class="decision-layout"><div class="decision-main scroll-area">${body}</div><div class="decision-aside readout-detail inspect-dock" id="status-inspect-dock">${computeUpgradeInspectHtml(inscribed)}</div></div>`;
+    html = `<div class="decision-layout"><div class="decision-main scroll-area">${body}</div><div class="decision-aside readout-detail inspect-dock ledger-leaf" id="status-inspect-dock">${stationPrint('GROWTH')}${computeUpgradeInspectHtml(inscribed)}</div></div>`;
   }
   return html;
 }
@@ -333,6 +367,7 @@ function bindEvents(selectionOnly = false): void {
     el.addEventListener('click', () => {
       const id = el.dataset.moduleId as ModuleType;
       if (!MODULE_ORDER.includes(id)) return;
+      if (id === selectedModule) return;
       selectedModule = id;
       activeTab = 0;
       cursorIndex = 0;
