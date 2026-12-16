@@ -300,7 +300,7 @@ export class OutfitRoom {
     if (!item) return;
     this.candidate = item.id;
     this.index = index;
-    this.stage?.slot(this.active, this.active === 'weapon');
+    if (this.active === 'weapon') this.stage?.slot(this.active);
     this.renderLook();
     this.commands.trialChanged();
     this.focusCandidate();

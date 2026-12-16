@@ -1,38 +1,144 @@
-import { stencil } from './journal-styles';
-
-/** One set of item lanes for the ledger, loadout and field exchange. */
+/** A list for current possessions, loose findings and the catalogue. The
+ * swappable lanes have a common weight preview, kept outside their scroll. */
 export const packStyles = `
-#dom-ui-root #inventory-panel img[src*="/outfit/icons/"]{image-rendering:auto!important;object-fit:contain}
-#dom-ui-root #inventory-panel .inventory-slot-icon:empty::after{content:"";position:absolute;inset:6px;rotate:45deg;border:1px solid var(--line)}
-#dom-ui-root #inventory-panel .inventory-filters{height:32px;border-bottom:1px solid var(--line);gap:16px;align-items:center}
-#dom-ui-root #inventory-panel .inventory-filter{font-size:12px!important;letter-spacing:.5px;color:var(--fog)!important;padding:4px 1px!important}
-#dom-ui-root #inventory-panel .inventory-filter:is(:hover,.is-current){color:var(--gold)!important;border-bottom:1px solid var(--gold)!important}
-#dom-ui-root #inventory-panel .inventory-sort{color:var(--fog)!important;font:12px/20px var(--ui-font)!important;background-color:#0d181b!important}
-#dom-ui-root #inventory-panel:not(.is-exchange) .inventory-body{grid-template-columns:minmax(0,1fr) 37%;gap:18px}
-#dom-ui-root #inventory-panel :is(.inventory-column-heading,.inventory-column-heading strong,.inventory-position,.inventory-empty,.inventory-detail-hint){font:12px/19px var(--ui-font);color:var(--fog)}
-#dom-ui-root #inventory-panel .inventory-list{scrollbar-color:#967c51 #0d181b}
-#dom-ui-root #inventory-panel .inventory-item{min-height:51px;background:#04101566!important;border:1px solid #b39a6933!important;padding:3px 7px!important}
-#dom-ui-root #inventory-panel .inventory-item.is-looking,#dom-ui-root #inventory-panel .inventory-item:hover{background:var(--selected)!important;border-left:2px solid var(--gold)!important}
-#dom-ui-root #inventory-panel .inventory-item.is-picked{box-shadow:inset 0 0 0 1px var(--sea)}
-#dom-ui-root #inventory-panel .inventory-item.is-looking::before{display:none}
-#dom-ui-root #inventory-panel .inventory-item-name{font:14px/20px var(--ui-font);color:var(--ivory)}
-#dom-ui-root #inventory-panel .inventory-item-caption{color:var(--fog);font-size:11px}
-#dom-ui-root #inventory-panel .inventory-detail-column{background:linear-gradient(105deg,#90bdac0e,transparent);border-left:1px solid var(--line)}
-#dom-ui-root #inventory-panel :is(.inventory-detail,.inventory-detail-column>.inventory-actions){border:none;padding-left:16px}
-#dom-ui-root #inventory-panel .inventory-detail h3{font:600 19px/26px var(--ui-title);color:var(--ivory);letter-spacing:1px}
-#dom-ui-root #inventory-panel :is(.inventory-detail p,.inventory-stat,.inventory-detail-meta,.inventory-stat span){font:12px/20px var(--ui-font);color:var(--fog)}
-#dom-ui-root #inventory-panel :is(.inventory-stat strong,.inventory-detail-uses strong){color:var(--gold)}
-#dom-ui-root #inventory-panel .inventory-art{background:radial-gradient(closest-side,#d8b57426,transparent)}
-#dom-ui-root #inventory-panel .inventory-action{font:12px/20px var(--ui-font)!important;padding:3px 7px!important;background-color:#cead7412!important;color:var(--gold)!important;border-bottom-color:#d3b07888!important}
-#dom-ui-root #inventory-panel .inventory-action:hover{background-color:#c197633b!important}
-#dom-ui-root #inventory-panel .inventory-discard{color:var(--rust)!important}
-#dom-ui-root #inventory-panel .inventory-action:disabled{color:var(--dim)!important}
-#dom-ui-root #inventory-panel.is-rift .inventory-physiology{display:flex;gap:17px;align-items:center;padding:9px 12px 9px;border-block:1px solid var(--line);background:#06101570}
-#dom-ui-root #inventory-panel.is-rift .inventory-physiology-title{color:var(--gold);font-size:13px;margin:0;flex:none}
-#dom-ui-root #inventory-panel.is-rift .inventory-physiology-facts{display:flex;flex-wrap:wrap;gap:6px 18px}
-#dom-ui-root #inventory-panel.is-rift .inventory-physiology-fact dt{color:var(--fog);font-size:12px}
-#dom-ui-root #inventory-panel.is-rift .inventory-physiology-value{color:var(--sea)}
-#dom-ui-root #inventory-panel .inventory-title{font:600 22px/30px var(--ui-title);letter-spacing:3px}
-#dom-ui-root #inventory-panel.is-rift .inventory-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:32px 0 12px;background:radial-gradient(ellipse,#b19d7310,transparent 68%)}
-#dom-ui-root #inventory-panel.is-rift .inventory-empty::before{content:"";width:54px;height:54px;background:#d3b57d88;mask:${stencil('pack')} center/contain no-repeat}
+#inventory-panel, #inventory-panel * {box-sizing:border-box}
+#inventory-panel button,#inventory-panel select {border:0;background:none;border-radius:0;color:inherit;cursor:pointer;font:inherit;padding:0}
+#inventory-panel select {color-scheme:dark}
+#inventory-panel :is(h2,h3,p,dl,dt,dd) {margin:0}
+#inventory-panel button:disabled {cursor:default}
+#inventory-panel[tabindex="-1"]:focus {outline:none}
+#dom-ui-root:has(#inventory-panel.is-rift) .game-panel-backdrop:not(.pause-menu-backdrop) {
+  backdrop-filter:blur(3.5px) saturate(.6);
+  background:linear-gradient(90deg,#071013f2 12%,#071013d1 42%,#07101366 74%,#071013b3),
+    linear-gradient(0deg,#040a0edb,transparent 48%,#040a0e66);
+}
+#dom-ui-root #inventory-panel.is-rift {
+  position:absolute;inset:0;width:960px;height:640px;z-index:1100;padding:33px 462px 25px 38px;
+  background:none;box-shadow:none;border:none;animation:press-arrive .25s var(--ease-out);
+}
+#inventory-panel:is(.is-rift,.is-catalog) {
+  display:flex;flex-direction:column;min-height:0;position:relative;font:500 13px/20px var(--ui-font);
+  color:var(--ivory);text-shadow:var(--shadow);scrollbar-color:#98aca95e transparent;scrollbar-width:thin;
+}
+#dom-ui-root #inventory-panel.is-rift::before,#dom-ui-root #inventory-panel.is-rift::after,
+#dom-ui-root #inventory-panel.is-rift .inventory-title::before {display:none}
+#dom-ui-root #inventory-panel.is-rift .inventory-header {
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;flex:none;padding:0;border:none;margin:0 0 16px;
+}
+#dom-ui-root #inventory-panel.is-rift .inventory-title {font:600 32px/44px var(--ui-title);letter-spacing:5px}
+#inventory-panel.is-rift .inventory-context {color:var(--sea);font:500 13px/20px var(--ui-title);letter-spacing:1.4px}
+#inventory-panel.is-rift .inventory-close {display:flex;gap:10px;align-items:baseline;margin-left:auto;font:600 14px/22px var(--ui-title);letter-spacing:1px;order:1}
+.inventory-weight {display:flex;align-items:baseline;gap:9px;order:2;width:100%;white-space:nowrap;color:var(--fog)}
+.inventory-weight strong {font:500 20px/28px var(--ui-num);letter-spacing:.65px;color:var(--ivory)}
+.inventory-weight.is-over strong {color:var(--rust)}
+.inventory-survival {margin-left:auto;letter-spacing:.5px}
+.inventory-physiology {display:flex;align-items:center;border-block:1px solid var(--line);padding:10px 0 9px}
+.inventory-physiology-title {position:absolute;clip-path:inset(50%)}
+.inventory-physiology-facts {display:flex;justify-content:space-between;gap:10px;width:100%}
+.inventory-physiology-fact {display:flex;flex-direction:column;gap:2px;color:var(--fog);font:12px/19px var(--ui-font)}
+.inventory-physiology-fact dd {display:flex;align-items:baseline;gap:6px}
+.inventory-physiology-value {color:var(--sea);font:500 15px/20px var(--ui-num)}
+.inventory-field-gear {display:flex;align-items:center;gap:9px;height:61px;flex:none}
+.inventory-field-gear>span {letter-spacing:1.3px;color:var(--fog);margin-right:4px}
+.inventory-field-gear small {margin-left:auto;color:var(--fog);font-size:12px}
+#inventory-panel .inventory-gear {position:relative;height:46px;display:flex;align-items:center}
+.inventory-gear img {width:39px;height:39px;object-fit:contain;filter:drop-shadow(0 1px 3px #01090caa);transition:translate .2s}
+.inventory-gear:hover img,.inventory-gear[aria-pressed=true] img {translate:0 -2px}
+.inventory-gear[aria-pressed=true]::after {content:"";position:absolute;inset:0 -4px;background:url('/assets/print/circle.svg') center/100% 100% no-repeat;animation:press-select .24s var(--ease-out)}
+#inventory-panel.is-catalog {width:100%;height:100%;flex:1;padding-right:425px}
+.inventory-filters {display:flex;align-items:center;gap:19px;min-height:38px;white-space:nowrap;
+  border-bottom:1px solid var(--line);flex:none;color:var(--fog)}
+#inventory-panel button.inventory-filter {position:relative;font:500 14px/23px var(--ui-title);letter-spacing:1.25px;min-height:37px;transition:color .2s}
+#inventory-panel button.inventory-filter:hover {color:#eef0e9}
+#inventory-panel button.inventory-filter.is-current {font-weight:700;color:var(--ivory)}
+.inventory-filter.is-current::after {content:"";position:absolute;inset:auto -3px -2px;height:4px;background:#ab6653;
+  clip-path:polygon(0 65%,33% 23%,97% 0,100% 62%,31% 100%);animation:press-select .19s var(--ease-out)}
+#inventory-panel .inventory-sort {font:12px/20px var(--ui-font);color:var(--fog);margin-left:auto;padding:4px 2px;cursor:pointer}
+.inventory-body {display:flex;align-items:stretch;gap:19px;flex:1;min-height:0}
+.inventory-list-column {min-width:0;display:flex;flex-direction:column;flex:1}
+.inventory-column-heading {display:flex;gap:8px;align-items:baseline;justify-content:space-between;letter-spacing:1px;
+  min-height:36px;padding-top:10px;color:var(--fog);font:500 12px/18px var(--ui-font)}
+.inventory-column-heading strong {font-weight:500;color:var(--sea);letter-spacing:.3px}
+.inventory-list,.inventory-detail {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9cadaa80 transparent;min-height:0;flex:1}
+.inventory-list {position:relative;overflow-x:hidden;padding-right:5px}
+#inventory-panel button.inventory-item {
+  position:relative;display:grid;align-items:center;grid-template-columns:51px 1fr auto;gap:12px;
+  width:100%;height:58px;white-space:nowrap;text-align:left;padding:0 9px 0 7px;
+  background:var(--stroke) bottom / 100% 1px no-repeat;outline-offset:-2px;text-shadow:inherit;
+}
+.inventory-item::before {content:"";position:absolute;z-index:-1;inset:0;opacity:0;pointer-events:none;
+ background:linear-gradient(90deg,#aabcb128,transparent 96%);transition:opacity .18s}
+.inventory-item.is-looking::before,.inventory-item:hover::before {opacity:1}
+#dom-ui-root .inventory-item.is-looking:focus-visible {outline:none}
+.inventory-item.is-looking {color:#e6e9e2}
+.inventory-item.is-looking::after {content:"";position:absolute;inset:8px auto 8px 0;width:3px;background:#bb7566;clip-path:polygon(0 0,90% 12%,100% 75%,0 100%)}
+.inventory-item-image {display:grid;place-items:center;height:100%;width:100%}
+.inventory-item-image img {width:46px;height:46px;object-fit:contain;filter:drop-shadow(1px 2px 3px #000b);transition:scale .25s var(--ease-out)}
+.inventory-item:hover img {scale:1.085}
+.inventory-item-copy {display:flex;min-width:0;flex-direction:column;gap:3px}
+.inventory-item-name {font:600 16px/22px var(--ui-title);letter-spacing:1.2px}
+.inventory-item-caption {color:#a7b6b1;font:12px/18px var(--ui-font)}
+.inventory-item-weight {font:500 15px/22px var(--ui-num)}
+.inventory-position {color:var(--dim);font:12px/20px var(--ui-num);text-align:right;margin-top:4px;min-height:20px;letter-spacing:.6px}
+.inventory-empty {display:flex;justify-content:center;align-items:center;flex-direction:column;min-height:112px;height:100%;
+  color:var(--fog);letter-spacing:1px;gap:12px;font:500 14px/22px var(--ui-title)}
+.inventory-empty::before {content:"";width:44px;height:45px;background:url('/assets/print/pack.svg') center / contain no-repeat;opacity:.56}
+#inventory-panel.is-exchange button.inventory-item {grid-template-columns:34px 1fr auto;padding:0 4px 0 5px;gap:6px;white-space:normal;height:auto;min-height:66px}
+.is-exchange .inventory-item-image img {width:33px;height:36px}
+.is-exchange .inventory-item-image {position:relative}
+.is-exchange .inventory-item-name {font-size:14px;letter-spacing:.3px;line-height:18px}
+.is-exchange .inventory-item-caption {font-size:11.5px;line-height:16px}
+.is-exchange .inventory-item-weight {font-size:13px}
+.is-exchange .is-picked .inventory-item-image::before {
+  position:absolute;content:"";inset:0 -4px;background:url('/assets/print/circle.svg') center / contain no-repeat;
+  animation:press-select .17s var(--ease-out)
+}
+.is-exchange .is-picked .inventory-item-weight {color:var(--sea);font-weight:600}
+.is-picked[data-lane=main] .inventory-item-weight::before {content:"−"}
+.is-picked[data-lane=nearby] .inventory-item-weight::before {content:"+"}
+.inventory-detail-column {
+  position:absolute;inset:39px 25px auto auto;width:427px;height:544px;display:flex;flex-direction:column;
+  padding:37px 33px 34px 49px;background:url('/assets/print/folio.webp') center/100% 100% no-repeat;
+  filter:drop-shadow(-7px 9px 14px #0009);animation:press-folio .35s var(--ease-out);text-shadow:none
+}
+.is-catalog .inventory-detail-column {inset:-7px -6px -4px auto;height:auto;width:409px;padding:27px 33px 27px 46px}
+.inventory-detail {position:relative;padding:0 7px 0 1px;overflow-wrap:anywhere}
+.inventory-detail .inventory-art {float:right;display:grid;place-items:center;width:92px;height:95px;margin:0 0 8px 12px;animation:press-arrive .27s var(--ease-out)}
+.inventory-art img {height:90px;width:90px;object-fit:contain;filter:drop-shadow(0 4px 4px #01090cab)}
+#inventory-panel .inventory-detail h3 {font:600 24px/32px var(--ui-title);letter-spacing:2px;margin:10px 0 5px}
+.inventory-detail-meta {font:500 12px/20px var(--ui-font);color:#b2c3be;min-height:44px}
+#inventory-panel .inventory-detail p {font:500 14px/22px var(--ui-title);letter-spacing:.55px;color:#ced6cf;margin:10px 0 13px;clear:both}
+.inventory-stat {display:flex;align-items:baseline;justify-content:space-between;gap:15px;clear:both;min-height:31px;
+  padding:5px 0 4px;border-top:1px solid #c8d5cb2e;color:var(--fog);font:13px/21px var(--ui-font)}
+.inventory-stat strong {font:500 14px/21px var(--ui-num);color:var(--ivory);text-align:right}
+.inventory-detail-uses strong,.inventory-comparing {color:var(--sea)}
+.inventory-comparing {font:12px/20px var(--ui-font);text-align:right;margin-bottom:5px}
+.inventory-explanation {border-top:1px solid var(--line);margin-top:8px;padding:8px 0}
+.inventory-explanation summary {cursor:pointer;color:var(--sea);letter-spacing:1px}
+.inventory-detail-hint {font:12px/18px var(--ui-font);align-self:end;color:var(--fog);min-height:18px;padding-top:4px}
+.inventory-detail-hint:empty {display:none}
+#inventory-panel p.inventory-locked-note {color:var(--sea);font:500 13px/20px var(--ui-font);letter-spacing:.75px;margin-top:15px}
+.inventory-detail.is-empty {display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.inventory-detail.is-empty::before {content:"";background:url('/assets/print/lantern.svg') center/contain no-repeat;height:70px;width:60px;opacity:.54}
+.inventory-detail.is-empty p {max-width:208px;text-align:center}
+.inventory-actions {display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between;flex:none;
+ border-top:1px solid var(--line);padding-top:8px;margin-top:7px}
+.inventory-actions:empty {display:none}
+#inventory-panel .inventory-action {min-height:36px;font:600 14px/22px var(--ui-title);color:var(--ivory);letter-spacing:.9px;padding:4px 3px}
+#inventory-panel .inventory-action:only-child {margin-left:auto}
+#inventory-panel .inventory-action.inventory-discard {position:relative;color:var(--rust)}
+#inventory-panel .inventory-action:hover {color:#f1f3ea}
+.inventory-discard.is-holding::after {content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--rust);
+ transform-origin:left;animation:hold-discard var(--discard-hold-duration) linear both}
+@keyframes hold-discard {from{scale:0 1}to{scale:1}}
+#inventory-panel:not(.is-prepare) .inventory-bottom {min-height:63px;flex:none;display:flex;flex-direction:column;justify-content:end;gap:7px}
+#inventory-panel.is-catalog .inventory-bottom {min-height:38px}
+#inventory-panel:not(.is-prepare) .inventory-bottom-row {display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:33px}
+#inventory-panel.is-catalog .inventory-bottom-row {display:none}
+#inventory-panel:not(.is-prepare) .inventory-message {font:500 13px/20px var(--ui-title);letter-spacing:.55px;color:var(--fog)}
+#inventory-panel:not(.is-prepare) .inventory-message:empty {display:none}
+#inventory-panel.is-rift .inventory-key-help {font-size:12px;color:var(--fog)}
+#inventory-panel.is-rift .inventory-primary {font:600 14px/21px var(--ui-title);letter-spacing:.6px;color:var(--ivory);white-space:nowrap}
+#inventory-panel.is-rift button.inventory-primary:disabled {color:var(--rust)}
+#inventory-panel.is-rift :is(.inventory-primary:enabled,.inventory-close):hover {color:#e7f0e6;translate:0 -1px}
 `;

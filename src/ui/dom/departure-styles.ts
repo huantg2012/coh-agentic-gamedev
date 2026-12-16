@@ -31,6 +31,7 @@ export const departureStyles = `
 #inventory-panel.is-prepare .inventory-bottom-row {display:flex;height:100%;align-items:center;gap:21px}
 #inventory-panel.is-prepare .inventory-message {position:absolute;bottom:36px;left:0;width:435px;
   color:#d8b6a9;font:500 12px/17px var(--ui-font);margin:0;min-height:0;text-align:left}
+#inventory-panel[data-prepare-view=equipment] .inventory-message {left:auto;right:0;bottom:31px;width:440px;text-align:right}
 #inventory-panel.is-prepare .inventory-message:empty {display:none}
 #inventory-panel.is-prepare button:is(.inventory-close,.inventory-primary,.inventory-prepare-back) {
   font:600 14px/21px var(--ui-title);display:inline-flex;align-items:baseline;gap:10px;letter-spacing:1px;

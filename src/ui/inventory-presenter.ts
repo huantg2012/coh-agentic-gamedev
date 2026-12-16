@@ -98,7 +98,7 @@ export function projectInventoryItem(item: InventoryItem, mode: InventoryPanelMo
     ];
     return { ...common, name: def?.name ?? '未识别武器', quality: def?.qualityName, qualityRank: def?.qualityRank, maxDurability: def?.maxUses,
       icon: def ? outfitIcon(def.id) : undefined,
-      description: canEquip ? '已完成供奉。每次有效命中消耗 1 点耐久度，同次挥击只扣一次，空挥不消耗；耐久归零后损坏。伤害在区间内浮动。' : '尚未成熟。带回后在供奉台承受冲击，再装配出击。',
+      description: canEquip ? '有效命中消耗 1 点耐久，每次挥击最多扣一次。空挥不消耗，耐久耗尽后损坏。' : '尚未成熟。带回后在供奉台承受冲击，再装配出击。',
       stats,
 
     };
@@ -153,6 +153,9 @@ function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
   const reason = inventoryStore.getRun()?.status === 'active' ? '本次出击尚未结算。'
     : weight > capacity ? '超过负重上限，请减少携带。' : !eq.weaponId ? '请先装上一把已成熟的撬棍。' : misplaced.length ? `${misplaced.join('；')}。` : '';
   const carriedOut = new Set(inventoryStore.getRun()?.carriedOutIds ?? []);
+  // The loadout is projected separately. Only field loot is exchangeable.
+  const carriedGear = options.mode === 'rift' ? inventoryStore.getItems().filter(item =>
+    item.location.kind === 'carried' && (carriedOut.has(item.id) || inventoryStore.isEquipped(item.id))) : [];
   const survival = getSurvivalAttributes();
   const modifiers = gameState.getSortieModifiers();
   return {
@@ -175,6 +178,10 @@ function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
       stageLabel: view.inert ? '提灯挂饰' : view.slot === 'passive' ? '整趟被动' : '主动',
       icon: outfitIcon(view.definitionId), canEquip: false, canOffer: false,
     })) : undefined,
+    fieldGear: carriedGear.map(item => {
+      const view = projectInventoryItem(item, 'rift');
+      return { ...view, equippedLabel: view.equippedLabel ?? '带入', canEquip: false, canOffer: false };
+    }),
     items: inventoryStore.getItems().filter(item => options.mode === 'rift'
       ? (item.location.kind === 'carried' && !carriedOut.has(item.id) && !inventoryStore.isEquipped(item.id)) || nearby.has(item.id)
       : item.location.kind !== 'ground').map(item => projectInventoryItem(item, options.mode)),
@@ -182,7 +189,7 @@ function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
       { id: 'mask', label: '面罩', itemId: eq.maskId ?? null, locked: false },
       { id: 'coat', label: '防护服', itemId: eq.coatId ?? null, locked: false },
       ...Array.from({ length: count }, (_, i) => ({ id: String(i), label: i === count - 1 ? '被动' : `工具 ${GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS[i] ?? i + 1}`, itemId: eq.toolIds[i], locked: false }))],
-    equippedWeight: inventoryStore.getItems().reduce((sum, item) => sum + (item.location.kind === 'carried' && carriedOut.has(item.id) ? inventoryStore.getWeight(item) : 0), 0),
+    equippedWeight: carriedGear.reduce((sum, item) => sum + inventoryStore.getWeight(item), 0),
     weight, capacity, survival: { ...survival, resistancePercent: sumPollutionResistance([survival.resistancePercent, options.getPollutionResistanceBonus?.() ?? 0]) }, canDepart: !reason, departReason: reason,
   };
 }
