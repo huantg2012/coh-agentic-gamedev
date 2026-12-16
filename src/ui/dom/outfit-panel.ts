@@ -1,12 +1,16 @@
 import { fits, itemIn, projectFit, slotsOf } from '../outfit-preview';
-import type { InventoryEquipmentSlot, InventoryPanelAction, InventoryPanelItem, InventoryPanelSnapshot } from './inventory-panel';
+import type {
+  InventoryEquipmentSlot,
+  InventoryPanelAction,
+  InventoryPanelItem,
+  InventoryPanelSnapshot,
+} from './inventory-panel';
 import { OutfitStage } from './outfit-stage';
-import { ensureOutfitStyles } from './outfit-styles';
 
 type Item = InventoryPanelItem;
 type Slot = InventoryEquipmentSlot;
 const weight = (n: number) => (n / 10).toFixed(1);
-const title = (slot: Slot) => slot.id === 'weapon' ? '撬棍' : slot.label;
+const title = (slot: Slot) => (slot.id === 'weapon' ? '撬棍' : slot.label);
 const hints: Record<string, string> = {
   mask: '面罩可以过滤污染。守望镜面和退潮螺面还能让你在雾中看得更远。',
   coat: '防护服能替你承受一部分伤害。留意衣服的重量，给归途的收获留些余量。',
@@ -19,9 +23,11 @@ const seals: Record<string, string> = {
   mask: 'M5 11 10 6 18 4 26 6 31 11 29 24 18 32 7 24Z M6 12 16 15 15 20 8 18Z M30 12 20 15 21 20 28 18Z M14 23 18 21 22 23 18 31Z M18 6V11',
   coat: 'M13 4 5 9 2 23 8 25 11 14 8 30 Q18 34 28 30 L25 14 28 25 34 23 31 9 23 4 18 11Z M13 4 16 3 20 3 23 4 M18 11V31 M10 21H26',
   weapon: 'M8 32 21 10 Q24 6 27 10 L30 13 Q31 5 26 4 Q21 2 17 9 L4 30 6 33Z M7 25 11 27 M10 20 14 22',
-  charm: 'M13 9 Q11 2 18 2 Q25 2 23 9 M9 10H27L30 15H6Z M8 15 10 28H26L28 15 M7 31H29 M12 15 24 28 M24 15 12 28',
+  charm:
+    'M13 9 Q11 2 18 2 Q25 2 23 9 M9 10H27L30 15H6Z M8 15 10 28H26L28 15 M7 31H29 M12 15 24 28 M24 15 12 28',
   active: 'M18 3 27 10 30 22 19 33 7 22 10 10Z M18 3 16 13 7 22 M16 13 30 22 M16 13 19 33 M10 10 16 13 27 10',
-  passive: 'M2 18 Q18 -2 34 18 Q18 38 2 18Z M18 9 23 18 18 27 13 18Z M18 2V6 M18 30V34 M7 6 10 10 M26 10 29 6',
+  passive:
+    'M2 18 Q18 -2 34 18 Q18 38 2 18Z M18 9 23 18 18 27 13 18Z M18 2V6 M18 30V34 M7 6 10 10 M26 10 29 6',
 };
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string) {
@@ -52,22 +58,30 @@ function symbol(id: string) {
   svg.append(path);
   return svg;
 }
-function rose() {
-  const ring = node('div', 'fit-rose');
-  ring.setAttribute('aria-hidden', 'true');
-  const ticks = Array.from({ length: 96 }, (_, i) =>
-    '<path d="M180 1v' + (i % 12 === 0 ? 19 : i % 4 === 0 ? 10 : 4) + '" transform="rotate(' + i * 3.75 + ' 180 180)"/>').join('');
-  ring.innerHTML = '<svg viewBox="0 0 360 360" fill="none" stroke="currentColor" stroke-width=".65">' +
-    '<circle cx="180" cy="180" r="177"/><circle cx="180" cy="180" r="165"/><circle cx="180" cy="180" r="145" stroke-dasharray="3 8"/>' +
-    '<path d="M0 180H360M180 0V360M54 54l252 252M54 306 306 54" opacity=".45"/>' + ticks +
-    '<path d="M57 180l110-13L180 57l13 110 110 13-110 13-13 110-13-110Z" opacity=".65"/></svg>';
-  return ring;
+function socketMark(slot: Slot) {
+  const kind = seal(slot);
+  if (!['charm', 'active', 'passive'].includes(kind)) return symbol(kind);
+  const sign = node('span', 'fit-tether');
+  sign.innerHTML = `<svg viewBox="0 0 52 56" aria-hidden="true">
+    <path d="M16 10L14 2 40 3 38 12M17 14L16 8H37L36 14M9 12H43L47 21 46 43 41 49 11 48 6 43 6 19Z M9 41L13 46H39L43 41"/>
+    ${kind === 'passive' ? '<path d="M13 30Q26 12 40 30Q26 48 13 30ZM27 25A5 5 0 1 1 26.8 25Z"/>' : kind === 'charm' ? '<path d="M21 14L20 22 27 27 34 22 33 14M27 27L21 34 27 43 33 34Z"/>' : ''}
+    </svg>`;
+  if (kind === 'active') sign.append(node('b', '', slot.label.replace('工具 ', '')));
+  return sign;
 }
-function isPassive(slot: Slot) { return slot.label === '被动'; }
-function seal(slot: Slot) { return /^\d+$/.test(slot.id) ? (isPassive(slot) ? 'passive' : 'active') : slot.id; }
+
+function isPassive(slot: Slot) {
+  return slot.label === '被动';
+}
+function seal(slot: Slot) {
+  return /^\d+$/.test(slot.id) ? (isPassive(slot) ? 'passive' : 'active') : slot.id;
+}
 function countLabel(item: Item) {
-  return item.usesRemaining === undefined ? '' : item.maxDurability ? item.usesRemaining + ' / ' + item.maxDurability
-    : item.usesRemaining + (item.useUnit ?? '次');
+  return item.usesRemaining === undefined
+    ? ''
+    : item.maxDurability
+      ? item.usesRemaining + ' / ' + item.maxDurability
+      : item.usesRemaining + (item.useUnit ?? '次');
 }
 
 interface RoomActions {
@@ -83,8 +97,9 @@ export class OutfitRoom {
   private readonly body = node('section', 'fit-body');
   private readonly display = node('div', 'fit-display');
   private readonly sockets = node('nav', 'fit-sockets');
-  private readonly status = node('div', 'fit-status');
-  private readonly trialTag = node('span', 'fit-trial');
+  private readonly leader = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  private readonly zoom = button('fit-zoom', '', () => this.toggleZoom());
+  private anchorKey = '';
   private readonly drawer = node('section', 'fit-drawer');
   private readonly heading = node('header', 'fit-heading');
   private readonly grid = node('div', 'fit-grid');
@@ -102,28 +117,76 @@ export class OutfitRoom {
   preview?: ReturnType<typeof projectFit>;
 
   constructor(private commands: RoomActions) {
-    ensureOutfitStyles();
     this.sockets.setAttribute('aria-label', '本趟行装部位');
     this.grid.setAttribute('aria-label', '可装配的物件');
     this.facts.setAttribute('aria-live', 'polite');
-    this.trialTag.textContent = '试装中';
-    this.trialTag.hidden = true;
     const knobs = node('div', 'fit-knobs');
     const turn = button('fit-turn', '转身', () => this.stage?.turn());
-    const zoom = button('fit-zoom', '近看', () => { zoom.textContent = this.stage?.zoom() ? '全身' : '近看'; });
     turn.title = '转至另一面，也可以直接拖动角色';
-    zoom.title = '拉近镜头查看当前部位';
-    knobs.append(turn, zoom);
-    this.body.append(rose(), this.display, this.trialTag, this.sockets, knobs, this.status);
+    this.zoom.title = '拉近镜头查看当前部位';
+    this.zoom.setAttribute('aria-keyshortcuts', 'V');
+    this.zoom.innerHTML = '<kbd>V</kbd>近看';
+    knobs.append(turn, this.zoom);
+    this.leader.setAttribute('aria-hidden', 'true');
+    this.leader.setAttribute('viewBox', '0 0 480 566');
+    this.leader.innerHTML =
+      '<path fill="none" stroke="#bdc9c6" stroke-width=".9"/><circle r="2.6" fill="#d2dad3"/>';
+    this.body.append(this.display, this.leader, this.sockets, knobs);
+    this.grid.addEventListener(
+      'wheel',
+      (e) => {
+        if (this.grid.scrollWidth <= this.grid.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        e.preventDefault();
+        this.grid.scrollLeft += e.deltaY;
+      },
+      { passive: false },
+    );
     this.drawer.append(this.heading, this.grid, this.facts, this.actions);
     this.root.append(this.body, this.drawer);
-    try { this.stage = new OutfitStage(this.display); }
-    catch { this.display.dataset.unavailable = 'true'; knobs.hidden = true; }
+    try {
+      this.stage = new OutfitStage(this.display, this.locate);
+    } catch {
+      this.display.dataset.unavailable = 'true';
+      knobs.hidden = true;
+    }
   }
 
-  private get slot() { return this.slots.find(s => s.id === this.active)!; }
-  private get selected() { return this.candidates[this.index]; }
-  private get worn() { return itemIn(this.snapshot, this.slot); }
+  private toggleZoom() {
+    if (!this.stage || this.display.dataset.unavailable) return;
+    const close = this.stage.zoom();
+    this.zoom.innerHTML = '<kbd>V</kbd>' + (close ? '全身' : '近看');
+    this.zoom.setAttribute('aria-pressed', String(close));
+  }
+
+  private locate = (x: number, y: number) => {
+    const button = this.slotButtons.get(this.active);
+    if (!button || !this.root.isConnected) return;
+    const left = this.sockets.offsetLeft + button.offsetLeft + button.offsetWidth + 9;
+    const top = this.sockets.offsetTop + button.offsetTop + button.offsetHeight / 2;
+    const endX = Math.min(452, Math.max(left + 30, Math.round(this.display.offsetLeft + x)));
+    const endY = Math.min(527, Math.max(69, Math.round(this.display.offsetTop + y)));
+    const key = [left, top, endX, endY].join(',');
+    if (key === this.anchorKey) return;
+    this.anchorKey = key;
+    const bend = Math.min(32, Math.abs(top - endY), (endX - left) * 0.37);
+    const mid = left + (endX - left - bend) * 0.54;
+    this.leader
+      .querySelector('path')!
+      .setAttribute('d', `M${left} ${top}H${mid}L${mid + bend} ${endY}H${endX}`);
+    const end = this.leader.querySelector('circle')!;
+    end.setAttribute('cx', String(endX));
+    end.setAttribute('cy', String(endY));
+  };
+
+  private get slot() {
+    return this.slots.find((s) => s.id === this.active)!;
+  }
+  private get selected() {
+    return this.candidates[this.index];
+  }
+  private get worn() {
+    return itemIn(this.snapshot, this.slot);
+  }
 
   update(snapshot: InventoryPanelSnapshot) {
     const first = !this.snapshot;
@@ -132,8 +195,8 @@ export class OutfitRoom {
     this.snapshot = snapshot;
     this.slots = slotsOf(snapshot);
     if (first || !this.slot) {
-      this.active = snapshot.equipment.find(p => p.id === 'mask' && p.itemId)?.id ?? 'weapon';
-      this.stage?.slot(this.active, false);
+      this.active = snapshot.equipment.find((p) => p.id === 'mask' && p.itemId)?.id ?? 'weapon';
+      this.stage?.slot(this.active);
     }
     this.renderSlots();
     this.renderGrid();
@@ -146,20 +209,18 @@ export class OutfitRoom {
   private renderSlots() {
     this.sockets.replaceChildren();
     this.slotButtons.clear();
-    const tools = this.slots.filter(s => /^\d+$/.test(s.id)).length;
-    for (const [i, slot] of this.slots.entries()) {
+    for (const slot of this.slots) {
       const item = itemIn(this.snapshot, slot);
       const b = button('fit-slot', '', () => this.pickSlot(slot.id));
       b.dataset.slotId = slot.id;
-      b.classList.add(i < 4 ? 'fit-left' : 'fit-right');
-      const offset = i < 4 ? i : i - 4 + (4 - tools) / 2;
-      b.style.top = (13 + offset * 96) + 'px';
       b.disabled = !!slot.locked;
       const icon = node('span', 'fit-mount');
-      icon.append(item ? image(item) : symbol(seal(slot)));
+      icon.append(item?.icon ? image(item) : socketMark(slot));
       b.classList.toggle('is-filled', !!item);
       if (item) b.dataset.rank = String(item.qualityRank ?? 0);
-      b.append(icon, node('span', 'fit-label', title(slot)));
+      const active = seal(slot) === 'active';
+      b.append(icon, node('span', 'fit-label', active ? '主动' : title(slot)));
+      if (active && item) b.append(node('kbd', '', slot.label.replace('工具 ', '')));
       const name = title(slot) + ' · ' + (item ? item.name : '未装配');
       b.setAttribute('aria-label', name);
       b.title = name;
@@ -172,7 +233,7 @@ export class OutfitRoom {
     const changed = this.active !== id;
     this.active = id;
     this.candidate = null;
-    if (changed) this.grid.scrollTop = 0;
+    if (changed) this.grid.scrollLeft = 0;
     this.stage?.slot(id);
     this.renderGrid();
     this.slotButtons.get(id)?.focus({ preventScroll: true });
@@ -182,39 +243,46 @@ export class OutfitRoom {
   private renderGrid() {
     const slot = this.slot;
     for (const [id, b] of this.slotButtons) b.setAttribute('aria-pressed', String(id === slot.id));
-    const all = slot.id === 'charm' ? this.snapshot.charms ?? [] : this.snapshot.items;
-    this.candidates = all.filter(i => i.canEquip && (i.location === 'stash' || i.location === 'carried') && fits(i, slot.id));
-    this.candidates.sort((a, b) => (b.qualityRank ?? 0) - (a.qualityRank ?? 0) ||
-      (b.usesRemaining ?? 0) - (a.usesRemaining ?? 0) || a.name.localeCompare(b.name, 'zh-CN'));
-    const hasCandidate = this.candidates.some(i => i.id === this.candidate);
+    const all = slot.id === 'charm' ? (this.snapshot.charms ?? []) : this.snapshot.items;
+    this.candidates = all.filter(
+      (i) => i.canEquip && (i.location === 'stash' || i.location === 'carried') && fits(i, slot.id),
+    );
+    this.candidates.sort(
+      (a, b) =>
+        (a.qualityRank ?? 0) - (b.qualityRank ?? 0) ||
+        (b.usesRemaining ?? 0) - (a.usesRemaining ?? 0) ||
+        a.name.localeCompare(b.name, 'zh-CN'),
+    );
+    const hasCandidate = this.candidates.some((i) => i.id === this.candidate);
     if (!hasCandidate) this.candidate = slot.itemId ?? null;
-    this.index = this.candidates.findIndex(i => i.id === this.candidate);
+    this.index = this.candidates.findIndex((i) => i.id === this.candidate);
     const tool = /^\d+$/.test(slot.id);
     const label = tool ? (isPassive(slot) ? '被动污染物' : '主动污染物') : title(slot);
-    this.heading.replaceChildren(symbol(seal(slot)), node('h3', '', label),
-      node('span', '', tool && !isPassive(slot) ? slot.label : ''));
-    this.heading.append(node('small', '', (slot.id === 'charm' ? '已解锁 ' : '可装配 ') + this.candidates.length));
+    this.heading.replaceChildren(
+      node('h3', '', label),
+      node('span', '', tool && !isPassive(slot) ? slot.label : ''),
+    );
+    this.heading.append(
+      node('small', '', (slot.id === 'charm' ? '已解锁 ' : '可装配 ') + this.candidates.length),
+    );
     this.controls = this.candidates.map((item, index) => {
       const b = button('fit-choice', '', () => this.select(index));
       b.dataset.rank = String(item.qualityRank ?? 0);
       b.dataset.fitId = item.id;
       b.setAttribute('aria-label', item.name + (slot.itemId === item.id ? ' · 已装配' : ' · 试装'));
       b.title = [item.name, item.quality, countLabel(item), item.equippedLabel].filter(Boolean).join(' · ');
-      b.append(image(item));
-      if (slot.itemId === item.id) b.classList.add('is-worn');
-      else if (item.equippedLabel) b.append(node('em', '', item.equippedLabel.replace('工具 ', '')));
-      b.addEventListener('dblclick', () => { if (this.preview?.trial) this.apply(); });
+      b.append(item.icon ? image(item) : symbol(seal(slot)));
+      b.classList.toggle('is-worn', slot.itemId === item.id);
+      b.append(node('em', 'fit-state'));
+      b.addEventListener('dblclick', () => {
+        if (this.preview?.trial) this.apply();
+      });
       return b;
     });
-    const scroll = this.grid.scrollTop;
+    const scroll = this.grid.scrollLeft;
     this.grid.replaceChildren(...this.controls);
-    // Keep a physical rack when a new keeper owns a single piece.
-    for (let i = this.controls.length; i < 12; i++) {
-      const empty = node('span', 'fit-space');
-      empty.setAttribute('aria-hidden', 'true');
-      this.grid.append(empty);
-    }
-    this.grid.scrollTop = scroll;
+    this.grid.hidden = !this.controls.length;
+    this.grid.scrollLeft = scroll;
     this.renderLook();
     this.revealSelection();
   }
@@ -222,10 +290,11 @@ export class OutfitRoom {
   private revealSelection() {
     const target = this.controls[this.index];
     if (!target) return;
-    if (target.offsetTop < this.grid.scrollTop) this.grid.scrollTop = target.offsetTop;
-    else if (target.offsetTop + target.offsetHeight > this.grid.scrollTop + this.grid.clientHeight)
-      this.grid.scrollTop = target.offsetTop + target.offsetHeight - this.grid.clientHeight;
+    if (target.offsetLeft < this.grid.scrollLeft) this.grid.scrollLeft = target.offsetLeft;
+    else if (target.offsetLeft + target.offsetWidth > this.grid.scrollLeft + this.grid.clientWidth)
+      this.grid.scrollLeft = target.offsetLeft + target.offsetWidth - this.grid.clientWidth;
   }
+
   private select(index: number) {
     const item = this.candidates[index];
     if (!item) return;
@@ -242,89 +311,168 @@ export class OutfitRoom {
   }
   private renderLook() {
     const { slot, selected: chosen } = this;
-    const fit = this.preview = projectFit(this.snapshot, slot, chosen);
+    const fit = (this.preview = projectFit(this.snapshot, slot, chosen));
     this.stage?.set(fit.look);
-    this.trialTag.hidden = !fit.trial;
+    this.controls.forEach((b, i) => {
+      const item = this.candidates[i]!;
+      b.querySelector('em')!.textContent =
+        slot.itemId === item.id
+          ? '已装配'
+          : i === this.index
+            ? '试装中'
+            : (item.equippedLabel?.replace('工具 ', '') ?? '');
+    });
     this.controls.forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.index)));
-    const base = projectFit(this.snapshot, slot);
-    const values = (s: typeof fit) => [s.resistancePercent, s.guardPercent, s.sight, Math.round(100 * s.burdenSpeedFactor)];
-    const prev = values(base), next = values(fit);
-    this.status.replaceChildren();
-    for (const [i, label] of ['抗污', '减伤', '视距', '移速'].entries()) {
-      const from = prev[i]!, value = next[i]!;
-      const row = node('div', '');
-      const num = node('b', value > from ? 'is-up' : value < from ? 'is-down' : '',
-        (i === 2 && value ? '+' : '') + value + '%');
-      if (from !== value) {
-        row.title = '已装配 ' + from + '% · 试装 ' + value + '%';
-        num.prepend(node('small', '', from + ' → '));
-      }
-      row.append(node('span', '', label), num);
-      this.status.append(row);
-    }
     this.renderFacts();
   }
 
+  private comparison(item?: Item) {
+    const base = projectFit(this.snapshot, this.slot);
+    const fit = this.preview!;
+    const trial = fit.trial;
+    const group = node('div', 'fit-comparison');
+    const row = (label: string, before: string, after: string, change = 0, header = false) => {
+      const r = node('div', header ? 'fit-row fit-key-row' : 'fit-row');
+      const arrow = node('i', '');
+      if (trial && !header)
+        arrow.innerHTML =
+          '<svg viewBox="0 0 37 16" aria-hidden="true"><path fill="currentColor" d="M1 9L26 7 22 2 36 8 22 14 26 10Z"/></svg>';
+      r.append(
+        node('span', '', label),
+        node('b', '', trial ? before : ''),
+        arrow,
+        node('b', change > 0 ? 'is-up' : change < 0 ? 'is-down' : '', after),
+      );
+      group.append(r);
+    };
+    row('整套行装', '当前', trial ? '试装' : '已装配', 0, true);
+    const percent = (label: string, a: number, b: number) => row(label, a + '%', b + '%', b - a);
+    const speed = (s: typeof fit) => Math.round(100 * s.burdenSpeedFactor);
+    const gear = (s: typeof fit) => weight(s.weight) + ' / ' + Number(weight(s.capacity));
+    const mask = this.slot.id === 'mask',
+      coat = this.slot.id === 'coat';
+    if (this.slot.id === 'weapon' && item) {
+      for (const stat of item.stats ?? []) {
+        if (stat.label !== '攻速' && stat.label !== '伤害') continue;
+        const a = String(stat.comparison ?? stat.value),
+          b = String(stat.value);
+        row(stat.label, a, b, parseFloat(b.replace('×', '')) - parseFloat(a.replace('×', '')));
+      }
+    }
+    percent('污染抗性', base.resistancePercent, fit.resistancePercent);
+    if (mask || fit.sight !== base.sight) percent('视距加成', base.sight, fit.sight);
+    if (coat || fit.guardPercent !== base.guardPercent)
+      percent('承伤减免', base.guardPercent, fit.guardPercent);
+    if (speed(base) !== speed(fit)) percent('移动速度', speed(base), speed(fit));
+    row('负重', gear(base), gear(fit), fit.capacity - fit.weight - (base.capacity - base.weight));
+    const passive = node('div', 'fit-passive');
+    if (!coat && fit.guardPercent === base.guardPercent)
+      passive.append(node('span', '', `减伤　${fit.guardPercent}%`));
+    if (!mask && fit.sight === base.sight)
+      passive.append(node('span', '', `视距　${fit.sight >= 0 ? '+' : ''}${fit.sight}%`));
+    if (speed(base) === speed(fit)) passive.append(node('span', '', `移速　${speed(fit)}%`));
+    if (item && !item.discovery)
+      passive.append(
+        node(
+          'span',
+          '',
+          `${item.kind === 'apparel' ? title(this.slot) : '物件'}重量　${weight(item.weight)}`,
+        ),
+      );
+    group.append(passive);
+    return group;
+  }
+
   private renderFacts() {
-    this.facts.scrollTop = 0;
-    this.facts.replaceChildren();
-    this.actions.replaceChildren();
     const { slot, selected: item, worn } = this;
     const trial = this.preview?.trial;
+    this.facts.replaceChildren();
+    this.actions.replaceChildren();
+    this.drawer.dataset.slot = slot.id;
+    this.drawer.classList.toggle('is-trial', !!trial);
     if (item) {
       const hero = node('div', 'fit-identity');
-      hero.dataset.rank = String(item.qualityRank ?? 0);
-      const info = node('div', '');
-      info.append(node('h4', '', item.name));
+      hero.append(node('h4', '', item.name));
       const quality = item.discovery ? '已解锁' : item.quality;
-      info.append(node('span', '', [quality, item.kind === 'weapon' ? '耐久 ' + countLabel(item) :
-        item.discovery ? '不占负重' : countLabel(item), !item.discovery && '重量 ' + weight(item.weight)].filter(Boolean).join('　')));
-      hero.append(image(item), info);
-      if (!trial) hero.append(node('em', '', '已装配'));
+      if (quality) hero.append(node('span', 'fit-grade', quality));
       this.facts.append(hero);
-      const stats = node('div', 'fit-numbers');
-      for (const stat of item.stats ?? []) {
-        if (['品质', '部位', '余次', '剩余趟数'].includes(stat.label)) continue;
-        const line = node('div', '');
-        line.append(node('span', '', stat.label));
-        if (stat.comparison != null && stat.comparison !== stat.value)
-          line.append(node('del', '', stat.comparison + ' → '));
-        line.append(node('b', '', String(stat.value)));
-        stats.append(line);
+      const brief = node('p', 'fit-description');
+      if (item.kind === 'weapon') {
+        const kind = item.stats?.find((p) => p.label === '构造')?.value;
+        brief.textContent = [kind && `${kind}构造`, '耐久 ' + countLabel(item), '命中消耗 1 点，空挥不耗']
+          .filter(Boolean)
+          .join('　');
+      } else if (item.kind === 'apparel') {
+        brief.textContent = item.description?.replace('穿戴后整趟生效，归来可继续穿戴。', '') ?? '';
+      } else {
+        brief.textContent = item.description ?? '';
       }
-      if (stats.childElementCount) this.facts.append(stats);
-      const detail = item.kind === 'weapon' ? '有效命中消耗 1 点耐久，同次挥击只扣一次。空挥不消耗。' :
-        item.discovery ? '原件留在库中。挂饰随提灯摇曳，无裂隙能力，失陷后仍可佩挂。' : item.description;
-      this.facts.append(node('p', '', detail));
-      if (item.useUnit === '趟') this.facts.append(node('p', 'fit-note', '踏入裂隙时消耗 1 趟，本趟持续生效。'));
-      else if (item.useUnit === '次' && !isPassive(slot)) this.facts.append(node('p', 'fit-note', '在裂隙中按 ' + slot.label.replace('工具 ', '') + ' 发动。'));
+      this.facts.append(brief);
+      if (item.discovery)
+        this.facts.append(
+          node('p', 'fit-note', '挂饰不占负重，不提供裂隙能力。原件留在库中，失陷后仍可佩挂。'),
+        );
+      else if (item.kind === 'contaminant') {
+        const unit =
+          item.useUnit === '趟'
+            ? '踏入裂隙时消耗一趟，整趟有效。'
+            : isPassive(slot)
+              ? '自动生效。'
+              : '按 ' + slot.label.replace('工具 ', '') + ' 发动。';
+        this.facts.append(node('p', 'fit-note', [countLabel(item), unit].filter(Boolean).join('　')));
+        const stats = node('dl', 'fit-specific');
+        for (const stat of item.stats ?? []) {
+          if (['品质', '部位', '余次', '剩余趟数', '负重'].includes(stat.label)) continue;
+          stats.append(node('dt', '', stat.label), node('dd', '', String(stat.value)));
+        }
+        if (stats.children.length) this.facts.append(stats);
+      }
+      this.facts.append(this.comparison(item));
       if (trial) {
-        const previous = worn ? '替换 ' + worn.name : item.equippedLabel ? '移自 ' + item.equippedLabel : '试装 · 尚未保存';
-        this.actions.append(button('fit-cancel', '取消', () => this.pickSlot(slot.id)), node('span', 'fit-instead', previous));
-        const apply = button('fit-apply', item.equippedLabel ? '移至此处' : item.discovery ? '系上挂饰' : '装配', () => this.apply());
+        const apply = button('fit-apply', '', () => this.apply());
+        apply.append(
+          node('kbd', '', 'Enter'),
+          node('span', '', item.equippedLabel ? '移至此处' : item.discovery ? '系上挂饰' : '装配'),
+        );
+        const cancel = button('fit-cancel', '取消试装', () => this.pickSlot(slot.id));
         this.actions.append(apply);
+        if (item.equippedLabel)
+          this.actions.append(node('span', 'fit-instead', '移自 ' + item.equippedLabel));
+        else if (worn) apply.title = '替换 ' + worn.name;
+        this.actions.append(cancel);
       } else if (slot.id !== 'weapon') {
-        this.actions.append(node('span', 'fit-instead', slot.id === 'charm' ? '可随时取下' : '卸下后放回库中'),
-          button('fit-remove', '卸下', () => this.remove()));
+        this.actions.append(
+          node('span', 'fit-instead', slot.id === 'charm' ? '挂饰可随时取下' : '卸下后放回库中'),
+          button('fit-remove', '卸下', () => this.remove()),
+        );
       } else this.actions.append(node('span', 'fit-instead', '出发时需携带一把撬棍'));
     } else {
       const empty = node('div', 'fit-empty');
-      const tip = this.controls.length ? '选择上方物件试装' : slot.id === 'charm' ? '暂未解锁挂饰' : '暂无可装配的物件';
-      empty.append(symbol(seal(slot)), node('h4', '', tip), node('p', '', hints[seal(slot)]));
-      this.facts.append(empty);
+      const tip = this.controls.length
+        ? '选择物件试装'
+        : slot.id === 'charm'
+          ? '暂未解锁挂饰'
+          : '暂无可装配的物件';
+      empty.append(socketMark(slot), node('h4', '', tip), node('p', '', hints[seal(slot)]));
+      this.facts.append(empty, this.comparison());
       if (!this.controls.length && slot.id !== 'charm') {
-        const waiting = this.snapshot.items.find(i => i.canOffer && (fits(i, slot.id) ||
-          (/^\d+$/.test(slot.id) && i.kind === 'contaminant')));
-        if (waiting && this.commands.offer) this.actions.append(button('fit-remove', '前往供奉台', this.commands.offer));
-        else this.actions.append(node('span', 'fit-instead', '裂隙拾取或击杀获得，带回后需先供奉。'));
+        const waiting = this.snapshot.items.find(
+          (i) => i.canOffer && (fits(i, slot.id) || (/^\d+$/.test(slot.id) && i.kind === 'contaminant')),
+        );
+        if (waiting && this.commands.offer)
+          this.actions.append(button('fit-remove', '前往供奉台', this.commands.offer));
+        else this.actions.append(node('span', 'fit-instead', '带回物件后，先在供奉台完成供奉。'));
       }
     }
+    this.facts.scrollTop = 0;
   }
+
   private apply() {
     const { selected: item, active: id } = this;
     if (!item || !this.preview?.trial) return;
     if (id === 'charm') this.commands.dispatch({ type: 'hang', itemId: item.id });
-    else if (id === 'coat' || id === 'mask') this.commands.dispatch({ type: 'wear', slot: id, itemId: item.id });
+    else if (id === 'coat' || id === 'mask')
+      this.commands.dispatch({ type: 'wear', slot: id, itemId: item.id });
     else if (id === 'weapon') this.commands.dispatch({ type: 'equipWeapon', itemId: item.id });
     else this.commands.dispatch({ type: 'equipTool', slotId: id, itemId: item.id });
   }
@@ -340,25 +488,45 @@ export class OutfitRoom {
     if (id) this.pickSlot(id);
     this.slotButtons.get(this.active)?.focus({ preventScroll: true });
   }
-  hide() { this.stage?.visible(false); }
+  hide() {
+    this.stage?.visible(false);
+  }
   key(event: KeyboardEvent, target: HTMLElement | null) {
     if (['Enter', ' '].includes(event.key)) {
       if (event.repeat) return;
-      if (target?.dataset.fitId && this.preview?.trial && this.selected?.id === target.dataset.fitId) this.apply();
-      else if (target?.dataset.slotId === this.active && this.controls.length) this.select(Math.max(this.index, 0));
+      if (target?.dataset.fitId && this.preview?.trial && this.selected?.id === target.dataset.fitId)
+        this.apply();
+      else if (target?.dataset.slotId === this.active && this.controls.length)
+        this.select(Math.max(this.index, 0));
       else if (target instanceof HTMLButtonElement) target.click();
       return;
     }
-    if (target?.dataset.slotId) {
-      const i = this.slots.findIndex(slot => slot.id === target.dataset.slotId);
-      const delta = event.key === 'ArrowLeft' ? -4 : event.key === 'ArrowRight' ? 4 : event.key === 'ArrowUp' ? -1 : 1;
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? this.slots.length - 1 : i + delta;
-      this.pickSlot(this.slots[Math.min(this.slots.length - 1, Math.max(0, next))]!.id);
+    if (event.key.toLowerCase() === 'v') {
+      if (!event.repeat) this.toggleZoom();
       return;
     }
-    const delta = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : ['ArrowUp', 'PageUp'].includes(event.key) ? -6 : 6;
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? this.controls.length - 1 : this.index + delta;
-    this.select(Math.min(this.controls.length - 1, Math.max(0, next)));
+    if (['ArrowUp', 'ArrowDown'].includes(event.key)) {
+      const list = this.slots.filter((s) => !s.locked);
+      if (!list.length) return;
+      const i = list.findIndex((s) => s.id === this.active);
+      this.pickSlot(list[(i + (event.key === 'ArrowUp' ? -1 : 1) + list.length) % list.length]!.id);
+      return;
+    }
+    const count = this.controls.length;
+    if (!count) return;
+    const delta =
+      event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : event.key === 'PageUp' ? -4 : 4;
+    const start = this.index < 0 ? (delta > 0 ? -1 : 0) : this.index;
+    this.select(
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? count - 1
+          : (((start + delta) % count) + count) % count,
+    );
   }
-  dispose() { this.stage?.dispose(); this.root.remove(); }
+  dispose() {
+    this.stage?.dispose();
+    this.root.remove();
+  }
 }

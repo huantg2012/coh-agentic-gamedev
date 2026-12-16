@@ -26,23 +26,6 @@ export type SymbolName = keyof typeof marks;
 export function glyph(name: SymbolName) {
   return `<svg aria-hidden="true" class="engraving" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="${marks[name]}"/></svg>`;
 }
-/** More of the dial is swallowed by ink at each departure grade. */
-export function gradeSign(grade: string) {
-  const count = grade === 'low' ? 1 : grade === 'medium' ? 2 : 3;
-  const segments = [0, 1, 2]
-    .map(
-      (i) =>
-        `<circle cx="24" cy="24" r="19" pathLength="120" transform="rotate(${i * 120 - 87} 24 24)" stroke-dasharray="38 82" stroke-width="2.2" opacity="${i < count ? 1 : 0.18}"/>`,
-    )
-    .join('');
-  return `<svg aria-hidden="true" class="grade-sign" viewBox="0 0 48 48" fill="none" stroke="currentColor">
- ${segments}<circle cx="24" cy="24" r="14" opacity=".6"/>
- <path d="M24 8V40M8 24H40" opacity=".4"/>
- <path d="M24 12C22 19 16 22 16 27A8 8 0 0 0 32 27C32 22 26 19 24 12Z" fill="currentColor" fill-opacity="${count * 0.225}"/>
- <path d="M19 27Q20 31 23 31"/><circle cx="24" cy="24" r="23" stroke-dasharray="1 3" opacity=".72"/>
- </svg>`;
-}
-
 // Profile of the three phases, independent of the forecast (which may still be uncertain).
 export function tidePlate(phase: 'rise' | 'crest' | 'ebb') {
   const [x, y] = { rise: [60, 115], crest: [160, 77], ebb: [260, 115] }[phase];

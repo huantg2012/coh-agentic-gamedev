@@ -1,5 +1,5 @@
 import { OutfitRoom } from './outfit-panel';
-import { gradeSign } from './engraving';
+import { riftPrint } from '@/art/rift-print';
 /** Shared inventory PRESENTATION. Ownership, slots, item stats, transactions,
  * capacity validation, and world time remain the injected domain's concern. */
 import { getDomUiRoot, injectPanelStyles } from './panel-styles';
@@ -195,10 +195,13 @@ class InventoryPanel {
     const grade = this.selectedPreparationGrade();
     const delta = this.prepareFrameTime ? Math.min(100, Math.max(0, now - this.prepareFrameTime)) : 0;
     this.prepareFrameTime = now;
-    this.prepareVeil?.setVisible(!paused && grade !== null);
+    // The turning keeper has a dedicated renderer. Retain the veil for
+    // returning to the gate, without drawing its full-screen shader behind him.
+    const atGate = this.prepareView === 'pollution';
+    this.prepareVeil?.setVisible(atGate && !paused && grade !== null);
     this.prepareVeil?.setPhase(this.prepareView);
     if (grade) this.prepareVeil?.setGrade(grade);
-    const region = this.options.getPreparationActorRegion?.();
+    const region = atGate && this.options.getPreparationActorRegion?.();
     if (region) {
       this.prepareVeil?.setActor(region);
       const signature = `${region.x},${region.y},${region.width},${region.height}`;
@@ -361,13 +364,14 @@ class InventoryPanel {
     const bottom = element('footer', 'inventory-bottom');
     this.message = element('div', 'inventory-message'); this.message.setAttribute('role', 'status'); this.message.setAttribute('aria-live', 'polite');
     const bottomRow = element('div', 'inventory-bottom-row');
-    const help = element('span', 'inventory-key-help', embedded ? '↑↓ 查看 · Enter 操作' : this.options!.mode === 'prepare' ? '↑↓ 选污染程度 · Tab 移步 · Esc 离开' : '↑↓ 查看 · Enter 操作 · Tab / Esc 合上');
+    const help = element('span', 'inventory-key-help', embedded ? '↑↓ 查看 · Enter 操作' : this.options!.mode === 'prepare' ? '方向键选择　Tab 移步' : '↑↓ 查看 · Enter 操作 · Tab / Esc 合上');
     this.prepareHelp = help;
     this.primary = button('inventory-primary', '', () => this.primaryAction());
     if (this.options!.mode === 'prepare') {
       this.prepareBack = button('inventory-prepare-back', '返回污染选择', () => this.showPreparePollution());
       this.prepareBack.hidden = true;
-      bottomRow.append(this.prepareBack);
+      close.replaceChildren(element('kbd','','Esc'),element('span','','退出备行'));
+      bottomRow.append(close,this.prepareBack);
     }
     bottomRow.append(help, this.primary); bottom.append(this.message, bottomRow);
     if (this.options!.mode === 'prepare') {
@@ -489,15 +493,17 @@ class InventoryPanel {
     this.gradePanel.hidden = this.options?.mode !== 'prepare';
     if (this.gradePanel.hidden) return;
     this.prepareContext.textContent = this.prepareView === 'equipment'
-      ? `备行 2/2 · ${grades?.options.find(option => option.id === grades.selected)?.label ?? '原有出行条件'}`
-      : '备行 1/2';
+      ? grades?.options.find(option => option.id === grades.selected)?.label ?? '原有出行条件'
+      : '选择污染程度';
     const physiology = this.snapshot?.physiology;
     if (physiology && physiology.assimilation > 0) {
       this.prepareContext.textContent += ` · 同化 ${physiology.assimilation.toFixed(1)}%`;
       this.prepareContext.title = '培养藏可疗愈。';
     } else this.prepareContext.removeAttribute('title');
     const title = this.panel?.querySelector('.inventory-title');
-    if (title) title.textContent = this.prepareView === 'equipment' ? '配置行装' : '裂隙彼端';
+    if (title) title.textContent = this.prepareView === 'equipment' ? '行装' : '裂隙彼端';
+    const exit = this.panel?.querySelector('.inventory-close kbd');
+    if (exit) exit.hidden = this.prepareView === 'equipment';
     if (!grades) {
       this.prepareHelp.textContent = this.prepareView === 'equipment' ? '方向键查看 · Enter 操作 · Tab 移步' : 'Tab 移步 · Esc 离开';
       this.gradePanel.replaceChildren(element('p', 'inventory-grade-legacy', '沿旧路出发 · 沿用原有出行条件'));
@@ -517,11 +523,12 @@ class InventoryPanel {
         this.options?.onSelectDepartureGrade?.(option.id);
         this.update();
       });
-      control.insertAdjacentHTML('afterbegin', gradeSign(option.id));
       control.dataset.departureGrade = option.id;
       control.setAttribute('aria-pressed', String(option.id === grades.selected));
       choices.append(control);
     }
+    this.gradePanel.dataset.severity = grades.selected;
+    this.gradePanel.insertAdjacentHTML('afterbegin',riftPrint(grades.selected));
     this.gradePanel.append(choices);
     const selected = grades.options.find(option => option.id === grades.selected);
     for (const control of choices.querySelectorAll<HTMLButtonElement>('button')) control.tabIndex = control.dataset.departureGrade === grades.selected ? 0 : -1;
@@ -721,7 +728,7 @@ class InventoryPanel {
   private renderFooter(): void {
     if (!this.panel || !this.snapshot) return;
     const preview = this.preview(); const changed = this.exchange && (this.takes.size > 0 || this.picks.size > 0);
-    this.weight.hidden = this.options?.mode !== 'rift' && !(this.options?.mode === 'prepare' && this.prepareView === 'equipment');
+    this.weight.hidden = this.options?.mode !== 'rift';
     this.weight.replaceChildren(document.createTextNode('负重'), element('strong', '', `${formatWeight(this.snapshot.weight)}${changed ? ` → ${formatWeight(preview.result)}` : ''} / ${formatWeight(this.snapshot.capacity)}`));
     if (this.options?.mode === 'rift' && this.snapshot.survival) this.weight.append(element('span', 'inventory-survival', `移动 −${Math.round((1 - this.snapshot.survival.burdenSpeedFactor) * 100)}% · 抗性 ${this.snapshot.survival.resistancePercent}%`));
     this.weight.classList.toggle('is-over', changed ? preview.result > this.snapshot.capacity : this.snapshot.weight > this.snapshot.capacity);
@@ -735,7 +742,7 @@ class InventoryPanel {
       this.message.textContent = this.localMessage || this.snapshot.message || (this.takes.size ? `${formatWeight(this.snapshot.weight)} − ${formatWeight(preview.removed)} + ${formatWeight(preview.added)} = ${formatWeight(preview.result)} / ${formatWeight(this.snapshot.capacity)}　·　Space 选择，Esc 保持原样` : '先选附近物件，再用 Space 选择要放下的收获');
     } else if (this.options?.mode === 'prepare' && this.prepareView === 'pollution') {
       this.primary.dataset.prepareAction = 'next';
-      this.primary.replaceChildren(element('span', '', '整理行装'), element('small', '', 'Enter'));
+      this.primary.replaceChildren(element('span', '', '整理行装'), element('kbd', '', 'Enter'));
       this.primary.setAttribute('aria-label', '整理行装');
       this.message.textContent = '';
     } else if (this.options?.mode === 'prepare' && this.options.onDepart) {
@@ -743,16 +750,11 @@ class InventoryPanel {
       const grade = grades?.options.find(option => option.id === grades.selected)?.label;
       const fitting = this.room?.preview;
       const trying = !!fitting?.trial;
-      const guidance = fitting?.trial && fitting.weight > fitting.capacity ? '试装后超重 · 请减轻负重或提高携行上限'
-        : trying ? '试装尚未保存 · 出发使用已装配的行装' : '选择部位查看可用物件 · 双击物件可直接装配';
-      if (fitting?.trial) {
-        this.weight.replaceChildren(document.createTextNode('试装负重 '),
-          element('span', '', formatWeight(this.snapshot.weight) + ' / ' + formatWeight(this.snapshot.capacity) + ' → '),
-          element('strong', '', formatWeight(fitting.weight) + ' / ' + formatWeight(fitting.capacity)));
-        this.weight.classList.toggle('is-over', fitting.weight > fitting.capacity);
-      }
+      const guidance = fitting?.trial && fitting.weight > fitting.capacity
+        ? '试装后超重，请减轻负重或提高携行上限'
+        : trying ? '试装尚未保存，出发时使用已装配的行装' : '';
       this.primary.dataset.prepareAction = 'depart';
-      this.primary.replaceChildren(element('span', '', trying ? '按现有装配出发' : '踏入裂隙'), element('small', '', 'Shift+Enter'));
+      this.primary.replaceChildren(element('span', '', trying ? '按现有装配出发' : '踏入裂隙'), element('kbd', '', 'Shift + Enter'));
       this.primary.setAttribute('aria-label', `${grade ? `${grade} · ` : ''}${trying ? '按现有装配出发' : '踏入裂隙'}`); this.primary.disabled ||= this.snapshot.canDepart === false;
       this.message.textContent = [...new Set([this.snapshot.departReason, this.localMessage || this.snapshot.message].filter(Boolean))].join(' ') || guidance;
     } else {
@@ -821,6 +823,7 @@ class InventoryPanel {
     });
     this.prepareViewport.replaceChildren(this.room.root);
     this.prepareBack.hidden = false;
+    this.prepareBack.replaceChildren(element('kbd','','Esc'),element('span','','返回污染选择'));
     this.prepareHelp.textContent = '拖动转身 · 方向键选择 · Enter 操作';
     this.localMessage = '';
     this.render();
@@ -833,7 +836,7 @@ class InventoryPanel {
     this.prepareView = 'pollution'; this.panel.dataset.prepareView = 'pollution';
     this.prepareViewport.replaceChildren(this.preparePollution);
     this.prepareBack.hidden = true;
-    this.prepareHelp.textContent = '↑↓ 选污染程度 · Tab 移步 · Esc 离开';
+    this.prepareHelp.textContent = '方向键选择　Tab 移步';
     this.localMessage = ''; this.renderDepartureGrades(); this.renderFooter(); this.focusPreparePollution();
   }
 
@@ -895,13 +898,19 @@ class InventoryPanel {
       return;
     }
     if (this.options.mode === 'rift' && ['w', 'a', 's', 'd'].includes(key)) { this.close(); return; }
-    if (target?.dataset.departureGrade && ['ArrowUp', 'ArrowDown', 'Home', 'End', ' ', 'Enter'].includes(event.key) && !event.shiftKey) {
+    if (this.options.mode === 'prepare' && this.prepareView === 'equipment' && key === 'v' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      if(!this.busy)this.room?.key(event,target);
+      return;
+    }
+    if (target?.dataset.departureGrade && ['ArrowUp', 'ArrowDown', 'ArrowLeft','ArrowRight','Home', 'End', ' ', 'Enter'].includes(event.key) && !event.shiftKey) {
       event.preventDefault(); event.stopImmediatePropagation();
       if (event.repeat || this.busy) return;
       const buttons = [...this.gradePanel.querySelectorAll<HTMLButtonElement>('[data-departure-grade]')];
       const index = buttons.indexOf(target as HTMLButtonElement);
-      if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
-        const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : Math.max(0, Math.min(buttons.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)));
+      if (event.key==='Enter') { this.showPrepareEquipment(); return; }
+      if (['ArrowUp', 'ArrowDown','ArrowLeft','ArrowRight', 'Home', 'End'].includes(event.key)) {
+        const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : Math.max(0, Math.min(buttons.length - 1, index + (event.key === 'ArrowDown'|| event.key==='ArrowRight' ? 1 : -1)));
         const next = buttons[nextIndex];
         next?.focus({ preventScroll: true }); next?.click();
       } else target.click();

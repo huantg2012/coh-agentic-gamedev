@@ -32,7 +32,7 @@ ${Object.entries(chapters)
  --selected:linear-gradient(90deg,#af773f45,#e8ad5e12),linear-gradient(180deg,#d1b06d44 1px,transparent 1px calc(100% - 1px),#d1b06d44 calc(100% - 1px));
 }
 #dom-ui-root .game-panel-backdrop{background:radial-gradient(ellipse at 48% 36%,#0a181a59,#03090bce);backdrop-filter:blur(3px)}
-#dom-ui-root :is(.core-allocation-backdrop,.inventory-prepare-backdrop,#impact-backdrop,#rift-result-backdrop){
+#dom-ui-root :is(.core-allocation-backdrop,#impact-backdrop,#rift-result-backdrop){
  background:linear-gradient(90deg,#020a0c24,#06111522 24%,#040b0fc4 64%,#020709e8),linear-gradient(0deg,#03090caa,transparent 25% 73%,#03090c93);backdrop-filter:none
 }
 #dom-ui-root:has(.game-panel) :is(#rift-hud,#rift-minimap,.field-help,.field-reticle,#loot-search-channel,#loot-search-prompt,#rift-encounter-log,#haven-atmosphere-line,[data-crystal-affliction]){visibility:hidden;pointer-events:none}

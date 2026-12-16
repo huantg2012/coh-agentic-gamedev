@@ -7,7 +7,10 @@ import type { InventoryEquipmentSlot, InventoryPanelItem, InventoryPanelSnapshot
 
 export function slotsOf(s: InventoryPanelSnapshot): InventoryEquipmentSlot[] {
   const charm = { id: 'charm', label: '提灯挂饰', itemId: s.lanternCharm };
-  return [...s.equipment.filter(p => !/^\d+$/.test(p.id)), charm, ...s.equipment.filter(p => /^\d+$/.test(p.id))];
+  const main = ['mask', 'coat', 'weapon'];
+  const clothing = s.equipment.filter(p => !/^\d+$/.test(p.id));
+  clothing.sort((a, b) => main.indexOf(a.id) - main.indexOf(b.id));
+  return [...clothing, charm, ...s.equipment.filter(p => /^\d+$/.test(p.id))];
 }
 
 export function itemIn(s: InventoryPanelSnapshot, slot: InventoryEquipmentSlot) {

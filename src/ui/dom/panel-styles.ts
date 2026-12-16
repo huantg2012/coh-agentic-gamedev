@@ -1,3 +1,5 @@
+import { departureStyles } from './departure-styles';
+import { outfitStyles } from './outfit-styles';
 import { pressStyles } from './press-styles';
 import { havenStyles } from './haven-styles';
 import { journalStyles } from './journal-styles';
@@ -381,7 +383,7 @@ export function injectPanelStyles(): void {
 
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = CSS + fieldStyles + journalStyles + packStyles + pressStyles + havenStyles;
+  style.textContent = CSS + fieldStyles + journalStyles + packStyles + pressStyles + havenStyles + departureStyles + outfitStyles;
   document.head.appendChild(style);
   injected = true;
 }
