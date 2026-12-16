@@ -290,7 +290,7 @@ function paint(): void {
     confirmOverwrite:
       tide === null
         ? '已有记录暂时无法读取。清除后将永久替换这份记录。'
-        : t('menu.overwriteWarning', { tideNumber: tide }) + '。这一步无法撤销。',
+        : t('menu.overwriteWarning', { tideNumber: tide }),
     confirmAbandon: '带入的装备和本趟拾获将全部遗失。净化点库存保留，归来时仍将承受一次冲击。',
     preparing: '正在辨认归途。原记录仍保留。',
   };

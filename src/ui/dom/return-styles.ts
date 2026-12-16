@@ -66,6 +66,7 @@ export const returnStyles=`
 .impact-summary .readout-section {margin:16px 0 1px}
 .impact-score {display:flex;align-items:center;justify-content:space-between;font:600 20px/28px var(--ui-title);letter-spacing:1.8px}
 .impact-score strong {font:500 33px/38px var(--ui-num);color:var(--rust);letter-spacing:.4px}
+.impact-score span:only-child {color:var(--sea)}
 .dmg-row {position:relative;padding:8px 0 9px}
 .dmg-row .readout-note {margin:5px 0 0}
 .dmg-numbers {display:grid;grid-template-columns:1fr 137px 93px;gap:16px;align-items:baseline;margin-bottom:9px}

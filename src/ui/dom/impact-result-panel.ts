@@ -204,11 +204,11 @@ function moduleDamage(d: ImpactDamageEntry, options: ImpactPanelOptions) {
   return `<div class="dmg-row${finalHp <= 0 ? ' damaged' : ''}">
     <div class="dmg-numbers">
       <span>${printText(MODULE_LABELS[moduleId] ?? moduleId)}${finalHp <= 0 ? ' · 损毁' : ''}</span>
-      <span>${newHp + damage} <i>→</i> <b>${finalHp}</b></span>
-      <span>损伤 <b>${damage ? '−' + damage : '0'}</b></span>
+      <span>${damage || change ? `${newHp + damage} <i>→</i> <b>${finalHp}</b>` : `<b>${finalHp}</b> / ${max}`}</span>
+      <span>${damage ? `损伤 <b>−${damage}</b>` : '未受损伤'}</span>
     </div>
     <div class="pbar-wrap" aria-hidden="true">
-      <div class="dmg-removed" style="width:${pct(newHp + damage)}%"></div>
+      ${damage ? `<div class="dmg-removed" style="width:${pct(newHp + damage)}%"></div>` : ''}
       <div class="dmg-resolved" style="width:${pct(finalHp)}%"></div>
     </div>
     ${detail.length ? `<p class="readout-note">${detail.join(' · ')}</p>` : ''}
@@ -251,12 +251,12 @@ function buildHtml(damages: readonly ImpactDamageEntry[], intensity: number, opt
     : '';
   const heading = healing ? '疗愈周期' : exempt ? '归来之后' : '冲击之后';
   const headline = exempt
-    ? '首次归来'
+    ? '首次归来，本次免受冲击'
     : worst?.damage
       ? `${printText(MODULE_LABELS[target] ?? target)} · 最大损伤`
-      : '装置 · 本次损伤';
+      : '本次冲击未造成损伤';
   const note = exempt
-    ? '本次免受冲击，供奉积累不增加。'
+    ? '供奉积累不增加。'
     : `冲击强度 × ${intensity.toFixed(2)}${severity ? ' · ' + SEVERITY_LABEL[severity] : ''}`;
   const changes = options.chargeChanges ?? [];
   const charges = changes.length ? `<h3>供奉变化</h3>${changes.map(chargeLine).join('')}` : '';
@@ -275,7 +275,7 @@ function buildHtml(damages: readonly ImpactDamageEntry[], intensity: number, opt
   <div class="impact-spread">
     <div class="impact-summary">
       <div class="impact-score">
-        <span>${headline}</span><strong>${worst?.damage ? '−' + worst.damage : '0'}</strong>
+        <span>${headline}</span>${worst?.damage ? `<strong>−${worst.damage}</strong>` : ''}
       </div>
       <p class="readout-note">${note}</p>
       <h3 class="readout-section">装置完整度</h3>

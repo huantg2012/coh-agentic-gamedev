@@ -101,7 +101,7 @@ export const packStyles = `
   padding:37px 33px 34px 49px;background:url('/assets/print/folio.webp') center/100% 100% no-repeat;
   filter:drop-shadow(-7px 9px 14px #0009);animation:press-folio .35s var(--ease-out);text-shadow:none
 }
-.is-catalog .inventory-detail-column {inset:-7px -6px -4px auto;height:auto;width:409px;padding:27px 33px 27px 46px}
+.is-catalog .inventory-detail-column {inset:0 0 0 auto;height:auto;width:403px;padding:20px 27px 23px 46px}
 .inventory-detail {position:relative;padding:0 7px 0 1px;overflow-wrap:anywhere}
 .inventory-detail .inventory-art {float:right;display:grid;place-items:center;width:92px;height:95px;margin:0 0 8px 12px;animation:press-arrive .27s var(--ease-out)}
 .inventory-art img {height:90px;width:90px;object-fit:contain;filter:drop-shadow(0 4px 4px #01090cab)}

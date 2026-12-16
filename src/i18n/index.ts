@@ -24,27 +24,19 @@ const locales: Record<Locale, LocaleSchema> = {
 let currentLocale: Locale = detectLocale();
 let currentData: LocaleSchema = locales[currentLocale];
 
-/**
- * Detect preferred locale from localStorage or browser settings.
- */
+/** The shipped edition declares the language of its illustrations and copy.
+ * Auto-detect only for hosts that don't specify it. An explicit choice wins. */
 function detectLocale(): Locale {
-  // Check localStorage first
-  const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
-  if (stored && stored in locales) {
-    return stored as Locale;
+  try {
+    const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
+    if (stored === 'zh-CN' || stored === 'en') return stored;
+  } catch {
+    // Storage may be denied. The title still needs to show its recovery actions.
   }
 
-  // Check browser language
-  const browserLang = navigator.language;
-  if (browserLang.startsWith('zh')) {
-    return 'zh-CN';
-  }
-  if (browserLang.startsWith('en')) {
-    return 'en';
-  }
-
-  // Default
-  return 'zh-CN';
+  const edition = typeof document !== 'undefined' && document.documentElement?.lang;
+  const language = edition || (typeof navigator !== 'undefined' && navigator.language);
+  return language && /^en(?:-|$)/i.test(language) ? 'en' : 'zh-CN';
 }
 
 /**
@@ -95,7 +87,11 @@ export function t(key: TranslationKey, params?: Record<string, string | number>)
 export function setLocale(locale: Locale): void {
   currentLocale = locale;
   currentData = locales[locale];
-  localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+  try {
+    localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+  } catch {
+    // Retain the session preference when persistence is unavailable.
+  }
 }
 
 /**

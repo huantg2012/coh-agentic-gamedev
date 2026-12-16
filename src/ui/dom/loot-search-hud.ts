@@ -1,13 +1,13 @@
 /** A single action under the reticle. Search timing belongs to LootSearchSystem. */
 import type { ContaminantRarity } from '@/types/game-types';
 import { t } from '@/i18n';
+import { getRarityName } from '@/ui/contaminant-names';
 import { injectPanelStyles, showToastInline } from './panel-styles';
 
 export type LootSearchPromptKind = 'search' | 'extract' | 'pickup' | null;
 export interface LootSearchHudOptions {
   readonly showKindling?: boolean;
 }
-const GRADE: Record<ContaminantRarity, string> = { common: '普通', fine: '精良', rare: '稀有' };
 
 export class LootSearchHud {
   private root: HTMLElement | null = null;
@@ -95,7 +95,7 @@ export class LootSearchHud {
 
   flashResidue(rarity: ContaminantRarity, qualityLabel?: string): void {
     if (this.root)
-      showToastInline(`${t('hud.residue.label')}　${qualityLabel ?? GRADE[rarity]}`, {
+      showToastInline(`${t('hud.residue.label')}　${qualityLabel ?? getRarityName(rarity)}`, {
         channel: 'pickup',
         color: rarity === 'common' ? '#c2ccc8' : '#a4c6bf',
         durationMs: 1200,
