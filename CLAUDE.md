@@ -5,5 +5,6 @@
 - 通用框架在 `master` 维护，再合入游戏分支。具体游戏的实现、数据和进度留在游戏分支。
 - 策划数据从 `data/*.csv` 生成。规则变化时原地更新相应系统规格。同一系统保留一份有效规格。
 - 以玩家实际入口判断接入情况。按风险和用户指定范围验证，说明实际观察和仍待确认的部分。试玩遵循用户授权，使用隔离存档。
+- 执行机器人建模 v2 时，制作 Agent 先读[白模与结构分级手册](docs/dev/robot-v2.md)。按[逐稿核对流程](docs/dev/model-showroom.md#agent-逐稿核对)为每稿新建不继承对话的独立 Agent，先盲查再对照清单，禁止制作方代签。盲查者初判前仅读通用方法和获分配的原始证据、干净产物。05 内骨骼和 06 外装甲分别执行[分总成独立核对](docs/dev/model-showroom.md#内骨骼与外装甲独立核对)，外观和机械分派给两位独立 Agent，两份初判都保存后再开放清单。
 
 需要了解项目现状时，可查 `docs/progress/current-iteration.md`、`docs/game-state/INDEX.md` 和对应实现。开发入口见 [START-HERE.md](START-HERE.md)。

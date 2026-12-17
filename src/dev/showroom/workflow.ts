@@ -1,3 +1,5 @@
+import { robotPipelines, robotWorkflow, type RobotCheck, type StructureList } from './robot-workflow';
+
 // Stage IDs belong to the archive format. Only their position and labels vary by subject.
 const characterStages = [
   ['concept', '角色原画', '确定角色的身份、轮廓、服装和配色。', 'A 姿势角色原画或设计方案'],
@@ -90,7 +92,7 @@ export const stages = [
   ...levelStages.filter(([key]) => !characterStages.some(([id]) => id === key)),
 ];
 
-type StageId = (typeof stages)[number][0];
+type StageId = (typeof stages)[number][0] | (typeof robotPipelines)[number]['sequence'][number][0];
 type Stage = readonly [StageId, string, string, string];
 type Subject = { id: string; group: string; animated: boolean };
 type Profile = { name: string; omit?: StageId[]; labels?: Partial<Record<StageId, Stage>> };
@@ -265,7 +267,9 @@ function profile(subject: Subject): Profile {
   };
 }
 
-export function workflow(subject: Subject, records: Revision[], requested?: string | null) {
+export function workflow(subject: Subject, records: Revision[], requested?: string | null, pipeline?: string) {
+  const robot = robotWorkflow(subject.id, pipeline) ?? robotWorkflow(subject.id);
+  if (robot) return { name: robot.name, sequence: [...robot.sequence] as Stage[], pipeline: robot };
   if (subject.id === 'soundings') return { name: '整关建模', sequence: [...basinStages] as Stage[] };
   if (subject.id === 'kilns') return { name: '整关建模', sequence: [...kilnStages] as Stage[] };
   if (subject.id === 'grove') return { name: '整关建模', sequence: [...groveStages] as Stage[] };
@@ -295,6 +299,12 @@ export interface Review {
   note: string;
 }
 export interface Revision {
+  inspectionIssues?: string[];
+  pipeline?: string;
+  checks?: RobotCheck[];
+  structures?: StructureList;
+  /** Optional original plate to compare with the first image of this revision. */
+  overlay?: { revision: string; file: string };
   legacy?: boolean;
   /** Other grades may share a construction stage. Reviews stay with its owner. */
   alsoFor?: string[];
@@ -304,6 +314,11 @@ export interface Revision {
   title: string;
   date: string;
   note: string;
-  files: { file: string; name: string }[];
+  files: {
+    file: string;
+    name: string;
+    /** Full-height columns on the source sheet, in original pixels. */
+    panels?: [name: string, left: number, right: number][];
+  }[];
   reviews: Review[];
 }

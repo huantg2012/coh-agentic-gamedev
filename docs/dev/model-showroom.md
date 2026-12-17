@@ -77,6 +77,145 @@
 | 怪物 | 原画 → 三视图 → 形体素模 → 骨骼与变形 → 动作制作 → 材质与纹理 → 整体验收 |
 | 装置和带动画片段的源文件 | 造型原画 → 三视图 → 形体素模 → 关节与约束 → 运转动画 → 材质与纹理 → 整体验收 |
 | 静态装备、环境、地貌和其他静态源文件 | 造型原画 → 三视图 → 形体素模 → 材质与纹理 → 整体验收 |
+| 机器人（v2 · 探索中） | 初始原画与相机 → 多视角原画 → 参数化 Blockout 与正交投影 → 机械结构与装配设计 → 内骨骼、外装甲分别建模 → 整机装配与质量验收 → 绑定、游戏网格与实机适配 |
+| 机器人（v1 · 历史版） | 原画与结构设计 → 可动灰模与运动验证 → 精模与绑定 → 动作、材质、性能与实机验收 |
+
+### 机器人建模 v2 · 探索中
+
+在建模工坊搜索「机器人」并选择[机器人 01](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v2&stage=survey)，默认打开 v2 的 10 个主阶段。左侧「流程版本」可切换 v1 和 v2。工坊按模型、流程版本和阶段分别显示产出、评审和留档进度。没有本地试验稿时，机器人 01 仍可打开全部阶段并记录首稿。归档原画后，v2 空白阶段可借用原画作参考，不继承 v1 的阶段成果或评审结论。
+
+**执行依据**　制作方先读[白模结构与独立核对手册](robot-v2.md)。独立核对者在初判前只使用 --blind 提供的通用章节和本步标准，不读机器人 01 的专项案例。完整手册可从工坊每一阶段的「结构分级与建模手册」打开。[阶段定义](../../src/dev/showroom/robot-workflow.ts)逐步规定目标、交付物、对照方法、结构标准与偏差处理。先保住结构比例和已确认的机械细节，三维模型只要求白模。02 生成图仍须保留原画级造型、机械细节与色彩，03 在体块定稿时单独核对三维投影。
+
+| 主阶段 | 原 23 步中的方法与核对重点 |
+| --- | --- |
+| [01 原画分析与相机匹配](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v2&stage=survey) | 原 01、02。保留原件与独立标注，逐视图记录已知和未知、拟合点、保留点及试配误差。 |
+| [02 多视角原画生成与核对](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v2&stage=multiview) | 原 03。原画级正、侧、背、另一侧及俯视，逐项核实左右差异。生成视图只辅助理解设计。 |
+| [03 参数化 Blockout](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v2&stage=proportions) | 原 04、05。用低复杂度体块保住比例，核对肩肘轴距、外露段、覆盖量和肘径，再核对同源正交图。 |
+| [04 机械结构与装配设计](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v2&stage=design) | 原 06、07，结合原 11～13。按真实接触面拆总成，冻结接口、归属、轴线、支承、行程和避让。 |
+| [05 内骨骼建模](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v2&stage=skeleton) | 原 08、10～17 的内架部分。去甲验证独立运动，简化隐藏梁，精修可见和运动时外露的机构。 |
+| [06 外装甲建模](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v2&stage=shell) | 原 08、10、12～17 和 22 的外甲部分。按主型面、功能结构和工业边缘逐层造型与核对，局部试装。 |
+| [07 整机装配与运动验证](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v2&stage=assembly) | 原 16 的联合试摆和原 18。两条路径均验收后装回，核对相邻接口、最小间隙、接地、穿插及复位。 |
+| [08 整机质量验收](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v2&stage=fidelity) | 原 19、22。对照原件和上游基准复测整机，并核对跨总成光影、机械表现和累计偏差。 |
+| [09 游戏模型制作](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v2&stage=binding) | 原 20、21 与 22 的优化后复查。游戏拓扑、绑定、细节层级和白模转光对照。 |
+| [10 游戏适配与验收](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v2&stage=game) | 原 23。在游戏观察距离核对接地、运动、光照、远近切换和性能。 |
+
+原 09 上游设计依据审查合入所有主阶段的输入检查。原 17 的两位核对者和四项验收分别应用于 05、06，原 16 的局部检查也分别保留。右侧「执行方法与核对规范」按当前阶段列出具体方法、留证、对照、达标条件和偏差处理。每项技术操作可留过程证据，无需单独创建主阶段。原画证据库、参数化主模型、结构特征清单、独立核对记录按版本复用，见[共享资料与变更追踪](robot-v2.md#四项共享资料与变更追踪)。
+
+新机器人使用独立的 `robot/<编号>`、`pipeline: "robot-v2"` 与 `stage: "survey"` 建立首稿，干净原画放第一张。旧 analysis 和 camera 稿件仍按原始字段读取和独立核对，在 01 的版本菜单中分别标为原画和机位。原 multiview 归入 02。历史图纸、标题及核对记录中的旧编号保留原义，按阶段标识及稿件目录追溯。旧链接仍可使用，v1 进度与结论独立。
+
+#### Agent 逐稿核对
+
+**每步执行。** 制作 Agent 先运行 `node --import tsx tools/robot/check.ts proportions` 查看第 03 阶段要求，其他步骤用对应的阶段标识。先审查实际输入，确认版本和范围，按方法制作并自检。对原始依据及已确认的上游尺寸做双重比较，保留可复测的无标注导出文件。建模、归档与改稿由制作方负责，独立核对由另外的 Agent 执行，制作人最后决定评审结论。
+
+**每稿留档。** 在项目根目录将 shell 变量 REV 设为该稿在 docs/art/workshop 下的目录名。制作 Agent 逐项提交证据或结构清单，不能覆盖已登记清单。01～02 存图像证据。03 起存模型特征的来源与决策，图纸沿用特征编号。
+
+```sh
+node --import tsx tools/robot/check.ts "$REV" --list < structures.json
+```
+
+制作 Agent 在本步开始前固定结构清单和量测依据，随稿登记以下字段。核对者不能替制作方补造证据。
+
+| 字段 | 内容 |
+| --- | --- |
+| maker、scope、origin | 制作 Agent 标识、本次范围、不可随上一步偏差而移动的原始依据及版本 |
+| upstream | 实际依赖的同机体 v2 稿件目录名数组。初始分析可用空数组。局部试验可直接引用有关基准稿，修订时包括被修改的上一稿 |
+| items | 每项填写 id（稳定编号）、location（对象名或图中位置）、basis（含不确定性的来源依据）、baseline（数值或结构关系）、tolerance（容差及其来源，定性项写判据） |
+| items 中的判定 | 01～02 仅填 observation（可见、遮挡、未知、冲突、派生），从 03 起仅填 grade（D、G、M、P、U、X）。两种字段互斥，首次从观察转为模型决策时保留证据编号 |
+| items 中的 reference | 证据路径，如 `原件稿目录名/1.png`。D 必须指向已核对的 01 原件，其他等级可链接相应原画局部或论证图。basis 说明具体区域、推导步骤、适用范围和候选解释 |
+| prompts | 02 按生成顺序记录数组。每项 views 写视角，inputs 按顺序列输入稿、来源及版本，prompt 写实际提示词。若采用已有原件，记录未生成及实际排版、参考来源和缺失方向，不能假造提示词。差异和未知区域在 items 中逐视角登记 |
+| dimensions | 03 逐参数登记数组。name 写参数名与端点，value 写数值或区间，unit 写单位，basis 写依据和误差，drives 写驱动对象或被检验的关系。这些字段用字符串。note 保留可复现的参数源文件或脚本位置及版本 |
+| changes | 变更数组，每项填写 id 和 reason。说明新增、改级、拆并、删除、范围排除、基准或容差变动，并注明关联编号。无变更填空数组 |
+
+模型导出时在 GLB 节点的 extras.featureId 写入稳定编号，Blender 可通过导出自定义属性传递。一个特征可对应多个节点。同一零件的不同依据应拆分为分别可选的特征节点，仍共用刚性父级。D、G、M、P 映射网格，U、X 用随相应部件运动的空节点定位。清单中的等级保存在模型旁，避免导出颜色或节点名称泄露盲查结论。每份用于核对的 GLB 与本稿清单按同一范围导出。工具双向检查默认场景中的编号和节点类型，独立 Agent 检查实际位置和来源。
+
+工坊查看 01 原件时，拖动「原件／标注」滑杆叠加同画幅标注。查看模型时，点击「结构来源」切换分色，点击等级隐藏或恢复，Shift 单击隔离，点击结构或空间标记定位到右侧依据。点击证据链接回看原件或局部图，转光或切换显示模式恢复正常材质检查。
+
+工具比较声明的上游稿。遗漏旧编号、改级、基准或容差文字变化必须有变更说明。说明本身不能批准放宽容差。独立 Agent 还须核实引用是否完整、改动是否有证据支持。
+
+**先独立观察。** 调度者每稿新建一个从未参与制作的 Agent，设置 `fork_turns="none"`。仅传阶段、审查范围、实际原始资料路径、无结论的尺寸和机位基准、干净输出路径与下列命令。不要传入制作对话、历史判断、偏差猜测或参考答案。若文件名或图层泄露结论，先提供中性副本。核对者先打开实际文件，复测并用 --first 保存初判，输入 JSON 包含 reviewer（本人标识）和 finding（独立测量、证据位置、遗漏与不确定项）。到这里暂停，不能提前读工坊记录、分级、历史结论和针对本机的旧方案。手册初看只用通用方法，复核阶段再读专项案例。
+
+```sh
+node --import tsx tools/robot/check.ts "$REV" --blind
+node --import tsx tools/robot/check.ts "$REV" --first < first.json
+```
+
+**再核清单。** 调度者保留初判后再允许同一位核对者读取稿件目录中的 structures.json、标注图及适用的历史基准。核对者独立检查漏项和误分级，发生争议时列出双方证据。独立 Agent 自行提交以下记录，制作方不得代签。若没有可用的独立 Agent，保持待核对并说明原因。
+
+```sh
+node --import tsx tools/robot/check.ts "$REV" --save < check.json
+```
+
+| 字段 | 内容 |
+| --- | --- |
+| reviewer | 本次独立 Agent 的真实标识，不能与 maker 相同 |
+| reference | 独立依据的文件、版本、区域、适用条件、量纲及来源关系 |
+| evidence | 实际查看的文件数组。本稿用 record.json 中的 file，沿用上游证据时填 `稿件目录名/文件名` |
+| continuity | 复查上游选择和变更，说明是否存在无依据的删改或精度损失 |
+| omissions | 清单外漏项数组，每项填写新 id、location、basis 和该阶段的 observation 或 grade，确认无遗漏填空数组 |
+| conflicts | 原画间和物理约束的冲突、查证与处置，无冲突时说明检查过的约束 |
+| results | 每项填写 id、独立判定的 observation（01～02）或 grade（03 起）、comparison（原始基准、实测与累计偏差或定性证据）、delta（上游实测与本次增量，首稿或新特征写明无上游的理由）、outcome（符合、偏差、缺证） |
+| action | 具体修正建议、再测条件或未验证项。修正后另建新稿并由新 Agent 独立复核 |
+| status | 可继续、需修正、证据不足 |
+
+保存时工具按 reviewer 取回已提交的初判，不能用终判改写。逐项符合且未发现清单外遗漏才可继续。P、U 只能确认占位或留空是否恰当，不能宣称未知结构已还原。X、分级不一致、缺证和超差阻止整稿记为可继续。有独立工作时另立范围继续。工具检查标识、条目覆盖、文件及结论一致性。上下文隔离、来源真伪和实际几何判断由调度与核对 Agent 负责，命令不会自动启动 Agent 或认证身份。
+
+清单和历次核对记录分别存入稿件目录的 structures.json 与 check-*.json。执行 `node --import tsx tools/robot/check.ts "$REV"` 查看本稿最近结论。刷新工坊可查看清单、逐项结论和证据。左侧尚无人工评审时显示待标注、待核对或未决结论。可继续后显示待评审。有人工评审时左侧同时保留未决核对提示和人工结论。
+
+#### 各阶段产出与引用
+
+工坊按主阶段保存文件、证据或结构清单、独立结论与人工评审。制作说明写在本稿 note。运行 `node --import tsx tools/robot/check.ts 阶段标识` 查看输入、证据角色和全部方法。初判者只用 --blind。上游只填实际采用的稿件目录名，工具沿引用校验通过状态和证据。额外引用不能代替必需输入。局部试验按对应的总成范围留证，不要求将无关总成重新归档。
+
+| 主阶段 | 标识 | 上游 | 本稿证据与说明 |
+| --- | --- | --- | --- |
+| 01 原画分析与相机匹配 | survey | 原件 | original 干净原件放第一张，annotated 同画幅标注图，cameraMatch 机位试配叠图。多幅独立原件可单独成稿，保留姿势与独立验证点 |
+| 02 多视角原画生成与核对 | multiview | 01 | turnaround 三视图、supplement 另一侧与俯视补图，附 prompts 和未知区。历史上分别核对的 analysis 与 camera 可共同代替 survey |
+| 03 参数化 Blockout | proportions | 02 | massModel 体块 GLB、axes 轴线图、overlay 原画叠图、projections 同尺度正交图，附 dimensions。轴线图和原画叠图分开 |
+| 04 机械结构与装配设计 | design | 03 | section 剖面、exploded 爆炸图、dimensions 接口尺寸与轴线图，说明机械参考、备选取舍、总成归属和参数依赖 |
+| 05 内骨骼建模 | skeleton | 04 | features 局部引线图、model 去甲精模 GLB、matched 同机位近景、light 转光图、motion 局部试摆图，记录粗模到精模的间隙变化 |
+| 06 外装甲建模 | shell | 04 | 与 05 使用相同的五个证据角色，内容为独立外装甲。另交 primary、secondary、tertiary 三级形体快照 |
+| 07 整机装配与运动验证 | assembly | 05 和 06 | assembledModel 整机 GLB、fit 着甲与去甲关键姿势及装配对照，记录最小间隙、零件对、活动范围和未测区域 |
+| 08 整机质量验收 | fidelity | 07 | comparison 同机位整机叠图、lighting 整机转光，记录局部复用依据、整机最大偏差、接缝与相邻接口影响 |
+| 09 游戏模型制作 | binding | 08 | gameModel 游戏模型 GLB、meshComparison 高低模与细节层级对照、pose 绑定前后姿势、gameLight 优化后转光复查 |
+| 10 游戏适配与验收 | game | 09 | inGame 实机画面，记录镜头距离、面数、绘制调用、帧耗时和未验证条件 |
+
+同类型有多个候选文件时，使用 structures.json 的 proofs 明确文件名，例如 `"proofs": {"section":"1.png","exploded":"2.png","dimensions":"3.png"}`。仅一个候选时自动关联，原件和标注必须显式指定并分开。允许用一张分栏图保存多项证据，注明各栏及其对应角色。图件必须能看清细节，不能用同一画面冒充多个时期。保留源文件位置、版本、GLB 回读结果和模型编号映射。
+
+普通阶段可继续时，evidence 填写本稿各角色实际文件名。02、03、08 另引用可追溯的 01 原始文件路径。08 还须引用 07 的 assembledModel 和 fit，核对者在 --save 中添加 audit，含 fidelity、mechanics、surface、traceability 四项整机判断。按实测结果写明偏差、证据位置及处置。已有局部未变时沿用原证据，集中检查跨总成问题。05、06 采用下述分方向规则。
+
+#### 内骨骼与外装甲独立核对
+
+05、06 共享 04 的装配设计，互不作为对方的开工或提交前提。各自沿用 04 的 section、exploded 和 dimensions。局部细化导致图纸更新时，在本稿 proofs 覆盖相应角色。共用接口变化先修订 04，再更新受影响的分件。各路径在上游审查时核查[八类设计依据](robot-v2.md#上游设计依据审查)，沿用证据不重复上传。
+
+**两位核对者。** 按上面的逐稿流程分别启动外观和机械核对者，两者都不继承制作方或另一核对者的对话。各自的 --first 输入在 reviewer 和 finding 之外加 track，值为 visual 或 mechanical。两份初判都保存后才开放结构清单。每人用 `node --import tsx tools/robot/check.ts "$REV" --reveal "$REVIEWER"` 读取清单，REVIEWER 填本人的初判标识。该命令不展示对方初判和终判。每稿每方向锁定一份初判，核对者在提交终判前不打开完整工坊或其他人的记录。两人分别完成常规逐特征记录以及各自的两项验收，独立提交 --save。不得将另一人的初判或结论放进任务说明。未完成时保留待核对。
+
+每份 --save 输入增加 acceptance 对象，含与初判一致的 track 和两条 criteria。每条含 id、outcome（符合、偏差、缺证）、finding（独立判断与实测）、evidence（实际查看的本稿文件名或上游路径数组，须包含在本次总 evidence 中）。从 --reveal 返回的 sources 中取各项已归档的证据路径。每项记为符合时至少引用下表所列的文件。工具按文件名核对，不能仅填角色键。
+
+| track | id | 独立结论 | 最少证据 |
+| --- | --- | --- | --- |
+| visual | fidelity | 原画还原度 | features、matched、dimensions |
+| mechanical | mechanics | 机械合理性 | section、exploded、model、motion |
+| visual | surface | 硬表面质量 | model、section、light |
+| mechanical | traceability | 证据可信度 | features、dimensions |
+
+06 的外观核对者还应在 acceptance.layers 中为 primary、secondary、tertiary 分别填写独立结论，evidence 包含三级图证。六个维度按[外装甲规范](robot-v2.md#06-外装甲建模)分别写入对应结果，任一层有偏差或缺证都应反映在分项和总判定中。
+
+07 的 upstream 必须引用当前装配所用的 05 和 06 核对稿，两条路径沿用同一版参数化主模型。工具会复查其四项独立验收，失效的依据须替换后再提交。缺任一方向、分项有偏差或缺证、逐特征不符合、输入失效，都不能汇总为可继续，也不能写入人工「已通过」。其余人工意见可正常记录。四项全部符合且两个方向均可继续后，等待制作人裁定。结构、尺寸、归属或依据发生变化必须新建稿件，重新取得独立核对结论。命令校验记录一致性，不能自动证明参考权威性、身份隔离、模型精度或运动可行性。
+
+### 机器人建模 v1 · 历史版
+
+在工坊搜索「机器人」，选择[机器人 01](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=concept)。此处保留首轮建模试验的流程和记录。第 01 步收录制作人提供的单视角原画。尚未接入三维模型时，空白阶段仅展示原画供对照，不计入该阶段留档。
+
+| 步骤 | 制作与复核 |
+| --- | --- |
+| 01 角色原画 → [02 整机正交视图](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=views) | 整机正、侧、背面及另一侧与俯视补图均按原画精度绘制。保留外形、材质、装甲层次和不对称细节。统一姿势、比例和关节高度。 |
+| [03 机械骨架设计](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=frame) → [04 关节与装配设计](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=joints) → [05 运动范围设计](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=range) | 静止时外露和活动时露出的关节、套环与连杆都尽量还原原画。仅简化始终被遮住的连接梁和内芯。用剖视与拆件图区分活动轴和随动外件，说明推断依据。定位示意图仅供核对。 |
+| [06 机械结构灰模](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=blockout) → [07 运动学验证](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=kinematics) | 用简化的可动模型复核设计。对照正交转面，逐轴和组合测试穿插、脱节与落足。出现问题时回到对应设计阶段修订。 |
+| [08 机械结构精模](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=structure) → [09 外装甲精模](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=armor&at=3.5) → [10 装配与绑定](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=binding) | 细化活动时露出的内架，按随动关系拆分装甲。复测刚性件和柔性连接在极限姿势下的表现。 |
+| 11 动作制作 → 12 材质与纹理 → 13 游戏性能优化 → 14 实机验收 | 检查步态、表面与光照。对照优化前后的细节层级和帧耗时，最后在游戏镜头中复核。 |
+
+机器人 01 的第 02、03、10 步可以切换整张图和单个视角。打开[左侧内架](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=frame&panel=2)或[整机与原画叠合](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=binding&item=1&panel=1)，拖动滑杆可以叠看两层，放大和拖动会同步作用于两层。[建模参考说明](../art/workshop/robot-01-views-01/README.md)收录了 Blender 单视角参考、各步绘图提示词和装配推断。
+
+第 08～10 步的模型可单独查看头与躯干、任意一侧的手臂或腿。选中[机体左腿](../../model-showroom.html?study=workshop&model=robot%2F01&pipeline=robot-v1&stage=binding&part=left-leg)，点击「隐藏外甲」可以保持镜头不动，检查腿内的支点与连杆。复制链接会保留部位、外甲显示状态和暂停位置。第 09 步在 3.5 秒处完全展开。第 10 步默认显示中立姿势。模型源文件和分件说明见[机器人 01 的第 05～10 步](../art/workshop/robot-01-binding-01/README.md)。
 
 ### 操作与评审
 
