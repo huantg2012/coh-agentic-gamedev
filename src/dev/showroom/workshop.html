@@ -25,26 +25,16 @@
 <main>
   <aside class="steps">
     <h2><b id="profile">制作流程</b> <span id="progress"></span></h2>
-    <div id="pipeline" hidden>
-      <label for="pipeline-version">流程版本</label>
-      <select id="pipeline-version"></select>
-    </div>
     <div id="sequence"></div>
     <p>使用 ← → 键切换阶段</p>
   </aside>
   <section id="desk">
     <div class="bar">
       <h1 id="heading">正在载入…</h1>
-      <div class="tabs" id="panels" role="group" aria-label="选择图纸视角" hidden></div>
-      <div class="tabs" id="sources"><button id="archive">归档产出</button><button id="live">当前模型</button></div>
+      <div class="tabs"><button id="archive">归档产出</button><button id="live">当前模型</button></div>
     </div>
     <div id="stage">
-      <div id="picture" hidden>
-        <div id="art-window">
-          <img id="art" draggable="false" alt="" />
-          <img id="overlay-art" draggable="false" alt="" hidden />
-        </div>
-      </div>
+      <div id="picture" hidden><img id="art" draggable="false" alt="" /></div>
       <canvas id="joints" aria-hidden="true" hidden></canvas>
       <span id="source-label" hidden></span>
       <div id="notice" role="status"></div>
@@ -53,15 +43,9 @@
     <div id="image-tools" class="tools" hidden>
       <button id="minus" aria-label="缩小">−</button><button id="fit-image" title="适配窗口">适配</button>
       <button id="plus" aria-label="放大">＋</button>
-      <label id="compare-art" hidden>
-        <span id="compare-base">内架</span>
-        <input type="range" min="0" max="100" value="0" aria-label="整机原画不透明度" />
-        <span id="compare-reference">整机</span>
-      </label>
       <a id="download" download>下载原件 ↓</a>
     </div>
     <div id="model-tools" hidden>
-      <div id="source-controls" class="tools" hidden></div>
       <div id="motion" hidden>
         <div class="tools">
           <select id="clip" aria-label="动作片段"></select>
@@ -83,9 +67,6 @@
         </div>
       </div>
       <div class="tools">
-        <select id="robot-part" aria-label="查看机体部位" hidden></select>
-        <button id="bare" aria-pressed="false" hidden>隐藏外甲</button>
-        <button id="rotate-light" hidden>转光 45°</button>
         <select id="view-mode" aria-label="显示模式"></select>
         <button id="reset">复位</button><button id="turn">转台</button>
         <button id="bones" hidden>骨架</button>
@@ -97,17 +78,6 @@
     <section>
       <h2>本阶段目标</h2>
       <p id="goal"></p>
-      <p id="stage-inputs" hidden></p>
-      <details id="stage-guide" hidden></details>
-    </section>
-    <section id="agent-check" hidden>
-      <h2>独立 Agent 核对 <strong id="check-status"></strong></h2>
-      <p id="check-compare"></p>
-      <p id="check-standard"></p>
-      <p id="check-repair"></p>
-      <button id="open-methods">结构分级与建模手册 ↗</button>
-      <details id="structure-list"></details>
-      <div id="check-log"></div>
     </section>
     <section id="history" hidden>
       <h2>版本记录 <span id="versions"></span></h2>
@@ -121,7 +91,7 @@
       <div id="feedback"></div>
     </section>
     <section id="missing" hidden>
-      <h2 id="need-title">尚无产出</h2>
+      <h2>尚无产出</h2>
       <p id="need"></p>
     </section>
   </aside>
@@ -155,11 +125,4 @@
       <button id="cancel" type="button">取消</button><button class="primary" id="submit">保存到项目</button>
     </div>
   </form>
-</dialog>
-<dialog id="robot-methods" aria-labelledby="methods-title">
-  <div class="bar">
-    <h2 id="methods-title">机器人 v2 · 白模结构与独立核对</h2>
-    <button id="close-methods">关闭</button>
-  </div>
-  <div id="methods-body"></div>
 </dialog>

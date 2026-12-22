@@ -4,8 +4,6 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { Plugin } from 'vite';
 import { stages, verdicts, maxBytes, type Revision, type Review } from '../../src/dev/showroom/workflow';
-import { approvalBlocked, robotWorkflow } from '../../src/dev/showroom/robot-workflow';
-import { readInspection } from '../robot/check';
 
 const archive = 'docs/art/workshop';
 const manifest = 'showroom-workshop.json';
@@ -14,7 +12,6 @@ const media = /^[a-z0-9_-]+\.(png|jpe?g|webp|glb)$/i;
 
 function records(root: string): Revision[] {
   if (!fs.existsSync(root)) return [];
-  const inspections = new Map<string, ReturnType<typeof readInspection>>();
   return fs
     .readdirSync(root, { withFileTypes: true })
     .flatMap((dir) => {
@@ -23,12 +20,8 @@ function records(root: string): Revision[] {
       if (!dir.isDirectory() || !safeId.test(dir.name) || !fs.existsSync(path.join(base, 'record.json')))
         return [];
       const row: Revision = read('record.json');
-      const allowed = row.pipeline
-        ? robotWorkflow(row.model, row.pipeline)?.sequence
-        : robotWorkflow(row.model) ? undefined : stages;
       if (
-        (!allowed?.some((s) => s[0] === row.stage) &&
-          !(allowed && row.pipeline === 'robot-v2' && ['analysis', 'camera'].includes(row.stage))) ||
+        !stages.some((s) => s[0] === row.stage) ||
         !row.files.length ||
         row.files.some((f) => !media.test(f.file) || !fs.lstatSync(path.join(base, f.file)).isFile())
       )
@@ -41,7 +34,6 @@ function records(root: string): Revision[] {
         {
           ...row,
           id: dir.name,
-          ...readInspection(base, row, inspections),
           reviews: [...row.reviews, ...reviews].sort((a, b) => a.date.localeCompare(b.date)),
         },
       ];
@@ -96,10 +88,7 @@ async function append(root: string, form: FormData) {
   if (form.has('revision')) {
     const id = field('revision', 100);
     const status = verdicts.find((s) => s === form.get('status'));
-    const row = records(root).find((r) => r.id === id);
-    if (!status || !row) throw Error('版本或结论无效');
-    if (status === '已通过' && approvalBlocked(row))
-      throw Error('本阶段核对尚未完成');
+    if (!status || !records(root).some((r) => r.id === id)) throw Error('版本或结论无效');
     write(path.join(root, id, 'review-' + randomUUID() + '.json'), { date, note, status });
     return id;
   }
@@ -107,11 +96,7 @@ async function append(root: string, form: FormData) {
     stage = field('stage', 24),
     title = field('title', 80);
   const files = form.getAll('file');
-  // Require an explicit version so an older tab cannot file a shared stage under a new pipeline.
-  const pipeline = form.has('pipeline') ? robotWorkflow(model, field('pipeline', 40)) : undefined;
-  if (!pipeline && (robotWorkflow(model) || form.has('pipeline'))) throw Error('流程版本无效');
-  const allowed = pipeline?.sequence ?? stages;
-  if (!allowed.some((s) => s[0] === stage) || !files.length || files.length > 12)
+  if (!stages.some((s) => s[0] === stage) || !files.length || files.length > 12)
     throw Error('阶段或文件数无效');
   const assets = await Promise.all(
     files.map(async (file, i) => {
@@ -131,7 +116,6 @@ async function append(root: string, form: FormData) {
       date,
       note,
       model,
-      pipeline: pipeline?.id,
       stage,
       title,
       files: assets.map(({ name, file }) => ({ name, file })),

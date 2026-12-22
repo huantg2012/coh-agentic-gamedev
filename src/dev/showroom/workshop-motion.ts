@@ -280,10 +280,5 @@ export function motionTools(studio: Studio) {
     ctx.drawImage(overlay, 0, 0);
     return canvas;
   }
-  function focusJoints(entry: Exhibit, names: Set<string>) {
-    joints = skeleton(entry.roots, entry.pivots);
-    for (const bone of joints.keys()) if (!names.has(bone.name)) joints.delete(bone);
-    control('bones').textContent = '骨架 · ' + joints.size;
-  }
-  return { select, clear, draw, snapshot, bookmark, focusJoints };
+  return { select, clear, draw, snapshot, bookmark };
 }
