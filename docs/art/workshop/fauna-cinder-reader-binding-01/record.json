@@ -1,0 +1,19 @@
+{
+  "model": "kilns/Choir",
+  "alsoFor": [
+    "kilns/Choir/low",
+    "kilns/Choir/severe"
+  ],
+  "stage": "binding",
+  "title": "司风者 · 双档游戏网格",
+  "note": "收窄风轮和长袍，拉长向前探出的白瓷面具，让锈色布条随衣摆偏出中线。同一文件包含近景和远景。三档污染共用主体。查看动作时可切至「当前模型」。",
+  "basedOn": "kilns-reader-views-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "司风者 · LOD 0 / 1"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.280Z"
+}

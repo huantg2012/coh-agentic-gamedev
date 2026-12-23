@@ -1,0 +1,23 @@
+{
+  "model": "fauna/Moss/severe",
+  "stage": "review",
+  "title": "噬光苔 · 重污染 · 两档细节对照",
+  "note": "旧团块在俯视时看不到叶缘和中空的喉部。把主株卷成漏斗，四周铺开矮小叶簇，让光顺着纵向褶皱落到暗绿基底。远景叶缘更方，靠漏斗开口和深色根部辨认。面数按陈列室的一处群落统计。旧版 10,880 面，近景 7,692 面，远景 3,422 面。",
+  "basedOn": "fauna-crystal-floor-views-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 7,692 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 3,422 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 10,880 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.258Z"
+}

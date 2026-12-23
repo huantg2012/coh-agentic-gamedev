@@ -1,0 +1,24 @@
+{
+  "model": "titan/whale",
+  "stage": "review",
+  "title": "负舟鲸 · 成品与实机对照",
+  "note": "成品与悬潮船墓重污染关卡使用同一份模型。正交投影由成品导出，用来复核建模前的三视设计稿。工程内附两张设计图、网格、材质、骨架与两段动作。",
+  "basedOn": "titan-whale-surface-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "负舟鲸 · 游戏模型 · 可播放动作"
+    },
+    {
+      "file": "elevations.webp",
+      "name": "负舟鲸 · 模型正交投影 · 成品复核"
+    },
+    {
+      "file": "entry.jpg",
+      "name": "负舟鲸 · 悬潮船墓 · 实机入场"
+    }
+  ],
+  "reviews": [],
+  "project": "whale.blend",
+  "date": "2026-12-23T07:00:36.249Z"
+}

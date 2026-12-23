@@ -1,0 +1,23 @@
+{
+  "model": "kilns/Loom/severe",
+  "stage": "review",
+  "title": "瓷腹蠹 · 重污染 · 两档细节对照",
+  "note": "瓷腹开口像实心短柱，暗色前身缺少钳口。翻出有豁口的厚唇并压黑瓷腔，保留腹釉裂纹和向里咬合的颚尖。远景优先保留瓶口内外两圈，细足的横截面更简单。面数按陈列室的单体统计。旧版 17,130 面，近景 14,837 面，远景 4,215 面。",
+  "basedOn": "fauna-cinder-beasts-rig-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 14,837 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 4,215 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 17,130 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.290Z"
+}

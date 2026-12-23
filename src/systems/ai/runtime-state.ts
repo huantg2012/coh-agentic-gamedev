@@ -55,6 +55,9 @@ function validEnemyAIState(value: unknown): value is EnemyAIRuntimeState {
     || (value.patrolDir !== 1 && value.patrolDir !== -1)
     || !['none', 'suspicious', 'alert', 'chase'].includes(value.lastEmittedLevel as string)
     || (value.pendingNoiseLevel !== null && value.pendingNoiseLevel !== 'suspicious' && value.pendingNoiseLevel !== 'alert')) return false;
+  if (value.pounce !== undefined && (value.state !== AIState.CHASE || !runtimeRecord(value.pounce)
+    || !runtimeNumber(value.pounce.angle, -Math.PI, Math.PI) || !runtimeNumber(value.pounce.elapsedMs, 0, 6000)
+    || (value.pounce.landedMs !== undefined && !runtimeNumber(value.pounce.landedMs, 0, value.pounce.elapsedMs)))) return false;
   if (!numberFields.every(key => runtimeNumber(value[key])) || !integerFields.every(key => runtimeInteger(value[key]))
     || !booleanFields.every(key => typeof value[key] === 'boolean') || !vectorFields.every(key => runtimeVector(value[key]))
     || !nullableVectors.every(key => value[key] === null || runtimeVector(value[key]))) return false;
@@ -97,6 +100,7 @@ export function validateAIRuntimeState(value: unknown): value is AIRuntimeState 
 export function exportEnemyAIState(enemy: Enemy): EnemyAIRuntimeState {
   const ai = enemy.ai;
   const values: Record<string, unknown> = {};
+  if (ai.pounce) values.pounce = { ...ai.pounce };
   for (const key of numberFields) values[key] = ai[key];
   for (const key of integerFields) values[key] = ai[key];
   for (const key of booleanFields) values[key] = ai[key] === true;
@@ -136,6 +140,7 @@ export function validateEnemyAIBindings(ai: EnemyAIRuntimeBindings, state: Enemy
 /** No transitionTo, path generation, random draws, perception ticks, or event publication. */
 export function restoreEnemyAIState(enemy: Enemy, state: EnemyAIRuntimeState): void {
   const ai = enemy.ai;
+  ai.pounce = state.pounce ? { ...state.pounce } : undefined;
   for (const key of numberFields) ai[key] = state[key];
   for (const key of integerFields) ai[key] = state[key];
   for (const key of booleanFields) ai[key] = state[key] === true;

@@ -3,8 +3,8 @@ status: ACTIVE
 created-by: design agent
 created-date: 2026-08-19
 created-when: Slice 9 设计阶段
-last-modified-by: Codex（晶化林床怪物族）
-last-modified-date: 2026-12-12
+last-modified-by: Codex（第一人称裂隙巨兽）
+last-modified-date: 2026-12-23
 interface-changed: true
 slice: 9
 interfaces-with:
@@ -20,13 +20,21 @@ exposes:
   - AudioManager.playSFX(key, config?) / playAmbient(key, fadeIn?) / stopAmbient(key, fadeOut?)
   - AudioManager.setLayerVolume(layer, volume, duration?) / playSpatialSFX(key, sourcePos, listenerPos, config?)
   - AudioManager.pauseAll() / resumeAll() / unlock()
-  - 资产 key 注册表（49 个 key；每个非空 .ogg + .mp3）
+  - 资产 key 注册表（57 个 key，每个非空 .ogg + .mp3）
   - 分组默认音量 Master 1.0 / BGM 0.6 / Ambient 0.5 / SFX 0.8（本 Slice 不暴露调节面板）
   - 同时 8 轨、溢出与 UI 不被踢
   - 距离衰减（tile）：敌人 5–8、点声源 3–6、改写体 hum 10–15、边界脉冲 0–2
 ---
 
 # 系统设计：音频（氛围床 + 裂隙分层 + 清单音效）
+
+## 第一人称裂隙巨兽（2026-12-23）
+
+四足猎手压低身体并锁定方向时，游戏从它的位置播放短促的吸气和刮地声（`sfx-rift-enemy-pounce`）。重污染的人形守卫成功叫来同伴时才会发出两声低吼（`sfx-rift-enemy-rally`）。即使有多个同伴响应，一次呼叫也只播放一轮。两者沿用普通敌人的距离衰减与声像规则。中途读档不重复播放已经听过的声音。
+
+三个世界各使用一种预警声和一种冲击声。巨兽锁定位置时，场景立即播放一次预警声。每个落点结算时再播放一次冲击声，无论玩家是否受伤。吞窑巨像有三个落点，因此同一轮有三次冲击声。玩家转过身仍要能听见预警。六个音效均进入游戏音效组，采用普通游戏优先级，沿用统一音量和静音设置。
+
+巨兽计时器直接通知场景。暂停与读档不补播已经触发的声音，显示层重画地面预兆也不会发声。制作脚本为 [audio.mjs](../../tools/field-pressure/audio.mjs)，运行 `npm run generate:titan-audio` 同步源文件与游戏资源。攻击时间见[敌人 AI](system-enemy-ai.md)。
 
 ## 晶化林床接触音效（2026-12-12）
 
@@ -107,7 +115,7 @@ interface PlayBgmOpts {
 
 ### A. 资产合同
 
-1. **注册表即清单**：下文「资产表」49 个 key 是现行目录（Slice 9 的39 + 迭代10翻找四键 + 迭代22悬海六键）。每个 key = 文件名不含扩展名。BootScene 预加载全部 key 的 `.ogg` 与 `.mp3`。
+1. **注册表即清单**：下文「资产表」57 个 key 是现行目录（Slice 9 的 39 个、翻找 4 个、悬海 6 个、巨兽 6 个、扑击和呼应 2 个）。每个 key = 文件名不含扩展名。BootScene 预加载全部 key 的 `.ogg` 与 `.mp3`。
 2. **非空双格式**：`assets/audio/.../{key}.ogg` 与 `{key}.mp3` 都必须存在，字节数 > 0，解码时长 > 0。禁止 0 字节、禁止只有头没有声。
 3. **禁止振荡器冒充交付**：方向文档 §9 的运行时 `OscillatorNode` / 白噪声 / 正弦 beep **作废**。占位必须是仓库里的文件（ffmpeg/sox/脚本合成）。运行时只允许用 WebAudio 做增益、声像、淡入淡出、距离衰减。
 4. **码率与采样率**（方向文档 5.1）：BGM 与短音效 128 kbps / 44.1 kHz；循环环境 96 kbps / 44.1 kHz。OGG 与 MP3 各一份。
@@ -232,6 +240,8 @@ interface PlayBgmOpts {
 | cue | 音频 |
 | --- | ---- |
 | `ai.cue.suspicious` | 不播新短音（idle/hum 继续）。怀疑不是惊吓。 |
+| `ai.cue.pounce` | 四足猎手开始蓄势时在原处播放 `sfx-rift-enemy-pounce` |
+| `ai.cue.rally` | 守卫成功引来同伴调查时播放 `sfx-rift-enemy-rally` |
 | `ai.cue.alert` | `playSpatialSFX('sfx-rift-enemy-alert', 敌人位置, 玩家位置)` |
 | `ai.cue.chase` | 按规则 35 把该敌人的循环切到 `sfx-rift-enemy-chase` |
 | `ai.cue.lost` | 停 chase；按角色回到 idle 或 hum |
@@ -335,7 +345,7 @@ assets/audio/
 | 长 | 0.80–2.0 | 进出裂隙、冲击起声、循环单元、边界 |
 | 床 | 60–180 | 场景 / 层；冲击床 60–90 且不循环 |
 
-### 资产表（49 key）
+### 资产表（57 key）
 
 #### 场景氛围 5 + 裂隙层 4（唯一文件 7：Base=裂隙基准，Tension=裂隙高混乱）
 
@@ -384,7 +394,7 @@ assets/audio/
 | `sfx-shared-player-search-reveal-kindling` | 短 0.28s | 否 | 翻找揭晓·薪柴 | 无 |
 | `sfx-shared-player-search-reveal-residue` | 中 0.32s | 否 | 翻找揭晓·残渣 | 无 |
 
-#### §4.2 敌人（6）
+#### §4.2 敌人（12）
 
 | key | 档 | 循环 | 触发 | 空间 |
 | --- | -- | ---- | ---- | ---- |
@@ -394,6 +404,14 @@ assets/audio/
 | `sfx-rift-enemy-hit` | 短 0.2s | 否 | `combat.cue.hit` | 敌人 5–8 |
 | `sfx-rift-enemy-die` | 中 0.5–0.8s | 否 | `combat.cue.enemyDeath` | 敌人 5–8 |
 | `sfx-rift-enemy-overwriter-hum` | 长 2s 单元 | 是 | 唯一改写体存在且未追击 | 改写体 10–15 |
+| `sfx-rift-enemy-pounce` | 0.338 秒 | 否 | 四足猎手开始蓄势 | 敌人 5–8 |
+| `sfx-rift-enemy-rally` | 0.82 秒 | 否 | 人形守卫成功呼叫同伴 | 敌人 5–8 |
+| `sfx-titan-stag-call` | 2.66 秒 | 否 | 缄声冠鹿锁定晶痕 | 无 |
+| `sfx-titan-stag-impact` | 1.64 秒 | 否 | 晶刺破土 | 无 |
+| `sfx-titan-kiln-call` | 2.66 秒 | 否 | 吞窑巨像锁定火圈 | 无 |
+| `sfx-titan-kiln-impact` | 1.07 秒 | 否 | 单发炉渣砸落 | 无 |
+| `sfx-titan-whale-call` | 3.08 秒 | 否 | 负舟鲸锁定潮环 | 无 |
+| `sfx-titan-whale-impact` | 1.64 秒 | 否 | 环浪破碎 | 无 |
 
 #### §4.2 环境/系统（10）
 
@@ -410,7 +428,7 @@ assets/audio/
 | `sfx-shared-module-repair` | 中 0.5s | 否 | 薪柴分配确认且有花费 | 无 |
 | `sfx-pp-boundary-pulse` | 长 1–2s | 否 | 净化点边界 2 tile 内，10 秒一次 | 边界 0–2 |
 
-**唯一 key 合计49**（旧43 + 悬海环境床1 + 悬海状态SFX5）。
+**唯一 key 合计 57 个**，包括悬海、三只巨兽、扑击和呼应的音效。
 
 ## 有意不做
 

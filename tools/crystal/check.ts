@@ -1,5 +1,7 @@
 /** Run with tsx --tsconfig tools/contam-preview/tsconfig.json tools/crystal/check.ts */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { archiveFile } from '../creature-art/budget.mjs';
 import { readModels } from './read-models.mjs';
 import { createHash } from 'node:crypto';
 import { source, modelFiles, type ModelBank } from '@/systems/crystal/models';
@@ -85,7 +87,8 @@ checkSweeps();
 // placement, coverage scores, search trace and checkpoint count with the
 // uncached solver, including the rejected first proposal of the severe trip.
 function checkPlacement(grade: 'low' | 'severe') {
-  const { nativeDefinition, nativeAuto, crystalView } = createR100ProductionRecipe('crystal-fibre', 156, grade);
+  // Historical generation and recovery fixtures, prior to graded patrols.
+  const { nativeDefinition, nativeAuto, crystalView } = createR100AutomaticRecipe('crystal-fibre', 156, grade, true);
   assert.equal(crystalView, 'first-person-v2');
   assert(nativeAuto && nativeAuto.geometrySeed === 156);
   const run = (mode: 'whole' | 'per-primitive') => {
@@ -208,6 +211,10 @@ console.log(
 const models: ModelBank = await readModels();
 for (const file of modelFiles) {
   const { root, clips } = source(models, file);
+  if (file !== 'arms' && file !== 'lantern') {
+    const path = 'crystal/' + file + '.glb';
+    assert(readFileSync('public/' + path).equals(readFileSync(archiveFile(path))), file);
+  }
   let triangles = 0;
   const bones = new Set<string>();
   root.traverse((o) => {
@@ -224,7 +231,8 @@ for (const file of modelFiles) {
   if (file === 'lantern') assert(root.getObjectByName('Grip') && root.getObjectByName('Cage'));
   if (file === 'arms') assert.equal(bones.size, 38);
   if (file === 'bearer' || file === 'choir') {
-    assert(bones.size >= 60 && triangles > 100000);
+    // This count includes all three inlays. readModels checks each active tier at both LODs.
+    assert(bones.size >= 60 && triangles > 20000 && triangles <= 50000);
     for (const piece of ['Mask', 'Eye', 'Spine', 'FootL', 'FootR', 'PalmL', 'PalmR'])
       assert(bones.has(piece), piece);
     for (const part of ['CrystalLow', 'CrystalMedium', 'CrystalSevere'])
@@ -527,8 +535,9 @@ function verifyScenery(
   );
 }
 
-function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily = false) {
-  let recipe = createR100ProductionRecipe('crystal-fibre', seed, grade);
+function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily = false, current = false) {
+  let recipe = current ? createR100ProductionRecipe('crystal-fibre', seed, grade)
+    : createR100AutomaticRecipe('crystal-fibre', seed, grade, true);
   assert.equal(recipe.crystalView, 'first-person-v2');
   assert(!recipe.enemyMaterial && !recipe.enemyAppearance);
   assert(validR100ProductionRecipe(JSON.parse(JSON.stringify(recipe))));
@@ -607,7 +616,7 @@ function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily =
   verifyScenery(world, forest, field);
   verifyCurrents(forest, field);
   verifySpace(world, forest, collision);
-  if (grade === 'low' && seed === 156) {
+  if (grade === 'low' && seed === 156 && !current) {
     assert.deepEqual(layout.extractionPoint, old.layout.extractionPoint);
     assert.deepEqual(
       layout.enemySpawns.map(({ form, ...e }) => e),
@@ -621,6 +630,8 @@ function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily =
     assert(changed.length > 0 && changed.every((v) => v === TileType.FLOOR));
     assert(before.every((v, i) => v === TileType.VOID || after[i] === v));
     console.log('extra ground', changed.length);
+  }
+  if (grade === 'low' && seed === 156) {
     const s = world.crystalSpace!,
       p = { ...layout.spawnPoint };
     let slowed = false;
@@ -697,3 +708,4 @@ assert.equal(verify(156, 'low'), first);
 assert.equal(verify(3, 'low'), 'aa6b73f3c09eafb1');
 assert.equal(verify(156, 'medium'), '8ab794dc6b2e8409');
 assert.equal(verify(156, 'severe'), '9f5369867d15a2cd');
+for (const grade of ['low','medium','severe'] as const) verify(156, grade, false, true);

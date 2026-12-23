@@ -1,0 +1,25 @@
+{
+  "model": "Resin",
+  "alsoFor": [
+    "fauna/Resin/low",
+    "fauna/Resin/severe",
+    "fauna/Moss/low",
+    "Moss",
+    "fauna/Moss/severe",
+    "fauna/Slick/low",
+    "Slick",
+    "fauna/Slick/severe"
+  ],
+  "stage": "views",
+  "title": "髓蜜囊、噬光苔、镜血膜 · 三视设计",
+  "note": "从上到下依次为髓蜜囊、噬光苔、镜血膜。每排从左到右依次为正面、侧面和背面。这份补绘稿以原画和文字设定为依据，用来修订旧模型。三档共用主体，污染越重，附着物越多。",
+  "basedOn": "rift-resin-concept-02",
+  "files": [
+    {
+      "file": "design.png",
+      "name": "髓蜜囊、噬光苔、镜血膜 · 正侧背设计"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T07:21:37.531Z"
+}

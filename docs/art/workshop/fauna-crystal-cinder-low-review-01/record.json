@@ -1,0 +1,23 @@
+{
+  "model": "fauna/Cinder/low",
+  "stage": "review",
+  "title": "烬尘群 · 低污染 · 两档细节对照",
+  "note": "细小尘点和青晶挤在一起，看不清虫群。增大领飞个体，分出前后两对翅和琥珀色虫腹，细粒沿不同高度散开。远景减少外围虫只和尘点，保留领飞个体与运动节奏。面数按陈列室的一处群落统计。旧版 8,152 面，近景 4,542 面，远景 2,082 面。",
+  "basedOn": "fauna-crystal-air-views-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 4,542 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 2,082 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 8,152 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.265Z"
+}

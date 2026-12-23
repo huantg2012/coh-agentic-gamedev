@@ -1,0 +1,22 @@
+{
+  "model": "Hound",
+  "alsoFor": [
+    "fauna/Hound/low",
+    "fauna/Hound/severe",
+    "fauna/Loom/low",
+    "Loom",
+    "fauna/Loom/severe"
+  ],
+  "stage": "views",
+  "title": "裂颌猎犬、织晶蛛 · 三视设计",
+  "note": "从上到下依次为裂颌猎犬、织晶蛛。每排从左到右依次为正面、侧面和背面。这份补绘稿以原画和文字设定为依据，用来修订旧模型。三档共用主体，污染越重，附着物越多。",
+  "basedOn": "rift-hound-concept-02",
+  "files": [
+    {
+      "file": "design.png",
+      "name": "裂颌猎犬、织晶蛛 · 正侧背设计"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T07:21:37.506Z"
+}

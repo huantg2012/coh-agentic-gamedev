@@ -45,6 +45,22 @@ export function validFamily(value: unknown, world = 'crystal-fibre'): value is r
   });
 }
 
+/** Resolve the simulation substrate before checking patrol windows. All
+ * three local species tables share the same four locomotion slots. */
+export function assignPatrolSpecies(spawns: GeneratedRiftLayout['enemySpawns'], seed: number) {
+  const animals = CRYSTAL_FAUNA.filter(row => row.kind === 'animal');
+  const offset = mix32(seed, 'crystal-animal');
+  let beasts = 0;
+  return spawns.map((e, i) => {
+    // Beyond the starter cache the taller silhouette is readable even if
+    // the lowest part of the patrol crosses behind it.
+    const human = e.type === 'rewriter' || i % 3 === 0;
+    const index = human || e.patrolRules?.grade === 'low' ? 0 : beasts++;
+    const substrate = human ? 'human_remnant' : animals[(offset + index) % animals.length]!.substrate;
+    return { ...e, form: { ...e.form!, substrate } };
+  });
+}
+
 export function populateCrystal(layout: GeneratedRiftLayout, family: readonly Species[]) {
   const population: Record<string, Species> = {};
   function pick(kind: Species['kind'], index: number) {
@@ -55,7 +71,9 @@ export function populateCrystal(layout: GeneratedRiftLayout, family: readonly Sp
   let beasts = 0;
   const enemySpawns = layout.enemySpawns.map((e, i) => {
     const row =
-      e.type === 'rewriter' ? pick('human', 1) : i === 1 ? pick('human', 0) : pick('animal', beasts++);
+      e.type === 'rewriter' ? pick('human', 1) :
+        e.patrolRules ? family.find(s => s.substrate === e.form!.substrate)! :
+        i === 1 ? pick('human', 0) : pick('animal', beasts++);
     population[e.id] = row;
     return { ...e, form: { ...e.form!, substrate: row.substrate } };
   });

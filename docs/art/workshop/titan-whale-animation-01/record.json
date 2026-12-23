@@ -1,0 +1,15 @@
+{
+  "model": "titan/whale",
+  "stage": "animation",
+  "title": "负舟鲸 · 扬尾起潮",
+  "note": "蓄势时张颌、展鳍、抬尾。拍尾时，尾柄先发力，尾叶、鳃丝与帆梢延后回落。",
+  "basedOn": "titan-whale-rig-01",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "负舟鲸 · 巡游与攻击 · 素模动作"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T07:00:36.230Z"
+}

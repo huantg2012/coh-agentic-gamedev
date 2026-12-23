@@ -153,7 +153,7 @@ function currents(g: T.BufferGeometry, h: Hollow, radius: number, peak: number) 
   g.morphAttributes.position = modes;
 }
 
-function ink(t: T.Uniform<number>, radius = 0, height = 0, lean = 0) {
+function ink(t: T.Uniform<number>,cover:number, radius = 0, height = 0, lean = 0) {
   // The centre and inverse radii are constant for the entire life of a
   // hollow. A zero horizontal extent selects the detached crown material.
   const basin = new T.Vector3(
@@ -169,6 +169,7 @@ function ink(t: T.Uniform<number>, radius = 0, height = 0, lean = 0) {
     uniforms: {
       ...T.UniformsUtils.clone(T.UniformsLib.fog),
       t,
+      crystalCover:new T.Uniform(cover),
       basin: new T.Uniform(basin),
       slope: new T.Uniform(slope),
     },
@@ -192,6 +193,7 @@ function ink(t: T.Uniform<number>, radius = 0, height = 0, lean = 0) {
       varying vec3 p,n,heart;
       uniform float t;
       uniform vec3 basin,slope;
+      uniform float crystalCover;
       // Closest approach to the tilted ellipsoid inside the volume. Only
       // the skin is shaded. The mesh continues to write solid depth.
       vec2 aperture(vec3 eye){
@@ -285,6 +287,30 @@ function ink(t: T.Uniform<number>, radius = 0, height = 0, lean = 0) {
         } else {
           c*=.57+.42*fall;
         }
+        float facet=abs(fract(dot(p.xz,vec2(.032,.023))+p.y*.047+floor(p.y*.013)*.17)-.5);
+        float rimLight=(1.-smoothstep(.0,.031,facet))*smoothstep(.12,.7,fold);
+        vec3 dye=mix(vec3(.48,1.13,.96),vec3(1.29,.49,1.82),crystalCover*crystalCover);
+        c=mix(c*vec3(.73,.78,.91)+vec3(.008,.014,.009)*fall,c*dye,crystalCover);
+        c+=vec3(.24,.137,.42)*crystalCover*crystalCover*(min(.82,thread)+rimLight)*smoothstep(.003,.06,c.b);
+        if(crystalCover<.9){
+          // Folded bark catches the winter light. The sap and moss stay
+          // on the wood while the tide moves underneath the split skin.
+          vec2 grainUV=vec2(dot(p.xz,vec2(.67,-.57)),p.y);
+          float bend=noise2(grainUV*vec2(.044,.022));
+          float base=grainUV.x*.38+3.9*bend+1.7*sin(.091*p.y+.3*bend);
+          float fib=noise2(vec2(base*.74,.046*p.y));
+          float ribs=.5+.5*sin(2.34*base+1.8*fib);
+          float torn=noise2(vec2(base*1.76,p.y*.12+fib)*2.);
+          float gap=smoothstep(.26,.47,.49*fib+.38*ribs+.28*torn);
+          float slopeLight=.42+.46*max(0.,dot(n,vec3(.38,.81,-.42)))+.23*fall;
+          float moss=smoothstep(.5,.88,bend+.36*torn-.17*gap+.07*n.y);
+          vec3 shellTint=mix(vec3(.068,.047,.037),vec3(.056,.123,.066),moss);
+          vec3 bark=shellTint*slopeLight*(.21+gap*(.46+fib)+.56*torn);
+          bark+=vec3(.046,.058,.035)*pow(ribs,4.)*slopeLight*gap;
+          float barkCover=(1.-smoothstep(.68,.87, .53*bend+.47*fib+crystalCover*.68))
+              *(.18+.82*smoothstep(.09,.45,fall+.14+.093*torn));
+          c=mix(c,bark+vec3(.011,.026,.021)*fall,barkCover*(1.-.68*crystalCover));
+        }
         gl_FragColor=vec4(c,1.);
         ${hollowFog}
         #include <tonemapping_fragment>
@@ -293,10 +319,10 @@ function ink(t: T.Uniform<number>, radius = 0, height = 0, lean = 0) {
   });
 }
 
-export function absences(scene: T.Scene, hollows: Hollow[], random: () => number) {
+export function absences(scene: T.Scene, hollows: Hollow[], random: () => number,cover=.5) {
   if (!hollows.length) return () => {};
   const t = new T.Uniform(0);
-  const crown = ink(t);
+  const crown = ink(t,cover);
   const flows: ((seconds: number) => void)[] = [];
   const splinter = inlayGeometry(31).translate(0, -0.43, 0);
   const stone = inlayMaterial();
@@ -330,7 +356,7 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
   const transform = new T.Object3D();
   for (const h of hollows) {
     const { g, radius, tip, peak } = shell(h);
-    const missing = new T.Mesh(g, ink(t, radius, peak, h.x * 0.017 + h.z * 0.031));
+    const missing = new T.Mesh(g, ink(t,cover, radius, peak, h.x * 0.017 + h.z * 0.031));
     missing.position.set(h.x, 0, h.z);
     missing.updateMatrixWorld();
     missing.name = 'crystal-absence';

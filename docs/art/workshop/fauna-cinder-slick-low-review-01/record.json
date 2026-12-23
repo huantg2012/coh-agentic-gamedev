@@ -1,0 +1,23 @@
+{
+  "model": "kilns/Slick/low",
+  "stage": "review",
+  "title": "割足瓷 · 低污染 · 两档细节对照",
+  "note": "旧瓷片像一整排等长的尖刺。沿同一股风向错开红瓷的长短和弧度，露出白瓷断面和短片下的暗根。远景保留大刃朝向，边缘较硬。面数按陈列室的一处群落统计。旧版 8,064 面，近景 3,752 面，远景 1,352 面。",
+  "basedOn": "fauna-cinder-floor-views-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 3,752 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 1,352 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 8,064 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.297Z"
+}

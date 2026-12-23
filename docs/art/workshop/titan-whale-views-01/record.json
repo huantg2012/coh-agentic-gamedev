@@ -1,0 +1,19 @@
+{
+  "model": "titan/whale",
+  "stage": "views",
+  "title": "负舟鲸 · 旧模型对照",
+  "note": "初版模型先于设计图完成。这份三视图曾参考初版模型转面，现作为历史资料保留。",
+  "files": [
+    {
+      "file": "design.png",
+      "name": "负舟鲸 · 三视原画"
+    },
+    {
+      "file": "views.webp",
+      "name": "负舟鲸 · 模型正交转面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T06:32:56.394Z",
+  "legacy": true
+}

@@ -1,0 +1,19 @@
+{
+  "model": "Choir",
+  "alsoFor": [
+    "fauna/Choir/low",
+    "fauna/Choir/severe"
+  ],
+  "stage": "binding",
+  "title": "鸣骨祭司 · 双档游戏网格",
+  "note": "抬高并张开偏侧骨扇，收窄外袍，在垂褶间压出深色，保留四枚钟和手指的空隙。同一文件包含近景和远景。三档污染共用主体。查看动作时可切至「当前模型」。",
+  "basedOn": "rift-choir-views-02",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "鸣骨祭司 · LOD 0 / 1"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.242Z"
+}

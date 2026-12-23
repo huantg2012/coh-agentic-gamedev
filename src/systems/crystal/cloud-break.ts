@@ -3,11 +3,11 @@ import { grain } from './patina';
 
 // The same seam-free cloud deck is sampled by looking up through the trees
 // and by orbiting the outside of the dome in the turntable.
-export function cloudBreak() {
+export function cloudBreak(cover=.5) {
   const material = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
-    uniforms: { fringe: new T.Uniform(0), seconds: new T.Uniform(0) },
+    uniforms: { crystalCover:new T.Uniform(cover), fringe: new T.Uniform(0), seconds: new T.Uniform(0) },
     vertexShader: `varying vec3 d;
     void main(){
       d=position;
@@ -17,7 +17,7 @@ export function cloudBreak() {
       grain +
       `
     varying vec3 d;
-    uniform float fringe, seconds;
+    uniform float fringe, seconds,crystalCover;
     float bank(vec2 p){
       mat2 turn=mat2(1.63,1.23,-1.23,1.63);
       float sum=0., w=.527;
@@ -142,6 +142,19 @@ export function cloudBreak() {
       // Pressure softens the distant silhouettes but never wipes the whole
       // horizon to a flat colour. The moon remains a stable bearing.
       float fog=fringe*(1.-smoothstep(.016,.57,h))*.52;
+      vec3 pale=c*vec3(.94,1.2,1.39)+vec3(.053,.088,.096)*smoothstep(.07,.41,h);
+      vec3 violet=c*vec3(1.73,.61,1.49)+vec3(.046,.012,.087);
+      c=mix(mix(pale,c,2.*min(.5,crystalCover)),violet,max(0.,2.*crystalCover-1.));
+      if(crystalCover>.25&&dir.x>.4){
+        for(int i=0;i<3;i++){
+          vec3 centre=normalize(vec3(1.,.287+.051*float(i),.381+.14*float(i)));
+          float r=length(centre-dir)-(.078-.012*float(i));
+          float broken=smoothstep(.23,.69,noise2(dir.yz*43.+float(i)*4.));
+          float amount=i==0?crystalCover:max(.0,2.*crystalCover-1.);
+          c=mix(c,vec3(.003,.003,.016),amount*(1.-smoothstep(-.003,.0,r)));
+          c+=amount*vec3(.55,.38,.98)*exp(-abs(r)*94.)*(.39+broken);
+        }
+      }
       gl_FragColor=vec4(mix(c,vec3(.041,.078,.083),fog),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

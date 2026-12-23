@@ -56,6 +56,7 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
   const tail = joint('Tail'),
     tip = joint('Tip'),
     bloom = joint('Bloom');
+  const trail: number = tail?.userData.trail ?? 0;
   const ears = hound ? [joint('EarL'), joint('EarR')] : [];
   const spinner = hound ? undefined : joint('Spinner');
   const fangs = hound ? [] : [joint('FangL'), joint('FangR')];
@@ -112,6 +113,10 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
     const twitch = arc(fall, 0.46, 0.515, 0.52, 0.641);
     const life = 1 - ease(fall, 0.012, 0.237);
     const hold = 1 - lose;
+    const sprint = hound && !bound && !dormant ? (enemy.pounce ?? 0) : 0;
+    const crouch = arc(sprint, 0, 0.77, 1, 1.22) * hold;
+    const boundForward = arc(sprint, 1, 1.23, 1.59, 2) * hold;
+    const land = arc(sprint, 1.81, 2.06, 2.19, 3) * hold;
     // The second attack keeps one side planted. The third coils and
     // releases across the body. All three meet the same contact clock.
     const low = hound && figure === 1 ? arc(t, -0.82, -0.44, -0.06, 0.38) * hold : 0;
@@ -162,6 +167,9 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
         0.142 * leap
       : -0.209 * press + 0.069 * strike + 0.036 * follow + 0.225 * coil - 0.094 * skewer;
     const pitch =
+      0.131 * crouch -
+      0.052 * boundForward +
+      0.079 * land +
       0.035 * breath +
       0.05 * sink +
       0.23 * canter * cos(angle - 0.4) +
@@ -192,6 +200,9 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
       ? 3.91 * press + 1.32 * strike + 1.93 * follow
       : 2.83 * press + 1.1 * strike + 2.04 * follow;
     const bob =
+      -2.98 * crouch +
+      1.64 * boundForward -
+      1.53 * land +
       0.36 * breath -
       0.82 * sniff -
       0.55 * (gait + sink) -
@@ -212,7 +223,7 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
       bias * (2.19 * press - 1.52 * strike - 1.9 * follow) * hold +
       2.29 * side * kick +
       (hound ? 3.41 : 1.48) * Math.sign(side) * hitGround;
-    const lunge = drive * hold - 2.33 * stunned - 1.03 * lose;
+    const lunge = -1.76 * crouch + 1.1 * boundForward + drive * hold - 2.33 * stunned - 1.03 * lose;
     inverse.setFromEuler(pitchRoll.set(pitch, turn, roll));
     offset.set(0, -pivot, 0).applyQuaternion(inverse);
     offset.x += shift;
@@ -332,8 +343,8 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
           0.113 * sink +
           0.26 * lag -
           0.1 * lose +
-          (0.111 + 0.21 * gait - 0.81 * pitch + 0.066 * follow) * hold,
-        0.41 * sin(time * 2.14 + angle) * hold +
+          (0.111 + 0.21 * gait - 0.81 * pitch + 0.066 * follow - trail * (1 - 0.66 * wind)) * hold,
+        (trail ? 0.18 : 0.41) * sin(time * 2.14 + angle) * hold +
           0.45 * bias * strike +
           0.51 * side * lag -
           0.43 * side * hitGround,
@@ -341,7 +352,7 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
       );
       tip.rotation.set(
         0.14 * breath + 0.17 * sway + 0.28 * follow - 0.14 * twitch,
-        0.38 * sin(time * 2.14 + angle - 1.14) * hold +
+        (trail ? 0.17 : 0.38) * sin(time * 2.14 + angle - 1.14) * hold +
           0.57 * bias * follow +
           side * (0.56 * catchStep - 0.56 * twitch),
         0.09 * breath + 0.44 * side * lose,
@@ -385,6 +396,6 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
       }
     }
     if (fall > 0) settle();
-    return { wind: wind * hold, strike: strike * hold, breath, dormant, bound, flash, life };
+    return { crouch, wind: wind * hold, strike: strike * hold, breath, dormant, bound, flash, life };
   };
 }

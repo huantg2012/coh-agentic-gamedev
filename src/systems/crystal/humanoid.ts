@@ -115,7 +115,7 @@ export function humanoid(
       : locomotion(spec.cycle * figureScale, 1.83, 2.51);
   return {
     root,
-    reveal: apparition(root),
+    reveal: apparition(root,false,true),
     pose(
       enemy: RiftPresentationEnemy,
       time: number,

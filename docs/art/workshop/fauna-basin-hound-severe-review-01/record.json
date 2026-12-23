@@ -1,0 +1,23 @@
+{
+  "model": "soundings/Hound/severe",
+  "stage": "review",
+  "title": "鳍鬣獭 · 重污染 · 两档细节对照",
+  "note": "旧背鳍在尾根断得太早，肩部缺少换鳞的层次。让破开的红鳍沿尾部逐级变矮，肩颈压入浅色叠鳞，湿毛和喉下颜色拉开。远景保留最高的鳍尖与尾梢，鳞缘没有近景那样细。面数按陈列室的单体统计。旧版 81,833 面，近景 24,354 面，远景 7,011 面。",
+  "basedOn": "fauna-basin-beasts-rig-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 24,354 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 7,011 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 81,833 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.325Z"
+}

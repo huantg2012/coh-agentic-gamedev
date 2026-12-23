@@ -1,0 +1,15 @@
+{
+  "model": "titan/kiln",
+  "stage": "body",
+  "title": "吞窑巨像 · 砖窑与分节钳指",
+  "note": "窑腹逐层增宽。肩轴支撑两只绞轮，每侧三条链在正面投影中有两条重叠。每只手有三根长钳指和一根短钩。",
+  "basedOn": "titan-kiln-views-02",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "吞窑巨像 · 静态素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T07:00:36.171Z"
+}

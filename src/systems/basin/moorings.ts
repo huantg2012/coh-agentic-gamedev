@@ -17,13 +17,14 @@ export function moorings(
   timber: T.Material,
   holes: Hollow[],
   margin: (x: number, z: number) => number,
+  flood=.5,
 ) {
   const rng = randomStream(seed ^ 0x771993);
   const hang = new Clay(),
     tie = new Clay(),
     tears = new Clay();
-  const main = veil(time),
-    strands = veil(time, true);
+  const main = veil(time,false,flood),
+    strands = veil(time, true,flood);
   const port: Point = [x + 498, 273, z - 502],
     starboard: Point = [x + 697, 166, z - 46];
   const roots = new Set<Hollow>();
@@ -78,7 +79,7 @@ export function moorings(
   }
   anchor(port, 1, true);
   anchor(starboard, 1, false);
-  span(hang, tie, rng, port, starboard, -14, 156, 78, true);
+  span(hang, tie, rng, port, starboard, -14, 96+60*flood, 39+48*flood, true);
   ship.updateMatrixWorld();
   const onDeck = (p: Point) => new T.Vector3(...p).applyMatrix4(ship.matrixWorld).toArray() as Point;
   const stem = onDeck([-117, 38, 0]),
@@ -101,7 +102,7 @@ export function moorings(
     const q = 4 * u * (1 - u);
     bottom[0] -= q * 70;
     bottom[2] += q * 32;
-    bottom[1] -= q * 144;
+    bottom[1] -= q * (84+60*flood);
     const hull = onDeck([-91 + u * 187, -13 + rng() * 9, 11]);
     rope(tie, hull, bottom, rng() * 9, 0.18 + rng() * 0.34, 0xa35954, 10);
   }

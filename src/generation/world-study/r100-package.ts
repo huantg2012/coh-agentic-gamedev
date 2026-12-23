@@ -1,6 +1,7 @@
 import { BASIN_FAUNA } from '@/generated/basin-fauna';
 import { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
+import { createHunt, validHunt } from './field-pressure';
 import { validFamily } from './crystal-fauna';
 import { currentView, supportsFirstPerson } from './first-person';
 import { withEnemyAppearance, validEnemyAppearance } from './enemy-appearance-contract';
@@ -84,17 +85,20 @@ function dependencyHash(recipe: Omit<WorldProductionRecipeV3, 'package'>, materi
 }
 /** Shared automatic route used by enabled worlds.
  * This factory does not read authored layouts, low-world overrides or seed banks. */
-export function createR100AutomaticRecipe(worldId:string,seed:number,grade:PollutionGrade, firstPerson: boolean | 'first-person-v1' = false):WorldProductionRecipeV3 {
+export function createR100AutomaticRecipe(worldId:string,seed:number,grade:PollutionGrade, firstPerson: boolean | 'first-person-v1' = false,
+  graded = false):WorldProductionRecipeV3 {
   if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff||!isPollutionGrade(grade))throw new Error('Invalid automatic departure seed/grade');
   const world=R100_NATIVE_WORLDS.find(row=>row.id===worldId);
   const appearance=R100_WORLD_APPEARANCES.find(row=>row.worldId===worldId);
   const nativeDefinition=world?.definitions.find(row=>row.grade===grade);
   const gradeDefinition=POLLUTION_GRADE_DEFINITIONS.find(row=>row.id===grade);
-  const contentDefinition=R100_EXPEDITION_GRADES.find(row=>row.grade_id===grade);
+  const baseContents = R100_EXPEDITION_GRADES.find(row => row.grade_id === grade);
+  const hunt = graded && firstPerson === true && supportsFirstPerson(worldId) ? createHunt(worldId, grade) : undefined;
+  const contentDefinition = baseContents && hunt ? { ...baseContents, enemy_count: hunt.patrol.patrols, hunt } : baseContents;
   const searchSitePolicy=R100_SEARCH_SITE_POLICIES.find(row=>row.worldId===worldId);
   if(!world||!appearance||!nativeDefinition||!gradeDefinition||!contentDefinition||!searchSitePolicy)
     throw new Error(`Missing native automatic source: ${worldId}/${grade}`);
-  const nativeAuto=createNativeAutoRuntimeInput(nativeDefinition,grade,seed);
+  const nativeAuto=createNativeAutoRuntimeInput(nativeDefinition,grade,seed,hunt?.patrol);
   const automaticSupplyPolicy=createAutomaticSupplyPolicy(grade);
   // The ridge borrows the forest's patrol and colony slots. The basin has
   // its own deployment. Older ridge trips have no deployment override.
@@ -132,7 +136,7 @@ export function createR100AutomaticRecipe(worldId:string,seed:number,grade:Pollu
  * that also have an experimental native-spatial authoring definition. */
 export function createR100ProductionRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
   return R100_NATIVE_WORLDS.some(world=>world.id===worldId&&world.enabled)
-    ? createR100AutomaticRecipe(worldId, seed, grade, supportsFirstPerson(worldId))
+    ? createR100AutomaticRecipe(worldId, seed, grade, supportsFirstPerson(worldId), true)
     : withEnemyAppearance(createR100Recipe(worldId, seed, grade, false));
 }
 /** Explicit DEV opt-in. Unavailable native intent rejects instead of silently
@@ -204,6 +208,14 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
   try {
     if (!value || typeof value !== 'object') return false;
     const recipe = value as WorldProductionRecipeV3, native = recipe.nativeDefinition, pack = recipe.package;
+    const hunt = recipe.contentDefinition?.hunt;
+    if (hunt !== undefined && (!recipe.crystalFamily || !supportsFirstPerson(native?.profile)
+        || !validHunt(hunt, native.profile, native.grade, recipe.contentDefinition.enemy_count)
+        || recipe.nativeAuto?.policy.targetWalkAreaPx2 !== hunt.patrol.area
+        || recipe.nativeAuto.policy.maxSourceAreaPercent !== hunt.patrol.sourcePercent
+        || recipe.nativeAuto.policy.coreWidthPx !== hunt.patrol.coreWidth || recipe.nativeAuto.policy.coreHeightPx !== hunt.patrol.coreHeight
+        || recipe.nativeAuto.policy.armWidthPx !== hunt.patrol.armWidth || recipe.nativeAuto.policy.armHeightPx !== hunt.patrol.armHeight
+        || recipe.nativeAuto.policy.armOverlapPx !== hunt.patrol.overlap || recipe.nativeAuto.policy.armOffsetPx !== hunt.patrol.offset)) return false;
     if ('crystalFamily' in recipe && (!recipe.crystalView || recipe.crystalView === 'first-person-v1' ||
         !validFamily(recipe.crystalFamily, recipe.appearance?.worldId))) return false;
     if ('crystalView' in recipe) {

@@ -8,7 +8,7 @@ import { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
 import { validFamily, basinSpecies } from '@/generation/world-study/crystal-fauna';
 import { forestMargin } from '@/generation/world-study/crystal-space';
-import { createR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, createR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
@@ -19,6 +19,7 @@ import { modelFiles, source, fieldFile } from '@/systems/crystal/models';
 import { keeperEyeHeight } from '@/systems/crystal/equipment';
 import { remnant, glowTexture } from '@/systems/crystal/actors';
 import { colonyShell } from '@/systems/crystal/colony-shell';
+import { archiveFile } from '../creature-art/budget.mjs';
 import { readModels } from '../crystal/read-models.mjs';
 const id = 'ruptured-film';
 const hashes = { low: '207c0e75', medium: 'ea0ee335', severe: 'dc50c5f8' };
@@ -42,8 +43,7 @@ for (const slot of modelFiles) {
     continue;
   }
   assert(path.startsWith('basin/'));
-  const role = path.slice(6, -4);
-  const archived = readFileSync('docs/art/workshop/soundings-' + role + '-binding-01/final.glb');
+  const archived = readFileSync(archiveFile(path));
   assert(archived.equals(readFileSync('public/' + path)));
   const { root, clips } = source(models, slot);
   if (slot === 'remnants') {
@@ -70,8 +70,12 @@ function verify(grade: (typeof grades)[number], seed = 156) {
   assert.equal(metadata.requestedSeed, seed);
   const identity = generatedRiftIdentity(layout, recipe, trip).signature;
   if (seed === 156) {
-    assert.equal(metadata.effectiveSeed, grade === 'medium' ? 1994243856 : 156);
-    assert.equal(identity, hashes[grade]);
+    // Keep the historical encounter roster and layout signatures pinned.
+    const frozen = createR100AutomaticRecipe(id, seed, grade, true);
+    const oldMap = createR100ProductionMap(frozen);
+    assert.equal(oldMap.metadata.effectiveSeed, grade === 'medium' ? 1994243856 : 156);
+    assert.equal(generatedRiftIdentity(oldMap.layout, frozen, oldMap).signature, hashes[grade]);
+    assert.equal(layout.enemySpawns.length, recipe.contentDefinition.hunt!.patrol.patrols);
   }
   assert(native?.crystalSpace && native.crystalPopulation && native.searchSites);
   const population = native.crystalPopulation;

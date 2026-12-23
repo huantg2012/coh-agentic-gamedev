@@ -23,6 +23,8 @@ function records(root: string): Revision[] {
       if (
         !stages.some((s) => s[0] === row.stage) ||
         !row.files.length ||
+        (row.project !== undefined &&
+          (!/^[a-z0-9_-]+\.blend$/i.test(row.project) || !fs.lstatSync(path.join(base, row.project)).isFile())) ||
         row.files.some((f) => !media.test(f.file) || !fs.lstatSync(path.join(base, f.file)).isFile())
       )
         throw Error('工坊记录无效 ' + dir.name);
@@ -173,7 +175,7 @@ export function workshop(): Plugin {
         this.emitFile({ type: 'asset', fileName, source: fs.readFileSync(path.join(projectRoot, fileName)) });
       }
       for (const row of rows)
-        for (const { file } of row.files)
+        for (const { file } of row.project ? [...row.files, { file: row.project }] : row.files)
           this.emitFile({
             type: 'asset',
             fileName: archive + '/' + row.id + '/' + file,

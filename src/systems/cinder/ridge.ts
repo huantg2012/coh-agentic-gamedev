@@ -297,15 +297,16 @@ export function raiseKilns(scene: T.Scene, world: MasterWorld) {
   const rand = randomStream(seed ^ 0x29ba71),
     time = new T.Uniform(0);
   const margin = (x: number, z: number) => forestMargin(space, x, z);
-  const dome = stormDeck(),
-    drift = looseAsh(seed);
+  const lift = world.definition.grade === 'low' ? 0 : world.definition.grade === 'medium' ? .5 : 1;
+  const dome = stormDeck(lift),
+    drift = looseAsh(seed, lift);
   scene.add(dome, drift.cloud);
-  const rock = fired('sediment'),
+  const rock = fired('sediment', false, lift),
     cut = fired('kiln');
   const bed = seat(scene, shore(w, h, margin), rock, 'bed', 0, 0, 0, 1, 0, false);
   const talus = gritField(scene, world, seed ^ 0x1da, rock);
-  const works = buildWorks(scene, w, h, layout.spawnPoint, margin, seed, time);
-  const flues = breath(scene, space.hollows, time, layout.spawnPoint);
+  const works = buildWorks(scene, w, h, layout.spawnPoint, margin, seed, time, lift);
+  const flues = breath(scene, space.hollows, time, layout.spawnPoint,lift);
   const strata = [scarp(91), scarp(283), scarp(1831), scarp(1912)];
   const sx = layout.spawnPoint.x,
     sz = layout.spawnPoint.y;

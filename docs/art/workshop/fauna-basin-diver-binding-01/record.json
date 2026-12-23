@@ -1,0 +1,19 @@
+{
+  "model": "soundings/Bearer",
+  "alsoFor": [
+    "soundings/Bearer/low",
+    "soundings/Bearer/severe"
+  ],
+  "stage": "binding",
+  "title": "负蚌潜夫 · 双档游戏网格",
+  "note": "把厚蚌壳分层偏压到一侧肩背，沿壳唇叠生长纹，加粗小臂、掌和小腿。保留圆视窗。同一文件包含近景和远景。三档污染共用主体。查看动作时可切至「当前模型」。",
+  "basedOn": "soundings-diver-views-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "负蚌潜夫 · LOD 0 / 1"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.314Z"
+}

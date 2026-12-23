@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { prepareLevels } from '@/systems/crystal/creature-lod';
+import { checkModel } from '../creature-art/budget.mjs';
 import { modelFiles, fieldFile } from '@/systems/crystal/models';
 
 export async function readModels(files = modelFiles, world = 'crystal-fibre') {
@@ -26,10 +28,13 @@ export async function readModels(files = modelFiles, world = 'crystal-fibre') {
     const manifest = JSON.parse(raw.toString('utf8', 20, 20 + raw.readUInt32LE(12)));
     for (const entry of [...manifest.buffers, ...(manifest.images ?? [])])
       assert(!entry.uri, path + ' external file');
-    const { scene, animations } = await loader.parseAsync(
+    if (id !== 'arms' && id !== 'lantern') checkModel(path.slice(0, -4), manifest);
+    const gltf = await loader.parseAsync(
       raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength),
       '',
     );
+    await prepareLevels(gltf);
+    const { scene, animations } = gltf;
     const loaded = new Set();
     scene.traverse((o) => {
       if (!o.isMesh) return;

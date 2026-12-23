@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeLevels } from './creature-lod';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { remnantSurface } from './patina';
 import { wetPelt } from './fauna-pelt';
@@ -28,6 +29,10 @@ function mergeSections(parts: Section[]) {
   }
   geometry.setAttribute('pigment', pigment);
   geometry.setAttribute('finish', finish);
+  mergeLevels(
+    geometry,
+    parts.map((part) => part.geometry),
+  );
   return geometry;
 }
 

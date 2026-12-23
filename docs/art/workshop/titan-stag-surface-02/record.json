@@ -1,0 +1,15 @@
+{
+  "model": "titan/stag",
+  "stage": "surface",
+  "title": "缄声冠鹿 · 骨面、紫晶与苔木",
+  "note": "面甲的浅色骨质衬出黑曜石额片。角槽和肋下露出紫晶，背脊处的旧树皮偏暗。本图来自 LOD 0。远景保留角冠的分叉和腹腔的空隙，角尖的细碎磕痕会合并。",
+  "basedOn": "titan-stag-animation-02",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "缄声冠鹿 · 材质细节 · 模型局部"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.236Z"
+}

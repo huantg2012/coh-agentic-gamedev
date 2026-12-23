@@ -16,7 +16,7 @@ export const dissolve = `
   if(reveal<threshold) discard;
 `;
 
-export function apparition(root: T.Object3D, shared = false) {
+export function apparition(root: T.Object3D, shared = false, rim = false) {
   const amount = new T.Uniform(1);
   const materials = new Map<T.Material, T.Material>();
   const sprites: T.Sprite[] = [];
@@ -33,10 +33,22 @@ export function apparition(root: T.Object3D, shared = false) {
         mat.uniforms = { ...base.uniforms };
       const previous = base.onBeforeCompile.bind(base);
       const key = base.customProgramCacheKey();
-      mat.customProgramCacheKey = () => key + '-apparition';
+      mat.customProgramCacheKey = () => key + (rim ? '-patrol' : '-apparition');
       mat.onBeforeCompile = (shader, renderer) => {
         previous(shader, renderer);
         shader.uniforms.reveal = amount;
+        // A narrow grazing reflection separates a moving silhouette from
+        // a lightless hollow. Use the existing discard and depth, including
+        // its instantaneous disappearance behind a solid obstacle.
+        if (rim && mat instanceof T.MeshStandardMaterial) {
+          shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+            float patrolRim=pow(1.-min(1.,abs(dot(normalize(vViewPosition),normal))),2.55);
+            float skyTint=smoothstep(-.56,.89,normal.y);
+            outgoingLight+=mix(vec3(.108,.066,.042),vec3(.156,.225,.217),skyTint)
+              *patrolRim*(.33+.63*reveal);
+            #include <opaque_fragment>
+          `);
+        }
         shader.fragmentShader =
           'uniform float reveal;\n' +
           shader.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, (m) => m + dissolve);

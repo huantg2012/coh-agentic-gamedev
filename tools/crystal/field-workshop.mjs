@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
+import { archiveFile } from '../creature-art/budget.mjs';
 export async function checkWorkshop({ study, folder, world, seed, count, steps, humans, site }) {
   const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
   const root = process.env.DEV_URL ?? 'http://127.0.0.1:3177';
@@ -54,8 +55,12 @@ export async function checkWorkshop({ study, folder, world, seed, count, steps, 
           file,
         );
       }
-      if (file === 'final.glb')
-        assert(bytes.equals(await readFile('public/' + folder + '/' + casts[row.model] + '.glb')), file);
+      if (file === 'final.glb') {
+        // The archived Blender export is the input to the LOD pass.
+        const path = folder + '/' + casts[row.model] + '.glb';
+        const game = await get('/' + archiveFile(path));
+        assert(Buffer.from(await game.arrayBuffer()).equals(await readFile('public/' + path)), path);
+      }
     }
   }
   assert.equal(subjects.size, count);
@@ -131,7 +136,7 @@ export async function checkWorkshop({ study, folder, world, seed, count, steps, 
             steps.some(
               (step) =>
                 !list.includes(step.dataset.stage) ||
-                !['待评审', '共用设定', '共用模型', '通过', '需修改', '暂过'].includes(step.dataset.status),
+                !['待评审', '共用设定', '共用画稿', '共用模型', '通过', '需修改', '暂过'].includes(step.dataset.status),
             )
           )
             faults.push([id, progress]);

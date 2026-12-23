@@ -7,7 +7,7 @@ const tide =
   /*glsl*/ `
 varying vec3 shoal;
 varying vec2 sail;
-uniform float flood;
+uniform float flood,waterLevel;
 float pinch(float x,float width) {
   float w=max(width,.54*fwidth(x));
   return (1.-smoothstep(w*.52,w*1.48,abs(x)))*width/w;
@@ -37,7 +37,8 @@ float grit=sand(p*1.9)+sand(p*4.5);
 float furrow=sand(q*vec2(6.,12.)+m*6.)+.38*sand(q*vec2(9.,43.)+m*8.);
 float base=m+furrow*.094+.018*grit;
 float low=m+grit*.007+furrow*.018;
-float pool=1.-smoothstep(.422,.455,low);
+float tideLevel=.375+.196*waterLevel;
+float pool=1.-smoothstep(tideLevel-.017,tideLevel+.017,low);
 float isBed=1.-smoothstep(.81,2.52,abs(shoal.y));
 pool*=isBed;
 float brow=smoothstep(.522,.56,base)*(1.-smoothstep(.601,.633,base));
@@ -50,8 +51,9 @@ mulberry=mix(mulberry,vec3(.062,.033,.037),smoothstep(.53,.76,dull));
 vec3 slate=mix(vec3(.039,.059,.068),vec3(.169,.212,.232),.32+.45*furrow+.39*grit);
 vec3 tint=mix(mulberry,slate,clamp(.86*brow+.62*smoothstep(.67,.81,base),0.,1.));
 tint=mix(tint,vec3(.379,.295,.223),.67*strata*(.61+grit*.5));
-tint=mix(tint,vec3(.016,.031,.038),pool*.82);
-tint+=.017*(1.-pool)*pinch(low-.459,.007);
+tint=mix(tint,mix(vec3(.025,.048,.041),vec3(.006,.012,.033),waterLevel),pool*.89);
+tint=mix(tint,tint*vec3(1.21,1.19,1.11),1.-waterLevel);
+tint+=.017*(1.-pool)*pinch(low-tideLevel-.018,.007);
 tint*=mix(.46,.995,noise2(q*1.61));
 tint*=.86+(.76*furrow+.64*grit)*(1.-pool)+.12*base;
 tint+=glint(p)*vec3(.015,.027,.025)*(.3+.7*isBed);
@@ -131,7 +133,7 @@ float fade=1.-smoothstep(.32,2.6,span);
 normal=normalize(normal-fade*slopes/max(abs(det),.00001)*.55);`;
 
 export type Finish = 'bed' | 'bank' | 'ivory' | 'timber' | 'pearl';
-export function nacre(kind: Finish, time: T.Uniform<number>) {
+export function nacre(kind: Finish, time: T.Uniform<number>, waterLevel=.32) {
   const water = kind === 'bed' || kind === 'bank';
   const m = new T.MeshStandardMaterial({
     vertexColors: !water,
@@ -143,6 +145,7 @@ export function nacre(kind: Finish, time: T.Uniform<number>) {
   m.customProgramCacheKey = () => m.name;
   m.onBeforeCompile = (s) => {
     s.uniforms.flood = time;
+    s.uniforms.waterLevel=new T.Uniform(waterLevel);
     s.vertexShader =
       'varying vec3 shoal;\nvarying vec2 sail;\n' +
       s.vertexShader.replace(

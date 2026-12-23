@@ -1,0 +1,23 @@
+{
+  "model": "fauna/Loom/low",
+  "stage": "review",
+  "title": "织晶蛛 · 低污染 · 两档细节对照",
+  "note": "头胸甲和腹部连在一起，细腿抢过了头部的重心。分出前胸的叠甲与暗腹，强调一排小眼、下弯的颚钩和足节亮棱。远景留下颚钩和膝节的小间隙，减少甲壳沟槽。面数按陈列室的单体统计。旧版 19,780 面，近景 15,963 面，远景 4,572 面。",
+  "basedOn": "fauna-crystal-remnants-rig-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 15,963 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 4,572 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 19,780 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.250Z"
+}

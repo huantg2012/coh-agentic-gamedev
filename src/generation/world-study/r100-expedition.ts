@@ -1,5 +1,7 @@
 import { planAutomaticSupply, type AutomaticSupplyPlan, type AutomaticSupplyAdmittedSeats } from './automatic-supply';
 import { automaticSupplyTravelEligible, type R100AutomaticSupplyPolicy } from './automatic-supply-policy';
+import { fieldPatrols } from './field-patrols';
+import { assignPatrolSpecies } from './crystal-fauna';
 import { findR100PatrolWindows } from './r100-patrol-windows';
 import { hasLineOfSight } from '@/utils/grid-raycast';
 /** Complete v3 route/content deployment on the approved native geometry. */
@@ -25,6 +27,7 @@ export interface R100ExpeditionDefinition {
   readonly public_preparation: string;
   readonly public_reward: string;
   readonly enemy_count: number;
+  readonly hunt?: import('./field-pressure').Hunt;
   readonly kindling_safe_count: number;
   readonly kindling_contested_count: number;
   readonly kindling_deep_count: number;
@@ -132,7 +135,8 @@ function prepareExpeditionOrigin(world: MasterWorld) {
   return { grid, start, seats, field, clearWindow };
 }
 export function deployR100Expedition(world: MasterWorld, definition: R100ExpeditionDefinition, searchSitePolicy?: R100SearchSitePolicy,
-  frozenSupplyPolicy?: R100AutomaticSupplyPolicy, retry?: ExpeditionRetry): {
+  frozenSupplyPolicy?: R100AutomaticSupplyPolicy, retry?: ExpeditionRetry,
+  perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>): {
   readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>>;
   readonly searchSites?: readonly R100SearchSitePlacement[];
 } {
@@ -263,8 +267,12 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
     }
   }
   }
-  const threats = chosen.filter(item => item.tier !== 'safe').sort((a, b) => b.seat.distance - a.seat.distance);
   const enemies: EnemySpawnData[] = [];
+  if (definition.hunt) {
+    const patrols = fieldPatrols(world, grid, candidates, chosen, field.parent, cellOf(grid, base.extractionPoint.position), definition.hunt.patrol, perimeter);
+    enemies.push(...assignPatrolSpecies(patrols, base.seed));
+  } else {
+  const threats = chosen.filter(item => item.tier !== 'safe').sort((a, b) => b.seat.distance - a.seat.distance);
   const safeNodes = chosen.filter(item => item.tier === 'safe');
   const spawns = candidates.filter(seat => seat.distance >= (spatial?.contested_min_extra_travel_px ?? maxDistance * .38) && seat.pollutionDistance >= 14
       && (!spatial || seat.approachDistance <= spatial.max_search_approach_px)
@@ -299,6 +307,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
       patrol: { mode: waypoints.length > 1 ? 'pingpong' : 'static', waypoints },
       form: hearing ? world.enemyDeployment?.rewriter ?? REWRITER_FORM : world.enemyDeployment?.infiltrator ?? INFILTRATOR_FORM });
   }
+  }
   // A deep label must correspond to real distance AND existing hostile coverage.
   for (const item of chosen.filter(item => item.tier === 'deep')) {
     const hostile = enemies.some(enemy => enemy.patrol.waypoints.some(point =>
@@ -307,7 +316,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
     if (!hostile && item.seat.pollutionDistance > 100) throw new Error('Deep prize has no actual hostile approach');
   }
   const searchable = [...kindlingNodes, ...contaminantNodes].filter(node => node.tier !== 'safe');
-  const patrolWindows = findR100PatrolWindows(world, enemies, searchable,
+  const patrolWindows = findR100PatrolWindows(definition.hunt ? { ...world, sight: grid } : world, enemies, searchable,
     spatial ? point => Number.isFinite(field.distance[cellOf(grid, point)]) : undefined);
   if (patrolWindows.length !== searchable.length) throw new Error(`No complete search window: ${searchable.filter(node => !patrolWindows.some(window => window.id === node.id)).map(node => node.id).join(',')}`);
   let automaticSupplyReceipt: Readonly<Record<string, unknown>> | undefined;

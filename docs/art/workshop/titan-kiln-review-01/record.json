@@ -1,0 +1,24 @@
+{
+  "model": "titan/kiln",
+  "stage": "review",
+  "title": "吞窑巨像 · 成品与实机对照",
+  "note": "成品与倒灰窑场重污染关卡使用同一份模型。正交投影由成品导出，用来复核建模前的三视设计稿。工程内附两张设计图、网格、材质、骨架与两段动作。",
+  "basedOn": "titan-kiln-surface-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "吞窑巨像 · 游戏模型 · 可播放动作"
+    },
+    {
+      "file": "elevations.webp",
+      "name": "吞窑巨像 · 模型正交投影 · 成品复核"
+    },
+    {
+      "file": "entry.jpg",
+      "name": "吞窑巨像 · 倒灰窑场 · 实机入场"
+    }
+  ],
+  "reviews": [],
+  "project": "kiln.blend",
+  "date": "2026-12-23T07:00:36.207Z"
+}

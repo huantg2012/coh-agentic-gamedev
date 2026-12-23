@@ -181,6 +181,7 @@ const STROKE_EPSILON_MS = 1e-8;
 interface EnemyCombatState {
   readonly id: string;
   readonly view: EnemyView;
+  readonly attackProfile?: ContaminationBodyProfile;
   health: number;
   alive: boolean;
   attackPhase: EnemyAttackPhase;
@@ -207,9 +208,17 @@ const RECOVERY_MAX_WINDUP_MS = Math.max(LEGACY_BODY_PROFILE.windupMs, ...Object.
 const RECOVERY_MAX_COOLDOWN_MS = Math.max(LEGACY_BODY_PROFILE.cooldownMs, ...Object.values(BODY_PROFILE_DATA).map(profile => profile.cooldownMs));
 
 /** A single lookup feeds attack eligibility, execution, animation and ground warning. */
+function attackProfileFor(view: EnemyView): ContaminationBodyProfile {
+  const form = view?.getForm?.();
+  const base = (form && BODY_PROFILE_DATA[form.substrate]) ?? LEGACY_BODY_PROFILE;
+  const rules = view?.getPatrolRules?.();
+  if (!rules) return base;
+  return { ...base, windupMs: Math.round(base.windupMs * rules.windupPercent / 100),
+    cooldownMs: Math.round(base.cooldownMs * rules.cooldownPercent / 100) };
+}
+
 function bodyProfileFor(state: EnemyCombatState): ContaminationBodyProfile {
-  const form = state.view?.getForm?.();
-  return (form && BODY_PROFILE_DATA[form.substrate]) ?? LEGACY_BODY_PROFILE;
+  return state.attackProfile ?? attackProfileFor(state.view);
 }
 
 /** One pooled white flash. Death effects outlive the enemy entity, hence the pool. */
@@ -620,7 +629,8 @@ export class CombatSystem implements CombatSystemAPI {
       || JSON.stringify(value.externalTargetIds) !== JSON.stringify(this.runtimeRecovery.externalTargetIds)) return false;
     return value.enemies.every(state => {
       const view = this.ai.getEnemyById(state.id);
-      const profile = (view?.getForm() && BODY_PROFILE_DATA[view.getForm().substrate]) ?? LEGACY_BODY_PROFILE;
+      if (!view || state.health > (view.getPatrolRules?.()?.health ?? GAME_CONSTANTS.COMBAT.ENEMY_MAX_HEALTH)) return false;
+      const profile = attackProfileFor(view);
       return !!view && runtimeEnemyForm(view.getForm(), view.getRole())
         && state.attackTimerMs < profile.windupMs && state.cooldownRemainingMs <= profile.cooldownMs;
     });
@@ -1264,7 +1274,7 @@ export class CombatSystem implements CombatSystemAPI {
   private applyEnemyHit(enemyId: string): void {
     const combat = GAME_CONSTANTS.COMBAT;
 
-    const amount = this.afterGuard(combat.ENEMY_DAMAGE_BASE);
+    const amount = this.afterGuard(this.enemies.get(enemyId)?.view.getPatrolRules?.()?.damage ?? combat.ENEMY_DAMAGE_BASE);
     this.health = Math.max(0, this.health - amount);
     this.invulnRemainingMs = combat.PLAYER_IFRAME_MS;
     this.flashRemainingMs = combat.PLAYER_HIT_FLASH_MS;
@@ -1348,7 +1358,8 @@ export class CombatSystem implements CombatSystemAPI {
       this.enemies.set(id, {
         id,
         view,
-        health: GAME_CONSTANTS.COMBAT.ENEMY_MAX_HEALTH,
+        attackProfile: attackProfileFor(view),
+        health: view.getPatrolRules?.()?.health ?? GAME_CONSTANTS.COMBAT.ENEMY_MAX_HEALTH,
         alive: true,
         attackPhase: 'idle',
         attackTimerMs: 0,

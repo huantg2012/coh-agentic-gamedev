@@ -102,6 +102,14 @@ export const fieldStyles = `
   font:600 15px/24px var(--ui-title);letter-spacing:1px;color:#d1d7d1;text-shadow:var(--shadow);z-index:28}
 .encounter-node+.encounter-node {margin-left:.5em}
 .encounter-mark {color:var(--sea)}
+.titan-call:not([hidden]) {position:absolute;top:22px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:18px;white-space:nowrap;
+  font:500 13px/22px var(--ui-font);letter-spacing:.8px;color:#ffe8d0;text-shadow:var(--shadow);padding:9px 40px;
+  background:linear-gradient(90deg,transparent,#160d0bd1 18% 82%,transparent)}
+.titan-call strong {font:600 17px/22px var(--ui-title);letter-spacing:3px;color:#ffb69b}
+.titan-call i {position:absolute;bottom:1px;height:2px;left:13%;width:74%;background:linear-gradient(90deg,transparent,#ff885e 15%,#fff4d6 50%,#ff885e 85%,transparent)}
+.titan-call[data-risk=intro] i {display:none}
+.titan-call[data-risk=safe] strong,.titan-call[data-risk=intro] strong {color:#b6e7dd}
+.titan-call[data-risk=safe] i {filter:hue-rotate(145deg)}
 .field-help:not(:empty) {position:absolute;top:30px;left:50%;translate:-50% 0;color:#c6cfcc;text-shadow:var(--shadow);white-space:nowrap;
   letter-spacing:.7px;font:500 12px/20px var(--ui-font);padding:5px 36px;background:linear-gradient(90deg,transparent,#060c105c 14% 86%,transparent);animation:press-arrive .4s both}
 [data-crystal-affliction] {position:absolute;top:105px;left:30px;color:#d99d8c;text-shadow:var(--shadow);font:500 12px/19px var(--ui-font);
@@ -112,5 +120,5 @@ export const fieldStyles = `
 #dom-ui-root:has(#toast-inline-queue .toast-inline) .field-help,
 #dom-ui-root:has(#loot-search-prompt:not([hidden])) #rift-encounter-log {visibility:hidden}
 #dom-ui-root:has(.game-panel,.inventory-wrap) :is(#rift-hud,#rift-minimap,#rift-hud-assimilation,#rift-detection-rim,#rift-encounter-log,
-   .field-help,.field-reticle,[data-crystal-affliction],#loot-search-prompt,#loot-search-channel,#rift-extract-prompt,#loot-search-kindling) {display:none}
+   .titan-call,.field-help,.field-reticle,[data-crystal-affliction],#loot-search-prompt,#loot-search-channel,#rift-extract-prompt,#loot-search-kindling) {display:none}
 `;

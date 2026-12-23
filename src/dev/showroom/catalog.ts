@@ -1,3 +1,4 @@
+import { prepareLevels } from '@/systems/crystal/creature-lod';
 import { outfitModels } from '@/systems/outfit/catalog';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -89,6 +90,7 @@ async function read(path: string, version: number): Promise<Asset> {
   const ext = path.split('.').pop()?.toLowerCase();
   if (ext === 'glb' || ext === 'gltf') {
     const gltf = await new GLTFLoader().loadAsync(url);
+    await prepareLevels(gltf);
     return { root: gltf.scene, clips: gltf.animations };
   }
   if (ext === 'fbx') {

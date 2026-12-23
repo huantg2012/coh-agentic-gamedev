@@ -42,7 +42,7 @@ const clouds =
   grain +
   /* glsl */ `
   varying vec3 ray;
-  uniform float seconds, fringe;
+  uniform float seconds, fringe,lift;
   float band(vec2 pos) {
     mat2 twist=mat2(1.86,1.01,-1.01,1.86);
     float value=0., k=.51;
@@ -93,16 +93,24 @@ const clouds =
     sky=mix(sky,horizon,veil*.86);
     sky*=1.-.6*fringe;
     sky=mix(vec3(.19,.119,.094),sky,smoothstep(-.17,.016,d.y));
+    float rim=smoothstep(.0,.61,u)*(1.-smoothstep(.44,.83,u));
+    float convection=band(uv*vec2(2.2,3.6)+vec2(-.018,.052)*seconds+seam*1.5);
+    vec3 winter=sky*vec3(.63,.86,1.12);
+    vec3 dusk=sky*vec3(1.11,.52,.23)+vec3(.15,.027,.005)*(1.-mask);
+    vec3 fire=sky*vec3(.38,.077,.047)+vec3(.035,.003,.008);
+    fire+=vec3(1.09,.124,.009)*(.3+1.3*rim)*smoothstep(.32,.68,convection)*(.3+1.7*seamLight+.53*bloom);
+    fire+=vec3(.71,.047,.008)*pow(max(0.,1.-abs(d.y-.137)),8.)*(.51+detail);
+    sky=mix(mix(winter,dusk,min(lift*2.,1.)),fire,max(0.,lift*2.-1.));
     gl_FragColor=vec4(sky,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
 
-export function stormDeck() {
+export function stormDeck(lift = 0) {
   const dome = new T.Mesh(
     new T.SphereGeometry(840, 40, 24),
     new T.ShaderMaterial({
-      uniforms: { seconds: new T.Uniform(0), fringe: new T.Uniform(0) },
+      uniforms: { seconds: new T.Uniform(0), fringe: new T.Uniform(0), lift: new T.Uniform(lift) },
       depthWrite: false,
       side: T.BackSide,
       vertexShader: `varying vec3 ray;
@@ -179,29 +187,29 @@ export const dustResolve =
   }`;
 
 /** World-wrapped ash. Near flakes crawl sideways, coarse particles skip. */
-export function looseAsh(seed: number) {
+export function looseAsh(seed: number,lift=0) {
   const rand = randomStream(seed ^ 0x161c6);
-  const seeds = new Float32Array(3 * 1850);
+  const seeds = new Float32Array(3 * (1030+lift*2360));
   for (let i = 0; i < seeds.length; i++) seeds[i] = rand();
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(seeds, 3));
   const wind = new T.Uniform(0),
     pressure = new T.Uniform(0);
   const mat = new T.ShaderMaterial({
-    uniforms: { wind, pressure },
-    vertexShader: `uniform float wind,pressure; varying vec4 flake;
+    uniforms: { wind, pressure, lift: new T.Uniform(lift) },
+    vertexShader: `uniform float wind,pressure,lift; varying vec4 flake;
       void main(){
         float k=position.z;
         vec3 span=vec3(327.,103.,327.);
-        vec3 off=position*span-cameraPosition+vec3(4.41,1.6,14.21)*(wind*(.43+position.y));
+        vec3 off=position*span-cameraPosition+vec3(4.41,1.6+lift*26.,14.21-lift*8.)*(wind*(.43+position.y));
         vec3 p=mod(off+span*.5,span)-span*.5;
         p.y+=sin(wind*2.3+position.x*70.)*1.16;
         vec4 mv=viewMatrix*vec4(p+cameraPosition,1.);
         gl_Position=projectionMatrix*mv;
         gl_PointSize=clamp((28.+k*45.)/max(.1,-mv.z),.87,4.2);
-        float glow=step(.925,fract(position.y*41.7));
+        float glow=step(.976-lift*.43,fract(position.y*41.7));
         float alpha=smoothstep(5.,22.,length(p))*(1.-smoothstep(72.,156.,length(p)));
-        flake=vec4(mix(vec3(.796,.655,.537),vec3(1.98,.54,.125),glow),alpha*(.18+.25*k+.21*glow+.25*pressure));
+        flake=vec4(mix(vec3(.796,.655,.537),vec3(2.73,.41,.062),glow),alpha*(.18+.25*k+.21*glow+.25*pressure));
       }`,
     fragmentShader: `varying vec4 flake;
       void main(){

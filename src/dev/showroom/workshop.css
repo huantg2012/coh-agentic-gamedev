@@ -302,6 +302,13 @@
   font-weight: 500;
   color: #c3cece;
 }
+#based-on,
+#source-project {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
 #assets {
   display: grid;
   gap: 6px;

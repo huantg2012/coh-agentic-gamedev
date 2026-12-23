@@ -128,7 +128,7 @@ export function createAIRuntimeConfiguration(spawns: readonly EnemySpawnData[], 
   const enemies = spawns.map(spawn => {
     const position = { x: (spawn.spawn.col + .5) * walk.tileSize, y: (spawn.spawn.row + .5) * walk.tileSize };
     if (!walk.isWalkable(spawn.spawn.col, spawn.spawn.row)) pathfinder.findNearestWalkable(position.x, position.y, position);
-    return { id: spawn.id, config: createEnemyTypeConfig(spawn.type, spawn.form),
+    return { id: spawn.id, config: createEnemyTypeConfig(spawn.type, spawn.form, spawn.patrolRules),
       ...createPatrolConfiguration(spawn, position, walk.tileSize, pathfinder, () => {}) };
   });
   return { rosterSignature: runtimeRosterSignature(spawns, walk, enemies), enemies };
@@ -337,10 +337,11 @@ export class AISystem implements AISystemAPI {
     this.pathfinder = new GridPathfinder(walk, this.movementOccluders, GAME_CONSTANTS.AI.BODY_SIZE);
     this.context = this.createContext();
 
-    if (import.meta.env?.DEV && spawns.length > GAME_CONSTANTS.AI.MAX_ACTIVE_ENEMIES) {
+    const rosterLimit = spawns[0]?.patrolRules?.patrols ?? GAME_CONSTANTS.AI.MAX_ACTIVE_ENEMIES;
+    if (import.meta.env?.DEV && spawns.length > rosterLimit) {
       console.warn(
         `[AISystem] ${spawns.length} spawns exceeds MAX_ACTIVE_ENEMIES ` +
-          `(${GAME_CONSTANTS.AI.MAX_ACTIVE_ENEMIES}); the map data is probably wrong`
+          `(${rosterLimit}); the map data is probably wrong`
       );
     }
 
@@ -1286,7 +1287,7 @@ export class AISystem implements AISystemAPI {
       );
     }
 
-    const enemy = createEnemy(this.scene, spawn, createEnemyTypeConfig(spawn.type, spawn.form), this.scratch, {
+    const enemy = createEnemy(this.scene, spawn, createEnemyTypeConfig(spawn.type, spawn.form, spawn.patrolRules), this.scratch, {
       depth: ENEMY_DEPTH, bodyOnly: this.bodyOnly,
     });
 
@@ -1401,6 +1402,26 @@ export class AISystem implements AISystemAPI {
     ai.alertEmitCooldownMs = GAME_CONSTANTS.AI.ALERT_EMIT_COOLDOWN_MS;
     // A handful of these per encounter, never per frame; consumers may retain the payload.
     eventBus.emit(GameEvent.ENEMY_ALERT, { enemyId: enemy.id, alertLevel: level });
+    // The witness calls from its own position. Listeners receive an ordinary
+    // investigation stimulus, never the player's position or a forced chase.
+    const call = enemy.spawnData.patrolRules?.callPx;
+    if (call && level === 'chase' && !enemy.isTargetingLure() &&
+        enemy.getForm().substrate === 'human_remnant' && enemy.getRole() === 'infiltrator') {
+      let responded = false;
+      for (const ally of this.enemies) {
+        const other = ally.ai;
+        if (ally === enemy || other.pendingDamage || other.pendingNoiseLevel || other.investigatingLure ||
+          (other.state !== AIState.PATROL && other.state !== AIState.RETURN)) continue;
+        if (!hasLineOfSight(this.occluders, ai.position, other.position, call)) continue;
+        other.pendingNoiseLevel = 'alert';
+        other.pendingNoiseIsLure = false;
+        other.pendingNoisePos.x = ai.position.x;
+        other.pendingNoisePos.y = ai.position.y;
+        this.forceNextTick(ally);
+        responded = true;
+      }
+      if (responded) this.emitCue(enemy, 'ai.cue.rally');
+    }
   }
 
   private emitLost(enemy: Enemy): void {

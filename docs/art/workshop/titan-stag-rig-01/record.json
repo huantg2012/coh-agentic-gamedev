@@ -1,0 +1,15 @@
+{
+  "model": "titan/stag",
+  "stage": "rig",
+  "title": "缄声冠鹿 · 骨骼与变形",
+  "note": "颈部、面甲和两段角冠分别绑定。前腿有独立的上臂、腕部和分趾蹄，尾脊和垂根能跟随躯干摆动。",
+  "basedOn": "titan-stag-body-01",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "缄声冠鹿 · 蒙皮素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T07:00:36.138Z"
+}

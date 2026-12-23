@@ -90,7 +90,7 @@ export default function faunaInlay({ add, assets }: Registry) {
         crystal: { hosts, range: () => 500 },
         visibilityAt: () => 1,
       } as unknown as Context;
-      const colony = new Colonies(scene, contextStub, { [id]: row }, grade);
+      const colony = new Colonies(scene, contextStub, { [id]: row }, grade, false);
       const frame = createPresentationFrame();
       frame.player.position.y = 140;
       const tick = (t: number) => {

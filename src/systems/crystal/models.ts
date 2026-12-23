@@ -1,4 +1,6 @@
+import { prepareLevels } from './creature-lod';
 import type * as T from 'three';
+import type { TitanRules } from '@/generation/world-study/field-pressure';
 import { currentView } from '@/generation/world-study/first-person';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
@@ -7,6 +9,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 export type ForestModel = { root: T.Object3D; clips: T.AnimationClip[] };
 export type ModelBank = ReadonlyMap<string, ForestModel>;
 export const modelFiles = ['remnants', 'arms', 'lantern', 'bearer', 'choir'] as const;
+
+export const titanFile = (kind: TitanRules['kind']) => 'titans/' + kind + '.glb';
 
 type FileId = (typeof modelFiles)[number];
 const basinFiles = { bearer: 'diver', choir: 'cantor', remnants: 'beasts' } as const;
@@ -51,18 +55,27 @@ export function part(parent: T.Object3D, name: string) {
   return node;
 }
 
-export async function loadRemnants(signal?: AbortSignal, world = 'crystal-fibre', onProgress?: (fraction: number) => void): Promise<ModelBank> {
+export async function loadRemnants(
+  signal?: AbortSignal,
+  world = 'crystal-fibre',
+  onProgress?: (fraction: number) => void,
+  titan?: TitanRules['kind'],
+): Promise<ModelBank> {
   const loader = new GLTFLoader();
   const models = new Map<string, ForestModel>();
+  const paths = modelFiles.map((id) => fieldFile(id, world));
+  // Old expeditions and the two lighter grades carry no giant in their recipe.
+  if (titan) paths.push(titanFile(titan));
   await Promise.all(
-    modelFiles.map(async (id) => {
-      const path = fieldFile(id, world);
+    paths.map(async (path) => {
       const response = await fetch(import.meta.env.BASE_URL + path, { signal });
       if (!response.ok) throw new Error('未能读取裂隙模型 ' + path);
-      const { scene, animations } = await loader.parseAsync(await response.arrayBuffer(), '');
+      const gltf = await loader.parseAsync(await response.arrayBuffer(), '');
+      await prepareLevels(gltf);
+      const { scene, animations } = gltf;
       signal?.throwIfAborted();
       models.set(path, { root: scene, clips: animations });
-      onProgress?.(models.size / modelFiles.length);
+      onProgress?.(models.size / paths.length);
     }),
   );
   const animals = source(models, 'remnants').root;

@@ -91,7 +91,8 @@ export async function prepareR100Presentation(recipe:WorldProductionRecipeV3,
  const key=preparationKey(recipe),native=options.world.native;
  if(!native||native.packageHash!==recipe.package.dependencyHash||native.definition.id!==recipe.nativeDefinition.id)
   throw new Error('Native preparation requires its admitted generated world');
- if (recipe.crystalView) return prepareCrystal(native, options.world.layout, options.signal, options.crystalModels);
+ if (recipe.crystalView) return prepareCrystal(native, options.world.layout, options.signal, options.crystalModels,
+  recipe.contentDefinition.hunt?.titan?.kind);
  const surfaceKey=r100SurfaceIdentity(native),ticket=Symbol(surfaceKey);
  preparations.set(surfaceKey,ticket);discardSurface(surfaceKey);
  let renderer:MasterSurfaceRenderer|undefined;

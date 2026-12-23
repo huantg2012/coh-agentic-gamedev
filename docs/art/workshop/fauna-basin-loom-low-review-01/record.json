@@ -1,0 +1,23 @@
+{
+  "model": "soundings/Loom/low",
+  "stage": "review",
+  "title": "寄舟蟹 · 低污染 · 两档细节对照",
+  "note": "船壳太短，正面看钳口像两块圆甲。向背后延长船板，露出箍带和吃水线。前钳覆甲错开，咬合处补出齿列。远景留下弯船板和张开的钳口，侧面的细钉与小贝壳会合并。面数按陈列室的单体统计。旧版 67,930 面，近景 27,922 面，远景 10,310 面。",
+  "basedOn": "fauna-basin-beasts-rig-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 27,922 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 10,310 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 67,930 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.326Z"
+}

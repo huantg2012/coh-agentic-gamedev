@@ -7,244 +7,251 @@ import { shale } from './shale';
 const pi = Math.PI;
 const bend = (x: number) => Math.sin(x * pi);
 
-// Wax collects in fused bubbles. The scales are individual burnt films.
-// Keep tips within the 8.8-unit limit used by the host's edge placement.
+// Molten wax wells up through the edge of the charred scales. Each scale
+// opens like a curled sheet, exposing the amber dome underneath.
 function wax(s: Shell) {
-  const rand = randomStream(6714);
-  for (let i = 0; i < 5 + s.stage * 2; i++) {
-    const a = i * 2.4,
-      r = i === 0 ? 0 : 2 + rand() * 2.32;
-    const h = i === 0 ? 10 + s.stage : 2.1 + rand() * 5.7;
-    const w = i === 0 ? 3.83 : 1.14 + rand() * 1.21;
-    s.patch(13, 8, (u, v) => {
-      const theta = u * TAU;
-      const d =
-        w * Math.pow(bend(v), 0.61) * (0.94 + 0.096 * cos(theta * 5 + 0.92 * v) + 0.05 * sin(theta * 3));
-      const web = Math.pow(0.5 + 0.5 * sin(theta * 4.1 + v * 3.34), 7);
+  const k = s.stage;
+  const beads = 4 + k * 2;
+  for (let i = 0; i < beads; i++) {
+    const main = !i,
+      a = i * 2.39;
+    const r = main ? 0 : 2.86 + 0.94 * cos(9 * i);
+    const h = main ? 7.08 + k : 3.61 + 1.43 * sin(9 * i) + 0.59 * k;
+    const radius = main ? 3.43 : 1.64 + 0.39 * sin(i * 3.4);
+    s.patch(main ? 14 : 7, main ? 9 : 5, (u, v) => {
+      const theta = u * TAU,
+        q = Math.PI * (v - 0.5);
+      const d = radius * cos(q) * (1 + 0.057 * sin(theta * 3 + 2 * v)) * (1.21 - v * 0.17);
       return [
-        r * sin(a) + d * sin(theta) + 0.64 * v,
-        0.36 + v * h,
-        r * cos(a) + d * cos(theta),
-        0.56 + 0.4 * v,
-        0.13 * web,
-        0.33 + (0.49 * web + 0.21 * v) * bend(v),
+        r * cos(a) + d * cos(theta) + 1.48 * v,
+        main ? 5.54 + 0.41 * k + sin(q) * 3.6 : 1.84 + h * (1 + sin(q)) * 0.51,
+        r * sin(a) + d * sin(theta),
+        0.76 + 0.2 * v,
+        0.02,
+        0.48 + 0.16 * v,
       ];
     });
   }
-  for (let i = 0; i < 12; i++) {
-    const a = i * 2.399,
-      r = 2.36 + rand() * 2.13,
-      h = 1.86 + rand() * 3.66;
-    s.patch(6, 4, (u, v) => {
-      const t = a + (u - 0.5) * (1.5 - 0.93 * v * v);
-      const w = r + v * 2.94 + 0.42 * sin(7.8 * u);
-      const y = h * v * (1.21 - 0.47 * v) + 0.52 * sin(4.4 * u + v * 1.22);
-      return [w * sin(t), y, w * cos(t), 0.11, 0.048 + 0.092 * v, v > 0.92 ? 0.12 : 0.015];
+  for (let j = 0; j < 10 + k * 2; j++) {
+    const a = j * 2.396,
+      top = j < 4 ? 8.1 + 0.46 * k : 4.9 + 1.94 * cos(j * 7.4);
+    const span = j < 4 ? 1.48 : 1.79;
+    s.patch(6, 5, (u, v) => {
+      const turn = a + span * (u - 0.5) * (1 - v * 0.36) + 0.22 * v;
+      const r =
+        2.34 +
+        4.35 * (1 - v) ** 1.36 +
+        0.51 * sin(9 * u + 3 * j) +
+        0.77 * sin(v * 3.14) +
+        0.52 * sin(7 * v + a * 3) +
+        0.49 * v * sin(19 * v + a);
+      const split = v ** 5 * (0.54 * sin(37 * u + j) + 1.1 * cos(5 * u + j));
+      const y = top * (v - 0.14 * v * v) + 0.56 * sin(6 * u + v * 3) + split + 0.59 * sin(a * 4 + v * 4);
+      return [r * cos(turn), y, r * sin(turn), 0.03, 0.061 * v, 0.034 * v];
     });
   }
 }
 
+// A trumpet has only one lip and one concave cap. The microscopic pores
+// come from the material in cap coordinates, never a mesh per pore.
 function sieve(s: Shell) {
-  const rand = randomStream(7124);
-  for (let j = 0; j < 4 + s.stage; j++) {
-    const theta = j * 2.39;
-    const r = j === 0 ? 0 : 3.3 + rand() * 0.91;
-    const w = j === 0 ? 3.32 : 1.11 + rand() * 0.99;
-    const h = j === 0 ? 12 + s.stage : 3.8 + rand() * 6.83;
-    const x = r * cos(theta),
-      z = r * sin(theta);
-    s.patch(21, 9, (u, v) => {
-      const a = TAU * u;
-      const rib = 0.5 + 0.5 * sin(a * 11);
-      const d = w * (0.271 + 0.65 * v ** 5 + 0.31 * (1 - v) ** 3 + 0.053 * rib);
+  const k = s.stage;
+  for (let j = 0; j < 3 + k; j++) {
+    const main = !j,
+      angle = j * 2.395;
+    const h = main ? 11.7 + k * 0.88 : 4.23 + 1.96 * sin(2.23 * j) + k * 0.5;
+    const w = main ? 3.98 : 1.37 + 0.35 * sin(2 * j);
+    const cx = main ? 0 : cos(angle) * 4,
+      cz = main ? 0 : sin(angle) * 4;
+    const tilt = main ? -0.18 : 0.27 * sin(j * 5);
+    function profile(u: number, v: number, cap: boolean): [number, number, number, number, number, number] {
+      const a = u * TAU,
+        stem = cap ? 1 : v;
+      const pleat = cos(9 * a + 0.23 * stem) + 0.52 * sin(5 * a);
+      const bell = 0.324 + 0.309 * (1 - stem) ** 4 + 0.64 * stem ** 5;
+      const radius = w * (bell + 0.061 * pleat) * (cap ? 1 - 0.99 * v : 1);
+      const x = radius * cos(a),
+        z = radius * sin(a);
+      const y = h * stem + x * tilt + 0.096 * w * sin(5 * a + 0.77) * stem ** 3 - (cap ? 0.27 * v * w : 0);
+      const rim = cap ? 1 - v : smooth(0.83, 0.99, v);
       return [
-        x * v + d * cos(a),
-        0.11 + h * v + 0.31 * sin(a * 3) * v,
-        z * v + d * sin(a),
-        0.24 + 0.56 * lab(v),
-        0.084 + 0.57 * v,
-        0.27 * rib * v,
+        x + cx + cos(angle) * stem * stem * 1.43,
+        y,
+        z + cz + sin(angle) * stem,
+        0.31 + 0.24 * stem,
+        0.27 + 0.55 * rim,
+        cap ? -1 : 0.03,
       ];
-    });
-    function lab(v: number) {
-      return Math.max(0, v - 0.45);
     }
-    // The dark underside at each aperture and its raised annulus are real
-    // geometry. Silhouettes and small cast shadows survive the side view.
-    for (let k = 0; k < 8; k++) {
-      const a = (k * TAU) / 7;
-      const d = k === 0 ? 0 : w * 0.585;
-      const hole = k === 0 ? w * 0.326 : w * 0.244;
-      s.patch(9, 5, (u, v) => {
-        const b = u * TAU;
-        const radius = hole * (0.86 + 0.29 * cos(v * 3.94));
-        const y = h + 0.12 + hole * 0.39 * sin(pi * v * 1.47) - 0.39 * v ** 3;
-        return [
-          x + d * sin(a) + radius * cos(b),
-          y,
-          z + d * cos(a) + radius * sin(b),
-          0.37 * (1 - v),
-          0.95 * (1 - v ** 0.71),
-          0.31 * bend(v),
-        ];
-      });
-    }
-    s.patch(14, 2, (u, v) => [
-      x + w * v * cos(TAU * u),
-      h - 0.14 + 0.14 * v,
-      z + w * v * sin(TAU * u),
-      0.026,
-      0.03,
-      0.021,
-    ]);
+    s.patch(main ? 20 : 10, 6, (u, v) => profile(u, v, false));
+    s.patch(main ? 20 : 10, 3, (u, v) => profile(u, v, true));
   }
 }
+const smooth = (a: number, b: number, x: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
 
+// The belly is concave and the white fracture runs along the *outer*
+// curve. The tips turn through almost a right angle, clear of the live tile.
 function razors(s: Shell) {
-  const rand = randomStream(568);
-  for (let j = 0; j < 6 + 3 * s.stage; j++) {
-    const w = (j % 3 === 0 ? 2.4 : 1.4) + rand() * 0.78,
-      z = rand() * 6.41 - 3.3;
-    const x = rand() * 4 - 2;
-    const h = (j === 0 ? 14 : 3.63 + rand() * 8.33) + s.stage;
-    const phase = rand() * TAU;
-    s.patch(9, 8, (u, v) => {
-      const d = u * 2 - 1,
-        point = 1 - v ** 3.4;
-      const ridge = 1 - Math.abs(d);
-      const rim = u === 1 || v > 0.97 || u === 0;
+  for (let j = 0; j < 5 + 2 * s.stage; j++) {
+    const f = j === 0 ? 1 : 0.39 + 0.36 * (0.5 + 0.5 * cos(j * 2.71));
+    const h = 13.56 * f;
+    const side = j % 2 ? 1 : -1;
+    const x = j ? side * (1.35 + 0.44 * j) : -0.42;
+    const z = j ? cos(j * 1.7) * 3.62 : 0;
+    s.patch(6, j ? 8 : 12, (u, v) => {
+      const q = 1.71 * v,
+        blade = (u - 0.5) * 2;
+      const width = (1.7 + 1.14 * bend(v)) * (1 - v ** 2.26) * f;
+      const notch = (0.099 * sin(v * 72 + j) + 0.21 * cos(v * 23 + 3 * j)) * blade * blade;
+      const sweep = 5.54 * (1 - cos(q)) - 2.56 * sin(v * pi);
+      const rim = 1 - smooth(0, 0.23, 1 - Math.abs(blade));
       return [
-        x + 4.82 * v ** 1.61 + 0.58 * sin(2 * v + phase) + 0.22 * ridge,
-        v * h + (1 - v) * 0.27 + v * point * (d * 2.41 + sin(u * 12.6 + phase) * 0.43),
-        z + w * d * point + 0.42 * sin(phase + v * 4),
-        0.54 + v * 0.39,
-        rim ? 0.94 : 0.11 * ridge,
-        rim ? 0.55 : 0.021 + v * 0.32 + ridge * 0.09,
+        x + f * (sweep - 1.24) + blade * width * (0.81 - 0.42 * v) + notch,
+        h * sin(q) * 0.96 + blade * width * sin(q) * 0.69,
+        z + width * (0.71 * blade + 0.44 * bend(u)) + 0.75 * v * sin(j),
+        0.75 - 0.43 * rim,
+        0.06 + 0.94 * rim,
+        0.13 * rim + 0.053 * v,
       ];
     });
   }
 }
 
+// Several counter-wound filaments wrap the same moving centreline. Debris
+// is a sparse set of dark angular grains, not a second opaque cone.
 function eddy(s: Shell) {
-  const rand = randomStream(831);
-  for (let j = 0; j < 71 + s.stage * 23; j++) {
-    const a = rand() * TAU,
-      y = 3 + rand() * 39,
-      r = 0.12 + y * 0.011 + rand() * 0.28;
-    const start: Point = [sin(a) * r, y, cos(a) * r],
-      size = 0.016 + rand() ** 1.27 * 0.06;
-    s.patch(
-      3,
-      2,
-      (u, v) => {
-        const d = (v - 0.5) * (u + 0.24);
-        return [
-          start[0] + size * (2 * u - 1),
-          y + size * 23 * d,
-          start[2] + size * (d + 0.52 * bend(u)),
-          0.63,
-          v * 0.76,
-          0.13 * u,
-        ];
-      },
-      start,
-    );
+  const rand = randomStream(512);
+  for (let j = 0; j < 5 + s.stage * 2; j++) {
+    const offset = j * 2.4,
+      reach = 0.77 + 0.17 * cos(j * 8);
+    s.patch(5, 30, (u, v) => {
+      const a = offset + v * 7.84 + 0.79 * sin(v * 6);
+      const r = (0.07 + 0.56 * v ** 1.37 + 0.044 * sin(a * 2.62)) * (reach + 0.39 * u);
+      return [
+        0.14 * sin(v * 5.31) + cos(a) * r,
+        1.19 + 37 * v + 6.78 * u * sin(2.8 * v),
+        0.1 * cos(v * 4) + r * sin(a),
+        0.82,
+        u,
+        0.29 + 0.33 * sin(pi * v),
+      ];
+    });
   }
-  // A torn corkscrew, denser at the foot.
-  for (let j = 0; j < 6 + s.stage; j++) {
-    const phase = rand() * TAU,
-      y0 = rand() * 21;
-    s.patch(4, 21, (u, v) => {
-      const a = phase + v * 6.81,
-        y = y0 + v * 21,
-        r = 0.131 + 0.013 * y + 0.029 * u;
-      return [sin(a) * r, y + (u - 0.5) * 2.81 * bend(v), cos(a) * r, 0.41, 0.24, 0.34 * bend(v)];
+  for (let i = 0; i < 20 + 12 * s.stage; i++) {
+    const a = rand() * TAU,
+      t = rand(),
+      r = 0.15 + 0.45 * t + 0.28 * rand();
+    const x = r * cos(a),
+      y = t * 39,
+      z = r * sin(a),
+      w = 0.019 + 0.048 * rand() ** 3;
+    s.patch(4, 2, (u, v) => {
+      const d = w * (0.08 + 0.92 * bend(v));
+      return [x + d * cos(TAU * u), y + v * w * 31, z + d * sin(TAU * u), 0, 0.07, -1];
     });
   }
 }
 
 function moths(s: Shell) {
-  const rand = randomStream(11460);
-  for (let i = 0; i < 27 + 10 * s.stage; i++) {
-    const theta = rand() * TAU,
-      r = rand() * 0.83;
-    const center: Point = [r * cos(theta), 4 + rand() * 35, r * sin(theta)];
-    const yaw = rand() * TAU;
-    const w = i % 6 === 0 ? 0.166 : 0.047 + rand() * 0.061;
+  const rand = randomStream(1948);
+  for (let i = 0; i < 14 + 8 * s.stage; i++) {
+    const leader = i < 3;
+    const a = i * 2.4 + rand() * 0.37;
+    const r = leader ? 0.28 + 0.23 * i : 0.11 + 0.66 * rand();
+    const q: Point = [r * cos(a), leader ? 25 - i * 5.64 : 4 + rand() * 23, r * sin(a)];
+    const w = leader ? 0.419 - i * 0.075 : 0.048 + 0.084 * rand() ** 1.68;
+    const face = leader ? a * 0.48 - 0.57 : a + rand() - 0.5;
+    if (s.distant && !leader && i % 3) continue;
     function at(x: number, y: number, z: number): Point {
       return [
-        center[0] + (x * cos(yaw) + z * sin(yaw)) * w,
-        center[1] + y * w * 17,
-        center[2] + (z * cos(yaw) - x * sin(yaw)) * w,
+        q[0] + w * (x * cos(face) - z * sin(face)),
+        q[1] + w * y * 19,
+        q[2] + w * (x * sin(face) + z * cos(face)),
       ];
     }
-    for (const side of [-1, 1])
-      for (const k of [0, 1]) {
+    for (const side of [-1, 1]) {
+      for (let wing = 0; wing < (leader ? 2 : 1); wing++) {
         s.patch(
-          6,
-          5,
+          leader ? 5 : s.distant ? 2 : 3,
+          leader ? 4 : s.distant ? 1 : 2,
           (u, v) => {
-            const x = side * (0.081 + v * (k ? 0.74 : 1.13) * (1 - 0.41 * u ** 2));
-            const z = 0.57 - u * 0.75 * (0.11 + 0.93 * v) + v * 0.26 - (k ? 0.63 : 0);
-            const dot = Math.hypot(u - 0.41, v - 0.73);
-            const y = (0.27 - 0.11 * k) * v + 0.065 * cos(3.14 * u);
-            return [
-              ...at(x, y, z),
-              0.71 + 0.29 * v,
-              v > 0.93 ? 0.21 : 0.066,
-              dot < 0.186 ? 0.081 : 0.094 + 0.36 * v ** 3 + 0.16 * bend(u),
-            ];
+            const notch = v ** 4 * (0.13 * sin(18 * u + i) + 0.06 * cos(32 * u + i));
+            const length = (wing ? 0.68 : 1) * (0.64 + 0.32 * bend(u) + 0.18 * u - notch);
+            const x = side * (0.041 + length * v);
+            const y = (u - 0.41) * (0.25 + 0.46 * v) + 0.33 * v * v - 0.28 * wing;
+            const z = 0.19 - 0.31 * wing - 0.57 * (1 - u) + 0.22 * v;
+            const edge = v > 0.91 || u < 0.04 || u > 0.94;
+            return [...at(x, y, z), 0.71, edge ? 0.59 : 0.09, edge ? 0.81 : 0.17];
           },
-          center,
+          q,
         );
       }
+    }
     s.patch(
-      6,
-      4,
-      (u, v) => [
-        ...at(0.11 * sin(TAU * u) * bend(v), 0.12 * cos(TAU * u) * bend(v), v * 1.56 - 0.83),
-        0.32,
-        0.05,
-        0.31 * bend(v),
-      ],
-      center,
+      leader ? 6 : 3,
+      leader ? 5 : 2,
+      (u, v) => {
+        const d = (leader ? 0.128 : 0.178) * bend(v) ** 0.64;
+        return [...at(d * cos(u * TAU), v - 0.46, d * sin(u * TAU)), 0.23, 0.07, -1];
+      },
+      q,
     );
-    for (const side of [-1, 1])
-      s.patch(
-        1,
-        3,
-        (u, v) => [...at(side * (v * 0.39 + u * 0.038), v * 0.39, 0.53 + 0.52 * v), 0.41, 0.39, 0.29],
-        center,
-      );
+    if (leader)
+      for (const side of [-1, 1])
+        s.patch(
+          1,
+          4,
+          (u, v) => [...at(side * (v * v * 0.38 + 0.024 * u), 0.38 + 0.41 * v, v * 0.23), 0.47, 0.51, 0.17],
+          q,
+        );
   }
 }
 
 function smoke(s: Shell) {
-  const rand = randomStream(80351);
-  for (let j = 0; j < 12 + s.stage * 5; j++) {
-    const a = j * 2.399,
-      d = 0.27 + rand() * 0.42,
-      y = 2 + rand() * 39;
-    const size = 0.08 + rand() * 0.076;
-    const start: Point = [d * cos(a), y, d * sin(a)];
+  const rand = randomStream(915);
+  // Chipped blue-black glazing catches the light through the moving soot.
+  // Give the largest fragments a bevel, not every distant chip.
+  for (let i = 0; i < 7 + s.stage * 3; i++) {
+    const a = i * 2.39;
+    const r = 0.19 + 0.47 * rand();
+    const centre: Point = [cos(a) * r, 6 + rand() * 31, sin(a) * r];
+    const width = i < 3 ? 0.249 - 0.041 * i : 0.067 + 0.087 * rand();
+    if (s.distant && i >= 4 && i % 2) continue;
     s.patch(
-      13,
-      4,
+      i < 3 ? 4 : 3,
+      i < 3 ? 10 : 6,
       (u, v) => {
-        const b = a + u * 3.23,
-          r = (0.58 + 0.41 * v) * size;
-        const rim = v === 1 || u === 0 || u === 1;
+        const angle = a + 2.71 * v;
+        const side = 2 * u - 1,
+          outer = sin(v * pi) ** 0.67;
+        const arch = width * (0.88 + 0.27 * side * outer + 0.057 * sin(v * 18 + a));
+        const rim = Math.abs(side) > 0.96;
         return [
-          start[0] + r * cos(b),
-          y + r * 18 * sin(b),
-          start[2] + 0.072 * bend(u) * v,
-          0.22 + v * 0.67,
-          rim ? 0.79 : 0.25,
-          rim ? 0.4 : 0.14,
+          centre[0] + arch * cos(angle),
+          centre[1] + arch * 23 * sin(angle),
+          centre[2] + (0.42 * bend(u) + 0.63 * cos(angle) + 0.15 * v) * width,
+          0.39,
+          rim ? 0.86 : 0.25,
+          rim ? 0.29 : 0.055,
         ];
       },
-      start,
+      centre,
     );
+  }
+  for (let j = 0; j < 6 + s.stage; j++) {
+    if (s.distant && j % 2) continue;
+    s.patch(3, 16, (u, v) => {
+      const angle = 2.4 * j + v * 6.82;
+      const w = 0.056 + 0.212 * u + 0.047 * sin(j + v * 11);
+      return [
+        0.39 * sin(v * 6.2) + w * cos(angle),
+        2 + 41 * v,
+        0.29 * cos(v * 6.2) + w * sin(angle),
+        0.25,
+        u,
+        -1,
+      ];
+    });
   }
 }
 

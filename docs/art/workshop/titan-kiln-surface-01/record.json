@@ -1,0 +1,15 @@
+{
+  "model": "titan/kiln",
+  "stage": "surface",
+  "title": "吞窑巨像 · 窑砖、熏铁与铸铜",
+  "note": "窑砖按错缝铺砌，接近烟口和炉底处有积炭。检查铜眉、炉门包边、肩轮与钳指的亮边。",
+  "basedOn": "titan-kiln-animation-01",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "吞窑巨像 · 材质细节 · 模型局部"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T07:00:36.191Z"
+}

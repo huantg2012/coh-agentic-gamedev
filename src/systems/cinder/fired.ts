@@ -77,6 +77,11 @@ const sediment = /* glsl */ `
   ground*=clamp(.96+.54*clinker+1.05*coarse+.63*fine+.44*dust+.49*sampleGrit+
     resolved*fleck*.96+sand+fineCrust*.74,.13,2.21);
   ground+=vec3(.084,.074,.061)*smoothstep(.41,.59,fine+.49*coarse+.41*sand);
+  vec4 slag=grit(vec2(flow*.051,bank.y*.046)+.22*vec2(run,dune));
+  float hot=smoothstep(.42,.64,run+.45*pit+.27*dune+.34*kilnLift-.27);
+  float line=(1.-smoothstep(.0,.035+.033*kilnLift,slag.w))*(.54+.57*run);
+  float fissure=kilnLift*hot*(.055*scour+.068*iron+line*(.25+.65*kilnLift))*(1.-wall);
+  ground=mix(ground,ground*vec3(.42,.47,.57),kilnLift*hot);
   diffuseColor.rgb*=ground*vec3(.73,.814,.94);
   float heightCue=.18*pit+.139*clinker+.057*coarse+.021*fine+.038*sampleGrit+
     .064*dust+.076*wall*lamina+.022*fineCrust+.033*sand;
@@ -148,7 +153,7 @@ const slope = /* glsl */ `
 `;
 
 export type Finish = 'sediment' | 'brick' | 'porcelain' | 'iron' | 'kiln' | 'chips';
-export function fired(kind: Finish, distant = false) {
+export function fired(kind: Finish, distant = false, lift=0) {
   const mat = new T.MeshStandardMaterial({
     vertexColors: kind !== 'sediment' && kind !== 'chips',
     side: T.DoubleSide,
@@ -156,8 +161,9 @@ export function fired(kind: Finish, distant = false) {
     metalness: kind === 'iron' ? 0.47 : 0.03,
   });
   mat.name = 'Cinder/' + kind;
-  mat.customProgramCacheKey = () => kind + ':' + Number(distant);
+  mat.customProgramCacheKey = () => kind + ':' + Number(distant) + ':' + lift;
   mat.onBeforeCompile = (s) => {
+    s.uniforms.kilnLift=new T.Uniform(lift);
     if (kind === 'porcelain') s.defines!.CRAQUELURE = 1;
     s.vertexShader =
       'varying vec3 kilnP;\nvarying vec2 kilnUV;\n' +
@@ -173,7 +179,7 @@ export function fired(kind: Finish, distant = false) {
       #include <project_vertex>`,
       );
     s.fragmentShader =
-      wear +
+      'uniform float kilnLift;\n' + wear +
       s.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -184,6 +190,10 @@ export function fired(kind: Finish, distant = false) {
           '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-glaze*.48,.32,.97);',
         )
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + slope);
+    if(kind==='sediment') s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      totalEmissiveRadiance+=vec3(.93,.083,.014)*fissure*(.44+.66*curl+.36*pit);
+    `);
     if (distant)
       s.fragmentShader = s.fragmentShader.replace(
         '#include <fog_fragment>',

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { Clay, TAU, cos, paint, polar, seat, sin, type Point } from './craft';
+import { inversion } from './inversion';
 import { fired } from './fired';
 import { randomStream } from '../crystal/forest';
 
@@ -419,6 +420,7 @@ export function buildWorks(
   margin: (x: number, z: number) => number,
   seed: number,
   time: T.Uniform<number>,
+  lift=0,
 ) {
   const intact = kilnModel(0),
     cut = kilnModel(1),
@@ -429,6 +431,7 @@ export function buildWorks(
     metal = fired('iron', true),
     ceramic = fired('kiln', true);
   const flame = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false });
+  const hanging=inversion(scene,start,lift,bucket,metal,intact,clay,ceramic,flame);
   const banners = windCloth(time);
   const rand = randomStream(seed ^ 0x291ab);
   const seats: { x: number; z: number; r: number; broken: boolean }[] = [];
@@ -562,9 +565,9 @@ export function buildWorks(
       register('headstock', x, 0, z, scale, z === a ? 0 : Math.PI);
     }
     for (let line = 0; line < 2; line++) {
-      const sag = height * (line ? 0.23 : 0.33);
+      const sag = height * (line ? 0.23 : 0.33)*(1-2*lift);
       function at(u: number): Point {
-        return [x + (line ? 5.8 : -5.8), height - sag * 4 * u * (1 - u), a + (b - a) * u];
+        return [x + (line ? 5.8 : -5.8), height - sag * 4 * u * (1 - u) + (lift===.5?28*sin(3*Math.PI*u):0), a + (b - a) * u];
       }
       for (let i = 0; i < 50; i++)
         suspension.rod(at(i / 50), at((i + 1) / 50), line ? 0.29 : 0.44, 0x2b2222, 4, undefined, false);
@@ -595,8 +598,9 @@ export function buildWorks(
     vane(x, 0, z, scale);
   }
   function animate(t: number) {
+    hanging(t);
     for (const { mesh, phase } of buckets) {
-      mesh.rotation.z = sin(t * 1.04 + phase) * 0.07 + 0.071;
+      mesh.rotation.z = sin(t * 1.04 + phase) * (0.07+.26*lift) + (lift===1?Math.PI:lift?sin(phase)*.9:.071);
       mesh.rotation.x = sin(t * 0.89 + phase) * 0.044;
       mesh.updateMatrix();
     }

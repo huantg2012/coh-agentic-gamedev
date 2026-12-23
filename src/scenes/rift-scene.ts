@@ -8,6 +8,7 @@ import { RIFT_PLAYER_PRESENTATIONS } from '@/generated/rift-player-presentations
 import { nativeRiftPlayerForRestore, NATIVE_BODY_GEOMETRY_VERSION } from '@/systems/native-rift-body-recovery';
 import { nativeBodyCollision, type NativeBodyCollision, type NativeBodyMotion } from '@/generation/world-study/native-body-collision';
 import { crystalPresentation } from '@/systems/crystal/admission';
+import { TitanHunt } from '@/systems/titan-hunt';
 import { CrystalExposure } from '@/systems/crystal/exposure';
 import { CrystalControls } from '@/systems/crystal/controls';
 import { crystalFloors } from '@/systems/rift-host-manifest';
@@ -167,6 +168,7 @@ export interface RiftDevRuntimeContext {
   /** Additional inputs for the first-person renderer. */
   readonly crystal?: {
     controls: CrystalControls;
+    titan?: TitanHunt;
     hosts: ContaminationHostSystem;
     range(): number;
     pressure(): number;
@@ -286,6 +288,7 @@ export class RiftScene extends Phaser.Scene {
   private hasWorldMaterialActors = false;
   /** Production rendering owns only its surfaces; native Hosts remain scene-owned. */
   private crystal: CrystalControls | null = null;
+  private titan?: TitanHunt;
   private nativeWorldPresentation: ReturnType<typeof createR100WorldPresentation> | null = null;
   private worldSurface: WorldPlaySurface | null = null;
   private hostFloorGrid: TileGrid | null = null;
@@ -593,6 +596,12 @@ export class RiftScene extends Phaser.Scene {
     if (stagedNative) yield;
     this.ai.create(this, layout.enemySpawns, sightGrid, grid, { bodyOnly: !!this.crystal, requireExactlyOneRewriter: floorHearingCount === 1,
       recovery: this.recovery ? { runSeed: seed, signature: this.recovery.identity.signature } : undefined });
+    const titanRules = nativeRecipe?.contentDefinition.hunt?.titan;
+    this.titan = this.crystal && titanRules ? new TitanHunt(titanRules, sightGrid, cue => {
+      audioManager.playSFX('sfx-titan-' + titanRules.kind + '-' + cue, {
+        priority: 'game', volume: cue === 'call' ? 0.84 : 0.86,
+      });
+    }) : undefined;
     this.ai.setVisibilityProvider(this.visibilityAt);
     this.ai.addWallCollider(layer);
     this.ai.addStaticPlayerCollider(this.player.getSprite());
@@ -905,7 +914,7 @@ export class RiftScene extends Phaser.Scene {
         }),
         getGroundVisualDepth: groundY => this.groundDepthSorter?.depthAt(groundY) ?? 29,
         revealProjectedTerrain: (image, visibility) => this.visibility.revealProjectedTerrain(image, visibility),
-        crystal: this.crystal ? { controls: this.crystal, hosts: this.hosts,
+        crystal: this.crystal ? { controls: this.crystal, hosts: this.hosts, titan: this.titan,
           range: () => this.visibility.getEffectiveRadius(0), pressure: () => this.chaos.getValue(),
           isRewriter: id => this.ai.getEnemyById(id)?.getRole() === 'rewriter' } : undefined,
         readPresentationFrame: () => {
@@ -1041,6 +1050,10 @@ export class RiftScene extends Phaser.Scene {
     if (!dashing) {
       this.combat.update(delta);
       this.hosts.update(delta, this.player.getPosition(), this.player.isMoving(), this.player.getFacingAngle());
+    }
+    if (this.titan && !this.runController.isRunEnded()) {
+      this.titan.advance(this.devElapsedMs, this.player.getPosition(), this.player.getFacingAngle(),
+        (source, damage) => this.combat.applyHazardHit(source, damage));
     }
     this.devRuntime?.update(this.devElapsedMs, this.runController.isRunEnded());
     this.toolSystem.syncHostVisuals();
@@ -1780,7 +1793,10 @@ export class RiftScene extends Phaser.Scene {
     const enemy = this.ai.getEnemyById(enemyId);
     if (!enemy) return;
     const playerPos = this.player.getPosition();
-    if (cue === 'ai.cue.alert') {
+    if (cue === 'ai.cue.pounce' || cue === 'ai.cue.rally') {
+      const key = cue === 'ai.cue.pounce' ? 'sfx-rift-enemy-pounce' : 'sfx-rift-enemy-rally';
+      audioManager.playSpatialSFX(key, enemy.getPosition(), playerPos);
+    } else if (cue === 'ai.cue.alert') {
       audioManager.playSpatialSFX('sfx-rift-enemy-alert', enemy.getPosition(), playerPos);
     }
     // chase / lost: looping slots are driven every frame by syncEnemyLoops
@@ -2513,6 +2529,7 @@ export class RiftScene extends Phaser.Scene {
       }
       (physics as Phaser.Physics.Arcade.World & { _elapsed: number })._elapsed = state.physics.elapsedMs;
       this.devElapsedMs = restored.elapsedMs;
+      this.titan?.restore((state.world as { titan?: unknown }).titan, restored.elapsedMs);
       if (!this.devRuntime || this.nativeWorldPresentation) this.hosts.restoreRuntimeState((state.world as { hosts: unknown }).hosts);
       const restoredPlayer = this.nativeBody ? nativeRiftPlayerForRestore(state, this.nativeBody) : state.player;
       if (!restoredPlayer) throw new Error('Saved native body does not match its movement state');
@@ -2616,7 +2633,7 @@ export class RiftScene extends Phaser.Scene {
       search: this.search.exportRuntimeState(), field: this.fieldInventory.exportRuntimeState(),
       trail: this.trail.exportRuntimeState(), minimap: this.minimap.exportRuntimeState(),
       world: this.nativeWorldPresentation
-        ? { version: 1, bodyGeometryVersion: NATIVE_BODY_GEOMETRY_VERSION, hosts: this.hosts.exportRuntimeState(), nativePresentation: this.devRuntime!.exportRuntimeState!() }
+        ? { version: 1, bodyGeometryVersion: NATIVE_BODY_GEOMETRY_VERSION, hosts: this.hosts.exportRuntimeState(), nativePresentation: this.devRuntime!.exportRuntimeState!(), ...(this.titan ? { titan: this.titan.exportState() } : {}) }
         : this.devRuntime ? this.devRuntime.exportRuntimeState!() : { version: 1, hosts: this.hosts.exportRuntimeState() }, defenseHudEffects: structuredClone(this.defenseHudEffects),
     };
     return { version: 1, runId: ledger.id, sequence, identity: recovery.identity, elapsedMs: this.devElapsedMs, state };
@@ -2696,7 +2713,7 @@ export class RiftScene extends Phaser.Scene {
     this.restoreVisionLamp();
     this.worldSurface?.destroy();
     this.worldSurface = null;
-    this.crystal?.destroy(); this.crystal = null;
+    this.crystal?.destroy(); this.crystal = null; this.titan = undefined;
     this.devRuntime?.destroy(); this.devRuntime = null; this.devEnemyVisuals.length = 0;
     this.assimilationPresentation?.destroy(); this.assimilationPresentation = null;
     this.lastLightPlayerPresentation?.destroy(); this.lastLightPlayerPresentation = null;
@@ -2917,6 +2934,16 @@ export class RiftScene extends Phaser.Scene {
       if (enemy instanceof Enemy) {
         Object.assign(target.velocity, enemy.getActualVelocity()); Object.assign(target.activity, enemy.getActivityVisualState());
       } else { target.velocity.x = 0; target.velocity.y = 0; }
+      const pounce = enemy instanceof Enemy && enemy.ai.pounce, rules = enemy.getPatrolRules?.();
+      target.pounce = 0;
+      if (pounce && rules?.pounceSpeed) {
+        const t = pounce.landedMs === undefined
+          ? pounce.elapsedMs - rules.pounceWindupMs
+          : rules.pounceMs + pounce.elapsedMs - pounce.landedMs;
+        if (t < 0) target.pounce = 1 + t / rules.pounceWindupMs;
+        else if (t < rules.pounceMs) target.pounce = 1 + t / rules.pounceMs;
+        else if (t < rules.pounceMs + rules.restMs) target.pounce = 2 + (t - rules.pounceMs) / rules.restMs;
+      }
       target.facing = enemy.getFacingAngle(); target.hp = this.combat.getEnemyHealth(target.id) ?? 0;
       target.visibility = this.visibilityAt(target.position); target.state = enemy.getState();
       target.restraint ??= { pressure: false, snared: false };

@@ -19,7 +19,7 @@ import type {NativeAutoRuntimeInput} from './native-auto-types';
 const ceil16=(value:number)=>Math.ceil(value/16)*16;
 /** A bounded alternative varies the projection seed, never the captured policy
  * or source model. Rebind its prepared geometry to that same seed. */
-export function nativeAutoInputForGeometrySeed(input:NativeAutoRuntimeInput,native:MasterDefinition,geometrySeed:number,search?:{index:number;count:number}):NativeAutoRuntimeInput {
+export function nativeAutoInputForGeometrySeed(input:NativeAutoRuntimeInput,native:MasterDefinition,geometrySeed:number,search?:{index:number;count:number;refitLand?:boolean}):NativeAutoRuntimeInput {
   if(!search && geometrySeed===input.geometrySeed)return input;
   // A grain ridge changes its whole footprint with the seed. Reusing the
   // first scale on a wider roll can exhaust every retry at the area gate.
@@ -36,8 +36,13 @@ export function nativeAutoInputForGeometrySeed(input:NativeAutoRuntimeInput,nati
       p.targetWalkAreaPx2 * p.maxSourceAreaPercent * share / 100, p.objectClearancePx);
     const assembly = {...input.nativeSpatial.assemblies[0]!, sourceScale: fit.scale,
       maxSpanPx: ceil16(Math.max(fit.width, fit.height) + 16)};
-    return {...input, geometrySeed, policy,
-      nativeSpatial: {...input.nativeSpatial, assemblies: [assembly]},
+    // A smaller footprint can leave too much open ground on a frame
+    // intended for the first projection. Reprice the next proposal once
+    // this happens, without relaxing any acceptance or search limits.
+    const frame = search.refitLand ? estimateLand(native, geometrySeed, policy, fit, input.nativeSpatial) : null;
+    const world = frame ? {...input.nativeSpatial.world, frameWidthPx:frame.frameWidthPx, frameHeightPx:frame.frameHeightPx} : input.nativeSpatial.world;
+    return {...input, geometrySeed, policy, intent:frame?.intent ?? input.intent,
+      nativeSpatial: {...input.nativeSpatial, world, assemblies: [assembly]},
       preparedSource: {algorithm: input.preparedSource.algorithm, instances: fit.instances}};
   }
   return {...input,geometrySeed,preparedSource:{algorithm:input.preparedSource.algorithm,
@@ -50,17 +55,15 @@ export function nativeAutoSourceFingerprint(native:MasterDefinition):string {
   return(hash>>>0).toString(16).padStart(8,'0');
 }
 
-export function createNativeAutoRuntimeInput(native:MasterDefinition,grade:PollutionGrade,seed:number):NativeAutoRuntimeInput {
-  if(native.grade!==grade||!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw new Error('Invalid automatic geometry source grade or seed');
-  const policy=NATIVE_AUTO_CONSTRUCTION_POLICIES.find(row=>row.grade===grade);
-  if(!policy)throw new Error(`Missing shared automatic policy: ${grade}`);
-  const solids=native.instances.filter(instance=>instance.role==='solid');
-  if(!solids.length)throw new Error('Automatic construction needs complete solid source material');
-  const budgetedSource=nativeAutoBudgetSource(native,seed,policy.targetWalkAreaPx2*policy.maxSourceAreaPercent/100,policy.objectClearancePx);
+// The projected source, holes and shore all depend on the geometry seed.
+// During recovery use the captured spatial profiles, even if live data changed.
+function estimateLand(native:MasterDefinition, seed:number, policy:NativeAutoRuntimeInput['policy'],
+  budgetedSource:ReturnType<typeof nativeAutoBudgetSource>,
+  spatial:Pick<NativeAutoRuntimeInput['nativeSpatial'],'policy'|'holeProfiles'|'subordinateProfiles'>) {
   const source=budgetedSource.footprint,sourceWidth=budgetedSource.width,sourceHeight=budgetedSource.height;
   let coreWidth=Math.max(policy.coreWidthPx,ceil16(sourceWidth+policy.sourcePaddingPx*2));
   let coreHeight=Math.max(policy.coreHeightPx,ceil16(sourceHeight+policy.sourcePaddingPx*2));
-  const {solids:solidCount,holes:holeCount}=nativeAutoCounts(policy.targetWalkAreaPx2,NATIVE_SPATIAL_POLICY);
+  const {solids:solidCount,holes:holeCount}=nativeAutoCounts(policy.targetWalkAreaPx2,spatial.policy);
   const projectedBodyArea=(primitives:typeof source.solidPrimitives):number=>{
     const tree=nativePrimitiveTree(primitives);
     const left=Math.floor(Math.min(...primitives.map(p=>p.minX))-10),right=Math.ceil(Math.max(...primitives.map(p=>p.maxX))+10);
@@ -71,10 +74,10 @@ export function createNativeAutoRuntimeInput(native:MasterDefinition,grade:Pollu
   };
   let estimatedBlockedAreaPx2=projectedBodyArea(source.solidPrimitives);
   for(let index=0;index<holeCount;index++){
-    const hole=nativeAutoHole(index,seed,NATIVE_SPATIAL_HOLE_PROFILES);
+    const hole=nativeAutoHole(index,seed,spatial.holeProfiles);
     estimatedBlockedAreaPx2+=nativeRectUnionArea(hole.rects.map(([x,y,w,h])=>[x-10,y-10,w+20,h+20]));
   }
-  const subordinates=NATIVE_SPATIAL_SUBORDINATE_PROFILES.filter(profile=>profile.family===native.family);
+  const subordinates=spatial.subordinateProfiles.filter(profile=>profile.family===native.family);
   for(let index=0;index<solidCount-1;index++){
     const profile=subordinates[index%subordinates.length];
     if(!profile)throw new Error('Missing automatic material profile');
@@ -102,9 +105,27 @@ export function createNativeAutoRuntimeInput(native:MasterDefinition,grade:Pollu
   }
   const frameWidthPx=Math.max(1024,Math.ceil((coreWidth+2*(policy.armWidthPx-policy.armOverlapPx)+128)/32)*32);
   const frameHeightPx=Math.max(1024,Math.ceil((Math.max(coreHeight,policy.armHeightPx+2*policy.armOffsetPx)+128)/32)*32);
+  return {frameWidthPx,frameHeightPx,intent:{coreWidthPx:coreWidth,coreHeightPx:coreHeight,estimatedBlockedAreaPx2,estimatedBoundaryLossPx2,estimatedGrossAreaPx2}};
+}
+
+export function createNativeAutoRuntimeInput(native:MasterDefinition,grade:PollutionGrade,seed:number,
+  shape?: import('./field-pressure').PatrolRules):NativeAutoRuntimeInput {
+  if(native.grade!==grade||!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw new Error('Invalid automatic geometry source grade or seed');
+  const shared = NATIVE_AUTO_CONSTRUCTION_POLICIES.find(row => row.grade === grade);
+  const policy = shared && shape ? { ...shared, targetWalkAreaPx2: shape.area, maxSourceAreaPercent: shape.sourcePercent,
+    coreWidthPx: shape.coreWidth, coreHeightPx: shape.coreHeight, armWidthPx: shape.armWidth,
+    armHeightPx: shape.armHeight, armOverlapPx: shape.overlap, armOffsetPx: shape.offset } : shared;
+  if(!policy)throw new Error(`Missing shared automatic policy: ${grade}`);
+  const solids=native.instances.filter(instance=>instance.role==='solid');
+  if(!solids.length)throw new Error('Automatic construction needs complete solid source material');
+  const budgetedSource=nativeAutoBudgetSource(native,seed,policy.targetWalkAreaPx2*policy.maxSourceAreaPercent/100,policy.objectClearancePx);
+  const {width:sourceWidth,height:sourceHeight}=budgetedSource;
+  const {frameWidthPx,frameHeightPx,intent}=estimateLand(native,seed,policy,budgetedSource,{
+    policy:NATIVE_SPATIAL_POLICY,holeProfiles:NATIVE_SPATIAL_HOLE_PROFILES,subordinateProfiles:NATIVE_SPATIAL_SUBORDINATE_PROFILES,
+  });
   const bayProfiles=NATIVE_SPATIAL_BAY_PROFILES;
   const input:NativeAutoRuntimeInput={algorithm:'native-auto-construction-v1',version:1,worldId:native.profile,grade,geometrySeed:seed,
-    sourceFingerprint:nativeAutoSourceFingerprint(native),preparedSource:{algorithm:'native-source-clearance-v1',instances:budgetedSource.instances},policy,intent:{coreWidthPx:coreWidth,coreHeightPx:coreHeight,estimatedBlockedAreaPx2,estimatedBoundaryLossPx2,estimatedGrossAreaPx2},
+    sourceFingerprint:nativeAutoSourceFingerprint(native),preparedSource:{algorithm:'native-source-clearance-v1',instances:budgetedSource.instances},policy,intent,
     nativeSpatial:{
       policy:{...NATIVE_SPATIAL_POLICY,minWideRatio:policy.minWidePercent/100,maxGeometryEvaluations:1,maxFullCandidates:1},
       world:{worldId:native.profile,enabled:true,annotationStatus:'reviewed',targetWalkAreaPx2:policy.targetWalkAreaPx2,

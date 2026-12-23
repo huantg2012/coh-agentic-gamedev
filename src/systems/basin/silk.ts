@@ -6,7 +6,7 @@ import { wrack, rope } from './calcium';
 const silk =
   grain +
   /*glsl*/ `
-uniform float t;
+uniform float t,waterPressure;
 varying vec2 st;
 varying vec3 seaPoint;
 varying vec3 lens;
@@ -49,7 +49,7 @@ void main(){
   float hole=lobes.x-min(.43,.01+.39*tatter)*step(.52,lobes.z);
   float pin=fine.x-.29*smoothstep(.69,.99,fine.z);
   float d=min(hole+.054*(crumble-.43),pin*.63+.01*(paper-.55));
-  d+=.052*edge;
+  d+=.052*edge+.19*(.5-waterPressure);
   #ifdef SCRAPS
     d=min(d,.27-band+.17*(twist.y-.5));
   #endif
@@ -76,17 +76,20 @@ void main(){
     tissue*=.42;
     alpha+=.07;
   #endif
-  vec3 c=mix(tissue,vec3(.103,.189,.177),fog);
+  tissue=mix(tissue*vec3(.97,.96,1.12)+vec3(.13,.19,.16),tissue*vec3(.83,.33,.64)+vec3(.18,.003,.024)*knots,waterPressure);
+  tissue+=vec3(.79,.063,.072)*waterPressure*line;
+  vec3 c=mix(tissue,mix(vec3(.103,.189,.177),vec3(.061,.039,.079),waterPressure),fog);
+  alpha*=.62+.38*waterPressure;
   gl_FragColor=vec4(c*lens,clamp(alpha,0.,.99)*web*(1.-smoothstep(633.,1310.,distanceToEye)));
 }`;
 
-export function veil(time: T.Uniform<number>, torn = false) {
+export function veil(time: T.Uniform<number>, torn = false, pressure=.5) {
   const m = new T.ShaderMaterial({
     side: T.DoubleSide,
     transparent: true,
     depthWrite: false,
     vertexColors: true,
-    uniforms: { t: time },
+    uniforms: { t: time, waterPressure: {value:pressure} },
     defines: torn ? { SCRAPS: 1 } : {},
     vertexShader: `uniform float t;
       varying vec2 st;

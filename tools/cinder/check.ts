@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as T from 'three';
+import { archiveFile } from '../creature-art/budget.mjs';
 import { readModels } from '../crystal/read-models.mjs';
 import { modelFiles, source, fieldFile } from '@/systems/crystal/models';
 import { remnant, glowTexture } from '@/systems/crystal/actors';
@@ -37,12 +38,7 @@ for (const [id, path] of Object.entries(clay)) {
     assert(path.startsWith('crystal/'));
     continue;
   }
-  const role = path.slice('cinder/'.length, -4);
-  assert(
-    readFileSync('public/' + path).equals(
-      readFileSync('docs/art/workshop/kilns-' + role + '-binding-01/final.glb'),
-    ),
-  );
+  assert(readFileSync('public/' + path).equals(readFileSync(archiveFile(path))));
 }
 for (const actor of ['bearer', 'choir'] as const) {
   const { root, clips } = source(models, actor);

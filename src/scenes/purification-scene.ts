@@ -1033,7 +1033,7 @@ export class PurificationScene extends Phaser.Scene {
           loading.destination(recipe.profile.id, recipe.profile.label);
           report();
           if (recipe.crystalView) crystalModels = await loadCrystalModels(controller.signal, recipe.profile.id,
-            fraction => { models = fraction; report(); });
+            fraction => { models = fraction; report(); }, recipe.contentDefinition.hunt?.titan?.kind);
         },
       });
       if (controller.signal.aborted || this.shuttingDown || this.departureAbort !== controller) return;

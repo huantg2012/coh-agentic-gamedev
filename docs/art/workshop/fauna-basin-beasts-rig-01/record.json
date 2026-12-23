@@ -1,0 +1,22 @@
+{
+  "model": "soundings/Hound",
+  "alsoFor": [
+    "soundings/Hound/low",
+    "soundings/Hound/severe",
+    "soundings/Loom/low",
+    "soundings/Loom",
+    "soundings/Loom/severe"
+  ],
+  "stage": "rig",
+  "title": "鳍鬣獭、寄舟蟹 · 双档游戏网格",
+  "note": "鳍鬣獭。让破开的红鳍沿尾部逐级变矮，肩颈压入浅色叠鳞，湿毛和喉下颜色拉开。寄舟蟹。向背后延长船板，露出箍带和吃水线。前钳覆甲错开，咬合处补出齿列。同一文件包含近景和远景。三档污染共用主体。关节动作由游戏驱动。",
+  "basedOn": "fauna-basin-beasts-views-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "鳍鬣獭、寄舟蟹 · LOD 0 / 1"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.322Z"
+}

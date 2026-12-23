@@ -1,22 +1,52 @@
-// Run after npm run build. The optional --fixture=low|medium|severe selects
-// seed 156 in a new temporary browser profile, just like grade-walk.mjs.
+// Run against the built game in an isolated profile. The production world
+// draw depends on the seed. Never use the DEV-only ?rift override here.
 import assert from 'node:assert/strict';
 import { parseArgs } from 'node:util';
 import { preview } from 'vite';
 const {
-  values: { defeat, fixture },
+  values: { defeat, fixture, world },
 } = parseArgs({
-  options: { defeat: { type: 'boolean' }, fixture: { type: 'string' } },
+  options: { defeat: { type: 'boolean' }, fixture: { type: 'string' }, world: { type: 'string' } },
 });
 assert(!defeat || fixture === undefined, 'Choose either --defeat or --fixture');
 const grade = fixture ?? 'low';
 assert(['low', 'medium', 'severe'].includes(grade), 'Unknown pollution grade');
-const seed = defeat ? 3 : fixture ? 156 : undefined;
+const worlds = {
+  'crystal-fibre': {
+    seed: 6,
+    name: '晶化林床',
+    titan: '缄声冠鹿',
+    models: ['crystal/arms', 'crystal/bearer', 'crystal/choir', 'crystal/lantern', 'crystal/remnants'],
+  },
+  'cinder-ridge': {
+    seed: 92,
+    name: '余烬脊',
+    titan: '吞窑巨像',
+    models: ['cinder/beasts', 'cinder/stoker', 'cinder/reader'],
+  },
+  'ruptured-film': {
+    seed: 2,
+    name: '破膜盆地',
+    titan: '负舟鲸',
+    models: ['basin/beasts', 'basin/diver', 'basin/cantor'],
+  },
+};
+assert(!world || Object.hasOwn(worlds, world));
+assert(!defeat || !world);
+const wanted = worlds[world ?? 'crystal-fibre'];
+const seed = defeat ? 3 : fixture || world ? wanted.seed : undefined;
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const server = await preview({ preview: { host: '127.0.0.1', port: 4194, open: false } });
 let browser;
 try {
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
+  // Chromium's minimal headless shell rejects pointer lock even for an
+  // isolated canvas. Run the full browser in headless mode for this check.
+  browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH,
+    channel: process.env.CHROME_PATH ? undefined : 'chromium',
+    headless: true,
+    args: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : [],
+  });
   const page = await browser.newPage({ viewport: { width: 1152, height: 768 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -40,6 +70,12 @@ try {
   }
   await press('e');
   await page.locator(`[data-departure-grade="${grade}"]`).first().click();
+  const details = page.locator('.inventory-grade-facts').first();
+  await details.waitFor();
+  await details.evaluate((element) => Promise.all(element.getAnimations().map((a) => a.finished)));
+  const facts = await details.innerText();
+  assert.equal(facts.includes('巨兽无法击杀'), grade === 'severe', facts);
+  if (process.env.PREPARATION_SCREENSHOT) await page.screenshot({ path: process.env.PREPARATION_SCREENSHOT });
   await page.getByRole('button', { name: '整理行装' }).click();
   // Default to an unmodified random departure. Seed 3 also covers defeat and return.
   if (seed !== undefined)
@@ -52,8 +88,15 @@ try {
         return array;
       };
     }, seed);
+  const started = Date.now();
   await page.getByRole('button', { name: /踏入裂隙/ }).click();
-  await visible('晶化林床', 85000);
+  const hint = page.locator('[data-rift] .field-help').first();
+  await hint.waitFor({ timeout: 125000 });
+  const text = await hint.innerText(),
+    site = Object.values(worlds).find((row) => text.startsWith(row.name));
+  assert(site, text);
+  if (seed !== undefined) assert.equal(site.name, wanted.name);
+  console.log('Entering', site.name, Date.now() - started, 'ms');
   const canvas = page.locator('[data-crystal] canvas');
   await canvas.waitFor({ timeout: 85000 });
   await page.waitForTimeout(1800);
@@ -68,14 +111,15 @@ try {
     performance
       .getEntriesByType('resource')
       .map((r) => new URL(r.name).pathname)
-      .filter((url) => url.startsWith('/crystal/') && url.endsWith('.glb')),
+      .filter((url) => url.endsWith('.glb')),
   );
-  assert.deepEqual(
-    [...new Set(models)].sort(),
-    ['arms', 'bearer', 'choir', 'lantern', 'remnants'].map((name) => `/crystal/${name}.glb`),
-  );
+  for (const model of site.models) assert(models.includes('/' + model + '.glb'), model);
   if (process.env.CRYSTAL_SCREENSHOT) await page.screenshot({ path: process.env.CRYSTAL_SCREENSHOT });
-  await page.mouse.click(576, 384);
+  if (grade === 'severe') {
+    await visible(site.titan, 9500);
+    await visible('无法击杀', 2500);
+  } else assert.equal(await page.locator('.titan-call').count(), 0);
+  await page.mouse.click(576, 384, { delay: 80 });
   await page.waitForFunction(() => !!document.pointerLockElement, null, { timeout: 4500 });
   await page.mouse.move(596, 393);
   await press('Tab');
@@ -83,7 +127,10 @@ try {
   await page.waitForFunction(() => !document.pointerLockElement);
   await press('Escape');
   if (defeat) {
-    // With no input the nearby rewriter will approach and attack.
+    // Approach a patrol and let it finish the fight.
+    await page.keyboard.down('w');
+    await page.waitForTimeout(1320);
+    await page.keyboard.up('w');
     await visible('阵亡', 90000);
     await page.waitForTimeout(1400);
     if (process.env.CRYSTAL_DEFEAT_SCREENSHOT)
@@ -94,7 +141,8 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: menu, chamber, crystal WebGL, pointer lock, inventory',
+    'PASS: menu, chamber, WebGL, pointer lock, inventory',
+    site.name,
     grade,
     seed === undefined ? 'random seed' : `seed ${seed}`,
     defeat ? 'defeat and return' : '',

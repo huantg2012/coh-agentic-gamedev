@@ -4,8 +4,10 @@
 import { strict as assert } from 'node:assert';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { withRift } from './browser.mjs';
+import { planDetour } from '../field-pressure/flank.mjs';
 
 // --resume also reloads after a successful search, then walks out of the same run.
+const flank = process.argv.includes('--flank');
 const resume = process.argv.includes('--resume');
 const kilns = process.argv.includes('--kilns');
 const basin = process.argv.includes('--basin');
@@ -13,7 +15,7 @@ const world = basin ? 'ruptured-film' : kilns ? 'cinder-ridge' : 'crystal-fibre'
 const seed = kilns ? 92 : 156;
 const requested = process.argv
   .slice(2)
-  .filter((value) => value !== '--resume' && value !== '--kilns' && value !== '--basin');
+  .filter((value) => value !== '--flank' && value !== '--resume' && value !== '--kilns' && value !== '--basin');
 for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) {
   assert(['low', 'medium', 'severe'].includes(grade));
   const cross = async (page) => {
@@ -106,15 +108,26 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
             const scene = window.__game.scene.getScene('RiftScene');
             const p = scene.player.getPosition();
             return (
+              scene.runController.isRunEnded() || scene.frameCommit?.isBlocked() ||
               (prompt && scene.search.getPrompt() === prompt) ||
               Math.hypot(q.x - p.x, q.y - p.y) < 9 ||
               (q.x - from.x) * (q.x - p.x) + (q.y - from.y) * (q.y - p.y) < 0
             );
           },
           { q, prompt, from },
-          21000,
+          65000,
         ),
       );
+      const interruption = await page.evaluate(() => {
+        const scene = window.__game.scene.getScene('RiftScene');
+        if (!scene.runController.isRunEnded() && !scene.frameCommit?.isBlocked()) return null;
+        return { ms: scene.devElapsedMs, hp: scene.combat.getHealth(), position: scene.player.getPosition(),
+          blocked: scene.frameCommit?.isBlocked(), end: scene.runController.exportRuntimeState().lastEndReason };
+      });
+      if (interruption) {
+        await capture('interrupted');
+        throw Error('Walking interrupted ' + JSON.stringify(interruption));
+      }
       await wait(() => !window.__game.scene.getScene('RiftScene').player.isMoving());
       const at = await read();
       trace.push(at);
@@ -207,7 +220,7 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
     }
     // Leave a margin at every corner for inertia. Path queries use the same
     // continuous displacement sweeps as the player, including the hollow walls.
-    const route = await page.evaluate(() => {
+    const route = await page.evaluate(flank ? planDetour : () => {
       const s = window.__game.scene.getScene('RiftScene');
       const { cols, rows, tileSize: t, margin } = s.devRuntime.world.crystalSpace;
       const body = s.nativeBody,

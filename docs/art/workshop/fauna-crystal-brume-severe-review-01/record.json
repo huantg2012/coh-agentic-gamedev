@@ -1,0 +1,23 @@
+{
+  "model": "fauna/Brume/severe",
+  "stage": "review",
+  "title": "逆潮雾 · 重污染 · 两档细节对照",
+  "note": "雾容易糊住能穿过的通道，缺少逆流的方向。把翘起的薄流分到通路两边，沿波峰画出纤维状亮线，并让每一片随潮起伏。为对应实际通路，雾不会像原画那样连成整面。面数按陈列室的一处群落统计。旧版 7,972 面，近景 4,420 面，远景 2,260 面。",
+  "basedOn": "fauna-crystal-air-views-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 4,420 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 2,260 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 7,972 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.264Z"
+}

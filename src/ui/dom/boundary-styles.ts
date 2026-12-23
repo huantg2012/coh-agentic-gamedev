@@ -39,7 +39,7 @@ export const boundaryStyles = `
 #dom-ui-root :is(#inventory-settlement-retry,#save-retry-notice) .readout-note {
   text-align:center;font:600 16px/25px var(--ui-title);white-space:pre-line;letter-spacing:1px;color:#ddb7a9
 }
-#dom-ui-root:has(#inventory-settlement-retry) :is(#rift-hud,#rift-minimap,.field-help,.field-reticle) {display:none}
+#dom-ui-root:has(#inventory-settlement-retry) :is(#rift-hud,#rift-minimap,.titan-call,.field-help,.field-reticle) {display:none}
 #dom-ui-root:has(.game-panel) .chaos-threshold-overlay {display:none}
 @media(prefers-reduced-motion:reduce) {
  #dom-ui-root .toast-inline {animation:none!important}

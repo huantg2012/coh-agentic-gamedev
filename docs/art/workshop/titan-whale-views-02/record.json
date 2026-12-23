@@ -1,0 +1,15 @@
+{
+  "model": "titan/whale",
+  "stage": "views",
+  "title": "负舟鲸 · 三视设计稿",
+  "note": "绘制时只参考「负舟鲸 · 悬海下的渡船」。残舟的龙骨贴着鲸背，帆布顺风撕裂。胸鳍向下、向后弯曲。红白肋带绕过鲸身，鳃丝垂在腹下。背面能看到横向展开的鲸尾。",
+  "files": [
+    {
+      "file": "design.png",
+      "name": "负舟鲸 · 正面、侧面与背面"
+    }
+  ],
+  "date": "2026-12-23T06:37:58.311Z",
+  "reviews": [],
+  "basedOn": "titan-whale-concept-01"
+}

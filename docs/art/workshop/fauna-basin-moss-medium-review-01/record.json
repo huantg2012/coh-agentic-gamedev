@@ -1,0 +1,23 @@
+{
+  "model": "soundings/Moss",
+  "stage": "review",
+  "title": "针口葵 · 中污染 · 两档细节对照",
+  "note": "中心太亮，口腔和外层触须没有深浅差。把口腔向下收深，翻出深红唇缘，黄白色的细针错落地越过口缘。最细的针在远处会变成短线，唇缘和口腔依然分开。面数按陈列室的一处群落统计。旧版 12,736 面，近景 7,052 面，远景 3,172 面。",
+  "basedOn": "fauna-basin-floor-views-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 7,052 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 3,172 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 12,736 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.333Z"
+}

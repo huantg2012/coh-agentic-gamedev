@@ -1,6 +1,7 @@
 import './style.css';
 import type * as T from 'three';
 import { collect, categories, meshes, findModel, modelKeywords, type Exhibit } from './catalog';
+import { lodPicker } from './lod-picker';
 import { Studio, modes, type Mode } from './studio';
 
 const paths: Record<string, string> = {
@@ -39,7 +40,9 @@ async function main() {
   const landscape = new URLSearchParams(location.search).get('study');
   if (landscape === 'soundings' || landscape === 'grove' || landscape === 'kilns') {
     const { groveStudy } = await import('./grove-study');
-    return groveStudy(landscape === 'soundings' ? 'ruptured-film' : landscape === 'kilns' ? 'cinder-ridge' : 'crystal-fibre');
+    return groveStudy(
+      landscape === 'soundings' ? 'ruptured-film' : landscape === 'kilns' ? 'cinder-ridge' : 'crystal-fibre',
+    );
   }
   if (new URLSearchParams(location.search).get('study') === 'tide') {
     const { tideStudy } = await import('./tide-study');
@@ -62,6 +65,16 @@ async function main() {
   if (!entries.length) throw new Error(errors.join(' · ') || '没有找到模型');
   const search = document.querySelector<HTMLInputElement>('input[type=search]')!;
   const params = new URLSearchParams(location.search);
+  const lod = lodPicker(studio, params, () => {
+    if (studio.lodSplit !== null) closeMaterialComparison();
+    report();
+    syncURL();
+  });
+  function closeMaterialComparison() {
+    studio.compare = false;
+    pressed(el('compare'), false);
+    el('split').hidden = true;
+  }
   let selected: Exhibit,
     group = '全部';
   const cards = new Map<Exhibit, HTMLButtonElement>();
@@ -140,15 +153,19 @@ async function main() {
   filter();
   function syncURL() {
     const query = new URLSearchParams({ model: selected.id, mode: studio.mode });
+    lod.save(query);
     history.replaceState(null, '', '?' + query);
     query.set('study', 'workshop');
+    if (studio.lodSplit !== null) query.set('stage', 'review');
     (el('workshop') as HTMLAnchorElement).href = '?' + query;
   }
   let selection = 0;
   async function select(e: Exhibit) {
     const token = ++selection;
     if (e.load) {
-      try { await e.load(); } catch {
+      try {
+        await e.load();
+      } catch {
         if (token === selection) notify('无法载入' + e.name + '，请重新选择。', true);
         return;
       }
@@ -187,11 +204,24 @@ async function main() {
   }
   function activate(entry: Exhibit) {
     studio.select(entry);
+    lod.show();
+    if (studio.lodSplit !== null) closeMaterialComparison();
+    report();
+  }
+  function report() {
     const b = studio.stats;
     el('stats').replaceChildren();
+    const geometry: Record<string, number> =
+      studio.lodSplit === null
+        ? { 三角面: b.faces, 顶点: b.vertices }
+        : {
+            '左 · 近景三角面': studio.facesAt(0),
+            '右 · 远景三角面': studio.facesAt(1),
+            '左 · 近景顶点': studio.verticesAt(0),
+            '右 · 远景顶点': studio.verticesAt(1),
+          };
     for (const [key, val] of Object.entries({
-      三角面: b.faces,
-      顶点: b.vertices,
+      ...geometry,
       网格: b.parts.length,
       实例: b.instances,
       材质: b.mats.size,
@@ -247,6 +277,11 @@ async function main() {
   el('floor').onclick = () => pressed(el('floor'), (studio.showGrid = !studio.showGrid));
   const split = el('split');
   el('compare').onclick = () => {
+    if (studio.lodSplit !== null) {
+      lod.closeComparison();
+      report();
+      syncURL();
+    }
     pressed(el('compare'), (studio.compare = !studio.compare));
     split.hidden = !studio.compare;
     describe();
@@ -320,12 +355,21 @@ async function main() {
     studio.draw(0);
     ctx.drawImage(image, 0, 0);
     const a = document.createElement('a');
-    a.download = selected.name + '-' + studio.mode + '.png';
+    const variant = new URL(location.href).searchParams.get('lod');
+    const suffix = studio.lodSplit !== null ? '-LOD对照' : studio.hasLevels ? '-LOD' + variant : '';
+    a.download = selected.name + '-' + studio.mode + suffix + '.png';
     a.href = out.toDataURL();
     a.click();
   };
   document.addEventListener('keydown', (event) => {
-    if (event.metaKey || event.altKey || event.ctrlKey || event.target === search || document.querySelector('dialog[open]')) return;
+    if (
+      event.metaKey ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.target === search ||
+      document.querySelector('dialog[open]')
+    )
+      return;
     if (event.key === '/') {
       event.preventDefault();
       search.focus();

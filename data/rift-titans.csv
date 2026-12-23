@@ -1,0 +1,4 @@
+world,kind,name,warning,firstMs,intervalMs,windupMs,radius,inner,spacingMs,damage
+crystal-fibre,stag,缄声冠鹿,横移避开晶痕,13500,20500,3100,33,0,0,48
+cinder-ridge,kiln,吞窑巨像,横穿火圈，留意三次落灰,15000,24000,3000,49,0,640,34
+ruptured-film,whale,负舟鲸,躲入潮眼或冲出外环,14000,22000,3550,98,37,0,46

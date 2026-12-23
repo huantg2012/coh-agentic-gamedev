@@ -21,7 +21,7 @@ import type { EnemyAIState } from '@/types/ai-types';
 import type { PatrolMode } from '@/types/map-types';
 import type { Enemy } from '@/entities/enemy-factory';
 import type { AIContext } from '@/systems/ai/context';
-import { hasClearPath } from '@/utils/grid-raycast';
+import { hasClearPath, hasLineOfSight } from '@/utils/grid-raycast';
 import { degToRad, quantizeFacing4, stepAngleToward } from '@/utils/math';
 
 /** Reused every enemy, every frame. Never escapes this module. */
@@ -338,11 +338,16 @@ function updateChase(enemy: Enemy, ctx: AIContext): void {
   const distance = distanceTo(ai, seenTarget);
 
   if (decoy) {
+    ai.pounce = undefined;
     ai.engaged = false;
     if (sees && distance <= config.STANDOFF_DISTANCE) lookAt(ai, decoy.x, decoy.y);
     else navigateTo(enemy, ctx, target.x, target.y, enemy.config.speeds[AIState.CHASE]);
     return;
   }
+
+  const rules = enemy.spawnData.patrolRules;
+  if (rules?.pounceSpeed && enemy.getForm().substrate === 'mammal_remnant' &&
+      updatePounce(enemy, ctx, rules, distance, sees)) return;
 
   if (sees && distance <= config.STANDOFF_DISTANCE) ai.engaged = true;
   else if (!sees || distance > config.STANDOFF_DISTANCE + config.STANDOFF_BAND) ai.engaged = false;
@@ -360,7 +365,71 @@ function updateChase(enemy: Enemy, ctx: AIContext): void {
     return;
   }
 
-  navigateTo(enemy, ctx, target.x, target.y, enemy.config.speeds[AIState.CHASE]);
+  const speed = enemy.config.speeds[AIState.CHASE];
+  if (rules && sees && distance > 43 && distance < 174 &&
+      (rules.interceptMs || rules.flankPx) && hasLineOfSight(ctx.occluders, ai.position, target)) {
+    const kind = enemy.getForm().substrate;
+    const dx = target.x - ai.position.x, dy = target.y - ai.position.y;
+    const lead = Math.min(1, (distance - 43) / 56);
+    let x = target.x, y = target.y;
+    if (kind === 'mammal_remnant' && rules.interceptMs) {
+      const seconds = lead * rules.interceptMs / 1000;
+      const bounded = seconds * Math.min(1, 80 / Math.max(1, Math.hypot(ctx.playerVel.x, ctx.playerVel.y)));
+      x += ctx.playerVel.x * bounded;
+      y += ctx.playerVel.y * bounded;
+    } else if (kind === 'insect_remnant' && rules.flankPx) {
+      const side = (enemy.id.charCodeAt(enemy.id.length - 1) % 2 ? -1 : 1) * rules.flankPx * lead;
+      x -= dy * side / distance;
+      y += dx * side / distance;
+    }
+    if (x !== target.x || y !== target.y) {
+      scratchTarget.x = x; scratchTarget.y = y;
+      if (hasClearPath(ctx.movementOccluders, ai.position, scratchTarget, config.BODY_SIZE)) {
+        navigateTo(enemy, ctx, x, y, speed);
+        return;
+      }
+    }
+  }
+  navigateTo(enemy, ctx, target.x, target.y, speed);
+}
+
+/** This is a movement, not a contact hit. A side-step after the head
+ * goes down can bait a miss. The player still gets the normal melee tell. */
+function updatePounce(enemy: Enemy, ctx: AIContext, rules: NonNullable<Enemy['spawnData']['patrolRules']>,
+  distance: number, sees: boolean): boolean {
+  const ai = enemy.ai, start = rules.pounceWindupMs, stop = start + rules.pounceMs;
+  if (ai.pounce) {
+    ai.pounce.elapsedMs += ctx.dtMs;
+    if (ai.pounce.elapsedMs >= rules.cycleMs) ai.pounce = undefined;
+  }
+  if (!ai.pounce && sees && distance >= 57 && distance <= 96 &&
+      !ai.movementDirLocked && ai.externalSpeedMult > 0 && !ai.engaged &&
+      hasLineOfSight(ctx.occluders, ai.position, ctx.playerPos)) {
+    const lead = rules.interceptMs / 1000 * Math.min(1, 80 / Math.max(1, Math.hypot(ctx.playerVel.x, ctx.playerVel.y)));
+    const angle = Math.atan2(ctx.playerPos.y + ctx.playerVel.y * lead - ai.position.y,
+      ctx.playerPos.x + ctx.playerVel.x * lead - ai.position.x);
+    const travel = rules.pounceMs * rules.pounceSpeed / 1000;
+    scratchTarget.x = ai.position.x + Math.cos(angle) * travel;
+    scratchTarget.y = ai.position.y + Math.sin(angle) * travel;
+    if (!hasClearPath(ctx.movementOccluders, ai.position, scratchTarget, GAME_CONSTANTS.AI.BODY_SIZE)) return false;
+    ai.pounce = { angle, elapsedMs: 0 };
+    ctx.cue(enemy, 'ai.cue.pounce');
+    clearPath(enemy); ai.pathRequestPending = false;
+  }
+  const p = ai.pounce;
+  if (!p || p.elapsedMs >= (p.landedMs ?? stop) + rules.restMs) return false;
+  ai.engaged = false;
+  const x = ai.position.x + Math.cos(p.angle), y = ai.position.y + Math.sin(p.angle);
+  if (p.landedMs === undefined && p.elapsedMs < stop && (ai.movementDirLocked || ai.externalSpeedMult <= 0 ||
+      distance <= GAME_CONSTANTS.AI.STANDOFF_DISTANCE ||
+      (p.elapsedMs < start && (!sees || !hasLineOfSight(ctx.occluders, ai.position, ctx.playerPos))))) {
+    // A premature landing starts the recovery pose, but cannot shorten
+    // the interval between consecutive launches.
+    p.landedMs = p.elapsedMs;
+  }
+  if (p.landedMs === undefined && p.elapsedMs >= start && p.elapsedMs < stop) steerTo(enemy, x, y, rules.pounceSpeed);
+  else lookAt(ai, x, y);
+  return true;
 }
 
 /** Walk back to the nearest waypoint and resume the route. */

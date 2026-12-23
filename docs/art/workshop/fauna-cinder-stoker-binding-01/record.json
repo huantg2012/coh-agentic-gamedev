@@ -1,0 +1,19 @@
+{
+  "model": "kilns/Bearer",
+  "alsoFor": [
+    "kilns/Bearer/low",
+    "kilns/Bearer/severe"
+  ],
+  "stage": "binding",
+  "title": "负窑人 · 双档游戏网格",
+  "note": "加厚前臂和小腿，压宽背窑与围裙，把积炭集中在窑顶。炉栅前的手掌保留指缝。同一文件包含近景和远景。三档污染共用主体。查看动作时可切至「当前模型」。",
+  "basedOn": "kilns-stoker-views-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "负窑人 · LOD 0 / 1"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.276Z"
+}

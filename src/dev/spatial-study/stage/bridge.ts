@@ -16,6 +16,8 @@ export interface RiftPresentationEnemy {
   state: string; activity: { phase: string; progress: number }; attack: FormAttackPose;
   restraint?: RestraintPose;
   motionSuppressed?: boolean;
+  /** 0…1 crouch, 1…2 closing sprint, then 2…3 recovery. */
+  pounce?: number;
   targetingLure?: boolean;
 }
 export interface RiftPresentationPile {

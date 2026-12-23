@@ -83,7 +83,8 @@ function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3):WorldPro
   // In dense crystal forests the clearance solver may discard several entire
   // candidates before any deployment. Keep old receipts on their original budget.
   const geometryLimit = recipe.crystalView ? 8 : 2;
-  const refit = recipe.crystalView === 'first-person-v3' || recipe.crystalView === 'first-person-v4';
+  const refit = !!recipe.contentDefinition.hunt || recipe.crystalView === 'first-person-v3' || recipe.crystalView === 'first-person-v4';
+  let refitLand = false;
   for(let geometryAttempt=0;geometryAttempt<geometryLimit;geometryAttempt++){
     const geometrySeed=geometryAttempt===0?recipe.requestedSeed:mix32(recipe.requestedSeed,`native-auto-geometry-v1:${geometryAttempt}`);
     const trace:NativeSpatialAttemptTrace={geometrySeed,proposalBudget:1,layoutProposals:0,geometryEvaluations:0,
@@ -93,14 +94,19 @@ function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3):WorldPro
     let candidate:NativeSpatialGeometryCandidate;
     try {
       const proposal = nativeAutoInputForGeometrySeed(recipe.nativeAuto!, recipe.nativeDefinition, geometrySeed,
-        refit ? {index: geometryAttempt, count: geometryLimit} : undefined);
+        refit ? {index: geometryAttempt, count: geometryLimit, refitLand} : undefined);
       candidate = createNativeAutoCandidate(recipe, proposal, trace, checkpoint);
     }
     catch(error){
       if(trace.stopReason==='deadline')throw error;
       rejected.push({seed:geometrySeed,reason:error instanceof Error?error.message:String(error)});continue;
     }
-    if(!candidate.trace.accepted){trace.stopReason='geometry-work-budget';rejected.push({seed:geometrySeed,reason:candidate.trace.reasons.join('; ')});continue;}
+    if (!candidate.trace.accepted) {
+      if (recipe.contentDefinition.hunt && candidate.trace.reasons.includes('walk-area-outside-intent')) refitLand = true;
+      trace.stopReason = 'geometry-work-budget';
+      rejected.push({seed:geometrySeed,reason:candidate.trace.reasons.join('; ')});
+      continue;
+    }
     // One proposal, up to four independent content rolls. No state survives
     // a change of geometry seed or a new generation request.
     const retry = recipe.crystalView && recipe.crystalView !== 'first-person-v1' ? {} : undefined;
@@ -235,7 +241,10 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
       throw new Error('Native full raster changed its admitted physical geometry');
     checkpoint();
     stageDiagnostics.master=master.diagnostics;stage='deployment';
-    const deployed=deployR100Expedition(master,recipe.contentDefinition,recipe.searchSitePolicy,recipe.automaticSupplyPolicy,context.retry),layout=deployed.layout;
+    // Allow the patrol planner to see the same outer walkways the player
+    // sees. All seats, leg clearance and route gates still use the core.
+    const perimeter=recipe.contentDefinition.hunt ? growCrystalSpace(master.layout,true) : undefined;
+    const deployed=deployR100Expedition(master,recipe.contentDefinition,recipe.searchSitePolicy,recipe.automaticSupplyPolicy,context.retry,perimeter),layout=deployed.layout;
     checkpoint();
     stageDiagnostics.deployment=deployed.diagnostics;stage='routes';
     const routes=evaluateNativeSpatialRoutes(candidate.geometry,candidate.groups.structures,input.policy,layout,
@@ -254,7 +263,9 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
         attempts:nativeSpatialReplayAttempts(attempts),fragmentShape:candidate.layout.fragmentShape,assemblies:candidate.layout.assemblies,holes:candidate.layout.holes,bays:candidate.layout.bays,positiveLandRects:candidate.layout.plan.land,landJoins:candidate.layout.landJoins,gates:{...candidate.trace.gates,routes},extraction,extractionCandidateField:summary}};
     // Only expand the perimeter after admitting the core expedition. Preserve
     // all seats and their original route witnesses, including frozen v1 saves.
-    const crystal=recipe.crystalView ? growCrystalSpace(layout,recipe.crystalView!=='first-person-v1') : null;
+    const crystal=perimeter ? {space:perimeter.space,layout:{...layout,tileMap:perimeter.layout.tileMap,
+      ruins:perimeter.layout.ruins,walkableMask:perimeter.layout.walkableMask}}
+      : recipe.crystalView ? growCrystalSpace(layout,recipe.crystalView!=='first-person-v1') : null;
     const fauna=recipe.crystalFamily ? populateCrystal(crystal!.layout,recipe.crystalFamily) : null;
     const finalLayout=fauna?.layout ?? crystal?.layout ?? layout;
     const native=serializeR100MasterWorld({...master,algorithmRevision:recipe.package.algorithmRevision,searchSites:deployed.searchSites,

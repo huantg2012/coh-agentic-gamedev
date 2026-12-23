@@ -1,0 +1,15 @@
+{
+  "model": "titan/whale",
+  "stage": "rig",
+  "title": "负舟鲸 · 骨骼与变形",
+  "note": "骨架分别驱动下颌、两段胸鳍、尾柄、尾叶和腹部鳃丝。船体随躯干整体移动，两张破帆各分两段摆动。",
+  "basedOn": "titan-whale-body-01",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "负舟鲸 · 蒙皮素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T07:00:36.223Z"
+}

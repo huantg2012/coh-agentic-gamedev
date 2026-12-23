@@ -1,0 +1,19 @@
+{
+  "model": "soundings/Choir",
+  "alsoFor": [
+    "soundings/Choir/low",
+    "soundings/Choir/severe"
+  ],
+  "stage": "binding",
+  "title": "听潮妇 · 双档游戏网格",
+  "note": "收拢耳壳和衣摆，压暗蓝黑面帘，让粉色贝缘从肩后露出，金色绳结留在胸前。同一文件包含近景和远景。三档污染共用主体。查看动作时可切至「当前模型」。",
+  "basedOn": "soundings-cantor-views-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "听潮妇 · LOD 0 / 1"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.318Z"
+}

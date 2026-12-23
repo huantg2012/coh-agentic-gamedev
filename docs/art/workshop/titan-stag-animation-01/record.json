@@ -1,0 +1,15 @@
+{
+  "model": "titan/stag",
+  "stage": "animation",
+  "title": "缄声冠鹿 · 低头聚晶",
+  "note": "蓄势时先抬起前蹄和角冠，落击时垂首，角尖和垂根跟着回摆。",
+  "basedOn": "titan-stag-rig-01",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "缄声冠鹿 · 巡游与攻击 · 素模动作"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T07:00:36.144Z"
+}

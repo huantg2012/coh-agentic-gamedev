@@ -1,0 +1,23 @@
+{
+  "model": "fauna/Slick/severe",
+  "stage": "review",
+  "title": "镜血膜 · 重污染 · 两档细节对照",
+  "note": "统一高度的红色尖片容易与普通晶簇混淆。让薄片沿同一方向向内卷，前后交叠出一大一小的血色钩面，亮边衬出内部暗红。远景收掉部分薄边，保留危险区外缘和最大的一枚弧钩。面数按陈列室的一处群落统计。旧版 6,592 面，近景 5,512 面，远景 2,612 面。",
+  "basedOn": "fauna-crystal-floor-views-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 5,512 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 2,612 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 6,592 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.261Z"
+}

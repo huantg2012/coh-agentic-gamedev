@@ -1,0 +1,22 @@
+{
+  "model": "Hound",
+  "alsoFor": [
+    "fauna/Hound/low",
+    "fauna/Hound/severe",
+    "fauna/Loom/low",
+    "Loom",
+    "fauna/Loom/severe"
+  ],
+  "stage": "rig",
+  "title": "裂颌猎犬、织晶蛛 · 双档游戏网格",
+  "note": "裂颌猎犬。加出肩颈逆毛、肋后条纹和尾梢层次，压低眼光，保留狭长裂颌与背部晶根。织晶蛛。分出前胸的叠甲与暗腹，强调一排小眼、下弯的颚钩和足节亮棱。同一文件包含近景和远景。三档污染共用主体。关节动作由游戏驱动。身上的晶体在游戏中装配，请切到「当前模型」查看。",
+  "basedOn": "fauna-crystal-beasts-views-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "裂颌猎犬、织晶蛛 · LOD 0 / 1"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.246Z"
+}

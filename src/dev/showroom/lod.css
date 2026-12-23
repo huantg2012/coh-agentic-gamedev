@@ -1,0 +1,107 @@
+.lod-picker:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: absolute;
+  z-index: 2;
+  right: 3%;
+  top: calc(4% + 48px);
+  gap: 3px;
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid #b6dfd926;
+  background: #14191ce8;
+  box-shadow: 0 3px 10px #0002;
+  font-variant-numeric: tabular-nums;
+}
+.workshop .lod-picker:not([hidden]) {
+  top: 12px;
+  right: 12px;
+}
+#stage .lod-picker button {
+  font-weight: 500;
+  line-height: 1.2;
+  font-size: 12px;
+  color: #c2cdcf;
+  height: 29px;
+  padding: 0 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid transparent;
+}
+#stage .lod-picker button:hover {
+  border-color: #97d5c94d;
+  color: #f0fffc;
+}
+#stage .lod-picker button[aria-pressed='true'] {
+  background: #25433f;
+  border-color: #86dfc22b;
+  color: #95e9cb;
+}
+.lod-picker output {
+  align-self: center;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: 0.35px;
+  color: #dbe3e1;
+}
+.lod-picker.split output {
+  grid-column: span 2;
+}
+#stage .lod-picker .lod-compare {
+  font-size: 11px;
+  height: 23px;
+  border-color: #97d5c92b;
+}
+#stage .lod-picker.split .lod-compare {
+  grid-column: span 2;
+}
+.lod-seam:not([hidden]) {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 16px;
+  margin-left: -8px;
+  touch-action: none;
+  cursor: ew-resize;
+  background: linear-gradient(
+    to right,
+    transparent calc(50% - 0.5px),
+    #cffae89c calc(50% - 0.5px),
+    #cffae89c calc(50% + 0.5px),
+    transparent calc(50% + 0.5px)
+  );
+}
+.lod-seam i {
+  display: grid;
+  place-content: center;
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 27px;
+  color: #cffae8;
+  background: #162728ee;
+  border: 1px solid #96dcc7a8;
+  border-radius: 18px;
+  font: 600 16px/1 system-ui;
+}
+.lod-seam:focus-visible i,
+.lod-seam:hover i {
+  border-color: #b2ffee;
+  box-shadow: 0 0 0 4px #133031aa;
+}
+.lod-seam:focus-visible {
+  outline: none;
+}
+@media (max-width: 1100px) {
+  .workshop .lod-picker:not([hidden]) {
+    top: auto;
+    bottom: 10px;
+  }
+  #stage .lod-picker button {
+    padding-inline: 6px;
+  }
+}

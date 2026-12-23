@@ -3,6 +3,7 @@ import { saltDrift } from './drift';
 import { fordModels, type FordModel } from './ford';
 import { fibreYaw, inlayGeometry, inlayMaterial } from './inlay';
 import { arch, rush, shard } from './nacre';
+import { crystalCanopy } from './canopy';
 import { cloudBreak } from './cloud-break';
 import { grain } from './patina';
 import * as T from 'three';
@@ -106,15 +107,16 @@ float veinCoverage(float distanceToVein,float width,float span){
 }
 `;
 
-function groundMaterial(tide: T.Uniform<number>) {
+function groundMaterial(tide: T.Uniform<number>,crust:number) {
   const material = new T.MeshStandardMaterial({ roughness: 0.56, metalness: 0.18, side: T.DoubleSide });
   material.onBeforeCompile = (s) => {
     s.uniforms.fordTide = tide;
+    s.uniforms.crystalCover=new T.Uniform(crust);
     s.vertexShader =
       'varying vec3 vRock;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock=position;');
     s.fragmentShader =
-      'varying vec3 vRock; uniform float fordTide;\n' +
+      'varying vec3 vRock; uniform float fordTide,crystalCover;\n' +
       mineralFilter +
       `
 // Analytic derivatives of the interpolated value noise. The slope stays
@@ -191,6 +193,15 @@ vec2 rockSlope(vec2 p){
       float fibre=mix(.5,noise2(fibreUV),resolved(footprint(baseUV*vec2(.032,1.18))*1.4));
       float wisp=smoothstep(.68,.9,fibre)*smoothstep(.49,.71,cloud)*(1.-water)*(1.-split);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.196,.159)*(.43+flake),wisp*.62);
+      // Fibres refract under single planes as the bed vitrifies.
+      float veinZone=smoothstep(.71-.43*crystalCover,.83-.43*crystalCover,
+        .62*mineralNoise(p*.022)+.38*shade);
+      float pane=veinZone*(1.-smoothstep(.2,4.,vRock.y));
+      vec3 glassTint=mix(vec3(.022,.148,.154),vec3(.082,.049,.174),crystalCover*crystalCover);
+      float rootWave=abs(sin(baseUV.x*.11+3.64*cloud+1.87*stripe));
+      float rootLine=veinCoverage(rootWave-.26,.082,footprint(baseUV)*.184);
+      diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.81,1.,.83),glassTint*(.4+shade+.53*fibre),pane*.87);
+      diffuseColor.rgb+=pane*glassTint*(glint+rootLine*.79);
       // A receding waterline exposes pleated layers of slate. The bands
       // run continuously across neighbouring faces and fade below the silt.
       float cliff=smoothstep(2.4,12.,vRock.y);
@@ -225,6 +236,7 @@ vec2 rockSlope(vec2 p){
       // Unresolved facets broaden the specular lobe rather than producing white pinpricks.
       float rough=clamp(.79-.42*stripe+.39*(flake-.5)+.14*split,.37,.97);
       roughnessFactor=mix(sqrt(rough*rough+.052*(1.-detail)),.15+.19*wake,water);
+      roughnessFactor=mix(roughnessFactor,.19+.09*shade,pane);
     `,
         )
         .replace(
@@ -235,6 +247,8 @@ vec2 rockSlope(vec2 p){
       float reflection=smoothstep(.39,.71,noise2(refl.xz*vec2(11.,3.4)+wake*.35));
       totalEmissiveRadiance+=vec3(.007,.025,.026)*ore+water*vec3(.098,.179,.213)*
         (.04+window*(.11+reflection)+.71*ripple+.16*wake);
+      vec3 cold=mix(vec3(.049,.37,.29),vec3(.31,.147,.64),crystalCover*crystalCover);
+      totalEmissiveRadiance+=pane*cold*(.21*ore+glint*.38+.24*split+.62*rootLine+.26*window);
       totalEmissiveRadiance+=vec3(.013,.027,.032)*cliff*(.13+wash*(.71*mica+.54*trace))*(.16+flake);
     `,
         );
@@ -406,9 +420,10 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   const map = world.layout.tileMap,
     tile = map.tileSize;
   const tide = new T.Uniform(0);
-  const ground = groundMaterial(tide);
+  const crust=world.definition?.grade==='severe'?1:world.definition?.grade==='medium'?.5:0;
+  const ground = groundMaterial(tide,crust);
   const drift = saltDrift(randomStream(world.layout.seed));
-  const dome = cloudBreak();
+  const dome = cloudBreak(crust);
   scene.add(dome, drift.cloud);
   const quartz = inlayGeometry(3),
     surface = inlayMaterial();
@@ -456,15 +471,16 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   const blades = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
   blades.onBeforeCompile = (s) => {
     s.uniforms.tide = tide;
+    s.uniforms.freedom=new T.Uniform(1-.975*crust);
     s.vertexShader =
-      'uniform float tide;\n' +
+      'uniform float tide,freedom;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `
       #include <begin_vertex>
       vec2 root=instanceMatrix[3].xz;
       float current=sin(dot(root,vec2(.06,-.032))-tide*1.61);
-      transformed.x+=position.y*position.y*(.48*current+.14*sin(current*3.+tide*2.+root.y));
+      transformed.x+=freedom*position.y*position.y*(.48*current+.14*sin(current*3.+tide*2.+root.y));
     `,
       );
   };
@@ -479,11 +495,12 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     metalness: 0.19,
   });
   bark.onBeforeCompile = (s) => {
+    s.uniforms.crystalCover=new T.Uniform(crust);
     s.vertexShader =
       'varying vec2 growth;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ngrowth=uv;');
     s.fragmentShader =
-      'varying vec2 growth;\n' +
+      'varying vec2 growth; uniform float crystalCover;\n' +
       mineralFilter +
       s.fragmentShader
         .replace(
@@ -506,19 +523,23 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
       diffuseColor.rgb+=mix(vec3(.077,.178,.19),vec3(.29,.266,.21),whorl)*salt;
       diffuseColor.rgb+=vec3(.34,.27,.197)*band+vec3(.052,.125,.122)*smoothstep(.72,1.,layer)*flakes;
       diffuseColor.rgb+=vec3(.053,.095,.099)*pow(edge,3.)*flakes;
+      float coat=smoothstep(.74-.57*crystalCover,.96-.58*crystalCover,whorl+.13*layer);
+      diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.,.93,.71),
+        mix(vec3(.061,.23,.19),vec3(.19,.13,.31),crystalCover*crystalCover)*(.48+layer),coat*.86);
     `,
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `
       #include <roughnessmap_fragment>
-      roughnessFactor=clamp(.32+.21*crust+.22*grainV-.14*flakes,.32,.81);
+      roughnessFactor=clamp(.32+.21*crust+.22*grainV-.14*flakes-.26*coat,.14,.81);
     `,
         )
         .replace(
           '#include <emissivemap_fragment>',
           `
       totalEmissiveRadiance+=diffuseColor.rgb*(.12+.16*layer)+vec3(.022,.055,.063)*edge*band;
+      totalEmissiveRadiance+=mix(vec3(.079,.38,.26),vec3(.26,.13,.41),crystalCover*crystalCover)*coat*band;
     `,
         );
   };
@@ -529,14 +550,15 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   };
   function wind(s: T.WebGLProgramParametersWithUniforms) {
     s.uniforms.tide = tide;
+    s.uniforms.freedom=new T.Uniform(1-.975*crust);
     s.vertexShader =
-      'attribute float drift; uniform float tide;\n' +
+      'attribute float drift; uniform float tide,freedom;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `
       #include <begin_vertex>
       float phase=dot(position.xz,vec2(6.,3.2))-tide*1.26;
-      transformed.xz+=vec2(.087*sin(phase),.033*cos(phase*1.3))*drift;
+      transformed.xz+=vec2(.087*sin(phase),.033*cos(phase*1.3))*drift*freedom;
     `,
       );
   }
@@ -554,8 +576,9 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   const space = world.crystalSpace!;
   const margin = (x: number, z: number) => forestMargin(space, x, z);
   const firstHollow = scene.children.length;
-  const pulse = absences(scene, space.hollows, randomStream(world.layout.seed ^ 0x93b2));
+  const pulse = absences(scene, space.hollows, randomStream(world.layout.seed ^ 0x93b2),crust);
   const hollowParts = scene.children.slice(firstHollow);
+  const branches = spawn ? crystalCanopy(scene, spawn, space.hollows, world.layout.seed, crust) : undefined;
   const sprout = randomStream(world.layout.seed ^ 0x481ab);
   function spire(x: number, z: number, size: number, angle: number, foot: number, variant: number) {
     const tint = [0xfff2db, 0xe2edff, 0xc0d6d2][Math.floor(3 * sprout())]!;
@@ -886,11 +909,13 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
           const dz = Math.max(0, Math.abs(group.z - z) - fieldCellSize * 0.5);
           group.batch.visible = dx * dx + dz * dz < 390 * 390;
         }
-      pulse(time);
+      // Keep the buried current moving even after airborne shards almost freeze.
+      pulse(time * (1 - .84 * crust));
+      branches?.(time);
       tide.value = time;
       dome.material.uniforms.seconds!.value = time;
       const edge = forestPressure(space, x, z);
-      drift.update(x, z, time, edge);
+      drift.update(x, z, time*(1-.96*crust), edge);
       dome.material.uniforms.fringe!.value = edge;
       return edge;
     },

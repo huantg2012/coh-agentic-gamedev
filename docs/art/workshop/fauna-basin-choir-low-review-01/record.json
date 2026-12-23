@@ -1,0 +1,23 @@
+{
+  "model": "soundings/Choir/low",
+  "stage": "review",
+  "title": "听潮妇 · 低污染 · 两档细节对照",
+  "note": "两侧耳壳过宽且发白，面帘和长袍的颜色太接近。收拢耳壳和衣摆，压暗蓝黑面帘，让粉色贝缘从肩后露出，金色绳结留在胸前。远景先保留双壳和面帘，缘饰的细裂减少。面数按陈列室的单体统计。旧版 166,093 面，近景 35,179 面，远景 12,296 面。",
+  "basedOn": "fauna-basin-cantor-binding-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 35,179 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 12,296 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 166,093 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.319Z"
+}

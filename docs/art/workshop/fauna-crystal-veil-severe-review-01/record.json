@@ -1,0 +1,23 @@
+{
+  "model": "fauna/Veil/severe",
+  "stage": "review",
+  "title": "髓息母 · 重污染 · 两档细节对照",
+  "note": "伞盖过厚，拖尾和下垂的触须缺乏方向差。压低紫色伞盖，沿边缘做出褶扇，让口腕与细丝一起向下游拖曳。伞下的半透明质感靠疏密层次表现，掠过薄边时仍可看见颗粒。面数按陈列室的一处群落统计。旧版 5,614 面，近景 4,412 面，远景 1,520 面。",
+  "basedOn": "fauna-crystal-air-views-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 4,412 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 1,520 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 5,614 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.270Z"
+}

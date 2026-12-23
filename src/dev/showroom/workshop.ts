@@ -1,3 +1,5 @@
+import { lodPicker } from './lod-picker';
+import { creatureDetail, geometryLevels, prepareLevels } from '@/systems/crystal/creature-lod';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { collect, findModel, modelKeywords, resolveModelId, type Exhibit } from './catalog';
@@ -22,6 +24,35 @@ async function load(): Promise<Revision[]> {
   if (!res.ok) throw Error('无法读取工坊记录');
   const records: Revision[] = await res.json();
   return records.map((r) => {
+    if (
+      r.stage === 'views' &&
+      /^(rift|kilns|soundings)-/.test(r.id) &&
+      /(?:^|\/)(?:Bearer|Choir|Loom|Hound|Moss|Slick|Resin|Cinder|Brume|Veil)(?:\/|$)/.test(r.model)
+    ) {
+      // The old single WEBP was a turntable, not a pre-production drawing.
+      // Preserve its URL, original reviews and position in the file picker.
+      const render = (file: string) => /^(views\.webp|orthographic\.(png|webp))$/.test(file);
+      const onlyRenders = r.files.every((f) => render(f.file));
+      const biped = /^rift-(bearer|choir)-views-02$/.test(r.id);
+      const references = biped
+        ? {
+            alsoFor: ['low', 'severe'].map((grade) => 'fauna/' + r.model + '/' + grade),
+            basedOn: 'rift-bearer-concept-02',
+          }
+        : /^kilns-(stoker|reader)-views-01$/.test(r.id)
+          ? { basedOn: 'kilns-workers-concept-01' }
+          : /^soundings-(diver|cantor)-views-01$/.test(r.id)
+            ? { basedOn: 'soundings-crew-concept-01' }
+            : {};
+      return {
+        ...r,
+        ...references,
+        model: resolveModelId(r.model),
+        legacy: onlyRenders || r.legacy,
+        title: onlyRenders ? r.title.replace('三视图', '旧模型转面') : r.title,
+        files: r.files.map((f) => (render(f.file) ? { ...f, name: '旧模型投影 · ' + f.name } : f)),
+      };
+    }
     if (!/^(grove|rift)-.*-01$/.test(r.id)) return r;
     // The first archive bundled recoloured model renders with some paintings.
     // Identify those exports at display time. Never rewrite a reviewed record.
@@ -42,7 +73,9 @@ async function modelFromFile(url: string, base: Exhibit) {
     if (src === target || /^(blob:|data:)/.test(src)) return src;
     throw Error('GLB 必须内嵌所有资源');
   });
-  const { scene, animations } = await new GLTFLoader(manager).loadAsync(target);
+  const gltf = await new GLTFLoader(manager).loadAsync(target);
+  await prepareLevels(gltf);
+  const { scene, animations } = gltf;
 
   // The production files include three interchangeable inlays. Show exactly
   // one, including when an archived copy is opened independently of the game.
@@ -53,7 +86,7 @@ async function modelFromFile(url: string, base: Exhibit) {
       if (shell) shell.visible = grade === tier;
     }
   }
-  const animal = base.id.match(/^(?:kilns|soundings)\/(Hound|Loom)(?:\/(low|severe))?$/);
+  const animal = base.id.match(/^(?:(?:fauna|kilns|soundings)\/)?(Hound|Loom)(?:\/(low|severe))?$/);
   if (animal) {
     const [, name, grade = 'medium'] = animal;
     for (const species of ['Hound', 'Loom']) {
@@ -70,7 +103,7 @@ async function modelFromFile(url: string, base: Exhibit) {
     ...base,
     roots: [scene],
     pitch: scene.getObjectByName('ArmL') && scene.getObjectByName('ArmR') ? 1.22 : undefined,
-    yaw: undefined,
+    yaw: base.id.startsWith('titan/') ? base.yaw : undefined,
     nearCamera: undefined,
     previewSeconds: undefined,
     takes: undefined,
@@ -83,7 +116,9 @@ async function modelFromFile(url: string, base: Exhibit) {
     scene.traverse((o) => {
       if (!(o instanceof T.Mesh)) return;
       if (o instanceof T.SkinnedMesh) skeletons.add(o.skeleton);
-      o.geometry.dispose();
+      const pair = geometryLevels(o.geometry);
+      if (pair) pair.forEach((level) => level.dispose());
+      else o.geometry.dispose();
       for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
         for (const v of Object.values(mat)) if (v instanceof T.Texture) v.dispose();
         mat.dispose();
@@ -253,6 +288,8 @@ export async function workshop() {
     snap = get<HTMLInputElement>('snapshot');
   const picture = imageControls();
   const motion = motionTools(studio);
+  const lod = lodPicker(studio, params, url);
+  let hasLiveLevels = false;
   const returnMode = modes.find((m) => m === params.get('mode')) ?? '光照';
   let rows = initial;
   const requested = findModel(entries, params.get('model') ?? '');
@@ -289,7 +326,10 @@ export async function workshop() {
       {
         id: model.id,
         group: model.group,
-        animated: !!model.wearable || !!model.motion || (!!model.tick && /^(晶化林床|余烬脊|破膜盆地)/.test(model.context)),
+        animated:
+          !!model.wearable ||
+          !!model.motion ||
+          (!!model.tick && /^(晶化林床|余烬脊|破膜盆地)/.test(model.context)),
       },
       rows,
       key,
@@ -308,7 +348,7 @@ export async function workshop() {
       return b;
     });
     const latest = rows.find((r) => r.model === model.id);
-    const fallback = latest?.stage;
+    const fallback = model.group === '怪物' ? 'concept' : latest?.stage;
     return Math.max(
       0,
       stages.findIndex((s) => s[0] === (key || fallback)),
@@ -321,9 +361,13 @@ export async function workshop() {
       stage: stages[step]![0],
       mode: returnMode,
     });
+    lod.save(q, hasLiveLevels);
+    if (rendering && hasLiveLevels) q.set('viewMode', studio.mode);
     if (row) q.set('revision', row.id);
     if (index) q.set('item', String(index));
-    if (live) q.set('view', 'live');
+    // A missing archive temporarily falls back to the actor. Only persist
+    // an actual comparison choice, so a first upload can replace the fallback.
+    if (live && (row || reference)) q.set('view', 'live');
     history.replaceState(null, '', '?' + q);
     anchor('explore').hidden = !['station', 'grove', 'kilns', 'soundings'].includes(model.id);
     anchor('explore').href =
@@ -333,16 +377,28 @@ export async function workshop() {
         stage: stages[step]![0],
         return: q.toString(),
       });
-    anchor('back').href = '?' + new URLSearchParams({ model: model.id, mode: returnMode });
+    const back = new URLSearchParams({ model: model.id, mode: returnMode });
+    lod.save(back, hasLiveLevels);
+    anchor('back').href = '?' + back;
   }
   function open(i: number, id?: string | null, item = 0, current = false) {
     step = i;
     const stage = stages[i]!;
-    const sharedLabel = (r: Revision) => (r.stage === 'concept' ? '共用设定' : '共用模型');
+    hasLiveLevels = creatureDetail(model.roots).available;
+    button('live').textContent = hasLiveLevels ? '当前模型 · LOD' : '当前模型';
+    const sharedLabel = (r: Revision) =>
+      r.stage === 'concept' ? '共用设定' : r.stage === 'views' ? '共用画稿' : '共用模型';
     const shared = (r: Revision) => r.model !== model.id && !!r.alsoFor?.includes(model.id);
     // A model-specific study takes precedence over a family reference.
     const own = rows.filter((r) => r.model === model.id);
-    const all = [...own.filter((r) => !r.legacy), ...rows.filter(shared), ...own.filter((r) => r.legacy)];
+    // A newly baked shared file supersedes older one-grade snapshots.
+    // Explicit version links still resolve to the original archive.
+    const all =
+      model.group === '怪物'
+        ? rows
+            .filter((r) => r.model === model.id || shared(r))
+            .sort((a, b) => Number(!!a.legacy) - Number(!!b.legacy))
+        : [...own.filter((r) => !r.legacy), ...rows.filter(shared), ...own.filter((r) => r.legacy)];
     const history = all.filter((r) => r.stage === stage[0]);
     row = history.find((r) => r.id === id) ?? history[0];
     index = Number.isInteger(item) && row?.files[item] ? item : 0;
@@ -354,8 +410,14 @@ export async function workshop() {
     }
     // Opening the action stage should show today's playable takes. A link
     // to an explicit archived revision must still open that exact file.
-    const inspectMotion = stage[0] === 'animation' && !id && !item && (model.takes?.length || model.id === 'keeper');
-    live = current || !!inspectMotion || !(row || reference);
+    const inspectMotion =
+      stage[0] === 'animation' && !id && !item && (model.takes?.length || model.id === 'keeper');
+    // Pre-archive creature links carried view=live without a revision. New
+    // comparison links include the artwork revision and must keep their view.
+    const oldPreview =
+      !id && !params.has('lod') && model.group === '怪物' && (stage[0] === 'concept' || stage[0] === 'views');
+    const inspectFinish = hasLiveLevels && stage[0] === 'review' && !id && !item;
+    live = (current && !oldPreview) || !!inspectMotion || inspectFinish || !(row || reference);
     document.title = model.name + ' · ' + stage[1] + ' · 建模工坊';
     subject.value = model.id;
     const progress = new Set(own.filter((r) => !r.legacy).map((r) => r.stage));
@@ -397,7 +459,7 @@ export async function workshop() {
     button('archive').disabled = !row && !reference;
     const groupReference = row && shared(row);
     button('review').hidden =
-      !writable || !!groupReference || (!!row?.legacy && /^(grove|rift)-/.test(row.id));
+      !writable || !!groupReference || (!!row?.legacy && /^(grove|rift|titan|kilns|soundings)-/.test(row.id));
     button('archive').textContent = reference
       ? '素模参考'
       : groupReference
@@ -410,7 +472,8 @@ export async function workshop() {
       // The pre-rebuild station is reference material. Count pump-house revisions
       // consistently with the other nine stages, even when a reference is present.
       const referenceOnly = (r: Revision) =>
-        shared(r) || (r.legacy && (model.id === 'station' || /^(grove|rift)-/.test(r.id)));
+        shared(r) ||
+        (r.legacy && (model.id === 'station' || /^(grove|rift|titan|kilns|soundings)-/.test(r.id)));
       const total = history.filter((r) => !referenceOnly(r)).length;
       get('versions').textContent =
         total +
@@ -432,13 +495,40 @@ export async function workshop() {
       get('date').textContent = shortDate(row.date);
       const status = groupReference
         ? sharedLabel(row)
-        : row.legacy && /^(grove|rift)-/.test(row.id)
+        : row.legacy && /^(grove|rift|titan|kilns|soundings)-/.test(row.id)
           ? '旧版参考'
           : (row.reviews.slice(-1)[0]?.status ?? '待评审');
       get('verdict').textContent = status;
       get('verdict').dataset.status = status;
       get('memo').textContent =
         (groupReference ? '本项沿用同一模型的原始记录，评审保存在原条目。' : '') + row.note;
+      const parent = all.find((r) => r.id === row!.basedOn);
+      const based = anchor('based-on');
+      based.hidden = !parent;
+      if (parent) {
+        based.textContent = '制作依据 · ' + parent.title;
+        based.href =
+          '?' +
+          new URLSearchParams({
+            study: 'workshop',
+            model: model.id,
+            stage: parent.stage,
+            revision: parent.id,
+          });
+        based.onclick = (event) => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          const target = stages.findIndex((stage) => stage[0] === parent.stage);
+          if (target < 0) return;
+          event.preventDefault();
+          open(target, parent.id);
+        };
+      }
+      const project = anchor('source-project');
+      project.hidden = !row.project;
+      if (row.project) {
+        project.href = './docs/art/workshop/' + row.id + '/' + row.project;
+        project.download = row.project;
+      }
       const assets = get('assets');
       assets.replaceChildren();
       row.files.forEach((file, n) => {
@@ -484,22 +574,48 @@ export async function workshop() {
     live = current;
     const stageInfo = stages[step]!;
     let goal = stageInfo[2];
+    const titan = model.id.startsWith('titan/');
+    const creatureArt = model.group === '怪物' && (stageInfo[0] === 'concept' || stageInfo[0] === 'views');
+    if (creatureArt) {
+      goal = live
+        ? '当前显示游戏模型。点击左侧的画稿按钮可以返回原图。'
+        : stageInfo[0] === 'concept'
+          ? '从原画确认体型、色彩和材质，再切到「三视图」核对各个方向的轮廓。'
+          : row?.legacy
+            ? '这是旧版模型的对照资料。选择新版可以查看造型设计稿。'
+            : '依次核对正面、侧面和背面的比例。点击「当前模型」可旋转查看游戏里的造型。';
+    }
     if (live && stageInfo[0] === 'animation') {
       if (model.id === 'keeper' && model.source.endsWith('.glb')) {
         goal = '选择动作片段，查看行走、转身和举灯。全身演练供对照第一人称动作，净化点内没有战斗。';
       } else if (model.id === 'hands') {
-        goal = '选择「连击」对比四次命中与全部空挥。用 0.25 倍速查看手腕回弹、提灯惯性和横扫经过两个目标的时刻。';
+        goal =
+          '选择「连击」对比四次命中与全部空挥。用 0.25 倍速查看手腕回弹、提灯惯性和横扫经过两个目标的时刻。';
+      } else if (titan && model.takes?.length) {
+        goal = '切换「巡游」和「' + model.takes[0]!.name + '」，观察蓄势、落击和回稳时的姿态。';
       } else if (model.takes?.length && model.group === '怪物') {
         goal = model.pivots?.length
           ? '切换追逐、三种攻击与左右受击。倒地片段保留落姿，选择「倒地与碎裂」可看完整退场。'
           : '查看受击时的回弹与消散时的收缩。危险区域随群落消失，残余组织只保留短暂的退场动作。';
       }
     }
+    if (hasLiveLevels && stageInfo[0] === 'review') {
+      if (live) goal = '选择近景或远景，或打开「左右对照」拖动分界线。左侧为 LOD 0，右侧为同一帧的 LOD 1。';
+      if (titan) {
+        const wake = model.roots[0]?.getObjectByName('巨兽 · 余流');
+        if (!live) goal = '归档 GLB 显示巨兽本体。成品投影和实机截图可用来核对轮廓和入场构图。';
+        if (wake instanceof T.Mesh) {
+          const count = (wake.geometry.index?.count ?? wake.geometry.getAttribute('position').count) / 3;
+          goal += '「当前模型」包含游戏额外绘制的 ' + count.toLocaleString('zh-CN') + ' 面尾流特效。';
+        }
+      }
+    }
     get('goal').textContent = goal;
-    url();
     const token = ++request;
     rendering = false;
+    url();
     motion.clear();
+    lod.hide();
     release?.();
     release = undefined;
     press(button('live'), live);
@@ -518,8 +634,9 @@ export async function workshop() {
             : !live && reference
               ? '素模参考 · ' + reference.row.title
               : '';
-    get('source-label').textContent = label;
-    get('source-label').hidden = !label;
+    const sourceLabel = live && creatureArt && row ? '当前模型 · 造型对照' : label;
+    get('source-label').textContent = sourceLabel;
+    get('source-label').hidden = !sourceLabel;
     const image = file && !/\.glb$/i.test(file.file);
     get('notice').textContent = '';
     get('picture').hidden = get('image-tools').hidden = !image;
@@ -533,7 +650,9 @@ export async function workshop() {
     let entry = model;
     if (!file && entry.load) {
       get('notice').textContent = '正在载入行装…';
-      try { await entry.load(); } catch {
+      try {
+        await entry.load();
+      } catch {
         if (token === request) get('notice').textContent = '行装载入失败，请重新选择。';
         return;
       }
@@ -564,14 +683,18 @@ export async function workshop() {
     studio.renderer.domElement.hidden = false;
     const stage = stages[step]![0];
     motion.select(entry, stage === 'rig', token === 1 ? params : undefined);
+    lod.show();
+    const savedMode = token === 1 ? modes.find((v) => v === params.get('viewMode')) : undefined;
     mode.value = studio.mode =
-      stage === 'surface' ? '纹理' : ['body', 'rig', 'clothes'].includes(stage) ? '白模' : '光照';
+      savedMode ??
+      (stage === 'surface' ? '纹理' : ['body', 'rig', 'clothes'].includes(stage) ? '白模' : '光照');
     studio.spinning = false;
 
     press(button('turn'), false);
     button('reset').disabled = button('turn').disabled = false;
 
     rendering = true;
+    url();
   }
 
   function selectModel(entry: Exhibit) {
@@ -585,7 +708,10 @@ export async function workshop() {
   button('archive').onclick = () => show(false);
   button('live').onclick = () => show(true);
   button('reset').onclick = () => studio.reset();
-  mode.onchange = () => (studio.mode = mode.value as Mode);
+  mode.onchange = () => {
+    studio.mode = mode.value as Mode;
+    url();
+  };
   button('turn').onclick = () => press(button('turn'), (studio.spinning = !studio.spinning));
 
   button('copy').onclick = async () => {

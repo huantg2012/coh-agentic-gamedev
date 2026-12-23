@@ -1,3 +1,4 @@
+import { creatureDetail } from './creature-lod';
 import { mantle } from '../basin/heart';
 import { scatterContact } from './contact-effects';
 import { animalMotion } from './animal-motion';
@@ -110,18 +111,19 @@ export function remnant(
         mat.roughness = 0.24;
         mat.metalness = 0.39;
       }
-      if (mat.name === 'Vein' || mat.name === 'Marrow') mat.color.set(accent);
+      if (mat.name === 'Vein') mat.color.set(accent);
+      if (mat.name === 'Marrow') mat.color.set(accent).multiplyScalar(0.38);
       surfaces.set(m.material, mat);
     }
     m.material = surfaces.get(m.material);
   });
   const mineral = growth ?? dressRemnant(root, grade);
-  const eyeY = basin ? (hound ? 0.66 : 3.99) : layered ? (hound ? 0.06 : 0.28) : spider ? 1.28 : 0.11;
-  const eyeZ = hound ? (basin ? 6.7 : layered ? 6.04 : 5.13) : 6.44;
+  const eyeY = basin ? (hound ? 0.66 : 4.43) : layered ? (hound ? 0.45 : 0.28) : spider ? 1.28 : 0.11;
+  const eyeZ = hound ? (basin ? 6.7 : layered ? 6.04 : 5.13) : basin ? 8.27 : 6.44;
   const aura = flare(mask, texture, accent, 12, eyeY, eyeZ);
   const secondEye = hound || basin ? flare(mask, texture, accent, 3, eyeY, eyeZ) : undefined;
   if (secondEye) {
-    secondEye.position.x = basin ? (hound ? 3.23 : 1.68) : layered ? 2.47 : 2.26;
+    secondEye.position.x = basin ? (hound ? 3.23 : 2.39) : layered ? 2.72 : 2.26;
     aura.position.x = -secondEye.position.x;
   }
   const warning = new T.PointLight(0xff4019, 0, 52, 1.6);
@@ -129,7 +131,7 @@ export function remnant(
   root.add(warning);
   return {
     root,
-    reveal: apparition(root),
+    reveal: apparition(root, false, true),
     pose(
       enemy: Frame['enemies'][number],
       time: number,
@@ -138,14 +140,16 @@ export function remnant(
       walkingSeconds?: number,
       performance: Performance = neutral,
     ) {
-      const { wind, strike, breath, dormant, bound, flash, life } = motion(
+      const { crouch, wind, strike, breath, dormant, bound, flash, life } = motion(
         enemy,
         time,
         walkingSeconds,
         performance,
       );
       aura.scale.setScalar(
-        hound ? 0.78 + 7.6 * wind + 0.17 * breath : (dormant ? 2 : 5.4) + 16 * wind + 0.71 * breath,
+        hound
+          ? 0.78 + 4.9 * crouch + 7.6 * wind + 0.17 * breath
+          : (dormant ? 2 : 5.4) + 16 * wind + 0.71 * breath,
       );
       aura.material.color.set(wind + strike > 0 ? 0xff693a : accent);
       aura.scale.multiplyScalar(life);
@@ -165,7 +169,7 @@ export function remnant(
           mat.emissive
             .set(accent)
             .multiplyScalar(
-              (mat.name === 'Marrow' ? 2.4 : mat.name === 'Glass' ? 0.089 : 0.56) * (0.83 + 0.23 * breath),
+              (mat.name === 'Marrow' ? 0.63 : mat.name === 'Glass' ? 0.089 : 0.56) * (0.83 + 0.23 * breath),
             );
         else mat.emissive.copy((base as T.MeshStandardMaterial).emissive);
         mat.emissive.multiplyScalar(life);
@@ -177,7 +181,10 @@ export function remnant(
 export class Actors {
   private readonly fractures: Fractures;
   private readonly colonies?: Colonies;
-  private readonly enemies = new Map<string, { actor: ReturnType<typeof remnant>; cast: CastMember }>();
+  private readonly enemies = new Map<
+    string,
+    { actor: ReturnType<typeof remnant>; cast: CastMember; detail: ReturnType<typeof creatureDetail> }
+  >();
   private sequence = 0;
   private readonly thorns = new T.InstancedMesh(
     needle(),
@@ -235,7 +242,11 @@ export class Actors {
       );
       const index = variations.get(name) ?? 0;
       variations.set(name, index + 1);
-      this.enemies.set(enemy.id, { actor: model, cast: new CastMember(name, index) });
+      this.enemies.set(enemy.id, {
+        actor: model,
+        cast: new CastMember(name, index),
+        detail: creatureDetail([model.root]),
+      });
       scene.add(model.root);
     }
     for (const mesh of this.batches) {
@@ -297,6 +308,10 @@ export class Actors {
         cast.hide();
         continue;
       }
+      member.detail.follow(
+        Math.hypot(enemy.position.x - frame.player.position.x, enemy.position.y - frame.player.position.y),
+        130,
+      );
       actor.pose(enemy, time + cast.offset, false, light, undefined, cast.motion);
       cast.remember(enemy, time + cast.offset);
     }

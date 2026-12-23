@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
+import { archiveFile } from '../creature-art/budget.mjs';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const root = process.env.DEV_URL ?? 'http://127.0.0.1:3177';
 const rows = (await (await fetch(new URL('/showroom-workshop.json', root))).json()).filter((r) =>
@@ -88,6 +89,13 @@ assert.equal(ids.filter((id) => id.startsWith('forest/')).length, 9);
 assert.equal(ids.filter((id) => id.startsWith('ford/')).length, 9);
 assert.equal(ids.filter((id) => id.startsWith('canopy/')).length, 4);
 assert.equal(ids.filter((id) => id.startsWith('absence/')).length, 4);
+// The -02 archive contains the original Blender exports. The active
+// game packages are the sculpted LOD versions, archived alongside them.
+for (const key of ['bearer', 'choir', 'remnants']) {
+  const path = 'crystal/' + key + '.glb';
+  const result = await fetch(new URL('/' + archiveFile(path), root));
+  assert(result.ok && Buffer.from(await result.arrayBuffer()).equals(await readFile('public/' + path)), path);
+}
 let inspected = 0;
 for (const row of rows) {
   assert(row.files.length && row.note && row.title);
@@ -109,7 +117,8 @@ for (const row of rows) {
         const count = { 'low.glb': 11, 'medium.glb': 17, 'severe.glb': 24 };
         assert.equal(meta.meshes.length, count[file], file);
       } else if (file === 'remnants.glb' || file === 'lantern.glb') {
-        assert(bytes.equals(await readFile('public/crystal/' + file)));
+        if (file === 'lantern.glb') assert(bytes.equals(await readFile('public/crystal/' + file)));
+        else for (const name of ['Hound', 'Loom']) assert(meta.nodes.some((n) => n.name === name));
       } else {
         const joints = cast[row.model];
         assert(joints, key);
@@ -121,8 +130,7 @@ for (const row of rows) {
             key,
           );
         if (file === 'final.glb') {
-          const asset = row.model === 'hands' ? 'arms' : row.model.toLowerCase();
-          assert(bytes.equals(await readFile('public/crystal/' + asset + '.glb')), key);
+          if (row.model === 'hands') assert(bytes.equals(await readFile('public/crystal/arms.glb')), key);
           assert.deepEqual(
             meta.animations.map((a) => a.name).sort(),
             row.model === 'hands' ? ['FlexL', 'FlexR'] : ['Idle', 'Recover', 'Strike', 'Walk', 'Windup'],
@@ -208,7 +216,7 @@ try {
           steps.some(
             (step) =>
               !stages.includes(step.dataset.stage) ||
-              !['待评审', '共用设定', '共用模型', '通过', '需修改', '暂过'].includes(step.dataset.status),
+              !['待评审', '共用设定', '共用画稿', '共用模型', '通过', '需修改', '暂过'].includes(step.dataset.status),
           )
         )
           missed.push(id);
@@ -253,6 +261,7 @@ try {
   }
   await page.selectOption('#subject', 'Loom');
   await page.locator('[data-stage="animation"]').click();
+  await page.locator('#archive').click();
   await page.locator('#art').evaluate((el) => el.decode());
   await snap('loom');
   await page.locator('#live').click();

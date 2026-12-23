@@ -117,7 +117,15 @@ export function dressRemnant(root: T.Object3D, grade: MasterGrade): T.MeshStanda
     const base = joint.getWorldPosition(new T.Vector3());
     const buffer = joints.get(joint) ?? { xyz: [], rgb: [], uv: [] };
     joints.set(joint, buffer);
-    writeInlay(start, end, radius, seed++, (p, u, v, r, g, b) => {
+    // The crystals in the drawings break the back line but leave the hide
+    // and plates readable. Keep all grade-specific roots and blade directions.
+    const length = grade === 'severe' ? 0.82 : grade === 'medium' ? 0.66 : 0.56;
+    const tip: Point = [
+      start[0] + (end[0] - start[0]) * length,
+      start[1] + (end[1] - start[1]) * length,
+      start[2] + (end[2] - start[2]) * length,
+    ];
+    writeInlay(start, tip, radius * (grade === 'severe' ? 0.84 : 0.71), seed++, (p, u, v, r, g, b) => {
       buffer.xyz.push(p.x - base.x, p.y - base.y, p.z - base.z);
       buffer.rgb.push(r, g, b);
       buffer.uv.push(u, v);

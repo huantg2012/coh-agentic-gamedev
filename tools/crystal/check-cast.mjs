@@ -155,6 +155,10 @@ for (const id of subjects) {
         id === 'arms' && (stage === 'body' || stage === 'rig'),
       );
     }
-  compare(join(folder, 'final.glb'), join('public/crystal', id + '.glb'), id + '/final');
+  // The Blender source predates the sculpt and LOD pass. Compare like with like.
+  const master = id === 'bearer' || id === 'choir'
+    ? join(workshop, 'rift-' + name + '-binding-02', 'final.glb')
+    : join('public/crystal', id + '.glb');
+  compare(join(folder, 'final.glb'), master, id + '/final');
 }
-console.log('PASS: four runtime models and eleven authored studies');
+console.log('PASS: four Blender exports and eleven authored studies');

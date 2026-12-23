@@ -296,6 +296,9 @@ export interface Review {
 }
 export interface Revision {
   legacy?: boolean;
+  /** Optional exact source revision and editable project, supplied by the art archive. */
+  basedOn?: string;
+  project?: string;
   /** Other grades may share a construction stage. Reviews stay with its owner. */
   alsoFor?: string[];
   id: string;

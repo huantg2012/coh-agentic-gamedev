@@ -1,0 +1,78 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const root = new URL('../../', import.meta.url);
+function rows(file, strings) {
+  const [header, ...lines] = readFileSync(new URL('data/rift-' + file + '.csv', root), 'utf8')
+    .trim()
+    .split(/\r?\n/);
+  const keys = header.split(',');
+  assert.equal(new Set(keys).size, keys.length);
+  return lines.map((line) => {
+    const cells = line.split(',');
+    assert.equal(cells.length, keys.length);
+    return Object.fromEntries(
+      keys.map((key, i) => {
+        const value = cells[i];
+        assert(value && value.trim() === value);
+        if (strings.includes(key)) return [key, value];
+        assert(/^\d+$/.test(value) && Number.isSafeInteger(+value), key);
+        return [key, +value];
+      }),
+    );
+  });
+}
+const pressure = rows('field-pressure', ['grade']);
+const titans = rows('titans', ['world', 'kind', 'name', 'warning']);
+assert.deepEqual(
+  pressure.map((p) => p.grade),
+  ['low', 'medium', 'severe'],
+);
+assert.deepEqual(
+  titans.map((p) => p.world),
+  ['crystal-fibre', 'cinder-ridge', 'ruptured-film'],
+);
+assert.deepEqual(
+  titans.map((p) => p.kind),
+  ['stag', 'kiln', 'whale'],
+);
+for (const [i, p] of pressure.entries()) {
+  assert(p.health > 0 && p.health <= 75 && p.damage > 0 && p.chaseSpeed < 80);
+  assert(p.patrols >= 3 && p.patrols <= 32 && p.overlap < p.armWidth);
+  assert(
+    p.windupPercent >= 100 && p.windupPercent <= 130 && p.cooldownPercent >= 75 && p.cooldownPercent <= 120,
+  );
+  for (const k of ['coreWidth', 'coreHeight', 'armWidth', 'armHeight', 'overlap', 'offset'])
+    assert(p[k] > 0 && p[k] % 8 === 0);
+  assert(p.sourcePercent >= 5 && p.sourcePercent <= 24 && p.roadStep >= 144 && p.roadStep <= 420);
+  assert(
+    p.interceptMs
+      ? p.pounceWindupMs >= 300 &&
+          p.pounceSpeed > 80 &&
+          p.pounceMs > 300 &&
+          p.cycleMs > p.pounceWindupMs + p.pounceMs + p.restMs
+      : !p.pounceSpeed && !p.pounceMs,
+  );
+  if (i) {
+    const last = pressure[i - 1];
+    assert(last.area < p.area && last.patrols / last.area < p.patrols / p.area);
+  }
+}
+for (const t of titans)
+  assert(
+    t.firstMs >= 10000 &&
+      t.windupMs >= 2400 &&
+      t.intervalMs > t.windupMs + 2 * t.spacingMs &&
+      t.radius > t.inner,
+  );
+const code =
+  '// Generated from data/rift-field-pressure.csv and data/rift-titans.csv\n' +
+  'export const FIELD_PRESSURE = ' +
+  JSON.stringify(pressure, null, 2) +
+  ' as const;\n' +
+  'export const RIFT_TITANS = ' +
+  JSON.stringify(titans, null, 2) +
+  ' as const;\n';
+const target = new URL('src/generated/rift-field-pressure.ts', root);
+if (process.argv.includes('--check')) assert.equal(readFileSync(target, 'utf8'), code);
+else writeFileSync(target, code);

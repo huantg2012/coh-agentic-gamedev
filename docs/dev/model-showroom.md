@@ -20,6 +20,38 @@
 
 ## 整关建模
 
+### 在陈列室和工坊切换模型细节
+
+三个第一人称裂隙共 30 种普通生物，每种各有低、中、重污染三档。另有 3 只重污染巨兽。这 93 个条目都能在两处切换 LOD，也就是模型的细节等级。污染档决定长出哪些组织或佩戴哪些装备。LOD 决定用多少三角面画出同一档的造型。
+
+- [陈列室的负舟鲸](../../model-showroom.html?model=titan%2Fwhale&lod=0&lodSplit=0.5)和[工坊的负舟鲸](../../model-showroom.html?study=workshop&model=titan%2Fwhale&stage=review&lod=0&lodSplit=0.5)可以直接左右对照。左边显示近景 LOD 0，右边显示远景 LOD 1。两边共用镜头和动作。拖动竖线，或选中竖线后按左右方向键。点击任一档可恢复单独查看。复制链接会保留细节等级和分界线位置。
+- 工坊从怪物原画开始。点击「当前模型 · LOD」或「整体验收」进入三维预览。原画、三视设计稿和历史模型转面有各自的标注。人形的绑定文件、兽类的骨骼文件和巨兽的成品文件也能切换两个 LOD。原画、素模和旧版文件保留各自的内容。
+- 面数按选中时可见的网格和重复实例统计。一处群落的实例数会随生长范围改变。巨兽本体外还有 370 个三角面用于绘制烟流、水花或晶屑，工坊直接打开归档 GLB 时只统计本体。灯光、透明像素和着色器的开销需另外衡量。
+
+[面数预算与导出步骤](../../tools/creature-art/README.md)说明了模型如何进入游戏。游戏在玩家远离时自动降低细节，陈列室和工坊保持手动选择的档位，方便放大检查。
+
+### 重污染巨兽
+
+工坊按**原画 → 三视图 → 形体素模 → 骨骼与变形 → 动作制作 → 材质与纹理 → 整体验收**记录本轮制作。选中巨兽后，工坊先打开原画。每个后续阶段的「制作依据」会打开它实际采用的上一版文件。要看最后做出的模型，点击「整体验收」或切到「当前模型」。
+
+| 巨兽 | 01 | 02 | 03 | 04 | 05 | 06 | 07 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 缄声冠鹿 | [原画](../../model-showroom.html?study=workshop&model=titan%2Fstag&stage=concept) | [三视设计稿](../../model-showroom.html?study=workshop&model=titan%2Fstag&stage=views) | [素模](../../model-showroom.html?study=workshop&model=titan%2Fstag&stage=body) | [骨架](../../model-showroom.html?study=workshop&model=titan%2Fstag&stage=rig) | [低头聚晶](../../model-showroom.html?study=workshop&model=titan%2Fstag&stage=animation) | [材质](../../model-showroom.html?study=workshop&model=titan%2Fstag&stage=surface) | [成品与实机](../../model-showroom.html?study=workshop&model=titan%2Fstag&stage=review) · [工程](../art/workshop/titan-stag-review-02/stag.blend) |
+| 吞窑巨像 | [原画](../../model-showroom.html?study=workshop&model=titan%2Fkiln&stage=concept) | [三视设计稿](../../model-showroom.html?study=workshop&model=titan%2Fkiln&stage=views) | [素模](../../model-showroom.html?study=workshop&model=titan%2Fkiln&stage=body) | [骨架](../../model-showroom.html?study=workshop&model=titan%2Fkiln&stage=rig) | [开炉三击](../../model-showroom.html?study=workshop&model=titan%2Fkiln&stage=animation) | [材质](../../model-showroom.html?study=workshop&model=titan%2Fkiln&stage=surface) | [成品与实机](../../model-showroom.html?study=workshop&model=titan%2Fkiln&stage=review) · [工程](../art/workshop/titan-kiln-review-02/kiln.blend) |
+| 负舟鲸 | [原画](../../model-showroom.html?study=workshop&model=titan%2Fwhale&stage=concept) | [三视设计稿](../../model-showroom.html?study=workshop&model=titan%2Fwhale&stage=views) | [素模](../../model-showroom.html?study=workshop&model=titan%2Fwhale&stage=body) | [骨架](../../model-showroom.html?study=workshop&model=titan%2Fwhale&stage=rig) | [扬尾起潮](../../model-showroom.html?study=workshop&model=titan%2Fwhale&stage=animation) | [材质](../../model-showroom.html?study=workshop&model=titan%2Fwhale&stage=surface) | [成品与实机](../../model-showroom.html?study=workshop&model=titan%2Fwhale&stage=review) · [工程](../art/workshop/titan-whale-review-02/whale.blend) |
+
+首版曾先做模型，又用模型转面辅助绘制三视图。该稿和投影保留在三视图的「历史」选项中。本轮先用文字设定生成场景原画，随后只给绘图工具提供这张原画和造型说明，绘制正面、侧面和背面。建模时依据侧面图的纵向轮廓和正背面的宽度确定网格与关节。工坊把从最终模型导出的同尺度正交投影放在「整体验收」，供对照画稿。归档进度与制作人的评审结论分别记录。
+
+[制作说明](../../tools/titans/README.md)列出了各模型的测量方式、动作时序和导出步骤。工程文件内嵌画稿，可在 Blender 大纲视图的「依据」集合逐张显示。
+
+整关链接把时间停在入场后 1.2 秒。切换污染档可比较同一世界的天空、地表和入场构图。单体链接只展示巨兽及其动作。实际预警范围、遮挡和受击请看[实机对照](../qa/artifacts/rift-field-pressure/index.html#giant)。
+
+| 世界 | 单体转面 | 入场构图 |
+| --- | --- | --- |
+| 晶化林床 | [缄声冠鹿](../../model-showroom.html?model=titan%2Fstag) | [失声潮林](../../model-showroom.html?study=grove&grade=severe&view=spawn&time=1.2&pause=1) |
+| 余烬脊 | [吞窑巨像](../../model-showroom.html?model=titan%2Fkiln) | [倒灰窑场](../../model-showroom.html?study=kilns&grade=severe&view=spawn&time=1.2&pause=1) |
+| 破膜盆地 | [负舟鲸](../../model-showroom.html?model=titan%2Fwhale) | [悬潮船墓](../../model-showroom.html?study=soundings&grade=severe&view=spawn&time=1.2&pause=1) |
+
 ### 裂隙 · 悬潮船墓
 
 [整关工坊](../../model-showroom.html?study=workshop&model=soundings&stage=concept)收录破膜盆地的十个制作阶段。检索「破膜盆地」可查看整关、11 件场景与交互物件、10 种生物各三档，共 42 项。选[负蚌潜夫](../../model-showroom.html?study=workshop&model=soundings%2FBearer&stage=views)可比较三视原画和实物转面。切到[扇壳藏薪蚌](../../model-showroom.html?study=workshop&model=soundings%2Ffan&stage=animation&view=live)可以播放开壳与取空的动作。
@@ -36,13 +68,13 @@
 
 ### 裂隙 · 失声潮林
 
-[整关工坊](../../model-showroom.html?study=workshop&model=grove&stage=concept)有十个阶段。布局、行走灰模和路线各有低、中、重污染三个样本。第 03 步可切换三个静态灰模 GLB，第 06 步附猎犬与织晶蛛的基础 GLB。两个人形的完整骨架、动作和三档晶体网格分别保存在各自的绑定阶段。点「当前模型」可以检查游戏采用的动作和嵌晶。[第 10 步](../../model-showroom.html?study=workshop&model=grove&stage=review)的三档记录来自独立临时存档。定点接敌的截图单独标明。
+[整关工坊](../../model-showroom.html?study=workshop&model=grove&stage=concept)有十个阶段。布局、行走灰模和路线各有低、中、重污染三个样本。第 03 步可切换三个静态灰模 GLB，第 06 步保留猎犬与织晶蛛早期的基础 GLB。两档游戏网格见[猎犬](../../model-showroom.html?study=workshop&model=Hound&stage=rig)和[织晶蛛](../../model-showroom.html?study=workshop&model=Loom&stage=rig)的「骨骼与变形」。两个人形的完整骨架、动作和三档晶体网格分别保存在各自的绑定阶段。点「当前模型」可以检查游戏采用的动作和嵌晶。[第 10 步](../../model-showroom.html?study=workshop&model=grove&stage=review)的三档记录来自独立临时存档。定点接敌的截图单独标明。
 
 [整关巡览](../../model-showroom.html?study=grove&grade=severe&view=spawn)可选三档污染，种子固定为 156。切换完整场景、行走灰模、林床结构、天幕与远景。选择出生点、空洞、信标、地貌或生物机位，按暂停键可固定画面。点「从出生点步行」后用 WASD 移动，用右键或方向键转向。这里不触发战斗、翻找或存档。
 
 共 108 个条目，含整关、30 种生物与分档组合、23 个地貌样本、26 个手臂和物件条目、27 个环境与动态景观条目，以及破碎晶簇。低、中、重污染各用独立模型条目，输入「裂隙 猎犬 重污染」可缩小范围。旧的薪柴堆链接会跳到[断纤晶结](../../model-showroom.html?model=landmark%2Ffractured-fibres)。[拨纤动作](../../model-showroom.html?study=workshop&model=hands%2Freach&stage=rig&view=live&bones=1&at=0.65)可暂停、逐帧或反向拖动。没有固定周期的场景动态提供 30 秒观察窗口。
 
-九组设定共十张 AI 原画。另有三张建模前的三视原画，与实际模型转面并列。设定图由主条目保管，其余条目标明「共用设定」，独立评审不共用。旧版分色图仅作历史技术参考。详见[实机与陈列室验证](../qa/crystal-first-person.md)。
+九组设定共十张 AI 原画。原有三张独立绘制的三视设计稿。本轮又依据失声潮林的原画补绘了兽类、附地群落和浮空群落的三视设计稿。设定图由主条目保管，其余条目标明「共用设定」，独立评审不共用。旧版分色图仅作历史技术参考。详见[实机与陈列室验证](../qa/crystal-first-person.md)。
 
 [双臂](../../model-showroom.html?study=workshop&model=hands&stage=views)、[负晶行者](../../model-showroom.html?study=workshop&model=Bearer&stage=views)、[鸣骨祭司](../../model-showroom.html?study=workshop&model=Choir&stage=views)各有十个阶段。第二步可对照造型原画与模型。素模、骨架、服装、装备和绑定阶段提供独立 GLB。两个人形各自的三档共用未分档的素模、骨架、服装和装备，绑定后才切换实际嵌晶。原始人形文件默认展示中污染组合。双臂的第一人称机位取自实际近景镜头。可在右手特写中单看掌骨和十五根指骨，或切换到油布袖口查看肘腕关节。四个可编辑的 Blender 文件和从空目录复建的命令见[制作记录](../../tools/crystal/README.md)。
 
@@ -112,7 +144,7 @@
 - 左键旋转，右键平移，滚轮缩放。`F` 恢复取景，`Z` 切换专注模式。点击右侧模型结构中的节点可单独查看，点击“显示全部”还原。
 - 数字键 `1` 到 `6` 依次切换光照、白模、纹理、线框、法线和 UV 棋盘格。UV 是贴图与模型表面的对应坐标。暗红表示没有这组坐标。程序纹理可直接按空间位置计算，模型没有 UV 也可以有纹理。
 - “对比”在相同机位下显示两种效果，可以拖动分界线。主光方位、曝光和背景可调。“转台”旋转视角，“动画”暂停或恢复已接入的动态效果。
-- “复制链接”保留模型编号和查看模式。“导出画面”保存当前视口的 PNG，包含背景及已启用的网格，不包含面板。
+- “复制链接”保留模型编号、查看模式和选中的 LOD。“导出画面”保存当前视口的 PNG，包含背景及已启用的网格，不包含面板。
 - 摄影棚采用独立布光。纹理模式对标准材质保留贴图、顶点色和程序底色，去掉光照计算。体积雾、空间空洞等自定义着色器保留原效果，在白模、线框等模式下显示用于渲染效果的几何体。面数和顶点数按可见实例累加。动态模型的读数取选中时刻。
 
 ## 自动收录范围

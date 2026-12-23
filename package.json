@@ -133,6 +133,9 @@
     "prebuild": "node tools/enemy-world-pilot/codegen.mjs --check",
     "generate:enemy-materials": "node tools/enemy-world-pilot/codegen.mjs",
     "check:crystal-swings": "node --import tsx tools/crystal/bake-swings.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/crystal/check-swings.mjs",
+    "generate:field-pressure": "node tools/field-pressure/codegen.mjs",
+    "generate:titan-audio": "node tools/field-pressure/audio.mjs",
+    "check:field-pressure": "node tools/field-pressure/codegen.mjs --check && node tools/field-pressure/audio.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/field-pressure/check.ts",
     "check:basin": "node tools/basin/codegen.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/basin/check.ts && tsx --tsconfig tools/contam-preview/tsconfig.json tools/crystal/check-feet.mjs --basin",
     "check:cinder": "node tools/cinder/codegen.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/cinder/check.ts && node --import tsx tools/crystal/check-feet.mjs --kilns",
     "check:crystal": "node tools/crystal/codegen.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/crystal/check.ts",
@@ -152,6 +155,7 @@
   },
   "devDependencies": {
     "@types/three": "0.185.4",
+    "meshoptimizer": "1.1.1",
     "sharp": "^0.33.0",
     "tsx": "^4.0.0",
     "typescript": "^5.4.5",

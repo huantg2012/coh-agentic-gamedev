@@ -1,0 +1,23 @@
+{
+  "model": "soundings/Slick/severe",
+  "stage": "review",
+  "title": "锯缘蚌 · 重污染 · 两档细节对照",
+  "note": "原先的壳体缺少两瓣相咬的负形。分开呈蓝紫色的双壳，在红色内唇两边交错排列浅色齿尖，保留开合动作。远景优先保持白齿与暗缝的对比，外壳纵纹会变平。面数按陈列室的一处群落统计。旧版 7,040 面，近景 6,152 面，远景 3,042 面。",
+  "basedOn": "fauna-basin-floor-views-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 6,152 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 3,042 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 7,040 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.337Z"
+}

@@ -1,0 +1,23 @@
+{
+  "model": "kilns/Choir/severe",
+  "stage": "review",
+  "title": "司风者 · 重污染 · 两档细节对照",
+  "note": "轮盘掩过了面具，长袍太宽，站姿偏重。收窄风轮和长袍，拉长向前探出的白瓷面具，让锈色布条随衣摆偏出中线。远景保留轮辐缺口和瓷面釉缝，细链会合并。面数按陈列室的单体统计。旧版 124,954 面，近景 30,637 面，远景 11,744 面。",
+  "basedOn": "fauna-cinder-reader-binding-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 30,637 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 11,744 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 124,954 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.283Z"
+}

@@ -1,3 +1,4 @@
+import { creatureDetail, geometryLevels, type CreatureLevel } from '@/systems/crystal/creature-lod';
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -5,6 +6,30 @@ import { meshes, type Exhibit } from './catalog';
 
 export const modes = ['光照', '白模', '纹理', '线框', '法线', 'UV'] as const;
 export type Mode = (typeof modes)[number];
+const verticesUsed = new WeakMap<T.BufferGeometry, number>();
+function activeVertices(g: T.BufferGeometry) {
+  const count = g.getAttribute('position').count;
+  if (!g.index || !geometryLevels(g)) return count;
+  const cached = verticesUsed.get(g);
+  if (cached !== undefined) return cached;
+  const seen = new Uint8Array(count);
+  let n = 0;
+  for (let i = 0; i < g.index.count; i++) {
+    const id = g.index.getX(i);
+    if (!seen[id]) {
+      seen[id] = 1;
+      n++;
+    }
+  }
+  verticesUsed.set(g, n);
+  return n;
+}
+
+function triangleCount(m: T.Mesh, g = m.geometry) {
+  const count = m instanceof T.InstancedMesh ? m.count : 1;
+  return Math.floor((g.index?.count ?? g.getAttribute('position').count) / 3) * count;
+}
+
 export function measure(roots: T.Object3D[]) {
   const box = new T.Box3(),
     mats = new Set<T.Material>();
@@ -18,9 +43,8 @@ export function measure(roots: T.Object3D[]) {
     const geo = m.geometry;
     const count = m instanceof T.InstancedMesh ? m.count : 1;
     instances += count;
-    const n = geo.getAttribute('position').count;
-    vertices += n * count;
-    faces += Math.floor((geo.index?.count ?? n) / 3) * count;
+    vertices += activeVertices(geo) * count;
+    faces += triangleCount(m);
     if (geo.hasAttribute('uv')) uv++;
     for (const mat of Array.isArray(m.material) ? m.material : [m.material]) mats.add(mat);
     if (m instanceof T.InstancedMesh || m instanceof T.SkinnedMesh) {
@@ -182,7 +206,34 @@ export class Studio {
     this.camera.updateProjectionMatrix();
     if (this.stats) this.reset();
   }
+  private detail = creatureDetail([]);
+  private level: CreatureLevel = 0;
+  lodSplit: number | null = null;
+  facesAt(level: CreatureLevel) {
+    return this.stats.parts.reduce(
+      (total, m) => total + triangleCount(m, geometryLevels(m.geometry)?.[level] ?? m.geometry),
+      0,
+    );
+  }
+  verticesAt(level: CreatureLevel) {
+    return this.stats.parts.reduce((total, m) => {
+      const count = m instanceof T.InstancedMesh ? m.count : 1;
+      return total + activeVertices(geometryLevels(m.geometry)?.[level] ?? m.geometry) * count;
+    }, 0);
+  }
+  get hasLevels() {
+    return this.detail.available;
+  }
+  setLevel(level: CreatureLevel) {
+    if (!this.detail.available || this.level === level) return;
+    this.detail.set(level);
+    this.level = level;
+    this.stats = measure(this.entry.roots);
+  }
   select(e: Exhibit) {
+    this.detail = creatureDetail(e.roots);
+    this.detail.set(0);
+    this.level = 0;
     this.entry = e;
     this.time = 0.7;
     e.tick?.(this.time, 0);
@@ -294,6 +345,26 @@ export class Studio {
     this.orbit.autoRotate = this.spinning;
     this.orbit.update(dt);
     const r = this.renderer;
+    if (this.hasLevels && this.lodSplit !== null) {
+      // Sample animation only once. Each scissor sees the same camera and
+      // pose. The hierarchy returns to the selected level after the draw.
+      const w = this.host.clientWidth,
+        h = this.host.clientHeight;
+      const x = Math.round(w * this.lodSplit);
+      r.setScissorTest(true);
+      try {
+        this.detail.set(0);
+        r.setScissor(0, 0, x, h);
+        this.paint(this.entry, this.camera, this.mode);
+        this.detail.set(1);
+        r.setScissor(x, 0, w - x, h);
+        this.paint(this.entry, this.camera, this.mode);
+      } finally {
+        this.detail.set(this.level);
+        r.setScissorTest(false);
+      }
+      return;
+    }
     this.paint(this.entry, this.camera, this.mode);
     if (this.compare) {
       r.setScissorTest(true);

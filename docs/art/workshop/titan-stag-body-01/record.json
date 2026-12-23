@@ -1,0 +1,15 @@
+{
+  "model": "titan/stag",
+  "stage": "body",
+  "title": "缄声冠鹿 · 沿脊后掠的角冠",
+  "note": "保留面甲上方的日轮。角冠在前额分叉，转向脊背上方。骨肋从肩后逐片包住腹部，尾端只留尖脊和垂根。",
+  "basedOn": "titan-stag-views-02",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "缄声冠鹿 · 静态素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T07:00:36.135Z"
+}

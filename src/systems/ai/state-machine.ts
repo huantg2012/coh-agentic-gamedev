@@ -242,6 +242,7 @@ export function transitionTo(enemy: Enemy, next: AIState, ctx: AIContext): void 
   const fromLevel = alertLevelOf(ai.state);
   const toLevel = alertLevelOf(next);
   ai.state = next;
+  ai.pounce = undefined;
 
   clearPath(enemy);
   ai.repathCooldownMs = 0;

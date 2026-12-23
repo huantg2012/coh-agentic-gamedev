@@ -1,0 +1,23 @@
+{
+  "model": "kilns/Moss/low",
+  "stage": "review",
+  "title": "灰筛菌 · 低污染 · 两档细节对照",
+  "note": "上缘缺少孔洞，菌柄和菌盖很难分开。让菌柄向外翻出灰白漏斗，集中在口缘做深孔和参差的破边，收暗下半截。筛孔主要靠材质表现，低角度看仍像一层薄膜。面数按陈列室的一处群落统计。旧版 38,080 面，近景 4,712 面，远景 2,102 面。",
+  "basedOn": "fauna-cinder-floor-views-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 4,712 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 2,102 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 38,080 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.294Z"
+}

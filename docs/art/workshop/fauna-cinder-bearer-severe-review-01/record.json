@@ -1,0 +1,23 @@
+{
+  "model": "kilns/Bearer/severe",
+  "stage": "review",
+  "title": "负窑人 · 重污染 · 两档细节对照",
+  "note": "胳膊太细，肩背跟不上砖窑的重量。加厚前臂和小腿，压宽背窑与围裙，把积炭集中在窑顶。炉栅前的手掌保留指缝。肩甲与炉栅承担主要识别，远景减少系带与衣边的网格。面数按陈列室的单体统计。旧版 175,558 面，近景 33,509 面，远景 9,944 面。",
+  "basedOn": "fauna-cinder-stoker-binding-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 33,509 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 9,944 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 175,558 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.279Z"
+}

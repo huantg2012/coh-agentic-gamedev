@@ -77,8 +77,11 @@ export interface EnemyFactoryConfig {
   readonly depth: number;
 }
 
-export function createEnemyTypeConfig(role: EnemyRole, form?: ContaminationForm): EnemyTypeConfig {
-  const profile = ENEMY_DATA[role];
+export function createEnemyTypeConfig(role: EnemyRole, form?: ContaminationForm,
+  rules?: EnemySpawnData['patrolRules']): EnemyTypeConfig {
+  const base = ENEMY_DATA[role];
+  const profile = rules ? { ...base, patrolSpeed: rules.patrolSpeed, chaseSpeed: rules.chaseSpeed,
+    sightRange: rules.sight, hearingRange: role === 'rewriter' ? rules.hearing : base.hearingRange } : base;
   const narrow = form?.lexemes.sense === 'sense_narrow' ? BEHAVIOR_PROFILE_DATA.sense_narrow : undefined;
   const moveScale = form ? BODY_PROFILE_DATA[form.substrate]?.moveScale ?? 1 : 1;
   const ai = GAME_CONSTANTS.AI;
@@ -361,6 +364,8 @@ export class Enemy implements EnemyView {
     for (const dot of this.dots) dot.setDepth(depth);
     this.lock?.setDepth(depth);
   }
+
+  getPatrolRules() { return this.spawnData.patrolRules; }
 
   getForm(): ContaminationForm {
     return this.form;

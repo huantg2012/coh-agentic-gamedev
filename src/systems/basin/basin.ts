@@ -5,6 +5,7 @@ import { lamina } from './lamina';
 import { tideline } from './beach';
 import { fissures } from './clefts';
 import { moorings } from './moorings';
+import { deluge } from './deluge';
 import { dividend } from './dividend';
 import { foundering } from './keel';
 import { valve } from './calcium';
@@ -59,10 +60,11 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
     h = tileMap.rows * tileMap.tileSize;
   const margin = (x: number, z: number) => forestMargin(space, x, z);
   const time = new T.Uniform(0);
-  const dome = oversea(time),
+  const flood=world.definition.grade==='low'?0:world.definition.grade==='medium'?.5:1;
+  const dome = oversea(time,flood),
     drift = spindrift(seed, time);
   scene.add(dome, drift.cloud);
-  const bed = berth(scene, floodplain(w, h, margin), nacre('bed', time), 'bed', [0, 0, 0], 1, 0, false);
+  const bed = berth(scene, floodplain(w, h, margin), nacre('bed', time,flood), 'bed', [0, 0, 0], 1, 0, false);
   const bank = nacre('bank', time);
   const sights = new Map<string, Sounding>();
   const rng = randomStream(seed ^ 0x6653a4);
@@ -89,15 +91,16 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
   });
   const vessel = new T.Group();
   vessel.name = 'basin/packet';
-  const location = { x: sx + 453, y: 133, z: sz - 201, size: 1.04, angle: -1.183 };
+  const location = { x: sx + 422 - 81*flood, y: 122 + 26*flood, z: sz - 189 - 18*flood, size: 1.04, angle: -1.183 };
   sights.set('packet', location);
   vessel.position.set(location.x, location.y, location.z);
-  vessel.rotation.set(0.079, location.angle, -0.331, 'YXZ');
+  vessel.rotation.set(0.079, location.angle, -(15+60*flood)*Math.PI/180, 'YXZ');
   vessel.scale.setScalar(location.size);
   scene.add(vessel);
   berth(vessel, ship.hull, timber, 'packet/hull', [0, 0, 0], 1, 0, false);
   berth(vessel, ship.lights, light, 'packet/lights', [0, 0, 0], 1, 0, false);
-  const web = moorings(scene, time, sx, sz, vessel, seed, porcelain, timber, space.hollows, margin);
+  const web = moorings(scene, time, sx, sz, vessel, seed, porcelain, timber, space.hollows, margin,flood);
+  deluge(scene,vessel,layout.spawnPoint,space.hollows,seed,time,flood,web.main,timber);
   const exit = layout.extractionPoint.position;
   const wreck = foundering(time, seed);
   const keel = { x: exit.x + 261, y: 211, z: exit.y - 101, size: 1, angle: -0.18 };
@@ -151,6 +154,15 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
         );
       }
       g.computeVertexNormals();
+    }
+    // Smaller lobes are offset from the first seat by 32px. Their
+    // clearance must use their own centre and the selected valve's radius.
+    if (!root) {
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      const bound = g.boundingSphere!;
+      const reach = bound.radius + Math.hypot(bound.center.x, bound.center.z);
+      size = Math.min(size, (-margin(x,z)-6)/reach);
+      if (size < 0.25) return;
     }
     const m = berth(scene, g, porcelain, 'breaker', [x, y, z], size, angle, rich);
     m.scale.y *= stretch;

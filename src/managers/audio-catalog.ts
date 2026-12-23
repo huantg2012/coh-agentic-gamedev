@@ -50,6 +50,14 @@ export const AUDIO_ASSETS: readonly AudioAssetDef[] = [
   { key: 'sfx-shared-player-search-reveal-kindling', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
   { key: 'sfx-shared-player-search-reveal-residue', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
 
+  { key: 'sfx-titan-stag-call', dir: 'sfx/enemy', group: 'SFX', loop: false, spatial: 'none' },
+  { key: 'sfx-titan-stag-impact', dir: 'sfx/enemy', group: 'SFX', loop: false, spatial: 'none' },
+  { key: 'sfx-titan-kiln-call', dir: 'sfx/enemy', group: 'SFX', loop: false, spatial: 'none' },
+  { key: 'sfx-titan-kiln-impact', dir: 'sfx/enemy', group: 'SFX', loop: false, spatial: 'none' },
+  { key: 'sfx-titan-whale-call', dir: 'sfx/enemy', group: 'SFX', loop: false, spatial: 'none' },
+  { key: 'sfx-titan-whale-impact', dir: 'sfx/enemy', group: 'SFX', loop: false, spatial: 'none' },
+  { key: 'sfx-rift-enemy-pounce', dir: 'sfx/enemy', group: 'SFX', loop: false, spatial: 'enemy' },
+  { key: 'sfx-rift-enemy-rally', dir: 'sfx/enemy', group: 'SFX', loop: false, spatial: 'enemy' },
   { key: 'sfx-rift-enemy-idle', dir: 'sfx/enemy', group: 'SFX', loop: true, spatial: 'enemy' },
   { key: 'sfx-rift-enemy-alert', dir: 'sfx/enemy', group: 'SFX', loop: false, spatial: 'enemy' },
   { key: 'sfx-rift-enemy-chase', dir: 'sfx/enemy', group: 'SFX', loop: true, spatial: 'enemy' },
@@ -75,8 +83,8 @@ export const AUDIO_ASSETS: readonly AudioAssetDef[] = [
   { key: 'sfx-suspended-sea-shell-hit', dir: 'sfx/system', group: 'SFX', loop: false, spatial: 'point' },
 ] as const;
 
-if (AUDIO_ASSETS.length !== 49 || new Set(AUDIO_ASSETS.map(asset => asset.key)).size !== AUDIO_ASSETS.length) {
-  throw new Error(`Expected 49 unique audio assets, got ${AUDIO_ASSETS.length}`);
+if (AUDIO_ASSETS.length !== 57 || new Set(AUDIO_ASSETS.map(asset => asset.key)).size !== AUDIO_ASSETS.length) {
+  throw new Error(`Expected 57 unique audio assets, got ${AUDIO_ASSETS.length}`);
 }
 
 export const LAYER_ASSET_KEY: Record<RiftLayer, string> = {

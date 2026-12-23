@@ -67,12 +67,12 @@ export function throatField(h: Hollow, height: number) {
   return mesh.geometry();
 }
 
-function blackAir(h: Hollow, time: T.Uniform<number>) {
+function blackAir(h: Hollow, time: T.Uniform<number>,lift:number) {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { clock: time, origin: new T.Uniform(new T.Vector3(h.x, h.phase, h.z)) },
+    uniforms: { clock: time, kilnLift:{value:lift}, origin: new T.Uniform(new T.Vector3(h.x, h.phase, h.z)) },
     vertexShader: `
-      uniform float clock; uniform vec3 origin;
+      uniform float clock,kilnLift; uniform vec3 origin;
       varying vec3 p,n,e; varying float height;
       void main() {
         p=position-vec3(origin.x,0.,origin.z);
@@ -88,7 +88,7 @@ function blackAir(h: Hollow, time: T.Uniform<number>) {
     fragmentShader:
       grain +
       `
-      uniform float clock; uniform vec3 origin;
+      uniform float clock,kilnLift; uniform vec3 origin;
       varying vec3 p,n,e; varying float height;
       void main() {
         vec2 axis=p.xz/max(.001,length(p.xz));
@@ -131,6 +131,8 @@ function blackAir(h: Hollow, time: T.Uniform<number>) {
         float rim=1.-abs(dot(normalize(n),normalize(e)));
         float lose=smoothstep(.44,1.,rim)*smoothstep(29.,46.,p.y)*(1.-smoothstep(.83,.99,height));
         if(.54*grainy+.26*mote+.21*base<.58*lose) discard;
+        dark*=mix(vec3(.7,.91,1.07),vec3(1.,.62,.48),kilnLift);
+        dark+=vec3(.69,.057,.008)*kilnLift*kilnLift*(.67*border+.53*slip+.27*flow)*(.38+broken);
         gl_FragColor=vec4(mix(dark,vec3(.243,.184,.169),
           1.-exp(-pow(length(e)*.00127,2.))),1.);
         #include <tonemapping_fragment>
@@ -254,6 +256,7 @@ export function breath(
   hollows: Hollow[],
   time: T.Uniform<number>,
   spawn: { x: number; y: number },
+  lift=0,
 ) {
   const pieces: T.Object3D[] = [];
   const rings = [throat(0), throat(1)];
@@ -266,7 +269,7 @@ export function breath(
     const rand = randomStream(Math.round(10491 * h.phase) + 395);
     const big = h === first || index % 3 === 0;
     const height = flueHeight(h, big);
-    const core = seat(scene, throatField(h, height), blackAir(h, time), 'flue');
+    const core = seat(scene, throatField(h, height), blackAir(h, time,lift), 'flue');
     const column = sand(h, height, time, big);
     scene.add(column);
     const litter = seat(scene, clinker(h), ceramic, 'clinker', 0, 0, 0, 1, 0, false);
@@ -274,7 +277,7 @@ export function breath(
     const ring = rings[index % 2]!;
     if (big) {
       const hoop = seat(scene, ring, ceramic, 'throat', h.x, height, h.z, 1.09 + rand() * 0.14, h.phase);
-      hoop.rotation.z = 0.084 + 0.147 * rand();
+      hoop.rotation.z = lift*Math.PI + 0.084 + 0.147 * rand();
       hoop.updateMatrix();
       pieces.push(hoop);
     }
@@ -393,7 +396,7 @@ export function breath(
     animate(t: number) {
       for (const { mesh, angle, y } of motions) {
         mesh.rotation.y = angle + 0.078 * sin(t * 0.424 + angle);
-        mesh.position.y = sin(t * 0.75 + y) * 2.9;
+        mesh.position.y = sin(t * 0.75 + y) * (1.17+lift*6.1)+lift*6;
         mesh.updateMatrix();
       }
     },

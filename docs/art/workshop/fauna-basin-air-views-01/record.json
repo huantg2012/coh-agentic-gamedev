@@ -1,0 +1,25 @@
+{
+  "model": "soundings/Brume",
+  "alsoFor": [
+    "soundings/Brume/low",
+    "soundings/Brume/severe",
+    "soundings/Cinder",
+    "soundings/Cinder/low",
+    "soundings/Cinder/severe",
+    "soundings/Veil",
+    "soundings/Veil/low",
+    "soundings/Veil/severe"
+  ],
+  "stage": "views",
+  "title": "气泡幕、赤鳞游群、丧钟水母 · 三视设计",
+  "note": "从上到下依次为气泡幕、赤鳞游群、丧钟水母。每排从左到右依次为正面、侧面和背面。这份补绘稿以原画和文字设定为依据，用来修订旧模型。三档共用主体，污染越重，附着物越多。",
+  "basedOn": "soundings-colonies-concept-01",
+  "files": [
+    {
+      "file": "design.png",
+      "name": "气泡幕、赤鳞游群、丧钟水母 · 正侧背设计"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T07:21:37.762Z"
+}

@@ -1,0 +1,19 @@
+{
+  "model": "Bearer",
+  "alsoFor": [
+    "fauna/Bearer/low",
+    "fauna/Bearer/severe"
+  ],
+  "stage": "binding",
+  "title": "负晶行者 · 双档游戏网格",
+  "note": "让背罐偏离脊柱，甩开压褶的围裙下缘，压暗湿布。眼孔、长指和背晶在走动时能分开辨认。同一文件包含近景和远景。三档污染共用主体。查看动作时可切至「当前模型」。",
+  "basedOn": "rift-bearer-views-02",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "负晶行者 · LOD 0 / 1"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.238Z"
+}

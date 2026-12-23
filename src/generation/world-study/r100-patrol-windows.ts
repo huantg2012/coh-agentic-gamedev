@@ -42,7 +42,7 @@ function sees(world: MasterWorld, track: Track, point: Readonly<Vector2>): boole
   const data = ENEMY_DATA[track.spawn.type], dx = point.x - track.position.x, dy = point.y - track.position.y, distance = Math.hypot(dx, dy);
   // Allow a body's positional/turning error; never admit a point at a mathematical cone edge.
   if (distance < GAME_CONSTANTS.AI.STANDOFF_DISTANCE + 8) return true;
-  if (distance > data.sightRange + 8 || !hasLineOfSight(world.sight, track.position, point, data.sightRange + 8)) return false;
+  if (distance > (track.spawn.patrolRules?.sight ?? data.sightRange) + 8 || !hasLineOfSight(world.sight, track.position, point, (track.spawn.patrolRules?.sight ?? data.sightRange) + 8)) return false;
   const angle = Math.abs(shortestArc(Math.atan2(dy, dx) - track.facing));
   return angle <= degToRad(data.sightHalfAngleCore + 12)
     || (distance <= data.sightRangePeriph + 8 && angle <= degToRad(data.sightHalfAnglePeriph + 12));
@@ -55,7 +55,7 @@ export function findR100PatrolWindows(world: MasterWorld, enemies: readonly Enem
   const tracks: Track[] = enemies.map(spawn => ({ spawn, position: { x: (spawn.spawn.col + .5) * 8, y: (spawn.spawn.row + .5) * 8 },
     facing: degToRad(spawn.facing), index: 1, direction: 1, pause: 0,
     points: spawn.patrol.waypoints.map(cell => ({ x: (cell.col + .5) * 8, y: (cell.row + .5) * 8 })),
-    speed: ENEMY_DATA[spawn.type].patrolSpeed * (BODY_PROFILE_DATA[spawn.form!.substrate]?.moveScale ?? 1) }));
+    speed: (spawn.patrolRules?.patrolSpeed ?? ENEMY_DATA[spawn.type].patrolSpeed) * (BODY_PROFILE_DATA[spawn.form!.substrate]?.moveScale ?? 1) }));
   const radius = GAME_CONSTANTS.LOOT.SEARCH_RADIUS, grid = new TileGrid(world.layout.tileMap);
   const paint = new Set(world.pollution.paintCells.map(p => `${Math.floor(p.x / 32)},${Math.floor(p.y / 32)}`));
   const pending = nodes.map(node => {

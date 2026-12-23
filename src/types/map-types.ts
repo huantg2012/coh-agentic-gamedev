@@ -56,6 +56,8 @@ export interface PatrolRouteData {
 }
 
 export interface EnemySpawnData {
+  /** Only first-person departures with graded patrols carry these rules. */
+  readonly patrolRules?: import('@/generation/world-study/field-pressure').PatrolRules;
   readonly id: string;
   readonly type: EnemyRole;
   readonly spawn: TileCoord;

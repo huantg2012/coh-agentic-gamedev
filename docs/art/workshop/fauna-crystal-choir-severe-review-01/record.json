@@ -1,0 +1,23 @@
+{
+  "model": "fauna/Choir/severe",
+  "stage": "review",
+  "title": "鸣骨祭司 · 重污染 · 两档细节对照",
+  "note": "骨扇分量偏轻，宽袍遮住了肩颈到面骨的方向。抬高并张开偏侧骨扇，收窄外袍，在垂褶间压出深色，保留四枚钟和手指的空隙。远景用明暗保留大褶，钟绳和破布的细边会变细。面数按陈列室的单体统计。旧版 158,602 面，近景 37,053 面，远景 13,174 面。",
+  "basedOn": "fauna-crystal-choir-binding-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 37,053 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 13,174 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 158,602 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.245Z"
+}

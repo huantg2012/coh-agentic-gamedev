@@ -25,7 +25,7 @@ export type AlertLevel = 'none' | 'suspicious' | 'alert' | 'chase';
 export type SightZone = 'core' | 'peripheral' | 'blind';
 
 /** Audio cue ids handed to the scene layer on state changes (rule R7). */
-export type AICueId = 'ai.cue.suspicious' | 'ai.cue.alert' | 'ai.cue.chase' | 'ai.cue.lost';
+export type AICueId = 'ai.cue.suspicious' | 'ai.cue.alert' | 'ai.cue.chase' | 'ai.cue.lost' | 'ai.cue.pounce' | 'ai.cue.rally';
 
 /** Read-only view of one enemy, for the renderer, chaos (T3), combat (T4) and the rim pulse. */
 export interface EnemyView {
@@ -43,6 +43,7 @@ export interface EnemyView {
   getDetection(): number;
   /** Contamination lexicon form (DEC-076). T2: infiltrator/rewriter fixtures. */
   getForm(): ContaminationForm;
+  getPatrolRules?(): import('@/generation/world-study/field-pressure').PatrolRules | undefined;
   /**
    * mirror (Slice 5 T4 gap-fill): true on exactly the frames this enemy's most recent
    * sighting was redirected to the decoy instead of the real player position (see
@@ -121,6 +122,8 @@ export interface EnemyAIState {
   lastSeenPlayerPos: Vector2 | null;
   lastSeenPlayerVel: Vector2 | null;
   losGraceMs: number;
+  /** An aimed, time-limited closing move. The subsequent attack still belongs to combat. */
+  pounce?: { angle: number; elapsedMs: number; landedMs?: number };
   /** Frozen at spawn from the CSV row. Never changes at runtime. */
   role: EnemyRole;
   /** Accumulates real time between perception ticks (rule P1's staggered phase). */

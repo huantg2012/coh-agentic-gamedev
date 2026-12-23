@@ -1,0 +1,303 @@
+[
+  {
+    "world": "crystal-fibre",
+    "seed": 156,
+    "name": "缄声冠鹿",
+    "damage": 48,
+    "volley": 1,
+    "period": 20500,
+    "roster": 30,
+    "display": [
+      1152,
+      768
+    ],
+    "buffer": [
+      1080,
+      720
+    ],
+    "simulationMs": 37594,
+    "wallMs": 37493,
+    "events": [
+      {
+        "ms": 47,
+        "cycle": -1,
+        "resolved": 0,
+        "hp": 100,
+        "due": []
+      },
+      {
+        "ms": 13516,
+        "cycle": 0,
+        "resolved": 0,
+        "hp": 100,
+        "due": [
+          16600
+        ]
+      },
+      {
+        "ms": 16616,
+        "cycle": 0,
+        "resolved": 1,
+        "hp": 52,
+        "due": [
+          16600
+        ]
+      },
+      {
+        "ms": 34015,
+        "cycle": 1,
+        "resolved": 0,
+        "hp": 52,
+        "due": [
+          37100
+        ]
+      },
+      {
+        "ms": 37115,
+        "cycle": 1,
+        "resolved": 1,
+        "hp": 4,
+        "due": [
+          37100
+        ]
+      }
+    ],
+    "frames": {
+      "frames": 2235,
+      "meanFps": 59.6,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 33.4,
+      "over100": 0
+    },
+    "attack": {
+      "frames": 436,
+      "meanFps": 59.6,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 33.4,
+      "over100": 0
+    },
+    "blocked": false
+  },
+  {
+    "world": "cinder-ridge",
+    "seed": 92,
+    "name": "吞窑巨像",
+    "damage": 34,
+    "volley": 3,
+    "period": 24000,
+    "roster": 30,
+    "display": [
+      1152,
+      768
+    ],
+    "buffer": [
+      1080,
+      720
+    ],
+    "simulationMs": 43782,
+    "wallMs": 43701,
+    "events": [
+      {
+        "ms": 23,
+        "cycle": -1,
+        "resolved": 0,
+        "hp": 100,
+        "due": []
+      },
+      {
+        "ms": 15016,
+        "cycle": 0,
+        "resolved": 0,
+        "hp": 100,
+        "due": [
+          18000,
+          18640,
+          19280
+        ]
+      },
+      {
+        "ms": 18016,
+        "cycle": 0,
+        "resolved": 1,
+        "hp": 66,
+        "due": [
+          18000,
+          18640,
+          19280
+        ]
+      },
+      {
+        "ms": 18643,
+        "cycle": 0,
+        "resolved": 2,
+        "hp": 66,
+        "due": [
+          18000,
+          18640,
+          19280
+        ]
+      },
+      {
+        "ms": 19283,
+        "cycle": 0,
+        "resolved": 3,
+        "hp": 66,
+        "due": [
+          18000,
+          18640,
+          19280
+        ]
+      },
+      {
+        "ms": 39015,
+        "cycle": 1,
+        "resolved": 0,
+        "hp": 66,
+        "due": [
+          42000,
+          42640,
+          43280
+        ]
+      },
+      {
+        "ms": 42015,
+        "cycle": 1,
+        "resolved": 1,
+        "hp": 32,
+        "due": [
+          42000,
+          42640,
+          43280
+        ]
+      },
+      {
+        "ms": 42648,
+        "cycle": 1,
+        "resolved": 2,
+        "hp": 32,
+        "due": [
+          42000,
+          42640,
+          43280
+        ]
+      },
+      {
+        "ms": 43282,
+        "cycle": 1,
+        "resolved": 3,
+        "hp": 32,
+        "due": [
+          42000,
+          42640,
+          43280
+        ]
+      }
+    ],
+    "frames": {
+      "frames": 2606,
+      "meanFps": 59.6,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 50,
+      "over100": 0
+    },
+    "attack": {
+      "frames": 570,
+      "meanFps": 59.1,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 33.3,
+      "maxMs": 50,
+      "over100": 0
+    },
+    "blocked": false
+  },
+  {
+    "world": "ruptured-film",
+    "seed": 156,
+    "name": "负舟鲸",
+    "damage": 46,
+    "volley": 1,
+    "period": 22000,
+    "roster": 30,
+    "display": [
+      1152,
+      768
+    ],
+    "buffer": [
+      1080,
+      720
+    ],
+    "simulationMs": 40065,
+    "wallMs": 40015,
+    "events": [
+      {
+        "ms": 20,
+        "cycle": -1,
+        "resolved": 0,
+        "hp": 100,
+        "due": []
+      },
+      {
+        "ms": 14016,
+        "cycle": 0,
+        "resolved": 0,
+        "hp": 100,
+        "due": [
+          17550
+        ]
+      },
+      {
+        "ms": 17566,
+        "cycle": 0,
+        "resolved": 1,
+        "hp": 54,
+        "due": [
+          17550
+        ]
+      },
+      {
+        "ms": 36015,
+        "cycle": 1,
+        "resolved": 0,
+        "hp": 54,
+        "due": [
+          39550
+        ]
+      },
+      {
+        "ms": 39565,
+        "cycle": 1,
+        "resolved": 1,
+        "hp": 8,
+        "due": [
+          39550
+        ]
+      }
+    ],
+    "frames": {
+      "frames": 2380,
+      "meanFps": 59.5,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 33.4,
+      "over100": 0
+    },
+    "attack": {
+      "frames": 492,
+      "meanFps": 59.9,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 33.3,
+      "over100": 0
+    },
+    "blocked": false
+  }
+]

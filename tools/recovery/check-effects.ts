@@ -68,19 +68,23 @@ function prepareTools(types: readonly ContaminantType[], uses = 1) {
   assert(inventoryStore.beginRun(`effects-${types.join('-')}`).ok);
   return toolFixture();
 }
-function state(f: ToolFixture) {
-  return json({ runtime: f.system.exportRuntimeState(), presentation: f.system.getPresentationState(),
+function state(f: ToolFixture, before?: Set<object>) {
+  const view = f.system.getPresentationState();
+  const presentation = { ...view, uses: view.uses.filter(use => !before?.has(use)) };
+  return json({ runtime: f.system.exportRuntimeState(), presentation,
     movement: f.controls.movementMultiplier, perception: f.controls.perceptionMultiplier,
     attackSuppressed: f.controls.attackSuppressed, hearing: f.hearing, resistance: f.system.getPollutionResistanceBonus() });
 }
 /** Re-run exactly the same input and simulation dt from one JSON cut. */
 function compareToolContinuation(f: ToolFixture, actions: readonly ((current: ToolFixture) => void)[]) {
-  f.system.getPresentationState();
+  // Uses are one-shot visual notifications. A cold restore must replay none
+  // of the old notifications, but must reproduce every new one after the cut.
+  const shown = new Set(f.system.getPresentationState().uses);
   const checkpoint = json(f.system.exportRuntimeState()), inv = inventoryStore.getState();
   const hearingAtCheckpoint = f.hearing;
   const position = { ...f.position }, player = { ...f.player };
   const eventsAt = observed.length, soundAt = f.sounds.length;
-  const expected = actions.map(action => { action(f); return state(f); });
+  const expected = actions.map(action => { action(f); return state(f, shown); });
   const expectedInventory = inventoryStore.getState(), expectedEvents = observed.slice(eventsAt), expectedSounds = f.sounds.slice(soundAt);
   f.system.destroy(); assert(inventoryStore.loadState(inv));
   const restored = toolFixture(); Object.assign(restored.position, position); Object.assign(restored.player, player);
@@ -91,6 +95,7 @@ function compareToolContinuation(f: ToolFixture, actions: readonly ((current: To
   assert.equal(observed.length, beforeRestore, 'restoring emits no lifecycle or ability events');
   assert.equal(restored.sounds.length, 0, 'restoring never reports the initial sound lure again');
   assert.deepEqual(restored.system.exportRuntimeState(), checkpoint);
+  assert.deepEqual(restored.system.getPresentationState().uses, [], 'no old use effect replayed');
   const resumedAt = observed.length;
   const actual = actions.map(action => { action(restored); return state(restored); });
   assert.deepEqual(actual, expected); assert.deepEqual(inventoryStore.getState(), expectedInventory);

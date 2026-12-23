@@ -1,5 +1,8 @@
 import * as T from 'three';
 import { uploadInstances } from './instances';
+import { tissueMap } from './colony-grain';
+import { livingSurface } from './colony-surface';
+import { firedSurface } from '../cinder/colony-surface';
 import { current, iridescence } from '../basin/iridescence';
 import {
   basinSpecies,
@@ -12,6 +15,7 @@ import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import type { RiftDevRuntimeContext } from '@/scenes/rift-scene';
 import { sampleVolumeDensity, type VolumePresenceFrame } from '../volume-presence';
 import { dustHash } from '../dust-flow';
+import { creatureDetail, pairLevels } from './creature-lod';
 import { colonyShell } from './colony-shell';
 import { grain } from './patina';
 import { coverage, dissolve } from './reveal';
@@ -20,12 +24,13 @@ import { arc, ease } from '../motion/phrasing';
 
 type Position = { x: number; y: number };
 const MAX_TILES = 25;
-const GROWTHS = 8;
+const GROWTHS = 5;
 
 function pigment(row: Species) {
   return {
     t: { value: 0 },
     tint: { value: new T.Color('#' + row.crystal) },
+    grainMap: { value: tissueMap() },
     strength: { value: 1 },
     recoil: { value: new T.Vector4(0, 0, 0, 0) },
   };
@@ -45,6 +50,9 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
   const motion = new T.InstancedBufferAttribute(new Float32Array(2 * capacity), 2);
   motion.setUsage(T.DynamicDrawUsage);
   geo.setAttribute('motion', motion);
+  const distant = colonyShell(row, grade, true);
+  distant.setAttribute('motion', motion);
+  pairLevels(geo, distant);
   const material = new T.ShaderMaterial({
     uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...u, ...field },
     fog: true,
@@ -108,12 +116,12 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
           p.z+=.14*cos(tide);
           #endif
         #elif defined(CINDER)
-          #if KILN
+          if(anchorFilm>.5){
             float flutter=sin(t*16.4+phase+2.81*p.y);
             float wing=length(offset.xz);
-            offset.y+=wing*13.*flutter;
-            offset.xz*=1.-.34*abs(flutter);
-          #endif
+            offset.y+=wing*8.2*flutter;
+            offset.xz*=1.-.17*abs(flutter);
+          }
           float angle=phase+.57*t+.51*sin(.13*p.y+phase+1.19*t);
           mat2 swirl=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
           p.xz=swirl*p.xz;
@@ -169,6 +177,7 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
       `
       #include <fog_pars_fragment>
       uniform vec3 tint;
+      uniform sampler2D grainMap;
       uniform float t, strength;
       uniform vec4 recoil;
       varying vec3 pos,tissueColor,tissueNormal;
@@ -197,11 +206,15 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
           float closeFade=smoothstep(6.,22.,length(cameraPosition-pos));
           if(threshold>=smoothstep(.1,.35,density)*closeFade)discard;
         #endif
+        vec4 scaleMap=texture2D(grainMap,grainUv*vec2(1.96,1.36)+phase*.093);
+        vec4 fine=texture2D(grainMap,grainUv*vec2(6.,3.7)+scaleMap.b*.03);
         float layer=noise2(g*.57);
         float flake=noise2(g*vec2(2.1,1.2)+layer);
         float fibre=noise2(g*vec2(3.1,.68)-flake*.13);
         float pore=mix(.5,noise2(g*9.3),detail);
-        float crust=.34+.45*layer+.35*flake+.28*pore;
+        float crust=.18+.33*layer+.37*flake+.25*pore+.36*scaleMap.g;
+        vec3 graze=normalize(vec3(.28,.58,.78));
+        float wrap=.5+.5*dot(n,graze);
         float band=mix(.45,fibre,detail);
         float wet=pow(max(0.,dot(reflect(-eye,n),normalize(vec3(.26,.76,.41)))),29.);
         float light=.24+.72*max(0.,n.y)+.29*abs(n.z);
@@ -219,10 +232,10 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
         #elif defined(CINDER)
           cut*=1.16+.68*sin(t*4.+pos.y);
         #endif
-        vec3 pearl=mix(vec3(.15,.33,.3),vec3(.79,.66,.42),pore*flake);
-        vec3 body=vec3(.009,.016,.021)+tint*lacquer*.19+pearl*tissueColor.y*.52;
-        vec3 c=body*light*crust*crust+tint*cut*crust*.72;
-        c+=vec3(.59,.8,.76)*(.44*wet+.077*rim)*crust;
+        vec3 c=vec3(0.);
+        #if !BASIN && !KILN
+          ${livingSurface}
+        #endif
         if(mineral>.5) {
           // Match the emerald cleavages on the articulated hosts. The same
           // density and reveal test above clips even the brightest summit.
@@ -241,25 +254,19 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
         #if BASIN
           ${iridescence}
         #elif KILN
-          float edge=smoothstep(.69,.91,abs(grainUv.x*2.-1.));
-          float ash=clamp(.47*band+.31*layer+.39*flake,.0,1.);
-          vec3 oxides=mix(vec3(.019,.011,.013),vec3(.173,.041,.012),ash);
-          #ifdef MOSS
-            oxides=mix(oxides,vec3(.159,.142,.087),.51+lacquer*.37);
-          #elif defined(SLICK)
-            oxides*=vec3(1.9,.57,.81);
-          #elif defined(CINDER)
-            oxides=mix(oxides,vec3(.031,.013,.023),.74*fibre);
-            cut+=.14*edge*flake;
-          #elif defined(VEIL)
-            oxides=vec3(.042,.063,.086)*(.41+ash);
-          #endif
-          vec3 glaze=mix(vec3(.27,.18,.116),vec3(.61,.63,.61),ash);
-          c=mix(oxides,glaze,tissueColor.y)*(.53+light)*crust;
-          c+=tint*(.109*lacquer+.849*cut)*crust;
-          c+=vec3(.67,.57,.42)*(.25*wet+.081*rim)*crust;
+          ${firedSurface}
+
         #endif
-        c*=.46+.54*smoothstep(0.,7.,pos.y);
+        #if !IN_AIR
+          float under=.13+.87*smoothstep(.02,5.47,pos.y);
+          float polish=pow(max(.0,dot(normalize(eye+graze),n)),38.);
+          float flakes=max(0.,fine.b-.31)*scaleMap.g;
+          c*=under*(.54+.59*wrap)*(.36+.52*scaleMap.g+.41*fine.a+.37*fine.g);
+          c+=pow(fine.b,4.)*vec3(.581,.489,.387)*(.4+polish)*under;
+          c+=vec3(.659,.579,.476)*polish*(.23+.32*scaleMap.a+.36*flakes);
+        #else
+          c*=.46+.54*smoothstep(0.,7.,pos.y);
+        #endif
         c+=max(0.,recoil.z)*vec3(.28,.12,.062);
         c*=1.-.83*recoil.w;
         gl_FragColor=vec4(mix(vec3(.012,.045,.057)+c*.08,c,strength),1.);
@@ -384,6 +391,14 @@ function cloud(row: Species, grade: MasterGrade) {
               smoke*=.86+.42*fold;
             #endif
           #endif
+          #ifdef VEIL
+            vec2 billow=q.xz-.5-vec2(.137*sin(q.y*6.7+t*.61),.086*cos(q.y*7.-t*.72));
+            float lobe=1.-smoothstep(.04,.29+.18*q.y,length(billow)+.13*(fleck-.41));
+            smoke*=.19+1.11*lobe;
+          #endif
+          #ifdef BRUME
+            smoke*=.52;
+          #endif
           float opacity=(1.-exp(-smoke*stepLen*.064))*(1.-alpha);
           vec3 body=vec3(.012,.021,.026)+tint*(.044+.18*fold+.61*pow(fleck,6.))*(.34+q.y);
           #if BASIN
@@ -399,6 +414,10 @@ function cloud(row: Species, grade: MasterGrade) {
             #endif
           #elif KILN && defined(BRUME)
             body+=vec3(.27,.183,.098)*(curl*.41+wrap*.73);
+          #elif KILN && defined(VEIL)
+            float lit=smoothstep(.29,1.13,fold+.13*fleck-.22*lobe);
+            body=mix(vec3(.017,.032,.053),vec3(.18,.34,.43),lit*(.46+q.y*.54));
+            body+=vec3(.091,.17,.23)*pow(fleck,4.)+vec3(.16,.082,.027)*low;
           #endif
           rgb+=opacity*body;
           alpha+=opacity;
@@ -406,10 +425,12 @@ function cloud(row: Species, grade: MasterGrade) {
         dist+=stepLen;
       }
       if(alpha<.008)discard;
-      #ifdef VEIL
-        float ratio=.43+.57*(1.-smoothstep(0.,23.,start));
+      #if KILN && defined(VEIL)
+        float ratio=.54+.46*(1.-smoothstep(0.,23.,start));
+      #elif defined(VEIL)
+        float ratio=.31+.69*(1.-smoothstep(0.,23.,start));
       #else
-        float ratio=.78;
+        float ratio=.48+.32*(1.-smoothstep(0.,23.,start));
       #endif
       gl_FragColor=vec4(rgb/alpha,alpha*strength*ratio);
       #include <tonemapping_fragment>
@@ -468,8 +489,8 @@ function cloud(row: Species, grade: MasterGrade) {
       if (!visible) return;
       texture.needsUpdate = true;
 
-      // Veil forms a single bell around the moving centre of its three
-      // overlapping lobes. The mantle follows expansion of the live field.
+      // Centre the main bell or plume on the actual moving lobes. The
+      // separate fluid mask still determines every opening in the cloud.
       body.mesh.count = 0;
       if (row.id === 'Veil') {
         let x = 0,
@@ -485,19 +506,38 @@ function cloud(row: Species, grade: MasterGrade) {
           rz += a.ry;
         }
         body.place(x / n, 4, z / n, rx / n, 1, rz / n, 0, 1, 0);
+      } else if (row.id === 'Brume') {
+        // The midpoint of the mist bank is a walkable gap. A plume needs
+        // a real moving root on either side, even when the centre opens.
+        const across = r.h > r.w;
+        const kiln = kilnSpecies(row),
+          basin = basinSpecies(row);
+        for (let i = 0; i < frame.partCount; i++) {
+          if (kiln && i !== 1 && i !== 2) continue;
+          const a = frame.parts[i]!;
+          const half = kiln && i === 2,
+            dir = (across ? -Math.PI / 2 : 0) + (i % 2) * Math.PI;
+          const lift = kiln ? 4 : basin ? 4 + i : 5 + 11 * (i === 3 ? 1.36 : i);
+          const size = half ? 0.56 : 1;
+          body.place(
+            a.cx,
+            lift,
+            a.cy,
+            (across ? a.ry : a.rx) * size,
+            size,
+            (across ? a.rx : a.ry) * size,
+            dir,
+            1,
+            i * 2.61,
+          );
+        }
       } else {
         for (let i = 0; i < frame.partCount; i++) {
           const a = frame.parts[i]!;
-          const phase = i * 2.61;
-          if (row.id === 'Brume') {
-            const across = r.h > r.w;
-            const dir = (across ? -Math.PI / 2 : 0) + (i % 2) * Math.PI;
-            body.place(a.cx, 4, a.cy, across ? a.ry : a.rx, 1, across ? a.rx : a.ry, dir, 1, phase);
-          } else {
-            body.place(a.cx, 4, a.cy, a.rx, 1, a.ry, -a.angle, 1, phase);
-          }
+          body.place(a.cx, 4, a.cy, a.rx, 1, a.ry, -a.angle, 1, i * 2.61);
         }
       }
+
       body.flush();
     },
   };
@@ -507,7 +547,7 @@ function cloud(row: Species, grade: MasterGrade) {
 function mat(row: Species, grade: MasterGrade) {
   const u = pigment(row);
   const body = tissue(row, grade, u);
-  const geo = new T.PlaneGeometry(32, 32, 24, 24).rotateX(-Math.PI / 2);
+  const geo = new T.PlaneGeometry(32, 32, 14, 14).rotateX(-Math.PI / 2);
   const border = new T.InstancedBufferAttribute(new Float32Array(MAX_TILES * 4), 4);
   const diagonal = new T.InstancedBufferAttribute(new Float32Array(MAX_TILES * 4), 4);
   const transmission = new T.InstancedBufferAttribute(new Float32Array(MAX_TILES), 1);
@@ -545,7 +585,7 @@ function mat(row: Species, grade: MasterGrade) {
         float clump=noise2(flow+.19*sin(t+flow.x));
         float rope=noise2(flow*2.43+clump+.14*t);
         float lobe=noise2(flow*1.63+clump);
-        wet=smoothstep(0.,6.8,rim+rope*3.9+lobe*4.2-4.3)*smoothstep(0.,2.4,rim);
+        wet=smoothstep(-.3,5.2,rim+rope*5.3+lobe*4.9-6.23)*smoothstep(0.,2.4,rim);
         #if BASIN
           // Fray the fringe inside the live host tiles. All neighbours
           // evaluate noise at the same world coordinates, including corners.
@@ -555,11 +595,11 @@ function mat(row: Species, grade: MasterGrade) {
         #ifdef RESIN
           float h=.64+pow(clump,2.)*2.76+.67*rope;
         #elif defined(MOSS)
-          float h=.86+.9*clump+rope*2.1;
+          float h=.74+.9*clump+rope*1.61;
         #else
           float h=.58+.43*clump+rope*.81;
         #endif
-        pos.y=.064+strength*h*wet*wet;
+        pos.y=.064+strength*h*.61*wet*wet;
         vec4 mvPosition=viewMatrix*vec4(pos,1.);
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
@@ -569,6 +609,7 @@ function mat(row: Species, grade: MasterGrade) {
       `
       #include <fog_pars_fragment>
       uniform vec3 tint;
+      uniform sampler2D grainMap;
       uniform float t,strength;
       varying vec3 pos;
       varying float wet,reveal;
@@ -581,11 +622,13 @@ function mat(row: Species, grade: MasterGrade) {
         float bulge=noise2(flow*.76+t*.093);
         vec2 uv=flow+.61*vec2(bulge,noise2(flow*.71-.11*t));
         float fleck=noise2(uv*17.);
+        vec4 skin=texture2D(grainMap,pos.xz*.063+uv*.018);
+        vec4 grit=texture2D(grainMap,pos.xz*.161+uv*.021);
         #if BASIN
-          float margin=.03+.31*fleck+.14*noise2(pos.xz*.39);
+          float margin=.12+.38*fleck+.24*noise2(pos.xz*.39);
           if(wet<margin)discard;
         #else
-          if(wet<.031+.147*fleck)discard;
+          if(wet<.063+.28*fleck+.18*noise2(uv*2.31))discard;
         #endif
         float scar=noise2(uv*1.61+bulge);
         float grainMix=mix(noise2(uv*7.1+scar),.5,atDistance);
@@ -611,18 +654,25 @@ function mat(row: Species, grade: MasterGrade) {
         #if BASIN
           c+=mix(vec3(.039,.006,.014),vec3(.173,.069,.077),bulge*scar);
           float fibre=abs(.5-noise2(flow*2.77+vec2(.59*strands,1.11*bulge)));
-          float ridge=1.-smoothstep(.01,.06+min(.11,fwidth(fibre)),fibre);
-          c+=tint*(.12*pow(grainMix,3.)+.14*ridge*ridge+.19*split*tide);
-          c+=vec3(.131,.083,.094)*glint;
+          float ridge=1.-smoothstep(.007,.052+min(.076,fwidth(fibre)),fibre);
+          c+=tint*(.051*pow(grainMix,3.)+.09*ridge*ridge+.11*split*tide);
+          c+=vec3(.047,.023,.021)*glint;
           c+=mix(tint,vec3(.46,.31,.27),.39)*.31*(1.-wet)*fleck;
           grainMix=.11+.72*grainMix;
         #elif KILN
           c+=mix(vec3(.012,.009,.012),vec3(.215,.045,.014),bulge*scar);
           c+=vec3(.118,.073,.047)*pow(grainMix,4.);
         #endif
-        c*=.084+.62*grainMix*grainMix+.134*fleck;
-        c+=vec3(.38,.61,.64)*(.34*glint+.083*sheen)*(.23+grainMix);
-        c=mix(c*.48+tint*.083*split,c,wet);
+        float veins=1.-smoothstep(.013,.074,abs(.48-noise2(uv*vec2(2.17,4.61)+.27*grainMix)));
+        c*=.123+.43*grainMix*grainMix+.136*fleck;
+        c+=tint*.084*veins*(.26+.74*grainMix);
+        c+=vec3(.31,.37,.34)*(.19*glint+.047*sheen)*(.21+grainMix);
+        c=mix(c*.46+tint*.051*split,c,wet);
+        float groove=skin.r*(.36+skin.g);
+        float nodule=smoothstep(.32,.85,skin.b+grit.b*.32);
+        c=c*(.16+.67*skin.g+.32*grit.a)+tint*.063*groove;
+        c+=vec3(.149,.084,.041)*nodule*(.13+grit.g);
+        c+=vec3(.227,.157,.084)*pow(grit.b,4.)*(.51+.43*skin.g);
         c+=tint*.12*(1.-smoothstep(.04,.43,wet))*(.36+.64*strands);
         gl_FragColor=vec4(mix(vec3(.016,.042,.051)+c*.14,c,strength),1.);
         #include <tonemapping_fragment>
@@ -697,17 +747,17 @@ function mat(row: Species, grade: MasterGrade) {
         for (let i = 0; i < count; i++) {
           const key = seed + i * 7;
           const a = roll + i * 2.4 + dustHash(key + 5) * 0.72;
-          const reach = i === 0 ? 0.7 + dustHash(key + 1) * 6.1 : 5.1 + dustHash(key + 1) * 5.8;
+          const reach = i === 0 ? 0.63 + dustHash(key + 1) * 2.77 : 5.29 + dustHash(key + 1) * 4.61;
           const px = x + Math.cos(a) * reach,
             pz = y + Math.sin(a) * reach;
           const turn = dustHash(key + 2) * 6.283;
           const az =
             row.id === 'Slick' ? -0.41 + 0.52 * Math.sin(px * 0.039 + pz * 0.052) + turn * 0.076 : turn;
-          const size = i === 0 ? 0.58 + vigour * 0.68 : 0.25 + vigour * 0.25;
-          const width = Math.min((16 - reach) / 8.8, size + dustHash(key + 3) * 0.34);
-          const h = (held ? 0.28 : 1) * width * (0.4 + vigour * 0.44 + dustHash(key + 4) * 0.46);
+          const size = i === 0 ? 0.76 + vigour * 0.52 : 0.42 + vigour * 0.29 + 0.17 * Math.sin(3.72 * i);
+          const width = Math.min((16 - reach) / 8.8, size + dustHash(key + 3) * 0.18);
+          const h = (held ? 0.28 : 1) * width * (0.47 + vigour * 0.39 + dustHash(key + 4) * 0.32);
           const phase = px * 0.13 + pz * 0.094 + turn * 0.18;
-          body.place(px, 0, pz, width, h, width, az, amount, phase);
+          body.place(px, 0.21, pz, width, h, width, az, amount, phase);
         }
       }
       mesh.visible = mesh.count > 0;
@@ -721,6 +771,7 @@ function mat(row: Species, grade: MasterGrade) {
 }
 
 export class Colonies {
+  private readonly detail = new Map<string, ReturnType<typeof creatureDetail>>();
   private readonly mats = new Map<string, ReturnType<typeof mat>>();
   private readonly clouds = new Map<string, ReturnType<typeof cloud>>();
   private readonly events = new Map<string, RiftPresentationView['events'][number]>();
@@ -730,6 +781,7 @@ export class Colonies {
     private readonly context: RiftDevRuntimeContext,
     private readonly family: CrystalPopulation,
     grade: MasterGrade = 'medium',
+    automaticDetail = true,
   ) {
     for (const [id, row] of Object.entries(family)) {
       if (row.kind === 'paint') {
@@ -737,16 +789,19 @@ export class Colonies {
         this.mats.set(id, m);
         this.bodies.set(id, m);
         scene.add(m.mesh, m.tissue);
+        if (automaticDetail) this.detail.set(id, creatureDetail([m.tissue]));
       } else if (row.kind === 'volume') {
         const m = cloud(row, grade);
         this.clouds.set(id, m);
         this.bodies.set(id, m);
         scene.add(m.mesh, m.tissue);
+        if (automaticDetail) this.detail.set(id, creatureDetail([m.tissue]));
       }
     }
   }
   dispose() {
     for (const m of this.clouds.values()) m.texture.dispose();
+    if (this.bodies.size) tissueMap().dispose();
   }
   update(frame: RiftPresentationView, time: number) {
     for (const event of frame.events ?? []) {
@@ -780,7 +835,9 @@ export class Colonies {
     for (const host of hosts.getSubjects()) {
       const id = host.id;
       if (this.events.get(id)?.kind === 'enemy-death') continue;
-      if (Math.hypot(host.position.x - p.x, host.position.y - p.y) > range() + 224) continue;
+      const distance = Math.hypot(host.position.x - p.x, host.position.y - p.y);
+      if (distance > range() + 224) continue;
+      this.detail.get(id)?.follow(distance, 166);
       const held = !!hosts.getToolVisualControl(id);
       const volume = hosts.getVolumePresenceFrame(id);
       if (volume?.hasPresence) this.clouds.get(id)?.update(volume, p, this.context, time, held);

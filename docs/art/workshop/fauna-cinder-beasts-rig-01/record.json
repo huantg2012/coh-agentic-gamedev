@@ -1,0 +1,22 @@
+{
+  "model": "kilns/Hound",
+  "alsoFor": [
+    "kilns/Hound/low",
+    "kilns/Hound/severe",
+    "kilns/Loom/low",
+    "kilns/Loom",
+    "kilns/Loom/severe"
+  ],
+  "stage": "rig",
+  "title": "掘灰獾、瓷腹蠹 · 双档游戏网格",
+  "note": "掘灰獾。沿肩头叠起有缺角的红褐陶甲，拉开鼻梁白纹、焦黑腹毛和浅色掘爪的对比。瓷腹蠹。翻出有豁口的厚唇并压黑瓷腔，保留腹釉裂纹和向里咬合的颚尖。同一文件包含近景和远景。三档污染共用主体。关节动作由游戏驱动。",
+  "basedOn": "fauna-cinder-beasts-views-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "掘灰獾、瓷腹蠹 · LOD 0 / 1"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.284Z"
+}

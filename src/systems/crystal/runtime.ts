@@ -5,11 +5,13 @@ import { FieldPowers } from '../outfit/field-powers';
 import { readWornModels } from '../outfit/dressing';
 import { FieldLens } from '../outfit/field-lens';
 import { Haze } from './haze';
-import { fieldFogDensity } from './field-fog';
+import { fieldFogDensity, tintFieldFog } from './field-fog';
+import { geometryLevels } from './creature-lod';
 import * as T from 'three';
 import type { ModelBank } from './models';
 import type { RiftDevRuntime, RiftDevRuntimeContext } from '@/scenes/rift-scene';
 import type { MasterWorld } from '@/generation/world-study/r100-master-world';
+import { titanView } from '../rift-sky/titan-view';
 import { audioManager } from '@/managers/audio-manager';
 import { getDomUiRoot } from '@/ui/dom/panel-styles';
 import { MasterMaterialAudio } from '../r100-world/audio';
@@ -60,6 +62,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   private glass = document.createElement('div');
   private affliction;
   private reticleLayer = document.createElement('div');
+  private titan?: ReturnType<typeof titanView>;
   private hint = document.createElement('span');
   private audio;
   private sources;
@@ -119,14 +122,45 @@ export class CrystalRuntime implements RiftDevRuntime {
         this.camera.far = 1930;
         this.camera.updateProjectionMatrix();
         lightBasin(scene, sun, this.hands.scene);
+        const sea = world.definition.grade;
+        sun.color.set(sea === 'low' ? 0xfff6da : sea === 'medium' ? 0xa3e9ed : 0x74b7ff);
+        sun.intensity = sea === 'low' ? 3.03 : sea === 'medium' ? 2.56 : 2.17;
+        const skylight = scene.children.find(
+          (node): node is T.HemisphereLight => node instanceof T.HemisphereLight,
+        );
+        if (skylight && sea === 'severe') {
+          skylight.color.set(0x9fc0f4);
+          skylight.groundColor.set(0xb92d56);
+          skylight.intensity = 0.97;
+        }
         this.forest = raiseBasin(scene, world);
       } else if (this.kilns) {
         this.camera.far = 1630;
         this.camera.updateProjectionMatrix();
         lightKilns(scene, sun, this.hands.scene);
+        const ash = world.definition.grade;
+        sun.color.set(ash === 'low' ? 0xd4ddec : ash === 'medium' ? 0xffb475 : 0xff7742);
+        sun.intensity = ash === 'severe' ? 2.12 : 2.5;
+        const sky = scene.children.find(
+          (node): node is T.HemisphereLight => node instanceof T.HemisphereLight,
+        );
+        if (sky && ash === 'severe') {
+          sky.color.set(0x908398);
+          sky.groundColor.set(0xa43924);
+          sky.intensity = 0.96;
+        }
         this.forest = raiseKilns(scene, world);
       } else {
-        scene.add(new T.HemisphereLight(0x99b6cc, 0x815855, 0.82));
+        const grove = world.definition.grade;
+        sun.color.set(grove === 'low' ? 0xbfe6ff : grove === 'medium' ? 0x9be3d7 : 0xc0abff);
+        sun.intensity = grove === 'low' ? 2.77 : 2.17;
+        scene.add(
+          new T.HemisphereLight(
+            grove === 'severe' ? 0xb1a1e2 : 0x99b6cc,
+            grove === 'severe' ? 0x804d87 : 0x815855,
+            grove === 'low' ? 1.26 : 0.91,
+          ),
+        );
         this.forest = growForest(scene, world);
       }
       // A missing or incompatible keeper skin must never block a saved trip.
@@ -161,6 +195,8 @@ export class CrystalRuntime implements RiftDevRuntime {
       hint.className = 'field-help';
       this.reticleLayer.style.cssText = 'position:absolute;inset:0';
       glass.append(this.reticleLayer, reticle, hint);
+      if (context.crystal?.titan)
+        this.titan = titanView(scene, context.crystal.titan, world.layout.spawnPoint, models, glass);
       this.affliction = new Affliction(glass);
       getDomUiRoot().prepend(glass);
       context.setWorldProjector((point, out) => {
@@ -194,6 +230,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     if (this.disposed) return;
     if (frame.ended) {
       this.hint.hidden = true;
+      this.titan?.(this.time, frame.player.position, true);
       this.affliction.update();
       // The simulation clock freezes immediately. Only animate the last
       // visible pose during the scene's existing settlement delay. No extra
@@ -260,6 +297,7 @@ export class CrystalRuntime implements RiftDevRuntime {
       this.mist.density = fieldFogDensity(range, edge);
       this.mist.color.setRGB(0.029 + edge * 0.019, 0.063 + edge * 0.042, 0.077 + edge * 0.027);
     }
+    tintFieldFog(this.mist, this.world.definition.grade, this.basin, this.kilns, edge);
     this.lamp.position.set(x + 8 * Math.sin(a) + Math.cos(a) * 6, 21, z - 8 * Math.cos(a) + Math.sin(a) * 6);
     this.lamp.intensity = (405 + 20 * Math.sin(t * 8) + 40 * pulse) * (1 - 0.007 * pressure);
     this.actors.update(frame, t);
@@ -269,7 +307,8 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.lens.update(frame, pressure, this.reduceMotion.matches);
     this.hands.update(frame, step, walking);
     this.bodyShadow?.update(frame);
-    const hidden = this.time > 15000 || controls.locked;
+    const warning = this.titan?.(this.time, p.position);
+    const hidden = !!warning || this.time > 15000 || controls.locked;
     if (this.hint.hidden !== hidden) this.hint.hidden = hidden;
     if (pressure !== this.lastPressure) {
       this.lastPressure = pressure;
@@ -323,7 +362,11 @@ export class CrystalRuntime implements RiftDevRuntime {
     for (const scene of [this.scene, this.hands?.scene])
       scene?.traverse((obj) => {
         if (obj instanceof T.Mesh || obj instanceof T.Points || obj instanceof T.Sprite) {
-          if (!(obj instanceof T.Sprite)) geometry.add(obj.geometry);
+          if (!(obj instanceof T.Sprite)) {
+            const pair = geometryLevels(obj.geometry);
+            if (pair) pair.forEach((level) => geometry.add(level));
+            else geometry.add(obj.geometry);
+          }
           for (const mat of [obj.material].flat()) materials.add(mat);
         }
         if (obj instanceof T.InstancedMesh) obj.dispose();

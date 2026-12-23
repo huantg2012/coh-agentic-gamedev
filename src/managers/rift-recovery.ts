@@ -5,6 +5,7 @@ import { createRiftHostManifest, type RiftHostManifest } from '@/systems/rift-ho
 import { readR100PreparedGameplay, requireR100GameplayPreparation } from '@/systems/r100-world/prepared-gameplay';
 import { selectMasterSourceCells } from '@/systems/r100-world/source-cells';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
+import { validTitanState } from '@/systems/titan-hunt';
 import { r100PresentationIdentity, validR100PresentationState } from '@/systems/r100-world/presentation-state';
 import { createR100ProductionRecipe, selectR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
@@ -236,6 +237,7 @@ export function validateProceduralRiftAdmission(checkpoint: unknown, inventory: 
     const generation = checkpoint.identity.generation;
     if (generation?.version === 3) {
       if (state.chaos.pollutionGrade !== generation.gradeDefinition.id
+        || !validTitanState(state.world.titan, generation.contentDefinition.hunt?.titan, checkpoint.elapsedMs, grid)
         || !validR100PresentationState(state.world.nativePresentation,
           r100PresentationIdentity(generation.nativeDefinition.id, layout.seed, generation.package.dependencyHash))
         || state.world.nativePresentation.elapsedMs > checkpoint.elapsedMs + .001
@@ -250,7 +252,7 @@ export function validateProceduralRiftAdmission(checkpoint: unknown, inventory: 
       }
       if(state.world.nativePresentation.audio.sourceIndex>=sourceCount)return false;
     } else if (state.chaos.pollutionGrade !== undefined || state.world.nativePresentation !== undefined
-      || state.world.bodyGeometryVersion !== undefined) return false;
+      || state.world.bodyGeometryVersion !== undefined || state.world.titan !== undefined) return false;
     const manifest = hostManifest(layout);
     if (state.combat.externalTargetIds.length !== manifest.targets.length
       || state.combat.externalTargetIds.some((id, index) => id !== manifest.targets[index])

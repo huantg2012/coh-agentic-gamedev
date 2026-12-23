@@ -1,0 +1,15 @@
+{
+  "model": "titan/whale",
+  "stage": "surface",
+  "title": "负舟鲸 · 鲸皮、鲸须与旧船板",
+  "note": "口缘悬着密排的鲸须。蓝灰鲸皮上有盐斑与藤壶，红白肋带压住船身，船板和绳索各有不同的磨损。",
+  "basedOn": "titan-whale-animation-01",
+  "files": [
+    {
+      "file": "surface.webp",
+      "name": "负舟鲸 · 材质细节 · 模型局部"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T07:00:36.234Z"
+}

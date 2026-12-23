@@ -1,0 +1,23 @@
+{
+  "model": "kilns/Resin/low",
+  "stage": "review",
+  "title": "熔蜡瘤 · 低污染 · 两档细节对照",
+  "note": "熔蜡的亮点散落，缺少从黑壳下鼓起的体积。让大小不一的琥珀色蜡瘤推开黑色翘片，沿鼓包布置纵向熔痕，压暗根部。远景以亮色大囊和黑壳间的落差为主。面数按陈列室的一处群落统计。旧版 14,080 面，近景 6,422 面，远景 2,322 面。",
+  "basedOn": "fauna-cinder-floor-views-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 6,422 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 2,322 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 14,080 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.291Z"
+}

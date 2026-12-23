@@ -41,7 +41,7 @@ const sea =
   grain +
   /*glsl*/ `
 varying vec3 sight;
-uniform float seconds;
+uniform float seconds,waterPressure;
 const mat2 turn=mat2(.8,.6,-.6,.8);
 float swell(vec2 p){
   float n=noise2(p)*.53;
@@ -78,14 +78,21 @@ void main(){
   green+=silver*vec3(.85,1.16,1.);
   green+=vec3(.094,.185,.143)*(high*.7+light)*(.23+field);
   vec3 mist=mix(vec3(.14,.254,.237),vec3(.25,.41,.34),high);
-  gl_FragColor=vec4(mix(mist,green,smoothstep(.005,.37,y)),1.);
+  vec3 blue=mix(vec3(.006,.012,.044),vec3(.026,.148,.257),crest);
+  blue+=vec3(.23,.51,.74)*silver+.15*vec3(.02,.11,.16)*warp.y;
+  float wave=smoothstep(.29,.62,field+.27*fine);
+  float shelf=mix(.29,.034,waterPressure)+.12*(wave-.6)+.043*warp.y;
+  vec3 sky=mix(mist*1.51,green*1.79,smoothstep(.015,.52,y));
+  vec3 surge=mix(vec3(.049,.09,.139),blue,smoothstep(shelf-.178,shelf+.063,y));
+  surge+=vec3(.073,.23,.274)*pow(max(0.,1.-abs(y-shelf)),12.)*ridge;
+  gl_FragColor=vec4(mix(sky,surge,waterPressure),1.);
 }`;
 
-export function oversea(time: T.Uniform<number>) {
+export function oversea(time: T.Uniform<number>,waterPressure=.5) {
   const dome = new T.Mesh(
     new T.SphereGeometry(1, 36, 20),
     new T.ShaderMaterial({
-      uniforms: { seconds: time },
+      uniforms: { seconds: time,waterPressure:{value:waterPressure} },
       side: T.BackSide,
       depthWrite: false,
       vertexShader: `varying vec3 sight;

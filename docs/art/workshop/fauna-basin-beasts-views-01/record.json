@@ -1,0 +1,22 @@
+{
+  "model": "soundings/Hound",
+  "alsoFor": [
+    "soundings/Hound/low",
+    "soundings/Hound/severe",
+    "soundings/Loom",
+    "soundings/Loom/low",
+    "soundings/Loom/severe"
+  ],
+  "stage": "views",
+  "title": "鳍鬣獭、寄舟蟹 · 三视设计",
+  "note": "从上到下依次为鳍鬣獭、寄舟蟹。每排从左到右依次为正面、侧面和背面。这份补绘稿以原画和文字设定为依据，用来修订旧模型。三档共用主体，污染越重，附着物越多。",
+  "basedOn": "soundings-beasts-concept-01",
+  "files": [
+    {
+      "file": "design.png",
+      "name": "鳍鬣獭、寄舟蟹 · 正侧背设计"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T07:21:37.524Z"
+}

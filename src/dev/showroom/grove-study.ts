@@ -18,6 +18,9 @@ import { aabbPixelRect } from '@/systems/contamination-host-live';
 import { Colonies } from '@/systems/crystal/colonies';
 import { crystalFloors } from '@/systems/rift-host-manifest';
 import { TileGrid } from '@/systems/tile-grid';
+import { TitanHunt } from '@/systems/titan-hunt';
+import { titanView } from '@/systems/rift-sky/titan-view';
+import { tintFieldFog } from '@/systems/crystal/field-fog';
 import {
   createVolumePresenceFrame,
   updateVolumePresenceFrame,
@@ -261,12 +264,13 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
     },
     { signal },
   );
+  const generation = createR100ProductionRecipe(worldId, ash ? 92 : 156, grade);
   const [wire, models] = await Promise.all([
     new RiftGenerationClient().generate(
-      { kind: 'departure', generation: createR100ProductionRecipe(worldId, ash ? 92 : 156, grade) },
+      { kind: 'departure', generation },
       signal,
     ),
-    loadRemnants(signal, worldId),
+    loadRemnants(signal, worldId, undefined, generation.contentDefinition.hunt?.titan?.kind),
   ]).catch((error) => {
     host.textContent = level + '加载失败，请刷新后重试。';
     throw error;
@@ -469,6 +473,13 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
   sun.shadow.normalBias = 0.25;
   sun.shadow.bias = -0.00034;
   scene.add(forestScene, props, patches.scene, bed, origin, sun, sun.target, sky, glow);
+  // Safe inspection. Use the production clock, masks and poses without a save,
+  // combat event, sound or HUD. The overview locks onto the entry clearing.
+  const skyStage = new T.Scene();
+  const rules = generation.contentDefinition.hunt?.titan;
+  const hunt = rules && new TitanHunt(rules, new TileGrid(layout.tileMap));
+  const flyover = hunt && titanView(skyStage, hunt, spawn, models);
+  if (flyover) scene.add(skyStage);
   if (ash || basin) {
     scene.remove(sky);
     (basin ? lightBasin : lightKilns)(scene, sun, hands.scene);
@@ -763,6 +774,13 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
         roaming ? 181 : air ? 385 : 345,
         roaming ? edge : 0.24 * edge,
       );
+    if (!plan && (air || full)) tintFieldFog(fog, grade, basin, ash, edge);
+    if (hunt && flyover) {
+      skyStage.visible = full && !plan;
+      const target = roaming ? feet : spawn;
+      hunt.advance(t * 1000, target, roaming ? angle : 0, () => {});
+      if (skyStage.visible) flyover(t * 1000, target);
+    }
     frame.elapsedMs = t * 1000;
     frame.player.position.x = x;
     frame.player.position.y = z;

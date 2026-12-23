@@ -1,0 +1,23 @@
+{
+  "model": "fauna/Bearer/severe",
+  "stage": "review",
+  "title": "负晶行者 · 重污染 · 两档细节对照",
+  "note": "斜罐的偏重感不足，下摆像一根直筒。让背罐偏离脊柱，甩开压褶的围裙下缘，压暗湿布。眼孔、长指和背晶在走动时能分开辨认。低污染的背晶较短，观察躯干前倾和长臂摆动更容易看出负重。面数按陈列室的单体统计。旧版 168,096 面，近景 32,633 面，远景 9,563 面。",
+  "basedOn": "fauna-crystal-bearer-binding-01",
+  "files": [
+    {
+      "file": "near.webp",
+      "name": "LOD 0 · 近景 · 32,633 面"
+    },
+    {
+      "file": "far.webp",
+      "name": "LOD 1 · 远景 · 9,563 面"
+    },
+    {
+      "file": "before.webp",
+      "name": "修订前 · 168,096 面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-23T08:15:40.241Z"
+}

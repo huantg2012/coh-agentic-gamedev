@@ -1,0 +1,344 @@
+[
+  {
+    "world": "crystal-fibre",
+    "entry": {
+      "ms": 1166.5900000000006,
+      "hp": 100,
+      "position": {
+        "x": 140,
+        "y": 1044
+      },
+      "grade": "severe",
+      "seed": 156,
+      "count": 30,
+      "health": 75,
+      "first": "patrol",
+      "visibility": 0.9294383317838733,
+      "model": true,
+      "bearing": 0.12000877055497775,
+      "titan": {
+        "cycle": -1,
+        "resolved": 0,
+        "strikes": []
+      },
+      "kind": "stag",
+      "firstMs": 13500,
+      "damage": 48,
+      "warning": null,
+      "active": true,
+      "paused": false,
+      "blocked": false,
+      "seen": 1
+    },
+    "locked": {
+      "ms": 13932.75999999999,
+      "hp": 100,
+      "position": {
+        "x": 140,
+        "y": 1044
+      },
+      "grade": "severe",
+      "seed": 156,
+      "count": 30,
+      "health": 75,
+      "first": "patrol",
+      "visibility": 0.8451683983020598,
+      "model": true,
+      "bearing": 0.3792379861132132,
+      "titan": {
+        "cycle": 0,
+        "resolved": 0,
+        "strikes": [
+          {
+            "x": 140,
+            "y": 1044,
+            "yaw": 0,
+            "dueMs": 16600
+          }
+        ]
+      },
+      "kind": "stag",
+      "firstMs": 13500,
+      "damage": 48,
+      "warning": "缄声冠鹿横移避开晶痕",
+      "atRisk": "danger",
+      "active": true,
+      "paused": false,
+      "blocked": false,
+      "seen": 1
+    },
+    "result": {
+      "ms": 17312.469999999976,
+      "hp": 100,
+      "position": {
+        "x": 140,
+        "y": 1125.5804157604487
+      },
+      "grade": "severe",
+      "seed": 156,
+      "count": 30,
+      "health": 75,
+      "first": "patrol",
+      "visibility": 0,
+      "model": false,
+      "bearing": -0.8149328989137357,
+      "titan": {
+        "cycle": 0,
+        "resolved": 1,
+        "strikes": [
+          {
+            "x": 140,
+            "y": 1044,
+            "yaw": 0,
+            "dueMs": 16600
+          }
+        ]
+      },
+      "kind": "stag",
+      "firstMs": 13500,
+      "damage": 48,
+      "warning": null,
+      "atRisk": "safe",
+      "active": true,
+      "paused": false,
+      "blocked": false,
+      "seen": 0
+    }
+  },
+  {
+    "world": "cinder-ridge",
+    "entry": {
+      "ms": 1166.6300000000017,
+      "hp": 100,
+      "position": {
+        "x": 140,
+        "y": 548
+      },
+      "grade": "severe",
+      "seed": 92,
+      "count": 30,
+      "health": 75,
+      "first": "patrol",
+      "visibility": 0.9390359357109999,
+      "model": true,
+      "bearing": -0.12000877055499422,
+      "titan": {
+        "cycle": -1,
+        "resolved": 0,
+        "strikes": []
+      },
+      "kind": "kiln",
+      "firstMs": 15000,
+      "damage": 34,
+      "warning": null,
+      "active": true,
+      "paused": false,
+      "blocked": false,
+      "seen": 1
+    },
+    "locked": {
+      "ms": 15432.73999999999,
+      "hp": 100,
+      "position": {
+        "x": 140,
+        "y": 548
+      },
+      "grade": "severe",
+      "seed": 92,
+      "count": 30,
+      "health": 75,
+      "first": "patrol",
+      "visibility": 0.8850719073536041,
+      "model": true,
+      "bearing": -0.12000877055499422,
+      "titan": {
+        "cycle": 0,
+        "resolved": 0,
+        "strikes": [
+          {
+            "x": 140,
+            "y": 548,
+            "yaw": 0,
+            "dueMs": 18000
+          },
+          {
+            "x": 206.64,
+            "y": 548,
+            "yaw": 0,
+            "dueMs": 18640
+          },
+          {
+            "x": 273.28,
+            "y": 548,
+            "yaw": 0,
+            "dueMs": 19280
+          }
+        ]
+      },
+      "kind": "kiln",
+      "firstMs": 15000,
+      "damage": 34,
+      "warning": "吞窑巨像横穿火圈，留意三次落灰",
+      "atRisk": "danger",
+      "active": true,
+      "paused": false,
+      "blocked": false,
+      "seen": 1
+    },
+    "result": {
+      "ms": 19982.519999999855,
+      "hp": 100,
+      "position": {
+        "x": 140,
+        "y": 629.5160970209319
+      },
+      "grade": "severe",
+      "seed": 92,
+      "count": 30,
+      "health": 75,
+      "first": "patrol",
+      "visibility": 0.21039767636326173,
+      "model": true,
+      "bearing": -0.5857054713149656,
+      "titan": {
+        "cycle": 0,
+        "resolved": 3,
+        "strikes": [
+          {
+            "x": 140,
+            "y": 548,
+            "yaw": 0,
+            "dueMs": 18000
+          },
+          {
+            "x": 206.64,
+            "y": 548,
+            "yaw": 0,
+            "dueMs": 18640
+          },
+          {
+            "x": 273.28,
+            "y": 548,
+            "yaw": 0,
+            "dueMs": 19280
+          }
+        ]
+      },
+      "kind": "kiln",
+      "firstMs": 15000,
+      "damage": 34,
+      "warning": null,
+      "atRisk": "safe",
+      "active": true,
+      "paused": false,
+      "blocked": false,
+      "seen": 1
+    }
+  },
+  {
+    "world": "ruptured-film",
+    "entry": {
+      "ms": 1166.5499999999995,
+      "hp": 100,
+      "position": {
+        "x": 148,
+        "y": 1044
+      },
+      "grade": "severe",
+      "seed": 156,
+      "count": 30,
+      "health": 75,
+      "first": "patrol",
+      "visibility": 0.918408836941328,
+      "model": true,
+      "bearing": 0.11340028043229151,
+      "titan": {
+        "cycle": -1,
+        "resolved": 0,
+        "strikes": []
+      },
+      "kind": "whale",
+      "firstMs": 14000,
+      "damage": 46,
+      "warning": null,
+      "active": true,
+      "paused": false,
+      "blocked": false,
+      "seen": 1
+    },
+    "locked": {
+      "ms": 14449.34999999999,
+      "hp": 100,
+      "position": {
+        "x": 148,
+        "y": 1044
+      },
+      "grade": "severe",
+      "seed": 156,
+      "count": 30,
+      "health": 75,
+      "first": "patrol",
+      "visibility": 0.7340061339405866,
+      "model": true,
+      "bearing": 0.3769092703248183,
+      "titan": {
+        "cycle": 0,
+        "resolved": 0,
+        "strikes": [
+          {
+            "x": 215.5,
+            "y": 1044,
+            "yaw": 0,
+            "dueMs": 17550
+          }
+        ]
+      },
+      "kind": "whale",
+      "firstMs": 14000,
+      "damage": 46,
+      "warning": "负舟鲸躲入潮眼或冲出外环",
+      "atRisk": "danger",
+      "active": true,
+      "paused": false,
+      "blocked": false,
+      "seen": 1
+    },
+    "result": {
+      "ms": 18265.869999999937,
+      "hp": 100,
+      "position": {
+        "x": 94.1929706237945,
+        "y": 1044
+      },
+      "grade": "severe",
+      "seed": 156,
+      "count": 30,
+      "health": 75,
+      "first": "patrol",
+      "visibility": 0,
+      "model": false,
+      "bearing": -0.31016948700576286,
+      "titan": {
+        "cycle": 0,
+        "resolved": 1,
+        "strikes": [
+          {
+            "x": 215.5,
+            "y": 1044,
+            "yaw": 0,
+            "dueMs": 17550
+          }
+        ]
+      },
+      "kind": "whale",
+      "firstMs": 14000,
+      "damage": 46,
+      "warning": null,
+      "atRisk": "safe",
+      "active": true,
+      "paused": false,
+      "blocked": false,
+      "seen": 0
+    }
+  }
+]
