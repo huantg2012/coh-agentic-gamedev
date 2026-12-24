@@ -15,7 +15,8 @@ import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import type { RiftDevRuntimeContext } from '@/scenes/rift-scene';
 import { sampleVolumeDensity, type VolumePresenceFrame } from '../volume-presence';
 import { dustHash } from '../dust-flow';
-import { creatureDetail, pairLevels } from './creature-lod';
+import { pairLevels } from './creature-lod';
+import { CreatureSelection, type CreatureView } from './creature-screen';
 import { colonyShell } from './colony-shell';
 import { grain } from './patina';
 import { coverage, dissolve } from './reveal';
@@ -50,9 +51,11 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
   const motion = new T.InstancedBufferAttribute(new Float32Array(2 * capacity), 2);
   motion.setUsage(T.DynamicDrawUsage);
   geo.setAttribute('motion', motion);
-  const distant = colonyShell(row, grade, true);
+  const far = colonyShell(row, grade, 1);
+  const distant = colonyShell(row, grade, 2);
+  far.setAttribute('motion', motion);
   distant.setAttribute('motion', motion);
-  pairLevels(geo, distant);
+  pairLevels(geo, far, distant);
   const material = new T.ShaderMaterial({
     uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...u, ...field },
     fog: true,
@@ -539,6 +542,7 @@ function cloud(row: Species, grade: MasterGrade) {
       }
 
       body.flush();
+      return inside;
     },
   };
 }
@@ -684,7 +688,15 @@ function mat(row: Species, grade: MasterGrade) {
   mesh.name = 'paint-' + row.id;
   for (const attribute of [mesh.instanceMatrix, border, diagonal, transmission])
     attribute.setUsage(T.DynamicDrawUsage);
-  mesh.frustumCulled = false;
+  // Both batches use world-space matrices. Include a whole extra half-tile
+  // around each visible tile for bending, recoil and the final collapse.
+  const envelope = new T.Box3();
+  const tileCenter = new T.Vector3();
+  const intersectsFrustum = (frustum: T.Frustum) => frustum.intersectsBox(envelope);
+  for (const batch of [mesh, body.mesh]) {
+    batch.frustumCulled = true;
+    Object.assign(batch, { intersectsFrustum });
+  }
   const mx = new T.Matrix4();
   const last = { x: 0, y: 0 };
   return {
@@ -701,7 +713,9 @@ function mat(row: Species, grade: MasterGrade) {
       }
       opacity.needsUpdate = true;
     },
-    update(tiles: Position[], context: RiftDevRuntimeContext, time: number, held: boolean) {
+    update(tiles: Position[], player: Position, context: RiftDevRuntimeContext, time: number, held: boolean) {
+      let inside = false;
+      envelope.makeEmpty();
       u.t.value = time;
       u.strength.value = held ? 0.2 : 1;
       mesh.count = body.mesh.count = 0;
@@ -709,6 +723,8 @@ function mat(row: Species, grade: MasterGrade) {
         const amount = coverage(context.visibilityAt(tile));
         if (!amount) continue;
         const { x, y } = tile;
+        envelope.expandByPoint(tileCenter.set(x, 0, y));
+        if (Math.abs(player.x - x) <= 16 && Math.abs(player.y - y) <= 16) inside = true;
         let west = 0,
           north = 0,
           east = 0,
@@ -761,17 +777,19 @@ function mat(row: Species, grade: MasterGrade) {
         }
       }
       mesh.visible = mesh.count > 0;
+      envelope.expandByScalar(32);
       uploadInstances(mesh.instanceMatrix, mesh.count);
       uploadInstances(border, mesh.count);
       uploadInstances(diagonal, mesh.count);
       uploadInstances(transmission, mesh.count);
       body.flush();
+      return inside;
     },
   };
 }
 
 export class Colonies {
-  private readonly detail = new Map<string, ReturnType<typeof creatureDetail>>();
+  private readonly detail = new Map<string, CreatureSelection>();
   private readonly mats = new Map<string, ReturnType<typeof mat>>();
   private readonly clouds = new Map<string, ReturnType<typeof cloud>>();
   private readonly events = new Map<string, RiftPresentationView['events'][number]>();
@@ -789,13 +807,13 @@ export class Colonies {
         this.mats.set(id, m);
         this.bodies.set(id, m);
         scene.add(m.mesh, m.tissue);
-        if (automaticDetail) this.detail.set(id, creatureDetail([m.tissue]));
+        if (automaticDetail) this.detail.set(id, new CreatureSelection(row.kind, m.tissue));
       } else if (row.kind === 'volume') {
         const m = cloud(row, grade);
         this.clouds.set(id, m);
         this.bodies.set(id, m);
         scene.add(m.mesh, m.tissue);
-        if (automaticDetail) this.detail.set(id, creatureDetail([m.tissue]));
+        if (automaticDetail) this.detail.set(id, new CreatureSelection(row.kind, m.tissue));
       }
     }
   }
@@ -803,7 +821,7 @@ export class Colonies {
     for (const m of this.clouds.values()) m.texture.dispose();
     if (this.bodies.size) tissueMap().dispose();
   }
-  update(frame: RiftPresentationView, time: number) {
+  update(frame: RiftPresentationView, time: number, view?: CreatureView) {
     for (const event of frame.events ?? []) {
       if (event.kind !== 'player-hit' && this.bodies.has(event.id)) this.events.set(event.id, event);
     }
@@ -836,12 +854,29 @@ export class Colonies {
       const id = host.id;
       if (this.events.get(id)?.kind === 'enemy-death') continue;
       const distance = Math.hypot(host.position.x - p.x, host.position.y - p.y);
-      if (distance > range() + 224) continue;
-      this.detail.get(id)?.follow(distance, 166);
+      const detail = this.detail.get(id);
+      if (distance > range() + 224) {
+        detail?.reset();
+        continue;
+      }
       const held = !!hosts.getToolVisualControl(id);
       const volume = hosts.getVolumePresenceFrame(id);
-      if (volume?.hasPresence) this.clouds.get(id)?.update(volume, p, this.context, time, held);
-      else this.mats.get(id)?.update(hosts.getColonyTiles(id), this.context, time, held);
+      const inside = volume?.hasPresence
+        ? this.clouds.get(id)?.update(volume, p, this.context, time, held)
+        : this.mats.get(id)?.update(hosts.getColonyTiles(id), p, this.context, time, held);
+      if (!detail) continue;
+      const tissue = this.bodies.get(id)!.tissue;
+      if (!tissue.visible) {
+        detail.reset();
+        continue;
+      }
+      detail.follow(
+        view,
+        view?.colony(tissue),
+        distance,
+        frame.elapsedMs,
+        inside || held || this.events.has(id),
+      );
     }
   }
 }

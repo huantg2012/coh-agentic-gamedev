@@ -60,6 +60,10 @@ export default function faunaInlay({ add, assets }: Registry) {
         playback.tick(0);
         add({
           ...entry,
+          lod: {
+            kind,
+            key: [basin ? 'ruptured-film' : ash ? 'cinder-ridge' : 'crystal-fibre', id, grade].join('/'),
+          },
           pivots,
           ...playback,
           source: basin
@@ -136,6 +140,7 @@ export default function faunaInlay({ add, assets }: Registry) {
         ...entry,
         source: 'src/systems/' + (basin ? 'basin' : ash ? 'cinder' : 'crystal') + '/colonies.ts',
         roots: [...scene.children],
+        lod: { kind },
         yaw: kind === 'paint' ? -0.41 : id === 'Brume' ? -0.39 : 0.09,
         pitch: kind === 'paint' ? 0.45 : 0.16,
         tick,

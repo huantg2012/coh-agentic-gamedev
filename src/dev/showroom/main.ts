@@ -156,7 +156,7 @@ async function main() {
     lod.save(query);
     history.replaceState(null, '', '?' + query);
     query.set('study', 'workshop');
-    if (studio.lodSplit !== null) query.set('stage', 'review');
+    if (studio.lodSplit !== null || query.has('lodDistance')) query.set('stage', 'review');
     (el('workshop') as HTMLAnchorElement).href = '?' + query;
   }
   let selection = 0;
@@ -210,15 +210,16 @@ async function main() {
   }
   function report() {
     const b = studio.stats;
+    const [left, right] = studio.lodPair;
     el('stats').replaceChildren();
     const geometry: Record<string, number> =
       studio.lodSplit === null
         ? { 三角面: b.faces, 顶点: b.vertices }
         : {
-            '左 · 近景三角面': studio.facesAt(0),
-            '右 · 远景三角面': studio.facesAt(1),
-            '左 · 近景顶点': studio.verticesAt(0),
-            '右 · 远景顶点': studio.verticesAt(1),
+            ['左 · LOD ' + left + ' 三角面']: studio.facesAt(left),
+            ['右 · LOD ' + right + ' 三角面']: studio.facesAt(right),
+            ['左 · LOD ' + left + ' 有效顶点']: studio.verticesAt(left),
+            ['右 · LOD ' + right + ' 有效顶点']: studio.verticesAt(right),
           };
     for (const [key, val] of Object.entries({
       ...geometry,

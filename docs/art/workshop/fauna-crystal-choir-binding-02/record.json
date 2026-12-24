@@ -1,0 +1,19 @@
+{
+  "model": "Choir",
+  "alsoFor": [
+    "fauna/Choir/low",
+    "fauna/Choir/severe"
+  ],
+  "stage": "binding",
+  "title": "鸣骨祭司 · 三档游戏网格",
+  "note": "保留面具、骨管排列、两手方向和长袍外沿，合并布褶与饰链小切面。 LOD 0 和 LOD 1 沿用上一版，三档共用骨架与材质。",
+  "basedOn": "fauna-crystal-choir-binding-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "鸣骨祭司 · LOD 0 / 1 / 2"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T01:58:49.370Z"
+}

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { MasterGrade } from '@/generation/world-study/r100-master-world';
+import { pairLevels } from './creature-lod';
 import { inlayGeometry, inlayMaterial } from './inlay';
 
 export type Point = [number, number, number];
@@ -7,7 +8,9 @@ type PushVertex = (p: T.Vector3, u: number, v: number, r: number, g: number, b: 
 
 // Keep the same cut on hide, silk, submerged growths and the stone in the
 // forest. These templates are read on the CPU and never submitted to the GPU.
-const cuts = [inlayGeometry(3), inlayGeometry(11), inlayGeometry(26)];
+const seeds = [3, 11, 26];
+const cuts = seeds.map((seed) => inlayGeometry(seed));
+const distantCuts = seeds.map((seed) => inlayGeometry(seed, true));
 const up = new T.Vector3(0, 1, 0);
 export function writeInlay(
   foot: Point,
@@ -16,8 +19,9 @@ export function writeInlay(
   seed: number,
   push: PushVertex,
   horizontal = 1,
+  simple = false,
 ) {
-  const geometry = cuts[seed % cuts.length]!;
+  const geometry = (simple ? distantCuts : cuts)[seed % cuts.length]!;
   const positions = geometry.getAttribute('position');
   const tint = geometry.getAttribute('color');
   const uv = geometry.getAttribute('uv');
@@ -107,16 +111,27 @@ function loom(grow: Grow, medium: boolean, severe: boolean) {
 }
 
 type InlayBuffer = { xyz: number[]; rgb: number[]; uv: number[] };
+function newInlayBuffer(): InlayBuffer {
+  return { xyz: [], rgb: [], uv: [] };
+}
+function inlayMesh(buffer: InlayBuffer) {
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.Float32BufferAttribute(buffer.xyz, 3));
+  geometry.setAttribute('color', new T.Float32BufferAttribute(buffer.rgb, 3));
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(buffer.uv, 2));
+  geometry.computeVertexNormals();
+  return geometry;
+}
 export function dressRemnant(root: T.Object3D, grade: MasterGrade): T.MeshStandardMaterial {
   const surface = inlayMaterial();
-  const joints = new Map<T.Object3D, InlayBuffer>();
+  const joints = new Map<T.Object3D, InlayBuffer[]>();
   root.updateMatrixWorld(true);
   let seed = 0;
   const grow: Grow = (jointName, start, end, radius) => {
     const joint = root.getObjectByName(root.name + jointName)!;
     const base = joint.getWorldPosition(new T.Vector3());
-    const buffer = joints.get(joint) ?? { xyz: [], rgb: [], uv: [] };
-    joints.set(joint, buffer);
+    const buffers = joints.get(joint) ?? [newInlayBuffer(), newInlayBuffer()];
+    joints.set(joint, buffers);
     // The crystals in the drawings break the back line but leave the hide
     // and plates readable. Keep all grade-specific roots and blade directions.
     const length = grade === 'severe' ? 0.82 : grade === 'medium' ? 0.66 : 0.56;
@@ -125,22 +140,30 @@ export function dressRemnant(root: T.Object3D, grade: MasterGrade): T.MeshStanda
       start[1] + (end[1] - start[1]) * length,
       start[2] + (end[2] - start[2]) * length,
     ];
-    writeInlay(start, tip, radius * (grade === 'severe' ? 0.84 : 0.71), seed++, (p, u, v, r, g, b) => {
-      buffer.xyz.push(p.x - base.x, p.y - base.y, p.z - base.z);
-      buffer.rgb.push(r, g, b);
-      buffer.uv.push(u, v);
-    });
+    buffers.forEach((buffer, i) =>
+      writeInlay(
+        start,
+        tip,
+        radius * (grade === 'severe' ? 0.84 : 0.71),
+        seed,
+        (p, u, v, r, g, b) => {
+          buffer.xyz.push(p.x - base.x, p.y - base.y, p.z - base.z);
+          buffer.rgb.push(r, g, b);
+          buffer.uv.push(u, v);
+        },
+        1,
+        i === 1,
+      ),
+    );
+    seed++;
   };
   const sculpt = root.name === 'Hound' ? hound : loom;
   sculpt(grow, grade !== 'low', grade === 'severe');
   // One draw per affected joint. The fragments are rigid in joint space and
   // use the host's depth, shadow and visibility pass, including when hidden.
-  for (const [joint, buffer] of joints) {
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute('position', new T.Float32BufferAttribute(buffer.xyz, 3));
-    geometry.setAttribute('color', new T.Float32BufferAttribute(buffer.rgb, 3));
-    geometry.setAttribute('uv', new T.Float32BufferAttribute(buffer.uv, 2));
-    geometry.computeVertexNormals();
+  for (const [joint, buffers] of joints) {
+    const geometry = inlayMesh(buffers[0]!);
+    pairLevels(geometry, geometry, inlayMesh(buffers[1]!));
     const mesh = new T.Mesh(geometry, surface);
     mesh.name = joint.name + '-inlay';
     mesh.castShadow = mesh.receiveShadow = true;

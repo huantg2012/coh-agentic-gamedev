@@ -33,7 +33,7 @@ OUT="$(mktemp -d)"
 
 [build.py](build.py) 检查原画和三视图各自的版本、归属、源图和先后顺序。每个子目录包含 `body.glb`、`rig.glb`、`animation.glb`、`final.glb` 和独立的 `.blend` 工程。它不会自动替换线上文件或历史记录。
 
-Blender 导出的 `final.glb` 保留工作网格。先在单独目录生成两个细节等级，再用游戏版绘制成品投影。启动项目的 Vite 开发服务并提供 Playwright 后，在同一终端运行以下命令，生成材质局部图和成品转面。使用其他开发端口时调整 `DEV_URL`。Playwright 安装在项目外时，`PLAYWRIGHT_MODULE` 可以指向它的入口文件。
+Blender 导出的 `final.glb` 保留工作网格。先在单独目录生成三个细节等级，再用游戏版绘制成品投影。启动项目的 Vite 开发服务并提供 Playwright 后，在同一终端运行以下命令，生成材质局部图和成品转面。使用其他开发端口时调整 `DEV_URL`。Playwright 安装在项目外时，`PLAYWRIGHT_MODULE` 可以指向它的入口文件。
 
 ```sh
 TITAN_MASTER="$OUT" node tools/creature-art/bake.mjs "$OUT/game" titans/stag titans/kiln titans/whale
@@ -44,4 +44,4 @@ done
 DEV_URL=http://127.0.0.1:3177 node tools/field-pressure/elevations.mjs "$OUT/plates"
 ```
 
-游戏读取 `public/titans/<种类>.glb`。本次留档的 `review-02/final.glb` 与对应游戏文件逐字节相同。每条后续记录的 `basedOn` 指向实际用到的上一步，`project` 指向本版可编辑工程。评审由制作人单独填写。
+游戏读取 `public/titans/<种类>.glb`。最新的 `titan-<种类>-review-03/final.glb` 与对应游戏文件逐字节相同。第 3 版增加极远景索引，原画、三视稿、制作母版、近景与远景沿用第 2 版。每条后续记录的 `basedOn` 指向实际用到的上一步，`project` 指向本版可编辑工程。评审由制作人单独填写。

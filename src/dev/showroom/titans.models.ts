@@ -32,6 +32,7 @@ export default function titans({ add, assets }: Registry) {
       context: level + ' · 重污染巨兽',
       group: '怪物',
       roots: [group],
+      lod: { kind: 'titan', key: 'titan/' + r.kind },
       source: 'public/' + titanFile(r.kind),
       pitch: 0.075,
       yaw,

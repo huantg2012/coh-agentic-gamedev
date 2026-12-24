@@ -1,0 +1,6 @@
+kind,mode,exitPct,enterPct,distantExitPct,distantEnterPct,maxLevel,delayMs,recoverMs,openingMs,meleeRange,distance,returnPct
+human,screen,26,30,22,24,2,200,250,2000,40,130,83
+animal,screen,20,23,16,18,2,200,250,2000,40,130,83
+paint,screen,13,16,10,12,2,200,250,0,0,166,83
+volume,screen,24,28,19,21,2,200,250,0,0,166,83
+titan,screen,39,46,32,36,2,200,0,6400,0,360,83

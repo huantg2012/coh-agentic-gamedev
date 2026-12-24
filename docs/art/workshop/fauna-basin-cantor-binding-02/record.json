@@ -1,0 +1,19 @@
+{
+  "model": "soundings/Choir",
+  "alsoFor": [
+    "soundings/Choir/low",
+    "soundings/Choir/severe"
+  ],
+  "stage": "binding",
+  "title": "听潮妇 · 三档游戏网格",
+  "note": "保留听潮妇扇形背瓣和三种污染附着层，减少长袍内侧和金属小饰件的用面。 LOD 0 和 LOD 1 沿用上一版，三档共用骨架与材质。",
+  "basedOn": "fauna-basin-cantor-binding-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "听潮妇 · LOD 0 / 1 / 2"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T01:58:49.428Z"
+}

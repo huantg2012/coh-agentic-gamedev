@@ -1,6 +1,7 @@
 .lod-picker:not([hidden]) {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  min-width: 228px;
+  max-width: calc(100% - 30px);
   position: absolute;
   z-index: 2;
   right: 3%;
@@ -43,19 +44,58 @@
   text-align: center;
   font-size: 11px;
   line-height: 1.6;
-  letter-spacing: 0.35px;
+  white-space: pre;
+  padding: 2px 5px 4px;
   color: #dbe3e1;
 }
-.lod-picker.split output {
-  grid-column: span 2;
+.lod-levels,
+.lod-actions,
+.lod-distance:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 3px;
 }
-#stage .lod-picker .lod-compare {
+.lod-picker button {
+  flex: 1;
+}
+.lod-actions {
+  border-top: 1px solid #a0cbbb29;
+  padding-top: 4px;
+}
+#stage .lod-picker .lod-actions button,
+#stage .lod-picker .lod-distance button,
+#stage .lod-actions select {
   font-size: 11px;
   height: 23px;
   border-color: #97d5c92b;
 }
-#stage .lod-picker.split .lod-compare {
-  grid-column: span 2;
+#stage .lod-actions select {
+  background: #1e2c2d;
+  color: #c2cdcf;
+  border-radius: 4px;
+  padding: 0 2px;
+}
+.lod-distance {
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: #cce1db;
+  padding: 3px 4px;
+}
+.lod-distance span {
+  text-align: right;
+  flex: 1 0 auto;
+}
+#stage .lod-distance button {
+  color: #91e4ca;
+}
+#stage .lod-distance input {
+  width: 100%;
+  margin: 4px 1px 2px;
+  accent-color: #94dfc2;
+  cursor: ew-resize;
+}
+#stage .lod-picker [hidden] {
+  display: none;
 }
 .lod-seam:not([hidden]) {
   position: absolute;

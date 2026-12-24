@@ -1,4 +1,9 @@
-import { creatureDetail, geometryLevels, type CreatureLevel } from '@/systems/crystal/creature-lod';
+import {
+  creatureDetail,
+  geometryAt,
+  geometryLevels,
+  type CreatureLevel,
+} from '@/systems/crystal/creature-lod';
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -162,6 +167,7 @@ export class Studio {
   private key = new T.DirectionalLight(0xffecd3, 3);
   private fill = new T.HemisphereLight(0xe0f4ff, 0xf0be9c, 1.32);
   private rim = new T.DirectionalLight(0x9de7ff, 3.7);
+  private gridDrawn = false;
   private grid = new T.GridHelper(10, 50, 0x809c9e, 0x808e8e);
   private materials = new Materials();
   mode: Mode = '光照';
@@ -186,6 +192,9 @@ export class Studio {
     this.scene.environmentIntensity = 0.48;
     env.dispose();
     pmrem.dispose();
+    this.grid.onAfterRender = () => {
+      this.gridDrawn = true;
+    };
     this.grid.material.transparent = true;
     this.grid.material.opacity = 0.21;
     this.grid.material.depthWrite = false;
@@ -209,34 +218,36 @@ export class Studio {
   private detail = creatureDetail([]);
   private level: CreatureLevel = 0;
   lodSplit: number | null = null;
+  lodPair: readonly [CreatureLevel, CreatureLevel] = [0, 1];
+  onLodDraw?: (level: CreatureLevel, calls: number) => void;
+  get maxLevel() {
+    return this.detail.maxLevel;
+  }
   facesAt(level: CreatureLevel) {
-    return this.stats.parts.reduce(
-      (total, m) => total + triangleCount(m, geometryLevels(m.geometry)?.[level] ?? m.geometry),
-      0,
-    );
+    return this.stats.parts.reduce((total, m) => total + triangleCount(m, geometryAt(m.geometry, level)), 0);
   }
   verticesAt(level: CreatureLevel) {
     return this.stats.parts.reduce((total, m) => {
       const count = m instanceof T.InstancedMesh ? m.count : 1;
-      return total + activeVertices(geometryLevels(m.geometry)?.[level] ?? m.geometry) * count;
+      return total + activeVertices(geometryAt(m.geometry, level)) * count;
     }, 0);
   }
   get hasLevels() {
     return this.detail.available;
   }
   setLevel(level: CreatureLevel) {
-    if (!this.detail.available || this.level === level) return;
+    if (level > this.maxLevel || !this.detail.available || this.level === level) return;
     this.detail.set(level);
     this.level = level;
     this.stats = measure(this.entry.roots);
   }
   select(e: Exhibit) {
-    this.detail = creatureDetail(e.roots);
-    this.detail.set(0);
-    this.level = 0;
     this.entry = e;
     this.time = 0.7;
     e.tick?.(this.time, 0);
+    this.detail = creatureDetail(e.roots);
+    this.detail.set(0);
+    this.level = 0;
     this.stats = measure(e.roots);
     const { box, size, center } = this.stats;
     const span = Math.max(size.length(), 0.001);
@@ -309,7 +320,10 @@ export class Studio {
     }
     this.scene.add(...parents);
     try {
+      this.gridDrawn = false;
       r.render(this.scene, camera);
+      // Count the studio pass, including sprites but excluding the measurement grid.
+      return r.info.render.calls - Number(this.gridDrawn);
     } finally {
       this.scene.remove(...parents);
       for (const fn of restore) fn();
@@ -353,19 +367,23 @@ export class Studio {
       const x = Math.round(w * this.lodSplit);
       r.setScissorTest(true);
       try {
-        this.detail.set(0);
+        const [left, right] = this.lodPair;
+        this.detail.set(left);
         r.setScissor(0, 0, x, h);
-        this.paint(this.entry, this.camera, this.mode);
-        this.detail.set(1);
+        const leftCalls = this.paint(this.entry, this.camera, this.mode);
+        this.detail.set(right);
         r.setScissor(x, 0, w - x, h);
-        this.paint(this.entry, this.camera, this.mode);
+        const rightCalls = this.paint(this.entry, this.camera, this.mode);
+        this.onLodDraw?.(left, leftCalls);
+        this.onLodDraw?.(right, rightCalls);
       } finally {
         this.detail.set(this.level);
         r.setScissorTest(false);
       }
       return;
     }
-    this.paint(this.entry, this.camera, this.mode);
+    const calls = this.paint(this.entry, this.camera, this.mode);
+    if (this.hasLevels) this.onLodDraw?.(this.level, calls);
     if (this.compare) {
       r.setScissorTest(true);
       r.setScissor(0, 0, this.host.clientWidth * this.divider, this.host.clientHeight);

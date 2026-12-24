@@ -21,7 +21,7 @@ export async function readModels(files = modelFiles, world = 'crystal-fibre') {
   const models = new Map();
   const loader = new GLTFLoader();
   for (const id of files) {
-    const path = fieldFile(id, world);
+    const path = id.startsWith('titans/') ? id : fieldFile(id, world);
     const raw = await readFile('public/' + path);
     assert.equal(raw.toString('ascii', 0, 4), 'glTF', path);
     assert.equal(raw.readUInt32LE(8), raw.byteLength, path);

@@ -134,6 +134,8 @@
     "generate:enemy-materials": "node tools/enemy-world-pilot/codegen.mjs",
     "check:crystal-swings": "node --import tsx tools/crystal/bake-swings.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/crystal/check-swings.mjs",
     "generate:field-pressure": "node tools/field-pressure/codegen.mjs",
+    "generate:creature-bounds": "node --import tsx tools/creature-art/bounds.mjs",
+    "check:creature-lod": "node tools/field-pressure/codegen.mjs --check && node --import tsx tools/creature-art/check-lod.mjs",
     "generate:titan-audio": "node tools/field-pressure/audio.mjs",
     "check:field-pressure": "node tools/field-pressure/codegen.mjs --check && node tools/field-pressure/audio.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/field-pressure/check.ts",
     "check:basin": "node tools/basin/codegen.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/basin/check.ts && tsx --tsconfig tools/contam-preview/tsconfig.json tools/crystal/check-feet.mjs --basin",

@@ -11,6 +11,8 @@ import { nativeBodyCollision } from '@/generation/world-study/native-body-collis
 import { hydrateR100MasterWorld, type R100NativeWorldData } from '@/generation/world-study/r100-native-data';
 import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { isPollutionGrade } from '@/generation/world-study/pollution-grade';
+import { geometryLevels } from '@/systems/crystal/creature-lod';
+import { CreatureSelection, CreatureView } from '@/systems/crystal/creature-screen';
 import { glowTexture, remnant } from '@/systems/crystal/actors';
 import { findTerrainSafeVolumeSeat } from '@/generation/terrain-safe-volume-seat';
 import type { RiftDevRuntimeContext } from '@/scenes/rift-scene';
@@ -210,12 +212,12 @@ function previewColonies(
   const fields = Array.from(volumes.values());
   return {
     scene,
-    update(frame: ReturnType<typeof createPresentationFrame>, time: number) {
+    update(frame: ReturnType<typeof createPresentationFrame>, time: number, view: CreatureView) {
       for (const field of fields) {
         field.input.elapsedMs = time * 1000;
         updateVolumePresenceFrame(field.frame, field.input);
       }
-      colonies.update(frame, time);
+      colonies.update(frame, time, view);
     },
     dispose: () => colonies.dispose(),
   };
@@ -399,6 +401,7 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
   frame.exit.position = exit;
   const updateProps = (basin ? basinLandmarks : ash ? kilnLandmarks : landmarks)(props, frame, texture);
   const hands = new Hands(models);
+  const creatureView = new CreatureView();
   const residents = layout.enemySpawns.map(({ id, spawn, facing, type }) => {
     const row = native.crystalPopulation![id]!;
     const rig = remnant(models, row.id, texture, parseInt(row.crystal, 16), grade, hands.scene.environment);
@@ -431,7 +434,7 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
       [x, row.id === 'Hound' ? 10 : 15, z],
     ];
     props.add(rig.root);
-    return { rig, idle };
+    return { rig, idle, detail: new CreatureSelection(row.kind, rig.root) };
   });
   const patches = previewColonies(native, layout, views);
   if (ash || basin) {
@@ -775,18 +778,22 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
         roaming ? edge : 0.24 * edge,
       );
     if (!plan && (air || full)) tintFieldFog(fog, grade, basin, ash, edge);
+    creatureView.begin(eye);
     if (hunt && flyover) {
       skyStage.visible = full && !plan;
       const target = roaming ? feet : spawn;
       hunt.advance(t * 1000, target, roaming ? angle : 0, () => {});
-      if (skyStage.visible) flyover(t * 1000, target);
+      if (skyStage.visible) flyover(t * 1000, target, false, creatureView);
     }
     frame.elapsedMs = t * 1000;
     frame.player.position.x = x;
     frame.player.position.y = z;
-    if (patches.scene.visible) patches.update(frame, t);
+    if (patches.scene.visible) patches.update(frame, t, creatureView);
     updateProps(frame, t, visible);
-    for (const { rig, idle } of residents) rig.pose(idle, t, false, 1);
+    for (const { rig, idle, detail } of residents) {
+      detail.patrol(creatureView, rig.bounds?.body, idle, frame.player.position, frame.elapsedMs);
+      rig.pose(idle, t, false, 1);
+    }
     if (!full) for (const effect of effects) effect.visible = false;
     if ((full || air) && !plan) {
       if (roaming) hands.update(frame, step, Math.min(1, travel / Math.max(0.001, 72 * dt)));
@@ -819,11 +826,14 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
       orbit.dispose();
       patches.dispose();
       haze.dispose();
+      const levels = new Set<T.BufferGeometry>();
       for (const root of [scene, hands.scene])
         root.traverse((o) => {
+          if (o instanceof T.Mesh) geometryLevels(o.geometry)?.forEach((level) => levels.add(level));
           if (o instanceof T.InstancedMesh) o.dispose();
           if (o instanceof T.SkinnedMesh) o.skeleton.dispose();
         });
+      levels.forEach((level) => level.dispose());
       hands.scene.environment?.dispose();
       texture.dispose();
       sun.shadow.dispose();

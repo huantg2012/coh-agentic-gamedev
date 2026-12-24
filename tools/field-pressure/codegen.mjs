@@ -76,3 +76,25 @@ const code =
 const target = new URL('src/generated/rift-field-pressure.ts', root);
 if (process.argv.includes('--check')) assert.equal(readFileSync(target, 'utf8'), code);
 else writeFileSync(target, code);
+
+const lod = rows('creature-lod', ['kind', 'mode']);
+assert.deepEqual(
+  lod.map((p) => p.kind),
+  ['human', 'animal', 'paint', 'volume', 'titan'],
+);
+for (const p of lod) {
+  assert(p.mode === 'screen' || p.mode === 'distance');
+  assert(0 < p.distantExitPct && p.distantExitPct < p.distantEnterPct && p.distantEnterPct < p.exitPct);
+  assert(p.exitPct < p.enterPct && p.enterPct <= 100);
+  assert(p.maxLevel === 1 || p.maxLevel === 2);
+  assert(p.delayMs > 0 && p.recoverMs >= 0 && p.openingMs >= 0 && p.meleeRange >= 0);
+  assert(p.distance > 0 && p.returnPct > 0 && p.returnPct < 100);
+}
+const config = Object.fromEntries(lod.map(({ kind, ...p }) => [kind, p]));
+const lodCode =
+  '// Generated from data/rift-creature-lod.csv\nexport const CREATURE_LOD = ' +
+  JSON.stringify(config, null, 2) +
+  ' as const;\n';
+const lodTarget = new URL('src/generated/rift-creature-lod.ts', root);
+if (process.argv.includes('--check')) assert.equal(readFileSync(lodTarget, 'utf8'), lodCode);
+else writeFileSync(lodTarget, lodCode);

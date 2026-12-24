@@ -1,0 +1,19 @@
+{
+  "model": "Bearer",
+  "alsoFor": [
+    "fauna/Bearer/low",
+    "fauna/Bearer/severe"
+  ],
+  "stage": "binding",
+  "title": "负晶行者 · 三档游戏网格",
+  "note": "极远处保持单眼亮点、斜背罐与指节，压低裙下的绳结与铆钉密度。 LOD 0 和 LOD 1 沿用上一版，三档共用骨架与材质。",
+  "basedOn": "fauna-crystal-bearer-binding-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "负晶行者 · LOD 0 / 1 / 2"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T01:58:49.356Z"
+}

@@ -1,0 +1,19 @@
+{
+  "model": "kilns/Bearer",
+  "alsoFor": [
+    "kilns/Bearer/low",
+    "kilns/Bearer/severe"
+  ],
+  "stage": "binding",
+  "title": "负窑人 · 三档游戏网格",
+  "note": "远处仍能看清发亮的炉栅、肩砖和围裙开衩，简化背面的细扣。 LOD 0 和 LOD 1 沿用上一版，三档共用骨架与材质。",
+  "basedOn": "fauna-cinder-stoker-binding-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "负窑人 · LOD 0 / 1 / 2"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T01:58:49.387Z"
+}

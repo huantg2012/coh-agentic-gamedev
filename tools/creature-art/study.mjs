@@ -55,7 +55,7 @@ try {
   assert(ids.length && subset.every((key) => ids.includes(key)), '模型编号无效');
   const measurements = {};
   for (const id of ids) {
-    const { url, farUrl, ...meta } = await page.evaluate((id) => {
+    const { url, farUrl, distantUrl, ...meta } = await page.evaluate((id) => {
       const s = window.stage,
         e = window.entries.find((v) => v.id === id);
       s.select(e);
@@ -77,17 +77,21 @@ try {
       picture.width = src.width;
       picture.height = src.height;
       const pen = picture.getContext('2d');
-      pen.drawImage(src, 0, 0);
-      const url = picture.toDataURL('image/webp', 0.93).split(',')[1];
+      const capture = (quality) => {
+        pen.clearRect(0, 0, src.width, src.height);
+        pen.drawImage(src, 0, 0);
+        return picture.toDataURL('image/webp', quality).split(',')[1];
+      };
+      const url = capture(0.93);
       const faces = s.stats.faces;
-      if (!s.hasLevels) throw Error('缺少 LOD ' + id);
-      s.setLevel(1);
-      s.draw(0);
-      const farFaces = s.stats.faces;
-      const farTriangles = s.renderer.info.render.triangles;
-      pen.clearRect(0, 0, src.width, src.height);
-      pen.drawImage(src, 0, 0);
-      const farUrl = picture.toDataURL('image/webp', 0.88).split(',')[1];
+      if (s.maxLevel !== 2) throw Error('缺少 LOD 2 ' + id);
+      const sample = (level) => {
+        s.setLevel(level);
+        s.draw(0);
+        return [s.stats.faces, s.renderer.info.render.triangles, capture(0.88)];
+      };
+      const [farFaces, farTriangles, farUrl] = sample(1);
+      const [distantFaces, distantTriangles, distantUrl] = sample(2);
       s.setLevel(0);
       return {
         url,
@@ -96,6 +100,9 @@ try {
         calls,
         faces,
         farFaces,
+        distantFaces,
+        distantTriangles,
+        distantUrl,
         farTriangles,
         name: e.name,
         context: e.context,
@@ -103,8 +110,9 @@ try {
       };
     }, id);
     measurements[id] = meta;
-    checkFaces(id, meta.faces, meta.farFaces);
+    checkFaces(id, meta.faces, meta.farFaces, meta.distantFaces);
     await writeFile(join(out, id.replaceAll('/', '-') + '-far.webp'), Buffer.from(farUrl, 'base64'));
+    await writeFile(join(out, id.replaceAll('/', '-') + '-distant.webp'), Buffer.from(distantUrl, 'base64'));
     await writeFile(join(out, id.replaceAll('/', '-') + '.webp'), Buffer.from(url, 'base64'));
   }
   assert.deepEqual(errors, []);

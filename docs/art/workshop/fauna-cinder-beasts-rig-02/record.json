@@ -1,0 +1,22 @@
+{
+  "model": "kilns/Hound",
+  "alsoFor": [
+    "kilns/Hound/low",
+    "kilns/Hound/severe",
+    "kilns/Loom/low",
+    "kilns/Loom",
+    "kilns/Loom/severe"
+  ],
+  "stage": "rig",
+  "title": "掘灰獾、瓷腹蠹 · 三档游戏网格",
+  "note": "掘灰獾保留背甲的倾斜度和前爪触地位置。瓷腹蠹保留陶罐口和分节步足，收减烧结细纹。 LOD 0 和 LOD 1 沿用上一版，三档共用骨架与材质。",
+  "basedOn": "fauna-cinder-beasts-rig-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "掘灰獾、瓷腹蠹 · LOD 0 / 1 / 2"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T01:58:49.405Z"
+}

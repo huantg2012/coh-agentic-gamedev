@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { readModels } from './read-models.mjs';
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import { contactPositions } from '@/systems/crystal/leg-batches';
 import { remnant, glowTexture } from '@/systems/crystal/actors';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
 import { CINDER_FAUNA } from '@/generated/cinder-fauna';
@@ -25,7 +26,7 @@ const stance = ([id, name, kind, substrate, color]) => {
   // Each human is one connected, weighted skin. Identify soles by their bone
   // weights, independent of which direction the mesh is currently facing.
   a.root.traverse((m) => {
-    if (!m.isSkinnedMesh) return;
+    if (!human || !m.isSkinnedMesh) return;
     const { position, skinIndex, skinWeight } = m.geometry.attributes;
     const list = [];
     for (let i = 0; i < position.count; i++) {
@@ -61,8 +62,8 @@ const stance = ([id, name, kind, substrate, color]) => {
   function minY(obj) {
     let y = 500;
     obj.traverse((m) => {
-      if (m.isMesh) {
-        const p = m.geometry.attributes.position;
+      const p = contactPositions(m);
+      if (p) {
         for (let i = 0; i < p.count; i++)
           y = Math.min(y, v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).y);
       }

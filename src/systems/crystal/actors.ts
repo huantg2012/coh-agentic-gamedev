@@ -1,6 +1,7 @@
-import { creatureDetail } from './creature-lod';
+import { creatureBounds, cullSkin, CreatureSelection, type CreatureView } from './creature-screen';
 import { mantle } from '../basin/heart';
 import { scatterContact } from './contact-effects';
+import { batchLegs } from './leg-batches';
 import { animalMotion } from './animal-motion';
 import { CastMember, neutral, type Performance } from './cast-motion';
 import { humanoid } from './humanoid';
@@ -72,10 +73,15 @@ export function remnant(
   grade: MasterGrade = 'medium',
   reflection?: T.Texture | null,
 ) {
-  if (id === 'Bearer' || id === 'Choir') return humanoid(models, id, texture, accent, grade, reflection);
+  const world = modelWorld(models, id === 'Bearer' ? 'bearer' : id === 'Choir' ? 'choir' : 'remnants');
+  const bounds = creatureBounds([world, id, grade].join('/'));
+  if (id === 'Bearer' || id === 'Choir') {
+    const actor = humanoid(models, id, texture, accent, grade, reflection);
+    if (bounds) cullSkin(actor.root, bounds.sweep);
+    return { ...actor, bounds };
+  }
   if (id !== 'Loom' && id !== 'Hound') throw new Error('未知的晶化动物 ' + id);
   const template = part(source(models, 'remnants').root, id);
-  const world = modelWorld(models, 'remnants');
   const basin = world === 'ruptured-film';
   const layered = basin || world === 'cinder-ridge';
   const gradeKey = basin ? 'basinGrade' : 'ashGrade';
@@ -118,6 +124,7 @@ export function remnant(
     m.material = surfaces.get(m.material);
   });
   const mineral = growth ?? dressRemnant(root, grade);
+  if (spider && bounds) batchLegs(root, bounds.sweep);
   const eyeY = basin ? (hound ? 0.66 : 4.43) : layered ? (hound ? 0.45 : 0.28) : spider ? 1.28 : 0.11;
   const eyeZ = hound ? (basin ? 6.7 : layered ? 6.04 : 5.13) : basin ? 8.27 : 6.44;
   const aura = flare(mask, texture, accent, 12, eyeY, eyeZ);
@@ -131,6 +138,7 @@ export function remnant(
   root.add(warning);
   return {
     root,
+    bounds,
     reveal: apparition(root, false, true),
     pose(
       enemy: Frame['enemies'][number],
@@ -183,7 +191,7 @@ export class Actors {
   private readonly colonies?: Colonies;
   private readonly enemies = new Map<
     string,
-    { actor: ReturnType<typeof remnant>; cast: CastMember; detail: ReturnType<typeof creatureDetail> }
+    { actor: ReturnType<typeof remnant>; cast: CastMember; detail: CreatureSelection }
   >();
   private sequence = 0;
   private readonly thorns = new T.InstancedMesh(
@@ -245,7 +253,7 @@ export class Actors {
       this.enemies.set(enemy.id, {
         actor: model,
         cast: new CastMember(name, index),
-        detail: creatureDetail([model.root]),
+        detail: new CreatureSelection(name === 'Bearer' || name === 'Choir' ? 'human' : 'animal', model.root),
       });
       scene.add(model.root);
     }
@@ -281,7 +289,7 @@ export class Actors {
     batch.setMatrixAt(batch.count, this.model.matrix);
     batch.setColorAt(batch.count++, this.color.set(shade));
   }
-  update(frame: Frame, time: number) {
+  update(frame: Frame, time: number, view?: CreatureView) {
     this.fractures.update(frame, this.context.visibilityAt);
     for (const event of frame.events) {
       if (event.sequence <= this.sequence) continue;
@@ -301,16 +309,21 @@ export class Actors {
     for (const enemy of frame.enemies) {
       const member = this.enemies.get(enemy.id);
       if (!member || enemy.hp <= 0) continue;
-      const { actor, cast } = member;
+      const { actor, cast, detail } = member;
       cast.live(enemy, frame.elapsedMs);
       const light = actor.reveal(enemy.visibility, time);
       if (!light) {
         cast.hide();
+        detail.reset();
         continue;
       }
-      member.detail.follow(
-        Math.hypot(enemy.position.x - frame.player.position.x, enemy.position.y - frame.player.position.y),
-        130,
+      detail.patrol(
+        view,
+        actor.bounds?.body,
+        enemy,
+        frame.player.position,
+        frame.elapsedMs,
+        !!cast.motion.response,
       );
       actor.pose(enemy, time + cast.offset, false, light, undefined, cast.motion);
       cast.remember(enemy, time + cast.offset);
@@ -320,7 +333,7 @@ export class Actors {
     hosts.collectMeleeTargets(this.targets);
     const { batches } = this;
     for (const b of batches) b.count = 0;
-    if (this.colonies) this.colonies.update(frame, time);
+    if (this.colonies) this.colonies.update(frame, time, view);
     else
       for (const host of hosts.getSubjects()) {
         const control = hosts.getToolVisualControl(host.id);

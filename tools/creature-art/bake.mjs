@@ -1,5 +1,4 @@
-// Bake two levels of detail offline. Only the extra (distant) triangle index
-// stream is game-specific. Non-game glTF tools see the finished close model.
+// Bake additional index streams offline. Standard glTF viewers see the finished close model.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { MeshoptSimplifier as simplify, MeshoptEncoder as order } from 'meshoptimizer';
@@ -54,6 +53,131 @@ function ratio(key, name, material) {
   if (/Vestment|SeaCloth|Skirt|Velvet|BearerScrim|Cinder\/Twill/.test(material)) return 0.235;
   return 0.27;
 }
+// Budget each signature silhouette separately. The material pass runs on
+// LOD 0 indices so a small detail removed in LOD 1 can't erode its neighbour.
+function distantShare(key, name, material) {
+  if (key === 'crystal/remnants')
+    return /Mask|Jaw|Ear|Fang|Shin|Leg|Tip/.test(name) ? 0.195 : /Foot|Bloom/.test(name) ? 0.149 : 0.147;
+  if (key === 'cinder/beasts') {
+    if (name.startsWith('Loom')) return /Tibia|Femur|Pincer|eye|Thorax/.test(name) ? 0.258 : 0.188;
+    if (/Guard hairs|crust|crest/.test(name)) return 0.096;
+    return /face|hand|arm|Nose|eyes|pinna|mandible/i.test(name) ? 0.196 : 0.14;
+  }
+  if (key === 'basin/beasts') {
+    if (name.startsWith('Loom')) {
+      if (/strakes/.test(name)) return 0.213;
+      if (/Limpet/.test(name)) return 0.094;
+      if (/Enamel/.test(name)) return 0.111;
+      if (/encrustation|oarlocks|silk/.test(name)) return 0.046;
+      return /Carpus|Merus/.test(name) ? 0.18 : 0.145;
+    }
+    if (/oysters|hair|stays|Armour|fur|spurs/i.test(name)) return 0.103;
+    return /fin |Rudder|muzzle|Jaw|Eye|Pinna|Web/i.test(name) ? 0.198 : 0.132;
+  }
+  if (key.startsWith('titans/')) {
+    // Never prune the hanging roots, rigging, wing tips or antler forks.
+    if (/antler|fluke|visor|mask|eyes|pupils|feet|core|baleen|pincer|glass/i.test(name)) return 0.264;
+    if (/Running rigging/.test(name)) return 0.321;
+    if (/Torn pennants/.test(name)) return 0.16;
+    if (/Rib plates/.test(name)) return 0.128;
+    if (/Drive wheels|Cinches/.test(name)) return 0.227;
+    if (/Sinew|Hanging roots/.test(name)) return 0.194;
+    if (/lichen|barnacles|pleats|clinker|Cinders|edges/.test(name)) return 0.098;
+    return key.endsWith('stag') ? 0.186 : key.endsWith('kiln') ? 0.134 : 0.15;
+  }
+  if (key === 'crystal/choir') {
+    if (/SeaCloth|Vestment/.test(material)) return 0.133;
+    if (/Ivory|Fossil|Mineral/.test(material)) return 0.101;
+  }
+  if (key === 'basin/cantor' && /SeaCloth|Vestment|Verdigris|Tide|Nacre/.test(material))
+    return /Crystal/.test(name) ? 0.101 : 0.119;
+  if (key === 'basin/diver' && material === 'Basin/Verdigris') return 0.18;
+  if (material === 'Skin') return 0.201;
+  if (material === 'BearerSkin') return key === 'basin/diver' ? 0.101 : 0.157;
+  if (/Lumen|Pearl|Iris|Lens|Claw|Marrow/.test(material)) return 0.26;
+  if (/Crystal/.test(name)) return key.startsWith('basin/') ? 0.119 : 0.164;
+  if (/Hem|Fray|Rope|Rivet|Flax|Chain|Shade|Lining|Nail/.test(material)) return 0.066;
+  if (/Vestment|SeaCloth|Skirt|Twill|Copper|Forge|Verdigris/.test(material))
+    return key.startsWith('basin/') ? 0.125 : 0.17;
+  if (/Helm|Ivory|Tank|Cavity|Slip/.test(material)) return 0.194;
+  if (key.startsWith('basin/')) return key.endsWith('diver') ? 0.084 : 0.103;
+  return /Bone|Fossil|Brick/.test(material) ? 0.141 : 0.113;
+}
+
+// The skiff has overlapping planks, each with a narrow turned-under lip.
+// Remove the lip along its short, inward edge. Keep every weathered plank
+// and the jagged gaps at the bow. Pruning whole islands tears out boards.
+function plankFaces(indices, xyz) {
+  const kept = [];
+  for (let i = 0; i < indices.length; i += 3) {
+    let underside = false;
+    for (let j = 0; j < 3; j++) {
+      const a = indices[i + j] * 3,
+        b = indices[i + ((j + 1) % 3)] * 3;
+      const dx = Math.abs(xyz[a] - xyz[b]),
+        dy = Math.abs(xyz[a + 1] - xyz[b + 1]);
+      if (
+        Math.abs(dx - 0.435) < 0.02 &&
+        Math.abs(dy - 0.2) < 0.02 &&
+        Math.abs(xyz[a + 2] - xyz[b + 2]) < 0.03
+      )
+        underside = true;
+    }
+    if (!underside) kept.push(indices[i], indices[i + 1], indices[i + 2]);
+  }
+  return new Uint32Array(kept);
+}
+
+// Pin the six extreme points of a part. Keep the toes on the ground and
+// preserve the full reach of the limbs, fins and blades during animation.
+function extremities(indices, a, name, material, joints, porthole) {
+  const positions = a.POSITION;
+  const lock = new Uint8Array(positions.length / 3);
+  for (let axis = 0; axis < 3; axis++) {
+    let low = indices[0],
+      high = low;
+    for (const i of indices) {
+      if (positions[3 * i + axis] < positions[3 * low + axis]) low = i;
+      if (positions[3 * i + axis] > positions[3 * high + axis]) high = i;
+    }
+    lock[low] = lock[high] = 1;
+  }
+  // A long narrow strip can collapse to a line while its endpoints stay
+  // fixed. Preserve the complete rings of the whale's two masts above deck.
+  if (name.includes('Keel and lapstrakes')) {
+    for (let j = 0; j < indices.length; j += 3) {
+      const x = indices[j],
+        y = indices[j + 1],
+        z = indices[j + 2];
+      if (Math.max(positions[x * 3 + 1], positions[y * 3 + 1], positions[z * 3 + 1]) > 39)
+        lock[x] = lock[y] = lock[z] = 1;
+    }
+  }
+  // The brass spokes in the diver's porthole are separate from the
+  // enclosing ring. Protect them inside the glass aperture in rig space.
+  if (porthole) {
+    for (const i of indices) {
+      const dx = positions[i * 3] + 0.115,
+        dy = positions[i * 3 + 1] - 1.645;
+      if (positions[i * 3 + 2] > 0.738 && dx * dx + dy * dy < 0.137 ** 2) lock[i] = 1;
+    }
+  }
+  if (/Skin/.test(material) && joints) {
+    // Keep one pair of opposing points on every animated finger link.
+    const links = new Map();
+    for (const i of indices) {
+      const id = a.JOINTS_0[i * 4];
+      if (!/^(Index|Middle|Thumb|Ring|Little)/.test(joints[id])) continue;
+      const pair = links.get(id) ?? [i, i];
+      if (positions[i * 3 + 2] < positions[pair[0] * 3 + 2]) pair[0] = i;
+      if (positions[i * 3 + 2] > positions[pair[1] * 3 + 2]) pair[1] = i;
+      links.set(id, pair);
+    }
+    for (const [lo, hi] of links.values()) lock[lo] = lock[hi] = 1;
+  }
+  return lock;
+}
+
 function metrics(a) {
   // At a seam, use normals, pigmentation and texture coordinates to protect
   // the finish. Project the skin weights onto three independent axes to keep
@@ -84,7 +208,7 @@ function metrics(a) {
   }
   return { weights, attrs };
 }
-function reduce(src, a, share, far, keepPieces = false) {
+function reduce(src, a, share, far, keepPieces = false, error = far ? 0.116 : 0.034, locks = null) {
   const count = Math.max(far ? 6 : 16, Math.round((src.length / 3) * share)) * 3;
   if (count >= src.length) return src;
   const { weights, attrs } = metrics(a);
@@ -95,9 +219,9 @@ function reduce(src, a, share, far, keepPieces = false) {
     attrs,
     weights.length,
     weights,
-    null,
+    locks,
     count,
-    far ? 0.116 : 0.034,
+    error,
     keepPieces ? ['Permissive'] : ['Permissive', 'Prune'],
   );
   return idx.length >= 9 ? idx : src;
@@ -155,7 +279,9 @@ function bake(key, file) {
   const animal = /beasts|remnants/.test(key),
     titan = key.startsWith('titans/');
   const add = !titan ? refine(key, doc) : null;
+  const joints = g.skins?.[0]?.joints.map((i) => g.nodes[i].name);
   const totals = {};
+
   for (const mesh of g.meshes) {
     const bucket = animal
       ? mesh.name.startsWith('Hound')
@@ -218,23 +344,57 @@ function bake(key, file) {
         set(tile, convert(far));
         p.extras = { ...p.extras, cohFar: tile };
       } else if (far.length < near.length) p.extras = { ...p.extras, cohFar: doc.indices(convert(far)) };
+      // The kiln wall is a thin veneer. Each gauntlet has five quads per
+      // brick above a metal sleeve. Only the outward quad survives at range.
+      let distant = far;
+      if (p.extras?.cohFar !== undefined) {
+        const porthole = key === 'basin/diver' && material === 'Basin/Verdigris';
+        const protect =
+          porthole ||
+          (key === 'basin/cantor' && mesh.name.startsWith('Crystal')) ||
+          keepPieces ||
+          /Skin|Claw/.test(material) ||
+          /Keel and lapstrakes/.test(mesh.name) ||
+          (animal && /Leg|Shin|Tibia|Merus|Carpus|Pincer|Foot|Web|Femur|hand|arm/.test(mesh.name));
+        const shape = hull ? plankFaces(near, a.POSITION) : near;
+        const candidate = wall
+          ? mesh.name.includes('gauntlets')
+            ? far.filter((_, i) => i % 30 < 6)
+            : far
+          : reduce(
+              shape,
+              a,
+              distantShare(key, mesh.name, material),
+              true,
+              protect,
+              0.18,
+              extremities(shape, a, mesh.name, material, joints, porthole),
+            );
+        if (candidate.length < far.length) {
+          distant = candidate;
+          p.extras.cohFar2 = doc.indices(convert(distant));
+        }
+      }
       summary[0] += g.accessors[p.indices].count / 3;
       summary[1] += far.length / 3;
-      summary[2] += count;
+      summary[2] += distant.length / 3;
       if (process.env.BREAKDOWN)
-        console.log(mesh.name, material, src.length / 3, near.length / 3, far.length / 3);
+        console.log(mesh.name, material, src.length / 3, near.length / 3, far.length / 3, distant.length / 3);
     }
   }
   checkModel(key, g);
   doc.save(join(out, key + '.glb'));
   console.log(key, JSON.stringify(totals));
 }
-const keys = subset.length ? subset : Object.keys(archive);
+const keys = subset.length
+  ? subset
+  : [...Object.keys(archive), ...(process.env.TITAN_MASTER ? giants.map((id) => 'titans/' + id) : [])];
 for (const key of keys) {
   if (archive[key]) bake(key, 'docs/art/workshop/' + archive[key] + '.glb');
   else {
     const kind = key.split('/')[1];
-    assert(process.env.TITAN_MASTER && giants.includes(kind), '需要指定 TITAN_MASTER 为 Blender 的导出目录');
+    assert(giants.includes(kind) && key === 'titans/' + kind, '未知的怪物资源 ' + key);
+    assert(process.env.TITAN_MASTER, '需要指定 TITAN_MASTER 为 Blender 的导出目录');
     bake('titans/' + kind, join(process.env.TITAN_MASTER, kind, 'final.glb'));
   }
 }

@@ -1,32 +1,40 @@
 import * as T from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-type Levels = readonly [T.BufferGeometry, T.BufferGeometry];
+export type CreatureLevel = 0 | 1 | 2;
+type Levels =
+  | readonly [T.BufferGeometry, T.BufferGeometry]
+  | readonly [T.BufferGeometry, T.BufferGeometry, T.BufferGeometry];
 const levels = new WeakMap<T.BufferGeometry, Levels>();
 
-// Keep the lookup off Object3D.userData. SkeletonUtils.clone copies the pose
-// and reuses the two geometries. Different actors can select different levels.
-export function pairLevels(near: T.BufferGeometry, far: T.BufferGeometry) {
-  const pair: Levels = [near, far];
-  levels.set(near, pair);
-  levels.set(far, pair);
+// SkeletonUtils.clone shares the immutable vertex streams, but each clone
+// selects its own index stream. Don't copy any of this into Object3D.userData.
+export function pairLevels(near: T.BufferGeometry, far: T.BufferGeometry, distant?: T.BufferGeometry) {
+  const all: Levels = distant ? [near, far, distant] : [near, far];
+  for (const geometry of all) levels.set(geometry, all);
 }
 
 export function geometryLevels(geometry: T.BufferGeometry) {
   return levels.get(geometry);
 }
 
-function pairIndices(near: T.BufferGeometry, index: T.BufferAttribute) {
+// An unsimplified part, e.g. a small eye, retains its last available mesh.
+export function geometryAt(geometry: T.BufferGeometry, level: CreatureLevel) {
+  const all = levels.get(geometry);
+  return all ? (all[level] ?? all[1]) : geometry;
+}
+
+function withIndex(near: T.BufferGeometry, index: T.BufferAttribute) {
   const far = new T.BufferGeometry();
   for (const [name, attribute] of Object.entries(near.attributes)) far.setAttribute(name, attribute);
   far.setIndex(index);
   far.boundingBox = near.boundingBox;
   far.boundingSphere = near.boundingSphere;
-  pairLevels(near, far);
+  return far;
 }
 
-// glTF extras point to a second index accessor. The GLB stays readable by
-// standard viewers and loading another LOD needs no request, rig or texture.
+// Extras name additional accessors in the same GLB. Loading them once keeps
+// level changes off the network and leaves the rig and materials in place.
 export async function prepareLevels({ scene, parser }: GLTF) {
   const jobs: Promise<void>[] = [];
   const seen = new Set<T.BufferGeometry>();
@@ -34,59 +42,55 @@ export async function prepareLevels({ scene, parser }: GLTF) {
     if (!(o instanceof T.Mesh) || seen.has(o.geometry)) return;
     const geometry: T.BufferGeometry = o.geometry;
     seen.add(geometry);
-    const index = geometry.userData.cohFar;
-    if (Number.isInteger(index)) {
-      jobs.push(
-        parser
-          .getDependency('accessor', index)
-          .then((data: T.BufferAttribute) => pairIndices(geometry, data)),
-      );
-    }
+    const { cohFar, cohFar2 } = geometry.userData;
+    if (!Number.isInteger(cohFar)) return;
+    const read = async (id: number) => withIndex(geometry, await parser.getDependency('accessor', id));
+    jobs.push(
+      Promise.all([read(cohFar), Number.isInteger(cohFar2) ? read(cohFar2) : undefined]).then(
+        ([far, distant]) => pairLevels(geometry, far, distant),
+      ),
+    );
   });
   await Promise.all(jobs);
 }
 
-// Parts on a single joint can be batched without losing their second index
-// stream. The joint-local vertex order is the same in both batches.
+// Joint-local vertex order stays identical across all index streams.
 export function mergeLevels(geometry: T.BufferGeometry, parts: T.BufferGeometry[]) {
   if (!parts.some((p) => levels.has(p))) return;
-  const index: number[] = [];
-  let offset = 0;
-  for (const part of parts) {
-    const local = (levels.get(part)?.[1] ?? part).index!;
-    for (let i = 0; i < local.count; i++) index.push(offset + local.getX(i));
-    offset += part.getAttribute('position').count;
+  function merged(level: CreatureLevel) {
+    const index: number[] = [];
+    let offset = 0;
+    for (const part of parts) {
+      const local = geometryAt(part, level).index!;
+      for (let i = 0; i < local.count; i++) index.push(offset + local.getX(i));
+      offset += part.getAttribute('position').count;
+    }
+    return withIndex(
+      geometry,
+      offset < 65535 ? new T.Uint16BufferAttribute(index, 1) : new T.Uint32BufferAttribute(index, 1),
+    );
   }
-  pairIndices(
-    geometry,
-    geometry.getAttribute('position').count < 65535
-      ? new T.Uint16BufferAttribute(index, 1)
-      : new T.Uint32BufferAttribute(index, 1),
-  );
+  pairLevels(geometry, merged(1), parts.some((p) => levels.get(p)?.[2]) ? merged(2) : undefined);
 }
 
-export type CreatureLevel = 0 | 1;
 export function creatureDetail(roots: T.Object3D[]) {
   const entries: { mesh: T.Mesh; pair: Levels }[] = [];
   for (const root of roots)
-    root.traverse((mesh) => {
+    root.traverseVisible((mesh) => {
       if (!(mesh instanceof T.Mesh)) return;
       const pair = levels.get(mesh.geometry);
       if (pair) entries.push({ mesh, pair });
     });
+  const maxLevel: CreatureLevel = entries.some((e) => e.pair[2]) ? 2 : entries.length ? 1 : 0;
   let current: CreatureLevel | undefined;
   function set(value: CreatureLevel) {
     if (current === value) return;
-    for (const { mesh, pair } of entries) mesh.geometry = pair[value];
+    for (const { mesh, pair } of entries) mesh.geometry = pair[value] ?? pair[1];
     current = value;
   }
   return {
     available: entries.length > 0,
+    maxLevel,
     set,
-    // A return threshold inside the departure threshold prevents flicker
-    // while the camera, feet or a colony's centre rock back and forth.
-    follow(distance: number, limit: number) {
-      set(distance > limit * (current === 1 ? 0.83 : 1) ? 1 : 0);
-    },
   };
 }

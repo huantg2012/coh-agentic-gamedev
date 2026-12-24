@@ -1,0 +1,22 @@
+{
+  "model": "Hound",
+  "alsoFor": [
+    "fauna/Hound/low",
+    "fauna/Hound/severe",
+    "fauna/Loom/low",
+    "Loom",
+    "fauna/Loom/severe"
+  ],
+  "stage": "rig",
+  "title": "裂颌猎犬、织晶蛛 · 三档游戏网格",
+  "note": "保留猎犬长颚、四爪和蛛类前螯的负形。背晶随原关节生长，由游戏按污染档装配。 LOD 0 和 LOD 1 沿用上一版，三档共用骨架与材质。",
+  "basedOn": "fauna-crystal-remnants-rig-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "裂颌猎犬、织晶蛛 · LOD 0 / 1 / 2"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T01:58:49.374Z"
+}

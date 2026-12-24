@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { RiftPresentationEnemy } from '@/dev/spatial-study/stage/bridge';
+import { contactPositions } from './leg-batches';
 import { locomotion } from './locomotion';
 import { arc, ease } from '../motion/phrasing';
 import { beat, reaction, type Performance } from './cast-motion';
@@ -71,14 +72,14 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
   function settle() {
     let y = Infinity;
     root.traverse((part) => {
-      if (!(part instanceof T.Mesh)) return;
+      const p = contactPositions(part);
+      if (!p) return;
       local.identity();
       for (let o: T.Object3D | null = part; o && o !== root.parent; o = o.parent) {
         o.updateMatrix();
         local.premultiply(o.matrix);
       }
       const a = local.elements;
-      const p = part.geometry.getAttribute('position');
       for (let i = 0; i < p.count; i++)
         y = Math.min(y, a[1]! * p.getX(i) + a[5]! * p.getY(i) + a[9]! * p.getZ(i) + a[13]!);
     });

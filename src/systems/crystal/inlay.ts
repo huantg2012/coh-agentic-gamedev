@@ -7,7 +7,7 @@ export const fibreYaw = -0.91;
 
 // One prism spans local y=0..1. Cleavage planes truncate the hexagonal shaft
 // at unequal angles. A broad bevel carries the sky while its neighbour stays dark.
-export function inlayGeometry(seed = 0) {
+export function inlayGeometry(seed = 0, simple = false) {
   const xyz: number[] = [],
     uv: number[] = [],
     colors: number[] = [];
@@ -20,6 +20,7 @@ export function inlayGeometry(seed = 0) {
   const ring = (y: number) =>
     Array.from({ length: 6 }, (_, i) => {
       const a = point(i, y);
+      if (simple) return [a];
       return [
         a.clone().lerp(point((i + 5) % 6, y), 0.024 + 0.048 * tone(i + 1)),
         a.clone().lerp(point((i + 1) % 6, y), 0.047 + 0.035 * tone(i + 8)),
@@ -38,39 +39,53 @@ export function inlayGeometry(seed = 0) {
     [-0.18, -0.27],
     [0.085, -0.13],
   ] as const;
-  for (const [x, z] of planes) {
-    const n = new T.Vector3(x * (0.7 + 0.6 * tone(x)), 1, z * (0.73 + 0.48 * tone(z + 4)));
-    const cap: T.Vector3[] = [];
-    faces = faces
-      .map((f) => {
-        const out: T.Vector3[] = [];
-        let a = f[f.length - 1]!;
-        for (const b of f) {
-          const da = a.dot(n) - 1,
-            db = b.dot(n) - 1;
-          if (da > 0 !== db > 0) {
-            const p = a.clone().lerp(b, da / (da - db));
-            if (!cap.some((q) => q.distanceToSquared(p) < 1e-12)) cap.push(p);
-            out.push(p);
+  const normals = planes.map(
+    ([x, z]) => new T.Vector3(x * (0.7 + 0.6 * tone(x)), 1, z * (0.73 + 0.48 * tone(z + 4))),
+  );
+  if (simple) {
+    // Retain each shaft corner up to the first cleavage plane. A six-sided
+    // cap meeting at the original tip replaces the bevels and tiny slivers.
+    const peak = new T.Vector3(0, 1, 0);
+    top.forEach((p, i) => {
+      const base = bottom[i]!;
+      const t = Math.min(...normals.map((n) => (1 - base.dot(n)) / (p.dot(n) - base.dot(n))));
+      p.lerpVectors(base, p, t);
+    });
+    faces.splice(1, 1);
+    top.forEach((p, i) => faces.push([p, peak, top[(i + 1) % top.length]!]));
+  } else
+    for (const n of normals) {
+      const cap: T.Vector3[] = [];
+      faces = faces
+        .map((f) => {
+          const out: T.Vector3[] = [];
+          let a = f[f.length - 1]!;
+          for (const b of f) {
+            const da = a.dot(n) - 1,
+              db = b.dot(n) - 1;
+            if (da > 0 !== db > 0) {
+              const p = a.clone().lerp(b, da / (da - db));
+              if (!cap.some((q) => q.distanceToSquared(p) < 1e-12)) cap.push(p);
+              out.push(p);
+            }
+            if (db <= 0) out.push(b);
+            a = b;
           }
-          if (db <= 0) out.push(b);
-          a = b;
-        }
-        return out;
-      })
-      .filter((f) => f.length >= 3);
-    if (cap.length >= 3) {
-      const mid = cap.reduce((s, p) => s.add(p), new T.Vector3()).divideScalar(cap.length);
-      const angle = (p: T.Vector3) => Math.atan2(p.z - mid.z, p.x - mid.x);
-      faces.push(cap.sort((a, b) => angle(b) - angle(a)));
+          return out;
+        })
+        .filter((f) => f.length >= 3);
+      if (cap.length >= 3) {
+        const mid = cap.reduce((s, p) => s.add(p), new T.Vector3()).divideScalar(cap.length);
+        const angle = (p: T.Vector3) => Math.atan2(p.z - mid.z, p.x - mid.x);
+        faces.push(cap.sort((a, b) => angle(b) - angle(a)));
+      }
     }
-  }
   const root = new T.Color(0x070f1b),
     heart = new T.Color(0x0c4738),
     tip = new T.Color(0x8bd9bd);
   for (const [i, face] of faces.entries()) {
     const shaft = i > 0 && i <= bottom.length;
-    const bevel = shaft && (i & 1) === 1;
+    const bevel = !simple && shaft && (i & 1) === 1;
     const brightness = bevel ? 1.59 : 0.36 + 0.86 * tone(i + 2);
     const across = shaft
       ? bottom[i % bottom.length]!.clone()

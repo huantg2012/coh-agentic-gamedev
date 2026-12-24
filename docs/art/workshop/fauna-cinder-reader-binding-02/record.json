@@ -1,0 +1,19 @@
+{
+  "model": "kilns/Choir",
+  "alsoFor": [
+    "kilns/Choir/low",
+    "kilns/Choir/severe"
+  ],
+  "stage": "binding",
+  "title": "司风者 · 三档游戏网格",
+  "note": "风轮缺口、面具尖端和手指各自保留，减少衣褶与边缘纤维。 LOD 0 和 LOD 1 沿用上一版，三档共用骨架与材质。",
+  "basedOn": "fauna-cinder-reader-binding-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "司风者 · LOD 0 / 1 / 2"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T01:58:49.398Z"
+}

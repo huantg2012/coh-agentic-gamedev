@@ -600,7 +600,7 @@ export async function workshop() {
       }
     }
     if (hasLiveLevels && stageInfo[0] === 'review') {
-      if (live) goal = '选择近景或远景，或打开「左右对照」拖动分界线。左侧为 LOD 0，右侧为同一帧的 LOD 1。';
+      if (live) goal = '选择细节等级查看模型。打开「左右对照」后，选择要比较的两档，拖动分界线查看同一帧的差异。';
       if (titan) {
         const wake = model.roots[0]?.getObjectByName('巨兽 · 余流');
         if (!live) goal = '归档 GLB 显示巨兽本体。成品投影和实机截图可用来核对轮廓和入场构图。';

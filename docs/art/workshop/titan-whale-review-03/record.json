@@ -1,0 +1,16 @@
+{
+  "model": "titan/whale",
+  "stage": "review",
+  "title": "负舟鲸 · 三档游戏网格",
+  "note": "保留双桅、旗帜与主要索具，减少腹下细褶、藤壶与次级肋板。极远时本体 9,504 面，连同水花共 9,874 面。 LOD 0 和 LOD 1 沿用上一版，三档共用骨架与材质。",
+  "basedOn": "titan-whale-review-02",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "负舟鲸 · LOD 0 / 1 / 2"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T01:58:49.453Z",
+  "project": "whale.blend"
+}

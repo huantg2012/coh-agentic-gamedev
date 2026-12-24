@@ -1,3 +1,4 @@
+import type { CreatureKind } from '@/systems/crystal/creature-screen';
 import { prepareLevels } from '@/systems/crystal/creature-lod';
 import { outfitModels } from '@/systems/outfit/catalog';
 import * as T from 'three';
@@ -34,6 +35,8 @@ export interface Exhibit {
   source: string;
   context: string;
   roots: T.Object3D[];
+  /** World-scale body used even when inspecting a metre-scale GLB in the workshop. */
+  lod?: { kind: CreatureKind; key?: string };
   thumbnail?: string;
   load?: () => Promise<void>;
   wearable?: boolean;

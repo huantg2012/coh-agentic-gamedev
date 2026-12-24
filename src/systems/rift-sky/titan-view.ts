@@ -5,7 +5,7 @@ import type { TitanHunt } from '../titan-hunt';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RIFT_TITANS } from '@/generated/rift-field-pressure';
 import { titanFile, type ModelBank } from '../crystal/models';
-import { creatureDetail } from '../crystal/creature-lod';
+import { creatureBounds, CreatureSelection, type CreatureView } from '../crystal/creature-screen';
 import { strikeMark } from './strikes';
 import { wake } from './wake';
 
@@ -100,7 +100,8 @@ export function titanView(
     kiln = r.kind === 'kiln';
   const { group, perform } = titanActor(r, models, true);
   scene.add(group);
-  const detail = creatureDetail([group]);
+  const detail = new CreatureSelection('titan', group);
+  const bounds = creatureBounds('titan/' + r.kind);
   const marks = Array.from({ length: kiln ? 3 : 1 }, (_, i) => strikeMark(scene, hunt, i));
   // World-space penumbra. It moves with the pass, not the camera.
   const shade = new T.Mesh(
@@ -125,7 +126,7 @@ export function titanView(
   title.textContent = r.name;
   banner.append(title, action, bar);
   glass?.append(banner);
-  return (ms: number, pos: Vector2, ended = false) => {
+  return (ms: number, pos: Vector2, ended = false, view?: CreatureView) => {
     const first = hunt.marks[0],
       next = hunt.marks[hunt.resolved],
       last = hunt.marks[hunt.marks.length - 1];
@@ -156,7 +157,10 @@ export function titanView(
     const altitude = out + approach;
     group.visible = altitude < 1;
     shade.visible = altitude < 0.32;
-    if (!group.visible) return !banner.hidden;
+    if (!group.visible) {
+      detail.reset();
+      return !banner.hidden;
+    }
     const power = first ? ease((ms - hunt.startedMs) / r.windupMs) * (1 - ease((ms - last!.dueMs) / 720)) : 0;
     const age = hunt.resolved ? ms - hunt.marks[hunt.resolved - 1]!.dueMs : Infinity;
     const hit = Math.exp(-age * 0.0037);
@@ -174,12 +178,23 @@ export function titanView(
     const z = home.y + Math.sin(angle) * along + Math.cos(angle) * across;
     const y = height + altitude * altitude * 485 + Math.sin(t * 1.1) * 2.3 - 6 * power - 9 * hit;
     group.position.set(x, y, z);
-    detail.follow(Math.hypot(x - pos.x, z - pos.y, y), 360);
     group.rotation.set(
       (whale ? -0.046 : 0.045) + 0.03 * Math.sin(t * 0.94),
       -angle + (whale ? -0.42 : kiln ? -1.25 : arrival ? -0.79 : -1.09) + 0.09 * Math.cos(t * 0.46),
       0.05 * Math.sin(t * 0.77),
       'YXZ',
+    );
+    group.updateMatrix();
+    // Protect the complete entrance and every strike in a volley. Once
+    // the introductory banner clears the departing titan may use LOD 2.
+    const protectedPass = arrival ? ms < detail.rule.openingMs : !!next || (!!last && ms <= last.dueMs);
+    detail.follow(
+      view,
+      bounds && view?.project(bounds.body, group.matrix),
+      Math.hypot(x - pos.x, z - pos.y, y),
+      ms,
+      false,
+      protectedPass,
     );
     shade.position.set(x - 127 * Math.cos(angle), 1.14, z - 127 * Math.sin(angle));
     shade.rotation.z = -angle;

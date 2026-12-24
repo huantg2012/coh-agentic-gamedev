@@ -6,6 +6,7 @@ import { readWornModels } from '../outfit/dressing';
 import { FieldLens } from '../outfit/field-lens';
 import { Haze } from './haze';
 import { fieldFogDensity, tintFieldFog } from './field-fog';
+import { CreatureView } from './creature-screen';
 import { geometryLevels } from './creature-lod';
 import * as T from 'three';
 import type { ModelBank } from './models';
@@ -45,6 +46,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     powerPreference: 'high-performance',
   });
   private scene = new T.Scene();
+  private readonly creatureView = new CreatureView();
   private camera = new T.PerspectiveCamera(groveFieldOfView, groveAspect, 0.55, 920);
   private haze;
   private mist = new T.FogExp2(0x244447, 0.006);
@@ -300,14 +302,15 @@ export class CrystalRuntime implements RiftDevRuntime {
     tintFieldFog(this.mist, this.world.definition.grade, this.basin, this.kilns, edge);
     this.lamp.position.set(x + 8 * Math.sin(a) + Math.cos(a) * 6, 21, z - 8 * Math.cos(a) + Math.sin(a) * 6);
     this.lamp.intensity = (405 + 20 * Math.sin(t * 8) + 40 * pulse) * (1 - 0.007 * pressure);
-    this.actors.update(frame, t);
+    this.creatureView.begin(camera);
+    this.actors.update(frame, t, this.creatureView);
     this.affliction.update(this.context.crystal!.hosts.getCrystalExposure());
     this.layout(frame, t, this.context.visibilityAt);
     this.powers.update(frame);
     this.lens.update(frame, pressure, this.reduceMotion.matches);
     this.hands.update(frame, step, walking);
     this.bodyShadow?.update(frame);
-    const warning = this.titan?.(this.time, p.position);
+    const warning = this.titan?.(this.time, p.position, false, this.creatureView);
     const hidden = !!warning || this.time > 15000 || controls.locked;
     if (this.hint.hidden !== hidden) this.hint.hidden = hidden;
     if (pressure !== this.lastPressure) {
@@ -339,6 +342,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   }
   restoreRuntimeState(state: unknown) {
     if (!this.validateRuntimeState(state)) throw new Error('Invalid crystal recovery');
+    this.creatureView.revision++;
     this.time = state.elapsedMs;
     this.last = state.lastElapsedMs;
     this.context.crystal!.controls.pitch = state.pitch ?? -0.13;

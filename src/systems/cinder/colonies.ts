@@ -18,7 +18,7 @@ function wax(s: Shell) {
     const r = main ? 0 : 2.86 + 0.94 * cos(9 * i);
     const h = main ? 7.08 + k : 3.61 + 1.43 * sin(9 * i) + 0.59 * k;
     const radius = main ? 3.43 : 1.64 + 0.39 * sin(i * 3.4);
-    s.patch(main ? 14 : 7, main ? 9 : 5, (u, v) => {
+    s.patch(main ? 14 : 7, main ? 9 : 5, main ? [8, 4] : [4, 3], (u, v) => {
       const theta = u * TAU,
         q = Math.PI * (v - 0.5);
       const d = radius * cos(q) * (1 + 0.057 * sin(theta * 3 + 2 * v)) * (1.21 - v * 0.17);
@@ -33,10 +33,11 @@ function wax(s: Shell) {
     });
   }
   for (let j = 0; j < 10 + k * 2; j++) {
+    if (s.remote && j > 3 && j % 2) continue;
     const a = j * 2.396,
       top = j < 4 ? 8.1 + 0.46 * k : 4.9 + 1.94 * cos(j * 7.4);
     const span = j < 4 ? 1.48 : 1.79;
-    s.patch(6, 5, (u, v) => {
+    s.patch(6, 5, j < 4 ? [2, 2] : [1, 2], (u, v) => {
       const turn = a + span * (u - 0.5) * (1 - v * 0.36) + 0.22 * v;
       const r =
         2.34 +
@@ -83,8 +84,8 @@ function sieve(s: Shell) {
         cap ? -1 : 0.03,
       ];
     }
-    s.patch(main ? 20 : 10, 6, (u, v) => profile(u, v, false));
-    s.patch(main ? 20 : 10, 3, (u, v) => profile(u, v, true));
+    s.patch(main ? 20 : 10, 6, main ? [10, 4] : [5, 2], (u, v) => profile(u, v, false));
+    s.patch(main ? 20 : 10, 3, [main ? 10 : 5, 1], (u, v) => profile(u, v, true));
   }
 }
 const smooth = (a: number, b: number, x: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -98,7 +99,7 @@ function razors(s: Shell) {
     const side = j % 2 ? 1 : -1;
     const x = j ? side * (1.35 + 0.44 * j) : -0.42;
     const z = j ? cos(j * 1.7) * 3.62 : 0;
-    s.patch(6, j ? 8 : 12, (u, v) => {
+    s.patch(6, j ? 8 : 12, j ? [2, 5] : [4, 7], (u, v) => {
       const q = 1.71 * v,
         blade = (u - 0.5) * 2;
       const width = (1.7 + 1.14 * bend(v)) * (1 - v ** 2.26) * f;
@@ -124,7 +125,7 @@ function eddy(s: Shell) {
   for (let j = 0; j < 5 + s.stage * 2; j++) {
     const offset = j * 2.4,
       reach = 0.77 + 0.17 * cos(j * 8);
-    s.patch(5, 30, (u, v) => {
+    s.patch(5, 30, [2, 13], (u, v) => {
       const a = offset + v * 7.84 + 0.79 * sin(v * 6);
       const r = (0.07 + 0.56 * v ** 1.37 + 0.044 * sin(a * 2.62)) * (reach + 0.39 * u);
       return [
@@ -145,7 +146,8 @@ function eddy(s: Shell) {
       y = t * 39,
       z = r * sin(a),
       w = 0.019 + 0.048 * rand() ** 3;
-    s.patch(4, 2, (u, v) => {
+    if (s.remote && i % 2) continue;
+    s.patch(4, 2, [3, 2], (u, v) => {
       const d = w * (0.08 + 0.92 * bend(v));
       return [x + d * cos(TAU * u), y + v * w * 31, z + d * sin(TAU * u), 0, 0.07, -1];
     });
@@ -174,6 +176,7 @@ function moths(s: Shell) {
         s.patch(
           leader ? 5 : s.distant ? 2 : 3,
           leader ? 4 : s.distant ? 1 : 2,
+          leader ? [3, 1] : [2, 1],
           (u, v) => {
             const notch = v ** 4 * (0.13 * sin(18 * u + i) + 0.06 * cos(32 * u + i));
             const length = (wing ? 0.68 : 1) * (0.64 + 0.32 * bend(u) + 0.18 * u - notch);
@@ -190,6 +193,7 @@ function moths(s: Shell) {
     s.patch(
       leader ? 6 : 3,
       leader ? 5 : 2,
+      leader ? [4, 3] : [3, 2],
       (u, v) => {
         const d = (leader ? 0.128 : 0.178) * bend(v) ** 0.64;
         return [...at(d * cos(u * TAU), v - 0.46, d * sin(u * TAU)), 0.23, 0.07, -1];
@@ -201,6 +205,7 @@ function moths(s: Shell) {
         s.patch(
           1,
           4,
+          [1, 2],
           (u, v) => [...at(side * (v * v * 0.38 + 0.024 * u), 0.38 + 0.41 * v, v * 0.23), 0.47, 0.51, 0.17],
           q,
         );
@@ -220,6 +225,7 @@ function smoke(s: Shell) {
     s.patch(
       i < 3 ? 4 : 3,
       i < 3 ? 10 : 6,
+      i < 3 ? [3, 5] : [2, 3],
       (u, v) => {
         const angle = a + 2.71 * v;
         const side = 2 * u - 1,
@@ -240,7 +246,7 @@ function smoke(s: Shell) {
   }
   for (let j = 0; j < 6 + s.stage; j++) {
     if (s.distant && j % 2) continue;
-    s.patch(3, 16, (u, v) => {
+    s.patch(3, 16, [2, 9], (u, v) => {
       const angle = 2.4 * j + v * 6.82;
       const w = 0.056 + 0.212 * u + 0.047 * sin(j + v * 11);
       return [

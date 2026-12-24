@@ -1,0 +1,19 @@
+{
+  "model": "soundings/Bearer",
+  "alsoFor": [
+    "soundings/Bearer/low",
+    "soundings/Bearer/severe"
+  ],
+  "stage": "binding",
+  "title": "负蚌潜夫 · 三档游戏网格",
+  "note": "保留潜水面罩的放射状格栅、眼灯和背蚌的展开方向，合并背带细丝。 LOD 0 和 LOD 1 沿用上一版，三档共用骨架与材质。",
+  "basedOn": "fauna-basin-diver-binding-01",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "负蚌潜夫 · LOD 0 / 1 / 2"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T01:58:49.417Z"
+}

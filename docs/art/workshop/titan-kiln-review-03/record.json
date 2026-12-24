@@ -1,0 +1,16 @@
+{
+  "model": "titan/kiln",
+  "stage": "review",
+  "title": "吞窑巨像 · 三档游戏网格",
+  "note": "保留每块砖的正面、炉口明暗和钳指。陶臂由金属套筒承托。极远时本体 9,018 面，连同烟流共 9,388 面。 LOD 0 和 LOD 1 沿用上一版，三档共用骨架与材质。",
+  "basedOn": "titan-kiln-review-02",
+  "files": [
+    {
+      "file": "final.glb",
+      "name": "吞窑巨像 · LOD 0 / 1 / 2"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T01:58:49.448Z",
+  "project": "kiln.blend"
+}

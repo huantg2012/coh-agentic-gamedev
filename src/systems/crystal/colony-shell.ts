@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { CreatureLevel } from './creature-lod';
 import { colony } from '../basin/colonies';
 import { basinSpecies, kilnSpecies, type Species } from '@/generation/world-study/crystal-fauna';
 import { kilnColony } from '../cinder/colonies';
@@ -24,9 +25,16 @@ export class Shell {
   constructor(
     grade: MasterGrade,
     private readonly horizontal: number,
-    readonly distant = false,
+    private readonly level: CreatureLevel,
   ) {
     this.stage = grade === 'low' ? 0 : grade === 'medium' ? 1 : 2;
+  }
+
+  get distant() {
+    return this.level >= 1;
+  }
+  get remote() {
+    return this.level === 2;
   }
 
   // The whole prism follows its buried foot. It retains planar faces when
@@ -46,12 +54,18 @@ export class Shell {
         this.anchor.push(...start, seed + 1);
       },
       this.horizontal,
+      this.remote,
     );
   }
 
-  patch(cols: number, rows: number, sample: Sample, rigid?: Point) {
-    if (this.distant && cols > 3) cols = Math.max(3, Math.round(cols * 0.58));
-    if (this.distant && rows > 3) rows = Math.max(3, Math.round(rows * 0.55));
+  // At long range choose rings and spans for each anatomical part.
+  // In particular, the 19-fold bells need a full 38 samples round the rim.
+  patch(cols: number, rows: number, remote: [number, number], sample: Sample, rigid?: Point) {
+    if (this.remote) [cols, rows] = remote;
+    else if (this.distant) {
+      if (cols > 3) cols = Math.max(3, Math.round(cols * 0.58));
+      if (rows > 3) rows = Math.max(3, Math.round(rows * 0.55));
+    }
     for (let r = 0; r <= rows; r++) {
       for (let c = 0; c <= cols; c++) {
         const u = c / cols,
@@ -71,9 +85,20 @@ export class Shell {
           )
             this.seams.push(i - cols, i);
         }
-        if (r && c) this.indices.push(i - cols - 2, i - cols - 1, i, i - cols - 2, i, i - 1);
+        if (r && c) {
+          const a = i - cols - 2;
+          // Omit the zero-area half of a quad where the ring ends in a point.
+          if (!this.remote || !this.samePoint(a, a + 1)) this.indices.push(a, a + 1, i);
+          if (!this.remote || !this.samePoint(i, i - 1)) this.indices.push(a, i, i - 1);
+        }
       }
     }
+  }
+
+  private samePoint(a: number, b: number) {
+    for (let k = 0; k < 3; k++)
+      if (Math.abs(this.xyz[3 * a + k]! - this.xyz[3 * b + k]!) > 1e-6) return false;
+    return true;
   }
 
   geometry() {
@@ -108,7 +133,7 @@ function resin(s: Shell) {
       w = i ? 1.76 + 0.31 * cos(4 * i) : 3.34;
     const r = i ? 3.86 : 0,
       h = i ? 7.16 + 1.36 * cos(3 * i) + k * 0.45 : 11.29 + 0.42 * k;
-    s.patch(i ? 9 : 18, i ? 6 : 10, (u, v) => {
+    s.patch(i ? 9 : 18, i ? 6 : 10, i ? [5, 3] : [8, 5], (u, v) => {
       const phase = turn * u + 0.34 * v;
       const vein = pow((1 + cos(7 * phase)) * 0.5, 3);
       const d =
@@ -124,9 +149,10 @@ function resin(s: Shell) {
     });
   }
   for (let i = 0; i < 12; i++) {
+    if (s.remote && i % 3 === 1) continue;
     const a = i * 2.39;
     const d = 4.51 + 2.61 * sin(i * 0.82);
-    s.patch(3, 5, (u, v) => {
+    s.patch(3, 5, [1, 2], (u, v) => {
       const w = (u - 0.5) * (1.61 - 1.49 * v);
       const angle = a + 0.61 * sin(v * 4.3 + i) + w * (0.46 - 0.31 * v);
       const r = 1.17 + v * d;
@@ -153,7 +179,7 @@ function moss(s: Shell) {
     const theta = j * 2.39;
     const h = j ? 5.16 + 1.67 * sin(j * 2.6) + k * 0.53 : 10.46 + 0.48 * k;
     const radius = j ? 2.93 : 5.61;
-    s.patch(j ? 14 : 30, j ? 6 : 9, (u, v) => {
+    s.patch(j ? 14 : 30, j ? 6 : 9, j ? [5, 2] : [10, 4], (u, v) => {
       const a = turn * u + theta + 0.22 * sin(v * PI);
       const rib = 0.51 + 0.49 * cos(12 * turn * u);
       const flare = v ** 3.54;
@@ -172,9 +198,9 @@ function moss(s: Shell) {
       ];
     });
   }
-  for (let j = 0; j < 7; j++) {
+  for (let j = 0; j < (s.remote ? 6 : 7); j++) {
     const a = j * 2.39;
-    s.patch(4, 5, (u, v) => {
+    s.patch(4, 5, [1, 3], (u, v) => {
       const w = (u - 0.5) * 3.6 * sin(v * PI) ** 0.52;
       const r = 0.57 + v * 6.48;
       return [
@@ -211,7 +237,7 @@ function slick(s: Shell) {
         z + (0.71 * sin(u * PI) + w * 0.56 + 0.83 * sin(a * 2.6)) * f,
       ];
     }
-    s.patch(j ? 5 : 9, j ? 9 : 15, (u, v) => [
+    s.patch(j ? 5 : 9, j ? 9 : 15, j ? [2, 5] : [4, 7], (u, v) => [
       ...point(u, v),
       0.44 + 0.52 * sin(u * PI),
       0.043 + u ** 5 * 0.57,
@@ -242,11 +268,12 @@ function brume(s: Shell) {
       z,
     ];
   }
-  s.patch(10, 25, (u, v) => [...crest(u, v), 0.53, 0.57 + 0.23 * u, 0.24 + 0.31 * sin(PI * v)]);
+  s.patch(10, 25, [5, 12], (u, v) => [...crest(u, v), 0.53, 0.57 + 0.23 * u, 0.24 + 0.31 * sin(PI * v)]);
   const rand = randomStream(3721);
   for (let i = 0; i < 13; i++) {
     const x = i % 2 ? -0.23 * rand() : 1 + 0.16 * rand();
-    s.patch(1, 17, (u, v) => {
+    if (s.remote && i % 3 === 1) continue;
+    s.patch(1, 17, [1, 8], (u, v) => {
       const q = crest(x, v);
       return [
         q[0] + 0.042 * sin(8 * v + i),
@@ -293,6 +320,7 @@ function cinder(s: Shell) {
         s.patch(
           hero ? 4 : 2,
           hero ? (s.distant ? 2 : 3) : 1,
+          [2, 1],
           (u, v) => {
             const x = side * v * (wing ? 0.68 : 1.24) * (0.61 + 0.48 * sin(u * 2.63));
             const y = (u - 0.41) * (0.31 + 0.49 * v) + 0.37 * v - 0.42 * wing;
@@ -302,9 +330,11 @@ function cinder(s: Shell) {
           q,
         );
       }
+    if (s.remote && !hero) continue;
     s.patch(
       4,
       hero ? 4 : 2,
+      [3, 3],
       (u, v) => {
         const w = 0.104 * sin(PI * v);
         return [...local(w * cos(turn * u), v - 0.56, w * sin(turn * u)), 0.31, 0.24, 0.69];
@@ -318,10 +348,14 @@ function cinder(s: Shell) {
     const x = cos(a) * d,
       z = sin(a) * d,
       y = 5 + 23 * rand();
-    if (s.distant && i % 3) continue;
-    s.patch(1, 1, (u, v) => [x + 0.024 * u, y + 0.41 * v, z + 0.019 * v, 0.94, 0.87, 1.67], [x, y, z]);
+    if (s.distant && i % (s.remote ? 6 : 3)) continue;
+    s.patch(1, 1, [1, 1], (u, v) => [x + 0.024 * u, y + 0.41 * v, z + 0.019 * v, 0.94, 0.87, 1.67], [
+      x,
+      y,
+      z,
+    ]);
   }
-  s.patch(12, 6, (u, v) => {
+  s.patch(12, 6, [6, 3], (u, v) => {
     const d = 0.161 * sin(PI * v);
     return [cos(turn * u) * d, 9.1 + 9.3 * v, sin(turn * u) * d, 0.17, 0.21, 0.31];
   });
@@ -333,7 +367,7 @@ function cinder(s: Shell) {
 // leaving clear air between the central oral arms and the peripheral silk.
 function veil(s: Shell) {
   const k = s.stage;
-  s.patch(76, 10, (u, v) => {
+  s.patch(76, 10, [38, 5], (u, v) => {
     const a = turn * u;
     const fin = 0.5 + 0.5 * cos(19 * a);
     const r = 0.77 * v * (0.93 + 0.071 * fin);
@@ -347,14 +381,14 @@ function veil(s: Shell) {
       0.14 + 0.42 * fin + 0.39 * (1 - v),
     ];
   });
-  s.patch(20, 8, (u, v) => {
+  s.patch(20, 8, [11, 4], (u, v) => {
     const a = turn * u,
       d = 0.18 * sin(PI * v);
     return [d * cos(a), 34.86 + 10.38 * v, d * sin(a), 0.68, 0.72, 0.83];
   });
   for (let j = 0; j < 5 + k; j++) {
     const a = (turn * j) / (5 + k);
-    s.patch(5, 18, (u, v) => {
+    s.patch(5, 18, [3, 10], (u, v) => {
       const r = 0.186 + 0.071 * sin(13 * v + j),
         w = (u - 0.5) * 0.238 * (1 - 0.81 * v);
       const x = r * cos(a) + 0.74 * v * v + w + 0.047 * cos(26 * v + 9 * u);
@@ -366,7 +400,7 @@ function veil(s: Shell) {
     if (s.distant && i % 2) continue;
     const a = 2.39 * i,
       r = 0.26 + 0.25 * sin(i * 0.62);
-    s.patch(1, 15, (u, v) => [
+    s.patch(1, 15, [1, 7], (u, v) => [
       r * cos(a) + 0.71 * v * v + 0.13 * sin(v * 9 + i) + 0.014 * u,
       41.42 - v * (19.16 + 13 * sin(i * 4)),
       r * sin(a) + 0.17 * sin(11 * v + i) + 0.011 * u,
@@ -383,27 +417,31 @@ const absEdge = (x: number) => Math.abs(x * 2 - 1);
 const skins = new WeakMap<Species, Map<string, T.BufferGeometry>>();
 // Only the motion attribute changes per host. Share immutable vertex/index
 // streams between identical species, grades and LODs in a dense field.
-export function colonyShell(row: Species, grade: MasterGrade = 'medium', distant = false): T.BufferGeometry {
+export function colonyShell(
+  row: Species,
+  grade: MasterGrade = 'medium',
+  level: CreatureLevel = 0,
+): T.BufferGeometry {
   let table = skins.get(row);
   if (!table) skins.set(row, (table = new Map()));
-  const key = grade + (distant ? '-far' : '');
+  const key = grade + level;
   let source = table.get(key);
-  if (!source) table.set(key, (source = makeShell(row, grade, distant)));
+  if (!source) table.set(key, (source = makeShell(row, grade, level)));
   const geometry = new T.BufferGeometry();
   for (const [name, attribute] of Object.entries(source.attributes)) geometry.setAttribute(name, attribute);
   geometry.setIndex(source.index);
   return geometry;
 }
-function makeShell(row: Species, grade: MasterGrade, distant: boolean): T.BufferGeometry {
-  const shell = new Shell(grade, row.kind === 'volume' ? 18 : 1, distant);
+function makeShell(row: Species, grade: MasterGrade, level: CreatureLevel): T.BufferGeometry {
+  const shell = new Shell(grade, row.kind === 'volume' ? 18 : 1, level);
   // Young growth at the common root hides the contact with the live mat.
   if (row.kind === 'paint') {
-    const count = distant ? 3 : 6;
+    const count = shell.remote ? 2 : shell.distant ? 3 : 6;
     for (let i = 0; i < count; i++) {
       const a = 2.397 * i,
         d = 4.36 + 1.36 * sin(4 * i);
       const w = 0.97 + 0.47 * cos(7 * i);
-      shell.patch(4, 3, (u, v) => {
+      shell.patch(4, 3, [4, 2], (u, v) => {
         const r = w * sin(PI * v) ** 0.56;
         return [
           cos(a) * d + r * cos(turn * u),
