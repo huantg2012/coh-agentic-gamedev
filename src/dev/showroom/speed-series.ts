@@ -7,7 +7,7 @@ export type SpeedSeries = ReturnType<typeof measureSpeeds>;
  * animation clock even when presentation is paused, slowed or reversed. */
 export function measureSpeeds(
   cuts: number[], rate: number, scale: number,
-  read: (ms: number) => [Vector3, Vector3, Vector3, Vector3],
+  read: (ms: number, segmentStart: number) => [Vector3, Vector3, Vector3, Vector3],
 ) {
   const points: SpeedPoint[] = [];
   const prev = Array.from({ length: 4 }, () => new Vector3());
@@ -17,9 +17,11 @@ export function measureSpeeds(
     const start = cuts[k - 1]!, end = cuts[k]!;
     const steps = Math.max(1, Math.round((end - start) * rate));
     const dt = (end - start) / steps;
-    read(start).forEach((v, j) => prev[j]!.copy(v));
+    // The last chord of a stroke must still use its own end of the head
+    // even when the following stroke starts at this very sample.
+    read(start, start).forEach((v, j) => prev[j]!.copy(v));
     for (let i = 1; i <= steps; i++) {
-      const values = read(i === steps ? end : start + i * dt).map((v, j) => {
+      const values = read(i === steps ? end : start + i * dt, start).map((v, j) => {
         const speed = v.distanceTo(prev[j]!) * 1000 / (dt * scale);
         prev[j]!.copy(v);
         return speed;

@@ -11,6 +11,20 @@ const control = <E extends HTMLElement = HTMLButtonElement>(id: string) => docum
 const pressed = (id: string) => control(id).getAttribute('aria-pressed') === 'true';
 const press = (id: string, on: boolean) => control(id).setAttribute('aria-pressed', String(on));
 
+type WeaponTake = WeaponStudy['takes'][number];
+function strikeAt(take: WeaponTake, ms: number) {
+  let i = 0;
+  while (i + 1 < take.strikes.length && ms >= take.strikes[i + 1]!.start - 1e-6) i++;
+  return i;
+}
+
+// Align windup, planted frames and recovery separately. A strike ends at
+// the next handoff, which need not be halfway through a two-stroke take.
+function boundaries(take: WeaponTake, index: number) {
+  const s = take.strikes[index]!;
+  return [s.start, s.at, s.at + s.hold, take.strikes[index + 1]?.start ?? take.seconds * 1000] as const;
+}
+
 // Run clips on an explicit clock so the final sample, paused seeks and blends
 // don't depend on the mixer's internal loop counter. GLB has key times, no standard FPS.
 class ClipPlayer {
@@ -169,6 +183,11 @@ export function motionTools(studio: Studio) {
     speed = control<HTMLSelectElement>('speed');
   const timeline = control<HTMLInputElement>('timeline'),
     overlay = control<HTMLCanvasElement>('joints');
+  const comboTools = control<HTMLDivElement>('combo-tools');
+  const hitButtons = Array.from(comboTools.querySelectorAll<HTMLButtonElement>('.tabs button'));
+  const comboRate = control<HTMLSelectElement>('combo-rate');
+  const strokeNames = ['正手', '反手', '过顶'];
+  let hits = [true, true, true];
   let player: ClipPlayer | PosePlayer | undefined;
   let joints: ReturnType<typeof skeleton> = new Map();
   const empty: typeof joints = new Map();
@@ -180,40 +199,94 @@ export function motionTools(studio: Studio) {
   const inspector = gripInspection(studio);
   const versions = [
     [0, 'hammer-game'], [1, 'hammer-draft'], [2, 'hammer-heavy'], [3, 'hammer-drive'],
-    [4, 'hammer-release'], [5, 'hammer-grip'], [6, 'hammer-sink'],
+    [4, 'hammer-release'], [5, 'hammer-grip'], [6, 'hammer-sink'], [7, 'hammer-forehand'],
+    [8, 'hammer-backhand'], [9, 'hammer-pair'], [10, 'hammer-triple'],
   ] as const;
+  const cycling = () => study?.takes[0].version === 10 && pressed('combo-loop');
+  // The isolated return starts across the body and ends at idle. Repeating
+  // that take would jump between the two poses on every playback.
+  let previousRepeat: boolean | undefined;
+  let ended = false;
+  function restoreRepeat() {
+    if (previousRepeat !== undefined) press('repeat', previousRepeat);
+    previousRepeat = undefined;
+  }
   function chooseVersion(draft: HammerVersion) {
     if (!study) return;
     if (!study.hasDraft && draft !== 5) draft = 0;
-    study.selectDraft(draft);
+    ended = false;
+    restoreRepeat();
+    if (draft === 8) {
+      previousRepeat = pressed('repeat');
+      press('repeat', false);
+    }
+    const combo = draft >= 9;
+    study.selectDraft(draft, combo ? {
+      hits: hits.slice(0, draft === 10 ? 3 : 2), rate: Number(comboRate.value),
+      loop: draft === 10 && pressed('combo-loop'),
+    } : undefined);
+    clip.replaceChildren(...study.takes.map(t => new Option(t.name, String(t.slot))));
+    clip.hidden = combo;
+    comboTools.hidden = !combo;
+    control('combo-loop').hidden = draft !== 10;
+    if (combo) hitButtons.forEach((button, i) => {
+      button.hidden = i >= study!.takes[0].strikes.length;
+      button.textContent = strokeNames[i]! + (hits[i] ? '命中' : '挥空');
+      press(button.id, hits[i]!);
+    });
+    control('hammer-strokes').hidden = !study.hasDraft;
+    control('hammer-combos').hidden = !study.hasDraft;
     versions.forEach(([i, id]) => {
       control(id).hidden = !study!.hasDraft && i !== 0 && i !== 5;
       press(id, i === draft);
     });
     control('hammer-grip').textContent = study.hasDraft ? 'V5 · 动态握持' : '动态握持';
+    control('trace').textContent = combo ? '锤面 / 羊角轨迹' : draft === 8 ? '羊角轨迹' : study.traceName;
     control('velocity').hidden = !study.hasDraft;
   }
-  function compare(draft: HammerVersion) {
-    if (!study || !(player instanceof PosePlayer) || study.takes[0].version === draft) return;
-    // Align each strike's windup, planted frames and recovery independently.
-    const index = clip.selectedIndex;
-    const old = study.takes[index]!;
+  function compare(draft: HammerVersion, reconfigure = false) {
+    if (!study || !(player instanceof PosePlayer)) return;
+    const old = study.takes[clip.selectedIndex]!;
+    if (!reconfigure && draft === old.version) return;
+    const replay = ended && (old.version >= 8 || draft >= 8);
     const ms = player.time * 1000;
-    const i = old.strikes[1] && ms >= old.strikes[1].start ? 1 : 0;
+    const i = strikeAt(old, ms);
     const before = old.strikes[i]!;
     chooseVersion(draft);
-    player.switch(index);
-    const take = study.takes[index]!;
-    const after = take.strikes[i]!;
-    const from = [before.start, before.at, before.at + before.hold, old.seconds * 1000 * (i + 1) / old.strikes.length];
-    const to = [after.start, after.at, after.at + after.hold, take.seconds * 1000 * (i + 1) / take.strikes.length];
-    const k = ms < from[1]! ? 0 : ms < from[2]! ? 1 : 2;
-    const t = (ms - from[k]!) / (from[k + 1]! - from[k]!);
-    player.seek(T.MathUtils.lerp(to[k]!, to[k + 1]!, t) / 1000);
+    // Single strikes use stable clip IDs. Match the selected hit or miss
+    // and align the solo backhand and overhead to their place in the combo.
+    const slot = old.version >= 9 ? (!before.hit ? 1 : comboRate.value === '1.25' ? 3 : 0) : old.slot;
+    const index = study.takes.findIndex(t => t.slot === slot);
+    clip.selectedIndex = draft >= 9 ? 0 : index >= 0 ? index : before.hit ? 0 : 1;
+    player.switch(clip.selectedIndex);
+    const take = study.takes[clip.selectedIndex]!;
+    if (replay) running(true);
+    else {
+      let j = Math.min(i, take.strikes.length - 1);
+      if (old.version === 8 && draft >= 9) j = 1;
+      if (old.version === 6 && draft === 10) j = 2;
+      const from = boundaries(old, i), to = boundaries(take, j);
+      const k = ms <= from[1] + 1e-6 ? 0 : ms < from[2] ? 1 : 2;
+      const t = T.MathUtils.clamp((ms - from[k]) / (from[k + 1]! - from[k]), 0, 1);
+      player.seek(T.MathUtils.lerp(to[k], to[k + 1]!, t) / 1000);
+    }
     cues();
     timecode();
   }
   for (const [version, id] of versions) control(id).onclick = () => compare(version);
+  function updateCombo() {
+    if (study && study.takes[0].version >= 9) compare(study.takes[0].version, true);
+  }
+  hitButtons.forEach((button, i) => button.onclick = () => {
+    hits[i] = !hits[i];
+    updateCombo();
+  });
+  comboRate.onchange = updateCombo;
+  control('combo-loop').onclick = () => {
+    press('combo-loop', !pressed('combo-loop'));
+    if (pressed('combo-loop')) press('repeat', true);
+    updateCombo();
+  };
   function graph() {
     const angles = pressed('angles');
     velocities.show(angles || pressed('velocity') ? study?.takes[clip.selectedIndex] : undefined, player?.time, angles);
@@ -254,6 +327,7 @@ export function motionTools(studio: Studio) {
     focus();
     studio.inspectElbow();
   };
+  const sideYaw = Math.PI / 2, sidePitch = .1;
   control('arm-side').onclick = () => {
     focus();
     // The neutral pose misses both ends of the overhead arc. Include the
@@ -261,11 +335,11 @@ export function motionTools(studio: Studio) {
     let sweep: T.Box3 | undefined;
     if (study?.hasDraft && player && study.takes[0].version >= 2) {
       sweep = new T.Box3();
-      const miss = study.takes[1];
+      const miss = study.takes[1] ?? study.takes[0];
       for (const { p } of miss.trace(0)) sweep.expandByPoint(p);
       player.seek(player.time);
     }
-    studio.reset(Math.PI / 2, 0.1, sweep);
+    studio.reset(sideYaw, sidePitch, sweep);
   };
   function isolate(on: boolean) {
     press('arm-only', on);
@@ -280,7 +354,8 @@ export function motionTools(studio: Studio) {
     }
     studio.reset();
   }
-  function running(on: boolean) {
+  function running(on: boolean, completed = false) {
+    ended = completed;
     studio.running = on;
     control('play').textContent = on ? '暂停' : '播放';
   }
@@ -294,11 +369,17 @@ export function motionTools(studio: Studio) {
       inspector.measure(study);
       const take = study.takes[clip.selectedIndex]!;
       const { strikes } = take;
-      const i = strikes.length > 1 && ms >= strikes[1]!.start ? 1 : 0;
+      const i = strikeAt(take, ms);
       const s = strikes[i]!;
       let phase = s.hit ? '命中回收' : '挥空回收';
-      if (ms < s.at - 1e-6) phase = ms >= (peak ?? Infinity) ? '下砸' : '起手';
-      else if (ms < s.at + s.hold - 1e-6) phase = '命中停顿';
+      if (ms < s.at - 1e-6) {
+        if (take.version >= 9) phase = i === 2 ? '过顶重砸' : s.claw ? '反手回击' : '正手斜砸';
+        else if (ms < (peak ?? Infinity)) phase = '起手';
+        else phase = s.claw ? '反手回击' : take.version === 7 ? '斜砸' : '下砸';
+      } else if (ms < s.at + s.hold - 1e-6) phase = '命中停顿';
+      else if (take.version >= 9 && i + 1 < strikes.length) phase = '随挥接续';
+      else if (cycling()) phase = '接第一击';
+      else if (follow !== undefined && ms <= follow) phase = s.claw ? '向右随挥' : '向左随挥';
       else if (player.time >= player.duration) phase = '复位';
       control('strike-phase').textContent = (strikes.length > 1 ? '第 ' + (i + 1) + ' 击 · ' : '') + phase;
       const side = inspector.side ?? 'R';
@@ -316,7 +397,7 @@ export function motionTools(studio: Studio) {
     }
     control('timecode').textContent = player.time.toFixed(2) + ' / ' + player.duration.toFixed(2) + ' s';
   }
-  let peak: number | undefined;
+  let peak: number | undefined, follow: number | undefined;
   function cues() {
     if (!study || !player) return;
     const take = study.takes[clip.selectedIndex]!;
@@ -340,20 +421,24 @@ export function motionTools(studio: Studio) {
     add('起点', 0);
     const marks3d = take.landmarks(player.time);
     peak = marks3d?.peak;
+    follow = marks3d?.follow;
     if (marks3d) {
-      const events = [{ label: '锤头最高约', ms: marks3d.peak }];
+      const events = [{ label: take.version === 8 ? '羊角最低约' : '锤头最高约', ms: marks3d.peak }];
       if (marks3d.reentry !== undefined) events.push({ label: '入画约', ms: marks3d.reentry });
       if (pressed('bones')) events.push(...marks3d.crests);
       for (const event of events.sort((a, b) => a.ms - b.ms)) add(event.label, event.ms);
     }
-    for (const s of strikes) {
-      add(s.hit ? '命中' : '挥空', s.at);
-      if (s.hold) add('停顿结束', s.at + s.hold);
+    for (const [i, s] of strikes.entries()) {
+      const prefix = take.version >= 9 ? (i + 1) + ' ' : '';
+      add(prefix + (s.hit ? '命中' : '挥空'), s.at);
+      if (s.hold) add(prefix + '停顿结束', s.at + s.hold);
       const mark = document.createElement('i');
       mark.style.left = (s.at / 1000 / seconds) * 100 + '%';
       mark.style.width = (s.hold / 1000 / seconds) * 100 + '%';
       marks.append(mark);
     }
+    if (follow !== undefined) add(take.version === 8 ? '随挥最右约' : '随挥最左约', follow);
+    if (cycling()) add('接第一击', seconds * 1000);
   }
   function seek(t: number) {
     running(false);
@@ -365,10 +450,14 @@ export function motionTools(studio: Studio) {
     running(!studio.running);
   };
   control('previous').onclick = () => {
-    if (player) seek((Math.ceil(player.time * fps - 1e-6) - 1) / fps);
+    if (!player) return;
+    const t = cycling() && player.time === 0 ? player.duration : player.time;
+    seek((Math.ceil(t * fps - 1e-6) - 1) / fps);
   };
   control('next').onclick = () => {
-    if (player) seek((Math.floor(player.time * fps + 1e-6) + 1) / fps);
+    if (!player) return;
+    const t = cycling() && player.time >= player.duration ? 0 : player.time;
+    seek((Math.floor(t * fps + 1e-6) + 1) / fps);
   };
   timeline.onpointerdown = () => running(false);
   timeline.oninput = () => seek(timeline.valueAsNumber);
@@ -400,6 +489,7 @@ export function motionTools(studio: Studio) {
     bones(pressed('bones'));
   };
   function clear() {
+    restoreRepeat();
     if (player instanceof ClipPlayer) player.dispose();
     player = undefined;
     joints.clear();
@@ -409,6 +499,7 @@ export function motionTools(studio: Studio) {
     velocities.show();
     control('arm-elbow').hidden = true;
     control('hammer-versions').hidden = true;
+    comboTools.hidden = true;
     expand(false);
     press('trace', false);
     timeline.removeAttribute('aria-valuetext');
@@ -425,12 +516,19 @@ export function motionTools(studio: Studio) {
     control('hammer-versions').hidden = !study;
     control('arm-elbow').hidden = !study?.hasDraft;
     const requested = Number(bookmark?.get('draft'));
+    const pattern = bookmark?.get('hits') ?? '';
+    const valid = requested === 10 ? /^[01]{3}$/.test(pattern) : requested === 9 && /^[01]{2}$/.test(pattern);
+    hits = strokeNames.map((_, i) => !valid || pattern[i] !== '0');
+    press('combo-loop', requested === 10 && bookmark?.get('loop') === '1');
+    comboRate.value = String(Number(bookmark?.get('rate')));
+    if (!comboRate.value) comboRate.value = '1';
     chooseVersion(versions.find(([v]) => v === requested)?.[0] ?? 0);
     const version = study?.takes[0].version ?? 0;
     const graph = bookmark?.get('velocity');
     const angles = bookmark?.get('angles');
-    press('angles', !!study && (angles === '1' || (angles == null && version >= 5 && graph == null)));
-    press('velocity', !pressed('angles') && !!study?.hasDraft && (graph === '1' || (graph == null && study.takes[0].version >= 3)));
+    const cleanStart = version >= 7;
+    press('angles', !!study && (angles === '1' || (angles == null && !cleanStart && version >= 5 && graph == null)));
+    press('velocity', !pressed('angles') && !!study?.hasDraft && (graph === '1' || (graph == null && !cleanStart && version >= 3)));
     inspector.contacts(!!study && bookmark?.get('contacts') === '1');
     press('strike-pad', bookmark?.get('pad') !== '0');
     study?.togglePad(pressed('strike-pad'));
@@ -441,7 +539,6 @@ export function motionTools(studio: Studio) {
       for (const id of studyControls) control(id).hidden = false;
       expand(bookmark?.get('focus') === '1');
       control('step-keys').textContent = '← → 逐帧 · 空格播放或暂停';
-      control('trace').textContent = study.traceName;
       control('reset').textContent = '回到第一人称';
       press('trace', bookmark?.get('trace') === '1');
     }
@@ -454,19 +551,22 @@ export function motionTools(studio: Studio) {
     }
     // Never apply the catalog's default animation on top of an explicitly selected clip.
     const preview = { ...entry, tick: player ? undefined : entry.tick };
-    const names =
-      player instanceof PosePlayer && entry.takes?.length
-        ? [study?.takes[0]!.name ?? '连续演示', ...entry.takes.map((take) => take.name)]
-        : clips.map((c, i) => c.name || '动作 ' + (i + 1));
-    clip.replaceChildren(...names.map((n, i) => new Option(n, String(i))));
-    clip.hidden = !names.length;
+    if (!study) {
+      const names =
+        player instanceof PosePlayer && entry.takes?.length
+          ? ['连续演示', ...entry.takes.map((take) => take.name)]
+          : clips.map((c, i) => c.name || '动作 ' + (i + 1));
+      clip.replaceChildren(...names.map((n, i) => new Option(n, String(i))));
+      clip.hidden = !clip.options.length;
+    }
     clip.onchange = () => {
       const index = clip.selectedIndex;
       if (player instanceof ClipPlayer) player.switch(index, studio.running && pressed('blend'));
       else if (player instanceof PosePlayer) {
         const time = player.time;
         player.switch(index);
-        if (study && !studio.running) player.seek(time);
+        if (study?.takes[0].version === 8 && ended) running(true);
+        else if (study && !studio.running) player.seek(time);
       }
       cues();
       timecode();
@@ -475,8 +575,14 @@ export function motionTools(studio: Studio) {
     control('bones').hidden = !joints.size;
     control('bones').textContent = (entry.pivots ? '关节 · ' : '骨架 · ') + joints.size;
     if (study) for (const tip of study.shoulders) joints.set(tip, new T.Vector3());
-    bones(showBones && !!joints.size);
+    bones(showBones && !!joints.size && !cleanStart);
     speed.value = study && !study.takes[0].version ? '0.25' : '1';
+    if (version >= 9) {
+      if (bookmark?.has('repeat')) press('repeat', bookmark.get('repeat') === '1');
+      else if (cycling()) press('repeat', true);
+      speed.value = bookmark?.get('speed') ?? '1';
+      if (!speed.value) speed.value = '1';
+    }
     for (const id of ['previous', 'next', 'repeat', 'scrub']) control(id).hidden = !player;
     control('blend').hidden = !player || clips.length < 2;
     const canPlay = !!(player || preview.tick);
@@ -490,8 +596,9 @@ export function motionTools(studio: Studio) {
     else if (study?.hasDraft && bookmark?.get('elbow') === '1') studio.inspectElbow();
     if (bookmark?.has('bones') && joints.size) bones(bookmark.get('bones') === '1');
     if (player && bookmark) {
-      const index = Number(bookmark.get('clip'));
-      if (Number.isInteger(index) && index > 0 && names[index]) {
+      const slot = Number(bookmark.get('clip'));
+      const index = Array.from(clip.options).findIndex(o => Number(o.value) === slot);
+      if (index > 0) {
         clip.selectedIndex = index;
         player.switch(index, false);
       }
@@ -508,6 +615,8 @@ export function motionTools(studio: Studio) {
     if (study && pressed('trace')) params.set('trace', '1');
     if (study && pressed('arm-only')) params.set('rightOnly', '1');
     if (study?.hasDraft && studio.atElbow) params.set('elbow', '1');
+    if (study && !inspector.side && Math.abs(studio.orbit.getAzimuthalAngle() - sideYaw) < 1e-5 &&
+        Math.abs(studio.orbit.getPolarAngle() - (Math.PI / 2 - sidePitch)) < 1e-5) params.set('side', '1');
     if (study?.takes[0].version) params.set('draft', String(study.takes[0].version));
     if (study?.hasDraft && !pressed('strike-pad')) params.set('pad', '0');
     if (study?.hasDraft) params.set('velocity', pressed('velocity') ? '1' : '0');
@@ -515,6 +624,13 @@ export function motionTools(studio: Studio) {
       inspector.bookmark(params);
       if (main.classList.contains('focus')) params.set('focus', '1');
       params.set('angles', pressed('angles') ? '1' : '0');
+      if (study.takes[0].version >= 9) {
+        params.set('hits', study.takes[0].strikes.map(s => Number(s.hit)).join(''));
+        if (study.takes[0].version === 10) params.set('loop', cycling() ? '1' : '0');
+        params.set('rate', comboRate.value);
+        params.set('repeat', pressed('repeat') ? '1' : '0');
+        params.set('speed', speed.value);
+      }
     }
     if (!player) return;
     if (!clip.hidden) params.set('clip', clip.value);
@@ -524,7 +640,7 @@ export function motionTools(studio: Studio) {
     const delta = dt * Number(speed.value);
     if (player && studio.running) {
       player.advance(delta, pressed('repeat'));
-      if (player.time >= player.duration) running(false);
+      if (player.time >= player.duration) running(false, true);
       timecode();
     }
     if (study) inspector.follow(study, dt);

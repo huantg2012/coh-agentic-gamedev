@@ -6,8 +6,12 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   const at = async (t) => assert.ok(Math.abs((await time()) - t) < 1e-5, '期望时间 ' + t);
   const cue = (label) => page.locator('#strike-cues').getByRole('button', { name: label }).click();
   const pick = (i) => loc('#clip').selectOption(String(i));
-  const hasInk = () => loc('#joints').evaluate((canvas) =>
-    canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v !== 0));
+  const hasInk = () => loc('#joints').evaluate(async (canvas) => {
+    // The trace button reveals the layer immediately. Its pixels arrive
+    // in the workshop's next draw, even when playback is paused.
+    await new Promise(requestAnimationFrame);
+    return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v !== 0);
+  });
   await goto(route);
   await wait('#strike-info', 65000);
   await page.waitForFunction(() => document.querySelector('#timeline').valueAsNumber > 0);
@@ -236,6 +240,18 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   const lines = page.locator('#velocity-plot polyline');
   const keys = page.locator('#velocity-keys button');
   const readSpeeds = async () => (await keys.locator('b').allTextContents()).map(Number);
+  const beforeContact = (offsets, rate = 1) => loc('#timeline').evaluate((slider, { offsets, rate }) => {
+    const contact = slider.value;
+    const samples = offsets.map(ms => {
+      slider.valueAsNumber = Number(contact) - ms / (1000 * rate);
+      slider.dispatchEvent(new Event('input'));
+      return Array.from(document.querySelectorAll('#velocity-keys b'), b => Number(b.textContent));
+    });
+    slider.value = contact;
+    slider.dispatchEvent(new Event('input'));
+    return samples;
+  }, { offsets, rate });
+  const approachSpeed = async () => (await beforeContact([.5]))[0][3];
   await wait('#velocity-plot');
   assert.equal(await lines.count(), 4);
   const peaks = [];
@@ -466,9 +482,13 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await click('#velocity');
   await keys.nth(3).click();
   await at(.3935 / 1.25);
-  await click('#velocity');
   await pick(0);
   await cue('命中');
+  // Sample V6 from 156.5 ms to its last pre-impact chord. The sequence
+  // may change the wind-up, but this part of the drive must survive intact.
+  const offsets = [237.5, 207.5, 177.5, 147.5, 117.5, 87.5, 57.5, 37.5, 21.5, 9.5, .5];
+  const overhead = await beforeContact(offsets);
+  await click('#velocity');
   await click('#bones');
   assert.ok(await loc('#elbow-height').isHidden());
   await click('#reset');
@@ -480,6 +500,374 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   assert.equal(await loc('#elbow-height').innerText(), lowered);
   await size(560, 900);
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+
+  // The forehand is a stand-alone take. Keep the same clip IDs for links
+  // and compare either half of an older pair with the matching single.
+  await size(1440, 1050);
+  const forehand = route + '&view=attack&draft=7&focus=1';
+  await goto(forehand);
+  await wait('#hammer-forehand[aria-pressed=true]', 65000);
+  await wait('#eye-frame');
+  assert.equal(await loc('#speed').inputValue(), '1');
+  assert.equal(await loc('#play').textContent(), '暂停');
+  assert.ok(await loc('#joints').isHidden() && await loc('#velocity-panel').isHidden());
+  assert.deepEqual(await page.locator('#clip option').allTextContents(), ['命中', '挥空', '攻速 ×1.25']);
+  await cue('命中');
+  const impact = await time();
+  assert.ok(impact > 0 && impact < .394);
+  assert.ok(await loc('#strike-pad').isVisible());
+  await shot('hammer-forehand-eye');
+  for (const [label, slot] of [['挥空', '1'], ['命中', '0']]) {
+    await click('#hammer-sink');
+    await at(.394);
+    await pick(2);
+    await cue(label);
+    await click('#hammer-forehand');
+    await at(impact);
+    assert.equal(await loc('#clip').inputValue(), slot);
+  }
+  await click('#angles');
+  const contactAngles = await readAngles();
+  await cue('停顿结束');
+  const releaseAt = await time();
+  assert.ok(releaseAt > impact);
+  const stopAngles = await readAngles();
+  assert.deepEqual(stopAngles.slice(0, 2), contactAngles.slice(0, 2));
+  assert.notDeepEqual(stopAngles.slice(2), contactAngles.slice(2));
+  await click('#hammer-sink');
+  await at(.442);
+  await click('#hammer-forehand');
+  await at(releaseAt);
+  await cue('命中');
+  await click('#contacts');
+  await click('#focus-right');
+  await checkGrip();
+  await click('#focus-left');
+  await checkGrip();
+  await click('#reset');
+  await click('#contacts');
+  await click('#velocity');
+  assert.deepEqual(await readSpeeds(), [0, 0, 0, 0]);
+  const faceSpeed = await approachSpeed();
+  await pick(1);
+  await at(impact);
+  assert.ok((await readSpeeds())[3] > 0);
+  await cue('随挥最左');
+  assert.ok((await time()) > impact);
+  await click('#trace');
+  await click('#bones');
+  await click('#arm-side');
+  assert.ok(await hasInk());
+  await shot('hammer-forehand-path');
+  await pick(3);
+  await cue('命中');
+  await at(impact / 1.25);
+  // Capture the frame link without touching the host clipboard.
+  async function copyLink() {
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async url => { window.copiedLink = url; } },
+        configurable: true,
+      });
+      window.copiedLink = undefined;
+    });
+    await click('#copy');
+    return page.evaluate(() => window.copiedLink);
+  }
+  const copied = await copyLink();
+  assert.equal(new URL(copied).searchParams.get('side'), '1');
+  await click('#hammer-sink');
+  await at(.394 / 1.25);
+  await size(649, 988);
+  await page.goto(copied, { waitUntil: 'domcontentloaded' });
+  await wait('#hammer-forehand[aria-pressed=true]', 65000);
+  assert.ok(await loc('#eye-frame').isHidden());
+  assert.equal(await loc('#trace').getAttribute('aria-pressed'), 'true');
+  assert.equal(await loc('#clip').inputValue(), '3');
+  await at(impact / 1.25);
+  await click('#angles');
+  assert.deepEqual(await readAngles(), contactAngles);
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  await goto(forehand + '&clip=2&at=' + impact);
+  await wait('#hammer-forehand[aria-pressed=true]', 65000);
+  assert.equal(await loc('#clip').inputValue(), '0');
+  await at(impact);
+
+  // The backhand uses the fork. Switching versions must change both
+  // the trajectory and the fourth readout, including on paused frames.
+  await size(1440, 1050);
+  await goto(route + '&view=attack&draft=8&focus=1');
+  await wait('#hammer-backhand[aria-pressed=true]', 65000);
+  await wait('#eye-frame');
+  assert.equal(await loc('#speed').inputValue(), '1');
+  // This take starts across the body but ends in neutral guard. The
+  // solo preview must not jump straight back to its low starting pose.
+  assert.equal(await loc('#repeat').getAttribute('aria-pressed'), 'false');
+  const endOfTake = () => page.waitForFunction(() => {
+    const slider = document.querySelector('#timeline');
+    return slider.valueAsNumber === Number(slider.max);
+  });
+  await endOfTake();
+  assert.equal(await loc('#play').textContent(), '播放');
+  await pick(1);
+  assert.equal(await loc('#play').textContent(), '暂停');
+  await click('#repeat');
+  assert.equal(await loc('#repeat').getAttribute('aria-pressed'), 'true');
+  await pick(0);
+  assert.ok(await loc('#joints').isHidden() && await loc('#velocity-panel').isHidden());
+  await cue('羊角最低');
+  const low = await time();
+  await cue('命中');
+  const hook = await time();
+  assert.ok(low < hook);
+  assert.ok(await loc('#strike-pad').isVisible());
+  await shot('hammer-backhand-eye');
+  await click('#velocity');
+  await click('#trace');
+  assert.equal(await loc('#trace').textContent(), '羊角轨迹');
+  assert.ok(await hasInk());
+  assert.equal(await keys.nth(3).locator('span').textContent(), '羊角');
+  assert.match(await loc('#velocity-plot').getAttribute('aria-label'), /羊角/);
+  assert.deepEqual(await readSpeeds(), [0, 0, 0, 0]);
+  const clawSpeed = await approachSpeed();
+  await click('#hammer-forehand');
+  await at(impact);
+  assert.equal(await loc('#repeat').getAttribute('aria-pressed'), 'true');
+  assert.match(await keys.nth(3).getAttribute('title'), /平锤面/);
+  assert.equal(await loc('#trace').textContent(), '锤头轨迹');
+  await click('#hammer-backhand');
+  await at(hook);
+  assert.equal(await loc('#repeat').getAttribute('aria-pressed'), 'false');
+  await pick(1);
+  await at(hook);
+  assert.ok((await readSpeeds())[3] > 0);
+  assert.match(await keys.nth(3).getAttribute('title'), /羊角/);
+  await cue('随挥最右');
+  assert.ok((await time()) > hook);
+  await shot('hammer-backhand-path');
+  await click('#trace');
+  await cue('挥空');
+  await click('#angles');
+  const hooked = await readAngles();
+  await pick(0);
+  assert.deepEqual(await readAngles(), hooked);
+  await cue('停顿结束');
+  const unhooked = await readAngles();
+  assert.deepEqual(unhooked.slice(0, 2), hooked.slice(0, 2));
+  assert.notDeepEqual(unhooked.slice(2), hooked.slice(2));
+  await pick(3);
+  await cue('命中');
+  await at(hook / 1.25);
+  assert.deepEqual(await readAngles(), hooked);
+  await click('#contacts');
+  await click('#focus-left');
+  await checkGrip();
+  await click('#focus-right');
+  await checkGrip();
+  const clawLink = await copyLink();
+  await page.goto(clawLink, { waitUntil: 'domcontentloaded' });
+  await wait('#hammer-backhand[aria-pressed=true]', 65000);
+  await wait('#grip-readout');
+  await at(hook / 1.25);
+  assert.equal(await loc('#clip').inputValue(), '3');
+  assert.equal(await loc('#focus-right').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await readAngles(), hooked);
+
+  // A connected forehand and return share a clock. Strike times can
+  // depend on the preceding outcome. Compare the same branch at each rate.
+  await goto(route + '&view=attack&draft=9&hits=11&rate=1&focus=1&at=0');
+  await wait('#hammer-pair[aria-pressed=true]', 65000);
+  await wait('#eye-frame');
+  assert.ok(await loc('#clip').isHidden() && await loc('#velocity-panel').isHidden());
+  assert.ok(await loc('#combo-loop').isHidden());
+  const outcomes = () => page.locator('button[id^=combo-hit-]:visible').evaluateAll(buttons =>
+    buttons.map(button => button.getAttribute('aria-pressed') === 'true' ? '1' : '0').join(''));
+  const comboRate = loc('#combo-rate');
+  const checkOverhead = async (rate = 1) => {
+    const rows = await beforeContact(offsets, rate);
+    for (const [k, row] of rows.entries()) {
+      assert.equal(row.length, 4);
+      row.forEach((v, j) => assert.ok(Math.abs(v - overhead[k][j] * rate) < .02,
+        '第 3 击相对 V6 偏差过大，接触前 ' + offsets[k] + ' ms，通道 ' + j + '，' + v + ' m/s'));
+    }
+  };
+  const checkStrikes = async (hits, loop = false) => {
+    assert.equal(await outcomes(), hits);
+    let last = 0;
+    for (let i = 0; i < hits.length; i++) {
+      const hit = hits[i] === '1';
+      await cue((i + 1) + (hit ? ' 命中' : ' 挥空'));
+      const t = await time();
+      assert.ok(t > last);
+      if (!i && !loop) await at(impact);
+      last = t;
+      assert.match(await keys.nth(3).locator('span').textContent(), i === 1 ? /羊角/ : /锤面/);
+      if (i === 2) await checkOverhead();
+      else assert.ok(Math.abs((await approachSpeed()) - (i === 1 ? clawSpeed : faceSpeed)) < .02);
+      if (hit) assert.deepEqual(await readSpeeds(), [0, 0, 0, 0]);
+      else assert.ok((await readSpeeds())[3] > 0);
+      assert.equal(await loc('#strike-cues').getByText((i + 1) + ' 停顿结束').count(), hit ? 1 : 0);
+    }
+    return last;
+  };
+  await click('#velocity');
+  await click('#trace');
+  await checkStrikes('11');
+  assert.ok(await hasInk());
+  await shot('hammer-pair-contacts');
+  await click('#combo-hit-2');
+  await checkStrikes('10');
+  await click('#combo-hit-1');
+  await checkStrikes('00');
+  await click('#combo-hit-2');
+  const second = await checkStrikes('01');
+  for (const rate of [.8, 1.25]) {
+    await comboRate.selectOption(String(rate));
+    await at(second / rate);
+    assert.deepEqual(await readSpeeds(), [0, 0, 0, 0]);
+  }
+  await click('#angles');
+  const pairAngles = await readAngles();
+  assert.deepEqual(pairAngles.slice(0, 2), hooked.slice(0, 2));
+  await click('#hammer-backhand');
+  await at(hook / 1.25);
+  await click('#hammer-pair');
+  await at(second / 1.25);
+  assert.equal(await outcomes(), '01');
+  assert.equal(await comboRate.inputValue(), '1.25');
+  assert.deepEqual(await readAngles(), pairAngles);
+  await loc('#speed').selectOption('0.5');
+  await click('#repeat');
+  const pairLink = await copyLink();
+  assert.equal(new URL(pairLink).searchParams.has('clip'), false);
+  await size(649, 988);
+  await page.goto(pairLink, { waitUntil: 'domcontentloaded' });
+  await wait('#hammer-pair[aria-pressed=true]', 65000);
+  await at(second / 1.25);
+  assert.equal(await outcomes(), '01');
+  assert.equal(await comboRate.inputValue(), '1.25');
+  assert.equal(await loc('#speed').inputValue(), '0.5');
+  assert.equal(await loc('#repeat').getAttribute('aria-pressed'), 'false');
+  assert.equal(await loc('#trace').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await readAngles(), pairAngles);
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+
+  await size(1440, 1100);
+  await goto(route + '&view=attack&draft=10&focus=1&at=0&repeat=0');
+  await wait('#hammer-triple[aria-pressed=true]', 65000);
+  await wait('#eye-frame');
+  assert.equal(await comboRate.inputValue(), '1');
+  assert.equal(await loc('#combo-loop').getAttribute('aria-pressed'), 'false');
+  assert.ok(await loc('#joints').isHidden() && await loc('#velocity-panel').isHidden());
+  await click('#angles');
+  const idle = await readAngles();
+  await click('#velocity');
+  const third = await checkStrikes('111');
+  await keys.nth(3).click();
+  await at(third - .0005);
+  await shot('hammer-triple-drive');
+  await cue('3 命中');
+  await click('#angles');
+  assert.deepEqual(await readAngles(), sunk);
+  await click('#bones');
+  assert.equal(await loc('#elbow-height').innerText(), lowered);
+  await click('#bones');
+  await cue('3 停顿结束');
+  assert.deepEqual(await readAngles(), held);
+  await click('#play');
+  await endOfTake();
+  assert.equal(await loc('#play').textContent(), '播放');
+  assert.deepEqual(await readAngles(), idle);
+  await cue('3 命中');
+  await click('#velocity');
+  for (const rate of [.8, 1.25]) {
+    await comboRate.selectOption(String(rate));
+    await at(third / rate);
+    await checkOverhead(rate);
+  }
+  await click('#angles');
+  await click('#hammer-sink');
+  await at(.394 / 1.25);
+  assert.deepEqual(await readAngles(), sunk);
+  await click('#hammer-triple');
+  await at(third / 1.25);
+  assert.deepEqual(await readAngles(), sunk);
+  await comboRate.selectOption('1');
+  await click('#velocity');
+  // Change one switch at a time to cover all eight hit / miss combinations.
+  for (const hits of ['011', '001', '101', '100', '000', '010', '110']) {
+    const before = await outcomes();
+    await click('#combo-hit-' + (1 + [...hits].findIndex((x, i) => x !== before[i])));
+    await checkStrikes(hits);
+  }
+  const thirdMiss = await time();
+  await click('#angles');
+  assert.deepEqual(await readAngles(), sunk);
+  await click('#hammer-sink');
+  await at(.394);
+  assert.equal(await loc('#clip').inputValue(), '1');
+  await click('#hammer-triple');
+  await at(thirdMiss);
+  assert.equal(await outcomes(), '110');
+
+  // A closed cycle crosses the period boundary while the hammer is still
+  // moving. Compare both sides, then let the actual player wrap once.
+  await click('#combo-loop');
+  assert.equal(await loc('#repeat').getAttribute('aria-pressed'), 'true');
+  await click('#velocity');
+  await checkStrikes('110', true);
+  await click('#combo-hit-3');
+  await checkStrikes('111', true);
+  await cue('接第一击');
+  const period = Number(await loc('#timeline').getAttribute('max'));
+  await at(period);
+  const endSpeeds = await readSpeeds();
+  assert.ok(endSpeeds[3] > 0);
+  await click('#angles');
+  const seam = await readAngles();
+  assert.notDeepEqual(seam, idle);
+  const seamElbow = await loc('#elbow-angle').textContent();
+  await cue('起点');
+  assert.deepEqual(await readAngles(), seam);
+  assert.equal(await loc('#elbow-angle').textContent(), seamElbow);
+  await click('#velocity');
+  (await readSpeeds()).forEach((v, i) => assert.ok(Math.abs(v - endSpeeds[i]) < .2));
+  await cue('接第一击');
+  await click('#next');
+  await at(1 / 60);
+  await cue('起点');
+  await click('#previous');
+  assert.ok((await time()) > period - .03 && (await time()) < period);
+  await click('#play');
+  await page.waitForFunction(() => {
+    const slider = document.querySelector('#timeline');
+    return slider.valueAsNumber < Number(slider.max) / 2;
+  });
+  assert.equal(await loc('#play').textContent(), '暂停');
+  await cue('3 命中');
+  await click('#repeat');
+  await click('#combo-hit-2');
+  await comboRate.selectOption('0.8');
+  const loopTime = await time();
+  const loopLink = await copyLink();
+  const query = new URL(loopLink).searchParams;
+  assert.equal(query.get('loop'), '1');
+  assert.equal(query.get('repeat'), '0');
+  await size(390, 844);
+  await page.goto(loopLink, { waitUntil: 'domcontentloaded' });
+  await wait('#hammer-triple[aria-pressed=true]', 65000);
+  await wait('#combo-loop[aria-pressed=true]');
+  await at(loopTime);
+  assert.equal(await outcomes(), '101');
+  assert.equal(await comboRate.inputValue(), '0.8');
+  assert.equal(await loc('#repeat').getAttribute('aria-pressed'), 'false');
+  await checkOverhead(.8);
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  assert.ok(await loc('#combo-tools').evaluate(panel => [...panel.querySelectorAll('button, select')].every(el => {
+    const box = el.getBoundingClientRect();
+    return box.width > 0 && box.left >= 0 && box.right <= innerWidth && el.scrollWidth <= el.clientWidth + 1;
+  })));
+  await shot('hammer-triple-mobile');
 
   // Review the iron hammer's deepest index contact from the player camera.
   await size(1440, 1100);
@@ -493,6 +881,10 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await wait('#hammer-grip[aria-pressed=true]', 65000);
   assert.ok(await loc('#hammer-release').isHidden());
   assert.ok(await loc('#hammer-sink').isHidden());
+  assert.ok(await loc('#hammer-forehand').isHidden());
+  assert.ok(await loc('#hammer-backhand').isHidden());
+  assert.ok(await loc('#hammer-pair').isHidden());
+  assert.ok(await loc('#hammer-triple').isHidden());
   assert.ok(await loc('#arm-elbow').isHidden());
   assert.ok(await loc('#velocity').isHidden());
   await at(.2);

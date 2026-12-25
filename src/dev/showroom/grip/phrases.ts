@@ -1,54 +1,22 @@
 import * as T from 'three';
 import { arc, curve } from '@/systems/motion/phrasing';
 import { hammerRoll } from '../hammer-drive';
+import { forehandHammer } from '../hammer-forehand';
+import { backhandHammer } from '../hammer-backhand';
+import type { SingleHammer } from '../hammer-take';
+import type { StrokeTransition } from '../hammer-stroke';
+import { lateralPressure, overheadGrip } from './pressure';
 import { grips } from './grasp-data';
 import { channels, type GripPose } from './pose';
 
 // Keep V5's end tangent at 25° when interpolating its last pair of keys.
 const originalHammer = grips.claw_hammer!.filter(key => key[0]! <= 25);
 
-// ms, right palm pitch and roll, index and heel closure, left pitch,
-// left roll, bail closure. The index guides the head. The two short
-// fingers gather the butt as the handle rolls diagonally across the palm.
-const ready = [14, -15, .53, .68, -1, -13, .45];
-const wind = [
-  [0, ...ready],
-  [58, 15, -14, .61, .78, 0, -13, .52],
-  [157, 9, -4, .72, .87, 4, -10, .72],
-  [240, 3, 4, .57, .91, 5, -7, .8],
-  [308, -2, 5, .49, .85, 1, -5, .86],
-  [336, -.6, 2, .53, .86, -2, -4, .91],
-  [357, 4, -2, .64, .91, -4, -2, .93],
-  [376, 11, -5, .89, .99, -6, 0, .94],
-  [394, 20, -8, 1, 1, -8, 2, .96],
-];
-const hit = [
-  ...wind,
-  [442, 20, -8, 1, 1, -8, 2, .96],
-  [462, 22, -9, 1, .97, -9, 3, .98],
-  [504, 17, -10, .87, .87, -11, 4, .99],
-  [579, 14, -11, .62, .73, -12, 3, .85],
-  [701, 10, -13, .37, .61, -8, -4, .64],
-  [840, 14, -16, .64, .74, -3, -11, .47],
-  [953, 13, -15, .49, .65, -1, -14, .43],
-  [1030, ...ready],
-];
-const miss = [
-  ...wind,
-  [412, 23, -8, .99, 1, -9, 3, .97],
-  [459, 21, -3, .87, .95, -11, 4, .97],
-  [532, 18, 3, .64, .9, -12, 5, .92],
-  [654, 13, -7, .46, .74, -10, 0, .71],
-  [745, 10, -16, .4, .59, -6, -7, .5],
-  [865, 14, -16, .64, .73, -2, -12, .47],
-  [961, 13, -15, .49, .67, -1, -14, .43],
-  [1030, ...ready],
-];
-
 export function gripPhrases(id: string, track: string) {
   const right = new Float64Array(channels), left = new Float64Array(channels);
   const weapon = grips[id]!, lantern = grips.lantern!;
   const drive = new Float64Array(8), press = new Float64Array(5);
+  const stroke = new Float64Array(15), pressure = new Float64Array(6);
   function pose(table: readonly GripPose[], out: Float64Array, pitch: number, roll: number, index: number, heel: number) {
     curve(table, pitch, out);
     out[0] = pitch;
@@ -68,17 +36,44 @@ export function gripPhrases(id: string, track: string) {
     out[23]! += 1.6 * guide;
     out[25]! += 1.1 * guide;
   }
-  function hammer(ms: number, landed: boolean, v6: boolean) {
+  function hammer(ms: number, landed: boolean, version: SingleHammer, transition?: StrokeTransition) {
     // Both branches must approach contact with the SAME velocity. Stop
     // against the pad only once contact is made, including during a pair.
-    curve(landed && ms >= 394 ? hit : miss, ms, drive);
-    if (v6) {
-      hammerRoll(ms, landed, press);
-      const pitch = drive[1]! + press[2]!;
-      pose(weapon, right, pitch, drive[2]! + press[3]!, drive[3]!, drive[4]!);
+    if (version === 7 || version === 8 || transition) {
+      if (transition) {
+        stroke.set(transition.pose);
+        pressure.set(transition.pressure);
+      } else if (version === 7 || version === 8) {
+        const take = version === 8 ? backhandHammer : forehandHammer;
+        take.poseAt(ms, landed, stroke);
+        lateralPressure(version, ms, landed, pressure);
+      }
+      pose(weapon, right, stroke[11]!, stroke[12]!, pressure[1]!, pressure[2]!);
+      // The palm rolls farther around the oval shaft than in the
+      // overhead. Keep the ring pad seated on the narrow side and let
+      // the little finger retain the butt as the index relaxes.
+      const lateral = transition?.lateral ?? 1;
+      const across = lateral * T.MathUtils.smoothstep(-right[1]!, 15, 30);
+      const seat = across * (1 - T.MathUtils.smoothstep(right[0]!, 27, 37));
+      right[13]! += 1.9 * seat;
+      right[14]! += .6 * seat;
+      right[16]! += 2 * seat * (1 - pressure[2]!);
+      right[24]! -= .95 * lateral * (1 - T.MathUtils.smoothstep(right[0]!, -3, 1));
+      pose(lantern, left, pressure[3]!, pressure[4]!, pressure[5]! * .85, pressure[5]!);
+    } else {
+      overheadGrip(ms, landed, drive);
+      if (version === 6) {
+        hammerRoll(ms, landed, press);
+        pose(weapon, right, drive[1]! + press[2]!, drive[2]! + press[3]!, drive[3]!, drive[4]!);
+      } else {
+        pose(originalHammer, right, drive[1]!, drive[2]!, drive[3]!, drive[4]!);
+      }
+      pose(lantern, left, drive[5]!, drive[6]!, drive[7]! * .85, drive[7]!);
+    }
+    if (version >= 6) {
       // Bring the index alongside the middle finger as the shaft rolls
       // across the palm. Let the tips turn around the far side of the grip.
-      const wrap = T.MathUtils.smoothstep(pitch, 20, 37);
+      const wrap = T.MathUtils.smoothstep(right[0]!, 20, 37);
       right[18]! += 17 * wrap;
       right[19]! += 3 * wrap;
       right[6]! += 4 * wrap;
@@ -86,11 +81,8 @@ export function gripPhrases(id: string, track: string) {
       right[8]! += 20 * wrap;
       right[10]! -= wrap;
       right[11]! += 9 * wrap;
-    } else {
-      pose(originalHammer, right, drive[1]!, drive[2]!, drive[3]!, drive[4]!);
     }
-    pose(lantern, left, drive[5]!, drive[6]!, drive[7]! * .85, drive[7]!);
-    return v6 ? press[4]! : 0;
+    return transition || version >= 7 ? stroke[13]! : version === 6 ? press[4]! : 0;
   }
   function action(t: number, inclination: number, release: number) {
     const load = arc(t, .08, .7, 1, 1.72), shot = track === 'rail';

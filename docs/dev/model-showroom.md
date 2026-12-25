@@ -6,7 +6,19 @@
 
 ## 查看角色动作
 
-[第一人称武器动作设计 · 羊角锤 V1–V6](first-person-weapon-motion.md)记录了如何选定挥砸动作、用速度曲线定位减速、让双手动态握持，以及如何保留锤面轨迹来调整掌柄角和肘位。文中可以直接打开各版试作，对照同一时刻的动作。
+[第一人称武器动作设计 · 羊角锤 V1–V6](first-person-weapon-motion.md)记录了如何选定挥砸动作、用速度曲线定位减速、让双手动态握持，以及如何保留锤面轨迹来调整掌柄角和肘位。[三连击制作复盘](first-person-weapon-motion.md#combo)解释了如何确定反手的接触点、借随挥换向，以及检查循环接缝的速度。
+
+[羊角锤三连击](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=10&hits=111&focus=1)依次演示正手斜砸、反手回击和 V6 过顶重砸。原速全中时，三次接触分别在 290、602、1165 毫秒。可以逐击切换命中和挥空，分别选择 0.8、1、1.25 倍攻速。第一击挥空时，反手提前 65 毫秒到达。第二击挥空时，过顶重砸提前 61 毫秒到达。假人按所选片段后仰避让或受击，工坊不运行战斗判定。
+
+- [单看反手回击](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=8&focus=1)从第一击命中版的左下收势起手。这个姿势取自第一击起手后第 483 毫秒。第 184 毫秒叉尖接触，停到第 211 毫秒后抽离。第 658 毫秒回到待机，默认停播。[接触前的速度图](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=8&velocity=1&at=0.1835&focus=1)和轨迹都跟踪实际接触的那根叉尖。
+- [前两击](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=9&hits=11&focus=1)在反手后收招。切换到三连击，右臂会借上扬的余势进入 V6 第 156 毫秒的姿势。速度图在平锤面和叉尖之间分段计算，点击图例可以跳到当前一击各部位的速度峰值。
+- [连打 3 → 1](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=10&hits=111&loop=1&focus=1)把第三击的回收直接接到下一轮蓄力，时间轴首尾处于同一段抬臂动作。关闭连打后，第三击会收回待机。复制链接会保存命中组合、攻速和连打选择。
+
+[羊角锤第一击 · 正手斜砸](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=7&focus=1)是三连击的第一段试作。链接默认以原速播放，关闭辅助线。单次用时 796 毫秒，第 290 毫秒由平锤面接触正前方，命中时停到第 324 毫秒。右臂横过身前后，单击回到与 V6 相同的待机姿势。选「随挥最左」可定位平锤面中心向左走得最远的时刻。此版本提供命中、挥空和攻速 ×1.25，保留 V1 至 V6 的原片段。切换版本会按起手、接触、停顿结束和回收对齐。
+
+- 在[接触前的速度图](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=7&velocity=1&bones=1&side=1&rightOnly=1&at=0.2895&focus=1)往回拖到 269.5 毫秒。按[速度分解方法](first-person-weapon-motion.md#怎样判断发力是否连贯)计算，最后 20 毫秒握点沿锤面运动方向的速度从 7.83 降至 7.32 米/秒，锤面相对握点的同向速度从 4.28 升至 5.45 米/秒。锤面继续加速至 12.77 米/秒。
+- 打开[右肘命中帧](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=7&elbow=1&bones=1&angles=1&at=0.290&focus=1)。右肘低于肩约 54 毫米，低于腕约 52 毫米，腕角 2.4°，掌柄角 59.8°。切到「V6 · 斜握沉肘」可比较过顶重砸的接触姿势。
+- 对照[命中停顿结束](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=7&at=0.324&focus=1)和[同一时刻的挥空](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=7&clip=1&at=0.324&focus=1)。挥空时锤面已经多向左走了约 29 厘米。命中时右手承力不动，左手仍在侧移，灯身继续绕提梁摆动。
 
 查看[羊角锤的第一人称攻击](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&trace=1)时，在武器流程的「攻击动作」选择「第一人称」。工坊用游戏的双臂骨架、持灯和武器控制器重放原地出手，默认以 0.25 倍速播放。画面亮区对应游戏的 3∶2 画幅。「归档产出」保留全身演示和历史图片，「当前模型」单独展示武器。
 

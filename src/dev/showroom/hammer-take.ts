@@ -4,6 +4,9 @@ import type { Hands } from '@/systems/crystal/equipment';
 import { curve } from '@/systems/motion/phrasing';
 import { heavyHammer } from './hammer-heavy';
 import { drivenHammer, releasedHammer, rolledHammer } from './hammer-drive';
+import { forehandHammer } from './hammer-forehand';
+import { backhandHammer } from './hammer-backhand';
+import { composeStroke, type StrokeTransition } from './hammer-stroke';
 
 // An isolated first-person performance. Times are in ms. The angular channels
 // describe the upper arm and forearm in camera space (elevation / inward yaw),
@@ -89,9 +92,12 @@ export const hammerDrafts = {
   // the prop and lamp are placed, in the workshop's grip controller.
   5: releasedHammer,
   6: rolledHammer,
+  7: forehandHammer,
+  8: backhandHammer,
 };
 type HammerClip = (typeof hammerDrafts)[keyof typeof hammerDrafts];
-export type HammerVersion = 0 | keyof typeof hammerDrafts;
+export type SingleHammer = 0 | keyof typeof hammerDrafts;
+export type HammerVersion = SingleHammer | 9 | 10;
 
 export function hammerTake(hands: Hands, bar: T.Object3D, lamp: T.Object3D) {
   const arm = hands.rightArm;
@@ -105,7 +111,8 @@ export function hammerTake(hands: Hands, bar: T.Object3D, lamp: T.Object3D) {
   const lowerLength = handScale * arm.rig.userData.elbow_mm / 1000;
   const palm = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), -Math.PI / 2);
   const angles = new T.Euler(0, 0, 0, 'YZX');
-  const pose = new Float64Array(11), left = new Float64Array(6), roll = new Float64Array(5);
+  const pose = new Float64Array(15), left = new Float64Array(8), roll = new Float64Array(5);
+  const lateral = new T.Vector3(0, 0, 1);
   const rad = Math.PI / 180;
   const shoulderRadius = .823;
   // The released mesh has its grip at (-.08, 0, 0) and its striking face
@@ -117,24 +124,48 @@ export function hammerTake(hands: Hands, bar: T.Object3D, lamp: T.Object3D) {
   const faceCenter = new T.Vector3(-.489, .754, 0);
   const face = faceCenter.clone().multiply(handle.scale).applyQuaternion(mount).add(offset);
   const facePosition = () => handle.localToWorld(faceCenter.clone());
+  // Leading tine of the released mesh (claw_hammer_7, vertex 10371).
+  // The midpoint between the two prongs would hit empty space.
+  const tip = new T.Vector3(.53294831514, .57707554102, -.07199580222);
+  const claw = tip.clone().multiply(handle.scale).applyQuaternion(mount).add(offset);
+  const clawPosition = () => handle.localToWorld(tip.clone());
 
   function restore() {
     handle.position.copy(original);
     handle.quaternion.copy(rest);
   }
 
-  /** The two-stroke take is always a miss followed by a hit. */
-  function sample(clip: HammerClip, ms: number, hit: boolean, paired: boolean) {
+  /** Only archived takes use the legacy miss-then-hit flag. */
+  function sample(clip: HammerClip, ms: number, hit: boolean, paired: boolean, transition?: StrokeTransition) {
     const time = paired && hit ? clip.interval + ms : ms;
-    if (hit && ms >= clip.contact) curve(clip.rebound, ms, pose);
-    else {
-      curve(paired ? clip.doubleSwing : clip.swing, time, pose);
-      if ('release' in clip) clip.release(ms, pose);
-    }
     leftShoulder.set(0, 0, 0);
-    if ('compose' in clip) clip.compose(pose, shoulderRadius, leftShoulder);
+    let faceRoll: number | undefined;
+    if (transition || 'arms' in clip) {
+      if (transition) {
+        pose.set(transition.pose);
+        composeStroke(pose, shoulderRadius, leftShoulder);
+        left.set(transition.brace);
+      } else if ('arms' in clip) {
+        clip.arms(ms, hit, pose, shoulderRadius, leftShoulder);
+        curve(clip.brace, ms, left);
+      }
+      faceRoll = pose[14]!;
+      lamp.rotateOnWorldAxis(lateral, left[6]! * rad);
+      // The bail pitches in the hand. Compensate at the hinge so the
+      // suspended cage keeps its own fore/aft swing.
+      lamp.rotateX(left[7]! * rad);
+      cage.rotation.x -= left[7]! * rad;
+    } else {
+      if (hit && ms >= clip.contact) curve(clip.rebound, ms, pose);
+      else {
+        curve(paired ? clip.doubleSwing : clip.swing, time, pose);
+        if ('release' in clip) clip.release(ms, pose);
+      }
+      if ('compose' in clip) clip.compose(pose, shoulderRadius, leftShoulder);
+      if ('roll' in clip) faceRoll = clip.roll(ms, hit, roll)[1]!;
+      curve(paired ? clip.doubleBrace : clip.brace, time, left);
+    }
     const [, up, turn, lower, reach, pitch, yaw, bank, dx, dy, dz] = pose;
-    curve(paired ? clip.doubleBrace : clip.brace, time, left);
     handle.position.copy(offset);
     handle.quaternion.copy(mount);
     const shoulder = axis.set(shoulderRadius, -.758, .074);
@@ -151,12 +182,11 @@ export function hammerTake(hands: Hands, bar: T.Object3D, lamp: T.Object3D) {
     arm.solve(elbow.x, elbow.y, 0);
     arm.anchor.position.add(axis.set(dx!, dy!, dz!));
     bar.position.copy(arm.anchor.position);
-    if ('roll' in clip) {
-      const angle = clip.roll(ms, hit, roll)[1]!;
+    if (faceRoll !== undefined) {
       // Pivot at the striking face, not the grip. The palm and elbow are
       // solved against this new handle transform in the grip controller.
       axis.copy(face).applyQuaternion(bar.quaternion).add(bar.position);
-      bar.rotateZ(angle * rad);
+      bar.rotateZ(faceRoll * rad);
       bar.position.copy(face).applyQuaternion(bar.quaternion).negate().add(axis);
     }
 
@@ -170,5 +200,5 @@ export function hammerTake(hands: Hands, bar: T.Object3D, lamp: T.Object3D) {
     hands.leftArm.solve(-1.8 + left[1]!, -1.11 + left[2]!, 0);
     hands.leftArm.anchor.position.add(leftShoulder);
   }
-  return { face, facePosition, sample, restore };
+  return { face, facePosition, claw, clawPosition, sample, restore };
 }

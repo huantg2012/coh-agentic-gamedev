@@ -8,7 +8,8 @@ import { Hands } from '@/systems/crystal/equipment';
 import { handScale } from '@/systems/crystal/gear-hand';
 import type { ModelBank } from '@/systems/crystal/models';
 import type { Exhibit } from './catalog';
-import { hammerDrafts, hammerTake, type HammerVersion } from './hammer-take';
+import { hammerDrafts, hammerTake, type HammerVersion, type SingleHammer } from './hammer-take';
+import { hammerCombo } from './hammer-combo';
 import { strikePad } from './strike-pad';
 import { measureAngles, measureSpeeds, type SpeedSeries } from './speed-series';
 import { gripController, type Hand } from './grip/controller';
@@ -100,39 +101,59 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
   // Use the calibrated striking point in grip space. For moving links and
   // projectiles only the grip belongs to the rigid transform of the bar.
   const point = hammer ? new T.Vector3(motion.edge_x / 1000, motion.edge_y / 1000, 0) : new T.Vector3();
-  let preview = false;
-  const position = () => (preview && draft ? draft.face : point).clone().applyQuaternion(bar.quaternion).add(bar.position);
-  function take(name: string, hits: boolean[], rate: number, version: HammerVersion) {
-    const prototype = draft && version ? hammerDrafts[version] : undefined;
+  let preview = false, onClaw = false;
+  const position = () => (preview && draft ? (onClaw ? draft.claw : draft.face) : point)
+    .clone().applyQuaternion(bar.quaternion).add(bar.position);
+  function take(slot: number, name: string, hits: boolean[], rate: number, version: HammerVersion, loop = false) {
+    const sequence = version >= 9 ? hammerCombo(hits, loop) : undefined;
+    const first = version === 9 || version === 10 ? 7 : version;
+    const prototype = draft && first ? hammerDrafts[first] : undefined;
     const timing = prototype ?? plan;
     const attack = { ...plan, interval: timing.interval / rate, contact: timing.contact / rate };
     const { interval, contact } = attack;
-    const seconds = interval * hits.length / 1000;
-    const overhead = !!draft && version >= 2;
-    const withPad = overhead && hits.length === 1 && hits[0] === true;
-    const strikes = hits.map((hit, i) => ({
+    const seconds = (sequence ? sequence.duration / rate : interval * hits.length) / 1000;
+    const physicalArc = !!draft && version >= 2;
+    const withPad = physicalArc && (sequence ? hits.some(Boolean) : hits.length === 1 && hits[0] === true);
+    const strikes = sequence ? sequence.strikes.map(s => ({
+      hit: s.hit, claw: s.claw, start: s.start / rate, at: s.at / rate, hold: s.hold / rate,
+    })) : hits.map((hit, i) => ({
       hit,
+      claw: version === 8,
       start: i * interval,
       at: i * interval + contact,
       hold: hit ? (prototype ? prototype.hold / rate : Math.min(motion.hold, (interval - contact) * 0.16)) : 0,
     }));
+    function indexAt(ms: number) {
+      let i = 0;
+      while (i + 1 < strikes.length && ms + 1e-7 >= strikes[i + 1]!.start) i++;
+      return i;
+    }
     function sample(t: number) {
       const ms = t * 1000;
-      const i = Math.min(hits.length - 1, Math.floor(ms / interval));
+      const i = indexAt(ms), strike = strikes[i]!;
+      onClaw = strike.claw;
       // The study has its own lamp motion. Keep breathing out of its loop seam.
-      frame.elapsedMs = prototype ? 0 : ms;
-      const elapsed = ms - i * interval;
+      frame.elapsedMs = prototype || sequence ? 0 : ms;
+      const elapsed = Math.max(0, ms - strike.start);
       grip.restore();
-      frame.player.attack = poseAt(attack, prototype ? 0 : elapsed, hits[i], i + 1);
+      frame.player.attack = poseAt(attack, prototype || sequence ? 0 : elapsed, strike.hit, i + 1);
       hands.sample(frame, 0, 0);
       if (focus === 'L') bar.visible = false;
-      if (prototype) {
-        draft!.sample(prototype, elapsed * rate, hits[i]!, hits.length === 2);
-        if (withPad && pad) pad.sample(elapsed * rate - prototype.contact - prototype.hold);
+      const step = sequence?.sample(ms * rate);
+      const single = step?.version ?? first;
+      const clip = single ? hammerDrafts[single] : undefined;
+      const clock = step?.elapsed ?? elapsed * rate;
+      if (draft && clip) {
+        draft.sample(clip, clock, strike.hit, !sequence && hits.length === 2, step?.transition);
+        if (withPad && pad) {
+          const release = clip.contact + clip.hold;
+          if (sequence) pad.sequence(ms * rate, sequence.strikes, sequence.duration, loop);
+          else pad.sample(clock - release, version >= 7 ? clip.interval - release : undefined, onClaw);
+        }
       }
-      const hold = strikes[i]!.hold;
+      const hold = strike.hold;
       const phase = elapsed < contact ? elapsed / contact : 1 + Math.max(0, elapsed - contact - hold) / (interval - contact - hold);
-      grip.sample(version >= 5, elapsed * rate, hits[i]!, phase, deployment(frame.player.attack), i === 1, version === 6);
+      grip.sample(version >= 5, clock, strike.hit, phase, deployment(frame.player.attack), i === 1, single, step?.transition);
       if (usePad !== withPad) {
         usePad = withPad;
         updatePad();
@@ -140,16 +161,18 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
     }
     // Cache world points, not screen pixels. Orbiting while paused must
     // reproject the entire path without moving the current pose.
-    const crests = overhead && strikes.length === 1 ? [
+    const crests = physicalArc && strikes.length === 1 ? [
       { label: '肩最高约', node: shoulder, height: -Infinity, ms: 0 },
       { label: '肘最高约', node: elbow, height: -Infinity, ms: 0 },
       { label: '拳最高约', node: hands.rightArm.anchor, height: -Infinity, ms: 0 },
     ] : [];
-    let path: { p: T.Vector3; contact: boolean; dot: boolean; t: number }[] | undefined;
+    if (version === 8) for (const joint of crests) joint.label = joint.label.replace('最高', '最低');
+    let path: { p: T.Vector3; claw: boolean; contact: boolean; dot: boolean; t: number }[] | undefined;
     function trace(time: number) {
       if (!path) {
         const contacts = new Set(strikes.map((s) => s.at / 1000));
         const times = new Set(contacts);
+        for (const s of strikes) times.add(s.start / 1000);
         // Draw the in-between motion as well as the dots at 60 Hz.
         const hz = studyFps * 4;
         for (let i = 0; i < seconds * hz; i++) times.add(i / hz);
@@ -159,37 +182,48 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
           // Read the solved arm and the actual grip, including chest motion.
           if (t <= contact / 1000) {
             for (const joint of crests) {
-              const y = joint.node.getWorldPosition(b).y;
+              const y = joint.node.getWorldPosition(b).y * (version === 8 ? -1 : 1);
               if (y > joint.height) {
                 joint.height = y;
                 joint.ms = t * 1000;
               }
             }
           }
-          return { t, p: position(), contact: contacts.has(t), dot: Number.isInteger(t * studyFps) };
+          return { t, p: position(), claw: onClaw, contact: contacts.has(t), dot: Number.isInteger(t * studyFps) };
         });
         sample(time);
       }
       return path;
     }
-    // The overhead strokes go over the camera. Their projected peak is much earlier than
-    // the top of the physical arc. Keep the older takes' screen cues intact.
+    // Once the head leaves the frame, the projected peak need not agree
+    // with the top of the physical arc. Keep the older takes' cues intact.
     function landmarks(time: number) {
       if (!hammer || strikes.length !== 1) return;
       let highest = -Infinity, peak = 0, reentry: number | undefined;
-      let above = false;
+      let outside = false, farthest = -Infinity, follow: number | undefined;
       for (const { p, t } of trace(time)) {
-        if (t * 1000 >= contact) break;
+        const ms = t * 1000;
+        if (ms >= contact) {
+          if (version < 7) break;
+          const distance = version === 8 ? p.x : -p.x;
+          if (distance > farthest) {
+            farthest = distance;
+            follow = ms;
+          }
+          continue;
+        }
         const screen = a.copy(p).project(hands.eye);
-        const y = overhead ? p.y : screen.y;
+        const y = physicalArc ? p.y * (version === 8 ? -1 : 1) : screen.y;
         if (y > highest) {
           highest = y;
-          peak = t * 1000;
+          peak = ms;
         }
-        if (overhead && above && screen.y <= 1 && Math.abs(screen.x) <= 1 && screen.z < 1) reentry = t * 1000;
-        above = screen.y > 1 && screen.z < 1;
+        // A forehand can re-enter through the right edge as well as the top.
+        const visible = Math.abs(screen.y) <= 1 && Math.abs(screen.x) <= 1 && screen.z < 1;
+        if (physicalArc && outside && visible) reentry = ms;
+        outside = version >= 7 ? !visible : screen.y > 1 && screen.z < 1;
       }
-      return { peak, reentry, crests };
+      return { peak, reentry, crests, follow };
     }
     let speeds: SpeedSeries | undefined;
     function velocity(time: number) {
@@ -197,10 +231,13 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
       // Measure the same four points for every mount. The game hit-test
       // marker is not necessarily the centre of the rendered hammer face.
       const cuts = strikes.flatMap(s => s.hold ? [s.at, s.at + s.hold] : []);
+      if (sequence) cuts.push(...strikes.slice(1).map(s => s.start));
+      cuts.sort((a, b) => a - b);
       try {
-        speeds = measureSpeeds([0, ...cuts, seconds * 1000], rate, handScale, ms => {
+        speeds = measureSpeeds([0, ...cuts, seconds * 1000], rate, handScale, (ms, from) => {
           sample(ms / 1000);
-          return [shoulder.getWorldPosition(a), elbow.getWorldPosition(b), hands.rightArm.anchor.getWorldPosition(c), draft.facePosition()];
+          return [shoulder.getWorldPosition(a), elbow.getWorldPosition(b), hands.rightArm.anchor.getWorldPosition(c),
+            strikes[indexAt(from)]!.claw ? draft.clawPosition() : draft.facePosition()];
         });
         return speeds;
       } finally {
@@ -220,21 +257,22 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
         sample(time);
       }
     }
-    return { name, seconds, sample, strikes, trace, landmarks, velocity, anglesAt, version, withPad };
+    return { slot, name, seconds, sample, strikes, trace, landmarks, velocity, anglesAt, version, withPad };
   }
-  function set(prototype: HammerVersion) {
-    return [
-      take('命中', [true], 1, prototype),
-      take('挥空', [false], 1, prototype),
-      take('连击 · 空 → 中', [false, true], 1, prototype),
-      take('攻速 ×1.25', [true], 1.25, prototype),
-    ] as const;
+  function set(prototype: SingleHammer) {
+    // Slot numbers are public frame-link IDs. The first strike alone
+    // has no paired take. Its accelerated take still uses clip=3.
+    const hit = take(0, '命中', [true], 1, prototype);
+    const miss = take(1, '挥空', [false], 1, prototype);
+    const fast = take(3, '攻速 ×1.25', [true], 1.25, prototype);
+    if (prototype >= 7) return [hit, miss, fast] as const;
+    return [hit, miss, take(2, '连击 · 空 → 中', [false, true], 1, prototype), fast] as const;
   }
   const game = set(0);
   const dynamic = set(5);
-  const versions = draft ? [game, set(1), set(2), set(3), set(4), dynamic, set(6)] as const : undefined;
+  const versions = draft ? [game, set(1), set(2), set(3), set(4), dynamic, set(6), set(7), set(8)] as const : undefined;
   if (versions) hands.scene.add(guide);
-  let takes = game;
+  let takes: readonly [typeof game[0], ...(typeof game[0])[]] = game;
   const entry: Exhibit = {
     ...base,
     roots: hands.scene.children.filter((o) => !(o instanceof T.Light)),
@@ -243,16 +281,28 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
     previewSeconds: game[0].seconds,
     takes: game.slice(1),
   };
-  function selectDraft(version: HammerVersion) {
-    takes = versions?.[version] ?? (version === 5 ? dynamic : game);
+  function selectDraft(version: HammerVersion, settings?: { hits: boolean[]; rate: number; loop: boolean }) {
+    if (version === 9 || version === 10) {
+      const hits = Array.from({ length: version === 9 ? 2 : 3 }, (_, i) => settings?.hits[i] ?? true);
+      const loop = version === 10 && settings?.loop === true;
+      takes = [take(0, version === 9 ? '前两击' : '三连击', hits, settings?.rate ?? 1, version, loop)];
+    } else takes = versions?.[version] ?? (version === 5 ? dynamic : game);
     preview = !!draft && takes !== game;
     entry.previewSeconds = takes[0].seconds;
     entry.tick = takes[0].sample;
     entry.takes = takes.slice(1);
     if (takes[0].withPad) {
       pad ??= strikePad();
-      takes[0].sample(takes[0].strikes[0]!.at / 1000);
-      pad.align(position(), bar.quaternion);
+      // Both side strokes address the same, stationary leather head.
+      const reference = version >= 8 ? versions![7][0] : takes[0];
+      reference.sample(reference.strikes[0]!.at / 1000);
+      pad.align(position(), bar.quaternion, version >= 8);
+      if (version === 10) {
+        const overhead = versions![6][0];
+        overhead.sample(overhead.strikes[0]!.at / 1000);
+        pad.overhead(position(), bar.quaternion);
+      }
+      if (version >= 8) takes[0].sample(0);
     }
     if (!preview) draft?.restore();
   }
@@ -273,16 +323,17 @@ export function drawTrace(
     tmp.copy(p).project(camera);
     return { x: (1 + tmp.x) * w / 2, y: (1 - tmp.y) * h / 2, visible: Math.abs(tmp.z) <= 1 };
   };
-  const path = study.takes[index]!.trace(time).map(({ p, contact, dot }) => ({ ...screen(p), contact, dot }));
+  const path = study.takes[index]!.trace(time).map(({ p, contact, dot, claw }) => ({ ...screen(p), contact, dot, claw }));
   ctx.save();
   ctx.beginPath();
-  let visible = false;
+  let visible = false, previousClaw = false;
   for (const p of path) {
     if (p.visible) {
-      if (visible) ctx.lineTo(p.x, p.y);
+      if (visible && previousClaw === p.claw) ctx.lineTo(p.x, p.y);
       else ctx.moveTo(p.x, p.y);
     }
     visible = p.visible;
+    previousClaw = p.claw;
   }
   ctx.strokeStyle = '#101a21bc';
   ctx.lineWidth = 3.5;

@@ -446,6 +446,9 @@
 #model-tools {
   min-width: 0;
 }
+#model-tools:has(#hammer-versions:not([hidden])) {
+  container-type: inline-size;
+}
 #model-tools .tools {
   height: auto;
   min-height: 46px;
@@ -464,6 +467,7 @@
   container-type: inline-size;
 }
 #clip,
+#combo-rate,
 #speed {
   font-size: 12px;
   width: 65px;
@@ -472,6 +476,25 @@
 }
 #clip {
   width: clamp(98px, 12vw, 200px);
+}
+#combo-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#combo-rate {
+  width: 98px;
+}
+#combo-tools .tabs button {
+  font-size: 12px;
+  height: 26px;
+}
+#combo-tools .tabs button[aria-pressed='false'] {
+  color: #edbd89;
 }
 #scrub {
   display: flex;
@@ -650,9 +673,17 @@
   padding-inline: 6px;
   text-align: center;
 }
+#motion:has(#combo-tools:not([hidden])) .tools #timecode {
+  min-width: 23ch;
+}
 @container (max-width: 920px) {
-  #motion:has(#velocity-panel:not([hidden])) #strike-cues button {
+  #motion:has(#velocity-panel:not([hidden]), #combo-tools:not([hidden])) #strike-cues button {
     padding-inline: 4px;
+  }
+}
+@container (max-width: 980px) {
+  #motion:has(#combo-tools:not([hidden])) #strike-cues button span {
+    display: none;
   }
 }
 @container (max-width: 816px) {
@@ -660,23 +691,12 @@
     display: none;
   }
 }
-@container (max-width: 640px) {
-  #hammer-versions .tabs {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-}
 @container (max-width: 545px) {
-  #hammer-versions .tabs button {
-    font-size: 11px;
-    padding-inline: 4px;
-    white-space: nowrap;
-  }
-  #motion:has(#velocity-panel:not([hidden])) #strike-cues {
+  #motion:has(#velocity-panel:not([hidden]), #combo-tools:not([hidden])) #strike-cues {
     gap: 3px;
     padding-inline: 3px;
   }
-  #motion:has(#velocity-panel:not([hidden])) #strike-cues button {
+  #motion:has(#velocity-panel:not([hidden]), #combo-tools:not([hidden])) #strike-cues button {
     font-size: 11px;
     padding-inline: 3px;
   }
@@ -743,6 +763,11 @@
     grid-column: 1 / -1;
     grid-row: 1;
     border-bottom: 1px solid var(--edge);
+  }
+}
+@media (581px <= width <= 960px) {
+  .workshop main:has(#combo-tools:not([hidden])):has(#velocity-panel:not([hidden])):not(.focus) {
+    grid-template-rows: max(690px, calc(100dvh - 118px)) auto;
   }
 }
 @media (max-width: 580px) {
@@ -859,6 +884,38 @@
     display: none;
   }
 }
+@container (max-width: 810px) {
+  #hammer-versions .tabs {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #hammer-versions .tabs button {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+}
+@container (max-width: 720px) {
+  #hammer-history button span { display: none; }
+  #model-tools > .tools, #motion:has(#combo-tools:not([hidden])) .tools {
+    gap: 4px;
+    padding: 5px;
+    min-height: 38px;
+  }
+  #model-tools > .tools button,
+  #model-tools #motion:has(#combo-tools:not([hidden])) .tools button {
+    font-size: 11px;
+    padding-inline: 5px;
+    height: 26px;
+  }
+  #model-tools > .tools select, #motion:has(#combo-tools:not([hidden])) #speed {
+    width: 61px;
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  #motion .tools #timecode { padding-inline: 2px; }
+  #combo-tools { gap: 3px; }
+  #combo-rate { width: 94px; }
+}
 @container (max-width: 660px) {
   #hand-tools, #strike-info {
     top: 7px;
@@ -896,6 +953,9 @@
     font-size: 11px;
   }
 }
+@container (max-width: 560px) {
+  #combo-tools:has(#combo-loop:not([hidden])) { flex-basis: 100%; }
+}
 @container (max-width: 520px) {
   #strike-info:has(#elbow-height:not([hidden])) {
     display: grid;
@@ -905,10 +965,20 @@
   #elbow-height { border: 0; padding: 0; grid-column: 1 / -1; }
 }
 @container (max-width: 450px) {
+  #combo-tools { flex-basis: 100%; }
+  #motion:has(#combo-tools:not([hidden])) #strike-cues { gap: 2px; }
+  #motion:has(#combo-tools:not([hidden])) #strike-cues button { padding-inline: 1px; }
+  #motion:has(#combo-tools:not([hidden])) .tools { gap: 3px; }
+  #motion:has(#combo-tools:not([hidden])) .tools #timecode { font-size: 11px; }
   #strike-info #elbow-angle { display: none; }
   #velocity-keys button { grid-template-columns: auto; }
   #velocity-keys small { display: none; }
   #velocity-keys b { text-align: center; }
+}
+@container (max-width: 380px) {
+  #hammer-versions .tabs button,
+  #model-tools #motion:has(#combo-tools:not([hidden])) .tools button { padding-inline: 2px; }
+  #motion:has(#combo-tools:not([hidden])) #strike-cues button { font-size: 10px; }
 }
 @container (max-height: 305px) {
   #grip-readout { bottom: 5px; padding-block: 4px; }

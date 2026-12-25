@@ -3,6 +3,8 @@ import type { Hands } from '@/systems/crystal/equipment';
 import type { ViewArm } from '@/systems/crystal/gear-hand';
 import { motions } from '@/systems/arsenal/motion';
 import { arc } from '@/systems/motion/phrasing';
+import type { SingleHammer } from '../hammer-take';
+import type { StrokeTransition } from '../hammer-stroke';
 import { gripBones } from './pose';
 import { gripPhrases } from './phrases';
 import { handleSurface, handSurface, mm } from './contact';
@@ -140,7 +142,7 @@ export function gripController(hands: Hands, id: string, shoulders: T.Object3D[]
     R.restore();
     L.restore();
   }
-  function sample(dynamic: boolean, ms: number, hit: boolean, phase: number, release: number, reverse: boolean, v6 = false) {
+  function sample(dynamic: boolean, ms: number, hit: boolean, phase: number, release: number, reverse: boolean, version: SingleHammer, transition?: StrokeTransition) {
     tangent.position.copy(lantern.position);
     tangent.quaternion.copy(lantern.quaternion);
     tangent.rotateZ(bailAngle);
@@ -148,7 +150,7 @@ export function gripController(hands: Hands, id: string, shoulders: T.Object3D[]
     R.readArm();
     L.readArm();
     if (id === 'claw_hammer') {
-      const poleDrop = phrase.hammer(ms, hit, v6);
+      const poleDrop = phrase.hammer(ms, hit, version, transition);
       R.e.y -= poleDrop * mm;
       R.solve(phrase.right);
     } else {

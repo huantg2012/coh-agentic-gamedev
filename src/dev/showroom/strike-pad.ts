@@ -122,15 +122,29 @@ export function strikePad() {
   const seam = new T.TorusGeometry(radius, .006, 6, 56, Math.PI);
   for (const angle of [-.32, Math.PI / 2 - .32]) add(head, seam, binding, neck).rotation.y = angle;
   const marks = [.106, .155].map(r => add(head, new T.TorusGeometry(r, .005, 6, 48), thread, neck));
-  function align(point: T.Vector3, orientation: T.Quaternion) {
+  const rest = head.position.clone(), settle = new T.Vector3();
+  function align(point: T.Vector3, orientation: T.Quaternion, rising = false) {
     root.position.set(0, 0, -radius).applyQuaternion(orientation).add(point);
     root.position.y -= pivot;
+    // A rising strike passes in front of the chest. Give the glove
+    // clearance by bringing the neck forward, keeping the head fixed.
+    rest.z = rising ? .25 : 0;
+    head.position.copy(rest);
+    settle.set(0, 0, 0);
+    root.position.z -= head.position.z;
     for (const mark of marks) {
       const r = mark.geometry.parameters.radius;
       mark.quaternion.copy(orientation);
       mark.position.set(0, neck, 0);
       mark.translateZ(Math.sqrt(radius ** 2 - r ** 2));
     }
+  }
+
+  // The two accepted swings are tangent to slightly different centres.
+  // Let the neck settle into the lower stance as the second strike clears.
+  function overhead(point: T.Vector3, orientation: T.Quaternion) {
+    settle.set(0, 0, -radius).applyQuaternion(orientation).add(point).sub(root.position).sub(rest);
+    settle.y -= neck;
   }
 
   // The head gives way first. The heavier chest follows around the waist,
@@ -142,12 +156,67 @@ export function strikePad() {
     [314, -.021, -.016, 0, -.048], [378, -.062, -.034, .015, .076],
     [482, .014, .009, .002, -.026], [574, 0, 0, 0, 0],
   ];
+  // A right-to-left hit takes the head sideways before the chest turns.
+  // Time is a fraction of the shorter recovery so the pad settles by idle.
+  const diagonal = [
+    [0, 0, 0, 0, 0], [.025, .017, .036, .037, .094], [.065, .064, .105, .085, .216],
+    [.128, .145, .228, .139, .30], [.232, .208, .308, .102, .131],
+    [.345, .184, .261, .054, -.061], [.491, .099, .161, .019, -.093],
+    [.638, -.009, -.016, 0, -.021], [.754, -.022, -.037, .008, .049],
+    [.897, .005, .008, .001, -.011], [1, 0, 0, 0, 0],
+  ];
   const channel = new Float64Array(5);
-  function sample(ms: number) {
-    const [, bend, tilt, compression, recoil] = curve(response, ms, channel);
+  // The claw catches the lower left of the head. The neck lifts as the
+  // point disengages, before the mass of the chest follows to the right.
+  const rising = [
+    [0, 0, 0, 0, 0], [.034, .03, -.035, -.021, .118],
+    [.092, .105, -.153, -.053, .269], [.194, .178, -.272, -.074, .174],
+    [.321, .146, -.233, -.026, -.079], [.487, .067, -.099, .038, -.091],
+    [.652, -.024, .029, .012, .024], [.773, -.011, .022, -.006, .028],
+    [.9, .006, -.006, 0, -.012], [1, 0, 0, 0, 0],
+  ];
+  function sample(ms: number, diagonalRecovery?: number, claw = false) {
+    head.position.copy(rest);
+    const [, bend, tilt, compression, recoil] = diagonalRecovery
+      ? curve(claw ? rising : diagonal, ms / diagonalRecovery, channel) : curve(response, ms, channel);
     torso.rotation.set(-bend!, -tilt! * .68, tilt!, 'ZXY');
     torso.position.y = -compression!;
-    head.rotation.set(-recoil!, -recoil! * .46, recoil! * .39);
+    const side = claw ? -1 : 1;
+    head.rotation.set(-recoil!, -side * recoil! * .46, side * recoil! * .39);
+  }
+  // Do not blink the pad out of a mixed take. Pull it out of range for a
+  // miss, then let it settle before the next point of contact.
+  function sequence(
+    ms: number, strikes: readonly { at: number; hold: number; hit: boolean; claw: boolean; version: number }[],
+    duration: number, loop = false,
+  ) {
+    let active = 0, retreat = 0;
+    for (const [i, strike] of strikes.entries()) {
+      if (ms >= strike.at) active = i;
+      if (!strike.hit) {
+        const delta = ms - strike.at;
+        retreat += T.MathUtils.smootherstep(delta, -155, -46) - T.MathUtils.smootherstep(delta, 61, 190);
+      }
+    }
+    // Let the heavy recoil finish in the next cycle's opening windup.
+    // At the seam the neck, chest and the weapon must all agree.
+    if (loop && ms < strikes[0]!.at) {
+      ms += duration;
+      active = strikes.length - 1;
+    }
+    const strike = strikes[active]!, next = strikes[active + 1];
+    const release = strike.at + strike.hold;
+    const finish = loop ? duration + strikes[0]!.at - 54 : duration;
+    const recovery = (next ? next.at - 54 : finish) - release;
+    const speed = loop && strike.version === 6 ? response[response.length - 1]![0]! / recovery : 1;
+    sample(strike.hit ? (ms - release) * speed : 0, strike.version === 6 ? undefined : recovery, strike.claw);
+    torso.rotation.x -= retreat * .58;
+    if (strikes[2]) {
+      const third = strikes[2];
+      const stance = T.MathUtils.smootherstep(ms, strikes[1]!.at + 80, third.at - 85)
+        - T.MathUtils.smootherstep(ms, third.at + third.hold + 85, finish);
+      head.position.addScaledVector(settle, stance);
+    }
   }
   function dispose() {
     root.removeFromParent();
@@ -155,5 +224,5 @@ export function strikePad() {
     for (const geometry of shapes) geometry.dispose();
     for (const material of [hide, coat, binding, thread, brass, iron]) material.dispose();
   }
-  return { root, align, sample, dispose };
+  return { root, align, overhead, sample, sequence, dispose };
 }
