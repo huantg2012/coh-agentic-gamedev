@@ -173,6 +173,30 @@ export async function checkStudyUI({ page, ev, size, goto, click, wait, loc, sho
   await page.keyboard.press('Escape');
   await wait('.mount #hero canvas:not([hidden])');
   assert.equal((await trial())[2], 'spread');
+  // Stay on the same page so the preview moves from the equipment sheet back to the dial.
+  await fill('#query', '独目偶首');
+  await page.keyboard.press('Enter');
+  const hero = '#focus #hero canvas:not([hidden])';
+  await wait(hero);
+  assert.equal(await text('#caption button'), '独目偶首');
+  await record('puppet-return');
+  await click(hero);
+  await wait('.stage[data-mode=object][data-ready=true] canvas');
+  assert.equal(await text('#viewer h2'), '独目偶首');
+  await page.keyboard.press('Escape');
+  await wait(hero);
+  await size(320, 640);
+  await page.waitForFunction(() => {
+    const model = document.querySelector('#focus canvas').getBoundingClientRect();
+    const name = document.querySelector('#caption button').getBoundingClientRect();
+    const link = document.querySelector('#satellites .orb i').getBoundingClientRect();
+    return model.bottom <= name.top + 0.5 && name.bottom < link.top;
+  });
+  await record('puppet-mobile');
+  await click('#caption button');
+  await wait('.stage[data-mode=object][data-ready=true] canvas');
+  await page.keyboard.press('Escape');
+  await wait(hero);
   assert.deepEqual(await ev(() => [localStorage.length, sessionStorage.length]), [0, 0]);
-  console.log('单件图谱自带属性、试配、更换词缀、反查、换装比较、存档隔离及 12 种宽度通过');
+  console.log('单件图谱自带属性、试配、更换词缀、反查、换装比较、返回圆盘后点击实物、存档隔离及 12 种宽度通过');
 }

@@ -421,6 +421,7 @@ main:after {
   fill: #152728;
 }
 #focus {
+  --preview-bottom: 5%;
   position: absolute;
   inset: 34%;
   display: grid;
@@ -451,7 +452,7 @@ main:after {
 }
 #hero {
   position: absolute;
-  inset: -8% -8% 5%;
+  inset: -8% -8% var(--preview-bottom);
   filter: drop-shadow(6px 11px 8px #0008);
 }
 #hero canvas,
@@ -468,11 +469,13 @@ main:after {
 }
 #caption {
   position: absolute;
+  /* Keep the button above the transparent margins of nearby orbit links. */
+  z-index: 1;
   display: flex;
   justify-content: center;
   left: -32%;
   right: -32%;
-  bottom: 1%;
+  top: calc(100% - var(--preview-bottom));
   pointer-events: none;
 }
 #caption button,
@@ -486,6 +489,7 @@ main:after {
 }
 #caption button {
   pointer-events: auto;
+  white-space: nowrap;
   padding: 5px 13px;
   border: 1px solid #ab98616b;
   background: #0b1c1fec;
@@ -498,6 +502,19 @@ main:after {
 #caption button .glyph {
   width: 1em;
   color: var(--gold);
+}
+@container (max-width: 510px) {
+  #caption button {
+    font-size: clamp(11px, 4.25cqw, 13px);
+    padding: 3px 5px;
+    gap: 3px;
+    letter-spacing: 0.02em;
+  }
+}
+@container (max-width: 260px) {
+  #caption button .glyph {
+    display: none;
+  }
 }
 #focus.symbol #caption {
   inset: 0;
@@ -1573,14 +1590,10 @@ tr.now button {
     height: 15cqw;
     width: 15cqw;
   }
-  #caption button,
   #caption strong {
     font-size: 13px;
     padding: 3px 6px;
     max-width: 41cqw;
-  }
-  #caption button {
-    gap: 3px;
   }
   .modal-head {
     flex-wrap: wrap;

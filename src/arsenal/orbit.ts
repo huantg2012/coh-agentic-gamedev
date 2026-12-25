@@ -96,12 +96,13 @@ export function orbit(host: HTMLElement, preview: (n: Entry) => void) {
             ? '拖动画布 · 滚轮缩放'
             : '共 ' + slice.length + ' 条关联';
     const paths: string[] = [];
+    const arc = group.length;
+    // On a small dial, keep the two long side labels away from the caption below the model.
+    const phase = arc === 1 || (arc === 3 && width < 320) ? 0.5 : arc === 2 ? 0.25 : arc === 4 ? 0.125 : 0;
     satellites.innerHTML = group
       .map(({ key, label }, i) => {
         const n = get(key),
-          arc = group.length,
-          phase = arc === 1 ? 0.5 : arc === 2 ? 0.25 : arc === 4 ? 0.125 : 0;
-        const a = (i / arc + phase) * 2 * Math.PI,
+          a = (i / arc + phase) * 2 * Math.PI,
           s = Math.sin(a),
           c = -Math.cos(a);
         const x = 230 * s,

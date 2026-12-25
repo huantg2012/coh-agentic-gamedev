@@ -8,6 +8,7 @@ for (const node of document.querySelectorAll<HTMLElement>('[data-mark]')) node.i
 const rail = el('#rail'),
   path = el('#path'),
   hero = el('#hero'),
+  caption = el('#caption'),
   layout = el('.layout'),
   siblings = el('#siblings'),
   back = el('#return-item'),
@@ -163,8 +164,8 @@ function open(n: Entry) {
     if (button.dataset.to === (n.section || root)) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
-  // Keep the one WebGL context (and the live camera) across both presentations.
-  if (n.kind !== 'base' && hero.parentElement?.id !== 'focus') el('#focus').prepend(hero);
+  // Return the shared preview above the opaque dial and below its clickable caption.
+  if (n.kind !== 'base' && hero.nextElementSibling !== caption) caption.before(hero);
   details.open(n, entries.get(history.state?.related));
   if (n.kind === 'base') {
     el('.mount').append(hero);
