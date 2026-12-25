@@ -6,6 +6,8 @@
 
 ## 查看角色动作
 
+[第一人称武器动作设计 · 羊角锤 V1–V6](first-person-weapon-motion.md)记录了如何选定挥砸动作、用速度曲线定位减速、让双手动态握持，以及如何保留锤面轨迹来调整掌柄角和肘位。文中可以直接打开各版试作，对照同一时刻的动作。
+
 查看[羊角锤的第一人称攻击](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&trace=1)时，在武器流程的「攻击动作」选择「第一人称」。工坊用游戏的双臂骨架、持灯和武器控制器重放原地出手，默认以 0.25 倍速播放。画面亮区对应游戏的 3∶2 画幅。「归档产出」保留全身演示和历史图片，「当前模型」单独展示武器。
 
 打开[羊角锤 V6 · 斜握沉肘](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=6&elbow=1&bones=1&angles=0&velocity=0&at=0.394&focus=1)会停在第 394 毫秒。来回切换 V5 和 V6，观察右肘和袖子上缘相对手腕的位置。打开骨架后，左上角显示肘关节角度以及肘相对同侧肩的高度。「右肘视角」可以恢复对照机位，按 F 回到玩家视角。

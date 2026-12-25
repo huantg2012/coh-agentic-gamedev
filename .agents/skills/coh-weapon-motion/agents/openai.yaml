@@ -1,0 +1,6 @@
+interface:
+  display_name: "COH 第一人称武器动作"
+  short_description: "在工坊设计与诊断武器攻击，逐帧检查发力顺序、动态握持和持灯表现"
+  default_prompt: "请用 $coh-weapon-motion 在工坊检查羊角锤的出手、握持和命中姿势，给出可以拖帧对照的链接。"
+policy:
+  allow_implicit_invocation: false
