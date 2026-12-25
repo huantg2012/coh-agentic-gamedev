@@ -26,16 +26,21 @@
   <aside class="steps">
     <h2><b id="profile">制作流程</b> <span id="progress"></span></h2>
     <div id="sequence"></div>
-    <p>使用 ← → 键切换阶段</p>
+    <p id="step-keys">使用 ← → 键切换阶段</p>
   </aside>
   <section id="desk">
     <div class="bar">
       <h1 id="heading">正在载入…</h1>
-      <div class="tabs"><button id="archive">归档产出</button><button id="live">当前模型</button></div>
+      <div class="tabs">
+        <button id="attack" hidden>第一人称</button>
+        <button id="archive">归档产出</button><button id="live">当前模型</button>
+      </div>
     </div>
     <div id="stage">
       <div id="picture" hidden><img id="art" draggable="false" alt="" /></div>
       <canvas id="joints" aria-hidden="true" hidden></canvas>
+      <div id="eye-frame" hidden aria-hidden="true"></div>
+      <div id="strike-info" hidden><b id="strike-phase"></b><span id="elbow-angle"></span></div>
       <span id="source-label" hidden></span>
       <div id="notice" role="status"></div>
       <div id="status" role="status" hidden></div>
@@ -47,6 +52,19 @@
     </div>
     <div id="model-tools" hidden>
       <div id="motion" hidden>
+        <div id="hammer-versions" hidden>
+          <div class="tabs" aria-label="羊角锤动作版本">
+            <button id="hammer-release" title="前臂仍在展开时，手腕逐渐加速，锤面持续加速至命中">V4 · 连贯挥砸</button>
+            <button id="hammer-drive" title="转肩带动上臂，肘先下行，手和锤头随后落下">V3 · 转肩挥砸</button>
+            <button id="hammer-heavy" title="仅在工坊预览，未接入游戏">V2 · 过顶重砸</button>
+            <button id="hammer-draft" title="第一版工坊试作">V1 · 斜砸</button>
+            <button id="hammer-game">游戏原版</button>
+          </div>
+          <button hidden id="strike-pad" title="仅供工坊预览，受击动作按时间轴播放">训练假人</button>
+          <span id="strike-align">切换时对齐接触帧</span>
+          <button id="velocity" aria-pressed="false" aria-controls="velocity-panel">速度曲线</button>
+        </div>
+        <div id="strike-cues" hidden></div>
         <div class="tools">
           <select id="clip" aria-label="动作片段"></select>
           <button id="previous" title="上一帧（按 30 帧/秒采样）">上帧</button>
@@ -61,8 +79,17 @@
           <button id="repeat" aria-pressed="true">循环</button>
           <button id="blend" aria-pressed="true" title="播放中切换动作时，用 0.25 秒混合过渡">过渡</button>
         </div>
+        <div id="velocity-panel" hidden>
+          <div id="velocity-keys">
+            <div title="按原速测量右肩、右肘、拳心握点和平锤面中心的三维线速度。点击各列跳到该点的速度峰值。">线速度<small>m/s</small></div>
+          </div>
+          <svg id="velocity-plot" role="img" aria-label="右肩、右肘、握点与锤面中心的三维线速度，横轴为毫秒，纵轴为米每秒。拖动曲线可逐帧查看。"></svg>
+        </div>
         <div id="scrub">
-          <input type="range" id="timeline" aria-label="动作时间" min="0" step="any" value="0" />
+          <div id="rail">
+            <input type="range" id="timeline" aria-label="动作时间" min="0" step="any" value="0" />
+            <div id="strike-marks" aria-hidden="true" hidden></div>
+          </div>
           <output id="timecode" for="timeline"></output>
         </div>
       </div>
@@ -70,6 +97,10 @@
         <select id="view-mode" aria-label="显示模式"></select>
         <button id="reset">复位</button><button id="turn">转台</button>
         <button id="bones" hidden>骨架</button>
+        <button id="trace" hidden title="每秒采样 60 次，白点标出判定时刻，圆环跟随当前帧">轨迹</button>
+        <button id="arm-side" hidden>右侧视角</button>
+        <button id="arm-only" hidden>只看右臂</button>
+        <button id="expand" hidden>放大视图</button>
         <a id="file3d" download hidden>下载 ↓</a>
       </div>
     </div>

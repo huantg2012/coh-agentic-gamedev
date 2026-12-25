@@ -221,5 +221,5 @@ export async function collect() {
     });
   }
   entries.sort((a, b) => categories.indexOf(a.group) - categories.indexOf(b.group));
-  return { entries, errors };
+  return { entries, errors, assets: registry.assets };
 }

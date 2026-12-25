@@ -86,6 +86,11 @@ export async function checkRelease({ page, ev, goto, wait, click, shot, size }) 
   assert.deepEqual(flow, ['concept', 'views', 'body', 'rig', 'animation', 'surface', 'review']);
   await shot('built-review', 950);
   await click('#sequence button[data-stage=animation]');
+  await wait('#strike-info', 40000);
+  await page.locator('#strike-cues').getByRole('button', { name: '命中' }).click();
+  assert.equal(await page.getAttribute('#attack', 'aria-pressed'), 'true');
+  await shot('built-first-person');
+  await click('#archive');
   await page.waitForFunction(
     () =>
       location.href.includes('stage=animation') &&

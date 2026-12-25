@@ -119,6 +119,9 @@
 .workshop main {
   grid-template-columns: clamp(226px, 19vw, 298px) minmax(0, 1fr) clamp(238px, 22vw, 360px);
 }
+.workshop main.focus {
+  grid-template-columns: minmax(0, 1fr);
+}
 .steps {
   padding: 20px 10px;
   display: flex;
@@ -207,6 +210,7 @@
 }
 .bar {
   justify-content: space-between;
+  flex-wrap: wrap;
   padding: 14px clamp(12px, 1.6vw, 30px);
   border-bottom: 1px solid var(--edge);
 }
@@ -426,6 +430,19 @@
 #stage #joints {
   pointer-events: none;
 }
+.workshop #stage {
+  container-type: size;
+}
+#eye-frame {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  margin: auto;
+  width: min(100cqw, 150cqh);
+  height: min(100cqh, calc(100cqw / 1.5));
+  box-shadow: 0 0 0 100vmax #0b1215da;
+  outline: 1px solid #9bcabe42;
+}
 #model-tools {
   min-width: 0;
 }
@@ -444,6 +461,7 @@
 }
 #motion {
   background: #1a2023;
+  container-type: inline-size;
 }
 #clip,
 #speed {
@@ -461,12 +479,300 @@
   padding: 0 20px 10px;
   gap: 12px;
 }
-#timeline {
+#rail {
   flex: 1;
   min-width: 0;
+  position: relative;
+}
+#timeline {
+  display: block;
+  width: 100%;
+  margin: 0;
+  height: 22px;
   cursor: pointer;
   accent-color: var(--a);
 }
 #timecode {
   font: 12px var(--mono);
+}
+#strike-info {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  display: flex;
+  pointer-events: none;
+  background: #10191ee6;
+  border: 1px solid #60757888;
+  border-radius: 6px;
+  padding: 7px 10px;
+  gap: 10px;
+  line-height: 1.3;
+  font-size: 12px;
+}
+#strike-phase {
+  font-weight: 500;
+  color: var(--a);
+}
+#elbow-angle {
+  border-left: 1px solid #536467;
+  padding-left: 10px;
+  font-variant-numeric: tabular-nums;
+}
+#hammer-versions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 6px 0;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: var(--sub);
+  border-top: 1px solid var(--edge);
+}
+#hammer-versions:not([hidden]) + #strike-cues {
+  border-top: none;
+}
+#strike-cues {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 8px 0;
+  border-top: 1px solid var(--edge);
+}
+#strike-cues button {
+  gap: 0;
+  white-space: pre;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid #536367;
+}
+#strike-cues button:not(:first-child),
+#model-tools #trace[aria-pressed='true'] {
+  color: #ffd399;
+  border-color: #725d44;
+}
+#strike-cues:not([hidden]) + .tools {
+  border-top: 0;
+}
+#strike-cues:not([hidden]) ~ #scrub #timecode {
+  min-width: 22ch;
+  text-align: right;
+}
+#strike-marks {
+  position: absolute;
+  inset: 0 8px;
+  pointer-events: none;
+}
+#strike-marks i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-inline: 1px solid #ffc27b;
+  background: #f9b86938;
+}
+#velocity {
+  height: 27px;
+  border: 1px solid #506165;
+}
+#velocity-panel {
+  background: #12191d;
+  border-top: 1px solid var(--edge);
+  container-type: inline-size;
+}
+#velocity-keys {
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
+  align-items: center;
+  padding: 7px 10px 0;
+  font-size: 12px;
+}
+#velocity-keys > div {
+  text-align: center;
+  color: var(--sub);
+  padding: 0 6px;
+}
+#velocity-keys button {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto 5ch;
+  gap: 2px 9px;
+  padding: 3px 0;
+  color: var(--line);
+  white-space: nowrap;
+}
+#velocity-keys button:hover {
+  background: #ffffff0b;
+}
+#velocity-keys span::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  margin: 0 5px 3px 0;
+  background: currentColor;
+}
+#velocity-keys b {
+  text-align: right;
+  font: 600 14px var(--mono);
+}
+#velocity-keys small {
+  display: block;
+  grid-column: 1 / -1;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #a8b8bf;
+}
+#velocity-plot {
+  display: block;
+  width: 100%;
+  height: clamp(128px, 17dvh, 198px);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  stroke: #303c42;
+  stroke-width: 1;
+}
+#velocity-plot polyline {
+  stroke-width: 1.8;
+}
+#velocity-plot text {
+  font: 11px var(--mono);
+  fill: #a3b4ba;
+  stroke: none;
+}
+#velocity-panel:not([hidden]) + #scrub {
+  display: block;
+  padding: 0 12px 6px 32px;
+  background: #12191d;
+}
+#motion .tools #timecode {
+  padding-inline: 6px;
+  text-align: center;
+}
+@container (max-width: 920px) {
+  #motion:has(#velocity-panel:not([hidden])) #strike-cues button {
+    padding-inline: 4px;
+  }
+}
+@container (max-width: 816px) {
+  #motion:has(#velocity-panel:not([hidden])) #strike-cues button span {
+    display: none;
+  }
+}
+@container (max-width: 545px) {
+  #hammer-versions .tabs {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #hammer-versions .tabs button {
+    font-size: 11px;
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  #motion:has(#velocity-panel:not([hidden])) #strike-cues {
+    gap: 3px;
+    padding-inline: 3px;
+  }
+  #motion:has(#velocity-panel:not([hidden])) #strike-cues button {
+    font-size: 11px;
+    padding-inline: 3px;
+  }
+  #velocity-keys {
+    padding-inline: 3px;
+  }
+  #velocity-keys button {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px 4px;
+  }
+  #velocity-keys b {
+    font-size: 12px;
+  }
+  #velocity-keys > div {
+    padding-inline: 2px;
+  }
+  #velocity-keys small {
+    width: 100%;
+    font-size: 10px;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  #velocity-keys span::before {
+    display: none;
+  }
+}
+
+/* In the desktop app's narrow browser, give the player the entire width.
+ * Keep the production steps and archive reachable below the transport. */
+@media (max-width: 960px) {
+  .workshop:has(#attack[aria-pressed='true']) {
+    min-width: 0;
+  }
+  .workshop:has(#attack[aria-pressed='true']) header {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .workshop:has(#attack[aria-pressed='true']) header > b,
+  .workshop:has(#attack[aria-pressed='true']) .spacer {
+    display: none;
+  }
+  .workshop:has(#attack[aria-pressed='true']) .subject-tools {
+    flex: 1;
+  }
+  .workshop:has(#attack[aria-pressed='true']) .subject-search {
+    min-width: 0;
+    flex: 1;
+  }
+  .workshop:has(#attack[aria-pressed='true']) #subject {
+    width: 48%;
+  }
+  .workshop:has(#attack[aria-pressed='true']) #model-popup {
+    left: auto;
+    right: 0;
+    width: min(360px, 72vw);
+  }
+  .workshop main:has(#attack[aria-pressed='true']):not(.focus) {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: max(470px, calc(100dvh - 118px)) auto;
+  }
+  .workshop #desk:has(#attack[aria-pressed='true']) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    border-bottom: 1px solid var(--edge);
+  }
+}
+@media (max-width: 580px) {
+  .workshop:has(#attack[aria-pressed='true']) header {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 5px;
+    justify-content: space-between;
+  }
+  .workshop:has(#attack[aria-pressed='true']) .subject-tools {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .workshop main:has(#attack[aria-pressed='true']):not(.focus) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max(525px, calc(100dvh - 105px)) auto auto;
+  }
+  .workshop main.focus {
+    height: max(535px, calc(100dvh - 84px));
+  }
+  .workshop main:has(#velocity-panel:not([hidden])):not(.focus) {
+    grid-template-rows: max(708px, calc(100dvh - 90px)) auto auto;
+  }
+  #desk:has(#attack[aria-pressed='true']) .bar {
+    padding: 7px;
+  }
+  #desk:has(#attack[aria-pressed='true']) #scrub {
+    display: grid;
+    gap: 3px;
+    padding: 0 12px 6px;
+  }
 }

@@ -1,0 +1,159 @@
+import * as T from 'three';
+import { curve } from '@/systems/motion/phrasing';
+
+// A fixed grain keeps specular highlights stable while scrubbing.
+function leatherGrain() {
+  const size = 256;
+  const pixels = new Uint8Array(size * size * 4);
+  let seed = 907;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const pore = (seed >>> 24) / 255;
+    const fibre = Math.sin(.14 * x + .08 * y + Math.sin(.17 * y) * 2);
+    const value = 222 + 8 * fibre - 86 * pore ** 3;
+    const i = (y * size + x) * 4;
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
+    pixels[i + 3] = 255;
+  }
+  const map = new T.DataTexture(pixels, size, size);
+  map.magFilter = T.LinearFilter;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.generateMipmaps = map.needsUpdate = true;
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.repeat.set(2, 1);
+  return map;
+}
+
+// Workshop-only impact reference. The leather crown is tangent to the
+// hammer face at contact. All motion is seekable, including the return.
+export function strikePad() {
+  const root = new T.Group(), torso = new T.Group(), head = new T.Group();
+  const radius = .365, pivot = 2.06, neck = .56;
+  root.add(torso);
+  torso.add(head);
+  head.position.y = pivot - neck;
+
+  const grain = leatherGrain();
+  const leather = { map: grain, bumpMap: grain, bumpScale: .0026 };
+  const hide = new T.MeshStandardMaterial({ ...leather, color: 0x613725, roughness: .66 });
+  const coat = new T.MeshStandardMaterial({ ...leather, color: 0x312f2b, roughness: .81 });
+  const binding = new T.MeshStandardMaterial({ ...leather, color: 0x231915, roughness: .54 });
+  const thread = new T.MeshStandardMaterial({ color: 0xcba871, roughness: .91 });
+  const brass = new T.MeshStandardMaterial({ color: 0xb38752, roughness: .52, metalness: .73 });
+  const iron = new T.MeshStandardMaterial({ color: 0x464648, roughness: .45, metalness: .8 });
+  const shapes = new Set<T.BufferGeometry>();
+  function add<G extends T.BufferGeometry>(parent: T.Group, geometry: G, material: T.Material, y: number) {
+    shapes.add(geometry);
+    const mesh = new T.Mesh(geometry, material);
+    mesh.position.y = y;
+    parent.add(mesh);
+    return mesh;
+  }
+  function band(parent: T.Group, y: number, width: number, r: number, material: T.Material) {
+    return add(parent, new T.CylinderGeometry(r, r, width, 56), material, y);
+  }
+  function pipe(parent: T.Group, y: number, r: number, width: number, material: T.Material) {
+    return add(parent, new T.TorusGeometry(r, width, 8, 64).rotateX(Math.PI / 2), material, y);
+  }
+  function form(parent: T.Group, y: number, profile: number[][], material: T.Material) {
+    return add(parent, new T.LatheGeometry(profile.map(([x, h]) => new T.Vector2(x, h)), 64), material, y);
+  }
+
+  // A broad padded chest and a waist hinge, with no weapons or limbs in
+  // the path of the strike. Relative dimensions use the close camera's scale.
+  band(root, -.29, .89, .20, iron);
+  band(root, -.735, .14, .414, iron);
+  pipe(root, -.679, .399, .017, brass);
+  band(root, -.09, .108, .248, brass);
+  form(torso, 0, [
+    [0, 0], [.43, 0], [.5, .08], [.55, .31], [.65, .57], [.81, .84], [.884, 1.03],
+    [.87, 1.156], [.78, 1.242], [.50, 1.304], [.321, 1.39], [0, 1.39],
+  ], coat).scale.z = .57;
+  band(torso, 1.512, .419, .218, iron);
+  band(torso, 1.394, .094, .324, binding);
+  pipe(torso, 1.44, .318, .009, brass);
+  pipe(torso, 1.466, .221, .014, brass);
+  band(torso, .142, .142, .533, binding).scale.z = .58;
+  const stud = new T.SphereGeometry(.024, 10, 8);
+  for (const sign of [-1, 1]) {
+    const shoulder = form(torso, 0, [
+      [0, .759], [.14, .76], [.25, .81], [.31, 1.11], [.301, 1.213],
+      [.253, 1.259], [.195, 1.289], [.105, 1.308], [0, 1.31],
+    ], hide);
+    shoulder.scale.set(.82, 1, 1.28);
+    shoulder.position.x = sign * .68;
+    const strap = band(torso, 1.048, .098, .304, binding);
+    strap.scale.set(.82, 1, 1.28);
+    strap.position.x = shoulder.position.x;
+    add(torso, stud, brass, 1.05).position.set(shoulder.position.x, 1.05, .395);
+    const seam = new T.CatmullRomCurve3([
+      new T.Vector3(sign * .54, 1.293, .04), new T.Vector3(sign * .484, 1.2, .373),
+      new T.Vector3(sign * .4, 1.09, .469), new T.Vector3(sign * .219, .875, .465),
+      new T.Vector3(0, .69, .427),
+    ]);
+    add(torso, new T.TubeGeometry(seam, 25, .048, 8), binding, 0);
+    for (const t of [.48, .62, .76]) {
+      const rivet = add(torso, stud, brass, 0);
+      rivet.position.copy(seam.getPointAt(t));
+      rivet.position.z += .047;
+      rivet.scale.setScalar(.72);
+    }
+  }
+  add(torso, new T.CylinderGeometry(.111, .115, .042, 8).rotateX(Math.PI / 2), brass, .696).position.z = .464;
+  add(torso, new T.CylinderGeometry(.084, .084, .043, 8).rotateX(Math.PI / 2), binding, .696).position.z = .477;
+
+  // Stitched striking surface. Keep the upper hemisphere perfectly round.
+  const dome = Array.from({ length: 21 }, (_, i) => {
+    const a = i * Math.PI / 40;
+    return [radius * Math.cos(a), radius * Math.sin(a)];
+  });
+  form(head, neck, [[0, -.425], [.22, -.422], [.286, -.382], [.329, -.286], [.356, -.137], ...dome], hide);
+  band(head, neck - .176, .102, .358, binding);
+  pipe(head, neck - .125, .356, .006, brass);
+  pipe(head, neck - .228, .352, .006, brass);
+  pipe(head, neck - .376, .283, .012, binding);
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6;
+    const rivet = add(head, stud, brass, neck - .176);
+    rivet.position.x = Math.sin(a) * .358;
+    rivet.position.z = Math.cos(a) * .358;
+    rivet.scale.setScalar(.68);
+  }
+  const seam = new T.TorusGeometry(radius, .006, 6, 56, Math.PI);
+  for (const angle of [-.32, Math.PI / 2 - .32]) add(head, seam, binding, neck).rotation.y = angle;
+  const marks = [.106, .155].map(r => add(head, new T.TorusGeometry(r, .005, 6, 48), thread, neck));
+  function align(point: T.Vector3, orientation: T.Quaternion) {
+    root.position.set(0, 0, -radius).applyQuaternion(orientation).add(point);
+    root.position.y -= pivot;
+    for (const mark of marks) {
+      const r = mark.geometry.parameters.radius;
+      mark.quaternion.copy(orientation);
+      mark.position.set(0, neck, 0);
+      mark.translateZ(Math.sqrt(radius ** 2 - r ** 2));
+    }
+  }
+
+  // The head gives way first. The heavier chest follows around the waist,
+  // overshoots once and settles before the next loop. Times start at release.
+  const response = [
+    [0, 0, 0, 0, 0], [9, .039, .014, .083, .099], [21, .124, .058, .192, .242],
+    [53, .319, .139, .273, .398], [105, .506, .199, .19, .176],
+    [159, .461, .17, .09, -.079], [227, .263, .093, .036, -.156],
+    [314, -.021, -.016, 0, -.048], [378, -.062, -.034, .015, .076],
+    [482, .014, .009, .002, -.026], [574, 0, 0, 0, 0],
+  ];
+  const channel = new Float64Array(5);
+  function sample(ms: number) {
+    const [, bend, tilt, compression, recoil] = curve(response, ms, channel);
+    torso.rotation.set(-bend!, -tilt! * .68, tilt!, 'ZXY');
+    torso.position.y = -compression!;
+    head.rotation.set(-recoil!, -recoil! * .46, recoil! * .39);
+  }
+  function dispose() {
+    root.removeFromParent();
+    grain.dispose();
+    for (const geometry of shapes) geometry.dispose();
+    for (const material of [hide, coat, binding, thread, brass, iron]) material.dispose();
+  }
+  return { root, align, sample, dispose };
+}

@@ -7,6 +7,7 @@ import { checkRelease, checkEvidence } from './release-browser.mjs';
 import { checkCold } from './production-browser.mjs';
 import { checkExtract } from './extraction-browser.mjs';
 import { checkAllWeapons } from './weapon-browser.mjs';
+import { checkWeaponStudy } from './weapon-study-browser.mjs';
 import { checkAtlas } from './atlas-browser.mjs';
 import { checkStudyUI } from './study-browser.mjs';
 import { checkRun, checkFitting, checkSearch, checkTerrain } from './field-browser.mjs';
@@ -43,6 +44,7 @@ try {
     run: checkRun,
     search: checkSearch,
     terrain: checkTerrain,
+    motion: checkWeaponStudy,
   };
   // The live 30-sortie sweep is much longer than the UI checks.
   // The live patrol depends on the world chosen for this unseeded new game.

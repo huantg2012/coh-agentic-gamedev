@@ -1,0 +1,117 @@
+import type { SpeedSeries } from './speed-series';
+import type { WeaponStudy } from './weapon-study';
+
+type Take = WeaponStudy['takes'][number];
+const channels = [
+  ['肩', '右肩关节', '#74bdff'],
+  ['肘', '右肘关节', '#cb9eff'],
+  ['手', '右手握点', '#6fe3bc'],
+  ['锤头', '平锤面中心', '#ffb45e'],
+] as const;
+const left = 40, right = 20, top = 12, bottom = 23;
+
+export function speedPlot(seek: (seconds: number) => void) {
+  const panel = document.getElementById('velocity-panel')!;
+  const keys = document.getElementById('velocity-keys')!;
+  const plot = document.querySelector<SVGSVGElement>('#velocity-plot')!;
+  const timecode = document.getElementById('timecode')!;
+  const scrub = document.getElementById('scrub')!;
+  const transport = document.querySelector('#motion .tools')!;
+  let series: SpeedSeries | undefined;
+  let strikes: Take['strikes'] = [];
+  let ms = 0, width = 0, height = 0, ceiling = 1;
+  let cursor: SVGGElement | null = null;
+  const labels = channels.map(([name, point, color], j) => {
+    const key = document.createElement('button');
+    key.style.setProperty('--line', color);
+    key.innerHTML = `<span>${name}</span><b></b><small></small>`;
+    key.title = '跳到' + point + '的速度峰值';
+    key.onclick = () => { if (series) seek(series.peaks[j]!.ms / 1000); };
+    keys.append(key);
+    return { current: key.querySelector('b')!, peak: key.querySelector('small')! };
+  });
+
+  const x = (t: number) => left + t * width / series!.duration;
+  const y = (v: number) => top + (1 - v / ceiling) * height;
+
+  function update(time: number) {
+    ms = time;
+    if (!series || !cursor) return;
+    const values = series.at(time);
+    cursor.setAttribute('transform', `translate(${x(time)} 0)`);
+    values.forEach((v, j) => {
+      labels[j]!.current.textContent = v.toFixed(2);
+      cursor!.children[j + 1]!.setAttribute('cy', String(y(v)));
+    });
+  }
+
+  // Only the cursor and readouts move during playback. Keep the scales
+  // shared by all four paths, including in a narrow workshop panel.
+  function draw() {
+    if (!series || panel.hidden) return;
+    width = plot.clientWidth - left - right;
+    height = plot.clientHeight - top - bottom;
+    if (width <= 0 || height <= 0) return;
+    const { peaks, points, duration } = series;
+    const maximum = Math.max(...peaks.map((p, j) => p.values[j]!));
+    ceiling = Math.max(4, Math.ceil(maximum / 4) * 4);
+    const lines: string[] = [];
+    for (let i = 0; i <= 4; i++) {
+      const value = ceiling * i / 4;
+      lines.push(`<path d="M${left} ${y(value)}h${width}"/><text x="${left - 9}" y="${y(value) + 4}" text-anchor="end">${value}</text>`);
+    }
+    const step = [50, 100, 200, 250, 500, 1000].find(n => n * width / duration > 54) ?? 1000;
+    for (let t = 0; t < duration; t += step) {
+      if (x(duration) - x(t) < 46) break;
+      lines.push(`<path d="M${x(t)} ${top}v${height}" opacity=".6"/><text x="${x(t)}" y="${y(0) + 16}" text-anchor="middle">${t}</text>`);
+    }
+    lines.push(`<text x="${x(duration)}" y="${y(0) + 16}" text-anchor="end">${Math.round(duration)} ms</text>`);
+    for (const s of strikes) {
+      const start = x(s.at), span = x(s.at + s.hold) - start;
+      if (s.hold) lines.push(`<rect x="${start}" y="${top}" width="${span}" height="${height}" fill="#ffb45e1a" stroke="none"/>`);
+      lines.push(`<path d="M${start} ${top}v${height}" stroke="#edb875" stroke-dasharray="3 4"/>`);
+    }
+    for (const [j, [,, color]] of channels.entries()) {
+      const coords = points.map(p => x(p.ms).toFixed(2) + ',' + y(p.values[j]!).toFixed(2)).join(' ');
+      lines.push(`<polyline stroke="${color}" points="${coords}"/>`);
+    }
+    for (const [j, p] of peaks.entries()) {
+      const v = p.values[j]!, color = channels[j]![2];
+      labels[j]!.peak.textContent = `峰 ${v.toFixed(2)} · ${Number(p.ms.toFixed(1))} ms`;
+      lines.push(`<circle cx="${x(p.ms)}" cy="${y(v)}" r="3.5" fill="${color}" stroke="#11181b"/>`);
+    }
+    const dots = channels.map(([,, color]) => `<circle r="4" stroke="${color}" stroke-width="2" fill="#101619"/>`).join('');
+    plot.innerHTML = lines.join('') + `<g><path d="M0 ${top - 4}v${height + 5}" stroke="#ecfff8"/>${dots}</g>`;
+    cursor = plot.querySelector('g');
+    update(ms);
+  }
+  new ResizeObserver(draw).observe(plot);
+
+  function scrubAt(event: PointerEvent) {
+    if (!series || width <= 0) return;
+    const ratio = (event.clientX - plot.getBoundingClientRect().left - left) / width;
+    seek(Math.max(0, Math.min(1, ratio)) * series.duration / 1000);
+  }
+  plot.onpointerdown = e => {
+    if (e.button || !e.isPrimary) return;
+    plot.setPointerCapture(e.pointerId);
+    scrubAt(e);
+  };
+  plot.onpointermove = e => { if (plot.hasPointerCapture(e.pointerId)) scrubAt(e); };
+
+  function show(take?: Take, time = 0) {
+    const next = take?.velocity(time);
+    if (next === series) return;
+    series = next;
+    strikes = take?.strikes ?? [];
+    panel.hidden = !series;
+    (series ? transport : scrub).append(timecode);
+    ms = time * 1000;
+    if (series) draw();
+    else {
+      cursor = null;
+      plot.replaceChildren();
+    }
+  }
+  return { update, show };
+}

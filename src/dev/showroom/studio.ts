@@ -136,7 +136,7 @@ function heldCamera(cam: T.PerspectiveCamera, source: T.PerspectiveCamera) {
   cam.updateProjectionMatrix();
 }
 
-function frame(cam: T.PerspectiveCamera, b: Bounds, yaw: number, pitch: number, padding: number) {
+function frame(cam: T.PerspectiveCamera, b: Pick<Bounds, 'center' | 'size'>, yaw: number, pitch: number, padding: number) {
   cam.fov = 32;
   const { center, size } = b;
   const v = new T.Vector3().setFromSphericalCoords(1, Math.PI / 2 - pitch, yaw);
@@ -213,7 +213,14 @@ export class Studio {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    if (this.stats) this.reset();
+    // Refit a held lens, but preserve a side view or manually inspected angle
+    // when the workshop panels are hidden or restored.
+    if (this.stats && (!this.entry.nearCamera || this.atPlayerEye)) this.reset();
+  }
+  get atPlayerEye() {
+    const eye = this.entry?.nearCamera;
+    return !!eye && this.camera.position.distanceToSquared(eye.position) < 1e-8 &&
+      this.camera.quaternion.angleTo(eye.quaternion) < 1e-5;
   }
   private detail = creatureDetail([]);
   private level: CreatureLevel = 0;
@@ -257,7 +264,7 @@ export class Studio {
     this.grid.scale.setScalar(span * 0.48);
     this.reset();
   }
-  reset(yaw?: number, pitch?: number) {
+  reset(yaw?: number, pitch?: number, sweep?: T.Box3) {
     this.orbit.autoRotate = false;
     this.orbit.enableDamping = false;
     this.orbit.update();
@@ -269,8 +276,10 @@ export class Studio {
       heldCamera(this.camera, entry.nearCamera);
       this.orbit.target.set(0, 0, -1.97).applyQuaternion(this.camera.quaternion).add(this.camera.position);
     } else {
-      this.orbit.target.copy(this.stats.center);
-      frame(this.camera, this.stats, yaw ?? entry.yaw ?? 0.47, pitch ?? entry.pitch ?? 0.19, 0.77);
+      const box = sweep ? this.stats.box.clone().union(sweep) : this.stats.box;
+      const center = box.getCenter(this.orbit.target);
+      const size = box.getSize(new T.Vector3());
+      frame(this.camera, { center, size }, yaw ?? entry.yaw ?? 0.47, pitch ?? entry.pitch ?? 0.19, sweep ? .87 : .77);
     }
     this.orbit.update();
   }
