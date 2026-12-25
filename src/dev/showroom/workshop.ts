@@ -596,7 +596,7 @@ export async function workshop() {
     }
     if (live && stageInfo[0] === 'animation') {
       if (attack) {
-        goal = '拖动时间轴暂停，切换命中和挥空可对照同一时刻。拖动画面旋转，滚轮缩放。亮区是游戏的 3∶2 画幅。轨迹每秒标出 60 个采样点，白点表示判定时刻。';
+        goal = '拖动时间轴或曲线暂停。切换版本时会对齐命中时刻。选择手部特写后，拖动画面旋转，滚轮缩放。腕角看前臂与手掌的折角，掌柄角看手掌与握柄的夹角。接触检查中的负数表示嵌入，正数表示间隙。';
       } else if (model.id === 'keeper' && model.source.endsWith('.glb')) {
         goal = '选择动作片段，查看行走、转身和举灯。全身演练供对照第一人称动作，净化点内没有战斗。';
       } else if (model.id === 'hands') {

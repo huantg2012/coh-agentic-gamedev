@@ -513,7 +513,8 @@
   font-weight: 500;
   color: var(--a);
 }
-#elbow-angle {
+#elbow-angle,
+#elbow-height {
   border-left: 1px solid #536467;
   padding-left: 10px;
   font-variant-numeric: tabular-nums;
@@ -572,10 +573,6 @@
   bottom: 0;
   border-inline: 1px solid #ffc27b;
   background: #f9b86938;
-}
-#velocity {
-  height: 27px;
-  border: 1px solid #506165;
 }
 #velocity-panel {
   background: #12191d;
@@ -663,11 +660,13 @@
     display: none;
   }
 }
-@container (max-width: 545px) {
+@container (max-width: 640px) {
   #hammer-versions .tabs {
     flex-wrap: wrap;
     justify-content: center;
   }
+}
+@container (max-width: 545px) {
   #hammer-versions .tabs button {
     font-size: 11px;
     padding-inline: 4px;
@@ -764,6 +763,9 @@
   .workshop main.focus {
     height: max(535px, calc(100dvh - 84px));
   }
+  .workshop main.focus:has(#velocity-panel:not([hidden])) {
+    height: max(708px, calc(100dvh - 84px));
+  }
   .workshop main:has(#velocity-panel:not([hidden])):not(.focus) {
     grid-template-rows: max(708px, calc(100dvh - 90px)) auto auto;
   }
@@ -775,4 +777,141 @@
     gap: 3px;
     padding: 0 12px 6px;
   }
+}
+
+/* The close-up tracks the prop. Keep the controls outside the fingers. */
+#hand-tools,
+#grip-readout {
+  position: absolute;
+  background: #10191eea;
+  border: 1px solid #60757888;
+  font-size: 12px;
+  border-radius: 7px;
+  z-index: 1;
+}
+#hand-tools {
+  top: 12px;
+  right: 14px;
+}
+#hand-tools button {
+  height: 26px;
+  padding-inline: 9px;
+}
+#hand-tools button[aria-pressed='true'] {
+  background: #25423c;
+  color: var(--a);
+}
+#grip-readout {
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 7px 13px 8px;
+  font-variant-numeric: tabular-nums;
+}
+#grip-stats {
+  color: #b2c4cc;
+  font-size: 11px;
+  margin-bottom: 5px;
+  text-align: center;
+  white-space: pre;
+}
+#grip-distances {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  gap: 3px;
+}
+#grip-distances button {
+  background: transparent;
+  font: inherit;
+  border: 0;
+  height: auto;
+  padding: 3px 5px;
+}
+#grip-distances button:hover,
+#grip-distances button[aria-pressed='true'] {
+  background: #32454c;
+  color: #fff;
+}
+#grip-distances b {
+  margin-left: 5px;
+  font: 12px var(--mono);
+}
+#hammer-versions .tabs button {
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+#hammer-versions {
+  gap: 4px 9px;
+}
+#hammer-versions > button {
+  height: 28px;
+  padding-inline: 8px;
+}
+#velocity-keys button {
+  grid-template-columns: auto 6ch;
+}
+@container (max-width: 890px) {
+  #hammer-versions .tabs button {
+    padding-inline: 6px;
+  }
+  #strike-align {
+    display: none;
+  }
+}
+@container (max-width: 660px) {
+  #hand-tools, #strike-info {
+    top: 7px;
+  }
+  #strike-info {
+    left: 7px;
+    font-size: 11px;
+    padding: 6px 7px;
+  }
+  #hand-tools {
+    right: 7px;
+  }
+  #hand-tools button {
+    padding-inline: 5px;
+    font-size: 11px;
+    height: 22px;
+  }
+  #grip-readout {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  #grip-distances {
+    gap: 2px;
+    grid-template-columns: repeat(6, 1fr);
+    text-align: center;
+  }
+  #grip-distances b {
+    display: block;
+    width: 41px;
+    margin: 2px 0 0;
+  }
+  #grip-distances button { display: block; padding: 2px; }
+  #velocity-keys button {
+    gap: 2px;
+    font-size: 11px;
+  }
+}
+@container (max-width: 520px) {
+  #strike-info:has(#elbow-height:not([hidden])) {
+    display: grid;
+    gap: 3px 6px;
+  }
+  #strike-info #elbow-angle { grid-area: 1 / 2; }
+  #elbow-height { border: 0; padding: 0; grid-column: 1 / -1; }
+}
+@container (max-width: 450px) {
+  #strike-info #elbow-angle { display: none; }
+  #velocity-keys button { grid-template-columns: auto; }
+  #velocity-keys small { display: none; }
+  #velocity-keys b { text-align: center; }
+}
+@container (max-height: 305px) {
+  #grip-readout { bottom: 5px; padding-block: 4px; }
+  #grip-stats { margin-bottom: 2px; }
+  #grip-distances b { font-size: 11px; }
 }

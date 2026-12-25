@@ -125,6 +125,10 @@ class Materials {
   }
 }
 
+// A small orbit below and to the right of the eye keeps the near elbow
+// and wrist in view. Keep the same pivot, lens and distance for every take.
+const eyeDistance = 1.97;
+const elbowOffset = new T.Vector3().setFromSphericalCoords(eyeDistance, Math.PI / 2 + .109, .075);
 function heldCamera(cam: T.PerspectiveCamera, source: T.PerspectiveCamera) {
   cam.position.copy(source.position);
   cam.quaternion.copy(source.quaternion);
@@ -199,6 +203,21 @@ export class Studio {
     this.grid.material.opacity = 0.21;
     this.grid.material.depthWrite = false;
     this.scene.add(this.key, this.rim, this.fill, this.grid);
+    // The weapon bench spans only a pair of arms. Fit the shadow cameras
+    // tightly enough to resolve contact between the glove and the grip.
+    for (const light of [this.key, this.rim]) {
+      light.shadow.mapSize.set(1536, 1536);
+      light.shadow.normalBias = .002;
+      light.shadow.bias = -.00012;
+      light.shadow.radius = 1.65;
+      light.shadow.intensity = .84;
+      const cam = light.shadow.camera;
+      cam.left = cam.bottom = -3.8;
+      cam.right = cam.top = 3.8;
+      cam.near = .25;
+      cam.far = 16;
+      cam.updateProjectionMatrix();
+    }
     for (const o of [this.key, this.rim, this.fill, this.grid, this.camera, this.thumbnail]) o.layers.set(1);
     this.orbit.enableDamping = true;
     this.orbit.dampingFactor = 0.15;
@@ -216,11 +235,21 @@ export class Studio {
     // Refit a held lens, but preserve a side view or manually inspected angle
     // when the workshop panels are hidden or restored.
     if (this.stats && (!this.entry.nearCamera || this.atPlayerEye)) this.reset();
+    else if (this.stats && this.atElbow) this.inspectElbow();
   }
   get atPlayerEye() {
     const eye = this.entry?.nearCamera;
     return !!eye && this.camera.position.distanceToSquared(eye.position) < 1e-8 &&
       this.camera.quaternion.angleTo(eye.quaternion) < 1e-5;
+  }
+  get atElbow() {
+    return !!this.entry?.nearCamera && this.orbit.enabled &&
+      this.camera.position.clone().sub(this.orbit.target).distanceToSquared(elbowOffset) < 1e-8;
+  }
+  inspectElbow() {
+    this.reset();
+    this.camera.position.copy(this.orbit.target).add(elbowOffset);
+    this.orbit.update();
   }
   private detail = creatureDetail([]);
   private level: CreatureLevel = 0;
@@ -274,7 +303,7 @@ export class Studio {
     // retain the player's camera even while its own tick callback is suspended.
     if (yaw === undefined && pitch === undefined && entry.nearCamera) {
       heldCamera(this.camera, entry.nearCamera);
-      this.orbit.target.set(0, 0, -1.97).applyQuaternion(this.camera.quaternion).add(this.camera.position);
+      this.orbit.target.set(0, 0, -eyeDistance).applyQuaternion(this.camera.quaternion).add(this.camera.position);
     } else {
       const box = sweep ? this.stats.box.clone().union(sweep) : this.stats.box;
       const center = box.getCenter(this.orbit.target);
@@ -290,6 +319,14 @@ export class Studio {
     const angle = ((mini ? -38 : this.angle) * Math.PI) / 180;
     this.key.position.set(Math.sin(angle), 1.12, Math.cos(angle));
     this.rim.position.set(-Math.sin(angle), 0.57, -Math.cos(angle));
+    const contact = !mini && !!e.nearCamera && e.workshopKind === 'weapon' && mode === '光照';
+    r.shadowMap.enabled = contact;
+    for (const light of [this.key, this.rim]) {
+      light.castShadow = contact;
+      light.target.position.set(0, 0, contact ? -1.6 : 0);
+      light.target.updateMatrixWorld();
+      if (contact) light.position.setLength(8).add(light.target.position);
+    }
     this.grid.visible =
       !mini && this.showGrid && e.id !== 'forest/sky' && !(e.nearCamera && camera.fov !== 32);
     r.toneMapping = mode === '光照' || mode === '白模' ? T.ACESFilmicToneMapping : T.NoToneMapping;
@@ -366,7 +403,7 @@ export class Studio {
       this.entry.tick(this.time, dt);
     }
     this.orbit.autoRotate = this.spinning;
-    this.orbit.update(dt);
+    if (this.orbit.enabled) this.orbit.update(dt);
     const r = this.renderer;
     if (this.hasLevels && this.lodSplit !== null) {
       // Sample animation only once. Each scissor sees the same camera and

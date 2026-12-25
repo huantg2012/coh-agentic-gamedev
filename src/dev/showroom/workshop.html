@@ -40,7 +40,19 @@
       <div id="picture" hidden><img id="art" draggable="false" alt="" /></div>
       <canvas id="joints" aria-hidden="true" hidden></canvas>
       <div id="eye-frame" hidden aria-hidden="true"></div>
-      <div id="strike-info" hidden><b id="strike-phase"></b><span id="elbow-angle"></span></div>
+      <div id="strike-info" hidden>
+        <b id="strike-phase"></b><span id="elbow-angle"></span><span id="elbow-height" hidden></span>
+      </div>
+      <div id="hand-tools" class="tabs" hidden aria-label="握持检查">
+        <button id="focus-right" aria-pressed="false" title="相机跟随握柄，可旋转、缩放，再次点击退出">右手特写</button>
+        <button id="focus-left" aria-pressed="false" title="相机跟随提梁，可旋转、缩放，再次点击退出">左手特写</button>
+        <button id="flip-hand" hidden>看掌心</button>
+        <button id="contacts" aria-pressed="false" title="查看手套与握柄的间距估算，左手特写下检查提梁">接触检查</button>
+      </div>
+      <div id="grip-readout" hidden>
+        <div id="grip-stats"></div>
+        <div id="grip-distances" title="按手套表面与柄身截面估算最小间距。负数表示嵌入，正数表示分离。拇指压住其他手指时显示指间顶点距离。"></div>
+      </div>
       <span id="source-label" hidden></span>
       <div id="notice" role="status"></div>
       <div id="status" role="status" hidden></div>
@@ -53,7 +65,9 @@
     <div id="model-tools" hidden>
       <div id="motion" hidden>
         <div id="hammer-versions" hidden>
-          <div class="tabs" aria-label="羊角锤动作版本">
+          <div class="tabs" aria-label="动作版本">
+            <button id="hammer-sink" title="仅在工坊预览。下砸时手掌斜握锤柄，右肘随上臂下沉">V6 · 斜握沉肘</button>
+            <button id="hammer-grip" title="仅在工坊预览。分别驱动手掌和每根手指，再按腕部位置重算手臂">V5 · 动态握持</button>
             <button id="hammer-release" title="前臂仍在展开时，手腕逐渐加速，锤面持续加速至命中">V4 · 连贯挥砸</button>
             <button id="hammer-drive" title="转肩带动上臂，肘先下行，手和锤头随后落下">V3 · 转肩挥砸</button>
             <button id="hammer-heavy" title="仅在工坊预览，未接入游戏">V2 · 过顶重砸</button>
@@ -62,7 +76,10 @@
           </div>
           <button hidden id="strike-pad" title="仅供工坊预览，受击动作按时间轴播放">训练假人</button>
           <span id="strike-align">切换时对齐接触帧</span>
-          <button id="velocity" aria-pressed="false" aria-controls="velocity-panel">速度曲线</button>
+          <div class="tabs" aria-label="曲线对照">
+            <button id="velocity" aria-pressed="false" aria-controls="velocity-panel">速度曲线</button>
+            <button id="angles" aria-pressed="false" aria-controls="velocity-panel" title="前臂与掌轴的夹角、掌轴与握柄或提梁切线的夹角">握持角度</button>
+          </div>
         </div>
         <div id="strike-cues" hidden></div>
         <div class="tools">
@@ -98,6 +115,7 @@
         <button id="reset">复位</button><button id="turn">转台</button>
         <button id="bones" hidden>骨架</button>
         <button id="trace" hidden title="每秒采样 60 次，白点标出判定时刻，圆环跟随当前帧">轨迹</button>
+        <button id="arm-elbow" hidden title="从右臂后方对照手腕、肘部和袖子轮廓">右肘视角</button>
         <button id="arm-side" hidden>右侧视角</button>
         <button id="arm-only" hidden>只看右臂</button>
         <button id="expand" hidden>放大视图</button>

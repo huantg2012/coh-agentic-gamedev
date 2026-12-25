@@ -31,7 +31,18 @@ export function measureSpeeds(
       if (i === steps) points.push({ ms: end, values });
     }
   }
-  const peaks = prev.map((_, j) => points.reduce((best, p) => p.values[j]! > best.values[j]! ? p : best));
+  return series(points, cuts[cuts.length - 1]!);
+}
+
+export function measureAngles(duration: number, boundaries: number[], read: (ms: number) => number[]) {
+  const times = new Set([0, ...boundaries, duration]);
+  for (let i = 0; i < duration; i += 2) times.add(i);
+  const points = [...times].sort((a, b) => a - b).map(ms => ({ ms, values: read(ms) }));
+  return series(points, duration);
+}
+
+function series(points: SpeedPoint[], duration: number) {
+  const peaks = points[0]!.values.map((_, j) => points.reduce((best, p) => p.values[j]! > best.values[j]! ? p : best));
   function at(ms: number) {
     let lo = 0, hi = points.length;
     while (lo + 1 < hi) {
@@ -44,5 +55,5 @@ export function measureSpeeds(
     const f = (ms - a.ms) / (b.ms - a.ms);
     return a.values.map((v, j) => v + (b.values[j]! - v) * f);
   }
-  return { points, peaks, at, duration: cuts[cuts.length - 1]! };
+  return { points, peaks, at, duration };
 }

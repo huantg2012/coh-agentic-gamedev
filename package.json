@@ -6,6 +6,7 @@
   "scripts": {
     "generate:arsenal": "node tools/csv-codegen/arsenal.mjs",
     "check:arsenal:browser": "node tools/arsenal/browser.mjs",
+    "check:arsenal:grips": "node --import tsx tools/arsenal/check-grips.mjs",
     "check:arsenal": "node tools/csv-codegen/arsenal.mjs --check && node --import tsx tools/arsenal/check.ts && node tools/outfit/folio.mjs --check && node --import tsx tools/arsenal/workshop.mjs",
     "check:arsenal:dist": "node --import tsx tools/arsenal/workshop.mjs --dist",
     "check:arsenal:release": "node tools/arsenal/browser.mjs cold study release evidence",

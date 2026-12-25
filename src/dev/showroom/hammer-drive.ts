@@ -99,3 +99,35 @@ function release(ms: number, pose: Float64Array) {
 }
 
 export const releasedHammer = { ...drivenHammer, release };
+
+// V6 keeps the V4 face centre and normal. Roll the hammer about that
+// normal while the shaft settles diagonally into the hand. Lower the
+// elbow's IK pole over the downswing, before the wrist releases.
+// ms, face roll (deg), extra palm pitch / roll (deg), pole drop (mm).
+const pressed = [16, 17, -26, 94];
+const followThrough = [
+  [242, 0, 0, 0, 0],
+  [290, 1, 1, -3, 18],
+  [325, 3, 4, -8, 46],
+  [352, 5, 9, -15, 63],
+  [377, 10, 14, -22, 86],
+  [contact, ...pressed],
+  [406, 20, 17, -26, 95],
+  [441, 14, 11, -20, 64],
+  [491, 3, 3, -5, 23],
+  [560, 0, 0, 0, 0],
+];
+const unseat = [
+  [contact, ...pressed],
+  [contact + hold, ...pressed],
+  [465, 15, 15, -23, 88],
+  [503, 9, 8, -10, 44],
+  [560, 1, 1, -1, 7],
+  [607, 0, 0, 0, 0],
+];
+
+export function hammerRoll(ms: number, hit: boolean, out: Float64Array) {
+  return curve(hit && ms >= contact ? unseat : followThrough, ms, out);
+}
+
+export const rolledHammer = { ...releasedHammer, roll: hammerRoll };

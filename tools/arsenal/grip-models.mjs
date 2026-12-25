@@ -1,0 +1,45 @@
+// Headless workshop tests use the shipped skeleton, weights and geometry.
+// Skip only the texture decoder, which needs a browser.
+import { readFile } from 'node:fs/promises';
+import { MeshBasicMaterial } from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { Hands } from '../../src/systems/crystal/equipment.ts';
+import { alignWeapon } from '../../src/systems/arsenal/choreography.ts';
+import { rigidCopy } from '../../src/systems/outfit/assets.ts';
+import { hammerTake, hammerDrafts } from '../../src/dev/showroom/hammer-take.ts';
+import { createPresentationFrame } from '../../src/dev/spatial-study/stage/bridge.ts';
+
+globalThis.self ??= globalThis;
+const loader = new GLTFLoader().register(parser => {
+  parser.loadMaterial = async () => new MeshBasicMaterial();
+  return { name: 'geometry-only' };
+});
+
+async function model(name) {
+  const bytes = await readFile(new URL('../../public/' + name + '.glb', import.meta.url));
+  const gltf = await loader.parseAsync(Uint8Array.from(bytes).buffer, '');
+  return { root: gltf.scene, clips: gltf.animations };
+}
+
+export async function gripModels() {
+  const assets = new Map();
+  for (const file of ['crystal/arms', 'crystal/lantern', 'outfit/crowbar_plain']) {
+    assets.set(file + '.glb', await model(file));
+  }
+  const hands = new Hands(assets);
+  const bar = hands.scene.getObjectByName('bar'), lantern = hands.scene.getObjectByName('lantern');
+  const hammer = hammerTake(hands, bar, lantern);
+  const frame = createPresentationFrame();
+  frame.player.facing = -Math.PI / 2;
+  async function mount(id) {
+    frame.player.weaponDefinitionId = id;
+    const shaft = alignWeapon(rigidCopy((await model('outfit/' + id)).root), id);
+    shaft.name = id;
+    bar.children[0].clear().add(shaft);
+    hammer.restore();
+    hands.sample(frame, 0, 0);
+    if (id === 'claw_hammer') hammer.sample(hammerDrafts[4], 0, true, false);
+    return shaft;
+  }
+  return { hands, bar, lantern, hammer, frame, mount };
+}

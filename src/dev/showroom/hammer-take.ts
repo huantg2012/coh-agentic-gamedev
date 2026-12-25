@@ -3,7 +3,7 @@ import { handScale } from '@/systems/crystal/gear-hand';
 import type { Hands } from '@/systems/crystal/equipment';
 import { curve } from '@/systems/motion/phrasing';
 import { heavyHammer } from './hammer-heavy';
-import { drivenHammer, releasedHammer } from './hammer-drive';
+import { drivenHammer, releasedHammer, rolledHammer } from './hammer-drive';
 
 // An isolated first-person performance. Times are in ms. The angular channels
 // describe the upper arm and forearm in camera space (elevation / inward yaw),
@@ -85,6 +85,10 @@ export const hammerDrafts = {
   2: heavyHammer,
   3: drivenHammer,
   4: releasedHammer,
+  // V5 shares the entire V4 weapon take. The two hands are solved after
+  // the prop and lamp are placed, in the workshop's grip controller.
+  5: releasedHammer,
+  6: rolledHammer,
 };
 type HammerClip = (typeof hammerDrafts)[keyof typeof hammerDrafts];
 export type HammerVersion = 0 | keyof typeof hammerDrafts;
@@ -101,7 +105,7 @@ export function hammerTake(hands: Hands, bar: T.Object3D, lamp: T.Object3D) {
   const lowerLength = handScale * arm.rig.userData.elbow_mm / 1000;
   const palm = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), -Math.PI / 2);
   const angles = new T.Euler(0, 0, 0, 'YZX');
-  const pose = new Float64Array(11), left = new Float64Array(6);
+  const pose = new Float64Array(11), left = new Float64Array(6), roll = new Float64Array(5);
   const rad = Math.PI / 180;
   const shoulderRadius = .823;
   // The released mesh has its grip at (-.08, 0, 0) and its striking face
@@ -147,6 +151,14 @@ export function hammerTake(hands: Hands, bar: T.Object3D, lamp: T.Object3D) {
     arm.solve(elbow.x, elbow.y, 0);
     arm.anchor.position.add(axis.set(dx!, dy!, dz!));
     bar.position.copy(arm.anchor.position);
+    if ('roll' in clip) {
+      const angle = clip.roll(ms, hit, roll)[1]!;
+      // Pivot at the striking face, not the grip. The palm and elbow are
+      // solved against this new handle transform in the grip controller.
+      axis.copy(face).applyQuaternion(bar.quaternion).add(bar.position);
+      bar.rotateZ(angle * rad);
+      bar.position.copy(face).applyQuaternion(bar.quaternion).negate().add(axis);
+    }
 
     axis.set(left[1]!, left[2]!, left[3]!);
     hands.leftArm.anchor.position.add(axis);

@@ -3,14 +3,15 @@ import { createPresentationFrame } from '@/dev/spatial-study/stage/bridge';
 import { catalog } from '@/systems/arsenal/catalog';
 import { describe, trial } from '@/systems/arsenal/describe';
 import { poseAt } from '@/systems/arsenal/choreography';
-import { motions } from '@/systems/arsenal/motion';
+import { deployment, motions } from '@/systems/arsenal/motion';
 import { Hands } from '@/systems/crystal/equipment';
 import { handScale } from '@/systems/crystal/gear-hand';
 import type { ModelBank } from '@/systems/crystal/models';
 import type { Exhibit } from './catalog';
 import { hammerDrafts, hammerTake, type HammerVersion } from './hammer-take';
 import { strikePad } from './strike-pad';
-import { measureSpeeds, type SpeedSeries } from './speed-series';
+import { measureAngles, measureSpeeds, type SpeedSeries } from './speed-series';
+import { gripController, type Hand } from './grip/controller';
 
 export const studyFps = 60;
 export type WeaponStudy = Awaited<ReturnType<typeof weaponStudy>>;
@@ -45,11 +46,14 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
   frame.player.facing = -Math.PI / 2;
   const bar = hands.scene.getObjectByName('bar')!;
   const lantern = hands.scene.getObjectByName('lantern')!;
+  lantern.traverse(o => {
+    if (o instanceof T.Mesh && o.name !== 'Glass' && o.name !== 'Wick') o.castShadow = o.receiveShadow = true;
+  });
   const guide = new T.Group();
-  let showPad = true, usePad = false;
+  let showPad = true, usePad = false, rightOnly = false, focus: Hand | undefined;
   function updatePad() {
     if (!pad) return;
-    if (showPad && usePad && lantern.visible) {
+    if (showPad && usePad && !rightOnly && !focus) {
       if (!pad.root.parent) guide.add(pad.root);
     } else pad.root.removeFromParent();
   }
@@ -57,9 +61,18 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
     showPad = on;
     updatePad();
   }
-  const isolate = (on: boolean) => {
-    hands.leftArm.anchor.visible = lantern.visible = !on;
+  function visibility() {
+    hands.leftArm.anchor.visible = lantern.visible = focus ? focus === 'L' : !rightOnly;
+    hands.rightArm.anchor.visible = bar.visible = focus !== 'L';
     updatePad();
+  }
+  const isolate = (on: boolean) => {
+    rightOnly = on;
+    visibility();
+  };
+  const closeUp = (hand?: Hand) => {
+    focus = hand;
+    visibility();
   };
   // Each arm is rooted at the palm. Its final bone starts at the elbow,
   // so include the tip of that bone when looking at the arm from the side.
@@ -71,27 +84,31 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
   });
   const shoulder = shoulders[1]!;
   const elbow = shoulder.parent!;
-  const wrist = hands.rightArm.palm;
   const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
-  function elbowAngle() {
-    elbow.getWorldPosition(a);
-    return T.MathUtils.radToDeg(wrist.getWorldPosition(b).sub(a).angleTo(shoulder.getWorldPosition(c).sub(a)));
+  function elbowPose(side: Hand) {
+    const hand = grip[side];
+    hand.readArm();
+    return {
+      angle: T.MathUtils.radToDeg(b.subVectors(hand.w, hand.e).angleTo(c.subVectors(hand.s, hand.e))),
+      aboveShoulder: (hand.e.y - hand.s.y) * 100 / handScale,
+    };
   }
 
   const hammer = motion.track === 'drop';
   const draft = id === 'claw_hammer' ? hammerTake(hands, bar, lantern) : undefined;
+  const grip = gripController(hands, id, shoulders, bar, lantern);
   // Use the calibrated striking point in grip space. For moving links and
   // projectiles only the grip belongs to the rigid transform of the bar.
   const point = hammer ? new T.Vector3(motion.edge_x / 1000, motion.edge_y / 1000, 0) : new T.Vector3();
   let preview = false;
   const position = () => (preview && draft ? draft.face : point).clone().applyQuaternion(bar.quaternion).add(bar.position);
   function take(name: string, hits: boolean[], rate: number, version: HammerVersion) {
-    const prototype = version ? hammerDrafts[version] : undefined;
+    const prototype = draft && version ? hammerDrafts[version] : undefined;
     const timing = prototype ?? plan;
     const attack = { ...plan, interval: timing.interval / rate, contact: timing.contact / rate };
     const { interval, contact } = attack;
     const seconds = interval * hits.length / 1000;
-    const overhead = version >= 2;
+    const overhead = !!draft && version >= 2;
     const withPad = overhead && hits.length === 1 && hits[0] === true;
     const strikes = hits.map((hit, i) => ({
       hit,
@@ -105,12 +122,17 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
       // The study has its own lamp motion. Keep breathing out of its loop seam.
       frame.elapsedMs = prototype ? 0 : ms;
       const elapsed = ms - i * interval;
+      grip.restore();
       frame.player.attack = poseAt(attack, prototype ? 0 : elapsed, hits[i], i + 1);
       hands.sample(frame, 0, 0);
+      if (focus === 'L') bar.visible = false;
       if (prototype) {
         draft!.sample(prototype, elapsed * rate, hits[i]!, hits.length === 2);
         if (withPad && pad) pad.sample(elapsed * rate - prototype.contact - prototype.hold);
       }
+      const hold = strikes[i]!.hold;
+      const phase = elapsed < contact ? elapsed / contact : 1 + Math.max(0, elapsed - contact - hold) / (interval - contact - hold);
+      grip.sample(version >= 5, elapsed * rate, hits[i]!, phase, deployment(frame.player.attack), i === 1, version === 6);
       if (usePad !== withPad) {
         usePad = withPad;
         updatePad();
@@ -121,7 +143,7 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
     const crests = overhead && strikes.length === 1 ? [
       { label: '肩最高约', node: shoulder, height: -Infinity, ms: 0 },
       { label: '肘最高约', node: elbow, height: -Infinity, ms: 0 },
-      { label: '拳最高约', node: bar, height: -Infinity, ms: 0 },
+      { label: '拳最高约', node: hands.rightArm.anchor, height: -Infinity, ms: 0 },
     ] : [];
     let path: { p: T.Vector3; contact: boolean; dot: boolean; t: number }[] | undefined;
     function trace(time: number) {
@@ -178,14 +200,27 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
       try {
         speeds = measureSpeeds([0, ...cuts, seconds * 1000], rate, handScale, ms => {
           sample(ms / 1000);
-          return [shoulder.getWorldPosition(a), elbow.getWorldPosition(b), bar.getWorldPosition(c), draft.facePosition()];
+          return [shoulder.getWorldPosition(a), elbow.getWorldPosition(b), hands.rightArm.anchor.getWorldPosition(c), draft.facePosition()];
         });
         return speeds;
       } finally {
         sample(time);
       }
     }
-    return { name, seconds, sample, strikes, trace, landmarks, velocity, version, withPad };
+    let angles: SpeedSeries | undefined;
+    function anglesAt(time: number) {
+      if (angles) return angles;
+      try {
+        angles = measureAngles(seconds * 1000, strikes.flatMap(s => [s.at, s.at + s.hold]), ms => {
+          sample(ms / 1000);
+          return [...grip.R.angles(), ...grip.L.angles()];
+        });
+        return angles;
+      } finally {
+        sample(time);
+      }
+    }
+    return { name, seconds, sample, strikes, trace, landmarks, velocity, anglesAt, version, withPad };
   }
   function set(prototype: HammerVersion) {
     return [
@@ -196,7 +231,8 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
     ] as const;
   }
   const game = set(0);
-  const versions = draft ? [game, set(1), set(2), set(3), set(4)] as const : undefined;
+  const dynamic = set(5);
+  const versions = draft ? [game, set(1), set(2), set(3), set(4), dynamic, set(6)] as const : undefined;
   if (versions) hands.scene.add(guide);
   let takes = game;
   const entry: Exhibit = {
@@ -208,8 +244,8 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
     takes: game.slice(1),
   };
   function selectDraft(version: HammerVersion) {
-    takes = versions?.[version] ?? game;
-    preview = takes !== game;
+    takes = versions?.[version] ?? (version === 5 ? dynamic : game);
+    preview = !!draft && takes !== game;
     entry.previewSeconds = takes[0].seconds;
     entry.tick = takes[0].sample;
     entry.takes = takes.slice(1);
@@ -221,7 +257,8 @@ export async function weaponStudy(base: Exhibit, assets: ModelBank) {
     if (!preview) draft?.restore();
   }
   return {
-    entry, dispose, shoulders, elbowAngle, position, isolate, selectDraft, togglePad,
+    entry, dispose, shoulders, elbowPose, position, isolate, closeUp, selectDraft, togglePad, grip,
+    get preview() { return preview; },
     hasDraft: !!versions, get takes() { return takes; },
     traceName: hammer ? '锤头轨迹' : '握点轨迹',
   };

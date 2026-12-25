@@ -1,0 +1,161 @@
+import * as T from 'three';
+import type { Hands } from '@/systems/crystal/equipment';
+import type { ViewArm } from '@/systems/crystal/gear-hand';
+import { motions } from '@/systems/arsenal/motion';
+import { arc } from '@/systems/motion/phrasing';
+import { gripBones } from './pose';
+import { gripPhrases } from './phrases';
+import { handleSurface, handSurface, mm } from './contact';
+
+export type Hand = 'R' | 'L';
+const back = new T.Vector3(0, 0, -1);
+
+// Work relative to the animated shoulder, not the close camera. Rotate
+// the IK problem so the shoulder–wrist line is along Z. This avoids a
+// singular pole projection when that line is parallel to the screen.
+function gripArm(arm: ViewArm, side: Hand, shoulder: T.Object3D, frame: T.Object3D, object: T.Object3D, id: string) {
+  const reference = new T.Vector3(side === 'R' ? .823 : -.823, -.758, .074);
+  const reach = (arm.rig.userData.upper_mm + arm.rig.userData.elbow_mm) * mm;
+  const elbow = shoulder.parent!;
+  const rig = gripBones(arm, side);
+  const s = new T.Vector3(), e = new T.Vector3(), w = new T.Vector3();
+  const axis = new T.Vector3(), pole = new T.Vector3(), align = new T.Quaternion();
+  const saved = new T.Vector3(), orientation = new T.Quaternion();
+  const fore = new T.Vector3(), palm = new T.Vector3(), shaft = new T.Vector3();
+  const direction = new T.Vector3(id === 'pick_hammer' ? .24 : 0, 1, 0).normalize();
+  function readArm() {
+    shoulder.getWorldPosition(s);
+    elbow.getWorldPosition(e);
+    arm.palm.getWorldPosition(w);
+    fore.subVectors(w, e).normalize();
+    palm.set(0, 1, 0).transformDirection(arm.palm.matrixWorld);
+    shaft.copy(direction).applyQuaternion(frame.quaternion);
+  }
+  function solve(values: Float64Array, allowReach = false) {
+    const anchor = arm.anchor;
+    rig.apply(frame, values);
+    saved.copy(anchor.position);
+    orientation.copy(anchor.quaternion);
+    axis.copy(arm.rig.position).applyQuaternion(orientation).add(saved).sub(s);
+    if (allowReach) {
+      // Ease the shoulder forward over the last few cm instead of snapping
+      // to a straight elbow at the two-bone solver's reach limit.
+      const reserve = 24 * mm;
+      const d = axis.length() - reach + reserve;
+      if (d > 0) {
+        const travel = d < reserve ? .5 * d * d / reserve : d - .5 * reserve;
+        axis.normalize();
+        s.addScaledVector(axis, travel);
+        e.addScaledVector(axis, travel);
+      }
+    }
+    align.setFromUnitVectors(axis.normalize(), back);
+    pole.subVectors(e, s).applyQuaternion(align).add(reference);
+    anchor.position.sub(s).applyQuaternion(align).add(reference);
+    anchor.quaternion.premultiply(align);
+    arm.solve(pole.x, pole.y, 0);
+    anchor.quaternion.copy(orientation);
+    anchor.position.copy(saved);
+  }
+  function angles() {
+    readArm();
+    return [T.MathUtils.radToDeg(fore.angleTo(palm)), T.MathUtils.radToDeg(palm.angleTo(shaft))];
+  }
+  let skin: ReturnType<typeof handSurface> | undefined;
+  const surfaces = new Map<boolean, ReturnType<typeof handleSurface>>();
+  function contacts(preview: boolean) {
+    skin ??= handSurface(arm);
+    const key = id === 'claw_hammer' && preview;
+    if (!surfaces.has(key)) surfaces.set(key, handleSurface(object, frame, id));
+    return skin.read(frame, surfaces.get(key)!, true);
+  }
+  return {
+    frame, arm, angles, contacts, readArm, solve, restore: rig.restore,
+    s, e, w, fore, palm, shaft,
+  };
+}
+
+export function gripController(hands: Hands, id: string, shoulders: T.Object3D[], bar: T.Object3D, lantern: T.Object3D) {
+  const motion = motions[id]!, track = motion.track;
+  const tangent = new T.Object3D();
+  const bailAngle = lantern.getObjectByName('Lantern')!.userData.hold_angle - Math.PI / 2;
+  const R = gripArm(hands.rightArm, 'R', shoulders[1]!, bar, bar.children[0]!, id);
+  const L = gripArm(hands.leftArm, 'L', shoulders[0]!, tangent, lantern.getObjectByName('Grip')!, 'lantern');
+  const phrase = gripPhrases(id, track);
+  const target = new T.Vector3(), shoulder = new T.Vector3(), elbow = new T.Vector3();
+  const desired = new T.Vector3(), goal = new T.Vector3(), swing = new T.Quaternion();
+  const guide = new T.Vector3();
+
+  // Several field poses aim the shaft almost along the forearm while the
+  // palm points down. Fingers alone cannot resolve that bend. Keep the
+  // strike marker fixed, swivel the prop about it and solve back to the
+  // shoulder. For a launcher, keep the original point on the sight line.
+  function support(reverse: boolean, phase: number) {
+    const launcher = track === 'cast' || track === 'rail';
+    if (launcher) {
+      const distance = target.set(0, 0, -6.76).distanceTo(bar.position);
+      target.copy(R.shaft).multiplyScalar(distance);
+    } else {
+      const sign = track === 'chain' && reverse ? -1 : 1;
+      target.set(sign * motion.edge_x / 1000, motion.edge_y / 1000, 0).applyQuaternion(bar.quaternion);
+    }
+    shoulder.copy(R.s);
+    elbow.copy(R.e);
+    const upper = R.e.distanceTo(R.s), lower = R.e.distanceTo(R.w);
+    // Transport the authored bend direction, not a point millimetres from
+    // the arm axis. Such a pole can cross the new wrist line in one frame.
+    const axis = goal.subVectors(R.w, shoulder).normalize();
+    guide.subVectors(R.e, shoulder).projectOnPlane(axis).normalize();
+    const polearm = track === 'thrust' && motion.edge_y > 1500;
+    if (launcher || polearm) {
+      // Bring the elbow outside the line of sight as the grip turns over.
+      // Rotate the complete prop and hand about the aiming ray together.
+      const extended = arc(phase, .42, .96, 1.17, 1.79);
+      const turn = (launcher ? 1.87 : 1.68) * extended;
+      swing.setFromAxisAngle(goal.copy(target).normalize(), turn);
+      bar.quaternion.premultiply(swing);
+      goal.set(.58, -.11, -.91).setLength(upper).add(shoulder);
+      elbow.lerp(goal, extended);
+      guide.lerp(desired.set(1, -.36, 0).normalize(), extended);
+    }
+    target.add(bar.position);
+    R.e.copy(guide).add(shoulder);
+    R.solve(phrase.right, true);
+    for (let i = 0; i < 3; i++) {
+      R.readArm();
+      const weight = T.MathUtils.smootherstep(R.fore.angleTo(R.palm), .33, 1.03);
+      desired.copy(R.palm).lerp(R.fore, 1 - .65 * weight).setLength(-lower).add(R.w);
+      // Match the current elbow while retaining the authored stroke.
+      goal.subVectors(desired, shoulder).setLength(upper).add(shoulder)
+        .lerp(elbow, .6).lerp(R.e, launcher || polearm ? .38 : .65);
+      R.e.copy(guide).add(shoulder);
+      R.s.copy(shoulder);
+      swing.setFromUnitVectors(desired.sub(target).normalize(), goal.sub(target).normalize());
+      bar.position.sub(target).applyQuaternion(swing).add(target);
+      bar.quaternion.premultiply(swing);
+      R.solve(phrase.right, true);
+    }
+  }
+  function restore() {
+    R.restore();
+    L.restore();
+  }
+  function sample(dynamic: boolean, ms: number, hit: boolean, phase: number, release: number, reverse: boolean, v6 = false) {
+    tangent.position.copy(lantern.position);
+    tangent.quaternion.copy(lantern.quaternion);
+    tangent.rotateZ(bailAngle);
+    if (!dynamic) return;
+    R.readArm();
+    L.readArm();
+    if (id === 'claw_hammer') {
+      const poleDrop = phrase.hammer(ms, hit, v6);
+      R.e.y -= poleDrop * mm;
+      R.solve(phrase.right);
+    } else {
+      phrase.action(phase, T.MathUtils.radToDeg(Math.asin(T.MathUtils.clamp(R.fore.dot(R.shaft), -1, 1))), release);
+      support(reverse, phase);
+    }
+    L.solve(phrase.left);
+  }
+  return { R, L, restore, sample };
+}
