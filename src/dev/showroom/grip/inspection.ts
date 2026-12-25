@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Studio } from '../studio';
-import type { WeaponStudy } from '../weapon-study';
+import type { WeaponStudy } from '../../weapon-motion/weapon-study';
 import { zones, mm } from './contact';
 import type { Hand } from './controller';
 

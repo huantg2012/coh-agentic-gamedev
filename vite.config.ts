@@ -24,6 +24,7 @@ export default defineConfig({
         main: path.resolve(__dirname, 'index.html'),
         equipment: path.resolve(__dirname, 'equipment.html'),
         showroom: path.resolve(__dirname, 'model-showroom.html'),
+        weaponMotion: path.resolve(__dirname, 'weapon-motion.html'),
         gym: path.resolve(__dirname, 'gym.html'),
         inspector: path.resolve(__dirname, 'enemy-inspector.html'),
         combatLab: path.resolve(__dirname, 'combat-lab.html'),

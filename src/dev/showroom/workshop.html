@@ -32,27 +32,13 @@
     <div class="bar">
       <h1 id="heading">正在载入…</h1>
       <div class="tabs">
-        <button id="attack" hidden>第一人称</button>
+        <a id="attack" hidden>武器动作工坊 ↗</a>
         <button id="archive">归档产出</button><button id="live">当前模型</button>
       </div>
     </div>
     <div id="stage">
       <div id="picture" hidden><img id="art" draggable="false" alt="" /></div>
       <canvas id="joints" aria-hidden="true" hidden></canvas>
-      <div id="eye-frame" hidden aria-hidden="true"></div>
-      <div id="strike-info" hidden>
-        <b id="strike-phase"></b><span id="elbow-angle"></span><span id="elbow-height" hidden></span>
-      </div>
-      <div id="hand-tools" class="tabs" hidden aria-label="握持检查">
-        <button id="focus-right" aria-pressed="false" title="相机跟随握柄，可旋转、缩放，再次点击退出">右手特写</button>
-        <button id="focus-left" aria-pressed="false" title="相机跟随提梁，可旋转、缩放，再次点击退出">左手特写</button>
-        <button id="flip-hand" hidden>看掌心</button>
-        <button id="contacts" aria-pressed="false" title="查看手套与握柄的间距估算，左手特写下检查提梁">接触检查</button>
-      </div>
-      <div id="grip-readout" hidden>
-        <div id="grip-stats"></div>
-        <div id="grip-distances" title="按手套表面与柄身截面估算最小间距。负数表示嵌入，正数表示分离。拇指压住其他手指时显示指间顶点距离。"></div>
-      </div>
       <span id="source-label" hidden></span>
       <div id="notice" role="status"></div>
       <div id="status" role="status" hidden></div>
@@ -64,47 +50,8 @@
     </div>
     <div id="model-tools" hidden>
       <div id="motion" hidden>
-        <div id="hammer-versions" hidden>
-          <div class="tabs" id="hammer-strokes" aria-label="羊角锤单击">
-            <button id="hammer-forehand" title="第一击单独预览。右肩后撤蓄力，平锤面从右上斜过目标，随挥至左下">第一击 · 正手斜砸</button>
-            <button id="hammer-backhand" title="第二击单独预览。从左下收势反向转肩，分叉羊角从左下向右上回击">第二击 · 反手回击</button>
-            <button id="hammer-sink" title="第三击单独预览。过顶重砸沿用 V6 原片，可和三连击的接触帧对照">第三击　V6 · 斜握沉肘</button>
-          </div>
-          <div class="tabs" id="hammer-combos" aria-label="羊角锤连击">
-            <button id="hammer-pair" title="正手斜砸接反手回击。可逐击切换命中和挥空">前两击</button>
-            <button id="hammer-triple" title="正手斜砸、反手回击、过顶重砸。第三击后可收招或直接接回第一击">三连击</button>
-          </div>
-          <div class="tabs" id="hammer-history" aria-label="动作版本">
-            <button id="hammer-grip" title="仅在工坊预览。分别驱动手掌和每根手指，再按腕部位置重算手臂">V5 · 动态握持</button>
-            <button id="hammer-release" title="连贯挥砸。前臂仍在展开时，手腕逐渐加速，锤面持续加速至命中">V4<span> · 连贯挥砸</span></button>
-            <button id="hammer-drive" title="转肩挥砸。转肩带动上臂，肘先下行，手和锤头随后落下">V3<span> · 转肩挥砸</span></button>
-            <button id="hammer-heavy" title="过顶重砸。仅在工坊预览，未接入游戏">V2<span> · 过顶重砸</span></button>
-            <button id="hammer-draft" title="斜砸。第一版工坊试作">V1<span> · 斜砸</span></button>
-            <button id="hammer-game">游戏原版</button>
-          </div>
-          <button hidden id="strike-pad" title="仅供工坊预览，受击动作按时间轴播放">训练假人</button>
-          <span id="strike-align">切换时对齐接触帧</span>
-          <div class="tabs" aria-label="曲线对照">
-            <button id="velocity" aria-pressed="false" aria-controls="velocity-panel">速度曲线</button>
-            <button id="angles" aria-pressed="false" aria-controls="velocity-panel" title="前臂与掌轴的夹角、掌轴与握柄或提梁切线的夹角">握持角度</button>
-          </div>
-        </div>
-        <div id="strike-cues" hidden></div>
         <div class="tools">
           <select id="clip" aria-label="动作片段"></select>
-          <div id="combo-tools" hidden>
-            <div class="tabs" aria-label="逐击切换命中或挥空">
-              <button id="combo-hit-1" title="切换第一击的命中或挥空"></button>
-              <button id="combo-hit-2" title="切换第二击的命中或挥空"></button>
-              <button id="combo-hit-3" title="切换第三击的命中或挥空"></button>
-            </div>
-            <select id="combo-rate" aria-label="攻击速度" title="攻速会改变动作时长和速度读数。播放倍速只影响观看速度">
-              <option value="0.8">攻速 ×0.8</option>
-              <option value="1">攻速 ×1</option>
-              <option value="1.25">攻速 ×1.25</option>
-            </select>
-            <button id="combo-loop" aria-pressed="false" title="开启后，第三击直接接回第一击。关闭后，第三击收招回到待机">连打 3→1</button>
-          </div>
           <button id="previous" title="上一帧（按 30 帧/秒采样）">上帧</button>
           <button id="play">播放</button>
           <button id="next" title="下一帧（按 30 帧/秒采样）">下帧</button>
@@ -117,16 +64,9 @@
           <button id="repeat" aria-pressed="true" title="重复播放当前片段。关闭后，播放到片段末尾时暂停">循环</button>
           <button id="blend" aria-pressed="true" title="播放中切换动作时，用 0.25 秒混合过渡">过渡</button>
         </div>
-        <div id="velocity-panel" hidden>
-          <div id="velocity-keys">
-            <div title="按原速测量右肩、右肘、拳心握点和平锤面中心的三维线速度。点击各列跳到该点的速度峰值。">线速度<small>m/s</small></div>
-          </div>
-          <svg id="velocity-plot" role="img" aria-label="右肩、右肘、握点与平锤面中心的三维线速度，横轴为毫秒，纵轴为米每秒。拖动曲线可逐帧查看。"></svg>
-        </div>
         <div id="scrub">
           <div id="rail">
             <input type="range" id="timeline" aria-label="动作时间" min="0" step="any" value="0" />
-            <div id="strike-marks" aria-hidden="true" hidden></div>
           </div>
           <output id="timecode" for="timeline"></output>
         </div>
@@ -135,11 +75,6 @@
         <select id="view-mode" aria-label="显示模式"></select>
         <button id="reset">复位</button><button id="turn">转台</button>
         <button id="bones" hidden>骨架</button>
-        <button id="trace" hidden title="每秒采样 60 次，白点标出判定时刻，圆环跟随当前帧">轨迹</button>
-        <button id="arm-elbow" hidden title="从右臂后方对照手腕、肘部和袖子轮廓">右肘视角</button>
-        <button id="arm-side" hidden>右侧视角</button>
-        <button id="arm-only" hidden>只看右臂</button>
-        <button id="expand" hidden>放大视图</button>
         <a id="file3d" download hidden>下载 ↓</a>
       </div>
     </div>

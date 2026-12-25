@@ -4,7 +4,7 @@
 
 ## 打开《最后的守灯人》
 
-在 `coh` 分支的仓库根目录运行 `npm start`，从启动页进入正式游戏、模型陈列室、建模工坊或装备系统。开发命令和项目资料随游戏分支提供。
+在 `coh` 分支的仓库根目录运行 `npm start`，从启动页进入正式游戏、模型陈列室、建模工坊、武器动作工坊或装备系统。开发命令和项目资料随游戏分支提供。
 
 - 了解当前工作可查 `docs/progress/current-iteration.md` 和 `docs/progress/roadmap.md`。
 - 查找已有功能可从 `docs/game-state/INDEX.md` 进入相应实现、系统规格或实机记录。

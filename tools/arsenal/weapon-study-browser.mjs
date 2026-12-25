@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 
 export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, size }) {
-  const route = 'model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation';
+  const route = 'weapon-motion.html?weapon=claw_hammer';
+  const old = 'model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack';
   const time = async () => Number(await loc('#timeline').inputValue());
   const at = async (t) => assert.ok(Math.abs((await time()) - t) < 1e-5, '期望时间 ' + t);
   const cue = (label) => page.locator('#strike-cues').getByRole('button', { name: label }).click();
@@ -12,7 +13,9 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
     await new Promise(requestAnimationFrame);
     return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v !== 0);
   });
-  await goto(route);
+  await goto('launcher.html');
+  assert.equal(await loc('.tool.motion strong').innerText(), '武器动作工坊');
+  await goto(route + '&draft=0&bones=1&speed=0.25');
   await wait('#strike-info', 65000);
   await page.waitForFunction(() => document.querySelector('#timeline').valueAsNumber > 0);
   assert.equal(await loc('#bones').textContent(), '骨架 · 38');
@@ -89,7 +92,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   assert.ok(await loc('#joints').isVisible());
   await click('#trace');
   assert.ok(await loc('#joints').isHidden());
-  await click('#archive');
+  await page.goto(await loc('#archive').evaluate(a => a.href));
   await wait('#file3d');
   await wait('#clip');
   assert.deepEqual(await page.locator('#clip option').allTextContents(), ['命中', '挥空', '连续出手', '攻速提高']);
@@ -97,17 +100,21 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await click('#live');
   await wait('#turn:enabled');
   assert.ok(await loc('#motion').isHidden());
-  await click('#attack');
-  await wait('#strike-info');
+  assert.match(await loc('#attack').getAttribute('href'), /weapon-motion.html\?weapon=claw_hammer/);
   await click('[data-stage=review]');
   await click('#assets button:last-child');
   await wait('#picture');
   await click('#attack');
-  await wait('#strike-info');
+  await wait('#hammer-triple[aria-pressed=true]');
+  assert.equal(await page.locator('#weapons [data-weapon]').count(), 30);
+  assert.equal(await page.locator('#motion-versions button').count(), 11);
+  assert.deepEqual(await page.locator('#events small:last-child').allTextContents(),
+    ['末速 12.77 m/s', '末速 10.88 m/s', '末速 15.33 m/s']);
+  await click('#hammer-game');
   await size(1100, 740);
   await cue('命中');
   await shot('hammer-narrow');
-  await size(649, 988);
+  await size(1280, 900);
   await shot('hammer-panel');
   assert.ok((await loc('#stage').boundingBox()).width >= 640);
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
@@ -115,14 +122,15 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await at(10 / 60);
   await loc('#timeline').press('Space');
   assert.equal(await loc('#play').textContent(), '暂停');
-  await goto(route + '&view=attack&clip=1&at=0.202&bones=0&trace=1');
+  await goto(old + '&clip=1&at=0.202&bones=0&trace=1');
   await wait('#strike-info', 65000);
   await at(0.202);
   assert.equal(await loc('#clip').inputValue(), '1');
   assert.equal(await loc('#play').textContent(), '播放');
   assert.equal(await loc('#bones').getAttribute('aria-pressed'), 'false');
   assert.equal(await loc('#trace').getAttribute('aria-pressed'), 'true');
-  await goto(route + '&view=attack&draft=1&bones=0&at=0.267');
+  assert.equal(new URL(page.url()).pathname, '/weapon-motion.html');
+  await goto(old + '&draft=1&bones=0&at=0.267');
   await wait('#hammer-draft', 65000);
   await at(0.267);
   assert.equal(await loc('#speed').inputValue(), '1');
@@ -159,7 +167,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   assert.equal(await loc('#elbow-angle').textContent(), heavy);
   await click('#hammer-draft');
   await at(0.2136);
-  await goto(route + '&view=attack&draft=2&bones=0');
+  await goto(route + '&draft=2&bones=0');
   await wait('#strike-pad', 65000);
   assert.equal(await loc('#hammer-heavy').getAttribute('aria-pressed'), 'true');
   assert.equal(await loc('#speed').inputValue(), '1');
@@ -180,7 +188,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await cue('命中');
   await at(0.2136);
   assert.equal(await loc('#elbow-angle').textContent(), strike);
-  await goto(route + '&view=attack&draft=2&side=1&trace=1&bones=1&at=0.394');
+  await goto(route + '&draft=2&side=1&trace=1&bones=1&at=0.394');
   await wait('#strike-pad', 65000);
   await loc('#eye-frame').waitFor({ state: 'hidden' });
   await at(0.394);
@@ -220,7 +228,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
     await at(seconds);
     assert.equal(await loc('#elbow-angle').textContent(), driven);
   }
-  await goto(route + '&view=attack&draft=3&bones=0&at=0.394');
+  await goto(route + '&draft=3&bones=0&at=0.394');
   await wait('#hammer-drive', 65000);
   assert.equal(await loc('#hammer-drive').getAttribute('aria-pressed'), 'true');
   assert.equal(await loc('#elbow-angle').textContent(), driven);
@@ -230,8 +238,8 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await click('#bones');
   await cue('肘最高');
   await at(elbow);
-  await size(865, 988);
-  await goto(route + '&view=attack&draft=3&side=1&bones=1&rightOnly=1&at=0.300');
+  await size(1280, 988);
+  await goto(route + '&draft=3&side=1&bones=1&rightOnly=1&at=0.300');
   await wait('#hammer-drive', 65000);
   await at(0.300);
   await cue('锤头最高');
@@ -306,10 +314,8 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await keys.nth(2).click();
   await size(1100, 740);
   await shot('hammer-speed-narrow');
-  await size(390, 844);
-  await shot('hammer-speed-mobile');
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
-  await goto(route + '&view=attack&draft=4&side=1&rightOnly=1&bones=1&at=0.3765');
+  await goto(route + '&draft=4&side=1&rightOnly=1&bones=1&at=0.3765');
   await wait('#velocity-plot polyline', 65000);
   assert.equal(await loc('#hammer-release').getAttribute('aria-pressed'), 'true');
   await at(.3765);
@@ -323,7 +329,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await at(.3765);
   assert.deepEqual(await readSpeeds(), revised);
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
-  await size(865, 988);
+  await size(1280, 988);
   await shot('hammer-release-side');
   // Sample the same timeline used for scrubbing. A later peak alone
   // cannot rule out a second burst between the grip peak and contact.
@@ -353,7 +359,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await keys.nth(3).click();
   await at(.3935 / 1.25);
 
-  await goto(route + '&view=attack&draft=5&hand=R&contacts=1&bones=0&at=0.394&focus=1');
+  await goto(route + '&draft=5&hand=R&contacts=1&bones=0&at=0.394&focus=1');
   await wait('#hammer-grip[aria-pressed=true]', 65000);
   await wait('#grip-readout');
   assert.equal(await loc('#expand').textContent(), '退出放大');
@@ -428,17 +434,17 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   assert.deepEqual(await readSpeeds(), [0, 0, 0, 0]);
   await keys.nth(3).click();
   await at(.3935 / 1.25);
-  await size(390, 844);
+  await size(1280, 844);
   await click('#angles');
   await click('#focus-right');
   await click('#contacts');
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
-  await shot('hammer-grip-mobile');
+  await shot('hammer-grip-detail');
 
   // Compare the silhouette from the right elbow preset with the exact
   // contact time and camera held constant across V5 and V6.
   await size(1440, 1100);
-  await goto(route + '&view=attack&draft=6&elbow=1&bones=1&at=.394&focus=1&angles=0&velocity=0');
+  await goto(route + '&draft=6&elbow=1&bones=1&at=.394&focus=1&angles=0&velocity=0');
   await wait('#hammer-sink[aria-pressed=true]', 65000);
   await wait('#elbow-height');
   await at(.394);
@@ -498,13 +504,13 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await loc('#eye-frame').waitFor({ state: 'hidden' });
   await click('#bones');
   assert.equal(await loc('#elbow-height').innerText(), lowered);
-  await size(560, 900);
+  await size(1280, 900);
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
 
   // The forehand is a stand-alone take. Keep the same clip IDs for links
   // and compare either half of an older pair with the matching single.
   await size(1440, 1050);
-  const forehand = route + '&view=attack&draft=7&focus=1';
+  const forehand = route + '&draft=7&focus=1';
   await goto(forehand);
   await wait('#hammer-forehand[aria-pressed=true]', 65000);
   await wait('#eye-frame');
@@ -578,7 +584,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   assert.equal(new URL(copied).searchParams.get('side'), '1');
   await click('#hammer-sink');
   await at(.394 / 1.25);
-  await size(649, 988);
+  await size(1280, 900);
   await page.goto(copied, { waitUntil: 'domcontentloaded' });
   await wait('#hammer-forehand[aria-pressed=true]', 65000);
   assert.ok(await loc('#eye-frame').isHidden());
@@ -596,7 +602,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   // The backhand uses the fork. Switching versions must change both
   // the trajectory and the fourth readout, including on paused frames.
   await size(1440, 1050);
-  await goto(route + '&view=attack&draft=8&focus=1');
+  await goto(route + '&draft=8&focus=1');
   await wait('#hammer-backhand[aria-pressed=true]', 65000);
   await wait('#eye-frame');
   assert.equal(await loc('#speed').inputValue(), '1');
@@ -675,7 +681,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
 
   // A connected forehand and return share a clock. Strike times can
   // depend on the preceding outcome. Compare the same branch at each rate.
-  await goto(route + '&view=attack&draft=9&hits=11&rate=1&focus=1&at=0');
+  await goto(route + '&draft=9&hits=11&rate=1&focus=1&at=0');
   await wait('#hammer-pair[aria-pressed=true]', 65000);
   await wait('#eye-frame');
   assert.ok(await loc('#clip').isHidden() && await loc('#velocity-panel').isHidden());
@@ -740,7 +746,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await click('#repeat');
   const pairLink = await copyLink();
   assert.equal(new URL(pairLink).searchParams.has('clip'), false);
-  await size(649, 988);
+  await size(1280, 900);
   await page.goto(pairLink, { waitUntil: 'domcontentloaded' });
   await wait('#hammer-pair[aria-pressed=true]', 65000);
   await at(second / 1.25);
@@ -753,7 +759,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
 
   await size(1440, 1100);
-  await goto(route + '&view=attack&draft=10&focus=1&at=0&repeat=0');
+  await goto(route + '&draft=10&focus=1&at=0&repeat=0');
   await wait('#hammer-triple[aria-pressed=true]', 65000);
   await wait('#eye-frame');
   assert.equal(await comboRate.inputValue(), '1');
@@ -853,7 +859,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   const query = new URL(loopLink).searchParams;
   assert.equal(query.get('loop'), '1');
   assert.equal(query.get('repeat'), '0');
-  await size(390, 844);
+  await size(1280, 844);
   await page.goto(loopLink, { waitUntil: 'domcontentloaded' });
   await wait('#hammer-triple[aria-pressed=true]', 65000);
   await wait('#combo-loop[aria-pressed=true]');
@@ -867,37 +873,56 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
     const box = el.getBoundingClientRect();
     return box.width > 0 && box.left >= 0 && box.right <= innerWidth && el.scrollWidth <= el.clientWidth + 1;
   })));
-  await shot('hammer-triple-mobile');
+  await shot('hammer-triple-loop');
 
   // Review the iron hammer's deepest index contact from the player camera.
   await size(1440, 1100);
-  await goto(route.replace('claw_hammer', 'iron_hammer') + '&view=attack&draft=5&clip=1&angles=0&bones=0&at=.128&focus=1');
-  await wait('#hammer-grip[aria-pressed=true]', 65000);
+  await goto(route.replace('claw_hammer', 'iron_hammer') + '&draft=5&clip=1&angles=0&bones=0&at=.128&focus=1');
+  await wait('#motion-grip[aria-pressed=true]', 65000);
   await wait('#eye-frame');
   await at(.128);
   await shot('iron-grip-eye');
-  await size(1050, 844);
-  await goto(route.replace('claw_hammer', 'short_spear') + '&view=attack&draft=5&hand=R&palm=1&angles=1&bones=0&at=.2');
-  await wait('#hammer-grip[aria-pressed=true]', 65000);
+  await size(1200, 844);
+  await goto(route.replace('claw_hammer', 'short_spear') + '&draft=5&hand=R&palm=1&angles=1&bones=0&at=.2');
+  await wait('#motion-grip[aria-pressed=true]', 65000);
   assert.ok(await loc('#hammer-release').isHidden());
   assert.ok(await loc('#hammer-sink').isHidden());
   assert.ok(await loc('#hammer-forehand').isHidden());
   assert.ok(await loc('#hammer-backhand').isHidden());
   assert.ok(await loc('#hammer-pair').isHidden());
   assert.ok(await loc('#hammer-triple').isHidden());
-  assert.ok(await loc('#arm-elbow').isHidden());
-  assert.ok(await loc('#velocity').isHidden());
+  assert.ok(await loc('#arm-elbow').isVisible());
+  assert.ok(await loc('#velocity').isVisible());
   await at(.2);
-  await click('#hammer-game');
+  await click('#motion-game');
   await at(.2);
   assert.equal((await readAngles())[1], 90);
-  await click('#hammer-grip');
+  await click('#motion-grip');
   await at(.2);
   assert.ok((await readAngles())[1] < 80);
-  await click('#archive');
-  await wait('#file3d');
-  assert.ok(await loc('#hand-tools').isHidden());
-  assert.ok(await loc('#grip-readout').isHidden());
+  await click('#velocity');
+  assert.match(await keys.nth(3).textContent(), /矛尖/);
+  assert.equal(await loc('#trace').innerText(), '矛尖轨迹');
+  assert.equal(new URL(await copyLink()).searchParams.get('weapon'), 'short_spear');
+  await size(1440, 900);
+  await loc('#category').selectOption('锤');
+  assert.equal(await page.locator('#weapons [data-weapon]:visible').count(), 5);
+  await loc('#progress-filter').selectOption('ready');
+  assert.equal(await page.locator('#weapons [data-weapon]:visible').count(), 1);
+  await loc('#category').selectOption('');
+  await loc('#progress-filter').selectOption('');
+  for (const [name, point] of [['链锤', '链球'], ['鱼枪', '枪叉'], ['链镰', '钩刃']]) {
+    await loc('#search').fill(name);
+    await click('#weapons [data-weapon]:visible');
+    await wait('#motion-grip[aria-pressed=true]');
+    assert.equal(await loc('#point-name').textContent(), point);
+    await click('#velocity');
+    await cue('命中');
+    assert.match(await keys.nth(3).textContent(), new RegExp(point));
+    assert.ok((await readSpeeds()).every(Number.isFinite));
+    assert.ok(await loc('#hand-tools').isVisible());
+    assert.ok(await loc('#grip-readout').isHidden());
+  }
   assert.equal(await page.evaluate(() => localStorage.length), 0);
-  console.log('工坊羊角锤、铁锤和短矛 · 动态握持、双手特写、角度与速度图、接触检查、逐帧对照、连击、变速、归档和帧链接通过');
+  console.log('武器动作工坊 · 旧链接、武器筛选、版本对照、握持、攻击点曲线、连击、变速和帧链接通过');
 }

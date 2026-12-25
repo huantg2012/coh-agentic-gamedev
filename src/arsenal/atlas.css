@@ -778,13 +778,15 @@ button#toggle {
   gap: 5px 12px;
   flex-wrap: wrap;
 }
-.object-title a {
+.object-title a,
+.views a {
   color: var(--teal);
   font-size: 13px;
   padding: 6px 0;
   white-space: nowrap;
 }
-.object-title a:hover {
+.object-title a:hover,
+.views a:hover {
   color: var(--gold);
 }
 .eyebrow {
@@ -907,6 +909,9 @@ h3:after {
 }
 .views {
   margin: 10px 0 17px;
+}
+.views:has(a) {
+  flex-wrap: wrap;
 }
 .views button {
   flex: 1;

@@ -5,7 +5,6 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { collect, findModel, modelKeywords, resolveModelId, type Exhibit } from './catalog';
 import { Studio, modes, type Mode } from './studio';
 import { motionTools } from './workshop-motion';
-import { weaponStudy, type WeaponStudy } from './weapon-study';
 import { workflow, verdicts, maxBytes, type Revision } from './workflow';
 import template from './workshop.html?raw';
 import './workshop.css';
@@ -277,7 +276,7 @@ export async function workshop() {
   document.body.innerHTML = template;
   const params = new URLSearchParams(location.search);
   const studio = new Studio(get('stage'));
-  const [{ entries, errors, assets: models }, initial] = await Promise.all([collect(), load()]);
+  const [{ entries, errors }, initial] = await Promise.all([collect(), load()]);
   if (!entries.length) throw Error('没有可用的模型');
   const writable = import.meta.env.DEV && ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
   const subject = select('subject'),
@@ -299,8 +298,7 @@ export async function workshop() {
     row: Revision | undefined,
     reference: { row: Revision; index: number } | undefined,
     index = 0,
-    live = false,
-    attack = false;
+    live = false;
   let rendering = false,
     request = 0,
     release: (() => void) | undefined;
@@ -370,9 +368,7 @@ export async function workshop() {
     if (index) q.set('item', String(index));
     // A missing archive temporarily falls back to the actor. Only persist
     // an actual comparison choice, so a first upload can replace the fallback.
-    if (attack) q.set('view', 'attack');
-    else if (live && (row || reference)) q.set('view', 'live');
-    if (attack && rendering && motion.draft) q.set('draft', String(motion.draft));
+    if (live && (row || reference)) q.set('view', 'live');
     history.replaceState(null, '', '?' + q);
     anchor('explore').hidden = !['station', 'grove', 'kilns', 'soundings'].includes(model.id);
     anchor('explore').href =
@@ -573,14 +569,14 @@ export async function workshop() {
       }
     }
     const weapon = model.workshopKind === 'weapon';
-    button('attack').hidden = !weapon || !['animation', 'review'].includes(stage[0]);
-    const firstPerson = weapon && stage[0] === 'animation' && (view === 'attack' || (!id && !item && !view));
-    show(firstPerson ? 'attack' : current ? 'live' : 'archive');
+    const link = anchor('attack');
+    link.hidden = !weapon;
+    if (weapon) link.href = './weapon-motion.html?weapon=' + encodeURIComponent(model.id.slice('outfit/'.length));
+    show(current ? 'live' : 'archive');
   }
 
-  async function show(view: 'live' | 'attack' | 'archive') {
-    live = view !== 'archive';
-    attack = view === 'attack';
+  async function show(view: 'live' | 'archive') {
+    live = view === 'live';
     const stageInfo = stages[step]!;
     let goal = stageInfo[2];
     const titan = model.id.startsWith('titan/');
@@ -595,9 +591,7 @@ export async function workshop() {
             : '依次核对正面、侧面和背面的比例。点击「当前模型」可旋转查看游戏里的造型。';
     }
     if (live && stageInfo[0] === 'animation') {
-      if (attack) {
-        goal = '拖动时间轴或曲线暂停。切换版本时会对齐命中时刻。选择手部特写后，拖动画面旋转，滚轮缩放。腕角看前臂与手掌的折角，掌柄角看手掌与握柄的夹角。接触检查中的负数表示嵌入，正数表示间隙。';
-      } else if (model.id === 'keeper' && model.source.endsWith('.glb')) {
+      if (model.id === 'keeper' && model.source.endsWith('.glb')) {
         goal = '选择动作片段，查看行走、转身和举灯。全身演练供对照第一人称动作，净化点内没有战斗。';
       } else if (model.id === 'hands') {
         goal =
@@ -629,9 +623,7 @@ export async function workshop() {
     lod.hide();
     release?.();
     release = undefined;
-    press(button('live'), live && !attack);
-    press(button('attack'), attack);
-    if (attack) window.scrollTo(0, 0);
+    press(button('live'), live);
     press(button('archive'), !live);
     Array.from(get('assets').children).forEach((b, n) => press(b as HTMLElement, !live && index === n));
     const source = row ?? reference?.row;
@@ -661,24 +653,7 @@ export async function workshop() {
       return;
     }
     let entry = model;
-    let study: WeaponStudy | undefined;
-    if (attack) {
-      studio.renderer.domElement.hidden = true;
-      get('notice').textContent = '正在装配双臂与武器…';
-      try {
-        study = await weaponStudy(model, models);
-        if (token !== request) {
-          study.dispose();
-          return;
-        }
-        entry = study.entry;
-        release = study.dispose;
-      } catch (error) {
-        if (token === request) get('notice').textContent = '第一人称动作载入失败，请重新选择。';
-        console.error(error);
-        return;
-      }
-    } else if (!file && entry.load) {
+    if (!file && entry.load) {
       get('notice').textContent = '正在载入行装…';
       try {
         await entry.load();
@@ -712,7 +687,7 @@ export async function workshop() {
     get('notice').textContent = '';
     studio.renderer.domElement.hidden = false;
     const stage = stages[step]![0];
-    motion.select(entry, stage === 'rig' || attack, token === 1 ? params : undefined, study);
+    motion.select(entry, stage === 'rig', token === 1 ? params : undefined);
     lod.show();
     const savedMode = token === 1 ? modes.find((v) => v === params.get('viewMode')) : undefined;
     mode.value = studio.mode =
@@ -736,12 +711,7 @@ export async function workshop() {
   const search = modelSearch(entries, selectModel);
   revision.onchange = () => open(step, revision.value);
   button('archive').onclick = () => show('archive');
-  button('attack').onclick = () => {
-    if (stages[step]![0] === 'animation') show('attack');
-    else open(stages.findIndex((s) => s[0] === 'animation'));
-  };
   button('live').onclick = () => show('live');
-  get('hammer-versions').addEventListener('click', url);
   button('reset').onclick = motion.resetView;
   mode.onchange = () => {
     studio.mode = mode.value as Mode;
@@ -760,7 +730,6 @@ export async function workshop() {
     }
   };
   document.addEventListener('keydown', (e) => {
-    if (!dialog.open && rendering && motion.shortcut(e)) return;
     if (
       dialog.open ||
       e.target instanceof HTMLSelectElement ||

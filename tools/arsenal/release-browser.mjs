@@ -86,11 +86,6 @@ export async function checkRelease({ page, ev, goto, wait, click, shot, size }) 
   assert.deepEqual(flow, ['concept', 'views', 'body', 'rig', 'animation', 'surface', 'review']);
   await shot('built-review', 950);
   await click('#sequence button[data-stage=animation]');
-  await wait('#strike-info', 40000);
-  await page.locator('#strike-cues').getByRole('button', { name: '命中' }).click();
-  assert.equal(await page.getAttribute('#attack', 'aria-pressed'), 'true');
-  await shot('built-first-person');
-  await click('#archive');
   await page.waitForFunction(
     () =>
       location.href.includes('stage=animation') &&
@@ -101,6 +96,12 @@ export async function checkRelease({ page, ev, goto, wait, click, shot, size }) 
     { timeout: 40000 },
   );
   await shot('built-animation', 1310);
+  await click('#attack');
+  await wait('#strike-info', 40000);
+  assert.equal(new URL(page.url()).pathname, '/weapon-motion.html');
+  assert.equal(await page.locator('#weapons [aria-pressed=true]').getAttribute('data-weapon'), 'trident');
+  await page.locator('#strike-cues').getByRole('button', { name: '命中' }).click();
+  await shot('built-first-person');
   await goto('docs/art/outfit/index.html#trident');
   await page.waitForFunction(() => document.querySelector('h2')?.textContent.includes('三叉戟'));
   console.log('正式包启动入口、按需加载、双视角、陈列室、工坊动作和离线档案索引通过');

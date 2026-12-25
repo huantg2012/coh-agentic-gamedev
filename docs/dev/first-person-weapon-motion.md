@@ -2,7 +2,7 @@
 
 羊角锤这次最有用的经验是把三个问题分开看。**先看玩家能否读出一次全力挥砸，再看锤面怎么加速，最后看手臂用什么姿势把锤面送到那里。** V4 已经有了想要的锤面轨迹。V5 和 V6 保留了这条轨迹，改变的是手掌、手指和手肘怎样配合它。
 
-在项目根目录运行 `npm start`。先看一遍 [V6 第一人称原速][play]，再打开[右肘视角的命中帧][elbow]，在 V5 和 V6 之间来回切换。按 F 回到玩家视角。下文的链接使用本机默认端口 3177，其他端口请换成实际开发服务的端口。[工坊手册](model-showroom.md#查看角色动作)介绍了拖帧、切换片段和保存机位的方法。
+在项目根目录运行 `npm start`。先看一遍 [V6 第一人称原速][play]，再打开[右肘视角的命中帧][elbow]，在 V5 和 V6 之间来回切换。按 F 回到玩家视角。下文的链接使用本机默认端口 3177，其他端口请换成实际开发服务的端口。[武器动作工坊手册](weapon-motion.md)介绍了拖帧、切换片段和保存机位的方法。
 
 前四节记录 `52824936e` 与 `eb41d59f7` 的六版试作。[第五节](#combo)记录如何把 V6 做成[三连击][triple]的第三击。三连击已通过工坊视觉验收，尚未接入正式游戏。[正式动作表](../design-notes/keeper-arsenal-catalog.md#motion)中的羊角锤仍是短落，176 毫秒接触、550 毫秒一击。接入时需要单独核对[战斗和动作要求](../tasks/arsenal-field-requirements.md#motion)。
 
@@ -172,22 +172,22 @@ V5 命中时肘已经在下降，但只比腕低 1.9 毫米。此时继续改出
 | 复测工坊交互 | 运行 `npm run check:arsenal:browser -- motion`。[浏览器检查](../../tools/arsenal/weapon-study-browser.mjs)覆盖时间轴、版本切换、双手特写、曲线和帧链接。 |
 | 需要助手按这套方法做下一件武器时 | 点名项目技能 [`$coh-weapon-motion`](../../.agents/skills/coh-weapon-motion/SKILL.md)，说明目标武器和本次要分析或修改的范围。 |
 
-[forehand]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=7&focus=1
-[backhand]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=8&focus=1
-[fork-speed]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=8&velocity=1&bones=1&at=0.1835&focus=1
-[two]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=9&hits=11&focus=1
-[triple]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=10&hits=111&focus=1
-[cycle]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=10&hits=111&loop=1&focus=1
-[play]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=6&bones=0&velocity=0&angles=0&focus=1
-[v1]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=1&bones=0
-[v2]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=2&side=1&rightOnly=1&bones=1&at=0.300
-[v3]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=3&side=1&rightOnly=1&bones=1&velocity=1&at=0.3765
-[v4]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=4&side=1&rightOnly=1&bones=1&velocity=1&at=0.3765
-[v5]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=5&hand=R&angles=1&contacts=1&bones=0&at=0.394&focus=1
-[elbow]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=6&elbow=1&bones=1&angles=0&velocity=0&at=0.394&focus=1
-[speed]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=6&velocity=1&side=1&rightOnly=1&bones=1&at=0.3935
-[palm]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=6&hand=R&palm=1&contacts=1&angles=1&bones=0&at=0.394&focus=1
-[lamp]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=6&hand=L&angles=1&bones=0&at=0.394&focus=1
-[miss]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=6&clip=1&bones=0&angles=0&velocity=0&at=0.441&focus=1
-[pair]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=6&clip=2&bones=0&angles=0&velocity=0&at=1.424&focus=1
-[fast]: http://127.0.0.1:3177/model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=6&clip=3&bones=0&angles=0&velocity=0&at=0.3152&focus=1
+[forehand]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=7&focus=1
+[backhand]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=8&focus=1
+[fork-speed]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=8&velocity=1&bones=1&at=0.1835&focus=1
+[two]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=9&hits=11&focus=1
+[triple]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=10&hits=111&focus=1
+[cycle]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=10&hits=111&loop=1&focus=1
+[play]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=6&bones=0&velocity=0&angles=0&focus=1
+[v1]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=1&bones=0
+[v2]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=2&side=1&rightOnly=1&bones=1&at=0.300
+[v3]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=3&side=1&rightOnly=1&bones=1&velocity=1&at=0.3765
+[v4]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=4&side=1&rightOnly=1&bones=1&velocity=1&at=0.3765
+[v5]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=5&hand=R&angles=1&contacts=1&bones=0&at=0.394&focus=1
+[elbow]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=6&elbow=1&bones=1&angles=0&velocity=0&at=0.394&focus=1
+[speed]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=6&velocity=1&side=1&rightOnly=1&bones=1&at=0.3935
+[palm]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=6&hand=R&palm=1&contacts=1&angles=1&bones=0&at=0.394&focus=1
+[lamp]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=6&hand=L&angles=1&bones=0&at=0.394&focus=1
+[miss]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=6&clip=1&bones=0&angles=0&velocity=0&at=0.441&focus=1
+[pair]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=6&clip=2&bones=0&angles=0&velocity=0&at=1.424&focus=1
+[fast]: http://127.0.0.1:3177/weapon-motion.html?weapon=claw_hammer&draft=6&clip=3&bones=0&angles=0&velocity=0&at=0.3152&focus=1

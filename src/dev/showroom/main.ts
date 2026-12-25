@@ -49,6 +49,21 @@ async function main() {
     return tideStudy();
   }
   if (new URLSearchParams(location.search).get('study') === 'workshop') {
+    // Preserve shared first-person review links without loading the model archive.
+    const query = new URLSearchParams(location.search);
+    const id = query.get('model')?.match(/^outfit\/([a-z0-9_]+)$/)?.[1];
+    if (id && (query.get('view') === 'attack' || (query.get('stage') === 'animation' && query.has('draft') && !query.has('view')))) {
+      for (const key of ['study', 'stage', 'model', 'view', 'revision', 'item', 'mode']) query.delete(key);
+      query.set('weapon', id);
+      // No draft in an old bookmark means the original game motion.
+      if (!query.has('draft')) query.set('draft', '0');
+      const draft = Number(query.get('draft'));
+      if (!query.has('bones')) query.set('bones', draft < 7 ? '1' : '0');
+      if (!query.has('speed') && draft === 0) query.set('speed', '0.25');
+      if (!query.has('angles') && !query.has('velocity') && (draft === 5 || draft === 6)) query.set('angles', '1');
+      location.replace('./weapon-motion.html?' + query);
+      return;
+    }
     const { workshop } = await import('./workshop');
     return workshop();
   }

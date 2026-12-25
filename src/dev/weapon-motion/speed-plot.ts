@@ -1,4 +1,4 @@
-import type { SpeedSeries } from './speed-series';
+import type { SpeedSeries } from '../showroom/speed-series';
 import type { WeaponStudy } from './weapon-study';
 
 type Take = WeaponStudy['takes'][number];
@@ -6,7 +6,7 @@ const speeds = [
   ['肩', '右肩关节', '#74bdff'],
   ['肘', '右肘关节', '#cb9eff'],
   ['手', '右手握点', '#6fe3bc'],
-  ['锤头', '平锤面中心', '#ffb45e'],
+  ['攻击点', '攻击点', '#ffb45e'],
 ] as const;
 const angles = [
   ['右腕', '右前臂与掌轴的夹角', '#74bdff'],
@@ -16,12 +16,12 @@ const angles = [
 ] as const;
 const left = 40, right = 20, top = 12, bottom = 23;
 
-// Both samples at a handoff have the same time but refer to different
-// ends of the hammer. Keep one on each arc, with no line joining them.
+// Samples at a handoff can refer to different ends of the weapon.
+// Keep one on each arc, with no line joining them.
 function sectionsFor(take: Take, series: SpeedSeries, showAngles: boolean) {
   const { points, peaks } = series;
-  if (showAngles || take.version < 9) return [{ start: 0, claw: take.strikes[0]!.claw, points, peaks }];
-  return take.strikes.map(({ start, at, claw }, i) => {
+  if (showAngles || take.strikes.length === 1) return [{ start: 0, point: take.strikes[0]!.point, points, peaks }];
+  return take.strikes.map(({ start, at, point }, i) => {
     const end = take.strikes[i + 1]?.start ?? Infinity;
     const arc = points.filter((p, j) =>
       (p.ms > start || (p.ms === start && points[j + 1]?.ms !== start)) &&
@@ -30,7 +30,7 @@ function sectionsFor(take: Take, series: SpeedSeries, showAngles: boolean) {
     // the legend and its jump buttons to this stroke's run-up to contact.
     const drive = arc.filter(p => p.ms < at);
     const local = peaks.map((_, j) => drive.reduce((best, p) => p.values[j]! > best.values[j]! ? p : best));
-    return { start, claw, points: arc, peaks: local };
+    return { start, point, points: arc, peaks: local };
   });
 }
 
@@ -38,9 +38,7 @@ export function speedPlot(seek: (seconds: number) => void) {
   const panel = document.getElementById('velocity-panel')!;
   const keys = document.getElementById('velocity-keys')!;
   const units = keys.querySelector('div')!;
-  const speedTitle = units.title;
   const plot = document.querySelector<SVGSVGElement>('#velocity-plot')!;
-  const description = plot.getAttribute('aria-label')!;
   const timecode = document.getElementById('timecode')!;
   const scrub = document.getElementById('scrub')!;
   const transport = document.querySelector('#motion .tools')!;
@@ -65,19 +63,19 @@ export function speedPlot(seek: (seconds: number) => void) {
     active = index;
     const part = sections[index]!;
     const showAngles = channels === angles;
-    const claw = !showAngles && part.claw;
     const combo = sections.length > 1;
-    const pointName = claw ? '分叉羊角接触点' : speeds[3][1];
+    const { label: pointName, detail } = part.point;
     const prefix = combo ? '第 ' + (index + 1) + ' 击' : '';
     units.title = showAngles ? '腕角为前臂与手掌的夹角，手腕伸直时为零。掌轴取掌骨局部纵轴。点击跳到峰值。'
-      : combo ? '图例显示当前一击从起手到接触前的峰值。点击各列可跳转。' : speedTitle.replace(speeds[3][1], pointName);
+      : (combo ? '图例显示当前一击从起手到接触前的速度峰值。' : '图例显示当前片段的速度峰值。') + '点击各列可跳转。' + detail;
     plot.setAttribute('aria-label', showAngles ? '双手腕角和掌轴与握柄、提梁切线的夹角，横轴为毫秒，纵轴为度。拖动曲线可逐帧查看。'
-      : prefix + description.replace(speeds[3][1], pointName));
+      : prefix + '右肩、右肘、握点与' + pointName + '的三维线速度，横轴为毫秒，纵轴为米每秒。拖动曲线可逐帧查看。');
     channels.forEach(([name, point, color], i) => {
       const label = labels[i]!;
       label.key.style.setProperty('--line', color);
-      label.name.textContent = i === 3 && !showAngles ? (claw ? '羊角' : combo ? '锤面' : name) : name;
-      label.key.title = '跳到' + prefix + (claw && i === 3 ? pointName : point) + (showAngles ? '的峰值' : '的速度峰值');
+      const tip = i === 3 && !showAngles;
+      label.name.textContent = tip ? pointName : name;
+      label.key.title = '跳到' + prefix + (tip ? pointName : point) + (showAngles ? '的峰值' : '的速度峰值') + (tip ? '。' + detail : '');
       const p = part.peaks[i]!, v = p.values[i]!;
       const peak = showAngles ? v.toFixed(1) + '°' : v.toFixed(2);
       label.peak.textContent = `峰 ${peak} · ${Number(p.ms.toFixed(1))} ms`;
@@ -129,7 +127,7 @@ export function speedPlot(seek: (seconds: number) => void) {
         const u = x(part.start);
         if (i) lines.push(`<path d="M${u} ${top}v${height}" stroke="#8aa19f" stroke-dasharray="2 3"/>`);
         const compact = x(sections[i + 1]?.start ?? duration) - u < 58;
-        const name = part.claw ? '羊角' : '锤面';
+        const name = part.point.label;
         lines.push(`<text x="${u + 5}" y="${top - 1}">${i + 1}${compact ? ' ' : ' · '}${name}</text>`);
       }
     }

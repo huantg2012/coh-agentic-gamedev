@@ -1,0 +1,73 @@
+    <div id="stage">
+      <canvas id="joints" aria-hidden="true" hidden></canvas>
+      <div id="eye-frame" hidden aria-hidden="true"></div>
+      <div id="strike-info" hidden>
+        <b id="strike-phase"></b><span id="elbow-angle"></span><span id="elbow-height" hidden></span>
+      </div>
+      <div id="hand-tools" class="tabs" hidden aria-label="握持检查">
+        <button id="focus-right" aria-pressed="false" title="相机跟随握柄，可旋转、缩放，再次点击退出">右手特写</button>
+        <button id="focus-left" aria-pressed="false" title="相机跟随提梁，可旋转、缩放，再次点击退出">左手特写</button>
+        <button id="flip-hand" hidden>看掌心</button>
+        <button id="contacts" aria-pressed="false" title="查看手套与握柄的间距估算，左手特写下检查提梁">接触检查</button>
+      </div>
+      <div id="grip-readout" hidden>
+        <div id="grip-stats"></div>
+        <div id="grip-distances" title="按手套表面与柄身截面估算最小间距。负数表示嵌入，正数表示分离。拇指压住其他手指时显示指间顶点距离。"></div>
+      </div>
+      <div id="notice" role="status">正在装配双臂与武器…</div>
+      <div id="status" role="status" hidden></div>
+    </div>
+    <div id="model-tools">
+      <div id="motion" hidden>
+        <div id="strike-cues" hidden></div>
+        <div class="tools">
+          <select id="clip" aria-label="动作片段"></select>
+          <div id="combo-tools" hidden>
+            <div class="tabs" aria-label="逐击切换命中或挥空">
+              <button id="combo-hit-1" title="切换第一击的命中或挥空"></button>
+              <button id="combo-hit-2" title="切换第二击的命中或挥空"></button>
+              <button id="combo-hit-3" title="切换第三击的命中或挥空"></button>
+            </div>
+            <select id="combo-rate" aria-label="攻击速度" title="攻速会改变动作时长和速度读数。播放倍速只影响观看速度">
+              <option value="0.8">攻速 ×0.8</option>
+              <option value="1">攻速 ×1</option>
+              <option value="1.25">攻速 ×1.25</option>
+            </select>
+            <button id="combo-loop" aria-pressed="false" title="开启后，第三击直接接回第一击。关闭后，第三击收招回到待机">连打 3→1</button>
+          </div>
+          <button id="previous" title="上一帧（按 30 帧/秒采样）">上帧</button>
+          <button id="play">播放</button>
+          <button id="next" title="下一帧（按 30 帧/秒采样）">下帧</button>
+          <select id="speed" aria-label="播放倍速">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+          </select>
+          <button id="repeat" aria-pressed="true" title="重复播放当前片段。关闭后，播放到片段末尾时暂停">循环</button>
+        </div>
+        <div id="velocity-panel" hidden>
+          <div id="velocity-keys">
+            <div title="按原速测量右肩、右肘、拳心握点和攻击点的三维线速度。点击各列跳到该点的速度峰值。">线速度<small>m/s</small></div>
+          </div>
+          <svg id="velocity-plot" role="img" aria-label="右肩、右肘、握点与攻击点的三维线速度，横轴为毫秒，纵轴为米每秒。拖动曲线可逐帧查看。"></svg>
+        </div>
+        <div id="scrub">
+          <div id="rail">
+            <input type="range" id="timeline" aria-label="动作时间" min="0" step="any" value="0" />
+            <div id="strike-marks" aria-hidden="true" hidden></div>
+          </div>
+          <output id="timecode" for="timeline"></output>
+        </div>
+      </div>
+      <div class="tools">
+        <select id="view-mode" aria-label="显示模式"></select>
+        <button id="reset">复位</button><button id="turn">转台</button>
+        <button id="bones" hidden>骨架</button>
+        <button id="trace" hidden title="每秒采样 60 次，白点标出判定时刻，圆环跟随当前帧">轨迹</button>
+        <button id="arm-elbow" hidden title="从右臂后方对照手腕、肘部和袖子轮廓">右肘视角</button>
+        <button id="arm-side" hidden>右侧视角</button>
+        <button id="arm-only" hidden>只看右臂</button>
+        <button id="expand" hidden>放大视图</button>
+      </div>
+    </div>

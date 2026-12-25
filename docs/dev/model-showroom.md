@@ -1,56 +1,12 @@
 # 模型陈列室
 
-双击项目根目录的 `启动最后的守灯人.command`（macOS），或在项目根目录运行 `npm start`，即可打开[统一启动页](http://127.0.0.1:3177/launcher.html)。正式游戏、模型陈列室、建模工坊和[装备系统](http://127.0.0.1:3177/equipment.html)各自在新标签页打开。[行装图录](../art/outfit/index.html)保留为工坊离线档案。已有开发服务时，在它的地址后加 `/launcher.html` 即可。`npm run dev` 默认也会打开启动页。
+双击项目根目录的 `启动最后的守灯人.command`（macOS），或在项目根目录运行 `npm start`，即可打开[统一启动页](http://127.0.0.1:3177/launcher.html)。正式游戏、模型陈列室、建模工坊、[武器动作工坊](http://127.0.0.1:3177/weapon-motion.html)和[装备系统](http://127.0.0.1:3177/equipment.html)各自在新标签页打开。[行装图录](../art/outfit/index.html)保留为工坊离线档案。已有开发服务时，在它的地址后加 `/launcher.html` 即可。`npm run dev` 默认也会打开启动页。
 
 原有的 `启动模型陈列室.command` 和 `启动正式游戏.command` 仍可直达陈列室和游戏主菜单。三个启动器共用本机服务，优先检查 127.0.0.1 的 3177、3000 和 3188 端口。首次启动服务的终端窗口需要保持打开。浏览器按地址与端口区分存档，换端口后可能看不到原有进度。
 
 ## 查看角色动作
 
-[第一人称武器动作设计 · 羊角锤 V1–V6](first-person-weapon-motion.md)记录了如何选定挥砸动作、用速度曲线定位减速、让双手动态握持，以及如何保留锤面轨迹来调整掌柄角和肘位。[三连击制作复盘](first-person-weapon-motion.md#combo)解释了如何确定反手的接触点、借随挥换向，以及检查循环接缝的速度。
-
-[羊角锤三连击](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=10&hits=111&focus=1)依次演示正手斜砸、反手回击和 V6 过顶重砸。原速全中时，三次接触分别在 290、602、1165 毫秒。可以逐击切换命中和挥空，分别选择 0.8、1、1.25 倍攻速。第一击挥空时，反手提前 65 毫秒到达。第二击挥空时，过顶重砸提前 61 毫秒到达。假人按所选片段后仰避让或受击，工坊不运行战斗判定。
-
-- [单看反手回击](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=8&focus=1)从第一击命中版的左下收势起手。这个姿势取自第一击起手后第 483 毫秒。第 184 毫秒叉尖接触，停到第 211 毫秒后抽离。第 658 毫秒回到待机，默认停播。[接触前的速度图](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=8&velocity=1&at=0.1835&focus=1)和轨迹都跟踪实际接触的那根叉尖。
-- [前两击](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=9&hits=11&focus=1)在反手后收招。切换到三连击，右臂会借上扬的余势进入 V6 第 156 毫秒的姿势。速度图在平锤面和叉尖之间分段计算，点击图例可以跳到当前一击各部位的速度峰值。
-- [连打 3 → 1](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=10&hits=111&loop=1&focus=1)把第三击的回收直接接到下一轮蓄力，时间轴首尾处于同一段抬臂动作。关闭连打后，第三击会收回待机。复制链接会保存命中组合、攻速和连打选择。
-
-[羊角锤第一击 · 正手斜砸](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=7&focus=1)是三连击的第一段试作。链接默认以原速播放，关闭辅助线。单次用时 796 毫秒，第 290 毫秒由平锤面接触正前方，命中时停到第 324 毫秒。右臂横过身前后，单击回到与 V6 相同的待机姿势。选「随挥最左」可定位平锤面中心向左走得最远的时刻。此版本提供命中、挥空和攻速 ×1.25，保留 V1 至 V6 的原片段。切换版本会按起手、接触、停顿结束和回收对齐。
-
-- 在[接触前的速度图](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=7&velocity=1&bones=1&side=1&rightOnly=1&at=0.2895&focus=1)往回拖到 269.5 毫秒。按[速度分解方法](first-person-weapon-motion.md#怎样判断发力是否连贯)计算，最后 20 毫秒握点沿锤面运动方向的速度从 7.83 降至 7.32 米/秒，锤面相对握点的同向速度从 4.28 升至 5.45 米/秒。锤面继续加速至 12.77 米/秒。
-- 打开[右肘命中帧](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=7&elbow=1&bones=1&angles=1&at=0.290&focus=1)。右肘低于肩约 54 毫米，低于腕约 52 毫米，腕角 2.4°，掌柄角 59.8°。切到「V6 · 斜握沉肘」可比较过顶重砸的接触姿势。
-- 对照[命中停顿结束](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=7&at=0.324&focus=1)和[同一时刻的挥空](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=7&clip=1&at=0.324&focus=1)。挥空时锤面已经多向左走了约 29 厘米。命中时右手承力不动，左手仍在侧移，灯身继续绕提梁摆动。
-
-查看[羊角锤的第一人称攻击](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&trace=1)时，在武器流程的「攻击动作」选择「第一人称」。工坊用游戏的双臂骨架、持灯和武器控制器重放原地出手，默认以 0.25 倍速播放。画面亮区对应游戏的 3∶2 画幅。「归档产出」保留全身演示和历史图片，「当前模型」单独展示武器。
-
-打开[羊角锤 V6 · 斜握沉肘](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=6&elbow=1&bones=1&angles=0&velocity=0&at=0.394&focus=1)会停在第 394 毫秒。来回切换 V5 和 V6，观察右肘和袖子上缘相对手腕的位置。打开骨架后，左上角显示肘关节角度以及肘相对同侧肩的高度。「右肘视角」可以恢复对照机位，按 F 回到玩家视角。
-
-沿时间轴从第 330 毫秒拖到命中。V6 中右肘随上臂下沉，锤柄逐渐斜过掌心，锤面中心的轨迹和朝向与 V5 相同。打开「握持角度」对比两版命中帧，掌柄角从 70° 变为 53°，右肘从高于肩 5.9 厘米变为低于肩 3.2 厘米。切到「挥空」继续拖到第 412 毫秒，观察收势前的惯性。
-
-打开[羊角锤 V5 · 动态握持](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=5&hand=R&contacts=1&angles=1&bones=0&at=0.394&focus=1)会停在命中帧。切到 V4 看同一帧的腕部轮廓，再切回 V5，从第 308 毫秒拖到第 394 毫秒。锤面仍走 V4 的轨迹，右掌与锤柄的夹角从 92° 收到 70°。点击已选中的特写按钮退出，或按 F 回到第一人称。
-
-- 选择「右手特写」或「左手特写」，拖动画面转动视角，滚轮缩放。「看掌心」可以检查拇指和指尖。复制链接会保留放大视图、所选手、掌心或手背、曲线和接触检查选项。
-- 「握持角度」每 2 毫秒采样一次，另采接触和停顿结束帧。腕角取前臂与手掌纵轴的三维夹角，伸直为 0°。右掌与握柄轴比较，左掌与提梁在握点处的切线比较。蓝、白、橙三条辅助线分别表示前臂、手掌和持物方向。
-- 「接触检查」按手套蒙皮与握柄截面估算最小间距，单位为毫米。负值表示嵌入，正值表示分离。点击手指名称或掌心可单独标记对应位置，再点一次恢复全部。「拇→指」显示拇指与其他手指表面采样点之间的距离，只能判断接近程度。检查范围限于握持区域，无法推算握力。
-
-评审时先看[第一人称原速播放](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=6&bones=0&angles=0&velocity=0&focus=1)中玩家能看到的 3∶2 画面。允许掌心和握柄在遮挡处穿插。若发现握柄穿出手背、手指悬空、握点滑动或手腕突折，再用特写和接触读数定位。负值本身不作为验收失败的依据。
-
-所有武器都可以在工坊切换「游戏原版」和「动态握持」。羊角锤有专门编排的双手动作，其他武器按各自握柄形状和动作类型调整握姿。更换手套、握柄或提梁模型后，运行 `node --import tsx tools/arsenal/fit-grips.mjs` 重新生成握姿表，再运行 `npm run check:arsenal:grips` 检查骨骼、接触间距、攻击点和握姿复现。启动开发服务后可用 `npm run check:arsenal:browser -- motion` 检查工坊交互。
-
-打开[羊角锤 V4 · 连贯挥砸](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=4&velocity=1&side=1&rightOnly=1&bones=1&at=0.3765)，可以停在第 376.5 毫秒，切换到「V3 · 转肩挥砸」比较同一时刻的骨架和速度曲线。V4 保留了 V3 的肩、上臂和命中姿势，调整了前臂展开和手腕下转的时机。拖动时间轴观察第 350 到 394 毫秒，绿色的手部握点曲线开始下降，橙色的锤面曲线继续上升。
-
-打开[羊角锤 V3 · 转肩挥砸](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=3&bones=0)可以原速预览。第一人称骨架只有双臂，工坊用两肩之间的转轴表现躯干转动。蓄力时右肩后撤，右臂抬起，锤头绕到拳后。右肩开始前送时，锤头仍在后绕。肘先向前下方走，随后拳头下降，锤头最后越过最高点。左肩随转身后撤，左手将灯让到一旁，灯身继续摆动。
-
-从 [V2 · 过顶重砸](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=2&bones=0)到 V6 的单击都用时 1030 毫秒。命中时锤面在第 394 毫秒接触，停顿 48 毫秒后右臂继续向左下方收。挥空时锤头直接越过接触位置，在更低处减速。单次命中和加速片段可开关「训练假人」。假人的受击动作按同一条时间轴播放，工坊没有运行游戏碰撞判定。
-
-从[右侧骨架第 300 毫秒](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=3&side=1&bones=1&rightOnly=1&at=0.300)逐帧向前看，切换 V3 和 V2 比较拳头下降时右肘的方向。打开骨架后，两版单击会按时间顺序列出右肩、肘、拳头握点和锤面的最高点。切换到[「V1 · 斜砸」](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=1&bones=0)或「游戏原版」时，工坊会分别对齐起手、接触、停顿结束和收势。复制链接会保留版本。各版试作仅供工坊预览。
-
-打开[羊角锤速度曲线](../../model-showroom.html?study=workshop&model=outfit%2Fclaw_hammer&stage=animation&view=attack&draft=3&velocity=1&side=1&rightOnly=1&bones=1&at=0.3645)，可在同一坐标系比较右肩、右肘、右手握点和平锤面中心的三维线速度。四条线共用米每秒刻度。图例显示当前速度、整段峰值及其时间。点击图例可以跳到相应的速度峰值。拖动曲线或时间轴都能暂停并查看同一姿势。橙色区间标记命中停顿。
-
-绘制速度曲线时，工坊每隔 1 毫秒按动作原始时间采样一次，计算相邻三维位置间的距离，除以近景模型的放大倍数和实际片段时间差，将速度标在区间中点。接触和停顿结束处分段计算，接触瞬间显示停顿侧的速度。切换「攻速 ×1.25」会改变片段时间和速度，观看倍速与相机角度不影响读数。曲线只表示相对第一人称骨架参考系的速度大小，无法直接测出关节力矩或撞击力。
-
-- 拖动时间轴即可暂停。左右方向键或「上帧」「下帧」按每秒 60 帧步进。空格播放或暂停。暂停后切换「命中」「挥空」可对照同一时刻。「连击」先挥空再命中。「攻速 ×1.25」会缩短攻击间隔，播放倍速只改变观看速度。
-- 橙色区间表示命中停顿。点击时间轴上方的按钮，可直接查看判定时刻和停顿结束时的姿势。工坊每秒采样 240 次估算锤头最高点。V2 至 V6 按三维高度估算，并标出锤面中心重新入画的时刻，其他下砸片段按画面高度估算。轨迹上每个小点相隔 1/60 秒，白点标记判定时刻，圆环跟随所选时间。
-- 点击「右侧视角」和「只看右臂」检查肩、肘、腕的配合。右肘角度由骨骼位置计算，接近 180° 时手臂接近伸直。按 F 回到第一人称。暂停时「复制链接」会保存片段、时间、骨架、轨迹和右臂显示选项。
+第一人称攻击的编排、版本对照和数据分析已移到独立的[武器动作工坊](../../weapon-motion.html)。见[操作手册](weapon-motion.md)和[三连击制作复盘](first-person-weapon-motion.md#combo)。建模工坊中，武器的「动作检查」仍保留全身演示和历史图片，「当前模型」单独展示武器。点击「武器动作工坊」可以带着当前武器进入独立页面。旧的 `view=attack` 评审链接会自动转到新入口。
 
 打开建模工坊，在「动作制作」选择「当前模型」，从下方片段列表挑选动作。点暂停后可以逐帧前进、后退或拖动时间条。复制链接会保留片段，暂停时还会保留时间。带历史版本号的归档链接仍打开对应文件。
 

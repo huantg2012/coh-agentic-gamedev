@@ -29,7 +29,8 @@ export const viewers = (spec: Showcase) =>
   spec.id
     ? `<div class="views">
   <button data-view="object">${mark('model')}看实物</button>${spec.wear ? `<button data-view="actor">${mark(spec.plan ? 'play' : 'armor')}${spec.plan ? '看出手' : spec.use ? '看破封' : '试穿'}</button>` : ''}
-  ${spec.plan || spec.use || handPreview(spec) ? '<button data-view="near">第一人称</button>' : ''}</div>`
+  ${spec.plan || spec.use || handPreview(spec) ? '<button data-view="near">第一人称</button>' : ''}
+  ${spec.plan ? `<a href="./weapon-motion.html?weapon=${encodeURIComponent(spec.plan.base)}" target="_blank" rel="noopener">武器动作工坊 ↗</a>` : ''}</div>`
     : '';
 export function baseWear(b: Base) {
   const wear = plain();

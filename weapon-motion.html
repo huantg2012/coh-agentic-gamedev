@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="application-name" content="coh-weapon-motion" />
+    <title>武器动作工坊 · COH</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body class="workshop weapon-motion">
+    <header>
+      <a id="back" href="./launcher.html">‹　启动页</a>
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M4 25 Q6 6 26 5 M8 26 Q11 12 27 10 M13 27 L20 17" />
+        <path d="M16 14 L19 10 L27 17 L24 21 Z" fill="currentColor" />
+      </svg>
+      <b>武器动作工坊</b>
+      <div class="spacer"></div>
+      <a id="equipment" target="_blank" rel="noopener">装备系统 ↗</a>
+      <a id="archive" target="_blank" rel="noopener">建模工坊 ↗</a>
+      <button id="copy" class="primary" disabled>复制评审链接</button>
+    </header>
+    <main>
+      <aside id="library" aria-label="武器动作库">
+        <div class="filter">
+          <h2>武器动作库 <span id="result-count"></span></h2>
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input id="search" type="search" placeholder="搜索武器或动作" aria-label="搜索武器或动作" aria-keyshortcuts="/" />
+            <kbd>/</kbd>
+          </label>
+          <div class="filters-row">
+            <select id="category" aria-label="武器类别"><option value="">全部类别</option></select>
+            <select id="progress-filter" aria-label="三连击进度">
+              <option value="">全部进度</option><option value="ready">已有三连击</option><option value="pending">待编排</option>
+            </select>
+          </div>
+        </div>
+        <nav id="weapons" aria-label="选择武器"></nav>
+        <div id="library-summary"></div>
+      </aside>
+      <section id="desk" aria-label="动作预览">
+        <div class="deck">
+          <div class="subject-row">
+            <h1 id="heading">正在载入</h1>
+            <span id="track"></span>
+            <span id="approval"></span>
+          </div>
+          <div id="motion-versions" aria-label="动作和历史版本"></div>
+          <div id="analysis-tools" hidden>
+            <button hidden id="strike-pad" title="仅供工坊预览，受击动作按时间轴播放">训练假人</button>
+            <span id="strike-align">切换时对齐接触帧</span>
+            <div class="tabs" aria-label="曲线对照">
+              <button id="velocity" aria-pressed="false" aria-controls="velocity-panel">速度曲线</button>
+              <button id="angles" aria-pressed="false" aria-controls="velocity-panel" title="前臂与掌轴的夹角、掌轴与握柄或提梁切线的夹角">握持角度</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <aside id="ledger" aria-label="动作数据" hidden>
+        <section>
+          <h2>当前版本 <span id="version-count"></span></h2>
+          <strong id="version-name"></strong>
+          <p id="version-note"></p>
+        </section>
+        <section>
+          <h2>攻击时序 <span id="duration"></span></h2>
+          <div id="events"></div>
+          <p class="hint">点击跳到接触帧。末速取接触前 1 毫秒的原片，按所选攻速换算。</p>
+        </section>
+        <section>
+          <h2>跟踪点 <span id="point-name"></span></h2>
+          <p id="point-detail"></p>
+          <div id="live-angles">
+            <span>右腕角 <output></output></span><span>掌柄角 <output></output></span>
+            <span>左腕角 <output></output></span><span>掌梁角 <output></output></span>
+          </div>
+        </section>
+        <section>
+          <h2>游戏原版动作</h2>
+          <dl id="brief"></dl>
+        </section>
+      </aside>
+    </main>
+    <script type="module" src="./src/dev/weapon-motion/main.ts"></script>
+  </body>
+</html>

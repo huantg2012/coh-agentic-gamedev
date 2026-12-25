@@ -1,0 +1,326 @@
+#eye-frame {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  margin: auto;
+  width: min(100cqw, 150cqh);
+  height: min(100cqh, calc(100cqw / 1.5));
+  box-shadow: 0 0 0 100vmax #0b1215da;
+  outline: 1px solid #9bcabe42;
+}
+#combo-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#combo-rate {
+  width: 98px;
+}
+#combo-tools .tabs button {
+  font-size: 12px;
+  height: 26px;
+}
+#combo-tools .tabs button[aria-pressed='false'] {
+  color: #edbd89;
+}
+#strike-info {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  display: flex;
+  pointer-events: none;
+  background: #10191ee6;
+  border: 1px solid #60757888;
+  border-radius: 6px;
+  padding: 7px 10px;
+  gap: 10px;
+  line-height: 1.3;
+  font-size: 12px;
+}
+#strike-phase {
+  font-weight: 500;
+  color: var(--a);
+}
+#elbow-angle,
+#elbow-height {
+  border-left: 1px solid #536467;
+  padding-left: 10px;
+  font-variant-numeric: tabular-nums;
+}
+#analysis-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 6px 0;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: var(--sub);
+  border-top: 1px solid var(--edge);
+}
+#analysis-tools:not([hidden]) + #strike-cues {
+  border-top: none;
+}
+#strike-cues {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 8px 0;
+  border-top: 1px solid var(--edge);
+}
+#strike-cues button {
+  gap: 0;
+  white-space: pre;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid #536367;
+}
+#strike-cues button:not(:first-child),
+#model-tools #trace[aria-pressed='true'] {
+  color: #ffd399;
+  border-color: #725d44;
+}
+#strike-cues:not([hidden]) + .tools {
+  border-top: 0;
+}
+#strike-cues:not([hidden]) ~ #scrub #timecode {
+  min-width: 22ch;
+  text-align: right;
+}
+#strike-marks {
+  position: absolute;
+  inset: 0 8px;
+  pointer-events: none;
+}
+#strike-marks i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-inline: 1px solid #ffc27b;
+  background: #f9b86938;
+}
+#velocity-panel {
+  background: #12191d;
+  border-top: 1px solid var(--edge);
+  container-type: inline-size;
+}
+#velocity-keys {
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
+  align-items: center;
+  padding: 7px 10px 0;
+  font-size: 12px;
+}
+#velocity-keys > div {
+  text-align: center;
+  color: var(--sub);
+  padding: 0 6px;
+}
+#velocity-keys button {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto 5ch;
+  gap: 2px 9px;
+  padding: 3px 0;
+  color: var(--line);
+  white-space: nowrap;
+}
+#velocity-keys button:hover {
+  background: #ffffff0b;
+}
+#velocity-keys span::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  margin: 0 5px 3px 0;
+  background: currentColor;
+}
+#velocity-keys b {
+  text-align: right;
+  font: 600 14px var(--mono);
+}
+#velocity-keys small {
+  display: block;
+  grid-column: 1 / -1;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #a8b8bf;
+}
+#velocity-plot {
+  display: block;
+  width: 100%;
+  height: clamp(128px, 17dvh, 198px);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  stroke: #303c42;
+  stroke-width: 1;
+}
+#velocity-plot polyline {
+  stroke-width: 1.8;
+}
+#velocity-plot text {
+  font: 11px var(--mono);
+  fill: #a3b4ba;
+  stroke: none;
+}
+#velocity-panel:not([hidden]) + #scrub {
+  display: block;
+  padding: 0 12px 6px 32px;
+  background: #12191d;
+}
+#motion .tools #timecode {
+  padding-inline: 6px;
+  text-align: center;
+}
+#motion:has(#combo-tools:not([hidden])) .tools #timecode {
+  min-width: 23ch;
+}
+@container (max-width: 920px) {
+  #motion:has(#velocity-panel:not([hidden]), #combo-tools:not([hidden])) #strike-cues button {
+    padding-inline: 4px;
+  }
+}
+@container (max-width: 980px) {
+  #motion:has(#combo-tools:not([hidden])) #strike-cues button span {
+    display: none;
+  }
+}
+@container (max-width: 816px) {
+  #motion:has(#velocity-panel:not([hidden])) #strike-cues button span {
+    display: none;
+  }
+}
+/* The close-up tracks the prop. Keep the controls outside the fingers. */
+#hand-tools,
+#grip-readout {
+  position: absolute;
+  background: #10191eea;
+  border: 1px solid #60757888;
+  font-size: 12px;
+  border-radius: 7px;
+  z-index: 1;
+}
+#hand-tools {
+  top: 12px;
+  right: 14px;
+}
+#hand-tools button {
+  height: 26px;
+  padding-inline: 9px;
+}
+#hand-tools button[aria-pressed='true'] {
+  background: #25423c;
+  color: var(--a);
+}
+#grip-readout {
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 7px 13px 8px;
+  font-variant-numeric: tabular-nums;
+}
+#grip-stats {
+  color: #b2c4cc;
+  font-size: 11px;
+  margin-bottom: 5px;
+  text-align: center;
+  white-space: pre;
+}
+#grip-distances {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  gap: 3px;
+}
+#grip-distances button {
+  background: transparent;
+  font: inherit;
+  border: 0;
+  height: auto;
+  padding: 3px 5px;
+}
+#grip-distances button:hover,
+#grip-distances button[aria-pressed='true'] {
+  background: #32454c;
+  color: #fff;
+}
+#grip-distances b {
+  margin-left: 5px;
+  font: 12px var(--mono);
+}
+#velocity-keys button {
+  grid-template-columns: auto 6ch;
+}
+@container (max-width: 720px) {
+  #model-tools > .tools, #motion:has(#combo-tools:not([hidden])) .tools {
+    gap: 4px;
+    padding: 5px;
+    min-height: 38px;
+  }
+  #model-tools > .tools button,
+  #model-tools #motion:has(#combo-tools:not([hidden])) .tools button {
+    font-size: 11px;
+    padding-inline: 5px;
+    height: 26px;
+  }
+  #model-tools > .tools select, #motion:has(#combo-tools:not([hidden])) #speed {
+    width: 61px;
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  #motion .tools #timecode { padding-inline: 2px; }
+  #combo-tools { gap: 3px; }
+  #combo-rate { width: 94px; }
+}
+@container (max-width: 660px) {
+  #hand-tools, #strike-info {
+    top: 7px;
+  }
+  #strike-info {
+    left: 7px;
+    font-size: 11px;
+    padding: 6px 7px;
+  }
+  #hand-tools {
+    right: 7px;
+  }
+  #hand-tools button {
+    padding-inline: 5px;
+    font-size: 11px;
+    height: 22px;
+  }
+  #grip-readout {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  #grip-distances {
+    gap: 2px;
+    grid-template-columns: repeat(6, 1fr);
+    text-align: center;
+  }
+  #grip-distances b {
+    display: block;
+    width: 41px;
+    margin: 2px 0 0;
+  }
+  #grip-distances button { display: block; padding: 2px; }
+  #velocity-keys button {
+    gap: 2px;
+    font-size: 11px;
+  }
+}
+@container (max-height: 305px) {
+  #grip-readout { bottom: 5px; padding-block: 4px; }
+  #grip-stats { margin-bottom: 2px; }
+  #grip-distances b { font-size: 11px; }
+}

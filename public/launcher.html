@@ -114,11 +114,12 @@
         scale: 1.4 1;
       }
       nav {
-        display: flex;
+        display: grid;
+        grid-template-columns: repeat(4, auto);
+        justify-content: space-between;
         align-items: center;
-        gap: clamp(25px, 6vw, 135px);
+        gap: 16px;
         padding: 28px 0 clamp(28px, 7vh, 105px);
-        flex-wrap: wrap;
       }
       .tool {
         display: grid;
@@ -156,6 +157,7 @@
           padding-inline: 6vw;
         }
         nav {
+          grid-template-columns: repeat(2, 1fr);
           gap: 16px 30px;
         }
         .tool img {
@@ -178,10 +180,8 @@
           font-size: 20px;
           background: radial-gradient(ellipse at left, #050b0ddb, transparent 74%);
         }
-        .tool {
-          width: 100%;
-        }
         nav {
+          grid-template-columns: 1fr;
           gap: 10px;
         }
       }
@@ -211,6 +211,10 @@
         <a class="tool workshop" href="./model-showroom.html?study=workshop" target="_blank" rel="noopener">
           <img alt="" src="./outfit/icons/brass_monocle.webp" /><strong>建模工坊</strong
           ><small>查看原画与建模过程</small>
+        </a>
+        <a class="tool motion" href="./weapon-motion.html" target="_blank" rel="noopener">
+          <img alt="" src="./outfit/icons/claw_hammer.webp" /><strong>武器动作工坊</strong
+          ><small>回放攻击与分析轨迹</small>
         </a>
         <a class="tool outfit" href="./equipment.html" target="_blank" rel="noopener">
           <img alt="" src="./outfit/icons/trident.webp" /><strong>装备系统</strong
