@@ -1,23 +1,26 @@
-import { FIELD_PRESSURE, RIFT_TITANS } from '@/generated/rift-field-pressure';
+import { FIELD_ENCOUNTERS, FIELD_PRESSURE, RIFT_TITANS } from '@/generated/rift-field-pressure';
 import type { PollutionGrade } from './pollution-grade';
 import type { FirstPersonWorld } from './first-person';
 
 // The recipe, rather than today's CSV, owns the numeric balance of an in-flight trip.
 type Widen<T> = { readonly [K in keyof T]: T[K] extends number ? number : T[K] };
-export type PatrolRules = Widen<(typeof FIELD_PRESSURE)[number]>;
+type CurrentPatrol = Widen<(typeof FIELD_PRESSURE)[number]>;
+type Response = 'chaseSight' | 'searchMs' | 'callLimit' | 'guardRange';
+export type PatrolRules = Omit<CurrentPatrol, Response> & Partial<Pick<CurrentPatrol, Response>>;
+export type EncounterRules = Widen<(typeof FIELD_ENCOUNTERS)[number]>;
 export type TitanRules = Omit<Widen<(typeof RIFT_TITANS)[number]>, 'name' | 'warning'> & {
   readonly name: string;
   readonly warning: string;
 };
-export interface Hunt {
-  readonly version: 1;
-  readonly patrol: PatrolRules;
-  readonly titan?: TitanRules;
-}
+export type Hunt = { readonly titan?: TitanRules } & (
+  | { readonly version: 1; readonly patrol: PatrolRules; readonly encounters?: undefined }
+  | { readonly version: 2; readonly patrol: CurrentPatrol; readonly encounters: EncounterRules }
+);
 export function createHunt(world: FirstPersonWorld, grade: PollutionGrade): Hunt {
   const patrol = FIELD_PRESSURE.find((row) => row.grade === grade)!;
+  const encounters = FIELD_ENCOUNTERS.find((row) => row.grade === grade)!;
   const titan = RIFT_TITANS.find((row) => row.world === world)!;
-  return grade === 'severe' ? { version: 1, patrol, titan } : { version: 1, patrol };
+  return { version: 2, patrol, encounters, ...(grade === 'severe' ? { titan } : {}) };
 }
 const kinds = { 'crystal-fibre': 'stag', 'cinder-ridge': 'kiln', 'ruptured-film': 'whale' };
 const between = (n: number, min: number, max: number) => Number.isSafeInteger(n) && n >= min && n <= max;
@@ -27,7 +30,7 @@ export function validHunt(h: Hunt, world: FirstPersonWorld, grade: PollutionGrad
     t = h?.titan;
   if (
     !p ||
-    h.version !== 1 ||
+    (h.version !== 1 && h.version !== 2) ||
     grade !== p.grade ||
     p.patrols !== count ||
     !between(count, 3, 32) ||
@@ -54,6 +57,39 @@ export function validHunt(h: Hunt, world: FirstPersonWorld, grade: PollutionGrad
     !between(p.spacing, 80, 240)
   )
     return false;
+  if (h.version === 1) {
+    if (
+      h.encounters !== undefined ||
+      p.chaseSight !== undefined ||
+      p.searchMs !== undefined ||
+      p.callLimit !== undefined ||
+      p.guardRange !== undefined
+    )
+      return false;
+  } else {
+    const e = h.encounters;
+    if (
+      !e ||
+      e.grade !== grade ||
+      !between(h.patrol.chaseSight, p.sight, 240) ||
+      !between(h.patrol.searchMs, 1000, 5000) ||
+      !between(h.patrol.guardRange, 64, 180) ||
+      h.patrol.callLimit !== (p.callPx ? 1 : 0) ||
+      !between(e.pairs, 1, 15) ||
+      !between(e.trios, 0, 10) ||
+      2 + 2 * e.pairs + 3 * e.trios > count ||
+      !between(e.roadGroups, grade === 'low' ? 2 : 4, count - e.pairs - 2 * e.trios - 1) ||
+      !between(e.cachePercent, 30, 65) ||
+      !between(e.entryGap, Math.max(217, p.callPx + 1), 320) ||
+      !between(e.cacheDepth, 400, 1200) ||
+      (grade === 'low' ? e.relicGap !== 0 : !between(e.relicGap, 360, 900)) ||
+      (grade === 'low' ? e.returnPercent !== 0 : !between(e.returnPercent, e.cachePercent + 18, 82)) ||
+      ![32, 48].includes(e.laneOffset) ||
+      !between(e.exitGap, 70, 160) ||
+      !between(e.chasePercent, 100, 200)
+    )
+      return false;
+  }
   if (p.interceptMs) {
     if (
       !between(p.pounceWindupMs, 300, 1200) ||

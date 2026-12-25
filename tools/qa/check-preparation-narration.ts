@@ -193,7 +193,12 @@ function advancePreparation(journey: PreparationNarrationJourney, elapsedMs = 25
   journey.update(0, equipment);
   assert(store.prepareWeapon('alternate').ok); journey.update(16, equipment);
   assert(store.prepareWeapon('old').ok); journey.update(16, equipment);
-  assert.deepEqual(store.getState(), initialState, 'A→B→A restores the actual inventory state');
+  // Re-equipping restores every item and slot. The v8 usage ledger retains
+  // both successful replacements even when the selected weapon is the same.
+  const { gearHistory, ...inventory } = store.getState();
+  assert.deepEqual(inventory, initialState, 'A→B→A restores items and equipment');
+  assert.equal(gearHistory?.byBase.crowbar?.replaced, (round + 1) * 2);
+  assert.equal(gearHistory?.last.replaced, (round + 1) * 2);
   assert.equal(advancePreparation(journey), '', 'Restoring the read weapon must not draw another line');
  }
  // The unused extra opportunity still belongs to a later successfully committed growth event.

@@ -346,8 +346,9 @@ function updateChase(enemy: Enemy, ctx: AIContext): void {
   }
 
   const rules = enemy.spawnData.patrolRules;
+  const effort = pursuitEffort(enemy);
   if (rules?.pounceSpeed && enemy.getForm().substrate === 'mammal_remnant' &&
-      updatePounce(enemy, ctx, rules, distance, sees)) return;
+      updatePounce(enemy, ctx, rules, distance, sees, effort === 1)) return;
 
   if (sees && distance <= config.STANDOFF_DISTANCE) ai.engaged = true;
   else if (!sees || distance > config.STANDOFF_DISTANCE + config.STANDOFF_BAND) ai.engaged = false;
@@ -365,7 +366,7 @@ function updateChase(enemy: Enemy, ctx: AIContext): void {
     return;
   }
 
-  const speed = enemy.config.speeds[AIState.CHASE];
+  const speed = enemy.config.speeds[AIState.CHASE] * effort;
   if (rules && sees && distance > 43 && distance < 174 &&
       (rules.interceptMs || rules.flankPx) && hasLineOfSight(ctx.occluders, ai.position, target)) {
     const kind = enemy.getForm().substrate;
@@ -393,16 +394,30 @@ function updateChase(enemy: Enemy, ctx: AIContext): void {
   navigateTo(enemy, ctx, target.x, target.y, speed);
 }
 
+/** A guard's speed and attention taper together away from its patrol.
+ * Listeners hunt throughout the map. There is no hard cutoff or immunity. */
+export function pursuitEffort(enemy: Enemy): number {
+  const { watch, patrolRules } = enemy.spawnData;
+  const range = patrolRules?.guardRange;
+  if (!watch || watch.duty === 'listener' || !range) return 1;
+  const { position: p, patrolWaypoints: [a, b] } = enemy.ai;
+  if (!a || !b) return 1;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+  const away = Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+  return 1 - .6 * Math.max(0, Math.min(1, 2 * away / range - 1));
+}
+
 /** This is a movement, not a contact hit. A side-step after the head
  * goes down can bait a miss. The player still gets the normal melee tell. */
 function updatePounce(enemy: Enemy, ctx: AIContext, rules: NonNullable<Enemy['spawnData']['patrolRules']>,
-  distance: number, sees: boolean): boolean {
+  distance: number, sees: boolean, canLaunch: boolean): boolean {
   const ai = enemy.ai, start = rules.pounceWindupMs, stop = start + rules.pounceMs;
   if (ai.pounce) {
     ai.pounce.elapsedMs += ctx.dtMs;
     if (ai.pounce.elapsedMs >= rules.cycleMs) ai.pounce = undefined;
   }
-  if (!ai.pounce && sees && distance >= 57 && distance <= 96 &&
+  if (!ai.pounce && canLaunch && sees && distance >= 57 && distance <= 96 &&
       !ai.movementDirLocked && ai.externalSpeedMult > 0 && !ai.engaged &&
       hasLineOfSight(ctx.occluders, ai.position, ctx.playerPos)) {
     const lead = rules.interceptMs / 1000 * Math.min(1, 80 / Math.max(1, Math.hypot(ctx.playerVel.x, ctx.playerVel.y)));

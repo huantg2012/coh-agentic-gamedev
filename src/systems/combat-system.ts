@@ -828,30 +828,34 @@ export class CombatSystem implements CombatSystemAPI {
     this.meleeTargets.length = 0;
     for (const target of this.bodyTargets.values()) this.meleeTargets.push(target);
     for (const provider of this.externalTargets) provider.collectMeleeTargets(this.meleeTargets);
-    const targets = contacts(
-      a,
-      this.meleeTargets.flatMap((t) => {
-        if (!t.isAlive() || t.canHit?.() === false) return [];
-        const pos = t.getPosition(),
-          dx = pos.x - origin.x,
-          dy = pos.y - origin.y,
-          distance = Math.hypot(dx, dy);
-        if (distance > a.reach || !hasLineOfSight(this.occluders, origin, pos) || (visible && !visible(pos)))
-          return [];
-        const delta = Math.atan2(dy, dx) - facing;
-        return [
-          {
-            id: t.id,
-            host: t.hostId,
-            distance,
-            angle: distance ? (Math.atan2(Math.sin(delta), Math.cos(delta)) * 180) / Math.PI : 0,
-            gap: a.mode === 'shot' && field.live.shotBlocked(origin, pos),
-            t,
-            pos: { x: pos.x, y: pos.y },
-          },
-        ];
-      }),
-    );
+    const candidates = this.meleeTargets.flatMap((t) => {
+      if (!t.isAlive() || t.canHit?.() === false) return [];
+      const pos = t.getPosition(),
+        dx = pos.x - origin.x,
+        dy = pos.y - origin.y,
+        distance = Math.hypot(dx, dy);
+      if (distance > a.reach || !hasLineOfSight(this.occluders, origin, pos) || (visible && !visible(pos)))
+        return [];
+      const delta = Math.atan2(dy, dx) - facing;
+      return [
+        {
+          id: t.id,
+          host: t.hostId,
+          distance,
+          angle: distance ? (Math.atan2(Math.sin(delta), Math.cos(delta)) * 180) / Math.PI : 0,
+          gap: a.mode === 'shot' && field.live.shotBlocked(origin, pos),
+          t,
+          pos: { x: pos.x, y: pos.y },
+        },
+      ];
+    });
+    const targets = contacts(a, candidates);
+    // The reticle may explain a displaced visible enemy. Resolve the strike
+    // itself only once, with the original combined body / core budget.
+    const core = visible && targets.find(t => t.host);
+    const displaced = core && contacts(a, candidates.filter(t => t.id.startsWith('body:')))
+      .find(t => !targets.includes(t));
+    const intercept = core && displaced ? { position: core.pos, enemy: displaced.id.slice(5) } : undefined;
     const victims = targets.flatMap(({ id }) => {
       if (!id.startsWith('body:')) return [];
       const key = id.slice(5),
@@ -867,15 +871,15 @@ export class CombatSystem implements CombatSystemAPI {
         },
       ];
     });
-    return { targets, victims };
+    return { targets, victims, intercept };
   }
   visibleStrike(visible: (p: Readonly<Vector2>) => boolean) {
     const field = this.hooks?.arsenal;
     if (!field || field.busy || this.dead || this.phase === 'recovery' || this.phase === 'active') return;
     const plan = this.plan ?? field.plan();
     if (!plan) return;
-    const { victims } = this.gearContacts(plan, field, this.player.getFacingAngle(), visible);
-    return { victims, plan };
+    const { victims, targets, intercept } = this.gearContacts(plan, field, this.player.getFacingAngle(), visible);
+    return { victims, plan, firstContact: targets[0]?.id, intercept };
   }
   private resolveGear(a:AttackPlan,field:FieldArsenal){
     const origin = this.player.getPosition();

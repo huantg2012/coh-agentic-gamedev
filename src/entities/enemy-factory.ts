@@ -81,6 +81,7 @@ export function createEnemyTypeConfig(role: EnemyRole, form?: ContaminationForm,
   rules?: EnemySpawnData['patrolRules']): EnemyTypeConfig {
   const base = ENEMY_DATA[role];
   const profile = rules ? { ...base, patrolSpeed: rules.patrolSpeed, chaseSpeed: rules.chaseSpeed,
+    chaseSightRange: rules.chaseSight ?? base.chaseSightRange,
     sightRange: rules.sight, hearingRange: role === 'rewriter' ? rules.hearing : base.hearingRange } : base;
   const narrow = form?.lexemes.sense === 'sense_narrow' ? BEHAVIOR_PROFILE_DATA.sense_narrow : undefined;
   const moveScale = form ? BODY_PROFILE_DATA[form.substrate]?.moveScale ?? 1 : 1;

@@ -13,6 +13,13 @@ function bindLeg(leg: T.Object3D, shin: T.Object3D, foot: T.Object3D, hound: boo
   const restUpper = shin.position.clone().normalize();
   const restLower = foot.position.clone().normalize();
   const toe = leg.position.clone().add(shin.position).add(foot.position);
+  // The burrowing forepaws extend below their authored joint plane. Find
+  // each pad in the rest pose once, before the knee starts compensating.
+  if (hound) {
+    const origin = foot.getWorldPosition(new T.Vector3());
+    const sole = new T.Box3().setFromObject(foot, true);
+    if (!sole.isEmpty()) toe.y = origin.y - sole.min.y + 0.012;
+  }
   const tucked = hound
     ? new T.Vector3(toe.x, toe.y + 6.9, toe.z + (toe.z > 0 ? 6.8 : -2.23))
     : new T.Vector3(toe.x * 0.36, toe.y + 4.43, toe.z * 0.34);
@@ -58,6 +65,9 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
     tip = joint('Tip'),
     bloom = joint('Bloom');
   const trail: number = tail?.userData.trail ?? 0;
+  // Shorter forelegs leave less room to crouch or let a long tail trail.
+  const clearance = hound ? Math.min(1, joint('Leg0').position.y / 15.66) : 1;
+  const droop = trail * clearance * 0.22;
   const ears = hound ? [joint('EarL'), joint('EarR')] : [];
   const spinner = hound ? undefined : joint('Spinner');
   const fangs = hound ? [] : [joint('FangL'), joint('FangR')];
@@ -208,7 +218,7 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
       0.82 * sniff -
       0.55 * (gait + sink) -
       0.61 * load * gait -
-      dip * hold -
+      dip * hold * clearance -
       1.55 * rest * hold -
       0.76 * kick +
       0.847 * lift -
@@ -344,7 +354,7 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
           0.113 * sink +
           0.26 * lag -
           0.1 * lose +
-          (0.111 + 0.21 * gait - 0.81 * pitch + 0.066 * follow - trail * (1 - 0.66 * wind)) * hold,
+          (0.111 + 0.21 * gait - 0.81 * pitch + 0.066 * follow - droop * (1 - 0.66 * wind)) * hold,
         (trail ? 0.18 : 0.41) * sin(time * 2.14 + angle) * hold +
           0.45 * bias * strike +
           0.51 * side * lag -
@@ -390,7 +400,7 @@ export function animalMotion(root: T.Object3D, hound: boolean, load: number) {
           continue;
         }
         fangs[i]!.rotation.set(
-          0.17 * breath - 0.63 * wind + 0.56 * close - 0.22 * lag + 0.53 * lose,
+          0.17 * breath - 0.63 * wind + 0.44 * close - 0.22 * lag + 0.53 * lose,
           s * (0.135 + 0.108 * sin(time * 2.19 + i) * hold + 0.54 * wind - 0.29 * close - 0.23 * hitGround),
           s * 0.26 * lag,
         );

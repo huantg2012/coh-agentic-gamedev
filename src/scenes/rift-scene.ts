@@ -710,6 +710,7 @@ export class RiftScene extends Phaser.Scene {
 
     this.chaos = new ChaosSystem({
       arsenal:this.arsenal,
+      chasePercent: nativeRecipe?.contentDefinition.hunt?.encounters?.chasePercent,
       assimilationMode,
       getAssimilation: () => gameState.getAssimilation(),
       setAssimilation: value => gameState.setAssimilation(value, nativeRecipe?.appearance?.worldId),
@@ -1081,6 +1082,18 @@ export class RiftScene extends Phaser.Scene {
     if (import.meta.env.DEV) this.createDebugOverlay();
   }
 
+  private readonly pursuers: string[] = [];
+
+  private updateEnemies(ms: number, moving: boolean) {
+    this.ai.update(ms, this.player.getPosition(), moving);
+    if (!this.arsenal) return;
+    this.pursuers.length = 0;
+    for (const enemy of this.ai.getEnemies()) {
+      if (enemy.getState() === AIState.CHASE && !enemy.isTargetingLure?.()) this.pursuers.push(enemy.getId());
+    }
+    this.chaos.syncPursuit(this.pursuers);
+  }
+
   update(_time: number, delta: number): void {
     if (this.stagedEntry?.isActive() || this.frameCommit?.isBlocked()) return;
     this.resetEntryHeldKeys();
@@ -1110,7 +1123,7 @@ export class RiftScene extends Phaser.Scene {
     const dashing = this.toolSystem.isGroundDashing();
     this.dashHazardElapsedMs = 0;
     this.syncRiftAudio();
-    if (!dashing) this.ai.update(delta, this.player.getPosition(), this.player.isMoving());
+    if (!dashing) this.updateEnemies(delta, this.player.isMoving());
 
     // Edge-triggered: holding the key does not chain swings.
     const click = !!this.crystal?.takeAttack();
@@ -1185,7 +1198,7 @@ export class RiftScene extends Phaser.Scene {
     if (!this.runController.isRunEnded()) this.toolSystem.update(delta);
     if (dashing && !this.runController.isRunEnded() && this.dashHazardElapsedMs < delta) {
       const remainder = delta - this.dashHazardElapsedMs;
-      this.ai.update(remainder, this.player.getPosition(), false);
+      this.updateEnemies(remainder, false);
       this.combat.update(remainder);
       this.hosts.update(remainder, this.player.getPosition(), false, this.player.getFacingAngle());
     }
@@ -1836,7 +1849,7 @@ export class RiftScene extends Phaser.Scene {
       this.resetPlayerBody(body, origin.x + (landing.x - origin.x) * fraction, origin.y + (landing.y - origin.y) * fraction);
       this.player.postUpdate();
       // Contact, attacks, acoustics and contamination observe every traversed segment.
-      this.ai.update(dtMs / steps, this.player.getPosition(), true);
+      this.updateEnemies(dtMs / steps, true);
       this.combat.update(dtMs / steps);
       this.hosts.update(dtMs / steps, this.player.getPosition(), true, this.player.getFacingAngle());
       this.dashHazardElapsedMs += dtMs / steps;

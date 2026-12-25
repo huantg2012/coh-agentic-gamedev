@@ -1,5 +1,7 @@
 import { mix32 } from '@/generation/seed-fork';
 import type { TileGrid } from '@/systems/tile-grid';
+import { bodyHasSupport } from '@/systems/ai/physical-grid';
+import { hasLineOfSight } from '@/utils/grid-raycast';
 import type { Vector2 } from '@/types/game-types';
 import type { KindlingTier } from '@/types/map-types';
 import type { R100ExpeditionDefinition } from './r100-expedition';
@@ -37,8 +39,23 @@ export interface AutomaticSupplyPlan {
    * field from the actual final positions, never trusts incremental receipts. */
   readonly verify: (nodes: readonly { readonly id: string; readonly position: Vector2; readonly allowWeapon?: boolean; readonly tier: KindlingTier }[], contaminants: readonly { readonly id: string; readonly position: Vector2 }[], admittedSeats: readonly AutomaticSupplyAdmittedSeats[]) => Readonly<Record<string, unknown>>;
 }
+function roadMark(road: readonly Vector2[], percent: number): Vector2 {
+  if (road.length < 2) throw Error('Missing expedition road');
+  const legs = road.slice(1).map((p, i) => Math.hypot(p.x - road[i]!.x, p.y - road[i]!.y));
+  let target = legs.reduce((sum, d) => sum + d, 0) * percent / 100;
+  for (const [i, d] of legs.entries()) {
+    if (target <= d && d > 0) {
+      const a = road[i]!, b = road[i+1]!;
+      return { x: a.x + (b.x-a.x)*target/d, y: a.y + (b.y-a.y)*target/d };
+    }
+    target -= d;
+  }
+  return road[road.length-1]!;
+}
+
 export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array, candidates: readonly AutomaticSupplyCandidate[],
-  definition: R100ExpeditionDefinition, policy: R100AutomaticSupplyPolicy, seed: number, nodeSpacingPx: number): AutomaticSupplyPlan {
+  definition: R100ExpeditionDefinition, policy: R100AutomaticSupplyPolicy, seed: number, nodeSpacingPx: number,
+  road?: readonly Vector2[]): AutomaticSupplyPlan {
   if (!validAutomaticSupplyPolicy(policy) || policy.grade !== definition.grade_id) throw new Error('Invalid frozen automatic supply policy or grade');
   const navigation = new AutomaticSupplyNavigation(grid, originDistance, policy), coverageDistance = navigation.emptyDistances();
   const quotas: Quota[] = (['safe', 'contested', 'deep'] as const).flatMap(tier => (['kindling', 'contaminant'] as const).map(kind => ({
@@ -98,8 +115,19 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
     const scarce = required.some(({ tier }) =>
       tierAvailable.get(tier)! - tierRemaining.get(tier)! < 9 * largestBucket);
     const spacedCells = scarce ? new Set(spaced.map(candidate => candidate.cell)) : undefined;
-    const priority = earlyFuel ? required.find(quota=>quota.kind==='kindling'&&quota.tier==='safe') : required[0];
-    const targetDistance = !earlyFuel && selected.length ? navigation.distancesFrom([coverage?.worstCell ?? navigation.farthest(coverageDistance)]) : undefined;
+    // Spend existing contested quotas on the outward/return trip. Eligibility,
+    // interaction, scarcity, deep prizes and the final coverage check still apply.
+    const encounters = definition.hunt?.encounters;
+    const offset = slot - policy.earlyFuelNodes;
+    const percent = offset === 0 ? encounters?.cachePercent : offset === 1 ? encounters?.returnPercent : 0;
+    const meeting = percent && road ? roadMark(road, percent) : undefined;
+    // Short exits still need room for the player to break contact. Prefer a
+    // loop into a chamber, leaving the short way home available at all times.
+    const fromCache = meeting && offset === 1
+      ? navigation.distancesFrom(selected[slot-1]!.seat.interactionCells) : undefined;
+    const priority = earlyFuel ? required.find(quota=>quota.kind==='kindling'&&quota.tier==='safe')
+      : meeting ? required.find(q => q.kind === (offset ? 'contaminant' : 'kindling') && q.tier === 'contested') : required[0];
+    const targetDistance = !earlyFuel && meeting === undefined && selected.length ? navigation.distancesFrom([coverage?.worstCell ?? navigation.farthest(coverageDistance)]) : undefined;
     let best: AutomaticSupplyCandidate | undefined, bestQuota: Quota | undefined, bestScore = Infinity;
     // No environmental or seeded term can overcome a route disadvantage
     // greater than 2 * 100 * 1e-6 + 1e-7. Keep ties in original cell order.
@@ -110,6 +138,16 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
       const quota = priority && candidate.tiers.includes(priority.tier) ? priority : undefined;
       if (required.length && !quota) continue;
       let route = candidate.approachDistance;
+      if (meeting && encounters) {
+        // True extra travel is measured through a legal interaction seat, not
+        // distance to a straight line which can cross a hollow or a wall.
+        const short = fromCache ? encounters.relicGap - fromCache[candidate.cell]!
+          : encounters.cacheDepth - candidate.approachDistance;
+        route = Math.max(0, short) * 3.5 + Math.hypot(candidate.position.x - meeting.x, candidate.position.y - meeting.y)
+          + (hasLineOfSight(grid, candidate.position, meeting, 160) ? 0 : 120) + candidate.distance * .28 +
+          Math.max(0, 80 - candidate.pollutionDistance) * 3 +
+          (bodyHasSupport(grid, candidate.position, 40, 40) ? 0 : 96);
+      }
       if (targetDistance) {
         route = Infinity;
         for (const cell of candidate.interactionCells) {

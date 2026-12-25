@@ -1,0 +1,396 @@
+[
+  {
+    "job": {
+      "world": "cinder-ridge",
+      "seed": 92,
+      "grade": "medium",
+      "route": "attack",
+      "fixed": true,
+      "kit": [
+        "dagger",
+        "head_hood"
+      ],
+      "resumeAt": "chase",
+      "tag": "reload-chase"
+    },
+    "priorSequence": 5,
+    "checkpoint": {
+      "hash": "297f109d",
+      "sequence": 7,
+      "ms": 1919.9999999999984,
+      "v": 2,
+      "clock": 1919.9999999999984,
+      "pace": {
+        "pursuitMs": 299.9999999999993,
+        "leak": 0.047437920000011256,
+        "hunger": 1,
+        "sacrifice": 0
+      },
+      "paid": {
+        "natural": 0.6404119199999905,
+        "detection": 2.9999999999999982,
+        "gear-hit": 6
+      },
+      "wear": 1,
+      "hits": 1,
+      "full": 0,
+      "assim": 0,
+      "purged": 0,
+      "uses": 0,
+      "kills": 0,
+      "searches": 0,
+      "p": 24.64041192000001,
+      "pursuing": [
+        "ENM_INF_01"
+      ]
+    },
+    "before": {
+      "hash": "297f109d",
+      "clock": 1919.9999999999984,
+      "pace": {
+        "pursuitMs": 299.9999999999993,
+        "leak": 0.047437920000011256,
+        "hunger": 1,
+        "sacrifice": 0
+      },
+      "paid": {
+        "natural": 0.6404119199999905,
+        "detection": 2.9999999999999982,
+        "gear-hit": 6
+      },
+      "wear": 1,
+      "hits": 1,
+      "full": 0,
+      "assim": 0,
+      "purged": 0,
+      "uses": 0,
+      "kills": 0,
+      "searches": 0,
+      "p": 24.64041192000001,
+      "peak": 24.64041192000001,
+      "pursuing": [
+        "ENM_INF_01"
+      ],
+      "hp": 100,
+      "position": {
+        "x": 221.83165782920543,
+        "y": 415.4369834923724
+      },
+      "fuel": 0,
+      "load": 17,
+      "tools": []
+    },
+    "after": {
+      "hash": "297f109d",
+      "clock": 1940.0099999999984,
+      "pace": {
+        "pursuitMs": 320.0099999999993,
+        "leak": 0.0481435846560101,
+        "hunger": 1,
+        "sacrifice": 0
+      },
+      "paid": {
+        "natural": 0.6499383928559894,
+        "detection": 2.9999999999999982,
+        "gear-hit": 6
+      },
+      "wear": 1,
+      "hits": 1,
+      "full": 0,
+      "assim": 0,
+      "purged": 0,
+      "uses": 0,
+      "kills": 0,
+      "searches": 0,
+      "p": 24.649938392856008,
+      "peak": 24.649938392856008,
+      "pursuing": [
+        "ENM_INF_01"
+      ],
+      "hp": 100,
+      "position": {
+        "x": 222.0266535391302,
+        "y": 415.4057952304388
+      },
+      "fuel": 0,
+      "load": 17,
+      "tools": []
+    }
+  },
+  {
+    "job": {
+      "world": "ruptured-film",
+      "seed": 156,
+      "grade": "severe",
+      "route": "linger",
+      "fixed": true,
+      "resumeAt": "titan",
+      "tag": "reload-titan"
+    },
+    "priorSequence": 32,
+    "checkpoint": {
+      "hash": "b66054ba",
+      "sequence": 34,
+      "ms": 14020.000000000076,
+      "v": 2,
+      "clock": 14020.000000000076,
+      "pace": {
+        "pursuitMs": 2166.6666666666742,
+        "leak": 0,
+        "hunger": 0,
+        "sacrifice": 0
+      },
+      "paid": {
+        "natural": 6.337959333333334,
+        "detection": 3,
+        "gear-hit": 19.999999999999996
+      },
+      "wear": 4,
+      "hits": 4,
+      "full": 0,
+      "assim": 0,
+      "purged": 0,
+      "uses": 0,
+      "kills": 1,
+      "searches": 1,
+      "p": 44.337959333334126,
+      "pursuing": [],
+      "titan": {
+        "cycle": 0,
+        "resolved": 0,
+        "strikes": [
+          {
+            "x": 149.037110698675,
+            "y": 538.7265684663497,
+            "yaw": -2.9951999999999996,
+            "dueMs": 17550
+          }
+        ]
+      }
+    },
+    "before": {
+      "hash": "b66054ba",
+      "clock": 14020.000000000076,
+      "pace": {
+        "pursuitMs": 2166.6666666666742,
+        "leak": 0,
+        "hunger": 0,
+        "sacrifice": 0
+      },
+      "paid": {
+        "natural": 6.337959333333334,
+        "detection": 3,
+        "gear-hit": 19.999999999999996
+      },
+      "wear": 4,
+      "hits": 4,
+      "full": 0,
+      "assim": 0,
+      "purged": 0,
+      "uses": 0,
+      "kills": 1,
+      "searches": 1,
+      "p": 44.337959333334126,
+      "peak": 44.337959333334126,
+      "pursuing": [],
+      "hp": 79,
+      "position": {
+        "x": 215.81511169548202,
+        "y": 548.5728156128741
+      },
+      "fuel": 1,
+      "load": 37,
+      "tools": [],
+      "titan": {
+        "cycle": 0,
+        "resolved": 0,
+        "strikes": [
+          {
+            "x": 149.037110698675,
+            "y": 538.7265684663497,
+            "yaw": -2.9951999999999996,
+            "dueMs": 17550
+          }
+        ]
+      }
+    },
+    "after": {
+      "hash": "b66054ba",
+      "clock": 14041.670000000076,
+      "pace": {
+        "pursuitMs": 2166.6666666666742,
+        "leak": 0,
+        "hunger": 0,
+        "sacrifice": 0
+      },
+      "paid": {
+        "natural": 6.346861369333333,
+        "detection": 3,
+        "gear-hit": 19.999999999999996
+      },
+      "wear": 4,
+      "hits": 4,
+      "full": 0,
+      "assim": 0,
+      "purged": 0,
+      "uses": 0,
+      "kills": 1,
+      "searches": 1,
+      "p": 44.34686136933413,
+      "peak": 44.34686136933413,
+      "pursuing": [],
+      "hp": 79,
+      "position": {
+        "x": 215.81511169548202,
+        "y": 548.5728156128741
+      },
+      "fuel": 1,
+      "load": 37,
+      "tools": [],
+      "titan": {
+        "cycle": 0,
+        "resolved": 0,
+        "strikes": [
+          {
+            "x": 149.037110698675,
+            "y": 538.7265684663497,
+            "yaw": -2.9951999999999996,
+            "dueMs": 17550
+          }
+        ]
+      }
+    }
+  },
+  {
+    "job": {
+      "world": "crystal-fibre",
+      "seed": 156,
+      "grade": "medium",
+      "route": "linger",
+      "fixed": true,
+      "hz": 20,
+      "limit": 400,
+      "weight": 70,
+      "tools": [
+        [
+          "amber_beetle",
+          null,
+          "keep"
+        ],
+        [
+          "salted_vial",
+          "purge",
+          "full"
+        ]
+      ],
+      "tag": "reload-purge",
+      "resumeAt": "purge"
+    },
+    "priorSequence": 305,
+    "checkpoint": {
+      "hash": "cd870eb4",
+      "sequence": 307,
+      "ms": 150318.34,
+      "v": 2,
+      "clock": 150318.34,
+      "pace": {
+        "pursuitMs": 1550,
+        "leak": 0,
+        "hunger": 0,
+        "sacrifice": 0,
+        "firstFullMs": 143875.93151573828
+      },
+      "paid": {
+        "natural": 67.0616199999962,
+        "detection": 3,
+        "gear-hit": 15
+      },
+      "wear": 3,
+      "hits": 3,
+      "full": 6342.408484261705,
+      "assim": 0.08456544645682271,
+      "purged": 16,
+      "uses": 1,
+      "kills": 1,
+      "searches": 1,
+      "p": 84.06162000000002,
+      "pursuing": []
+    },
+    "before": {
+      "hash": "cd870eb4",
+      "clock": 150318.34,
+      "pace": {
+        "pursuitMs": 1550,
+        "leak": 0,
+        "hunger": 0,
+        "sacrifice": 0,
+        "firstFullMs": 143875.93151573828
+      },
+      "paid": {
+        "natural": 67.0616199999962,
+        "detection": 3,
+        "gear-hit": 15
+      },
+      "wear": 3,
+      "hits": 3,
+      "full": 6342.408484261705,
+      "assim": 0.08456544645682271,
+      "purged": 16,
+      "uses": 1,
+      "kills": 1,
+      "searches": 1,
+      "p": 84.06162000000002,
+      "peak": 100,
+      "pursuing": [],
+      "hp": 85,
+      "position": {
+        "x": 212.73182201790488,
+        "y": 803.9462179728401
+      },
+      "fuel": 1,
+      "load": 69,
+      "tools": [
+        "route-0",
+        null
+      ]
+    },
+    "after": {
+      "hash": "cd870eb4",
+      "clock": 150340,
+      "pace": {
+        "pursuitMs": 1550,
+        "leak": 0,
+        "hunger": 0,
+        "sacrifice": 0,
+        "firstFullMs": 143875.93151573828
+      },
+      "paid": {
+        "natural": 67.0749668919962,
+        "detection": 3,
+        "gear-hit": 15
+      },
+      "wear": 3,
+      "hits": 3,
+      "full": 6342.408484261705,
+      "assim": 0.08456544645682271,
+      "purged": 16,
+      "uses": 1,
+      "kills": 1,
+      "searches": 1,
+      "p": 84.07496689200002,
+      "peak": 100,
+      "pursuing": [],
+      "hp": 85,
+      "position": {
+        "x": 212.73182201790488,
+        "y": 803.9462179728401
+      },
+      "fuel": 1,
+      "load": 69,
+      "tools": [
+        "route-0",
+        null
+      ]
+    }
+  }
+]

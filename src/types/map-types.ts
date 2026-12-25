@@ -58,6 +58,12 @@ export interface PatrolRouteData {
 export interface EnemySpawnData {
   /** Only first-person departures with graded patrols carry these rules. */
   readonly patrolRules?: import('@/generation/world-study/field-pressure').PatrolRules;
+  /** Fixed group membership. A sound can bring several groups together, never spawn replacements. */
+  readonly watch?: {
+    readonly group: number;
+    readonly duty: 'sentry' | 'cache' | 'return' | 'crossing' | 'outpost' | 'listener';
+    readonly formation: 'single' | 'abreast' | 'file' | 'wedge';
+  };
   readonly id: string;
   readonly type: EnemyRole;
   readonly spawn: TileCoord;

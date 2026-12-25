@@ -1,6 +1,6 @@
 import { planAutomaticSupply, type AutomaticSupplyPlan, type AutomaticSupplyAdmittedSeats } from './automatic-supply';
 import { automaticSupplyTravelEligible, type R100AutomaticSupplyPolicy } from './automatic-supply-policy';
-import { fieldPatrols } from './field-patrols';
+import { expeditionRoad, fieldPatrols } from './field-patrols';
 import { assignPatrolSpecies } from './crystal-fauna';
 import { findR100PatrolWindows } from './r100-patrol-windows';
 import { hasLineOfSight } from '@/utils/grid-raycast';
@@ -196,6 +196,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   const nodeDecisions: {kind:'kindling'|'contaminant';tier:KindlingTier;slot:number;rankedCells:readonly number[];selectedCell:number}[]=[];
   const kindlingNodes: KindlingNodeDef[] = [], contaminantNodes: ContaminantNodeDef[] = [];
   let automaticSupply: AutomaticSupplyPlan | undefined;
+  const road = definition.hunt?.encounters ? expeditionRoad(grid, base, perimeter) : undefined;
   if (frozenSupplyPolicy) {
     const automaticCandidates = candidates.map(seat => ({ ...seat, interactionCells: seat.interactionCells!,
       // Only candidates within the score tie interval need an exact mesh query.
@@ -212,7 +213,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
           && (tier !== 'safe' || safePoints.some(point => Math.hypot(point.x - seat.position.x, point.y - seat.position.y) < 30))
           && (!spatial || tier !== 'deep' || seat.pollutionDistance <= 100);
       }) }));
-    automaticSupply = planAutomaticSupply(grid, field.distance, automaticCandidates, definition, frozenSupplyPolicy, base.seed, spatial?.node_spacing_px ?? 52);
+    automaticSupply = planAutomaticSupply(grid, field.distance, automaticCandidates, definition, frozenSupplyPolicy, base.seed, spatial?.node_spacing_px ?? 52, road);
     const slots = new Map<string, number>();
     for (const item of automaticSupply.selected) {
       const { seat, tier, kind } = item, key = `${kind}-${tier}`, slot = (slots.get(key) ?? 0) + 1;
@@ -269,7 +270,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   }
   const enemies: EnemySpawnData[] = [];
   if (definition.hunt) {
-    const patrols = fieldPatrols(world, grid, candidates, chosen, field.parent, cellOf(grid, base.extractionPoint.position), definition.hunt.patrol, perimeter);
+    const patrols = fieldPatrols(world, grid, candidates, chosen, field.parent, cellOf(grid, base.extractionPoint.position), definition.hunt.patrol, perimeter, definition.hunt.encounters, road);
     enemies.push(...assignPatrolSpecies(patrols, base.seed));
   } else {
   const threats = chosen.filter(item => item.tier !== 'safe').sort((a, b) => b.seat.distance - a.seat.distance);

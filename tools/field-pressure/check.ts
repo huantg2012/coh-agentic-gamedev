@@ -15,7 +15,7 @@ import { createR100ProductionMap } from '@/generation/world-study/r100-productio
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
 import { exportEnemyAIState, restoreEnemyAIState } from '@/systems/ai/runtime-state';
 import { createAIRuntimeConfiguration, AISystem } from '@/systems/ai/ai-system';
-import { updateBehavior } from '@/systems/ai/behaviors';
+import { pursuitEffort, updateBehavior } from '@/systems/ai/behaviors';
 import { bodyDisplacementFraction, bodyHasSupport } from '@/systems/ai/physical-grid';
 import type { AIContext } from '@/systems/ai/context';
 import { TileGrid } from '@/systems/tile-grid';
@@ -207,7 +207,8 @@ function alertTest(spawn: EnemySpawnData) {
   grid.setTile(25, 28, TileType.WALL);
   decoy.ai.investigatingLure = true;
   hurt.ai.pendingDamage = true;
-  const enemies = [witness, ally, far, cover, decoy, hurt];
+  const reserve = actor(spawn, 278, 200);
+  const enemies = [witness, reserve, ally, far, cover, decoy, hurt];
   const cues: string[] = [];
   const system = Object.assign(Object.create(AISystem.prototype), {
     occluders: grid,
@@ -224,6 +225,7 @@ function alertTest(spawn: EnemySpawnData) {
   system.emitAlert(witness, 'chase');
   if (spawn.patrolRules!.callPx) {
     assert.equal(ally.ai.pendingNoiseLevel, 'alert');
+    assert.equal(reserve.ai.pendingNoiseLevel, null, 'only the closest free listener may respond');
     assert.deepEqual(ally.ai.pendingNoisePos, witness.ai.position);
     assert.notEqual(ally.ai.pendingNoisePos, witness.ai.position);
     assert.equal(ally.ai.state, AIState.PATROL);
@@ -234,6 +236,21 @@ function alertTest(spawn: EnemySpawnData) {
   }
   assert(enemies.every((e) => e.ai.pendingNoiseLevel === null));
   assert.deepEqual(cues, spawn.patrolRules!.callPx ? ['ai.cue.rally'] : []);
+  witness.ai.patrolWaypoints = [{ x: 200, y: 200 }, { x: 280, y: 200 }];
+  witness.ai.perceptionRangeMult = 1;
+  system.setPlayerRecognitionRangeMultiplier(.6);
+  // A player's assimilation lowers passive recognition, never pursuit.
+  witness.ai.state = AIState.CHASE;
+  assert.equal(system.passiveRange(witness), 1);
+  witness.ai.position.y = 200 + spawn.patrolRules!.guardRange!;
+  assert.equal(system.passiveRange(witness), .4);
+  witness.ai.state = AIState.ALERT;
+  assert.equal(system.passiveRange(witness), .4);
+  witness.ai.position.y = 200;
+  assert.equal(system.passiveRange(witness), .6);
+  const free = actor({ ...spawn, watch: { group: 10, duty: 'listener', formation: 'single' } });
+  free.ai.patrolWaypoints = [{ x: 0, y: 0 }, { x: 20, y: 0 }];
+  assert.equal(pursuitEffort(free), 1);
 }
 
 function behavior(spawn: EnemySpawnData, r: PatrolRules) {
@@ -242,6 +259,14 @@ function behavior(spawn: EnemySpawnData, r: PatrolRules) {
     ai = enemy.ai,
     velocity = ai.velocity;
   ai.state = AIState.CHASE;
+  ai.patrolWaypoints = [{x:150,y:200},{x:270,y:200}];
+  const range = r.guardRange!;
+  assert.equal(pursuitEffort(enemy),1);
+  ai.position.y += range * .75;
+  assert(Math.abs(pursuitEffort(enemy) - .7) < 1e-9);
+  ai.position.y = 200 + range;
+  assert(Math.abs(pursuitEffort(enemy) - .4) < 1e-9);
+  ai.position.y = 200;
   const cues: string[] = [];
   const ctx = {
     cue: (_e: Enemy, c: string) => cues.push(c),
@@ -303,7 +328,7 @@ function behavior(spawn: EnemySpawnData, r: PatrolRules) {
     enemy.ai.lastSeenPlayerPos = { x: 282, y: 200 };
     act();
     assert.equal(velocity.y, 0);
-    assert.equal(velocity.x, r.chaseSpeed);
+    assert(Math.abs(velocity.x - r.chaseSpeed) < 1e-9);
   }
 }
 

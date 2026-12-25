@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const root = new URL('../../', import.meta.url);
-function rows(file, strings) {
+function rows(file, strings, decimals = []) {
   const [header, ...lines] = readFileSync(new URL('data/rift-' + file + '.csv', root), 'utf8')
     .trim()
     .split(/\r?\n/);
@@ -16,6 +16,10 @@ function rows(file, strings) {
         const value = cells[i];
         assert(value && value.trim() === value);
         if (strings.includes(key)) return [key, value];
+        if (decimals.includes(key)) {
+          assert(/^\d+\.\d{1,2}$/.test(value) && Number.isFinite(+value), key);
+          return [key, +value];
+        }
         assert(/^\d+$/.test(value) && Number.isSafeInteger(+value), key);
         return [key, +value];
       }),
@@ -23,6 +27,13 @@ function rows(file, strings) {
   });
 }
 const pressure = rows('field-pressure', ['grade']);
+const encounters = rows('field-encounters', ['grade'], ['chaosStartRate', 'chaosEndRate']);
+assert.deepEqual(encounters.map((r) => r.grade), pressure.map((r) => r.grade));
+const curves = encounters.map(({ chaosStartRate, chaosEndRate, chaosRampStartSeconds, chaosRampEndSeconds }) => ({
+  chaosStartRate, chaosEndRate, chaosRampStartSeconds, chaosRampEndSeconds,
+}));
+const layouts = encounters.map(({ grade, roadGroups, pairs, trios, cachePercent, returnPercent, cacheDepth, relicGap, entryGap, laneOffset, exitGap, chasePercent }) =>
+  ({ grade, roadGroups, pairs, trios, cachePercent, returnPercent, cacheDepth, relicGap, entryGap, laneOffset, exitGap, chasePercent }));
 const titans = rows('titans', ['world', 'kind', 'name', 'warning']);
 assert.deepEqual(
   pressure.map((p) => p.grade),
@@ -37,6 +48,24 @@ assert.deepEqual(
   ['stag', 'kiln', 'whale'],
 );
 for (const [i, p] of pressure.entries()) {
+  const e = layouts[i], c = curves[i];
+  assert(p.chaseSight >= p.sight && p.chaseSight <= 240 && p.searchMs >= 1000 && p.searchMs <= 5000);
+  assert(p.guardRange >= 64 && p.guardRange <= 180);
+  assert(p.callLimit === (p.callPx ? 1 : 0));
+  assert(e.pairs >= 1 && e.trios >= 0 && p.patrols >= 2 + 2 * e.pairs + 3 * e.trios);
+  assert(e.roadGroups >= (i ? 4 : 2) && e.roadGroups < p.patrols - e.pairs - e.trios * 2);
+  assert(e.cachePercent >= 30 && e.cachePercent <= 65 && e.entryGap > Math.max(216, p.callPx) && e.entryGap <= 320);
+  assert(e.cacheDepth >= 400 && e.cacheDepth <= 1200 && (i ? e.relicGap >= 360 && e.relicGap <= 900 : e.relicGap === 0));
+  assert(i ? e.returnPercent >= e.cachePercent + 18 && e.returnPercent <= 82 : e.returnPercent === 0);
+  assert(e.laneOffset >= 32 && e.laneOffset <= 48 && e.laneOffset % 16 === 0);
+  assert(e.exitGap >= 70 && e.exitGap <= 160 && e.chasePercent >= 100 && e.chasePercent <= 200);
+  assert(c.chaosStartRate > 0 && c.chaosStartRate < c.chaosEndRate && c.chaosEndRate <= 2);
+  assert(c.chaosRampEndSeconds > c.chaosRampStartSeconds && c.chaosRampStartSeconds > 0);
+  if (i) {
+    const last = curves[i - 1];
+    assert(last.chaosStartRate < c.chaosStartRate && last.chaosEndRate < c.chaosEndRate);
+    assert(last.chaosRampStartSeconds > c.chaosRampStartSeconds && last.chaosRampEndSeconds > c.chaosRampEndSeconds);
+  }
   assert(p.health > 0 && p.health <= 75 && p.damage > 0 && p.chaseSpeed < 80);
   assert(p.patrols >= 3 && p.patrols <= 32 && p.overlap < p.armWidth);
   assert(
@@ -66,9 +95,13 @@ for (const t of titans)
       t.radius > t.inner,
   );
 const code =
-  '// Generated from data/rift-field-pressure.csv and data/rift-titans.csv\n' +
+  '// Generated from data/rift-field-pressure.csv, rift-field-encounters.csv and rift-titans.csv\n' +
   'export const FIELD_PRESSURE = ' +
   JSON.stringify(pressure, null, 2) +
+  ' as const;\n' +
+  'export const FIELD_ENCOUNTERS = ' + JSON.stringify(layouts, null, 2) + ' as const;\n' +
+  'export const FIELD_CURVES = ' +
+  JSON.stringify(Object.fromEntries(layouts.map(({ grade }, i) => [grade, curves[i]])), null, 2) +
   ' as const;\n' +
   'export const RIFT_TITANS = ' +
   JSON.stringify(titans, null, 2) +

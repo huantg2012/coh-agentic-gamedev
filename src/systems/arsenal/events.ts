@@ -76,6 +76,8 @@ export interface GearReport {
   /** Rate penalties at entry, before weapon wear or a passive expires. */
   initialCosts?: { drag: number; veil: number; leak: number };
   hazards?: { groundLoss: number; groundGuard: number; otherLoss: number; otherGuard: number };
+  /** Subtotals of actual natural and strike payments, never extra debits. */
+  pace?: { firstFullMs?: number; pursuitMs: number; leak: number; hunger: number; sacrifice: number };
   log: string[];
 }
 interface TargetState {
@@ -131,6 +133,12 @@ const validPoint = (v: Vector2) => !!v && Number.isFinite(v.x) && Number.isFinit
 export function validReport(r: GearReport): boolean {
   return (
     !!r?.totals &&
+    (r.pace === undefined ||
+      (!!r.pace &&
+        (r.pace.firstFullMs === undefined ? r.totals.saturatedMs === 0 : finite(r.pace.firstFullMs)) &&
+        [r.pace.pursuitMs, r.pace.leak, r.pace.hunger, r.pace.sacrifice].every((n) => finite(n)) &&
+        r.pace.leak <= (r.pollution?.natural ?? 0) + 1e-6 &&
+        r.pace.hunger + r.pace.sacrifice <= (r.pollution?.['gear-hit'] ?? 0) + 1e-6)) &&
     (r.initialCosts === undefined ||
       (!!r.initialCosts &&
         [r.initialCosts.drag, r.initialCosts.veil, r.initialCosts.leak].every((n) => finite(n, 300)))) &&
@@ -188,6 +196,9 @@ export function validFieldState(value: unknown): value is FieldState {
     !finite(s.traceMs, 8000) ||
     Boolean(s.shield) !== Boolean(s.protectionMs) ||
     !validReport(s.report) ||
+    (s.report.pace !== undefined &&
+      (s.report.pace.firstFullMs ?? 0) + s.report.totals.saturatedMs > s.clock + 1e-3) ||
+    (s.report.pace?.pursuitMs ?? 0) > s.clock + 1e-6 ||
     s.serial !== s.report.totals.openedTools ||
     (s.report.actions[0]?.at ?? 0) > s.clock
   )
@@ -575,6 +586,13 @@ export class FieldEffects {
     }
     const due = cost * r,
       paid = Math.min(Math.max(0, 100 - p), due);
+    if (this.report.pace) {
+      // Base, then hunger, then the all-or-nothing blood price. At the
+      // ceiling a nominal penalty can cost less or even nothing.
+      const extra = Math.max(0, paid - n * floor * pct(a.clean) * r);
+      this.report.pace.hunger += Math.min(extra, n * a.hunger * r);
+      if (sacrificed) this.report.pace.sacrifice += Math.max(0, extra - n * a.hunger * r);
+    }
     if (spent) this.spend(f);
     else if (n > 0) {
       const id = f.source?.id;

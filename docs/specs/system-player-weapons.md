@@ -7,7 +7,7 @@ last-modified-date: 2026-12-25
 interfaces-with: [system-combat, system-field-inventory, system-survival-attributes, system-chaos-scavenge-extract, system-growth-tide, system-contamination-lexicon, system-audio]
 exposes: [WeaponBase, GearInstance, GearRoll, GearTotal, AttackPlan, FieldEffects]
 interface-changed: true
-note: 新出击采用装备规则第八版。旧在途保留原判定。制作人审美、实战平衡及独立关卡验收仍待完成。
+note: 新出击采用装备规则第八版与第二版遭遇。旧在途保留原判定。制作人审美评审与长期平衡仍待确认。
 ---
 
 # 守灯人的武器、防具与词缀
@@ -75,6 +75,11 @@ note: 新出击采用装备规则第八版。旧在途保留原判定。制作�
 
 战斗时，准线附近的“预计命中”按当前可见目标试算。看到翻找提示仍能预判，开始翻找或使用物件才让位给进度。左上的“污染实增”取实际命中和封顶后的污染变化，挥空会提示未扣耐久。来击和武器结果分行显示。预估不改变库存、攻击序号、余火和目标状态。
 
+- 如果画面里还有尚未警觉或追击的敌人落在首个接触点的命中声圈内，或落在可能被击倒目标的击杀声圈内，准线会提示“可能惊动旁敌”。提示只检查镜头内可见的敌人，不标出镜头外的听众。实际响声仍按接触和击倒时刻结算。
+- 当更近的环境核心占用了原本可以打到一名敌人的名额时，准线会提示“核心占位”。若此击预计只中核心，还会显示耐久消耗，提醒先看脚下再换位。核心和受影响的敌人都要进入视野与镜头。只有核心、没有可打敌人时不挤掉翻找提示。核心和敌人同击时共用一次耐久消耗，只有普通敌人收取逐敌命中污染。
+
+新出发的追击条件按[真实追击](system-chaos-scavenge-extract.md#field-pace)更新。实际翻找提示会标出追击中。归来回执保留追击秒数、首次满污时刻和满污累计秒数，并列出自然与命中污染里实际由装备产生的部分。
+
 武器、防具、污染物、挂饰及所有改版必须先走[建模工坊](../dev/model-showroom.md#制作阶段)和[行装归档](../art/outfit/README.md)。造型原画、独立正侧背设计、素模、绑定与动作、材质、整体复核按阶段存档。游戏和图谱从同一归档成品读取，禁止临时几何体替代缺失模型。仅制作人填写制作人评审。工坊[档案索引](../art/outfit/index.html)保留逐件证据。
 
 ## 6. 版本和验证
@@ -86,4 +91,4 @@ note: 新出击采用装备规则第八版。旧在途保留原判定。制作�
 - `npm run check:arsenal:browser -- study` 从物品查词缀、试配、比较构筑、放大模型，再切换手机布局。操作与画面见[护目镜示例](../qa/arsenal.md#study)。
 - `npm run check:arsenal:browser -- weapons` 让 30 把武器逐把出发，先命中巡逻者，再向空处攻击，分别核对命中污染和耐久。`npm run check:arsenal:browser -- salvage` 单独检查新游戏的真实遭遇。测试前提见[检查说明](../qa/arsenal.md)。
 - `npm run build` 后运行 `npm run check:arsenal:dist`，核对实际发布的工坊资源和回放。`npm run check:arsenal:release` 用本机预览检查从启动页到装备、陈列室、建模工坊和离线回放的跳转。
-- `npm run check:rift-recovery` 验证旧在途与恢复。三档固定目标和离线构筑不代表自然路线平衡。关卡、敌群、撤离和污染节奏由 [COH-ARS-03](../tasks/arsenal-field-requirements.md#field)另行验收。
+- `npm run check:rift-recovery` 验证旧在途与恢复。`npm run check:field-routes` 核对分档巡逻、污染及装备回执。自然路线、同种子对照与风险见 [COH-ARS-03 实测](../qa/keeper-field.md)。

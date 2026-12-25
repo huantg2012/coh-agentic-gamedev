@@ -144,6 +144,8 @@ export interface ChaosSystemAPI {
 
 export interface ChaosSystemConfig {
   arsenal?: import('./arsenal/field').FieldArsenal;
+  /** Present only for hunt v2. The scene reconciles actual pursuers after each AI step. */
+  chasePercent?: number;
   assimilationMode?: AssimilationMode;
   /** Long-lived physiology belongs to GameState and the enclosing atomic save. */
   getAssimilation?: () => number;
@@ -171,6 +173,7 @@ export interface ChaosSystemConfig {
 const DT_CLAMP_MS = 100;
 
 export class ChaosSystem implements ChaosSystemAPI {
+  private readonly chasePercent?: number;
   private readonly assimilationMode: AssimilationMode | undefined;
   private readonly getAssimilation: () => number;
   private readonly setAssimilation: (value: number) => void;
@@ -180,6 +183,15 @@ export class ChaosSystem implements ChaosSystemAPI {
   private readonly arsenal?: import('./arsenal/field').FieldArsenal;
   isChased() {
     return this.chasingEnemies.size > 0;
+  }
+  /** Search and suspicion still belong to the same alert episode. They no longer
+   * charge for pursuit. Reconcile after alert events so the discovery hit reads
+   * the previous equipment condition even on first contact or re-acquisition. */
+  syncPursuit(ids: readonly string[]) {
+    if (this.chasePercent === undefined) return;
+    this.chasingEnemies.clear();
+    for (const id of ids) this.chasingEnemies.add(id);
+    this.updateRateMultiplier();
   }
   private readonly getPollutionResistance: () => number;
   private value = 0;
@@ -212,6 +224,7 @@ export class ChaosSystem implements ChaosSystemAPI {
   private readonly onEnemyKilled: (payload: { enemyId: string; position: { x: number; y: number } }) => void;
 
   constructor(config?: ChaosSystemConfig) {
+    this.chasePercent = config?.chasePercent;
     this.assimilationMode = config?.assimilationMode;
     if (this.assimilationMode && (!config?.getAssimilation || !config.setAssimilation)) {
       throw new Error('Persistent assimilation requires its durable state owner');
@@ -231,6 +244,12 @@ export class ChaosSystem implements ChaosSystemAPI {
     this.chaosRateModifier = config?.chaosRateModifier ?? 1.0;
     this.onModulate = config?.onModulate ?? null;
     this.applyOpeningValue(config?.startingValue);
+    if (this.arsenal && this.chasePercent !== undefined) {
+      this.arsenal.report.pace = {
+        pursuitMs: 0, leak: 0, hunger: 0, sacrifice: 0,
+        ...(this.value >= POLLUTION_SATURATION ? { firstFullMs: 0 } : {}),
+      };
+    }
 
     this.onEnemyAlert = (payload) => {
       const { enemyId, alertLevel } = payload;
@@ -319,13 +338,16 @@ export class ChaosSystem implements ChaosSystemAPI {
     const exposure = this.pollutionDefinition
       ? pollutionExposureBetween(this.pollutionDefinition, (this.clockMs - dtMs) / 1000, this.clockMs / 1000)
       : chaos.BASE_RATE * dtSec;
+    const leak = this.arsenal?.store.getAssembly().penalties.leak ?? 0;
     const inflowMultiplier =
       this.chaosRateModifier *
       effectiveRateMult *
       this.reductionMult *
       this.resistanceFactor() *
-      (1 + (this.arsenal?.store.getAssembly().penalties.leak ?? 0) / 100);
+      (1 + leak / 100);
     const increment = exposure * inflowMultiplier;
+    const pace = this.arsenal?.report.pace;
+    if (pace && this.isChased()) pace.pursuitMs += dtMs;
     if (this.assimilationMode) {
       let saturatedMs = this.value >= POLLUTION_SATURATION ? dtMs : 0;
       if (this.value < POLLUTION_SATURATION && this.value + increment > POLLUTION_SATURATION) {
@@ -343,6 +365,9 @@ export class ChaosSystem implements ChaosSystemAPI {
           else high = middle;
         }
         saturatedMs = Math.max(0, dtMs - high * 1000);
+      }
+      if (pace && this.value + increment >= POLLUTION_SATURATION) {
+        pace.firstFullMs ??= this.clockMs - saturatedMs;
       }
       if (saturatedMs > 0) {
         const start = this.getAssimilation();
@@ -365,6 +390,7 @@ export class ChaosSystem implements ChaosSystemAPI {
     const prev = this.value;
     this.value = Math.min(this.value + increment, this.getCap());
     this.arsenal?.pollution('natural', increment, this.value - prev);
+    if (pace && leak) pace.leak += Math.max(0, this.value - prev - increment / (1 + leak / 100));
     if (this.value > this.peak) this.peak = this.value;
   }
 
@@ -473,6 +499,9 @@ export class ChaosSystem implements ChaosSystemAPI {
     const prev = this.value;
     this.value = clamp(this.value + incoming, 0, this.getCap());
     if (incoming > 0) this.arsenal?.pollution(ground ? 'ground' : source, incoming, this.value - prev);
+    if (this.arsenal?.report.pace && this.value >= POLLUTION_SATURATION) {
+      this.arsenal.report.pace.firstFullMs ??= this.clockMs;
+    }
     if (this.value > this.peak) this.peak = this.value;
     this.checkThresholds();
     this.checkEmit();
@@ -551,7 +580,7 @@ export class ChaosSystem implements ChaosSystemAPI {
 
   private updateRateMultiplier(): void {
     this.rateMultiplier = this.chasingEnemies.size > 0
-      ? GAME_CONSTANTS.CHAOS.CHASE_RATE_MULT
+      ? (this.chasePercent === undefined ? GAME_CONSTANTS.CHAOS.CHASE_RATE_MULT : this.chasePercent / 100)
       : 1.0;
   }
 

@@ -1,0 +1,71 @@
+{
+  "world": "crystal-fibre",
+  "grade": "low",
+  "id": "ENM_INF_01",
+  "trace": [
+    {
+      "ms": 1067,
+      "player": 100,
+      "hp": 50,
+      "dist": 112,
+      "yaw": 0.04580127978160326,
+      "visible": true,
+      "durability": 60,
+      "attack": "idle",
+      "count": 5,
+      "swing": 0,
+      "blocked": false
+    },
+    {
+      "ms": 2200,
+      "player": 100,
+      "hp": 24,
+      "dist": 27,
+      "yaw": -0.0058807983733848365,
+      "visible": true,
+      "durability": 59,
+      "attack": "idle",
+      "count": 5,
+      "swing": 1,
+      "blocked": false
+    },
+    {
+      "ms": 2328,
+      "player": 100,
+      "hp": 24,
+      "dist": 27,
+      "yaw": -0.0058807983733848365,
+      "visible": true,
+      "durability": 59,
+      "attack": "windup",
+      "count": 5,
+      "swing": 1,
+      "blocked": false
+    },
+    {
+      "ms": 2767,
+      "player": 90,
+      "hp": 24,
+      "dist": 27,
+      "yaw": -0.0058807983733848365,
+      "visible": true,
+      "durability": 59,
+      "attack": "strike",
+      "count": 5,
+      "swing": 2,
+      "blocked": false
+    },
+    {
+      "ms": 2850,
+      "player": 90,
+      "hp": 0,
+      "dist": null,
+      "yaw": null,
+      "visible": false,
+      "durability": 58,
+      "count": 4,
+      "swing": 2,
+      "blocked": false
+    }
+  ]
+}

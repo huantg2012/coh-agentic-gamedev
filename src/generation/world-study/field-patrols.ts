@@ -5,7 +5,8 @@ import type { EnemySpawnData, KindlingTier } from '@/types/map-types';
 import { hasLineOfSight } from '@/utils/grid-raycast';
 import { mix32 } from '../seed-fork';
 import { INFILTRATOR_FORM, REWRITER_FORM } from '../contamination-draw';
-import type { PatrolRules } from './field-pressure';
+import type { EncounterRules, PatrolRules } from './field-pressure';
+import { planWatches } from './field-watches';
 import type { MasterWorld } from './r100-master-world';
 
 interface Seat {
@@ -16,6 +17,7 @@ interface Seat {
 interface Site {
   tier: KindlingTier;
   seat: Seat;
+  kind: 'kindling' | 'contaminant';
 }
 const dist = (a: Vector2, b: Vector2) => Math.hypot(a.x - b.x, a.y - b.y);
 const clearance = (p: Vector2, a: Vector2, b: Vector2) => {
@@ -34,10 +36,10 @@ function broadRoute(
   exit: number,
   point: (cell: number) => Vector2,
   margin?: Float32Array,
+  half = grid.tileSize * 3,
+  outer = grid.tileSize * 5,
 ): Vector2[] {
   const start = Math.floor(origin.y / grid.tileSize) * grid.cols + Math.floor(origin.x / grid.tileSize);
-  const half = grid.tileSize * 3;
-  const outer = grid.tileSize * 5;
   const clear = (a: Vector2, b: Vector2) => {
     if (bodyDisplacementFraction(grid, a, half, half, b.x - a.x, b.y - a.y) < 1) return false;
     if (!margin) return true;
@@ -80,6 +82,26 @@ function broadRoute(
   return lane;
 }
 
+/** Share a body-supported reference road between the resource solver and
+ * the patrol solver. This never restricts where a player may actually walk. */
+export function expeditionRoad(grid: TileGrid, layout: MasterWorld['layout'],
+  perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>) {
+  const { spawnPoint: from, extractionPoint: { position: to } } = layout;
+  const point = (cell: number) => ({
+    x: ((cell % grid.cols) + .5) * grid.tileSize,
+    y: (Math.floor(cell / grid.cols) + .5) * grid.tileSize,
+  });
+  const end = Math.floor(to.y / grid.tileSize) * grid.cols + Math.floor(to.x / grid.tileSize);
+  if (perimeter) {
+    const walk = new TileGrid(perimeter.layout.tileMap);
+    for (const half of [22, 17, 13]) {
+      const path = broadRoute(walk, from, end, point, perimeter.space.margin, half, 42);
+      if (path.length > 1) return path;
+    }
+  }
+  return broadRoute(grid, from, end, point, undefined, 10);
+}
+
 /** The first beat belongs to the player. After that cover a walked route,
  * exposed searches and finally the least patrolled stretches of open ground.
  * Only legal, unobstructed 20px-body sweeps can become a patrol leg. */
@@ -92,6 +114,8 @@ export function fieldPatrols(
   exit: number,
   rules: PatrolRules,
   perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>,
+  encounters?: EncounterRules,
+  reference?: Vector2[],
 ): EnemySpawnData[] {
   const { spawnPoint: origin, extractionPoint, seed } = world.layout;
   const point = (cell: number) => ({
@@ -114,10 +138,10 @@ export function fieldPatrols(
   dry.reverse();
   const road: Vector2[] = [];
   const quota = Math.floor(rules.patrols * 0.6);
-  const wide = perimeter
+  const wide = reference ?? (perimeter
     ? broadRoute(new TileGrid(perimeter.layout.tileMap), origin, exit, point, perimeter.space.margin)
-    : [];
-  for (const path of [wide, broadRoute(grid, origin, exit, point), dry, line]) {
+    : []);
+  for (const path of encounters ? [] : [wide, broadRoute(grid, origin, exit, point), dry, line]) {
     const length = path.reduce((sum, p, i) => (i ? sum + dist(path[i - 1]!, p) : 0), 0);
     if (length < 440) continue;
     const count = Math.min(quota, Math.max(1, Math.round((length - 236) / rules.roadStep)));
@@ -265,6 +289,18 @@ export function fieldPatrols(
         : (world.enemyDeployment?.infiltrator ?? INFILTRATOR_FORM),
       patrolRules: rules,
     });
+    if (first && encounters) {
+      const cache = sites.find(s => s.kind === 'kindling' && s.tier === 'contested')?.seat;
+      if (!cache) throw Error('Missing contested supply for patrols');
+      const path = (from: Vector2, to: number) => {
+        const broad = broadRoute(grid, from, to, point);
+        return broad.length ? broad : broadRoute(grid, from, to, point, undefined, 10);
+      };
+      const there = path(origin, cache.cell), onward = path(cache.position, exit);
+      if (!there.length || !onward.length) throw Error('No supported route through the contested supply');
+      return planWatches(grid, world.layout, rules, encounters, result[0]!, world.enemyDeployment?.rewriter ?? REWRITER_FORM, pool, sites,
+        there.concat(onward.slice(1)), there.length - 1, wide);
+    }
     for (const p of posts) p.near = Math.min(p.near, clearance(p.position, a.position, b.position));
     for (const p of road)
       if (

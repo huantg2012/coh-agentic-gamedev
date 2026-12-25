@@ -1,0 +1,110 @@
+{
+  "world": "crystal-fibre",
+  "grade": "medium",
+  "id": "ENM_INF_01",
+  "trace": [
+    {
+      "ms": 1067,
+      "player": 100,
+      "hp": 65,
+      "dist": 136,
+      "yaw": 0.03160711757689446,
+      "visible": true,
+      "durability": 60,
+      "attack": "idle",
+      "count": 14,
+      "swing": 0,
+      "blocked": false
+    },
+    {
+      "ms": 2483,
+      "player": 100,
+      "hp": 39,
+      "dist": 27,
+      "yaw": -0.035382070698615195,
+      "visible": true,
+      "durability": 59,
+      "attack": "idle",
+      "count": 14,
+      "swing": 1,
+      "blocked": false
+    },
+    {
+      "ms": 2575,
+      "player": 100,
+      "hp": 39,
+      "dist": 27,
+      "yaw": -0.035382070698615195,
+      "visible": true,
+      "durability": 59,
+      "attack": "windup",
+      "count": 14,
+      "swing": 1,
+      "blocked": false
+    },
+    {
+      "ms": 2967,
+      "player": 85,
+      "hp": 39,
+      "dist": 27,
+      "yaw": -0.035382070698615195,
+      "visible": true,
+      "durability": 59,
+      "attack": "strike",
+      "count": 14,
+      "swing": 2,
+      "blocked": false
+    },
+    {
+      "ms": 3050,
+      "player": 85,
+      "hp": 39,
+      "dist": 27,
+      "yaw": -0.035382070698615195,
+      "visible": true,
+      "durability": 59,
+      "attack": "recover",
+      "count": 14,
+      "swing": 2,
+      "blocked": false
+    },
+    {
+      "ms": 3133,
+      "player": 85,
+      "hp": 13,
+      "dist": 27,
+      "yaw": -0.035382070698615195,
+      "visible": true,
+      "durability": 58,
+      "attack": "recover",
+      "count": 14,
+      "swing": 2,
+      "blocked": false
+    },
+    {
+      "ms": 3300,
+      "player": 85,
+      "hp": 13,
+      "dist": 27,
+      "yaw": -0.035382070698615195,
+      "visible": true,
+      "durability": 58,
+      "attack": "idle",
+      "count": 14,
+      "swing": 2,
+      "blocked": false
+    },
+    {
+      "ms": 3783,
+      "player": 85,
+      "hp": 0,
+      "dist": null,
+      "yaw": null,
+      "visible": false,
+      "durability": 57,
+      "count": 13,
+      "swing": 3,
+      "blocked": false
+    }
+  ]
+}

@@ -17,7 +17,8 @@ export interface UseGesture {
   detail: string;
 }
 export interface AimHint {
-  targets: { id: string; low: number; high: number; hp: number; lethal: boolean }[];
+  targets: { id: string; low: number; high: number; hp: number; lethal: boolean; alertRadius: number }[];
+  intercept?: { position: Vector2; enemy: string; alertRadius: number };
   detail: string;
   warn: boolean;
 }
@@ -35,13 +36,22 @@ export interface InstrumentFrame {
 export interface TargetReading {
   victims: Victim[];
   plan: AttackPlan;
+  firstContact?: string;
+  intercept?: { position: Vector2; enemy: string };
 }
 
 /** Read only the visible projection. Each probe owns a temporary effect ledger,
  * so it cannot consume the actual random roll, marks, fire, protection or wear. */
-function predict(f: FieldArsenal, { plan: a, victims }: TargetReading): AimHint | undefined {
-  if (!victims.length) return;
+function predict(f: FieldArsenal, { plan: a, victims, firstContact, intercept }: TargetReading): AimHint | undefined {
+  if (!victims.length && !intercept) return;
   const sound = finalSound(a.hit, a.clang, f.live.silenced());
+  const core = intercept && { ...intercept, alertRadius: firstContact?.startsWith('core:') ? sound : 0 };
+  if (!victims.length)
+    return {
+      targets: [], intercept: core, warn: true,
+      detail: `预计只中核心　耐久 −1　命中声 ${sound}　看清脚下再换位`,
+    };
+  const kill = finalSound(a.kill, a.clang, f.live.silenced());
   const probe = (base: number) => {
     const mock = new FieldEffects();
     mock.state.fire = f.state.fire;
@@ -58,6 +68,8 @@ function predict(f: FieldArsenal, { plan: a, victims }: TargetReading): AimHint 
     high: high.blows[i]!.damage,
     hp: victims[i]!.hp,
     lethal: v.damage >= victims[i]!.hp,
+    // A strike makes a single contact noise, plus one per possible kill.
+    alertRadius: Math.max(firstContact === 'body:' + v.id ? sound : 0, high.blows[i]!.damage >= victims[i]!.hp ? kill : 0),
   }));
   const saturated = f.live.p() + low.due >= 100 - 1e-8;
   const offer =
@@ -65,6 +77,7 @@ function predict(f: FieldArsenal, { plan: a, victims }: TargetReading): AimHint 
   const extra = low.spent ? ' · 耗火' : offer;
   return {
     targets,
+    intercept: core,
     warn: saturated,
     detail: `预计命中 ×${targets.length}　污染 +${round2(low.paid)}${saturated ? ' 满污' : ''}　命中声 ${sound}${extra}`,
   };
@@ -83,7 +96,8 @@ export function instruments(f: FieldArsenal, nearPile: boolean, aim?: TargetRead
   // the weapon forecast, otherwise a patrol can hide it by approaching loot.
   const ready = aim && !s.search && !s.cast;
   const preview = ready ? predict(f, aim) : undefined;
-  if (preview && hunger) preview.detail += ' · 饥渴';
+  const pursuit = f.live.chasing() ? '追击中　' : '';
+  if (preview?.targets.length && hunger) preview.detail += ' · 饥渴';
   const costs = [mutter && '低语', stiff && '僵指'].filter(Boolean);
   return {
     use: f.gesture(),
@@ -96,7 +110,7 @@ export function instruments(f: FieldArsenal, nearPile: boolean, aim?: TargetRead
     aim: preview,
     search:
       lock && !s.cast
-        ? `${round2(lock.duration / 1000)} 秒　声半径 ${lock.sound}${lock.reserved ? '　预留 1 余火' : ''}${costs.length ? '　' + costs.join(' · ') : ''}`
+        ? `${pursuit}${round2(lock.duration / 1000)} 秒　声半径 ${lock.sound}${lock.reserved ? '　预留 1 余火' : ''}${costs.length ? '　' + costs.join(' · ') : ''}`
         : undefined,
   };
 }

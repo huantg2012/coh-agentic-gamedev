@@ -89,6 +89,16 @@ export function recap(report: GearReport, cargo: string) {
       h.otherLoss + h.otherGuard > 0 &&
       row('其他环境来击', summary('防具抵挡 ' + fmt(h.otherGuard), '失血 ' + fmt(h.otherLoss))),
     row('污染实增', bySource || '没有正向增量'),
+    report.pace && (report.pace.leak + report.pace.hunger + report.pace.sacrifice > 0) &&
+      row('其中装备代价', summary(
+        report.pace.leak > 0 && '漏息 +' + fmt(report.pace.leak),
+        report.pace.hunger > 0 && '饥渴 +' + fmt(report.pace.hunger),
+        report.pace.sacrifice > 0 && '献祭 +' + fmt(report.pace.sacrifice),
+      )),
+    report.pace && row('追击与满污', summary(
+      '被追 ' + fmt(report.pace.pursuitMs / 1000) + ' 秒',
+      report.pace.firstFullMs === undefined ? '未满污' : '首次满污 ' + time(report.pace.firstFullMs),
+    )),
     row(
       '满污',
       summary(

@@ -69,6 +69,7 @@ export function bipedMotion(root: T.Object3D, kind: 'Bearer' | 'Choir') {
   const chest = loaded ? 'Thorax' : 'Chest',
     neck = loaded ? 'Nape' : 'Neck';
   const paths = loaded ? bearer : choir;
+  const support = rig.solePlane();
   const keys = new Float64Array(7);
   const pairs = (['L', 'R'] as const).map((side, i) => ({
     side,
@@ -80,6 +81,7 @@ export function bipedMotion(root: T.Object3D, kind: 'Bearer' | 'Choir') {
       'Palm' + side,
     ),
     train: loaded ? undefined : rig.drape('Train' + side),
+    skirt: loaded ? undefined : rig.skirt('Skirt' + side),
     leg: rig.limb('Thigh' + side, 'Shin' + side, 'Foot' + side),
   }));
   const restore = () => rig.restore();
@@ -341,5 +343,10 @@ export function bipedMotion(root: T.Object3D, kind: 'Bearer' | 'Choir') {
       }
     }
   }
-  return { pose, restore, floor: rig.solePlane() };
+  function floor() {
+    const ground = support();
+    for (const pair of pairs) pair.skirt?.(ground);
+    return ground;
+  }
+  return { pose, restore, floor };
 }

@@ -192,6 +192,20 @@ check('return during the terminal frame settles death once and survives reload w
   } finally { f.dispose(); }
 });
 
+check('fractional clocks near a power of two cannot extend the saved settlement delay', () => {
+  const f = fixture();
+  try {
+    f.clock.now = 65001.1;
+    assert(f.clock.now + delay - f.clock.now > delay, 'exercise rounding across 65536 ms');
+    f.frame.begin(); eventBus.emit(GameEvent.RIFT_EXIT_REACHED, {}); assert(f.finish());
+    const ended = f.controller.exportRuntimeState();
+    assert.equal(ended.settlementDelayRemainingMs, delay);
+    assert(!validateRunRuntimeState({ ...ended, settlementDelayRemainingMs: delay + 0.01 }));
+    f.clock.advance(10.5);
+    assert(Math.abs(f.controller.exportRuntimeState().settlementDelayRemainingMs! - (delay - 10.5)) < 1e-6);
+  } finally { f.dispose(); }
+});
+
 check('terminal delay resumes its remaining time and an already published result restores without replay', () => {
   const f = fixture();
   try {

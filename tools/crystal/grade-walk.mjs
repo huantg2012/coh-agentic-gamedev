@@ -40,6 +40,7 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
       return {
         world: world.sample.profile.id,
         grade: world.definition.grade,
+        requested: scene.recovery.identity.generation.requestedSeed,
         seed: world.layout.seed,
         spawn: { x, y },
         site: nearest.position,
@@ -51,9 +52,12 @@ for (const grade of requested.length ? requested : ['low', 'medium', 'severe']) 
     });
     assert.equal(start.grade, grade);
     assert.equal(start.world, world);
-    // The medium basin keeps the requested geometry, but the first
-    // deployment fails admission. Pin the admitted deterministic content.
-    assert.equal(start.seed, basin && grade === 'medium' ? 1994243856 : seed);
+    // Admission can reject a deployment without changing the requested
+    // world or grade. Check both identities for the v2 patrol layouts.
+    assert.equal(start.requested, seed);
+    const actual = basin ? (grade === 'severe' ? 601545476 : 1994243856)
+      : kilns && grade === 'severe' ? 45283550 : seed;
+    assert.equal(start.seed, actual);
     console.log(grade, JSON.stringify(start));
     const read = () =>
       page.evaluate(() => {

@@ -205,7 +205,7 @@ function applyDowngrades(enemy: Enemy, p: Perception, tickDtMs: number, ctx: AIC
       return;
     }
     case AIState.ALERT: {
-      if (ai.searchTimerMs >= config.LOST_PLAYER_DURATION) {
+      if (ai.searchTimerMs >= (enemy.spawnData.patrolRules?.searchMs ?? config.LOST_PLAYER_DURATION)) {
         // Nothing left to investigate: it stands where it is and stays wary.
         ai.investigatePos = null;
         transitionTo(enemy, AIState.SUSPICIOUS, ctx);

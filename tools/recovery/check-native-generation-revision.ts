@@ -24,7 +24,8 @@ for (const record of records) {
   if (firstPerson.has(record.world)) assert.equal(current.appearance.worldId, record.world);
   assert.equal(current.package.algorithmRevision, 14);
   assert.equal(current.contentDefinition.version, 2);
-  assert.equal(current.contentDefinition.hunt?.version, 1);
+  assert.equal(current.contentDefinition.hunt?.version, 2);
+  assert.equal(current.contentDefinition.hunt?.encounters?.grade, record.grade);
   assert.equal(!!current.contentDefinition.hunt?.titan, record.grade === 'severe');
   assert(validR100ProductionRecipe(current));
   const forgedRevision = structuredClone(old); forgedRevision.package.algorithmRevision = 3;

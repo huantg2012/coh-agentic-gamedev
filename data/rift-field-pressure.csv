@@ -1,4 +1,4 @@
-grade,area,coreWidth,coreHeight,armWidth,armHeight,overlap,offset,patrols,health,damage,patrolSpeed,chaseSpeed,pauseMs,sight,hearing,windupPercent,cooldownPercent,interceptMs,flankPx,callPx,openingDistance,spacing,roadStep,sourcePercent,pounceWindupMs,pounceMs,pounceSpeed,restMs,cycleMs
-low,830000,912,640,512,544,288,120,5,50,10,26,52,1120,144,120,125,120,0,0,0,158,168,336,12,0,0,0,0,0
-medium,1450000,1280,896,672,736,352,192,14,65,15,34,64,740,168,158,110,100,270,34,0,145,146,232,20,420,460,114,590,3400
-severe,2600000,1648,1232,864,960,432,248,30,75,21,42,72,440,182,190,100,82,420,48,268,132,128,168,20,340,460,138,460,2800
+grade,area,coreWidth,coreHeight,armWidth,armHeight,overlap,offset,patrols,health,damage,patrolSpeed,chaseSpeed,pauseMs,sight,hearing,windupPercent,cooldownPercent,interceptMs,flankPx,callPx,openingDistance,spacing,roadStep,sourcePercent,pounceWindupMs,pounceMs,pounceSpeed,restMs,cycleMs,chaseSight,searchMs,callLimit,guardRange
+low,830000,912,640,512,544,288,120,5,50,10,26,48,1120,112,120,130,120,0,0,0,158,212,392,12,0,0,0,0,0,128,1900,0,88
+medium,1450000,1280,896,672,736,352,192,14,65,15,34,53,830,124,150,120,105,270,34,0,152,196,360,20,480,460,114,760,3600,138,2350,0,96
+severe,2600000,1648,1232,864,960,432,248,30,75,21,39,58,620,136,176,110,95,380,44,212,146,184,328,20,420,460,130,620,3200,152,2800,1,108

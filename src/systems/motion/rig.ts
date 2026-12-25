@@ -1,4 +1,4 @@
-import { Bone, Euler, MathUtils, Object3D, Quaternion, SkinnedMesh, Vector3 } from 'three';
+import { Bone, Euler, MathUtils, Matrix4, Object3D, Quaternion, SkinnedMesh, Vector3 } from 'three';
 
 // A GLB bone points along its edit axis. All choreography below is written in
 // the same space as the drawing: +Y up, +Z forward, +X the actor's left.
@@ -135,10 +135,21 @@ export class Rig {
   /** A pitched foot bears on the rim. A nearly flat foot can bear on
    * the inboard tread instead. Keep both sets of contact points. */
   solePlane() {
+    return this.supportPlane(/^(foot|toe)[LR]$/i, 0.014, [0.015, 0.25]);
+  }
+
+  /** Gather only the panel that touches the floor. The feet still carry
+   * the body when the pelvis rolls or drops into a windup. */
+  skirt(name: string) {
+    const edge = this.supportPlane(new RegExp('^' + name + '$'), 0.32, [0.15, 0.5, 1.2]);
+    return (ground: number) => this.lift(name, Math.max(0, ground + 0.002 - edge()));
+  }
+
+  private supportPlane(names: RegExp, height: number, slopes: number[]) {
     const axes = [new Vector3(0, -1, 0)];
     for (let i = 0; i < 16; i++) {
       const angle = (i * Math.PI) / 8;
-      for (const slope of [0.015, 0.25])
+      for (const slope of slopes)
         axes.push(new Vector3(slope * Math.sin(angle), -1, slope * Math.cos(angle)));
     }
     const treads = new Map<Joint, { local: Vector3; score: number }[]>();
@@ -150,10 +161,10 @@ export class Rig {
       const pos = mesh.geometry.getAttribute('position'),
         skin = mesh.geometry.getAttribute('skinIndex');
       for (let i = 0; i < pos.count; i++) {
-        if (pos.getY(i) > 0.014) continue;
+        if (pos.getY(i) > height) continue;
         const b = skin.getX(i),
           name = bones[b]?.name;
-        if (!name || !/^(foot|toe)[LR]$/i.test(name)) continue;
+        if (!name || !names.test(name)) continue;
         const joint = this.joint(name);
         let probes = treads.get(joint);
         if (!probes)
@@ -170,13 +181,19 @@ export class Rig {
     });
     for (const [joint, probes] of treads)
       treads.set(joint, probes.filter((a, i) => probes.findIndex((b) => b.local.equals(a.local)) === i));
+    const model = new Matrix4(), local = new Matrix4();
     return () => {
       let lowest = Infinity;
       for (const [joint, probes] of treads) {
-        joint.position(p);
-        const rotation = joint.parentRotation(this.rot).multiply(joint.bone.quaternion).invert();
-        up.set(0, 1, 0).applyQuaternion(rotation);
-        for (const probe of probes) lowest = Math.min(lowest, p.y + probe.local.dot(up));
+        // The kiln and basin listeners stretch the skeleton along one axis.
+        // Use the whole model-space Y row for both the ankle and the tread.
+        // Rotating a unit up vector alone drops the ancestor's nonuniform scale.
+        model.identity();
+        for (let b: Object3D | null = joint.bone; b && b !== this.root; b = b.parent)
+          model.premultiply(local.compose(b.position, b.quaternion, b.scale));
+        const m = model.elements;
+        up.set(m[1], m[5], m[9]);
+        for (const probe of probes) lowest = Math.min(lowest, m[13] + probe.local.dot(up));
       }
       return Number.isFinite(lowest) ? lowest : 0;
     };

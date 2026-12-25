@@ -1,0 +1,4 @@
+grade,roadGroups,pairs,trios,cachePercent,returnPercent,cacheDepth,relicGap,entryGap,laneOffset,exitGap,chasePercent,chaosStartRate,chaosEndRate,chaosRampStartSeconds,chaosRampEndSeconds
+low,3,1,0,52,0,480,0,242,32,120,140,0.22,0.48,42,125
+medium,6,5,0,46,76,740,520,232,32,112,155,0.36,0.78,32,100
+severe,8,11,1,49,78,1000,660,222,32,104,165,0.52,1.10,24,75

@@ -2,6 +2,7 @@ import { BASIN_FAUNA } from '@/generated/basin-fauna';
 import { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
 import { createHunt, validHunt } from './field-pressure';
+import { FIELD_CURVES } from '@/generated/rift-field-pressure';
 import { validFamily } from './crystal-fauna';
 import { currentView, supportsFirstPerson } from './first-person';
 import { withEnemyAppearance, validEnemyAppearance } from './enemy-appearance-contract';
@@ -91,9 +92,10 @@ export function createR100AutomaticRecipe(worldId:string,seed:number,grade:Pollu
   const world=R100_NATIVE_WORLDS.find(row=>row.id===worldId);
   const appearance=R100_WORLD_APPEARANCES.find(row=>row.worldId===worldId);
   const nativeDefinition=world?.definitions.find(row=>row.grade===grade);
-  const gradeDefinition=POLLUTION_GRADE_DEFINITIONS.find(row=>row.id===grade);
+  const baseGrade=POLLUTION_GRADE_DEFINITIONS.find(row=>row.id===grade);
   const baseContents = R100_EXPEDITION_GRADES.find(row => row.grade_id === grade);
   const hunt = graded && firstPerson === true && supportsFirstPerson(worldId) ? createHunt(worldId, grade) : undefined;
+  const gradeDefinition = baseGrade && hunt?.version === 2 ? { ...baseGrade, ...FIELD_CURVES[grade] } : baseGrade;
   const contentDefinition = baseContents && hunt ? { ...baseContents, enemy_count: hunt.patrol.patrols, hunt } : baseContents;
   const searchSitePolicy=R100_SEARCH_SITE_POLICIES.find(row=>row.worldId===worldId);
   if(!world||!appearance||!nativeDefinition||!gradeDefinition||!contentDefinition||!searchSitePolicy)

@@ -298,7 +298,7 @@ function edges() {
     100 -
     price.metrics.hitP! -
     (price.initialAttack.contact / 1000) *
-      0.96 *
+      1.10 * // The field atlas starts at 140 s, beyond the severe ramp.
       (1 - price.initial.values.ward / 100) *
       (1 + price.initial.penalties.leak / 100);
   const sacrifice = (poll: number) => play(charge, ['attack'], { poll }).report.mechanisms.bloodprice ?? 0;

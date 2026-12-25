@@ -1,19 +1,25 @@
 import assert from 'node:assert/strict';
 
 // Use an isolated profile. Playwright and Chrome may be supplied outside this repo.
-export async function withRift(
-  grade,
-  run,
-  { walkToGate = false, beforeDeparture, duringDeparture, world = 'crystal-fibre', seed = 156 } = {},
-) {
+export async function launchRiftBrowser() {
   const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
-  const browser = await chromium.launch({
+  return chromium.launch({
     executablePath: process.env.CHROME_PATH,
     headless: true,
     args: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : [],
   });
+}
+
+export async function withRift(
+  grade,
+  run,
+  { walkToGate = false, beforeDeparture, duringDeparture, world = 'crystal-fibre', seed = 156, natural = false, browser: shared } = {},
+) {
+  const browser = shared ?? await launchRiftBrowser();
+  // Only the OS process may be shared. Each trip owns a clean storage context.
+  const context = await browser.newContext({ viewport: { width: 1152, height: 768 } });
   try {
-    const page = await browser.newPage({ viewport: { width: 1152, height: 768 } });
+    const page = await context.newPage();
     const errors = [];
     if (process.env.RIFT_TRACE) {
       page.on('pageerror', (e) => console.warn(e.message, e.stack?.slice(0, 600)));
@@ -36,7 +42,8 @@ export async function withRift(
       });
     }
     await page.goto(
-      new URL(`/?rift=${world}&seed=${seed}`, process.env.DEV_URL ?? 'http://127.0.0.1:3177').href,
+      new URL(natural ? '/' : `/?rift=${world}&seed=${seed}`, process.env.DEV_URL ?? 'http://127.0.0.1:3177').href,
+      { timeout: 90000 },
     );
     await page.locator('.joint-action:enabled').first().waitFor();
     await page.keyboard.press('Enter', { delay: 85 });
@@ -71,7 +78,7 @@ export async function withRift(
         );
       },
       null,
-      { timeout: world === 'crystal-fibre' ? 90000 : 180000 },
+      { timeout: !natural && world === 'crystal-fibre' ? 90000 : 180000 },
     );
     if (process.env.RIFT_TRACE)
       console.log(
@@ -84,6 +91,7 @@ export async function withRift(
     await run(page);
     assert.deepEqual(errors, []);
   } finally {
-    await browser.close();
+    await context.close();
+    if (!shared) await browser.close();
   }
 }

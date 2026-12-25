@@ -8,7 +8,7 @@
 
 需要了解项目现状时，可查 `docs/progress/current-iteration.md`、`docs/game-state/INDEX.md` 和对应实现。开发入口见 [START-HERE.md](START-HERE.md)。
 
-涉及装备、污染物、功能性消耗品、武器动作、裂隙关卡、敌群、战斗需求或污染节奏时，先查 [COH-ARS-01 至 09 后续要求](docs/tasks/arsenal-field-requirements.md)。**[COH-ARS-03 武器与关卡配套](docs/tasks/arsenal-field-requirements.md#field)** 是独立待办。关卡、敌群、撤离和污染节奏任务须先读该节，分别验证实战选择与撤离余地。
+涉及装备、污染物、功能性消耗品、武器动作、裂隙关卡、敌群、战斗需求或污染节奏时，先查 [COH-ARS-01 至 09 后续要求](docs/tasks/arsenal-field-requirements.md)。关卡、敌群、撤离和污染节奏任务须先读 **[COH-ARS-03 武器与关卡配套](docs/tasks/arsenal-field-requirements.md#field)**。正式新行程用 `data/rift-field-pressure.csv`、`data/rift-field-encounters.csv` 和 `data/rift-titans.csv`。改动后用 `npm run generate:field-pressure` 生成，运行 `npm run check:field-pressure` 与 `npm run check:field-routes`。参照[实测记录](docs/qa/keeper-field.md)分别验证可选择的遭遇、实际交战与带货撤离。
 
 正式新行程使用[装备规则](docs/specs/system-player-weapons.md)与[统一库存](docs/specs/system-field-inventory.md)，策划表在 `data/arsenal-*.csv`。启动页的「装备系统」打开 `equipment.html`，用正式数据查物件、代价、动作与构筑。保留[总案](docs/design-notes/keeper-arsenal.md)、[公共效果](docs/design-notes/keeper-effects.md)、[构筑对照](docs/design-notes/keeper-builds.md)与[原能力和破封](docs/design-notes/contaminant-consumables.md)作为设计依据。新增实物先组合公共规则，逐件核对异化代价和武器动作。恢复和原能力须共用同一件污染物。执行 `npm run check:arsenal` 验算规则。`npm run check:arsenal:browser` 用隔离档验入口，附加 `-- weapons` 可逐把检查实战。见[检查路径与范围](docs/qa/arsenal.md)和[逐件动作、持握及命中](docs/qa/artifacts/arsenal/index.html)。
 

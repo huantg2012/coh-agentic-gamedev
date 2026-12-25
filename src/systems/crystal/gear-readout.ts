@@ -76,7 +76,6 @@ export class EquipmentReadout {
       );
       this.sound.classList.toggle('loud', sound.level === 'alert');
     }
-    show(this.search, !!search && !aim);
     if (search) set(this.search, search);
     const active = use?.outcome === 'holding';
     show(this.progress, active);
@@ -98,14 +97,21 @@ export class EquipmentReadout {
     let count = 0,
       aimed = 0;
     const places: { x: number; y: number }[] = [];
+    const listeners: Frame['enemies'][number]['position'][] = [];
+    const noises: { x: number; y: number; radius: number }[] = [];
+    let displaced = false;
     for (const enemy of frame.enemies) {
       if (!enemy.hp || enemy.visibility <= 0) continue;
       const hit = aim?.targets.find((h) => h.id === enemy.id);
-      if (!enemy.wound && !enemy.gearSlow && !hit) continue;
+      if (!enemy.wound && !enemy.gearSlow && !aim) continue;
       const pos = enemy.position,
         height = CREATURE_BOUNDS['crystal-fibre/' + enemy.substrate + '/' + enemy.coverage]?.[0][4] ?? 27;
       point.set(pos.x, Math.min(18, height * 0.7), pos.y).project(camera);
       if (point.z <= -1 || point.z >= 1 || Math.abs(point.x) > 0.994 || Math.abs(point.y) > 0.99) continue;
+      if (enemy.id === aim?.intercept?.enemy) displaced = true;
+      if (hit?.alertRadius) noises.push({ x: pos.x, y: pos.y, radius: hit.alertRadius });
+      if (aim && !hit && enemy.state !== 'chase' && enemy.state !== 'alert') listeners.push(pos);
+      if (!enemy.wound && !enemy.gearSlow && !hit) continue;
       const x = Math.max(115, Math.min(845, (1 + point.x) * 480));
       point.set(pos.x, height + 2, pos.y).project(camera);
       let y = Math.min(432, Math.max(104, (1 - point.y) * 320));
@@ -129,10 +135,20 @@ export class EquipmentReadout {
       set(el, line.join('　'));
     }
     for (let i = count; i < this.flags.length; i++) show(this.flags[i]!, false);
-    show(this.aim, !!aim && aimed === aim.targets.length);
-    if (aim) {
-      set(this.aim, aim.detail);
-      this.aim.classList.toggle('risk', aim.warn);
+    const core = aim?.intercept;
+    if (core && displaced) {
+      point.set(core.position.x, 6, core.position.y).project(camera);
+      displaced = point.z > -1 && point.z < 1 && Math.abs(point.x) <= 0.994 && Math.abs(point.y) <= 0.99 &&
+        visible(core.position) > 0;
+      if (displaced && core.alertRadius) noises.push({ ...core.position, radius: core.alertRadius });
+    }
+    const ready = aim && aimed === aim.targets.length && (aimed > 0 || displaced);
+    show(this.search, !!search && !ready);
+    show(this.aim, !!ready);
+    if (aim && ready) {
+      const risk = noises.some(n => listeners.some(p => Math.hypot(p.x - n.x, p.y - n.y) <= n.radius));
+      set(this.aim, aim.detail + (displaced && aimed ? '　核心占位' : '') + (risk ? '　可能惊动旁敌' : ''));
+      this.aim.classList.toggle('risk', aim.warn || risk || displaced);
     }
     const indicator = coverage && (frame.player.attack.phase === 'windup' || aimed > 0);
     show(this.trace, !!indicator || traceMs > 0);

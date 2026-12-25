@@ -38,6 +38,7 @@ import {
   assignDynamicPath,
   clearPath,
   patrolLegIndex,
+  pursuitEffort,
   resolveNextWaypoint,
   setPatrolLeg,
   updateBehavior,
@@ -504,8 +505,7 @@ export class AISystem implements AISystemAPI {
       enemy.activityHearingAccumMs = 0;
       // Explicit noise and damage are already authoritative stimuli, never muffle charges.
       if (this.playerIsMoving && !ai.pendingDamage && ai.pendingNoiseLevel === null) {
-        const range = enemy.config.profile.hearingRange * ai.perceptionRangeMult * this.context.hearingRangeMult
-          * (ai.state === AIState.CHASE ? 1 : this.playerRecognitionRangeMultiplier);
+        const range = enemy.config.profile.hearingRange * this.passiveRange(enemy) * this.context.hearingRangeMult;
         const distance = Math.hypot(this.playerPos.x - ai.position.x, this.playerPos.y - ai.position.y);
         if (distance <= range) {
           const clear = hasLineOfSight(this.occluders, ai.position, this.playerPos);
@@ -1036,6 +1036,14 @@ export class AISystem implements AISystemAPI {
     stepFsm(enemy, this.perception, elapsed, this.context);
   }
 
+  /** Leaving a beat limits attention, including during the subsequent search.
+   * Take the stronger limit so it cannot double-charge the same channel as
+   * assimilation. A direct hit and an explicit noise bypass both limits. */
+  private passiveRange(enemy: Enemy): number {
+    const recognition = enemy.ai.state === AIState.CHASE ? 1 : this.playerRecognitionRangeMultiplier;
+    return enemy.ai.perceptionRangeMult * Math.min(recognition, pursuitEffort(enemy));
+  }
+
   /**
    * Fills `this.perception` for one enemy. Exactly one raycast, and only when the player
    * is close enough for either sense to possibly reach (rule P2).
@@ -1059,9 +1067,7 @@ export class AISystem implements AISystemAPI {
     out.hearingHit = false;
 
     const chasing = ai.state === AIState.CHASE;
-    // One attenuation channel for both passive senses. Confidence fill remains
-    // unchanged, and a proven chase retains its original pursuit/attack contract.
-    const rangeMult = ai.perceptionRangeMult * (chasing ? 1 : this.playerRecognitionRangeMultiplier);
+    const rangeMult = this.passiveRange(enemy);
     const hearingMult = rangeMult * this.context.hearingRangeMult;
     const sightRange = (chasing ? sight.chaseRange : sight.rangeCore) * rangeMult;
     const hearingBase = (this.playerIsMoving ? profile.hearingRange : profile.hearingStillRange) * hearingMult;
@@ -1413,20 +1419,29 @@ export class AISystem implements AISystemAPI {
     const call = enemy.spawnData.patrolRules?.callPx;
     if (call && level === 'chase' && !enemy.isTargetingLure() &&
         enemy.getForm().substrate === 'human_remnant' && enemy.getRole() === 'infiltrator') {
-      let responded = false;
+      const eligible: Enemy[] = [];
       for (const ally of this.enemies) {
         const other = ally.ai;
         if (ally === enemy || other.pendingDamage || other.pendingNoiseLevel || other.investigatingLure ||
           (other.state !== AIState.PATROL && other.state !== AIState.RETURN)) continue;
         if (!hasLineOfSight(this.occluders, ai.position, other.position, call)) continue;
+        eligible.push(ally);
+      }
+      const limit = enemy.spawnData.patrolRules?.callLimit;
+      if (limit !== undefined) {
+        const distance = (e: Enemy) => Math.hypot(e.ai.position.x - ai.position.x, e.ai.position.y - ai.position.y);
+        eligible.sort((a, b) => distance(a) - distance(b));
+        eligible.length = Math.min(eligible.length, limit);
+      }
+      for (const ally of eligible) {
+        const other = ally.ai;
         other.pendingNoiseLevel = 'alert';
         other.pendingNoiseIsLure = false;
         other.pendingNoisePos.x = ai.position.x;
         other.pendingNoisePos.y = ai.position.y;
         this.forceNextTick(ally);
-        responded = true;
       }
-      if (responded) this.emitCue(enemy, 'ai.cue.rally');
+      if (eligible.length) this.emitCue(enemy, 'ai.cue.rally');
     }
   }
 

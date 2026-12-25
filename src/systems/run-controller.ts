@@ -152,8 +152,11 @@ export class RunController {
       lastEndReason: this.lastEndReason, lastKindling: this.lastKindling,
       settlementSaved: this.settlementSaved, settlementEmitted: this.settlementEmitted,
       clockSource: this.deps.getElapsedMs ? 'external' : 'scene', elapsedMs: this.getElapsedMs(),
-      settlementDelayRemainingMs: this.settlementDeadlineMs === null ? this.settlementDelayRemainingMs
-        : Math.max(0, this.settlementDeadlineMs - this.scene.time.now),
+      // The deadline can round up when now + delay crosses a power of two.
+      // A snapshot must never extend the originally scheduled (or restored) delay.
+      settlementDelayRemainingMs: this.settlementDeadlineMs === null || this.settlementDelayRemainingMs === null
+        ? this.settlementDelayRemainingMs
+        : Math.min(this.settlementDelayRemainingMs, Math.max(0, this.settlementDeadlineMs - this.scene.time.now)),
     };
     if (!this.validateRuntimeState(state)) throw new Error('Unsupported run runtime state');
     return state;

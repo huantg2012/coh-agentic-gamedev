@@ -1,6 +1,6 @@
 /** The atlas and automated checks share these fixed encounters. Random loot never calls this adapter. */
 import { builds, routes, breach } from '@/generated/arsenal-data';
-import { FIELD_PRESSURE } from '@/generated/rift-field-pressure';
+import { FIELD_CURVES, FIELD_ENCOUNTERS, FIELD_PRESSURE } from '@/generated/rift-field-pressure';
 import { POLLUTION_GRADE_DEFINITIONS } from '@/generated/rift-pollution-grade-data';
 import { CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
 import { pollutionExposureBetween } from '@/generation/world-study/pollution-grade';
@@ -106,7 +106,7 @@ export function caseRun(
     equipment: InventoryEquipment = { weaponId: null, toolIds: [], defenseIds: [], lanternCharm: scenario.charm };
   const level = scenario.level ?? 2,
     enemy = FIELD_PRESSURE[level]!,
-    pressure = POLLUTION_GRADE_DEFINITIONS[level]!;
+    pressure = { ...POLLUTION_GRADE_DEFINITIONS[level]!, ...FIELD_CURVES[enemy.grade] };
   for (const item of items) {
     const base = catalog[gearOf(item)!.definitionId]!;
     const key = isWeapon(base) ? 'weaponId' : (`${armorSlot(base)}Id` as const);
@@ -158,7 +158,7 @@ export function caseRun(
       pollutionExposureBetween(pressure, before, before + ms / 1000) *
       pct(z.values.ward) *
       (1 + z.penalties.leak / 100) *
-      (scenario.chase ? 2 : 1);
+      (scenario.chase ? FIELD_ENCOUNTERS[level]!.chasePercent / 100 : 1);
     p = Math.min(100, p + natural);
     f.tick(ms, { x: 0, y: 0 });
   }
