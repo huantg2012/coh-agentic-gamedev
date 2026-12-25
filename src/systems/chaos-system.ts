@@ -143,6 +143,7 @@ export interface ChaosSystemAPI {
 }
 
 export interface ChaosSystemConfig {
+  arsenal?: import('./arsenal/field').FieldArsenal;
   assimilationMode?: AssimilationMode;
   /** Long-lived physiology belongs to GameState and the enclosing atomic save. */
   getAssimilation?: () => number;
@@ -176,6 +177,10 @@ export class ChaosSystem implements ChaosSystemAPI {
   private readonly growthResistance: number;
   private lastAssimilationModulated = 0;
   private readonly pollutionDefinition: PollutionGradeDefinition | null;
+  private readonly arsenal?: import('./arsenal/field').FieldArsenal;
+  isChased() {
+    return this.chasingEnemies.size > 0;
+  }
   private readonly getPollutionResistance: () => number;
   private value = 0;
   private peak = 0;
@@ -221,6 +226,7 @@ export class ChaosSystem implements ChaosSystemAPI {
       : config?.pollutionGrade === undefined ? null
       : POLLUTION_GRADE_DEFINITIONS.find(definition => definition.id === config.pollutionGrade) ?? null;
     if (config?.pollutionGrade !== undefined && !this.pollutionDefinition) throw new Error('Unsupported map pollution grade');
+    this.arsenal = config?.arsenal;
     this.getPollutionResistance = config?.getPollutionResistance ?? (() => 0);
     this.chaosRateModifier = config?.chaosRateModifier ?? 1.0;
     this.onModulate = config?.onModulate ?? null;
@@ -229,17 +235,18 @@ export class ChaosSystem implements ChaosSystemAPI {
     this.onEnemyAlert = (payload) => {
       const { enemyId, alertLevel } = payload;
       if (config?.isEnemyTargetingLure?.(enemyId)) return;
+      const hidden = this.arsenal?.total().values.hide ?? 0;
       if (alertLevel === 'chase') {
         this.chasingEnemies.add(enemyId);
         this.updateRateMultiplier();
       }
       if (alertLevel === 'alert' || alertLevel === 'chase') {
-        this.applyDetectionBonus(enemyId);
+        this.applyDetectionBonus(enemyId, hidden);
       }
     };
 
     this.onEnemyDamaged = (payload) => {
-      if (payload.source === 'player') {
+      if (payload.source === 'player'&&!this.arsenal) {
         this.addChaos('combat', GAME_CONSTANTS.CHAOS.COMBAT_BONUS);
       }
     };
@@ -312,7 +319,12 @@ export class ChaosSystem implements ChaosSystemAPI {
     const exposure = this.pollutionDefinition
       ? pollutionExposureBetween(this.pollutionDefinition, (this.clockMs - dtMs) / 1000, this.clockMs / 1000)
       : chaos.BASE_RATE * dtSec;
-    const inflowMultiplier = this.chaosRateModifier * effectiveRateMult * this.reductionMult * this.resistanceFactor();
+    const inflowMultiplier =
+      this.chaosRateModifier *
+      effectiveRateMult *
+      this.reductionMult *
+      this.resistanceFactor() *
+      (1 + (this.arsenal?.store.getAssembly().penalties.leak ?? 0) / 100);
     const increment = exposure * inflowMultiplier;
     if (this.assimilationMode) {
       let saturatedMs = this.value >= POLLUTION_SATURATION ? dtMs : 0;
@@ -332,11 +344,27 @@ export class ChaosSystem implements ChaosSystemAPI {
         }
         saturatedMs = Math.max(0, dtMs - high * 1000);
       }
-      if (saturatedMs > 0) this.setAssimilation(Math.min(100, this.getAssimilation()
-        + assimilationPerMinute(this.pollutionDefinition?.id, sumPollutionResistance([this.getPollutionResistance()]) / 100,
-          this.growthResistance) * saturatedMs / 60000));
+      if (saturatedMs > 0) {
+        const start = this.getAssimilation();
+        this.setAssimilation(
+          Math.min(
+            100,
+            start +
+              (assimilationPerMinute(
+                this.pollutionDefinition?.id,
+                sumPollutionResistance([this.getPollutionResistance()]) / 100,
+                this.growthResistance,
+              ) *
+                saturatedMs) /
+                60000,
+          ),
+        );
+        this.arsenal?.saturation(saturatedMs, Math.max(0, this.getAssimilation() - start));
+      }
     }
+    const prev = this.value;
     this.value = Math.min(this.value + increment, this.getCap());
+    this.arsenal?.pollution('natural', increment, this.value - prev);
     if (this.value > this.peak) this.peak = this.value;
   }
 
@@ -416,7 +444,14 @@ export class ChaosSystem implements ChaosSystemAPI {
   getRate(): number {
     const rate = this.tempRateDeadlineMs > 0 ? Math.max(this.rateMultiplier, this.tempRateMult) : this.rateMultiplier;
     const baseRate = this.pollutionDefinition ? pollutionRateAt(this.pollutionDefinition, this.clockMs / 1000) : GAME_CONSTANTS.CHAOS.BASE_RATE;
-    return baseRate * this.chaosRateModifier * rate * this.reductionMult * this.resistanceFactor();
+    return (
+      baseRate *
+      this.chaosRateModifier *
+      rate *
+      this.reductionMult *
+      this.resistanceFactor() *
+      (1 + (this.arsenal?.store.getAssembly().penalties.leak ?? 0) / 100)
+    );
   }
 
   getStage(): 'safe' | 'warning' | 'danger' | 'overflow' {
@@ -431,9 +466,13 @@ export class ChaosSystem implements ChaosSystemAPI {
   }
 
   addChaos(source: string, amount: number): void {
-    void source; // reserved for analytics
-    const incoming = amount > 0 ? amount * this.resistanceFactor() : amount;
+    const ground = source === 'crystal_contact' || source === 'paint_step';
+    const scaled = ground ? amount * (1 - (this.arsenal?.total().values.seal ?? 0) / 100) : amount;
+    // A strike paid against its pre-break resistance while it was still worn.
+    const incoming = scaled > 0 && source !== 'gear-hit' ? scaled * this.resistanceFactor() : scaled;
+    const prev = this.value;
     this.value = clamp(this.value + incoming, 0, this.getCap());
+    if (incoming > 0) this.arsenal?.pollution(ground ? 'ground' : source, incoming, this.value - prev);
     if (this.value > this.peak) this.peak = this.value;
     this.checkThresholds();
     this.checkEmit();
@@ -498,12 +537,12 @@ export class ChaosSystem implements ChaosSystemAPI {
     ];
   }
 
-  private applyDetectionBonus(enemyId: string): void {
+  private applyDetectionBonus(enemyId: string,hidden=0): void {
     const chaos = GAME_CONSTANTS.CHAOS;
     const lastTime = this.detectionCooldowns.get(enemyId) ?? -Infinity;
     if (this.clockMs - lastTime < chaos.DETECTION_BONUS_COOLDOWN) return;
     this.detectionCooldowns.set(enemyId, this.clockMs);
-    this.addChaos('detection', chaos.DETECTION_BONUS);
+    this.addChaos('detection', chaos.DETECTION_BONUS * (1 - hidden / 100));
   }
 
   private resistanceFactor(): number {

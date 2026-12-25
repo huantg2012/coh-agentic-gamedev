@@ -109,3 +109,13 @@ export function weights(x,y,z,lock) {
   const arr=[...scores].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=arr.reduce((n,p)=>n+p[1],0);
   return arr.map(([id,w])=>[id,w/sum]);
 }
+
+/** Sample the first held-lantern frame *after* the IK rig has captured bind
+ * rotations. In particular, keeperCombat mirrors the already closed left fingers. */
+export function keeperStand(callback) {
+  const idle=keeper.animations.find(clip=>clip.name==='持灯待机');
+  for(const {target,sampler} of idle.channels){
+    const values=accessor(idle.samplers[sampler].output);
+    callback(keeper.nodes[target.node].name,target.path,values.subarray(0,target.path==='rotation'?4:3));
+  }
+}

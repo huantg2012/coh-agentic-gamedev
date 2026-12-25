@@ -1,0 +1,22 @@
+{
+  "model": "outfit/sabre",
+  "stage": "animation",
+  "title": "弯刀 · 持握与出手",
+  "note": "肘领刀脊从腰侧斜上扫。肩腕一顿，弧背回旋到右侧。刀锋掠过肩前，手肘回落。左手收至腰后，刀尖从身前抬起。四段动画对应命中、挥空、连续出手和攻速提高。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "弯刀 · 动态素模"
+    },
+    {
+      "file": "worn.webp",
+      "name": "持握、蓄力、接触、回收"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称 · 持握、起手、命中与挥空"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:37:29.551Z"
+}

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_steel",
+  "stage": "body",
+  "title": "钢盔 · 形体素模",
+  "note": "深蓝旧漆下露出钢底，盔壳有压筋。灯塔章对准眉心，两侧铜盖透气，后垂分片皮帘。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "钢盔 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_steel-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "d088582bff019550f2b421fa89621bb4f2ad1444bc7ead6046f196195fd3b8e6"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_steel-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "8738146aaae45aeed7e3f5ddadf8d32fe420567091a3729066233403df391b69"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:50:15.446Z"
+}

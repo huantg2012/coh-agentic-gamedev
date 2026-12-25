@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_frame",
+  "stage": "body",
+  "title": "背架外套 · 形体素模",
+  "note": "暗绿油布背心。胸前皮带与宽腰托，背后弯铜管套住两条木横梁，中间容纳原有背罐。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "背架外套 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_frame-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "41fd916f4946aa3f435cb2cf1449d185db9ce20bed96a712d502e7de8c5fed15"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_frame-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "2a5d95f8ddaf740449a297290307dd900217e8685643fe85244700e54c1590ef"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:56:47.777Z"
+}

@@ -1,3 +1,8 @@
+import type { BreachKind, GearDiscovery } from '@/types/inventory-types';
+import type { Projection, FitRequest } from '../arsenal-fitting';
+import type { GearKind } from '@/systems/arsenal/loot';
+import { findInput, matchesItem } from './gear-find';
+import { directPicker } from './gear-controls';
 import { OutfitRoom } from './outfit-panel';
 import { riftPrint } from '@/art/rift-print';
 /** Shared inventory PRESENTATION. Ownership, slots, item stats, transactions,
@@ -14,8 +19,15 @@ export interface InventoryPanelItem {
   id: string;
   kind: 'weapon' | 'apparel' | 'contaminant';
   modelId?: string;
-  apparelSlot?: 'mask' | 'coat';
+  apparelSlot?: import('@/generated/outfit-data').ApparelSlot;
   name: string;
+  trait?: string;
+  keywords?: string;
+  flaw?: string;
+  activeMode?: BreachKind;
+  originalPassive?: boolean;
+  modes?: { kind: BreachKind; title: string; label: string; info: string; cost: string }[];
+  direct?: { id: string; name: string; explanation: string }[];
   /** A learned identity record, not an owned inventory instance. */
   discovery?: boolean;
   quality?: string;
@@ -52,6 +64,9 @@ export interface InventoryPhysiology {
 }
 export interface InventoryPanelSnapshot {
   physiology?: InventoryPhysiology;
+  forecast?: (request: FitRequest) => Projection;
+  discoveryProgress?: GearDiscovery;
+  compare?: (id: string) => string;
   departureGrades?: {
     selected: string;
     options: readonly { id: string; label: string; risk: string; preparation: string; reward: string }[];
@@ -76,9 +91,12 @@ export type InventoryPanelAction =
   | { type: 'inspect'; itemId: string }
   | { type: 'discard'; itemId: string }
   | { type: 'hang'; itemId: string | null }
-  | { type: 'wear'; slot: 'mask' | 'coat'; itemId: string | null }
-  | { type: 'equipWeapon'; itemId: string }
-  | { type: 'equipTool'; itemId: string; slotId: string }
+  | { type: 'wear'; slot: import('@/generated/outfit-data').ApparelSlot; itemId: string | null }
+  | { type: 'equipWeapon'; itemId: string|null }
+  | { type: 'mechanism'; itemId:string; on:boolean }
+  | { type: 'direct'; itemId:string; mechanism:string }
+  | { type: 'wish'; kind:GearKind; group:string|null; base?:string }
+  | { type: 'equipTool'; itemId: string; slotId: string; mode?:BreachKind }
   | { type: 'unequipTool'; slotId: string }
   | { type: 'take' | 'store' | 'drop'; itemIds: string[] }
   | { type: 'exchange'; takeIds: string[]; dropIds: string[] };
@@ -99,7 +117,7 @@ export interface InventoryPanelOptions {
   preparationNarration?: PreparationNarrationPort;
 }
 type Filter = 'all' | 'weapon' | 'apparel' | 'contaminant' | 'discovered';
-type Sort = 'kept' | 'name' | 'weight';
+type Sort = 'kept' | 'name' | 'weight' | 'quality' | 'uses';
 type Lane = 'main' | 'nearby';
 interface ViewMemory { focus: string | null; scroll: number }
 interface ListElements { column: HTMLDivElement; heading: HTMLElement; count: HTMLElement; list: HTMLDivElement; position: HTMLDivElement; rows: Map<string, HTMLButtonElement>; ids: string[] }
@@ -138,6 +156,7 @@ class InventoryPanel {
   private options: InventoryPanelOptions | null = null;
   private snapshot: InventoryPanelSnapshot | null = null;
   private filter: Filter = 'all';
+  private finder?: HTMLInputElement;
   private sort: Sort = 'kept';
   private focusId: string | null = null;
   private lane: Lane = 'main';
@@ -346,16 +365,25 @@ class InventoryPanel {
       this.prepareContext.textContent = '世界仍在继续';
     }
     const filters = element('nav', 'inventory-filters'); filters.setAttribute('aria-label', '物件筛选');
-    for (const [value, label] of [['all', '全部'], ['weapon', '撬棍'], ['apparel', '防具'], ['contaminant', '污染物']] as const) {
+    for (const [value, label] of [['all', '全部'], ['weapon', '武器'], ['apparel', '防具'], ['contaminant', '污染物']] as const) {
       const control = button('inventory-filter', label, () => this.changeFilter(value)); this.filters.set(value, control); filters.append(control);
     }
     if (this.options!.mode === 'catalog') {
       const control = button('inventory-filter', '已见物件', () => this.changeFilter('discovered'));
       this.filters.set('discovered', control); filters.append(control);
     }
+    this.finder = undefined;
+    if (this.options!.mode === 'catalog') {
+      this.finder = findInput('筛选库存', () => {
+        this.localMessage = '';
+        this.pendingScroll.set('main', 0);
+        this.render();
+      });
+      filters.append(this.finder);
+    }
     const sort = element('select', 'inventory-sort'); sort.setAttribute('aria-label', '物件排序');
-    for (const [value, label] of [['kept', '默认顺序'], ['name', '按名称'], ['weight', '按负重']] as const) {
-      if (value === 'weight' && this.options!.mode !== 'rift') continue;
+    for (const [value, label] of [['kept', '默认顺序'], ['name', '按名称'], ['weight', '按负重'], ['quality','按品质'], ['uses','按余次']] as const) {
+      if ((value === 'quality' || value === 'uses') && this.options!.mode !== 'catalog') continue;
       const option = element('option', '', label); option.value = value; sort.append(option);
     }
     sort.addEventListener('change', () => { this.remember(); this.sort = sort.value as Sort; this.restore(); this.render(); }); filters.append(sort);
@@ -454,13 +482,16 @@ class InventoryPanel {
   }
 
   private visibleItems(lane: Lane): InventoryPanelItem[] {
-    const list = this.filter === 'discovered' ? lane === 'main' ? [...this.snapshot?.discoveries ?? []] : [] : this.items.filter(item => {
+    let list = this.filter === 'discovered' ? lane === 'main' ? [...this.snapshot?.discoveries ?? []] : [] : this.items.filter(item => {
       if (lane === 'nearby') return this.exchange && item.location === 'ground' && (this.filter === 'all' || item.kind === this.filter);
       if (item.location === 'ground') return false;
       if (this.options?.mode === 'rift' && this.isEquipped(item)) return false;
       if ((this.options?.mode === 'rift' || this.exchange) && item.location !== 'carried') return false;
       return this.filter === 'all' || item.kind === this.filter;
     });
+    if (this.finder?.value) list = list.filter((i) => matchesItem(i, this.finder!.value));
+    if (this.sort === 'quality') list.sort((a, b) => (b.qualityRank ?? 0) - (a.qualityRank ?? 0));
+    if (this.sort === 'uses') list.sort((a, b) => (a.usesRemaining ?? Infinity) - (b.usesRemaining ?? Infinity));
     if (this.sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN') || (b.qualityRank ?? 0) - (a.qualityRank ?? 0) || a.id.localeCompare(b.id));
     if (this.sort === 'weight') list.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
     return list;
@@ -702,6 +733,11 @@ class InventoryPanel {
       this.detail.append(remaining);
     }
     if (item.description) this.detail.append(element('p', '', item.description));
+    if (item.flaw) this.detail.append(element('p', 'inventory-flaw', item.flaw));
+    if (item.direct?.length && this.options?.mode === 'catalog')
+      this.detail.append(
+        directPicker(item.direct, (mechanism) => void this.dispatch({ type: 'direct', itemId: item.id, mechanism })),
+      );
     if (item.stats?.some(stat=>stat.comparison !== undefined)) this.detail.append(element('div','inventory-comparing','已装配　→　当前物件'));
     for (const stat of item.stats ?? []) {
       if (stat.comparison === undefined && ((stat.label === '品质' && item.quality === stat.value) || (stat.label === '负重' && this.options?.mode === 'rift'))) continue;
@@ -718,7 +754,10 @@ class InventoryPanel {
     }
     if (item.preview) this.detail.append(element('p', 'inventory-preview', item.preview));
     if (this.options?.mode === 'rift' && this.isEquipped(item)) this.detail.append(element('p', 'inventory-locked-note', '本趟已装配 · 不能卸下'));
-    for (const explanation of item.explanations ?? []) {
+    const comparison = this.snapshot?.compare?.(item.id);
+    const explanations = [...(item.explanations ?? [])];
+    if (comparison) explanations.unshift({ label: '试装对比', text: comparison });
+    for (const explanation of explanations) {
       const disclosure = element('details', 'inventory-explanation');
       disclosure.dataset.itemId = item.id; disclosure.dataset.label = explanation.label;
       disclosure.open = expanded.has(explanation.label);
@@ -947,8 +986,46 @@ class InventoryPanel {
     if (!this.panel || !this.options) return;
     const target = event.target instanceof HTMLElement ? event.target : null;
     const key = event.key.toLowerCase();
+    const find = this.panel.querySelector<HTMLInputElement>('.gear-find');
+    if (find && find.getClientRects().length) {
+      if (target === find) {
+        event.stopImmediatePropagation();
+        if (event.isComposing) return;
+        if (key === 'escape' && find.value) {
+          event.preventDefault();
+          find.value = '';
+          find.dispatchEvent(new Event('input'));
+        } else if (key === 'escape' || key === 'enter' || key === 'tab') {
+          event.preventDefault();
+          const focus =
+            this.panel.querySelector<HTMLElement>('.fit-choice[aria-pressed="true"],.inventory-item.is-looking') ??
+            this.panel.querySelector<HTMLElement>('.fit-choice');
+          (focus ?? this.panel).focus({ preventScroll: true });
+        }
+        return;
+      }
+      if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        find.focus();
+        find.select();
+        return;
+      }
+    }
     // A customizable select sends option keys through the document. Esc must
     // dismiss that picker alone, and its arrows must never move a bag cursor.
+    if (
+      target?.closest('.gear-choose') &&
+      target instanceof HTMLButtonElement &&
+      ['Enter', ' '].includes(event.key)
+    ) {
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (target instanceof HTMLSelectElement && !['escape', 'tab'].includes(key)) {
+      event.stopImmediatePropagation();
+      return;
+    }
     if (target instanceof HTMLOptionElement ||
         (target instanceof HTMLSelectElement && CSS.supports('selector(:open)') && target.matches(':open'))) {
       event.stopImmediatePropagation();
@@ -1005,6 +1082,14 @@ class InventoryPanel {
       return;
     }
     if (target?.tagName === 'SUMMARY' && ['Enter', ' '].includes(event.key)) { event.stopImmediatePropagation(); return; }
+    if (
+      target?.closest('.gear-choose') &&
+      target instanceof HTMLButtonElement &&
+      ['Enter', ' '].includes(event.key)
+    ) {
+      event.stopImmediatePropagation();
+      return;
+    }
     if (target instanceof HTMLSelectElement && ['ArrowUp', 'ArrowDown', 'Home', 'End', ' ', 'Enter'].includes(event.key)) { event.stopImmediatePropagation(); return; }
     if (event.key === 'Tab') {
       event.preventDefault(); event.stopImmediatePropagation();
@@ -1050,7 +1135,7 @@ class InventoryPanel {
         // Tab closes the report or pack. Keep filters, disclosures, sorting
         // and hold-to-discard reachable with a keyboard even on an empty list.
         const targets = [...this.panel.querySelectorAll<HTMLElement>(
-          '.inventory-filter,.inventory-sort,.inventory-item.is-looking,.inventory-detail summary,.inventory-action:enabled'
+          '.inventory-filter,.inventory-sort,.gear-find,.inventory-item.is-looking,.inventory-detail summary,.inventory-action:enabled'
         )].filter(node=>node.getClientRects().length>0);
         if (targets.length) {
           const step = event.key === 'ArrowLeft' ? -1 : 1;

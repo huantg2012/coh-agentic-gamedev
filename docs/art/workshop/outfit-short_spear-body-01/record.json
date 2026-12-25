@@ -1,0 +1,34 @@
+{
+  "model": "outfit/short_spear",
+  "stage": "body",
+  "title": "短矛 · 形体素模",
+  "note": "燧石单尖上镶菱形白贝。红绳打结，下面是包住珍珠的赭色渔网，浅木杆缠麻绳。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "短矛 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-short_spear-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "26d8149d25af542120e3acf63cfc631cf04552c77d2ce55d51f41ee9f863f277"
+      ]
+    },
+    "views": {
+      "dir": "outfit-short_spear-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "3c7cce7c5bd500e2bf16f9b1666727ba6f0cb404fa31a03d3145ab08053d2bf6"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:26:26.697Z"
+}

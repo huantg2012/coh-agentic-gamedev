@@ -45,6 +45,8 @@ export interface RiftEquipmentSlot {
   icon?: string;
   usesRemaining?: number;
   maxDurability?: number;
+  mode?: string;
+  cost?: string;
   isPassive?: boolean;
   perTrip?: boolean;
 }
@@ -257,18 +259,21 @@ export class RiftHud {
         weapon && !!slot.maxDurability && (slot.usesRemaining ?? 0) / slot.maxDurability <= 0.2,
       );
       const key = row.querySelector<HTMLElement>('.rift-equipment-key')!;
-      key.textContent = slot.label;
+      key.textContent = slot.label + (slot.mode ? ' · ' + slot.mode : '');
+      row.classList.toggle('is-breach', !!slot.mode);
       const name = row.querySelector<HTMLElement>('.rift-equipment-name')!;
       name.textContent = slot.name;
       const uses = row.querySelector<HTMLElement>('.rift-equipment-uses')!;
-      if (slot.maxDurability !== undefined) valuePair(uses, slot.usesRemaining ?? 0, slot.maxDurability);
+      if(slot.mode)uses.textContent=slot.cost??'破封';
+      else if (slot.maxDurability !== undefined) valuePair(uses, slot.usesRemaining ?? 0, slot.maxDurability);
       else
         uses.textContent = slot.perTrip
           ? '本趟'
           : slot.usesRemaining === 0
             ? '耗尽'
             : String(slot.usesRemaining ?? '');
-      const description = `${slot.label} ${slot.name} ${uses.textContent}${slot.perTrip ? '生效' : ''}`;
+      if (!slot.mode && slot.cost) key.textContent += ' · ' + slot.cost;
+      const description = `${slot.label} ${slot.name} ${slot.mode ?? slot.cost ?? ''} ${uses.textContent}${slot.perTrip ? '生效' : ''}`;
       row.setAttribute('aria-label', description);
       row.title = description;
     }

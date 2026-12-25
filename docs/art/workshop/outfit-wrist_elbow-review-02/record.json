@@ -1,0 +1,33 @@
+{
+  "model": "outfit/wrist_elbow",
+  "stage": "review",
+  "title": "护肘 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "护肘 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "护肘 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "9ad784fa3907ea19504b65ca95585e6cf275fe9bef87d2b107096d7388d8e28b",
+    "rig": "bb70113e4765237d4ccad1116d40ad481c8d330f706a89a545323c66cbcdbb75",
+    "animation": "a3676ebaa2935aba4ff49e12f5b9f209fc3b7f9f18c208577c6d91bac68e9bdc",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.407Z"
+}

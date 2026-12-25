@@ -34,7 +34,7 @@ export function generateOutfit(asRows, outDir) {
   assert.equal(Object.keys(loot).length, 3);
   writeFileSync(resolve(outDir, 'outfit-data.ts'), [
     '// Generated from apparel.csv and outfit-loot.csv. Do not edit.',
-    "export type ApparelSlot = 'mask' | 'coat';",
+    "export type ApparelSlot = 'mask' | 'coat' | 'head' | 'wrist' | 'hand' | 'waist' | 'leg' | 'foot';",
     'export interface ApparelDefinition { readonly id: string; readonly name: string; readonly slot: ApparelSlot; readonly rank: number; readonly weight: number; readonly offeringCharges: number; readonly effect: string; readonly detail: string; readonly resistance: number; readonly sight: number; readonly guard: number; readonly capacity: number }',
     'export const APPAREL_DATA: Readonly<Record<string, ApparelDefinition>> = '+JSON.stringify(apparel,null,2)+';',
     'export const OUTFIT_LOOT = '+JSON.stringify(loot,null,2)+' as const;', '',

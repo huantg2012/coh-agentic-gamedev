@@ -22,6 +22,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, 'index.html'),
+        equipment: path.resolve(__dirname, 'equipment.html'),
         showroom: path.resolve(__dirname, 'model-showroom.html'),
         gym: path.resolve(__dirname, 'gym.html'),
         inspector: path.resolve(__dirname, 'enemy-inspector.html'),

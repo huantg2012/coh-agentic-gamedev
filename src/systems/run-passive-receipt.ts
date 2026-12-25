@@ -25,7 +25,7 @@ export function restoreRunPassiveReceipts(state: InventoryState): boolean {
     return receipt ? [receipt] : [];
   }) : [];
   if (run.passiveReceipts === undefined) {
-    if (run.status !== 'active') return true;
+    if (run.status !== 'active' || !bound.length) return true;
     run.passiveReceipts = bound;
   }
   if (!Array.isArray(run.passiveReceipts)) return false;

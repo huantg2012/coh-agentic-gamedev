@@ -4,6 +4,7 @@ import { outfitModels } from '@/systems/outfit/catalog';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { practiceFile } from '@/systems/crystal/keeper-gear';
 import { prepareKeeperTakes } from './keeper-takes';
 
 export const categories = ['角色', '怪物', '装备', '装置', '环境', '地貌', '源文件'] as const;
@@ -39,7 +40,7 @@ export interface Exhibit {
   lod?: { kind: CreatureKind; key?: string };
   thumbnail?: string;
   load?: () => Promise<void>;
-  wearable?: boolean;
+  workshopKind?: 'weapon' | 'apparel';
   tryOn?: () => void;
   tick?: (time: number, dt: number) => void;
   /** Seekable, time-based pose sample, in seconds. It is not a baked GLB clip. */
@@ -157,6 +158,10 @@ export async function collect() {
       registry.warn(path + ' · ' + e);
     }
   }
+  // These synchronous providers share one workshop prop. Let the existing
+  // outfit provider own its exhibit and the remaining catalogue stay lazy.
+  const practice = await registry.outfitAssets.get('crowbar_plain')?.();
+  if (practice) registry.assets.set(practiceFile, practice);
   const sources = import.meta.glob<{ default: (r: Registry) => void }>('/src/**/*.models.ts', {
     eager: true,
   });
@@ -170,7 +175,8 @@ export async function collect() {
   }
   const keeper = entries.find((entry) => entry.id === 'keeper');
   const dressed = registry.assets.get('haven/keeper-v3.glb');
-  if (keeper && dressed) prepareKeeperTakes(keeper, dressed);
+  if (keeper && dressed && practice) prepareKeeperTakes(keeper, dressed, practice);
+  registry.assets.delete(practiceFile);
   for (const [path, asset] of registry.assets) {
     // A raw crystal file contains mutually exclusive inlays or two separate
     // hands. Never animate the neutral rig from which the exhibits clone.

@@ -16,8 +16,24 @@ const archiveTint: Record<string, number> = {
   siphon: hue.resistance, expand: 0x687fa2, muffle: hue.silence, kindle: hue.sound_lure,
   stitch: hue.tripwire, compress: hue.slow_zone, mirror: hue.image_lure, abyss: hue.survey, combust: hue.suppress,
 };
-const filterStyle: Record<string, number> = { salt: 1, lens: 2, twin: 3, shell: 4 };
-const weaves: Record<string, number> = { quilt: 1, cargo: 2, plate: 3, nacre: 4 };
+const filterStyle: Record<string, number> = {
+  salt: 1,
+  lens: 2,
+  twin: 3,
+  shell: 4,
+  mask_ear: 4,
+  mask_range: 2,
+  mask_filter: 3,
+};
+const weaves: Record<string, number> = {
+  quilt: 1,
+  cargo: 2,
+  plate: 3,
+  nacre: 4,
+  coat_shoulder: 3,
+  coat_canvas: 1,
+  coat_frame: 2,
+};
 const { smoothstep, clamp } = T.MathUtils;
 const vertex = `
   varying vec2 v;
@@ -141,12 +157,13 @@ export class FieldLens {
   private clock = 0;
   constructor(view: T.Scene, sampleOutfit?: WornModels) {
     const worn = sampleOutfit ?? readWornModels();
-    const filter = APPAREL_DATA[worn.mask ?? '']?.effect;
-    const weave = APPAREL_DATA[worn.coat ?? '']?.effect;
+    const filter = APPAREL_DATA[worn.mask ?? '']?.effect ?? worn.mask;
+    const weave = APPAREL_DATA[worn.coat ?? '']?.effect ?? worn.coat;
     this.uniforms.mask.value = filterStyle[filter ?? ''] ?? 0;
     this.uniforms.weave.value = weaves[weave ?? ''] ?? 0;
-    this.sight = filter === 'lens' || worn.tools.some(id => id && CATALOG_ITEMS[id]?.familyId === 'sight');
-    this.capacity = weave === 'cargo' || worn.tools.some(id => id && CATALOG_ITEMS[id]?.familyId === 'capacity');
+    this.sight = filter === 'lens' || CATALOG_ITEMS[worn.tools[worn.tools.length - 1] ?? '']?.familyId === 'sight';
+    this.capacity =
+      weave === 'cargo' || CATALOG_ITEMS[worn.tools[worn.tools.length - 1] ?? '']?.familyId === 'capacity';
     this.veil.renderOrder = 90;
     this.veil.frustumCulled = false;
     view.add(this.veil, this.readout);

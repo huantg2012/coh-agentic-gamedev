@@ -1,0 +1,33 @@
+{
+  "model": "outfit/hook_spear",
+  "stage": "review",
+  "title": "钩矛 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "钩矛 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "钩矛 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "2fe21953424fe8e2f3c97fd954e4c5458dedd0e242a7583a794afbd0236cf6c2",
+    "rig": "b7c487966c999c7e7cde48a5b56c36511a9f5378696f3baac1a77380880a307a",
+    "animation": "77fa4856ebee39644d00bcb1d55ec1caecdfecbd874923b3e2f22161093652ae",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:39.470Z"
+}

@@ -1,0 +1,177 @@
+/** Exercise a live player strike with every released model. Each scene is a
+ * fresh, isolated expedition. Aim follows an actual patrol, with the normal
+ * visibility, movement, contact, pollution, loot and wear rules. */
+import assert from 'node:assert/strict';
+import { depart } from './field-browser.mjs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const csv = (name) =>
+  readFileSync(new URL('../../data/arsenal-' + name + '-bases.csv', import.meta.url), 'utf8')
+    .trim()
+    .split(/\r?\n/)
+    .slice(1)
+    .map((row) => row.split(','));
+const groups = new Map();
+for (const [id, name] of csv('armor')) {
+  if (!groups.has(name)) groups.set(name, []);
+  groups.get(name).push(id);
+}
+export async function checkAllWeapons(api) {
+  const { page, ev, shot, size } = api;
+  const only = process.env.ARSENAL_WEAPONS?.split(',');
+  const every = csv('weapon');
+  await size(1180, 809);
+  let n = 0;
+  for (const [j, [id, type, name]] of every.entries()) {
+    if (only && !only.includes(id)) continue;
+    // A coprime offset rotates every slot through its seven authorized models.
+    const armor = Array.from(groups.values(), (items, i) => items[(j + 3 * i) % items.length]);
+    const { verify, aimEnemy, after } = await depart(api, undefined, [], [], [id, ...armor]);
+    const gear = await ev(() => {
+      const p = r.arsenal.plan();
+      return [
+        p?.base,
+        p?.mode,
+        p?.reach,
+        p?.width,
+        p?.interval,
+        r.arsenal.weapon?.usesRemaining,
+        r.combat.getWeaponVisualDefinitionId(),
+        r.arsenal.total().condition,
+      ];
+    });
+    assert.equal(gear[0], id);
+    assert.equal(gear[6], id);
+    assert.equal(gear[5], 60);
+    await page.waitForFunction(
+      (id) => {
+        const mesh = r.devRuntime?.hands?.scene?.getObjectByName('bar')?.getObjectByName(id);
+        return !!mesh && r.arsenal.state.clock >= 200;
+      },
+      id,
+      { timeout: 14000 },
+    );
+    await shot('field-' + id, 20);
+    await aimEnemy();
+    // A fixed x coordinate may leave us outside the patrol's hearing, and
+    // wide obstacles sometimes separate the patrol from the entrance.
+    // Use the actual controls to close the gap. The game still owns range,
+    // visibility, solid surfaces and the exact moment of contact.
+    const ready = () => !!r.combat.visibleStrike(() => true)?.victims?.length;
+    for (const key of ['w', 'd', 'w', 'a', 'w']) {
+      if (await ev(ready)) break;
+      const start = await ev(() => r.arsenal.state.clock);
+      await page.keyboard.down(key);
+      try {
+        await page.waitForFunction(
+          (until) => r.arsenal.state.clock > until || !!r.combat.visibleStrike(() => true)?.victims?.length,
+          start + (key === 'w' ? 1450 : 390),
+          { timeout: 19000 },
+        );
+      } finally {
+        await page.keyboard.up(key);
+      }
+    }
+    await page.waitForFunction(ready, null, { timeout: 6800 });
+    // Stop only the outer frame pump immediately after a real contact. The
+    // saved state is never written or advanced by the capture helper.
+    await ev(() => {
+      window.holdAtHit = () => {
+        const p = r.combat.getWeaponVisualState();
+        if (p.landed && p.plan) {
+          window.struck = { id: p.plan.base, at: p.elapsedMs, target: p.plan.contact, seq: p.sequence };
+          __game.events.off('postrender', window.holdAtHit);
+          __game.loop.sleep();
+        }
+      };
+      __game.events.on('postrender', window.holdAtHit);
+    });
+    await page.keyboard.down('Space');
+    await page.waitForFunction(
+      () => !!window.struck || (r.arsenal.totals.swings > 0 && r.combat.phase === 'idle'),
+      null,
+      { timeout: 12000 },
+    );
+    await page.keyboard.up('Space');
+    const hit = await ev(() => window.struck);
+    assert.equal(hit?.id, id, JSON.stringify(await ev(() => r.arsenal.report.log)));
+    assert.ok(hit.at >= hit.target && hit.at - hit.target <= 101, JSON.stringify(hit));
+    const paid = await ev(() => document.querySelector('.gear-strike:not([hidden])')?.textContent);
+    assert.match(paid ?? '', /命中 ×[1-9].*污染实增 \+/);
+    await shot('impact-' + id, 35);
+    await ev(() => __game.loop.wake());
+    await after(gear[4] + 90);
+    await verify();
+    const finish = await ev(() => [
+      r.arsenal.weapon?.usesRemaining,
+      r.arsenal.totals.swings,
+      r.arsenal.totals.wear,
+      r.arsenal.totals.hits,
+      r.arsenal.report.actions.find((row) => row.receipt === 'strike:1')?.line,
+      r.arsenal.report.pollution['gear-hit'],
+      r.arsenal.totals.kills,
+    ]);
+    assert.deepEqual(finish.slice(0, 3), [59, 1, 1]);
+    assert.ok(finish[3] >= 1 && finish[5] > 0, JSON.stringify(finish));
+    // For the second swing, face away from the patrol. Never remove a body,
+    // force the attack to miss, or patch the inventory. Capture the follow-through
+    // after the contact point, including the return sweep of a two-sided weapon.
+    await ev(() => {
+      r.stopAim();
+      const turnAway = () => {
+        const p = r.player.getPosition(),
+          e = [...r.combat.enemies.values()].find((x) => x.alive);
+        if (!e) return;
+        const v = e.view.getPosition();
+        r.player.facingAngle = Math.atan2(p.y - v.y, p.x - v.x);
+      };
+      turnAway();
+      r.events.on('preupdate', turnAway);
+      const capture = () => {
+        const p = r.combat.getWeaponVisualState();
+        if (p.sequence !== 2 || !p.plan || p.elapsedMs < p.plan.contact + (p.plan.interval - p.plan.contact) * 0.12)
+          return;
+        window.missed = {
+          id: p.plan.base,
+          landed: p.landed,
+          at: p.elapsedMs,
+          message: document.querySelector('.gear-strike:not([hidden])')?.textContent,
+        };
+        __game.events.off('postrender', capture);
+        __game.loop.sleep();
+      };
+      __game.events.on('postrender', capture);
+    });
+    await page.keyboard.down('Space');
+    try {
+      await page.waitForFunction(() => !!window.missed, null, { timeout: 12500 });
+    } finally {
+      await page.keyboard.up('Space');
+    }
+    const miss = await ev(() => window.missed);
+    assert.equal(miss?.id, id);
+    assert.equal(miss.landed, false, id);
+    assert.match(miss.message ?? '', /挥空 · 未扣耐久/);
+    await shot('miss-' + id, 30);
+    await ev(() => __game.loop.wake());
+    await after(gear[4] + 80);
+    await verify();
+    const again = await ev(() => [
+      r.arsenal.weapon?.usesRemaining,
+      r.arsenal.totals.swings,
+      r.arsenal.totals.wear,
+      r.arsenal.totals.hits,
+      r.arsenal.report.pollution['gear-hit'],
+      r.arsenal.report.actions.find((row) => row.receipt === 'strike:2')?.line,
+    ]);
+    assert.deepEqual(again, [59, 2, 1, finish[3], finish[5], '挥空 · 未扣耐久']);
+    if (process.env.ARSENAL_PROOFS) {
+      const record = { id, type, name, armor, interval: gear[4], hit, miss, line: finish[4], wear: again[2] };
+      writeFileSync(join(process.env.ARSENAL_PROOFS, 'sortie-' + id + '.json'), JSON.stringify(record, null, 2));
+    }
+    n++;
+    console.log(type, name, '接触', Math.round(hit.at), 'ms', finish[4], '再挥空', Math.round(miss.at), 'ms');
+  }
+  assert.equal(n, only?.length ?? 30);
+}

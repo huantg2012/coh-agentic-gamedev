@@ -1,0 +1,34 @@
+{
+  "model": "outfit/sickle",
+  "stage": "body",
+  "title": "手镰 · 形体素模",
+  "note": "亮银月刃的青铜背上有五枚月相，弧颈嵌珠母，黑漆柄下悬红穗。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "手镰 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-sickle-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "8eaf5b82971283b211aeadaa458bd96a0bb3b2463d16326d834e58af5f7dba14"
+      ]
+    },
+    "views": {
+      "dir": "outfit-sickle-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "e810823b18f2eab7bc781db57d0b670903f28243b71683c156e89b16a04e65e7"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:43:10.551Z"
+}

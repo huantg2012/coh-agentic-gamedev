@@ -1,0 +1,14 @@
+{
+  "model": "outfit/head_steel",
+  "stage": "rig",
+  "title": "钢盔 · 关节与约束",
+  "note": "帽冠随头骨转动，核对帽沿与护目镜间隙。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "钢盔 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T10:50:15.645Z"
+}

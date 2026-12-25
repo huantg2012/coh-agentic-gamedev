@@ -1,0 +1,34 @@
+{
+  "model": "outfit/short_knife",
+  "stage": "body",
+  "title": "短刀 · 形体素模",
+  "note": "短银刃的刀根刻三只飞鸟，黄白骨柄上有蓝色浪线和两枚铜钉，尾孔穿深皮绳。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "短刀 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-short_knife-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "4b8b9b9b223930b36e9d7b6317bb1a7366179f9e2187b260a52023810da50b03"
+      ]
+    },
+    "views": {
+      "dir": "outfit-short_knife-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "02779dbbd58f50c3a48c7456d6eac73c29b3bbf957ca7fb348785cba9b1c8060"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:37:29.121Z"
+}

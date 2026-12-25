@@ -1,0 +1,14 @@
+{
+  "model": "outfit/sabre",
+  "stage": "rig",
+  "title": "弯刀 · 关节与约束",
+  "note": "掌根抵弧柄末端。右手握具固定在手骨坐标系，左手控制提灯。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "弯刀 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:37:29.550Z"
+}

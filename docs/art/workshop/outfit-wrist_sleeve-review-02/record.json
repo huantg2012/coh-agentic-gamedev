@@ -1,0 +1,33 @@
+{
+  "model": "outfit/wrist_sleeve",
+  "stage": "review",
+  "title": "防水袖套 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "防水袖套 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "防水袖套 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "378cfac4997f453405ed29758197324efc6088c17551f52c47dec6a4b4acce71",
+    "rig": "b148e6e9384533576872873282df73c664accaaad87b3e3ce9bad9d84a95d21b",
+    "animation": "bfded45f657ba4b9e28363712fafc2ad4d1b8e273b5ef294c895c4114fa8686c",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.370Z"
+}

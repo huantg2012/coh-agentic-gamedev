@@ -1,0 +1,34 @@
+{
+  "model": "outfit/flail",
+  "stage": "body",
+  "title": "链锤 · 形体素模",
+  "note": "粗铜链串联红木柄与带牙铁球，球体正面的红色舷窗外覆十字栅。铜带露出铆钉，背面附着藤壶。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "链锤 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-flail-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "67ae07c920b0440b526b9e8e6503fbcf6ec09b67a6363f89a8e60b666502dad3"
+      ]
+    },
+    "views": {
+      "dir": "outfit-flail-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "7d7511d62c65c946bd79e3df8f867a1f3967fa1c341366cc16cf55d3ae8ef69a"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:33:40.264Z"
+}

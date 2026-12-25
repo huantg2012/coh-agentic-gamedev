@@ -1,0 +1,34 @@
+{
+  "model": "outfit/sabre",
+  "stage": "body",
+  "title": "弯刀 · 形体素模",
+  "note": "银色弧刃中央开蓝槽镶金色波纹。海马形铜护手以绿石作眼，浅色握柄挑金线，柄顶作贝壳形。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "弯刀 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-sabre-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "c11e80dec9849837e82962cb36d719b8ea397faa49b2de846d0b57e28c4e0094"
+      ]
+    },
+    "views": {
+      "dir": "outfit-sabre-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "382f4d3f1def9b07e058101777dbdb3613b43bc1b8ed6133837843bf898489eb"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:37:29.132Z"
+}

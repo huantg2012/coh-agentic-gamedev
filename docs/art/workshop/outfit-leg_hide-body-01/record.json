@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_hide",
+  "stage": "body",
+  "title": "皮裤 · 形体素模",
+  "note": "红棕油皮长裤，大腿外侧有浅皮衬和交叉系绳，膝盖覆拱形横格软垫，裤口有带扣。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皮裤 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_hide-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "de15174ff5032f1affc31a65461fb99c348266b5b80efdbfec51040a28bea962"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_hide-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "2135c352f7bcf9492c25e0483f26cd9eecc5ec6b24fc9ee0e432fe0d0be527ee"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T12:03:11.794Z"
+}

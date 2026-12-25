@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_ear",
+  "stage": "body",
+  "title": "护耳面罩 · 形体素模",
+  "note": "暗绿色软衬与旧镍框夹住琥珀色横面窗，竖栅保护口鼻。厚铜耳罩沿耳壳逐圈隆起，后部双扣固定。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护耳面罩 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_ear-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "0e0fe7336d033697d4371db35462943b368f6cd975d16ad9187b3e24288a793a"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_ear-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "2fe156438ba7a76cb731b81bb588374813413122294f20dfc9c2a8a5e921a7db"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:53:05.979Z"
+}

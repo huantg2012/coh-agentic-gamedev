@@ -5,6 +5,8 @@ import { readingStyles } from './reading-styles';
 import { boundaryStyles } from './boundary-styles';
 import { pauseStyles } from './pause-styles';
 import { departureStyles } from './departure-styles';
+import { findStyles } from './gear-find';
+import { gearControlStyles } from './gear-controls';
 import { outfitStyles } from './outfit-styles';
 import { pressStyles } from './press-styles';
 import { havenStyles } from './haven-styles';
@@ -36,7 +38,7 @@ export function injectPanelStyles(): void {
     fieldStyles +
     havenStyles +
     journalStyles +
-    packStyles +
+    packStyles + gearControlStyles + findStyles +
     departureStyles +
     outfitStyles +
     pauseStyles +

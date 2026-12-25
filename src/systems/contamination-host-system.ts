@@ -284,7 +284,7 @@ export class ContaminationHostSystem {
   private volumeSight = 1;
   private exposure?: CrystalExposure;
   getCrystalExposure() { return this.exposure; }
-  private readonly contactDamage = (id: string, amount: number) => this.combat?.applyHazardHit(id, amount);
+  private readonly contactDamage = (id: string, amount: number) => this.combat?.applyHazardHit(id, amount, true);
   private readonly contactPollution = (amount: number) => this.chaos?.addChaos('crystal_contact', amount);
   private lastPlayerTile = { col: -1, row: -1 };
   private lastDraw: SortieDraw | null = null;

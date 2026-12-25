@@ -26,6 +26,27 @@ export const fieldStyles = `
 .injury-bearing {width:196px;height:21px;transform-origin:0 0;background:url('/assets/print/strike.svg') center/100% 100% no-repeat}
 .strike-contact,.field-reticle,#loot-search-channel {position:absolute;left:50%;top:50%;translate:-50% -50%;filter:drop-shadow(0 1px 1px #000)}
 .strike-contact {opacity:0;width:23px;height:23px;background:#e3e2d6;clip-path:polygon(0 0,24% 16%,50% 44%,82% 12%,100% 0,87% 19%,56% 50%,88% 81%,100% 100%,80% 87%,50% 56%,21% 84%,0 100%,13% 79%,44% 50%,14% 20%)}
+.field-gear{position:absolute;inset:0;pointer-events:none;color:#ece8dc;text-shadow:0 2px 3px #000,0 0 5px #000a;font:600 13px/19px var(--ui-font);letter-spacing:.4px}
+.field-gear>*{position:absolute;left:0;top:0}
+.field-gear [hidden],.field-gear[hidden]{display:none!important}
+.field-gear canvas{width:100%;height:100%}
+.gear-signals{top:38px;left:21px;max-width:340px;display:grid;justify-items:start;gap:3px}
+.gear-signals>div{padding:2px 22px 2px 10px;background:linear-gradient(90deg,#071417e0,#08191aa8 88%,transparent);border-left:1px solid #d49368;line-height:19px;color:#f4d0ad}
+.gear-signals .gear-noise{color:#cfddd6;border-left-color:#91a5a1}
+.gear-signals .gear-noise.loud{color:#f3ce9d;border-left-color:#e5ba7f}
+.gear-signals .gear-response:is([data-code="ground"],[data-code="hurt"]){color:#ffb297;border-left-color:#e27957}
+.gear-signals .gear-response:is([data-code="fire"],[data-code="ward"]){color:#a5efe2;border-left-color:#71caba}
+.gear-change{font-size:12px}
+.gear-aim,.gear-search,.gear-channel,.gear-embers,.gear-enemy{background:linear-gradient(90deg,transparent,#0a1619cd 16% 84%,transparent);white-space:nowrap;padding:4px 20px}
+.gear-aim,.gear-search,.gear-channel{left:50%;translate:-50% 0;top:59%}
+.gear-enemy{color:#b0ece0;font-size:12px}
+.gear-enemy.wounded,.gear-aim.risk{color:#ffc09e}
+.gear-embers{color:#f8d090;letter-spacing:1px;font-size:12px}
+.gear-search{top:72%;color:#ddd7be}
+.gear-channel{top:60%;padding:11px 42px 7px;text-align:center}
+.gear-channel i,.gear-channel::before{position:absolute;left:12%;right:12%;top:4px;height:3px;background:#a3dac7;transform-origin:left}
+.gear-channel::before{content:"";background:#aabcb65c}
+#dom-ui-root:has(.gear-channel:not([hidden])) #loot-search-prompt{visibility:hidden}
 .field-reticle {height:5px;width:5px;border:1px solid #131e20;border-radius:50%;background:#d8dcd8}
 .field-reticle::before {content:"";position:absolute;inset:-7px;background:
  linear-gradient(#d8dcd6 0 0) left center/3px 1px no-repeat,
@@ -79,6 +100,11 @@ export const fieldStyles = `
 .rift-equipment-row img {width:36px;height:36px;object-fit:contain;grid-row:1 / 3;filter:drop-shadow(1px 2px 2px #0009)}
 .rift-equipment-key {font:600 12px/16px var(--ui-num)}
 .rift-equipment-row .rift-equipment-uses {margin:0;font:500 13px/17px var(--ui-num);white-space:nowrap}
+.rift-equipment-row.is-breach{column-gap:2px;row-gap:0}
+.rift-equipment-row.is-breach img{width:29px;height:31px}
+.rift-equipment-row.is-breach .rift-equipment-uses{color:#f3b59c;font-size:11px;letter-spacing:0}
+.rift-equipment-row.is-breach .rift-equipment-key{font:600 12px/16px var(--ui-title)}
+#rift-hud-tools:has(.is-breach){max-width:415px;column-gap:11px}
 .rift-equipment-row.spent {color:#cf9c8d}
 .rift-equipment-row.spent img {opacity:.55;filter:saturate(.45)}
 .rift-equipment-row:not([data-slot-id=weapon],.text-only) .rift-equipment-name,
@@ -95,6 +121,9 @@ export const fieldStyles = `
 #rift-minimap canvas {display:block;width:83px;height:83px;clip-path:circle(50%);margin:10.5px auto}
 .rift-minimap-legend {text-align:center;letter-spacing:1.5px;color:#bdc9c6;font:500 12px/18px var(--ui-font)}
 #loot-search-prompt,#rift-extract-prompt {left:50%;translate:-50% 0;bottom:104px;text-align:center;white-space:nowrap;animation:press-arrive .24s var(--ease-out);filter:drop-shadow(0 2px 3px #030708b3)}
+#loot-search-prompt img {width:38px;height:38px;object-fit:contain;margin-block:-7px}
+#loot-search-prompt img[hidden] {display:none}
+#loot-search-prompt:has(img:not([hidden])) .prompt-source {background:linear-gradient(90deg,transparent,#0a1619ce 12% 88%,transparent);padding-inline:36px}
 #loot-search-prompt .prompt-source:not(:empty) {margin-top:8px;font:500 12px/19px var(--ui-font);letter-spacing:.6px}
 #loot-search-channel {width:50px;height:50px}
 #loot-search-kindling {position:absolute;right:34px;bottom:28px;text-shadow:var(--shadow)}

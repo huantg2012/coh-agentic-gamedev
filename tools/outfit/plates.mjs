@@ -1,9 +1,11 @@
 // Cut each artist's four-view plate into the first two workshop stages.
 // Manual gutters follow the original drawings. Never regenerate concept art from a mesh.
 import sharp from 'sharp';
+import { plates } from './arsenal/plates.mjs';
 import { save, subjects } from './archive.mjs';
 const [key,source,revision='01'] = process.argv.slice(2);
 const cuts = {
+  ...plates,
   old0: ['solidify scatter retrograde delay siphon expand',286,[0,262,511,766,1008,1269,1536]],
   old1: ['muffle kindle stitch compress',290,[0,389,753,1120,1536]],
   old2: ['mirror abyss combust',346,[0,402,806,1254]],
@@ -26,7 +28,7 @@ const [names,gutters,lines] = cuts[key];
 const group = names.split(' ').map(id=>subjects.find(s=>s.id===id));
 if (group.length!==lines.length-1 || group.includes(undefined)) throw Error('图板物件与目录不符 '+key);
 const {width,height}=await sharp(source).metadata();
-if (height<lines.at(-1) || width < 3*Math.max(...[gutters].flat())) throw Error('画板尺寸变化');
+if (height<lines.at(-1) || width < 2*Math.max(...[gutters].flat())) throw Error('画板尺寸变化');
 for (let i=0;i<lines.length-1;i++) {
   const item=group[i];
   const gutter = Array.isArray(gutters) ? gutters[i] : gutters;

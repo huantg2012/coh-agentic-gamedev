@@ -1,0 +1,34 @@
+{
+  "model": "outfit/chain_sickle",
+  "stage": "body",
+  "title": "链镰 · 形体素模",
+  "note": "短链连着镶绿珠的倒刺钩刃，白绳交织出菱形裹住绿鱼皮柄，柄底为铜锥。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "链镰 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-chain_sickle-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f36a9fcfe87aa6193780b61ada7bbeb3e986114ba8a9e6d616533e1566db1cf4"
+      ]
+    },
+    "views": {
+      "dir": "outfit-chain_sickle-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "6e13efa63660d13593fed40951b70dd66a63a03a973db2630f029cdb12c14403"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:43:10.597Z"
+}

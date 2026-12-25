@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_leather",
+  "stage": "body",
+  "title": "皮手套 · 形体素模",
+  "note": "棕色皮革随手背起褶，三线弧缝，虎口处用另一片深色皮加厚，窄束带用铜钉扣紧。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皮手套 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_leather-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "d52a01c1fc3db1f734781fa595542de8402cbe42548d9cfad49f60e3c88edae7"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_leather-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "67989b872de704fbaf6dbe0b723c27756096afceaf61d9e9f4c6252af348017f"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:05:54.841Z"
+}

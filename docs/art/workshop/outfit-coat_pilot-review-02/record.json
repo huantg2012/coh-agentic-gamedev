@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_pilot",
+  "stage": "review",
+  "title": "领航防护服 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "领航防护服 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "领航防护服 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "c26f708531d4dc9fac18a82391552f653f4adc73cdb63c00908b98102d8e05a2",
+    "rig": "ef483c71b5f4d3484035ad843523265c1177083f24ce976bb7a5ab827334fd3a",
+    "animation": "e946cc47eb574e6f48634d4e73668f49509d60b2483bc7866a111508586ef0d6",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.802Z"
+}

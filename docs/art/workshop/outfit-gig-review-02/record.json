@@ -1,0 +1,33 @@
+{
+  "model": "outfit/gig",
+  "stage": "review",
+  "title": "多齿叉 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "多齿叉 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "多齿叉 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "a31714921f2220ac622af887ea452dad118a5f6c6da68307d923717224fa9ca6",
+    "rig": "e69d16df0cc82291558375caacd3c9059af3d47dc457f2507e10073b9c65eac0",
+    "animation": "3c4c9250da5afe1a1d6f916b585caf458ecc672a5fdcb21b74071ee715e5fc13",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.010Z"
+}

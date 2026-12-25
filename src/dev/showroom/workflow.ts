@@ -92,20 +92,59 @@ export const stages = [
 
 type StageId = (typeof stages)[number][0];
 type Stage = readonly [StageId, string, string, string];
-type Subject = { id: string; group: string; animated: boolean };
+type Subject = { id: string; group: string; animated: boolean; workshopKind?: 'weapon' | 'apparel' };
 type Profile = { name: string; omit?: StageId[]; labels?: Partial<Record<StageId, Stage>> };
 
 function profile(subject: Subject): Profile {
-  if (/^outfit\/(coat|mask)_/.test(subject.id)) return {
+  if (subject.workshopKind === 'weapon')
+    return {
+      name: '手持武器',
+      omit: ['clothes', 'gear', 'binding'],
+      labels: {
+        concept: [
+          'concept',
+          '武器原画',
+          '看器形、材质分区、磨损位置和持握方式。同类武器去掉颜色后也应能辨认。',
+          '独立造型设计',
+        ],
+        views: ['views', '三视图', '核对正侧背面的比例、截面、接合和活动部件。', '正、侧、背结构设计'],
+        body: ['body', '武器素模', '核对柄径、重心、尖端和连接，检查内外侧是否都有体积。', '无材质武器模型'],
+        rig: [
+          'rig',
+          '持握绑定',
+          '检查右手虎口和手柄贴合。活动件核对枢轴、链节接点和行程。',
+          '带守灯人骨架的绑定模型',
+        ],
+        animation: [
+          'animation',
+          '攻击动作',
+          '慢放起手、接触、命中和挥空，检查连击回收、左手持灯避让和第一人称落点。',
+          '守灯人动作与双视角对照',
+        ],
+        surface: [
+          'surface',
+          '材质与纹理',
+          '在侧光下分别看刃口、接头和握柄，转到背面检查纹理接缝和使用痕迹。',
+          '带材质模型与细部转面',
+        ],
+        review: [
+          'review',
+          '整体验收',
+          '对照实物、角色出手和第一人称。逐把检查轮廓辨识、握点、动作节拍与物品图。',
+          '成品、物品图与近景对照',
+        ],
+      },
+    };
+  if (subject.workshopKind === 'apparel' || /^outfit\/(coat|mask)_/.test(subject.id)) return {
     name: '穿戴装备',
     omit: ['clothes', 'gear', 'binding'],
     labels: {
-      concept: ['concept', '装备原画', '对照守灯人的油布大衣、呼吸器和提灯，检查材质、磨损与部位识别。', '面罩或外套设计'],
-      views: ['views', '三视图', '对照正侧背结构，检查镜片、衣领、固定带和背罐的相对位置。', '正侧背结构图'],
+      concept: ['concept', '装备原画', '对照守灯人的油布大衣、呼吸器和提灯，检查材质、磨损与部位识别。', '对应部位的独立造型设计'],
+      views: ['views', '三视图', '核对正侧背结构，检查开口、接缝和固定带的位置。', '正侧背结构图'],
       body: ['body', '穿戴素模', '检查轮廓、分层和厚度，确认廓形能包住里层衣物。', '无材质的装备模型'],
-      review: ['review', '整体验收', '在行装界面与游戏镜头中比较轮廓、活动间隙和材质辨识度。', '成品模型、转面和物品图'],
-      rig: ['rig', '穿戴绑定', '核对原角色骨骼、面部与衣摆的贴合程度。', '带权重的穿戴件'],
+      rig: ['rig', '穿戴绑定', '核对守灯人骨骼、关节权重以及与相邻护具的叠穿空间。', '带权重的穿戴件'],
       animation: ['animation', '穿戴动作', '切换慢走、跑步、转身和举灯，检查轮廓与关节。', '动作片段和穿戴对照'],
+      review: ['review', '整体验收', '在行装界面与游戏镜头中比较轮廓、活动间隙和材质辨识度。', '成品模型、转面和物品图'],
     },
   };
   if (subject.group === '角色' && subject.id.startsWith('hands/'))

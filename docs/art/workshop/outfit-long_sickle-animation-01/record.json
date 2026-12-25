@@ -1,0 +1,22 @@
+{
+  "model": "outfit/long_sickle",
+  "stage": "animation",
+  "title": "长柄镰 · 持握与出手",
+  "note": "髋部转动带出大弧，灯贴左腰避开柄尾。镰尖抬起，背肩拖回。末端顺势越过正前方，再收柄。灯降到左腰外，给长柄留出转动位置。四段动画对应命中、挥空、连续出手和攻速提高。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "长柄镰 · 动态素模"
+    },
+    {
+      "file": "worn.webp",
+      "name": "持握、蓄力、接触、回收"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称 · 持握、起手、命中与挥空"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:43:11.212Z"
+}

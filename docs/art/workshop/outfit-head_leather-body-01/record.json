@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_leather",
+  "stage": "body",
+  "title": "皮盔 · 形体素模",
+  "note": "手缝分瓣棕皮盔，脸侧衬垫绕耳片，铜栅作日轮状。下颏窄带有方扣。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皮盔 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_leather-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "cee46240adcd8ac88dd0da72b1dba9475aa018ead25c15159e7885fd467e6710"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_leather-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "f4ccd036d3e937c9afbf38359b62eb28513e07ecc0f86ef88277df513d19d4c6"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:50:15.454Z"
+}

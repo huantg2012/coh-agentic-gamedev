@@ -1,3 +1,4 @@
+import { garmentSpec, weaponSpec, validGear } from './arsenal/catalog';
 import { getContaminantLifecycleRules } from './contaminant-catalog';
 /** Definition-owned lifecycle rules, shared by inventory, migration and previews. */
 import { GAME_CONSTANTS } from '@/config/constants';
@@ -9,13 +10,13 @@ import type { ApparelInstance, InventoryEquipment, InventoryItem, WeaponInstance
 
 export function equipmentLifecycleDefinition(item: InventoryItem): { offeringCharges: number; maxUses: number; chargeMultiplier: number } {
   if (item.kind === 'apparel') {
-    const definition = APPAREL_DATA[item.apparel.definitionId];
+    const definition = garmentSpec(item.apparel);
     if (!definition?.slot) throw new Error(`Unknown apparel definition: ${item.apparel.definitionId}`);
     // A mature garment is reusable. Only active gear goes through consumeEquipmentUse.
     return { offeringCharges: definition.offeringCharges, maxUses: 1, chargeMultiplier: 1 };
   }
   if (item.kind === 'weapon') {
-    const definition = WEAPON_DATA[item.weapon.definitionId];
+    const definition = weaponSpec(item.weapon);
     if (!definition) throw new Error(`Unknown weapon definition: ${item.weapon.definitionId}`);
     return { offeringCharges: definition.offeringCharges, maxUses: definition.maxUses, chargeMultiplier: 1 };
   }
@@ -42,11 +43,12 @@ export function wornApparel(state: {items: readonly InventoryItem[]; equipment: 
   if (!id) return;
   const item = state.items.find(i => i.id === id);
   if (item?.kind !== 'apparel' || item.location.kind !== 'carried' || item.apparel.stage !== 'tool' || item.apparel.usesRemaining !== 1) return;
-  const definition = APPAREL_DATA[item.apparel.definitionId];
+  const definition = garmentSpec(item.apparel);
   return definition?.slot === slot ? definition : undefined;
 }
 
 export function validApparel(data: ApparelInstance): boolean {
+  if (data?.roll !== undefined) return validGear(data, 'apparel');
   const def = APPAREL_DATA[data?.definitionId];
   return !!def?.slot && Number.isSafeInteger(data.impactCharges) && data.impactCharges >= 0 &&
     ((data.stage === 'defense' && data.usesRemaining === 0 && data.impactCharges < def.offeringCharges) ||

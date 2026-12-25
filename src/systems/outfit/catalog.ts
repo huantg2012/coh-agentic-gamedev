@@ -1,4 +1,4 @@
-import { APPAREL_DATA } from '@/generated/outfit-data';
+import { bases, category, catalog, isWeapon } from '../arsenal/catalog';
 import { WEAPON_DATA } from '@/generated/weapon-data';
 import { CATALOG_APPEARANCES, CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
 import { CONTAMINANT_DATA } from '@/generated/contaminant-data';
@@ -10,20 +10,30 @@ export interface OutfitModel {
   id: string;
   name: string;
   section: string;
-  wearable?: boolean;
+  archiveName?: string;
+  workshopKind?: 'weapon' | 'apparel';
 }
 
 const entries: OutfitModel[] = [
-  ...Object.values(APPAREL_DATA).map(({ id, name, slot }) =>
-    ({ id, name, section: slot === 'coat' ? '防护服' : '面罩', wearable: true })),
+  ...bases.map<OutfitModel>((b) => ({
+    id: b.id,
+    name: b.name,
+    section: category(b),
+    archiveName: isWeapon(b) ? undefined : b.legacy_name || undefined,
+    workshopKind: isWeapon(b) ? 'weapon' : 'apparel',
+  })),
   ...Object.values(WEAPON_DATA).map(({ id, name }) => ({ id, name, section: '撬棍' })),
   ...Object.values(CATALOG_APPEARANCES).map(({ id, name }) => ({ id, name, section: '污染物 · 未鉴定外壳' })),
-  ...Object.values(CATALOG_ITEMS).map(({ id, name, class: kind }) =>
-    ({ id, name, section: '污染物 · ' + ({ core: '供奉所得', weak: '弱效', inert: '藏品' })[kind] })),
-  ...Object.values(CONTAMINANT_DATA).filter(d => d.active).map(d =>
-    ({ id: d.id, name: d.displayNameTool, section: '污染物 · 旧藏' })),
+  ...Object.values(CATALOG_ITEMS).map(({ id, name, class: kind }) => ({
+    id,
+    name,
+    section: '污染物 · ' + { core: '供奉所得', weak: '弱效', inert: '藏品' }[kind],
+  })),
+  ...Object.values(CONTAMINANT_DATA)
+    .filter((d) => d.active)
+    .map((d) => ({ id: d.id, name: d.displayNameTool, section: '污染物 · 旧藏' })),
 ];
-export const outfitModels = new Map(entries.map(item => [item.id, item]));
+export const outfitModels = new Map(entries.map((item) => [item.id, item]));
 
 /** Never use the private payload of an unidentified item to look up art. */
 export function publicRelicId(c: Contaminant): string {
@@ -41,5 +51,12 @@ export function outfitModelId(item: InventoryItem): string {
 }
 
 export function outfitIcon(id: string) {
-  return `/outfit/icons/${id}.webp`;
+  return '/' + surface(id, 'icons/', '.webp');
 }
+
+/** The historical studio catalogue keeps its archived IDs and paths. */
+function surface(id: string, folder: string, ext: string) {
+  return 'outfit/' + folder + id + ext;
+}
+export const hasOutfit = (id: string) => outfitModels.has(id) || !!catalog[id];
+export const outfitAsset = (id: string) => surface(id, '', '.glb');

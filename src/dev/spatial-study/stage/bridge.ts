@@ -1,3 +1,4 @@
+import type { InstrumentFrame } from '@/systems/arsenal/reading';
 import type { CrystalImpact } from '@/systems/crystal/contact-effects';
 import type { WeaponAttackPose } from '@/systems/weapon-swing';
 import type { FormAttackPose } from '@/entities/form-renderers/form-renderer';
@@ -16,6 +17,8 @@ export interface RiftPresentationEnemy {
   state: string; activity: { phase: string; progress: number }; attack: FormAttackPose;
   restraint?: RestraintPose;
   motionSuppressed?: boolean;
+  wound?: boolean;
+  gearSlow?: number;
   /** 0…1 crouch, 1…2 closing sprint, then 2…3 recovery. */
   pounce?: number;
   targetingLure?: boolean;
@@ -37,6 +40,7 @@ export interface RiftPresentationEvent {
 }
 export interface RiftPresentationFrame {
   sequence: number; elapsedMs: number; ended: boolean;
+  equipment?: InstrumentFrame;
   player: { position: PresentationPoint; velocity: PresentationPoint; body: PresentationBody;
     facing: number; moving: boolean; hp: number; maxHp: number; invulnerable: boolean;
     attack: WeaponAttackPose; weaponId: string | null; weaponDefinitionId: string | null; durability: number };

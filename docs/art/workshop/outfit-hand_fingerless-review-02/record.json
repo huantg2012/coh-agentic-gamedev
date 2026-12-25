@@ -1,0 +1,33 @@
+{
+  "model": "outfit/hand_fingerless",
+  "stage": "review",
+  "title": "露指手套 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "露指手套 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "露指手套 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "37cef8718791cce5aeee062fc22e02bccb05206b751bc7558012f73125fab356",
+    "rig": "b6e18b650b7f9519d5e4a44c2e8c963df865210b2ca49134890773aef1f61369",
+    "animation": "c12ea52b55e9da5e44510cf8808f18ab8c296ea1c94c03ffdabd483baf35df06",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.497Z"
+}

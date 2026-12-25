@@ -14,6 +14,7 @@ export class LootSearchHud {
   private prompt: HTMLDivElement | null = null;
   private action: HTMLElement | null = null;
   private hint: HTMLElement | null = null;
+  private icon: HTMLImageElement | null = null;
   private channel: HTMLDivElement | null = null;
   private arc: SVGCircleElement | null = null;
   private kindling: HTMLDivElement | null = null;
@@ -38,6 +39,10 @@ export class LootSearchHud {
       '<strong class="press-command"><kbd class="prompt-key">E</kbd><span class="prompt-action"></span></strong><div class="prompt-source"></div>';
     this.action = prompt.querySelector('.prompt-action');
     this.hint = prompt.querySelector('.prompt-source');
+    const icon = (this.icon = document.createElement('img'));
+    icon.alt = '';
+    icon.hidden = true;
+    prompt.firstElementChild!.prepend(icon);
     const channel = (this.channel = document.createElement('div'));
     channel.id = 'loot-search-channel';
     channel.hidden = true;
@@ -52,8 +57,8 @@ export class LootSearchHud {
     overlayRoot.append(prompt, channel);
   }
 
-  setPrompt(kind: LootSearchPromptKind, sourceHint = ''): void {
-    if (this.kind === kind && this.source === sourceHint) return;
+  setPrompt(kind: LootSearchPromptKind, sourceHint = '', image = ''): void {
+    if (this.kind === kind && this.source === sourceHint && (this.icon?.getAttribute('src') ?? '') === image) return;
     this.kind = kind;
     this.source = sourceHint;
     if (!this.prompt || !this.action || !this.hint) return;
@@ -67,7 +72,12 @@ export class LootSearchHud {
           : this.progress === null
             ? '长按翻找'
             : '正在翻找';
-    this.hint.textContent = kind === 'search' ? sourceHint : '';
+    this.hint.textContent = kind === 'search' || kind === 'pickup' ? sourceHint : '';
+    if (this.icon) {
+      this.icon.hidden = !image;
+      if (image) this.icon.setAttribute('src', image);
+      else this.icon.removeAttribute('src');
+    }
   }
 
   setChannel(progress01: number | null): void {
@@ -107,7 +117,7 @@ export class LootSearchHud {
     this.channel?.remove();
     this.kindling?.remove();
     this.root = this.prompt = this.channel = this.kindling = null;
-    this.action = this.hint = this.arc = null;
+    this.action = this.hint = this.arc = this.icon = null;
     this.kind = this.progress = null;
     this.source = '';
   }

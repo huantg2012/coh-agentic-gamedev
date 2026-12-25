@@ -1,0 +1,34 @@
+{
+  "model": "outfit/trident",
+  "stage": "body",
+  "title": "三叉戟 · 形体素模",
+  "note": "青铜透雕戟首三股并列，左右开刃如海浪。绿眼藏在戟座正面，背面覆菱叶，青鳞柄以细铜包边。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "三叉戟 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-trident-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "1627fefefa52dc8bd8ae3362ffc728d9073add25b1dd4157ce4bf3fa041151d0"
+      ]
+    },
+    "views": {
+      "dir": "outfit-trident-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "930ca7dba6d14ab489b5f9e865d25939069282043ad25f99fce6186cf520d9bf"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:21:43.240Z"
+}

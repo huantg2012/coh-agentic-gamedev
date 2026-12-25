@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { outfitModels } from './catalog';
+import { hasOutfit, outfitAsset } from './catalog';
 
 interface Entry {
   source: Promise<T.Group>;
@@ -38,7 +38,7 @@ function acquire(id: string) {
   let entry = cache.get(id);
   if (entry) cache.delete(id);
   else {
-    const source = loader.loadAsync(import.meta.env.BASE_URL + 'outfit/' + id + '.glb').then(g => g.scene);
+    const source = loader.loadAsync(import.meta.env.BASE_URL + outfitAsset(id)).then((g) => g.scene);
     entry = { source, users: 0, ready: false };
     const created = entry;
     void source.then(() => { created.ready = true; trim(); }, () => {
@@ -62,7 +62,7 @@ export class ModelSlot {
   private ready = Promise.resolve();
   constructor(private mount: (template: T.Group, id: string) => Unmount) {}
   set(id?: string | null): Promise<void> {
-    const next = id && outfitModels.has(id) ? id : null;
+    const next = id && hasOutfit(id) ? id : null;
     if (this.selected === next) return this.ready;
     this.clear();
     if (!next) return this.ready;
@@ -91,13 +91,20 @@ export class ModelSlot {
 
 /** A free-standing study or ground item is always in its rest pose.
  * Do not allocate a skeleton for a coat lying on the ground. */
-export function rigidCopy(source: T.Group, extent?: number): T.Group {
+export function rigidCopy(source: T.Object3D, extent?: number): T.Group {
   const root = new T.Group();
   source.updateMatrixWorld(true);
   source.traverse(node => {
     if (!(node instanceof T.Mesh)) return;
     const part = new T.Mesh(node.geometry, node.material);
     part.name = node.name;
+    for (let p: T.Object3D | null = node; p; p = p.parent) {
+      if (p.userData.weaponPart) {
+        part.userData.weaponPart = p.userData.weaponPart;
+        break;
+      }
+      if (p === source) break;
+    }
     part.applyMatrix4(node.matrixWorld);
     part.castShadow = part.receiveShadow = true;
     root.add(part);

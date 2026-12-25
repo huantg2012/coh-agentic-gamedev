@@ -1,0 +1,28 @@
+id,name,weapons,armor,requires,group,event,fact,op,stat,a,b,c,ban,text
+spread,分击,*,-,n_lt3,shape,wind,always,shape,width,1,24,-4,-,多打 1 人。扇面加 24°，直道加 12，每人伤害减 4
+point,专攻,*,-,n_gt1,shape,wind,always,shape,width,-2,0,6,-,只打最近 1 人，伤害加 6
+unload,卸甲,-,躯干/腰部/腿部,-,trade,kit,always,trade,guard/carry,12,30,0,-,交出 12 点常驻减伤，换 3 重容量
+hood,掩声,-,头部/面部/手腕,-,trade,kit,always,trade,sight/quiet/soft,9,18,20,quiet/soft,交出 9 点常驻视距，换 18% 武器消声和 20% 翻找消声
+wade,涉险,-,腿部/脚部/腰部,-,trade,kit,always,trade,shell/tread/seal,15,30,16,-,交出 15 点常驻环境防护，换 30% 地面减速减免和 16% 地面隔离
+cut,划伤,刀/镰刀/棍,手部/手腕,n_gt1,mark,hit,crowd,mark,target,1,0,0,-,一击伤到至少两敌，给存活者留下裂伤
+nick,暗伤,刀/矛/鱼叉,头部/手部,-,mark,hit,quiet,mark,target,1,0,0,-,命中声半径不超过 96，给存活者留下裂伤
+stagger,震伤,锤/棍/矛,手腕/脚部,-,mark,hit,held,mark,target,1,0,0,-,打中原已受限的敌人，若存活则留下裂伤
+retort,反刺,-,躯干/手腕/腿部,-,mark,hurt,blocked,mark,attacker,1,0,0,-,普通一击由防具和代伤合计挡下至少 6，给来敌留下裂伤
+rend,撕裂,刀/锤/镰刀,手部/面部,-,wound,contact,wound,cash,force,12,0,0,-,击中裂伤敌人，额外伤害由 6 改为 12
+clot,凝血,-,躯干/头部/腰部,-,wound,contact,wound,cash,shield,8,0,0,-,没有代伤时，首个裂伤的额外伤害改为 8 点一次代伤
+pin,钉牢,*,手腕/手部,-,strike,contact,held,bonus,target,8,5,2,-,已有减速每满 5% 伤害加 2，最多 8。定身或绊停直接加 8
+bloodprice,献祭,*,面部/手部,-,strike,contact,high,pay,primary,10,4,0,-,高污时每击另付 4 基础污染，首敌加 10。容不下整笔就跳过
+divide,分摊,*,手腕/躯干,n_gt1,split,contact,crowd,discount,hit,2,0,0,clean,一击伤到至少两敌，每敌基础命中污染由 5 改为 3
+overflow,包扎,-,手部/腰部/躯干,-,salve,use,surplus,cover,shield,8,0,0,-,缝肉或析污用不完的点数，最多 8 点转为一次代伤
+harvest,拾火,-,腰部/手腕/脚部,-,source,search,quiet_search,gain,ember,1,0,0,-,常规翻找成功且起手声半径不超过 64，得 1 余火
+supply,囤积,-,躯干/腰部/腿部,-,source,search,full,gain,ember,1,0,0,-,开始时超过四分之三载重，常规翻找成功得 1 余火
+reap,收割,*,手部/头部,n_gt1,source,hit,crowd,gain,ember,1,0,0,-,一击伤到至少两敌，得 1 余火
+echo,应声,*,头部/面部/脚部,-,source,success,audible,gain,ember,1,0,0,-,伤敌、翻找或主动用物成功时确实发出异响，得 1 余火
+feed,渴饮,*,面部/腰部,-,source,success,paid,gain,ember,1,0,0,-,一次足额付清饥渴、针刺、缝线或献祭的污染，得 1 余火
+brace,蓄力,-,躯干/手腕/腿部,-,source,hurt,blocked,gain,ember,1,0,0,-,防具和代伤合计挡下普通一击至少 6，得 1 余火
+extract,取火,矛/锤/镰刀,手部/脚部,-,source,hit,wound,gain,ember,1,0,0,-,本击破开旧裂伤，得 1 余火
+thrust,灼击,*,手部/手腕,-,sink,contact,enemy,spend,force,1,10,0,-,伤敌时耗 1 余火，首敌伤害加 10
+cover,护身,-,躯干/头部/腿部,-,sink,hurt,uncovered,spend,shield,1,8,0,-,普通直接攻击穿过防具与代伤后仍有余伤，耗 1 余火抵 8 点
+haste,快取,-,腰部/手部/脚部,-,sink,search,success,spend,focus,1,300,0,focus,常规翻找预留 1 余火，再快 300 毫秒，成功才扣
+save,封存,*,面部/腰部/手腕,-,sink,contact,enemy,spend,hit,1,3,0,clean,伤敌时耗 1 余火，本击每敌基础命中污染再减 3，最低留 1
+porter,负运,-,腰部/脚部/腿部,-,sink,walk,bank,reserve,move,2,6,0,move,存满 2 余火且超过半载时移速加 6%，保留余火

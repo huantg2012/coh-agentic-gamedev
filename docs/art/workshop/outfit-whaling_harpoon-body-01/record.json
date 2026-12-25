@@ -1,0 +1,34 @@
+{
+  "model": "outfit/whaling_harpoon",
+  "stage": "body",
+  "title": "捕鲸叉 · 形体素模",
+  "note": "双翼宽刃围住叉尖，破布以金线绣出跃鲸与海浪。长杆缠焦油绳，垂下白色鲸尾坠。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "捕鲸叉 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-whaling_harpoon-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "e750d0d1bc47df722e0dfb5e67cc69735d5f84265c4841266bc8ed0c5e7310b4"
+      ]
+    },
+    "views": {
+      "dir": "outfit-whaling_harpoon-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "fd1c8e95b04a03dbdd5b568d1311b1c18a35d56fb8a52fb3055d2a3b875d6871"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:51:23.574Z"
+}

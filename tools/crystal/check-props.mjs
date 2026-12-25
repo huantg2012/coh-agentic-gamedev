@@ -33,7 +33,17 @@ assert.deepEqual(
   ['fibre-seam', 'fibre-rind', 'fibre-bed'],
 );
 assert(seam.visible && upper.rotation.z === 0 && rind.scale.y === 1 && drop.visible && exit.visible);
-assert(drop.children[0].visible && !drop.children[1].visible);
+// Without a public workshop ID there is only one environmental marker.
+// A missing model must never be replaced by an improvised weapon silhouette.
+const slot = drop.getObjectByName('workshop-slot');
+assert.ok(slot && slot.children.length === 0);
+const bareMarker = () =>
+  drop
+    .getObjectsByProperty('isMesh', true)
+    .filter((o) => o.visible)
+    .map((o) => o.uuid);
+const original = bareMarker();
+assert.ok(original.length);
 assert(g.getObjectsByProperty('isLight', true).length === 0);
 assert(g.getObjectsByProperty('isSprite', true).length === 0);
 const chip = seam.children.at(-2),
@@ -54,7 +64,8 @@ update(frame, 1.1, () => 0);
 assert(!seam.visible && rind.scale.y < 0.6 && bed.visible && !exit.visible);
 frame.groundItems[0].kind = 'contaminant';
 update(frame, 1.2, () => 0);
-assert(!drop.children[0].visible && drop.children[1].visible);
+assert.equal(slot.children.length, 0);
+assert.deepEqual(bareMarker(), original);
 frame.groundItems.length = 0;
 pile.visibility = 0;
 update(frame, 1.3, () => 0);
@@ -64,7 +75,9 @@ g.traverse((o) => {
 });
 frame.groundItems.push({ kind: 'weapon', position, visibility: 1 });
 update(frame, 1.7, () => 1);
-assert(scene.getObjectByName('ground-item') === drop && drop.visible && drop.children[0].visible);
+assert.equal(scene.getObjectByName('ground-item'), drop);
+assert.ok(drop.visible && !slot.children.length);
+assert.deepEqual(bareMarker(), original);
 const right = h.rightArm.anchor;
 const left = h.leftArm.anchor;
 const names = h.scene.children.map((o) => o.name).filter(Boolean);
@@ -95,8 +108,7 @@ for (const arm of limbs) {
   arm.flex(0);
   const spread = fingers.map((j) => j.quaternion.clone());
   arm.flex(1);
-  for (const [i, j] of fingers.entries())
-    assert(j.quaternion.angleTo(spread[i]) > 0.03, j.name + ' immobile');
+  for (const [i, j] of fingers.entries()) assert(j.quaternion.angleTo(spread[i]) > 0.03, j.name + ' immobile');
 }
 frame.player.weaponDefinitionId = null;
 h.update(frame, 0, 0);
@@ -255,8 +267,7 @@ const registry = {
       const samplePreview = (t) => {
         entry.tick(t, 0);
         const result = [];
-        for (const root of entry.roots)
-          root.traverse((o) => result.push(o.visible, ...o.matrixWorld.elements));
+        for (const root of entry.roots) root.traverse((o) => result.push(o.visible, ...o.matrixWorld.elements));
         return result;
       };
       // Seek past the release from two different points in the motion.

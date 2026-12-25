@@ -1,0 +1,34 @@
+{
+  "model": "outfit/wrist_leather",
+  "stage": "body",
+  "title": "皮护腕 · 形体素模",
+  "note": "棕色菱纹厚皮前有一只卷曲的触腕压纹。包边缝线收牢，两侧带扣和背面交叉系绳扣紧。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皮护腕 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-wrist_leather-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "b3b328216c862012b2c23fdeddfd00147575b9fe20452da21473c82f7cc422fe"
+      ]
+    },
+    "views": {
+      "dir": "outfit-wrist_leather-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "4f71e34a4390faad51a4f48428a298679018ee5ba9b3f2a8324e64373a8a6390"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:01:20.163Z"
+}

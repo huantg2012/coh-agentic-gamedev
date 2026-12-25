@@ -1,3 +1,7 @@
+import { actionTiming, contacts, validPlan, type AttackPlan } from './arsenal/projection';
+import { catalog, isWeapon, gearName } from './arsenal/catalog';
+import { validFieldState, type FieldState } from './arsenal/events';
+import type { FieldArsenal } from './arsenal/field';
 import { enemyRelease } from './motion/attack-clock';
 import { strokeBufferMs, strokeHoldMs, type AttackSpeedModifiers } from './motion/attack-speed';
 import { CRYSTAL_SWINGS } from '@/generated/crystal-swings';
@@ -63,6 +67,7 @@ export type CombatCueId =
  * broadcast twice.
  */
 export interface CombatHooks {
+  arsenal?: FieldArsenal;
   /** Actual model texture, copied synchronously before entity destruction. */
   /** Called once at the first real contact in a swing. False keeps the swing harmless; scene reports persistence failures. */
   consumeWeaponUse?(): boolean;
@@ -292,6 +297,8 @@ export interface CombatRuntimeState {
   readonly flashRemainingMs: number;
   readonly weaponId: string | null;
   readonly swingWeaponId: string | null;
+  readonly plan?: AttackPlan;
+  readonly field?: FieldState;
   readonly weaponUseAttempted: boolean;
   readonly weaponUseCommitted: boolean;
   readonly runSeed: number;
@@ -310,8 +317,12 @@ export interface CombatRuntimeState {
 }
 
 function runtimeWeapon(value: unknown): value is string | null {
-  return value === null || (typeof value === 'string' && WEAPON_DATA[value]?.type === 'crowbar'
-    && WEAPON_DATA[value]?.profileId === 'crowbar');
+  return (
+    value === null ||
+    (typeof value === 'string' &&
+      ((!!catalog[value] && isWeapon(catalog[value]!)) ||
+        (WEAPON_DATA[value]?.type === 'crowbar' && WEAPON_DATA[value]?.profileId === 'crowbar')))
+  );
 }
 
 /** Pure boundary validation; instance validation additionally checks the bound roster/content. */
@@ -319,23 +330,29 @@ export function validateCombatRuntimeState(value: unknown, maxHealth: number = G
   if (!runtimeRecord(value) || (value.stroke !== undefined && !validStroke(value.stroke))) return false;
   const p = WEAPON_ATTACK_PROFILES.crowbar!;
   const track = value.stroke ? CRYSTAL_SWINGS[value.stroke.id] : undefined;
-  const timing = track ?? p;
+  if (value.field !== undefined && !validFieldState(value.field)) return false;
+  if (value.plan !== undefined && (!value.field || value.stroke || !validPlan(value.plan))) return false;
+  const a = value.plan;
+  if (value.field && ((value.phase === 'idle') !== !a || value.stroke)) return false;
+  const timing = a ? actionTiming(a) : (track ?? p);
+  const limit = a?.targets ?? p.targetLimit;
+  const end = a?.interval ?? p.windupMs + p.activeMs + p.recoveryMs;
   const c = GAME_CONSTANTS.COMBAT;
   if (value.version !== 1 || typeof value.signature !== 'string' || !value.signature
     || typeof value.configurationSignature !== 'string' || !value.configurationSignature
     || !runtimeStrings(value.enemyIds, 4096)
     || !runtimeStrings(value.externalTargetIds, 4096)
-    || !runtimeStrings(value.hitSet, p.targetLimit) || !runtimeStrings(value.hitHosts, p.targetLimit)
+    || !runtimeStrings(value.hitSet, limit) || !runtimeStrings(value.hitHosts, limit)
     || !['enabled', 'dead', 'weaponUseAttempted', 'weaponUseCommitted', 'swingNoiseSent', 'hitNoiseSent'].every(key => typeof value[key] === 'boolean')
     || !runtimeNumber(maxHealth, Number.MIN_VALUE) || !runtimeNumber(value.health, 0, maxHealth) || value.dead !== (value.health === 0)
     || !['idle', 'windup', 'active', 'recovery'].includes(value.phase as string)
-    || !runtimeNumber(value.swingElapsedMs, 0, p.windupMs + p.activeMs + p.recoveryMs)
-    || !runtimeNumber(value.attackAngle) || !runtimeNumber(value.cooldownRemainingMs, 0, value.stroke?.intervalMs ?? p.minIntervalMs)
+    || !runtimeNumber(value.swingElapsedMs, 0, end)
+    || !runtimeNumber(value.attackAngle) || !runtimeNumber(value.cooldownRemainingMs, 0, a?.interval ?? value.stroke?.intervalMs ?? p.minIntervalMs)
     || !runtimeNumber(value.invulnRemainingMs, 0, c.PLAYER_IFRAME_MS)
     || !runtimeNumber(value.flashRemainingMs, 0, c.PLAYER_HIT_FLASH_MS)
     || !runtimeWeapon(value.weaponId) || !runtimeWeapon(value.swingWeaponId)
     || !runtimeInteger(value.runSeed, 0, 0xffffffff) || !runtimeInteger(value.attackSequence)
-    || !runtimeInteger(value.damageThisSwing) || !runtimeNumber(value.bufferedMs, 0, value.stroke ? strokeBufferMs(value.stroke) : 100)
+    || !runtimeInteger(value.damageThisSwing) || !runtimeNumber(value.bufferedMs, 0, a?a.interval/4:value.stroke ? strokeBufferMs(value.stroke) : 100)
     || !runtimeNumber(value.contactRemainingMs, 0, value.stroke ? strokeHoldMs(value.stroke) : p.contactHoldMs)
     || !runtimeNumber(value.contactElapsedMs, 0, timing.windupMs + timing.activeMs)
     || !runtimeInteger(value.attackTokensInUse, 0, c.ENEMY_ATTACK_TOKENS)
@@ -350,9 +367,25 @@ export function validateCombatRuntimeState(value: unknown, maxHealth: number = G
     if (value.swingWeaponId !== null || value.swingElapsedMs !== 0 || value.contactRemainingMs !== 0 || value.hitSet.length !== 0) return false;
   } else {
     const weapon = value.swingWeaponId ? WEAPON_DATA[value.swingWeaponId] : undefined;
-    if (!weapon || value.attackSequence < 1 || value.damageThisSwing !== swingDamage(value.runSeed, value.attackSequence, weapon.damageMin, weapon.damageMax)) return false;
+    if (a) {
+      if (
+        !value.swingWeaponId ||
+        a.base !== (weapon ? 'crowbar' : value.swingWeaponId) ||
+        value.attackSequence < 1 ||
+        value.damageThisSwing !== swingDamage(value.runSeed, value.attackSequence, a.low, a.high) ||
+        Math.abs(value.cooldownRemainingMs + value.swingElapsedMs - a.interval) > 1e-4 ||
+        !value.swingNoiseSent ||
+        (value.weaponUseAttempted && value.swingElapsedMs < a.contact)
+      )
+        return false;
+    } else if (
+      !weapon ||
+      value.attackSequence < 1 ||
+      value.damageThisSwing !== swingDamage(value.runSeed, value.attackSequence, weapon.damageMin, weapon.damageMax)
+    )
+      return false;
     const expected = value.swingElapsedMs < timing.windupMs ? 'windup' : value.swingElapsedMs < timing.windupMs + timing.activeMs ? 'active' : 'recovery';
-    if (value.phase !== expected || value.swingElapsedMs >= p.windupMs + p.activeMs + p.recoveryMs) return false;
+    if (value.phase !== expected || value.swingElapsedMs >= end) return false;
   }
   if (!value.enabled && (value.phase !== 'idle' || value.attackTokensInUse !== 0)) return false;
   if (value.dead && value.enabled) return false;
@@ -418,6 +451,7 @@ export class CombatSystem implements CombatSystemAPI {
   private runSeed = 0;
   private attackSequence = 0;
   private stroke?: CrystalStroke;
+  private plan?: AttackPlan;
   private resolvingProgress?: number;
   private damageThisSwing = 0;
   private bufferedMs = 0;
@@ -605,6 +639,8 @@ export class CombatSystem implements CombatSystemAPI {
       flashRemainingMs: this.flashRemainingMs, weaponId: this.weaponId, swingWeaponId: this.swingWeaponId,
       weaponUseAttempted: this.weaponUseAttempted, weaponUseCommitted: this.weaponUseCommitted,
       runSeed: this.runSeed, attackSequence: this.attackSequence, damageThisSwing: this.damageThisSwing,
+      ...(this.hooks.arsenal&&{field:this.hooks.arsenal.capture()}),
+      ...(this.plan&&{plan:structuredClone(this.plan)}),
       ...(this.stroke && { stroke: { ...this.stroke } }),
       bufferedMs: this.bufferedMs, contactRemainingMs: this.contactRemainingMs, contactElapsedMs: this.contactElapsedMs,
       hitSet: [...this.hitSet], hitHosts: [...this.hitHosts], swingNoiseSent: this.swingNoiseSent,
@@ -621,6 +657,7 @@ export class CombatSystem implements CombatSystemAPI {
 
   validateRuntimeState(value: unknown): value is CombatRuntimeState {
     if (!this.runtimeRecovery || !validateCombatRuntimeState(value, this.maxHealth) || this.godMode
+      || Boolean(value.field)!==Boolean(this.hooks.arsenal)
       || (value.stroke && !this.hooks.firstPersonStrokes)
       || value.signature !== this.runtimeRecovery.signature || value.runSeed !== this.runtimeRecovery.runSeed
       || value.configurationSignature !== this.runtimeConfigurationSignature
@@ -642,6 +679,8 @@ export class CombatSystem implements CombatSystemAPI {
       throw new Error('Invalid or incompatible combat runtime state; restore AI roster first');
     }
     this.clearPlayerHitFlash();
+    if (value.field) this.hooks.arsenal!.restore(value.field);
+    this.plan = value.plan && structuredClone(value.plan);
     this.enabled = value.enabled; this.health = value.health; this.dead = value.dead;
     this.phase = value.phase; this.swingElapsedMs = value.swingElapsedMs; this.attackAngle = value.attackAngle;
     this.cooldownRemainingMs = value.cooldownRemainingMs; this.invulnRemainingMs = value.invulnRemainingMs;
@@ -664,7 +703,7 @@ export class CombatSystem implements CombatSystemAPI {
     this.attackTokensInUse = value.attackTokensInUse;
     this.meleeTargets.length = 0; this.candidates.length = 0; this.candidateCount = 0;
     this.clearAllFx();
-    if (this.phase === 'idle') this.player.clearSpeedModifier(SLOW_SOURCE);
+    if (this.phase === 'idle'||this.plan&&this.swingElapsedMs>=.8*this.plan.interval) this.player.clearSpeedModifier(SLOW_SOURCE);
     else this.player.setSpeedModifier(SLOW_SOURCE, GAME_CONSTANTS.COMBAT.ATTACK_SELF_SLOW);
     this.syncEquippedVisual();
     this.syncWeaponPose();
@@ -693,7 +732,7 @@ export class CombatSystem implements CombatSystemAPI {
 
   /** Equipment may change only between attacks; accepted swings own their damage snapshot. */
   configureWeapon(weaponDefId: string | null, runSeed?: number): void {
-    if (weaponDefId !== null && !WEAPON_DATA[weaponDefId]) throw new Error(`Unknown weapon: ${weaponDefId}`);
+    if (!runtimeWeapon(weaponDefId)) throw new Error(`Unknown weapon: ${weaponDefId}`);
     if (this.hooks?.firstPersonStrokes && this.phase === 'idle' && weaponDefId !== this.weaponId) {
       this.stroke = undefined;
       this.clearAttackBuffer();
@@ -708,7 +747,7 @@ export class CombatSystem implements CombatSystemAPI {
 
   private syncEquippedVisual(): void {
     const visualId = this.swingWeaponId ?? this.weaponId;
-    const weapon = visualId ? WEAPON_DATA[visualId] : undefined;
+    const weapon = this.hooks?.arsenal?.visual() ?? (visualId ? WEAPON_DATA[visualId] : undefined);
     this.player?.setWeaponVisual?.(weapon?.quality ?? null, weapon?.variant ?? 'standard');
   }
 
@@ -723,16 +762,197 @@ export class CombatSystem implements CombatSystemAPI {
   clearAttackBuffer(): void { this.bufferedMs = 0; }
 
   requestPlayerAttack(): void {
-    if (!this.enabled || this.dead || this.weaponId === null) return;
+    if (!this.enabled || this.dead || this.weaponId === null || this.hooks.arsenal?.busy) return;
     if (this.cooldownRemainingMs > 0 || this.phase !== 'idle') {
-      const buffer = this.stroke ? strokeBufferMs(this.stroke) : 100;
+      const buffer = this.plan ? this.plan.interval / 4 : this.stroke ? strokeBufferMs(this.stroke) : 100;
       if (this.cooldownRemainingMs <= buffer + (this.stroke ? STROKE_EPSILON_MS : 0)) this.bufferedMs = buffer;
       return;
     }
     this.beginSwing();
   }
 
+  private beginGearSwing(field: FieldArsenal) {
+    const a = field.plan(true);
+    if (!a || !this.weaponId || field.busy) {
+      this.clearAttackBuffer();
+      return;
+    }
+    this.plan = a;
+    this.stroke = undefined;
+    this.weaponUseAttempted = this.weaponUseCommitted = false;
+    this.swingWeaponId = this.weaponId;
+    this.attackAngle = this.player.getFacingAngle();
+    this.damageThisSwing = swingDamage(this.runSeed, ++this.attackSequence, a.low, a.high);
+    this.swingElapsedMs = this.contactElapsedMs = this.contactRemainingMs = this.bufferedMs = 0;
+    this.phase = 'windup';
+    this.cooldownRemainingMs = a.interval;
+    this.hitSet.clear();
+    this.hitHosts.clear();
+    this.swingNoiseSent = true;
+    this.hitNoiseSent = false;
+    this.player.setSpeedModifier(SLOW_SOURCE, GAME_CONSTANTS.COMBAT.ATTACK_SELF_SLOW);
+    const origin = this.player.getPosition();
+    this.cue('combat.cue.swing', origin);
+    field.strikeSound(a, 'swing', origin);
+    field.totals.swings++;
+    field.live.changed();
+    this.syncEquippedVisual();
+    this.syncWeaponPose();
+  }
+
+  private advanceGear(dt: number, a: AttackPlan) {
+    const prev = this.swingElapsedMs;
+    this.swingElapsedMs += dt;
+    this.contactRemainingMs = Math.max(0, this.contactRemainingMs - dt);
+    if (prev < a.contact) {
+      this.attackAngle = this.player.getFacingAngle();
+      if (this.swingElapsedMs >= a.contact) this.resolveGear(a, this.hooks.arsenal!);
+    }
+    this.phase =
+      this.swingElapsedMs < a.contact
+        ? 'windup'
+        : this.swingElapsedMs < a.contact + actionTiming(a).activeMs
+          ? 'active'
+          : 'recovery';
+    if (this.swingElapsedMs >= 0.8 * a.interval) this.player.clearSpeedModifier(SLOW_SOURCE);
+    if (this.swingElapsedMs + STROKE_EPSILON_MS >= a.interval) this.cancelSwing();
+  }
+
+  private gearContacts(
+    a: AttackPlan,
+    field: FieldArsenal,
+    facing: number,
+    visible?: (p: Readonly<Vector2>) => boolean,
+  ) {
+    const origin = this.player.getPosition();
+    this.meleeTargets.length = 0;
+    for (const target of this.bodyTargets.values()) this.meleeTargets.push(target);
+    for (const provider of this.externalTargets) provider.collectMeleeTargets(this.meleeTargets);
+    const targets = contacts(
+      a,
+      this.meleeTargets.flatMap((t) => {
+        if (!t.isAlive() || t.canHit?.() === false) return [];
+        const pos = t.getPosition(),
+          dx = pos.x - origin.x,
+          dy = pos.y - origin.y,
+          distance = Math.hypot(dx, dy);
+        if (distance > a.reach || !hasLineOfSight(this.occluders, origin, pos) || (visible && !visible(pos)))
+          return [];
+        const delta = Math.atan2(dy, dx) - facing;
+        return [
+          {
+            id: t.id,
+            host: t.hostId,
+            distance,
+            angle: distance ? (Math.atan2(Math.sin(delta), Math.cos(delta)) * 180) / Math.PI : 0,
+            gap: a.mode === 'shot' && field.live.shotBlocked(origin, pos),
+            t,
+            pos: { x: pos.x, y: pos.y },
+          },
+        ];
+      }),
+    );
+    const victims = targets.flatMap(({ id }) => {
+      if (!id.startsWith('body:')) return [];
+      const key = id.slice(5),
+        state = this.enemies.get(key);
+      if (!state?.alive) return [];
+      const control = this.ai.getEnemyControlState?.(key);
+      return [
+        {
+          id: key,
+          hp: state.health,
+          slow: Math.max(0, 1 - (control?.movementMultiplier ?? 1)) * 100,
+          immobile: control?.movementMultiplier === 0,
+        },
+      ];
+    });
+    return { targets, victims };
+  }
+  visibleStrike(visible: (p: Readonly<Vector2>) => boolean) {
+    const field = this.hooks?.arsenal;
+    if (!field || field.busy || this.dead || this.phase === 'recovery' || this.phase === 'active') return;
+    const plan = this.plan ?? field.plan();
+    if (!plan) return;
+    const { victims } = this.gearContacts(plan, field, this.player.getFacingAngle(), visible);
+    return { victims, plan };
+  }
+  private resolveGear(a:AttackPlan,field:FieldArsenal){
+    const origin = this.player.getPosition();
+    const { targets, victims } = this.gearContacts(a, field, this.attackAngle);
+    const source = field.weapon && gearName(field.weapon);
+    if (!targets.length) {
+      const line = '挥空 · 未扣耐久';
+      field.signals.action(field.state.clock, 'strike', line);
+      field.note(line, { itemId: a.id, source, receipt: 'strike:' + this.attackSequence });
+      return;
+    }
+    this.weaponUseAttempted = true;
+    // Capture payment terms while the last charge is still worn. Inventory and
+    // contact share a frame, so a refused frame cannot expose partial effects.
+    const p = field.live.p(),
+      ward = field.ward;
+    const debit = field.store.consumeEquipmentUse(a.id, 'strike:' + this.attackSequence, undefined, victims.length);
+    if (!debit.ok) {
+      field.live.message('未能记下耐久，本击没有生效');
+      return;
+    }
+    this.weaponUseCommitted = true;
+    const sound = field.strikeSound(a, 'hit', targets[0]!.pos);
+    this.hitNoiseSent = true;
+    const outcome = field.hit(
+      a,
+      this.damageThisSwing,
+      victims,
+      p,
+      ward,
+      sound,
+      'strike:' + this.attackSequence,
+      debit.value.usesLeft,
+      source,
+    );
+    if (outcome.due) field.live.change('gear-hit', outcome.due);
+    for (const { id, t, host, pos } of targets) {
+      this.hitSet.add(id);
+      const dx = pos.x - origin.x,
+        dy = pos.y - origin.y;
+      if (host) {
+        this.hitHosts.add(host);
+        notifyVisualHit(host, dx, dy);
+      }
+      const len = Math.hypot(dx, dy) || 1;
+      this.spawnImpact(pos.x - (host ? 0 : (5 * dx) / len), pos.y - (host ? 0 : 7 + (5 * dy) / len), dx, dy, !!host);
+      const blow = outcome.blows.find((v) => id === 'body:' + v.id);
+      this.resolvingProgress = 0.5;
+      try {
+        t.applyHit(blow?.damage ?? this.damageThisSwing);
+      } finally {
+        this.resolvingProgress = undefined;
+      }
+      this.cue('combat.cue.hit', pos);
+      if (host && !t.isAlive()) {
+        field.strikeSound(a, 'kill', pos);
+        this.cue('combat.cue.enemyDeath', pos);
+      }
+    }
+    this.contactElapsedMs = a.contact;
+    this.contactRemainingMs = Math.max(
+      0,
+      WEAPON_ATTACK_PROFILES.crowbar!.contactHoldMs - (this.swingElapsedMs - a.contact),
+    );
+    if (debit.value.broken) {
+      this.weaponId = null;
+      this.clearAttackBuffer();
+      field.sync(field.store.getAssembly().effects);
+    }
+    field.live.changed();
+  }
+
   private beginSwing(): void {
+    if (this.hooks.arsenal) {
+      this.beginGearSwing(this.hooks.arsenal);
+      return;
+    }
     const weapon = this.weaponId ? WEAPON_DATA[this.weaponId] : undefined;
     if (!weapon) return;
     this.weaponUseAttempted = false;
@@ -846,10 +1066,22 @@ export class CombatSystem implements CombatSystemAPI {
    * Adjacent-strike / environmental hits from contamination hosts (DEC-076).
    * Same invulnerability and death path as a melee enemy; source is the host id.
    */
-  applyHazardHit(sourceId: string, amount: number): boolean {
+  heal(amount: number): number {
+    if (!this.hooks.arsenal || this.dead || amount <= 0 || !Number.isFinite(amount)) return 0;
+    const delta = Math.min(amount, this.maxHealth - this.health);
+    this.health += delta;
+    if (delta > 0) this.emitHealth();
+    return delta;
+  }
+  applyHazardHit(sourceId: string, amount: number, ground=false): boolean {
     if (!this.enabled || this.dead || amount <= 0) return false;
     if (this.isInvulnerable()) return false;
-    amount = this.afterGuard(amount);
+    const raw = amount;
+    if (ground && this.hooks.arsenal) {
+      const z = this.hooks.arsenal.total();
+      amount = Math.round(amount * (100 - Math.min(50, z.values.guard + z.values.shell))) / 100;
+    } else amount = this.afterGuard(amount);
+    this.hooks.arsenal?.hazard(raw, amount, this.health, ground);
     this.health = Math.max(0, this.health - amount);
     this.invulnRemainingMs = GAME_CONSTANTS.COMBAT.PLAYER_IFRAME_MS;
     this.flashRemainingMs = GAME_CONSTANTS.COMBAT.PLAYER_HIT_FLASH_MS;
@@ -901,13 +1133,14 @@ export class CombatSystem implements CombatSystemAPI {
     // Split exactly at a queued legal start; a long frame never adds input latency.
     let remaining = dtMs;
     do {
-      const epsilon = this.stroke ? STROKE_EPSILON_MS : 0;
+      const epsilon = this.stroke || this.plan ? STROKE_EPSILON_MS : 0;
       const queued = this.bufferedMs > 0 && this.cooldownRemainingMs <= this.bufferedMs + epsilon;
       const step = queued ? Math.min(remaining, this.cooldownRemainingMs) : remaining;
       const previous = this.swingElapsedMs;
       const p = WEAPON_ATTACK_PROFILES.crowbar!;
       this.cooldownRemainingMs = this.cooldownRemainingMs <= step + epsilon ? 0 : this.cooldownRemainingMs - step;
-      if (this.stroke) {
+      if(this.plan)this.advanceGear(step,this.plan);
+      else if (this.stroke) {
         this.advanceStroke(step, this.stroke);
       } else if (this.phase !== 'idle') {
         this.contactRemainingMs = Math.max(0, this.contactRemainingMs - step);
@@ -975,8 +1208,9 @@ export class CombatSystem implements CombatSystemAPI {
   private syncWeaponPose(): void {
     const p = WEAPON_ATTACK_PROFILES.crowbar!;
     const track = this.stroke ? CRYSTAL_SWINGS[this.stroke.id] : undefined;
-    const timing = track ?? p;
+    const timing = this.plan ? actionTiming(this.plan) : (track ?? p);
     const pose = this.weaponPose;
+    pose.plan=this.plan;pose.landed=this.weaponUseCommitted;
     pose.sequence = this.attackSequence;
     pose.stroke = this.stroke;
     pose.phase = this.phase; pose.elapsedMs = this.swingElapsedMs; pose.facing = this.attackAngle;
@@ -1075,11 +1309,11 @@ export class CombatSystem implements CombatSystemAPI {
    * flag is therefore written to an object that is destroyed before anything can read it.
    * This is also why `combat.update()` must stay after `ai.update()`.
    */
-  private applyPlayerHit(state: EnemyCombatState, enemyPos: Readonly<Vector2>): void {
+  private applyPlayerHit(state: EnemyCombatState, enemyPos: Readonly<Vector2>,damage:number): void {
     const combat = GAME_CONSTANTS.COMBAT;
 
-    if (!Number.isFinite(this.damageThisSwing) || this.damageThisSwing <= 0) return;
-    state.health -= this.damageThisSwing;
+    if (!Number.isFinite(damage) || damage <= 0) return;
+    state.health -= damage;
     this.ai.breakEnemyControlsOnDamage?.(state.id);
     const origin = this.player.getPosition();
     notifyVisualHit(state.id, enemyPos.x - origin.x, enemyPos.y - origin.y);
@@ -1088,7 +1322,7 @@ export class CombatSystem implements CombatSystemAPI {
     this.spawnFx(enemyPos, state.view, combat.ENEMY_HIT_FLASH_MS, false);
     eventBus.emit(GameEvent.ENEMY_DAMAGED, {
       enemyId: state.id,
-      amount: this.damageThisSwing,
+      amount: damage,
       source: 'player',
     });
 
@@ -1120,7 +1354,10 @@ export class CombatSystem implements CombatSystemAPI {
       position: { x: this.deathPos.x, y: this.deathPos.y },
     });
 
-    this.noise(this.deathPos, combat.NOISE_KILL_RADIUS, 'alert');
+    this.hooks.arsenal?.forget(state.id);
+    if (this.hooks.arsenal && this.plan && this.resolvingProgress !== undefined)
+      this.hooks.arsenal.strikeSound(this.plan, 'kill', this.deathPos);
+    else this.noise(this.deathPos, combat.NOISE_KILL_RADIUS, 'alert');
     this.cue('combat.cue.enemyDeath', this.deathPos);
 
   }
@@ -1133,6 +1370,11 @@ export class CombatSystem implements CombatSystemAPI {
     }
     if (!keepTail) this.stroke = undefined;
     this.contactRemainingMs = 0;
+    if (this.plan) {
+      this.plan = undefined;
+      this.contactElapsedMs = 0;
+      this.hitHosts.clear();
+    }
     this.swingWeaponId = null;
     this.phase = 'idle';
     this.swingElapsedMs = 0;
@@ -1274,7 +1516,11 @@ export class CombatSystem implements CombatSystemAPI {
   private applyEnemyHit(enemyId: string): void {
     const combat = GAME_CONSTANTS.COMBAT;
 
-    const amount = this.afterGuard(this.enemies.get(enemyId)?.view.getPatrolRules?.()?.damage ?? combat.ENEMY_DAMAGE_BASE);
+    const raw = this.enemies.get(enemyId)?.view.getPatrolRules?.()?.damage ?? combat.ENEMY_DAMAGE_BASE;
+    const field = this.hooks.arsenal;
+    const amount = field
+      ? field.hurt(field.total().effects, enemyId, raw, this.afterGuard(raw), this.health)
+      : this.afterGuard(raw);
     this.health = Math.max(0, this.health - amount);
     this.invulnRemainingMs = combat.PLAYER_IFRAME_MS;
     this.flashRemainingMs = combat.PLAYER_HIT_FLASH_MS;
@@ -1353,7 +1599,7 @@ export class CombatSystem implements CombatSystemAPI {
         id: `body:${id}`,
         getPosition: () => view.getPosition(),
         isAlive: () => this.enemies.get(id)?.alive === true,
-        applyHit: () => { const state = this.enemies.get(id); if (state?.alive) this.applyPlayerHit(state, view.getPosition()); },
+        applyHit: damage => { const state = this.enemies.get(id); if (state?.alive) this.applyPlayerHit(state, view.getPosition(),damage); },
       });
       this.enemies.set(id, {
         id,

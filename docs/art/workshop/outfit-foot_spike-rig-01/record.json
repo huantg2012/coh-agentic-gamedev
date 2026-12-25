@@ -1,0 +1,14 @@
+{
+  "model": "outfit/foot_spike",
+  "stage": "rig",
+  "title": "钉靴 · 关节与约束",
+  "note": "分别计算左右胫骨、脚掌与脚趾权重。抬跟时检查踝弯和前掌曲线。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "钉靴 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T10:46:21.006Z"
+}

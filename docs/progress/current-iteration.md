@@ -2,11 +2,19 @@
 status: ACTIVE
 created-by: director agent
 created-when: 2026-08-20
-last-modified: 2026-12-23
+last-modified: 2026-12-24
 note: DEC-221污染/同化/培养藏疗愈已接正式新出发，限定QA通过、自然长期平衡待验；Godot迁移搁置。新出发开放晶化林床、余烬脊和破膜盆地，保留三世界有效旧局；50ms、I14/P49未关闭。
 ---
 
 # 按需游戏迭代（DEC-072）
+
+## 2026-12-24 · 守灯人的装备与破封
+
+**装备系统（COH-ARS-01、02、04 至 09）**　启动页进入[装备系统](../../equipment.html)，可从基础物件查到词缀、异化代价、动作和构筑。正式新行程使用[装备规则](../specs/system-player-weapons.md)和[统一库存](../specs/system-field-inventory.md)。六类武器共 30 把，八处防具共 56 件，72 条数值词缀和 27 条机制后缀共用词缀位置。原能力和破封共用一件污染物。旧在途按出发版本恢复。
+
+[工坊档案](../art/outfit/README.md)保存设计、绑定、动作和成品。图谱可看全身、第一人称和逐把细节。离线可用[逐件回放](../qa/artifacts/arsenal/index.html)检查动作与实战画面，详见[检查说明](../qa/arsenal.md)。`npm run check:arsenal` 核对正式结算、概率、构筑对照和恢复。`npm run check:arsenal:browser` 以隔离档按实际入口检查，附加 `-- weapons` 运行逐把实机接敌。制作人审美评审和长期实战取舍仍待确认。
+
+**[COH-ARS-03 独立待办](../tasks/arsenal-field-requirements.md#field)**　后续关卡、敌群和污染节奏会话须独立验收三世界与三档压力下的有效交战、绕行、满污时间与负重撤离。此次未做关卡和压力配置调整。任务总表见 [01 至 09](../tasks/arsenal-field-requirements.md)。
 
 ## 2026-12-23 · 第一人称裂隙的污染分级
 

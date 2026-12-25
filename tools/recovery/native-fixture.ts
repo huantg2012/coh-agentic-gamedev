@@ -49,7 +49,11 @@ class Body {
 const graphic: unknown = new Proxy({}, { get: () => () => graphic });
 export function createNativeRecoveryFixture(options: { preserveInventory?: boolean; seed?: number; sceneId?: 'sea-open-channel' | 'sea-folded-ridge'; conditions?: RiftRecoveryConditions } = {}) {
   if (!options.preserveInventory) {
-    inventoryStore.setPersistence(null); contaminantSystem.reset(); inventoryStore.configure({ capacity: 10000 });
+    // This fixture replays the original crowbar attack profile, with no arsenal marker.
+    inventoryStore.setPersistence(null);
+    inventoryStore.configure({ capacity: 10000, starterDefinitionId: 'crowbar_plain' });
+    contaminantSystem.reset();
+    inventoryStore.configure({ starterDefinitionId: 'crowbar' });
     assert(inventoryStore.beginRun('whole-native-run').ok);
   }
   const conditions = options.conditions ?? { cycle: 1, modifiers: { chaosRateModifier: 1, kindlingValueModifier: 1, startingChaos: 0 } };

@@ -7,3 +7,9 @@
 - 以玩家实际入口判断接入情况。按风险和用户指定范围验证，说明实际观察和仍待确认的部分。试玩遵循用户授权，使用隔离存档。
 
 需要了解项目现状时，可查 `docs/progress/current-iteration.md`、`docs/game-state/INDEX.md` 和对应实现。开发入口见 [START-HERE.md](START-HERE.md)。
+
+涉及装备、污染物、功能性消耗品、武器动作、裂隙关卡、敌群、战斗需求或污染节奏时，先查 [COH-ARS-01 至 09 后续要求](docs/tasks/arsenal-field-requirements.md)。**[COH-ARS-03 武器与关卡配套](docs/tasks/arsenal-field-requirements.md#field)** 是独立待办。关卡、敌群、撤离和污染节奏任务须先读该节，分别验证实战选择与撤离余地。
+
+正式新行程使用[装备规则](docs/specs/system-player-weapons.md)与[统一库存](docs/specs/system-field-inventory.md)，策划表在 `data/arsenal-*.csv`。启动页的「装备系统」打开 `equipment.html`，用正式数据查物件、代价、动作与构筑。保留[总案](docs/design-notes/keeper-arsenal.md)、[公共效果](docs/design-notes/keeper-effects.md)、[构筑对照](docs/design-notes/keeper-builds.md)与[原能力和破封](docs/design-notes/contaminant-consumables.md)作为设计依据。新增实物先组合公共规则，逐件核对异化代价和武器动作。恢复和原能力须共用同一件污染物。执行 `npm run check:arsenal` 验算规则。`npm run check:arsenal:browser` 用隔离档验入口，附加 `-- weapons` 可逐把检查实战。见[检查路径与范围](docs/qa/arsenal.md)和[逐件动作、持握及命中](docs/qa/artifacts/arsenal/index.html)。
+
+**所有新模型与改版都必须先走[建模工坊流程](docs/dev/model-showroom.md#制作阶段)。** 行装按[行装归档说明](docs/art/outfit/README.md)执行。先有造型原画与独立的正侧背结构设计，再据图制作素模。穿戴件还须绑定并检查动作，之后处理材质与整体验收。只从工坊已归档的成品发布游戏模型和物品图。禁止直接向正式目录生成模型，禁止用模型渲染图倒补前序设计。修订另存版本，制作人评审状态只由制作人填写。

@@ -60,5 +60,11 @@ export async function readModels(files = modelFiles, world = 'crystal-fibre') {
     assert.equal(loaded.size, manifest.images?.length ?? 0, path + ' decoded textures');
     models.set(path, { root: scene, clips: animations });
   }
+  if (files.includes('arms')) {
+    const path = 'outfit/crowbar_plain.glb';
+    const raw = await readFile('public/' + path);
+    const gltf = await loader.parseAsync(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength), '');
+    models.set(path, { root: gltf.scene, clips: gltf.animations });
+  }
   return models;
 }

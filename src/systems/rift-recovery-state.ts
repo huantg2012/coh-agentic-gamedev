@@ -1,3 +1,4 @@
+import { validArsenalRecovery } from './arsenal/recovery';
 import { matchesKillDrop } from './outfit-loot';
 import { validApparel, wornApparel } from './equipment-lifecycle';
 /** Shared finite Rift recovery boundary. The outer checkpoint owns world identity,
@@ -5,7 +6,8 @@ import { validApparel, wornApparel } from './equipment-lifecycle';
 import { getBoundCatalogPassive, getContaminantSlot, getCatalogRuntimeAbility } from '@/systems/contaminant-catalog';
 import { GAME_CONSTANTS } from '@/config/constants';
 import { CONTAMINANT_DATA } from '@/generated/contaminant-data';
-import { WEAPON_DATA } from '@/generated/weapon-data';
+import { gearOf, weaponSpec } from './arsenal/catalog';
+import { apparelSlots } from '@/types/inventory-types';
 import type { SortieModifiers } from '@/managers/game-state';
 import { validatePlayerRuntimeState, type PlayerRuntimeState } from '@/entities/player';
 import { validateCombatRuntimeState, type CombatRuntimeState } from '@/systems/combat-system';
@@ -111,6 +113,7 @@ function validateInventoryBindings(value: RiftRecoveryState, inventory: Readonly
     return ledger.status === 'settled' && !ledger.baseSettled && ledger.outcome === outcome
       && ledger.kindlingGained === value.run.lastKindling;
   }
+  if (!validArsenalRecovery(value, inventory)) return false;
   if (ledger.status !== 'active' || ledger.baseSettled || ledger.outcome !== undefined) return false;
   if (ledger.catalogVersion === 'contaminant-v1' && !ledger.dropPlan) return false;
   if (ledger.combatRulesVersion !== 2) {
@@ -120,7 +123,7 @@ function validateInventoryBindings(value: RiftRecoveryState, inventory: Readonly
       && typeof row[1].protectionRemainingMs === 'number' && row[1].protectionRemainingMs > 0)) return false;
   }
   const items = new Map(inventory.items.map(item => [item.id, item]));
-  for (const slot of ['mask','coat'] as const) {
+  for (const slot of apparelSlots) {
     const id = inventory.equipment[`${slot}Id`];
     if (id != null && (!wornApparel(inventory, slot) || !ledger.carriedOutIds.includes(id))) return false;
   }
@@ -128,7 +131,7 @@ function validateInventoryBindings(value: RiftRecoveryState, inventory: Readonly
   const weapon = inventory.equipment.weaponId ? items.get(inventory.equipment.weaponId) : null;
   if (weapon && (weapon.kind !== 'weapon' || !weapon.weapon || weapon.location.kind !== 'carried'
     || weapon.weapon.stage !== 'tool' || !runtimeInteger(weapon.weapon.usesRemaining, 1)
-    || !WEAPON_DATA[weapon.weapon.definitionId])) return false;
+    || !weaponSpec(weapon.weapon))) return false;
   if (inventory.equipment.weaponId && !weapon) return false;
   if (value.combat.weaponId !== (weapon?.kind === 'weapon' ? weapon.weapon.definitionId : null)) return false;
   const toolIds = inventory.equipment.toolIds;
@@ -143,12 +146,12 @@ function validateInventoryBindings(value: RiftRecoveryState, inventory: Readonly
       || !TOOL_TYPES.includes(item.contaminant.type)) return false;
     const slot = getContaminantSlot(item.contaminant);
     if (slot === null) return false;
-    const passive = slot === 'passive';
+    const passive = slot === 'passive' && !inventory.equipment.breach?.[id];
     if (passive !== (index === value.tools.loadoutIds.length - 1)) return false;
   }
   for (const type of ['muffle', 'siphon'] as const) {
     const item = value.tools.loadoutIds.map(id => id ? items.get(id) : undefined)
-      .find(candidate => candidate?.kind === 'contaminant' && candidate.contaminant.type === type);
+      .find(candidate => candidate?.kind === 'contaminant' && !inventory.equipment.breach?.[candidate.id] && candidate.contaminant.type === type);
     if (value.tools[type].triggersRemaining !== (item?.kind === 'contaminant' ? item.contaminant.usesRemaining : 0)) return false;
   }
   const catalog = value.tools.catalog;
@@ -190,7 +193,7 @@ function validateInventoryBindings(value: RiftRecoveryState, inventory: Readonly
       const actual = items.get(cached.id);
       if (!actual) { if (!ledger.destroyedIds.includes(cached.id)) return false; }
       else {
-        if (actual.kind !== cached.kind || actual.source?.runId !== ledger.id || actual.source.nodeId !== node.id
+        if (actual.kind !== cached.kind || (actual.kind!=='contaminant'&&JSON.stringify(gearOf(actual))!==JSON.stringify(gearOf(cached)))|| actual.source?.runId !== ledger.id || actual.source.nodeId !== node.id
           || actual.source.fragmentId !== value.search.fragmentTypeId) return false;
         if (actual.location.kind !== 'carried' && (actual.location.kind !== 'ground' || actual.location.runId !== ledger.id)) return false;
         if (actual.kind === 'apparel' && cached.kind === 'apparel'
@@ -249,7 +252,12 @@ export function validateRiftRecoveryState(
       || !near(enemy.entity.position.x, enemy.state.position.x) || !near(enemy.entity.position.y, enemy.state.position.y)) return false;
   }
   const attackFactor = player.speedModifiers.find(([source]) => source === 'attack')?.[1];
-  if (combat.phase === 'idle' ? attackFactor !== undefined : attackFactor !== GAME_CONSTANTS.COMBAT.ATTACK_SELF_SLOW) return false;
+  if (
+    combat.phase === 'idle' || (combat.plan && combat.swingElapsedMs >= 0.8 * combat.plan.interval)
+      ? attackFactor !== undefined
+      : attackFactor !== GAME_CONSTANTS.COMBAT.ATTACK_SELF_SLOW
+  )
+    return false;
   if (combat.phase !== 'idle' && combat.weaponId !== combat.swingWeaponId
     && !(combat.weaponId === null && combat.weaponUseCommitted)) return false;
   const chaosFactor = player.speedModifiers.find(([source]) => source === 'chaos')?.[1];

@@ -1,0 +1,22 @@
+{
+  "model": "outfit/barbed_harpoon",
+  "stage": "animation",
+  "title": "倒钩叉 · 持握与出手",
+  "note": "肩向前送，放手时双钩展开。索扣一紧即松，前臂后引。钩尖回折，抬腕接住叉尾。灯侧偏，收索钩头在右手外侧合起。四段动画对应命中、挥空、连续出手和攻速提高。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "倒钩叉 · 动态素模"
+    },
+    {
+      "file": "worn.webp",
+      "name": "持握、蓄力、接触、回收"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称 · 持握、起手、命中与挥空"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:51:23.998Z"
+}

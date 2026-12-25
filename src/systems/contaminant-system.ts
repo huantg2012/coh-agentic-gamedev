@@ -47,7 +47,7 @@ interface ContaminantSystemState {
 function slots() { return inventoryStore.getLegacySlots(); }
 inventoryStore.configure({
   weaponDefinition: id => WEAPON_DATA[id],
-  starterDefinitionId: 'crowbar_plain',
+  starterDefinitionId: 'crowbar',
   isPassiveTool: c => getContaminantSlot(c) === 'passive',
   toolSlotCount: computeSortieSlotCount,
   defenseSlotCount: computeDefenseSlotCount,

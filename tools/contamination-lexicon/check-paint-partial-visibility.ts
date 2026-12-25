@@ -203,6 +203,11 @@ const range = Math.max(sight.getEffectiveRadius(0), sight.getEffectiveRadius(Mat
 assert(sight.maySeeBounds({ left: 256 + range, right: 256 + range + 10, top: 255, bottom: 257 }), 'tangent surfaces are conservatively retained');
 assert(!sight.maySeeBounds({ left: 257 + range, right: 267 + range, top: 255, bottom: 257 }), 'only wholly out-of-range bounds are rejected');
 assert(sight.maySeeBounds({ left: 240, right: 5000, top: 240, bottom: 5000 }), 'a distant core cannot reject an overlapping large body');
+sight.setAbilityRadiusMultiplier(.94);
+assert(Math.abs(sight.getEffectiveRadius(0) - range*.94)<1e-6,'a worn veil can reduce range without an active sight tool');
+sight.setAbilityRadiusMultiplier(.01);
+assert.equal(sight.getEffectiveRadius(0),createRiftVisionConfig().minSolidRadius);
+for(const bad of [0,-1,NaN,Infinity])assert.throws(()=>sight.setAbilityRadiusMultiplier(bad));
 sight.setAbilityRadiusMultiplier(2);
 assert(sight.maySeeBounds({ left: 256 + range * 1.5, right: 266 + range * 1.5, top: 255, bottom: 257 }), 'ability-extended sight also extends broad-phase acceptance');
 Object.assign(sight, { abilityRadiusMultiplier: .01 });

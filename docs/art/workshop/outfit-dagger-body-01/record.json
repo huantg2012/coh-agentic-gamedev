@@ -1,0 +1,34 @@
+{
+  "model": "outfit/dagger",
+  "stage": "body",
+  "title": "匕首 · 形体素模",
+  "note": "黑色双刃上伸出细长的银脉，蝠鲼双翼护手围着紫色珍珠。柄尾向内卷成海兽的尾巴。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "匕首 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-dagger-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "bedf6e18276018f74942b05600a1e0f38d78972a82fb7b3be0b77d54b7fcd567"
+      ]
+    },
+    "views": {
+      "dir": "outfit-dagger-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "751e9e77ae88678dbf74461c7d0c40bd431ccf9b8b1e782ec852cfe15a009d8e"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:37:29.125Z"
+}

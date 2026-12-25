@@ -81,6 +81,9 @@ export class SuspendedSeaJourneySession {
   constructor(private readonly ports: SeaJourneyPorts, storage: SaveStorage = new BuildLabMemoryStorage(), private readonly recovery = false) {
     // Install BEFORE Boot. This is never changed back to the browser's record.
     saveManager.setStorage(storage);
+    // This isolated historical world binds the v1 crowbar profile, including
+    // replacements after a loss. Production departures keep the arsenal default.
+    inventoryStore.configure({ starterDefinitionId: 'crowbar_plain' });
     if (recovery) installSuspendedSeaRecoveryValidation();
     eventBus.on(GameEvent.GAME_SAVED, this.onSaved);
     eventBus.on(GameEvent.RIFT_EXITED, this.onRiftSettled);
@@ -215,6 +218,7 @@ export class SuspendedSeaJourneySession {
     if (this.phase === 'closed') return;
     this.record('closed', this.recovery ? 'Page closed. Continue the last complete record; no abandon or extra settlement.' : 'Temporary page closed. No abandon, death, recovery or extra settlement was applied.');
     this.phase = 'closed';
+    inventoryStore.configure({ starterDefinitionId: 'crowbar' });
     eventBus.off(GameEvent.GAME_SAVED, this.onSaved);
     eventBus.off(GameEvent.RIFT_EXITED, this.onRiftSettled);
   }

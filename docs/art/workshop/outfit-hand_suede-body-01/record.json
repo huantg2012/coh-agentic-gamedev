@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_suede",
+  "stage": "body",
+  "title": "绒面手套 · 形体素模",
+  "note": "灰色绒面，浅绒翻边，指侧有粗线缝合。掌背压珊瑚纹，红绳吊两枚旧币。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "绒面手套 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_suede-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "fcf430cb894a26ad0efa9fe3a9cd13b9406a5437a4d0f86cb294946be9185081"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_suede-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "141574b5c7e3d4f2e7b8e2ef09b251b1ed59d6b94b36825a6c20bd20595cb640"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:05:54.855Z"
+}

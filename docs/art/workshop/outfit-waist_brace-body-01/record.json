@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_brace",
+  "stage": "body",
+  "title": "护腰 · 形体素模",
+  "note": "橄榄色棉垫以纵向铜条约束，背部弧形钢片保护脊柱。正面上下两道宽皮带扣紧。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护腰 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_brace-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "5fde6ef693d73f275faa1d129c43b22603dec29f7996d5326793c8abbc40b88f"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_brace-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "44bd66f55b0fc5ea06ae86c540a0b5e4231063b1528e3193f6c62325e2863f9f"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:55:53.728Z"
+}

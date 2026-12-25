@@ -367,29 +367,19 @@ export function reentry(frame: Pick<RiftPresentationView, 'exit'>, texture: T.Te
 }
 
 export function recovered() {
-  const root = new T.Group(),
-    splinter = new T.Group(),
-    flake = new T.Group();
+  const root = new T.Group();
   root.name = 'ground-item';
-  root.add(splinter, flake);
   const rand = randomStream(3135);
   const cradle = new Clay(),
-    gap = new Clay(),
-    steel = new Clay(),
-    relic = new Clay();
+    gap = new Clay();
   for (let i = 0; i < 13; i++) {
     const a = (i * TAU) / 13;
     glaze(cradle, rand, a, 0.38, 2.4 + rand() * 0.73, 1.1 + rand() * 0.74, 1.72, 0xb8ada4, 0.4);
     pellet(gap, polar(0, 1.52, 0, 3.66, a), 0.21, 0x90f2e6);
   }
-  steel.rod([-4.7, 1.87, 0], [3.5, 2.64, 0], 0.45, 0x8d644d, 8);
-  steel.rod([3.5, 2.64, 0], [4.4, 2.61, 1.56], 0.46, 0xb89a85, 8, 0.22);
-  pellet(relic, [0, 1.97, 0], 1.71, 0x52877e, 7, 0.89);
   seat(root, cradle.geometry(), fired('porcelain'), 'drop/ash');
   seat(root, gap.geometry(), glowing(), 'drop/glaze', 0, 0, 0, 1, 0, false);
-  seat(splinter, steel.geometry(), fired('iron'), 'drop/iron');
-  seat(flake, relic.geometry(), fired('kiln'), 'drop/relic');
-  return displayDrop(root, splinter, flake, -0.81);
+  return displayDrop(root, -0.81);
 }
 
 export function kilnLandmarks(scene: T.Scene, initial: RiftPresentationView, texture: T.Texture) {

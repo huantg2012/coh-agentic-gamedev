@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_range",
+  "stage": "body",
+  "title": "测距面罩 · 形体素模",
+  "note": "棕色皮胎，双筒一长一短。长筒上翻另附放大镜，铜圈内刻双准线。金属鼻盖有三道通气孔，脑后交叉带。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "测距面罩 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_range-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "e579b3d82fcf178bfe2ed16b462dcf38fd98687ca9062155e7248f8523072737"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_range-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "71f3707def19c7323915d910e0b2494aebb75e6dbe86c06b0357803225e055f9"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:53:06.008Z"
+}

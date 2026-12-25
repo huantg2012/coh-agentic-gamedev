@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_pearl",
+  "stage": "review",
+  "title": "珠母防护服 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "珠母防护服 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "珠母防护服 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "7908045bba756eef30d08689253d78a02c3dba212d21d464d0bd25e56640dcc9",
+    "rig": "f9dec6bfbe9e8520e107bf69932302ef53fec26a1bc6824c36ba6511089826cb",
+    "animation": "1c6679d756b0e028070d6bf4a0355f8964aafe3810baf735f0f80050e0affc38",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.887Z"
+}

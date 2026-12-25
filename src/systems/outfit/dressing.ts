@@ -1,10 +1,17 @@
 import * as T from 'three';
+import { carriedRelic, gestureAt } from '../arsenal/use-motion';
+import type { UseGesture } from '../arsenal/reading';
+import { weaponJoints } from '../arsenal/articulation';
+import { alignWeapon, fitKeeperGrip, weaponScale } from '../arsenal/choreography';
+import type { WeaponAttackPose } from '../weapon-swing';
+import { apparelSlots } from '@/types/inventory-types';
 import { inventoryStore } from '../inventory-store';
 import { bindApparel } from './bind';
 import { ModelSlot, rigidCopy } from './assets';
-import { outfitModelId } from './catalog';
+import { hasOutfit, outfitModelId } from './catalog';
 
 export interface WornModels {
+  head?: string|null; wrist?: string|null; hand?: string|null; waist?: string|null; leg?: string|null; foot?: string|null;
   mask: string | null;
   coat: string | null;
   weapon: string | null;
@@ -21,6 +28,7 @@ export function readWornModels(): WornModels {
     return raw ? outfitModelId(raw) : null;
   };
   return {
+    head:item(eq.headId), wrist:item(eq.wristId), hand:item(eq.handId), waist:item(eq.waistId), leg:item(eq.legId), foot:item(eq.footId),
     mask: item(eq.maskId), coat: item(eq.coatId), weapon: item(eq.weaponId),
     tools: eq.toolIds.map(item), charm: eq.lanternCharm ?? null,
   };
@@ -52,16 +60,33 @@ function configureCopy(root: T.Object3D, configureMesh?: ConfigureMesh) {
 export function pendant(parent: T.Group, size: number, drop: number, configureMesh?: ConfigureMesh) {
   const pivot = new T.Group();
   parent.add(pivot);
-  const loop = new T.TorusGeometry(size * .116, size * .022, 6, 16);
-  const brass = new T.MeshStandardMaterial({ color: 0xb5935a, roughness: .47, metalness: .54 });
-  const clasp = new T.Mesh(loop, brass);
-  const cord = new T.Mesh(new T.CylinderGeometry(size * .017, size * .021, drop, 6), brass);
-  clasp.position.y = -.074 * size;
-  cord.position.y = -.5 * drop;
-  pivot.add(cord, clasp);
-  configureCopy(pivot, configureMesh);
+  // The flail's first four brass links are independent workshop components.
+  // Pose the existing joints vertically. The clasp and chain share the GLB
+  // lease across lamp, belt and shadow and never create their own geometry.
+  const chain = new ModelSlot((template) => {
+    const links = new T.Group();
+    const parts = rigidCopy(template);
+    let length = 0;
+    for (const id of ['L0', 'L1', 'L2', 'L3']) {
+      const set = parts.children.filter((o) => o.userData.weaponPart?.id === id);
+      if (!set.length) throw Error('工坊链锤缺少链节 ' + id);
+      const joint = set[0]!.userData.weaponPart;
+      const start = new T.Vector3().fromArray(joint.from);
+      const axis = new T.Vector3().fromArray(joint.to).sub(start);
+      const link = new T.Group();
+      link.rotation.z = -Math.PI / 2 - Math.atan2(axis.y, axis.x);
+      link.position.set(0, -length, 0).sub(start.applyQuaternion(link.quaternion));
+      link.add(...set);
+      links.add(link);
+      length += axis.length();
+    }
+    links.scale.setScalar(drop / length);
+    configureCopy(links, configureMesh);
+    pivot.add(links);
+    return () => links.removeFromParent();
+  });
   pivot.visible = false;
-  const slot = new ModelSlot((template, id) => {
+  const object = new ModelSlot((template, id) => {
     const item = rigidCopy(template, size);
     item.name = id;
     const h = new T.Box3().setFromObject(item).getSize(new T.Vector3()).y;
@@ -72,13 +97,17 @@ export function pendant(parent: T.Group, size: number, drop: number, configureMe
     return () => { item.removeFromParent(); pivot.visible = false; };
   });
   return {
-    slot, pivot,
+    slot: {
+      set(id?: string | null) {
+        const shown = id && hasOutfit(id) ? id : null;
+        return Promise.all([object.set(shown), chain.set(shown ? 'flail' : null)]);
+      },
+    },
+    pivot,
     dispose() {
-      slot.clear();
+      object.clear();
+      chain.clear();
       pivot.removeFromParent();
-      cord.geometry.dispose();
-      loop.dispose();
-      brass.dispose();
     },
   };
 }
@@ -99,24 +128,55 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
     sockets.push(p);
     return p;
   }
-  const barMount = options.held ?? mount('chest', -.149, 1.105, -.295);
+  let articulate: ReturnType<typeof weaponJoints>;
+  const sling = mount('chest', -0.149, 1.105, -0.295);
+  const barMount = options.held ?? sling;
+  const hand = options.held?.parent;
+  const relic = hand ? carriedRelic(hand, 0.133, options.configureMesh) : undefined;
+  let stow: ((away: boolean) => void) | undefined;
   const bar = new ModelSlot((source, id) => {
     const mesh = rigidCopy(source);
     mesh.name = id;
     if (!options.held) {
-      mesh.scale.set(.257, .348, .257);
+      mesh.scale.set(0.257, weaponScale(id) * 1.02, 0.257);
       mesh.rotation.set(.086, -.24, -.121);
+    }else{
+      fitKeeperGrip(options.held, id);
+      alignWeapon(mesh, id);
+      articulate = weaponJoints(mesh, id);
     }
     configureCopy(mesh, options.configureMesh);
     barMount.add(mesh);
+    if (options.held) {
+      const original = mesh.scale.clone(),
+        angle = mesh.quaternion.clone(),
+        origin = mesh.position.clone();
+      stow = (away) => {
+        if (away === (mesh.parent === sling)) return;
+        if (away) {
+          mesh.scale.set(0.257, weaponScale(id) * 1.02, 0.257);
+          mesh.position.set(0, 0, 0);
+          mesh.rotation.set(0.086, -0.24, -0.121);
+          sling.add(mesh);
+        } else {
+          mesh.scale.copy(original);
+          mesh.position.copy(origin);
+          mesh.quaternion.copy(angle);
+          barMount.add(mesh);
+        }
+      };
+    }
     if (options.fallback) options.fallback.visible = false;
     return () => {
       mesh.removeFromParent();
+      stow=undefined;articulate=undefined;
       if (options.fallback) options.fallback.visible = true;
     };
   });
-  const mask = new ModelSlot(source => bindApparel(keeper, source, 'mask', options.configureMesh));
-  const coat = new ModelSlot(source => bindApparel(keeper, source, 'coat', options.configureMesh));
+  const pieces = apparelSlots.map((slot) => ({
+    slot,
+    mesh: new ModelSlot((source) => bindApparel(keeper, source, slot, options.configureMesh)),
+  }));
   const lamp = pendant(mount('Lantern', .559, .712, .139), .077, .049, options.configureMesh);
   lamp.pivot.rotation.y = -1.16;
   const belt = [-.139, -.049, .041, .135].map(x => {
@@ -128,7 +188,7 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
   let disposed = false;
   async function set(selection: WornModels) {
     if (disposed) return;
-    await Promise.all([mask.set(selection.mask), coat.set(selection.coat), bar.set(selection.weapon),
+    await Promise.all([...pieces.map(p=>p.mesh.set(selection[p.slot])), bar.set(selection.weapon),
       lamp.slot.set(selection.charm), ...belt.map((b, i) => b.slot.set(selection.tools[i]))]);
   }
   function pose(time: number, movement = 0) {
@@ -144,7 +204,7 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
     let previous: WornModels | undefined;
     const update = () => {
       const next = readWornModels();
-      if (previous && previous.mask === next.mask && previous.coat === next.coat &&
+      if (previous && apparelSlots.every(s=>previous![s]===next[s]) &&
           previous.weapon === next.weapon && previous.charm === next.charm &&
           previous.tools.length === next.tools.length && previous.tools.every((id, i) => id === next.tools[i])) return;
       previous = next;
@@ -154,10 +214,18 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
     return inventoryStore.subscribe(update);
   }
   return {
-    set, pose, follow,
+    use(u?:UseGesture){
+      const s = gestureAt(u);
+      stow?.(!!s?.show);
+      relic?.set(u, s);
+      for (const [i, b] of belt.entries()) b.pivot.visible = !s?.show || u?.slot !== i;
+      return s?.body;
+    },
+    set, pose, follow, strike:(attack?:WeaponAttackPose)=>articulate?.(attack),
     dispose() {
       disposed = true;
-      mask.clear(); coat.clear(); bar.clear(); lamp.dispose();
+      for (const p of pieces) p.mesh.clear();
+      relic?.dispose();bar.clear(); lamp.dispose();
       for (const b of belt) b.dispose();
       for (const socket of sockets) socket.removeFromParent();
     },

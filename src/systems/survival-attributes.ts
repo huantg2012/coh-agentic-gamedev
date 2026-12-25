@@ -1,4 +1,5 @@
 /** One projection of committed inventory. No extra burden resource or item copies. */
+import type { GearTotal } from './arsenal/projection';
 import type { ApparelDefinition } from '@/generated/outfit-data';
 import { SURVIVAL_RULES } from '@/generated/survival-data';
 import { WEAPON_DATA } from '@/generated/weapon-data';
@@ -26,7 +27,23 @@ export interface SurvivalAttributes {
 }
 
 /** Only equipped, carried gear contributes. Reserved sources start at zero, not invented bonuses. */
-export function getSurvivalAttributes(): SurvivalAttributes {
+export function survivalWithGear(z: GearTotal, weight: number, capacity: number): SurvivalAttributes {
+  return {
+    weight,
+    capacity,
+    resistancePercent: z.values.ward,
+    guardPercent: z.values.guard,
+    sightPercent: (100 + z.values.sight) * (1 - z.penalties.veil / 100) - 100,
+    burdenSpeedFactor: 1 - (1 - getBurdenSpeedFactor(weight, capacity)) * (1 - z.values.load / 100),
+  };
+}
+export function getSurvivalAttributes(current?:GearTotal): SurvivalAttributes {
+  if (inventoryStore.usesArsenal())
+    return survivalWithGear(
+      current ?? inventoryStore.getAttributes(),
+      inventoryStore.getCarryWeight(),
+      inventoryStore.getCapacity(),
+    );
   const eq = inventoryStore.getEquipment();
   const item = eq.weaponId ? inventoryStore.getItem(eq.weaponId) : undefined;
   const resistance = item?.kind === 'weapon' && item.location.kind === 'carried'

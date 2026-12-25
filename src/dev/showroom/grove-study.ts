@@ -400,7 +400,8 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
   frame.player.weaponDefinitionId = 'crowbar_plain';
   frame.exit.position = exit;
   const updateProps = (basin ? basinLandmarks : ash ? kilnLandmarks : landmarks)(props, frame, texture);
-  const hands = new Hands(models);
+  const hands = new Hands(models, { weapon: 'crowbar_plain', coat: null, mask: null, tools: [], charm: null });
+  await hands.ready;
   const creatureView = new CreatureView();
   const residents = layout.enemySpawns.map(({ id, spawn, facing, type }) => {
     const row = native.crystalPopulation![id]!;
@@ -834,6 +835,7 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
           if (o instanceof T.SkinnedMesh) o.skeleton.dispose();
         });
       levels.forEach((level) => level.dispose());
+      hands.disposeKit();
       hands.scene.environment?.dispose();
       texture.dispose();
       sun.shadow.dispose();

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/barbed_harpoon",
+  "stage": "rig",
+  "title": "倒钩叉 · 关节与约束",
+  "note": "手背朝上，叉头偏向身外。右手握具固定在手骨坐标系，左手控制提灯。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "倒钩叉 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:51:23.997Z"
+}

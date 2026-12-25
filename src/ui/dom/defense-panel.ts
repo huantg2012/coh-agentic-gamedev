@@ -1,6 +1,8 @@
+import { weaponSpec, garmentSpec } from '@/systems/arsenal/catalog';
 import { printText } from './print-text';
-import { APPAREL_DATA } from '@/generated/outfit-data';
-import { rankName, slotName, apparelStats } from '../apparel-presentation';
+import { rankName } from '../apparel-presentation';
+import { projectPiece, improvement } from '../arsenal-items';
+import { directPicker } from './gear-controls';
 import {
   getContaminantQualityName,
   getContaminantQualityRank,
@@ -12,7 +14,6 @@ import { audioManager } from '@/managers/audio-manager';
 import { gameState } from '@/managers/game-state';
 import { inventoryStore } from '@/systems/inventory-store';
 import { getEquipmentLifecycle, type InventoryItem } from '@/types/inventory-types';
-import { WEAPON_DATA } from '@/generated/weapon-data';
 import { outfitIcon } from '@/systems/outfit/catalog';
 import { itemIconUrl } from '@/ui/contaminant-presentation';
 import { projectItemForPlayer } from '@/systems/contaminant-catalog';
@@ -27,7 +28,7 @@ let onCloseCallback: (() => void) | null = null;
 let actionError = '';
 function offeringMeta(item: InventoryItem) {
   if (item.kind === 'apparel') {
-    const def = APPAREL_DATA[item.apparel.definitionId]!;
+    const def = garmentSpec(item.apparel)!;
     return {
       name: def.name,
       rank: def.rank,
@@ -37,7 +38,7 @@ function offeringMeta(item: InventoryItem) {
     };
   }
   if (item.kind === 'weapon') {
-    const def = WEAPON_DATA[item.weapon.definitionId]!;
+    const def = weaponSpec(item.weapon)!;
     return {
       name: def.name,
       rank: def.qualityRank,
@@ -154,6 +155,33 @@ function destroyPanel(): void {
 // ---------------------------------------------------------------------------
 
 function onKeyDown(e: KeyboardEvent): void {
+  const target = e.target;
+  if (target instanceof HTMLElement && target.closest('.gear-choose')) {
+    if (
+      e.key === 'Escape' &&
+      !(target instanceof HTMLSelectElement && CSS.supports('selector(:open)') && target.matches(':open'))
+    ) {
+      e.preventDefault();
+      target.blur();
+    }
+    if (e.key === 'Tab' && target instanceof HTMLSelectElement) {
+      const confirm = target.closest('.gear-choose')?.querySelector('button');
+      e.preventDefault();
+      if (!confirm || confirm.hidden || e.shiftKey) target.blur();
+      else confirm.focus();
+    }
+    e.stopPropagation();
+    return;
+  }
+  if (e.key.toLowerCase() === 'r') {
+    const pick = panel?.querySelector<HTMLSelectElement>('.gear-choose select');
+    if (pick) {
+      e.preventDefault();
+      e.stopPropagation();
+      pick.focus();
+    }
+    return;
+  }
   if (scrollPanelDetails(panel, e)) return;
   if (e.key === 'Escape') {
     e.stopPropagation();
@@ -293,6 +321,35 @@ function render(selectionOnly = false, revealSelection = false): void {
     ${actionError ? `<p role="alert">${actionError}</p>` : ''}
     ${buildKeyHintBar(slots, inventory)}`;
   renderPanelContent(panel, html, selectionOnly);
+  const showing =
+    cursorRegion === 'inventory' ? inventory[cursorInv] : cursorRegion === 'slots' ? slots[cursorSlot] : null;
+  const holder = panel.querySelector('.gear-offer');
+  if (holder && showing && showing.kind !== 'contaminant') {
+    const choices = improvement(inventoryStore, showing);
+    if (choices?.length)
+      holder.replaceChildren(
+        directPicker(choices, (mechanism) => {
+          const result = inventoryStore.directGear(showing.id, mechanism);
+          actionError = result.ok
+            ? ''
+            : result.error === 'storage-failed'
+              ? '未能保存，改造没有生效。'
+              : '物品已经改变，请重新选择。';
+          if (result.ok) contaminantSystem.syncInventoryDerivedState();
+          render();
+        }),
+      );
+    const title = holder.querySelector('strong');
+    if (title) {
+      title.textContent += ' · R';
+      const hint = panel.querySelector('.key-hint-bar');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.innerHTML = '<kbd>R</kbd> 改造';
+      button.onclick = () => holder.querySelector('select')?.focus();
+      hint?.insertBefore(button, hint.querySelector('#defense-close-btn'));
+    }
+  }
   if (revealSelection) scrollFocusedIntoView(panel);
   wireEvents(selectionOnly);
 }
@@ -415,30 +472,23 @@ function inspectOffering(item: InventoryItem, slotted: boolean, canEquip: boolea
         canEquip,
       })
     );
-  if (item.kind === 'apparel') {
-    const def = APPAREL_DATA[item.apparel.definitionId]!;
-    return (
-      art +
-      `<div class="readout-section">${printText(meta.name)}</div>
-      <p class="readout-copy">${meta.badge} · ${slotName[def.slot]}</p>
-      <p class="readout-copy">供奉进度 ${life.impactCharges} / ${meta.threshold}</p>
-      <p class="readout-note">${printText(def.detail)} 供奉期间不提供装置防护。</p>
-      <div class="readout-section">供奉完成后 · 穿戴生效</div>
-      <p class="readout-copy">${apparelStats(def)
-        .map((s) => s.label + ' ' + s.value)
-        .join(' · ')}</p>
-      <p class="readout-note">${slotted ? '取下仍保留供奉进度。' : canEquip ? 'Enter 供奉到空槽。' : '供奉槽已满。'}</p>`
-    );
-  }
-  const def = WEAPON_DATA[item.weapon.definitionId]!;
+  const piece = projectPiece(inventoryStore, item, false);
+  const summary = piece.stats
+    ?.filter((x) => ['伤害', '出手', '耐久上限'].includes(x.label))
+    .map((x) => x.label + ' ' + x.value)
+    .join(' · ');
+  const words = piece.explanations
+    ?.filter((w) => w.label !== piece.flaw && !w.label.startsWith('此基础'))
+    .map((w) => `<p class="readout-copy">${printText(w.label)}　${printText(w.text)}</p>`)
+    .join('');
   return (
     art +
     `<div class="readout-section">${printText(meta.name)}</div>
-    <p class="readout-copy">${printText(meta.badge)} · 武器</p>
-    <p class="readout-copy">供奉进度 ${life.impactCharges} / ${meta.threshold}</p>
-    <p class="readout-note">在此承受冲击，完成后才可放入出击武器位。供奉期间不提供装置防护。</p>
-    <div class="readout-section">供奉完成后</div>
-    <p class="readout-copy">伤害 ${def.damageMin}–${def.damageMax} · 耐久度 ${def.maxUses} / ${def.maxUses}</p>
-    <p class="readout-note">${slotted ? '已在供奉中。取下保留进度。' : canEquip ? 'Enter 供奉到空槽。' : '供奉槽已满，先取下一件。'}</p>`
+    <p class="readout-copy">${printText(meta.badge)} · 供奉 ${life.impactCharges} / ${meta.threshold}</p>
+    <p class="readout-copy">${printText(piece.description ?? '')}</p>
+    <p class="readout-note">${printText(piece.flaw ?? '')}</p>
+    ${summary ? '<p class="readout-copy">' + printText(summary) + '</p>' : ''}${words ?? ''}
+    <div class="gear-offer"></div>
+    <p class="readout-note">供奉期间不提供装置防护。${slotted ? '已在供奉中。取下保留进度。' : canEquip ? 'Enter 供奉到空槽。' : '供奉槽已满，先取下一件。'}</p>`
   );
 }

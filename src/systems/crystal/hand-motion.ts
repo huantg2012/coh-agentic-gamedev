@@ -1,3 +1,4 @@
+import { impact } from '../arsenal/motion';
 import { GAME_CONSTANTS } from '@/config/constants';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import { arc, curve, ease, lateral } from '../motion/phrasing';
@@ -111,6 +112,7 @@ type Attack = RiftPresentationView['player']['attack'];
 // Acknowledged contact is the only source of the kick. Use the real hold
 // clock for the impulse while the striking hand is still planted.
 export function strikeImpulse(p: Attack) {
+  if (p.plan) return impact(p);
   const zero = p.contactElapsedMs ?? 0;
   if (!p.stroke || !zero || p.phase === 'idle') return 0;
   const age = (p.elapsedMs - zero) / strokeRate(p.stroke.intervalMs) + p.contactHoldMs - p.contactRemainingMs;
@@ -124,6 +126,13 @@ export function strikeImpulse(p: Attack) {
 /** A small weight shift around the optical axis. It never steers the player's
  * heading, and the follow-through settles before the next accepted press. */
 export function swingView(p: Attack) {
+  if (p.plan) {
+    const shift = arc(p.elapsedMs, 0, p.windupMs * 0.69, p.windupMs * 0.81, p.windupMs * 1.26);
+    return {
+      pitch: 0.009 * shift - 0.012 * impact(p),
+      roll: (p.plan.mode === 'fan' ? 0.009 : 0.002) * shift * ((p.sequence ?? 1) % 2 ? 1 : -1),
+    };
+  }
   if (!p.stroke || p.phase === 'idle') return { pitch: 0, roll: 0 };
   const m = p.elapsedMs;
   const { windupMs: w, activeMs: a, recoveryMs: r } = p;

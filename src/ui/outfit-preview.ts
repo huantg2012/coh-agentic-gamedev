@@ -1,3 +1,5 @@
+import { apparelSlots, type BreachKind } from '@/types/inventory-types';
+import type { ConditionPick, Projection } from './arsenal-fitting';
 import { WEAPON_DATA } from '@/generated/weapon-data';
 import { APPAREL_DATA } from '@/generated/outfit-data';
 import { CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
@@ -7,7 +9,7 @@ import type { InventoryEquipmentSlot, InventoryPanelItem, InventoryPanelSnapshot
 
 export function slotsOf(s: InventoryPanelSnapshot): InventoryEquipmentSlot[] {
   const charm = { id: 'charm', label: '提灯挂饰', itemId: s.lanternCharm };
-  const main = ['mask', 'coat', 'weapon'];
+  const main: string[] = ['weapon', ...apparelSlots];
   const clothing = s.equipment.filter(p => !/^\d+$/.test(p.id));
   clothing.sort((a, b) => main.indexOf(a.id) - main.indexOf(b.id));
   return [...clothing, charm, ...s.equipment.filter(p => /^\d+$/.test(p.id))];
@@ -34,7 +36,7 @@ function benefit(id: string | null) {
 
 /** No transaction and no private catalogue payload. Moving an already equipped
  * item vacates its old slot, and only the displaced item's weight leaves. */
-export function projectFit(s: InventoryPanelSnapshot, slot: InventoryEquipmentSlot, item?: InventoryPanelItem) {
+export function projectFit(s: InventoryPanelSnapshot, slot: InventoryEquipmentSlot, item?: InventoryPanelItem,mode?:BreachKind,pick:ConditionPick={}) {
   const slots = slotsOf(s);
   const idAt = (key: string) => {
     const at = slots.find(p => p.id === key);
@@ -42,10 +44,12 @@ export function projectFit(s: InventoryPanelSnapshot, slot: InventoryEquipmentSl
   };
   const attachment = slots.filter(p => /^\d+$/.test(p.id));
   const look: WornModels = {
+    head:idAt('head'),wrist:idAt('wrist'),hand:idAt('hand'),waist:idAt('waist'),leg:idAt('leg'),foot:idAt('foot'),
     mask: idAt('mask'), coat: idAt('coat'), weapon: idAt('weapon'),
     tools: attachment.map(p => idAt(p.id)), charm: s.lanternCharm ?? null,
   };
-  const trial = item !== undefined && slot.itemId !== item.id;
+  const trial = item !== undefined && (slot.itemId !== item.id || mode !== item.activeMode);
+  const total = s.forecast?.(trial ? { ...pick, id: item.id, slot: slot.id, mode } : pick);
   let weight = s.weight, capacity = s.capacity;
   const apparel = (id: string | null) => id ? APPAREL_DATA[id] : undefined;
   const bonus = () => (apparel(look.coat)?.capacity ?? 0) + benefit(look.tools[look.tools.length - 1] ?? null).capacity;
@@ -54,14 +58,27 @@ export function projectFit(s: InventoryPanelSnapshot, slot: InventoryEquipmentSl
     weight += (item.location === 'carried' ? 0 : item.weight) - (old?.weight ?? 0);
     const before = bonus();
     const key = slot.id, model = item.modelId ?? null;
-    if (key === 'mask' || key === 'coat' || key === 'weapon' || key === 'charm') look[key] = model;
+    if (key === 'weapon' || key === 'charm') look[key] = model;
+    else if(apparelSlots.some(s=>s===key))look[key as typeof apparelSlots[number]]=model;
     else {
       look.tools = attachment.map((p, i) => p.id === key ? model : p.itemId === item.id ? null : look.tools[i] ?? null);
     }
     capacity += bonus() - before;
   }
+  if (total)
+    return {
+      look,
+      trial,
+      total,
+      weight: total.own,
+      capacity: total.capacity,
+      guardPercent: total.guardPercent,
+      resistancePercent: total.resistancePercent,
+      sight: total.sight,
+      burdenSpeedFactor: total.speed,
+    };
   const survival = projectSurvival(look.weapon ? WEAPON_DATA[look.weapon]?.pollutionResistance ?? 0 : 0,
     apparel(look.mask), apparel(look.coat), weight, capacity);
   const sight = Math.round((100 + survival.sightPercent) * benefit(look.tools[look.tools.length - 1] ?? null).sight - 100);
-  return { look, trial, ...survival, sight };
+  return { look, trial, total: undefined as Projection | undefined, ...survival, sight };
 }

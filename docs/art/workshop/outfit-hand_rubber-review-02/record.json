@@ -1,0 +1,33 @@
+{
+  "model": "outfit/hand_rubber",
+  "stage": "review",
+  "title": "橡胶手套 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "橡胶手套 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "橡胶手套 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "901b4109935dbc7a30fe51f4190f0abd9117d0ae65f55161d56a12b5abe49637",
+    "rig": "c649c519d01e124fdadf6ca93e55470eae0c267e32e1459ce7d280a91911b145",
+    "animation": "692beb8395c1ac791a43ace89a05a017e7436c813778c6e872ae905841003342",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.531Z"
+}

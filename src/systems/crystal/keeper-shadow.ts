@@ -2,7 +2,7 @@ import * as T from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import { dressKeeper } from '../outfit/dressing';
-import { fitKeeperGrip } from './keeper-gear';
+import { fitKeeperGrip, keeperAction } from '../arsenal/choreography';
 import { keeperMotionSource } from '../haven/keeper-model';
 import { keeperPlayback } from '../haven/keeper-playback';
 import { keeperCombat } from '../motion/keeper-combat';
@@ -53,6 +53,7 @@ export function keeperShadow(scene: T.Scene, hands: Hands, sunlight: T.Frustum, 
     if (!(node instanceof T.Mesh)) return;
     if (node instanceof T.SkinnedMesh) {
       skeletons.add(node.skeleton);
+      node.userData.outfitSurface = node.material.name;
       if (trim.has(node.material.name)) node.visible = false;
     }
     shadowOnly(node);
@@ -62,10 +63,9 @@ export function keeperShadow(scene: T.Scene, hands: Hands, sunlight: T.Frustum, 
   scene.add(root);
 
   let previousMs: number | undefined;
-  const grip = { x: 0, y: 0, z: 0, twist: 0, roll: 0 };
   function update(frame: RiftPresentationView, death = 0) {
     const { position, facing, velocity } = frame.player;
-    const { hand, carrying, active, counter, roll, reach } = hands.bodyMotion;
+    const { carrying } = hands.bodyMotion;
     const { age, direction, drop } = playerResponse(frame, death);
     const dt = previousMs === undefined ? 0 : T.MathUtils.clamp((frame.elapsedMs - previousMs) / 1000, 0, 0.1);
     previousMs = frame.elapsedMs;
@@ -75,30 +75,16 @@ export function keeperShadow(scene: T.Scene, hands: Hands, sunlight: T.Frustum, 
 
     rig.restore();
     playback.pose(frame.elapsedMs * 0.001, dt, distance, 0);
-    held.visible = carrying;
+    const attack = frame.player.attack;
+    const use = death || attack.phase !== 'idle' || frame.search.channelId ? undefined : frame.equipment?.use;
+    const action = appearance.use(use);
+    held.visible = carrying || !!action;
+    appearance.strike(attack);
     appearance.pose(frame.elapsedMs * .001, dt > 0 ? distance / dt : 0);
-    // Convert the exaggerated close-camera reach into a metre-scale arm
-    // target. The counterweight and travel use the same held frame as the
-    // contact test, even when the next stroke starts at a different speed.
-    const through = active * T.MathUtils.smoothstep(-hand.z, 1.85, 2.42);
-    const charge = active - through;
     const plant = 1 - T.MathUtils.smoothstep(Math.hypot(velocity.x, velocity.y), 0, 42);
-    grip.x = -0.29 - (hand.x - 0.74) * 0.56;
-    grip.y = 0.96 + (hand.y + 0.56) * 0.43 + active * 0.33;
-    grip.z = 0.29 + (-hand.z - 2.01) * 0.42 + active * 0.23 + through * 0.09;
-    grip.roll = (roll - 0.396) * 1.63;
-    grip.twist = -1.36 * counter;
     body.pose({
-      gripPose: carrying ? grip : undefined,
-      active,
-      charge,
-      through,
-      step: active * plant,
-      lift: 4 * active * (1 - active) * plant,
-      lean: through * (frame.player.attack.stroke?.id === 'drop' ? 0.332 : 0.131),
-      down: drop,
-      reach,
-      response: age < 0.5 || death ? { age, side: direction, fatal: death > 0 } : undefined,
+      ...(action??keeperAction(attack,hands.bodyMotion,plant,drop,frame.player.weaponDefinitionId)),
+      response:age<.5||death?{age,side:direction,fatal:death>0}:undefined,
     });
   }
   function dispose() {

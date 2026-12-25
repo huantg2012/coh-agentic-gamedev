@@ -1,0 +1,34 @@
+{
+  "model": "outfit/wrist_spool",
+  "stage": "body",
+  "title": "卷索腕套 · 形体素模",
+  "note": "深蓝皮底座，三辐铜轮夹住麻绳线盘。外置木柄转把，绳头穿导环接腕口的弯钩。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "卷索腕套 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-wrist_spool-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "ef915b137974e25899d86cdbe42f514a2136480daaf3ef7f4ce7af5fe04e3686"
+      ]
+    },
+    "views": {
+      "dir": "outfit-wrist_spool-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "acab9ca7b8531207e602792cc780d30b91f13b61c4affb84c321dd08a6fc4646"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:01:20.185Z"
+}

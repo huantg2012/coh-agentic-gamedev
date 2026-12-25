@@ -1,0 +1,9 @@
+id,kind,name,text,settings
+kit0,kit,常规数值,淬火、借力、绝缘与远行。后半程用负重换攻速，不用机制。,"[""sabre w_always_force_spear"",""hand_mesh a_full_haste"",""wrist_band a_always_clean"",""waist_tools a_full_load"",""head_hood"",""coat_diver""]"
+kit1,kit,安静群攻,命中声压到 96 内，敌人带伤后再打。分摊负责缓解多人污染。,"[""sabre nick"",""hand_mesh rend"",""wrist_band divide"",""waist_tools a_full_load"",""head_hood"",""coat_diver""]"
+kit2,kit,搜后开战,先静搜再打。第一击把火给首敌，多人留伤给第二击。,"[""sabre thrust"",""hand_mesh cut"",""wrist_band a_always_clean"",""waist_tools harvest"",""head_hood"",""coat_diver""]"
+kit3,kit,挡伤脱身,收窄到一人，反刺接凝血。留出下一次保护，放弃扫第二人。,"[""sabre point"",""hand_mesh a_full_haste"",""wrist_band retort"",""waist_tools clot"",""head_hood"",""coat_diver""]"
+kit4,kit,带货撤离,静搜两次，保留余火提高归途步速。遇到多人靠刀上的暗伤。,"[""sabre nick"",""hand_mesh a_full_haste"",""wrist_band harvest"",""waist_tools porter"",""head_hood"",""coat_diver""]"
+scene0,scene,仓房,两处翻找后撞上两名敌人，第三名在最后打来。,"{""cargo"":60,""points"":[[30,-20],[34,20],[80,0]],""steps"":[""search"",""search"",""attack"",""attack"",""attack"",""hurt 2""]}"
+scene1,scene,门口,先受普通一击，只有一人在刀下。另一个敌人在收招后补上一击。,"{""cargo"":10,""points"":[[30,0],[80,0]],""steps"":[""hurt"",""attack"",""attack"",""attack"",""wait 1800"",""hurt 1""]}"
+scene2,scene,回声,与仓房相同，额外挂分叉瓷匙。只改变武器回响与命中隔离。,"{""cargo"":60,""points"":[[30,-20],[34,20],[80,0]],""steps"":[""search"",""search"",""attack"",""attack"",""attack"",""hurt 2""],""charm"":""split_porcelain_spoon""}"

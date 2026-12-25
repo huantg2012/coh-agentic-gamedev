@@ -1,0 +1,14 @@
+{
+  "model": "outfit/hand_mesh",
+  "stage": "rig",
+  "title": "网眼手套 · 关节与约束",
+  "note": "使用守灯人左右手掌与指骨，握持提灯和工具时检查指节。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "网眼手套 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:05:55.078Z"
+}

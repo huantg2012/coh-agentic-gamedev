@@ -14,6 +14,10 @@ export interface KeeperAction {
   lift: number;
   down: number;
   reach?: number;
+  weaponPitch?: number;
+  release?: number;
+  lampLift?: number;
+  elbowForward?: number;
   response?: Response;
 }
 
@@ -30,10 +34,16 @@ function closeHand(rig: Rig) {
       const a = l.bone.quaternion.clone().invert(),
         b = r.bone.quaternion.clone();
       const q = new T.Quaternion();
-      return () => {
+      return (release:number) => {
         q.copy(l.bone.quaternion).multiply(a).premultiply(l.rest).multiply(l.undo);
         matrix.makeRotationFromQuaternion(q).premultiply(flip).multiply(flip);
-        rig.edit(r).quaternion.setFromRotationMatrix(matrix).premultiply(r.undo).multiply(r.rest).multiply(b);
+        rig
+          .edit(r)
+          .quaternion.setFromRotationMatrix(matrix)
+          .premultiply(r.undo)
+          .multiply(r.rest)
+          .multiply(b)
+          .slerp(b, release);
       };
     }),
   );
@@ -56,8 +66,8 @@ function closeHand(rig: Rig) {
   return {
     socket,
     orientation,
-    close: () => {
-      for (const finger of fingers) finger();
+    close: (release=0) => {
+      for (const finger of fingers) finger(release);
     },
   };
 }
@@ -118,7 +128,7 @@ export function keeperCombat(rig: Rig) {
     }
     guard.goal.set(
       0.371 + 0.245 * active + 0.14 * lag,
-      1.096 + 0.143 * charge + 0.204 * kick - 0.665 * down,
+      1.096 + (cue.lampLift??0) + 0.143 * charge + 0.204 * kick - 0.665 * down,
       0.314 - 0.231 * through + 0.166 * lag + 0.18 * down,
     );
     guard.pole.set(0.97, -0.33, -1.28);
@@ -130,9 +140,10 @@ export function keeperCombat(rig: Rig) {
     );
     if (gripPose) {
       arm.goal.set(gripPose.x, gripPose.y, gripPose.z);
-      arm.pole.set(-1, -0.49, -0.71);
+      const k = cue.elbowForward ?? 0;
+      arm.pole.set(-1, -0.49 - 0.26 * k, -0.71 + 1.32 * k);
       arm.solve();
-      grip.close();
+      grip.close(cue.release);
       // Allow wrist deviation but keep the knuckles in front of the cuff.
       // Fixing the entire hand to a world-space rotation breaks the wrist
       // whenever the elbow has to cross the chest.
@@ -146,7 +157,7 @@ export function keeperCombat(rig: Rig) {
         .set(-Math.sin(roll), Math.cos(roll), 0)
         .applyQuaternion(mount.setFromUnitVectors(forward, direction));
       across.crossVectors(aim, direction).normalize();
-      const bend = -0.19 + 0.23 * active + 0.39 * through;
+      const bend = Math.min(0.985, -0.19 + 0.23 * active + 0.39 * through + (cue.weaponPitch ?? 0));
       aim
         .crossVectors(direction, across)
         .multiplyScalar(Math.sqrt(1 - bend * bend))

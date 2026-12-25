@@ -1,0 +1,33 @@
+{
+  "model": "outfit/crowbar",
+  "stage": "review",
+  "title": "撬棍 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "撬棍 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "撬棍 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "a55fe6d3f7f1c3426d550db82e381587e2d1e0e0622b264c13e65bf01e8bef29",
+    "rig": "e6cd95e1edb38f36a8389577c88b6559ff7126ea7a59cb473d32288cf0bc8ab6",
+    "animation": "5a2ac6e0c74dbfdd04932e578905f7a5350e034e68a8746a7bcc7938669eaca2",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:39.185Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/head_hood",
+  "stage": "rig",
+  "title": "兜帽 · 关节与约束",
+  "note": "帽冠跟随头骨，短披肩按高度在颈部和胸骨之间过渡，左侧为呼吸管收窄。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "兜帽 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T10:50:30.871Z"
+}

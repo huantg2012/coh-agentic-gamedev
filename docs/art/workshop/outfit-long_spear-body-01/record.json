@@ -1,0 +1,34 @@
+{
+  "model": "outfit/long_spear",
+  "stage": "body",
+  "title": "长矛 · 形体素模",
+  "note": "银色长菱尖之下为破损的深蓝星旗。细长黑杆末端悬有分瓣的银质配重。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "长矛 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-long_spear-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "4f59dba9addf551bd5b5c1b31902f85fc0654234de3093fe464174439babde4e"
+      ]
+    },
+    "views": {
+      "dir": "outfit-long_spear-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "bce49e493bf6d1f0b60aa06b8995465df2b8f65439f5fa7655a5f055865fad54"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:26:26.701Z"
+}

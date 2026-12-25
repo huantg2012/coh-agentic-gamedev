@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_rope",
+  "stage": "body",
+  "title": "绳带 · 形体素模",
+  "note": "粗麻绳绕身两圈，正中结绳，两尾缚黑线收口。骨栓靠一侧，红线另绑一盘细绳。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "绳带 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_rope-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "4ab202de5128270fa72936a45746b833cfb918eda751e2c68aa0aaee4cb4db80"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_rope-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "dba9ad38c915bab3b0b85ed707eccb5f8c8db0f0cc61c83f44ea0f52a797b167"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:58:14.128Z"
+}

@@ -1,0 +1,22 @@
+{
+  "model": "outfit/dagger",
+  "stage": "animation",
+  "title": "匕首 · 持握与出手",
+  "note": "肘沿腰侧猛送，直刺后掌心上翻。指节短收，沿入射线拔回。腕尖下折，肘收回右胯。灯略抬，右肘从下方收回。四段动画对应命中、挥空、连续出手和攻速提高。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "匕首 · 动态素模"
+    },
+    {
+      "file": "worn.webp",
+      "name": "持握、蓄力、接触、回收"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称 · 持握、起手、命中与挥空"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:37:29.542Z"
+}

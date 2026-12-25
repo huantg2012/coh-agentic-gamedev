@@ -936,7 +936,13 @@ export class AISystem implements AISystemAPI {
       if (distance > radius) continue;
 
       // Never downgrade a pending stimulus: an alert-grade noise outranks a suspicious one.
-      if (level === 'alert' || ai.pendingNoiseLevel === null) ai.pendingNoiseLevel = level;
+      if (ai.pendingNoiseLevel === 'alert' && level !== 'alert') continue;
+      if (
+        ai.pendingNoiseLevel === level &&
+        Math.hypot(ai.pendingNoisePos.x - ai.position.x, ai.pendingNoisePos.y - ai.position.y) <= distance
+      )
+        continue;
+      ai.pendingNoiseLevel = level;
       ai.pendingNoiseIsLure = false;
       ai.pendingNoisePos.x = pos.x;
       ai.pendingNoisePos.y = pos.y;

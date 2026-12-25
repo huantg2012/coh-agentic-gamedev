@@ -1,0 +1,14 @@
+{
+  "model": "outfit/chain_sickle",
+  "stage": "rig",
+  "title": "链镰 · 关节与约束",
+  "note": "五指扣住握环，链垂向身外。右手握具固定在手骨坐标系，左手控制提灯。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "链镰 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:43:11.227Z"
+}

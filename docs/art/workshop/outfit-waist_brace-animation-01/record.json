@@ -1,0 +1,18 @@
+{
+  "model": "outfit/waist_brace",
+  "stage": "animation",
+  "title": "护腰 · 穿戴动作",
+  "note": "按守灯人原动作检查四组姿态。单独播放衣物可见接缝与下摆形变，另附整身穿戴对照。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "护腰 · 动态素模"
+    },
+    {
+      "file": "worn.webp",
+      "name": "慢走、跑步、转身、举灯"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:55:54.182Z"
+}

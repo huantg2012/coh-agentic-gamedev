@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_sash",
+  "stage": "body",
+  "title": "束带 · 形体素模",
+  "note": "暗红宽织带绕身四层，深蓝窄带挂铜片。侧结旁长布尾绣浪纹，末端有金色流苏。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "束带 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_sash-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f62be0ae5193a89c7c0b735363849c69dd25dc640126f9fcc3c361d777fad4ee"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_sash-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "6f10e08c9fbaaf94e8baec001d9f4560d300dcccfca75904cf37f5cb8b49dcb1"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:58:14.168Z"
+}

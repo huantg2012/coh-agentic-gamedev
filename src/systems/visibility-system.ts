@@ -512,9 +512,10 @@ export class VisibilitySystem {
     this.subdiv2RadiiDirty = true;
   }
 
-  /** Run-bound sight multiplies the chaos-clamped radius, including its safety floor. */
+  /** Gear can shorten sight even with no sight tool. Apply its factor to
+   * the same clamped range as the passive and preserve the foot radius. */
   setAbilityRadiusMultiplier(multiplier: number): void {
-    if (!Number.isFinite(multiplier) || multiplier < 1) throw new Error('Invalid ability vision multiplier');
+    if (!Number.isFinite(multiplier) || multiplier <= 0) throw new Error('Invalid ability vision multiplier');
     if (this.abilityRadiusMultiplier === multiplier) return;
     this.abilityRadiusMultiplier = multiplier;
     this.lightEaterState.rangeScale = this.radiusScale * multiplier;
@@ -659,7 +660,10 @@ export class VisibilitySystem {
       }
     }
 
-    return Math.max(radius * this.radiusScale, config.minSolidRadius) * this.abilityRadiusMultiplier;
+    return Math.max(
+      config.minSolidRadius,
+      Math.max(radius * this.radiusScale, config.minSolidRadius) * this.abilityRadiusMultiplier,
+    );
   }
 
   getStats(): VisibilityStats {
@@ -1150,8 +1154,8 @@ export class VisibilitySystem {
     const config = this.config;
     const omni = config.mode === 'omni';
     computeFieldBandRadii(SUBDIV2_LEVELS, this.rayOffsets, this.rayRange, {
-      radiusForward: Math.max(config.radiusForward * this.radiusScale, config.minSolidRadius) * this.abilityRadiusMultiplier,
-      radiusAmbient: Math.max(config.radiusAmbient * this.radiusScale, config.minSolidRadius) * this.abilityRadiusMultiplier,
+      radiusForward: Math.max(config.minSolidRadius, Math.max(config.radiusForward * this.radiusScale, config.minSolidRadius) * this.abilityRadiusMultiplier),
+      radiusAmbient: Math.max(config.minSolidRadius, Math.max(config.radiusAmbient * this.radiusScale, config.minSolidRadius) * this.abilityRadiusMultiplier),
       coneHalfAngleDeg: omni ? 180 : config.coneHalfAngleDeg,
       coneFalloffAngleDeg: omni ? 0 : config.coneFalloffAngleDeg,
     }, SUBDIV2_BAND_FLOOR_PX, this.subdiv2Radii);

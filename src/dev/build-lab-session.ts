@@ -5,6 +5,7 @@ import { CONTAMINANT_DATA } from '@/generated/contaminant-data';
 import { gameState } from '@/managers/game-state';
 import { saveManager, type SaveStorage } from '@/managers/save-manager';
 import { contaminantSystem } from '@/systems/contaminant-system';
+import { createWeaponInstance } from '@/systems/equipment-lifecycle';
 import { getContaminantMaxUses } from '@/systems/contaminant-quality';
 import { resetDefenseEngine } from '@/systems/defense-engine';
 import { growthSystem } from '@/systems/growth-system';
@@ -38,9 +39,15 @@ export function prepareBuildLabRun(
   saveManager.deleteSave();
   gameState.reset(); growthSystem.reset(); tideSystem.reset(); stabilityTracker.reset(); resetDefenseEngine();
   impactSystem.resetForecastState(); contaminantSystem.reset();
-  const weaponId = inventoryStore.getEquipment().weaponId;
-  const weapon = weaponId ? inventoryStore.getItem(weaponId) : undefined;
-  if (weapon?.kind !== 'weapon' || weapon.weapon.definitionId !== definition.weapon) throw new Error('Build-lab requires the production starter weapon');
+  // Keep historical lab loadouts on the authored profile. A new expedition uses
+  // the arsenal starter and has a different combat clock and recovery contract.
+  if (!versions?.arsenalVersion) {
+    const grant = inventoryStore.getState();
+    const weapon = grant.items.find((item) => item.id === grant.equipment.weaponId);
+    if (weapon?.kind !== 'weapon') throw new Error('Build-lab starter is missing');
+    weapon.weapon = createWeaponInstance(definition.weapon, true, weapon.id);
+    if (!inventoryStore.loadState(grant)) throw new Error('Invalid build-lab loadout');
+  }
   for (const [slot, type] of [definition.activeA, definition.activeB, definition.passive].entries()) {
     if (!type) continue;
     const family = type as LegacyContaminantType;

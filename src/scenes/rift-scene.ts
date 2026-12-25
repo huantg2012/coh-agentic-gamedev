@@ -1,6 +1,8 @@
+import { toolDebt } from '@/systems/arsenal/tools';
+import { weaponSpec, garmentSpec, debts, type Cost } from '@/systems/arsenal/catalog';
+import { publicItemName } from '@/systems/arsenal/manifest';
 import { outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
 import { CONTAMINANT_QUALITY_ORDER } from '@/generated/contaminant-quality-data';
-import { APPAREL_DATA } from '@/generated/outfit-data';
 import { killDrop, killKey, type SalvageTier } from '@/systems/outfit-loot';
 import { LastLightPlayerPresentation, getPreparedLastLightPlayerAssets, type LastLightPlayerAssets } from '@/entities/player-last-light-presentation';
 import { AssimilationPresentation } from '@/art/assimilation-presentation';
@@ -34,13 +36,14 @@ import { afterStateCommit, commitEffects } from '@/core/commit-effects';
 import type { RiftCheckpoint } from '@/types/rift-checkpoint';
 import { hasLineOfSight } from '@/utils/grid-raycast';
 import { collectToolRevealSnapshot, findStitchPlacement, findSingleWallLanding, findSoundLureLanding } from '@/systems/tool-targeting';
+import { instruments } from '@/systems/arsenal/reading';
+import { FieldArsenal } from '@/systems/arsenal/field';
 import { getSurvivalAttributes, sumPollutionResistance } from '@/systems/survival-attributes';
 import { readAttackSpeedModifiers } from '@/systems/motion/attack-speed';
 import { inventoryStore } from '@/systems/inventory-store';
 import { FieldLootInventory, notifyFieldAcquisition } from '@/systems/field-loot-inventory';
 import { openInventory, projectInventoryItem } from '@/ui/inventory-presenter';
 import { inventoryPanel } from '@/ui/dom/inventory-panel';
-import { WEAPON_DATA } from '@/generated/weapon-data';
 import { getContaminantQuality } from '@/systems/contaminant-quality';
 import { GroundDepthSorter, GROUND_LIGHT_DEPTH, WORLD_READOUT_DEPTH, type GroundDepthTarget } from '@/systems/ground-depth';
 import { productionModelFor } from '@/entities/form-renderers/d/production-models';
@@ -275,6 +278,9 @@ export class RiftScene extends Phaser.Scene {
   private readonly trail = new TrailSystem();
   private readonly ai = new AISystem();
   private readonly combat = new CombatSystem();
+  private arsenal?: FieldArsenal;
+  private floorScale = 1;
+  private slowed = new Set<string>();
   private readonly hosts = new ContaminationHostSystem();
   private readonly search = new LootSearchSystem();
   private readonly toolSystem = new ToolSystem();
@@ -610,10 +616,42 @@ export class RiftScene extends Phaser.Scene {
     // Combat gets a read-only view of the AI (`getEnemies` / `getEnemyById`) plus one
     // callback. Noise is the only cross-system output that does not go through the bus: a
     // whiffed swing is audible yet emits nothing, so there is no event to carry it.
+    this.floorScale=1;this.slowed.clear();
+    this.arsenal =
+      inventoryStore.getRun()?.arsenalVersion === 8
+        ? new FieldArsenal(inventoryStore, {
+            p: () => this.chaos?.getValue() ?? 0,
+            hp: () => this.combat.getHealth(),
+            maxHealth: () => this.combat.getMaxHealth(),
+            heal: (n) => this.combat.heal(n),
+            change: (source, n) => this.chaos.addChaos(source, n),
+            wardBonus: () => this.toolSystem.getPollutionResistanceBonus(),
+            chasing: () => this.chaos?.isChased() ?? false,
+            silenced: () => this.toolSystem.isActionSilenced(),
+            position: () => this.player.getPosition(),
+            noise: (pos, radius, level) => {
+              this.ai.reportNoise(pos, radius, level);
+              this.hosts.reportNoise(pos, radius);
+            },
+            shotBlocked: (a, b) => {
+              const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2);
+              for (let i = 1; i < steps; i++)
+                if (!grid.isWalkableAt(a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps)) return true;
+              return false;
+            },
+            grounded: () => this.floorScale < 1,
+            rushTarget: () => this.search.rushTarget(this.player.getPosition()),
+            rush: (node) => this.search.rush(node, this.player.getPosition()),
+            growth: () => readAttackSpeedModifiers('', growthSystem.getLevel).growthMultiplier ?? 1,
+            message: (msg) => afterStateCommit(() => showToastInline(msg, { channel: 'field-loot' })),
+            changed: () => this.frameCommit?.markChanged(),
+          })
+        : undefined;
     this.combat.create(this, combatGrid, this.player, this.ai, {
+      arsenal:this.arsenal,
       onNoise: this.reportNoise,
       onCue: this.onCombatCue, externalHitEffects: !!this.crystal, firstPersonStrokes: !!this.crystal,
-      getGuardPercent: () => getSurvivalAttributes().guardPercent,
+      getGuardPercent: () => getSurvivalAttributes(this.arsenal?.total()).guardPercent,
       getAttackSpeedModifiers: this.crystal
         ? weaponDefinitionId => readAttackSpeedModifiers(weaponDefinitionId, growthSystem.getLevel)
         : undefined,
@@ -671,6 +709,7 @@ export class RiftScene extends Phaser.Scene {
     const openingChaos = clamp(startingChaos + residueChaos, 0, GAME_CONSTANTS.CHAOS.HARD_CAP);
 
     this.chaos = new ChaosSystem({
+      arsenal:this.arsenal,
       assimilationMode,
       getAssimilation: () => gameState.getAssimilation(),
       setAssimilation: value => gameState.setAssimilation(value, nativeRecipe?.appearance?.worldId),
@@ -681,12 +720,17 @@ export class RiftScene extends Phaser.Scene {
       startingValue: openingChaos,
       pollutionGrade: nativePresentation?.world.definition.grade ?? this.devFixture?.pollutionGrade,
       pollutionDefinition: nativeRecipe?.gradeDefinition,
-      getPollutionResistance: () => sumPollutionResistance([getSurvivalAttributes().resistancePercent, this.toolSystem.getPollutionResistanceBonus()]),
+      getPollutionResistance: () => sumPollutionResistance([getSurvivalAttributes(this.arsenal?.total()).resistancePercent, this.toolSystem.getPollutionResistanceBonus()]),
     });
     const hostLayout = hostTileMap ? { ...layout, tileMap: hostTileMap } : layout;
     const population = nativePresentation?.world.crystalPopulation;
     this.hosts.create(this, hostLayout, this.combat, this.chaos, this.visibilityAt, { liveMotion: true, occluders: this.hostFloorGrid, sightGrid,
       crystalExposure: population ? new CrystalExposure(population, scale => {
+        this.floorScale = scale;
+        if (this.arsenal) {
+              this.applyGroundSpeed();
+              return;
+            }
         if (scale === 1) this.player.clearSpeedModifier('crystal_contact');
         else this.player.setSpeedModifier('crystal_contact', scale);
       }) : undefined,
@@ -715,7 +759,8 @@ export class RiftScene extends Phaser.Scene {
     const grade = nativePresentation?.world.definition.grade ?? this.devFixture?.pollutionGrade;
     this.salvageTier = grade === 'severe' ? 'deep' : grade === 'medium' ? 'contested' : 'safe';
     this.search.create(this, layout.kindlingNodes, layout.contaminantNodes, {
-      apparelEnabled: !!this.crystal && newCatalogRun,
+      arsenal:this.arsenal,
+      apparelEnabled: !!this.arsenal || !!this.crystal && newCatalogRun,
       dropPlan: inventoryStore.getRun()?.dropPlan, sourceRegions,
       inventoryEnabled: true,
       runSeed: seed,
@@ -759,7 +804,7 @@ export class RiftScene extends Phaser.Scene {
       {
         runId: run?.id ?? 'legacy-practice', combatRulesVersion: run?.combatRulesVersion ?? 1,
         getFacingAngle: () => this.player.getFacingAngle(),
-        getBasePollutionResistance: () => getSurvivalAttributes().resistancePercent,
+        getBasePollutionResistance: () => getSurvivalAttributes(this.arsenal?.total()).resistancePercent,
         setPlayerActionSilenced: enabled => this.ai.setPlayerActionSilenced(enabled),
         canApplyHardControl: id => this.ai.canApplyHardControl(id),
         getDashDestination: distance => {
@@ -872,6 +917,7 @@ export class RiftScene extends Phaser.Scene {
     this.runController.create(this, {
       pauseChaos: (paused) => this.chaos.setPaused(paused),
       setPlayerInput: () => this.syncPlayerInput(),
+      getGearReport:()=>this.arsenal?.settlement(),
       getCarriedKindling: () => this.search.getCarriedKindling(),
       onSettlementFailure: (message, retry) => this.showSettlementRetry(message, retry),
       onReturn: this.devFixture?.onReturn,
@@ -977,14 +1023,35 @@ export class RiftScene extends Phaser.Scene {
       const id = inventoryStore.getEquipment().weaponId;
       const equipped = id ? inventoryStore.getItem(id) : undefined;
       this.combat.configureWeapon(equipped?.kind === 'weapon' ? equipped.weapon.definitionId : null);
-      const attributes = getSurvivalAttributes();
+      const attributes = getSurvivalAttributes(this.arsenal?.total());
       this.player.setBurdenSpeedFactor(attributes.burdenSpeedFactor);
       this.hud.setBurden(attributes.weight, attributes.capacity);
       const equipment = inventoryStore.getEquipment();
       const makeSlot = (slotId: string, itemId: string | null | undefined, label: string, isPassive = false): RiftEquipmentSlot => {
         const item = itemId ? inventoryStore.getItem(itemId) : undefined;
         const view = item ? projectInventoryItem(item, 'prepare') : undefined;
-        return { slotId, itemId: view?.id, label, name: view?.name ?? '未装配', icon: view?.icon, usesRemaining: view?.usesRemaining, maxDurability: view?.maxDurability, isPassive, perTrip: isPassive && view?.useUnit === '趟' };
+        const mode = slotId === 'weapon' ? undefined : this.arsenal?.mode(Number(slotId));
+        const debt = this.arsenal && item?.kind === 'contaminant' ? toolDebt(item.contaminant) : undefined;
+        const fee = (id: Cost) => {
+          const d = debts[id]!;
+          if (id === 'pulse' || id === 'burst') return '声' + d.value;
+          if (id === 'sting' || id === 'blood') return '污+' + d.value;
+          return d.name;
+        };
+        const cost = mode ? mode.charges.map(fee).join(' ') : debt ? fee(debt) : undefined;
+        return {
+          slotId,
+          itemId: view?.id,
+          label,
+          mode: mode?.short,
+          cost,
+          name: view?.name ?? '未装配',
+          icon: view?.icon,
+          usesRemaining: view?.usesRemaining,
+          maxDurability: view?.maxDurability,
+          isPassive,
+          perTrip: isPassive && view?.useUnit === '趟',
+        };
       };
       const passive = contaminantSystem.getSortiePassiveSlotIndex();
       this.hud.setEquipment([makeSlot('weapon', equipment.weaponId, '武器'), ...Array.from({ length: contaminantSystem.getSortieSlotCount() }, (_, index) => makeSlot(String(index), equipment.toolIds[index], index === passive ? '被动' : GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS[index] ?? '?', index === passive))]);
@@ -1033,6 +1100,12 @@ export class RiftScene extends Phaser.Scene {
     if ((this.devFixture || this.recovery) && !this.runController.isRunEnded()) this.devElapsedMs += this.nativeWorldPresentation
       ? Math.max(0, Math.min(delta, GAME_CONSTANTS.AI.DT_CLAMP_MS)) : delta;
     this.devRuntime?.beforeCombat?.(this.devElapsedMs, this.runController.isRunEnded());
+    if (this.arsenal && !this.runController.isRunEnded()) {
+      const ms = Math.max(0, Math.min(delta, GAME_CONSTANTS.AI.DT_CLAMP_MS));
+      this.arsenal.tick(ms, this.player.getPosition());
+      this.updateGearMotion();
+      this.chaos.update(ms);
+    }
     this.player.update(delta);
     const dashing = this.toolSystem.isGroundDashing();
     this.dashHazardElapsedMs = 0;
@@ -1041,7 +1114,9 @@ export class RiftScene extends Phaser.Scene {
 
     // Edge-triggered: holding the key does not chain swings.
     const click = !!this.crystal?.takeAttack();
-    if (((this.attackKey && Phaser.Input.Keyboard.JustDown(this.attackKey)) || click) && !inventoryPanel.isOpen() && !this.runController.isRunEnded()) {
+    const attackPressed = (this.attackKey && Phaser.Input.Keyboard.JustDown(this.attackKey)) || click;
+    if (attackPressed) this.arsenal?.cancel();
+    if (attackPressed && !inventoryPanel.isOpen() && !this.runController.isRunEnded()) {
       this.combat.requestPlayerAttack();
     }
     // After the AI, always. Whether an enemy may swing is read from this frame's engaged
@@ -1060,16 +1135,35 @@ export class RiftScene extends Phaser.Scene {
 
 
     // T9 systems
-    this.chaos.update(delta);
+    if (!this.arsenal) this.chaos.update(delta);
     this.assimilationPresentation?.update(delta);
     const toolJustDown: boolean[] = [];
     for (let i = 0; i < this.toolKeys.length; i++) {
       toolJustDown[i] = Phaser.Input.Keyboard.JustDown(this.toolKeys[i]!);
     }
+    const hadCast = this.arsenal?.busy;
+    if (
+      hadCast &&
+      (inventoryPanel.isOpen() ||
+        this.extractKey?.isDown ||
+        toolJustDown.some(Boolean) ||
+        this.hitThisFrame ||
+        this.runController.isRunEnded())
+    )
+      this.arsenal?.cancel();
     const nearbyItem = this.fieldInventory.getNearby()[0];
     const nearbyItemDistance = nearbyItem?.location.kind === 'ground'
       ? Math.hypot(nearbyItem.location.position.x - this.player.getPosition().x,
         nearbyItem.location.position.y - this.player.getPosition().y) : Infinity;
+    const pickup =
+      this.arsenal && nearbyItem
+        ? {
+            name: publicItemName(nearbyItem),
+            icon: outfitIcon(outfitModelId(nearbyItem)),
+            weight: inventoryStore.getWeight(nearbyItem),
+            space: inventoryStore.getCapacity() - inventoryStore.getCarryWeight(),
+          }
+        : undefined;
     this.search.update(delta, {
       playerPos: this.player.getPosition(),
       searchHeld: this.probeSearchHeld || Boolean(this.extractKey?.isDown),
@@ -1078,8 +1172,9 @@ export class RiftScene extends Phaser.Scene {
       toolPressed: toolJustDown.some(Boolean),
       hitThisFrame: this.hitThisFrame,
       paused: false,
-      interactionBlocked: inventoryPanel.isOpen(),
+      interactionBlocked: inventoryPanel.isOpen()||!!this.arsenal?.busy,
       nearbyItemDistance,
+      pickup,
       runEnded: this.runController.isRunEnded(),
     });
     this.fieldInventory.update(delta, {
@@ -1094,6 +1189,13 @@ export class RiftScene extends Phaser.Scene {
       this.combat.update(remainder);
       this.hosts.update(remainder, this.player.getPosition(), false, this.player.getFacingAngle());
     }
+    if (this.arsenal && !this.runController.isRunEnded()) {
+      if (!this.toolSystem.isGroundDashing()) this.arsenal.land();
+      this.arsenal.channel(
+        Math.max(0, Math.min(delta, GAME_CONSTANTS.AI.DT_CLAMP_MS)),
+        this.player.isMoving() || dashing,
+      );
+    }
     this.tickDefenseHudEffects(delta);
     this.syncHudActiveEffects();
     this.extraction.update(delta);
@@ -1103,10 +1205,30 @@ export class RiftScene extends Phaser.Scene {
     // Tool key input (edge-triggered), one entry per active sortie slot.
     for (let i = 0; i < this.toolKeys.length; i++) {
       if (toolJustDown[i] && !inventoryPanel.isOpen() && !this.runController.isRunEnded()) {
+        const field = this.arsenal;
+        if (field) {
+          if (
+            hadCast ||
+            field.busy ||
+            field.state.search ||
+            this.combat.getAttackState().phase !== 'idle' ||
+            dashing ||
+            this.extractKey?.isDown
+          )
+            break;
+          if (field.mode(i)) {
+            field.start(i);
+            break;
+          }
+        }
+        const id = inventoryStore.getEquipment().toolIds[i],
+          item = id && inventoryStore.getItem(id);
+        const original = field && item && item.kind === 'contaminant' ? { ...item.contaminant } : undefined;
         if (!this.toolSystem.useSlot(i)) {
           const reason = this.toolSystem.getLastUseFailure();
           if (reason) showToastInline(reason, {});
-        }
+        }else if(field&&original)field.afterOriginal(original,this.toolSystem.isGroundDashing());
+        if (field) break;
       }
     }
 
@@ -1238,7 +1360,10 @@ export class RiftScene extends Phaser.Scene {
     // this multiplier; applying chaosVisionScale again would double the penalty.
     const externalScale = this.hosts.getVolumeSightMult() * (this.productionLightEater ? this.defenseVisionScale : 1);
     this.visibility.setRadiusScale((presentation === 'light-eater' ? 1 : this.chaosVisionScale) * externalScale);
-    this.visibility.setAbilityRadiusMultiplier(this.toolSystem.getVisionRadiusMultiplier() * (1 + getSurvivalAttributes().sightPercent / 100));
+    this.visibility.setAbilityRadiusMultiplier(
+      this.toolSystem.getVisionRadiusMultiplier() *
+        (1 + getSurvivalAttributes(this.arsenal?.total()).sightPercent / 100),
+    );
     if (presentation === 'light-eater') {
       const pollution = visionPreview?.pollution ?? this.chaos.getValue();
       const assimilation = visionPreview?.assimilation ?? gameState.getAssimilation();
@@ -1426,8 +1551,49 @@ export class RiftScene extends Phaser.Scene {
     }
   }
 
+  private applyGroundSpeed() {
+    const f = this.arsenal;
+    if (!f) return;
+    const ground = f.state.freeMs > 0 ? 1 : 1 - (1 - this.floorScale) * (1 - f.total().values.tread / 100);
+    if (ground === 1) this.player.clearSpeedModifier('crystal_contact');
+    else this.player.setSpeedModifier('crystal_contact', ground);
+  }
+  private updateGearMotion(restoring = false) {
+    const f = this.arsenal;
+    if (!f) return;
+    const z = f.total();
+    const { drag, veil, leak } = z.penalties;
+    if (!restoring) f.report.initialCosts ??= { drag, veil, leak };
+    f.signals.update(z, f.state.clock, restoring);
+    this.player.setSpeedModifier('equipment', (1 + z.values.move / 100) * (1 - z.penalties.drag / 100));
+    this.player.setBurdenSpeedFactor(getSurvivalAttributes(z).burdenSpeedFactor);
+    this.applyGroundSpeed();
+    for (const id of this.slowed)
+      if (!f.target(id)?.left) {
+        this.ai.clearEnemyControl(id, 'weapon:slow');
+        this.slowed.delete(id);
+      }
+    for (const row of [...f.state.enemies]) {
+      const enemy = this.ai.getEnemyById(row.id);
+      if (!enemy) {
+        f.forget(row.id);
+        continue;
+      }
+      const state = enemy.getState();
+      if (!restoring) f.patrol(row.id, state !== AIState.PATROL, state === AIState.PATROL);
+      if (row.left > 0) {
+        this.ai.setEnemyControl(row.id, 'weapon:slow', {
+          movementGroup: 'heavy-zone',
+          movementMultiplier: 1 - row.slow / 100,
+        });
+        this.slowed.add(row.id);
+      }
+    }
+  }
   private readonly onPlayerDamaged = ({ amount, source }: { amount: number; source: string }): void => {
     this.frameCommit?.markChanged();
+    if (this.arsenal && amount <= 0) return;
+    this.arsenal?.cancel();
     this.hitThisFrame = true;
     this.lastNarrationHitMs = this.narrationMs;
     this.atmosphereSchedule.interrupt();
@@ -1465,8 +1631,7 @@ export class RiftScene extends Phaser.Scene {
     const item = killDrop(run, key);
     if (!item) return;
     const result = inventoryStore.revealBatch(key, [item], position);
-    const name = item.kind === 'apparel' ? APPAREL_DATA[item.apparel.definitionId]!.name :
-      item.kind === 'weapon' ? WEAPON_DATA[item.weapon.definitionId]!.name : projectItemForPlayer(item.contaminant).name;
+    const name = publicItemName(item);
     afterStateCommit(() => showToastInline(result.ok ? `落下了${name} · 靠近后按 E 拾取` : '未能记下掉落。', { channel: 'field-loot' }));
   };
 
@@ -1485,6 +1650,8 @@ export class RiftScene extends Phaser.Scene {
     riftResultPanel.show({
       survived: payload.survived,
       returnLabel: this.devFixture?.returnLabel,
+      gearReport:inventoryStore.getRun()?.gearReport,
+      belongings:inventoryStore.getRun()?.belongings,
       abandoned: inventoryStore.getRun()?.outcome === 'abandon',
       kindlingGained: payload.kindlingGained,
       killCount: this.sortieKillCount,
@@ -1838,7 +2005,10 @@ export class RiftScene extends Phaser.Scene {
       ? assimilationHostilityMultiplier(gameState.getAssimilation()) : 1);
     this.chaosVisionScale = mods.radiusScale;
     this.visibility.setRadiusScale((this.productionLightEater ? this.defenseVisionScale : mods.radiusScale) * this.hosts.getVolumeSightMult());
-    this.visibility.setAbilityRadiusMultiplier(this.toolSystem.getVisionRadiusMultiplier() * (1 + getSurvivalAttributes().sightPercent / 100));
+    this.visibility.setAbilityRadiusMultiplier(
+      this.toolSystem.getVisionRadiusMultiplier() *
+        (1 + getSurvivalAttributes(this.arsenal?.total()).sightPercent / 100),
+    );
     this.visibility.setEdgeCorruption(mods.edgeCorruption);
     this.visibility.setScreenFlicker(mods.screenFlicker);
     this.player.setSpeedModifier('chaos', mods.speedMult);
@@ -1918,13 +2088,17 @@ export class RiftScene extends Phaser.Scene {
       label: e.type === 'siphon' ? `抗污 +${resistanceBonus}` : e.type === 'expand' ? '身体归位' : e.type === 'abyss' ? '附近旧影 · 非实时' : getToolName(e.type),
       remainingMs: e.remainingMs,
     }));
-    const baseResistance = getSurvivalAttributes().resistancePercent;
+    const baseResistance = getSurvivalAttributes(this.arsenal?.total()).resistancePercent;
     const catalogLines = this.toolSystem.getActiveCatalogEffects().map(effect => {
       const otherSources = baseResistance + resistanceBonus - (effect.resistanceBonus ?? 0);
       const effectiveGain = sumPollutionResistance([baseResistance, resistanceBonus]) - sumPollutionResistance([otherSources]);
       return { label: CATALOG_ITEMS[effect.definitionId]!.name, remainingMs: effect.remainingMs,
         ...(effect.resistanceBonus !== undefined ? { value: `抗污 +${effectiveGain}` } : {}) };
     });
+    const state = this.arsenal?.state;
+    if (state?.shield)
+      catalogLines.push({ label: '代伤', value: state.shield + ' 点', remainingMs: state.protectionMs });
+    if (state?.freeMs) catalogLines.push({ label: '脱缚', value: '地面减速无效', remainingMs: state.freeMs });
     this.hud.setActiveEffects([...this.defenseHudEffects, ...toolLines, ...catalogLines]);
   }
 
@@ -2539,6 +2713,12 @@ export class RiftScene extends Phaser.Scene {
       this.ai.finishRuntimeRestore();
       this.combat.restoreRuntimeState(state.combat);
       this.chaos.restoreRuntimeState(state.chaos);
+      // Exposure only announces a speed change on entry/exit. On resume we can
+      // stay inside the same patch until after the current channel completes.
+      if (this.arsenal) {
+        this.floorScale = 1 - (this.hosts.getCrystalExposure()?.active?.slow ?? 0) / 100;
+        this.updateGearMotion(true);
+      }
       this.search.restoreRuntimeState(state.search);
       this.fieldInventory.restoreRuntimeState(state.field);
       this.trail.restoreRuntimeState(state.trail);
@@ -2646,7 +2826,7 @@ export class RiftScene extends Phaser.Scene {
     const weaponId = inventoryStore.getEquipment().weaponId;
     const item = weaponId ? inventoryStore.getItem(weaponId) : undefined;
     this.combat.configureWeapon(item?.kind === 'weapon' ? item.weapon.definitionId : null);
-    this.player.setBurdenSpeedFactor(getSurvivalAttributes().burdenSpeedFactor);
+    this.player.setBurdenSpeedFactor(getSurvivalAttributes(this.arsenal?.total()).burdenSpeedFactor);
     this.devRuntime?.prepareCheckpoint?.(this.devElapsedMs);
     try { return this.frameCommit.finish(this.devElapsedMs, force); }
     catch (reason) {
@@ -2772,6 +2952,7 @@ export class RiftScene extends Phaser.Scene {
     this.hosts.destroy();
     this.formFloorGrid = null;
     this.hostFloorGrid = null;
+    this.arsenal=undefined;this.slowed.clear();
     this.detectionPulse.destroy();
     this.encounter.destroy();
     this.hud.destroy();
@@ -2946,6 +3127,8 @@ export class RiftScene extends Phaser.Scene {
       }
       target.facing = enemy.getFacingAngle(); target.hp = this.combat.getEnemyHealth(target.id) ?? 0;
       target.visibility = this.visibilityAt(target.position); target.state = enemy.getState();
+      const status = this.arsenal?.target(target.id);
+      target.wound=!!status?.wound;target.gearSlow=status?.left?status.slow:0;
       target.restraint ??= { pressure: false, snared: false };
       Object.assign(target.restraint, this.toolSystem.getEnemyRestraintPose(target.id));
       const control = this.ai.getEnemyControlState(target.id);
@@ -2954,6 +3137,18 @@ export class RiftScene extends Phaser.Scene {
       target.attack = this.combat.getEnemyAttackVisualState(target.id); index++;
     }
     frame.enemies.length = index;
+    const field = this.arsenal;
+    if (field && !frame.ended) {
+      const eye = player.position,
+        cos = Math.cos(player.facing),
+        sin = Math.sin(player.facing);
+      const ready = this.combat.visibleStrike((pos) => {
+        const dx = pos.x - eye.x,
+          dy = pos.y - eye.y;
+        return dx * cos + dy * sin >= Math.abs(dy * cos - dx * sin) * 0.98 && this.visibilityAt(pos) > 0;
+      });
+      frame.equipment = instruments(field, this.search.getPrompt() === 'search', ready);
+    } else frame.equipment = undefined;
     frame.tools = this.toolSystem.getPresentationState();
     const search = this.search.getPresentationTarget();
     frame.search.targetId = search.targetId; frame.search.channelId = search.channelId;
@@ -2977,8 +3172,12 @@ export class RiftScene extends Phaser.Scene {
       target.definitionId = item.kind === 'weapon' ? item.weapon.definitionId :
         item.kind === 'apparel' ? item.apparel.definitionId : item.contaminant.type;
       target.modelId = outfitModelId(item);
-      target.quality = item.kind === 'apparel' ? CONTAMINANT_QUALITY_ORDER[APPAREL_DATA[item.apparel.definitionId]!.rank - 1] :
-        item.kind === 'weapon' ? WEAPON_DATA[item.weapon.definitionId]!.quality : getContaminantQuality(item.contaminant);
+      target.quality =
+        item.kind === 'apparel'
+          ? CONTAMINANT_QUALITY_ORDER[garmentSpec(item.apparel)!.rank - 1]
+          : item.kind === 'weapon'
+            ? weaponSpec(item.weapon)!.quality
+            : getContaminantQuality(item.contaminant);
       Object.assign(target.position, item.location.position); target.visibility = this.visibilityAt(target.position); index++;
     }
     frame.groundItems.length = index;

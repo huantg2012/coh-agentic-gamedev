@@ -1,0 +1,14 @@
+{
+  "model": "outfit/mask_filter",
+  "stage": "rig",
+  "title": "滤毒面罩 · 关节与约束",
+  "note": "头部单骨跟随，边带沿兜帽绕行，目镜对准原护目镜中心。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "滤毒面罩 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T10:53:06.212Z"
+}

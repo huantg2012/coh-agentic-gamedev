@@ -99,7 +99,7 @@ export function landmarks(scene: T.Scene, initial: RiftPresentationView, texture
   });
   const exit = exitBeacon(initial, texture, skin, mineral);
   scene.add(exit.root);
-  return watchLandmarks(scene, piles, exit, () => strandedItem(fibre, mineral));
+  return watchLandmarks(scene, piles, exit, () => strandedItem(fibre));
 }
 
 export function watchLandmarks(

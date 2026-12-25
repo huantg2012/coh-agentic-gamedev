@@ -1,0 +1,14 @@
+{
+  "model": "outfit/telescopic_baton",
+  "stage": "surface",
+  "title": "伸缩棍 · 材质与纹理",
+  "note": "逐节收细的亮钢套管由金箍过渡。蓝皮柄压菱网，柄底嵌深蓝星石。 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "伸缩棍 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:28:43.362Z"
+}

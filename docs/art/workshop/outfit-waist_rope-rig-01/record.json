@@ -1,0 +1,14 @@
+{
+  "model": "outfit/waist_rope",
+  "stage": "rig",
+  "title": "绳带 · 关节与约束",
+  "note": "扣件跟随骨盆，柔性下缘随身躯和跨步运动。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "绳带 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:58:14.578Z"
+}

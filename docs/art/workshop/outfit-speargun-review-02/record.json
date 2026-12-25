@@ -1,0 +1,33 @@
+{
+  "model": "outfit/speargun",
+  "stage": "review",
+  "title": "鱼枪 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "鱼枪 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "鱼枪 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "719e1df9362ba93c2ebe2daaeeaa0cd926c5dc90f46391f627db4ecd02ded973",
+    "rig": "2006a8454e62695238e9858bc11f989d6060450109de31ad2a4657ed3dcf6f2a",
+    "animation": "189f7a814160293d1e1dd622299bb2c7d2186ca69702a4914b79c34279b359f2",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.119Z"
+}

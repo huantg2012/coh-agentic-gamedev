@@ -18,22 +18,33 @@ export default function outfits({ add, warn, assets, outfitAssets }: Registry) {
       name: model.name,
       group: '装备',
       source: 'public/outfit/' + id + '.glb',
-      context: '晶化林床 · 守灯人行装 · ' + model.section + (family ? ' · ' + CATALOG_ABILITIES[family].name : ''),
+      context: [
+        '晶化林床 · 守灯人行装',
+        model.section,
+        family && CATALOG_ABILITIES[family].name,
+        model.archiveName && '原档名 ' + model.archiveName,
+      ].filter(Boolean).join(' · '),
       roots: [],
       thumbnail: outfitIcon(id),
-      wearable: model.wearable,
+      workshopKind: model.workshopKind,
       load() {
-        return pending ??= load().then(({root}) => {
-          entry.roots = [root];
-          entry.load = undefined;
-        }).catch(error => { pending = undefined; throw error; });
+        return (pending ??= load()
+          .then(({ root }) => {
+            entry.roots = [root];
+            entry.load = undefined;
+          })
+          .catch((error) => {
+            pending = undefined;
+            throw error;
+          }));
       },
     };
     // Unidentified shells are never wearable and must not reveal a possible occupant.
-    if (!CATALOG_APPEARANCES[id]) entry.tryOn = async () => {
-      const { showOutfit } = await import('./outfit-view');
-      showOutfit(assets, model);
-    };
+    if (!CATALOG_APPEARANCES[id])
+      entry.tryOn = async () => {
+        const { showOutfit } = await import('./outfit-view');
+        showOutfit(assets, model);
+      };
     add(entry);
   }
 }

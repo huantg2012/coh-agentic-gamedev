@@ -4,6 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "generate:arsenal": "node tools/csv-codegen/arsenal.mjs",
+    "check:arsenal:browser": "node tools/arsenal/browser.mjs",
+    "check:arsenal": "node tools/csv-codegen/arsenal.mjs --check && node --import tsx tools/arsenal/check.ts && node tools/outfit/folio.mjs --check && node --import tsx tools/arsenal/workshop.mjs",
+    "check:arsenal:dist": "node --import tsx tools/arsenal/workshop.mjs --dist",
+    "check:arsenal:release": "node tools/arsenal/browser.mjs cold study release evidence",
+    "check:arsenal:near": "node tools/outfit/render.mjs near check-near 02",
     "worlds:codegen": "node tools/map-preview/codegen-world-profiles.mjs && node tools/map-preview/codegen-world-spaces.mjs && node tools/map-preview/codegen-world-pool.mjs && node tools/world-study/codegen-world-conditions.mjs && npm run generate:search-remains",
     "check:worlds": "node tools/map-preview/codegen-world-pool.mjs --check && node tools/map-preview/codegen-world-profiles.mjs --check && node --import tsx tools/map-preview/check-world-study.ts && node --import tsx tools/world-study/check-runtime.ts && TSX_TSCONFIG_PATH=tools/contam-preview/tsconfig.json node --import tsx tools/world-study/check-movement.ts && node tools/map-preview/codegen-world-spaces.mjs --check && node --import tsx tools/world-study/check-open-space.ts docs/qa/artifacts/rift-world-study/space-check.json && node --import tsx tools/world-study/check-surface-system.ts docs/qa/artifacts/rift-world-study/surface-system-check.json && node --import tsx tools/world-study/check-material-response.ts && node --import tsx tools/world-study/check-composition.ts",
     "capture:worlds": "node tools/world-study/capture.mjs",
@@ -158,6 +164,7 @@
   "devDependencies": {
     "@types/three": "0.185.4",
     "meshoptimizer": "1.1.1",
+    "playwright-core": "1.62.1",
     "sharp": "^0.33.0",
     "tsx": "^4.0.0",
     "typescript": "^5.4.5",

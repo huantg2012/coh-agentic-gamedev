@@ -1,0 +1,14 @@
+{
+  "model": "outfit/leg_hide",
+  "stage": "rig",
+  "title": "皮裤 · 关节与约束",
+  "note": "按骨盆、大腿与胫骨区分绑定，检查屈膝与跨步。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "皮裤 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T12:03:12.234Z"
+}

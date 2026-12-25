@@ -1,5 +1,5 @@
 // Generated from apparel.csv and outfit-loot.csv. Do not edit.
-export type ApparelSlot = 'mask' | 'coat';
+export type ApparelSlot = 'mask' | 'coat' | 'head' | 'wrist' | 'hand' | 'waist' | 'leg' | 'foot';
 export interface ApparelDefinition { readonly id: string; readonly name: string; readonly slot: ApparelSlot; readonly rank: number; readonly weight: number; readonly offeringCharges: number; readonly effect: string; readonly detail: string; readonly resistance: number; readonly sight: number; readonly guard: number; readonly capacity: number }
 export const APPAREL_DATA: Readonly<Record<string, ApparelDefinition>> = {
   "mask_bilge": {

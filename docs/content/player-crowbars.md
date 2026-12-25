@@ -3,7 +3,7 @@ status: APPROVED-FOR-IMPLEMENTATION
 created-by: design agent
 created-date: 2026-09-08
 last-modified-by: design agent
-last-modified-date: 2026-09-09
+last-modified-date: 2026-12-24
 iteration: 19
 revision: R4-damage-range-and-pollution-form
 interfaces-with: [system-player-weapons, system-field-inventory, system-combat, system-chaos-scavenge-extract, system-contamination-lexicon]
@@ -15,7 +15,9 @@ data-sources:
 
 # 撬棍内容：品质递进与统一攻击
 
-2026-12-15 晶化林床的十款成品见[行装图录](../art/outfit/index.html#crowbar_plain)。当前第一人称出手间隔和轻型倍率见[战斗规格](../specs/system-combat.md#攻速倍率)，原版 500ms 参数和像素稿仅供旧路线对照。
+本页只记录旧撬棍和兼容行为。正式新行程的撬棍归入棍类，另有警棍、棒球棍、拐杖和伸缩棍。生成、攻击和异化统一见[装备规格](../specs/system-player-weapons.md)。
+
+2026-12-15 晶化林床的十款成品见[工坊档案](../art/outfit/index.html#crowbar_plain)。当前第一人称出手间隔和轻型倍率见[战斗规格](../specs/system-combat.md#攻速倍率)，原版 500ms 参数和像素稿仅供旧路线对照。
 
 > **TL;DR**：撬棍是一种攻击方式。普通、优良、精良、卓越依次提高每挥伤害区间；污染抗性只用于同品质的小取舍，不随品质自动增长。开局白板、不可升级，拾取的是完整成品。R2 的八种功能分支已由用户此前方向替换，不再制作长短打法、宽扫、重击、消音、复响或减速撬棍。DEC-138已批准按本稿初值实施；战斗、库存与拾取已接生产，尚未实机终审。
 

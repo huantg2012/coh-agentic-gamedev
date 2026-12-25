@@ -7,7 +7,39 @@ export type ItemLocation =
   | { kind: 'ground'; runId: string; position: Vector2 };
 export interface ItemSource { nodeId?: string; runId?: string; fragmentId?: string }
 export interface EquipmentLifecycle { stage: 'defense' | 'tool' | 'broken' | 'inert'; impactCharges: number; usesRemaining: number }
-export interface GearInstance extends EquipmentLifecycle { id: string; definitionId: string }
+export type GearRank = 0 | 1 | 2 | 3;
+export interface RolledStat {
+  id: string;
+  tier: 1 | 2 | 3;
+  amount: number;
+}
+export interface GearRoll {
+  version: 8;
+  rank: GearRank;
+  origin: 'drop' | 'first' | 'relief';
+  prefix?: RolledStat;
+  suffix?: RolledStat;
+  mechanism?: string;
+  directed?: true;
+}
+export interface GearInstance extends EquipmentLifecycle {
+  id: string;
+  definitionId: string;
+  roll?: GearRoll;
+}
+export type BreachKind = 'heal' | 'purge' | 'shield' | 'free' | 'trace' | 'rush';
+export interface Wish {
+  group: string;
+  base?: string;
+  missed: number;
+  missedInGroup: number;
+}
+export interface GearDiscovery {
+  seen: string[];
+  weapon?: Wish;
+  apparel?: Wish;
+}
+export const apparelSlots = ['head', 'mask', 'coat', 'wrist', 'hand', 'waist', 'leg', 'foot'] as const;
 export type WeaponInstance = GearInstance;
 export type ApparelInstance = GearInstance;
 export interface OfferingTransformResult { itemId: string; kind: 'weapon' | 'apparel' | 'contaminant'; definitionId: string; slotIndex: number }
@@ -18,7 +50,11 @@ export type InventoryItem = (
 ) & { id: string; location: ItemLocation; source?: ItemSource };
 /** Missing apparel keys on pre-outfit saves mean empty sockets. */
 export interface InventoryEquipment {
-  /** Cosmetic definition unlocked by revelation. Never an item reference. */
+  headId?: string | null; wristId?: string | null; handId?: string | null;
+  waistId?: string | null; legId?: string | null; footId?: string | null;
+  disabled?: string[];
+  breach?: Record<string, BreachKind>;
+  /** A discovered definition, not an inventory item reference. */
   lanternCharm?: string | null;
   maskId?: string | null; coatId?: string | null; weaponId: string | null; toolIds: (string | null)[]; defenseIds: (string | null)[] }
 /** Durable facts paid at departure; these are not event trigger counts. */
@@ -41,6 +77,13 @@ export interface RunInventoryLedger {
   catalogVersion?: 'legacy-v1' | 'contaminant-v1';
   lootAlgorithmVersion?: 1;
   combatRulesVersion?: 1 | 2;
+  arsenalVersion?: 8;
+  /** Starting preferences and ordered first revelations allow deterministic replay of directed drops. */
+  gearStart?: GearDiscovery;
+  gearReveals?: { key: string; base: string; origin: GearRoll['origin'] }[];
+  firstAtStart?: boolean;
+  belongings?: import('@/systems/arsenal/manifest').Belonging[];
+  gearReport?: import('@/systems/arsenal/events').GearReport;
   dropPlan?: import('@/systems/contaminant-drop-plan').ContaminantDropPlan;
   actionReceipts?: Record<string,{itemId:string;broken:boolean;usesLeft:number;definitionId?:string;catalogVersion?:'contaminant-v1'}>;
   /** Missing on historical settled records means unknown, not an empty receipt. */
@@ -57,6 +100,8 @@ export interface InventoryState {
   run: RunInventoryLedger | null;
   starterGranted: boolean;
   firstWeaponDiscovered: boolean;
+  arsenal?: GearDiscovery;
+  gearHistory?: import('@/systems/arsenal/history').GearHistory;
   discoveredCatalogIds?: string[];
   catalogTutorialRevealed?: boolean;
   offeringReceipts?: Record<string,OfferingTransformResult[]>;
@@ -89,5 +134,5 @@ export function getEquipmentLifecycle(item: InventoryItem | NewInventoryItem): E
 }
 
 export function wornIds(eq: InventoryEquipment): (string | null)[] {
-  return [eq.weaponId, eq.maskId ?? null, eq.coatId ?? null, ...eq.toolIds];
+  return [eq.weaponId, ...apparelSlots.map((slot) => eq[`${slot}Id`] ?? null), ...eq.toolIds];
 }

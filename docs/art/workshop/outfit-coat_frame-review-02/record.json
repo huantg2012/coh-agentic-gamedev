@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_frame",
+  "stage": "review",
+  "title": "背架外套 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "背架外套 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "背架外套 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "b09d0f2ac16e27edfa7dbc179007b8209f4a4c4941693fd4158ea59edf404c3d",
+    "rig": "6532b11474a0c85bc44641b6364df0cae332fb93e2c8861065ab659c9f2e7e48",
+    "animation": "3b8563762cae7afd4e722152024fba2a291619482528b1913a1c70b7386c9ff1",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.224Z"
+}

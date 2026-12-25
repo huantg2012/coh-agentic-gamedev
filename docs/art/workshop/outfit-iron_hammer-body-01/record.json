@@ -1,0 +1,34 @@
+{
+  "model": "outfit/iron_hammer",
+  "stage": "body",
+  "title": "铁锤 · 形体素模",
+  "note": "方铁锤边角露白，正面镶放射线船锚。桦木颈以铜夹加固，红皮交叉缝线连着黑绳套。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "铁锤 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-iron_hammer-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "8878fb907e082fee63a31dce63e9037258fe4a61ae31a84c87a330af26b3b864"
+      ]
+    },
+    "views": {
+      "dir": "outfit-iron_hammer-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "fec02cab815ef3177284377c8d98b6591242c4798a90f88f122da3f5bd361526"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:33:40.249Z"
+}

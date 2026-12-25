@@ -1,0 +1,1901 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>武器与防具实机检查 · 守灯人</title>
+  <link rel="icon" href="../../../art/workshop/outfit-trident-review-01/icon.webp" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    :root {
+      color-scheme: dark;
+      --bg: #091518;
+      --line: #97c8c42a;
+      --ink: #f1e6d0;
+      --sea: #8ed6c8;
+      --gold: #e9c888;
+      --quiet: #a1b4b0;
+      --serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 1810px;
+      background: radial-gradient(ellipse at left top, #112c30, transparent 53vw), var(--bg);
+      font:
+        15px/1.66 'PingFang SC',
+        'Microsoft Yahei',
+        sans-serif;
+      color: var(--ink);
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      border-radius: 3px;
+    }
+    a,
+    button {
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--quiet);
+    }
+    a:hover,
+    button:hover {
+      color: var(--gold);
+    }
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--sea);
+    }
+    img,
+    video {
+      display: block;
+      max-width: 100%;
+    }
+    strong,
+    h1,
+    h2 {
+      font-family: var(--serif);
+      letter-spacing: 0.06em;
+    }
+    h1,
+    h2,
+    p,
+    figure,
+    dl,
+    dd {
+      margin: 0;
+    }
+    header,
+    section > div,
+    nav,
+    .top {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    header {
+      margin-inline: 3%;
+      height: 78px;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    header div {
+      color: var(--quiet);
+      letter-spacing: 0.18em;
+    }
+    header span {
+      color: var(--gold);
+      margin-right: 17px;
+    }
+    header a {
+      display: inline-flex;
+      padding-block: 7px;
+      align-items: center;
+      color: var(--gold);
+    }
+    header img {
+      width: 26px;
+      margin-right: 11px;
+      filter: sepia(0.34);
+    }
+    main {
+      display: grid;
+      grid-template-columns: clamp(211px, 17%, 280px) minmax(0, 1fr);
+      gap: clamp(28px, 3.4vw, 66px);
+      margin: 21px 3% 42px;
+    }
+    aside {
+      min-width: 0;
+      position: sticky;
+      top: 15px;
+      align-self: start;
+      border-right: 1px solid var(--line);
+      padding-right: 18px;
+    }
+    h1 {
+      font-size: 25px;
+      line-height: 1.4;
+      margin: 4px 0 16px;
+    }
+    input {
+      width: 100%;
+      border: 1px solid #84b2a754;
+      background: #0310139e;
+      padding: 8px 13px;
+    }
+    #items {
+      margin-top: 16px;
+      overflow: auto;
+      max-height: calc(100dvh - 241px);
+      scrollbar-color: #49635f transparent;
+      scrollbar-width: thin;
+    }
+    #items h3 {
+      margin: 1em 0 0.45em;
+      font: 500 15px var(--serif);
+      color: var(--gold);
+      letter-spacing: 0.25em;
+    }
+    #items h3:first-child {
+      margin-top: 0;
+    }
+    #items button {
+      flex: none;
+      color: #c3d3ce;
+      padding: 4px 10px;
+      width: 100%;
+      height: 55px;
+      display: flex;
+      align-items: center;
+      text-align: left;
+      gap: 12px;
+      white-space: nowrap;
+      border-left: 2px solid transparent;
+    }
+    #items small {
+      margin-left: auto;
+      color: #7f9b98;
+      font: 14px Georgia;
+    }
+    #items img {
+      flex: none;
+      width: 41px;
+      height: 41px;
+      object-fit: contain;
+    }
+    #items button[aria-pressed='true'] {
+      color: #f7deaf;
+      background: linear-gradient(90deg, #b0965838, #c0b05506);
+      border-left: 2px solid var(--gold);
+    }
+    #items button:hover {
+      background-color: #a2bbaf15;
+    }
+    section {
+      min-width: 0;
+    }
+    section > div {
+      justify-content: space-between;
+    }
+    h2 {
+      font-size: 32px;
+      line-height: 1.4;
+    }
+    h2 small {
+      display: block;
+      font:
+        14px 'PingFang SC',
+        sans-serif;
+      letter-spacing: 0.13em;
+      color: var(--sea);
+      margin-bottom: 5px;
+    }
+    .top {
+      gap: 12px;
+    }
+    .top button {
+      padding: 2px 10px;
+      font-size: 23px;
+      border: 1px solid var(--line);
+    }
+    nav {
+      gap: 2px;
+      flex-wrap: wrap;
+      margin: 12px 0 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    nav button,
+    nav a {
+      padding: 10px 18px;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+    }
+    nav button[aria-pressed='true'] {
+      color: var(--gold);
+      border-bottom-color: var(--gold);
+    }
+    nav a {
+      margin-left: auto;
+      color: var(--sea);
+    }
+    figure {
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      aspect-ratio: 16/9;
+      background: #030b0c;
+      max-height: 75dvh;
+      max-width: 100%;
+      position: relative;
+      width: 100%;
+      min-width: 0;
+    }
+    figure img,
+    figure video,
+    figure a {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      position: absolute;
+      inset: 0;
+      object-fit: contain;
+    }
+    #player {
+      margin-top: 7px;
+      border-bottom: 1px solid var(--line);
+      padding: 4px 0 11px;
+      gap: 12px;
+    }
+    #player button {
+      min-width: 59px;
+      border: 1px solid var(--line);
+      padding: 4px 7px;
+      color: var(--gold);
+    }
+    #player input {
+      flex: 1;
+      min-width: 37px;
+      accent-color: var(--sea);
+      padding: 0;
+      cursor: ew-resize;
+    }
+    output {
+      width: 106px;
+      font-size: 14px;
+      color: var(--quiet);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    video {
+      cursor: pointer;
+    }
+    @media (max-width: 510px) {
+      #player {
+        gap: 6px;
+      }
+      output {
+        font-size: 12px;
+        width: 83px;
+      }
+      #player button {
+        min-width: 44px;
+      }
+    }
+    #desc {
+      margin-top: 13px;
+      color: #b4c7be;
+      font-size: 14px;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: 8.3em auto;
+      gap: 8px 10px;
+      margin-top: 19px;
+      padding: 19px 0;
+      border-block: 1px solid var(--line);
+      font-variant-numeric: tabular-nums;
+    }
+    dt {
+      color: #88a7a0;
+    }
+    dd {
+      color: #dbdfd1;
+    }
+    #contact {
+      color: var(--gold);
+    }
+    #impact {
+      color: var(--sea);
+    }
+    footer {
+      font-size: 14px;
+      color: var(--quiet);
+      margin-top: 20px;
+    }
+    footer a {
+      color: var(--gold);
+    }
+    summary {
+      cursor: pointer;
+    }
+    @media (max-width: 965px) {
+      main {
+        display: block;
+        margin-top: 11px;
+      }
+      header {
+        height: 54px;
+      }
+      header div {
+        letter-spacing: 0.03em;
+      }
+      header span {
+        display: none;
+      }
+      h1 {
+        position: absolute;
+        left: -10000px;
+      }
+      aside {
+        position: static;
+        padding: 0 0 14px;
+        border: none;
+      }
+      #items {
+        display: flex;
+        overflow: auto;
+        margin: 8px 0 0;
+      }
+      #items h3,
+      #items small {
+        display: none;
+      }
+      #items button {
+        width: auto;
+        height: 50px;
+      }
+      #items img {
+        width: 34px;
+        height: 34px;
+      }
+      h2 {
+        font-size: 23px;
+      }
+      .top {
+        gap: 5px;
+      }
+      .top button {
+        font-size: 18px;
+      }
+      nav {
+        margin: 11px 0;
+        gap: 0;
+      }
+      nav button,
+      nav a {
+        font-size: 14px;
+        padding: 9px 10px;
+      }
+      figure {
+        max-height: none;
+      }
+      dl {
+        grid-template-columns: 6.1em 1fr;
+        font-size: 14px;
+      }
+      nav a {
+        margin-left: 0;
+      }
+    }
+    @media (max-width: 510px) {
+      body {
+        font-size: 14px;
+      }
+      nav button,
+      nav a {
+        font-size: 13px;
+        padding: 8px 6px;
+      }
+      header img {
+        width: 20px;
+      }
+      nav a {
+        display: none;
+      }
+    }
+    body:has(dialog[open]) {
+      overflow: hidden;
+    }
+    header .actions {
+      display: flex;
+      align-items: center;
+      letter-spacing: 0;
+      gap: 17px;
+    }
+    header button {
+      color: #efd196;
+      white-space: nowrap;
+    }
+    header .actions a {
+      border-left: 1px solid var(--line);
+      padding: 0 0 0 22px;
+      margin-left: 4px;
+      color: var(--sea);
+    }
+    #kit {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 14px;
+    }
+    #kit button {
+      color: var(--ink);
+      padding: 0;
+      border-bottom: 1px dotted #90c1b866;
+    }
+    #kit button:hover,
+    #kit button.current {
+      color: var(--gold);
+      border-color: currentColor;
+    }
+    #wall {
+      width: min(97vw, 1376px);
+      max-width: 97vw;
+      height: fit-content;
+      max-height: 95dvh;
+      padding: 0;
+      background: #0b1c20;
+      color: var(--ink);
+      border: 1px solid #a1b9af55;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #435e5a #071316;
+    }
+    #wall::backdrop {
+      background: #010709d9;
+    }
+    #walltop {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #071519f7;
+      border-bottom: 1px solid var(--line);
+      padding: 8px 3%;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    #walltop button {
+      padding: 7px 10px;
+    }
+    #walltop button[aria-pressed='true'] {
+      color: var(--gold);
+      box-shadow: 0 2px 0 var(--gold);
+      border-radius: 0;
+    }
+    #closewall {
+      margin-left: auto;
+    }
+    #plate,
+    #fitting {
+      background:
+        radial-gradient(ellipse at left top, #15343a 0, transparent 68%), linear-gradient(144deg, #0c1c22, #081718);
+      padding: 9px 3.2% 26px;
+    }
+    #plate {
+      --cols: 5;
+      --pic: clamp(128px, 13.7vw, 198px);
+    }
+    #plate.armor {
+      --cols: 7;
+      --pic: clamp(100px, 10.5vw, 158px);
+    }
+    .walltitle {
+      display: flex;
+      align-items: center;
+      gap: 17px;
+      margin: 14px 0 17px;
+    }
+    .walltitle img {
+      width: 40px;
+      filter: sepia(0.4);
+    }
+    .walltitle h2 {
+      font-size: 30px;
+      letter-spacing: 0.18em;
+    }
+    .walltitle small {
+      font:
+        14px/1.5 'PingFang SC',
+        sans-serif;
+      color: var(--sea);
+      letter-spacing: 0.22em;
+    }
+    .walltitle .count {
+      margin-left: auto;
+      font:
+        18px Georgia,
+        var(--serif);
+      color: var(--gold);
+      letter-spacing: 0.11em;
+    }
+    .wallrow {
+      display: grid;
+      grid-template-columns: 70px repeat(var(--cols), minmax(0, 1fr));
+      align-items: center;
+      gap: 8px;
+      border-top: 1px solid #b4d6cf30;
+      padding: 9px 0;
+    }
+    .wallrow h3 {
+      margin: 0;
+      font: 600 21px var(--serif);
+      letter-spacing: 0.1em;
+      color: var(--gold);
+    }
+    .wallrow h3 small {
+      font: 15px Georgia;
+      color: #81b0a7;
+      letter-spacing: 0.16em;
+      display: block;
+      margin-bottom: 7px;
+    }
+    .tile {
+      display: grid;
+      justify-items: center;
+      gap: 3px;
+      min-width: 0;
+      background: radial-gradient(ellipse, #75948a15 3%, transparent 72%);
+      color: #e3e3d2;
+      font: 500 18px/1.5 var(--serif);
+      letter-spacing: 0.11em;
+      padding: 2px 3px 5px;
+    }
+    .tile img {
+      height: var(--pic);
+      width: 100%;
+      object-fit: contain;
+      min-width: 0;
+      filter: drop-shadow(0 5px 5px #02070780);
+    }
+    .tile:hover,
+    .tile:focus-visible {
+      background-color: #53847c28;
+      color: var(--gold);
+    }
+    #fitting .walltitle {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 13px;
+    }
+    #fitting .walltitle h2 small {
+      display: block;
+      font-size: 14px;
+    }
+    #fitting .walltitle a {
+      margin-left: auto;
+      color: var(--sea);
+    }
+    #plates {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: 1fr 1fr;
+    }
+    #plates a {
+      display: block;
+      text-align: center;
+      line-height: 2.6;
+      color: #bbcdc6;
+    }
+    #plates img {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #19292d;
+      aspect-ratio: 15/7;
+      object-fit: contain;
+    }
+    #runs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 15px 0;
+    }
+    #runs button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      padding: 5px 16px 5px 8px;
+      color: var(--gold);
+      border: 1px solid #dabc7c66;
+    }
+    #runs img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+    }
+    #runs button:hover {
+      background: #82673526;
+    }
+    #fitting p {
+      margin-top: 17px;
+      color: var(--quiet);
+    }
+    #fitting p strong {
+      font-size: 19px;
+      color: var(--ink);
+      margin-right: 1em;
+    }
+    #returnwall {
+      padding: 5px 0;
+      color: var(--sea);
+    }
+    @media (max-width: 1040px) {
+      .wallrow {
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      }
+      .wallrow h3 {
+        grid-column: 1/-1;
+        font-size: 18px;
+      }
+      .wallrow h3 small {
+        display: inline;
+        margin-right: 8px;
+      }
+      .tile {
+        font-size: 16px;
+        letter-spacing: 0.02em;
+      }
+    }
+    @media (max-width: 780px) {
+      #plate.armor {
+        --cols: 4;
+        --pic: min(20vw, 125px);
+      }
+      #plate:not(.armor) {
+        --cols: 3;
+        --pic: min(25vw, 145px);
+      }
+      .wallrow {
+        gap: 4px;
+      }
+      .walltitle h2 {
+        font-size: 23px;
+      }
+      .walltitle img {
+        width: 29px;
+      }
+      .walltitle .count {
+        font-size: 14px;
+      }
+      .walltitle {
+        gap: 9px;
+      }
+      .walltitle small {
+        font-size: 12px;
+      }
+      #plates {
+        grid-template-columns: 1fr;
+        gap: 2px;
+      }
+      #runs button {
+        font-size: 14px;
+        padding: 3px 9px;
+        gap: 6px;
+      }
+      #runs img {
+        width: 33px;
+        height: 33px;
+      }
+      header .actions {
+        gap: 7px;
+      }
+      header .actions a {
+        padding-left: 12px;
+      }
+      header .brand {
+        font-size: 13px;
+      }
+    }
+    @media (max-width: 560px) {
+      header .brand,
+      header .actions a img {
+        display: none;
+      }
+      header .actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+      header .actions a {
+        margin-left: auto;
+      }
+      #walltop {
+        gap: 6px;
+      }
+      #walltop button {
+        padding: 6px;
+      }
+      .walltitle h2 {
+        letter-spacing: 0.04em;
+      }
+      #walltop {
+        font-size: 14px;
+      }
+      .tile {
+        font-size: 13px;
+        padding: 2px 1px;
+        letter-spacing: 0;
+      }
+      .walltitle .count {
+        letter-spacing: 0;
+      }
+      .walltitle img {
+        width: 24px;
+      }
+      #wall {
+        width: 100%;
+        max-width: 100%;
+        max-height: 100dvh;
+        border-width: 0;
+      }
+      .wallrow h3 {
+        font-size: 16px;
+      }
+      .wallrow h3 small {
+        font-size: 13px;
+      }
+      #fitting p strong {
+        display: block;
+        margin-bottom: 6px;
+      }
+    }
+    @media (max-width: 385px) {
+      #plate.armor {
+        --cols: 3;
+      }
+      .walltitle .count {
+        font-size: 12px;
+      }
+      .walltitle {
+        gap: 5px;
+      }
+      .walltitle h2 {
+        font-size: 21px;
+      }
+    }
+    @media (max-width: 360px) {
+      nav button {
+        padding: 8px 4px;
+        font-size: 12px;
+      }
+      header .actions {
+        gap: 0;
+      }
+      header .actions a {
+        padding-left: 7px;
+      }
+    }
+  </style>
+  <header>
+    <div class="brand">
+      <span>最后的守灯人</span>
+      实机检查
+    </div>
+    <div class="actions">
+      <button id="weapongrid">全部武器</button>
+      <button id="armorgrid">防具反查</button>
+      <a href="./weapons.mp4">
+        <img id="lamp" alt="" />
+        全部演示　01′57″ ↗
+      </a>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <h1>六类武器</h1>
+      <input id="filter" type="search" placeholder="搜武器、类型或穿戴" aria-label="搜武器、类型或穿戴" />
+      <div id="items"></div>
+    </aside>
+    <section>
+      <div>
+        <h2>
+          <small id="ordinal"></small>
+          <span id="name"></span>
+        </h2>
+        <div class="top">
+          <button id="before" aria-label="上一把">←</button>
+          <button id="after" aria-label="下一把">→</button>
+        </div>
+      </div>
+      <nav aria-label="查看内容">
+        <button data-view="movie">双视角慢放</button>
+        <button data-view="field">实战持握</button>
+        <button data-view="impact">命中帧</button>
+        <button data-view="miss">挥空帧</button>
+        <button data-view="poses">动作分解</button>
+        <a id="file" href="../../../art/outfit/index.html">工坊档案 ↗</a>
+      </nav>
+      <figure>
+        <video src="./weapons.mp4" preload="metadata" playsinline aria-label="单件武器慢放"></video>
+        <a id="big" target="_blank" rel="noopener"><img id="still" alt="" /></a>
+      </figure>
+      <div id="player">
+        <button id="play">播放</button>
+        <input aria-label="单件回放时间" id="bar" type="range" min="0" step="1" value="0" />
+        <output id="duration"></output>
+        <button id="expand">全屏</button>
+      </div>
+      <p id="desc"></p>
+      <dl>
+        <dt>角色出手</dt>
+        <dd id="move"></dd>
+        <dt>基础接触</dt>
+        <dd id="contact"></dd>
+        <dt>穿戴后接触</dt>
+        <dd id="worn-contact"></dd>
+        <dt>实战首击</dt>
+        <dd id="impact"></dd>
+        <dt>实战第二击</dt>
+        <dd id="miss"></dd>
+        <dt>当时穿戴</dt>
+        <dd id="kit"></dd>
+      </dl>
+      <footer>
+        <details>
+          <summary>如何核对实战和回放</summary>
+          <p>
+            影片按 30
+            帧每秒输出，取自装备图谱中普通、无词缀、无防具时的逐帧动作。画面经过慢放。真实接触时间看时间轴。单件播放到收招时会停下，页首可打开完整影片。
+          </p>
+          <p>
+            每把武器用独立的临行测试存档，在正式裂隙场景中轮换八件防具，跟踪场内巡逻者并模拟按键。首击命中后，角色转身向空处出手，记录经过接触点后的挥空姿势。两击时间都从各自起手算起。获得命中信号后才记录伤害与污染。首击耐久从
+            60 降到 59，第二击后仍为 59。
+          </p>
+          <p>
+            这些画面验证握持、动作和结算。自然掉落节奏、关卡配套与长期平衡另行验证。
+            <a id="archive" href="../../../art/outfit/index.html">浏览工坊原画、结构和成品</a>
+          </p>
+        </details>
+      </footer>
+    </section>
+  </main>
+  <dialog id="wall" aria-label="装备总览">
+    <div id="walltop">
+      <button data-page="weapons">武器 30</button>
+      <button data-page="armor">防具 56</button>
+      <button id="closewall">关闭　×</button>
+    </div>
+    <div id="plate"></div>
+    <div id="fitting" hidden>
+      <button id="returnwall">← 全部防具</button>
+      <div class="walltitle">
+        <h2>
+          <small id="slot"></small>
+          <span id="garment"></span>
+        </h2>
+        <a id="workshop" href="../../../art/outfit/index.html">工坊档案 ↗</a>
+      </div>
+      <div id="plates">
+        <a target="_blank" rel="noopener">
+          <img id="finished" />
+          工坊成品　↗
+        </a>
+        <a target="_blank" rel="noopener">
+          <img id="worn" />
+          穿戴动作　↗
+        </a>
+      </div>
+      <p>
+        <strong id="runlabel"></strong>
+        选择当时使用的武器，查看实战持握和命中记录。第一人称视野只能看见部分穿戴。
+      </p>
+      <div id="runs"></div>
+    </div>
+  </dialog>
+  <script id="entries" type="application/json">
+    [
+      {
+        "i": 0,
+        "id": "crowbar",
+        "name": "撬棍",
+        "interval": 625,
+        "contact": 237.5,
+        "begin": 0,
+        "head": 38,
+        "motion": 56,
+        "hit": 73,
+        "end": 102,
+        "kind": "棍",
+        "attack": "右肩带弯头斜扫，反向回扫时灯往左胯让",
+        "warning": "撬口先叩击灯环",
+        "hitTime": 233,
+        "line": "命中 1 人 · 24 · 污染 +4.3 · 耐久 −1",
+        "dressed": ["毡帽", "潜水面罩", "背架外套", "腕带", "绒面手套", "工具带", "工装裤", "布鞋"],
+        "hitTarget": 220,
+        "liveInterval": 579,
+        "missTime": 267
+      },
+      {
+        "i": 1,
+        "id": "baton",
+        "name": "警棍",
+        "interval": 450,
+        "contact": 144,
+        "begin": 102,
+        "head": 140,
+        "motion": 158,
+        "hit": 172,
+        "end": 204,
+        "kind": "棍",
+        "attack": "肘贴肋，前腕从灯的上方短扫",
+        "warning": "侧柄勒住指节",
+        "hitTime": 150,
+        "line": "命中 1 人 · 17 · 污染 +4.7 · 耐久 −1",
+        "dressed": ["钢盔", "护耳面罩", "绗缝外套", "防水袖套", "网眼手套", "腰包", "皮裤", "皮靴"],
+        "hitTarget": 144,
+        "liveInterval": 450,
+        "missTime": 183
+      },
+      {
+        "i": 2,
+        "id": "baseball_bat",
+        "name": "棒球棍",
+        "interval": 900,
+        "contact": 396,
+        "begin": 204,
+        "head": 242,
+        "motion": 260,
+        "hit": 288,
+        "end": 325,
+        "kind": "棍",
+        "attack": "髋部先转，右臂横扫，灯退到腰后",
+        "warning": "球棒的影子拖在地上",
+        "hitTime": 400,
+        "line": "命中 1 人 · 27 · 污染 +4.4 · 耐久 −1",
+        "dressed": ["宽檐帽", "测距面罩", "多袋背心", "护肘", "露指手套", "护腰", "护胫", "钉靴"],
+        "hitTarget": 396,
+        "liveInterval": 900,
+        "missTime": 467
+      },
+      {
+        "i": 3,
+        "id": "cane",
+        "name": "拐杖",
+        "interval": 625,
+        "contact": 237.5,
+        "begin": 325,
+        "head": 363,
+        "motion": 381,
+        "hit": 398,
+        "end": 427,
+        "kind": "棍",
+        "attack": "肘向前送，腕保持正直，灯压低",
+        "warning": "弯把上浮出一只闭着的眼",
+        "hitTime": 250,
+        "line": "命中 1 人 · 22 · 污染 +2.94 · 耐久 −1",
+        "dressed": ["兜帽", "滤毒面罩", "板甲", "卷索腕套", "橡胶手套", "绳带", "长裤", "雨靴"],
+        "hitTarget": 238,
+        "liveInterval": 625,
+        "missTime": 300
+      },
+      {
+        "i": 4,
+        "id": "telescopic_baton",
+        "name": "伸缩棍",
+        "interval": 550,
+        "contact": 176,
+        "begin": 427,
+        "head": 465,
+        "motion": 483,
+        "hit": 497,
+        "end": 529,
+        "kind": "棍",
+        "attack": "腕先弹出，窄弧扫向左肩前",
+        "warning": "套管缝里冒出黑雾",
+        "hitTime": 167,
+        "line": "命中 1 人 · 19 · 污染 +4.05 · 耐久 −1",
+        "dressed": ["矿帽", "防尘口罩", "鳞甲", "计时腕表", "皮手套", "围裙", "绑腿", "软底靴"],
+        "hitTarget": 163,
+        "liveInterval": 509,
+        "missTime": 217
+      },
+      {
+        "i": 5,
+        "id": "short_spear",
+        "name": "短矛",
+        "interval": 625,
+        "contact": 200,
+        "begin": 529,
+        "head": 567,
+        "motion": 585,
+        "hit": 599,
+        "end": 631,
+        "kind": "矛",
+        "attack": "右肘前送，矛尖从灯右侧直刺",
+        "warning": "短杆的缠线越握越紧",
+        "hitTime": 200,
+        "line": "命中 1 人 · 22 · 污染 +3.73 · 耐久 −1",
+        "dressed": ["皮盔", "护目镜", "护肩外套", "皮护腕", "棉手套", "束带", "护膝", "绑带靴"],
+        "hitTarget": 192,
+        "liveInterval": 601,
+        "missTime": 250
+      },
+      {
+        "i": 6,
+        "id": "long_spear",
+        "name": "长矛",
+        "interval": 900,
+        "contact": 396,
+        "begin": 631,
+        "head": 669,
+        "motion": 687,
+        "hit": 715,
+        "end": 752,
+        "kind": "矛",
+        "attack": "后肩推杆，杆尾擦过腰后，灯向外摆",
+        "warning": "影子握住杆尾",
+        "hitTime": 400,
+        "line": "命中 1 人 · 30 · 污染 +3.65 · 耐久 −1",
+        "dressed": ["网帽", "双罐面罩", "帆布短衣", "钢护臂", "铁手套", "皮带", "防水裤", "铁靴"],
+        "hitTarget": 396,
+        "liveInterval": 900,
+        "missTime": 467
+      },
+      {
+        "i": 7,
+        "id": "trident",
+        "name": "三叉戟",
+        "interval": 900,
+        "contact": 342,
+        "begin": 752,
+        "head": 790,
+        "motion": 808,
+        "hit": 832,
+        "end": 873,
+        "kind": "矛",
+        "attack": "前臂平推，手背防止齿尖偏转",
+        "warning": "三股齿尖同时抽动",
+        "hitTime": 333,
+        "line": "命中 1 人 · 24 · 污染 +5.16 · 饥渴 +1 基础污染 · 耐久 −1",
+        "dressed": ["毡帽", "潜水面罩", "背架外套", "腕带", "绒面手套", "工具带", "工装裤", "布鞋"],
+        "hitTarget": 317,
+        "liveInterval": 833,
+        "missTime": 383
+      },
+      {
+        "i": 8,
+        "id": "boar_spear",
+        "name": "猎矛",
+        "interval": 750,
+        "contact": 285,
+        "begin": 873,
+        "head": 911,
+        "motion": 929,
+        "hit": 950,
+        "end": 984,
+        "kind": "矛",
+        "attack": "挺肩前送，横挡保持水平",
+        "warning": "横挡在矛杆上敲动",
+        "hitTime": 300,
+        "line": "命中 1 人 · 30 · 污染 +4.7 · 耐久 −1",
+        "dressed": ["钢盔", "护耳面罩", "绗缝外套", "防水袖套", "网眼手套", "腰包", "皮裤", "皮靴"],
+        "hitTarget": 285,
+        "liveInterval": 750,
+        "missTime": 350
+      },
+      {
+        "i": 9,
+        "id": "hook_spear",
+        "name": "钩矛",
+        "interval": 750,
+        "contact": 285,
+        "begin": 984,
+        "head": 1022,
+        "motion": 1040,
+        "hit": 1061,
+        "end": 1095,
+        "kind": "矛",
+        "attack": "杆尖平刺，收回时才将钩口转开",
+        "warning": "钩眼里传出细语",
+        "hitTime": 300,
+        "line": "命中 1 人 · 23 · 污染 +3.5 · 耐久 −1",
+        "dressed": ["宽檐帽", "测距面罩", "多袋背心", "护肘", "露指手套", "护腰", "护胫", "钉靴"],
+        "hitTarget": 285,
+        "liveInterval": 750,
+        "missTime": 350
+      },
+      {
+        "i": 10,
+        "id": "iron_hammer",
+        "name": "铁锤",
+        "interval": 1120,
+        "contact": 492.8,
+        "begin": 1095,
+        "head": 1133,
+        "motion": 1151,
+        "hit": 1180,
+        "end": 1218,
+        "kind": "锤",
+        "attack": "从右肩上方直落，灯收向左腰",
+        "warning": "锤腔里有人应声",
+        "hitTime": 500,
+        "line": "命中 1 人 · 35 · 污染 +3.5 · 耐久 −1",
+        "dressed": ["兜帽", "滤毒面罩", "板甲", "卷索腕套", "橡胶手套", "绳带", "长裤", "雨靴"],
+        "hitTarget": 493,
+        "liveInterval": 1120,
+        "missTime": 583
+      },
+      {
+        "i": 11,
+        "id": "claw_hammer",
+        "name": "羊角锤",
+        "interval": 550,
+        "contact": 176,
+        "begin": 1218,
+        "head": 1256,
+        "motion": 1274,
+        "hit": 1288,
+        "end": 1320,
+        "kind": "锤",
+        "attack": "肘不离腰，锤面短落",
+        "warning": "锤尾的叉口在视野边缘开合",
+        "hitTime": 167,
+        "line": "命中 1 人 · 28 · 污染 +4.05 · 耐久 −1",
+        "dressed": ["矿帽", "防尘口罩", "鳞甲", "计时腕表", "皮手套", "围裙", "绑腿", "软底靴"],
+        "hitTarget": 163,
+        "liveInterval": 509,
+        "missTime": 217
+      },
+      {
+        "i": 12,
+        "id": "mallet",
+        "name": "木槌",
+        "interval": 900,
+        "contact": 342,
+        "begin": 1320,
+        "head": 1358,
+        "motion": 1376,
+        "hit": 1400,
+        "end": 1441,
+        "kind": "锤",
+        "attack": "腰带肩横推槌面，灯向后收",
+        "warning": "槌影粘住鞋底",
+        "hitTime": 333,
+        "line": "命中 1 人 · 28 · 污染 +3.73 · 耐久 −1",
+        "dressed": ["皮盔", "护目镜", "护肩外套", "皮护腕", "棉手套", "束带", "护膝", "绑带靴"],
+        "hitTarget": 329,
+        "liveInterval": 865,
+        "missTime": 400
+      },
+      {
+        "i": 13,
+        "id": "pick_hammer",
+        "name": "尖锤",
+        "interval": 900,
+        "contact": 342,
+        "begin": 1441,
+        "head": 1479,
+        "motion": 1497,
+        "hit": 1521,
+        "end": 1562,
+        "kind": "锤",
+        "attack": "肘举到眉下，沿正前方凿落",
+        "warning": "尖端的筋丝绕上手指",
+        "hitTime": 350,
+        "line": "命中 1 人 · 31 · 污染 +3.21 · 耐久 −1",
+        "dressed": ["网帽", "双罐面罩", "帆布短衣", "钢护臂", "铁手套", "皮带", "防水裤", "铁靴"],
+        "hitTarget": 342,
+        "liveInterval": 900,
+        "missTime": 417
+      },
+      {
+        "i": 14,
+        "id": "flail",
+        "name": "链锤",
+        "interval": 1120,
+        "contact": 492.8,
+        "begin": 1562,
+        "head": 1600,
+        "motion": 1618,
+        "hit": 1647,
+        "end": 1685,
+        "kind": "锤",
+        "attack": "腰转先行，链球张紧后横扫，灯藏到左后方",
+        "warning": "链孔里渗出细丝",
+        "hitTime": 467,
+        "line": "命中 1 人 · 30 · 污染 +5.16 · 饥渴 +1 基础污染 · 耐久 −1",
+        "dressed": ["毡帽", "潜水面罩", "背架外套", "腕带", "绒面手套", "工具带", "工装裤", "布鞋"],
+        "hitTarget": 456,
+        "liveInterval": 1037,
+        "missTime": 533
+      },
+      {
+        "i": 15,
+        "id": "short_knife",
+        "name": "短刀",
+        "interval": 400,
+        "contact": 128,
+        "begin": 1685,
+        "head": 1723,
+        "motion": 1741,
+        "hit": 1755,
+        "end": 1787,
+        "kind": "刀",
+        "attack": "右腕平切，肘不越过胸前",
+        "warning": "刀背映出一层眼膜",
+        "hitTime": 133,
+        "line": "命中 1 人 · 15 · 污染 +3.85 · 耐久 −1",
+        "dressed": ["钢盔", "护耳面罩", "绗缝外套", "防水袖套", "网眼手套", "腰包", "皮裤", "皮靴"],
+        "hitTarget": 128,
+        "liveInterval": 400,
+        "missTime": 167
+      },
+      {
+        "i": 16,
+        "id": "dagger",
+        "name": "匕首",
+        "interval": 550,
+        "contact": 176,
+        "begin": 1787,
+        "head": 1825,
+        "motion": 1843,
+        "hit": 1857,
+        "end": 1889,
+        "kind": "刀",
+        "attack": "肘沿腰侧猛送，直刺后掌心上翻",
+        "warning": "刃口的细管开始吸气",
+        "hitTime": 183,
+        "line": "命中 1 人 · 18 · 污染 +5.4 · 饥渴 +1 基础污染 · 耐久 −1",
+        "dressed": ["宽檐帽", "测距面罩", "多袋背心", "护肘", "露指手套", "护腰", "护胫", "钉靴"],
+        "hitTarget": 176,
+        "liveInterval": 550,
+        "missTime": 233
+      },
+      {
+        "i": 17,
+        "id": "machete",
+        "name": "砍刀",
+        "interval": 750,
+        "contact": 330,
+        "begin": 1889,
+        "head": 1927,
+        "motion": 1945,
+        "hit": 1969,
+        "end": 2000,
+        "kind": "刀",
+        "attack": "肩向前压，重刃斜扫，灯移向身后",
+        "warning": "刀柄勒紧指节",
+        "hitTime": 333,
+        "line": "命中 1 人 · 28 · 污染 +3.5 · 耐久 −1",
+        "dressed": ["兜帽", "滤毒面罩", "板甲", "卷索腕套", "橡胶手套", "绳带", "长裤", "雨靴"],
+        "hitTarget": 330,
+        "liveInterval": 750,
+        "missTime": 383
+      },
+      {
+        "i": 18,
+        "id": "sabre",
+        "name": "弯刀",
+        "interval": 625,
+        "contact": 237.5,
+        "begin": 2000,
+        "head": 2038,
+        "motion": 2056,
+        "hit": 2073,
+        "end": 2102,
+        "kind": "刀",
+        "attack": "肘领刀脊从腰侧斜上扫",
+        "warning": "地上多出一道拖痕",
+        "hitTime": 233,
+        "line": "命中 1 人 · 20 · 污染 +4.05 · 耐久 −1",
+        "dressed": ["矿帽", "防尘口罩", "鳞甲", "计时腕表", "皮手套", "围裙", "绑腿", "软底靴"],
+        "hitTarget": 220,
+        "liveInterval": 579,
+        "missTime": 267
+      },
+      {
+        "i": 19,
+        "id": "boning_knife",
+        "name": "剔骨刀",
+        "interval": 450,
+        "contact": 144,
+        "begin": 2102,
+        "head": 2140,
+        "motion": 2158,
+        "hit": 2172,
+        "end": 2204,
+        "kind": "刀",
+        "attack": "腕向前下方短送，刃尖直入",
+        "warning": "刀柄传来剔骨声",
+        "hitTime": 150,
+        "line": "命中 1 人 · 17 · 污染 +2.73 · 耐久 −1",
+        "dressed": ["皮盔", "护目镜", "护肩外套", "皮护腕", "棉手套", "束带", "护膝", "绑带靴"],
+        "hitTarget": 138,
+        "liveInterval": 433,
+        "missTime": 183
+      },
+      {
+        "i": 20,
+        "id": "sickle",
+        "name": "手镰",
+        "interval": 750,
+        "contact": 285,
+        "begin": 2204,
+        "head": 2242,
+        "motion": 2260,
+        "hit": 2281,
+        "end": 2315,
+        "kind": "镰刀",
+        "attack": "肘向右张开，肩背带镰横扫",
+        "warning": "镰口像嘴一样念叨",
+        "hitTime": 300,
+        "line": "命中 1 人 · 19 · 污染 +3.65 · 耐久 −1",
+        "dressed": ["网帽", "双罐面罩", "帆布短衣", "钢护臂", "铁手套", "皮带", "防水裤", "铁靴"],
+        "hitTarget": 285,
+        "liveInterval": 750,
+        "missTime": 350
+      },
+      {
+        "i": 21,
+        "id": "serrated_sickle",
+        "name": "齿镰",
+        "interval": 750,
+        "contact": 285,
+        "begin": 2315,
+        "head": 2353,
+        "motion": 2371,
+        "hit": 2392,
+        "end": 2426,
+        "kind": "镰刀",
+        "attack": "右肩向后扯，齿面横拉",
+        "warning": "锯齿渗出细小红丝",
+        "hitTime": 267,
+        "line": "命中 1 人 · 24 · 污染 +5.16 · 饥渴 +1 基础污染 · 耐久 −1",
+        "dressed": ["毡帽", "潜水面罩", "背架外套", "腕带", "绒面手套", "工具带", "工装裤", "布鞋"],
+        "hitTarget": 264,
+        "liveInterval": 694,
+        "missTime": 317
+      },
+      {
+        "i": 22,
+        "id": "long_sickle",
+        "name": "长柄镰",
+        "interval": 1120,
+        "contact": 492.8,
+        "begin": 2426,
+        "head": 2464,
+        "motion": 2482,
+        "hit": 2511,
+        "end": 2549,
+        "kind": "镰刀",
+        "attack": "髋部转动带出大弧，灯贴左腰避开柄尾",
+        "warning": "镰影比脚步慢一拍",
+        "hitTime": 500,
+        "line": "命中 1 人 · 22 · 污染 +4.7 · 耐久 −1",
+        "dressed": ["钢盔", "护耳面罩", "绗缝外套", "防水袖套", "网眼手套", "腰包", "皮裤", "皮靴"],
+        "hitTarget": 493,
+        "liveInterval": 1120,
+        "missTime": 583
+      },
+      {
+        "i": 23,
+        "id": "double_sickle",
+        "name": "双刃镰",
+        "interval": 625,
+        "contact": 200,
+        "begin": 2549,
+        "head": 2587,
+        "motion": 2605,
+        "hit": 2619,
+        "end": 2651,
+        "kind": "镰刀",
+        "attack": "肘向外展，旋腕带出一次横切",
+        "warning": "两侧刃面吐出黑气",
+        "hitTime": 200,
+        "line": "命中 1 人 · 15 · 污染 +3.5 · 耐久 −1",
+        "dressed": ["宽檐帽", "测距面罩", "多袋背心", "护肘", "露指手套", "护腰", "护胫", "钉靴"],
+        "hitTarget": 200,
+        "liveInterval": 625,
+        "missTime": 267
+      },
+      {
+        "i": 24,
+        "id": "chain_sickle",
+        "name": "链镰",
+        "interval": 900,
+        "contact": 396,
+        "begin": 2651,
+        "head": 2689,
+        "motion": 2707,
+        "hit": 2735,
+        "end": 2772,
+        "kind": "镰刀",
+        "attack": "肩先甩出链条，钩刃走低弧，灯抬至左胸",
+        "warning": "链环在出手前扣合",
+        "hitTime": 400,
+        "line": "命中 1 人 · 27 · 污染 +3.5 · 耐久 −1",
+        "dressed": ["兜帽", "滤毒面罩", "板甲", "卷索腕套", "橡胶手套", "绳带", "长裤", "雨靴"],
+        "hitTarget": 396,
+        "liveInterval": 900,
+        "missTime": 467
+      },
+      {
+        "i": 25,
+        "id": "harpoon",
+        "name": "单齿叉",
+        "interval": 1350,
+        "contact": 513,
+        "begin": 2772,
+        "head": 2810,
+        "motion": 2828,
+        "hit": 2858,
+        "end": 2908,
+        "kind": "鱼叉",
+        "attack": "肩肘前送，掌心松开时叉尖离手",
+        "warning": "索盘上的结缠住指节",
+        "hitTime": 483,
+        "line": "命中 1 人 · 25 · 污染 +3.32 · 耐久 −1",
+        "dressed": ["矿帽", "防尘口罩", "鳞甲", "计时腕表", "皮手套", "围裙", "绑腿", "软底靴"],
+        "hitTarget": 475,
+        "liveInterval": 1250,
+        "missTime": 583
+      },
+      {
+        "i": 26,
+        "id": "gig",
+        "name": "多齿叉",
+        "interval": 1350,
+        "contact": 513,
+        "begin": 2908,
+        "head": 2946,
+        "motion": 2964,
+        "hit": 2994,
+        "end": 3044,
+        "kind": "鱼叉",
+        "attack": "手肘平推，张掌放出宽叉",
+        "warning": "齿根的气泡逆流",
+        "hitTime": 500,
+        "line": "命中 1 人 · 18 · 污染 +3.73 · 耐久 −1",
+        "dressed": ["皮盔", "护目镜", "护肩外套", "皮护腕", "棉手套", "束带", "护膝", "绑带靴"],
+        "hitTarget": 493,
+        "liveInterval": 1298,
+        "missTime": 600
+      },
+      {
+        "i": 27,
+        "id": "barbed_harpoon",
+        "name": "倒钩叉",
+        "interval": 1650,
+        "contact": 627,
+        "begin": 3044,
+        "head": 3082,
+        "motion": 3100,
+        "hit": 3137,
+        "end": 3198,
+        "kind": "鱼叉",
+        "attack": "肩向前送，放手时双钩展开",
+        "warning": "倒刺在手里蠕动",
+        "hitTime": 633,
+        "line": "命中 1 人 · 24 · 污染 +4.38 · 饥渴 +1 基础污染 · 耐久 −1",
+        "dressed": ["网帽", "双罐面罩", "帆布短衣", "钢护臂", "铁手套", "皮带", "防水裤", "铁靴"],
+        "hitTarget": 627,
+        "liveInterval": 1650,
+        "missTime": 750
+      },
+      {
+        "i": 28,
+        "id": "whaling_harpoon",
+        "name": "捕鲸叉",
+        "interval": 1850,
+        "contact": 814,
+        "begin": 3198,
+        "head": 3236,
+        "motion": 3254,
+        "hit": 3302,
+        "end": 3364,
+        "kind": "鱼叉",
+        "attack": "肩背上举，手臂伸直时抛出，灯向后让位",
+        "warning": "绳圈的影子绕向脚踝",
+        "hitTime": 767,
+        "line": "命中 1 人 · 36 · 污染 +4.3 · 耐久 −1",
+        "dressed": ["毡帽", "潜水面罩", "背架外套", "腕带", "绒面手套", "工具带", "工装裤", "布鞋"],
+        "hitTarget": 754,
+        "liveInterval": 1713,
+        "missTime": 883
+      },
+      {
+        "i": 29,
+        "id": "speargun",
+        "name": "鱼枪",
+        "interval": 1500,
+        "contact": 480,
+        "begin": 3364,
+        "head": 3402,
+        "motion": 3420,
+        "hit": 3448,
+        "end": 3509,
+        "kind": "鱼叉",
+        "attack": "右肩压紧，拇指扣簧，叉从短轨弹出",
+        "warning": "簧片发出第二声弹响",
+        "hitTime": 483,
+        "line": "命中 1 人 · 31 · 污染 +4.7 · 耐久 −1",
+        "dressed": ["钢盔", "护耳面罩", "绗缝外套", "防水袖套", "网眼手套", "腰包", "皮裤", "皮靴"],
+        "hitTarget": 480,
+        "liveInterval": 1500,
+        "missTime": 617
+      }
+    ]
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      items = JSON.parse($('entries').textContent);
+    const media = document.querySelector('video'),
+      modes = Array.from(document.querySelectorAll('[data-view]'));
+    let current,
+      view =
+        modes.find((b) => b.dataset.view === new URLSearchParams(location.search).get('view'))?.dataset.view ??
+        'movie';
+    const pad = (n) => String(n).padStart(2, '0');
+    const art = location.protocol === 'file:' ? '../../../../public/' : '../../../../';
+    $('lamp').src = art + 'assets/print/lantern.svg';
+    const armor = [
+      ['head_felt', '头部', '毡帽'],
+      ['head_steel', '头部', '钢盔'],
+      ['head_brim', '头部', '宽檐帽'],
+      ['head_hood', '头部', '兜帽'],
+      ['head_lamp', '头部', '矿帽'],
+      ['head_leather', '头部', '皮盔'],
+      ['head_net', '头部', '网帽'],
+      ['mask_bilge', '面部', '防尘口罩'],
+      ['mask_watch', '面部', '护目镜'],
+      ['mask_quay', '面部', '双罐面罩'],
+      ['mask_tide', '面部', '潜水面罩'],
+      ['mask_ear', '面部', '护耳面罩'],
+      ['mask_range', '面部', '测距面罩'],
+      ['mask_filter', '面部', '滤毒面罩'],
+      ['coat_sail', '躯干', '绗缝外套'],
+      ['coat_pilot', '躯干', '多袋背心'],
+      ['coat_diver', '躯干', '板甲'],
+      ['coat_pearl', '躯干', '鳞甲'],
+      ['coat_shoulder', '躯干', '护肩外套'],
+      ['coat_canvas', '躯干', '帆布短衣'],
+      ['coat_frame', '躯干', '背架外套'],
+      ['wrist_leather', '手腕', '皮护腕'],
+      ['wrist_bracer', '手腕', '钢护臂'],
+      ['wrist_band', '手腕', '腕带'],
+      ['wrist_sleeve', '手腕', '防水袖套'],
+      ['wrist_elbow', '手腕', '护肘'],
+      ['wrist_spool', '手腕', '卷索腕套'],
+      ['wrist_dial', '手腕', '计时腕表'],
+      ['hand_fingerless', '手部', '露指手套'],
+      ['hand_rubber', '手部', '橡胶手套'],
+      ['hand_leather', '手部', '皮手套'],
+      ['hand_cotton', '手部', '棉手套'],
+      ['hand_gauntlet', '手部', '铁手套'],
+      ['hand_suede', '手部', '绒面手套'],
+      ['hand_mesh', '手部', '网眼手套'],
+      ['waist_belt', '腰部', '皮带'],
+      ['waist_tools', '腰部', '工具带'],
+      ['waist_pouch', '腰部', '腰包'],
+      ['waist_brace', '腰部', '护腰'],
+      ['waist_rope', '腰部', '绳带'],
+      ['waist_apron', '腰部', '围裙'],
+      ['waist_sash', '腰部', '束带'],
+      ['leg_trousers', '腿部', '长裤'],
+      ['leg_wrap', '腿部', '绑腿'],
+      ['leg_knee', '腿部', '护膝'],
+      ['leg_wader', '腿部', '防水裤'],
+      ['leg_cargo', '腿部', '工装裤'],
+      ['leg_hide', '腿部', '皮裤'],
+      ['leg_greaves', '腿部', '护胫'],
+      ['foot_cloth', '脚部', '布鞋'],
+      ['foot_boot', '脚部', '皮靴'],
+      ['foot_spike', '脚部', '钉靴'],
+      ['foot_rain', '脚部', '雨靴'],
+      ['foot_soft', '脚部', '软底靴'],
+      ['foot_lace', '脚部', '绑带靴'],
+      ['foot_iron', '脚部', '铁靴'],
+    ].map(([id, kind, name]) => ({ id, kind, name }));
+    const byName = new Map(armor.map((a) => [a.name, a])),
+      byId = new Map(armor.map((a) => [a.id, a]));
+    const wall = $('wall'),
+      plate = $('plate'),
+      pages = Array.from(wall.querySelectorAll('[data-page]'));
+    const icon = (id) => '<img alt="" src="' + art + 'outfit/icons/' + id + '.webp">';
+    const goHash = (id) => {
+      if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+    };
+    let lastRow,
+      prevY = 0;
+    function kitButton(name) {
+      const g = byName.get(name),
+        b = document.createElement('button');
+      b.textContent = name;
+      b.dataset.worn = g.id;
+      b.title = '查看' + name + '的工坊成品、穿戴与实战';
+      b.onclick = () => openWall(g.id);
+      return b;
+    }
+    function sheet(page) {
+      const clothes = page === 'armor',
+        pool = clothes ? armor : items;
+      plate.className = clothes ? 'armor' : 'weapons';
+      plate.innerHTML =
+        '<div class="walltitle"><img src="' +
+        $('lamp').src +
+        '" alt=""><div><small>最后的守灯人</small><h2>' +
+        (clothes ? '八处防具' : '六类武器') +
+        '</h2></div><div class="count">建模工坊　/　' +
+        (clothes ? '56 件' : '30 把') +
+        '</div></div>';
+      let i = 0;
+      for (const kind of new Set(pool.map((x) => x.kind))) {
+        const row = document.createElement('div');
+        row.className = 'wallrow';
+        row.innerHTML = '<h3><small>' + pad(++i) + '</small>' + kind + '</h3>';
+        for (const obj of pool.filter((o) => o.kind === kind)) {
+          const b = document.createElement('button');
+          b.dataset.model = obj.id;
+          b.className = 'tile';
+          b.innerHTML = icon(obj.id) + obj.name;
+          b.onclick = () => (clothes ? openWall(obj.id) : jump(obj, 'movie'));
+          row.appendChild(b);
+        }
+        plate.appendChild(row);
+      }
+    }
+    function jump(pick, tab, worn) {
+      wall.close();
+      $('filter').value = '';
+      indexItems();
+      view = tab;
+      select(pick.i);
+      if (worn)
+        $('kit')
+          .querySelector('[data-worn="' + worn.id + '"]')
+          .classList.add('current');
+      document.querySelector('[data-view="' + view + '"]').focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+    function showGarment(g) {
+      $('garment').textContent = g.name;
+      $('slot').textContent = g.kind;
+      $('workshop').hash = g.id;
+      for (const [id, part] of [
+        ['finished', 'review-01/review'],
+        ['worn', 'animation-01/worn'],
+      ]) {
+        const img = $(id);
+        img.alt = g.name + (id === 'worn' ? '的穿戴动作' : '的成品细节');
+        img.parentElement.href = img.src = '../../../art/workshop/outfit-' + g.id + '-' + part + '.webp';
+      }
+      const chosen = items.filter((it) => it.dressed.includes(g.name));
+      $('runlabel').textContent = '穿戴记录　' + chosen.length + ' 场';
+      $('runs').replaceChildren(
+        ...chosen.map((it) => {
+          const b = document.createElement('button');
+          b.dataset.sortie = it.id;
+          b.innerHTML = icon(it.id) + it.name + '　→';
+          b.onclick = () => jump(it, 'field', g);
+          return b;
+        }),
+      );
+    }
+    function openWall(id) {
+      media.pause();
+      const g = byId.get(id),
+        key = g ? 'armor' : id;
+      const back = !g && key === 'armor' && wall.open && !$('fitting').hidden;
+      if (g) {
+        prevY = wall.open && plate.className === 'armor' ? wall.scrollTop : 0;
+        lastRow = g.id;
+        showGarment(g);
+      } else if (plate.className !== id) sheet(id);
+      $('fitting').hidden = !g;
+      plate.hidden = !!g;
+      for (const p of pages) p.setAttribute('aria-pressed', String(p.dataset.page === key));
+      if (!wall.open) wall.showModal();
+      wall.scrollTop = back ? prevY : 0;
+      if (back) plate.querySelector('[data-model="' + lastRow + '"]')?.focus();
+      else if (g) $('returnwall').focus({ preventScroll: true });
+      goHash(id);
+    }
+    for (const b of pages) b.onclick = () => openWall(b.dataset.page);
+    $('weapongrid').onclick = () => openWall('weapons');
+    $('armorgrid').onclick = () => openWall('armor');
+    $('returnwall').onclick = () => openWall('armor');
+    $('closewall').onclick = () => wall.close();
+    wall.onclose = () => {
+      if (!wall.open) goHash(current.id);
+    };
+    wall.onclick = (e) => {
+      if (e.target === wall) {
+        const b = wall.getBoundingClientRect();
+        if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) wall.close();
+      }
+    };
+    function route() {
+      const id = location.hash.slice(1),
+        i = items.findIndex((it) => it.id === id);
+      if (i >= 0 || !current) {
+        if (wall.open) wall.close();
+        select(i < 0 ? 7 : i);
+      }
+      if (id === 'weapons' || id === 'armor' || byId.has(id)) openWall(id);
+      else if (wall.open) wall.close();
+    }
+    function select(index) {
+      const pick = items[(index + items.length) % items.length];
+      if (!pick) return;
+      if (!$('go-' + pick.id)) {
+        $('filter').value = '';
+        indexItems();
+      }
+      media.pause();
+      current = pick;
+      for (const button of $('items').querySelectorAll('button'))
+        button.setAttribute('aria-pressed', String(button.id === 'go-' + pick.id));
+      const selected = $('go-' + pick.id),
+        area = $('items'),
+        top = selected.getBoundingClientRect(),
+        box = area.getBoundingClientRect();
+      if (top.top < box.top || top.bottom > box.bottom) area.scrollTop += top.top - box.top - box.height * 0.38;
+      if (top.left < box.left || top.right > box.right) area.scrollLeft += top.left - box.left - box.width * 0.38;
+      $('ordinal').textContent = pick.kind + '　/　' + pad(pick.i + 1) + '　共 30 把';
+      $('name').textContent = pick.name;
+      $('move').textContent = pick.attack;
+      $('contact').textContent = Math.round(pick.contact) + ' 毫秒　·　间隔 ' + Math.round(pick.interval) + ' 毫秒';
+      $('worn-contact').textContent = pick.hitTarget + ' 毫秒　·　间隔 ' + pick.liveInterval + ' 毫秒';
+      $('impact').textContent = pick.hitTime + ' 毫秒截帧　' + pick.line;
+      $('miss').textContent = pick.missTime + ' 毫秒截帧　挥空 · 未产生命中污染 · 耐久仍为 59';
+      $('kit').replaceChildren(...pick.dressed.map(kitButton));
+      $('file').hash = $('archive').hash = pick.id;
+      goHash(pick.id);
+      display(view, true);
+    }
+    function indexItems() {
+      const q = $('filter').value.trim().toLowerCase();
+      const buttons = [];
+      let group = '';
+      const matches = items.filter((item) => (item.kind + item.name + item.id).toLowerCase().includes(q));
+      const found = matches.length
+        ? matches
+        : items.filter((item) => item.dressed.some((n) => (n + byName.get(n).kind + byName.get(n).id).includes(q)));
+      for (const item of found) {
+        if (group !== item.kind) {
+          const h = document.createElement('h3');
+          h.textContent = group = item.kind;
+          buttons.push(h);
+        }
+        const b = document.createElement('button');
+        b.id = 'go-' + item.id;
+        b.setAttribute('aria-pressed', String(item === current));
+        b.innerHTML =
+          '<img alt="" src="' +
+          art +
+          'outfit/icons/' +
+          item.id +
+          '.webp">' +
+          item.name +
+          '<small>' +
+          pad(item.i + 1) +
+          '</small>';
+        b.onclick = () => select(item.i);
+        buttons.push(b);
+      }
+      $('items').replaceChildren(...(buttons.length ? buttons : ['未找到对应的实战记录']));
+    }
+    function progress() {
+      if (!current) return;
+      const f = Math.max(0, Math.min(current.end - current.begin - 1, media.currentTime * 30 - current.begin));
+      $('bar').max = current.end - current.begin - 1;
+      $('bar').value = Math.round(f);
+      $('duration').textContent = (f / 30).toFixed(2) + ' / ' + ($('bar').max / 30).toFixed(2) + ' s';
+      $('play').textContent = media.paused ? (f >= current.end - current.begin - 1.25 ? '重播' : '播放') : '暂停';
+    }
+    $('bar').oninput = () => {
+      media.pause();
+      media.currentTime = (current.begin + Number($('bar').value) + 0.1) / 30;
+      progress();
+    };
+    $('play').onclick = media.onclick = () => {
+      if (media.paused) media.play().catch(() => {});
+      else media.pause();
+    };
+    $('expand').onclick = () => {
+      if (media.requestFullscreen) media.requestFullscreen();
+      else if (media.webkitEnterFullscreen) media.webkitEnterFullscreen();
+    };
+    media.ontimeupdate = media.onpause = media.onseeked = progress;
+    function seek() {
+      if (media.readyState >= 1 && current) media.currentTime = (current.begin + 0.1) / 30;
+    }
+    function display(key, reset = false) {
+      view = key;
+      const now = current;
+      media.pause();
+      $('player').hidden = media.hidden = key !== 'movie';
+      $('big').hidden = !media.hidden;
+      modes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === key)));
+      if (key === 'movie') {
+        if (reset || media.currentTime < now.begin / 30 || media.currentTime >= (now.end - 1) / 30) seek();
+      } else {
+        const address =
+          key === 'poses'
+            ? '../../../art/workshop/outfit-' + now.id + '-review-02/first-person.webp'
+            : 'field/' + now.id + '-' + key + '.webp';
+        $('big').href = $('still').src = address;
+        $('still').alt = now.name + ' · ' + modes.find((b) => b.dataset.view === key).textContent;
+      }
+      $('desc').textContent = {
+        movie: '点击播放单件慢放，左右方向键可换武器。这里只展示普通武器的基础动作，实战穿戴见下方记录。',
+        field: '临行测试存档进入裂隙后，右手持械，左手提灯。点击画面可查看原尺寸。',
+        impact: '画面停在确认接触的首帧。穿戴会改变接触时间，截帧时刻还会受帧长影响。',
+        miss: '同一趟出击。第一击收招后转身朝空处攻击。第二击未扣耐久，照常发声，仍会受到反击。',
+        poses: '按工坊最新近景复核版检查持握、起手、接触、挥空、连击与回收。',
+      }[key];
+    }
+    $('before').onclick = () => select(current.i - 1);
+    $('after').onclick = () => select(current.i + 1);
+    document.onkeydown = (e) => {
+      if (
+        wall.open ||
+        e.target === $('bar') ||
+        e.target === media ||
+        e.target === $('filter') ||
+        e.altKey ||
+        e.metaKey ||
+        e.ctrlKey
+      )
+        return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        select(current.i + (e.key === 'ArrowLeft' ? -1 : 1));
+      }
+    };
+    media.onloadedmetadata = seek;
+    media.onplay = () => {
+      if (media.currentTime < (current.begin - 0.5) / 30 || media.currentTime >= (current.end - 1.5) / 30) seek();
+      const check = () => {
+        progress();
+        if (media.paused) return;
+        if (media.currentTime >= (current.end - 0.95) / 30) {
+          media.pause();
+          media.currentTime = (current.end - 1) / 30;
+          return;
+        }
+        requestAnimationFrame(check);
+      };
+      check();
+    };
+    media.onseeking = () => {
+      if (current && (media.currentTime < (current.begin - 0.5) / 30 || media.currentTime > current.end / 30)) seek();
+    };
+    $('filter').oninput = indexItems;
+    $('filter').onkeydown = (e) => {
+      if (e.key === 'Enter' && !e.isComposing) $('items').querySelector('button')?.click();
+    };
+    modes.forEach((b) => (b.onclick = () => display(b.dataset.view)));
+    window.onhashchange = route;
+    window.onresize = () => {
+      if (!current) return;
+      const b = $('go-' + current.id);
+      if (b) {
+        const box = $('items').getBoundingClientRect(),
+          p = b.getBoundingClientRect();
+        if (p.right > box.right || p.left < box.left) $('items').scrollLeft += p.left - box.left - box.width * 0.4;
+      }
+    };
+    indexItems();
+    route();
+  </script>
+</html>

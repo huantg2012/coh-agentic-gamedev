@@ -1,0 +1,34 @@
+{
+  "model": "outfit/wrist_elbow",
+  "stage": "body",
+  "title": "护肘 · 形体素模",
+  "note": "分层赤褐衬垫，肘尖有青铜螺旋护碗和一圈铆钉。上下两束皮带扣紧，内侧留空。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护肘 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-wrist_elbow-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f7b620bc1d7359a210bd53e386cb0cc598e5a5c8e833e7a6bc7c9b8c89dcd4a4"
+      ]
+    },
+    "views": {
+      "dir": "outfit-wrist_elbow-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "cd643fdc321f6b92d0d84ae94a473c91aa5de17818cb888ad0d68322643bab6a"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:01:20.182Z"
+}

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/double_sickle",
+  "stage": "body",
+  "title": "双刃镰 · 形体素模",
+  "note": "黑白双刃反向弯出，中央为黄铜鹦鹉螺。皮革和红铜带共同拧成螺旋柄。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "双刃镰 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-double_sickle-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "af0e9ba665dd6d199fbee19490448e81a3705fac95d6e7a8d58c6aa50350e587"
+      ]
+    },
+    "views": {
+      "dir": "outfit-double_sickle-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "52023780cf4d1c3ca24a3a2eb58a835d72859923017b74c559c09b751649a3f2"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:43:10.592Z"
+}

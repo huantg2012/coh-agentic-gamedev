@@ -1,0 +1,34 @@
+{
+  "model": "outfit/long_sickle",
+  "stage": "body",
+  "title": "长柄镰 · 形体素模",
+  "note": "长柄镰的刃背有三道红槽，黄铜座内嵌红色光学镜。双短握把和钢质尾锤固定在木杆上。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "长柄镰 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-long_sickle-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "98a10094bddabff09839a2305d055e25342e0b66e1150a98b1bbe300c43c61ee"
+      ]
+    },
+    "views": {
+      "dir": "outfit-long_sickle-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "e7ee7cbdf281ebf22c51045f25357291abf1720d7b4ba5b1bad42ce4a539208f"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:43:10.588Z"
+}

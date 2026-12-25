@@ -1,0 +1,14 @@
+{
+  "model": "outfit/foot_boot",
+  "stage": "rig",
+  "title": "皮靴 · 关节与约束",
+  "note": "分别计算左右胫骨、脚掌与脚趾权重。抬跟时检查踝弯和前掌曲线。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "皮靴 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T10:46:20.998Z"
+}

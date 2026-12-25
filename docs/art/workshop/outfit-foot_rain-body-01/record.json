@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_rain",
+  "stage": "body",
+  "title": "雨靴 · 形体素模",
+  "note": "墨绿硫化胶靴。靴口双耳，帮面横褶，两侧凸纹向外踝的铜眼汇聚。黄线沿着足弓上挑，沟槽大底与靴跟在拱底分开。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "雨靴 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_rain-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "8474a3702f507884133c9b004af050a62954eab665156160f7875592e98031d5"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_rain-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "3b19696ab7e785bef7bb9248e7fda55b1e29f80b90f99477dc1cab146b3c3ea5"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:43:25.354Z"
+}

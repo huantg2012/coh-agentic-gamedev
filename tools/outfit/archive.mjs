@@ -1,6 +1,7 @@
 import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { tailoring } from './arsenal/plates.mjs';
 
 export function rows(file) {
   const [header,...rows] = readFileSync('data/'+file+'.csv','utf8').trim().split(/\r?\n/).map(line=>line.split(','));
@@ -19,7 +20,15 @@ const barDetails = {
   crowbar_excellent_resistant: '镂空金枝环抱青玉滤胆，孔雀绿旧漆。',
 };
 const legacy=new Map(rows('contaminants').map(r=>[r.id,r.display_name_tool]));
+const slots={头部:'head',面部:'mask',躯干:'coat',手腕:'wrist',手部:'hand',腰部:'waist',腿部:'leg',脚部:'foot'};
+export const wearable=item=>item.kind==='apparel'||item.group==='mask'||item.group==='coat';
+export const animated=item=>wearable(item)||item.kind==='weapon';
+export const additions = [
+ ...rows('arsenal-weapon-bases').map(r=>({...r,kind:'weapon',group:'weapon'})),
+ ...rows('arsenal-armor-bases').filter(r=>!r.legacy_name).map(r=>({...r,kind:'apparel',group:slots[r.slot]})),
+].map(item=>({...item,detail:tailoring[item.id]??(item.shape+'。'+(item.grip??item.wear)+'。')}));
 export const subjects = [
+ ...additions,
  ...rows('apparel').map(r=>({id:r.id,name:r.name,detail:r.detail,group:r.slot})),
  ...rows('weapons').map(r=>({id:r.id,name:r.name,detail:barDetails[r.id],group:'bar'})),
  ...rows('contaminant-items').map(r=>({id:r.item_id,name:r.display_name,detail:r.icon_brief,group:'relic'})),
@@ -67,19 +76,28 @@ export function readDrawings(id,concept,views) {
   return result;
 }
 
-export function save(item,stage,caption,note,files,version='01',sourceArt) {
+export function save(item,stage,caption,note,files,version='01',sourceArt,nearSource) {
   if (!/^\d{2,}$/.test(version) || Number(version) < 1) throw Error('版本号应为 01、02 等正整数');
   const dir = archive(item.id,stage,version);
   if (existsSync(join(dir,'record.json'))) throw Error('已留档，请保留历史记录 '+dir);
-  const fit = item.group==='mask'||item.group==='coat';
+  const fit = animated(item);
   const before = {views:'concept',rig:'body',animation:'rig',surface:fit?'animation':'body',review:'surface'}[stage];
   if (stage==='body' && !sourceArt) throw Error('素模必须注明原画与三视图来源');
-  if (before && !existsSync(join(archive(item.id,before,version), 'record.json'))) throw Error('缺少本版前序产出 '+before);
+  if(nearSource){
+    // A camera-only plate is allowed to reference its unchanged upstream model.
+    if(stage!=='review'||!fit||Number(nearSource.review)>=Number(version))throw Error('近景记录只适用于已归档的装备验收');
+    const prior=archive(item.id,'review',nearSource.review);
+    for(const f of ['review.glb','review.webp','icon.webp']){
+      const next=files.find(([path])=>path===f);
+      if(!next||digest(next[2])!==digest(readFileSync(join(prior,f))))throw Error('近景记录不能修改 '+f);
+    }
+  }
+  if (before && !existsSync(join(archive(item.id,before,nearSource?.review??version), 'record.json'))) throw Error('缺少本版前序产出 '+before);
   mkdirSync(dir,{recursive:true});
   const list = files.map(([file,name,content])=>{
     writeFileSync(join(dir,file),content);
     return {file, name};
   });
-  const row = {model:'outfit/'+item.id,stage,title:item.name+' · '+caption,note,files:list,sourceArt,reviews:[],date:new Date().toISOString()};
+  const row = {model:'outfit/'+item.id,stage,title:item.name+' · '+caption,note,files:list,sourceArt,nearSource,reviews:[],date:new Date().toISOString()};
   writeFileSync(join(dir,'record.json'),JSON.stringify(row,null,2)+'\n');
 }

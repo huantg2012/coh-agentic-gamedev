@@ -1,0 +1,14 @@
+{
+  "model": "outfit/head_net",
+  "stage": "rig",
+  "title": "网帽 · 关节与约束",
+  "note": "帽冠随头骨转动，核对帽沿与护目镜间隙。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "网帽 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T10:50:15.662Z"
+}

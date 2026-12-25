@@ -1,6 +1,10 @@
 import * as T from 'three';
 import type { ViewArm } from '../crystal/gear-hand';
 import type { HandLamp } from '../crystal/hand-lamp';
+import { fitGlove } from './glove-bind';
+import { alignWeapon } from '../arsenal/choreography';
+import { weaponJoints } from '../arsenal/articulation';
+import type { WeaponAttackPose } from '../weapon-swing';
 import { APPAREL_DATA } from '@/generated/outfit-data';
 import { pendant, type WornModels } from './dressing';
 import { ModelSlot, rigidCopy } from './assets';
@@ -12,7 +16,7 @@ const clothDyes: Record<string, number> = {
 /** Extract the rigid vambrace triangles from the authored coat. The keeper's
  * forearm runs diagonally, the close camera rig extends down local +Z. Share
  * the vertex buffers with the original and own only a filtered index. */
-function fitCuff(arm: ViewArm, source: T.Group, side: -1 | 1, dye: number) {
+function fitCuff(arm: ViewArm, source: T.Group, side: -1 | 1, dye?: number, wrist?:string, layered=false) {
   const cuff = new T.Group();
   const sections: T.BufferGeometry[] = [];
   const restored: Array<() => void> = [];
@@ -45,12 +49,14 @@ function fitCuff(arm: ViewArm, source: T.Group, side: -1 | 1, dye: number) {
     cuff.add(mesh);
   });
   // First align local +Y to the forearm. Then turn the buckle around +Z.
-  cuff.rotation.set(Math.PI / 2, 0, Math.PI * .78 * side, 'ZXY');
-  cuff.scale.set(.693, .563, .699);
-  cuff.position.set(0, 0, .05);
+  const angle=wrist==='wrist_dial'?.307:wrist==='wrist_spool'?-.676:wrist?.826*side:Math.PI*.78*side;
+  const radius=wrist?.806:layered?.634:.693;
+  cuff.rotation.set(Math.PI / 2, 0, angle, 'ZXY');
+  cuff.scale.set(radius,wrist?.521:.563,radius);
+  cuff.position.set(0,0,wrist?(layered?.049:.026):layered?.113:.05);
   arm.brace.add(cuff);
   arm.sleeve.traverse(node => {
-    if (!(node instanceof T.Mesh) || !(node.material instanceof T.MeshStandardMaterial)) return;
+    if (dye===undefined||!(node instanceof T.Mesh) || !(node.material instanceof T.MeshStandardMaterial)) return;
     if (node.material.name !== 'Canvas' && node.material.name !== 'OilEdge') return;
     const before = node.material;
     const mat = before.clone();
@@ -66,35 +72,67 @@ function fitCuff(arm: ViewArm, source: T.Group, side: -1 | 1, dye: number) {
   };
 }
 
-export function nearKit(left: ViewArm, right: ViewArm, lamp: HandLamp, handle: T.Group, fallback: T.Group, appearance: WornModels) {
+export function nearKit(left: ViewArm, right: ViewArm, lamp: HandLamp, handle: T.Group, appearance: WornModels) {
   const coat = new ModelSlot((template, id) => {
-    const dye = clothDyes[APPAREL_DATA[id]!.effect]!;
-    const resetL = fitCuff(left, template, 1, dye);
-    const resetR = fitCuff(right, template, -1, dye);
+    const dye = clothDyes[APPAREL_DATA[id]?.effect??'']??({coat_shoulder:0x202e3d,coat_canvas:0xd6b785,coat_frame:0x213632} as Record<string,number>)[id];
+    const resetL = fitCuff(left, template, 1, dye,undefined,!!appearance.wrist);
+    const resetR = fitCuff(right, template, -1, dye,undefined,!!appearance.wrist);
     return () => { resetL(); resetR(); };
   });
+  const wrist=new ModelSlot((template,id)=>{
+    const a=fitCuff(left,template,1,undefined,id,!!appearance.hand),b=fitCuff(right,template,-1,undefined,id,!!appearance.hand);
+    return ()=>{a();b();};
+  });
+  const gloves=new ModelSlot((template,id)=>{
+    const dye=({hand_rubber:0xed9819,hand_cotton:0xe7c9a5,hand_suede:0x696059,hand_gauntlet:0x859ba4,
+      hand_leather:0xad6139,hand_mesh:0x506f8d,hand_fingerless:0x8b6043} as Record<string,number>)[id]!;
+    const reset:(()=>void)[]=[];
+    for(const arm of [left,right]){
+      const visible=arm.cuff.visible;
+      arm.cuff.visible=false;
+      reset.push(()=>{arm.cuff.visible=visible;});
+    }
+    for(const arm of [left,right])arm.glove.traverse(node=>{
+      if(!(node instanceof T.Mesh))return;
+      const old=node.material,items=[old].flat().map(m=>{
+        const mat=m.clone();
+        if(mat instanceof T.MeshStandardMaterial){
+          mat.color.setHex(dye).multiplyScalar(2.43).addScalar(.137);
+          mat.metalness=id==='hand_gauntlet'?.68:.06;
+          mat.roughness=id==='hand_rubber'?.4:.69;
+          mat.emissive.setHex(dye).multiplyScalar(.048);
+        }
+        return mat;
+      });
+      node.material=Array.isArray(old)?items:items[0];
+      reset.push(()=>{node.material=old;items.forEach(m=>m.dispose());});
+    });
+    reset.push(fitGlove(left,template,'L'),fitGlove(right,template,'R'));
+    return ()=>reset.forEach(fn=>fn());
+  });
+  let articulate:ReturnType<typeof weaponJoints>;
   const bar = new ModelSlot((template, id) => {
-    const model = rigidCopy(template);
+    const model = alignWeapon(rigidCopy(template),id);
     model.name = id;
+    articulate=weaponJoints(model);
     handle.add(model);
-    fallback.visible = false;
-    return () => { fallback.visible = true; model.removeFromParent(); };
+    return () => { articulate=undefined; model.removeFromParent(); };
   });
   const hook = new T.Group();
   hook.position.set(.064, -.021, .049);
   lamp.cage.add(hook);
   const charm = pendant(hook, .065, .041);
-  void coat.set(appearance.coat);
-  void bar.set(appearance.weapon);
-  void charm.slot.set(appearance.charm);
-  return {
-    update(id: string | null, time: number, step: number, walk: number, recoil: number) {
+  const ready=Promise.all([coat.set(appearance.coat),wrist.set(appearance.wrist),gloves.set(appearance.hand),
+    bar.set(appearance.weapon),charm.slot.set(appearance.charm)]);
+  return {ready,
+    update(id: string | null, time: number, step: number, walk: number, recoil: number,pose?:WeaponAttackPose) {
       void bar.set(id);
+      articulate?.(pose);
       charm.pivot.rotation.x = -.19 + .17 * Math.sin(step - 1.12) * walk;
       charm.pivot.rotation.z = .16 + .061 * Math.sin(time * 3.1) + .28 * Math.sin(step) * walk + .22 * recoil;
     },
     dispose() {
-      coat.clear();
+      coat.clear();wrist.clear();gloves.clear();
       bar.clear();
       charm.dispose();
       hook.removeFromParent();

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/serrated_sickle",
+  "stage": "surface",
+  "title": "齿镰 · 材质与纹理",
+  "note": "红漆钩刃内侧露出一整排獠牙。刃根的金眼鱼张开背鳍，牙白柄缠深色斜绳。 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "齿镰 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:43:11.648Z"
+}

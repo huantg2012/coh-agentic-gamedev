@@ -1,0 +1,33 @@
+{
+  "model": "outfit/mallet",
+  "stage": "review",
+  "title": "木槌 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "木槌 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "木槌 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "c25b36c23f08a24db0cba562df8d8e4db1269e068975dbd181b1e5170d9f71d0",
+    "rig": "7a73e6bd1b188839e3291111d5ff511fffc222824e57b6620063a2d24cbc1218",
+    "animation": "111b463bf6f5b83fb485e8657f16757597be20f30295257411637936302639ff",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:39.568Z"
+}

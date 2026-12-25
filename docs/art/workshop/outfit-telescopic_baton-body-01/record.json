@@ -1,0 +1,34 @@
+{
+  "model": "outfit/telescopic_baton",
+  "stage": "body",
+  "title": "伸缩棍 · 形体素模",
+  "note": "逐节收细的亮钢套管由金箍过渡。蓝皮柄压菱网，柄底嵌深蓝星石。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "伸缩棍 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-telescopic_baton-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f15cb405c7e124a79988965e2c226c6f112c4739a1802c8709f789ff1cd81ca2"
+      ]
+    },
+    "views": {
+      "dir": "outfit-telescopic_baton-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "fd38816ee6d57aa3bfa8adb85802d813ffe561292bfdb9abf1005b9e9361c1f4"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:28:42.510Z"
+}

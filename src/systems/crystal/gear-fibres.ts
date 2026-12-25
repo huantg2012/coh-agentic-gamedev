@@ -5,7 +5,8 @@ import { randomStream } from './forest';
 import { growth } from './gear-inlay';
 import { fibreYaw } from './inlay';
 import { ModelSlot, rigidCopy } from '../outfit/assets';
-import { APPAREL_DATA } from '@/generated/outfit-data';
+import { armorSlot, catalog, isWeapon } from '../arsenal/catalog';
+import { WEAPON_DATA } from '@/generated/weapon-data';
 import { apparition } from './reveal';
 import { Fittings, type Point } from './fittings';
 
@@ -843,14 +844,10 @@ export function fibreSite(pile: Pile, skin: T.Material, mineral: T.Material) {
   };
 }
 
-// The opened fibres cradle the public model of the item. A brief mineral
-// silhouette is retained while the asset loads or for an older study.
-export function strandedItem(skin: T.Material, mineral: T.Material) {
-  const root = new T.Group(),
-    splinter = new T.Group(),
-    flake = new T.Group();
+// Scenery only. The object itself always comes from the workshop.
+export function strandedItem(skin: T.Material) {
+  const root = new T.Group();
   root.name = 'ground-item';
-  root.add(splinter, flake);
   const rand = randomStream(31787),
     curled = new Fibres(rand);
   curled.tow(
@@ -888,16 +885,6 @@ export function strandedItem(skin: T.Material, mineral: T.Material) {
     );
   }
   curled.attach(root, skin);
-  growth(splinter, mineral, [
-    [[-3.67, 0.29, 0.66], [5.56, 6.63, -0.26], 1.09],
-    [[-3.66, 0.39, 0.47], [2.69, 5.03, 1.01], 0.66],
-    [[-2.49, 0.24, -0.12], [3.61, 4.26, -1.43], 0.61],
-  ]);
-  growth(flake, mineral, [
-    [[-2.14, 0.14, 0.25], [1.67, 5.4, -0.79], 2.53],
-    [[-0.53, 0.26, -0.2], [3.68, 3.97, 0.67], 1.19],
-    [[-3.26, 0.41, -0.31], [-0.72, 3.42, 1.27], 0.84],
-  ]);
   const sap = new Fittings();
   for (const s of [-1, 1]) {
     sap.line(
@@ -926,26 +913,28 @@ export function strandedItem(skin: T.Material, mineral: T.Material) {
     }
   }
   sap.mount(root, amberSkin());
-  return displayDrop(root, splinter, flake, fibreYaw);
+  return displayDrop(root, fibreYaw);
 }
 
-/** Both surfaces reveal the same real pickup at exactly the same offsets.
- * A local cradle and fallback shapes are supplied by each environment. */
-export function displayDrop(root: T.Group, splinter: T.Group, flake: T.Group, yaw: number) {
+/** A bare ground marker remains visible while the public GLB is loading.
+ * An unrevealed shell is already projected to its public ID by the scene. */
+export function displayDrop(root: T.Group, yaw: number) {
   const reveal = apparition(root, true);
   const holder = new T.Group();
+  holder.name = 'workshop-slot';
   root.add(holder);
   let show: ReturnType<typeof apparition> | undefined;
   const slot = new ModelSlot((template, id) => {
-    const garment = APPAREL_DATA[id];
-    const bar = id.startsWith('crowbar_');
-    const model = rigidCopy(template, bar ? 15 : garment?.slot === 'coat' ? 11.5 : 7.1);
-    model.rotation.set(garment?.slot === 'coat' ? -1.09 : -.43, -.14, bar ? 1.29 : .16);
+    const base = catalog[id];
+    const coat = base && !isWeapon(base) && armorSlot(base) === 'coat';
+    const weapon = !!WEAPON_DATA[id] || !!(base && isWeapon(base));
+    const model = rigidCopy(template, weapon ? 15 : coat ? 11.5 : 7.1);
+    model.name = 'workshop/' + id;
+    model.rotation.set(coat ? -1.09 : -0.43, -0.14, weapon ? 1.29 : 0.16);
     const bounds = new T.Box3().setFromObject(model);
     model.position.y = .96 - bounds.min.y;
     holder.add(model);
     show = apparition(model, true);
-    splinter.visible = flake.visible = false;
     return () => {
       model.removeFromParent();
       // Only the private dissolve materials belong to this ground item.
@@ -963,13 +952,12 @@ export function displayDrop(root: T.Group, splinter: T.Group, flake: T.Group, ya
       const r = offset ? Math.min(8, 5 + offset) : 0;
       root.position.set(item.position.x + Math.sin(a) * r, 0, item.position.y + Math.cos(a) * r);
       root.rotation.y = yaw + a;
-      if (item.visibility > 0) void slot.set(item.modelId);
-      splinter.visible = !show && item.kind === 'weapon';
-      flake.visible = !show && item.kind !== 'weapon';
+      const ready = item.visibility > 0 ? slot.set(item.modelId) : undefined;
       reveal(item.visibility, time);
       holder.position.y = .43 + Math.sin(time * 1.72 + a) * .25;
       holder.rotation.y = .18 * Math.sin(time * .64 + a);
       show?.(item.visibility, time);
+      return ready;
     },
   };
 }

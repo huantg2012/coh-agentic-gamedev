@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#091315" />
+    <title>装备系统 · Last Lamplighter</title>
+    <link rel="icon" href="./favicon.svg" />
+    <link rel="stylesheet" href="./src/arsenal/atlas.css" />
+    <link rel="stylesheet" href="./src/arsenal/study.css" />
+  </head>
+  <body>
+    <header id="mast">
+      <a class="brand" href="./launcher.html" title="返回启动页"><span class="lamp"></span><b>装备系统</b></a>
+      <form id="search" role="search" autocomplete="off">
+        <span data-mark="find"></span>
+        <input
+          id="query"
+          type="search"
+          placeholder="查找武器、防具、词缀或构筑…"
+          aria-label="检索全部装备与规则"
+          aria-controls="matches"
+          aria-expanded="false"
+          maxlength="80"
+        />
+        <kbd>/</kbd>
+        <div id="results" hidden>
+          <div id="facets"></div>
+          <div id="found" role="status"></div>
+          <div id="matches"></div>
+        </div>
+      </form>
+      <nav aria-label="快捷入口">
+        <button data-to="guide"><span data-mark="guide"></span>规则</button
+        ><a href="./launcher.html"><span data-mark="back"></span>启动页</a>
+      </nav>
+    </header>
+    <div class="layout">
+      <nav id="rail" aria-label="类别"></nav>
+      <main>
+        <div class="trail">
+          <button id="return-item" hidden></button>
+          <div id="path" aria-label="当前位置"></div>
+          <nav id="siblings" aria-label="同类物品" hidden></nav>
+        </div>
+        <nav id="filters" aria-label="筛选连线"></nav>
+        <p id="relation" role="status"></p>
+        <div id="window" aria-label="装备关系图" role="region">
+          <div id="chart">
+            <div id="dial" aria-hidden="true"></div>
+            <div id="lines" aria-hidden="true"></div>
+            <div id="focus">
+              <div class="core"></div>
+              <div id="hero"></div>
+              <div id="caption"></div>
+            </div>
+            <div id="satellites"></div>
+          </div>
+        </div>
+        <footer>
+          <div id="scale">
+            <button data-action="out" title="缩小" aria-label="缩小">−</button>
+            <button data-action="fit" id="zoom" title="复位图谱">100%</button>
+            <button data-action="in" title="放大" aria-label="放大">＋</button>
+            <button data-action="reset" title="居中" aria-label="居中"><span data-mark="reset"></span></button>
+          </div>
+          <span id="pages"></span>
+          <button id="toggle" data-action="list"><span data-mark="list"></span>列表</button>
+        </footer>
+      </main>
+      <aside id="details" aria-label="条目详情" tabindex="-1"></aside>
+    </div>
+    <dialog id="viewer" aria-label="实物与动作预览"></dialog>
+    <noscript>请开启 JavaScript 以浏览三维装备图谱。</noscript>
+    <script type="module" src="./src/arsenal/main.ts"></script>
+  </body>
+</html>

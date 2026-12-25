@@ -39,6 +39,16 @@ export const returnStyles=`
 #rift-result-continue:hover {translate:0 -2px}
 #rift-result-continue:hover .press-command {color:#f4f7ee}
 .result-manifest {margin:22px 0 0;width:688px;max-height:225px;text-align:left;background:var(--hair) top center/100% 1px no-repeat}
+.receipt-tabs{display:flex;gap:10px 30px;justify-content:center;margin-top:15px}
+.receipt-tabs button{cursor:pointer;display:flex;gap:8px;align-items:center;padding:6px 6px 8px;border:0;background:none;color:var(--fog);font:600 14px var(--ui-title);letter-spacing:.1em}
+.receipt-tabs button[aria-pressed=true],.receipt-tabs button:hover{color:var(--ivory);box-shadow:inset 0 -2px var(--sea)}
+.receipt-tabs kbd{font:500 12px/18px var(--ui-num);border:1px solid #95c1bd55;border-radius:3px;width:19px}
+.result-manifest.gear-manifest{height:204px;margin-top:0}
+.gear-fact{display:grid;grid-template-columns:105px 1fr;gap:0 12px;padding:8px 0;font:500 14px/23px var(--ui-font);letter-spacing:.45px;color:#d0d8d6}
+.gear-fact+.gear-fact{border-top:1px solid #accabe18}
+[data-receipt-page="2"] .gear-fact{grid-template-columns:185px 1fr}
+.gear-fact b{font:600 14px/23px var(--ui-title);color:var(--sea)}
+.gear-fact span{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .result-manifest+.result-actions {margin-top:24px}
 .result-manifest>div {padding:13px 15px 10px 12px}
 .result-manifest section {display:grid;grid-template-columns:102px 1fr;align-items:start;padding:6px 0}

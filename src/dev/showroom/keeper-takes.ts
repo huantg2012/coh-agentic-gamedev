@@ -2,8 +2,7 @@ import * as T from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { GAME_CONSTANTS } from '@/config/constants';
 import { WEAPON_DATA, WEAPON_ATTACK_PROFILES } from '@/generated/weapon-data';
-import { carriedBar, fitKeeperGrip } from '@/systems/crystal/keeper-gear';
-import { rainSkin } from '@/systems/crystal/fittings';
+import { fitKeeperGrip, practiceBar } from '@/systems/crystal/keeper-gear';
 import { keeperCombat } from '@/systems/motion/keeper-combat';
 import { keeperAccents, studioBeat } from '@/systems/haven/keeper-motion';
 import { arc, curve, ease } from '@/systems/motion/phrasing';
@@ -71,7 +70,7 @@ function practice(rig: Rig) {
 }
 // The source file stays an archive. Compose new tracks on a private copy only
 // when the dressed keeper is inspected. Nothing is written to an actor template.
-export function prepareKeeperTakes(entry: Exhibit, asset: Asset) {
+export function prepareKeeperTakes(entry: Exhibit, asset: Asset, implement: Asset) {
   const target = entry.motion?.root;
   if (!target?.getObjectByName('handR')) return;
   const root = clone(asset.root);
@@ -84,7 +83,7 @@ export function prepareKeeperTakes(entry: Exhibit, asset: Asset) {
   bar.quaternion.copy(drill.orientation);
   const handle = fitKeeperGrip(new T.Group());
   bar.add(handle);
-  carriedBar(handle, rainSkin(14))(item.id);
+  practiceBar(handle, implement.root);
   target.getObjectByName('handR')!.add(bar);
   const bones = root.getObjectsByProperty('isBone', true);
   const idle = T.AnimationClip.findByName(asset.clips, '持灯待机')!;

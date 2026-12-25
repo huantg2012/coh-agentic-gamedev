@@ -1,0 +1,34 @@
+{
+  "model": "outfit/harpoon",
+  "stage": "body",
+  "title": "单齿叉 · 形体素模",
+  "note": "单尖带枢轴的银叉头，蓝白漆直杆配黄铜线轮，黄色绳卷穿过握柄末端的环。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "单齿叉 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-harpoon-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "2b7b88c678b6bf8cf90f1c41fa4626b0c4b6054f2251fa4c6a1fef637c45a5e5"
+      ]
+    },
+    "views": {
+      "dir": "outfit-harpoon-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "d7908d044e4ea945b8fc0866b864f17ea94beb63241318b1732eee9d37075b57"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:51:23.560Z"
+}

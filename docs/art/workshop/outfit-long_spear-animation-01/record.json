@@ -1,0 +1,22 @@
+{
+  "model": "outfit/long_spear",
+  "stage": "animation",
+  "title": "长矛 · 持握与出手",
+  "note": "后肩推杆，杆尾擦过腰后，灯向外摆。长杆微弯，肘向后引杆卸力。杆尖下沉，靠肩背拉回。灯靠左侧外摆，避开杆尾。四段动画对应命中、挥空、连续出手和攻速提高。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "长矛 · 动态素模"
+    },
+    {
+      "file": "worn.webp",
+      "name": "持握、蓄力、接触、回收"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称 · 持握、起手、命中与挥空"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:26:27.122Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/harpoon",
+  "stage": "rig",
+  "title": "单齿叉 · 关节与约束",
+  "note": "食指扣尾环，杆贴肩侧。右手握具固定在手骨坐标系，左手控制提灯。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "单齿叉 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:51:23.985Z"
+}

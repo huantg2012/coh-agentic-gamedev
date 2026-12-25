@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_canvas",
+  "stage": "body",
+  "title": "帆布短衣 · 形体素模",
+  "note": "麻色粗帆布，短袖束蓝绳。方形翻领有两条蓝嵌线，五副绳扣，肩上别陶壳，衣角有补丁。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "帆布短衣 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_canvas-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "8769143330a1de976f3972ed89dcc2a7fb2b1fe837e5f073dd953b14c3ce09bc"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_canvas-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "2a6aa6813c5394692ed502250ed36fcaf6b312dec6e783cc32eccb296dda7e1d"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:56:47.771Z"
+}

@@ -171,7 +171,17 @@ export function workshop(): Plugin {
       const rows = records(root);
       this.emitFile({ type: 'asset', fileName: manifest, source: JSON.stringify(rows) });
       // Keep the offline folio's relative links to the same workshop assets.
-      for (const fileName of ['docs/art/outfit/index.html', 'docs/qa/artifacts/outfit/showcase.mp4']) {
+      const review = 'docs/qa/artifacts/arsenal';
+      const sorties = fs.readdirSync(path.join(projectRoot, review, 'field'))
+        .filter((name) => /^[a-z0-9_]+-(field|impact|miss)\.webp$/.test(name))
+        .map((name) => review + '/field/' + name);
+      for (const fileName of [
+        'docs/art/outfit/index.html',
+        'docs/qa/artifacts/outfit/showcase.mp4',
+        review + '/index.html',
+        review + '/weapons.mp4',
+        ...sorties,
+      ]) {
         this.emitFile({ type: 'asset', fileName, source: fs.readFileSync(path.join(projectRoot, fileName)) });
       }
       for (const row of rows)

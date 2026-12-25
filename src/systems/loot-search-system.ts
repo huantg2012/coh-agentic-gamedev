@@ -1,3 +1,5 @@
+import { gearOf, validGear, garmentSpec, weaponSpec } from './arsenal/catalog';
+import { pileGear } from './arsenal/loot';
 import { APPAREL_DATA } from '@/generated/outfit-data';
 import { createApparelInstance } from './equipment-lifecycle';
 import { searchApparel, matchesKillDrop } from './outfit-loot';
@@ -48,9 +50,12 @@ export interface LootSearchInput {
   readonly interactionBlocked?: boolean;
   /** Distance to the nearest visible, legal revealed item; absent means none. */
   readonly nearbyItemDistance?: number;
+  /** Supplied only for the same item that won the visibility / distance test. */
+  readonly pickup?: { name: string; icon: string; weight: number; space: number };
 }
 
 export interface LootSearchCreateConfig {
+  arsenal?: import('./arsenal/field').FieldArsenal;
   readonly overlayRoot: HTMLElement;
   readonly getVisibilityAt: (point: Readonly<Vector2>) => number;
   readonly fragmentTypeId: string;
@@ -109,7 +114,7 @@ export interface LootSearchRuntimeState {
   readonly kindlingAffinity?: number;
   readonly carried: number;
   readonly requiresRelease: boolean;
-  readonly channel: { readonly nodeId: string; readonly elapsedMs: number } | null;
+  readonly channel: { readonly nodeId: string; readonly elapsedMs: number; readonly durationMs?: number } | null;
   readonly nodes: readonly {
     readonly id: string; readonly kind: 'kindling' | 'contaminant'; readonly position: Readonly<Vector2>;
     readonly value: number; readonly tier: KindlingTier | null; readonly lootPoolId: string | null;
@@ -124,6 +129,8 @@ function validRevealedItem(value: unknown): value is NewInventoryItem {
     || typeof value.source.fragmentId !== 'string' || value.source.nodeId !== undefined || value.source.runId !== undefined) return false;
   const body = value.kind === 'apparel' ? value.apparel : value.kind === 'weapon' ? value.weapon : value.kind === 'contaminant' ? value.contaminant : null;
   if (!runtimeRecord(body) || body.id !== value.id || body.stage !== 'defense' || body.impactCharges !== 0 || body.usesRemaining !== 0) return false;
+  if ((value.kind === 'apparel' || value.kind === 'weapon') && body.roll !== undefined)
+    return validGear(body as unknown as import('@/types/inventory-types').GearInstance, value.kind);
   if (value.kind === 'apparel') return typeof body.definitionId === 'string' && !!APPAREL_DATA[body.definitionId]?.slot;
   if (value.kind === 'weapon') return typeof body.definitionId === 'string' && Object.prototype.hasOwnProperty.call(WEAPON_DATA, body.definitionId);
   if (body.type === 'catalog') return validateCatalogContaminant(body as unknown as import('@/types/game-types').Contaminant);
@@ -157,7 +164,7 @@ export function validateLootSearchRuntimeState(value: unknown): value is LootSea
       if (node.weaponRoll.state !== 'unrolled' || (item && item.kind !== 'contaminant') || (node.collected && !item)) return false;
     } else if (node.weaponRoll.state === 'apparel') {
       if (item?.kind !== 'apparel' || node.weaponRoll.definitionId !== item.apparel.definitionId ||
-          node.weaponRoll.definitionId !== searchApparel(value.runSeed, node.id, node.tier ?? 'safe')) return false;
+          !item.apparel.roll && node.weaponRoll.definitionId !== searchApparel(value.runSeed, node.id, node.tier ?? 'safe')) return false;
     } else if (node.weaponRoll.state === 'weapon') {
       if (node.allowWeapon === false || item?.kind !== 'weapon' || node.weaponRoll.definitionId !== item.weapon.definitionId) return false;
     } else if (item || (node.collected && node.weaponRoll.state === 'unrolled')) return false;
@@ -165,8 +172,9 @@ export function validateLootSearchRuntimeState(value: unknown): value is LootSea
   if (value.channel === null) return true;
   return runtimeRecord(value.channel) && typeof value.channel.nodeId === 'string' && ids.has(value.channel.nodeId)
     && value.nodes.some(node => node.id === (value.channel as Record<string, unknown>).nodeId && !node.collected)
-    && runtimeNumber(value.channel.elapsedMs, 0, GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS)
-    && value.channel.elapsedMs < GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS && !value.requiresRelease;
+    && (value.channel.durationMs===undefined||runtimeNumber(value.channel.durationMs,600,4000))
+    && runtimeNumber(value.channel.elapsedMs, 0, value.channel.durationMs??GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS)
+    && value.channel.elapsedMs < (value.channel.durationMs??GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS) && !value.requiresRelease;
 }
 
 function tierValue(tier: KindlingTier): number {
@@ -188,6 +196,10 @@ function hashId(id: string): number {
 }
 
 export class LootSearchSystem {
+  private arsenal?: LootSearchCreateConfig['arsenal'];
+  private get duration() {
+    return this.arsenal?.state.search?.duration ?? GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS;
+  }
   private nodes: SearchNode[] = [];
   private getVisibilityAt!: (point: Readonly<Vector2>) => number;
   private extraction: LootSearchCreateConfig['extraction'];
@@ -220,12 +232,12 @@ export class LootSearchSystem {
       version: 1, runSeed: this.runSeed, fragmentTypeId: this.fragmentTypeId, kindlingValueModifier: this.kindlingValueModifier,
       kindlingAffinity: this.kindlingAffinity,
       carried: this.carried, requiresRelease: this.requiresRelease,
-      channel: this.channel ? { nodeId: this.channel.node.id, elapsedMs: this.channel.elapsedMs } : null,
+      channel: this.channel ? { nodeId: this.channel.node.id, elapsedMs: this.channel.elapsedMs, ...(this.arsenal&&{durationMs:this.duration}) } : null,
       nodes: this.nodes.map(node => ({
         id: node.id, kind: node.kind, position: copyRuntimeVector(node.position), value: node.value, tier: node.tier ?? null,
         lootPoolId: node.lootPoolId ?? null, allowWeapon: node.allowWeapon ?? null, collected: node.collected,
         weaponRoll: node.gearDefinitionId === undefined ? { state: 'unrolled' }
-          : node.gearDefinitionId === null ? { state: 'none' } : { state: APPAREL_DATA[node.gearDefinitionId] ? 'apparel' : 'weapon', definitionId: node.gearDefinitionId },
+          : node.gearDefinitionId === null ? { state: 'none' } : { state: node.revealedItem?.kind==='apparel' ? 'apparel' : 'weapon', definitionId: node.gearDefinitionId },
         revealedItem: node.revealedItem ? structuredClone(node.revealedItem) : null,
       })),
     };
@@ -248,6 +260,18 @@ export class LootSearchSystem {
         || saved.allowWeapon !== (node.allowWeapon ?? null)) return false;
       const revealed = run.revealedNodes[saved.id], cached = saved.revealedItem;
       const planned = this.dropPlan?.entries.find(entry => entry.nodeId === saved.id)?.contaminant;
+      if (run.arsenalVersion === 8 && cached && cached.kind !== 'contaminant') {
+        const expected = pileGear(
+          run,
+          saved.id,
+          saved.tier ?? 'safe',
+          this.runSeed,
+          saved.allowWeapon !== false,
+          this.apparelEnabled,
+        );
+        if (expected?.id !== cached.id || JSON.stringify(gearOf(expected)) !== JSON.stringify(gearOf(cached)))
+          return false;
+      }
       if (cached?.kind === 'contaminant' && (planned
         ? JSON.stringify(cached.contaminant) !== JSON.stringify(planned)
         : cached.contaminant.type === 'catalog')) return false;
@@ -255,7 +279,7 @@ export class LootSearchSystem {
         if (!revealed || revealed.length !== 1 || revealed[0] !== cached.id) return false;
         const actual = inventoryStore.getItem(cached.id);
         if (!actual) { if (!run.destroyedIds.includes(cached.id)) return false; }
-        else if (actual.kind !== cached.kind || actual.source?.nodeId !== saved.id || actual.source.runId !== run.id
+        else if (actual.kind !== cached.kind || (actual.kind!=='contaminant'&&JSON.stringify(gearOf(actual))!==JSON.stringify(gearOf(cached))) || actual.source?.nodeId !== saved.id || actual.source.runId !== run.id
           || (actual.kind === 'apparel' && cached.kind === 'apparel' && actual.apparel.definitionId !== cached.apparel.definitionId)
           || (actual.kind === 'weapon' && cached.kind === 'weapon' && actual.weapon.definitionId !== cached.weapon.definitionId)
           || (actual.kind === 'contaminant' && cached.kind === 'contaminant'
@@ -287,7 +311,7 @@ export class LootSearchSystem {
     this.restoredLoopPending = this.channel !== null;
     this.nearest = null; this.nearestDist = Infinity; this.prompt = null;
     this.hud.setPrompt(null); this.hud.setKindling(this.carried);
-    this.hud.setChannel(this.channel ? this.channel.elapsedMs / GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS : null);
+    this.hud.setChannel(this.channel ? this.channel.elapsedMs / this.duration : null);
   }
 
   create(
@@ -299,6 +323,7 @@ export class LootSearchSystem {
     this.destroy();
     this.getVisibilityAt = config.getVisibilityAt;
     this.extraction = config.extraction;
+    this.arsenal = config.arsenal;
     this.onNoise = config.onNoise;
     this.preview = config.preview === true;
     this.inventoryEnabled = config.inventoryEnabled === true;
@@ -372,7 +397,7 @@ export class LootSearchSystem {
 
   getChannelProgress01(): number | null {
     if (!this.channel) return null;
-    return this.channel.elapsedMs / GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS;
+    return this.channel.elapsedMs / this.duration;
   }
 
   getPrompt(): LootSearchPromptKind {
@@ -451,7 +476,7 @@ export class LootSearchSystem {
     this.playerPos.y = input.playerPos.y;
 
     this.refreshNearest(input.playerPos);
-    this.refreshPrompt(input.playerPos, input.runEnded === true, input.nearbyItemDistance);
+    this.refreshPrompt(input.playerPos, input.runEnded === true, input.nearbyItemDistance, input.pickup);
     if (!input.searchHeld) this.requiresRelease = false;
 
     if (this.channel) {
@@ -477,8 +502,10 @@ export class LootSearchSystem {
           this.loopPlaying = true; this.restoredLoopPending = false;
         }
         this.channel.elapsedMs += deltaMs;
-        if (this.channel.elapsedMs >= GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS) {
+        if (this.channel.elapsedMs >= this.duration) {
+          const node = this.channel.node;
           this.complete(input.playerPos);
+          this.arsenal?.completeSearch(node.collected);
         } else {
           this.paintChannel();
         }
@@ -543,7 +570,9 @@ export class LootSearchSystem {
     this.nearestDist = best ? Math.sqrt(bestD) : Infinity;
   }
 
-  private refreshPrompt(player: Readonly<Vector2>, runEnded: boolean, nearbyItemDistance = Infinity): void {
+  private refreshPrompt(
+    player: Readonly<Vector2>, runEnded: boolean, nearbyItemDistance = Infinity, pickup?: LootSearchInput['pickup']
+  ): void {
     if (runEnded) {
       this.prompt = null;
       this.hud.setPrompt(null);
@@ -578,12 +607,46 @@ export class LootSearchSystem {
     if (Number.isFinite(nearbyItemDistance) && nearbyItemDistance >= 0
       && nearbyItemDistance <= searchRadius && nearbyItemDistance < selectedDistance) kind = 'pickup';
     this.prompt = kind;
-    this.hud.setPrompt(kind, kind === 'search' && this.nearest ? this.sourceRegions?.get(this.nearest.id)?.hint : undefined);
+    if (kind === 'pickup' && pickup) {
+      const excess = pickup.weight - pickup.space;
+      const hint =
+        pickup.name +
+        '　重量 ' +
+        (pickup.weight / 10).toFixed(1) +
+        (excess > 0 ? '　超重 ' + (excess / 10).toFixed(1) : '');
+      this.hud.setPrompt(kind, hint, pickup.icon);
+    } else {
+      this.hud.setPrompt(
+        kind,
+        kind === 'search' && this.nearest ? this.sourceRegions?.get(this.nearest.id)?.hint : undefined,
+      );
+    }
   }
 
+  rushTarget(player: Readonly<Vector2>): string | undefined {
+    if (this.channel) return;
+    this.refreshNearest(player);
+    const node = this.nearest;
+    if (
+      node &&
+      !node.collected &&
+      this.nearestDist <= GAME_CONSTANTS.LOOT.SEARCH_RADIUS &&
+      this.getVisibilityAt(node.position) > 0
+    )
+      return node.id;
+    return;
+  }
+  rush(id: string, player: Readonly<Vector2>): boolean {
+    if (id !== this.rushTarget(player) || !this.nearest) return false;
+    const node = this.nearest;
+    this.channel = { node, elapsedMs: 0 };
+    this.complete(player);
+    return node.collected;
+  }
   private startChannel(node: SearchNode): void {
     this.channel = { node, elapsedMs: 0 };
-    this.onNoise?.(
+    if(this.arsenal)this.arsenal.normalSearch(node.id);
+    else this.onNoise?.(
       node.position,
       GAME_CONSTANTS.LOOT.SEARCH_NOISE_RADIUS,
       GAME_CONSTANTS.LOOT.SEARCH_NOISE_LEVEL,
@@ -598,12 +661,13 @@ export class LootSearchSystem {
 
   private paintChannel(): void {
     if (!this.channel) return;
-    const t = this.channel.elapsedMs / GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS;
+    const t = this.channel.elapsedMs / this.duration;
     this.hud.setChannel(t);
   }
 
   private interrupt(): void {
     if (!this.channel) return;
+    this.arsenal?.completeSearch(false);
     this.channel.node.visual.setRummaging(false);
     this.channel = null;
     this.hud.setChannel(null);
@@ -623,6 +687,19 @@ export class LootSearchSystem {
 
     if (node.kind === 'kindling') {
       if (this.inventoryEnabled && !this.preview) {
+        const run = inventoryStore.getRun();
+        if (node.gearDefinitionId === undefined && run?.arsenalVersion === 8) {
+          const draw = pileGear(
+            run,
+            node.id,
+            node.tier ?? 'safe',
+            this.runSeed,
+            node.allowWeapon !== false,
+            this.apparelEnabled,
+          );
+          node.gearDefinitionId = draw ? gearOf(draw)!.definitionId : null;
+          if (draw) node.revealedItem = { ...draw, source: { fragmentId: this.fragmentTypeId } };
+        }
         if (node.gearDefinitionId === undefined) node.gearDefinitionId = rollWeaponDrop({
           runSeed: this.runSeed, nodeId: node.id, tier: node.tier ?? 'safe',
           firstWeaponDiscovered: inventoryStore.getState().firstWeaponDiscovered,
@@ -638,13 +715,22 @@ export class LootSearchSystem {
           }
           const result = inventoryStore.revealBatch(node.id, [node.revealedItem], node.position);
           if (!result.ok) { this.onMessage?.('未能记下所得。物件仍留在原处。'); return; }
-          const definition = APPAREL_DATA[node.gearDefinitionId] ?? WEAPON_DATA[node.gearDefinitionId];
+          const definition =
+            node.revealedItem.kind === 'apparel'
+              ? garmentSpec(node.revealedItem.apparel)
+              : node.revealedItem.kind === 'weapon'
+                ? weaponSpec(node.revealedItem.weapon)
+                : undefined;
           if (result.value.taken) {
             notifyFieldAcquisition(result.value.ids);
-            this.onMessage?.(`${definition?.name ?? '撬棍'} 已收好 · 负重 ${inventoryStore.getCarryWeight() / 10} / ${inventoryStore.getCapacity() / 10}`);
+            this.onMessage?.(
+              `${definition?.name ?? '装备'} 已收好 · 负重 ${inventoryStore.getCarryWeight() / 10} / ${inventoryStore.getCapacity() / 10}`,
+            );
           } else {
             const missing = inventoryStore.getCarryWeight() + (definition?.weight ?? 30) - inventoryStore.getCapacity();
-            this.onMessage?.(`${definition?.name ?? '撬棍'} · 还差 ${(missing / 10).toFixed(1)} 负重 · 释放 E 后整理`);
+            this.onMessage?.(
+              `${definition?.name ?? '装备'} · 还差 ${(missing / 10).toFixed(1)} 负重 · 释放 E 后整理`,
+            );
           }
         }
       }

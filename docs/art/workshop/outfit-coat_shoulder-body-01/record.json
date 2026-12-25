@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_shoulder",
+  "stage": "body",
+  "title": "护肩外套 · 形体素模",
+  "note": "深蓝外套前襟错位，领子立起。三片铜边钢甲从肩头向外叠下，胸前四组扳扣、背后交叉系带。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护肩外套 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_shoulder-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "430cf8901a3d2527690a855386dc3e55a38ec9bf4f13bc6ce2357f75220c774d"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_shoulder-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "96ebccc28d8bb06b23873ab41810609eefacbb9a7f836900ba6fc2a7e0bc83c5"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:56:47.766Z"
+}

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_cloth",
+  "stage": "body",
+  "title": "布鞋 · 形体素模",
+  "note": "藏青软布鞋，米白千层底，弧形压线围住鞋尖。酒红双绳在脚背上收拢，鞋帮绣浪花。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "布鞋 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_cloth-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "312024ca7d2531bb22f20ebc41e1a43c02a0cdeb13b857725290143318b25a30"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_cloth-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "fb486d01367dfad36d707bbce1fce02f93891b359ba769c0175070ad8c6af478"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:46:20.789Z"
+}

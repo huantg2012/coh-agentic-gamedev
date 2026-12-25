@@ -4,16 +4,15 @@ import { mkdirSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { archive, save, subjects, drawingSources, digest } from './archive.mjs';
+import { archive, save, subjects, drawingSources, digest, wearable, animated } from './archive.mjs';
 import { prepare, pack } from './finish.mjs';
 import { Sculpt } from './sculpt.mjs';
 const [action='study',selection='mask',revision='01']=process.argv.slice(2);
 const out=process.env.OUTFIT_PROOFS || join(tmpdir(),'coh-outfit-proof');
 mkdirSync(out,{recursive:true});
 const paths={mask:'masks',coat:'coats',bar:'bars',legacy:'archive-relics',sealed:'shells',relic:'relics'};
-const animated=item=>item.group==='mask'||item.group==='coat';
 const stages=item=>['body',...(animated(item)?['rig','animation']:[]),'surface'];
-const files=subjects.filter(item=>selection==='all'||selection.split(',').some(key=>item.id===key||item.group===key));
+const files=subjects.filter(item=>selection==='all'||selection.split(',').some(key=>item.id===key||item.group===key||key==='arsenal'&&item.kind||key==='apparel'&&item.kind==='apparel'));
 if(!files.length)throw Error('No such outfit selection '+selection);
 const designs=drawingSources();
 for(const item of files){
@@ -24,11 +23,30 @@ for(const item of files){
   const sourceArt=designs(id);
   const study=()=>({sourceArt, meshes:Object.fromEntries(stages(item).map(stage=>[stage,digest(get(stage+'.glb'))]))});
   if(action==='study'){
-    const {default:make}=await import('./'+paths[group]+'.mjs');
-    const shape=new Sculpt(id);make(shape,id);
+    const {default:make}=item.kind?await import('./arsenal/'+group+'.mjs'):await import('./'+paths[group]+'.mjs');
+    const shape=new Sculpt(id);
+    make(shape,id,item);
     if(!shape.parts.length)throw Error('missing mesh '+id);
-    const model=prepare(shape,item,animated(item));
-    for(const stage of stages(item))writeFileSync(join(dir,stage+'.glb'),pack(model,stage));
+    const model=prepare(shape,item,wearable(item));
+    if(item.kind){
+      const {min,max}=model.box;
+      const extent=Math.max(max.x-min.x,max.y-min.y,max.z-min.z);
+      assert(Number.isFinite(extent)&&extent>.04&&extent<4,id+' 尺度越界 '+extent);
+      assert(model.p.every(Number.isFinite)&&model.n.every(Number.isFinite)&&model.uv.every(Number.isFinite),id+' 非有限网格');
+      assert(model.indices.length%3===0&&model.indices.every(v=>v>=0&&v<model.p.length/3),id+' 错误三角形索引');
+      if(wearable(item)){
+        assert(min.y>-.03&&max.y<2&&min.z>-.55&&max.z<.55&&Math.max(max.x,-min.x)<.87,id+' 超出守灯人骨架范围');
+        assert.equal(model.w.length,model.p.length/3*4,id+' 缺少绑定');
+        assert(model.w.every(x=>Number.isFinite(x)&&x>=0&&x<=1.00001),id+' 权重越界');
+        for(let j=0;j<model.w.length;j+=4)
+          assert(Math.abs(model.w[j]+model.w[j+1]+model.w[j+2]+model.w[j+3]-1)<.00001,id+' 未归一化的权重');
+      }
+    }
+    const bind=item.kind==='weapon'?(await import('./arsenal/grip.mjs')).grip:null;
+    for(const stage of stages(item)){
+      const rig=bind&&['rig','animation'].includes(stage)?bind(id,stage==='animation'):null;
+      writeFileSync(join(dir,stage+'.glb'),pack(model,stage,rig));
+    }
     writeFileSync(join(dir,'study.json'),JSON.stringify(study(),null,2));
     console.log(id,model.p.length/3,'verts',model.indices.length/3,'triangles');
     continue;
@@ -50,10 +68,20 @@ for(const item of files){
     save(item,'body','形体素模',item.detail+' 核对体块、外轮廓、厚度和附件间隙。',[['body.glb',name+' · 无材质',get('body.glb')]],revision,sourceArt);
   } else if(action==='binding' && animated(item)){
     const mask=group==='mask';
+    const jointStudy={
+      weapon:item.grip+'。右手握具固定在手骨坐标系，左手控制提灯。',
+      head:id==='head_hood'?'帽冠跟随头骨，短披肩按高度在颈部和胸骨之间过渡，左侧为呼吸管收窄。':'帽冠随头骨转动，核对帽沿与护目镜间隙。',
+      wrist:'沿前臂、上臂分配约束，转动手腕时检查肘窝和袖口。',
+      hand:'使用守灯人左右手掌与指骨，握持提灯和工具时检查指节。',
+      waist:'扣件跟随骨盆，柔性下缘随身躯和跨步运动。',
+      leg:'按骨盆、大腿与胫骨区分绑定，检查屈膝与跨步。',
+      foot:'分别计算左右胫骨、脚掌与脚趾权重。抬跟时检查踝弯和前掌曲线。',
+    };
     const worn=get('worn.webp');
-    save(item,'rig','关节与约束',mask?'头部单骨跟随，边带沿兜帽绕行，目镜对准原护目镜中心。':'共有守灯人骨架。布幅按躯干、上臂、衣摆分区传递权重，扣件随各自的受力点运动。',[['rig.glb',name+' · 骨架',get('rig.glb')]],revision);
-    save(item,'animation','穿戴动作','按守灯人原动作检查四组姿态。单独播放衣物可见接缝与下摆形变，另附整身穿戴对照。',
-      [['animation.glb',name+' · 动态素模',get('animation.glb')],['worn.webp','慢走、跑步、转身、举灯',worn]],revision);
+    save(item,'rig','关节与约束',jointStudy[group]??(mask?'头部单骨跟随，边带沿兜帽绕行，目镜对准原护目镜中心。':'共有守灯人骨架。布幅按躯干、上臂、衣摆分区传递权重，扣件随各自的受力点运动。'),[['rig.glb',name+' · 骨架',get('rig.glb')]],revision);
+    save(item,'animation',item.kind==='weapon'?'持握与出手':'穿戴动作',item.kind==='weapon'?[item.attack,item.on_hit,item.on_miss,item.lamp,'四段动画对应命中、挥空、连续出手和攻速提高。'].join('。'):'按守灯人原动作检查四组姿态。单独播放衣物可见接缝与下摆形变，另附整身穿戴对照。',
+      [['animation.glb',name+' · 动态素模',get('animation.glb')],['worn.webp',item.kind==='weapon'?'持握、蓄力、接触、回收':'慢走、跑步、转身、举灯',worn],
+        ...(item.kind==='weapon'?[['first-person.webp','第一人称 · 持握、起手、命中与挥空',get('first-person.webp')]]:[])],revision);
   } else if(action==='publish'){
     const bytes=get('surface.glb');
     const icon=get('icon.webp'), review=get('review.webp');
@@ -61,7 +89,7 @@ for(const item of files){
     save(item,'review','整体验收','正式模型与收纳图。拖动可旋转观察，细部见转面。待制作人评审。',
       [['review.glb',name+' · 成品',bytes],['review.webp','正面、侧后、细节',review],['icon.webp','物品格预览',icon]],revision);
     mkdirSync('public/outfit/icons',{recursive:true});
-    copyFileSync(join(dir,'surface.glb'),'public/outfit/'+id+'.glb');
-    copyFileSync(join(dir,'icon.webp'),'public/outfit/icons/'+id+'.webp');
+    copyFileSync(join(archive(id,'review',revision),'review.glb'),'public/outfit/'+id+'.glb');
+    copyFileSync(join(archive(id,'review',revision),'icon.webp'),'public/outfit/icons/'+id+'.webp');
   } else throw Error(action);
 }

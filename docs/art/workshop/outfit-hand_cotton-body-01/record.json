@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_cotton",
+  "stage": "body",
+  "title": "棉手套 · 形体素模",
+  "note": "米白菱纹绗棉。手背绣红灯塔，掌侧覆皮，苔绿针织腕口有两圈浅条。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "棉手套 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_cotton-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "6d610444c46d1614dae2c5ac84d864663ae7411e49279213a292ad30fd53e964"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_cotton-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "11b2ff12fc3fd00335850f3cf130beef825eee613b6224e0176b4f59f6276739"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:05:54.845Z"
+}

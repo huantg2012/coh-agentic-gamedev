@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_felt",
+  "stage": "body",
+  "title": "毡帽 · 形体素模",
+  "note": "灰毡冠中间内凹，两侧帽檐上卷。深棕罗带别两根圆头针和一枚鲍贝，帽侧有手缝的补口。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "毡帽 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_felt-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "5c9fc44c0df14e6af6bfc42e436d7edf82d26a9d8c4ebfc1914ab7db450af2ea"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_felt-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "6feb0f082dae13690f5ec6c4c813d807821bbc9f7e9f667030dab5983ec39974"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:50:15.442Z"
+}

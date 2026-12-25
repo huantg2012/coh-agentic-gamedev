@@ -6,6 +6,7 @@ import { readWornModels } from '../outfit/dressing';
 import { FieldLens } from '../outfit/field-lens';
 import { Haze } from './haze';
 import { fieldFogDensity, tintFieldFog } from './field-fog';
+import { EquipmentReadout } from './gear-readout';
 import { CreatureView } from './creature-screen';
 import { geometryLevels } from './creature-lod';
 import * as T from 'three';
@@ -63,6 +64,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   private lens: FieldLens;
   private glass = document.createElement('div');
   private affliction;
+  private gearUI = new EquipmentReadout();
   private reticleLayer = document.createElement('div');
   private titan?: ReturnType<typeof titanView>;
   private hint = document.createElement('span');
@@ -196,7 +198,7 @@ export class CrystalRuntime implements RiftDevRuntime {
       reticle.className = 'field-reticle';
       hint.className = 'field-help';
       this.reticleLayer.style.cssText = 'position:absolute;inset:0';
-      glass.append(this.reticleLayer, reticle, hint);
+      glass.append(this.reticleLayer, reticle, hint, this.gearUI.root);
       if (context.crystal?.titan)
         this.titan = titanView(scene, context.crystal.titan, world.layout.spawnPoint, models, glass);
       this.affliction = new Affliction(glass);
@@ -231,6 +233,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     const frame = this.context.readPresentationFrame();
     if (this.disposed) return;
     if (frame.ended) {
+      this.gearUI.root.hidden = true;
       this.hint.hidden = true;
       this.titan?.(this.time, frame.player.position, true);
       this.affliction.update();
@@ -310,6 +313,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.lens.update(frame, pressure, this.reduceMotion.matches);
     this.hands.update(frame, step, walking);
     this.bodyShadow?.update(frame);
+    this.gearUI.update(frame, camera, this.hands, this.context.visibilityAt);
     const warning = this.titan?.(this.time, p.position, false, this.creatureView);
     const hidden = !!warning || this.time > 15000 || controls.locked;
     if (this.hint.hidden !== hidden) this.hint.hidden = hidden;

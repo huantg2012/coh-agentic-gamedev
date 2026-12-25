@@ -1,0 +1,22 @@
+{
+  "model": "outfit/mallet",
+  "stage": "animation",
+  "title": "木槌 · 持握与出手",
+  "note": "腰带肩横推槌面，灯向后收。木面短停，小臂推回右肩。槌面划低弧，肩背收住。左肘折回，灯贴腰侧。四段动画对应命中、挥空、连续出手和攻速提高。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "木槌 · 动态素模"
+    },
+    {
+      "file": "worn.webp",
+      "name": "持握、蓄力、接触、回收"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称 · 持握、起手、命中与挥空"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:33:40.699Z"
+}

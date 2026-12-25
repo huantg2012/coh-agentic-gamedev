@@ -1,0 +1,34 @@
+{
+  "model": "outfit/baseball_bat",
+  "stage": "body",
+  "title": "棒球棍 · 形体素模",
+  "note": "浅色梣木上有两圈褪色红漆和白星，粗端圆钝，握把缠黑皮。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "棒球棍 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-baseball_bat-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "6d505d76d55b533432f6593e229f5c1558504cba9755f1e6ab02de642542c9b8"
+      ]
+    },
+    "views": {
+      "dir": "outfit-baseball_bat-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "8bf48b9561efd12a9438d4ced0e342aa1724e187fdfab72301e19f1feebbcec1"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:28:42.503Z"
+}

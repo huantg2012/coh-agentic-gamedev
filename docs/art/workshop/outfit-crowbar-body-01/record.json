@@ -1,0 +1,34 @@
+{
+  "model": "outfit/crowbar",
+  "stage": "body",
+  "title": "撬棍 · 形体素模",
+  "note": "六角红漆铁杆上端弯成分叉扁口，漆皮磨损处露出钢色。铜套嵌罗盘，下系牙坠，皮柄交叉缝合，下端锻成扁楔。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "撬棍 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-crowbar-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "bbd8c5d821035dab83c640daca4128d3d447af59de64c17075c0b68f5a44602b"
+      ]
+    },
+    "views": {
+      "dir": "outfit-crowbar-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "d601332ee88425699589e982565cc98b27280b1b8fb547f3c273289d7f71f2d2"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:40:03.990Z"
+}

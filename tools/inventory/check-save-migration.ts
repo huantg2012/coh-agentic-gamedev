@@ -169,6 +169,11 @@ try {
   check('old V2 weapon lifecycle migrates once; spent uses survive reload and bad new lifecycle is rejected', () => {
     const old = readV2(); old.inventory.version = 1;
     const weapon = old.inventory.items.find(item => item.kind === 'weapon'); assert(weapon?.kind === 'weapon');
+    // A v1 row predates the rolled starter and only had a legacy weapon ID.
+    weapon.weapon.definitionId = 'crowbar_plain';
+    delete weapon.weapon.roll;
+    delete old.inventory.arsenal;
+    delete old.inventory.gearHistory;
     const id = weapon.id, def = WEAPON_DATA[weapon.weapon.definitionId]!;
     delete (weapon.weapon as Partial<typeof weapon.weapon>).stage;
     delete (weapon.weapon as Partial<typeof weapon.weapon>).impactCharges;

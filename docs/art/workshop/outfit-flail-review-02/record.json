@@ -1,0 +1,33 @@
+{
+  "model": "outfit/flail",
+  "stage": "review",
+  "title": "链锤 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "链锤 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "链锤 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "08dd3c935e0286ee3f71d6d291ebc3a478f61ae70c900c727d5c4e1af17f8804",
+    "rig": "c8f0ee24ab22ee10d658cb6e2c268a80035d7e9fafa90e2a29797ca09ff86150",
+    "animation": "b3cf20c10f4e685e4529a5f7faa4a34f28595782ffc96e48188d234ac53fe104",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:39.628Z"
+}

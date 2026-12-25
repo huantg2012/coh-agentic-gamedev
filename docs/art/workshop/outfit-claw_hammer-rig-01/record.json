@@ -1,0 +1,14 @@
+{
+  "model": "outfit/claw_hammer",
+  "stage": "rig",
+  "title": "羊角锤 · 关节与约束",
+  "note": "食指贴锤颈，叉背朝外。右手握具固定在手骨坐标系，左手控制提灯。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "羊角锤 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:33:40.692Z"
+}

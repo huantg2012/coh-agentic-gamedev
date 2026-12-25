@@ -2,12 +2,13 @@ import * as T from 'three';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 
 import type { WornModels } from '../outfit/dressing';
+import { deployment, profile, sampleGearPose } from '../arsenal/motion';
+import { carriedRelic,gestureAt } from '../arsenal/use-motion';
 import { nearKit } from '../outfit/field-kit';
-import { carriedBar, fitKeeperGrip } from './keeper-gear';
+import { fitKeeperGrip, practiceBar, practiceFile } from './keeper-gear';
 import { ViewArm } from './gear-hand';
 import { HandLamp, canopyReflection } from './hand-lamp';
 import type { ModelBank } from './models';
-import { rainSkin } from './fittings';
 import { playerResponse, strikeImpulse, swingPose } from './hand-motion';
 import { arc, ease } from '../motion/phrasing';
 import { groveAspect } from './contact-effects';
@@ -25,6 +26,7 @@ export class Hands {
   readonly leftArm: ViewArm;
   readonly rightArm: ViewArm;
   private readonly lamp: HandLamp;
+  private readonly relic: ReturnType<typeof carriedRelic>;
   private readonly bar = new T.Group();
   private readonly handle = new T.Group();
   // The world-space skeleton follows the resolved near view, including
@@ -37,11 +39,13 @@ export class Hands {
     reach: 0,
     carrying: false,
   };
-  private readonly binding;
   private readonly kit?: ReturnType<typeof nearKit>;
   private readonly palmOffset = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), -Math.PI / 2);
   private readonly freePose = new T.Quaternion();
   private readonly reachAngles = new T.Euler(0, 0, 0, 'YXZ');
+  private readonly aimAxis = new T.Vector3();
+  private readonly aimPoint = new T.Vector3();
+  private readonly alignShot = new T.Quaternion();
   private readonly pose = new Float64Array(13);
   private readonly trail = new Float64Array(13);
   private resumeAt = 0;
@@ -62,15 +66,18 @@ export class Hands {
     this.leftArm = new ViewArm(models, 'L');
     this.rightArm = new ViewArm(models, 'R');
     this.lamp = new HandLamp(models);
+    this.relic=carriedRelic(this.rightArm.anchor,.533);
     this.bar.name = 'bar';
     const handle = this.handle;
     handle.scale.set(0.58, 1, 0.58);
     handle.position.x = 0.08 * handle.scale.x;
     this.bar.add(handle);
-    const fallback = new T.Group();
-    handle.add(fallback);
-    this.binding = carriedBar(fallback, rainSkin(14));
-    if (worn) this.kit = nearKit(this.leftArm, this.rightArm, this.lamp, handle, fallback, worn);
+    if (worn) this.kit = nearKit(this.leftArm, this.rightArm, this.lamp, handle, worn);
+    else {
+      const source = models.get(practiceFile);
+      if (!source) throw Error('陈列室练习缺少工坊的普通撬棍');
+      practiceBar(handle, source.root);
+    }
     this.scene.add(this.leftArm.anchor, this.rightArm.anchor, this.bar, this.lamp.root);
     this.scene.environment = canopyReflection();
     this.scene.environmentIntensity = 0.71;
@@ -83,7 +90,8 @@ export class Hands {
     this.scene.add(new T.HemisphereLight(0xc7efff, 0xa78170, 1.01), rim, key, bounce);
   }
 
-  disposeKit() { this.kit?.dispose(); }
+  get ready(){return this.kit?.ready;}
+  disposeKit() { this.relic.dispose();this.kit?.dispose(); }
 
   cloneCarriedMesh() {
     return fitKeeperGrip(this.handle.clone(true));
@@ -114,7 +122,7 @@ export class Hands {
     const index = p.sequence ?? 0;
     if (p.phase === 'idle' || p.phase === 'windup' || index !== this.swing) this.delay = 0;
     this.swing = index;
-    if (!p.stroke && p.contactRemainingMs > 0 && p.contactElapsedMs !== undefined) {
+    if (!p.stroke&&!p.plan && p.contactRemainingMs > 0 && p.contactElapsedMs !== undefined) {
       this.resumeAt = p.elapsedMs + p.contactRemainingMs;
       this.delay = this.resumeAt - p.contactElapsedMs;
     }
@@ -124,7 +132,9 @@ export class Hands {
         ? Math.max(p.elapsedMs, this.resumeAt) -
           this.delay * (1 - T.MathUtils.smoothstep(p.elapsedMs, this.resumeAt, end))
         : p.elapsedMs;
-    swingPose(p, death ? 0 : elapsed, pose, this.trail);
+    const weapon=frame.player.weaponDefinitionId;
+    const action=profile(p,weapon);
+    if(!sampleGearPose(p,death?0:elapsed,pose,weapon))swingPose(p,death?0:elapsed,pose,this.trail);
     const { brace, catchUp, recoil: flinch, direction, drop, lastReach } = playerResponse(frame, death);
     const side = direction * flinch;
     const sway = Math.sin(step - 0.31) * walk * 0.075;
@@ -136,6 +146,9 @@ export class Hands {
 
     const idle = p.phase === 'idle' && !death;
     const search = frame.search;
+    const use=idle&&!search?.channelId?frame.equipment?.use:undefined;
+    const gesture=gestureAt(use);
+    this.relic.set(use,gesture);
     // The player can cancel the channel or change target part way through.
     // Return via the same low wrist pose as a completed search, without
     // exposing a fictitious item or delaying the next action.
@@ -160,7 +173,9 @@ export class Hands {
     const impact = strikeImpulse(p);
     // Fold the lamp to the ribs BEFORE the right arm crosses it. The
     // articulated bail keeps pivoting even with the cage below the lens.
-    const tuck = pose[12]!;
+    // The close camera must still see the bail when the body tucks the lamp.
+    const tuck = pose[12]!*(action?.track==='hook'||action?.track==='chain'?.33:action?.178:1);
+    const liftLamp=action?.track==='hook'||action?.track==='chain'?.058:.159;
     const crouch = lower - reach;
     // Feel for a gap, hook a fibre, then draw it down and back. The search
     // clock also drives the opening in the world object.
@@ -201,6 +216,15 @@ export class Hands {
         0.105 * lag +
         0.12 * drop,
     );
+    if(gesture){
+      const {lamp:d}=gesture.track,k=gesture.lower;
+      left.position.x+=d[0]*k;left.position.y+=d[1]*k;left.position.z+=d[2]*k;
+    }
+    if(action){
+      left.position.x+=.241*retreat;
+      left.position.y+=(action.lamp*.004+liftLamp)*retreat;
+      left.position.z-=.211*retreat;
+    }
     left.rotation.set(
       0.755 +
         0.045 * retreat -
@@ -249,8 +273,7 @@ export class Hands {
 
     const item = dying ? this.heldItem : frame.player.weaponDefinitionId;
     const equipped = !!item;
-    this.binding(item);
-    this.kit?.update(item, t, step, walk, flinch);
+    this.kit?.update(item, t, step, walk, flinch,p);
     const release =
       T.MathUtils.smoothstep(progress, 0.155, 0.267) *
       (1 - T.MathUtils.smoothstep(progress, 0.747, 0.857)) *
@@ -265,7 +288,7 @@ export class Hands {
     // The lantern, body and camera still react during this short window.
     const contactEnd = p.windupMs + p.activeMs;
     const reaction =
-      p.stroke && p.phase !== 'idle' && !death
+      (p.plan||p.stroke) && p.phase !== 'idle' && !death
         ? 1 - arc(elapsed, p.windupMs * 0.53, p.windupMs, contactEnd, contactEnd + p.recoveryMs * 0.62)
         : 1;
     const gripFlinch = flinch * reaction;
@@ -297,8 +320,66 @@ export class Hands {
         0.29 * drop -
         0.112 * lag * bob,
     );
+    // The body uses the authored clip. The near rig compensates for the lens
+    // at the wrist, before solving the elbow, without scaling the weapon.
+    const contact=p.plan?.contact??1;
+    const tail=(p.plan?.interval??2)-contact;
+    const hold=action&&p.landed?Math.min(action.hold,tail*.16):0;
+    const close=action&&p.plan&&!death&&p.phase!=='idle';
+    const connect=close?arc(elapsed,.541*contact,contact,contact+hold,contact+tail*.578):0;
+    const wind=close?arc(elapsed,.118*contact,.53*contact,.706*contact,.995*contact):0;
+    const reverse=p.plan?.mode==='fan'&&index%2===0;
+    const follow=close?arc(elapsed,contact+hold,contact+tail*.247,contact+tail*.52,contact+tail*.817):0;
+    const recover=close?arc(elapsed,contact+tail*.32,contact+tail*.697,contact+tail*.863,contact+tail):0;
+    const windup=close?arc(elapsed,.012*contact,.218*contact,.541*contact,.841*contact):0;
+    let pitch=0;
+    if(action&&close){
+      const a=action.track;
+      if(a==='thrust'){
+        const long=action.id==='long_spear';
+        pitch=(long?.57:action.id==='cane'?.254:.22)*recover+(long?.293:.053)*windup;
+        if(long)right.position.z-=.278*follow;
+        right.position.y+=.132*follow;
+      }
+      if(a==='chain'||action.id==='long_sickle'){
+        right.position.y+=(reverse?-.061:a==='chain'?.362:.512)*follow;
+        right.position.z-=(reverse?.502:.319)*follow;
+        if(action.id==='long_sickle')right.position.x+=connect*.292;
+      }
+      if(a==='rail'||a==='cast'){
+        pitch=(a==='rail'?.387:.236)*recover+.345*windup;
+        right.position.y+=.077*follow;
+      }
+      if(action.id==='machete')pitch+=.554*windup+.16*wind;
+      if(action.id==='long_sickle')pitch+=.401*windup;
+      if(action.id==='sabre')pitch+=.47*recover+(reverse?.901*windup+.244*wind:.289*windup);
+      if(action.id==='crowbar'||action.id==='baseball_bat')pitch+=.102*windup;
+      if(a==='sweep'||a==='rise')pitch+=.053*wind;
+      if(a==='rise'||action.id==='machete'||action.id==='baseball_bat'){
+        right.position.x+=.391*connect;
+        right.position.y-=.172*connect;
+      }
+      right.position.x+=(reverse?.56:-1)*action.draw_in*.001*wind;
+      right.position.z-=.162*wind;
+      right.position.y+=connect*action.hand_y*.001;
+      if(action.track==='chain')right.position.x+=connect*(reverse?.823:.874);
+      if(action.track==='thrust'){
+        right.position.x+=.29*connect;right.position.y-=.111*connect;
+      }
+      if(action.track==='sweep'&&action.id!=='baton'&&action.id!=='short_knife')right.position.x+=.188*connect;
+      if(action.id==='baton')right.position.x-=connect*.073;
+    }
     // Pitch the carried object down while stowing it. Keep the wrist and the
     // grip coincident until the fingers release below the bottom of the lens.
+    if(gesture){
+      const {lower:k,reach:r,x,y,z}=gesture;
+      right.position.x=T.MathUtils.lerp(right.position.x,.955,k-r);
+      right.position.y=T.MathUtils.lerp(right.position.y,-1.95,k);
+      right.position.z=T.MathUtils.lerp(right.position.z,-1.57,k);
+      right.position.x=T.MathUtils.lerp(right.position.x,x,r);
+      right.position.y=T.MathUtils.lerp(right.position.y,y,r);
+      right.position.z=T.MathUtils.lerp(right.position.z,z,r);
+    }
     if (dying) right.position.lerp(this.startPosition, 1 - settle);
     this.bar.position.copy(right.position);
     const poleX = T.MathUtils.lerp(pose[7]!, 1.743, off) - 0.16 * reach - 0.506 * unloaded - 0.097 * stow;
@@ -317,11 +398,32 @@ export class Hands {
       1.052 * drop;
     this.bar.rotateZ(roll);
     this.bar.rotateX(
-      -T.MathUtils.lerp(pose[5]!, 0.387, off) + 0.191 * gripFlinch + 0.171 * stow + 0.517 * drop,
+      -T.MathUtils.lerp(pose[5]!+pitch+(action?.rest_pitch??0)*.001*(1-.69*retreat), 0.387, off) + 0.191 * gripFlinch + 0.171 * stow + 0.517 * drop,
     );
     this.bar.rotateY(T.MathUtils.lerp(pose[6]!, -0.087, off) + sway * bob);
+    // At full extension the tether, dart and knuckles form one line through
+    // the centre of the near camera. Keep the authored wrist roll about it.
+    const flight=deployment(p);
+    if(connect>0&&action&&p.plan?.mode!=='shot'){
+      // edge_x/y are measured in the grip's local frame at contact. Pass
+      // that edge through the sight line while preserving authored roll.
+      const mirror=action.track==='chain'&&index%2===0?-1:1;
+      const axis=this.aimAxis.set(mirror*action.edge_x*.001,action.edge_y*.001,0);
+      const {x,y}=this.bar.position;
+      const depth=Math.sqrt(Math.max(.017,axis.lengthSq()-x*x-y*y));
+      const target=this.aimPoint.set(-x,-y,-depth).normalize();
+      axis.normalize().applyQuaternion(this.bar.quaternion);
+      this.alignShot.setFromUnitVectors(axis,target).multiply(this.bar.quaternion);
+      this.bar.quaternion.slerp(this.alignShot,connect);
+    }else if(flight>0&&!death){
+      const axis=this.aimAxis.set(0,1,0).applyQuaternion(this.bar.quaternion);
+      const target=this.aimPoint.set(0,0,-6.76).sub(this.bar.position).normalize();
+      this.alignShot.setFromUnitVectors(axis,target).multiply(this.bar.quaternion);
+      this.bar.quaternion.slerp(this.alignShot,flight);
+    }
     if (dying) this.bar.quaternion.slerp(this.startRotation, 1 - settle);
-    this.bar.visible = equipped && !openPalm;
+    if(gesture)this.bar.rotateZ(-gesture.lower*1.34);
+    this.bar.visible = equipped && !openPalm&&!gesture?.show;
     const body = this.bodyMotion;
     body.active = retreat * (1 - lower) * (1 - drop);
     body.counter = counter * (1 - lower) * (1 - drop);
@@ -360,6 +462,10 @@ export class Hands {
       ),
     );
     right.quaternion.slerp(this.freePose, free);
+    if(gesture){
+      this.freePose.setFromEuler(this.reachAngles.set(.388+gesture.angle*.18,.248+(.37-gesture.x)*.58,gesture.angle));
+      right.quaternion.slerp(this.freePose,gesture.reach);
+    }
     if (dying && !equipped) right.quaternion.slerp(this.startPalm, 1 - settle);
     else if (!death) {
       this.startPalm.copy(right.quaternion);
@@ -369,7 +475,9 @@ export class Hands {
     // pulls at the fibres. All five settle into the travelling pose on return.
     const pluck = 0.058 + 0.49 * gather + 0.207 * tug + 0.139 * (0.5 + 0.5 * Math.sin(progress * 23 - 1.46));
     const relaxed = 0.34 + 0.079 * lag + 0.047 * breath + 0.27 * brace - 0.095 * catchUp - 0.253 * lastReach;
-    this.rightArm.flex(T.MathUtils.lerp(0.998, T.MathUtils.lerp(relaxed, pluck, reach), free));
+    const closed=action?action.grip/100*(action.track==='cast'?1-.72*deployment(p):1):.998;
+    const fingers=T.MathUtils.lerp(closed, T.MathUtils.lerp(relaxed, pluck, reach), free);
+    this.rightArm.flex(gesture?T.MathUtils.lerp(fingers,gesture.flex,gesture.reach):fingers);
     this.rightArm.solve(poleX, poleY, gripFlinch);
   }
 }

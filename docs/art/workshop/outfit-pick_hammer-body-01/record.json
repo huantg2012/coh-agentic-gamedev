@@ -1,0 +1,34 @@
+{
+  "model": "outfit/pick_hammer",
+  "stage": "body",
+  "title": "尖锤 · 形体素模",
+  "note": "尖锤的鲸首向前伸出一根象牙白独角，蓝眼下露白色喉褶。弧形灰皮柄嵌铜箭纹。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "尖锤 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-pick_hammer-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "2a2ba85bf7e22ba0a5063a0b616fd34e33ede630bd9acee1b68058bab1cf0349"
+      ]
+    },
+    "views": {
+      "dir": "outfit-pick_hammer-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "fee5a6c65b89f14f132bedef66ccd29733871adb95a90ead11e007921a6cb9d0"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:33:40.260Z"
+}

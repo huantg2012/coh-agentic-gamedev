@@ -1,0 +1,33 @@
+{
+  "model": "outfit/whaling_harpoon",
+  "stage": "review",
+  "title": "捕鲸叉 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "捕鲸叉 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "捕鲸叉 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "fdf14a3a139e1b7c86cfdccb92fb5bf799ef6a37ed8482ba024c39a123639885",
+    "rig": "bc182ace1fb009b6b1bdcb188b62e6a8a31f4dbd09e1a2a578b8923ba6f2fbdf",
+    "animation": "9559eb74337e2753b2231efa5389a12b82d5c01730f0257bf7af847e77c962a9",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.081Z"
+}

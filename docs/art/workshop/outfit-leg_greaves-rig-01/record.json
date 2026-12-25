@@ -1,0 +1,14 @@
+{
+  "model": "outfit/leg_greaves",
+  "stage": "rig",
+  "title": "护胫 · 关节与约束",
+  "note": "按骨盆、大腿与胫骨区分绑定，检查屈膝与跨步。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "护胫 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T12:00:40.812Z"
+}

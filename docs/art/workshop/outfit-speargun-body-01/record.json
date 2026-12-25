@@ -1,0 +1,34 @@
+{
+  "model": "outfit/speargun",
+  "stage": "body",
+  "title": "鱼枪 · 形体素模",
+  "note": "钟表鱼形的金色鱼枪，长吻沿背轨伸出。青色鳃片环绕蓝色表盘，下方的发条收进木握把，侧面保留指环。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "鱼枪 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-speargun-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f87c1769714e8fbd257fda5807c908f4f5f5c6048cc61941c72125219c8859c8"
+      ]
+    },
+    "views": {
+      "dir": "outfit-speargun-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "791bcb3d1352ecb88875b87cfd0869278e9d9480242debb2c9d1867556bff6c0"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:51:23.579Z"
+}

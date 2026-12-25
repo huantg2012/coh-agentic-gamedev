@@ -326,8 +326,9 @@ export async function workshop() {
       {
         id: model.id,
         group: model.group,
+        workshopKind: model.workshopKind,
         animated:
-          !!model.wearable ||
+          !!model.workshopKind ||
           !!model.motion ||
           (!!model.tick && /^(晶化林床|余烬脊|破膜盆地)/.test(model.context)),
       },

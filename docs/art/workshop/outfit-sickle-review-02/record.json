@@ -1,0 +1,33 @@
+{
+  "model": "outfit/sickle",
+  "stage": "review",
+  "title": "手镰 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "手镰 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "手镰 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "18dee2f7338a80da1b86d235e47fd60ac5129b3a98e1eab838c1d9da3ba655d3",
+    "rig": "2341509bea817851beefee52be72924240e9b8a245ebedaa5ca062a437fa1dd8",
+    "animation": "383f8498464ab8697ae66beefca10129af7fda57f26c5c441e23f18b4f1fa883",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:39.808Z"
+}

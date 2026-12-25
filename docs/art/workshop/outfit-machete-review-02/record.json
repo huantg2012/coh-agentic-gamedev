@@ -1,0 +1,33 @@
+{
+  "model": "outfit/machete",
+  "stage": "review",
+  "title": "砍刀 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "砍刀 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "砍刀 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "36bff35d3c1a42c70845a36fa02ecf9413675d4bc199a49001f6db4d9be43d84",
+    "rig": "f0f593570ad1f004d4910bcac4715f51938deab8a44d0f600cc4a877761886fb",
+    "animation": "3fcfe50e9570a7fe3f13dcc7eaca8b1d2f4aea0a50e8f787d21981a22816ceb4",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:39.716Z"
+}

@@ -1,0 +1,33 @@
+{
+  "model": "outfit/wrist_bracer",
+  "stage": "review",
+  "title": "钢护臂 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "钢护臂 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "钢护臂 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "f5016f85b0ff19ccd81a8907827a6f9773e879f16eb5cd3e84cc94ae9ba75dd7",
+    "rig": "510f0771c581da1325828dab710af22c143c75eed9fa5b73c8622772a5be6c38",
+    "animation": "bc8c397aa659dac6ebada81cc3d38090ac31a5ae7f8b0fb9a2961758c3759af2",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.298Z"
+}

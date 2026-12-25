@@ -1,0 +1,14 @@
+{
+  "model": "outfit/speargun",
+  "stage": "rig",
+  "title": "鱼枪 · 关节与约束",
+  "note": "食指搭机簧，托柄贴小臂。右手握具固定在手骨坐标系，左手控制提灯。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "鱼枪 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:51:24.010Z"
+}

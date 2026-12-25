@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_net",
+  "stage": "body",
+  "title": "网帽 · 形体素模",
+  "note": "墨绿针织帽外覆粗绳菱网。网结沿帽冠铺开，右边别扇贝和藤壶，帽后垂线。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "网帽 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_net-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "cc8523063e56120ec6bd80e49d02bae96b0dc08bba4360e91c47eb077e3a2b2f"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_net-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b15a3f5ca78e34f6278886e7aa37f30fcb124f4bfb507b6c6f72f62f3ceb84c4"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:50:15.460Z"
+}

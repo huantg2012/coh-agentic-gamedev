@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hook_spear",
+  "stage": "body",
+  "title": "钩矛 · 形体素模",
+  "note": "白银弯钩沿鸟喙的弧线收尖，眼眶镶琥珀。杆上缠红鱼皮，墨蓝漆面以骨白浪纹相接。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "钩矛 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hook_spear-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "9e3ab9e3f51ed338363cb03e4b25472ac4560789a6b492e7006e9178082b8d0c"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hook_spear-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "2ff9df6dc04fcc8218ef374b5038b3170d6c87ae72ca43dfbe1ec9ca0add9fc0"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:26:26.709Z"
+}

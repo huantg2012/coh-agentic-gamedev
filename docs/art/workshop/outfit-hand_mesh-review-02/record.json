@@ -1,0 +1,33 @@
+{
+  "model": "outfit/hand_mesh",
+  "stage": "review",
+  "title": "网眼手套 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "网眼手套 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "网眼手套 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "c0b3679e520736fe6d36158cfddd5507f1ac81f8444e5af54650478702913212",
+    "rig": "9238c52ec6e2bf88ff461af6c935f4ffdef15c480fc81c2ac7cc19eed0f8eac7",
+    "animation": "b26987a2c4b402d3b7c4b36331e63cda309982a2724e2f808bbe323e5bc04d58",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.720Z"
+}

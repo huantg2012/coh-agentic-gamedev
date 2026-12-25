@@ -1,0 +1,22 @@
+{
+  "model": "outfit/sickle",
+  "stage": "animation",
+  "title": "手镰 · 持握与出手",
+  "note": "肘向右张开，肩背带镰横扫。腕向外解开内刃，提肘回收。钩口扫过后收回肩外。左臂退后收灯，镰尖不勾手腕。四段动画对应命中、挥空、连续出手和攻速提高。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "手镰 · 动态素模"
+    },
+    {
+      "file": "worn.webp",
+      "name": "持握、蓄力、接触、回收"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称 · 持握、起手、命中与挥空"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:43:11.008Z"
+}

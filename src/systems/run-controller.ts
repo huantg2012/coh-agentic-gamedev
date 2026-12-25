@@ -57,6 +57,7 @@ export function validateRunRuntimeState(value: unknown): value is RunRuntimeStat
 }
 
 export interface RunControllerDeps {
+  getGearReport?: () => import('./arsenal/events').GearReport | undefined;
   pauseChaos: (paused: boolean) => void;
   setPlayerInput: (enabled: boolean) => void;
   getCarriedKindling: () => number;
@@ -248,7 +249,7 @@ export class RunController {
     const run = inventoryStore.getRun();
     if (run?.status === 'active') {
       const result = inventoryStore.settleRun(run.id, this.lastEndReason === 'extract' ? 'extract'
-        : this.lastEndReason === 'abandon' ? 'abandon' : 'death', this.lastKindling);
+        : this.lastEndReason === 'abandon' ? 'abandon' : 'death', this.lastKindling,this.deps.getGearReport?.());
       if (!result.ok) {
         const revision = this.lifecycleRevision;
         this.deps.onSettlementFailure?.(inventoryError(result.error), () => {

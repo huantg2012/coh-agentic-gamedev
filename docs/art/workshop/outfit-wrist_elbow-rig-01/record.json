@@ -1,0 +1,14 @@
+{
+  "model": "outfit/wrist_elbow",
+  "stage": "rig",
+  "title": "护肘 · 关节与约束",
+  "note": "沿前臂、上臂分配约束，转动手腕时检查肘窝和袖口。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "护肘 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:01:20.395Z"
+}

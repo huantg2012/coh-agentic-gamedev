@@ -1,7 +1,7 @@
+import { weaponSpec } from '@/systems/arsenal/catalog';
 import { inventoryStore, type InventoryStore } from '../systems/inventory-store';
 import { eventBus } from '../core/event-bus';
 import { GameEvent } from '../types/events';
-import { WEAPON_DATA } from '../generated/weapon-data';
 import { projectItemForPlayer } from '../systems/contaminant-catalog';
 import { getEquipmentLifecycle, type InventoryItem, type InventoryState } from '../types/inventory-types';
 import { PreparationNarrationJourney, type PreparationNarrationFact } from './preparation-narration';
@@ -23,13 +23,14 @@ function weapon(state: InventoryState): WeaponItem | undefined {
   return usable(item) && item.kind === 'weapon' && item.location.kind === 'carried' ? item : undefined;
 }
 function worn(item: WeaponItem): boolean {
-  const max = WEAPON_DATA[item.weapon.definitionId]?.maxUses;
+  const max = weaponSpec(item.weapon)?.maxUses;
   return !!max && item.weapon.usesRemaining < max && item.weapon.usesRemaining / max <= PREPARATION_WORN_WEAPON_RATIO;
 }
 /** Conservative public damage dominance, not quality/newness or a hidden power score. */
 export function improvedPreparationWeapon(before: WeaponItem | undefined, after: WeaponItem | undefined): boolean {
   if (!before || !after || before.id === after.id || worn(after)) return false;
-  const a = WEAPON_DATA[before.weapon.definitionId], b = WEAPON_DATA[after.weapon.definitionId];
+  const a = weaponSpec(before.weapon),
+    b = weaponSpec(after.weapon);
   return !!a && !!b && a.profileId === b.profileId && b.damageMin >= a.damageMin && b.damageMax >= a.damageMax
     && (b.damageMin > a.damageMin || b.damageMax > a.damageMax);
 }

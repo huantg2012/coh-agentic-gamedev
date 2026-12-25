@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_cargo",
+  "stage": "body",
+  "title": "工装裤 · 形体素模",
+  "note": "黄褐帆布工装裤。腿侧的折裥袋有两枚铜钮，深色菱格补膝，脚口用细绳扎紧。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "工装裤 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_cargo-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "d026b43a97cee379bb61685f44086b66eed0d38cf673d6e3aea20412cc5cef41"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_cargo-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "9686bf90a2e3978b952af92f97ae11f3b24c37618f6746940b518873ecd5b427"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T12:03:11.787Z"
+}

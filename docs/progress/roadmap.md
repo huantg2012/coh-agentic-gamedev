@@ -2,12 +2,16 @@
 status: ACTIVE
 created-by: director agent
 created-when: Foundation 整合时
-last-modified: 2026-10-24
+last-modified: 2026-12-24
 last-closed-slice: 9
 note: DEC-221同化/疗愈已接入，限定QA通过、长期平衡待验；Godot搁置。DEC-220仍仅开放三世界。先验证核心后果再做三项遭遇/探索/构筑候选；终极目标待独立设计，旧挂起保持。
 ---
 
 # Roadmap
+
+**装备系统（COH-ARS-01、02、04 至 09）**　启动页进入[装备系统](../../equipment.html)，可从基础物件查到词缀、异化代价、动作和构筑。正式新行程使用[装备规则](../specs/system-player-weapons.md)和[统一库存](../specs/system-field-inventory.md)。六类武器共 30 把，八处防具共 56 件，72 条数值词缀和 27 条机制后缀共用词缀位置。原能力和破封共用一件污染物。旧在途按出发版本恢复。
+
+**装备、战斗需求与关卡配套（独立待办）**　[COH-ARS-03](../tasks/arsenal-field-requirements.md#field)由后续关卡、敌群和污染节奏任务检查三世界与三档压力下的有效遭遇、开战收益、绕行选择、污染时间线及负重撤离。有无恢复分别比较。未验证前不能以武器数量替代配套验收。
 
 **当前主线（F054）：** 2026-10-24用户将主线转向机制实施，美术保留打样并暂停扩产。B1六维规则/CSV合同/候选新档基础持久化已交付；1129比较、真实保存器内存拒写/重试/冷载、现行同化回归及构建通过。默认仍persistent-v1，三图保持。下一批B2有限择图与疗愈闭环；在途整帧及实际消费者归B3，成长/装备自然获取归B4，正式切换归B6。未实机试玩。 [QA](../qa/assimilation-family-core-2026-10-24.md) · [计划](../tasks/assimilation-control-2026-10-23.md)。
 

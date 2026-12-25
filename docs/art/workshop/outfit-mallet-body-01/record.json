@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mallet",
+  "stage": "body",
+  "title": "木槌 · 形体素模",
+  "note": "橡木槌头两端可见年轮与裂口，三枚黑铁箍上带铜铆钉。深木柄上嵌鹦鹉螺，握处缠焦油绳。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "木槌 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mallet-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "1d65e4feac52f0abe93364fd4dd9715a33da5456414e98a4c3e68ed02ad6a118"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mallet-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "ba05450f1af51f0e1e8d9a3e2f534f3df7de3d618f1d1ba7929c5b331d77caa6"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:33:40.257Z"
+}

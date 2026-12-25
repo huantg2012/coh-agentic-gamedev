@@ -1,0 +1,14 @@
+{
+  "model": "outfit/short_knife",
+  "stage": "rig",
+  "title": "短刀 · 关节与约束",
+  "note": "拇指压刀背，柄尾贴掌。右手握具固定在手骨坐标系，左手控制提灯。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "短刀 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:37:29.535Z"
+}

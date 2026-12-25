@@ -1,0 +1,33 @@
+{
+  "model": "outfit/dagger",
+  "stage": "review",
+  "title": "匕首 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "匕首 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "匕首 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "cef8326804288a8766fa21221cf5faad015491f380121befdc1cf060c1b24cb4",
+    "rig": "b0689cd00795a89d64144abd58bb58700a708a7bb9753c2b2c5d3f8b06481de8",
+    "animation": "287d43a8c08b7ff250eb9631de928cde47f1472c249f7581f375523d52abd443",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:39.687Z"
+}

@@ -1,9 +1,9 @@
-import { APPAREL_DATA } from '@/generated/outfit-data';
+import { weaponSpec, garmentSpec, gearOf, gearName } from '@/systems/arsenal/catalog';
+import { describe } from '@/systems/arsenal/describe';
 import { restoreProceduralWorld } from '@/managers/rift-recovery';
 import { projectItemForPlayer } from '@/systems/contaminant-catalog';
 import { outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
 import { equipmentLifecycleDefinition } from '@/systems/equipment-lifecycle';
-import { apparelStats } from '@/ui/apparel-presentation';
 import { prepareProceduralDeparture, installProceduralRiftRecovery, withPreparedProceduralRecovery } from '@/managers/rift-recovery';
 import { prepareR100Presentation, discardPreparedR100Presentation } from '@/systems/r100-world-presentation';
 import { loadCrystalModels } from '@/systems/crystal/admission';
@@ -16,7 +16,6 @@ import { mix32 } from '@/generation/seed-fork';
 import { SeededRandom } from '@/utils/random';
 import { inventoryStore } from '@/systems/inventory-store';
 import { getEquipmentLifecycle, type OfferingTransformResult } from '@/types/inventory-types';
-import { WEAPON_DATA } from '@/generated/weapon-data';
 import { inventoryPanel } from '@/ui/dom/inventory-panel';
 import { openInventory, inventoryError } from '@/ui/inventory-presenter';
 import { Haven, type LastLightState } from '../systems/haven/haven';
@@ -354,7 +353,7 @@ export class PurificationScene extends Phaser.Scene {
     const syncWeapon = (): void => {
       const id = inventoryStore.getEquipment().weaponId;
       const item = id ? inventoryStore.getItem(id) : undefined;
-      const weapon = item?.kind === 'weapon' ? WEAPON_DATA[item.weapon.definitionId] : undefined;
+      const weapon = item?.kind === 'weapon' ? weaponSpec(item.weapon) : undefined;
       if (this.chamber) this.chamber.equipped = !!weapon;
       this.player.setWeaponVisual(weapon?.quality ?? null, weapon?.variant ?? 'standard');
     };
@@ -1080,7 +1079,7 @@ export class PurificationScene extends Phaser.Scene {
     const saved = saveManager.commitWorldTransaction(() => {
       const generation = this.productionDeparture?.generation;
       const begun = inventoryStore.beginRun(crypto.randomUUID(), this.productionDeparture ? {
-        catalogVersion: 'contaminant-v1', lootAlgorithmVersion: 1, combatRulesVersion: 2,
+        catalogVersion: 'contaminant-v1', lootAlgorithmVersion: 1, combatRulesVersion: 2, arsenalVersion: 8,
       } : undefined, generation?.version === 3 ? {
         worldId: generation.package.id.slice('r100-'.length), grade: generation.package.grade,
       } : undefined);
@@ -1160,7 +1159,7 @@ export class PurificationScene extends Phaser.Scene {
     const names = transformResults.map(r => {
       const item = inventoryStore.getItem(r.itemId);
       if (item?.kind === 'contaminant') return projectItemForPlayer(item.contaminant).name;
-      return APPAREL_DATA[r.definitionId]?.name ?? WEAPON_DATA[r.definitionId]?.name ?? '物件';
+      return item ? gearName(gearOf(item)!) : '物件';
     });
     const text = `供奉完成：${names.join('、')}。已揭晓并收入储藏。`;
 
@@ -1258,7 +1257,7 @@ export class PurificationScene extends Phaser.Scene {
     return inventoryStore.getOfferingItems().flatMap((item, slotIndex) => item ? [{
       slotIndex, id: item.id, type: item.kind === 'contaminant' ? item.contaminant.type : null,
       weaponDefinitionId: item.kind === 'weapon' ? item.weapon.definitionId : undefined,
-      publicName: item.kind === 'contaminant' ? projectItemForPlayer(item.contaminant).name : item.kind === 'apparel' ? APPAREL_DATA[item.apparel.definitionId]!.name : WEAPON_DATA[item.weapon.definitionId]!.name,
+      publicName: item.kind === 'contaminant' ? projectItemForPlayer(item.contaminant).name : item.kind === 'apparel' ? garmentSpec(item.apparel)!.name : weaponSpec(item.weapon)!.name,
       publicIcon: outfitIcon(outfitModelId(item)),
       charges: getEquipmentLifecycle(item).impactCharges,
       threshold: equipmentLifecycleDefinition(item).offeringCharges,
@@ -1274,10 +1273,19 @@ export class PurificationScene extends Phaser.Scene {
       const current = inventoryStore.getItem(entry.id);
       const transformed = transformedIds.has(entry.id);
       const revealed = transformed && current?.kind === 'contaminant' ? projectItemForPlayer(current.contaminant) : null;
-      const apparel = transformed && current?.kind === 'apparel' ? APPAREL_DATA[current.apparel.definitionId] : undefined;
-      const weapon = transformed && current?.kind === 'weapon' ? WEAPON_DATA[current.weapon.definitionId] : undefined;
-      const gearSummary = apparel ? apparelStats(apparel).map(stat => stat.label + ' ' + stat.value).join(' · ') :
-        weapon ? `伤害 ${weapon.damageMin}–${weapon.damageMax} · 耐久 ${weapon.maxUses}` : undefined;
+      const apparel = transformed && current?.kind === 'apparel' ? garmentSpec(current.apparel) : undefined;
+      const weapon = transformed && current?.kind === 'weapon' ? weaponSpec(current.weapon) : undefined;
+      const piece = transformed && current && current.kind !== 'contaminant' ? describe(gearOf(current)!) : undefined;
+      const gearSummary = piece
+        ? [
+            ...piece.fixed,
+            piece.a ? '伤害 ' + piece.rows[0]![1] + ' · 耐久 ' + weapon?.maxUses : '',
+            ...piece.words.map((x) => x.label),
+            piece.costs.label,
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : undefined;
       return { itemId: entry.id, slotIndex: entry.slotIndex, type: entry.type, weaponDefinitionId: entry.weaponDefinitionId,
         publicName: entry.publicName, publicIcon: entry.publicIcon,
         revealedName: revealed?.name ?? apparel?.name ?? weapon?.name, revealedSummary: revealed?.summary ?? gearSummary,

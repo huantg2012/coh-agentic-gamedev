@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_boot",
+  "stage": "body",
+  "title": "皮靴 · 形体素模",
+  "note": "赤棕牛皮，六对铜眼收住分舌，外踝有一条带方扣的束带。鞋头与后跟另覆皮片，层叠低跟。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皮靴 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_boot-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "12b9a50bc82efc0f2d782c4297d96f2901a1728d7549cd8cbe50396d5d9519a2"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_boot-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "443e79bf8493e875f4bc909f6e47d52e816c02be9b6c6e33466d2d066879ce52"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:46:20.796Z"
+}

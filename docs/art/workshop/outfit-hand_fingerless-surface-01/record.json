@@ -1,0 +1,14 @@
+{
+  "model": "outfit/hand_fingerless",
+  "stage": "surface",
+  "title": "露指手套 · 材质与纹理",
+  "note": "黑皮露指，指端卷边有手缝补线。手背三枚铜气眼，掌心和虎口用暗红皮补强。 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "露指手套 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:05:55.263Z"
+}

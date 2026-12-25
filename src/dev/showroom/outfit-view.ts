@@ -1,5 +1,8 @@
 import * as T from 'three';
 import { createPresentationFrame } from '@/dev/spatial-study/stage/bridge';
+import { armorSlot, catalog, isWeapon } from '@/systems/arsenal/catalog';
+import { describe, trial } from '@/systems/arsenal/describe';
+import { poseAt } from '@/systems/arsenal/choreography';
 import { APPAREL_DATA } from '@/generated/outfit-data';
 import { CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
 import { CONTAMINANT_DATA } from '@/generated/contaminant-data';
@@ -20,13 +23,19 @@ function costume(id: string) {
   const relic = CATALOG_ITEMS[id];
   const old = CONTAMINANT_DATA[id as keyof typeof CONTAMINANT_DATA];
   const passive = (relic?.slot ?? old?.toolType) === 'passive';
-  const slot = gear?.slot ?? (bar ? 'weapon' : relic?.class === 'inert' ? 'charm' : passive ? '2' : '0');
+  const base = catalog[id],
+    gearDetail = base ? describe(trial(base, 0)) : undefined;
+  const slot = base
+    ? isWeapon(base)
+      ? 'weapon'
+      : armorSlot(base)
+    : (gear?.slot ?? (bar ? 'weapon' : relic?.class === 'inert' ? 'charm' : passive ? '2' : '0'));
   const worn: WornModels = { coat: null, mask: null, weapon: 'crowbar_plain', tools: [null, null, null], charm: null };
   if (slot === '2' || slot === '0') worn.tools[Number(slot)] = id;
   else worn[slot] = id;
-  const summary = gear?.detail ?? (bar ? '耐久 ' + bar.maxUses + '　攻速 ×' + ATTACK_SPEED_BY_WEAPON[id] :
+  const summary = gearDetail ? [gearDetail.a?gearDetail.rows[1]![1]:gearDetail.fixed.join('　'),gearDetail.costs.label].join('　') : gear?.detail ?? (bar ? '耐久 ' + bar.maxUses + '　攻速 ×' + ATTACK_SPEED_BY_WEAPON[id] :
     slot === 'charm' ? '供奉揭晓后，系在守灯人的提灯上。' : relic?.description ?? old?.summaryTool ?? '');
-  return { id, worn, slot, summary };
+  return { id, worn, slot, summary, plan: gearDetail?.a ?? undefined };
 }
 
 /** Studio-only presentation frames. No inventory, simulation or damage callbacks. */
@@ -94,7 +103,14 @@ function nearView(host: HTMLElement, bank: ModelBank, sample: ReturnType<typeof 
   return {
     draw(ms: number) {
       frame.elapsedMs = tools.elapsedMs = ms;
-      if (slot === 'weapon') swing(frame.player.attack, ms, ATTACK_SPEED_BY_WEAPON[id] ?? 1);
+      if (sample.plan)
+        frame.player.attack = poseAt(
+          sample.plan,
+          ms % sample.plan.interval,
+          ms < sample.plan.interval,
+          ms < sample.plan.interval ? 1 : 2,
+        );
+      else if (slot === 'weapon') swing(frame.player.attack, ms, ATTACK_SPEED_BY_WEAPON[id] ?? 1);
       const effect = tools.powers[0];
       if (effect) {
         const age = Math.max(0, ms - 300);
@@ -149,13 +165,14 @@ export function showOutfit(assets: ModelBank, model: OutfitModel) {
   document.body.append(dialog);
   dialog.showModal();
   const actor = new OutfitStage(get('.outfit-actor'));
-  actor.set(sample.worn);
+  actor.set(sample.worn, sample.plan);
   actor.slot(sample.slot);
   get('[data-turn]').onclick = () => actor.turn();
   const zoom = get('[data-zoom]');
   zoom.onclick = () => { zoom.textContent = actor.zoom() ? '全身' : '近看'; };
   const view = nearView(get('.outfit-near'), assets, sample);
   const slider = get<HTMLInputElement>('input');
+  if (sample.plan) slider.max = String(Math.round(sample.plan.interval * 2));
   const play = get('button[data-play]');
   let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let ms = 610, request = 0, last = 0;
@@ -176,6 +193,7 @@ export function showOutfit(assets: ModelBank, model: OutfitModel) {
     last = time;
     slider.valueAsNumber = ms;
     get('output').textContent = (ms / 1000).toFixed(2) + 's';
+    if (sample.plan) actor.scrub(ms);
     view.draw(ms);
   };
   request = requestAnimationFrame(draw);

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_lace",
+  "stage": "body",
+  "title": "绑带靴 · 形体素模",
+  "note": "深靛长靴，黄带穿过两侧扣眼在鞋面上交叉。脚跟包旧铜，靴口悬下红珠。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "绑带靴 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_lace-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "ce6a238c29e71587529eca924a6dd33d2bca437ab2a3bd96279a60283ece03b2"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_lace-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b230566669f6569ed5d7a98b69a37dc5af6ffb15bbe5d405d6e35a3b65cf9b6c"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:46:20.813Z"
+}

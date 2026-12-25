@@ -1,0 +1,22 @@
+{
+  "model": "outfit/whaling_harpoon",
+  "stage": "animation",
+  "title": "捕鲸叉 · 持握与出手",
+  "note": "肩背上举，手臂伸直时抛出，灯向后让位。绳盘明显后坐，肩向下压住回收。肘落到腰侧，屈膝接回重叉。左臂后让，绳圈从右胯出。四段动画对应命中、挥空、连续出手和攻速提高。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "捕鲸叉 · 动态素模"
+    },
+    {
+      "file": "worn.webp",
+      "name": "持握、蓄力、接触、回收"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称 · 持握、起手、命中与挥空"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:51:24.004Z"
+}

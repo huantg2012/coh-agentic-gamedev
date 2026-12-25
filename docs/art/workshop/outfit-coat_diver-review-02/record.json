@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_diver",
+  "stage": "review",
+  "title": "沉钟防护服 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "沉钟防护服 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "沉钟防护服 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "54aa1f4cdbe4dd8b11eec3db8f1e18ff9a7bf319eaaadd3256521f90a5daf376",
+    "rig": "4a57ff98ad840642fe58e5d133175978f281d7e27f28a41408f4858d87b87046",
+    "animation": "cc1c86a016b457ac0ee9c6f646acb39972e6c6c0db057c1e06984d6cc1a96afd",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.844Z"
+}

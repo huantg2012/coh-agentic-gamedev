@@ -1,0 +1,33 @@
+{
+  "model": "outfit/double_sickle",
+  "stage": "review",
+  "title": "双刃镰 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "双刃镰 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "双刃镰 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "f157f23064832c28cd46855976f45d437913059fc92c48840b3327367b2964aa",
+    "rig": "9fc96d8ef0cc38f92213cae3be03f89ca3b59b84af30a8575de9d7be8113464b",
+    "animation": "c80c269430c2bb57ad8bd97597921e192af937246bb86c80d48339e3d0484e46",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:39.905Z"
+}

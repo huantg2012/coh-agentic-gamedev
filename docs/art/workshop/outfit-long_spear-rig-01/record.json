@@ -1,0 +1,14 @@
+{
+  "model": "outfit/long_spear",
+  "stage": "rig",
+  "title": "长矛 · 关节与约束",
+  "note": "右肘托内侧，重心落在手前。右手握具固定在手骨坐标系，左手控制提灯。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "长矛 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:26:27.121Z"
+}

@@ -1,3 +1,4 @@
+import { drawGear } from './arsenal/loot';
 import { APPAREL_DATA, OUTFIT_LOOT, type ApparelSlot } from '@/generated/outfit-data';
 import { WEAPON_DATA, WEAPON_LOOT_PROFILES } from '@/generated/weapon-data';
 import { mix32 } from '@/generation/seed-fork';
@@ -46,6 +47,8 @@ export function killDrop(run: Readonly<RunInventoryLedger>, key: string): NewInv
   const first = match[2] === '1', rule = OUTFIT_LOOT[tier];
   if (!first && sample(seed, key, 'drop') * 100 >= rule.kill) return null;
   const index = pick(first ? rule.kinds.slice(0, 2) : rule.kinds, sample(seed, key, 'kind'));
+  if (run.arsenalVersion === 8 && index <= 2)
+    return drawGear(run, key, tier, index === 2 ? 'weapon' : 'apparel', seed);
   if (index < 2) {
     const id = `GAR_${run.id}_${key}`;
     const def = garment(seed, key, tier, index ? 'coat' : 'mask');
@@ -70,9 +73,17 @@ export function matchesKillDrop(run: Readonly<RunInventoryLedger>, key: string, 
   if (!expected || item?.id !== expected.id || item.source?.runId !== run.id || item.source.nodeId !== key ||
       !(item.location.kind === 'carried' || (item.location.kind === 'ground' && item.location.runId === run.id))) return false;
   if (item.kind === 'apparel' && expected.kind === 'apparel')
-    return item.apparel?.definitionId === expected.apparel.definitionId && item.apparel.stage === 'defense';
+    return (
+      JSON.stringify(item.apparel?.roll) === JSON.stringify(expected.apparel.roll) &&
+      item.apparel?.definitionId === expected.apparel.definitionId &&
+      item.apparel.stage === 'defense'
+    );
   if (item.kind === 'weapon' && expected.kind === 'weapon')
-    return item.weapon?.definitionId === expected.weapon.definitionId && item.weapon.stage === 'defense';
+    return (
+      JSON.stringify(item.weapon?.roll) === JSON.stringify(expected.weapon.roll) &&
+      item.weapon?.definitionId === expected.weapon.definitionId &&
+      item.weapon.stage === 'defense'
+    );
   if (item.kind !== 'contaminant' || expected.kind !== 'contaminant') return false;
   const meta = item.contaminant?.catalog, plan = expected.contaminant.catalog!;
   return item.contaminant?.stage === 'defense' && meta?.definitionId === plan.definitionId &&

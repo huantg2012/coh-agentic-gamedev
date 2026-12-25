@@ -7,7 +7,11 @@ import { pickAtmosphere } from '@/narrative/atmosphere';
 import { printText } from './print-text';
 import { bindReportScroll } from './report-scroll';
 
+import { kitList, recap, bindRecap } from './gear-receipt';
+
 export interface RiftResultData {
+  gearReport?: import('@/systems/arsenal/events').GearReport;
+  belongings?: readonly import('@/systems/arsenal/manifest').Belonging[];
   survived: boolean;
   abandoned?: boolean;
   /** Explicit DEV destination; production retains its ordinary base return. */
@@ -76,6 +80,8 @@ function cargoDetails(data: RiftResultData, equipment: readonly { name: string; 
     ),
     true,
   );
+  if (data.belongings?.length) lines.push(kitList(data.belongings));
+  if (data.gearReport) return recap(data.gearReport, lines.join(''));
   return lines.length ? `<div class="scroll-area result-manifest"><div>${lines.join('')}</div></div>` : '';
 }
 
@@ -132,7 +138,12 @@ export const riftResultPanel = {
       if (onContinue?.() !== false) destroyPanel();
     });
     root.appendChild(panel);
-    stopReading = bindReportScroll(panel);
+    const stopTabs = bindRecap(panel),
+      stopScroll = bindReportScroll(panel);
+    stopReading = () => {
+      stopTabs();
+      stopScroll();
+    };
   },
   close: destroyPanel,
   destroy: destroyPanel,

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/cane",
+  "stage": "body",
+  "title": "拐杖 · 形体素模",
+  "note": "乌木杖上端是一枚骨雕弯钩，垂眼与卷须呼应。银箍浮雕海草，杖脚包银。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "拐杖 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-cane-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "fd049a81e95a49b68095a8787d40d817f102e665db93b963192eda4c8da16751"
+      ]
+    },
+    "views": {
+      "dir": "outfit-cane-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "13ebf8480a7b43c9d78817cbd72be0fe66c7e6f18e1663745b0268bd3233ee87"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:28:42.507Z"
+}

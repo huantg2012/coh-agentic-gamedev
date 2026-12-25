@@ -1,0 +1,14 @@
+{
+  "model": "outfit/foot_rain",
+  "stage": "rig",
+  "title": "雨靴 · 关节与约束",
+  "note": "分别计算左右胫骨、脚掌与脚趾权重。抬跟时检查踝弯和前掌曲线。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "雨靴 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T10:43:25.536Z"
+}

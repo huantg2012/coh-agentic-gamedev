@@ -1,0 +1,33 @@
+{
+  "model": "outfit/boning_knife",
+  "stage": "review",
+  "title": "剔骨刀 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "剔骨刀 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "剔骨刀 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "513ead62b6f0f38b121fe3024f273f2b088947984508191b555fb403aee1cbd6",
+    "rig": "1f7c92d71bf81da80a1c449ed256b0dbc93ad81c33c440ffe48c3deeb185c76d",
+    "animation": "4682f0d04a98848d4cc76de49e8fbc827a1052315b81fa2c5172159e82881fc2",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:39.775Z"
+}

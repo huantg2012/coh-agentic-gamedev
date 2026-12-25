@@ -1,5 +1,6 @@
 import { Color, Box3, Vector3 } from 'three';
 import sharp from 'sharp';
+import { surfaces, surfaceKey } from './arsenal/materials.mjs';
 import { weights, copyRig } from './keeper.mjs';
 import { mat, rand, tau } from './sculpt.mjs';
 
@@ -68,11 +69,26 @@ function occlusion(p,n,idx,box) {
 }
 
 export function prepare(o,item,rigged) {
-  const p=[],n=[],clr=[],uv=[],joints=[],w=[],parts=new Map(),box=new Box3(),pt=new Vector3();
+  const p=[],n=[],clr=[],uv=[],joints=[],w=[],parts=new Map(),segments=new Map(),box=new Box3(),pt=new Vector3();
   for(const part of o.parts) {
     const {g,c,m,joint}=part,off=p.length/3,a=g.attributes.position,b=g.attributes.normal;
-    if(!parts.has(m))parts.set(m,[]);
-    const ix=parts.get(m);
+    const grid=item.kind&&g.userData.tailored;
+    // Preserve the two fabric directions around curved surfaces; projecting a whole
+    // boot onto a single plane smears stitches when the normal becomes tangent.
+    let width=0,height=0;
+    if(grid){
+      const {u,v}=grid,uv0=g.getAttribute('uv');
+      const len=(i,j)=>Math.hypot(a.getX(j)-a.getX(i),a.getY(j)-a.getY(i),a.getZ(j)-a.getZ(i));
+      for(let r=0;r<=v;r++)for(let k=0;k<u;k++)width+=len(r*(u+1)+k,r*(u+1)+k+1)/(v+1);
+      for(let col=0;col<=u;col++)for(let r=0;r<v;r++)height+=len(r*(u+1)+col,(r+1)*(u+1)+col)/(u+1);
+      for(let i=0;i<a.count;i++)uv.push(uv0.getX(i)*width,uv0.getY(i)*height);
+    }else if(g.userData.fingerWarp){
+      for(let i=0;i<a.count;i++)uv.push((a.getZ(i)-.57*Math.abs(a.getX(i)))*2.4,a.getY(i)*2.1);
+    }else for(let i=0;i<a.count;i++)uv.push(a.getX(i)+.53*a.getZ(i),a.getY(i)-.67*a.getZ(i));
+    const key=part.segment?m+'@'+part.segment.id:m;
+    if(part.segment)segments.set(part.segment.id,part.segment);
+    if(!parts.has(key))parts.set(key,[]);
+    const ix=parts.get(key);
     for(const i of g.index.array)ix.push(off+i);
     for(let i=0;i<a.count;i++) {
       const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
@@ -96,16 +112,16 @@ export function prepare(o,item,rigged) {
   const shade=occlusion(p,n,indices,box);
   for(let i=0;i<p.length/3;i++){
     const x=p[i*3]*f,y=p[i*3+1]*f,z=p[i*3+2]*f;
-    uv.push(x+.53*z,y-.67*z);
+    uv[2*i]*=f;uv[2*i+1]*=f;
     const mottling=.97+.074*Math.sin(21*x+Math.sin(13*z)*2+5*y)+.08*rand(i);
     for(let k=0;k<3;k++)clr[i*3+k]=Math.min(1,clr[i*3+k]*shade[i]*mottling*1.16);
   }
-  return {id:item.id,name:item.name,p,n,clr,uv,joints,w,parts,box,indices};
+  return {fittings:o.fittings,id:item.id,weapon:item.kind==='weapon',name:item.name,p,n,clr,uv,joints,w,parts,box,indices,segments};
 }
 
 /** Small glTF 2.0 writer. Share attribute buffers across the material primitives.
  * Body carries geometry alone. Rig carries exact keeper joint weights. */
-export function pack(model,stage) {
+export function pack(model,stage,actor) {
   const {id,name,p,n,clr,uv,joints,w,parts,box,indices}=model;
   const doc={asset:{version:'2.0',generator:'COH · 守灯人的行装'},scene:0,scenes:[{nodes:[0]}],
     nodes:[{name,mesh:0}],meshes:[{name:id,primitives:[]}],materials:[],buffers:[],bufferViews:[],accessors:[]};
@@ -145,17 +161,69 @@ export function pack(model,stage) {
     attr.TEXCOORD_0=bin(Float32Array.from(uv),'VEC2',5126);
     doc.images=grain.map(img=>({mimeType:'image/jpeg',bufferView:buffer(img)}));doc.textures=[{source:0},{source:1}];
   }
-  for(const [key,ix] of (final?parts:new Map([['素模',indices]]))) {
+  const textureIndex=new Map();
+  function texture(field){
+    if(!textureIndex.has(field)){
+      textureIndex.set(field,doc.images.length);
+      for(const img of surfaces[field]){
+        const source=doc.images.push({mimeType:'image/jpeg',bufferView:buffer(img)})-1;
+        doc.textures.push({source});
+      }
+    }
+    return textureIndex.get(field);
+  }
+  const meshes=new Map([['',0]]);
+  const sets=final?parts:new Map([['素模',indices]]);
+  if(!final&&model.segments.size) {
+    sets.clear();
+    for(const [key,faces] of parts){
+      const tag='素模@'+(key.split('@')[1]??'');
+      sets.set(tag,(sets.get(tag)??[]).concat(faces));
+    }
+  }
+  for(const [keyAndTag,ix] of sets) {
+    const [key,tag='']=keyAndTag.split('@');
+    if(!meshes.has(tag))meshes.set(tag,doc.meshes.push({name:id+'_'+tag,primitives:[]})-1);
     const [roughnessFactor,metallicFactor,glow,opacity]=mat[key]??[.76,0,0];
     const pbrMetallicRoughness={roughnessFactor,metallicFactor};
     if(final&&key!=='lens'&&key!=='light')pbrMetallicRoughness.baseColorTexture={index:0};
     if(!final)pbrMetallicRoughness.baseColorFactor=[.54,.53,.5,1];
     const spec={name:key,pbrMetallicRoughness,doubleSided:true};
     if(final&&!glow)spec.normalTexture={index:1,scale:key==='linen'?.58:key==='hide'?.43:key==='gild'?.17:.34};
+    const surface=final&&model.weapon&&surfaceKey(key);
+    if(surface){
+      const index=texture(surface);
+      pbrMetallicRoughness.baseColorTexture={index};
+      pbrMetallicRoughness.metallicRoughnessTexture={index:index+2};
+      spec.normalTexture={index:index+1,scale:{keen:.085,steel:.167,bronzed:.215,cast:.379,wood:.39,inlay:.119}[key]??.244};
+    }
     if(glow)spec.emissiveFactor=key==='light'?[glow,.41*glow,.12*glow]:[.014,.032,.035];
     if(opacity){spec.alphaMode='BLEND';pbrMetallicRoughness.baseColorFactor=[1,1,1,opacity];}
     const small=p.length/3<65535;
-    doc.meshes[0].primitives.push({attributes:attr,indices:bin(small?Uint16Array.from(ix):Uint32Array.from(ix),'SCALAR',small?5123:5125),material:doc.materials.push(spec)-1});
+    doc.meshes[meshes.get(tag)].primitives.push({attributes:attr,indices:bin(small?Uint16Array.from(ix):Uint32Array.from(ix),'SCALAR',small?5123:5125),material:doc.materials.push(spec)-1});
+  }
+  if(skin&&model.fittings){
+    // Alternate fits are authored with the original pattern. A game actor only
+    // dials the archived blend weights for the neighbouring slots it is wearing.
+    const mesh=doc.meshes[0];
+    const targets=Object.values(model.fittings).map(fn=>{
+      const data=new Float32Array(p.length),box=new Box3(),q=new Vector3();
+      for(let i=0;i<p.length;i+=3){
+        q.fromArray(fn(p[i],p[i+1],p[i+2]));
+        if(!Number.isFinite(q.lengthSq()))throw Error(id+' invalid fitting');
+        q.toArray(data,i);box.expandByPoint(q.fromArray(data,i));
+      }
+      return {POSITION:bin(data,'VEC3',5126,{min:box.min.toArray(),max:box.max.toArray()})};
+    });
+    for(const primitive of mesh.primitives)primitive.targets=targets;
+    mesh.weights=targets.map(()=>0);
+    mesh.extras={targetNames:Object.keys(model.fittings)};
+  }
+  const pieces=[...meshes].map(([tag,mesh])=>({name:tag?id+'_'+tag:name,mesh,
+    ...(tag?{extras:{weaponPart:model.segments.get(tag)}}:{})}));
+  if(actor)actor(doc,bin,pieces);
+  else if(pieces.length>1){
+    doc.nodes=pieces;doc.scenes[0].nodes=pieces.map((_,i)=>i);
   }
   doc.buffers.push({byteLength:size});
   const text=Buffer.from(JSON.stringify(doc)),json=Buffer.concat([text,Buffer.alloc((4-text.length%4)%4,32)]);

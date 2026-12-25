@@ -46,7 +46,7 @@ export class Sculpt {
     if(this.matrix.determinant()<0)for(let i=0;i<g.index.count;i+=3) {
       const arr=g.index.array; [arr[i],arr[i+1]]=[arr[i+1],arr[i]];
     }
-    this.parts.push({g,c,m,joint:this.joint});
+    this.parts.push({g,c,m,joint:this.joint,segment:this.segment});
     return g;
   }
   oval(p,scale,c,m='hide',a=origin,n=16) {
@@ -73,6 +73,7 @@ export class Sculpt {
     g.setAttribute('position',new T.Float32BufferAttribute(points,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
     g.setIndex(indices);g.computeVertexNormals();
+    g.userData.tailored = {u,v};
     if(close){
       const norm=g.attributes.normal;
       for(let j=0;j<=v;j++){

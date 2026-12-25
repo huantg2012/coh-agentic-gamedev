@@ -1,0 +1,14 @@
+{
+  "model": "outfit/hand_gauntlet",
+  "stage": "surface",
+  "title": "铁手套 · 材质与纹理",
+  "note": "深色皮手套的手背分片覆铁，铜边铆钉连接指甲和掌甲。三叉戟章压在腕口下。 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "铁手套 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:05:55.296Z"
+}

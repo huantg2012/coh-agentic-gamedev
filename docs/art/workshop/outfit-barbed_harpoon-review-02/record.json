@@ -1,0 +1,33 @@
+{
+  "model": "outfit/barbed_harpoon",
+  "stage": "review",
+  "title": "倒钩叉 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "倒钩叉 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "倒钩叉 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "0f1398c4054e7ad5443f459f891702ef28d8356aaf38d288c2086448359ed265",
+    "rig": "18c87b36978d9480c81e615b1525cbcbe6ac24c2364b7b5ef7f8eb6657d32626",
+    "animation": "833432c4c3542a5e97da24d7e966dc2c9b27db780f94687251025028f638aee9",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.045Z"
+}

@@ -143,6 +143,8 @@ export const packStyles = `
 .inventory-stat strong {font:500 14px/21px var(--ui-num);color:var(--ivory);text-align:right}
 .inventory-detail-uses strong,.inventory-comparing {color:var(--sea)}
 .inventory-comparing {font:12px/20px var(--ui-font);text-align:right;margin-bottom:5px}
+#inventory-panel .inventory-detail .inventory-flaw {color:#d6a38d;margin:5px 0;font-weight:600}
+.inventory-explanation p{white-space:pre-line}
 .inventory-explanation {border-top:1px solid var(--line);margin-top:8px;padding:8px 0}
 .inventory-explanation summary {cursor:pointer;color:var(--sea);letter-spacing:1px}
 .inventory-detail-hint {font:12px/18px var(--ui-font);align-self:end;color:var(--fog);min-height:18px;padding-top:4px}

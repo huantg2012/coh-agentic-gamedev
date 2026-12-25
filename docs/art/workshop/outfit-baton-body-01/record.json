@@ -1,0 +1,34 @@
+{
+  "model": "outfit/baton",
+  "stage": "body",
+  "title": "警棍 · 形体素模",
+  "note": "红褐木棍，开纵向凹槽。侧柄垂绿穗，铜章正面为灯塔，背面压贝壳。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "警棍 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-baton-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "2887a6f24f49d8d6d89adc548031ee637d5b52f7609eb41d5d1e652a7807339b"
+      ]
+    },
+    "views": {
+      "dir": "outfit-baton-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "a3fae80efde5621d5e5c42ef43527261ec8d291f76dbc07e05043ce30c5eab95"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:28:42.500Z"
+}

@@ -1,0 +1,22 @@
+{
+  "model": "outfit/telescopic_baton",
+  "stage": "animation",
+  "title": "伸缩棍 · 持握与出手",
+  "note": "腕先弹出，窄弧扫向左肩前。套管震一下，肩带回右侧。末节晃动，拇指压平后复位。左肩后收，灯避开弹出方向。四段动画对应命中、挥空、连续出手和攻速提高。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "伸缩棍 · 动态素模"
+    },
+    {
+      "file": "worn.webp",
+      "name": "持握、蓄力、接触、回收"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称 · 持握、起手、命中与挥空"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:28:42.933Z"
+}

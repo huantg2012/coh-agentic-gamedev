@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_belt",
+  "stage": "body",
+  "title": "皮带 · 形体素模",
+  "note": "鞍棕皮腰带，双排孔，黄铜双针扣。侧面压入起伏浪线，皮袢用铜钉铆紧。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皮带 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_belt-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "7bd0ad96c42525d48ffafbeb11e430393ed654f7ee0f0760e66ab89076cde09d"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_belt-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b872f631b3d3f1c9fcfa355f2c2a2e6c3a7701d80cbc4b2e9a5b6ddb5c597170"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:55:53.713Z"
+}

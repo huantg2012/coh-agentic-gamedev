@@ -1,0 +1,14 @@
+{
+  "model": "outfit/double_sickle",
+  "stage": "rig",
+  "title": "双刃镰 · 关节与约束",
+  "note": "握住两刃之间的短柄。右手握具固定在手骨坐标系，左手控制提灯。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "双刃镰 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:43:11.218Z"
+}

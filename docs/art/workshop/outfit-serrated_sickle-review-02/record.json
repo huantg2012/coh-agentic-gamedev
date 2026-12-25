@@ -1,0 +1,33 @@
+{
+  "model": "outfit/serrated_sickle",
+  "stage": "review",
+  "title": "齿镰 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "齿镰 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "齿镰 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "0d7cf3ed82929c3b2bb3f1bee68b4e81cd7f344ceae66a418988da6e7fe166a5",
+    "rig": "a5a6be4603e5d3434825809f38e83bfd41a4c247d033d42bd5ec66bc67fc1bf7",
+    "animation": "2a23366b74440d95dc9aeeb3d20b3f3a9272180394c1d3521463c36cbeb23f7d",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:39.839Z"
+}

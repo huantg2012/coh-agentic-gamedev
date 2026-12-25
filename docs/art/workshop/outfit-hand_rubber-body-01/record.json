@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_rubber",
+  "stage": "body",
+  "title": "橡胶手套 · 形体素模",
+  "note": "琥珀色橡胶长指，指腹带横纹。酒红罗纹腕口，手背压红色闪电标记。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "橡胶手套 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_rubber-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "1d05fd8f925b116ff72f84e7584fb49696e796739dced2dad4469f9251e252a0"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_rubber-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "460ebc17037d7a16ce91ae9106819254e01dec6e542f150d68d45de1cb10c8d7"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:05:54.838Z"
+}

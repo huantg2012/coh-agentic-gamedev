@@ -1,0 +1,14 @@
+{
+  "model": "outfit/leg_trousers",
+  "stage": "surface",
+  "title": "长裤 · 材质与纹理",
+  "note": "靛黑毛呢窄脚裤，前排骨扣，裤线用金线包边。膝侧织补，脚口束起。 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "长裤 · 材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T12:03:12.651Z"
+}

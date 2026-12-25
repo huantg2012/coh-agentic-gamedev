@@ -562,7 +562,11 @@ export class ToolSystem {
   exportRuntimeState(): ToolRuntimeState {
     if (!this.supportsRuntimeRecovery()) throw new Error('Retired tool effects cannot be resumed');
     const value: ToolRuntimeState = {
-      version: 1, extended: this.exportExtendedRuntimeState(), catalog: this.catalogAbilities?.exportRuntimeState(), loadoutIds: this.loadout.map(item => item?.id ?? null), elapsedMs: this.elapsedMs,
+      version: 1, extended: this.exportExtendedRuntimeState(), catalog: this.catalogAbilities?.exportRuntimeState(), loadoutIds: this.loadout.map((item,i) => {
+        const eq = inventoryStore.getEquipment(),
+          key = eq.toolIds[i];
+        return key && eq.breach?.[key] ? key : (item?.id ?? null);
+      }), elapsedMs: this.elapsedMs,
       controlSerial: this.controlSerial, presentationSerial: this.presentationSerial, lastUseFailure: this.lastUseFailure,
       muffle: { triggersRemaining: this.muffleTriggersRemaining, equipped: this.muffleEquipped,
         episodeActive: this.muffleEpisodeActive, lastSignalMs: Number.isFinite(this.muffleLastSignalMs) ? this.muffleLastSignalMs : null },
@@ -606,7 +610,7 @@ export class ToolSystem {
       if (item?.kind !== 'contaminant' || item.location.kind !== 'carried' || item.contaminant.stage !== 'tool'
         || (item.contaminant.usesRemaining <= 0 && !getBoundCatalogPassive(item.contaminant, this.abilityOptions.runId ?? ''))
         || (item.contaminant.type !== 'catalog' && !RECOVERABLE_TOOLS.includes(item.contaminant.type))) return false;
-      items.push(item.contaminant);
+      if (!inventoryStore.getEquipment().breach?.[id]) items.push(item.contaminant);
     }
     for (const type of ['muffle', 'siphon'] as const) {
       const remaining = items.filter(candidate => candidate.type === type).reduce((sum,item)=>sum+item.usesRemaining,0);
@@ -629,6 +633,7 @@ export class ToolSystem {
     this.controlSources.clear();
     this.cleanupVisuals();
     this.loadout = value.loadoutIds.map(id => {
+      if (id && inventoryStore.getEquipment().breach?.[id]) return null;
       const item = id ? inventoryStore.getItem(id) : undefined;
       return item?.kind === 'contaminant' ? item.contaminant : null;
     });
@@ -812,7 +817,7 @@ export class ToolSystem {
     this.muffleLastSignalMs = -Infinity;
     this.muffleEpisodeActive = false;
     this.reclaimedNodes.clear();
-    this.loadout = loadout;
+    this.loadout = loadout.map((c) => (c && inventoryStore.getEquipment().breach?.[c.id] ? null : c));
     this.getPlayerPos = getPlayerPos;
     this.getEnemies = getEnemies;
     this.getPlayerSprite = options?.getPlayerSprite;
@@ -883,7 +888,7 @@ export class ToolSystem {
     this.abyssRevealRemainingMs = 0;
     this.siphonEffectRemainingMs = 0;
 
-    for (const contaminant of loadout) {
+    for (const contaminant of this.loadout) {
       if (!contaminant) continue;
       if (contaminant.stage !== 'tool') continue;
 

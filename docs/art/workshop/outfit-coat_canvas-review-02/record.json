@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_canvas",
+  "stage": "review",
+  "title": "帆布短衣 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "帆布短衣 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "帆布短衣 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "e20911d9434ef71e4d384bc8f8e289eb5c3b680f283a8494fe7c0b367491d6e1",
+    "rig": "5f7ff5e4e7f19e401cdc06228e73cc1d8d26c4930fd77af62675c2bdcba1f52b",
+    "animation": "68de63d397a2592c75ccabf0991601ba648dd4782ce243d7bfb4b077aa5be175",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.189Z"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "outfit/boar_spear",
+  "stage": "rig",
+  "title": "猎矛 · 关节与约束",
+  "note": "握在横挡后方，杆压在小臂上。右手握具固定在手骨坐标系，左手控制提灯。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "猎矛 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:26:27.125Z"
+}

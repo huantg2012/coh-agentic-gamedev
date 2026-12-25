@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_shoulder",
+  "stage": "review",
+  "title": "护肩外套 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "护肩外套 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "护肩外套 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "1083cc851fe032fe84a0af07d38a79c84429a13d6d458eefc4298e5c4bd394f0",
+    "rig": "061b081e1038bc9d9d1a08ba7c86a0b61fd3b0032afb651f42a8d340bd2d5e15",
+    "animation": "7412817162210000ab61265e54e002d107888779ac88fb5db483fc0dbe936cde",
+    "camera": "e12b004a85265a08f8b5ea3e2744fa4c64a39155c3200c3a738b16a556a77b4c"
+  },
+  "reviews": [],
+  "date": "2026-12-24T13:01:40.156Z"
+}

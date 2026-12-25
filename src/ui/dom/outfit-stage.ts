@@ -1,7 +1,11 @@
 import * as T from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { keeperMotionSource, prepareKeeper } from '@/systems/haven/keeper-model';
-import { dressKeeper, type WornModels } from '@/systems/outfit/dressing';
+import { poseAt } from '@/systems/arsenal/choreography';
+import { poseKeeper } from '@/systems/arsenal/display';
+import { deployment } from '@/systems/arsenal/motion';
+import type { AttackPlan } from '@/systems/arsenal/projection';
+import { type WornModels } from '@/systems/outfit/dressing';
 import { canopyReflection } from '@/systems/crystal/hand-lamp';
 
 /** An independent idle pose of the production actor. Only the skeleton and
@@ -17,8 +21,10 @@ export class OutfitStage {
   private readonly controls = new AbortController();
   private actor?: T.Object3D;
   private flame?: T.Object3D;
-  private idle?: T.AnimationMixer;
-  private appearance?: ReturnType<typeof dressKeeper>;
+  private studio?: ReturnType<typeof poseKeeper>;
+  private plan?: AttackPlan;
+  private demo?: number;
+  private playhead?: number;
   private look?: WornModels;
   private target = -0.255;
   private close = false;
@@ -134,13 +140,9 @@ export class OutfitStage {
       if (o instanceof T.Mesh) o.frustumCulled = false;
     });
     this.flame = actor.getObjectByName('Wick');
-    this.idle = new T.AnimationMixer(actor);
-    const rest = T.AnimationClip.findByName(source.animations, '持灯待机');
-    if (rest) this.idle.clipAction(rest).play();
     this.turntable.add(actor);
-    this.appearance = dressKeeper(actor);
-    if (this.look) this.set(this.look);
-    this.idle.update(0.87);
+    this.studio = poseKeeper(actor, source.animations);
+    if (this.look) this.set(this.look, this.plan);
     this.invalidate();
   }
   /** A still pose only needs a frame after input or a model has arrived. */
@@ -154,28 +156,56 @@ export class OutfitStage {
       this.last = 0;
       return;
     }
-    const steady = this.motion.matches;
+    const steady = this.motion.matches && this.demo === undefined;
     if (!steady) this.invalidate();
     const age = now - this.last;
     if (!steady && age < 31) return;
     const dt = Math.min(0.07, age / 1000);
     this.last = now;
-    if (!steady) this.idle?.update(dt);
-    this.appearance?.pose(steady ? 0 : now / 1000);
+    const a = this.plan,
+      elapsed = this.demo !== undefined ? Math.max(0, now - this.demo) : 0;
+    const time = a ? Math.min(a.interval * 2, this.playhead ?? elapsed * 0.7) : 0;
+    const seq = a && time >= a.interval ? 2 : 1;
+    const p = a ? poseAt(a, time - (seq - 1) * a.interval, seq === 1, seq) : undefined;
+    const flight = p ? deployment(p) : 0;
+    this.studio?.sample(steady ? 860 : now, p);
+    if (a && time >= a.interval * 2) this.demo = undefined;
     const k = steady ? 1 : 1 - Math.exp(-dt * 11);
     const high =
-      this.focus === 'mask'
-        ? 1.49
-        : this.focus === 'weapon'
-          ? 1.25
-          : this.focus === 'coat'
-            ? 1.26
-            : this.focus === 'charm'
-              ? 0.64
-              : 0.97;
-    this.height = T.MathUtils.lerp(this.height, this.close ? high : 0.879, k);
-    this.z = T.MathUtils.lerp(this.z, this.close ? (this.focus === 'mask' ? 1.64 : 2.14) : 4.29, k);
-    const x = this.close && this.focus === 'charm' ? 0.29 : 0;
+      (
+        {
+          mask: 1.56,
+          head: 1.61,
+          weapon: 1.12,
+          coat: 1.24,
+          charm: 0.68,
+          hand: 0.92,
+          wrist: 1.02,
+          leg: 0.52,
+          waist: 1,
+          foot: 0.2,
+        } as Record<string, number>
+      )[this.focus] ?? 0.98;
+    this.height = T.MathUtils.lerp(this.height, this.close ? high : 0.9, k);
+    const near =
+      ({ head: 1.61, mask: 1.5, weapon: 3.48, foot: 1.88, leg: 2.54, hand: 1.75 } as Record<string, number>)[
+        this.focus
+      ] ?? 2.24;
+    this.z = T.MathUtils.lerp(
+      this.z,
+      this.close ? near : this.demo !== undefined || this.playhead !== undefined ? 6.15 + flight * 2.9 : 4.45,
+      k,
+    );
+    const x =
+      this.demo !== undefined || this.playhead !== undefined
+        ? 0.365 + flight * 0.68
+        : this.close
+          ? this.focus === 'charm'
+            ? 0.29
+            : ['hand', 'wrist'].includes(this.focus)
+              ? -0.25
+              : 0
+          : 0;
     this.camera.position.x = T.MathUtils.lerp(this.camera.position.x, x, k);
     this.camera.position.y = this.height + 0.127;
     this.camera.position.z = this.z;
@@ -193,17 +223,34 @@ export class OutfitStage {
     // wick to follow a swinging charm, even when the keeper turns around.
     const anchor = this.anchor;
     if (this.focus === 'charm' && this.flame) anchor.copy(this.lamp.position);
+    else if (this.focus === 'head') anchor.set(-.14,1.73,.06);
+    else if (this.focus === 'hand'||this.focus==='wrist') anchor.set(-.24,this.focus==='hand'?.93:1.04,.06).applyMatrix4(this.turntable.matrixWorld);
+    else if (this.focus === 'leg'||this.focus==='foot') anchor.set(-.13,this.focus==='foot'?.15:.53,.05).applyMatrix4(this.turntable.matrixWorld);
     else if (this.focus === 'mask') anchor.set(-0.154, 1.59, 0.08);
     else if (this.focus === 'coat') anchor.set(-0.253, 1.35, 0.06);
     else if (this.focus === 'weapon') {
-      anchor.set(-0.149, 1.19, -0.295).applyMatrix4(this.turntable.matrixWorld);
+      anchor.set(-0.32, 1, 0.28).applyMatrix4(this.turntable.matrixWorld);
     } else anchor.set(-0.17, 0.98, 0.17);
     anchor.project(this.camera);
     this.locate?.(175 * (1 + anchor.x), 260 * (1 - anchor.y));
   };
-  set(look: WornModels) {
+  set(look: WornModels, plan?: AttackPlan) {
+    if (look.weapon !== this.look?.weapon) this.demo = undefined;
     this.look = look;
-    void this.appearance?.set(look).then(this.invalidate);
+    this.plan = plan;
+    void this.studio?.appearance.set(look).then(this.invalidate);
+  }
+  scrub(time: number) {
+    this.playhead = time;
+    this.invalidate();
+  }
+  strike() {
+    if (!this.plan) return;
+    this.close = false;
+    this.face(1.035);
+    this.demo = performance.now() + 220;
+    this.playhead = undefined;
+    this.invalidate();
   }
   visible(yes: boolean) {
     this.paused = !yes;
@@ -211,7 +258,8 @@ export class OutfitStage {
   }
   slot(id: string) {
     this.focus = id;
-    this.face(id === 'weapon' ? Math.PI - 0.54 : id === 'charm' ? -0.32 : -0.135);
+    this.demo = undefined;
+    this.face(id === 'weapon' ? 0.61 : id === 'charm' ? -0.32 : -0.135);
   }
   private face(angle: number) {
     const d = angle - this.turntable.rotation.y;
@@ -229,13 +277,7 @@ export class OutfitStage {
     this.disposed = true;
     cancelAnimationFrame(this.request);
     this.controls.abort();
-    this.appearance?.dispose();
-    this.idle?.stopAllAction();
-    const bones = new Set<T.Skeleton>();
-    this.actor?.traverse((o) => {
-      if (o instanceof T.SkinnedMesh) bones.add(o.skeleton);
-    });
-    bones.forEach((s) => s.dispose());
+    this.studio?.dispose();
     this.world.environment?.dispose();
     this.glow.material.map?.dispose();
     this.glow.material.dispose();

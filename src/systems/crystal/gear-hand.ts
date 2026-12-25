@@ -39,6 +39,8 @@ export class ViewArm {
   /** Wrist-relative axes in metres, before the close camera scales the arm. */
   readonly brace = new T.Group();
   readonly palm: T.Object3D;
+  /** Wrist-space rest matrices before the grip action closes the fingers. */
+  readonly handRest = new Map<string,T.Matrix4>();
   private readonly mixer: T.AnimationMixer;
   private readonly flexion: T.AnimationAction;
   private readonly forearm: Bend;
@@ -72,6 +74,11 @@ export class ViewArm {
     this.sleeve = part(hand, 'Sleeve' + side);
     this.cuff.userData.gear = side === 'L' ? 'cuff-l' : 'cuff-r';
     this.palm = part(hand, side + '_Palm');
+    hand.updateMatrixWorld(true);
+    const local=hand.matrixWorld.clone().invert();
+    this.palm.traverse(node=>{
+      if(node instanceof T.Bone)this.handRest.set(node.name,new T.Matrix4().multiplyMatrices(local,node.matrixWorld));
+    });
     this.forearm = new Bend(hand, side + '_Forearm', this.palm.quaternion);
     const frame = this.palm.quaternion.clone().multiply(this.forearm.rest);
     this.brace.quaternion.copy(frame).invert();

@@ -1,0 +1,22 @@
+{
+  "model": "outfit/iron_hammer",
+  "stage": "animation",
+  "title": "铁锤 · 持握与出手",
+  "note": "从右肩上方直落，灯收向左腰。肩肘短沉，锤头回弹后提起。屈膝制住锤势，沿身体外侧提回。灯靠左腰，不穿过落锤方向。四段动画对应命中、挥空、连续出手和攻速提高。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "铁锤 · 动态素模"
+    },
+    {
+      "file": "worn.webp",
+      "name": "持握、蓄力、接触、回收"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称 · 持握、起手、命中与挥空"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:33:40.688Z"
+}

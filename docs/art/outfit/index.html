@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>守灯人的行装 · 造型图录</title>
+<link rel="icon" href="../workshop/outfit-trident-review-01/icon.webp">
 <style>
 :root{color-scheme:dark;--ink:#edf0e7;--muted:#a5babc;--brass:#edc182;--mint:#91dccc;--line:#b1c7ba2f;--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box}
@@ -65,8 +66,8 @@ figure img{display:block;width:100%;height:auto}
 .compare figure:last-child button{aspect-ratio:3}
 .compare img{height:100%;object-fit:contain;background:#474449}
 figure button:hover{outline:1px solid var(--brass)}
-#finished,#motion{margin-top:16px}
-#motion[hidden]{display:none}
+#finished,#motion,#closeview{margin-top:16px}
+#motion[hidden],#closeview[hidden]{display:none}
 dialog{width:100%;max-width:100%;height:100%;max-height:100%;border:none;background:#071014f7;color:var(--ink);margin:0;padding:0;text-align:center}
 dialog img{max-width:96vw;max-height:calc(100dvh - 100px);object-fit:contain;cursor:zoom-out}
 dialog .row{height:72px;padding:0 4vw}
@@ -106,19 +107,98 @@ small{color:var(--muted);font-size:12px}
 </div>
 <figure id="finished"><figcaption>模型转面<span>成品与局部细节</span></figcaption><button><img alt=""></button></figure>
 <figure id="motion"><figcaption>穿戴对照<span>慢走　跑步　转身　举灯</span></figcaption><button><img alt=""></button></figure>
+<figure id="closeview" hidden><figcaption>第一人称<span>持握　起手　接触　挥空　连击　回收</span></figcaption><button><img alt=""></button></figure>
 <div class="panel"><small>点击图片放大，使用 ← → 翻看物件。模型文件来自建模工坊。</small></div>
 </div></main>
 </div>
 <dialog id="zoom"><div class="row"><strong></strong><button class="open">关闭　Esc</button></div><img alt=""></dialog>
 <script type="application/json" id="data">[
-["mask_bilge","舱底滤面","面罩","普通","抗污 +9%　重量 0.6","螺纹陶芯截住浮尘，呼气时凝出盐雾。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
-["mask_watch","守望镜面","面罩","优良","抗污 +3%　视距 +14%　重量 0.8","翻起小镜，青玻璃上的回光滑向远处。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
-["mask_quay","封港双罐","面罩","精良","抗污 +23%　重量 1.5","两只绛红滤罐交替排气，在浓雾里压低侵蚀。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
-["mask_tide","退潮螺面","面罩","卓越","抗污 +14%　视距 +9%　重量 1.2","贝脊分流雾气，琥珀色眼缝收住远光。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
-["coat_sail","绗帆防护服","防护服","普通","减伤 +12%　重量 1.5","叠起厚帆缝进肩背，受击时扬起碎纤维。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
-["coat_pilot","领航防护服","防护服","优良","减伤 +5%　容量 +5　重量 1.9","斜挎带的四只皮匣能多装几件寻回物。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
-["coat_diver","沉钟防护服","防护服","精良","减伤 +30%　重量 3.5","冲击沿三层铜肩甲卸开，迸出细短火星。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
-["coat_pearl","珠母防护服","防护服","卓越","抗污 +10%　减伤 +17%　重量 2.6","护肩的贝鳞层层咬合，承力时泛起潮光。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["crowbar","撬棍","棍","武器","右肩带弯头斜扫，反向回扫时灯往左胯让　重量 3　代价 · 回响","六角红漆铁杆上端弯成分叉扁口，漆皮磨损处露出钢色。铜套嵌罗盘，下系牙坠，皮柄交叉缝合，下端锻成扁楔。",{"animation":"01","body":"01","concept":["outfit-crowbar-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-crowbar-views-01/views.webp"]},true],
+["baton","警棍","棍","武器","肘贴肋，前腕从灯的上方短扫　重量 1.8　代价 · 僵指","红褐木棍，开纵向凹槽。侧柄垂绿穗，铜章正面为灯塔，背面压贝壳。",{"animation":"01","body":"01","concept":["outfit-baton-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-baton-views-01/views.webp"]},true],
+["baseball_bat","棒球棍","棍","武器","髋部先转，右臂横扫，灯退到腰后　重量 3.4　代价 · 拖步","浅色梣木上有两圈褪色红漆和白星，粗端圆钝，握把缠黑皮。",{"animation":"01","body":"01","concept":["outfit-baseball_bat-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-baseball_bat-views-01/views.webp"]},true],
+["cane","拐杖","棍","武器","肘向前送，腕保持正直，灯压低　重量 2.3　代价 · 蒙眼","乌木杖上端是一枚骨雕弯钩，垂眼与卷须呼应。银箍浮雕海草，杖脚包银。",{"animation":"01","body":"01","concept":["outfit-cane-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-cane-views-01/views.webp"]},true],
+["telescopic_baton","伸缩棍","棍","武器","腕先弹出，窄弧扫向左肩前　重量 2.4　代价 · 漏息","逐节收细的亮钢套管由金箍过渡。蓝皮柄压菱网，柄底嵌深蓝星石。",{"animation":"01","body":"01","concept":["outfit-telescopic_baton-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-telescopic_baton-views-01/views.webp"]},true],
+["short_spear","短矛","矛","武器","右肘前送，矛尖从灯右侧直刺　重量 3.1　代价 · 僵指","燧石单尖上镶菱形白贝。红绳打结，下面是包住珍珠的赭色渔网，浅木杆缠麻绳。",{"animation":"01","body":"01","concept":["outfit-short_spear-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-short_spear-views-01/views.webp"]},true],
+["long_spear","长矛","矛","武器","后肩推杆，杆尾擦过腰后，灯向外摆　重量 4.6　代价 · 拖步","银色长菱尖之下为破损的深蓝星旗。细长黑杆末端悬有分瓣的银质配重。",{"animation":"01","body":"01","concept":["outfit-long_spear-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-long_spear-views-01/views.webp"]},true],
+["trident","三叉戟","矛","武器","前臂平推，手背防止齿尖偏转　重量 4.5　代价 · 饥渴","青铜透雕戟首三股并列，左右开刃如海浪。绿眼藏在戟座正面，背面覆菱叶，青鳞柄以细铜包边。",{"animation":"01","body":"01","concept":["outfit-trident-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-trident-views-01/views.webp"]},true],
+["boar_spear","猎矛","矛","武器","挺肩前送，横挡保持水平　重量 4　代价 · 回响","锻纹叶尖中间高起金脊，两只獠牙外露的铜兽首组成横挡。木杆用红皮交叉捆扎。",{"animation":"01","body":"01","concept":["outfit-boar_spear-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-boar_spear-views-01/views.webp"]},true],
+["hook_spear","钩矛","矛","武器","杆尖平刺，收回时才将钩口转开　重量 3.6　代价 · 低语","白银弯钩沿鸟喙的弧线收尖，眼眶镶琥珀。杆上缠红鱼皮，墨蓝漆面以骨白浪纹相接。",{"animation":"01","body":"01","concept":["outfit-hook_spear-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-hook_spear-views-01/views.webp"]},true],
+["iron_hammer","铁锤","锤","武器","从右肩上方直落，灯收向左腰　重量 4.8　代价 · 回响","方铁锤边角露白，正面镶放射线船锚。桦木颈以铜夹加固，红皮交叉缝线连着黑绳套。",{"animation":"01","body":"01","concept":["outfit-iron_hammer-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-iron_hammer-views-01/views.webp"]},true],
+["claw_hammer","羊角锤","锤","武器","肘不离腰，锤面短落　重量 2.8　代价 · 蒙眼","蓝钢头向后弯出分叉的羊角，银蛇浮雕沿锤背盘绕。两枚铜钉固定竖纹柄，柄尾嵌蓝珠。",{"animation":"01","body":"01","concept":["outfit-claw_hammer-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-claw_hammer-views-01/views.webp"]},true],
+["mallet","木槌","锤","武器","腰带肩横推槌面，灯向后收　重量 3.9　代价 · 拖步","橡木槌头两端可见年轮与裂口，三枚黑铁箍上带铜铆钉。深木柄上嵌鹦鹉螺，握处缠焦油绳。",{"animation":"01","body":"01","concept":["outfit-mallet-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-mallet-views-01/views.webp"]},true],
+["pick_hammer","尖锤","锤","武器","肘举到眉下，沿正前方凿落　重量 3.7　代价 · 僵指","尖锤的鲸首向前伸出一根象牙白独角，蓝眼下露白色喉褶。弧形灰皮柄嵌铜箭纹。",{"animation":"01","body":"01","concept":["outfit-pick_hammer-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-pick_hammer-views-01/views.webp"]},true],
+["flail","链锤","锤","武器","腰转先行，链球张紧后横扫，灯藏到左后方　重量 5.1　代价 · 饥渴","粗铜链串联红木柄与带牙铁球，球体正面的红色舷窗外覆十字栅。铜带露出铆钉，背面附着藤壶。",{"animation":"01","body":"01","concept":["outfit-flail-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-flail-views-01/views.webp"]},true],
+["short_knife","短刀","刀","武器","右腕平切，肘不越过胸前　重量 1.5　代价 · 蒙眼","短银刃的刀根刻三只飞鸟，黄白骨柄上有蓝色浪线和两枚铜钉，尾孔穿深皮绳。",{"animation":"01","body":"01","concept":["outfit-short_knife-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-short_knife-views-01/views.webp"]},true],
+["dagger","匕首","刀","武器","肘沿腰侧猛送，直刺后掌心上翻　重量 1.1　代价 · 饥渴","黑色双刃上伸出细长的银脉，蝠鲼双翼护手围着紫色珍珠。柄尾向内卷成海兽的尾巴。",{"animation":"01","body":"01","concept":["outfit-dagger-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-dagger-views-01/views.webp"]},true],
+["machete","砍刀","刀","武器","肩向前压，重刃斜扫，灯移向身后　重量 2.7　代价 · 僵指","宽刃上刻镀金日蚀，下方的长光线顺着蓝灰刀身延展到缺口。黄铜护手包住格纹木柄。",{"animation":"01","body":"01","concept":["outfit-machete-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-machete-views-01/views.webp"]},true],
+["sabre","弯刀","刀","武器","肘领刀脊从腰侧斜上扫　重量 2.5　代价 · 拖步","银色弧刃中央开蓝槽镶金色波纹。海马形铜护手以绿石作眼，浅色握柄挑金线，柄顶作贝壳形。",{"animation":"01","body":"01","concept":["outfit-sabre-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-sabre-views-01/views.webp"]},true],
+["boning_knife","剔骨刀","刀","武器","腕向前下方短送，刃尖直入　重量 1.3　代价 · 低语","薄刃内收，根部贯通一孔。暗红握柄有指槽与两块白色鱼骨镶片。",{"animation":"01","body":"01","concept":["outfit-boning_knife-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-boning_knife-views-01/views.webp"]},true],
+["sickle","手镰","镰刀","武器","肘向右张开，肩背带镰横扫　重量 3.4　代价 · 低语","亮银月刃的青铜背上有五枚月相，弧颈嵌珠母，黑漆柄下悬红穗。",{"animation":"01","body":"01","concept":["outfit-sickle-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-sickle-views-01/views.webp"]},true],
+["serrated_sickle","齿镰","镰刀","武器","右肩向后扯，齿面横拉　重量 3.2　代价 · 饥渴","红漆钩刃内侧露出一整排獠牙。刃根的金眼鱼张开背鳍，牙白柄缠深色斜绳。",{"animation":"01","body":"01","concept":["outfit-serrated_sickle-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-serrated_sickle-views-01/views.webp"]},true],
+["long_sickle","长柄镰","镰刀","武器","髋部转动带出大弧，灯贴左腰避开柄尾　重量 4.9　代价 · 拖步","长柄镰的刃背有三道红槽，黄铜座内嵌红色光学镜。双短握把和钢质尾锤固定在木杆上。",{"animation":"01","body":"01","concept":["outfit-long_sickle-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-long_sickle-views-01/views.webp"]},true],
+["double_sickle","双刃镰","镰刀","武器","肘向外展，旋腕带出一次横切　重量 3.1　代价 · 漏息","黑白双刃反向弯出，中央为黄铜鹦鹉螺。皮革和红铜带共同拧成螺旋柄。",{"animation":"01","body":"01","concept":["outfit-double_sickle-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-double_sickle-views-01/views.webp"]},true],
+["chain_sickle","链镰","镰刀","武器","肩先甩出链条，钩刃走低弧，灯抬至左胸　重量 4.6　代价 · 回响","短链连着镶绿珠的倒刺钩刃，白绳交织出菱形裹住绿鱼皮柄，柄底为铜锥。",{"animation":"01","body":"01","concept":["outfit-chain_sickle-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-chain_sickle-views-01/views.webp"]},true],
+["harpoon","单齿叉","鱼叉","武器","肩肘前送，掌心松开时叉尖离手　重量 4.4　代价 · 僵指","单尖带枢轴的银叉头，蓝白漆直杆配黄铜线轮，黄色绳卷穿过握柄末端的环。",{"animation":"01","body":"01","concept":["outfit-harpoon-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-harpoon-views-01/views.webp"]},true],
+["gig","多齿叉","鱼叉","武器","手肘平推，张掌放出宽叉　重量 4.2　代价 · 漏息","五根叉齿从扇贝座中伸出。贝壳深绿嵌白珠，黑色槽杆下端缠白色菱形绳，握柄下方是绳结球。",{"animation":"01","body":"01","concept":["outfit-gig-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-gig-views-01/views.webp"]},true],
+["barbed_harpoon","倒钩叉","鱼叉","武器","肩向前送，放手时双钩展开　重量 4.3　代价 · 饥渴","黑色骨刺从脊梁两侧伸出，带红斑的双倒钩以铜轴相接。黑杆上缠绛红握带，尾端盘红绳。",{"animation":"01","body":"01","concept":["outfit-barbed_harpoon-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-barbed_harpoon-views-01/views.webp"]},true],
+["whaling_harpoon","捕鲸叉","鱼叉","武器","肩背上举，手臂伸直时抛出，灯向后让位　重量 5.4　代价 · 拖步","双翼宽刃围住叉尖，破布以金线绣出跃鲸与海浪。长杆缠焦油绳，垂下白色鲸尾坠。",{"animation":"01","body":"01","concept":["outfit-whaling_harpoon-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-whaling_harpoon-views-01/views.webp"]},true],
+["speargun","鱼枪","鱼叉","武器","右肩压紧，拇指扣簧，叉从短轨弹出　重量 4.7　代价 · 回响","钟表鱼形的金色鱼枪，长吻沿背轨伸出。青色鳃片环绕蓝色表盘，下方的发条收进木握把，侧面保留指环。",{"animation":"01","body":"01","concept":["outfit-speargun-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-speargun-views-01/views.webp"]},true],
+["head_felt","毡帽","头部","防具","软檐止于眉上　重量 0.4　代价 · 蒙眼","灰毡冠中间内凹，两侧帽檐上卷。深棕罗带别两根圆头针和一枚鲍贝，帽侧有手缝的补口。",{"animation":"01","body":"01","concept":["outfit-head_felt-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-head_felt-views-01/views.webp"]}],
+["head_steel","钢盔","头部","防具","钢壳压住头顶，避开镜框　重量 1.4　代价 · 拖步","深蓝旧漆下露出钢底，盔壳有压筋。灯塔章对准眉心，两侧铜盖透气，后垂分片皮帘。",{"animation":"01","body":"01","concept":["outfit-head_steel-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-head_steel-views-01/views.webp"]}],
+["head_brim","宽檐帽","头部","防具","外檐上翘，露出正前方　重量 0.5　代价 · 低语","赭黄油布，前檐翘起，后檐下垂护颈，橄榄色包边。帽绳绕冠，下颏由骨扣固定。",{"animation":"01","body":"01","concept":["outfit-head_brim-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-head_brim-views-01/views.webp"]}],
+["head_hood","兜帽","头部","防具","布边包到耳后，避开面罩背带　重量 0.6　代价 · 漏息","深青布兜帽的尖冠向后垂落。赭色卷边到喉口用螺旋铜扣束紧，下缘展开短褶。",{"animation":"01","body":"01","concept":["outfit-head_hood-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-head_hood-views-01/views.webp"]}],
+["head_lamp","矿帽","头部","防具","灯片位于眉心上方，不增加光源　重量 0.9　代价 · 僵指","低沿深褐矿帽，旧皮带箍冠。铜反射罩内嵌暖色灯芯，电线越过头顶接入后方储电罐。",{"animation":"01","body":"01","concept":["outfit-head_lamp-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-head_lamp-views-01/views.webp"]}],
+["head_leather","皮盔","头部","防具","俯身时皮耳片随头部转动　重量 0.8　代价 · 低语","手缝分瓣棕皮盔，脸侧衬垫绕耳片，铜栅作日轮状。下颏窄带有方扣。",{"animation":"01","body":"01","concept":["outfit-head_leather-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-head_leather-views-01/views.webp"]}],
+["head_net","网帽","头部","防具","网结浮在发顶　重量 0.4　代价 · 拖步","墨绿针织帽外覆粗绳菱网。网结沿帽冠铺开，右边别扇贝和藤壶，帽后垂线。",{"animation":"01","body":"01","concept":["outfit-head_net-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-head_net-views-01/views.webp"]}],
+["mask_ear","护耳面罩","面部","防具","耳罩收在头具护片以内　重量 0.9　代价 · 蒙眼","暗绿色软衬与旧镍框夹住琥珀色横面窗，竖栅保护口鼻。厚铜耳罩沿耳壳逐圈隆起，后部双扣固定。",{"animation":"01","body":"01","concept":["outfit-mask_ear-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-mask_ear-views-01/views.webp"]}],
+["mask_range","测距面罩","面部","防具","镜片有刻线，不提供自动瞄准　重量 0.8　代价 · 低语","棕色皮胎，双筒一长一短。长筒上翻另附放大镜，铜圈内刻双准线。金属鼻盖有三道通气孔，脑后交叉带。",{"animation":"01","body":"01","concept":["outfit-mask_range-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-mask_range-views-01/views.webp"]}],
+["mask_filter","滤毒面罩","面部","防具","滤筒沿颌下伸出，避开胸口　重量 1.1　代价 · 拖步","深绿橡胶面罩，圆镜外有黑胶垫，呼吸阀分列两颊。赤铜长罐斜向前下，右颊下的短软管接缝皮气囊。",{"animation":"01","body":"01","concept":["outfit-mask_filter-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-mask_filter-views-01/views.webp"]}],
+["coat_shoulder","护肩外套","躯干","防具","肩片跟上臂旋转，避开灯杆　重量 2.4　代价 · 漏息","深蓝外套前襟错位，领子立起。三片铜边钢甲从肩头向外叠下，胸前四组扳扣、背后交叉系带。",{"animation":"01","body":"01","concept":["outfit-coat_shoulder-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-coat_shoulder-views-01/views.webp"]},true],
+["coat_canvas","帆布短衣","躯干","防具","短摆随扭腰起伏　重量 1.3　代价 · 蒙眼","麻色粗帆布，短袖束蓝绳。方形翻领有两条蓝嵌线，五副绳扣，肩上别陶壳，衣角有补丁。",{"animation":"01","body":"01","concept":["outfit-coat_canvas-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-coat_canvas-views-01/views.webp"]},true],
+["coat_frame","背架外套","躯干","防具","背架止于颈后，避开武器柄尾　重量 2.2　代价 · 低语","暗绿油布背心。胸前皮带与宽腰托，背后弯铜管套住两条木横梁，中间容纳原有背罐。",{"animation":"01","body":"01","concept":["outfit-coat_frame-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-coat_frame-views-01/views.webp"]},true],
+["wrist_leather","皮护腕","手腕","防具","腕骨上方留出转腕空隙　重量 0.4　代价 · 低语","棕色菱纹厚皮前有一只卷曲的触腕压纹。包边缝线收牢，两侧带扣和背面交叉系绳扣紧。",{"animation":"01","body":"01","concept":["outfit-wrist_leather-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-wrist_leather-views-01/views.webp"]},true],
+["wrist_bracer","钢护臂","手腕","防具","前臂钢片止于手套开口　重量 1　代价 · 僵指","三片发蓝钢叶搭覆，包亮边压出中脊。黄铜锚章钉在最上层，腕口外翻，背面双皮带。",{"animation":"01","body":"01","concept":["outfit-wrist_bracer-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-wrist_bracer-views-01/views.webp"]},true],
+["wrist_band","腕带","手腕","防具","布带随小臂转动　重量 0.4　代价 · 漏息","靛蓝、米白布斜绕成腕带。绣浪花，布边起毛。朱绳下悬一节鱼脊。",{"animation":"01","body":"01","concept":["outfit-wrist_band-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-wrist_band-views-01/views.webp"]},true],
+["wrist_sleeve","防水袖套","手腕","防具","密封口位于腕骨上方　重量 0.5　代价 · 蒙眼","深绿防水布形成螺旋褶，上端黄布抽口穿麻绳，下端三道窄褶。前面缝一块雨云补丁。",{"animation":"01","body":"01","concept":["outfit-wrist_sleeve-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-wrist_sleeve-views-01/views.webp"]},true],
+["wrist_elbow","护肘","手腕","防具","弯肘时垫片压缩　重量 0.7　代价 · 拖步","分层赤褐衬垫，肘尖有青铜螺旋护碗和一圈铆钉。上下两束皮带扣紧，内侧留空。",{"animation":"01","body":"01","concept":["outfit-wrist_elbow-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-wrist_elbow-views-01/views.webp"]},true],
+["wrist_spool","卷索腕套","手腕","防具","腕外小轮与握点分离　重量 0.6　代价 · 僵指","深蓝皮底座，三辐铜轮夹住麻绳线盘。外置木柄转把，绳头穿导环接腕口的弯钩。",{"animation":"01","body":"01","concept":["outfit-wrist_spool-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-wrist_spool-views-01/views.webp"]},true],
+["wrist_dial","计时腕表","手腕","防具","表盘在左腕外侧，避开灯柄　重量 0.4　代价 · 拖步","宽皮护带上固定凸起的黄铜表圈，米色表盘细刻度，下嵌小表盘。银色表冠和红秒针。",{"animation":"01","body":"01","concept":["outfit-wrist_dial-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-wrist_dial-views-01/views.webp"]},true],
+["hand_fingerless","露指手套","手部","防具","指尖露在握点外，指根包住柄　重量 0.4　代价 · 低语","黑皮露指，指端卷边有手缝补线。手背三枚铜气眼，掌心和虎口用暗红皮补强。",{"animation":"01","body":"01","concept":["outfit-hand_fingerless-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-hand_fingerless-views-01/views.webp"]},true],
+["hand_rubber","橡胶手套","手部","防具","掌纹贴合武器和灯柄　重量 0.5　代价 · 蒙眼","琥珀色橡胶长指，指腹带横纹。酒红罗纹腕口，手背压红色闪电标记。",{"animation":"01","body":"01","concept":["outfit-hand_rubber-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-hand_rubber-views-01/views.webp"]},true],
+["hand_leather","皮手套","手部","防具","厚虎口随握柄压紧　重量 0.5　代价 · 僵指","棕色皮革随手背起褶，三线弧缝，虎口处用另一片深色皮加厚，窄束带用铜钉扣紧。",{"animation":"01","body":"01","concept":["outfit-hand_leather-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-hand_leather-views-01/views.webp"]},true],
+["hand_cotton","棉手套","手部","防具","指腹在握柄处压扁　重量 0.4　代价 · 漏息","米白菱纹绗棉。手背绣红灯塔，掌侧覆皮，苔绿针织腕口有两圈浅条。",{"animation":"01","body":"01","concept":["outfit-hand_cotton-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-hand_cotton-views-01/views.webp"]},true],
+["hand_gauntlet","铁手套","手部","防具","金属指节随每根手指弯曲　重量 1.1　代价 · 拖步","深色皮手套的手背分片覆铁，铜边铆钉连接指甲和掌甲。三叉戟章压在腕口下。",{"animation":"01","body":"01","concept":["outfit-hand_gauntlet-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-hand_gauntlet-views-01/views.webp"]},true],
+["hand_suede","绒面手套","手部","防具","手背绒毛止于腕口　重量 0.4　代价 · 僵指","灰色绒面，浅绒翻边，指侧有粗线缝合。掌背压珊瑚纹，红绳吊两枚旧币。",{"animation":"01","body":"01","concept":["outfit-hand_suede-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-hand_suede-views-01/views.webp"]},true],
+["hand_mesh","网眼手套","手部","防具","掌背网眼随抓握收缩　重量 0.4　代价 · 蒙眼","双向交错的沥青绳结成菱形网眼，手指逐段用棕皮包覆。腕口红绳用铜扣约束。",{"animation":"01","body":"01","concept":["outfit-hand_mesh-concept-01/concept.webp"],"review":"02","rig":"01","surface":"01","views":["outfit-hand_mesh-views-01/views.webp"]},true],
+["waist_belt","皮带","腰部","防具","双扣在腹部正中　重量 0.4　代价 · 低语","鞍棕皮腰带，双排孔，黄铜双针扣。侧面压入起伏浪线，皮袢用铜钉铆紧。",{"animation":"01","body":"01","concept":["outfit-waist_belt-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-waist_belt-views-01/views.webp"]}],
+["waist_tools","工具带","腰部","防具","工具环排在右胯，不额外装实物　重量 0.8　代价 · 蒙眼","橄榄油布工具带，右侧多组收纳环，装折尺和扳手。正面钢搭扣，另一侧挂两个铁环，背后分袋。",{"animation":"01","body":"01","concept":["outfit-waist_tools-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-waist_tools-views-01/views.webp"]}],
+["waist_pouch","腰包","腰部","防具","腰包紧贴侧腰，避开手臂　重量 0.7　代价 · 拖步","两侧各有一只赭黄皮包。大包为方底折裥，小包为弧底。顶盖有按扣和鞍缝线。",{"animation":"01","body":"01","concept":["outfit-waist_pouch-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-waist_pouch-views-01/views.webp"]}],
+["waist_brace","护腰","腰部","防具","后托随弯腰折叠　重量 1　代价 · 僵指","橄榄色棉垫以纵向铜条约束，背部弧形钢片保护脊柱。正面上下两道宽皮带扣紧。",{"animation":"01","body":"01","concept":["outfit-waist_brace-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-waist_brace-views-01/views.webp"]}],
+["waist_rope","绳带","腰部","防具","盘绳离开握柄路线　重量 0.4　代价 · 漏息","粗麻绳绕身两圈，正中结绳，两尾缚黑线收口。骨栓靠一侧，红线另绑一盘细绳。",{"animation":"01","body":"01","concept":["outfit-waist_rope-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-waist_rope-views-01/views.webp"]}],
+["waist_apron","围裙","腰部","防具","前襟随迈步分开　重量 0.9　代价 · 拖步","厚革前后分摆，中缝留出倒 V 形开衩。背面交叉束带，角落用粗麻布补缀。",{"animation":"01","body":"01","concept":["outfit-waist_apron-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-waist_apron-views-01/views.webp"]}],
+["waist_sash","束带","腰部","防具","软带压住衣摆　重量 0.5　代价 · 低语","暗红宽织带绕身四层，深蓝窄带挂铜片。侧结旁长布尾绣浪纹，末端有金色流苏。",{"animation":"01","body":"01","concept":["outfit-waist_sash-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-waist_sash-views-01/views.webp"]}],
+["leg_trousers","长裤","腿部","防具","窄脚裤收在靴口　重量 0.6　代价 · 漏息","靛黑毛呢窄脚裤，前排骨扣，裤线用金线包边。膝侧织补，脚口束起。",{"animation":"01","body":"01","concept":["outfit-leg_trousers-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-leg_trousers-views-01/views.webp"]}],
+["leg_wrap","绑腿","腿部","防具","带子随屈膝错动　重量 0.5　代价 · 蒙眼","深靛色布带从脚腕绕向小腿，上沿交叉皮带用两枚方扣固定。红绳打结，下缘有布片缝补。",{"animation":"01","body":"01","concept":["outfit-leg_wrap-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-leg_wrap-views-01/views.webp"]}],
+["leg_knee","护膝","腿部","防具","硬壳对准膝盖　重量 0.8　代价 · 漏息","深色菱格衬垫包住膝盖。贝壳状铜盖有放射压筋，膝窝交叉皮带让出弯曲空间。",{"animation":"01","body":"01","concept":["outfit-leg_knee-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-leg_knee-views-01/views.webp"]}],
+["leg_wader","防水裤","腿部","防具","防渗衬里盖过鞋口　重量 1.2　代价 · 拖步","深绿涂胶防水裤，宽腰卷口与外侧小带扣。膝上热熔补片，脚口红胶边盖在鞋口外。",{"animation":"01","body":"01","concept":["outfit-leg_wader-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-leg_wader-views-01/views.webp"]}],
+["leg_cargo","工装裤","腿部","防具","外袋随迈步晃动　重量 1　代价 · 僵指","黄褐帆布工装裤。腿侧的折裥袋有两枚铜钮，深色菱格补膝，脚口用细绳扎紧。",{"animation":"01","body":"01","concept":["outfit-leg_cargo-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-leg_cargo-views-01/views.webp"]}],
+["leg_hide","皮裤","腿部","防具","皮片绕开膝窝　重量 0.9　代价 · 低语","红棕油皮长裤，大腿外侧有浅皮衬和交叉系绳，膝盖覆拱形横格软垫，裤口有带扣。",{"animation":"01","body":"01","concept":["outfit-leg_hide-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-leg_hide-views-01/views.webp"]}],
+["leg_greaves","护胫","腿部","防具","胫甲与鞋帮错层　重量 1.3　代价 · 蒙眼","上下搭叠的蓝钢甲板略微偏心，包铜边，正面錾灯塔与光芒。背后两条束带让小腿穿过。",{"animation":"01","body":"01","concept":["outfit-leg_greaves-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-leg_greaves-views-01/views.webp"]}],
+["foot_cloth","布鞋","脚部","防具","软底贴地后轻折　重量 0.4　代价 · 漏息","藏青软布鞋，米白千层底，弧形压线围住鞋尖。酒红双绳在脚背上收拢，鞋帮绣浪花。",{"animation":"01","body":"01","concept":["outfit-foot_cloth-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-foot_cloth-views-01/views.webp"]}],
+["foot_boot","皮靴","脚部","防具","靴跟先着地，按实速配步频　重量 0.8　代价 · 低语","赤棕牛皮，六对铜眼收住分舌，外踝有一条带方扣的束带。鞋头与后跟另覆皮片，层叠低跟。",{"animation":"01","body":"01","concept":["outfit-foot_boot-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-foot_boot-views-01/views.webp"]}],
+["foot_spike","钉靴","脚部","防具","鞋钉只露出鞋底　重量 1.1　代价 · 僵指","酒红色皱皮用三道钉带束紧。前后覆弧面旧铜护片，鞋底外沿嵌两列圆头鞋钉。",{"animation":"01","body":"01","concept":["outfit-foot_spike-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-foot_spike-views-01/views.webp"]}],
+["foot_rain","雨靴","脚部","防具","筒口随抬腿变形　重量 0.9　代价 · 拖步","墨绿硫化胶靴。靴口双耳，帮面横褶，两侧凸纹向外踝的铜眼汇聚。黄线沿着足弓上挑，沟槽大底与靴跟在拱底分开。",{"animation":"01","body":"01","concept":["outfit-foot_rain-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-foot_rain-views-01/views.webp"]}],
+["foot_soft","软底靴","脚部","防具","前脚掌先着地　重量 0.7　代价 · 蒙眼","厚绒翻边，赭黄色麂皮，鞋头用粗线绞紧。外侧两颗兽牙垂在绳结上。",{"animation":"01","body":"01","concept":["outfit-foot_soft-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-foot_soft-views-01/views.webp"]}],
+["foot_lace","绑带靴","脚部","防具","鞋带固定在脚背　重量 0.7　代价 · 低语","深靛长靴，黄带穿过两侧扣眼在鞋面上交叉。脚跟包旧铜，靴口悬下红珠。",{"animation":"01","body":"01","concept":["outfit-foot_lace-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-foot_lace-views-01/views.webp"]}],
+["foot_iron","铁靴","脚部","防具","分节铁靴随脚背弯折　重量 1.5　代价 · 僵指","深色皮筒用两道皮扣束紧。五片鱼鳞状的铁甲从脚背叠向包铁鞋尖，外侧铆钉与后跟护片接续。",{"animation":"01","body":"01","concept":["outfit-foot_iron-concept-01/concept.webp"],"review":"01","rig":"01","surface":"01","views":["outfit-foot_iron-views-01/views.webp"]}],
+["mask_bilge","防尘口罩","面部","防具","口鼻前单罐，露出两眼　重量 0.6　代价 · 低语","原档名「舱底滤面」。螺纹陶芯截住浮尘，呼气时凝出盐雾。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["mask_watch","护目镜","面部","防具","两片独立镜框随头部转动　重量 0.8　代价 · 僵指","原档名「守望镜面」。翻起小镜，青玻璃上的回光滑向远处。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["mask_quay","双罐面罩","面部","防具","滤罐分开压在两腮　重量 1.5　代价 · 僵指","原档名「封港双罐」。两只绛红滤罐交替排气，在浓雾里压低侵蚀。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["mask_tide","潜水面罩","面部","防具","单片面窗贴近鼻梁　重量 1.2　代价 · 拖步","原档名「退潮螺面」。贝脊分流雾气，琥珀色眼缝收住远光。",{"animation":"01","body":"01","concept":"01","review":"01","rig":"01","surface":"01","views":"01"}],
+["coat_sail","绗缝外套","躯干","防具","绗缝纹随呼吸起伏　重量 1.5　代价 · 低语","原档名「绗帆防护服」。叠起厚帆缝进肩背，受击时扬起碎纤维。",{"animation":"01","body":"01","concept":"01","review":"02","rig":"01","surface":"01","views":"01"},true],
+["coat_pilot","多袋背心","躯干","防具","胸前皮匣靠外，腰带可见　重量 1.9　代价 · 僵指","原档名「领航防护服」。斜挎带的四只皮匣能多装几件寻回物。",{"animation":"01","body":"01","concept":"01","review":"02","rig":"01","surface":"01","views":"01"},true],
+["coat_diver","板甲","躯干","防具","甲片在抬臂时向内叠合　重量 3.5　代价 · 拖步","原档名「沉钟防护服」。冲击沿三层铜肩甲卸开，迸出细短火星。",{"animation":"01","body":"01","concept":"01","review":"02","rig":"01","surface":"01","views":"01"},true],
+["coat_pearl","鳞甲","躯干","防具","鳞片依次叠在胸前　重量 2.6　代价 · 蒙眼","原档名「珠母防护服」。护肩的贝鳞层层咬合，承力时泛起潮光。",{"animation":"01","body":"01","concept":"01","review":"02","rig":"01","surface":"01","views":"01"},true],
 ["crowbar_plain","普通撬棍","撬棍","普通 · 琥珀火星","伤害 22–28　耐久 60　重量 3","红漆磨出铁底，柄尾留旧皮缠带。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
 ["crowbar_good_standard","优良撬棍","撬棍","优良 · 琥珀火星","伤害 29–35　耐久 75　抗污 +2%　重量 3","弯头套黄铜帽，柄顶双箍。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
 ["crowbar_good_light","优良轻型撬棍","撬棍","优良 · 冰蓝拖光","伤害 29–35　耐久 75　攻速 ×1.08　重量 2.7","银色单羽与藏青螺纹缠带。",{"body":"01","concept":"01","review":"01","surface":"01","views":"01"}],
@@ -201,8 +281,8 @@ small{color:var(--muted);font-size:12px}
 ]</script>
 <script>
 const $ = id => document.getElementById(id)
-const entries = JSON.parse($('data').textContent).map(([id,name,group,tag,effect,detail,rev]) => ({
-  id,name,group,tag,effect,detail,rev,
+const entries = JSON.parse($('data').textContent).map(([id,name,group,tag,effect,detail,rev,near]) => ({
+  id,name,group,tag,effect,detail,rev,near,
   skill:tag.includes(' · ') && group.endsWith('污染物') ? tag.split(' · ')[1] : '',
   find:[id,name,group,tag,effect,detail].join(' ').toLowerCase(),
 }))
@@ -272,11 +352,12 @@ function select(item) {
     $(key).hidden = !rev[stage]
     if (rev[stage]) { $(key).href = source(stage,stage+'.glb'); $(key).download = id+'-'+stage+'.glb' }
   }
-  for (const [key,stage,file] of [['concept','concept','concept'],['views','views','views'],['finished','review','review'],['motion','animation','worn']]) {
+  $('motion').querySelector('figcaption span').textContent=item.near && !['手腕','手部','躯干','防护服'].includes(group)?'握持　蓄力　接触　回收':'慢走　跑步　转身　举灯'
+  for (const [key,stage,file] of [['closeview','review','first-person'],['concept','concept','concept'],['views','views','views'],['finished','review','review'],['motion','animation','worn']]) {
     const figure = $(key), img = figure.querySelector('img')
     figure.querySelectorAll('a').forEach(link=>link.remove())
-    figure.hidden = !rev[stage]
-    if (rev[stage]) {
+    figure.hidden = !rev[stage] || key==='closeview'&&!item.near
+    if (!figure.hidden) {
       img.alt = name + ' · ' + figure.querySelector('figcaption').firstChild.textContent
       img.src = source(stage,file+'.webp')
       figure.querySelector('button').onclick = () => show(key)

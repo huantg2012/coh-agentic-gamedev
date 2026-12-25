@@ -1,0 +1,22 @@
+{
+  "model": "outfit/baton",
+  "stage": "review",
+  "title": "警棍 · 整体验收",
+  "note": "正式模型与收纳图。拖动可旋转观察，细部见转面。待制作人评审。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "警棍 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-24T11:28:43.342Z"
+}

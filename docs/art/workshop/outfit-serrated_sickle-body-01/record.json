@@ -1,0 +1,34 @@
+{
+  "model": "outfit/serrated_sickle",
+  "stage": "body",
+  "title": "齿镰 · 形体素模",
+  "note": "红漆钩刃内侧露出一整排獠牙。刃根的金眼鱼张开背鳍，牙白柄缠深色斜绳。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "齿镰 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-serrated_sickle-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "1cd92ec657eb6e0de6e7a6599413a7ad5db74d7585216067ba67ae085394650b"
+      ]
+    },
+    "views": {
+      "dir": "outfit-serrated_sickle-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "37e1d89bd9e144cc9765e1f84f0e6df2a50b4595ba85ded0990a2ba962f481cc"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:43:10.559Z"
+}

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_knee",
+  "stage": "body",
+  "title": "护膝 · 形体素模",
+  "note": "深色菱格衬垫包住膝盖。贝壳状铜盖有放射压筋，膝窝交叉皮带让出弯曲空间。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护膝 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_knee-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "c9d9ce5b477000c16afb90b5079c990bca9f4ca057369b152b3e07f26659d3cc"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_knee-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "5208ebb2dcb71c6bee5202e9c865a97015c620fce1fc5451577b482ec77c59c4"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T12:00:40.322Z"
+}

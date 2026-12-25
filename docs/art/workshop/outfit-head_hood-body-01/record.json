@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_hood",
+  "stage": "body",
+  "title": "兜帽 · 形体素模",
+  "note": "深青布兜帽的尖冠向后垂落。赭色卷边到喉口用螺旋铜扣束紧，下缘展开短褶。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "兜帽 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_hood-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "631710a8eb141d5379ee2caa961c1938a75ac82db1731404082b5da9ff779d56"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_hood-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "83ed5c4a2d6ade75d18b04655604442b4235f6d7a6972300ce2169cc238a8724"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:50:30.693Z"
+}

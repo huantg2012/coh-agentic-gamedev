@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_apron",
+  "stage": "body",
+  "title": "围裙 · 形体素模",
+  "note": "厚革前后分摆，中缝留出倒 V 形开衩。背面交叉束带，角落用粗麻布补缀。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "围裙 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_apron-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "75fc90b9bdb0f5cad07d4885a2c80139f0525234d6e37259e9d2640ea7a5da9b"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_apron-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "5d2d63095bc4e946417dc888c9db25055415044f427442edd943ec3bdeb48a8f"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:58:14.137Z"
+}

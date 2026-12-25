@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_pouch",
+  "stage": "body",
+  "title": "腰包 · 形体素模",
+  "note": "两侧各有一只赭黄皮包。大包为方底折裥，小包为弧底。顶盖有按扣和鞍缝线。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "腰包 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_pouch-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "040e8115c7c71234ca132cf44ff4125ae7b83e8d4ec96b7f6e16223d83a85c0d"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_pouch-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "47f5cf7acb850d72634d56205b514ead091e24dbaf519323287d3e15af9b0c62"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T11:55:53.723Z"
+}

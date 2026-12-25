@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_spike",
+  "stage": "body",
+  "title": "钉靴 · 形体素模",
+  "note": "酒红色皱皮用三道钉带束紧。前后覆弧面旧铜护片，鞋底外沿嵌两列圆头鞋钉。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "钉靴 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_spike-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "80afc97bd1861c5d713b23a443e206ab79bd6084dcb888dad9f414c8f19dfc62"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_spike-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "1a9c005d6a970a730efc97f0f665fad4b2eda41073c52e6be0325eb38f0b2274"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T10:46:20.802Z"
+}

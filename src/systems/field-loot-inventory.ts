@@ -1,6 +1,6 @@
+import { weaponSpec } from '@/systems/arsenal/catalog';
 import { itemWorldPixels } from '@/ui/contaminant-presentation';
 import { renderCrowbarPixels } from '@/art/crowbar-pixels';
-import { WEAPON_DATA } from '@/generated/weapon-data';
 /** Revealed field items: a projection of InventoryStore, never a second inventory. */
 import type Phaser from 'phaser';
 import { GAME_CONSTANTS } from '@/config/constants';
@@ -196,7 +196,7 @@ export class FieldLootInventory {
     // Hard integer pixels; no floating marker, rarity pillar, or pickup billboard.
     graphics.fillStyle(0x111715, .8).fillRect(-6, 2, 13, 3);
     if (item.kind === 'weapon') {
-      const definition = WEAPON_DATA[item.weapon.definitionId];
+      const definition = weaponSpec(item.weapon);
       const pixels = renderCrowbarPixels(definition?.quality ?? 'ordinary', definition?.variant ?? 'standard', 'world');
       for (let y = 0; y < pixels.height; y++) for (let x = 0; x < pixels.width; x++) {
         const i = (y * pixels.width + x) * 4;

@@ -145,29 +145,19 @@ export function reliquary(pile: Pile, texture: T.Texture) {
 }
 
 export function jetsam() {
-  const root = new T.Group(),
-    splinter = new T.Group(),
-    flake = new T.Group();
+  const root = new T.Group();
   root.name = 'ground-item';
-  root.add(splinter, flake);
   const t = new T.Uniform(0);
   const rim = new Clay(),
-    light = new Clay(),
-    wood = new Clay(),
-    glass = new Clay();
+    light = new Clay();
   for (let i = 0; i < 9; i++) {
     const a = (TAU * i) / 9;
     cup(rim, [0, -0.12, 0], 1.89, 4.1 + 0.4 * sin(i * 3), 1.36 + 0.57 * cos(i * 7), a, a, 13);
     drop(light, polar(0, 1.39, 0, 3.81, a), 0.26, 0xa2edd9);
   }
-  wood.rod([-5.2, 2.1, -0.7], [3.4, 1.81, 1.12], 0.49, 0x5e392d, 7);
-  wood.rod([2.81, 1.85, 1.21], [4.13, 2.74, 1.66], 0.56, 0x92917f, 7, 0.21);
-  drop(glass, [0, 1.66, 0], 2.08, 0x4e8f87, 9, 0.87);
   berth(root, rim.geometry(), nacre('pearl', t), 'drop/rim');
   berth(root, light.geometry(), shine(), 'drop/shine', [0, 0, 0], 1, 0, false);
-  berth(splinter, wood.geometry(), nacre('timber', t), 'drop/plank');
-  berth(flake, glass.geometry(), nacre('pearl', t), 'drop/glass');
-  return displayDrop(root, splinter, flake, -1.16);
+  return displayDrop(root, -1.16);
 }
 
 export function lantern(frame: Pick<RiftPresentationView, 'exit'>, texture: T.Texture) {

@@ -1,3 +1,4 @@
+import { catalog } from '@/systems/arsenal/catalog';
 import { WEAPON_DATA } from '@/generated/weapon-data';
 import { stationPrint } from '@/art/station-print';
 import { gameState, type ModuleType } from '@/managers/game-state';
@@ -153,7 +154,7 @@ function chargeLine(c: ChargeChangeEntry): string {
   const publicName =
     c.publicName ??
     (c.weaponDefinitionId
-      ? (WEAPON_DATA[c.weaponDefinitionId]?.name ?? '武器')
+      ? (catalog[c.weaponDefinitionId]?.name ?? WEAPON_DATA[c.weaponDefinitionId]?.name ?? '武器')
       : c.type
         ? getDefenseName(c.type)
         : '物件');
@@ -163,7 +164,7 @@ function chargeLine(c: ChargeChangeEntry): string {
   const details: string[] = [];
   if (c.transformed && c.revealedName) {
     if (c.revealedInert) {
-      details.push('提灯挂饰已解锁 · 不占工具位和负重，原件可留存或丢弃');
+      details.push('挂饰已解锁，系上后属性和异化同时生效。不占负重，原件可留存或丢弃。');
     } else {
       if (c.revealedSummary) details.push(printText(c.revealedSummary));
       if (c.revealedSlot) {

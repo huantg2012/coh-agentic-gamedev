@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_greaves",
+  "stage": "body",
+  "title": "护胫 · 形体素模",
+  "note": "上下搭叠的蓝钢甲板略微偏心，包铜边，正面錾灯塔与光芒。背后两条束带让小腿穿过。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护胫 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_greaves-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "77f1766029677dd14af4174b40a2aa0cdfcd7ed9c2a273b0469e25fcc5f43da9"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_greaves-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "51de681e0ccd146386ecedd50dd0504a72e5cef47d69763eac1a23e9c1006a61"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-24T12:00:40.355Z"
+}
