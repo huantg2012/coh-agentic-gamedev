@@ -8,6 +8,8 @@ import { checkCold } from './production-browser.mjs';
 import { checkExtract } from './extraction-browser.mjs';
 import { checkAllWeapons } from './weapon-browser.mjs';
 import { checkWeaponStudy } from './weapon-study-browser.mjs';
+import { checkPractice } from './practice-browser.mjs';
+import { checkPracticeWeapons } from './practice-weapons.mjs';
 import { checkAtlas } from './atlas-browser.mjs';
 import { checkStudyUI } from './study-browser.mjs';
 import { checkRun, checkFitting, checkSearch, checkTerrain } from './field-browser.mjs';
@@ -45,6 +47,7 @@ try {
     search: checkSearch,
     terrain: checkTerrain,
     motion: checkWeaponStudy,
+    practice: checkPractice,
   };
   // The live 30-sortie sweep is much longer than the UI checks.
   // The live patrol depends on the world chosen for this unseeded new game.
@@ -52,6 +55,7 @@ try {
   if (targets.has('evidence')) checks.evidence = checkEvidence;
   if (targets.has('salvage')) checks.salvage = (api) => checkCold(api, true);
   if (targets.has('weapons')) checks.weapons = checkAllWeapons;
+  if (targets.has('practice-weapons')) checks['practice-weapons'] = checkPracticeWeapons;
   for (const target of targets) assert.ok(Object.hasOwn(checks, target), 'Unknown target ' + target);
   for (const [name, check] of Object.entries(checks)) {
     if (targets.size && !targets.has(name)) continue;

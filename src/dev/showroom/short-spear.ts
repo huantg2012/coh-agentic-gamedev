@@ -6,6 +6,8 @@ import type { StrokeTransition } from './hammer-stroke';
 import { strokeSequence, type Stroke } from './stroke-sequence';
 import { level, low, high, plantedHigh, drivingHigh, type SpearKey } from './short-spear-strokes';
 import { spearDrive, spearFollow } from './short-spear-follow';
+import { spearHeads } from './spear-heads';
+import { mm } from './grip/contact';
 
 // The view model ends at the shoulder. During the lunge the seam at
 // that cut can cross the bottom of the image. Extend both cloth layers
@@ -128,16 +130,35 @@ function combo(hits: boolean[], loop = false, drive = false) {
 
 export function shortSpearTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, lamp: T.Object3D,
   edition: 'impact' | 'yield' | 'planted' = 'impact') {
+  return thrustTake(grip, bar, lamp, 'short_spear', edition);
+}
+
+export function spearTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, lamp: T.Object3D, id: string) {
+  return thrustTake(grip, bar, lamp, id, 'impact');
+}
+
+function thrustTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, lamp: T.Object3D, id: string,
+  edition: 'impact' | 'yield' | 'planted') {
+  const head = spearHeads[id];
+  if (!head) throw Error('没有矛类触点配置 ' + id);
   const drive = edition === 'impact';
   const strokes = drive ? driving : edition === 'yield' ? clips : planted;
   const { R, L } = grip;
   const cage = lamp.getObjectByName('Cage')!;
   const arm = new Float64Array(12), light = new Float64Array(8), load = new Float64Array(6);
-  const rad = Math.PI / 180, roll = 124;
-  const target = new T.Vector3(-.062, .16, -4.21);
-  const tip = new T.Vector3(.000254433, 1.56799996, .000964336);
+  const rad = Math.PI / 180, short = id === 'short_spear';
+  const { roll, seatMm: seat } = head;
+  const tip = new T.Vector3(...head.tip);
+  const source = spearHeads.short_spear!;
+  const reference = new T.Vector3(...source.tip);
+  // Set one stand for all three strikes. Longer shafts move it away
+  // along the mean line of attack, accounting for the fitted hand seat.
+  const offset = new T.Vector3(-.46, -.19, -.866).multiplyScalar(tip.y - reference.y - seat * mm);
+  if (id === 'long_spear') offset.add(new T.Vector3(.12, .05, .04));
+  const target = new T.Vector3(-.062, .16, -4.21).add(offset);
+  const shift = new T.Vector3(), end = new T.Vector3(), axis = new T.Vector3();
   const point = {
-    label: '矛尖', detail: '三击都跟踪短矛尖端最先触靶的同一处刃尖，模型顶点 10110。',
+    label: head.label, detail: head.detail,
     position: () => bar.localToWorld(tip.clone()),
   };
 
@@ -145,7 +166,21 @@ export function shortSpearTake(grip: ReturnType<typeof gripController>, bar: T.O
     const [, x, y, z, yaw, pitch, twist] = pose;
     object.position.set(x!, y!, z!);
     object.rotation.set((pitch! - 90) * rad, yaw! * rad, 0, 'YXZ');
-    object.rotateY((twist! - roll) * rad);
+    object.rotateY((twist! - source.roll) * rad);
+    if (short) return;
+    // Transfer the original material point to the new stand. Solve the
+    // grip and shoulder from that point, never stretch the weapon mesh.
+    shift.copy(reference).applyQuaternion(object.quaternion).add(offset);
+    object.rotateY((source.roll - roll) * rad);
+    shift.sub(end.copy(tip).applyQuaternion(object.quaternion));
+    // Bring the long counterweight in beside the body during the load.
+    // The grip is already in line before the final axial acceleration.
+    if (id === 'long_spear') shift.x -= .125 * (1 - T.MathUtils.smoothstep(pose[7]!, 23.5, 26));
+    object.position.add(shift);
+    // Unlike the other spears the trident's grip stays at local Y=0
+    // across the tilt keys. Compensate for the short spear's seat slope.
+    const axial = id === 'trident' ? seat + (26 - pose[7]!) * .46 : seat;
+    shift.addScaledVector(axis.set(0, 1, 0).applyQuaternion(object.quaternion), axial * mm);
   }
   // Bind the struck material point in the stationary rig, independently
   // of what was playing when the reviewer changed versions or scrubbed.
@@ -178,7 +213,7 @@ export function shortSpearTake(grip: ReturnType<typeof gripController>, bar: T.O
     const pose = transition?.pose ?? arm;
     place(bar, pose);
     const tilt = pose[7]!, pole = pose[11]! * rad;
-    R.s.fromArray(pose, 8);
+    R.s.fromArray(pose, 8).add(shift);
     R.e.set(Math.sin(pole), -Math.cos(pole), 0).add(R.s);
 
     const [, lx, ly, lz, bank, swing, height, depth] = transition?.brace ?? light;

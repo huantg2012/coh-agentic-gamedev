@@ -1,0 +1,43 @@
+<section id="practice" aria-label="第一人称体验模式">
+  <div class="practice-bar">
+    <button id="practice-exit"><svg viewBox="0 0 20 20"><path d="m8 4-6 6 6 6M2 10h16"/></svg>返回工坊</button>
+    <strong>体验模式</strong>
+    <div class="spacer"></div>
+    <button id="practice-camera" aria-pressed="true" title="第三刺随肩前冲，击中时回震">镜头跟进</button>
+    <button id="practice-audio" aria-pressed="true">音效</button>
+    <button id="practice-reset" title="回到当前武器的起始距离，清空记录">复位 <kbd>R</kbd></button>
+  </div>
+  <div class="practice-aim" aria-hidden="true">
+    <svg viewBox="-16 -16 32 32"><path d="M-10 0h6M4 0h6M0 -10v6M0 4v6"/><circle r=".8" fill="currentColor" stroke="none"/></svg>
+    <svg id="practice-marker" viewBox="-16 -16 32 32"><path d="M-5 -5l-7 -7M5 5l7 7M-5 5l-7 7M5 -5l7 -7"/></svg>
+  </div>
+  <div id="practice-result" role="status"></div>
+  <div class="practice-readout">
+    <div class="practice-kit">
+      <img id="practice-icon" alt="" />
+      <div>
+        <div class="practice-selection">
+          <select id="practice-weapon" aria-label="体验武器"></select>
+          <span id="practice-version"></span>
+        </div>
+        <div id="practice-chain" aria-label="攻击顺序"></div>
+      </div>
+    </div>
+    <div class="practice-count">
+      <span>靶距 <b id="practice-distance">—</b> m</span>
+      <span>命中 <b id="practice-hits">0</b> / <b id="practice-total">0</b></span>
+    </div>
+  </div>
+  <div class="practice-help">
+    <span><kbd>WASD</kbd> 移动</span>
+    <span id="practice-look">点击场地后转向</span>
+    <span><kbd>左键</kbd> 攻击 · 按住连打</span>
+    <span><kbd>Q</kbd><kbd>E</kbd> 换武器</span>
+    <span><kbd>Esc</kbd> 暂停</span>
+  </div>
+  <div id="practice-pause" hidden>
+    <strong>已暂停</strong>
+    <p>可调整镜头、音效或切换武器。按 Esc 继续。</p>
+    <div><button id="practice-back">返回工坊</button><button class="primary" id="practice-resume">继续练习</button></div>
+  </div>
+</section>

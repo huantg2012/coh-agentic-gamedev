@@ -10,6 +10,7 @@ import { Studio, modes } from '../showroom/studio';
 import { floorGrid } from './floor-grid';
 import { weaponStudy, type WeaponStudy } from './weapon-study';
 import { motionTools } from './player';
+import { practiceMode } from './practice';
 import { defaultItem, library, strokeVersions, type Item, type Version, type Take } from './library';
 
 const get = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -57,6 +58,7 @@ function buildLibrary() {
     button.dataset.weapon = base.id;
     button.title = base.name + ' · ' + base.type + ' · ' + (combo ? '已有三连击' : '三连击待编排');
     if (combo?.edition?.id === 'impact') button.title += '。暂停重击版或蓄势版后，切换棍类武器可对照同一帧。';
+    if (combo?.edition?.id === 'drive') button.title += '。暂停重刺版后，切换矛类武器可对照同一帧。';
     const icon = new Image();
     icon.alt = '';
     icon.src = outfitIcon(base.id);
@@ -163,6 +165,21 @@ function frame(index: number, study: WeaponStudy) {
 
 const motion = motionTools(studio, { changed, frame });
 let rig: Promise<ModelBank> | undefined;
+const enter = get<HTMLButtonElement>('enter-practice');
+let practice: ReturnType<typeof practiceMode> | undefined;
+
+function enterPractice() {
+  const before = current;
+  const review = new URLSearchParams({ mode: studio.mode });
+  if (active) motion.bookmark(review);
+  practice = practiceMode(studio, item => void openItem(item), () => {
+    practice?.dispose();
+    practice = undefined;
+    void openItem(current, current === before ? review : undefined);
+  });
+  void openItem(current);
+}
+enter.onclick = enterPractice;
 
 async function openItem(item: Item, bookmark = new URLSearchParams()) {
   const token = ++request;
@@ -189,7 +206,8 @@ async function openItem(item: Item, bookmark = new URLSearchParams()) {
     dd.textContent = text;
     get('brief').append(dt, dd);
   }
-  copy.disabled = true;
+  copy.disabled = enter.disabled = true;
+  practice?.clear();
   motion.clear();
   selectedStrike = -1;
   active?.dispose();
@@ -207,12 +225,21 @@ async function openItem(item: Item, bookmark = new URLSearchParams()) {
       next.dispose();
       return;
     }
+    if (practice) {
+      practice.equip(next, item);
+      active = next;
+      get('notice').textContent = '';
+      studio.renderer.domElement.hidden = false;
+      document.title = name + ' · 体验模式 · 武器动作工坊';
+      history.replaceState(null, '', '?' + new URLSearchParams({ weapon: id, practice: '1' }));
+      return;
+    }
     get('ledger').hidden = get('model-tools').hidden = studio.renderer.domElement.hidden = false;
     mode.value = studio.mode = modes.find(m => m === bookmark.get('mode')) ?? '光照';
     motion.select(next, current, bookmark);
     active = next;
     get('notice').textContent = '';
-    copy.disabled = false;
+    copy.disabled = enter.disabled = false;
     if (bookmark.has('draft') && !item.versions.some(v => String(v.draft) === bookmark.get('draft'))) {
       notify('这件武器没有该版本，已打开默认动作。');
     }
@@ -243,7 +270,7 @@ copy.onclick = async () => {
   }
 };
 document.addEventListener('keydown', e => {
-  if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.target === search) return;
+  if (practice || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.target === search) return;
   if (e.key === '/') {
     e.preventDefault();
     if (document.querySelector('main.focus')) get('expand').click();
@@ -254,10 +281,13 @@ document.addEventListener('keydown', e => {
 });
 
 if (!requested && params.has('weapon')) notify((retired ? '警棍已从动作工坊移除' : '未找到武器') + '，已打开' + current.base.name + '。');
-void openItem(current, !requested && params.has('weapon') ? new URLSearchParams() : params);
+if (params.get('practice') === '1') enterPractice();
+else void openItem(current, !requested && params.has('weapon') ? new URLSearchParams() : params);
 let last = performance.now();
 function draw(now: number) {
-  if (active) motion.draw(Math.min(0.05, (now - last) * .001));
+  const dt = Math.min(0.05, (now - last) * .001);
+  if (practice) practice.draw(dt);
+  else if (active) motion.draw(dt);
   last = now;
   requestAnimationFrame(draw);
 }

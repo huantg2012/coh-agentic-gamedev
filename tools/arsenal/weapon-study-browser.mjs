@@ -906,8 +906,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   assert.equal(await loc('#trace').innerText(), '矛尖轨迹');
   assert.equal(new URL(await copyLink()).searchParams.get('weapon'), 'short_spear');
   await size(1440, 900);
-  // The short spear is the only spear with a new take. All three strokes
-  // use the same point, including during the two different recoveries.
+  // Only the short spear has all three generations of the same thrust.
   await goto('weapon-motion.html?weapon=short_spear&bones=0');
   await wait('#motion-triple[aria-pressed=true]', 65000);
   assert.equal(await loc('#motion-edition-drive').getAttribute('aria-pressed'), 'true');
@@ -1051,8 +1050,57 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await click('#impact-kick');
   await loc('#category').selectOption('矛');
   await loc('#progress-filter').selectOption('ready');
+  const spears = [
+    ['long_spear', '矛尖'], ['trident', '中齿'], ['boar_spear', '刃尖'], ['hook_spear', '直尖'],
+  ];
   assert.deepEqual(await page.locator('#weapons [data-weapon]:visible').evaluateAll(rows => rows.map(b => b.dataset.weapon)),
-    ['short_spear']);
+    ['short_spear', ...spears.map(([id]) => id)]);
+  for (const [id, tip] of spears) {
+    await click('#weapons [data-weapon=' + id + ']');
+    await wait('#motion-edition-drive[aria-pressed=true]');
+    assert.equal(await loc('#motion-triple').getAttribute('aria-pressed'), 'true');
+    assert.equal(await loc('#impact-kick').textContent(), '镜头跟进');
+    assert.equal(await loc('#impact-kick').getAttribute('aria-pressed'), 'true');
+    assert.equal(await grid.getAttribute('aria-pressed'), 'true');
+    assert.equal(await loc('#duration').textContent(), '1605 ms');
+    assert.equal(await loc('#trace').textContent(), tip + '轨迹');
+    assert.equal(await outcomes(), '111');
+    if (id !== 'long_spear') await at(1.172);
+    for (const [i, t] of [.238, .55, 1.043].entries()) {
+      await cue((i + 1) + ' 命中');
+      await at(t);
+      assert.equal(await loc('#point-name').textContent(), tip);
+      await shot(id + '-thrust-' + (i + 1));
+    }
+    await cue(tip + '停住');
+    await at(1.145);
+    await cue('肩部收住');
+    await at(1.172);
+    await shot(id + '-drive');
+    await click('#combo-hit-3');
+    assert.equal(await outcomes(), '110');
+    await cue('前探最远');
+    await at(1.155);
+    await shot(id + '-miss');
+    const link = new URL(await copyLink()).searchParams;
+    assert.deepEqual(['weapon', 'draft', 'hits', 'grid'].map(k => link.get(k)), [id, '20', '110', '1']);
+    await click('#combo-hit-1');
+    await click('#combo-hit-2');
+    assert.equal(await outcomes(), '000');
+    assert.ok(await loc('#strike-pad').isHidden());
+    assert.ok(await loc('#impact-kick').isVisible());
+    await click('#motion-high');
+    await pick(1);
+    await cue('前探最远');
+    await at(.466);
+    await pick(0);
+    await cue('离靶');
+    await at(.404);
+    await click('#motion-triple');
+    for (const i of [1, 2, 3]) if ((await outcomes())[i - 1] === '0') await click('#combo-hit-' + i);
+    await cue('肩部收住');
+    await at(1.172);
+  }
   await loc('#progress-filter').selectOption('');
   await loc('#category').selectOption('锤');
   assert.equal(await page.locator('#weapons [data-weapon]:visible').count(), 5);

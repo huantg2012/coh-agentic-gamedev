@@ -354,7 +354,7 @@ export function motionTools(studio: Studio, events: {
       const finish = i === strikes.length - 1 && take.spearFinish;
       if (finish && s.hit) {
         add('离靶', s.at + finish.separate / take.rate);
-        add('矛尖停住', s.at + finish.pointStop / take.rate);
+        add(s.point.label + '停住', s.at + finish.pointStop / take.rate);
         add('肩部收住', s.at + finish.shoulderStop / take.rate);
         add('开始回抽', s.at + s.hold);
       } else if (finish) add('前探最远', s.at + finish.missStop / take.rate);
@@ -537,12 +537,12 @@ export function motionTools(studio: Studio, events: {
     if (!clip.hidden) params.set('clip', clip.value);
     if (!studio.running) params.set('at', String(player.time));
   }
-  // A deliberate pause lets the reviewer swap clubs at exactly the same
+  // A deliberate pause lets the reviewer swap weapons at exactly the same
   // point in the take. Finished solos and unshared drafts start normally.
   function pausedReview(next: Item) {
     if (!study || !player || studio.running || ended || next === item) return;
     const edition = version.edition?.id;
-    if (edition !== 'windup' && edition !== 'impact') return;
+    if (edition !== 'windup' && edition !== 'impact' && edition !== 'drive') return;
     if (!next.versions.some(v => v.draft === version.draft && v.edition?.id === edition)) return;
     const params = new URLSearchParams({ mode: studio.mode });
     bookmark(params);

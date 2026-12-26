@@ -13,7 +13,8 @@ import { hammerCombo } from '../../src/dev/showroom/hammer-combo.ts';
 import { hasMotionStudy } from '../../src/arsenal/motion-workshop.ts';
 import { clubHeads } from '../../src/dev/showroom/club-heads.ts';
 import { clubTake, crowbarTake } from '../../src/dev/showroom/crowbar-take.ts';
-import { shortSpearTake } from '../../src/dev/showroom/short-spear.ts';
+import { shortSpearTake, spearTake } from '../../src/dev/showroom/short-spear.ts';
+import { spearHeads } from '../../src/dev/showroom/spear-heads.ts';
 import { applySpearRush } from '../../src/dev/weapon-motion/impact-view.ts';
 import { demonstratedStrokes } from '../../src/dev/showroom/crowbar-demonstration.ts';
 import { strikePad } from '../../src/dev/showroom/strike-pad.ts';
@@ -46,6 +47,8 @@ let checked = 0, deepest = 0, review = '';
 assert.deepEqual(Object.keys(grips).sort(), [...Object.keys(motions), 'lantern'].sort());
 const hammers = Object.keys(motions).filter(id => catalog[id].type === '锤' && id !== 'flail').sort();
 const clubs = Object.keys(motions).filter(id => catalog[id].type === '棍' && hasMotionStudy(id));
+const spears = Object.keys(motions).filter(id => catalog[id].type === '矛').sort();
+assert.deepEqual(Object.keys(spearHeads).sort(), spears);
 if (process.argv.length <= 2) assert.deepEqual(Object.keys(clubHeads).sort(), clubs.filter(id => id !== 'crowbar').sort());
 assert.deepEqual(Object.keys(hammerHeads).sort(), hammers);
 assert.deepEqual(Object.keys(hammerGrips).sort(), hammers.filter(id => id !== 'claw_hammer'));
@@ -80,16 +83,17 @@ function sleeveRise(hand) {
   return (top - y) / 2;
 }
 
-async function checkVersion(id, motion, version, edition = id === 'short_spear' ? 'impact' : 'windup') {
+async function checkVersion(id, motion, version, edition = spears.includes(id) ? 'impact' : 'windup') {
   const articulate = weaponJoints(await mount(id, version >= 6 && !!hammerHeads[id]));
   const { hammer } = models;
   const grip = gripController(hands, id, shoulders, bar, lantern);
   const club = version >= 6 && clubs.includes(id)
     ? id === 'crowbar' ? crowbarTake(grip, bar, lantern, edition) : clubTake(grip, bar, lantern, id, edition)
     : undefined;
-  const spear = version >= 6 && id === 'short_spear'
-    ? shortSpearTake(grip, bar, lantern, edition) : undefined;
-  if (spear) assert.equal(!!spear.contact?.drive, edition === 'impact', '短矛版本错位');
+  const spear = version >= 6 && spears.includes(id)
+    ? edition === 'impact' ? spearTake(grip, bar, lantern, id) : shortSpearTake(grip, bar, lantern, edition)
+    : undefined;
+  if (spear) assert.equal(!!spear.contact?.drive, edition === 'impact', catalog[id].name + '版本错位');
   const rig = club ?? spear;
   const preview = !!(hammer || rig);
   const plan = describe(trial(catalog[id], 0)).a;
@@ -188,7 +192,7 @@ async function checkVersion(id, motion, version, edition = id === 'short_spear' 
     }
   }
   if (stroke || variant || rig) {
-    if (spear) checkThrust({ spear, sample, walk, R, signature, same, timing, version });
+    if (spear) checkThrust({ id, spear, sample, walk, R, signature, same, timing, version });
     else if (club) checkSweep({ id, club, sample, walk, R, signature, same, timing, version });
     else if (claw) checkStroke({ hammer, sample, walk, R, signature, same, timing, backhand: version === 8 });
     else for (const hit of [true, false]) walk(hit);
@@ -753,15 +757,20 @@ function spearReach(distance, drive) {
   return drive ? distance > 250 * mm && distance < 300 * mm : distance > 52 * mm && distance < 57 * mm;
 }
 
-function checkThrust({ spear, sample, walk, R, signature, same, timing, version }) {
+function spearButt(id) {
+  return () => bar.localToWorld(new T.Vector3(0, spearHeads[id].tailY, 0));
+}
+
+function checkThrust({ id, spear, sample, walk, R, signature, same, timing, version }) {
   const { contact, hold } = timing;
   const follow = version === 6 && spear.follow;
   const point = spear.points[version];
   const driving = spear.contact?.drive;
-  const label = '短矛 ' + (driving ? '重刺版 ' : spear.follow ? '让位版 ' : '定格版 ') +
+  const label = catalog[id].name + ' ' + (driving ? '重刺版 ' : spear.follow ? '让位版 ' : '定格版 ') +
     ({ 7: '中线平刺', 8: '沉身低刺', 6: '提手重刺' })[version];
-  const mesh = bar.getObjectByName('short_spear_4');
-  const clearance = sweepClearance(R, () => bar.localToWorld(new T.Vector3(0, -.4625, 0)));
+  const spec = spearHeads[id];
+  const mesh = bar.getObjectByName(spec.mesh);
+  const clearance = sweepClearance(R, spearButt(id));
   const approach = [];
   sample(0, false, true, false, 7);
   const rest = signature();
@@ -773,8 +782,16 @@ function checkThrust({ spear, sample, walk, R, signature, same, timing, version 
   same(rest, label + ' 挥空后没有回到待机');
   sample(contact, false);
   const end = positions(), tip = point.position(), axis = R.shaft.clone();
-  assert.ok(mesh.geometry.index.array.includes(10110) &&
-    mesh.localToWorld(mesh.getVertexPosition(10110, new T.Vector3())).distanceTo(tip) < tolerance, label + ' 矛尖顶点');
+  assert.ok(mesh?.geometry.index.array.includes(spec.vertex) &&
+    mesh.localToWorld(mesh.getVertexPosition(spec.vertex, new T.Vector3())).distanceTo(tip) < tolerance,
+    label + ' ' + spec.label + '顶点 ' + spec.vertex);
+  // In mounted space the tines and guard span X. The hook projects
+  // towards -X, so its back should be turned up during the thrust.
+  const across = new T.Vector3(1, 0, 0).applyQuaternion(bar.quaternion);
+  if (id === 'trident' || id === 'boar_spear') {
+    assert.ok(Math.abs(across.y) < .16, label + ' 叉齿或横挡未放平');
+  }
+  if (id === 'hook_spear') assert.ok(across.y < -.9, label + ' 倒钩方向错误');
   assert.ok(R.angles()[0] < 12 && R.e.y < R.w.y, label + ' 触靶时顶腕或顶肘');
   // A push must keep the point ahead of the knuckles along the actual
   // direction of travel. Compare vectors, not the four peak speeds.
@@ -904,7 +921,7 @@ function checkCombos({ id, hammer, rig, sample, R, L, signature, same, checkPose
   const comboFor = rig?.combo ?? hammerCombo;
   const drafts = rig?.clips ?? hammerDrafts;
   const front = rig ? rig.points[7].position : hammer.front.position;
-  const back = thrust ? () => bar.localToWorld(new T.Vector3(0, -.4625, 0)) :
+  const back = thrust ? spearButt(id) :
     rig ? checkClubGeometry(id, 7, front) : hammer.back.position;
   const glass = lantern.getObjectByName('Glass');
   const positions = () => [R.s.clone(), R.e.clone(), R.w.clone(), world(R.arm.anchor),
@@ -993,9 +1010,16 @@ function checkCombos({ id, hammer, rig, sample, R, L, signature, same, checkPose
       read(at);
       assert.ok(loaded.some((q, j) => q.angleTo(fingers[j + 15].quaternion) > .01), label + ' 出手时握姿未变 @ ' + at);
       const screen = point().project(hands.eye);
-      if (thrust) assert.ok(Math.abs(screen.x) < .05 && Math.abs(screen.y - [-.31, -.50, .083][i]) < .015,
-        label + ' 矛尖偏离预定高度 @ ' + at);
-      else assert.ok(Math.abs(screen.x) < .25 && Math.abs(screen.y) < .25, label + ' 落点偏离正前方 @ ' + at);
+      if (thrust) {
+        // Aim at the same three places on the dummy, accounting for the extra
+        // reach of a longer shaft when projecting the expected heights.
+        const goal = new T.Vector3(...[[.146, -.915, .4891], [.022, -1.368, .4985], [.077, .047, .3532]][i])
+          .add(rig.target);
+        assert.ok(point().distanceTo(goal) < .25 * mm, label + ' 刺入位置偏离靶标 @ ' + at);
+        const height = id === 'short_spear' ? [-.31, -.50, .083][i] : goal.project(hands.eye).y;
+        assert.ok(Math.abs(screen.x) < .05 && Math.abs(screen.y - height) < .015,
+          label + ' ' + point.label + '偏离预定高度 @ ' + at);
+      } else assert.ok(Math.abs(screen.x) < .25 && Math.abs(screen.y) < .25, label + ' 落点偏离正前方 @ ' + at);
       pad.sequence(at, strikes, duration, loop, rig?.finish ?? 'hammer');
       const surface = padContact(pad, approach, point());
       assert.ok(hit ? surface && surface.point.distanceTo(point()) < (rig ? .25 : 1) * mm :
@@ -1090,7 +1114,7 @@ for (const id of ids) {
   const motion = motions[id];
   assert.ok(motion, '未知武器 ' + id);
   await checkVersion(id, motion, 5);
-  if (hammerHeads[id] || clubs.includes(id) || id === 'short_spear') {
+  if (hammerHeads[id] || clubs.includes(id) || spears.includes(id)) {
     await checkVersion(id, motion, 6);
     await checkVersion(id, motion, 7);
     await checkVersion(id, motion, 8);

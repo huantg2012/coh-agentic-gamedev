@@ -61,17 +61,20 @@ export function drawSpearRush(studio: Studio, dt: number, ms: number, hit: boole
 // the stroke clock so changing the viewing speed also slows the rebound.
 export function drawImpact(studio: Studio, dt: number, ms: number, heavy: boolean, second: boolean, thrust: boolean) {
   if (ms <= 0 || ms >= 140) return studio.draw(dt);
+  drawFromEye(studio, dt, camera => applyImpact(camera, ms, heavy, second, thrust));
+}
+
+export function applyImpact(camera: PerspectiveCamera, ms: number, heavy: boolean, second: boolean, thrust: boolean) {
+  if (ms <= 0 || ms >= 140) return;
   const weight = Math.sin(ms * Math.PI / 33) * Math.exp(-ms / 39) * (1 - MathUtils.smoothstep(ms, 88, 140));
   const angle = MathUtils.degToRad(weight);
-  drawFromEye(studio, dt, camera => {
-    if (thrust) {
-      camera.translateZ(weight * (heavy ? .138 : .074));
-      camera.rotateX(angle * (heavy ? -1.18 : second ? .48 : -.66));
-      camera.rotateZ(angle * .16);
-    } else {
-      camera.rotateX(angle * (heavy ? -1.95 : second ? .32 : -.86));
-      camera.rotateY(angle * (heavy ? .15 : second ? -1.38 : 1.12));
-      camera.rotateZ(angle * (heavy ? -.24 : second ? .67 : -.5));
-    }
-  });
+  if (thrust) {
+    camera.translateZ(weight * (heavy ? .138 : .074));
+    camera.rotateX(angle * (heavy ? -1.18 : second ? .48 : -.66));
+    camera.rotateZ(angle * .16);
+  } else {
+    camera.rotateX(angle * (heavy ? -1.95 : second ? .32 : -.86));
+    camera.rotateY(angle * (heavy ? .15 : second ? -1.38 : 1.12));
+    camera.rotateZ(angle * (heavy ? -.24 : second ? .67 : -.5));
+  }
 }

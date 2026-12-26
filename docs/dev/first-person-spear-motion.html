@@ -284,7 +284,7 @@ kbd{padding:1px 5px;border:1px solid #4b6066;border-radius:3px}
  <div class="subhead">
   <div><div class="eyebrow">01　/　连打与收招</div><h2 id="chainTitle">三击怎么接</h2><p>各击可分别切换命中和挥空。点分镜可看同一格的玩家视角。接续时间为设计建议，从本击起算。</p></div>
   <div class="row"><button class="inline" id="allHit">全中</button><button class="inline" id="allMiss">全空</button><button class="inline" id="mix">先空后中</button>
-   <a id="workshop" hidden target="_blank" rel="noopener">在动作工坊播放这组短矛三连击 ↗</a>
+   <a id="workshop" target="_blank" rel="noopener">在动作工坊播放三连击 ↗</a>
   </div>
  </div>
  <div id="compare" class="compare" role="group" aria-label="三击并排比较"><small>并排比较</small><button data-compare="0">蓄势</button><button data-compare="2">到位</button><button data-compare="3">余势</button><button data-compare="4">抽回</button></div><div class="combo" id="combo"></div>
@@ -361,12 +361,13 @@ kbd{padding:1px 5px;border:1px solid #4b6066;border-radius:3px}
    <div><h3>进入工坊后还要看什么</h3><p>先在原速、无辅助线的画面里辨认三次引导。再比较接触前约 34 毫秒内肩、肘、握点和固定尖端的三维方向，查提前刹车、滑柄、突翻手腕及袖口隆起。弧面靶和偏靶要重新检查侧齿、钩与横挡是否先碰。</p>
    <p>逐击检查停手、八种命中组合与第三击接第一击。右臂受阻时，左手和灯身应延续自己的运动。检查长杆尾能否避开提灯和镜头。工坊假人只用来核对触靶，还需在正式战斗里验证判定。</p></div>
   </div>
-  <p>分镜时间按基础武器在标准攻速下的单击计算。短矛工坊试作另编了蓄势、承力和接续，全中时三击在 238、550、1043 毫秒触靶。重刺版第三刺命中后，右拳推着靶头后退，右肩继续前压。挥空时手臂伸得更远。切换「镜头跟进」可以对照固定机位和身体前冲时的视野。运行 npm start 后，可以从上方「连打与收招」打开对应组合。</p>
+  <p>分镜时间按基础武器在标准攻速下的单击计算。五件矛类武器在工坊里共用短矛重刺版的节奏。原速全中时，三击分别在 238、550、1043 毫秒触靶。第三刺命中后，右拳推着靶头后退，右肩继续前压。挥空时手臂伸得更远。</p>
+  <p>运行 <code>npm start</code> 后，在上方「连打与收招」中打开动作工坊，即可播放当前武器和选定的命中组合。播放时切换「镜头跟进」，看靶座两侧的地面网格，比较固定机位和身体前冲时的视野。</p>
   <p>按项目的 <code>coh-weapon-motion</code> 技能和羊角锤复盘核对握点、真实接触部位与副手。五件武器都沿用项目的直击规则。分镜为原有模型的新摆姿，图中时间与视频播放进度相互独立。</p>
  </div>
 </section>
 </main>
-<footer class="foot"><span>COH　·　武器动作研究 03　/　矛类　　短矛已有工坊试作，其余四件仍为分镜。正式战斗保持原版。</span><a href="#top">回到顶部 ↑</a></footer>
+<footer class="foot"><span>COH　·　武器动作研究 03　/　矛类　　五件武器均可在动作工坊预览重刺版三连击。正式战斗保持原版。</span><a href="#top">回到顶部 ↑</a></footer>
 </div>
 <script>
 'use strict';
@@ -556,11 +557,10 @@ function showChain(w){
  $('combo').innerHTML=html;
  $('chainTitle').textContent=w.name+'的三次收放';
  const workshop=$('workshop');
- workshop.hidden=w.id!=='short_spear';
- if(!workshop.hidden){
-   const origin=location.protocol==='file:'?'http://127.0.0.1:3177':location.origin;
-   workshop.href=origin+'/weapon-motion.html?weapon=short_spear&draft=20&focus=1&hits='+result.join('');
- }
+ const origin=location.protocol==='file:'?'http://127.0.0.1:3177':location.origin;
+ const query=new URLSearchParams({weapon:w.id,draft:20,grid:1,bones:0,focus:1,kick:1,hits:result.join('')});
+ workshop.textContent='在动作工坊播放'+w.name+'三连击 ↗';
+ workshop.href=origin+'/weapon-motion.html?'+query;
  $('weaponName').textContent=w.name;
  $('full').src='data:image/webp;base64,'+assets['art'+wi];
  $('full').alt=w.name+'的完整轮廓。'+w.shape;

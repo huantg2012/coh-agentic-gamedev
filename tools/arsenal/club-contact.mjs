@@ -1,4 +1,4 @@
-// node --import tsx tools/arsenal/club-contact.mjs [baseball_bat cane telescopic_baton crowbar short_spear]
+// node --import tsx tools/arsenal/club-contact.mjs [baseball_bat cane telescopic_baton crowbar short_spear long_spear trident boar_spear hook_spear]
 // Test the whole moving model, including the butt, lamp bail,
 // torso and raised trim. check-grips separately measures the small gap
 // between each intended strike vertex and the leather.
@@ -9,7 +9,7 @@ import { gripController } from '../../src/dev/showroom/grip/controller.ts';
 import { mm } from '../../src/dev/showroom/grip/contact.ts';
 import { hasMotionStudy } from '../../src/arsenal/motion-workshop.ts';
 import { clubTake } from '../../src/dev/showroom/crowbar-take.ts';
-import { shortSpearTake } from '../../src/dev/showroom/short-spear.ts';
+import { spearTake } from '../../src/dev/showroom/short-spear.ts';
 import { strikePad } from '../../src/dev/showroom/strike-pad.ts';
 import { poseAt } from '../../src/systems/arsenal/choreography.ts';
 import { catalog } from '../../src/systems/arsenal/catalog.ts';
@@ -114,8 +114,8 @@ async function check(id, edition) {
     return s;
   });
   const grip = gripController(hands, id, shoulders, bar, lantern);
-  const thrust = id === 'short_spear';
-  const take = thrust ? shortSpearTake(grip, bar, lantern) : clubTake(grip, bar, lantern, id, edition);
+  const thrust = catalog[id].type === '矛';
+  const take = thrust ? spearTake(grip, bar, lantern, id) : clubTake(grip, bar, lantern, id, edition);
   const pad = strikePad();
   if (thrust) pad.alignThrusts(take.target, take.contact);
   else pad.alignSweeps(take.target, take.edition === 'impact');
@@ -126,6 +126,7 @@ async function check(id, edition) {
   const crown = build(head), chest = build(torso, head);
   const dummy = Object.entries({ 靶头: crown, 躯干: chest, 底座: build(pad.root, torso) });
   const withPad = [...lampOnly, ...dummy];
+  const gloveBounds = new T.Box3(), partBounds = new T.Box3();
   let test, frames = 0;
   function inspect(label, ms, step, showPad) {
     grip.restore();
@@ -144,11 +145,13 @@ async function check(id, edition) {
     // A negative intersection result alone could mean the club missed.
     // The third thrust stays against the same patch of moving leather.
     // Test the whole contact window, including the last attached frame.
-    const dt = step.elapsed - take.clips[step.version].contact;
+    const clip = take.clips[step.version];
+    const dt = step.elapsed - clip.contact;
     const follow = step.version === 6 && take.follow;
-    if (step.hit && dt >= 0 && dt <= (follow ? follow.separate : 0)) {
+    const attached = follow ? follow.separate : thrust ? clip.hold : 0;
+    if (step.hit && dt >= 0 && dt <= attached) {
       const point = take.points[step.version].position();
-      const direction = thrust ? point.sub(bar.position) : take.target.clone().sub(point);
+      const direction = thrust ? new T.Vector3(0, 1, 0).applyQuaternion(bar.quaternion) : take.target.clone().sub(point);
       const surface = thrust && step.version !== 6 ? chest : crown;
       assert.ok(test(surface, direction.setLength(.5 * mm)), catalog[id].name + ' ' + label + ' @ ' + ms + ' ms 未触靶');
     }
@@ -168,8 +171,14 @@ async function check(id, edition) {
         const follow = take.follow && version === 6 && ms >= clip.contact && ms <= release;
         if (hit && (ms === clip.contact - 12 || ms === clip.contact || ms === release + 12 || follow)) {
           hands.rightArm.anchor.updateMatrixWorld(true);
-          const gloveTest = contactTest(hands.rightArm.glove);
+          // Use current skinned vertices, not the static bind-pose bounds.
+          // A separated pair needs no 40k-triangle tree rebuilt this frame.
+          gloveBounds.setFromObject(hands.rightArm.glove, true);
+          let gloveTest;
           for (const [name, part] of dummy) {
+            partBounds.copy(part.node.box).applyMatrix4(part.root.matrixWorld);
+            if (!gloveBounds.intersectsBox(partBounds)) continue;
+            gloveTest ??= contactTest(hands.rightArm.glove);
             const overlap = gloveTest(part);
             assert.ok(!overlap, catalog[id].name + ' ' + label + ' @ ' + ms + ' ms 手套穿入' + name + ' ' + overlap);
           }
@@ -194,13 +203,13 @@ async function check(id, edition) {
   }
   grip.restore();
   pad.dispose();
-  console.log(catalog[id].name + (thrust ? '直刺' : edition === 'impact' ? '重击版' : '蓄势版') + ' · 单击、前两击、三连击和循环逐毫秒采样 ' + frames +
+  console.log(catalog[id].name + (thrust ? '重刺版' : edition === 'impact' ? '重击版' : '蓄势版') + ' · 单击、前两击、三连击和循环逐毫秒采样 ' + frames +
     ' 次，武器与提灯、假人的相交检查及命中前后手套检查通过。');
 }
 
 const ids = process.argv.slice(2);
-for (const id of ids.length ? ids : Object.keys(catalog).filter(id => catalog[id].type === '棍' && hasMotionStudy(id))) {
-  if (id === 'short_spear') {
+for (const id of ids.length ? ids : Object.keys(catalog).filter(id => ['棍', '矛'].includes(catalog[id].type) && hasMotionStudy(id))) {
+  if (catalog[id]?.type === '矛') {
     await check(id, 'thrust');
     continue;
   }

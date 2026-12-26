@@ -3,6 +3,7 @@ import { motions } from '@/systems/arsenal/motion';
 import { hasMotionStudy } from '@/arsenal/motion-workshop';
 import { clubHeads, type ClubHead } from '../showroom/club-heads';
 import { hammerHeads } from '../showroom/hammer-heads';
+import { spearHeads, type SpearHead } from '../showroom/spear-heads';
 import type { WeaponStudy } from './weapon-study';
 
 export type Take = WeaponStudy['takes'][number];
@@ -137,16 +138,21 @@ const plantedSpear: Version[] = [
     status: '分段预览', once: true, note: '从低处抽矛提到右肩，矛尖定向后爆发前送。命中时钉住 78 毫秒，挥空时肩继续跟进。' },
 ];
 
-const shortSpear: Version[] = [
-  ...edition('drive', '重刺版', [
+function spearDriveVersions(head: SpearHead) {
+  const trace = head.label + '轨迹';
+  return edition('drive', '重刺版', [
     { ...plantedSpear[0]!, draft: 20, strokes: [16, 17, 18],
-      note: '平刺上胸，沉身追刺圆扣，再从肩侧向前下方猛刺。第三击触靶后，右拳继续往前下方压，假人随矛尖后仰。切到让位版可对照同一帧。' },
+      note: head.note },
     { ...plantedSpear[1]!, draft: 19, strokes: [16, 17] },
     { ...plantedSpear[2]!, draft: 16 },
     { ...plantedSpear[3]!, draft: 17 },
     { ...plantedSpear[4]!, draft: 18,
       note: '提拳猛刺，命中后肩和拳带着矛继续压下去。靶头退开，右臂收住，再抽矛。挥空时看拳和矛尖怎样越过落点。' },
-  ]),
+  ]).map(v => ({ ...v, trace }));
+}
+
+const shortSpear: Version[] = [
+  ...spearDriveVersions(spearHeads.short_spear!),
   ...edition('yield', '让位版', [
     { ...plantedSpear[0]!, draft: 15, strokes: [11, 12, 13],
       note: '平刺和低刺接高位重刺。第三击命中时，拳和矛尖推着靶面前送，右肩再跟进。切换第三击的命中与挥空，比较矛尖和肩肘怎样收住。' },
@@ -164,6 +170,8 @@ const shortSpear: Version[] = [
 function versionsFor(id: string): Version[] {
   if (id === 'crowbar') return crowbar;
   if (id === 'short_spear') return shortSpear;
+  const spear = spearHeads[id];
+  if (spear) return [...spearDriveVersions(spear), grip, game];
   const club = clubHeads[id];
   if (club) return [...clubVersions(club), grip, game];
   const head = hammerHeads[id];

@@ -2,10 +2,21 @@
 
 运行 `npm start`，从启动页打开[武器动作工坊](http://127.0.0.1:3177/weapon-motion.html)。桌面工作区左侧是武器动作库，中间是第一人称预览和时间轴，右侧是当前版本、攻击时序、跟踪点和游戏原版的动作说明。工坊只读正式武器数据，不写入游戏存档或建模工序。
 
+## 第一人称体验模式
+
+在页首点击「体验模式」，带着当前武器进入训练场，也可以直接打开[长矛练习](../../weapon-motion.html?weapon=long_spear&practice=1)或[羊角锤练习](../../weapon-motion.html?weapon=claw_hammer&practice=1)。假人固定在场地中央，地面大圈间隔 1 米，小刻度间隔 25 厘米，箭头指向靶心。右下角的靶距是玩家到靶座中心的水平距离。
+
+- 用 WASD 移动，按住 Shift 快走。点击场地后用鼠标转向，也可以用方向键或按住右键拖动。左键或空格轻点一次出一击，连点接招，按住持续攻击。按 Esc 暂停并释放鼠标，切出窗口也会暂停。
+- 按 Q、E 或用左下角菜单换武器。每次换武器或按 R 复位，角色回到对应的试打距离，命中记录归零。可单独开关镜头跟进和音效。点击「返回工坊」回到当前武器的预览。未换武器时，恢复进入前的版本和暂停帧。
+- 13 件有三连击的武器使用工坊最新编排。每击在接触时根据玩家位置和视角，检测武器攻击点在接触前后的轨迹与假人头部、肩部、躯干是否相交。击中时播放对应的承力、后仰与回收，挥空时假人留在原地。支架不计入命中。评审页逐击指定的命中或挥空不影响试玩。
+- 另外 16 件武器使用动态握持单击。没有专用触靶动作的近战武器会补测瞄准方向的近战距离，鱼叉按瞄准方向和射程检测。体验模式只用于试手感，不结算正式战斗伤害、耐久或存档。
+
+用 `npm run check:arsenal:browser -- practice` 验证进出工坊、移动、转向、命中和挥空，用 `npm run check:arsenal:browser -- practice-weapons` 逐把验证起始站位。连击和假人几何检查分别运行 `node --import tsx tools/arsenal/practice-combo.mjs` 和 `node --import tsx tools/arsenal/practice-contact.mjs`。
+
 ## 选择武器和版本
 
 - 按 `/` 搜索名称、武器编号或动作。还可以按武器类别、三连击编排进度筛选。左侧每行的三格对应三击，进度只统计已经编排的连击。评审结论和是否接入游戏分开显示。
-- 工坊里的 29 把基础武器都能选择「游戏原版」和动态握持试作。工坊默认打开羊角锤已验收的三连击。四把锤、四件棍类武器和短矛都有三连击。其余 20 把武器（含链锤）默认展示各自的动态握持，可以切换命中、挥空、先空后中的连续出手和加速片段。
+- 工坊里的 29 把基础武器都能选择「游戏原版」和动态握持试作。工坊默认打开羊角锤已验收的三连击。四把锤、四件棍类武器和五件矛类武器都有三连击。其余 16 把武器（含链锤）默认展示各自的动态握持，可以切换命中、挥空、先空后中的连续出手和加速片段。
 - 先按原速观察，再拖动时间轴或曲线暂停。按左右方向键逐帧，按空格播放或暂停，按 F 回到第一人称。点「放大视图」隐藏两侧面板，按 Esc 恢复。切换版本时会尽量对齐接触和回收阶段。
 - 点击底部「转台」旁的「地面网格」可显示固定在场景中的地面参照。每小格 25 厘米，每大格 1 米。网格默认关闭，切换武器、版本或隐藏训练假人时保留开关状态，评审链接也会记录这个设置。
 - [用地面网格观察短矛重刺](../../weapon-motion.html?weapon=short_spear&draft=20&hits=111&grid=1&focus=1&bones=0&kick=1)。播放时看靶座两侧的格线，切换「镜头跟进」对照前冲和回震。暂停后镜头恢复固定，仍可用网格观察武器和假人的相对位置。
@@ -39,7 +50,22 @@
 
 [矛类武器的实拍分析与三连击分镜](first-person-spear-motion.html)可以直接用浏览器打开。切换短矛、长矛、三叉戟、猎矛或钩矛，对照玩家视角和右侧视图，查看中线平刺、沉身低刺和提手重刺。数字键 1 至 3 选击，左右方向键看前后姿势。每一击都可以单独切换命中和挥空。
 
-分镜使用现有模型和握持骨架摆姿。页面里的平靶用于检查尖端接触，图中的线段连接离散姿势。单击基础时间沿用武器表，定线与接续时间是试作建议。选短矛后可把三击的命中选择带入工坊。其余四件仍在设计阶段。
+分镜使用现有模型和握持骨架摆姿。页面里的平靶用于检查尖端接触，图中的线段连接离散姿势。单击基础时间沿用武器表，定线与接续时间是试作建议。五件矛都可以把分镜里选好的命中组合带入工坊。
+
+### 五件矛共用的重刺版
+
+五件矛沿用短矛的中线平刺、沉身低刺、提手重刺和镜头跟进。工坊根据[每件武器的实体尖端和握点](../../src/dev/showroom/spear-heads.ts)调整假人的位置，再从触点反推握点和肩位。每件武器的三刺都对准同一座假人。播放时可以逐击切换结果，也可以按空格暂停，再点左侧的另一件矛，比较同一时刻的姿势。
+
+| 武器 | 速度和轨迹的取点 | 原速预览 | 观察重点 |
+| --- | --- | --- | --- |
+| 长矛 | 菱形矛尖 | [全中](../../weapon-motion.html?weapon=long_spear&draft=20&hits=111&focus=1&grid=1&bones=0&kick=1) · [全空](../../weapon-motion.html?weapon=long_spear&draft=20&hits=000&focus=1&grid=1&bones=0&kick=1) · [第三击挥空](../../weapon-motion.html?weapon=long_spear&draft=20&hits=110&focus=1&grid=1&bones=0&kick=1) | 蓄势时配重尾收在右侧。观察矛尖到达前，长杆是否已对准靶心。 |
+| 三叉戟 | 中齿 | [全中](../../weapon-motion.html?weapon=trident&draft=20&hits=111&focus=1&grid=1&bones=0&kick=1) · [全空](../../weapon-motion.html?weapon=trident&draft=20&hits=000&focus=1&grid=1&bones=0&kick=1) · [第三击挥空](../../weapon-motion.html?weapon=trident&draft=20&hits=110&focus=1&grid=1&bones=0&kick=1) | 三齿横排，长出的中齿先到。第三击挥空时，看两侧齿与靶头之间的净空。 |
+| 猎矛 | 叶形刃尖 | [全中](../../weapon-motion.html?weapon=boar_spear&draft=20&hits=111&focus=1&grid=1&bones=0&kick=1) · [全空](../../weapon-motion.html?weapon=boar_spear&draft=20&hits=000&focus=1&grid=1&bones=0&kick=1) · [第三击挥空](../../weapon-motion.html?weapon=boar_spear&draft=20&hits=110&focus=1&grid=1&bones=0&kick=1) | 双侧横挡随杆前送，叶形刃尖先接触靶面。 |
+| 钩矛 | 直尖 | [全中](../../weapon-motion.html?weapon=hook_spear&draft=20&hits=111&focus=1&grid=1&bones=0&kick=1) · [全空](../../weapon-motion.html?weapon=hook_spear&draft=20&hits=000&focus=1&grid=1&bones=0&kick=1) · [第三击挥空](../../weapon-motion.html?weapon=hook_spear&draft=20&hits=110&focus=1&grid=1&bones=0&kick=1) | 直尖抵靶，侧钩跟在后面。观察退出时的转腕和钩口与提灯的距离。 |
+
+每件矛都能单看三次出手（`draft=16`、`17`、`18`）、前两击（`19`）和完整三连击（`20`）。开启「连打 3→1」可检查收矛到再次出手的衔接。只有短矛保留早期的让位版和定格版。正式战斗的攻速、判定和模型保持不变。
+
+运行 `npm run check:arsenal:grips -- short_spear long_spear trident boar_spear hook_spear` 检查握持、姿势、镜头和接续。运行 `node --import tsx tools/arsenal/club-contact.mjs short_spear long_spear trident boar_spear hook_spear` 逐毫秒检查武器、训练假人、手套和提灯的接触。
 
 <a id="spear-follow"></a>
 

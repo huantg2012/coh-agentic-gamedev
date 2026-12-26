@@ -138,6 +138,14 @@ export function gripPhrases(id: string, track: string) {
       const tuck = 7 * T.MathUtils.smoothstep(roll, 16, 24);
       right[15]! -= tuck;
       right[16]! += tuck;
+    } else if (id === 'hook_spear') {
+      // With the hook up, seat the palm 1 mm farther out and let the
+      // little finger clear the shaft with 2° more palm arch. Relax both
+      // middle and ring finger joints by 1.5° to keep the pads seated.
+      right[3]! += 1;
+      right[10]! -= 1.5;
+      right[13]! -= 1.5;
+      right[27]! += 2;
     }
     right[22]! += 12 * close;
     right[23]! -= 17 * close;
