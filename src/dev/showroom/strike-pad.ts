@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { curve } from '@/systems/motion/phrasing';
+import { driveTravel, spearDrive, spearFollow, targetTravel, type SpearContact } from './short-spear-follow';
 
 // A fixed grain keeps specular highlights stable while scrubbing.
 function leatherGrain() {
@@ -24,11 +25,15 @@ function leatherGrain() {
   return map;
 }
 
+const pivot = 2.06, footY = -.735, footHeight = .14;
+export const padFloor = footY - footHeight / 2;
+export const padHeight = pivot - padFloor;
+
 // Workshop-only impact reference. The leather crown is tangent to the
 // hammer face at contact. All motion is seekable, including the return.
 export function strikePad() {
   const root = new T.Group(), torso = new T.Group(), head = new T.Group();
-  const radius = .365, pivot = 2.06, neck = .56;
+  const radius = .365, neck = .56;
   root.add(torso);
   torso.add(head);
   head.position.y = pivot - neck;
@@ -62,7 +67,7 @@ export function strikePad() {
   // A broad padded chest and a waist hinge, with no weapons or limbs in
   // the path of the strike. Relative dimensions use the close camera's scale.
   band(root, -.29, .89, .20, iron);
-  band(root, -.735, .14, .414, iron);
+  band(root, footY, footHeight, .414, iron);
   pipe(root, -.679, .399, .017, brass);
   band(root, -.09, .108, .248, brass);
   form(torso, 0, [
@@ -148,6 +153,15 @@ export function strikePad() {
     align(center.clone().add(new T.Vector3(0, 0, radius)), new T.Quaternion(), true);
     heavy = impact;
   }
+  let yielding: SpearContact | undefined;
+  const mark = new T.Vector3(), pivotToMark = new T.Vector3(), desired = new T.Vector3();
+  const adjust = new T.Quaternion();
+  const crown = new T.Quaternion(), upright = new T.Quaternion(), offset = new T.Vector3();
+  function alignThrusts(center: T.Vector3, contact?: SpearContact) {
+    align(center.clone().add(new T.Vector3(0, 0, radius)), new T.Quaternion());
+    yielding = contact;
+    if (contact) mark.copy(contact.point).sub(root.position).sub(rest);
+  }
 
   // The side and overhead swings are tangent to slightly different centres.
   // Let the neck settle into the lower stance as the second strike clears.
@@ -204,18 +218,78 @@ export function strikePad() {
     const side = backhand ? -1 : 1;
     head.rotation.set(-recoil, -side * recoil * .46, side * recoil * .39);
   }
+  // Axial blows load the waist hinge. At chest height the neck lags the
+  // initial shove. At the high mark the head recoils before the torso.
+  const push = [
+    [0, 0, 0, 0, 0], [.045, .102, -.081, .32, .043], [.108, .239, -.104, .49, .128],
+    [.221, .371, .112, .273, .183], [.337, .31, .159, -.093, .128],
+    [.53, .124, -.059, -.189, .034], [.7, -.048, -.075, .061, 0],
+    [.86, .018, .034, -.028, .007], [1, 0, 0, 0, 0],
+  ];
+  // Keep the same patch of leather against the moving tip. Rotate about
+  // the existing waist hinge and solve the remaining vertical compression.
+  // After separation, ease the constraint out into the free recoil.
+  function yieldHead(ms: number, contact: SpearContact) {
+    const time = contact.drive ? spearDrive : spearFollow;
+    const blend = T.MathUtils.smootherstep(ms, time.separate, time.recoilPeak);
+    const travel = contact.drive ? driveTravel(ms, true) : targetTravel(ms);
+    desired.copy(contact.point).sub(root.position).addScaledVector(contact.axis, travel);
+    if (contact.drive) {
+      // Rotate the head independently of the waist. A nod too early
+      // drives the leather through the side of the blade.
+      crown.copy(torso.quaternion).multiply(head.quaternion).slerp(upright, .8 * (1 - blend));
+      desired.sub(offset.copy(mark).applyQuaternion(crown));
+      pivotToMark.copy(rest).applyQuaternion(torso.quaternion);
+    } else pivotToMark.copy(mark).applyQuaternion(head.quaternion).add(rest).applyQuaternion(torso.quaternion);
+    desired.lerp(pivotToMark, blend);
+    const height = desired.y + torso.position.y * blend;
+    desired.y = Math.sqrt(Math.max(0, pivotToMark.lengthSq() - desired.x ** 2 - desired.z ** 2));
+    torso.position.y = height - desired.y;
+    torso.quaternion.premultiply(adjust.setFromUnitVectors(pivotToMark.normalize(), desired.normalize()));
+    if (contact.drive) head.quaternion.copy(torso.quaternion).invert().multiply(crown);
+  }
+  // All times are relative to contact. Earlier thrusts react at release.
+  function thrust(ms: number, version: number, span: number, hold: number) {
+    const high = version === 6, low = version === 8;
+    const contact = high && yielding;
+    const drive = contact && contact.drive;
+    const peak = drive ? spearDrive.recoilPeak : spearFollow.recoilPeak;
+    let phase = (ms - hold) / Math.min(span - hold, high ? 450 : 316);
+    if (contact) {
+      // Spread the initial nod over the shove. Return to rest before
+      // the next combination, with continuous phase velocity at the peak.
+      const end = Math.min(span, 500);
+      const rate = .213 / peak;
+      const tail = Math.max(0, ms - peak) / (end - peak);
+      phase = ms * rate + (1 - end * rate) * tail ** 2;
+    }
+    curve(push, phase, channel);
+    const bend = channel[1]! * (drive ? 1.86 : high ? 1.32 : low ? .71 : .9);
+    const snap = channel[high ? 3 : 2]!;
+    head.position.copy(rest);
+    torso.rotation.set(-bend, -bend * (low ? .28 : .49), bend * (drive ? .65 : .35), 'ZXY');
+    torso.position.y = -channel[4]! * (high ? .78 : .24);
+    head.rotation.set(-snap, -snap * .48, snap * .22);
+    if (contact && ms > 0 && ms < peak) yieldHead(ms, contact);
+  }
   // Do not blink the pad out of a mixed take. Pull it out of range for a
   // miss, then let it settle before the next point of contact.
   function sequence(
     ms: number, strikes: readonly { at: number; hold: number; hit: boolean; backhand: boolean; version: number }[],
-    duration: number, loop = false, style: 'hammer' | 'sweep' | 'drop' = 'hammer',
+    duration: number, loop = false, style: 'hammer' | 'sweep' | 'drop' | 'thrust' = 'hammer',
   ) {
-    let active = 0, retreat = 0;
+    let active = 0, retreat = 0, evade = 0;
     for (const [i, strike] of strikes.entries()) {
       if (ms >= strike.at) active = i;
       if (!strike.hit) {
         const delta = ms - strike.at;
-        retreat += T.MathUtils.smootherstep(delta, -155, -46) - T.MathUtils.smootherstep(delta, 61, 190);
+        if (style === 'thrust' && yielding && strike.version === 6) {
+          // Pull the head clear of the projected blade as well as its
+          // physical path. Return only as the extended arm draws back.
+          evade = yielding.drive
+            ? T.MathUtils.smootherstep(delta, -165, 70) - T.MathUtils.smootherstep(delta, 88, 305)
+            : T.MathUtils.smootherstep(delta, -165, 40) - T.MathUtils.smootherstep(delta, 40, 300);
+        } else retreat += T.MathUtils.smootherstep(delta, -155, -46) - T.MathUtils.smootherstep(delta, 61, 190);
       }
     }
     // Let the heavy recoil finish in the next cycle's opening windup.
@@ -230,9 +304,11 @@ export function strikePad() {
     const recovery = (next ? next.at - 54 : finish) - release;
     const overhead = style !== 'sweep' && strike.version === 6;
     const speed = loop && overhead ? (heavy ? 560 : 574) / recovery : 1;
-    sample(strike.hit ? (ms - release) * speed : 0, overhead ? undefined : recovery, strike.backhand,
+    if (style === 'thrust') thrust(strike.hit ? ms - strike.at : 0, strike.version, recovery + strike.hold, strike.hold);
+    else sample(strike.hit ? (ms - release) * speed : 0, overhead ? undefined : recovery, strike.backhand,
       style === 'sweep' && strike.version === 6);
-    torso.rotation.x -= retreat * .58;
+    torso.rotation.x -= retreat * .58 + evade * .4;
+    if (evade) torso.rotation.z += evade * (yielding?.drive ? .69 : .48);
     if (style === 'hammer' && strikes[2]) {
       const third = strikes[2];
       const stance = T.MathUtils.smootherstep(ms, strikes[1]!.at + 80, third.at - 85)
@@ -246,5 +322,5 @@ export function strikePad() {
     for (const geometry of shapes) geometry.dispose();
     for (const material of [hide, coat, binding, thread, brass, iron]) material.dispose();
   }
-  return { root, marks, align, alignSweeps, overhead, sample, sequence, dispose };
+  return { root, marks, align, alignSweeps, alignThrusts, overhead, sample, thrust, sequence, dispose };
 }

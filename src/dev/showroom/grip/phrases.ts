@@ -122,7 +122,7 @@ export function gripPhrases(id: string, track: string) {
     pose(lantern, left, -1 + 6 * load - 3 * extend, -13 - 6 * load - 3 * extend,
       .42 + .48 * counter, .68 + .32 * counter);
   }
-  function sweep(tilt: number, roll: number, pressure: Float64Array) {
+  function grasp(tilt: number, roll: number, pressure: Float64Array) {
     pose(weapon, right, tilt, roll, pressure[1]!, pressure[2]!);
     // The thumb follows the guiding finger. The round telescopic grip
     // already seats the pad at every tilt and needs only resting pressure.
@@ -146,5 +146,5 @@ export function gripPhrases(id: string, track: string) {
     right[26]! += 5 * close;
     pose(lantern, left, pressure[3]!, pressure[4]!, pressure[5]! * .85, pressure[5]!);
   }
-  return { right, left, hammer, action, sweep };
+  return { right, left, hammer, action, grasp };
 }

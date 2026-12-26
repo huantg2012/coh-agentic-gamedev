@@ -172,7 +172,7 @@ export class Studio {
   private fill = new T.HemisphereLight(0xe0f4ff, 0xf0be9c, 1.32);
   private rim = new T.DirectionalLight(0x9de7ff, 3.7);
   private gridDrawn = false;
-  private grid = new T.GridHelper(10, 50, 0x809c9e, 0x808e8e);
+  readonly grid: T.GridHelper | T.Mesh;
   private materials = new Materials();
   mode: Mode = '光照';
   angle = -38;
@@ -185,7 +185,7 @@ export class Studio {
   stats!: Bounds;
   time = 0;
   running = true;
-  constructor(public host: HTMLElement) {
+  constructor(public host: HTMLElement, private readonly fixedGrid?: T.Mesh) {
     const r = this.renderer;
     host.prepend(r.domElement);
     r.setPixelRatio(Math.min(2, window.devicePixelRatio));
@@ -196,12 +196,17 @@ export class Studio {
     this.scene.environmentIntensity = 0.48;
     env.dispose();
     pmrem.dispose();
+    if (fixedGrid) this.grid = fixedGrid;
+    else {
+      const grid = new T.GridHelper(10, 50, 0x809c9e, 0x808e8e);
+      grid.material.transparent = true;
+      grid.material.opacity = 0.21;
+      grid.material.depthWrite = false;
+      this.grid = grid;
+    }
     this.grid.onAfterRender = () => {
       this.gridDrawn = true;
     };
-    this.grid.material.transparent = true;
-    this.grid.material.opacity = 0.21;
-    this.grid.material.depthWrite = false;
     this.scene.add(this.key, this.rim, this.fill, this.grid);
     // The weapon bench spans only a pair of arms. Fit the shadow cameras
     // tightly enough to resolve contact between the glove and the grip.
@@ -289,8 +294,10 @@ export class Studio {
     const span = Math.max(size.length(), 0.001);
     this.orbit.minDistance = span * 0.018;
     this.orbit.maxDistance = span * 22;
-    this.grid.position.set(center.x, box.min.y - 0.002 * span, center.z);
-    this.grid.scale.setScalar(span * 0.48);
+    if (!this.fixedGrid) {
+      this.grid.position.set(center.x, box.min.y - 0.002 * span, center.z);
+      this.grid.scale.setScalar(span * 0.48);
+    }
     this.reset();
   }
   reset(yaw?: number, pitch?: number, sweep?: T.Box3) {
@@ -328,7 +335,7 @@ export class Studio {
       if (contact) light.position.setLength(8).add(light.target.position);
     }
     this.grid.visible =
-      !mini && this.showGrid && e.id !== 'forest/sky' && !(e.nearCamera && camera.fov !== 32);
+      !mini && this.showGrid && e.id !== 'forest/sky' && (!!this.fixedGrid || !e.nearCamera || camera.fov === 32);
     r.toneMapping = mode === '光照' || mode === '白模' ? T.ACESFilmicToneMapping : T.NoToneMapping;
     r.toneMappingExposure = mini ? 1.2 : this.exposure;
     const parents = new Set<T.Object3D>();

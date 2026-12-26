@@ -124,9 +124,46 @@ const crowbar: Version[] = [
   grip, game,
 ];
 
+const plantedSpear: Version[] = [
+  { draft: 10, group: '动作集', button: 'triple', label: '三连击', strokes: [7, 8, 6], loop: true,
+    status: '动作试作', note: '收肘刺上胸，沉身追刺圆扣，再把右拳提到肩侧，向前下方重刺头靶。开启连打可看拔矛接第一击。' },
+  { draft: 9, group: '动作集', button: 'pair', label: '前两击', strokes: [7, 8],
+    status: '分段预览', note: '第一刺回抽时就开始沉肩。切换命中和挥空，比较矛尖离靶与继续前探的距离。' },
+  { draft: 7, group: '动作集', button: 'level', label: '第一击 · 中线平刺', name: '中线平刺', short: '平刺',
+    status: '动作试作', note: '右拳向肋边抽回，肩先送，肘随即展开，矛尖沿杆身直抵上胸。' },
+  { draft: 8, group: '动作集', button: 'low', label: '第二击 · 沉身低刺', name: '沉身低刺', short: '低刺',
+    status: '分段预览', once: true, note: '从上胸抽开，肩和右拳一同下沉，贴着低线刺向圆扣。左手把灯收在身侧。' },
+  { draft: 6, group: '动作集', button: 'high', label: '第三击 · 提手重刺', name: '提手重刺', short: '重刺',
+    status: '分段预览', once: true, note: '从低处抽矛提到右肩，矛尖定向后爆发前送。命中时钉住 78 毫秒，挥空时肩继续跟进。' },
+];
+
+const shortSpear: Version[] = [
+  ...edition('drive', '重刺版', [
+    { ...plantedSpear[0]!, draft: 20, strokes: [16, 17, 18],
+      note: '平刺上胸，沉身追刺圆扣，再从肩侧向前下方猛刺。第三击触靶后，右拳继续往前下方压，假人随矛尖后仰。切到让位版可对照同一帧。' },
+    { ...plantedSpear[1]!, draft: 19, strokes: [16, 17] },
+    { ...plantedSpear[2]!, draft: 16 },
+    { ...plantedSpear[3]!, draft: 17 },
+    { ...plantedSpear[4]!, draft: 18,
+      note: '提拳猛刺，命中后肩和拳带着矛继续压下去。靶头退开，右臂收住，再抽矛。挥空时看拳和矛尖怎样越过落点。' },
+  ]),
+  ...edition('yield', '让位版', [
+    { ...plantedSpear[0]!, draft: 15, strokes: [11, 12, 13],
+      note: '平刺和低刺接高位重刺。第三击命中时，拳和矛尖推着靶面前送，右肩再跟进。切换第三击的命中与挥空，比较矛尖和肩肘怎样收住。' },
+    { ...plantedSpear[1]!, draft: 14, strokes: [11, 12] },
+    { ...plantedSpear[2]!, draft: 11 },
+    { ...plantedSpear[3]!, draft: 12 },
+    { ...plantedSpear[4]!, draft: 13,
+      note: '提手蓄力，沿矛轴加速前送。命中后靶面先退，矛尖停下，肩再压进，最后沿杆回抽。挥空时越过靶位，手臂继续前伸再收回。' },
+  ], true),
+  ...edition('planted', '定格版', plantedSpear, true),
+  grip, game,
+];
+
 // Draft IDs are permanent review links scoped to a weapon.
 function versionsFor(id: string): Version[] {
   if (id === 'crowbar') return crowbar;
+  if (id === 'short_spear') return shortSpear;
   const club = clubHeads[id];
   if (club) return [...clubVersions(club), grip, game];
   const head = hammerHeads[id];

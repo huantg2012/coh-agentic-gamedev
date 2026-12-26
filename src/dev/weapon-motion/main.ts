@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { fieldFile, type ModelBank } from '@/systems/crystal/models';
 import { outfitIcon } from '@/systems/outfit/catalog';
 import { Studio, modes } from '../showroom/studio';
+import { floorGrid } from './floor-grid';
 import { weaponStudy, type WeaponStudy } from './weapon-study';
 import { motionTools } from './player';
 import { defaultItem, library, strokeVersions, type Item, type Version, type Take } from './library';
@@ -14,7 +15,7 @@ import { defaultItem, library, strokeVersions, type Item, type Version, type Tak
 const get = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
 const select = (id: string) => get<HTMLSelectElement>(id);
 get('desk').insertAdjacentHTML('beforeend', desk);
-const studio = new Studio(get('stage'));
+const studio = new Studio(get('stage'), floorGrid());
 const search = get<HTMLInputElement>('search');
 const category = select('category'), progress = select('progress-filter');
 const mode = select('view-mode'), copy = get<HTMLButtonElement>('copy');
@@ -130,7 +131,8 @@ function changed(version: Version, take: Take, time: number) {
     speed.textContent = '末速 ' + approach[i]!.toFixed(2) + ' m/s';
     name.textContent = names[i]?.name ?? current.track;
     at.textContent = stamp(s.at);
-    result.textContent = s.point.label + ' · ' + (s.hit ? '停顿 ' + stamp(s.hold) : '挥空');
+    const followThrough = take.spearFinish && i === take.strikes.length - 1;
+    result.textContent = s.point.label + ' · ' + (s.hit ? (followThrough ? '承力 ' : '停顿 ') + stamp(s.hold) : '挥空');
     row.title = s.point.detail;
     row.append(name, at, result, speed);
     row.onclick = () => motion.seek(s.at / 1000);

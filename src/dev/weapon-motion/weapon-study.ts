@@ -14,7 +14,9 @@ import { hammerHeads } from '../showroom/hammer-heads';
 import { clubTake, crowbarTake } from '../showroom/crowbar-take';
 import { clubHeads } from '../showroom/club-heads';
 import { clubDust } from '../showroom/club-dust';
-import { strikePad } from '../showroom/strike-pad';
+import { shortSpearTake, spearSleeve } from '../showroom/short-spear';
+import { padFloor, padHeight, strikePad } from '../showroom/strike-pad';
+import { floorRadius } from './floor-grid';
 import { measureAngles, measureSpeeds, type SpeedSeries } from '../showroom/speed-series';
 import { gripController, type Hand } from '../showroom/grip/controller';
 import { attackPoint, type AttackPoint } from './attack-point';
@@ -23,7 +25,7 @@ export const studyFps = 60;
 export type WeaponStudy = Awaited<ReturnType<typeof weaponStudy>>;
 
 // Saved links use public draft IDs. Arm and sequence samplers share the
-// original stroke slots (7, 8, 6) across the hammer and club takes.
+// original stroke slots (7, 8, 6) across the three weapon families.
 type MotionDraft = HammerVersion | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25;
 
 /** Rebuild the field's close-up from a neutral loadout. The archived GLB
@@ -33,6 +35,9 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
   const plan = describe(trial(base, 0)).a!;
   const motion = motions[id]!;
   const hands = new Hands(assets, { weapon: id, coat: null, mask: null, charm: null, tools: [] });
+  // Only the workshop needs to see the floor beyond the near rig.
+  hands.eye.far = floorRadius + handScale;
+  hands.eye.updateProjectionMatrix();
   const bar = hands.scene.getObjectByName('bar')!;
   const lantern = hands.scene.getObjectByName('lantern')!;
   const draft = hammerHeads[id] ? hammerTake(hands, bar, lantern, id) : undefined;
@@ -43,7 +48,9 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
   let pad: ReturnType<typeof strikePad> | undefined;
   let dust: ReturnType<typeof clubDust> | undefined;
   let contacts: (T.Vector3 | undefined)[] = [];
+  const sleeve = id === 'short_spear' ? spearSleeve(hands.rightArm.sleeve) : undefined;
   function dispose() {
+    sleeve?.dispose();
     dust?.dispose();
     pad?.dispose();
     hands.disposeKit();
@@ -114,24 +121,31 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
   }
 
   const grip = gripController(hands, id, shoulders, bar, lantern);
-  const original = id === 'crowbar' ? crowbarTake(grip, bar, lantern, 'original') : undefined;
-  const retake = id === 'crowbar' ? crowbarTake(grip, bar, lantern, 'demonstration') : undefined;
-  const windup = id === 'crowbar' || clubHeads[id] ? clubTake(grip, bar, lantern, id, 'windup') : undefined;
-  const impact = windup ? clubTake(grip, bar, lantern, id, 'impact') : undefined;
+  const original = id === 'short_spear' ? shortSpearTake(grip, bar, lantern, 'planted') :
+    id === 'crowbar' ? crowbarTake(grip, bar, lantern, 'original') : undefined;
+  const retake = id === 'short_spear' ? shortSpearTake(grip, bar, lantern, 'yield') :
+    id === 'crowbar' ? crowbarTake(grip, bar, lantern, 'demonstration') : undefined;
+  const club = id === 'crowbar' || !!clubHeads[id];
+  const thirdEdition = id === 'short_spear' ? shortSpearTake(grip, bar, lantern, 'impact') :
+    club ? clubTake(grip, bar, lantern, id, 'windup') : undefined;
+  const impact = club ? clubTake(grip, bar, lantern, id, 'impact') : undefined;
   const hasEarlyDrafts = !!(draft || original);
-  const hasDraft = hasEarlyDrafts || !!windup;
+  const hasDraft = hasEarlyDrafts || !!thirdEdition;
   let active = main;
   const position = () => active.position();
   function take(slot: number, name: string, hits: boolean[], rate: number, version: HammerVersion,
-    loop = false, club = original) {
-    const combo = club?.combo ?? hammerCombo;
+    loop = false, performance = original) {
+    const combo = performance?.combo ?? hammerCombo;
     const sequence = version >= 9 ? combo(hits, loop) : undefined;
     const first = version === 9 || version === 10 ? 7 : version;
-    const sweep = club && (first === 6 || first === 7 || first === 8) ? first : undefined;
+    const stroke = performance && (first === 6 || first === 7 || first === 8) ? first : undefined;
     const hammer = draft && first && (archived || first >= 6) ? hammerDrafts[first] : undefined;
-    const prototype = club && sweep ? club.clips[sweep] : hammer;
-    const finish = club?.finish ?? 'hammer';
-    const downward = sweep === 6 && finish === 'drop';
+    const prototype = performance && stroke ? performance.clips[stroke] : hammer;
+    const finish = performance?.finish ?? 'hammer';
+    const thrust = !!stroke && finish === 'thrust';
+    const thirdThrust = performance?.finish === 'thrust' && (version === 6 || version === 10);
+    const spearFinish = thirdThrust ? performance.follow : undefined;
+    const downward = stroke === 6 && finish === 'drop';
     const front = draft && prototype ? draft.front : main;
     const back = draft?.back ?? main;
     const timing = prototype ?? plan;
@@ -141,12 +155,12 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
     const physicalArc = !!prototype && version >= 2;
     const withPad = physicalArc && (sequence ? hits.some(Boolean) : hits.length === 1 && hits[0] === true);
     const strikes = sequence ? sequence.strikes.map(s => ({
-      hit: s.hit, backhand: s.backhand, point: club?.points[s.version] ?? (s.backhand ? back : front),
+      hit: s.hit, backhand: s.backhand, point: performance?.points[s.version] ?? (s.backhand ? back : front),
       start: s.start / rate, at: s.at / rate, hold: s.hold / rate,
     })) : hits.map((hit, i) => ({
       hit,
       backhand: version === 8,
-      point: club && sweep ? club.points[sweep] : version === 8 ? back : front,
+      point: performance && stroke ? performance.points[stroke] : version === 8 ? back : front,
       start: i * interval,
       at: i * interval + contact,
       hold: hit ? (prototype ? prototype.hold / rate : Math.min(motion.hold, (interval - contact) * 0.16)) : 0,
@@ -175,8 +189,8 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
       const step = sequence?.sample(ms * rate);
       const single = step?.version ?? first;
       const clock = step?.elapsed ?? elapsed * rate;
-      if (club && sweep) {
-        club.sample(step?.version ?? sweep, clock, strike.hit, step?.transition);
+      if (performance && stroke) {
+        performance.sample(step?.version ?? stroke, clock, strike.hit, step?.transition);
       } else {
         if (draft && hammer) draft.sample(step ? hammerDrafts[step.version] : hammer, clock, strike.hit,
           !sequence && hits.length === 2, step?.transition);
@@ -187,8 +201,9 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
       if (withPad && pad && prototype) {
         const release = prototype.contact + prototype.hold;
         if (sequence) pad.sequence(ms * rate, sequence.strikes, sequence.duration, loop, finish);
-        else pad.sample(clock - release, !downward && (sweep || version >= 7) ? prototype.interval - release : undefined,
-          strike.backhand, sweep === 6 && !downward);
+        else if (thrust) pad.thrust(clock - prototype.contact, version, prototype.interval - prototype.contact, prototype.hold);
+        else pad.sample(clock - release, !downward && (stroke || version >= 7) ? prototype.interval - release : undefined,
+          strike.backhand, stroke === 6 && !downward);
         dust?.sample((ms - strike.at) * rate, contacts[i]);
       }
       if (usePad !== withPad) {
@@ -213,7 +228,7 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
         const cuts = new Set<number>();
         for (const s of strikes) {
           times.add(s.start / 1000);
-          if (strikes.length > 1) cuts.add(s.start / 1000);
+          if (strikes.length > 1 && !thrust) cuts.add(s.start / 1000);
           if (motion.track === 'chain' && s.hit) cuts.add(s.at / 1000);
         }
         // Draw the in-between motion as well as the dots at 60 Hz.
@@ -247,8 +262,9 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
       for (const { p, t } of trace(time)) {
         const ms = t * 1000;
         if (ms >= contact) {
-          if (!sweep && version < 7) break;
-          const distance = downward ? -p.y : version === 8 ? p.x : -p.x;
+          if (!stroke && version < 7) break;
+          if (thrust && strikes[0]!.hit) break;
+          const distance = thrust ? -p.z : downward ? -p.y : version === 8 ? p.x : -p.x;
           if (distance > farthest) {
             farthest = distance;
             follow = ms;
@@ -256,7 +272,7 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
           continue;
         }
         const screen = a.copy(p).project(hands.eye);
-        const y = physicalArc ? p.y * (lowEntry ? -1 : 1) : screen.y;
+        const y = thrust ? p.z : physicalArc ? p.y * (lowEntry ? -1 : 1) : screen.y;
         if (y > highest) {
           highest = y;
           peak = ms;
@@ -264,10 +280,10 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
         // A forehand can re-enter through the right edge as well as the top.
         const visible = Math.abs(screen.y) <= 1 && Math.abs(screen.x) <= 1 && screen.z < 1;
         if (physicalArc && outside && visible) reentry = ms;
-        outside = sweep || version >= 7 ? !visible : screen.y > 1 && screen.z < 1;
+        outside = stroke || version >= 7 ? !visible : screen.y > 1 && screen.z < 1;
       }
-      const label = sweep || lowEntry || (!physicalArc && !archived) ? strikes[0]!.point.label : '锤头';
-      return { peak, reentry, crests, follow, label: label + (lowEntry ? '最低约' : '最高约') };
+      const label = stroke || lowEntry || (!physicalArc && !archived) ? strikes[0]!.point.label : '锤头';
+      return { peak, reentry, crests, follow, label: label + (thrust ? '收至最近约' : lowEntry ? '最低约' : '最高约') };
     }
     // Only two samples per strike are needed for the event list. Use the
     // same incoming branch as the plot, and restore the selected frame.
@@ -319,15 +335,15 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
       }
     }
     return { slot, name, seconds, rate, sample, approachAt, strikes, trace, landmarks, velocity, anglesAt, version,
-      withPad, downward, preview: !!prototype };
+      physicalArc, withPad, downward, thrust, thirdThrust, spearFinish, preview: !!prototype };
   }
-  function set(prototype: SingleHammer, club = original) {
+  function set(prototype: SingleHammer, performance = original) {
     // Slot numbers are public frame-link IDs. The first strike alone
     // has no paired take. Its accelerated take still uses clip=3.
-    const hit = take(0, '命中', [true], 1, prototype, false, club);
-    const miss = take(1, '挥空', [false], 1, prototype, false, club);
-    const fast = take(3, '攻速 ×1.25', [true], 1.25, prototype, false, club);
-    if (prototype >= 7 || (club && prototype === 6)) return [hit, miss, fast] as const;
+    const hit = take(0, '命中', [true], 1, prototype, false, performance);
+    const miss = take(1, '挥空', [false], 1, prototype, false, performance);
+    const fast = take(3, '攻速 ×1.25', [true], 1.25, prototype, false, performance);
+    if (prototype >= 7 || (performance && prototype === 6)) return [hit, miss, fast] as const;
     return [hit, miss, take(2, '连击 · 空 → 中', [false, true], 1, prototype), fast] as const;
   }
   const game = set(0);
@@ -336,11 +352,12 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
     ...(archived && { 1: set(1), 2: set(2), 3: set(3), 4: set(4) }),
     ...(hasEarlyDrafts && { 6: set(6), 7: set(7), 8: set(8) }),
     ...(retake && { 11: set(7, retake), 12: set(8, retake), 13: set(6, retake) }),
-    ...(windup && { 16: set(7, windup), 17: set(8, windup), 18: set(6, windup) }),
+    ...(thirdEdition && { 16: set(7, thirdEdition), 17: set(8, thirdEdition), 18: set(6, thirdEdition) }),
     ...(impact && { 21: set(7, impact), 22: set(8, impact), 23: set(6, impact) }),
   };
   if (hasDraft) hands.scene.add(guide);
   let takes: readonly [typeof game[0], ...(typeof game[0])[]] = game;
+  let floorY = -padHeight;
   const entry: Exhibit = {
     id: 'outfit/' + id, name: base.name, group: '装备', source: 'public/outfit/' + id + '.glb', context: base.type,
     roots: hands.scene.children.filter((o) => !(o instanceof T.Light)),
@@ -350,24 +367,31 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
     takes: game.slice(1),
   };
   function selectDraft(request: MotionDraft, settings?: { hits: boolean[]; rate: number; loop: boolean }) {
-    const club = request >= 21 ? impact : request >= 16 ? windup : request >= 11 ? retake : original;
-    const available = request >= 11 ? !!club : request < 6 || hasEarlyDrafts;
+    const performance = request >= 21 ? impact : request >= 16 ? thirdEdition : request >= 11 ? retake : original;
+    const available = request >= 11 ? !!performance : request < 6 || hasEarlyDrafts;
     const selected = available ? request : 0;
     const pair = selected === 9 || selected === 14 || selected === 19 || selected === 24;
     if (pair || selected === 10 || selected === 15 || selected === 20 || selected === 25) {
       const hits = Array.from({ length: pair ? 2 : 3 }, (_, i) => settings?.hits[i] ?? true);
       const loop = !pair && settings?.loop === true;
-      takes = [take(0, pair ? '前两击' : '三连击', hits, settings?.rate ?? 1, pair ? 9 : 10, loop, club)];
+      takes = [take(0, pair ? '前两击' : '三连击', hits, settings?.rate ?? 1, pair ? 9 : 10, loop, performance)];
     } else takes = versions[selected] ?? game;
     entry.previewSeconds = takes[0].seconds;
     entry.tick = takes[0].sample;
     entry.takes = takes.slice(1);
     contacts = [];
     dust?.root.removeFromParent();
-    if (takes[0].withPad && club) {
+    // Empty takes use the same ground as hits, even when opened directly.
+    // For poses without a stand, use the height of an eye-level target.
+    floorY = -padHeight;
+    if (takes[0].physicalArc && performance) {
+      floorY = performance.target.y - padHeight;
+    }
+    if (takes[0].withPad && performance) {
       pad ??= strikePad();
-      pad.alignSweeps(club.target, club.edition === 'impact');
-      if (club.edition === 'impact') {
+      if (performance.edition === 'thrust') pad.alignThrusts(performance.target, performance.contact);
+      else pad.alignSweeps(performance.target, performance.edition === 'impact');
+      if (performance.edition === 'impact' || performance.edition === 'thrust') {
         // Anchor each burst at its own contact vertex. The pad recoils,
         // but the airborne flecks remain in the original space.
         const take = takes[0];
@@ -380,13 +404,14 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
         });
         take.sample(0);
       }
-    } else if (takes[0].withPad) {
+    } else if (takes[0].physicalArc && !performance) {
       pad ??= strikePad();
       // Both side strokes address the same, stationary leather head.
       const { version } = takes[0];
       const reference = version >= 8 ? versions[7]![0] : takes[0];
       reference.sample(reference.strikes[0]!.at / 1000);
       pad.align(position(), bar.quaternion, version >= 8);
+      floorY = pad.root.position.y + padFloor;
       if (version === 10) {
         const overhead = versions[6]![0];
         overhead.sample(overhead.strikes[0]!.at / 1000);
@@ -397,7 +422,8 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
     if (!takes[0].preview) draft?.restore();
   }
   return {
-    entry, dispose, shoulders, elbowPose, position, isolate, closeUp, selectDraft, togglePad, grip,
+    entry, dispose, shoulders, elbowPose, position, isolate, closeUp, selectDraft, togglePad, grip, sleeve,
+    get floorY() { return floorY; },
     get preview() { return takes[0].preview; },
     hasDraft, get takes() { return takes; },
     get traceName() { return archived ? '锤头轨迹' : takes[0].strikes[0]!.point.label + '轨迹'; },

@@ -13,6 +13,8 @@ import { hammerCombo } from '../../src/dev/showroom/hammer-combo.ts';
 import { hasMotionStudy } from '../../src/arsenal/motion-workshop.ts';
 import { clubHeads } from '../../src/dev/showroom/club-heads.ts';
 import { clubTake, crowbarTake } from '../../src/dev/showroom/crowbar-take.ts';
+import { shortSpearTake } from '../../src/dev/showroom/short-spear.ts';
+import { applySpearRush } from '../../src/dev/weapon-motion/impact-view.ts';
 import { demonstratedStrokes } from '../../src/dev/showroom/crowbar-demonstration.ts';
 import { strikePad } from '../../src/dev/showroom/strike-pad.ts';
 import { measureSpeeds } from '../../src/dev/showroom/speed-series.ts';
@@ -78,19 +80,23 @@ function sleeveRise(hand) {
   return (top - y) / 2;
 }
 
-async function checkVersion(id, motion, version, edition = 'windup') {
+async function checkVersion(id, motion, version, edition = id === 'short_spear' ? 'impact' : 'windup') {
   const articulate = weaponJoints(await mount(id, version >= 6 && !!hammerHeads[id]));
   const { hammer } = models;
   const grip = gripController(hands, id, shoulders, bar, lantern);
   const club = version >= 6 && clubs.includes(id)
     ? id === 'crowbar' ? crowbarTake(grip, bar, lantern, edition) : clubTake(grip, bar, lantern, id, edition)
     : undefined;
-  const preview = !!(hammer || club);
+  const spear = version >= 6 && id === 'short_spear'
+    ? shortSpearTake(grip, bar, lantern, edition) : undefined;
+  if (spear) assert.equal(!!spear.contact?.drive, edition === 'impact', '短矛版本错位');
+  const rig = club ?? spear;
+  const preview = !!(hammer || rig);
   const plan = describe(trial(catalog[id], 0)).a;
   const claw = id === 'claw_hammer';
   const variant = hammer && !claw;
   const stroke = version === 7 || version === 8;
-  const timing = club ? club.clips[version] : hammer ? hammerDrafts[version] : plan;
+  const timing = rig ? rig.clips[version] : hammer ? hammerDrafts[version] : plan;
   const name = preview ? catalog[id].name + ' V' + version : id;
   const { interval, contact } = timing;
   const { R, L } = grip;
@@ -111,8 +117,8 @@ async function checkVersion(id, motion, version, edition = 'windup') {
     const attack = frame.player.attack = poseAt(plan, preview ? 0 : t, hit, second ? 2 : 1);
     hands.sample(frame, 0, 0);
     articulate?.(attack);
-    if (club) {
-      club.sample(draft, t, hit, transition);
+    if (rig) {
+      rig.sample(draft, t, hit, transition);
     } else if (hammer) {
       hammer.sample(hammerDrafts[dynamic ? draft : 4], t, hit, pair, transition);
       grip.sample(dynamic, t, hit, 0, 0, second, draft, transition);
@@ -174,18 +180,19 @@ async function checkVersion(id, motion, version, edition = 'windup') {
         assert.ok(R.e.y <= old.y + tolerance, name + ' 肘部回顶 @ ' + t);
       }
       old = R.e.clone();
-      if (variant || club) {
+      if (variant || rig) {
         if (t % 12 === 0 || t === contact || t === contact + timing.hold) checkContact(t, hit ? '命中' : '挥空');
       } else if (stroke || (version === 6 && t >= 350 && t <= 490)) checkContact(t, hit ? '命中' : '挥空');
       else if (!hit && t % (claw ? 6 : 32) === 0) checkContact(t, '挥空');
       visit?.(t);
     }
   }
-  if (stroke || variant || club) {
-    if (club) checkSweep({ id, club, sample, walk, R, signature, same, timing, version });
+  if (stroke || variant || rig) {
+    if (spear) checkThrust({ spear, sample, walk, R, signature, same, timing, version });
+    else if (club) checkSweep({ id, club, sample, walk, R, signature, same, timing, version });
     else if (claw) checkStroke({ hammer, sample, walk, R, signature, same, timing, backhand: version === 8 });
     else for (const hit of [true, false]) walk(hit);
-    if (version === 8) checkCombos({ id, hammer, club, sample, R, L, signature, same, checkPose, checkContact });
+    if (version === 8) checkCombos({ id, hammer, rig, sample, R, L, signature, same, checkPose, checkContact });
     grip.restore();
     return;
   }
@@ -701,12 +708,204 @@ function checkSweep({ id, club, sample, walk, R, signature, same, timing, versio
     series.peaks.map((p, i) => p.ms + ' ms · ' + p.values[i].toFixed(2) + ' m/s'));
 }
 
-function checkCombos({ id, hammer, club, sample, R, L, signature, same, checkPose, checkContact }) {
+// Match what the player sees in a 900 × 600 viewport. Measure displacement
+// from contact to braking, not total path length (a shake can inflate that).
+function spearView(t, hit, moving) {
+  const eye = hands.eye.clone();
+  eye.aspect = 900 / 600;
+  eye.updateProjectionMatrix();
+  if (moving) applySpearRush(eye, t, hit);
+  eye.updateMatrixWorld();
+  return eye;
+}
+
+function checkSpearRest(t, hit, label) {
+  const eye = spearView(t, hit, true);
+  assert.ok(eye.position.distanceTo(hands.eye.position) < tolerance &&
+    eye.quaternion.angleTo(hands.eye.quaternion) < tolerance, label + ' 收招时镜头未复位');
+}
+
+function checkSpearView(positions, hit, stop, label) {
+  function measure(t, moving) {
+    const camera = spearView(t, hit, moving);
+    const project = (p, part) => {
+      const { x, y, z } = p.project(camera);
+      assert.ok(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < 1, label + ' ' + part + '出画 @ +' + t);
+      return new T.Vector2(450 * (1 + x), 300 * (1 - y));
+    };
+    const [, , fist, tip] = positions(t);
+    project(world(lantern), '提梁');
+    return { eye: camera.position, fist: project(fist, '握点'), tip: project(tip, '矛尖') };
+  }
+  for (const moving of [false, true]) {
+    const start = measure(0, moving), early = measure(34, moving), end = measure(stop, moving);
+    const fist = end.fist.distanceTo(start.fist), tip = end.tip.distanceTo(start.tip);
+    const view = label + (moving ? ' 跟随镜头' : ' 固定镜头');
+    assert.ok(fist > (moving ? 160 : 130) && tip > (moving ? 85 : 60), view + ' 触靶后前送不明显');
+    assert.ok(end.fist.distanceTo(early.fist) > 35 && end.tip.distanceTo(early.tip) > 15,
+      view + ' 触靶后两帧就已收住');
+    if (moving) assert.ok(start.eye.z - end.eye.z > 75 * mm, view + ' 缺少身体前冲');
+    console.log(view + ' 过靶至制动，拳和矛尖位移（px）', fist.toFixed(1), tip.toFixed(1));
+  }
+}
+
+function spearReach(distance, drive) {
+  return drive ? distance > 250 * mm && distance < 300 * mm : distance > 52 * mm && distance < 57 * mm;
+}
+
+function checkThrust({ spear, sample, walk, R, signature, same, timing, version }) {
+  const { contact, hold } = timing;
+  const follow = version === 6 && spear.follow;
+  const point = spear.points[version];
+  const driving = spear.contact?.drive;
+  const label = '短矛 ' + (driving ? '重刺版 ' : spear.follow ? '让位版 ' : '定格版 ') +
+    ({ 7: '中线平刺', 8: '沉身低刺', 6: '提手重刺' })[version];
+  const mesh = bar.getObjectByName('short_spear_4');
+  const clearance = sweepClearance(R, () => bar.localToWorld(new T.Vector3(0, -.4625, 0)));
+  const approach = [];
+  sample(0, false, true, false, 7);
+  const rest = signature();
+  const positions = () => [R.s.clone(), R.e.clone(), world(R.arm.anchor), point.position()];
+  walk(false, ms => {
+    clearance(point, ms);
+    if (ms <= contact) approach.push(signature());
+  });
+  same(rest, label + ' 挥空后没有回到待机');
+  sample(contact, false);
+  const end = positions(), tip = point.position(), axis = R.shaft.clone();
+  assert.ok(mesh.geometry.index.array.includes(10110) &&
+    mesh.localToWorld(mesh.getVertexPosition(10110, new T.Vector3())).distanceTo(tip) < tolerance, label + ' 矛尖顶点');
+  assert.ok(R.angles()[0] < 12 && R.e.y < R.w.y, label + ' 触靶时顶腕或顶肘');
+  // A push must keep the point ahead of the knuckles along the actual
+  // direction of travel. Compare vectors, not the four peak speeds.
+  sample(contact - 34, false);
+  const start = positions(), move = end.map((p, i) => p.clone().sub(start[i]));
+  assert.ok(move.every(d => d.dot(axis) > 0) && move[2].angleTo(axis) < .001 &&
+    move[2].distanceTo(move[3]) < tolerance && tip.clone().sub(end[2]).dot(axis) > 400 * mm, label + ' 临近接触时偏离矛轴');
+  let before = point.position(), last = 0;
+  for (let ms = contact - 33; ms <= contact; ms++) {
+    sample(ms, false);
+    const p = point.position(), speed = p.distanceTo(before) / mm;
+    assert.ok(speed > last && R.shaft.angleTo(axis) < tolerance, label + ' 矛尖提前减速或转向 @ ' + ms);
+    last = speed;
+    before = p;
+  }
+  const dt = .001;
+  sample(contact - dt, false);
+  const incoming = tip.clone().sub(point.position());
+  sample(contact + dt, false);
+  assert.ok(point.position().sub(tip).distanceTo(incoming) / (dt * mm) < .001, label + ' 挥空在落点跳速');
+  if (follow) {
+    sample(contact - 100, false);
+    const drive = tip.clone().sub(point.position()).dot(axis);
+    assert.ok(move[3].dot(axis) < .7 * drive && last > 9.4, label + ' 发力再次挤到最后两帧或丢失末速');
+    let previous = tip.clone(), speed = last + .2;
+    for (let t = 1; t <= follow.missStop; t++) {
+      sample(contact + t, false);
+      const p = point.position(), delta = p.clone().sub(previous);
+      assert.ok(delta.dot(axis) > 0 && delta.length() / mm < speed && R.shaft.angleTo(axis) < tolerance,
+        label + ' 挥空没有沿轴连续减速 @ +' + t);
+      if (driving) assert.ok(R.w.distanceTo(R.s) < 550 * mm, label + ' 挥空时肘已绷直 @ +' + t);
+      speed = delta.length() / mm;
+      previous = p;
+    }
+    const past = previous.distanceTo(tip) / mm;
+    assert.ok((driving ? past > 310 && past < 355 : past > 155 && past < 175) &&
+      R.w.distanceTo(R.s) < 550 * mm, label + ' 挥空缺少余势或肘已绷直');
+    const shoulder = R.s.clone();
+    sample(contact + follow.missStop + 8, false);
+    assert.ok(R.s.clone().sub(shoulder).dot(axis) > mm, label + ' 挥空时肩与矛尖同时停住');
+    sample(contact + follow.missStop + 18, false);
+    assert.ok(point.position().distanceTo(tip) < previous.distanceTo(tip) - 5 * mm, label + ' 挥空后没有收回');
+  }
+  // A planted hand must not slip on the shaft. A moving target can
+  // carry both the hand and the weapon while the shoulder keeps going.
+  const hand = () => [R.arm.anchor, ...fingers.slice(15)].map(b => bar.worldToLocal(world(b)));
+  sample(contact, true);
+  const planted = hand();
+  let release = tip, previous = tip, stopped, pressed, braking = last;
+  const pad = strikePad();
+  pad.alignThrusts(spear.target, spear.contact);
+  const head = pad.marks[0].parent;
+  const mark = head.worldToLocal(tip.clone());
+  walk(true, ms => {
+    if (ms <= contact) same(approach[ms], label + ' 命中提前变轨 @ ' + ms);
+    const t = ms - contact;
+    if (t < 0 || t > hold) return;
+    assert.ok(hand().every((p, j) => p.distanceTo(planted[j]) < tolerance), label + ' 承力时手在柄上滑动 @ ' + ms);
+    if (!follow) {
+      assert.ok(positions().every((p, j) => p.distanceTo(end[j]) < tolerance), label + ' 定格偏移 @ ' + ms);
+      return;
+    }
+    pad.thrust(t, version, timing.interval - contact, hold);
+    const p = point.position(), leather = head.localToWorld(mark.clone());
+    const d = p.clone().sub(tip);
+    assert.ok(d.clone().projectOnPlane(axis).length() < tolerance && R.shaft.angleTo(axis) < tolerance,
+      label + ' 触靶后横拨 @ +' + t);
+    if (t <= follow.separate) {
+      assert.ok(p.distanceTo(leather) < tolerance, label + ' 贴靶时滑动 @ +' + t);
+      if (t === follow.separate) {
+        const travel = d.dot(axis) / mm;
+        assert.ok(driving ? travel > 175 && travel < 210 : travel > 40 && travel < 45, label + ' 靶面让位距离');
+      }
+    } else assert.ok(leather.clone().sub(p).dot(axis) > 0, label + ' 假人没有先退开 @ +' + t);
+    if (t > 0 && t <= follow.pointStop) {
+      const speed = p.clone().sub(previous).dot(axis) / mm;
+      assert.ok(speed > 0, label + ' 矛尖提前停住');
+      if (driving) {
+        if (t === 1) assert.ok(speed > 4 && speed < 5, label + ' 命中制动缺少冲击');
+        assert.ok(speed < braking, label + ' 命中后重新加速 @ +' + t);
+        braking = speed;
+      }
+    }
+    if (t === follow.pointStop) {
+      assert.ok(spearReach(d.dot(axis), driving), label + ' 矛尖前送距离');
+      stopped = R.w.distanceTo(R.s);
+      release = p;
+    }
+    if (t > follow.pointStop) assert.ok(p.distanceTo(release) < tolerance, label + ' 矛尖没有收住');
+    if (t === follow.shoulderStop) {
+      pressed = R.s.clone();
+      assert.ok(pressed.clone().sub(end[0]).dot(axis) > (driving ? 250 : 60) * mm &&
+        stopped - R.w.distanceTo(R.s) > (driving ? 6 : 9) * mm,
+        label + ' 矛尖停下后肩肘未继续承力');
+    }
+    if (t > follow.shoulderStop) assert.ok(pressed.distanceTo(R.s) < tolerance, label + ' 肩部未收住');
+    previous = p;
+  });
+  pad.dispose();
+  same(rest, label + ' 命中后没有回到待机');
+  if (driving && follow) {
+    assert.equal(hold, follow.draw, label + ' 回抽时刻错位');
+    for (const t of [-100, 0, 17]) {
+      const a = spearView(t, true, true), b = spearView(t, false, true);
+      const angle = a.quaternion.angleTo(b.quaternion);
+      assert.ok(t > 0 ? angle > .02 : angle < tolerance && a.position.distanceTo(b.position) < tolerance,
+        label + ' 命中与挥空的镜头分岔时刻不对 @ ' + t);
+    }
+    for (const hit of [true, false]) {
+      checkSpearRest(timing.interval - contact, hit, label);
+      checkSpearView(t => {
+        sample(contact + t, hit);
+        return positions();
+      }, hit, hit ? follow.pointStop : follow.missStop, label + (hit ? '命中' : '挥空'));
+    }
+  }
+  sample(contact + hold + 24, true);
+  const draw = release.clone().sub(point.position());
+  assert.ok(draw.dot(axis) > 20 * mm && draw.angleTo(axis) < .12, label + ' 离靶时横拨矛尖');
+  console.log(label, '接触前 34 ms 肩、肘、拳、尖沿矛轴前进（mm）', move.map(d => (d.dot(axis) / mm).toFixed(1)),
+    '矛尖末速', last.toFixed(2), 'm/s');
+}
+
+function checkCombos({ id, hammer, rig, sample, R, L, signature, same, checkPose, checkContact }) {
   const name = catalog[id].name;
-  const comboFor = club?.combo ?? hammerCombo;
-  const drafts = club?.clips ?? hammerDrafts;
-  const front = club ? club.points[7].position : hammer.front.position;
-  const back = club ? checkClubGeometry(id, 7, front) : hammer.back.position;
+  const thrust = rig?.finish === 'thrust';
+  const comboFor = rig?.combo ?? hammerCombo;
+  const drafts = rig?.clips ?? hammerDrafts;
+  const front = rig ? rig.points[7].position : hammer.front.position;
+  const back = thrust ? () => bar.localToWorld(new T.Vector3(0, -.4625, 0)) :
+    rig ? checkClubGeometry(id, 7, front) : hammer.back.position;
   const glass = lantern.getObjectByName('Glass');
   const positions = () => [R.s.clone(), R.e.clone(), R.w.clone(), world(R.arm.anchor),
     L.s.clone(), L.e.clone(), L.w.clone(), world(L.arm.anchor),
@@ -715,7 +914,8 @@ function checkCombos({ id, hammer, club, sample, R, L, signature, same, checkPos
   sample(0, false, true, false, 7);
   const guard = signature(), rest = front();
   const pad = strikePad();
-  if (club) pad.alignSweeps(club.target, club.edition === 'impact');
+  if (thrust) pad.alignThrusts(rig.target, rig.contact);
+  else if (rig) pad.alignSweeps(rig.target, rig.edition === 'impact');
   else {
     sample(hammerDrafts[7].contact, true, true, false, 7);
     checkHead(id, hammer);
@@ -726,7 +926,7 @@ function checkCombos({ id, hammer, club, sample, R, L, signature, same, checkPos
     assert.ok(Math.abs(settle.x) < 10 * mm && settle.length() < 55 * mm, name + ' 重砸时假人头部偏移过大');
   }
   const inspected = new Set();
-  const clearance = club && sweepClearance(R, back);
+  const clearance = rig && sweepClearance(R, back);
   const offsets = [0, 0, 0];
 
   function check(hits, loop = false) {
@@ -754,10 +954,15 @@ function checkCombos({ id, hammer, club, sample, R, L, signature, same, checkPos
       assert.equal(hold, hit ? clip.hold : 0);
       // Compare the moving take, including its last millisecond and
       // the result of hitting or missing, to the reviewed solo strike.
-      const drive = clip.contact - (club ? { 6: 126, 7: 95, 8: 112 } : { 6: 156, 7: 230, 8: 140 })[version];
-      const point = club ? club.points[version].position : backhand ? back : front;
-      const heavy = club?.edition === 'impact';
-      if (club?.edition === 'windup' || heavy) {
+      const drive = clip.contact - (thrust ? [96, 65, 100][i] :
+        (rig ? { 6: 126, 7: 95, 8: 112 } : { 6: 156, 7: 230, 8: 140 })[version]);
+      const point = rig ? rig.points[version].position : backhand ? back : front;
+      const heavy = rig?.edition === 'impact';
+      if (thrust) {
+        const load = read(strike.start + [150, 94, 224][i])[3].project(hands.eye);
+        assert.ok(load.x > .73 && load.x < .9 && Math.abs(load.y) < .9, label + ' 蓄势时右拳出画');
+        assert.ok([load.y > -.58 && load.y < -.32, load.y < -.78, load.y > .72][i], label + ' 蓄势层次不足');
+      } else if (rig?.edition === 'windup' || heavy) {
         // Include the hand-off from the previous swing. On the backhand
         // this still falls inside the hit/miss transition, not the solo.
         const load = read(at - (heavy ? [88, 117, 109] : [124, 147, 157])[i])[3].project(hands.eye);
@@ -766,14 +971,17 @@ function checkCombos({ id, hammer, club, sample, R, L, signature, same, checkPos
           label + ' 第' + (i + 1) + '击蓄势幅度不足');
       }
       // A free swing starts its handoff sooner than the longer impact lock.
-      const through = heavy && !hit ? demonstratedStrokes[version].hold : clip.hold;
+      const through = thrust && !hit ? clip.brake : heavy && !hit ? demonstratedStrokes[version].hold : clip.hold;
       for (let dt = -drive; dt <= through; dt++) {
         const step = combo.sample(at + dt);
         assert.ok(step.version === version && step.elapsed === clip.contact + dt && step.hit === hit && !step.transition,
           label + ' 发力段被接续覆盖 @ ' + (at + dt));
       }
       let approach, loaded;
-      for (const dt of [-drive, -1, 0, through]) {
+      const pushing = version === 6 && thrust && rig.contact?.drive;
+      const followFrames = !pushing ? [] : hit
+        ? [34, rig.follow.separate, rig.follow.pointStop, rig.follow.shoulderStop] : [34, 70];
+      for (const dt of [-drive, -1, 0, ...followFrames, through]) {
         sample(clip.contact + dt, hit, true, false, version);
         const solo = signature();
         read(at + dt);
@@ -785,16 +993,45 @@ function checkCombos({ id, hammer, club, sample, R, L, signature, same, checkPos
       read(at);
       assert.ok(loaded.some((q, j) => q.angleTo(fingers[j + 15].quaternion) > .01), label + ' 出手时握姿未变 @ ' + at);
       const screen = point().project(hands.eye);
-      assert.ok(Math.abs(screen.x) < .25 && Math.abs(screen.y) < .25, label + ' 落点偏离正前方 @ ' + at);
-      pad.sequence(at, strikes, duration, loop, club?.finish ?? 'hammer');
+      if (thrust) assert.ok(Math.abs(screen.x) < .05 && Math.abs(screen.y - [-.31, -.50, .083][i]) < .015,
+        label + ' 矛尖偏离预定高度 @ ' + at);
+      else assert.ok(Math.abs(screen.x) < .25 && Math.abs(screen.y) < .25, label + ' 落点偏离正前方 @ ' + at);
+      pad.sequence(at, strikes, duration, loop, rig?.finish ?? 'hammer');
       const surface = padContact(pad, approach, point());
-      assert.ok(hit ? surface && surface.point.distanceTo(point()) < (club ? .25 : 1) * mm :
+      assert.ok(hit ? surface && surface.point.distanceTo(point()) < (rig ? .25 : 1) * mm :
         !surface || surface.distance > approach.distanceTo(point()) + 50 * mm, label + ' 靶面错位 @ ' + at);
       if (hit) offsets[i] = Math.max(offsets[i], surface.point.distanceTo(point()) / mm);
       const travel = after.distanceTo(point());
-      assert.ok(hit ? travel < tolerance : travel > 200 * mm, label + ' 命中停顿或挥空轨迹');
+      if (hit && version === 6 && rig?.follow) {
+        assert.ok(spearReach(travel, rig.contact.drive), label + ' 未随靶前送');
+        const head = pad.marks[0].parent;
+        const mark = head.worldToLocal(point());
+        for (const dt of [rig.follow.separate, rig.follow.pointStop, hold]) {
+          read(at + dt);
+          pad.sequence(at + dt, strikes, duration, loop, rig.finish);
+          const gap = point().distanceTo(head.localToWorld(mark.clone()));
+          assert.ok(dt === rig.follow.separate ? gap < tolerance : gap > 8 * mm, label + ' 让位错帧 @ +' + dt);
+        }
+        read(at);
+      } else {
+        assert.ok(hit ? travel < tolerance : travel > (thrust ? 78 : 200) * mm, label + ' 命中停顿或挥空轨迹');
+        if (!hit && version === 6 && rig?.follow && hits.some(Boolean)) {
+          // A true miss can still look like contact in a foreshortened view.
+          for (let dt = 0; dt <= through + 100; dt += 4) {
+            read(at + dt);
+            pad.sequence(at + dt, strikes, duration, loop, rig.finish);
+            assert.ok(!padContact(pad, hands.eye.position, point()), label + ' 第一人称下矛尖与靶面重叠 @ +' + dt);
+            if (rig.contact.drive) {
+              const camera = spearView(dt, false, true);
+              assert.ok(!padContact(pad, camera.position, point()), label + ' 跟随镜头下矛尖与靶面重叠 @ +' + dt);
+            }
+          }
+          read(at);
+        }
+      }
       assert.ok(bail.distanceTo(world(lantern)) > 15 * mm && light.distanceTo(world(glass)) > 15 * mm,
         label + ' 提灯随命中冻结');
+      if (pushing && loop) checkSpearRest(duration - at, hit, label);
 
       const next = strikes[i + 1];
       if (!next && !loop) break;
@@ -823,7 +1060,7 @@ function checkCombos({ id, hammer, club, sample, R, L, signature, same, checkPos
       for (let t = from + 1; t <= to; t++) {
         const current = read(t);
         checkPose(t);
-        if (club) clearance(club.points[combo.sample(t % duration).version], t);
+        if (rig) clearance(rig.points[combo.sample(t % duration).version], t);
         fingers.forEach((b, j) => {
           assert.ok(glove[j].angleTo(b.quaternion) < .01, label + ' ' + b.name + ' 握姿跳动 @ ' + t);
           glove[j].copy(b.quaternion);
@@ -853,13 +1090,18 @@ for (const id of ids) {
   const motion = motions[id];
   assert.ok(motion, '未知武器 ' + id);
   await checkVersion(id, motion, 5);
-  if (hammerHeads[id] || clubs.includes(id)) {
+  if (hammerHeads[id] || clubs.includes(id) || id === 'short_spear') {
     await checkVersion(id, motion, 6);
     await checkVersion(id, motion, 7);
     await checkVersion(id, motion, 8);
   }
   if (clubs.includes(id)) {
     for (const version of [6, 7, 8]) await checkVersion(id, motion, version, 'impact');
+  }
+  if (id === 'short_spear') {
+    for (const edition of ['yield', 'planted']) {
+      for (const version of [6, 8]) await checkVersion(id, motion, version, edition);
+    }
   }
   if (id === 'crowbar') {
     for (const edition of ['demonstration', 'original']) {

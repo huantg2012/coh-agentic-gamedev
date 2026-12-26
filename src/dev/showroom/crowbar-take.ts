@@ -116,7 +116,7 @@ function sweepTake(grip: Grip, bar: T.Object3D, lamp: T.Object3D, edition: Editi
     // Let the elbow follow the retreating bail so the left wrist can
     // stay in line as the fist pulls the lamp behind the returning bar.
     L.e.set(-1.8 + x!, -1.11 + y!, -.85 + z! * .7);
-    grip.sweep(wrist, tilt!, roll!, transition?.pressure ?? load);
+    grip.grasp(tilt!, roll!, transition?.pressure ?? load, wrist);
   }
   return { points, sample, target, clips, combo, finish, edition };
 }

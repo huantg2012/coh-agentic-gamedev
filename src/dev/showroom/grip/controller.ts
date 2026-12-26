@@ -158,11 +158,11 @@ export function gripController(hands: Hands, id: string, shoulders: T.Object3D[]
     tangent.quaternion.copy(lantern.quaternion);
     tangent.rotateZ(bailAngle);
   }
-  // The sweep supplies the two shoulders, right elbow and left elbow
-  // guide directly. The same hand solver still owns all thirty phalanges.
-  function sweep(wrist: T.Vector3, tilt: number, roll: number, pressure: Float64Array) {
+  // Both strokes supply shoulder and elbow guides. A swing places the
+  // wrist, a thrust places the shaft and lets the fitted grip locate it.
+  function grasp(tilt: number, roll: number, pressure: Float64Array, wrist?: T.Vector3) {
     alignBail();
-    phrase.sweep(tilt, roll, pressure);
+    phrase.grasp(tilt, roll, pressure);
     R.solve(phrase.right, false, wrist);
     L.solve(phrase.left);
   }
@@ -181,5 +181,5 @@ export function gripController(hands: Hands, id: string, shoulders: T.Object3D[]
     }
     L.solve(phrase.left);
   }
-  return { R, L, restore, sample, sweep };
+  return { R, L, restore, sample, grasp };
 }

@@ -1,4 +1,4 @@
-// node --import tsx tools/arsenal/club-contact.mjs [baseball_bat cane telescopic_baton crowbar]
+// node --import tsx tools/arsenal/club-contact.mjs [baseball_bat cane telescopic_baton crowbar short_spear]
 // Test the whole moving model, including the butt, lamp bail,
 // torso and raised trim. check-grips separately measures the small gap
 // between each intended strike vertex and the leather.
@@ -9,6 +9,7 @@ import { gripController } from '../../src/dev/showroom/grip/controller.ts';
 import { mm } from '../../src/dev/showroom/grip/contact.ts';
 import { hasMotionStudy } from '../../src/arsenal/motion-workshop.ts';
 import { clubTake } from '../../src/dev/showroom/crowbar-take.ts';
+import { shortSpearTake } from '../../src/dev/showroom/short-spear.ts';
 import { strikePad } from '../../src/dev/showroom/strike-pad.ts';
 import { poseAt } from '../../src/systems/arsenal/choreography.ts';
 import { catalog } from '../../src/systems/arsenal/catalog.ts';
@@ -113,15 +114,17 @@ async function check(id, edition) {
     return s;
   });
   const grip = gripController(hands, id, shoulders, bar, lantern);
-  const take = clubTake(grip, bar, lantern, id, edition);
+  const thrust = id === 'short_spear';
+  const take = thrust ? shortSpearTake(grip, bar, lantern) : clubTake(grip, bar, lantern, id, edition);
   const pad = strikePad();
-  pad.alignSweeps(take.target, take.edition === 'impact');
+  if (thrust) pad.alignThrusts(take.target, take.contact);
+  else pad.alignSweeps(take.target, take.edition === 'impact');
   const plan = describe(trial(catalog[id], 0)).a;
   const cage = lantern.getObjectByName('Cage');
   const head = pad.marks[0].parent, torso = head.parent;
   const lampOnly = Object.entries({ 提梁: build(lantern, cage), 灯身: build(cage) });
-  const crown = build(head);
-  const dummy = Object.entries({ 靶头: crown, 躯干: build(torso, head), 底座: build(pad.root, torso) });
+  const crown = build(head), chest = build(torso, head);
+  const dummy = Object.entries({ 靶头: crown, 躯干: chest, 底座: build(pad.root, torso) });
   const withPad = [...lampOnly, ...dummy];
   let test, frames = 0;
   function inspect(label, ms, step, showPad) {
@@ -139,11 +142,15 @@ async function check(id, edition) {
       assert.ok(!overlap, catalog[id].name + ' ' + label + ' @ ' + ms + ' ms 穿入' + name + ' ' + overlap);
     }
     // A negative intersection result alone could mean the club missed.
-    // At each strike a half-millimetre advance must cross the leather.
-    if (step.hit && step.elapsed === take.clips[step.version].contact) {
+    // The third thrust stays against the same patch of moving leather.
+    // Test the whole contact window, including the last attached frame.
+    const dt = step.elapsed - take.clips[step.version].contact;
+    const follow = step.version === 6 && take.follow;
+    if (step.hit && dt >= 0 && dt <= (follow ? follow.separate : 0)) {
       const point = take.points[step.version].position();
-      const advance = take.target.clone().sub(point).setLength(.5 * mm);
-      assert.ok(test(crown, advance), catalog[id].name + ' ' + label + ' @ ' + ms + ' ms 未触靶');
+      const direction = thrust ? point.sub(bar.position) : take.target.clone().sub(point);
+      const surface = thrust && step.version !== 6 ? chest : crown;
+      assert.ok(test(surface, direction.setLength(.5 * mm)), catalog[id].name + ' ' + label + ' @ ' + ms + ' ms 未触靶');
     }
     frames++;
   }
@@ -152,12 +159,14 @@ async function check(id, edition) {
     const clip = take.clips[version], release = clip.contact + clip.hold;
     for (const hit of [false, true]) {
       for (let ms = 0; ms <= clip.interval; ms++) {
-        if (hit) pad.sample(ms - release, version === 6 ? undefined : clip.interval - release, version === 8);
+        if (thrust && hit) pad.thrust(ms - clip.contact, version, clip.interval - clip.contact, clip.hold);
+        else if (hit) pad.sample(ms - release, version === 6 ? undefined : clip.interval - release, version === 8);
         const label = '第' + (i + 1) + '击' + (hit ? '命中' : '挥空');
         inspect(label, ms, { hit, version, elapsed: ms }, hit);
         // Check that the grip clears the dummy as the shaft hits the
         // head. Rebuild the deformed leather at approach, plant and exit.
-        if (hit && (ms === clip.contact - 12 || ms === clip.contact || ms === release + 12)) {
+        const follow = take.follow && version === 6 && ms >= clip.contact && ms <= release;
+        if (hit && (ms === clip.contact - 12 || ms === clip.contact || ms === release + 12 || follow)) {
           hands.rightArm.anchor.updateMatrixWorld(true);
           const gloveTest = contactTest(hands.rightArm.glove);
           for (const [name, part] of dummy) {
@@ -185,12 +194,16 @@ async function check(id, edition) {
   }
   grip.restore();
   pad.dispose();
-  console.log(catalog[id].name + (edition === 'impact' ? '重击版' : '蓄势版') + ' · 单击、前两击、三连击和循环逐毫秒采样 ' + frames +
+  console.log(catalog[id].name + (thrust ? '直刺' : edition === 'impact' ? '重击版' : '蓄势版') + ' · 单击、前两击、三连击和循环逐毫秒采样 ' + frames +
     ' 次，武器与提灯、假人的相交检查及命中前后手套检查通过。');
 }
 
 const ids = process.argv.slice(2);
 for (const id of ids.length ? ids : Object.keys(catalog).filter(id => catalog[id].type === '棍' && hasMotionStudy(id))) {
+  if (id === 'short_spear') {
+    await check(id, 'thrust');
+    continue;
+  }
   assert.equal(catalog[id]?.type, '棍', id);
   for (const edition of ['impact', 'windup']) await check(id, edition);
 }

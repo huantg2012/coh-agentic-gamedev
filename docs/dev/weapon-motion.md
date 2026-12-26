@@ -5,8 +5,10 @@
 ## 选择武器和版本
 
 - 按 `/` 搜索名称、武器编号或动作。还可以按武器类别、三连击编排进度筛选。左侧每行的三格对应三击，进度只统计已经编排的连击。评审结论和是否接入游戏分开显示。
-- 工坊里的 29 把基础武器都能选择「游戏原版」和动态握持试作。工坊默认打开羊角锤已验收的三连击。四把锤和四件棍类武器都有三连击。其余 21 把武器（含链锤）默认展示各自的动态握持，可以切换命中、挥空、先空后中的连续出手和加速片段。
+- 工坊里的 29 把基础武器都能选择「游戏原版」和动态握持试作。工坊默认打开羊角锤已验收的三连击。四把锤、四件棍类武器和短矛都有三连击。其余 20 把武器（含链锤）默认展示各自的动态握持，可以切换命中、挥空、先空后中的连续出手和加速片段。
 - 先按原速观察，再拖动时间轴或曲线暂停。按左右方向键逐帧，按空格播放或暂停，按 F 回到第一人称。点「放大视图」隐藏两侧面板，按 Esc 恢复。切换版本时会尽量对齐接触和回收阶段。
+- 点击底部「转台」旁的「地面网格」可显示固定在场景中的地面参照。每小格 25 厘米，每大格 1 米。网格默认关闭，切换武器、版本或隐藏训练假人时保留开关状态，评审链接也会记录这个设置。
+- [用地面网格观察短矛重刺](../../weapon-motion.html?weapon=short_spear&draft=20&hits=111&grid=1&focus=1&bones=0&kick=1)。播放时看靶座两侧的格线，切换「镜头跟进」对照前冲和回震。暂停后镜头恢复固定，仍可用网格观察武器和假人的相对位置。
 - 在「攻击时序」中点击某一击，直接查看接触帧。末速按接触前最后 1 毫秒原片的位移与实际播放该段动作所需的攻击时间计算。观看倍速不改变末速。挥空取本应接触的时刻。
 - 「复制评审链接」保留武器、版本、片段、攻速、播放速度和已选的检查项。暂停时还会保留时间。旧建模工坊的 `view=attack` 链接会转到独立页面，缺少版本号时沿用旧入口的游戏原版。
 - 页首可返回当前武器的建模归档或装备详情。建模工坊继续负责持握绑定和全身动作检查。工坊试作通过视觉验收后，仍需单独决定是否接入正式游戏。
@@ -17,7 +19,8 @@
 
 | 类型 | 取点和读数范围 |
 | --- | --- |
-| [短矛](../../weapon-motion.html?weapon=short_spear&velocity=1&trace=1&at=0.2)等刚性武器 | 按动作表的标定坐标在已装配的武器表面找最近点。记录该点在模型中的位置，随后跟随模型运动。 |
+| [短矛原版](../../weapon-motion.html?weapon=short_spear&draft=0&velocity=1&trace=1&at=0.2)等刚性武器 | 按动作表的标定坐标在已装配的武器表面找最近点。记录该点在模型中的位置，随后跟随模型运动。 |
+| [短矛三连击](../../weapon-motion.html?weapon=short_spear&draft=20&velocity=1&trace=1&at=1.0425&side=1) | 三刺都跟踪装配后燧石尖端的同一处实体顶点。右侧视角能看清矛尖和握点沿矛轴一同前进。 |
 | [链锤](../../weapon-motion.html?weapon=flail&velocity=1&trace=1)和链镰 | 在链条伸展时选定链头表面的一点，随关节运动。原动作在命中切换时存在跳位，轨迹在此断开，速度分两边计算。 |
 | [鱼枪](../../weapon-motion.html?weapon=speargun&velocity=1&trace=1)等投射武器 | 跟踪近景模型发射部件的最前端。曲线无法推算实战弹道或射程。 |
 | [羊角锤](../../weapon-motion.html?weapon=claw_hammer&draft=10&velocity=1&at=0.6015) | 正手和过顶重砸跟踪平锤面中心，反手跟踪先接触的叉尖。换端时分开计算，避免跨越锤头产生虚假的速度峰值。 |
@@ -31,6 +34,41 @@
 铁锤、木槌和尖锤与羊角锤共用[三段单击和六段衔接](../../src/dev/showroom/hammer-combo.ts)。打开三连击后，可以逐击切换命中和挥空，或开启「连打 3→1」。全中时，三击依次在 290、602、1165 毫秒触靶。单看第一击、第二击和第三击的链接编号依次为 `draft=7`、`8`、`6`，前两击为 `9`，三连击为 `10`。三把新锤各自保留之前的动态握持（`draft=5`）和游戏原版（`draft=0`）。
 
 [锤头与握点配置](../../src/dev/showroom/hammer-heads.ts)记录每把锤的握柄位置和两端接触点。工坊按实际柄形拟合手指，反手按锤头宽度调整横向行程。尖锤的弯柄沿掌心方向装配，过顶时右肩内收，让较长的凿头仍能击中同一个假人。三把新锤都只供工坊评审。链锤继续按链节和链球的动作播放。
+
+## 矛类动作学习与设计
+
+[矛类武器的实拍分析与三连击分镜](first-person-spear-motion.html)可以直接用浏览器打开。切换短矛、长矛、三叉戟、猎矛或钩矛，对照玩家视角和右侧视图，查看中线平刺、沉身低刺和提手重刺。数字键 1 至 3 选击，左右方向键看前后姿势。每一击都可以单独切换命中和挥空。
+
+分镜使用现有模型和握持骨架摆姿。页面里的平靶用于检查尖端接触，图中的线段连接离散姿势。单击基础时间沿用武器表，定线与接续时间是试作建议。选短矛后可把三击的命中选择带入工坊。其余四件仍在设计阶段。
+
+<a id="spear-follow"></a>
+
+### 短矛三连击 · 重刺版
+
+先看[原速全中](../../weapon-motion.html?weapon=short_spear&draft=20&hits=111&focus=1&bones=0&kick=1)和[第三击挥空](../../weapon-motion.html?weapon=short_spear&draft=20&hits=110&focus=1&bones=0&kick=1)。右拳从肋边刺向上胸，随肩下沉追刺胸前圆扣，再从低位提到肩侧，向前下方重刺头靶内圈。前两击保持一致，第三击都在 1043 毫秒经过同一位置。重刺版保留了让位版触靶前的手臂轨迹。
+
+下表记录工坊攻速 ×1 时的动作。单击时间从各自起点算。全中和全空的时间都从第一击起手算，挥空取本应触靶的时刻。最后一列是挥空后矛尖沿原方向多走的距离。
+
+| 单击 | 单击接触（毫秒） | 全中 / [全空](../../weapon-motion.html?weapon=short_spear&draft=20&hits=000&focus=1)（毫秒） | 命中至回抽（毫秒） | 矛尖末速（米/秒） | 挥空前探（厘米） |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [中线平刺](../../weapon-motion.html?weapon=short_spear&draft=16&focus=1) | 238 | 238 / 238 | 48 | 7.34 | 8.2 |
+| [沉身低刺](../../weapon-motion.html?weapon=short_spear&draft=17&focus=1) | 176 | 550 / 535 | 40 | 6.96 | 8.1 |
+| [提手重刺](../../weapon-motion.html?weapon=short_spear&draft=18&focus=1&repeat=1) | 354 | 1043 / 1015 | 146 | 9.44 | 33.2 |
+
+#### 对照第三刺
+
+关闭「镜头跟进」，先看手臂自身的随动。[定格版](../../weapon-motion.html?weapon=short_spear&draft=10&hits=111&focus=1&kick=0)触靶即停。[让位版](../../weapon-motion.html?weapon=short_spear&draft=15&hits=111&focus=1&kick=0)的矛尖在触靶后 28 毫秒就停住，前送 5.45 厘米，30 帧播放时这段动作不足一帧。[重刺版](../../weapon-motion.html?weapon=short_spear&draft=20&hits=111&focus=1&kick=0)把前送延长到 102 毫秒。在 900 × 600 的固定玩家视角里，从触靶到矛尖停住，握点的屏幕净位移从约 36 像素增至 146 像素，矛尖从约 16 像素增至 69 像素。
+
+1. [重刺命中](../../weapon-motion.html?weapon=short_spear&draft=18&clip=0&repeat=1&focus=1&kick=1)时，矛尖和握点推着头靶上同一点走了 19.4 厘米。触靶后第 50 毫秒[靶面退开](../../weapon-motion.html?weapon=short_spear&draft=20&hits=111&side=1&at=1.093&kick=0)，第 102 毫秒[矛尖停住](../../weapon-motion.html?weapon=short_spear&draft=20&hits=111&side=1&at=1.145&kick=0)，共前送约 27.6 厘米。肩继续向前下方压，肘部回弯，第 129 毫秒[右肩收住](../../weapon-motion.html?weapon=short_spear&draft=20&hits=111&side=1&bones=1&at=1.172&kick=0)，第 146 毫秒[开始回抽](../../weapon-motion.html?weapon=short_spear&draft=20&hits=111&at=1.189&kick=0)。
+2. [重刺挥空](../../weapon-motion.html?weapon=short_spear&draft=18&clip=1&repeat=1&focus=1&kick=1)时，拳和矛尖穿过预定接触点，第 112 毫秒[前探到最远处](../../weapon-motion.html?weapon=short_spear&draft=20&hits=110&at=1.155&side=1&kick=0)。此时肘仍有余量。暂停后切换第三击的命中与挥空，工坊保留相对接触时刻的时间。
+
+打开「镜头跟进」后，[第一人称镜头](../../src/dev/weapon-motion/impact-view.ts)在提拳时略向后撤，出手时随身体前冲，晚于右肩刹住，再随抽矛回正。只有命中时，视线才会被短促地顶起。暂停、侧视或显示骨架和轨迹时恢复固定机位，方便量动作。
+
+[手臂](../../src/dev/showroom/short-spear-strokes.ts)和[假人](../../src/dev/showroom/strike-pad.ts)使用[同一套时刻与位移](../../src/dev/showroom/short-spear-follow.ts)。假人绕腰后仰并下沉，脱离后继续退开。混合连击中，第三击挥空时假人提前向左后方避开。以上幅度为第一人称动画的设计值。硬靶的处理见[动作参考与判断依据](first-person-weapon-motion.md#follow-through)。
+
+- [前两击先空后中](../../weapon-motion.html?weapon=short_spear&draft=19&hits=01&focus=1)在第二刺后收回待机。[中、空、中连打](../../weapon-motion.html?weapon=short_spear&draft=20&hits=101&loop=1&focus=1)中，第二刺继续前探，第三刺提前到 1030 毫秒。[六段过渡](../../src/dev/showroom/short-spear.ts)分别继承命中和挥空的手臂、握力与提灯速度。开启连打后，第三刺从回抽直接接入第一刺的蓄势。
+- [动态握持](../../weapon-motion.html?weapon=short_spear&draft=5&at=.2)和[游戏原版](../../weapon-motion.html?weapon=short_spear&draft=0&at=.2)保留。工坊使用单独的试作节奏，假人按时间轴受击。正式战斗的时序、判定和全身动作没有改动。
+- 运行 `npm run check:arsenal:grips -- short_spear` 检查指节、入射方向和连击衔接。`node --import tsx tools/arsenal/club-contact.mjs short_spear` 按毫秒检查整件武器与假人、提灯的三角面。`npm run check:arsenal:browser -- motion` 复查工坊入口、倍速、混合连打和逐帧链接。
 
 ## 棍类动作学习与设计
 
