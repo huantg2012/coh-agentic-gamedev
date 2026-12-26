@@ -123,7 +123,9 @@ export function strikePad() {
   for (const angle of [-.32, Math.PI / 2 - .32]) add(head, seam, binding, neck).rotation.y = angle;
   const marks = [.106, .155].map(r => add(head, new T.TorusGeometry(r, .005, 6, 48), thread, neck));
   const rest = head.position.clone(), settle = new T.Vector3();
+  let heavy = false;
   function align(point: T.Vector3, orientation: T.Quaternion, rising = false) {
+    heavy = false;
     root.position.set(0, 0, -radius).applyQuaternion(orientation).add(point);
     root.position.y -= pivot;
     // A rising strike passes in front of the chest. Give the glove
@@ -140,11 +142,19 @@ export function strikePad() {
     }
   }
 
-  // The two accepted swings are tangent to slightly different centres.
+  // The club takes address a single stationary target. Keep the
+  // stitched rings facing the viewer across all three blows.
+  function alignSweeps(center: T.Vector3, impact = false) {
+    align(center.clone().add(new T.Vector3(0, 0, radius)), new T.Quaternion(), true);
+    heavy = impact;
+  }
+
+  // The side and overhead swings are tangent to slightly different centres.
   // Let the neck settle into the lower stance as the second strike clears.
   function overhead(point: T.Vector3, orientation: T.Quaternion) {
     settle.set(0, 0, -radius).applyQuaternion(orientation).add(point).sub(root.position).sub(rest);
     settle.y -= neck;
+    return settle;
   }
 
   // The head gives way first. The heavier chest follows around the waist,
@@ -166,7 +176,7 @@ export function strikePad() {
     [.897, .005, .008, .001, -.011], [1, 0, 0, 0, 0],
   ];
   const channel = new Float64Array(5);
-  // The claw catches the lower left of the head. The neck lifts as the
+  // The backhand catches the left of the head. The neck lifts as the
   // point disengages, before the mass of the chest follows to the right.
   const rising = [
     [0, 0, 0, 0, 0], [.034, .03, -.035, -.021, .118],
@@ -175,20 +185,30 @@ export function strikePad() {
     [.652, -.024, .029, .012, .024], [.773, -.011, .022, -.006, .028],
     [.9, .006, -.006, 0, -.012], [1, 0, 0, 0, 0],
   ];
-  function sample(ms: number, diagonalRecovery?: number, claw = false) {
+  function sample(ms: number, diagonalRecovery?: number, backhand = false, wide = false) {
     head.position.copy(rest);
-    const [, bend, tilt, compression, recoil] = diagonalRecovery
-      ? curve(claw ? rising : diagonal, ms / diagonalRecovery, channel) : curve(response, ms, channel);
-    torso.rotation.set(-bend!, -tilt! * .68, tilt!, 'ZXY');
-    torso.position.y = -compression!;
-    const side = claw ? -1 : 1;
-    head.rotation.set(-recoil!, -side * recoil! * .46, side * recoil! * .39);
+    // Snap the neck back at release, then give the torso time to settle.
+    // The target stays still while the hand is planted against the leather.
+    const span = diagonalRecovery ?? (heavy ? 560 : 574);
+    const u = T.MathUtils.clamp(ms / span, 0, 1);
+    const phase = heavy ? u * (1 + .78 * (1 - u) ** 2) : u;
+    if (diagonalRecovery) curve(backhand ? rising : diagonal, phase, channel);
+    else curve(response, heavy ? phase * 574 : ms, channel);
+    const bend = channel[1]! * (heavy ? 1.2 : 1);
+    const tilt = channel[2]! * (heavy ? 1.28 : 1);
+    const compression = channel[3]! * (heavy ? 1.22 : 1);
+    const recoil = channel[4]! * (heavy ? 1.42 : 1);
+    // A low, wide sweep twists the chest more and compresses it less.
+    torso.rotation.set(-bend * (wide ? .69 : 1), -tilt * (wide ? 1 : .68), tilt * (wide ? 1.16 : 1), 'ZXY');
+    torso.position.y = -compression * (wide ? .4 : 1);
+    const side = backhand ? -1 : 1;
+    head.rotation.set(-recoil, -side * recoil * .46, side * recoil * .39);
   }
   // Do not blink the pad out of a mixed take. Pull it out of range for a
   // miss, then let it settle before the next point of contact.
   function sequence(
-    ms: number, strikes: readonly { at: number; hold: number; hit: boolean; claw: boolean; version: number }[],
-    duration: number, loop = false,
+    ms: number, strikes: readonly { at: number; hold: number; hit: boolean; backhand: boolean; version: number }[],
+    duration: number, loop = false, style: 'hammer' | 'sweep' | 'drop' = 'hammer',
   ) {
     let active = 0, retreat = 0;
     for (const [i, strike] of strikes.entries()) {
@@ -208,10 +228,12 @@ export function strikePad() {
     const release = strike.at + strike.hold;
     const finish = loop ? duration + strikes[0]!.at - 54 : duration;
     const recovery = (next ? next.at - 54 : finish) - release;
-    const speed = loop && strike.version === 6 ? response[response.length - 1]![0]! / recovery : 1;
-    sample(strike.hit ? (ms - release) * speed : 0, strike.version === 6 ? undefined : recovery, strike.claw);
+    const overhead = style !== 'sweep' && strike.version === 6;
+    const speed = loop && overhead ? (heavy ? 560 : 574) / recovery : 1;
+    sample(strike.hit ? (ms - release) * speed : 0, overhead ? undefined : recovery, strike.backhand,
+      style === 'sweep' && strike.version === 6);
     torso.rotation.x -= retreat * .58;
-    if (strikes[2]) {
+    if (style === 'hammer' && strikes[2]) {
       const third = strikes[2];
       const stance = T.MathUtils.smootherstep(ms, strikes[1]!.at + 80, third.at - 85)
         - T.MathUtils.smootherstep(ms, third.at + third.hold + 85, finish);
@@ -224,5 +246,5 @@ export function strikePad() {
     for (const geometry of shapes) geometry.dispose();
     for (const material of [hide, coat, binding, thread, brass, iron]) material.dispose();
   }
-  return { root, align, overhead, sample, sequence, dispose };
+  return { root, marks, align, alignSweeps, overhead, sample, sequence, dispose };
 }

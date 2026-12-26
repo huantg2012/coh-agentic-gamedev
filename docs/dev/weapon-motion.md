@@ -5,7 +5,7 @@
 ## 选择武器和版本
 
 - 按 `/` 搜索名称、武器编号或动作。还可以按武器类别、三连击编排进度筛选。左侧每行的三格对应三击，进度只统计已经编排的连击。评审结论和是否接入游戏分开显示。
-- 30 把基础武器都能选择「游戏原版」和动态握持试作。默认打开羊角锤已验收的三连击。其余 29 把默认展示各自的动态握持，可以切换命中、挥空、先空后中的连续出手和加速片段。连续出手沿用各自的现有动作，未编排三连击的武器不会显示羊角锤的动作。
+- 工坊里的 29 把基础武器都能选择「游戏原版」和动态握持试作。工坊默认打开羊角锤已验收的三连击。四把锤和四件棍类武器都有三连击。其余 21 把武器（含链锤）默认展示各自的动态握持，可以切换命中、挥空、先空后中的连续出手和加速片段。
 - 先按原速观察，再拖动时间轴或曲线暂停。按左右方向键逐帧，按空格播放或暂停，按 F 回到第一人称。点「放大视图」隐藏两侧面板，按 Esc 恢复。切换版本时会尽量对齐接触和回收阶段。
 - 在「攻击时序」中点击某一击，直接查看接触帧。末速按接触前最后 1 毫秒原片的位移与实际播放该段动作所需的攻击时间计算。观看倍速不改变末速。挥空取本应接触的时刻。
 - 「复制评审链接」保留武器、版本、片段、攻速、播放速度和已选的检查项。暂停时还会保留时间。旧建模工坊的 `view=attack` 链接会转到独立页面，缺少版本号时沿用旧入口的游戏原版。
@@ -21,6 +21,79 @@
 | [链锤](../../weapon-motion.html?weapon=flail&velocity=1&trace=1)和链镰 | 在链条伸展时选定链头表面的一点，随关节运动。原动作在命中切换时存在跳位，轨迹在此断开，速度分两边计算。 |
 | [鱼枪](../../weapon-motion.html?weapon=speargun&velocity=1&trace=1)等投射武器 | 跟踪近景模型发射部件的最前端。曲线无法推算实战弹道或射程。 |
 | [羊角锤](../../weapon-motion.html?weapon=claw_hammer&draft=10&velocity=1&at=0.6015) | 正手和过顶重砸跟踪平锤面中心，反手跟踪先接触的叉尖。换端时分开计算，避免跨越锤头产生虚假的速度峰值。 |
+| [铁锤](../../weapon-motion.html?weapon=iron_hammer&draft=10&hits=111&focus=1) | 正手和过顶重砸跟踪方锤面中心，反手跟踪背面先触靶的下角。 |
+| [木槌](../../weapon-motion.html?weapon=mallet&draft=10&hits=111&focus=1) | 正手和过顶重砸跟踪圆槌面中心，反手跟踪背面的下缘。 |
+| [尖锤](../../weapon-motion.html?weapon=pick_hammer&draft=10&hits=111&focus=1) | 正手和过顶重砸跟踪凿头尖端，反手跟踪另一端的平锤面下缘。 |
+| [撬棍](../../weapon-motion.html?weapon=crowbar&draft=25&hits=111&velocity=1&at=0.6255&focus=1) | 重击版、蓄势版和示范版都依次跟踪弯头外侧、弯钩的一根叉尖和弯头背棱。每次换面都断开轨迹，保留固定的模型顶点来测速度。 |
+
+## 锤类三连击试作
+
+铁锤、木槌和尖锤与羊角锤共用[三段单击和六段衔接](../../src/dev/showroom/hammer-combo.ts)。打开三连击后，可以逐击切换命中和挥空，或开启「连打 3→1」。全中时，三击依次在 290、602、1165 毫秒触靶。单看第一击、第二击和第三击的链接编号依次为 `draft=7`、`8`、`6`，前两击为 `9`，三连击为 `10`。三把新锤各自保留之前的动态握持（`draft=5`）和游戏原版（`draft=0`）。
+
+[锤头与握点配置](../../src/dev/showroom/hammer-heads.ts)记录每把锤的握柄位置和两端接触点。工坊按实际柄形拟合手指，反手按锤头宽度调整横向行程。尖锤的弯柄沿掌心方向装配，过顶时右肩内收，让较长的凿头仍能击中同一个假人。三把新锤都只供工坊评审。链锤继续按链节和链球的动作播放。
+
+## 棍类动作学习与设计
+
+[棍类武器的动作参考与三连击设计稿](first-person-club-motion.html)可以直接用浏览器打开。图解保留了学习阶段为每件武器单独设计的方案。在页内逐击切换命中和挥空后，可以带着所选组合打开工坊的重击版。
+
+### 四件棍类武器共用的重击版
+
+在工坊筛选「棍」或搜索「重击版」，先看正手斜扫、反手回扫、向下挥落。暂停后直接点左侧另一件棍类武器，工坊会保留重击版或蓄势版的片段、当前时间、命中选择、攻速、播放速度和连打设置。可以停在同一帧，比较不同握柄和触面的朝向。
+
+| 武器 | 全命中 | 全挥空 | 空 → 中 → 空 | 握持和触面 |
+| --- | --- | --- | --- | --- |
+| 撬棍 | [播放](../../weapon-motion.html?weapon=crowbar&draft=25&hits=111) | [播放](../../weapon-motion.html?weapon=crowbar&draft=25&hits=000) | [连打](../../weapon-motion.html?weapon=crowbar&draft=25&hits=010&loop=1) | 依次用弯头外侧、叉尖和背棱触靶。 |
+| 棒球棍 | [播放](../../weapon-motion.html?weapon=baseball_bat&draft=25&hits=111) | [播放](../../weapon-motion.html?weapon=baseball_bat&draft=25&hits=000) | [连打](../../weapon-motion.html?weapon=baseball_bat&draft=25&hits=010&loop=1) | 右手握细柄，反手调整横向行程，让粗端的另一侧先触靶。 |
+| 拐杖 | [播放](../../weapon-motion.html?weapon=cane&draft=25&hits=111) | [播放](../../weapon-motion.html?weapon=cane&draft=25&hits=000) | [连打](../../weapon-motion.html?weapon=cane&draft=25&hits=010&loop=1) | 反手时小指内收，给弯柄让位。三击都用杖身远端。 |
+| 伸缩棍 | [播放](../../weapon-motion.html?weapon=telescopic_baton&draft=25&hits=111) | [播放](../../weapon-motion.html?weapon=telescopic_baton&draft=25&hits=000) | [连打](../../weapon-motion.html?weapon=telescopic_baton&draft=25&hits=010&loop=1) | 棍身保持展开，逐击跟踪末节实际接触的表面。 |
+
+重击版在[蓄势曲线和六段衔接](../../src/dev/showroom/crowbar-windup.ts)上调整[出手、急停和回弹的时序](../../src/dev/showroom/club-impact.ts)。肩肘先动，前臂在蓄势阶段提前翻转，手握住柄带着远端加速。命中时右拳停住，提灯继续摆动。光照视图里，皮屑从实际触点散开。右手离靶时，假人的头部先弹开，胸口跟着偏转。挥空时，棍身按原方向继续甩过，手臂顺势带入下一击。
+
+第一人称播放时，正手和反手会让镜头向相反方向短暂震动，第三击的震动以竖向为主。可用「命中震动」关闭。系统设置了减弱动态效果时，工坊默认关闭震动。暂停、侧视、手部特写或检查骨架和轨迹时，镜头保持稳定。
+
+| 重击版，攻速 ×1 | 全中触靶时间 | 全空经过时间 | 命中停顿 | 撬棍触点末速，蓄势版 → 重击版 |
+| --- | --- | --- | --- | --- |
+| [正手斜扫](../../weapon-motion.html?weapon=crowbar&draft=21&at=0.272) | 272 ms | 272 ms | 56 ms | 10.20 → 16.83 米/秒 |
+| [反手回扫](../../weapon-motion.html?weapon=crowbar&draft=22&at=0.206) | 626 ms | 584 ms | 48 ms | 10.41 → 17.48 米/秒 |
+| [向下挥落](../../weapon-motion.html?weapon=crowbar&draft=23&at=0.294) | 1065 ms | 986 ms | 84 ms | 11.31 → 19.71 米/秒 |
+
+单看三击分别用 `draft=21`、`22`、`23`，[前两击](../../weapon-motion.html?weapon=crowbar&draft=24&hits=11)用 `24`，完整三连击用 `25`。攻速 ×1 时，全中用时 1721 毫秒，全空用时 1642 毫秒。若第一击挥空，第二击提前 42 毫秒。若第二击挥空，第三击再提前 37 毫秒。每击都可单独切换结果，第三击可以接回第一击。
+
+[触点配置](../../src/dev/showroom/club-heads.ts)记录了棒球棍、拐杖和伸缩棍各自的模型顶点、靶位与肩肘调整量。警棍已从动作工坊移除，旧的警棍评审链接会打开撬棍。工坊试作不改变正式游戏的武器、掉落或存档。
+
+### 撬棍的历次试作
+
+工坊默认播放[重击版](../../weapon-motion.html?weapon=crowbar&draft=25&hits=111&focus=1)。暂停后可以切换到[蓄势版](../../weapon-motion.html?weapon=crowbar&draft=20&hits=111&focus=1)（16 至 20）、「示范版」（11 至 15）或「初稿」（6 至 10）。工坊保留当前击次与命中选择，分别按出手、停顿和回收的进度对齐。动态握持（`draft=5`）和游戏原版（`draft=0`）仍可查看。
+
+蓄势版沿用示范版的接触姿势、弯头朝向、触靶时间和命中停顿。[蓄势曲线](../../src/dev/showroom/crowbar-windup.ts)只调整躯干、上臂、前臂和挥动节奏。第一击后收右肩、抬高拳头，第二击向左多带一段再翻手，第三击在上举时就翻掌，让肘先下沉。挥空时弯头按入射速度继续前进，再逐渐回到原有的随挥节奏。三击之间按上一击有无受阻分别编排衔接。
+
+在下表的时间点暂停，切到「示范版」看蓄势幅度，再点命中帧看两版重合。表中行程按全命中、攻速 ×1 的三维握点每毫秒累加，从待机或前一击停顿结束算到拳头达到最高处（反手取最左处）。末速取触靶前最后 1 毫秒的实体触点位移。两个数值都按示范版、蓄势版的次序列出。
+
+| 全命中蓄势帧 | 握点行程（厘米） | 弯头末速（米/秒） |
+| --- | --- | --- |
+| [抬拳 184 ms](../../weapon-motion.html?weapon=crowbar&draft=20&hits=111&focus=1&at=0.184) | 28.9 → 34.9 | 7.41 → 10.20 |
+| [左侧翻手 553 ms](../../weapon-motion.html?weapon=crowbar&draft=20&hits=111&focus=1&at=0.553) | 24.5 → 31.9 | 7.73 → 10.41 |
+| [上举 1038 ms](../../weapon-motion.html?weapon=crowbar&draft=20&hits=111&focus=1&at=1.038) | 42.3 → 49.2 | 7.78 → 11.31 |
+
+#### 示范版和初稿
+
+示范版按制作人手持条状物击打玩偶熊的实拍重排三击。约 2.50 秒，掌心和拇指一侧可见，握点在远端左下。约 4.63 秒，手背朝向镜头，拳头向右上越过目标，远端仍在左边。约 6.57 秒，拳头先降到目标下方，器物近乎竖直。实拍只提供画面中的方向和先后，工坊保留钢制撬棍的形状、左手提灯、硬靶停顿和原片节奏。示范视频未纳入仓库。
+
+[初稿](../../weapon-motion.html?weapon=crowbar&draft=10&hits=111&at=1.195&focus=1)参考了法国萨瓦特联合会的[单手棍对练](https://www.dailymotion.com/video/x6fixw4)和[交叉横击教学](https://www.batoncanne.com/canne-de-combat/lateral-croise/)，第二击先向胸前提手，第三击横扫。[示范版](../../weapon-motion.html?weapon=crowbar&draft=15&hits=111&at=1.195&focus=1)保留原有的单击计时，第二击从低处翻手，第三击向下挥落。
+
+| 单击预览 | 单击通过 / 停顿结束 | 全命中时触靶 | 全挥空时通过 | 挥空后的去向 |
+| --- | --- | --- | --- | --- |
+| [正手斜扫](../../weapon-motion.html?weapon=crowbar&draft=11&focus=1) | 308 / 344 ms | 308 ms | 308 ms | 拳带弯头走向左下，左手把灯让到胯外。 |
+| [反手回扫](../../weapon-motion.html?weapon=crowbar&draft=12&focus=1) | 236 / 267 ms | 700 ms | 658 ms | 从左下向右上回扫，右拳继续抬起。 |
+| [向下挥落](../../weapon-motion.html?weapon=crowbar&draft=13&focus=1) | 342 / 391 ms | 1195 ms | 1116 ms | 拳在下、弯头在上，沿接近竖直的路线下行，从低处提回。 |
+
+单击时间从各段起手算起。比较[全命中](../../weapon-motion.html?weapon=crowbar&draft=15&hits=111&focus=1)与[全挥空](../../weapon-motion.html?weapon=crowbar&draft=15&hits=000&focus=1)时，先看右手在接触帧停住或继续随挥。命中停顿分别为 36、31、49 毫秒，左手和灯身仍在动。再比较[前两击](../../weapon-motion.html?weapon=crowbar&draft=14&hits=01&focus=1)和[空、中、空连打](../../weapon-motion.html?weapon=crowbar&draft=15&hits=010&loop=1&focus=1)。前两击挥空可分别提前 42、37 毫秒接出下一击，第三击挥空后走得更远，接回首击要多用 56 毫秒。
+
+[示范版原片](../../src/dev/showroom/crowbar-demonstration.ts)先给出三段挥空，命中从各自的接触姿势分出。两版共用[握力、灯和转段时间](../../src/dev/showroom/crowbar-combo.ts)，各自编排六条手臂接续路线。[三个触点](../../src/dev/showroom/crowbar-take.ts)分别落在模型顶点 12896、13382、11022 上。按假人靶面网格复测，三个点到表面的距离都小于 0.2 毫米。这里的接触和假人反应都由工坊预演，正式战斗仍用原动作和原判定。
+
+沿触靶前 34 毫秒的握点位移方向量取握点相对触点的领先量，三击约为 13.9、21.2、11.3 厘米。用前臂的朝向变化校正食指与小指根部的连线后，触靶前 60 毫秒绕前臂的累计转角从旧版约 55°、52°、75° 降至约 21°、23°、21°。这些量描述姿势和运动先后，不能直接换算成腕部受力。
+
+为让角色保留屈肘的余地，示范版把同一个靶心移近 7.3 厘米、抬高 1.1 厘米，三击共用这个位置。若假设反作用力沿圆靶表面的法线，腕关节到这条线的垂距就是估算的力臂。三击的力臂从旧版约 33、33、24 厘米增至约 34、38、37 厘米。两版的触点和靶位都不同，工坊也没有测量接触力。评审时应把翻手幅度和实际承力分开看。
 
 ## 扩展动作库
 
@@ -56,7 +129,9 @@
 
 评审时先看[第一人称原速播放](../../weapon-motion.html?weapon=claw_hammer&draft=6&bones=0&angles=0&velocity=0&focus=1)中玩家能看到的 3∶2 画面。允许掌心和握柄在遮挡处穿插。若发现握柄穿出手背、手指悬空、握点滑动或手腕突折，再用特写和接触读数定位。负值本身不作为验收失败的依据。
 
-所有武器都可以在工坊切换「游戏原版」和「动态握持」。羊角锤有专门编排的双手动作，其他武器按各自握柄形状和动作类型调整握姿。更换手套、握柄或提梁模型后，运行 `node --import tsx tools/arsenal/fit-grips.mjs` 重新生成握姿表，再运行 `npm run check:arsenal:grips` 检查骨骼、接触间距、攻击点和握姿复现。启动开发服务后可用 `npm run check:arsenal:browser -- motion` 检查工坊交互。
+更换手套、握柄或提梁模型后，运行 `node --import tsx tools/arsenal/fit-grips.mjs` 重新生成握姿表，再运行 `npm run check:arsenal:grips` 检查骨骼、接触间距、攻击点和握姿复现。脚本会逐把检查四把锤和四件棍类武器的两击、三击收招和循环，核对换端或换面、触靶、挥空与接续。可用 `npm run check:arsenal:grips -- baseball_bat` 单查棒球棍。
+
+运行 `node --import tsx tools/arsenal/club-contact.mjs`，逐毫秒检查四件棍类武器与假人、提灯的网格是否相交，并在接触前后检查手套。每件覆盖三段单击的命中与挥空、前两击的 4 种组合、三击收招和循环各 8 种组合。用 `npm run check:arsenal:browser -- motion` 检查工坊交互。
 
 打开[羊角锤 V4 · 连贯挥砸](../../weapon-motion.html?weapon=claw_hammer&draft=4&velocity=1&side=1&rightOnly=1&bones=1&at=0.3765)，可以停在第 376.5 毫秒，切换到「V3 · 转肩挥砸」比较同一时刻的骨架和速度曲线。V4 保留了 V3 的肩、上臂和命中姿势，调整了前臂展开和手腕下转的时机。拖动时间轴观察第 350 到 394 毫秒，绿色的手部握点曲线开始下降，橙色的锤面曲线继续上升。
 

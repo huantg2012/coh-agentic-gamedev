@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { handScale, type ViewArm } from '@/systems/crystal/gear-hand';
+import { hammerHeads } from '../hammer-heads';
 
 // All contact measurements use physical mm in the grip frame. +Y follows
 // the handle towards the head, or the tangent to the lantern's leather wrap.
@@ -14,10 +15,12 @@ const rays = 64, extent = 96;
 const cos = Array.from({ length: rays }, (_, i) => Math.cos(i * 2 * Math.PI / rays));
 const sin = Array.from({ length: rays }, (_, i) => Math.sin(i * 2 * Math.PI / rays));
 
-export function handleSurface(object: T.Object3D, frame: T.Object3D, id: string) {
+export function handleSurface(object: T.Object3D, frame: T.Object3D, id: string, indexed = false) {
   const lamp = id === 'lantern';
   const limit = lamp ? 11 : id === 'baton' ? 13 : id === 'whaling_harpoon' ? 14 : 18;
-  const xAt = (y: number) => lamp ? 4.14 * (y / 52) ** 2 : id === 'pick_hammer' ? .24 * y + .6 : 0;
+  // The combo mount already places the crook's tangent along +Y.
+  const grip = !indexed && hammerHeads[id]?.grip;
+  const xAt = (y: number) => lamp ? 4.14 * (y / 52) ** 2 : grip ? grip.slope * y + grip.offsetMm : 0;
   const rings = new Float32Array((2 * extent + 1) * rays);
   const inv = new T.Matrix4(), toLocal = new T.Matrix4();
   frame.updateWorldMatrix(true, false);

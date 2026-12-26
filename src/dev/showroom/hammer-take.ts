@@ -1,11 +1,12 @@
 import * as T from 'three';
 import { handScale } from '@/systems/crystal/gear-hand';
 import type { Hands } from '@/systems/crystal/equipment';
-import { curve } from '@/systems/motion/phrasing';
+import { arc, curve } from '@/systems/motion/phrasing';
 import { heavyHammer } from './hammer-heavy';
 import { drivenHammer, releasedHammer, rolledHammer } from './hammer-drive';
 import { forehandHammer } from './hammer-forehand';
 import { backhandHammer } from './hammer-backhand';
+import { hammerHeads } from './hammer-heads';
 import { composeStroke, type StrokeTransition } from './hammer-stroke';
 
 // An isolated first-person performance. Times are in ms. The angular channels
@@ -99,7 +100,8 @@ type HammerClip = (typeof hammerDrafts)[keyof typeof hammerDrafts];
 export type SingleHammer = 0 | keyof typeof hammerDrafts;
 export type HammerVersion = SingleHammer | 9 | 10;
 
-export function hammerTake(hands: Hands, bar: T.Object3D, lamp: T.Object3D) {
+export function hammerTake(hands: Hands, bar: T.Object3D, lamp: T.Object3D, id: string) {
+  const head = hammerHeads[id]!;
   const arm = hands.rightArm;
   const handle = bar.children[0]!;
   const original = handle.position.clone();
@@ -115,20 +117,23 @@ export function hammerTake(hands: Hands, bar: T.Object3D, lamp: T.Object3D) {
   const lateral = new T.Vector3(0, 0, 1);
   const rad = Math.PI / 180;
   const shoulderRadius = .823;
-  // The released mesh has its grip at (-.08, 0, 0) and its striking face
-  // toward -X. Index the head forward around the handle instead of bending
-  // the wrist sideways. Move the grip four centimetres toward the pommel.
-  const mount = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -Math.PI / 2);
-  const offset = original.clone().applyQuaternion(mount);
-  offset.y += .15;
-  const faceCenter = new T.Vector3(-.489, .754, 0);
-  const face = faceCenter.clone().multiply(handle.scale).applyQuaternion(mount).add(offset);
-  const facePosition = () => handle.localToWorld(faceCenter.clone());
-  // Leading tine of the released mesh (claw_hammer_7, vertex 10371).
-  // The midpoint between the two prongs would hit empty space.
-  const tip = new T.Vector3(.53294831514, .57707554102, -.07199580222);
-  const claw = tip.clone().multiply(handle.scale).applyQuaternion(mount).add(offset);
-  const clawPosition = () => handle.localToWorld(tip.clone());
+  // Index the striking end (-X in the archive) forward. Centre the curved
+  // pick grip and align its tangent with the same +Y palm axis.
+  const mount = new T.Quaternion().setFromEuler(new T.Euler(-Math.atan(head.grip?.slope ?? 0), -Math.PI / 2, 0));
+  const offset = original.clone();
+  if (head.grip) offset.x -= head.grip.offsetMm * handScale / 1000;
+  offset.applyQuaternion(mount);
+  offset.y += head.lift;
+  function bind({ label, detail, point }: typeof head.front) {
+    const local = new T.Vector3(...point);
+    const mounted = local.clone().multiply(handle.scale).applyQuaternion(mount).add(offset);
+    return { label, detail, mounted, position: () => handle.localToWorld(local.clone()) };
+  }
+  const front = bind(head.front), back = bind(head.back);
+  const stance = head.stance && {
+    guard: new T.Vector3(...head.stance.guard),
+    overhead: new T.Vector3(...head.stance.overhead),
+  };
 
   function restore() {
     handle.position.copy(original);
@@ -181,13 +186,26 @@ export function hammerTake(hands: Hands, bar: T.Object3D, lamp: T.Object3D) {
     arm.flex(left[5]!);
     arm.solve(elbow.x, elbow.y, 0);
     arm.anchor.position.add(axis.set(dx!, dy!, dz!));
+    if (stance) {
+      // The long spike would pass low and left of the short hammer's
+      // target. Open the guard, then draw the shoulder back as the pick
+      // comes over the top. Both stances meet outside the combo splices.
+      const overhead = clip === rolledHammer && !transition ? arc(ms, 160, 285, 455, 560) : 0;
+      arm.anchor.position.addScaledVector(axis.lerpVectors(stance.guard, stance.overhead, overhead), handScale / 1000);
+    }
+    // Carry the whole arm across to meet the same pad with a different
+    // hammer back. Stay inside the common drive, clear of both splices,
+    // with the offset constant throughout impact and its hold.
+    if (clip === backhandHammer && !transition && head.backhandMm) {
+      arm.anchor.position.x += head.backhandMm * handScale / 1000 * arc(ms, 134, 180, 216, 252);
+    }
     bar.position.copy(arm.anchor.position);
     if (faceRoll !== undefined) {
       // Pivot at the striking face, not the grip. The palm and elbow are
       // solved against this new handle transform in the grip controller.
-      axis.copy(face).applyQuaternion(bar.quaternion).add(bar.position);
+      axis.copy(front.mounted).applyQuaternion(bar.quaternion).add(bar.position);
       bar.rotateZ(faceRoll * rad);
-      bar.position.copy(face).applyQuaternion(bar.quaternion).negate().add(axis);
+      bar.position.copy(front.mounted).applyQuaternion(bar.quaternion).negate().add(axis);
     }
 
     axis.set(left[1]!, left[2]!, left[3]!);
@@ -200,5 +218,5 @@ export function hammerTake(hands: Hands, bar: T.Object3D, lamp: T.Object3D) {
     hands.leftArm.solve(-1.8 + left[1]!, -1.11 + left[2]!, 0);
     hands.leftArm.anchor.position.add(leftShoulder);
   }
-  return { face, facePosition, claw, clawPosition, sample, restore };
+  return { front, back, sample, restore };
 }

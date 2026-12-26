@@ -2,10 +2,9 @@ import { MathUtils } from 'three';
 import { handScale } from '@/systems/crystal/gear-hand';
 import { curve } from '@/systems/motion/phrasing';
 import { lateralPressure, overheadGrip } from './grip/pressure';
-import { continuation, type StrokeKey, type StrokeTransition } from './hammer-stroke';
+import type { StrokeKey, StrokeTransition } from './hammer-stroke';
 import { hammerDrafts } from './hammer-take';
-
-type Stroke = 7 | 8 | 6;
+import { strokeSequence, type Stroke } from './stroke-sequence';
 
 // Translate only V6's cut poses to the common stroke channels. The take
 // itself is sampled directly, including its grip, pole and release curves.
@@ -34,28 +33,17 @@ function fingersAt(version: Stroke, ms: number, hit: boolean, out: Float64Array)
   return out;
 }
 
-// A transition replaces only the tail of one swing and the load of the
-// next. Its keys use milliseconds since the cut, while offset locates the
-// new stroke's clock on the preceding stroke's timeline. Sample the same
-// curve in both directions, including when dragging across a boundary.
+const sequence = strokeSequence<StrokeKey>(hammerDrafts, arm, fingersAt, 15);
 function turn(
   from: Stroke, hit: boolean, to: Stroke, start: number, offset: number, enter: number,
   keys: StrokeKey[], light: number[][], fingers: number[][],
 ) {
-  const a = hammerDrafts[from], b = hammerDrafts[to];
-  const end = offset + enter, span = end - start;
-  const pose = continuation(15, span, (dt, out) => arm(from, start + dt, hit, out),
-    (dt, out) => arm(to, enter + dt, false, out), keys);
-  const brace = continuation(8, span, (dt, out) => curve(a.brace, start + dt, out),
-    (dt, out) => curve(b.brace, enter + dt, out), light);
-  const pressure = continuation(6, span, (dt, out) => fingersAt(from, start + dt, hit, out),
-    (dt, out) => fingersAt(to, enter + dt, false, out), fingers);
+  const blend = sequence.turn(from, hit, to, start, offset, enter, keys, light, fingers);
   function sample(ms: number, out: StrokeTransition) {
-    if (ms <= start || ms >= end) return;
-    pose(ms - start, out.pose);
-    brace(ms - start, out.brace);
-    pressure(ms - start, out.pressure);
-    out.lateral = MathUtils.lerp(from === 6 ? 0 : 1, to === 6 ? 0 : 1, MathUtils.smootherstep(ms, start, end));
+    if (!blend.sample(ms, out)) return;
+    // Weight the special finger wrap as the grip enters or leaves V6.
+    const weight = MathUtils.smootherstep(ms, start, offset + enter);
+    out.lateral = MathUtils.lerp(from === 6 ? 0 : 1, to === 6 ? 0 : 1, weight);
     return out;
   }
   return { offset, sample };
@@ -131,23 +119,5 @@ export function hammerCombo(hits: boolean[], loop = false) {
   const turnLeft = hits[0] ? offPad : through;
   const overhead = hits.length === 3 ? (hits[1] ? unhook : lift) : undefined;
   const restart = overhead && loop ? (hits[2] ? gather : swingUp) : undefined;
-  const strokes: Stroke[] = overhead ? [7, 8, 6] : [7, 8];
-  const offsets = [0, turnLeft.offset, turnLeft.offset + (overhead?.offset ?? 0)];
-  const strikes = strokes.map((version, i) => {
-    const start = offsets[i]!, clip = hammerDrafts[version], hit = hits[i]!;
-    return { version, start, hit, claw: version === 8, at: start + clip.contact, hold: hit ? clip.hold : 0 };
-  });
-  const last = strikes[strikes.length - 1]!;
-  const duration = last.start + (restart?.offset ?? hammerDrafts[last.version].interval);
-  const work = { pose: new Float64Array(15), brace: new Float64Array(8), pressure: new Float64Array(6), lateral: 1 };
-  function sample(ms: number) {
-    const i = ms < turnLeft.offset ? 0 : overhead && ms >= offsets[2]! ? 2 : 1;
-    const active = strikes[i]!;
-    // At time zero a looping take is already partway through recovery.
-    // Both sides of the seam evaluate the same curve at the same instant.
-    const transition = turnLeft.sample(ms, work) ?? overhead?.sample(ms - turnLeft.offset, work)
-      ?? restart?.sample(ms - last.start + (i === 0 ? duration : 0), work);
-    return { ...active, elapsed: ms - active.start, transition };
-  }
-  return { duration, strikes, sample };
+  return sequence.join(hits, turnLeft, overhead, restart);
 }

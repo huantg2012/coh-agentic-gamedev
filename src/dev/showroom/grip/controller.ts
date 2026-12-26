@@ -4,6 +4,7 @@ import type { ViewArm } from '@/systems/crystal/gear-hand';
 import { motions } from '@/systems/arsenal/motion';
 import { arc } from '@/systems/motion/phrasing';
 import type { SingleHammer } from '../hammer-take';
+import { hammerHeads } from '../hammer-heads';
 import type { StrokeTransition } from '../hammer-stroke';
 import { gripBones } from './pose';
 import { gripPhrases } from './phrases';
@@ -24,18 +25,28 @@ function gripArm(arm: ViewArm, side: Hand, shoulder: T.Object3D, frame: T.Object
   const axis = new T.Vector3(), pole = new T.Vector3(), align = new T.Quaternion();
   const saved = new T.Vector3(), orientation = new T.Quaternion();
   const fore = new T.Vector3(), palm = new T.Vector3(), shaft = new T.Vector3();
-  const direction = new T.Vector3(id === 'pick_hammer' ? .24 : 0, 1, 0).normalize();
+  const direction = new T.Vector3(hammerHeads[id]?.grip?.slope ?? 0, 1, 0).normalize();
   function readArm() {
     shoulder.getWorldPosition(s);
     elbow.getWorldPosition(e);
     arm.palm.getWorldPosition(w);
     fore.subVectors(w, e).normalize();
     palm.set(0, 1, 0).transformDirection(arm.palm.matrixWorld);
-    shaft.copy(direction).applyQuaternion(frame.quaternion);
+    shaft.copy(direction);
+    if (side === 'R') shaft.applyQuaternion(object.quaternion);
+    shaft.applyQuaternion(frame.quaternion);
   }
-  function solve(values: Float64Array, allowReach = false) {
+  function solve(values: Float64Array, allowReach = false, wrist?: T.Vector3) {
     const anchor = arm.anchor;
     rig.apply(frame, values);
+    if (wrist) {
+      // A forearm-led stroke has already placed the wrist. Carry the
+      // whole fitted grasp to it, including the grip's off-axis offset.
+      axis.copy(arm.rig.position).applyQuaternion(anchor.quaternion).add(anchor.position);
+      axis.subVectors(wrist, axis);
+      frame.position.add(axis);
+      anchor.position.add(axis);
+    }
     saved.copy(anchor.position);
     orientation.copy(anchor.quaternion);
     axis.copy(arm.rig.position).applyQuaternion(orientation).add(saved).sub(s);
@@ -67,8 +78,8 @@ function gripArm(arm: ViewArm, side: Hand, shoulder: T.Object3D, frame: T.Object
   const surfaces = new Map<boolean, ReturnType<typeof handleSurface>>();
   function contacts(preview: boolean) {
     skin ??= handSurface(arm);
-    const key = id === 'claw_hammer' && preview;
-    if (!surfaces.has(key)) surfaces.set(key, handleSurface(object, frame, id));
+    const key = side === 'R' && preview;
+    if (!surfaces.has(key)) surfaces.set(key, handleSurface(object, frame, id, key));
     return skin.read(frame, surfaces.get(key)!, true);
   }
   return {
@@ -142,14 +153,25 @@ export function gripController(hands: Hands, id: string, shoulders: T.Object3D[]
     R.restore();
     L.restore();
   }
-  function sample(dynamic: boolean, ms: number, hit: boolean, phase: number, release: number, reverse: boolean, version: SingleHammer, transition?: StrokeTransition) {
+  function alignBail() {
     tangent.position.copy(lantern.position);
     tangent.quaternion.copy(lantern.quaternion);
     tangent.rotateZ(bailAngle);
+  }
+  // The sweep supplies the two shoulders, right elbow and left elbow
+  // guide directly. The same hand solver still owns all thirty phalanges.
+  function sweep(wrist: T.Vector3, tilt: number, roll: number, pressure: Float64Array) {
+    alignBail();
+    phrase.sweep(tilt, roll, pressure);
+    R.solve(phrase.right, false, wrist);
+    L.solve(phrase.left);
+  }
+  function sample(dynamic: boolean, ms: number, hit: boolean, phase: number, release: number, reverse: boolean, version: SingleHammer, transition?: StrokeTransition) {
+    alignBail();
     if (!dynamic) return;
     R.readArm();
     L.readArm();
-    if (id === 'claw_hammer') {
+    if (version >= 6 || id === 'claw_hammer') {
       const poleDrop = phrase.hammer(ms, hit, version, transition);
       R.e.y -= poleDrop * mm;
       R.solve(phrase.right);
@@ -159,5 +181,5 @@ export function gripController(hands: Hands, id: string, shoulders: T.Object3D[]
     }
     L.solve(phrase.left);
   }
-  return { R, L, restore, sample };
+  return { R, L, restore, sample, sweep };
 }

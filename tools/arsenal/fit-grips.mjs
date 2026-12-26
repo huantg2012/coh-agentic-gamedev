@@ -4,6 +4,7 @@ import * as T from 'three';
 import { writeFile } from 'node:fs/promises';
 import { gripModels } from './grip-models.mjs';
 import { motions } from '../../src/systems/arsenal/motion.ts';
+import { hammerHeads } from '../../src/dev/showroom/hammer-heads.ts';
 import { gripBones, channels } from '../../src/dev/showroom/grip/pose.ts';
 import { fingerPads, handSurface, handleSurface, mm } from '../../src/dev/showroom/grip/contact.ts';
 
@@ -28,7 +29,7 @@ function dot(a, b) {
   return d;
 }
 
-function fit(arm, frame, surface, skin, rig, seed, prior) {
+function fit(arm, frame, surface, skin, rig, seed, prior, thumbLoad) {
   const { skeleton, samples, names } = skin;
   const inv = frame.matrixWorld.clone().invert();
   const palette = skeleton.bones.map(() => new T.Matrix4());
@@ -136,16 +137,16 @@ function fit(arm, frame, surface, skin, rig, seed, prior) {
     if (touches(mid)) hi = mid;
     else lo = mid;
   }
-  touches(lo);
+  touches(lo + thumbLoad);
   return x.map(v => +v.toFixed(2));
 }
 
 // Each entry describes a physical mounting point on the actual prop.
-function initial(id, tilt) {
+function initial(id, tilt, hammer) {
   const x = Array(channels).fill(0);
-  const lamp = id === 'lantern', hammer = id === 'claw_hammer';
+  const lamp = id === 'lantern';
   const seats = {
-    claw_hammer: 22, pick_hammer: 4, baton: -4, short_knife: -6, sabre: -17,
+    pick_hammer: 4, baton: -4, short_knife: -6, sabre: -17,
     iron_hammer: 15, dagger: -20, short_spear: -34,
     long_sickle: 8, whaling_harpoon: -37, speargun: -7, cane: 17,
   };
@@ -153,10 +154,17 @@ function initial(id, tilt) {
   // V6 rolls the glove around the handle as the heel closes. Fit these
   // steeper inclinations on the side of the shaft the fingers now load.
   const yaw = lamp ? -8 + tilt * -.55 : hammer ? -6 - 2 * Math.max(0, tilt - 25) : 0;
-  const seat = (seats[id] ?? 0) + slide + (lamp ? -.15 * tilt : hammer ? -.09 * tilt : 0);
-  x.splice(0, 6, tilt, yaw, seat, lamp ? -2 : 3, lamp ? 1 : 0, id === 'pick_hammer' ? -13 : 0);
+  const seat = (hammer ? hammerHeads[id].seatMm : seats[id] ?? 0) + slide + (lamp ? -.15 * tilt : hammer ? -.09 * tilt : 0);
+  x.splice(0, 6, tilt, yaw, seat, lamp ? -2 : 3, lamp ? 1 : 0, !hammer && id === 'pick_hammer' ? -13 : 0);
   const arch = Math.max(0, tilt);
   x[18] = -.08 * arch;
+  if (hammer && id !== 'claw_hammer') {
+    // Fit the curled fingertips with the index already leaning towards
+    // the middle finger. Only the archived claw take adds this at runtime.
+    const wrap = T.MathUtils.smoothstep(tilt, 20, 37);
+    x[18] += 17 * wrap;
+    x[19] += 3 * wrap;
+  }
   x[27] = lamp ? 0 : Math.min(6.2, .29 * arch);
   x[28] = -.23 * arch;
   for (let i = 0; i < 4; i++) {
@@ -176,25 +184,29 @@ const lines = [
   "import type { GripPose } from './pose';",
   'export const grips: Record<string, readonly GripPose[]> = {',
 ];
-for (const id of [...Object.keys(motions), 'lantern']) {
+async function bake(id, hammer) {
   const left = id === 'lantern', i = left ? 1 : 0;
   const arm = arms[i], rig = rigs[i], skin = skins[i];
-  const object = left ? lantern.getObjectByName('Grip') : await mount(id);
+  const object = left ? lantern.getObjectByName('Grip') : await mount(id, hammer);
   const frame = left ? bail : bar;
   if (left) {
     bail.position.copy(lantern.position);
     bail.quaternion.copy(lantern.quaternion);
     bail.rotateZ(lantern.getObjectByName('Lantern').userData.hold_angle - Math.PI / 2);
   }
-  const surface = handleSurface(object, frame, id);
+  const surface = handleSurface(object, frame, id, hammer);
   const dense = ['iron_hammer', 'short_spear', 'dagger', 'double_sickle', 'speargun', 'sabre', 'whaling_harpoon'].includes(id);
-  const keys = left ? [-12, -6, 0, 6] : id === 'claw_hammer' ? [-4, 1, 6, 11, 16, 21, 25, 29, 33, 37, 41]
+  const keys = left ? [-12, -6, 0, 6] : hammer ? [-4, 1, 6, 11, 16, 21, 25, 29, 33, 37, 41]
     : dense ? [-4, 0, 4, 8, 12, 16, 20, 23, 26] : [-4, 4, 12, 20, 26];
   let last;
   lines.push('  ' + id + ': [');
   for (const tilt of keys) {
-    const seed = initial(id, tilt);
-    let x = fit(arm, frame, surface, skin, rig, seed, last);
+    const seed = initial(id, tilt, hammer);
+    // The guide finger relaxes in the windup. Keep the thumb seated as
+    // the palm opens, easing off the extra pressure once the grip rolls.
+    const thumbLoad = hammer && id !== 'claw_hammer' ? .04 * (1 - T.MathUtils.smoothstep(tilt, 4, 15)) : 0;
+    const solveGrip = (pose, prior) => fit(arm, frame, surface, skin, rig, pose, prior, thumbLoad);
+    let x = solveGrip(seed, last);
     const error = pose => {
       rig.apply(frame, pose);
       return Math.max(...skin.read(frame, surface).map(({ gap }, i) => Math.max(-gap, i === 4 ? 0 : gap - .5)));
@@ -205,7 +217,7 @@ for (const id of [...Object.keys(motions), 'lantern']) {
         variant[4] += delta;
         variant[6] -= 4;
         variant[7] -= 8;
-        const candidate = fit(arm, frame, surface, skin, rig, variant);
+        const candidate = solveGrip(variant);
         if (error(candidate) < error(x)) x = candidate;
         if (error(x) <= .65) break;
       }
@@ -219,5 +231,10 @@ for (const id of [...Object.keys(motions), 'lantern']) {
   }
   lines.push('  ],');
 }
+for (const id of [...Object.keys(motions), 'lantern']) await bake(id, id === 'claw_hammer');
+// Keep each field mount for draft 5. Only the original claw hammer
+// was already indexed to the combo grip when its draft 5 was authored.
+lines.push('};', 'export const hammerGrips: Record<string, readonly GripPose[]> = {');
+for (const id of Object.keys(hammerHeads)) if (id !== 'claw_hammer') await bake(id, true);
 lines.push('};', '');
 await writeFile(new URL('../../src/dev/showroom/grip/grasp-data.ts', import.meta.url), lines.join('\n'));

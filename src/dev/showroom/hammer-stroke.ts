@@ -16,7 +16,7 @@ export type StrokeKey = readonly [
 export const stroke = (keys: StrokeKey[]) => spline(keys);
 
 type Row = readonly number[] | Float64Array;
-function spline(keys: readonly Row[], entry?: Row, exit?: Row) {
+export function spline(keys: readonly Row[], entry?: Row, exit?: Row) {
   const slopes = keys.map(key => new Float64Array(key.length));
   if (entry) slopes[0]!.set(entry);
   if (exit) slopes[slopes.length - 1]!.set(exit);

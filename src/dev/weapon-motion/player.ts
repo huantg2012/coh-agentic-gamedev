@@ -6,6 +6,7 @@ import { strokeVersions, type Item, type Version, type Take } from './library';
 import { speedPlot } from './speed-plot';
 import { gripInspection } from '../showroom/grip/inspection';
 import type { Hand } from '../showroom/grip/controller';
+import { drawClubImpact } from './impact-view';
 
 const control = <E extends HTMLElement = HTMLButtonElement>(id: string) => document.getElementById(id) as E;
 const pressed = (id: string) => control(id).getAttribute('aria-pressed') === 'true';
@@ -47,18 +48,39 @@ export function motionTools(studio: Studio, events: {
   const velocities = speedPlot(seek);
   const inspector = gripInspection(studio);
   const tabs = control<HTMLElement>('motion-versions');
+  const editions = new Map<string, HTMLButtonElement>();
+  const kick = control('impact-kick');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  press(kick.id, !reduceMotion.matches);
+  kick.onclick = () => press(kick.id, !pressed(kick.id));
+  reduceMotion.addEventListener('change', () => press(kick.id, !reduceMotion.matches));
   const cycling = () => !!version.loop && pressed('combo-loop');
   function versionTabs() {
     tabs.replaceChildren();
+    editions.clear();
     for (const group of ['动作集', '版本']) {
       const buttons = item.versions.filter(v => v.group === group);
       if (!buttons.length) continue;
       const row = document.createElement('div');
       row.className = 'tabs';
       row.setAttribute('aria-label', group);
+      if (group === '版本') for (const { edition } of item.versions) {
+        if (!edition || editions.has(edition.id)) continue;
+        const button = document.createElement('button');
+        button.id = 'motion-edition-' + edition.id;
+        button.textContent = edition.label;
+        button.title = '保留击次、命中选择和播放进度，切换到' + edition.label;
+        button.onclick = () => {
+          const part = version.edition?.part ?? 0;
+          const next = item.versions.find(v => v.edition?.id === edition.id && v.edition.part === part);
+          if (next) compare(next);
+        };
+        editions.set(edition.id, button);
+        row.append(button);
+      }
       for (const v of buttons) {
         const button = document.createElement('button');
-        button.id = (study!.hasDraft ? 'hammer-' : 'motion-') + v.button;
+        button.id = (item.base.type === '锤' && study!.hasDraft ? 'hammer-' : 'motion-') + v.button;
         button.dataset.draft = String(v.draft);
         button.title = v.label + ' · ' + v.note;
         const [prefix, detail] = v.label.split(' · ');
@@ -105,8 +127,12 @@ export function motionTools(studio: Studio, events: {
       button.textContent = (strokes[i]?.short ?? String(i + 1)) + (hits[i] ? '命中' : '挥空');
       press(button.id, hits[i]!);
     });
-    for (const button of tabs.querySelectorAll('button')) {
-      button.setAttribute('aria-pressed', String(Number(button.dataset.draft) === version.draft));
+    for (const [id, button] of editions) button.setAttribute('aria-pressed', String(id === version.edition?.id));
+    const edition = version.edition ?? item.versions[0]!.edition;
+    for (const button of tabs.querySelectorAll<HTMLButtonElement>('button[data-draft]')) {
+      const v = item.versions.find(v => v.draft === Number(button.dataset.draft))!;
+      button.hidden = !!v.edition && v.edition.id !== edition?.id;
+      button.setAttribute('aria-pressed', String(v === version));
     }
     control('trace').textContent = version.trace ?? study.traceName;
   }
@@ -244,7 +270,7 @@ export function motionTools(studio: Studio, events: {
     } else if (ms < s.at + s.hold - 1e-6) phase = '命中停顿';
     else if (version.strokes && i + 1 < strikes.length) phase = '随挥接续';
     else if (cycling()) phase = '接第一击';
-    else if (follow !== undefined && ms <= follow) phase = s.claw ? '向右随挥' : '向左随挥';
+    else if (follow !== undefined && ms <= follow) phase = take.downward ? '向下随挥' : s.backhand ? '向右随挥' : '向左随挥';
     else if (player.time >= player.duration) phase = '复位';
     control('strike-phase').textContent = (strikes.length > 1 ? '第 ' + (i + 1) + ' 击 · ' : '') + phase;
     events.frame(i, study);
@@ -268,6 +294,7 @@ export function motionTools(studio: Studio, events: {
     graph();
     events.changed(version, take, player.time);
     control('strike-pad').hidden = !take.withPad;
+    kick.hidden = !take.withPad || version.edition?.id !== 'impact';
     control('strike-align').hidden = take.withPad;
     const controls = control('strike-cues'), marks = control('strike-marks');
     controls.replaceChildren();
@@ -287,7 +314,7 @@ export function motionTools(studio: Studio, events: {
     peak = marks3d?.peak;
     follow = marks3d?.follow;
     if (marks3d) {
-      const events = [{ label: take.version === 8 ? '羊角最低约' : '锤头最高约', ms: marks3d.peak }];
+      const events = [{ label: marks3d.label, ms: marks3d.peak }];
       if (marks3d.reentry !== undefined) events.push({ label: '入画约', ms: marks3d.reentry });
       if (pressed('bones')) events.push(...marks3d.crests);
       for (const event of events.sort((a, b) => a.ms - b.ms)) add(event.label, event.ms);
@@ -301,7 +328,7 @@ export function motionTools(studio: Studio, events: {
       mark.style.width = (s.hold / 1000 / seconds) * 100 + '%';
       marks.append(mark);
     }
-    if (follow !== undefined) add(take.version === 8 ? '随挥最右约' : '随挥最左约', follow);
+    if (follow !== undefined) add(take.downward ? '随挥最低约' : take.version === 8 ? '随挥最右约' : '随挥最左约', follow);
     if (cycling()) add('接第一击', seconds * 1000);
   }
   function seek(t: number) {
@@ -394,6 +421,7 @@ export function motionTools(studio: Studio, events: {
     press('velocity', !pressed('angles') && (graph === '1' || defaults === 'velocity'));
     inspector.contacts(bookmark.get('contacts') === '1');
     press('strike-pad', bookmark.get('pad') !== '0');
+    if (bookmark.has('kick')) press(kick.id, bookmark.get('kick') === '1' && !reduceMotion.matches);
     study.togglePad(pressed('strike-pad'));
     control('previous').title = '上一帧（按 ' + fps + ' 帧/秒采样）';
     control('next').title = '下一帧（按 ' + fps + ' 帧/秒采样）';
@@ -451,6 +479,7 @@ export function motionTools(studio: Studio, events: {
         Math.abs(studio.orbit.getPolarAngle() - (Math.PI / 2 - sidePitch)) < 1e-5) params.set('side', '1');
     params.set('draft', String(version.draft));
     if (study?.hasDraft && !pressed('strike-pad')) params.set('pad', '0');
+    if (version.edition?.id === 'impact' && !pressed(kick.id)) params.set('kick', '0');
     params.set('velocity', pressed('velocity') ? '1' : '0');
     if (study) {
       inspector.bookmark(params);
@@ -468,6 +497,17 @@ export function motionTools(studio: Studio, events: {
     if (!clip.hidden) params.set('clip', clip.value);
     if (!studio.running) params.set('at', String(player.time));
   }
+  // A deliberate pause lets the reviewer swap clubs at exactly the same
+  // point in the take. Finished solos and unshared drafts start normally.
+  function pausedReview(next: Item) {
+    if (!study || !player || studio.running || ended || next === item) return;
+    const edition = version.edition?.id;
+    if (edition !== 'windup' && edition !== 'impact') return;
+    if (!next.versions.some(v => v.draft === version.draft && v.edition?.id === edition)) return;
+    const params = new URLSearchParams({ mode: studio.mode });
+    bookmark(params);
+    return params;
+  }
   function draw(dt: number) {
     const delta = dt * Number(speed.value);
     if (player && studio.running) {
@@ -476,7 +516,15 @@ export function motionTools(studio: Studio, events: {
       timecode();
     }
     if (study) inspector.follow(study, dt);
-    studio.draw(dt);
+    if (study && player && !kick.hidden && studio.running && overlay.hidden && studio.atPlayerEye &&
+        !studio.spinning && !inspector.side && !pressed('arm-only') && pressed(kick.id)) {
+      const take = study.takes[clip.selectedIndex]!;
+      const ms = player.time * 1000;
+      const index = strikeAt(take, ms);
+      const strike = take.strikes[index]!;
+      const elapsed = strike.hit ? (ms - strike.at) * take.rate : -1;
+      drawClubImpact(studio, dt, elapsed, take.downward || index === 2, strike.backhand);
+    } else studio.draw(dt);
     if (study) control('eye-frame').hidden = !studio.atPlayerEye;
     if (!overlay.hidden) {
       const { ctx, w, h } = project(pressed('bones') ? joints : empty, studio, overlay);
@@ -484,5 +532,5 @@ export function motionTools(studio: Studio, events: {
       if (study) inspector.draw(ctx, w, h, study);
     }
   }
-  return { select, clear, draw, bookmark, shortcut, resetView, seek };
+  return { select, clear, draw, bookmark, pausedReview, shortcut, resetView, seek };
 }

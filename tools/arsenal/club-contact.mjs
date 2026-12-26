@@ -1,0 +1,196 @@
+// node --import tsx tools/arsenal/club-contact.mjs [baseball_bat cane telescopic_baton crowbar]
+// Test the whole moving model, including the butt, lamp bail,
+// torso and raised trim. check-grips separately measures the small gap
+// between each intended strike vertex and the leather.
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import { gripModels } from './grip-models.mjs';
+import { gripController } from '../../src/dev/showroom/grip/controller.ts';
+import { mm } from '../../src/dev/showroom/grip/contact.ts';
+import { hasMotionStudy } from '../../src/arsenal/motion-workshop.ts';
+import { clubTake } from '../../src/dev/showroom/crowbar-take.ts';
+import { strikePad } from '../../src/dev/showroom/strike-pad.ts';
+import { poseAt } from '../../src/systems/arsenal/choreography.ts';
+import { catalog } from '../../src/systems/arsenal/catalog.ts';
+import { describe, trial } from '../../src/systems/arsenal/describe.ts';
+
+// Each rigid piece gets a local tree of triangle bounds. Moving the cage
+// or recoiling the head then requires only a new relative transform.
+function tree(items) {
+  const box = new T.Box3();
+  for (const item of items) box.union(item.box);
+  if (items.length <= 8) return { box, items };
+  const span = box.getSize(new T.Vector3());
+  const axis = ['x', 'y', 'z'].reduce((a, b) => span[a] >= span[b] ? a : b);
+  items.sort((a, b) => a.center[axis] - b.center[axis]);
+  const half = items.length >> 1;
+  return { box, left: tree(items.slice(0, half)), right: tree(items.slice(half)) };
+}
+
+function build(root, omit) {
+  root.updateWorldMatrix(true, true);
+  const inverse = root.matrixWorld.clone().invert();
+  const items = [];
+  function visit(obj) {
+    if (obj === omit || !obj.visible) return;
+    if (obj.isMesh) {
+      const { index, attributes: { position } } = obj.geometry;
+      const local = inverse.clone().multiply(obj.matrixWorld);
+      const points = Array.from({ length: position.count }, (_, i) =>
+        obj.getVertexPosition(i, new T.Vector3()).applyMatrix4(local));
+      const at = i => points[index ? index.getX(i) : i];
+      for (let i = 0, n = index?.count ?? points.length; i < n; i += 3) {
+        const face = new T.Triangle(at(i), at(i + 1), at(i + 2));
+        if (!face.getArea()) continue;
+        const box = new T.Box3().setFromPoints([face.a, face.b, face.c]);
+        items.push({ face, box, center: box.getCenter(new T.Vector3()), label: obj.name || obj.geometry.type });
+      }
+    }
+    obj.children.forEach(visit);
+  }
+  visit(root);
+  assert.ok(items.length, '没有可检查的实体 ' + root.name);
+  return { root, node: tree(items) };
+}
+
+function contactTest(weapon) {
+  const source = build(weapon);
+  const relative = new T.Matrix4(), transformed = new T.Triangle();
+  const ray = new T.Ray(), intersection = new T.Vector3();
+  let stamp = 0;
+  function crosses(p, q, face) {
+    ray.origin.copy(p);
+    ray.direction.subVectors(q, p);
+    return ray.intersectTriangle(face.a, face.b, face.c, false, intersection) &&
+      intersection.distanceToSquared(p) <= ray.direction.lengthSq();
+  }
+  function intersects(a, b) {
+    return crosses(a.a, a.b, b) || crosses(a.b, a.c, b) || crosses(a.c, a.a, b);
+  }
+  function bounds(node) {
+    if (node.stamp !== stamp) {
+      node.stamp = stamp;
+      node.transformed ??= new T.Box3();
+      node.transformed.copy(node.box).applyMatrix4(relative);
+    }
+    return node.transformed;
+  }
+  function test(a, b, descend) {
+    if (!bounds(a).intersectsBox(b.box)) return;
+    if (!a.items && (descend || b.items)) return test(a.left, b, false) || test(a.right, b, false);
+    if (!b.items) return test(a, b.left, true) || test(a, b.right, true);
+    for (const item of a.items) {
+      const box = bounds(item);
+      if (!box.intersectsBox(b.box)) continue;
+      transformed.copy(item.face);
+      transformed.a.applyMatrix4(relative);
+      transformed.b.applyMatrix4(relative);
+      transformed.c.applyMatrix4(relative);
+      for (const other of b.items) {
+        if (box.intersectsBox(other.box) &&
+          (intersects(transformed, other.face) || intersects(other.face, transformed))) {
+          return item.label + ' / ' + other.label;
+        }
+      }
+    }
+  }
+  return (other, advance) => {
+    stamp++;
+    relative.copy(other.root.matrixWorld).invert();
+    if (advance) relative.multiply(new T.Matrix4().makeTranslation(advance));
+    relative.multiply(weapon.matrixWorld);
+    return test(source.node, other.node, true);
+  };
+}
+
+async function check(id, edition) {
+  const { hands, frame, bar, lantern, mount } = await gripModels();
+  await mount(id);
+  const shoulders = [hands.leftArm, hands.rightArm].map((arm, i) => {
+    const s = new T.Object3D();
+    s.position.y = arm.rig.userData.upper_mm / 1000;
+    arm.rig.getObjectByName(i ? 'R_Upper' : 'L_Upper').add(s);
+    return s;
+  });
+  const grip = gripController(hands, id, shoulders, bar, lantern);
+  const take = clubTake(grip, bar, lantern, id, edition);
+  const pad = strikePad();
+  pad.alignSweeps(take.target, take.edition === 'impact');
+  const plan = describe(trial(catalog[id], 0)).a;
+  const cage = lantern.getObjectByName('Cage');
+  const head = pad.marks[0].parent, torso = head.parent;
+  const lampOnly = Object.entries({ 提梁: build(lantern, cage), 灯身: build(cage) });
+  const crown = build(head);
+  const dummy = Object.entries({ 靶头: crown, 躯干: build(torso, head), 底座: build(pad.root, torso) });
+  const withPad = [...lampOnly, ...dummy];
+  let test, frames = 0;
+  function inspect(label, ms, step, showPad) {
+    grip.restore();
+    frame.elapsedMs = 0;
+    frame.player.attack = poseAt(plan, 0, step.hit, 1);
+    hands.sample(frame, 0, 0);
+    take.sample(step.version, step.elapsed, step.hit, step.transition);
+    bar.updateWorldMatrix(true, true);
+    lantern.updateWorldMatrix(true, true);
+    if (showPad) pad.root.updateWorldMatrix(true, true);
+    test ??= contactTest(bar);
+    for (const [name, part] of showPad ? withPad : lampOnly) {
+      const overlap = test(part);
+      assert.ok(!overlap, catalog[id].name + ' ' + label + ' @ ' + ms + ' ms 穿入' + name + ' ' + overlap);
+    }
+    // A negative intersection result alone could mean the club missed.
+    // At each strike a half-millimetre advance must cross the leather.
+    if (step.hit && step.elapsed === take.clips[step.version].contact) {
+      const point = take.points[step.version].position();
+      const advance = take.target.clone().sub(point).setLength(.5 * mm);
+      assert.ok(test(crown, advance), catalog[id].name + ' ' + label + ' @ ' + ms + ' ms 未触靶');
+    }
+    frames++;
+  }
+
+  for (const [i, version] of [7, 8, 6].entries()) {
+    const clip = take.clips[version], release = clip.contact + clip.hold;
+    for (const hit of [false, true]) {
+      for (let ms = 0; ms <= clip.interval; ms++) {
+        if (hit) pad.sample(ms - release, version === 6 ? undefined : clip.interval - release, version === 8);
+        const label = '第' + (i + 1) + '击' + (hit ? '命中' : '挥空');
+        inspect(label, ms, { hit, version, elapsed: ms }, hit);
+        // Check that the grip clears the dummy as the shaft hits the
+        // head. Rebuild the deformed leather at approach, plant and exit.
+        if (hit && (ms === clip.contact - 12 || ms === clip.contact || ms === release + 12)) {
+          hands.rightArm.anchor.updateMatrixWorld(true);
+          const gloveTest = contactTest(hands.rightArm.glove);
+          for (const [name, part] of dummy) {
+            const overlap = gloveTest(part);
+            assert.ok(!overlap, catalog[id].name + ' ' + label + ' @ ' + ms + ' ms 手套穿入' + name + ' ' + overlap);
+          }
+        }
+      }
+    }
+  }
+  function combo(hits, loop) {
+    const { duration, strikes, sample } = take.combo(hits, loop);
+    const label = hits.map(h => h ? '中' : '空').join('') + (loop ? '循环' : '');
+    const showPad = hits.some(Boolean);
+    for (let ms = 0; ms <= duration; ms++) {
+      if (showPad) pad.sequence(ms, strikes, duration, loop, take.finish);
+      inspect(label, ms, sample(ms), showPad);
+    }
+  }
+  for (let mask = 0; mask < 8; mask++) {
+    const hits = [1, 2, 4].map(bit => !!(mask & bit));
+    if (mask < 4) combo(hits.slice(0, 2), false);
+    combo(hits, false);
+    combo(hits, true);
+  }
+  grip.restore();
+  pad.dispose();
+  console.log(catalog[id].name + (edition === 'impact' ? '重击版' : '蓄势版') + ' · 单击、前两击、三连击和循环逐毫秒采样 ' + frames +
+    ' 次，武器与提灯、假人的相交检查及命中前后手套检查通过。');
+}
+
+const ids = process.argv.slice(2);
+for (const id of ids.length ? ids : Object.keys(catalog).filter(id => catalog[id].type === '棍' && hasMotionStudy(id))) {
+  assert.equal(catalog[id]?.type, '棍', id);
+  for (const edition of ['impact', 'windup']) await check(id, edition);
+}

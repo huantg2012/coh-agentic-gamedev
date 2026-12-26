@@ -11,7 +11,7 @@ export interface AttackPoint {
 }
 
 const labels: Record<string, string> = {
-  crowbar: '弯头', baton: '棍头', baseball_bat: '粗端', cane: '杖尖', telescopic_baton: '棍头',
+  crowbar: '弯头', baseball_bat: '粗端', cane: '杖尖', telescopic_baton: '棍头',
   short_spear: '矛尖', long_spear: '矛尖', trident: '中齿', boar_spear: '矛尖', hook_spear: '矛尖',
   iron_hammer: '锤面', mallet: '槌面', pick_hammer: '锤尖', flail: '链球',
   short_knife: '刀刃', dagger: '刃尖', machete: '刀刃', sabre: '弧刃', boning_knife: '刀尖',

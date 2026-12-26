@@ -1,6 +1,7 @@
 import { curve } from '@/systems/motion/phrasing';
 import { forehandHammer } from '../hammer-forehand';
 import { backhandHammer } from '../hammer-backhand';
+import { diagonal, lowSweep, returnSweep } from '../crowbar-strokes';
 
 // ms, right palm pitch and roll, index and heel closure, left pitch,
 // left roll, bail closure. The index guides the head. The two short
@@ -94,3 +95,36 @@ export function lateralPressure(version: 7 | 8, ms: number, landed: boolean, out
   curve(reverse ? backBail : bail, ms, out.subarray(2));
   return out;
 }
+
+const guard = [.56, .69, -1, -13, .45];
+const gathered = [.51, .81, -10, 8, .91];
+const open = [.58, .8, 3, -12, .76];
+
+// Right index and heel, then left inclination, roll and closure. Only
+// the two loaded right-hand channels stop when the bend meets leather.
+function pressureForSweep({ contact, hold }: typeof diagonal, load: number[][], recoil: number[][]) {
+  const stop = [[contact + hold, 1, 1], ...recoil];
+  return (ms: number, hit: boolean, out: Float64Array) => {
+    curve(load, ms, out);
+    if (hit && ms >= contact) curve(stop, ms, out);
+  };
+}
+
+export const sweepPressure = {
+  7: pressureForSweep(diagonal, [
+    [0, ...guard], [94, .66, .84, 2, -13, .67], [191, .53, .89, 3, -10, .81],
+    [257, .74, .96, -2, -4, .92], [diagonal.contact, 1, 1, -7, 2, .96], [356, .88, .99, -10, 8, 1],
+    [413, .68, .91, -11, 10, .97], [484, ...gathered], [623, .42, .68, -7, -2, .69], [826, ...guard],
+  ], [[395, .86, .96], [484, .51, .81], [623, .42, .68], [826, .56, .69]]),
+  8: pressureForSweep(returnSweep, [
+    [0, ...gathered], [86, .43, .88, -11, 8, .96], [144, .53, .93, -10, 7, .99],
+    [195, .74, .97, -9, 4, 1], [returnSweep.contact, 1, 1, -8, 1, .98], [279, .87, .97, -5, -4, .91],
+    [346, .61, .84, 0, -11, .82], [413, ...open], [574, .44, .65, 0, -14, .55], [736, ...guard],
+  ], [[316, .84, .94], [413, .58, .8], [574, .44, .65], [736, .56, .69]]),
+  6: pressureForSweep(lowSweep, [
+    [0, ...open], [101, .6, .88, 4, -14, .76], [213, .48, .91, 3, -12, .88],
+    [293, .79, .98, -3, -5, .95], [lowSweep.contact, 1, 1, -7, 2, .98], [413, .94, .99, -11, 8, 1],
+    [531, .72, .95, -11, 10, .98], [678, .48, .81, -8, 4, .84],
+    [859, .44, .65, -3, -12, .53], [1010, ...guard],
+  ], [[469, .83, .97], [580, .64, .88], [678, .48, .81], [859, .44, .65], [1010, .56, .69]]),
+};

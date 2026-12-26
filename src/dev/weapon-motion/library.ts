@@ -1,5 +1,8 @@
 import { bases, isWeapon, type WeaponBase } from '@/systems/arsenal/catalog';
 import { motions } from '@/systems/arsenal/motion';
+import { hasMotionStudy } from '@/arsenal/motion-workshop';
+import { clubHeads, type ClubHead } from '../showroom/club-heads';
+import { hammerHeads } from '../showroom/hammer-heads';
 import type { WeaponStudy } from './weapon-study';
 
 export type Take = WeaponStudy['takes'][number];
@@ -9,10 +12,12 @@ export type Version = {
   label: string;
   note: string;
   group: '动作集' | '版本';
-  status: '游戏原版' | '握持试作' | '历史试作' | '已验收' | '分段预览';
+  status: '游戏原版' | '握持试作' | '历史试作' | '动作试作' | '已验收' | '分段预览';
   // An ordered list of solo versions supplies both the clip names and
   // the corresponding contact to align when comparing with a sequence.
   strokes?: readonly Draft[];
+  // The same part (triple, pair, or solo) across recorded performances.
+  edition?: { id: string; label: string; part: number };
   loop?: boolean;
   once?: boolean;
   name?: string;
@@ -31,19 +36,7 @@ const grip: Version = {
   note: '沿用游戏的攻击节奏，按柄形调整手掌和各指。切换游戏原版可对齐接触帧。',
 };
 
-// The numbers are permanent review URL identifiers scoped to a weapon.
-// Order here is display order. The first entry opens from the library.
-const hammer: Version[] = [
-  { draft: 10, group: '动作集', button: 'triple', label: '三连击', strokes: [7, 8, 6], loop: true,
-    trace: '锤面 / 羊角轨迹', status: '已验收', note: '正手斜砸后用羊角反击，借上扬的余势接过顶重砸。开启连打可检查第三击到第一击。' },
-  { draft: 9, group: '动作集', button: 'pair', label: '前两击', strokes: [7, 8],
-    trace: '锤面 / 羊角轨迹', status: '分段预览', note: '正手随挥转入反手。逐击切换命中或挥空，观察变向和收招。' },
-  { draft: 7, group: '动作集', button: 'forehand', label: '第一击 · 正手斜砸', name: '正手斜砸', short: '正手',
-    status: '已验收', note: '右肩后撤蓄力，平锤面从右上斜过目标，随挥至身体左下方。' },
-  { draft: 8, group: '动作集', button: 'backhand', label: '第二击 · 反手回击', name: '反手回击', short: '反手',
-    trace: '羊角轨迹', once: true, status: '分段预览', note: '从左下收势反向转肩，叉尖向右前上方挥出。单击回到待机时停播。' },
-  { draft: 6, group: '动作集', button: 'sink', label: '第三击 · V6 斜握沉肘', name: '过顶重砸', short: '过顶',
-    plot: 'angles', status: '已验收', note: '保留 V6 过顶重砸原片。锤柄斜过掌心，肘部提前下沉，锤面延续 V4 的位置和朝向。' },
+const clawHistory: Version[] = [
   { ...grip, label: 'V5 · 动态握持', status: '历史试作', plot: 'angles', note: '保留 V4 的轨迹，让手掌相对握柄转动，手指重新包住握柄。' },
   { draft: 4, group: '版本', button: 'release', label: 'V4 · 连贯挥砸', plot: 'velocity', status: '历史试作',
     note: '让前臂展开与手腕下转重叠，锤面持续加速至命中。' },
@@ -53,24 +46,126 @@ const hammer: Version[] = [
     note: '扩大蓄力与随挥幅度。切到右侧视角，检查出手时肘与拳的运动方向。' },
   { draft: 1, group: '版本', button: 'draft', label: 'V1 · 斜砸', status: '历史试作',
     note: '第一版短行程斜砸。对照后续版本的转肩、压腕和接触时机。' },
-  game,
 ];
 
-const sets: Record<string, Version[]> = { claw_hammer: hammer };
+const formerCrowbar: Version[] = [
+  { draft: 10, group: '动作集', button: 'triple', label: '三连击', strokes: [7, 8, 6], loop: true,
+    trace: '弯头轨迹', status: '动作试作', note: '右肩带出斜扫，屈肘提手后换侧回扫，最后沉肩长扫。连打时借第三击的回收接回第一击。' },
+  { draft: 9, group: '动作集', button: 'pair', label: '前两击', strokes: [7, 8],
+    trace: '弯头轨迹', status: '分段预览', note: '第一击挥空后顺势提手，命中后先抽离。回扫后收招，左手再把灯提回身前。' },
+  { draft: 7, group: '动作集', button: 'forehand', label: '第一击 · 正手斜扫', name: '正手斜扫', short: '斜扫',
+    status: '动作试作', note: '右肩后收，弯头从右上向左下斜扫。命中时沿原弧提回，挥空时屈肘收向左胸。' },
+  { draft: 8, group: '动作集', button: 'backhand', label: '第二击 · 交叉回扫', name: '交叉回扫', short: '回扫',
+    status: '分段预览', once: true, note: '从第一击的收势提手，弯头换侧横过视线，向右上随挥。左手把灯收在左胯外。' },
+  { draft: 6, group: '动作集', button: 'sweep', label: '第三击 · 沉肩长扫', name: '沉肩长扫', short: '长扫',
+    status: '分段预览', once: true, note: '从第二击的右侧收势继续蓄力，压低肩线长扫。挥空时让弯头走远，再从下方收回。' },
+];
+
+const demonstratedCrowbar: Version[] = [
+  { draft: 15, group: '动作集', button: 'triple', label: '三连击', strokes: [11, 12, 13], loop: true,
+    trace: '弯头轨迹', status: '动作试作', note: '按示范重做。拳头带着撬棍向左下斜扫，在低处翻手向右上回扫，再从右上向下挥落。' },
+  { draft: 14, group: '动作集', button: 'pair', label: '前两击', strokes: [11, 12],
+    trace: '弯头轨迹', status: '分段预览', note: '正手斜扫后在左下方翻手。命中时先脱离靶面，挥空时让手走得更远，再接反手。' },
+  { draft: 11, group: '动作集', button: 'forehand', label: '第一击 · 正手斜扫', name: '正手斜扫', short: '斜扫',
+    status: '动作试作', note: '掌心和拇指一侧朝向镜头。右拳先向左下带，弯头留在拳头右上方。' },
+  { draft: 12, group: '动作集', button: 'backhand', label: '第二击 · 反手回扫', name: '反手回扫', short: '回扫',
+    status: '分段预览', once: true, note: '左下起手，手背转向镜头。拳头向右上越过靶心，弯钩从左侧横扫回来。' },
+  { draft: 13, group: '动作集', button: 'drop', label: '第三击 · 向下挥落', name: '向下挥落', short: '挥落',
+    status: '分段预览', once: true, note: '从右上方落拳，弯头保持在拳头上方。命中时屈肘收回，挥空时顺势向下再提回。' },
+];
+
+function edition(id: string, label: string, parts: Version[], archived = false): Version[] {
+  return parts.map((v, part) => ({
+    ...v, edition: { id, label, part },
+    status: archived ? '历史试作' : v.status,
+    button: archived ? id + '-' + v.button : v.button,
+  }));
+}
+
+// The clubs share the movement and review links. Only the crowbar
+// has earlier takes to compare. Name the physical contact of each stroke.
+function clubVersions(head?: ClubHead) {
+  const trace = head?.trace ?? '弯头轨迹';
+  const front = head?.points[7].label ?? '弯头';
+  const back = head?.points[8].label ?? '弯钩';
+  const drop = head?.points[6].label ?? '弯头';
+  const windup: Version[] = [
+    { ...demonstratedCrowbar[0]!, draft: 20, strokes: [16, 17, 18], trace,
+      note: head ? `右拳带着${front}向左下斜扫，翻手后用${back}向右上回扫。第三击举高挥落，跟踪${drop}。`
+        : '右肩后收抬拳，压到左下翻手，再举高挥落。三击与示范版同时触靶，出手前的行程更大。' },
+    { ...demonstratedCrowbar[1]!, draft: 19, strokes: [16, 17], trace,
+      note: '第一击命中后先离靶，挥空时则顺势向左多带一段。右拳在低处翻手，接反手回扫。' },
+    { ...demonstratedCrowbar[2]!, draft: 16,
+      note: `右肩向后转，拳头抬到画面右上方。肘先往下走，拳头带着${front}斜扫。` },
+    { ...demonstratedCrowbar[3]!, draft: 17,
+      note: `右拳向左多带一段，在低处把手背转向镜头，再随肩膀回转，带动${back}向右上方回扫。` },
+    { ...demonstratedCrowbar[4]!, draft: 18,
+      note: `把右拳举到画面上缘，提臂时提前翻掌。肘先下沉，拳头带着${drop}向下挥落。` },
+  ];
+  const impact: Version[] = [
+    { ...windup[0]!, draft: 25, strokes: [21, 22, 23],
+      note: '右肩后拉蓄力，正反两扫紧接着出手。第三击从高处猛砸，命中后停住 84 毫秒，挥空时顺势压到低处。' },
+    { ...windup[1]!, draft: 24, strokes: [21, 22],
+      note: '第一击扫到左下，命中后弹开，挥空时继续带过。前臂在低处翻转，紧接着反手回扫。' },
+    { ...windup[2]!, draft: 21,
+      note: `右肩向后拉，肘先沉下。拳头带着${front}向左下加速斜扫，命中后停住 56 毫秒。` },
+    { ...windup[3]!, draft: 22,
+      note: `前臂在左下方提前翻转。右肩回转带动${back}向右上猛扫，命中后停住 48 毫秒。` },
+    { ...windup[4]!, draft: 23,
+      note: `右拳举高，肘先下沉，${drop}随后加速砸下。命中后停住 84 毫秒，挥空时手臂继续下压。` },
+  ];
+  return [...edition('impact', '重击版', impact), ...edition('windup', '蓄势版', windup, true)];
+}
+
+const crowbar: Version[] = [
+  ...clubVersions(),
+  ...edition('demo', '示范版', demonstratedCrowbar, true),
+  ...edition('old', '初稿', formerCrowbar, true),
+  grip, game,
+];
+
+// Draft IDs are permanent review links scoped to a weapon.
+function versionsFor(id: string): Version[] {
+  if (id === 'crowbar') return crowbar;
+  const club = clubHeads[id];
+  if (club) return [...clubVersions(club), grip, game];
+  const head = hammerHeads[id];
+  if (!head) return [grip, game];
+  const claw = id === 'claw_hammer';
+  const front = head.front.label, back = head.back.label;
+  const trace = front + ' / ' + back + '轨迹';
+  const status = claw ? '已验收' : '动作试作';
+  return [
+    { draft: 10, group: '动作集', button: 'triple', label: '三连击', strokes: [7, 8, 6], loop: true,
+      trace, status, note: `正手斜砸后用${back}反击，借上扬的余势接过顶重砸。开启连打可检查第三击到第一击。` },
+    { draft: 9, group: '动作集', button: 'pair', label: '前两击', strokes: [7, 8],
+      trace, status: '分段预览', note: '正手随挥转入反手。逐击切换命中或挥空，观察变向和收招。' },
+    { draft: 7, group: '动作集', button: 'forehand', label: '第一击 · 正手斜砸', name: '正手斜砸', short: '正手',
+      status, note: `右肩后撤蓄力，${claw ? '平锤面' : front}从右上斜过目标，随挥至身体左下方。` },
+    { draft: 8, group: '动作集', button: 'backhand', label: '第二击 · 反手回击', name: '反手回击', short: '反手',
+      trace: back + '轨迹', once: true, status: '分段预览', note: `从左下收势反向转肩，${claw ? '叉尖' : back}向右前上方挥出。单击回到待机时停播。` },
+    { draft: 6, group: '动作集', button: 'sink', label: claw ? '第三击 · V6 斜握沉肘' : '第三击 · 过顶重砸', name: '过顶重砸', short: '过顶',
+      plot: 'angles', status, note: claw ? '保留 V6 过顶重砸原片。锤柄斜过掌心，肘部提前下沉，锤面延续 V4 的位置和朝向。'
+        : `锤柄斜过掌心，肘部提前下沉，${front}从头顶向前砸落。` },
+    ...(claw ? clawHistory : [grip]),
+    game,
+  ];
+}
+
 const tracks = {
   sweep: '横扫', rise: '上撩', hook: '钩割', thrust: '直刺', chain: '链击',
   drop: '下砸', cast: '投掷', rail: '发射',
 };
 
 function item(base: WeaponBase) {
-  const versions = sets[base.id] ?? [grip, game];
+  const versions = versionsFor(base.id);
   const track = tracks[motions[base.id]!.track as keyof typeof tracks] ?? '出手';
   const combo = versions.find(v => v.strokes?.length === 3);
   const stages = [0, 1, 2].map(i => combo?.strokes?.[i]);
   return { base, versions, track, combo, stages };
 }
 
-export const library = bases.filter(isWeapon).map(item);
+export const library = bases.filter(isWeapon).filter(base => hasMotionStudy(base.id)).map(item);
 export type Item = ReturnType<typeof item>;
 export const defaultItem = library.find(w => w.base.id === 'claw_hammer') ?? library[0]!;
 

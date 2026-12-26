@@ -20,7 +20,8 @@ const category = select('category'), progress = select('progress-filter');
 const mode = select('view-mode'), copy = get<HTMLButtonElement>('copy');
 const params = new URLSearchParams(location.search);
 const requested = library.find(w => w.base.id === params.get('weapon'));
-let current = requested ?? defaultItem;
+const retired = params.get('weapon') === 'baton';
+let current = requested ?? (retired ? library.find(w => w.base.id === 'crowbar') : undefined) ?? defaultItem;
 let active: WeaponStudy | undefined, request = 0;
 let timer = 0;
 
@@ -45,6 +46,7 @@ async function loadRig(): Promise<ModelBank> {
 }
 
 const buttons = new Map<Item, HTMLButtonElement>();
+const versionName = (v: Version) => v.edition ? v.edition.label + ' · ' + v.label : v.label;
 function buildLibrary() {
   const nav = get('weapons');
   for (const name of new Set(library.map(w => w.base.type))) category.add(new Option(name, name));
@@ -53,13 +55,14 @@ function buildLibrary() {
     const button = document.createElement('button');
     button.dataset.weapon = base.id;
     button.title = base.name + ' · ' + base.type + ' · ' + (combo ? '已有三连击' : '三连击待编排');
+    if (combo?.edition?.id === 'impact') button.title += '。暂停重击版或蓄势版后，切换棍类武器可对照同一帧。';
     const icon = new Image();
     icon.alt = '';
     icon.src = outfitIcon(base.id);
     const name = document.createElement('b');
     name.textContent = base.name;
     const kind = document.createElement('small');
-    kind.textContent = base.type + ' · ' + track;
+    kind.textContent = base.type + ' · ' + (combo?.edition?.label ?? track);
     const state = document.createElement('span');
     state.className = 'coverage';
     state.setAttribute('aria-label', combo ? '已有三连击' : '三连击待编排');
@@ -69,7 +72,7 @@ function buildLibrary() {
       state.append(segment);
     }
     button.append(icon, name, kind, state);
-    button.onclick = () => openItem(item);
+    button.onclick = () => openItem(item, motion.pausedReview(item));
     nav.append(button);
     buttons.set(item, button);
   }
@@ -89,7 +92,7 @@ function buildLibrary() {
       const { name, id, type, attack } = w.base;
       b.hidden = !!((category.value && type !== category.value) ||
         (progress.value && !!w.combo !== (progress.value === 'ready')) ||
-        (q && ![name, id, type, w.track, attack, ...w.versions.map(v => v.label)].some(t => t.includes(q))));
+        (q && ![name, id, type, w.track, attack, ...w.versions.map(versionName)].some(t => t.includes(q))));
       if (!b.hidden) count++;
     }
     empty.hidden = count > 0;
@@ -114,7 +117,7 @@ function changed(version: Version, take: Take, time: number) {
   get('approval').textContent = version.status + (version.draft ? ' · 仅工坊' : '');
   get('approval').classList.toggle('approved', version.status === '已验收');
   get('track').textContent = current.base.type + ' / ' + (version.name ?? (version.strokes ? version.label : current.track));
-  get('version-name').textContent = version.label;
+  get('version-name').textContent = versionName(version);
   get('version-note').textContent = version.note;
   get('version-count').textContent = current.versions.length + ' 个版本';
   get('duration').textContent = stamp(take.seconds * 1000);
@@ -248,7 +251,7 @@ document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'f') motion.resetView();
 });
 
-if (!requested && params.has('weapon')) notify('未找到武器，已打开' + current.base.name + '。');
+if (!requested && params.has('weapon')) notify((retired ? '警棍已从动作工坊移除' : '未找到武器') + '，已打开' + current.base.name + '。');
 void openItem(current, !requested && params.has('weapon') ? new URLSearchParams() : params);
 let last = performance.now();
 function draw(now: number) {

@@ -6,7 +6,7 @@ import { backhandHammer } from '../hammer-backhand';
 import type { SingleHammer } from '../hammer-take';
 import type { StrokeTransition } from '../hammer-stroke';
 import { lateralPressure, overheadGrip } from './pressure';
-import { grips } from './grasp-data';
+import { grips, hammerGrips } from './grasp-data';
 import { channels, type GripPose } from './pose';
 
 // Keep V5's end tangent at 25° when interpolating its last pair of keys.
@@ -15,6 +15,8 @@ const originalHammer = grips.claw_hammer!.filter(key => key[0]! <= 25);
 export function gripPhrases(id: string, track: string) {
   const right = new Float64Array(channels), left = new Float64Array(channels);
   const weapon = grips[id]!, lantern = grips.lantern!;
+  const indexed = hammerGrips[id] ?? weapon;
+  const lowerSeat = Math.max(0, originalHammer[0]![2]! - indexed[0]![2]!);
   const drive = new Float64Array(8), press = new Float64Array(5);
   const stroke = new Float64Array(15), pressure = new Float64Array(6);
   function pose(table: readonly GripPose[], out: Float64Array, pitch: number, roll: number, index: number, heel: number) {
@@ -48,7 +50,7 @@ export function gripPhrases(id: string, track: string) {
         take.poseAt(ms, landed, stroke);
         lateralPressure(version, ms, landed, pressure);
       }
-      pose(weapon, right, stroke[11]!, stroke[12]!, pressure[1]!, pressure[2]!);
+      pose(indexed, right, stroke[11]!, stroke[12]!, pressure[1]!, pressure[2]!);
       // The palm rolls farther around the oval shaft than in the
       // overhead. Keep the ring pad seated on the narrow side and let
       // the little finger retain the butt as the index relaxes.
@@ -64,13 +66,16 @@ export function gripPhrases(id: string, track: string) {
       overheadGrip(ms, landed, drive);
       if (version === 6) {
         hammerRoll(ms, landed, press);
-        pose(weapon, right, drive[1]! + press[2]!, drive[2]! + press[3]!, drive[3]!, drive[4]!);
+        // A lower grip pulls the elbow back up as the free swing unrolls.
+        // Carry its pole down by the seat difference until the recovery.
+        if (!landed) press[4]! += lowerSeat * arc(ms, 407, 500, 512, 580);
+        pose(indexed, right, drive[1]! + press[2]!, drive[2]! + press[3]!, drive[3]!, drive[4]!);
       } else {
         pose(originalHammer, right, drive[1]!, drive[2]!, drive[3]!, drive[4]!);
       }
       pose(lantern, left, drive[5]!, drive[6]!, drive[7]! * .85, drive[7]!);
     }
-    if (version >= 6) {
+    if (version >= 6 && id === 'claw_hammer') {
       // Bring the index alongside the middle finger as the shaft rolls
       // across the palm. Let the tips turn around the far side of the grip.
       const wrap = T.MathUtils.smoothstep(right[0]!, 20, 37);
@@ -117,5 +122,29 @@ export function gripPhrases(id: string, track: string) {
     pose(lantern, left, -1 + 6 * load - 3 * extend, -13 - 6 * load - 3 * extend,
       .42 + .48 * counter, .68 + .32 * counter);
   }
-  return { right, left, hammer, action };
+  function sweep(tilt: number, roll: number, pressure: Float64Array) {
+    pose(weapon, right, tilt, roll, pressure[1]!, pressure[2]!);
+    // The thumb follows the guiding finger. The round telescopic grip
+    // already seats the pad at every tilt and needs only resting pressure.
+    let close = .012;
+    if (id === 'crowbar') {
+      close += arc(tilt, .5, 8.6, 8.7, 11.6) * (.149 - .025 * pressure[1]!);
+    } else if (id === 'baseball_bat') {
+      close = .005 + arc(tilt, .5, 7.4, 7.5, 11.4) * (.14 - .025 * pressure[1]!);
+    } else if (id === 'cane') {
+      // The thumb crosses the grip collar as the fist rises. On the backhand
+      // curl the little fingertip inwards to clear the returning crook.
+      close = -.013 + .065 * T.MathUtils.smoothstep(tilt, 8, 10) - .04 * T.MathUtils.smoothstep(tilt, 10, 12);
+      const tuck = 7 * T.MathUtils.smoothstep(roll, 16, 24);
+      right[15]! -= tuck;
+      right[16]! += tuck;
+    }
+    right[22]! += 12 * close;
+    right[23]! -= 17 * close;
+    right[24]! -= 25 * close;
+    right[25]! += 11 * close;
+    right[26]! += 5 * close;
+    pose(lantern, left, pressure[3]!, pressure[4]!, pressure[5]! * .85, pressure[5]!);
+  }
+  return { right, left, hammer, action, sweep };
 }

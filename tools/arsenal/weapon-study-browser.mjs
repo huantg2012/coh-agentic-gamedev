@@ -106,7 +106,8 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await wait('#picture');
   await click('#attack');
   await wait('#hammer-triple[aria-pressed=true]');
-  assert.equal(await page.locator('#weapons [data-weapon]').count(), 30);
+  assert.equal(await page.locator('#weapons [data-weapon]').count(), 29);
+  assert.equal(await page.locator('#weapons [data-weapon=baton]').count(), 0);
   assert.equal(await page.locator('#motion-versions button').count(), 11);
   assert.deepEqual(await page.locator('#events small:last-child').allTextContents(),
     ['末速 12.77 m/s', '末速 10.88 m/s', '末速 15.33 m/s']);
@@ -878,7 +879,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   // Review the iron hammer's deepest index contact from the player camera.
   await size(1440, 1100);
   await goto(route.replace('claw_hammer', 'iron_hammer') + '&draft=5&clip=1&angles=0&bones=0&at=.128&focus=1');
-  await wait('#motion-grip[aria-pressed=true]', 65000);
+  await wait('#hammer-grip[aria-pressed=true]', 65000);
   await wait('#eye-frame');
   await at(.128);
   await shot('iron-grip-eye');
@@ -908,13 +909,331 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await loc('#category').selectOption('锤');
   assert.equal(await page.locator('#weapons [data-weapon]:visible').count(), 5);
   await loc('#progress-filter').selectOption('ready');
-  assert.equal(await page.locator('#weapons [data-weapon]:visible').count(), 1);
+  assert.equal(await page.locator('#weapons [data-weapon]:visible').count(), 4);
+  assert.ok(await loc('#weapons [data-weapon=flail]').isHidden());
+  for (const [id, front, back, interval] of [
+    ['iron_hammer', '锤面', '背面', 1120], ['mallet', '槌面', '背面', 900], ['pick_hammer', '锤尖', '锤面', 900],
+  ]) {
+    await click('#weapons [data-weapon=' + id + ']');
+    await wait('#hammer-triple[aria-pressed=true]');
+    assert.equal(await page.locator('#motion-versions button').count(), 7);
+    assert.equal(await loc('#approval').textContent(), '动作试作 · 仅工坊');
+    assert.equal(await loc('#trace').textContent(), front + ' / ' + back + '轨迹');
+    assert.deepEqual(await page.locator('#events span').allTextContents(), ['290 ms', '602 ms', '1165 ms']);
+    for (const [i, point] of [front, back, front].entries()) {
+      await cue((i + 1) + ' 命中');
+      assert.equal(await loc('#point-name').textContent(), point);
+      await shot(id + '-strike-' + (i + 1));
+    }
+    await click('#combo-hit-1');
+    await click('#combo-loop');
+    await cue('2 命中');
+    await at(.537);
+    await click('#velocity');
+    assert.equal(await keys.nth(3).locator('span').textContent(), back);
+    assert.deepEqual(await readSpeeds(), [0, 0, 0, 0]);
+    await click('#velocity');
+    await click('#hammer-backhand');
+    await at(hook);
+    assert.equal(await loc('#trace').textContent(), back + '轨迹');
+    assert.match(await loc('#strike-cues').textContent(), new RegExp(back + '最低'));
+    await click('#hammer-pair');
+    await at(.537);
+    assert.equal(await outcomes(), '01');
+    for (const button of ['#hammer-grip', '#hammer-game']) {
+      await click(button);
+      assert.equal(await loc('#duration').textContent(), interval + ' ms');
+      assert.ok(await loc('#strike-pad').isHidden());
+    }
+  }
+  // The clubs share one clock. The contact labels and the old field takes
+  // still belong to each weapon. Only the crowbar has earlier editions.
+  const clubs = [
+    ['baseball_bat', '棒球棍', 900, '棒头轨迹', ['粗端外侧', '粗端反侧', '粗端下沿']],
+    ['cane', '拐杖', 625, '杖身轨迹', ['杖端外侧', '杖身反侧', '杖端下沿']],
+    ['telescopic_baton', '伸缩棍', 550, '末节轨迹', ['末节外侧', '末节反侧', '末节下沿']],
+    ['crowbar', '撬棍', 625, '弯头轨迹', ['弯头外侧', '弯钩叉尖', '弯头背棱']],
+  ];
+  const clubIds = clubs.map(([id]) => id).sort();
+  const shownWeapons = () => page.locator('#weapons [data-weapon]:visible').evaluateAll(rows => rows.map(b => b.dataset.weapon).sort());
+  await loc('#category').selectOption('棍');
+  assert.deepEqual(await shownWeapons(), clubIds);
+  await loc('#category').selectOption('');
+  await loc('#progress-filter').selectOption('');
+  await loc('#search').fill('重击版');
+  assert.deepEqual(await shownWeapons(), clubIds);
+  await loc('#search').fill('蓄势版');
+  assert.deepEqual(await shownWeapons(), clubIds);
+  for (const [id, name, interval, trace, points] of clubs) {
+    const crowbar = id === 'crowbar';
+    await click('#weapons [data-weapon=' + id + ']');
+    await wait('#motion-triple[aria-pressed=true]');
+    assert.equal(await loc('#heading').textContent(), name);
+    assert.equal(await loc('#version-name').textContent(), '重击版 · 三连击');
+    assert.equal(await loc('#approval').textContent(), '动作试作 · 仅工坊');
+    assert.equal(new URL(page.url()).searchParams.get('draft'), '25');
+    assert.equal(await loc('#duration').textContent(), '1721 ms');
+    assert.equal(await loc('#motion-edition-impact').getAttribute('aria-pressed'), 'true');
+    assert.ok(await loc('#impact-kick').isVisible());
+    await click('#impact-kick');
+    assert.equal(await loc('#impact-kick').getAttribute('aria-pressed'), 'false');
+    assert.equal(new URL(await copyLink()).searchParams.get('kick'), '0');
+    await click('#impact-kick');
+    assert.deepEqual(await page.locator('#events span').allTextContents(), ['272 ms', '626 ms', '1065 ms']);
+    assert.deepEqual(await page.locator('#events small:first-of-type').allTextContents(),
+      points.map((point, i) => point + ' · 停顿 ' + [56, 48, 84][i] + ' ms'));
+    const speeds = await page.locator('#events small:last-child').allTextContents();
+    assert.ok(speeds.every((v, i) => Number(v.split(' ')[1]) > [16, 16.5, 19][i]));
+    for (const [i, button] of ['forehand', 'backhand', 'drop'].entries()) {
+      await cue((i + 1) + ' 命中');
+      await at([.272, .626, 1.065][i]);
+      assert.equal(await loc('#point-name').textContent(), points[i]);
+      const elbow = await loc('#elbow-angle').textContent();
+      await click('#motion-edition-windup');
+      assert.ok(await loc('#impact-kick').isHidden());
+      await at([.308, .7, 1.195][i]);
+      assert.equal(await loc('#elbow-angle').textContent(), elbow);
+      await click('#motion-edition-impact');
+      await at([.272, .626, 1.065][i]);
+      await click('#next');
+      await shot(id + '-heavy-' + (i + 1));
+      await click('#motion-' + button);
+      assert.equal(new URL(page.url()).searchParams.get('draft'), String(21 + i));
+      await cue('停顿结束');
+      await at([.328, .254, .378][i]);
+      await pick(1);
+      assert.ok(await loc('#strike-pad').isHidden());
+      await cue('挥空');
+      await at([.272, .206, .294][i]);
+      await click('#motion-triple');
+    }
+    for (const [i, pattern] of [[1, '011'], [3, '010'], [1, '110'], [2, '100'], [3, '101'], [1, '001'], [3, '000']]) {
+      await click('#combo-hit-' + i);
+      const second = pattern[0] === '1' ? 626 : 584;
+      const third = second + (pattern[1] === '1' ? 439 : 402);
+      assert.equal(await outcomes(), pattern);
+      assert.deepEqual(await page.locator('#events span').allTextContents(), ['272 ms', second + ' ms', third + ' ms']);
+    }
+    assert.ok(await loc('#strike-pad').isHidden());
+    assert.ok(await loc('#impact-kick').isHidden());
+    assert.equal(await loc('#duration').textContent(), '1642 ms');
+    await click('#combo-hit-2');
+    await click('#combo-loop');
+    await comboRate.selectOption('1.25');
+    await cue('2 命中');
+    await at(.584 / 1.25);
+    await click('#motion-pair');
+    await at(.584 / 1.25);
+    assert.equal(await outcomes(), '01');
+    assert.equal(new URL(page.url()).searchParams.get('draft'), '24');
+    await click('#motion-triple');
+    await cue('3 挥空');
+    await at(1.023 / 1.25);
+    await click('#combo-loop');
+    await comboRate.selectOption('1');
+    await click('#combo-hit-1');
+    await click('#combo-hit-3');
+    await at(1.065);
+    await click('#motion-edition-windup');
+    await at(1.195);
+    assert.equal(await loc('#version-name').textContent(), '蓄势版 · 三连击');
+    assert.equal(await loc('#approval').textContent(), '历史试作 · 仅工坊');
+    assert.equal(await loc('#trace').textContent(), trace);
+    assert.equal(await page.locator('#motion-versions button[data-draft]').count(), crowbar ? 22 : 12);
+    assert.equal(await page.locator('#motion-edition-demo, #motion-edition-old').count(), crowbar ? 2 : 0);
+    assert.ok(await loc('#strike-pad').isVisible());
+    assert.deepEqual(await page.locator('#events span').allTextContents(), ['308 ms', '700 ms', '1195 ms']);
+    await click('#velocity');
+    assert.equal(new URL(page.url()).searchParams.get('draft'), '20');
+    assert.equal(await loc('#motion-edition-windup').getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await page.locator('#events b').allTextContents(), ['正手斜扫', '反手回扫', '向下挥落']);
+    for (const [i, label] of points.entries()) {
+      await cue((i + 1) + ' 命中');
+      assert.equal(await loc('#point-name').textContent(), label);
+      assert.equal(await keys.nth(3).locator('span').textContent(), label);
+      assert.deepEqual(await readSpeeds(), [0, 0, 0, 0]);
+      await shot(id + '-impact-' + (i + 1));
+      if (!crowbar) continue;
+      const elbow = await loc('#elbow-angle').textContent();
+      await click('#motion-edition-demo');
+      await wait('#motion-demo-triple[aria-pressed=true]');
+      await at([.308, .7, 1.195][i]);
+      assert.equal(await loc('#elbow-angle').textContent(), elbow);
+      assert.equal(new URL(page.url()).searchParams.get('draft'), '15');
+      await click('#motion-edition-old');
+      await wait('#motion-old-triple[aria-pressed=true]');
+      await at([.308, .7, 1.195][i]);
+      assert.equal(await loc('#point-name').textContent(), ['弯头外棱', '弯头反侧', '弯背'][i]);
+      assert.equal(new URL(page.url()).searchParams.get('draft'), '10');
+      await click('#motion-edition-windup');
+      await at([.308, .7, 1.195][i]);
+      assert.equal(await loc('#point-name').textContent(), label);
+    }
+    await click('#velocity');
+    if (crowbar) {
+      await click('#expand');
+      await size(864, 988);
+      await cue('2 命中');
+      assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+      for (const id of ['#eye-frame', '#motion-edition-impact', '#motion-edition-windup', '#motion-edition-demo', '#motion-edition-old', '#combo-tools', '#hand-tools']) {
+        const box = await loc(id).boundingBox();
+        assert.ok(box && box.x >= 0 && box.x + box.width <= 864, id + ' 超出放大预览');
+      }
+      await shot('crowbar-focused');
+      for (const t of [.184, .553, 1.038]) {
+        await loc('#timeline').evaluate((slider, t) => {
+          slider.value = String(t);
+          slider.dispatchEvent(new Event('input'));
+        }, t);
+        await at(t);
+        const elbow = await loc('#elbow-angle').textContent();
+        await click('#motion-edition-demo');
+        await at(t);
+        assert.notEqual(await loc('#elbow-angle').textContent(), elbow);
+        await click('#motion-edition-windup');
+        await at(t);
+        assert.equal(await loc('#elbow-angle').textContent(), elbow);
+      }
+      await size(1440, 900);
+      await click('#expand');
+    }
+    // Visit the other seven patterns with one toggle at a time. Each
+    // strike's timing depends on the preceding swing, not its own result.
+    for (const [i, pattern] of [[1, '011'], [3, '010'], [1, '110'], [2, '100'], [3, '101'], [1, '001'], [3, '000']]) {
+      await click('#combo-hit-' + i);
+      assert.equal(await outcomes(), pattern);
+      const second = pattern[0] === '1' ? 700 : 658;
+      const third = second + (pattern[1] === '1' ? 495 : 458);
+      assert.deepEqual(await page.locator('#events span').allTextContents(), ['308 ms', second + ' ms', third + ' ms']);
+    }
+    assert.ok(await loc('#strike-pad').isHidden());
+    await click('#velocity');
+    for (const [i, label] of points.entries()) {
+      await cue((i + 1) + ' 挥空');
+      assert.equal(await loc('#point-name').textContent(), label);
+      assert.ok((await readSpeeds())[3] > 0);
+      await shot(id + '-miss-' + (i + 1));
+    }
+    await click('#velocity');
+    for (const [i, [button, local]] of [['forehand', .308], ['backhand', .236], ['drop', .342]].entries()) {
+      await cue((i + 1) + ' 挥空');
+      await click('#motion-windup-' + button);
+      await at(local);
+      assert.equal(await loc('#clip').inputValue(), '1');
+      assert.equal(await loc('#trace').textContent(), points[i] + '轨迹');
+      assert.ok((await loc('#strike-cues').textContent()).includes(points[i]));
+      assert.doesNotMatch(await loc('#strike-cues').textContent(), /锤头/);
+      if (i === 2) assert.match(await loc('#strike-cues').textContent(), /随挥最低/);
+      if (crowbar) {
+        await click('#motion-edition-demo');
+        await at(local);
+        assert.equal(await loc('#clip').inputValue(), '1');
+        assert.equal(new URL(page.url()).searchParams.get('draft'), String(11 + i));
+        await click('#motion-edition-old');
+        await at(local);
+        assert.equal(await loc('#clip').inputValue(), '1');
+        assert.equal(new URL(page.url()).searchParams.get('draft'), ['7', '8', '6'][i]);
+        await click('#motion-edition-windup');
+        await at(local);
+      }
+      assert.equal(new URL(page.url()).searchParams.get('draft'), String(16 + i));
+      await pick(0);
+      await at(local);
+      assert.match(await loc('#strike-phase').textContent(), /命中停顿/);
+      await click('#motion-windup-triple');
+      assert.equal(await outcomes(), '000');
+    }
+    await click('#combo-hit-2');
+    await click('#combo-loop');
+    await cue('2 命中');
+    await at(.658);
+    await click('#motion-windup-pair');
+    assert.equal(await outcomes(), '01');
+    await at(.658);
+    if (crowbar) {
+      await click('#motion-edition-demo');
+      assert.equal(new URL(page.url()).searchParams.get('draft'), '14');
+      assert.equal(await outcomes(), '01');
+      await click('#motion-edition-windup');
+    }
+    assert.equal(new URL(page.url()).searchParams.get('draft'), '19');
+    await at(.658);
+    await click('#motion-windup-triple');
+    await comboRate.selectOption('1.25');
+    await cue('3 挥空');
+    await at(1.153 / 1.25);
+    const review = new URL(await copyLink());
+    assert.deepEqual(['weapon', 'draft', 'hits', 'loop'].map(k => review.searchParams.get(k)), [id, '20', '010', '1']);
+    if (crowbar || id === 'cane') {
+      await page.goto(review.href, { waitUntil: 'domcontentloaded' });
+      await wait('#motion-windup-triple[aria-pressed=true]', 65000);
+      await wait('#combo-loop[aria-pressed=true]');
+      assert.equal(await outcomes(), '010');
+      assert.equal(await comboRate.inputValue(), '1.25');
+      await at(1.153 / 1.25);
+    }
+    for (const button of ['#motion-grip', '#motion-game']) {
+      await click(button);
+      assert.equal(await loc('#duration').textContent(), interval + ' ms');
+      assert.ok(await loc('#strike-pad').isHidden());
+    }
+  }
+  // Pausing between impact cues should retain that exact frame, including
+  // the attack rate and viewing speed, while swapping among all four clubs.
+  await click('#motion-edition-impact');
+  await comboRate.selectOption('0.8');
+  await loc('#speed').selectOption('0.5');
+  await cue('2 命中');
+  await click('#next');
+  const pausedFrame = await time();
+  await size(864, 988);
+  for (const [id, , , , points] of clubs) {
+    await click('#weapons [data-weapon=' + id + ']');
+    await wait('#motion-triple[aria-pressed=true]');
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    for (const selector of ['#library', '#ledger', '#eye-frame', '#combo-tools', '#heading']) {
+      const box = await loc(selector).boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= 864 && box.y >= 0 && box.y + box.height <= 989,
+        id + ' 窄窗口下被截断 ' + selector);
+    }
+    assert.equal(await loc('#play').textContent(), '播放');
+    await at(pausedFrame);
+    assert.equal(await outcomes(), '010');
+    assert.equal(await loc('#combo-loop').getAttribute('aria-pressed'), 'true');
+    assert.equal(await comboRate.inputValue(), '0.8');
+    assert.equal(await loc('#speed').inputValue(), '0.5');
+    assert.equal(await loc('#point-name').textContent(), points[1]);
+  }
+  await size(1440, 900);
+  await click('#motion-backhand');
+  await pick(1);
+  await cue('挥空');
+  await click('#weapons [data-weapon=cane]');
+  await wait('#motion-backhand[aria-pressed=true]');
+  assert.equal(await loc('#clip').inputValue(), '1');
+  await at(.206);
+  await click('#play');
+  await click('#weapons [data-weapon=crowbar]');
+  await wait('#motion-triple[aria-pressed=true]');
+  assert.equal(await outcomes(), '111');
+  assert.equal(await loc('#play').textContent(), '暂停');
+  await click('#motion-edition-demo');
+  await cue('1 命中');
+  await click('#weapons [data-weapon=baseball_bat]');
+  await wait('#motion-triple[aria-pressed=true]');
+  assert.equal(await loc('#play').textContent(), '暂停');
+  await goto('weapon-motion.html?weapon=baton&draft=20&at=0.308');
+  await wait('#motion-triple[aria-pressed=true]', 65000);
+  assert.equal(await loc('#heading').textContent(), '撬棍');
+  assert.equal(new URL(page.url()).searchParams.get('weapon'), 'crowbar');
+  assert.equal(new URL(page.url()).searchParams.get('draft'), '25');
   await loc('#category').selectOption('');
   await loc('#progress-filter').selectOption('');
   for (const [name, point] of [['链锤', '链球'], ['鱼枪', '枪叉'], ['链镰', '钩刃']]) {
     await loc('#search').fill(name);
     await click('#weapons [data-weapon]:visible');
     await wait('#motion-grip[aria-pressed=true]');
+    assert.ok(await loc('#hammer-triple').isHidden());
     assert.equal(await loc('#point-name').textContent(), point);
     await click('#velocity');
     await cue('命中');

@@ -28,18 +28,19 @@ export async function gripModels() {
   }
   const hands = new Hands(assets);
   const bar = hands.scene.getObjectByName('bar'), lantern = hands.scene.getObjectByName('lantern');
-  const hammer = hammerTake(hands, bar, lantern);
+  let hammer;
   const frame = createPresentationFrame();
   frame.player.facing = -Math.PI / 2;
-  async function mount(id) {
+  async function mount(id, combo = false) {
+    hammer?.restore();
     frame.player.weaponDefinitionId = id;
     const shaft = alignWeapon(rigidCopy((await model('outfit/' + id)).root), id);
     shaft.name = id;
     bar.children[0].clear().add(shaft);
-    hammer.restore();
     hands.sample(frame, 0, 0);
-    if (id === 'claw_hammer') hammer.sample(hammerDrafts[4], 0, true, false);
+    hammer = combo || id === 'claw_hammer' ? hammerTake(hands, bar, lantern, id) : undefined;
+    hammer?.sample(hammerDrafts[4], 0, true, false);
     return shaft;
   }
-  return { hands, bar, lantern, hammer, frame, mount };
+  return { hands, bar, lantern, get hammer() { return hammer; }, frame, mount };
 }
