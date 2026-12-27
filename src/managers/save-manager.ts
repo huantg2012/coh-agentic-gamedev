@@ -23,7 +23,7 @@ import type { ExpeditionSaveData, SaveDataV2 } from '@/types/game-types';
 import type { InventoryState, RunInventoryLedger } from '@/types/inventory-types';
 import { InventoryStore, inventoryStore } from '@/systems/inventory-store';
 import { impactSystem, validImpactForecastState } from '@/systems/impact-system';
-import { checkpointChecksum, validRiftCheckpoint, validRiftDeparture, type RiftDepartureIntent, type RiftCheckpoint } from '@/types/rift-checkpoint';
+import { checkpointChecksum, serializeRiftFrame, validRiftCheckpoint, validRiftDeparture, type RiftDepartureIntent, type RiftCheckpoint } from '@/types/rift-checkpoint';
 import { runtimeInteger, runtimeNumber, runtimeRecord } from '@/systems/ai/runtime-validation';
 import { validAssimilationSources } from '@/systems/assimilation-system';
 import { validSnapshot as validFamilySnapshot } from '@/systems/assimilation-family/contract';
@@ -44,7 +44,11 @@ export interface SaveLoadSnapshot {
 }
 let injectedStorage: SaveStorage | null = null;
 let newRecordPending = false;
-let currentRiftCheckpoint: RiftCheckpoint | undefined;
+// Frame commits need only the last run and sequence. Keep an immutable
+// record of the world for the rare base save that must carry it forward.
+type StoredFrame = Pick<RiftCheckpoint, 'runId' | 'sequence'> &
+  ({ bytes: string } | { loaded: RiftCheckpoint });
+let currentRiftCheckpoint: StoredFrame | undefined;
 let currentRiftDeparture: RiftDepartureIntent | undefined;
 let validateDeparture: ((intent: RiftDepartureIntent) => boolean) | null = null;
 let validateRiftState: ((checkpoint: RiftCheckpoint, inventory: InventoryState) => boolean) | null = null;
@@ -202,9 +206,10 @@ let worldTransaction = false;
 let pendingWorldSave = false;
 let pendingWorldBytes: string | null = null;
 
-function attachCheckpoint(data: SaveDataV2, checkpoint = currentRiftCheckpoint): SaveDataV2 {
+function attachCheckpoint(data: SaveDataV2): SaveDataV2 {
+  const checkpoint = currentRiftCheckpoint;
   if (checkpoint && data.inventory.run?.id === checkpoint.runId && !data.inventory.run.baseSettled) {
-    data.riftCheckpoint = checkpoint;
+    data.riftCheckpoint = 'loaded' in checkpoint ? checkpoint.loaded : JSON.parse(checkpoint.bytes).riftCheckpoint;
   } else if (currentRiftDeparture && data.inventory.run?.id === currentRiftDeparture.runId && data.inventory.run.status === 'active') {
     data.riftDeparture = currentRiftDeparture;
   }
@@ -324,15 +329,16 @@ export const saveManager = {
   prepareRiftCommit(checkpoint: RiftCheckpoint): () => void {
     if (worldTransaction || pendingWorldSave) throw new Error('Base settlement is still pending');
     const inventory = inventoryStore.getState();
-    if (!validRiftCheckpoint(checkpoint) || checkpoint.runId !== inventory.run?.id
+    if (!validRiftCheckpoint(checkpoint) || checkpoint.runId !== inventory.run?.id || inventory.run.baseSettled
       || !validateRiftState?.(checkpoint, inventory)
       || !checkpointMatchesAssimilation(checkpoint, gameState.getAssimilation())) throw new Error('Incomplete Rift checkpoint');
     if (currentRiftCheckpoint?.runId === checkpoint.runId && checkpoint.sequence <= currentRiftCheckpoint.sequence) {
       throw new Error('Rift checkpoint sequence must increase');
     }
-    const frozen = JSON.parse(JSON.stringify(checkpoint)) as RiftCheckpoint;
-    const data = attachCheckpoint(collectSave(inventory, false), frozen);
-    const bytes = JSON.stringify(data);
+    const data = collectSave(inventory, false);
+    data.riftCheckpoint = checkpoint;
+    const bytes = serializeRiftFrame(data);
+    const frozen = { runId: checkpoint.runId, sequence: checkpoint.sequence, bytes };
     let committed = false;
     return () => {
       if (committed) return;
@@ -448,7 +454,8 @@ export const saveManager = {
     // Validate inventory before mutating any other system. Never infer an interrupted-run policy.
     inventoryStore.setPersistence(null);
     if (data.version === 2) inventoryStore.loadState(data.inventory);
-    currentRiftCheckpoint = data.version === 2 ? data.riftCheckpoint : undefined;
+    const loaded = data.version === 2 ? data.riftCheckpoint : undefined;
+    currentRiftCheckpoint = loaded ? { runId: loaded.runId, sequence: loaded.sequence, loaded } : undefined;
     currentRiftDeparture = data.version === 2 ? data.riftDeparture : undefined;
 
     // Distribute to systems

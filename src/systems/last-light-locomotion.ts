@@ -1,4 +1,5 @@
 import type {Player} from '../entities/player';
+import {BenchRest} from './haven/bench-rest';
 import {GAME_CONSTANTS} from '../config/constants';
 import {LAST_LIGHT_OCCLUSION_BASE64} from '../generated/tide-layout';
 import { LAST_LIGHT_INTERACTION_PROFILES, lastLightInteractionDistance, chooseLastLightInteraction, type LastLightInteractionKey } from './last-light-interaction';
@@ -279,6 +280,7 @@ export function getLastLightObservation(state:Readonly<LastLightMovementState>,m
 
 export class LastLightLocomotion{
  private readonly state:LastLightMovementState;
+ readonly rest = new BenchRest();
  private readonly interactionDistances:Record<LastLightInteractionKey,number>={core:Infinity,storage:Infinity,purifier:Infinity,offering:Infinity,growth:Infinity,rift:Infinity,rest:Infinity};
  private readonly interactionPosition={x:NaN,y:NaN,z:NaN,route:null as LastLightRoute|null};
  private updateInteractions():void{
@@ -304,6 +306,16 @@ export class LastLightLocomotion{
  resetMomentum():void{
   this.pace=this.pivot=this.brakeRate=0;
  }
+ beginRest():void{
+  if(!this.canRest() || this.rest.active)return;
+  this.resetMomentum();
+  this.rest.begin(this.state);
+ }
+ private syncPlayer():void{
+  const feet=projectLastLight(this.state);
+  this.player.applyConstrainedMovement(feet.x,feet.y-CHAMBER_GROUND_OFFSET_Y);
+  this.updateInteractions();
+ }
  private advancePace(target:number,dt:number,reversing:boolean):number{
   const before=this.pace;
   const difference=target-before;
@@ -328,9 +340,16 @@ export class LastLightLocomotion{
   return this.pace+(before-this.pace)*.5*ramp/dt;
  }
  update(deltaMs:number,cameraYaw=0,running=false):void{
+  const dt=Math.min(LAST_LIGHT_MAX_STEP_MS,Math.max(0,deltaMs))/1000;
+  if(this.rest.active){
+   // Ignore direction keys during the automatic approach, but keep the
+   // collision body, projected position and footstep clock in agreement.
+   this.rest.update(this.state,dt,stepLastLightMovement);
+   this.syncPlayer();
+   return;
+  }
   const input=this.player.getMovementInput();
   const modifier=this.player.getEffectiveSpeed()/GAME_CONSTANTS.PLAYER.SPEED;
-  const dt=Math.min(LAST_LIGHT_MAX_STEP_MS,Math.max(0,deltaMs))/1000;
   const enabled=this.player.isMovementInputEnabled()&&modifier>0;
   const amount=enabled?Math.min(1,Math.hypot(input.x,input.y)):0;
   const desired=Math.atan2(input.x,input.y)+cameraYaw;
@@ -357,8 +376,7 @@ export class LastLightLocomotion{
    stepLastLightMovement(this.state,{x:Math.sin(this.bearing),y:Math.cos(this.bearing)},deltaMs,speed,0);
    if(Math.hypot(x-this.state.x,z-this.state.z)<EPS)this.pace=0;
   }
-  const feet=projectLastLight(this.state);this.player.applyConstrainedMovement(feet.x,feet.y-CHAMBER_GROUND_OFFSET_Y);
-  this.updateInteractions();
+  this.syncPlayer();
  }
  getRoute():LastLightRoute{return this.state.route;}
  canInteract(device:ChamberDevice):boolean{return Number.isFinite(this.interactionDistances[device]);}

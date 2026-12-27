@@ -25,45 +25,32 @@ import {
 import { assemble, evaluate, attackPlan, attackSeries, type AttackPlan } from './projection';
 import { opening } from './melee';
 import { armorSlot } from './catalog';
+import { distance, seconds, soundRange } from './wording';
 
 export const amountText = (id: Stat, n: number) => {
   const unit = statDefs[id]!.unit;
-  return unit === '份' ? (n / 10).toFixed(1) + ' 重' : n + (unit === '%' ? '%' : ' ' + unit);
+  if (id === 'focus') return seconds(n);
+  if (unit === '份') return (n / 10).toFixed(1);
+  return n + (unit === '%' ? '%' : ' ' + unit);
 };
 export const statText = (id: Stat, n: number) =>
-  statDefs[id]!.name + (id === 'light' ? ' ' : ' +') + amountText(id, n);
-const costText = (id: Cost) => {
-  const d = debts[id]!;
-  const suffix = {
-    clang: '',
-    mutter: '',
-    hunger: ' 点 / 敌',
-    stiff: ' 毫秒',
-    leak: '%',
-    veil: ' 点',
-    drag: ' 点',
-    pulse: '',
-    burst: '',
-    sting: ' 点',
-    blood: ' 点',
-  }[id];
-  return (
-    d.name +
-    ' · ' +
-    (
-      { stiff: '翻找时间', leak: '自然污染', drag: '步速', veil: '视距', hunger: '命中污染' } as Record<
-        string,
-        string
-      >
-    )[id]?.concat(id === 'veil' || id === 'drag' ? ' −' : ' +') +
-    d.value +
-    suffix
-  );
-};
+  id === 'focus' ? '翻找节省 ' + seconds(n) : statDefs[id]!.name + (id === 'light' ? ' ' : ' +') + amountText(id, n);
 export function price(id: Cost) {
-  if (['hunger', 'stiff', 'leak', 'drag', 'veil'].includes(id)) return costText(id);
-  const d = debts[id]!;
-  return d.name + ' · ' + d.channel + (id === 'pulse' || id === 'burst' ? ' ' : ' +') + d.value;
+  const { name, value } = debts[id]!;
+  const effect = {
+    clang: '武器声更响，能惊动更远的敌人（多传 ' + distance(value) + '）',
+    mutter: '翻找声更响，能惊动更远的敌人（多传 ' + distance(value) + '）',
+    hunger: '每伤到一个敌人，污染 +' + value,
+    stiff: '翻找多用 ' + seconds(value),
+    leak: '污染自然增长加快 ' + value + '%',
+    veil: '视距 −' + value + '%',
+    drag: '移速 −' + value + '%',
+    pulse: '可能引起附近敌人怀疑（传出 ' + distance(value) + '）',
+    burst: '可能引来敌人搜查（传出 ' + distance(value) + '）',
+    sting: '使用后污染 +' + value,
+    blood: '缝肉后污染 +' + value,
+  }[id];
+  return name + ' · ' + effect;
 }
 export function affixText(w: Affix, tier: 1 | 2 | 3) {
   return gates[w.when] + ' · ' + statText(w.stat, rollStat(w, tier).amount);
@@ -79,8 +66,11 @@ export const origin = (g: GearInstance) =>
     ? '旧藏'
     : g.roll.directed
       ? '定向改造'
-      : { drop: '自然获得', relief: '补发', first: '教学' }[g.roll.origin];
+      : { drop: '裂隙拾获', relief: '补发', first: '首次发现' }[g.roll.origin];
 export const damageRange = (a: AttackPlan) => (a.low + a.shapeDamage) + '–' + (a.high + a.shapeDamage);
+
+const attackDescription = (a: AttackPlan) => attackModes[a.mode] + ' · 最多 ' + a.targets + ' 个目标';
+const seriesDamage = (plans: readonly AttackPlan[]) => plans.map(damageRange).join(' / ');
 
 export function seriesRows(plans: readonly AttackPlan[]): [string, string][] {
   if (plans.length < 2) return [];
@@ -88,14 +78,14 @@ export function seriesRows(plans: readonly AttackPlan[]): [string, string][] {
   const times = plans.map(p => {
     const contact = elapsed + p.contact;
     elapsed += p.interval;
-    return Math.round(contact);
+    return Math.round(contact) / 1000;
   });
   const { reach, width, mode } = plans[0]!;
   return [
-    ['三击伤害', plans.map(damageRange).join(' / ')],
-    ['三击共用距离', String(reach)],
-    mode === 'fan' ? ['共用扇面', width + '°'] : ['共用路径宽度', String(width)],
-    ['接触时刻', times.join(' / ') + ' 毫秒'],
+    ['三击伤害', seriesDamage(plans)],
+    ['攻击距离', distance(reach)],
+    mode === 'fan' ? ['横扫角度', width + '°'] : ['攻击宽度', distance(width)],
+    ['出手后第几秒命中', times.join(' / ') + ' 秒'],
   ];
 }
 
@@ -143,22 +133,27 @@ export function describe(g: GearInstance, disabled = false, legacy = false) {
       : [],
   );
   const costs = { label: price(b.cost), text: b.warning + '。' + debts[b.cost]!.response + '。' };
-  if (f) words.push({ label: f.name + (disabled ? ' · 已停用' : ' · 机制'), text: f.text });
+  if (f) words.push({ label: f.name + (disabled ? ' · 已停用' : ' · 特殊效果'), text: f.text + '。' });
   const rows = a
     ? [
-        ['出手', attackModes[a.mode] + ' · ' + a.targets + ' 人'],
+        ['攻击方式', attackDescription(a)],
         ...(a.combo ? seriesRows(series) : [
           ['伤害', damageRange(a)],
-          ['射程 / 宽度', a.reach + ' / ' + a.width + (a.mode === 'fan' ? '°' : '')],
+          ['攻击距离', distance(a.reach)],
+          a.mode === 'fan' ? ['横扫角度', a.width + '°'] : ['攻击宽度', distance(a.width)],
         ]),
-        [a.combo ? '单击接触 / 收势' : '首次接触 / 间隔', Math.round(a.contact) + ' / ' + Math.round(a.interval) + ' 毫秒'],
-        ['声半径', a.swing + ' / ' + a.hit + ' / ' + a.kill],
+        ['出手到命中', seconds(a.contact)],
+        ['单击用时', seconds(a.interval)],
+        ['挥动声传出', soundRange(a.swing)],
+        ['命中声传出', soundRange(a.hit)],
+        ['击倒声传出', soundRange(a.kill)],
         ['耐久上限', String(weaponSpec(g)!.maxUses)],
       ]
     : [];
   return {
     b,
     a,
+    series,
     z,
     kit,
     f,
@@ -173,6 +168,18 @@ export function describe(g: GearInstance, disabled = false, legacy = false) {
     need: offeringNeed(g),
   };
 }
+/** Offering results use the attack plan, independently of the order of detail rows. */
+export function offeringSummary(g: GearInstance) {
+  const { fixed, a, series, words, costs } = describe(g);
+  const lines = [...fixed];
+  if (a) {
+    lines.push(attackDescription(a), a.combo ? '三击伤害 ' + seriesDamage(series) : '伤害 ' + damageRange(a),
+      '耐久上限 ' + weaponSpec(g)!.maxUses);
+  }
+  lines.push(...words.map(w => w.label), costs.label);
+  return lines.filter(Boolean).join(' · ');
+}
+
 export function trial(base: Base, rank: GearRank, prefix = '', end = '', tier?: 1 | 2 | 3): GearInstance {
   const roll: GearRoll = { version: 8, origin: 'drop', rank };
   const t = (tier ?? Math.max(1, rank)) as 1 | 2 | 3;

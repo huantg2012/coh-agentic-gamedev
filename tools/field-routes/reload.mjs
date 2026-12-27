@@ -6,6 +6,15 @@ export async function freeze(page) {
     const game = window.__game;
     function ready() {
       const s = game.scene.getScene('RiftScene');
+      // POST_STEP sees the first completed picture before POST_RENDER
+      // opens the fence and lets a live step correct a stale HUD.
+      if (s?.nativeEntryFence?.isActive() && s.nativeEntryFence.preparedFrame != null) {
+        window.__entrySight = {
+          reach: s.visibility.getEffectiveRadius(0),
+          hud: document.querySelector('.rift-sight-value')?.textContent,
+          elapsed: s.devElapsedMs,
+        };
+      }
       if (
         !s?.devRuntime ||
         !s.scene.isActive() ||
@@ -58,6 +67,9 @@ function read(mode) {
     },
     now: {
       hash: s.recovery.identity.signature,
+      sightClock: s.visibility.lightEaterState.elapsedMs,
+      fieldClock: s.devElapsedMs,
+      sightScale: s.fieldSightScale,
       ...describe(s.arsenal.capture()),
       p: s.chaos.getValue(),
       peak: s.chaos.getPeak(),
@@ -90,12 +102,24 @@ export async function checkResume(page, job) {
   await page.keyboard.press('Enter', { delay: 85 });
   await page.waitForFunction(() => window.__fieldReady);
   const after = await page.evaluate(read, 'after');
+  const first = await page.evaluate(async () => {
+    const { metresText, riftMetres } = await import('/src/config/rift-distance.ts');
+    const { reach, hud, elapsed } = window.__entrySight;
+    return { elapsed, hud, metres: riftMetres(reach), expected: metresText(reach) };
+  });
+  assert.equal(first.elapsed, saved.elapsedMs, '恢复视距不应提前推进时间');
+  assert.equal(first.hud, first.expected, '续档首帧的视距应与存档对应');
   assert.deepEqual(after.source, saved, '标题页没有恢复同一帧');
+  for (const view of [before.now, after.now]) {
+    assert.equal(view.sightClock, view.fieldClock, '影响锁定的雾没有跟随行程时间');
+    assert.equal(view.sightScale, (saved.identity.generation.gradeDefinition.fieldSightPercent ?? 100) / 100);
+  }
   const result = {
     job,
     priorSequence: before.saved.sequence,
     checkpoint: after.saved,
     before: before.now,
+    first,
     after: after.now,
   };
   validateResume(result);

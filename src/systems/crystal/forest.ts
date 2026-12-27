@@ -248,7 +248,12 @@ vec2 rockSlope(vec2 p){
       totalEmissiveRadiance+=vec3(.007,.025,.026)*ore+water*vec3(.098,.179,.213)*
         (.04+window*(.11+reflection)+.71*ripple+.16*wake);
       vec3 cold=mix(vec3(.049,.37,.29),vec3(.31,.147,.64),crystalCover*crystalCover);
+      // A moving highlight follows broken veins in the partly vitrified bed.
+      // It disappears as the purple canopy seals the bed.
+      float current=smoothstep(.44,.83,wake)*rootLine;
+      float partial=4.*crystalCover*(1.-crystalCover);
       totalEmissiveRadiance+=pane*cold*(.21*ore+glint*.38+.24*split+.62*rootLine+.26*window);
+      totalEmissiveRadiance+=pane*partial*vec3(.044,.39,.27)*(.29*rootLine+.81*current);
       totalEmissiveRadiance+=vec3(.013,.027,.032)*cliff*(.13+wash*(.71*mica+.54*trace))*(.16+flake);
     `,
         );
@@ -422,7 +427,13 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   const tide = new T.Uniform(0);
   const crust=world.definition?.grade==='severe'?1:world.definition?.grade==='medium'?.5:0;
   const ground = groundMaterial(tide,crust);
-  const drift = saltDrift(randomStream(world.layout.seed));
+  const drift = saltDrift(
+    randomStream(world.layout.seed),
+    384 - 84 * crust,
+    128 - 39 * crust,
+    270 + 440 * crust,
+    crust,
+  );
   const dome = cloudBreak(crust);
   scene.add(dome, drift.cloud);
   const quartz = inlayGeometry(3),

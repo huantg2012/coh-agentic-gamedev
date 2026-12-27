@@ -36,11 +36,13 @@ export function readSignals() {
     };
     display.update(frame, camera, {}, () => 1);
     const aim = display.root.querySelector('.gear-aim');
-    return !aim.hidden && aim.textContent.includes('可能惊动旁敌');
+    return !aim.hidden && aim.textContent.includes('附近还有敌人');
   };
   const risks = [
     read(),
     read({ visibility: 0 }),
+    read({ visibility: .019 }),
+    read({ visibility: .02 }),
     read({ position: { x: 80, y: -32 } }),
     read({ position: { x: 0, y: 24 } }),
     read({ hp: 0 }),
@@ -82,7 +84,7 @@ export function readSignals() {
     const aim = display.root.querySelector('.gear-aim');
     return [
       preview.victims.length,
-      !aim.hidden && aim.textContent.includes('只中核心'),
+      !aim.hidden && aim.textContent.includes('只能击中核心'),
       !display.root.querySelector('.gear-search').hidden,
     ];
   };
@@ -134,7 +136,7 @@ export function readSignals() {
   const blocked = (enemy, see) => {
     display.update({ ...mixedFrame, enemies: [actor, enemy] }, camera, {}, see);
     const aim = display.root.querySelector('.gear-aim');
-    return !aim.hidden && aim.textContent.includes('核心占位');
+    return !aim.hidden && aim.textContent.includes('也会击中核心');
   };
   const shared = [
     mixed.victims.length,
@@ -144,10 +146,12 @@ export function readSignals() {
     blocked({ ...second, visibility: 0 }, () => 1),
     blocked({ ...second, position: { x: 0, y: 24 } }, () => 1),
     blocked(second, () => 0),
+    blocked(second, () => .019),
+    blocked(second, () => .02),
   ];
   return {
     risks,
-    search: [calm, chase].map((s) => s.startsWith('追击中')),
+    search: [calm, chase].map((s) => s.startsWith('有敌人在追你')),
     warn: two.warn,
     sources: two.targets.map((t) => t.alertRadius),
     intercepted,

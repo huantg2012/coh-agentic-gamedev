@@ -1,6 +1,7 @@
 import { getContaminantQualityName, supportsContaminantQuality } from '@/systems/contaminant-quality';
 import type { ContaminantQuality, ContaminantRarity, ContaminantType } from '@/types/game-types';
 import { getDefenseName, getRarityName, getToolName } from '@/ui/contaminant-names';
+import { fieldLossNotice } from '@/ui/return-copy';
 import { createGamePanel, getDomUiRoot } from './panel-styles';
 import type { RunPassiveReceiptView } from '@/systems/run-passive-receipt';
 import { pickAtmosphere } from '@/narrative/atmosphere';
@@ -65,7 +66,7 @@ function cargoDetails(data: RiftResultData, equipment: readonly { name: string; 
     equipment.map((item) => cargoLine(item.name, item.icon)),
   );
   if (data.acquired.length + equipment.length) {
-    lines.push('<p>将新物件放上供奉台。供奉完成后，便可在临行时装配。</p>');
+    lines.push('<p>将新物品放上供奉台。供奉完成后，装备就能穿戴，污染物也会显出真正的用途。</p>');
   }
   addLines(
     '被动触发',
@@ -74,9 +75,9 @@ function cargoDetails(data: RiftResultData, equipment: readonly { name: string; 
     ),
   );
   addLines(
-    '本趟伴随',
+    '全程生效',
     (data.passiveCompanions ?? []).map((c) =>
-      cargoLine(c.name, undefined, `整趟生效 · ${c.effect} · ${c.consumption}`),
+      cargoLine(c.name, undefined, `${c.effect} · ${c.consumption}`),
     ),
     true,
   );
@@ -123,7 +124,7 @@ export const riftResultPanel = {
       <h2 class="panel-title" id="rift-result-title">${title}</h2>
       <p data-result-narration>${printText(narration)}</p>
       <div class="result-imprint" aria-hidden="true"></div>
-      ${data.survived ? '' : '<p class="result-loss">带入的装备与沿途所得全部遗失。</p>'}
+      ${data.survived ? '' : '<p class="result-loss">' + fieldLossNotice('result') + '</p>'}
       <div class="result-totals" aria-label="本趟结算">
         ${stat('带回薪柴', data.kindlingGained)}${stat('带回物件', returned)}${stat('击杀', data.killCount)}
         ${stat('峰值污染', data.peakChaos)}${stat('用时', data.elapsedMs / 1000, ' 秒')}

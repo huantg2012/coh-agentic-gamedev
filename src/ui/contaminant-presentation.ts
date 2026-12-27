@@ -26,5 +26,5 @@ export function itemWorldPixels(c: Contaminant) {
 export function itemStageLabel(c: Contaminant): string {
   const view = projectItemForPlayer(c);
   return view.identification === 'unidentified' ? '未鉴定' : view.inert ? '已解锁提灯挂饰'
-    : c.stage === 'tool' ? '已成熟' : c.stage === 'broken' ? '已耗尽' : '未成熟';
+    : c.stage === 'tool' ? '可装备' : c.stage === 'broken' ? '已耗尽' : '待供奉';
 }

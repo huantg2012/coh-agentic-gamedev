@@ -23,7 +23,7 @@ export interface R100PatrolWindow {
 }
 interface Track { position: Vector2; facing: number; index: number; direction: 1 | -1; pause: number;
   readonly points: readonly Vector2[]; readonly spawn: EnemySpawnData; readonly speed: number }
-function advance(track: Track): void {
+function advance(track: Track, stableReversal: boolean): void {
   if (track.pause > 0) {
     track.pause -= STEP_MS;
     if (track.pause <= 0) {
@@ -34,7 +34,14 @@ function advance(track: Track): void {
   }
   const point = track.points[track.index]!, dx = point.x - track.position.x, dy = point.y - track.position.y, distance = Math.hypot(dx, dy);
   if (distance <= GAME_CONSTANTS.AI.ARRIVE_EPSILON) { track.pause = track.spawn.patrol.pauseMs ?? GAME_CONSTANTS.AI.WAYPOINT_PAUSE_MS; return; }
-  track.facing = stepAngleToward(track.facing, Math.atan2(dy, dx), degToRad(GAME_CONSTANTS.AI.TURN_RATE) * STEP_MS / 1000);
+  const target = Math.atan2(dy, dx), delta = target - track.facing;
+  const step = degToRad(GAME_CONSTANTS.AI.TURN_RATE) * STEP_MS / 1000;
+  // At a U-turn both arcs are valid. atan2 can put the difference one ULP
+  // either side of pi on different engines. Pick the sign before wrapping,
+  // or a single frame can reject a whole map for lack of a search window.
+  track.facing = stableReversal && Math.abs(Math.abs(delta) - Math.PI) < 1e-12
+    ? shortestArc(track.facing + Math.sign(delta) * step)
+    : stepAngleToward(track.facing, target, step);
   const move = Math.min(distance, track.speed * STEP_MS / 1000);
   track.position.x += dx / distance * move; track.position.y += dy / distance * move;
 }
@@ -50,7 +57,7 @@ function sees(world: MasterWorld, track: Track, point: Readonly<Vector2>): boole
 
 export function findR100PatrolWindows(world: MasterWorld, enemies: readonly EnemySpawnData[],
   nodes: readonly { readonly id: string; readonly position: Readonly<Vector2> }[],
-  canReach?: (position: Readonly<Vector2>) => boolean): readonly R100PatrolWindow[] {
+  canReach?: (position: Readonly<Vector2>) => boolean, stableReversal = false): readonly R100PatrolWindow[] {
   if (enemies.some(enemy => enemy.patrol.mode === 'static' || enemy.patrol.waypoints.length < 2)) return [];
   const tracks: Track[] = enemies.map(spawn => ({ spawn, position: { x: (spawn.spawn.col + .5) * 8, y: (spawn.spawn.row + .5) * 8 },
     facing: degToRad(spawn.facing), index: 1, direction: 1, pause: 0,
@@ -75,7 +82,7 @@ export function findR100PatrolWindows(world: MasterWorld, enemies: readonly Enem
   });
   const windows: R100PatrolWindow[] = [];
   for (let elapsed = STEP_MS; elapsed <= OBSERVATION_MS && windows.length < nodes.length; elapsed += STEP_MS) {
-    for (const track of tracks) advance(track);
+    for (const track of tracks) advance(track, stableReversal);
     for (const item of pending) {
       if (item.done) continue;
       for (const seat of item.seats) {

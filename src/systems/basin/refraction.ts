@@ -28,12 +28,8 @@ vec3 glass(vec3 ray, float distanceToGround,vec2 p) {
   vec2 offset=vec2(texel.x,texel.y*2.6);
   vec3 echo=(texture2D(world,uv-offset).rgb+texture2D(world,uv+offset).rgb)*.26+texture2D(world,uv).rgb*.48;
   // A nearby pool must not return an in-focus copy of a distant object.
-  echo=perceive(uv,echo,hit);
+  echo=perceive(uv,echo,hit,1.);
   return mix(sky,min(echo,vec3(1.26)),fade)*vec3(.76,.89,.94);
-}
-float shaft(vec2 p) {
-  float d=noise2(p);
-  return d*.55+.32*noise2(p*3.41+vec2(.0,time*.045))+.13*noise2(p*12.7);
 }
 void main(){
   vec3 view=viewRay(uv0);
@@ -47,22 +43,8 @@ void main(){
     vec3 shine=glass(ray,d,p.xz);
     c=mix(c,shine,gloss*(.18+.70*pow(1.+ray.y,2.)));
   }
-  c=perceive(uv0,c,d);
-  // The suspended sea adds light only. Never blend raw geometry back in.
-  if(d>16.){
-    float front=smoothstep(16.,420.,d);
-    float side=dot(ray,normalize(vec3(.745,.6,.22)));
-    float sun=max(0.,side);
-    float key=pow(sun,8.);
-    float glare=pow(sun,27.);
-    vec3 q=ray-vec3(.72,1.,.15)*ray.y;
-    vec2 u=normalize(q.xz+.0001);
-    vec2 stripe=u*vec2(17.,5.1)+eye.xz*.009+vec2(.041,-.018)*time;
-    float n=shaft(stripe);
-    float rays=smoothstep(.46,.88,n)*(.58+.42*noise2(3.19*stripe));
-    float light=.35+.65*key;
-    c+=vec3(.109,.161,.133)*front*(rays*light*1.45+glare*.67+key*.14)*(.39+.61*smoothstep(-.17,.23,ray.y));
-    c+=vec3(.037,.055,.045)*rays*key*front*noise2(stripe*19.+n);
-  }
+  // The travelling sea is lit on its surface (tide.ts). A second,
+  // view-direction-only scattering pass has no emitter or occlusion.
+  c=perceive(uv0,c,d,raw.a);
   gl_FragColor=vec4(c,1.);
 }`;

@@ -7,6 +7,12 @@ import { mix32 } from './seed-fork';
 export interface SourceRegionNode { readonly id: string; readonly position: Vector2 }
 export interface SourceRegionAssignment { readonly sourceTag: string; readonly hint: string }
 
+/** Old expeditions also stored a copy of the hint. Keep the district chosen
+ * at departure, but always read its current wording, even on a fuel pile. */
+export function sourceHint(tag: string) {
+  return CATALOG_SOURCE_AFFINITIES[tag]?.[0]?.publicHint ?? CATALOG_SOURCE_AFFINITIES.unbiased![0]!.publicHint;
+}
+
 function distances(grid: WalkGrid, point: Vector2): Int32Array {
   const result = new Int32Array(grid.cols * grid.rows).fill(-1);
   const col = Math.floor(point.x / grid.tileSize), row = Math.floor(point.y / grid.tileSize);
@@ -39,7 +45,7 @@ export function createContaminantSourceRegions(input: {
   if (new Set(nodes.map(node => node.id)).size !== nodes.length) throw Error('Duplicate source region node');
   const candidates = nodes.filter(node => (reachable[index(node)] ?? -1) >= 0);
   const result = new Map<string, SourceRegionAssignment>();
-  const assignment = (sourceTag: string): SourceRegionAssignment => ({ sourceTag, hint: CATALOG_SOURCE_AFFINITIES[sourceTag]?.[0]?.publicHint ?? '残留特征混杂' });
+  const assignment = (sourceTag: string): SourceRegionAssignment => ({ sourceTag, hint: sourceHint(sourceTag) });
   for (const node of nodes) result.set(node.id, assignment('unbiased'));
   if (candidates.length < 2) return result;
   const fields = candidates.map(node => distances(grid, node.position));

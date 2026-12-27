@@ -4,13 +4,48 @@
 
 ## 只检查已有结果
 
-- `npm run check:field-routes:report` 在本机解包已发布的独立 HTML。它逐趟检查装备、地图签名、收益、伤害、命中、耐久和污染账，再重算配对、分组、武器案例和页面内容。不启动游戏。
+- `npm run check:field-routes:report` 先解包历史版独立 HTML，重算当时的 313 趟、武器案例和页面内容。随后检查现行版本的 90 张地图、270 趟路线、换装与随机行程以及读档对照。两批记录分别核算，不启动游戏。
 - `npm run check:field-routes:reader` 在空白 Chrome 上下文中用文件地址打开同一份 HTML，检查筛选、导出、时间轴、武器、构筑、照片和窄屏排版。页面不依赖网络。
 - `npm run check:field-pressure` 检查追击、呼援、扑击和原有压力系统。`npm run check:field-routes` 检查统计口径、实付、满污、存读和九张地图。`-- --all` 换成固定的 90 张。`-- --holdout` 换成另一套 90 张，包含种子 0、1 和最大无符号 32 位整数。
 - `npm run check:field-routes:legacy` 用改版前的配置与依赖摘要重建旧局，逐张核对 90 个实际种子和存档签名。`before.json` 与 `previous-policy.json` 是实施前记录，不随新表更新。
 - `npm run check:field-routes:identity -- --all` 在 Node 和浏览器分别执行同一份地图配方，对齐 90 张地图的签名。也用真实战斗投影和准线组件核对旁敌、核心、追击和视野边界。它不启动一次行程。
 
-## 重新取样
+## 比较三个污染等级
+
+可直接执行 `node --import tsx tools/field-routes/grade-report.mjs`，用[保存的行程明细](../../docs/qa/artifacts/keeper-field/grade-runs.jsonl)重算九组结果。旧版的 313 趟记录另行保留。
+
+地图检查的 `referenceRadiusPx`、`seen`、`front`、`firstMs` 保留约 10.6 米的历史基准。`openingSight` 单列本次开局的实际辨认范围。它固定初始污染与同化，按正式遮挡和传光规则每 100 毫秒采样，先原地看 2 秒再走向出口。两者都不计追击、战斗和个人污染变化，只用于核对地图。默认的跨引擎地图检查额外包含破膜盆地重污染种子 6 和余烬脊重污染种子 92。这两张图都出现过守卫恰好转身 180° 时在不同引擎里选择不同方向的情况。能打能绕的机会仍由实际试玩时的观察记录判定。
+
+实战用与锁定系统相同的可辨认条件。敌人有生命、在视野中且透光度至少为 0.02 时才计入观察。每次判断机会须持续至少 0.4 秒，采样间断超过 0.125 秒则重新计时。实际锁定还要满足画面角度、遮挡等要求。紧接追逐、同一组敌人、相邻过近的重复观察都不另算。[行程复算](grade-report.mjs)会检查各次观察期间的最低透光度和每一趟的实测开场视距。
+
+以下流程在空白存档中为三个世界、三个污染等级、十个固定种子各跑三条路线。每次实验使用新目录，意外中断后用同一目录续跑。脚本遇到玩家阵亡会保留结果，不会重选种子。只有最后一行指定 `--write` 才会替换明细。
+
+```sh
+node --import tsx tools/field-routes/check-sight.ts
+export CAPTURE_DIR="$(mktemp -d)"
+export LAYOUT="$CAPTURE_DIR/layout.jsonl"
+node --import tsx tools/field-routes/layout.ts --all > "$LAYOUT"
+export JOBS="$CAPTURE_DIR/jobs.json"
+node --import tsx tools/field-routes/jobs.mjs attack avoid return > "$JOBS"
+node tools/field-routes/browser.mjs
+node --import tsx tools/field-routes/grade-report.mjs
+node --import tsx tools/field-routes/grade-report.mjs --write
+```
+
+用 `reload` 替换取样命令中的三个路线名即可单独验证追击、巨兽预警、满污染后使用道具的冷读档。除了对照存档时刻和战斗记录，脚本还会在恢复后的画面首次完成、模拟时间尚未前进时，核对左下角的视距米数。[读档记录](../../docs/qa/artifacts/keeper-field/grade-controls.json)中的 `first` 保留这帧的时间、未舍入的视距米数、计算结果与界面读数。`after` 另记交回控制权时的状态，此时游戏可能已向前推进了一帧。恢复后，流雾与场景共用同一行程时钟，视距沿用出发时的规则。
+
+用 `goggles` 另行测量普通护目镜。这组只在出发前给初始撬棍加配无词缀护目镜，按同一进攻策略记录全部 30 张重污染地图的开场视距、实际交战和带货结果。按同一地图、同一巡逻组查找两趟均有判断机会的敌群。先逐组计算戴镜与不戴镜的初见距离差，再取中位数，单位为米。只在一趟出现的巡逻组不参与这项计算。护目镜也会改变负重、抗污和翻找时间。条件改变后另列比较，不能补入 270 趟基准。
+
+另开终端，按下列命令把换装、实时随机和读档结果放在一个独立的目录里。只有最后一步会更新仓库中的额外记录。浏览器截图留在取样目录。
+
+```sh
+export CONTROL_DIR="$(mktemp -d)"
+node --import tsx tools/field-routes/jobs.mjs goggles natural reload > "$CONTROL_DIR/jobs.json"
+CAPTURE_DIR="$CONTROL_DIR" JOBS="$CONTROL_DIR/jobs.json" node tools/field-routes/browser.mjs
+node --import tsx tools/field-routes/grade-report.mjs --controls --write-controls
+```
+
+## 历史记录与扩展取样
 
 使用本机 Chrome 和项目依赖 `playwright-core`。macOS 下默认使用标准安装路径，可给 `CHROME_PATH`。命令会启动独立的本地 Vite 服务，也可用 `DEV_URL=http://127.0.0.1:端口` 指向同一版本的开发服务。每趟建立并关闭独立浏览器上下文，同批最多十趟共用一个浏览器进程。不会打开或写入个人配置目录。
 
@@ -27,7 +62,7 @@ node tools/field-routes/check-reader.mjs --draft
 
 最后两步会生成和检查 `$CAPTURE_DIR/draft.html`。只复现单趟时，可取消 `JOBS` 环境变量，把该对象的 JSON 直接作为 `browser.mjs` 的一个参数。复查已有结果无需重新出发。
 
-### 本次取样
+### 2026-12-25 的历史取样
 
 `jobs.mjs sample` 固定以下 313 趟，按输入编号选择，失陷也计入。三次读档另列。现有文件和结果不参与确定样本范围。
 

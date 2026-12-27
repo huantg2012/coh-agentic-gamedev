@@ -57,13 +57,13 @@ const PASSIVE_SLOTS = GAME_CONSTANTS.CONTAMINANT.MAX_SORTIE_SLOTS
   - GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS.length;
 
 const FORECAST_READINGS = [
-  '强度与重点可能误报',
+  '冲击强度和主要受击装置都可能误报',
   '准确强度',
   '准确强度 · 重点装置',
-  '准确强度 · 重点装置 · 供奉前压力',
+  '准确强度 · 重点装置 · 减伤前的伤害',
 ] as const;
 const FORECAST_GAINS = [
-  '', '辨清下次冲击强度', '辨清下次冲击的重点装置', '读取下次各装置的供奉前压力',
+  '', '辨清下次冲击强度', '辨清下次冲击的重点装置', '看清下次冲击中各装置在供奉减伤前会受到多少伤害',
 ] as const;
 
 export const GROWTH_UPGRADE_DISPLAY: GrowthUpgradeDisplay[] = [
@@ -72,14 +72,14 @@ export const GROWTH_UPGRADE_DISPLAY: GrowthUpgradeDisplay[] = [
     const valueAt = (at: number): string => `减缓 ${percent(id, at)}%`;
     return {
       flavor: UPGRADE_DATA[id].description,
-      label: '自然混乱增速',
+      label: '污染自然增长速度',
       value: valueAt(targetLevel ?? level),
       ...(targetLevel === undefined ? {} : {
         currentValue: valueAt(level),
-        gain: level === 0 ? `自然混乱增速减缓 ${percent(id, targetLevel)}%`
-          : `自然混乱增速再减缓 ${percent(id, targetLevel - level)} 个百分点`,
+        gain: level === 0 ? `污染自然增长速度降低 ${percent(id, targetLevel)}%`
+          : `污染自然增长速度再降低 ${percent(id, targetLevel - level)} 个百分点`,
       }),
-      note: '只影响随时间积累的混乱，不改变起始混乱。',
+      note: '只影响随时间积累的污染，不改变初始污染。',
     };
   }),
   display('growth_kindling_affinity', '✦', (level, targetLevel) => {
@@ -87,13 +87,13 @@ export const GROWTH_UPGRADE_DISPLAY: GrowthUpgradeDisplay[] = [
     const valueAt = (at: number): string => `+${total(id, at)}`;
     return {
       flavor: UPGRADE_DATA[id].description,
-      label: '每堆基础额外薪柴',
+      label: '每堆额外薪柴',
       value: valueAt(targetLevel ?? level),
       ...(targetLevel === undefined ? {} : {
         currentValue: valueAt(level),
-        gain: `每堆基础额外薪柴 +${total(id, targetLevel - level)}`,
+        gain: `每堆额外薪柴 +${total(id, targetLevel - level)}`,
       }),
-      note: '计入基础收获后，再受储藏效能影响。',
+      note: '先把额外薪柴加到每堆的收获中，再按储藏装置的效果计算。',
     };
   }),
   display('growth_vitality', '♥', (level, targetLevel) => {
@@ -101,11 +101,11 @@ export const GROWTH_UPGRADE_DISPLAY: GrowthUpgradeDisplay[] = [
     const valueAt = (at: number): string => String(GAME_CONSTANTS.PLAYER.MAX_HEALTH + total(id, at));
     return {
       flavor: UPGRADE_DATA[id].description,
-      label: '自身完整度上限',
+      label: '生命上限',
       value: valueAt(targetLevel ?? level),
       ...(targetLevel === undefined ? {} : {
         currentValue: valueAt(level),
-        gain: `完整度上限 +${total(id, targetLevel - level)}`,
+        gain: `生命上限 +${total(id, targetLevel - level)}`,
       }),
       note: '进入裂隙时生效，不改变装置完整度。',
     };
@@ -127,13 +127,13 @@ export const GROWTH_UPGRADE_DISPLAY: GrowthUpgradeDisplay[] = [
     const id = 'growth_defense_slot';
     const valueAt = (at: number): string => `${GAME_CONSTANTS.CONTAMINANT.DEFENSE_SLOTS + total(id, at)} 件`;
     return {
-      label: '同时供奉容量',
+      label: '可同时供奉',
       value: valueAt(targetLevel ?? level),
       ...(targetLevel === undefined ? {} : {
         currentValue: valueAt(level),
         gain: `可多供奉 ${total(id, targetLevel - level)} 件物品`,
       }),
-      note: '物件成熟速度不变。',
+      note: '每件物品的供奉进度不会加快。',
     };
   }),
   display('growth_forecast_clarity', '◎', (level, targetLevel) => {
@@ -145,7 +145,7 @@ export const GROWTH_UPGRADE_DISPLAY: GrowthUpgradeDisplay[] = [
         gain: FORECAST_GAINS[targetLevel],
       }),
       ...((targetLevel ?? level) === UPGRADE_DATA.growth_forecast_clarity.maxLevel
-        ? { note: '压力为供奉抵消前的读数。' } : {}),
+        ? { note: '供奉效果和装置当前的完整度会影响实际损失。' } : {}),
     };
   }),
 ];

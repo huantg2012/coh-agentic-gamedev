@@ -32,13 +32,20 @@ export const packStyles = `
 .inventory-weight strong {font:500 20px/28px var(--ui-num);letter-spacing:.65px;color:var(--ivory)}
 .inventory-weight.is-over strong {color:var(--rust)}
 .inventory-survival {margin-left:auto;letter-spacing:.5px}
-.inventory-physiology {display:flex;align-items:center;border-block:1px solid var(--line);padding:10px 0 9px}
+.inventory-physiology {display:flex;flex-direction:column;align-items:start;border-block:1px solid var(--line);padding:10px 0 9px}
 .inventory-physiology-title {position:absolute;clip-path:inset(50%)}
 .inventory-physiology-facts {display:flex;justify-content:space-between;gap:10px;width:100%}
 .inventory-physiology-fact {display:flex;flex-direction:column;gap:2px;color:var(--fog);font:12px/19px var(--ui-font)}
 .inventory-physiology-fact dd {display:flex;align-items:baseline;gap:6px}
-.inventory-physiology-value {color:var(--sea);font:500 15px/20px var(--ui-num)}
-.inventory-field-gear {display:flex;align-items:center;gap:9px;height:61px;flex:none}
+.inventory-physiology-fact[hidden],.inventory-physiology-comparison:empty,.inventory-patrol-note {display:none}
+.inventory-physiology:has([data-physiology="patrol"]:not([hidden])) .inventory-patrol-note {
+  display:block;color:var(--fog);font:12px/18px var(--ui-font);padding-top:4px
+}
+.inventory-physiology-value {color:var(--sea);font:500 15px/20px var(--ui-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.inventory-field-gear {display:flex;align-items:center;gap:4px;height:61px;flex:none}
+.inventory-field-gear>span,.inventory-field-gear small{white-space:nowrap}
+#inventory-panel .inventory-field-gear .inventory-gear{min-width:0;flex:0 1 39px}
+.inventory-field-gear .inventory-gear img{max-width:100%}
 .inventory-field-gear>span {letter-spacing:1.3px;color:var(--fog);margin-right:4px}
 .inventory-field-gear small {margin-left:auto;color:var(--fog);font-size:12px}
 #inventory-panel .inventory-gear {position:relative;height:46px;display:flex;align-items:center}
@@ -147,6 +154,7 @@ export const packStyles = `
 .inventory-explanation p{white-space:pre-line}
 .inventory-explanation {border-top:1px solid var(--line);margin-top:8px;padding:8px 0}
 .inventory-explanation summary {cursor:pointer;color:var(--sea);letter-spacing:1px}
+#inventory-panel.is-rift .inventory-explanation summary:focus-visible {outline:1px solid var(--sea);outline-offset:-1px;background:#adc7ba20}
 .inventory-detail-hint {font:12px/18px var(--ui-font);align-self:end;color:var(--fog);min-height:18px;padding-top:4px}
 .inventory-detail-hint:empty {display:none}
 #inventory-panel p.inventory-locked-note {color:var(--sea);font:500 13px/20px var(--ui-font);letter-spacing:.75px;margin-top:15px}

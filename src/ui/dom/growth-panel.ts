@@ -13,11 +13,12 @@ import { growthSystem } from '@/systems/growth-system';
 import { tideSystem } from '@/systems/tide-system';
 import { purchaseGrowth, type GrowthPurchaseResult } from '@/managers/growth-purchases';
 import { getHealingPreview } from '@/managers/healing-cycle';
-import {
-  assimilationHostilityMultiplier,
-  getAssimilationModulators,
-  healingCyclesToClear,
-} from '@/systems/assimilation-system';
+import { bodyPercent, bodyReading } from '../assimilation-readout';
+import { metresText } from '@/config/rift-distance';
+import { forecastPatrolSight, forecastSight } from '@/systems/rift-sight';
+import { POLLUTION_SATURATION } from '@/systems/assimilation-system';
+import { SEVERITY_LABEL } from '@/systems/impact-system';
+import { MODULE_LABEL } from './module-labels';
 import { previewThickening } from '@/ui/growth-presentation';
 import type { GrowthUpgradeId } from '@/types/game-types';
 import { renderPanelContent, scrollPanelDetails } from './panel-render-state';
@@ -194,6 +195,17 @@ function onKeyDown(e: KeyboardEvent): void {
   }
 
   if (currentPage === 'healing') {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      const sources = panel?.querySelector<HTMLElement>('.healing-sources');
+      const face = panel?.querySelector<HTMLElement>('.healing-face');
+      const delta = e.key === 'ArrowDown' ? 42 : -42;
+      const from = sources?.scrollTop;
+      if (sources) sources.scrollTop += delta;
+      if (face && from === sources?.scrollTop) face.scrollTop += delta;
+      return;
+    }
     if (e.key === 'Enter' || e.key === ' ') {
       e.stopPropagation();
       e.preventDefault();
@@ -256,7 +268,7 @@ function thickenConsequencesHtml(): string {
   const preview = previewThickening(gameState.getModules(), gameState.getRepairBonusHp());
   const names: Record<string, string> = { CORE: '核心', STORAGE: '储藏', PURIFIER: '净化器' };
   return `<div class="growth-consequences"><div class="readout-section">加厚后</div>
-    <div class="stat-row" data-thicken-consequence="chaos"><span class="readout-label">起始混乱</span><span>${preview.startingChaos} → ${preview.nextStartingChaos}</span></div>
+    <div class="stat-row" data-thicken-consequence="chaos"><span class="readout-label">出发时的污染</span><span>${preview.startingChaos} → ${preview.nextStartingChaos}</span></div>
     <p class="readout-note" data-thicken-consequence="refill">当前完整度不增加。补满另需至少 <span class="growth-cost">${preview.refillKindling} 薪柴</span>${gameState.getRepairBonusHp() > 0 ? '，已计一次修复余量' : ''}。</p>
     ${preview.modules
       .map(
@@ -336,7 +348,7 @@ function pagesHtml(): string {
   const tab = (id: 'growth' | 'healing', name: string) =>
     `<button type="button" tabindex="-1" class="crt-tab${currentPage === id ? ' tab-selected' : ''}" role="tab" aria-selected="${currentPage === id}" data-cultivation-page="${id}">${name}</button>`;
   return `<div class="panel-heading">
-      <div class="crt-tabs" role="tablist" aria-label="培养藏功能">${tab('growth', '蜕变')}${tab('healing', '疗愈')}</div>
+      <div class="crt-tabs" role="tablist" aria-label="培养藏功能">${tab('growth', '蜕变')}${tab('healing', '同化与疗愈')}</div>
       <span class="readout-note"><kbd>Tab</kbd> 切换</span>
       <div class="panel-reserve"><span>薪柴</span><strong>${gameState.getKindlingReserve()}</strong></div>
     </div>`;
@@ -363,53 +375,53 @@ function beginHealing(): void {
 
 function renderHealing(): void {
   if (!panel) return;
-  const preview = getHealingPreview();
-  const before = preview.assimilationBefore;
-  const after = preview.assimilationAfter;
-  const available = preview.available && onHealCallback !== null;
-  const reason =
-    preview.reason === 'unaffected'
-      ? '没有需要疗愈的同化。'
-      : preview.reason === 'purifier-damaged'
-        ? `净化器当前完整度 ${preview.purifierHp}，疗愈至少需要 ${preview.requiredPurifierHp}。先向净化器投入薪柴。`
-        : preview.reason === 'pending-save'
-          ? '记录尚未保存。请先完成保存重试。'
-          : !available
-            ? '当前无法开始疗愈。'
-            : '可只疗愈这一轮，保留其余同化。';
-  const percent = (value: number): string => `${value.toFixed(1)}%`;
-  const sight = (value: number): string =>
-    `${Math.round(getAssimilationModulators(100, value).radiusScale * 100)}%`;
-  const hostility = (value: number): string => {
-    const reduction = Math.round((1 - assimilationHostilityMultiplier(value)) * 100);
-    return reduction ? `−${reduction}%` : '0%';
-  };
+  const p = getHealingPreview();
+  const body = bodyReading(p.assimilationBefore, gameState.getAssimilationSources());
+  const available = p.available && onHealCallback !== null;
+  const reason = p.reason === 'unaffected' ? '还没有同化，无需疗愈。'
+    : p.reason === 'purifier-damaged' ? `先用薪柴把净化器修到 ${p.requiredPurifierHp} 点完整度，即可开始疗愈。`
+      : p.reason === 'pending-save' ? '上次进度尚未保存。请先重试保存。'
+        : !available ? '当前无法开始疗愈。'
+          : '也可以保留同化，直接离开。';
+  const pct = (n: number) => printText(bodyPercent(n));
   const tide = tideSystem.getState();
   const phase = { rise: '涨潮', crest: '潮峰', ebb: '退潮' }[tide.phase];
+  const f = p.forecast;
+  const target = f && (f.targetId === 'STORAGE' ? '储藏装置' : MODULE_LABEL[f.targetId as keyof typeof MODULE_LABEL]);
+  const forecast = f && target
+    ? `${target}${f.targetCertain && f.severityCertain ? '将' : '可能'}受到${SEVERITY_LABEL[f.severity]}冲击`
+    : '暂时无法预知';
+  const rows = body.sources.map(row => `<div class="healing-source">
+      <span>${printText(row.name)}</span><b>${pct(row.points)}</b>
+      <i aria-hidden="true" style="--share:${100 * row.share}%"></i></div>`).join('');
   const html = `${pagesHtml()}
     <div class="healing-content">
       <div class="healing-face">
-        ${stationPrint('PURIFIER')}
-        <div class="readout-section">深层同化</div>
-        <div class="healing-change"><span class="growth-before">${percent(before)}</span><span class="readout-note">→</span><strong>${percent(after)}</strong></div>
-        <p class="readout-note">同化会保留至下一次出击。${before > 0 ? `本轮降低 ${preview.reduction.toFixed(1)} 个百分点，完全清除共需 ${healingCyclesToClear(before)} 个周期。` : ''}</p>
+        ${body.cycles ? '' : stationPrint('PURIFIER')}
+        <div class="readout-section">同化　现在 → 疗愈后</div>
+        <div class="healing-change"><span class="growth-before">${pct(body.amount)}</span><span>→</span><strong>${pct(body.after)}</strong></div>
+        <p class="readout-note">污染达到上限后，留得越久，同化越深。撤离或倒下都不会消除同化。</p>
+        ${body.cycles ? `<div class="readout-section">同化来源</div>
+          <div class="healing-sources" tabindex="0" aria-label="同化来源">${rows}</div>
+          <p class="readout-note">每次疗愈都会按比例减轻各处的同化。完全清除还需 ${body.cycles} 次。</p>` : ''}
       </div>
-      <div class="decision-aside">
-        <div class="growth-name">承受一次冲击</div>
-        <p class="readout-copy">每轮疗愈推进一个周期。供奉照常防御并积累进度，本轮没有薪柴收入。</p>
-        <div class="stat-row"><span>净化器完整度</span><span>${Number(preview.purifierHp.toFixed(1))} · 至少 ${preview.requiredPurifierHp}</span></div>
-        <div class="stat-row"><span>当前潮汐</span><span>第 ${tide.tideNumber} 潮 · ${phase}</span></div>
-        <div class="separator"></div>
-        <div class="readout-section">疗愈之后</div>
-        <div class="stat-row"><span>满污染时可见半径</span><span>${sight(before)} → ${sight(after)}</span></div>
-        <div class="stat-row"><span>未激怒敌人的感知距离</span><span>${hostility(before)} → ${hostility(after)}</span></div>
-        <p class="readout-note">压回同化，也会失去一部分裂隙适应。主动攻击和接触污染仍有危险。</p>
+      <div class="decision-aside readout-detail">
+        <div class="growth-name">疗愈的代价</div>
+        <p class="healing-cost">净化点将承受一次冲击。潮汐推进一轮，供奉照常生效，但不会带回薪柴。</p>
+        <div class="stat-row"><span>净化器完整度</span><span>${Math.floor(p.purifierHp * 10) / 10} 点　需 ${p.requiredPurifierHp} 点</span></div>
+        <div class="stat-row"><span>第 ${tide.tideNumber} 潮 · ${phase}</span><span>${forecast}</span></div>
         <p class="${available ? 'growth-state-ready' : 'growth-state-shortfall'}" data-healing-reason>${reason}</p>
+        <div class="separator"></div>
+        <div class="readout-section">适应能力　当前 → 疗愈后</div>
+        <div class="stat-row"><span>污染满时的视距</span><span>${metresText(forecastSight('medium', POLLUTION_SATURATION, body.amount))} → ${metresText(forecastSight('medium', POLLUTION_SATURATION, body.after))}</span></div>
+        <div class="stat-row"><span>巡逻兵正面视距</span><span>${metresText(forecastPatrolSight('medium', body.amount))} → ${metresText(forecastPatrolSight('medium', body.after))}</span></div>
+        <div class="stat-row"><span>敌人察觉范围缩小</span><span>${pct(100 - body.now.detection)} → ${pct(100 - body.healed.detection)}</span></div>
+        <p class="readout-note">以中污染裂隙中仍在巡逻的普通敌人为例。假设前方无遮挡，不计装备和供奉影响。</p>
       </div>
     </div>
     <div class="key-hint-bar">
-      <button type="button" class="paper-tab" id="healing-confirm-btn" ${available ? '' : 'disabled'}><kbd>Enter</kbd> 疗愈一周期</button>
-      <button type="button" id="growth-close-btn"><kbd>Esc</kbd> 离开</button>
+      <button type="button" class="paper-tab" id="healing-confirm-btn" ${available ? '' : 'disabled'}><kbd>Enter</kbd> 疗愈一次</button>
+      <button type="button" id="growth-close-btn"><kbd>Esc</kbd> ${body.amount ? '保留并离开' : '离开'}</button>
     </div>`;
   renderPanelContent(panel, html, false, true);
   wirePages();

@@ -62,7 +62,7 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
   const time = new T.Uniform(0);
   const flood=world.definition.grade==='low'?0:world.definition.grade==='medium'?.5:1;
   const dome = oversea(time,flood),
-    drift = spindrift(seed, time);
+    drift = spindrift(seed, time, flood);
   scene.add(dome, drift.cloud);
   const bed = berth(scene, floodplain(w, h, margin), nacre('bed', time,flood), 'bed', [0, 0, 0], 1, 0, false);
   const bank = nacre('bank', time);

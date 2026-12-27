@@ -205,7 +205,7 @@ try {
     assert.equal(item(revealed).contaminant.stage, variant.stage);
     if (variant.stage === 'inert') {
       assert.equal(item(revealed).contaminant.usesRemaining, 0);
-      assert(!(await run.page.locator('#impact-result-panel').innerText()).includes('可在备行时装配'));
+      assert(!(await run.page.locator('#impact-result-panel').innerText()).includes('出发前可在行装里装配'));
     }
     await run.page.waitForTimeout(1000);
     const firstScreen = await firstScreenReveal(run.page, variant.name);

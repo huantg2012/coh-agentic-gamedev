@@ -133,6 +133,16 @@ vision.update({ x: 160, y: 160 }, 0, 16);
 const baseline = [{ x: 200, y: 160 }, { x: 60, y: 160 }, { x: 160, y: 40 }].map(p => vision.getVisibilityAt(p));
 vision.setPresentation('light-eater'); vision.setLightEaterState(55, 80, { x: 160, y: 160 });
 vision.update({ x: 160, y: 160 }, 0, 0);
+// A skipped raycast must not mix the previous facing with this frame's
+// shoulder position. Frame 3 is skipped under level-2 degradation.
+vision.degradeLevel = 2;
+vision.setLightEaterState(0, 0, { x: 166, y: 160 });
+vision.update({ x: 160, y: 160 }, Math.PI, 0);
+check('shoulder readout uses current facing', vision.usedCacheLastFrame && vision.getForwardSight() === 226);
+check('culling still covers the far side', vision.getEffectiveRadius(0) === 238);
+vision.degradeLevel = 0;
+vision.setLightEaterState(55, 80, { x: 160, y: 160 });
+vision.update({ x: 160, y: 160 }, 0, 0);
 const points = Array.from({ length: 60 }, (_, i) => ({ x: 160 + Math.cos(i * 0.2) * 150, y: 160 + Math.sin(i * 0.2) * 150 }));
 const facingZero = points.map(p => vision.getVisibilityAt(p));
 vision.update({ x: 160, y: 160 }, Math.PI, 0);

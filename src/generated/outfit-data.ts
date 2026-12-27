@@ -1,4 +1,4 @@
-// Generated from apparel.csv and outfit-loot.csv. Do not edit.
+// Generated from apparel.csv, keeper-kit.csv and outfit-loot.csv. Do not edit.
 export type ApparelSlot = 'mask' | 'coat' | 'head' | 'wrist' | 'hand' | 'waist' | 'leg' | 'foot';
 export interface ApparelDefinition { readonly id: string; readonly name: string; readonly slot: ApparelSlot; readonly rank: number; readonly weight: number; readonly offeringCharges: number; readonly effect: string; readonly detail: string; readonly resistance: number; readonly sight: number; readonly guard: number; readonly capacity: number }
 export const APPAREL_DATA: Readonly<Record<string, ApparelDefinition>> = {
@@ -163,5 +163,43 @@ export const OUTFIT_LOOT = {
       43,
       17
     ]
+  }
+} as const;
+export const KEEPER_KIT = {
+  "head": {
+    "name": "守灯兜帽",
+    "detail": "帽檐压得很低。内衬上还留着上一任守灯人缝补的针脚。"
+  },
+  "mask": {
+    "name": "旧式滤毒面具",
+    "detail": "黄铜镜框已经磨亮。滤罐挡得住灰尘，挡不住裂隙里的污染。"
+  },
+  "coat": {
+    "name": "油布长衣",
+    "detail": "红披肩下是一件浸过油的长衣。衣摆留了开衩，方便迈过积水。"
+  },
+  "wrist": {
+    "name": "扣钉护腕",
+    "detail": "收紧袖口的两条皮带。铜钉上还沾着炉灰。"
+  },
+  "hand": {
+    "name": "厚皮手套",
+    "detail": "掌心缝了第二层皮，常年提灯磨出的凹痕正好贴住提环。"
+  },
+  "waist": {
+    "name": "巡夜腰包",
+    "detail": "腰带上缀着一个方皮包，翻盖下压着半截旧灯芯。"
+  },
+  "leg": {
+    "name": "束脚工装裤",
+    "detail": "裤脚扎进靴筒，膝头补过两回。"
+  },
+  "foot": {
+    "name": "钉底长靴",
+    "detail": "靴底的沟槽里积着盐。走上石阶时，鞋跟会轻轻叩响。"
+  },
+  "lantern": {
+    "name": "守灯人提灯",
+    "detail": "左手的灯照亮近处的路。污染越重，灯光照得越近。解锁挂饰后，可以把它系在提灯上。"
   }
 } as const;

@@ -1,5 +1,5 @@
 /** One projection of committed inventory. No extra burden resource or item copies. */
-import type { GearTotal } from './arsenal/projection';
+import { gearSightPercent, type GearTotal } from './arsenal/projection';
 import type { ApparelDefinition } from '@/generated/outfit-data';
 import { SURVIVAL_RULES } from '@/generated/survival-data';
 import { WEAPON_DATA } from '@/generated/weapon-data';
@@ -33,7 +33,7 @@ export function survivalWithGear(z: GearTotal, weight: number, capacity: number)
     capacity,
     resistancePercent: z.values.ward,
     guardPercent: z.values.guard,
-    sightPercent: (100 + z.values.sight) * (1 - z.penalties.veil / 100) - 100,
+    sightPercent: gearSightPercent(z),
     burdenSpeedFactor: 1 - (1 - getBurdenSpeedFactor(weight, capacity)) * (1 - z.values.load / 100),
   };
 }

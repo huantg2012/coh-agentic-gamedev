@@ -32,15 +32,15 @@ export function formatChaosMultDelta(mult: number): string {
 export function describeSideEffectBody(e: PendingSideEffect): string | null {
   switch (e.type) {
     case 'initial_chaos':
-      return `初始混乱 +${e.value}`;
+      return `初始污染 +${e.value}`;
     case 'chaos_rate_mult':
-      return `混乱增速 ${formatChaosMultDelta(e.value)}`;
+      return `污染增速 ${formatChaosMultDelta(e.value)}`;
     case 'vision_reduction':
-      return `视野 -${Math.round(e.value * 100)}%`;
+      return `视距缩短 ${Math.round(e.value * 100)}%`;
     case 'speed_reduction':
       return `移速 -${Math.round(e.value * 100)}%`;
     case 'proximity_sense_boost':
-      return `敌近距感知 +${Math.round(e.value * 100)}%`;
+      return `敌人听觉范围 +${Math.round(e.value * 100)}%`;
     case 'storage_halved':
       return '储藏效果减半';
     case 'module_swap':
@@ -53,10 +53,10 @@ export function describeSideEffectBody(e: PendingSideEffect): string | null {
   }
 }
 
-/** Full sentence with source attribution, e.g. "下次出击 初始混乱 +5 ← 晶锁残渣". */
+/** Full sentence with source attribution, e.g. "下次出击 初始污染 +5 ← 晶锁残渣". */
 export function describeSideEffectWithSource(e: PendingSideEffect): string | null {
   const body = describeSideEffectBody(e);
   if (!body) return null;
-  const sourceName = e.source ? getDefenseName(e.source as ContaminantType) : '未知';
-  return `下次出击 ${body} ← ${sourceName}`;
+  const sourceName = e.source ? getDefenseName(e.source as ContaminantType) : '来源不明';
+  return `${sourceName} · 下次出击${body}`;
 }

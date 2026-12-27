@@ -71,13 +71,13 @@ export async function checkRelease({ page, ev, goto, wait, click, shot, size }) 
   await shot('built-pair');
   const at = await ev(() => [document.querySelector('output').textContent, localStorage.length]);
   // Trident uses the 302 / 906 / 1563 ms thrusts at 78% speed.
-  assert.equal(at[0], '命中 0.39 s');
-  assert.equal(await page.locator('[data-cmd=contact]').innerText(), '接触 · 387 ms');
+  assert.equal(at[0], '命中 0.39 秒');
+  assert.equal(await page.locator('[data-cmd=contact]').innerText(), '命中 · 0.387 秒');
   assert.equal(at[1], 0);
   await click('[data-cmd=loop]');
   const slider = page.getByRole('slider', { name: '回放时间' });
   await page.waitForFunction(() => Number(document.querySelector('.timeline input')?.max) > 2300);
-  for (const [ms, expected] of [[1162, '2 · 命中 1.16 s'], [2004, '3 · 命中 2.00 s']]) {
+  for (const [ms, expected] of [[1162, '2 · 命中 1.16 秒'], [2004, '3 · 命中 2.00 秒']]) {
     await slider.fill(String(ms));
     await page.waitForFunction(s => document.querySelector('output')?.textContent === s, expected);
   }

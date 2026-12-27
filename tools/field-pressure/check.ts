@@ -337,7 +337,8 @@ for (const r of RIFT_TITANS) {
   const world = r.world,
     seed = world === 'cinder-ridge' ? 92 : 156;
   let previousArea = 0,
-    previousDensity = 0;
+    previousDensity = 0,
+    previousRadius = Infinity;
   for (const [i, rules] of FIELD_PRESSURE.entries()) {
     const grade = rules.grade;
     const recipe = createR100ProductionRecipe(world, seed, grade);
@@ -364,15 +365,29 @@ for (const r of RIFT_TITANS) {
     const grid = new TileGrid(layout.tileMap),
       enemies = layout.enemySpawns;
     alertTest(enemies[0]!);
-    const route = measureCrossing(layout, native.crystalSpace);
+    const route = measureCrossing(layout, native.crystalSpace, recipe.gradeDefinition);
+    // Protect the pre-change 205px placement baseline independently of
+    // what a player can distinguish through this grade's opening mist.
+    assert.equal(route.referenceRadiusPx, 205);
     assert(route.front && route.centred && route.firstMs === 0);
     assert(route.nearest >= 103 && route.nearest <= 190);
     assert(route.seen >= [3, 4, 6][i]! && route.gapMs <= 8500, JSON.stringify(route));
+    const opening = route.openingSight;
+    assert.equal(opening.pollution, 15);
+    assert.equal(route.referenceDistance, '10.6 米');
+    assert.equal(opening.distance, ['14.7 米', '11.2 米', '8.5 米'][i]);
+    assert(opening.radiusPx < previousRadius && opening.radiusPx > 0);
+    previousRadius = opening.radiusPx;
+    assert.equal(opening.firstMs === 0, opening.initialCount > 0);
+    assert(opening.firstMs !== null && opening.seen > 0 && opening.seen <= enemies.length);
+    if (opening.radiusPx <= route.referenceRadiusPx) {
+      assert(opening.seen <= route.seen && opening.gapMs >= route.gapMs);
+    }
     assert.equal(enemies.length, [5, 14, 30][i]);
     assert.equal(enemies.filter((e) => e.type === 'rewriter').length, 1);
     assert.equal(new Set(enemies.map((e) => field.crystalPopulation![e.id]!.id)).size, i === 0 ? 3 : 4);
-    assert.equal(layout.contaminationDraw.forms.filter((f) => f.portfolio === 'bing').length, 2 * (i + 1));
-    assert.equal(layout.contaminationDraw.forms.filter((f) => f.portfolio === 'ding').length, i + 1);
+    assert.equal(layout.contaminationDraw.forms.filter((f) => f.portfolio === 'bing').length, recipe.gradeDefinition.paintCount);
+    assert.equal(layout.contaminationDraw.forms.filter((f) => f.portfolio === 'ding').length, recipe.gradeDefinition.volumeCount);
     const windows = (native.diagnostics.expedition as any).patrolWindows;
     const nodes = [...layout.kindlingNodes, ...layout.contaminantNodes];
     assert.equal(windows.length, nodes.filter((n) => n.tier !== 'safe').length);
@@ -414,11 +429,22 @@ for (const r of RIFT_TITANS) {
       area,
       '巡逻',
       enemies.length,
-      '沿途看见',
+      '固定视距基准',
+      route.referenceDistance,
+      '沿途计数',
       route.seen,
-      '最长空段',
+      '基准最长空段（毫秒）',
       route.gapMs,
-      'ms',
+      '开场水平视距',
+      opening.distance,
+      '开场可辨认',
+      opening.initialCount,
+      '首次辨认（毫秒）',
+      opening.firstMs,
+      '按开场视距沿途辨认',
+      opening.seen,
+      '最长空段（毫秒）',
+      opening.gapMs,
     );
   }
 }

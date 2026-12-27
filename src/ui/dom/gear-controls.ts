@@ -38,16 +38,16 @@ export function directPicker(options: NonNullable<InventoryPanelItem['direct']>,
     title = node('strong', '供奉前改造'),
     detail = node('p'),
     confirm = node('button', '确认替换 · 需 4 点');
-  const choices = picker('定向机制', [['', '保留原词缀 · 需 3 点'], ...options.map((f) => [f.id, f.name])], '');
+  const choices = picker('选择替换效果', [['', '保留原词缀 · 需 3 点'], ...options.map((f) => [f.id, f.name])], '');
   root.className = 'gear-choose';
   confirm.type = 'button';
   confirm.hidden = true;
   choices.addEventListener('change', () => {
     const entry = options.find((f) => f.id === choices.value);
-    detail.textContent = entry?.explanation ?? '得到首个供奉点后，词缀就会固定。';
+    detail.textContent = entry?.explanation ?? '供奉进度达到 1 点后，就不能再改造词缀。';
     confirm.hidden = !entry;
   });
-  detail.textContent = '得到首个供奉点后，词缀就会固定。';
+  detail.textContent = '供奉进度达到 1 点后，就不能再改造词缀。';
   confirm.addEventListener('click', () => {
     if (choices.value) select(choices.value);
   });
@@ -69,7 +69,7 @@ export function wishPicker(d: GearDiscovery, kind: GearKind, dispatch: (a: Inven
   root.className = 'gear-choose';
   confirm.type = 'button';
   current.textContent = w
-    ? `${w.group} · 连续 ${w.missed} / 3 件未遇到${w.base ? '　' + catalog[w.base]!.name + ' · ' + w.missedInGroup + ' / ' + missesBeforeLock(kind) : ''}`
+    ? `${w.group} · 连续未找到 ${w.missed} / 3 次${w.base ? '　' + catalog[w.base]!.name + ' · 同类中未找到 ' + w.missedInGroup + ' / ' + missesBeforeLock(kind) + ' 次' : ''}`
     : '尚未指定';
   function refresh() {
     const id = group.value,
@@ -94,10 +94,10 @@ export function wishPicker(d: GearDiscovery, kind: GearKind, dispatch: (a: Inven
       const done = all.filter((x) => d.seen.includes(x.id)).length;
       conditions.textContent =
         (id
-          ? `自然发现 ${done} / ${all.length}　` +
+          ? `已发现 ${done} / ${all.length} 件。连续 3 件${title}都不属于这类时，下一件必属这类。` +
             (allowed
-              ? `在此类别中再连续错过 ${missesBeforeLock(kind)} 次，下次同类必出指定物品。`
-              : '集齐本类发现记录可指定具体物品。')
+              ? `指定物品后，连续 ${missesBeforeLock(kind)} 件同类都没找到它，下一件同类必定是它。`
+              : '找到这类的每件装备后，可以指定其中一件。')
           : '') + reason;
       confirm.hidden = (w?.group ?? '') === id && (w?.base ?? '') === base.value;
     }

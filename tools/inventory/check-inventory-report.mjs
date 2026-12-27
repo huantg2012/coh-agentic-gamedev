@@ -27,7 +27,7 @@ try {
     const {WEAPON_DATA}=await window.productionModule('/src/generated/weapon-data.ts');
     const definition=WEAPON_DATA.crowbar_plain,original=definition.offeringCharges;
     try { definition.offeringCharges=9;
-      return projectInventoryItem({id:'threshold-probe',kind:'weapon',location:{kind:'stash'},weapon:{id:'threshold-probe',definitionId:'crowbar_plain',stage:'defense',impactCharges:2,usesRemaining:0}},'catalog').stats.some(stat=>stat.label==='供奉积累'&&stat.value==='2 / 9');
+      return projectInventoryItem({id:'threshold-probe',kind:'weapon',location:{kind:'stash'},weapon:{id:'threshold-probe',definitionId:'crowbar_plain',stage:'defense',impactCharges:2,usesRemaining:0}},'catalog').stats.some(stat=>stat.label==='供奉进度'&&stat.value==='2 / 9');
     } finally {definition.offeringCharges=original;}
   }), 'weapon offering threshold must come from its CSV definition');
   await page.locator('#purif-report-entry').click();
@@ -40,14 +40,14 @@ try {
   assert.ok(await page.locator('.inventory-item-image img').count()===4);
   assert.ok(await page.locator('.inventory-detail-uses').evaluate(node=>{const r=node.getBoundingClientRect(),p=node.closest('.inventory-detail').getBoundingClientRect();return r.top>=p.top&&r.bottom<=p.bottom;}), 'weapon remaining uses must be visible before scrolling');
   await page.locator('[data-item-id="ui-q"]').click();
-  assert.match(await page.locator('.inventory-detail').innerText(), /停滞4秒，受伤解除/);
+  assert.match(await page.locator('.inventory-detail').innerText(), /定住敌人4秒，受伤解除/);
   const beforeExplanation=await page.evaluate(async()=>(await window.productionModule('/src/systems/inventory-store.ts')).inventoryStore.getEquipment());
   await page.locator('.inventory-explanation summary').focus(); await page.keyboard.press('Enter');
   assert.equal(await page.locator('.inventory-explanation[open]').count(),1);
-  assert.match(await page.locator('.inventory-explanation[open]').innerText(), /阻止移动、感知与攻击。受到伤害后提前解除/);
+  assert.match(await page.locator('.inventory-explanation[open]').innerText(), /无法移动、察觉你或攻击，一受伤就会挣脱/);
   assert.deepEqual(await page.evaluate(async()=>(await window.productionModule('/src/systems/inventory-store.ts')).inventoryStore.getEquipment()),beforeExplanation);
   await page.locator('[data-item-id="ui-offer"]').click();
-  assert.match(await page.locator('.inventory-detail').innerText(), /未成熟[\s\S]*供奉积累[\s\S]*0 \/ 3/);
+  assert.match(await page.locator('.inventory-detail').innerText(), /待供奉[\s\S]*供奉进度[\s\S]*0 \/ 3/);
   assert.equal(await page.locator('.inventory-explanation').count(),1); // Current legacy public projection exposes its known defense, not an extra future-ability disclosure.
   assert.equal(await page.locator('.inventory-detail').evaluate(node=>node.scrollTop),0);
 

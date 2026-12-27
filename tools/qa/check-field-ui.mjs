@@ -302,7 +302,7 @@ try {
       await p.evaluate(() =>
         window.__game.scene
           .getScene('RiftScene')
-          .showSettlementRetry('这一刻尚未保存，行动已停住。', () => {}),
+          .showSettlementRetry('保存失败，游戏已暂停。请重试保存。', () => {}),
       );
       await shot('retry');
       await p.locator('#inventory-settlement-retry button').click();

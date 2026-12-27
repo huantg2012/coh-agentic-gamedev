@@ -179,6 +179,20 @@ export async function checkFitting(api) {
   await shot('fit-heal');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
+  // Slot 0 already uses the healing breach. An invalid second healing
+  // breach must not be presented as a forecast for a valid outfit.
+  const beforeConflict = await ev(() => st.getEquipment());
+  await slot('1');
+  await find.fill('回血');
+  await tap('.fit-choice:not([data-fit-id="prepare-fixture-2"])');
+  await tab('body');
+  assert.match(await loc('.fit-facts').innerText(), /这项破封已占用一个主动位/);
+  assert.equal(await page.locator('[data-exposure]').count(), 0);
+  assert.deepEqual(await ev(() => st.getEquipment()), beforeConflict);
+  await tab('gear');
+  await tap('.fit-cancel');
+  assert.equal(await find.inputValue(), '');
+  assert.deepEqual(await ev(() => st.getEquipment()), beforeConflict);
   await slot('weapon');
   await wear('trident');
   await shot('fit-trial', 1100);
@@ -216,10 +230,10 @@ export async function checkFitting(api) {
   await wait('[data-id=want]', 16000);
   await loc('[data-id=want]').hover();
   await shot('direct1', 420);
-  const selectGear = 'select[aria-label="定向机制"]';
+  const selectGear = 'select[aria-label="选择替换效果"]';
   await wait(selectGear);
   await page.keyboard.press('r');
-  assert.equal(await ev(() => document.activeElement.getAttribute('aria-label')), '定向机制');
+  assert.equal(await ev(() => document.activeElement.getAttribute('aria-label')), '选择替换效果');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Tab');
   await shot('direct2', 350);
@@ -571,7 +585,8 @@ export async function checkSearch(api) {
   assert.equal(report.totals.kills, 1, JSON.stringify(report.log));
   assert.equal(report.totals.wear, 2);
   assert.ok(Math.abs(report.pollution['gear-hit'] - 8.8) < 1e-6);
-  assert.ok(report.log.some((l) => l.includes('啼鸣') && l.includes('128')));
+  assert.ok(report.actions.some((r) => r.sound === 128 && r.line.includes('啼鸣') && r.line.includes('声音传出 6.6 米')));
+  assert.doesNotMatch(report.log.join(' '), /声半径|毫秒|像素/);
   assert.equal(report.totals.protected, 8.1);
   const saves = await ev(() => window.saves);
   const resumed = await restore(api, saves, 'search');
@@ -640,9 +655,20 @@ export async function checkTerrain(api) {
   await ev(() => { r.events.off('preupdate', window.touch); });
   await after(290);
   await aimEnemy();
-  // The cry attracts the patrol. Spend an original charge to keep the
-  // 1.6-second stationary heal from being interrupted by a real enemy.
-  await page.waitForFunction(() => r.combat.visibleStrike(() => true)?.victims.length > 0, null, { timeout: 14500 });
+  // The patrol may never hear the cry on a random map. Approach on foot
+  // when necessary and stop before using the original charge. The heal
+  // must run while stationary, with a real enemy already in range.
+  const inReach = () => r.combat.visibleStrike(() => true)?.victims.length > 0;
+  if (!await ev(inReach)) {
+    await page.keyboard.down('w');
+    try {
+      await page.waitForFunction(inReach, null, { timeout: 14500 });
+    } finally {
+      await page.keyboard.up('w');
+    }
+    await after(150);
+  }
+  await page.waitForFunction(inReach, null, { timeout: 14500 });
   await press('g');
   await after(90);
   const delta = await ev(() => [r.combat.getHealth(), r.arsenal.totals.healed]);

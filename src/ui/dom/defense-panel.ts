@@ -75,8 +75,8 @@ function changeSlot(id: string | null, slot: number): void {
   actionError = result.ok
     ? ''
     : result.error === 'storage-failed'
-      ? '未能保存，物件位置未改变。请重试。'
-      : '物件或槽位已变化，请重新选择。';
+      ? '未能保存，物品还在原处。请重试。'
+      : '物品或供奉位已变化，请重新选择。';
   if (result.ok) contaminantSystem.syncInventoryDerivedState();
   render();
 }
@@ -312,7 +312,7 @@ function render(selectionOnly = false, revealSelection = false): void {
       <div class="panel-reserve"><span>薪柴</span><strong>${gameState.getKindlingReserve()}</strong></div></div>
     <div class="decision-layout">
       <div class="decision-main">
-        <div class="readout-section">供奉容量 ${slots.filter(Boolean).length} / ${slots.length}</div>
+        <div class="readout-section">供奉位 ${slots.filter(Boolean).length} / ${slots.length}</div>
         <div class="slot-grid">${contents}</div>
         <div class="readout-section">库存 <small>${inventory.length}</small></div>
         <div class="scroll-area tile-grid">${candidates || inventoryEmptyHtml(slots)}</div>
@@ -357,8 +357,8 @@ function render(selectionOnly = false, revealSelection = false): void {
 
 function inventoryEmptyHtml(slots: (InventoryItem | null)[]): string {
   return slots.some(Boolean)
-    ? '<div class="readout-empty">待供奉物件已全部装填。<p class="readout-note">取下物件时会保留供奉进度。</p></div>'
-    : '<div class="readout-empty">尚无待供奉物件。<p class="readout-note">可从裂隙带回装备和污染物。</p></div>';
+    ? '<div class="readout-empty">待供奉物品都已放上供奉台。<p class="readout-note">取下物品后，供奉进度保留。</p></div>'
+    : '<div class="readout-empty">还没有待供奉的物品。<p class="readout-note">可从裂隙带回装备和污染物。</p></div>';
 }
 
 function buildKeyHintBar(slots: (InventoryItem | null)[], inventory: InventoryItem[]): string {
@@ -449,8 +449,8 @@ function computeInspectHtml(slots: (InventoryItem | null)[], inventory: Inventor
     const c = slots[target.index];
     if (!c)
       return `${stationPrint('OFFERING')}<div class="readout-section">供奉槽 ${target.index + 1}</div>
-    <p class="readout-copy">归来时，台上的物件承受冲击并积累供奉进度。</p>
-    <p class="readout-note">${inventory.length ? '选择库存中的物件，按 Enter 放入第一个空槽。' : '完成供奉后，可在行装册中查看能否携带出击。'}</p>`;
+    <p class="readout-copy">归来时，台上的物品会承受冲击，增加供奉进度。</p>
+    <p class="readout-note">${inventory.length ? '选中库存里的物品，按 Enter 放入第一个空位。' : '供奉完成后，可在行装中查看物品的用途。'}</p>`;
     return inspectOffering(c, true, true);
   }
 
@@ -475,11 +475,11 @@ function inspectOffering(item: InventoryItem, slotted: boolean, canEquip: boolea
     );
   const piece = projectPiece(inventoryStore, item, false);
   const summary = piece.stats
-    ?.filter((x) => ['伤害', '出手', '耐久上限'].includes(x.label))
+    ?.filter((x) => ['伤害', '三击伤害', '攻击方式', '攻击距离', '耐久上限'].includes(x.label))
     .map((x) => x.label + ' ' + x.value)
     .join(' · ');
   const words = piece.explanations
-    ?.filter((w) => w.label !== piece.flaw && !w.label.startsWith('此基础'))
+    ?.filter((w) => w.label !== piece.flaw && w.label !== '同款装备记录')
     .map((w) => `<p class="readout-copy">${printText(w.label)}　${printText(w.text)}</p>`)
     .join('');
   return (
@@ -490,6 +490,6 @@ function inspectOffering(item: InventoryItem, slotted: boolean, canEquip: boolea
     <p class="readout-note">${printText(piece.flaw ?? '')}</p>
     ${summary ? '<p class="readout-copy">' + printText(summary) + '</p>' : ''}${words ?? ''}
     <div class="gear-offer"></div>
-    <p class="readout-note">供奉期间不提供装置防护。${slotted ? '已在供奉中。取下保留进度。' : canEquip ? 'Enter 供奉到空槽。' : '供奉槽已满，先取下一件。'}</p>`
+    <p class="readout-note">供奉这件装备不能减轻装置受到的伤害。${slotted ? '取下后仍会保留进度。' : canEquip ? '按 Enter 放入空位。' : '供奉台已满，先取下一件。'}</p>`
   );
 }

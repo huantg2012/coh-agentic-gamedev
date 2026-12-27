@@ -93,6 +93,10 @@ export function jobs(batch) {
       { ...fixed('ruptured-film', 'severe', 156, 'linger'), resumeAt: 'titan', tag: 'reload-titan' },
       { ...jobs('recap')[0], resumeAt: 'purge', tag: 'reload-purge' },
     ];
+  // Compare the same starting crowbar on every severe seed, adding only
+  // the ordinary goggles. The built-in search penalty remains in effect.
+  if (batch === 'goggles') return jobs('attack').filter(j => j.grade === 'severe')
+    .map(j => ({ ...j, kit:['mask_watch'], keepStarter:true, tag:'goggles-' + j.world + '-' + j.seed }));
   if (routes.includes(batch))
     return grades.flatMap((grade) =>
       seeds.flatMap((seed) =>

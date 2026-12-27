@@ -33,39 +33,56 @@ try {
     const { inventoryPanel } = await import(panelPath);
     const { RiftHud } = await import('/src/ui/dom/rift-hud.ts');
     const { commitEffects, afterStateCommit } = await import('/src/core/commit-effects.ts');
-    const read = () => [...document.querySelectorAll('.inventory-physiology-value')].map(x => x.textContent);
-    let a = 0;
-    openInventory({ mode: 'rift', getAssimilation: () => a, onClose() {} });
+    const read = () => [...document.querySelectorAll('.inventory-physiology-fact:not([hidden]) .inventory-physiology-value')].map(x => x.textContent);
+    let a = 0, radius = 232;
+    const bag = { mode: 'rift', getAssimilation: () => a, getFieldSight: () => radius, onClose() {} };
+    openInventory({ ...bag, patrolSight: { sight:136, fieldSightScale:.76 } });
     const samples = [];
-    for (a of [0, 30, 60, 100]) { inventoryPanel.refreshPhysiology(); samples.push({ a, values: read() }); }
+    for ([a, radius] of [[0, 232], [30, 284.7], [30, 116], [60, 155], [100, 155]]) {
+      inventoryPanel.refreshPhysiology();
+      samples.push({ a, radius, values: read(), comparison:document.querySelector('.inventory-physiology-comparison').innerText });
+    }
     const header = document.querySelector('.inventory-title').textContent;
     const continuing = document.querySelector('.inventory-context').textContent;
     const bodyBounds = document.querySelector('.inventory-physiology').getBoundingClientRect().toJSON();
-    const fits = [...document.querySelectorAll('.inventory-physiology-fact')].every(x => x.scrollWidth <= x.clientWidth);
-    a = null; inventoryPanel.refreshPhysiology();
-    const legacyHidden = document.querySelector('.inventory-physiology').hidden;
+    const fits = [...document.querySelectorAll('.inventory-physiology-fact:not([hidden]),.inventory-patrol-note')]
+      .every(x => x.scrollWidth <= x.clientWidth);
+    const patrolNote = document.querySelector('.inventory-patrol-note').innerText;
     inventoryPanel.close();
-    let physiology = { assimilation: 30, saturatedVisionPercent: 65.5, unprovokedPerceptionPercent: 82 };
+    openInventory(bag);
+    const withoutPatrol = read();
+    a = null; radius = 224; inventoryPanel.refreshPhysiology();
+    const legacySightOnly = !document.querySelector('.inventory-physiology').hidden &&
+      read().join('|') === '11.6 米' && !document.querySelector('.inventory-physiology').innerText.includes('同化');
+    inventoryPanel.close();
+    let physiology = { assimilation: 30, forwardSight: '12.0 米', unprovokedPerceptionPercent: 82 };
     const items = Array.from({ length: 30 }, (_, i) => ({ id: `item-${i}`, kind: 'weapon', name: `物件 ${i}`, weight: 2, location: 'carried' }));
     inventoryPanel.open({ mode: 'rift', getSnapshot: () => ({ physiology, items, equipment: [], weight: 60, capacity: 100 }), getPhysiology: () => physiology, onAction() {}, onClose() {} });
     const list = document.querySelector('.inventory-list[data-lane="main"]');
     const row = list.children[8]; row.focus(); list.scrollTop = 180;
     const scroll = list.scrollTop;
-    commitEffects.begin(); physiology = { ...physiology, assimilation: 60 };
+    commitEffects.begin(); physiology = { ...physiology, assimilation: 60, forwardSight: '8.0 米' };
     afterStateCommit(() => inventoryPanel.refreshPhysiology());
-    const deferred = read()[0] === '30.0%';
+    const deferred = read()[0] === '30.0%' && read()[1] === '12.0 米';
     commitEffects.flush();
     const retained = row === list.children[8] && document.activeElement === row && list.scrollTop === scroll;
-    const updated = read()[0] === '60.0%';
-    commitEffects.begin(); physiology = { ...physiology, assimilation: 100 };
+    const updated = read()[0] === '60.0%' && read()[1] === '8.0 米';
+    commitEffects.begin(); physiology = { ...physiology, assimilation: 100, forwardSight: '6.0 米' };
     afterStateCommit(() => inventoryPanel.refreshPhysiology()); commitEffects.discard();
-    const discarded = read()[0] === '60.0%';
+    const discarded = read()[0] === '60.0%' && read()[1] === '8.0 米';
     window.__hudQA = { inventoryPanel, RiftHud, commitEffects, afterStateCommit };
-    return { samples, header, continuing, bodyBounds, fits, legacyHidden, retained, updated, deferred, discarded, scroll };
+    return { samples, header, continuing, bodyBounds, fits, patrolNote, withoutPatrol, legacySightOnly, retained, updated, deferred, discarded, scroll };
   });
-  assert.deepEqual(result.samples.map(x => x.values), [['0.0%', '55.0%', '100.0%'], ['30.0%', '65.5%', '82.0%'], ['60.0%', '76.0%', '64.0%'], ['100.0%', '90.0%', '40.0%']]);
+  assert.deepEqual(result.samples.map(x => x.values), [
+    ['0.0%', '12.0 米', '5.3 米'], ['30.0%', '14.7 米', '4.4 米'], ['30.0%', '6.0 米', '4.4 米'],
+    ['60.0%', '8.0 米', '3.4 米'], ['100.0%', '8.0 米', '2.1 米'],
+  ]);
+  assert.deepEqual(result.samples.map(x => x.comparison),
+    ['', '比未同化时短 18.0%', '比未同化时短 18.0%', '比未同化时短 36.0%', '比未同化时短 60.0%']);
+  assert.match(result.patrolNote, /未追击.*无遮挡.*响声/);
+  assert.deepEqual(result.withoutPatrol, ['100.0%', '8.0 米', '40.0%']);
   assert.equal(result.header, '背包'); assert(result.continuing.includes('世界仍在继续'));
-  for (const key of ['fits', 'legacyHidden', 'retained', 'updated', 'deferred', 'discarded']) assert(result[key], key);
+  for (const key of ['fits', 'legacySightOnly', 'retained', 'updated', 'deferred', 'discarded']) assert(result[key], key);
   assert(result.scroll > 0);
   await page.keyboard.press('Tab'); assert.equal(await page.locator('#inventory-panel').count(), 0);
   // Read-only gear cannot join an exchange. A nearby item can be taken only
@@ -102,7 +119,9 @@ try {
   await page.evaluate(() => {
     const hud = new window.__hudQA.RiftHud(); window.__hud = hud;
     window.__assimilation = 30;
-    hud.create({ canExtract: () => false, isRunEnded: () => false, getAssimilation: () => window.__assimilation, onInventory() {} });
+    window.__radius = 165;
+    hud.create({ canExtract: () => false, isRunEnded: () => false, getAssimilation: () => window.__assimilation,
+      getFieldSight: () => window.__radius, onInventory() {} });
     hud.restoreReadouts({ health: 100, maxHealth: 100, chaos: 100, kindling: 0 });
   });
   const pressure = await page.evaluate(() => {
@@ -120,10 +139,10 @@ try {
     }
     const body = [];
     for (const a of [0, 60, 100]) {
-      window.__assimilation = a; window.__hud.refreshAssimilation();
+      window.__assimilation = a; window.__hud.refreshFieldConditions();
       body.push(!a ? document.querySelector('#rift-hud-assimilation').hidden : color('.rift-assimilation-value'));
     }
-    window.__assimilation = 30; window.__hud.refreshAssimilation(); window.__hud.setBurden(30, 160);
+    window.__assimilation = 30; window.__hud.refreshFieldConditions(); window.__hud.setBurden(30, 160);
     const rect=selector=>document.querySelector(selector).getBoundingClientRect().toJSON();
     return {weight,body,entry:rect('#rift-hud-burden'),kindling:rect('#rift-hud-kindling')};
   });
@@ -138,23 +157,43 @@ try {
   assert.equal(await page.locator('#rift-hud-assimilation').isVisible(), true);
   assert(!(await page.locator('#rift-hud-status').textContent()).includes('同化'));
   assert(!(await page.locator('#rift-hud-chaos').textContent()).includes('同化'));
+  assert.equal(await page.locator('.rift-sight-value').innerText(), '8.5 米');
+  const horizon = await page.evaluate(() => {
+    const { commitEffects, afterStateCommit } = window.__hudQA;
+    const label = document.querySelector('.rift-sight-value');
+    const before = label.firstChild;
+    window.__radius = 165.01;
+    window.__hud.refreshFieldConditions();
+    const stable = label.firstChild === before;
+    commitEffects.begin(); window.__radius = 216;
+    afterStateCommit(() => window.__hud.refreshFieldConditions());
+    const pending = label.textContent;
+    commitEffects.flush();
+    const committed = label.textContent;
+    commitEffects.begin(); window.__radius = 285;
+    afterStateCommit(() => window.__hud.refreshFieldConditions()); commitEffects.discard();
+    const discarded = label.textContent;
+    window.__radius = 216;
+    return { stable, pending, committed, discarded };
+  });
+  assert.deepEqual(horizon, { stable:true, pending:'8.5 米', committed:'11.2 米', discarded:'11.2 米' });
   const assimilation = await page.evaluate(() => {
     const { commitEffects, afterStateCommit, inventoryPanel } = window.__hudQA;
     const read = () => document.querySelector('.rift-assimilation-value').textContent;
     const samples = [];
     for (const a of [0, 100]) {
-      window.__assimilation = a; window.__hud.refreshAssimilation();
+      window.__assimilation = a; window.__hud.refreshFieldConditions();
       samples.push({ a, text: read(), visible: !document.querySelector('#rift-hud-assimilation').hidden });
     }
     commitEffects.begin(); window.__assimilation = 60;
-    afterStateCommit(() => window.__hud.refreshAssimilation());
+    afterStateCommit(() => window.__hud.refreshFieldConditions());
     const deferred = read() === '100.0%'; commitEffects.flush();
     const flushed = read() === '60.0%';
     commitEffects.begin(); window.__assimilation = 80;
-    afterStateCommit(() => window.__hud.refreshAssimilation()); commitEffects.discard();
+    afterStateCommit(() => window.__hud.refreshFieldConditions()); commitEffects.discard();
     const discarded = read() === '60.0%';
     const node = document.querySelector('.rift-assimilation-value').firstChild;
-    window.__assimilation = 60.001; window.__hud.refreshAssimilation();
+    window.__assimilation = 60.001; window.__hud.refreshFieldConditions();
     const unchangedPrecisionPreservesNode = document.querySelector('.rift-assimilation-value').firstChild === node;
     inventoryPanel.open({ mode: 'rift', getSnapshot: () => ({ items: [], equipment: [], weight: 0, capacity: 100 }), onAction() {}, onClose() {} });
     const hiddenBehindPanel = getComputedStyle(document.querySelector('#rift-hud-assimilation')).display === 'none';
@@ -171,7 +210,8 @@ try {
     const stack = document.querySelector('#rift-hud-status-stack');
     const readout = document.querySelector('#rift-hud-assimilation').getBoundingClientRect();
     const entry = document.querySelector('#rift-hud-burden').getBoundingClientRect();
-    return { insideCanvas: readout.left >= 0 && readout.right <= 960 && readout.bottom <= 640,
+    const sight = document.querySelector('#rift-hud-sight').getBoundingClientRect();
+    return { separate: sight.width > 0 && sight.right + 4 < readout.left, insideCanvas: readout.left >= 0 && readout.right <= 960 && readout.bottom <= 640,
       conditionsFit: stack.scrollWidth <= stack.clientWidth && stack.getBoundingClientRect().right < entry.left,
       stableGauge: width > 0 && width === gauge.clientWidth,
       aboveLife: readout.bottom < document.querySelector('#rift-hud-status').getBoundingClientRect().top,
@@ -179,8 +219,9 @@ try {
   });
   for (const [key, pass] of Object.entries(layout)) assert(pass, key);
   await page.evaluate(() => { window.__hud.destroy(); window.__hud.create({ canExtract: () => false, isRunEnded: () => false, getAssimilation: () => null }); window.__hud.restoreReadouts({ health: 100, maxHealth: 100, chaos: 150, kindling: 0 }); });
+  assert(await page.locator('#rift-hud-sight').isHidden());
   const legacyText = await page.locator('#rift-hud-chaos').textContent();
-  assert(legacyText.includes('混乱'));assert(legacyText.includes('150'));assert(!legacyText.includes('/ 100'));
+  assert(legacyText.includes('污染'));assert(legacyText.includes('150'));assert(!legacyText.includes('/ 100'));
   assert(await page.locator('.pressure-overflow .gauge-overflow').isVisible());
   assert(await page.locator('#rift-hud-status .rift-hud-state').isHidden());
   await page.evaluate(() => window.__hud.restoreReadouts({health:22,maxHealth:100,chaos:99,kindling:7}));

@@ -1,7 +1,9 @@
 // Isolated browser only. Dispatch the same public key / right-drag events as
 // the live controls. No changes to the character, monster, save or loot.
 import { navigation, dist, yaw, arc } from './walk.mjs';
+import { discernible } from '../../src/systems/crystal/field-focus.ts';
 import { observer, xy } from './observe.mjs';
+import { riftMetres } from '../../src/config/rift-distance.ts';
 
 function keyboard(scene) {
   const held = new Set();
@@ -77,7 +79,7 @@ function* travel(s, nav, log, options) {
       const guard = enemies().find(
         (e) =>
           e.hp > 0 &&
-          e.visibility > 0 &&
+          discernible(e.visibility) &&
           !inspected.has(group(e.id)) &&
           dist(p(), e.position) <= 165 &&
           Math.abs(arc(yaw(p(), e.position) - s.player.getFacingAngle())) < 0.75,
@@ -119,7 +121,7 @@ function* travel(s, nav, log, options) {
                 Math.min(
                   145,
                   ...enemies()
-                    .filter((e) => e.hp > 0 && e.visibility > 0 && e.state !== 'chase')
+                    .filter((e) => e.hp > 0 && discernible(e.visibility) && e.state !== 'chase')
                     .map((e) => dist(e.position, q)),
                 ),
             );
@@ -197,7 +199,7 @@ function* travel(s, nav, log, options) {
         const scout = enemies()
           .filter(
             (e) =>
-              e.visibility > 0 &&
+              discernible(e.visibility) &&
               !inspected.has(group(e.id)) &&
               e.hp > 0 &&
               Math.abs(arc(yaw(p(), e.position) - yaw(p(), q))) < 1.14 &&
@@ -278,7 +280,7 @@ function* travel(s, nav, log, options) {
     const hitRange = () => Math.max(0, (f.plan()?.reach ?? 0) - 4);
     while (ms() - start < max && f.weapon) {
       const targets = enemies()
-        .filter((e) => e.hp > 0 && group(e.id) === watch && e.visibility > 0)
+        .filter((e) => e.hp > 0 && group(e.id) === watch && discernible(e.visibility))
         .sort((a, b) => dist(p(), a.position) - dist(p(), b.position));
       const first = targets[0];
       if (!first) {
@@ -385,9 +387,22 @@ function* travel(s, nav, log, options) {
   const cache = layout.kindlingNodes.find((n) => n.id === record.goal);
   const relic = layout.contaminantNodes.find((n) => n.id === 'r100-contaminant-contested-1');
   record.start = snapshot();
+  record.start.forwardMetres = riftMetres(s.visibility.getEffectiveRadius(0));
   yield* wait(830);
   if (!avoid) {
     change('sentry');
+    // A thick bank of fog can hide the patrol beyond the entry lamp.
+    // Advance only along the normal route to the first woodpile. Don't
+    // acquire an invisible target, use its position, or pull it into range.
+    if (!enemies().some(e => discernible(e.visibility) && group(e.id) === 0)) {
+      const until = ms() + 810;
+      const start = { ...p() };
+      while (ms() < until && dist(p(), start) < 46 && dist(p(), safe.position) > 18) {
+        if (enemies().some(e => discernible(e.visibility) && group(e.id) === 0)) break;
+        yield toward(safe.position);
+      }
+      note('先向薪柴走近', xy(p()));
+    }
     const killed = yield* fight(0, 11500);
     yield* wait(190);
     if (killed) {
@@ -431,7 +446,7 @@ function* travel(s, nav, log, options) {
   } else if (options.route !== 'return') {
     change('out');
     const atCache = () =>
-      enemies().some((e) => group(e.id) === 1 && e.visibility > 0 && dist(p(), e.position) < 168);
+      enemies().some((e) => group(e.id) === 1 && discernible(e.visibility) && dist(p(), e.position) < 168);
     if (!avoid) {
       yield* walk(cache.position, atCache, price, [1]);
       if (log.chase && !enemies().some((e) => e.state === 'chase' && group(e.id) === 1)) {
@@ -439,7 +454,7 @@ function* travel(s, nav, log, options) {
         yield* walk(cache.position, atCache, price, [1]);
       }
       if (atCache()) {
-        const first = enemies().find((e) => group(e.id) === 1 && e.visibility > 0);
+        const first = enemies().find((e) => group(e.id) === 1 && discernible(e.visibility));
         yield* face(first.position, 530);
         record.cache = snapshot();
         if (greedy || options.fightCache) {
@@ -447,7 +462,7 @@ function* travel(s, nav, log, options) {
             for (const [i, row] of options.tools.entries())
               if (row[2] === 'cache') {
                 const until = ms() + 1750;
-                while (ms() < until && first.visibility > 0 && dist(p(), first.position) > 105)
+                while (ms() < until && discernible(first.visibility) && dist(p(), first.position) > 105)
                   yield toward(first.position);
                 yield* tool(i);
               }
@@ -506,6 +521,15 @@ function* travel(s, nav, log, options) {
   yield {};
   record.beforeExit = snapshot();
   for (let tries = 0; tries < 4; tries++) {
+    // After searching right beside a gate, residual movement may carry us
+    // back out of the prompt between seeing it and pressing E. Return on
+    // foot, on the same clock, with any pursuers still active.
+    if (tries > 0 && !arrived()) {
+      note('重新靠近出口', xy(p()));
+      yield* walk(exit, arrived, price, [], 3000);
+      if (!arrived()) return 'stranded';
+      yield {};
+    }
     yield { action: true };
     yield* wait(210);
   }
@@ -580,6 +604,7 @@ export async function runTrip(options) {
     if (options.capture && !options.fixed) {
       if (log.ms() < 800) shoot('entry');
       if (log.record.swings.length) shoot('strike');
+      if ((s.search.getChannelProgress01() ?? 0) > .15) shoot('search');
       if (log.record.decision) shoot('decision');
       if (log.record.cache) shoot('cache');
       if (log.record.calls.length) shoot('titan');

@@ -4,6 +4,8 @@ import type { Hands } from './equipment';
 import { dustResolve } from '../cinder/ash-sky';
 import { brineResolve } from '../basin/refraction';
 import { grain } from './patina';
+import { apparition } from './reveal';
+import { rigidProgramSamples } from '../outfit/assets';
 
 // The grove, the atmosphere, then the player's hands each have their own pass.
 // Colour stays linear until the final pass. No previous frame is reprojected.
@@ -27,6 +29,13 @@ const focus = `
   float spread(float distanceToEye){
     return smoothstep(.48,1.26,distanceToEye/reach);
   }
+  // Titan skin writes zero alpha into the opaque colour target. The resolve
+  // already contains only the nearest depth-tested surface. Preserve partial
+  // MSAA coverage and any transparent curtain between the animal and the eye.
+  // Gloss on the tidal flat also uses alpha, but never at this height.
+  float titanCoverage(float alpha,float height){
+    return smoothstep(4.,26.,height)*(1.-smoothstep(.03,.94,alpha));
+  }
 `;
 
 // A premultiplied pyramid excludes in-focus surfaces from all distant taps.
@@ -35,8 +44,12 @@ const prefilter =
   focus +
   `
   vec4 gatherFar(vec2 uv){
-    float weight=spread(distanceAt(uv));
-    return vec4(min(texture2D(world,uv).rgb,vec3(1.8))*weight,weight);
+    vec4 layer=texture2D(world,uv);
+    // Suppress bleed from bright eyes, but retain a small weight so a pool
+    // can still sample a blurred reflection. Even the glossiest wet ground
+    // in basin/nacre.ts has alpha >= .031 and receives its full weight.
+    float weight=spread(distanceAt(uv))*mix(.08,1.,smoothstep(0.,.03,layer.a));
+    return vec4(min(layer.rgb,vec3(1.8))*weight,weight);
   }
   void main(){
     vec2 s=texel*.5;
@@ -69,7 +82,7 @@ const perception =
     return vec2(billow*.72+.38*curl+.16*lace+.12*fibre, mix(fibre,lace,.55));
   }
 
-  vec3 perceive(vec2 uv,vec3 source,float dist){
+  vec3 perceive(vec2 uv,vec3 source,float dist,float alpha){
     float rel=dist/reach;
     float blur=spread(dist);
     vec3 color=source;
@@ -84,6 +97,10 @@ const perception =
       float light=pow(max(0.,dot(ray,normalize(vec3(1.,.54,.46)))),9.);
       float sky=max(clear*smoothstep(-.045,.145,ray.y),
          smoothstep(.12,.45,ray.y)*smoothstep(1.06,2.14,rel)*.68);
+      // Keep the animal's own aerial perspective and a little foreground
+      // mist. The ground-level limit still applies to everything below it.
+      float titan=titanCoverage(alpha,eye.y+dist*ray.y);
+      sky=max(sky,.95*titan);
       vec3 nearPoint=eye+ray*min(dist*.81,132.);
       vec3 farPoint=eye+ray*min(dist*.97,291.);
       vec2 nearMist=vapour(nearPoint,time);
@@ -130,7 +147,7 @@ const perception =
       // At the verge the scene fog approaches a single opaque green. Keep
       // the high branches in cool silhouette, fading towards the next bank.
       // Only tint the already softened colour, well above the eye band.
-      float high=smoothstep(27.,86.,farPoint.y-eye.y)*(1.-clear);
+      float high=smoothstep(27.,86.,farPoint.y-eye.y)*(1.-clear)*(1.-titan);
       float recession=smoothstep(148.,446.,dist);
       vec3 shade=mix(vec3(.31,.42,.56),vec3(.73,.84,.92),recession);
       color*=mix(vec3(1.),shade*(.79+.32*farMist.y),high*edge*edge*amount);
@@ -148,10 +165,13 @@ const perception =
 const groveResolve = `
   void main(){
     vec4 layer=texture2D(world,uv0);
-    gl_FragColor=vec4(perceive(uv0,layer.rgb,distanceAt(uv0)),layer.a);
+    gl_FragColor=vec4(perceive(uv0,layer.rgb,distanceAt(uv0),layer.a),layer.a);
   }`;
 
 export class Haze {
+  private shadows?: ReturnType<typeof prepareEncounterShadows>;
+  private drops?: ReturnType<typeof rigidProgramSamples>;
+  private tools?: ReturnType<typeof rigidProgramSamples>;
   private world;
   private layers;
   private uniforms;
@@ -220,6 +240,58 @@ export class Haze {
     hands.scene.add(this.backdrop);
   }
 
+  // Compile while the loading screen owns the controls, against the same
+  // linear target used for gameplay. No simulation step or hidden reveal.
+  prepareWorld(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera, hasTools = false) {
+    const previous = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(this.world);
+      renderer.compile(scene, camera);
+      // Asynchronous compilation alone still lets some drivers stall their
+      // GPU queue when a drop is first drawn. Pin the public layout variants
+      // for this trip. The actual item still loads only when visible.
+      this.drops = rigidProgramSamples();
+      apparition(this.drops.root);
+      renderer.compile(this.drops.root, camera, scene);
+      this.shadows = prepareEncounterShadows(renderer, scene, camera, this.drops.root);
+      if (hasTools) {
+        this.tools = rigidProgramSamples(true);
+        renderer.compile(this.tools.root, camera, scene);
+      }
+      // Health feedback is normally hidden until the first wound.
+      renderer.setRenderTarget(this.film.target);
+      renderer.compile(this.hands.scene, this.hands.eye);
+      if (this.tools) renderer.compile(this.tools.root, this.hands.eye, this.hands.scene);
+      // compile() queues links, but Three defers layout queries to first
+      // use. Resolve them together before live frames fill the GPU queue.
+      for (const program of renderer.info.programs ?? []) program.getUniforms();
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+  }
+
+  async prepareDrop(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera, model: T.Group) {
+    const previous = renderer.getRenderTarget();
+    const count = renderer.info.programs?.length ?? 0;
+    let ready;
+    try {
+      renderer.setRenderTarget(this.world);
+      // compileAsync queues the work synchronously, then polls the driver.
+      // Restore immediately so the next gameplay frame can still render.
+      ready = Promise.all([renderer.compileAsync(model, camera, scene), this.shadows?.prepareDrop(model)]);
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+    const added = renderer.info.programs?.slice(count) ?? [];
+    await ready;
+    // The player may already have picked up this drop. Never query a
+    // released program, or an unrelated in-flight item, on its behalf.
+    if (!model.parent) return;
+    for (const program of added) {
+      if (renderer.info.programs?.includes(program)) program.getUniforms();
+    }
+  }
+
   render(
     renderer: T.WebGLRenderer,
     scene: T.Scene,
@@ -253,6 +325,9 @@ export class Haze {
 
   dispose() {
     this.backdrop.removeFromParent();
+    this.shadows?.dispose();
+    this.drops?.dispose();
+    this.tools?.dispose();
     this.film.dispose();
     this.world.dispose();
     this.layers.dispose();
@@ -260,4 +335,75 @@ export class Haze {
     this.composite.dispose();
     this.quad.geometry.dispose();
   }
+}
+
+// The colour pass skips Three's sun shadow programs. Precompile one
+// representative per caster layout with the same lights and linear target
+// as the sun pass. No geometry is drawn or copied.
+export function prepareEncounterShadows(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, drops?: T.Group) {
+  const depth = new T.Scene();
+  const layouts = new Map<string, T.MeshDepthMaterial>();
+  scene.traverseVisible((node) => {
+    if (node instanceof T.Light && node.layers.test(camera.layers)) depth.add(node.clone(false));
+  });
+
+  // Only the UV channel affects a depth shader. A blank sampler keeps no
+  // reference to a private item texture when the player picks it up.
+  function sampler(source?: T.Texture) {
+    if (!source) return null;
+    const texture = new T.Texture();
+    texture.channel = source.channel;
+    return texture;
+  }
+
+  function casters(root: T.Object3D) {
+    const group = new T.Group();
+    const used = new Set<string>();
+    root.traverse((node) => {
+      if (!(node instanceof T.Mesh) || !node.castShadow || node.customDepthMaterial) return;
+      const batch = node instanceof T.InstancedMesh;
+      const skin = node instanceof T.SkinnedMesh;
+      const morph = node.geometry.morphAttributes;
+      for (const material of [node.material].flat()) {
+        const side = material.shadowSide ?? (material.side === T.DoubleSide
+          ? T.DoubleSide
+          : material.side === T.FrontSide ? T.BackSide : T.FrontSide);
+        const key = [
+          batch, batch && !!node.instanceColor, skin, side,
+          material.map?.channel, material.alphaMap?.channel, material.alphaTest > 0,
+          node.geometry.hasAttribute('normal'), morph.position?.length, morph.normal?.length,
+        ].join('/');
+        if (used.has(key)) continue;
+        used.add(key);
+        let mat = layouts.get(key);
+        if (!mat) {
+          mat = new T.MeshDepthMaterial({
+            side, map: sampler(material.map), alphaMap: sampler(material.alphaMap),
+            alphaTest: material.alphaTest,
+          });
+          layouts.set(key, mat);
+        }
+        if (batch) {
+          const mesh = new T.InstancedMesh(node.geometry, mat, 0);
+          mesh.instanceColor = node.instanceColor;
+          group.add(mesh);
+        } else group.add(skin ? new T.SkinnedMesh(node.geometry, mat) : new T.Mesh(node.geometry, mat));
+      }
+    });
+    return group;
+  }
+
+  renderer.compile(casters(scene), camera, depth);
+  if (drops) renderer.compile(casters(drops), camera, depth);
+  return {
+    prepareDrop: (model: T.Group) => renderer.compileAsync(casters(model), camera, depth),
+    dispose() {
+      for (const material of layouts.values()) {
+        material.map?.dispose();
+        material.alphaMap?.dispose();
+        material.dispose();
+      }
+      layouts.clear();
+    },
+  };
 }

@@ -1,6 +1,6 @@
 offering_id,display_name,effect,amount,charge_multiplier,weight,short_effect
-resist_25,迟滞反应,impact_damage_reduction,0.25,1,30,供奉期间冲击伤害减少25%
-resist_35,排斥反应,impact_damage_reduction,0.35,1,30,供奉期间冲击伤害减少35%
-resist_45,隔断反应,impact_damage_reduction,0.45,1,20,供奉期间冲击伤害减少45%
-quickening,促变反应,self_charge_multiplier,2,2,10,自身供奉积累翻倍；不提供减伤
-quiet,沉默反应,none,0,1,10,不提供供奉增益；仍可转化揭晓
+resist_25,迟滞反应,impact_damage_reduction,0.25,1,30,供奉时，装置受到的冲击伤害减少 25%
+resist_35,排斥反应,impact_damage_reduction,0.35,1,30,供奉时，装置受到的冲击伤害减少 35%
+resist_45,隔断反应,impact_damage_reduction,0.45,1,20,供奉时，装置受到的冲击伤害减少 45%
+quickening,促变反应,self_charge_multiplier,2,2,10,这件物品的供奉进度翻倍，无法减轻冲击伤害
+quiet,沉默反应,none,0,1,10,供奉后可以鉴定，无法减轻冲击伤害

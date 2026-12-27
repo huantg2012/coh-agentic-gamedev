@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { findAudioAsset } from '../../src/managers/audio-catalog';
+import { checkPlayerCopy } from './check-player-copy';
 import { checkStudy } from './study-check';
 import {
   bases,
@@ -493,12 +494,12 @@ function checkBench() {
   assert.equal(fx.read(0).gate, undefined);
   z.condition.pollution = 75;
   fx.update(z, 1);
-  assert.equal(fx.read(1).gate, '生效 试验');
+  assert.equal(fx.read(1).gate, '试验 已生效');
   fx.update(z, 3000);
   assert.equal(fx.read(3000).gate, undefined);
   z.condition.pollution = 74.9;
   fx.update(z, 3010);
-  assert.equal(fx.read(3010).gate, '停用 试验');
+  assert.equal(fx.read(3010).gate, '试验 暂时失效');
   fx.action(3010, 'strike', '命中');
   fx.action(3050, 'hurt', '受伤');
   assert.equal(fx.read(3050).strike?.text, '命中');
@@ -514,6 +515,7 @@ function checkBench() {
   console.log(count + ' 组实际武器与三档目标击数分布、污染、接触时间独立复算通过');
 }
 checkCatalog();
+checkPlayerCopy();
 checkBench();
 checkConsumables();
 edges();

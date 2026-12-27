@@ -4,6 +4,7 @@ import { inspectionClock } from './inspection';
 import { meleeEye, resetEye, strikeDisplay } from './melee-eye';
 import { playerResponse, swingView } from './hand-motion';
 import { FieldPowers } from '../outfit/field-powers';
+import { releaseUnusedOutfitResources } from '../outfit/assets';
 import { readWornModels } from '../outfit/dressing';
 import { FieldLens } from '../outfit/field-lens';
 import { Haze } from './haze';
@@ -35,6 +36,7 @@ import { lightKilns, setAshLight } from '../cinder/ash-sky';
 import { kilnLandmarks } from '../cinder/landmarks';
 import { growForest } from './forest';
 import { useLocalLights } from '../render/local-lights';
+import { encounterLights } from './encounter-lights';
 import { Affliction } from './affliction';
 import { Actors, glowTexture } from './actors';
 import { Hands, landmarks, keeperEyeHeight, groveFieldOfView, groveAspect } from './equipment';
@@ -62,6 +64,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   private hands;
   private bodyShadow?: ReturnType<typeof keeperShadow>;
   private actors;
+  private lights;
   private layout;
   private powers: FieldPowers;
   private lens: FieldLens;
@@ -129,7 +132,8 @@ export class CrystalRuntime implements RiftDevRuntime {
       sun.shadow.bias = -0.00034;
       sun.shadow.radius = 2;
       scene.add(sun, sun.target, this.lamp);
-      this.hands = new Hands(models, readWornModels());
+      const worn = readWornModels();
+      this.hands = new Hands(models, worn);
       if (this.basin) {
         this.camera.far = 1930;
         this.camera.updateProjectionMatrix();
@@ -164,12 +168,12 @@ export class CrystalRuntime implements RiftDevRuntime {
         this.forest = raiseKilns(scene, world);
       } else {
         const grove = world.definition.grade;
-        sun.color.set(grove === 'low' ? 0xbfe6ff : grove === 'medium' ? 0x9be3d7 : 0xc0abff);
+        sun.color.set(grove === 'low' ? 0xffe8b9 : grove === 'medium' ? 0x8ce6d7 : 0xc0abff);
         sun.intensity = grove === 'low' ? 2.77 : 2.17;
         scene.add(
           new T.HemisphereLight(
-            grove === 'severe' ? 0xb1a1e2 : 0x99b6cc,
-            grove === 'severe' ? 0x804d87 : 0x815855,
+            grove === 'low' ? 0xb3cbcc : grove === 'medium' ? 0x99b6cc : 0xb1a1e2,
+            grove === 'low' ? 0x937044 : grove === 'medium' ? 0x815855 : 0x804d87,
             grove === 'low' ? 1.26 : 0.91,
           ),
         );
@@ -193,7 +197,8 @@ export class CrystalRuntime implements RiftDevRuntime {
         this.hands.scene.environment,
       );
       const assemble = this.basin ? basinLandmarks : this.kilns ? kilnLandmarks : landmarks;
-      this.layout = assemble(scene, context.readPresentationFrame(), this.tex);
+      const initial = context.readPresentationFrame();
+      this.layout = assemble(scene, initial, this.tex);
       useLocalLights(scene);
       glass.dataset.crystal = 'first-person';
       glass.dataset.rift = world.definition.profile;
@@ -213,6 +218,13 @@ export class CrystalRuntime implements RiftDevRuntime {
       }
       if (context.crystal?.titan)
         this.titan = titanView(scene, context.crystal.titan, world.layout.spawnPoint, models, glass);
+      this.lights = encounterLights(scene);
+      if (initial.enemies.length) {
+        this.layout.prepareDrops(model => this.haze.prepareDrop(renderer, scene, this.camera, model));
+        const resuming = context.crystal?.resumingEffect;
+        this.powers.prepare(worn, initial.tools.powers, resuming === 'image_lure');
+        this.haze.prepareWorld(renderer, scene, this.camera, !!resuming || worn.tools.some(Boolean) || !!initial.tools.powers.length);
+      }
       this.affliction = new Affliction(glass);
       getDomUiRoot().prepend(glass);
       context.setWorldProjector((point, out) => {
@@ -325,6 +337,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.actors.update(frame, t, this.creatureView);
     this.affliction.update(this.context.crystal!.hosts.getCrystalExposure());
     this.layout(frame, t, this.context.visibilityAt);
+    this.lights.update(camera.position);
     this.powers.update(frame);
     this.lens.update(frame, pressure, this.reduceMotion.matches);
     const warning = this.titan?.(this.time, p.position, false, this.creatureView);
@@ -354,7 +367,12 @@ export class CrystalRuntime implements RiftDevRuntime {
         ? this.world.sample.profile.label + '　·　WASD 移动　单击接管视角　' + (p.melee ? '左键点按出招，按住连击' : '左键挥击') + '　长按 E 翻找'
         : '右键拖动或方向键转向　' + (p.melee ? '空格点按出招，按住连击' : '空格挥击') + '　Tab 背包';
     if (this.hint.textContent !== message) this.hint.textContent = message;
-    this.haze.render(renderer, this.scene, camera, t, range, pressure, edge);
+    const detach = this.powers.primeAfterimage();
+    try {
+      this.haze.render(renderer, this.scene, camera, t, range, pressure, edge);
+    } finally {
+      detach?.();
+    }
   }
   exportRuntimeState(): R100PresentationState {
     return {
@@ -387,6 +405,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.glass.remove();
     this.audio.destroy();
     this.bodyShadow?.dispose();
+    this.lights?.dispose();
     this.haze?.dispose();
     this.hands?.disposeKit();
     this.layout?.dispose();
@@ -419,6 +438,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.actors?.dispose();
     this.tex.dispose();
     this.sun.shadow.dispose();
+    releaseUnusedOutfitResources();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

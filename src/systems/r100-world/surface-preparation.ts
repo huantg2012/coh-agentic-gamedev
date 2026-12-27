@@ -1,5 +1,5 @@
 import { createRiftHostManifest } from '../rift-host-manifest';
-import { createContaminantSourceRegions } from '@/generation/contaminant-source-regions';
+import { createContaminantSourceRegions, sourceHint } from '@/generation/contaminant-source-regions';
 import { CATALOG_SOURCE_AFFINITIES } from '@/generated/contaminant-catalog-data';
 import { TileGrid } from '../tile-grid';
 import { selectMasterSourceCells } from './source-cells';
@@ -91,6 +91,6 @@ export function validateR100PreparedGameplay(result:R100SurfacePreparationResult
  if(data.sourceRegions.size!==nodes.length||nodes.some(node=>{
   const value=data.sourceRegions.get(node.id);
   return !value||!Object.prototype.hasOwnProperty.call(CATALOG_SOURCE_AFFINITIES,value.sourceTag)
-   ||value.hint!==(CATALOG_SOURCE_AFFINITIES[value.sourceTag]?.[0]?.publicHint??'残留特征混杂');
+   ||value.hint!==sourceHint(value.sourceTag);
  }))throw new Error('Prepared source region differs');
 }

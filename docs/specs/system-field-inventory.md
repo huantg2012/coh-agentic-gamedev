@@ -3,13 +3,19 @@ status: APPROVED-FOR-IMPLEMENTATION
 phase: IMPLEMENTING / USER-REVIEW-PENDING
 created-by: director
 created-date: 2026-09-08
-last-modified-date: 2026-12-27
-last-modified-by: 行装与供奉
+last-modified-date: 2026-12-28
+last-modified-by: Codex（行装与提灯）
 interfaces-with: [system-player-weapons, system-growth-tide, system-chaos-scavenge-extract, system-combat, system-survival-attributes, system-map-generation, system-assimilation-healing]
 exposes: [ItemLocation, EquipmentLifecycle, CarryBudget, InventoryTransaction, RunInventoryLedger, RiftWorldHistory, inventoryStore.getRiftWorldHistory(), inventoryStore.reconcileExpandedToolSlots(previousSlotCount), SaveLoadSnapshot, saveManager.captureLoadSnapshot(), saveManager.matchesLoadSnapshot(snapshot), loadExpedition, SaveDataV2.assimilation, SaveDataV2.healingCycles]
 interface-changed: true
 note: DEC-142统一供奉与有限使用；DEC-158一般中断政策保持。DEC-220用户明确授权未开放世界旧active局自动按abandon作废；不删除基地进度。其它损坏记录仍沿原明确确认规则。
 ---
+
+## 守灯人的初始行装
+
+[初始行装表](../../data/keeper-kit.csv)为八件衣物和左手提灯逐件命名。没有另穿防具时，行装和裂隙背包都显示该部位的初始衣物。试穿时能比较两套行装，换回初始衣物时原防具回到仓库。提灯常驻，挂饰另选。旧存档按已有的穿戴记录还原，已穿的防具优先。
+
+初始衣物和提灯随角色保留，不占额外负重，不提供词缀、耐久或供奉收益。它们不能被丢弃、转移、兑换或复制。库存只保存后来获得的实物，初始行装的显示编号不写入库存和出发清单。
 
 ## 2026-12-27 裂隙武器轮换与连击
 
@@ -158,7 +164,7 @@ R100 P13当前22步（含加厚）费用以`growth-route.csv.cost`为唯一权�
 
 按负重按钮旁的快捷键或点击负重打开“随身”。新行程顶部的已装配物件只能检视。下方的物件区管理未装配收获与合法的附近物件。物件图由工坊成品渲染。
 
-DEC-222新增、DEC-223修正的只读身体小节，位于头部下、物件筛选上，仅新同化协议Rift显示：同化、满污染时视距/基础、未激怒敌人感知距离/基础，三事实各自单行，标签与数值独立。具体规则由[同化与疗愈](system-assimilation-healing.md)拥有。A=0仍可查，legacy/null不显示，不新增折叠、标签页、行动键或暂停层；原prepare/catalog不增加此节。已提交同化变化只刷新身体读数，物件选中、交换草稿、列表滚动保持；不能每帧全量重建库存。阅读不暂停的说明保留，HUD入口正面展示“负重 当前 / 上限”，指当前携带重量与负重上限；点击/Tab仍打开标题为“随身”的面板，暂停提示沿该页名，物件类别“拾获”保持。
+裂隙背包的「身体」栏位于标题和筛选条件之间。视野系统更新后，界面按米显示当前正前方视距。保存了巡逻规则的行程，还会以米为单位列出普通巡逻兵的正面视距示例。它按本次出发的规则计算，假设敌人在原路巡逻、没有追击、前方无遮挡。离岗、视野狭窄、受道具影响的敌人会有不同表现。响声仍能惊动敌人。启用[同化与疗愈](system-assimilation-healing.md)的行程还显示同化读数和相对变化。旧档缺少巡逻规则时，界面只显示能核实的实时视距和同化影响。刷新读数时保留选中物品、交换草稿和滚动位置。打开背包后，裂隙中的时间照常流逝。
 
 按住 E 翻找，以 1200 毫秒为基础，减翻找缩时与快取，加僵指，最短 600 毫秒。起手固定时长、声响及余火预留，移动、攻击、用物或有效失血等中断时退还预留。首次揭晓只生成一次，身份、属性、次数和来源固定；同批能全装入则原子取得，装不下则整批留地，不按数组顺序替玩家挑。再次接近已揭晓物无需重搜。
 

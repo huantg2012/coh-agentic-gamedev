@@ -31,13 +31,24 @@ check('Three map grades are distinct from age, entity coverage and personal chao
   for (const grade of ['low', 'medium', 'severe']) assert.ok(isPollutionGrade(grade));
   for (const grade of ['new', 'standard', 'ancient', 'intact', 'broken', 0, 100, undefined, null])
     assert.equal(isPollutionGrade(grade), false);
-  assert.throws(() => parsePollutionGradeCsv(gradeCsv.replace('severe,1,', 'ancient,1,')));
-  assert.throws(() => parsePollutionGradeCsv(gradeCsv.replace(/severe,1,[^\n]+\n?/, '')));
+  assert.throws(() => parsePollutionGradeCsv(gradeCsv.replace(/^severe,/m, 'ancient,')));
+  assert.throws(() => parsePollutionGradeCsv(gradeCsv.replace(/^severe,[^\n]+\n?/m, '')));
   assert.throws(() => parsePollutionGradeCsv(`${gradeCsv.trim()}\n${gradeCsv.split('\n')[1]}\n`));
-  assert.throws(() => parsePollutionGradeCsv(gradeCsv.replace('severe,1,', 'severe,2,')));
+  assert.throws(() => parsePollutionGradeCsv(gradeCsv.replace(/^severe,\d+,/m, 'severe,3,')));
   assert.throws(() => parsePollutionGradeCsv(gradeCsv.replace('dev-masters', 'production')));
   assert.throws(() => validatePollutionGradeDefinitions([{ ...POLLUTION_GRADE_DEFINITIONS[0], chaos: 10 },
     ...POLLUTION_GRADE_DEFINITIONS.slice(1)]));
+});
+check('Saved field sight accepts old recipes and only uses bounded integral percentages in v2', () => {
+  const [low, ...others] = POLLUTION_GRADE_DEFINITIONS;
+  validatePollutionGradeDefinitions(POLLUTION_GRADE_DEFINITIONS);
+  for (const fieldSightPercent of [70, 100, 150])
+    validatePollutionGradeDefinitions([{ ...low, fieldSightPercent }, ...others]);
+  for (const fieldSightPercent of [null, '100', 69, 100.5, 151, NaN])
+    assert.throws(() => validatePollutionGradeDefinitions([{ ...low, fieldSightPercent }, ...others]));
+  const { volumePool, ...legacy } = low!;
+  validatePollutionGradeDefinitions([{ ...legacy, version: 1 }, ...others]);
+  assert.throws(() => validatePollutionGradeDefinitions([{ ...legacy, version: 1, fieldSightPercent: 100 }, ...others]));
 });
 check('Legacy demos cannot claim new-world eligibility, active grades or production scope', () => {
   for (const entry of WORLD_PACKAGES) {

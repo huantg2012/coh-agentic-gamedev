@@ -30,7 +30,7 @@ import { castRay, createRayHit, hasLineOfSight, type RayHit } from '@/utils/grid
 import { clamp, degToRad } from '@/utils/math';
 import {
   createLightEaterSample, LIGHT_EATER_CLEAR_RADIUS, LIGHT_EATER_FRAME_MS,
-  resolveLightEaterExtent, resolveLightEaterLampRadius, paintLightEater, sampleLightEater,
+  resolveLightEaterExtent, resolveLightEaterLampRadius, lightEaterForwardSight, paintLightEater, sampleLightEater,
   type LightEaterRadii, type LightEaterState,
 } from '@/systems/vision-light-eater';
 import {
@@ -301,6 +301,9 @@ export class VisibilitySystem {
   private cacheValid = false;
   private readonly originCache: Vector2 = { x: 0, y: 0 };
   private facingCache = 0;
+  // Shoulder-light readouts use the current pose even when a cheaper frame
+  // reuses the previous occlusion polygon.
+  private facing = 0;
   private gridVersionCache = -1;
   private frameIndex = 0;
   private elapsedMs = 0;
@@ -411,12 +414,13 @@ export class VisibilitySystem {
       .setAlpha(0);
   }
 
-  /** Call once per frame after the physics step. */
-  update(origin: Vector2, facingAngle: number, deltaMs: number, queryOnly = false): void {
+  /** Restorable worlds supply their simulation clock, including on a zero-step entry frame. */
+  update(origin: Vector2, facingAngle: number, deltaMs: number, queryOnly = false, worldMs?: number): void {
     this.frameIndex++;
-    this.elapsedMs = advancePerceptionTime(this.elapsedMs, deltaMs);
+    this.elapsedMs = worldMs ?? advancePerceptionTime(this.elapsedMs, deltaMs);
     this.origin.x = origin.x;
     this.origin.y = origin.y;
+    this.facing = facingAngle;
     this.lightEaterState.bodyX = origin.x; this.lightEaterState.bodyY = origin.y;
     this.lightEaterState.elapsedMs = this.elapsedMs;
 
@@ -629,6 +633,13 @@ export class VisibilitySystem {
     if (dist <= coreEdge) return config.bandAlphas[0];
     if (dist <= range - bandWidth) return config.bandAlphas[1];
     return config.bandAlphas[2];
+  }
+
+  /** Player readout. Culling still needs the entire offset lamp envelope. */
+  getForwardSight(): number {
+    return this.presentation === 'light-eater'
+      ? lightEaterForwardSight(this.lightEaterState, this.facing)
+      : this.getEffectiveRadius(0);
   }
 
   /**

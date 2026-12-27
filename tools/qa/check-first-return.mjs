@@ -138,6 +138,9 @@ async function check(name, run, options) {
 try {
   for (const outcome of ['extract', 'death', 'abandon']) {
     await check(`first ${outcome}: empty return reports exemption, preserves HP/charges and closes once`, async page => {
+      const hud = page.locator('#purif-hud .purif-hud-details');
+      assert.match(await hud.textContent(), /首次归来免受冲击/);
+      assert.equal(await hud.locator('[data-grade]').count(), 0);
       const before = await settleFixture(page, { outcome, offering: true, fromMenu: outcome === 'abandon' });
       await page.locator('#impact-result-panel').waitFor();
       const after = await read(page);
@@ -162,8 +165,8 @@ try {
       assert.equal(after.forecast.nextNextIntensity, after.nextTideIntensity, 'lookahead uses the next tide preview');
       assert.notEqual(after.forecast.nextIntensity, before.forecast.nextIntensity, 'first rise does not retain birth intensity');
       assert.match(after.text, /归来之后/); assert.match(after.text, /首次归来，本次免受冲击/);
-      assert.match(after.text, /供奉积累不增加/); assert(!after.text.includes('冲击强度'));
-      assert(!after.text.includes('最大损伤')); assert(!after.text.includes('−0'));
+      assert.match(after.text, /供奉进度不变/); assert(!after.text.includes('冲击强度'));
+      assert(!after.text.includes('受损最重')); assert(!after.text.includes('−0'));
       assert.equal(await page.locator('#impact-result-panel .dmg-row').count(), 3);
       const fixed = await page.locator('#impact-close-btn').boundingBox();
       assert(fixed && fixed.y >= 0 && fixed.y + fixed.height <= 960, 'close is within view');
@@ -175,6 +178,8 @@ try {
       await page.keyboard.up('Enter');
       await page.waitForTimeout(100);
       const closed = await read(page); assert(!closed.panel); assert(closed.input); assert(!closed.pause);
+      assert.match(await hud.textContent(), /下次归来/);
+      assert.equal(await hud.locator('[data-grade]').count(), 1);
       assert.equal(await page.locator('#impact-backdrop').count(), 0);
       await page.evaluate(() => { window.__firstReturnCheck.impactResultPanel.close(); window.__firstReturnCheck.impactResultPanel.close(); });
       const closedTwice = await read(page);

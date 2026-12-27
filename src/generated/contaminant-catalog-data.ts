@@ -14,8 +14,8 @@ export const CATALOG_ABILITIES:Readonly<Record<CatalogAbilityFamily,CatalogAbili
     "paramKey": "freeze_duration_ms",
     "rangeSemantics": "target_distance",
     "baseUses": 5,
-    "targetContract": "当前可见且无遮挡地面实体；受伤解除；恢复完整预兆",
-    "stackContract": "同一目标生效中拒绝；解除后2秒控制抗性"
+    "targetContract": "让眼前一名敌人暂时无法行动。它一受伤就会挣脱。",
+    "stackContract": "同时只能定住一名敌人。敌人挣脱后，2 秒内无法再次定住或绊停。"
   },
   "sight": {
     "id": "sight",
@@ -25,8 +25,8 @@ export const CATALOG_ABILITIES:Readonly<Record<CatalogAbilityFamily,CatalogAbili
     "paramKey": "vision_radius_multiplier",
     "rangeSemantics": "none",
     "baseUses": 2,
-    "targetContract": "先混乱缩距及保底后乘半径；再算真实遮挡；不增光亮",
-    "stackContract": "唯一被动槽；不叠加"
+    "targetContract": "本趟能看得更远。视野仍受污染和遮挡影响，提灯亮度不变。",
+    "stackContract": "只能装备一件被动污染物。每次出发消耗 1 趟。"
   },
   "resistance": {
     "id": "resistance",
@@ -36,8 +36,8 @@ export const CATALOG_ABILITIES:Readonly<Record<CatalogAbilityFamily,CatalogAbili
     "paramKey": "contamination_resistance_points",
     "rangeSemantics": "none",
     "baseUses": 3,
-    "targetContract": "所有正向混乱进入既有抗性环节；总抗性上限60%",
-    "stackContract": "生效中拒绝；若已达上限无收益则拒绝"
+    "targetContract": "减少接下来受到的污染。已有的污染不会减少。",
+    "stackContract": "抗污上限为 60%。达到上限或效果仍在时，无法再次使用。"
   },
   "dash": {
     "id": "dash",
@@ -47,8 +47,8 @@ export const CATALOG_ABILITIES:Readonly<Record<CatalogAbilityFamily,CatalogAbili
     "paramKey": "dash_distance_px",
     "rangeSemantics": "travel_distance",
     "baseUses": 3,
-    "targetContract": "200ms内连续身体扫掠；不穿VOID或WALL；不无敌；危害照常",
-    "stackContract": "短冲执行中拒绝；结束后共享0.4秒再次施放间隔"
+    "targetContract": "沿地面向前冲刺，动作持续 0.2 秒。遇到墙或断崖会停下，冲刺时仍会受伤。",
+    "stackContract": "短冲结束后，需等 0.4 秒才能再次短冲。"
   },
   "silence": {
     "id": "silence",
@@ -58,8 +58,8 @@ export const CATALOG_ABILITIES:Readonly<Record<CatalogAbilityFamily,CatalogAbili
     "paramKey": "silence_duration_ms",
     "rangeSemantics": "none",
     "baseUses": 5,
-    "targetContract": "仅压自身行动听觉信号；不改变视认与已确认追逐",
-    "stackContract": "本人同族生效中拒绝"
+    "targetContract": "消除行动时的普通声响。装备异响仍会传出，敌人也仍能看见和追击你。",
+    "stackContract": "消声期间无法再次使用。"
   },
   "sound_lure": {
     "id": "sound_lure",
@@ -69,8 +69,8 @@ export const CATALOG_ABILITIES:Readonly<Record<CatalogAbilityFamily,CatalogAbili
     "paramKey": "lure_duration_ms",
     "rangeSemantics": "throw_distance",
     "baseUses": 5,
-    "targetContract": "可见合法落点；真实声路96px；每秒声脉冲；不抹追逐",
-    "stackContract": "本角色同族最多1个存活诱饵；生效中拒绝"
+    "targetContract": "朝前方看得见的地面扔出诱饵。它每秒响一次，能引开附近尚未追击你的敌人。",
+    "stackContract": "同时只能放一个发声诱饵。声音最远传出 5.0 米，墙壁会挡住部分声音。"
   },
   "tripwire": {
     "id": "tripwire",
@@ -80,19 +80,19 @@ export const CATALOG_ABILITIES:Readonly<Record<CatalogAbilityFamily,CatalogAbili
     "paramKey": "crossing_stop_ms",
     "rangeSemantics": "placement_distance",
     "baseUses": 4,
-    "targetContract": "面前32px横铺64px完整线；每敌每线触发一次；不禁攻",
-    "stackContract": "同族最多1条；停步后2秒控制抗性"
+    "targetContract": "在身前 1.7 米处横拉一条长 3.3 米的绊线，每名敌人只能被绊停一次。绊停期间敌人仍能攻击。",
+    "stackContract": "同时只能布一条绊线。敌人挣脱后，2 秒内无法再次定住或绊停。"
   },
   "slow_zone": {
     "id": "slow_zone",
-    "name": "重区",
+    "name": "重压",
     "slot": "active",
     "scope": "timed",
     "paramKey": "enemy_movement_multiplier",
     "rangeSemantics": "radius",
     "baseUses": 4,
-    "targetContract": "脚下64px半径；仅连通合法地面；只慢地面实体移动",
-    "stackContract": "同族最多1处；不同重区取最强不相乘"
+    "targetContract": "在脚下留下重压，沿地面向四周延伸 3.3 米。踏入的敌人会减速，但仍能攻击。",
+    "stackContract": "同时只能留下一处重压。重压与武器的减速效果重叠时，只取较强的一种。"
   },
   "image_lure": {
     "id": "image_lure",
@@ -102,8 +102,8 @@ export const CATALOG_ABILITIES:Readonly<Record<CatalogAbilityFamily,CatalogAbili
     "paramKey": "lure_duration_ms",
     "rangeSemantics": "none",
     "baseUses": 4,
-    "targetContract": "当前位置；敌人实际可见才参与选择；不抹追逐",
-    "stackContract": "同族最多1个；与声诱可共存且感官分开"
+    "targetContract": "在原地留下假身，吸引能看见它的敌人。已经追上来的敌人不会因此放弃追击。",
+    "stackContract": "同时只能留一个假身，可以配合发声诱饵使用。"
   },
   "survey": {
     "id": "survey",
@@ -113,8 +113,8 @@ export const CATALOG_ABILITIES:Readonly<Record<CatalogAbilityFamily,CatalogAbili
     "paramKey": "snapshot_path_range_px",
     "rangeSemantics": "walkable_path_distance",
     "baseUses": 3,
-    "targetContract": "沿通行路径距离采样位置并显示6秒；不照亮不揭内容；空结果有效",
-    "stackContract": "快照显示中拒绝；不保留实时绑定"
+    "targetContract": "沿能走的路探查敌人、污染核心和未翻找的物资。标记保留 6 秒，不会跟随敌人移动。",
+    "stackContract": "即使附近没有目标也会消耗一次。标记消失后才能再次探查。"
   },
   "suppress": {
     "id": "suppress",
@@ -124,8 +124,8 @@ export const CATALOG_ABILITIES:Readonly<Record<CatalogAbilityFamily,CatalogAbili
     "paramKey": "suppression_duration_ms",
     "rangeSemantics": "target_distance",
     "baseUses": 3,
-    "targetContract": "可见无遮挡活动Host源；所有危险阶段可用；不影响实体",
-    "stackContract": "目标已有压制或暂缓拒绝；结束后2秒再压制保护"
+    "targetContract": "暂时压制眼前一处污染源。附近的敌人仍会行动和攻击。",
+    "stackContract": "已经受压制或被推迟的污染源不能重复压制。压制结束后需等 2 秒。"
   },
   "capacity": {
     "id": "capacity",
@@ -135,8 +135,8 @@ export const CATALOG_ABILITIES:Readonly<Record<CatalogAbilityFamily,CatalogAbili
     "paramKey": "carry_capacity_bonus",
     "rangeSemantics": "none",
     "baseUses": 2,
-    "targetContract": "本趟加容量；自身重量读物件定义；现有速度曲线读新上限",
-    "stackContract": "唯一被动槽；末次效果先完成回库再解除"
+    "targetContract": "本趟能多带一些物品。提高负重上限也能减轻负重对步速的影响。",
+    "stackContract": "只能装备一件被动污染物。即使只剩最后一趟，也能把多带的物品带回库房。"
   }
 };
 export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
@@ -146,7 +146,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "solidify",
     "grade": 1,
     "name": "琥珀甲虫",
-    "description": "停住一敌2.5秒；受伤解除",
+    "description": "定住一名敌人 2.5 秒，敌人受伤就会挣脱",
     "paramKey": "freeze_duration_ms",
     "paramValue": 2500,
     "durationMs": 2500,
@@ -165,7 +165,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "solidify",
     "grade": 2,
     "name": "停摆怀表",
-    "description": "停住一敌4秒；受伤解除",
+    "description": "定住一名敌人 4 秒，敌人受伤就会挣脱",
     "paramKey": "freeze_duration_ms",
     "paramValue": 4000,
     "durationMs": 4000,
@@ -184,7 +184,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "solidify",
     "grade": 3,
     "name": "封底沙漏",
-    "description": "停住一敌5.5秒；受伤解除",
+    "description": "定住一名敌人 5.5 秒，敌人受伤就会挣脱",
     "paramKey": "freeze_duration_ms",
     "paramValue": 5500,
     "durationMs": 5500,
@@ -203,7 +203,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "sight",
     "grade": 1,
     "name": "铜框单镜",
-    "description": "本趟视距增加10%",
+    "description": "本趟视距增加 10%",
     "paramKey": "vision_radius_multiplier",
     "paramValue": 1.1,
     "durationMs": 0,
@@ -222,7 +222,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "sight",
     "grade": 2,
     "name": "白膜鱼眼",
-    "description": "本趟视距增加20%",
+    "description": "本趟视距增加 20%",
     "paramKey": "vision_radius_multiplier",
     "paramValue": 1.2,
     "durationMs": 0,
@@ -241,7 +241,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "sight",
     "grade": 3,
     "name": "缺门提灯",
-    "description": "本趟视距增加30%",
+    "description": "本趟视距增加 30%",
     "paramKey": "vision_radius_multiplier",
     "paramValue": 1.3,
     "durationMs": 0,
@@ -260,7 +260,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "resistance",
     "grade": 1,
     "name": "盐封药瓶",
-    "description": "30秒内抗污增加20",
+    "description": "抗污提高 20 点，持续 30 秒",
     "paramKey": "contamination_resistance_points",
     "paramValue": 20,
     "durationMs": 30000,
@@ -279,7 +279,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "resistance",
     "grade": 2,
     "name": "骨扣面罩",
-    "description": "30秒内抗污增加30",
+    "description": "抗污提高 30 点，持续 30 秒",
     "paramKey": "contamination_resistance_points",
     "paramValue": 30,
     "durationMs": 30000,
@@ -298,7 +298,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "resistance",
     "grade": 3,
     "name": "铅扣护胸",
-    "description": "30秒内抗污增加40",
+    "description": "抗污提高 40 点，持续 30 秒",
     "paramKey": "contamination_resistance_points",
     "paramValue": 40,
     "durationMs": 30000,
@@ -317,7 +317,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "dash",
     "grade": 1,
     "name": "断跟短靴",
-    "description": "沿可走地面短冲48像素",
+    "description": "沿地面向前短冲，最远 2.5 米",
     "paramKey": "dash_distance_px",
     "paramValue": 48,
     "durationMs": 200,
@@ -336,7 +336,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "dash",
     "grade": 2,
     "name": "回卷尺",
-    "description": "沿可走地面短冲72像素",
+    "description": "沿地面向前短冲，最远 3.7 米",
     "paramKey": "dash_distance_px",
     "paramValue": 72,
     "durationMs": 200,
@@ -355,7 +355,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "dash",
     "grade": 3,
     "name": "空心梭",
-    "description": "沿可走地面短冲96像素",
+    "description": "沿地面向前短冲，最远 5.0 米",
     "paramKey": "dash_distance_px",
     "paramValue": 96,
     "durationMs": 200,
@@ -374,7 +374,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "silence",
     "grade": 1,
     "name": "灰毡手套",
-    "description": "5秒内自身行动消声",
+    "description": "行动消声 5 秒，装备异响仍会传出",
     "paramKey": "silence_duration_ms",
     "paramValue": 5000,
     "durationMs": 5000,
@@ -393,7 +393,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "silence",
     "grade": 2,
     "name": "焦边围巾",
-    "description": "8秒内自身行动消声",
+    "description": "行动消声 8 秒，装备异响仍会传出",
     "paramKey": "silence_duration_ms",
     "paramValue": 8000,
     "durationMs": 8000,
@@ -412,7 +412,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "silence",
     "grade": 3,
     "name": "脱衬风衣",
-    "description": "11秒内自身行动消声",
+    "description": "行动消声 11 秒，装备异响仍会传出",
     "paramKey": "silence_duration_ms",
     "paramValue": 11000,
     "durationMs": 11000,
@@ -431,7 +431,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "sound_lure",
     "grade": 1,
     "name": "裂舌铜铃",
-    "description": "抛出声诱饵持续4秒",
+    "description": "扔出发声诱饵，持续 4 秒",
     "paramKey": "lure_duration_ms",
     "paramValue": 4000,
     "durationMs": 4000,
@@ -450,7 +450,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "sound_lure",
     "grade": 2,
     "name": "弯颈陶哨",
-    "description": "抛出声诱饵持续6秒",
+    "description": "扔出发声诱饵，持续 6 秒",
     "paramKey": "lure_duration_ms",
     "paramValue": 6000,
     "durationMs": 6000,
@@ -469,7 +469,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "sound_lure",
     "grade": 3,
     "name": "缺齿八音盒",
-    "description": "抛出声诱饵持续8秒",
+    "description": "扔出发声诱饵，持续 8 秒",
     "paramKey": "lure_duration_ms",
     "paramValue": 8000,
     "durationMs": 8000,
@@ -488,7 +488,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "tripwire",
     "grade": 1,
     "name": "弯头钩针",
-    "description": "铺线绊停跨线敌人1秒",
+    "description": "布下绊线 10 秒，敌人跨过时会停步 1 秒",
     "paramKey": "crossing_stop_ms",
     "paramValue": 1000,
     "durationMs": 10000,
@@ -507,7 +507,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "tripwire",
     "grade": 2,
     "name": "木芯线轴",
-    "description": "铺线绊停跨线敌人1.5秒",
+    "description": "布下绊线 10 秒，敌人跨过时会停步 1.5 秒",
     "paramKey": "crossing_stop_ms",
     "paramValue": 1500,
     "durationMs": 10000,
@@ -526,7 +526,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "tripwire",
     "grade": 3,
     "name": "双扣束带",
-    "description": "铺线绊停跨线敌人2秒",
+    "description": "布下绊线 10 秒，敌人跨过时会停步 2 秒",
     "paramKey": "crossing_stop_ms",
     "paramValue": 2000,
     "durationMs": 10000,
@@ -545,7 +545,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "slow_zone",
     "grade": 1,
     "name": "铅字印章",
-    "description": "脚下重区使敌移速减30%",
+    "description": "让脚下的敌人减速 30%，区域持续 6 秒",
     "paramKey": "enemy_movement_multiplier",
     "paramValue": 0.7,
     "durationMs": 6000,
@@ -564,7 +564,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "slow_zone",
     "grade": 2,
     "name": "断耳秤砣",
-    "description": "脚下重区使敌移速减45%",
+    "description": "让脚下的敌人减速 45%，区域持续 6 秒",
     "paramKey": "enemy_movement_multiplier",
     "paramValue": 0.55,
     "durationMs": 6000,
@@ -583,7 +583,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "slow_zone",
     "grade": 3,
     "name": "沉水脊骨",
-    "description": "脚下重区使敌移速减60%",
+    "description": "让脚下的敌人减速 60%，区域持续 6 秒",
     "paramKey": "enemy_movement_multiplier",
     "paramValue": 0.4,
     "durationMs": 6000,
@@ -602,7 +602,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "image_lure",
     "grade": 1,
     "name": "银背袖镜",
-    "description": "原地留下假身5秒",
+    "description": "在原地留下假身诱敌，持续 5 秒",
     "paramKey": "lure_duration_ms",
     "paramValue": 5000,
     "durationMs": 5000,
@@ -621,7 +621,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "image_lure",
     "grade": 2,
     "name": "空白相框",
-    "description": "原地留下假身8秒",
+    "description": "在原地留下假身诱敌，持续 8 秒",
     "paramKey": "lure_duration_ms",
     "paramValue": 8000,
     "durationMs": 8000,
@@ -640,7 +640,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "image_lure",
     "grade": 3,
     "name": "倒脸面具",
-    "description": "原地留下假身11秒",
+    "description": "在原地留下假身诱敌，持续 11 秒",
     "paramKey": "lure_duration_ms",
     "paramValue": 11000,
     "durationMs": 11000,
@@ -659,7 +659,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "survey",
     "grade": 1,
     "name": "盲针罗盘",
-    "description": "探查4格内目标位置",
+    "description": "探查 6.6 米内的敌人和物资，标出当时的位置 6 秒",
     "paramKey": "snapshot_path_range_px",
     "paramValue": 128,
     "durationMs": 6000,
@@ -678,7 +678,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "survey",
     "grade": 2,
     "name": "折角底片",
-    "description": "探查5格内目标位置",
+    "description": "探查 8.3 米内的敌人和物资，标出当时的位置 6 秒",
     "paramKey": "snapshot_path_range_px",
     "paramValue": 160,
     "durationMs": 6000,
@@ -697,7 +697,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "survey",
     "grade": 3,
     "name": "独目偶首",
-    "description": "探查6格内目标位置",
+    "description": "探查 9.9 米内的敌人和物资，标出当时的位置 6 秒",
     "paramKey": "snapshot_path_range_px",
     "paramValue": 192,
     "durationMs": 6000,
@@ -716,7 +716,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "suppress",
     "grade": 1,
     "name": "冷灰烟斗",
-    "description": "压住一处污染源3秒",
+    "description": "压制眼前一处污染源 3 秒",
     "paramKey": "suppression_duration_ms",
     "paramValue": 3000,
     "durationMs": 3000,
@@ -735,7 +735,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "suppress",
     "grade": 2,
     "name": "陶壁炭盒",
-    "description": "压住一处污染源5秒",
+    "description": "压制眼前一处污染源 5 秒",
     "paramKey": "suppression_duration_ms",
     "paramValue": 5000,
     "durationMs": 5000,
@@ -754,7 +754,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "suppress",
     "grade": 3,
     "name": "结霜炉芯",
-    "description": "压住一处污染源7秒",
+    "description": "压制眼前一处污染源 7 秒",
     "paramKey": "suppression_duration_ms",
     "paramValue": 7000,
     "durationMs": 7000,
@@ -773,7 +773,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "capacity",
     "grade": 1,
     "name": "黄铜背扣",
-    "description": "本趟负重上限增加4",
+    "description": "本趟负重上限增加 4",
     "paramKey": "carry_capacity_bonus",
     "paramValue": 4,
     "durationMs": 0,
@@ -792,7 +792,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "capacity",
     "grade": 2,
     "name": "皱底挎包",
-    "description": "本趟负重上限增加6",
+    "description": "本趟负重上限增加 6",
     "paramKey": "carry_capacity_bonus",
     "paramValue": 6,
     "durationMs": 0,
@@ -811,7 +811,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "capacity",
     "grade": 3,
     "name": "反编藤篮",
-    "description": "本趟负重上限增加8",
+    "description": "本趟负重上限增加 8",
     "paramKey": "carry_capacity_bonus",
     "paramValue": 8,
     "durationMs": 0,
@@ -830,7 +830,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "solidify",
     "grade": 0,
     "name": "蜡封纽扣",
-    "description": "停住一敌1秒；受伤解除",
+    "description": "定住一名敌人 1 秒，敌人受伤就会挣脱",
     "paramKey": "freeze_duration_ms",
     "paramValue": 1000,
     "durationMs": 1000,
@@ -849,7 +849,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "sight",
     "grade": 0,
     "name": "雾斑镜片",
-    "description": "本趟视距增加5%",
+    "description": "本趟视距增加 5%",
     "paramKey": "vision_radius_multiplier",
     "paramValue": 1.05,
     "durationMs": 0,
@@ -868,7 +868,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "resistance",
     "grade": 0,
     "name": "陶衣药丸",
-    "description": "30秒内抗污增加10",
+    "description": "抗污提高 10 点，持续 30 秒",
     "paramKey": "contamination_resistance_points",
     "paramValue": 10,
     "durationMs": 30000,
@@ -887,7 +887,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "sound_lure",
     "grade": 0,
     "name": "空节苇管",
-    "description": "抛出声诱饵持续2秒",
+    "description": "扔出发声诱饵，持续 2 秒",
     "paramKey": "lure_duration_ms",
     "paramValue": 2000,
     "durationMs": 2000,
@@ -906,7 +906,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "slow_zone",
     "grade": 0,
     "name": "凹心砚台",
-    "description": "脚下重区使敌移速减10%",
+    "description": "让脚下的敌人减速 10%，区域持续 6 秒",
     "paramKey": "enemy_movement_multiplier",
     "paramValue": 0.9,
     "durationMs": 6000,
@@ -925,7 +925,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "survey",
     "grade": 0,
     "name": "空眼铜环",
-    "description": "探查2格内目标位置",
+    "description": "探查 3.3 米内的敌人和物资，标出当时的位置 6 秒",
     "paramKey": "snapshot_path_range_px",
     "paramValue": 64,
     "durationMs": 6000,
@@ -944,7 +944,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "suppress",
     "grade": 0,
     "name": "灰釉齿",
-    "description": "压住一处污染源1秒",
+    "description": "压制眼前一处污染源 1 秒",
     "paramKey": "suppression_duration_ms",
     "paramValue": 1000,
     "durationMs": 1000,
@@ -963,7 +963,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": "capacity",
     "grade": 0,
     "name": "折页票夹",
-    "description": "本趟负重上限增加2",
+    "description": "本趟负重上限增加 2",
     "paramKey": "carry_capacity_bonus",
     "paramValue": 2,
     "durationMs": 0,
@@ -982,7 +982,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": null,
     "grade": 0,
     "name": "双孔票牌",
-    "description": "没有可用的裂隙能力",
+    "description": "无法在裂隙中使用，可作为提灯挂饰",
     "paramKey": "",
     "paramValue": 0,
     "durationMs": 0,
@@ -1001,7 +1001,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": null,
     "grade": 0,
     "name": "封口花萼",
-    "description": "没有可用的裂隙能力",
+    "description": "无法在裂隙中使用，可作为提灯挂饰",
     "paramKey": "",
     "paramValue": 0,
     "durationMs": 0,
@@ -1020,7 +1020,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": null,
     "grade": 0,
     "name": "分叉瓷匙",
-    "description": "没有可用的裂隙能力",
+    "description": "无法在裂隙中使用，可作为提灯挂饰",
     "paramKey": "",
     "paramValue": 0,
     "durationMs": 0,
@@ -1039,7 +1039,7 @@ export const CATALOG_ITEMS:Readonly<Record<string,CatalogItemDefinition>>={
     "familyId": null,
     "grade": 0,
     "name": "折纸螺",
-    "description": "没有可用的裂隙能力",
+    "description": "无法在裂隙中使用，可作为提灯挂饰",
     "paramKey": "",
     "paramValue": 0,
     "durationMs": 0,
@@ -1061,7 +1061,7 @@ export const CATALOG_OFFERINGS:Readonly<Record<string,CatalogOfferingDefinition>
     "amount": 0.25,
     "chargeMultiplier": 1,
     "selectionWeight": 30,
-    "description": "供奉期间冲击伤害减少25%"
+    "description": "供奉时，装置受到的冲击伤害减少 25%"
   },
   "resist_35": {
     "id": "resist_35",
@@ -1070,7 +1070,7 @@ export const CATALOG_OFFERINGS:Readonly<Record<string,CatalogOfferingDefinition>
     "amount": 0.35,
     "chargeMultiplier": 1,
     "selectionWeight": 30,
-    "description": "供奉期间冲击伤害减少35%"
+    "description": "供奉时，装置受到的冲击伤害减少 35%"
   },
   "resist_45": {
     "id": "resist_45",
@@ -1079,7 +1079,7 @@ export const CATALOG_OFFERINGS:Readonly<Record<string,CatalogOfferingDefinition>
     "amount": 0.45,
     "chargeMultiplier": 1,
     "selectionWeight": 20,
-    "description": "供奉期间冲击伤害减少45%"
+    "description": "供奉时，装置受到的冲击伤害减少 45%"
   },
   "quickening": {
     "id": "quickening",
@@ -1088,7 +1088,7 @@ export const CATALOG_OFFERINGS:Readonly<Record<string,CatalogOfferingDefinition>
     "amount": 2,
     "chargeMultiplier": 2,
     "selectionWeight": 10,
-    "description": "自身供奉积累翻倍；不提供减伤"
+    "description": "这件物品的供奉进度翻倍，无法减轻冲击伤害"
   },
   "quiet": {
     "id": "quiet",
@@ -1097,7 +1097,7 @@ export const CATALOG_OFFERINGS:Readonly<Record<string,CatalogOfferingDefinition>
     "amount": 0,
     "chargeMultiplier": 1,
     "selectionWeight": 10,
-    "description": "不提供供奉增益；仍可转化揭晓"
+    "description": "供奉后可以鉴定，无法减轻冲击伤害"
   }
 };
 export const CATALOG_APPEARANCES:Readonly<Record<string,CatalogAppearanceDefinition>>={
@@ -1209,73 +1209,73 @@ export const CATALOG_SOURCE_AFFINITIES:Readonly<Record<string,readonly {familyId
     {
       "familyId": "solidify",
       "weight": 1,
-      "publicHint": "残留特征混杂",
+      "publicHint": "附近的污染物可能有各种用途",
       "sourceLabel": "混杂"
     },
     {
       "familyId": "sight",
       "weight": 1,
-      "publicHint": "残留特征混杂",
+      "publicHint": "附近的污染物可能有各种用途",
       "sourceLabel": "混杂"
     },
     {
       "familyId": "resistance",
       "weight": 1,
-      "publicHint": "残留特征混杂",
+      "publicHint": "附近的污染物可能有各种用途",
       "sourceLabel": "混杂"
     },
     {
       "familyId": "dash",
       "weight": 1,
-      "publicHint": "残留特征混杂",
+      "publicHint": "附近的污染物可能有各种用途",
       "sourceLabel": "混杂"
     },
     {
       "familyId": "silence",
       "weight": 1,
-      "publicHint": "残留特征混杂",
+      "publicHint": "附近的污染物可能有各种用途",
       "sourceLabel": "混杂"
     },
     {
       "familyId": "sound_lure",
       "weight": 1,
-      "publicHint": "残留特征混杂",
+      "publicHint": "附近的污染物可能有各种用途",
       "sourceLabel": "混杂"
     },
     {
       "familyId": "tripwire",
       "weight": 1,
-      "publicHint": "残留特征混杂",
+      "publicHint": "附近的污染物可能有各种用途",
       "sourceLabel": "混杂"
     },
     {
       "familyId": "slow_zone",
       "weight": 1,
-      "publicHint": "残留特征混杂",
+      "publicHint": "附近的污染物可能有各种用途",
       "sourceLabel": "混杂"
     },
     {
       "familyId": "image_lure",
       "weight": 1,
-      "publicHint": "残留特征混杂",
+      "publicHint": "附近的污染物可能有各种用途",
       "sourceLabel": "混杂"
     },
     {
       "familyId": "survey",
       "weight": 1,
-      "publicHint": "残留特征混杂",
+      "publicHint": "附近的污染物可能有各种用途",
       "sourceLabel": "混杂"
     },
     {
       "familyId": "suppress",
       "weight": 1,
-      "publicHint": "残留特征混杂",
+      "publicHint": "附近的污染物可能有各种用途",
       "sourceLabel": "混杂"
     },
     {
       "familyId": "capacity",
       "weight": 1,
-      "publicHint": "残留特征混杂",
+      "publicHint": "附近的污染物可能有各种用途",
       "sourceLabel": "混杂"
     }
   ],
@@ -1283,13 +1283,13 @@ export const CATALOG_SOURCE_AFFINITIES:Readonly<Record<string,readonly {familyId
     {
       "familyId": "sight",
       "weight": 1,
-      "publicHint": "多见与观察有关的残留",
+      "publicHint": "这一带更容易找到能看得更远或探查四周的污染物",
       "sourceLabel": "光学"
     },
     {
       "familyId": "survey",
       "weight": 1,
-      "publicHint": "多见与观察有关的残留",
+      "publicHint": "这一带更容易找到能看得更远或探查四周的污染物",
       "sourceLabel": "光学"
     }
   ],
@@ -1297,13 +1297,13 @@ export const CATALOG_SOURCE_AFFINITIES:Readonly<Record<string,readonly {familyId
     {
       "familyId": "silence",
       "weight": 1,
-      "publicHint": "多见会改变声音的残留",
+      "publicHint": "这一带更容易找到能消声或诱敌的污染物",
       "sourceLabel": "声学"
     },
     {
       "familyId": "sound_lure",
       "weight": 1,
-      "publicHint": "多见会改变声音的残留",
+      "publicHint": "这一带更容易找到能消声或诱敌的污染物",
       "sourceLabel": "声学"
     }
   ],
@@ -1311,13 +1311,13 @@ export const CATALOG_SOURCE_AFFINITIES:Readonly<Record<string,readonly {familyId
     {
       "familyId": "dash",
       "weight": 1,
-      "publicHint": "多见改变牵拉与位移的残留",
+      "publicHint": "这一带更容易找到能短冲或绊住敌人的污染物",
       "sourceLabel": "张力"
     },
     {
       "familyId": "tripwire",
       "weight": 1,
-      "publicHint": "多见改变牵拉与位移的残留",
+      "publicHint": "这一带更容易找到能短冲或绊住敌人的污染物",
       "sourceLabel": "张力"
     }
   ],
@@ -1325,13 +1325,13 @@ export const CATALOG_SOURCE_AFFINITIES:Readonly<Record<string,readonly {familyId
     {
       "familyId": "slow_zone",
       "weight": 1,
-      "publicHint": "多见改变重量的残留",
+      "publicHint": "这一带更容易找到能增加负重上限或拖慢敌人的污染物",
       "sourceLabel": "密度"
     },
     {
       "familyId": "capacity",
       "weight": 1,
-      "publicHint": "多见改变重量的残留",
+      "publicHint": "这一带更容易找到能增加负重上限或拖慢敌人的污染物",
       "sourceLabel": "密度"
     }
   ],
@@ -1339,13 +1339,13 @@ export const CATALOG_SOURCE_AFFINITIES:Readonly<Record<string,readonly {familyId
     {
       "familyId": "resistance",
       "weight": 1,
-      "publicHint": "多见压住侵蚀的残留",
+      "publicHint": "这一带更容易找到能抗污或压制污染源的污染物",
       "sourceLabel": "抑制"
     },
     {
       "familyId": "suppress",
       "weight": 1,
-      "publicHint": "多见压住侵蚀的残留",
+      "publicHint": "这一带更容易找到能抗污或压制污染源的污染物",
       "sourceLabel": "抑制"
     }
   ],
@@ -1353,13 +1353,13 @@ export const CATALOG_SOURCE_AFFINITIES:Readonly<Record<string,readonly {familyId
     {
       "familyId": "solidify",
       "weight": 1,
-      "publicHint": "多见留住形迹的残留",
+      "publicHint": "这一带更容易找到能定住敌人或留下假身的污染物",
       "sourceLabel": "印痕"
     },
     {
       "familyId": "image_lure",
       "weight": 1,
-      "publicHint": "多见留住形迹的残留",
+      "publicHint": "这一带更容易找到能定住敌人或留下假身的污染物",
       "sourceLabel": "印痕"
     }
   ]

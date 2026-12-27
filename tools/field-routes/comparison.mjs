@@ -68,7 +68,7 @@ function coverage(plan, frame) {
   return { victims, cores, displaced, first: edge[0]?.id };
 }
 
-function observation(j, frame) {
+function observation(j, frame, arms) {
   // Earlier trials captured only moving enemies. Keep their actual
   // outcomes, but never infer a free attack lane from a missing core list.
   if (!frame.cores) return;
@@ -121,7 +121,7 @@ function observation(j, frame) {
 
 // Positive means "a" has an advantage *on the named axis*. A quick weapon
 // may lose on reach and a wide swing still pays for each enemy struck.
-function compare(o, i, k) {
+function compare(o, i, k, arms) {
   const a = arms[i],
     b = arms[k],
     h = o.hits[i],
@@ -149,12 +149,12 @@ function compare(o, i, k) {
   if (o.primary.d < 50 && a.low > b.high) return ['force', 68];
 }
 
-function candidate(o, i, favourable) {
+function candidate(o, i, favourable, arms) {
   const arm = arms[i],
     peer = [null, null];
   for (let k = 0; k < arms.length; k++) {
     if (i === k) continue;
-    const diff = favourable ? compare(o, i, k) : compare(o, k, i);
+    const diff = favourable ? compare(o, i, k, arms) : compare(o, k, i, arms);
     if (!diff) continue;
     const same = Number(arms[k].type !== arm.type);
     const [axis, score] = diff;
@@ -187,18 +187,18 @@ function candidate(o, i, favourable) {
   };
 }
 
-export function comparisons(records) {
+export function comparisons(records, loadouts = arms) {
   const result = [];
   for (const world of worlds) {
     const observations = records
       .filter((j) => j.world === world && /^(weapon|backstep|flank)-/.test(j.options.tag))
-      .flatMap((j) => [...j.swings, ...j.specimens].map((f) => observation(j, f)).filter(Boolean));
-    for (const [i, arm] of arms.entries()) {
+      .flatMap((j) => [...j.swings, ...j.specimens].map((f) => observation(j, f, loadouts)).filter(Boolean));
+    for (const [i, arm] of loadouts.entries()) {
       const best = (positive, skip) => {
         let value;
         for (const o of observations) {
           if (o.frame === skip) continue;
-          const c = candidate(o, i, positive);
+          const c = candidate(o, i, positive, loadouts);
           if (c && (!value || c.score > value.score)) value = c;
         }
         return value;

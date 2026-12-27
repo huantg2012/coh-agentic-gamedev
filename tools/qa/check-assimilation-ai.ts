@@ -14,7 +14,7 @@ const state = { state: AIState.PATROL, position: { x: 320, y: 320 }, facingAngle
   perceptionRangeMult: 1, detectionFillRateMult: .7, pendingDamage: false,
   pendingDamagePos: { x: 0, y: 0 }, pendingNoiseLevel: null as 'alert' | 'suspicious' | null,
   pendingNoisePos: { x: 0, y: 0 }, perceptionAccumMs: 0 };
-const enemy = { id: 'recognition-target', ai: state, config, activityHearingAccumMs: 0,
+const enemy = { id: 'recognition-target', ai: state, config, spawnData: {}, activityHearingAccumMs: 0,
   getForm: () => ({ ...INFILTRATOR_FORM, lexemes: { ...INFILTRATOR_FORM.lexemes, rhythm: 'rhythm_sleep' } }),
   getActivityVisualState: () => ({ phase: 'rest' }), tickActivity() {} } as unknown as Enemy;
 const internal = ai as unknown as { playerPos: { x: number; y: number }; playerIsMoving: boolean;

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { havenControls } from './controls.mjs';
 import { mkdir } from 'node:fs/promises';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
@@ -15,18 +16,7 @@ page.on('request', (r) => {
 });
 const wait = (n) => page.waitForTimeout(n);
 const press = (key) => page.keyboard.press(key, { delay: 105 });
-const scene = () =>
-  page.evaluate(() => {
-    const s = window.__game.scene.getScene('PurificationScene'),
-      h = s.chamber;
-    return {
-      ...s.probeJourneyState(),
-      yaw: h.yaw,
-      pitch: h.pitch,
-      target: h.target,
-      visible: h.actor.root.visible,
-    };
-  });
+const { scene, facePoint, forwardUntil, go, approach } = havenControls(page);
 const shot = async (name) => {
   await wait(490);
   await page.screenshot({ path: dir + '/' + name + '.jpg', quality: 95 });
@@ -62,11 +52,11 @@ try {
   assert.equal(await page.locator('canvas[data-world=haven]').getAttribute('data-keeper'), 'v3');
   await shot('arrival');
   await press('e');
-  await wait(890);
+  await page.waitForFunction(() => window.__game.scene.getScene('PurificationScene').locomotion.rest.settled);
   await shot('hearth');
   assert((await scene()).resting);
   await press('e');
-  await wait(920);
+  await page.waitForFunction(() => !window.__game.scene.getScene('PurificationScene').locomotion.rest.active);
   assert(!(await scene()).resting);
   await page.mouse.move(865, 400);
   await page.mouse.down();
@@ -78,12 +68,13 @@ try {
   await page.keyboard.down('ArrowRight');
   await wait(540);
   await page.keyboard.up('ArrowRight');
-  assert((await scene()).yaw < face.yaw - 0.2);
+  const beforeStep = await scene();
+  assert(beforeStep.yaw < face.yaw - 0.2);
   await page.keyboard.down('w');
   await wait(407);
   await page.keyboard.up('w');
   const after = await scene();
-  assert(after.worldPlayer.x < initial.worldPlayer.x);
+  assert(after.worldPlayer.x < beforeStep.worldPlayer.x);
   // Restore the actual persistent record through the title menu.
   const keys = () =>
     page.evaluate(() => Object.keys(localStorage).filter((k) => localStorage[k].length > 600));
@@ -94,34 +85,6 @@ try {
   await enter();
   assert.deepEqual(await keys(), before);
   assert(!(await scene()).pendingSave);
-  // Climb from spawn with real mouse and keyboard events, no relocation.
-  const facePoint = async (x, z) => {
-    const { worldPlayer: p, yaw } = await scene();
-    const delta = Math.atan2(p.x - x, p.z - z) - yaw;
-    const dx = -Math.round(Math.atan2(Math.sin(delta), Math.cos(delta)) / 0.005);
-    // Keep the pointer inside the logical viewport during a half-turn.
-    for (let left = dx; left !== 0;) {
-      const drag = Math.max(-450, Math.min(450, left));
-      await page.mouse.move(576, 384);
-      await page.mouse.down();
-      await page.mouse.move(576 + drag, 384, { steps: 5 });
-      await page.mouse.up();
-      left -= drag;
-    }
-    await wait(240);
-  };
-  const forwardUntil = async (z) => {
-    await page.keyboard.down('w');
-    try {
-      await page.waitForFunction(
-        (limit) => window.__game.scene.getScene('PurificationScene').locomotion.getWorldPosition().z < limit,
-        z,
-        { timeout: 8500 },
-      );
-    } finally {
-      await page.keyboard.up('w');
-    }
-  };
   await facePoint(5.6, -0.15);
   await forwardUntil(0.0);
   await facePoint(8.96, -4.63);
@@ -138,27 +101,6 @@ try {
   await shot('tide');
   // Continue the same trip. Only pointer, wheel and key events can move the actor.
   await page.mouse.wheel(0, -440);
-  const go = async (x, z) => {
-    const p = (await scene()).worldPlayer;
-    if (Math.hypot(x - p.x, z - p.z) < 0.1) return;
-    await facePoint(x, z);
-    await page.keyboard.down('w');
-    try {
-      await page.waitForFunction(
-        ([x, z]) => {
-          const at = window.__game.scene.getScene('PurificationScene').locomotion.getWorldPosition();
-          return Math.hypot(at.x - x, at.z - z) < 0.115;
-        },
-        [x, z],
-        { timeout: 8500 },
-      );
-    } catch (error) {
-      console.error('Missed waypoint', x, z, (await scene()).worldPlayer);
-      throw error;
-    } finally {
-      await page.keyboard.up('w');
-    }
-  };
   const visits = [
     ['storage', []],
     [
@@ -189,18 +131,7 @@ try {
   ];
   for (const [key, points] of visits) {
     for (const [x, z] of points) await go(x, z);
-    const {
-      approach: [x, , z],
-      position: [tx, , tz],
-    } = await page.evaluate(async (key) => {
-      const { LAST_LIGHT_STATIONS } = await import('/src/systems/last-light-layout.ts');
-      return LAST_LIGHT_STATIONS.find((s) => s.key === key);
-    }, key);
-    // Aim just inside the front edge of the interaction zone, allowing one frame of braking.
-    await go(x + (tx - x) * 0.1, z + (tz - z) * 0.1);
-    await facePoint(tx, tz);
-    await wait(775);
-    assert.equal((await scene()).nearTarget, key === 'offering' ? 'defense' : key);
+    await approach(key);
     await shot(key);
     await press('e');
     await wait(720);

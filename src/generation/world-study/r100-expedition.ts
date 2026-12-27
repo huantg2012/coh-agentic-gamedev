@@ -136,7 +136,7 @@ function prepareExpeditionOrigin(world: MasterWorld) {
 }
 export function deployR100Expedition(world: MasterWorld, definition: R100ExpeditionDefinition, searchSitePolicy?: R100SearchSitePolicy,
   frozenSupplyPolicy?: R100AutomaticSupplyPolicy, retry?: ExpeditionRetry,
-  perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>): {
+  perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>, stableReversal = false): {
   readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>>;
   readonly searchSites?: readonly R100SearchSitePlacement[];
 } {
@@ -318,7 +318,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   }
   const searchable = [...kindlingNodes, ...contaminantNodes].filter(node => node.tier !== 'safe');
   const patrolWindows = findR100PatrolWindows(definition.hunt ? { ...world, sight: grid } : world, enemies, searchable,
-    spatial ? point => Number.isFinite(field.distance[cellOf(grid, point)]) : undefined);
+    spatial ? point => Number.isFinite(field.distance[cellOf(grid, point)]) : undefined, stableReversal);
   if (patrolWindows.length !== searchable.length) throw new Error(`No complete search window: ${searchable.filter(node => !patrolWindows.some(window => window.id === node.id)).map(node => node.id).join(',')}`);
   let automaticSupplyReceipt: Readonly<Record<string, unknown>> | undefined;
   if (automaticSupply) {

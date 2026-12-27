@@ -63,6 +63,18 @@ export function resolveLightEaterExtent(state: Readonly<LightEaterState>): numbe
   return (state.perceptionRadius ?? lightEaterExtent(state.pollution, state.assimilation)) * (state.rangeScale ?? 1);
 }
 
+/** Far intersection of the facing ray and the lamp's perception circle.
+ * Only older overhead views offset the lamp from the player's body. */
+export function lightEaterForwardSight(state: Readonly<LightEaterState>, facing: number): number {
+  const radius = resolveLightEaterExtent(state);
+  const dx = state.lampX - state.bodyX, dy = state.lampY - state.bodyY;
+  if (dx === 0 && dy === 0) return radius;
+  const x = Math.cos(facing), y = Math.sin(facing);
+  const lateral = dx * y - dy * x;
+  const square = radius * radius - lateral * lateral;
+  return square < 0 ? 0 : Math.max(0, dx * x + dy * y + Math.sqrt(square));
+}
+
 /** One continuous field for DEV queries and the 2px mask. LOS remains external. */
 export function sampleLightEater(out: LightEaterSample, x: number, y: number, state: Readonly<LightEaterState>): LightEaterSample {
   const p = clamp01(state.pollution / 100), a = smooth(state.assimilation / 100);
@@ -89,7 +101,9 @@ export function sampleLightEater(out: LightEaterSample, x: number, y: number, st
   const opticalDepth = (0.012 + p * 0.7) * (0.5 + density * 0.42 + detail * 0.08);
   const surfaceTransmission = Math.exp(-opticalDepth);
   const clean = 1 - smooth((distance - lampRadius * 0.66) / (lampRadius * 0.34));
-  const eatenRadius = lampRadius - (8 + p * 38) * density;
+  // Severe fog and stacked veils can consume the whole lamp radius. Keep
+  // the falloff width positive so denser fog cannot reveal targets again.
+  const eatenRadius = Math.max(1e-6, lampRadius - (8 + p * 38) * density);
   const bitten = 1 - smooth((distance - eatenRadius * 0.64) / (eatenRadius * 0.36));
   const inward = smooth((distance - 32) / Math.max(30, lampRadius * 0.55));
   const consumption = pressure * density * inward;

@@ -210,6 +210,12 @@ let forecastNextNextIntensity = 1;
 const pendingTargetQueue: string[] = [];
 let forecastLookahead: ForecastLookahead | null = null;
 
+/** Departure increments the cycle. A forecast at the hub concerns the next
+ * outing, whereas a return (including abandonment) settles the current one. */
+export function isImpactExempt(cycle: number, phase: 'before-departure' | 'return', forceImpact = false): boolean {
+  return !forceImpact && (phase === 'before-departure' ? cycle === 0 : cycle <= 1);
+}
+
 export const impactSystem = {
   getForecastDisplay(): ForecastDisplay | null {
     return forecastDisplay ? { ...forecastDisplay } : null;
@@ -225,7 +231,7 @@ export const impactSystem = {
     const targetCertain = forecastCommitted || (!legacy && level >= 2);
     const targetId = !legacy && targetCertain ? actualPrimaryId! : forecastDisplay.targetId;
     const intensity = forecastIntensity;
-    const exempt = !options.forceImpact && gameState.getCycle() === 0;
+    const exempt = isImpactExempt(gameState.getCycle(), 'before-departure', options.forceImpact);
     return {
       targetId,
       severity: severityCertain ? severityFromIntensity(intensity) : forecastDisplay.severity,
@@ -297,7 +303,7 @@ export const impactSystem = {
     const cycle = gameState.getCycle();
 
     // First sortie: no impact (spec rule 20)
-    if (!options.forceImpact && cycle <= 1) {
+    if (isImpactExempt(cycle, 'return', options.forceImpact)) {
       // The return still advances the tide. Retire the exempt event's reading
       // so its intensity cannot leak into the next, damaging return.
       forecastConsumed = true;

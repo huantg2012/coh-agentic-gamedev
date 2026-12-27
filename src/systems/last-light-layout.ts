@@ -15,7 +15,7 @@ export const CHAMBER_GROUND_OFFSET_Y=10;
 export const LAST_LIGHT_FOOT_RADIUS=LAST_LIGHT_DATA.footRadius;
 export const LAST_LIGHT_MAX_STEP_MS=100;
 /** World metres per second: fixed screen speed made depth-axis travel sprint. */
-export const LAST_LIGHT_WORLD_WALK_SPEED=1;
+export const LAST_LIGHT_WORLD_WALK_SPEED=1.18;
 export const LAST_LIGHT_WORLD_RUN_SPEED=2.8;
 // Camera looks down local -Z; the keeper's forward axis is +Z.
 export const LAST_LIGHT_ARRIVAL_YAW=0.21;

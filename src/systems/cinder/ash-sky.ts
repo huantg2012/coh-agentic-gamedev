@@ -183,7 +183,8 @@ export const dustResolve =
       color+=vec3(.047,.033,.027)*pow(second,6.)*extent*veils;
     }
     color*=1.-.41*harm*extent;
-    gl_FragColor=vec4(color,raw.a);
+    float titan=titanCoverage(raw.a,eye.y+dist*ray.y);
+    gl_FragColor=vec4(mix(color,source,.8*titan),raw.a);
   }`;
 
 /** World-wrapped ash. Near flakes crawl sideways, coarse particles skip. */
@@ -197,24 +198,33 @@ export function looseAsh(seed: number,lift=0) {
     pressure = new T.Uniform(0);
   const mat = new T.ShaderMaterial({
     uniforms: { wind, pressure, lift: new T.Uniform(lift) },
-    vertexShader: `uniform float wind,pressure,lift; varying vec4 flake;
+    vertexShader: `uniform float wind,pressure,lift; varying vec4 flake; varying vec2 trail;
       void main(){
         float k=position.z;
-        vec3 span=vec3(327.,103.,327.);
-        vec3 off=position*span-cameraPosition+vec3(4.41,1.6+lift*26.,14.21-lift*8.)*(wind*(.43+position.y));
-        vec3 p=mod(off+span*.5,span)-span*.5;
-        p.y+=sin(wind*2.3+position.x*70.)*1.16;
+        float glow=step(.976-lift*.43,fract(position.y*41.7));
+        // Heavy flakes fall through a countercurrent of sparks. Only when
+        // the hoists have inverted does the draft lift all of the cold ash.
+        float rise=mix(-5.,10.+18.*lift,max(glow,smoothstep(.5,1.,lift)));
+        vec3 flow=vec3(4.41,rise,14.21-lift*8.);
+        vec3 span=vec3(327.,112.,327.);
+        vec3 off=position*span+flow*(wind*(.43+position.y));
+        vec3 p=mod(off-cameraPosition+span*.5,span)-span*.5;
+        float h=mod(off.y+sin(wind*2.3+position.x*70.)*1.16,span.y);
+        p.y=h-cameraPosition.y;
         vec4 mv=viewMatrix*vec4(p+cameraPosition,1.);
         gl_Position=projectionMatrix*mv;
-        gl_PointSize=clamp((28.+k*45.)/max(.1,-mv.z),.87,4.2);
-        float glow=step(.976-lift*.43,fract(position.y*41.7));
-        float alpha=smoothstep(5.,22.,length(p))*(1.-smoothstep(72.,156.,length(p)));
-        flake=vec4(mix(vec3(.796,.655,.537),vec3(2.73,.41,.062),glow),alpha*(.18+.25*k+.21*glow+.25*pressure));
+        gl_PointSize=clamp((65.+k*62.+glow*(76.+62.*lift))/max(.1,-mv.z),1.,6.4);
+        vec2 axis=(mat3(viewMatrix)*flow).xy;
+        trail=vec2(-axis.y,axis.x)*glow/max(length(axis),1.);
+        float alpha=smoothstep(18.,49.,-mv.z)*(1.-smoothstep(86.,156.,length(p)));
+        alpha*=smoothstep(0.,8.,h)*(1.-smoothstep(93.,112.,h));
+        flake=vec4(mix(vec3(.796,.655,.537),vec3(2.1,.47,.077),glow),alpha*(.16+.19*k+.20*glow+.17*pressure));
       }`,
-    fragmentShader: `varying vec4 flake;
+    fragmentShader: `varying vec4 flake; varying vec2 trail;
       void main(){
-        vec2 q=2.*gl_PointCoord-1.;
-        gl_FragColor=vec4(flake.rgb,flake.a*(1.-smoothstep(.47,1.,length(q))));
+        vec2 q=(2.*gl_PointCoord-1.)*vec2(1.,-1.);
+        float side=dot(q,trail);
+        gl_FragColor=vec4(flake.rgb,flake.a*(1.-smoothstep(.08,1.,dot(q,q)+2.8*side*side)));
       }`,
     transparent: true,
     depthWrite: false,

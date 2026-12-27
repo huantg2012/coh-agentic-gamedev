@@ -17,6 +17,9 @@ import {
   type Affix,
 } from '@/systems/arsenal/catalog';
 import { amountText, price, statText } from '@/systems/arsenal/describe';
+import { distance } from '@/systems/arsenal/wording';
+import { gearSightPercent } from '@/systems/arsenal/projection';
+import { sightExample } from '@/ui/sight-example';
 import { combatDetail } from './combat-detail';
 import { mark, dial, reference } from './ornament';
 import { fmt, heading, viewers, type Showcase } from './presentation';
@@ -60,7 +63,7 @@ export function profile(b: Base, spec: Showcase) {
     <div class="object-title"><h2>${b.name}</h2><a href="${route}" target="_blank" rel="noopener">${arm ? '实战对照' : '穿戴记录'} ↗</a></div>
   </div>
   <div class="inherent">
-    <div class="line boon"><strong>固有属性</strong><div>${baseAction}${facts || (arm ? `<span class="pattern">距离 ${b.reach}</span>` : '')}</div></div>
+    <div class="line boon"><strong>固有属性</strong><div>${baseAction}${facts || (arm ? `<span class="pattern">距离 ${distance(b.reach)}</span>` : '')}</div></div>
     <div class="line debt"><strong>异化代价</strong><button data-to="cost:${b.cost}" title="查看代价与应对">${mark('cost')}<span>${price(b.cost)}</span>${mark('right')}</button></div>
   </div>
   ${viewers(spec)}`;
@@ -165,11 +168,17 @@ function totals(b: Base, p: Projection) {
       `<button data-to="stat:${key}" class="total-row"><span>${statDefs[key]!.name} ${mark('upRight')}</span>${amount}<b class="${val === base ? '' : val > base ? 'gain' : 'loss'}">${amountText(key, val)}</b></button>`,
     );
   }
+  let note = '';
+  if (stats.penalties.veil || stats.properties.some(p => p.stat === 'sight')) {
+    const { from, to, conditions } = sightExample(0, gearSightPercent(stats), stats.condition.pollution || 15);
+    rows.push(`<div class="total-row sight-example"><span>视距示例</span><b>${from} → ${to}</b></div>`);
+    note = `<p class="rules sight-conditions">只计这件物品。${conditions}</p>`;
+  }
   const weight = z.weight !== b.weight_tenths ? `<s>${b.weight_tenths / 10}</s> ${mark('right')}` : '';
   const attack = plan
     ? `<div class="primary"><b>${plan.low + plan.shapeDamage}–${plan.high + plan.shapeDamage}</b> ${plan.combo ? '首击' : '伤害'} <span>${fmt(1000 * p.series.length / p.series.reduce((n, a) => n + a.interval, 0))} 次 / 秒</span></div>`
     : '';
-  return `${attack}<div class="applied">${rows.join('')}<div class="total-row"><span>重量</span>${weight}<b>${(z.weight / 10).toFixed(1)}</b></div></div>`;
+  return `${attack}<div class="applied">${rows.join('')}<div class="total-row"><span>重量</span>${weight}<b>${(z.weight / 10).toFixed(1)}</b></div></div>${note}`;
 }
 
 const qualityNotes = [

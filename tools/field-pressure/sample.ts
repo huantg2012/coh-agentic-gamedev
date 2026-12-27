@@ -26,10 +26,11 @@ for (const id of Object.keys(currentView)) {
         const route = measureCrossing(
           layout,
           native!.crystalSpace!,
+          r.gradeDefinition,
           dir
             ? (p, yaw, mobs, inside) => {
-                // Each frame records the camera and the indices that actually passed
-                // both the occlusion and the view-cone tests. Coordinates are pixels.
+                // Keep the 205px reference trace compatible with earlier captures.
+                // The grade-specific counts are stored in route.openingSight.
                 frames.push([
                   Math.round(p.x),
                   Math.round(p.y),

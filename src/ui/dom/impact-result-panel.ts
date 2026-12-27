@@ -4,6 +4,7 @@ import { stationPrint } from '@/art/station-print';
 import { gameState, type ModuleType } from '@/managers/game-state';
 import { MODULE_LABEL } from './module-labels';
 import { printText } from './print-text';
+import { bodyPercent } from '../assimilation-readout';
 import { bindReportScroll } from './report-scroll';
 import type { ImpactDamageEntry, ForecastSeverity } from '@/systems/impact-system';
 import { SEVERITY_LABEL } from '@/systems/impact-system';
@@ -173,7 +174,7 @@ function chargeLine(c: ChargeChangeEntry): string {
             (c.revealedUses === undefined ? '' : ` ${c.revealedUses} ${c.revealedPerTrip ? '趟' : '次'}`),
         );
       }
-      details.push('可在备行时装配');
+      details.push('出发前可在行装里装配');
     }
     if (c.revealedWeight !== undefined) details.push(`重量 ${c.revealedWeight / 10}`);
   }
@@ -237,7 +238,7 @@ function defenseNotes(options: ImpactPanelOptions) {
       return `<div class="impact-line"><span>${printText(name)}</span><span>${printText(effect)}${e.durationMs ? ` · ${e.durationMs / 1000} 秒` : ''}</span></div>`;
     })
     .join('');
-  return `${disclosures.length ? `<h3>供奉作用</h3>${disclosures.join('')}` : ''}${residue ? `<h3>本次残留</h3>${residue}` : ''}`;
+  return `${disclosures.length ? `<h3>供奉效果</h3>${disclosures.join('')}` : ''}${residue ? `<h3>供奉带来的影响</h3>${residue}` : ''}`;
 }
 
 function buildHtml(damages: readonly ImpactDamageEntry[], intensity: number, options: ImpactPanelOptions) {
@@ -250,15 +251,15 @@ function buildHtml(damages: readonly ImpactDamageEntry[], intensity: number, opt
   const illustration = Object.prototype.hasOwnProperty.call(MODULE_LABELS, target)
     ? stationPrint(target as ModuleType)
     : '';
-  const heading = healing ? '疗愈周期' : exempt ? '归来之后' : '冲击之后';
+  const heading = healing ? '疗愈之后' : exempt ? '归来之后' : '冲击之后';
   const headline = exempt
     ? '首次归来，本次免受冲击'
     : worst?.damage
-      ? `${printText(MODULE_LABELS[target] ?? target)} · 最大损伤`
+      ? `${printText(MODULE_LABELS[target] ?? target)}受损最重`
       : '本次冲击未造成损伤';
   const note = exempt
-    ? '供奉积累不增加。'
-    : `冲击强度 × ${intensity.toFixed(2)}${severity ? ' · ' + SEVERITY_LABEL[severity] : ''}`;
+    ? '本次免受冲击，供奉进度不变。'
+    : `冲击强度　${severity ? SEVERITY_LABEL[severity] + ' · ' : ''}平时的 ${Math.round(intensity * 100)}%`;
   const changes = options.chargeChanges ?? [];
   const charges = changes.length ? `<h3>供奉变化</h3>${changes.map(chargeLine).join('')}` : '';
   const prediction = exempt ? '' : buildForecastHtml(options);
@@ -287,8 +288,8 @@ function buildHtml(damages: readonly ImpactDamageEntry[], intensity: number, opt
         <div class="impact-contents">
           ${
             healing
-              ? `<h3>深层同化</h3><div class="healed">${healing.before.toFixed(1)}% → ${healing.after.toFixed(1)}%</div>
-            <p class="readout-note">已承受一轮冲击，潮汐与供奉已推进。</p>`
+              ? `<h3>同化变化</h3><div class="healed">${printText(bodyPercent(healing.before))} → ${printText(bodyPercent(healing.after))}</div>
+            <p class="readout-note">净化点已承受一次冲击。潮汐前进了一轮，供奉照常生效。</p>`
               : ''
           }
           ${!charges && !notes && !healing ? illustration : ''}
@@ -314,7 +315,7 @@ interface SlotFact {
 function buildSlotFacts(sd: SlotDisclosure): SlotFact[] {
   const facts: SlotFact[] = [];
   if (sd.expandNullified) {
-    facts.push({ label: '效果', value: '完全无效化', tone: 'help' });
+    facts.push({ label: '效果', value: '挡下全部伤害', tone: 'help' });
   } else if (sd.scatterRedistributed) {
     facts.push({ label: '效果', value: '伤害均摊', tone: 'help' });
   } else if (sd.damageBlocked > 0) {
@@ -338,7 +339,7 @@ function buildSlotFacts(sd: SlotDisclosure): SlotFact[] {
     facts.push({ label: '改造折扣', value: `+${Math.round(sd.upgradeDiscount * 100)}%`, tone: 'help' });
   }
   if (sd.toolUseGrant) facts.push({ label: '随机工具', value: '次数+1', tone: 'help' });
-  if (sd.moduleSwapTriggered) facts.push({ label: '效果', value: '模块互换', tone: 'warn' });
+  if (sd.moduleSwapTriggered) facts.push({ label: '效果', value: '装置交换了功能', tone: 'warn' });
   if (sd.transferredDamage)
     facts.push({
       label: '转移伤害',
@@ -375,9 +376,9 @@ function buildForecastHtml(options: ImpactPanelOptions): string {
   if (!predicted || !actualId || !actualSeverity) return '';
   const name = (id: string) => printText(MODULE_LABELS[id] ?? id);
   const matched = predicted.targetId === actualId && predicted.severity === actualSeverity;
-  return `<h3>预告</h3>
-    <div class="impact-line"><span>${name(predicted.targetId)}${predicted.targetCertain === false ? '？' : ''} · ${SEVERITY_LABEL[predicted.severity]}${predicted.severityCertain === false ? '？' : ''}</span>
-    <span class="${matched ? 'help' : 'warn'}">${matched ? '与实际一致' : `实际 ${name(actualId)} · ${SEVERITY_LABEL[actualSeverity]}`}</span></div>`;
+  return `<h3>${predicted.targetCertain === false || predicted.severityCertain === false ? '先前的推测' : '先前的预告'}</h3>
+    <div class="impact-line"><span>${name(predicted.targetId)} · ${SEVERITY_LABEL[predicted.severity]}</span>
+    <span class="${matched ? 'help' : 'warn'}">${matched ? '与预期相符' : `实际 ${name(actualId)} · ${SEVERITY_LABEL[actualSeverity]}`}</span></div>`;
 }
 
 function buildPhaseChangeNotice(info: PhaseChangeInfo) {

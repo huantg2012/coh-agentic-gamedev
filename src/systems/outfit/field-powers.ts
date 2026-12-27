@@ -3,8 +3,9 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import { CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
 import { coverage } from '../crystal/reveal';
-import { keeperEyeHeight } from '../crystal/contact-effects';
+import { riftUnitsPerMetre } from '@/config/rift-distance';
 import { keeperMotionSource, prepareKeeper } from '../haven/keeper-model';
+import { inventoryStore } from '../inventory-store';
 import { dressKeeper, readWornModels, type WornModels } from './dressing';
 import { ModelSlot, rigidCopy } from './assets';
 
@@ -75,26 +76,29 @@ class Threads {
 
 /** The decoy is a separate keeper in the original keeper's idle pose, bound
  * to the combat system's fixed lure point. No pathfinding or target logic. */
-function createAfterimage(world: T.Scene, facing: number, worn = readWornModels()) {
+function createAfterimage(world: T.Scene, worn: WornModels) {
   const keeper = keeperMotionSource();
   if (!keeper) return;
   const actor = clone(keeper.scene);
   actor.name = '留影';
-  actor.scale.setScalar(keeperEyeHeight / 1.62);
-  actor.rotation.y = PI / 2 - facing;
+  actor.scale.setScalar(riftUnitsPerMetre);
+  actor.visible = false;
   const uniforms = { age: { value: 0 }, alpha: { value: 0 } };
   const material = new T.ShaderMaterial({
     uniforms, transparent: true, side: T.FrontSide, depthWrite: false, blending: T.AdditiveBlending,
     vertexShader: `
       #include <common>
+      #include <morphtarget_pars_vertex>
       #include <skinning_pars_vertex>
       varying float rim;
       varying float height;
       void main(){
         #include <beginnormal_vertex>
+        #include <morphnormal_vertex>
         #include <skinbase_vertex>
         #include <skinnormal_vertex>
         #include <begin_vertex>
+        #include <morphtarget_vertex>
         #include <skinning_vertex>
         vec4 mv = modelViewMatrix*vec4(transformed,1.);
         height=(modelMatrix*vec4(transformed,1.)).y;
@@ -112,27 +116,96 @@ function createAfterimage(world: T.Scene, facing: number, worn = readWornModels(
       }`,
   });
   const skeletons = new Set<T.Skeleton>();
+  function glow(mesh: T.Mesh) {
+    // The projection is additive. A solid shadow of just its equipment
+    // would reveal a dark coat and a floating weapon even as it fades.
+    mesh.material = material;
+    mesh.castShadow = mesh.receiveShadow = false;
+    mesh.frustumCulled = false;
+  }
   actor.traverse(node => {
+    // The keeper GLB contains a real light under Wick. A projected keeper
+    // emits no light. Showing the clone must not add a sixth point light
+    // and force every world material to relink during a pursuit.
+    if (node instanceof T.Light) node.visible = false;
     if (node instanceof T.Mesh) {
-      node.frustumCulled = false;
       if (node instanceof T.SkinnedMesh) skeletons.add(node.skeleton);
+      node.userData.outfitSurface = node.material.name;
       if (['thread','edge','glass','glint','ember','smoke'].includes(node.material.name)) node.visible = false;
-      node.material = material;
+      glow(node);
     }
   });
-  const outfit = dressKeeper(actor, {
-    configureMesh(mesh) {
-      mesh.material = material;
-      mesh.castShadow = true;
-      mesh.frustumCulled = false;
-    },
-  });
-  void outfit.set(worn);
+  const outfit = dressKeeper(actor, { configureMesh: glow });
+  let ready = false;
+  let uploaded = false;
+  void outfit.set(worn).then(() => { ready = true; });
   const mixer = new T.AnimationMixer(actor);
   const idle = T.AnimationClip.findByName(keeper.animations, '持灯待机');
   if (idle) mixer.clipAction(idle).play();
   world.add(actor);
+  const samples: T.Mesh[] = [];
+  function releaseSamples() {
+    for (const mesh of samples) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+    }
+    samples.length = 0;
+  }
+  function hide() {
+    if (samples.length) releaseSamples();
+    actor.visible = false;
+    // Hidden actors still pay for recursive world matrix updates.
+    if (actor.parent) actor.removeFromParent();
+  }
   return {
+    prepare() {
+      // Equipment attaches asynchronously. Warm the rigid prop and the
+      // skinned fits used by the belt and trousers without loading models.
+      // These zero-vertex samples borrow the material and skeleton only.
+      const body = actor.getObjectByProperty('isSkinnedMesh', true);
+      if (!(body instanceof T.SkinnedMesh) || samples.length) return;
+      const layouts = worn.leg ? [0, 1, 3] : worn.waist ? [0, 1] : [0];
+      for (const count of layouts) {
+        const geometry = new T.BufferGeometry();
+        geometry.setAttribute('position', new T.Float32BufferAttribute([], 3));
+        geometry.setAttribute('normal', new T.Float32BufferAttribute([], 3));
+        if (count) {
+          geometry.morphTargetsRelative = true;
+          geometry.morphAttributes.position = Array.from({ length: count }, () => new T.Float32BufferAttribute([], 3));
+        }
+        const mesh = count ? new T.SkinnedMesh(geometry, material) : new T.Mesh(geometry, material);
+        if (mesh instanceof T.SkinnedMesh) {
+          mesh.userData.worn = true;
+          mesh.bind(body.skeleton, body.bindMatrix);
+        }
+        mesh.visible = false;
+        samples.push(mesh);
+        actor.add(mesh);
+      }
+    },
+    // compile() prepares programs but does not upload the rig's fitted
+    // lining, bone textures or garment morphs. Submit them once with zero
+    // additive contribution, no depth writes, no lights and no shadows.
+    // Always detach before the next simulation step.
+    prime() {
+      if (!ready || uploaded) return;
+      releaseSamples();
+      uploaded = true;
+      if (!actor.parent) world.add(actor);
+      uniforms.alpha.value = 0;
+      actor.visible = true;
+      return hide;
+    },
+    start(facing: number, selection: WornModels) {
+      releaseSamples();
+      uploaded = true;
+      if (!actor.parent) world.add(actor);
+      actor.rotation.y = PI / 2 - facing;
+      // Match what was worn at this use, even if it spent the last charge.
+      // ModelSlot keeps unchanged pieces and rejects obsolete async mounts.
+      void outfit.set(selection);
+    },
+    hide,
     draw(p: Point, age: number, alpha: number) {
       actor.position.set(p.x, 0, p.y);
       actor.visible = alpha > .01;
@@ -142,6 +215,7 @@ function createAfterimage(world: T.Scene, facing: number, worn = readWornModels(
       uniforms.alpha.value = alpha;
     },
     dispose() {
+      releaseSamples();
       actor.removeFromParent();
       outfit.dispose();
       material.dispose();
@@ -149,6 +223,14 @@ function createAfterimage(world: T.Scene, facing: number, worn = readWornModels(
       skeletons.forEach(s => s.dispose());
     },
   };
+}
+
+function canProject(worn: WornModels) {
+  const eq = inventoryStore.getEquipment();
+  return worn.tools.some((id, slot) => {
+    const item = eq.toolIds[slot];
+    return id && CATALOG_ITEMS[id]?.familyId === 'image_lure' && !(item && eq.breach?.[item]);
+  });
 }
 
 function makeAnchor(scene: T.Scene) {
@@ -177,6 +259,17 @@ export class FieldPowers {
   constructor(private world: T.Scene, private sight: Sight, private sampleOutfit?: WornModels) {
     this.brush = new Threads(world);
   }
+  // WebGLRenderer.compile traverses hidden meshes during level loading.
+  // A restored projection can outlive the tool's last charge.
+  prepare(worn: WornModels, powers: readonly Power[] = [], resumingImage = false) {
+    if (!this.echo && (resumingImage || canProject(worn) || powers.some(p => p.family === 'image_lure'))) {
+      this.echo = createAfterimage(this.world, worn);
+      this.echo?.prepare();
+    }
+  }
+  primeAfterimage() {
+    if (!this.echoId) return this.echo?.prime();
+  }
   update(frame: RiftPresentationView) {
     const powers = frame.tools.powers;
     this.brush.begin();
@@ -196,13 +289,13 @@ export class FieldPowers {
       const light = coverage(this.sight(e.point)) * power;
       if (e.family === 'image_lure') {
         echo = true;
-        if (this.echoId !== e.id) {
-          this.echo?.dispose();
-          this.echo = undefined;
+        if (this.echoId !== e.id || (!this.echo && keeperMotionSource())) {
           this.echoId = e.id;
-          if (!keeperMotionSource()) void prepareKeeper();
+          const worn = this.sampleOutfit ?? readWornModels();
+          this.echo ??= createAfterimage(this.world, worn);
+          if (this.echo) this.echo.start(frame.player.facing, worn);
+          else void prepareKeeper();
         }
-        if (!this.echo && keeperMotionSource()) this.echo = createAfterimage(this.world, frame.player.facing, this.sampleOutfit);
         if (!this.echo) this.anchor(e, e.point, age, light, 17);
         this.echo?.draw(e.point, age, light * smoothstep(Math.hypot(player.x - x, player.y - z), 6, 21));
         this.brush.ring(x, .64, z, 8.2, age, TAU, .13, 0x9fd3bc, light);
@@ -251,7 +344,14 @@ export class FieldPowers {
         }
       }
     }
-    if (!echo && this.echoId) { this.echo?.dispose(); this.echo = undefined; this.echoId = undefined; }
+    if (!echo && this.echo) {
+      this.echo.hide();
+      if (this.echoId && !this.sampleOutfit && !canProject(readWornModels())) {
+        this.echo.dispose();
+        this.echo = undefined;
+      }
+    }
+    if (!echo) this.echoId = undefined;
     this.brush.end();
   }
   private anchor(e: Power, p: Point, age: number, light: number, height: number) {

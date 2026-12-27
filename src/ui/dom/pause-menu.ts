@@ -1,6 +1,8 @@
 import { riftPrint } from '@/art/rift-print';
 import { displayMenu, resolutionDescription } from './display-menu';
 import { inventoryStore } from '@/systems/inventory-store';
+import { gameState } from '@/managers/game-state';
+import { abandonWarning } from '@/ui/return-copy';
 /**
  * In-game Esc record menu.
  *
@@ -45,14 +47,16 @@ let ignoreEscUntil = 0;
 let closedAt = 0;
 function pauseHost(): void {
   if (!host) return;
-  if (host.scene.isActive() && !host.scene.isPaused()) host.scene.pause();
+  // A menu can be opened and dismissed between two scene updates.
+  // Pause immediately so the close handler cannot miss a queued pause.
+  if (host.sys.isActive()) host.sys.pause();
   audioManager.pauseAll();
 }
 
 function resumeHost(): void {
   if (!host) return;
   host.input.keyboard?.resetKeys();
-  if (host.scene.isPaused()) host.scene.resume();
+  if (host.sys.isPaused()) host.sys.resume();
   audioManager.resumeAll();
 }
 
@@ -75,7 +79,7 @@ function leaveForSession(apply: (scene: Phaser.Scene) => void): void {
 function onNewSave(): void {
   if (saveManager.hasPendingSave()) {
     const note = panel?.querySelector('.readout-note');
-    if (note) note.textContent = '结算尚未保存。请合上菜单，重试保存。';
+    if (note) note.textContent = '本趟结果还没保存。请关闭菜单后重试。';
     return;
   }
   const presence = saveManager.getRecordPresence();
@@ -116,7 +120,7 @@ function onLoadSave(): void {
     const note = panel?.querySelector('.readout-note');
     if (note)
       note.textContent = saveManager.hasPendingSave()
-        ? '结算尚未保存。请合上菜单，重试保存。'
+        ? '本趟结果还没保存。请关闭菜单后重试。'
         : '当前仍在裂隙中。请完成撤离后再载入记录。';
     return;
   }
@@ -246,10 +250,10 @@ function paint(): void {
     settings: resolutionDescription(),
     confirmOverwrite:
       tide === null
-        ? '已有记录暂时无法读取。清除后将永久替换这份记录。'
+        ? '暂时无法读取旧记录。开始新游戏会永久删除旧记录。'
         : t('menu.overwriteWarning', { tideNumber: tide }),
-    confirmAbandon: '带入的装备和本趟拾获将全部遗失。净化点库存保留，归来时仍将承受一次冲击。',
-    preparing: '正在辨认归途。原记录仍保留。',
+    confirmAbandon: abandonWarning(gameState.getCycle()),
+    preparing: '正在载入进度。取消不会删除原记录。',
   };
   panel.dataset.mode = mode;
   panel.setAttribute('aria-label', label[mode]);
@@ -305,7 +309,11 @@ function onKey(e: KeyboardEvent): void {
     e.preventDefault();
     e.stopImmediatePropagation();
   }
-  if (!['ArrowDown', 'ArrowUp', 'w', 's', 'W', 'S', 'Enter', ' ', 'Escape', 'Tab'].includes(e.key)) return;
+  if (!['ArrowDown', 'ArrowUp', 'w', 's', 'W', 'S', 'Enter', ' ', 'Escape', 'Tab'].includes(e.key)) {
+    // Don't leave a gameplay key in Phaser's queue for a same-frame resume.
+    e.stopPropagation();
+    return;
+  }
   e.preventDefault();
   e.stopImmediatePropagation();
   if (e.repeat) return;

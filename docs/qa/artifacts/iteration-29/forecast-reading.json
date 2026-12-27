@@ -1,6 +1,6 @@
 {
   "iteration": 29,
-  "verifiedAt": "2026-09-21T02:32:16.210Z",
+  "verifiedAt": "2026-12-27T17:46:22.088Z",
   "result": "PASS",
   "checks": [
     "L0/L1/L2/L3 reveal fixed facts in order; low levels omit intensity and pressure",
@@ -10,6 +10,8 @@
     "slotting and removing an offering does not alter original pressure or apply defense side effects",
     "V1 uncommitted records never claim new certainty before actual consumption; promises and queued targets survive",
     "first exempt return has zero preview and consumes it before tide advancement creates the first real pressure",
+    "abandonment uses the saved cycle at the title, including a missing-cycle fallback and retained kit",
+    "healing always forecasts and applies real damage, even with zero or one outing",
     "V2 save validation rejects absent/foreign/contradictory frozen targets before mutating live systems",
     "all three real information purchases preserve the actual impact; rejected writes expose no unpersisted tier",
     "save admission rejects malformed progression before mutation and accepts missing or partial historical facts"

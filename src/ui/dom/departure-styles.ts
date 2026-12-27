@@ -58,14 +58,16 @@ export const departureStyles = `
 .inventory-grade-option[aria-pressed=true]::before {content:"";position:absolute;bottom:0;left:-9px;right:-9px;height:3px;background:var(--grade);clip-path:polygon(0 19%,86% 6%,100% 32%,55% 68%,15% 95%);animation:press-select .23s both}
 #inventory-panel .inventory-grade-option:focus-visible {outline-offset:4px}
 #inventory-panel button.inventory-grade-option:focus-visible[aria-pressed=true] {outline:none;text-shadow:0 0 10px var(--grade)}
-.inventory-grade-facts {margin:22px 14px 0;display:grid;grid-template-columns:1fr 125px;align-items:baseline;animation:press-arrive .32s var(--ease-out)}
-.inventory-grade-fact {display:flex;align-items:baseline;gap:22px}
+.inventory-grade-facts {margin:22px 14px 0;display:grid;grid-template-columns:max-content 1fr max-content;gap:6px 18px;align-items:baseline;animation:press-arrive .32s var(--ease-out)}
+.inventory-grade-fact {display:contents}
 .inventory-grade-fact-label {color:#9eafab;font-size:13px;letter-spacing:1px}
-.inventory-grade-danger {grid-area:1/1/2/3;display:grid;grid-template-columns:78px 1fr;gap:5px 9px;align-items:center}
 .inventory-grade-risk {font:600 24px/30px var(--ui-title);color:var(--grade);letter-spacing:2px}
-.inventory-grade-description {grid-column:2;color:#c7cfcb;white-space:pre-line;min-height:49px}
-.inventory-grade-response {grid-area:2/1/3/3;padding-top:9px}
-.inventory-grade-resources {grid-area:1/2/2/3;align-self:start;padding-top:6px;gap:14px}
+.inventory-grade-facts > .inventory-grade-risk {grid-column:1/-1}
+.inventory-grade-horizon {display:flex;align-items:baseline;gap:17px;white-space:nowrap}
+.inventory-grade-sight {font-size:16px;color:#dfdfce;font-variant-numeric:tabular-nums}
+.inventory-grade-description {grid-column:2/-1;color:#c7cfcb;white-space:pre-line;min-height:49px}
+.inventory-grade-preparation {grid-column:2/-1;padding-top:6px}
+.inventory-grade-resources {grid-area:1/3;display:flex;align-items:baseline;gap:12px;white-space:nowrap}
 .inventory-grade-reward {color:var(--grade)}
 .inventory-prepare-narration {position:absolute;bottom:10px;left:14px;width:450px;color:#bbc5c0;font:500 15px/23px var(--ui-title);letter-spacing:1.2px;text-shadow:var(--shadow)}
 .inventory-grade-legacy {padding:119px 22px;font:600 18px/30px var(--ui-title)}

@@ -48,9 +48,11 @@ function action(event: Hit) {
 }
 
 // Damage is the total paid to this enemy. Effects only qualify that number.
-function detail(event: Hit) {
-  const mark = event.core ? '核心' : event.thrust ? '灼击' : event.wound ? '破伤' :
-    event.sacrificed ? '献祭' : event.mark ? '裂伤' : event.held ? '受限' : '';
+export function battleHitLabel(event: Hit) {
+  const mark = event.core ? '核心' : event.thrust ? '灼击' : event.wound ? '撕开裂伤' :
+    event.sacrificed ? '献祭' : event.mark ? '造成裂伤' : event.held ? '行动受限' : '';
+  // Keep a finishing blow within the same space as a normal damage caption.
+  if (event.killed && mark.length > 2) return mark + ' · 击杀';
   return [action(event), mark, event.killed ? '击杀' : ''].filter(Boolean).join(' · ');
 }
 
@@ -160,7 +162,7 @@ export class BattleHud {
     if (kind !== 'miss') {
       const type = document.createElement('span');
       type.className = 'battle-type';
-      type.textContent = kind === 'incoming' ? '受击' : detail(event);
+      type.textContent = kind === 'incoming' ? '受击' : battleHitLabel(event);
       node.append(type);
     }
     if (this.live.length >= 10) this.live.shift()!.node.remove();

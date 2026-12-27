@@ -32,6 +32,17 @@ export const fieldStyles = `
 .field-gear canvas{width:100%;height:100%}
 .gear-signals{top:38px;left:21px;max-width:340px;display:grid;justify-items:start;gap:3px}
 .gear-signals>div{padding:2px 22px 2px 10px;background:linear-gradient(90deg,#071417e0,#08191aa8 88%,transparent);border-left:1px solid #d49368;line-height:19px;color:#f4d0ad}
+/* Keep feedback independent of symbol fonts. Looking up the first rare
+   glyph in combat used to stall layout on the frame of contact. */
+.gear-strike::before,.gear-response::before,.gear-enemy.wounded::before{
+  content:"";display:inline-block;width:11px;height:11px;vertical-align:-.5px;margin-right:9px;background:currentColor;
+  clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)
+}
+.gear-response[data-code="hurt"]::before{clip-path:polygon(0 14%,100% 14%,50% 94%)}
+.gear-response[data-code="ground"]::before{clip-path:polygon(50% 6%,100% 86%,0 86%)}
+.gear-response[data-code="fire"]::before,.gear-enemy.wounded::before{clip-path:polygon(50% 0,94% 50%,50% 100%,6% 50%)}
+.gear-response[data-code="ward"]::before{clip-path:none;box-sizing:border-box;background:none;border:1.5px solid;transform:rotate(45deg) scale(.72)}
+.gear-response[data-code="tool"]::before{clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
 .gear-signals .gear-noise{color:#cfddd6;border-left-color:#91a5a1}
 .gear-signals .gear-noise.loud{color:#f3ce9d;border-left-color:#e5ba7f}
 .gear-signals .gear-response:is([data-code="ground"],[data-code="hurt"]){color:#ffb297;border-left-color:#e27957}
@@ -87,9 +98,11 @@ export const fieldStyles = `
 .gauge-overflow {background:#b3d5c8}
 .critical #rift-hud-status .gauge-fill,.pressure-overflow .gauge-overflow {animation:gauge-beat 1.2s ease-in-out infinite}
 @keyframes gauge-beat {50%{opacity:.68}}
-.field-conditions {display:flex;align-items:end;gap:14px;margin-bottom:11px;color:var(--fog);letter-spacing:.3px;font-size:12px}
-#rift-hud-assimilation {white-space:nowrap}
-.rift-assimilation-value.field-value {font-size:12.5px;font-weight:500}
+.field-conditions {display:grid;gap:5px;margin-bottom:11px;color:var(--fog);letter-spacing:.3px;font-size:12px}
+.field-senses {display:flex;justify-content:space-between;width:182px;white-space:nowrap}
+#rift-hud-effects:empty,.field-senses:not(:has(>div:not([hidden]))) {display:none}
+.rift-sight-value {color:#d4dad3;font-family:var(--ui-num);font-variant-numeric:tabular-nums}
+.rift-sight-value,.rift-assimilation-value.field-value {font-size:12.5px;font-weight:500}
 #rift-hud-effects {display:flex;flex-direction:column;gap:2px}
 .device-effect {display:flex;align-items:baseline;gap:8px;color:#b6cec9;line-height:17px}
 .device-effect-time {white-space:nowrap;font-family:var(--ui-num)}

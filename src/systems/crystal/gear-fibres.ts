@@ -916,6 +916,8 @@ export function strandedItem(skin: T.Material) {
   return displayDrop(root, fibreYaw);
 }
 
+export type PrepareDropModel = (model: T.Group) => Promise<unknown>;
+
 /** A bare ground marker remains visible while the public GLB is loading.
  * An unrevealed shell is already projected to its public ID by the scene. */
 export function displayDrop(root: T.Group, yaw: number) {
@@ -924,6 +926,7 @@ export function displayDrop(root: T.Group, yaw: number) {
   holder.name = 'workshop-slot';
   root.add(holder);
   let show: ReturnType<typeof apparition> | undefined;
+  let prepareModel: PrepareDropModel | undefined;
   const slot = new ModelSlot((template, id) => {
     const base = catalog[id];
     const coat = base && !isWeapon(base) && armorSlot(base) === 'coat';
@@ -935,6 +938,15 @@ export function displayDrop(root: T.Group, yaw: number) {
     model.position.y = .96 - bounds.min.y;
     holder.add(model);
     show = apparition(model, true);
+    if (prepareModel) {
+      // Keep the marker live while the GLB's own materials compile. An old
+      // lease must never uncover a replacement or reattach a released item.
+      holder.visible = false;
+      const revealReady = () => {
+        if (model.parent === holder) holder.visible = true;
+      };
+      void prepareModel(model).then(revealReady, revealReady);
+    }
     return () => {
       model.removeFromParent();
       // Only the private dissolve materials belong to this ground item.
@@ -946,6 +958,7 @@ export function displayDrop(root: T.Group, yaw: number) {
   });
   return {
     root, reveal,
+    prepare(compile: PrepareDropModel) { prepareModel = compile; },
     release: () => slot.clear(),
     place(item: RiftPresentationView['groundItems'][number], time: number, offset = 0) {
       const a = offset * 2.4;

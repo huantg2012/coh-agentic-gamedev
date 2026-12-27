@@ -2,12 +2,23 @@ import { BODY_PROFILE_DATA } from '@/generated/contamination-body-data';
 import { ENEMY_DATA } from '@/generated/enemy-data';
 import type { GeneratedRiftLayout } from '@/generation/types';
 import type { CrystalSpace } from '@/generation/world-study/crystal-space';
+import type { PollutionGradeDefinition } from '@/generation/world-study/pollution-grade';
 import type { EnemySpawnData } from '@/types/map-types';
 import type { Vector2, TileCoord } from '@/types/game-types';
+import { computeStartingChaos } from '@/managers/game-state';
+import { getAssimilationModulators } from '@/systems/assimilation-system';
+import { discernible } from '@/systems/crystal/field-focus';
+import {
+  createLightEaterSample,
+  LIGHT_EATER_CLEAR_RADIUS,
+  resolveLightEaterExtent,
+  sampleLightEater,
+} from '@/systems/vision-light-eater';
 import { TileGrid } from '@/systems/tile-grid';
 import { bodyHasSupport, bodyDisplacementFraction } from '@/systems/ai/physical-grid';
 import { hasLineOfSight } from '@/utils/grid-raycast';
 import { GAME_CONSTANTS } from '@/config/constants';
+import { metresText } from '@/config/rift-distance';
 
 const dist = (a: Vector2, b: Vector2) => Math.hypot(a.x - b.x, a.y - b.y);
 const lerp = (a: Vector2, b: Vector2, f: number) => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
@@ -85,44 +96,67 @@ function crossing(layout: GeneratedRiftLayout, space: CrystalSpace, grid: TileGr
   throw Error('未能找到可连续通行的撤离路线');
 }
 
+// Retain the original cone, 205px trace and top-level statistics for
+// comparisons to before.json. The second probe uses the same positions
+// and times, with fresh-save physiology held constant on the whole walk.
+// No local penalties, equipment, pursuit or combat are simulated.
+const referenceRadiusPx = 205;
 export function measureCrossing(
   layout: GeneratedRiftLayout,
   space: CrystalSpace,
+  grade: Pick<PollutionGradeDefinition, 'fieldSightPercent'>,
   record?: (p: Vector2, yaw: number, actors: readonly Vector2[], visible: readonly number[]) => void,
 ) {
   const grid = new TileGrid(layout.tileMap),
     start = layout.spawnPoint;
   const enemies = layout.enemySpawns.map(track),
     watch = new Set<number>();
-  const visible = (p: Vector2, a: number, e: Vector2) => {
+  const visible = (p: Vector2, a: number, e: Vector2, radius = referenceRadiusPx) => {
     const delta = Math.atan2(e.y - p.y, e.x - p.x) - a;
-    return Math.cos(delta) > 0.714 && hasLineOfSight(grid, p, e, 205);
+    return Math.cos(delta) > 0.714 && hasLineOfSight(grid, p, e, radius);
   };
+  const { MODULE_INITIAL_HP, MODULE_BASE_MAX_HP } = GAME_CONSTANTS.PURIFICATION;
+  const pollution = computeStartingChaos(MODULE_INITIAL_HP, MODULE_BASE_MAX_HP);
+  const radius = LIGHT_EATER_CLEAR_RADIUS * getAssimilationModulators(pollution, 0).radiusScale;
+  const light = {
+    pollution, assimilation: 0, elapsedMs: 0, lampX: 0, lampY: 0, bodyX: 0, bodyY: 0,
+    warmRadius: radius, perceptionRadius: radius, rangeScale: (grade.fieldSightPercent ?? 100) / 100,
+  };
+  const radiusPx = resolveLightEaterExtent(light);
+  const sample = createLightEaterSample();
+  const identified = new Set<number>();
+  let initialCount = 0, firstSeen: number | null = null, emptyMs = 0, longestMs = 0;
   const first = enemies[0]!(0),
     after = enemies[0]!(1400);
-  const nearest = Math.round(Math.min(...enemies.map((at) => dist(start, at(0)))));
+  const nearest = Math.min(...enemies.map((at) => dist(start, at(0))));
   let idle = 0,
     gap = 0,
     firstMs = -1,
     ms = 0;
   const inspect = (p: Vector2, a: number) => {
-    let clear = true;
+    light.lampX = light.bodyX = p.x;
+    light.lampY = light.bodyY = p.y;
+    light.elapsedMs = ms;
+    let count = 0;
     const inside: number[] = [];
-    for (const [i, at] of enemies.entries())
-      if (visible(p, a, at(ms))) {
+    const actors = enemies.map((at) => at(ms));
+    for (const [i, e] of actors.entries()) {
+      if (visible(p, a, e)) {
         watch.add(i);
-        clear = false;
         if (firstMs < 0) firstMs = ms;
-        if (record) inside.push(i);
+        inside.push(i);
       }
-    if (record)
-      record(
-        p,
-        a,
-        enemies.map((at) => at(ms)),
-        inside,
-      );
-    idle = clear ? idle + 100 : 0;
+      if (visible(p, a, e, radiusPx) && discernible(sampleLightEater(sample, e.x, e.y, light).transmission)) {
+        identified.add(i);
+        firstSeen ??= ms;
+        count++;
+      }
+    }
+    if (ms === 0) initialCount = count;
+    emptyMs = count ? 0 : emptyMs + 100;
+    longestMs = Math.max(longestMs, emptyMs);
+    record?.(p, a, actors, inside);
+    idle = inside.length ? 0 : idle + 100;
     gap = Math.max(gap, idle);
     ms += 100;
   };
@@ -137,7 +171,15 @@ export function measureCrossing(
   }
   const nodes = [...layout.kindlingNodes, ...layout.contaminantNodes];
   return {
-    nearest,
+    // Existing machine-readable fields keep their original precision and units.
+    nearest: Math.round(nearest),
+    nearestDistance: metresText(nearest),
+    referenceRadiusPx,
+    referenceDistance: metresText(referenceRadiusPx),
+    openingSight: {
+      pollution, radiusPx, distance: metresText(radiusPx),
+      initialCount, firstMs: firstSeen, seen: identified.size, gapMs: longestMs,
+    },
     firstMs,
     front: visible(start, 0, first),
     centred: visible(start, 0, after) && Math.abs(after.y - start.y) < 0.38 * (after.x - start.x),

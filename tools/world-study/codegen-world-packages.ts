@@ -167,8 +167,12 @@ export function collectWorldPackageManifest(root = ROOT): WorldPackageDependency
       const base = specifier.startsWith('@/') ? resolve(root, 'src', specifier.slice(2))
         : specifier.startsWith('.') ? resolve(dirname(absolute), specifier) : null;
       if (!base) continue; // External package resolutions are pinned by package-lock.json.
+      // The runtime imports the generated grade table. Resolve our own
+      // outputs by name even before the first build. add() excludes them
+      // from the input manifest, whose source of truth is the CSV.
       const target = [base, `${base}.ts`, `${base}.mjs`, `${base}.js`, `${base}/index.ts`]
-        .find(candidate => existsSync(candidate) && statSync(candidate).isFile());
+        .find(candidate => OUTPUTS.has(relative(root, candidate)) ||
+          (existsSync(candidate) && statSync(candidate).isFile()));
       if (!target) throw new Error(`Unresolved local dependency ${specifier} in ${path}`);
       add(relative(root, target));
     }

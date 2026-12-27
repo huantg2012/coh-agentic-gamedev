@@ -5,7 +5,7 @@ import { flare, lit } from './actors';
 import { randomStream } from './forest';
 import { apparition } from './reveal';
 import { inlayMaterial } from './inlay';
-import { fibreSite, strandedItem, wetFibre } from './gear-fibres';
+import { fibreSite, strandedItem, wetFibre, type PrepareDropModel } from './gear-fibres';
 import { tideGate } from './gear-beacon';
 import { Fittings, type Point, rainSkin } from './fittings';
 
@@ -108,29 +108,63 @@ export function watchLandmarks(
   exit: { update(visibility: number, time: number): void },
   createDrop: () => ReturnType<typeof strandedItem>,
 ) {
-  const drops: ReturnType<typeof strandedItem>[] = [];
+  type Drop = ReturnType<typeof strandedItem>;
+  const active = new Map<string, Drop>();
+  const spare: Drop[] = [];
+  const known = (item: RiftPresentationView['groundItems'][number]) => active.has(item.id);
+  let prepareModel: PrepareDropModel | undefined;
+  function addDrop() {
+    const drop = createDrop();
+    if (prepareModel) drop.prepare(prepareModel);
+    scene.add(drop.root);
+    return drop;
+  }
+  function prepareDrops(compile: PrepareDropModel) {
+    prepareModel = compile;
+    // Compile one empty marker with the rest of the level. This must
+    // neither request an asset nor expose an unrevealed item's identity.
+    if (!active.size && !spare.length) {
+      const marker = addDrop();
+      marker.root.visible = false;
+      spare.push(marker);
+    }
+  }
   const update = (frame: RiftPresentationView, time: number, visibility: RiftDevRuntimeContext['visibilityAt']) => {
     for (let i = 0; i < piles.length; i++) piles[i]!.update(frame.piles[i]!, time);
     exit.update(visibility(frame.exit.position), time);
-    for (let i = frame.groundItems.length; i < drops.length; i++) {
-      drops[i]!.reveal(0, time);
-      drops[i]!.release();
-    }
-    for (let i = 0; i < frame.groundItems.length; i++) {
-      let drop = drops[i];
-      if (!drop) {
-        drop = createDrop();
-        drops.push(drop);
-        scene.add(drop.root);
+    // The scene compacts and rewrites these records in place. Bind the
+    // model lease to the item's stable ID, never the array slot. Removing
+    // the first item must not restart the other items' in-flight shaders.
+    const items = frame.groundItems;
+    if (active.size && (active.size !== items.length || !items.every(known))) {
+      const keep = new Set(items.map(item => item.id));
+      for (const [id, drop] of active) {
+        if (keep.has(id)) continue;
+        active.delete(id);
+        drop.reveal(0, time);
+        drop.release();
+        spare.push(drop);
       }
-      const item = frame.groundItems[i]!;
+    }
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i]!;
+      let drop = active.get(item.id);
+      if (!drop) {
+        drop = spare.pop() ?? addDrop();
+        active.set(item.id, drop);
+      }
       let offset = 0;
       for (let j = i - 1; j >= 0; --j) {
-        const p = frame.groundItems[j]!.position;
+        const p = items[j]!.position;
         if (p.x === item.position.x && p.y === item.position.y) offset++;
       }
       drop.place(item, time, offset);
     }
   };
-  return Object.assign(update, { dispose: () => drops.forEach(drop => drop.release()) });
+  function dispose() {
+    active.forEach(drop => drop.release());
+    active.clear();
+    spare.length = 0;
+  }
+  return Object.assign(update, { prepareDrops, dispose });
 }

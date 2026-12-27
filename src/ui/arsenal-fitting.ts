@@ -4,12 +4,14 @@ import { getCatalogRuntimeAbility, getContaminantSlot } from '@/systems/contamin
 import { survivalWithGear } from '@/systems/survival-attributes';
 import { groups, gearOf, mechanics, statDefs, type Mechanism, type Stat } from '@/systems/arsenal/catalog';
 import { opening } from '@/systems/arsenal/melee';
-import { attackPlan, attackSeries, evaluate, meets } from '@/systems/arsenal/projection';
+import { attackPlan, attackSeries, contributors, evaluate, meets } from '@/systems/arsenal/projection';
 import { getAssimilationModulators } from '@/systems/assimilation-system';
 import { singleTarget } from '@/systems/arsenal/benchmark';
 import { FieldEffects, searchPlan, pct, round2 } from '@/systems/arsenal/events';
 import { FIELD_PRESSURE } from '@/generated/rift-field-pressure';
 import { amountText, damageRange, price, seriesRows } from '@/systems/arsenal/describe';
+import { distance, seconds, soundRange } from '@/systems/arsenal/wording';
+import { GAME_CONSTANTS } from '@/config/constants';
 
 export type ConditionPick = { high?: boolean; chase?: boolean; fire?: number; cargo?: number };
 export type FitRequest = { slot?: string; id?: string | null; mode?: BreachKind; flip?: string } & ConditionPick;
@@ -20,7 +22,7 @@ const rate = (n: number) => fitNumber(n) + '%';
 const isApparel = (x: string): x is (typeof apparelSlots)[number] => apparelSlots.some((s) => s === x);
 
 /** Rehearse on a detached copy. All slot and physical item rules come from InventoryStore. */
-export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1) {
+export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1, openingPollution = 0) {
   const store = r.slot || r.flip ? source.fittingCopy() : source;
   let error = '';
   if (r.slot && r.id !== undefined) {
@@ -68,14 +70,16 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1)
   const c = {
     weight,
     capacity,
-    pollution: r.high ? 75 : 0,
+    pollution: r.high ? 75 : openingPollution,
     chase: !!r.chase,
     fire: kit.effects.sink || kit.effects.source ? (r.fire ?? 0) : 0,
   };
   const total = evaluate(kit, c);
   const { values: v, penalties: p, effects: f } = total;
   const survival = survivalWithGear(total, weight, capacity);
-  const sight = round2((100 + survival.sightPercent) * sightTool - 100);
+  // Multiplied bonuses can straddle a tenth of a metre. Keep the full
+  // product for the preview and round only the final displayed value.
+  const sight = (100 + survival.sightPercent) * sightTool - 100;
   const speed =
     Math.max(0.5, (1 + v.move / 100) * pct(p.drag) * getAssimilationModulators(c.pollution, 0).speedMult) *
     survival.burdenSpeedFactor;
@@ -98,16 +102,20 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1)
     if (s) linked.add(s.slot);
   };
   if (error) note(error, true);
-  for (const conflict of total.conflicts) note(conflict + '。请停用一条再出发。', true);
-  if (own > capacity) note('超出 ' + fitWeight(own - capacity) + ' 重，需要卸下物品。', true);
-  if (own <= capacity && room < 0) note('计划收获超过空余负重 ' + fitWeight(-room) + ' 重。', true);
-  if (!weapon) note('出发还需要一把成熟武器。', true);
+  for (const conflict of total.conflicts) note(conflict + '。请先停用其中一项。', true);
+  if (own > capacity) note('已超重 ' + fitWeight(own - capacity) + '，请先卸下一些物品。', true);
+  if (own <= capacity && room < 0) note('带上这些收获会超重 ' + fitWeight(-room) + '。', true);
+  if (!weapon) note('出发前请装备一把已完成供奉的武器。', true);
   if (total.exchange && !total.exchange.paid && f.trade) {
     const k = f.trade.stat.split('/')[0] as Stat;
-    const available = total.properties
+    const available = apparelSlots.flatMap((slot) => {
+      const id = eq()[`${slot}Id`];
+      const worn = id && store.getItem(id);
+      return worn && worn.kind === 'apparel' ? contributors(worn.apparel) : [];
+    })
       .filter((t) => t.when === 'always' && t.stat === k)
       .reduce((a, b) => a + b.amount, 0);
-    note(`${f.trade.name}未生效。需交出 ${f.trade.a} 点防具常驻${statDefs[k]!.name}，现有 ${available} 点。`, true);
+    note(`「${f.trade.name}」未生效。防具需提供 ${f.trade.a} 点常驻${statDefs[k]!.name}，目前有 ${available} 点。`, true);
   }
   const incoming = FIELD_PRESSURE.map((level) => level.damage);
   const blocked = incoming.map((n) => round2((n * v.guard) / 100));
@@ -120,15 +128,18 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1)
       const scores = [series.reduce((n, x) => n + x.low + x.high + 2 * x.shapeDamage, 0),
         a.reach, a.width, -series.reduce((n, x) => n + x.interval, 0)];
       seriesRows(series).forEach(([label, value], i) => row(label, value, scores[i]));
-      row('每击人数', String(a.targets), a.targets);
     } else {
       row('常规伤害', damageRange(a), a.low + a.high + 2 * a.shapeDamage);
-      row('射程 / 人数', a.reach + ' / ' + a.targets, a.targets);
-      row('覆盖', a.mode === 'fan' ? a.width + '°' : '宽 ' + a.width, a.width);
+      row('攻击距离', distance(a.reach), a.reach);
+      if (a.mode === 'fan') row('横扫角度', a.width + '°', a.width);
+      else row('攻击宽度', distance(a.width), a.width);
     }
-    row(a.combo ? '单击接触 / 收势' : '触及 / 间隔', Math.round(a.contact) + ' / ' + Math.round(a.interval) + ' 毫秒', -a.interval);
-    row('出手声', String(a.swing), -a.swing);
-    row('命中 / 击杀声', a.hit + ' / ' + a.kill, -a.hit - a.kill);
+    row('每击最多命中', a.targets + ' 个目标', a.targets);
+    row('出手到命中', seconds(a.contact), -a.contact);
+    row('单击用时', seconds(a.interval), -a.interval);
+    row('挥动声传出', soundRange(a.swing), -a.swing);
+    row('命中声传出', soundRange(a.hit), -a.hit);
+    row('击倒声传出', soundRange(a.kill), -a.kill);
     // Consecutive attacks against surviving targets, at minimum rolls. Use the field event order for marks, fire and payments.
     const sim = new FieldEffects();
     sim.state.fire = c.fire;
@@ -150,9 +161,8 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1)
     });
     const first = attacks[0]!,
       second = attacks[1];
-    row('命中满员污染', '+' + fitNumber(first.paid), -first.paid);
-    if (second) row('次击首敌', String(second.blows[0]!.damage), second.blows[0]!.damage);
-    else note('仅剩一次命中。最后一击仍结算所有目标，之后武器损坏。', true);
+    row('首击最多增加的污染', '+' + fitNumber(first.paid), -first.paid);
+    if (!second) note('再命中一次，武器就会损坏。' + (a.targets > 1 ? '最后一击仍能伤到多个敌人。' : ''), true);
     row('击倒所需击数', solo.map((s) => s.range).join(' / '), -solo.reduce((n, s) => n + s.expectedHits, 0));
     if (solo.some((r) => r.worst > uses))
       note(
@@ -164,57 +174,66 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1)
           ' 的敌人，剩余耐久可能不足。',
         true,
       );
-    if (attacks[2]) row('重击首敌', String(attacks[2].blows[0]!.damage), attacks[2].blows[0]!.damage);
-    if (a.combo && uses === 2) note('仅剩两次命中，连续打中两次后会损坏。', true);
+    if (a.combo && uses === 2) note('武器再命中两次就会损坏，无法打完三连击。', true);
     if (a.combo || f.mark || f.wound || f.strike || f.source || f.sink || f.split || f.shape) {
-      if (second)
+      if (second) {
+        const damage = attacks.map(x => x.blows[0]!.damage);
+        row('首个目标最低伤害', damage.join(' / '), damage.reduce((sum, n) => sum + n, 0));
         note(
-          `若连击每次都打满 ${a.targets} 名存活敌人，首敌最低受伤 ${attacks.map(x => x.blows[0]!.damage).join(' → ')}。合计污染 +${fitNumber(poll - c.pollution)}，耗 ${attacks.length} 耐久。`,
+          `若连续 ${attacks.length} 击都打中同样的 ${a.targets} 个敌人，合计增加 ${fitNumber(poll - c.pollution)} 点污染，消耗 ${attacks.length} 点耐久。`,
         );
+      }
       for (const fx of Object.values(f)) if (sim.report.mechanisms[fx.id]) link(fx);
       if (linked.size) linked.add('weapon');
     }
     for (const fx of [f.split, f.mark, f.source]) {
-      if (fx?.fact === 'crowd' && a.targets < 2) note(fx.name + '需要一击伤到两敌。这把武器只能命中一人。', true);
+      if (fx?.fact === 'crowd' && a.targets < 2) note('「' + fx.name + '」需要一击伤到两个敌人。这把武器每次只能打中一个。', true);
     }
-    if (f.mark?.id === 'nick' && a.hit > 96) note('命中声 ' + a.hit + ' 超过 96，暗伤需要消声。', true);
+    if (f.mark?.id === 'nick' && a.hit > 96)
+      note('命中声能传出 ' + distance(a.hit) + '，需降到 ' + distance(96) + ' 以内才能触发「暗伤」。', true);
     if ((f.strike?.fact === 'held' || f.mark?.fact === 'held') && !v.slow)
-      note('武器没有缓速，需先用工具或地形限制敌人。');
+      note('武器不能让敌人减速。先用污染物减速、定住或绊停敌人。');
   }
 
-  if (f.wound && !f.mark) note(f.wound.name + '缺少留下裂伤的装备，无法消耗旧伤。', true);
-  if (f.source?.id === 'extract' && !f.mark) note('取火需要先给敌人留下裂伤。', true);
+  if (f.wound && !f.mark) note('「' + f.wound.name + '」需要裂伤，请搭配能留下裂伤的装备。', true);
+  if (f.source?.id === 'extract' && !f.mark) note('「取火」需要先给敌人留下裂伤。', true);
   if (f.source?.id === 'harvest' && search.sound > 64)
-    note('翻找声 ' + search.sound + ' 超过 64，拾火需要消声。', true);
+    note('翻找声能传出 ' + distance(search.sound) + '，需降到 ' + distance(64) + ' 以内才能触发「拾火」。', true);
   if (f.source?.id === 'supply' && !search.full)
-    note('再带 ' + fitWeight(Math.floor(capacity * 0.75) + 1 - weight) + ' 重，翻找就能触发囤积。');
+    note('负重再增加 ' + fitWeight(Math.floor(capacity * 0.75) + 1 - weight) + '，翻找成功就能触发「囤积」。');
   if (f.source?.id === 'brace' || f.mark?.id === 'retort') {
     note(
-      '低、中、重污染的普通一击分别可挡 ' + blocked.join(' / ') + ' 点。挡下 6 点才触发，代伤也算。',
+      '在低、中、重污染的裂隙，防具可分别挡下普通敌人一击中的 ' + blocked.join(' / ') + ' 点伤害。加上代伤，挡下至少 6 点才能触发效果。',
       blocked.every((n) => n < 6),
     );
   }
   if (f.sink && !f.source)
     note(
-      '每次成功破封能得 1 余火。' + (active.some((x) => x.mode) ? '' : '未带破封物，当前组合没有取火途径。'),
+      '每次成功破封能获得 1 余火。' + (active.some((x) => x.mode) ? '' : '当前没有获取余火的途径，请选一件污染物用于破封。'),
       !active.some((x) => x.mode),
     );
-  if (f.salve && !active.some((x) => x.mode === 'heal' || x.mode === 'purge')) note('包扎需要缝肉或析污溢出。', true);
-  if (total.inactive.length) note('未满足条件　' + total.inactive.join('、'));
+  if (f.salve && !active.some((x) => x.mode === 'heal' || x.mode === 'purge'))
+    note('「包扎」会把缝肉或析污多出的点数转为代伤。请先选一件污染物用于缝肉或析污。', true);
+  if (total.inactive.length) note('当前条件下，' + total.inactive.join('、') + ' 暂不生效。');
   for (const [k, n] of Object.entries(total.excess))
-    note(`${statDefs[k]!.name}超过上限 ${amountText(k as Stat, n)}。`, true);
+    note(`${statDefs[k]!.name}已达上限，多出的 ${amountText(k as Stat, n)} 不会生效。`, true);
   per('承伤减免', v.guard);
   per('环境减伤', Math.min(50, v.guard + v.shell));
   per('污染抗性', v.ward);
-  row('自然渗透', rate(pct(v.ward) * (100 + p.leak)), -pct(v.ward) * (100 + p.leak));
-  row('接触污染', '+' + fitNumber(5 * pct(v.seal) * pct(v.ward)), -5 * pct(v.seal) * pct(v.ward));
-  row('被发现污染', '+' + fitNumber(3 * pct(v.ward) * pct(v.hide)), -3 * pct(v.ward) * pct(v.hide));
-  row('翻找 / 声', search.duration + ' / ' + search.sound, -search.duration);
-  per('视距变化', sight);
+  const natural = round2(pct(v.ward) * (100 + p.leak) - 100);
+  row('污染自然增速变化', (natural > 0 ? '+' : '') + rate(natural), -natural);
+  per('地面污染减免', 100 * (1 - pct(v.seal) * pct(v.ward)));
+  const detection = GAME_CONSTANTS.CHAOS.DETECTION_BONUS * pct(v.ward) * pct(v.hide);
+  row('被发现时增加污染', '+' + fitNumber(detection), -detection);
+  row('翻找耗时', seconds(search.duration), -search.duration);
+  row('翻找声传出', soundRange(search.sound), -search.sound);
   const summary = Object.values(statDefs).flatMap(({ id, name }) => {
     const from = total.properties
       .filter((t) => t.stat === id && meets(t.when, c))
-      .map((t) => t.source + ' ' + (t.amount > 0 ? '+' : '') + t.amount);
+      .map((t) => t.source + ' ' + (t.amount > 0 ? '+' : '') + amountText(id, t.amount));
+    if (id === 'load' && c.fire) from.push('余火 +' + amountText(id, 10 * c.fire));
+    if (id === 'move' && f.sink?.id === 'porter' && c.fire >= f.sink.a && weight * 2 > capacity)
+      from.push(f.sink.name + ' +' + amountText(id, f.sink.b));
     if (!v[id] && !from.length) return [];
     const final = id === 'light' ? from.join('、') : amountText(id, v[id]) + '　' + from.join('、');
     return [name + '　' + final];
@@ -229,6 +248,7 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1)
   }));
   return {
     ...survival,
+    pollution: c.pollution,
     sight,
     speed,
     own,

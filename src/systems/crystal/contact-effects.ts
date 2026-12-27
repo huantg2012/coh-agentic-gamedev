@@ -1,4 +1,5 @@
 import { catalog, isWeapon } from '../arsenal/catalog';
+import { keeperEyeHeight } from '@/config/rift-distance';
 import type { AttackPlan } from '../arsenal/projection';
 import { thrusts } from '../motion/thrust';
 import { strikeTiming } from '../arsenal/melee';
@@ -6,7 +7,7 @@ import { WEAPON_DATA } from '@/generated/weapon-data';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 
 // The 0.58-unit walk/breath excursion stays inside the hollow's eye strip.
-export const keeperEyeHeight = 31.375;
+export { keeperEyeHeight };
 export const groveFieldOfView = 69;
 export const groveAspect = 1.5;
 

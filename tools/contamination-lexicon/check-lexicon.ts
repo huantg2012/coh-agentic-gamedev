@@ -580,8 +580,8 @@ const layoutSrc = readFileSync(resolve(ROOT, 'src/generation/rift-layout.ts'), '
 const placeBody = layoutSrc.split('function placeOnIsland')[1]?.split('function jiaRoleFromForm')[0] ?? '';
 assert(!placeBody.includes('drawSortie'), 'placeOnIsland must not draw lexicon (would consume placement rng)');
 assert(
-  layoutSrc.includes("mix32(inputSeed, 'lexicon')"),
-  'lexicon seed is mix32(layout.seed, lexicon)',
+  layoutSrc.includes("mix32(options.lexiconSeed ?? inputSeed, 'lexicon')"),
+  'lexicon uses the frozen encounter stream when present, otherwise the layout seed (zero is valid)',
 );
 assert(layoutSrc.includes('rollPaintHostCount'), 'layout rolls paint count from contaminationAge');
 assert(

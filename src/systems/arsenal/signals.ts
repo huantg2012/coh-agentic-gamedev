@@ -1,3 +1,4 @@
+import { metresText } from '@/config/rift-distance';
 import { debts, type Cost } from './catalog';
 import { meets, type GearTotal } from './projection';
 import type { Vector2 } from '@/types/game-types';
@@ -43,13 +44,13 @@ export class EquipmentSignals {
       const changes: string[] = [];
       for (const [name, on] of next)
         if (this.last.has(name) && on !== this.last.get(name)) {
-          changes.push((on ? '生效 ' : '停用 ') + name);
+          changes.push(name + (on ? ' 已生效' : ' 暂时失效'));
         }
       if (changes.length) this.gate = { text: changes.join('　'), until: now + 2350 };
     }
     this.last = next;
     const { drag, veil, leak } = z.penalties;
-    const burden = [drag && '拖步 −' + drag + '%', veil && '蒙眼 −' + veil, leak && '漏息 +' + leak + '%']
+    const burden = [drag && '拖步使移动速度降低 ' + drag + '%', veil && '蒙眼使视距缩短 ' + veil + '%', leak && '漏息使污染积累加快 ' + leak + '%']
       .filter(Boolean)
       .join('　');
     if (this.burden !== burden) {
@@ -64,7 +65,8 @@ export class EquipmentSignals {
       y: pos.y,
       radius,
       level,
-      label: name + (penalty ? ' · ' + debts[penalty]!.name : ''),
+      label: name + (penalty ? ' · ' + debts[penalty]!.name : '') +
+        (level === 'alert' ? '　巨响' : '　声音') + '最远传出 ' + metresText(radius),
     };
   }
   action(now: number, code: ChannelCue, text: string) {

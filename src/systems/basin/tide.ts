@@ -83,9 +83,15 @@ void main(){
   float wave=smoothstep(.29,.62,field+.27*fine);
   float shelf=mix(.29,.034,waterPressure)+.12*(wave-.6)+.043*warp.y;
   vec3 sky=mix(mist*1.51,green*1.79,smoothstep(.015,.52,y));
+  // Warm light crosses the unbroken membrane. When it tears, the lower
+  // lip picks up foam on the same moving surface, with the same parallax.
+  sky+=vec3(.31,.145,.034)*high*(.4+crest+.25*ridge);
   vec3 surge=mix(vec3(.049,.09,.139),blue,smoothstep(shelf-.178,shelf+.063,y));
   surge+=vec3(.073,.23,.274)*pow(max(0.,1.-abs(y-shelf)),12.)*ridge;
-  gl_FragColor=vec4(mix(sky,surge,waterPressure),1.);
+  float lapping=4.*waterPressure*(1.-waterPressure);
+  float seam=1.-smoothstep(.012,.13,abs(y-shelf));
+  surge+=vec3(.047,.29,.27)*lapping*seam*(wave*.43+ridge+.78*flash);
+  gl_FragColor=vec4(mix(sky,surge,waterPressure+.24*lapping),1.);
 }`;
 
 export function oversea(time: T.Uniform<number>,waterPressure=.5) {
@@ -106,31 +112,42 @@ export function oversea(time: T.Uniform<number>,waterPressure=.5) {
   return dome;
 }
 
-export function spindrift(seed: number, time: T.Uniform<number>) {
+export function spindrift(seed: number, time: T.Uniform<number>, flood: number) {
   const rng = randomStream(seed ^ 0x1ed23);
   const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(Float32Array.from({ length: 3 * 1776 }, rng), 3));
+  const count = 480 + 1296 * flood;
+  g.setAttribute('position', new T.Float32BufferAttribute(Float32Array.from({ length: 3 * count }, rng), 3));
   const m = new T.ShaderMaterial({
-    uniforms: { seconds: time },
+    uniforms: { seconds: time, flood: new T.Uniform(flood) },
     blending: T.AdditiveBlending,
     transparent: true,
     depthWrite: false,
-    vertexShader: `uniform float seconds;varying vec4 pearl;
+    vertexShader: `uniform float seconds,flood; varying vec4 pearl; varying float stretch;
     void main(){
-      vec3 cell=vec3(363.,171.,363.);
-      vec3 off=position*cell-cameraPosition;
+      vec3 cell=vec3(346.,119.,346.);
       float rise=sin(position.x*57.+seconds*1.29);
-      off+=vec3(1.61,3.2,.71)*seconds*(.44+position.y)+vec3(2.2*rise,1.21*rise,cos(rise*2.)*2.);
-      vec3 p=mod(off+cell*.5,cell)-cell*.5;
+      // Salt spray is drawn back into the torn sea. Fade each drop out
+      // before recycling it, including when the player looks straight up.
+      float speed=(.44+position.y)*(3.2+18.*flood);
+      vec3 off=position*cell+vec3(1.61,speed,.71)*seconds+vec3(2.2*rise,1.21*rise,cos(rise*2.)*2.);
+      vec3 p=mod(off-cameraPosition+cell*.5,cell)-cell*.5;
+      float h=mod(off.y,cell.y);
+      p.y=h-cameraPosition.y;
       vec4 v=viewMatrix*vec4(p+cameraPosition,1.);
       gl_Position=projectionMatrix*v;
-      gl_PointSize=clamp((83.+99.*position.z)/max(1.,-v.z),1.,6.);
-      pearl=vec4(mix(vec3(.29,.52,.46),vec3(.78,.45,.41),step(.85,position.x)),
-        (.35+.24*rise)*smoothstep(8.,40.,length(p))*(1.-smoothstep(92.,164.,length(p))));
+      stretch=flood*abs(viewMatrix[1].y);
+      gl_PointSize=clamp((75.+115.*position.z+5.4*speed*stretch)/max(1.,-v.z),1.,7.);
+      float fade=smoothstep(19.,47.,-v.z)*(1.-smoothstep(92.,164.,length(p)));
+      fade*=smoothstep(0.,11.,h)*(1.-smoothstep(93.,119.,h));
+      vec3 tint=mix(vec3(.46,.77,.68),vec3(.31,.74,1.12),flood);
+      pearl=vec4(mix(tint,vec3(.78,.45,.41),step(.91,position.x)),(.37+.19*rise)*fade);
     }`,
-    fragmentShader: `varying vec4 pearl;
-    void main(){vec2 p=(gl_PointCoord-.5)*2.;float d=length(p);
-     gl_FragColor=vec4(pearl.rgb,pearl.a*(1.-smoothstep(.12,1.,d))*(.66+.34*p.y));}`,
+    fragmentShader: `varying vec4 pearl; varying float stretch;
+    void main(){
+      vec2 p=(gl_PointCoord-.5)*2.;
+      p.x*=1.+stretch*(1.05+.48*p.y);
+      gl_FragColor=vec4(pearl.rgb,pearl.a*(1.-smoothstep(.17,1.,dot(p,p)))*(.86-.38*p.y));
+    }`,
   });
   const cloud = new T.Points(g, m);
   cloud.frustumCulled = false;

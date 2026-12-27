@@ -1,5 +1,5 @@
 import { audioManager } from '@/managers/audio-manager';
-import type { CrystalExposure } from './exposure';
+import { describeExposure, type CrystalExposure } from './exposure';
 
 // One display for the effect actually selected by the Host simulation.
 export class Affliction {
@@ -38,8 +38,9 @@ export class Affliction {
       this.last = row.id;
       this.root.style.setProperty('--source',color);
       this.root.dataset.kind = row.kind;
-      this.title.textContent = (paint ? '占漆' : '占空') + ' · ' + row.name + '　' + row.affliction;
-      this.rate.textContent = '移速 −' + row.slow + '%　每秒伤害 ' + row.damage + '　污染 +' + row.pollution + '/秒';
+      const { title, rate } = describeExposure(row);
+      this.title.textContent = title;
+      this.rate.textContent = rate;
       this.wash.style.background = paint
         ? 'radial-gradient(ellipse at bottom, ' +
           color +

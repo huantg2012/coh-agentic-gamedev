@@ -16,20 +16,19 @@ import {
   valueOf,
   gearOf,
 } from '@/systems/arsenal/catalog';
+import { breachEffect, seconds } from '@/systems/arsenal/wording';
 import { price, amountText, statText } from '@/systems/arsenal/describe';
 import { breachOf, doseFor, useOf } from '@/systems/arsenal/tools';
 import { caseRun, experiments, outfits, example, variants, encounters, metricNames } from '@/systems/arsenal/cases';
 import { counts, root, get, type Entry } from './graph';
 import { mark, reference } from './ornament';
 
-import { plain, note, heading, facts, fmt, viewers, type Showcase } from './presentation';
+import { plain, note, heading, facts, fmt, metricValue, viewers, type Showcase } from './presentation';
 import { itemSheet } from './study';
 
 const word = (key: string, text?: string) => `<button data-to="${key}" class="word">${text ?? get(key).name}</button>`;
 const cost = (key: keyof typeof debts, text = '') =>
   `<div class="warning">${mark('cost')}<div>${word('cost:' + key, price(debts[key]!.id))}${text ? note(text) : ''}</div></div>`;
-const labelUnit = (k: string) =>
-  (({ search: ' 毫秒', interval: ' 毫秒', speed: ' / 秒' }) as Record<string, string>)[k] ?? '';
 
 const tier = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'];
 const stages = ['弱效', '一阶', '二阶', '三阶'];
@@ -44,21 +43,21 @@ function see(keys: string[]) {
   return `<div class="jump">${keys.map((key) => reference(key)).join('')}</div>`;
 }
 const breachHint = {
-  heal: '站定缝合。生命全满时不能发动。',
-  purge: '站定析出当前污染，不能消除同化。',
-  shield: '抵消下一次普通敌人的伤害，12 秒后消失。',
-  free: '解除当前束缚并短暂保护。',
-  trace: '短暂显出自己走过的路。',
-  rush: '在目标旁发动，只缩短本次翻找。',
+  heal: '站定后缝合伤口。生命已满时无法使用。',
+  purge: '站定后清除一部分污染。同化不会减轻。',
+  shield: '抵挡下一次普通敌人攻击的一部分伤害，12 秒后失效。',
+  free: '只有被地面拖慢时才能使用。暂时免受地面减速，仍会受到地面伤害。',
+  trace: '显示最近走过的路，持续 8 秒。',
+  rush: '靠近可翻找的物品再使用。只缩短本次翻找时间，僵指仍会拖慢动作。',
 };
 const sourceTips: Record<string, string> = {
-  loot: '类型定向、指定基础物品与历史计数分别保存。找到目标后才重置对应计数。',
+  loot: '标记后，游戏会分别记录连续几次没找到指定类别和指定装备。换目标会重新计数。',
   rank: '优良可出现Ⅰ档，精良可出现Ⅰ或Ⅱ档，卓越可出现Ⅱ或Ⅲ档。普通装备也有固定异化。',
   offer: '定向改造只接受尚未供奉的有词缀装备，选中的机制占用后缀位。防具和武器需完成供奉后才可装备。',
   carry: '负重不超过一半时满足轻载，超过四分之三时满足重载。调整容量会同时改变这两道界线。',
-  combat: '攻击前根据面朝方向和当下的属性确定本击形状。点击任意武器可分段查看命中和挥空动作。',
+  combat: '攻击范围取决于出手时面对的方向和当时的属性。选中一把武器，可分段查看命中和挥空动作。',
   fire: '先选一条取火机制，再安排用火的时机。每份余火还会减轻 10% 的负重减速。',
-  p: '清理当前污染会关闭高污词缀。使用缝肉等工具产生的污染也要计入回程预算。',
+  p: '污染降到 75 以下时，高污染词缀会暂时失效。使用缝肉也会增加污染，记得给回程留出余量。',
 };
 const eventTitles: Record<string, string> = {
   wind: '攻击起手',
@@ -67,7 +66,7 @@ const eventTitles: Record<string, string> = {
   hurt: '承受攻击',
   contact: '接触时',
   search: '翻找',
-  use: '用法成功',
+  use: '使用成功后',
   move: '移动',
   kill: '击倒',
   search_begin: '开始翻找',
@@ -128,11 +127,11 @@ export function detailPane(host: HTMLElement) {
         const params = x ? example(x, i) : { specs: outfits[i]!.settings, scenario: scene.settings };
         const run = caseRun(params.specs, params.scenario, rng);
         const action = x ? `data-change="variant" data-i="${i}"` : `data-to="build:${outfits[i]!.id}"`;
-        return `<tr class="${(x ? s.variant === i : kit === outfits[i]) ? 'now' : ''}"><th><button ${action}>${name}</button></th>${columns.map((k) => `<td>${fmt(run.metrics[k]!)}</td>`).join('')}</tr>`;
+        return `<tr class="${(x ? s.variant === i : kit === outfits[i]) ? 'now' : ''}"><th><button ${action}>${name}</button></th>${columns.map((k) => `<td>${metricValue(k, run.metrics[k]!)}</td>`).join('')}</tr>`;
       })
       .join('');
     html += `<table><thead><tr><th>组合</th>${columns.map((k) => `<th>${metricNames[k]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
-    html += note('按同一档伤害逐次结算。时间以毫秒计，步速按每秒计算。');
+    html += note('所有搭配都按所选的伤害档位计算。');
     html +=
       heading('穿戴与用法') +
       result.items
@@ -147,7 +146,7 @@ export function detailPane(host: HTMLElement) {
       ['总用时', fmt(result.clock / 1000) + ' 秒'],
       ...Object.entries(metrics)
         .filter(([k]) => !columns.includes(k))
-        .map(([k, v]) => [metricNames[k]!, fmt(v) + labelUnit(k)]),
+        .map(([k, v]) => [metricNames[k]!, metricValue(k, v)]),
     ]);
     html +=
       heading('逐步回放') +
@@ -221,12 +220,12 @@ export function detailPane(host: HTMLElement) {
       html += facts([
         ['机制组', groups[d.group]],
         [
-          '结算时机',
+          '触发时机',
           eventTitles[d.event] ?? ({ success: '成功后', walk: '行走时' } as Record<string, string>)[d.event]!,
         ],
       ]);
       html += note('每组只能开启一条，每趟最多三条。停用机制时，本件的固定代价仍然生效。');
-      html += reference(n.parent, '同组互斥机制');
+      html += reference(n.parent, '不能同时启用的效果');
     }
     if (n.kind === 'cost') {
       const d = debts[id]!;
@@ -234,7 +233,7 @@ export function detailPane(host: HTMLElement) {
         cost(d.id, d.hint + '。') +
         facts([
           ['触发时机', d.on],
-          ['禁止本件抵消', statDefs[d.ban]?.name ?? '无对应词缀'],
+          ['本件不会出现的词缀', statDefs[d.ban]?.name ?? '无对应词缀'],
         ]) +
         heading('应对') +
         note(d.response + '。');
@@ -270,14 +269,14 @@ export function detailPane(host: HTMLElement) {
         note(breachHint[d.kind]) +
         tabs('grade', stages, s.grade) +
         facts([
-          ['满余次破封', doseFor(d.kind, d.kind, s.grade, 1, 1) + d.unit],
-          ['动作', (d.kind === 'rush' ? 1200 - value : d.time) + ' 毫秒'],
+          ['从未使用时', breachEffect(d.kind, value)],
+          ['基础用时', seconds(d.kind === 'rush' ? 1200 - value : d.time)],
           ['允许移动', d.mobile ? '是' : '否'],
         ]);
       html +=
         cost(d.debt, d.hint + '。') +
         (d.extra !== '-' ? cost(d.extra) : '') +
-        note('在基地为已揭晓的可用物选择破封。成功后整件消耗，不能同时发动原能力。');
+        note('供奉完成后，可在基地让有能力的污染物改作破封。破封成功会消耗整件污染物，原能力不再生效。');
     }
     if (n.kind === 'family') {
       const d = CATALOG_ABILITIES[id as keyof typeof CATALOG_ABILITIES]!,
@@ -346,7 +345,7 @@ export function detailPane(host: HTMLElement) {
       for (const b of breach) {
         const value = doseFor(b.kind, special, grade, left, max);
         if (value)
-          html += reference('breach:' + b.kind, (special === b.kind ? '专长 · ' : '简易 · ') + b.name, value + b.unit);
+          html += reference('breach:' + b.kind, (special === b.kind ? '专长 · ' : '简易 · ') + b.name, breachEffect(b.kind, value));
       }
       html += note('破封只承担所选用途的代价，完成后失去整件物品。');
     }

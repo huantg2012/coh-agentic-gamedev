@@ -2,6 +2,7 @@ import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createServer } from 'vite';
 import { withRift, launchRiftBrowser } from '../crystal/browser.mjs';
+import { kit } from './kit.mjs';
 import { freeze, checkResume } from './reload.mjs';
 import assert from 'node:assert/strict';
 
@@ -25,63 +26,6 @@ if (server) {
   process.env.DEV_URL = 'http://127.0.0.1:' + server.httpServer.address().port;
 }
 await mkdir(out, { recursive: true });
-async function kit(page, job) {
-  if (!job.kit && !job.tools) return;
-  await page.evaluate(async (job) => {
-    const mod = async (path) =>
-      import(
-        /* @vite-ignore */ performance
-          .getEntriesByType('resource')
-          .map((r) => r.name)
-          .reverse()
-          .find((n) => n.includes('/src/' + path + '.ts')) ?? '/src/' + path + '.ts'
-      );
-    const { inventoryStore: store } = await mod('systems/inventory-store');
-    const { specimen } = await mod('systems/arsenal/cases');
-    const { catalog, isWeapon, armorSlot } = await mod('systems/arsenal/catalog');
-    const { createCatalogContaminant } = await mod('systems/contaminant-catalog');
-    const state = store.getState(),
-      eq = state.equipment;
-    if (job.kit) {
-      for (const v of state.items) if (v.location.kind === 'carried') v.location = { kind: 'stash' };
-      eq.toolIds = eq.toolIds.map(() => null);
-      for (const spec of job.kit) {
-        const v = specimen(spec);
-        const b = catalog[(v.weapon ?? v.apparel).definitionId];
-        eq[isWeapon(b) ? 'weaponId' : armorSlot(b) + 'Id'] = v.id;
-        state.items.push(v);
-      }
-      if (!store.loadState(state)) throw Error('Invalid kit ' + job.kit);
-    }
-    for (const [i, [definitionId, mode]] of (job.tools ?? []).entries()) {
-      const id = 'route-' + i;
-      const item = createCatalogContaminant({
-        id,
-        definitionId,
-        appearanceId: 'wax_parcel',
-        offeringProfileId: 'resist_25',
-        quality: 'ordinary',
-        acquiredOrdinal: 100 + i,
-      });
-      for (const r of [
-        store.addContaminant(item),
-        store.slotOffering(id, 0),
-        store.finishOfferingImpact([id], 3, {}, 'grant-' + i),
-        store.prepareTool(id, i, mode ?? undefined),
-      ])
-        if (!r.ok) throw Error(definitionId + ': ' + r.error);
-    }
-    const weight = store.getCarryWeight(),
-      cap = store.getCapacity();
-    if (
-      weight > cap ||
-      (job.weight !== undefined && weight !== job.weight) ||
-      store.getItems().some((v) => v.location.kind === 'carried' && !store.isEquipped(v.id)) ||
-      store.getAssembly().conflicts.length
-    )
-      throw Error('Invalid loadout ' + weight + '/' + cap);
-  }, job);
-}
 let browser,
   count = 0;
 try {
@@ -167,10 +111,10 @@ try {
               await page.keyboard.press('2');
               const ledger = page.locator('[data-receipt-page="1"]');
               await ledger.waitFor();
-              const pace = ledger.getByText('追击与满污', { exact: true });
+              const pace = ledger.getByText('追击与污染', { exact: true });
               await pace.scrollIntoViewIfNeeded();
               result.ledger = await ledger.innerText();
-              assert(result.ledger.includes(result.pace.firstFullMs === undefined ? '未满污' : '首次满污'));
+              assert(result.ledger.includes(result.pace.firstFullMs === undefined ? '污染未满' : '污染首次达到上限'));
               await page.screenshot({ path: path + '.jpg', quality: 88 });
             }
             await page.keyboard.press('r', { delay: 100 });

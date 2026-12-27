@@ -8,6 +8,7 @@ import { abandonInterruptedExpedition, beginNewExpedition, hasReadableSave, load
 import { saveManager } from '@/managers/save-manager';
 import { audioManager } from '@/managers/audio-manager';
 import { displayMenu } from '@/ui/dom/display-menu';
+import { abandonWarning } from '@/ui/return-copy';
 import { getDomUiRoot } from '@/ui/dom/panel-styles';
 import { t } from '@/i18n';
 import '@/ui/dom/main-menu.css';
@@ -148,19 +149,19 @@ export class MainMenuScene extends Phaser.Scene {
       this.actions = menu.choices.map(({ label, action }) => ({ label, run: action }));
       this.selected = menu.selected;
     } else if (mode === 'loading') {
-      warning.textContent = '正在辨认归途。原记录仍保留。';
+      warning.textContent = '正在载入进度。取消不会删除原记录。';
       this.actions = [{ label: '取消载入', run: () => this.loadAbort?.abort() }];
     } else if (mode === 'overwrite') {
       const tideNumber = saveManager.peekTideNumber();
       warning.textContent = tideNumber === null
-        ? '已有记录暂时无法读取。清除后将永久替换这份记录。'
+        ? '暂时无法读取旧记录。开始新游戏会永久删除旧记录。'
         : t('menu.overwriteWarning', { tideNumber });
       this.actions = [hasReadableSave()
         ? { label: '继续已保存的记录', run: () => this.continueRecord() }
         : { label: '保留记录，返回', run: () => this.renderMenu() },
         { label: t('menu.overwriteClear'), run: () => this.startNew(true) }];
     } else if (mode === 'abandon') {
-      warning.textContent = '这趟出行暂时无法恢复。可保留原记录，或明确放弃随身物后回到原净化点。基地收存与成长保留，归来冲击结算一次。';
+      warning.textContent = '本趟暂时无法继续。放弃后，' + abandonWarning(saveManager.peekCycle());
       this.actions = [{ label: '保留记录，返回', run: () => this.renderMenu() },
         { label: '确认放弃本趟，返回净化点', run: () => abandonInterruptedExpedition(this, this.enter) }];
     } else {
@@ -279,7 +280,7 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   private startNew(confirmedReplacement = false): void {
-    if (!beginNewExpedition(this, this.enter, confirmedReplacement)) this.warn('无法安全创建记录。当前进度未重置，请重试。');
+    if (!beginNewExpedition(this, this.enter, confirmedReplacement)) this.warn('未能创建新记录。当前进度已保留，请重试。');
   }
 
   private continueRecord(): void {

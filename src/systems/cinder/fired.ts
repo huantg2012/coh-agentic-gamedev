@@ -164,7 +164,9 @@ export function fired(kind: Finish, distant = false, lift=0) {
   mat.customProgramCacheKey = () => kind + ':' + Number(distant) + ':' + lift;
   mat.onBeforeCompile = (s) => {
     s.uniforms.kilnLift=new T.Uniform(lift);
-    if (kind === 'porcelain') s.defines!.CRAQUELURE = 1;
+    // Three passes material.defines by reference after generating the key.
+    // Changing it in place would miss the warmed program on the first kill.
+    if (kind === 'porcelain') s.defines = { ...s.defines, CRAQUELURE: 1 };
     s.vertexShader =
       'varying vec3 kilnP;\nvarying vec2 kilnUV;\n' +
       s.vertexShader.replace(

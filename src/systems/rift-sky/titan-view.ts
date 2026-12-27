@@ -5,7 +5,9 @@ import type { TitanHunt } from '../titan-hunt';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RIFT_TITANS } from '@/generated/rift-field-pressure';
 import { titanFile, type ModelBank } from '../crystal/models';
-import { creatureBounds, CreatureSelection, type CreatureView } from '../crystal/creature-screen';
+import { creatureBounds, CreatureSelection, cullSkin, type CreatureView } from '../crystal/creature-screen';
+import { Passage } from './passage';
+import { muscles } from './muscles';
 import { strikeMark } from './strikes';
 import { wake } from './wake';
 
@@ -31,7 +33,9 @@ export function titanActor(r: TitanRules, models: ModelBank, inWorld = false) {
     strike = take('Strike');
   const authored = RIFT_TITANS.find((v) => v.kind === r.kind)!;
   const pulse = new T.Uniform(0);
-  const trail = wake(group, r.kind, pulse);
+  const cover = new T.Uniform(1);
+  const rig = inWorld ? muscles(body, r.kind) : undefined;
+  const passage = new Passage(r.kind);
   const glow = new Map<T.MeshStandardMaterial, number>();
   const rim = new T.Color(r.kind === 'whale' ? 0x6dd3eb : r.kind === 'kiln' ? 0xffbc76 : 0xc5aeff);
   const air = new T.Color(r.kind === 'whale' ? 0x1b3443 : r.kind === 'kiln' ? 0x522d22 : 0x39324a);
@@ -46,16 +50,25 @@ export function titanActor(r: TitanRules, models: ModelBank, inWorld = false) {
         shader.uniforms.titanRim = { value: rim };
         shader.uniforms.titanAir = { value: air };
         shader.uniforms.titanPulse = pulse;
+        shader.uniforms.titanCover = cover;
         shader.fragmentShader =
-          'uniform vec3 titanRim,titanAir; uniform float titanPulse;\n' +
+          'uniform vec3 titanRim,titanAir; uniform float titanPulse,titanCover;\n' +
           shader.fragmentShader.replace(
             '#include <opaque_fragment>',
             `
+            // Let the body disappear into the upper mist without treating
+            // twelve overlapping opaque skins as transparent surfaces.
+            if (titanCover < 1.) {
+              float d = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.00584))));
+              if (d >= titanCover) discard;
+            }
             float edge = pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),2.8);
             outgoingLight += diffuseColor.rgb*.24 + titanRim*edge*(.083+.21*titanPulse);
             float airDepth = length(vViewPosition)*.00153;
             outgoingLight = mix(titanAir, outgoingLight, exp(-airDepth*airDepth));
-            #include <opaque_fragment>`,
+            #include <opaque_fragment>
+            // High layer in Haze. Opaque depth still handles occlusion.
+            gl_FragColor.a = 0.;`,
           );
       };
       material.customProgramCacheKey = () => 'rift-titan';
@@ -66,8 +79,14 @@ export function titanActor(r: TitanRules, models: ModelBank, inWorld = false) {
   // Retime the lead-up and the three foundry beats independently.
   const last = (r.windupMs + 2 * r.spacingMs) / 1000;
   const wind = r.windupMs / 1000;
-  function perform(t: number, power: number, hit: number, elapsed?: number) {
-    const u = elapsed ?? -1;
+  const anchor = new T.Object3D();
+  const trail = wake(group, r.kind, pulse, cover, anchor, inWorld);
+  let patrolOffset = 0;
+  function phaseAt(time: number, attacking: boolean) {
+    return attacking ? passage.clock(time, wind, r.spacingMs / 1000) : time;
+  }
+  function sample(time: number, attacking: boolean, reduced: boolean) {
+    const u = attacking ? time : -1;
     const weight = ease((u + 0.6) / 0.54) * (1 - ease((u - last - 0.74) / 0.63));
     const at =
       u < 0
@@ -76,16 +95,35 @@ export function titanActor(r: TitanRules, models: ModelBank, inWorld = false) {
           ? (u * authored.windupMs) / r.windupMs
           : (authored.windupMs + 2 * authored.spacingMs) / 1000 +
             (u < last ? ((u - last) * authored.spacingMs) / r.spacingMs : u - last);
-    cruise.time = t % cruise.getClip().duration;
+    const length = cruise.getClip().duration;
+    cruise.time = (time + patrolOffset) % length;
+    if (cruise.time < 0) cruise.time += length;
     strike.time = T.MathUtils.clamp(at + 0.6, 0, strike.getClip().duration);
     cruise.setEffectiveWeight(1 - weight);
     strike.setEffectiveWeight(weight);
+    rig?.restore();
     mixer.update(0);
-    pulse.value = power * 0.63 + hit;
-    for (const [m, intensity] of glow) m.emissiveIntensity = intensity * (1 + 2.22 * pulse.value);
-    trail(t);
+    const phase = phaseAt(time, attacking);
+    rig?.apply(phase, attacking, reduced);
+    if (inWorld) {
+      passage.pose(anchor, phase, attacking, reduced);
+      anchor.updateMatrix();
+    }
+    return phase;
   }
-  return { group, perform };
+  function perform(t: number, power: number, hit: number, elapsed?: number, reduced = false) {
+    // Keep the workshop's original clip clock. In a live pass the Patrol
+    // crossover is phase-matched to the pre-roll at the head of Strike.
+    const time = elapsed ?? t,
+      attacking = elapsed !== undefined;
+    patrolOffset = !attacking ? 0 : inWorld ? 0.6 : t - time;
+    trail.emit(time, attacking, reduced, sample);
+    sample(time, attacking, reduced);
+    trail.place();
+    pulse.value = power * 0.63 + hit * (reduced ? 0.36 : 1);
+    for (const [m, intensity] of glow) m.emissiveIntensity = intensity * (1 + 2.22 * pulse.value);
+  }
+  return { group, perform, cover, passage, phaseAt };
 }
 
 export function titanView(
@@ -96,12 +134,13 @@ export function titanView(
   glass?: HTMLElement,
 ) {
   const r = hunt.rules,
-    whale = r.kind === 'whale',
     kiln = r.kind === 'kiln';
-  const { group, perform } = titanActor(r, models, true);
+  const { group, perform, cover, passage, phaseAt } = titanActor(r, models, true);
+  const reduction = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   scene.add(group);
   const detail = new CreatureSelection('titan', group);
   const bounds = creatureBounds('titan/' + r.kind);
+  if (bounds) cullSkin(group, bounds.sweep);
   const marks = Array.from({ length: kiln ? 3 : 1 }, (_, i) => strikeMark(scene, hunt, i));
   // World-space penumbra. It moves with the pass, not the camera.
   const shade = new T.Mesh(
@@ -109,10 +148,11 @@ export function titanView(
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      uniforms: { strength: { value: 0 } },
       vertexShader: `varying vec2 xy;
      void main(){xy=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 xy;
-     void main(){gl_FragColor=vec4(.003,.006,.012,.46*(1.-smoothstep(.0,1.,length(xy))));}`,
+      fragmentShader: `varying vec2 xy; uniform float strength;
+     void main(){gl_FragColor=vec4(.003,.006,.012,strength*(1.-smoothstep(.0,1.,length(xy))));}`,
     }),
   );
   shade.rotation.x = -Math.PI / 2;
@@ -150,13 +190,8 @@ export function titanView(
         bar.style.transform =
           'scaleX(' + Math.max(0, (next.dueMs - ms) / (hunt.resolved ? r.spacingMs : r.windupMs)) + ')';
     }
-    // Approach the first clearing. Later dives follow the lock's axis.
-    // Between flyovers the creature disappears above the cloud deck.
-    const out = last ? ease((ms - last.dueMs - 780) / 4100) : ease((ms - 5700) / 5100);
-    const approach = first ? 1 - ease((ms - hunt.startedMs) / 1710) : 0;
-    const altitude = out + approach;
-    group.visible = altitude < 1;
-    shade.visible = altitude < 0.32;
+    group.visible = last ? ms < last.dueMs + 4880 : ms < 10800;
+    shade.visible = group.visible;
     if (!group.visible) {
       detail.reset();
       return !banner.hidden;
@@ -164,26 +199,17 @@ export function titanView(
     const power = first ? ease((ms - hunt.startedMs) / r.windupMs) * (1 - ease((ms - last!.dueMs) / 720)) : 0;
     const age = hunt.resolved ? ms - hunt.marks[hunt.resolved - 1]!.dueMs : Infinity;
     const hit = Math.exp(-age * 0.0037);
-    const angle = first?.yaw ?? 0;
-    const home = first ?? spawn;
-    // The introductory pass leaves the upper strip clear for the control
-    // hints. On the attack the head comes close to the locked ground mark.
-    const height = arrival ? (whale ? 68 : kiln ? 76 : 64) : whale ? 83 : kiln ? 84 : 73;
-    const along = (arrival ? (whale ? 265 : 248) : whale ? 184 : kiln ? 209 : 219) + altitude * 96;
-    const across =
-      (arrival ? (whale ? -83 : kiln ? -65 : -77) : -20) +
-      (whale ? 14 : 5) * Math.sin(t * 0.6) +
-      (whale ? 13 : 2) * (arrival ? t : (ms - hunt.startedMs) / 1000);
+    const angle = first?.yaw ?? 0,
+      home = first ?? spawn;
+    const elapsed = first ? (ms - hunt.startedMs) / 1000 : undefined;
+    const phase = phaseAt(elapsed ?? t, !arrival);
+    const reduced = reduction?.matches ?? false;
+    cover.value = passage.pose(group, phase, !arrival, reduced);
+    const { x: along, y, z: across } = group.position;
     const x = home.x + Math.cos(angle) * along - Math.sin(angle) * across;
     const z = home.y + Math.sin(angle) * along + Math.cos(angle) * across;
-    const y = height + altitude * altitude * 485 + Math.sin(t * 1.1) * 2.3 - 6 * power - 9 * hit;
     group.position.set(x, y, z);
-    group.rotation.set(
-      (whale ? -0.046 : 0.045) + 0.03 * Math.sin(t * 0.94),
-      -angle + (whale ? -0.42 : kiln ? -1.25 : arrival ? -0.79 : -1.09) + 0.09 * Math.cos(t * 0.46),
-      0.05 * Math.sin(t * 0.77),
-      'YXZ',
-    );
+    group.rotation.y -= angle;
     group.updateMatrix();
     // Protect the complete entrance and every strike in a volley. Once
     // the introductory banner clears the departing titan may use LOD 2.
@@ -196,9 +222,14 @@ export function titanView(
       false,
       protectedPass,
     );
-    shade.position.set(x - 127 * Math.cos(angle), 1.14, z - 127 * Math.sin(angle));
-    shade.rotation.z = -angle;
-    perform(t, power, hit, first ? (ms - hunt.startedMs) / 1000 : undefined);
+    shade.position.set(x - 1.04 * y * Math.cos(angle), 1.14, z - 1.04 * y * Math.sin(angle));
+    shade.rotation.z = group.rotation.y - Math.PI * 0.5;
+    shade.material.uniforms.strength!.value =
+      cover.value * (1 - ease((y - 74) / 74)) * (reduced ? 0.2 : 0.45);
+    // Ground warnings and shade are independent of the high animal.
+    // Re-enter at the current absolute pose, including in mid-volley.
+    if (bounds && view && view.project(bounds.sweep, group.matrix) < 0) group.visible = false;
+    if (group.visible) perform(t, power, hit, elapsed, reduced);
     return !banner.hidden;
   };
 }

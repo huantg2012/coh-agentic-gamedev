@@ -60,9 +60,9 @@ let selectedAmount = 0;
 let onCloseCallback: (() => void) | null = null;
 
 const EFFECT_LABEL: Record<ModuleType, string> = {
-  CORE: '混乱增速',
-  STORAGE: '薪柴价值',
-  PURIFIER: '起始混乱',
+  CORE: '污染增速',
+  STORAGE: '每堆薪柴所得',
+  PURIFIER: '初始污染',
 };
 // ---------------------------------------------------------------------------
 // Public API
@@ -381,19 +381,19 @@ function render(type: ModuleType, hp: number, maxHp: number): void {
     : nextYield
       ? `投入 ${nextYield.kindlingCost} 薪柴后，${nextYield.yields.flatMap((value, index) => (value !== beforeYields[index] ? [`${yieldLabels[index]} ${beforeYields[index]}→${value}`] : [])).join('，')}${nextYield.kindlingCost > reserve ? `（尚缺 ${nextYield.kindlingCost - reserve}）` : ''}`
       : hp >= maxHp
-        ? '装置已完整，示例所得已达上限。'
-        : '继续修复不再增加示例所得。';
+        ? '装置已修复，每堆薪柴的示例数量已达上限。'
+        : '继续修复不会改变上方的示例数量。';
   const swapNote =
     type !== 'PURIFIER' && gameState.isModuleSwapActive()
-      ? `作用互换：${MODULE_LABEL[type]}影响${isYield ? '薪柴所得' : '混乱增速'}。`
+      ? `功能互换后，${MODULE_LABEL[type]}影响${isYield ? '薪柴所得' : '污染增速'}。`
       : '';
   const unchangedNote =
     hp >= GAME_CONSTANTS.PURIFICATION.MODULE_EFFECT_HP_REF
-      ? '效能已满，本次增加承压余量。'
+      ? '效果已达上限。继续修复能让装置多承受一些伤害。'
       : isYield
-        ? '本次增加完整度，示例产出不变。'
+        ? '本次修复提高完整度，每堆薪柴的示例数量不变。'
         : `本次修复不改变${EFFECT_LABEL[effectType]}。`;
-  const siphonNote = repairBonus > 0 ? ` · 下次注入另修复至多 ${repairBonus} 完整度（仅一次）` : '';
+  const siphonNote = repairBonus > 0 ? ` · 下次投入薪柴时最多额外修复 ${repairBonus} 完整度（仅一次）` : '';
 
   const feedback = committing
     ? '修复已生效。'
@@ -404,7 +404,7 @@ function render(type: ModuleType, hp: number, maxHp: number): void {
         : reserve === 0
           ? '暂无薪柴。撤离裂隙可带回薪柴。'
           : !selectedAmount
-            ? '选择这次投入的份数。'
+            ? '选择这次投入的薪柴数量。'
             : currentEffect === afterEffect
               ? unchangedNote
               : '';
@@ -441,7 +441,7 @@ function render(type: ModuleType, hp: number, maxHp: number): void {
       </div>
       <div class="core-efficiency">每份修复 ${repairPer} 完整度${siphonNote}</div>
       ${isYield ? yieldRows : `<div class="core-outcome"><span>${EFFECT_LABEL[effectType]}</span><span>${currentEffect}${projected ? ` <i>→</i> <strong>${afterEffect}</strong>` : ''}</span></div>`}
-      ${isYield ? `<div class="core-yield-note">已含薪柴亲和，每堆单独取整。<br>${thresholdNote}</div>` : ''}
+      ${isYield ? `<div class="core-yield-note">已计入薪柴亲和。每堆薪柴的数量单独取整。<br>${thresholdNote}</div>` : ''}
       ${swapNote ? `<div class="core-yield-note">${swapNote}</div>` : ''}
       <div class="core-outcome core-remaining"><span>余下薪柴</span><span>${remaining}</span></div>
       <div class="core-reason" role="status" data-error="${saveFailed}">${feedback}</div>

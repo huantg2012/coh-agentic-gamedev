@@ -128,12 +128,14 @@ export function assemble(state: LoadoutInput) {
     if (!f || eq.disabled?.includes(g.id)) continue;
     const other = effects[f.group];
     if (other) {
-      conflicts.push(other.name + ' 与 ' + f.name + ' 互斥');
+      conflicts.push(other.name === f.name
+        ? '两件装备都启用了「' + f.name + '」，只能保留一件的效果'
+        : '「' + other.name + '」和「' + f.name + '」不能同时启用');
       continue;
     }
     effects[f.group] = f;
   }
-  if (Object.keys(effects).length > 3) conflicts.push('每趟最多启用三条机制后缀');
+  if (Object.keys(effects).length > 3) conflicts.push('每趟最多启用 3 种特殊效果');
   const charm = eq.lanternCharm && charms[eq.lanternCharm];
   if (charm) {
     properties.push({ stat: charm.stat, amount: charm.value, when: 'always', source: charm.name });
@@ -193,6 +195,13 @@ export function evaluate(kit: ReturnType<typeof assemble>, c: Condition): GearTo
   }
   return { ...kit, values, excess, inactive, condition: c };
 }
+
+/** Apply the veil to the entire boosted radius. A bonus and a veil of
+ * the same size do not cancel each other. */
+export function gearSightPercent(z: GearTotal): number {
+  return (100 + z.values.sight) * (1 - z.penalties.veil / 100) - 100;
+}
+
 // Omitting passage preserves the timing contract of expeditions already in progress.
 export function attackPlan(g: GearInstance, z: GearTotal, growth = 1, passage?: Passage) {
   const b = baseOf(g);

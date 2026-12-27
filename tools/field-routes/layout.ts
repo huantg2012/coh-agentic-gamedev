@@ -92,7 +92,7 @@ for (const { id, grade, seed } of jobs) {
   const pairs = new Set<string>(),
     watch = new Set<number>(),
     clusters = new Set<string>();
-  const route = measureCrossing(layout, native.crystalSpace, (p, _yaw, mobs, inside) => {
+  const route = measureCrossing(layout, native.crystalSpace, recipe.gradeDefinition, (p, _yaw, mobs, inside) => {
     const distances = mobs.map((q) => d(p, q));
     const alert = distances.filter((v, i) => v <= patrol.sight && hasLineOfSight(grid, p, mobs[i]!)).length;
     if (ms <= 3000) {
@@ -122,7 +122,13 @@ for (const { id, grade, seed } of jobs) {
   });
   assert.equal(escorts, 0);
   assert.equal(loud, 0);
-  assert(route.front && route.firstMs === 0);
+  // This is the historical placement check only. The actual opening
+  // envelope can exclude even the nearest patrol in a severe field.
+  assert(route.referenceRadiusPx === 205 && route.front && route.firstMs === 0);
+  const opening = route.openingSight;
+  assert.equal(opening.firstMs === 0, opening.initialCount > 0);
+  assert.equal(opening.firstMs === null, opening.seen === 0);
+  if (route.nearest - 0.5 > opening.radiusPx) assert.equal(opening.initialCount, 0);
   console.log(
     JSON.stringify({
       id,

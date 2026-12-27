@@ -1,11 +1,16 @@
 import { availableItem } from '@/systems/arsenal/melee';
 import { apparelSlots, getEquipmentLifecycle } from '@/types/inventory-types';
 import { slotName } from './apparel-presentation';
+import { projectKit } from './keeper-kit';
 import { comparison, charmDetail, projectPiece, relicUsage } from './arsenal-items';
 import { forecast } from './arsenal-fitting';
 import { readAttackSpeedModifiers } from '@/systems/motion/attack-speed';
 import { gameState } from '@/managers/game-state';
-import { assimilationHostilityMultiplier, getAssimilationModulators, POLLUTION_SATURATION } from '@/systems/assimilation-system';
+import { bodyReading } from './assimilation-readout';
+import { sightExample } from './sight-example';
+import { departureExposure, patrolSightExample, type PatrolSight } from '@/systems/rift-sight';
+import { metresText, sightText } from '@/config/rift-distance';
+import { assimilationHostilityMultiplier } from '@/systems/assimilation-system';
 import { growthSystem } from '@/systems/growth-system';
 import { calculateKindlingYieldExamples } from '@/systems/kindling-yield';
 import { formatChaosRateDelta } from './side-effect-labels';
@@ -15,7 +20,7 @@ import { getContaminantQualityName, getContaminantQualityRank, getContaminantMax
 import { GAME_CONSTANTS } from '@/config/constants';
 import { getCatalogRuntimeAbility, projectItemForPlayer, projectDiscoveredCatalogItems } from '@/systems/contaminant-catalog';
 import { contaminantSystem } from '@/systems/contaminant-system';
-import { inventoryStore } from '@/systems/inventory-store';
+import { inventoryStore, type InventoryStore } from '@/systems/inventory-store';
 import { itemIconUrl, itemStageLabel } from './contaminant-presentation';
 import { getSurvivalAttributes, sumPollutionResistance } from '@/systems/survival-attributes';
 import type { InventoryError, InventoryItem, InventoryResult } from '@/types/inventory-types';
@@ -31,7 +36,7 @@ const ERRORS: Record<InventoryError, string> = {
   'run-active': '本次出击尚未结算。', 'no-active-run': '本次出击已结束。',
   'invalid-ground': '物品已不在可取范围内，或这里无法放下物品。',
   'storage-failed': '未能保存，本次操作没有生效。请释放按键后重试。',
-  'not-ready': '尚未成熟，请先到供奉台承受冲击。',
+  'not-ready': '请先放上供奉台。净化点承受冲击后，供奉才会推进。',
   'missing-weapon': '请先装上一把武器。',
 };
 export function inventoryError(error: InventoryError): string { return ERRORS[error]; }
@@ -49,6 +54,12 @@ export interface InventoryPresenterOptions {
   preparationNarration?: InventoryPanelOptions['preparationNarration'];
   getPreparationActorRegion?: InventoryPanelOptions['getPreparationActorRegion'];
   isPreparationPaused?: InventoryPanelOptions['isPreparationPaused'];
+  /** The field may change the load penalty with embers, without moving an item. */
+  getFieldSurvival?: () => ReturnType<typeof getSurvivalAttributes>;
+  /** Current forward vision radius in world units, including temporary effects. */
+  getFieldSight?: () => number;
+  /** Only a trip with recorded patrol rules can supply this example. */
+  patrolSight?: PatrolSight;
   getPollutionResistanceBonus?: () => number;
   /** null denotes the frozen legacy pollution protocol; zero is a visible state. */
   getAssimilation?: () => number | null;
@@ -63,46 +74,104 @@ export interface InventoryPresenterOptions {
 export function projectInventoryItem(item: InventoryItem, mode: InventoryPanelMode): InventoryPanelItem {
   const eq = inventoryStore.getEquipment();
   const slot = eq.toolIds.indexOf(item.id);
-  const equippedLabel = eq.weaponId === item.id ? '在手' : slot >= 0 ? (slot === contaminantSystem.getSortiePassiveSlotIndex() ? '被动挂位' : `工具 ${GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS[slot] ?? slot + 1}`) : undefined;
+  const equippedLabel = eq.weaponId === item.id ? '在手' : slot >= 0 ? (slot === contaminantSystem.getSortiePassiveSlotIndex() ? '被动栏' : `工具 ${GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS[slot] ?? slot + 1}`) : undefined;
   const lifecycle = getEquipmentLifecycle(item);
   const canEquip = lifecycle.stage === 'tool' && lifecycle.usesRemaining > 0;
-  const common = { id: item.id, modelId: outfitModelId(item), kind: item.kind, weight: inventoryStore.getWeight(item), location: item.location.kind, equippedLabel, canEquip, usesRemaining: lifecycle.stage === 'tool' ? lifecycle.usesRemaining : undefined, stageLabel: lifecycle.stage === 'tool' ? '已成熟' : '未成熟', canOffer: lifecycle.stage === 'defense' && item.location.kind === 'stash' };
+  const offering = item.location.kind === 'defense';
+  const common = { id: item.id, modelId: outfitModelId(item), kind: item.kind, weight: inventoryStore.getWeight(item), location: item.location.kind, equippedLabel, canEquip, usesRemaining: lifecycle.stage === 'tool' ? lifecycle.usesRemaining : undefined, stageLabel: offering ? undefined : lifecycle.stage === 'tool' ? '可装备' : '待供奉', canOffer: lifecycle.stage === 'defense' && item.location.kind === 'stash' };
   if (item.kind !== 'contaminant') return { ...common, ...projectPiece(inventoryStore, item, mode === 'rift') };
   const c = item.contaminant, view = projectItemForPlayer(c);
   const count = contaminantSystem.getSortieSlotCount();
   const passive = view.slot === 'passive', unknown = view.identification === 'unidentified';
-  const runConsumption = !unknown && getCatalogRuntimeAbility(c)?.scope === 'run';
+  const ability = !unknown ? getCatalogRuntimeAbility(c) : null;
+  const runConsumption = ability?.scope === 'run';
   const usage = !unknown && !view.inert ? relicUsage(inventoryStore, item) : {};
   const chosen = usage.modes?.find((x) => x.kind === usage.activeMode);
+  // The fitting room already compares the actual loadouts. Do not put a
+  // generic distance next to it, or reveal an unidentified item's effect.
+  const example = mode !== 'prepare' && !chosen && ability?.familyId === 'sight'
+    ? sightExample(0, (ability.paramValue - 1) * 100) : undefined;
   const toolSlots = canEquip && view.slot
     ? Array.from({ length: count }, (_, i) => i).filter(i => (passive === (i === count - 1)) || (!!usage.modes?.length && i < count-1)).map(String) : [];
   const qualityName = supportsContaminantQuality(c.type) ? getContaminantQualityName(c) : getRarityName(c.rarity);
   const maxUses = view.maxUses ?? (unknown || view.inert ? 0 : getContaminantMaxUses(c));
-  return { ...common,...usage,...(view.inert?charmDetail(common.modelId):{}), name: view.name, stageLabel: chosen?.title ?? itemStageLabel(c),
-    quality: view.inert ? undefined : unknown ? `结构保持性 · ${qualityName}` : qualityName,
+  return { ...common,...usage,...(view.inert?charmDetail(common.modelId):{}), name: view.name,
+    stageLabel: offering && !unknown ? undefined : chosen?.title ?? itemStageLabel(c),
+    quality: view.inert ? undefined : unknown ? `品质 · ${qualityName}` : qualityName,
     qualityRank: view.inert ? 0 : getContaminantQualityRank(c), toolSlots, icon: itemIconUrl(c),
     usesRemaining: view.usesRemaining, useUnit: unknown || view.inert ? undefined : runConsumption && !chosen ? '趟' : '次', canEquip: canEquip && !view.inert, canOffer: common.canOffer && !view.inert,
-    description: chosen ? chosen.label+'。'+chosen.info : view.inert ? '临行可选作提灯挂饰，丢弃原件仍保留挂饰。'
-      : unknown ? `供奉：${view.offeringSummary} 完成供奉后，揭晓真实物件及裂隙能力。` : view.summary,
+    description: chosen ? chosen.label+'。'+chosen.info : view.inert ? '可以系在提灯上。即使丢弃原件，出发前仍能选用这件挂饰。'
+      : unknown ? `${view.offeringSummary} 供奉完成后，就能知道它是什么、有什么用。` : example
+        ? `${view.summary}。只计这件物品，视距示例为 ${example.from} → ${example.to}。${example.conditions}` : view.summary,
     explanations: [{ label: unknown ? '供奉说明' : '物件说明', text: view.description },...(usage.explanations??[])],
     stats: [
-      ...(view.inert ? [] : [{ label: unknown ? '结构保持性' : '品质', value: qualityName }]),
-      ...(unknown || c.stage === 'defense' ? [{ label: '供奉积累', value: `${view.impactCharges} / ${view.offeringCharges}` }]
+      ...(view.inert ? [] : [{ label: '品质', value: qualityName }]),
+      ...(unknown || c.stage === 'defense' ? [{ label: '供奉进度', value: `${view.impactCharges} / ${view.offeringCharges}` }]
         : view.inert ? [] : [{ label: '类型', value: chosen ? '破封 · '+chosen.title : passive ? runConsumption ? '整趟被动' : '被动' : '主动' },
           { label: chosen?'消耗':'剩余'+(runConsumption?'趟数':'次数'), value: `${view.usesRemaining ?? 0} / ${maxUses}${c.catalog?.runBinding ? ' · 本趟已生效' : ''}` }]),
     ],
   };
 }
 
-function projectPhysiology(options: InventoryPresenterOptions): InventoryPanelSnapshot['physiology'] {
-  if (options.mode === 'prepare') return { assimilation: gameState.getAssimilation() };
-  const assimilation = options.mode === 'rift' ? options.getAssimilation?.() : null;
-  if (assimilation == null) return undefined;
+/** The live radius already includes pollution, gear and temporary effects.
+ * A pre-assimilation run can still report its own cone's forward range. */
+export function projectFieldPhysiology(assimilation: number | null | undefined, radius: number | undefined,
+  patrol?: PatrolSight) {
+  const forwardSight = sightText(radius);
+  const patrolRange = patrol && patrolSightExample(patrol, assimilation ?? null);
+  const patrolSight = patrolRange !== undefined && Number.isFinite(patrolRange) && patrolRange > 0
+    ? metresText(patrolRange) : undefined;
+  if (assimilation == null && forwardSight === undefined && patrolSight === undefined) return undefined;
   return {
-    assimilation,
-    saturatedVisionPercent: getAssimilationModulators(POLLUTION_SATURATION, assimilation).radiusScale * 100,
-    unprovokedPerceptionPercent: assimilationHostilityMultiplier(assimilation) * 100,
+    assimilation: assimilation ?? null,
+    forwardSight,
+    patrolSight,
+    unprovokedPerceptionPercent: assimilation == null ? undefined : assimilationHostilityMultiplier(assimilation) * 100,
   };
+}
+
+function projectPhysiology(options: InventoryPresenterOptions): InventoryPanelSnapshot['physiology'] {
+  if (options.mode === 'prepare') {
+    const assimilation = gameState.getAssimilation();
+    return {
+      assimilation,
+      reading: bodyReading(assimilation, gameState.getAssimilationSources()),
+      opening: departureExposure(gameState.getSortieModifiers().startingChaos, gameState.getPendingSideEffects()),
+      growthResistance: growthSystem.getModifiers().chaosResist,
+    };
+  }
+  return options.mode === 'rift'
+    ? projectFieldPhysiology(options.getAssimilation?.(), options.getFieldSight?.(), options.patrolSight) : undefined;
+}
+
+export function projectCharmChoices(store: InventoryStore): InventoryPanelItem[] {
+  const worn = store.getEquipment().lanternCharm;
+  return projectDiscoveredCatalogItems(store.getDiscoveredCatalogIds())
+    .filter(view => view.inert).map(view => ({
+      id: view.definitionId, modelId: view.definitionId, name: view.name, icon: outfitIcon(view.definitionId),
+      description: view.summary, ...charmDetail(view.definitionId), discovery: true, canEquip: true,
+      equippedLabel: worn === view.definitionId ? '提灯挂饰' : undefined,
+      weight: 0, location: 'stash', kind: 'contaminant',
+    }));
+}
+
+/** The lamp carries a learned design. Its original may have been discarded
+ * long ago, so never look up or recreate an inventory instance for it. */
+export function projectFieldKit(store: InventoryStore): InventoryPanelItem[] {
+  const eq = store.getEquipment();
+  const worn = projectKit(eq).filter(i => i.equippedLabel);
+  const lamp = worn.find(i => i.kitSlot === 'lantern')!;
+  const id = eq.lanternCharm;
+  const charm = id && store.getDiscoveredCatalogIds().includes(id)
+    ? projectDiscoveredCatalogItems([id]).find(view => view.inert) : undefined;
+  const stats = [{ label: '挂饰', value: charm ? charm.name : '未系挂饰' }];
+  if (charm) {
+    const effect = store.usesArsenal() ? charmDetail(charm.definitionId) : undefined;
+    stats.push({ label: '挂饰效果', value: effect?.trait ?? '本趟仅作装饰' });
+    lamp.flaw = effect?.flaw;
+  }
+  lamp.stats = stats;
+  return worn;
 }
 
 function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
@@ -116,47 +185,45 @@ function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
     if (item?.kind !== 'contaminant') return [];
     const view = projectItemForPlayer(item.contaminant);
     if (eq.breach?.[item.id] && index < count - 1) return [];
-    return (view.slot === 'passive') !== (index === count - 1) ? [`${view.name}需放入${view.slot === 'passive' ? '被动' : '主动'}挂位`] : [];
+    return (view.slot === 'passive') !== (index === count - 1) ? [`${view.name}需要放进${view.slot === 'passive' ? '被动' : '主动'}栏`] : [];
   });
   const reason = inventoryStore.getRun()?.status === 'active' ? '本次出击尚未结算。'
-    : weight > capacity ? '超过负重上限，请减少携带。' : !eq.weaponId ? '请先装上一把已成熟的武器。' : inventoryStore.getAssembly().conflicts[0] || (misplaced.length ? `${misplaced.join('；')}。` : '');
+    : weight > capacity ? '超过负重上限，请减少携带。' : !eq.weaponId ? '出发前请先装备一把武器。' : inventoryStore.getAssembly().conflicts[0] || (misplaced.length ? `${misplaced.join('；')}。` : '');
   const carriedOut = new Set(inventoryStore.getRun()?.carriedOutIds ?? []);
   // The loadout is projected separately. Only field loot is exchangeable.
   const carriedGear = options.mode === 'rift' ? inventoryStore.getItems().filter(item =>
     item.location.kind === 'carried' && (carriedOut.has(item.id) || inventoryStore.isEquipped(item.id))) : [];
-  const survival = getSurvivalAttributes();
+  const survival = options.getFieldSurvival?.() ?? getSurvivalAttributes();
   const modifiers = gameState.getSortieModifiers();
   const growth = readAttackSpeedModifiers('', growthSystem.getLevel).growthMultiplier ?? 1;
+  const physiology = projectPhysiology(options);
   return {
-    forecast: options.mode==='prepare'?request=>forecast(inventoryStore,request,growth):undefined,
+    forecast: options.mode === 'prepare' ? request => forecast(inventoryStore, request, growth, physiology?.opening?.pollution) : undefined,
     discoveryProgress: options.mode==='prepare'?inventoryStore.getGearDiscovery():undefined,
     compare:options.mode!=='prepare'?id=>{
       const item = inventoryStore.getItem(id);
       return item && item.kind !== 'contaminant' ? comparison(inventoryStore, item, growth) : '';
     }:undefined,
-    physiology: projectPhysiology(options),
+    physiology,
     departureGrades: options.mode === 'prepare' ? options.getDepartureGrades?.() : undefined,
     departureConditions: options.mode === 'prepare' ? [
-      { label: '混乱增速', value: formatChaosRateDelta(modifiers.chaosRateModifier) },
-      { label: '每堆所得示例', value: calculateKindlingYieldExamples(growthSystem.getModifiers().kindlingAffinity, modifiers.kindlingValueModifier).join(' / '), note: '小 / 中 / 大份 · 已含亲和' },
-      { label: '起始混乱', value: modifiers.startingChaos },
+      { label: '污染累积速度', value: formatChaosRateDelta(modifiers.chaosRateModifier) },
+      { label: '每堆薪柴', value: calculateKindlingYieldExamples(growthSystem.getModifiers().kindlingAffinity, modifiers.kindlingValueModifier).join(' / '), note: '依次为小、中、大堆，已计入额外收获' },
+      { label: '出发时的污染', value: modifiers.startingChaos },
     ] : undefined,
     lanternCharm: eq.lanternCharm ?? null,
-    charms: options.mode === 'prepare' ? projectDiscoveredCatalogItems(inventoryStore.getDiscoveredCatalogIds())
-      .filter(view => view.inert).map(view => ({
-        id: view.definitionId, modelId: view.definitionId, name: view.name, icon: outfitIcon(view.definitionId),
-        description: view.summary, ...charmDetail(view.definitionId), discovery: true, canEquip: true, weight: 0, location: 'stash' as const, kind: 'contaminant' as const,
-      })) : undefined,
+    charms: options.mode === 'prepare' ? projectCharmChoices(inventoryStore) : undefined,
     discoveries: options.mode === 'catalog' ? projectDiscoveredCatalogItems(inventoryStore.getDiscoveredCatalogIds()).map(view => ({
       id: `discovery:${view.definitionId}`, kind: 'contaminant' as const, discovery: true, name: view.name,
       weight: 0, location: 'stash' as const, description: view.summary,
       ...(view.inert?charmDetail(view.definitionId):{}), stageLabel: view.inert ? '提灯挂饰' : view.slot === 'passive' ? '整趟被动' : '主动',
       icon: outfitIcon(view.definitionId), canEquip: false, canOffer: false,
     })) : undefined,
-    fieldGear: carriedGear.map(item => {
+    kit: options.mode === 'prepare' ? projectKit(eq) : undefined,
+    fieldGear: [...carriedGear.map(item => {
       const view = projectInventoryItem(item, 'rift');
       return { ...view, equippedLabel: view.equippedLabel ?? '带入', canEquip: false, canOffer: false };
-    }),
+    }), ...(options.mode === 'rift' ? projectFieldKit(inventoryStore) : [])],
     items: inventoryStore.getItems().filter(item => options.mode === 'rift'
       ? (item.location.kind === 'carried' && !carriedOut.has(item.id) && !inventoryStore.isEquipped(item.id)) || nearby.has(item.id)
       : item.location.kind !== 'ground' && availableItem(item)).map(item => projectInventoryItem(item, options.mode)),

@@ -10,7 +10,7 @@ import { forestMargin, resistOutward } from '@/generation/world-study/crystal-sp
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
 import { TileType } from '@/types/game-types';
 import { hasLineOfSight } from '@/utils/grid-raycast';
-import { Scene, InstancedMesh, Mesh, SkinnedMesh, Matrix4, Vector3, Raycaster } from 'three';
+import { Scene, InstancedMesh, Mesh, ShaderMaterial, SkinnedMesh, Matrix4, Vector3, Raycaster } from 'three';
 import {
   createR100ProductionRecipe,
   createR100AutomaticRecipe,
@@ -25,7 +25,7 @@ import { compileNativeVolumeRaster } from '@/generation/world-study/native-volum
 import { selectMasterSourceCells } from '@/systems/r100-world/source-cells';
 import { createNativeAutoConnectivity, createNativeAutoTraversalTemplate } from '@/generation/world-study/native-auto-traversal';
 import { nativePrimitive } from '@/generation/world-study/native-spatial-geometry';
-import { growForest, mineralVein } from '@/systems/crystal/forest';
+import { growForest, mineralVein, randomStream } from '@/systems/crystal/forest';
 import { keeperEyeHeight } from '@/systems/crystal/equipment';
 import { hollowPeak } from '@/systems/crystal/absences';
 import { fibreYaw } from '@/systems/crystal/inlay';
@@ -535,6 +535,19 @@ function verifyScenery(
   );
 }
 
+/** Preserve the historical forest fixtures while checking the new particle
+ * field separately. Its RNG is independent of trees, resources and terrain. */
+function driftMatrices(seed: number, span: number, height: number, count: number) {
+  const random = randomStream(seed), transform = new Matrix4();
+  const result = new Float32Array(16 * count);
+  for (let i = 0; i < count; i++) {
+    transform.makeTranslation(
+      (random() - .5) * span, 4 + height * random() ** 1.47, (random() - .5) * span,
+    ).toArray(result, i * 16);
+  }
+  return result;
+}
+
 function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily = false, current = false) {
   let recipe = current ? createR100ProductionRecipe('crystal-fibre', seed, grade)
     : createR100AutomaticRecipe('crystal-fibre', seed, grade, true);
@@ -658,14 +671,30 @@ function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily =
       digest.copy().digest('hex'),
       '55deba397a476b9277131a9fad1b303148456f6bd67c70fb40777973dc84830e',
     );
-  let count = 0;
+  const historical = digest.copy();
+  let count = 0, clouds = 0;
   forest.traverse((node) => {
-    if (node instanceof InstancedMesh) {
-      count += node.count;
-      assert(node.instanceMatrix.array.every(Number.isFinite));
-      digest.update(new Uint8Array(node.instanceMatrix.array.buffer));
-    }
+    if (!(node instanceof InstancedMesh)) return;
+    count += node.count;
+    const matrices = node.instanceMatrix.array;
+    assert(matrices.every(Number.isFinite));
+    const bytes = new Uint8Array(matrices.buffer, matrices.byteOffset, matrices.byteLength);
+    digest.update(bytes);
+    if (node.name === 'salt-drift') {
+      clouds++;
+      const [span, height, motes, crust] = ({
+        low: [384, 128, 270, 0], medium: [342, 108.5, 490, .5], severe: [300, 89, 710, 1],
+      } as const)[grade];
+      assert(node.material instanceof ShaderMaterial);
+      assert.equal(node.count, motes);
+      assert.equal(node.material.uniforms.crust!.value, crust);
+      assert.equal(node.material.uniforms.span!.value, span);
+      assert.deepEqual(matrices, driftMatrices(layout.seed, span, height, motes));
+      // Rebuild only the old cloud for the original combined signature.
+      historical.update(new Uint8Array(driftMatrices(layout.seed, 384, 128, 710).buffer));
+    } else historical.update(bytes);
   });
+  assert.equal(clouds, 1);
   assert(count > 1000);
   const hash = digest.digest('hex').slice(0, 16);
   console.log(
@@ -676,7 +705,7 @@ function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily =
     layout.enemySpawns.length,
     Array.from(manifest.nucleusCounts.values()),
   );
-  return hash;
+  return { current: hash, original: historical.digest('hex').slice(0, 16) };
 }
 // Actual production departures, including a full history of repeat visits.
 const activeViews: Record<string, string> = {
@@ -701,11 +730,11 @@ for (const grade of ['low', 'medium', 'severe'] as const) {
 console.log('72 departures: three first-person worlds, all grades and seeds preserved');
 // Visual layout with the arches seated above the aperture on the upper lip.
 // The separate pre-family gameplay digest above must remain unchanged.
-assert.equal(verify(156, 'low', true), '2e7ecf0305c07312');
+assert.equal(verify(156, 'low', true).original, '2e7ecf0305c07312');
 const first = verify(156, 'low');
-assert.equal(first, 'efafe7d685651349');
-assert.equal(verify(156, 'low'), first);
-assert.equal(verify(3, 'low'), 'aa6b73f3c09eafb1');
-assert.equal(verify(156, 'medium'), '8ab794dc6b2e8409');
-assert.equal(verify(156, 'severe'), '9f5369867d15a2cd');
+assert.equal(first.original, 'efafe7d685651349');
+assert.deepEqual(verify(156, 'low'), first);
+assert.equal(verify(3, 'low').original, 'aa6b73f3c09eafb1');
+assert.equal(verify(156, 'medium').original, '8ab794dc6b2e8409');
+assert.equal(verify(156, 'severe').original, '9f5369867d15a2cd');
 for (const grade of ['low','medium','severe'] as const) verify(156, grade, false, true);

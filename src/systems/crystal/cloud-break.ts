@@ -86,6 +86,10 @@ export function cloudBreak(cover=.5) {
       float rain=noise2(vec2(cloud.x*.87+cloud.y,cloud.y)*vec2(43.,3.)+wind*2.6);
       float silver=smoothstep(.53,.7,depth)*(1.-smoothstep(.7,.83,depth));
       c+=vec3(.024,.053,.057)*silver*rain*exp(-dist*.93);
+      // The leading edge of the deck starts to mineralise before the
+      // canopy closes. The light follows the existing folds in the cloud.
+      float fringeIce=4.*crystalCover*(1.-crystalCover)*silver*rain;
+      c+=vec3(.021,.193,.136)*fringeIce*(.42+crest);
       c+=vec3(.29,.36,.36)*exp(-dist*2.84)*(.2+1.1*crest)*ridge;
       c*=1.-.77*smoothstep(.62,.78,1.-layer*.62-foam*.32)*smoothstep(.0,.34,h);
       // Mask the antipode before projecting onto the disk. Without this,
@@ -142,7 +146,8 @@ export function cloudBreak(cover=.5) {
       // Pressure softens the distant silhouettes but never wipes the whole
       // horizon to a flat colour. The moon remains a stable bearing.
       float fog=fringe*(1.-smoothstep(.016,.57,h))*.52;
-      vec3 pale=c*vec3(.94,1.2,1.39)+vec3(.053,.088,.096)*smoothstep(.07,.41,h);
+      vec3 pale=c*vec3(1.03,1.16,1.24)+vec3(.073,.093,.093)*smoothstep(.07,.41,h);
+      pale+=vec3(.34,.214,.071)*exp(-dist*2.84)*smoothstep(.038,.29,h);
       vec3 violet=c*vec3(1.73,.61,1.49)+vec3(.046,.012,.087);
       c=mix(mix(pale,c,2.*min(.5,crystalCover)),violet,max(0.,2.*crystalCover-1.));
       if(crystalCover>.25&&dir.x>.4){

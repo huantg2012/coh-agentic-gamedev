@@ -248,6 +248,13 @@ function validateRun(j, tag, layout, expected) {
     '事件顺序错误',
   );
 }
+// The 313 archived trips predate the current first-person combos and field
+// curves. Pin the original rules and labels when re-auditing that recording.
+// In particular, re-project the recorded frames with the original weapons.
+// New recordings must always match the live rules in full.
+const previous = {
+  pressure: '05d0b921', recipes: '0a175d12', arms: '941ee781', builds: 'b78ecf57', outfits: '468f4ac1',
+};
 function examine(bundle) {
   assert.equal(byKey.size, campaign.length);
   assert.deepEqual(
@@ -255,8 +262,12 @@ function examine(bundle) {
     [10, 3, 3, 30, 5, 17],
   );
   const { records, layouts, photos } = bundle;
-  for (const [k, v] of Object.entries(data))
-    assert.deepEqual(bundle[k], JSON.parse(JSON.stringify(v)), '需要更新证据中的 ' + k);
+  const archived = check && checkpointChecksum(bundle.recipes) === previous.recipes;
+  if (archived) console.log('复核旧版 313 趟行程，采用当时的武器和地图参数。新视距对照见 grade-report.mjs。');
+  for (const [k, v] of Object.entries(data)) {
+    if (archived && Object.hasOwn(previous, k)) assert.equal(checkpointChecksum(bundle[k]), previous[k], k);
+    else assert.deepEqual(bundle[k], JSON.parse(JSON.stringify(v)), '需要更新证据中的 ' + k);
+  }
   const lookup = new Map(layouts.map((x) => [label(x), x]));
   assert.equal(lookup.size, layouts.length);
   if (!draft) {
@@ -310,7 +321,7 @@ function examine(bundle) {
       '遗漏样本',
     );
   const groups = grades.flatMap((g) => worlds.map((w) => groupReport(w, g, records)));
-  const examples = comparisons(records);
+  const examples = comparisons(records, bundle.arms);
   for (const g of groups)
     if (g.n) {
       console.log(
@@ -339,10 +350,10 @@ function examine(bundle) {
     }
     for (const v of examples) {
       for (const example of [v.good, v.bad]) {
-        const item = arms.find((w) => w.id === v.id);
+        const item = bundle.arms.find((w) => w.id === v.id);
         assert(example, v.world + ' ' + v.id + ' 需要补充遭遇对照');
-        assert.equal(arms.find((w) => w.id === example.peers[0].id).type, item.type);
-        assert.notEqual(arms.find((w) => w.id === example.peers[1].id).type, item.type);
+        assert.equal(bundle.arms.find((w) => w.id === example.peers[0].id).type, item.type);
+        assert.notEqual(bundle.arms.find((w) => w.id === example.peers[1].id).type, item.type);
         assert(ids.has(example.from));
       }
     }

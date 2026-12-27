@@ -2,6 +2,7 @@ import type { BreachKind } from '@/types/inventory-types';
 import { armorSlot, isWeapon, type Base } from '@/systems/arsenal/catalog';
 import type { AttackPlan } from '@/systems/arsenal/projection';
 import type { WornModels } from '@/systems/outfit/dressing';
+import { distance, seconds } from '@/systems/arsenal/wording';
 import { mark } from './ornament';
 import { hasMotionStudy } from './motion-workshop';
 
@@ -25,6 +26,11 @@ export const heading = (s: string) => `<h3>${s}</h3>`;
 export const facts = (rows: (string | number)[][]) =>
   `<dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
 export const fmt = (n: number) => String(Math.round(n * 100) / 100);
+export function metricValue(id: string, value: number) {
+  if (id === 'search' || id === 'interval') return seconds(value);
+  if (id === 'speed') return distance(value) + ' / 秒';
+  return fmt(value);
+}
 export const handPreview = (spec: Showcase) => ['hand', 'wrist', 'coat', 'charm'].includes(spec.slot ?? '');
 export const viewers = (spec: Showcase) =>
   spec.id

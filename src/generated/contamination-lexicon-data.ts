@@ -605,7 +605,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: 'cone',
     coverageBucket: '',
     utteranceId: '',
-    displayToken: '它正对着的那一面，先别过去。',
+    displayToken: '先别从正面过。等它转头。',
   },
   observe_jia_look_2: {
     id: 'observe_jia_look_2',
@@ -613,7 +613,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: 'cone',
     coverageBucket: '',
     utteranceId: '',
-    displayToken: '别把自己送进它眼里，换一边过。',
+    displayToken: '别从它眼皮底下过，绕个弯。',
   },
   observe_jia_look_3: {
     id: 'observe_jia_look_3',
@@ -637,7 +637,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: 'cone',
     coverageBucket: '',
     utteranceId: '',
-    displayToken: '那边有遮挡的话，就不用从它面前走。',
+    displayToken: '找个地方躲一躲，等它走远。',
   },
   observe_jia_look_6: {
     id: 'observe_jia_look_6',
@@ -653,7 +653,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: 'cone',
     coverageBucket: '',
     utteranceId: '',
-    displayToken: '灯照得到它，它也可能看得到这里。',
+    displayToken: '灯照见它了。它会不会也看见我了？',
   },
   observe_jia_look_8: {
     id: 'observe_jia_look_8',
@@ -661,7 +661,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: 'cone',
     coverageBucket: '',
     utteranceId: '',
-    displayToken: '把它盯着的那一片让出来。',
+    displayToken: '它还盯着前面。绕到背后去。',
   },
   observe_jia_hear_1: {
     id: 'observe_jia_hear_1',
@@ -685,7 +685,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: 'hear',
     coverageBucket: '',
     utteranceId: '',
-    displayToken: '每一步都得收住声音。',
+    displayToken: '慢点。别让靴跟磕出声。',
   },
   observe_jia_hear_4: {
     id: 'observe_jia_hear_4',
@@ -693,7 +693,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: 'hear',
     coverageBucket: '',
     utteranceId: '',
-    displayToken: '隔着东西也不保险，声音过得去。',
+    displayToken: '隔着墙也不保险。别出声。',
   },
   observe_jia_hear_5: {
     id: 'observe_jia_hear_5',
@@ -701,7 +701,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: 'hear',
     coverageBucket: '',
     utteranceId: '',
-    displayToken: '先停一下。别让脚步接着响。',
+    displayToken: '停一下。它在听我的脚步。',
   },
   observe_jia_hear_6: {
     id: 'observe_jia_hear_6',
@@ -725,7 +725,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: 'hear',
     coverageBucket: '',
     utteranceId: '',
-    displayToken: '脚下有东西的话，先避开，别踢到。',
+    displayToken: '脚底下看仔细，别踢响了什么。',
   },
   observe_yi_infiltrate_1: {
     id: 'observe_yi_infiltrate_1',
@@ -749,7 +749,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'infiltrate',
     utteranceId: '',
-    displayToken: '贴着墙走，这回不合适。',
+    displayToken: '这回可不能贴墙走。',
   },
   observe_yi_infiltrate_4: {
     id: 'observe_yi_infiltrate_4',
@@ -765,7 +765,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'overwrite',
     utteranceId: '',
-    displayToken: '缝里那点亮离得太近了。往外挪。',
+    displayToken: '缝里透着光。别凑过去。',
   },
   observe_yi_overwrite_2: {
     id: 'observe_yi_overwrite_2',
@@ -773,7 +773,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'overwrite',
     utteranceId: '',
-    displayToken: '这一面不能拿来靠。',
+    displayToken: '这面墙在动。别靠上去。',
   },
   observe_yi_overwrite_3: {
     id: 'observe_yi_overwrite_3',
@@ -797,7 +797,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'infiltrate',
     utteranceId: '',
-    displayToken: '那层东西盖着地，鞋底别贴上去。',
+    displayToken: '地上糊了一层东西。别踩。',
   },
   observe_bing_infiltrate_2: {
     id: 'observe_bing_infiltrate_2',
@@ -821,7 +821,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'infiltrate',
     utteranceId: '',
-    displayToken: '地面还认得出，贴在上面的可不是地面。',
+    displayToken: '底下还是原来的路。上面那层会动。',
   },
   observe_bing_infiltrate_5: {
     id: 'observe_bing_infiltrate_5',
@@ -845,7 +845,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'overwrite',
     utteranceId: '',
-    displayToken: '那片东西下面，原来的地已经看不见了。',
+    displayToken: '连地都盖住了。往旁边走。',
   },
   observe_bing_overwrite_2: {
     id: 'observe_bing_overwrite_2',
@@ -853,7 +853,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'overwrite',
     utteranceId: '',
-    displayToken: '不能把这一层当成地面走。',
+    displayToken: '那一层底下，真有路吗？',
   },
   observe_bing_overwrite_3: {
     id: 'observe_bing_overwrite_3',
@@ -869,7 +869,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'overwrite',
     utteranceId: '',
-    displayToken: '要绕到那一整片外面去。',
+    displayToken: '这一片都沾上了。得绕远点。',
   },
   observe_bing_overwrite_5: {
     id: 'observe_bing_overwrite_5',
@@ -893,7 +893,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'infiltrate',
     utteranceId: '',
-    displayToken: '那里看着空，不能当空处走。',
+    displayToken: '看着是条空路。再看一眼……',
   },
   observe_ding_infiltrate_2: {
     id: 'observe_ding_infiltrate_2',
@@ -901,7 +901,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'infiltrate',
     utteranceId: '',
-    displayToken: '先绕开这一团，别往里面试。',
+    displayToken: '绕过这团东西。别拿身子试。',
   },
   observe_ding_infiltrate_3: {
     id: 'observe_ding_infiltrate_3',
@@ -917,7 +917,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'infiltrate',
     utteranceId: '',
-    displayToken: '有东西占着这段地方。得另找路。',
+    displayToken: '前面有团东西挡着，得另找路。',
   },
   observe_ding_infiltrate_5: {
     id: 'observe_ding_infiltrate_5',
@@ -925,7 +925,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'infiltrate',
     utteranceId: '',
-    displayToken: '脚边空着，上面却不空。',
+    displayToken: '光看脚下不行。头顶还有东西。',
   },
   observe_ding_infiltrate_6: {
     id: 'observe_ding_infiltrate_6',
@@ -941,7 +941,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'overwrite',
     utteranceId: '',
-    displayToken: '那里面的远近搅在一起了。',
+    displayToken: '越往里看，越摸不准它有多远。',
   },
   observe_ding_overwrite_2: {
     id: 'observe_ding_overwrite_2',
@@ -957,7 +957,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'overwrite',
     utteranceId: '',
-    displayToken: '这段地方被占满了。退开一点看。',
+    displayToken: '它把路堵住了。退几步，找条缝。',
   },
   observe_ding_overwrite_4: {
     id: 'observe_ding_overwrite_4',
@@ -981,7 +981,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: 'overwrite',
     utteranceId: '',
-    displayToken: '从外面看，就已经分不清里面是什么了。',
+    displayToken: '看不清里面藏着什么。别进去。',
   },
   observe_utt_door: {
     id: 'observe_utt_door',
@@ -1037,7 +1037,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: '',
     utteranceId: 'eye_in_the_seam',
-    displayToken: '能从缝里看出去，也能从里面看回来。',
+    displayToken: '我在往里看。里面也有东西在看我。',
   },
   observe_utt_eye_4: {
     id: 'observe_utt_eye_4',
@@ -1053,7 +1053,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: '',
     utteranceId: 'cluster_lung',
-    displayToken: '那一片一张一缩，边缘也得让开。',
+    displayToken: '它还在一张一缩。离边上远点。',
   },
   observe_utt_lung_2: {
     id: 'observe_utt_lung_2',
@@ -1061,7 +1061,7 @@ export const OBSERVE_LINE_DATA: Record<string, ObserveLineDef> = {
     sense: '',
     coverageBucket: '',
     utteranceId: 'cluster_lung',
-    displayToken: '先看它涨到哪儿。别照着现在的边走。',
+    displayToken: '先等等。看它能涨到哪儿。',
   },
   observe_utt_lung_3: {
     id: 'observe_utt_lung_3',

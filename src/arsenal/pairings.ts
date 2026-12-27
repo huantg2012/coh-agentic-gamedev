@@ -10,10 +10,10 @@ import {
   mechanics,
   type Base,
 } from '@/systems/arsenal/catalog';
-import { caseRun, encounters, example, experiments, metricNames, outfits, specimen } from '@/systems/arsenal/cases';
+import { FittingError, caseRun, encounters, example, experiments, metricNames, outfits, specimen } from '@/systems/arsenal/cases';
 import { get } from './graph';
 import { mark, stamp } from './ornament';
-import { fmt } from './presentation';
+import { fmt, metricValue } from './presentation';
 
 // "收录" always uses the same default variant as graph.ts. Other items in
 // the same slot are alternatives for comparison, never extra recorded builds.
@@ -62,14 +62,9 @@ export function compare(x: Recipe, current: GearInstance) {
   try {
     return { before, after: caseRun(change, x.scenario), message: '' };
   } catch (error) {
-    if (error instanceof Error) {
-      const text = error.message;
-      if (text.startsWith('构筑超重'))
-        return { before, message: '换装后超过负重上限。换一件更轻的装备，或试试减重、扩容。' };
-      if (text.includes('互斥') || text.includes('每趟最多启用'))
-        return { before, message: text + '。请更换后缀再试。' };
-    }
-    throw error;
+    if (!(error instanceof FittingError)) throw error;
+    const advice = error.reason === 'weight' ? '换一件更轻的装备，或试试减重、扩容。' : '请更换后缀再试。';
+    return { before, message: error.message + '。' + advice };
   }
 }
 
@@ -120,7 +115,7 @@ export function pairing(rows: Recipe[], index: number, current: GearInstance) {
       : '';
   const metricKeys = [...new Set([x.focus, x.focus === 'hp' ? 'damage' : 'hp', 'p'])];
   const value = (r: typeof before, id: string) =>
-    fmt(id === 'p' ? r.p : r.metrics[id]!) + (['interval', 'search'].includes(id) ? ' 毫秒' : '');
+    metricValue(id, id === 'p' ? r.p : r.metrics[id]!);
   const results = (label: string, r: typeof before) =>
     `<tr><th>${label}</th>${metricKeys.map((k) => `<td>${value(r, k)}</td>`).join('')}</tr>`;
   const table = after

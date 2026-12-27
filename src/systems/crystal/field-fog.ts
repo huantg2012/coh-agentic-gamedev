@@ -5,9 +5,9 @@ import type { PollutionGrade } from '@/generation/world-study/pollution-grade';
 // grade keeps the world's original light. The showroom uses the same colours.
 export function tintFieldFog(fog: FogExp2, grade: PollutionGrade, basin: boolean, kilns: boolean, edge: number) {
   if (grade === 'low') {
-    if (basin) fog.color.setRGB(.16, .294, .26);
+    if (basin) fog.color.setRGB(.211, .305, .247);
     else if (kilns) fog.color.setRGB(.094, .112, .142);
-    else fog.color.setRGB(.083, .151, .177);
+    else fog.color.setRGB(.126, .169, .16);
   } else if (grade === 'severe') {
     if (basin) fog.color.setRGB(.026, .071 + .027 * edge, .136);
     else if (kilns) fog.color.setRGB(.139 + .07 * edge, .033, .021);

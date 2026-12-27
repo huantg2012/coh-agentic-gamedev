@@ -4,6 +4,7 @@ import type { BreachKind } from '@/types/inventory-types';
 import { FieldEffects, finalSound, round2, searchPlan, type Victim } from './events';
 import type { FieldArsenal } from './field';
 import type { AttackPlan } from './projection';
+import { noiseRisk, seconds } from './wording';
 
 export interface UseGesture {
   kind: BreachKind;
@@ -49,7 +50,7 @@ function predict(f: FieldArsenal, { plan: a, victims, firstContact, intercept }:
   if (!victims.length)
     return {
       targets: [], intercept: core, warn: true,
-      detail: `预计只中核心　耐久 −1　命中声 ${sound}　看清脚下再换位`,
+      detail: `只能击中核心　耐久 −1　${noiseRisk(sound)}`,
     };
   const kill = finalSound(a.kill, a.clang, f.live.silenced());
   const probe = (base: number) => {
@@ -74,12 +75,12 @@ function predict(f: FieldArsenal, { plan: a, victims, firstContact, intercept }:
   const saturated = f.live.p() + low.due >= 100 - 1e-8;
   const offer =
     a.effects.strike?.id === 'bloodprice' && f.live.p() >= 75 ? (low.sacrificed ? ' · 献祭' : ' · 未献祭') : '';
-  const extra = low.spent ? ' · 耗火' : offer;
+  const extra = low.spent ? ' · 余火 −1' : offer;
   return {
     targets,
     intercept: core,
     warn: saturated,
-    detail: `预计命中 ×${targets.length}　污染 +${round2(low.paid)}${saturated ? ' 满污' : ''}　命中声 ${sound}${extra}`,
+    detail: `预计命中 ${targets.length} 个敌人　污染 +${round2(low.paid)}${saturated ? '（已达上限）' : ''}${extra}　${noiseRisk(sound)}`,
   };
 }
 export function instruments(f: FieldArsenal, nearPile: boolean, aim?: TargetReading): InstrumentFrame {
@@ -96,9 +97,9 @@ export function instruments(f: FieldArsenal, nearPile: boolean, aim?: TargetRead
   // the weapon forecast, otherwise a patrol can hide it by approaching loot.
   const ready = aim && !s.search && !s.cast;
   const preview = ready ? predict(f, aim) : undefined;
-  const pursuit = f.live.chasing() ? '追击中　' : '';
+  const pursuit = f.live.chasing() ? '有敌人在追你　' : '';
   if (preview?.targets.length && hunger) preview.detail += ' · 饥渴';
-  const costs = [mutter && '低语', stiff && '僵指'].filter(Boolean);
+  const costs = [mutter && '低语使声音传得更远', stiff && '僵指使翻找变慢'].filter(Boolean);
   return {
     use: f.gesture(),
     trace: s.trace,
@@ -110,7 +111,7 @@ export function instruments(f: FieldArsenal, nearPile: boolean, aim?: TargetRead
     aim: preview,
     search:
       lock && !s.cast
-        ? `${pursuit}${round2(lock.duration / 1000)} 秒　声半径 ${lock.sound}${lock.reserved ? '　预留 1 余火' : ''}${costs.length ? '　' + costs.join(' · ') : ''}`
+        ? `${pursuit}翻找需 ${seconds(lock.duration)}　${noiseRisk(lock.sound)}${lock.reserved ? '　成功后消耗 1 余火' : ''}${costs.length ? '　' + costs.join(' · ') : ''}`
         : undefined,
   };
 }

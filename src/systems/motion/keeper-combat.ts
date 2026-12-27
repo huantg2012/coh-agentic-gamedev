@@ -18,6 +18,7 @@ export interface KeeperAction {
   release?: number;
   lampLift?: number;
   elbowForward?: number;
+  elbowHigh?: number;
   response?: Response;
 }
 
@@ -89,6 +90,7 @@ export function keeperCombat(rig: Rig) {
     sideAxis = new T.Vector3();
   const basis = new T.Matrix4();
   const forward = new T.Vector3(0, 0, 1);
+  const highPole = new T.Vector3(-0.38, 0.78, -0.4);
   const mount = new T.Quaternion();
   function pose(cue: KeeperAction) {
     const { gripPose, active, charge, through, down, reach = 0 } = cue;
@@ -142,6 +144,7 @@ export function keeperCombat(rig: Rig) {
       arm.goal.set(gripPose.x, gripPose.y, gripPose.z);
       const k = cue.elbowForward ?? 0;
       arm.pole.set(-1, -0.49 - 0.26 * k, -0.71 + 1.32 * k);
+      if (cue.elbowHigh) arm.pole.lerp(highPole, cue.elbowHigh);
       arm.solve();
       grip.close(cue.release);
       // Allow wrist deviation but keep the knuckles in front of the cuff.

@@ -10,6 +10,7 @@ import { attackPlan, type AttackPlan } from './projection';
 import { FieldEffects, finalSound, pct, round2 } from './events';
 import { breachPlan, toolDebt } from './tools';
 import { debts, weaponSpec, type Cost } from './catalog';
+import { breachEffect, noiseRisk } from './wording';
 
 export type SoundLevel = 'suspicious' | 'alert';
 export interface FieldBindings {
@@ -116,7 +117,7 @@ export class FieldArsenal extends FieldEffects {
         this.live.position(),
         radius + amount,
         charges.includes('burst') ? 'alert' : 'suspicious',
-        amount ? '抢收' : '用物',
+        amount ? '抢收' : '使用污染物',
         charges.includes('burst') ? 'burst' : 'pulse',
       );
     return {
@@ -179,8 +180,9 @@ export class FieldArsenal extends FieldEffects {
       const pollution = round2(plan.pollution * pct(this.ward));
       const noise = plan.sound + (c.kind === 'rush' ? this.total().penalties.mutter : 0);
       const cost = [
-        noise && '声半径 ' + noise,
-        pollution && '污染 +' + pollution + (pollution + this.live.p() >= 100 ? ' 满污' : ''),
+        noise && noiseRisk(noise),
+        pollution && '污染 +' + round2(Math.min(pollution, 100 - this.live.p())) +
+          (pollution + this.live.p() >= 100 ? '（达到上限）' : ''),
       ]
         .filter(Boolean)
         .join(' · ');
@@ -199,7 +201,7 @@ export class FieldArsenal extends FieldEffects {
         duration: c.time,
         outcome: 'holding',
         release: 0,
-        detail: plan.short + ' ' + round2(effect) + plan.entry.unit + '　' + cost,
+        detail: plan.short + ' · ' + breachEffect(plan.kind, round2(effect)) + '　' + cost,
       };
     }
     const end = this.returning;
@@ -222,10 +224,12 @@ export class FieldArsenal extends FieldEffects {
     if (b.hp() <= 0) return '已经失去行动能力';
     if (kind === 'heal' && b.hp() >= b.maxHealth()) return '生命已满';
     if (kind === 'purge' && b.p() <= 0) return '当前没有污染';
-    if (kind === 'shield' && s.shield) return '已有代伤';
-    if (kind === 'free' && (!b.grounded() || s.freeMs > 0)) return '脚下没有可解除的减速';
-    if (kind === 'trace' && (s.traceMs > 0 || !this.canTrace(amount))) return '正在回迹，或足迹不足';
-    if (kind === 'rush' && (!target || target !== b.rushTarget())) return '请靠近尚未翻找的目标';
+    if (kind === 'shield' && s.shield) return '代伤仍在生效，不能叠加';
+    if (kind === 'free' && s.freeMs > 0) return '脱缚仍在生效';
+    if (kind === 'free' && !b.grounded()) return '只有被地面拖慢时才能脱缚';
+    if (kind === 'trace' && s.traceMs > 0) return '回迹仍在显示足迹';
+    if (kind === 'trace' && !this.canTrace(amount)) return '还没有足迹，先走几步再使用回迹';
+    if (kind === 'rush' && (!target || target !== b.rushTarget())) return '请靠近还没翻找过的物资堆';
     return '';
   }
   start(slot: number) {
@@ -243,7 +247,7 @@ export class FieldArsenal extends FieldEffects {
     this.live.changed();
     return true;
   }
-  cancel(reason = '破封中断，物件保留') {
+  cancel(reason = '破封中断，物品没有消耗') {
     if (!this.busy) return;
     this.note(reason, { itemId: this.state.cast!.id, source: this.mode(this.state.cast!.slot)?.source });
     this.releaseItem('cancelled');
@@ -283,7 +287,7 @@ export class FieldArsenal extends FieldEffects {
     const result = this.store.consumeEquipmentUse(c.id, key, c.kind);
     if (!result.ok) {
       if (c.kind === 'rush') throw Error('抢收和破封耗用未能一起提交');
-      this.cancel('未能记下破封，物件保留');
+      this.cancel('破封未能保存，物品没有消耗');
       return;
     }
     delete this.state.cast;
@@ -311,8 +315,7 @@ export class FieldArsenal extends FieldEffects {
     this.live.message(
       plan.short +
         ' · ' +
-        round2(restored || amount) +
-        plan.entry.unit +
+        breachEffect(kind, round2(kind === 'heal' || kind === 'purge' ? restored : amount)) +
         ' · ' +
         charges.map((id) => debts[id]!.name).join('、'),
     );

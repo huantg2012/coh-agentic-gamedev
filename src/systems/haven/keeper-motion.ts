@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { type KeeperGait, runGait, slowGait } from './keeper-pace';
 import { Rig } from '../motion/rig';
+import { seatedDepth } from './bench-rest';
 import { arc, ease } from '../motion/phrasing';
 
 const { sin, cos, PI, exp } = Math;
@@ -28,11 +29,50 @@ export interface KeeperBeat {
 // The showroom samples the same accents on one clip at a time.
 type KeeperBlend = { idleWeight: number };
 
+// The baked walk and run leave room for the lantern and the flared coat by
+// abducting both upper arms. Bring the elbows towards the ribs in the actual
+// shoulder plane, retaining the forward/back swing even while turning.
+function armCarry(rig: Rig) {
+  const across = new T.Vector3(), direction = new T.Vector3(), target = new T.Vector3();
+  const frame = new T.Quaternion(), delta = new T.Quaternion();
+  const arms = (['L', 'R'] as const).map((side) => ({
+    upper: rig.joint('upper_arm' + side),
+    lower: rig.joint('forearm' + side),
+    shoulder: new T.Vector3(),
+  }));
+  return (stride: number, running: number) => {
+    if (stride <= 0) return;
+    for (const { upper, shoulder } of arms) upper.position(shoulder);
+    across.subVectors(arms[0]!.shoulder, arms[1]!.shoulder).normalize();
+    for (let index = 0; index < arms.length; index++) {
+      const { upper, lower, shoulder } = arms[index]!;
+      const side = index ? -1 : 1;
+      lower.position(direction).sub(shoulder).normalize();
+      const lateral = direction.dot(across) * side;
+      const relaxed = index ? 0.181 : 0.232;
+      if (lateral <= relaxed) continue;
+      const draw = (lateral - relaxed) * (0.76 + 0.07 * running) * stride;
+      const width = lateral - draw;
+      target.copy(direction).addScaledVector(across, -lateral * side)
+        .setLength(Math.sqrt(1 - width * width)).addScaledVector(across, width * side);
+      upper.parentRotation(frame).invert();
+      delta.setFromUnitVectors(direction.applyQuaternion(frame), target.applyQuaternion(frame));
+      const arm = rig.edit(upper);
+      arm.quaternion.premultiply(delta);
+      // Counter-rotate the forearm so the wrist can clear the side of the
+      // coat. This also keeps the grip independent of the elbow correction.
+      frame.copy(arm.quaternion).invert().multiply(delta.invert()).multiply(arm.quaternion);
+      rig.edit(lower).quaternion.premultiply(frame);
+    }
+  };
+}
+
 export function keeperAccents(root: T.Object3D) {
   const rig = new Rig(root);
   const lamp = rig.pendulum('Lantern');
   const legs = (['L', 'R'] as const).map((s) => rig.limb('thigh' + s, 'shin' + s, 'foot' + s));
   const right = rig.limb('upper_armR', 'forearmR', 'handR');
+  const carry = armCarry(rig);
   const restore = () => rig.restore();
   const support = rig.solePlane();
   function plant(flight = 0) {
@@ -107,11 +147,13 @@ export function keeperAccents(root: T.Object3D) {
       -0.056 * turn,
       -0.018 * breath - 0.013 * stride,
     );
+    // Give the glove a centimetre of clearance as the coat settles into a pivot.
+    const atRest = cue.phase === undefined ? 0 : (1 - stride) * free;
     rig.turn(
       'forearmR',
       0.052 * spread - 0.091 * transfer - 0.12 * brake - 0.074 * watch,
       0.043 * sway,
-      -0.04 * stride - 0.016 * fatigue,
+      -0.067 * stride - 0.016 * fatigue - 0.024 * Math.abs(turn) - 0.04 * atRest,
     );
     rig.turn(
       'handR',
@@ -128,7 +170,12 @@ export function keeperAccents(root: T.Object3D) {
     );
     // The observation take already places the hand over the lamp. A second
     // hand target pushed the elbow outward as the character looked around.
-    rig.turn('forearmL', -0.071 * transfer - 0.047 * breath + 0.06 * push, -0.06 * turn, 0.019 * stride);
+    rig.turn('forearmL', -0.071 * transfer - 0.047 * breath + 0.06 * push, -0.06 * turn, 0.054 * stride);
+    if (cue.phase !== undefined) {
+      carry(stride, running);
+      // Lift the lamp in front of the moving thigh as the runner pushes off.
+      rig.turn('forearmL', -0.42 * running * stride, 0, 0);
+    }
     if (lean > 0) {
       right.goal.set(-0.25, 0.58 + 0.12 * (1 - sit), 0.293);
       right.pole.set(-1, 0.27, -0.58);
@@ -191,7 +238,8 @@ export function keeperAccents(root: T.Object3D) {
 export function keeperDirection(
   root: T.Object3D,
   sample: (
-    time: number, dt: number, travel: number, sit: number, cue: KeeperBeat, stage: number, age: number,
+    time: number, dt: number, travel: number, seatPhase: number, cue: KeeperBeat, stage: number,
+    pushAge: number, brakeAge: number,
   ) => KeeperGait & KeeperBlend,
 ) {
   const model = root.children.find(
@@ -200,58 +248,67 @@ export function keeperDirection(
   if (!model) return; // The legacy articulated figure has a different hierarchy.
   const layer = keeperAccents(model);
   let moving = false,
-    age = Infinity,
+    pushAge = Infinity,
+    brakeAge = Infinity,
     waiting = 0;
   let pivotPhase = 0;
   let speed = 0,
     look = 0,
+    glance = 0,
+    fatigue = 0,
     previous: number | undefined,
-    previousSit = 0,
     lift = 0;
-  function update(time: number, dt: number, distance: number, sit: number) {
+  function update(time: number, dt: number, distance: number, seatPhase: number) {
+    const sit = seatedDepth(seatPhase);
     const yaw = root.rotation.y;
     const angle = previous === undefined ? 0 : yaw - previous;
     previous = yaw;
     const target = T.MathUtils.clamp(Math.atan2(sin(angle), cos(angle)) / Math.max(dt * 6, 0.01), -1, 1);
-    look += (target - look) * (1 - exp(-dt * 21));
+    look += T.MathUtils.clamp((target - look) * (1 - exp(-dt * 21)), -dt * 7, dt * 7);
     pivotPhase += Math.abs(Math.atan2(sin(angle), cos(angle))) * 2;
     const walking = distance > 1e-5 && sit < 0.2;
     if (walking !== moving) {
       moving = walking;
-      age = 0;
+      if (moving) pushAge = 0;
+      else brakeAge = 0;
     }
-    age += dt;
+    // A short tap can end before the push is spent. Ease the old shoulder
+    // motion away over the first tenth of a second of the opposing gesture.
+    pushAge += dt;
+    brakeAge += dt;
     speed += (+moving - speed) * (1 - exp(-dt * 17));
-    waiting = moving || sit > 0.08 ? 0 : waiting + dt;
+    // Start lowering the lantern during the turn towards the bench. Reset
+    // the idle clock immediately but ease out the head and shoulder accents.
+    waiting = moving || seatPhase > 0 || Math.abs(target) > 0.1 ? 0 : waiting + dt;
     const stage = waiting % 19;
     const watch = arc(stage, 3.74, 4.98, 6.18, 7.25);
     lift += (watch - lift) * (1 - exp(-dt * 7));
     const tired = arc(stage, 11.13, 13.05, 15.04, 16.86);
     const bound = 1 - speed;
-    const rising = previousSit > sit;
-    previousSit = sit;
+    const gaze =
+      arc(stage, 0.87, 1.48, 1.92, 2.7) -
+      arc(stage, 4.1, 4.95, 5.33, 6.08) +
+      arc(stage, 5.44, 6.21, 6.5, 7.42) -
+      0.67 * arc(stage, 14.77, 15.63, 16.9, 18.24);
+    glance = T.MathUtils.damp(glance, bound * gaze, 9, dt);
+    fatigue = T.MathUtils.damp(fatigue, tired, 8, dt);
     const cue = {
       breath: sin(time * 1.76 + 0.18 * sin(time * 0.91)),
       sway: bound * sin(time * 1.19 - 0.83),
-      glance:
-        bound *
-        (arc(stage, 0.87, 1.48, 1.92, 2.7) -
-          arc(stage, 4.1, 4.95, 5.33, 6.08) +
-          arc(stage, 5.44, 6.21, 6.5, 7.42) -
-          0.67 * arc(stage, 14.77, 15.63, 16.9, 18.24)),
+      glance,
       stride: speed,
       pivotPhase,
-      push: moving ? arc(age, 0, 0.122, 0.158, 0.394) : 0,
-      brake: !moving ? arc(age, 0, 0.094, 0.135, 0.428) : 0,
+      push: arc(pushAge, 0, 0.122, 0.158, 0.394) * (moving ? 1 : 1 - ease(brakeAge, 0, 0.1)),
+      brake: arc(brakeAge, 0, 0.094, 0.135, 0.428) * (moving ? 1 - ease(pushAge, 0, 0.1) : 1),
       turn: look * (1 - sit),
       sit,
-      lean: rising ? arc(sit, 0.023, 0.15, 0.74, 1) : arc(sit, 0, 0.56, 0.81, 0.996),
+      lean: arc(seatPhase, 0.024, 0.194, 0.217, 0.436) + arc(seatPhase, 0.518, 0.672, 0.72, 0.913),
       // The full observation clip carries the lamp. Only add its pendulum lag.
       watch: lift * 0.36,
-      fatigue: tired,
+      fatigue,
     };
     layer.restore();
-    const gait = sample(time, dt, distance, sit, cue, stage, age);
+    const gait = sample(time, dt, distance, seatPhase, cue, stage, pushAge, brakeAge);
     layer.pose({ ...cue, ...gait });
     return gait;
   }

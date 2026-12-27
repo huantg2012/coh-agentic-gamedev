@@ -58,7 +58,7 @@ try {
   await page.locator('#rift-hud-burden').click();
   check('body query hides underlying secondary HUD', !(await page.locator('#rift-hud-assimilation').isVisible()));
   const body = await page.locator('.inventory-physiology').innerText();
-  check('body exposes three facts and no impact claim', await page.locator('.inventory-physiology-fact').count() === 3 && !body.includes('冲击'), body);
+  check('body exposes three facts and no impact claim', await page.locator('.inventory-physiology-fact:not([hidden])').count() === 3 && !body.includes('冲击'), body);
   await page.evaluate(() => {
     const q = window.__hudCorrection;
     const items = Object.values(q.CONTAMINANT_DATA).filter(d => d.active).slice(0, 6).map((d, i) => {

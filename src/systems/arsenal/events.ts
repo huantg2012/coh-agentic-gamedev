@@ -5,6 +5,7 @@ import type { BreachKind } from '@/types/inventory-types';
 import type { Vector2 } from '@/types/game-types';
 import type { ActiveEffects, AttackPlan, GearTotal, Condition } from './projection';
 import { mechanics, debts, type Cost } from './catalog';
+import { breachEffect, seconds, soundRange } from './wording';
 import { breachOf } from './tools';
 
 const counters = () => ({
@@ -296,6 +297,8 @@ export interface Blow {
   held: boolean;
 }
 export const round2 = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
+export const injuryText = (lost: number) =>
+  lost <= 0 ? '未受伤' : lost < .005 ? '损失不足 0.01 点生命' : '生命 −' + round2(lost);
 export const pct = (n: number) => 1 - n / 100;
 export function finalSound(radius: number, extra: number, silenced: boolean) {
   return silenced ? extra : radius;
@@ -393,8 +396,8 @@ export class FieldEffects {
     s.protectionMs = Math.max(0, s.protectionMs - ms);
     if (!s.protectionMs && s.shield) {
       this.totals.expired += s.shield;
-      this.note('代伤到期 · ' + s.shield + ' 点作废');
-      this.flash('ward', '代伤到期 · ' + s.shield + ' 点作废');
+      this.note('代伤失效，剩余 ' + s.shield + ' 点未用');
+      this.flash('ward', '代伤失效，剩余 ' + s.shield + ' 点未用');
       s.shield = 0;
     }
     s.freeMs = Math.max(0, s.freeMs - ms);
@@ -611,12 +614,12 @@ export class FieldEffects {
       ? '命中 ' +
         n +
         ' 人 · ' +
-        blows.map((b) => b.damage + (b.wound ? ' 破伤' : b.mark ? ' 留伤' : b.held ? ' 受限' : '')).join(' / ') +
+        blows.map((b) => b.damage + (b.wound ? ' 撕开裂伤' : b.mark ? ' 留下裂伤' : b.held ? ' 行动受限' : '')).join(' / ') +
         ' · 污染 +' +
         round2(paid) +
-        (due - paid > 1e-7 ? '（截去 ' + round2(due - paid) + '）' : '') +
+        (due - paid > 1e-7 ? '（已达上限，未增加 ' + round2(due - paid) + '）' : '') +
         (sacrificed ? ' · 献祭' : '') +
-        (spent ? ' · 耗火' : '') +
+        (spent ? ' · 余火 −1' : '') +
         (this.totals.kills > kills ? ' · 击倒 ' + (this.totals.kills - kills) : '')
       : '击中核心';
     if (n)
@@ -624,15 +627,15 @@ export class FieldEffects {
         'strike',
         '命中 ×' +
           n +
-          '　污染实增 +' +
+          '　污染 +' +
           round2(paid) +
           (a.hunger ? ' · 饥渴' : '') +
           (sacrificed ? ' · 献祭' : '') +
-          (spent ? ' · 耗火' : '') +
+          (spent ? ' · 余火 −1' : '') +
           (remaining === 0 ? ' · 已损毁' : ''),
       );
     else this.flash('strike', '击中核心　耐久 −1' + (remaining === 0 ? ' · 已损毁' : ''));
-    this.note(line + (a.hunger && n ? ' · 饥渴 +' + a.hunger * n + ' 基础污染' : '') + ' · 耐久 −1', {
+    this.note(line + (a.hunger && n ? ' · 饥渴另计 +' + a.hunger * n + ' 基础污染' : '') + ' · 耐久 −1', {
       source,
       itemId: a.id,
       targets: victims.map((v) => v.id),
@@ -660,7 +663,8 @@ export class FieldEffects {
       h.otherLoss += lost;
       h.otherGuard += blocked;
     }
-    const line = (ground ? '危险地面' : '环境来击') + ' · 挡下 ' + round2(blocked) + ' · 失血 ' + round2(lost);
+    const line = (ground ? '危险地面' : '环境伤害') +
+      (round2(blocked) > 0 ? ' · 挡下 ' + round2(blocked) : '') + ' · ' + injuryText(lost);
     this.note(line, { raw, before: hp });
     this.flash(ground ? 'ground' : 'hurt', line);
   }
@@ -690,25 +694,22 @@ export class FieldEffects {
       }
       if (!spent) this.gain(f, f.source?.id === 'brace');
     }
-    this.totals.lostHp += Math.min(hp, loss);
+    const lost = Math.min(hp, loss), absorbed = round2(raw - loss);
+    this.totals.lostHp += lost;
     this.flash(
       shield || spent ? 'ward' : 'hurt',
       (shield ? '代伤 ' + round2(shield) + '　' : '') +
         (spent ? '护身　' : '') +
-        '共挡下 ' +
-        round2(raw - loss) +
-        '　失血 ' +
-        round2(Math.min(hp, loss)),
+        (absorbed > 0 ? '共挡下 ' + absorbed + '　' : '') +
+        injuryText(lost),
     );
     this.note(
-      '来击 ' +
+      '敌人攻击 ' +
         raw +
-        ' · 挡下 ' +
-        round2(raw - loss) +
+        (absorbed > 0 ? ' · 挡下 ' + absorbed : '') +
         (shield ? '（代伤 ' + round2(shield) + '）' : '') +
         (spent ? ' · 护身' : '') +
-        ' · 失血 ' +
-        round2(Math.min(hp, loss)),
+        ' · ' + injuryText(lost),
       { targets: [id], raw, before: hp },
     );
     return loss;
@@ -732,7 +733,7 @@ export class FieldEffects {
     delete this.state.search;
     if (!success) {
       this.totals.cancelled++;
-      this.note('翻找中断' + (lock.reserved ? ' · 退还预留的余火' : ''), { sound: lock.sound });
+      this.note('翻找中断' + (lock.reserved ? ' · 未消耗余火' : ''), { sound: lock.sound });
       return;
     }
     this.totals.searches++;
@@ -749,12 +750,11 @@ export class FieldEffects {
     if (lock.reserved || this.state.fire > lock.condition.fire)
       this.flash('fire', lock.reserved ? '快取 · 消耗 1 余火' : (f.source?.name ?? '翻找') + ' · 余火 +1');
     this.note(
-      '翻找 ' +
-        lock.duration +
-        ' 毫秒 · 声半径 ' +
-        (lock.mutter ? lock.sound - lock.mutter + ' → ' : '') +
-        lock.sound +
-        (lock.reserved ? ' · 快取' : source === 'harvest' && lock.sound > 64 ? ' · 未达拾火条件' : ''),
+      '翻找用时 ' +
+        seconds(lock.duration) +
+        (lock.sound ? ' · 声音传出 ' + soundRange(lock.sound) : ' · 无声') +
+        (lock.mutter ? '（含低语增加的 ' + soundRange(lock.mutter) + '）' : '') +
+        (lock.reserved ? ' · 快取' : source === 'harvest' && lock.sound > 64 ? ' · 声音太响，未能拾火' : ''),
       { sound: lock.sound },
     );
   }
@@ -800,30 +800,30 @@ export class FieldEffects {
       (f.source?.id === 'feed' && paidInFull && charges.some((k) => k === 'sting' || k === 'blood'));
     this.gain(f, qualifies, !!kind);
     const amountText = kind === 'heal' || kind === 'purge' ? round2(restored) : amount;
-    const effect = kind ? breachOf(kind).name + ' ' + amountText + breachOf(kind).unit : '原能力';
+    const effect = kind ? breachOf(kind).name + ' · ' + breachEffect(kind, amountText) : '使用原能力';
     const lost = round2(excess - extra);
     if (info.paid !== undefined || extra || lost > 0)
       this.flash(
         'tool',
         [
           info.paid !== undefined && charges.map((k) => debts[k]!.name).join('、') + ' · 污染 +' + round2(info.paid),
-          extra && '包扎 ' + extra,
-          lost > 0 && '溢出 ' + lost,
+          extra && '包扎 · 代伤 +' + extra,
+          lost > 0 && '多余 ' + lost + ' 点未生效',
         ]
           .filter(Boolean)
           .join('　'),
       );
     this.note(
       (info.before !== undefined
-        ? (kind ? '余 ' + info.before + ' 次全耗' : '余 ' + info.before + ' → ' + (info.before - 1)) + ' · '
+        ? (kind ? '用完剩余 ' + info.before + ' 次' : '剩余次数 ' + info.before + ' → ' + (info.before - 1)) + ' · '
         : '') +
         effect +
-        (extra ? ' · 包扎 ' + extra : '') +
-        (lost > 0 ? ' · 浪费 ' + lost : '') +
+        (extra ? ' · 包扎 · 代伤 +' + extra : '') +
+        (lost > 0 ? ' · 多余 ' + lost + ' 点未生效' : '') +
         ' · ' +
         charges.map((k) => debts[k]!.name).join('、') +
         (info.paid !== undefined ? ' · 污染 +' + round2(info.paid) : '') +
-        (info.sound ? ' · 声半径 ' + info.sound : ''),
+        (info.sound ? ' · 声音传出 ' + soundRange(info.sound) : ''),
       info,
     );
   }

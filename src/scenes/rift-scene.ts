@@ -177,6 +177,8 @@ export interface RiftDevRuntimeContext {
     controls: CrystalControls;
     titan?: TitanHunt;
     hosts: ContaminationHostSystem;
+    /** Only a shader hint. The tool system restores actual effects later. */
+    resumingEffect?: 'image_lure' | 'other';
     range(): number;
     pressure(): number;
     isRewriter(id: string): boolean;
@@ -239,6 +241,7 @@ import type { AICueId } from '@/types/ai-types';
 import type { LandmarkDef, OccluderGrid } from '@/types/map-types';
 import { GameEvent } from '@/types/events';
 import { clamp } from '@/utils/math';
+import { departureExposure, patrolRecognitionScale, reduceSight, type PatrolSight } from '@/systems/rift-sight';
 
 // Cosmetic budgets are scoped by a genuine run identity, never a gameplay seed
 // draw. Retain a few recent runs for in-process scene restoration only.
@@ -332,6 +335,8 @@ export class RiftScene extends Phaser.Scene {
   private readonly riftSurface = new RiftSurfacePainter();
   private chaos!: ChaosSystem;
   private chaosVisionScale = 1;
+  private fieldSightScale = 1;
+  private patrolSight?: PatrolSight;
 
   private landmarkGraphics: Phaser.GameObjects.Graphics | null = null;
 
@@ -584,6 +589,11 @@ export class RiftScene extends Phaser.Scene {
     } else this.physics.add.collider(this.player.getSprite(), layer);
     camera.startFollow(this.player.getSprite(), true);
 
+    // The committed departure owns this factor for the whole trip. Restore
+    // older expeditions at their original range, even on a newer game build.
+    this.fieldSightScale = (nativeRecipe?.gradeDefinition.fieldSightPercent ?? 100) / 100;
+    const patrol = nativeRecipe?.contentDefinition.hunt?.patrol;
+    this.patrolSight = patrol ? { sight: patrol.sight, fieldSightScale: this.fieldSightScale } : undefined;
     const visionConfig = createRiftVisionConfig(DEPTH.visionMask);
     this.visibility.create(this, {
       ...visionConfig,
@@ -720,11 +730,7 @@ export class RiftScene extends Phaser.Scene {
     // growthMods.vitalityBonus (+HP) applied through combat system max health
 
     const startingChaos = sortieModifiers?.startingChaos ?? gameState.getStartingChaos();
-    let residueChaos = 0;
-    for (const effect of gameState.getPendingSideEffects()) {
-      if (effect.type === 'initial_chaos') residueChaos += effect.value;
-    }
-    const openingChaos = clamp(startingChaos + residueChaos, 0, GAME_CONSTANTS.CHAOS.HARD_CAP);
+    const openingChaos = departureExposure(startingChaos, gameState.getPendingSideEffects()).pollution;
 
     this.chaos = new ChaosSystem({
       arsenal:this.arsenal,
@@ -955,6 +961,7 @@ export class RiftScene extends Phaser.Scene {
     } else this.attachSchemeD();
     if (stagedNative) yield;
     this.syncDevPresentation();
+    const returningEffects = restoring?.state.phase === 'active' ? restoring.state.tools.catalog?.effects : undefined;
     try {
       this.devRuntime = createRuntime?.({ scene: this, layout,
         player: { id: 'player', objects: playerVisuals, getPosition: () => this.player.getPosition(), getGroundY: () => this.player.getGroundY(),
@@ -980,6 +987,8 @@ export class RiftScene extends Phaser.Scene {
         getGroundVisualDepth: groundY => this.groundDepthSorter?.depthAt(groundY) ?? 29,
         revealProjectedTerrain: (image, visibility) => this.visibility.revealProjectedTerrain(image, visibility),
         crystal: this.crystal ? { controls: this.crystal, hosts: this.hosts, titan: this.titan,
+          resumingEffect: !returningEffects?.length ? undefined
+            : returningEffects.some(e => e.resolvedParams.familyId === 'image_lure') ? 'image_lure' : 'other',
           range: () => this.visibility.getEffectiveRadius(0), pressure: () => this.chaos.getValue(),
           isRewriter: id => this.ai.getEnemyById(id)?.getRole() === 'rewriter' } : undefined,
         readPresentationFrame: () => {
@@ -1010,6 +1019,7 @@ export class RiftScene extends Phaser.Scene {
     this.departureLoading?.progress(96);
     if (stagedNative) yield;
     this.hud.create({
+      getFieldSight: () => this.visibility.getForwardSight(),
       getAssimilation: () => this.chaos.isAssimilationEnabled() ? gameState.getAssimilation() : null,
       canExtract: () => this.extraction.canExtract(),
       isRunEnded: () => this.runController.isRunEnded(),
@@ -1053,8 +1063,7 @@ export class RiftScene extends Phaser.Scene {
         const debt = this.arsenal && item?.kind === 'contaminant' ? toolDebt(item.contaminant) : undefined;
         const fee = (id: Cost) => {
           const d = debts[id]!;
-          if (id === 'pulse' || id === 'burst') return '声' + d.value;
-          if (id === 'sting' || id === 'blood') return '污+' + d.value;
+          if (id === 'sting' || id === 'blood') return '污染 +' + d.value;
           return d.name;
         };
         const cost = mode ? mode.charges.map(fee).join(' ') : debt ? fee(debt) : undefined;
@@ -1322,7 +1331,8 @@ export class RiftScene extends Phaser.Scene {
       if (!this.nativeEntryFence.needsPresentation()) return;
       // This frame paints the restored/fresh instant without an AI, physics,
       // combat, tool, pollution or animation clock tick.
-      this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), 0, !!this.crystal);
+      this.updateVisibility(0);
+      afterStateCommit(this.refreshInventoryPhysiology);
       this.syncSchemeDPoses(0);
       this.groundDepthSorter?.update();
       this.toolSystem.syncBodyVisuals();
@@ -1352,7 +1362,8 @@ export class RiftScene extends Phaser.Scene {
       this.lastLightPlayerPresentation?.syncPose();
       if (this.lastLightPlayerPresentation) this.devRuntime?.prepareWorldMaterialLighting?.();
       this.lastLightPlayerPresentation?.render();
-      this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), 0, !!this.crystal);
+      this.updateVisibility(0);
+      afterStateCommit(this.refreshInventoryPhysiology);
       this.syncDevPresentation();
       if (!this.commitRuntimeFrame()) return;
       this.devRuntime?.afterUpdate(this.devElapsedMs);
@@ -1361,7 +1372,7 @@ export class RiftScene extends Phaser.Scene {
       this.frameCommit?.begin();
       return;
     }
-    this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), delta, !!this.crystal);
+    this.updateVisibility(delta);
     // Enemies are drawn last of the three: their visibility is looked up against the mask
     // this frame produced, so an enemy is never drawn into darkness (rule R4).
     this.ai.postUpdate(delta);
@@ -1382,6 +1393,13 @@ export class RiftScene extends Phaser.Scene {
     if (this.debugPanel) this.updateDebugOverlay(delta);
   }
 
+  /** Drifting fog participates in targeting. It must follow the saved simulation
+   * time, including the same long-frame cap used by the world and the titan. */
+  private updateVisibility(delta: number): void {
+    const worldMs = this.nativeWorldPresentation && this.recovery ? this.devElapsedMs : undefined;
+    this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), delta, !!this.crystal, worldMs);
+  }
+
   /** Same optical input path for first presentation, cold recovery and live
    * frames. DEV projection is explicit; normal play reads real physiology. */
   private syncVisionState(): void {
@@ -1398,10 +1416,7 @@ export class RiftScene extends Phaser.Scene {
     // this multiplier; applying chaosVisionScale again would double the penalty.
     const externalScale = this.hosts.getVolumeSightMult() * (this.productionLightEater ? this.defenseVisionScale : 1);
     this.visibility.setRadiusScale((presentation === 'light-eater' ? 1 : this.chaosVisionScale) * externalScale);
-    this.visibility.setAbilityRadiusMultiplier(
-      this.toolSystem.getVisionRadiusMultiplier() *
-        (1 + getSurvivalAttributes(this.arsenal?.total()).sightPercent / 100),
-    );
+    this.updateFieldSight();
     if (presentation === 'light-eater') {
       const pollution = visionPreview?.pollution ?? this.chaos.getValue();
       const assimilation = visionPreview?.assimilation ?? gameState.getAssimilation();
@@ -1682,7 +1697,7 @@ export class RiftScene extends Phaser.Scene {
     if (!item) return;
     const result = inventoryStore.revealBatch(key, [item], position);
     const name = publicItemName(item);
-    afterStateCommit(() => showToastInline(result.ok ? `落下了${name} · 靠近后按 E 拾取` : '未能记下掉落。', { channel: 'field-loot' }));
+    afterStateCommit(() => showToastInline(result.ok ? `落下了${name} · 靠近后按 E 拾取` : '未能保存掉落物。', { channel: 'field-loot' }));
   };
 
   private readonly onContaminantAcquired = ({ contaminant }: { contaminant: Contaminant }): void => {
@@ -1821,7 +1836,7 @@ export class RiftScene extends Phaser.Scene {
     const col = Math.floor(player.x / tileSize), row = Math.floor(player.y / tileSize);
     const enemies = this.ai.getEnemies();
     const subjects: EncounterSubject[] = [
-      ...enemies.map(enemy => ({ id: enemy.getId(), form: enemy.getForm(), identifiable: this.visibility.getVisibilityAt(enemy.getPosition()) > 0 })),
+      ...enemies.map(enemy => ({ id: enemy.getId(), form: enemy.getForm(), identifiable: discernible(this.visibilityAt(enemy.getPosition())) })),
       ...this.hosts.getSubjects().map(subject => ({ id: subject.id, form: subject.form, identifiable: this.hosts.isIdentifiable(subject.id, col, row) })),
     ];
     const identified = this.encounter.tick(subjects, panelBusy || thresholdActive);
@@ -2060,16 +2075,25 @@ export class RiftScene extends Phaser.Scene {
   private readonly visibilityAt = (point: Readonly<Vector2>): number =>
     this.visibility.getVisibilityAt(point);
 
-  /** Wired as the chaos system's onModulate callback. */
-  private readonly applyChaosModulators = (mods: ChaosModulators): void => {
-    this.ai.setPlayerRecognitionRangeMultiplier(this.chaos.isAssimilationEnabled()
-      ? assimilationHostilityMultiplier(gameState.getAssimilation()) : 1);
-    this.chaosVisionScale = mods.radiusScale;
-    this.visibility.setRadiusScale((this.productionLightEater ? this.defenseVisionScale : mods.radiusScale) * this.hosts.getVolumeSightMult());
+  /** Share one field multiplier across sight queries, lamp, map memory,
+   * target lock and fog. The pollution/assimilation radii already account
+   * for personal exposure, so grade is applied just once, alongside gear. */
+  private updateFieldSight(): void {
     this.visibility.setAbilityRadiusMultiplier(
-      this.toolSystem.getVisionRadiusMultiplier() *
+      this.fieldSightScale * this.toolSystem.getVisionRadiusMultiplier() *
         (1 + getSurvivalAttributes(this.arsenal?.total()).sightPercent / 100),
     );
+  }
+
+  /** Wired as the chaos system's onModulate callback. */
+  private readonly applyChaosModulators = (mods: ChaosModulators): void => {
+    // Dense fog masks both sides of an approach. The field affects passive
+    // recognition, never an explicit noise, damage, or an established chase.
+    const adaptation = this.chaos.isAssimilationEnabled() ? assimilationHostilityMultiplier(gameState.getAssimilation()) : 1;
+    this.ai.setPlayerRecognitionRangeMultiplier(patrolRecognitionScale(this.fieldSightScale, adaptation));
+    this.chaosVisionScale = mods.radiusScale;
+    this.visibility.setRadiusScale((this.productionLightEater ? this.defenseVisionScale : mods.radiusScale) * this.hosts.getVolumeSightMult());
+    this.updateFieldSight();
     this.visibility.setEdgeCorruption(mods.edgeCorruption);
     this.visibility.setScreenFlicker(mods.screenFlicker);
     this.player.setSpeedModifier('chaos', mods.speedMult);
@@ -2102,17 +2126,17 @@ export class RiftScene extends Phaser.Scene {
       switch (e.type) {
         case 'chaos_rate_mult':
           if (e.durationMs) {
-            lines.push({ label: `混乱增速 ${formatChaosMultDelta(e.value)}`, remainingMs: e.durationMs });
+            lines.push({ label: `污染累积速度 ${formatChaosMultDelta(e.value)}`, remainingMs: e.durationMs });
           }
           break;
         case 'vision_reduction':
-          lines.push({ label: `视野 -${Math.round(e.value * 100)}%` });
+          lines.push({ label: `视距缩短 ${Math.round(e.value * 100)}%` });
           break;
         case 'speed_reduction':
           lines.push({ label: `移速 -${Math.round(e.value * 100)}%` });
           break;
         case 'proximity_sense_boost':
-          lines.push({ label: `敌近距感知 +${Math.round(e.value * 100)}%` });
+          lines.push({ label: `敌人听觉范围 +${Math.round(e.value * 100)}%` });
           break;
         default:
           break; // initial_chaos / module_swap / purification-phase-only: no ongoing state
@@ -2133,15 +2157,18 @@ export class RiftScene extends Phaser.Scene {
   }
 
   private lastToolResistanceBonus = 0;
+  private lastInventoryFire = 0;
   private readonly refreshInventoryPhysiology = (): void => {
-    this.hud.refreshAssimilation();
+    this.hud.refreshFieldConditions();
     inventoryPanel.refreshPhysiology();
   };
   private readonly refreshInventorySnapshot = (): void => { inventoryPanel.update(); };
   private syncHudActiveEffects(): void {
     const resistanceBonus = this.toolSystem.getPollutionResistanceBonus();
-    if (resistanceBonus !== this.lastToolResistanceBonus) {
+    const fire = this.arsenal?.state.fire ?? 0;
+    if (resistanceBonus !== this.lastToolResistanceBonus || fire !== this.lastInventoryFire) {
       this.lastToolResistanceBonus = resistanceBonus;
+      this.lastInventoryFire = fire;
       if (inventoryPanel.isOpen()) afterStateCommit(this.refreshInventorySnapshot);
     }
     afterStateCommit(this.refreshInventoryPhysiology);
@@ -2168,12 +2195,12 @@ export class RiftScene extends Phaser.Scene {
   private showSideEffectToasts(effects: PendingSideEffect[]): void {
     // Shared with impact-result-panel.ts (Slice 5.5 D5/V8) so the two "what did
     // this side effect do" mappings can never drift apart. This site keeps its own
-    // "防御残留: " prefix + parenthesized source (its own established toast style).
+    // source name so players can trace the effect back to its offering.
     const describeEffect = (e: PendingSideEffect): string | null => {
       const body = describeSideEffectBody(e);
       if (!body) return null;
       const sourceName = e.source ? getDefenseName(e.source as ContaminantType) : '未知';
-      return `防御残留: ${body} (${sourceName})`;
+      return `供奉「${sourceName}」　${body}`;
     };
 
     const messages = effects.map(describeEffect).filter((m): m is string => m !== null);
@@ -2199,7 +2226,7 @@ export class RiftScene extends Phaser.Scene {
         break;
       case 'vision_reduction':
         if (this.productionLightEater) {
-          this.defenseVisionScale = clamp(this.defenseVisionScale * (1 - effect.value), GAME_CONSTANTS.VISIBILITY.MIN_RADIUS_SCALE, 1);
+          this.defenseVisionScale = reduceSight(this.defenseVisionScale, effect.value);
           this.recoveryConditions = { ...this.recoveryConditions, visionMultiplier: this.defenseVisionScale };
           this.visibility.setRadiusScale(this.defenseVisionScale * this.hosts.getVolumeSightMult());
         } else {
@@ -2477,6 +2504,9 @@ export class RiftScene extends Phaser.Scene {
     this.crystal?.release();
     this.player.setInputEnabled(false);
     openInventory({ mode: 'rift', getPollutionResistanceBonus: () => this.toolSystem.getPollutionResistanceBonus(),
+      getFieldSurvival: () => getSurvivalAttributes(this.arsenal?.total()),
+      getFieldSight: () => this.visibility.getForwardSight(),
+      patrolSight: this.patrolSight,
       getAssimilation: () => this.chaos.isAssimilationEnabled() ? gameState.getAssimilation() : null, onClose: () => {
       this.inventoryClosedAt = this.time.now;
       this.syncPlayerInput();
@@ -2517,7 +2547,9 @@ export class RiftScene extends Phaser.Scene {
 
   openRecoveredPauseMenu(): void { this.openPauseMenu(); }
 
-  private openPauseMenu(): void { this.openSystemMenu(false); }
+  private openPauseMenu(event?: KeyboardEvent): void {
+    if (!event?.repeat) this.openSystemMenu(false);
+  }
 
   private readonly onFocusLost = (): void => {
     if (this.shutdownComplete || pauseMenu.isOpen()) return;
@@ -2800,7 +2832,7 @@ export class RiftScene extends Phaser.Scene {
         this.input.keyboard?.resetKeys();
         this.syncPlayerInput();
         this.syncVisionState();
-        this.visibility.update(this.player.getPosition(), this.player.getFacingAngle(), 0, !!this.crystal);
+        this.updateVisibility(0);
         // AI.postUpdate(0) is not a visual refresh: it resets the stuck watchdog.
         this.syncSchemeDPoses(0);
         this.syncDevPresentation();
@@ -2822,7 +2854,7 @@ export class RiftScene extends Phaser.Scene {
         // Keep the completed candidate, RNG, velocities and attack phase intact.
         this.crystal?.release();
         this.scene.pause(); audioManager.pauseAll();
-        this.showSettlementRetry('这一刻尚未保存，行动已停住。', retry);
+        this.showSettlementRetry('保存失败，游戏已暂停。请重试保存。', retry);
       },
       onRetried: () => {
         document.getElementById('inventory-settlement-retry')?.remove();
@@ -2896,13 +2928,13 @@ export class RiftScene extends Phaser.Scene {
       // Unsupported state is not a new-game policy, and must never overwrite its predecessor.
       console.error('Rift checkpoint validation failed; previous record retained', reason);
       this.scene.pause(); audioManager.pauseAll();
-      this.showSettlementRetry('当前状态未通过检查，行动已停住。上一次完整记录仍在；返回标题可继续已保存的出行。', () => {
+      this.showSettlementRetry('本次进度无法保存，游戏已暂停。返回标题后，可以从上次保存的位置继续。', () => {
         // Discard only the unsaved in-memory candidate. No inventory loss or
         // world settlement occurs, and the last complete bytes stay untouched.
         this.frameCommit?.destroy(); this.frameCommit = null;
         audioManager.resumeAll();
         this.scene.start('MainMenuScene');
-      }, '返回标题，保留已存记录');
+      }, '返回标题');
       return false;
     }
   }
@@ -3220,7 +3252,7 @@ export class RiftScene extends Phaser.Scene {
       const ready = this.combat.visibleStrike((pos) => {
         const dx = pos.x - eye.x,
           dy = pos.y - eye.y;
-        return dx * cos + dy * sin >= Math.abs(dy * cos - dx * sin) * 0.98 && this.visibilityAt(pos) > 0;
+        return dx * cos + dy * sin >= Math.abs(dy * cos - dx * sin) * 0.98 && discernible(this.visibilityAt(pos));
       });
       frame.equipment = instruments(field, this.search.getPrompt() === 'search', ready);
     } else frame.equipment = undefined;
@@ -3325,6 +3357,7 @@ export class RiftScene extends Phaser.Scene {
       elapsedMs: this.devElapsedMs, ended: this.runController.isRunEnded(),
       player: { ...this.player.getPosition() }, hp: this.combat.getHealth(), chaos: this.chaos.getValue(),
       chaosRate: this.chaos.getRate(), pollutionGrade: this.devFixture.pollutionGrade ?? null,
+      forwardSight: this.visibility.getForwardSight(),
       volumeSightMultiplier: this.hosts.getVolumeSightMult(),
       attack: { ...this.combat.getAttackState() }, kindling: this.search.getCarriedKindling(),
       search: { prompt: this.search.getPrompt(), progress: this.search.getChannelProgress01(), remaining: this.search.getRemainingCount() },

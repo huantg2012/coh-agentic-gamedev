@@ -39,7 +39,7 @@ check('no companion and historical settled record do not fabricate facts', () =>
   assert.equal(inventory.getRun()!.passiveReceipts, undefined);
 });
 check('sight and capacity freeze real parameters and pay only once on departure', () => {
-  for (const [definition, effect] of [['brass_monocle', '视距 ×1.1'], ['brass_back_buckle', '负重上限 +4']]) {
+  for (const [definition, effect] of [['brass_monocle', '视距加成 +10%'], ['brass_back_buckle', '负重上限 +4']]) {
     const { inventory, id } = prepared(definition);
     let written: InventoryState | undefined;
     inventory.setPersistence(state => { written = state; });

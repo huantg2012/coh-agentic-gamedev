@@ -1,5 +1,5 @@
 import { weaponSpec, garmentSpec, gearOf, gearName } from '@/systems/arsenal/catalog';
-import { describe } from '@/systems/arsenal/describe';
+import { offeringSummary } from '@/systems/arsenal/describe';
 import { restoreProceduralWorld } from '@/managers/rift-recovery';
 import { projectItemForPlayer } from '@/systems/contaminant-catalog';
 import { outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
@@ -19,7 +19,7 @@ import { getEquipmentLifecycle, type OfferingTransformResult } from '@/types/inv
 import { inventoryPanel } from '@/ui/dom/inventory-panel';
 import { openInventory, inventoryError } from '@/ui/inventory-presenter';
 import { Haven, type LastLightState } from '../systems/haven/haven';
-import { CHAMBER_DEVICE_ANCHORS, CHAMBER_DEVICE_BASES, CHAMBER_SPAWN_POINT, CHAMBER_CAMERA, CHAMBER_SIZE, CHAMBER_CONTACTS, CHAMBER_DEVICE_VISUAL_BOUNDS, REST_POSITION, REST_YAW, REST_APPROACH, chamberFeetToPlayerPosition, type ChamberDevice } from '@/systems/last-light-layout';
+import { CHAMBER_DEVICE_ANCHORS, CHAMBER_DEVICE_BASES, CHAMBER_SPAWN_POINT, CHAMBER_CAMERA, CHAMBER_SIZE, CHAMBER_CONTACTS, CHAMBER_DEVICE_VISUAL_BOUNDS, REST_APPROACH, chamberFeetToPlayerPosition, type ChamberDevice } from '@/systems/last-light-layout';
 import { LastLightLocomotion } from '@/systems/last-light-locomotion';
 import type { LastLightInteractionKey } from '@/systems/last-light-interaction';
 import { ChamberModule } from '@/entities/purification-chamber-module';
@@ -170,6 +170,9 @@ export interface PurificationDevSession {
   onPause?(): void;
 }
 
+type ChamberAction = InteractionTarget['type'] | 'pause' | 'report'
+  | { isOpen(): boolean; close(): void };
+
 export class PurificationScene extends Phaser.Scene {
   private readonly player = new Player();
   private unsubscribeWeapon: (() => void) | null = null;
@@ -185,14 +188,15 @@ export class PurificationScene extends Phaser.Scene {
   private readonly integritySelection = new ChamberIntegritySelection<'CORE' | 'STORAGE' | 'PURIFIER'>();
   private observationDelta = 0;
   private lastDiagnosticAt = -Infinity;
-  private resting = false;
+  private get resting() { return this.locomotion?.rest.requested ?? false; }
   private havenNarration = new HavenNarration();
-  private restGate: Phaser.Time.TimerEvent | null = null;
+  private get restGate() { return !!this.locomotion?.rest.active && !this.locomotion.rest.settled; }
   private coreModule!: ChamberModule;
   private storageModule!: ChamberModule;
   private purifierModule!: ChamberModule;
 
   private interactKey: Phaser.Input.Keyboard.Key | null = null;
+  private pendingAction: ChamberAction | null = null;
   private escKey: Phaser.Input.Keyboard.Key | null = null;
   private saveRetryTimer: number | null = null;
   private tabKey: Phaser.Input.Keyboard.Key | null = null;
@@ -237,8 +241,7 @@ export class PurificationScene extends Phaser.Scene {
     this.preparationNarration = installPreparationNarration().createJourney();
     this.shuttingDown = false;
     this.cleanupComplete = false;
-    this.resting = false;
-    this.lastOverlapType = null;
+    this.pendingAction = null;
     this.lastDiagnosticAt = -Infinity;
     this.devSession = import.meta.env?.DEV ? data?.devSession ?? null : null;
     this.devDeparture = null;
@@ -344,7 +347,10 @@ export class PurificationScene extends Phaser.Scene {
     const camera = this.cameras.main;
     camera.setZoom(CHAMBER_CAMERA.zoom).setBackgroundColor('rgba(0,0,0,0)').setRoundPixels(true);
     camera.centerOn(CHAMBER_CAMERA.x, CHAMBER_CAMERA.y);
-    this.chamber = new Haven(this);
+    // Menu closures can fall between frames. The input event and the
+    // following camera step must consult the same live conditions.
+    this.chamber = new Haven(this, () => this.sys.isActive() && !this.shuttingDown && !this.transitioning &&
+      !this.isAnyPanelOpen() && !this.resting && !this.restGate && !pauseMenu.isOpen() && !this.menuEntry);
     this.player.create(this, {
       spawn: chamberFeetToPlayerPosition(CHAMBER_SPAWN_POINT), depth: 100 + CHAMBER_SPAWN_POINT.y, facing: 'right',
       body: PURIFICATION_PLAYER_BODY, movementMode: 'constrained', relativeLook: (_, angle) => angle, externalLampGround: true, externalPresentation: true,
@@ -405,6 +411,30 @@ export class PurificationScene extends Phaser.Scene {
       this.interactKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E, true, false);
       this.escKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC, true, false);
       this.tabKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TAB, true, false);
+      // Phaser may replay the same native event until POST_STEP and clears
+      // JustDown on keyup. Keep the first intent, even on a brief tap, and
+      // never reinterpret a key pressed inside a now-closed panel.
+      const seen = new WeakSet<KeyboardEvent>();
+      const press = (key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
+        if (event.repeat || seen.has(event)) return;
+        seen.add(event);
+        if (this.pendingAction || this.menuEntry || this.transitioning || this.shuttingDown ||
+          !this.scene.isActive() || pauseMenu.isOpen() || saveManager.hasPendingSave()) return;
+        if (key === this.interactKey) {
+          if (!this.isAnyPanelOpen()) this.pendingAction = this.lastOverlapType;
+        } else if (key === this.tabKey) {
+          if (statusPanel.isOpen()) this.pendingAction = statusPanel;
+          else if (!this.resting && !this.restGate && !this.isAnyPanelOpen()) this.pendingAction = 'report';
+        } else if (this.resting) {
+          this.pendingAction = 'stand';
+        } else {
+          const panel = [impactResultPanel, allocationPanel, defensePanel, growthPanel, statusPanel]
+            .find(p => p.isOpen());
+          if (panel) this.pendingAction = panel;
+          else if (!this.restGate && !this.isAnyPanelOpen()) this.pendingAction = 'pause';
+        }
+      };
+      for (const key of [this.interactKey, this.escKey, this.tabKey]) key.on('down', press);
       // Phaser maps both Shift keys to SHIFT. Leave panel shortcuts untouched.
       this.runKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT, false, false);
     }
@@ -490,9 +520,7 @@ export class PurificationScene extends Phaser.Scene {
   }
 
   private consumeEntryKeys(): void {
-    if (this.interactKey) Phaser.Input.Keyboard.JustDown(this.interactKey);
-    if (this.escKey) Phaser.Input.Keyboard.JustDown(this.escKey);
-    if (this.tabKey) Phaser.Input.Keyboard.JustDown(this.tabKey);
+    this.pendingAction = null;
   }
 
   update(time: number, delta: number): void {
@@ -500,9 +528,17 @@ export class PurificationScene extends Phaser.Scene {
     if (this.transitioning || this.shuttingDown) return;
 
     this.player.update(delta);
-    const yaw = this.chamber?.controls(delta, !this.isAnyPanelOpen() && !this.resting && !this.restGate
-      && !pauseMenu.isOpen() && !this.menuEntry && !this.interactionFocused) ?? 0;
+    const yaw = this.chamber?.controls(delta) ?? 0;
+    const transferring = this.restGate;
     this.locomotion?.update(delta, yaw, this.runKey?.isDown);
+    if (transferring && !this.restGate) {
+      if (this.resting) {
+        this.havenNarration.sit();
+      } else {
+        this.consumeEntryKeys();
+        this.panelClosedAt = this.time.now;
+      }
+    }
 
     const pos = this.player.getPosition();
     this.tickPurificationAudio(time, pos);
@@ -513,7 +549,8 @@ export class PurificationScene extends Phaser.Scene {
     this.storageModule.update(canInteract('storage'));
     this.purifierModule.update(canInteract('purifier'));
 
-    const target: InteractionTarget | null = this.resting ? { type: 'stand', distance: 0 } : this.findNearestTarget();
+    const target: InteractionTarget | null = this.resting
+      ? { type: 'stand', distance: 0, approaching: this.restGate } : this.findNearestTarget();
     this.lastOverlapType = target?.type ?? null;
     purificationHud.setPromptVisible(!this.isAnyPanelOpen() && (this.resting || !this.restGate));
     purificationHud.setReportAvailable(!this.resting && !this.restGate);
@@ -538,43 +575,24 @@ export class PurificationScene extends Phaser.Scene {
       return;
     }
 
-    // Interaction key (edge-triggered)
-    if (this.interactKey && Phaser.Input.Keyboard.JustDown(this.interactKey)) {
-      if (target) this.interact(target.type);
-    }
-
-    // ESC
-    if (this.escKey && Phaser.Input.Keyboard.JustDown(this.escKey)) {
-      if (this.resting) {
-        this.standUp();
-      } else if (impactResultPanel.isOpen()) {
-        impactResultPanel.close();
+    // Recheck the original target after movement, transitions and focus changes.
+    const action = this.pendingAction;
+    this.pendingAction = null;
+    if (!action || pauseMenu.isOpen()) return;
+    if (typeof action === 'object') {
+      if (action.isOpen()) {
+        action.close();
         this.panelClosedAt = this.time.now;
-      } else if (allocationPanel.isOpen()) {
-        allocationPanel.close();
-        this.panelClosedAt = this.time.now;
-      } else if (defensePanel.isOpen()) {
-        defensePanel.close();
-        this.panelClosedAt = this.time.now;
-      } else if (growthPanel.isOpen()) {
-        growthPanel.close();
-        this.panelClosedAt = this.time.now;
-      } else if (statusPanel.isOpen()) {
-        statusPanel.close();
-        this.panelClosedAt = this.time.now;
-      } else if (!this.restGate && !this.interactionFocused && !pauseMenu.isOpen() && this.time.now - this.panelClosedAt > 150) {
+      }
+    } else if (action === 'pause') {
+      if (!this.resting && !this.restGate && !this.isAnyPanelOpen() && this.time.now - this.panelClosedAt > 150) {
         if (this.devSession?.onPause) this.devSession.onPause();
         else pauseMenu.open(this);
       }
-    }
-
-    // Tab: Status & Inventory panel (A1 + B1)
-    if (this.tabKey && Phaser.Input.Keyboard.JustDown(this.tabKey)) {
-      if (statusPanel.isOpen()) {
-        statusPanel.close();
-      } else if (!this.resting && !this.restGate && !this.isAnyPanelOpen()) {
-        this.openStatusPanel();
-      }
+    } else if (action === 'report') {
+      this.openStatusPanel();
+    } else if (action === target?.type) {
+      this.interact(action);
     }
   }
 
@@ -631,28 +649,18 @@ export class PurificationScene extends Phaser.Scene {
 
   private sitDown(): void {
     if (this.resting || this.restGate || this.isAnyPanelOpen() || !this.locomotion?.canRest()) return;
-    this.resting = true;
-    this.player.setInputEnabled(false);
-    this.restGate = this.time.delayedCall(700, () => { this.restGate = null; });
-    this.havenNarration.sit();
+    this.locomotion.beginRest();
   }
 
   private standUp(): void {
     if (!this.resting) return;
-    this.resting = false;
+    this.locomotion?.rest.leave();
     this.havenNarration.stand();
-    this.restGate?.remove(false); this.restGate = null;
-    const finish = (): void => {
-      this.restGate = null;
-      if (this.shuttingDown) return;
-      this.consumeEntryKeys();
-      this.panelClosedAt = this.time.now;
-      this.player.setInputEnabled(!this.isAnyPanelOpen());
-    };
-    this.restGate = this.time.delayedCall(350, finish);
   }
 
   private stopMovement(): void {
+    this.consumeEntryKeys();
+    this.chamber?.resetControls();
     this.runKey?.reset();
     this.locomotion?.resetMomentum();
   }
@@ -1056,7 +1064,7 @@ export class PurificationScene extends Phaser.Scene {
     } catch (reason) {
       if (!controller.signal.aborted && !this.shuttingDown) {
         console.error('Rift preparation failed before departure', reason);
-        showToastInline('这次未能备好裂隙，请重试。行装与原记录已保留。', {});
+        showToastInline('裂隙未能载入，行装和进度已保留。请重试。', {});
       }
     } finally {
       this.events.off(Phaser.Scenes.Events.DESTROY, destroy);
@@ -1211,12 +1219,12 @@ export class PurificationScene extends Phaser.Scene {
     this.chamberState.player.x = pos.x;
     this.chamberState.player.y = pos.y;
     this.chamber?.getLampPosition(this.chamberState.lamp);
-    const world = this.resting ? REST_POSITION : this.locomotion?.getWorldPosition();
+    const world = this.locomotion?.getWorldPosition();
     if (world) Object.assign(this.chamberState.worldPlayer, world);
-    this.chamberState.facingYaw = this.resting ? REST_YAW : this.locomotion?.getWorldFacing() ?? 0;
-    this.chamberState.walking = !this.resting && this.player.isMoving();
+    this.chamberState.facingYaw = this.locomotion?.getWorldFacing() ?? 0;
+    this.chamberState.walking = this.player.isMoving();
     this.chamberState.resting = this.resting;
-    const landed = this.chamber?.update(time, delta, this.chamberState);
+    const landed = this.chamber?.update(time, delta, this.chamberState, this.locomotion?.rest);
     if (landed) audioManager.playSFX('sfx-shared-player-step-metal', { priority: 'low' });
   }
 
@@ -1280,17 +1288,8 @@ export class PurificationScene extends Phaser.Scene {
       const revealed = transformed && current?.kind === 'contaminant' ? projectItemForPlayer(current.contaminant) : null;
       const apparel = transformed && current?.kind === 'apparel' ? garmentSpec(current.apparel) : undefined;
       const weapon = transformed && current?.kind === 'weapon' ? weaponSpec(current.weapon) : undefined;
-      const piece = transformed && current && current.kind !== 'contaminant' ? describe(gearOf(current)!) : undefined;
-      const gearSummary = piece
-        ? [
-            ...piece.fixed,
-            piece.a ? '伤害 ' + piece.rows[0]![1] + ' · 耐久 ' + weapon?.maxUses : '',
-            ...piece.words.map((x) => x.label),
-            piece.costs.label,
-          ]
-            .filter(Boolean)
-            .join(' · ')
-        : undefined;
+      const gearSummary = transformed && current && current.kind !== 'contaminant'
+        ? offeringSummary(gearOf(current)!) : undefined;
       return { itemId: entry.id, slotIndex: entry.slotIndex, type: entry.type, weaponDefinitionId: entry.weaponDefinitionId,
         publicName: entry.publicName, publicIcon: entry.publicIcon,
         revealedName: revealed?.name ?? apparel?.name ?? weapon?.name, revealedSummary: revealed?.summary ?? gearSummary,
@@ -1337,7 +1336,7 @@ export class PurificationScene extends Phaser.Scene {
     dispose('transition-delay', () => this.transitionDelay?.remove(false)); this.transitionDelay = null;
     dispose('transition-overlay', () => this.transitionOverlay?.remove()); this.transitionOverlay = null;
     dispose('rest', () => {
-      this.restGate?.remove(false); this.restGate = null; this.havenNarration.destroy(); this.resting = false;
+      this.havenNarration.destroy();
       this.events.off(Phaser.Scenes.Events.PAUSE, this.onNarrationPause, this);
       this.events.off(Phaser.Scenes.Events.RESUME, this.onNarrationResume, this);
     });

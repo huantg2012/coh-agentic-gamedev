@@ -13,7 +13,7 @@ export async function launchRiftBrowser() {
 export async function withRift(
   grade,
   run,
-  { walkToGate = false, beforeDeparture, duringDeparture, world = 'crystal-fibre', seed = 156, natural = false, browser: shared } = {},
+  { walkToGate = false, beforeDeparture, inspectGrade, inspectFit, duringDeparture, world = 'crystal-fibre', seed = 156, natural = false, browser: shared } = {},
 ) {
   const browser = shared ?? await launchRiftBrowser();
   // Only the OS process may be shared. Each trip owns a clean storage context.
@@ -67,7 +67,9 @@ export async function withRift(
       await page.evaluate(() => window.__game.scene.getScene('PurificationScene').enterRift());
     }
     await page.locator(`[data-departure-grade="${grade}"]`).first().click();
+    await inspectGrade?.(page);
     await page.getByRole('button', { name: '整理行装' }).click();
+    await inspectFit?.(page);
     await page.getByRole('button', { name: /踏入裂隙/ }).click();
     await duringDeparture?.(page);
     await page.waitForFunction(

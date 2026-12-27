@@ -12,10 +12,15 @@ import { mountVeil, type VeilController } from './preparation-veil';
 import type { ActorRegion, Grade } from './preparation-veil-types';
 import type { PreparationNarrationPort } from '../../narrative/preparation-narration';
 import { PREPARATION_THREAT_COPY } from '../../generated/preparation-threat-copy';
+import { bodyPercent } from '../assimilation-readout';
+import { metresText } from '@/config/rift-distance';
+import { forecastSight } from '@/systems/rift-sight';
 
 export type InventoryPanelMode = 'catalog' | 'prepare' | 'rift';
 export interface InventoryPanelStat { label: string; value: string | number; comparison?: string | number }
 export interface InventoryPanelItem {
+  /** Inseparable clothing or lamp. Never forward its display ID to the inventory store. */
+  kitSlot?: import('../keeper-kit').KitSlot;
   id: string;
   kind: 'weapon' | 'apparel' | 'contaminant';
   modelId?: string;
@@ -57,9 +62,14 @@ export interface InventoryPanelItem {
 }
 export interface InventoryEquipmentSlot { id: string; label: string; itemId?: string | null; locked?: boolean }
 export interface InventoryPhysiology {
-  assimilation: number;
-  /** Percent of the unmodified baseline, limited to this physiology channel. */
-  saturatedVisionPercent?: number;
+  assimilation: number | null;
+  reading?: ReturnType<typeof import('../assimilation-readout').bodyReading>;
+  growthResistance?: number;
+  opening?: ReturnType<typeof import('@/systems/rift-sight').departureExposure>;
+  /** Formatted in metres from the active vision system. */
+  forwardSight?: string;
+  /** Example for a standard guard, from this departure's rules. */
+  patrolSight?: string;
   unprovokedPerceptionPercent?: number;
 }
 export interface InventoryPanelSnapshot {
@@ -75,6 +85,7 @@ export interface InventoryPanelSnapshot {
   items: readonly InventoryPanelItem[];
   /** Read-only field inspections, disjoint from exchangeable items. */
   fieldGear?: readonly InventoryPanelItem[];
+  kit?: readonly InventoryPanelItem[];
   discoveries?: readonly InventoryPanelItem[];
   lanternCharm?: string | null;
   charms?: readonly InventoryPanelItem[];
@@ -123,7 +134,12 @@ interface ViewMemory { focus: string | null; scroll: number }
 interface ListElements { column: HTMLDivElement; heading: HTMLElement; count: HTMLElement; list: HTMLDivElement; position: HTMLDivElement; rows: Map<string, HTMLButtonElement>; ids: string[] }
 const DISCARD_HOLD_MS = 1500;
 const formatWeight = (weight: number): string => (weight / 10).toLocaleString('en-US', { maximumFractionDigits: 1, useGrouping: false });
-const locationName = (item: InventoryPanelItem): string => item.discovery ? '发现记录' : item.equippedLabel || ({ stash: '留存', carried: '随身', ground: '附近', defense: '守护中' }[item.location]);
+export function bagSurvivalText(survival: NonNullable<InventoryPanelSnapshot['survival']>): string {
+  const loss = (1 - survival.burdenSpeedFactor) * 100;
+  const slowdown = loss > 0 && loss < 0.05 ? '<0.1' : Number(loss.toFixed(1));
+  return `负重减速 ${slowdown}%　抗污 ${survival.resistancePercent}%`;
+}
+const locationName = (item: InventoryPanelItem): string => item.discovery ? '发现记录' : item.equippedLabel || ({ stash: '留存', carried: '随身', ground: '附近', defense: '供奉中' }[item.location]);
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   node.className = className;
@@ -172,7 +188,7 @@ class InventoryPanel {
   private detailHint!: HTMLElement;
   private weight!: HTMLElement;
   private physiology: HTMLElement | null = null;
-  private physiologyValues: HTMLSpanElement[] = [];
+  private physiologyValues: { fact: HTMLElement; value: HTMLSpanElement; comparison?: HTMLSpanElement }[] = [];
   private message!: HTMLElement;
   private primary!: HTMLButtonElement;
   private gearStrip!: HTMLElement;
@@ -352,14 +368,14 @@ class InventoryPanel {
   private create(): void {
     const embedded = this.options!.mode === 'catalog';
     const panel = element('div', `inventory-wrap ${embedded ? 'inventory-catalog' : 'game-panel'} is-${this.options!.mode}`); panel.id = 'inventory-panel'; panel.tabIndex = -1;
-    panel.setAttribute('role', embedded ? 'region' : 'dialog'); if (!embedded) panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', this.options!.mode === 'prepare' ? '备行' : embedded ? '物件' : '背包');
+    panel.setAttribute('role', embedded ? 'region' : 'dialog'); if (!embedded) panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', this.options!.mode === 'prepare' ? '出发准备' : embedded ? '物件' : '背包');
     const header = element('header', 'inventory-header');
     header.append(element('h2', 'inventory-title', this.options!.mode === 'prepare' ? '裂隙彼端' : '背包'));
     header.hidden = embedded;
     this.prepareContext = element('span', 'inventory-context');
     header.append(this.prepareContext);
     this.weight = element('div', 'inventory-weight'); header.append(this.weight);
-    const close = button('inventory-close', this.options!.mode === 'prepare' ? '离开备行' : 'Esc 收起', () => this.close()); close.setAttribute('aria-label', this.options!.mode === 'prepare' ? '离开备行' : '合上随身'); header.append(close);
+    const close = button('inventory-close', this.options!.mode === 'prepare' ? '返回净化点' : 'Esc 收起', () => this.close()); close.setAttribute('aria-label', this.options!.mode === 'prepare' ? '返回净化点' : '合上背包'); header.append(close);
     if (this.options!.mode === 'rift') {
       close.replaceChildren(element('kbd', '', 'Esc'), element('span', '', '合上'));
       this.prepareContext.textContent = '世界仍在继续';
@@ -382,7 +398,7 @@ class InventoryPanel {
       filters.append(this.finder);
     }
     const sort = element('select', 'inventory-sort'); sort.setAttribute('aria-label', '物件排序');
-    for (const [value, label] of [['kept', '默认顺序'], ['name', '按名称'], ['weight', '按负重'], ['quality','按品质'], ['uses','按余次']] as const) {
+    for (const [value, label] of [['kept', '默认顺序'], ['name', '按名称'], ['weight', '按负重'], ['quality','按品质'], ['uses','按剩余次数']] as const) {
       if ((value === 'quality' || value === 'uses') && this.options!.mode !== 'catalog') continue;
       const option = element('option', '', label); option.value = value; sort.append(option);
     }
@@ -411,13 +427,13 @@ class InventoryPanel {
     const bottom = element('footer', 'inventory-bottom');
     this.message = element('div', 'inventory-message'); this.message.setAttribute('role', 'status'); this.message.setAttribute('aria-live', 'polite');
     const bottomRow = element('div', 'inventory-bottom-row');
-    const help = element('span', 'inventory-key-help', embedded ? '↑↓ 查看 · Enter 操作' : this.options!.mode === 'prepare' ? '方向键选择　Tab 移步' : '↑↓ 查看 · Enter 操作 · Tab / Esc 合上');
+    const help = element('span', 'inventory-key-help', embedded ? '↑↓ 查看 · Enter 操作' : this.options!.mode === 'prepare' ? '方向键选择　Tab 切换选项' : '↑↓ 查看 · Enter 操作 · Tab / Esc 合上');
     this.prepareHelp = help;
     this.primary = button('inventory-primary', '', () => this.primaryAction());
     if (this.options!.mode === 'prepare') {
       this.prepareBack = button('inventory-prepare-back', '返回污染选择', () => this.showPreparePollution());
       this.prepareBack.hidden = true;
-      close.replaceChildren(element('kbd','','Esc'),element('span','','退出备行'));
+      close.replaceChildren(element('kbd','','Esc'),element('span','','返回净化点'));
       bottomRow.append(close,this.prepareBack);
     }
     bottomRow.append(help, this.primary); bottom.append(this.message, bottomRow);
@@ -434,20 +450,36 @@ class InventoryPanel {
       panel.append(header, this.gradePanel);
       if (this.options!.mode === 'rift') {
         this.physiology = element('section', 'inventory-physiology');
-        this.physiology.setAttribute('aria-label', '身体');
+        this.physiology.setAttribute('aria-label', '身体与视野');
         this.physiology.hidden = true;
         this.physiology.append(element('h3', 'inventory-physiology-title', '身体'));
         const facts = element('dl', 'inventory-physiology-facts');
         this.physiologyValues = [];
-        for (const label of ['同化', '满污染时视距', '未激怒敌人感知距离']) {
+        for (const [key, label] of [
+          ['assimilation', '同化'], ['sight', '当前正前方视距'],
+          ['patrol', '巡逻兵正面视距（示例）'], ['detection', '巡逻敌人的感知距离'],
+        ] as const) {
           const fact = element('div', 'inventory-physiology-fact');
+          fact.dataset.physiology = key;
           const value = element('span', 'inventory-physiology-value');
           const reading = element('dd');
-          if (this.physiologyValues.length >= 1) reading.append(element('span', 'inventory-physiology-baseline', '基础'));
-          reading.append(value); fact.append(element('dt', '', label), reading); facts.append(fact);
-          this.physiologyValues.push(value);
+          const comparison = key === 'patrol' ? element('span', 'inventory-physiology-comparison') : undefined;
+          if (key === 'sight') fact.title = '当前视距已计入装备与临时效果。墙壁仍会遮挡视线。';
+          if (key === 'patrol') {
+            fact.title = '假设普通巡逻兵仍在原路上巡逻，正前方无遮挡。视野狭窄、离岗、追击或受道具影响时，距离会不同。听觉另计。';
+          }
+          if (key === 'detection') {
+            fact.title = '同化会缩短巡逻敌人察觉你的距离，但不会让已经开始追击的敌人停下。';
+            reading.append(element('span', 'inventory-physiology-baseline', '未同化时的'));
+          }
+          reading.append(value);
+          if (comparison) reading.append(comparison);
+          fact.append(element('dt', '', label), reading); facts.append(fact);
+          this.physiologyValues.push({ fact, value, comparison });
         }
-        this.physiology.append(facts); panel.append(this.physiology);
+        this.physiology.append(facts, element('p', 'inventory-patrol-note',
+          '按普通巡逻兵在岗、未追击且视线无遮挡时估算。响声仍会引起警觉。'));
+        panel.append(this.physiology);
       }
       panel.append(this.gearStrip, filters, body, detailColumn, bottom);
     }
@@ -511,7 +543,7 @@ class InventoryPanel {
     this.lists.nearby!.column.hidden = !this.exchange;
     this.lists.nearby!.heading.textContent = '附近';
     this.lists.nearby!.list.setAttribute('aria-label', '附近物件');
-    this.lists.main!.heading.textContent = this.options?.mode === 'rift' ? '本趟拾获' : this.filter === 'discovered' ? '已见物件 · 不代表当前持有' : '全部物件';
+    this.lists.main!.heading.textContent = this.options?.mode === 'rift' ? '本趟拾获' : this.filter === 'discovered' ? '发现过的物件（含已消耗和遗失的物件）' : '全部物件';
     for (const [filter, control] of this.filters) { control.classList.toggle('is-current', filter === this.filter); control.setAttribute('aria-pressed', String(filter === this.filter)); }
 
     const previousIds = this.lists[this.lane]?.ids ?? [];
@@ -552,19 +584,31 @@ class InventoryPanel {
       this.gearStrip.append(b);
       return b;
     });
-    this.gearStrip.append(element('small','', '占重 ' + formatWeight(this.snapshot?.equippedWeight ?? 0)));
+    this.gearStrip.append(element('small','', '负重 ' + formatWeight(this.snapshot?.equippedWeight ?? 0)));
   }
 
   private renderPhysiology(): void {
     if (!this.physiology) return;
     const body = this.snapshot?.physiology;
-    this.physiology.hidden = !body || body.saturatedVisionPercent === undefined || body.unprovokedPerceptionPercent === undefined;
-    if (this.physiology.hidden || !body) return;
-    const values = [body.assimilation, body.saturatedVisionPercent!, body.unprovokedPerceptionPercent!];
+    this.physiology.hidden = !body;
+    if (!body) return;
+    const percent = body.unprovokedPerceptionPercent;
+    const values = [
+      body.assimilation == null ? '' : bodyPercent(body.assimilation),
+      body.forwardSight ?? '',
+      body.patrolSight ?? '',
+      !body.patrolSight && percent !== undefined ? bodyPercent(percent) : '',
+    ];
     for (let index = 0; index < values.length; index++) {
-      const text = `${values[index]!.toFixed(1)}%`;
-      const node = this.physiologyValues[index]!;
-      if (node.textContent !== text) node.textContent = text;
+      const text = values[index]!;
+      const { fact, value, comparison } = this.physiologyValues[index]!;
+      if (fact.hidden !== !text) fact.hidden = !text;
+      if (value.textContent !== text) value.textContent = text;
+      if (comparison) {
+        const note = !text || percent === undefined || percent === 100 ? ''
+          : '比未同化时短 ' + bodyPercent(100 - percent);
+        if (comparison.textContent !== note) comparison.textContent = note;
+      }
     }
   }
 
@@ -576,20 +620,31 @@ class InventoryPanel {
       ? grades?.options.find(option => option.id === grades.selected)?.label ?? '原有出行条件'
       : '选择污染程度';
     const physiology = this.snapshot?.physiology;
-    if (physiology && physiology.assimilation > 0) {
-      this.prepareContext.textContent += ` · 同化 ${physiology.assimilation.toFixed(1)}%`;
-      this.prepareContext.title = '培养藏可疗愈。';
-    } else this.prepareContext.removeAttribute('title');
+    if (physiology?.reading) {
+      const link = button('body-link', '同化 ' + bodyPercent(physiology.reading.amount), () => {
+        if (this.busy) return;
+        if (this.prepareView !== 'equipment') this.showPrepareEquipment();
+        this.room?.showBody();
+      });
+      link.title = '查看同化来源和本趟风险';
+      this.prepareContext.append(' · ', link);
+    }
     const title = this.panel?.querySelector('.inventory-title');
     if (title) title.textContent = this.prepareView === 'equipment' ? '行装' : '裂隙彼端';
     const exit = this.panel?.querySelector<HTMLElement>('.inventory-close kbd');
     if (exit) exit.hidden = this.prepareView === 'equipment';
     if (!grades) {
-      this.prepareHelp.textContent = this.prepareView === 'equipment' ? '方向键查看 · Enter 操作 · Tab 移步' : 'Tab 移步 · Esc 离开';
+      this.prepareHelp.textContent = this.prepareView === 'equipment' ? '方向键查看 · Enter 确认 · Tab 切换选项' : 'Tab 切换选项 · Esc 离开';
       this.gradePanel.replaceChildren(element('p', 'inventory-grade-legacy', '沿旧路出发 · 沿用原有出行条件'));
       return;
     }
-    const signature = JSON.stringify(grades);
+    const grade = this.selectedPreparationGrade();
+    const opening = physiology?.opening;
+    const estimate = grade && opening && physiology.reading
+      ? metresText(forecastSight(grade, opening.pollution, physiology.reading.amount,
+        this.snapshot?.forecast?.({ high: opening.pollution >= 75 }).sight, opening.visionScale))
+      : '';
+    const signature = JSON.stringify([grades, estimate]);
     if (signature === this.gradeSignature) return;
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.departureGrade : undefined;
     this.gradeSignature = signature;
@@ -614,11 +669,14 @@ class InventoryPanel {
     for (const control of choices.querySelectorAll<HTMLButtonElement>('button')) control.tabIndex = control.dataset.departureGrade === grades.selected ? 0 : -1;
     const facts = element('div', 'inventory-grade-facts');
     facts.setAttribute('aria-live', 'polite');
-    const grade = this.selectedPreparationGrade();
     const copy = grade ? PREPARATION_THREAT_COPY[grade] : null;
     if (copy) {
       const risk = element('div', 'inventory-grade-fact inventory-grade-danger');
-      risk.append(element('span', 'inventory-grade-fact-label', '危险'), element('p', 'inventory-grade-risk', copy.risk), element('p', 'inventory-grade-description', copy.facts.split('|').join('\n')));
+      const horizon = element('div', 'inventory-grade-horizon');
+      horizon.append(element('p', 'inventory-grade-risk', copy.risk));
+      if (estimate) horizon.append(element('span', 'inventory-grade-sight', '预计视距 ' + estimate));
+      risk.append(element('span', 'inventory-grade-fact-label', '环境'), horizon,
+        element('p', 'inventory-grade-description', copy.facts.split('|').join('\n')));
       const preparation = element('div', 'inventory-grade-fact inventory-grade-response');
       preparation.append(element('span', 'inventory-grade-fact-label', '行前准备'), element('p', 'inventory-grade-preparation', copy.response));
       const resources = element('div', 'inventory-grade-fact inventory-grade-resources');
@@ -733,7 +791,7 @@ class InventoryPanel {
       this.detail.append(remaining);
     }
     if (item.description) this.detail.append(element('p', '', item.description));
-    if (item.flaw) this.detail.append(element('p', 'inventory-flaw', item.flaw));
+    if (item.flaw && item.kitSlot !== 'lantern') this.detail.append(element('p', 'inventory-flaw', item.flaw));
     if (item.direct?.length && this.options?.mode === 'catalog')
       this.detail.append(
         directPicker(item.direct, (mechanism) => void this.dispatch({ type: 'direct', itemId: item.id, mechanism })),
@@ -743,17 +801,18 @@ class InventoryPanel {
       if (stat.comparison === undefined && ((stat.label === '品质' && item.quality === stat.value) || (stat.label === '负重' && this.options?.mode === 'rift'))) continue;
       const line = element('div', 'inventory-stat'); line.append(element('span', '', stat.label), element('strong', '', stat.comparison !== undefined ? `${stat.comparison} → ${stat.value}` : String(stat.value))); this.detail.append(line);
     }
+    if (item.kitSlot === 'lantern' && item.flaw) this.detail.append(element('p', 'inventory-flaw', '挂饰代价　' + item.flaw));
     const actions = this.detailActions;
     const action = (label: string, run: () => void, disabled = false) => { const control = button('inventory-action', label, run); control.disabled = disabled; actions.append(control); };
     if (this.options?.mode !== 'rift') {
       if (item.canOffer && this.options?.onOffering) action('前往供奉台', () => this.goToOffering());
       if (this.options?.mode === 'catalog' && !item.discovery && item.location === 'stash' && !this.isEquipped(item)) actions.append(this.makeDiscardControl(item));
-      if (item.location === 'defense') this.detail.append(element('p', 'inventory-locked-note', '正在净化点守护中'));
+      if (item.location === 'defense') this.detail.append(element('p', 'inventory-locked-note', '已放上供奉台。取下后仍保留供奉进度。'));
     } else if (this.exchange && !this.isEquipped(item)) {
       action(item.location === 'ground' ? (this.takes.has(item.id) ? '取消拿取' : '选为拿取') : (this.picks.has(item.id) ? '取消放下' : '选为放下'), () => this.togglePick(item), item.location !== 'ground' && (item.location !== 'carried' || this.isEquipped(item)));
     }
     if (item.preview) this.detail.append(element('p', 'inventory-preview', item.preview));
-    if (this.options?.mode === 'rift' && this.isEquipped(item)) this.detail.append(element('p', 'inventory-locked-note', '本趟已装配 · 不能卸下'));
+    if (this.options?.mode === 'rift' && this.isEquipped(item)) this.detail.append(element('p', 'inventory-locked-note', item.kitSlot === 'lantern' ? '提灯始终随身携带，出发前可以更换挂饰。' : '离开裂隙后才能更换行装。'));
     const comparison = this.snapshot?.compare?.(item.id);
     const explanations = [...(item.explanations ?? [])];
     if (comparison) explanations.unshift({ label: '试装对比', text: comparison });
@@ -833,16 +892,24 @@ class InventoryPanel {
     const preview = this.preview(); const changed = this.exchange && (this.takes.size > 0 || this.picks.size > 0);
     this.weight.hidden = this.options?.mode !== 'rift';
     if (!this.weight.hidden) this.weight.replaceChildren(document.createTextNode('负重'), element('strong', '', `${formatWeight(this.snapshot.weight)}${changed ? ` → ${formatWeight(preview.result)}` : ''} / ${formatWeight(this.snapshot.capacity)}`));
-    if (this.options?.mode === 'rift' && this.snapshot.survival) this.weight.append(element('span', 'inventory-survival', `移速 ${Math.round(this.snapshot.survival.burdenSpeedFactor * 100)}%　抗污 ${this.snapshot.survival.resistancePercent}%`));
+    if (this.options?.mode === 'rift' && this.snapshot.survival) {
+      this.weight.append(element('span', 'inventory-survival', (changed ? '当前' : '') + bagSurvivalText(this.snapshot.survival)));
+    }
     this.weight.classList.toggle('is-over', changed ? preview.result > this.snapshot.capacity : this.snapshot.weight > this.snapshot.capacity);
     this.lists.nearby!.count.textContent = this.exchange ? `准备拿取 ${formatWeight(preview.added)}` : '';
     this.lists.main!.count.textContent = this.exchange ? `准备放下 ${formatWeight(preview.removed)}` : '';
     this.primary.hidden = false; this.primary.disabled = this.busy;
-    if(this.options?.mode==='rift') this.prepareHelp.textContent = this.exchange
+    const inspectingGear = this.options?.mode === 'rift' && this.gearIndex >= 0;
+    if (inspectingGear) {
+      const help = this.detail.querySelector('summary') ? 'Enter 查看说明' : '[ ] 筛选';
+      this.prepareHelp.textContent = this.detail.querySelector('summary:focus')
+        ? '↑ ↓ 选说明　Enter 展开或收起　← 返回' : `← → 换件　${help}　Tab 合上`;
+    } else if (this.options?.mode === 'rift') this.prepareHelp.textContent = this.exchange
       ? '← → 换列　空格标记　Esc 取消' : '↑ ↓ 查看　[ ] 筛选　Tab 合上';
     if (this.exchange) {
       const over = Math.max(0, preview.result - this.snapshot.capacity);
-      this.primary.textContent = over ? `还需腾出 ${formatWeight(over)}` : `Enter 放下 ${this.picks.size} 件 · 拿取 ${this.takes.size} 件`;
+      this.primary.textContent = over ? `还需腾出 ${formatWeight(over)}`
+        : `${inspectingGear ? '' : 'Enter '}放下 ${this.picks.size} 件 · 拿取 ${this.takes.size} 件`;
       this.primary.disabled ||= over > 0 || !this.takes.size;
       this.message.textContent = this.localMessage || this.snapshot.message || (this.takes.size ? `${formatWeight(this.snapshot.weight)} − ${formatWeight(preview.removed)} + ${formatWeight(preview.added)} = ${formatWeight(preview.result)} / ${formatWeight(this.snapshot.capacity)}` : '先标记要拿取的物件，再选择要放下的收获。');
     } else if (this.options?.mode === 'prepare' && this.prepareView === 'pollution') {
@@ -868,7 +935,7 @@ class InventoryPanel {
       this.primary.disabled ||= this.options?.mode === 'catalog' ? !(item?.canOffer && this.options.onOffering) : !item || item.location === 'defense' || (this.options?.mode === 'rift' && this.isEquipped(item)) || (this.options?.mode !== 'rift' && item.kind === 'weapon' && this.isEquipped(item)) || (this.options?.mode !== 'rift' && item.kind === 'contaminant' && item.toolSlots?.length === 0 && !(item.canOffer && this.options?.onOffering));
       this.primary.hidden = this.primary.disabled || this.options?.mode === 'catalog';
       this.message.textContent = this.localMessage || this.snapshot.message || (this.options?.mode === 'rift'
-        ? '' : this.filter === 'discovered' ? '这里记录已经见过的物件，实际库存请查看「全部」。' : '在裂隙入口整理行装。未成熟物件需要先供奉。');
+        ? '' : this.filter === 'discovered' ? '这里记录已经见过的物件，实际库存请查看「全部」。' : '到裂隙入口整理行装。尚未鉴定的物件需要先拿去供奉。');
     }
     this.panel.classList.toggle('is-busy', this.busy);
   }
@@ -943,7 +1010,7 @@ class InventoryPanel {
     this.prepareView = 'pollution'; this.panel.dataset.prepareView = 'pollution';
     this.prepareViewport.replaceChildren(this.preparePollution);
     this.prepareBack.hidden = true;
-    this.prepareHelp.textContent = '方向键选择　Tab 移步';
+    this.prepareHelp.textContent = '方向键选择　Tab 切换选项';
     this.localMessage = ''; this.renderDepartureGrades(); this.renderFooter(); this.focusPreparePollution();
   }
 
@@ -980,6 +1047,41 @@ class InventoryPanel {
   private changeFilter(filter: Filter): void {
     if (filter === this.filter) return;
     this.remember(); this.localMessage = ''; this.filter = filter; this.restore(); this.render();
+  }
+
+  /** Reading a worn item must never submit a pending exchange or drop loot. */
+  private readGear(event: KeyboardEvent, target: HTMLElement | null): boolean {
+    const index = this.gearIndex;
+    if (index < 0) return false;
+    const key = event.key;
+    const activate = key === 'Enter' || key === ' ';
+    const inside = this.detail.contains(target);
+    if (inside) {
+      if (target === this.detail && !activate && key !== 'ArrowLeft') return false;
+      if (!activate && !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(key)) return false;
+    } else if (!activate || !(target?.dataset.gearId || target === this.panel)) return false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (activate && event.repeat) return true;
+    if (key.startsWith('Page') || (event.shiftKey && (key === 'ArrowUp' || key === 'ArrowDown'))) {
+      this.detail.scrollTop += (key.endsWith('Up') ? -1 : 1) * (key.startsWith('Page') ? this.detail.clientHeight - 20 : 42);
+      return true;
+    }
+    const rows = [...this.detail.querySelectorAll('summary')];
+    const current = rows.findIndex(row => row === target);
+    if (!rows.length || key === 'ArrowLeft' || (key === 'ArrowUp' && current <= 0)) {
+      this.readOnlyGear[index]?.focus({ preventScroll: true });
+    } else {
+      const next = key === 'Home' ? 0 : key === 'End' ? rows.length - 1 :
+        activate ? current : current + (key === 'ArrowUp' ? -1 : 1);
+      const row = rows[Math.max(0, Math.min(rows.length - 1, next))]!;
+      const details = row.closest('details')!;
+      row.focus({ preventScroll: true });
+      if (activate) details.open = current < 0 || !details.open;
+      (details.offsetHeight > this.detail.clientHeight ? row : details).scrollIntoView({ block: 'nearest' });
+    }
+    this.renderFooter();
+    return true;
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
@@ -1081,6 +1183,7 @@ class InventoryPanel {
       if (!event.repeat) this.primary.click();
       return;
     }
+    if (this.options.mode === 'rift' && this.readGear(event, target)) return;
     if (target?.tagName === 'SUMMARY' && ['Enter', ' '].includes(event.key)) { event.stopImmediatePropagation(); return; }
     if (
       target?.closest('.gear-choose') &&
@@ -1129,7 +1232,6 @@ class InventoryPanel {
           }
           return;
         }
-        if (index >= 0 && ['Enter', ' '].includes(event.key) && target?.dataset.gearId) return;
       }
       if (!this.exchange && ['ArrowLeft','ArrowRight'].includes(event.key)) {
         // Tab closes the report or pack. Keep filters, disclosures, sorting

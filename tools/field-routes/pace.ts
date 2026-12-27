@@ -100,7 +100,7 @@ for (const grade of POLLUTION_GRADES) {
   eq(f.totals.saturatedMs, 200);
   assert(f.totals.assimilation > 0 && f.totals.truncated > 0);
   assert(validFieldState(f.capture()) && validFieldState(savedField));
-  assert(recap(f.report, '').includes('首次满污'));
+  assert(recap(f.report, '').includes('污染首次达到上限'));
   assert(!validReport({ ...f.report, pace: { ...f.report.pace!, hunger: 5000 } }));
   assert(!validReport({ ...f.report, pace: { ...f.report.pace!, firstFullMs: undefined } }));
   assert(

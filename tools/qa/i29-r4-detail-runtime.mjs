@@ -97,7 +97,7 @@ try {
         assert(!ownedText.includes('→'), 'owned ability describes only current effect');
         if (test.owned === 16) {
           assert(ownedText.includes('Level 2')); assert(ownedText.includes('重点装置'));
-          assert(!ownedText.includes('供奉前压力') && !ownedText.includes('供奉抵消前'), 'owned Level 2 preview cannot leak future pressure layer');
+          assert(!ownedText.includes('减伤前的伤害') && !ownedText.includes('供奉减伤前'), 'owned Level 2 preview cannot leak future pressure layer');
         }
         results.ownedForecast = ownedText; await d.snap('02-owned-forecast');
       }
@@ -116,7 +116,7 @@ try {
         assert(!/\d\s*\/\s*\d/.test(await status.innerText()), 'growth report has no fractional level notation');
         await status.locator('.item-tile').filter({ hasText: '预兆洞察' }).hover();
         const inspect = await status.locator('#status-inspect-dock').innerText();
-        if (test.owned === 16) { assert(inspect.includes('Level 2')); assert(!inspect.includes('供奉前压力') && !inspect.includes('供奉抵消前')); }
+        if (test.owned === 16) { assert(inspect.includes('Level 2')); assert(!inspect.includes('减伤前的伤害') && !inspect.includes('供奉减伤前')); }
         results.statusText = await status.innerText(); await d.snap('03-report-growth');
         await d.press('Tab'); assert.equal(await page.locator('#status-panel').count(), 0);
       }

@@ -1,7 +1,7 @@
 import { GAME_CONSTANTS } from '@/config/constants';
 import type { RiftCheckpoint } from '@/types/rift-checkpoint';
 import type { ActiveRiftRecoveryState } from '../rift-recovery-state';
-import { catalog, isWeapon } from './catalog';
+import { catalog, isWeapon, mechanics } from './catalog';
 import { strikeTiming, validStrokePlan } from './melee';
 
 // Only used to recognise a sealed v1 save halfway through one swing.
@@ -31,9 +31,29 @@ function remap(t: number, marks: Marker[]) {
   return t;
 }
 
+/** An unfinished attack snapshots the whole effect, including its tooltip.
+ * Refresh only that text. The saved rule fields must still match the attack
+ * rebuilt from the inventory, and the caller checks the original bytes first. */
+function refreshTooltips(checkpoint: RiftCheckpoint): RiftCheckpoint {
+  const state = checkpoint.state as ActiveRiftRecoveryState;
+  const plan = state?.combat?.plan;
+  if (state?.phase !== 'active' || !plan?.effects || Array.isArray(plan.effects)) return checkpoint;
+  let changed = false;
+  const effects = Object.fromEntries(Object.entries(plan.effects).map(([group, effect]) => {
+    const current = typeof effect?.id === 'string' && mechanics[effect.id];
+    if (!current || typeof effect.text !== 'string' || effect.text === current.text) return [group, effect];
+    changed = true;
+    return [group, { ...effect, text: current.text }];
+  }));
+  return changed
+    ? { ...checkpoint, state: { ...state, combat: { ...state.combat, plan: { ...plan, effects } } } }
+    : checkpoint;
+}
+
 /** Call only after checking the original bytes. The returned copy still
  * passes through ordinary combat, inventory and world admission checks. */
-export function upgradeStrike(checkpoint: RiftCheckpoint, version?: number): RiftCheckpoint {
+export function upgradeStrike(original: RiftCheckpoint, version?: number): RiftCheckpoint {
+  const checkpoint = refreshTooltips(original);
   if (version !== 1) return checkpoint;
   const state = checkpoint.state as ActiveRiftRecoveryState;
   const c = state?.combat, a = c?.plan, combo = a?.combo;

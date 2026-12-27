@@ -30,7 +30,7 @@ export const zhCN: LocaleSchema = {
     pauseTitle: '暂停',
     language: '语言',
     backHint: 'Esc 返回',
-    overwriteWarning: '将清除第 {tideNumber} 潮的全部记录。此操作无法撤销。',
+    overwriteWarning: '开始新游戏会删除当前存档（第 {tideNumber} 潮）。此操作无法撤销。',
     overwriteClear: '清除后进入',
     summaryTide: '潮汐',
     summaryCycle: '出击',
@@ -46,10 +46,10 @@ export const zhCN: LocaleSchema = {
   // HUD (in-game overlay)
   hud: {
     chaos: {
-      label: '混乱值',
+      label: '污染',
     },
     health: {
-      label: '完整度',
+      label: '生命',
     },
     kindling: {
       label: '薪柴',
@@ -60,14 +60,14 @@ export const zhCN: LocaleSchema = {
       pickup: '拾取',
     },
     residue: {
-      label: '残渣',
+      label: '污染物',
     },
   },
 
   // Rift scene
   rift: {
     exitHint: '撤离点已标记',
-    chaosWarning: '外来渗透加剧',
+    chaosWarning: '污染正在加重',
     returnToMenu: '按 ESC 返回',
   },
 
@@ -104,7 +104,7 @@ export const zhCN: LocaleSchema = {
   item: {
     kindling: {
       name: '薪柴',
-      desc: '异源残渣压缩物。燃烧时释放否定性。',
+      desc: '带回净化点后，可用于修复装置或刻入改造。',
     },
   },
 
@@ -112,7 +112,7 @@ export const zhCN: LocaleSchema = {
   enemy: {
     patrolInfiltrate: {
       name: '巡视渗透体',
-      desc: '有机基体，低度覆盖。视觉感知，路径固定。',
+      desc: '沿固定路线巡逻，看见你后会靠近。',
     },
   },
 };

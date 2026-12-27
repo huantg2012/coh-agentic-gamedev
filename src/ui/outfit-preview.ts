@@ -10,16 +10,22 @@ import type { InventoryEquipmentSlot, InventoryPanelItem, InventoryPanelSnapshot
 export function slotsOf(s: InventoryPanelSnapshot): InventoryEquipmentSlot[] {
   const charm = { id: 'charm', label: '提灯挂饰', itemId: s.lanternCharm };
   const main: string[] = ['weapon', ...apparelSlots];
-  const clothing = s.equipment.filter(p => !/^\d+$/.test(p.id));
+  const clothing = s.equipment.filter(p => !/^\d+$/.test(p.id)).map(slot => ({
+    ...slot, itemId: slot.itemId ?? s.kit?.find(i => i.kitSlot === slot.id)?.id,
+  }));
   clothing.sort((a, b) => main.indexOf(a.id) - main.indexOf(b.id));
-  return [...clothing, charm, ...s.equipment.filter(p => /^\d+$/.test(p.id))];
+  const lamp = s.kit?.find(i => i.kitSlot === 'lantern');
+  const light = lamp ? [{ id: 'lantern', label: '提灯', itemId: lamp.id }] : [];
+  return [...clothing, ...light, charm, ...s.equipment.filter(p => /^\d+$/.test(p.id))];
 }
 
 export function itemIn(s: InventoryPanelSnapshot, slot: InventoryEquipmentSlot) {
-  return (slot.id === 'charm' ? s.charms : s.items)?.find(i => i.id === slot.itemId);
+  return s.kit?.find(i => i.kitSlot === slot.id && i.id === slot.itemId)
+    ?? (slot.id === 'charm' ? s.charms : s.items)?.find(i => i.id === slot.itemId);
 }
 
 export function fits(item: InventoryPanelItem, id: string) {
+  if (item.kitSlot) return id === item.kitSlot;
   if (item.discovery) return id === 'charm';
   if (item.kind === 'weapon') return id === 'weapon';
   if (item.kind === 'apparel') return id === item.apparelSlot;
@@ -49,7 +55,7 @@ export function projectFit(s: InventoryPanelSnapshot, slot: InventoryEquipmentSl
     tools: attachment.map(p => idAt(p.id)), charm: s.lanternCharm ?? null,
   };
   const trial = item !== undefined && (slot.itemId !== item.id || mode !== item.activeMode);
-  const total = s.forecast?.(trial ? { ...pick, id: item.id, slot: slot.id, mode } : pick);
+  const total = s.forecast?.(trial ? { ...pick, id: item.kitSlot ? null : item.id, slot: slot.id, mode } : pick);
   let weight = s.weight, capacity = s.capacity;
   const apparel = (id: string | null) => id ? APPAREL_DATA[id] : undefined;
   const bonus = () => (apparel(look.coat)?.capacity ?? 0) + benefit(look.tools[look.tools.length - 1] ?? null).capacity;
@@ -79,6 +85,6 @@ export function projectFit(s: InventoryPanelSnapshot, slot: InventoryEquipmentSl
     };
   const survival = projectSurvival(look.weapon ? WEAPON_DATA[look.weapon]?.pollutionResistance ?? 0 : 0,
     apparel(look.mask), apparel(look.coat), weight, capacity);
-  const sight = Math.round((100 + survival.sightPercent) * benefit(look.tools[look.tools.length - 1] ?? null).sight - 100);
+  const sight = (100 + survival.sightPercent) * benefit(look.tools[look.tools.length - 1] ?? null).sight - 100;
   return { look, trial, total: undefined as Projection | undefined, ...survival, sight };
 }

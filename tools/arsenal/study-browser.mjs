@@ -37,11 +37,13 @@ export async function checkStudyUI({ page, ev, size, goto, click, wait, loc, sho
   await wait('.mount #hero canvas:not([hidden])');
   assert.equal(await loc('#window').isVisible(), false);
   assert.equal(await text('.object-title h2'), '护目镜');
-  assert.match(await text('.boon'), /抗污\+3点视距\+14点/);
-  assert.match(await text('.debt'), /僵指·翻找时间\+120毫秒/);
+  assert.match(await text('.boon'), /抗污\+3点视距加成\+14%/);
+  assert.match(await text('.debt'), /僵指·翻找多用0\.12秒/);
   assert.deepEqual(await trial(), ['普通', '', '', '护目镜']);
   assert.equal(await text('.pool-tabs'), '常驻前缀9条件后缀10机制后缀6搭配示例1');
   assert.equal(await page.locator('.choice').count(), 9);
+  assert.equal(await text('.sight-example'), '视距示例11.2米→12.7米');
+  assert.match(await text('.sight-conditions'), /中污染裂隙.*个人污染为15.*尚未同化/);
   await record('goggles');
   await pick('a_always_guard');
   assert.deepEqual(await trial(), ['优良', 'a_always_guard', '', '加衬护目镜']);
@@ -59,9 +61,10 @@ export async function checkStudyUI({ page, ev, size, goto, click, wait, loc, sho
   assert.equal(await page.locator('.choice').count(), 6);
   await pick('hood');
   assert.deepEqual(await trial(), ['精良', 'a_always_guard', 'hood', '加衬护目镜·掩声']);
-  assert.match(await text('.applied'), /视距14点5点.*武器消声0%18%.*翻找消声0%20%/);
+  assert.match(await text('.applied'), /视距加成14%5%.*武器消声0%18%.*翻找消声0%20%/);
   assert.equal(await page.locator('.condition-test').count(), 0);
-  assert.match(await text('.boon'), /视距\+14点/);
+  assert.match(await text('.boon'), /视距加成\+14%/);
+  assert.equal(await text('.sight-example'), '视距示例11.2米→11.7米');
   await record('exchange');
   await pick('feed');
   assert.match(await text('.applied'), /减伤0点4点/);
@@ -118,7 +121,7 @@ export async function checkStudyUI({ page, ev, size, goto, click, wait, loc, sho
   assert.match(await text('.run-notes'), /余火1.*护身/);
   await click('[data-remove="post"]');
   await set('post', 'bloodprice');
-  assert.match(await text('.pairing .cannot'), /互斥/);
+  assert.match(await text('.pairing .cannot'), /不能同时启用|只能保留一件的效果/);
   await set('post', 'echo');
   assert.deepEqual(await trial(), ['优良', '', 'echo', '护目镜·应声']);
   await set('pre', 'a_always_light');

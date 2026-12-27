@@ -12,6 +12,7 @@ import { impactSystem, validImpactForecastState, type ImpactForecastState } from
 import { inventoryStore } from '../../src/systems/inventory-store';
 import { stabilityTracker } from '../../src/systems/stability-tracker';
 import { tideSystem } from '../../src/systems/tide-system';
+import { abandonWarning, fieldLossNotice, nextReturnPreview } from '../../src/ui/return-copy';
 import type { SaveDataV2 } from '../../src/types/game-types';
 
 const records = new Map<string, string>();
@@ -148,16 +149,52 @@ check('V1 uncommitted records never claim new certainty before actual consumptio
 check('first exempt return has zero preview and consumes it before tide advancement creates the first real pressure', () => {
   reset(); gameState.reset();
   impactSystem.generateForecast(tideSystem.getCurrentIntensity(), 0, tideSystem.peekNextIntensity(), sequence([0, .9, 0]));
+  const frozen = impactSystem.getForecastState();
+  assert.deepEqual(nextReturnPreview(), { exempt: true, forecast: null });
+  assert.deepEqual(impactSystem.getForecastState(), frozen);
   assert.deepEqual(impactSystem.getForecastReading(3)!.baseDamagePerModule, { CORE: 0, STORAGE: 0, PURIFIER: 0 });
-  gameState.incrementCycle(); assert(impactSystem.run([], undefined, forbiddenDraw).skipped);
+  gameState.incrementCycle();
+  assert.match(abandonWarning(gameState.getCycle()), /首次归来免受冲击，供奉进度不变/);
+  assert(impactSystem.run([], undefined, forbiddenDraw).skipped);
   assert(impactSystem.getForecastState().consumed); assert(!impactSystem.getForecastState().earnedPending);
   tideSystem.advanceCycle();
   impactSystem.generateForecast(tideSystem.getCurrentIntensity(), 0, tideSystem.peekNextIntensity(), sequence([.4, .9, 0]));
+  assert.deepEqual(nextReturnPreview(), { exempt: false, forecast: impactSystem.getForecastReading(0) });
   const pressure = impactSystem.getForecastReading(3)!.baseDamagePerModule;
   assert.equal(impactSystem.getForecastReading(3)!.intensity, 1.2);
   assert.equal(Object.values(pressure!).reduce((sum, value) => sum + value, 0), 36);
   gameState.incrementCycle(); gameState.setImpactIntensity(tideSystem.getCurrentIntensity());
+  assert.match(abandonWarning(gameState.getCycle()), /净化点将承受一次冲击/);
   assert.deepEqual(Object.fromEntries(impactSystem.run([], undefined, forbiddenDraw).damages.map(item => [item.moduleId, item.damage])), pressure);
+});
+
+check('abandonment uses the saved cycle at the title, including a missing-cycle fallback and retained kit', () => {
+  reset(); gameState.reset(); gameState.incrementCycle();
+  assert(saveManager.trySave());
+  gameState.incrementCycle();
+  const saved = abandonWarning(saveManager.peekCycle());
+  assert.match(saved, /首次归来免受冲击/);
+  assert.doesNotMatch(saved, /将承受一次冲击/);
+  assert.doesNotMatch(abandonWarning(gameState.getCycle()), /首次归来/);
+  assert.match(abandonWarning(null), /首次归来免受冲击，此后每次归来/);
+  for (const line of [saved, fieldLossNotice('result')]) {
+    assert.match(line, /武器、防具、污染物和本趟收获.*遗失/);
+    assert.match(line, /初始衣物、提灯、已解锁的挂饰、库存和改造都保留/);
+  }
+});
+
+check('healing always forecasts and applies real damage, even with zero or one outing', () => {
+  for (const cycle of [0, 1]) {
+    reset(); gameState.reset();
+    if (cycle === 1) gameState.incrementCycle();
+    impactSystem.generateForecast(1, 0, 1.2, sequence([0, .9, 0]));
+    const options = { forceImpact: true };
+    const reading = impactSystem.getForecastReading(3, options)!;
+    assert.equal(reading.intensity, 1);
+    const result = impactSystem.run([], undefined, forbiddenDraw, 0, options);
+    assert(!result.skipped);
+    assert.deepEqual(Object.fromEntries(result.damages.map(entry => [entry.moduleId, entry.damage])), reading.baseDamagePerModule);
+  }
 });
 
 check('V2 save validation rejects absent/foreign/contradictory frozen targets before mutating live systems', () => {

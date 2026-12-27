@@ -10,6 +10,8 @@ export interface PollutionGradeDefinition {
   readonly label: string;
   readonly status: 'dev-masters';
   readonly intent: string;
+  /** Baked into new first-person trips. Older saved recipes keep their original sight. */
+  readonly fieldSightPercent?: number;
   readonly paintCount: number;
   readonly paintSubstrate: 'oil_film';
   readonly paintContinuity: 'monolith';
@@ -36,7 +38,9 @@ export function isPollutionGradeDefinition(value: unknown): value is PollutionGr
   const coverage = ['infiltrate', 'rewrite', 'overwrite'];
   const keys = 'chaosEndRate,chaosRampEndSeconds,chaosRampStartSeconds,chaosStartRate,id,intent,label,paintContinuity,paintCount,paintCoverage,paintSubstrate,status,version,volumeCols,volumeCount,volumeCoverage,volumeRows,volumeSubstrate';
   return !(!row || typeof row !== 'object' || Array.isArray(row)
-      || Object.keys(row).filter(key => row.version === 2 && key === 'volumePool' ? false : true).sort().join(',') !== keys
+      || Object.keys(row).filter(key => row.version !== 2 || (key !== 'volumePool' && key !== 'fieldSightPercent')).sort().join(',') !== keys
+      || ('fieldSightPercent' in row && (!Number.isInteger(row.fieldSightPercent)
+        || (row.fieldSightPercent as number) < 70 || (row.fieldSightPercent as number) > 150))
       || (row.version === 2 && (!Array.isArray(row.volumePool) || !row.volumePool.length || new Set(row.volumePool).size !== row.volumePool.length || !row.volumePool.every(item => ['gas_mass', 'mist_bank', 'dust_swarm', 'sound_echo'].includes(item))))
       || !isPollutionGrade(row.id) || (row.version !== 1 && row.version !== 2) || row.status !== 'dev-masters'
       || typeof row.label !== 'string' || !row.label.trim() || row.label.length > 40

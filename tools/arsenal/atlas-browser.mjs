@@ -14,7 +14,7 @@ export async function checkAtlas({ page, goto, ev, shot, wait, size, fill, click
   await click('#satellites [data-to="group:矛"]');
   await click('#satellites [data-to="base:trident"]');
   await wait('#details [data-view=actor]');
-  assert.match(await loc('#details').innerText(), /三击共用距离/);
+  assert.match(await loc('#details').innerText(), /攻击距离\s*\d+\.\d 米/);
   await shot('a2', 475);
   await click('[data-change=rank][data-i="3"]');
   await click('#details [data-view=actor]');
@@ -102,6 +102,8 @@ export async function checkAtlas({ page, goto, ev, shot, wait, size, fill, click
       if (entries.has('base:' + id) || search(catalog[id].name).length) bad.push(id);
     }
     const check = (n) => {
+      const raw = list.innerText.match(/.{0,24}(?:声半径|像素|毫秒|\d\s*(?:ms|px)\b|多见会改变声音的残留).{0,24}/i);
+      if (raw) throw Error('仍有内部计量或旧提示 ' + n.key + ' ' + raw[0]);
       if (/undefined|NaN|Infinity|\[object Object\]/.test(list.innerText))
         throw Error('unknown: ' + list.innerText.match(/.{0,42}(undefined|NaN|Infinity|\[object Object\]).{0,23}/g));
       if ([...list.querySelectorAll('[data-to]')].some((b) => !entries.has(b.dataset.to)))

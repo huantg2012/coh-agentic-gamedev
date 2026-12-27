@@ -2,6 +2,7 @@ import { Vector3, type Camera } from 'three';
 import { CREATURE_BOUNDS } from '@/generated/rift-creature-bounds';
 import type { RiftPresentationView as Frame } from '@/dev/spatial-study/stage/bridge';
 import type { Hands } from './equipment';
+import { discernible } from './field-focus';
 const make = (cls: string) => {
   const div = document.createElement('div');
   div.className = cls;
@@ -53,13 +54,12 @@ export class EquipmentReadout {
     const { aim, use, fire, search, traceMs, notices, coverage } = info;
     const { gate, cost, sound, cue, strike } = notices ?? {};
     show(this.strike, !!strike);
-    if (strike) set(this.strike, '✧　' + strike.text);
+    if (strike) set(this.strike, strike.text);
     show(this.change, !!(gate || cost));
     if (gate || cost) set(this.change, gate ?? cost!);
     show(this.stamp, !!cue);
     if (cue) {
-      const mark = { strike: '✧', hurt: '▼', ground: '△', ward: '◇', tool: '✚', fire: '◆' }[cue.code];
-      set(this.stamp, mark + '　' + cue.text);
+      set(this.stamp, cue.text);
       if (this.stamp.dataset.code !== cue.code) this.stamp.dataset.code = cue.code;
     }
     show(this.sound, !!sound);
@@ -70,10 +70,7 @@ export class EquipmentReadout {
       const angle = Math.atan2(dy, dx) - facing;
       const direction =
         Math.hypot(dx, dy) < 6 ? '◎' : '↑↗→↘↓↙←↖'[((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8];
-      set(
-        this.sound,
-        direction + '　' + sound.label + '　' + (sound.level === 'alert' ? '警声' : '疑声') + ' ' + sound.radius,
-      );
+      set(this.sound, direction + '　' + sound.label);
       this.sound.classList.toggle('loud', sound.level === 'alert');
     }
     if (search) set(this.search, search);
@@ -85,8 +82,7 @@ export class EquipmentReadout {
     }
     show(this.fire, fire !== undefined);
     if (fire !== undefined) {
-      const count = info.reserved ? ' ◈' + (fire > 1 ? ' ◆' : ' ◇') : ' ' + '◆'.repeat(fire) + '◇'.repeat(2 - fire);
-      set(this.fire, (info.reserved ? '预留' : '余火') + count);
+      set(this.fire, '余火 ' + fire + ' / 2' + (info.reserved ? '　已预留 1 点' : ''));
       point.copy(hands.leftArm.anchor.position).project(hands.eye);
       move(
         this.fire,
@@ -101,7 +97,7 @@ export class EquipmentReadout {
     const noises: { x: number; y: number; radius: number }[] = [];
     let displaced = false;
     for (const enemy of frame.enemies) {
-      if (!enemy.hp || enemy.visibility <= 0) continue;
+      if (!enemy.hp || !discernible(enemy.visibility)) continue;
       const hit = aim?.targets.find((h) => h.id === enemy.id);
       if (!enemy.wound && !enemy.gearSlow && !aim) continue;
       const pos = enemy.position,
@@ -128,7 +124,7 @@ export class EquipmentReadout {
       const health = hit && enemy.id !== lockedId ? '　生命 ' + Math.ceil(hit.hp) : '';
       const damage = hit ? (hit.lethal ? '一击可杀' : '预计伤害 ' + hit.low + '–' + hit.high + health) : '';
       if (hit) aimed++;
-      const line = [enemy.wound ? '◈ 裂伤' : '', enemy.gearSlow ? '缓 ' + enemy.gearSlow + '%' : '', damage].filter(
+      const line = [enemy.wound ? '裂伤' : '', enemy.gearSlow ? '减速 ' + enemy.gearSlow + '%' : '', damage].filter(
         Boolean,
       );
       show(el, true);
@@ -141,7 +137,7 @@ export class EquipmentReadout {
     if (core && displaced) {
       point.set(core.position.x, 6, core.position.y).project(camera);
       displaced = point.z > -1 && point.z < 1 && Math.abs(point.x) <= 0.994 && Math.abs(point.y) <= 0.99 &&
-        visible(core.position) > 0;
+        discernible(visible(core.position));
       if (displaced && core.alertRadius) noises.push({ ...core.position, radius: core.alertRadius });
     }
     const ready = aim && aimed === aim.targets.length && (aimed > 0 || displaced);
@@ -149,7 +145,7 @@ export class EquipmentReadout {
     show(this.aim, !!ready);
     if (aim && ready) {
       const risk = noises.some(n => listeners.some(p => Math.hypot(p.x - n.x, p.y - n.y) <= n.radius));
-      set(this.aim, aim.detail + (displaced && aimed ? '　核心占位' : '') + (risk ? '　可能惊动旁敌' : ''));
+      set(this.aim, aim.detail + (displaced && aimed ? '　也会击中核心' : '') + (risk ? '　附近还有敌人' : ''));
       this.aim.classList.toggle('risk', aim.warn || risk || displaced);
     }
     const attack = frame.player.attack;

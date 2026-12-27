@@ -1,3 +1,4 @@
+import { KEEPER_KIT } from '@/generated/outfit-data';
 import { styles, availableItem } from '@/systems/arsenal/melee';
 import type { InventoryItem } from '@/types/inventory-types';
 import type { InventoryStore } from '@/systems/inventory-store';
@@ -16,10 +17,12 @@ import {
   mechanismPool,
   weaponSpec,
 } from '@/systems/arsenal/catalog';
+import { seconds } from '@/systems/arsenal/wording';
 import { describe, price, statText } from '@/systems/arsenal/describe';
 import { breachOptions, toolDebt, useOf } from '@/systems/arsenal/tools';
 import { getCatalogDefinition, getContaminantSlot } from '@/systems/contaminant-catalog';
 import { outfitIcon } from '@/systems/outfit/catalog';
+import { sightExample } from './sight-example';
 import { forecast, fitWeight } from './arsenal-fitting';
 
 type Piece = Exclude<InventoryItem, { kind: 'contaminant' }>;
@@ -49,9 +52,9 @@ export function improvement(store: InventoryStore, item: Piece) {
       enabled = Object.values(current).filter((m) => m.id !== oldMechanism);
     const warning =
       same && same.id !== oldMechanism
-        ? '与已开启的「' + same.name + '」同组，临行只能开一条。'
+        ? '与已开启的「' + same.name + '」同组，只能启用其中一种。'
         : enabled.length >= 3
-          ? '临行已开启三条机制，需停用一条。'
+          ? '已启用三种特殊效果，需要先停用一种。'
           : '';
     const result = gearName({ ...g, roll: next });
     return [
@@ -59,7 +62,7 @@ export function improvement(store: InventoryStore, item: Piece) {
         id: f.id,
         name: groups[f.group] + ' · ' + f.name,
         explanation: `改为「${result}」。${f.text}。${warning}
-失去「${end.label}」${end.text}。${g.roll!.rank > 1 ? '保留前缀。' : ''}
+失去「${end.label}」的效果（${end.text.replace(/。$/, '')}）。${g.roll!.rank > 1 ? '保留前缀。' : ''}
 供奉从 3 点增至 4 点。只可改一次，无法撤销。`,
       },
     ];
@@ -81,10 +84,10 @@ export function projectPiece(
   const ready = g.stage === 'tool';
   const trait = d.fixed.join('　');
   const stats = d.rows.map((row) => ({ label: row[0]!, value: row[1]! }));
-  if (!ready) stats.unshift({ label: '供奉积累', value: `${g.impactCharges} / ${d.need}` });
+  if (!ready) stats.unshift({ label: '供奉进度', value: `${g.impactCharges} / ${d.need}` });
   const history = store.getGearHistory()?.byBase[b.id];
   const more = [...d.words, { label: '异化征兆与应对', text: d.costs.text }];
-  if (d.a?.combo) more.unshift({ label: '连续出招', text: styles[b.id]!.role + '。连击时刻从首次出手起算，假设每击命中。' });
+  if (d.a?.combo) more.unshift({ label: '连续出招', text: styles[b.id]!.role + '。' });
   if (!inField) {
     const backups = store.getItems().filter((i) => {
       if (!availableItem(i) || i.id === item.id || i.location.kind !== 'stash' || i.kind !== item.kind) return false;
@@ -95,8 +98,8 @@ export function projectPiece(
     stats.push({ label: '库中同类替补', value: String(backups.length) });
     if (history)
       more.push({
-        label: '此基础物品的经历',
-        text: `见过 ${history.seen} 件，带回 ${history.returned} 件，成熟 ${history.matured} 件。携入 ${history.carried} 次，失陷 ${history.lost} 件，耗尽 ${history.spent} 件。`,
+        label: '同款装备记录',
+        text: `见过 ${history.seen} 件，带回 ${history.returned} 件，完成供奉 ${history.matured} 件。带入裂隙 ${history.carried} 次，遗失 ${history.lost} 件，用尽 ${history.spent} 件。`,
       });
   }
   const keywords = [
@@ -125,7 +128,7 @@ export function projectPiece(
       category(b),
       d.origin,
       trait,
-      ready ? (slot ? '整趟有效' : '命中耗 1 耐久，挥空不耗') : '供奉成熟后可带入裂隙',
+      ready ? (slot ? '整趟有效' : '命中耗 1 耐久，挥空不耗') : '供奉完成后可带入裂隙',
     ]
       .filter(Boolean)
       .join(' · '),
@@ -147,11 +150,17 @@ export function comparison(store: InventoryStore, item: Piece, growth: number) {
   const rows = Object.entries(after.rows).filter(([k, x]) => before.rows[k]?.value !== x.value);
   const current = view.getEquipment()[`${slot}Id` as const];
   const equipped = current && gearOf(view.getItem(current)!);
-  const label =
-    (g.stage === 'defense' ? '供奉后试装' : '试装') + ' · 替换' + (equipped ? gearName(equipped) : '空位');
+  const worn = equipped ? gearName(equipped) : slot === 'weapon' ? null : KEEPER_KIT[slot].name;
+  const label = (g.stage === 'defense' ? '供奉后试装' : '试装') +
+    (worn ? ' · 替换' + worn : ' · 当前未装备武器');
+  if (after.error) return label + '\n' + after.error;
+  // In storage or inspecting loot, there is no selected grade for the next trip.
+  const { from, to, conditions } = sightExample(before.sight, after.sight);
+  const showSight = from !== to && !after.conflicts.length && after.own <= after.capacity;
   return [
     label,
-    '仅计已穿戴物，平地，未被追击',
+    '只计入身上的装备，按在平地上行走、没有追兵时估算。',
+    ...(showSight ? [`视距示例　${from} → ${to}`, conditions] : []),
     ...rows.map(([k, x]) => k + '　' + (before.rows[k]?.value ?? '—') + ' → ' + x.value),
     ...after.notes.map((n) => n.text),
   ].join('\n');
@@ -163,7 +172,7 @@ export function charmDetail(id: string) {
   return {
     trait: statText(x.stat, x.value),
     flaw: price(x.debt),
-    description: x.hint + '。系上才生效。挂饰不占负重，失陷后仍可使用。',
+    description: x.hint + '。系上才生效。灯饰不占负重，撤离失败后仍可使用。',
   };
 }
 export function relicUsage(store: InventoryStore, item: Relic): Partial<InventoryPanelItem> {
@@ -176,20 +185,20 @@ export function relicUsage(store: InventoryStore, item: Relic): Partial<Inventor
   const hint = (def?.familyId && useOf(def.familyId)?.hint) || debts[cost]!.hint;
   const modes = breachOptions(c).map((x) => {
     const charge = x.charges.map(price).join('，');
-    const time = (x.time / 1000).toFixed(2) + ' 秒';
+    const time = seconds(x.time);
     const requirement = {
-      rush: '靠近未翻找的常规物资堆',
+      rush: '靠近未翻找的物资堆使用，僵指会增加用时',
       heal: '生命未满',
       purge: '身上有污染',
-      shield: '当前没有代伤，有效 12 秒',
-      free: '解除现有限制并在短时间内防止再次受限',
-      trace: '显示已走的脚印 8 秒',
+      shield: '没有代伤时可用，抵挡下一次普通敌人的攻击，12 秒后失效',
+      free: '只有被地面拖慢时才能使用。仍会受到地面伤害',
+      trace: '走过一段路后可用，足迹显示 8 秒',
     }[x.kind];
     return {
       kind: x.kind,
       title: x.short,
       label: x.label,
-      info: `${requirement}。${time}，${x.entry.mobile ? '可走动' : '须站定'}。成功后整件消耗，腾出 ${fitWeight(store.getWeight(item))} 重。`,
+      info: `${requirement}。基础用时 ${time}，${x.entry.mobile ? '可走动' : '须站定'}。成功后用完整件物品，负重减少 ${fitWeight(store.getWeight(item))}。`,
       cost: charge,
     };
   });

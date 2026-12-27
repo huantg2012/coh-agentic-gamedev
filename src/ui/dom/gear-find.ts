@@ -3,6 +3,8 @@ import type { InventoryPanelItem } from './inventory-panel';
 import type { BreachKind } from '@/types/inventory-types';
 
 const alias: Record<string, string> = {
+  留伤: '造成裂伤',
+  用伤: '撕开裂伤',
   回血: '缝肉',
   治疗: '缝肉',
   降污染: '析污',
@@ -48,7 +50,7 @@ export function matchesItem(item: InventoryPanelItem, q: string) {
     .join(' ');
   const index = fold(fields);
   return text.split(/\s+/).every((token) => {
-    const count = /^(余次?|次数|耐久|余量|余趟|趟数|剩余|重|重量|负重)(>=?|<=?|=)?(\d+(\.\d+)?)$/.exec(token);
+    const count = /^(余次?|次数|耐久|余量|余趟|趟数|剩余(?:次数|趟数)?|重|重量|负重)(>=?|<=?|=)?(\d+(\.\d+)?)$/.exec(token);
     if (count) {
       const amount = count[1]!.includes('重') ? item.weight / 10 : item.usesRemaining;
       const threshold = Number(count[3]);
@@ -65,7 +67,7 @@ export function matchesItem(item: InventoryPanelItem, q: string) {
                 : amount === threshold)
       );
     }
-    if (token === '已成熟' || token === '成熟') return item.stageLabel === '已成熟' || item.canEquip;
+    if (token === '已成熟' || token === '成熟') return item.stageLabel === '可装备' || item.stageLabel === '已成熟' || item.canEquip;
     if (token === '供奉中' || token === '待供奉')
       return token === '供奉中' ? item.location === 'defense' : item.canOffer;
     if (token === '已装配') return !!item.equippedLabel;
@@ -82,8 +84,8 @@ export function findInput(label: string, filter: () => void) {
   input.className = 'gear-find';
   input.autocomplete = 'off';
   input.spellcheck = false;
-  input.placeholder = '名称、词缀、代价或余次';
-  input.title = '输入名称、属性、代价或供奉状态，空格组合。可搜「矛 回响」「余次≤3」「重量<2」。';
+  input.placeholder = '名称、词缀或剩余次数';
+  input.title = '用空格组合多个条件，如「矛 回响」「剩余次数≤3」「重量<2」。也可搜索供奉状态。';
   input.setAttribute('aria-label', label);
   input.setAttribute('aria-keyshortcuts', '/');
   input.addEventListener('input', filter);

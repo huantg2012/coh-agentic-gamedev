@@ -11,7 +11,23 @@ import { inventoryStore } from '../../src/systems/inventory-store';
 import { stabilityTracker } from '../../src/systems/stability-tracker';
 import { tideSystem } from '../../src/systems/tide-system';
 import type { SaveDataV2 } from '../../src/types/game-types';
-import { checkpointChecksum, type RiftCheckpoint } from '../../src/types/rift-checkpoint';
+import { readFileSync } from 'node:fs';
+import { checkpointChecksum, serializeRiftFrame, type RiftCheckpoint } from '../../src/types/rift-checkpoint';
+
+// Preserve the complete legacy payload, including key order and UTF-16 text.
+function checkWriter(data: SaveDataV2) {
+  const { checkpointChecksum: _, ...unsigned } = data;
+  const legacy = { ...unsigned, checkpointChecksum: checkpointChecksum(unsigned) };
+  assert.equal(serializeRiftFrame(unsigned), JSON.stringify(legacy));
+  assert.throws(() => serializeRiftFrame(legacy), /unsigned/);
+}
+const historical = JSON.parse(readFileSync('docs/qa/artifacts/r100-i03-i06/create-failure/restored-active-checkpoint.json', 'utf8')) as SaveDataV2;
+checkWriter(historical);
+assert.equal(serializeRiftFrame({ ...historical, checkpointChecksum: undefined }), JSON.stringify(historical));
+checkWriter({ ...historical, riftCheckpoint: { ...historical.riftCheckpoint!, state: {
+  object: { name: '晶化林床🕯', punctuation: '}"{\\n', empty: undefined }, numbers: [-0, 0.0123456789],
+} } });
+console.log('PASS exact JSON for a saved native world, Unicode, escaping and mixed numeric values');
 
 const records = new Map<string, string>();
 const key = GAME_CONSTANTS.SAVE.KEY;
@@ -70,6 +86,7 @@ assert(inventoryStore.commitFrameTransaction(persist)); commitEffects.flush();
 assert.equal(attempted.at(-1), failedBytes, 'retry must use the exact candidate');
 assert.equal(notifications, 1); assert.equal(visible, 1);
 assert.equal(read().riftCheckpoint?.sequence, 0);
+checkWriter(read());
 assert.equal((read().riftCheckpoint?.state as typeof checkpoint.state).health, 82);
 assert.equal((read().inventory.items.find(item => item.id === weaponId) as typeof initial).weapon.usesRemaining, durability - 1);
 assert.equal(records.get(`${key}:previous`), old);
@@ -101,6 +118,11 @@ assert(inventoryStore.commitFrameTransaction(saveManager.prepareRiftCommit(termi
 assert.equal(inventoryStore.getRun()?.outcome, 'abandon');
 assert.equal(inventoryStore.getRun()?.kindlingGained, 0);
 assert.equal(inventoryStore.getItem(weaponId), undefined);
+const terminalSnapshot = read().riftCheckpoint;
+terminal.state.health = 99;
+saveManager.save();
+assert.deepEqual(read().riftCheckpoint, terminalSnapshot, 'a later save reuses the frozen terminal frame');
+checkWriter(read());
 const terminalBytes = records.get(key);
 assert(saveManager.load()); assert.equal(records.get(key), terminalBytes);
 assert.equal(inventoryStore.getRun()?.status, 'settled');

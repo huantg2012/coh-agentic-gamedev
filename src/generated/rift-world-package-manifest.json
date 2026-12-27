@@ -3,8 +3,96 @@
   "scope": "legacy-v2-generation-and-contract",
   "dependencies": [
     {
+      "path": "data/apparel.csv",
+      "sha256": "36eb8dd8e880dadcb89b9c721abf4b0ff41aa2f1df5e0ecdb310b470f5dbcf5a"
+    },
+    {
+      "path": "data/arsenal-actions.csv",
+      "sha256": "72291290834da000a94a405244813c01aa82890a656d2816fafaa962345e05c2"
+    },
+    {
+      "path": "data/arsenal-armor-affixes.csv",
+      "sha256": "6ad8a34e07861f15d617164def3443b716c69aae8f825ddb43ea6aa211648db3"
+    },
+    {
+      "path": "data/arsenal-armor-bases.csv",
+      "sha256": "87dd1e91bf1697de933ef5c21e9a0af0e700d96da2fc8314e42eea30e8eb9a51"
+    },
+    {
+      "path": "data/arsenal-builds.csv",
+      "sha256": "ccfeab13725417819526f553b40e42d7110e039adc095b522da7c742aa3149e7"
+    },
+    {
+      "path": "data/arsenal-charms.csv",
+      "sha256": "e8bf526ed17c52fe228e3261da3335e54c2ab49d672304bd027917d99cf66430"
+    },
+    {
+      "path": "data/arsenal-combos.csv",
+      "sha256": "eb4f9170514a0ffa3c037a2293ab61ec6dffcbc16dc9ab1cddbb214cc4821860"
+    },
+    {
+      "path": "data/arsenal-consumables.csv",
+      "sha256": "a7e699c19a6913106173af9cea871c90379081fce616d55a903a16cb1057d2b8"
+    },
+    {
+      "path": "data/arsenal-costs.csv",
+      "sha256": "a3aa71697e0f9c68f3c51106402515d28481d53d3059ef07e32ce2c8ab1a500e"
+    },
+    {
+      "path": "data/arsenal-effects.csv",
+      "sha256": "69e7f7233da8c91250d15edf408d9c17d2356516c33dcee0f6b5720fa9f1706b"
+    },
+    {
+      "path": "data/arsenal-noise.csv",
+      "sha256": "15f2db8fdb73d4e74a01147d03dc1362df90144bfd7ac968b6842650633a4f44"
+    },
+    {
+      "path": "data/arsenal-power.csv",
+      "sha256": "0247c971b8d6b14276c08e018a27212165f9e8f998a6b3f6566e820e77142752"
+    },
+    {
+      "path": "data/arsenal-routes.csv",
+      "sha256": "7acdee138d48e6fce1d58574c675a72ddde529b786b405a3abcdc2433dc2a081"
+    },
+    {
+      "path": "data/arsenal-stats.csv",
+      "sha256": "d10b6d9fd79b8d4fb67dd6b8fa77fd697ce2da9f47241931491d6dd688be5e41"
+    },
+    {
+      "path": "data/arsenal-tool-modes.csv",
+      "sha256": "54d118cd894e66a6845a22e17aad33da69e86fe00b2406a871c614edcb548d80"
+    },
+    {
+      "path": "data/arsenal-weapon-affixes.csv",
+      "sha256": "35df87bc42941892642a1a28b250f84816a65c5ff052b8d82c6b28bff0bb57eb"
+    },
+    {
+      "path": "data/arsenal-weapon-bases.csv",
+      "sha256": "a224bb964b5acd7f7a7a1c2cf9aef043e33ee520383395fb0328f8cffd54aa58"
+    },
+    {
+      "path": "data/assimilation-control-content-proposal.csv",
+      "sha256": "1bb70b8ca875862e4a4ff6bdae68421814ea70696d5eb2c6038ca2ab49f2c013"
+    },
+    {
+      "path": "data/assimilation-control-proposal.csv",
+      "sha256": "c37d13e9f140c7362c8f076d91451185ec091cf8d92485fd782cc9d0fac3b03b"
+    },
+    {
+      "path": "data/assimilation-family-proposal.csv",
+      "sha256": "cc531f398661a9ee0e7d42613ffd904c81b2a9e308e6e2cb0479ff7ff257e3bf"
+    },
+    {
+      "path": "data/assimilation.csv",
+      "sha256": "b4bc9104dbe17bbdb6b9d38e1c8a66f56897d2e41b552e93694303a8ff2da4c3"
+    },
+    {
       "path": "data/atmosphere-lines.csv",
-      "sha256": "cea17f64bd118b86748f753af6d9fdd2814788094e6391cb3cd978eaba0399e9"
+      "sha256": "f2c473ff5f0823b4052fd7a0883af1b19270afd038e2c493efdb1a6eb89fc52e"
+    },
+    {
+      "path": "data/basin-fauna.csv",
+      "sha256": "debf96442105b018f01b0dbf9b4492d8ad85381ab070177703cd73ffa7931dab"
     },
     {
       "path": "data/build-lab-loadouts.csv",
@@ -19,8 +107,12 @@
       "sha256": "36e6a383f2762889b90c2cb1c1ea6fbdf3b36c076647af9edff5b99445569fe2"
     },
     {
+      "path": "data/cinder-fauna.csv",
+      "sha256": "dafd2a28cd274fa41e6f9d736b5d3e7edaea47026ad81a59fbb8f539a0e95723"
+    },
+    {
       "path": "data/contaminant-abilities.csv",
-      "sha256": "61f7c13f0fe5fd014b095e2fa828dd1ebd25cc8747bd6365aca97bd92fc2e4bc"
+      "sha256": "3e8d52a7b4545c251ef060c913a16f0f2c6dc5e6bc54f2e2484503757826d995"
     },
     {
       "path": "data/contaminant-appearances.csv",
@@ -28,7 +120,7 @@
     },
     {
       "path": "data/contaminant-items.csv",
-      "sha256": "d0d7daaf2005ae91b490cdc3986af47efe7c98d5cd0d07523e2eeed2257d2634"
+      "sha256": "880abde0f1698e9156e772779b27bb7f5ebb2de6c2af8405f5c79110ae0b4802"
     },
     {
       "path": "data/contaminant-loot-profiles.csv",
@@ -44,7 +136,7 @@
     },
     {
       "path": "data/contaminant-offerings.csv",
-      "sha256": "fd2a21cf3f0f8c1301c339c3afa49990f3ba433d94d7c941c7e8113ba31ad821"
+      "sha256": "956d4ba5068ed42545ca97d7c23fbf58af0e85975a74982de7a2df6eac38d6d7"
     },
     {
       "path": "data/contaminant-qualities.csv",
@@ -52,7 +144,7 @@
     },
     {
       "path": "data/contaminant-source-affinities.csv",
-      "sha256": "799496ea2e22d8695e60bad5248b80bd7b8d14819fd7ad3cd9189b098079904b"
+      "sha256": "bca9532ab770f25350aa9bd7690f94fd6caccac32bb6e2db408e7a4c708aa6e5"
     },
     {
       "path": "data/contaminant-sources.csv",
@@ -60,7 +152,7 @@
     },
     {
       "path": "data/contaminants.csv",
-      "sha256": "d4b2a4a4c431b9a7faf126fe606af5e4deaeec170f539dbee4ab65ad62bef1ec"
+      "sha256": "d0906ed91f7bf7bb1a1f84be272e76cbc319c807e0765e6659b0942d298e4ea4"
     },
     {
       "path": "data/contamination-behavior-profiles.csv",
@@ -92,7 +184,7 @@
     },
     {
       "path": "data/contamination-observe-lines.csv",
-      "sha256": "ef7f4243b455c31d504a0b3d797366aaacd729c0a54d43ffce58bb7092038725"
+      "sha256": "04c316c6d382c2ba3d578fb6835fb4c0b314183553fe6666f8f20c5d4efbeb93"
     },
     {
       "path": "data/contamination-portfolios.csv",
@@ -115,16 +207,36 @@
       "sha256": "765e38527d54f1c595747aa922398a2c8918314c90678c1f8c9da61d16b77c67"
     },
     {
+      "path": "data/crystal-attack-speed.csv",
+      "sha256": "c4b0e23982deacd5ab1bf46d69418d89bbf293f0cbdb86dbd310f7f9211542cf"
+    },
+    {
+      "path": "data/crystal-fauna.csv",
+      "sha256": "a0f77d150dccb02f5cfab8a48cd67bd37fe2943a3bc1187ae33ca91c8734d9e7"
+    },
+    {
+      "path": "data/crystal-swings.csv",
+      "sha256": "10ec37dca8d8e770fda0877955bfb5a55c7c090e416b03ad56276d71b64e261b"
+    },
+    {
       "path": "data/enemies.csv",
       "sha256": "4a58baec1a46f889b5f3a7db74b0061399f63932b1879ba385330c77583bace5"
     },
     {
+      "path": "data/enemy-world-materials.csv",
+      "sha256": "1d805cd2819307b7ebf32ace1d5c6ed0a6e0c3fb3adc4ee9555f8bfa455b2460"
+    },
+    {
       "path": "data/growth-route.csv",
-      "sha256": "0949ecc8a4c8578cbdbaf6d6b21de0708c71eefeed525d189b027cca829ed675"
+      "sha256": "8e426cadd49df506bd0812adcb9df0027a04d80a2c69cf6d11f407030709405d"
     },
     {
       "path": "data/inventory-rules.csv",
       "sha256": "d01617d4d652bd895e1324862c65e3d2566f6e769cbb79fd9edbfd15f88219c3"
+    },
+    {
+      "path": "data/keeper-kit.csv",
+      "sha256": "104ba289410569e9eca9bda589f243ac2b8a5ef59f133e9f2b5d4305c10763d9"
     },
     {
       "path": "data/living-landmass-placements.csv",
@@ -179,20 +291,324 @@
       "sha256": "5da9b259b646b972ab67f2ef4b64a64ffe6d4be6c409b97bda8a62d6b3736668"
     },
     {
+      "path": "data/outfit-loot.csv",
+      "sha256": "7642b585b46846dd585c9ea64b3f9a564f7a6a2012d11416b831ea222c3260f3"
+    },
+    {
+      "path": "data/preparation-narration-pools.csv",
+      "sha256": "f25f29ee4439fcea7b49bbfe1956e5cf97e5e6f3860c3c0389dbb2eb795d7aaa"
+    },
+    {
+      "path": "data/preparation-threat-copy.csv",
+      "sha256": "ff909ed9bdb86f10b56f6b6e9dd9cd7597bad28f4f135004cca80bfeaeae3c25"
+    },
+    {
+      "path": "data/rift-auto-construction-policy.csv",
+      "sha256": "04f49dc6e1d893929f700c541450f445b2ad02c7476bc249cad44191cbc59420"
+    },
+    {
+      "path": "data/rift-auto-supply-policy.csv",
+      "sha256": "a56cd7155359ea04f084744973bf7178dce317238fb62bf01ceac7a2e6eba659"
+    },
+    {
+      "path": "data/rift-creature-lod.csv",
+      "sha256": "bd171d830f03ea5d1c9843ed602f7c5d71688d2d3e789983671a93f12d0cf59a"
+    },
+    {
+      "path": "data/rift-expedition-grades.csv",
+      "sha256": "e218b81edb14f2206e0f2d35c1f01955cadace5ece2ee262f6dccfb53fded78c"
+    },
+    {
+      "path": "data/rift-field-encounters.csv",
+      "sha256": "cadbaf18654ce7e587800b11ded7150fe20ea5eb2b268622628542de760aa38f"
+    },
+    {
+      "path": "data/rift-field-pressure.csv",
+      "sha256": "8c9242b5ef523050721404dea9814e29f41692834492e0bc9440dbf43f9220b1"
+    },
+    {
       "path": "data/rift-fragments.csv",
       "sha256": "5f5852f89b9c529daae5cd2e168949030295e26b9fc71ec5c6c0ba4bd5262394"
     },
     {
+      "path": "data/rift-low-expedition-content-seeds.csv",
+      "sha256": "59eb06e480704a680cee0ac81f7098001cc658357c97cd8557544175a0489b62"
+    },
+    {
+      "path": "data/rift-low-expedition.csv",
+      "sha256": "a5ad5a6c02b3b70765772f69cc51b7d040a8367a373179567efb0da5aa9e8480"
+    },
+    {
       "path": "data/rift-master-materials.csv",
-      "sha256": "5168963e24c0ff91a157441495e14df0303a6a9ee0f00e8b9888b13712bd849e"
+      "sha256": "191fbd4099d23a0c16596bdd7bd1af11fc8d6ed3684060c61e4b54573cfdac33"
     },
     {
       "path": "data/rift-master-scenes.csv",
       "sha256": "6bf6dbcd959875f08124d628c3c08807dd7d85faaa4e2465a7cd839d7c98cb57"
     },
     {
+      "path": "data/rift-material-organizations.csv",
+      "sha256": "352cea48094c2f7bc214b2390e5cfc4c5e9ac6af5817f736773f51ac5d6c3d48"
+    },
+    {
+      "path": "data/rift-native-construction-ash-strata-shore.csv",
+      "sha256": "26be5cc2e5646ff53a1fc43218c1475bec1b3154b93727c502e6b93654f77a83"
+    },
+    {
+      "path": "data/rift-native-construction-ash-strata.csv",
+      "sha256": "c2b7f84483d1724da3b8ee641df017e8a37622fa0d90d62179dcf854b2aa4e30"
+    },
+    {
+      "path": "data/rift-native-construction-cinder-ridge-shore.csv",
+      "sha256": "0d354d76daa1db2ee2e110174045f087e956c584900e53bc58eb259e6819a145"
+    },
+    {
+      "path": "data/rift-native-construction-cinder-ridge.csv",
+      "sha256": "fb2b4617d078503526b162b6d0f0c4f3779d4a2de780148e92eb8eb846421f85"
+    },
+    {
+      "path": "data/rift-native-construction-content-seeds.csv",
+      "sha256": "ac198b5a367b2f8a59af23ff0cbbc85f295c510766d8dea90ddcf0572336f526"
+    },
+    {
+      "path": "data/rift-native-construction-crystal-fibre-shore.csv",
+      "sha256": "7e653228d5ebfcc604cef62b66175307c7fba547b1699ff2a9e7b58a49fa553d"
+    },
+    {
+      "path": "data/rift-native-construction-crystal-fibre.csv",
+      "sha256": "0ddf8d33eccdc88c55cb14463f927c92e124dd1bcb35dc2e227c94c510db52ee"
+    },
+    {
+      "path": "data/rift-native-construction-extension.csv",
+      "sha256": "c216c4eca82df261e75fd374429d1731535caffa927c3a3ae975b21b026c532d"
+    },
+    {
+      "path": "data/rift-native-construction-gel-rafts-shore.csv",
+      "sha256": "caa6bfb910adb4945d72e11492b3a8e58708806f5df0b39971f58ba425311c93"
+    },
+    {
+      "path": "data/rift-native-construction-gel-rafts.csv",
+      "sha256": "5c7104a3f604b94447d7b032fa3ca048ba61abee3ab5b1633700beea8bd0aace"
+    },
+    {
+      "path": "data/rift-native-construction-ivory-basin-shore.csv",
+      "sha256": "cb384ff96bde26e74c0dfab6072d10301d094ebbd2cdde7cbc501df3591371d8"
+    },
+    {
+      "path": "data/rift-native-construction-ivory-basin.csv",
+      "sha256": "2e0a0fb1ae480a209ad93ef2d24996b0460fa9d23c424ae354ddc865a8a67f57"
+    },
+    {
+      "path": "data/rift-native-construction-low-cinder-ridge-shore.csv",
+      "sha256": "25cb45400b52df2a90327b0284ca9eb1767cfd9d8070b64ff344aebec6f88536"
+    },
+    {
+      "path": "data/rift-native-construction-low-cinder-ridge.csv",
+      "sha256": "f2ca9db74d5ac2122b6c8854508c6be87c8241014bb892f194031adc123cbae2"
+    },
+    {
+      "path": "data/rift-native-construction-low-crystal-fibre-shore.csv",
+      "sha256": "883116e84c31b011eca1b59bc21c6135437d8d6611f1f2ffc16bfdc9ff4b0cf4"
+    },
+    {
+      "path": "data/rift-native-construction-low-crystal-fibre.csv",
+      "sha256": "a4e041c5f40b2e0948a5e9fce6e9ae54c248d793f9a31a813b1ed2d82570c3e6"
+    },
+    {
+      "path": "data/rift-native-construction-low-ruptured-film-shore.csv",
+      "sha256": "e2da9b3edbe00d085cb6ed308f48301073e668334214787ddb8f0b9691e54804"
+    },
+    {
+      "path": "data/rift-native-construction-low-ruptured-film.csv",
+      "sha256": "054f5cbbd7b56e884004e29bfcaaad5b03e9852056a002a8ed4fc7fc8692290c"
+    },
+    {
+      "path": "data/rift-native-construction-low.csv",
+      "sha256": "7fb3dee1da91def4759e9336900734af8f4b745db51c6b787978b8464adc1fad"
+    },
+    {
+      "path": "data/rift-native-construction-macro-policy.csv",
+      "sha256": "2afddacfaf3b15990a9c631c167c9b06b7f48b60f20b042de9af2542d502e47b"
+    },
+    {
+      "path": "data/rift-native-construction-production.csv",
+      "sha256": "463056e99e75c8e8515b2b9ce603412e7d9b2441aac3cd8d90e367313f8a7bd5"
+    },
+    {
+      "path": "data/rift-native-construction-reference.csv",
+      "sha256": "6758857e0a30723aef62133c29b535fc6403704ef051e19be4eb63c0ba3971dd"
+    },
+    {
+      "path": "data/rift-native-construction-ruptured-film-shore.csv",
+      "sha256": "ef544b6e47d0204bf04c1443d16edc0bbb2253aff2ef1629a0581bc6f75f4abc"
+    },
+    {
+      "path": "data/rift-native-construction-ruptured-film.csv",
+      "sha256": "f5fd55dae023a2690eeed18e84cbd96eb8566a4583286185508e6dea6162ab41"
+    },
+    {
+      "path": "data/rift-native-construction-samples.csv",
+      "sha256": "92fd3661e0610a1311ee31dd93a8591f1f0df9e9792abf15389177ed457ebcfc"
+    },
+    {
+      "path": "data/rift-native-construction-shore.csv",
+      "sha256": "aa7b3d90cdadefdc001368d8998a7119eb3dfc99ad56aafb219ad3f53dc036ec"
+    },
+    {
+      "path": "data/rift-native-enemy-deployment.csv",
+      "sha256": "06f23c81ba05bbdb48f0a40a0c670a1fcc2c4161b7c8d54f970cc8cff64f2efe"
+    },
+    {
+      "path": "data/rift-native-spatial-assemblies.csv",
+      "sha256": "221548fce49d4acf271829a205d7a0930a96cdb4046bf5a5abc13514365ee2f9"
+    },
+    {
+      "path": "data/rift-native-spatial-bay-profiles.csv",
+      "sha256": "9776e8ec4649c2bbe62ed040e880d435780a76cb488b68f33d24cf3e97d90f7b"
+    },
+    {
+      "path": "data/rift-native-spatial-hole-profiles.csv",
+      "sha256": "d7e6e3c32a318ff5b2f757151d7051c55607d52072ca41d64ef96c0751a0060a"
+    },
+    {
+      "path": "data/rift-native-spatial-policy.csv",
+      "sha256": "16e51eaecbb7df817699264e3f50565e35699bb048e212ea1b6cedb5601f29b2"
+    },
+    {
+      "path": "data/rift-native-spatial-subordinate-profiles.csv",
+      "sha256": "499332055f80c49d9cdce8fbd926e38a4776ae8254945f5c372cf76d9f432d3c"
+    },
+    {
+      "path": "data/rift-native-spatial-worlds.csv",
+      "sha256": "c7d01c16e9af393dbb0d169250b672ebf008039dbd375d5ece2c66ba4e9d7f58"
+    },
+    {
+      "path": "data/rift-native-worlds.csv",
+      "sha256": "ac9c03266df9a28816710bf15ec3ee54bd253997232414d5e63001c660e47a84"
+    },
+    {
+      "path": "data/rift-player-presentations.csv",
+      "sha256": "c46a999fe732f76a22766a1afa60fad06fbdd56243e88b55d2e8355470a0fd68"
+    },
+    {
       "path": "data/rift-pollution-grades.csv",
-      "sha256": "e6c639eacdae120f40007b666ba58d871a25966537f7afea1ddcaf6f061f8066"
+      "sha256": "97ab3d72c2a2c9c4f1499606c2ed1fd6e17665789ad35edfe3a05ce8ecd60c07"
+    },
+    {
+      "path": "data/rift-search-remains.csv",
+      "sha256": "bd5f8b3d2863ff4e1974d56922afeb8a477116e65755e8830d19a27e0b0401fa"
+    },
+    {
+      "path": "data/rift-search-sites.csv",
+      "sha256": "663e37421d3282b2735ae19e9801c4568f4445e78059b0447ef7de2480ccfced"
+    },
+    {
+      "path": "data/rift-spatial-anchors.csv",
+      "sha256": "5b3859c55310182b43322574bced45fdf23557858b36802f218a70a645d7741a"
+    },
+    {
+      "path": "data/rift-spatial-augmentation-policy.csv",
+      "sha256": "7e29b1a517f2838ffedef26b9c6ed9cd85e25c9c0442ab27f4dca31742ca7fb2"
+    },
+    {
+      "path": "data/rift-spatial-augmentation-profiles.csv",
+      "sha256": "f4a72524ee0cadf0620eb4297a6c106fa4b229f16186b061205b639c4c951697"
+    },
+    {
+      "path": "data/rift-spatial-authored-erosion.csv",
+      "sha256": "0204471d847a5e7bac9e28a1c6e155fe79f0a00f6259324d16b22c127dc2e756"
+    },
+    {
+      "path": "data/rift-spatial-authored-groups.csv",
+      "sha256": "c089a3d2d96aeae157d59645605b79902396abceaecca9aa9b344c304504ca36"
+    },
+    {
+      "path": "data/rift-spatial-deployment.csv",
+      "sha256": "c33f6ff96da39e5b5778c379f695867ae0d54253d5557d5e4dbf03b02b79a1c3"
+    },
+    {
+      "path": "data/rift-spatial-erosion.csv",
+      "sha256": "3fc991148491ca06447f852582549a9626d42d8550d0ebffd4e0467dc30a92b4"
+    },
+    {
+      "path": "data/rift-spatial-fragment-layouts.csv",
+      "sha256": "e0a66d4c6bd64e118551920990f935e42ebcfc3475e61c11df5bcf36c0fdb090"
+    },
+    {
+      "path": "data/rift-spatial-fragment-rectangles.csv",
+      "sha256": "60734c11b33b7866eac1302e61d6418ca8087b12d9fd9fd4f6742664e07649f3"
+    },
+    {
+      "path": "data/rift-spatial-fragment-worlds.csv",
+      "sha256": "3854b63b7bf5fb2e982614f4cfbd1fa750902e60cf8af3c4b3dfd5b60cc845d4"
+    },
+    {
+      "path": "data/rift-spatial-land-outlines.csv",
+      "sha256": "7f0566736397c9db63a9e5effcf1bc3ba696bf6a1217c897171c5ba7502dc79b"
+    },
+    {
+      "path": "data/rift-spatial-land-plates.csv",
+      "sha256": "83f953c5e65e691a7de81f63e8207a703e09222b5bf6c4861fcf21f639a0a459"
+    },
+    {
+      "path": "data/rift-spatial-layouts.csv",
+      "sha256": "df60ea47965926ac405290d80275c2f9e3eaf4eec37031da4d950fe8421d1d57"
+    },
+    {
+      "path": "data/rift-spatial-materials.csv",
+      "sha256": "1a63547da080ad5f4903acf34051b798ad43c13c47e402267e16dfc5207e3100"
+    },
+    {
+      "path": "data/rift-spatial-organizations.csv",
+      "sha256": "90d427db727ca7033d578fd4f0e8d44fbd0cba45a49b828359b4f787c1695716"
+    },
+    {
+      "path": "data/rift-spatial-policy.csv",
+      "sha256": "62744dd396971d1a222935452324b37e982a1ffaa42f005d7f9517723422549f"
+    },
+    {
+      "path": "data/rift-spatial-prototype-anchors.csv",
+      "sha256": "d1536a87a69d32b0d2d753a3cc06aeba747c50789b06ccfea0bcc55a8f698d41"
+    },
+    {
+      "path": "data/rift-spatial-prototype-erosion.csv",
+      "sha256": "49ba07c1826585ca6d267bc203f693b881e3fd4877fc6bf7a1899d84e0147770"
+    },
+    {
+      "path": "data/rift-spatial-prototype-volumes.csv",
+      "sha256": "e2be402b400e08e7707da952b8ca452ec59e8ce5d6d8f207a9189ef02f238c3e"
+    },
+    {
+      "path": "data/rift-spatial-prototype.csv",
+      "sha256": "33e9577bc3973eec241ca39d7a150085b889c236957fec44f00c14fee48b501f"
+    },
+    {
+      "path": "data/rift-spatial-sector-anchors.csv",
+      "sha256": "5240bcac89384480800b4de05e2b9f8d0e5e399693add89dd545bdf69e75b24e"
+    },
+    {
+      "path": "data/rift-spatial-sector-cuts.csv",
+      "sha256": "d9c07e448ac9a107ff389bc485d212e381ece3f09f16c8d64d9c1a1eec1b5f95"
+    },
+    {
+      "path": "data/rift-spatial-sector-layouts.csv",
+      "sha256": "2c6ce2edcabca9bfec19c30000960cfe97929b011c54eb9539d60f3d8fe106a3"
+    },
+    {
+      "path": "data/rift-spatial-sectors.csv",
+      "sha256": "f9332d856cb0e7afa19b0a39d5f756f40deaddbc75655778fa79e62f53787d37"
+    },
+    {
+      "path": "data/rift-spatial-worlds.csv",
+      "sha256": "604aaedf85f130f150ba6d4fa200e6f52fb83820d55690dcd071736482a4bbe4"
+    },
+    {
+      "path": "data/rift-titans.csv",
+      "sha256": "1e7045e9c9ea1f9d36fe76632fa4a5db0f7cceb067f533d63eef8cff29b4d620"
+    },
+    {
+      "path": "data/rift-world-appearance.csv",
+      "sha256": "8fc9ea2cac80fda4bba849f01e7b5096dd7fb3212acfaef6bf983f89ea0a9cca"
     },
     {
       "path": "data/rift-world-conditions.csv",
@@ -209,6 +625,10 @@
     {
       "path": "data/rift-world-profiles.csv",
       "sha256": "a3d96d95696fa33076efc98bdc816a733a5566f3852a956f82083da9489059cb"
+    },
+    {
+      "path": "data/rift-world-selection.csv",
+      "sha256": "58f59b99a1c920a06aaba013d0021018ea10b0117eab106c6b6a7b9d09e9a741"
     },
     {
       "path": "data/rift-world-spaces.csv",
@@ -291,8 +711,16 @@
       "sha256": "e1499598233d5cff1bb3a9cd6454e81499488c5ec47face34b1c3e54677ac328"
     },
     {
+      "path": "data/tide-house-floors.csv",
+      "sha256": "ac4b11b9fbd38d6e16f58e926eea0c948ab4dcd22c0130ec06d3b259be0c879d"
+    },
+    {
+      "path": "data/tide-house.csv",
+      "sha256": "9c7c44b2cbef27b4003ec9934e7dd04b99b14f5c8c9726af00809ac285fec9e3"
+    },
+    {
       "path": "data/upgrades.csv",
-      "sha256": "0ae58529f3f9f9db82b036f51e343ab2d075861768c64ef892ef2be2287a8854"
+      "sha256": "4d9534d747e9e796f2f0395fc49b76be91bc199b83a2fb90e6a136d7edcca359"
     },
     {
       "path": "data/weapon-attack-profiles.csv",
@@ -312,19 +740,39 @@
     },
     {
       "path": "data/weapons.csv",
-      "sha256": "3d4a197250e86164f123d97efb0051fef792e2a6bc5c24c5252791ce414133bd"
+      "sha256": "de5830c442bc0478d47c4110ebd07eb11d90a01103bd3dd2364a89fe9e73387b"
+    },
+    {
+      "path": "data/world-upgrades-authoring-plan.csv",
+      "sha256": "904737481b2c7b74a9f70bebf04a31273f0d6f64c7b27a486260be6dbb682ee3"
     },
     {
       "path": "package-lock.json",
-      "sha256": "97189266199c56f2f04f5054f01620aa6b866f2e676450abbca415ed2f7cfe88"
+      "sha256": "5858efcdff6cd13129616f2b2b8421612ef2fe3f9f9c314e5caf727392d7af93"
     },
     {
       "path": "src/config/constants.ts",
       "sha256": "44e4e5aead966e8f7d6103a7f0c08b721cb258c9b534b65a4f95e77029c67c91"
     },
     {
+      "path": "src/config/rift-distance.ts",
+      "sha256": "3127f333edc6e6f20cc476b514a1bd412c2c3a9add84c9c2cd6f0beb3a2c61fd"
+    },
+    {
       "path": "src/core/event-bus.ts",
       "sha256": "7a5add701fadcccf1362c98db50079f5eb862d541ae29fa3ed23cafd27224d3b"
+    },
+    {
+      "path": "src/entities/actor-motion.ts",
+      "sha256": "6d060e8fac6ab13d81e53c906e1099730d68a48502e09751c1de9b76fd63740c"
+    },
+    {
+      "path": "src/entities/contam-flakes.ts",
+      "sha256": "107a2ce007542580fc5ed9c14e3fa72fccc8df7f90d313bcbf842e0042916565"
+    },
+    {
+      "path": "src/entities/enemy-factory.ts",
+      "sha256": "436b4f95cddef302b9da74130301e5525b2ec45130ef9f0ee1dcbf93339ef9b9"
     },
     {
       "path": "src/entities/form-renderers/d/environment-pixels.ts",
@@ -339,28 +787,80 @@
       "sha256": "2213687adf44d61292c6f62ed8a58f20cd94fca39422c59120798478f50ad551"
     },
     {
+      "path": "src/entities/form-renderers/d/paint-genome/live.ts",
+      "sha256": "6398f95443a742887d958d583faab8964bebccbdc6a850f7a47c5f44b595e862"
+    },
+    {
       "path": "src/entities/form-renderers/d/paint-genome/material.ts",
-      "sha256": "f2ff8ee2ac4a06fe90e091a010a5ba8a5ac252e40efe2d36bada20069eda635f"
+      "sha256": "96ec9bc29dbe7fbcf1f88e29b47ab7ae7866635ea9d7f5033102f241ab10f354"
+    },
+    {
+      "path": "src/entities/form-renderers/d/paint-genome/prepared.ts",
+      "sha256": "46ebe991b6af2f17fd889b71459d6a2f7ab01a28278b78269c59e22d0265931e"
     },
     {
       "path": "src/entities/form-renderers/d/paint-genome/topology.ts",
       "sha256": "54742eb047b7b7966b71ad81a9711fd2d51e7129ab3f6d164347cd485dc1453e"
     },
     {
+      "path": "src/entities/form-renderers/d/paint-genome/world-material.ts",
+      "sha256": "8781f445fda735245b525ecf1146df334a081e2b5710844be1818cc1704ccff3"
+    },
+    {
+      "path": "src/entities/form-renderers/d/world-adaptation.ts",
+      "sha256": "2d14eeb05cf29002e862b7ed88d8ec69b39acf686db6a866184277e89848e9c5"
+    },
+    {
+      "path": "src/entities/form-renderers/d/world-material-light.ts",
+      "sha256": "1fd9b0521195bc6521ec615b648515cb6e914a7a2ed25b6e4d49fae33ae8f037"
+    },
+    {
       "path": "src/entities/form-renderers/form-renderer.ts",
-      "sha256": "62546d8cd3f5def6a8497f40886c741e5fe5274e7522e303ac5da223f3e4441a"
+      "sha256": "9da7316e69a9b6b59ca9c1ccb81ad0b8fad9ac4ff4ccf19e86e4648ba1e2e199"
+    },
+    {
+      "path": "src/entities/infiltrator-sprite.ts",
+      "sha256": "858945f8cdc77c7b3507f0cab38e7f56e42f5212d9734b7e42eb2bf6333d3980"
     },
     {
       "path": "src/entities/restraint-reaction.ts",
       "sha256": "86fde8d096e306983f75f799186b7575068ab94074a1bc19bdbbecd1a56e1b21"
     },
     {
+      "path": "src/entities/rewriter-sprite.ts",
+      "sha256": "25e8e0445bb4b8194901922ae29325312a4356363e6507f69d87189a3b7a483b"
+    },
+    {
+      "path": "src/generated/arsenal-data.ts",
+      "sha256": "5ee03dd76a7615cfc91da3cb9e056b6586336deb6a85ed41e0b1d06a0d8cef8f"
+    },
+    {
+      "path": "src/generated/assimilation-data.ts",
+      "sha256": "5b6c90be5d6b1c52ddeaa9453ef3bce8dada99761cea88a856ffb9f09afbfbbf"
+    },
+    {
+      "path": "src/generated/assimilation-family-data.ts",
+      "sha256": "341962002696b7b41aa583b4964820799434c5e71ab0f851d25a35574d277aee"
+    },
+    {
+      "path": "src/generated/basin-fauna.ts",
+      "sha256": "95cabf449755b359885fa2848b1476d8c4066d287b1df1083da63046fb705d36"
+    },
+    {
+      "path": "src/generated/build-lab-data.ts",
+      "sha256": "bdd7c9218b394e9f877207378e1b375138be8b024416f2c38334b7b704cde672"
+    },
+    {
+      "path": "src/generated/cinder-fauna.ts",
+      "sha256": "7ccd706c3addea08ff97f239b823f4cd6173ca8dd13f08e020a0158d520ef7b2"
+    },
+    {
       "path": "src/generated/contaminant-catalog-data.ts",
-      "sha256": "3e6751994c7c064dcfdc2178297b075db55ca06a35c0ae9f2a633a9abbc1b64d"
+      "sha256": "b593d2038ab245c5b1329d207434a3862a4ee86e86a950ed8c7e0a703beccb03"
     },
     {
       "path": "src/generated/contaminant-data.ts",
-      "sha256": "dd94fa026a863ad556c4e47ce2efc5ff15ec0a5d027042e3f125c0ce9748cba1"
+      "sha256": "ffac7223ad13a9ba1570426dddd38dd91622b6d8e1f72679fc995768021c7857"
     },
     {
       "path": "src/generated/contaminant-economy-data.ts",
@@ -388,19 +888,103 @@
     },
     {
       "path": "src/generated/contamination-lexicon-data.ts",
-      "sha256": "487ef81032388393b937119a2f98b066cacd5c372e1b19d7f105315ecc12ada4"
+      "sha256": "0dc958e13190d6ad7458cc0aefe2b83bbaf458b331bd56c3bb625b7b5f613ecd"
+    },
+    {
+      "path": "src/generated/crystal-fauna.ts",
+      "sha256": "fb9698516d185700d30c75742b1df7d9ca2f711652785f6701a66c49d3975a61"
     },
     {
       "path": "src/generated/enemy-data.ts",
       "sha256": "06861b2caba24f6cac050d5110a184d251d1f7e50f051243ea22bc94989231e2"
     },
     {
+      "path": "src/generated/enemy-world-materials.ts",
+      "sha256": "45cc9623f059fa0706ac67afa6569fb7284f82fd6c2012161e1982d404063f2e"
+    },
+    {
       "path": "src/generated/growth-route-data.ts",
-      "sha256": "5fb88c639971af249f8ebe5c03fb60a57d82340b75078940c0419bf1a8ef6799"
+      "sha256": "342463708ec431e00ea00be8094ce937fca6a5eb300be5b4bea029440e0e6c4d"
+    },
+    {
+      "path": "src/generated/outfit-data.ts",
+      "sha256": "d7c4c6e4b8417229c12d808eef352d3590b1f3196f9526af2a02a19c22812b1b"
+    },
+    {
+      "path": "src/generated/r100-enemy-deployment.ts",
+      "sha256": "28d619736a8cb7f435142c6efec6c344cd5a0f27d42b5969bbc0c1d04e895634"
+    },
+    {
+      "path": "src/generated/r100-fragment-data.ts",
+      "sha256": "0825acf123bb103ed323dede535d876aaaae5541f6faba169f1707df29efbb2e"
+    },
+    {
+      "path": "src/generated/r100-native-auto-construction.ts",
+      "sha256": "48ef8361503837cbfdef83f88b0bbdd814dfef4faf017cc117e2f83912cd09e2"
+    },
+    {
+      "path": "src/generated/r100-native-construction.ts",
+      "sha256": "353eba6908d16b38e3c670e1b598b812cf7da061a5623dec7b07c5f274b50e13"
+    },
+    {
+      "path": "src/generated/r100-native-low-construction.ts",
+      "sha256": "c2324c736e85bd20b8777a8a04c4626cea750352c4a9e54d545a79c4801bd1e3"
+    },
+    {
+      "path": "src/generated/r100-native-spatial.ts",
+      "sha256": "96610ba56829d3ab4a537501d72fbb0996e9de31b36fd34f3b1487669fe13631"
+    },
+    {
+      "path": "src/generated/r100-native-worlds.ts",
+      "sha256": "e0e9017e3c0693dc4bfa3d387f5c95bb8b472d0324481cb06bc0f0eda1ce7895"
+    },
+    {
+      "path": "src/generated/r100-package-manifest.ts",
+      "sha256": "258662ca65343510763ac215e1ecdd46469578ab245865d68403a65ba8f86e51"
+    },
+    {
+      "path": "src/generated/r100-search-sites.ts",
+      "sha256": "0d3a685a6c8dbf383992f8897b999d6147fa9386fecc0c36179a4cb027a769ae"
+    },
+    {
+      "path": "src/generated/r100-spatial-augmentation.ts",
+      "sha256": "2366ef433c99c0f26648e67c7f109f4110cf704b4c4df1e9a653e5436e333cad"
+    },
+    {
+      "path": "src/generated/r100-spatial-data.ts",
+      "sha256": "529200b932ea0efb2ebd3043f90deca076f5f42b3ae16564cf8279de853eed49"
+    },
+    {
+      "path": "src/generated/r100-world-appearance.ts",
+      "sha256": "11b5690fc573f4a4085d3816b51fdbd6f7008b582b735bcdf7ecffb427c6e387"
+    },
+    {
+      "path": "src/generated/r100-world-selection.ts",
+      "sha256": "c60867f39d7463c3b21d6e29195646aca5e6c8965c15e3c3355615d6996c9c34"
+    },
+    {
+      "path": "src/generated/rift-auto-supply-policy.ts",
+      "sha256": "8c99baf7d8d79c1ae905234e02c2488a9fc8751d01bd7faaa457f4ed94caf228"
+    },
+    {
+      "path": "src/generated/rift-expedition-grade-data.ts",
+      "sha256": "8abb62cb1d601290e97edede8d190394664075e2ae0219bafe149ae6868daf71"
+    },
+    {
+      "path": "src/generated/rift-field-pressure.ts",
+      "sha256": "893f67a536a5d5342441d206af9865577c942b6e8496db750e7d0dd9e76e98f7"
     },
     {
       "path": "src/generated/rift-fragment-data.ts",
       "sha256": "59c08d8ff70701065328fff7cbec26e4b971fefe0d0c2b0ed889209ecf725f2c"
+    },
+    {
+      "path": "src/generated/rift-low-expedition-data.ts",
+      "sha256": "57ac4c294520d2da866969a58d3ec55cb97c5708231a39e3494e74421b7eaf6a"
+    },
+    {
+      "path": "src/generated/rift-spatial-deployment-data.ts",
+      "sha256": "0a01b4a8eb97ef95c9365b0184a5f494d740ae1fd94647b59749bbfbb175aeb4"
     },
     {
       "path": "src/generated/rift-world-conditions-data.ts",
@@ -419,8 +1003,12 @@
       "sha256": "310341f15599085f1130c14f3eec973cb3ad17575e1db82e715069f7dbd126b8"
     },
     {
+      "path": "src/generated/strike-clocks.ts",
+      "sha256": "40e2165650a4e8f76ee1e515093d9e396b452f4f44ab9fc2ad0528847f5d3d3c"
+    },
+    {
       "path": "src/generated/upgrade-data.ts",
-      "sha256": "092411f49b7eb5cacee1da29040c7289769139d68dfc487ccba15a05a6ea26e5"
+      "sha256": "077ed70a0d5df23b33ad991ac5f3a4bab40d21655d5b4daaa65ce478baf8c1fb"
     },
     {
       "path": "src/generated/weapon-data.ts",
@@ -459,8 +1047,56 @@
       "sha256": "6e1d92654bd723600ab510b8759a847bf47b50d4fd076db7a4b22858c2392ac0"
     },
     {
+      "path": "src/generation/legacy-r100-v10/executor-recovery.js",
+      "sha256": "afe56744fc94031c97ba54a3d2010c67a3ced5956ad449a75116fd10c09e50c7"
+    },
+    {
+      "path": "src/generation/legacy-r100-v11/executor-recovery.js",
+      "sha256": "12641ac9720eb6eb46d5cf3dc9238e9845d7dd368c30021f495fed636e26ceca"
+    },
+    {
+      "path": "src/generation/legacy-r100-v2/executor.js",
+      "sha256": "bc5117ae07ff61565a1076b466ed1addf14b67691573a6acefe9fb47af1af06f"
+    },
+    {
+      "path": "src/generation/legacy-r100-v3/executor.js",
+      "sha256": "8aa337fb4687b45206db5db496bbe1a0a5269975b002cb2d1a7880c89870be78"
+    },
+    {
+      "path": "src/generation/legacy-r100-v4/executor.js",
+      "sha256": "90a5a6e4c122923c872ebaa623461b6f7217b37fc41c2c1854d2f07c049399f7"
+    },
+    {
+      "path": "src/generation/legacy-r100-v5/executor-recovery.js",
+      "sha256": "f0fbc687c80030a9a048cd897c4ddb84d0afbad78e5a9ab0b0b0a4822fea60c6"
+    },
+    {
+      "path": "src/generation/legacy-r100-v6/executor-recovery.js",
+      "sha256": "f4b1b49689381e990825db75f9f64cd4061e31c030669d66002413f3bc0087fe"
+    },
+    {
+      "path": "src/generation/legacy-r100-v7/executor-recovery.js",
+      "sha256": "7fb423629ae5fa826a16295c0e71accc2ad8979d6d21d8a339a9cfad7eade571"
+    },
+    {
+      "path": "src/generation/legacy-r100-v8/executor-recovery.js",
+      "sha256": "70ff1200c13c7fe5187c886f38e3680ddd952d76660cde267a6b2ea5e8b1aac8"
+    },
+    {
+      "path": "src/generation/legacy-r100-v9/executor-recovery.js",
+      "sha256": "1576127c31542f6106fa85da31661543632e5dc61fbd1f43f3025571820ea026"
+    },
+    {
       "path": "src/generation/legacy-rift-generation.ts",
-      "sha256": "bc96608ee48a0fc211acd7da91136a3f6bdd629b56f956cf38ab4c0bb590b9cb"
+      "sha256": "4d77303290a1c083941e9ad38b87d411e6fe9a9142ef745b6eb459f0a1e31b33"
+    },
+    {
+      "path": "src/generation/legacy-rift-v2/arithmetic-executor.js",
+      "sha256": "7cb7efec95c81dc35415273b31e90ba6a5847f11225848e9f32c3c7bc2c9d6d5"
+    },
+    {
+      "path": "src/generation/legacy-rift-v2/binary64-fma.ts",
+      "sha256": "a6a356d4b722ac4268e922c5fd576fcda1f3ee77457b5594538a255aa5594ed1"
     },
     {
       "path": "src/generation/legacy-rift-v2/executor.d.ts",
@@ -469,6 +1105,10 @@
     {
       "path": "src/generation/legacy-rift-v2/executor.js",
       "sha256": "330379530a256ce7520cb92f1c4ba383a7ae5cf6382a25d25e56fcd4b67ec074"
+    },
+    {
+      "path": "src/generation/legacy-rift-v2/fdlibm-atan2.ts",
+      "sha256": "03f61c093cf96b72763971e1271173564cac7822863486aa5ecf49668bf8199c"
     },
     {
       "path": "src/generation/legacy-rift-v2/manifest.json",
@@ -493,6 +1133,10 @@
     {
       "path": "src/generation/recipes.ts",
       "sha256": "4231c82c8dd3caec74b008705e55904b724609d08f8cf41f455a122b72c88f81"
+    },
+    {
+      "path": "src/generation/rift-generation-identity.ts",
+      "sha256": "3dc102724053672adc37d32b7f8aa3b502a229dbbe3f5508b8149d74cc654afd"
     },
     {
       "path": "src/generation/rift-layout.ts",
@@ -535,8 +1179,68 @@
       "sha256": "37883e816361daaeb478903ba71170867a1c25f4c4443ae5a1df884e948ac800"
     },
     {
+      "path": "src/generation/world-study/automatic-supply-navigation.ts",
+      "sha256": "0a2b6145477b61fe21cbd2136ce0c6a78ffef58728a2fd0f386f0211e02befdc"
+    },
+    {
+      "path": "src/generation/world-study/automatic-supply-policy.ts",
+      "sha256": "6e053c96b7ff4a8614cfbe8c14d22b9ad3237e7860904b01527c32a23d2caebe"
+    },
+    {
+      "path": "src/generation/world-study/automatic-supply.ts",
+      "sha256": "9dfcfedd0482d79fc9bea2d7d8ca1450e84691fe7c712d4376284c4fe5432bfe"
+    },
+    {
+      "path": "src/generation/world-study/crystal-fauna.ts",
+      "sha256": "736ba9a1c88d2f4a56a51153ae9bd5d218ef577bb60ecc137d94d110396f3974"
+    },
+    {
+      "path": "src/generation/world-study/crystal-space.ts",
+      "sha256": "567c32bce097ae571e7e31750df614fe2557ac94ac3c29a951068bcaeb7da1d8"
+    },
+    {
+      "path": "src/generation/world-study/enemy-appearance-contract.ts",
+      "sha256": "621de183b66965634d94ca9b18e8845c40fc52550874908a0e51bea5fdc1dd4d"
+    },
+    {
+      "path": "src/generation/world-study/field-patrols.ts",
+      "sha256": "2e108ac2b727e8a87f04dc4de3a71b5721f4c72bcf5855dcf0c55bbd568c4a3f"
+    },
+    {
+      "path": "src/generation/world-study/field-pressure.ts",
+      "sha256": "84a7f4f43d8892213a04dca32cd289b5e152c637d4314b62c018bc81e74442a0"
+    },
+    {
+      "path": "src/generation/world-study/field-watches.ts",
+      "sha256": "6c3605de53576220e18d39f85d59ccd840dbf2d26521f0c69728cd3ab432908d"
+    },
+    {
+      "path": "src/generation/world-study/first-person.ts",
+      "sha256": "29f59b786ab2c9dea4612befe3ef5fd081b8e077d7d20d827230d1b3dde34e2d"
+    },
+    {
+      "path": "src/generation/world-study/fragment-shape/index.ts",
+      "sha256": "360fec66eb098bd062ddb5515d65323a35e7aeeb1f6681ba3b18ce5eb8a008ab"
+    },
+    {
+      "path": "src/generation/world-study/fragment-shape/rectilinear-fragment.ts",
+      "sha256": "3b865b938bb853a33e1a377ae806056d469f99b55cbfdaad47d73aeff2f6e754"
+    },
+    {
+      "path": "src/generation/world-study/fragment-shape/types.ts",
+      "sha256": "ec3195b0389f261a9cd48b83de4468c97bc01708ee3e11eb8cefd0992c670a58"
+    },
+    {
+      "path": "src/generation/world-study/fragment-shape/validation.ts",
+      "sha256": "0c6e580622a8a935afdc1a56508e5685fd3cf2e52066c8c0e0fc578ba2d9df35"
+    },
+    {
       "path": "src/generation/world-study/layout.ts",
       "sha256": "0658f1317e4deb12aa2266ab48a87a5d2bc67290c09b0e8a11875bb9a33ee23c"
+    },
+    {
+      "path": "src/generation/world-study/master-ground-field.ts",
+      "sha256": "45ba4df23a0cf25c2abab53d39c9a108280f1826bbe29f5925d0e4cb8b353783"
     },
     {
       "path": "src/generation/world-study/material-field.ts",
@@ -547,28 +1251,280 @@
       "sha256": "e401a0d6289738fb030344f6d6c00027e690d778fe1faf8f280cc8754f4292d5"
     },
     {
+      "path": "src/generation/world-study/native-auto-assignment.ts",
+      "sha256": "94f8f97002fe9861cf1b8ea85e614fdfa4f30e58b146fc009dd773da71697367"
+    },
+    {
+      "path": "src/generation/world-study/native-auto-cells.ts",
+      "sha256": "acd013ce65e696c2c00492ae479f3f5cb18b3cd6cce2abf99926de05255d17f5"
+    },
+    {
+      "path": "src/generation/world-study/native-auto-counts.ts",
+      "sha256": "fa3c0d89b32262dc282061a54656c3ec1e267f55fa34b32de01f727c0d1b7cd4"
+    },
+    {
+      "path": "src/generation/world-study/native-auto-coverage.ts",
+      "sha256": "521dcb207113dad9e3c42eb7eee0645c0f0431c2d963c83a2b515c46105fbce8"
+    },
+    {
+      "path": "src/generation/world-study/native-auto-layout.ts",
+      "sha256": "45c7d9674ade15c5d5f2cb397a7ff8e45b30379e61da5f81f74a6d9a5efbb19a"
+    },
+    {
+      "path": "src/generation/world-study/native-auto-recipe.ts",
+      "sha256": "3b451e73f18f7648e633f6ac9f46028d57100152aabeac1b2c64288e11cd147e"
+    },
+    {
+      "path": "src/generation/world-study/native-auto-refinement.ts",
+      "sha256": "d8dd43f4e805d1775a9331a024e4fc760cba811f830f8b66947309864807970a"
+    },
+    {
+      "path": "src/generation/world-study/native-auto-route-field.ts",
+      "sha256": "5833c558846da8cab2b9621cd898cee4a5f502c0c31b9be0cf7e5399940d4871"
+    },
+    {
+      "path": "src/generation/world-study/native-auto-shape.ts",
+      "sha256": "8e25745361b2c3f5a97da6c65cdaf5879718dc311db9bfa1344326f3adbf2563"
+    },
+    {
+      "path": "src/generation/world-study/native-auto-source.ts",
+      "sha256": "001a361ccb846d65a5da10e545c3e99c642fb7f5819812bbb16d77bab4510b75"
+    },
+    {
+      "path": "src/generation/world-study/native-auto-traversal.ts",
+      "sha256": "5b1c604cf908fe30566abc0214af0833f04a12e5f4fa81347f440c4705acfc0b"
+    },
+    {
+      "path": "src/generation/world-study/native-auto-types.ts",
+      "sha256": "84b6e6a679d34934663091e7d4bb9a8a60a07bc47374531f479676dc90052c1a"
+    },
+    {
+      "path": "src/generation/world-study/native-body-collision.ts",
+      "sha256": "1f03c5a1488374ca267642615643164e40a6d29a70dae61cb8682495d42876b6"
+    },
+    {
+      "path": "src/generation/world-study/native-construction-recipe.ts",
+      "sha256": "3ed2062d9f360e6d3026a03b971a38f9184bd222a4ae0f9e4fccf3b53ffa8b82"
+    },
+    {
+      "path": "src/generation/world-study/native-enemy-deployment.ts",
+      "sha256": "d94b959d9174bed612826865ad32d823045544041442b5a83ca00f933285ec36"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-bay-layout.ts",
+      "sha256": "f4b30d742d879ca298a3285221ad87f23060d4edc3710ba6031ae519cb18f12d"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-construction-extension.ts",
+      "sha256": "81bfa2ac673f0af41a2bf5c1c9b3b8a7eaffa36fb92792285da927f855a24f4d"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-construction-reference.ts",
+      "sha256": "2e2aef326c3537dee1de7ef0284c6ab7e678939c39004542887769a73d7002f9"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-construction-shore.ts",
+      "sha256": "ed8bd5655ae1f5efc77981efc7227445f8313af4824e9b092058f09a31221827"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-g1-field.ts",
+      "sha256": "726bec5fe2acf57f1e7c0130ef82b386ee69a96699e2412773c18b2462ef69d5"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-geometry.ts",
+      "sha256": "199fbe7b8283511104e24ffa9291db865ab5933dbe49617d423087fd222d7ea1"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-hole-qualification.ts",
+      "sha256": "224fa9f0e98651065d6fd76d8cc7ac5e13dc4269d32e472cf758225ce51b20c0"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-initial-placement.ts",
+      "sha256": "d3696582e5569ac3c64eef4405c4e655697b7ef48d138eeff32feeaa39f11e78"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-joint-refinement.ts",
+      "sha256": "3287d9cc3080ab3d5aa464e8fcfef52f6dc22fd7d13b6f4b560d9c429cbbb7da"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-land.ts",
+      "sha256": "63b22b18d29de16de7dc4ae357f796378a97df3746d05af4972ef1be06a1ac48"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-layout.ts",
+      "sha256": "03625ba91b37ec39697b20e37f80206137642a39ba74d2d4a90f2af5f2c2b837"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-recipe.ts",
+      "sha256": "901990b52ac683db5171ce7387716c619f07dcb6a5da4bfc36e9b6085413cd8c"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-route-feedback.ts",
+      "sha256": "f06aa7a84cad383f92bd133e62e3c1400e52657e152de3d25ca74273c26b23f5"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-route-layout.ts",
+      "sha256": "002a92c51c9d63f8bc98c60f2317b2c83739e57b24c8cbf8da82a5f26884c089"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-routes.ts",
+      "sha256": "fb760336f9271781ae6b2b42551bee78195f3d3c506daee92dd94e5b2b830f0c"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-structures.ts",
+      "sha256": "9ec46a9aa4926acde96b8e07a3370c276b689ec5c2c662ec659ece5eedad7d4f"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-types.ts",
+      "sha256": "8c73578ae4af1ae4bc649db6b25b5542c133e363ae6b5c5a1b16b29ca5a8cad8"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-validation.ts",
+      "sha256": "e52b9d582a7b325f588f07635b72e17bcba5c33018aa55988a87e8cf9a77de68"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-visibility.ts",
+      "sha256": "0e2b11d29bdf5b36687879532a8e0c9ca6cd15d37300c587ed81b75536f5e795"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-void-identity.ts",
+      "sha256": "e0f25ebf03278e4bcbcf19a9f8811dc71d8ee42a774efa2be33b2ea1834eff45"
+    },
+    {
+      "path": "src/generation/world-study/native-spatial-wide-domain.ts",
+      "sha256": "37f67d98da217ce18186cfe60016ec0e403ea1c0ac36af7a7a63a56a77eff368"
+    },
+    {
+      "path": "src/generation/world-study/native-terrain.ts",
+      "sha256": "55abf522c5fa864371078fcc3acf5a8741d8c6c112ea918e4dd03fc81753cad8"
+    },
+    {
+      "path": "src/generation/world-study/native-volume-cellular.ts",
+      "sha256": "8e968f91d2ba247e9323ab5b81a5cba29d6f24cafad13d03be4ad948864105c5"
+    },
+    {
+      "path": "src/generation/world-study/native-volume-erosion.ts",
+      "sha256": "32fb50764a8f9479bbd725a53b90a58a5bbd220199d5ad4da524a893fb9eaeec"
+    },
+    {
+      "path": "src/generation/world-study/native-volume-expansion.ts",
+      "sha256": "508b6dfaf744a63671035838c86ad36906b57be341ee26f1f1e55ed68e10d0b4"
+    },
+    {
+      "path": "src/generation/world-study/native-volume-geometry.ts",
+      "sha256": "cd50791d2c18cbc25fc6bfa8818a35fd07cb6f14a05db1feb0bfc94ae2da2142"
+    },
+    {
+      "path": "src/generation/world-study/native-volume-ground-edge.ts",
+      "sha256": "698e5ab1b42a3dccd9b4a68fcfd52a462df039b39692c146d2e67c07a1aeeaab"
+    },
+    {
+      "path": "src/generation/world-study/native-volume-ground.ts",
+      "sha256": "b20a619d0df2d0def4ed2d6cdc66bbdd7ab64450fb7d4efc1abf46ad67761c24"
+    },
+    {
+      "path": "src/generation/world-study/native-volume-organization.ts",
+      "sha256": "356cc0de08ac2b2a38dbacf975aa0451da6793a20c5146db31b2db37013f126a"
+    },
+    {
+      "path": "src/generation/world-study/native-volume-pleated-tear.ts",
+      "sha256": "a542f83a5da9b9d7b70ce35c37cfb0a09984bed56a6cec152af84c425e32eae1"
+    },
+    {
+      "path": "src/generation/world-study/native-volume-raster.ts",
+      "sha256": "48c8d0010f14ae3ef8c32f05cc74595697bf7ac4bd02fc962e35f3ae17312f18"
+    },
+    {
+      "path": "src/generation/world-study/native-volume-settled-projection.ts",
+      "sha256": "c3758e2dbf0639158c17ad3d9b4998fe8d9f341129ccf000f723e0b81e84ddb6"
+    },
+    {
+      "path": "src/generation/world-study/native-volume-settled-sheet.ts",
+      "sha256": "443e0c433cdf89fbccc7819ef1bc6dfbb1f65550f6ce9e81a6c9992c84424925"
+    },
+    {
       "path": "src/generation/world-study/open-space.ts",
       "sha256": "19fa36a60c12e7303572d2c6526d2b00d9085169bb3d2c01d338cee7f2ffefe4"
     },
     {
       "path": "src/generation/world-study/pollution-grade.ts",
-      "sha256": "21509fda38bf58b26df368736143eb3bbac3d60c6e2539147873a36c01cbe3bc"
+      "sha256": "d997e29be6ed49c5aec3c2600afd041f30bc3db4eb2bb5944db32550e0070762"
     },
     {
       "path": "src/generation/world-study/production-map.ts",
-      "sha256": "1f65c431b2c50e6d69f341d6f817653ea4c6e64f8e94de1d8b506a8d8ab1c932"
+      "sha256": "d48e0bd4f26462797ec89934082b0397516d12548511f63cb2b5104fb043cf82"
     },
     {
       "path": "src/generation/world-study/production-recipe.ts",
-      "sha256": "49cfea26c7c77ba48af32fa93155907bee0065ffe792bdfd4b6d3e6e2f6c5c87"
+      "sha256": "b9daa3061f85f2437a10ca92a6639e3348c5ceea1070efc766c13925218ad9df"
     },
     {
       "path": "src/generation/world-study/profiles.ts",
       "sha256": "da474cd3abbe51fd628513f5bc626eb6a0e910da5472eb3bfc6088643f15815d"
     },
     {
+      "path": "src/generation/world-study/r100-expedition.ts",
+      "sha256": "538ea78c87bf568f090b6119861f6f464a1a142ec67551ee6e61da5b9180cb52"
+    },
+    {
+      "path": "src/generation/world-study/r100-fragment-shape.ts",
+      "sha256": "3d77225f786e885459094b39a210d735c4972f89123139dcfeadb004d0ca6adb"
+    },
+    {
+      "path": "src/generation/world-study/r100-generated-scenes.ts",
+      "sha256": "6b3c974c97025874e5cb7fa3e3dd29147a1397616d003852e52cde5685f57d73"
+    },
+    {
+      "path": "src/generation/world-study/r100-master-world.ts",
+      "sha256": "e5dec948661cdffb0e17d435e2c4a0761cca9b120db61592416545fb119dd992"
+    },
+    {
+      "path": "src/generation/world-study/r100-native-data.ts",
+      "sha256": "ad53d728ce2f8f0b14004bef34a0f180ba7da565537e4b10e28f92079d5eb4c4"
+    },
+    {
+      "path": "src/generation/world-study/r100-package.ts",
+      "sha256": "92c41209549e4a8e5c25be666756cff1636f35733277cbe2d0865fdcad878564"
+    },
+    {
+      "path": "src/generation/world-study/r100-patrol-windows.ts",
+      "sha256": "c55323d26076e1b3aaba302cbdacfdaf5069199bcd70eb65ac2d6b2844dff65f"
+    },
+    {
+      "path": "src/generation/world-study/r100-pollution.ts",
+      "sha256": "08c74b6fef09938d10416b0c56ed3b69987d7d53d7e20ce66eea35ff5b7886ed"
+    },
+    {
+      "path": "src/generation/world-study/r100-spatial-deployment.ts",
+      "sha256": "cfd995473bde42450f8ffa0fbfb90119d20697ddce5458abb98db7982b916818"
+    },
+    {
+      "path": "src/generation/world-study/r100-spatial-types.ts",
+      "sha256": "3cc1a6aa422e82ed327980e72edeef4278571ed698c231558b4b82b97fb7b7c0"
+    },
+    {
+      "path": "src/generation/world-study/r100-spatial-world.ts",
+      "sha256": "d9def498adddb0ef6008c8850ef742922a6909039a5347d592a3e34efba58bc9"
+    },
+    {
+      "path": "src/generation/world-study/r100-world-appearance.ts",
+      "sha256": "71441ad19d1ef8702e737f46898abf05a7b0262de4916aede9bfddbe6fe04b59"
+    },
+    {
+      "path": "src/generation/world-study/r100-world-selection.ts",
+      "sha256": "d0d4cbbfce3cf4884920719e4dd2930356ca6a22fcd5cec47f1f75b543f63d6f"
+    },
+    {
       "path": "src/generation/world-study/region-field.ts",
       "sha256": "03e2256d3d0cf0d80e51d9f3af7f353884162445370e63aa27c63083f40ea4b7"
+    },
+    {
+      "path": "src/generation/world-study/search-site-placement.ts",
+      "sha256": "ae6f8fe4002030ae73c51b9c3911369ec0fbc9b557d719ef98b87ea40224698f"
+    },
+    {
+      "path": "src/generation/world-study/search-site-types.ts",
+      "sha256": "aeed859453940d0d96f5d7c6757c82a5cf44db4ee1cb4ee6f4c92ea23b5a2731"
     },
     {
       "path": "src/generation/world-study/semantic-deployment.ts",
@@ -587,16 +1543,36 @@
       "sha256": "1c69fb82a366e5f57c7f92500b959d293da1d5bcb5daf768a68c2bd477893724"
     },
     {
+      "path": "src/generation/world-study/spatial-augmentation-candidates.ts",
+      "sha256": "53102104173071f580e7d4f14acab2c46bfdced8824350d3f14b64ef13dbe2b0"
+    },
+    {
+      "path": "src/generation/world-study/spatial-augmentation-measure.ts",
+      "sha256": "932f5cea78f7239726fee25e73341c27c81a7997ba4a9b1daf6434348cef8a27"
+    },
+    {
+      "path": "src/generation/world-study/spatial-augmentation-selection.ts",
+      "sha256": "f93f075d5ee768d225e59d9676201fba80fe601b45b07a36b7cb767b531e05ff"
+    },
+    {
+      "path": "src/generation/world-study/spatial-augmentation-types.ts",
+      "sha256": "356cba6d1a60a9c1389cca79b0117ba41dbb9f779eaa944c73b97525438ad598"
+    },
+    {
+      "path": "src/generation/world-study/spatial-extraction-selection.ts",
+      "sha256": "afccec7d982b52e5cbf1c2dd87d67e83d0eaffe4b87ce03b271645294a003308"
+    },
+    {
       "path": "src/generation/world-study/support.ts",
       "sha256": "21c380b643339d80ae304ad5f9490d7c41bc11654404ac1f721e83f5e9f0bcc9"
     },
     {
       "path": "src/generation/world-study/surface-field.ts",
-      "sha256": "8bf31fe2fdbe9983573cea1030aa5bd7028bcf4bdda4e936b69a1ef2d19c77bb"
+      "sha256": "3027349a312cc085562751dc8cb9c71b3be18f226cc3855f4ca3a40533f3db91"
     },
     {
       "path": "src/generation/world-study/types.ts",
-      "sha256": "1e55aa5581e38c357036fa0a5af0ee96f47f3c693b830bb6c5796b0ffc40cb0a"
+      "sha256": "23c4f0c6b87f0ceda4fdc3ce10fd7364e3b3adbfa652cb48aae06eb52e3d609a"
     },
     {
       "path": "src/generation/world-study/world-conditions.ts",
@@ -612,15 +1588,87 @@
     },
     {
       "path": "src/managers/game-state.ts",
-      "sha256": "5b74229d7c694ee0c4af028ae480ec34438d10e7792d174c36e30cf5a718b000"
+      "sha256": "1fec2dc45efca6d12078a0d9c3f257132779b0d7d3ba17fa8d1438d53e2deed6"
     },
     {
       "path": "src/scenes/rift-map-data.ts",
       "sha256": "2e473be1b6585cdf9bacdae4774d59ef75c889484bb0db1c02d7cd257b0c28c8"
     },
     {
+      "path": "src/systems/ai/activity-state.ts",
+      "sha256": "779f02925f104a6c07f504e7f1d95215b46578cde1509ca96792e48b5a706c50"
+    },
+    {
+      "path": "src/systems/ai/behaviors.ts",
+      "sha256": "cb00c8f9cc0b0cf6d7cb267c9d772259c76023b50543916309c99828a1788d35"
+    },
+    {
+      "path": "src/systems/ai/context.ts",
+      "sha256": "55a2121eb178931dc71e1bd57ab3d86607af801b31ba51cbacff35704c35175e"
+    },
+    {
       "path": "src/systems/ai/physical-grid.ts",
-      "sha256": "ba8d8f61c942276364fe51003ddf0575a919b801f4dddb8be4775120da3968d1"
+      "sha256": "c6e5c884f02d7f39ea274c282a7342a47a9dc6ff711e5c1be78f4d6629b2eeab"
+    },
+    {
+      "path": "src/systems/ai/runtime-validation.ts",
+      "sha256": "ad91ca5520fd899c0d966b71a0b39026c530e07762f65a125f5899112489a34d"
+    },
+    {
+      "path": "src/systems/arsenal/catalog.ts",
+      "sha256": "c07de165183bb53586e4c081a32517e84f9685e41f7e12c1d1afcb6f4b46187b"
+    },
+    {
+      "path": "src/systems/arsenal/events.ts",
+      "sha256": "9244a4906df905adbcf4bba1b007c5b95acef1f255a4f79a1e81907f0d491fc1"
+    },
+    {
+      "path": "src/systems/arsenal/history.ts",
+      "sha256": "9c98565efc37c1cf24576096d9ec9a332c6e788efe12734f10af3f48d45fd438"
+    },
+    {
+      "path": "src/systems/arsenal/loot.ts",
+      "sha256": "7bf5dde8c99f71c6b6ad2d895e17079761651f1316cb28a20fae90baed569ad0"
+    },
+    {
+      "path": "src/systems/arsenal/manifest.ts",
+      "sha256": "ba716a3767adfeaace1b3dd06dc08b621c4b030913c5fd32bb9166e6ea8aab04"
+    },
+    {
+      "path": "src/systems/arsenal/melee.ts",
+      "sha256": "6426a9cee413f931bb9102d010e001044a325b9e8a303dbef2a206ed6a3b4793"
+    },
+    {
+      "path": "src/systems/arsenal/projection.ts",
+      "sha256": "2ebffa2f07b5e2d5d5a0e55992d98b03181099f54b7d917b55fce0f346496a1c"
+    },
+    {
+      "path": "src/systems/arsenal/signals.ts",
+      "sha256": "033fb62adfbebaa6e28de1c7b5d18f967e5283fa7b253c8f56e28924ebcfa1aa"
+    },
+    {
+      "path": "src/systems/arsenal/tools.ts",
+      "sha256": "fd1587227dd7d24caff96f55f4bd272e21b90694b32c714f286ba24f29f7e062"
+    },
+    {
+      "path": "src/systems/arsenal/wording.ts",
+      "sha256": "969c7dd327a02f988b267a63642a01aa03527ff87a2421b9f0fc0b699bb396ae"
+    },
+    {
+      "path": "src/systems/assimilation-family/contract.ts",
+      "sha256": "b6c9a7a1661a430e492140d4d11790e5c574a637c90f36b8aded35867c5417ee"
+    },
+    {
+      "path": "src/systems/assimilation-family/control.ts",
+      "sha256": "b803d983a103a4fa1dd429f55d17a993f769f5c8b34eebbb2f22e8943a5173d9"
+    },
+    {
+      "path": "src/systems/assimilation-family/types.ts",
+      "sha256": "205d6716ea1d18e28295f1f88dc135fd023aa336178bb6a9b8c581778d83313f"
+    },
+    {
+      "path": "src/systems/assimilation-system.ts",
+      "sha256": "750deb89b06db431094044c7fe3f81a4f5a1b746613d6f22e130c1d6a279c62c"
     },
     {
       "path": "src/systems/contaminant-catalog.ts",
@@ -640,19 +1688,27 @@
     },
     {
       "path": "src/systems/contaminant-system.ts",
-      "sha256": "d0b42b355052401b60c0ed954a55bb5d6cfc8b5bcaaa2a7f47c423ab3ca3f23c"
+      "sha256": "142395a9c9ff72acf4447072dae6a126704de5e0493bcbd52000ae211e23189b"
     },
     {
       "path": "src/systems/contamination-host-live.ts",
       "sha256": "0f5f31b67d8206568c6bb3e13fd4525a62bd4cbf969cffbe7b9eab642c6f2cd0"
     },
     {
+      "path": "src/systems/debug-grant.ts",
+      "sha256": "61018ade32a8018c2ca029b7c623ad3b4da3e6d123a9a3c236b02c68618facea"
+    },
+    {
       "path": "src/systems/defense-engine.ts",
       "sha256": "31006b129434b02e9ff6db85c643825be432af99140063c9cca6b76b4872c7de"
     },
     {
+      "path": "src/systems/enemy-control-state.ts",
+      "sha256": "8ee00b93877789d4b1b4399b71c82cc07d469de8ac46ea14181cd41615635349"
+    },
+    {
       "path": "src/systems/equipment-lifecycle.ts",
-      "sha256": "a77cb965c0743b6fedd5167faf4dc61e05c2582b87b0d09525073d3048666a43"
+      "sha256": "03954e56dc949602ee728cf69cbca152bc4123755b44169ab2c2246bcf7aee07"
     },
     {
       "path": "src/systems/growth-system.ts",
@@ -660,23 +1716,35 @@
     },
     {
       "path": "src/systems/impact-system.ts",
-      "sha256": "1f9ae2b615388fefea2df478ec19d5a0f9ab0fa77ff49c74fc3595fc1b4faa29"
+      "sha256": "a67892f132f281d74d99fa4ae415e614cf0b1d0949a8b7226e7134e56909bfc4"
     },
     {
       "path": "src/systems/inventory-store.ts",
-      "sha256": "a3b582cc0e9bea19ccfd1945b45996108f8ab01fbe77ced6b48412ae35c411d4"
+      "sha256": "ef8595e6504fd8b3c6e2d8e7c131259b55cb7c7e943cde65909311bac1f12587"
     },
     {
       "path": "src/systems/kindling-yield.ts",
       "sha256": "2213e7ee61b9954820a772835e10016bd583ff958262dc0fd25477fd0c3ade29"
     },
     {
+      "path": "src/systems/outfit-loot.ts",
+      "sha256": "e7c712f59ffdef5d4c5a379f2e7b4053309ad69a7b46d68a4c83c7e744d05604"
+    },
+    {
+      "path": "src/systems/pathfinding.ts",
+      "sha256": "35d680b2bcd20165b79bf9e07f3286770b74e4d4d22013153f8255d9987e755a"
+    },
+    {
       "path": "src/systems/run-passive-receipt.ts",
-      "sha256": "635d36ff36dd11a915b01ec679f2b46cad1488d049626c26d505585db712676c"
+      "sha256": "6abc34c8eb086f57b8b59d536ff944dbf85401721ba9571aea1b7931b9dff42a"
     },
     {
       "path": "src/systems/tile-grid.ts",
       "sha256": "f5251b92add7fa0d0a1c4d19400e3a523a574ec2d1bd28c2769c512a2a637eb2"
+    },
+    {
+      "path": "src/types/ai-types.ts",
+      "sha256": "84ac51be48079da5437716a75081e23c86df83a566afb0c6ab2c94937604825e"
     },
     {
       "path": "src/types/events.ts",
@@ -684,23 +1752,31 @@
     },
     {
       "path": "src/types/game-types.ts",
-      "sha256": "611099b4d801a780eac59c405765ddc81a9f2d2f4aacf10ffea06ea42cc70f19"
+      "sha256": "0ddf817adef6d7b53f7f22e8867de6457fb0dba3234fc1e2b7993748d7086065"
     },
     {
       "path": "src/types/inventory-types.ts",
-      "sha256": "88b74af54dabca25fd557abf99ee9e07e25ef596919a15cb132fe2510aa65039"
+      "sha256": "bce83353155874e2d9f67859cd23bdb9718f84656878af8a523c1b445a8c3105"
     },
     {
       "path": "src/types/map-types.ts",
-      "sha256": "d9308149b3958f195749509b8e51065e671a59fdcf9c654b7575a18f07a3a00c"
+      "sha256": "e7e38cd430e268682c30a2f6c894ad94d45d4651036f5df8257d33828ee0c0e5"
     },
     {
       "path": "src/types/rift-checkpoint.ts",
-      "sha256": "7b593928246c6bd4b4018672687d4a73cc585da1a18925c182db80634aca601f"
+      "sha256": "3efbaa615a1c605563e156955b8195fcb11edad9e55d3a1ecefd5e09e3561833"
+    },
+    {
+      "path": "src/types/rift-world-history.ts",
+      "sha256": "45b1706e9135d8ec8a8915cc905f52aacca0a86f0c3c41321dbaa2aab59d7c80"
     },
     {
       "path": "src/utils/grid-raycast.ts",
       "sha256": "de5b5e6e47ba34e08146ff372f3a6cd733b0311979a8838d5c23954129f5bd4e"
+    },
+    {
+      "path": "src/utils/math.ts",
+      "sha256": "24f31531bd83174c96e9c41fc84b66c965aec3b016014779589f8c4e30936dad"
     },
     {
       "path": "src/utils/random.ts",
@@ -708,7 +1784,19 @@
     },
     {
       "path": "tools/atmosphere-copy/generate.mjs",
-      "sha256": "a64dee4bc8e958fe358142d63e4361946cd7a5ded97e405b24f316f01c4cc654"
+      "sha256": "04cb0005412b7bd49448b8ddb0b213274612b9969e14c79ab4e00fb48825bfe3"
+    },
+    {
+      "path": "tools/csv-codegen/arsenal.mjs",
+      "sha256": "e921ed4f2cabb54c206b505be35ff92e55337f7bcfcbd264d3b5b4fbe910704a"
+    },
+    {
+      "path": "tools/csv-codegen/assimilation-family.mjs",
+      "sha256": "5b731c3821874d04f2557372d6260336ba76241c9b4e7515eb8049b20aaca773"
+    },
+    {
+      "path": "tools/csv-codegen/assimilation.mjs",
+      "sha256": "dc6fed15af3e6ff2163054207ca7c2b9cc8488660ee834fb905c205069e03e3e"
     },
     {
       "path": "tools/csv-codegen/contaminant-catalog.mjs",
@@ -716,7 +1804,11 @@
     },
     {
       "path": "tools/csv-codegen/generate.mjs",
-      "sha256": "5f88c16f43e7c67447bab19472ac871fdded7112d8a5b38c11667e0e82d91bc9"
+      "sha256": "d09317d19ac28380655a4ae43d3e7b412de653556359526b3391a5a312ac365a"
+    },
+    {
+      "path": "tools/csv-codegen/outfit.mjs",
+      "sha256": "eb0f5622a5a91e22927b62d9ca3c9abc02bde04e5ff274a97437f298b361ae9a"
     },
     {
       "path": "tools/map-preview/codegen-world-pool.mjs",
@@ -736,8 +1828,8 @@
     },
     {
       "path": "tools/world-study/codegen-world-packages.ts",
-      "sha256": "2e2c5c60ac1b3f911e4e273c79e30b9badd19c25e9575c66d42211f8e3cea094"
+      "sha256": "164c998c30f4f48e97aa12850e83d8952e95d14b008e4927dc42f07d675aa6c6"
     }
   ],
-  "hash": "637c7b60ad535eccafcf93f447304e4b592dfaa0c8b2892f23277e5dab5ddef6"
+  "hash": "7d9c35d93a683a7876b8f9480662e6b9e186e9c89dbb3b2bcdafadb7152cd321"
 }

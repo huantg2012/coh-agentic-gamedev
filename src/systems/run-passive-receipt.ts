@@ -66,7 +66,7 @@ export interface RunPassiveReceiptView {
 export function projectRunPassiveReceipts(receipts: readonly RunPassiveReceipt[] | undefined): RunPassiveReceiptView[] {
   return (receipts ?? []).map(receipt => ({
     name: receipt.publicName,
-    effect: receipt.familyId === 'sight' ? `视距 ×${receipt.benefit}` : `负重上限 +${receipt.benefit}`,
+    effect: receipt.familyId === 'sight' ? `视距加成 +${Math.round((receipt.benefit - 1) * 100)}%` : `负重上限 +${receipt.benefit}`,
     consumption: `消耗 ${receipt.usesConsumed} 趟`,
   }));
 }

@@ -112,6 +112,12 @@ export function pendant(parent: T.Group, size: number, drop: number, configureMe
   };
 }
 
+export function backCarry(mesh: T.Object3D, id: string) {
+  mesh.position.set(0, 0, 0);
+  mesh.scale.set(0.257, weaponScale(id) * 1.02, 0.257);
+  mesh.rotation.set(0.086, -0.24, -0.121);
+}
+
 interface DressingOptions {
   configureMesh?: ConfigureMesh;
   fallback?: T.Object3D;
@@ -138,8 +144,7 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
     const mesh = rigidCopy(source);
     mesh.name = id;
     if (!options.held) {
-      mesh.scale.set(0.257, weaponScale(id) * 1.02, 0.257);
-      mesh.rotation.set(.086, -.24, -.121);
+      backCarry(mesh, id);
     }else{
       fitKeeperGrip(options.held, id);
       alignWeapon(mesh, id);
@@ -154,9 +159,7 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
       stow = (away) => {
         if (away === (mesh.parent === sling)) return;
         if (away) {
-          mesh.scale.set(0.257, weaponScale(id) * 1.02, 0.257);
-          mesh.position.set(0, 0, 0);
-          mesh.rotation.set(0.086, -0.24, -0.121);
+          backCarry(mesh, id);
           sling.add(mesh);
         } else {
           mesh.scale.copy(original);
@@ -214,6 +217,7 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
     return inventoryStore.subscribe(update);
   }
   return {
+    sling,
     use(u?:UseGesture){
       const s = gestureAt(u);
       stow?.(!!s?.show);

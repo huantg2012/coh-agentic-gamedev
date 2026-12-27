@@ -21,6 +21,7 @@ import { sweep } from './sweep';
 import { panels, windowFor } from './panels';
 import { basicSpec, isArm, neighbours, studies, type Framing } from './inspection';
 import { handPreview, type Showcase } from './presentation';
+import { seconds } from '@/systems/arsenal/wording';
 import { describe, trial } from '@/systems/arsenal/describe';
 
 let handsBank: Promise<ModelBank> | undefined;
@@ -242,7 +243,7 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
                 : '挥空'
               : '收招'
           : '';
-      find('output').textContent = (loop && a ? seq + ' · ' : '') + label + ' ' + (time / 1000).toFixed(2) + ' s';
+      find('output').textContent = (loop && a ? seq + ' · ' : '') + label + ' ' + (time / 1000).toFixed(2) + ' 秒';
     }
     const duo = mode === 'pair' && hands ? panels(canvas.width, canvas.height, hands.eye.aspect) : undefined;
     if ((mode === 'near' || duo) && hands) {
@@ -438,7 +439,7 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
     message.textContent = '正在载入工坊成品…';
     hint.textContent =
       mode === 'pair'
-        ? '拖动可旋转角色 · 按 , 或 . 微调 10 毫秒'
+        ? '拖动可旋转角色 · 按 , 或 . 微调 0.01 秒'
         : mode === 'near'
           ? handPreview(spec)
             ? '随撬棍出手检查穿戴效果'
@@ -573,9 +574,9 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
         ${
           a
             ? `<div><button data-cmd="hit">命中</button><button data-cmd="miss">挥空</button><button data-cmd="loop">连击</button>
-          <button data-cmd="start">起手</button><button data-cmd="contact">接触 · ${Math.round(a.contact)} ms</button><button data-cmd="return">收招</button></div>`
+          <button data-cmd="start">起手</button><button data-cmd="contact">命中 · ${seconds(a.contact)}</button><button data-cmd="return">收招</button></div>`
             : use
-              ? `<div><button data-cmd="hit">成功</button><button data-cmd="miss">中断</button><button data-cmd="start">取物</button><button data-cmd="contact">${use.name} · ${use.ms} ms</button><button data-cmd="return">收回</button></div>`
+              ? `<div><button data-cmd="hit">成功</button><button data-cmd="miss">中断</button><button data-cmd="start">取物</button><button data-cmd="contact">${use.name} · ${seconds(use.ms)}</button><button data-cmd="return">收回</button></div>`
               : ''
         }
       </div>

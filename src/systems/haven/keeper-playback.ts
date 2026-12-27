@@ -3,7 +3,7 @@ import { runGait, runWeight, slowGait } from './keeper-pace';
 import type { KeeperBeat } from './keeper-motion';
 import { arc } from '../motion/phrasing';
 
-const { clamp, damp, lerp, smoothstep } = T.MathUtils;
+const { damp, lerp, smoothstep } = T.MathUtils;
 
 // Blending flexed and extended legs can push the planted boot through the
 // floor. Sample just the lower tread in mesh space and correct the pelvis
@@ -42,10 +42,10 @@ function soleContact(root: T.Object3D) {
 
 export function keeperPlayback(root: T.Object3D, clips: T.AnimationClip[], mode: 'shadow' | 'haven' = 'shadow') {
   const mixer = new T.AnimationMixer(root);
-  function sampler(name: string, shoulders = false) {
+  function sampler(name: string, layer: 'body' | 'lead' | 'carry' = 'body') {
     let clip = T.AnimationClip.findByName(clips, name);
     if (!clip?.tracks.length) throw new Error(`Missing Keeper action: ${name}`);
-    if (shoulders) {
+    if (layer === 'lead') {
       // Position, heading and planted feet already follow the player. Keep
       // the authored upper body lead without replaying the clip's root yaw.
       const tracks = clip.tracks
@@ -57,81 +57,60 @@ export function keeperPlayback(root: T.Object3D, clips: T.AnimationClip[], mode:
     // Blender can start a range at frame 1. Skip any leading hold in the file.
     const start = Math.min(...clip.tracks.map((track) => track.times[0]!));
     const span = clip.duration - start;
-    const action = mixer.clipAction(clip).play();
-    action.paused = true;
+    function paused(part: T.AnimationClip) {
+      const action = mixer.clipAction(part).play();
+      action.paused = true;
+      return action;
+    }
+    // The boots must pick up distance on the first step. The shoulder,
+    // head and lamp can finish the interrupted inspection independently.
+    const separate = layer === 'carry' && mode === 'haven';
+    const upper = /^(spine|ribs|chest|neck|head|clavicleL|upper_armL|forearmL|handL|Lantern)\./;
+    const arm = separate
+      ? paused(new T.AnimationClip(name, clip.duration, clip.tracks.filter(track => upper.test(track.name))))
+      : undefined;
+    const action = paused(separate
+      ? new T.AnimationClip(name, clip.duration, clip.tracks.filter(track => !upper.test(track.name)))
+      : clip);
     return {
       span,
-      sample(phase: number, weight: number) {
+      sample(phase: number, weight: number, carryWeight = weight) {
         action.time = start + phase * span;
         action.setEffectiveWeight(weight);
+        if (arm) {
+          arm.time = action.time;
+          arm.setEffectiveWeight(carryWeight);
+        }
       },
     };
   }
   const idle = sampler('持灯待机');
-  const walk = sampler(mode === 'haven' ? '慢走' : '行走');
-  const run = mode === 'haven' ? sampler('跑步') : undefined;
+  const walk = sampler(mode === 'haven' ? '慢走' : '行走', 'carry');
+  const run = mode === 'haven' ? sampler('跑步', 'carry') : undefined;
   const seat = sampler('坐下与起身');
-  const step = sampler('起步与收步', true);
-  const pivot = sampler('原地转身', true);
-  const watch = sampler('举灯观察');
+  const step = sampler('起步与收步', 'lead');
+  const brake = mode === 'haven' ? sampler('起步与收步', 'lead') : undefined;
+  const pivot = sampler('原地转身', 'lead');
+  const watch = sampler('举灯观察', 'carry');
   const tired = sampler('疲惫待机');
   // In the pump house the final leg solver handles the sole after all
   // overlays. Only the grove shadow needs the earlier mesh-space pass.
   const groundBoots = run ? undefined : soleContact(root);
   let watchPhase = 0, watchWeight = 0, tiredPhase = 0, tiredWeight = 0;
+  let releaseAge = 0, releaseWeight = 0;
 
   // Begin near the passing pose, where the feet are closest to idle.
   const passing = run ? 0.28 : 0.17;
   let phase = passing;
   let stride = 0;
   let running = 0;
-  let previousSit: number | undefined;
-  let sitting = false;
-  let seatPhase = 0;
-  let restClock = 0;
-  let previousTime = 0;
 
-  function pose(t: number, dt: number, travel: number, sit: number, cue?: KeeperBeat, stage = 0, age = 0) {
-    // The direction of the seat transfer signals a reversal. The clip has
-    // its own timing so the keeper settles after the camera has come to rest.
-    const wasSitting = sitting;
-    if (previousSit === undefined) {
-      sitting = sit > 0;
-      seatPhase = 0.45 * sit;
-    } else if (sit !== previousSit) {
-      sitting = sit > previousSit;
-    }
-    if (sitting && previousSit !== undefined) {
-      // The interaction allows standing after 700 ms. Stay within the quiet
-      // middle of the clip until then, before the forward lean for rising.
-      if (seatPhase < 0.45) {
-        seatPhase = Math.min(0.45, seatPhase + (dt * 0.45) / 0.66);
-        restClock = 0;
-      } else if (seatPhase > 0.55) {
-        seatPhase = Math.max(0.55, seatPhase - (dt * 0.45) / 0.66);
-        restClock = Math.PI;
-      } else {
-        if (!wasSitting) {
-          restClock = Math.acos(clamp((0.5 - seatPhase) / 0.05, -1, 1));
-        }
-        restClock += Math.max(0, t - previousTime) * 1.55;
-        seatPhase = 0.5 - 0.05 * Math.cos(restClock);
-      }
-    } else if (!sitting && seatPhase > 0) {
-      // An early interruption unwinds the incomplete descent. Once the body
-      // has settled, follow the authored rise through to standing in 350 ms.
-      const delta = dt * 1.32;
-      if (seatPhase < 0.42) seatPhase = Math.max(0, seatPhase - delta);
-      else {
-        seatPhase += delta;
-        if (seatPhase >= 1) seatPhase = 0;
-      }
-    }
-    previousSit = sit;
-    previousTime = t;
+  // BenchRest supplies the exact clip time to the actor and the camera.
+  function pose(t: number, dt: number, travel: number, seatPhase: number, cue?: KeeperBeat, stage = 0,
+    pushAge = 0, brakeAge = 0) {
     const seated = smoothstep(Math.min(seatPhase, 1 - seatPhase), 0, 0.118);
 
-    const moving = travel > 0 && !sitting;
+    const moving = travel > 0 && !seatPhase;
     const speed = travel / Math.max(dt, 0.001);
     // One contact clock survives Shift taps and changes of mind. Integrate
     // distance over the mean stride of this frame, never advance two timers.
@@ -154,19 +133,29 @@ export function keeperPlayback(root: T.Object3D, clips: T.AnimationClip[], mode:
     const fatigue = (stage - 11.35) / tired.span;
     if (observe >= 0 && observe < 1) watchPhase = observe;
     if (fatigue >= 0 && fatigue < 1) tiredPhase = fatigue;
-    watchWeight = damp(watchWeight, arc(observe, 0, 0.12, 0.85, 1), 16, dt);
+    if (observe >= 0) {
+      watchWeight = damp(watchWeight, arc(observe, 0, 0.12, 0.85, 1), 16, dt);
+      releaseWeight = watchWeight;
+      releaseAge = 0;
+    } else if (watchWeight > 0) {
+      releaseAge += dt;
+      watchWeight = releaseWeight * (1 - smoothstep(releaseAge, 0, 0.48));
+    }
     tiredWeight = damp(tiredWeight, arc(fatigue, 0, 0.12, 0.85, 1), 13, dt);
     const rest = (1 - stride) * (1 - seated);
     const idleWeight = rest * Math.max(0, 1 - watchWeight - tiredWeight);
     idle.sample((t / idle.span) % 1, idleWeight);
-    watch.sample(watchPhase, rest * watchWeight);
+    watch.sample(watchPhase, rest * watchWeight, (1 - seated) * watchWeight);
     tired.sample(tiredPhase, rest * tiredWeight);
-    walk.sample(phase, stride * (1 - seated) * (1 - running));
-    run?.sample(phase, stride * (1 - seated) * running);
+    const walking = stride * (1 - seated) * (1 - running);
+    const jogging = stride * (1 - seated) * running;
+    walk.sample(phase, walking, walking * (1 - watchWeight));
+    run?.sample(phase, jogging, jogging * (1 - watchWeight));
     seat.sample(seatPhase, seated);
     const turn = cue?.turn ?? 0;
-    const lead = moving ? Math.min(0.25, age * 0.64) : Math.min(0.999, 0.615 + age * 0.88);
-    step.sample(lead, ((cue?.push ?? 0) + (cue?.brake ?? 0)) * 0.58 * (1 - seated));
+    const lead = 0.58 * (1 - seated);
+    step.sample(Math.min(0.25, pushAge * 0.64), (cue?.push ?? 0) * lead);
+    brake?.sample(Math.min(0.999, 0.615 + brakeAge * 0.88), (cue?.brake ?? 0) * lead);
     // The first half turns towards +Y yaw, the second reverses. Sample
     // the head lead from angular speed, letting the shoulders settle on stop.
     const effort = Math.abs(turn);

@@ -106,7 +106,7 @@ export const FIELD_PRESSURE = [
     "chaseSight": 152,
     "searchMs": 2800,
     "callLimit": 1,
-    "guardRange": 108
+    "guardRange": 96
   }
 ] as const;
 export const FIELD_ENCOUNTERS = [
@@ -158,19 +158,28 @@ export const FIELD_CURVES = {
     "chaosStartRate": 0.22,
     "chaosEndRate": 0.48,
     "chaosRampStartSeconds": 42,
-    "chaosRampEndSeconds": 125
+    "chaosRampEndSeconds": 125,
+    "fieldSightPercent": 132,
+    "paintCount": 1,
+    "volumeCount": 1
   },
   "medium": {
     "chaosStartRate": 0.36,
     "chaosEndRate": 0.78,
     "chaosRampStartSeconds": 32,
-    "chaosRampEndSeconds": 100
+    "chaosRampEndSeconds": 100,
+    "fieldSightPercent": 100,
+    "paintCount": 4,
+    "volumeCount": 3
   },
   "severe": {
     "chaosStartRate": 0.52,
     "chaosEndRate": 1.1,
     "chaosRampStartSeconds": 24,
-    "chaosRampEndSeconds": 75
+    "chaosRampEndSeconds": 75,
+    "fieldSightPercent": 76,
+    "paintCount": 9,
+    "volumeCount": 8
   }
 } as const;
 export const RIFT_TITANS = [

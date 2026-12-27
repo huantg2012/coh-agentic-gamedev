@@ -24,6 +24,7 @@ import {
   mechanics,
 } from '@/systems/arsenal/catalog';
 import { experiments, outfits } from '@/systems/arsenal/cases';
+import { price } from '@/systems/arsenal/describe';
 import { specialty } from '@/systems/arsenal/tools';
 import { categoryPools } from '@/systems/arsenal/loot';
 import { outfitIcon } from '@/systems/outfit/catalog';
@@ -110,14 +111,14 @@ const bases = allBases.filter(b => !isWeapon(b) || hasMotionStudy(b.id));
 const sections: [Section, string, string, string][] = [
   ['weapon', '武器', '六类武器，每件都有独立的范围、节奏与出手动作。', 'crowbar'],
   ['armor', '防具', '八个穿戴位置，防护、负重与行动代价都计入整套行装。', 'coat_pearl'],
-  ['relic', '污染物', '供奉揭晓后，可保留能力分次使用，或在备行时改作整件破封。', 'amber_beetle'],
+  ['relic', '污染物', '供奉揭晓用途后，出发前可选择分次使用原有能力，或整件破封。', 'amber_beetle'],
   ['breach', '破封', '用掉整件污染物，换取一次恢复、防护或探索能力。', 'salted_vial'],
   ['charm', '灯饰', '已发现的藏品可选一件挂在灯上，不占负重，仍有异化。', 'paper_spiral'],
   ['build', '构筑', '切换同组装备或场景，观察哪些联动能改变战果。', 'sabre'],
   ['mechanism', '机制后缀', '每趟最多开启三条，每组一条。停用机制仍保留本件代价。', 'wrist_dial'],
-  ['affix', '数值词缀', '前缀提供稳定收益，数值后缀读取一项公开条件。', 'head_net'],
+  ['affix', '数值词缀', '前缀提供稳定收益，数值后缀要满足相应条件才生效。', 'head_net'],
   ['stat', '属性', '查看计算方式、数值上限以及有哪些装备可以提供该属性。', 'mask_range'],
-  ['cost', '异化', '每件装备都有代价。多件同种代价相加，卸下对应实物才会解除。', 'chain_sickle'],
+  ['cost', '异化', '每件装备都有代价。多件装备的同种异化会叠加，卸下装备后它的异化随之消失。', 'chain_sickle'],
   ['guide', '规则', '了解如何获得、供奉、穿戴和带回物品。', 'wax_parcel'],
 ];
 for (const [id, name, desc, img] of sections) add(id, 'section', name, root, desc, img);
@@ -130,7 +131,7 @@ const guides = [
   ],
   [
     'rank',
-    '品质与生成',
+    '品质与词缀',
     '普通没有词缀，优良有一条，精良和卓越有两条。机制后缀与数值后缀共用一个位置。',
     'hook_spear',
   ],
@@ -143,19 +144,19 @@ const guides = [
   [
     'carry',
     '负重与出发',
-    '带出的物品和捡起的实物都占重量，只有已装备的物品提供属性。出发后锁定这趟装备。',
+    '带进裂隙和途中捡到的物品都有重量，只有穿戴的装备能提供属性。出发后无法换装。',
     'waist_pouch',
   ],
-  ['combat', '攻击与耐久', '按一次攻击键出手一次。命中至少一个合法对象才扣一次耐久，挥空不扣。', 'pick_hammer'],
+  ['combat', '攻击与耐久', '按一次攻击键出手一次。一击无论打中多少个目标，都只消耗 1 点耐久。挥空不消耗耐久。', 'pick_hammer'],
   [
     'wound',
     '裂伤与受限',
-    '敌人带伤时，下一次直接命中消耗裂伤并额外造成 6 伤害。受限指正受减速、凝滞、绊停或重区影响。',
+    '再次击中有裂伤的敌人时，会撕开裂伤，多造成 6 点伤害。减速、凝滞、绊停或重压都会限制敌人的行动。',
     'serrated_sickle',
   ],
   ['fire', '余火', '开启取火或用火机制后，提灯可存两份余火。一次行动最多得一份，用火的行动不再产火。', 'head_lamp'],
   ['shield', '代伤', '一份代伤持续 12 秒，在下次普通敌人攻击时一次用完。巨兽和环境伤害不会消耗它。', 'wrist_bracer'],
-  ['p', '污染与同化', '污染达到 75 时启用高污条件。满污后累积长期同化，析污只消减当前污染。', 'mask_filter'],
+  ['p', '污染与同化', '污染达到 75 时，高污染词缀开始生效。污染满后，同化会逐渐加深。析污只能清除当前污染。', 'mask_filter'],
   [
     'return',
     '归返与损失',
@@ -171,7 +172,7 @@ for (const group of [...categoryPools('weapon'), ...categoryPools('apparel')]) {
     'group',
     group,
     'type' in rows[0]! ? 'weapon' : 'armor',
-    '同组物品在自然掉落中等权出现。',
+    '发现同组所有在裂隙中能找到的装备后，可以标记其中一件。',
     rows[0]!.id,
   );
 }
@@ -199,7 +200,7 @@ for (const b of bases) {
 }
 for (const s of stats) add('stat:' + s.id, 'stat', s.name, 'stat', s.rule, undefined, s.where);
 for (const c of costs)
-  add('cost:' + c.id, 'cost', c.name, 'cost', c.channel + ' +' + c.value, undefined, c.hint + c.on + c.response);
+  add('cost:' + c.id, 'cost', c.name, 'cost', price(c.id), undefined, c.hint + c.on + c.response);
 for (const side of ['P', 'S'])
   for (const kind of ['w', 'a']) {
     const title = (kind === 'w' ? '武器' : '防具') + (side === 'P' ? '前缀' : '数值后缀');
@@ -240,7 +241,7 @@ for (const from of effects)
     if (from.group === 'source' && to.group === 'sink')
       link('mechanism:' + from.id, 'mechanism:' + to.id, '余火去向', '余火来源');
     if (from.group === 'mark' && (to.group === 'wound' || to.id === 'extract'))
-      link('mechanism:' + from.id, 'mechanism:' + to.id, '用伤机制', '留伤机制');
+      link('mechanism:' + from.id, 'mechanism:' + to.id, '撕开裂伤', '造成裂伤');
   }
 for (const b of bases) {
   const key = 'base:' + b.id;
@@ -258,7 +259,7 @@ for (const b of breach) {
     'breach',
     b.name,
     'breach',
-    b.unit + ' · ' + debts[b.debt]!.name + ex,
+    b.hint + ' · ' + debts[b.debt]!.name + ex,
     undefined,
     {
       heal: '治疗回血补血生命',
@@ -282,7 +283,7 @@ for (const u of uses) {
   link(id, 'breach:' + b.kind, '破封专长', '原能力');
   link(id, 'cost:' + u.debt, '使用代价', '原能力');
   if (['tripwire', 'solidify', 'slow_zone'].includes(u.family))
-    for (const m of ['pin', 'stagger']) link(id, 'mechanism:' + m, '受限联动', '制造受限');
+    for (const m of ['pin', 'stagger']) link(id, 'mechanism:' + m, '受限联动', '限制敌人行动');
 }
 for (const d of Object.values(CATALOG_ITEMS)) {
   if (!d.familyId) continue;

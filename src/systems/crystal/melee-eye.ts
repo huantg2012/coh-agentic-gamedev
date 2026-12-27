@@ -5,7 +5,7 @@ import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import { styles, type Beat } from '../arsenal/melee';
 import { catalog, category } from '../arsenal/catalog';
 import { arc } from '../motion/phrasing';
-import { keeperEyeHeight } from './contact-effects';
+import { riftUnitsPerMetre } from '@/config/rift-distance';
 import { handScale } from './gear-hand';
 
 type Attack = RiftPresentationView['player']['attack'];
@@ -82,7 +82,7 @@ export function meleeEye(near: PerspectiveCamera, world: PerspectiveCamera, p: A
   // Keep the strike weight, trim extremes when fighting in close quarters.
   near.position.multiplyScalar(.84);
   near.quaternion.slerp(identity, .27);
-  const scale = keeperEyeHeight / (1.62 * handScale);
+  const scale = riftUnitsPerMetre / handScale;
   world.translateX(near.position.x * scale);
   world.translateY(near.position.y * scale);
   world.translateZ(near.position.z * scale);

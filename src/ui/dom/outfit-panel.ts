@@ -2,6 +2,7 @@ import type { BreachKind } from '@/types/inventory-types';
 import { findInput, matchesItem, matchingMode } from './gear-find';
 import { wishPicker } from './gear-controls';
 import { fits, itemIn, projectFit, slotsOf } from '../outfit-preview';
+import { fitNumber } from '../arsenal-fitting';
 import type {
   InventoryEquipmentSlot,
   InventoryPanelAction,
@@ -9,42 +10,30 @@ import type {
   InventoryPanelSnapshot,
 } from './inventory-panel';
 import { OutfitStage } from './outfit-stage';
+import { seals } from '../keeper-kit';
+import { renderBodyReport } from './body-report';
+import { isPollutionGrade } from '@/generation/world-study/pollution-grade';
+import { forecastSight } from '@/systems/rift-sight';
+import { metresText } from '@/config/rift-distance';
 
 type Item = InventoryPanelItem;
 type Slot = InventoryEquipmentSlot;
 const weight = (n: number) => (n / 10).toFixed(1);
 const title = (slot: Slot) => (slot.id === 'weapon' ? '武器' : slot.id === 'charm' ? '挂饰' : slot.label);
 const hints: Record<string, string> = {
-  head:'头部装具影响警觉、视距和翻找。留意它带来的异响。',
-  mask: '面具能隔绝污染或提高视距。查看整套行装，确认视距没有被别的装备抵消。',
-  hand:'手套影响翻找和攻击，也能把上一次留下的裂伤变成收益。',
-  wrist:'护腕能改变承伤、攻击与工具的配合。',
-  waist:'腰带与挎包能增加携行上限。超过半载后，移动开始变慢。',
-  leg:'腿部防具影响地面伤害和负重后的速度。',
-  foot:'鞋靴能减轻地面影响，或让你在重载时走得更快。',
+  head:'头具可能改变视野和翻找速度。戴上前，留意它会不会发出声响。',
+  mask: '有些面具能挡住一部分污染，有些能让你看得更远。',
+  hand:'有些手套方便翻找，有些能让你对已有裂伤的敌人造成更多伤害。',
+  wrist:'护腕可以减轻伤害，有些还能增强武器或工具的效果。',
+  waist:'腰带和挎包能让你多带些东西。负重超过一半后，脚步会变慢。',
+  leg:'有的护腿能减轻地面伤害，有的让你负重时也能走得快些。',
+  foot:'合脚的靴子能让你穿过险地或背着重物时少受拖累。',
   coat: '防护服能替你承受一部分伤害。留意衣服的重量，给归途的收获留些余量。',
-  weapon: '每趟带一把成熟武器。命中一人或多人都消耗 1 耐久，挥空不消耗。',
-  charm: '在供奉台揭晓无裂隙能力的藏品后，就能系上提灯。挂饰的属性和异化同时生效。挂饰不占负重，原件留在库中。',
-  active: '供奉完成后，可选原能力，或把一件污染物改作破封。破封成功消耗整件，出发后不能改选。',
+  weapon: '出发前选一把武器。每次击中敌人消耗 1 点耐久，击中多人也只扣一次，挥空不扣。',
+  charm: '供奉后发现的挂饰可以系在提灯上，不占负重。即使丢掉原件，挂饰也能保留。',
+  active: '选一件供奉完成的污染物。出发前可改为破封使用，成功后会耗尽整件物品。',
   passive: '被动污染物随身生效。按趟消耗的物件在进入裂隙时扣除一次，整趟有效。',
 };
-const seals: Record<string, string> = {
-  head:'M4 21L6 14Q7 6 17 5Q29 5 30 17L33 22H3ZM9 23Q10 31 20 31L26 23M18 5V21M12 23V28',
-  wrist:'M6 6L30 10L27 31L9 27ZM7 11L29 15M9 22L27 26M13 18L18 15L23 19L17 22Z',
-  hand:'M11 30L6 23L3 15Q5 12 8 16L11 19L9 8Q11 4 13 8L15 16L14 5Q16 1 18 5L19 15L20 5Q22 2 24 6L23 16L26 9Q29 7 29 11L27 23L24 30ZM11 26L25 26',
-  waist:'M3 11Q16 5 33 11V24Q18 30 3 24ZM3 11Q18 18 33 11M12 13L24 13V25H12ZM17 19H25M6 19H9M28 19H31',
-  leg:'M8 4H28L31 32H22L18 14L14 32H5ZM8 9H28M6 25H14M23 25H30M17 4V10',
-  foot:'M15 4L29 6L27 19L29 28Q16 33 4 28L4 24L13 19ZM14 9L28 11M5 26H28M12 20L18 22M13 16L19 18',
-  mask: 'M5 11 10 6 18 4 26 6 31 11 29 24 18 32 7 24Z M6 12 16 15 15 20 8 18Z M30 12 20 15 21 20 28 18Z M14 23 18 21 22 23 18 31Z M18 6V11',
-  coat: 'M13 4 5 9 2 23 8 25 11 14 8 30 Q18 34 28 30 L25 14 28 25 34 23 31 9 23 4 18 11Z M13 4 16 3 20 3 23 4 M18 11V31 M10 21H26',
-  weapon: 'M8 32 21 10 Q24 6 27 10 L30 13 Q31 5 26 4 Q21 2 17 9 L4 30 6 33Z M7 25 11 27 M10 20 14 22',
-  charm:
-    'M13 9 Q11 2 18 2 Q25 2 23 9 M9 10H27L30 15H6Z M8 15 10 28H26L28 15 M7 31H29 M12 15 24 28 M24 15 12 28',
-  active: 'M18 3 27 10 30 22 19 33 7 22 10 10Z M18 3 16 13 7 22 M16 13 30 22 M16 13 19 33 M10 10 16 13 27 10',
-  passive:
-    'M2 18 Q18 -2 34 18 Q18 38 2 18Z M18 9 23 18 18 27 13 18Z M18 2V6 M18 30V34 M7 6 10 10 M26 10 29 6',
-};
-
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string) {
   const e = document.createElement(tag);
   e.className = cls;
@@ -123,7 +112,7 @@ export class OutfitRoom {
   private readonly drawer = node('section', 'fit-drawer');
   private readonly heading = node('header', 'fit-heading');
   private readonly nav = node('nav', 'fit-nav');
-  private page: 'gear' | 'total' | 'wish' = 'gear';
+  private page: 'gear' | 'total' | 'wish' | 'body' = 'gear';
   private choice?: { id: string; mode?: BreachKind };
   private conditions = { high: false, chase: false, cargo: 0, fire: 0 };
   private readonly grid = node('div', 'fit-grid');
@@ -177,6 +166,7 @@ export class OutfitRoom {
       ['gear', '物件'],
       ['total', '整套效果'],
       ['wish', '寻物偏好'],
+      ['body', '同化'],
     ] as const) {
       const b = button('fit-section', label, () => {
         this.page = key;
@@ -261,12 +251,12 @@ export class OutfitRoom {
       const b = button('fit-slot', '', () => this.pickSlot(slot.id));
       b.dataset.slotId = slot.id;
       b.disabled = !!slot.locked;
-      const right = slot.id === 'charm' || /^\d+$/.test(slot.id);
+      const right = slot.id === 'lantern' || slot.id === 'charm' || /^\d+$/.test(slot.id);
       b.classList.toggle('fit-right', right);
       const index = right
-        ? this.slots.indexOf(slot) - this.slots.findIndex((s) => s.id === 'charm')
+        ? this.slots.indexOf(slot) - this.slots.findIndex((s) => s.id === 'lantern' || s.id === 'charm')
         : this.slots.indexOf(slot);
-      b.style.top = (right ? 75 + index * 80 : 78 + index * 51) + 'px';
+      b.style.top = (right ? 74 + index * 73 : 78 + index * 51) + 'px';
       const icon = node('span', 'fit-mount');
       icon.append(item?.icon ? image(item) : socketMark(slot));
       b.classList.toggle('is-filled', !!item);
@@ -292,15 +282,14 @@ export class OutfitRoom {
   }
 
   private pickSlot(id: string) {
-    const changed = this.active !== id;
     this.active = id;
     this.choice = undefined;
     this.page = 'gear';
     this.candidate = null;
-    if (changed) {
-      this.grid.scrollLeft = 0;
-      this.finder.value = '';
-    }
+    // Selecting the worn slot also cancels a filtered preview. Keeping the
+    // query would immediately select its first match or breach mode again.
+    this.grid.scrollLeft = 0;
+    this.finder.value = '';
     this.stage?.slot(id);
     this.renderGrid();
     this.slotButtons.get(id)?.focus({ preventScroll: true });
@@ -310,12 +299,13 @@ export class OutfitRoom {
   private renderGrid() {
     const slot = this.slot;
     for (const [id, b] of this.slotButtons) b.setAttribute('aria-pressed', String(id === slot.id));
-    const all = slot.id === 'charm' ? (this.snapshot.charms ?? []) : this.snapshot.items;
+    const all = slot.id === 'charm' ? (this.snapshot.charms ?? []) : [...(this.snapshot.kit ?? []), ...this.snapshot.items];
     this.candidates = all.filter(
       (i) => i.canEquip && (i.location === 'stash' || i.location === 'carried') && fits(i, slot.id)&&matchesItem(i,this.finder.value),
     );
     this.candidates.sort(
       (a, b) =>
+        Number(!!b.kitSlot) - Number(!!a.kitSlot) ||
         (a.qualityRank ?? 0) - (b.qualityRank ?? 0) ||
         (b.usesRemaining ?? 0) - (a.usesRemaining ?? 0) ||
         a.name.localeCompare(b.name, 'zh-CN'),
@@ -324,12 +314,9 @@ export class OutfitRoom {
     if (!hasCandidate)
       this.candidate = this.finder.value.trim() ? (this.candidates[0]?.id ?? null) : (slot.itemId ?? null);
     this.index = this.candidates.findIndex((i) => i.id === this.candidate);
-    const tool = /^\d+$/.test(slot.id);
-    const label = tool ? (isPassive(slot) ? '被动污染物' : '主动污染物') : title(slot);
-    this.heading.querySelector('h3')!.textContent = label;
-    this.heading.querySelector('span')!.textContent = tool && !isPassive(slot) ? slot.label : '';
     this.heading.querySelector('small')!.textContent =
-      (this.finder.value ? '匹配 ' : slot.id === 'charm' ? '已解锁 ' : '可装配 ') + this.candidates.length;
+      slot.id === 'lantern' ? '随身携带' :
+        (this.finder.value ? '匹配 ' : slot.id === 'charm' ? '已解锁 ' : '共 ') + this.candidates.length + ' 件';
     this.controls = this.candidates.map((item, index) => {
       const b = button('fit-choice', '', () => this.select(index));
       b.dataset.rank = String(item.qualityRank ?? 0);
@@ -402,6 +389,14 @@ export class OutfitRoom {
     this.renderFacts();
   }
 
+  private sightText(bonus: number, pollution?: number) {
+    const grade = this.snapshot.departureGrades?.selected;
+    const body = this.snapshot.physiology;
+    if (!isPollutionGrade(grade) || !body?.reading || !body.opening) return;
+    const at = pollution ?? (this.conditions.high ? 75 : body.opening.pollution);
+    return metresText(forecastSight(grade, at, body.reading.amount, bonus, body.opening.visionScale));
+  }
+
   private comparison(item?: Item) {
     const base = projectFit(this.snapshot, this.slot, undefined, undefined, this.conditions);
     const fit = this.preview!;
@@ -422,6 +417,13 @@ export class OutfitRoom {
       group.append(r);
     };
     row('整套行装', '当前', trial ? '试装' : '已装配', 0, true);
+    const before = this.sightText(base.sight, base.total?.pollution);
+    const after = this.sightText(fit.sight, fit.total?.pollution);
+    if (before && after) {
+      const label = this.conditions.chase ? (this.conditions.high ? '污染 75 · 被追击时视距' : '被追击时视距')
+        : this.conditions.high ? '污染 75 时视距' : '预计视距';
+      row(label, before, after, before === after ? 0 : fit.sight - base.sight);
+    }
     if (fit.total && base.total) {
       const before = base.total.rows,
         after = fit.total.rows;
@@ -432,16 +434,11 @@ export class OutfitRoom {
         if (this.page !== 'total' && a?.value === b?.value && key !== '负重' && key !== '平地步速') continue;
         row(key, a?.value ?? '—', b?.value ?? '—', b && a ? b.score - a.score : 0);
       }
-      group.append(
-        node(
-          'p',
-          'fit-note',
-          '时间单位为毫秒。声响按半径显示。步速按平地计入装备、污染和负重。击数对应低、中、重污染下单敌，接触污染按基础值 5 计算。',
-        ),
-      );
+      if (this.page === 'total')
+        group.append(node('p', 'fit-note', '击倒一名敌人需要几次命中，依次按低、中、重污染估算。步速已计入行装、污染和负重。'));
       return group;
     }
-    const percent = (label: string, a: number, b: number) => row(label, a + '%', b + '%', b - a);
+    const percent = (label: string, a: number, b: number) => row(label, fitNumber(a) + '%', fitNumber(b) + '%', b - a);
     const speed = (s: typeof fit) => Math.round(100 * s.burdenSpeedFactor);
     const gear = (s: typeof fit) => weight(s.weight) + ' / ' + Number(weight(s.capacity));
     const mask = this.slot.id === 'mask',
@@ -464,7 +461,7 @@ export class OutfitRoom {
     if (!coat && fit.guardPercent === base.guardPercent)
       passive.append(node('span', '', `减伤　${fit.guardPercent}%`));
     if (!mask && fit.sight === base.sight)
-      passive.append(node('span', '', `视距　${fit.sight >= 0 ? '+' : ''}${fit.sight}%`));
+      passive.append(node('span', '', `视距加成　${fit.sight >= 0 ? '+' : ''}${fitNumber(fit.sight)}%`));
     if (speed(base) === speed(fit)) passive.append(node('span', '', `移速　${speed(fit)}%`));
     if (item && !item.discovery)
       passive.append(
@@ -489,8 +486,8 @@ export class OutfitRoom {
     const scenarios = [
       { name: '出发', keys: {} },
       { name: '带货', keys: { cargo, fire } },
-      { name: '追击', keys: { cargo, fire, chase: true } },
-      { name: '高污', keys: { cargo, fire, high: true } },
+      { name: '被追击', keys: { cargo, fire, chase: true } },
+      { name: '污染 75', keys: { cargo, fire, high: true } },
     ];
     const sim = scenarios.map((c) => projectFit(this.snapshot, this.slot, this.selected, this.mode, c.keys).total!);
     const table = node('table', 'fit-scenarios');
@@ -500,14 +497,15 @@ export class OutfitRoom {
     for (const text of [label, ...scenarios.map((s) => s.name)]) heading.append(node('th', '', text));
     const body = table.createTBody();
     for (const [name, title, part] of [
-      ['负重', '实重', 0],
+      ['负重', '负重', 0],
       ['平地步速', '步速'],
       ['常规伤害', '伤害'],
-      ['触及 / 间隔', '间隔', 1],
-      ['命中满员污染', '命中污'],
+      ['三击伤害', '首击伤害', 0],
+      ['单击用时', '用时'],
+      ['首击最多增加的污染', '首击污染'],
       ['承伤减免', '减伤'],
       ['污染抗性', '抗污'],
-      ['翻找 / 声', '翻找', 0],
+      ['翻找耗时', '翻找'],
     ] as const) {
       if (!sim[0]!.rows[name]) continue;
       const row = body.insertRow();
@@ -521,6 +519,14 @@ export class OutfitRoom {
         cell.title = name + '　' + result.value;
         if (name === '负重' && state.room < 0) cell.className = 'is-down';
         else if (name !== '负重' && diff) cell.className = diff > 0 ? 'is-up' : 'is-down';
+      }
+      if (name === '负重') {
+        const ranges = sim.map(state => this.sightText(state.sight, state.pollution));
+        if (ranges.every(range => range !== undefined)) {
+          const sight = body.insertRow();
+          sight.append(node('th', '', '视距'));
+          for (const range of ranges) sight.insertCell().textContent = range;
+        }
       }
     }
     return table;
@@ -538,8 +544,8 @@ export class OutfitRoom {
       b.setAttribute('aria-pressed', String(on));
       controls.append(b);
     };
-    switcher(keys.high ? '污染 75' : '污染 0', keys.high, () => (keys.high = !keys.high));
-    switcher(keys.chase ? '被追击' : '未追击', keys.chase, () => (keys.chase = !keys.chase));
+    switcher('污染 ' + fitNumber(total.pollution), keys.high, () => (keys.high = !keys.high));
+    switcher(keys.chase ? '被追击' : '未被追击', keys.chase, () => (keys.chase = !keys.chase));
     if (total.modes.some((m) => m.on && /取火|用火/.test(m.name)))
       switcher('余火 ' + keys.fire, !!keys.fire, () => (keys.fire = (keys.fire + 1) % 3));
     switcher(keys.cargo ? '带货 ' + weight(keys.cargo) : '带货 0', !!keys.cargo, () => {
@@ -556,12 +562,12 @@ export class OutfitRoom {
       node(
         'p',
         'fit-note',
-        '点带货量每次加 1 重，满载后归零。追击和污染 75 各按带货量计算。间隔和翻找用毫秒，污染按打满人数计。',
+        '点「带货」可逐次增加负重，满载后再点一次就能清空。被追击和污染达到 75 时，也按这份负重估算。',
       ),
     );
-    this.facts.append(node('h4', 'fit-sub', '机制　' + total.modes.filter((m) => m.on).length + ' / 3'));
+    this.facts.append(node('h4', 'fit-sub', '特殊效果　' + total.modes.filter((m) => m.on).length + ' / 3'));
     const actual = this.preview?.trial ? this.snapshot.forecast?.(keys) : total;
-    if (!total.modes.length) this.facts.append(node('p', 'fit-note', '当前没有机制后缀。数值属性和异化照常生效。'));
+    if (!total.modes.length) this.facts.append(node('p', 'fit-note', '这套行装没有可开关的特殊效果。装备属性和异化仍然生效。'));
     for (const m of total.modes) {
       const card = node('div', 'fit-effect');
       const slot = this.slots.find((x) => x.id === m.slot)!;
@@ -581,12 +587,17 @@ export class OutfitRoom {
           const old = actual?.rows[k];
           return old && old.value !== v.value ? [k + ' ' + old.value + ' → ' + v.value] : [];
         });
+        if (actual && !next.error && !next.conflicts.length && next.own <= next.capacity) {
+          const before = this.sightText(actual.sight, actual.pollution);
+          const after = this.sightText(next.sight, next.pollution);
+          if (before && after && before !== after) impact.unshift('视距 ' + before + ' → ' + after);
+        }
         if (impact.length || next.conflicts.length)
           card.append(
             node(
               'p',
               'fit-note',
-              (m.on ? '停用后' : '开启后') + '（当前装配）　' + [...next.conflicts, ...impact].join('，'),
+              (m.on ? '停用后' : '开启后') + '（已穿戴的行装）　' + [...next.conflicts, ...impact].join('，'),
             ),
           );
       }
@@ -595,18 +606,16 @@ export class OutfitRoom {
     for (const n of total.notes) if (!n.warn) this.facts.append(node('p', 'fit-note', n.text));
     const room = total.free;
     const threshold = total.light
-      ? '尚可带 ' + weight(Math.max(0, Math.floor(total.capacity / 2) - total.weight)) + ' 重保持轻装。'
-      : '减去 ' + weight(total.weight - Math.floor(total.capacity / 2)) + ' 重可恢复轻装。';
+      ? '负重不超过 ' + weight(Math.floor(total.capacity / 2)) + ' 就是轻装。'
+      : '再减去 ' + weight(total.weight - Math.floor(total.capacity / 2)) + ' 就能恢复轻装。';
     this.facts.append(
       node('h4', 'fit-sub', '模拟返程　' + (total.full ? '重载' : total.light ? '轻装' : '半载以上')),
       node(
         'p',
         'fit-note',
-        '可再带 ' +
-          weight(room) +
-          ' 重。' +
+        (room ? '剩余负重空间 ' + weight(room) + '。' : '已满载。') +
           threshold +
-          (total.full ? '减去 ' + weight(total.weight - Math.floor(total.capacity * 0.75)) + ' 重会退出重载。' : ''),
+          (total.full ? '负重降到 ' + weight(Math.floor(total.capacity * 0.75)) + ' 就能脱离重载。' : ''),
       ),
     );
     this.facts.append(this.comparison(this.selected));
@@ -635,14 +644,20 @@ export class OutfitRoom {
     if (!item.originalPassive) add('原能力');
     for (const option of options) add(option.title, option.kind);
     this.facts.append(box);
-    if (item.originalPassive) this.facts.append(node('p', 'fit-note', '原能力需要被动位。破封会失去被动加成。'));
+    if (item.originalPassive) this.facts.append(node('p', 'fit-note', '想保留原来的效果，请放入被动栏。破封后就会失去被动加成。'));
     if (chosen) {
       this.facts.append(
         node('p', '', chosen.label + '　' + chosen.info),
         node('p', 'fit-cost', chosen.cost),
-        node('p', 'fit-note', '剩余 ' + countLabel(item) + '，破封会耗尽全部余次。出发后不能改选。'),
+        node('p', 'fit-note', '剩余 ' + countLabel(item) + '。破封会一次用完，出发后不能改选。'),
       );
     }
+  }
+
+  showBody() {
+    this.page = 'body';
+    this.renderFacts();
+    this.nav.querySelector<HTMLButtonElement>('[data-section=body]')?.focus({ preventScroll: true });
   }
 
   private renderFacts() {
@@ -653,21 +668,37 @@ export class OutfitRoom {
     this.drawer.dataset.slot = slot.id;
     this.drawer.classList.toggle('is-trial', !!trial);
     this.nav.hidden = !this.snapshot.forecast;
-    this.finder.hidden = this.page !== 'gear';
+    this.finder.hidden = this.page !== 'gear' || slot.id === 'lantern';
+    this.heading.querySelector('small')!.hidden = this.page !== 'gear';
+    const tool = /^\d+$/.test(slot.id);
+    const part = tool ? (isPassive(slot) ? '被动污染物' : '主动污染物') : title(slot);
+    const pages = { gear:part, wish:'寻物偏好', total:'整套行装', body:'同化与适应' };
+    this.heading.querySelector('h3')!.textContent = pages[this.page];
+    this.heading.querySelector('span')!.textContent = this.page === 'gear' && tool && !isPassive(slot) ? slot.label : '';
     for (const b of this.nav.querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.dataset.section === this.page));
     this.grid.hidden = !this.controls.length || this.page !== 'gear';
     const total = this.preview?.total;
+    const bodyTab = this.nav.querySelector<HTMLButtonElement>('[data-section=body]')!;
+    bodyTab.hidden = !this.snapshot.physiology?.reading;
+    if (this.page === 'body' && this.snapshot.physiology?.reading) {
+      const full = projectFit(this.snapshot, this.slot, item, this.mode, { high: true });
+      renderBodyReport(this.facts, this.snapshot, full);
+      this.actions.append(node('span', 'fit-instead', '回到净化点，在培养藏选择「同化与疗愈」。'),
+        button('fit-remove', '返回试装', () => { this.page = 'gear'; this.renderFacts(); this.focusCandidate(); }));
+      this.facts.scrollTop = 0;
+      return;
+    }
     if (this.page === 'wish' && this.snapshot.discoveryProgress) {
       const d = this.snapshot.discoveryProgress;
       this.facts.append(
-        node('p', '', '武器与防具分别计数。连续三件没遇到指定类别，下一件同类装备必定符合偏好。'),
-        node('p', 'fit-note', '只计算自然揭晓，教学和补发不算。偏好不改变掉落机会和品质。'),
+        node('p', '', '武器和防具分开统计。可以先选类别，集齐某一类后，还能从中指定一件。'),
+        node('p', 'fit-note', '只计算在裂隙中找到的装备，教学和补发的装备除外。偏好不会提高掉落概率或品质。'),
       );
       for (const kind of ['weapon', 'apparel'] as const)
         this.facts.append(wishPicker(d, kind, this.commands.dispatch));
       this.actions.append(
-        node('span', 'fit-instead', '已见基础物品 ' + d.seen.length + ' 件'),
+        node('span', 'fit-instead', '已发现装备 ' + d.seen.length + ' 件'),
         button('fit-remove', '返回试装', () => {
           this.page = 'gear';
           this.renderFacts();
@@ -676,21 +707,35 @@ export class OutfitRoom {
       this.facts.scrollTop = 0;
       return;
     }
-    if (this.page === 'total' && total) this.summary();
+    // A rejected change leaves the original loadout in the fitting copy.
+    // Keep the use picker available on either page without showing stale totals.
+    if (this.page === 'total' && total && !total.error) this.summary();
     if (item) {
-      if (this.page === 'gear') {
+      if (total?.error) {
+        this.facts.append(node('h4', 'fit-sub', item.name + ' · 暂时无法估算'), node('p', 'fit-cost', total.error));
+        this.selectUse(item);
+      } else if (this.page === 'gear') {
         const hero = node('div', 'fit-identity');
         hero.append(node('h4', '', item.name));
         const quality = item.discovery ? '已解锁' : item.quality;
         if (quality) hero.append(node('span', 'fit-grade', quality));
         this.facts.append(hero);
-        if (item.kind === 'weapon' || item.kind === 'apparel') {
+        if (item.kitSlot) {
+          const lamp = item.kitSlot === 'lantern';
+          this.facts.append(node('p', '', item.description),
+            node('p', 'fit-note', lamp ? '提灯始终随身携带，不占负重。' :
+              '初始衣物不占负重，没有额外属性。卸下防具后会自动换回。'));
+          if (lamp) {
+            const charm = this.snapshot.charms?.find(i => i.id === this.snapshot.lanternCharm);
+            this.facts.append(node('p', 'fit-word', '挂饰　' + (charm?.name ?? '未系挂饰')));
+          }
+        } else if (item.kind === 'weapon' || item.kind === 'apparel') {
           const desc = item.description ?? '';
           this.facts.append(
             node(
               'p',
               'fit-note',
-              [item.kind === 'weapon' && '耐久 ' + countLabel(item), weight(item.weight) + ' 重', desc]
+              [item.kind === 'weapon' && '耐久 ' + countLabel(item), '重量 ' + weight(item.weight), desc]
                 .filter(Boolean)
                 .join('　'),
             ),
@@ -724,7 +769,7 @@ export class OutfitRoom {
             if (item.trait) this.facts.append(node('p', 'fit-cost', item.trait));
           }
         }
-        for (const n of total?.notes ?? []) this.facts.append(node('p', n.warn ? 'fit-cost' : 'fit-note', n.text));
+        for (const n of total?.notes ?? []) if (!item.kitSlot || n.warn) this.facts.append(node('p', n.warn ? 'fit-cost' : 'fit-note', n.text));
         this.facts.append(this.comparison(item));
       }
       if (trial) {
@@ -734,7 +779,7 @@ export class OutfitRoom {
           node(
             'span',
             '',
-            slot.itemId === item.id
+            item.kitSlot ? '换回原装' : slot.itemId === item.id
               ? '改用法'
               : item.equippedLabel
                 ? '移至此处'
@@ -749,11 +794,20 @@ export class OutfitRoom {
           apply,
           button('fit-cancel', '取消试装', () => this.pickSlot(slot.id)),
         );
+      } else if (item.kitSlot) {
+        if (item.kitSlot === 'lantern') {
+          this.actions.append(button('fit-remove', '查看挂饰', () => this.pickSlot('charm')));
+        } else {
+          const waiting = this.snapshot.items.some(i => i.canOffer && fits(i, slot.id));
+          this.actions.append(node('span', 'fit-instead', waiting ? '有同部位的防具等待供奉。' :
+            this.candidates.length > 1 ? '选中其他防具即可试穿。' : '找到新防具后，先在供奉台完成供奉。'));
+          if (waiting && this.commands.offer) this.actions.append(button('fit-remove', '前往供奉台', this.commands.offer));
+        }
       } else {
         const here = total?.modes.find((m) => m.id === item.id);
         if (here)
           this.actions.append(
-            button('fit-remove', here.on ? '停用机制' : '开启机制', () =>
+            button('fit-remove', here.on ? '停用效果' : '启用效果', () =>
               this.commands.dispatch({ type: 'mechanism', itemId: item.id, on: !here.on }),
             ),
           );
@@ -761,7 +815,7 @@ export class OutfitRoom {
           node(
             'span',
             'fit-instead',
-            slot.id === 'weapon' ? '出发时需携带武器' : slot.id === 'charm' ? '挂饰可随时取下' : '卸下后放回库中',
+            slot.id === 'weapon' ? '出发时需携带武器' : slot.id === 'charm' ? '挂饰可随时取下' : item.apparelSlot ? '卸下后自动换回初始衣物' : '卸下后放回库中',
           ),
           button('fit-remove', '卸下', () => this.remove()),
         );
@@ -788,7 +842,7 @@ export class OutfitRoom {
         ? '选择物件试装'
         : slot.id === 'charm'
           ? '暂未解锁挂饰'
-          : '暂无可装配的物件';
+          : slot.id === 'weapon' ? '仓库里还没有武器' : isPassive(slot) ? '还没有能随身生效的污染物' : '还没有能主动使用的污染物';
       empty.append(socketMark(slot), node('h4', '', tip), node('p', '', hints[seal(slot)]));
       this.facts.append(empty, this.comparison());
       if (!this.controls.length && slot.id !== 'charm') {
@@ -807,15 +861,17 @@ export class OutfitRoom {
     const { selected: item, active: id } = this;
     if (!item || !this.preview?.trial || this.preview.total?.error) return;
     if (id === 'charm') this.commands.dispatch({ type: 'hang', itemId: item.id });
-    else if (item.apparelSlot) this.commands.dispatch({ type: 'wear', slot: item.apparelSlot, itemId: item.id });
+    else if (item.apparelSlot) this.commands.dispatch({ type: 'wear', slot: item.apparelSlot, itemId: item.kitSlot ? null : item.id });
     else if (id === 'weapon') this.commands.dispatch({ type: 'equipWeapon', itemId: item.id });
     else this.commands.dispatch({ type: 'equipTool', slotId: id, itemId: item.id,mode:this.mode });
   }
   private remove() {
     const id = this.active,
       slot = this.worn?.apparelSlot;
+    if (this.worn?.kitSlot) return;
     this.candidate = null;
     this.choice = undefined;
+    this.finder.value = '';
     if (id === 'charm') this.commands.dispatch({ type: 'hang', itemId: null });
     else if (slot) this.commands.dispatch({ type: 'wear', slot, itemId: null });
     else if (id === 'weapon') this.commands.dispatch({type:'equipWeapon',itemId:null});
@@ -830,6 +886,21 @@ export class OutfitRoom {
     this.stage?.visible(false);
   }
   key(event: KeyboardEvent, target: HTMLElement | null) {
+    if (this.page === 'body') {
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+        const steps = [...this.facts.querySelectorAll<HTMLButtonElement>('.fit-option')];
+        const at = steps.findIndex(step => step.getAttribute('aria-pressed') === 'true');
+        const index = event.key === 'Home' ? 0 : event.key === 'End' ? steps.length - 1 :
+          Math.max(0, Math.min(steps.length - 1, at + (event.key === 'ArrowLeft' ? -1 : 1)));
+        steps[index]?.focus({ preventScroll:true });
+        steps[index]?.click();
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        this.facts.scrollTop += event.key === 'ArrowDown' ? 46 : -46;
+        return;
+      }
+    }
     if (
       (event.shiftKey && ['ArrowUp', 'ArrowDown'].includes(event.key)) ||
       (this.page !== 'gear' && event.key.startsWith('Page'))

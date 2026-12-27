@@ -17,7 +17,7 @@ export async function checkExtract(api) {
   }
   await aimEnemy();
   await page.waitForFunction(() => !!document.querySelector('.gear-aim:not([hidden])'), null, { timeout: 22500 });
-  assert.match(await ev(() => document.querySelector('.gear-aim')?.textContent), /预计命中 ×1/);
+  assert.match(await ev(() => document.querySelector('.gear-aim')?.textContent), /预计命中 1 个敌人/);
   await shot('extract-aim', 0);
   for (let j = 0; j < 6; ++j) {
     await press('Space');

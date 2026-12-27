@@ -272,7 +272,7 @@ async function runPolicy(grade) {
    const owned=await ownedForPreparation();
    const offerings=owned.equipment.defenseIds.map(id=>owned.items.find(item=>item.id===id)??null);
    const readyWeapons=owned.items.filter(item=>item.kind==='weapon'&&item.canEquip);
-   const publicCharge=item=>{const text=item?.stats?.find(row=>row.label==='供奉积累')?.value??'0 / 1';const [done,total]=text.split('/').map(Number);return Number.isFinite(done)&&total>0?done/total:0;};
+   const publicCharge=item=>{const text=item?.stats?.find(row=>row.label==='供奉进度')?.value??'0 / 1';const [done,total]=text.split('/').map(Number);return Number.isFinite(done)&&total>0?done/total:0;};
    const needWeapon=!readyWeapons.some(item=>item.usesRemaining>18)&&!offerings.some(item=>item?.kind==='weapon');
    const candidate=needWeapon?owned.items.filter(item=>item.kind==='weapon'&&item.canOffer).sort((a,b)=>(b.qualityRank??0)-(a.qualityRank??0)||publicCharge(b)-publicCharge(a))[0]:null;
    let empty=offerings.filter(item=>!item).length;

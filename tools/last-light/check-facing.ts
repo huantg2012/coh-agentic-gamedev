@@ -15,7 +15,7 @@ const angleDifference = (a: number, b: number): number => Math.abs(Math.atan2(Ma
 const degrees = (radians: number): number => radians * 180 / Math.PI;
 const probes = [
   {route: 'main' as LastLightRoute, x: 0, z: 0},
-  {route: 'west-ramp' as LastLightRoute, x: 2.7, z: -2.5},
+  {route: 'west-ramp' as LastLightRoute, x: 7.25, z: -2.35},
 ];
 const groups = probes.map(probe => {
   const plane = sampleLastLightSurface(probe.route, probe.x, probe.z);
@@ -24,7 +24,7 @@ const groups = probes.map(probe => {
 });
 const authoredFacings = mergeLastLightFacingYaws(...groups);
 assert.equal(authoredFacings.length, 14, 'Eight screen-key facings per plane share N/S; bake the remaining fourteen');
-const requiredAssetFacings = mergeLastLightFacingYaws(authoredFacings, [REST_YAW]);
+const requiredFacings = mergeLastLightFacingYaws(authoredFacings, [REST_YAW]);
 assert.equal(mergeLastLightFacingYaws([Math.PI, -Math.PI, 3 * Math.PI]).length, 1, 'Wrapped yaw must not duplicate atlas columns');
 assert.throws(() => lastLightScreenFacingYaws(LAST_LIGHT_CAMERA, {dx: NaN, dz: 0}), /visible walking plane/);
 
@@ -40,14 +40,14 @@ for (const [probeIndex, probe] of probes.entries()) {
     const dx = Math.sin(yaw), dz = Math.cos(yaw);
     const forwardPixel = projectLastLight({x: start.x + dx, y: start.y + surface.dx * dx + surface.dz * dz, z: start.z + dz});
     const facingError = angleDifference(Math.atan2(forwardPixel.y - startPixel.y, forwardPixel.x - startPixel.x), expected);
-    assert(facingError < 1e-9, `${probe.route} key ${keyIndex} sprite points away from actual key travel`);
+    assert(facingError < 1e-9, `${probe.route} key ${keyIndex} projected yaw points away from actual key travel`);
     const movement = createLastLightMovementState(start, probe.route);
     const speed = lastLightProjectedWalkingSpeed(movement, input, LAST_LIGHT_WORLD_WALK_SPEED);
     stepLastLightMovement(movement, input, 1000 / 60, speed);
     const nextPixel = projectLastLight(movement);
     const keyError = angleDifference(Math.atan2(nextPixel.y - startPixel.y, nextPixel.x - startPixel.x), expected);
     assert(keyError < 1e-7, `${probe.route} key ${keyIndex} does not travel in its screen direction`);
-    assert(angleDifference(movement.facing, yaw) < 1e-7, `${probe.route} key ${keyIndex} movement yaw differs from baked body yaw`);
+    assert(angleDifference(movement.facing, yaw) < 1e-7, `${probe.route} key ${keyIndex} movement yaw differs from projected body yaw`);
     assert(Math.abs(Math.hypot(movement.x - start.x, movement.z - start.z) - LAST_LIGHT_WORLD_WALK_SPEED / 60) < 1e-7, 'Facing repair must not change physical walking speed');
     maxKeyDirectionError = Math.max(maxKeyDirectionError, keyError);
     maxFacingError = Math.max(maxFacingError, facingError);
@@ -59,8 +59,18 @@ let atlasFrameChecks = 0;
 const mathOnly = process.argv.includes('--math-only');
 if (!mathOnly) {
   const manifest = JSON.parse(await fs.readFile(new URL('../../public/assets/last-light/manifest.json', import.meta.url), 'utf8'));
+  // The joint scene kept the earlier sprite atlas. Its baked ramp has a
+  // different gradient from the current 3D walk mesh tested above.
+  const baked = manifest.actor.directions.groups as {surface: string; plane: {dx: number; dz: number}}[];
+  const slope = baked.find(group => group.surface === 'west-ramp');
+  assert(slope, 'Actor atlas must identify its authored ramp plane');
+  const requiredAssetFacings = mergeLastLightFacingYaws(
+    lastLightScreenFacingYaws(manifest.camera), lastLightScreenFacingYaws(manifest.camera, slope.plane), [REST_YAW],
+  );
+  assert.equal(requiredAssetFacings.length, requiredFacings.length, 'Atlas must include both planes and the exact seated orientation');
   const frames = manifest.actor.frames as {pose: string; frame: number; direction: number; yaw: number}[];
   const poses = [...new Set(frames.map(frame => `${frame.pose}:${frame.frame}`))];
+  assert(poses.length > 0, 'Actor atlas contains no poses');
   assert(manifest.actor.width <= 8192 && manifest.actor.height <= 8192, 'Actor atlas exceeds the supported texture dimension');
   for (const pose of poses) {
     const candidates = frames.filter(frame => `${frame.pose}:${frame.frame}` === pose);
@@ -75,7 +85,7 @@ if (!mathOnly) {
 }
 console.log(JSON.stringify({
   status: mathOnly ? 'MATH-PASS / ASSET-CHECK-SKIPPED' : 'PASS',
-  movementChecks, uniqueMovementFacings: authoredFacings.length, uniqueAssetFacings: requiredAssetFacings.length, atlasFrameChecks,
+  movementChecks, uniqueMovementFacings: authoredFacings.length, uniqueAssetFacings: requiredFacings.length, atlasFrameChecks,
   maxKeyDirectionErrorDegrees: degrees(maxKeyDirectionError), maxFacingErrorDegrees: degrees(maxFacingError),
-  checks: ['real screen cardinal and diagonal inputs', 'uphill/downhill inverse projection', 'world movement and sprite yaw agree', 'world speed unchanged', ...(mathOnly ? [] : ['every baked pose contains every required facing'])],
+  checks: ['real screen cardinal and diagonal inputs', 'uphill/downhill inverse projection', 'world movement and projected yaw agree', 'world speed unchanged', ...(mathOnly ? [] : ['every sprite pose matches its baked walking planes'])],
 }, null, 2));

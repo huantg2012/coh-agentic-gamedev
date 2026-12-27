@@ -156,7 +156,7 @@ export class FieldLootInventory {
     if (!item) return;
     const result = this.take([item.id]);
     if (!result.ok) {
-      this.onMessage(result.error === 'overweight' ? '负重不足。腾出位置再取。' : '未能取走。物件仍在原处。');
+      this.onMessage(result.error === 'overweight' ? '背包放不下。先放下一些物品再拾取。' : '拾取失败，物品还在原处。');
       if (result.error === 'overweight') this.onOpenBag();
     }
   }

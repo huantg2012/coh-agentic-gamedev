@@ -3,7 +3,7 @@
 import { gameState } from '@/managers/game-state';
 import { impactSystem, SEVERITY_LABEL, type ForecastSeverity } from '@/systems/impact-system';
 import { tideSystem } from '@/systems/tide-system';
-import { growthSystem } from '@/systems/growth-system';
+import { FIRST_RETURN_NOTICE, nextReturnPreview } from '@/ui/return-copy';
 import type { TidePhase } from '@/types/game-types';
 import { getDomUiRoot, injectPanelStyles } from './panel-styles';
 
@@ -19,6 +19,7 @@ export type InteractionTargetType =
 export interface InteractionTarget {
   type: InteractionTargetType;
   distance: number;
+  approaching?: boolean;
   moduleData?: { hp: number; maxHp: number; effectPct: number };
 }
 const MODULE_LABEL: Record<string, string> = { CORE: '核心', STORAGE: '储藏', PURIFIER: '净化器' };
@@ -29,7 +30,7 @@ const ACTION_LABEL: Record<InteractionTargetType, string> = {
   purifier: '净化器',
   rift: '踏入裂隙',
   defense: '供奉',
-  growth: '蜕变',
+  growth: '蜕变与疗愈',
   rest: '坐下',
   stand: '起身',
 };
@@ -56,9 +57,10 @@ function forecastLine(
 
 function preview(target: InteractionTarget): string {
   if (target.type === 'rift') {
-    const forecast = impactSystem.getForecastReading(growthSystem.getLevel('growth_forecast_clarity'));
+    const { exempt, forecast } = nextReturnPreview();
+    if (exempt) return `第 1 次出击　·　${FIRST_RETURN_NOTICE}`;
     const intensity = forecast
-      ? `　·　预计冲击${SEVERITY_LABEL[forecast.severity]}${forecast.severityCertain ? '' : '？'}`
+      ? `　·　${forecast.severityCertain ? '预计' : '可能遭遇'}${SEVERITY_LABEL[forecast.severity]}冲击`
       : '';
     return `第 ${gameState.getCycle() + 1} 次出击${intensity}`;
   }
@@ -66,9 +68,9 @@ function preview(target: InteractionTarget): string {
   if (!data) return '';
   const effect =
     target.type === 'core'
-      ? `　混乱增速 −${data.effectPct}%`
+      ? `　污染累积速度 −${data.effectPct}%`
       : target.type === 'storage'
-        ? `　薪柴价值 +${data.effectPct}%`
+        ? `　薪柴收入 +${data.effectPct}%`
         : '';
   return `完整度　${data.hp} / ${data.maxHp}${effect}`;
 }
@@ -127,13 +129,14 @@ export class PurificationHud {
     if (!this.promptEl) return;
     const kind = target?.type ?? null;
     const detail = target && this.promptVisible ? preview(target) : '';
-    const id = kind + ':' + detail;
+    const label = kind && (target?.approaching ? '取消休息' : ACTION_LABEL[kind]);
+    const id = label + ':' + detail;
     if (!this.promptVisible || id === this.lastPrompt) return;
     this.lastPrompt = id;
     this.target = kind;
     this.promptEl.innerHTML = kind
       ? `<button type="button" class="purif-prompt-inner" aria-keyshortcuts="E">
-      <strong class="press-command"><kbd>E</kbd>${ACTION_LABEL[kind]}</strong>
+      <strong class="press-command"><kbd>E</kbd>${label}</strong>
       ${detail ? `<span class="purif-preview">${detail}</span>` : ''}</button>`
       : `<div class="purif-prompt-hints"><kbd>WASD</kbd>移动<kbd>Shift</kbd>跑步<kbd>拖动</kbd>环视<kbd>滚轮</kbd>远近<kbd>Esc</kbd>记录</div>`;
   }
@@ -144,11 +147,12 @@ export class PurificationHud {
     const count = this.hudEl.querySelector('b')!;
     if (count.textContent !== reserve) count.textContent = reserve;
     const tide = tideSystem.getState();
-    const next = impactSystem.getForecastReading(growthSystem.getLevel('growth_forecast_clarity'));
+    const { exempt, forecast: next } = nextReturnPreview();
     const later = impactSystem.getForecastLookahead();
     const lines = `<img class="tide-print" alt="" src="/assets/print/tide.svg">
       <div><div class="tide-heading">第${ordinal(tide.tideNumber)}潮
       <span>${TIDE_PHASE_LABEL[tide.phase]}</span></div>
+      ${exempt ? `<div class="purif-readout-slot"><span>${FIRST_RETURN_NOTICE}</span></div>` : ''}
       ${next ? forecastLine('下次归来', next.targetId, next.severity, next.targetCertain, next.severityCertain) : ''}
       ${later ? forecastLine('再下一轮', later.targetId, later.severity) : ''}</div>`;
     if (lines !== this.lastHud) {

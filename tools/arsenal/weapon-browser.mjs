@@ -101,7 +101,7 @@ export async function checkAllWeapons(api) {
     assert.equal(hit?.id, id, JSON.stringify(await ev(() => r.arsenal.report.log)));
     assert.ok(hit.at >= hit.target && hit.at - hit.target <= 101, JSON.stringify(hit));
     const paid = await ev(() => document.querySelector('.gear-strike:not([hidden])')?.textContent);
-    assert.match(paid ?? '', /命中 ×[1-9].*污染实增 \+/);
+    assert.match(paid ?? '', /命中 ×[1-9].*污染 \+/);
     await shot('impact-' + id, 35);
     await ev(() => __game.loop.wake());
     await after(gear[4] + 90);

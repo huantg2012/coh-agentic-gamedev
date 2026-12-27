@@ -1,4 +1,5 @@
 import { inRotation, styles } from '@/systems/arsenal/melee';
+import { distance, seconds, soundRange } from '@/systems/arsenal/wording';
 import { seriesRows } from '@/systems/arsenal/describe';
 import { singleTarget } from '@/systems/arsenal/benchmark';
 import type { AttackPlan, GearTotal } from '@/systems/arsenal/projection';
@@ -17,26 +18,28 @@ function hitArea(a: AttackPlan) {
     <g fill="none" stroke="#649f9f" stroke-opacity=".44" stroke-dasharray="2 4">
       ${[25, 50, 74].map((v) => `<path d="M${-v} 0a${v} ${v} 0 0 1 ${v * 2} 0"/>`).join('')}<path d="M0 -74V0m-78 0H78"/></g>
     <path d="${path}" fill="#77e5cd33" stroke="#7cdbc0"/><circle r="4.1" fill="#f9d391"/></svg>
-    <div><b>${a.targets} 个目标</b>${a.reach} 距离<br>${a.mode === 'fan' ? a.width + '° 扇面' : a.width + ' 宽直道'}</div></div>`;
+    <div><b>最多 ${a.targets} 个目标</b>距离 ${distance(a.reach)}<br>${a.mode === 'fan' ? a.width + '° 扇面' : '宽度 ' + distance(a.width)}</div></div>`;
 }
 
 export function combatDetail(b: WeaponBase, plan: AttackPlan, series: readonly AttackPlan[], stats: GearTotal, durability: string) {
   let html =
-    (inRotation(b) ? '' : note('这件武器暂时退出正式裂隙，图谱保留原有档案。')) +
-    heading(plan.combo ? '三击共用范围' : '出手与覆盖') +
+    (inRotation(b) ? '' : note('目前在裂隙中找不到这件武器，仍可在这里查看。')) +
+    heading(plan.combo ? '三击的攻击范围' : '攻击范围') +
     hitArea(plan) +
     facts([
-      ['首次接触', Math.round(plan.contact) + ' 毫秒'],
-      [plan.combo ? '单击收势' : '整次间隔', Math.round(plan.interval) + ' 毫秒'],
+      ['出手到命中', seconds(plan.contact)],
+      ['单击用时', seconds(plan.interval)],
       ...seriesRows(series),
-      ['挥空 / 击中 / 击倒声半径', [plan.swing, plan.hit, plan.kill].join(' / ')],
+      ['挥动声传出', soundRange(plan.swing)],
+      ['命中声传出', soundRange(plan.hit)],
+      ['击倒声传出', soundRange(plan.kill)],
       ['耐久上限', durability],
     ]);
-  if (plan.combo) html += note(styles[b.id]!.role + '。接触时刻从首次出手起算。');
+  if (plan.combo) html += note(styles[b.id]!.role + '。三次命中时间从首次出手算起。');
   const samples = singleTarget(series, stats.values.ward, stats.condition.pollution);
   html +=
-    heading('单敌击倒试算') +
-    '<table><thead><tr><th>敌人生命</th><th>击数</th><th>平均秒</th><th>命中污染</th></tr></thead><tbody>' +
+    heading('击倒一个敌人需要多久') +
+    '<table><thead><tr><th>敌人生命</th><th>击数</th><th>平均耗时（秒）</th><th>平均污染</th></tr></thead><tbody>' +
     samples
       .map(
         (row) =>
@@ -52,7 +55,7 @@ export function combatDetail(b: WeaponBase, plan: AttackPlan, series: readonly A
       )
       .join('') +
     '</tbody></table>';
-  html += note('固定当前属性，对一名无伤敌人连续命中。列出最少至最多击数。时间算至致命一击，污染取平均实付值。');
+  html += note('按当前属性连续攻击一名满血敌人，每击都命中。表中列出击倒所需的最少和最多击数，以及到最后一击为止的平均耗时和新增污染。');
   html +=
     '<details><summary>各次击倒概率</summary>' +
     samples

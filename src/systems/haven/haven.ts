@@ -1,5 +1,6 @@
 import { optics } from './optics';
 import { useLocalLights } from '../render/local-lights';
+import { releaseUnusedOutfitResources } from '../outfit/assets';
 import Phaser from 'phaser';
 import * as T from 'three';
 import { gameState } from '../../managers/game-state';
@@ -9,6 +10,7 @@ import { Foundry, v } from './forge';
 import { drownedCity } from './drowned-city';
 import { havenKeeper } from './keeper-model';
 import type { KeeperGait } from './keeper-pace';
+import { seatedDepth, type BenchRest } from './bench-rest';
 import { ShoulderCamera, shoulderDistance, shoulderFov } from './shoulder-camera';
 import { firelight, pumpingHouse, tideLighting } from './station';
 export type { LastLightState };
@@ -49,7 +51,6 @@ export class Haven {
   private pitch = 0.042;
   private length = shoulderDistance;
   private dragging = false;
-  private active = false;
   private transition?: {
     eye: T.Vector3;
     rotation: T.Quaternion;
@@ -57,9 +58,7 @@ export class Haven {
     age: number;
     duration: number;
   };
-  private readonly standing = new T.Vector3();
-  private readonly bench = new T.Vector3();
-  private seatProgress = 0;
+  private framing = 0;
   private sit = 0;
   private target: ChamberDevice | null = null;
   private screenX = 0;
@@ -68,7 +67,7 @@ export class Haven {
   private disposed = false;
   equipped = false;
 
-  constructor(private scene: Phaser.Scene) {
+  constructor(private scene: Phaser.Scene, private readonly canControl: () => boolean) {
     const { world, renderer } = this;
     this.flame = tideLighting(world, renderer);
     world.add(this.lamp);
@@ -117,7 +116,7 @@ export class Haven {
     const inside = (e: MouseEvent) => {
       const b = scene.game.canvas.getBoundingClientRect();
       return (
-        this.active &&
+        this.canControl() &&
         e.clientX >= b.left &&
         e.clientX <= b.right &&
         e.clientY >= b.top &&
@@ -134,7 +133,7 @@ export class Haven {
     window.addEventListener(
       'pointermove',
       (e) => {
-        if (this.active && this.dragging && e.buttons & 1)
+        if (this.dragging && e.buttons & 1 && this.canControl())
           this.orbit(-e.movementX * 0.005, -e.movementY * 0.004);
       },
       options,
@@ -156,19 +155,12 @@ export class Haven {
     window.addEventListener(
       'keydown',
       (e) => {
-        if (e.code.startsWith('Arrow')) this.keys.add(e.code);
+        if (!e.repeat && e.code.startsWith('Arrow') && this.canControl()) this.keys.add(e.code);
       },
       options,
     );
     window.addEventListener('keyup', (e) => this.keys.delete(e.code), options);
-    window.addEventListener(
-      'blur',
-      () => {
-        this.keys.clear();
-        this.dragging = false;
-      },
-      options,
-    );
+    window.addEventListener('blur', () => this.resetControls(), options);
   }
   private readonly fit = () => {
     const { left, top, width, height } = this.scene.game.canvas.getBoundingClientRect();
@@ -192,12 +184,18 @@ export class Haven {
     this.yaw += x;
     this.pitch = T.MathUtils.clamp(this.pitch + y, -0.83, 0.55);
   }
-  controls(ms: number, enabled: boolean) {
-    this.active = enabled;
+  resetControls() {
+    this.keys.clear();
+    this.dragging = false;
+  }
+  controls(ms: number) {
+    if (!this.canControl()) {
+      if (this.keys.size || this.dragging) this.resetControls();
+      return this.yaw;
+    }
     const held = (k: string) => Number(this.keys.has('Arrow' + k));
     const step = Math.min(100, ms) * 0.0017;
-    if (enabled) this.orbit((held('Left') - held('Right')) * step, (held('Up') - held('Down')) * step * 0.68);
-    else this.dragging = false;
+    this.orbit((held('Left') - held('Right')) * step, (held('Up') - held('Down')) * step * 0.68);
     return this.yaw;
   }
   focus(key: ChamberDevice | null, screenX = 320, immediate = false) {
@@ -256,6 +254,7 @@ export class Haven {
         pitch: this.pitch,
         zoom: this.length,
         seated: this.sit,
+        framing: this.framing,
         reduced: this.reduce.matches,
       });
       eye = this.shoulder.eye;
@@ -284,7 +283,7 @@ export class Haven {
       actor.root.visible = false;
     this.initialized = true;
   }
-  update(_time: number, ms: number, state: LastLightState) {
+  update(_time: number, ms: number, state: LastLightState, rest?: BenchRest) {
     const dt = T.MathUtils.clamp(ms, 0, 100) / 1000;
     if (!this.reduce.matches) this.clock.value += dt;
     const t = this.clock.value;
@@ -293,26 +292,23 @@ export class Haven {
     this.flame.intensity = firelight(t);
     const p = this.actor.root.position,
       dest = state.worldPlayer;
-    if (this.initialized && state.walking && !state.resting) this.motion.copy(dest).sub(this.previous);
+    if (this.initialized && state.walking) this.motion.copy(dest).sub(this.previous);
     else this.motion.set(0, 0, 0);
     const travel = Math.hypot(this.motion.x, this.motion.z);
     this.previous.copy(dest);
-    // The bench marker can be metres from the player's legal standing spot.
-    // Ease the visual root and orbit along the same curve, never feed the
-    // transfer into the walking distance or move the physical player.
-    (state.resting ? this.bench : this.standing).copy(dest);
-    this.seatProgress = this.initialized
-      ? T.MathUtils.clamp(this.seatProgress + (state.resting ? dt / 0.5 : -dt / 0.35), 0, 1)
-      : Number(state.resting);
-    this.sit = T.MathUtils.smoothstep(this.seatProgress, 0, 1);
-    p.lerpVectors(this.standing, this.bench, this.sit);
+    const phase = rest?.phase ?? 0;
+    this.sit = seatedDepth(phase);
+    this.framing = rest?.framing ?? 0;
+    p.copy(dest);
     const yaw = this.actor.root.rotation.y;
     const targetYaw = this.target === 'rift' ? 0.87 : state.facingYaw;
     const turn = angular(yaw, targetYaw, 1) - yaw;
     this.actor.root.rotation.y = this.initialized
       ? yaw + T.MathUtils.clamp(turn * (1 - Math.exp(-dt * 14)), -6 * dt, 6 * dt)
       : targetYaw;
-    const gait = this.actor.pose(t, dt, travel, this.sit);
+    const legacy = this.actor.version === 'fallback';
+    if (legacy && this.sit) p.addScaledVector(back(targetYaw), -0.33 * this.sit);
+    const gait = this.actor.pose(t, dt, travel, legacy ? this.sit : phase);
     this.house.devices.get('rift')!.visible = this.target !== 'rift';
     this.actor.tool.visible = this.equipped;
     this.actor.setAssimilation(gameState.getAssimilation());
@@ -395,6 +391,7 @@ export class Haven {
     });
     this.film.dispose();
     this.f.dispose();
+    releaseUnusedOutfitResources();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

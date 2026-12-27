@@ -29,8 +29,10 @@ function rows(file, strings, decimals = []) {
 const pressure = rows('field-pressure', ['grade']);
 const encounters = rows('field-encounters', ['grade'], ['chaosStartRate', 'chaosEndRate']);
 assert.deepEqual(encounters.map((r) => r.grade), pressure.map((r) => r.grade));
-const curves = encounters.map(({ chaosStartRate, chaosEndRate, chaosRampStartSeconds, chaosRampEndSeconds }) => ({
+const curves = encounters.map(({ chaosStartRate, chaosEndRate, chaosRampStartSeconds, chaosRampEndSeconds,
+  fieldSightPercent, paintCount, volumeCount }) => ({
   chaosStartRate, chaosEndRate, chaosRampStartSeconds, chaosRampEndSeconds,
+  fieldSightPercent, paintCount, volumeCount,
 }));
 const layouts = encounters.map(({ grade, roadGroups, pairs, trios, cachePercent, returnPercent, cacheDepth, relicGap, entryGap, laneOffset, exitGap, chasePercent }) =>
   ({ grade, roadGroups, pairs, trios, cachePercent, returnPercent, cacheDepth, relicGap, entryGap, laneOffset, exitGap, chasePercent }));
@@ -59,10 +61,17 @@ for (const [i, p] of pressure.entries()) {
   assert(i ? e.returnPercent >= e.cachePercent + 18 && e.returnPercent <= 82 : e.returnPercent === 0);
   assert(e.laneOffset >= 32 && e.laneOffset <= 48 && e.laneOffset % 16 === 0);
   assert(e.exitGap >= 70 && e.exitGap <= 160 && e.chasePercent >= 100 && e.chasePercent <= 200);
+  // Check concentration, not only headcount. Newer maps get larger at each grade.
+  assert(c.fieldSightPercent >= 70 && c.fieldSightPercent <= 150);
+  assert(c.paintCount >= 1 && c.paintCount <= 16 && c.volumeCount >= 1 && c.volumeCount <= 16);
   assert(c.chaosStartRate > 0 && c.chaosStartRate < c.chaosEndRate && c.chaosEndRate <= 2);
   assert(c.chaosRampEndSeconds > c.chaosRampStartSeconds && c.chaosRampStartSeconds > 0);
   if (i) {
     const last = curves[i - 1];
+    assert(last.fieldSightPercent >= c.fieldSightPercent * 1.15);
+    for (const key of ['paintCount','volumeCount']) {
+      assert(last[key] / pressure[i - 1].area < c[key] / p.area);
+    }
     assert(last.chaosStartRate < c.chaosStartRate && last.chaosEndRate < c.chaosEndRate);
     assert(last.chaosRampStartSeconds > c.chaosRampStartSeconds && last.chaosRampEndSeconds > c.chaosRampEndSeconds);
   }

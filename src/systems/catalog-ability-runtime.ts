@@ -246,25 +246,25 @@ export class CatalogAbilityRuntime {
     if (family === 'solidify') {
       if (!preview?.targetId) {
         this.showNearestControlRejection(ability.rangePx);
-        return this.fail('面前没有可凝滞的可见目标；刚挣脱的对象暂时不能再控制。');
+        return this.fail('请对准前方的敌人。刚挣脱的敌人要等 2 秒才能再次定住。');
       }
       targetId = preview.targetId; position = { ...preview.position };
     } else if (family === 'suppress') {
-      if (!preview?.targetId) return this.fail('面前没有可压制的活动污染源。');
+      if (!preview?.targetId) return this.fail('请对准前方仍在活动的污染源。');
       targetId = preview.targetId; position = { ...preview.position };
     } else if (family === 'dash') {
-      if (!preview) return this.fail(this.dashCooldownMs > 0 ? '脚步尚未落稳，未消耗次数。' : '面前没有足够长的可见通路。');
+      if (!preview) return this.fail(this.dashCooldownMs > 0 ? '请等脚步站稳再短冲。' : '前方没有足够的空间短冲。');
       position = { ...preview.position };
     } else if (family === 'resistance') {
       if ((this.ports.getBasePollutionResistance?.() ?? 0) >= 60) return this.fail('抗污已经达到上限，未消耗次数。');
     } else if (family === 'sound_lure') {
-      if (!preview) return this.fail('面前没有可见的合法落点。');
+      if (!preview) return this.fail('前方没有能放下诱饵的地方，请对准空地。');
       position = { ...preview.position };
     } else if (family === 'tripwire') {
-      if (!preview?.line) return this.fail('面前没有足够完整的地面铺线。');
+      if (!preview?.line) return this.fail('前方铺不开绊线，请找一处宽些的空地。');
       line = preview.line;
     } else if (family === 'slow_zone') {
-      if (!preview) return this.fail('此处没有可以承重的完整地面。');
+      if (!preview) return this.fail('请站到平地上再使用。');
     } else if (family === 'image_lure') {
       if (!this.ports.setVisualDecoy) return false;
     } else if (family === 'survey') {

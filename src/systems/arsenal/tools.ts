@@ -4,6 +4,7 @@ import type { BreachKind } from '@/types/inventory-types';
 import { getCatalogDefinition, getContaminantSlot } from '../contaminant-catalog';
 import { getContaminantMaxUses } from '../contaminant-quality';
 import { debts, type Cost } from './catalog';
+import { breachEffect } from './wording';
 
 const legacy: Record<string, BreachKind> = {
   solidify: 'heal',
@@ -72,7 +73,7 @@ export function breachPlan(c: Contaminant, kind: BreachKind) {
     charges,
     entry,
     short: (kind === special ? '' : '简易') + entry.name,
-    label: (kind === special ? '' : '简易') + entry.name + ' ' + amount + entry.unit,
+    label: (kind === special ? '' : '简易') + entry.name + ' · ' + breachEffect(kind, amount),
     time: kind === 'rush' ? 1200 - amount : entry.time,
     sound: Math.max(...charges.map((k) => (k === 'pulse' || k === 'burst' ? debts[k]!.value : 0))),
     pollution: charges.reduce((n, k) => n + (k === 'blood' || k === 'sting' ? debts[k]!.value : 0), 0),

@@ -1024,7 +1024,7 @@ export class ToolSystem {
       const used = this.catalogAbilities.use(ability, contaminant.id, id => this.commitToolUse(slotIndex, id), actionId);
       if (used) this.abilityOptions.setPlayerActionSilenced?.(this.isActionSilenced());
       if (used) this.setHearingSuppressed?.(this.isActionSilenced() || this.muffleEpisodeActive || this.muffleEquipped);
-      if (!used && !this.lastUseFailure) this.lastUseFailure = this.catalogAbilities.getLastFailure() ?? '此处无法施放，未消耗次数。';
+      if (!used && !this.lastUseFailure) this.lastUseFailure = this.catalogAbilities.getLastFailure() ?? '这里无法使用，次数未扣除。';
       return used;
     }
     const def = CONTAMINANT_DATA[contaminant.type];
@@ -1035,12 +1035,12 @@ export class ToolSystem {
     const used = this.applyEffect(contaminant.type, () => this.commitToolUse(slotIndex));
     if (!used && !this.lastUseFailure) {
       const reasons: Partial<Record<ContaminantType, string>> = {
-        solidify: '附近没有可凝滞的可见目标。', delay: '附近没有尚未释放、可暂缓的污染源。',
-        combust: '附近没有可压制的活动污染源；已受压制或暂缓的目标不能重复使用。', kindle: '前方没有可落下回声空壳的位置。',
-        stitch: '前方没有足够完整的地面铺设打结的细线。', expand: this.expandEffect ? '身体尚未归位。' : '朝向贴近薄墙，另一侧需要能落脚。',
-        abyss: this.abyssRevealRemainingMs > 0 ? '旧影尚未散去。' : '附近没有可以留下旧影的目标。',
+        solidify: '眼前没有能定住的敌人。', delay: '眼前没有还在蓄势的污染源。',
+        combust: '附近没有可压制的污染源。已被压制或推迟释放的目标不能重复压制。', kindle: '前方没有地方能放下回声空壳。',
+        stitch: '前方地面放不下整条细线。', expand: this.expandEffect ? '刚穿过薄墙，请稍等。' : '请贴近并面朝薄墙，墙后要有落脚处。',
+        abyss: this.abyssRevealRemainingMs > 0 ? '上次探查的标记还在。' : '附近没有可标记的目标。',
       };
-      this.lastUseFailure = reasons[contaminant.type] ?? '此处无法施放，未消耗次数。';
+      this.lastUseFailure = reasons[contaminant.type] ?? '这里无法使用，次数未扣除。';
     }
     return used;
   }
@@ -1049,7 +1049,7 @@ export class ToolSystem {
     const contaminant = this.loadout[slotIndex];
     if (!contaminant || contaminant.stage !== 'tool' || contaminant.usesRemaining <= 0) return false;
     const result = contaminantSystem.tryConsumeTool(contaminant.id, actionId);
-    if (!result.ok) { this.lastUseFailure = result.error === 'storage-failed' ? '未能保存，本次未施放，未消耗次数。' : '物品状态已改变，本次未施放。'; return false; }
+    if (!result.ok) { this.lastUseFailure = result.error === 'storage-failed' ? '保存失败，物品未生效，次数未扣除。' : '物品状态已改变，本次使用未生效。'; return false; }
     // This final-use cue also covers legacy passive triggers. Never start it
     // on a keydown or a rejected target, and never persist a visual replay.
     this.presentation.uses.push({ slot: slotIndex, model: publicRelicId(contaminant), timeMs: this.elapsedMs });

@@ -17,6 +17,7 @@ interface FollowFrame {
   pitch: number;
   zoom: number;
   seated: number;
+  framing: number;
   reduced: boolean;
 }
 
@@ -78,7 +79,7 @@ export class ShoulderCamera {
   }
 
   update(dt: number, frame: FollowFrame) {
-    const { position, motion, gait, yaw, pitch, zoom, seated, reduced } = frame;
+    const { position, motion, gait, yaw, pitch, zoom, seated, framing, reduced } = frame;
     const travel = Math.hypot(motion.x, motion.z);
     const side = motion.x * cos(yaw) - motion.z * sin(yaw);
     const weight = reduced ? 0 : (1 - seated) * gait.stride;
@@ -100,8 +101,10 @@ export class ShoulderCamera {
     this.slope = damp(this.slope, reduced ? 0 : stairPitch(position, yaw), 9, dt);
     const assist = (1 - smoothstep(Math.abs(pitch), 0.12, 0.46)) * (1 - seated);
     const incline = this.slope * (this.slope > 0 ? 0.34 : 0.51);
-    const targetPitch = lerp(pitch, -0.23, seated) + assist * (incline - 0.052 * this.walk - 0.058 * this.run);
-    const targetYaw = yaw + shortest(REST_YAW + PI + 0.82 - yaw) * seated;
+    // Begin reframing as the keeper pivots, then follow the actual pelvic
+    // drop. Keep the player's orbit intact when reduced motion is enabled.
+    const targetPitch = lerp(pitch, -0.23, framing) + assist * (incline - 0.052 * this.walk - 0.058 * this.run);
+    const targetYaw = reduced ? yaw : yaw + shortest(REST_YAW + PI + 0.82 - yaw) * framing;
     const k = this.ready ? 1 - Math.exp(-26 * dt) : 1;
     this.heading += shortest(targetYaw - this.heading) * k;
     this.tilt = lerp(this.tilt, targetPitch, k);
@@ -114,11 +117,13 @@ export class ShoulderCamera {
     const phase = gait.phase * 2 * PI;
     const sway = weight * (0.005 + 0.004 * gait.running) * sin(phase - 0.45);
     const heave = -weight * (0.004 + 0.006 * gait.running) * cos(2 * phase - 1.15);
-    const reach = Math.min(3.3, this.zoom + 0.065 * this.walk + 0.255 * this.run) + 0.94 * seated;
+    const reach = Math.min(3.3, this.zoom + 0.065 * this.walk + 0.255 * this.run) + 0.94 * framing;
     const shoulder = reach * (0.34 + this.lead) + sway;
     const depth = reach * cos(this.tilt);
     const y = this.height + 1.51 - 0.39 * seated + 0.018 * this.walk + 0.043 * this.run + heave;
     this.pivot.set(position.x, y, position.z);
+    this.pivot.x -= 0.29 * sin(REST_YAW) * seated;
+    this.pivot.z -= 0.29 * cos(REST_YAW) * seated;
     this.arm.set(
       depth * sin(this.heading) + shoulder * cos(this.heading),
       0.065 - reach * sin(this.tilt),

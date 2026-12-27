@@ -8,7 +8,7 @@ import { keeperPlayback } from '../haven/keeper-playback';
 import { keeperCombat } from '../motion/keeper-combat';
 import { Rig } from '../motion/rig';
 import type { Hands } from './equipment';
-import { keeperEyeHeight } from './contact-effects';
+import { riftUnitsPerMetre } from '@/config/rift-distance';
 import { playerResponse } from './hand-motion';
 
 /** A second skeleton for the existing sunlight pass. Never draw a second
@@ -17,7 +17,7 @@ export function keeperShadow(scene: T.Scene, hands: Hands, sunlight: T.Frustum, 
   if (!asset) return;
   const root = new T.Group();
   root.name = 'keeper-shadow';
-  const scale = keeperEyeHeight / 1.62;
+  const scale = riftUnitsPerMetre;
   root.scale.setScalar(scale);
   const model = clone(asset.scene);
   root.add(model);
@@ -50,6 +50,9 @@ export function keeperShadow(scene: T.Scene, hands: Hands, sunlight: T.Frustum, 
   // These are all internal trim or transparent layers, below one shadow texel.
   const trim = new Set(['edge', 'thread', 'stitch', 'gold', 'glass', 'glint', 'flame', 'smoke', 'ember']);
   root.traverse((node) => {
+    // The first-person lamp already lights the world. Its shadow rig must
+    // not consume a second local light slot or illuminate the floor twice.
+    if (node instanceof T.Light) node.visible = false;
     if (!(node instanceof T.Mesh)) return;
     if (node instanceof T.SkinnedMesh) {
       skeletons.add(node.skeleton);

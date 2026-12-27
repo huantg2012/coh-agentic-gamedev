@@ -1,10 +1,11 @@
 import { arc, dist, yaw } from './walk.mjs';
+import { discernible } from '../../src/systems/crystal/field-focus.ts';
 import { hasLineOfSight } from '../../src/utils/grid-raycast.ts';
 
 export const round = (v) => Math.round(v * 100) / 100;
 export const xy = (p) => [Math.round(p.x), Math.round(p.y)];
 const copy = (obj) => JSON.parse(JSON.stringify(obj));
-const ready = (e) => e.hp > 0 && e.visibility > 0;
+const ready = (e) => e.hp > 0 && discernible(e.visibility);
 const hostile = (e) => e.state === 'chase' && !e.targetingLure;
 
 /** A choice requires a live, targetable patrol in the forward view, the
@@ -117,7 +118,7 @@ export function observer(s, nav, options) {
         d: round(dist(point, e.position)),
         angle: round((arc(yaw(point, e.position) - facing) * 180) / Math.PI),
         hp: e.hp,
-        view: e.visibility > 0,
+        view: discernible(e.visibility),
         blocked: !hasLineOfSight(s.combat.occluders, point, e.position),
         gap: f.live.shotBlocked(point, e.position),
         threat: e.attack.phase,
@@ -258,9 +259,9 @@ export function observer(s, nav, options) {
       if (gestures.get(e.id) !== gesture) {
         gestures.set(e.id, gesture);
         if (gesture && gesture !== 'idle')
-          record.tells.push([t, e.id, id, gesture, Math.round(d), e.visibility > 0]);
+          record.tells.push([t, e.id, id, gesture, Math.round(d), discernible(e.visibility)]);
       }
-      if (options.probes && d <= 148 && e.visibility > 0 && Math.abs(arc(yaw(point, pos) - field)) < 0.77) {
+      if (options.probes && d <= 148 && discernible(e.visibility) && Math.abs(arc(yaw(point, pos) - field)) < 0.77) {
         const bucket =
           id +
           ':' +
@@ -287,6 +288,7 @@ export function observer(s, nav, options) {
         seen.set(id, {
           first: t,
           last: t,
+          minVisibility: e.visibility,
           who: e.id,
           at: xy(point),
           g: id,
@@ -302,6 +304,7 @@ export function observer(s, nav, options) {
         continue;
       }
       here.last = t;
+      here.minVisibility = Math.min(here.minVisibility, e.visibility);
       // A passing figure far off the route is not a choice. Neither is an
       // enemy joining a chase or a second look at the same watch.
       if (d > 165 || t - here.first < 400) continue;

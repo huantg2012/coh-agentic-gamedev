@@ -5,7 +5,8 @@ import { hasOutfit, outfitAsset } from './catalog';
 interface Entry {
   source: Promise<T.Group>;
   users: number;
-  ready: boolean;
+  ready?: T.Group;
+  released: boolean;
 }
 
 // Decoded buffers are shared by the lamp, preview, shadow and ground drops.
@@ -30,24 +31,91 @@ function trim() {
   for (const [id, entry] of cache) {
     if (entry.users || !entry.ready) continue;
     cache.delete(id);
-    void entry.source.then(retire);
+    if (!entry.released) retire(entry.ready);
     if (cache.size <= 14) break;
   }
 }
+
+/** A renderer adds disposal listeners to geometry with morph targets. Release
+ * their per-context textures on departure, even for a small loadout that
+ * never fills the LRU. The next scene can reuse the decoded template. Never
+ * invalidate an outfit still worn by another live viewer. */
+export function releaseUnusedOutfitResources() {
+  for (const entry of cache.values()) {
+    if (!entry.ready || entry.users || entry.released) continue;
+    retire(entry.ready);
+    entry.released = true;
+  }
+}
+
 function acquire(id: string) {
   let entry = cache.get(id);
   if (entry) cache.delete(id);
   else {
     const source = loader.loadAsync(import.meta.env.BASE_URL + outfitAsset(id)).then((g) => g.scene);
-    entry = { source, users: 0, ready: false };
+    entry = { source, users: 0, released: false };
     const created = entry;
-    void source.then(() => { created.ready = true; trim(); }, () => {
+    void source.then(scene => { created.ready = scene; trim(); }, () => {
       if (cache.get(id) === created) cache.delete(id);
     });
   }
   cache.set(id, entry);
+  entry.released = false;
   entry.users++;
   return entry;
+}
+
+/** A fitting room has a short-lived WebGL context, whereas the keeper in
+ * the haven can keep wearing the same mesh. Three stores renderer callbacks
+ * (and morph textures) on geometry, material and texture objects. Give each
+ * preview its own objects, sharing only read-only vertex data and images.
+ * Retire old selections with the template cache so browsing stays bounded. */
+export function fittingResources() {
+  type Resource = T.BufferGeometry | T.Material | T.Texture;
+  const owned = new Map<Resource, { copy: Resource; drop: () => void }>();
+  function local<R extends Resource>(source: R, build: () => R): R {
+    const existing = owned.get(source);
+    if (existing) return existing.copy as R;
+    const copy = build();
+    const drop = () => {
+      source.removeEventListener('dispose', drop);
+      owned.delete(source);
+      copy.dispose();
+    };
+    source.addEventListener('dispose', drop);
+    owned.set(source, { copy, drop });
+    return copy;
+  }
+  const material = (source: T.Material) => local(source, () => {
+    const copy = source.clone();
+    for (const [name, texture] of Object.entries(source)) {
+      if (texture instanceof T.Texture) Reflect.set(copy, name, local(texture, () => texture.clone()));
+    }
+    return copy;
+  });
+  function configureMesh(mesh: T.Mesh) {
+    const source = mesh.geometry;
+    mesh.geometry = local(source, () => {
+      const copy = new T.BufferGeometry();
+      copy.name = source.name;
+      copy.index = source.index;
+      copy.attributes = { ...source.attributes };
+      copy.morphAttributes = { ...source.morphAttributes };
+      copy.morphTargetsRelative = source.morphTargetsRelative;
+      copy.groups = source.groups.map(group => ({ ...group }));
+      copy.drawRange = { ...source.drawRange };
+      copy.boundingBox = source.boundingBox?.clone() ?? null;
+      copy.boundingSphere = source.boundingSphere?.clone() ?? null;
+      return copy;
+    });
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(material) : material(mesh.material);
+  }
+  return {
+    configureMesh,
+    dispose() {
+      for (const { drop } of owned.values()) drop();
+    },
+  };
 }
 
 type Unmount = () => void;
@@ -117,4 +185,56 @@ export function rigidCopy(source: T.Object3D, extent?: number): T.Group {
     root.scale.setScalar(extent / Math.max(size.x, size.y, size.z, 1e-5));
   }
   return root;
+}
+
+/**
+ * Geometry-free descriptions of the rigid GLB layouts in public/outfit.
+ * Used only by WebGLRenderer.compile while loading. No object is added to a
+ * live scene and nothing reads an undiscovered drop's ID, model or texture.
+ * check-rigid-layouts.mjs checks these combinations against the shipping GLBs.
+ */
+export function rigidProgramSamples(toolsOnly = false) {
+  const root = new T.Group();
+  const texture = new T.Texture();
+  function sample(map: boolean, normal: boolean, transparent = false, metal = false, morphs = 0) {
+    const geometry = new T.BufferGeometry();
+    const empty = (size: number) => new T.Float32BufferAttribute([], size);
+    geometry.setAttribute('position', empty(3));
+    geometry.setAttribute('normal', empty(3));
+    geometry.setAttribute('uv', empty(2));
+    geometry.setAttribute('color', new T.Uint16BufferAttribute([], 4, true));
+    if (morphs) {
+      geometry.morphTargetsRelative = true;
+      geometry.morphAttributes.position = Array.from({ length: morphs }, () => empty(3));
+    }
+    const material = new T.MeshStandardMaterial({
+      vertexColors: true, side: T.DoubleSide, transparent, depthWrite: !transparent,
+      map: map ? texture : null, normalMap: normal ? texture : null,
+      metalnessMap: metal ? texture : null, roughnessMap: metal ? texture : null,
+    });
+    const mesh = new T.Mesh(geometry, material);
+    mesh.castShadow = mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+  sample(true, true);
+  sample(false, false);
+  sample(true, false, true);
+  if (!toolsOnly) {
+    sample(true, false);
+    sample(true, true, false, true);
+    sample(true, true, false, false, 1);
+    sample(true, true, false, false, 3);
+  }
+  return {
+    root,
+    dispose() {
+      root.traverse((node) => {
+        if (!(node instanceof T.Mesh)) return;
+        node.material.dispose();
+        node.geometry.dispose();
+      });
+      texture.dispose();
+      root.clear();
+    },
+  };
 }

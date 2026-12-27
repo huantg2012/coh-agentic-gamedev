@@ -3,7 +3,7 @@ import {
   type LastLightMovementState,
 } from '../../src/systems/last-light-locomotion';
 import {
-  LAST_LIGHT_WORLD_WALK_SPEED, projectLastLight, sampleLastLightSurface,
+  LAST_LIGHT_FOOT_RADIUS, LAST_LIGHT_WORLD_RUN_SPEED, LAST_LIGHT_WORLD_WALK_SPEED, projectLastLight, sampleLastLightSurface,
   type ChamberPoint, type LastLightRoute,
 } from '../../src/systems/last-light-layout';
 import {LastLightGait, LAST_LIGHT_SETTLE_SECONDS, LAST_LIGHT_STRIDE_METRES, LAST_LIGHT_WALK_FRAMES} from '../../src/art/last-light-gait';
@@ -13,16 +13,24 @@ const angleDifference = (a: number, b: number): number => Math.abs(Math.atan2(Ma
 const degrees = (radians: number): number => radians * 180 / Math.PI;
 const rounded = (value: number): number => Number(value.toFixed(6));
 interface Trial {name: string; x: number; z: number; route: LastLightRoute; input: ChamberPoint}
+// The 4.5 m ramp climbs along (0.6, -0.8). Place a foot circle 5 mm
+// clear of the requested side, on the ramp itself or the adjacent floor.
+const gap = LAST_LIGHT_FOOT_RADIUS + .005;
+function rampSide(east: boolean, uphill: number, offset: number) {
+  return {x:(east ? 6.98 : 4.82) + .6 * uphill + .8 * offset,
+    z:(east ? .26 : -1.36) - .8 * uphill + .6 * offset};
+}
 const trials: Trial[] = [
   // The last fractional substep pointed 154.59 degrees away from this frame's
   // actual motion, then flipped back on the next frame in c9da7c3.
   {name:'visible front-edge flip',x:7.4387566189145575,z:7.340535850496551,route:'main',input:{x:1,y:1}},
   {name:'whole front-edge approach',x:4.8,z:7.6,route:'main',input:{x:1,y:1}},
-  {name:'west-ramp inner wall',x:3.543782585721489,z:-1.0812360346907905,route:'main',input:{x:-1,y:-1}},
-  {name:'west-ramp walking edge',x:1.7836198532369083,z:-1.8355914914698965,route:'west-ramp',input:{x:-1,y:-1}},
-  {name:'growth machine front',x:5.995874096585965,z:-4.118,route:'upper',input:{x:1,y:-1}},
+  {name:'west-ramp inner wall',...rampSide(false,.6,-gap),route:'main',input:{x:1,y:0}},
+  {name:'west-ramp walking edge',...rampSide(false,2.25,gap),route:'west-ramp',input:{x:-1,y:0}},
+  {name:'storage front',x:11.75,z:-4.75+gap,route:'upper',input:{x:1,y:-1}},
   {name:'rounded supply can',x:11.745,z:5.8,route:'main',input:{x:-1,y:-1}},
-  {name:'pier corner',x:4.7,z:-4.613,route:'main',input:{x:1,y:-1}},
+  {name:'pier corner',x:3.24,z:-3.4,route:'main',input:{x:1,y:0}},
+  {name:'growth machine front',x:5.65,z:-5.04+gap,route:'upper',input:{x:1,y:-1}},
 ];
 const patterns = [[1000/60], [1000/120], [8,25,12,21,34]];
 let framesChecked = 0, maximumFacingError = 0, maximumSingleFrameDistance = 0, minimumForwardProgress = 0;
@@ -58,10 +66,9 @@ const summaries=trials.map(trial=>({name:trial.name,endpoints:patterns.map(patte
   return{framePatternMs:pattern.map(rounded),x:rounded(end.x),z:rounded(end.z),route:end.route};
 })}));
 
-// Contact with a straight wall has an analytic result: preserve the incoming
-// tangent, consume the normal approach only until contact. Splitting the same
-// elapsed time into different frame patterns must not produce repeated
-// catch-up bursts. Near-normal input may legitimately leave a very slow tangent.
+// A straight contact spends the remaining distance along a deliberate
+// tangent, or stops on a near-normal approach. Neither response should
+// depend on how the engine divides the same elapsed time into frames.
 const straightTrials=[trials[2]!,trials[3]!,trials[4]!];
 let maximumFramePartitionDrift=0;
 for(const trial of straightTrials){
@@ -75,7 +82,7 @@ for(const trial of straightTrials){
 
 // Head-on contact keeps input held while actual travel stops. Recovery must
 // finish and idle must persist; contact must not accumulate hidden gait phase.
-const blocked=createLastLightMovementState({x:6,y:2.6,z:-4.118},'upper');
+const blocked=createLastLightMovementState({x:11.75,y:2.6,z:-4.1},'upper');
 const projection=projectLastLight(blocked),toward=projectLastLight({x:blocked.x,y:blocked.y,z:blocked.z-1});
 const normalInput={x:toward.x-projection.x,y:toward.y-projection.y};
 const inputLength=Math.hypot(normalInput.x,normalInput.y);normalInput.x/=inputLength;normalInput.y/=inputLength;
@@ -98,12 +105,12 @@ for(let frame=0;frame<120;frame++){
 ensure(idleFrames>60,'Insufficient sustained blocked-idle coverage');
 
 // User-visible slow-motion regressions: these keys are nearly perpendicular
-// to the contacted wall. The previous solver retained only 5–6% of walk speed,
-// holding each full-stride pose for roughly one second. That tiny remainder
+// to the contacted wall. Retaining only a small fraction of walk speed
+// holds each full-stride pose for roughly one second. That tiny remainder
 // must become a real stop rather than creeping or an in-place walk loop.
 const nearNormalTrials:Trial[]=[
-  {name:'user ramp east SE creep',x:3.4163801467630917,z:-1.9644085085301035,route:'west-ramp',input:{x:1,y:1}},
-  trials[4]!,
+  {name:'user ramp east SE creep',...rampSide(true,2.25,-gap),route:'west-ramp',input:{x:1,y:1}},
+  trials[4]!, trials[7]!,
 ];
 const stoppedSummaries=nearNormalTrials.map(trial=>{
   let maximumTravel=0,verifiedIdleFrames=0;
@@ -129,7 +136,7 @@ const stoppedSummaries=nearNormalTrials.map(trial=>{
       }
     }
     maximumTravel=Math.max(maximumTravel,travel);
-    ensure(travel<.03,`${trial.name}: a small initial contact gap became sustained wall creep`);
+    ensure(travel>.004&&travel<.03,`${trial.name}: expected a short approach followed by a complete stop`);
   }
   return{name:trial.name,maximumApproachTravelMetres:rounded(maximumTravel),verifiedIdleFrames};
 });
@@ -167,17 +174,47 @@ const cadenceSummaries=cadenceTrials.map(trial=>{
     maximumWalkingPoseHoldSeconds:rounded(maximumHoldSeconds),walkingFrameChanges:changes};
 });
 
+// In the shoulder camera, diagonal input travels 5 mm across the ramp
+// before sliding along the rail. Both speeds must spend exactly the
+// remaining horizontal distance uphill or downhill without changing layer.
+const cameraYaw = Math.atan2(-.6,.8);
+let railChecks = 0;
+for (const side of [-1,1]) for (const climb of [-1,1]) {
+  const start = rampSide(side > 0, 2.25, -side * gap);
+  for (const speed of [LAST_LIGHT_WORLD_WALK_SPEED,LAST_LIGHT_WORLD_RUN_SPEED]) {
+    const state = createLastLightMovementState({...start,y:1.3},'west-ramp');
+    for (let frame=0;frame<30;frame++) {
+      const {x,z} = state;
+      stepLastLightMovement(state,{x:side,y:-climb},1000/60,speed,cameraYaw);
+      const distance = Math.hypot(state.x-x,state.z-z);
+      const error = angleDifference(state.facing,Math.atan2(state.x-x,state.z-z));
+      maximumSingleFrameDistance = Math.max(maximumSingleFrameDistance,distance);
+      maximumFacingError = Math.max(maximumFacingError,error);
+      ensure(distance<=speed/60+.00002 && error<1e-6,'Orbit slide exceeded stride or faced away from travel');
+      const dx = state.x-start.x, dz = state.z-start.z;
+      const across = side*(.8*dx+.6*dz), along = climb*(.6*dx-.8*dz);
+      const expected = (frame+1)*speed/60 - .005*(Math.SQRT2-1);
+      ensure(state.route==='west-ramp'&&canStandLastLight(state,state.route),'Orbit input lost ramp support');
+      ensure(Math.abs(across-.005)<.00002 && Math.abs(along-expected)<.00002,'Orbit slide lost distance or missed rail');
+      ensure(Math.abs(state.y-1.3-climb*along*2.6/4.5)<1e-6,'Orbit slide left the sloping plane');
+      if(frame>0)ensure(angleDifference(state.facing,Math.atan2(.6*climb,-.8*climb))<1e-6,'Orbit slide facing left the rail');
+      framesChecked++;
+    }
+    railChecks++;
+  }
+}
+
 // Real eight-key inputs at each contact must remain safe and face actual
 // travel. This catches cardinal-only fixes and diagonal-only normal selection.
 const keys:ChamberPoint[]=[{x:1,y:0},{x:1,y:1},{x:0,y:1},{x:-1,y:1},{x:-1,y:0},{x:-1,y:-1},{x:0,y:-1},{x:1,y:-1}];
 for(const trial of trials)for(const input of keys)run({...trial,input},[8,25,12,21,34],500);
 
 // Normalizing a second contact's tangent against only the already-deflected
-// remainder can reverse travel in a concave corner. These two observed seeds
+// remainder can reverse travel in a concave corner. Both the current
+// supply-crate corner and the original west-side regression
 // must respect the original frame input throughout repeated contact handling.
 const concaveTrials:(Trial&{dt:number})[]=[
-  {name:'east concave reversal',x:9.51650236490082,z:7.185089349239516,route:'main',
-    input:{x:-.9434267924901985,y:.33158089090244036},dt:16.6667},
+  {name:'east concave reversal',x:9.809,z:6.525,route:'main',input:{x:1,y:1},dt:16.6667},
   {name:'west concave reversal',x:-2.260760628663009,z:-5.137396694760002,route:'main',
     input:{x:.20725901051164675,y:-.9782861046553473},dt:33},
 ];
@@ -189,11 +226,11 @@ ensure(sampleLastLightSurface('main',trials[0]!.x,trials[0]!.z),'The visible reg
 console.log(JSON.stringify({status:'PASS',framesChecked,
   maximumFacingErrorDegrees:rounded(degrees(maximumFacingError)),maximumSingleFrameDistance:rounded(maximumSingleFrameDistance),
   minimumOriginalInputProgressMetres:minimumForwardProgress,concaveReversalFrames:concaveTrials.length*120,
-  maximumFramePartitionDrift:rounded(maximumFramePartitionDrift),sustainedBlockedIdleFrames:idleFrames,
+  maximumFramePartitionDrift:rounded(maximumFramePartitionDrift),sustainedBlockedIdleFrames:idleFrames,railChecks,
   checks:['visible fractional-substep flip','main/ramp/upper/circle boundaries','fixed and variable frame times',
     'whole-frame facing','full foot clearance and bounded travel','straight-contact partition stability',
     'held head-on collision settles to idle without walking phase','near-normal input stops instead of one-fps creep',
-    'oblique wall slide keeps travel-driven cadence without moonwalking','all eight real screen keys',
+    'oblique wall slide keeps travel-driven cadence without moonwalking','shoulder-camera walk and run along both ramp edges','all eight real screen keys',
     'two concave reversal seeds retain nonnegative original-input progress'],
   nearNormalStops:stoppedSummaries,slideCadence:cadenceSummaries,
   cases:summaries,

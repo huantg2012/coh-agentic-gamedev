@@ -157,7 +157,7 @@ export function installConsole(game: Phaser.Game) {
         affix
           ? `<div class="dc-row"><label>词缀</label><select aria-label="前缀" data-affix="prefix">${choices(pools.first, rank === 1 && suffix ? '无前缀' : '随机前缀', prefix)}</select>
       <select aria-label="后缀" data-affix="suffix" ${pools.second.length ? '' : 'disabled'}>${pools.second.length ? choices(pools.second, '随机后缀', suffix) : '<option>无后缀</option>'}</select></div>`
-          : `<div class="dc-explain">${base ? '优良及以上品质可以选取词缀。' : group === '灯饰' ? '发放后即可在提灯上选择此灯饰。' : '已鉴定，可在备行时装入道具槽。'}</div>`
+          : `<div class="dc-explain">${base ? '优良及以上品质可以选取词缀。' : group === '灯饰' ? '发放后即可在提灯上选择此灯饰。' : '已鉴定，可在出发前装入道具槽。'}</div>`
       }
       <div class="dc-row"><label>数量</label><div class="dc-step">
       <button data-step="-1" aria-label="减少一件" ${quantity === 1 ? 'disabled' : ''}>−</button>

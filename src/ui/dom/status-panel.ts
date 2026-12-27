@@ -3,7 +3,7 @@ import { tidePlate } from './engraving';
 import { stationPrint } from '@/art/station-print';
 import { calculateKindlingYieldExamples } from '@/systems/kindling-yield';
 /**
- * 存续报告：四分页、模块列表与单项详情；出击条件与自身完整度明确归属。
+ * 存续报告：四分页、模块列表与单项详情；出击条件与生命上限明确归属。
  * 迭代 11 DEC-119；共享终端样式，挂 #dom-ui-root。
  */
 
@@ -21,7 +21,8 @@ import { tideSystem } from '@/systems/tide-system';
 import { stabilityTracker } from '@/systems/stability-tracker';
 import { openInventory } from '@/ui/inventory-presenter';
 import { inventoryPanel } from './inventory-panel';
-import { impactSystem, SEVERITY_LABEL } from '@/systems/impact-system';
+import { SEVERITY_LABEL } from '@/systems/impact-system';
+import { FIRST_RETURN_NOTICE, nextReturnPreview } from '@/ui/return-copy';
 import { INSPECT_EMPTY_HTML } from './inspect-dock';
 import { MODULE_LABEL, MODULE_ORDER } from './module-labels';
 import { formatChaosRateDelta } from '@/ui/side-effect-labels';
@@ -240,7 +241,10 @@ function deviceDetailHtml(): string {
   const mod = gameState.getModule(selectedModule);
   const mods = gameState.getSortieModifiers();
   const playerHp = GAME_CONSTANTS.PLAYER.MAX_HEALTH + growthSystem.getModifiers().vitalityBonus;
-  const forecast = impactSystem.getForecastReading(growthSystem.getLevel('growth_forecast_clarity'));
+  const { exempt, forecast } = nextReturnPreview();
+  const impactNote = exempt ? FIRST_RETURN_NOTICE : forecast?.targetId === selectedModule
+    ? forecast.targetCertain ? '下次冲击目标' : '可能承受下次冲击'
+    : '';
   const list = MODULE_ORDER.map((id) => {
     const item = gameState.getModule(id);
     if (!item) return '';
@@ -253,21 +257,21 @@ function deviceDetailHtml(): string {
   }).join('');
   const effectCopy =
     selectedModule === 'CORE'
-      ? '核心抑制裂隙中的混乱增长。'
+      ? '核心能减缓裂隙中污染的自然增长。'
       : selectedModule === 'STORAGE'
-        ? '储藏提高带回薪柴的价值。'
-        : '净化器降低踏入裂隙时的起始混乱。';
+        ? '修复储藏装置，翻找每堆薪柴时就能拿到更多。'
+        : '净化器能降低刚进入裂隙时的污染。';
   const body = mod
     ? `<div class="readout-hero"><span class="readout-label">${MODULE_HP_LABEL[selectedModule]}</span><span class="readout-value">${mod.hp} / ${mod.maxHp}</span></div>
-    <div class="readout-note">${integrityConditionLabel(mod.hp)}${forecast?.targetId === selectedModule ? forecast.targetCertain ? ' · 下次冲击目标' : ' · 可能承受下次冲击' : ''}</div>
+    <div class="readout-note">${integrityConditionLabel(mod.hp)}${impactNote ? ' · ' + impactNote : ''}</div>
     <p class="readout-copy">${effectCopy}</p>
-    ${gameState.isModuleSwapActive() ? '<p class="readout-note">功能互换生效中：核心与储藏互用完整度计算效果。</p>' : ''}
-    <div class="separator"></div><div class="readout-section">下次踏入</div>
-    <div class="stat-row"><span class="readout-label">自身完整度</span><span class="readout-value">${playerHp}</span></div>
+    ${gameState.isModuleSwapActive() ? '<p class="readout-note">功能已互换。储藏装置的完整度决定抗污效果，核心的完整度决定薪柴收获。</p>' : ''}
+    <div class="separator"></div><div class="readout-section">下次出击</div>
+    <div class="stat-row"><span class="readout-label">生命上限</span><span class="readout-value">${playerHp}</span></div>
     <div class="readout-metrics">
-      <div class="readout-metric"><span class="readout-label">混乱增速</span><span class="readout-value">${formatChaosRateDelta(mods.chaosRateModifier)}</span></div>
-      <div class="readout-metric"><span class="readout-label">每堆所得示例</span><span class="readout-value">${calculateKindlingYieldExamples(growthSystem.getModifiers().kindlingAffinity, mods.kindlingValueModifier).join(' / ')}</span></div>
-      <div class="readout-metric"><span class="readout-label">起始混乱</span><span class="readout-value">${mods.startingChaos}</span></div>
+      <div class="readout-metric"><span class="readout-label">污染增速</span><span class="readout-value">${formatChaosRateDelta(mods.chaosRateModifier)}</span></div>
+      <div class="readout-metric"><span class="readout-label">每堆薪柴示例</span><span class="readout-value">${calculateKindlingYieldExamples(growthSystem.getModifiers().kindlingAffinity, mods.kindlingValueModifier).join(' / ')}</span></div>
+      <div class="readout-metric"><span class="readout-label">初始污染</span><span class="readout-value">${mods.startingChaos}</span></div>
     </div><div class="readout-note">小 / 中 / 大份 · 已含薪柴亲和，每堆单独取整。</div>`
     : '';
   return `<div class="module-report-layout">
@@ -278,7 +282,7 @@ function deviceDetailHtml(): string {
 
 function tideDetailHtml(): string {
   const state = tideSystem.getState();
-  const forecast = impactSystem.getForecastReading(growthSystem.getLevel('growth_forecast_clarity'));
+  const { exempt, forecast } = nextReturnPreview();
   const target = forecast ? MODULE_LABEL[forecast.targetId as ModuleType] : null;
   return `<div class="report-plate">
     <div class="tide-dial"><div class="tide-leaf-title">第 ${state.tideNumber} 潮</div>${tidePlate(state.phase)}
@@ -290,11 +294,13 @@ function tideDetailHtml(): string {
     <div class="readout-section">下次归来</div>
     ${
       forecast
-        ? `<div class="readout-hero"><span class="readout-label">${forecast.targetCertain ? '重点已辨明' : '重点推测'}</span><span class="readout-value">${target}</span></div>
-      <div class="stat-row"><span class="readout-label">${forecast.severityCertain ? '强度已辨明' : '强度推测'}</span><span>${SEVERITY_LABEL[forecast.severity]}</span></div>
-      ${forecast.baseDamagePerModule ? `<div class="readout-section">供奉作用前</div>${MODULE_ORDER.map((id) => `<div class="stat-row"><span class="readout-label">${MODULE_LABEL[id]}</span><span class="readout-value">${forecast.baseDamagePerModule![id] ?? 0}</span></div>`).join('')}<p class="readout-note">原始压力；供奉反应与当前完整度会改变实际损失。</p>` : ''}
-      ${forecast.legacy && !forecast.targetCertain && growthSystem.getLevel('growth_forecast_clarity') > 0 ? '<p class="readout-note">沿用上次留下的预告；新读取能力从下一份预告生效。</p>' : ''}`
-        : '<p class="readout-note">暂无冲击预告。</p>'
+        ? `<div class="readout-hero"><span class="readout-label">${forecast.targetCertain ? '主要受击装置' : '预计受击装置'}</span><span class="readout-value">${target}</span></div>
+      <div class="stat-row"><span class="readout-label">${forecast.severityCertain ? '冲击强度' : '预计强度'}</span><span>${SEVERITY_LABEL[forecast.severity]}</span></div>
+      ${forecast.baseDamagePerModule ? `<div class="readout-section">供奉减伤前的伤害</div>${MODULE_ORDER.map((id) => `<div class="stat-row"><span class="readout-label">${MODULE_LABEL[id]}</span><span class="readout-value">${forecast.baseDamagePerModule![id] ?? 0}</span></div>`).join('')}<p class="readout-note">供奉效果和装置当前的完整度会影响实际损失。</p>` : ''}
+      ${forecast.legacy && !forecast.targetCertain && growthSystem.getLevel('growth_forecast_clarity') > 0 ? '<p class="readout-note">这份预告在改造前就已生成。新能力从下一份预告起生效。</p>' : ''}`
+        : exempt
+          ? `<p class="readout-note">${FIRST_RETURN_NOTICE}，供奉进度不变。潮汐照常推进。</p>`
+          : '<p class="readout-note">暂无冲击预告。</p>'
     }
 
     <div class="separator"></div><div class="readout-section">净化稳定度</div>
@@ -320,7 +326,7 @@ function growthDetailHtml(): string {
   if (inscribed.length === 0) {
     body += emptyStateHtml(
       '尚未刻入改造',
-      '培养藏可消耗薪柴刻入永久改造。',
+      '在培养藏花费薪柴，可获得永久改造。',
       '关闭报告，前往培养藏查看蜕变。',
     );
   } else {

@@ -6,6 +6,7 @@ import { keeper, packIndicators } from './keeper';
 import { keeperPlayback } from './keeper-playback';
 import { dressKeeper } from '../outfit/dressing';
 import { keeperDirection } from './keeper-motion';
+import { benchCarry } from './bench-rest';
 
 export const keeperAsset = 'haven/keeper-v3.glb';
 
@@ -74,6 +75,7 @@ function dressedKeeper(scene: T.Scene, f: Foundry, asset: GLTF) {
   const movement = keeperDirection(root, playback.pose);
   if (!movement) throw new Error('守灯人缺少动作骨架');
   const appearance = dressKeeper(model, { fallback: indicators.tool });
+  const settleCarry = benchCarry(appearance.sling);
   const unfollow = appearance.follow();
   return {
     root,
@@ -81,11 +83,11 @@ function dressedKeeper(scene: T.Scene, f: Foundry, asset: GLTF) {
     ...indicators,
     tool: visibility,
     version: 'v3',
-    pose(t: number, dt: number, travel: number, sit: number) {
-      // The pelvis moves 33 cm behind the ankles. Align it with the bench marker.
-      model.position.z = 0.33 * sit;
+    pose(t: number, dt: number, travel: number, seatPhase: number) {
       appearance.pose(t, dt > 0 ? travel / dt : 0);
-      return movement.update(t, dt, travel, sit);
+      const gait = movement.update(t, dt, travel, seatPhase);
+      settleCarry();
+      return gait;
     },
     dispose() {
       unfollow();

@@ -165,11 +165,11 @@ export class Minimap {
     wrap.appendChild(this.canvas);
     this.legend = document.createElement('div');
     this.legend.className = 'rift-minimap-legend';
-    this.legend.textContent = '退路未见';
+    this.legend.textContent = '未找到出口';
     wrap.appendChild(this.legend);
     wrap.setAttribute('role', 'img');
-    wrap.setAttribute('aria-label', '已见地形；退路尚未发现');
-    wrap.title = '只记录已经看过的地形。找到退路后，边缘刻记保留它的方向，不代表可直线到达。';
+    wrap.setAttribute('aria-label', '探索过的地形。还没找到出口。');
+    wrap.title = '地图只记录看过的地方。找到出口后，边缘的标记会指向出口，沿途可能需要绕行。';
     getDomUiRoot().appendChild(wrap);
     this.wrap = wrap;
 
@@ -241,6 +241,10 @@ export class Minimap {
 
   exportRuntimeState(): MinimapRuntimeState {
     if (!this.extractionTile) throw new Error('Minimap has not been created');
+    // Keep the save's number[] ABI, but avoid a typed-array iterator and
+    // intermediate resizes on every checkpoint, especially on large maps.
+    const explored = new Array<number>(this.explored.length);
+    for (let i = 0; i < explored.length; i++) explored[i] = this.explored[i]!;
     return {
       version: 1,
       mapWidth: this.mapWidth,
@@ -248,7 +252,7 @@ export class Minimap {
       tileSize: this.tileSize,
       extractionTile: { ...this.extractionTile },
       extractionDiscovered: this.extractionDiscovered,
-      explored: Array.from(this.explored),
+      explored,
       abyss: {
         enemyPositions: this.abyssEnemyPositions.map((p) => ({ ...p })),
         corePositions: this.abyssCorePositions.map((p) => ({ ...p })),
@@ -303,12 +307,12 @@ export class Minimap {
   // ------------------------------------------------------------------ internal
 
   private updateLegend(): void {
-    if (this.legend) this.legend.textContent = this.extractionDiscovered ? '退路已记' : '退路未见';
+    if (this.legend) this.legend.textContent = this.extractionDiscovered ? '已标记出口' : '未找到出口';
     this.wrap?.setAttribute(
       'aria-label',
       this.extractionDiscovered
-        ? '已见地形；浅色刻记指向已发现的退路，方向不代表通路'
-        : '已见地形；退路尚未发现',
+        ? '探索过的地形。浅色标记指向出口，沿途可能需要绕行。'
+        : '探索过的地形。还没找到出口。',
     );
   }
 

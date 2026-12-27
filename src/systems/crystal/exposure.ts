@@ -1,5 +1,12 @@
 import type { CrystalPopulation, Species } from '@/generation/world-study/crystal-fauna';
 
+export function describeExposure(row: Species) {
+  return {
+    title: `${row.name} · ${row.affliction}　${row.kind === 'paint' ? '当心脚下，快离开' : '快离开这片区域'}`,
+    rate: `未计防护　减速 ${row.slow}%　每秒 ${row.damage} 点伤害、${row.pollution} 点污染`,
+  };
+}
+
 export interface ExposureState {
   host: string | null;
   remainingMs: number;

@@ -244,7 +244,11 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
     // Allow the patrol planner to see the same outer walkways the player
     // sees. All seats, leg clearance and route gates still use the core.
     const perimeter=recipe.contentDefinition.hunt ? growCrystalSpace(master.layout,true) : undefined;
-    const deployed=deployR100Expedition(master,recipe.contentDefinition,recipe.searchSitePolicy,recipe.automaticSupplyPolicy,context.retry,perimeter),layout=deployed.layout;
+    // The first generation with graded sight also fixes patrol turn ties.
+    // Replaying an older departure still needs its original admission rule.
+    const stableReversal = recipe.gradeDefinition.fieldSightPercent !== undefined;
+    const deployed=deployR100Expedition(master,recipe.contentDefinition,recipe.searchSitePolicy,
+      recipe.automaticSupplyPolicy,context.retry,perimeter,stableReversal),layout=deployed.layout;
     checkpoint();
     stageDiagnostics.deployment=deployed.diagnostics;stage='routes';
     const routes=evaluateNativeSpatialRoutes(candidate.geometry,candidate.groups.structures,input.policy,layout,

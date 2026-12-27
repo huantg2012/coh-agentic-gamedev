@@ -87,7 +87,7 @@ try {
       const q = window.__pressureQA, s = q.game.scene.getScene('RiftScene');
       q.gameState.setAssimilation(assimilation);
       s.hud.setBurden(weight, 160);
-      s.hud.refreshAssimilation();
+      s.hud.refreshFieldConditions();
     }, { weight, assimilation });
     const result = await sample();
     report.samples.push({ index, weight, assimilation, result });

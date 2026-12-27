@@ -4,6 +4,7 @@ import { createServer, preview } from 'vite';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkRelease, checkEvidence } from './release-browser.mjs';
+import { checkBody } from './body-browser.mjs';
 import { checkConsole } from './console-browser.mjs';
 import { checkCold } from './production-browser.mjs';
 import { checkExtract } from './extraction-browser.mjs';
@@ -60,6 +61,7 @@ try {
   if (targets.has('melee')) checks.melee = checkMelee;
   if (targets.has('focus')) checks.focus = checkFocus;
   if (targets.has('console')) checks.console = checkConsole;
+  if (targets.has('body')) checks.body = checkBody;
   if (targets.has('weapons')) checks.weapons = checkAllWeapons;
   if (targets.has('practice-weapons')) checks['practice-weapons'] = checkPracticeWeapons;
   for (const target of targets) assert.ok(Object.hasOwn(checks, target), 'Unknown target ' + target);

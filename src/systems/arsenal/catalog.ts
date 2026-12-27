@@ -45,13 +45,13 @@ export const slotNames = Object.fromEntries(Object.entries(data.slots).map(([nam
   string
 >;
 export const groups: Record<Mechanism['group'], string> = {
-  shape: '覆盖',
-  trade: '交换',
-  mark: '留伤',
-  wound: '用伤',
+  shape: '攻击范围',
+  trade: '属性交换',
+  mark: '造成裂伤',
+  wound: '撕开裂伤',
   strike: '强击',
   split: '分摊',
-  salve: '溢出',
+  salve: '多余恢复',
   source: '取火',
   sink: '用火',
 };
@@ -77,13 +77,13 @@ export function exclusion(b: Base, w: Affix, prefix?: Affix): string {
   if (prefix?.stat === w.stat) return '与前缀同属性';
   const limit = w.stat === 'light' ? b.weight_tenths - 1 : statDefs[w.stat]!.cap;
   const own = rawStats(b).find(([stat]) => stat === w.stat)?.[1] ?? 0;
-  return own + valueOf(w, 3) > limit ? '最高档单件溢出' : '';
+  return own + valueOf(w, 3) > limit ? '最高档会超出属性上限' : '';
 }
 
 export function mechanismExclusion(b: Base, f: Mechanism): string {
   if (!fits(isWeapon(b) ? f.weapons : f.armor, b)) return '类型或部位不适用';
   if (isWeapon(b) && ((f.requires === 'n_lt3' && b.targets === 3) || (f.requires === 'n_gt1' && b.targets === 1)))
-    return '原生目标数不适用';
+    return '这把武器原本能击中的目标数不符合要求';
   if (f.ban !== '-' && f.ban.split('/').includes(debts[b.cost]!.ban)) return '会抵消本件异化';
   return '';
 }

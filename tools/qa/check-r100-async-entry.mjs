@@ -64,7 +64,7 @@ try{
   // storage concurrency fault, not a change to any gameplay value.
   await press('Enter');await page.getByRole('button',{name:'取消载入',exact:true}).waitFor({state:'visible'});
   await page.evaluate(raw=>localStorage.setItem('coh-save-v1',raw+' '),checkpointRaw);
-  await page.getByText('等待期间记录发生了变化，请重新选择继续。原记录已保留。',{exact:true}).waitFor({timeout:65000});
+  await page.getByText('存档已更新。请再次选择「继续游戏」，读取最新进度。',{exact:true}).waitFor({timeout:65000});
   assert((await save())===checkpointRaw+' ');assert.equal(await page.evaluate(()=>window.__game.scene.isActive('MainMenuScene')),true);
   report.checks.push('changed record refused without replacing bytes or entering the Rift');await snap('04-record-changed');
   await press('Enter');await scene('RiftScene');await page.waitForTimeout(150);await press('Escape');await page.waitForTimeout(200);

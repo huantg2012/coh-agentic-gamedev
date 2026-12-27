@@ -58,7 +58,13 @@ export const outfitStyles = `
 }
 #dom-ui-root #inventory-panel[data-prepare-view=equipment] .inventory-header{top:19px;left:22px}
 .fit-drawer > * {flex:none}
-.fit-nav{display:flex;gap:20px;align-items:center;height:34px;border-bottom:1px solid #8999904a}
+.fit-nav{display:flex;gap:17px;align-items:center;height:34px;border-bottom:1px solid #8999904a}
+#inventory-panel.is-prepare .body-link {text-decoration:underline;text-underline-offset:4px;text-decoration-color:#8ac1b778}
+#inventory-panel.is-prepare .body-link:hover {color:var(--ivory)}
+.fit-options span.fit-note {align-self:center;margin-right:5px}
+.fit-sources {display:flex;flex-wrap:wrap;gap:6px 14px}
+.fit-source {display:grid;gap:2px;font:13px/19px var(--ui-font)}
+.fit-source b {color:var(--sea);font:500 14px/18px var(--ui-num)}
 .fit-nav[hidden]{display:none}
 #inventory-panel.is-prepare button.fit-section{height:33px;letter-spacing:1px;color:#a4b7b3;font:13px/1 var(--ui-title)}
 #inventory-panel.is-prepare button.fit-section[aria-pressed=true]{color:#efdbc0;border-bottom:2px solid #cea37f}

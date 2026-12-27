@@ -5,7 +5,7 @@ import { createApparelInstance } from './equipment-lifecycle';
 import { searchApparel, matchesKillDrop } from './outfit-loot';
 import { validateCatalogContaminant, projectItemForPlayer } from '@/systems/contaminant-catalog';
 import type { ContaminantDropPlan } from '@/systems/contaminant-drop-plan';
-import type { SourceRegionAssignment } from '@/generation/contaminant-source-regions';
+import { sourceHint, type SourceRegionAssignment } from '@/generation/contaminant-source-regions';
 import { createWeaponInstance, rollWeaponDrop } from '@/systems/weapon-loot';
 import { WEAPON_DATA } from '@/generated/weapon-data';
 /**
@@ -613,13 +613,11 @@ export class LootSearchSystem {
         pickup.name +
         '　重量 ' +
         (pickup.weight / 10).toFixed(1) +
-        (excess > 0 ? '　超重 ' + (excess / 10).toFixed(1) : '');
+        (excess > 0 ? '　还需腾出 ' + (excess / 10).toFixed(1) + ' 负重' : '');
       this.hud.setPrompt(kind, hint, pickup.icon);
     } else {
-      this.hud.setPrompt(
-        kind,
-        kind === 'search' && this.nearest ? this.sourceRegions?.get(this.nearest.id)?.hint : undefined,
-      );
+      const region = kind === 'search' && this.nearest ? this.sourceRegions?.get(this.nearest.id) : undefined;
+      this.hud.setPrompt(kind, region && sourceHint(region.sourceTag));
     }
   }
 
@@ -714,7 +712,7 @@ export class LootSearchSystem {
               : { id, kind: 'weapon', weapon: createWeaponInstance(node.gearDefinitionId, false, id), source };
           }
           const result = inventoryStore.revealBatch(node.id, [node.revealedItem], node.position);
-          if (!result.ok) { this.onMessage?.('未能记下所得。物件仍留在原处。'); return; }
+          if (!result.ok) { this.onMessage?.('未能保存。物品还在原处，请重新翻找。'); return; }
           const definition =
             node.revealedItem.kind === 'apparel'
               ? garmentSpec(node.revealedItem.apparel)
@@ -729,7 +727,7 @@ export class LootSearchSystem {
           } else {
             const missing = inventoryStore.getCarryWeight() + (definition?.weight ?? 30) - inventoryStore.getCapacity();
             this.onMessage?.(
-              `${definition?.name ?? '装备'} · 还差 ${(missing / 10).toFixed(1)} 负重 · 释放 E 后整理`,
+              `${definition?.name ?? '装备'} 留在脚边。松开 E，按 Tab 腾出 ${(missing / 10).toFixed(1)} 负重。`,
             );
           }
         }
@@ -764,14 +762,14 @@ export class LootSearchSystem {
         const item = node.revealedItem;
         if (item.kind !== 'contaminant') return;
         rarity = item.contaminant.rarity;
-        if (supportsContaminantQuality(item.contaminant.type)) qualityLabel = item.contaminant.type === 'catalog' ? `${projectItemForPlayer(item.contaminant).name} · 未鉴定 · 结构保持性 ${getContaminantQualityName(item.contaminant)}` : getContaminantQualityName(item.contaminant);
+        if (supportsContaminantQuality(item.contaminant.type)) qualityLabel = item.contaminant.type === 'catalog' ? `${projectItemForPlayer(item.contaminant).name} · ${getContaminantQualityName(item.contaminant)} · 未鉴定` : getContaminantQualityName(item.contaminant);
         if (!this.inventoryEnabled) {
           // The pre-W4 route still acquires directly, without a run/ground ledger.
           // Persist before consuming the pile, and retain this exact roll on failure.
           const added = inventoryStore.addContaminant(item.contaminant);
           if (!added.ok) {
             this.requiresRelease = true;
-            this.onMessage?.('未能记下所得。物件仍留在原处。');
+            this.onMessage?.('未能保存。物品还在原处，请重新翻找。');
             return;
           }
           node.collected = true;
@@ -782,11 +780,11 @@ export class LootSearchSystem {
         } else {
           const result = inventoryStore.revealBatch(node.id, [item], node.position);
           if (!result.ok) {
-            this.onMessage?.('未能记下所得。物件仍留在原处。');
+            this.onMessage?.('未能保存。物品还在原处，请重新翻找。');
             return;
           }
           if (result.value.taken) notifyFieldAcquisition(result.value.ids);
-          else this.onMessage?.('负重不足。已揭开的物件留在脚边。');
+          else this.onMessage?.('背包放不下，物品留在脚边。按 Tab 整理背包。');
         }
       }
       node.collected = true;

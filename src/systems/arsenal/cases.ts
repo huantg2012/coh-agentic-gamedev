@@ -1,4 +1,5 @@
 /** The atlas and automated checks share these fixed encounters. Random loot never calls this adapter. */
+import { seconds } from './wording';
 import { builds, routes, breach } from '@/generated/arsenal-data';
 import { FIELD_CURVES, FIELD_ENCOUNTERS, FIELD_PRESSURE } from '@/generated/rift-field-pressure';
 import { POLLUTION_GRADE_DEFINITIONS } from '@/generated/rift-pollution-grade-data';
@@ -98,6 +99,13 @@ export function example(b: Experiment, variant: number) {
     scenario: { ...b.scene, steps: b.steps, ...(variant === 4 ? b.bad : variant === 5 ? b.plan.patch : {}) },
   };
 }
+/** The comparison UI can recover from an invalid outfit without parsing translated copy. */
+export class FittingError extends Error {
+  constructor(readonly reason: 'conflict' | 'weight', message: string) {
+    super(message);
+  }
+}
+
 export function caseRun(
   specs: readonly (string | GearInstance)[],
   scenario: Scenario,
@@ -115,7 +123,7 @@ export function caseRun(
     equipment[key] = item.id;
   }
   let kit = assemble({ items, equipment });
-  if (kit.conflicts.length) throw Error(kit.conflicts.join('、'));
+  if (kit.conflicts.length) throw new FittingError('conflict', kit.conflicts.join('。'));
   const f = new FieldEffects();
   let fx = kit.effects;
   const tools = (scenario.tools ?? []).map(([id, mode = -1, left]) => {
@@ -151,7 +159,7 @@ export function caseRun(
     evaluate(kit, { capacity, weight: weight(), pollution: p, chase: !!scenario.chase, fire: f.state.fire });
   const initial = now(),
     startWeight = weight();
-  if (startWeight > capacity) throw Error('构筑超重 ' + specs.join(' / '));
+  if (startWeight > capacity) throw new FittingError('weight', '换装后超过负重上限');
   function advance(ms: number) {
     const z = now(),
       before = 140 + f.state.clock / 1000;
@@ -172,7 +180,7 @@ export function caseRun(
     wait: '等待',
     floor: '地面伤害',
     wall: '隔墙挥击',
-    boss: '巨兽来击',
+    boss: '巨兽攻击',
     use: '使用物件',
     cancelUse: '取消破封',
     leave: '脱战',
@@ -195,7 +203,7 @@ export function caseRun(
       text = '敌人回归巡逻，裂伤消退';
     } else if (action === 'cancelUse') {
       f.totals.cancelled++;
-      text = '破封中止，保留原件';
+      text = '破封中断，物品未消耗';
     } else if (!durability && (action === 'attack' || action === 'wall')) text = '武器已损坏';
     else if (action === 'attack' || action === 'wall') {
       const a = attackPlan(weapon, z, 1, passage);
@@ -236,7 +244,7 @@ export function caseRun(
           f.sync(fx);
           text += ' · 末击后损坏';
         }
-      } else text = '未接触，不扣耐久';
+      } else text = '挥空，未消耗耐久';
       const next = steps[i + 1]?.split(' ')[0];
       passage = opening;
       if (a.combo && durability && (next === 'attack' || next === 'wall')) {
@@ -251,7 +259,7 @@ export function caseRun(
       const loss = round2(raw * pct(guard));
       if (action !== 'hurt') {
         hp = Math.max(0, round2(hp - loss));
-        text = '失血 ' + loss;
+        text = '生命 −' + loss;
         if (action === 'floor') {
           const old = p;
           p = Math.min(100, p + (k || 5) * pct(z.values.seal) * pct(z.values.ward));
@@ -260,14 +268,14 @@ export function caseRun(
       } else if (actors[k] && actors[k]!.hp > 0) {
         hp = Math.max(0, round2(hp - f.hurt(fx, String(k), raw, loss, hp)));
         text = f.report.log[0]!;
-      } else text = '来敌已死';
+      } else text = '敌人已被击倒';
     } else if (action === 'search' || action === 'cancel') {
       const lock = f.lock('node', z, weight(), capacity, silent > f.state.clock);
       const elapsed = lock.duration * (action === 'cancel' ? 0.5 : 1);
       search += elapsed;
       advance(elapsed);
       f.finishSearch(fx, action === 'search');
-      text = action === 'cancel' ? '中止，释放预留' : f.report.log[0]!;
+      text = action === 'cancel' ? '翻找中断，未消耗余火' : f.report.log[0]!;
     } else if (action === 'use') {
       const t = tools[k]!;
       if (t && !t.spent) {
@@ -290,7 +298,7 @@ export function caseRun(
             p,
             fire: f.state.fire,
             shield: f.state.shield,
-            text: '条件不满足，保留原件',
+            text: '未满足使用条件，物品未消耗',
           });
           continue;
         }
@@ -319,7 +327,7 @@ export function caseRun(
       }
     } else if (action === 'wait') {
       advance(k);
-      text = k + ' 毫秒';
+      text = seconds(k);
     } else throw Error('未知验证步骤 ' + cmd);
     timeline.push({ step: label[action!]!, hp, p, fire: f.state.fire, shield: f.state.shield, text });
   }

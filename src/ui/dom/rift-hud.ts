@@ -1,3 +1,5 @@
+import { sightText } from '@/config/rift-distance';
+import { bodyPercent } from '../assimilation-readout';
 import { commitEffects } from '@/core/commit-effects';
 import { FieldReadout, pressureReadoutColor } from './rift-pressure-readout';
 import { CONTAMINANT_DATA } from '@/generated/contaminant-data';
@@ -71,6 +73,8 @@ export interface HUDConfig {
   onInventory?: () => void;
   /** null denotes the frozen legacy pollution protocol. */
   getAssimilation?: () => number | null;
+  /** Unobstructed radius in world units, also used by the open bag. */
+  getFieldSight?: () => number;
 }
 
 export class RiftHud {
@@ -98,6 +102,9 @@ export class RiftHud {
   private burdenReadout!: FieldReadout;
 
   private kindlingReadout!: FieldReadout;
+  private sightEl!: HTMLDivElement;
+  private sightValue!: HTMLSpanElement;
+  private lastSight: string | null = null;
   private assimilationReadout!: FieldReadout;
   private lastBurden = '';
   private assimilationEl!: HTMLDivElement;
@@ -188,7 +195,7 @@ export class RiftHud {
     this.updateHealthBar();
     this.updateChaosBar();
     this.updateKindlingText();
-    this.refreshAssimilation();
+    this.refreshFieldConditions();
     this.updateToolSlotText();
 
     eventBus.on(GameEvent.CHAOS_CHANGED, this.onChaosChanged);
@@ -220,14 +227,21 @@ export class RiftHud {
     ]);
   }
 
-  /** Read persistent body state only after the scene commits it. */
-  refreshAssimilation(): void {
+  /** Read the same committed frame as the bag. Do not rebuild either row
+   * as the raw values drift between two displayed tenths. */
+  refreshFieldConditions(): void {
     if (!this.active || !this.assimilationEl) return;
+    const sight = sightText(this.config.getFieldSight?.()) ?? null;
+    if (sight !== this.lastSight) {
+      this.lastSight = sight;
+      this.sightEl.hidden = sight === null;
+      this.sightValue.textContent = sight ?? '';
+    }
     const assimilation = this.config.getAssimilation?.() ?? null;
-    const text = assimilation === null ? null : `${assimilation.toFixed(1)}%`;
-    this.assimilationEl.hidden = assimilation === null || assimilation <= 0;
+    const text = assimilation === null ? null : bodyPercent(assimilation);
     if (text === this.lastAssimilation) return;
     this.lastAssimilation = text;
+    this.assimilationEl.hidden = assimilation === null || assimilation <= 0;
     this.assimilationReadout.set(text ?? '', [
       { text: text ?? '', color: pressureReadoutColor('assimilation', (assimilation ?? 0) / 100) },
     ]);
@@ -326,7 +340,7 @@ export class RiftHud {
     this.updateHealthBar();
     this.updateChaosBar();
     this.updateKindlingText();
-    this.refreshAssimilation();
+    this.refreshFieldConditions();
   }
 
   reset(): void {
@@ -339,7 +353,7 @@ export class RiftHud {
     this.updateChaosBar();
     this.updateHealthBar();
     this.updateKindlingText();
-    this.refreshAssimilation();
+    this.refreshFieldConditions();
     this.renderEffectsText();
     this.extractPromptVisible = false;
     this.extractPromptEl.hidden = true;
@@ -371,8 +385,11 @@ export class RiftHud {
       <div class="strike-contact"></div>
       <div id="rift-hud-status-stack">
         <div class="field-conditions">
-          <div id="rift-hud-assimilation" hidden><span class="rift-assimilation-label">同化</span> <span class="rift-assimilation-value"></span></div>
           <div id="rift-hud-effects"></div>
+          <div class="field-senses">
+            <div id="rift-hud-sight" hidden><span>视距</span> <span class="rift-sight-value"></span></div>
+            <div id="rift-hud-assimilation" hidden><span class="rift-assimilation-label">同化</span> <span class="rift-assimilation-value"></span></div>
+          </div>
         </div>
         <div id="rift-hud-status">
           <div class="rift-readout-header"><span class="rift-hud-label">${t('hud.health.label')}</span>
@@ -421,6 +438,9 @@ export class RiftHud {
       });
     }
     this.lastBurden = '';
+    this.sightEl = read('#rift-hud-sight');
+    this.sightValue = read('.rift-sight-value');
+    this.lastSight = null;
     this.assimilationEl = read('#rift-hud-assimilation');
     this.assimilationReadout = new FieldReadout(read('.rift-assimilation-value'));
     this.lastAssimilation = null;
@@ -476,7 +496,7 @@ export class RiftHud {
     this.chaosFill.style.width = `${(100 * Math.min(value, gate)) / cap}%`;
     this.chaosOverflowFill.style.left = `${(100 * gate) / cap}%`;
     this.chaosOverflowFill.style.width = `${(100 * Math.max(0, Math.min(value, cap) - gate)) / cap}%`;
-    this.chaosLabelEl.textContent = adapted ? '污染' : '混乱';
+    this.chaosLabelEl.textContent = '污染';
     valuePair(this.chaosValueEl, value, cap);
     this.chaosStageEl.textContent = overflow ? '溢出' : chaosTierLabel(value);
     this.root?.classList.toggle('pressure-max', value >= gate);
@@ -564,13 +584,13 @@ export class RiftHud {
     if (!this.active || !this.toolSlotEl) return;
     const meaning =
       type === 'muffle'
-        ? '声响压住'
+        ? '已消声'
         : type === 'scatter'
-          ? '辨认变慢'
+          ? '敌人更难发现你'
           : type === 'siphon'
             ? '抗污增强'
             : type === 'retrograde'
-              ? '留下旧影'
+              ? '留下追兵残影'
               : '生效';
     showToastInline(`${name}　${meaning}`, {
       color: '#a6c4bf',

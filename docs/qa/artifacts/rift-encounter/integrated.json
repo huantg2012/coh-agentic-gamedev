@@ -1,0 +1,2802 @@
+{
+  "device": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+  "firstHit": {
+    "first": {
+      "actual": 2,
+      "hash": "a68f0515",
+      "hits": 1,
+      "kills": 0,
+      "links": 0,
+      "deferredLinks": 0,
+      "peakRender": 14.2,
+      "layoutPeakMs": 46.8,
+      "layoutSumMs": 47.03
+    },
+    "no-battle": {
+      "actual": 2,
+      "hash": "a68f0515",
+      "hits": 3,
+      "kills": 1,
+      "links": 0,
+      "deferredLinks": 0,
+      "peakRender": 13.8,
+      "layoutPeakMs": 53.21,
+      "layoutSumMs": 53.5
+    },
+    "font": {
+      "actual": 2,
+      "hash": "a68f0515",
+      "hits": 2,
+      "kills": 0,
+      "links": 0,
+      "deferredLinks": 0,
+      "peakRender": 12.1,
+      "layoutPeakMs": 59.91,
+      "layoutSumMs": 60.12
+    },
+    "symbol": {
+      "actual": 2,
+      "hash": "a68f0515",
+      "hits": 3,
+      "kills": 1,
+      "links": 0,
+      "deferredLinks": 0,
+      "peakRender": 11.2,
+      "layoutPeakMs": 1.25,
+      "layoutSumMs": 2.49
+    },
+    "css": {
+      "actual": 2,
+      "hash": "a68f0515",
+      "hits": 3,
+      "kills": 1,
+      "links": 0,
+      "deferredLinks": 2,
+      "peakRender": 12.2,
+      "layoutPeakMs": 0.81,
+      "layoutSumMs": 1.27
+    },
+    "prewarm": {
+      "actual": 2,
+      "hash": "a68f0515",
+      "hits": 3,
+      "kills": 1,
+      "links": 0,
+      "deferredLinks": 0,
+      "peakRender": 11,
+      "layoutPeakMs": 0.74,
+      "layoutSumMs": 1.56
+    }
+  },
+  "toolLight": [
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "toolIds": [
+        "silver_back_hand_mirror",
+        "wooden_thread_spool"
+      ],
+      "limitSeconds": 15,
+      "fixed": false,
+      "load": 7090,
+      "startup": {
+        "prepareWorld": 1623.7,
+        "render": 271.7
+      },
+      "samples": 715,
+      "visible": 405,
+      "hits": 3,
+      "kills": 1,
+      "tools": 2,
+      "powers": [
+        "image_lure",
+        "tripwire"
+      ],
+      "contactInterval": 58.1,
+      "lights": [
+        5
+      ],
+      "links": 24,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 17,
+      "peakQuery": 916.7,
+      "peakCheckpoint": 18.2,
+      "peakRender": 993.7,
+      "typical": [
+        3.8,
+        9.4
+      ],
+      "combatRender": [
+        5.2,
+        10.1,
+        25.3
+      ],
+      "peakStep": 999.7,
+      "step33": 7,
+      "actualIntervals": [
+        18,
+        33.3,
+        70.4,
+        1001.5
+      ],
+      "wallSeconds": 15.82,
+      "over50": 13,
+      "hitIntervals": [
+        58.1,
+        29.7,
+        41
+      ],
+      "killIntervals": [
+        41
+      ],
+      "toolIntervals": [
+        96.2,
+        19.2
+      ],
+      "firstVisibleInterval": 14.4,
+      "slowFrames": [
+        {
+          "ms": 178,
+          "intervalMs": 57.6,
+          "stepMs": 21.3,
+          "checkpointMs": 0.2,
+          "renderMs": 12.6,
+          "hit": false,
+          "kill": false,
+          "visible": 1
+        },
+        {
+          "ms": 225,
+          "intervalMs": 84.8,
+          "stepMs": 18.2,
+          "checkpointMs": 0.4,
+          "renderMs": 10.4,
+          "hit": false,
+          "kill": false,
+          "visible": 1
+        },
+        {
+          "ms": 2353,
+          "intervalMs": 94.2,
+          "stepMs": 32.9,
+          "checkpointMs": 14.6,
+          "renderMs": 6.8,
+          "hit": false,
+          "kill": false,
+          "visible": 1
+        },
+        {
+          "ms": 2640,
+          "intervalMs": 58.1,
+          "stepMs": 37.8,
+          "checkpointMs": 18.2,
+          "renderMs": 9,
+          "hit": true,
+          "kill": false,
+          "visible": 1
+        },
+        {
+          "ms": 3578,
+          "intervalMs": 62.4,
+          "stepMs": 7,
+          "checkpointMs": 0.1,
+          "renderMs": 3.3,
+          "hit": false,
+          "kill": false,
+          "visible": 1
+        },
+        {
+          "ms": 4278,
+          "intervalMs": 53.6,
+          "stepMs": 6.5,
+          "checkpointMs": 0.3,
+          "renderMs": 2.7,
+          "hit": false,
+          "kill": false,
+          "visible": 1
+        },
+        {
+          "ms": 4540,
+          "intervalMs": 115.1,
+          "stepMs": 7.3,
+          "checkpointMs": 0.2,
+          "renderMs": 3.7,
+          "hit": false,
+          "kill": false,
+          "visible": 0
+        },
+        {
+          "ms": 7140,
+          "intervalMs": 96.2,
+          "stepMs": 93.3,
+          "checkpointMs": 11.7,
+          "renderMs": 2.3,
+          "hit": false,
+          "kill": false,
+          "visible": 0
+        },
+        {
+          "ms": 7423,
+          "intervalMs": 1001.5,
+          "stepMs": 999.7,
+          "checkpointMs": 0.3,
+          "renderMs": 993.7,
+          "hit": false,
+          "kill": false,
+          "visible": 0
+        },
+        {
+          "ms": 7451,
+          "intervalMs": 70.4,
+          "stepMs": 68.9,
+          "checkpointMs": 0.3,
+          "renderMs": 65.2,
+          "hit": false,
+          "kill": false,
+          "visible": 0
+        },
+        {
+          "ms": 8671,
+          "intervalMs": 79.8,
+          "stepMs": 79,
+          "checkpointMs": 0.2,
+          "renderMs": 74.2,
+          "hit": false,
+          "kill": false,
+          "visible": 0
+        },
+        {
+          "ms": 8756,
+          "intervalMs": 65.1,
+          "stepMs": 19.9,
+          "checkpointMs": 10.5,
+          "renderMs": 5.2,
+          "hit": false,
+          "kill": false,
+          "visible": 0
+        },
+        {
+          "ms": 8948,
+          "intervalMs": 77.2,
+          "stepMs": 76.3,
+          "checkpointMs": 0.1,
+          "renderMs": 72.2,
+          "hit": false,
+          "kill": false,
+          "visible": 0
+        }
+      ],
+      "longest": {
+        "gameMs": 7423,
+        "intervalMs": 1001.5,
+        "stepMs": 999.7,
+        "renderMs": 993.7,
+        "checkpointMs": 0.3,
+        "hits": 3,
+        "kills": 1
+      },
+      "firstTool": {
+        "fromMs": 7140,
+        "samples": 49,
+        "links": 22,
+        "uploadedBytes": 817748,
+        "peakRenderMs": 993.7,
+        "peakStepMs": 999.7
+      }
+    },
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "toolIds": [
+        "silver_back_hand_mirror",
+        "wooden_thread_spool"
+      ],
+      "limitSeconds": 15,
+      "fixed": false,
+      "load": 6438,
+      "startup": {
+        "prepareWorld": 817.1,
+        "render": 243
+      },
+      "samples": 719,
+      "visible": 402,
+      "hits": 3,
+      "kills": 1,
+      "tools": 2,
+      "powers": [
+        "image_lure",
+        "tripwire"
+      ],
+      "contactInterval": 28.3,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 15.3,
+      "peakRender": 43.7,
+      "typical": [
+        3.4,
+        8.9
+      ],
+      "combatRender": [
+        4.5,
+        9.7,
+        22
+      ],
+      "peakStep": 83.5,
+      "step33": 3,
+      "actualIntervals": [
+        18.9,
+        33.1,
+        39.3,
+        109.5
+      ],
+      "wallSeconds": 14.88,
+      "over50": 4,
+      "hitIntervals": [
+        28.3,
+        33.5,
+        24.1
+      ],
+      "killIntervals": [
+        24.1
+      ],
+      "toolIntervals": [
+        86.4,
+        24.2
+      ],
+      "firstVisibleInterval": 15.6,
+      "slowFrames": [
+        {
+          "ms": 998,
+          "intervalMs": 59.3,
+          "stepMs": 56.9,
+          "checkpointMs": 0.3,
+          "renderMs": 15.7,
+          "hit": false,
+          "kill": false,
+          "visible": 1
+        },
+        {
+          "ms": 2452,
+          "intervalMs": 59.8,
+          "stepMs": 16.2,
+          "checkpointMs": 0.2,
+          "renderMs": 9.1,
+          "hit": false,
+          "kill": false,
+          "visible": 1
+        },
+        {
+          "ms": 7125,
+          "intervalMs": 86.4,
+          "stepMs": 83.5,
+          "checkpointMs": 10,
+          "renderMs": 2.4,
+          "hit": false,
+          "kill": false,
+          "visible": 0
+        },
+        {
+          "ms": 7442,
+          "intervalMs": 109.5,
+          "stepMs": 6.6,
+          "checkpointMs": 0.2,
+          "renderMs": 3,
+          "hit": false,
+          "kill": false,
+          "visible": 0
+        }
+      ],
+      "longest": {
+        "gameMs": 7442,
+        "intervalMs": 109.5,
+        "stepMs": 6.6,
+        "renderMs": 3,
+        "checkpointMs": 0.2,
+        "hits": 3,
+        "kills": 1
+      },
+      "firstTool": {
+        "fromMs": 7125,
+        "samples": 50,
+        "links": 0,
+        "uploadedBytes": 817824,
+        "peakRenderMs": 43.7,
+        "peakStepMs": 83.5
+      }
+    }
+  ],
+  "wornMirror": [
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "kit": [
+        "waist_sash",
+        "leg_cargo"
+      ],
+      "toolIds": [
+        "silver_back_hand_mirror"
+      ],
+      "limitSeconds": 15,
+      "fixed": true,
+      "load": 18952,
+      "startup": {
+        "prepareWorld": 307,
+        "render": 929.1
+      },
+      "samples": 451,
+      "visible": 241,
+      "hits": 3,
+      "kills": 1,
+      "tools": 1,
+      "powers": [
+        "image_lure"
+      ],
+      "lights": [
+        5
+      ],
+      "links": 2,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 2,
+      "peakQuery": 48.4,
+      "peakCheckpoint": 29.7,
+      "peakRender": 265.6,
+      "typical": [
+        6.4,
+        11.9
+      ],
+      "combatRender": [
+        6.3,
+        12.1,
+        20.5
+      ],
+      "peakStep": 270.2,
+      "step33": 10,
+      "firstTool": {
+        "fromMs": 7287,
+        "samples": 37,
+        "links": 2,
+        "uploadedBytes": 5145536,
+        "peakRenderMs": 265.6,
+        "peakStepMs": 270.2
+      }
+    },
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "kit": [
+        "waist_sash",
+        "leg_cargo"
+      ],
+      "toolIds": [
+        "silver_back_hand_mirror"
+      ],
+      "limitSeconds": 15,
+      "fixed": true,
+      "load": 18987,
+      "startup": {
+        "prepareWorld": 1098.2,
+        "render": 346.9
+      },
+      "samples": 451,
+      "visible": 241,
+      "hits": 3,
+      "kills": 1,
+      "tools": 1,
+      "powers": [
+        "image_lure"
+      ],
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 16.8,
+      "peakRender": 209.1,
+      "typical": [
+        6.2,
+        10.2
+      ],
+      "combatRender": [
+        6.5,
+        10.7,
+        14.4
+      ],
+      "peakStep": 214.2,
+      "step33": 4,
+      "firstTool": {
+        "fromMs": 7288,
+        "samples": 37,
+        "links": 0,
+        "uploadedBytes": 5145536,
+        "peakRenderMs": 209.1,
+        "peakStepMs": 214.2
+      }
+    },
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "kit": [
+        "waist_sash",
+        "leg_cargo"
+      ],
+      "toolIds": [
+        "silver_back_hand_mirror"
+      ],
+      "limitSeconds": 15,
+      "fixed": true,
+      "load": 11650,
+      "startup": {
+        "prepareWorld": 829.3,
+        "render": 571.5
+      },
+      "samples": 451,
+      "visible": 241,
+      "hits": 3,
+      "kills": 1,
+      "tools": 1,
+      "powers": [
+        "image_lure"
+      ],
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 15.9,
+      "peakRender": 17.3,
+      "typical": [
+        6.1,
+        9.6
+      ],
+      "combatRender": [
+        6.3,
+        10.1,
+        17.3
+      ],
+      "peakStep": 34.6,
+      "step33": 2,
+      "firstTool": {
+        "fromMs": 7292,
+        "samples": 37,
+        "links": 0,
+        "uploadedBytes": 723960,
+        "peakRenderMs": 9.6,
+        "peakStepMs": 34.6
+      }
+    }
+  ],
+  "fixed": [
+    {
+      "world": "cinder-ridge",
+      "grade": "low",
+      "seed": 2,
+      "actual": 546045426,
+      "hash": "c5769bcf",
+      "limitSeconds": 10,
+      "fixed": true,
+      "load": 2513,
+      "samples": 300,
+      "visible": 86,
+      "hits": 2,
+      "kills": 1,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 4.2,
+      "hitCheckpoints": [
+        3.9,
+        4
+      ],
+      "saves": {
+        "count": 24,
+        "storedUnits": 132783,
+        "checkpoint": [
+          3.2,
+          4,
+          4.2
+        ],
+        "capture": [
+          0.5,
+          0.8,
+          1.2
+        ],
+        "map": [
+          0,
+          0.1,
+          0.2
+        ],
+        "prepare": [
+          2.2,
+          2.9,
+          3.2
+        ],
+        "store": [
+          0.3,
+          0.4,
+          0.4
+        ]
+      },
+      "peakRender": 2.6,
+      "typical": [
+        1.2,
+        1.9
+      ],
+      "combatRender": [
+        1.7,
+        2,
+        2.6
+      ],
+      "peakStep": 12,
+      "step33": 0
+    },
+    {
+      "world": "cinder-ridge",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "186fa7d4",
+      "limitSeconds": 10,
+      "fixed": true,
+      "load": 2962,
+      "samples": 300,
+      "visible": 140,
+      "hits": 3,
+      "kills": 1,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 7.5,
+      "hitCheckpoints": [
+        4.8,
+        4.9,
+        5.3
+      ],
+      "saves": {
+        "count": 23,
+        "storedUnits": 219338,
+        "checkpoint": [
+          4.8,
+          7.1,
+          7.5
+        ],
+        "capture": [
+          0.8,
+          1.2,
+          1.5
+        ],
+        "map": [
+          0,
+          0.1,
+          0.3
+        ],
+        "prepare": [
+          3,
+          4.8,
+          4.9
+        ],
+        "store": [
+          0.5,
+          0.9,
+          1.2
+        ]
+      },
+      "peakRender": 6.4,
+      "typical": [
+        1.6,
+        3.4
+      ],
+      "combatRender": [
+        1.6,
+        1.9,
+        3.3
+      ],
+      "peakStep": 17.3,
+      "step33": 0
+    },
+    {
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 2,
+      "actual": 2,
+      "hash": "c144d954",
+      "limitSeconds": 10,
+      "fixed": true,
+      "load": 3850,
+      "samples": 300,
+      "visible": 135,
+      "hits": 3,
+      "kills": 1,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 10.4,
+      "hitCheckpoints": [
+        6.2,
+        6.2,
+        6.7
+      ],
+      "saves": {
+        "count": 23,
+        "storedUnits": 372470,
+        "checkpoint": [
+          6.9,
+          9.3,
+          10.4
+        ],
+        "capture": [
+          1.1,
+          1.5,
+          1.7
+        ],
+        "map": [
+          0.1,
+          0.2,
+          0.4
+        ],
+        "prepare": [
+          4.2,
+          6.4,
+          6.7
+        ],
+        "store": [
+          0.8,
+          1.4,
+          2.2
+        ]
+      },
+      "peakRender": 6.7,
+      "typical": [
+        2,
+        4.8
+      ],
+      "combatRender": [
+        2,
+        2.3,
+        3.1
+      ],
+      "peakStep": 22.6,
+      "step33": 0
+    },
+    {
+      "world": "crystal-fibre",
+      "grade": "low",
+      "seed": 2,
+      "actual": 546045426,
+      "hash": "80222665",
+      "limitSeconds": 10,
+      "fixed": true,
+      "load": 2840,
+      "samples": 300,
+      "visible": 86,
+      "hits": 2,
+      "kills": 1,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 10.2,
+      "hitCheckpoints": [
+        10.2,
+        5.8
+      ],
+      "saves": {
+        "count": 24,
+        "storedUnits": 131139,
+        "checkpoint": [
+          4,
+          5.8,
+          10.2
+        ],
+        "capture": [
+          0.6,
+          1.1,
+          1.8
+        ],
+        "map": [
+          0,
+          0.1,
+          0.3
+        ],
+        "prepare": [
+          2.8,
+          3.7,
+          5.2
+        ],
+        "store": [
+          0.4,
+          0.5,
+          0.7
+        ]
+      },
+      "peakRender": 12.3,
+      "typical": [
+        1.9,
+        8.1
+      ],
+      "combatRender": [
+        2.5,
+        8.2,
+        10.3
+      ],
+      "peakStep": 35.5,
+      "step33": 1
+    },
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "limitSeconds": 10,
+      "fixed": true,
+      "load": 3246,
+      "samples": 300,
+      "visible": 128,
+      "hits": 3,
+      "kills": 1,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 7,
+      "hitCheckpoints": [
+        5.8,
+        4.4,
+        4.4
+      ],
+      "saves": {
+        "count": 23,
+        "storedUnits": 216593,
+        "checkpoint": [
+          3.9,
+          6.4,
+          7
+        ],
+        "capture": [
+          0.6,
+          1.3,
+          1.3
+        ],
+        "map": [
+          0,
+          0.1,
+          0.3
+        ],
+        "prepare": [
+          2.6,
+          4.7,
+          4.8
+        ],
+        "store": [
+          0.5,
+          0.6,
+          0.9
+        ]
+      },
+      "peakRender": 10.3,
+      "typical": [
+        1.8,
+        6.4
+      ],
+      "combatRender": [
+        2.3,
+        7.3,
+        10.2
+      ],
+      "peakStep": 15.9,
+      "step33": 0
+    },
+    {
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 2,
+      "actual": 2,
+      "hash": "200c8391",
+      "limitSeconds": 10,
+      "fixed": true,
+      "load": 4271,
+      "samples": 300,
+      "visible": 121,
+      "hits": 3,
+      "kills": 1,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 8.6,
+      "hitCheckpoints": [
+        6.1,
+        5.6,
+        6.2
+      ],
+      "saves": {
+        "count": 23,
+        "storedUnits": 368691,
+        "checkpoint": [
+          6.1,
+          8.6,
+          8.6
+        ],
+        "capture": [
+          0.9,
+          1.6,
+          1.7
+        ],
+        "map": [
+          0.1,
+          0.2,
+          0.3
+        ],
+        "prepare": [
+          4.1,
+          5.9,
+          6
+        ],
+        "store": [
+          0.7,
+          0.9,
+          1
+        ]
+      },
+      "peakRender": 19.9,
+      "typical": [
+        2.6,
+        6.8
+      ],
+      "combatRender": [
+        2.8,
+        4.1,
+        4.8
+      ],
+      "peakStep": 23.7,
+      "step33": 0
+    },
+    {
+      "world": "ruptured-film",
+      "grade": "low",
+      "seed": 2,
+      "actual": 546045426,
+      "hash": "ead1a503",
+      "limitSeconds": 10,
+      "fixed": true,
+      "load": 2678,
+      "samples": 300,
+      "visible": 107,
+      "hits": 2,
+      "kills": 1,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 5.9,
+      "hitCheckpoints": [
+        3.8,
+        4
+      ],
+      "saves": {
+        "count": 24,
+        "storedUnits": 133006,
+        "checkpoint": [
+          3.4,
+          5.1,
+          5.9
+        ],
+        "capture": [
+          0.5,
+          1,
+          1
+        ],
+        "map": [
+          0,
+          0.1,
+          0.3
+        ],
+        "prepare": [
+          2.2,
+          3.9,
+          4.1
+        ],
+        "store": [
+          0.3,
+          0.5,
+          1
+        ]
+      },
+      "peakRender": 4.9,
+      "typical": [
+        1.5,
+        3.6
+      ],
+      "combatRender": [
+        1.6,
+        2,
+        3.3
+      ],
+      "peakStep": 15.3,
+      "step33": 0
+    },
+    {
+      "world": "ruptured-film",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "d0f0db4e",
+      "limitSeconds": 10,
+      "fixed": true,
+      "load": 3176,
+      "samples": 299,
+      "visible": 143,
+      "hits": 3,
+      "kills": 1,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 10,
+      "hitCheckpoints": [
+        5,
+        10,
+        6.7
+      ],
+      "saves": {
+        "count": 23,
+        "storedUnits": 221020,
+        "checkpoint": [
+          5.3,
+          7.7,
+          10
+        ],
+        "capture": [
+          0.8,
+          1.2,
+          1.5
+        ],
+        "map": [
+          0.1,
+          0.2,
+          0.2
+        ],
+        "prepare": [
+          3.7,
+          5.1,
+          5.5
+        ],
+        "store": [
+          0.5,
+          1.1,
+          1.3
+        ]
+      },
+      "peakRender": 6.4,
+      "typical": [
+        1.7,
+        5.2
+      ],
+      "combatRender": [
+        2,
+        5.6,
+        6.4
+      ],
+      "peakStep": 22.3,
+      "step33": 0
+    },
+    {
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 2,
+      "actual": 2,
+      "hash": "fd50a544",
+      "limitSeconds": 10,
+      "fixed": true,
+      "load": 4427,
+      "samples": 300,
+      "visible": 129,
+      "hits": 3,
+      "kills": 1,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 11.8,
+      "hitCheckpoints": [
+        6.3,
+        6.1,
+        7.9
+      ],
+      "saves": {
+        "count": 23,
+        "storedUnits": 374789,
+        "checkpoint": [
+          6.6,
+          10.4,
+          11.8
+        ],
+        "capture": [
+          1.1,
+          1.8,
+          2.5
+        ],
+        "map": [
+          0.1,
+          0.1,
+          0.4
+        ],
+        "prepare": [
+          4.4,
+          6.4,
+          7.8
+        ],
+        "store": [
+          0.7,
+          1.2,
+          1.9
+        ]
+      },
+      "peakRender": 8.8,
+      "typical": [
+        2.3,
+        7
+      ],
+      "combatRender": [
+        2.3,
+        2.7,
+        3.4
+      ],
+      "peakStep": 27,
+      "step33": 0
+    }
+  ],
+  "realtime": [
+    {
+      "world": "cinder-ridge",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "186fa7d4",
+      "limitSeconds": 15,
+      "fixed": false,
+      "load": 2884,
+      "startup": {
+        "prepareWorld": 127.1,
+        "render": 165.6
+      },
+      "samples": 888,
+      "visible": 575,
+      "hits": 3,
+      "kills": 1,
+      "contactInterval": 16.4,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 4.5,
+      "hitCheckpoints": [
+        4.3,
+        4.3,
+        4.4
+      ],
+      "peakRender": 7,
+      "typical": [
+        1.2,
+        1.6
+      ],
+      "combatRender": [
+        1.3,
+        1.7,
+        2.7
+      ],
+      "peakStep": 11.4,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.3,
+        18.6,
+        19.9
+      ],
+      "wallSeconds": 14.78,
+      "over50": 0,
+      "hitIntervals": [
+        16.4,
+        17.4,
+        15.7
+      ],
+      "killIntervals": [
+        15.7
+      ],
+      "toolIntervals": [],
+      "firstVisibleInterval": 16.9,
+      "slowFrames": [],
+      "longest": {
+        "gameMs": 4450,
+        "intervalMs": 19.9,
+        "stepMs": 4.2,
+        "renderMs": 1.6,
+        "checkpointMs": 0.1,
+        "hits": 3,
+        "kills": 1
+      }
+    },
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "limitSeconds": 15,
+      "fixed": false,
+      "load": 3214,
+      "startup": {
+        "prepareWorld": 140.6,
+        "render": 178.8
+      },
+      "samples": 887,
+      "visible": 489,
+      "hits": 3,
+      "kills": 1,
+      "contactInterval": 15.9,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 4.6,
+      "hitCheckpoints": [
+        4.3,
+        4.4,
+        4.5
+      ],
+      "peakRender": 4.8,
+      "typical": [
+        1.6,
+        2.1
+      ],
+      "combatRender": [
+        1.8,
+        2.2,
+        3.5
+      ],
+      "peakStep": 12.1,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.4,
+        18.6,
+        22.3
+      ],
+      "wallSeconds": 14.76,
+      "over50": 0,
+      "hitIntervals": [
+        15.9,
+        16.8,
+        16
+      ],
+      "killIntervals": [
+        16
+      ],
+      "toolIntervals": [],
+      "firstVisibleInterval": 14.9,
+      "slowFrames": [],
+      "longest": {
+        "gameMs": 4466,
+        "intervalMs": 22.3,
+        "stepMs": 5.3,
+        "renderMs": 2.6,
+        "checkpointMs": 0,
+        "hits": 3,
+        "kills": 1
+      }
+    },
+    {
+      "world": "ruptured-film",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "d0f0db4e",
+      "limitSeconds": 15,
+      "fixed": false,
+      "load": 3085,
+      "startup": {
+        "prepareWorld": 119.7,
+        "render": 177.4
+      },
+      "samples": 887,
+      "visible": 359,
+      "hits": 3,
+      "kills": 1,
+      "contactInterval": 15.7,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0.1,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 4.5,
+      "hitCheckpoints": [
+        4.5,
+        4.3,
+        4.4
+      ],
+      "peakRender": 7.2,
+      "typical": [
+        1.3,
+        1.8
+      ],
+      "combatRender": [
+        1.5,
+        1.8,
+        2.9
+      ],
+      "peakStep": 11.3,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.2,
+        18.6,
+        20
+      ],
+      "wallSeconds": 14.77,
+      "over50": 0,
+      "hitIntervals": [
+        15.7,
+        17.7,
+        15.3
+      ],
+      "killIntervals": [
+        15.3
+      ],
+      "toolIntervals": [],
+      "firstVisibleInterval": 16.2,
+      "slowFrames": [],
+      "longest": {
+        "gameMs": 4532,
+        "intervalMs": 20,
+        "stepMs": 4.4,
+        "renderMs": 1.6,
+        "checkpointMs": 0.1,
+        "hits": 3,
+        "kills": 1
+      }
+    }
+  ],
+  "tools": [
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "toolIds": [
+        "silver_back_hand_mirror",
+        "wooden_thread_spool"
+      ],
+      "limitSeconds": 15,
+      "fixed": false,
+      "load": 3429,
+      "startup": {
+        "prepareWorld": 264.3,
+        "render": 213.9
+      },
+      "samples": 897,
+      "visible": 490,
+      "hits": 3,
+      "kills": 1,
+      "tools": 2,
+      "powers": [
+        "image_lure",
+        "tripwire"
+      ],
+      "contactInterval": 16.7,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 4.6,
+      "hitCheckpoints": [
+        4.6,
+        4.4,
+        4.5
+      ],
+      "peakRender": 5.2,
+      "typical": [
+        1.7,
+        2.2
+      ],
+      "combatRender": [
+        1.8,
+        2.3,
+        3.5
+      ],
+      "peakStep": 12,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.3,
+        18.7,
+        21
+      ],
+      "wallSeconds": 14.93,
+      "over50": 0,
+      "hitIntervals": [
+        16.7,
+        15.3,
+        18.7
+      ],
+      "killIntervals": [
+        18.7
+      ],
+      "toolIntervals": [
+        17.9,
+        16.9
+      ],
+      "firstVisibleInterval": 11.7,
+      "slowFrames": [],
+      "longest": {
+        "gameMs": 4382,
+        "intervalMs": 21,
+        "stepMs": 4.9,
+        "renderMs": 2.3,
+        "checkpointMs": 0.1,
+        "hits": 3,
+        "kills": 1
+      },
+      "firstTool": {
+        "fromMs": 7031,
+        "samples": 73,
+        "links": 0,
+        "uploadedBytes": 655032,
+        "peakRenderMs": 3.2,
+        "peakStepMs": 11.8
+      }
+    }
+  ],
+  "controls": [
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "toolIds": [
+        "split_tongue_bell",
+        "lead_type_stamp"
+      ],
+      "limitSeconds": 15,
+      "fixed": false,
+      "load": 3242,
+      "startup": {
+        "prepareWorld": 160.6,
+        "render": 170.9
+      },
+      "samples": 896,
+      "visible": 491,
+      "hits": 3,
+      "kills": 1,
+      "tools": 2,
+      "powers": [
+        "sound_lure",
+        "slow_zone"
+      ],
+      "contactInterval": 17.5,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 4.7,
+      "hitCheckpoints": [
+        4.7,
+        4.5,
+        4.6
+      ],
+      "peakRender": 4.8,
+      "typical": [
+        1.7,
+        2.2
+      ],
+      "combatRender": [
+        1.8,
+        2.2,
+        3.4
+      ],
+      "peakStep": 12,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.2,
+        18.6,
+        62.1
+      ],
+      "wallSeconds": 14.94,
+      "over50": 1,
+      "hitIntervals": [
+        17.5,
+        16.7,
+        16
+      ],
+      "killIntervals": [
+        16
+      ],
+      "toolIntervals": [
+        16.3,
+        17.4
+      ],
+      "firstVisibleInterval": 9.9,
+      "slowFrames": [
+        {
+          "ms": 7116,
+          "intervalMs": 62.1,
+          "stepMs": 4.6,
+          "checkpointMs": 0.1,
+          "renderMs": 2.1,
+          "hit": false,
+          "kill": false,
+          "visible": 0
+        }
+      ],
+      "longest": {
+        "gameMs": 7116,
+        "intervalMs": 62.1,
+        "stepMs": 4.6,
+        "renderMs": 2.1,
+        "checkpointMs": 0.1,
+        "hits": 3,
+        "kills": 1
+      },
+      "firstTool": {
+        "fromMs": 7050,
+        "samples": 71,
+        "links": 0,
+        "uploadedBytes": 652676,
+        "peakRenderMs": 2.8,
+        "peakStepMs": 9.2
+      }
+    }
+  ],
+  "outfit": [
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "kit": [
+        "waist_sash",
+        "leg_cargo"
+      ],
+      "toolIds": [
+        "silver_back_hand_mirror"
+      ],
+      "limitSeconds": 15,
+      "fixed": false,
+      "load": 3722,
+      "startup": {
+        "prepareWorld": 333,
+        "render": 384.7
+      },
+      "samples": 895,
+      "visible": 488,
+      "hits": 3,
+      "kills": 1,
+      "tools": 1,
+      "powers": [
+        "image_lure"
+      ],
+      "contactInterval": 16.7,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 6.5,
+      "hitCheckpoints": [
+        4.5,
+        4.4,
+        4.5
+      ],
+      "peakRender": 4.6,
+      "typical": [
+        1.8,
+        2.6
+      ],
+      "combatRender": [
+        1.9,
+        2.2,
+        3.5
+      ],
+      "peakStep": 17.2,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.4,
+        18.7,
+        20.1
+      ],
+      "wallSeconds": 14.9,
+      "over50": 0,
+      "hitIntervals": [
+        16.7,
+        17.6,
+        17.2
+      ],
+      "killIntervals": [
+        17.2
+      ],
+      "toolIntervals": [
+        19.8
+      ],
+      "firstVisibleInterval": 10.1,
+      "slowFrames": [],
+      "longest": {
+        "gameMs": 87,
+        "intervalMs": 20.1,
+        "stepMs": 6.4,
+        "renderMs": 2.8,
+        "checkpointMs": 0.2,
+        "hits": 0,
+        "kills": 0
+      },
+      "firstTool": {
+        "fromMs": 7168,
+        "samples": 73,
+        "links": 0,
+        "uploadedBytes": 726544,
+        "peakRenderMs": 4.6,
+        "peakStepMs": 17.2
+      }
+    }
+  ],
+  "drop": [
+    {
+      "world": "cinder-ridge",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "186fa7d4",
+      "limitSeconds": 15,
+      "fixed": false,
+      "load": 2994,
+      "samples": 254,
+      "visible": 250,
+      "hits": 3,
+      "kills": 1,
+      "contactInterval": 17.5,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 4.5,
+      "hitCheckpoints": [
+        4.5,
+        4.5,
+        4.5
+      ],
+      "peakRender": 7,
+      "typical": [
+        1.5,
+        1.8
+      ],
+      "combatRender": [
+        1.5,
+        1.8,
+        2.8
+      ],
+      "peakStep": 11.5,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.2,
+        18.6,
+        20.5
+      ],
+      "modelInterval": 12.7,
+      "drops": [
+        "marker",
+        "model"
+      ],
+      "wallSeconds": 4.21,
+      "over50": 0,
+      "hitIntervals": [
+        17.5,
+        15.1,
+        17.2
+      ],
+      "killIntervals": [
+        17.2
+      ],
+      "toolIntervals": [],
+      "firstVisibleInterval": 11.1,
+      "slowFrames": [],
+      "longest": {
+        "gameMs": 4417,
+        "intervalMs": 20.5,
+        "stepMs": 4.7,
+        "renderMs": 1.9,
+        "checkpointMs": 0.1,
+        "hits": 3,
+        "kills": 1
+      }
+    }
+  ],
+  "heavy": [
+    {
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 2,
+      "actual": 2,
+      "hash": "c144d954",
+      "limitSeconds": 26,
+      "fixed": false,
+      "load": 3749,
+      "startup": {
+        "prepareWorld": 139.7,
+        "render": 195.1
+      },
+      "samples": 1556,
+      "visible": 1025,
+      "hits": 3,
+      "kills": 1,
+      "contactInterval": 17.9,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 6.5,
+      "hitCheckpoints": [
+        6,
+        6,
+        5.7
+      ],
+      "peakRender": 3.1,
+      "typical": [
+        1.5,
+        1.9
+      ],
+      "combatRender": [
+        1.5,
+        1.9,
+        3.1
+      ],
+      "peakStep": 13.6,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.3,
+        18.6,
+        20.3
+      ],
+      "hunt": [
+        {
+          "cycle": 0,
+          "resolved": 0,
+          "marks": 3,
+          "at": 15016,
+          "visible": 1,
+          "interval": 15.1
+        },
+        {
+          "cycle": 0,
+          "resolved": 1,
+          "marks": 3,
+          "at": 18016,
+          "visible": 1,
+          "interval": 17.5
+        },
+        {
+          "cycle": 0,
+          "resolved": 2,
+          "marks": 3,
+          "at": 18649,
+          "visible": 1,
+          "interval": 17.7
+        },
+        {
+          "cycle": 0,
+          "resolved": 3,
+          "marks": 3,
+          "at": 19283,
+          "visible": 1,
+          "interval": 17.4
+        }
+      ],
+      "wallSeconds": 25.91,
+      "over50": 0,
+      "hitIntervals": [
+        17.9,
+        15,
+        17
+      ],
+      "killIntervals": [
+        17
+      ],
+      "toolIntervals": [],
+      "firstVisibleInterval": 16.6,
+      "slowFrames": [],
+      "longest": {
+        "gameMs": 2333,
+        "intervalMs": 20.3,
+        "stepMs": 3.9,
+        "renderMs": 1.7,
+        "checkpointMs": 0,
+        "hits": 0,
+        "kills": 0
+      }
+    },
+    {
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 2,
+      "actual": 2,
+      "hash": "200c8391",
+      "limitSeconds": 26,
+      "fixed": false,
+      "load": 4510,
+      "startup": {
+        "prepareWorld": 156.3,
+        "render": 213.1
+      },
+      "samples": 1554,
+      "visible": 816,
+      "hits": 3,
+      "kills": 1,
+      "contactInterval": 16.6,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 9.4,
+      "hitCheckpoints": [
+        6,
+        8.5,
+        9.4
+      ],
+      "peakRender": 11,
+      "typical": [
+        2,
+        4.2
+      ],
+      "combatRender": [
+        2.3,
+        4.7,
+        11
+      ],
+      "peakStep": 22.5,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.3,
+        18.6,
+        34.5
+      ],
+      "hunt": [
+        {
+          "cycle": 0,
+          "resolved": 0,
+          "marks": 1,
+          "at": 13516,
+          "visible": 1,
+          "interval": 15.4
+        },
+        {
+          "cycle": 0,
+          "resolved": 1,
+          "marks": 1,
+          "at": 16616,
+          "visible": 1,
+          "interval": 16.7
+        }
+      ],
+      "wallSeconds": 25.9,
+      "over50": 0,
+      "hitIntervals": [
+        16.6,
+        19.6,
+        28
+      ],
+      "killIntervals": [
+        28
+      ],
+      "toolIntervals": [],
+      "firstVisibleInterval": 14.3,
+      "slowFrames": [],
+      "longest": {
+        "gameMs": 16283,
+        "intervalMs": 34.5,
+        "stepMs": 17.3,
+        "renderMs": 4.3,
+        "checkpointMs": 8.4,
+        "hits": 3,
+        "kills": 1
+      }
+    },
+    {
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 2,
+      "actual": 2,
+      "hash": "fd50a544",
+      "limitSeconds": 26,
+      "fixed": false,
+      "load": 4189,
+      "startup": {
+        "prepareWorld": 130.2,
+        "render": 207.5
+      },
+      "samples": 1556,
+      "visible": 811,
+      "hits": 3,
+      "kills": 1,
+      "contactInterval": 17,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 12.2,
+      "hitCheckpoints": [
+        6.1,
+        6.2,
+        5.8
+      ],
+      "peakRender": 9.5,
+      "typical": [
+        1.6,
+        2.6
+      ],
+      "combatRender": [
+        1.9,
+        3.7,
+        9.5
+      ],
+      "peakStep": 25.5,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.3,
+        18.6,
+        30
+      ],
+      "hunt": [
+        {
+          "cycle": 0,
+          "resolved": 0,
+          "marks": 1,
+          "at": 14016,
+          "visible": 1,
+          "interval": 17
+        },
+        {
+          "cycle": 0,
+          "resolved": 1,
+          "marks": 1,
+          "at": 17566,
+          "visible": 0,
+          "interval": 18.5
+        }
+      ],
+      "wallSeconds": 25.91,
+      "over50": 0,
+      "hitIntervals": [
+        17,
+        16.7,
+        17.1
+      ],
+      "killIntervals": [
+        17.1
+      ],
+      "toolIntervals": [],
+      "firstVisibleInterval": 9.7,
+      "slowFrames": [],
+      "longest": {
+        "gameMs": 21599,
+        "intervalMs": 30,
+        "stepMs": 25.5,
+        "renderMs": 8.2,
+        "checkpointMs": 12.2,
+        "hits": 3,
+        "kills": 1
+      }
+    }
+  ],
+  "repeats": [
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "toolIds": [
+        "split_tongue_bell",
+        "lead_type_stamp"
+      ],
+      "limitSeconds": 15,
+      "fixed": false,
+      "load": 3120,
+      "startup": {
+        "prepareWorld": 160.4,
+        "render": 167.4
+      },
+      "samples": 888,
+      "visible": 483,
+      "hits": 3,
+      "kills": 1,
+      "tools": 2,
+      "powers": [
+        "sound_lure",
+        "slow_zone"
+      ],
+      "contactInterval": 17.5,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 4.8,
+      "hitCheckpoints": [
+        4.6,
+        4.1,
+        4.8
+      ],
+      "peakRender": 5.1,
+      "typical": [
+        1.7,
+        2.3
+      ],
+      "combatRender": [
+        1.9,
+        2.3,
+        3.6
+      ],
+      "peakStep": 12.3,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.4,
+        18.7,
+        22.2
+      ],
+      "wallSeconds": 14.77,
+      "over50": 0,
+      "hitIntervals": [
+        17.5,
+        16.8,
+        16.2
+      ],
+      "killIntervals": [
+        16.2
+      ],
+      "toolIntervals": [
+        16.1,
+        16
+      ],
+      "firstVisibleInterval": 10.4,
+      "slowFrames": [],
+      "longest": {
+        "gameMs": 4433,
+        "intervalMs": 22.2,
+        "stepMs": 4.8,
+        "renderMs": 2,
+        "checkpointMs": 0.1,
+        "hits": 3,
+        "kills": 1
+      },
+      "firstTool": {
+        "fromMs": 7083,
+        "samples": 73,
+        "links": 0,
+        "uploadedBytes": 655108,
+        "peakRenderMs": 2.9,
+        "peakStepMs": 9.1
+      }
+    },
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "toolIds": [
+        "split_tongue_bell",
+        "lead_type_stamp"
+      ],
+      "limitSeconds": 15,
+      "fixed": false,
+      "load": 3285,
+      "startup": {
+        "prepareWorld": 240.3,
+        "render": 167.3
+      },
+      "samples": 888,
+      "visible": 483,
+      "hits": 3,
+      "kills": 1,
+      "tools": 2,
+      "powers": [
+        "sound_lure",
+        "slow_zone"
+      ],
+      "contactInterval": 15.7,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 4.7,
+      "hitCheckpoints": [
+        4.5,
+        4.7,
+        4.6
+      ],
+      "peakRender": 5.2,
+      "typical": [
+        1.7,
+        2.1
+      ],
+      "combatRender": [
+        1.8,
+        2.2,
+        3.5
+      ],
+      "peakStep": 12.2,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.3,
+        18.6,
+        21.9
+      ],
+      "wallSeconds": 14.78,
+      "over50": 0,
+      "hitIntervals": [
+        15.7,
+        16.7,
+        16.2
+      ],
+      "killIntervals": [
+        16.2
+      ],
+      "toolIntervals": [
+        16.5,
+        16.9
+      ],
+      "firstVisibleInterval": 18,
+      "slowFrames": [],
+      "longest": {
+        "gameMs": 4450,
+        "intervalMs": 21.9,
+        "stepMs": 5.1,
+        "renderMs": 2.4,
+        "checkpointMs": 0.1,
+        "hits": 3,
+        "kills": 1
+      },
+      "firstTool": {
+        "fromMs": 7100,
+        "samples": 73,
+        "links": 0,
+        "uploadedBytes": 655108,
+        "peakRenderMs": 3.1,
+        "peakStepMs": 8.8
+      }
+    },
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "toolIds": [
+        "split_tongue_bell",
+        "lead_type_stamp"
+      ],
+      "limitSeconds": 15,
+      "fixed": false,
+      "load": 3150,
+      "startup": {
+        "prepareWorld": 236.9,
+        "render": 168.5
+      },
+      "samples": 888,
+      "visible": 483,
+      "hits": 3,
+      "kills": 1,
+      "tools": 2,
+      "powers": [
+        "sound_lure",
+        "slow_zone"
+      ],
+      "contactInterval": 16.7,
+      "lights": [
+        5
+      ],
+      "links": 0,
+      "deferredLinks": 0,
+      "deferredQuery": 0,
+      "peakLinks": 0,
+      "peakQuery": 0,
+      "peakCheckpoint": 4.6,
+      "hitCheckpoints": [
+        4.6,
+        4.5,
+        4.6
+      ],
+      "peakRender": 5,
+      "typical": [
+        1.6,
+        2.1
+      ],
+      "combatRender": [
+        1.8,
+        2.2,
+        3.3
+      ],
+      "peakStep": 11.9,
+      "step33": 0,
+      "actualIntervals": [
+        16.7,
+        18.4,
+        18.6,
+        21.8
+      ],
+      "wallSeconds": 14.77,
+      "over50": 0,
+      "hitIntervals": [
+        16.7,
+        16,
+        15.8
+      ],
+      "killIntervals": [
+        15.8
+      ],
+      "toolIntervals": [
+        16.7,
+        17.4
+      ],
+      "firstVisibleInterval": 9.7,
+      "slowFrames": [],
+      "longest": {
+        "gameMs": 4450,
+        "intervalMs": 21.8,
+        "stepMs": 5,
+        "renderMs": 2.3,
+        "checkpointMs": 0.2,
+        "hits": 3,
+        "kills": 1
+      },
+      "firstTool": {
+        "fromMs": 7100,
+        "samples": 73,
+        "links": 0,
+        "uploadedBytes": 655108,
+        "peakRenderMs": 2.9,
+        "peakStepMs": 8.8
+      }
+    }
+  ],
+  "savePairs": [
+    {
+      "world": "crystal-fibre",
+      "grade": "low",
+      "seed": 2,
+      "actual": 546045426,
+      "hash": "80222665",
+      "before": {
+        "count": 24,
+        "storedUnits": 131185,
+        "checkpoint": [
+          5.6,
+          8.8,
+          9.1
+        ],
+        "capture": [
+          1,
+          1.5,
+          2.1
+        ],
+        "map": [
+          0.5,
+          0.8,
+          0.9
+        ],
+        "prepare": [
+          4.1,
+          5.4,
+          6.1
+        ],
+        "store": [
+          0.4,
+          0.8,
+          1
+        ],
+        "atContact": [
+          4.7,
+          7.8
+        ],
+        "hits": 2,
+        "kills": 1,
+        "end": {
+          "ms": 10017,
+          "at": [
+            506,
+            268
+          ],
+          "hp": 90,
+          "poll": 29.82,
+          "assim": 0,
+          "load": 57,
+          "cap": 160,
+          "fuel": 1,
+          "wear": 58,
+          "kills": 1,
+          "hits": 2,
+          "searches": 1,
+          "fire": 0,
+          "gain": [
+            "coat_pilot",
+            "foot_boot"
+          ],
+          "charges": [],
+          "paid": {
+            "natural": 1.8243212459999376,
+            "detection": 3,
+            "gear-hit": 10
+          },
+          "pursuit": 1200,
+          "full": 0,
+          "peak": 29.82
+        }
+      },
+      "after": {
+        "count": 24,
+        "storedUnits": 131130,
+        "checkpoint": [
+          3.3,
+          5.1,
+          5.9
+        ],
+        "capture": [
+          0.5,
+          0.9,
+          1
+        ],
+        "map": [
+          0,
+          0.1,
+          0.3
+        ],
+        "prepare": [
+          2.3,
+          3.3,
+          3.5
+        ],
+        "store": [
+          0.3,
+          0.4,
+          0.8
+        ],
+        "atContact": [
+          5,
+          5.9
+        ],
+        "hits": 2,
+        "kills": 1,
+        "end": {
+          "ms": 10033,
+          "at": [
+            506,
+            268
+          ],
+          "hp": 90,
+          "poll": 29.83,
+          "assim": 0,
+          "load": 57,
+          "cap": 160,
+          "fuel": 1,
+          "wear": 58,
+          "kills": 1,
+          "hits": 2,
+          "searches": 1,
+          "fire": 0,
+          "gain": [
+            "coat_pilot",
+            "foot_boot"
+          ],
+          "charges": [],
+          "paid": {
+            "natural": 1.8272167539999373,
+            "detection": 3,
+            "gear-hit": 10
+          },
+          "pursuit": 1200,
+          "full": 0,
+          "peak": 29.83
+        }
+      }
+    },
+    {
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 2,
+      "actual": 2,
+      "hash": "a68f0515",
+      "before": {
+        "count": 23,
+        "storedUnits": 216748,
+        "checkpoint": [
+          7.2,
+          10,
+          10.5
+        ],
+        "capture": [
+          1.5,
+          2.1,
+          2.2
+        ],
+        "map": [
+          0.8,
+          1,
+          1.1
+        ],
+        "prepare": [
+          5.1,
+          6.6,
+          7.1
+        ],
+        "store": [
+          0.5,
+          0.7,
+          0.9
+        ],
+        "atContact": [
+          10,
+          9.1,
+          10.5
+        ],
+        "hits": 3,
+        "kills": 1,
+        "end": {
+          "ms": 10002,
+          "at": [
+            388,
+            329
+          ],
+          "hp": 85,
+          "poll": 36.17,
+          "assim": 0,
+          "load": 35,
+          "cap": 160,
+          "fuel": 1,
+          "wear": 57,
+          "kills": 1,
+          "hits": 3,
+          "searches": 1,
+          "fire": 0,
+          "gain": [
+            "waist_sash"
+          ],
+          "charges": [],
+          "paid": {
+            "natural": 3.167741999999782,
+            "detection": 3,
+            "gear-hit": 15
+          },
+          "pursuit": 2066.67,
+          "full": 0,
+          "peak": 36.17
+        }
+      },
+      "after": {
+        "count": 23,
+        "storedUnits": 216711,
+        "checkpoint": [
+          5.7,
+          7.9,
+          10.9
+        ],
+        "capture": [
+          0.9,
+          1.5,
+          2.1
+        ],
+        "map": [
+          0,
+          0.1,
+          0.2
+        ],
+        "prepare": [
+          4.1,
+          5.3,
+          6.4
+        ],
+        "store": [
+          0.6,
+          1.4,
+          1.4
+        ],
+        "atContact": [
+          7.2,
+          7,
+          7.5
+        ],
+        "hits": 3,
+        "kills": 1,
+        "end": {
+          "ms": 10002,
+          "at": [
+            388,
+            329
+          ],
+          "hp": 85,
+          "poll": 36.17,
+          "assim": 0,
+          "load": 35,
+          "cap": 160,
+          "fuel": 1,
+          "wear": 57,
+          "kills": 1,
+          "hits": 3,
+          "searches": 1,
+          "fire": 0,
+          "gain": [
+            "waist_sash"
+          ],
+          "charges": [],
+          "paid": {
+            "natural": 3.167736311999768,
+            "detection": 2.9999999999999982,
+            "gear-hit": 15
+          },
+          "pursuit": 2066.67,
+          "full": 0,
+          "peak": 36.17
+        }
+      }
+    },
+    {
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 2,
+      "actual": 2,
+      "hash": "200c8391",
+      "before": {
+        "count": 23,
+        "storedUnits": 368694,
+        "checkpoint": [
+          9.7,
+          12.6,
+          12.8
+        ],
+        "capture": [
+          2,
+          2.7,
+          2.8
+        ],
+        "map": [
+          1.1,
+          1.6,
+          1.9
+        ],
+        "prepare": [
+          6.7,
+          8.9,
+          9
+        ],
+        "store": [
+          0.7,
+          0.9,
+          0.9
+        ],
+        "atContact": [
+          10.6,
+          10,
+          10.6
+        ],
+        "hits": 3,
+        "kills": 1,
+        "end": {
+          "ms": 10020,
+          "at": [
+            365,
+            543
+          ],
+          "hp": 79,
+          "poll": 37.64,
+          "assim": 0,
+          "load": 38,
+          "cap": 160,
+          "fuel": 1,
+          "wear": 57,
+          "kills": 1,
+          "hits": 3,
+          "searches": 1,
+          "fire": 0,
+          "gain": [
+            "leg_knee"
+          ],
+          "charges": [],
+          "paid": {
+            "natural": 4.641355333333301,
+            "detection": 3,
+            "gear-hit": 15
+          },
+          "pursuit": 1966.67,
+          "full": 0,
+          "peak": 37.64
+        }
+      },
+      "after": {
+        "count": 23,
+        "storedUnits": 368697,
+        "checkpoint": [
+          8,
+          10.1,
+          12.3
+        ],
+        "capture": [
+          1.1,
+          1.6,
+          1.7
+        ],
+        "map": [
+          0.1,
+          0.2,
+          0.4
+        ],
+        "prepare": [
+          5.4,
+          7.1,
+          7.5
+        ],
+        "store": [
+          1.4,
+          1.6,
+          2
+        ],
+        "atContact": [
+          6.2,
+          6.3,
+          10.1
+        ],
+        "hits": 3,
+        "kills": 1,
+        "end": {
+          "ms": 10020,
+          "at": [
+            365,
+            543
+          ],
+          "hp": 79,
+          "poll": 37.64,
+          "assim": 0,
+          "load": 38,
+          "cap": 160,
+          "fuel": 1,
+          "wear": 57,
+          "kills": 1,
+          "hits": 3,
+          "searches": 1,
+          "fire": 0,
+          "gain": [
+            "leg_knee"
+          ],
+          "charges": [],
+          "paid": {
+            "natural": 4.641355333333301,
+            "detection": 3,
+            "gear-hit": 15
+          },
+          "pursuit": 1966.67,
+          "full": 0,
+          "peak": 37.64
+        }
+      }
+    }
+  ]
+}

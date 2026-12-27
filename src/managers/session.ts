@@ -68,10 +68,10 @@ export async function loadExpedition(host: Phaser.Scene, enter?: ExpeditionEntry
     return 'failed';
   };
   if (saveManager.hasPendingSave()) {
-    return fail('结算尚未保存，请先回到当前场景重试保存。');
+    return fail('本次结算还没有保存。请先回到游戏中重试保存。');
   }
   const snapshot = saveManager.captureLoadSnapshot();
-  if (!snapshot) return fail('暂时无法读取浏览器存储，原记录已保留。');
+  if (!snapshot) return fail('暂时读不到本机存档，原有进度已保留。');
   const controller = new AbortController();
   let handedToRift = false;
   activeLoad = controller;
@@ -87,11 +87,11 @@ export async function loadExpedition(host: Phaser.Scene, enter?: ExpeditionEntry
     // abandonment before any world preparation; settled returns remain intact.
     if (snapshot.runStatus === 'active' && !(generation?.version === 3
       && R100_NATIVE_WORLDS.some(world => world.enabled && generation.package.id === `r100-${world.id}`))) {
-      if (!saveManager.load('abandon-active', snapshot)) return fail('这份出行记录暂时无法结束，原记录已保留。');
+      if (!saveManager.load('abandon-active', snapshot)) return fail('暂时无法放弃本趟出行，原有进度已保留。');
       const run = inventoryStore.getRun();
-      if (!run || run.status !== 'active') return fail('这份出行记录暂时无法结束，原记录已保留。');
+      if (!run || run.status !== 'active') return fail('暂时无法放弃本趟出行，原有进度已保留。');
       const result = inventoryStore.settleRun(run.id, 'abandon', 0);
-      if (!result.ok) return fail('放弃结果尚未保存，请重试；原记录保留。');
+      if (!result.ok) return fail('未能保存。这趟出行尚未放弃，请重试。');
       enterPurification(host, 'continue', enter);
       return 'entered';
     }
@@ -101,7 +101,7 @@ export async function loadExpedition(host: Phaser.Scene, enter?: ExpeditionEntry
     if (controller.signal.aborted) return 'cancelled';
     // No await between this comparison, the prepared-only validation scope and
     // load. A cache miss inside validation is an error, never main-thread work.
-    if (!saveManager.matchesLoadSnapshot(snapshot)) return fail('等待期间记录发生了变化，请重新选择继续。原记录已保留。');
+    if (!saveManager.matchesLoadSnapshot(snapshot)) return fail('存档已更新。请再次选择「继续游戏」，读取最新进度。');
     const loaded = identity?.worldId === 'procedural-rift'
       ? withPreparedProceduralRecovery(identity, () => saveManager.load(undefined, snapshot))
       : saveManager.load(undefined, snapshot);
@@ -115,7 +115,7 @@ export async function loadExpedition(host: Phaser.Scene, enter?: ExpeditionEntry
         handedToRift = true;
         return 'entered';
       } else if (onInterrupted) { onInterrupted(); return 'interrupted'; }
-      return fail('旧记录缺少出行状态。请在标题页选择放弃本趟，基地与收存保留。');
+      return fail('旧存档缺少这趟出行的记录。请在标题页放弃本趟出行，净化点和库存会保留。');
     }
     if (loaded) {
       enterPurification(host, 'continue', enter);
@@ -127,7 +127,7 @@ export async function loadExpedition(host: Phaser.Scene, enter?: ExpeditionEntry
       // Release the load mutex only for this synchronous admitted reset.
       activeLoad = null;
       if (!beginNewExpedition(host, enter)) {
-        return fail('无法安全创建新记录。请检查浏览器存储后重试；当前进度未重置。');
+        return fail('无法创建新存档，原有进度已保留。请检查浏览器的存储权限和剩余空间后重试。');
       }
       return 'entered';
     } else {
@@ -141,7 +141,7 @@ export async function loadExpedition(host: Phaser.Scene, enter?: ExpeditionEntry
     if (onInterrupted && saveManager.matchesLoadSnapshot(snapshot) && saveManager.canAbandonInterruptedRun()) {
       onInterrupted(); return 'interrupted';
     }
-    return fail('这次未能备好裂隙，请重试。原记录已保留。');
+    return fail('裂隙未能载入，原有进度已保留。请重试。');
   } finally {
     if (activeLoad === controller) activeLoad = null;
     options.signal?.removeEventListener('abort', cancel);
@@ -161,6 +161,6 @@ export function abandonInterruptedExpedition(host: Phaser.Scene, enter?: Expedit
   const run = inventoryStore.getRun();
   if (!run || run.status !== 'active') return;
   const result = inventoryStore.settleRun(run.id, 'abandon', 0);
-  if (!result.ok) { showToastInline('放弃结果尚未保存，请重试；原记录保留。', {}); return; }
+  if (!result.ok) { showToastInline('未能保存。这趟出行尚未放弃，请重试。', {}); return; }
   enterPurification(host, 'continue', enter);
 }

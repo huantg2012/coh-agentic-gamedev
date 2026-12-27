@@ -7,6 +7,8 @@ import { createR100ProductionRecipe, validR100ProductionRecipe } from '@/generat
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
 
+import { POLLUTION_GRADE_DEFINITIONS } from '@/generated/rift-pollution-grade-data';
+
 const load = (file: string) => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf-8'));
 const policy = load('previous-policy.json');
 const cases = load('before.json');
@@ -17,7 +19,9 @@ for (const { id, seed, grade, actual, hash, dependency } of cases) {
   hunt.version = 1;
   hunt.patrol = policy[grade].patrol;
   delete hunt.encounters;
-  Object.assign(r.gradeDefinition, policy[grade].curve);
+  // Reconstruct the complete pre-field definition, including its original
+  // hazard counts. These journeys had no grade-dependent visibility.
+  r.gradeDefinition = { ...POLLUTION_GRADE_DEFINITIONS.find(row => row.id === grade), ...policy[grade].curve };
   r.package.dependencyHash = dependency;
   const label = [id, grade, seed].join('/');
   assert(validR100ProductionRecipe(r), label);

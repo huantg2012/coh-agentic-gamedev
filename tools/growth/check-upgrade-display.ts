@@ -41,9 +41,9 @@ for (const [level, expected] of [100, 115, 130, 145, 160].entries()) {
   const next = vitality.effectPreview(level - 1, level);
   assert.equal(next.value, String(expected));
   assert.equal(next.currentValue, String(expected - 15));
-  assert.equal(next.gain, '完整度上限 +15');
-  assert.equal(next.label, '自身完整度上限');
-  assert.match(next.flavor!, /厌恶污染覆盖/);
+  assert.equal(next.gain, '生命上限 +15');
+  assert.equal(next.label, '生命上限');
+  assert.match(next.flavor!, /身体逐渐变得坚韧/);
   assert.match(next.note!, /不改变装置完整度/);
 }
 assert(!vitality.effectLabel(0, 4).includes('延缓覆盖'));
@@ -54,16 +54,16 @@ for (const [level, reduction] of [0, 4, 8, 12, 16, 20].entries()) {
   applyLevel('growth_chaos_resist', level);
   assert.equal(resistance.effectPreview(level).value, `减缓 ${reduction}%`);
   assert.equal(Math.round(growthSystem.getModifiers().chaosResist * 100), reduction);
-  assert.match(resistance.effectPreview(level).note!, /随时间积累.*不改变起始混乱/);
+  assert.match(resistance.effectPreview(level).note!, /随时间积累.*不改变初始污染/);
   if (level > 0) assert.equal(resistance.effectPreview(level - 1, level).gain,
-    level === 1 ? '自然混乱增速减缓 4%' : '自然混乱增速再减缓 4 个百分点');
+    level === 1 ? '污染自然增长速度降低 4%' : '污染自然增长速度再降低 4 个百分点');
 }
 const affinity = display('growth_kindling_affinity');
 for (let level = 0; level <= 3; level++) {
   applyLevel('growth_kindling_affinity', level);
   assert.equal(affinity.effectPreview(level).value, `+${growthSystem.getModifiers().kindlingAffinity}`);
-  if (level > 0) assert.equal(affinity.effectPreview(level - 1, level).gain, '每堆基础额外薪柴 +1');
-  assert.match(affinity.effectPreview(level).note!, /再受储藏效能影响/);
+  if (level > 0) assert.equal(affinity.effectPreview(level - 1, level).gain, '每堆额外薪柴 +1');
+  assert.match(affinity.effectPreview(level).note!, /再按储藏装置的效果计算/);
 }
 console.log('PASS resistance uses percentage points for repeat purchases; affinity separates +1 from its accumulated bonus');
 
@@ -73,7 +73,7 @@ for (const [level, capacity] of [1, 2, 3, 4].entries()) {
   assert.equal(contaminantSystem.getDefenseSlotCount(), capacity);
   assert.equal(offering.effectPreview(level).value, `${capacity} 件`);
   if (level > 0) assert.equal(offering.effectPreview(level - 1, level).gain, '可多供奉 1 件物品');
-  assert.match(offering.effectPreview(level).note!, /成熟速度不变/);
+  assert.match(offering.effectPreview(level).note!, /供奉进度不会加快/);
 }
 const sortie = display('growth_sortie_slot');
 for (const [level, activeCount] of [2, 3].entries()) {
@@ -88,18 +88,18 @@ console.log('PASS capacity descriptions agree with actual offering and active/pa
 const forecast = display('growth_forecast_clarity');
 const unknown = JSON.stringify(forecast.effectPreview(0));
 assert.match(unknown, /可能误报/);
-assert(!/准确|供奉前压力/.test(unknown));
+assert(!/准确|减伤前的伤害/.test(unknown));
 const first = JSON.stringify(forecast.effectPreview(1));
 assert.match(first, /准确强度/);
-assert(!/重点装置|供奉前压力/.test(first));
+assert(!/重点装置|减伤前的伤害/.test(first));
 const second = JSON.stringify(forecast.effectPreview(2));
 assert.match(second, /准确强度/);
 assert.match(second, /重点装置/);
-assert(!second.includes('供奉前压力'));
+assert(!second.includes('减伤前的伤害'));
 const third = JSON.stringify(forecast.effectPreview(3));
-for (const ability of ['准确强度', '重点装置', '供奉前压力']) assert(third.includes(ability));
+for (const ability of ['准确强度', '重点装置', '减伤前的伤害']) assert(third.includes(ability));
 assert.equal(forecast.effectPreview(1, 2).gain, '辨清下次冲击的重点装置');
-assert.equal(forecast.effectPreview(2, 3).gain, '读取下次各装置的供奉前压力');
+assert.equal(forecast.effectPreview(2, 3).gain, '看清下次冲击中各装置在供奉减伤前会受到多少伤害');
 assert.equal(forecast.effectPreview(2, 3).currentValue, undefined, 'Qualitative upgrades should not repeat earlier abilities in an arrow comparison');
 assert.equal(forecast.effectPreview(2, 3).label, '刻入后可辨明');
 assert.equal(forecast.effectPreview(3).label, '现已辨明');

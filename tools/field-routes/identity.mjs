@@ -25,7 +25,7 @@ try {
     (await import('/tools/field-routes/signals.mjs')).readSignals(),
   );
   assert.deepEqual(signals, {
-    risks: [true, false, false, false, false, false, false, false, true, false, false, true],
+    risks: [true, false, false, true, false, false, false, false, false, false, true, false, false, true],
     search: [false, true],
     warn: true,
     sources: [24, 0],
@@ -39,11 +39,15 @@ try {
       [0, false, true],
       [1, false, false],
     ],
-    shared: [1, 'second', true, true, false, false, false],
+    shared: [1, 'second', true, true, false, false, false, false, true],
   });
   console.log('命中声圈、可能击倒、核心占位、视野外、静音、追击与无副作用检查通过');
   let errors = 0;
-  for (const { id, grade, seed } of baseline.filter((x) => process.argv.includes('--all') || x.seed === 156)) {
+  // On these two patrols an ambiguous U-turn used to select a different
+  // search position or reject a complete landmass in one JS runtime.
+  const reversal = (x) => x.grade === 'severe' &&
+    ((x.id === 'ruptured-film' && x.seed === 6) || (x.id === 'cinder-ridge' && x.seed === 92));
+  for (const { id, grade, seed } of baseline.filter((x) => process.argv.includes('--all') || x.seed === 156 || reversal(x))) {
     const r = createR100ProductionRecipe(id, seed, grade);
     const world = createR100ProductionMap(r);
     const remote = await page.evaluate(async (recipe) => {

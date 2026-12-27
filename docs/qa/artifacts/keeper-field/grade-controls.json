@@ -1,0 +1,3873 @@
+{
+  "runs": [
+    {
+      "job": {
+        "world": "crystal-fibre",
+        "seed": 2,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-crystal-fibre-2"
+      },
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 2,
+      "actual": 2,
+      "hash": "200c8391",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 5,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 22,
+          "metres": 8.21,
+          "leadMs": 400,
+          "minVisibility": 0.251079
+        },
+        {
+          "group": 3,
+          "firstMs": 13455,
+          "metres": 7.59,
+          "leadMs": 400,
+          "minVisibility": 0.031228
+        },
+        {
+          "group": 1,
+          "firstMs": 22488,
+          "metres": 6.919,
+          "leadMs": 400,
+          "minVisibility": 0.037022
+        },
+        {
+          "group": 4,
+          "firstMs": 29155,
+          "metres": 7.538,
+          "leadMs": 400,
+          "minVisibility": 0.049092
+        },
+        {
+          "group": 2,
+          "firstMs": 35522,
+          "metres": 6.248,
+          "leadMs": 400,
+          "minVisibility": 0.397648
+        }
+      ],
+      "chases": 5,
+      "enemyDamage": 63,
+      "endMs": 38822,
+      "hp": 37,
+      "poll": 64.69,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "cinder-ridge",
+        "seed": 2,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-cinder-ridge-2"
+      },
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 2,
+      "actual": 2,
+      "hash": "c144d954",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 5,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 25,
+          "metres": 7.9,
+          "leadMs": 400,
+          "minVisibility": 0.449595
+        },
+        {
+          "group": 3,
+          "firstMs": 13058,
+          "metres": 7.59,
+          "leadMs": 400,
+          "minVisibility": 0.035123
+        },
+        {
+          "group": 1,
+          "firstMs": 23158,
+          "metres": 8.003,
+          "leadMs": 400,
+          "minVisibility": 0.040806
+        },
+        {
+          "group": 13,
+          "firstMs": 32725,
+          "metres": 7.384,
+          "leadMs": 400,
+          "minVisibility": 0.055426
+        },
+        {
+          "group": 2,
+          "firstMs": 44392,
+          "metres": 6.919,
+          "leadMs": 400,
+          "minVisibility": 0.039158
+        }
+      ],
+      "chases": 4,
+      "enemyDamage": 42,
+      "endMs": 49425,
+      "hp": 49,
+      "poll": 74.02,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "ruptured-film",
+        "seed": 2,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-ruptured-film-2"
+      },
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 2,
+      "actual": 2,
+      "hash": "fd50a544",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 3,
+      "offered": false,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 25,
+          "metres": 7.848,
+          "leadMs": 400,
+          "minVisibility": 0.509987
+        },
+        {
+          "group": 3,
+          "firstMs": 12325,
+          "metres": 8.158,
+          "leadMs": 400,
+          "minVisibility": 0.032087
+        },
+        {
+          "group": 1,
+          "firstMs": 20358,
+          "metres": 8.158,
+          "leadMs": 400,
+          "minVisibility": 0.021669
+        }
+      ],
+      "chases": 5,
+      "enemyDamage": 84,
+      "endMs": 42658,
+      "hp": 16,
+      "poll": 70.79,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "crystal-fibre",
+        "seed": 6,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-crystal-fibre-6"
+      },
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 6,
+      "actual": 6,
+      "hash": "241db3e3",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 4,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 25,
+          "metres": 8.21,
+          "leadMs": 400,
+          "minVisibility": 0.352061
+        },
+        {
+          "group": 14,
+          "firstMs": 12192,
+          "metres": 7.022,
+          "leadMs": 400,
+          "minVisibility": 0.028645
+        },
+        {
+          "group": 1,
+          "firstMs": 20825,
+          "metres": 7.745,
+          "leadMs": 400,
+          "minVisibility": 0.022825
+        },
+        {
+          "group": 2,
+          "firstMs": 34258,
+          "metres": 7.538,
+          "leadMs": 400,
+          "minVisibility": 0.0206
+        }
+      ],
+      "chases": 4,
+      "enemyDamage": 63,
+      "endMs": 46292,
+      "hp": 29,
+      "poll": 78.6,
+      "wear": 56,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "cinder-ridge",
+        "seed": 6,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-cinder-ridge-6"
+      },
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 6,
+      "actual": 6,
+      "hash": "07440905",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 4,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 25,
+          "metres": 7.435,
+          "leadMs": 400,
+          "minVisibility": 0.663628
+        },
+        {
+          "group": 3,
+          "firstMs": 14425,
+          "metres": 7.229,
+          "leadMs": 400,
+          "minVisibility": 0.022726
+        },
+        {
+          "group": 1,
+          "firstMs": 20292,
+          "metres": 7.435,
+          "leadMs": 400,
+          "minVisibility": 0.02834
+        },
+        {
+          "group": 2,
+          "firstMs": 35758,
+          "metres": 7.229,
+          "leadMs": 400,
+          "minVisibility": 0.028269
+        }
+      ],
+      "chases": 3,
+      "enemyDamage": 63,
+      "endMs": 46792,
+      "hp": 37,
+      "poll": 66.63,
+      "wear": 56,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "ruptured-film",
+        "seed": 6,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-ruptured-film-6"
+      },
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 6,
+      "actual": 6,
+      "hash": "ac1fb6f8",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.677,
+      "engaged": 1,
+      "choices": 3,
+      "offered": false,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 30,
+          "metres": 7.848,
+          "leadMs": 400,
+          "minVisibility": 0.509955
+        },
+        {
+          "group": 3,
+          "firstMs": 13797,
+          "metres": 7.435,
+          "leadMs": 400,
+          "minVisibility": 0.03694
+        },
+        {
+          "group": 1,
+          "firstMs": 18963,
+          "metres": 7.952,
+          "leadMs": 400,
+          "minVisibility": 0.020634
+        }
+      ],
+      "chases": 2,
+      "enemyDamage": 63,
+      "endMs": 47897,
+      "hp": 33,
+      "poll": 68,
+      "wear": 56,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 1,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "crystal-fibre",
+        "seed": 13,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-crystal-fibre-13"
+      },
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 13,
+      "actual": 13,
+      "hash": "1e435959",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.677,
+      "engaged": 1,
+      "choices": 4,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 30,
+          "metres": 8.21,
+          "leadMs": 400,
+          "minVisibility": 0.333927
+        },
+        {
+          "group": 3,
+          "firstMs": 12930,
+          "metres": 8.106,
+          "leadMs": 400,
+          "minVisibility": 0.048924
+        },
+        {
+          "group": 4,
+          "firstMs": 24730,
+          "metres": 4.854,
+          "leadMs": 400,
+          "minVisibility": 0.56239
+        },
+        {
+          "group": 2,
+          "firstMs": 33030,
+          "metres": 6.919,
+          "leadMs": 400,
+          "minVisibility": 0.040217
+        }
+      ],
+      "chases": 5,
+      "enemyDamage": 48,
+      "endMs": 37697,
+      "hp": 0,
+      "poll": 63.88,
+      "wear": 0,
+      "reason": "player_died",
+      "saved": true,
+      "returned": true,
+      "settled": 0,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "cinder-ridge",
+        "seed": 13,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-cinder-ridge-13"
+      },
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 13,
+      "actual": 3076616720,
+      "hash": "b383d8d3",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 4,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 27,
+          "metres": 8.21,
+          "leadMs": 400,
+          "minVisibility": 0.35257
+        },
+        {
+          "group": 3,
+          "firstMs": 12960,
+          "metres": 8.106,
+          "leadMs": 400,
+          "minVisibility": 0.051097
+        },
+        {
+          "group": 1,
+          "firstMs": 20593,
+          "metres": 7.125,
+          "leadMs": 400,
+          "minVisibility": 0.02752
+        },
+        {
+          "group": 2,
+          "firstMs": 38127,
+          "metres": 5.783,
+          "leadMs": 400,
+          "minVisibility": 0.027127
+        }
+      ],
+      "chases": 5,
+      "enemyDamage": 42,
+      "endMs": 44460,
+      "hp": 46,
+      "poll": 68.98,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "ruptured-film",
+        "seed": 13,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-ruptured-film-13"
+      },
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 13,
+      "actual": 1581125290,
+      "hash": "75604ffc",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 5,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 23,
+          "metres": 7.848,
+          "leadMs": 400,
+          "minVisibility": 0.490139
+        },
+        {
+          "group": 3,
+          "firstMs": 12557,
+          "metres": 8.158,
+          "leadMs": 400,
+          "minVisibility": 0.042215
+        },
+        {
+          "group": 1,
+          "firstMs": 19123,
+          "metres": 6.661,
+          "leadMs": 400,
+          "minVisibility": 0.0326
+        },
+        {
+          "group": 5,
+          "firstMs": 27723,
+          "metres": 4.337,
+          "leadMs": 400,
+          "minVisibility": 0.499282
+        },
+        {
+          "group": 4,
+          "firstMs": 44457,
+          "metres": 5.835,
+          "leadMs": 400,
+          "minVisibility": 0.066275
+        }
+      ],
+      "chases": 5,
+      "enemyDamage": 84,
+      "endMs": 48457,
+      "hp": 12,
+      "poll": 80.43,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "crystal-fibre",
+        "seed": 27,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-crystal-fibre-27"
+      },
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 27,
+      "actual": 27,
+      "hash": "45feac09",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 4,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 22,
+          "metres": 7.745,
+          "leadMs": 400,
+          "minVisibility": 0.541092
+        },
+        {
+          "group": 3,
+          "firstMs": 13222,
+          "metres": 7.022,
+          "leadMs": 400,
+          "minVisibility": 0.091945
+        },
+        {
+          "group": 1,
+          "firstMs": 21722,
+          "metres": 6.919,
+          "leadMs": 400,
+          "minVisibility": 0.050774
+        },
+        {
+          "group": 5,
+          "firstMs": 28355,
+          "metres": 6.093,
+          "leadMs": 400,
+          "minVisibility": 0.109052
+        }
+      ],
+      "chases": 5,
+      "enemyDamage": 100,
+      "endMs": 37522,
+      "hp": 0,
+      "poll": 71.9,
+      "wear": 0,
+      "reason": "player_died",
+      "saved": true,
+      "returned": true,
+      "settled": 0,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "cinder-ridge",
+        "seed": 27,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-cinder-ridge-27"
+      },
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 27,
+      "actual": 30841152,
+      "hash": "c8476b64",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 5,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 25,
+          "metres": 8.21,
+          "leadMs": 400,
+          "minVisibility": 0.352061
+        },
+        {
+          "group": 3,
+          "firstMs": 14225,
+          "metres": 7.435,
+          "leadMs": 400,
+          "minVisibility": 0.024482
+        },
+        {
+          "group": 1,
+          "firstMs": 21825,
+          "metres": 7.693,
+          "leadMs": 400,
+          "minVisibility": 0.028387
+        },
+        {
+          "group": 5,
+          "firstMs": 30258,
+          "metres": 6.093,
+          "leadMs": 400,
+          "minVisibility": 0.171495
+        },
+        {
+          "group": 2,
+          "firstMs": 35625,
+          "metres": 6.661,
+          "leadMs": 400,
+          "minVisibility": 0.024912
+        }
+      ],
+      "chases": 4,
+      "enemyDamage": 63,
+      "endMs": 44825,
+      "hp": 25,
+      "poll": 75.17,
+      "wear": 56,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "ruptured-film",
+        "seed": 27,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-ruptured-film-27"
+      },
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 27,
+      "actual": 27,
+      "hash": "372034e1",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 4,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 23,
+          "metres": 7.848,
+          "leadMs": 400,
+          "minVisibility": 0.509998
+        },
+        {
+          "group": 3,
+          "firstMs": 14790,
+          "metres": 7.538,
+          "leadMs": 400,
+          "minVisibility": 0.03003
+        },
+        {
+          "group": 1,
+          "firstMs": 23057,
+          "metres": 7.125,
+          "leadMs": 400,
+          "minVisibility": 0.03271
+        },
+        {
+          "group": 5,
+          "firstMs": 31757,
+          "metres": 6.712,
+          "leadMs": 400,
+          "minVisibility": 0.155868
+        }
+      ],
+      "chases": 6,
+      "enemyDamage": 84,
+      "endMs": 45923,
+      "hp": 16,
+      "poll": 87.3,
+      "wear": 56,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "crystal-fibre",
+        "seed": 49,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-crystal-fibre-49"
+      },
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 49,
+      "actual": 49,
+      "hash": "b70d9ecd",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 3,
+      "offered": false,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 25,
+          "metres": 8.829,
+          "leadMs": 933,
+          "minVisibility": 0.038107
+        },
+        {
+          "group": 3,
+          "firstMs": 13425,
+          "metres": 7.435,
+          "leadMs": 400,
+          "minVisibility": 0.028532
+        },
+        {
+          "group": 1,
+          "firstMs": 21325,
+          "metres": 7.022,
+          "leadMs": 400,
+          "minVisibility": 0.129247
+        }
+      ],
+      "chases": 4,
+      "enemyDamage": 84,
+      "endMs": 45958,
+      "hp": 13,
+      "poll": 69.16,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 1,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "cinder-ridge",
+        "seed": 49,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-cinder-ridge-49"
+      },
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 49,
+      "actual": 4167280286,
+      "hash": "67220d65",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 5,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 25,
+          "metres": 7.9,
+          "leadMs": 400,
+          "minVisibility": 0.449595
+        },
+        {
+          "group": 3,
+          "firstMs": 13858,
+          "metres": 6.971,
+          "leadMs": 400,
+          "minVisibility": 0.043934
+        },
+        {
+          "group": 1,
+          "firstMs": 20658,
+          "metres": 6.971,
+          "leadMs": 400,
+          "minVisibility": 0.025604
+        },
+        {
+          "group": 5,
+          "firstMs": 30225,
+          "metres": 7.022,
+          "leadMs": 400,
+          "minVisibility": 0.022157
+        },
+        {
+          "group": 2,
+          "firstMs": 40725,
+          "metres": 5.989,
+          "leadMs": 400,
+          "minVisibility": 0.046015
+        }
+      ],
+      "chases": 6,
+      "enemyDamage": 42,
+      "endMs": 49692,
+      "hp": 58,
+      "poll": 81.45,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "ruptured-film",
+        "seed": 49,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-ruptured-film-49"
+      },
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 49,
+      "actual": 4167280286,
+      "hash": "7d42440f",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 5,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 23,
+          "metres": 7.384,
+          "leadMs": 400,
+          "minVisibility": 0.684634
+        },
+        {
+          "group": 3,
+          "firstMs": 14990,
+          "metres": 7.384,
+          "leadMs": 400,
+          "minVisibility": 0.02778
+        },
+        {
+          "group": 1,
+          "firstMs": 24390,
+          "metres": 7.848,
+          "leadMs": 400,
+          "minVisibility": 0.028095
+        },
+        {
+          "group": 5,
+          "firstMs": 33490,
+          "metres": 5.576,
+          "leadMs": 400,
+          "minVisibility": 0.688087
+        },
+        {
+          "group": 2,
+          "firstMs": 42690,
+          "metres": 5.008,
+          "leadMs": 400,
+          "minVisibility": 0.031018
+        }
+      ],
+      "chases": 5,
+      "enemyDamage": 63,
+      "endMs": 50490,
+      "hp": 37,
+      "poll": 79.28,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "crystal-fibre",
+        "seed": 77,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-crystal-fibre-77"
+      },
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 77,
+      "actual": 77,
+      "hash": "6afd17a6",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 4,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 22,
+          "metres": 8.21,
+          "leadMs": 400,
+          "minVisibility": 0.352083
+        },
+        {
+          "group": 1,
+          "firstMs": 22355,
+          "metres": 7.177,
+          "leadMs": 400,
+          "minVisibility": 0.036565
+        },
+        {
+          "group": 2,
+          "firstMs": 34922,
+          "metres": 7.435,
+          "leadMs": 400,
+          "minVisibility": 0.022621
+        },
+        {
+          "group": 4,
+          "firstMs": 45355,
+          "metres": 4.027,
+          "leadMs": 400,
+          "minVisibility": 0.465824
+        }
+      ],
+      "chases": 5,
+      "enemyDamage": 63,
+      "endMs": 47222,
+      "hp": 23,
+      "poll": 78.05,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "cinder-ridge",
+        "seed": 77,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-cinder-ridge-77"
+      },
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 77,
+      "actual": 77,
+      "hash": "29d3e8e9",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 5,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 23,
+          "metres": 8.21,
+          "leadMs": 400,
+          "minVisibility": 0.352072
+        },
+        {
+          "group": 3,
+          "firstMs": 13123,
+          "metres": 7.177,
+          "leadMs": 400,
+          "minVisibility": 0.039699
+        },
+        {
+          "group": 1,
+          "firstMs": 20123,
+          "metres": 7.9,
+          "leadMs": 400,
+          "minVisibility": 0.027728
+        },
+        {
+          "group": 2,
+          "firstMs": 39723,
+          "metres": 7.177,
+          "leadMs": 400,
+          "minVisibility": 0.031597
+        },
+        {
+          "group": 4,
+          "firstMs": 48057,
+          "metres": 4.595,
+          "leadMs": 400,
+          "minVisibility": 0.636256
+        }
+      ],
+      "chases": 6,
+      "enemyDamage": 42,
+      "endMs": 51223,
+      "hp": 58,
+      "poll": 82.16,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "ruptured-film",
+        "seed": 77,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-ruptured-film-77"
+      },
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 77,
+      "actual": 390270871,
+      "hash": "2397dfaa",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 4,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 23,
+          "metres": 7.848,
+          "leadMs": 400,
+          "minVisibility": 0.509998
+        },
+        {
+          "group": 6,
+          "firstMs": 10357,
+          "metres": 7.745,
+          "leadMs": 400,
+          "minVisibility": 0.026555
+        },
+        {
+          "group": 7,
+          "firstMs": 23623,
+          "metres": 8.003,
+          "leadMs": 400,
+          "minVisibility": 0.033883
+        },
+        {
+          "group": 1,
+          "firstMs": 29357,
+          "metres": 5.783,
+          "leadMs": 400,
+          "minVisibility": 0.244827
+        }
+      ],
+      "chases": 4,
+      "enemyDamage": 63,
+      "endMs": 39557,
+      "hp": 0,
+      "poll": 66.03,
+      "wear": 0,
+      "reason": "player_died",
+      "saved": true,
+      "returned": true,
+      "settled": 0,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "crystal-fibre",
+        "seed": 92,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-crystal-fibre-92"
+      },
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 92,
+      "actual": 92,
+      "hash": "9054f4e3",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 5,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 27,
+          "metres": 8.21,
+          "leadMs": 400,
+          "minVisibility": 0.352051
+        },
+        {
+          "group": 3,
+          "firstMs": 13527,
+          "metres": 8.106,
+          "leadMs": 400,
+          "minVisibility": 0.030386
+        },
+        {
+          "group": 1,
+          "firstMs": 23593,
+          "metres": 8.106,
+          "leadMs": 400,
+          "minVisibility": 0.022269
+        },
+        {
+          "group": 2,
+          "firstMs": 35260,
+          "metres": 6.971,
+          "leadMs": 400,
+          "minVisibility": 0.028857
+        },
+        {
+          "group": 4,
+          "firstMs": 41427,
+          "metres": 6.093,
+          "leadMs": 400,
+          "minVisibility": 0.056622
+        }
+      ],
+      "chases": 4,
+      "enemyDamage": 42,
+      "endMs": 47460,
+      "hp": 58,
+      "poll": 67.41,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "cinder-ridge",
+        "seed": 92,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-cinder-ridge-92"
+      },
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 92,
+      "actual": 45283550,
+      "hash": "8328613a",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 5,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 23,
+          "metres": 7.435,
+          "leadMs": 400,
+          "minVisibility": 0.663637
+        },
+        {
+          "group": 3,
+          "firstMs": 13323,
+          "metres": 7.435,
+          "leadMs": 400,
+          "minVisibility": 0.020032
+        },
+        {
+          "group": 1,
+          "firstMs": 20990,
+          "metres": 7.384,
+          "leadMs": 400,
+          "minVisibility": 0.031241
+        },
+        {
+          "group": 5,
+          "firstMs": 30590,
+          "metres": 5.112,
+          "leadMs": 400,
+          "minVisibility": 0.655183
+        },
+        {
+          "group": 2,
+          "firstMs": 36890,
+          "metres": 7.074,
+          "leadMs": 400,
+          "minVisibility": 0.024778
+        }
+      ],
+      "chases": 5,
+      "enemyDamage": 84,
+      "endMs": 48057,
+      "hp": 16,
+      "poll": 81.99,
+      "wear": 56,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "ruptured-film",
+        "seed": 92,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-ruptured-film-92"
+      },
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 92,
+      "actual": 92,
+      "hash": "7067eb88",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 5,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 25,
+          "metres": 7.848,
+          "leadMs": 400,
+          "minVisibility": 0.509987
+        },
+        {
+          "group": 3,
+          "firstMs": 13625,
+          "metres": 7.177,
+          "leadMs": 400,
+          "minVisibility": 0.02432
+        },
+        {
+          "group": 1,
+          "firstMs": 22158,
+          "metres": 8.003,
+          "leadMs": 400,
+          "minVisibility": 0.020309
+        },
+        {
+          "group": 5,
+          "firstMs": 30425,
+          "metres": 6.248,
+          "leadMs": 400,
+          "minVisibility": 0.046971
+        },
+        {
+          "group": 2,
+          "firstMs": 36558,
+          "metres": 5.525,
+          "leadMs": 400,
+          "minVisibility": 0.03736
+        }
+      ],
+      "chases": 5,
+      "enemyDamage": 42,
+      "endMs": 48725,
+      "hp": 58,
+      "poll": 74.04,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "crystal-fibre",
+        "seed": 156,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-crystal-fibre-156"
+      },
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 156,
+      "actual": 156,
+      "hash": "34b1fe9e",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 2,
+      "offered": false,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 23,
+          "metres": 8.21,
+          "leadMs": 400,
+          "minVisibility": 0.352592
+        },
+        {
+          "group": 1,
+          "firstMs": 21323,
+          "metres": 6.971,
+          "leadMs": 400,
+          "minVisibility": 0.162824
+        }
+      ],
+      "chases": 2,
+      "enemyDamage": 63,
+      "endMs": 45990,
+      "hp": 37,
+      "poll": 72.26,
+      "wear": 56,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 1,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "cinder-ridge",
+        "seed": 156,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-cinder-ridge-156"
+      },
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 156,
+      "actual": 156,
+      "hash": "839722a3",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 2,
+      "offered": false,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 23,
+          "metres": 7.022,
+          "leadMs": 400,
+          "minVisibility": 0.805238
+        },
+        {
+          "group": 1,
+          "firstMs": 19490,
+          "metres": 7.745,
+          "leadMs": 400,
+          "minVisibility": 0.039575
+        }
+      ],
+      "chases": 4,
+      "enemyDamage": 84,
+      "endMs": 43690,
+      "hp": 16,
+      "poll": 74.6,
+      "wear": 56,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "ruptured-film",
+        "seed": 156,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-ruptured-film-156"
+      },
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 156,
+      "actual": 1994243856,
+      "hash": "3fde699b",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.677,
+      "engaged": 1,
+      "choices": 3,
+      "offered": false,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 33,
+          "metres": 7.848,
+          "leadMs": 400,
+          "minVisibility": 0.510686
+        },
+        {
+          "group": 1,
+          "firstMs": 22433,
+          "metres": 7.125,
+          "leadMs": 400,
+          "minVisibility": 0.026198
+        },
+        {
+          "group": 3,
+          "firstMs": 32133,
+          "metres": 7.28,
+          "leadMs": 400,
+          "minVisibility": 0.038847
+        }
+      ],
+      "chases": 4,
+      "enemyDamage": 100,
+      "endMs": 41433,
+      "hp": 0,
+      "poll": 70.21,
+      "wear": 0,
+      "reason": "player_died",
+      "saved": true,
+      "returned": true,
+      "settled": 0,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "crystal-fibre",
+        "seed": 417,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-crystal-fibre-417"
+      },
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 417,
+      "actual": 1812305346,
+      "hash": "655a2907",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.677,
+      "engaged": 1,
+      "choices": 3,
+      "offered": false,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 28,
+          "metres": 8.21,
+          "leadMs": 400,
+          "minVisibility": 0.333925
+        },
+        {
+          "group": 1,
+          "firstMs": 25928,
+          "metres": 7.177,
+          "leadMs": 400,
+          "minVisibility": 0.027217
+        },
+        {
+          "group": 2,
+          "firstMs": 40062,
+          "metres": 6.971,
+          "leadMs": 400,
+          "minVisibility": 0.026103
+        }
+      ],
+      "chases": 4,
+      "enemyDamage": 84,
+      "endMs": 52895,
+      "hp": 16,
+      "poll": 73.97,
+      "wear": 56,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 1,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "cinder-ridge",
+        "seed": 417,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-cinder-ridge-417"
+      },
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 417,
+      "actual": 417,
+      "hash": "68504e37",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.677,
+      "engaged": 1,
+      "choices": 5,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 38,
+          "metres": 8.21,
+          "leadMs": 400,
+          "minVisibility": 0.333937
+        },
+        {
+          "group": 3,
+          "firstMs": 12872,
+          "metres": 8.261,
+          "leadMs": 400,
+          "minVisibility": 0.030729
+        },
+        {
+          "group": 1,
+          "firstMs": 19472,
+          "metres": 6.919,
+          "leadMs": 400,
+          "minVisibility": 0.033185
+        },
+        {
+          "group": 14,
+          "firstMs": 31305,
+          "metres": 6.867,
+          "leadMs": 400,
+          "minVisibility": 0.070938
+        },
+        {
+          "group": 2,
+          "firstMs": 40205,
+          "metres": 5.318,
+          "leadMs": 400,
+          "minVisibility": 0.039273
+        }
+      ],
+      "chases": 4,
+      "enemyDamage": 21,
+      "endMs": 42938,
+      "hp": 61,
+      "poll": 69.01,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "ruptured-film",
+        "seed": 417,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-ruptured-film-417"
+      },
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 417,
+      "actual": 1812305346,
+      "hash": "21bbd085",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.677,
+      "engaged": 1,
+      "choices": 3,
+      "offered": false,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 32,
+          "metres": 7.074,
+          "leadMs": 400,
+          "minVisibility": 0.7805
+        },
+        {
+          "group": 3,
+          "firstMs": 13298,
+          "metres": 8.003,
+          "leadMs": 400,
+          "minVisibility": 0.022906
+        },
+        {
+          "group": 1,
+          "firstMs": 19332,
+          "metres": 7.797,
+          "leadMs": 400,
+          "minVisibility": 0.05482
+        }
+      ],
+      "chases": 3,
+      "enemyDamage": 84,
+      "endMs": 49165,
+      "hp": 16,
+      "poll": 71.96,
+      "wear": 56,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 1,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "crystal-fibre",
+        "seed": 20261225,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-crystal-fibre-20261225"
+      },
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 20261225,
+      "actual": 20261225,
+      "hash": "918e28f7",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.678,
+      "engaged": 1,
+      "choices": 5,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 23,
+          "metres": 8.52,
+          "leadMs": 400,
+          "minVisibility": 0.244565
+        },
+        {
+          "group": 3,
+          "firstMs": 12890,
+          "metres": 7.797,
+          "leadMs": 400,
+          "minVisibility": 0.026104
+        },
+        {
+          "group": 1,
+          "firstMs": 22357,
+          "metres": 7.229,
+          "leadMs": 400,
+          "minVisibility": 0.030899
+        },
+        {
+          "group": 5,
+          "firstMs": 29990,
+          "metres": 7.487,
+          "leadMs": 400,
+          "minVisibility": 0.026234
+        },
+        {
+          "group": 2,
+          "firstMs": 36523,
+          "metres": 5.37,
+          "leadMs": 400,
+          "minVisibility": 0.354786
+        }
+      ],
+      "chases": 5,
+      "enemyDamage": 42,
+      "endMs": 45057,
+      "hp": 58,
+      "poll": 71.31,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "cinder-ridge",
+        "seed": 20261225,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-cinder-ridge-20261225"
+      },
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 20261225,
+      "actual": 20261225,
+      "hash": "d8d7b71c",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.677,
+      "engaged": 1,
+      "choices": 4,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 35,
+          "metres": 8.52,
+          "leadMs": 400,
+          "minVisibility": 0.244492
+        },
+        {
+          "group": 14,
+          "firstMs": 12502,
+          "metres": 7.797,
+          "leadMs": 400,
+          "minVisibility": 0.043669
+        },
+        {
+          "group": 1,
+          "firstMs": 19368,
+          "metres": 7.022,
+          "leadMs": 400,
+          "minVisibility": 0.032575
+        },
+        {
+          "group": 2,
+          "firstMs": 32168,
+          "metres": 7.125,
+          "leadMs": 400,
+          "minVisibility": 0.022938
+        }
+      ],
+      "chases": 3,
+      "enemyDamage": 100,
+      "endMs": 36102,
+      "hp": 0,
+      "poll": 59,
+      "wear": 0,
+      "reason": "player_died",
+      "saved": true,
+      "returned": true,
+      "settled": 0,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-contaminant-contested-1"
+      ]
+    },
+    {
+      "job": {
+        "world": "ruptured-film",
+        "seed": 20261225,
+        "grade": "severe",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "mask_watch"
+        ],
+        "keepStarter": true,
+        "tag": "goggles-ruptured-film-20261225"
+      },
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 20261225,
+      "actual": 1701710708,
+      "hash": "d1b4df6b",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ],
+        [
+          "mask_watch",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "drop"
+          }
+        ]
+      ],
+      "startMetres": 9.677,
+      "engaged": 1,
+      "choices": 4,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 32,
+          "metres": 7.848,
+          "leadMs": 400,
+          "minVisibility": 0.490154
+        },
+        {
+          "group": 3,
+          "firstMs": 12465,
+          "metres": 8.261,
+          "leadMs": 400,
+          "minVisibility": 0.022453
+        },
+        {
+          "group": 1,
+          "firstMs": 20898,
+          "metres": 6.919,
+          "leadMs": 400,
+          "minVisibility": 0.023633
+        },
+        {
+          "group": 5,
+          "firstMs": 27865,
+          "metres": 5.938,
+          "leadMs": 400,
+          "minVisibility": 0.035497
+        }
+      ],
+      "chases": 5,
+      "enemyDamage": 84,
+      "endMs": 42165,
+      "hp": 16,
+      "poll": 80.17,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 1,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1"
+      ]
+    },
+    {
+      "job": {
+        "grade": "low",
+        "route": "attack",
+        "natural": true,
+        "capture": true,
+        "tag": "natural-low-attack"
+      },
+      "world": "cinder-ridge",
+      "grade": "low",
+      "seed": 2123745750,
+      "actual": 2123745750,
+      "hash": "06213fdd",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ]
+      ],
+      "startMetres": 14.743,
+      "engaged": 1,
+      "choices": 2,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 167,
+          "metres": 6.248,
+          "leadMs": 400,
+          "minVisibility": 0.885982
+        },
+        {
+          "group": 1,
+          "firstMs": 12033,
+          "metres": 10.585,
+          "leadMs": 616,
+          "minVisibility": 0.297386
+        }
+      ],
+      "chases": 2,
+      "enemyDamage": 10,
+      "endMs": 21099,
+      "hp": 90,
+      "poll": 34.89,
+      "wear": 58,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ],
+      "shots": [
+        [
+          "entry",
+          167
+        ],
+        [
+          "strike",
+          1933
+        ],
+        [
+          "search",
+          3750
+        ],
+        [
+          "decision",
+          5716
+        ],
+        [
+          "cache",
+          13166
+        ]
+      ]
+    },
+    {
+      "job": {
+        "grade": "low",
+        "route": "avoid",
+        "natural": true,
+        "capture": true,
+        "tag": "natural-low-avoid"
+      },
+      "world": "ruptured-film",
+      "grade": "low",
+      "seed": 349673128,
+      "actual": 349673128,
+      "hash": "1a79f741",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ]
+      ],
+      "startMetres": 14.743,
+      "engaged": 0,
+      "choices": 3,
+      "offered": true,
+      "decision": false,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 167,
+          "metres": 5.886,
+          "leadMs": 400,
+          "minVisibility": 0.886912
+        },
+        {
+          "group": 1,
+          "firstMs": 7816,
+          "metres": 10.585,
+          "leadMs": 600,
+          "minVisibility": 0.562595
+        },
+        {
+          "group": 2,
+          "firstMs": 19449,
+          "metres": 8.313,
+          "leadMs": 400,
+          "minVisibility": 0.889557
+        }
+      ],
+      "chases": 1,
+      "enemyDamage": 0,
+      "endMs": 22782,
+      "hp": 84,
+      "poll": 32.05,
+      "wear": 60,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1"
+      ],
+      "shots": [
+        [
+          "entry",
+          167
+        ],
+        [
+          "search",
+          1500
+        ],
+        [
+          "decision",
+          3667
+        ]
+      ]
+    },
+    {
+      "job": {
+        "grade": "low",
+        "route": "greedy",
+        "natural": true,
+        "capture": true,
+        "tag": "natural-low-greedy"
+      },
+      "world": "cinder-ridge",
+      "grade": "low",
+      "seed": 686503911,
+      "actual": 686503911,
+      "hash": "bbdb4917",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ]
+      ],
+      "startMetres": 14.743,
+      "engaged": 2,
+      "choices": 3,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 167,
+          "metres": 5.989,
+          "leadMs": 400,
+          "minVisibility": 0.885367
+        },
+        {
+          "group": 1,
+          "firstMs": 12350,
+          "metres": 10.533,
+          "leadMs": 533,
+          "minVisibility": 0.275946
+        },
+        {
+          "group": 3,
+          "firstMs": 23716,
+          "metres": 9.759,
+          "leadMs": 400,
+          "minVisibility": 0.024288
+        }
+      ],
+      "chases": 3,
+      "enemyDamage": 40,
+      "endMs": 31749,
+      "hp": 60,
+      "poll": 63.12,
+      "wear": 55,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 8,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-kindling-deep-1"
+      ],
+      "shots": [
+        [
+          "entry",
+          167
+        ],
+        [
+          "strike",
+          1917
+        ],
+        [
+          "search",
+          3767
+        ],
+        [
+          "decision",
+          5733
+        ],
+        [
+          "cache",
+          13383
+        ]
+      ]
+    },
+    {
+      "job": {
+        "grade": "medium",
+        "route": "attack",
+        "natural": true,
+        "capture": true,
+        "tag": "natural-medium-attack"
+      },
+      "world": "crystal-fibre",
+      "grade": "medium",
+      "seed": 170043564,
+      "actual": 170043564,
+      "hash": "0fcdb3d4",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ]
+      ],
+      "startMetres": 11.168,
+      "engaged": 1,
+      "choices": 4,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 167,
+          "metres": 8.055,
+          "leadMs": 400,
+          "minVisibility": 0.818238
+        },
+        {
+          "group": 3,
+          "firstMs": 9033,
+          "metres": 9.294,
+          "leadMs": 400,
+          "minVisibility": 0.020296
+        },
+        {
+          "group": 1,
+          "firstMs": 16616,
+          "metres": 9.036,
+          "leadMs": 400,
+          "minVisibility": 0.021951
+        },
+        {
+          "group": 2,
+          "firstMs": 28416,
+          "metres": 7.9,
+          "leadMs": 400,
+          "minVisibility": 0.024598
+        }
+      ],
+      "chases": 4,
+      "enemyDamage": 45,
+      "endMs": 33215,
+      "hp": 55,
+      "poll": 56.39,
+      "wear": 57,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ],
+      "shots": [
+        [
+          "entry",
+          167
+        ],
+        [
+          "strike",
+          2450
+        ],
+        [
+          "search",
+          4916
+        ],
+        [
+          "decision",
+          7133
+        ],
+        [
+          "cache",
+          16399
+        ]
+      ]
+    },
+    {
+      "job": {
+        "grade": "medium",
+        "route": "avoid",
+        "natural": true,
+        "capture": true,
+        "tag": "natural-medium-avoid"
+      },
+      "world": "cinder-ridge",
+      "grade": "medium",
+      "seed": 3021350735,
+      "actual": 3021350735,
+      "hash": "9c48428c",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ]
+      ],
+      "startMetres": 11.168,
+      "engaged": 0,
+      "choices": 3,
+      "offered": true,
+      "decision": false,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 133,
+          "metres": 8.055,
+          "leadMs": 400,
+          "minVisibility": 0.811666
+        },
+        {
+          "group": 1,
+          "firstMs": 14649,
+          "metres": 10.017,
+          "leadMs": 400,
+          "minVisibility": 0.020398
+        },
+        {
+          "group": 2,
+          "firstMs": 29165,
+          "metres": 9.397,
+          "leadMs": 400,
+          "minVisibility": 0.022675
+        }
+      ],
+      "chases": 3,
+      "enemyDamage": 15,
+      "endMs": 37648,
+      "hp": 81,
+      "poll": 39.29,
+      "wear": 60,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ],
+      "shots": [
+        [
+          "entry",
+          133
+        ],
+        [
+          "search",
+          1567
+        ],
+        [
+          "decision",
+          3716
+        ]
+      ]
+    },
+    {
+      "job": {
+        "grade": "medium",
+        "route": "greedy",
+        "natural": true,
+        "capture": true,
+        "tag": "natural-medium-greedy"
+      },
+      "world": "ruptured-film",
+      "grade": "medium",
+      "seed": 2919317184,
+      "actual": 2919317184,
+      "hash": "24ff0128",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ]
+      ],
+      "startMetres": 11.168,
+      "engaged": 2,
+      "choices": 4,
+      "offered": true,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 138,
+          "metres": 8.674,
+          "leadMs": 412,
+          "minVisibility": 0.503208
+        },
+        {
+          "group": 3,
+          "firstMs": 11583,
+          "metres": 9.655,
+          "leadMs": 400,
+          "minVisibility": 0.02385
+        },
+        {
+          "group": 1,
+          "firstMs": 16383,
+          "metres": 9.397,
+          "leadMs": 400,
+          "minVisibility": 0.025653
+        },
+        {
+          "group": 2,
+          "firstMs": 48198,
+          "metres": 5.628,
+          "leadMs": 400,
+          "minVisibility": 0.023023
+        }
+      ],
+      "chases": 7,
+      "enemyDamage": 94,
+      "endMs": 57681,
+      "hp": 0,
+      "poll": 100,
+      "wear": 0,
+      "reason": "player_died",
+      "saved": true,
+      "returned": true,
+      "settled": 0,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-kindling-deep-2",
+        "r100-contaminant-contested-1"
+      ],
+      "shots": [
+        [
+          "entry",
+          138
+        ],
+        [
+          "strike",
+          2517
+        ],
+        [
+          "search",
+          5300
+        ],
+        [
+          "decision",
+          7466
+        ],
+        [
+          "cache",
+          17149
+        ],
+        [
+          "full",
+          49515
+        ]
+      ]
+    },
+    {
+      "job": {
+        "grade": "severe",
+        "route": "attack",
+        "natural": true,
+        "capture": true,
+        "tag": "natural-severe-attack"
+      },
+      "world": "crystal-fibre",
+      "grade": "severe",
+      "seed": 1241749946,
+      "actual": 1241749946,
+      "hash": "b0cd2041",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ]
+      ],
+      "startMetres": 8.487,
+      "engaged": 1,
+      "choices": 2,
+      "offered": false,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 883,
+          "metres": 7.9,
+          "leadMs": 400,
+          "minVisibility": 0.021814
+        },
+        {
+          "group": 1,
+          "firstMs": 16816,
+          "metres": 6.971,
+          "leadMs": 400,
+          "minVisibility": 0.025421
+        }
+      ],
+      "chases": 3,
+      "enemyDamage": 63,
+      "endMs": 37115,
+      "hp": 0,
+      "poll": 68.92,
+      "wear": 0,
+      "reason": "player_died",
+      "saved": true,
+      "returned": true,
+      "settled": 0,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1"
+      ],
+      "shots": [
+        [
+          "entry",
+          120
+        ],
+        [
+          "strike",
+          2517
+        ],
+        [
+          "search",
+          5250
+        ],
+        [
+          "decision",
+          7416
+        ],
+        [
+          "titan",
+          13516
+        ],
+        [
+          "cache",
+          17366
+        ]
+      ]
+    },
+    {
+      "job": {
+        "grade": "severe",
+        "route": "avoid",
+        "natural": true,
+        "capture": true,
+        "tag": "natural-severe-avoid"
+      },
+      "world": "cinder-ridge",
+      "grade": "severe",
+      "seed": 1232407199,
+      "actual": 1232407199,
+      "hash": "a040bea4",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ]
+      ],
+      "startMetres": 8.487,
+      "engaged": 0,
+      "choices": 4,
+      "offered": true,
+      "decision": false,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 120,
+          "metres": 7.848,
+          "leadMs": 413,
+          "minVisibility": 0.057097
+        },
+        {
+          "group": 1,
+          "firstMs": 21632,
+          "metres": 7.59,
+          "leadMs": 400,
+          "minVisibility": 0.020642
+        },
+        {
+          "group": 15,
+          "firstMs": 27349,
+          "metres": 7.384,
+          "leadMs": 400,
+          "minVisibility": 0.020524
+        },
+        {
+          "group": 2,
+          "firstMs": 36599,
+          "metres": 7.074,
+          "leadMs": 400,
+          "minVisibility": 0.027305
+        }
+      ],
+      "chases": 1,
+      "enemyDamage": 0,
+      "endMs": 42115,
+      "hp": 86,
+      "poll": 42.96,
+      "wear": 60,
+      "reason": "extract",
+      "saved": true,
+      "returned": true,
+      "settled": 3,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1",
+        "r100-kindling-contested-1",
+        "r100-contaminant-contested-1"
+      ],
+      "shots": [
+        [
+          "entry",
+          120
+        ],
+        [
+          "search",
+          1550
+        ],
+        [
+          "decision",
+          3702
+        ],
+        [
+          "titan",
+          15016
+        ]
+      ]
+    },
+    {
+      "job": {
+        "grade": "severe",
+        "route": "greedy",
+        "natural": true,
+        "capture": true,
+        "tag": "natural-severe-greedy"
+      },
+      "world": "ruptured-film",
+      "grade": "severe",
+      "seed": 1891048307,
+      "actual": 1891048307,
+      "hash": "da1c4eff",
+      "kit": [
+        [
+          "crowbar",
+          {
+            "version": 8,
+            "rank": 0,
+            "origin": "relief"
+          }
+        ]
+      ],
+      "startMetres": 8.487,
+      "engaged": 2,
+      "choices": 3,
+      "offered": false,
+      "decision": true,
+      "sightings": [
+        {
+          "group": 0,
+          "firstMs": 120,
+          "metres": 7.797,
+          "leadMs": 413,
+          "minVisibility": 0.129369
+        },
+        {
+          "group": 3,
+          "firstMs": 13966,
+          "metres": 6.971,
+          "leadMs": 400,
+          "minVisibility": 0.028815
+        },
+        {
+          "group": 1,
+          "firstMs": 22349,
+          "metres": 5.318,
+          "leadMs": 400,
+          "minVisibility": 0.020439
+        }
+      ],
+      "chases": 3,
+      "enemyDamage": 100,
+      "endMs": 27332,
+      "hp": 0,
+      "poll": 90.86,
+      "wear": 0,
+      "reason": "player_died",
+      "saved": true,
+      "returned": true,
+      "settled": 0,
+      "goal": "r100-kindling-contested-1",
+      "collected": [
+        "r100-kindling-safe-1"
+      ],
+      "shots": [
+        [
+          "entry",
+          120
+        ],
+        [
+          "strike",
+          2400
+        ],
+        [
+          "search",
+          5933
+        ],
+        [
+          "decision",
+          8100
+        ],
+        [
+          "titan",
+          14016
+        ],
+        [
+          "cache",
+          22899
+        ]
+      ]
+    }
+  ],
+  "reloads": [
+    {
+      "job": {
+        "world": "cinder-ridge",
+        "seed": 92,
+        "grade": "medium",
+        "route": "attack",
+        "fixed": true,
+        "kit": [
+          "dagger",
+          "head_hood"
+        ],
+        "resumeAt": "chase",
+        "tag": "reload-chase"
+      },
+      "priorSequence": 5,
+      "checkpoint": {
+        "hash": "47e5cb93",
+        "sequence": 7,
+        "ms": 1968.3233333333317,
+        "v": 2,
+        "clock": 1968.3233333333317,
+        "pace": {
+          "pursuitMs": 266.66666666666606,
+          "leak": 0.04812025248001314,
+          "hunger": 1,
+          "sacrifice": 0
+        },
+        "paid": {
+          "natural": 0.6496234084799913,
+          "detection": 2.9999999999999982,
+          "gear-hit": 6
+        },
+        "wear": 1,
+        "hits": 1,
+        "full": 0,
+        "assim": 0,
+        "purged": 0,
+        "uses": 0,
+        "kills": 0,
+        "searches": 0,
+        "p": 24.64962340848001,
+        "pursuing": [
+          "ENM_INF_01"
+        ]
+      },
+      "before": {
+        "hash": "47e5cb93",
+        "sightClock": 1968.3233333333317,
+        "fieldClock": 1968.3233333333317,
+        "sightScale": 1,
+        "clock": 1968.3233333333317,
+        "pace": {
+          "pursuitMs": 266.66666666666606,
+          "leak": 0.04812025248001314,
+          "hunger": 1,
+          "sacrifice": 0
+        },
+        "paid": {
+          "natural": 0.6496234084799913,
+          "detection": 2.9999999999999982,
+          "gear-hit": 6
+        },
+        "wear": 1,
+        "hits": 1,
+        "full": 0,
+        "assim": 0,
+        "purged": 0,
+        "uses": 0,
+        "kills": 0,
+        "searches": 0,
+        "p": 24.64962340848001,
+        "peak": 24.64962340848001,
+        "pursuing": [
+          "ENM_INF_01"
+        ],
+        "hp": 100,
+        "position": {
+          "x": 225.49942632921852,
+          "y": 427.2978443368471
+        },
+        "fuel": 0,
+        "load": 17,
+        "tools": []
+      },
+      "first": {
+        "elapsed": 1968.3233333333317,
+        "hud": "10.7 米",
+        "metres": 10.65021784611015,
+        "expected": "10.7 米"
+      },
+      "after": {
+        "hash": "47e5cb93",
+        "sightClock": 1999.9933333333317,
+        "fieldClock": 1999.9933333333317,
+        "sightScale": 1,
+        "clock": 1999.9933333333317,
+        "pace": {
+          "pursuitMs": 298.33666666666613,
+          "leak": 0.049237114032012905,
+          "hunger": 1,
+          "sacrifice": 0
+        },
+        "paid": {
+          "natural": 0.6647010394319911,
+          "detection": 2.9999999999999982,
+          "gear-hit": 6
+        },
+        "wear": 1,
+        "hits": 1,
+        "full": 0,
+        "assim": 0,
+        "purged": 0,
+        "uses": 0,
+        "kills": 0,
+        "searches": 0,
+        "p": 24.66470103943201,
+        "peak": 24.66470103943201,
+        "pursuing": [
+          "ENM_INF_01"
+        ],
+        "hp": 100,
+        "position": {
+          "x": 225.69687750505526,
+          "y": 427.29989790311424
+        },
+        "fuel": 0,
+        "load": 17,
+        "tools": []
+      }
+    },
+    {
+      "job": {
+        "world": "ruptured-film",
+        "seed": 156,
+        "grade": "severe",
+        "route": "linger",
+        "fixed": true,
+        "resumeAt": "titan",
+        "tag": "reload-titan"
+      },
+      "priorSequence": 32,
+      "checkpoint": {
+        "hash": "3fde699b",
+        "sequence": 34,
+        "ms": 14019.990000000076,
+        "v": 2,
+        "clock": 14019.990000000076,
+        "pace": {
+          "pursuitMs": 2833.333333333331,
+          "leak": 0,
+          "hunger": 0,
+          "sacrifice": 0
+        },
+        "paid": {
+          "natural": 6.515968558666653,
+          "detection": 3,
+          "gear-hit": 20
+        },
+        "wear": 4,
+        "hits": 4,
+        "full": 0,
+        "assim": 0,
+        "purged": 0,
+        "uses": 0,
+        "kills": 1,
+        "searches": 1,
+        "p": 44.5159685586674,
+        "pursuing": [],
+        "titan": {
+          "cycle": 0,
+          "resolved": 0,
+          "strikes": [
+            {
+              "x": 150.94939086580445,
+              "y": 1064.1085831951432,
+              "yaw": 2.8236,
+              "dueMs": 17550
+            }
+          ]
+        }
+      },
+      "before": {
+        "hash": "3fde699b",
+        "sightClock": 14019.990000000076,
+        "fieldClock": 14019.990000000076,
+        "sightScale": 0.76,
+        "clock": 14019.990000000076,
+        "pace": {
+          "pursuitMs": 2833.333333333331,
+          "leak": 0,
+          "hunger": 0,
+          "sacrifice": 0
+        },
+        "paid": {
+          "natural": 6.515968558666653,
+          "detection": 3,
+          "gear-hit": 20
+        },
+        "wear": 4,
+        "hits": 4,
+        "full": 0,
+        "assim": 0,
+        "purged": 0,
+        "uses": 0,
+        "kills": 1,
+        "searches": 1,
+        "p": 44.5159685586674,
+        "peak": 44.5159685586674,
+        "pursuing": [],
+        "hp": 58,
+        "position": {
+          "x": 215.06527494165425,
+          "y": 1043.0040005370524
+        },
+        "fuel": 1,
+        "load": 41,
+        "tools": [],
+        "titan": {
+          "cycle": 0,
+          "resolved": 0,
+          "strikes": [
+            {
+              "x": 150.94939086580445,
+              "y": 1064.1085831951432,
+              "yaw": 2.8236,
+              "dueMs": 17550
+            }
+          ]
+        }
+      },
+      "first": {
+        "elapsed": 14019.990000000076,
+        "hud": "7.3 米",
+        "metres": 7.2802799951883275,
+        "expected": "7.3 米"
+      },
+      "after": {
+        "hash": "3fde699b",
+        "sightClock": 14056.650000000076,
+        "fieldClock": 14056.650000000076,
+        "sightScale": 0.76,
+        "clock": 14056.650000000076,
+        "pace": {
+          "pursuitMs": 2833.333333333331,
+          "leak": 0,
+          "hunger": 0,
+          "sacrifice": 0
+        },
+        "paid": {
+          "natural": 6.531028486666653,
+          "detection": 3,
+          "gear-hit": 20
+        },
+        "wear": 4,
+        "hits": 4,
+        "full": 0,
+        "assim": 0,
+        "purged": 0,
+        "uses": 0,
+        "kills": 1,
+        "searches": 1,
+        "p": 44.5310284866674,
+        "peak": 44.5310284866674,
+        "pursuing": [],
+        "hp": 58,
+        "position": {
+          "x": 215.06527494165425,
+          "y": 1043.0040005370524
+        },
+        "fuel": 1,
+        "load": 41,
+        "tools": [],
+        "titan": {
+          "cycle": 0,
+          "resolved": 0,
+          "strikes": [
+            {
+              "x": 150.94939086580445,
+              "y": 1064.1085831951432,
+              "yaw": 2.8236,
+              "dueMs": 17550
+            }
+          ]
+        }
+      }
+    },
+    {
+      "job": {
+        "world": "crystal-fibre",
+        "seed": 156,
+        "grade": "medium",
+        "route": "linger",
+        "fixed": true,
+        "hz": 20,
+        "limit": 400,
+        "weight": 70,
+        "tools": [
+          [
+            "amber_beetle",
+            null,
+            "keep"
+          ],
+          [
+            "salted_vial",
+            "purge",
+            "full"
+          ]
+        ],
+        "tag": "reload-purge",
+        "resumeAt": "purge"
+      },
+      "priorSequence": 305,
+      "checkpoint": {
+        "hash": "5af7c7a5",
+        "sequence": 307,
+        "ms": 150183.31,
+        "v": 2,
+        "clock": 150183.31,
+        "pace": {
+          "pursuitMs": 2100,
+          "leak": 0,
+          "hunger": 0,
+          "sacrifice": 0,
+          "firstFullMs": 143736.3161311226
+        },
+        "paid": {
+          "natural": 67.06161999999608,
+          "detection": 2.9999999999999982,
+          "gear-hit": 15
+        },
+        "wear": 3,
+        "hits": 3,
+        "full": 6346.993868877371,
+        "assim": 0.08462658491836493,
+        "purged": 16,
+        "uses": 1,
+        "kills": 1,
+        "searches": 1,
+        "p": 84.06161999999999,
+        "pursuing": []
+      },
+      "before": {
+        "hash": "5af7c7a5",
+        "sightClock": 150183.31,
+        "fieldClock": 150183.31,
+        "sightScale": 1,
+        "clock": 150183.31,
+        "pace": {
+          "pursuitMs": 2100,
+          "leak": 0,
+          "hunger": 0,
+          "sacrifice": 0,
+          "firstFullMs": 143736.3161311226
+        },
+        "paid": {
+          "natural": 67.06161999999608,
+          "detection": 2.9999999999999982,
+          "gear-hit": 15
+        },
+        "wear": 3,
+        "hits": 3,
+        "full": 6346.993868877371,
+        "assim": 0.08462658491836493,
+        "purged": 16,
+        "uses": 1,
+        "kills": 1,
+        "searches": 1,
+        "p": 84.06161999999999,
+        "peak": 100,
+        "pursuing": [],
+        "hp": 85,
+        "position": {
+          "x": 212.74301576780564,
+          "y": 803.9453101622466
+        },
+        "fuel": 1,
+        "load": 69,
+        "tools": [
+          "route-0",
+          null
+        ]
+      },
+      "first": {
+        "elapsed": 150183.31,
+        "hud": "7.5 米",
+        "metres": 7.450576628723726,
+        "expected": "7.5 米"
+      },
+      "after": {
+        "hash": "5af7c7a5",
+        "sightClock": 150211.63999999998,
+        "fieldClock": 150211.63999999998,
+        "sightScale": 1,
+        "clock": 150211.63999999998,
+        "pace": {
+          "pursuitMs": 2100,
+          "leak": 0,
+          "hunger": 0,
+          "sacrifice": 0,
+          "firstFullMs": 143736.3161311226
+        },
+        "paid": {
+          "natural": 67.07907694599608,
+          "detection": 2.9999999999999982,
+          "gear-hit": 15
+        },
+        "wear": 3,
+        "hits": 3,
+        "full": 6346.993868877371,
+        "assim": 0.08462658491836493,
+        "purged": 16,
+        "uses": 1,
+        "kills": 1,
+        "searches": 1,
+        "p": 84.07907694599999,
+        "peak": 100,
+        "pursuing": [],
+        "hp": 85,
+        "position": {
+          "x": 212.74301576780564,
+          "y": 803.9453101622466
+        },
+        "fuel": 1,
+        "load": 69,
+        "tools": [
+          "route-0",
+          null
+        ]
+      }
+    }
+  ]
+}

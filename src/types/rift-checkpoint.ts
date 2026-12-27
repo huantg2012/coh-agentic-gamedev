@@ -1,3 +1,4 @@
+import type { SaveDataV2 } from './game-types';
 import { validR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import type { WorldProductionRecipe } from '@/generation/world-study/production-recipe';
 import { validLegacyWorldRecipe } from '@/generation/legacy-rift-generation';
@@ -46,12 +47,26 @@ export function validRiftCheckpoint(value: unknown): value is RiftCheckpoint {
 export function checkpointChecksum(value: unknown): string {
   const bytes = JSON.stringify(value);
   if (bytes === undefined) throw new Error('Checkpoint is not serializable');
+  return checksumJson(bytes);
+}
+
+function checksumJson(bytes: string): string {
   let hash = 2166136261;
   for (let index = 0; index < bytes.length; index++) {
     hash ^= bytes.charCodeAt(index);
     hash = Math.imul(hash, 16777619);
   }
   return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+/** Only for a freshly collected plain save record. Use its exact JSON both
+ * for the checksum and storage. Replacing the final object delimiter appends
+ * the same last field as the legacy writer without traversing the world again.
+ * checksumJson returns eight hex digits, never player input. */
+export function serializeRiftFrame(data: SaveDataV2): string {
+  if (!data.riftCheckpoint || data.checkpointChecksum !== undefined) throw new Error('Expected unsigned Rift frame');
+  const bytes = JSON.stringify(data);
+  return bytes.slice(0, -1) + ',"checkpointChecksum":"' + checksumJson(bytes) + '"}';
 }
 
 /** Written atomically with beginRun, before any entry animation or scene creation. */

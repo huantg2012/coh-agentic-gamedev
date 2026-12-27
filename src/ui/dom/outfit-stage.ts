@@ -1,12 +1,20 @@
 import * as T from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { keeperMotionSource, prepareKeeper } from '@/systems/haven/keeper-model';
-import { poseAt } from '@/systems/arsenal/choreography';
+import { poseAt, weaponScale } from '@/systems/arsenal/choreography';
 import { poseKeeper } from '@/systems/arsenal/display';
 import { deployment } from '@/systems/arsenal/motion';
 import type { AttackPlan } from '@/systems/arsenal/projection';
 import { type WornModels } from '@/systems/outfit/dressing';
+import { releaseUnusedOutfitResources } from '@/systems/outfit/assets';
 import { canopyReflection } from '@/systems/crystal/hand-lamp';
+
+const closeHeight: Record<string, number> = {
+  mask: 1.56, head: 1.61, weapon: 1.12, coat: 1.24, leg: 0.52, waist: 1, foot: 0.2,
+};
+const closeDistance: Record<string, number> = {
+  head: 1.61, mask: 1.5, weapon: 3.48, foot: 1.88, leg: 2.54, hand: 1.75, lantern: 1.86,
+};
 
 /** An independent idle pose of the production actor. Only the skeleton and
  * dressing are local to the fitting room. The original scene keeps its pose. */
@@ -21,6 +29,8 @@ export class OutfitStage {
   private readonly controls = new AbortController();
   private actor?: T.Object3D;
   private flame?: T.Object3D;
+  private lantern?: T.Object3D;
+  private wrist?: T.Object3D;
   private studio?: ReturnType<typeof poseKeeper>;
   private plan?: AttackPlan;
   private demo?: number;
@@ -31,6 +41,7 @@ export class OutfitStage {
   private height = 0.879;
   private z = 4.29;
   private last = 0;
+  private seconds = 0;
   private request = 0;
   private disposed = false;
   private paused = false;
@@ -140,12 +151,14 @@ export class OutfitStage {
       if (o instanceof T.Mesh) o.frustumCulled = false;
     });
     this.flame = actor.getObjectByName('Wick');
+    this.lantern = actor.getObjectByName('Lantern');
+    this.wrist = actor.getObjectByName('handR');
     this.turntable.add(actor);
-    this.studio = poseKeeper(actor, source.animations);
+    this.studio = poseKeeper(actor, source.animations, true);
     if (this.look) this.set(this.look, this.plan);
     this.invalidate();
   }
-  /** A still pose only needs a frame after input or a model has arrived. */
+  /** Reduced motion only needs a frame after input or a model has arrived. */
   private invalidate = () => {
     if (this.request || !this.actor || this.disposed || document.hidden || this.paused) return;
     this.request = requestAnimationFrame(this.render);
@@ -166,51 +179,45 @@ export class OutfitStage {
       elapsed = this.demo !== undefined ? Math.max(0, now - this.demo) : 0;
     const time = a ? Math.min(a.interval * 2, this.playhead ?? elapsed * 0.7) : 0;
     const seq = a && time >= a.interval ? 2 : 1;
-    const p = a ? poseAt(a, time - (seq - 1) * a.interval, seq === 1, seq) : undefined;
+    // Having an attack available does not mean one is in progress. Feeding
+    // frame zero here every tick used to freeze both arms and the idle mixer.
+    const showing = this.demo !== undefined || this.playhead !== undefined;
+    const p = a && showing
+      ? poseAt(a, time - (seq - 1) * a.interval, seq === 1, seq) : undefined;
     const flight = p ? deployment(p) : 0;
-    this.studio?.sample(steady ? 860 : now, p);
+    if (!steady) this.seconds += dt;
+    this.studio?.sample(this.playhead ?? (steady ? 860 : this.seconds * 1000), p);
     if (a && time >= a.interval * 2) this.demo = undefined;
     const k = steady ? 1 : 1 - Math.exp(-dt * 11);
-    const high =
-      (
-        {
-          mask: 1.56,
-          head: 1.61,
-          weapon: 1.12,
-          coat: 1.24,
-          charm: 0.68,
-          hand: 0.92,
-          wrist: 1.02,
-          leg: 0.52,
-          waist: 1,
-          foot: 0.2,
-        } as Record<string, number>
-      )[this.focus] ?? 0.98;
-    this.height = T.MathUtils.lerp(this.height, this.close ? high : 0.9, k);
-    const near =
-      ({ head: 1.61, mask: 1.5, weapon: 3.48, foot: 1.88, leg: 2.54, hand: 1.75 } as Record<string, number>)[
-        this.focus
-      ] ?? 2.24;
-    this.z = T.MathUtils.lerp(
-      this.z,
-      this.close ? near : this.demo !== undefined || this.playhead !== undefined ? 6.15 + flight * 2.9 : 4.45,
-      k,
-    );
-    const x =
-      this.demo !== undefined || this.playhead !== undefined
-        ? 0.365 + flight * 0.68
-        : this.close
-          ? this.focus === 'charm'
-            ? 0.29
-            : ['hand', 'wrist'].includes(this.focus)
-              ? -0.25
-              : 0
-          : 0;
+    this.turntable.rotation.y = T.MathUtils.lerp(this.turntable.rotation.y, this.target, k);
+    const focusLamp = this.focus === 'lantern' || this.focus === 'charm';
+    const focusHand = this.focus === 'hand' || this.focus === 'wrist';
+    const moving = focusLamp ? this.flame : focusHand || this.focus === 'weapon' ? this.wrist : undefined;
+    if (moving) moving.getWorldPosition(this.anchor);
+    // Preserve the grip when the keeper turns. Frame the projecting shaft
+    // with the camera instead of tilting the wrist to keep it on screen.
+    const long = this.look?.weapon === 'long_spear';
+    const pole = weaponScale(this.look?.weapon) > 0.36;
+    const side = Math.sin(this.turntable.rotation.y);
+    let high = long ? 0.966 : 0.9;
+    let x = side * (long ? 0.3 : pole ? 0.23 : 0.135);
+    let z = (long ? 5.1 : 4.45) + Math.abs(side) * (pole ? 0.85 : 0.55);
+    if (this.close) {
+      const track = moving && (focusLamp || focusHand);
+      x = track ? this.anchor.x : 0;
+      z = closeDistance[this.focus] ?? 2.24;
+      high = track ? this.anchor.y : closeHeight[this.focus] ?? 0.98;
+      if (focusLamp) high += this.focus === 'lantern' ? 0.04 : 0.015;
+    } else if (showing) {
+      x = (long ? 0.61 : pole ? 0.425 : 0.365) + flight * 0.68;
+      z = (long ? 7.1 : 6.15) + flight * 2.9;
+    }
+    this.height = T.MathUtils.lerp(this.height, high, k);
+    this.z = T.MathUtils.lerp(this.z, z, k);
     this.camera.position.x = T.MathUtils.lerp(this.camera.position.x, x, k);
     this.camera.position.y = this.height + 0.127;
     this.camera.position.z = this.z;
     this.camera.lookAt(this.camera.position.x, this.height, 0);
-    this.turntable.rotation.y = T.MathUtils.lerp(this.turntable.rotation.y, this.target, k);
     if (this.flame) {
       this.flame.getWorldPosition(this.lamp.position);
       this.glow.position.copy(this.lamp.position);
@@ -222,20 +229,23 @@ export class OutfitStage {
     // Project the left silhouette for this framing. Use the lamp's moving
     // wick to follow a swinging charm, even when the keeper turns around.
     const anchor = this.anchor;
-    if (this.focus === 'charm' && this.flame) anchor.copy(this.lamp.position);
-    else if (this.focus === 'head') anchor.set(-.14,1.73,.06);
-    else if (this.focus === 'hand'||this.focus==='wrist') anchor.set(-.24,this.focus==='hand'?.93:1.04,.06).applyMatrix4(this.turntable.matrixWorld);
-    else if (this.focus === 'leg'||this.focus==='foot') anchor.set(-.13,this.focus==='foot'?.15:.53,.05).applyMatrix4(this.turntable.matrixWorld);
-    else if (this.focus === 'mask') anchor.set(-0.154, 1.59, 0.08);
-    else if (this.focus === 'coat') anchor.set(-0.253, 1.35, 0.06);
-    else if (this.focus === 'weapon') {
-      anchor.set(-0.32, 1, 0.28).applyMatrix4(this.turntable.matrixWorld);
-    } else anchor.set(-0.17, 0.98, 0.17);
+    if (this.focus === 'lantern' && this.lantern)
+      this.lantern.getWorldPosition(anchor).lerp(this.lamp.position, 0.57);
+    else if (this.focus === 'weapon' && this.look?.weapon && this.studio)
+      this.studio.socket.localToWorld(anchor.set(0, 0.118, 0));
+    else if (!moving) {
+      if (this.focus === 'head') anchor.set(-0.14, 1.73, 0.06);
+      else if (this.focus === 'leg' || this.focus === 'foot')
+        anchor.set(-0.13, this.focus === 'foot' ? 0.15 : 0.53, 0.05).applyMatrix4(this.turntable.matrixWorld);
+      else if (this.focus === 'mask') anchor.set(-0.154, 1.59, 0.08);
+      else if (this.focus === 'coat') anchor.set(-0.253, 1.35, 0.06);
+      else anchor.set(-0.17, 0.98, 0.17);
+    }
     anchor.project(this.camera);
     this.locate?.(175 * (1 + anchor.x), 260 * (1 - anchor.y));
   };
   set(look: WornModels, plan?: AttackPlan) {
-    if (look.weapon !== this.look?.weapon) this.demo = undefined;
+    if (!plan || look.weapon !== this.look?.weapon) this.demo = this.playhead = undefined;
     this.look = look;
     this.plan = plan;
     void this.studio?.appearance.set(look).then(this.invalidate);
@@ -258,8 +268,8 @@ export class OutfitStage {
   }
   slot(id: string) {
     this.focus = id;
-    this.demo = undefined;
-    this.face(id === 'weapon' ? 0.61 : id === 'charm' ? -0.32 : -0.135);
+    this.demo = this.playhead = undefined;
+    this.face(id === 'weapon' ? -0.162 : id === 'charm' || id === 'lantern' ? -0.32 : -0.135);
   }
   private face(angle: number) {
     const d = angle - this.turntable.rotation.y;
@@ -281,6 +291,7 @@ export class OutfitStage {
     this.world.environment?.dispose();
     this.glow.material.map?.dispose();
     this.glow.material.dispose();
+    releaseUnusedOutfitResources();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();

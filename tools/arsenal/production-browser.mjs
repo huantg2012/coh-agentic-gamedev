@@ -83,11 +83,67 @@ export async function checkCold(api, engage = false) {
   assert.equal(first.held.usesRemaining, 60);
   assert.equal(first.totals.swings, 0);
   await shot('fresh-field', 255);
+  const sightHud = page.locator('#rift-hud-sight');
+  assert(await sightHud.isVisible());
+  assert.match(await sightHud.innerText(), /视距\s*\d+\.\d 米/);
+  // Being hit intentionally closes the bag. Inspect an empty kit in the
+  // starting area before a noisy attack calls in the nearest patrol.
+  async function inspectFieldKit() {
+    await key('Tab');
+    await wait('.inventory-field-gear:not([hidden])', 2600);
+    const strip = page.locator('.inventory-field-gear');
+    const kit = strip.locator('button[data-gear-id^="kit:"]');
+    assert.equal(await kit.count(), 9);
+    assert(await strip.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'starter kit overflow');
+    assert(await page.locator('.inventory-physiology').evaluate(el =>
+      el.scrollWidth <= el.clientWidth + 1 && [...el.querySelectorAll('dd')].every(dd => dd.scrollWidth <= dd.clientWidth + 1)));
+    const sight = page.locator('.inventory-physiology [data-physiology="sight"]');
+    assert.match(await sight.locator('dt').innerText(), /当前正前方视距/);
+    assert.match(await sight.locator('dd').innerText(), /^\d+\.\d 米$/);
+    const patrol = page.locator('[data-physiology="patrol"]');
+    assert.equal(await patrol.locator('dt').innerText(), '巡逻兵正面视距（示例）');
+    assert.equal(await patrol.locator('.inventory-physiology-value').innerText(), '5.8 米');
+    assert.ok(await page.locator('[data-physiology="detection"]').isHidden());
+    assert.match(await page.locator('.inventory-patrol-note').innerText(), /未追击.*无遮挡.*响声/);
+    if (!engage) {
+      // With an empty bag the gear row owns the cursor from the start. Ensure
+      // that the read-only weapon text is reachable without a mouse or a drop.
+      const beforeInspect = await snapshot();
+      const press = k => page.keyboard.press(k);
+      await press('ArrowUp');
+      const weaponId = await strip.locator('button:focus').getAttribute('data-gear-id');
+      assert.equal(weaponId, beforeInspect.held.id);
+      await press('Enter');
+      const open = page.locator('.inventory-explanation[open] summary:focus');
+      assert.equal(await open.innerText(), '连续出招');
+      await press('End');
+      await page.keyboard.down('Space');
+      await page.keyboard.down('Space');
+      await page.keyboard.up('Space');
+      assert.equal(await open.innerText(), '异化征兆与应对');
+      await press('ArrowLeft');
+      assert.equal(await strip.locator('button:focus').getAttribute('data-gear-id'), weaponId);
+      await press('ArrowLeft');
+      assert.equal(await strip.locator('button:focus').getAttribute('data-gear-id'), 'kit:lantern');
+      const inspected = await snapshot();
+      assert.deepEqual(inspected.held, beforeInspect.held);
+      assert.equal(inspected.totals.swings, beforeInspect.totals.swings);
+    }
+    await click('button[data-gear-id="kit:lantern"]');
+    await wait('.inventory-detail[data-item-id="kit:lantern"]');
+    assert.equal(await page.locator('.inventory-detail h3').innerText(), '守灯人提灯');
+    assert.equal(await page.locator('.inventory-actions button:enabled').count(),0);
+    await shot('fresh-carry', 196);
+    await key('Tab');
+    await page.locator('.inventory-field-gear:visible').waitFor({ state: 'hidden' });
+  }
+  if (!engage) await inspectFieldKit();
+  const beforeAttack = await snapshot();
   const feedback = page.waitForFunction(() =>
     document.querySelector('.battle-result[data-kind=hit],.battle-result[data-kind=miss]')?.dataset.kind);
   await key('Space');
   const kind = await (await feedback).jsonValue();
-  await tickPast(first.clock + 890);
+  await tickPast(beforeAttack.clock + 890);
   const swung = await snapshot();
   assert.equal(swung.totals.swings, 1);
   assert.equal(swung.held.usesRemaining, 60 - swung.totals.wear);
@@ -112,11 +168,24 @@ export async function checkCold(api, engage = false) {
     assert.equal(series.held.usesRemaining, 60 - series.totals.wear);
     assert.equal(series.totals.contacts, series.totals.wear);
   }
-  await key('Tab');
-  await wait('.inventory-field-gear:not([hidden])');
-  await shot('fresh-carry', 196);
-  await key('Tab');
+  if (engage) await inspectFieldKit();
   await key('Escape');
+  const pause = page.locator('.pause-menu-panel');
+  await pause.waitFor();
+  if (!engage) {
+    const pausedAt = (await snapshot()).clock;
+    await sleep(290);
+    await page.keyboard.down('Escape');
+    await pause.waitFor({ state: 'hidden' });
+    await sleep(350);
+    await page.keyboard.down('Escape'); // same key held down, OS repeat
+    await page.keyboard.up('Escape');
+    await sleep(180);
+    assert.equal(await pause.isVisible(), false, '长按 Esc 关闭菜单后不应再次暂停');
+    await tickPast(pausedAt + 300);
+    await key('Escape');
+    await pause.waitFor();
+  }
   const frozen = await snapshot();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await text('继续游戏');
@@ -127,6 +196,8 @@ export async function checkCold(api, engage = false) {
   for (const field of ['swings', 'hits', 'wear', 'kills'])
     assert.equal(again.totals[field], frozen.totals[field], field);
   await shot('fresh-resumed', 80);
+  assert(await sightHud.isVisible());
+  assert.match(await sightHud.innerText(), /视距\s*\d+\.\d 米/);
   console.log(
     '新游戏、低污、补发、击打、随身物件与冷续通过',
     again.held.usesRemaining,
@@ -176,7 +247,7 @@ async function fight({ page, ev, shot, sleep }, snapshot, key, tickPast) {
       continue;
     }
     if (aim) {
-      assert.match(aim, /预计命中 ×\d+.*污染 \+/);
+      assert.match(aim, /预计命中 \d+ 个敌人.*污染 \+/);
       if (!aimed) {
         aimed = true;
         await shot('fresh-aim', 0);
