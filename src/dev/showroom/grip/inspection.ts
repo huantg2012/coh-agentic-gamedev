@@ -10,6 +10,7 @@ const control = (id: string) => document.getElementById(id)!;
 
 export function gripInspection(studio: Studio) {
   const readout = control('grip-readout'), distances = control('grip-distances'), stats = control('grip-stats');
+  stats.title = '前臂转角按肘的弯曲平面估算。扣除腕部弯折后，比较小指根指向食指根的方向与肘部指向肩的方向。';
   let selected = -1;
   function highlight(index: number) {
     selected = index;
@@ -106,7 +107,9 @@ export function gripInspection(studio: Studio) {
     const [wrist, grip] = hand.angles();
     const name = side === 'L' ? '左腕' : '右腕';
     const object = side === 'L' ? '掌与提梁' : '掌与柄';
-    stats.textContent = name + ' ' + wrist!.toFixed(1) + '°  ·  ' + object + ' ' + grip!.toFixed(1) + '°  ·  间距估算 mm';
+    const turn = hand.forearmTurn();
+    stats.textContent = name + ' ' + wrist!.toFixed(1) + '° · 前臂转角 ' +
+      (turn === undefined ? '—' : turn.toFixed(1) + '°') + ' · ' + object + ' ' + grip!.toFixed(1) + '° · 间距 mm';
     data = hand.contacts(study.preview);
     data.forEach(({ gap, finger }, i) => {
       const { name, value } = labels[i]!;

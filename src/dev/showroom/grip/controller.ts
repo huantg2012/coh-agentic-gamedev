@@ -1,10 +1,12 @@
 import * as T from 'three';
 import type { Hands } from '@/systems/crystal/equipment';
 import type { ViewArm } from '@/systems/crystal/gear-hand';
+import { spearSupport } from '@/systems/crystal/spear-support';
 import { motions } from '@/systems/arsenal/motion';
 import { arc } from '@/systems/motion/phrasing';
 import type { SingleHammer } from '../hammer-take';
 import { hammerHeads } from '../hammer-heads';
+import { spearHeads } from '../spear-heads';
 import type { StrokeTransition } from '../hammer-stroke';
 import { gripBones } from './pose';
 import { gripPhrases } from './phrases';
@@ -74,6 +76,21 @@ function gripArm(arm: ViewArm, side: Hand, shoulder: T.Object3D, frame: T.Object
     readArm();
     return [T.MathUtils.radToDeg(fore.angleTo(palm)), T.MathUtils.radToDeg(palm.angleTo(shaft))];
   }
+  const index = arm.rig.getObjectByName(side + '_index1')!;
+  const little = arm.rig.getObjectByName(side + '_little1')!;
+  const neutral = new T.Vector3(), across = new T.Vector3(), base = new T.Vector3();
+  const unbend = new T.Quaternion();
+  // A straight wrist can still leave the palm facing backwards. Remove
+  // wrist bend and compare the thumb side with the elbow flexion plane.
+  // A fully extended arm has no well-defined reference plane.
+  function forearmTurn() {
+    readArm();
+    neutral.subVectors(s, e).projectOnPlane(fore);
+    if (neutral.lengthSq() < 1e-8) return undefined;
+    index.getWorldPosition(across).sub(little.getWorldPosition(base));
+    across.applyQuaternion(unbend.setFromUnitVectors(palm, fore)).projectOnPlane(fore);
+    return T.MathUtils.radToDeg(neutral.angleTo(across));
+  }
   let skin: ReturnType<typeof handSurface> | undefined;
   const surfaces = new Map<boolean, ReturnType<typeof handleSurface>>();
   function contacts(preview: boolean) {
@@ -83,8 +100,8 @@ function gripArm(arm: ViewArm, side: Hand, shoulder: T.Object3D, frame: T.Object
     return skin.read(frame, surfaces.get(key)!, true);
   }
   return {
-    frame, arm, angles, contacts, readArm, solve, restore: rig.restore,
-    s, e, w, fore, palm, shaft,
+    frame, arm, angles, forearmTurn, contacts, readArm, solve, fit: rig.apply, restore: rig.restore,
+    s, e, w, fore, palm, shaft, carry: rig.carry,
   };
 }
 
@@ -94,6 +111,7 @@ export function gripController(hands: Hands, id: string, shoulders: T.Object3D[]
   const bailAngle = lantern.getObjectByName('Lantern')!.userData.hold_angle - Math.PI / 2;
   const R = gripArm(hands.rightArm, 'R', shoulders[1]!, bar, bar.children[0]!, id);
   const L = gripArm(hands.leftArm, 'L', shoulders[0]!, tangent, lantern.getObjectByName('Grip')!, 'lantern');
+  const supportSpear = spearHeads[id] ? spearSupport(R.arm) : undefined;
   const phrase = gripPhrases(id, track);
   const target = new T.Vector3(), shoulder = new T.Vector3(), elbow = new T.Vector3();
   const desired = new T.Vector3(), goal = new T.Vector3(), swing = new T.Quaternion();
@@ -103,7 +121,7 @@ export function gripController(hands: Hands, id: string, shoulders: T.Object3D[]
   // palm points down. Fingers alone cannot resolve that bend. Keep the
   // strike marker fixed, swivel the prop about it and solve back to the
   // shoulder. For a launcher, keep the original point on the sight line.
-  function support(reverse: boolean, phase: number) {
+  function support(reverse: boolean, phase: number, release: number) {
     const launcher = track === 'cast' || track === 'rail';
     if (launcher) {
       const distance = target.set(0, 0, -6.76).distanceTo(bar.position);
@@ -112,6 +130,18 @@ export function gripController(hands: Hands, id: string, shoulders: T.Object3D[]
       const sign = track === 'chain' && reverse ? -1 : 1;
       target.set(sign * motion.edge_x / 1000, motion.edge_y / 1000, 0).applyQuaternion(bar.quaternion);
     }
+    if (supportSpear) {
+      // Fit the fingers from the intended stroke, not from an already
+      // corrected field arm. The two rigs share the same aim point.
+      const extend = arc(phase, .42, 1, 1.23, 1.77);
+      phrase.action(phase, 50 + 26 * extend, release);
+      R.fit(bar, phrase.right);
+      shoulder.set(.823, -.758, .074);
+      const arm = supportSpear(bar, target.add(bar.position), shoulder, 8 + 8 * extend, 20 + 40 * extend);
+      R.arm.bendTo(arm.shoulder, arm.elbow, arm.wrist);
+      return;
+    }
+    phrase.action(phase, T.MathUtils.radToDeg(Math.asin(T.MathUtils.clamp(R.fore.dot(R.shaft), -1, 1))), release);
     shoulder.copy(R.s);
     elbow.copy(R.e);
     const upper = R.e.distanceTo(R.s), lower = R.e.distanceTo(R.w);
@@ -176,8 +206,7 @@ export function gripController(hands: Hands, id: string, shoulders: T.Object3D[]
       R.e.y -= poleDrop * mm;
       R.solve(phrase.right);
     } else {
-      phrase.action(phase, T.MathUtils.radToDeg(Math.asin(T.MathUtils.clamp(R.fore.dot(R.shaft), -1, 1))), release);
-      support(reverse, phase);
+      support(reverse, phase, release);
     }
     L.solve(phrase.left);
   }

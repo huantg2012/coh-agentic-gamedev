@@ -1,3 +1,4 @@
+import type { Object3D, Vector3 } from 'three';
 import { curve } from '@/systems/motion/phrasing';
 import { continuation, type StrokeTransition } from './hammer-stroke';
 
@@ -7,6 +8,17 @@ export type Stroke = 7 | 8 | 6;
 type Solo = { contact: number; interval: number; hold: number; brace: number[][] };
 type Channel = (version: Stroke, ms: number, hit: boolean, out: Float64Array) => void;
 type Key = readonly number[];
+
+// Bake the free swing once on equip. This window is inside the solo part
+// of every cut and thrust, so it also covers mixed hits and looping clips.
+export function sweepPath(points: Vector3[], pose: (offset: number) => Object3D) {
+  const path: Vector3[][] = [];
+  for (let t = -48; t <= 42; t += 6) {
+    const frame = pose(t);
+    path.push(points.map(p => p.clone().applyQuaternion(frame.quaternion).add(frame.position)));
+  }
+  return path;
+}
 
 export function strokeSequence<Pose extends Key>(
   clips: Record<Stroke, Solo>, arm: Channel, fingersAt: Channel, size: Pose['length'],

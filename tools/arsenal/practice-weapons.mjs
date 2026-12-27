@@ -22,5 +22,5 @@ export async function checkPracticeWeapons({ page, goto, loc, wait, size }) {
     console.log(label, hits, '/', n);
     assert.equal(hits, n, label + '起始站位应能完成试打');
   }
-  assert.equal(chains, 13);
+  assert.equal(chains, 18);
 }

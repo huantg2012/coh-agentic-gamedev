@@ -184,7 +184,7 @@ const lines = [
   "import type { GripPose } from './pose';",
   'export const grips: Record<string, readonly GripPose[]> = {',
 ];
-async function bake(id, hammer) {
+async function bake(id, hammer, blade = false) {
   const left = id === 'lantern', i = left ? 1 : 0;
   const arm = arms[i], rig = rigs[i], skin = skins[i];
   const object = left ? lantern.getObjectByName('Grip') : await mount(id, hammer);
@@ -196,12 +196,15 @@ async function bake(id, hammer) {
   }
   const surface = handleSurface(object, frame, id, hammer);
   const dense = ['iron_hammer', 'short_spear', 'dagger', 'double_sickle', 'speargun', 'sabre', 'whaling_harpoon'].includes(id);
-  const keys = left ? [-12, -6, 0, 6] : hammer ? [-4, 1, 6, 11, 16, 21, 25, 29, 33, 37, 41]
+  const keys = blade ? [14, 18, 22, 25, 28, 31, 34] : left ? [-12, -6, 0, 6] : hammer ? [-4, 1, 6, 11, 16, 21, 25, 29, 33, 37, 41]
     : dense ? [-4, 0, 4, 8, 12, 16, 20, 23, 26] : [-4, 4, 12, 20, 26];
   let last;
   lines.push('  ' + id + ': [');
   for (const tilt of keys) {
     const seed = initial(id, tilt, hammer);
+    // A cutting grip seats the knuckles on the edge side of the oval
+    // handle. Refit the pads here, leaving the field mount intact.
+    if (blade) seed[1] = 90;
     // The guide finger relaxes in the windup. Keep the thumb seated as
     // the palm opens, easing off the extra pressure once the grip rolls.
     const thumbLoad = hammer && id !== 'claw_hammer' ? .04 * (1 - T.MathUtils.smoothstep(tilt, 4, 15)) : 0;
@@ -236,5 +239,7 @@ for (const id of [...Object.keys(motions), 'lantern']) await bake(id, id === 'cl
 // was already indexed to the combo grip when its draft 5 was authored.
 lines.push('};', 'export const hammerGrips: Record<string, readonly GripPose[]> = {');
 for (const id of Object.keys(hammerHeads)) if (id !== 'claw_hammer') await bake(id, true);
+lines.push('};', 'export const bladeGrips: Record<string, readonly GripPose[]> = {');
+for (const id of ['short_knife', 'dagger', 'machete', 'sabre', 'boning_knife']) await bake(id, false, true);
 lines.push('};', '');
 await writeFile(new URL('../../src/dev/showroom/grip/grasp-data.ts', import.meta.url), lines.join('\n'));

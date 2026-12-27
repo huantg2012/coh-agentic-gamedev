@@ -6,7 +6,7 @@ import { strokeVersions, type Item, type Version, type Take } from './library';
 import { speedPlot } from './speed-plot';
 import { gripInspection } from '../showroom/grip/inspection';
 import type { Hand } from '../showroom/grip/controller';
-import { drawImpact, drawSpearRush } from './impact-view';
+import { drawCut, drawImpact, drawSpearRush, drawTurn } from './impact-view';
 
 const control = <E extends HTMLElement = HTMLButtonElement>(id: string) => document.getElementById(id) as E;
 const pressed = (id: string) => control(id).getAttribute('aria-pressed') === 'true';
@@ -23,6 +23,14 @@ function strikeAt(take: Take, ms: number) {
 function boundaries(take: Take, index: number) {
   const s = take.strikes[index]!;
   return [s.start, s.at, s.at + s.hold, take.strikes[index + 1]?.start ?? take.seconds * 1000] as const;
+}
+
+// The resisted branch still moves. Mapping its hold onto a miss of
+// zero hold would jump back to first contact. Stay on the chosen strike
+// even if the comparison take has less windup or an earlier handoff.
+function offsetFromContact(take: Take, index: number, delta: number) {
+  const s = take.strikes[index]!, next = take.strikes[index + 1];
+  return T.MathUtils.clamp(s.at + delta, s.start, next ? next.start - .001 : take.seconds * 1000);
 }
 
 export function motionTools(studio: Studio, events: {
@@ -172,12 +180,12 @@ export function motionTools(studio: Studio, events: {
       const from = boundaries(old, i), to = boundaries(take, j);
       const k = ms <= from[1] + 1e-6 ? 0 : ms < from[2] ? 1 : 2;
       const t = T.MathUtils.clamp((ms - from[k]) / (from[k + 1]! - from[k]), 0, 1);
-      // All three editions meet at the same mark, then follow through
-      // for different lengths of time. Compare elapsed source time since
-      // contact even if one take is already withdrawing or missed.
+      const sameStroke = ((old.cut && take.cut) || (old.turning && take.turning)) &&
+        (previous.strokes?.[i] ?? previous.draft) === (next.strokes?.[j] ?? next.draft);
+      // Compare the final thrust across editions, including its withdrawal.
       const sameThrust = old.thirdThrust && take.thirdThrust && i === old.strikes.length - 1 &&
         j === take.strikes.length - 1 && ms >= before.at;
-      const target = sameThrust ? to[1] + (ms - before.at) * old.rate / take.rate
+      const target = sameStroke || sameThrust ? offsetFromContact(take, j, (ms - before.at) * old.rate / take.rate)
         : T.MathUtils.lerp(to[k], to[k + 1]!, t);
       player.seek(target / 1000);
     }
@@ -280,7 +288,7 @@ export function motionTools(studio: Studio, events: {
     const { strikes } = take;
     const i = strikeAt(take, ms);
     const s = strikes[i]!;
-    const finish = i === strikes.length - 1 && take.spearFinish;
+    const finish = take.followAt(i);
     const since = (ms - s.at) * take.rate + 1e-6;
     let phase = s.hit ? '命中回收' : '挥空回收';
     if (ms < s.at - 1e-6) {
@@ -291,7 +299,8 @@ export function motionTools(studio: Studio, events: {
       phase = since < finish.separate ? '推靶前送' : since < finish.pointStop ? '离靶减速'
         : since < finish.shoulderStop ? '肩肘承力' : '收住余势';
     } else if (finish && !s.hit && since < finish.missStop) phase = '继续前探';
-    else if (ms < s.at + s.hold - 1e-6) phase = '命中停顿';
+    else if (ms < s.at + s.hold - 1e-6) phase = take.cut ? '刃口受阻' : '命中停顿';
+    else if (take.cut && since < 88) phase = '顺势切出';
     else if (version.strokes && i + 1 < strikes.length) phase = take.thrust ? '回抽接续' : '随挥接续';
     else if (cycling()) phase = '接第一击';
     else if (follow !== undefined && ms <= follow) phase = take.thrust ? '继续前探' :
@@ -319,10 +328,12 @@ export function motionTools(studio: Studio, events: {
     graph();
     events.changed(version, take, player.time);
     control('strike-pad').hidden = !take.withPad;
-    const rush = version.edition?.id === 'drive' && take.thirdThrust;
+    const rush = take.cut || take.turning || (version.edition?.id === 'drive' && take.thirdThrust);
     kick.hidden = !rush && (!take.withPad || (!take.thrust && version.edition?.id !== 'impact'));
     kick.textContent = rush ? '镜头跟进' : '命中震动';
-    kick.title = rush ? '镜头随第三刺蓄势、前冲，命中时回震。暂停或查看骨架、轨迹时保持固定。'
+    kick.title = take.cut ? '镜头跟随转肩和随挥。命中时有短促的回震，暂停或查看轨迹时保持固定。'
+      : take.turning ? '镜头跟随蓄力、反手上刺和高位突击。只有命中时回震，暂停或查看轨迹时保持固定。'
+      : rush ? '镜头随第三刺蓄势、前冲，命中时回震。暂停或查看骨架、轨迹时保持固定。'
       : '第一人称播放命中时，镜头随冲击短暂震动。暂停或查看骨架、轨迹时镜头保持稳定。';
     control('strike-align').hidden = take.withPad;
     const controls = control('strike-cues'), marks = control('strike-marks');
@@ -341,7 +352,7 @@ export function motionTools(studio: Studio, events: {
     add('起点', 0);
     const marks3d = take.landmarks(player.time);
     peak = marks3d?.peak;
-    follow = take.spearFinish ? undefined : marks3d?.follow;
+    follow = take.followAt(0) ? undefined : marks3d?.follow;
     if (marks3d) {
       const events = [{ label: marks3d.label, ms: marks3d.peak }];
       if (marks3d.reentry !== undefined) events.push({ label: '入画约', ms: marks3d.reentry });
@@ -351,14 +362,15 @@ export function motionTools(studio: Studio, events: {
     for (const [i, s] of strikes.entries()) {
       const prefix = version.strokes ? (i + 1) + ' ' : '';
       add(prefix + (s.hit ? '命中' : '挥空'), s.at);
-      const finish = i === strikes.length - 1 && take.spearFinish;
+      const finish = take.followAt(i);
       if (finish && s.hit) {
-        add('离靶', s.at + finish.separate / take.rate);
-        add(s.point.label + '停住', s.at + finish.pointStop / take.rate);
-        add('肩部收住', s.at + finish.shoulderStop / take.rate);
-        add('开始回抽', s.at + s.hold);
-      } else if (finish) add('前探最远', s.at + finish.missStop / take.rate);
-      else if (s.hold) add(prefix + '停顿结束', s.at + s.hold);
+        add(prefix + '离靶', s.at + finish.separate / take.rate);
+        add(prefix + s.point.label + '停住', s.at + finish.pointStop / take.rate);
+        add(prefix + '肩部收住', s.at + finish.shoulderStop / take.rate);
+        add(prefix + '开始回抽', s.at + s.hold);
+      } else if (finish) add(prefix + '前探最远', s.at + finish.missStop / take.rate);
+      else if (s.hold) add(prefix + (take.cut ? '切出' : '停顿结束'), s.at + s.hold);
+      if (take.cut) add(prefix + '随挥对照', s.at + 76 / take.rate);
       const mark = document.createElement('i');
       mark.style.left = (s.at / 1000 / seconds) * 100 + '%';
       mark.style.width = (s.hold / 1000 / seconds) * 100 + '%';
@@ -475,7 +487,7 @@ export function motionTools(studio: Studio, events: {
       const time = player.time, duration = player.duration;
       player.switch(clip.selectedIndex);
       if (version.once && ended) running(true);
-      else if (!studio.running) player.seek(study?.takes[0].thirdThrust ? time * player.duration / duration : time);
+      else if (!studio.running) player.seek((study?.takes[0].thirdThrust || study?.takes[0].cut) ? time * player.duration / duration : time);
       cues();
       timecode();
     };
@@ -502,7 +514,14 @@ export function motionTools(studio: Studio, events: {
         player.switch(index);
       }
       const at = Number(bookmark.get('at'));
-      if (bookmark.has('at') && Number.isFinite(at)) seek(at);
+      if (bookmark.has('at') && Number.isFinite(at)) {
+        // Knives differ in preparation time. Preserve the offset to the
+        // same contact when moving between paused cuts.
+        const take = study.takes[clip.selectedIndex]!;
+        const index = Number(bookmark.get('match')), delta = Number(bookmark.get('delta'));
+        seek(bookmark.has('match') && take.strikes[index] && Number.isFinite(delta)
+          ? offsetFromContact(take, index, delta) / 1000 : at);
+      }
     }
     const hand = bookmark.get('hand');
     if (hand === 'R' || hand === 'L') focus(hand, bookmark.get('palm') === '1');
@@ -519,7 +538,7 @@ export function motionTools(studio: Studio, events: {
         Math.abs(studio.orbit.getPolarAngle() - (Math.PI / 2 - sidePitch)) < 1e-5) params.set('side', '1');
     params.set('draft', String(version.draft));
     if (study?.hasDraft && !pressed('strike-pad')) params.set('pad', '0');
-    if ((version.edition?.id === 'impact' || study?.takes[0].thrust) && !pressed(kick.id)) params.set('kick', '0');
+    if ((version.edition?.id === 'impact' || study?.takes[0].thrust || study?.takes[0].cut) && !pressed(kick.id)) params.set('kick', '0');
     params.set('velocity', pressed('velocity') ? '1' : '0');
     if (study) {
       inspector.bookmark(params);
@@ -542,10 +561,16 @@ export function motionTools(studio: Studio, events: {
   function pausedReview(next: Item) {
     if (!study || !player || studio.running || ended || next === item) return;
     const edition = version.edition?.id;
-    if (edition !== 'windup' && edition !== 'impact' && edition !== 'drive') return;
+    if (edition !== 'windup' && edition !== 'impact' && edition !== 'drive' && edition !== 'turn' && edition !== 'cut') return;
     if (!next.versions.some(v => v.draft === version.draft && v.edition?.id === edition)) return;
     const params = new URLSearchParams({ mode: studio.mode });
     bookmark(params);
+    if (edition === 'cut') {
+      const take = study.takes[clip.selectedIndex]!;
+      const index = strikeAt(take, player.time * 1000);
+      params.set('match', String(index));
+      params.set('delta', String(player.time * 1000 - take.strikes[index]!.at));
+    }
     return params;
   }
   function draw(dt: number) {
@@ -558,8 +583,9 @@ export function motionTools(studio: Studio, events: {
     if (study) inspector.follow(study, dt);
     if (study?.sleeve && player) {
       const take = study.takes[clip.selectedIndex]!;
-      study.sleeve.show(version.edition?.id === 'drive' && take.thirdThrust && studio.atPlayerEye &&
-        !inspector.side && strikeAt(take, player.time * 1000) === take.strikes.length - 1);
+      const lunge = (take.turning || version.edition?.id === 'drive') && take.thirdThrust &&
+        strikeAt(take, player.time * 1000) === take.strikes.length - 1;
+      study.sleeve.show((take.cut || lunge) && studio.atPlayerEye && !inspector.side);
     }
     if (study && player && !kick.hidden && studio.running && overlay.hidden && studio.atPlayerEye &&
         !studio.spinning && !inspector.side && !pressed('arm-only') && pressed(kick.id)) {
@@ -568,7 +594,10 @@ export function motionTools(studio: Studio, events: {
       const index = strikeAt(take, ms);
       const strike = take.strikes[index]!;
       const elapsed = (ms - strike.at) * take.rate;
-      if (version.edition?.id === 'drive' && take.thirdThrust && index === take.strikes.length - 1) {
+      if (take.cut) drawCut(studio, dt, take, ms);
+      else if (take.turning) {
+        drawTurn(studio, dt, elapsed, strike.hit, take.version === 6 ? 2 : strike.backhand ? 1 : index);
+      } else if (version.edition?.id === 'drive' && take.thirdThrust && index === take.strikes.length - 1) {
         drawSpearRush(studio, dt, elapsed, strike.hit);
       } else drawImpact(studio, dt, strike.hit ? elapsed : -1, take.downward || index === 2 || take.version === 6,
         strike.backhand, take.thrust);

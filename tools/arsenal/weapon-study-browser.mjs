@@ -906,9 +906,38 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   assert.equal(await loc('#trace').innerText(), '矛尖轨迹');
   assert.equal(new URL(await copyLink()).searchParams.get('weapon'), 'short_spear');
   await size(1440, 900);
-  // Only the short spear has all three generations of the same thrust.
+  // Verify the new backhand before comparing the archived takes.
   await goto('weapon-motion.html?weapon=short_spear&bones=0');
   await wait('#motion-triple[aria-pressed=true]', 65000);
+  assert.equal(await loc('#motion-edition-turn').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await page.locator('#events b').allTextContents(), ['引肘正刺', '反手上刺', '高位突击']);
+  assert.deepEqual(await page.locator('#events span').allTextContents(), ['238 ms', '720 ms', '1240 ms']);
+  await cue('2 命中');
+  await at(.72);
+  await shot('spear-turn-at-chin');
+  await cue('2 离靶');
+  await at(.741);
+  await click('#combo-hit-2');
+  await at(.741);
+  await click('#combo-hit-2');
+  await at(.741);
+  await click('#motion-low');
+  await at(.393);
+  await cue('肩部收住');
+  await at(.412);
+  await pick(1);
+  await cue('前探最远');
+  await at(.403);
+  assert.ok(await loc('#impact-kick').isVisible());
+  await pick(0);
+  await click('#motion-pair');
+  await cue('2 命中');
+  await at(.72);
+  await click('#motion-triple');
+  await cue('3 命中');
+  await at(1.24);
+  await click('#motion-edition-drive');
+  await at(1.043);
   assert.equal(await loc('#motion-edition-drive').getAttribute('aria-pressed'), 'true');
   assert.equal(await loc('#impact-kick').textContent(), '镜头跟进');
   assert.equal(await loc('#duration').textContent(), '1605 ms');
@@ -921,7 +950,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
     await cue((i + 1) + ' 命中');
     await at([.238, .55, 1.043][i]);
     await shot('short-spear-' + part);
-    await click('#motion-' + part);
+    await click('#motion-drive-' + part);
     await at([.238, .176, .354][i]);
     if (i === 2) {
       await cue('离靶');
@@ -932,7 +961,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
       assert.match(await loc('#strike-phase').textContent(), /肩肘承力/);
       await cue('肩部收住');
       await at(.483);
-      assert.match(await loc('#elbow-angle').textContent(), /123\.5°/);
+      assert.match(await loc('#elbow-angle').textContent(), /129\.3°/);
       await shot('short-spear-drive-pressed');
       await click('#motion-edition-yield');
       await at(.483);
@@ -943,16 +972,16 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
       assert.match(await loc('#strike-phase').textContent(), /肩肘承力/);
       await cue('肩部收住');
       await at(.415);
-      assert.match(await loc('#elbow-angle').textContent(), /129\.7°/);
+      assert.match(await loc('#elbow-angle').textContent(), /133\.5°/);
       await shot('short-spear-high-pressed');
       await click('#motion-edition-planted');
       await at(.415);
-      assert.match(await loc('#elbow-angle').textContent(), /138\.9°/);
+      assert.match(await loc('#elbow-angle').textContent(), /143\.7°/);
       await click('#motion-edition-yield');
       await at(.415);
       await click('#motion-edition-drive');
       await at(.415);
-      assert.match(await loc('#elbow-angle').textContent(), /136\.5°/);
+      assert.match(await loc('#elbow-angle').textContent(), /148\.4°/);
       await cue('开始回抽');
     } else await cue('停顿结束');
     await at([.286, .216, .5][i]);
@@ -965,7 +994,7 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
       assert.ok(await loc('#impact-kick').isVisible());
       await shot('short-spear-drive-free');
     }
-    await click('#motion-triple');
+    await click('#motion-drive-triple');
   }
   await cue('矛尖停住');
   await at(1.145);
@@ -1020,13 +1049,13 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
   await cue('3 挥空');
   await at(1.015);
   await shot('short-spear-miss');
-  await click('#motion-pair');
+  await click('#motion-drive-pair');
   assert.equal(await outcomes(), '00');
   await click('#combo-hit-2');
   await cue('2 命中');
   await at(.535);
   // Compare the same paused player view, excluding the toolbar and its toggle.
-  await click('#motion-triple');
+  await click('#motion-drive-triple');
   await cue('起点');
   await wait('#eye-frame');
   const grid = loc('#floor-grid');
@@ -1057,33 +1086,39 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
     ['short_spear', ...spears.map(([id]) => id)]);
   for (const [id, tip] of spears) {
     await click('#weapons [data-weapon=' + id + ']');
-    await wait('#motion-edition-drive[aria-pressed=true]');
+    await wait('#motion-edition-turn[aria-pressed=true]');
     assert.equal(await loc('#motion-triple').getAttribute('aria-pressed'), 'true');
     assert.equal(await loc('#impact-kick').textContent(), '镜头跟进');
     assert.equal(await loc('#impact-kick').getAttribute('aria-pressed'), 'true');
     assert.equal(await grid.getAttribute('aria-pressed'), 'true');
-    assert.equal(await loc('#duration').textContent(), '1605 ms');
+    assert.equal(await loc('#duration').textContent(), '1802 ms');
     assert.equal(await loc('#trace').textContent(), tip + '轨迹');
     assert.equal(await outcomes(), '111');
-    if (id !== 'long_spear') await at(1.172);
-    for (const [i, t] of [.238, .55, 1.043].entries()) {
+    if (id !== 'long_spear') await at(1.369);
+    for (const [i, t] of [.238, .72, 1.24].entries()) {
       await cue((i + 1) + ' 命中');
       await at(t);
       assert.equal(await loc('#point-name').textContent(), tip);
+      if (id === 'hook_spear' && i === 0) {
+        await click('#contacts');
+        await wait('#grip-readout');
+        assert.match(await loc('#grip-stats').textContent(), /右腕 9\.0° · 前臂转角 51\.9°/);
+        await click('#contacts');
+      }
       await shot(id + '-thrust-' + (i + 1));
     }
-    await cue(tip + '停住');
-    await at(1.145);
-    await cue('肩部收住');
-    await at(1.172);
+    await cue('3 ' + tip + '停住');
+    await at(1.342);
+    await cue('3 肩部收住');
+    await at(1.369);
     await shot(id + '-drive');
     await click('#combo-hit-3');
     assert.equal(await outcomes(), '110');
-    await cue('前探最远');
-    await at(1.155);
+    await cue('3 前探最远');
+    await at(1.352);
     await shot(id + '-miss');
     const link = new URL(await copyLink()).searchParams;
-    assert.deepEqual(['weapon', 'draft', 'hits', 'grid'].map(k => link.get(k)), [id, '20', '110', '1']);
+    assert.deepEqual(['weapon', 'draft', 'hits', 'grid'].map(k => link.get(k)), [id, '25', '110', '1']);
     await click('#combo-hit-1');
     await click('#combo-hit-2');
     assert.equal(await outcomes(), '000');
@@ -1092,14 +1127,66 @@ export async function checkWeaponStudy({ page, goto, click, wait, shot, loc, siz
     await click('#motion-high');
     await pick(1);
     await cue('前探最远');
-    await at(.466);
+    await at(.532);
     await pick(0);
     await cue('离靶');
-    await at(.404);
+    await at(.47);
     await click('#motion-triple');
     for (const i of [1, 2, 3]) if ((await outcomes())[i - 1] === '0') await click('#combo-hit-' + i);
-    await cue('肩部收住');
-    await at(1.172);
+    await cue('3 肩部收住');
+    await at(1.369);
+  }
+  // Every blade has its own timing. A paused switch follows the same
+  // strike even when its absolute clock changes with the weight.
+  await loc('#category').selectOption('刀');
+  const blades = [
+    ['short_knife', -14], ['dagger', -15], ['machete', 21], ['sabre', 8], ['boning_knife', -8],
+  ];
+  assert.deepEqual(await page.locator('#weapons [data-weapon]:visible').evaluateAll(rows => rows.map(b => b.dataset.weapon)),
+    blades.map(([id]) => id));
+  assert.match(await loc('#library-summary').textContent(), /18 \/ 29/);
+  for (const [id, extra] of blades) {
+    await click('#weapons [data-weapon=' + id + ']');
+    await wait('#motion-edition-cut[aria-pressed=true]');
+    assert.equal(await loc('#motion-triple').getAttribute('aria-pressed'), 'true');
+    assert.equal(await loc('#duration').textContent(), (1574 + 3 * extra) + ' ms');
+    assert.equal(await loc('#impact-kick').textContent(), '镜头跟进');
+    assert.equal(await loc('#trace').textContent(), '刃口轨迹');
+    if (id !== 'short_knife') await at((634 + 2 * extra) / 1000);
+    assert.equal(await outcomes(), '111');
+    for (const [i, time] of [238 + extra, 634 + 2 * extra, 1083 + 3 * extra].entries()) {
+      await cue((i + 1) + ' 命中');
+      await at(time / 1000);
+      assert.equal(await loc('#point-name').textContent(), i === 1 && id === 'dagger' ? '对侧刃' : '主刃');
+      assert.match(await loc('#strike-phase').textContent(), /刃口受阻/);
+      await shot(id + '-cut-' + (i + 1));
+    }
+    await cue('2 随挥对照');
+    await at((710 + 2 * extra) / 1000);
+    await click('#combo-hit-2');
+    await at((710 + 2 * extra) / 1000);
+    assert.match(await loc('#strike-phase').textContent(), /顺势切出/);
+    if (id === 'sabre') {
+      await comboRate.selectOption('1.25');
+      await at(.726 / 1.25);
+      await comboRate.selectOption('1');
+      await at(.726);
+    }
+    await cue('2 挥空');
+    await at((634 + 2 * extra) / 1000);
+    const link = new URL(await copyLink()).searchParams;
+    assert.deepEqual(['weapon', 'draft', 'hits'].map(k => link.get(k)), [id, '25', '101']);
+    await click('#combo-hit-2');
+    await click('#motion-backhand');
+    await cue('命中');
+    await at((290 + extra) / 1000);
+    await pick(1);
+    await at((290 + extra) / 1000);
+    assert.ok(await loc('#strike-pad').isHidden());
+    assert.ok(await loc('#impact-kick').isVisible());
+    await pick(0);
+    await click('#motion-triple');
+    await cue('2 命中');
   }
   await loc('#progress-filter').selectOption('');
   await loc('#category').selectOption('锤');

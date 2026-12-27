@@ -6,7 +6,7 @@ import { backhandHammer } from '../hammer-backhand';
 import type { SingleHammer } from '../hammer-take';
 import type { StrokeTransition } from '../hammer-stroke';
 import { lateralPressure, overheadGrip } from './pressure';
-import { grips, hammerGrips } from './grasp-data';
+import { bladeGrips, grips, hammerGrips } from './grasp-data';
 import { channels, type GripPose } from './pose';
 
 // Keep V5's end tangent at 25° when interpolating its last pair of keys.
@@ -123,7 +123,7 @@ export function gripPhrases(id: string, track: string) {
       .42 + .48 * counter, .68 + .32 * counter);
   }
   function grasp(tilt: number, roll: number, pressure: Float64Array) {
-    pose(weapon, right, tilt, roll, pressure[1]!, pressure[2]!);
+    pose(bladeGrips[id] ?? weapon, right, tilt, roll, pressure[1]!, pressure[2]!);
     // The thumb follows the guiding finger. The round telescopic grip
     // already seats the pad at every tilt and needs only resting pressure.
     let close = .012;

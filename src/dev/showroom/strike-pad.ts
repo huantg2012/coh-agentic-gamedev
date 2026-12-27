@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { curve } from '@/systems/motion/phrasing';
-import { driveTravel, spearDrive, spearFollow, targetTravel, type SpearContact } from './short-spear-follow';
+import type { BladeContact } from './blade-take';
+import { driveTravel, liftTravel, spearDrive, spearFollow, spearLift, targetTravel, type SpearContact } from './short-spear-follow';
 
 // A fixed grain keeps specular highlights stable while scrubbing.
 function leatherGrain() {
@@ -154,13 +155,19 @@ export function strikePad() {
     heavy = impact;
   }
   let yielding: SpearContact | undefined;
-  const mark = new T.Vector3(), pivotToMark = new T.Vector3(), desired = new T.Vector3();
+  let cutting: BladeContact | undefined;
+  function alignCuts(center: T.Vector3, cuts: BladeContact) {
+    alignSweeps(center, true);
+    cutting = cuts;
+  }
+  const mark = new T.Vector3(), chin = new T.Vector3(), pivotToMark = new T.Vector3(), desired = new T.Vector3();
   const adjust = new T.Quaternion();
   const crown = new T.Quaternion(), upright = new T.Quaternion(), offset = new T.Vector3();
   function alignThrusts(center: T.Vector3, contact?: SpearContact) {
     align(center.clone().add(new T.Vector3(0, 0, radius)), new T.Quaternion());
     yielding = contact;
     if (contact) mark.copy(contact.point).sub(root.position).sub(rest);
+    if (contact?.lift) chin.copy(contact.lift.point).sub(root.position).sub(rest);
   }
 
   // The side and overhead swings are tangent to slightly different centres.
@@ -226,57 +233,92 @@ export function strikePad() {
     [.53, .124, -.059, -.189, .034], [.7, -.048, -.075, .061, 0],
     [.86, .018, .034, -.028, .007], [1, 0, 0, 0, 0],
   ];
-  // Keep the same patch of leather against the moving tip. Rotate about
-  // the existing waist hinge and solve the remaining vertical compression.
-  // After separation, ease the constraint out into the free recoil.
-  function yieldHead(ms: number, contact: SpearContact) {
-    const time = contact.drive ? spearDrive : spearFollow;
-    const blend = T.MathUtils.smootherstep(ms, time.separate, time.recoilPeak);
-    const travel = contact.drive ? driveTravel(ms, true) : targetTravel(ms);
-    desired.copy(contact.point).sub(root.position).addScaledVector(contact.axis, travel);
-    if (contact.drive) {
-      // Rotate the head independently of the waist. A nod too early
-      // drives the leather through the side of the blade.
-      crown.copy(torso.quaternion).multiply(head.quaternion).slerp(upright, .8 * (1 - blend));
-      desired.sub(offset.copy(mark).applyQuaternion(crown));
-      pivotToMark.copy(rest).applyQuaternion(torso.quaternion);
-    } else pivotToMark.copy(mark).applyQuaternion(head.quaternion).add(rest).applyQuaternion(torso.quaternion);
+  // Both a thrust and a cut can carry a patch of leather. Keep the
+  // waist hinge fixed, solve the vertical compression, then express
+  // the world-space crown rotation relative to the adjusted torso.
+  function carryHead(blend: number, independent: boolean) {
     desired.lerp(pivotToMark, blend);
     const height = desired.y + torso.position.y * blend;
     desired.y = Math.sqrt(Math.max(0, pivotToMark.lengthSq() - desired.x ** 2 - desired.z ** 2));
     torso.position.y = height - desired.y;
     torso.quaternion.premultiply(adjust.setFromUnitVectors(pivotToMark.normalize(), desired.normalize()));
-    if (contact.drive) head.quaternion.copy(torso.quaternion).invert().multiply(crown);
+    if (independent) head.quaternion.copy(torso.quaternion).invert().multiply(crown);
+  }
+  function yieldHead(ms: number, contact: SpearContact, rising: boolean) {
+    const time = rising ? spearLift : contact.drive ? spearDrive : spearFollow;
+    const blend = T.MathUtils.smootherstep(ms, time.separate, time.recoilPeak);
+    const travel = rising ? liftTravel(ms, true) : contact.drive ? driveTravel(ms, true) : targetTravel(ms);
+    const touch = rising ? contact.lift! : contact;
+    desired.copy(touch.point).sub(root.position).addScaledVector(touch.axis, travel);
+    if (contact.drive) {
+      // Rotate the head independently of the waist. A nod too early
+      // drives the leather through the side of the blade.
+      crown.copy(torso.quaternion).multiply(head.quaternion).slerp(upright, .8 * (1 - blend));
+      desired.sub(offset.copy(rising ? chin : mark).applyQuaternion(crown));
+      pivotToMark.copy(rest).applyQuaternion(torso.quaternion);
+    } else pivotToMark.copy(mark).applyQuaternion(head.quaternion).add(rest).applyQuaternion(torso.quaternion);
+    carryHead(blend, contact.drive);
   }
   // All times are relative to contact. Earlier thrusts react at release.
   function thrust(ms: number, version: number, span: number, hold: number) {
     const high = version === 6, low = version === 8;
-    const contact = high && yielding;
+    const lift = low && !!yielding?.lift;
+    const contact = (high || lift) && yielding;
     const drive = contact && contact.drive;
-    const peak = drive ? spearDrive.recoilPeak : spearFollow.recoilPeak;
+    const peak = lift ? spearLift.recoilPeak : drive ? spearDrive.recoilPeak : spearFollow.recoilPeak;
     let phase = (ms - hold) / Math.min(span - hold, high ? 450 : 316);
     if (contact) {
       // Spread the initial nod over the shove. Return to rest before
       // the next combination, with continuous phase velocity at the peak.
-      const end = Math.min(span, 500);
+      const end = Math.min(span, lift ? 356 : 500);
       const rate = .213 / peak;
       const tail = Math.max(0, ms - peak) / (end - peak);
       phase = ms * rate + (1 - end * rate) * tail ** 2;
     }
     curve(push, phase, channel);
-    const bend = channel[1]! * (drive ? 1.86 : high ? 1.32 : low ? .71 : .9);
-    const snap = channel[high ? 3 : 2]!;
+    const bend = channel[1]! * (lift ? 1.08 : drive ? 1.86 : high ? 1.32 : low ? .71 : .9);
+    const snap = channel[high || lift ? 3 : 2]!;
     head.position.copy(rest);
-    torso.rotation.set(-bend, -bend * (low ? .28 : .49), bend * (drive ? .65 : .35), 'ZXY');
-    torso.position.y = -channel[4]! * (high ? .78 : .24);
-    head.rotation.set(-snap, -snap * .48, snap * .22);
-    if (contact && ms > 0 && ms < peak) yieldHead(ms, contact);
+    torso.rotation.set(-bend, -bend * (lift ? -.52 : low ? .28 : .49), bend * (lift ? -.48 : drive ? .65 : .35), 'ZXY');
+    torso.position.y = channel[4]! * (lift ? .95 : high ? -.78 : -.24);
+    head.rotation.set(-snap, snap * (lift ? .39 : -.48), snap * (lift ? -.28 : .22));
+    if (contact && ms > 0 && ms < peak) yieldHead(ms, contact, lift);
+  }
+  // Carry the touched patch through the initial resistance, then let
+  // the waist spring take over. The dagger returns on the far side of
+  // the crown, so the head follows that cut towards the viewer.
+  const buckle = [
+    [0, 0, 0], [.13, .74, .9], [.23, 1, 1], [.42, .61, .38],
+    [.72, -.092, -.11], [.9, .023, .028], [1, 0, 0],
+  ];
+  function slice(ms: number, version: number, span: number, hold: number) {
+    const heavy = version === 6, back = version === 8, far = back && cutting?.double;
+    const step = heavy ? 6 : back ? 8 : 7;
+    const peak = heavy ? 100 : 76, end = Math.min(span, heavy ? 460 : 340);
+    const phase = .23 * (ms / peak) + (1 - .23 * end / peak) * Math.max(0, (ms - peak) / (end - peak)) ** 2;
+    curve(buckle, phase, channel);
+    const swing = channel[1]!, snap = channel[2]!, side = back ? -1 : 1;
+    const tilt = swing * side * (far ? .46 : heavy ? .5 : .29);
+    head.position.copy(rest);
+    torso.rotation.set(swing * (far ? .105 : heavy ? -.63 : -.54), -tilt * .69, tilt, 'ZXY');
+    torso.position.y = (back ? .24 : heavy ? -.076 : -.17) * swing;
+    head.rotation.set((far ? .1 : -.18) * snap, -side * snap * .19, side * snap * .16);
+    const free = heavy ? 72 : 61;
+    if (!cutting || ms <= 0 || ms >= free) return;
+    const blend = T.MathUtils.smootherstep(ms, hold * .47, free);
+    cutting[step](ms, desired, crown);
+    desired.y += neck;
+    desired.add(rest);
+    crown.slerp(adjust.copy(torso.quaternion).multiply(head.quaternion), blend);
+    desired.sub(offset.set(0, neck, 0).applyQuaternion(crown));
+    pivotToMark.copy(rest).applyQuaternion(torso.quaternion);
+    carryHead(blend, true);
   }
   // Do not blink the pad out of a mixed take. Pull it out of range for a
   // miss, then let it settle before the next point of contact.
   function sequence(
     ms: number, strikes: readonly { at: number; hold: number; hit: boolean; backhand: boolean; version: number }[],
-    duration: number, loop = false, style: 'hammer' | 'sweep' | 'drop' | 'thrust' = 'hammer',
+    duration: number, loop = false, style: 'hammer' | 'sweep' | 'drop' | 'thrust' | 'cut' = 'hammer',
   ) {
     let active = 0, retreat = 0, evade = 0;
     for (const [i, strike] of strikes.entries()) {
@@ -305,6 +347,7 @@ export function strikePad() {
     const overhead = style !== 'sweep' && strike.version === 6;
     const speed = loop && overhead ? (heavy ? 560 : 574) / recovery : 1;
     if (style === 'thrust') thrust(strike.hit ? ms - strike.at : 0, strike.version, recovery + strike.hold, strike.hold);
+    else if (style === 'cut') slice(strike.hit ? ms - strike.at : 0, strike.version, recovery + strike.hold, strike.hold);
     else sample(strike.hit ? (ms - release) * speed : 0, overhead ? undefined : recovery, strike.backhand,
       style === 'sweep' && strike.version === 6);
     torso.rotation.x -= retreat * .58 + evade * .4;
@@ -322,5 +365,5 @@ export function strikePad() {
     for (const geometry of shapes) geometry.dispose();
     for (const material of [hide, coat, binding, thread, brass, iron]) material.dispose();
   }
-  return { root, marks, align, alignSweeps, alignThrusts, overhead, sample, thrust, sequence, dispose };
+  return { root, marks, align, alignSweeps, alignThrusts, alignCuts, overhead, sample, thrust, slice, sequence, dispose };
 }

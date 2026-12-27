@@ -58,7 +58,8 @@ function buildLibrary() {
     button.dataset.weapon = base.id;
     button.title = base.name + ' · ' + base.type + ' · ' + (combo ? '已有三连击' : '三连击待编排');
     if (combo?.edition?.id === 'impact') button.title += '。暂停重击版或蓄势版后，切换棍类武器可对照同一帧。';
-    if (combo?.edition?.id === 'drive') button.title += '。暂停重刺版后，切换矛类武器可对照同一帧。';
+    if (combo?.edition?.id === 'cut') button.title += '。暂停后切换刀类武器，可对照同一击的相应时刻。';
+    if (combo?.edition?.id === 'turn') button.title += '。暂停转体版或重刺版后，切换矛类武器可对照同一帧。';
     const icon = new Image();
     icon.alt = '';
     icon.src = outfitIcon(base.id);
@@ -133,7 +134,7 @@ function changed(version: Version, take: Take, time: number) {
     speed.textContent = '末速 ' + approach[i]!.toFixed(2) + ' m/s';
     name.textContent = names[i]?.name ?? current.track;
     at.textContent = stamp(s.at);
-    const followThrough = take.spearFinish && i === take.strikes.length - 1;
+    const followThrough = take.cut || take.followAt(i);
     result.textContent = s.point.label + ' · ' + (s.hit ? (followThrough ? '承力 ' : '停顿 ') + stamp(s.hold) : '挥空');
     row.title = s.point.detail;
     row.append(name, at, result, speed);

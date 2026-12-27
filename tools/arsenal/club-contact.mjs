@@ -1,4 +1,4 @@
-// node --import tsx tools/arsenal/club-contact.mjs [baseball_bat cane telescopic_baton crowbar short_spear long_spear trident boar_spear hook_spear]
+// node --import tsx tools/arsenal/club-contact.mjs [baseball_bat cane telescopic_baton crowbar short_spear long_spear trident boar_spear hook_spear short_knife dagger machete sabre boning_knife]
 // Test the whole moving model, including the butt, lamp bail,
 // torso and raised trim. check-grips separately measures the small gap
 // between each intended strike vertex and the leather.
@@ -8,7 +8,9 @@ import { gripModels } from './grip-models.mjs';
 import { gripController } from '../../src/dev/showroom/grip/controller.ts';
 import { mm } from '../../src/dev/showroom/grip/contact.ts';
 import { hasMotionStudy } from '../../src/arsenal/motion-workshop.ts';
+import { bladeTake } from '../../src/dev/showroom/blade-take.ts';
 import { clubTake } from '../../src/dev/showroom/crowbar-take.ts';
+import { spearLift } from '../../src/dev/showroom/short-spear-follow.ts';
 import { spearTake } from '../../src/dev/showroom/short-spear.ts';
 import { strikePad } from '../../src/dev/showroom/strike-pad.ts';
 import { poseAt } from '../../src/systems/arsenal/choreography.ts';
@@ -115,9 +117,11 @@ async function check(id, edition) {
   });
   const grip = gripController(hands, id, shoulders, bar, lantern);
   const thrust = catalog[id].type === '矛';
-  const take = thrust ? spearTake(grip, bar, lantern, id) : clubTake(grip, bar, lantern, id, edition);
+  const blade = catalog[id].type === '刀';
+  const take = blade ? bladeTake(grip, bar, lantern, id) : thrust ? spearTake(grip, bar, lantern, id, edition) : clubTake(grip, bar, lantern, id, edition);
   const pad = strikePad();
-  if (thrust) pad.alignThrusts(take.target, take.contact);
+  if (blade) pad.alignCuts(take.target, take.cuts);
+  else if (thrust) pad.alignThrusts(take.target, take.contact);
   else pad.alignSweeps(take.target, take.edition === 'impact');
   const plan = describe(trial(catalog[id], 0)).a;
   const cage = lantern.getObjectByName('Cage');
@@ -147,12 +151,13 @@ async function check(id, edition) {
     // Test the whole contact window, including the last attached frame.
     const clip = take.clips[step.version];
     const dt = step.elapsed - clip.contact;
-    const follow = step.version === 6 && take.follow;
-    const attached = follow ? follow.separate : thrust ? clip.hold : 0;
+    const follow = step.version === 8 && take.contact?.lift ? spearLift : step.version === 6 && take.follow;
+    const attached = blade ? Math.floor(clip.hold * .47) : follow ? follow.separate : thrust ? clip.hold : 0;
     if (step.hit && dt >= 0 && dt <= attached) {
       const point = take.points[step.version].position();
-      const direction = thrust ? new T.Vector3(0, 1, 0).applyQuaternion(bar.quaternion) : take.target.clone().sub(point);
-      const surface = thrust && step.version !== 6 ? chest : crown;
+      const direction = blade ? head.localToWorld(new T.Vector3(0, .56, 0)).sub(point)
+        : thrust ? new T.Vector3(0, 1, 0).applyQuaternion(bar.quaternion) : take.target.clone().sub(point);
+      const surface = thrust && !follow ? chest : crown;
       assert.ok(test(surface, direction.setLength(.5 * mm)), catalog[id].name + ' ' + label + ' @ ' + ms + ' ms 未触靶');
     }
     frames++;
@@ -162,14 +167,15 @@ async function check(id, edition) {
     const clip = take.clips[version], release = clip.contact + clip.hold;
     for (const hit of [false, true]) {
       for (let ms = 0; ms <= clip.interval; ms++) {
-        if (thrust && hit) pad.thrust(ms - clip.contact, version, clip.interval - clip.contact, clip.hold);
+        if (blade && hit) pad.slice(ms - clip.contact, version, clip.interval - clip.contact, clip.hold);
+        else if (thrust && hit) pad.thrust(ms - clip.contact, version, clip.interval - clip.contact, clip.hold);
         else if (hit) pad.sample(ms - release, version === 6 ? undefined : clip.interval - release, version === 8);
         const label = '第' + (i + 1) + '击' + (hit ? '命中' : '挥空');
         inspect(label, ms, { hit, version, elapsed: ms }, hit);
         // Check that the grip clears the dummy as the shaft hits the
         // head. Rebuild the deformed leather at approach, plant and exit.
-        const follow = take.follow && version === 6 && ms >= clip.contact && ms <= release;
-        if (hit && (ms === clip.contact - 12 || ms === clip.contact || ms === release + 12 || follow)) {
+        const follow = take.follow && (version === 6 || (version === 8 && take.contact?.lift)) && ms >= clip.contact && ms <= release;
+        if (hit && ((blade && ms >= clip.contact - 34 && ms <= release + 35 && ms % 3 === 0) || ms === clip.contact - 12 || ms === clip.contact || ms === release + 12 || follow)) {
           hands.rightArm.anchor.updateMatrixWorld(true);
           // Use current skinned vertices, not the static bind-pose bounds.
           // A separated pair needs no 40k-triangle tree rebuilt this frame.
@@ -203,14 +209,19 @@ async function check(id, edition) {
   }
   grip.restore();
   pad.dispose();
-  console.log(catalog[id].name + (thrust ? '重刺版' : edition === 'impact' ? '重击版' : '蓄势版') + ' · 单击、前两击、三连击和循环逐毫秒采样 ' + frames +
+  console.log(catalog[id].name + (blade ? '挥砍版' : thrust ? edition === 'turn' ? '转体版' : '重刺版' : edition === 'impact' ? '重击版' : '蓄势版') + ' · 单击、前两击、三连击和循环逐毫秒采样 ' + frames +
     ' 次，武器与提灯、假人的相交检查及命中前后手套检查通过。');
 }
 
 const ids = process.argv.slice(2);
-for (const id of ids.length ? ids : Object.keys(catalog).filter(id => ['棍', '矛'].includes(catalog[id].type) && hasMotionStudy(id))) {
+for (const id of ids.length ? ids : Object.keys(catalog).filter(id => ['棍', '矛', '刀'].includes(catalog[id].type) && hasMotionStudy(id))) {
+  if (catalog[id]?.type === '刀') {
+    await check(id, 'cut');
+    continue;
+  }
   if (catalog[id]?.type === '矛') {
-    await check(id, 'thrust');
+    await check(id, 'turn');
+    await check(id, 'impact');
     continue;
   }
   assert.equal(catalog[id]?.type, '棍', id);

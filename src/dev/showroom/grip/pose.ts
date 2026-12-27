@@ -41,14 +41,27 @@ export function gripBones(arm: ViewArm, side: 'R' | 'L') {
     }
     active = false;
   }
+  const seat = new T.Vector3(), alignment = new T.Quaternion();
+  function mount(values: GripPose | Float64Array) {
+    q.setFromAxisAngle(up, values[1]! * rad);
+    seat.set(sign * values[3]!, 0, values[4]!).multiplyScalar(mm).applyQuaternion(q);
+    seat.y = values[2]! * mm;
+    rotation.set(values[0]! * rad, values[1]! * rad, sign * values[5]! * rad);
+    alignment.setFromEuler(rotation).multiply(neutral);
+  }
+  // Inverse of the same fitted grip. A wrist-led cut can position the
+  // weapon (or a contact probe) without changing the glove or its bones.
+  function carry(frame: T.Object3D, values: Float64Array, wrist: T.Vector3, palm: T.Quaternion) {
+    mount(values);
+    frame.quaternion.copy(palm).multiply(alignment.invert());
+    frame.position.copy(arm.rig.position).applyQuaternion(palm).negate().add(wrist)
+      .sub(seat.applyQuaternion(frame.quaternion));
+  }
   function apply(frame: T.Object3D, values: GripPose | Float64Array) {
     const anchor = arm.anchor;
-    q.setFromAxisAngle(up, values[1]! * rad);
-    anchor.position.set(sign * values[3]!, 0, values[4]!).multiplyScalar(mm).applyQuaternion(q);
-    anchor.position.y = values[2]! * mm;
-    anchor.position.applyQuaternion(frame.quaternion).add(frame.position);
-    rotation.set(values[0]! * rad, values[1]! * rad, sign * values[5]! * rad);
-    anchor.quaternion.copy(frame.quaternion).multiply(q.setFromEuler(rotation)).multiply(neutral);
+    mount(values);
+    anchor.position.copy(seat).applyQuaternion(frame.quaternion).add(frame.position);
+    anchor.quaternion.copy(frame.quaternion).multiply(alignment);
     for (let i = 0; i < bones.length; i++) {
       const { bone, undo, rest, original, base } = bones[i]!;
       if (!active) original.copy(bone.quaternion);
@@ -70,5 +83,5 @@ export function gripBones(arm: ViewArm, side: 'R' | 'L') {
   }
   const up = new T.Vector3(0, 1, 0);
   const across = new T.Vector3(1, 0, 0);
-  return { apply, restore, bones };
+  return { apply, carry, restore, bones };
 }

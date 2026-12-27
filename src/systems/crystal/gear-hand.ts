@@ -11,6 +11,7 @@ type Side = 'L' | 'R';
 // A pose in the wrist frame. Blender's edit-bone Y axes become joint-local
 // axes in glTF. Conjugate each desired bend by the imported bind orientation.
 class Bend {
+  private readonly next = new T.Quaternion();
   readonly node: T.Bone;
   readonly rest: T.Quaternion;
   readonly basis: T.Quaternion;
@@ -21,8 +22,10 @@ class Bend {
     this.basis = frame.clone();
     this.undo = frame.clone().invert();
   }
-  set(delta: T.Quaternion) {
-    this.node.quaternion.copy(this.undo).multiply(delta).multiply(this.basis).multiply(this.rest);
+  set(delta: T.Quaternion, weight: number) {
+    const next = this.next.copy(this.undo).multiply(delta).multiply(this.basis).multiply(this.rest);
+    if (weight === 1) this.node.quaternion.copy(next);
+    else this.node.quaternion.slerp(next, weight);
   }
 }
 
@@ -144,15 +147,20 @@ export class ViewArm {
     const q = this.anchor.quaternion;
     const wrist = this.wrist.copy(this.rig.position).applyQuaternion(q).add(this.anchor.position);
     this.locate(wrist, this.foreLength, poleX, poleY, recoil);
-    const { axis, plane: pole, elbow, target: shoulder } = this;
+    this.bendTo(this.target, this.elbow, wrist);
+  }
+
+  // A fitted spear supplies its own elbow plane. While stowing it, blend
+  // from the ordinary solve in joint space so neither bone changes length.
+  bendTo(shoulder: T.Vector3, elbow: T.Vector3, wrist: T.Vector3, weight = 1) {
     // +Z in the source arm points from wrist to shoulder.
-    this.inv.copy(q).invert();
-    const lo = axis.copy(elbow).sub(wrist).normalize().applyQuaternion(this.inv);
+    this.inv.copy(this.anchor.quaternion).invert();
+    const lo = this.axis.copy(elbow).sub(wrist).normalize().applyQuaternion(this.inv);
     this.swing.setFromUnitVectors(back, lo);
-    const hi = pole.copy(shoulder).sub(elbow).normalize().applyQuaternion(this.inv);
+    const hi = this.plane.copy(shoulder).sub(elbow).normalize().applyQuaternion(this.inv);
     this.bend.copy(this.swing).invert().multiply(this.half.setFromUnitVectors(back, hi));
-    this.forearm.set(this.swing);
-    this.upper.set(this.bend);
-    this.fold.set(this.half.identity().slerp(this.bend, 0.5));
+    this.forearm.set(this.swing, weight);
+    this.upper.set(this.bend, weight);
+    this.fold.set(this.half.identity().slerp(this.bend, 0.5), weight);
   }
 }

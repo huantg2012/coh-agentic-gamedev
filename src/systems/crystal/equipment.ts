@@ -2,11 +2,13 @@ import * as T from 'three';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 
 import type { WornModels } from '../outfit/dressing';
+import { catalog, category } from '../arsenal/catalog';
 import { deployment, profile, sampleGearPose } from '../arsenal/motion';
 import { carriedRelic,gestureAt } from '../arsenal/use-motion';
 import { nearKit } from '../outfit/field-kit';
 import { fitKeeperGrip, practiceBar, practiceFile } from './keeper-gear';
 import { ViewArm } from './gear-hand';
+import { spearSupport } from './spear-support';
 import { HandLamp, canopyReflection } from './hand-lamp';
 import type { ModelBank } from './models';
 import { playerResponse, strikeImpulse, swingPose } from './hand-motion';
@@ -32,7 +34,7 @@ export class Hands {
   // The world-space skeleton follows the resolved near view, including
   // interruptions and the last implement still in hand at the instant of death.
   readonly bodyMotion = {
-    hand: this.bar.position,
+    hand: new T.Vector3(),
     active: 0,
     counter: 0,
     roll: 0,
@@ -46,6 +48,9 @@ export class Hands {
   private readonly aimAxis = new T.Vector3();
   private readonly aimPoint = new T.Vector3();
   private readonly alignShot = new T.Quaternion();
+  private readonly braceSpear: ReturnType<typeof spearSupport>;
+  private readonly spearShoulder = new T.Vector3();
+  private readonly startSpear = { action: undefined as ReturnType<typeof profile>, extend: 0, weight: 0, recoil: 0 };
   private readonly pose = new Float64Array(13);
   private readonly trail = new Float64Array(13);
   private resumeAt = 0;
@@ -65,6 +70,7 @@ export class Hands {
   constructor(models: ModelBank, worn?: WornModels) {
     this.leftArm = new ViewArm(models, 'L');
     this.rightArm = new ViewArm(models, 'R');
+    this.braceSpear = spearSupport(this.rightArm);
     this.lamp = new HandLamp(models);
     this.relic=carriedRelic(this.rightArm.anchor,.533);
     this.bar.name = 'bar';
@@ -425,6 +431,7 @@ export class Hands {
     if(gesture)this.bar.rotateZ(-gesture.lower*1.34);
     this.bar.visible = equipped && !openPalm&&!gesture?.show;
     const body = this.bodyMotion;
+    body.hand.copy(this.bar.position);
     body.active = retreat * (1 - lower) * (1 - drop);
     body.counter = counter * (1 - lower) * (1 - drop);
     body.roll = roll;
@@ -479,5 +486,35 @@ export class Hands {
     const fingers=T.MathUtils.lerp(closed, T.MathUtils.lerp(relaxed, pluck, reach), free);
     this.rightArm.flex(gesture?T.MathUtils.lerp(fingers,gesture.flex,gesture.reach):fingers);
     this.rightArm.solve(poleX, poleY, gripFlinch);
+
+    // Keep the original near-pass tip on its exact path. A right angle
+    // between the closed glove and shaft otherwise becomes a wrist fold
+    // when the point is aimed almost straight along the forearm.
+    const spear = this.startSpear;
+    if (!dying) {
+      spear.action = equipped && action && category(catalog[action.id]!) === '矛' ? action : undefined;
+      const phase = close ? elapsed < contact ? elapsed / contact :
+        1 + Math.max(0, elapsed - contact - hold) / (tail - hold) : 0;
+      spear.extend = arc(phase, .42, 1, 1.23, 1.77);
+      spear.weight = 1 - ease(Math.max(free, gesture?.reach ?? 0), 0, .9);
+      spear.recoil = gripFlinch;
+    }
+    const weight = spear.weight;
+    if (spear.action && weight > 0) {
+      const extend = spear.extend * (1 - settle);
+      const target = this.aimPoint.set(spear.action.edge_x * .001, spear.action.edge_y * .001, 0)
+        .applyQuaternion(this.bar.quaternion).add(this.bar.position);
+      this.spearShoulder.set(.823, -.758 + .087 * T.MathUtils.lerp(spear.recoil, gripFlinch, settle), .074);
+      const arm = this.braceSpear(this.bar, target, this.spearShoulder, 10 + 9 * extend, 24 + 42 * extend);
+      this.rightArm.bendTo(arm.shoulder, arm.elbow, arm.wrist, weight);
+      if (weight < 1) {
+        // Undo the same fraction on the hand and spear as they leave view.
+        const undo = this.alignShot.identity().slerp(arm.rotation, 1 - weight).invert();
+        for (const node of [right, this.bar]) {
+          node.position.sub(target).applyQuaternion(undo).add(target);
+          node.quaternion.premultiply(undo);
+        }
+      }
+    }
   }
 }

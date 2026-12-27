@@ -3,11 +3,12 @@ import { curve } from '@/systems/motion/phrasing';
 import type { gripController } from './grip/controller';
 import { strokePressure } from './grip/pressure';
 import type { StrokeTransition } from './hammer-stroke';
-import { strokeSequence, type Stroke } from './stroke-sequence';
+import { strokeSequence, sweepPath, type Stroke } from './stroke-sequence';
 import { level, low, high, plantedHigh, drivingHigh, type SpearKey } from './short-spear-strokes';
 import { spearDrive, spearFollow } from './short-spear-follow';
 import { spearHeads } from './spear-heads';
 import { mm } from './grip/contact';
+import { turnCombo, turnStrokes } from './spear-turn';
 
 // The view model ends at the shoulder. During the lunge the seam at
 // that cut can cross the bottom of the image. Extend both cloth layers
@@ -107,20 +108,20 @@ const sinkPast = turn(7, false, 8, 303, 359, 65, [], [], []);
 const raise = turn(8, true, 6, 260, 315, 100, [], [], []);
 const raisePast = turn(8, false, 6, 245, 302, 100, [], [], []);
 const reload = turn(6, true, 7, 566, 681, 96, [
-  [83, 1.248, .472, -1.747, 32, -13, 190, 24, .823, -.613, .115, 43],
+  [83, 1.248, .472, -1.747, 43.9598, -14.661, 190, 24, .5997, -.641, .136, 74.0894],
 ], [[114, -1.066, -.139, -1.976, .046, -.578, -.756, .025]], []);
 const reloadPast = turn(6, false, 7, 536, 696, 96, [
-  [121, 1.239, .487, -1.708, 32, -14, 191, 24, .839, -.612, .166, 44],
+  [121, 1.239, .487, -1.708, 44.1178, -15.2942, 191, 24, .6187, -.6451, .2094, 74.3629],
 ], [[135, -1.059, -.15, -1.981, .044, -.581, -.756, .016]], []);
 
 const driveSequence = strokeSequence<SpearKey>(driving,
   (v, ms, hit, out) => driving[v].poseAt(ms, hit, out),
   (v, ms, hit, out) => driving[v].fingers(ms, hit, out), 12);
 const driveReload = driveSequence.turn(6, true, 7, 603, 681, 96, [
-  [59, 1.274, .415, -1.709, 32, -12, 191, 24, .84, -.591, .141, 38],
+  [59, 1.274, .415, -1.709, 44.7965, -14.5549, 191, 24, .6161, -.5991, .1451, 73.5901],
 ], [], []);
 const drivePast = driveSequence.turn(6, false, 7, 606, 696, 96, [
-  [62, 1.27, .339, -1.653, 32, -12, 191, 24, .859, -.613, .171, 38],
+  [62, 1.27, .339, -1.653, 45.6298, -14.796, 191, 24, .6344, -.6514, .1901, 72.8853],
 ], [], []);
 function combo(hits: boolean[], loop = false, drive = false) {
   const second = hits.length === 3 ? hits[1] ? raise : raisePast : undefined;
@@ -133,28 +134,33 @@ export function shortSpearTake(grip: ReturnType<typeof gripController>, bar: T.O
   return thrustTake(grip, bar, lamp, 'short_spear', edition);
 }
 
-export function spearTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, lamp: T.Object3D, id: string) {
-  return thrustTake(grip, bar, lamp, id, 'impact');
+export function spearTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, lamp: T.Object3D, id: string,
+  edition: 'turn' | 'impact' = 'turn') {
+  return thrustTake(grip, bar, lamp, id, edition);
 }
 
 function thrustTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, lamp: T.Object3D, id: string,
-  edition: 'impact' | 'yield' | 'planted') {
+  edition: 'turn' | 'impact' | 'yield' | 'planted') {
   const head = spearHeads[id];
   if (!head) throw Error('没有矛类触点配置 ' + id);
-  const drive = edition === 'impact';
-  const strokes = drive ? driving : edition === 'yield' ? clips : planted;
+  const turning = edition === 'turn';
+  const drive = turning || edition === 'impact';
+  const strokes = turning ? turnStrokes : drive ? driving : edition === 'yield' ? clips : planted;
   const { R, L } = grip;
   const cage = lamp.getObjectByName('Cage')!;
   const arm = new Float64Array(12), light = new Float64Array(8), load = new Float64Array(6);
   const rad = Math.PI / 180, short = id === 'short_spear';
   const { roll, seatMm: seat } = head;
+  // Seat the glove once relative to the head. The fist and the shaft
+  // share every subsequent turn, including the recovery between strikes.
+  const handRoll = roll + 15;
   const tip = new T.Vector3(...head.tip);
   const source = spearHeads.short_spear!;
   const reference = new T.Vector3(...source.tip);
   // Set one stand for all three strikes. Longer shafts move it away
   // along the mean line of attack, accounting for the fitted hand seat.
   const offset = new T.Vector3(-.46, -.19, -.866).multiplyScalar(tip.y - reference.y - seat * mm);
-  if (id === 'long_spear') offset.add(new T.Vector3(.12, .05, .04));
+  if (id === 'long_spear') offset.add(new T.Vector3(turning ? .158 : .12, .05, .04));
   const target = new T.Vector3(-.062, .16, -4.21).add(offset);
   const shift = new T.Vector3(), end = new T.Vector3(), axis = new T.Vector3();
   const point = {
@@ -165,8 +171,12 @@ function thrustTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, la
   function place(object: T.Object3D, pose: Float64Array) {
     const [, x, y, z, yaw, pitch, twist] = pose;
     object.position.set(x!, y!, z!);
-    object.rotation.set((pitch! - 90) * rad, yaw! * rad, 0, 'YXZ');
-    object.rotateY((twist! - source.roll) * rad);
+    if (turning) {
+      object.rotation.set(pitch! * rad, (twist! - source.roll) * rad, yaw! * rad, 'ZXY');
+    } else {
+      object.rotation.set((pitch! - 90) * rad, yaw! * rad, 0, 'YXZ');
+      object.rotateY((twist! - source.roll) * rad);
+    }
     if (short) return;
     // Transfer the original material point to the new stand. Solve the
     // grip and shoulder from that point, never stretch the weapon mesh.
@@ -175,7 +185,22 @@ function thrustTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, la
     shift.sub(end.copy(tip).applyQuaternion(object.quaternion));
     // Bring the long counterweight in beside the body during the load.
     // The grip is already in line before the final axial acceleration.
-    if (id === 'long_spear') shift.x -= .125 * (1 - T.MathUtils.smoothstep(pose[7]!, 23.5, 26));
+    if (turning) {
+      // Keep the grip close through the roll. Seat longer weapons on
+      // their own lines before the last straight acceleration.
+      const weight = 1 - T.MathUtils.smootherstep(yaw!, -18, 58) + T.MathUtils.smootherstep(yaw!, 68, 115);
+      const direction = axis.set(0, 1, 0).applyQuaternion(object.quaternion);
+      shift.multiplyScalar(weight).addScaledVector(direction, -seat * mm * (1 - weight));
+      if (id === 'long_spear') {
+        const tuck = T.MathUtils.smootherstep(yaw!, 65, 89) - T.MathUtils.smootherstep(yaw!, 100, 115);
+        shift.x -= .18 * tuck;
+      }
+    } else if (id === 'long_spear') {
+      const tucked = 1 - T.MathUtils.smoothstep(pose[7]!, 23.5, 26);
+      shift.x -= .193 * tucked;
+      shift.y -= .083 * tucked;
+      shift.z += .083 * tucked;
+    }
     object.position.add(shift);
     // Unlike the other spears the trident's grip stays at local Y=0
     // across the tilt keys. Compensate for the short spear's seat slope.
@@ -185,11 +210,31 @@ function thrustTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, la
   // Bind the struck material point in the stationary rig, independently
   // of what was playing when the reviewer changed versions or scrubbed.
   const impact = new T.Object3D();
-  high.poseAt(high.contact, true, arm);
-  place(impact, arm);
+  function mark(v: Stroke) {
+    strokes[v].poseAt(strokes[v].contact, true, arm);
+    place(impact, arm);
+    return { point: impact.localToWorld(tip.clone()), axis: new T.Vector3(0, 1, 0).applyQuaternion(impact.quaternion) };
+  }
   const contact = edition !== 'planted' ? {
-    point: impact.localToWorld(tip.clone()), axis: new T.Vector3(0, 1, 0).applyQuaternion(impact.quaternion), drive,
+    ...mark(6), drive, lift: turning ? mark(8) : undefined,
   } : undefined;
+
+  // The returning fist and the eye lie on different lines, especially
+  // during the rising thrust. Sweep actual spearhead vertices, including
+  // the two side tines. Never bridge the air between them or to the eye.
+  const { mesh, edgeVertices } = head;
+  function sweep(version: Stroke) {
+    const clip = strokes[version], primitive = bar.getObjectByName(mesh);
+    if (!(primitive instanceof T.Mesh)) throw Error('找不到矛头 ' + mesh);
+    primitive.updateWorldMatrix(true, false);
+    const local = bar.matrixWorld.clone().invert().multiply(primitive.matrixWorld);
+    const edge = edgeVertices.map(i => primitive.getVertexPosition(i, new T.Vector3()).applyMatrix4(local));
+    return sweepPath([tip, ...edge], t => {
+      clip.poseAt(clip.contact + t, false, arm);
+      place(impact, arm);
+      return impact;
+    });
+  }
 
   function sample(version: Stroke, ms: number, hit: boolean, transition?: StrokeTransition) {
     if (!transition) {
@@ -197,7 +242,7 @@ function thrustTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, la
       clip.poseAt(ms, hit, arm);
       curve(clip.brace, ms, light);
       clip.fingers(ms, hit, load);
-      if (drive && version === 6) {
+      if (drive && !turning && version === 6) {
         // The left shoulder follows the step. The lantern lags the body.
         const t = ms - high.contact;
         const push = T.MathUtils.smootherstep(t, 0, 92) - T.MathUtils.smootherstep(t, 144, 245);
@@ -222,10 +267,10 @@ function thrustTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, la
     cage.rotation.x = swing!;
     L.s.set(-.823, height!, depth!);
     L.e.set(lx! - .47, ly! - .762, lz! + 1.1);
-    grip.grasp(tilt, roll, transition?.pressure ?? load);
+    grip.grasp(tilt, handRoll, transition?.pressure ?? load);
   }
-  return { clips: strokes, combo: (hits: boolean[], loop = false) => combo(hits, loop, drive),
-    sample, target, contact, follow: contact && (drive ? spearDrive : spearFollow),
+  return { clips: strokes, combo: turning ? turnCombo : (hits: boolean[], loop = false) => combo(hits, loop, drive),
+    sample, target, contact, sweep, follow: contact && (drive ? spearDrive : spearFollow),
     points: { 7: point, 8: point, 6: point },
     finish: 'thrust' as const, edition: 'thrust' as const };
 }

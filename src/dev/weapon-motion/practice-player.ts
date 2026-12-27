@@ -1,45 +1,17 @@
 import * as T from 'three';
 import { handScale } from '@/systems/crystal/gear-hand';
 import { clubDust } from '../showroom/club-dust';
-import { padFloor, padHeight } from '../showroom/strike-pad';
-import { applyImpact, applySpearRush } from './impact-view';
+import { eyeHeight, foot } from './pad-post';
+import { padFloor } from '../showroom/strike-pad';
+import { applyCut, applyImpact, applyTurn } from './impact-view';
 import { practiceCombo } from './practice-combo';
-import { practiceContact, type PracticeHit } from './practice-contact';
+import { practiceContact, sweepEdge, type PracticeHit } from './practice-contact';
 import type { Item, Take } from './library';
 import type { WeaponStudy } from './weapon-study';
 
-const eyeHeight = 1.58;
-const foot = eyeHeight - padHeight / handScale;
-
-// Keep the head at eye height without scaling the padded surface or changing
-// the distance covered by an authored thrust. The post is below the hit area.
-export function practicePost() {
-  const root = new T.Group();
-  const steel = new T.MeshStandardMaterial({ color: 0x333c40, metalness: .55, roughness: .52 });
-  const brass = new T.MeshStandardMaterial({ color: 0xac844b, metalness: .69, roughness: .43 });
-  function band(y: number, h: number, top: number, bottom = top, mat = steel) {
-    const mesh = new T.Mesh(new T.CylinderGeometry(top, bottom, h, 48), mat);
-    mesh.position.y = y + h / 2;
-    mesh.castShadow = true;
-    root.add(mesh);
-  }
-  band(0, .065, .21, .23);
-  band(.065, .015, .21, .21, brass);
-  band(.08, .15, .085, .17);
-  band(.23, foot - .23, .061, .084);
-  band(.23, .024, .09, .09, brass);
-  band(foot - .049, .049, .103, .079, brass);
-  function dispose() {
-    for (const mesh of root.children) if (mesh instanceof T.Mesh) mesh.geometry.dispose();
-    steel.dispose();
-    brass.dispose();
-  }
-  return { root, dispose };
-}
-
 export function practicePlayer(study: WeaponStudy, item: Item, world: T.Scene, body: T.Object3D,
   result: (index: number, hit?: PracticeHit) => void) {
-  const { scene, pad, makeTake, plan } = study.practiceRig(item.combo?.draft ?? 5);
+  const { scene, pad, makeTake, plan, edges } = study.practiceRig(item.combo?.draft ?? 5);
   const post = new T.Group();
   const dust = clubDust();
   post.scale.setScalar(1 / handScale);
@@ -57,9 +29,11 @@ export function practicePlayer(study: WeaponStudy, item: Item, world: T.Scene, b
   const forward = new T.Vector3(0, 0, -1);
   const origin = body.position;
   let hit: PracticeHit | undefined, age = 0, last = 0, hold = 0;
-  const thrust = item.combo?.edition?.id === 'drive';
+  const blade = item.combo?.edition?.id === 'cut';
+  const thrust = item.combo?.edition?.id === 'turn';
 
   function evaluate(take: Take, index: number) {
+    if (edges) return sweepEdge(edges[index]!, body, contact);
     const strike = take.strikes[index]!;
     const aim = forward.clone().applyQuaternion(body.quaternion);
     // The cast/rail clips describe only the release. Test the line of
@@ -72,13 +46,13 @@ export function practicePlayer(study: WeaponStudy, item: Item, world: T.Scene, b
       take.sample((strike.at + offset) / 1000);
       const point = strike.point.position().divideScalar(handScale).applyQuaternion(body.quaternion).add(origin);
       if (previous) {
-        const touch = contact(previous, point, thrust ? .018 : .034);
+        const touch = contact(previous, point, .034);
         if (touch) return touch;
       }
       if (!offset && take.physicalArc) {
         // At close quarters the striking end may already be behind the
         // leather. Include the last section of the shaft, never the hand.
-        const inside = point.clone().lerp(origin, thrust ? .48 : .32);
+        const inside = point.clone().lerp(origin, .32);
         const touch = contact(inside, point, .022);
         if (touch) return touch;
       }
@@ -110,7 +84,8 @@ export function practicePlayer(study: WeaponStudy, item: Item, world: T.Scene, b
   const camera = new T.PerspectiveCamera(66, 1, .016, 40);
   const near = new T.PerspectiveCamera(66, 1, camera.near * handScale, camera.far * handScale);
   function react() {
-    if (thrust) pad.thrust(age, [7, 8, 6][last]!, last === 2 ? 520 : 293, hold);
+    if (blade) pad.slice(age, [7, 8, 6][last]!, last === 2 ? 460 : 320, hold);
+    else if (thrust) pad.thrust(age, [7, 8, 6][last]!, last === 2 ? 520 : 293, hold);
     else pad.sample(age - hold, last === 2 ? undefined : 260, last === 1);
   }
   function draw(renderer: T.WebGLRenderer, dt: number, follow: boolean, walk: number, step: number) {
@@ -129,7 +104,7 @@ export function practicePlayer(study: WeaponStudy, item: Item, world: T.Scene, b
       react();
     }
     const elapsed = ms - strike.at;
-    study.sleeve?.show(thrust && index === 2);
+    study.sleeve?.show(blade || (thrust && index === 2));
     const aspect = renderer.domElement.width / renderer.domElement.height;
     if (aspect !== near.aspect || (near.fov === 66 && aspect === 1)) {
       camera.aspect = near.aspect = aspect;
@@ -141,7 +116,8 @@ export function practicePlayer(study: WeaponStudy, item: Item, world: T.Scene, b
     near.position.set(0, 0, 0);
     near.quaternion.identity();
     if (follow) {
-      if (thrust && index === 2) applySpearRush(near, elapsed, strike.hit);
+      if (blade) applyCut(near, take, ms);
+      else if (thrust) applyTurn(near, elapsed, strike.hit, index);
       else if (strike.hit) applyImpact(near, elapsed, index === 2, index === 1, thrust);
       near.position.x += Math.sin(step) * walk * .041;
       near.position.y += Math.cos(2 * step) * walk * .035;

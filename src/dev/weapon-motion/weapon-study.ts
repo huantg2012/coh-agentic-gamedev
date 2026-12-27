@@ -15,8 +15,12 @@ import { clubTake, crowbarTake } from '../showroom/crowbar-take';
 import { clubHeads } from '../showroom/club-heads';
 import { clubDust } from '../showroom/club-dust';
 import { shortSpearTake, spearSleeve, spearTake } from '../showroom/short-spear';
+import { bladeEdges } from '../showroom/blade-edges';
+import { bladeTake } from '../showroom/blade-take';
 import { spearHeads } from '../showroom/spear-heads';
 import { padFloor, padHeight, strikePad } from '../showroom/strike-pad';
+import { spearLift } from '../showroom/short-spear-follow';
+import { foot, practicePost } from './pad-post';
 import { floorRadius } from './floor-grid';
 import { measureAngles, measureSpeeds, type SpeedSeries } from '../showroom/speed-series';
 import { gripController, type Hand } from '../showroom/grip/controller';
@@ -26,7 +30,7 @@ export const studyFps = 60;
 export type WeaponStudy = Awaited<ReturnType<typeof weaponStudy>>;
 
 // Saved links use public draft IDs. Arm and sequence samplers share the
-// original stroke slots (7, 8, 6) across the three weapon families.
+// original stroke slots (7, 8, 6) across all four weapon families.
 type MotionDraft = HammerVersion | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25;
 
 /** Rebuild the field's close-up from a neutral loadout. The archived GLB
@@ -49,9 +53,11 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
   let pad: ReturnType<typeof strikePad> | undefined;
   let dust: ReturnType<typeof clubDust> | undefined;
   let contacts: (T.Vector3 | undefined)[] = [];
-  const spear = spearHeads[id];
-  const sleeve = spear ? spearSleeve(hands.rightArm.sleeve) : undefined;
+  const spear = spearHeads[id], blade = bladeEdges[id];
+  let stand: ReturnType<typeof practicePost> | undefined;
+  const sleeve = spear || blade ? spearSleeve(hands.rightArm.sleeve) : undefined;
   function dispose() {
+    stand?.dispose();
     sleeve?.dispose();
     dust?.dispose();
     pad?.dispose();
@@ -129,15 +135,18 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
   const retake = id === 'short_spear' ? shortSpearTake(grip, bar, lantern, 'yield') :
     id === 'crowbar' ? crowbarTake(grip, bar, lantern, 'demonstration') : undefined;
   const club = id === 'crowbar' || !!clubHeads[id];
-  const thirdEdition = spear ? spearTake(grip, bar, lantern, id) :
+  const thirdEdition = spear ? spearTake(grip, bar, lantern, id, 'impact') :
     club ? clubTake(grip, bar, lantern, id, 'windup') : undefined;
-  const impact = club ? clubTake(grip, bar, lantern, id, 'impact') : undefined;
+  const impact = spear ? spearTake(grip, bar, lantern, id) :
+    club ? clubTake(grip, bar, lantern, id, 'impact') :
+    blade ? bladeTake(grip, bar, lantern, id) : undefined;
+  type Performance = typeof original | typeof impact;
   const hasEarlyDrafts = !!(draft || original);
-  const hasDraft = hasEarlyDrafts || !!thirdEdition;
+  const hasDraft = hasEarlyDrafts || !!thirdEdition || !!impact;
   let active = main;
   const position = () => active.position();
   function take(slot: number, name: string, hits: boolean[], rate: number, version: HammerVersion,
-    loop = false, performance = original) {
+    loop = false, performance: Performance = original) {
     const combo = performance?.combo ?? hammerCombo;
     const sequence = version >= 9 ? combo(hits, loop) : undefined;
     const first = version === 9 || version === 10 ? 7 : version;
@@ -146,8 +155,14 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
     const prototype = performance && stroke ? performance.clips[stroke] : hammer;
     const finish = performance?.finish ?? 'hammer';
     const thrust = !!stroke && finish === 'thrust';
+    const cut = !!stroke && finish === 'cut';
     const thirdThrust = performance?.finish === 'thrust' && (version === 6 || version === 10);
     const spearFinish = thirdThrust ? performance.follow : undefined;
+    const turning = performance?.finish === 'thrust' && !!performance.contact?.lift;
+    function followAt(i: number) {
+      if (turning && strikes[i]!.backhand) return spearLift;
+      return i === strikes.length - 1 ? spearFinish : undefined;
+    }
     const downward = stroke === 6 && finish === 'drop';
     const front = draft && prototype ? draft.front : main;
     const back = draft?.back ?? main;
@@ -204,6 +219,7 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
       if (!practicing && withPad && pad && prototype) {
         const release = prototype.contact + prototype.hold;
         if (sequence) pad.sequence(ms * rate, sequence.strikes, sequence.duration, loop, finish);
+        else if (cut) pad.slice(clock - prototype.contact, version, prototype.interval - prototype.contact, prototype.hold);
         else if (thrust) pad.thrust(clock - prototype.contact, version, prototype.interval - prototype.contact, prototype.hold);
         else pad.sample(clock - release, !downward && (stroke || version >= 7) ? prototype.interval - release : undefined,
           strike.backhand, stroke === 6 && !downward);
@@ -338,10 +354,10 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
       }
     }
     return { slot, name, seconds, rate, sample, approachAt, strikes, trace, landmarks, velocity, anglesAt, version,
-      physicalArc, withPad, downward, thrust, thirdThrust, spearFinish, preview: !!prototype,
+      physicalArc, withPad, downward, thrust, cut, thirdThrust, followAt, turning, preview: !!prototype,
       inTransition: (ms: number) => !!sequence?.sample(ms * rate).transition };
   }
-  function set(prototype: SingleHammer, performance = original) {
+  function set(prototype: SingleHammer, performance: Performance = original) {
     // Slot numbers are public frame-link IDs. The first strike alone
     // has no paired take. Its accelerated take still uses clip=3.
     const hit = take(0, '命中', [true], 1, prototype, false, performance);
@@ -388,14 +404,25 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
     // Empty takes use the same ground as hits, even when opened directly.
     // For poses without a stand, use the height of an eye-level target.
     floorY = -padHeight;
+    // Put the floor under the same post as the live range, leaving
+    // room for the long counterweight below the lowered right hand.
+    stand?.root.removeFromParent();
+    const tall = (takes[0].turning || takes[0].cut) && !practicing;
     if (takes[0].physicalArc && performance) {
-      floorY = performance.target.y - padHeight;
+      floorY = performance.target.y - padHeight - (tall ? foot * handScale : 0);
     }
     if (takes[0].withPad && performance) {
       pad ??= strikePad();
       if (performance.edition === 'thrust') pad.alignThrusts(performance.target, performance.contact);
+      else if (performance.edition === 'cut') pad.alignCuts(performance.target, performance.cuts);
       else pad.alignSweeps(performance.target, performance.edition === 'impact');
-      if (!practicing && (performance.edition === 'impact' || performance.edition === 'thrust')) {
+      if (tall) {
+        stand ??= practicePost();
+        stand.root.position.y = padFloor - foot * handScale;
+        stand.root.scale.setScalar(handScale);
+        pad.root.add(stand.root);
+      }
+      if (!practicing && (performance.edition === 'impact' || performance.edition === 'thrust' || performance.edition === 'cut')) {
         // Anchor each burst at its own contact vertex. The pad recoils,
         // but the airborne flecks remain in the original space.
         const take = takes[0];
@@ -442,7 +469,9 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
       }
       return take(0, '连击', hits, 1, hits.length === 2 ? 9 : 10, loop, performance);
     }
-    return { pad, scene: hands.scene, makeTake, plan };
+    const edges = performance && 'sweep' in performance
+      ? [performance.sweep(7), performance.sweep(8), performance.sweep(6)] : undefined;
+    return { pad, scene: hands.scene, makeTake, plan, edges };
   }
   return {
     entry, dispose, shoulders, elbowPose, position, isolate, closeUp, selectDraft, togglePad, grip, sleeve, practiceRig,

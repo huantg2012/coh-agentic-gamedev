@@ -1,7 +1,25 @@
-import { CylinderGeometry, LatheGeometry, Matrix4, Mesh, Object3D, Plane, Vector3 } from 'three';
+import { Box3, CylinderGeometry, LatheGeometry, Matrix4, Mesh, Object3D, Plane, Vector3 } from 'three';
+import { handScale } from '@/systems/crystal/gear-hand';
 
 type Part = '头部' | '躯干' | '肩部';
 export type PracticeHit = { part: Part; point: Vector3; t: number };
+
+// Sweep each material point along its own path. Find the first crossing
+// in time, irrespective of which end of the edge happens to be listed first.
+export function sweepEdge(path: Vector3[][], body: Object3D, contact: ReturnType<typeof practiceContact>) {
+  const world = (p: Vector3, dest: Vector3) =>
+    dest.copy(p).divideScalar(handScale).applyQuaternion(body.quaternion).add(body.position);
+  const a = new Vector3(), b = new Vector3();
+  for (let i = 1; i < path.length; i++) {
+    let first: PracticeHit | undefined;
+    const from = path[i - 1]!, to = path[i]!;
+    for (let j = 0; j < to.length; j++) {
+      const hit = contact(world(from[j]!, a), world(to[j]!, b), .006);
+      if (hit && (!first || hit.t < first.t)) first = hit;
+    }
+    if (first) return first;
+  }
+}
 
 // Split the turned leather at concave changes in its profile. Each resulting
 // solid (and each cylinder) can be tested by clipping against its face planes.
@@ -57,7 +75,7 @@ function enter(planes: Plane[], a: Vector3, b: Vector3, radius: number) {
 /** Bind once to strikePad().root. Endpoints and radius are in world metres.
  * The point is the centre of the swept tip on first contact. */
 export function practiceContact(root: Object3D) {
-  const bodies: { joint: Object3D; pieces: { part: Part; planes: Plane[] }[] }[] = [];
+  const bodies: { joint: Object3D; pieces: { part: Part; planes: Plane[]; bounds: Box3 }[] }[] = [];
   // The two articulated groups carry the main padded forms, neck and buckle.
   // Ignore small trim, flecks and the rigid stand attached directly to root.
   root.traverse(joint => {
@@ -67,11 +85,15 @@ export function practiceContact(root: Object3D) {
       if (!(mesh instanceof Mesh) ||
         !(mesh.geometry instanceof LatheGeometry || mesh.geometry instanceof CylinderGeometry)) continue;
       const part: Part = joint.parent !== root ? '头部' : mesh.position.x ? '肩部' : '躯干';
-      for (const planes of solids(mesh)) pieces.push({ part, planes });
+      const parts = solids(mesh);
+      mesh.geometry.computeBoundingBox();
+      const bounds = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrix);
+      for (const planes of parts) pieces.push({ part, planes, bounds });
     }
     bodies.push({ joint, pieces });
   });
   const inverse = new Matrix4(), a = new Vector3(), b = new Vector3();
+  const span = new Box3();
   return (from: Vector3, to: Vector3, radius = .025): PracticeHit | undefined => {
     let t = Infinity, part: Part | undefined;
     for (const { joint, pieces } of bodies) {
@@ -80,7 +102,11 @@ export function practiceContact(root: Object3D) {
       a.copy(from).applyMatrix4(inverse);
       b.copy(to).applyMatrix4(inverse);
       const margin = Math.max(0, radius) * inverse.getMaxScaleOnAxis();
+      // Most blade and tine samples are well clear of the other surfaces.
+      // Leave extra room for the inflated planes at the edges of the pad.
+      span.makeEmpty().expandByPoint(a).expandByPoint(b).expandByScalar(2 * margin);
       for (const piece of pieces) {
+        if (!piece.bounds.intersectsBox(span)) continue;
         const entry = enter(piece.planes, a, b, margin);
         if (entry < t) {
           t = entry;
