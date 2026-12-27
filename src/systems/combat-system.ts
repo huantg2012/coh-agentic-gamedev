@@ -1,4 +1,4 @@
-import { following, strikeTiming, type Passage } from './arsenal/melee';
+import { following, strikeTiming, type Beat, type Passage } from './arsenal/melee';
 import { actionTiming, contacts, validPlan, type AttackPlan } from './arsenal/projection';
 import { catalog, isWeapon, gearName } from './arsenal/catalog';
 import { validFieldState, type FieldState } from './arsenal/events';
@@ -57,6 +57,29 @@ export type CombatCueId =
   | 'combat.cue.enemyWindup'
   | 'combat.cue.playerHurt';
 
+/** Transient presentation only. Damage includes any bonus and matches
+ * ENEMY_DAMAGED, even on a finishing blow. The position survives despawn. */
+export type CombatFeedback =
+  | { kind: 'miss'; sequence: number; beat?: Beat; base?: string }
+  | {
+      kind: 'hit';
+      source: 'weapon' | 'tool';
+      enemyId: string;
+      position: Readonly<Vector2>;
+      damage: number;
+      killed: boolean;
+      core: boolean;
+      sequence?: number;
+      beat?: Beat;
+      base?: string;
+      bonus: number;
+      wound: boolean;
+      mark: boolean;
+      held: boolean;
+      sacrificed: boolean;
+      thrust: boolean;
+    };
+
 /**
  * Injected by the scene layer at create time.
  *
@@ -69,7 +92,9 @@ export type CombatCueId =
  */
 export interface CombatHooks {
   arsenal?: FieldArsenal;
-  /** Actual model texture, copied synchronously before entity destruction. */
+  /** Current target and aim in radians. Read again when the weapon reaches contact. */
+  lockedTarget?(): { id: string; aim: number } | undefined;
+  onCombatFeedback?(event: CombatFeedback): void;
   /** Called once at the first real contact in a swing. False keeps the swing harmless; scene reports persistence failures. */
   consumeWeaponUse?(): boolean;
   externalHitEffects?: boolean;
@@ -78,6 +103,7 @@ export interface CombatHooks {
   /** Resolve equipment and growth only when a stroke actually begins, including queued attacks. */
   getGuardPercent?(): number;
   getAttackSpeedModifiers?(weaponDefinitionId: string): AttackSpeedModifiers | undefined;
+  /** Actual model texture, copied synchronously before entity destruction. */
   captureEnemyVisual?(enemyId: string): FormFlashSource | undefined;
   onNoise(pos: Readonly<Vector2>, radius: number, level: NoiseLevel): void;
   /** Optional until an audio manager exists. */
@@ -138,6 +164,7 @@ export interface CombatSystemAPI extends PlayerCombatAPI {
   update(deltaMs: number): void;
   requestPlayerAttack(): void;
   getEnemyHealth(enemyId: string): number | undefined;
+  getEnemyMaxHealth(enemyId: string): number | undefined;
   getEnemyAttackVisualState(enemyId: string): FormAttackPose;
   isEnemyAlive(enemyId: string): boolean;
   setEnabled(enabled: boolean): void;
@@ -225,6 +252,10 @@ function attackProfileFor(view: EnemyView): ContaminationBodyProfile {
 
 function bodyProfileFor(state: EnemyCombatState): ContaminationBodyProfile {
   return state.attackProfile ?? attackProfileFor(state.view);
+}
+
+function maxHealthFor(view: EnemyView): number {
+  return view.getPatrolRules?.()?.health ?? GAME_CONSTANTS.COMBAT.ENEMY_MAX_HEALTH;
 }
 
 /** One pooled white flash. Death effects outlive the enemy entity, hence the pool. */
@@ -687,7 +718,7 @@ export class CombatSystem implements CombatSystemAPI {
       || JSON.stringify(value.externalTargetIds) !== JSON.stringify(this.runtimeRecovery.externalTargetIds)) return false;
     return value.enemies.every(state => {
       const view = this.ai.getEnemyById(state.id);
-      if (!view || state.health > (view.getPatrolRules?.()?.health ?? GAME_CONSTANTS.COMBAT.ENEMY_MAX_HEALTH)) return false;
+      if (!view || state.health > maxHealthFor(view)) return false;
       const profile = attackProfileFor(view);
       return !!view && runtimeEnemyForm(view.getForm(), view.getRole())
         && state.attackTimerMs < profile.windupMs && state.cooldownRemainingMs <= profile.cooldownMs;
@@ -834,7 +865,7 @@ export class CombatSystem implements CombatSystemAPI {
     this.stroke = undefined;
     this.weaponUseAttempted = this.weaponUseCommitted = false;
     this.swingWeaponId = this.weaponId;
-    this.attackAngle = this.player.getFacingAngle();
+    this.attackAngle = this.hooks.lockedTarget?.()?.aim ?? this.player.getFacingAngle();
     this.damageThisSwing = swingDamage(this.runSeed, ++this.attackSequence, a.low, a.high);
     this.swingElapsedMs = this.contactElapsedMs = this.contactRemainingMs = this.bufferedMs = 0;
     this.phase = 'windup';
@@ -904,8 +935,9 @@ export class CombatSystem implements CombatSystemAPI {
     this.swingElapsedMs = exactEnd ?? prev + dt;
     this.contactRemainingMs = Math.max(0, this.contactRemainingMs - dt);
     if (prev < a.contact) {
-      this.attackAngle = this.player.getFacingAngle();
-      if (this.swingElapsedMs >= a.contact) this.resolveGear(a, this.hooks.arsenal!);
+      const lock = this.hooks.lockedTarget?.();
+      this.attackAngle = lock?.aim ?? this.player.getFacingAngle();
+      if (this.swingElapsedMs >= a.contact) this.resolveGear(a, this.hooks.arsenal!, lock?.id);
     }
     this.phase =
       this.swingElapsedMs < a.contact
@@ -921,6 +953,7 @@ export class CombatSystem implements CombatSystemAPI {
     a: AttackPlan,
     field: FieldArsenal,
     facing: number,
+    lockedId?: string,
     visible?: (p: Readonly<Vector2>) => boolean,
   ) {
     const origin = this.player.getPosition();
@@ -948,11 +981,12 @@ export class CombatSystem implements CombatSystemAPI {
         },
       ];
     });
-    const targets = contacts(a, candidates);
+    const preferred = lockedId && 'body:' + lockedId;
+    const targets = contacts(a, candidates, preferred);
     // The reticle may explain a displaced visible enemy. Resolve the strike
     // itself only once, with the original combined body / core budget.
     const core = visible && targets.find(t => t.host);
-    const displaced = core && contacts(a, candidates.filter(t => t.id.startsWith('body:')))
+    const displaced = core && contacts(a, candidates.filter(t => t.id.startsWith('body:')), preferred)
       .find(t => !targets.includes(t));
     const intercept = core && displaced ? { position: core.pos, enemy: displaced.id.slice(5) } : undefined;
     const victims = targets.flatMap(({ id }) => {
@@ -977,17 +1011,21 @@ export class CombatSystem implements CombatSystemAPI {
     if (!field || field.busy || this.dead || this.phase === 'recovery' || this.phase === 'active') return;
     const plan = this.plan ?? field.plan();
     if (!plan) return;
-    const { victims, targets, intercept } = this.gearContacts(plan, field, this.player.getFacingAngle(), visible);
+    const lock = this.hooks.lockedTarget?.();
+    const { victims, targets, intercept } = this.gearContacts(plan, field, lock?.aim ?? this.player.getFacingAngle(), lock?.id, visible);
     return { victims, plan, firstContact: targets[0]?.id, intercept };
   }
-  private resolveGear(a:AttackPlan,field:FieldArsenal){
+  private resolveGear(a: AttackPlan, field: FieldArsenal, lockedId?: string) {
     const origin = this.player.getPosition();
-    const { targets, victims } = this.gearContacts(a, field, this.attackAngle);
+    const { targets, victims } = this.gearContacts(a, field, this.attackAngle, lockedId);
     const source = field.weapon && gearName(field.weapon);
     if (!targets.length) {
       const line = '挥空 · 未扣耐久';
       field.signals.action(field.state.clock, 'strike', line);
       field.note(line, { itemId: a.id, source, receipt: 'strike:' + this.attackSequence });
+      this.hooks.onCombatFeedback?.({
+        kind: 'miss', sequence: this.attackSequence, beat: a.combo?.index, base: a.base,
+      });
       return;
     }
     this.weaponUseAttempted = true;
@@ -1026,14 +1064,29 @@ export class CombatSystem implements CombatSystemAPI {
       const len = Math.hypot(dx, dy) || 1;
       this.spawnImpact(pos.x - (host ? 0 : (5 * dx) / len), pos.y - (host ? 0 : 7 + (5 * dy) / len), dx, dy, !!host);
       const blow = outcome.blows.find((v) => id === 'body:' + v.id);
+      const damage = blow?.damage ?? this.damageThisSwing;
       this.resolvingProgress = 0.5;
       try {
-        t.applyHit(blow?.damage ?? this.damageThisSwing);
+        t.applyHit(damage);
       } finally {
         this.resolvingProgress = undefined;
       }
+      // The first ordinary enemy owns single-target effects, even if a
+      // core was struck first. Reuse the resolved flags and capped bonus.
+      const primary = !!blow && blow === outcome.blows[0];
+      // A scattered host can lose a nucleus without dying. Only announce
+      // a kill when no other nucleus of that host remains.
+      const destroyed = !t.isAlive();
+      this.hooks.onCombatFeedback?.({
+        kind: 'hit', source: 'weapon', sequence: this.attackSequence, beat: a.combo?.index, base: a.base,
+        enemyId: blow?.id ?? host ?? id, position: pos, damage, core: !!host,
+        killed: destroyed && (!host || !this.meleeTargets.some(other => other.hostId === host && other.isAlive())),
+        bonus: blow?.bonus ?? 0, wound: !!blow?.wound, mark: !!blow?.mark, held: !!blow?.held,
+        sacrificed: primary && outcome.sacrificed,
+        thrust: primary && outcome.spent && a.effects.sink?.id === 'thrust',
+      });
       if (!a.combo || targets[0]!.id === id) this.cue('combat.cue.hit', pos);
-      if (host && !t.isAlive()) {
+      if (host && destroyed) {
         field.strikeSound(a, 'kill', pos);
         this.cue('combat.cue.enemyDeath', pos);
       }
@@ -1165,6 +1218,11 @@ export class CombatSystem implements CombatSystemAPI {
     return this.enemies.get(enemyId)?.health;
   }
 
+  getEnemyMaxHealth(enemyId: string): number | undefined {
+    const state = this.enemies.get(enemyId);
+    if (state) return maxHealthFor(state.view);
+  }
+
   isEnemyAlive(enemyId: string): boolean {
     return this.enemies.get(enemyId)?.alive === true;
   }
@@ -1216,6 +1274,11 @@ export class CombatSystem implements CombatSystemAPI {
 
     eventBus.emit(GameEvent.ENEMY_DAMAGED, { enemyId: state.id, amount, source: 'tool' });
 
+    this.hooks.onCombatFeedback?.({
+      kind: 'hit', source: 'tool', enemyId, position: { x: pos.x, y: pos.y }, damage: amount,
+      killed: state.health <= 0, core: false,
+      bonus: 0, wound: false, mark: false, held: false, sacrificed: false, thrust: false,
+    });
     if (state.health <= 0) this.killEnemy(state, pos);
     return true;
   }
@@ -1727,7 +1790,7 @@ export class CombatSystem implements CombatSystemAPI {
         id,
         view,
         attackProfile: attackProfileFor(view),
-        health: view.getPatrolRules?.()?.health ?? GAME_CONSTANTS.COMBAT.ENEMY_MAX_HEALTH,
+        health: maxHealthFor(view),
         alive: true,
         attackPhase: 'idle',
         attackTimerMs: 0,

@@ -83,12 +83,16 @@ export async function checkCold(api, engage = false) {
   assert.equal(first.held.usesRemaining, 60);
   assert.equal(first.totals.swings, 0);
   await shot('fresh-field', 255);
+  const feedback = page.waitForFunction(() =>
+    document.querySelector('.battle-result[data-kind=hit],.battle-result[data-kind=miss]')?.dataset.kind);
   await key('Space');
+  const kind = await (await feedback).jsonValue();
   await tickPast(first.clock + 890);
   const swung = await snapshot();
   assert.equal(swung.totals.swings, 1);
   assert.equal(swung.held.usesRemaining, 60 - swung.totals.wear);
   assert.equal(swung.totals.wear, Number(swung.totals.hits > 0));
+  assert.equal(kind, swung.totals.wear ? 'hit' : 'miss');
   if (!swung.totals.wear) {
     assert.match(await ev(() => document.querySelector('.gear-strike')?.textContent ?? ''), /挥空 · 未扣耐久/);
   }
@@ -139,8 +143,9 @@ async function fight({ page, ev, shot, sleep }, snapshot, key, tickPast) {
   const closest = () =>
     ev(() => {
       const { ai, combat, player } = JSON.parse(localStorage.getItem('coh-save-v1')).riftCheckpoint.state;
+      const lock = document.querySelector('.battle-target:not([hidden])')?.dataset.target;
       const target = ai.enemies
-        .filter((e) => combat.enemies.some((c) => c.id === e.id))
+        .filter((e) => (!lock || e.id === lock) && combat.enemies.some((c) => c.id === e.id))
         .map((e) => {
           const dx = e.entity.position.x - player.position.x,
             dy = e.entity.position.y - player.position.y;
@@ -164,6 +169,12 @@ async function fight({ page, ev, shot, sleep }, snapshot, key, tickPast) {
     const { target, at, hp, aim } = await closest();
     if (!target || at > initial.clock + 20000)
       throw Error('无可达的近敌 ' + JSON.stringify({ target, at, hp, seed: saved.seed }));
+    if (!aim && await page.locator('.battle-action:visible').count() &&
+        !(await page.locator('.battle-target:visible').count())) {
+      await key('c');
+      if (await page.locator('.battle-target:visible').count()) await shot('fresh-lock', 0);
+      continue;
+    }
     if (aim) {
       assert.match(aim, /预计命中 ×\d+.*污染 \+/);
       if (!aimed) {

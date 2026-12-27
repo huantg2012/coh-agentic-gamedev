@@ -7,6 +7,7 @@ import { checkRelease, checkEvidence } from './release-browser.mjs';
 import { checkCold } from './production-browser.mjs';
 import { checkExtract } from './extraction-browser.mjs';
 import { checkMelee } from './melee-browser.mjs';
+import { checkFocus } from './focus-browser.mjs';
 import { checkAllWeapons } from './weapon-browser.mjs';
 import { checkWeaponStudy } from './weapon-study-browser.mjs';
 import { checkPractice } from './practice-browser.mjs';
@@ -56,6 +57,7 @@ try {
   if (targets.has('evidence')) checks.evidence = checkEvidence;
   if (targets.has('salvage')) checks.salvage = (api) => checkCold(api, true);
   if (targets.has('melee')) checks.melee = checkMelee;
+  if (targets.has('focus')) checks.focus = checkFocus;
   if (targets.has('weapons')) checks.weapons = checkAllWeapons;
   if (targets.has('practice-weapons')) checks['practice-weapons'] = checkPracticeWeapons;
   for (const target of targets) assert.ok(Object.hasOwn(checks, target), 'Unknown target ' + target);
@@ -81,9 +83,9 @@ try {
     const loc = (q) => page.locator(q).first();
     const wait = (q, timeout = 25000) => loc(q).waitFor({ timeout });
     const goto = async (route = 'equipment.html') => page.goto(base + route, { waitUntil: 'domcontentloaded' });
-    const shot = async (file, ms = 180) => {
+    const shot = async (file, ms = 180, selector) => {
       await sleep(ms);
-      if (dir) await page.screenshot({ path: join(dir, file + '.png') });
+      if (dir) await (selector ? loc(selector) : page).screenshot({ path: join(dir, file + '.png') });
     };
     try {
       await check({

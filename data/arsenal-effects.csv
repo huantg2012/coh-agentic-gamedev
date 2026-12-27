@@ -1,6 +1,6 @@
 id,name,weapons,armor,requires,group,event,fact,op,stat,a,b,c,ban,text
 spread,分击,*,-,n_lt3,shape,wind,always,shape,width,1,24,-4,-,多打 1 人。扇面加 24°，直道加 12，每人伤害减 4
-point,专攻,*,-,n_gt1,shape,wind,always,shape,width,-2,0,6,-,只打最近 1 人，伤害加 6
+point,专攻,*,-,n_gt1,shape,wind,always,shape,width,-2,0,6,-,只打 1 人，优先锁定目标，否则打最近者，伤害加 6
 unload,卸甲,-,躯干/腰部/腿部,-,trade,kit,always,trade,guard/carry,12,30,0,-,交出 12 点常驻减伤，换 3 重容量
 hood,掩声,-,头部/面部/手腕,-,trade,kit,always,trade,sight/quiet/soft,9,18,20,quiet/soft,交出 9 点常驻视距，换 18% 武器消声和 20% 翻找消声
 wade,涉险,-,腿部/脚部/腰部,-,trade,kit,always,trade,shell/tread/seal,15,30,16,-,交出 15 点常驻环境防护，换 30% 地面减速减免和 16% 地面隔离

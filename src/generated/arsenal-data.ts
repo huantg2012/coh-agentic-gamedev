@@ -249,7 +249,7 @@ export const ap = [
 ] as const;
 export const effects = [
   {"id":"spread","name":"分击","weapons":"*","armor":"-","requires":"n_lt3","group":"shape","event":"wind","fact":"always","op":"shape","stat":"width","a":1,"b":24,"c":-4,"ban":"-","text":"多打 1 人。扇面加 24°，直道加 12，每人伤害减 4"},
-  {"id":"point","name":"专攻","weapons":"*","armor":"-","requires":"n_gt1","group":"shape","event":"wind","fact":"always","op":"shape","stat":"width","a":-2,"b":0,"c":6,"ban":"-","text":"只打最近 1 人，伤害加 6"},
+  {"id":"point","name":"专攻","weapons":"*","armor":"-","requires":"n_gt1","group":"shape","event":"wind","fact":"always","op":"shape","stat":"width","a":-2,"b":0,"c":6,"ban":"-","text":"只打 1 人，优先锁定目标，否则打最近者，伤害加 6"},
   {"id":"unload","name":"卸甲","weapons":"-","armor":"躯干/腰部/腿部","requires":"-","group":"trade","event":"kit","fact":"always","op":"trade","stat":"guard/carry","a":12,"b":30,"c":0,"ban":"-","text":"交出 12 点常驻减伤，换 3 重容量"},
   {"id":"hood","name":"掩声","weapons":"-","armor":"头部/面部/手腕","requires":"-","group":"trade","event":"kit","fact":"always","op":"trade","stat":"sight/quiet/soft","a":9,"b":18,"c":20,"ban":"quiet/soft","text":"交出 9 点常驻视距，换 18% 武器消声和 20% 翻找消声"},
   {"id":"wade","name":"涉险","weapons":"-","armor":"腿部/脚部/腰部","requires":"-","group":"trade","event":"kit","fact":"always","op":"trade","stat":"shell/tread/seal","a":15,"b":30,"c":16,"ban":"-","text":"交出 15 点常驻环境防护，换 30% 地面减速减免和 16% 地面隔离"},

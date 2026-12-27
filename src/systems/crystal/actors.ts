@@ -250,6 +250,10 @@ export class Actors {
       );
       const index = variations.get(name) ?? 0;
       variations.set(name, index + 1);
+      // Aim through the torso, above a quadruped's feet and below a
+      // humanoid's headgear. The box belongs to this world's loaded mesh.
+      context.crystal?.controls.focus?.register(enemy.id,
+        row?.name ?? (name === 'Choir' ? '改写体' : '渗透体'), model.bounds?.body.max.y ?? 40, row?.kind === 'animal');
       this.enemies.set(enemy.id, {
         actor: model,
         cast: new CastMember(name, index),

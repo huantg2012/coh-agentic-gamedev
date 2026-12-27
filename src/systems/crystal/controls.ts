@@ -1,8 +1,10 @@
 import { resistOutward, type CrystalSpace } from '@/generation/world-study/crystal-space';
 import type { Vector2 } from '@/types/game-types';
+import type { FieldFocus } from './field-focus';
 
 /** The scene owns action gating. DOM events only enqueue intent between physics ticks. */
 export class CrystalControls {
+  focus?: FieldFocus;
   pitch = -0.13;
   private dx = 0;
   private dy = 0;
@@ -24,6 +26,11 @@ export class CrystalControls {
       'mousedown',
       (e) => {
         if (!enabled()) return;
+        if (e.button === 1 && this.focus) {
+          e.preventDefault();
+          this.focus.request('toggle');
+          return;
+        }
         if (e.button === 2) this.dragging = true;
         if (e.button !== 0) return;
         if (this.locked) {
@@ -57,9 +64,19 @@ export class CrystalControls {
     window.addEventListener(
       'keydown',
       (e) => {
-        if (enabled() && !e.repeat && e.code.startsWith('Arrow')) this.keys.add(e.code);
+        if (!enabled() || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+        // Consume the switch before Phaser dispatches the normal Tab shortcut.
+        if (e.code === 'Tab' && this.focus && (e.repeat || this.focus.switching)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (!e.repeat) this.focus.request(e.shiftKey ? 'previous' : 'next');
+          return;
+        }
+        if (e.repeat) return;
+        if (e.code === 'KeyC') this.focus?.request('toggle');
+        if (e.code.startsWith('Arrow')) this.keys.add(e.code);
       },
-      options,
+      { ...options, capture: true },
     );
     window.addEventListener('keyup', (e) => this.keys.delete(e.code), options);
     document.addEventListener('pointerlockchange', () => {
@@ -73,6 +90,7 @@ export class CrystalControls {
   get locked() {
     return document.pointerLockElement === this.canvas;
   }
+  get accepting() { return this.enabled(); }
 
   move = (intent: Vector2, angle: number, ms: number) => {
     if (!this.enabled()) {
@@ -81,8 +99,14 @@ export class CrystalControls {
     }
     const dt = Math.min(ms, 80) / 1000;
     const key = (k: string) => Number(this.keys.has('Arrow' + k));
-    angle += this.dx + (key('Right') - key('Left')) * dt * 2.3;
-    this.pitch = Math.max(-1.35, Math.min(1.22, this.pitch + this.dy + (key('Up') - key('Down')) * dt * 1.6));
+    const focus = this.focus?.follow(angle, this.pitch, ms);
+    if (focus) {
+      angle = focus.yaw;
+      this.pitch = focus.pitch;
+    } else {
+      angle += this.dx + (key('Right') - key('Left')) * dt * 2.3;
+      this.pitch = Math.max(-1.35, Math.min(1.22, this.pitch + this.dy + (key('Up') - key('Down')) * dt * 1.6));
+    }
     this.dx = this.dy = 0;
     const { x: right, y: back } = intent;
     intent.x = -Math.cos(angle) * back - Math.sin(angle) * right;
@@ -97,6 +121,7 @@ export class CrystalControls {
     return this.enabled() ? n : 0;
   }
   release() {
+    this.focus?.release();
     this.keys.clear();
     this.presses = 0;
     this.down = this.dragging = false;

@@ -45,7 +45,7 @@ export class EquipmentReadout {
     this.root.append(this.trace, this.aim, this.search, this.progress, this.fire, this.notice);
     this.root.hidden = true;
   }
-  update(frame: Frame, camera: Camera, hands: Hands, visible: (p: { x: number; y: number }) => number) {
+  update(frame: Frame, camera: Camera, hands: Hands, visible: (p: { x: number; y: number }) => number, lockedId?: string) {
     const info = frame.equipment;
     show(this.root, !!info && !frame.ended);
     if (!info || frame.ended) return;
@@ -125,8 +125,8 @@ export class EquipmentReadout {
         this.root.append(el);
       }
       const el = this.flags[count++]!;
-      const health = hit ? Math.ceil(hit.hp) : 0;
-      const damage = hit ? (hit.lethal ? '一击可杀' : '伤害 ' + hit.low + '–' + hit.high + '　生命 ' + health) : '';
+      const health = hit && enemy.id !== lockedId ? '　生命 ' + Math.ceil(hit.hp) : '';
+      const damage = hit ? (hit.lethal ? '一击可杀' : '预计伤害 ' + hit.low + '–' + hit.high + health) : '';
       if (hit) aimed++;
       const line = [enemy.wound ? '◈ 裂伤' : '', enemy.gearSlow ? '缓 ' + enemy.gearSlow + '%' : '', damage].filter(
         Boolean,

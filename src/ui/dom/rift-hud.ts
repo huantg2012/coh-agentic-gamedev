@@ -94,7 +94,9 @@ export class RiftHud {
   private lastEffectsString = '';
 
   private burdenEl!: HTMLButtonElement;
+  private bagShortcut = 'Tab';
   private burdenReadout!: FieldReadout;
+
   private kindlingReadout!: FieldReadout;
   private assimilationReadout!: FieldReadout;
   private lastBurden = '';
@@ -193,6 +195,14 @@ export class RiftHud {
     eventBus.on(GameEvent.PLAYER_HEALTH_CHANGED, this.onHealthChanged);
     eventBus.on(GameEvent.KINDLING_COLLECTED, this.onKindlingCollected);
     eventBus.on(GameEvent.TOOL_USED, this.onToolUsed);
+  }
+
+  setTargetLock(locked: boolean) {
+    const shortcut = locked ? 'B' : 'Tab';
+    if (!this.burdenEl || this.bagShortcut === shortcut) return;
+    this.bagShortcut = shortcut;
+    this.burdenEl.querySelector('kbd')!.textContent = shortcut;
+    this.burdenEl.setAttribute('aria-keyshortcuts', shortcut);
   }
 
   setBurden(weight: number, capacity: number): void {
@@ -399,6 +409,7 @@ export class RiftHud {
     this.effectsEl = read('#rift-hud-effects');
     this.kindlingReadout = new FieldReadout(read('#rift-hud-kindling .rift-hud-value'));
     this.burdenEl = read('#rift-hud-burden');
+    this.bagShortcut = 'Tab';
     this.burdenReadout = new FieldReadout(read('.hud-entry-weight'));
     this.burdenEl.addEventListener('click', (event) => {
       event.stopPropagation();

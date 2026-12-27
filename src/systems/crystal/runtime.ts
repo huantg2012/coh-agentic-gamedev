@@ -9,6 +9,7 @@ import { FieldLens } from '../outfit/field-lens';
 import { Haze } from './haze';
 import { fieldFogDensity, tintFieldFog } from './field-fog';
 import { EquipmentReadout } from './gear-readout';
+import { BattleReadout } from './battle-readout';
 import { CreatureView } from './creature-screen';
 import { geometryLevels } from './creature-lod';
 import * as T from 'three';
@@ -67,6 +68,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   private glass = document.createElement('div');
   private affliction;
   private gearUI = new EquipmentReadout();
+  private battle?: BattleReadout;
   private reticleLayer = document.createElement('div');
   private titan?: ReturnType<typeof titanView>;
   private hint = document.createElement('span');
@@ -205,6 +207,10 @@ export class CrystalRuntime implements RiftDevRuntime {
       hint.className = 'field-help';
       this.reticleLayer.style.cssText = 'position:absolute;inset:0';
       glass.append(this.reticleLayer, reticle, hint, this.gearUI.root);
+      if (context.crystal!.controls.focus) {
+        this.battle = new BattleReadout(context.crystal!.controls.focus);
+        glass.append(this.battle.hud.root);
+      }
       if (context.crystal?.titan)
         this.titan = titanView(scene, context.crystal.titan, world.layout.spawnPoint, models, glass);
       this.affliction = new Affliction(glass);
@@ -240,6 +246,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     if (this.disposed) return;
     if (frame.ended) {
       this.gearUI.root.hidden = true;
+      if (this.battle) this.battle.hud.root.hidden = true;
       this.hint.hidden = true;
       this.titan?.(this.time, frame.player.position, true);
       this.affliction.update();
@@ -331,8 +338,10 @@ export class CrystalRuntime implements RiftDevRuntime {
     }
     this.hands.update(frame, step, walking, 0, study, attack);
     this.bodyShadow?.update(frame);
-    this.gearUI.update(frame, camera, this.hands, this.context.visibilityAt);
-    const hidden = !!warning || this.time > 15000 || controls.locked;
+    this.gearUI.update(frame, camera, this.hands, this.context.visibilityAt, controls.focus?.lock.id);
+    this.battle?.update(frame, camera, this.time, this.reduceMotion.matches, !controls.accepting, this.context.visibilityAt);
+    const hidden = !!warning || this.time > 15000 || controls.locked || !!controls.focus?.lock.count ||
+      !!controls.focus?.lock.id || !!controls.focus?.notice;
     if (this.hint.hidden !== hidden) this.hint.hidden = hidden;
     if (pressure !== this.lastPressure) {
       this.lastPressure = pressure;
@@ -342,7 +351,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     const message = controls.locked
       ? ''
       : this.time < 10000
-        ? this.world.sample.profile.label + '　·　WASD 移动　单击锁定视角　' + (p.melee ? '左键点按出招，按住连击' : '左键挥击') + '　长按 E 翻找'
+        ? this.world.sample.profile.label + '　·　WASD 移动　单击接管视角　' + (p.melee ? '左键点按出招，按住连击' : '左键挥击') + '　长按 E 翻找'
         : '右键拖动或方向键转向　' + (p.melee ? '空格点按出招，按住连击' : '空格挥击') + '　Tab 背包';
     if (this.hint.textContent !== message) this.hint.textContent = message;
     this.haze.render(renderer, this.scene, camera, t, range, pressure, edge);
@@ -374,6 +383,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     if (this.disposed) return;
     this.disposed = true;
     this.context.setWorldProjector(null);
+    this.battle?.hud.destroy();
     this.glass.remove();
     this.audio.destroy();
     this.bodyShadow?.dispose();

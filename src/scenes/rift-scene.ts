@@ -15,6 +15,7 @@ import { crystalPresentation } from '@/systems/crystal/admission';
 import { TitanHunt } from '@/systems/titan-hunt';
 import { CrystalExposure } from '@/systems/crystal/exposure';
 import { CrystalControls } from '@/systems/crystal/controls';
+import { discernible, FieldFocus } from '@/systems/crystal/field-focus';
 import { crystalFloors } from '@/systems/rift-host-manifest';
 import { createR100WorldPresentation, getPreparedR100Presentation } from '@/systems/r100-world-presentation';
 import { resolveRuntimeEnemyWorldAppearance } from '@/entities/form-renderers/d/world-runtime';
@@ -651,8 +652,21 @@ export class RiftScene extends Phaser.Scene {
             changed: () => this.frameCommit?.markChanged(),
           })
         : undefined;
+    const focus = this.crystal && this.arsenal && this.devPresentation
+      ? new FieldFocus(this.devPresentation, id => this.combat.getEnemyMaxHealth(id))
+      : undefined;
+    if (this.crystal) this.crystal.focus = focus;
     this.combat.create(this, combatGrid, this.player, this.ai, {
       arsenal:this.arsenal,
+      onCombatFeedback: focus ? event => afterStateCommit(() => focus.feedback.push(event)) : undefined,
+      lockedTarget: focus ? () => {
+        const id = focus.lock.id;
+        if (!id || !this.combat.isEnemyAlive(id)) return;
+        const pos = this.ai.getEnemyById(id)?.getPosition();
+        if (!pos || !discernible(this.visibilityAt(pos))) return;
+        const origin = this.player.getPosition();
+        return { id, aim: Math.atan2(pos.y - origin.y, pos.x - origin.x) };
+      } : undefined,
       onNoise: this.reportNoise,
       onCue: this.onCombatCue, externalHitEffects: !!this.crystal, firstPersonStrokes: !!this.crystal,
       getGuardPercent: () => getSurvivalAttributes(this.arsenal?.total()).guardPercent,
@@ -1079,6 +1093,7 @@ export class RiftScene extends Phaser.Scene {
     this.ai.setCueListener(this.onAiCue);
     if (!stagedNative) this.input.keyboard?.on('keydown-ESC', this.openPauseMenu, this);
     this.input.keyboard?.on('keydown-TAB', this.openBag, this);
+    if (focus) this.input.keyboard?.on('keydown-B', this.openBag, this);
 
     if (this.recovery) this.initializeRecovery(restoring);
     this.hud.restoreReadouts({ health: this.combat.getHealth(), maxHealth: this.combat.getMaxHealth(), chaos: this.chaos.getValue(), kindling: this.search.getCarriedKindling() });
@@ -1222,6 +1237,7 @@ export class RiftScene extends Phaser.Scene {
     this.syncHudActiveEffects();
     this.extraction.update(delta);
     this.hud.update(delta);
+    this.hud.setTargetLock(!!this.crystal?.focus?.lock.id);
     if (!this.worldSurface && !this.nativeWorldPresentation && this.devFixture?.worldSurface !== 'runtime') this.riftSurface.update(delta);
 
     // Tool key input (edge-triggered), one entry per active sortie slot.
@@ -1623,6 +1639,8 @@ export class RiftScene extends Phaser.Scene {
   private readonly onPlayerDamaged = ({ amount, source }: { amount: number; source: string }): void => {
     this.frameCommit?.markChanged();
     if (this.arsenal && amount <= 0) return;
+    const focus = this.crystal?.focus;
+    if (focus) afterStateCommit(() => focus.feedback.push({ kind: 'incoming', damage: amount }));
     this.arsenal?.cancel();
     this.hitThisFrame = true;
     this.lastNarrationHitMs = this.narrationMs;
@@ -1651,6 +1669,8 @@ export class RiftScene extends Phaser.Scene {
 
   private readonly onEnemyKilled = ({ enemyId, position }: { enemyId: string; position: Vector2 }): void => {
     this.frameCommit?.markChanged();
+    const focus = this.crystal?.focus;
+    if (focus?.lock.id === enemyId) afterStateCommit(() => focus.release());
     this.recordDevPresentationEvent('enemy-death', enemyId, 'player', 0, position, this.player.getPosition());
     this.destroySchemeDVisual(enemyId);
     this.ai.despawn(enemyId);
@@ -2444,7 +2464,8 @@ export class RiftScene extends Phaser.Scene {
     this.player.setInputEnabled(!this.entryView.active && this.toolInputAllowed && !inventoryPanel.isOpen() && !this.runController.isRunEnded());
   }
 
-  private openBag(): void {
+  private openBag(event?: KeyboardEvent): void {
+    if (event?.repeat || event?.altKey || event?.ctrlKey || event?.metaKey) return;
     if (this.frameCommit?.isBlocked() || this.entryView.active || this.nativeEntryFence?.isActive() || this.entryHeldKeys.has(Phaser.Input.Keyboard.KeyCodes.TAB)) return;
     if (inventoryPanel.isOpen() || this.runController.isRunEnded() || pauseMenu.isOpen() || this.time.now - this.inventoryClosedAt < 150) return;
     clearToastInline('field-loot');
@@ -2953,6 +2974,7 @@ export class RiftScene extends Phaser.Scene {
     this.events.off(Phaser.Scenes.Events.RESUME, this.onNarrationResume, this);
     this.input.keyboard?.off('keydown-ESC', this.openPauseMenu, this);
     this.input.keyboard?.off('keydown-TAB', this.openBag, this);
+    this.input.keyboard?.off('keydown-B', this.openBag, this);
     inventoryPanel.close();
     this.fieldInventory.destroy();
     this.input.keyboard?.off('keydown-F1');
@@ -3230,7 +3252,7 @@ export class RiftScene extends Phaser.Scene {
     }
     frame.groundItems.length = index;
     frame.exit.inRange = this.extraction.canExtract();
-    player.resting = player.melee && !!weapon && !frame.ended && !player.moving && !player.invulnerable
+    player.resting = player.melee && !!weapon && !frame.ended && !player.moving && !player.invulnerable && !this.crystal?.focus?.lock.id
       && player.attack.phase === 'idle' && !this.entryView.active && !this.toolSystem.isGroundDashing()
       && !inventoryPanel.isOpen() && !pauseMenu.isOpen() && !this.extractKey?.isDown
       && !frame.search.channelId && !frame.equipment?.use && !this.toolKeys.some(k => k.isDown)

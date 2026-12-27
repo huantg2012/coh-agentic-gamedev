@@ -267,6 +267,7 @@ export interface TargetPoint {
 export function contacts<T extends TargetPoint>(
   a: { mode: WeaponBase['mode']; reach: number; width: number; targets: number },
   points: readonly T[],
+  preferred?: string,
 ): T[] {
   const kept = new Set<string>();
   const hits = points
@@ -284,14 +285,20 @@ export function contacts<T extends TargetPoint>(
         Math.abs(p.angle) - Math.abs(q.angle) ||
         (p.id < q.id ? -1 : p.id === q.id ? 0 : 1),
     );
-  return hits
-    .filter((p) => {
-      const id = p.host ?? p.id;
-      if (kept.has(id)) return false;
-      kept.add(id);
-      return true;
-    })
-    .slice(0, a.targets);
+  const unique = hits.filter((p) => {
+    const id = p.host ?? p.id;
+    if (kept.has(id)) return false;
+    kept.add(id);
+    return true;
+  });
+  // A lock changes only which eligible body receives the first blow.
+  // Intervening cores still consume the same shared target budget.
+  const focus = preferred ? unique.findIndex(p => p.id === preferred) : -1;
+  if (focus > 0) {
+    const nearer = unique.slice(0, focus);
+    unique.splice(0, focus + 1, ...nearer.filter(p => p.host), unique[focus]!, ...nearer.filter(p => !p.host));
+  }
+  return unique.slice(0, a.targets);
 }
 
 export const actionTiming = (a: AttackPlan) => {
