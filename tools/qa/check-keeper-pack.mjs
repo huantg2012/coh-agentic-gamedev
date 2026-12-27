@@ -3,9 +3,14 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { Triangle, Vector3 } from 'three';
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core');
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH,
+  channel: !process.env.CHROME_PATH && !process.env.PLAYWRIGHT_MODULE ? 'chrome' : undefined,
+  args: ['--enable-unsafe-swiftshader'],
+});
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+page.setDefaultTimeout(60000);
 const out = process.env.KEEPER_SHOTS;
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));

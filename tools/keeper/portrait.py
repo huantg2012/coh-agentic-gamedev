@@ -116,9 +116,9 @@ def hood():
     # Each control row sweeps over one temple, from the edge of the visor to
     # the rear centre seam. The curled lower lip runs down inside the scarf.
     pattern = [
-        [(0,-167,1705),(0,-117,1733),(0,-63,1760),(0,-7,1772),(0,33,1768),(0,51,1762)],
-        [(49,-153,1686),(61,-112,1716),(62,-57,1741),(53,3,1750),(29,50,1755),(0,65,1757)],
-        [(88,-130,1649),(94,-91,1680),(98,-28,1714),(88,44,1727),(53,83,1731),(0,100,1732)],
+        [(0,-181,1698),(0,-117,1733),(0,-63,1760),(0,-7,1772),(0,33,1768),(0,51,1762)],
+        [(49,-167,1680),(61,-112,1716),(62,-57,1741),(53,3,1750),(29,50,1755),(0,65,1757)],
+        [(88,-142,1647),(94,-91,1680),(98,-28,1714),(88,44,1727),(53,83,1731),(0,100,1732)],
         [(108,-96,1613),(116,-72,1642),(116,-15,1680),(108,62,1693),(71,110,1699),(0,129,1697)],
         [(123,-68,1576),(132,-34,1603),(130,13,1630),(126,77,1640),(79,129,1642),(0,152,1643)],
         [(113,-63,1547),(126,-21,1552),(132,37,1575),(116,96,1588),(73,138,1586),(0,155,1588)],
@@ -144,7 +144,7 @@ def hood():
                  9*gauss((t - 5.8-.32*sin(2.2*v+side))/ .26))
         drape += 1.2*sin(14*v+.5*t+sin(u*2))
         drape *= taper * (.18+.74*smooth(0,.80,v))
-        p.x *= side
+        p.x *= side*(1-.044*smooth(0,1,v))
         p.y -= 16*smooth(5,7,t)*smooth(1.5,5,v)
         n = Vector((p.x, p.y, .93*(p.z-1587))).normalized()
         return p + n * drape, n
@@ -361,6 +361,10 @@ def scarf():
         # The rear roll covers the nape during head turns. Its lower
         # front edge is tucked inside the cape at the dipped closure.
         ry += 24*smooth(-.2,-.9,b)*f - 35*smooth(1458,1418,z)*smooth(.12,1,b)
+        # Let the lower fold fill the space above the clasp. Leave the
+        # hose and the opening below the respirator clear of the wool.
+        ry += 18*smooth(.18,.87,b)*gauss((z-1449)/31)
+        rx -= 3*gauss((z-1452)/32)
         z -= (13+7*f)*b
         z += 6*b*f
         z += 11*sin(2*theta+2.63+.022*z) + 6*sin(4*theta+.042*z) + 4*cos(5*theta+.6*f)

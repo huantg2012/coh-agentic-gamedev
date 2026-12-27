@@ -108,48 +108,64 @@ def boots(s,side):
         h=np.clip((z-42)/69,0.,1.)
         return {foot:(1-t)*(1-h),toe:t,shin:(1-t)*h}
     def bootpoint(a,k,z):
-        # Progress from a broad flattened toe box into the shaft of the boot.
+        # Keep the ball broad. Bring in the waist of the sole and carry the
+        # heel up into the narrower ankle, without flattening the instep.
         length,center,width,x0,roundness,ztoe,zheel=k
         v=cos(a);u=sin(a)
         sy=np.sign(v)*abs(v)**roundness
         sx=np.sign(u)*abs(u)**roundness
         y=center-length*sy
-        x=x0+width*sx*(1+.08*v+.055*cos(a*3)) + s*(6*v-3*sin(a*2))
+        last=min(1,max(0,(length-66)/80))
+        taper=1+last*(.081*v+.04*cos(3*a)-.122*np.exp(-((v+.24)/.37)**2))
+        x=x0+width*sx*taper+s*last*(5*v-1)
         zz=z+ztoe*max(0,v)**3+zheel*max(0,-v)**2
         return V((x,y,zz))
     def ring(k,z,count=40):return [bootpoint(tau*i/count,k,z) for i in range(count)]
     def sole(w,z):
-        return ring((149+w,-60,75+w,s*150,.72,7,0),z)
+        return ring((149+w,-60,70+w,s*150,.74,7,0),z)
     def upper(d,y,r,z,zt=0,zh=0,p=.85):
-        return ring((d,y,r,s*148,p,zt,zh),z)
+        return ring((d,y,r,s*148,1 if z>=146 else p,zt,zh),z)
     bands('Layered rubber sole | '+side,[sole(-2,-26),sole(2,-23),sole(3,-18),sole(3,-9),sole(-1,-6)],'black',weights)
     bands('Stacked hide welt | '+side,[sole(0,-10),sole(4,-8),sole(4,-1),sole(1,2)],'edge',weights)
     tube('Sole bead',sole(2,-3),2,'leather',weights,6,True)
-    # Separate tread blocks; the heel is higher than the waist of the sole.
-    for i,(y,w) in enumerate([(-182,49),(-159,68),(-134,73),(-108,72),(-81,67),(-57,60),(27,60),(52,58),(73,45)]):
+    # The tread positions in Y/Z are the roll contacts in motion.py. Trim
+    # the two blocks at each station to the outline of the new last in X.
+    outline=sole(0,-26)
+    def tread_edge(y,j):
+        return next(a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y)
+                    for a,b in zip(outline,outline[1:]+outline[:1])
+                    if j*(b.y-a.y)>0 and min(a.y,b.y)<=y<=max(a.y,b.y))
+    for y in (-182,-159,-134,-108,-81,-57,27,52,73):
         for j in [-1,1]:
-            cx=s*150+j*(w*.5+1)
+            cx=s*(149-5*(y+60)/149)
             z=-35+max(0,-y-142)*.14
-            path=[(cx+a*w,y+b+j*(a*5),z) for a,b in [(-.44,-9),(.44,-9),(.44,9),(-.44,9)]]
+            path=[]
+            for a,b in [(-1,-9),(1,-9),(1,9),(-1,9)]:
+                py=y+b+j*a*2.2
+                x=tread_edge(py,j)-j*4 if a==j else cx+j*4
+                path.append((x,py,z))
             patch('Tread',path,(0,3,13),'rubber',weights)
-    rows=[sole(0,-3),upper(149,-60,73,4,6,0,.74),upper(147,-60,73,15,5,0,.747),
-          upper(143,-59,72,32,0,0,.755),upper(136,-56,71,47,-4,7),
-          upper(125,-48,70,57,-3,12),upper(103,-28,67,66,0,12),
-          upper(89,-15,63,74,7,11),upper(72,-1,61,85,6,15),
-          upper(67,4,60,101,0,16),upper(65,6,63,106,5,14),
-          upper(64,6,62,113,6,12),upper(61,5,59,121,3,10),
-          upper(63,4,65,131,-3,6),upper(67,4,65,137,-4,4),
-          upper(60,4,59,146,-6,0),upper(63,3,60,161),
-          upper(65,2,62,175),upper(66,2,63,199),upper(66,2,64,218),upper(68,2,65,225)]
+    rows=[sole(0,-3),upper(149,-60,69,4,6,0,.75),upper(147,-60,69,15,5,0,.76),
+          upper(143,-59,68,32,0,0,.79),upper(136,-56,66,47,-4,7),
+          upper(125,-48,63,57,-3,12),upper(103,-28,59,66,0,12),
+          upper(89,-15,56,74,9,11),upper(73,-1,53,85,6,15),
+          upper(68,4,50,101,0,16),upper(68,6,52,106,5,14),
+          upper(65,6,50,113,6,12),upper(62,5,47,121,3,10),
+          upper(65,4,50,131,-3,6),upper(67,4,51,137,-4,4),
+          upper(61,4,47,146,-6,0),upper(63,3,49,161),
+          upper(64,2,50,175),upper(65,2,51,199),upper(65,2,52,218),upper(66,2,54,225)]
     for j in range(7,len(rows)):
         for i,p in enumerate(rows[j]):
-            p.x-=s*8*min(1,(j-7)/11)
+            p.x-=s*8*min(1,(j-7)/9)
             if 8<=j<=16:
                 a=tau*i/40
-                p.z+=4*sin(2*a+.87*j)+2*cos(5*a+j*.3)
-                p.y+=2*sin(3*a+.7*j)
+                p.z+=6*s*sin(a)+4*sin(2*a+.87*j)+2*cos(5*a+j*.3)
+                p.y+=2*sin(3*a+.7*j)-2.5*cos(a)*sin(1.8*j+s*a)
     bands('Boot upper | '+side,rows,'leather',weights,cap=False)
     tube('Shaft piping',rows[-1],2.7,'edge',weights,7,True)
+    # Turn the leather in over the tucked cloth, closing the gap seen from above.
+    lip=[V((s*140+41*sin(tau*i/40),-41*cos(tau*i/40),221)) for i in range(40)]
+    bands('Boot facing', [rows[-1],lip], 'leather', shin, cap=False)
     for i in [10,30]:
         tube('Heel seam',[p[i] for p in rows[3:]],1.9,'edge',weights)
     # Inset vamp seam follows the actual curved instep.
@@ -157,17 +173,20 @@ def boots(s,side):
           (-4,6),(-3,6),(-2,6),(-1,6),(0,6),(1,6),(2,6),(3,6),(4,6),(5,6),(6,5),(7,5),
           (8,4),(9,3),(9,2),(9,1)]]
     tube('Toe seam',path,2,'edge',weights,6)
-    belt=[upper(69,2,r,z) for r,z in [(65,155),(70,158),(71,165),(71,198),(70,201),(65,203)]]
+    belt=[upper(d,2,r,z) for d,r,z in [(61,48,157),(68,55,160),(69,56,165),
+                                       (69,56,196),(68,55,199),(62,49,202)]]
     for row in belt:
-        for p in row:p.x-=s*7
+        for p in row:p.x-=s*8
     bands('Boot strap',belt,'edge',shin,cap=False)
     for row in [belt[1],belt[4]]:tube('Boot binding',row,1.9,'leather',shin,5,True)
-    def buckle(a,z):return V((s*(141+74*sin(a)),2-73*cos(a),z))
-    buckle_row=[buckle(a,z) for a,z in [(.54,159),(.57,156),(1.16,156),(1.2,159),(1.2,199),(1.16,202),(.57,202),(.54,199)]]
+    def buckle(a,z,lift=2.5):return V((s*(140+(56+lift)*sin(a)),2-(69+lift)*cos(a),z))
+    # Follow the curved strap. A single chord would disappear inside the hide.
+    buckle_row=[buckle(a,z) for a,z in [(.54,160),(.59,157),(.78,157),(.96,157),
+                (1.15,157),(1.2,160),(1.2,198),(1.15,201),(.96,201),(.78,201),(.59,201),(.54,198)]]
     tube('Boot buckle',buckle_row,4.1,'brass',shin,8,True)
-    tube('Tongue',[buckle(.79,180),buckle(1.24,180)],2.9,'gold',shin)
+    tube('Tongue',[buckle(a,180) for a in (.79,.94,1.09,1.24)],2.9,'gold',shin)
     for a in [.1,.32,1.43,1.63]:
-        pill('Strap punch',buckle(a,179),(3.4,3.4,3.4),'black',shin,8)
+        pill('Strap punch',buckle(a,179,-1.6),(3.4,3.4,3.4),'black',shin,8)
 
 stage=5
 for s,side in [(1,'L'),(-1,'R')]:

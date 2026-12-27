@@ -1,0 +1,66 @@
+Tested meshes: {'glove.R': 1, 'glove.L': 1, 'skirt': 8, 'pouch': 16, 'legs': 6, 'torso': 2, 'cuffs': 4, 'sleeves': 2, 'cape': 1, 'tread': 36, 'lamp': 61, 'guard': 1, 'seat': 1}
+keeper.blend 62 bones, 577 meshes
+持灯待机: 157 frames, floor -0.0002..0.0001 mm, max joint travel 40.32 mm, loop delta 0.00000 mm / 0 axis, 5.1s
+行走: 37 frames, floor -0.0001..0.0002 mm, max joint travel 709.43 mm, loop delta 0.00000 mm / 0 axis, 1.2s
+  1200.0 mm stride: 36 intervals, peak tread slip 1.093 mm
+起步与收步: 103 frames, floor -0.0002..0.0002 mm, max joint travel 343.26 mm, loop delta 0.00000 mm / 0 axis, 3.4s
+原地转身: 109 frames, floor -0.0002..0.0001 mm, max joint travel 690.90 mm, loop delta 0.00000 mm / 0 axis, 3.5s
+坐下与起身: 151 frames, floor -0.0003..0.0001 mm, max joint travel 554.39 mm, loop delta 0.00000 mm / 0 axis, 4.9s
+举灯观察: 127 frames, floor -0.0002..0.0001 mm, max joint travel 725.01 mm, loop delta 0.00000 mm / 0 axis, 4.6s
+疲惫待机: 145 frames, floor -0.0002..0.0001 mm, max joint travel 55.42 mm, loop delta 0.00000 mm / 0 axis, 5.3s
+慢走: 41 frames, floor -0.0001..0.0002 mm, max joint travel 802.57 mm, loop delta 0.00000 mm / 0 axis, 1.4s
+  1333.3 mm stride: 40 intervals, peak tread slip 1.053 mm
+跑步: 23 frames, floor -0.0001..29.9964 mm, max joint travel 885.54 mm, loop delta 0.00000 mm / 0 axis, 0.9s
+  2053.3 mm stride: 16 intervals, peak tread slip 0.448 mm
+PASS 9 actions, 893 samples including end keys. Review any layer warnings separately.
+
+Front, mm {
+  height: 1804.261675092251,
+  hem: 525.6331620190965,
+  edgeRise: [ 102.38809115623226, 106.03140442150493 ],
+  ankles: 301.9997594102823,
+  elbows: 648.2190042742831
+}
+Standing, 157 samples {
+  bend: 17.131085905663195,
+  shoulderTiltMm: 13.806012367659326,
+  bounceMm: 3.6761032183281195
+}
+PASS retained rest skeleton and equip/remove for 56 armor pieces.
+
+keeper-review-02 { images: 8, models: 1, clips: 9, verdict: '待评审' }
+keeper-review-01 { images: 8, models: 1, clips: 7, verdict: '待评审' }
+keeper-concept-03 { images: 1, models: 0, clips: 0, verdict: '已通过' }
+keeper-views-03 { images: 1, models: 0, clips: 0, verdict: '已通过' }
+keeper-body-01 { images: 3, models: 1, clips: 0, verdict: '待评审' }
+keeper-rig-01 { images: 1, models: 1, clips: 1, verdict: '待评审' }
+keeper-clothes-02 { images: 1, models: 1, clips: 0, verdict: '待评审' }
+keeper-clothes-01 { images: 1, models: 1, clips: 0, verdict: '待评审' }
+keeper-gear-02 { images: 1, models: 1, clips: 0, verdict: '待评审' }
+keeper-gear-01 { images: 1, models: 1, clips: 0, verdict: '待评审' }
+keeper-binding-02 { images: 1, models: 1, clips: 3, verdict: '待评审' }
+keeper-binding-01 { images: 1, models: 1, clips: 3, verdict: '待评审' }
+keeper-animation-02 { images: 1, models: 1, clips: 9, verdict: '待评审' }
+keeper-animation-01 { images: 1, models: 1, clips: 7, verdict: '待评审' }
+keeper-surface-02 { images: 2, models: 1, clips: 9, verdict: '待评审' }
+keeper-surface-01 { images: 2, models: 1, clips: 7, verdict: '待评审' }
+COH-F048 守灯人工坊 10 步检查通过 /model-showroom.html?study=workshop&model=keeper
+PASS default keeper, rest, walk, reload, continue and fallback
+{
+  veins: 0.002385528602512399,
+  cuffs: [ 0.0002981316020127642, 0.00029812420128194736 ],
+  low: 1620,
+  mid: 3168,
+  high: 5184
+}
+{
+  samples: 190,
+  drift: 4.905460602961609e-15,
+  minHeight: 0.5947636701694281,
+  contacts: 164
+}
+PASS back harness, state changes, sitting and walking
+
+8a2c07eb0cf84edc58c2cc4a7e10faa54c3a3a122adffb30a3c1f52344c88600  docs/art/workshop/keeper-review-02/keeper.glb
+8a2c07eb0cf84edc58c2cc4a7e10faa54c3a3a122adffb30a3c1f52344c88600  public/haven/keeper-v3.glb
+8a2c07eb0cf84edc58c2cc4a7e10faa54c3a3a122adffb30a3c1f52344c88600  dist/haven/keeper-v3.glb

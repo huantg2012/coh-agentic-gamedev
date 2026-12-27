@@ -70,10 +70,10 @@ def maps(group):
             value=base+grain*.077+weave*.093+twill*.073+fine*.038+stains
             h=grain*.12+small*.19+spot*.34+weave*.26+twill*.14
             rough=(.81 if group in ['scarf','trouser'] else .66)+.081*soft+.054*grain-freckles*.17
-        color=value[:,:,None]*tone(dict(cloth='324e5a',cape='903524',scarf='333640',trouser='374045',leather='593e32',edge='795137')[group])
+        color=value[:,:,None]*tone(dict(cloth='263e48',cape='782e21',scarf='2e3038',trouser='343d41',leather='473329',edge='69422d')[group])
         # Oil bloom and abraded fibres below the upper layer of wax.
-        color=pigment(color,tone('9f7851'),freckles*(.15 if leather else .065))
-        color=pigment(color,tone('c09669'),chips*(.35 if leather else .18)+scratches*.096)
+        color=pigment(color,tone('9f7851'),freckles*(.11 if leather else .048))
+        color=pigment(color,tone('c09669'),chips*(.29 if leather else .14)+scratches*.072)
         metal=np.zeros_like(u)
     else:
         rust=smooth((decay-.54)*1.32)
@@ -147,9 +147,18 @@ def finish():
             tint=np.array((1-dirt*.13,1-dirt*.30,1-dirt*.46))
             if key=='bronze':tint*=np.array((.48,.43,.36))
             if key=='leather': tint*=.80
-            if key=='cape':tint*=.75
+            if key=='trouser': tint*=.79
+            # A bright horizontal strap visually cuts the leg at the ankle.
+            # Keep highlights on the brass, the polished toe and the welt.
+            if z<.24 and key in ('edge','leather'):
+                tint*=.34 if key=='edge' else .70
+                if ob.name.startswith('Boot upper'):
+                    tint*=.81+.23*smooth((-y-.065)/.085)
+            if key=='cape':
+                # Keep the lit ridgeline legible against the dark collar.
+                tint*=.58+.27*smooth((z-1.26)/.18)
             if key=='cloth':
-                salt=np.clip((.605-z)*6.1,0,1)*(.70+.18*np.sin(x*55)+.1*np.sin(y*103))
+                salt=np.clip((.655-z)*7.5,0,1)*(.70+.18*np.sin(x*55)+.1*np.sin(y*103))
                 tint*=np.array((.71+.57*salt,.78+.14*salt,.79-.06*salt))
             col.data[i].color=(*np.clip(shade*tint,0,1),1)
     print('Baked contact and material response',len(points),len(faces),len(cache))

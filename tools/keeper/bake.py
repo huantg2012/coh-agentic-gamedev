@@ -35,7 +35,9 @@ def fingers(s,clip,t):
         c+=motion['arc'](a,3.88,4.4,4.7,5.22)
         c*=.79
     else:
-        c=1 if s==1 else .105+.045*sin(t*tau)+.14*motion['sit_amount'](clip,t)
+        # The fingers hang partially curled until the keeper breaks into a run.
+        close=.28 if clip=='疲惫待机' else .75 if clip=='跑步' else .49
+        c=1 if s==1 else close+.035*sin(t*tau)+(.24-close)*motion['sit_amount'](clip,t)
     for j,digit in enumerate(['little','ring','middle','index','thumb']):
         parent=Q()
         for k in range(3):
@@ -72,11 +74,21 @@ def drape(clip,t):
         unload=motion['arc'](t,.5,.61,.66,.73) if clip=='坐下与起身' else 0
         # A wide pivot leads with the knee. Push out that side panel only.
         knee=belt.inverted() @ (transform('shin'+side)[0]-transform('pelvis')[0])
-        open_angle=max(0,s*knee.x-132)*.151*(1-seat)
+        open_angle=max(0,s*knee.x-132)*(.23 if clip=='原地转身' else .151)*(1-seat)
+        # The narrower side seam needs extra room as the knee comes up.
+        # Let the leading thigh carry the panel out and forward.
+        knee_lift=motion['ramp'](forward,9,38)*(1-seat)
+        # A running heel can rise behind the skirt while its thigh is
+        # already advancing. Let the tail lift with the recovering boot.
+        tail=0
+        if clip=='跑步':
+            phase=(t+(.5 if s<0 else 0))%1
+            tail=motion['arc'](phase,.375,.53,.606,.773)
         rotations={
             'front':((forward*1.03+1.2+wave)*(1-seat)+82*seat, 4*seat+.26*open_angle, -8*seat, (39+22*unload)*seat),
-            'side':((forward*.65-aft*.55+1.5*wave)*(1-seat)+50*seat, 11*seat+open_angle, -10*seat, 98*seat),
-            'back':(-aft-5.6-1.7*wave-7*seat,1.5*seat+.35*open_angle, 20*seat, 75*seat),
+            'side':((forward*.65-aft*.55+1.5*wave)*(1-seat)+50*seat-5*tail+5*knee_lift,
+                    11*seat+open_angle+4*knee_lift, -10*seat, 98*seat),
+            'back':(-aft-5.6-1.7*wave-7*seat-14*tail,1.5*seat+.35*open_angle, 20*seat, 75*seat),
         }
         orient('hem'+side,RX(32*seat+1.65*wave))
         for part,(pitch,spread,y,z) in rotations.items():

@@ -1,0 +1,54 @@
+Tested meshes: {'glove.R': 1, 'glove.L': 1, 'skirt': 8, 'pouch': 16, 'legs': 6, 'torso': 2, 'cuffs': 4, 'sleeves': 2, 'cape': 1, 'tread': 36, 'trousers': 4, 'boots': 26, 'lamp': 61, 'boot.L': 34, 'boot.R': 34, 'guard': 1, 'seat': 1}
+keeper.blend 62 bones, 579 meshes
+持灯待机: 157 frames, floor -0.0002..0.0001 mm, max joint travel 40.32 mm, loop delta 0.00000 mm / 0 axis, 8.0s
+行走: 37 frames, floor -0.0001..0.0002 mm, max joint travel 709.43 mm, loop delta 0.00000 mm / 0 axis, 2.1s
+  1200.0 mm stride: 36 intervals, peak tread slip 1.093 mm
+起步与收步: 103 frames, floor -0.0002..0.0002 mm, max joint travel 343.26 mm, loop delta 0.00000 mm / 0 axis, 4.8s
+原地转身: 109 frames, floor -0.0002..0.0001 mm, max joint travel 690.90 mm, loop delta 0.00000 mm / 0 axis, 5.1s
+坐下与起身: 151 frames, floor -0.0003..0.0001 mm, max joint travel 554.39 mm, loop delta 0.00000 mm / 0 axis, 6.9s
+举灯观察: 127 frames, floor -0.0002..0.0001 mm, max joint travel 725.01 mm, loop delta 0.00000 mm / 0 axis, 5.6s
+疲惫待机: 145 frames, floor -0.0002..0.0001 mm, max joint travel 55.42 mm, loop delta 0.00000 mm / 0 axis, 6.5s
+慢走: 41 frames, floor -0.0001..0.0002 mm, max joint travel 802.57 mm, loop delta 0.00000 mm / 0 axis, 1.8s
+  1333.3 mm stride: 40 intervals, peak tread slip 1.052 mm
+跑步: 23 frames, floor -0.0001..29.9964 mm, max joint travel 885.54 mm, loop delta 0.00000 mm / 0 axis, 1.0s
+  2053.3 mm stride: 16 intervals, peak tread slip 0.448 mm
+PASS 9 actions, 893 samples including end keys. Review any layer warnings separately.
+
+Standing profile, mm except percentages · 02 / 03
+hood 280.0 268.4
+scarf 344.8 326.0
+shoulders 738.9 761.9
+chest 374.9 397.6
+belt 332.1 332.1
+skirt 584.5 562.2
+sleeveL 154.0 134.2
+cuffL 118.8 113.6
+calfL 191.2 177.8
+bootTopL 133.6 106.8
+strapL 151.0 117.0
+ankleL 124.8 101.6
+ankleDepthL 133.7 137.8
+soleL 169.0 151.3
+ankleToCalfPctL 65.3 57.2
+sleeveR 148.6 129.9
+cuffR 119.0 113.9
+calfR 189.9 175.5
+bootTopR 131.5 106.9
+strapR 148.6 116.9
+ankleR 125.0 101.4
+ankleDepthR 134.3 137.3
+soleR 169.4 151.3
+ankleToCalfPctR 65.8 57.8
+Front, mm {
+  height: 1804.261672517317,
+  hem: 525.3707216382998,
+  edgeRise: [ 111.58644698686993, 115.0766916874979 ],
+  ankles: 301.9997594102823,
+  elbows: 648.2190042742831
+}
+Standing, 157 samples {
+  bend: 17.131085905663195,
+  shoulderTiltMm: 13.806012367659326,
+  bounceMm: 3.6761023011906424
+}
+PASS retained rest skeleton and equip/remove for 56 armor pieces.

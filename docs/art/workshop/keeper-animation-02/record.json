@@ -1,0 +1,18 @@
+{
+  "model": "keeper",
+  "stage": "animation",
+  "title": "潮痕 · 持灯站姿与步态",
+  "note": "双脚分开承重，右手松握。转身时侧摆随膝盖打开，奔跑时后摆随回收的靴跟抬起。含慢走与跑步。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "角色动作 · 9 段.glb"
+    },
+    {
+      "file": "stride.png",
+      "name": "步态分解"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-27T13:28:05.649Z"
+}

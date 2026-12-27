@@ -1,0 +1,22 @@
+{
+  "model": "keeper",
+  "stage": "surface",
+  "title": "潮痕 · 肩背与皮靴",
+  "note": "沿斜向布褶观察披肩的高光过渡。保留收窄的靴型与深色扣带。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "材质模型 · 9 段动作.glb"
+    },
+    {
+      "file": "study.png",
+      "name": "近看帽檐、肩峰和背罐"
+    },
+    {
+      "file": "leather.png",
+      "name": "腰包、手灯和靴口"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-27T14:02:20.176Z"
+}

@@ -1,0 +1,18 @@
+{
+  "model": "keeper",
+  "stage": "binding",
+  "title": "潮痕 · 窄踝与前襟随动",
+  "note": "观察迈步时的膝踝、举灯时的护腕和坐下时的侧摆。靴口内衬向内包住裤脚。",
+  "files": [
+    {
+      "file": "binding.glb",
+      "name": "绑定检查 · 3 段动作.glb"
+    },
+    {
+      "file": "fit.png",
+      "name": "迈步、举灯与坐下"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-27T13:51:41.219Z"
+}

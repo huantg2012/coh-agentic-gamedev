@@ -29,9 +29,14 @@ PREFIXES = {
     'sleeves': ('Oilskin • gathered sleeve',),
     'cape': ('Mantle • storm collar',),
     'tread': ('Tread',),
+    # Exclude the turned-in facing which closes against the tucked trouser.
+    'trousers': ('Canvas • tucked', 'Canvas • outside'),
+    'boots': ('Boot upper', 'Shaft piping', 'Heel seam', 'Boot strap', 'Boot binding',
+              'Boot buckle', 'Strap punch', 'Tongue'),
 }
 BODY = ('skirt', 'guard', 'pouch', 'legs', 'seat', 'torso')
 PRIMARY = [(a, b) for a in ('glove.R', 'glove.L', 'lamp') for b in BODY]
+PRIMARY += [('trousers', 'boots'), ('boot.L', 'boot.R')]
 # Cloth intentionally overlaps at some seams. Report these for visual review.
 LAYERS = [('cuffs', part) for part in BODY + ('lamp',)]
 LAYERS += [('cape', 'sleeves'), ('cape', 'torso')]
@@ -42,6 +47,10 @@ def groups_for(meshes):
     groups = {key: [o for o in meshes if o.name.startswith(prefix)]
               for key, prefix in PREFIXES.items()}
     groups['lamp'] = [o for o in meshes if 'Lantern' in o.vertex_groups]
+    soles = [o for o in meshes if o.name.startswith(('Layered rubber sole', 'Stacked hide welt', 'Sole bead'))]
+    for side in ('L','R'):
+        groups['boot.' + side] = [o for o in groups['boots'] + groups['tread'] + soles
+                                  if any(g.name.endswith('.'+side) for g in o.vertex_groups)]
     for key, items in groups.items():
         if not items:
             raise ValueError(f'Missing mesh group: {key}')

@@ -21,6 +21,10 @@ CLIPS = {
 PACE_MM = {'慢走': 1000 * CLIPS['慢走'], '跑步': 2800 * CLIPS['跑步']}
 CHECK_SECONDS = 6.0
 STRIDE_MM = 1200
+# Contact marks for both the idle stance and the ends of the stepping clips.
+# Keep the actual tracks narrow under the centre of mass once travelling.
+STANCE = 151
+TOE_OUT = 6
 SIDES = ((1, '.L'), (-1, '.R'))
 # Contact corners of the tapered forefoot tread in accessories.py.
 TREAD = tuple((cy+offset, -35 + max(0,-cy-142)*.14)
@@ -217,7 +221,11 @@ def pace_foot(clip, s, suffix, t):
         pitch = spline(u,[(0,-5,0),(.062,0,0),(.165,0,0),(.27,19,312),
                           (off,50,245),(.50,71,0),(.66,44,-330),
                           (.813,5,-168),(.925,-9,0),(1,-5,0)])
-        toe = spline(u,[(.262,0,0),(off,28,415),(.48,65,92)])
+        # Roll through the two shared tread edges before pushing off. The
+        # ball flexes across the -134/-159 mm blocks first, then the front
+        # two blocks lie flat together at atan(0.14) before the toe pivots.
+        toe = spline(u,[(.176,0,0),(5/22,5.61,78),(6/22,7.97,76),
+                        (off,28,415),(.48,65,92)])
         x = 56 + 45*arc(u,off,.61,.68,1)
     toe += (pitch-toe)*ramp(u, .72 if clip == '慢走' else .4, .82 if clip == '慢走' else .52)
     return step_foot(suffix,s*x,y,z,s*2,pitch,max(0,min(toe,pitch)))
@@ -226,10 +234,10 @@ def pace_foot(clip, s, suffix, t):
 def start_foot(s, suffix, t):
     # Each flight has two immobile support positions in world space.
     if s == 1:
-        steps = ((.10,.26,100,-448), (.451,.611,128,-1512))
+        steps = ((.10,.26,100,-448), (.451,.611,STANCE,-1512))
     else:
-        steps = ((.275,.436,-97,-1004), (.634,.808,-128,-1448))
-    x,y = s*128, 20-32*s
+        steps = ((.275,.436,-97,-1004), (.634,.808,-STANCE,-1448))
+    x,y = s*STANCE, 20-32*s
     for k,(a,b,u,v) in enumerate(steps):
         if t <= a-.078:
             break
@@ -244,16 +252,16 @@ def start_foot(s, suffix, t):
         y += alpha*(v-y)
         push = 20 if s==1 and k==0 else 37
         reach = 7 if s==-1 and k==1 else 12
-        return step_foot(suffix,x,y+ground_distance('起步与收步',t),lift*41,s*3,push*roll-reach*heel,.52*push*roll)
-    return step_foot(suffix,x,y+ground_distance('起步与收步',t),0,s*3)
+        return step_foot(suffix,x,y+ground_distance('起步与收步',t),lift*41,s*TOE_OUT,push*roll-reach*heel,.52*push*roll)
+    return step_foot(suffix,x,y+ground_distance('起步与收步',t),0,s*TOE_OUT)
 
 
 def turn_foot(s, suffix, t):
     a,b,c,d = (.099,.308,.718,.914) if s==1 else (.321,.467,.564,.699)
     theta = 76*arc(t,a,b,c,d)
     height = sin(pi*ramp(t,a,b)) + sin(pi*ramp(t,c,d))
-    ankle = rz(theta) @ Vector((s*(128+31*height),20-32*s-23*height,0))
-    return step_foot(suffix,ankle.x,ankle.y,48*height,theta+s*3,7*height,7*height)
+    ankle = rz(theta) @ Vector((s*(STANCE+23*height),20-32*s-23*height,0))
+    return step_foot(suffix,ankle.x,ankle.y,48*height,theta+s*TOE_OUT,7*height,7*height)
 
 
 def fit_leg(rot, foot, hip, s, suffix, rest):
@@ -339,6 +347,11 @@ def pose(clip, t):
     x -= 17*lift
     y = -4 - 23*lift - 12*tired - 26*lean + (308 if check else 352)*sit
     z = -8 + 1.55*breath - 21*tired - 4*lift - (420 if check else 414)*sit
+    # The rib cage leads a quiet breath over a planted pelvis. Yield to the
+    # original reach / crouch before the elbows pass the chest.
+    ready = 0 if check or fatigue else (1-weight)*(1-sit)*(1-lift)*(1-lean)
+    z += 3.5*ready
+    x -= (4 + 5*drift)*ready
     if turn:
         z -= (24*arc(t,.041,.176,.404,.511) + 27*arc(t,.511,.629,.839,.995))
     z += weight*(-17 + 20*cos(2*phase-3.945))
@@ -366,7 +379,7 @@ def pose(clip, t):
         elif check:
             foot = REST['foot'+side], Quaternion(), Quaternion(), 0
         else:
-            foot = step_foot(side,s*128,20-32*s,0,3*s)
+            foot = step_foot(side,s*STANCE,20-32*s,0,TOE_OUT*s)
         feet[side] = foot
 
     belt = rz(yaw - 7.2*stride - 1.8*(1-motion) + 7.2*(mirror-reach)) @ ry(-2.55*shift - .65*drift) @ rx(2+4*lean-6*sit)
@@ -390,9 +403,15 @@ def pose(clip, t):
     # Local lean, counter-twist and overlap. The neck damps the rise and
     # twist of the ribs so that the eye line can remain stable.
     chest_yaw = torso + 5.95*weight*cos(phase-.22) + (1-motion)*(1.7*drift + 2.5)
-    chest_yaw += 8*lift + 13*(mirror-reach)
+    # The lamp shoulder is a little ahead at rest. The arms react before
+    # the first heel lift and return after the last planted step.
+    clear = arc(t,.005,.105,.645,.88) if start else arc(t,.005,.16,.825,.995) if turn else 0
+    hanging = (ready if not fatigue else .84)*(1-clear)
+    chest_yaw += 8*lift + 13*(mirror-reach) - 6*hanging
     chest_pitch = 4.2 - 1.6*breath + 5.7*weight + 10.2*tired + 4.8*sit + 18*lean
     chest_roll = (1.55 + 1.65*shift + 1.1*drift + 2*tired - 4*lift)
+    chest_pitch -= ready*(1.85-.6*breath)
+    chest_roll -= ready*(1.15+.42*drift)
     if slow:
         chest_pitch = 8.2 + 1.1*cos(2*phase-1.1)
         chest_yaw = 4.5*cos(phase-.22)
@@ -407,6 +426,7 @@ def pose(clip, t):
     rot['chest'] = trunk
     nod = 3.2 + 2*sin(tau*t-.8) + 13.8*tired + 11*lean + 3.2*sit
     nod += .8*breath + 4*lift + 3*reach - 4*mirror
+    nod += ready*(4.8-.95*sin(tau*t-.8))
     if run:
         nod = 6.8 + 1.45*sin(2*phase-1.15)
     glance = rz(chest_yaw+look) @ ry(chest_roll*.4 - 5*lift + 2.5*drift) @ rx(nod)
@@ -441,7 +461,26 @@ def pose(clip, t):
         pitch2 += 8*opening - 10*tired
         side1 = 16 + 10*load + 2.2*sin(tau*t-.6) - 3.1*raise_elbow + 66*opening + 8*bending
         side2 = 8 + 14*load - 1.7*sin(tau*t-.8) - 14*raise_elbow + 69*opening - 10*bending
+        # Upper arms fall beside the ribs. The free elbow sits a little
+        # behind the wrist, the loaded one brings the lamp past the pocket.
+        # Reserve extra clearance for a stride or a pivot.
+        side1 += hanging*((15 if load else 12)-side1+.65*sin(tau*t-.6))
+        side2 += hanging*((22 if load else 10)-side2-.6*sin(tau*t-.8))
+        pitch1 += (-2 if load else 1)*hanging
+        pitch2 += (1 if load else 3)*hanging
+        if start:
+            # Open the forearms before the forward leg reaches the side seam.
+            lead = arc(t,.003,.111,.161,.30)
+            side1 += (3 if load else 4)*lead
+            side2 += (4 if load else 8)*lead
+        if turn and not carrying:
+            side1 += 4*clear
+            side2 += 10*clear
+            pitch2 -= 12*clear
         if carrying:
+            # Spread the load across the forearm instead of flaring the elbow.
+            side1 -= 6*weight
+            side2 += 6*weight
             side1 += 3.5*sit + 2*raise_lamp + (8*shift**2 if turn else 0)
             side2 += 4.5*sit + 1.6*weight + (6*shift**2 if turn else 0)
             # Clear the flaring side panel as the raised foot starts to pivot.
@@ -468,8 +507,8 @@ def pose(clip, t):
             swing = s*cos(phase+.16)
             pitch1 = (7+11*swing) if load else (15+34*swing)
             pitch2 = (-48+10*s*cos(phase-.12)) if load else (-61+29*s*cos(phase-.13))
-            side1 = 32 if load else 19 + 4*swing
-            side2 = 19 if load else 7 + 6*swing
+            side1 = 25 if load else 19 + 4*swing
+            side2 = 26 if load else 7 + 6*swing
         for name, target, lateral, pitch in [(upper,lower,side1,pitch1),(lower,hand,side2,pitch2)]:
             v = REST[target] - REST[name]
             desired = rx(pitch) @ ry(-s*lateral) @ -Z
@@ -481,6 +520,7 @@ def pose(clip, t):
             rot[name] = rz(az) @ directed.slerp(axis_roll,twist)
         wrist = -5 + .75*forward + (6 if load else 15)*swing - 57*sit - 55*raise_lamp
         wrist -= 66*bending - 9*opening + 6*tired
+        wrist -= (5 if load else 4)*ready
         if run:
             wrist = (-18+6*swing) if load else pitch2+12
         if check: wrist -= 59*sit

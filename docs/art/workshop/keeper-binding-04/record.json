@@ -1,0 +1,18 @@
+{
+  "model": "keeper",
+  "stage": "binding",
+  "title": "潮痕 · 放松手肘与负重侧",
+  "note": "右手松屈，左肩略靠前，左肘贴近肋部。抬灯、坐下与迈步时核对握点和衣摆。",
+  "files": [
+    {
+      "file": "binding.glb",
+      "name": "绑定检查 · 3 段动作.glb"
+    },
+    {
+      "file": "fit.png",
+      "name": "迈步、举灯与坐下"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-27T14:02:18.176Z"
+}

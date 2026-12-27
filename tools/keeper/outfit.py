@@ -140,8 +140,8 @@ def torso(a,z,off=0):
     # above the cinch and fork into diagonal compression creases at the ribs.
     rx,front,back = profile([
         (1034,145,140,91), (1080,148,143,93), (1097,154,145,101),
-        (1107,169,157,105), (1134,173,157,110), (1180,181,164,126),
-        (1270,209,166,133), (1320,218,156,137), (1373,207,140,116),
+        (1107,165,157,105), (1134,176,157,110), (1180,193,164,126),
+        (1270,216,166,133), (1320,218,156,137), (1373,207,140,116),
         (1423,144,117,103), (1430,110,80,68)],z)
     u=abs(sin(a))
     a0=a+.11*sin(a*3.5+.3)*(z-1080)/300
@@ -189,15 +189,19 @@ def skirt_weights(x,y,z):
 
 def skirt(a,h,off=0):
     # h is a height *above* the torn edge, before the local cut is applied.
-    angle=a+((.125 if a<pi else -.129)*ease(340,0,h)**.85+(.012 if a>pi else -.009)*ease(183,332,h))*max(0,cos(a))**2
+    angle=a+((.214 if a<pi else -.218)*ease(402,0,h)**.85+(.012 if a>pi else -.009)*ease(183,332,h))*max(0,cos(a))**2
     cut=18*sin(a)**2+5*sin(8*a+.3)+3*cos(13*a+.9)+2*sin(25*a)
     cut+=47*hump(a,.684,.021)+35*hump(a,5.54,.036)+21*hump(a,2.60,.035)
     cut+=15*hump(a,3.91,.03)+12*hump(a,1.73,.056)+18*hump(a,4.62,.053)
     cut+=ease(36,0,h)*(5.7*sin(74*a)+3.4*sin(44*a+2)+3*cos(91*a))
-    z=445+h+cut*ease(128,0,h)
+    # Free the knee on the outside of each panel. Keep long points either
+    # side of the split and a longer tail behind the pressure pack. Taper
+    # the lift into the original waist darts so the belt sits undisturbed.
+    lift=55+26*sin(a)**2+9*cos(a)
+    z=445+h+lift*ease(476,0,h)+cut*ease(128,0,h)
     rx,ry,cy=profile([
-        (445,291,204,-24),(535,279,197,-23),(711,244,175,-20),
-        (872,201,156,-18),(946,182,143,-18),(1009,163,126,-20),
+        (445,276,204,-24),(535,262,197,-23),(711,227,175,-20),
+        (872,193,156,-18),(946,178,143,-18),(1009,163,126,-20),
         (1042,149,112,-23),(1077,144,109,-24)],z)
     t=(z-445)/625
     a0=angle+.065*sin(3*angle+1.8*t)+.03*sin(7*angle-t)
@@ -263,14 +267,14 @@ def leg_weights(x,y,z):
 
 def pant(side,a,z,off=0):
     cx,cy,rx,ry=profile([
-        (180,139,0,48,46),(222,139,0,51,50),
-        (233,138,-1,59,55),(247,138,-5,73,64),(275,136,-6,75,70),
-        (303,135,-9,69,68),(336,133,-12,84,79),(362,131,-15,89,86),
-        (411,127,-21,81,83),(452,124,-25,83,91),(486,121,-27,86,87),
+        (180,142,1,42,46),(222,140,0,44,50),
+        (233,139,-1,50,55),(247,138,-5,65,64),(275,136,-6,68,69),
+        (303,135,-9,63,68),(336,133,-12,77,78),(362,131,-15,82,82),
+        (411,127,-21,74,80),(452,124,-25,75,84),(486,121,-27,78,85),
         (520,119,-29,81,80),(608,114,-29,82,84),(755,100,-20,71,71),(842,89,-18,67,66),(919,78,-19,64,66)],z)
     # A bias-cut baggy trouser compresses in three alternating diagonal ridges
     # over the boot top, with a sharper inward crease behind the knee.
-    zf=z+12*cos(1.3+a*2)+15*sin(a+.7+z*.023)+3.5*sin(3*a-z*.035)+side*5
+    zf=z+11*cos(1.3+a*2)+21*sin(a+.7+z*.023)+3.5*sin(3*a-z*.035)+side*5
     r=9*hump(zf,253,14)-8*hump(zf,274,9)+7*hump(zf,289,14)-8*hump(zf,316,10)
     r+=6*hump(zf,342,16)-7*hump(zf,369,10)+5*hump(zf,384,16)
     r+=hump(z,336,107)*(4*sin(5*a+.018*z+side)+2.3*cos(8*a-.006*z))
@@ -302,9 +306,9 @@ def sleeve(side,a,d,off=0):
                    (290,364,9,1136),(315,382,8,1118),(555,552,-13,951)],d)
     rx,ry=profile([
         (-31,36,44),(0,68,72),(44,70,70),(115,75,75),
-        (163,82,80),(199,77,72),(230,71,69),(266,76,68),
-        (289,73,67),(316,77,71),(348,76,70),(395,69,68),
-        (438,62,59),(473,53,54),(512,51,50),(547,43,42)],d)
+        (163,85,80),(199,77,72),(230,70,69),(266,71,66),
+        (289,66,64),(316,70,67),(348,66,67),(395,59,63),
+        (438,53,57),(473,51,52),(512,48,48),(547,42,41)],d)
     q=ease(231,360,d)
     ux=.79-.085*q
     uz=sqrt(1-ux*ux)
@@ -347,8 +351,8 @@ for side,sfx in ((1,'L'),(-1,'R')):
 
     def cuff(a,d):
         x,y,z=profile([(455,481,-4,1020),(555,552,-13,951)],d)
-        r=profile([(461,58),(463,63),(467,64),(471,62),(483,61),
-                   (523,56),(532,56),(536,57),(539,56),(541,53)],d)[0]
+        r=profile([(461,55),(463,60),(467,61),(471,59),(483,58),
+                   (523,54),(532,53),(536,54),(539,53),(541,51)],d)[0]
         r+=1.1*sin(4*a)+.8*sin(7*a+.05*d)
         return (side*(x+r*sin(a)*.704),y-r*cos(a),z+r*sin(a)*.710)
 
@@ -375,7 +379,11 @@ def cape_weights(x,y,z):
     forward=ease(75,162,-y)*ease(1428,1300,z)
     side=ease(100-forward*37,318-forward*82,abs(x))
     shoulder=.28*ease(86,199,abs(x))*(1-side)
-    arm_weight=side*.97
+    # Support the seam from the clavicle. Keep the underside travelling
+    # with the sleeve on the forward reach, independently of the ridge.
+    support=side*ease(1220,1432,z)*.26
+    arm_weight=side*.97-support
+    shoulder+=support
     return {'chest':1-shoulder-arm_weight,'clavicle'+sfx:shoulder,'upper_arm'+sfx:arm_weight}
 
 
@@ -385,18 +393,20 @@ def cape(a,h,off=0):
     sign=1 if a<pi else -1
     b=min(a,tau-a)
     xrad,front,rear,front_z,side_z,rear_z=profile([
-        (0,363,208,178,1185,1285,1187),
-        (.18,343,201,171,1227,1320,1231),
-        (.40,307,190,163,1282,1362,1294),
-        (.60,270,181,148,1338,1407,1354),
-        (.75,233,171,129,1376,1431,1391),
-        (.90,178,153,117,1418,1452,1427),
+        (0,376,208,178,1169,1335,1180),
+        (.18,343,201,171,1213,1356,1227),
+        (.40,305,190,163,1274,1384,1294),
+        (.60,269,181,148,1338,1411,1354),
+        (.675,252,175,139,1359,1421,1374),
+        (.734,235,170,133,1374,1429,1389),
+        (.805,211,164,126,1391,1436,1405),
+        (.90,174,153,117,1418,1447,1427),
         (1,130,124,95,1439,1463,1441),
     ],h)
     front_factor=ease(.05,.95,cos(a))
     open_v=2+73*ease(.74,-.12,h)**.77*front_factor**2
     a0=sin(a)
-    transition=abs(a0)**2.2
+    transition=abs(a0)**1.96
     z0=front_z if cos(a)>0 else rear_z
     z=z0+(side_z-z0)*transition
     z+=(1-h)*(4*sin(9*a)+4*cos(13*a)+5*sin(4.0*a))
@@ -410,10 +420,12 @@ def cape(a,h,off=0):
     rise=5.5*sin(9*angle+.32*sign)+3.5*sin(14*angle+.32*h)+2.0*sin(19*angle-sign)
     rise+=front_factor*(8*sin(9*crease)+4*sin(19*crease+.61*sign))
     rise+=4*hump(h,.51,.2)*sin(6*a+6*h+1)
-    # The nose of each shoulder is the high point under the oilskin.
-    rise+=20*hump(b,1.54,.54)*hump(h,.39,.36)
-    r=off+rise*strength+4*hump(b,1.53,.49)*hump(h,.57,.3)+13*hump(b,1.58,.49)*hump(h,.03,.26)
-    r+=6*hump(b,1.29,.2)*hump(h,0,.2)
+    # Let the cloth roll across the shoulder and drop under its own weight.
+    # Carry the oblique seams past the deltoid without a horizontal ridge.
+    side_panel=hump(b,1.57,.65)
+    rise*=1-.65*side_panel
+    rise+=6*hump(b,1.34,.083)-5*hump(b,1.15,.07)+5*hump(b,1.83,.09)
+    r=off+rise*strength+2*side_panel*hump(h,.012,.087)
     x=(xrad+r)*a0+sign*open_v
     y=-((front if cos(a)>=0 else rear)+r)*cos(a)
     fan=atan2(abs(x-off*a0),max(5.,1396-z))
@@ -426,7 +438,7 @@ def cape(a,h,off=0):
 
 
 cape_cols=sorted(set(linear(0,tau,94)+[.434,.515,.55,1.16,1.236,3.89,5.733]))
-cape_rows=[0,.014,.043,.076,.111,.158,.22,.3,.4,.454,.5,.548,.6,.675,.734,.805,.88,.96,1.]
+cape_rows=[0,.014,.043,.076,.111,.158,.22,.3,.4,.454,.5,.548,.6,.675,.734,.765,.805,.88,.96,1.]
 loft('Mantle • storm collar','cape',cape_cols,cape_rows,cape,cape_weights,
      inside=lambda a,h:cape(a,h,-6.5),
      uv=lambda a,h:(.86*a,.91*h))

@@ -1,0 +1,18 @@
+{
+  "model": "keeper",
+  "stage": "animation",
+  "title": "潮痕 · 转身与抬膝",
+  "note": "小腿上抬、侧向转身时，外套侧片随大腿打开。前掌按鞋楦重排防滑块，沿用脚跟与脚尖的着地时机。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "角色动作 · 9 段.glb"
+    },
+    {
+      "file": "stride.png",
+      "name": "步态分解"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-27T13:51:42.219Z"
+}

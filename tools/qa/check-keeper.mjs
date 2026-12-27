@@ -2,7 +2,7 @@
 // SHOWROOM_URL=http://127.0.0.1:3177 node tools/qa/check-keeper.mjs
 import assert from 'node:assert/strict';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core');
 const base = new URL(process.env.SHOWROOM_URL ?? 'http://127.0.0.1:3177/');
 if (!base.pathname.endsWith('/') && !base.pathname.endsWith('.html')) base.pathname += '/';
 const url = new URL('model-showroom.html?study=workshop&model=keeper', base);
@@ -20,11 +20,19 @@ const stages = [
   'review',
 ];
 const motions = ['持灯待机', '行走', '起步与收步', '原地转身', '坐下与起身', '举灯观察', '疲惫待机'];
+const gaits = ['慢走', '跑步'];
+const drills = ['平扫', '低位上挑', '高位斜落', '左侧受击', '右侧受击', '倒地'].map((name) => '全身演练 · ' + name);
+const revisions = {
+  concept: '03', views: '03', body: '01', rig: '01', clothes: '04',
+  gear: '04', binding: '04', animation: '04', surface: '04', review: '04',
+};
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
+  channel: !process.env.CHROME_PATH && !process.env.PLAYWRIGHT_MODULE ? 'chrome' : undefined,
   args: ['--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+page.setDefaultTimeout(60000);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => {
@@ -52,11 +60,15 @@ async function frame(selector = '#stage canvas:not(#joints)') {
   });
 }
 
-async function playback(stage) {
+async function playback(stage, revision) {
   const clips = await page.locator('#clip option').allTextContents();
-  assert.ok(clips.length > 0, stage + ' 缺少动作片段');
-  if (['animation', 'surface', 'review'].includes(stage))
-    assert.deepEqual([...clips].sort(), [...motions].sort(), stage);
+  if (stage === 'live') assert.deepEqual(clips, [...motions, ...drills, ...gaits], '当前模型与动作链接顺序');
+  else {
+    const expected = stage === 'rig' ? ['关节检查']
+      : stage === 'binding' ? ['行走', '坐下与起身', '举灯观察']
+      : revision === '01' ? motions : [...motions, ...gaits];
+    assert.deepEqual([...clips].sort(), [...expected].sort(), stage + '-' + revision);
+  }
   assert.match(await page.textContent('#bones'), /^骨架 · [1-9]\d*$/);
   if (!(await page.isVisible('#joints'))) await page.click('#bones');
   await page.waitForSelector('#joints:visible');
@@ -83,14 +95,17 @@ async function playback(stage) {
   return clips;
 }
 
-async function model(stage, path) {
+async function model(stage, path, revision) {
   await page.waitForFunction(
     () =>
       !document.querySelector('#turn').disabled ||
       document.querySelector('#notice').textContent.includes('失败'),
   );
   assert.equal(await page.textContent('#notice'), '', path);
-  assert.equal(await page.locator('#file3d').evaluate((a) => a.href), path);
+  if (stage === 'live') {
+    assert.equal(await page.isVisible('#file3d'), false);
+    assert.equal(await page.textContent('#source-label'), '当前模型 · 泵站正式版');
+  } else assert.equal(await page.locator('#file3d').evaluate((a) => a.href), path);
   if ((await page.textContent('#play')) === '暂停' && (await page.isVisible('#play')))
     await page.click('#play');
   // Pause motion before testing the turntable, so a moving sleeve cannot pass this check.
@@ -100,7 +115,8 @@ async function model(stage, path) {
   assert.notEqual(await frame(), before, path + ' 转台未改变画面');
   await page.click('#turn');
   await page.click('#reset');
-  if (['rig', 'binding', 'animation', 'surface', 'review'].includes(stage)) return playback(stage);
+  if (['rig', 'binding', 'animation', 'surface', 'review', 'live'].includes(stage))
+    return playback(stage, revision);
   return [];
 }
 
@@ -116,18 +132,16 @@ try {
   const records = await response.json();
   await page.waitForSelector('#sequence button[aria-pressed=true]');
   assert.equal(await page.inputValue('#subject'), 'keeper');
-  assert.equal(await page.inputValue('#revision'), 'keeper-review-01', '默认版本');
+  assert.equal(await page.inputValue('#revision'), 'keeper-review-' + revisions.review, '默认版本');
   assert.equal(await page.textContent('#progress'), '10 / 10 已留档');
   assert.deepEqual(
     await page.locator('#sequence button').evaluateAll((buttons) => buttons.map((b) => b.dataset.stage)),
     stages,
   );
-  // Check the actual default view first, then visit the remaining steps once.
-  for (const stage of ['review', ...stages.slice(0, -1)]) {
-    const id = 'keeper-' + stage + (['concept', 'views'].includes(stage) ? '-03' : '-01');
+  async function archiveRevision(stage, revision) {
+    const id = 'keeper-' + stage + '-' + revision;
     const row = records.find((r) => r.id === id && r.model === 'keeper' && r.stage === stage);
     assert.ok(row && !row.legacy, id);
-    if (stage !== 'review') await page.click('[data-stage=' + stage + ']');
     assert.equal(await page.inputValue('#revision'), id);
     assert.equal(await page.getAttribute('#archive', 'aria-pressed'), 'true');
     assert.equal(await page.textContent('#verdict'), row.reviews.at(-1)?.status ?? '待评审');
@@ -141,7 +155,7 @@ try {
       assert.equal(await assets.nth(i).getAttribute('aria-pressed'), 'true');
       const path = new URL('docs/art/workshop/' + id + '/' + file.file, url).href;
       if (/\.glb$/i.test(file.file)) {
-        clips = await model(stage, path);
+        clips = await model(stage, path, revision);
         models++;
       } else {
         const img = page.locator('#art:visible');
@@ -156,8 +170,40 @@ try {
       }
     }
     if (['concept', 'views', 'surface'].includes(stage)) assert.ok(images > 0, id + ' 缺少图片');
-    if (!['concept', 'views'].includes(stage)) assert.ok(models > 0, id + ' 缺少三维模型');
+    if (!['concept', 'views'].includes(stage))
+      assert.ok(models > 0, id + ' 缺少三维模型');
+    if (stage === 'review' && revision === revisions.review) {
+      assert.ok(images >= 2, id + ' 缺少验收图');
+      for (const image of ['compare.png', 'shoulder.png', 'boots.png', 'shape.png'])
+        assert.ok(row.files.some((f) => f.file === image), id + ' 缺少对照图 ' + image);
+      assert.ok(row.files.some((f) => f.file === 'keeper.glb'));
+      const [archived, published] = await Promise.all(
+        ['docs/art/workshop/' + id + '/keeper.glb', 'haven/keeper-v3.glb'].map(async (file) => {
+          const response = await page.request.get(new URL(file, url).href);
+          assert.ok(response.ok(), file);
+          return response.body();
+        }),
+      );
+      assert.ok(archived.equals(published), '泵站使用的模型与工坊整体验收版不一致');
+    }
     console.log(id, { images, models, clips: clips.length, verdict: await page.textContent('#verdict') });
+  }
+  // Keep the default selection check separate from switching to an older revision.
+  for (const stage of ['review', ...stages.slice(0, -1)]) {
+    if (stage !== 'review') await page.click('[data-stage=' + stage + ']');
+    if (stage === 'animation') {
+      // The animation step opens the deployed character, including the six practice takes.
+      assert.equal(await page.getAttribute('#live', 'aria-pressed'), 'true');
+      await model('live', '泵站正式版');
+      await page.click('#archive');
+    }
+    await archiveRevision(stage, revisions[stage]);
+    if (stages.indexOf(stage) >= stages.indexOf('clothes')) {
+      for (const previous of ['03', '02', '01']) {
+        await page.selectOption('#revision', 'keeper-' + stage + '-' + previous);
+        await archiveRevision(stage, previous);
+      }
+    }
   }
   assert.deepEqual(errors, []);
   console.log('COH-F048 守灯人工坊 10 步检查通过', url.href);

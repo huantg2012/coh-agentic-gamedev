@@ -6,7 +6,11 @@
   "stride": ["animation",{"cols":[{"time":0.02,"yaw":71},{"time":0.16,"yaw":71},{"time":0.31,"yaw":71},{"time":0.48,"yaw":71},{"time":0.66,"yaw":71},{"time":0.8,"yaw":71}],"clip":"行走","height":1.99,"w":359,"h":631}],
   "study": ["final",{"cols":[{"yaw":-22,"target":[0,1.51,0.05]},{"yaw":155,"target":[0.01,1.27,-0.17]}],"height":0.735,"w":890,"h":885,"clip":"持灯待机","time":0.21}],
   "leather": ["final",{"cols":[{"yaw":40,"target":[0.134,0.978,0.062],"height":0.48},{"yaw":13,"target":[0.4,0.614,0.14],"height":0.64},{"yaw":63,"target":[0.093,0.191,0.08],"height":0.465}],"w":667,"h":733,"clip":"持灯待机","time":0.18}],
-  "keeper": ["final",{"cols":[-16,50,157],"w":580,"h":914,"clip":"持灯待机","time":0.18,"height":1.96,"target":[0,0.91,0]}],
+  "compare": ["final",{"baseline":"docs/art/workshop/keeper-review-03/keeper.glb","cols":[{"yaw":0,"previous":true},0],"w":610,"h":1060,"clip":"持灯待机","time":0,"height":1.98,"target":[0,0.91,0]}],
+  "shoulder": ["final",{"baseline":"docs/art/workshop/keeper-review-03/keeper.glb","cols":[{"yaw":0,"previous":true},0,{"yaw":-75,"previous":true},-75],"w":465,"h":650,"clip":"持灯待机","time":0,"height":1.32,"target":[0,1.206,0]}],
+  "boots": ["final",{"baseline":"docs/art/workshop/keeper-review-02/keeper.glb","cols":[{"yaw":0,"previous":true},0,{"yaw":-67,"previous":true,"target":[-0.15,0.281,0.074]},{"yaw":-67,"target":[-0.15,0.281,0.074]}],"w":442,"h":698,"clip":"持灯待机","time":0,"pitch":4,"height":0.623,"target":[-0.158,0.281,0]}],
+  "shape": ["final",{"baseline":"docs/art/workshop/keeper-review-02/keeper.glb","cols":[{"yaw":0,"previous":true},0,{"yaw":155,"previous":true},155],"w":399,"h":662,"clip":"持灯待机","time":0,"height":1.98,"target":[0,0.91,0],"white":true}],
+  "keeper": ["final",{"cols":[0,45,90,180],"w":548,"h":914,"clip":"持灯待机","time":0.18,"height":1.96,"target":[0,0.91,0]}],
   "actions": ["final",{"cols":[{"yaw":17,"clip":"疲惫待机","time":0.42},{"yaw":70,"clip":"行走","time":0.17},{"yaw":39,"clip":"举灯观察","time":0.5,"target":[0.02,0.92,0.1]},{"yaw":-57,"clip":"坐下与起身","time":0.46,"height":1.67,"target":[0,0.7,-0.11]}],"w":620,"h":773}],
   "hold": ["final",{"cols":[{"yaw":0,"clip":"持灯待机"},{"yaw":68,"clip":"举灯观察","time":0.49,"target":[0,0.95,0.1]},{"yaw":138,"clip":"行走","time":0.17}],"w":602,"h":912,"height":1.986}]
 }

@@ -1,0 +1,18 @@
+{
+  "model": "keeper",
+  "stage": "clothes",
+  "title": "潮痕 · 自然肩线",
+  "note": "沿用前版的窄靴与袖口。去掉披肩顶端凸出的横脊，布料从围巾沿锁骨向外，平缓绕过肩头。",
+  "files": [
+    {
+      "file": "clothes.glb",
+      "name": "服装素模.glb"
+    },
+    {
+      "file": "coat.png",
+      "name": "裁片与肩线 · 正侧背"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-27T14:02:16.176Z"
+}

@@ -1,0 +1,18 @@
+{
+  "model": "keeper",
+  "stage": "gear",
+  "title": "潮痕 · 贴肩的披肩与背具",
+  "note": "保留灯、背罐与腰包的尺寸。观察肩上管线、领扣和披肩承重处的轮廓。",
+  "files": [
+    {
+      "file": "gear.glb",
+      "name": "装备素模.glb"
+    },
+    {
+      "file": "kit.png",
+      "name": "面罩、背具与手灯"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-27T14:02:17.176Z"
+}

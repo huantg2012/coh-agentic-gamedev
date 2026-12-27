@@ -1,0 +1,18 @@
+{
+  "model": "keeper",
+  "stage": "animation",
+  "title": "潮痕 · 持灯站姿与行进让位",
+  "note": "持灯时上臂自然下垂。起步和转身时前臂先给灯和衣摆留出空间，停稳后再放松。九段动作保留原装备挂点。",
+  "files": [
+    {
+      "file": "animation.glb",
+      "name": "角色动作 · 9 段.glb"
+    },
+    {
+      "file": "stride.png",
+      "name": "步态分解"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-27T14:02:19.176Z"
+}

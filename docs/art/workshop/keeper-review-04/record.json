@@ -1,0 +1,59 @@
+{
+  "model": "keeper",
+  "stage": "review",
+  "title": "潮痕 · 持灯站姿 · 肩肘与全身比例",
+  "note": "正面与肩肘对照以第 03 版为左图。靴子和无贴图全身对照以第 02 版为左图，展示连续两次调整的结果。右图均为本版。",
+  "files": [
+    {
+      "file": "keeper.glb",
+      "name": "潮痕 · 持灯站姿修订.glb"
+    },
+    {
+      "file": "compare.png",
+      "name": "同机位 · 左旧右新"
+    },
+    {
+      "file": "shoulder.png",
+      "name": "肩肘 · 正面和侧面（左 03，右 04）"
+    },
+    {
+      "file": "boots.png",
+      "name": "靴子与小腿 · 正面和斜侧面"
+    },
+    {
+      "file": "shape.png",
+      "name": "去掉贴图查看正背轮廓"
+    },
+    {
+      "file": "keeper.png",
+      "name": "正面、斜面、侧面与背影"
+    },
+    {
+      "file": "hold.png",
+      "name": "持灯、举灯、迈步"
+    },
+    {
+      "file": "actions.png",
+      "name": "疲惫、行走、举灯与坐姿"
+    },
+    {
+      "file": "front.png",
+      "name": "净化点 · 正面"
+    },
+    {
+      "file": "haven.png",
+      "name": "净化点 · 肩后"
+    },
+    {
+      "file": "step.png",
+      "name": "净化点 · 迈步"
+    },
+    {
+      "file": "rest.png",
+      "name": "净化点 · 坐下"
+    }
+  ],
+  "project": "keeper.blend",
+  "reviews": [],
+  "date": "2026-12-27T14:02:21.176Z"
+}

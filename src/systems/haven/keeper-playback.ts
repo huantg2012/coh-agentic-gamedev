@@ -157,7 +157,8 @@ export function keeperPlayback(root: T.Object3D, clips: T.AnimationClip[], mode:
     watchWeight = damp(watchWeight, arc(observe, 0, 0.12, 0.85, 1), 16, dt);
     tiredWeight = damp(tiredWeight, arc(fatigue, 0, 0.12, 0.85, 1), 13, dt);
     const rest = (1 - stride) * (1 - seated);
-    idle.sample((t / idle.span) % 1, rest * Math.max(0, 1 - watchWeight - tiredWeight));
+    const idleWeight = rest * Math.max(0, 1 - watchWeight - tiredWeight);
+    idle.sample((t / idle.span) % 1, idleWeight);
     watch.sample(watchPhase, rest * watchWeight);
     tired.sample(tiredPhase, rest * tiredWeight);
     walk.sample(phase, stride * (1 - seated) * (1 - running));
@@ -172,7 +173,7 @@ export function keeperPlayback(root: T.Object3D, clips: T.AnimationClip[], mode:
     pivot.sample(turn > 0 ? 0.064 + effort * 0.15 : 0.55 + effort * 0.13, effort * (1 - seated) * 0.72);
     mixer.update(0);
     if (stride > 0 && stride < 0.999) groundBoots?.();
-    return { phase, stride, running, landed: landed && stride > 0.35 && !seated };
+    return { phase, stride, running, idleWeight, landed: landed && stride > 0.35 && !seated };
   }
 
   function dispose() {

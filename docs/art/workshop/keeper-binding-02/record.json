@@ -1,0 +1,18 @@
+{
+  "model": "keeper",
+  "stage": "binding",
+  "title": "潮痕 · 披肩与衣摆随动",
+  "note": "上臂带动披肩下缘，锁骨支撑上缘。检查举灯时的袖笼、坐下时的手套和迈步时的外套。",
+  "files": [
+    {
+      "file": "binding.glb",
+      "name": "绑定检查 · 3 段动作.glb"
+    },
+    {
+      "file": "fit.png",
+      "name": "迈步、举灯与坐下"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-27T13:28:04.649Z"
+}

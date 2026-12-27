@@ -24,11 +24,14 @@ export interface KeeperBeat {
   fatigue: number;
 }
 
+// The mixer already accounts for interrupted gestures and seated transitions.
+// The showroom samples the same accents on one clip at a time.
+type KeeperBlend = { idleWeight: number };
+
 export function keeperAccents(root: T.Object3D) {
   const rig = new Rig(root);
   const lamp = rig.pendulum('Lantern');
   const legs = (['L', 'R'] as const).map((s) => rig.limb('thigh' + s, 'shin' + s, 'foot' + s));
-  const left = rig.limb('upper_armL', 'forearmL', 'handL');
   const right = rig.limb('upper_armR', 'forearmR', 'handR');
   const restore = () => rig.restore();
   const support = rig.solePlane();
@@ -41,8 +44,20 @@ export function keeperAccents(root: T.Object3D) {
   const supportOffset = [0, 0];
   let previousRun = 0;
   let previousPhase: number | undefined;
-  function pose(cue: KeeperBeat) {
-    const { breath, sway, glance, stride, push, brake, turn, sit, lean, watch, fatigue } = cue;
+  function pose(cue: KeeperBeat & KeeperBlend) {
+    const { stride, push, brake, turn, sit, watch, fatigue } = cue;
+    // The seated hand rests on the knee. Keep the authored bend and contact
+    // through the descent and rise, with only a small secondary weight shift.
+    const room = 1 - 0.92 * Math.max(sit, cue.lean);
+    const glance = cue.glance * room;
+    const lean = cue.lean * room;
+    // The standing take already shifts weight and lifts the rib cage. Keep the
+    // extra motion in the chest, leaving the load-bearing knee nearly steady.
+    // Pivots and braking use additive tracks even when the idle clip is full.
+    const standing = cue.idleWeight * (1 - ease(Math.max(Math.abs(turn), push, brake, lean), 0, 0.65));
+    const breath = cue.breath * room * (1 - 0.62 * standing);
+    const sway = cue.sway * room * (1 - 0.76 * standing);
+    const settle = T.MathUtils.lerp(0.018 * Math.abs(cue.sway), 0.002 * cue.sway ** 2, standing);
     const running = cue.running ?? 0;
     for (const leg of legs) leg.pin();
     lamp.pin();
@@ -59,7 +74,7 @@ export function keeperAccents(root: T.Object3D) {
     const rock = 0.079 * push - 0.081 * brake + 0.141 * lean + 0.038 * fatigue;
     const twist = 0.119 * turn + 0.079 * glance + 0.091 * spread;
     const drop =
-      free * (0.018 * Math.abs(sway) + 0.028 * brake + 0.037 * push + 0.023 * watch + 0.014 * Math.abs(turn));
+      free * (settle + 0.028 * brake + 0.037 * push + 0.023 * watch + 0.014 * Math.abs(turn));
     rig.move('pelvis', shift, -drop, 0.031 * push - 0.021 * brake);
     rig.turn('pelvis', 0.013 * lean, -0.032 * spread - 0.093 * turn, -0.024 * sway * free);
     rig.turn('spine', 0.48 * rock - 0.022 * breath, 0.43 * twist, 0.039 * turn + 0.023 * sway);
@@ -90,13 +105,13 @@ export function keeperAccents(root: T.Object3D) {
       'upper_armR',
       -0.209 * swing + 0.068 * sway - 0.08 * brake - 0.11 * push,
       -0.056 * turn,
-      -0.043 * breath - 0.053 * stride,
+      -0.018 * breath - 0.013 * stride,
     );
     rig.turn(
       'forearmR',
       0.052 * spread - 0.091 * transfer - 0.12 * brake - 0.074 * watch,
       0.043 * sway,
-      -0.04 * stride,
+      -0.04 * stride - 0.016 * fatigue,
     );
     rig.turn(
       'handR',
@@ -109,14 +124,11 @@ export function keeperAccents(root: T.Object3D) {
       'upper_armL',
       0.093 * swing - 0.061 * push + 0.079 * brake,
       0.037 * turn,
-      0.063 * stride + 0.023 * sway,
+      0.016 * stride + 0.023 * sway,
     );
+    // The observation take already places the hand over the lamp. A second
+    // hand target pushed the elbow outward as the character looked around.
     rig.turn('forearmL', -0.071 * transfer - 0.047 * breath + 0.06 * push, -0.06 * turn, 0.019 * stride);
-    if (watch > 0) {
-      left.goal.set(0.358 + 0.115 * glance, 1.6 + 0.051 * breath, 0.47 - 0.05 * sway);
-      left.pole.set(1, -0.19, -0.33);
-      left.solve(watch);
-    }
     if (lean > 0) {
       right.goal.set(-0.25, 0.58 + 0.12 * (1 - sit), 0.293);
       right.pole.set(-1, 0.27, -0.58);
@@ -152,7 +164,9 @@ export function keeperAccents(root: T.Object3D) {
         leg.goal.z += 0.063 * cos(pivot) * turn * free * (1 - stride);
       }
       leg.pole.set(s * (0.145 + 0.176 * seated), 0, 1);
-      leg.solve(T.MathUtils.clamp((stride + drop * 120 + Math.abs(shift) * 52 + Math.abs(turn)) * free, 0, 1), true);
+      // Both boots remain planted even when the idle transfer is very small.
+      const transferWeight = stride + drop * 120 + Math.abs(shift) * 52 + Math.abs(turn);
+      leg.solve(T.MathUtils.clamp(Math.max(standing, transferWeight) * free, 0, 1), true);
       const side = i ? 'R' : 'L';
       rig.turn(
         'skirtside' + side,
@@ -176,7 +190,9 @@ export function keeperAccents(root: T.Object3D) {
 // measured after collision; waiting at a wall never generates another step.
 export function keeperDirection(
   root: T.Object3D,
-  sample: (time: number, dt: number, travel: number, sit: number, cue: KeeperBeat, stage: number, age: number) => KeeperGait,
+  sample: (
+    time: number, dt: number, travel: number, sit: number, cue: KeeperBeat, stage: number, age: number,
+  ) => KeeperGait & KeeperBlend,
 ) {
   const model = root.children.find(
     (child) => child.getObjectByName('Lantern') && child.getObjectByName('pelvis'),
@@ -242,7 +258,7 @@ export function keeperDirection(
   return { update };
 }
 
-export function studioBeat(name: string, u: number): KeeperBeat {
+export function studioBeat(name: string, u: number): KeeperBeat & KeeperBlend {
   const loop = u * PI * 2;
   const paced = name === '慢走' || name === '跑步';
   const walking = name === '行走' || paced,
@@ -252,6 +268,7 @@ export function studioBeat(name: string, u: number): KeeperBeat {
   const tired = name === '疲惫待机',
     lamp = name === '举灯观察';
   return {
+    idleWeight: name === '持灯待机' ? 1 : 0,
     phase: paced ? u : undefined,
     running: name === '跑步' ? 1 : 0,
     breath: sin(loop * (tired ? 2 : 1)),

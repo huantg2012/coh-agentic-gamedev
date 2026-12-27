@@ -1,11 +1,12 @@
 // Capture only the real shoulder camera. Playwright creates a fresh profile.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core');
 const base = process.env.SHOWROOM_URL ?? 'http://127.0.0.1:3177/';
 const out = process.env.KEEPER_SHOTS;
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
+  channel: !process.env.CHROME_PATH && !process.env.PLAYWRIGHT_MODULE ? 'chrome' : undefined,
   args: ['--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage({ viewport: { width: 1152, height: 768 } });

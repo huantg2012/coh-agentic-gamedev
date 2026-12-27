@@ -1,11 +1,12 @@
 // Render the exported file in Three. One camera per column, no deformation of reference artwork.
 import { writeFile, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core');
 const [source, output, raw = '{}'] = process.argv.slice(2);
 const opts = JSON.parse(raw);
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
+  channel: !process.env.CHROME_PATH && !process.env.PLAYWRIGHT_MODULE ? 'chrome' : undefined,
   args: ['--enable-unsafe-swiftshader'],
 });
 try {
@@ -31,6 +32,9 @@ try {
   await page.route('**/keeper.glb', (r) =>
     r.fulfill({ path: resolve(source), contentType: 'model/gltf-binary' }),
   );
+  if (opts.baseline) await page.route('**/baseline.glb', (r) =>
+    r.fulfill({ path: resolve(opts.baseline), contentType: 'model/gltf-binary' }),
+  );
   await page.route('**/keeper-plate', (r) =>
     r.fulfill({
       contentType: 'text/html',
@@ -53,14 +57,15 @@ try {
         time = 0,
         part,
         reel,
+        baseline,
       }) => {
         const T = await import('three');
         const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
         const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
-        const gltf = await new GLTFLoader().loadAsync('/keeper.glb');
-        const root = gltf.scene;
+        const variants = [await new GLTFLoader().loadAsync('/keeper.glb')];
+        if (baseline) variants.push(await new GLTFLoader().loadAsync('/baseline.glb'));
+        const gltf = variants[0];
         const scene = new T.Scene();
-        scene.add(root);
         const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
         r.setSize(w, h);
         r.toneMapping = T.ACESFilmicToneMapping;
@@ -71,7 +76,7 @@ try {
         scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.05).texture;
         scene.environmentIntensity = 0.32;
         const clay = new T.MeshStandardMaterial({ color: 0x9d9c98, roughness: 0.76, side: T.DoubleSide });
-        root.traverse((o) => {
+        for (const model of variants) model.scene.traverse((o) => {
           if (o.isMesh) {
             if (part && !new RegExp(part).test(o.name + ' ' + o.material.name)) o.visible = false;
             if (white) o.material = clay;
@@ -110,9 +115,13 @@ try {
         sun(0xffaa6f, 2.7, 3, 1.7, -1.4);
         scene.add(new T.HemisphereLight(0xe3eeff, 0xcfb294, 1.08));
         const cam = new T.OrthographicCamera();
-        const mixer = new T.AnimationMixer(root);
+        const mixers = variants.map((asset) => new T.AnimationMixer(asset.scene));
         function render(v) {
           const conf = typeof v === 'number' ? { yaw: v } : v;
+          const index = conf.previous ? 1 : 0;
+          const asset = variants[index], mixer = mixers[index];
+          for (const other of variants) if (other !== asset) other.scene.removeFromParent();
+          if (!asset.scene.parent) scene.add(asset.scene);
           const a = ((conf.yaw ?? 0) * Math.PI) / 180;
           const center = new T.Vector3(...(conf.target ?? target));
           const span = conf.height ?? height;
@@ -133,8 +142,8 @@ try {
           const name = conf.clip ?? clip;
           if (name !== '') {
             const sample =
-              typeof name === 'number' ? gltf.animations[name] : gltf.animations.find((c) => c.name === name);
-            if (!sample) throw Error(name + ' not in ' + gltf.animations.map((c) => c.name));
+              typeof name === 'number' ? asset.animations[name] : asset.animations.find((c) => c.name === name);
+            if (!sample) throw Error(name + ' not in ' + asset.animations.map((c) => c.name));
             mixer.clipAction(sample).play();
             mixer.setTime((conf.time ?? time) * sample.duration);
           }

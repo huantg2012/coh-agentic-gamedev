@@ -101,7 +101,7 @@
 
 ### 守灯人《潮痕》V3
 
-工坊已留档 10 步。可在[穿戴绑定](../../model-showroom.html?study=workshop&model=keeper&stage=binding)查看三组动作，或在[成品](../../model-showroom.html?study=workshop&model=keeper&stage=review&clip=5)打开举灯观察，再切换其余六段动作。第 09 步有布料、皮革、金属和玻璃的近景。第 10 步保留多角度画面、像素小样与泵站实景。[动作短片、Blender 源文件与检查记录](../art/workshop/keeper-review-01/README.md)存放在项目里。
+工坊已留档 10 步。第 05～10 步依次追加了[持灯站姿与轮廓](../art/workshop/keeper-review-02/README.md)、[全身比例与靴型](../art/workshop/keeper-review-03/README.md)和[肩肘与持灯姿态](../art/workshop/keeper-review-04/README.md)三次修订。可在[穿戴绑定](../../model-showroom.html?study=workshop&model=keeper&stage=binding)查看三组动作，或在[成品](../../model-showroom.html?study=workshop&model=keeper&stage=review&clip=5)打开举灯观察，再切换其余八段动作。第 09 步有布料、皮革、金属和玻璃的近景。第 10 步保留[正面对照](../art/workshop/keeper-review-04/compare.png)、四角度画面、泵站实景与可编辑的 Blender 源文件。版本菜单仍可查看[首版](../art/workshop/keeper-review-01/README.md)。
 
 [摄影棚](../../model-showroom.html?model=keeper)、[灯与晶](../../model-showroom.html?study=pixel&model=keeper)和[正式游戏泵站](../../index.html)默认使用 `public/haven/keeper-v3.glb`。正式游戏从主菜单开始或继续时读写本机存档。可在陈列室单独选择[守灯人（旧版）](../../model-showroom.html?model=keeper-legacy)对照。
 
