@@ -1,5 +1,8 @@
 import { MathUtils, type Vector3 } from 'three';
 import { handScale } from '@/systems/crystal/gear-hand';
+import { spearDrive, spearLift, spearPunch } from '@/systems/motion/thrust';
+
+export { spearDrive, spearLift, spearPunch };
 
 // Source milliseconds measured from first contact, before attack speed.
 // The hand, the target and the workshop markers all use this clock.
@@ -7,37 +10,27 @@ export const spearFollow = {
   separate: 18, pointStop: 28, shoulderStop: 61, draw: 78, missStop: 60, recoilPeak: 218,
 } as const;
 
-export const spearDrive = {
-  separate: 50, pointStop: 102, shoulderStop: 129, draw: 146, missStop: 112, recoilPeak: 160,
-} as const;
-
 type Mark = { point: Vector3; axis: Vector3 };
-export type SpearContact = Mark & { drive: boolean; lift?: Mark };
+export type SpearContact = Mark & { drive: boolean; punch?: Mark; lift?: Mark };
 
-// The backhand catches the underside of the head. At separation the
-// point and the leather have the same velocity, then brake independently.
-export const spearLift = { separate: 21, pointStop: 35, shoulderStop: 40, draw: 44, missStop: 31, recoilPeak: 94 };
-export function liftTravel(ms: number, target: boolean) {
-  const { separate, pointStop, recoilPeak } = spearLift;
-  const t = Math.min(ms, target ? recoilPeak : separate);
-  const speed = .00335 * handScale;
-  const shared = speed * t * (1 - .5 * t / recoilPeak);
-  if (target || ms <= separate) return shared;
-  const coast = Math.min(ms, pointStop) - separate;
-  return shared + speed * (1 - separate / recoilPeak) * coast * (1 - .5 * coast / (pointStop - separate));
+// Solve both sides of the same collision. The leather and the point
+// leave contact at equal velocity, then the heavier target coasts past
+// the braking point. This is visual travel, never extra combat range.
+function press({ separate, pointStop, recoilPeak }: typeof spearPunch | typeof spearLift | typeof spearDrive,
+  metresPerSecond: number) {
+  const speed = metresPerSecond * handScale / 1000;
+  return (ms: number, target: boolean) => {
+    const t = Math.min(ms, target ? recoilPeak : separate);
+    const shared = speed * t * (1 - .5 * t / recoilPeak);
+    if (target || ms <= separate) return shared;
+    const coast = Math.min(ms, pointStop) - separate;
+    return shared + speed * (1 - separate / recoilPeak) * coast * (1 - .5 * coast / (pointStop - separate));
+  };
 }
 
-// The waist yields on impact. The head keeps moving after the blade
-// releases, while the blade brakes more sharply to stop in front of it.
-const pushSpeed = .0046 * handScale;
-export function driveTravel(ms: number, target: boolean) {
-  const { separate, pointStop, recoilPeak } = spearDrive;
-  const t = target ? ms : Math.min(ms, separate);
-  const shared = pushSpeed * t * (1 - t / (2 * recoilPeak));
-  if (target || ms <= separate) return shared;
-  const coast = Math.min(ms, pointStop) - separate;
-  return shared + pushSpeed * (1 - separate / recoilPeak) * coast * (1 - coast / (2 * (pointStop - separate)));
-}
+export const punchTravel = press(spearPunch, 4.3);
+export const liftTravel = press(spearLift, 4.5);
+export const driveTravel = press(spearDrive, 4.6);
 
 const { separate, pointStop, shoulderStop, draw, recoilPeak } = spearFollow;
 const amplitude = .33 * handScale;

@@ -66,6 +66,8 @@ export function strokeRate(intervalMs?: number): number {
 export interface WeaponAttackPose {
   plan?: import('./arsenal/projection').AttackPlan;
   landed?: boolean;
+  /** Follow-ups still reachable on the current branch, for the sight only. */
+  buffered?: number;
   /** Committed swing index. Presentation only, never advances the damage stream. */
   sequence?: number;
   stroke?: CrystalStroke;

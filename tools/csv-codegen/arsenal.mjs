@@ -60,6 +60,15 @@ export function generateArsenal(check = false) {
   const weapons = source('weapon-bases'),
     armor = source('armor-bases'),
     effects = source('effects');
+  const combos = source('combos');
+  assert.equal(new Set(combos.map(c => c.id)).size, combos.length);
+  for (const c of combos) {
+    const b = weapons.find(x => x.id === c.id);
+    assert(b && b.mode !== 'shot' && c.role && c.pace >= 50 && c.pace <= 150, c.id);
+    // Reach and width are owned by the weapon, including during a return or finisher.
+    assert.deepEqual(Object.keys(c), ['id', 'pace', 'return_power', 'finish_power', 'role']);
+    for (const power of [c.return_power, c.finish_power]) assert(power >= 70 && power <= 175, c.id);
+  }
   const keys = new Set(stats.map((t) => t.id)),
     debts = new Set(costs.map((t) => t.id));
   const wp = source('weapon-affixes'),
@@ -178,6 +187,7 @@ export function generateArsenal(check = false) {
   const data = {
     slots,
     weapons,
+    combos,
     actions,
     builds,
     routes,

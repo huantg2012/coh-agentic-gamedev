@@ -5,7 +5,7 @@ import { FIELD_PRESSURE } from '@/generated/rift-field-pressure';
 import { FieldEffects } from './events';
 import type { AttackPlan } from './projection';
 
-export function singleTarget(plan: AttackPlan, ward: number, startPollution = 0, fire = 0) {
+export function singleTarget(sequence: AttackPlan | readonly AttackPlan[], ward: number, startPollution = 0, fire = 0) {
   const field = new FieldEffects();
   field.state.fire = fire;
   let pollution = startPollution;
@@ -14,12 +14,18 @@ export function singleTarget(plan: AttackPlan, ward: number, startPollution = 0,
     alive: new Map([[Number(health), 1]]),
     outcomes: [] as { hits: number; probability: number; ms: number; cost: number }[],
   }));
-  const choices = plan.high - plan.low + 1;
+  const plans = 'base' in sequence ? [sequence] : sequence;
+  if (!plans.length) throw Error('缺少出招计划');
+  let recovery = 0;
   const dummy = [{ id: 'target', hp: Infinity, slow: 0, immobile: false }];
-  // Contact intervals, including hit reactions, are fixed for this comparison.
+  // A link includes the outgoing contact hold. Count only its remaining
+  // recovery before the incoming windup, even across the third-to-first seam.
   for (let hits = 1; rows.some((row) => row.alive.size); hits++) {
     if (hits > Math.max(...rows.map((r) => r.health))) throw Error('无法推进定点伤害估算');
-    field.tick(hits === 1 ? plan.contact : plan.interval, { x: 0, y: 0 });
+    const plan = plans[(hits - 1) % plans.length]!;
+    const choices = plan.high - plan.low + 1;
+    field.tick(recovery + plan.contact, { x: 0, y: 0 });
+    recovery = plan.interval - plan.contact;
     const result = field.hit(plan, plan.low, dummy, pollution, ward, plan.hit);
     pollution += result.paid;
     const change = result.blows[0]!.damage - plan.low;

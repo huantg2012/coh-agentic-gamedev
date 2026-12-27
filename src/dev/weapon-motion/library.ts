@@ -31,11 +31,11 @@ export type Version = {
 
 const game: Version = {
   draft: 0, label: '游戏原版', status: '游戏原版', group: '版本', button: 'game',
-  note: '按当前游戏的武器配置重放第一人称动作。这里只预览姿势，不运行伤害判定。',
+  note: '按初版配置重放第一人称动作，供逐帧对照。这里只预览姿势，不运行伤害判定。',
 };
 const grip: Version = {
   draft: 5, label: '动态握持', status: '握持试作', group: '版本', button: 'grip',
-  note: '沿用游戏的攻击节奏，按柄形调整手掌和各指。切换游戏原版可对齐接触帧。',
+  note: '沿用初版攻击节奏，按柄形调整手掌和各指。切换游戏原版可对齐接触帧。',
 };
 
 const clawHistory: Version[] = [
@@ -144,13 +144,13 @@ function spearDriveVersions(head: SpearHead) {
   return [
     ...edition('turn', '转体版', [
       { ...plantedSpear[0]!, draft: 25, strokes: [21, 22, 23],
-        note: '引肘直刺上胸，沉拳翻臂，从低处反手上刺。抽矛时直接将右肘带到高位，第三刺带着靶头向前下方压。可逐击切换命中和挥空。' },
+        note: '沉肘持矛，转肩引肘刺上胸。收拳翻臂，反手向上挑。再提至右肩上方，向前下方贯入。切到固定镜头，比较每一刺接触和收住的位置。' },
       { ...plantedSpear[1]!, draft: 24, strokes: [21, 22],
         note: '看第一刺怎样转进反手。拳往下收时，' + head.label + '先抬起，再从低处领着拳向右前上方刺出。' },
       { ...plantedSpear[2]!, draft: 21, name: '引肘正刺', label: '第一击 · 引肘正刺', short: '正刺',
-        note: '右肩带肘向外后方转，拳沿同一条弧线蓄力。出手前矛杆对准上胸，触靶后右肩再向前压。' },
+        note: '右肩带肘沿一条弧线向外后方拉开。矛杆对准上胸再加速，触靶后继续前送约 22 厘米。拳收住，肩再压进。' },
       { ...plantedSpear[3]!, draft: 22, name: '反手上刺', label: '第二击 · 反手上刺', short: '上刺',
-        note: '右肘留在右侧，拳收到身前偏左的低位。杆尾指向左下，' + head.label + '从下方挑起头靶。脱开后沿原路抽回。' },
+        note: '右肘留在右侧，沉拳到左下方。' + head.label + '先进入视野，右拳沿杆轴加速，触靶后再挑进约 24 厘米。肩肘收住才抽矛。' },
       { ...plantedSpear[4]!, draft: 23, name: '高位突击', label: '第三击 · 高位突击', short: '突击',
         note: '借回抽提肘开肩，右拳还在抬高，肩已经开始送出。命中后继续推靶，离靶后右臂收住，再沿杆回抽。' },
     ]),
@@ -187,15 +187,15 @@ function bladeVersions(double: boolean) {
   const link = { group: '动作集', trace: '刃口轨迹', status: '动作试作' } as const;
   return edition('cut', '挥砍版', [
     { ...link, draft: 25, button: 'triple', label: '三连击', strokes: [21, 22, 23], loop: true,
-      note: '右上起刀，沿斜线切到左下。' + turn + '第三击转肩横斩，刀刃掠过靶面后继续向左带出。' },
+      note: '右上起刀，沿斜线切到左下。' + turn + '第三击顺势向右后方高举，转肩带肘向下重斩，刃口过靶后继续走向左下方。' },
     { ...link, draft: 24, button: 'pair', label: '前两击', strokes: [21, 22], status: '分段预览',
       note: '正手斜斩后顺势收刀。' + turn + '左手在刀刃到达前把灯收向身侧。' },
     { ...link, draft: 21, button: 'forehand', label: '第一击 · 正手斜斩', name: '正手斜斩', short: '斜斩',
       note: '右肩后收，屈肘提刀。右拳先过中线，刃口跟着斜切，离靶后继续沉到左下方。' },
     { ...link, draft: 22, button: 'backhand', label: '第二击 · 反手回撩', name: '反手回撩', short: '回撩',
       note: turn + '拳随肩肘向右上方带出，靶头沿刃口的方向偏转。' },
-    { ...link, draft: 23, button: 'sweep', label: '第三击 · 长弧横斩', name: '长弧横斩', short: '横斩',
-      note: '把刀带到右肩外侧，转身展开手臂。命中时刃口短暂受阻，随后横向切出，手肘先收，刀尖绕回身前。' },
+    { ...link, draft: 23, button: 'sweep', label: '第三击 · 高位重斩', name: '高位重斩', short: '重斩',
+      note: '右臂向右后方高举，肩先回转，肘向前下方展开。刃口命中后短暂受阻，肩和拳继续下沉，带刀向左下切出。挥空时走完更长的弧线再收刀。' },
   ]);
 }
 

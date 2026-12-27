@@ -5,6 +5,7 @@ import type { UseGesture } from './reading';
 import { type InventoryStore } from '../inventory-store';
 import type { Vector2, Contaminant } from '@/types/game-types';
 import type { BreachKind } from '@/types/inventory-types';
+import { opening, type Passage } from './melee';
 import { attackPlan, type AttackPlan } from './projection';
 import { FieldEffects, finalSound, pct, round2 } from './events';
 import { breachPlan, toolDebt } from './tools';
@@ -53,12 +54,12 @@ export class FieldArsenal extends FieldEffects {
     const i = key && this.store.getItem(key);
     return i && i.kind === 'weapon' && i.weapon.stage === 'tool' && i.weapon.usesRemaining ? i.weapon : undefined;
   }
-  plan(lock = false): AttackPlan | undefined {
+  plan(lock = false, passage: Passage = opening): AttackPlan | undefined {
     const g = this.weapon;
     if (!g) return;
     const total = this.total(),
       growth = this.live.growth(),
-      a: AttackPlan = attackPlan(g, total, growth);
+      a: AttackPlan = attackPlan(g, total, growth, this.store.getRun()?.meleeVersion ? passage : undefined);
     if (lock)
       a.start = {
         condition: total.condition,

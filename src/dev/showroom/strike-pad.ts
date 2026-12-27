@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { curve } from '@/systems/motion/phrasing';
 import type { BladeContact } from './blade-take';
-import { driveTravel, liftTravel, spearDrive, spearFollow, spearLift, targetTravel, type SpearContact } from './short-spear-follow';
+import { driveTravel, liftTravel, punchTravel, spearDrive, spearFollow, spearLift, spearPunch, targetTravel, type SpearContact } from './short-spear-follow';
 
 // A fixed grain keeps specular highlights stable while scrubbing.
 function leatherGrain() {
@@ -68,6 +68,10 @@ export function strikePad() {
   // A broad padded chest and a waist hinge, with no weapons or limbs in
   // the path of the strike. Relative dimensions use the close camera's scale.
   band(root, -.29, .89, .20, iron);
+  // The upward thrust extends the sliding post. Keep the sleeve attached
+  // to the foot even as the padded torso rises from the collar.
+  const plunger = band(root, 0, 1, .165, iron);
+  plunger.visible = false;
   band(root, footY, footHeight, .414, iron);
   pipe(root, -.679, .399, .017, brass);
   band(root, -.09, .108, .248, brass);
@@ -137,6 +141,7 @@ export function strikePad() {
     // A rising strike passes in front of the chest. Give the glove
     // clearance by bringing the neck forward, keeping the head fixed.
     rest.z = rising ? .25 : 0;
+    plunger.visible = false;
     head.position.copy(rest);
     settle.set(0, 0, 0);
     root.position.z -= head.position.z;
@@ -207,6 +212,7 @@ export function strikePad() {
     [.9, .006, -.006, 0, -.012], [1, 0, 0, 0, 0],
   ];
   function sample(ms: number, diagonalRecovery?: number, backhand = false, wide = false) {
+    plunger.visible = false;
     head.position.copy(rest);
     // Snap the neck back at release, then give the torso time to settle.
     // The target stays still while the hand is planted against the leather.
@@ -255,34 +261,53 @@ export function strikePad() {
       // drives the leather through the side of the blade.
       crown.copy(torso.quaternion).multiply(head.quaternion).slerp(upright, .8 * (1 - blend));
       desired.sub(offset.copy(rising ? chin : mark).applyQuaternion(crown));
-      pivotToMark.copy(rest).applyQuaternion(torso.quaternion);
+      pivotToMark.copy(head.position).applyQuaternion(torso.quaternion);
     } else pivotToMark.copy(mark).applyQuaternion(head.quaternion).add(rest).applyQuaternion(torso.quaternion);
     carryHead(blend, contact.drive);
   }
-  // All times are relative to contact. Earlier thrusts react at release.
+  // A chest strike moves a point on the coat. Do not solve the tilt
+  // from the head or the leather will slide across the stationary tip.
+  function yieldChest(ms: number, chest: NonNullable<SpearContact['punch']>) {
+    desired.copy(chest.point).sub(root.position);
+    pivotToMark.copy(desired).applyQuaternion(torso.quaternion);
+    desired.addScaledVector(chest.axis, punchTravel(ms, true));
+    carryHead(T.MathUtils.smootherstep(ms, spearPunch.separate, spearPunch.recoilPeak), false);
+  }
+  // All times are relative to contact. The older takes react at release.
   function thrust(ms: number, version: number, span: number, hold: number) {
     const high = version === 6, low = version === 8;
     const lift = low && !!yielding?.lift;
-    const contact = (high || lift) && yielding;
+    const chest = version === 7 && yielding?.punch;
+    const contact = (high || lift || chest) && yielding;
     const drive = contact && contact.drive;
-    const peak = lift ? spearLift.recoilPeak : drive ? spearDrive.recoilPeak : spearFollow.recoilPeak;
+    const peak = chest ? spearPunch.recoilPeak : lift ? spearLift.recoilPeak : drive ? spearDrive.recoilPeak : spearFollow.recoilPeak;
     let phase = (ms - hold) / Math.min(span - hold, high ? 450 : 316);
     if (contact) {
       // Spread the initial nod over the shove. Return to rest before
       // the next combination, with continuous phase velocity at the peak.
-      const end = Math.min(span, lift ? 356 : 500);
+      const end = Math.min(span, chest || lift ? 438 : 500);
       const rate = .213 / peak;
       const tail = Math.max(0, ms - peak) / (end - peak);
       phase = ms * rate + (1 - end * rate) * tail ** 2;
     }
     curve(push, phase, channel);
-    const bend = channel[1]! * (lift ? 1.08 : drive ? 1.86 : high ? 1.32 : low ? .71 : .9);
+    const bend = channel[1]! * (chest ? 2.16 : lift ? 1.72 : drive ? 1.86 : high ? 1.32 : low ? .71 : .9);
     const snap = channel[high || lift ? 3 : 2]!;
+    plunger.visible = false;
     head.position.copy(rest);
-    torso.rotation.set(-bend, -bend * (lift ? -.52 : low ? .28 : .49), bend * (lift ? -.48 : drive ? .65 : .35), 'ZXY');
-    torso.position.y = channel[4]! * (lift ? .95 : high ? -.78 : -.24);
+    // The rising point rotates the neck forward on its sprung joint
+    // as the chest recedes, keeping the curved barb clear of the coat.
+    if (lift) head.position.z += .212 * (T.MathUtils.smoothstep(ms, 0, 48) - T.MathUtils.smoothstep(ms, 110, 230));
+    torso.rotation.set(-bend, -bend * (chest ? -.62 : lift ? .05 : low ? .28 : .49), bend * (lift ? -.48 : drive ? .65 : .35), 'ZXY');
+    torso.position.y = channel[4]! * (lift ? 2.15 : high ? -.78 : -.24);
     head.rotation.set(-snap, snap * (lift ? .39 : -.48), snap * (lift ? -.28 : .22));
-    if (contact && ms > 0 && ms < peak) yieldHead(ms, contact, lift);
+    if (contact && ms > 0 && ms < peak) {
+      if (chest) yieldChest(ms, chest);
+      else yieldHead(ms, contact, lift);
+    }
+    plunger.visible = torso.position.y > 0;
+    plunger.position.y = torso.position.y / 2;
+    plunger.scale.y = torso.position.y + .24;
   }
   // Carry the touched patch through the initial resistance, then let
   // the waist spring take over. The dagger returns on the far side of
@@ -298,11 +323,12 @@ export function strikePad() {
     const phase = .23 * (ms / peak) + (1 - .23 * end / peak) * Math.max(0, (ms - peak) / (end - peak)) ** 2;
     curve(buckle, phase, channel);
     const swing = channel[1]!, snap = channel[2]!, side = back ? -1 : 1;
-    const tilt = swing * side * (far ? .46 : heavy ? .5 : .29);
+    const tilt = swing * side * (far ? .46 : heavy ? .35 : .29);
+    plunger.visible = false;
     head.position.copy(rest);
-    torso.rotation.set(swing * (far ? .105 : heavy ? -.63 : -.54), -tilt * .69, tilt, 'ZXY');
-    torso.position.y = (back ? .24 : heavy ? -.076 : -.17) * swing;
-    head.rotation.set((far ? .1 : -.18) * snap, -side * snap * .19, side * snap * .16);
+    torso.rotation.set(swing * (far ? .105 : heavy ? -.77 : -.54), -tilt * .69, tilt, 'ZXY');
+    torso.position.y = (back ? .24 : heavy ? -.273 : -.17) * swing;
+    head.rotation.set((far ? .1 : heavy ? -.27 : -.18) * snap, -side * snap * .19, side * snap * .16);
     const free = heavy ? 72 : 61;
     if (!cutting || ms <= 0 || ms >= free) return;
     const blend = T.MathUtils.smootherstep(ms, hold * .47, free);
@@ -320,7 +346,7 @@ export function strikePad() {
     ms: number, strikes: readonly { at: number; hold: number; hit: boolean; backhand: boolean; version: number }[],
     duration: number, loop = false, style: 'hammer' | 'sweep' | 'drop' | 'thrust' | 'cut' = 'hammer',
   ) {
-    let active = 0, retreat = 0, evade = 0;
+    let active = 0, retreat = 0, evade = 0, slip = 0;
     for (const [i, strike] of strikes.entries()) {
       if (ms >= strike.at) active = i;
       if (!strike.hit) {
@@ -331,6 +357,10 @@ export function strikePad() {
           evade = yielding.drive
             ? T.MathUtils.smootherstep(delta, -165, 70) - T.MathUtils.smootherstep(delta, 88, 305)
             : T.MathUtils.smootherstep(delta, -165, 40) - T.MathUtils.smootherstep(delta, 40, 300);
+        } else if (style === 'thrust' && yielding?.punch) {
+          const move = T.MathUtils.smootherstep(delta, -155, -46) - T.MathUtils.smootherstep(delta, 120, 270);
+          retreat += move;
+          if (strike.version === 7) slip = move;
         } else retreat += T.MathUtils.smootherstep(delta, -155, -46) - T.MathUtils.smootherstep(delta, 61, 190);
       }
     }
@@ -351,6 +381,7 @@ export function strikePad() {
     else sample(strike.hit ? (ms - release) * speed : 0, overhead ? undefined : recovery, strike.backhand,
       style === 'sweep' && strike.version === 6);
     torso.rotation.x -= retreat * .58 + evade * .4;
+    if (slip) torso.rotation.z -= slip * .57;
     if (evade) torso.rotation.z += evade * (yielding?.drive ? .69 : .48);
     if (style === 'hammer' && strikes[2]) {
       const third = strikes[2];

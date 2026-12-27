@@ -78,6 +78,8 @@ export interface RunInventoryLedger {
   lootAlgorithmVersion?: 1;
   combatRulesVersion?: 1 | 2;
   arsenalVersion?: 8;
+  /** Frozen at departure. Absent in earlier gear runs with single attacks and six loot pools. */
+  meleeVersion?: 1 | 2;
   /** Starting preferences and ordered first revelations allow deterministic replay of directed drops. */
   gearStart?: GearDiscovery;
   gearReveals?: { key: string; base: string; origin: GearRoll['origin'] }[];

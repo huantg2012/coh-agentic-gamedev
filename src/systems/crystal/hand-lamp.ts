@@ -32,6 +32,11 @@ export class HandLamp {
     this.cage.add(this.light);
   }
 
+  illuminate(amount: number) {
+    this.light.distance = 1.42 + 1.39 * amount;
+    this.light.intensity *= 1 + .87 * amount;
+  }
+
   move(
     grip: T.Object3D,
     t: number,
@@ -75,6 +80,7 @@ export class HandLamp {
       0.061 * pulse - 0.11 * walk * Math.sin(step - 0.48) - 0.093 * flinch - 0.42 * swing;
     const light = 1 - T.MathUtils.smoothstep(death, 0.31, 0.74);
     this.wick.material.emissiveIntensity = (3.75 + 0.21 * pulse) * light;
+    this.light.distance = 1.42;
     this.light.intensity = (0.79 + 0.059 * pulse) * light;
   }
 }

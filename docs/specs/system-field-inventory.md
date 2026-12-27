@@ -3,13 +3,21 @@ status: APPROVED-FOR-IMPLEMENTATION
 phase: IMPLEMENTING / USER-REVIEW-PENDING
 created-by: director
 created-date: 2026-09-08
-last-modified-date: 2026-12-24
+last-modified-date: 2026-12-27
 last-modified-by: 行装与供奉
 interfaces-with: [system-player-weapons, system-growth-tide, system-chaos-scavenge-extract, system-combat, system-survival-attributes, system-map-generation, system-assimilation-healing]
 exposes: [ItemLocation, EquipmentLifecycle, CarryBudget, InventoryTransaction, RunInventoryLedger, RiftWorldHistory, inventoryStore.getRiftWorldHistory(), inventoryStore.reconcileExpandedToolSlots(previousSlotCount), SaveLoadSnapshot, saveManager.captureLoadSnapshot(), saveManager.matchesLoadSnapshot(snapshot), loadExpedition, SaveDataV2.assimilation, SaveDataV2.healingCycles]
 interface-changed: true
 note: DEC-142统一供奉与有限使用；DEC-158一般中断政策保持。DEC-220用户明确授权未开放世界旧active局自动按abandon作废；不删除基地进度。其它损坏记录仍沿原明确确认规则。
 ---
+
+## 2026-12-27 裂隙武器轮换与连击
+
+正式出发在 `RunInventoryLedger` 中同时写入 `arsenalVersion = 8` 和 `meleeVersion = 2`。当前武器池由[连击表](../../data/arsenal-combos.csv)中的 18 件组成。新行程的随机掉落、组内发现、定向偏好、供奉与备行只允许当前开放的武器。暂停组的旧偏好不再参与抽取。若仅具体物件暂停，保留该组的未命中次数，清除组内指定和计数。
+
+未标记连击的第八版行程保留原规则。连击第一版的在途行程仍可复现含链锤的 19 件掉落池。恢复时，[旧出手换算](../../src/systems/arsenal/upgrade-strike.ts)检查旧距离、宽度和时钟，把未结束的动作映射到同一阶段，并保留已支付的回执。回到泵堂后，已装备、携带或在供奉槽里的暂停武器转入库房保管，保留编号、品质、词缀、供奉进度、余次和发现记录。若原来的在手武器暂停，优先使用现有可用武器。没有可用武器时按补发规则提供撬棍。隐藏物件不能再选作供奉材料或出发武器。
+
+每次实际命中只写一张 `strike:<出手序号>` 回执。同击多人共享一次耐久付款。挥空只推进出手序号。恢复时核对该击计划、前击结果、起手时的属性快照和耐久回执。已转入下一击的接续动作可以恢复，尚未消费的点按和长按状态随输入释放。
 
 ## 2026-10-19 同化持久化与疗愈供奉
 

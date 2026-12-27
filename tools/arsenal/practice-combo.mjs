@@ -54,11 +54,14 @@ for (const source of [spear, ...blades]) {
     return camera;
   }
   const gap = (a, b) => a.position.distanceTo(b.position) + a.quaternion.angleTo(b.quaternion);
-  for (const { at, start } of hit.strikes) {
-    const delta = dt => gap(eye(hit, at + dt), eye(miss, at + dt));
+  // A miss can release earlier. Compare the two views relative to
+  // their respective contacts, and check each take's own handoff.
+  for (const [i, { at }] of hit.strikes.entries()) {
+    const delta = dt => gap(eye(hit, at + dt), eye(miss, miss.strikes[i].at + dt));
     assert.ok(delta(-20) < 1e-6 && delta(0) < 1e-6 && delta(15) > .06 && delta(105) < 1e-6,
       '镜头应在命中后短暂回震，挥空只跟随转体');
     for (const take of [hit, miss]) {
+      const { start } = take.strikes[i];
       assert.ok(gap(eye(take, (start || take.duration) - .01), eye(take, start)) < .0001, '镜头接续跳变');
     }
   }

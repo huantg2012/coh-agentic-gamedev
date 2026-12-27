@@ -1,3 +1,4 @@
+import { availableItem } from '@/systems/arsenal/melee';
 import { apparelSlots, getEquipmentLifecycle } from '@/types/inventory-types';
 import { slotName } from './apparel-presentation';
 import { comparison, charmDetail, projectPiece, relicUsage } from './arsenal-items';
@@ -158,7 +159,7 @@ function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
     }),
     items: inventoryStore.getItems().filter(item => options.mode === 'rift'
       ? (item.location.kind === 'carried' && !carriedOut.has(item.id) && !inventoryStore.isEquipped(item.id)) || nearby.has(item.id)
-      : item.location.kind !== 'ground').map(item => projectInventoryItem(item, options.mode)),
+      : item.location.kind !== 'ground' && availableItem(item)).map(item => projectInventoryItem(item, options.mode)),
     equipment: options.mode === 'rift' ? [] : [{ id: 'weapon', label: '在手', itemId: eq.weaponId, locked: false },
       ...apparelSlots.map(id=>({id,label:slotName[id],itemId:eq[`${id}Id`]??null,locked:false})),
       ...Array.from({ length: count }, (_, i) => ({ id: String(i), label: i === count - 1 ? '被动' : `工具 ${GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS[i] ?? i + 1}`, itemId: eq.toolIds[i], locked: false }))],

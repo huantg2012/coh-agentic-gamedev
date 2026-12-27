@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { findAudioAsset } from '../../src/managers/audio-catalog';
 import { checkStudy } from './study-check';
 import {
   bases,
@@ -37,7 +38,7 @@ import {
 } from '../../src/systems/arsenal/loot';
 import { motions, sampleGearPose, deployment } from '../../src/systems/arsenal/motion';
 import { poseAt } from '../../src/systems/arsenal/choreography';
-import { contacts, validPlan, meets, type AttackPlan } from '../../src/systems/arsenal/projection';
+import { attackSeries, contacts, validPlan, meets, type AttackPlan } from '../../src/systems/arsenal/projection';
 import { caseRun, example, experiments } from '../../src/systems/arsenal/cases';
 import { breachPlan, doseFor, specialty, toolDebt } from '../../src/systems/arsenal/tools';
 import { FieldEffects, validFieldState } from '../../src/systems/arsenal/events';
@@ -121,6 +122,13 @@ function checkDiscovery(b: Base) {
 }
 
 function checkCatalog() {
+  const actions = ['club', 'spear', 'hammer', 'blade'].flatMap(family =>
+    ['air', 'hit', 'finish'].map(part => 'sfx-melee-' + family + '-' + part));
+  for (const key of [...actions, 'sfx-inspect-bail', 'sfx-inspect-glove']) {
+    const sound = findAudioAsset(key);
+    assert.ok(sound && !sound.loop && sound.group === 'SFX' && sound.dir === 'sfx/player', key);
+    assert.equal(sound.spatial, /-(hit|finish)$/.test(key) ? 'enemy' : 'none');
+  }
   const paths = new Set<string>(),
     seen = new Set<string>();
   let pairs = 0;
@@ -284,7 +292,7 @@ function edges() {
   equal(run('burden', { steps: ['search', 'search', 'search'] }).totals.fires, 2);
   equal(run('burden', { cargo: 69 }).fire, 0);
   equal(run('light').startWeight * 2, run('light').capacity);
-  equal(run('light', { cargo: 51 }).metrics.interval!, 625);
+  equal(run('light', { cargo: 51 }).metrics.interval!, 840 / 1.05);
   const guard = run('guard', { steps: ['hurt', 'wait 3000', 'hurt'] });
   equal(guard.fire, 0);
   equal(guard.metrics.hp!, 78.6);
@@ -336,7 +344,8 @@ function edges() {
     0,
   );
   equal(play(['sabre w_always_slow_hammer', 'hand_mesh pin'], ['attack', 'attack']).totals.extra, 2);
-  equal(play(['sabre w_always_slow_hammer', 'hand_mesh pin'], ['attack', 'wait 875', 'attack']).totals.extra, 0);
+  equal(play(['sabre w_always_slow_hammer', 'hand_mesh pin'], ['attack', 'wait 895', 'attack']).totals.extra, 2);
+  equal(play(['sabre w_always_slow_hammer', 'hand_mesh pin'], ['attack', 'wait 896', 'attack']).totals.extra, 0);
   equal(run('barb').totals.extra, 8);
   equal(
     play(['short_knife', 'coat_diver', 'head_steel', 'wrist_bracer', 'waist_pouch unload'], ['hurt']).initial.values
@@ -388,6 +397,36 @@ function edges() {
   yes(!validFieldState(s));
   console.log(n + ' 项命中、门槛、上限、冲突、破封、状态、到期与末击边界通过');
 }
+// Count all surviving integer rolls by total damage. This does not use
+// combat events, their clocks, or the estimator's HP/probability accumulator.
+function checkSeries(plans: AttackPlan[]) {
+  for (const row of singleTarget(plans, 0)) {
+    let alive = [1], denominator = 1, clock = 0, cost = 0, resolved = 0;
+    for (let i = 0; alive.some(Boolean); i++) {
+      const a = plans[i % plans.length]!;
+      const next = Array<number>(row.health).fill(0);
+      let killed = 0;
+      denominator *= a.high - a.low + 1;
+      alive.forEach((count, damage) => {
+        for (let d = damage + a.low; d <= damage + a.high; d++) {
+          if (d >= row.health) killed += count;
+          else next[d] = next[d]! + count;
+        }
+      });
+      cost = Math.min(100, cost + 5 * (1 - a.clean / 100) + a.hunger);
+      if (killed) {
+        const outcome = row.outcomes[resolved++]!;
+        assert.equal(outcome.hits, i + 1);
+        assert.ok(Math.abs(outcome.probability - killed / denominator) < 1e-9);
+        assert.ok(Math.abs(outcome.ms - clock - a.contact) < 1e-6);
+        assert.ok(Math.abs(outcome.cost - cost) < 1e-6);
+      }
+      alive = next;
+      clock += a.interval;
+    }
+    assert.equal(resolved, row.outcomes.length);
+  }
+}
 function checkBench() {
   // Independent exact convolution of every possible base hit. No expected-
   // damage approximation: every integer roll contributes its own survivor.
@@ -395,8 +434,28 @@ function checkBench() {
   for (const b of bases) {
     if (!isWeapon(b)) continue;
     for (const rank of [0, 1, 2, 3] as const) {
-      const { a, kit } = describe(trial(b, rank));
+      const gear = trial(b, rank);
+      const { a, kit, z } = describe(gear);
       assert.ok(a);
+      if (a.combo) {
+        const plans = attackSeries(gear, z);
+        assert.deepEqual(plans.map(p => p.combo?.index), [0, 1, 2]);
+        checkSeries(plans);
+        for (const p of plans) {
+          assert.deepEqual([p.reach, p.width, p.mode, p.targets], [b.reach, b.width, b.mode, b.targets], b.id);
+        }
+        const boosted = attackSeries(gear, { ...z, values: { ...z.values, force: 4 } });
+        plans.forEach((p, i) => {
+          const buff = boosted[i]!;
+          assert.ok(validPlan(p) && validPlan(buff));
+          assert.deepEqual([buff.low - p.low, buff.high - p.high], [4, 4]);
+          const at = (distance: number, angle: number) => contacts(p, [{ id: 'test', distance, angle }]).length;
+          const edge = p.mode === 'fan' ? p.width / 2 : Math.asin(p.width / 2 / p.reach) * 180 / Math.PI;
+          assert.equal(at(p.reach, edge - .001), 1);
+          assert.equal(at(p.reach, -edge - .001), 0);
+          assert.equal(at(p.reach + .001, 0), 0);
+        });
+      }
       const [lo, hi] = [a.low, a.high],
         choices = hi - lo + 1;
       for (const row of singleTarget(a, 0)) {

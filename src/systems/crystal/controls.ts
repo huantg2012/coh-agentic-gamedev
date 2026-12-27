@@ -6,7 +6,8 @@ export class CrystalControls {
   pitch = -0.13;
   private dx = 0;
   private dy = 0;
-  private attack = false;
+  private presses = 0;
+  private down = false;
   private dragging = false;
   private keys = new Set<string>();
   private readonly events = new AbortController();
@@ -25,7 +26,10 @@ export class CrystalControls {
         if (!enabled()) return;
         if (e.button === 2) this.dragging = true;
         if (e.button !== 0) return;
-        if (this.locked) this.attack = true;
+        if (this.locked) {
+          if (!this.down) this.presses = Math.min(3, this.presses + 1);
+          this.down = true;
+        }
         else
           canvas.requestPointerLock?.()?.catch(() => {
             /* Drag and arrows remain available. */
@@ -35,8 +39,9 @@ export class CrystalControls {
     );
     document.addEventListener(
       'mouseup',
-      () => {
-        this.dragging = false;
+      (e) => {
+        if (e.button === 0) this.down = false;
+        if (e.button === 2) this.dragging = false;
       },
       options,
     );
@@ -57,6 +62,12 @@ export class CrystalControls {
       options,
     );
     window.addEventListener('keyup', (e) => this.keys.delete(e.code), options);
+    document.addEventListener('pointerlockchange', () => {
+      if (!this.locked) {
+        this.presses = 0;
+        this.down = false;
+      }
+    }, options);
     window.addEventListener('blur', () => this.release(), options);
   }
   get locked() {
@@ -79,14 +90,16 @@ export class CrystalControls {
     resistOutward(this.space, this.position(), intent);
     return Math.atan2(Math.sin(angle), Math.cos(angle));
   };
-  takeAttack() {
-    const attack = this.attack;
-    this.attack = false;
-    return attack && this.enabled();
+  get attackHeld() { return this.down && this.locked && this.enabled(); }
+  takeAttacks() {
+    const n = this.presses;
+    this.presses = 0;
+    return this.enabled() ? n : 0;
   }
   release() {
     this.keys.clear();
-    this.attack = this.dragging = false;
+    this.presses = 0;
+    this.down = this.dragging = false;
     this.dx = this.dy = 0;
     if (this.locked) document.exitPointerLock();
   }

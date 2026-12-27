@@ -2,16 +2,39 @@ import { WEAPON_FIRST_DISCOVERY, WEAPON_LOOT_PROFILES } from '@/generated/weapon
 import { OUTFIT_LOOT } from '@/generated/outfit-data';
 import { mix32 } from '@/generation/seed-fork';
 import type { GearRank, GearDiscovery, Wish, RunInventoryLedger, NewInventoryItem } from '@/types/inventory-types';
+import { inRotation, inRun } from './melee';
 import { bases, catalog, category, isWeapon, makeGear, rollGear, weightedIndex, type Base } from './catalog';
 
 export type GearKind = 'weapon' | 'apparel';
 type Tier = keyof typeof OUTFIT_LOOT;
 type Revelation = NonNullable<RunInventoryLedger['gearReveals']>[number];
 export const kindOf = (b: Base): GearKind => (isWeapon(b) ? 'weapon' : 'apparel');
-export const categoryPools = (kind: GearKind) => [...new Set(bases.filter((b) => kindOf(b) === kind).map(category))];
-export const groupPool = (group: string) =>
-  bases.filter((b) => category(b) === group).sort((a, b) => (a.id < b.id ? -1 : 1));
-export const knownGroup = (d: GearDiscovery, group: string) => groupPool(group).every((b) => d.seen.includes(b.id));
+const active = bases.filter(inRotation);
+const previous = bases.filter(b => inRun(b, 1));
+type Rotation = boolean | NonNullable<RunInventoryLedger['meleeVersion']>;
+const roster = (version: Rotation) => version === 1 ? previous : version ? active : bases;
+export const categoryPools = (kind: GearKind, version: Rotation = false) =>
+  [...new Set(roster(version).filter((b) => kindOf(b) === kind).map(category))];
+export const groupPool = (group: string, version: Rotation = false) =>
+  roster(version).filter((b) => category(b) === group).sort((a, b) => (a.id < b.id ? -1 : 1));
+export const knownGroup = (d: GearDiscovery, group: string, current = false) => {
+  const pool = groupPool(group, current);
+  return pool.length > 0 && pool.every((b) => d.seen.includes(b.id));
+};
+export function liveWish(group: string, base?: string, version: Rotation = true) {
+  const pool = groupPool(group, version);
+  return pool.length > 0 && (!base || pool.some(b => b.id === base));
+}
+// Preserve discoveries and the group's streak if only the selected item is suspended.
+export function applyRotation(d: GearDiscovery) {
+  const w = d.weapon;
+  if (!w || liveWish(w.group, w.base)) return;
+  if (!liveWish(w.group)) delete d.weapon;
+  else {
+    delete w.base;
+    w.missedInGroup = 0;
+  }
+}
 export const missesBeforeLock = (kind: GearKind) => (kind === 'weapon' ? 2 : 3);
 export function validDiscovery(d: GearDiscovery): boolean {
   if (
@@ -34,7 +57,7 @@ export function validDiscovery(d: GearDiscovery): boolean {
       w.missedInGroup > missesBeforeLock(kind)
     )
       return false;
-    if (w.base !== undefined && (!knownGroup(d, w.group) || !groupPool(w.group).some((b) => b.id === w.base)))
+    if (w.base !== undefined && (!knownGroup(d, w.group, liveWish(w.group, w.base)) || !groupPool(w.group).some((b) => b.id === w.base)))
       return false;
     if (!w.base && w.missedInGroup) return false;
   }
@@ -71,11 +94,13 @@ export function account(d: GearDiscovery, r: Revelation) {
   if (w.base) w.missedInGroup = b.id === w.base ? 0 : Math.min(missesBeforeLock(kind), w.missedInGroup + 1);
 }
 export function validDiscoveryRun(run: RunInventoryLedger, d?: GearDiscovery) {
+  if (run.meleeVersion !== undefined && ((run.meleeVersion !== 1 && run.meleeVersion !== 2) || run.arsenalVersion !== 8)) return false;
   if (run.arsenalVersion === undefined) return !run.gearStart && !run.gearReveals;
   if (
     run.arsenalVersion !== 8 ||
     !run.gearStart ||
     !validDiscovery(run.gearStart) ||
+    (run.meleeVersion && run.gearStart.weapon && !liveWish(run.gearStart.weapon.group, run.gearStart.weapon.base, run.meleeVersion)) ||
     !Array.isArray(run.gearReveals) ||
     typeof run.firstAtStart !== 'boolean'
   )
@@ -90,7 +115,7 @@ export function validDiscoveryRun(run: RunInventoryLedger, d?: GearDiscovery) {
       !r.key ||
       ids.has(r.key) ||
       typeof r.base !== 'string' ||
-      !catalog[r.base] ||
+      !catalog[r.base] || (run.meleeVersion && !inRun(catalog[r.base]!, run.meleeVersion)) ||
       !run.revealedNodes[r.key]?.length ||
       !(r.origin === 'drop' || (r.origin === 'first' && r.base === 'crowbar' && !first))
     )
@@ -123,11 +148,11 @@ export function drawGear(
   const id = (kind === 'weapon' ? 'WPN_' : 'GAR_') + run.id + '_' + key;
   if (teaching) return makeGear(catalog.crowbar!, id, { version: 8, rank: 1, origin: 'first' });
   const w = before(run, key).progress[kind],
-    groups = categoryPools(kind);
+    groups = categoryPools(kind, run.meleeVersion);
   const rng = mix32(seed, 'drop:gear8:' + key);
   const sample = (part: string) => (mix32(rng, part) >>> 0) / 4294967296;
   const group = w?.missed === 3 ? w.group : groups[Math.floor(sample('group') * groups.length)]!;
-  const pool = groupPool(group);
+  const pool = groupPool(group, run.meleeVersion);
   const b =
     w?.group === group && w.base && w.missedInGroup >= missesBeforeLock(kind)
       ? catalog[w.base]!

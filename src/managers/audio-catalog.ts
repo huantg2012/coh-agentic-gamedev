@@ -42,6 +42,13 @@ export const AUDIO_ASSETS: readonly AudioAssetDef[] = [
   { key: 'sfx-shared-player-step-organic', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
   { key: 'sfx-shared-player-step-crystal', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
   { key: 'sfx-shared-player-hurt', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
+  { key: 'sfx-inspect-glove', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
+  { key: 'sfx-inspect-bail', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
+  ...['club', 'hammer', 'spear', 'blade'].flatMap(family =>
+    ['air', 'hit', 'finish'].map((part): AudioAssetDef => ({
+      key: 'sfx-melee-' + family + '-' + part, dir: 'sfx/player', group: 'SFX', loop: false,
+      spatial: part === 'air' ? 'none' : 'enemy',
+    }))),
   { key: 'sfx-shared-player-attack', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
   { key: 'sfx-shared-player-pickup', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
   { key: 'sfx-shared-player-use-item', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
@@ -83,8 +90,9 @@ export const AUDIO_ASSETS: readonly AudioAssetDef[] = [
   { key: 'sfx-suspended-sea-shell-hit', dir: 'sfx/system', group: 'SFX', loop: false, spatial: 'point' },
 ] as const;
 
-if (AUDIO_ASSETS.length !== 57 || new Set(AUDIO_ASSETS.map(asset => asset.key)).size !== AUDIO_ASSETS.length) {
-  throw new Error(`Expected 57 unique audio assets, got ${AUDIO_ASSETS.length}`);
+const expectedCount = 71;
+if (AUDIO_ASSETS.length !== expectedCount || new Set(AUDIO_ASSETS.map(asset => asset.key)).size !== AUDIO_ASSETS.length) {
+  throw new Error(`Expected ${expectedCount} unique audio assets, got ${AUDIO_ASSETS.length}`);
 }
 
 export const LAYER_ASSET_KEY: Record<RiftLayer, string> = {

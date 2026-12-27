@@ -10,6 +10,7 @@ import { UPGRADE_DATA } from '@/generated/upgrade-data';
  */
 
 import { GAME_CONSTANTS } from '@/config/constants';
+import { upgradeStrike } from '@/systems/arsenal/upgrade-strike';
 import { eventBus } from '@/core/event-bus';
 import { gameState } from '@/managers/game-state';
 import { contaminantSystem } from '@/systems/contaminant-system';
@@ -314,7 +315,8 @@ export const saveManager = {
   },
   peekRiftCheckpoint(): RiftCheckpoint | null {
     const data = readSaveJson();
-    return data?.version === 2 && validSaveEnvelope(data) ? data.riftCheckpoint ?? null : null;
+    return data?.version === 2 && validSaveEnvelope(data) && data.riftCheckpoint
+      ? upgradeStrike(data.riftCheckpoint, data.inventory.run?.meleeVersion) : null;
   },
 
   /** Capture once after the simulation frame. The returned operation retries
@@ -388,7 +390,8 @@ export const saveManager = {
         try {
           const data = JSON.parse(raw) as ExpeditionSaveData;
           if (validSaveEnvelope(data) && data.version === 2) {
-            checkpoint = data.riftCheckpoint ?? null; departure = data.riftDeparture ?? null;
+            checkpoint = data.riftCheckpoint ? upgradeStrike(data.riftCheckpoint, data.inventory.run?.meleeVersion) : null;
+            departure = data.riftDeparture ?? null;
             runStatus = data.inventory.run?.status ?? null;
           }
         } catch { /* Preserve unreadable bytes; the normal loader rejects them. */ }
@@ -428,7 +431,10 @@ export const saveManager = {
       // Future: add migration functions here
       return false;
     }
-    if (data.version === 2 && data.riftCheckpoint && !validateRiftState?.(data.riftCheckpoint, data.inventory)) return false;
+    if (data.version === 2 && data.riftCheckpoint) {
+      data.riftCheckpoint = upgradeStrike(data.riftCheckpoint, data.inventory.run?.meleeVersion);
+      if (!validateRiftState?.(data.riftCheckpoint, data.inventory)) return false;
+    }
     if (data.version === 2 && data.riftCheckpoint?.identity.worldId === 'procedural-rift') {
       const conditions = (data.riftCheckpoint.state as import('@/systems/rift-recovery-state').RiftRecoveryState).conditions;
       const upgrades = data.growth.upgrades;

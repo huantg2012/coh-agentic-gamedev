@@ -1,8 +1,28 @@
 import { Box3, CylinderGeometry, LatheGeometry, Matrix4, Mesh, Object3D, Plane, Vector3 } from 'three';
 import { handScale } from '@/systems/crystal/gear-hand';
+import { contacts, type AttackPlan } from '@/systems/arsenal/projection';
 
 type Part = '头部' | '躯干' | '肩部';
 export type PracticeHit = { part: Part; point: Vector3; t: number };
+
+// The authored starting stance is the outer edge in this room. Measure
+// against the fixed foot of the post; the head recoiling, the eye following
+// the blow and the point travelling after contact cannot extend this edge.
+export function fieldContact(plan: Pick<AttackPlan, 'mode' | 'reach' | 'width' | 'targets'>,
+  reach: number, body: Object3D, contact: ReturnType<typeof practiceContact>) {
+  const { x, y, z } = body.position;
+  const r = Math.hypot(x, z);
+  if (!r || r > reach + 1e-8) return;
+  const yaw = Math.atan2(x, z) - body.rotation.y;
+  const angle = Math.atan2(Math.sin(yaw), Math.cos(yaw)) * 180 / Math.PI;
+  const distance = Math.min(1, r / reach) * plan.reach;
+  if (!contacts(plan, [{ id: 'pad', angle, distance }]).length) return;
+  // The field resolves lateral coverage. In the room, also require the
+  // aimed elevation to cross real leather, never the post or floor.
+  const extent = r + .35;
+  const end = new Vector3(-x * .35 / r, y + extent * Math.tan(body.rotation.x), -z * .35 / r);
+  return contact(body.position, end, .006);
+}
 
 // Sweep each material point along its own path. Find the first crossing
 // in time, irrespective of which end of the edge happens to be listed first.

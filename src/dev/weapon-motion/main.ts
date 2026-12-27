@@ -6,6 +6,7 @@ import desk from './desk.html?raw';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { fieldFile, type ModelBank } from '@/systems/crystal/models';
 import { outfitIcon } from '@/systems/outfit/catalog';
+import { inRotation, styles } from '@/systems/arsenal/melee';
 import { Studio, modes } from '../showroom/studio';
 import { floorGrid } from './floor-grid';
 import { weaponStudy, type WeaponStudy } from './weapon-study';
@@ -22,8 +23,8 @@ const category = select('category'), progress = select('progress-filter');
 const mode = select('view-mode'), copy = get<HTMLButtonElement>('copy');
 const params = new URLSearchParams(location.search);
 const requested = library.find(w => w.base.id === params.get('weapon'));
-const retired = params.get('weapon') === 'baton';
-let current = requested ?? (retired ? library.find(w => w.base.id === 'crowbar') : undefined) ?? defaultItem;
+const retired = params.get('weapon') === 'baton' ? '警棍' : params.get('weapon') === 'flail' ? '链锤' : undefined;
+let current = requested ?? (retired === '警棍' ? library.find(w => w.base.id === 'crowbar') : undefined) ?? defaultItem;
 let active: WeaponStudy | undefined, request = 0;
 let timer = 0;
 
@@ -118,7 +119,11 @@ let eventRows: HTMLButtonElement[] = [];
 
 function changed(version: Version, take: Take, time: number) {
   selectedStrike = -1;
-  get('approval').textContent = version.status + (version.draft ? ' · 仅工坊' : '');
+  const style = styles[current.base.id];
+  const live = style ? (current.base.type === '锤' ? [6, 7, 8, 9, 10] : [21, 22, 23, 24, 25]).includes(version.draft)
+    : inRotation(current.base) && version.draft === 0;
+  const scope = live ? '裂隙已采用' : version.draft ? '仅工坊' : '历史对照';
+  get('approval').textContent = live && version.status === '动作试作' ? scope : version.status + ' · ' + scope;
   get('approval').classList.toggle('approved', version.status === '已验收');
   get('track').textContent = current.base.type + ' / ' + (version.name ?? (version.strokes ? version.label : current.track));
   get('version-name').textContent = versionName(version);
@@ -281,7 +286,7 @@ document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'f') motion.resetView();
 });
 
-if (!requested && params.has('weapon')) notify((retired ? '警棍已从动作工坊移除' : '未找到武器') + '，已打开' + current.base.name + '。');
+if (!requested && params.has('weapon')) notify((retired ? retired + '已从动作工坊移除' : '未找到武器') + '，已打开' + current.base.name + '。');
 if (params.get('practice') === '1') enterPractice();
 else void openItem(current, !requested && params.has('weapon') ? new URLSearchParams() : params);
 let last = performance.now();

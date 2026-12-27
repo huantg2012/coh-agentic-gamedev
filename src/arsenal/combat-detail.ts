@@ -1,3 +1,5 @@
+import { inRotation, styles } from '@/systems/arsenal/melee';
+import { seriesRows } from '@/systems/arsenal/describe';
 import { singleTarget } from '@/systems/arsenal/benchmark';
 import type { AttackPlan, GearTotal } from '@/systems/arsenal/projection';
 import type { WeaponBase } from '@/systems/arsenal/catalog';
@@ -18,17 +20,20 @@ function hitArea(a: AttackPlan) {
     <div><b>${a.targets} 个目标</b>${a.reach} 距离<br>${a.mode === 'fan' ? a.width + '° 扇面' : a.width + ' 宽直道'}</div></div>`;
 }
 
-export function combatDetail(b: WeaponBase, plan: AttackPlan, stats: GearTotal, durability: string) {
+export function combatDetail(b: WeaponBase, plan: AttackPlan, series: readonly AttackPlan[], stats: GearTotal, durability: string) {
   let html =
-    heading('出手与覆盖') +
+    (inRotation(b) ? '' : note('这件武器暂时退出正式裂隙，图谱保留原有档案。')) +
+    heading(plan.combo ? '三击共用范围' : '出手与覆盖') +
     hitArea(plan) +
     facts([
       ['首次接触', Math.round(plan.contact) + ' 毫秒'],
-      ['整次间隔', Math.round(plan.interval) + ' 毫秒'],
+      [plan.combo ? '单击收势' : '整次间隔', Math.round(plan.interval) + ' 毫秒'],
+      ...seriesRows(series),
       ['挥空 / 击中 / 击倒声半径', [plan.swing, plan.hit, plan.kill].join(' / ')],
       ['耐久上限', durability],
     ]);
-  const samples = singleTarget(plan, stats.values.ward, stats.condition.pollution);
+  if (plan.combo) html += note(styles[b.id]!.role + '。接触时刻从首次出手起算。');
+  const samples = singleTarget(series, stats.values.ward, stats.condition.pollution);
   html +=
     heading('单敌击倒试算') +
     '<table><thead><tr><th>敌人生命</th><th>击数</th><th>平均秒</th><th>命中污染</th></tr></thead><tbody>' +

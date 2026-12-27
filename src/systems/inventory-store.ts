@@ -5,7 +5,8 @@ import { count, depart, validHistory } from './arsenal/history';
 import { assemble, evaluate } from './arsenal/projection';
 import { breachPlan } from './arsenal/tools';
 import { validReport, type GearReport } from './arsenal/events';
-import { account, changeWish, type GearKind, validDiscovery, validDiscoveryRun } from './arsenal/loot';
+import { availableItem, inRun } from './arsenal/melee';
+import { account, applyRotation, liveWish, changeWish, type GearKind, validDiscovery, validDiscoveryRun } from './arsenal/loot';
 import { killDrop } from './outfit-loot';
 import { INVENTORY_RULES, CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
 import { getCatalogDefinition,getCatalogItemWeight,getCatalogRuntimeAbility,getContaminantSlot,validateCatalogContaminant } from './contaminant-catalog';
@@ -142,7 +143,9 @@ export class InventoryStore {
     return view;
   }
   getGearDiscovery() {
-    return copy(this.state.arsenal ?? { seen: [] });
+    const d = copy(this.state.arsenal ?? { seen: [] });
+    if (this.state.run?.status !== 'active') applyRotation(d);
+    return d;
   }
   getGearHistory() {
     return this.state.gearHistory;
@@ -395,6 +398,8 @@ export class InventoryStore {
         !validBelongings(run)
       )
         return false;
+      if (run.status === 'active' && run.meleeVersion && state.items.some(i =>
+        !availableItem(i, run.meleeVersion) && i.location.kind !== 'stash')) return false;
       if (run.status === 'active' && run.arsenalVersion === 8 && assemble(state).conflicts.length) return false;
       if(run.catalogVersion!==undefined&&!['legacy-v1','contaminant-v1'].includes(run.catalogVersion))return false;
       if(run.lootAlgorithmVersion!==undefined&&run.lootAlgorithmVersion!==1)return false;
@@ -432,12 +437,28 @@ export class InventoryStore {
   }
   ensureStarter(replacementId?: string): InventoryResult<string | null> {
     if (this.state.run?.status === 'active') return fail('run-active');
-    const owned = this.state.items.find(item => item.kind === 'weapon' && item.weapon.stage === 'tool' && item.weapon.usesRemaining > 0);
-    if (owned) return success(owned.id);
+    const owned = this.state.items.find(item => item.kind === 'weapon' && availableItem(item)
+      && item.weapon.stage === 'tool' && item.weapon.usesRemaining > 0);
+    const retired = this.state.items.filter(i => !availableItem(i) && i.location.kind !== 'stash');
+    if (owned && !retired.length) return success(owned.id);
     const definitionId = this.rules.starterDefinitionId;
-    if (!definitionId || (definitionId !== 'crowbar' && !this.rules.weaponDefinition(definitionId)))
+    if (!owned && (!definitionId || (definitionId !== 'crowbar' && !this.rules.weaponDefinition(definitionId))))
       return fail('missing-weapon');
     return this.transaction(state => {
+      // Only at the hub. No sale, reroll, durability change or loss of offering progress.
+      const replace = retired.some(i => i.id === state.equipment.weaponId);
+      for (const old of retired) {
+        const piece = state.items.find(i => i.id === old.id)!;
+        if (piece.location.kind === 'defense') state.equipment.defenseIds[piece.location.slot] = null;
+        piece.location = { kind: 'stash' };
+      }
+      if (owned) {
+        if (replace) {
+          state.equipment.weaponId = owned.id;
+          state.items.find(i => i.id === owned.id)!.location = { kind: 'carried' };
+        }
+        return success(owned.id);
+      }
       const id = replacementId ?? `WPN_${crypto.randomUUID()}`;
       if (state.items.some(item => item.id === id)) return fail('duplicate-id');
       if (definitionId === 'crowbar')
@@ -449,7 +470,7 @@ export class InventoryStore {
         state.items.push({
           kind: 'weapon',
           id,
-          weapon: createWeaponInstance(definitionId, true, id),
+          weapon: createWeaponInstance(definitionId!, true, id),
           location: { kind: 'carried' },
         });
       state.equipment.weaponId = id;
@@ -478,6 +499,7 @@ export class InventoryStore {
         return success(undefined);
       }
       if (item?.kind !== 'weapon' || !['stash', 'carried'].includes(item.location.kind)) return fail('invalid-item');
+      if (!availableItem(item)) return fail('incompatible');
       if (item.weapon.stage !== 'tool' || item.weapon.usesRemaining <= 0) return fail('not-ready');
       const old = state.items.find(value => value.id === state.equipment.weaponId);
       if (old && old.id !== id && id) count(state, old, 'replaced');
@@ -520,6 +542,7 @@ export class InventoryStore {
   preferGear(kind: GearKind, group: string | null, base?: string): InventoryResult {
     return this.transaction((state) => {
       if (state.run?.status === 'active') return fail('run-active');
+      if (group && !liveWish(group, base)) return fail('incompatible');
       if (!changeWish((state.arsenal ??= { seen: [] }), kind, group, base)) return fail('incompatible');
       return success(undefined);
     });
@@ -528,7 +551,7 @@ export class InventoryStore {
     return this.transaction((state) => {
       if (state.run?.status === 'active') return fail('run-active');
       const item = state.items.find((i) => i.id === id);
-      if (!item || !['stash', 'defense'].includes(item.location.kind)) return fail('wrong-location');
+      if (!item || !availableItem(item) || !['stash', 'defense'].includes(item.location.kind)) return fail('wrong-location');
       const g = gearOf(item),
         next = g && directedRoll(g, mechanism);
       if (!next || !g) return fail('incompatible');
@@ -611,7 +634,7 @@ export class InventoryStore {
       if (state.run?.status === 'active') return fail('run-active');
       if (slot < 0 || slot >= this.rules.defenseSlotCount()) return fail('incompatible');
       const item = id ? state.items.find(value => value.id === id) : undefined;
-      if (id && (!item || getEquipmentLifecycle(item).stage !== 'defense' || item.location.kind !== 'stash')) return fail('incompatible');
+      if (id && (!item || !availableItem(item) || getEquipmentLifecycle(item).stage !== 'defense' || item.location.kind !== 'stash')) return fail('incompatible');
       const old = state.items.find(value => value.id === state.equipment.defenseIds[slot]);
       if(id&&old&&old.id!==id)return fail('incompatible');
       if (old) old.location = { kind: 'stash' };
@@ -620,13 +643,15 @@ export class InventoryStore {
       return success(undefined);
     });
   }
-  beginRun(runId: string, versions?: {catalogVersion:'legacy-v1'|'contaminant-v1';lootAlgorithmVersion:1;combatRulesVersion:1|2;arsenalVersion?:8}, worldVisit?: RiftWorldVisit): InventoryResult {
+  beginRun(runId: string, versions?: {catalogVersion:'legacy-v1'|'contaminant-v1';lootAlgorithmVersion:1;combatRulesVersion:1|2;arsenalVersion?:8;meleeVersion?:1|2}, worldVisit?: RiftWorldVisit): InventoryResult {
     return this.transaction(state => {
       if (worldVisit !== undefined && !validRiftWorldVisit(worldVisit)) return fail('invalid-item');
       if (state.run?.id === runId) return fail('run-active');
       if (state.run?.status === 'active') return fail('run-active');
       if (!state.equipment.weaponId || !state.items.some(item => item.id === state.equipment.weaponId && item.kind === 'weapon' && item.weapon.stage === 'tool' && item.weapon.usesRemaining > 0)) return fail('missing-weapon');
       if (this.weight(state) > this.capacity(state)) return fail('overweight');
+      if (versions?.meleeVersion && (versions.arsenalVersion !== 8 ||
+        state.items.some(i => i.location.kind !== 'stash' && !availableItem(i, versions.meleeVersion)))) return fail('incompatible');
       if (versions?.arsenalVersion === 8 && assemble(state).conflicts.length) return fail('incompatible');
       const toolSlotCount = this.rules.toolSlotCount();
       for (let slot = 0; slot < state.equipment.toolIds.length; slot++) {
@@ -658,6 +683,7 @@ export class InventoryStore {
       });
       state.run = { id: runId, status: 'active', carriedOutIds: state.items.filter(item => item.location.kind === 'carried').map(item => item.id), revealedNodes: {}, destroyedIds: [], ...versions, actionReceipts: {}, passiveReceipts };
       if (versions?.arsenalVersion === 8) {
+        if (versions.meleeVersion) applyRotation((state.arsenal ??= { seen: [] }));
         state.run.gearStart = copy((state.arsenal ??= { seen: [] }));
         state.run.gearReveals = [];
         state.run.firstAtStart = state.firstWeaponDiscovered;
@@ -698,6 +724,7 @@ export class InventoryStore {
           const g = gearOf(item)!;
           if (
             !validGear(g, item.kind) ||
+            (run.meleeVersion && !inRun(catalog[g.definitionId]!, run.meleeVersion)) ||
             g.stage !== 'defense' ||
             g.roll!.directed ||
             g.roll!.origin === 'relief' ||

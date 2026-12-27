@@ -19,6 +19,7 @@ import {
   gearWeight,
   weaponSpec,
 } from './catalog';
+import { following, opening, strikeTiming, type Passage } from './melee';
 import { attackPlan, contacts, assemble, evaluate } from './projection';
 import { FieldEffects, pct, round2 } from './events';
 import { useOf, doseFor } from './tools';
@@ -176,7 +177,11 @@ export function caseRun(
     cancelUse: '取消破封',
     leave: '脱战',
   };
-  for (const cmd of scenario.steps ?? []) {
+  // Adjacent attacks are buffered. Waiting, using a tool or taking a
+  // scripted hit gives the previous attack its independent recovery.
+  let passage: Passage = opening;
+  const steps = scenario.steps ?? [];
+  for (const [i, cmd] of steps.entries()) {
     if (hp <= 0) break;
     const [action, param] = cmd.split(' '),
       k = Number(param ?? 0),
@@ -193,7 +198,7 @@ export function caseRun(
       text = '破封中止，保留原件';
     } else if (!durability && (action === 'attack' || action === 'wall')) text = '武器已损坏';
     else if (action === 'attack' || action === 'wall') {
-      const a = attackPlan(weapon, z);
+      const a = attackPlan(weapon, z, 1, passage);
       interval = a.interval;
       f.totals.swings++;
       const hit = Math.min(a.high, a.low + Math.floor((sequence[idx++] ?? 0) * (a.high - a.low + 1)));
@@ -232,7 +237,14 @@ export function caseRun(
           text += ' · 末击后损坏';
         }
       } else text = '未接触，不扣耐久';
-      advance(a.interval - a.contact);
+      const next = steps[i + 1]?.split(' ')[0];
+      passage = opening;
+      if (a.combo && durability && (next === 'attack' || next === 'wall')) {
+        const to = live.length ? 'hit' : 'miss';
+        interval = strikeTiming(a.base, { ...a.combo, to }).interval;
+        passage = { index: following(a.combo.index), from: to, to: 'rest' };
+      }
+      advance(interval - a.contact);
     } else if (action === 'hurt' || action === 'floor' || action === 'boss') {
       const raw = enemy.damage,
         guard = action === 'floor' ? Math.min(50, z.values.guard + z.values.shell) : z.values.guard;
@@ -341,6 +353,6 @@ export function caseRun(
     names: items.map((i) => gearName(gearOf(i)!)),
     weapon: weaponSpec(weapon)!,
     clock: f.state.clock,
-    initialAttack: attackPlan(weapon, initial),
+    initialAttack: attackPlan(weapon, initial, 1, opening),
   };
 }

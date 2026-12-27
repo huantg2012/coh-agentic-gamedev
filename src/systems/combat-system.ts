@@ -1,3 +1,4 @@
+import { following, strikeTiming, type Passage } from './arsenal/melee';
 import { actionTiming, contacts, validPlan, type AttackPlan } from './arsenal/projection';
 import { catalog, isWeapon, gearName } from './arsenal/catalog';
 import { validFieldState, type FieldState } from './arsenal/events';
@@ -80,7 +81,7 @@ export interface CombatHooks {
   captureEnemyVisual?(enemyId: string): FormFlashSource | undefined;
   onNoise(pos: Readonly<Vector2>, radius: number, level: NoiseLevel): void;
   /** Optional until an audio manager exists. */
-  onCue?(cue: CombatCueId, pos: Readonly<Vector2>): void;
+  onCue?(cue: CombatCueId, pos: Readonly<Vector2>, plan?: AttackPlan): void;
 }
 
 /**
@@ -353,7 +354,7 @@ export function validateCombatRuntimeState(value: unknown, maxHealth: number = G
     || !runtimeWeapon(value.weaponId) || !runtimeWeapon(value.swingWeaponId)
     || !runtimeInteger(value.runSeed, 0, 0xffffffff) || !runtimeInteger(value.attackSequence)
     || !runtimeInteger(value.damageThisSwing) || !runtimeNumber(value.bufferedMs, 0, a?a.interval/4:value.stroke ? strokeBufferMs(value.stroke) : 100)
-    || !runtimeNumber(value.contactRemainingMs, 0, value.stroke ? strokeHoldMs(value.stroke) : p.contactHoldMs)
+    || !runtimeNumber(value.contactRemainingMs, 0, a?.combo ? strikeTiming(a.base, a.combo).hold : value.stroke ? strokeHoldMs(value.stroke) : p.contactHoldMs)
     || !runtimeNumber(value.contactElapsedMs, 0, timing.windupMs + timing.activeMs)
     || !runtimeInteger(value.attackTokensInUse, 0, c.ENEMY_ATTACK_TOKENS)
     || !Array.isArray(value.enemies) || value.enemies.length > 4096) return false;
@@ -368,6 +369,21 @@ export function validateCombatRuntimeState(value: unknown, maxHealth: number = G
   } else {
     const weapon = value.swingWeaponId ? WEAPON_DATA[value.swingWeaponId] : undefined;
     if (a) {
+      if (a.combo) {
+        const { from, to, index, cancelledAt } = a.combo;
+        const time = strikeTiming(a.base, a.combo);
+        if (cancelledAt !== undefined) {
+          const branch = value.weaponUseCommitted ? 'hit' : 'miss';
+          if (cancelledAt > value.swingElapsedMs || cancelledAt < (branch === 'hit' ? time.hitCut : time.missCut)
+            || cancelledAt >= strikeTiming(a.base, { ...a.combo, to: branch }).interval) return false;
+        }
+        const expectedHold = value.weaponUseCommitted ? Math.max(0, time.hold + a.contact - value.swingElapsedMs) : 0;
+        if (value.bufferedMs || value.attackSequence <= index || (from !== 'rest' && value.attackSequence < 2)
+          || (to !== 'rest' && (value.weaponId !== value.swingWeaponId || (to === 'hit') !== value.weaponUseCommitted
+            || value.swingElapsedMs < (to === 'hit' ? time.hitCut : time.missCut)))
+          || Math.abs(expectedHold - value.contactRemainingMs) > 1e-5
+          || value.contactElapsedMs !== (value.weaponUseCommitted ? a.contact : 0)) return false;
+      }
       if (
         !value.swingWeaponId ||
         a.base !== (weapon ? 'crowbar' : value.swingWeaponId) ||
@@ -455,6 +471,10 @@ export class CombatSystem implements CombatSystemAPI {
   private resolvingProgress?: number;
   private damageThisSwing = 0;
   private bufferedMs = 0;
+  // Input intent lives only until release / a UI fence. Only the splice
+  // actually entered by a strike belongs to its recoverable motion.
+  private taps = 0;
+  private held = false;
   private contactRemainingMs = 0;
   private contactElapsedMs = 0;
   private readonly hitHosts = new Set<string>();
@@ -520,7 +540,8 @@ export class CombatSystem implements CombatSystemAPI {
     this.attackSequence = 0;
     this.stroke = undefined;
     this.contactElapsedMs = this.contactRemainingMs = 0;
-    this.bufferedMs = 0;
+    this.plan = undefined;
+    this.clearAttackBuffer();
     this.bodyTargets.clear();
     this.externalTargets.clear();
     this.attackTokensInUse = 0;
@@ -584,7 +605,7 @@ export class CombatSystem implements CombatSystemAPI {
     if (enabled) return;
     this.clearPlayerHitFlash();
     this.clearAttackBuffer();
-    if (this.stroke) this.cooldownRemainingMs = 0;
+    if (this.stroke || this.plan) this.cooldownRemainingMs = 0;
     this.cancelSwing();
     this.clearAllWindups();
   }
@@ -680,6 +701,8 @@ export class CombatSystem implements CombatSystemAPI {
     }
     this.clearPlayerHitFlash();
     if (value.field) this.hooks.arsenal!.restore(value.field);
+    this.held = false;
+    this.taps = 0;
     this.plan = value.plan && structuredClone(value.plan);
     this.enabled = value.enabled; this.health = value.health; this.dead = value.dead;
     this.phase = value.phase; this.swingElapsedMs = value.swingElapsedMs; this.attackAngle = value.attackAngle;
@@ -703,8 +726,7 @@ export class CombatSystem implements CombatSystemAPI {
     this.attackTokensInUse = value.attackTokensInUse;
     this.meleeTargets.length = 0; this.candidates.length = 0; this.candidateCount = 0;
     this.clearAllFx();
-    if (this.phase === 'idle'||this.plan&&this.swingElapsedMs>=.8*this.plan.interval) this.player.clearSpeedModifier(SLOW_SOURCE);
-    else this.player.setSpeedModifier(SLOW_SOURCE, GAME_CONSTANTS.COMBAT.ATTACK_SELF_SLOW);
+    this.syncAttackSpeed();
     this.syncEquippedVisual();
     this.syncWeaponPose();
   }
@@ -759,10 +781,41 @@ export class CombatSystem implements CombatSystemAPI {
     this.externalTargets.delete(provider);
   }
 
-  clearAttackBuffer(): void { this.bufferedMs = 0; }
+  // A branch changes the interval immediately, even on a frame ending
+  // exactly at the cut. The movement state saved that frame must agree.
+  private syncAttackSpeed(): void {
+    if (this.phase === 'idle' || (this.plan && this.swingElapsedMs >= .8 * this.plan.interval)) {
+      this.player.clearSpeedModifier(SLOW_SOURCE);
+    } else this.player.setSpeedModifier(SLOW_SOURCE, GAME_CONSTANTS.COMBAT.ATTACK_SELF_SLOW);
+  }
 
-  requestPlayerAttack(): void {
+  clearAttackBuffer(): void {
+    this.bufferedMs = this.taps = 0;
+    this.held = false;
+    // A menu can open in the short bridge before the next strike starts.
+    // Restore the solo recovery without refunding or repeating its contact.
+    const a = this.plan;
+    if (a?.combo && a.combo.to !== 'rest') {
+      a.combo.cancelledAt = this.swingElapsedMs;
+      a.combo.to = 'rest';
+      a.interval = strikeTiming(a.base, a.combo).interval;
+      this.cooldownRemainingMs = a.interval - this.swingElapsedMs;
+      this.syncAttackSpeed();
+      this.syncWeaponPose();
+    }
+  }
+
+  releasePlayerAttack(): void { this.held = false; }
+
+  requestPlayerAttack(held = false): void {
     if (!this.enabled || this.dead || this.weaponId === null || this.hooks.arsenal?.busy) return;
+    if (this.hooks.arsenal?.store.getRun()?.meleeVersion) {
+      this.held = held;
+      if (this.plan) {
+        this.taps = Math.min(this.taps + 1, 2);
+        return;
+      }
+    }
     if (this.cooldownRemainingMs > 0 || this.phase !== 'idle') {
       const buffer = this.plan ? this.plan.interval / 4 : this.stroke ? strokeBufferMs(this.stroke) : 100;
       if (this.cooldownRemainingMs <= buffer + (this.stroke ? STROKE_EPSILON_MS : 0)) this.bufferedMs = buffer;
@@ -771,8 +824,8 @@ export class CombatSystem implements CombatSystemAPI {
     this.beginSwing();
   }
 
-  private beginGearSwing(field: FieldArsenal) {
-    const a = field.plan(true);
+  private beginGearSwing(field: FieldArsenal, passage?: Passage) {
+    const a = field.plan(true, passage);
     if (!a || !this.weaponId || field.busy) {
       this.clearAttackBuffer();
       return;
@@ -792,7 +845,7 @@ export class CombatSystem implements CombatSystemAPI {
     this.hitNoiseSent = false;
     this.player.setSpeedModifier(SLOW_SOURCE, GAME_CONSTANTS.COMBAT.ATTACK_SELF_SLOW);
     const origin = this.player.getPosition();
-    this.cue('combat.cue.swing', origin);
+    if (!a.combo) this.cue('combat.cue.swing', origin);
     field.strikeSound(a, 'swing', origin);
     field.totals.swings++;
     field.live.changed();
@@ -800,9 +853,55 @@ export class CombatSystem implements CombatSystemAPI {
     this.syncWeaponPose();
   }
 
-  private advanceGear(dt: number, a: AttackPlan) {
+  // Hit, handoff and next windup may all fall in one frame. Split at
+  // contact first: even a slow frame cannot choose a branch before payment.
+  private advanceSeries(ms: number, field: FieldArsenal) {
+    while (ms > 0 && this.plan) {
+      const a = this.plan, c = a.combo, prev = this.swingElapsedMs;
+      const time = c && strikeTiming(a.base, c);
+      const result = this.weaponUseCommitted ? 'hit' : 'miss';
+      const cut = time && (result === 'hit' ? time.hitCut : time.missCut);
+      const branch = c && cut !== undefined && c.to === 'rest' && prev < cut && prev >= a.contact;
+      const boundary = prev < a.contact ? a.contact : branch ? cut! : a.interval;
+      const end = prev + ms + STROKE_EPSILON_MS >= boundary ? boundary : prev + ms;
+      // A fractional draw delta can lose a few ulps in (prev + ms) - prev.
+      // A partial segment always consumes this frame, including that residue.
+      ms = end === boundary ? ms - (end - prev) : 0;
+      // The audible rush belongs to acceleration. The AI has already
+      // heard the start of this attack, exactly once.
+      if (c) {
+        const rush = a.contact - (c.index === 2 ? 112 : 86) / c.rate;
+        if (prev < rush && end >= rush) this.cue('combat.cue.swing', this.player.getPosition());
+      }
+      this.cooldownRemainingMs = a.interval - end;
+      this.advanceGear(end - prev, a, end);
+      if (branch && end === cut && (this.taps || this.held) && this.weaponId && field.weapon?.id === a.id) {
+        if (this.taps) this.taps--;
+        c.to = result;
+        a.interval = strikeTiming(a.base, c).interval;
+        this.cooldownRemainingMs = a.interval - end;
+        this.syncAttackSpeed();
+      }
+      if (end < a.interval) continue;
+      const linked = c && c.to !== 'rest';
+      const repeat = linked || this.taps > 0 || this.held;
+      const valid = this.enabled && !this.dead && !field.busy && this.weaponId && field.weapon?.id === a.id;
+      this.cancelSwing();
+      if (!repeat || !valid) {
+        this.clearAttackBuffer();
+        break;
+      }
+      // An input after the branch still counts, but starts a fresh
+      // forehand from guard. Never jump from a late recovery into a cut.
+      if (!linked && this.taps) this.taps--;
+      this.beginGearSwing(field, linked ? { index: following(c.index), from: c.to, to: 'rest' } : undefined);
+    }
+    this.syncWeaponPose();
+  }
+
+  private advanceGear(dt: number, a: AttackPlan, exactEnd?: number) {
     const prev = this.swingElapsedMs;
-    this.swingElapsedMs += dt;
+    this.swingElapsedMs = exactEnd ?? prev + dt;
     this.contactRemainingMs = Math.max(0, this.contactRemainingMs - dt);
     if (prev < a.contact) {
       this.attackAngle = this.player.getFacingAngle();
@@ -815,7 +914,7 @@ export class CombatSystem implements CombatSystemAPI {
           ? 'active'
           : 'recovery';
     if (this.swingElapsedMs >= 0.8 * a.interval) this.player.clearSpeedModifier(SLOW_SOURCE);
-    if (this.swingElapsedMs + STROKE_EPSILON_MS >= a.interval) this.cancelSwing();
+    if (exactEnd === undefined && this.swingElapsedMs + STROKE_EPSILON_MS >= a.interval) this.cancelSwing();
   }
 
   private gearContacts(
@@ -933,7 +1032,7 @@ export class CombatSystem implements CombatSystemAPI {
       } finally {
         this.resolvingProgress = undefined;
       }
-      this.cue('combat.cue.hit', pos);
+      if (!a.combo || targets[0]!.id === id) this.cue('combat.cue.hit', pos);
       if (host && !t.isAlive()) {
         field.strikeSound(a, 'kill', pos);
         this.cue('combat.cue.enemyDeath', pos);
@@ -942,7 +1041,7 @@ export class CombatSystem implements CombatSystemAPI {
     this.contactElapsedMs = a.contact;
     this.contactRemainingMs = Math.max(
       0,
-      WEAPON_ATTACK_PROFILES.crowbar!.contactHoldMs - (this.swingElapsedMs - a.contact),
+      (a.combo ? strikeTiming(a.base, a.combo).hold : WEAPON_ATTACK_PROFILES.crowbar!.contactHoldMs) - (this.swingElapsedMs - a.contact),
     );
     if (debit.value.broken) {
       this.weaponId = null;
@@ -1023,6 +1122,10 @@ export class CombatSystem implements CombatSystemAPI {
 
   /** Only available inside the synchronous damage/death callbacks. Other
    * damage sources cannot inherit the motion of an overlapping swing. */
+  getResolvingPlan() {
+    return this.resolvingProgress !== undefined && this.plan?.combo ? this.plan : undefined;
+  }
+
   getResolvingStroke() {
     return this.stroke && this.resolvingProgress !== undefined
       ? { id: this.stroke.id, progress: this.resolvingProgress } : undefined;
@@ -1134,6 +1237,10 @@ export class CombatSystem implements CombatSystemAPI {
   // ------------------------------------------------------------------ player attack
 
   private updateSwing(dtMs: number): void {
+    if (this.plan && this.hooks.arsenal?.store.getRun()?.meleeVersion) {
+      this.advanceSeries(dtMs, this.hooks.arsenal);
+      return;
+    }
     // Split exactly at a queued legal start; a long frame never adds input latency.
     let remaining = dtMs;
     do {
@@ -1214,12 +1321,23 @@ export class CombatSystem implements CombatSystemAPI {
     const track = this.stroke ? CRYSTAL_SWINGS[this.stroke.id] : undefined;
     const timing = this.plan ? actionTiming(this.plan) : (track ?? p);
     const pose = this.weaponPose;
-    pose.plan=this.plan;pose.landed=this.weaponUseCommitted;
+    pose.plan = this.plan;
+    pose.landed = this.weaponUseCommitted;
+    pose.buffered = 0;
+    const combo = this.plan?.combo;
+    if (combo && this.plan && this.weaponId && combo.index < 2) {
+      const times = strikeTiming(this.plan.base, combo);
+      const linked = combo.to !== 'rest';
+      if (linked || this.swingElapsedMs < (pose.landed ? times.hitCut : times.missCut)) {
+        pose.buffered = Math.min(2 - combo.index, this.held ? 2 : this.taps + Number(linked));
+      }
+    }
     pose.sequence = this.attackSequence;
     pose.stroke = this.stroke;
     pose.phase = this.phase; pose.elapsedMs = this.swingElapsedMs; pose.facing = this.attackAngle;
     pose.windupMs = timing.windupMs; pose.activeMs = timing.activeMs; pose.recoveryMs = timing.recoveryMs;
-    pose.contactHoldMs = this.stroke ? strokeHoldMs(this.stroke) : p.contactHoldMs; pose.contactRemainingMs = this.contactRemainingMs;
+    pose.contactHoldMs = this.plan?.combo ? strikeTiming(this.plan.base, this.plan.combo).hold
+      : this.stroke ? strokeHoldMs(this.stroke) : p.contactHoldMs; pose.contactRemainingMs = this.contactRemainingMs;
     pose.contactElapsedMs = this.contactElapsedMs;
     this.player?.setWeaponAttackPose?.(pose);
   }
@@ -1838,7 +1956,7 @@ export class CombatSystem implements CombatSystemAPI {
 
   private cue(id: CombatCueId, position: Readonly<Vector2>): void {
     this.lastCue = id;
-    this.hooks.onCue?.(id, position);
+    this.hooks.onCue?.(id, position, this.plan);
   }
 
   /** Single funnel for the exposure half of the price, so it stays observable. */

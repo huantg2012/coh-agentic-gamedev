@@ -302,7 +302,7 @@ function* travel(s, nav, log, options) {
           angle += dif * 0.5;
       }
       const ready = d <= hitRange() + 1 && Math.abs(arc(angle - s.player.getFacingAngle())) < 0.18;
-      const attack = ready && ms() - last > Math.max(120, plan.interval - 35);
+      const attack = ready && ((options.combo && !!plan.combo) || ms() - last > Math.max(120, plan.interval - 35));
       if (attack) last = ms();
       // A second run on the same assignment changes only the resource
       // fight. Watch the telegraph and try to preserve a weapon's reach

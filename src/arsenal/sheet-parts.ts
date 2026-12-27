@@ -167,7 +167,7 @@ function totals(b: Base, p: Projection) {
   }
   const weight = z.weight !== b.weight_tenths ? `<s>${b.weight_tenths / 10}</s> ${mark('right')}` : '';
   const attack = plan
-    ? `<div class="primary"><b>${plan.low + plan.shapeDamage}–${plan.high + plan.shapeDamage}</b> 伤害 <span>${fmt(1000 / plan.interval)} 次 / 秒</span></div>`
+    ? `<div class="primary"><b>${plan.low + plan.shapeDamage}–${plan.high + plan.shapeDamage}</b> ${plan.combo ? '首击' : '伤害'} <span>${fmt(1000 * p.series.length / p.series.reduce((n, a) => n + a.interval, 0))} 次 / 秒</span></div>`
     : '';
   return `${attack}<div class="applied">${rows.join('')}<div class="total-row"><span>重量</span>${weight}<b>${(z.weight / 10).toFixed(1)}</b></div></div>`;
 }
@@ -187,7 +187,7 @@ export function result(b: Base, s: Fitting, p: Projection, rows: Examples) {
   const exchange = stats.exchange
     ? `<p class="exchange ${stats.exchange.paid ? '' : 'cannot'}">${stats.exchange.paid ? '常驻属性足够，已计入交换结果。' : '这件装备的常驻属性不足，需其他防具补足才能交换。'}</p>`
     : '';
-  const review = isWeapon(b) && plan ? combatDetail(b, plan, stats, z.rows[z.rows.length - 1]![1]!) : '';
+  const review = isWeapon(b) && plan ? combatDetail(b, plan, p.series, stats, z.rows[z.rows.length - 1]![1]!) : '';
   const match = rows.find((r) => r.exact);
   return `<div class="sheet-title"><h3>${mark('trial')}试配结果</h3><button data-clear ${s.rank ? '' : 'disabled'}>${mark('resetAll')}重置</button></div>
     <p class="rules">只在图谱中预览，不会改动游戏行装。</p>

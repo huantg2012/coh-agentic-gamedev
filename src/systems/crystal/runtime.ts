@@ -1,5 +1,7 @@
 import { GAME_CONSTANTS } from '@/config/constants';
 import { ease } from '../motion/phrasing';
+import { inspectionClock } from './inspection';
+import { meleeEye, resetEye, strikeDisplay } from './melee-eye';
 import { playerResponse, swingView } from './hand-motion';
 import { FieldPowers } from '../outfit/field-powers';
 import { readWornModels } from '../outfit/dressing';
@@ -74,6 +76,10 @@ export class CrystalRuntime implements RiftDevRuntime {
   private time = 0;
   private last = 0;
   private step = 0;
+  private readonly inspect = inspectionClock((part, pan, rate, volume) => {
+    audioManager.playSFX('sfx-inspect-' + part, { priority: 'low', pan, rate, volume });
+  });
+  private readonly displayStrike = strikeDisplay();
   private walking = 0;
   private readonly reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private tex = glowTexture();
@@ -250,6 +256,7 @@ export class CrystalRuntime implements RiftDevRuntime {
         );
         const fall = ease(progress, 0.13, 0.94);
         const death = Math.max(0.0001, progress);
+        resetEye(this.hands.eye);
         this.hands.update(frame, this.step, this.walking * (1 - fall), death);
         this.bodyShadow?.update(frame, death);
         const { direction, recoil } = playerResponse(frame, progress);
@@ -280,7 +287,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     const range = crystal.range(),
       pressure = crystal.pressure();
     const { direction, recoil } = playerResponse(frame, 0);
-    const weight = this.reduceMotion.matches ? undefined : swingView(p.attack);
+    const weight = this.reduceMotion.matches || p.attack.plan?.combo ? undefined : swingView(p.attack);
     const pulse = r100MaterialPressure(this.time, this.world.definition.motion_period);
     this.audio.update(this.time, pulse, p.position, this.sources, true);
     camera.position.set(x, keeperEyeHeight + 0.48 * walking * Math.sin(step * 2) + 0.1 * Math.sin(t * 2), z);
@@ -290,6 +297,8 @@ export class CrystalRuntime implements RiftDevRuntime {
       walking * 0.005 * Math.sin(step) - direction * recoil * 0.038 + (weight?.roll ?? 0),
       'YXZ',
     );
+    const attack = this.displayStrike(p.attack);
+    meleeEye(this.hands.eye, camera, attack, this.reduceMotion.matches);
     this.forest.dome.position.copy(camera.position);
     const edge = (this.lastEdge = this.forest.update(x, z, t, true));
     if (this.basin) {
@@ -311,10 +320,18 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.layout(frame, t, this.context.visibilityAt);
     this.powers.update(frame);
     this.lens.update(frame, pressure, this.reduceMotion.matches);
-    this.hands.update(frame, step, walking);
+    const warning = this.titan?.(this.time, p.position, false, this.creatureView);
+    const study = this.inspect.update(this.time, a, controls.pitch,
+      !!p.resting && !warning && !this.reduceMotion.matches, p.attack.phase !== 'idle');
+    const focus = p.attack.phase !== 'idle' ? 'attack' :
+      study && study.ms > 130 && study.weight > .5 && p.resting ? 'inspect' : undefined;
+    if (focus !== this.glass.dataset.handFocus) {
+      if (focus) this.glass.dataset.handFocus = focus;
+      else delete this.glass.dataset.handFocus;
+    }
+    this.hands.update(frame, step, walking, 0, study, attack);
     this.bodyShadow?.update(frame);
     this.gearUI.update(frame, camera, this.hands, this.context.visibilityAt);
-    const warning = this.titan?.(this.time, p.position, false, this.creatureView);
     const hidden = !!warning || this.time > 15000 || controls.locked;
     if (this.hint.hidden !== hidden) this.hint.hidden = hidden;
     if (pressure !== this.lastPressure) {
@@ -325,8 +342,8 @@ export class CrystalRuntime implements RiftDevRuntime {
     const message = controls.locked
       ? ''
       : this.time < 10000
-        ? this.world.sample.profile.label + '　·　WASD 移动　单击锁定视角　左键挥击　长按 E 翻找'
-        : '右键拖动或方向键转向　空格挥击　Tab 背包';
+        ? this.world.sample.profile.label + '　·　WASD 移动　单击锁定视角　' + (p.melee ? '左键点按出招，按住连击' : '左键挥击') + '　长按 E 翻找'
+        : '右键拖动或方向键转向　' + (p.melee ? '空格点按出招，按住连击' : '空格挥击') + '　Tab 背包';
     if (this.hint.textContent !== message) this.hint.textContent = message;
     this.haze.render(renderer, this.scene, camera, t, range, pressure, edge);
   }

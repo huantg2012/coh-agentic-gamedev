@@ -60,7 +60,7 @@ export function wishPicker(d: GearDiscovery, kind: GearKind, dispatch: (a: Inven
   const root = node('div'),
     w = d[kind],
     title = kind === 'weapon' ? '武器' : '防具';
-  const group = picker(title + '偏好', [['', '不指定'], ...categoryPools(kind).map((x) => [x, x])], w?.group ?? '');
+  const group = picker(title + '偏好', [['', '不指定'], ...categoryPools(kind, true).map((x) => [x, x])], w?.group ?? '');
   const current = node('p'),
     conditions = node('p'),
     confirm = node('button', '保存偏好'),
@@ -73,8 +73,8 @@ export function wishPicker(d: GearDiscovery, kind: GearKind, dispatch: (a: Inven
     : '尚未指定';
   function refresh() {
     const id = group.value,
-      all = groupPool(id),
-      allowed = id && knownGroup(d, id);
+      all = groupPool(id, true),
+      allowed = id && knownGroup(d, id, true);
     const previous = id === w?.group ? w?.base : undefined;
     base = picker(
       title + '具体物品',

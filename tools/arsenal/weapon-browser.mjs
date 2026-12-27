@@ -20,7 +20,9 @@ for (const [id, name] of csv('armor')) {
 export async function checkAllWeapons(api) {
   const { page, ev, shot, size } = api;
   const only = process.env.ARSENAL_WEAPONS?.split(',');
-  const every = csv('weapon');
+  const published = new Set(readFileSync(new URL('../../data/arsenal-combos.csv', import.meta.url), 'utf8')
+    .trim().split(/\r?\n/).slice(1).map(line => line.split(',')[0]));
+  const every = csv('weapon').filter(([id]) => published.has(id));
   await size(1180, 809);
   let n = 0;
   for (const [j, [id, type, name]] of every.entries()) {
@@ -42,6 +44,8 @@ export async function checkAllWeapons(api) {
       ];
     });
     assert.equal(gear[0], id);
+    assert.equal(await ev(() => st.getRun().meleeVersion), 2);
+    assert.equal(await ev(() => r.arsenal.plan().combo?.index), published.has(id) ? 0 : undefined);
     assert.equal(gear[6], id);
     assert.equal(gear[5], 60);
     await page.waitForFunction(
@@ -87,13 +91,12 @@ export async function checkAllWeapons(api) {
       };
       __game.events.on('postrender', window.holdAtHit);
     });
-    await page.keyboard.down('Space');
+    await page.keyboard.press('Space');
     await page.waitForFunction(
       () => !!window.struck || (r.arsenal.totals.swings > 0 && r.combat.phase === 'idle'),
       null,
       { timeout: 12000 },
     );
-    await page.keyboard.up('Space');
     const hit = await ev(() => window.struck);
     assert.equal(hit?.id, id, JSON.stringify(await ev(() => r.arsenal.report.log)));
     assert.ok(hit.at >= hit.target && hit.at - hit.target <= 101, JSON.stringify(hit));
@@ -143,12 +146,8 @@ export async function checkAllWeapons(api) {
       };
       __game.events.on('postrender', capture);
     });
-    await page.keyboard.down('Space');
-    try {
-      await page.waitForFunction(() => !!window.missed, null, { timeout: 12500 });
-    } finally {
-      await page.keyboard.up('Space');
-    }
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => !!window.missed, null, { timeout: 12500 });
     const miss = await ev(() => window.missed);
     assert.equal(miss?.id, id);
     assert.equal(miss.landed, false, id);
@@ -173,5 +172,5 @@ export async function checkAllWeapons(api) {
     n++;
     console.log(type, name, '接触', Math.round(hit.at), 'ms', finish[4], '再挥空', Math.round(miss.at), 'ms');
   }
-  assert.equal(n, only?.length ?? 30);
+  assert.equal(n, only?.length ?? 18);
 }

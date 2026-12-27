@@ -3,6 +3,7 @@ import { PosePlayer, skeleton, project } from '../showroom/workshop-motion';
 import type { Studio } from '../showroom/studio';
 import { drawTrace, studyFps, type WeaponStudy } from './weapon-study';
 import { strokeVersions, type Item, type Version, type Take } from './library';
+import { heavyCutLoadMs } from '../showroom/blade-strokes';
 import { speedPlot } from './speed-plot';
 import { gripInspection } from '../showroom/grip/inspection';
 import type { Hand } from '../showroom/grip/controller';
@@ -331,8 +332,8 @@ export function motionTools(studio: Studio, events: {
     const rush = take.cut || take.turning || (version.edition?.id === 'drive' && take.thirdThrust);
     kick.hidden = !rush && (!take.withPad || (!take.thrust && version.edition?.id !== 'impact'));
     kick.textContent = rush ? '镜头跟进' : '命中震动';
-    kick.title = take.cut ? '镜头跟随转肩和随挥。命中时有短促的回震，暂停或查看轨迹时保持固定。'
-      : take.turning ? '镜头跟随蓄力、反手上刺和高位突击。只有命中时回震，暂停或查看轨迹时保持固定。'
+    kick.title = take.cut ? '镜头跟随转肩和随挥，暂停时保留当前视角。关闭跟进或查看骨架、轨迹时使用固定机位。'
+      : take.turning ? '镜头跟随三次引肘和贯入，命中时回震。暂停保留视角，查看骨架或轨迹时固定机位。'
       : rush ? '镜头随第三刺蓄势、前冲，命中时回震。暂停或查看骨架、轨迹时保持固定。'
       : '第一人称播放命中时，镜头随冲击短暂震动。暂停或查看骨架、轨迹时镜头保持稳定。';
     control('strike-align').hidden = take.withPad;
@@ -355,12 +356,14 @@ export function motionTools(studio: Studio, events: {
     follow = take.followAt(0) ? undefined : marks3d?.follow;
     if (marks3d) {
       const events = [{ label: marks3d.label, ms: marks3d.peak }];
+      if (take.cut && take.version === 6) events.push({ label: '高位蓄势', ms: strikes[0]!.at - heavyCutLoadMs / take.rate });
       if (marks3d.reentry !== undefined) events.push({ label: '入画约', ms: marks3d.reentry });
       if (pressed('bones')) events.push(...marks3d.crests);
       for (const event of events.sort((a, b) => a.ms - b.ms)) add(event.label, event.ms);
     }
     for (const [i, s] of strikes.entries()) {
       const prefix = version.strokes ? (i + 1) + ' ' : '';
+      if (take.cut && i === 2) add(prefix + '高位蓄势', s.at - heavyCutLoadMs / take.rate);
       add(prefix + (s.hit ? '命中' : '挥空'), s.at);
       const finish = take.followAt(i);
       if (finish && s.hit) {
@@ -587,9 +590,11 @@ export function motionTools(studio: Studio, events: {
         strikeAt(take, player.time * 1000) === take.strikes.length - 1;
       study.sleeve.show((take.cut || lunge) && studio.atPlayerEye && !inspector.side);
     }
-    if (study && player && !kick.hidden && studio.running && overlay.hidden && studio.atPlayerEye &&
+    const view = study?.takes[clip.selectedIndex];
+    if (view && player && !kick.hidden && (studio.running || view.cut || view.turning) &&
+        overlay.hidden && studio.atPlayerEye &&
         !studio.spinning && !inspector.side && !pressed('arm-only') && pressed(kick.id)) {
-      const take = study.takes[clip.selectedIndex]!;
+      const take = view;
       const ms = player.time * 1000;
       const index = strikeAt(take, ms);
       const strike = take.strikes[index]!;

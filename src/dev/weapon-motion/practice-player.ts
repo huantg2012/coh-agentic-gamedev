@@ -5,12 +5,12 @@ import { eyeHeight, foot } from './pad-post';
 import { padFloor } from '../showroom/strike-pad';
 import { applyCut, applyImpact, applyTurn } from './impact-view';
 import { practiceCombo } from './practice-combo';
-import { practiceContact, sweepEdge, type PracticeHit } from './practice-contact';
+import { fieldContact, practiceContact, sweepEdge, type PracticeHit } from './practice-contact';
 import type { Item, Take } from './library';
 import type { WeaponStudy } from './weapon-study';
 
 export function practicePlayer(study: WeaponStudy, item: Item, world: T.Scene, body: T.Object3D,
-  result: (index: number, hit?: PracticeHit) => void) {
+  result: (index: number, hit?: PracticeHit) => void, useField: () => boolean) {
   const { scene, pad, makeTake, plan, edges } = study.practiceRig(item.combo?.draft ?? 5);
   const post = new T.Group();
   const dust = clubDust();
@@ -20,6 +20,7 @@ export function practicePlayer(study: WeaponStudy, item: Item, world: T.Scene, b
   // Translating the eye by the same amount as the mounted pad recreates
   // the workshop's authored contact position in the initial stance.
   const spawn = post.position.clone();
+  const reach = Math.hypot(spawn.x, spawn.z);
   if (!item.combo) spawn.set(0, eyeHeight, plan.mode === 'shot' ? 2.7 : Math.min(.96, plan.reach / 57));
   post.add(pad.root);
   pad.root.traverse(mesh => { if (mesh instanceof T.Mesh) mesh.castShadow = true; });
@@ -32,7 +33,7 @@ export function practicePlayer(study: WeaponStudy, item: Item, world: T.Scene, b
   const blade = item.combo?.edition?.id === 'cut';
   const thrust = item.combo?.edition?.id === 'turn';
 
-  function evaluate(take: Take, index: number) {
+  function sweep(take: Take, index: number) {
     if (edges) return sweepEdge(edges[index]!, body, contact);
     const strike = take.strikes[index]!;
     const aim = forward.clone().applyQuaternion(body.quaternion);
@@ -63,8 +64,17 @@ export function practicePlayer(study: WeaponStudy, item: Item, world: T.Scene, b
     if (!take.physicalArc) return contact(origin, origin.clone().addScaledVector(aim, plan.reach / 52), .032);
   }
 
+  function resolveContact(take: Take, index: number) {
+    if (!item.combo || !useField()) return sweep(take, index);
+    const mark = fieldContact(plan, reach, body, contact);
+    if (!mark) return;
+    // The field decides eligibility. Use the swept material for the
+    // precise spark when the meshes meet inside that shared boundary.
+    return sweep(take, index) ?? mark;
+  }
+
   const combo = practiceCombo(makeTake, !!item.combo, (take, index): boolean => {
-    const point = evaluate(take, index);
+    const point = resolveContact(take, index);
     result(index, point);
     if (!point) return false;
     hit = point;
@@ -85,7 +95,7 @@ export function practicePlayer(study: WeaponStudy, item: Item, world: T.Scene, b
   const near = new T.PerspectiveCamera(66, 1, camera.near * handScale, camera.far * handScale);
   function react() {
     if (blade) pad.slice(age, [7, 8, 6][last]!, last === 2 ? 460 : 320, hold);
-    else if (thrust) pad.thrust(age, [7, 8, 6][last]!, last === 2 ? 520 : 293, hold);
+    else if (thrust) pad.thrust(age, [7, 8, 6][last]!, last === 2 ? 520 : 438, hold);
     else pad.sample(age - hold, last === 2 ? undefined : 260, last === 1);
   }
   function draw(renderer: T.WebGLRenderer, dt: number, follow: boolean, walk: number, step: number) {
@@ -140,5 +150,5 @@ export function practicePlayer(study: WeaponStudy, item: Item, world: T.Scene, b
     post.removeFromParent();
     dust.dispose();
   }
-  return { combo, reset, draw, dispose };
+  return { combo, reset, draw, dispose, reach };
 }

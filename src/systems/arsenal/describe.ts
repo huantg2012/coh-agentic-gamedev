@@ -22,7 +22,8 @@ import {
   type Base,
   baseOf,
 } from './catalog';
-import { assemble, evaluate, attackPlan } from './projection';
+import { assemble, evaluate, attackPlan, attackSeries, type AttackPlan } from './projection';
+import { opening } from './melee';
 import { armorSlot } from './catalog';
 
 export const amountText = (id: Stat, n: number) => {
@@ -79,8 +80,27 @@ export const origin = (g: GearInstance) =>
     : g.roll.directed
       ? '定向改造'
       : { drop: '自然获得', relief: '补发', first: '教学' }[g.roll.origin];
+export const damageRange = (a: AttackPlan) => (a.low + a.shapeDamage) + '–' + (a.high + a.shapeDamage);
+
+export function seriesRows(plans: readonly AttackPlan[]): [string, string][] {
+  if (plans.length < 2) return [];
+  let elapsed = 0;
+  const times = plans.map(p => {
+    const contact = elapsed + p.contact;
+    elapsed += p.interval;
+    return Math.round(contact);
+  });
+  const { reach, width, mode } = plans[0]!;
+  return [
+    ['三击伤害', plans.map(damageRange).join(' / ')],
+    ['三击共用距离', String(reach)],
+    mode === 'fan' ? ['共用扇面', width + '°'] : ['共用路径宽度', String(width)],
+    ['接触时刻', times.join(' / ') + ' 毫秒'],
+  ];
+}
+
 /** Neutral, single-piece projection. The fitting room separately shows conditional whole-kit totals. */
-export function describe(g: GearInstance, disabled = false) {
+export function describe(g: GearInstance, disabled = false, legacy = false) {
   const b = baseOf(g)!,
     rank = gearQuality(g),
     id = g.id;
@@ -110,7 +130,8 @@ export function describe(g: GearInstance, disabled = false) {
       chase: false,
       fire: 0,
     });
-  const a = isWeapon(b) ? attackPlan(g, z) : null;
+  const a = isWeapon(b) ? attackPlan(g, z, 1, legacy ? undefined : opening) : null;
+  const series = a?.combo ? attackSeries(g, z) : [];
   const r = g.roll;
   const f = r?.mechanism ? mechanics[r.mechanism] : undefined;
   const fixed = r
@@ -125,10 +146,12 @@ export function describe(g: GearInstance, disabled = false) {
   if (f) words.push({ label: f.name + (disabled ? ' · 已停用' : ' · 机制'), text: f.text });
   const rows = a
     ? [
-        ['伤害', `${a.low + a.shapeDamage}–${a.high + a.shapeDamage}`],
         ['出手', attackModes[a.mode] + ' · ' + a.targets + ' 人'],
-        ['射程 / 宽度', a.reach + ' / ' + a.width + (a.mode === 'fan' ? '°' : '')],
-        ['首次接触 / 间隔', Math.round(a.contact) + ' / ' + Math.round(a.interval) + ' 毫秒'],
+        ...(a.combo ? seriesRows(series) : [
+          ['伤害', damageRange(a)],
+          ['射程 / 宽度', a.reach + ' / ' + a.width + (a.mode === 'fan' ? '°' : '')],
+        ]),
+        [a.combo ? '单击接触 / 收势' : '首次接触 / 间隔', Math.round(a.contact) + ' / ' + Math.round(a.interval) + ' 毫秒'],
         ['声半径', a.swing + ' / ' + a.hit + ' / ' + a.kill],
         ['耐久上限', String(weaponSpec(g)!.maxUses)],
       ]

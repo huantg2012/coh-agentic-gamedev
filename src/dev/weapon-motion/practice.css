@@ -88,6 +88,8 @@ body.practicing #stage > canvas { cursor: crosshair; outline: none; touch-action
 }
 #practice-chain [aria-current=true] { color: var(--gold); border-color: currentColor; background: #412f1fcc; }
 .practice-count { gap: 22px; color: #ced7d7; }
+#practice-field[hidden] { display: none; }
+#practice-field { white-space: nowrap; }
 .practice-count span { white-space: nowrap; }
 .practice-count b { font: 500 22px var(--mono); color: white; }
 .practice-count span { display: flex; align-items: baseline; gap: 6px; }
@@ -107,7 +109,7 @@ body.practicing #stage > canvas { cursor: crosshair; outline: none; touch-action
 #practice-pause button { min-width: 105px; margin: 0 5px; }
 #practice .primary { background: var(--a); color: #122f26; }
 #practice .primary:hover { background: #c4fae8; }
-@media (max-width: 700px) {
+@media (max-width: 780px) {
   .practice-bar, .practice-kit, .practice-count { gap: 6px; }
   #practice button { padding-inline: 7px; }
   #practice-icon { width: 44px; height: 44px; }

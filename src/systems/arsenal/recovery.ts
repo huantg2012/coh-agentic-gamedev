@@ -4,6 +4,7 @@ import type { InventoryState, InventoryItem, RunInventoryLedger } from '@/types/
 import type { ActiveRiftRecoveryState } from '../rift-recovery-state';
 import type { CombatRuntimeState } from '../combat-system';
 import { WEAPON_DATA } from '@/generated/weapon-data';
+import { opening } from './melee';
 import { assemble, evaluate, attackPlan, type Condition } from './projection';
 import { gearOf, validGear } from './catalog';
 import { validDiscoveryRun, pileGear } from './loot';
@@ -81,7 +82,12 @@ function validStrike(combat: CombatRuntimeState, inventory: Readonly<InventorySt
       return false;
     kit = assemble(inventory);
   }
-  return !kit.conflicts.length && same(attackPlan(w, evaluate(kit, start.condition), start.growth), saved);
+  const passage = ledger.meleeVersion ? (plan.combo ?? opening) : undefined;
+  if (plan.combo && plan.combo.from !== 'rest') {
+    const previous = ledger.actionReceipts?.['strike:' + (combat.attackSequence - 1)];
+    if ((plan.combo.from === 'hit') !== !!previous) return false;
+  }
+  return !kit.conflicts.length && same(attackPlan(w, evaluate(kit, start.condition), start.growth, passage), saved);
 }
 
 function validActions(combat: CombatRuntimeState, ledger: RunInventoryLedger) {

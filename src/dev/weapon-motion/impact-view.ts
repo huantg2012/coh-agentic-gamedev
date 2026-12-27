@@ -58,39 +58,44 @@ export function drawSpearRush(studio: Studio, dt: number, ms: number, hit: boole
   drawFromEye(studio, dt, camera => applySpearRush(camera, ms, hit));
 }
 
-// Eye translation in near-scene units, angles in degrees. Each envelope
-// settles before the next stroke clock starts, even on a missed swing.
+// Eye translation in near-scene units, angles in degrees. Lead with the
+// shoulder but keep the gaze behind the hand until the shaft brakes.
+// Tracking the rising point here would erase its on-screen follow-through.
 const open = [
-  [-238, 0, 0, 0, 0, 0, 0],
-  [-111, .067, .025, .084, .86, -2.6, -1.68],
-  [-73, .081, .029, .073, .72, -2.79, -1.56],
-  [-29, .035, .006, .008, -.24, -1.43, -.31],
-  [4, -.024, -.031, -.138, -.97, .64, .76],
-  [37, -.048, -.042, -.202, -1.53, 1.38, 1.14],
-  [77, -.018, -.023, -.054, -.68, .54, .41],
-  [110, 0, 0, 0, 0, 0, 0],
+  [-302, 0, 0, 0, 0, 0, 0],
+  [-172, .068, .046, .088, 1.1, -2.75, -1.76],
+  [-102, .119, .073, .148, 1.39, -4.31, -2.28],
+  [-46, .066, .037, .04, .39, -2.36, -1.14],
+  [0, .015, -.012, -.143, -.38, -.58, .76],
+  [48, .021, -.036, -.327, -.04, -1.17, 1.48],
+  [92, .038, -.019, -.398, .62, -2.04, 1.16],
+  [123, .002, -.042, -.373, .31, -1.32, .95],
+  [181, -.024, -.028, -.048, -.36, .37, .22],
+  [206, 0, 0, 0, 0, 0, 0],
 ];
 const scoop = [
   [-372, 0, 0, 0, 0, 0, 0],
   [-244, -.051, -.043, .058, -.94, 1.13, 1.34],
-  [-138, -.124, -.112, .094, -1.44, 2.83, 2.74],
+  [-138, -.124, -.112, .104, -1.44, 2.83, 2.74],
   [-62, -.129, -.18, .069, -4.88, 3.24, 2.22],
-  [-22, -.068, -.168, -.059, -4.91, 2.15, .61],
-  [14, -.013, -.078, -.207, -2.92, 1.07, -.83],
-  [42, .031, .015, -.29, -.42, -.13, -1.53],
-  [71, .015, .023, -.125, .53, -.39, -.76],
-  [100, 0, 0, 0, 0, 0, 0],
+  [-22, -.068, -.182, -.059, -4.69, 2.15, .61],
+  [14, -.025, -.149, -.218, -3.89, 1.71, -.83],
+  [62, -.031, -.164, -.38, -4.04, 1.78, -1.65],
+  [98, -.042, -.19, -.457, -4.87, 2.21, -1.94],
+  [126, -.019, -.15, -.436, -3.86, 1.71, -1.53],
+  [188, .009, .006, -.054, .04, -.18, -.2],
+  [210, 0, 0, 0, 0, 0, 0],
 ];
 export function applyTurn(camera: PerspectiveCamera, ms: number, hit: boolean, index: number) {
   if (index === 2) return applySpearRush(camera, ms, hit);
   const reverse = index === 1;
   const [, x, y, z, pitch, yaw, roll] = curve(reverse ? scoop : open, ms, eyePose);
-  const kick = hit ? MathUtils.smoothstep(ms, 0, 13) - MathUtils.smoothstep(ms, 13, 74) : 0;
+  const kick = hit ? MathUtils.smoothstep(ms, 0, 16) - MathUtils.smoothstep(ms, 16, 87) : 0;
   camera.translateX(x!);
   camera.translateY(y!);
   camera.translateZ(z! + .073 * kick);
-  camera.rotateX(MathUtils.degToRad(pitch! + (reverse ? -1.83 : 1.27) * kick));
-  camera.rotateY(MathUtils.degToRad(yaw! + (reverse ? .81 : -1.04) * kick));
+  camera.rotateX(MathUtils.degToRad(pitch! + (reverse ? -2.19 : 1.87) * kick));
+  camera.rotateY(MathUtils.degToRad(yaw! + (reverse ? .96 : -1.22) * kick));
   camera.rotateZ(MathUtils.degToRad(roll! + (reverse ? .94 : -.71) * kick));
   camera.updateMatrixWorld();
 }
@@ -114,27 +119,33 @@ const slashes = [
     [55, .135, .083, -.146, 2.12, -3.42, -2.38], [203, 0, 0, 0, 0, 0, 0],
   ],
   [
-    [-278, 0, 0, 0, 0, 0, 0], [-132, .168, .049, .162, 1.52, -4.26, -2.4],
-    [-60, .104, .019, .053, .44, -2.63, -1.53], [1, -.044, -.033, -.18, -.67, 1.25, 1.62],
-    [63, -.21, -.06, -.247, -1.07, 5.06, 3.19], [139, -.111, -.042, -.113, -.92, 3.01, 1.55],
-    [266, .019, .007, .016, .18, -.31, -.14], [357, 0, 0, 0, 0, 0, 0],
+    [-365, 0, 0, 0, 0, 0, 0], [-250, .095, .027, .107, 1.96, -3.18, -1.9],
+    [-142, .183, .136, .334, 7.65, -5.36, -3.81], [-86, .148, .151, .25, 7.63, -4.22, -3.11],
+    [-30, .047, .046, .023, 2.95, -1.83, -1.13], [3, -.044, -.071, -.176, -.83, .62, 1.34],
+    [77, -.178, -.321, -.311, -5.99, 4.2, 3.32], [122, -.209, -.413, -.263, -7.87, 4.68, 3.04],
+    [232, -.063, -.12, -.069, -1.63, 1.23, .82], [315, .015, .019, .012, .29, -.22, -.15],
+    [410, 0, 0, 0, 0, 0, 0],
   ],
 ] as const;
+export function applySlash(camera: PerspectiveCamera, ms: number, hit: boolean, backhand: boolean, heavy: boolean) {
+  const arc = slashes[heavy ? 2 : backhand ? 1 : 0];
+  if (ms <= arc[0][0] || ms >= arc[arc.length - 1]![0]) return;
+  const [, x, y, z, pitch, yaw, roll] = curve(arc, ms, eyePose);
+  const snap = hit ? MathUtils.smoothstep(ms, 0, 13) - MathUtils.smoothstep(ms, 13, heavy ? 94 : 72) : 0;
+  const kick = snap * (heavy ? 1.48 : 1);
+  camera.translateX(x! + (backhand ? -.03 : .03) * kick);
+  camera.translateY(y!);
+  camera.translateZ(z! + .083 * kick);
+  camera.rotateX(MathUtils.degToRad(pitch! + (backhand ? -1.42 : heavy ? 1.81 : 1.25) * kick));
+  camera.rotateY(MathUtils.degToRad(yaw! + (backhand ? 1.26 : heavy ? -.83 : -1.49) * kick));
+  camera.rotateZ(MathUtils.degToRad(roll! + (backhand ? 1.01 : -.94) * kick));
+}
+
 export function applyCut(camera: PerspectiveCamera, take: Take, clock: number) {
   for (let i = 0; i < take.strikes.length; i++) {
     const s = take.strikes[i]!, ms = (clock - s.at) * take.rate;
     const heavy = take.version === 6 || i === 2;
-    const arc = slashes[heavy ? 2 : s.backhand ? 1 : 0];
-    if (ms <= arc[0][0] || ms >= arc[arc.length - 1]![0]) continue;
-    const [, x, y, z, pitch, yaw, roll] = curve(arc, ms, eyePose);
-    const snap = s.hit ? MathUtils.smoothstep(ms, 0, 13) - MathUtils.smoothstep(ms, 13, heavy ? 94 : 72) : 0;
-    const kick = snap * (heavy ? 1.48 : 1);
-    camera.translateX(x! + (s.backhand ? -.03 : .03) * kick);
-    camera.translateY(y!);
-    camera.translateZ(z! + .083 * kick);
-    camera.rotateX(MathUtils.degToRad(pitch! + (s.backhand ? -1.42 : heavy ? .56 : 1.25) * kick));
-    camera.rotateY(MathUtils.degToRad(yaw! + (s.backhand ? 1.26 : -1.49) * kick));
-    camera.rotateZ(MathUtils.degToRad(roll! + (s.backhand ? 1.01 : -.94) * kick));
+    applySlash(camera, ms, s.hit, s.backhand, heavy);
   }
   camera.updateMatrixWorld();
 }

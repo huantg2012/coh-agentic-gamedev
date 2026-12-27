@@ -70,8 +70,18 @@ export async function checkRelease({ page, ev, goto, wait, click, shot, size }) 
   await click('[data-cmd=contact]');
   await shot('built-pair');
   const at = await ev(() => [document.querySelector('output').textContent, localStorage.length]);
-  assert.match(at[0], /命中 0\.34/);
+  // Trident uses the 302 / 906 / 1563 ms thrusts at 78% speed.
+  assert.equal(at[0], '命中 0.39 s');
+  assert.equal(await page.locator('[data-cmd=contact]').innerText(), '接触 · 387 ms');
   assert.equal(at[1], 0);
+  await click('[data-cmd=loop]');
+  const slider = page.getByRole('slider', { name: '回放时间' });
+  await page.waitForFunction(() => Number(document.querySelector('.timeline input')?.max) > 2300);
+  for (const [ms, expected] of [[1162, '2 · 命中 1.16 s'], [2004, '3 · 命中 2.00 s']]) {
+    await slider.fill(String(ms));
+    await page.waitForFunction(s => document.querySelector('output')?.textContent === s, expected);
+  }
+  await shot('built-trident-finish');
   await goto('model-showroom.html?model=outfit%2Ftrident');
   await wait('#outfit-try:not([hidden])', 65000);
   assert.equal(await ev(() => document.querySelector('#identifier').innerText), 'outfit/trident');
@@ -100,7 +110,9 @@ export async function checkRelease({ page, ev, goto, wait, click, shot, size }) 
   await wait('#strike-info', 40000);
   assert.equal(new URL(page.url()).pathname, '/weapon-motion.html');
   assert.equal(await page.locator('#weapons [aria-pressed=true]').getAttribute('data-weapon'), 'trident');
-  await page.locator('#strike-cues').getByRole('button', { name: '命中' }).click();
+  const marks = page.locator('#strike-cues').getByRole('button', { name: /命中/ });
+  assert.equal(await marks.count(), 3);
+  await page.locator('#strike-cues').getByRole('button', { name: '3 命中', exact: true }).click();
   await shot('built-first-person');
   await goto('docs/art/outfit/index.html#trident');
   await page.waitForFunction(() => document.querySelector('h2')?.textContent.includes('三叉戟'));

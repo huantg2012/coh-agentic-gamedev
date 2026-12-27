@@ -1,4 +1,5 @@
-import { weapons, armor, effects, wp, ap, stats, costs, breach, uses, charms } from '@/generated/arsenal-data';
+import { armor, effects, wp, ap, stats, costs, breach, uses, charms } from '@/generated/arsenal-data';
+import { hasMotionStudy } from './motion-workshop';
 import {
   CATALOG_ITEMS,
   CATALOG_ABILITIES,
@@ -8,7 +9,8 @@ import {
 import { CONTAMINANT_DATA } from '@/generated/contaminant-data';
 import { WEAPON_DATA } from '@/generated/weapon-data';
 import {
-  bases,
+  bases as allBases,
+  isWeapon,
   category,
   statPool,
   mechanismPool,
@@ -104,6 +106,7 @@ function link(a: string, b: string, relation: string, inverse: string) {
   if (!second.links.some((x) => x.key === a)) second.links.push({ key: a, label: inverse });
 }
 add(root, 'root', '装备系统', '', '选择图中任一分支，沿连线查看适配关系、能力与代价。');
+const bases = allBases.filter(b => !isWeapon(b) || hasMotionStudy(b.id));
 const sections: [Section, string, string, string][] = [
   ['weapon', '武器', '六类武器，每件都有独立的范围、节奏与出手动作。', 'crowbar'],
   ['armor', '防具', '八个穿戴位置，防护、负重与行动代价都计入整套行装。', 'coat_pearl'],
@@ -378,7 +381,7 @@ export function search(query: string, section = '') {
     .map((r) => r.x);
 }
 export const counts: Record<Section, number> = {
-  weapon: weapons.length,
+  weapon: bases.filter(isWeapon).length,
   armor: armor.length,
   stat: stats.length,
   affix: wp.length + ap.length,

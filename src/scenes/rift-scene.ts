@@ -1,4 +1,6 @@
 import { toolDebt } from '@/systems/arsenal/tools';
+import type { AttackPlan } from '@/systems/arsenal/projection';
+import { strikeSound } from '@/systems/arsenal/strike-sound';
 import { weaponSpec, garmentSpec, debts, type Cost } from '@/systems/arsenal/catalog';
 import { publicItemName } from '@/systems/arsenal/manifest';
 import { outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
@@ -51,6 +53,7 @@ import type { CoverageId } from '@/generated/contamination-lexicon-data';
 import { createPresentationFrame } from '@/dev/spatial-study/stage/bridge';
 import type { RiftPresentationFrame, RiftPresentationView, RiftWorldProjector, RiftPresentationEvent } from '@/dev/spatial-study/stage/bridge';
 import type { MeleeTarget } from '@/systems/weapon-swing';
+import { meleeImpact } from '@/systems/crystal/contact-effects';
 import { strokeImpact } from '@/systems/motion/crystal-contact';
 /**
  * Rift Scene - core gameplay.
@@ -332,6 +335,7 @@ export class RiftScene extends Phaser.Scene {
   private landmarkGraphics: Phaser.GameObjects.Graphics | null = null;
 
   private attackKey: Phaser.Input.Keyboard.Key | null = null;
+  private attackPresses = 0;
   private extractKey: Phaser.Input.Keyboard.Key | null = null;
   private restartKey: Phaser.Input.Keyboard.Key | null = null;
   /** One entry per active sortie slot (2 base, 3 with growth_sortie_slot), see `bindToolKeys`. */
@@ -1125,12 +1129,17 @@ export class RiftScene extends Phaser.Scene {
     this.syncRiftAudio();
     if (!dashing) this.updateEnemies(delta, this.player.isMoving());
 
-    // Edge-triggered: holding the key does not chain swings.
-    const click = !!this.crystal?.takeAttack();
-    const attackPressed = (this.attackKey && Phaser.Input.Keyboard.JustDown(this.attackKey)) || click;
-    if (attackPressed) this.arsenal?.cancel();
-    if (attackPressed && !inventoryPanel.isOpen() && !this.runController.isRunEnded()) {
-      this.combat.requestPlayerAttack();
+    const clicks = this.crystal?.takeAttacks() ?? 0;
+    const press = this.attackPresses;
+    this.attackPresses = 0;
+    const series = !!inventoryStore.getRun()?.meleeVersion;
+    const held = series && (!!this.crystal?.attackHeld || !!this.attackKey?.isDown);
+    const click = press > 0 || clicks > 0 || held;
+    if (!held) this.combat.releasePlayerAttack();
+    if ((press || clicks) && !inventoryPanel.isOpen() && !this.runController.isRunEnded() && !dashing) {
+      this.arsenal?.cancel();
+      const count = series ? Math.min(3, press + clicks) : 1;
+      for (let i = 0; i < count; i++) this.combat.requestPlayerAttack(held);
     }
     // After the AI, always. Whether an enemy may swing is read from this frame's engaged
     // state; one frame of lag on that at 30 px reads as "it is right there and doing
@@ -1528,6 +1537,14 @@ export class RiftScene extends Phaser.Scene {
     // Captured so the browser does not scroll the page on space.
     const code = Phaser.Input.Keyboard.KeyCodes[GAME_CONSTANTS.COMBAT.ATTACK_KEY];
     this.attackKey = keyboard.addKey(code, true, false);
+    this.attackPresses = 0;
+    // Phaser clears JustDown on keyup. A tap must survive a whole press
+    // and release between two draws, including on a slow GPU.
+    this.attackKey.on('down', (_key: Phaser.Input.Keyboard.Key, e: KeyboardEvent) => {
+      if (e.repeat || this.entryHeldKeys.has(code) || this.entryView.active || this.nativeEntryFence?.isActive()
+        || inventoryPanel.isOpen() || pauseMenu.isOpen() || this.frameCommit?.isBlocked()) return;
+      this.attackPresses = Math.min(3, this.attackPresses + 1);
+    });
   }
 
   private bindExtractionKeys(): void {
@@ -1626,7 +1643,7 @@ export class RiftScene extends Phaser.Scene {
     const position = this.ai.getEnemyById(enemyId)?.getPosition()
       ?? (this.crystal ? this.hosts.getSubjects().find(host => host.id === enemyId)?.position : undefined);
     if (position) this.recordDevPresentationEvent('enemy-hit', enemyId, source ?? 'player', amount, position, this.player.getPosition());
-    if (this.crystal && this.combat.getResolvingStroke()) this.hud.showContact();
+    if (this.crystal && (this.combat.getResolvingStroke() || this.combat.getResolvingPlan())) this.hud.showContact();
     this.ai.reportDamage(enemyId, this.player.getPosition());
   };
 
@@ -1982,9 +1999,20 @@ export class RiftScene extends Phaser.Scene {
     // chase / lost: looping slots are driven every frame by syncEnemyLoops
   };
 
-  private readonly onCombatCue = (cue: CombatCueId, pos: Readonly<Vector2>): void => {
+  private readonly onCombatCue = (cue: CombatCueId, pos: Readonly<Vector2>, plan?: AttackPlan): void => {
     if (this.devRuntime?.handleCombatCue?.(cue, pos)) return;
     const playerPos = this.player.getPosition();
+    if (plan?.combo && (cue === 'combat.cue.swing' || cue === 'combat.cue.hit')) {
+      const { index, rate } = plan.combo;
+      const sound = strikeSound(plan.base, index, rate);
+      if (cue === 'combat.cue.swing') {
+        if (!this.toolSystem.isActionSilenced()) audioManager.playSFX(sound.air, sound.swing);
+      } else {
+        // One spatial voice per paid strike, even for a crowd.
+        audioManager.playSpatialSFX(sound.hit, pos, playerPos, sound.contact);
+      }
+      return;
+    }
     if (cue === 'combat.cue.swing' && !this.toolSystem.isActionSilenced()) audioManager.playSFX('sfx-shared-player-attack');
     else if (cue === 'combat.cue.hit') audioManager.playSpatialSFX('sfx-rift-enemy-hit', pos, playerPos);
     else if (cue === 'combat.cue.enemyDeath') audioManager.playSpatialSFX('sfx-rift-enemy-die', pos, playerPos);
@@ -2364,6 +2392,7 @@ export class RiftScene extends Phaser.Scene {
     this.bindEntryInputLatch();
     this.entryOwnsPhysicsPause = !this.physics.world.isPaused;
     if (this.entryOwnsPhysicsPause) this.physics.world.pause();
+    this.attackPresses = 0;
     this.combat.clearAttackBuffer();
     this.resetEntryHeldKeys();
     this.syncPlayerInput();
@@ -2392,6 +2421,7 @@ export class RiftScene extends Phaser.Scene {
     this.entryView.active = false;
     this.entryView.elapsedMs = this.entryView.durationMs;
     this.entryView.progress = 1;
+    this.attackPresses = 0;
     this.combat.clearAttackBuffer();
     this.input.keyboard?.resetKeys();
     if (this.entryOwnsPhysicsPause) this.physics.world.resume();
@@ -2418,6 +2448,7 @@ export class RiftScene extends Phaser.Scene {
     if (this.frameCommit?.isBlocked() || this.entryView.active || this.nativeEntryFence?.isActive() || this.entryHeldKeys.has(Phaser.Input.Keyboard.KeyCodes.TAB)) return;
     if (inventoryPanel.isOpen() || this.runController.isRunEnded() || pauseMenu.isOpen() || this.time.now - this.inventoryClosedAt < 150) return;
     clearToastInline('field-loot');
+    this.attackPresses = 0;
     this.combat.clearAttackBuffer();
     this.attackKey?.reset();
     this.extractKey?.reset();
@@ -2495,6 +2526,7 @@ export class RiftScene extends Phaser.Scene {
     if (focusLoss) inventoryPanel.close();
     else if (inventoryPanel.isOpen() || this.time.now - this.inventoryClosedAt < 150) return;
     this.input.keyboard?.resetKeys();
+    this.attackPresses = 0;
     this.combat.clearAttackBuffer();
     if (!this.flushRuntimeCheckpoint()) return;
     if (this.recovery) pauseMenu.open(this, { onAbandon: () => this.abandonRecoveredRun(), focusLoss });
@@ -3094,9 +3126,11 @@ export class RiftScene extends Phaser.Scene {
     const dx = from ? position.x - from.x : 0, dy = from ? position.y - from.y : 0;
     const length = Math.hypot(dx, dy) || 1;
     const stroke = this.crystal && kind !== 'player-hit' ? this.combat.getResolvingStroke() : undefined;
-    const impact = stroke && strokeImpact(stroke, dx, dy, this.crystal!.pitch);
+    const plan = this.crystal && kind !== 'player-hit' ? this.combat.getResolvingPlan() : undefined;
+    const impact = plan ? meleeImpact(plan, dx, dy, this.crystal!.pitch)
+      : stroke && strokeImpact(stroke, dx, dy, this.crystal!.pitch);
     frame.events.push({ sequence: ++this.devEventSequence, elapsedMs: this.devElapsedMs, kind, id, source, amount,
-      ...(impact && { impact, contactModel: frame.player.weaponDefinitionId ?? undefined }),
+      ...(impact && { impact, contactModel: plan?.base ?? frame.player.weaponDefinitionId ?? undefined }),
       position: { x: position.x, y: position.y }, direction: { x: dx / length, y: dy / length } });
     if (frame.events.length > 32) frame.events.shift();
   }
@@ -3113,6 +3147,7 @@ export class RiftScene extends Phaser.Scene {
     player.facing = this.player.getFacingAngle(); player.moving = this.player.isMoving();
     player.hp = this.combat.getHealth(); player.maxHp = this.combat.getMaxHealth(); player.invulnerable = this.combat.isInvulnerable();
     Object.assign(player.attack, this.combat.getWeaponVisualState());
+    player.melee = !!inventoryStore.getRun()?.meleeVersion;
     player.weaponId = inventoryStore.getEquipment().weaponId;
     const weapon = player.weaponId ? inventoryStore.getItem(player.weaponId) : undefined;
     player.weaponDefinitionId = this.combat.getWeaponVisualDefinitionId();
@@ -3195,6 +3230,16 @@ export class RiftScene extends Phaser.Scene {
     }
     frame.groundItems.length = index;
     frame.exit.inRange = this.extraction.canExtract();
+    player.resting = player.melee && !!weapon && !frame.ended && !player.moving && !player.invulnerable
+      && player.attack.phase === 'idle' && !this.entryView.active && !this.toolSystem.isGroundDashing()
+      && !inventoryPanel.isOpen() && !pauseMenu.isOpen() && !this.extractKey?.isDown
+      && !frame.search.channelId && !frame.equipment?.use && !this.toolKeys.some(k => k.isDown)
+      && !this.hitThisFrame && !this.crystal?.attackHeld && !this.attackKey?.isDown
+      && !frame.enemies.some(e => e.hp > 0 && (e.state === AIState.CHASE || e.state === AIState.ALERT ||
+        e.state === AIState.SUSPICIOUS || e.attack.phase !== 'idle' || (e.visibility > 0 &&
+          Math.hypot(e.position.x - player.position.x, e.position.y - player.position.y) < 125)))
+      && !this.hosts.getSubjects().some(h => this.visibilityAt(h.position) > 0 &&
+        Math.hypot(h.position.x - player.position.x, h.position.y - player.position.y) < 80);
   }
 
   probePresentationFrame(): RiftPresentationView | null {

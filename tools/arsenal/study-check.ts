@@ -32,14 +32,18 @@ export function checkStudy() {
       post = statPool(b, 'S'),
       mech = mechanismPool(b);
     const keys = [...pre, ...post, ...mech].map((w) => linkOf(w.id)).sort();
-    assert.deepEqual(
+    // Keep testing the saved rolls and comparison maths for retired
+    // items, while requiring their graph entries to be absent.
+    const retired = b.id === 'flail' || b.id === 'baton';
+    assert.equal(!n, retired, b.id);
+    if (!retired) assert.deepEqual(
       n.links
         .filter((x) => ['affix', 'mechanism'].includes(get(x.key).kind))
         .map((x) => x.key)
         .sort(),
       keys,
     );
-    assert.deepEqual(
+    if (!retired) assert.deepEqual(
       n.links
         .filter((x) => x.label === '关联构筑')
         .map((x) => get(x.key).id)

@@ -32,6 +32,26 @@ export const weapons = [
   {"id":"whaling_harpoon","type":"鱼叉","name":"捕鲸叉","mode":"shot","reach":138,"width":18,"targets":1,"power":7,"interval_ms":1850,"tempo":"heavy","sound":4,"weight_tenths":54,"stat":"-","value":0,"cost":"drag","shape":"宽刃重叉","warning":"绳圈的影子绕向脚踝","grip":"肘托粗柄，掌根抵住挡环","attack":"肩背上举，手臂伸直时抛出，灯向后让位","on_hit":"绳盘明显后坐，肩向下压住回收","on_miss":"肘落到腰侧，屈膝接回重叉","lamp":"左臂后让，绳圈从右胯出"},
   {"id":"speargun","type":"鱼叉","name":"鱼枪","mode":"shot","reach":124,"width":12,"targets":1,"power":5,"interval_ms":1500,"tempo":"fast","sound":4,"weight_tenths":47,"stat":"-","value":0,"cost":"clang","shape":"短轨与弹簧","warning":"簧片发出第二声弹响","grip":"食指搭机簧，托柄贴小臂","attack":"右肩压紧，拇指扣簧，叉从短轨弹出","on_hit":"手腕后坐，压臂让滑块复位","on_miss":"短轨上抬，手肘下压收索","lamp":"灯在短轨左下方，避免遮住瞄向"}
 ] as const;
+export const combos = [
+  {"id":"crowbar","pace":91,"return_power":92,"finish_power":140,"role":"斜扫开路，反扫护侧，弯头当面压落"},
+  {"id":"baseball_bat","pace":74,"return_power":89,"finish_power":143,"role":"大弧连扫三敌，棒头下压，重在控住人群"},
+  {"id":"cane","pace":94,"return_power":96,"finish_power":133,"role":"安静地牵制单个敌人，适合守住窄路"},
+  {"id":"telescopic_baton","pace":105,"return_power":97,"finish_power":129,"role":"轻快短促，连续扫开近身的两人"},
+  {"id":"short_spear","pace":105,"return_power":91,"finish_power":142,"role":"正刺压入，反手上送，第三刺高位压落"},
+  {"id":"long_spear","pace":80,"return_power":94,"finish_power":146,"role":"远端控线，转体连刺后提肘重压"},
+  {"id":"trident","pace":78,"return_power":94,"finish_power":132,"role":"宽叉封路，同时刺伤并拖慢两人"},
+  {"id":"boar_spear","pace":89,"return_power":88,"finish_power":150,"role":"横挡随刃压入，三刺连续减速"},
+  {"id":"hook_spear","pace":92,"return_power":96,"finish_power":136,"role":"低声低污，适合在巡逻间隙逐个处理"},
+  {"id":"iron_hammer","pace":62,"return_power":82,"finish_power":158,"role":"重击最强，回收最慢，第一锤也能独立收手"},
+  {"id":"claw_hammer","pace":98,"return_power":94,"finish_power":138,"role":"短促连砸，锤面回撤快，持续缓速"},
+  {"id":"mallet","pace":73,"return_power":97,"finish_power":141,"role":"宽面压住两敌，出手声轻，适合守住窄口"},
+  {"id":"pick_hammer","pace":75,"return_power":87,"finish_power":154,"role":"尖端集中凿击，以窄落点换取重击伤害"},
+  {"id":"short_knife","pace":129,"return_power":102,"finish_power":137,"role":"贴身抢拍，两次平切后高举劈落"},
+  {"id":"dagger","pace":115,"return_power":107,"finish_power":132,"role":"双刃反切更重，安静接近，窄刃只伤一人"},
+  {"id":"machete","pace":91,"return_power":88,"finish_power":154,"role":"宽刃斜砍两敌，举过右肩后重劈"},
+  {"id":"sabre","pace":105,"return_power":92,"finish_power":113,"role":"长弧往返，保持距离同时切中两敌"},
+  {"id":"boning_knife","pace":123,"return_power":102,"finish_power":141,"role":"窄刃快切，连续贴身时减少命中污染"}
+] as const;
 export const actions = [
   {"id":"crowbar","track":"sweep","arc":106,"lift":22,"reach":106,"turn":18,"elbow":92,"lamp":-12,"tuck":96,"hold":22,"follow":104,"grip":100,"recoil":90,"edge_x":-158,"edge_y":1314,"hand_y":10,"draw_in":140,"rest_pitch":0,"mount":"axial","actor_scale":341,"carry_pitch":70,"carry_roll":310,"roll_turn":160,"wind_side":216,"wind_drop":0,"wind_roll":-167,"wind_pitch":-52},
   {"id":"baton","track":"sweep","arc":69,"lift":9,"reach":85,"turn":-11,"elbow":63,"lamp":-25,"tuck":70,"hold":13,"follow":64,"grip":98,"recoil":56,"edge_x":-328,"edge_y":399,"hand_y":588,"draw_in":86,"rest_pitch":4,"mount":"side","actor_scale":341,"carry_pitch":70,"carry_roll":310,"roll_turn":160,"wind_side":590,"wind_drop":0,"wind_roll":-520,"wind_pitch":-52},

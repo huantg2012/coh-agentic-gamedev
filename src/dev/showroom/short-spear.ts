@@ -191,10 +191,6 @@ function thrustTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, la
       const weight = 1 - T.MathUtils.smootherstep(yaw!, -18, 58) + T.MathUtils.smootherstep(yaw!, 68, 115);
       const direction = axis.set(0, 1, 0).applyQuaternion(object.quaternion);
       shift.multiplyScalar(weight).addScaledVector(direction, -seat * mm * (1 - weight));
-      if (id === 'long_spear') {
-        const tuck = T.MathUtils.smootherstep(yaw!, 65, 89) - T.MathUtils.smootherstep(yaw!, 100, 115);
-        shift.x -= .18 * tuck;
-      }
     } else if (id === 'long_spear') {
       const tucked = 1 - T.MathUtils.smoothstep(pose[7]!, 23.5, 26);
       shift.x -= .193 * tucked;
@@ -216,7 +212,7 @@ function thrustTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, la
     return { point: impact.localToWorld(tip.clone()), axis: new T.Vector3(0, 1, 0).applyQuaternion(impact.quaternion) };
   }
   const contact = edition !== 'planted' ? {
-    ...mark(6), drive, lift: turning ? mark(8) : undefined,
+    ...mark(6), drive, punch: turning ? mark(7) : undefined, lift: turning ? mark(8) : undefined,
   } : undefined;
 
   // The returning fist and the eye lie on different lines, especially

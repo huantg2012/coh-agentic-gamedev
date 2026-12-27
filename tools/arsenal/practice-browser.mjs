@@ -12,7 +12,7 @@ export async function checkPractice({ page, goto, loc, wait, shot, click, size }
   await ready('长矛');
   await shot('practice-spear');
   assert.equal(await loc('#practice-weapon').inputValue(), 'long_spear');
-  assert.equal(await page.locator('#practice-weapon option').count(), 29);
+  assert.equal(await page.locator('#practice-weapon option').count(), 28);
   assert.equal(await count('total'), 0);
   await page.keyboard.down('Space');
   await blows(3);
@@ -21,6 +21,25 @@ export async function checkPractice({ page, goto, loc, wait, shot, click, size }
   assert.equal(await count('hits'), 3);
   await page.keyboard.press('r');
   const start = await count('distance');
+  const rules = loc('#practice-field');
+  assert.equal(await rules.innerText(), '实战范围 ' + start.toFixed(2) + ' m');
+  for (const [key, sign, expected] of [['s', 1, 0], ['w', -1, 3]]) {
+    await page.keyboard.down(key);
+    await page.waitForFunction(([start, sign]) =>
+      sign * (Number(document.querySelector('#practice-distance').textContent) - start) >= .06, [start, sign]);
+    await page.keyboard.up(key);
+    for (let n = 0; n < 3; n++) await page.keyboard.press('Space');
+    await blows(3);
+    assert.equal(await count('hits'), expected);
+    await page.keyboard.press('r');
+  }
+  await rules.click();
+  assert.equal(await rules.innerText(), '轨迹判定');
+  await page.keyboard.press('Space');
+  await blows(1);
+  assert.equal(await count('hits'), 1);
+  await rules.click();
+  await page.keyboard.press('r');
   await page.keyboard.down('s');
   await page.waitForFunction(value => Number(document.querySelector('#practice-distance').textContent) > value + .85, start);
   await page.keyboard.up('s');
@@ -77,6 +96,7 @@ export async function checkPractice({ page, goto, loc, wait, shot, click, size }
   assert.equal(await count('hits'), 4);
   await loc('#practice-weapon').selectOption('speargun');
   await ready('鱼枪');
+  assert.ok(await rules.isHidden());
   assert.equal(await page.locator('#practice-chain span').count(), 1);
   await page.mouse.click(450, 440);
   await blows(1);

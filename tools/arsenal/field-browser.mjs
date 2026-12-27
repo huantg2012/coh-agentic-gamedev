@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 /** The review page creates an in-memory backend before boot. Seed only equipment and capture
  * bytes written by the real save manager. All menu, payment and scene transitions are live. */
 async function fixture({ page, ev, goto, wait, click }, life = 1, extra = [], outfit) {
-  await goto('prepare-review.html?fixture=expanded');
+  // Use an audited encounter for the weapon sweep so every reach and
+  // attack arc is tested against the same terrain and patrol. Cold and
+  // extraction checks still include unseeded departures.
+  const map = outfit ? '&rift=crystal-fibre&seed=156' : '';
+  await goto('prepare-review.html?fixture=expanded' + map);
   await wait('[data-prepare-action=next]', 40000);
   await ev(
     async ({ life, extra, outfit }) => {
@@ -30,6 +34,10 @@ async function fixture({ page, ev, goto, wait, click }, life = 1, extra = [], ou
         if (k.endsWith(':previous')) return;
         const c = JSON.parse(v).riftCheckpoint?.state?.combat;
         if (c?.field) {
+          if (c.plan?.combo && c.plan.combo.to === 'rest') {
+            const key = 'combo-' + (c.plan.combo.index + 1);
+            if (!window.saves[key] || c.weaponUseCommitted) window.saves[key] = [k, v];
+          }
           const saveId =
             c.field.cast?.kind ||
             (c.field.search
@@ -351,7 +359,9 @@ export async function depart(api, life, extra, slots, outfit) {
       };
       aim();
       r.events.on('preupdate', aim);
-      r.stopAim = () => r.events.off('preupdate', aim);
+      // EventEmitter.off returns the entire emitter, including the live
+      // scene. Serializing it across Playwright can take a whole fight.
+      r.stopAim = () => { r.events.off('preupdate', aim); };
     });
   const walk = async (key, ms) => {
     await page.keyboard.down(key);
@@ -368,7 +378,7 @@ export async function depart(api, life, extra, slots, outfit) {
   return { clock, press, after, verify, aimEnemy, walk };
 }
 
-async function restore({ page, ev, goto, sleep, shot }, saves, which, loadHooks) {
+export async function restore({ page, ev, goto, sleep, shot }, saves, which, loadHooks) {
   const data = saves[which];
   assert.ok(data, which);
   const before = JSON.parse(data[1]).riftCheckpoint;
@@ -418,7 +428,11 @@ async function restore({ page, ev, goto, sleep, shot }, saves, which, loadHooks)
   assert.equal(r.seq, before.state.combat.attackSequence);
   assert.equal(r.belt.toolIds[1], null);
   assert.equal(r.phase, 'idle');
-  assert.equal(Object.keys(r.receipts).filter((x) => x.startsWith('open:')).length, 1);
+  if (which.startsWith('combo-')) {
+    assert.equal(r.belt.weaponId, before.state.combat.plan.id);
+    if (before.state.combat.weaponUseCommitted)
+      assert.deepEqual(r.receipts, JSON.parse(data[1]).inventory.run.actionReceipts);
+  } else assert.equal(Object.keys(r.receipts).filter((x) => x.startsWith('open:')).length, 1);
   if (which === 'cracked') {
     assert.equal(r.belt.weaponId, null);
     assert.ok(r.receipts['strike:1']?.broken);
@@ -607,7 +621,7 @@ export async function checkTerrain(api) {
   await after(490);
   assert.ok(await ev(() => r.arsenal.state.freeMs > 0));
   await shot('release', 10);
-  await ev(() => r.events.off('preupdate', window.touch));
+  await ev(() => { r.events.off('preupdate', window.touch); });
   await after(90);
   await verify();
   const saves = await ev(() => window.saves);
@@ -623,7 +637,7 @@ export async function checkTerrain(api) {
     assert.equal(before.state.world.hosts.crystalExposure.host, active.id);
   });
   assert.ok(result.log.some((x) => x.includes('脱缚')));
-  await ev(() => r.events.off('preupdate', window.touch));
+  await ev(() => { r.events.off('preupdate', window.touch); });
   await after(290);
   await aimEnemy();
   // The cry attracts the patrol. Spend an original charge to keep the

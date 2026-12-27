@@ -1,3 +1,4 @@
+import { opening, strikeTiming, strokeStats, styles, validStrokePlan, type Passage, type StrokePlan } from './melee';
 import { oldSpeed, power, noise, qualities } from '@/generated/arsenal-data';
 import { WEAPON_DATA } from '@/generated/weapon-data';
 import { APPAREL_DATA } from '@/generated/outfit-data';
@@ -192,7 +193,8 @@ export function evaluate(kit: ReturnType<typeof assemble>, c: Condition): GearTo
   }
   return { ...kit, values, excess, inactive, condition: c };
 }
-export function attackPlan(g: GearInstance, z: GearTotal, growth = 1) {
+// Omitting passage preserves the timing contract of expeditions already in progress.
+export function attackPlan(g: GearInstance, z: GearTotal, growth = 1, passage?: Passage) {
   const b = baseOf(g);
   if (!b || !isWeapon(b)) throw Error('武器定义失效');
   const f = z.effects.shape;
@@ -200,7 +202,16 @@ export function attackPlan(g: GearInstance, z: GearTotal, growth = 1) {
   const rank = g.roll?.rank ?? (old?.qualityRank ?? 1) - 1;
   const [lo, hi] = power[b.power - 1]![rank]!;
   const before = old ? ((oldSpeed as Record<string, number>)[g.definitionId] ?? 1) : 1;
-  const interval = b.interval_ms / Math.max(0.5, Math.min(2, (1 + z.values.haste / 100) * growth * before));
+  const stats = passage && styles[b.id] ? strokeStats(b, passage.index) : undefined;
+  const speed = (1 + z.values.haste / 100) * growth * before;
+  const rate = Math.max(.5, Math.min(2, speed * ((stats?.pace ?? 100) / 100)));
+  const combo: StrokePlan | undefined = stats && passage
+    ? { index: passage.index, from: passage.from, to: passage.to, rate } : undefined;
+  if (combo && passage?.cancelledAt !== undefined) combo.cancelledAt = passage.cancelledAt;
+  const clock = combo && strikeTiming(b.id, combo);
+  const interval = clock?.interval ?? b.interval_ms / rate;
+  // Scale the base roll only. Flat damage, shape, wounds and fire still pay exactly once.
+  const damage = (n: number) => Math.round(n * (stats?.power ?? 100) / 100) + z.values.force;
   const targets = Math.min(3, Math.max(1, b.targets + (f?.a ?? 0)));
   const width = b.width + (f?.b ?? 0) / (b.mode === 'fan' ? 1 : 2);
   const sound = noise[b.sound - 1]!;
@@ -214,9 +225,10 @@ export function attackPlan(g: GearInstance, z: GearTotal, growth = 1) {
     width,
     targets,
     interval,
-    contact: interval * tempos[b.tempo],
-    low: lo + z.values.force,
-    high: hi + z.values.force,
+    contact: clock?.contact ?? interval * tempos[b.tempo],
+    ...(combo && { combo }),
+    low: damage(lo),
+    high: damage(hi),
     shapeDamage: f?.c ?? 0,
     slow: z.values.slow,
     clean: z.values.clean,
@@ -237,6 +249,13 @@ export interface StrikeStart {
   growth: number;
 }
 export type AttackPlan = ReturnType<typeof attackPlan> & { start?: StrikeStart };
+export function attackSeries(g: GearInstance, z: GearTotal, growth = 1) {
+  const first = attackPlan(g, z, growth, opening);
+  if (!first.combo) return [first];
+  return ([0, 1, 2] as const).map(index => attackPlan(g, z, growth, {
+    index, from: index === 0 ? 'rest' : 'hit', to: 'hit',
+  }));
+}
 export interface TargetPoint {
   id: string;
   distance: number;
@@ -276,7 +295,9 @@ export function contacts<T extends TargetPoint>(
 }
 
 export const actionTiming = (a: AttackPlan) => {
-  const activeMs = Math.min(55, a.interval * 0.1);
+  const activeMs = a.combo
+    ? Math.min(a.interval - a.contact, strikeTiming(a.base, a.combo).hold)
+    : Math.min(55, a.interval * 0.1);
   return { windupMs: a.contact, activeMs, recoveryMs: a.interval - a.contact - activeMs };
 };
 export function validPlan(value: unknown): value is AttackPlan {
@@ -298,7 +319,7 @@ export function validPlan(value: unknown): value is AttackPlan {
     b.id !== a.base ||
     !isWeapon(b) ||
     a.mode !== b.mode ||
-    a.reach !== b.reach ||
+    (a.combo !== undefined && !validStrokePlan(a.combo, b)) ||
     !Number.isInteger(a.rank) ||
     a.rank < 1 ||
     a.rank > 4
@@ -308,18 +329,21 @@ export function validPlan(value: unknown): value is AttackPlan {
     if (!e || e.group !== key || typeof e.id !== 'string' || JSON.stringify(e) !== JSON.stringify(mechanics[e.id]))
       return false;
   }
+  const stats = a.combo && strokeStats(b, a.combo.index);
+  const clock = a.combo && strikeTiming(b.id, a.combo);
+  const damage = (n: number) => Math.round(n * (stats?.power ?? 100) / 100);
   const f = a.effects.shape;
   const [lo, hi] = power[b.power - 1]![a.rank - 1]!;
   const between = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
   return (
     a.targets === Math.max(1, Math.min(3, b.targets + (f?.a ?? 0))) &&
     a.shapeDamage === (f?.c ?? 0) &&
+    a.reach === b.reach &&
     a.width === b.width + (f?.b ?? 0) / (b.mode === 'fan' ? 1 : 2) &&
-    a.contact === a.interval * tempos[b.tempo] &&
-    a.interval >= 0.5 * b.interval_ms &&
-    a.interval <= 2 * b.interval_ms &&
-    between(a.low - lo, 4) &&
-    a.high - hi === a.low - lo &&
+    (clock ? a.contact === clock.contact && a.interval === clock.interval :
+      a.contact === a.interval * tempos[b.tempo] && a.interval >= 0.5 * b.interval_ms && a.interval <= 2 * b.interval_ms) &&
+    between(a.low - damage(lo), 4) &&
+    a.high - damage(hi) === a.low - damage(lo) &&
     between(a.slow, 30) &&
     between(a.clean, 40) &&
     between(a.hunger, 12) &&

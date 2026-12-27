@@ -43,6 +43,7 @@ export interface RiftPresentationFrame {
   equipment?: InstrumentFrame;
   player: { position: PresentationPoint; velocity: PresentationPoint; body: PresentationBody;
     facing: number; moving: boolean; hp: number; maxHp: number; invulnerable: boolean;
+    melee?: boolean; resting?: boolean;
     attack: WeaponAttackPose; weaponId: string | null; weaponDefinitionId: string | null; durability: number };
   enemies: RiftPresentationEnemy[]; piles: RiftPresentationPile[]; groundItems: RiftPresentationItem[];
   tools: ToolPresentationView;

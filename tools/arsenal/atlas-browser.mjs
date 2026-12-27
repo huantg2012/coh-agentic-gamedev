@@ -14,6 +14,7 @@ export async function checkAtlas({ page, goto, ev, shot, wait, size, fill, click
   await click('#satellites [data-to="group:矛"]');
   await click('#satellites [data-to="base:trident"]');
   await wait('#details [data-view=actor]');
+  assert.match(await loc('#details').innerText(), /三击共用距离/);
   await shot('a2', 475);
   await click('[data-change=rank][data-i="3"]');
   await click('#details [data-view=actor]');
@@ -96,6 +97,10 @@ export async function checkAtlas({ page, goto, ev, shot, wait, size, fill, click
     const pane = detailPane(list);
     let bad = [],
       count = 0;
+    if (records.filter(n => n.kind === 'base' && isWeapon(catalog[n.id])).length !== 28) bad.push('武器目录');
+    for (const id of ['baton', 'flail']) {
+      if (entries.has('base:' + id) || search(catalog[id].name).length) bad.push(id);
+    }
     const check = (n) => {
       if (/undefined|NaN|Infinity|\[object Object\]/.test(list.innerText))
         throw Error('unknown: ' + list.innerText.match(/.{0,42}(undefined|NaN|Infinity|\[object Object\]).{0,23}/g));
@@ -148,7 +153,7 @@ export async function checkAtlas({ page, goto, ev, shot, wait, size, fill, click
   });
   assert.deepEqual(bad, []);
   assert.deepEqual(issues, []);
-  assert.ok(nodes >= 381 && icons >= 120 && renders >= 2000);
+  assert.ok(nodes >= 379 && icons >= 153 && renders >= 2000);
   console.log('图谱检查', nodes, '个条目', icons, '张物品图', renders, '次详情渲染');
   await goto('equipment.html#breach:heal');
   await size(1040, 682);

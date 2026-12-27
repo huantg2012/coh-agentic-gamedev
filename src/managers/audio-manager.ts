@@ -24,6 +24,7 @@ export interface Vec2 {
 }
 
 export interface PlaySfxConfig {
+  rate?: number;
   volume?: number;
   pan?: number;
   loop?: boolean;
@@ -73,6 +74,7 @@ interface Voice {
   layerMul: number;
   spatialGain: number;
   fadeGain: number;
+  rate?: number;
   layer?: RiftLayer;
   fade?: { from: number; to: number; elapsed: number; duration: number; stopOnEnd: boolean };
 }
@@ -273,6 +275,7 @@ export class AudioManager {
       duckable: group === 'Ambient',
       loop,
       extraVolume: extra,
+      rate: config?.rate,
       layerMul: 1,
       spatialGain: config?.spatialGain ?? 1,
       fadeGain: 1,
@@ -659,7 +662,8 @@ export class AudioManager {
     if ('volumeNode' in sound) {
       (sound as Phaser.Sound.WebAudioSound).volumeNode.gain.value = initialVolume;
     }
-    sound.play({ volume: initialVolume, loop: init.loop });
+    sound.play({ volume: initialVolume, loop: init.loop,
+      ...(init.rate && Number.isFinite(init.rate) ? { rate: Math.max(.6, Math.min(1.6, init.rate)) } : {}) });
     this.applyVolume(voice);
     if (!init.loop) {
       sound.once('complete', () => this.release(voice));

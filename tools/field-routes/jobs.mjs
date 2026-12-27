@@ -112,6 +112,21 @@ export function jobs(batch) {
         tag: 'natural-' + grade + '-' + route,
       })),
     );
+  if (batch === 'melee') {
+    const kit = [
+      ['crowbar', 'short_spear', 'claw_hammer'],
+      ['short_knife', 'baseball_bat', 'long_spear'],
+      ['iron_hammer', 'sabre', 'machete'],
+    ];
+    return grades.flatMap((grade, i) =>
+      worlds.map((world, j) => ({
+        ...fixed(world, grade, arenas[world]),
+        kit: [kit[i][j]],
+        combo: true,
+        tag: 'melee-' + world + '-' + grade,
+      })),
+    );
+  }
   if (batch === 'live')
     return grades.flatMap((grade) =>
       worlds.map((world) => ({

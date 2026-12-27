@@ -3,7 +3,7 @@
     <button id="practice-exit"><svg viewBox="0 0 20 20"><path d="m8 4-6 6 6 6M2 10h16"/></svg>返回工坊</button>
     <strong>体验模式</strong>
     <div class="spacer"></div>
-    <button id="practice-camera" aria-pressed="true" title="第三刺随肩前冲，击中时回震">镜头跟进</button>
+    <button id="practice-camera" aria-pressed="true" title="随肩发力，命中时回震">镜头跟进</button>
     <button id="practice-audio" aria-pressed="true">音效</button>
     <button id="practice-reset" title="回到当前武器的起始距离，清空记录">复位 <kbd>R</kbd></button>
   </div>
@@ -24,6 +24,7 @@
       </div>
     </div>
     <div class="practice-count">
+      <button id="practice-field" aria-pressed="true" hidden></button>
       <span>靶距 <b id="practice-distance">—</b> m</span>
       <span>命中 <b id="practice-hits">0</b> / <b id="practice-total">0</b></span>
     </div>

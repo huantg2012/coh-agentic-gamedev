@@ -19,7 +19,7 @@ import { bladeEdges } from '../showroom/blade-edges';
 import { bladeTake } from '../showroom/blade-take';
 import { spearHeads } from '../showroom/spear-heads';
 import { padFloor, padHeight, strikePad } from '../showroom/strike-pad';
-import { spearLift } from '../showroom/short-spear-follow';
+import { spearLift, spearPunch } from '../showroom/short-spear-follow';
 import { foot, practicePost } from './pad-post';
 import { floorRadius } from './floor-grid';
 import { measureAngles, measureSpeeds, type SpeedSeries } from '../showroom/speed-series';
@@ -37,7 +37,7 @@ type MotionDraft = HammerVersion | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 
  * contains the world-space actor and never drives the first-person arms. */
 export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
   const { id } = base;
-  const plan = describe(trial(base, 0)).a!;
+  const plan = describe(trial(base, 0), false, true).a!;
   const motion = motions[id]!;
   const hands = new Hands(assets, { weapon: id, coat: null, mask: null, charm: null, tools: [] });
   // Only the workshop needs to see the floor beyond the near rig.
@@ -161,9 +161,10 @@ export async function weaponStudy(base: WeaponBase, assets: ModelBank) {
     const turning = performance?.finish === 'thrust' && !!performance.contact?.lift;
     function followAt(i: number) {
       if (turning && strikes[i]!.backhand) return spearLift;
+      if (turning && first === 7 && i === 0) return spearPunch;
       return i === strikes.length - 1 ? spearFinish : undefined;
     }
-    const downward = stroke === 6 && finish === 'drop';
+    const downward = stroke === 6 && (finish === 'drop' || cut);
     const front = draft && prototype ? draft.front : main;
     const back = draft?.back ?? main;
     const timing = prototype ?? plan;

@@ -1,3 +1,4 @@
+import { styles, availableItem } from '@/systems/arsenal/melee';
 import type { InventoryItem } from '@/types/inventory-types';
 import type { InventoryStore } from '@/systems/inventory-store';
 import type { InventoryPanelItem } from './dom/inventory-panel';
@@ -73,7 +74,7 @@ export function projectPiece(
   const g = gearOf(item)!,
     eq = store.getEquipment(),
     disabled = !!eq.disabled?.includes(item.id);
-  const d = describe(g, disabled),
+  const d = describe(g, disabled, inField && !store.getRun()?.meleeVersion),
     b = d.b;
   const slot = isWeapon(b) ? undefined : armorSlot(b);
   const assigned = slot ? eq[`${slot}Id`] : eq.weaponId;
@@ -83,9 +84,10 @@ export function projectPiece(
   if (!ready) stats.unshift({ label: '供奉积累', value: `${g.impactCharges} / ${d.need}` });
   const history = store.getGearHistory()?.byBase[b.id];
   const more = [...d.words, { label: '异化征兆与应对', text: d.costs.text }];
+  if (d.a?.combo) more.unshift({ label: '连续出招', text: styles[b.id]!.role + '。连击时刻从首次出手起算，假设每击命中。' });
   if (!inField) {
     const backups = store.getItems().filter((i) => {
-      if (i.id === item.id || i.location.kind !== 'stash' || i.kind !== item.kind) return false;
+      if (!availableItem(i) || i.id === item.id || i.location.kind !== 'stash' || i.kind !== item.kind) return false;
       const spare = gearOf(i),
         base = spare && baseOf(spare);
       return spare?.stage === 'tool' && base && category(base) === category(b);

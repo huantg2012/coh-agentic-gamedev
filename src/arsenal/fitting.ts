@@ -12,7 +12,8 @@ import {
   type Gate,
 } from '@/systems/arsenal/catalog';
 import { describe, trial } from '@/systems/arsenal/describe';
-import { attackPlan, evaluate } from '@/systems/arsenal/projection';
+import { opening } from '@/systems/arsenal/melee';
+import { attackPlan, attackSeries, evaluate } from '@/systems/arsenal/projection';
 
 export const sections = ['pre', 'condition', 'mechanism', 'matches'] as const;
 export type Page = (typeof sections)[number];
@@ -126,7 +127,7 @@ export function project(b: Base, s: Fitting) {
         fire: 0,
       })
     : z.z;
-  const plan = isWeapon(b) ? attackPlan(g, stats) : undefined;
-  return { g, z, stats, plan, gate: gate && gate !== 'always' ? gate : undefined };
+  const plan = isWeapon(b) ? attackPlan(g, stats, 1, opening) : undefined;
+  return { g, z, stats, plan, series: plan ? attackSeries(g, stats) : [], gate: gate && gate !== 'always' ? gate : undefined };
 }
 export type Projection = ReturnType<typeof project>;

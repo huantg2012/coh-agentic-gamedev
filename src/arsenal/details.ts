@@ -161,7 +161,7 @@ export function detailPane(host: HTMLElement) {
         `<div class="folio"><strong>守灯人的行装</strong><p>每件装备都伴随异化。先选一把趁手的武器，再看哪些词缀能与它配合。</p>
         <button class="gold" data-to="base:trident">查看三叉戟 ${mark('right')}</button></div>` +
         heading('从这里开始') +
-        reference('weapon', '武器与出手动作', '30 把') +
+        reference('weapon', '武器与出手动作', counts.weapon + ' 把') +
         reference('armor', '防具与穿戴部位', '8 处') +
         reference('base:mask_watch', '用护目镜试配词缀', '查看搭配') +
         reference('breach', '回血与清理污染', '6 种用法') +

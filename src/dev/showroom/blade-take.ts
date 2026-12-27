@@ -94,10 +94,12 @@ export function bladeTake(grip: Grip, bar: T.Object3D, lamp: T.Object3D, id: str
       edge.push(p);
       last = p;
     }
+    // At close range a 6 ms chord can cut across the chest even when
+    // the heel of the heavy cut travels just outside it.
     return sweepPath(edge, t => {
       arm.place(probe, clip.poseAt(clip.contact + t, false, body));
       return probe;
-    });
+    }, v === 6 ? 3 : 6);
   }
 
   function sample(v: Stroke, ms: number, hit: boolean, transition?: StrokeTransition) {

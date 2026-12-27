@@ -48,6 +48,7 @@ function fracture(event: Death, species?: Species, body?: string) {
   const color = new T.Color(species ? parseInt(species.crystal, 16) : 0x55ecc7);
   const height =
     species?.kind === 'paint' ? 6 : species?.kind === 'animal' ? 18 : species?.kind === 'volume' ? 28 : 37;
+  const push = event.impact?.family ? event.impact : undefined;
   const pieces = Array.from({ length: PIECES }, (_, i) => {
     const angle = rand() * 2 * Math.PI,
       side = Math.sin(angle),
@@ -56,7 +57,10 @@ function fracture(event: Death, species?: Species, body?: string) {
     const hub = i % 3;
     const reach = chip ? 4 + rand() * 11 : rand() * 2.75;
     const h = 0.6 + height * rand() * (delay ? 0.36 : 1);
-    const loft = 5 + rand() * 27;
+    // Carry the final hit into the collapse. A rising backhand throws
+    // chips higher, a downstroke packs them low.
+    const impulse = push ? (push.force ?? 1) * (chip ? 7.5 : 3.2) : 0;
+    const loft = Math.max(1, 5 + rand() * 27 + impulse * (push?.lift ?? 0));
     const size = chip ? 0.38 + rand() * 0.71 : 0.82 + rand() * 1.39;
     const spin = rand() * 6.28;
     const impact = Math.sqrt(loft * loft + 408 * h);
@@ -67,8 +71,8 @@ function fracture(event: Death, species?: Species, body?: string) {
       loft,
       landing: (loft + impact) / 204,
       rebound: Math.min(18, impact * (chip ? 0.22 : 0.13)),
-      x: side * reach + (chip ? 0 : [0, -5, 4][hub]!),
-      z: forward * reach + (chip ? 0 : [0, 2, -3][hub]!),
+      x: side * reach + (chip ? 0 : [0, -5, 4][hub]!) + impulse * (push?.x ?? 0),
+      z: forward * reach + (chip ? 0 : [0, 2, -3][hub]!) + impulse * (push?.y ?? 0),
       angle: angle + Math.PI / 2,
       spin,
       size,

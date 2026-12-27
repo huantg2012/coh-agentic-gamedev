@@ -39,6 +39,7 @@ export const fieldStyles = `
 .gear-change{font-size:12px}
 .gear-aim,.gear-search,.gear-channel,.gear-embers,.gear-enemy{background:linear-gradient(90deg,transparent,#0a1619cd 16% 84%,transparent);white-space:nowrap;padding:4px 20px}
 .gear-aim,.gear-search,.gear-channel{left:50%;translate:-50% 0;top:59%}
+[data-hand-focus="attack"] .gear-aim{top:auto;bottom:12%;font-size:12px}
 .gear-enemy{color:#b0ece0;font-size:12px}
 .gear-enemy.wounded,.gear-aim.risk{color:#ffc09e}
 .gear-embers{color:#f8d090;letter-spacing:1px;font-size:12px}
@@ -47,6 +48,9 @@ export const fieldStyles = `
 .gear-channel i,.gear-channel::before{position:absolute;left:12%;right:12%;top:4px;height:3px;background:#a3dac7;transform-origin:left}
 .gear-channel::before{content:"";background:#aabcb65c}
 #dom-ui-root:has(.gear-channel:not([hidden])) #loot-search-prompt{visibility:hidden}
+#dom-ui-root:has([data-crystal][data-hand-focus]) #loot-search-prompt,
+[data-hand-focus] :is(.gear-search,.field-help),
+[data-hand-focus="inspect"] :is(.field-reticle,.gear-embers){visibility:hidden}
 .field-reticle {height:5px;width:5px;border:1px solid #131e20;border-radius:50%;background:#d8dcd8}
 .field-reticle::before {content:"";position:absolute;inset:-7px;background:
  linear-gradient(#d8dcd6 0 0) left center/3px 1px no-repeat,
@@ -139,7 +143,7 @@ export const fieldStyles = `
 .titan-call[data-risk=intro] i {display:none}
 .titan-call[data-risk=safe] strong,.titan-call[data-risk=intro] strong {color:#b6e7dd}
 .titan-call[data-risk=safe] i {filter:hue-rotate(145deg)}
-.field-help:not(:empty) {position:absolute;top:30px;left:50%;translate:-50% 0;color:#c6cfcc;text-shadow:var(--shadow);white-space:nowrap;
+.field-help:not(:empty) {position:absolute;top:6px;left:50%;translate:-50% 0;color:#c6cfcc;text-shadow:var(--shadow);white-space:nowrap;
   letter-spacing:.7px;font:500 12px/20px var(--ui-font);padding:5px 36px;background:linear-gradient(90deg,transparent,#060c105c 14% 86%,transparent);animation:press-arrive .4s both}
 [data-crystal-affliction] {position:absolute;top:105px;left:30px;color:#d99d8c;text-shadow:var(--shadow);font:500 12px/19px var(--ui-font);
   padding:7px 37px 8px 0;background:linear-gradient(90deg,#0b111591,transparent);animation:press-select .26s both}

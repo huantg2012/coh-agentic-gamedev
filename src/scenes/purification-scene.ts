@@ -1079,7 +1079,7 @@ export class PurificationScene extends Phaser.Scene {
     const saved = saveManager.commitWorldTransaction(() => {
       const generation = this.productionDeparture?.generation;
       const begun = inventoryStore.beginRun(crypto.randomUUID(), this.productionDeparture ? {
-        catalogVersion: 'contaminant-v1', lootAlgorithmVersion: 1, combatRulesVersion: 2, arsenalVersion: 8,
+        catalogVersion: 'contaminant-v1', lootAlgorithmVersion: 1, combatRulesVersion: 2, arsenalVersion: 8, meleeVersion: 2,
       } : undefined, generation?.version === 3 ? {
         worldId: generation.package.id.slice('r100-'.length), grade: generation.package.grade,
       } : undefined);

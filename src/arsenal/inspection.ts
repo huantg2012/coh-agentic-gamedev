@@ -3,6 +3,7 @@ import { outfitIcon } from '@/systems/outfit/catalog';
 import { describe, trial } from '@/systems/arsenal/describe';
 import { baseWear, type Showcase } from './presentation';
 import { mark } from './ornament';
+import { hasMotionStudy } from './motion-workshop';
 
 // Rest-pose close-ups are expressed in the centred, unit-height space of
 // rigidCopy. They only position the inspection camera. In particular the
@@ -45,9 +46,9 @@ export const isArm = (s: Showcase) => !!catalog[s.id] && isWeapon(catalog[s.id]!
 
 export function neighbours(id: string) {
   const b = catalog[id];
-  if (!b) return;
+  if (!b || (isWeapon(b) && !hasMotionStudy(b.id))) return;
   const weapons = isWeapon(b),
-    pool = bases.filter((o) => isWeapon(o) === weapons);
+    pool = bases.filter((o) => isWeapon(o) === weapons && (!weapons || hasMotionStudy(o.id)));
   const n = pool.indexOf(b);
   const family = pool.filter((o) => category(o) === category(b));
   const previous = pool[(n + pool.length - 1) % pool.length]!,

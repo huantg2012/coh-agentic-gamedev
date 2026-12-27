@@ -1,4 +1,5 @@
 import { weaponSpec, garmentSpec } from '@/systems/arsenal/catalog';
+import { availableItem } from '@/systems/arsenal/melee';
 import { printText } from './print-text';
 import { rankName } from '../apparel-presentation';
 import { projectPiece, improvement } from '../arsenal-items';
@@ -272,7 +273,7 @@ function activateFocused(slots: (InventoryItem | null)[], inventory: InventoryIt
 function getInventory(): InventoryItem[] {
   return inventoryStore
     .getItems()
-    .filter((item) => item.location.kind === 'stash' && getEquipmentLifecycle(item).stage === 'defense')
+    .filter((item) => item.location.kind === 'stash' && availableItem(item) && getEquipmentLifecycle(item).stage === 'defense')
     .sort((a, b) => offeringMeta(b).rank - offeringMeta(a).rank || a.id.localeCompare(b.id));
 }
 

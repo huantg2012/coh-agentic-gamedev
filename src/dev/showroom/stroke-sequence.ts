@@ -11,9 +11,9 @@ type Key = readonly number[];
 
 // Bake the free swing once on equip. This window is inside the solo part
 // of every cut and thrust, so it also covers mixed hits and looping clips.
-export function sweepPath(points: Vector3[], pose: (offset: number) => Object3D) {
+export function sweepPath(points: Vector3[], pose: (offset: number) => Object3D, stepMs: 3 | 6 = 6) {
   const path: Vector3[][] = [];
-  for (let t = -48; t <= 42; t += 6) {
+  for (let t = -48; t <= 42; t += stepMs) {
     const frame = pose(t);
     path.push(points.map(p => p.clone().applyQuaternion(frame.quaternion).add(frame.position)));
   }

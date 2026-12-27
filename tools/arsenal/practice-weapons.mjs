@@ -8,7 +8,7 @@ export async function checkPracticeWeapons({ page, goto, loc, wait, size }) {
   await wait('#stage canvas:not(#joints)', 60000);
   const list = loc('#practice-weapon');
   const weapons = await list.locator('option').evaluateAll(nodes => nodes.map(n => [n.value, n.label]));
-  assert.equal(weapons.length, 29);
+  assert.equal(weapons.length, 28);
   let chains = 0;
   for (const [id, label] of weapons) {
     await list.selectOption(id);

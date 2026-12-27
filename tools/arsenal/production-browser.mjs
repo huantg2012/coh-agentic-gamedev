@@ -22,6 +22,7 @@ export async function checkCold(api, engage = false) {
       return {
         seed: i.run?.dropPlan?.runSeed,
         version: i.run?.arsenalVersion,
+        melee: i.run?.meleeVersion,
         runId: i.run?.id,
         stage: i.run?.status,
         clock: f?.clock,
@@ -42,6 +43,13 @@ export async function checkCold(api, engage = false) {
       { timeout },
     );
   await size(1380, 904);
+  const sounds = new Set();
+  const resources = response => {
+    const path = new URL(response.url()).pathname;
+    const key = path.match(/\/(sfx-(?:melee|inspect)-[\w-]+)\.(?:mp3|ogg)$/)?.[1];
+    if (key && response.ok()) sounds.add(key);
+  };
+  page.on('response', resources);
   await goto('index.html');
   assert.equal(await ev(() => localStorage.getItem('coh-save-v1')), null);
   await text('新游戏');
@@ -66,6 +74,9 @@ export async function checkCold(api, engage = false) {
   await tickPast(150, 90000);
   const first = await snapshot();
   assert.equal(first.version, 8);
+  assert.equal(first.melee, 2);
+  page.off('response', resources);
+  assert.equal(sounds.size, 14, [...sounds].join(', '));
   assert.equal(first.fieldVersion, 8);
   assert.equal(first.held?.definitionId, 'crowbar');
   assert.equal(first.held.roll?.origin, 'relief');
@@ -83,6 +94,20 @@ export async function checkCold(api, engage = false) {
   }
   await shot('fresh-strike', 0);
   if (engage) await fight(api, snapshot, key, tickPast);
+  else {
+    // Three distinct taps from a stock loadout. Check the durable result
+    // without relying on game globals or a particular patrol location.
+    await tickPast(swung.clock + 360);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Space');
+    await page.waitForFunction(() => {
+      const c = JSON.parse(localStorage.getItem('coh-save-v1'))?.riftCheckpoint?.state.combat;
+      return c?.field?.report.totals.swings >= 4 && c.phase === 'idle';
+    }, null, { timeout: 35000 });
+    const series = await snapshot();
+    assert.equal(series.totals.swings, 4);
+    assert.equal(series.held.usesRemaining, 60 - series.totals.wear);
+    assert.equal(series.totals.contacts, series.totals.wear);
+  }
   await key('Tab');
   await wait('.inventory-field-gear:not([hidden])');
   await shot('fresh-carry', 196);
@@ -93,7 +118,7 @@ export async function checkCold(api, engage = false) {
   await text('继续游戏');
   await tickPast(frozen.clock + 680, 79000);
   const again = await snapshot();
-  for (const field of ['runId', 'held', 'receipts', 'paid', 'reveals', 'found', 'story'])
+  for (const field of ['runId', 'melee', 'held', 'receipts', 'paid', 'reveals', 'found', 'story'])
     assert.deepEqual(again[field], frozen[field], field);
   for (const field of ['swings', 'hits', 'wear', 'kills'])
     assert.equal(again.totals[field], frozen.totals[field], field);

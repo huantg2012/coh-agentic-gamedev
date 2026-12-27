@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { strikeSound } from '@/systems/arsenal/strike-sound';
 import { outfitIcon } from '@/systems/outfit/catalog';
 import type { Studio } from '../showroom/studio';
 import { library, strokeVersions, type Item } from './library';
@@ -33,7 +34,18 @@ export function practiceMode(studio: Studio, change: (item: Item) => void, exit:
   const selector = get<HTMLSelectElement>('weapon');
   const chain = get('chain'), panel = get('pause'), feedback = get('result'), marker = get('marker');
   const dist = get('distance'), hits = get('hits'), total = get('total');
-  const clips = sounds.map(path => new Audio(import.meta.env.BASE_URL + 'assets/audio/sfx/' + path + '.mp3'));
+  const rules = get<HTMLButtonElement>('field');
+  const clips = new Map<string, HTMLAudioElement>();
+  function voice(path: string) {
+    if (!clips.has(path)) {
+      const clip = new Audio(import.meta.env.BASE_URL + 'assets/audio/sfx/' + path + '.mp3');
+      clip.preservesPitch = false;
+      clips.set(path, clip);
+    }
+    return clips.get(path)!;
+  }
+  sounds.forEach(voice);
+  let strikesAudio: ReturnType<typeof strikeSound>[] = [];
   let actor: ReturnType<typeof practicePlayer> | undefined;
   let paused = false, captured = false, dragging = false, fallback = false;
   let strikes = 0, landed = 0, step = 0, stride = 0, current = -1;
@@ -42,16 +54,16 @@ export function practiceMode(studio: Studio, change: (item: Item) => void, exit:
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   if (reduced.matches || document.getElementById('impact-kick')!.getAttribute('aria-pressed') === 'false') toggle('camera');
 
-  function play(index: number, volume: number, rate = 1) {
+  function play(index: number | string, volume: number, rate = 1) {
     if (!enabled('audio')) return;
-    const clip = clips[index]!;
+    const clip = voice(typeof index === 'number' ? sounds[index]! : 'player/' + index);
     clip.volume = volume;
     clip.playbackRate = rate;
     clip.currentTime = 0;
     void clip.play().catch(() => {}); // Playback may be blocked until a user gesture.
   }
   function quiet() {
-    for (const clip of clips) clip.pause();
+    for (const clip of clips.values()) clip.pause();
   }
   function clearInput() {
     keys.clear();
@@ -117,7 +129,9 @@ export function practiceMode(studio: Studio, change: (item: Item) => void, exit:
     if (hit) {
       hits.textContent = String(++landed);
       marker.animate([{ opacity: 1, transform: 'scale(1.28)' }, { opacity: 0, transform: 'scale(.86)' }], 210);
-      play(1, index === 2 ? .9 : .56, index === 2 ? .77 : 1);
+      const cue = strikesAudio[index];
+      if (cue) play(cue.hit, cue.contact.volume, cue.contact.rate);
+      else play(1, index === 2 ? .9 : .56, index === 2 ? .77 : 1);
     }
   }
   function reset() {
@@ -138,6 +152,13 @@ export function practiceMode(studio: Studio, change: (item: Item) => void, exit:
     actor?.dispose();
     actor = undefined;
   }
+  function showRules() {
+    if (!actor || rules.hidden) return;
+    const field = enabled('field');
+    rules.textContent = field ? '实战范围 ' + actor.reach.toFixed(2) + ' m' : '轨迹判定';
+    rules.title = field ? '三击共用实战范围。点击改用模型轨迹检查触靶部位。'
+      : '只检测武器扫过的实物表面。点击恢复三击共用的实战范围。';
+  }
   function equip(study: WeaponStudy, item: Item) {
     orbit.enabled = false;
     selector.value = item.base.id;
@@ -149,7 +170,14 @@ export function practiceMode(studio: Studio, change: (item: Item) => void, exit:
       el.textContent = (i + 1) + '  ' + label;
       return el;
     }));
-    actor = practicePlayer(study, item, room.scene, body, result);
+    strikesAudio = item.combo ? ([0, 1, 2] as const).map(i => strikeSound(item.base.id, i)) : [];
+    for (const cue of strikesAudio) {
+      voice('player/' + cue.air);
+      voice('player/' + cue.hit);
+    }
+    actor = practicePlayer(study, item, room.scene, body, result, () => enabled('field'));
+    rules.hidden = !item.combo;
+    showRules();
     reset();
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }
@@ -166,6 +194,7 @@ export function practiceMode(studio: Studio, change: (item: Item) => void, exit:
     change(item);
   }
   selector.onchange = selectWeapon;
+  rules.onclick = () => { toggle('field'); showRules(); rules.blur(); };
   get('exit').onclick = get('back').onclick = exit;
   get('camera').onclick = () => { toggle('camera'); still = 0; };
   get('audio').onclick = () => {
@@ -245,9 +274,12 @@ export function practiceMode(studio: Studio, change: (item: Item) => void, exit:
       Array.from(chain.children).forEach((el, i) => el.setAttribute('aria-current', String(i === stage)));
     }
     const remaining = take.strikes[index]!.at - ms;
-    if (!active || remaining > 94) soundPending = true;
+    const cue = strikesAudio[index];
+    const lead = cue ? index === 2 ? 112 : 86 : 94;
+    if (!active || remaining > lead) soundPending = true;
     else if (!paused && soundPending) {
-      play(0, index === 2 ? .55 : .36, index === 2 ? .88 : 1.08);
+      if (cue) play(cue.air, cue.swing.volume, cue.swing.rate);
+      else play(0, index === 2 ? .55 : .36, index === 2 ? .88 : 1.08);
       soundPending = false;
     }
   }

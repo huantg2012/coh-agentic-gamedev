@@ -3,12 +3,13 @@ import type { InventoryStore } from '@/systems/inventory-store';
 import { getCatalogRuntimeAbility, getContaminantSlot } from '@/systems/contaminant-catalog';
 import { survivalWithGear } from '@/systems/survival-attributes';
 import { groups, gearOf, mechanics, statDefs, type Mechanism, type Stat } from '@/systems/arsenal/catalog';
-import { attackPlan, evaluate, meets } from '@/systems/arsenal/projection';
+import { opening } from '@/systems/arsenal/melee';
+import { attackPlan, attackSeries, evaluate, meets } from '@/systems/arsenal/projection';
 import { getAssimilationModulators } from '@/systems/assimilation-system';
 import { singleTarget } from '@/systems/arsenal/benchmark';
 import { FieldEffects, searchPlan, pct, round2 } from '@/systems/arsenal/events';
 import { FIELD_PRESSURE } from '@/generated/rift-field-pressure';
-import { amountText, price } from '@/systems/arsenal/describe';
+import { amountText, damageRange, price, seriesRows } from '@/systems/arsenal/describe';
 
 export type ConditionPick = { high?: boolean; chase?: boolean; fire?: number; cargo?: number };
 export type FitRequest = { slot?: string; id?: string | null; mode?: BreachKind; flip?: string } & ConditionPick;
@@ -78,7 +79,8 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1)
   const speed =
     Math.max(0.5, (1 + v.move / 100) * pct(p.drag) * getAssimilationModulators(c.pollution, 0).speedMult) *
     survival.burdenSpeedFactor;
-  const plan = weapon ? attackPlan(weapon, total, growth) : undefined;
+  const legacy = store.getRun()?.status === 'active' && !store.getRun()?.meleeVersion;
+  const plan = weapon ? attackPlan(weapon, total, growth, legacy ? undefined : opening) : undefined;
   const search = searchPlan(total, weight, capacity, false, c.fire);
   const rows: Record<string, { value: string; score: number }> = {};
   const row = (label: string, value: string, score = 0) => {
@@ -112,20 +114,29 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1)
   if (plan) {
     const a = plan,
       uses = weapon!.usesRemaining;
-    const solo = singleTarget(a, v.ward, c.pollution, c.fire);
-    row('常规伤害', a.low + a.shapeDamage + '–' + (a.high + a.shapeDamage), a.low + a.high + 2 * a.shapeDamage);
-    row('射程 / 人数', a.reach + ' / ' + a.targets, a.targets);
-    row('覆盖', a.mode === 'fan' ? a.width + '°' : '宽 ' + a.width, a.width);
-    row('触及 / 间隔', Math.round(a.contact) + ' / ' + Math.round(a.interval), -a.interval);
+    const series = a.combo ? attackSeries(weapon!, total, growth) : [a];
+    const solo = singleTarget(series, v.ward, c.pollution, c.fire);
+    if (a.combo) {
+      const scores = [series.reduce((n, x) => n + x.low + x.high + 2 * x.shapeDamage, 0),
+        a.reach, a.width, -series.reduce((n, x) => n + x.interval, 0)];
+      seriesRows(series).forEach(([label, value], i) => row(label, value, scores[i]));
+      row('每击人数', String(a.targets), a.targets);
+    } else {
+      row('常规伤害', damageRange(a), a.low + a.high + 2 * a.shapeDamage);
+      row('射程 / 人数', a.reach + ' / ' + a.targets, a.targets);
+      row('覆盖', a.mode === 'fan' ? a.width + '°' : '宽 ' + a.width, a.width);
+    }
+    row(a.combo ? '单击接触 / 收势' : '触及 / 间隔', Math.round(a.contact) + ' / ' + Math.round(a.interval) + ' 毫秒', -a.interval);
     row('出手声', String(a.swing), -a.swing);
     row('命中 / 击杀声', a.hit + ' / ' + a.kill, -a.hit - a.kill);
-    // Two attacks against surviving targets, at minimum rolls. Use the field event order for marks, fire and payments.
+    // Consecutive attacks against surviving targets, at minimum rolls. Use the field event order for marks, fire and payments.
     const sim = new FieldEffects();
     sim.state.fire = c.fire;
     let poll = c.pollution;
-    const attacks = Array.from({ length: Math.min(2, uses) }, (_, step) => {
+    const attacks = Array.from({ length: Math.min(a.combo ? 3 : 2, uses) }, (_, step) => {
       const state = evaluate(kit, { ...c, pollution: poll, fire: sim.state.fire });
-      const action = step ? attackPlan(weapon!, state, growth) : a;
+      const action = attackPlan(weapon!, state, growth, series[step]?.combo);
+      sim.tick(action.contact, { x: 0, y: 0 });
       const victims = Array.from({ length: a.targets }, (_, i) => ({
         id: String(i),
         hp: 999,
@@ -134,7 +145,7 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1)
       }));
       const hit = sim.hit(action, action.low, victims, poll, state.values.ward, action.hit);
       poll += hit.paid;
-      sim.tick(action.interval, { x: 0, y: 0 });
+      sim.tick(action.interval - action.contact, { x: 0, y: 0 });
       return hit;
     });
     const first = attacks[0]!,
@@ -153,10 +164,12 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1)
           ' 的敌人，剩余耐久可能不足。',
         true,
       );
-    if (f.mark || f.wound || f.strike || f.source || f.sink || f.split || f.shape) {
+    if (attacks[2]) row('重击首敌', String(attacks[2].blows[0]!.damage), attacks[2].blows[0]!.damage);
+    if (a.combo && uses === 2) note('仅剩两次命中，连续打中两次后会损坏。', true);
+    if (a.combo || f.mark || f.wound || f.strike || f.source || f.sink || f.split || f.shape) {
       if (second)
         note(
-          `若连续两击打满 ${a.targets} 名存活敌人，按最低伤害，首敌受 ${first.blows[0]!.damage} → ${second.blows[0]!.damage}。合计污染 +${fitNumber(poll - c.pollution)}，耗 2 耐久。`,
+          `若连击每次都打满 ${a.targets} 名存活敌人，首敌最低受伤 ${attacks.map(x => x.blows[0]!.damage).join(' → ')}。合计污染 +${fitNumber(poll - c.pollution)}，耗 ${attacks.length} 耐久。`,
         );
       for (const fx of Object.values(f)) if (sim.report.mechanisms[fx.id]) link(fx);
       if (linked.size) linked.add('weapon');

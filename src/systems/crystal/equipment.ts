@@ -7,6 +7,9 @@ import { deployment, profile, sampleGearPose } from '../arsenal/motion';
 import { carriedRelic,gestureAt } from '../arsenal/use-motion';
 import { nearKit } from '../outfit/field-kit';
 import { fitKeeperGrip, practiceBar, practiceFile } from './keeper-gear';
+import { inspectionRig, type Inspection } from './inspection';
+import { meleeRig } from './melee-rig';
+import { styles } from '../arsenal/melee';
 import { ViewArm } from './gear-hand';
 import { spearSupport } from './spear-support';
 import { HandLamp, canopyReflection } from './hand-lamp';
@@ -28,6 +31,8 @@ export class Hands {
   readonly leftArm: ViewArm;
   readonly rightArm: ViewArm;
   private readonly lamp: HandLamp;
+  private rig?: ReturnType<typeof meleeRig>;
+  private readonly inspect: ReturnType<typeof inspectionRig>;
   private readonly relic: ReturnType<typeof carriedRelic>;
   private readonly bar = new T.Group();
   private readonly handle = new T.Group();
@@ -72,6 +77,7 @@ export class Hands {
     this.rightArm = new ViewArm(models, 'R');
     this.braceSpear = spearSupport(this.rightArm);
     this.lamp = new HandLamp(models);
+    this.inspect = inspectionRig(this.rightArm, this.leftArm, this.bar, this.lamp);
     this.relic=carriedRelic(this.rightArm.anchor,.533);
     this.bar.name = 'bar';
     const handle = this.handle;
@@ -97,7 +103,7 @@ export class Hands {
   }
 
   get ready(){return this.kit?.ready;}
-  disposeKit() { this.relic.dispose();this.kit?.dispose(); }
+  disposeKit() { this.rig?.dispose();this.relic.dispose();this.kit?.dispose(); }
 
   cloneCarriedMesh() {
     return fitKeeperGrip(this.handle.clone(true));
@@ -117,12 +123,21 @@ export class Hands {
     this.update(frame, step, walk, death);
   }
 
-  update(frame: RiftPresentationView, step: number, walk: number, death = 0) {
+  update(frame: RiftPresentationView, step: number, walk: number, death = 0, inspection?: Inspection, attack = frame.player.attack) {
+    this.poseHands(frame, step, walk, death, attack);
+    if (inspection && !death && this.bar.visible && frame.player.weaponDefinitionId) {
+      const id = frame.player.weaponDefinitionId;
+      this.inspect(catalog[id] ? id : 'crowbar', inspection);
+      this.bodyMotion.hand.copy(this.bar.position);
+    }
+  }
+
+  private poseHands(frame: RiftPresentationView, step: number, walk: number, death: number, p: RiftPresentationView['player']['attack']) {
+    this.rig?.restore();
     const t = frame.elapsedMs * 0.001;
     const settle = ease(death, 0, 0.166);
     const dying = death > 0 && this.captured;
     const pose = this.pose;
-    const p = frame.player.attack;
     // Pre-choreography saves have an advancing swing clock during the hold.
     // New attacks pause in combat itself, so the grip must never lag twice.
     const index = p.sequence ?? 0;
@@ -139,6 +154,12 @@ export class Hands {
           this.delay * (1 - T.MathUtils.smoothstep(p.elapsedMs, this.resumeAt, end))
         : p.elapsedMs;
     const weapon=frame.player.weaponDefinitionId;
+    const id = p.plan?.base ?? (weapon && (catalog[weapon] ? weapon : 'crowbar'));
+    const field = !!(frame.player.melee && id && styles[id]);
+    if (field && id && this.rig?.id !== id) {
+      this.rig?.dispose();
+      this.rig = meleeRig(this, id, this.bar, this.lamp);
+    }
     const action=profile(p,weapon);
     if(!sampleGearPose(p,death?0:elapsed,pose,weapon))swingPose(p,death?0:elapsed,pose,this.trail);
     const { brace, catchUp, recoil: flinch, direction, drop, lastReach } = playerResponse(frame, death);
@@ -173,6 +194,26 @@ export class Hands {
     const openPalm = progress >= 0.155 && progress <= 0.857 && returnTime < 0.53;
     const reveal = returning ? forward * (1 - T.MathUtils.smoothstep(returnTime, 0, 0.53)) : forward;
     const lower = returning ? 1 - T.MathUtils.smoothstep(returnTime, 0.53, 1) : draw * (1 - returnTime);
+    const stowing = gesture?.lower ?? lower;
+    const held = field && this.rig && !death && (p.plan?.combo || (idle && !openPalm && !gesture?.show));
+    if (held && this.rig) {
+      this.kit?.update(weapon, t, step, walk, flinch, p);
+      this.rig.pose(p, t, step, walk, flinch, gesture ? stowing / .88 : stowing);
+      this.heldItem = weapon;
+      this.captured = true;
+      this.startLamp.copy(this.leftArm.anchor.position);
+      this.startBail.copy(this.leftArm.anchor.quaternion);
+      this.startPosition.copy(this.rightArm.anchor.position);
+      this.startPalm.copy(this.rightArm.anchor.quaternion);
+      this.startRotation.copy(this.bar.quaternion);
+      const body = this.bodyMotion;
+      this.startBody.active = body.active;
+      this.startBody.counter = body.counter;
+      this.startBody.roll = body.roll;
+      this.startBody.reach = body.reach;
+      this.startSpear.action = undefined;
+      if (!stowing) return;
+    }
     const reach = Math.min(lower, reveal);
     const retreat = pose[9]!;
     const counter = pose[10]!;
@@ -248,6 +289,12 @@ export class Hands {
         0.59 * drop,
       'YXZ',
     );
+    if (held) {
+      // Blend in the lamp's handle frame, before HandLamp.move applies
+      // the glove's grip offsets. Both paths have the same endpoint.
+      left.position.lerp(this.lamp.root.position, 1 - stowing);
+      left.quaternion.slerp(this.lamp.root.quaternion, 1 - stowing);
+    }
     if (dying) {
       left.position.lerp(this.startLamp, 1 - settle);
       left.quaternion.slerp(this.startBail, 1 - settle);
@@ -277,6 +324,7 @@ export class Hands {
       flinch,
     );
 
+    if (held) return;
     const item = dying ? this.heldItem : frame.player.weaponDefinitionId;
     const equipped = !!item;
     this.kit?.update(item, t, step, walk, flinch,p);

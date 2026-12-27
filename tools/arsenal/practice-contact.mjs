@@ -1,7 +1,10 @@
 // node --import tsx tools/arsenal/practice-contact.mjs
 import assert from 'node:assert/strict';
-import { Raycaster, Vector3 } from 'three';
-import { practiceContact } from '../../src/dev/weapon-motion/practice-contact.ts';
+import { Object3D, Raycaster, Vector3 } from 'three';
+import { fieldContact, practiceContact } from '../../src/dev/weapon-motion/practice-contact.ts';
+import { combos } from '../../src/generated/arsenal-data.ts';
+import { catalog } from '../../src/systems/arsenal/catalog.ts';
+import { describe, trial } from '../../src/systems/arsenal/describe.ts';
 import { strikePad } from '../../src/dev/showroom/strike-pad.ts';
 import { handScale } from '../../src/systems/crystal/gear-hand.ts';
 
@@ -22,6 +25,29 @@ assert.equal(contact(front(.3, 1.3), front(.3, 1.3, -1)), undefined);
 assert.equal(contact(front(0, .98), front(0, .98, -1)), undefined); // stand
 assert.equal(contact(front(0, 1.33), front(0, 1.33, -1)).part, '躯干');
 for (const x of [-.21, .21]) assert.equal(contact(front(x, 1.33), front(x, 1.33, -1)).part, '肩部');
+
+// Calibrate a one-metre stance. Check the same aperture on every beat
+// facing the pad from all four sides, and reject the stand and ceiling.
+const player = new Object3D();
+for (const { id } of combos) {
+  const { a } = describe(trial(catalog[id], 0));
+  const edge = a.mode === 'fan' ? a.width * Math.PI / 360 : Math.asin(a.width / (2 * a.reach));
+  for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    function at(distance, angle = 0, pitch = 0) {
+      player.position.set(Math.sin(yaw) * distance, 1.6, Math.cos(yaw) * distance);
+      player.rotation.set(pitch, yaw + angle, 0, 'YXZ');
+      return fieldContact(a, 1, player, contact);
+    }
+    for (const r of [.47, .9, .999, 1]) assert.equal(at(r)?.part, '头部', id);
+    assert.equal(at(1.001), undefined);
+    for (const sign of [-1, 1]) {
+      assert.ok(at(1, sign * (edge - .0001)));
+      assert.equal(at(1, sign * (edge + .0001)), undefined);
+      assert.equal(at(.9, 0, sign * 1.2), undefined);
+    }
+    assert.equal(at(.9, Math.PI), undefined);
+  }
+}
 
 // Zero-radius sweeps must match the visible surfaces from every side, even
 // at the extremes of recoil. Both segment ends are outside the dummy.

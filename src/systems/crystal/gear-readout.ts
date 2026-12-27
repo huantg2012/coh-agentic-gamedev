@@ -114,7 +114,9 @@ export class EquipmentReadout {
       if (!enemy.wound && !enemy.gearSlow && !hit) continue;
       const x = Math.max(115, Math.min(845, (1 + point.x) * 480));
       point.set(pos.x, height + 2, pos.y).project(camera);
-      let y = Math.min(432, Math.max(104, (1 - point.y) * 320));
+      // Leave room for the face and telegraph as a biped bends forward.
+      const ceiling = frame.player.melee && Math.abs(x - 480) < 146 ? 211 : 432;
+      let y = Math.min(ceiling, Math.max(104, (1 - point.y) * 320 - (frame.player.melee ? 18 : 0)));
       for (const prev of places) if (Math.abs(prev.x - x) < 216 && Math.abs(prev.y - y) < 35) y = prev.y + 38;
       places.push({ x, y });
       if (!this.flags[count]) {
@@ -150,11 +152,32 @@ export class EquipmentReadout {
       set(this.aim, aim.detail + (displaced && aimed ? '　核心占位' : '') + (risk ? '　可能惊动旁敌' : ''));
       this.aim.classList.toggle('risk', aim.warn || risk || displaced);
     }
-    const indicator = coverage && (frame.player.attack.phase === 'windup' || aimed > 0);
-    show(this.trace, !!indicator || traceMs > 0);
-    if (indicator || traceMs > 0) this.ctx.clearRect(0, 0, 960, 640);
+    const attack = frame.player.attack;
+    const combo = attack.plan?.combo;
+    const indicator = coverage && (attack.phase === 'windup' || aimed > 0);
+    show(this.trace, !!indicator || !!combo || traceMs > 0);
+    if (indicator || combo || traceMs > 0) this.ctx.clearRect(0, 0, 960, 640);
     if (traceMs > 0) this.markTrail(frame, camera, visible);
     if (indicator) this.markReach(coverage, !!aim && aimed > 0);
+    if (combo) this.markCombo(combo.index, attack.buffered ?? 0);
+  }
+  // Above the sight: current beat in ivory, queued beats in amber.
+  // Below it the gauge continues to describe reach and target count.
+  private markCombo(beat: number, buffer: number) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.shadowColor = '#030b0e';
+    ctx.shadowBlur = 3;
+    for (let i = 0; i < 3; i++) {
+      const a = -Math.PI / 2 + (i - 1) * .51;
+      ctx.beginPath();
+      ctx.lineWidth = i === beat ? 3 : 1.7;
+      ctx.strokeStyle = i === beat ? (i === 2 ? '#ffb276' : '#fff3d8') :
+        i < beat ? '#dfd5bd99' : i <= beat + buffer ? '#f2ba76' : '#e4ded85c';
+      ctx.arc(480, 320, 19, a - .197, a + .197);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   /** A miniature reticle gauge. It only describes the equipped weapon.
    * Projecting targets outside the screen or querying covered terrain here

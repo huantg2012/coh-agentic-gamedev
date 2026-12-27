@@ -10,6 +10,8 @@ import { FieldLens } from '@/systems/outfit/field-lens';
 import { createPresentationFrame } from '@/dev/spatial-study/stage/bridge';
 import type { UseGesture } from '@/systems/arsenal/reading';
 import { alignWeapon, poseAt } from '@/systems/arsenal/choreography';
+import { strikeTiming, type StrokePlan } from '@/systems/arsenal/melee';
+import type { AttackPlan } from '@/systems/arsenal/projection';
 import { poseKeeper } from '@/systems/arsenal/display';
 import { deployment } from '@/systems/arsenal/motion';
 import { catalog, isWeapon } from '@/systems/arsenal/catalog';
@@ -22,6 +24,21 @@ import { handPreview, type Showcase } from './presentation';
 import { describe, trial } from '@/systems/arsenal/describe';
 
 let handsBank: Promise<ModelBank> | undefined;
+
+// The gallery has no combat system or victim. Reuse field timing for
+// a continuous three-stroke take ending in guard, or the chain's two arcs.
+function previewSequence(first: AttackPlan | undefined, connected: boolean) {
+  if (!first) return [];
+  if (!first.combo) return [first, first];
+  const link = connected ? 'hit' : 'miss';
+  const { rate } = first.combo;
+  return ([0, 1, 2] as const).map(index => {
+    const combo: StrokePlan = { index, rate, from: index ? link : 'rest', to: index === 2 ? 'rest' : link };
+    const { contact, interval } = strikeTiming(first.base, combo);
+    return { ...first, combo, contact, interval };
+  });
+}
+
 async function loadHands() {
   const loader = new GLTFLoader(),
     bank = new Map<string, ForestModel>();
@@ -89,6 +106,7 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
     mode = 'object',
     actor: ReturnType<typeof poseKeeper> | undefined;
   let hands: Hands | undefined, lens: FieldLens | undefined;
+  let sequence: AttackPlan[] = [];
   let rev = 0,
     ready = false,
     request = 0,
@@ -178,14 +196,19 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
       renderer.setSize(w * dpr, h * dpr, false);
     const id = spec.id,
       b = catalog[id],
-      weapon = !!b && isWeapon(b),
-      a = spec.plan;
+      weapon = !!b && isWeapon(b);
     const use = spec.use;
-    const duration = use ? (connect ? 1 : 0.72) * use.ms + 686 : (a?.interval ?? 3800) * (loop ? 2 : 1);
+    const duration = use ? (connect ? 1 : 0.72) * use.ms + 686 :
+      loop && sequence.length ? sequence.reduce((ms, p) => ms + p.interval, 0) : (spec.plan?.interval ?? 3800);
     if (large && playing) time = (time + elapsed * speed) % duration;
     if (auto) yaw += elapsed * 0.00053;
-    const seq = loop && a && time >= a.interval ? 2 : 1;
-    const p = a ? poseAt(a, time - (seq - 1) * a.interval, connect, seq) : undefined;
+    let a = loop ? sequence[0] : spec.plan;
+    let local = time, seq = 1;
+    while (loop && a && local >= a.interval && seq < sequence.length) {
+      local -= a.interval;
+      a = sequence[seq++];
+    }
+    const p = a ? poseAt(a, local, connect, seq) : undefined;
     const stop = use ? (connect ? 1 : 0.72) * use.ms : 0;
     const gesture: UseGesture | undefined = use
       ? {
@@ -219,11 +242,12 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
                 : '挥空'
               : '收招'
           : '';
-      find('output').textContent = label + ' ' + (time / 1000).toFixed(2) + ' s';
+      find('output').textContent = (loop && a ? seq + ' · ' : '') + label + ' ' + (time / 1000).toFixed(2) + ' s';
     }
     const duo = mode === 'pair' && hands ? panels(canvas.width, canvas.height, hands.eye.aspect) : undefined;
     if ((mode === 'near' || duo) && hands) {
       frame.player.weaponDefinitionId = a?.base ?? spec.wear?.weapon ?? null;
+      frame.player.melee = !!a?.combo;
       frame.player.attack = p ?? createPresentationFrame().player.attack;
       frame.elapsedMs = time;
       frame.equipment = gesture ? { use: gesture, trace: [], traceMs: 0, reserved: false } : undefined;
@@ -505,6 +529,7 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
         : next;
     const a = spec.plan;
     const use = spec.use;
+    sequence = previewSequence(a, true);
     time = 0;
     connect = true;
     loop = false;
@@ -626,6 +651,7 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
         case 'hit':
         case 'miss':
           connect = cmd === 'hit';
+          sequence = previewSequence(a, connect);
           if (use) time = use.ms * (connect ? 1 : 0.72) + (playing ? -185 : 68);
           if (!playing && a) time = a.contact + (a.interval - a.contact) * 0.246;
           break;

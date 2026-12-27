@@ -1,3 +1,3 @@
-// Catalogue entries can remain available to existing loadouts without
-// being offered as animation studies. Keep all workshop links in sync.
-export const hasMotionStudy = (id: string) => id !== 'baton';
+// These two records only serve archived loadouts. The interactive
+// catalogue, adjacent-item navigation and motion desk share this filter.
+export const hasMotionStudy = (id: string) => id !== 'baton' && id !== 'flail';
