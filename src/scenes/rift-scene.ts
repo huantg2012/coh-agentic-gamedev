@@ -2546,10 +2546,7 @@ export class RiftScene extends Phaser.Scene {
     this.crystal?.release();
     if (focusLoss) inventoryPanel.close();
     else if (inventoryPanel.isOpen() || this.time.now - this.inventoryClosedAt < 150) return;
-    this.input.keyboard?.resetKeys();
-    this.attackPresses = 0;
-    this.combat.clearAttackBuffer();
-    if (!this.flushRuntimeCheckpoint()) return;
+    if (!this.prepareForPause()) return;
     if (this.recovery) pauseMenu.open(this, { onAbandon: () => this.abandonRecoveredRun(), focusLoss });
     else if (!focusLoss && this.devFixture?.onPause) this.devFixture.onPause();
     else pauseMenu.open(this, { focusLoss });
@@ -2910,6 +2907,14 @@ export class RiftScene extends Phaser.Scene {
     }
   }
 
+  /** Both pause surfaces consume queued attack presses before suspending the scene. */
+  prepareForPause(): boolean {
+    this.input.keyboard?.resetKeys();
+    this.attackPresses = 0;
+    this.combat.clearAttackBuffer();
+    return this.flushRuntimeCheckpoint();
+  }
+
   /** Called between complete physics frames for normal pause, visibility loss and page exit. */
   flushRuntimeCheckpoint(): boolean {
     if (!this.frameCommit) return true;
@@ -3262,6 +3267,17 @@ export class RiftScene extends Phaser.Scene {
           Math.hypot(e.position.x - player.position.x, e.position.y - player.position.y) < 125)))
       && !this.hosts.getSubjects().some(h => this.visibilityAt(h.position) > 0 &&
         Math.hypot(h.position.x - player.position.x, h.position.y - player.position.y) < 80);
+  }
+
+  debugReadout() {
+    if (this.shutdownComplete || !this.frameCommit || this.frameCommit.isBlocked() || this.entryView.active ||
+      this.stagedEntry?.isActive() || this.nativeEntryFence?.isActive() || this.runController.isRunEnded()) return;
+    const attack = this.combat.getWeaponVisualState();
+    return {
+      position: this.player.getPosition(), facing: this.player.getFacingAngle(), seed: this.layoutDebug.seed,
+      hp: this.combat.getHealth(), pollution: this.chaos.getValue(), phase: attack.phase,
+      beat: attack.plan?.combo?.index, hits: this.arsenal?.totals.hits, swings: this.arsenal?.totals.swings,
+    };
   }
 
   probePresentationFrame(): RiftPresentationView | null {

@@ -4,6 +4,7 @@ import { createServer, preview } from 'vite';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkRelease, checkEvidence } from './release-browser.mjs';
+import { checkConsole } from './console-browser.mjs';
 import { checkCold } from './production-browser.mjs';
 import { checkExtract } from './extraction-browser.mjs';
 import { checkMelee } from './melee-browser.mjs';
@@ -23,7 +24,7 @@ const url = process.env.ARSENAL_URL;
 if (url && !/^http:\/\/(127\.0\.0\.1|localhost):\d+\/?$/.test(url)) throw Error('Expected local Vite URL');
 const targets = new Set(process.argv.slice(2));
 const built = targets.has('release');
-if (built && Array.from(targets).some((t) => !['release', 'evidence', 'cold', 'salvage', 'study'].includes(t)))
+if (built && Array.from(targets).some((t) => !['release', 'evidence', 'cold', 'salvage', 'study', 'console'].includes(t)))
   throw Error('请选择开发服务或正式包中的一种检查');
 const server = url
   ? null
@@ -58,6 +59,7 @@ try {
   if (targets.has('salvage')) checks.salvage = (api) => checkCold(api, true);
   if (targets.has('melee')) checks.melee = checkMelee;
   if (targets.has('focus')) checks.focus = checkFocus;
+  if (targets.has('console')) checks.console = checkConsole;
   if (targets.has('weapons')) checks.weapons = checkAllWeapons;
   if (targets.has('practice-weapons')) checks['practice-weapons'] = checkPracticeWeapons;
   for (const target of targets) assert.ok(Object.hasOwn(checks, target), 'Unknown target ' + target);

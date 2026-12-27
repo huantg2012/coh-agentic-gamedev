@@ -1,5 +1,6 @@
 import { apparelSlots, type BreachKind } from '@/types/inventory-types';
 import { garmentSpec, gearOf, validGear, gearWeight, makeGear, catalog, directedRoll } from './arsenal/catalog';
+import { makeGrant, type GrantRequest } from './debug-grant';
 import { recordBelonging, validBelongings } from './arsenal/manifest';
 import { count, depart, validHistory } from './arsenal/history';
 import { assemble, evaluate } from './arsenal/projection';
@@ -478,6 +479,49 @@ export class InventoryStore {
       return success(id);
     });
   }
+  /** One validated batch and one durable notification, including a possible
+   * hub equip. Debug supplies never consume a drop or advance its pity roll. */
+  grantForDebug(request: GrantRequest): InventoryResult<string[]> {
+    return this.transaction(state => {
+      const run = state.run, active = run?.status === 'active';
+      if (active && request.dest === 'equip') return fail('run-active');
+      if (request.dest === 'bag' && (!active || run.arsenalVersion !== 8)) return fail('no-active-run');
+      const batch = makeGrant(request, state.nextAcquiredOrdinal ?? 1);
+      if (!batch?.length) return fail('invalid-item');
+      const ids = batch.map(i => i.id);
+      for (const item of batch) {
+        if (item.kind === 'contaminant') {
+          const discovered = state.discoveredCatalogIds ??= [];
+          if (!discovered.includes(request.id)) discovered.push(request.id);
+          state.nextAcquiredOrdinal = item.contaminant.catalog!.acquiredOrdinal + 1;
+        }
+        state.items.push({ ...item, location: { kind: request.dest === 'bag' ? 'carried' : 'stash' } });
+      }
+      if (request.dest === 'bag' && active) {
+        if (this.weight(state) > this.capacity(state) || run.carriedOutIds.length + ids.length > 4096)
+          return fail('overweight');
+        // Like carried supplies, never pretend these came from a search node.
+        run.carriedOutIds.push(...ids);
+      }
+      const trial = this.fittingCopy();
+      if (!trial.loadState(state)) return fail('invalid-item');
+      if (request.dest === 'equip') {
+        const item = batch[0]!;
+        const slots = this.rules.toolSlotCount();
+        const free = Array.from({ length: slots - 1 }, (_, i) => i).find(i => !state.equipment.toolIds[i]);
+        const equipped = item.kind === 'weapon' ? trial.prepareWeapon(item.id)
+          : item.kind === 'apparel' ? trial.prepareApparel(garmentSpec(item.apparel)!.slot, item.id)
+          : item.contaminant.stage === 'inert' ? trial.prepareCharm(request.id)
+          : trial.prepareTool(item.id, getContaminantSlot(item.contaminant) === 'passive' ? slots - 1 : free ?? 0);
+        if (!equipped.ok) return equipped;
+        if (trial.getCarryWeight() > trial.getCapacity()) return fail('overweight');
+        if (trial.getAssembly().conflicts.length) return fail('incompatible');
+        Object.assign(state, trial.getState());
+      }
+      return success(ids);
+    });
+  }
+
   addContaminant(contaminant: Contaminant): InventoryResult<string> {
     if (!validContaminant(contaminant)) return fail('invalid-item');
     contaminant = migrateContaminant(contaminant);

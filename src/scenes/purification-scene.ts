@@ -578,6 +578,11 @@ export class PurificationScene extends Phaser.Scene {
     }
   }
 
+  debugReadout() {
+    if (this.shuttingDown || this.menuEntry || this.transitioning || this.departureAbort || this.saveRetryTimer) return;
+    return { position: this.player.getPosition(), facing: this.player.getFacingAngle() };
+  }
+
   /** Isolated journey diagnostics only. No commands, inventory writes or position setters. */
   probeJourneyState(): Record<string, unknown> | null {
     if (!import.meta.env?.DEV || this.shuttingDown) return null;

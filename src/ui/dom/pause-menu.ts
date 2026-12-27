@@ -35,6 +35,7 @@ interface MenuItem {
 }
 
 let host: Phaser.Scene | null = null;
+let openConsole: (() => void) | undefined;
 let backdrop: HTMLDivElement | null = null;
 let panel: HTMLDivElement | null = null;
 let mode: MenuMode = 'root';
@@ -261,6 +262,13 @@ function paint(): void {
   </div>`;
   panel.querySelector('.panel-title')!.textContent = label[mode];
   panel.querySelector('.readout-note')!.textContent = note[mode];
+  if (mode === 'root' && openConsole) {
+    const button = document.createElement('button');
+    button.className = 'pause-console-entry';
+    button.textContent = '调试控制台  F2';
+    button.onclick = openConsole;
+    panel.querySelector('.key-hint-bar')!.append(button);
+  }
 
   const list = panel.querySelector('.pause-menu-list')!;
   items.forEach((item, index) => {
@@ -291,6 +299,7 @@ function paint(): void {
 
 function onKey(e: KeyboardEvent): void {
   if (!panel) return;
+  if (e.target instanceof Element && e.target.matches('.pause-console-entry') && ['Enter',' '].includes(e.key)) return;
   if (mode === 'preparing') {
     // No scene action may queue behind an async preparation menu.
     e.preventDefault();
@@ -336,6 +345,7 @@ function onKey(e: KeyboardEvent): void {
 }
 
 export const pauseMenu = {
+  setConsoleOpener(handler?: () => void) { openConsole = handler; },
   isOpen(): boolean {
     return panel !== null;
   },
