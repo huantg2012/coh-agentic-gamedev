@@ -23,7 +23,7 @@ exposes:
   - GameState.getRepairBonusHp() / grantRepairBonus(hp) / getMaxUsefulRepairKindling(hp,maxHp) / previewModuleRepair(hp,maxHp,kindling)
   - SaveManager.allocateToModule(id, amount) -> number（保存失败完整回滚）
   - GameState.isModuleSwapActive() / setModuleSwapActive(active)
-  - ImpactSystem.run(defenseSlots, offeringIds?, random?, stabilityProgress?, options?) -> ImpactResult （options.forceImpact用于主动疗愈，不能复用首归免伤）
+  - ImpactSystem.run(defenseSlots, offeringIds?, random?, stabilityProgress?, options?) -> ImpactResult （options.forceImpact用于广谱疗愈，不能复用首归免伤）
   - getHealingPreview() / performHealingCycle() -> HealingCycleOutcome（培养藏单周期原子事务）
   - ImpactSystem.generateForecast(nextIntensity, _forecastReliabilityBonus, nextNextIntensity) / getForecastReading(level, options?) / getForecastLookahead()（正式UI读ForecastReading；疗愈预览options.forceImpact与实际非豁免冲击一致）
   - ImpactSystem.getForecastState() / loadForecastState(state?) / resetForecastState()
@@ -54,11 +54,11 @@ exposes:
 
 主层、坡道、二层、六处操作点和炉边座位沿用既有支撑、接近判定、目标滞回与 E 键语义。广场通过泵井检修盖和检修灯辨认分路。北闸排水机、西跨断拱及东廊起重架形成轮廓。外海的水沿倒悬桥墩逆流。抬头可见翻过天顶的海面和倒悬城区，碎石沿暗日前的潮线移动。灯火、风雨、机械、天象和潮水均属表现，不提前泄露冲击目标，不改变潮汐或行动成本。角色装备工具时，背罐的两道束箍扣住长柄，卸下时工具和卡扣一起隐去。同化值大于零时，青色细纹沿罐壁蔓延，绕开表盘。核心、储藏和净化器的读数跟随设备投影，数值仍取自模块状态。见[实机检查](../qa/haven.md)。
 
-## 2026-10-19 培养藏疗愈周期（DEC-223修正）
+## 2026-12-28 培养藏疗愈周期（DEC-223、DEC-231）
 
-[同化与疗愈](system-assimilation-healing.md)拥有唯一规则和数值。`ImpactSystem`预算仅沿原潮汐、分配与防御规则，同化A不影响普通归返、死亡、放弃或疗愈的冲击强度。疗愈承受一次正常冲击后降低A；公开预告不随A变化，不重抽原目标。原首次归返豁免仍只属于普通归返，`forceImpact`疗愈永不豁免。
+[同化与疗愈](system-assimilation-healing.md)拥有唯一规则和数值。`ImpactSystem`预算仅沿原潮汐、分配与防御规则，同化A不影响普通归返、死亡、放弃或疗愈的冲击强度。广谱疗愈承受一次正常冲击后降低A；公开预告不随A变化，不重抽原目标。原首次归返豁免仍只属于普通归返，`forceImpact`疗愈永不豁免。
 
-培养藏沿既有交互新增疗愈动作，不要求成长等级，不替代刻入。`getHealingPreview`读取同化、净化器实际HP、归返/保存互斥及当前公开预告；`performHealingCycle`用独立`healing:<序号>`身份在完整世界事务中完成冲击、防御、供奉成熟、潮汐、真实成长经历、同化降低及新预告。疗愈不伪造Rift归返、不增加真实出击次数/访问历史，不发正稳定度奖励；模块归零负分与潮峰破损事实保留。拒写沿同一候选重试，不能再次执行一轮冲击。
+定向疗愈与深化只花本次有效归返机会，不重放冲击。广谱疗愈才产生独立冲击周期。培养藏沿既有交互提供广谱疗愈，不要求成长等级，不替代刻入。`getHealingPreview`读取同化、净化器实际HP、归返/保存互斥及当前公开预告；`performHealingCycle`用独立`healing:<序号>`身份在完整世界事务中完成冲击、防御、供奉成熟、潮汐、真实成长经历、同化降低及新预告。疗愈不伪造Rift归返、不增加真实出击次数/访问历史，不发正稳定度奖励；模块归零负分与潮峰破损事实保留。拒写沿同一候选重试，不能再次执行一轮冲击。
 
 净化器门槛在开始时检查，冲击使其进一步受损不撤销本轮已开始疗愈，下一轮需重新满足资格。炉边坐下、普通停留、加厚及成长仍不自动回血/疗愈；这些旧限制不禁止本次明确的培养藏动作。物理建筑和坐姿不新增抗侵蚀效果。UI沿同化规格与当前Kit，由真实资格和成本驱动。
 
@@ -240,7 +240,7 @@ interface SortieModifiers {
     - **旧档已承诺的第二轮预告**（仅 `getForecastLookahead()` 非空）：同样三节点，但时机词必须是 `再下一轮`（不得再用 `下次归来`，以免读成第二份现在）。目标名与档位名同一套。可更淡、无临界脉动，文字节点不得省略。
     - **为什么不给方向**：旧实现把 CORE 映射为"左"、STORAGE 映射为"右"，而 CORE 就在场地正中心——"左"是任选的，玩家无法据此做任何决策；同时它与边界压力主方向（规则 37/42/47）叠成两个互不相关的方向暗示。
     - 舱外结构与接缝动效没有冲击方向含义，不读取隐藏预告；不得将位置/亮度编码为未来重点。
-    - 预告在首次建立、实际归来消费（含教学免冲击）或主动疗愈完成真实周期后生成，用潮汐推进后的真实下一轮强度；同轮菜单/读档/重复进入只恢复原读数，不重抽。
+    - 预告在首次建立、实际归来消费（含教学免冲击）或广谱疗愈完成真实周期后生成，用潮汐推进后的真实下一轮强度；同轮菜单/读档/重复进入只恢复原读数，不重抽。
     - 档位分界按潮汐强度区间 [1.0, 3.0] 四等分：< 1.5 light / < 2.0 moderate / < 2.5 heavy / 其余 extreme。extreme 档的临界脉动（300ms）可留作第二编码，不能代替可见词「极端」。边界粒子恢复各角度均匀生成，不再做方向暗示。
 
 #### Last Light操作面合同（2026-12-13）
@@ -275,11 +275,11 @@ interface SortieModifiers {
 
 19. **普通出击的冲击在返回净化点时触发**，不是按E出击之前。玩家从裂隙回来、净化点场景`create()`时按序执行：潮汐强度同步→快照供奉槽实例ID→冲击/防御完整结算→非跳过冲击增加供奉计数并完成转化→潮汐推进→预告重算→同笔世界存档。无待结算归来的菜单/读档入场不触发冲击；若账本为`settled && !baseSettled`，仍须完成该次归来。**主动疗愈是另一种明确推进周期的入口**，由文首完整事务调用同一冲击/供奉能力，不伪造归返账本；普通停留仍不自动推进。
     - 设计后果：玩家是**带着冲击的结果**开始这一轮的分配与装配决策，而不是分配完再挨打。整个驻留期间看到的模块 hp 就是出击时的 hp。
-20. **首次豁免**：普通归返在`cycle <= 1`时跳过冲击（返回`skipped: true`）。第一次出击是教学局；主动疗愈显式`forceImpact`，不受此豁免且不消费或增加真实出击次数。
+20. **首次豁免**：普通归返在`cycle <= 1`时跳过冲击（返回`skipped: true`）。第一次出击是教学局；广谱疗愈显式`forceImpact`，不受此豁免且不消费或增加真实出击次数。
     - **豁免伤害不省略归来报告**：实际首次归来（撤离、空手、阵亡或放弃本趟）仍显示一次「归来之后」。主读数为「装置 · 本次损伤」与独立数值 `0`，说明「首次归来，本次免受冲击；供奉积累不增加。」；三模块按实际完整度显示同值前后对照。不得伪造冲击强度、重点目标、预告命中、减伤收益或供奉积累；不播放冲击音效与震屏。
     - 报告沿用当前场景无框结果布局及 `#dom-ui-root`，潮汐/稳定度通知仍并入同一报告。结算保存成功后才发布；保存失败锁输入，重试只保存已结算快照，不重放冲击、收益或潮汐。出生、已 `baseSettled` 的重复归来及普通菜单/读档不再弹出。
     - Enter、Esc、点击「合上」共用一次关闭回调；忽略按键自动重复，清除关闭键边缘输入后交还控制，不能同时打开暂停。销毁报告清除监听及旧回调。机制与首次免伤数值不变。
-21. **基础伤害**：潮汐预算为`BASE_IMPACT_DAMAGE × impactIntensity`；同化不参与预算、分配或伤害修正。疗愈也使用该正常预算。
+21. **基础伤害**：潮汐预算为`BASE_IMPACT_DAMAGE × impactIntensity`；同化不参与预算、分配或伤害修正。广谱疗愈也使用该正常预算。
 22. **威胁分布**：一个模块为"重点目标"，承受 `THREAT_FOCUS_RATIO`（65%）伤害；**其余伤害在其他全部承血模块之间均分**（两模块时另一个拿 35%；三模块时另外两个各 17.5%，四舍五入后用最后一个模块吃残差，保证总和等于本次总伤害）。预告从**全部**承血模块中均匀抽 ground-truth 目标。version2在生成预告时以 `FORECAST_ACCURACY`（0.8）概率匹配播报，否则在其余模块均匀抽选，并冻结实际重点；结算不再重抽。version1未消费旧档保留原结算时抽签，已承诺目标必定兑现（规则25）。禁止再写死 `modules[0]` / `modules[1]`。
 23. **冲击演出**（在净化点场景 create 阶段，玩家输入被禁用）：
     - emit `IMPACT_STARTED { intensity }`

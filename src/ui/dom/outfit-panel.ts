@@ -3,6 +3,7 @@ import { findInput, matchesItem, matchingMode } from './gear-find';
 import { wishPicker } from './gear-controls';
 import { fits, itemIn, projectFit, slotsOf } from '../outfit-preview';
 import { fitNumber } from '../arsenal-fitting';
+import { bodyPercent } from '../assimilation-readout';
 import type {
   InventoryEquipmentSlot,
   InventoryPanelAction,
@@ -13,7 +14,7 @@ import { OutfitStage } from './outfit-stage';
 import { seals } from '../keeper-kit';
 import { renderBodyReport } from './body-report';
 import { isPollutionGrade } from '@/generation/world-study/pollution-grade';
-import { forecastSight } from '@/systems/rift-sight';
+import { forecastPrimarySight, forecastSight } from '@/systems/rift-sight';
 import { metresText } from '@/config/rift-distance';
 
 type Item = InventoryPanelItem;
@@ -394,7 +395,9 @@ export class OutfitRoom {
     const body = this.snapshot.physiology;
     if (!isPollutionGrade(grade) || !body?.reading || !body.opening) return;
     const at = pollution ?? (this.conditions.high ? 75 : body.opening.pollution);
-    return metresText(forecastSight(grade, at, body.reading.amount, bonus, body.opening.visionScale));
+    return metresText(body.effect
+      ? forecastPrimarySight(grade, at, body.effect, bonus, body.opening.visionScale)
+      : forecastSight(grade, at, body.reading.amount, bonus, body.opening.visionScale));
   }
 
   private comparison(item?: Item) {
@@ -683,8 +686,12 @@ export class OutfitRoom {
     bodyTab.hidden = !this.snapshot.physiology?.reading;
     if (this.page === 'body' && this.snapshot.physiology?.reading) {
       const full = projectFit(this.snapshot, this.slot, item, this.mode, { high: true });
-      renderBodyReport(this.facts, this.snapshot, full);
-      this.actions.append(node('span', 'fit-instead', '回到净化点，在培养藏选择「同化与疗愈」。'),
+      const entry = projectFit(this.snapshot, this.slot, item, this.mode);
+      renderBodyReport(this.facts, this.snapshot, full, entry);
+      const { cycles, after } = this.snapshot.physiology.reading;
+      const note = cycles ? '培养藏 · 广谱疗愈后 ' + bodyPercent(after) + '，清除需 ' + cycles + ' 次'
+        : '搜完两处并带回薪柴，可在培养藏深化。';
+      this.actions.append(node('span', 'fit-instead', note),
         button('fit-remove', '返回试装', () => { this.page = 'gear'; this.renderFacts(); this.focusCandidate(); }));
       this.facts.scrollTop = 0;
       return;

@@ -1,15 +1,22 @@
 /** Shared, pure physiology projections. Rules: system-assimilation-healing.md. */
 import type { PollutionGrade } from '@/generation/world-study/pollution-grade';
 import { ASSIMILATION_RULES as RULES } from '@/generated/assimilation-data';
+import { R100_WORLD_SELECTION_POLICY } from '@/generated/r100-world-selection';
 
 export const ASSIMILATION_MAX = RULES.maximum;
 export const POLLUTION_SATURATION = RULES.pollution_saturation;
 export const HEALING_PER_CYCLE = RULES.healing_per_cycle;
 export const HEALING_PURIFIER_MIN_HP = RULES.healing_purifier_min_hp;
 
-/** Appearance provenance in assimilation points, never a second gameplay value.
- * Unknown historical exposure stays neutral rather than inventing a visited world.
- */
+export const FIRST_CONTACT_POINTS = RULES.first_contact_points;
+export const DEEPEN_POINTS = RULES.deepen_points;
+export const DIRECTED_HEAL_POINTS = RULES.directed_heal_points;
+export const DIRECTED_DEEP_HEAL_POINTS = RULES.directed_deep_heal_points;
+export const PRIMARY_SIGHT_BONUS_MAX = RULES.primary_sight_bonus;
+export const FRIENDLY_POINTS = RULES.primary_friendly_threshold;
+export const LETHAL_POINTS = RULES.foreign_lethal_threshold;
+
+/** Absolute body points. Unknown historical exposure still occupies capacity. */
 export interface AssimilationSources {
   readonly version: 1;
   readonly worlds: Readonly<Record<string, number>>;
@@ -17,6 +24,59 @@ export interface AssimilationSources {
 }
 
 const SOURCE_SUM_EPSILON = 1e-8;
+
+export function meetsAssimilationThreshold(points: number, threshold: number): boolean {
+  return points + SOURCE_SUM_EPSILON >= threshold;
+}
+
+/** Stable order independent of acquisition/save order. Only a real source can
+ * win a tie. The persisted decision is made on mutation, never by a preview. */
+export function primaryCandidates(sources: AssimilationSources): string[] {
+  const { departureWorlds } = R100_WORLD_SELECTION_POLICY;
+  const points = (id: string) => sources.worlds[id] ?? 0;
+  const highest = Math.max(0, ...departureWorlds.map(points));
+  return departureWorlds.filter(id => points(id) > 0 && highest - points(id) <= SOURCE_SUM_EPSILON);
+}
+
+export interface PrimaryAssimilation {
+  readonly primary: string | null;
+  readonly worldId: string;
+  readonly points: number;
+  readonly relation: 'neutral' | 'matched' | 'foreign';
+  readonly sightBonus: number;
+  readonly perceptionFactor: number;
+  readonly speedFactor: number;
+  readonly damageFactor: number;
+  readonly pollutionFactor: number;
+  readonly friendly: boolean;
+  readonly lethal: boolean;
+}
+
+/** The save owner resolves ties. A secondary source can never supply either
+ * benefit or cost, even while visiting that source's own world. */
+export function resolvePrimaryAssimilation(sources: AssimilationSources, primary: string | null,
+  worldId: string): PrimaryAssimilation {
+  const points = primary && R100_WORLD_SELECTION_POLICY.departureWorlds.some(id => id === primary)
+    ? bounded(sources.worlds[primary] ?? 0) : 0;
+  const relation = !points ? 'neutral' : primary === worldId ? 'matched' : 'foreign';
+  const h = relation === 'matched' ? points / ASSIMILATION_MAX : 0;
+  const e = relation === 'foreign' ? points / ASSIMILATION_MAX : 0;
+  const friendly = relation === 'matched' && meetsAssimilationThreshold(points, FRIENDLY_POINTS);
+  return {
+    primary: points ? primary : null, worldId, points, relation,
+    sightBonus: PRIMARY_SIGHT_BONUS_MAX * h,
+    perceptionFactor: friendly ? 0 : 1 - RULES.hostility_reduction * h + RULES.foreign_perception_gain * e,
+    speedFactor: 1 + RULES.primary_speed_bonus * h - RULES.foreign_speed_loss * e ** 2,
+    damageFactor: 1 + RULES.foreign_damage_gain * e ** 3,
+    pollutionFactor: 1 + RULES.foreign_pollution_gain * e,
+    friendly, lethal: relation === 'foreign' && meetsAssimilationThreshold(points, LETHAL_POINTS),
+  };
+}
+
+export function getPrimaryModulators(pollution: number, effect: PrimaryAssimilation) {
+  const base = getAssimilationModulators(pollution, effect.relation === 'matched' ? effect.points : 0);
+  return { ...base, radiusScale: base.radiusScale + effect.sightBonus, speedMult: base.speedMult * effect.speedFactor };
+}
 export function validAssimilationWorldId(value: string): boolean {
   return /^[a-z0-9][a-z0-9-]{0,95}$/.test(value);
 }
@@ -59,10 +119,19 @@ function bounded(value: number, maximum: number = RULES.maximum): number {
   return Math.max(0, Math.min(maximum, value));
 }
 
+function afterResistance(points: number, resistance: number, growthResistance: number): number {
+  return points * (1 - bounded(resistance, RULES.equipment_resistance_cap)) * (1 - bounded(growthResistance, RULES.growth_resistance_cap));
+}
+
+/** The entry forecast and the second successful search use the same caps. */
+export function firstContactGain(amount: number, resistance: number, growthResistance: number): number {
+  return Math.min(ASSIMILATION_MAX - bounded(amount), afterResistance(FIRST_CONTACT_POINTS, resistance, growthResistance));
+}
+
 /** Points per minute after saturation. Equipment and growth each apply once. */
 export function assimilationPerMinute(grade: PollutionGrade | undefined, resistance = 0, growthResistance = 0): number {
   const base = grade === 'severe' ? RULES.rate_severe : grade === 'medium' ? RULES.rate_medium : RULES.rate_low;
-  return base * (1 - bounded(resistance, RULES.equipment_resistance_cap)) * (1 - bounded(growthResistance, RULES.growth_resistance_cap));
+  return afterResistance(base, resistance, growthResistance);
 }
 
 /** Pollution and assimilation stay visually distinct: adaptation restores range,

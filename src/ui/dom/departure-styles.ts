@@ -69,6 +69,35 @@ export const departureStyles = `
 .inventory-grade-preparation {grid-column:2/-1;padding-top:6px}
 .inventory-grade-resources {grid-area:1/3;display:flex;align-items:baseline;gap:12px;white-space:nowrap}
 .inventory-grade-reward {color:var(--grade)}
+.has-destinations .rift-print {height:98px;transform:scaleX(1.57);transform-origin:center}
+.has-destinations .inventory-grade-options {margin-bottom:14px}
+.has-destinations .inventory-grade-facts {margin-top:14px;row-gap:4px}
+.has-destinations .inventory-grade-description {min-height:44px}
+.has-destinations .inventory-grade-preparation {padding:0;line-height:19px}
+.rift-destination {margin:0 14px;padding:9px 0 10px;border-block:1px solid #abbbae40;--tone:#c4d1ca}
+.rift-destination[data-relation=matched] {--tone:#9fd2c4}
+.rift-destination[data-relation=foreign] {--tone:#e5a48f}
+.rift-route-caption,.rift-relation {display:flex;align-items:baseline;gap:18px}
+.rift-route-caption {justify-content:space-between;color:#abbdb8;font-size:13px;line-height:19px}
+.rift-route-caption span:first-child {letter-spacing:2px;color:#d8ded8}
+.rift-destination-options {display:grid;grid-template-columns:repeat(3,1fr);margin:5px 0 6px;gap:6px}
+#inventory-panel.is-prepare .rift-world {min-height:37px;letter-spacing:1px;font:600 16px/22px var(--ui-title);color:#c5d0cc;
+  border:1px solid #b1cac038;transition:color .2s,background .2s}
+#inventory-panel.is-prepare .rift-world:disabled {color:#889691;cursor:default;border-color:#b1cac01a}
+#inventory-panel.is-prepare .rift-world:enabled:hover {background:#95b9b313}
+#inventory-panel.is-prepare .rift-world[aria-pressed=true] {border-color:var(--tone);color:var(--tone);
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--tone) 12%,transparent),transparent)}
+#inventory-panel .rift-home {color:#9fd2c4;margin-left:7px;letter-spacing:0;font:500 12px/16px var(--ui-font)}
+.rift-relation {font:500 13px/21px var(--ui-font);font-variant-numeric:tabular-nums;color:#c8d2cf}
+.rift-relation strong {color:var(--tone);white-space:nowrap;letter-spacing:.4px}
+.rift-danger-shade {position:absolute;inset:0;background:#061014d9;display:grid;place-items:center;pointer-events:auto;z-index:20}
+.rift-danger {width:426px;padding:30px 32px;border:1px solid #b67f69;background:linear-gradient(148deg,#2e2523,#121d20 56%);box-shadow:0 14px 68px #020708cf}
+.rift-danger h2 {margin:0 0 18px;font:600 24px/33px var(--ui-title);letter-spacing:2px;color:#f1b099}
+.rift-danger p {margin:9px 0;color:#d9dfd9;font:500 15px/25px var(--ui-font)}
+.rift-danger-actions {margin-top:24px;display:flex;gap:16px}
+#inventory-panel.is-prepare .rift-danger-actions button {flex:1;height:40px;border:1px solid currentColor;font-size:15px;color:#bcdbcf}
+#inventory-panel.is-prepare .rift-danger-actions .risk-accepted {color:#f0ab94}
+#inventory-panel.is-prepare .rift-danger-actions button:is(:focus,:hover) {background:#e3ebe921;outline:1px solid currentColor;outline-offset:3px}
 .inventory-prepare-narration {position:absolute;bottom:10px;left:14px;width:450px;color:#bbc5c0;font:500 15px/23px var(--ui-title);letter-spacing:1.2px;text-shadow:var(--shadow)}
 .inventory-grade-legacy {padding:119px 22px;font:600 18px/30px var(--ui-title)}
 #inventory-panel[data-prepare-view=pollution] .inventory-key-help {margin-left:auto}

@@ -65,6 +65,13 @@ export const outfitStyles = `
 .fit-sources {display:flex;flex-wrap:wrap;gap:6px 14px}
 .fit-source {display:grid;gap:2px;font:13px/19px var(--ui-font)}
 .fit-source b {color:var(--sea);font:500 14px/18px var(--ui-num)}
+.fit-affinity {justify-content:space-between}
+#inventory-panel .fit-exposure {margin:12px 0 8px;gap:7px}
+.fit-exposure .fit-note {margin-left:6px}
+.fit-forecast {background:var(--hair) top/100% 1px no-repeat;padding-top:1px}
+.fit-forecast small {margin-left:12px}
+.fit-forecast .fit-specific {font:500 14px/21px var(--ui-font);gap:4px 15px}
+.fit-forecast .fit-specific dd {color:var(--sea)}
 .fit-nav[hidden]{display:none}
 #inventory-panel.is-prepare button.fit-section{height:33px;letter-spacing:1px;color:#a4b7b3;font:13px/1 var(--ui-title)}
 #inventory-panel.is-prepare button.fit-section[aria-pressed=true]{color:#efdbc0;border-bottom:2px solid #cea37f}

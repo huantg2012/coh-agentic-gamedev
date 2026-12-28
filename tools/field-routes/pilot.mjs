@@ -593,6 +593,7 @@ export async function runTrip(options) {
       const pace = s.arsenal.report.pace;
       const locked = s.titan?.marks.slice(s.titan.resolved).some((m) => m.dueMs - log.ms() > 1300);
       if (
+        (options.resumeAt === 'second-search' && s.arsenal.totals.searches >= 2) ||
         (options.resumeAt === 'chase' && log.chase && s.arsenal.totals.hits > 0 && pace.pursuitMs > 180) ||
         (options.resumeAt === 'titan' && locked) ||
         (options.resumeAt === 'purge' && log.record.afterTools && s.arsenal.totals.purged > 0)

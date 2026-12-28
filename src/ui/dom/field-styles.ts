@@ -100,6 +100,9 @@ export const fieldStyles = `
 @keyframes gauge-beat {50%{opacity:.68}}
 .field-conditions {display:grid;gap:5px;margin-bottom:11px;color:var(--fog);letter-spacing:.3px;font-size:12px}
 .field-senses {display:flex;justify-content:space-between;width:182px;white-space:nowrap}
+#rift-hud-affinity:empty {display:none}
+#rift-hud-affinity {font:500 12.5px/18px var(--ui-font);color:#a9d3c8;white-space:nowrap}
+#rift-hud-affinity[data-relation=foreign] {color:#f1ab8d}
 #rift-hud-effects:empty,.field-senses:not(:has(>div:not([hidden]))) {display:none}
 .rift-sight-value {color:#d4dad3;font-family:var(--ui-num);font-variant-numeric:tabular-nums}
 .rift-sight-value,.rift-assimilation-value.field-value {font-size:12.5px;font-weight:500}

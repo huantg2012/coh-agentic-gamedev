@@ -81,6 +81,8 @@ export interface LootSearchCreateConfig {
   readonly kindlingAffinity?: number;
   readonly showKindling?: boolean;
   readonly onMessage?: (message: string) => void;
+  /** Counts whole nodes once, regardless of item rolls, bag capacity or rush. */
+  readonly onCollected?: (count: number) => void;
 }
 
 interface SearchNode {
@@ -226,6 +228,7 @@ export class LootSearchSystem {
   private restoredLoopPending = false;
   private requiresRelease = false;
   private onMessage: LootSearchCreateConfig['onMessage'];
+  private onCollected: LootSearchCreateConfig['onCollected'];
 
   exportRuntimeState(): LootSearchRuntimeState {
     const value: LootSearchRuntimeState = {
@@ -336,6 +339,7 @@ export class LootSearchSystem {
       || contaminants.some(node => !this.dropPlan!.entries.some(entry => entry.nodeId === node.id && entry.tier === (node.tier ?? 'safe'))))) throw Error('Drop plan does not match map nodes');
     this.fragmentTypeId = config.fragmentTypeId;
     this.onMessage = config.onMessage;
+    this.onCollected = config.onCollected;
     this.requiresRelease = false;
     this.kindlingValueModifier = config.kindlingValueModifier ?? 1;
     this.kindlingAffinity = config.kindlingAffinity ?? 0;
@@ -792,6 +796,7 @@ export class LootSearchSystem {
       audioManager.playSFX('sfx-shared-player-search-reveal-residue');
       this.hud.flashResidue(rarity, qualityLabel);
     }
+    this.onCollected?.(this.nodes.length - this.getRemainingCount());
   }
 
   private stopLoop(): void {

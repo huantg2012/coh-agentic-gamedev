@@ -1,5 +1,7 @@
 import { sightText } from '@/config/rift-distance';
-import { bodyPercent } from '../assimilation-readout';
+import { bodyPercent, sourceName, relationName } from '../assimilation-readout';
+import { gameState } from '@/managers/game-state';
+import { resolvePrimaryAssimilation, type AssimilationSources } from '@/systems/assimilation-system';
 import { commitEffects } from '@/core/commit-effects';
 import { FieldReadout, pressureReadoutColor } from './rift-pressure-readout';
 import { CONTAMINANT_DATA } from '@/generated/contaminant-data';
@@ -73,6 +75,7 @@ export interface HUDConfig {
   onInventory?: () => void;
   /** null denotes the frozen legacy pollution protocol. */
   getAssimilation?: () => number | null;
+  getAssimilationWorld?: () => string | undefined;
   /** Unobstructed radius in world units, also used by the open bag. */
   getFieldSight?: () => number;
 }
@@ -108,6 +111,9 @@ export class RiftHud {
   private assimilationReadout!: FieldReadout;
   private lastBurden = '';
   private assimilationEl!: HTMLDivElement;
+  private affinityEl!: HTMLDivElement;
+  private lastSources?: AssimilationSources;
+  private lastWorld?: string;
   private lastAssimilation: string | null = null;
   private extractPromptEl!: HTMLDivElement;
   private extractPromptVisible = false;
@@ -239,6 +245,18 @@ export class RiftHud {
     }
     const assimilation = this.config.getAssimilation?.() ?? null;
     const text = assimilation === null ? null : bodyPercent(assimilation);
+    const world = this.config.getAssimilationWorld?.();
+    const sources = world && assimilation ? gameState.getAssimilationSources() : undefined;
+    if (sources !== this.lastSources || world !== this.lastWorld) {
+      this.lastSources = sources;
+      this.lastWorld = world;
+      const effect = world && sources ? resolvePrimaryAssimilation(sources, gameState.getAssimilationPrimary(), world) : undefined;
+      const affinity = effect?.primary ? '主源 ' + sourceName(effect.primary) + '　' + relationName(effect) : '';
+      if (this.affinityEl.textContent !== affinity) {
+        this.affinityEl.dataset.relation = effect?.relation ?? 'neutral';
+        this.affinityEl.textContent = affinity;
+      }
+    }
     if (text === this.lastAssimilation) return;
     this.lastAssimilation = text;
     this.assimilationEl.hidden = assimilation === null || assimilation <= 0;
@@ -386,6 +404,7 @@ export class RiftHud {
       <div id="rift-hud-status-stack">
         <div class="field-conditions">
           <div id="rift-hud-effects"></div>
+          <div id="rift-hud-affinity"></div>
           <div class="field-senses">
             <div id="rift-hud-sight" hidden><span>视距</span> <span class="rift-sight-value"></span></div>
             <div id="rift-hud-assimilation" hidden><span class="rift-assimilation-label">同化</span> <span class="rift-assimilation-value"></span></div>
@@ -442,6 +461,9 @@ export class RiftHud {
     this.sightValue = read('.rift-sight-value');
     this.lastSight = null;
     this.assimilationEl = read('#rift-hud-assimilation');
+    this.affinityEl = read('#rift-hud-affinity');
+    this.lastSources = undefined;
+    this.lastWorld = undefined;
     this.assimilationReadout = new FieldReadout(read('.rift-assimilation-value'));
     this.lastAssimilation = null;
     this.extractPromptEl = read('#rift-extract-prompt');

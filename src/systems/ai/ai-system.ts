@@ -31,6 +31,7 @@ import { GameEvent } from '@/types/events';
 import type { EnemySpawnData, OccluderGrid, WalkGrid } from '@/types/map-types';
 import { ENEMY_DATA } from '@/generated/enemy-data';
 import type { AICueId, AlertLevel, EnemyTypeConfig, EnemyView, Perception } from '@/types/ai-types';
+import type { PrimaryAssimilation } from '@/systems/assimilation-system';
 import { createEnemy, createEnemyTypeConfig, type Enemy } from '@/entities/enemy-factory';
 import { GridPathfinder } from '@/systems/pathfinding';
 import { PathPriority, type AIContext, type PathPriorityValue } from '@/systems/ai/context';
@@ -213,8 +214,9 @@ export interface AISystemAPI {
   demoteEnemyAlertLevel(enemyId: string): void;
   /** scatter: "感知填充速度降低30%". 1 = no effect. */
   setEnemyDetectionFillRateMult(enemyId: string, mult: number): void;
-  /** Derived physiology: passive recognition range only; never damage, noises or a confirmed chase. */
-  setPlayerRecognitionRangeMultiplier(mult: number): void;
+  /** Passive range leaves action noise and active pursuit unchanged. Only
+   * reaching friendliness cancels an existing chase or prevents retaliation. */
+  setPlayerRecognitionRangeMultiplier(mult: number, primary?: PrimaryAssimilation): void;
   /** muffle: "360度近距检测对玩家无效". Global (muffle is a player loadout passive, not
    * tied to a single enemy), unlike every other override above. */
   setHearingSuppressed(active: boolean): void;
@@ -290,6 +292,7 @@ export class AISystem implements AISystemAPI {
 
   private context!: AIContext;
   private playerRecognitionRangeMultiplier = 1;
+  private friendly = false;
 
   // --- instrumentation (dev overlay / QA) ---
   private pathCalls = 0;
@@ -314,6 +317,7 @@ export class AISystem implements AISystemAPI {
   ): void {
     const recovery = options?.recovery;
     this.playerRecognitionRangeMultiplier = 1;
+    this.friendly = false;
     if (recovery && (!runtimeInteger(recovery.runSeed, 0, 0xffffffff) || !recovery.signature
       || spawns.length > 4096 || new Set(spawns.map(spawn => spawn.id)).size !== spawns.length
       || spawns.filter(spawn => spawn.type === 'rewriter').length > 1
@@ -469,7 +473,7 @@ export class AISystem implements AISystemAPI {
 
     for (const enemy of this.enemies) {
       enemy.controls.tick(dtMs);
-      this.context.decoyPos = this.visibleDecoyFor(enemy);
+      this.context.decoyPos = this.friendly ? null : this.visibleDecoyFor(enemy);
       if (enemy.ai.targetingDecoy && !this.context.decoyPos && enemy.ai.losGraceMs === 0) {
         enemy.ai.losGraceMs = 1;
       }
@@ -504,7 +508,7 @@ export class AISystem implements AISystemAPI {
     if (asleep && enemy.activityHearingAccumMs >= GAME_CONSTANTS.AI.PERCEPTION_TICK_MS) {
       enemy.activityHearingAccumMs = 0;
       // Explicit noise and damage are already authoritative stimuli, never muffle charges.
-      if (this.playerIsMoving && !ai.pendingDamage && ai.pendingNoiseLevel === null) {
+      if (!this.friendly && this.playerIsMoving && !ai.pendingDamage && ai.pendingNoiseLevel === null) {
         const range = enemy.config.profile.hearingRange * this.passiveRange(enemy) * this.context.hearingRangeMult;
         const distance = Math.hypot(this.playerPos.x - ai.position.x, this.playerPos.y - ai.position.y);
         if (distance <= range) {
@@ -870,9 +874,22 @@ export class AISystem implements AISystemAPI {
     if (enemy) enemy.ai.detectionFillRateMult = mult;
   }
 
-  setPlayerRecognitionRangeMultiplier(mult: number): void {
-    if (!Number.isFinite(mult) || mult < 0 || mult > 1) throw new Error('Invalid recognition range multiplier');
+  setPlayerRecognitionRangeMultiplier(mult: number, primary?: PrimaryAssimilation): void {
+    // A foreign body can be easier to find even in clear air. Environmental
+    // sight alone must never extend a patrol beyond its original radius.
+    if (!Number.isFinite(mult) || mult < 0 || mult > Math.max(1, primary?.perceptionFactor ?? 1))
+      throw new Error('Invalid recognition range multiplier');
     this.playerRecognitionRangeMultiplier = mult;
+    if (primary?.friendly && !this.friendly) {
+      this.onPlayerLost();
+      for (const { ai } of this.enemies) {
+        ai.targetingDecoy = false;
+        ai.investigatingLure = false;
+        ai.pendingNoiseIsLure = false;
+        ai.pounce = undefined;
+      }
+    }
+    this.friendly = primary?.friendly ?? false;
   }
 
   setPlayerActionSilenced(active: boolean): void { this.context.playerActionSilenced = active; }
@@ -952,6 +969,7 @@ export class AISystem implements AISystemAPI {
 
   /** Being hit is proof enough: this enemy chases immediately, no confidence needed. */
   reportDamage(enemyId: string, sourcePos: Readonly<Vector2>): void {
+    if (this.friendly) return;
     const enemy = this.findEnemy(enemyId);
     if (!enemy) return;
     enemy.ai.pendingDamage = true;
@@ -1037,11 +1055,15 @@ export class AISystem implements AISystemAPI {
   }
 
   /** Leaving a beat limits attention, including during the subsequent search.
-   * Take the stronger limit so it cannot double-charge the same channel as
-   * assimilation. A direct hit and an explicit noise bypass both limits. */
+   * Two reductions share the stronger limit. An increase still applies on
+   * the route and loses strength away from it. */
   private passiveRange(enemy: Enemy): number {
+    // A friendly body can still be heard making a deliberate sound. The
+    // investigation uses the original sound radius but cannot acquire a target.
+    if (this.friendly) return 0;
     const recognition = enemy.ai.state === AIState.CHASE ? 1 : this.playerRecognitionRangeMultiplier;
-    return enemy.ai.perceptionRangeMult * Math.min(recognition, pursuitEffort(enemy));
+    const effort = pursuitEffort(enemy);
+    return enemy.ai.perceptionRangeMult * (recognition > 1 ? recognition * effort : Math.min(recognition, effort));
   }
 
   /**

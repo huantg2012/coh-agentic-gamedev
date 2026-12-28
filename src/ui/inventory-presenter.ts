@@ -10,7 +10,8 @@ import { bodyReading } from './assimilation-readout';
 import { sightExample } from './sight-example';
 import { departureExposure, patrolSightExample, type PatrolSight } from '@/systems/rift-sight';
 import { metresText, sightText } from '@/config/rift-distance';
-import { assimilationHostilityMultiplier } from '@/systems/assimilation-system';
+import { assimilationHostilityMultiplier, resolvePrimaryAssimilation, type PrimaryAssimilation } from '@/systems/assimilation-system';
+import { getDestinationEffect } from '@/managers/assimilation-destination';
 import { growthSystem } from '@/systems/growth-system';
 import { calculateKindlingYieldExamples } from '@/systems/kindling-yield';
 import { formatChaosRateDelta } from './side-effect-labels';
@@ -48,6 +49,7 @@ export interface InventoryPresenterOptions {
   /** Scene owns the selected grade; inventory edits never change it implicitly. */
   getDepartureGrades?: () => InventoryPanelSnapshot['departureGrades'];
   onSelectDepartureGrade?: (id: string) => void;
+  onSelectDestination?: (id: string) => void;
   /** Navigation only; offering remains owned by the purification scene. */
   onOffering?: () => void;
   mount?: HTMLElement;
@@ -63,6 +65,8 @@ export interface InventoryPresenterOptions {
   getPollutionResistanceBonus?: () => number;
   /** null denotes the frozen legacy pollution protocol; zero is a visible state. */
   getAssimilation?: () => number | null;
+  /** Defined only when the run uses its frozen world to determine affinity. */
+  getAssimilationWorld?: () => string | undefined;
   getNearby?: () => readonly InventoryItem[];
   getDropPosition?: () => Vector2;
   canTake?: (item: InventoryItem) => boolean;
@@ -116,32 +120,43 @@ export function projectInventoryItem(item: InventoryItem, mode: InventoryPanelMo
 /** The live radius already includes pollution, gear and temporary effects.
  * A pre-assimilation run can still report its own cone's forward range. */
 export function projectFieldPhysiology(assimilation: number | null | undefined, radius: number | undefined,
-  patrol?: PatrolSight) {
+  patrol?: PatrolSight, effect?: PrimaryAssimilation) {
   const forwardSight = sightText(radius);
-  const patrolRange = patrol && patrolSightExample(patrol, assimilation ?? null);
+  const patrolRange = patrol && (effect
+    ? patrolSightExample(patrol, null) * effect.perceptionFactor
+    : patrolSightExample(patrol, assimilation ?? null));
   const patrolSight = patrolRange !== undefined && Number.isFinite(patrolRange) && patrolRange > 0
     ? metresText(patrolRange) : undefined;
   if (assimilation == null && forwardSight === undefined && patrolSight === undefined) return undefined;
   return {
     assimilation: assimilation ?? null,
     forwardSight,
-    patrolSight,
-    unprovokedPerceptionPercent: assimilation == null ? undefined : assimilationHostilityMultiplier(assimilation) * 100,
+    patrolSight: effect?.friendly ? '友好' : patrolSight,
+    effect,
+    unprovokedPerceptionPercent: assimilation == null || effect?.friendly ? undefined
+      : (effect?.perceptionFactor ?? assimilationHostilityMultiplier(assimilation)) * 100,
   };
 }
 
 function projectPhysiology(options: InventoryPresenterOptions): InventoryPanelSnapshot['physiology'] {
   if (options.mode === 'prepare') {
     const assimilation = gameState.getAssimilation();
+    const composition = gameState.getAssimilationSources();
+    const effect = getDestinationEffect();
     return {
       assimilation,
-      reading: bodyReading(assimilation, gameState.getAssimilationSources()),
+      reading: bodyReading(assimilation, composition),
+      composition,
+      effect,
+      firstContact: !gameState.hasAssimilationContact(effect.worldId),
       opening: departureExposure(gameState.getSortieModifiers().startingChaos, gameState.getPendingSideEffects()),
       growthResistance: growthSystem.getModifiers().chaosResist,
     };
   }
-  return options.mode === 'rift'
-    ? projectFieldPhysiology(options.getAssimilation?.(), options.getFieldSight?.(), options.patrolSight) : undefined;
+  if (options.mode !== 'rift') return;
+  const world = options.getAssimilationWorld?.();
+  const effect = world ? resolvePrimaryAssimilation(gameState.getAssimilationSources(), gameState.getAssimilationPrimary(), world) : undefined;
+  return projectFieldPhysiology(options.getAssimilation?.(), options.getFieldSight?.(), options.patrolSight, effect);
 }
 
 export function projectCharmChoices(store: InventoryStore): InventoryPanelItem[] {
@@ -198,7 +213,7 @@ function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
   const growth = readAttackSpeedModifiers('', growthSystem.getLevel).growthMultiplier ?? 1;
   const physiology = projectPhysiology(options);
   return {
-    forecast: options.mode === 'prepare' ? request => forecast(inventoryStore, request, growth, physiology?.opening?.pollution) : undefined,
+    forecast: options.mode === 'prepare' ? request => forecast(inventoryStore, request, growth, physiology?.opening?.pollution, physiology?.effect) : undefined,
     discoveryProgress: options.mode==='prepare'?inventoryStore.getGearDiscovery():undefined,
     compare:options.mode!=='prepare'?id=>{
       const item = inventoryStore.getItem(id);

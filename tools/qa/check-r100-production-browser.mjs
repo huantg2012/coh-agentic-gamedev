@@ -448,6 +448,7 @@ try {
           && !scene.isAnyPanelOpen() && !scene.transitioning && !scene.menuEntry && !scene.shuttingDown;
       }, null, { timeout: 60000 });
       await page.evaluate(() => window.__game.scene.getScene('PurificationScene').enterRift());
+      if (world) await page.locator('[data-destination="' + world + '"]').click();
       const choice = page.locator(`[data-departure-grade="${grade}"]`);
       await choice.waitFor(); await choice.click();
       assert.equal(await choice.getAttribute('aria-pressed'), 'true');

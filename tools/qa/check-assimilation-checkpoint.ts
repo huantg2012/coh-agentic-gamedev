@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { ChaosSystem } from '../../src/systems/chaos-system';
+import { resolvePrimaryAssimilation } from '../../src/systems/assimilation-system';
+import { AIState } from '../../src/types/game-types';
 import { inventoryStore } from '../../src/systems/inventory-store';
 import { audioManager } from '../../src/managers/audio-manager';
 
@@ -29,5 +31,26 @@ assert(!validateRiftRecoveryState({ ...modern, player: { ...modern.player,
 const { assimilationMode: _mode, assimilationValue: _value, growthResistance: _growth, ...legacyChaos } = modern.chaos;
 assert(!validateRiftRecoveryState({ ...modern, chaos: legacyChaos }, inventory, 0), 'Dropping the mode cannot silently reinterpret movement');
 assert(validateRiftRecoveryState(original, inventory, 0), 'Original frame remains valid without migration');
+const worlds = { 'crystal-fibre': 90, 'ruptured-film': 10 };
+for (const worldId of Object.keys(worlds)) {
+  const p = resolvePrimaryAssimilation({ version: 1, worlds, unattributed: 0 }, 'crystal-fibre', worldId);
+  const system = new ChaosSystem({ assimilationMode: 'primary-v2', startingValue: 50, getAssimilation: () => 100,
+    setAssimilation: () => {}, getPrimary: () => p });
+  const frame = { ...modern, chaos: system.exportRuntimeState(), player: { ...modern.player,
+    speedModifiers: [['chaos', system.getModulators().speedMult]] } };
+  const cold = JSON.parse(JSON.stringify(frame));
+  assert(validateRiftRecoveryState(cold, inventory, 0), 'Only the selected primary projects movement');
+  assert(!validateRiftRecoveryState({ ...cold, player: modern.player }, inventory, 0), 'Legacy speed cannot replace primary speed');
+  assert(!validateRiftRecoveryState({ ...cold, player: { ...modern.player, speedModifiers: [] } }, inventory, 0));
+  for (const state of [{ pendingDamage: true }, { state: AIState.CHASE }, { engaged: true }]) {
+    const enemy = cold.ai.enemies[0]!;
+    const altered = { ...cold, ai: { ...cold.ai, enemies: [
+      { ...enemy, state: { ...enemy.state, ...state } }, ...cold.ai.enemies.slice(1),
+    ] } };
+    assert.equal(validateRiftRecoveryState(altered, inventory, 0), !p.friendly,
+      'A friendly checkpoint cannot restore pending retaliation or an active chase');
+  }
+  system.destroy();
+}
 modernChaos.destroy(); native.destroy();
-console.log('PASS assimilation checkpoint: new/legacy whole-frame speed, optional vision multiplier cold recovery, and mode isolation');
+console.log('PASS assimilation checkpoint: primary and legacy speeds, friendly recovery, vision multiplier and mode isolation');

@@ -1,0 +1,154 @@
+{
+  "deepen": {
+    "price": "本次消耗\n归返机会 1 次\n薪柴 0\n无额外冲击",
+    "preview": "6%\n→\n12%",
+    "before": {
+      "assimilation": 6,
+      "sources": {
+        "version": 1,
+        "worlds": {
+          "crystal-fibre": 6
+        },
+        "unattributed": 0
+      },
+      "progress": {
+        "version": 1,
+        "primary": "crystal-fibre",
+        "tieSeed": 1759576730,
+        "route": {
+          "remaining": 2,
+          "seed": 4145597059,
+          "worldId": "crystal-fibre"
+        },
+        "contacts": [
+          "crystal-fibre"
+        ],
+        "trip": null,
+        "opportunity": {
+          "runId": "92374ce6-48d1-41a4-b895-94a0f0321e0d",
+          "worldId": "crystal-fibre",
+          "searches": 3,
+          "before": 0,
+          "impactOccurred": false
+        }
+      },
+      "cycle": 1,
+      "kindlingReserve": 8,
+      "healingCycles": 0,
+      "integrity": {
+        "CORE": 70,
+        "STORAGE": 70,
+        "PURIFIER": 70
+      }
+    },
+    "after": {
+      "assimilation": 12,
+      "sources": {
+        "version": 1,
+        "worlds": {
+          "crystal-fibre": 12
+        },
+        "unattributed": 0
+      },
+      "progress": {
+        "version": 1,
+        "primary": "crystal-fibre",
+        "tieSeed": 1759576730,
+        "route": {
+          "remaining": 2,
+          "seed": 4145597059,
+          "worldId": "crystal-fibre"
+        },
+        "contacts": [
+          "crystal-fibre"
+        ],
+        "trip": null,
+        "opportunity": null
+      },
+      "cycle": 1,
+      "kindlingReserve": 8,
+      "healingCycles": 0,
+      "integrity": {
+        "CORE": 70,
+        "STORAGE": 70,
+        "PURIFIER": 70
+      }
+    }
+  },
+  "target": {
+    "price": "本次消耗\n归返机会 1 次\n薪柴 0\n无额外冲击",
+    "preview": "12%\n→\n6%",
+    "before": {
+      "assimilation": 12,
+      "sources": {
+        "version": 1,
+        "worlds": {
+          "crystal-fibre": 12
+        },
+        "unattributed": 0
+      },
+      "progress": {
+        "version": 1,
+        "primary": "crystal-fibre",
+        "tieSeed": 1759576730,
+        "route": {
+          "remaining": 1,
+          "seed": 4145597059,
+          "worldId": "crystal-fibre"
+        },
+        "contacts": [
+          "crystal-fibre"
+        ],
+        "trip": null,
+        "opportunity": {
+          "runId": "a4634480-5020-4602-85ee-66227d064e17",
+          "worldId": "crystal-fibre",
+          "searches": 3,
+          "before": 12,
+          "impactOccurred": true
+        }
+      },
+      "cycle": 2,
+      "kindlingReserve": 16,
+      "healingCycles": 0,
+      "integrity": {
+        "CORE": 47,
+        "STORAGE": 63,
+        "PURIFIER": 64
+      }
+    },
+    "after": {
+      "assimilation": 6,
+      "sources": {
+        "version": 1,
+        "worlds": {
+          "crystal-fibre": 6
+        },
+        "unattributed": 0
+      },
+      "progress": {
+        "version": 1,
+        "primary": "crystal-fibre",
+        "tieSeed": 1759576730,
+        "route": {
+          "remaining": 1,
+          "seed": 4145597059,
+          "worldId": "crystal-fibre"
+        },
+        "contacts": [
+          "crystal-fibre"
+        ],
+        "trip": null,
+        "opportunity": null
+      },
+      "cycle": 2,
+      "kindlingReserve": 16,
+      "healingCycles": 0,
+      "integrity": {
+        "CORE": 47,
+        "STORAGE": 63,
+        "PURIFIER": 64
+      }
+    }
+  }
+}

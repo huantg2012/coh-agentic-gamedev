@@ -5,7 +5,7 @@ last-modified-date: 2026-12-14
 last-modified-by: Codex（晶化林床攻速的成长来源）
 interface-changed: true
 interfaces-with:
-  - system-assimilation-healing # 疗愈推进真实周期，GR04独立减慢同化
+  - system-assimilation-healing # 广谱疗愈推进真实周期，GR04独立减慢同化
   - system-field-inventory         # 统一物件供奉、实例归属、使用与装配
   - system-purification-impact   # 潮汐模型替代线性递增；污染物防御 slot 扩展净化点
   - system-chaos-scavenge-extract # 出击工具 + 永久改造修正出击参数；新增污染物拾取节点
@@ -17,7 +17,7 @@ exposes:
   - growthSystem.getNextStep() / getRouteProgress() / getState() / loadState(state)
   - purchaseGrowth(id) -> GrowthPurchaseResult（包含thicken；只允许当前路线项）
   - tideSystem.getState() (含 phase / tideNumber / currentIntensity) / getCurrentIntensity() / isHighTide()
-  - tideSystem.advanceCycle(modulesIntact?)（普通归返及疗愈的真实周期）
+  - tideSystem.advanceCycle(modulesIntact?)（普通归返及广谱疗愈的真实周期）
   - contaminantSystem.getDefenseSlotted() / getDefenseSlotCount() / getSortieLoadout()
   - growthSystem.getLevel(id) / getModifiers()
   - stabilityTracker.getProgress()
@@ -27,9 +27,9 @@ exposes:
 
 **后续成长设计边界（2026-10-24，未实施）：** 原22步线性成长保留；六家族同化新增五条各三级、可自主投资的独立成长分支，规则/等级/费用唯一正文见[同化设计F](system-assimilation-healing.md#assimilation-growth-design)及其候选CSV。学习即固化角色属性，装备不再需要对应学习许可证。用户提出后续把线性成长改为星盘式成长，本轮只记录方向及稳定节点/前置数据要求，不制作星盘、不改当前运行时路线。
 
-## 2026-10-19 主动疗愈与成长经济
+## 2026-12-28 广谱疗愈与成长经济
 
-[同化与疗愈](system-assimilation-healing.md)定义培养藏主动时间周期。一次合法疗愈真实承受冲击、调用`finishOfferingImpact`完成防御积累/成熟，再推进潮汐并记录实际冲击/供奉/退潮经历；不冒充成功出击或消耗携入物余次。供奉在疗愈中获得成熟属于真实周期收益，不能另加“疗愈时不成熟”例外。A与疗愈序号纳入世界持久状态，具体恢复接口见库存规格。
+[同化与疗愈](system-assimilation-healing.md)定义培养藏主动时间周期。定向疗愈与深化共用一次归返机会，均不推进潮汐与供奉。一次广谱疗愈真实承受冲击、调用`finishOfferingImpact`完成防御积累/成熟，再推进潮汐并记录实际冲击/供奉/退潮经历；不冒充成功出击或消耗携入物余次。供奉在广谱疗愈中获得成熟属于真实周期收益，不能另加“疗愈时不成熟”例外。A与疗愈序号纳入世界持久状态，具体恢复接口见库存规格。 另有定向疗愈与深化，两者共用一次归返机会，不另走潮汐周期。
 
 疗愈不发成功归返、完整有限潮峰、潮汐切换等正稳定度积分，保留模块归零负分及潮峰已破损记录；普通归返与成长购买的原积分不变。培养藏疗愈资格不绑22步成长进度；加厚和刻入仍不附送疗愈或HP回复。GR04的自然污染减缓保持，并作为独立G来源减慢新同化速率，不并入广谱污染抗性。具体公式只在同化规格和CSV维护。
 
@@ -177,7 +177,7 @@ interface SaveData {
 ### T — 潮汐冲击模型
 
 1. **替代线性递增**：`impactIntensity` 不再逐 cycle +0.15。改为潮汐状态机驱动。
-2. **Tide结构**：每个Tide由Rise→Crest→Ebb三阶段组成，每阶段持续若干有效周期。普通一趟归返或一次主动疗愈各推进一轮；疗愈不增加真实出击计数，不能再将所有潮汐周期等同于出击次数。
+2. **Tide结构**：每个Tide由Rise→Crest→Ebb三阶段组成，每阶段持续若干有效周期。普通一趟归返或一次广谱疗愈各推进一轮；疗愈不增加真实出击计数，不能再将所有潮汐周期等同于出击次数。
 
 3. **数值定义**：
 
@@ -197,7 +197,7 @@ interface SaveData {
 
 5. **高潮冲击**：Crest 阶段的冲击为"高潮冲击"，对污染物的冲击计数为 3 点（一次即转化）。Rise/Ebb 阶段为一般冲击，计 1 点。
 
-6. **第一次出击豁免**：普通归返沿出生cycle=0、首趟cycle=1的免冲击规则，第2趟起正常结算，死亡/明确放弃也不续免。第一趟仍推进潮汐，跳过的冲击不增加供奉计数。疗愈使用独立周期身份和强制真实冲击，不复用此豁免。
+6. **第一次出击豁免**：普通归返沿出生cycle=0、首趟cycle=1的免冲击规则，第2趟起正常结算，死亡/明确放弃也不续免。第一趟仍推进潮汐，跳过的冲击不增加供奉计数。广谱疗愈使用独立周期身份和强制真实冲击，不复用此豁免。
 
 7. **潮汐切换**：当 Ebb 阶段的最后一个 cycle 结束后，自动进入下一个 Tide 的 Rise 阶段。intensity 从上一 Tide 的 ebbTarget 开始（= 下一 Tide 的 floor）。
 
@@ -253,7 +253,7 @@ interface SaveData {
 
 ### S — 净化稳定度
 
-21. **普通归返与购买积分规则**：以下正奖励不由主动疗愈发放；疗愈只保留实际模块归零的负分。疗愈仍推进真实潮汐/供奉，不能为避免积分而冻结其时间周期。
+21. **普通归返与购买积分规则**：以下正奖励不由主动疗愈发放；疗愈只保留实际模块归零的负分。广谱疗愈仍推进真实潮汐/供奉，不能为避免积分而冻结其时间周期。
 
 | 行为 | 积分 |
 | ---- | ---- |
@@ -274,7 +274,7 @@ interface SaveData {
 
 ### P — 持久存档
 
-24. **保存时机**：每次返回净化点及分配/改造操作后保存；主动疗愈另沿完整世界事务一次保存其冲击、供奉、潮汐、同化和回执，不等下一次归返。改造与加厚走`purchaseGrowth`购买事务：扣薪柴、成长/模块上限、成长稳定度共同写入；拒写时全部还原，成功事件与演出只在写入成功后发送。待保存的归来/疗愈事务阻止购买。加厚不额外给稳定度，亦不回血。
+24. **保存时机**：每次返回净化点及分配/改造操作后保存；广谱疗愈另沿完整世界事务一次保存其冲击、供奉、潮汐、同化和回执，不等下一次归返。改造与加厚走`purchaseGrowth`购买事务：扣薪柴、成长/模块上限、成长稳定度共同写入；拒写时全部还原，成功事件与演出只在写入成功后发送。待保存的归来/疗愈事务阻止购买。加厚不额外给稳定度，亦不回血。
 25. **存储**：`localStorage` key = `'coh-save-v1'`。
 26. **加载**：主菜单"Continue"按钮读取存档恢复全部状态。
 27. **版本迁移**：`SaveData.version` 字段。迭代19库存底座当前写入version=2（`SaveDataV2`）；旧version=1经统一库存导入保留污染物ID、阶段、次数、装配和成长，迁移增加普通白板。V2以`inventory`为唯一物品归属，旧污染物数组不重复写入。下文早期SaveData示意属于V1合同；实际字段以`src/types/game-types.ts`为准。正常出击、拾获、死亡/撤离、归来结算已接通；未完成出击的刷新/退出政策已在DEC-158锁为续原局、明确放弃才结损；完整恢复现已接正式2D随机Rift；旧悬海独立持久旅程保留开发记录；active续同局、settled回执结一次基地冲击、baseSettled不重演。冲击/预告随机流与替补ID绑定run，失败重载结果不重抽，详见`system-field-inventory.md`。库存内部版本2保存武器供奉/余次；旧内部版本1无字段武器仅迁移一次，已消费的余次不因重载回满。

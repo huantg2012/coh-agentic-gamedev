@@ -33,6 +33,11 @@ export const returnStyles=`
 .result-totals,.result-loss,.result-actions,.result-manifest {animation:press-arrive .42s var(--ease-out) .24s both}
 .result-totals {display:flex;gap:31px;justify-content:center;color:#b8c4c1;line-height:23px;letter-spacing:.85px}
 .result-totals b {color:var(--ivory);font:600 17px var(--ui-num);margin-left:10px}
+.result-story:has(.result-assimilation) .result-imprint {margin:6px 0 9px;min-height:27px}
+.result-assimilation {margin-top:11px;max-width:800px;color:var(--fog);font:500 13px/21px var(--ui-font);animation:press-arrive .42s var(--ease-out) .24s both}
+.result-assimilation strong {color:var(--sea);font:500 14px/22px var(--ui-title);letter-spacing:.4px}
+.result-assimilation p {margin:3px 0 0}
+.result-assimilation+.receipt-tabs {margin-top:7px}
 .result-actions {position:relative;display:flex;align-items:center;justify-content:center;width:680px;margin-top:37px;min-height:40px}
 .result-actions [data-report-scroll] {position:absolute;left:0;color:var(--fog);font-size:12px}
 #rift-result-panel #rift-result-continue {padding:5px 23px;transition:translate .2s}

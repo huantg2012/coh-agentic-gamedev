@@ -65,6 +65,7 @@ gameState.setAssimilation(30, 'crystal-fibre');
 assert(saveManager.trySave());
 const legacy = read();
 delete legacy.assimilationSources;
+delete legacy.assimilationProgress;
 records.set(GAME_CONSTANTS.SAVE.KEY, JSON.stringify(legacy));
 gameState.reset();
 assert(saveManager.load());

@@ -278,6 +278,8 @@ export interface SaveDataV2 extends Omit<SaveDataV1, 'version' | 'contaminants' 
   assimilation?: number;
   /** Optional for earlier physiology records; missing history remains unattributed. */
   assimilationSources?: import('../systems/assimilation-system').AssimilationSources;
+  /** New official trips retain the winning tie, contacts and one return receipt. */
+  assimilationProgress?: import('../managers/assimilation-progress').AssimilationProgress;
   healingCycles?: number;
   inventory: import('./inventory-types').InventoryState;
   /** Present only when this run's world implements complete recovery. */

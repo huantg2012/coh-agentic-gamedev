@@ -77,7 +77,7 @@ try {
     q.game.loop.sleep();
     return { world: s.recovery?.identity?.generation?.package?.id, protocol: s.chaos.exportRuntimeState().assimilationMode, position: s.player.getPosition(), assimilation: q.gameState.getAssimilation() };
   });
-  check('real preparation entered persistent Rift protocol at A0', report.entry.protocol === 'persistent-v1' && report.entry.assimilation === 0, report.entry);
+  check('real preparation entered primary Rift protocol at A0', report.entry.protocol === 'primary-v2' && report.entry.assimilation === 0, report.entry);
   for (const [index, weight, assimilation, expectedBurden, expectedAssimilation] of [
     [0, 30, 0, '#b3baae', '#b3baae'],
     [1, 140, 60, '#bb756b', '#9aa588'],

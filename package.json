@@ -168,6 +168,8 @@
     "atlas:human-stages": "node --import tsx tools/enemy-world-pilot/render-human-stages.ts",
     "check:human-stages": "node --import tsx tools/enemy-world-pilot/check-human-stages.ts",
     "generate:assimilation-family": "node tools/csv-codegen/assimilation-family.mjs",
+    "check:assimilation-primary": "node tools/qa/check-assimilation-suite.mjs",
+    "check:assimilation-journey": "node tools/qa/check-assimilation-journey.mjs && node tools/qa/check-field-healing.mjs",
     "check:assimilation-family": "node tools/csv-codegen/assimilation-family.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/qa/check-assimilation-family.ts && tsx --tsconfig tools/contam-preview/tsconfig.json tools/qa/check-assimilation-family-persistence.ts"
   },
   "dependencies": {

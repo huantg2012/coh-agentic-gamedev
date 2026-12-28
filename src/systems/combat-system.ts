@@ -1,7 +1,8 @@
 import { following, strikeTiming, type Beat, type Passage } from './arsenal/melee';
 import { actionTiming, contacts, validPlan, type AttackPlan } from './arsenal/projection';
 import { catalog, isWeapon, gearName } from './arsenal/catalog';
-import { validFieldState, type FieldState } from './arsenal/events';
+import { round2, validFieldState, type FieldState } from './arsenal/events';
+import type { PrimaryAssimilation } from './assimilation-system';
 import type { FieldArsenal } from './arsenal/field';
 import { enemyRelease } from './motion/attack-clock';
 import { strokeBufferMs, strokeHoldMs, type AttackSpeedModifiers } from './motion/attack-speed';
@@ -469,6 +470,7 @@ export class CombatSystem implements CombatSystemAPI {
   private readonly impacts: ImpactSlot[] = [];
 
   private enabled = true;
+  private primary?: PrimaryAssimilation;
 
   // --- player combat state (spec's PlayerCombatState) ---
   private health: number = GAME_CONSTANTS.PLAYER.MAX_HEALTH;
@@ -560,6 +562,7 @@ export class CombatSystem implements CombatSystemAPI {
 
     // Reset all combat state (critical for scene re-entry via scene.start)
     this.enabled = true;
+    this.primary = undefined;
     this.dead = false;
     this.godMode = false;
     this.health = this.maxHealth;
@@ -1032,7 +1035,7 @@ export class CombatSystem implements CombatSystemAPI {
     // Capture payment terms while the last charge is still worn. Inventory and
     // contact share a frame, so a refused frame cannot expose partial effects.
     const p = field.live.p(),
-      ward = field.ward;
+      ward = field.ward, pollutionFactor = field.pollutionFactor;
     const debit = field.store.consumeEquipmentUse(a.id, 'strike:' + this.attackSequence, undefined, victims.length);
     if (!debit.ok) {
       field.live.message('未能记下耐久，本击没有生效');
@@ -1051,6 +1054,7 @@ export class CombatSystem implements CombatSystemAPI {
       'strike:' + this.attackSequence,
       debit.value.usesLeft,
       source,
+      pollutionFactor,
     );
     if (outcome.due) field.live.change('gear-hit', outcome.due);
     for (const { id, t, host, pos } of targets) {
@@ -1227,6 +1231,27 @@ export class CombatSystem implements CombatSystemAPI {
     return this.enemies.get(enemyId)?.alive === true;
   }
 
+  /** A primary change can happen during a windup, before the next AI step.
+   * Cancel the attack reservation immediately, without touching the player's swing. */
+  setPrimaryAssimilation(effect?: PrimaryAssimilation): void {
+    if (effect?.friendly && !this.primary?.friendly) {
+      for (const state of this.enemies.values()) this.interruptEnemyAttack(state);
+    }
+    this.primary = effect;
+  }
+
+  /** A giant's strike uses the shared hit clock, not a normal attack token.
+   * Ground/air contact never passes through the hostile damage multiplier. */
+  applyTitanHit(sourceId: string, amount: number): boolean {
+    if (!this.primary) return this.applyHazardHit(sourceId, amount);
+    if (this.primary.friendly || !this.enabled || this.dead || amount <= 0 || this.isInvulnerable()) return false;
+    const raw = round2(amount * this.primary.damageFactor);
+    const loss = this.afterGuard(raw);
+    this.hooks.arsenal?.titanStrike(raw, loss, this.health);
+    this.takeDamage(sourceId, loss);
+    return true;
+  }
+
   /**
    * Adjacent-strike / environmental hits from contamination hosts (DEC-076).
    * Same invulnerability and death path as a melee enemy; source is the host id.
@@ -1247,13 +1272,7 @@ export class CombatSystem implements CombatSystemAPI {
       amount = Math.round(amount * (100 - Math.min(50, z.values.guard + z.values.shell))) / 100;
     } else amount = this.afterGuard(amount);
     this.hooks.arsenal?.hazard(raw, amount, this.health, ground);
-    this.health = Math.max(0, this.health - amount);
-    this.invulnRemainingMs = GAME_CONSTANTS.COMBAT.PLAYER_IFRAME_MS;
-    this.flashRemainingMs = GAME_CONSTANTS.COMBAT.PLAYER_HIT_FLASH_MS;
-    this.cue('combat.cue.playerHurt', this.player.getPosition());
-    eventBus.emit(GameEvent.PLAYER_DAMAGED, { amount, source: sourceId });
-    this.emitHealth();
-    if (this.health <= 0) this.killPlayer();
+    this.takeDamage(sourceId, amount);
     return true;
   }
 
@@ -1595,6 +1614,7 @@ export class CombatSystem implements CombatSystemAPI {
 
       // Queried every frame rather than driven by an event: whether an enemy may swing is
       // a continuous condition, and routing it through the bus would be pure traffic.
+      if (this.primary?.friendly) continue;
       const engaged = state.view.isEngaged();
       state.engagedSinceMs = engaged ? state.engagedSinceMs + dtMs : 0;
 
@@ -1699,13 +1719,18 @@ export class CombatSystem implements CombatSystemAPI {
   }
 
   private applyEnemyHit(enemyId: string): void {
-    const combat = GAME_CONSTANTS.COMBAT;
-
-    const raw = this.enemies.get(enemyId)?.view.getPatrolRules?.()?.damage ?? combat.ENEMY_DAMAGE_BASE;
+    if (this.primary?.friendly) return;
+    const base = this.enemies.get(enemyId)?.view.getPatrolRules?.()?.damage ?? GAME_CONSTANTS.COMBAT.ENEMY_DAMAGE_BASE;
+    const raw = this.primary ? round2(base * this.primary.damageFactor) : base;
     const field = this.hooks.arsenal;
     const amount = field
       ? field.hurt(field.total().effects, enemyId, raw, this.afterGuard(raw), this.health)
       : this.afterGuard(raw);
+    this.takeDamage(enemyId, amount);
+  }
+
+  private takeDamage(source: string, amount: number): void {
+    const combat = GAME_CONSTANTS.COMBAT;
     this.health = Math.max(0, this.health - amount);
     this.invulnRemainingMs = combat.PLAYER_IFRAME_MS;
     this.flashRemainingMs = combat.PLAYER_HIT_FLASH_MS;
@@ -1714,10 +1739,7 @@ export class CombatSystem implements CombatSystemAPI {
     // Both events, always, in this order. One says "a hit happened, and this is who did
     // it", the other says "health is now this much". Neither carries the other's
     // information, so neither can stand in for the other.
-    eventBus.emit(GameEvent.PLAYER_DAMAGED, {
-      amount,
-      source: enemyId,
-    });
+    eventBus.emit(GameEvent.PLAYER_DAMAGED, { amount, source });
     this.emitHealth();
 
     if (this.health <= 0) this.killPlayer();

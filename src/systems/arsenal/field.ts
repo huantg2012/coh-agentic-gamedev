@@ -19,6 +19,7 @@ export interface FieldBindings {
   maxHealth(): number;
   heal(amount: number): number;
   change(source: string, amount: number): void;
+  pollutionFactor?(): number;
   wardBonus(): number;
   chasing(): boolean;
   silenced(): boolean;
@@ -49,6 +50,9 @@ export class FieldArsenal extends FieldEffects {
   }
   get ward() {
     return Math.min(60, this.total().values.ward + this.live.wardBonus());
+  }
+  get pollutionFactor() {
+    return this.live.pollutionFactor?.() ?? 1;
   }
   get weapon() {
     const key = this.store.getEquipment().weaponId;
@@ -121,7 +125,7 @@ export class FieldArsenal extends FieldEffects {
         charges.includes('burst') ? 'burst' : 'pulse',
       );
     return {
-      full: p + due * pct(ward) <= 100 + 1e-9,
+      full: p + due * pct(ward) * this.pollutionFactor <= 100 + 1e-9,
       payment: {
         ward,
         paid: due ? Math.max(0, this.live.p() - p) : undefined,
@@ -177,7 +181,7 @@ export class FieldArsenal extends FieldEffects {
     if (c) {
       const plan = this.mode(c.slot);
       if (!plan) return;
-      const pollution = round2(plan.pollution * pct(this.ward));
+      const pollution = plan.pollution * pct(this.ward) * this.pollutionFactor;
       const noise = plan.sound + (c.kind === 'rush' ? this.total().penalties.mutter : 0);
       const cost = [
         noise && noiseRisk(noise),

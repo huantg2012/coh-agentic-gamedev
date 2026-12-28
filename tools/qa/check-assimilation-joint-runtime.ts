@@ -11,7 +11,7 @@ import {jointContactPixels} from '../../src/art/assimilation-model/contact';
 import {sampleWorldMaterialLight} from '../../src/entities/form-renderers/d/world-material-light';
 import {renderCrowbarPixels} from '../../src/art/crowbar-pixels';
 import type {AssimilationModelRequest,AssimilationModelFrame,JointAppearance} from '../../src/art/assimilation-model/protocol';
-const out='docs/qa/artifacts/assimilation-joint-runtime-2026-10-24';
+const out=process.env.COH_JOINT_CHECK_DIR ?? 'docs/qa/artifacts/assimilation-joint-runtime-2026-10-24';
 mkdirSync(out,{recursive:true});
 const enabled=readFileSync('data/rift-native-worlds.csv','utf8').trim().split('\n').slice(1).map(l=>l.split(',')).filter(r=>r[3]==='true').map(r=>r[0]).sort();
 assert.deepEqual(enabled,['cinder-ridge','crystal-fibre','ruptured-film']);

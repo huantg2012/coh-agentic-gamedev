@@ -28,6 +28,7 @@ import { TileType, type Vector2 } from '@/types/game-types';
 import type { OccluderGrid, TileMapData } from '@/types/map-types';
 import { castRay, createRayHit, hasLineOfSight, type RayHit } from '@/utils/grid-raycast';
 import { clamp, degToRad } from '@/utils/math';
+import { PRIMARY_SIGHT_BONUS_MAX } from './assimilation-system';
 import {
   createLightEaterSample, LIGHT_EATER_CLEAR_RADIUS, LIGHT_EATER_FRAME_MS,
   resolveLightEaterExtent, resolveLightEaterLampRadius, lightEaterForwardSight, paintLightEater, sampleLightEater,
@@ -276,7 +277,8 @@ export class VisibilitySystem {
     width: 0, worldX: 0, worldY: 0, pollution: 0, assimilation: 0,
     lampX: 0, lampY: 0, bodyX: 0, bodyY: 0, elapsedMs: 0,
   };
-  private readonly lightEaterAdmissionRange = (): number => LIGHT_EATER_CLEAR_RADIUS * this.abilityRadiusMultiplier + 40;
+  private readonly lightEaterAdmissionRange = (): number =>
+    LIGHT_EATER_CLEAR_RADIUS * (1 + PRIMARY_SIGHT_BONUS_MAX) * this.abilityRadiusMultiplier + 40;
 
   private subdiv2Radii: Float32Array[] | null = null;
   private subdiv2Alphas: Float32Array | null = null;
@@ -483,7 +485,8 @@ export class VisibilitySystem {
     const p = clamp(Number.isFinite(pollution) ? pollution : 0, 0, 100);
     const a = clamp(Number.isFinite(assimilation) ? assimilation : 0, 0, 100);
     if (radii && (!Number.isFinite(radii.warm) || radii.warm <= 0 || !Number.isFinite(radii.perception)
-      || radii.perception < radii.warm || radii.perception > LIGHT_EATER_CLEAR_RADIUS))
+      || radii.warm > LIGHT_EATER_CLEAR_RADIUS || radii.perception < radii.warm
+      || radii.perception > LIGHT_EATER_CLEAR_RADIUS * (1 + PRIMARY_SIGHT_BONUS_MAX) + 1e-8))
       throw new Error('Invalid light-eater physiology radii');
     if (state.pollution === p && state.assimilation === a && state.lampX === shoulder.x && state.lampY === shoulder.y
       && state.warmRadius === radii?.warm && state.perceptionRadius === radii?.perception) return;

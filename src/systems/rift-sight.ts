@@ -2,7 +2,8 @@ import { GAME_CONSTANTS } from '@/config/constants';
 import { FIELD_CURVES, FIELD_PRESSURE } from '@/generated/rift-field-pressure';
 import type { PollutionGrade } from '@/generation/world-study/pollution-grade';
 import { clamp } from '@/utils/math';
-import { assimilationHostilityMultiplier, getAssimilationModulators } from './assimilation-system';
+import { assimilationHostilityMultiplier, getAssimilationModulators, getPrimaryModulators,
+  type PrimaryAssimilation } from './assimilation-system';
 import type { PendingSideEffect } from './defense-engine';
 import { LIGHT_EATER_CLEAR_RADIUS } from './vision-light-eater';
 
@@ -27,6 +28,17 @@ export function forecastSight(grade: PollutionGrade, pollution: number, assimila
   gearPercent = 0, visionScale = 1) {
   const radius = LIGHT_EATER_CLEAR_RADIUS * getAssimilationModulators(pollution, assimilation).radiusScale;
   return radius * (FIELD_CURVES[grade].fieldSightPercent / 100) * (1 + gearPercent / 100) * visionScale;
+}
+
+export function forecastPrimarySight(grade: PollutionGrade, pollution: number, effect: PrimaryAssimilation,
+  gearPercent = 0, visionScale = 1) {
+  const radius = LIGHT_EATER_CLEAR_RADIUS * getPrimaryModulators(pollution, effect).radiusScale;
+  return radius * (FIELD_CURVES[grade].fieldSightPercent / 100) * (1 + gearPercent / 100) * visionScale;
+}
+
+export function forecastPrimaryPatrolSight(grade: PollutionGrade, effect: PrimaryAssimilation) {
+  const { sight } = FIELD_PRESSURE.find(row => row.grade === grade)!;
+  return sight * patrolRecognitionScale(FIELD_CURVES[grade].fieldSightPercent / 100, effect.perceptionFactor);
 }
 
 /** Clearer air benefits the player without extending the patrol's own sight.

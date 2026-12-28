@@ -1,133 +1,209 @@
-// Offline arithmetic checks for the design note. No game startup or save access.
+// node tools/qa/check-assimilation-worlds.mjs [--screenshots EXISTING_DIRECTORY]
+// The arithmetic check runs without a browser. Optional UI checks only open the
+// local HTML in an offline temporary browser profile, never the game or saves.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
+import { register } from 'tsx/esm/api';
 
-const read = file => readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
-const page = read('docs/design-notes/assimilation-worlds.html');
-const script = page.match(/<script id="rules">([\s\S]*?)<\/script>/);
-assert.ok(script, '试算页缺少计算规则');
-const { measure, choices, sample } = runInNewContext(script[1] + '\n({measure, choices, sample})');
-const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, a + ' ≠ ' + b);
-const add = a => a.reduce((total, v) => total + v, 0);
-const count = (rows, condition) => rows.filter(condition).length;
-const median = xs => {
-  xs.sort((a,b) => a-b);
-  return (xs[Math.floor((xs.length-1)/2)] + xs[Math.floor(xs.length/2)]) / 2;
-};
+const unregister = register();
+const { primaryCandidates, resolvePrimaryAssimilation, getPrimaryModulators, healingAfter } =
+  await import('../../src/systems/assimilation-system.ts');
+const { forecastPrimarySight, forecastPrimaryPatrolSight } = await import('../../src/systems/rift-sight.ts');
+const { projectSources, previewPrimary } = await import('../../src/managers/assimilation-progress.ts');
+const { round2 } = await import('../../src/systems/arsenal/events.ts');
+const { riftMetres } = await import('../../src/config/rift-distance.ts');
+const { R100_NATIVE_WORLDS } = await import('../../src/generated/r100-native-worlds.ts');
+unregister();
 
-// Each integer composition and each possible destination. The grade is irrelevant to matching.
-let cases = 0;
-for (let i = 0; i <= 100; i++) {
-  for (let j = 0; j <= 100-i; j++) {
-    for (let k = 0; k <= 100-i-j; k++) {
-      const body = [i,j,k];
-      for (let w = 0; w < 3; w++) {
-        const m = measure(body, w, w, 100, 0);
-        assert.equal(m.H, body[w]);
-        assert.equal(m.E, i+j+k-body[w]);
-        close(m.vision, .55+.0035*m.H);
-        close(m.perception, 1-.006*m.H);
-        close(m.rate, 1+(i+j+k-body[w])/200);
-        assert.equal(m.end, 100);
+const url = new URL('../../docs/design-notes/assimilation-worlds.html',import.meta.url);
+const page = readFileSync(url,'utf8');
+assert.doesNotMatch(page, /<(?:script|img|link)\b[^>]*(?:src|href)\s*=|localStorage|sessionStorage|fetch\(/i);
+const rules = page.match(/<script id="rules">([\s\S]*?)<\/script>/);
+assert.ok(rules, '试算页缺少规则');
+const { ids, names, rule, grades, sum, candidates, preview, confirmBody, measure, choices } =
+  runInNewContext(rules[1]+'\n({ids,names,rule,grades,sum,candidates,preview,confirmBody,measure,choices})');
+const approx = (a,b) => { if (!(Math.abs(a-b)<1e-9)) assert.fail(a+' ≠ '+b); };
+function csv(file) {
+  const [header,...lines] = readFileSync(new URL('../../data/'+file+'.csv', import.meta.url),'utf8').trim().split(/\r?\n/);
+  const keys = header.split(',');
+  return lines.map(line => {
+    const fields = line.split(',');
+    assert.equal(fields.length,keys.length,file);
+    return Object.fromEntries(keys.map((k,i)=>[k,fields[i]]));
+  });
+}
+const data = Object.fromEntries(csv('assimilation').map(row=>[row.key,Number(row.value)]));
+for (const [key,value] of Object.entries(rule)) assert.equal(value,data[key],key);
+assert.equal(ids.join('|'),csv('rift-world-selection')[0].departure_world);
+ids.forEach((id,i)=>assert.equal(names[i],R100_NATIVE_WORLDS.find(world=>world.id===id).label));
+const gradeIds = Object.keys(grades);
+assert.deepEqual(gradeIds, ['low','medium','severe']);
+for (const grade of gradeIds) {
+  const { label } = csv('rift-expedition-grades').find(row=>row.grade_id===grade);
+  assert.ok(page.includes('<option value="'+grade+'"'+(grade==='medium'?' selected':'')+'>'+label+'</option>'));
+  const { sight,damage } = csv('rift-field-pressure').find(row=>row.grade===grade);
+  const { fieldSightPercent } = csv('rift-field-encounters').find(row=>row.grade===grade);
+  assert.deepEqual({...grades[grade]}, {sight:+sight,damage:+damage,fieldSightPercent:+fieldSightPercent});
+}
+function sources(a) {
+  const worlds = {};
+  for (let i=0;i<3;i++) if (a[i]) worlds[ids[i]]=a[i];
+  return {version:1,worlds,unattributed:0};
+}
+let cases = 0, compositions = 0;
+function check(a,allGrades=false) {
+  const spectrum = sources(a), winners = primaryCandidates(spectrum);
+  assert.equal(candidates(a).map(i=>ids[i]).join(), winners.join());
+  compositions++;
+  for (const winner of winners.length ? winners : [null]) {
+    const primary = winner===null ? null : ids.indexOf(winner);
+    for (let w=0;w<3;w++) {
+      const effect = resolvePrimaryAssimilation(spectrum,winner,ids[w]);
+      const indexes = allGrades ? [0,1,2] : [(compositions+w)%3];
+      for (const index of indexes) {
+        const grade=gradeIds[index], pollution=allGrades ? [100,15,0][index] : (compositions*7+w)%101;
+        const result = measure(a,primary,w,grade,pollution);
+        for (const key of ['relation','points','friendly','lethal']) assert.equal(result[key],effect[key]);
+        approx(result.sight,riftMetres(forecastPrimarySight(grade,pollution,effect)));
+        approx(result.patrol,riftMetres(forecastPrimaryPatrolSight(grade,effect)));
+        approx(result.perception,effect.perceptionFactor);
+        approx(result.speed,effect.speedFactor);
+        approx(result.speedWithPollution,getPrimaryModulators(pollution,effect).speedMult);
+        approx(result.pollutionFactor,effect.pollutionFactor);
+        approx(result.damageFactor,effect.damageFactor);
+        approx(result.hit,effect.friendly ? 0 : round2(grades[grade].damage*effect.damageFactor));
         cases++;
       }
     }
   }
 }
-assert.equal(cases, 530553);
-for (const grade of [0,1,2]) {
-  const m = measure([.4,12.5,7.5], 0, grade, 0, 0);
-  close(m.H, .4);
-  close(m.E, 20);
-  close(m.vision, 1);
-  close(m.rate, 1.1);
+// All integer compositions, every possible winner of an equal-high tie, all three destinations.
+for (let a=0;a<=100;a++) for (let b=0;b<=100-a;b++) for (let c=0;c<=100-a-b;c++) check([a,b,c]);
+assert.equal(compositions,176851);
+for (const a of [[0,0,0],[89.999,10,0],[90,10,0],[0,100,0],[30,30,30],[.4,12.5,7.5],
+  [33.2,33.200000001,31],[33.2,33.20001,31],[0,0,99.99]]) check(a,true);
+console.log('通过', cases, '组主源与目的地对照，距离、移速、污染、伤害和极值与正式算法一致。');
+
+let draws = 0;
+const draw = () => { draws++; return .99; };
+const initial = confirmBody(null,[45,30,0],draw);
+const pending = preview(initial,[45,45,0]);
+assert.equal(pending.pending,true);
+assert.equal(pending.primary,null);
+assert.equal(draws,0);
+const tie = confirmBody(initial,pending.a,draw);
+assert.equal(tie.primary,1);
+assert.equal(draws,1);
+for (const a of [[45,45,0],[37.5,37.5,0],[30,30,1]]) {
+  assert.equal(preview(tie,a).primary,1);
+  assert.equal(confirmBody(tie,a,draw).primary,1);
 }
-for (const [body,trip,broken,ids] of [
-  [[0,0,0],'none',false,'keep'],
-  [[6,0,0],'first',false,'keep,accept,broad'],
-  [[0,10,0],'one',false,'keep,heal,broad'],
-  [[10,20,0],'two',true,'keep,accept'],
-  [[50,50,0],'two',false,'keep,heal,heal,broad'],
-  [[100,0,0],'none',true,'keep'],
-]) {
-  assert.equal(choices(body,0,trip,broken).map(x => x.id).join(),ids);
-}
-for (const body of [[.4,0,0],[15,0,0],[10,2.8,3],[20,20,20],[99.9,0,0],[30,60,10]]) {
-  for (const trip of ['one','two']) {
-    for (const action of choices(body,1,trip,false)) {
-      const { id, a, target } = action;
-      assert.ok(a.every(n => n>=0) && add(a)<=100+1e-9);
-      const total = add(body);
-      body.forEach((n,i) => {
-        if (id==='broad') close(a[i], n*Math.max(0,1-15/total));
-        else if (id==='heal' && i===target) close(a[i],Math.max(0,n-(trip==='one'?3:6)));
-        else if (id==='accept' && i===1) close(a[i],n+Math.min(6,100-total));
-        else close(a[i],n);
-      });
+assert.equal(draws,1);
+const triple = confirmBody(tie,[30,30,30],draw);
+assert.equal(triple.primary,2);
+assert.equal(draws,2);
+assert.equal(confirmBody(triple,[0,0,0],draw).primary,null);
+assert.equal(draws,2);
+for (const [body,trip,broken,expected] of [
+  [[0,0,0],'none',false,''],
+  [[6,0,0],'first',false,'deepen,broad'],
+  [[0,10,0],'one',false,'target1,broad'],
+  [[10,20,0],'two',true,'deepen'],
+  [[50,50,0],'two',false,'target0,target1,broad'],
+  [[100,0,0],'none',true,''],
+]) assert.equal(choices(body,0,trip,broken).map(x=>x.id).join(),expected);
+for (const a of [[0,0,0],[1.92,0,0],[23.1,23.1,5],[24,21,0],[21,21,21],[90,6,0],[99.9,0,0],[60,30,10]]) {
+  const current=confirmBody(null,a,()=>.75), before=sum(a);
+  for (const trip of ['one','two','none','first']) for (const source of [0,1,2]) {
+    for (const action of choices(a,source,trip,false)) {
+      const { id, target }=action;
+      const amount = id==='broad' ? healingAfter(before) : id==='deepen' ? Math.min(100,before+data.deepen_points)
+        : before-Math.min(a[target],trip==='one'?data.directed_heal_points:data.directed_deep_heal_points);
+      approx(sum(action.a),amount);
+      const old = sources(a);
+      const next = projectSources(old,before,amount,ids[target]);
+      action.a.forEach((n,i)=>approx(n,next.worlds[ids[i]]??0));
+      const projection=previewPrimary(old,ids[current.primary]??null,next);
+      const shown=preview(current,action.a);
+      assert.equal(ids[shown.primary]??null,projection.primary);
+      assert.equal(shown.group.map(i=>ids[i]).join(),projection.candidates.join());
     }
   }
 }
-console.log('来源判定通过', cases, '组。小数、疗愈、满额和免伤归返通过。');
+console.log('通过并列确认、重复预览、容量上限、首次豁免、净化器失修、深化和两种疗愈的对照。');
 
-// Sensitivity only. Keep paid actions fixed and do not infer survival, path or chase changes.
-const rows = read('docs/qa/artifacts/keeper-field/grade-runs.jsonl').trim().split(/\r?\n/).map(JSON.parse);
-assert.equal(rows.length,270);
-function secondSite(r) {
-  const sites = new Set();
-  let chased = false;
-  for (const [time,kind,id] of r.events) {
-    if (kind==='追击') chased = true;
-    if (kind==='脱身') chased = false;
-    if (kind==='取到') sites.add(id);
-    if (sites.size===2) return {chased, remaining:(r.end.ms-time)/1000};
-  }
+const option = process.argv.indexOf('--screenshots');
+if (option>=0) {
+  const output=process.argv[option+1];
+  assert.ok(output,'请指定已有截图目录');
+  const { chromium } = await import('playwright-core');
+  const browser = await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROME_PATH});
+  try {
+    const tab=await browser.newPage({offline:true,viewport:{width:1280,height:980}});
+    const errors=[];
+    tab.on('pageerror',error=>errors.push(error.message));
+    tab.on('request',r=>{if(r.url()!==url.href)errors.push(r.url());});
+    await tab.addInitScript(()=>{window.draws=0;Math.random=()=>{window.draws++;return .6;};});
+    await tab.goto(url.href);
+    const shot = name=>tab.screenshot({path:join(output,'assimilation-worlds-'+name+'.png'),fullPage:true});
+    const text = selector=>tab.locator(selector).innerText();
+    const rolls = ()=>tab.evaluate(()=>window.draws);
+    const fit = async width=>{
+      await tab.setViewportSize({width,height:width<700?844:980});
+      assert(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'溢出页面 '+width);
+    };
+    assert.match(await text('#primary'),/晶化林床 90/);
+    assert.match(await text('#values'),/58.74/);
+    assert.match(await text('#worlds'),/友好/);
+    assert.match(await text('#worlds'),/致命/);
+    assert.match(await text('#cost'),/一次冲击.*薪柴 0.*供奉.*归返机会失效/);
+    await tab.selectOption('#trip','none');
+    assert.doesNotMatch(await text('#cost'),/机会失效/);
+    await tab.selectOption('#trip','two');
+    await shot('desktop');
+    await fit(390);
+    await shot('mobile');
+    await tab.locator('#examples button').nth(2).click();
+    assert.match(await text('#primary'),/并列待定/);
+    assert.equal(await rolls(),0);
+    assert(await tab.locator('#apply').isDisabled());
+    await tab.locator('#worlds button').first().click();
+    await tab.selectOption('#grade','severe');
+    await tab.fill('#pollution','100');
+    assert.equal(await rolls(),0);
+    await tab.click('#confirm');
+    assert.equal(await rolls(),1);
+    assert.match(await text('#primary'),/余烬脊 30/);
+    for (let i=0;i<3;i++) {
+      await tab.locator('#worlds button').nth(i).click();
+      await tab.fill('#value'+i,'31');
+    }
+    await tab.click('#confirm');
+    assert.equal(await rolls(),1);
+    assert.match(await text('#primary'),/余烬脊 31/);
+    await tab.locator('#examples button').nth(1).click();
+    await tab.selectOption('#trip','one');
+    await tab.selectOption('#action','target0');
+    assert.match(await text('#cost'),/归返机会 1 次.*薪柴 0.*无额外冲击/);
+    assert.match(await text('#columns'),/若为同源/);
+    assert.match(await text('#columns'),/若为异源/);
+    assert.equal(await rolls(),1);
+    for (const width of [320,375,660,661,965,966,1280]) await fit(width);
+    await shot('tie');
+    await tab.click('#apply');
+    assert.equal(await rolls(),2);
+    assert.match(await text('#primary'),/余烬脊 21/);
+    await tab.locator('#worlds button').last().click();
+    await tab.click('#apply');
+    assert.equal(await rolls(),2);
+    await tab.locator('#examples button').first().click();
+    assert.match(await text('#cost'),/归返机会 1 次.*薪柴 0.*无额外冲击/);
+    assert.deepEqual(await tab.locator('#action option').evaluateAll(o=>o.map(item=>item.value)),['deepen','broad']);
+    await tab.click('#apply');
+    assert.match(await text('#primary'),/晶化林床 12/);
+    assert.deepEqual(errors,[]);
+    console.log('通过离线页面确认、预览、切图、模拟和窄屏检查。截图已写入',output);
+  } finally { await browser.close(); }
 }
-for (const r of rows) {
-  close(15+r.totals.paid,r.end.poll,.005);
-  assert.equal(r.totals.saturatedMs,0);
-  assert.ok(r.totals.paid>0 && r.pace.pursuitMs>0);
-  assert.ok(r.collected.length>=1);
-  assert.equal(Boolean(secondSite(r)),new Set(r.collected).size>=2);
-}
-assert.equal(count(rows,r => secondSite(r) && r.settled>0 && r.reason==='extract'),167);
-assert.equal(Math.max(...rows.map(r=>r.settled)),3);
-assert.equal(count(rows,r=>r.options.route==='avoid' && r.totals.hits===0),90);
-assert.equal(count(rows,r=>r.options.route==='return' && r.settled===1),90);
-const levels = [0,12,30,54,60,100];
-const expected = [
-  ['low',    [27,29,0,30,9.65,9],    ['0/0','0/0','0/0','0/0','0/0','0/0'],5.26],
-  ['medium', [30,30,0,44,17.75,22],  ['1/0','2/0','4/0','17/0','19/0','29/2'],9.05],
-  ['severe', [27,30,0,38,21.07,28],  ['15/0','21/0','23/1','34/5','37/8','53/21'],12.56],
-];
-for (const [index,[grade,entry,pressure,medianCost]] of expected.entries()) {
-  const group = rows.filter(r => r.grade===grade);
-  assert.equal(group.length,90);
-  const events = group.map(secondSite).filter(Boolean);
-  const routes = ['attack','avoid','return'].map(route=>group.filter(r=>r.options.route===route));
-  const actualEntry = [
-    ...routes.map(route => count(route,secondSite)), count(events,x=>x.chased),
-    +median(events.map(x=>x.remaining)).toFixed(2),count(group,r=>r.totals.cancelled>0),
-  ];
-  assert.deepEqual(actualEntry,entry);
-  const end = (r,E) => measure([0,E,0],0,index,15,r.totals.paid).end;
-  const actual = levels.map(E=>[75,100].map(p=>count(group,r=>end(r,E)>=p)).join('/'));
-  assert.deepEqual(actual,pressure);
-  close(median(group.map(r=>end(r,60)-end(r,0))), medianCost,.005);
-  if (grade==='severe') {
-    assert.equal(count(group,r=>r.end.hp<100),89);
-    assert.deepEqual(routes.map(route=>count(route,r=>end(r,60)>=75)),[28,4,5]);
-  }
-  console.log(grade,'第二处与中断',actualEntry,'按异源点数',levels.join(','),'试算 75/100',actual);
-}
-const trip = rows.find(r => r.world==='ruptured-film' && r.grade==='severe' &&
-  r.requested===49 && r.options.route==='attack');
-close(sample,trip.totals.paid,.00005);
-const compare = mode => choices([60,0,30],0,mode,false).map(x =>
-  measure(x.a,2,2,15,trip.totals.paid));
-const result = compare('two');
-assert.deepEqual(Array.from(result,m=>[m.end,m.sight,m.patrol].map(n=>+n.toFixed(2))),[
-  [100,5.96,4.38],[100,5.96,4.38],[98.16,6.02,4.38],[100,5.77,4.57],[96.85,5.91,4.54],
-]);
-close(compare('one')[1].end,99.14,.005);
-console.log('270 趟历史路线和破膜盆地种子 49 的对照结果通过。');

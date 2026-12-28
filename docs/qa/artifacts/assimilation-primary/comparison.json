@@ -1,0 +1,325 @@
+{
+  "conditions": {
+    "world": "crystal-fibre",
+    "seed": 156,
+    "route": "attack",
+    "fixed": true,
+    "hz": 30,
+    "limit": 180,
+    "mode": "primary-v2",
+    "kit": [
+      [
+        "crowbar",
+        {
+          "version": 8,
+          "rank": 0,
+          "origin": "relief"
+        }
+      ]
+    ],
+    "hp": 100,
+    "pollution": 15,
+    "coreRate": 0.79,
+    "method": "每趟用独立空白存档，步行到门口并选图。只有两个满值组在出发前设置主源和点数。新档保留第二次翻找时的自然同化。",
+    "measurement": "在玩家首次能操作时读取视距、移速、污染速率和首名巡兵的正面识别距离。伤害取自玩家受击事件，实付和追击时间取自本趟记录。",
+    "criteria": "同档地图和行装必须一致。新档应完成两次翻找并撤离。满同源应能击杀巡兵、零追击且无伤撤离。满异源应在此路线阵亡，薪柴结算为零。",
+    "scope": "导航知道地形及目标，依据视野和追击调整行进。初次交还控制时可能有微小时间差。单个种子不能用于估算死亡率。"
+  },
+  "rows": [
+    {
+      "grade": "low",
+      "actualSeed": 156,
+      "hash": "9c340dc3",
+      "primary": null,
+      "points": 0,
+      "patrolId": "ENM_INF_01",
+      "startPollution": 15.00289,
+      "sightM": 14.7447,
+      "patrolSightM": 5.78295,
+      "speedMps": 4.06871,
+      "pollutionPerSec": 0.1738,
+      "hits": 2,
+      "weaponPollution": 10,
+      "pursuitMs": 6400,
+      "injuries": [
+        {
+          "ms": 2583,
+          "source": "ENM_INF_01",
+          "amount": 10
+        },
+        {
+          "ms": 15450,
+          "source": "ENM_INF_03",
+          "amount": 10
+        }
+      ],
+      "searches": 2,
+      "kills": 1,
+      "elapsedMs": 22917,
+      "hp": 80,
+      "pollution": 38.43,
+      "assimilation": 6,
+      "kindlingSettled": 3,
+      "result": "extract",
+      "saved": true
+    },
+    {
+      "grade": "low",
+      "actualSeed": 156,
+      "hash": "9c340dc3",
+      "primary": "crystal-fibre",
+      "points": 100,
+      "patrolId": "ENM_INF_01",
+      "startPollution": 15.00348,
+      "sightM": 17.94683,
+      "patrolSightM": 0,
+      "speedMps": 4.88244,
+      "pollutionPerSec": 0.1738,
+      "hits": 2,
+      "weaponPollution": 10,
+      "pursuitMs": 0,
+      "injuries": [],
+      "searches": 2,
+      "kills": 1,
+      "elapsedMs": 20787,
+      "hp": 100,
+      "pollution": 28.61,
+      "assimilation": 100,
+      "kindlingSettled": 3,
+      "result": "extract",
+      "saved": true
+    },
+    {
+      "grade": "low",
+      "actualSeed": 156,
+      "hash": "9c340dc3",
+      "primary": "cinder-ridge",
+      "points": 100,
+      "patrolId": "ENM_INF_01",
+      "startPollution": 15.00573,
+      "sightM": 14.7445,
+      "patrolSightM": 10.40931,
+      "speedMps": 2.27847,
+      "pollutionPerSec": 0.31284,
+      "hits": 2,
+      "weaponPollution": 18,
+      "pursuitMs": 4133,
+      "injuries": [
+        {
+          "ms": 2718,
+          "source": "ENM_INF_01",
+          "amount": 50
+        },
+        {
+          "ms": 18685,
+          "source": "ENM_INF_03",
+          "amount": 50
+        }
+      ],
+      "searches": 1,
+      "kills": 1,
+      "elapsedMs": 18685,
+      "hp": 0,
+      "pollution": 55.56,
+      "assimilation": 100,
+      "kindlingSettled": 0,
+      "result": "player_died",
+      "saved": true
+    },
+    {
+      "grade": "medium",
+      "actualSeed": 156,
+      "hash": "5af7c7a5",
+      "primary": null,
+      "points": 0,
+      "patrolId": "ENM_INF_01",
+      "startPollution": 15.00521,
+      "sightM": 11.1701,
+      "patrolSightM": 6.40255,
+      "speedMps": 4.0687,
+      "pollutionPerSec": 0.2844,
+      "hits": 3,
+      "weaponPollution": 15,
+      "pursuitMs": 14300,
+      "injuries": [
+        {
+          "ms": 3052,
+          "source": "ENM_INF_01",
+          "amount": 15
+        }
+      ],
+      "searches": 3,
+      "kills": 1,
+      "elapsedMs": 32485,
+      "hp": 85,
+      "pollution": 56.48,
+      "assimilation": 6,
+      "kindlingSettled": 3,
+      "result": "extract",
+      "saved": true
+    },
+    {
+      "grade": "medium",
+      "actualSeed": 156,
+      "hash": "5af7c7a5",
+      "primary": "crystal-fibre",
+      "points": 100,
+      "patrolId": "ENM_INF_01",
+      "startPollution": 15.00569,
+      "sightM": 13.59606,
+      "patrolSightM": 0,
+      "speedMps": 4.88243,
+      "pollutionPerSec": 0.2844,
+      "hits": 3,
+      "weaponPollution": 15,
+      "pursuitMs": 0,
+      "injuries": [],
+      "searches": 3,
+      "kills": 1,
+      "elapsedMs": 28187,
+      "hp": 100,
+      "pollution": 38.02,
+      "assimilation": 100,
+      "kindlingSettled": 3,
+      "result": "extract",
+      "saved": true
+    },
+    {
+      "grade": "medium",
+      "actualSeed": 156,
+      "hash": "5af7c7a5",
+      "primary": "cinder-ridge",
+      "points": 100,
+      "patrolId": "ENM_INF_01",
+      "startPollution": 15.01024,
+      "sightM": 11.16983,
+      "patrolSightM": 11.52459,
+      "speedMps": 2.27846,
+      "pollutionPerSec": 0.51192,
+      "hits": 3,
+      "weaponPollution": 27,
+      "pursuitMs": 5033,
+      "injuries": [
+        {
+          "ms": 3087,
+          "source": "ENM_INF_01",
+          "amount": 75
+        },
+        {
+          "ms": 14453,
+          "source": "ENM_INF_05",
+          "amount": 75
+        }
+      ],
+      "searches": 1,
+      "kills": 1,
+      "elapsedMs": 14453,
+      "hp": 0,
+      "pollution": 61.62,
+      "assimilation": 100,
+      "kindlingSettled": 0,
+      "result": "player_died",
+      "saved": true
+    },
+    {
+      "grade": "severe",
+      "actualSeed": 156,
+      "hash": "34b1fe9e",
+      "primary": null,
+      "points": 0,
+      "patrolId": "ENM_INF_01",
+      "startPollution": 15.00958,
+      "sightM": 8.4891,
+      "patrolSightM": 5.33684,
+      "speedMps": 4.06868,
+      "pollutionPerSec": 0.4108,
+      "hits": 4,
+      "weaponPollution": 20,
+      "pursuitMs": 11367,
+      "injuries": [
+        {
+          "ms": 3190,
+          "source": "ENM_INF_01",
+          "amount": 21
+        },
+        {
+          "ms": 4757,
+          "source": "ENM_INF_01",
+          "amount": 21
+        },
+        {
+          "ms": 24990,
+          "source": "ENM_INF_02",
+          "amount": 21
+        }
+      ],
+      "searches": 2,
+      "kills": 1,
+      "elapsedMs": 45923,
+      "hp": 37,
+      "pollution": 74.2,
+      "assimilation": 6,
+      "kindlingSettled": 1,
+      "result": "extract",
+      "saved": true
+    },
+    {
+      "grade": "severe",
+      "actualSeed": 156,
+      "hash": "34b1fe9e",
+      "primary": "crystal-fibre",
+      "points": 100,
+      "patrolId": "ENM_INF_01",
+      "startPollution": 15.00958,
+      "sightM": 10.33297,
+      "patrolSightM": 0,
+      "speedMps": 4.88241,
+      "pollutionPerSec": 0.4108,
+      "hits": 4,
+      "weaponPollution": 20,
+      "pursuitMs": 0,
+      "injuries": [],
+      "searches": 3,
+      "kills": 1,
+      "elapsedMs": 37090,
+      "hp": 100,
+      "pollution": 51.01,
+      "assimilation": 100,
+      "kindlingSettled": 3,
+      "result": "extract",
+      "saved": true
+    },
+    {
+      "grade": "severe",
+      "actualSeed": 156,
+      "hash": "34b1fe9e",
+      "primary": "cinder-ridge",
+      "points": 100,
+      "patrolId": "ENM_INF_01",
+      "startPollution": 15.0148,
+      "sightM": 8.48889,
+      "patrolSightM": 9.6063,
+      "speedMps": 2.27845,
+      "pollutionPerSec": 0.73944,
+      "hits": 1,
+      "weaponPollution": 9,
+      "pursuitMs": 1267,
+      "injuries": [
+        {
+          "ms": 3387,
+          "source": "ENM_INF_01",
+          "amount": 105
+        }
+      ],
+      "searches": 0,
+      "kills": 0,
+      "elapsedMs": 3387,
+      "hp": 0,
+      "pollution": 32.51,
+      "assimilation": 100,
+      "kindlingSettled": 0,
+      "result": "player_died",
+      "saved": true
+    }
+  ]
+}

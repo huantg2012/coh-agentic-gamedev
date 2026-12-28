@@ -47,7 +47,7 @@ export interface ChargeChangeEntry {
 }
 
 export interface ImpactPanelOptions {
-  healing?: { before: number; after: number };
+  healing?: { before: number; after: number; primary?: string };
   /** First return still has a report, but no impact, defense use or offering charge. */
   firstReturnExempt?: boolean;
   chargeChanges?: readonly ChargeChangeEntry[];
@@ -289,6 +289,7 @@ function buildHtml(damages: readonly ImpactDamageEntry[], intensity: number, opt
           ${
             healing
               ? `<h3>同化变化</h3><div class="healed">${printText(bodyPercent(healing.before))} → ${printText(bodyPercent(healing.after))}</div>
+            ${healing.primary ? '<p class="readout-copy">' + printText(healing.primary) + '</p>' : ''}
             <p class="readout-note">净化点已承受一次冲击。潮汐前进了一轮，供奉照常生效。</p>`
               : ''
           }

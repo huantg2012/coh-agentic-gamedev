@@ -15,3 +15,16 @@ speed_loss,0.1
 hostility_reduction,0.6
 healing_per_cycle,15
 healing_purifier_min_hp,25
+first_contact_points,6
+deepen_points,6
+directed_heal_points,3
+directed_deep_heal_points,6
+primary_sight_bonus,0.15
+primary_speed_bonus,0.2
+primary_friendly_threshold,90
+foreign_pollution_gain,0.8
+foreign_perception_gain,0.8
+foreign_speed_loss,0.44
+foreign_damage_gain,4
+foreign_lethal_threshold,90
+directed_visits,3

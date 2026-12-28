@@ -105,3 +105,31 @@ export function havenControls(page) {
   };
   return { scene, facePoint, forwardUntil, go, approach };
 }
+
+
+// The title screen resumes a settled run at the hearth. Walk upstairs to
+// cultivation and switch to the healing tab using the player's controls.
+export async function openHealingFromHearth(page) {
+  const {scene, facePoint, forwardUntil} = havenControls(page);
+  assert.equal((await scene()).nearTarget, 'rest');
+  await facePoint(5.6, -.15);
+  await forwardUntil(0);
+  await facePoint(8.96, -4.63);
+  await forwardUntil(-4.36);
+  assert.equal((await scene()).route, 'upper');
+  const target = await page.evaluate(async () =>
+    (await import('/src/systems/last-light-layout.ts')).LAST_LIGHT_STATIONS.find(s => s.key === 'growth'));
+  await facePoint(target.position[0], target.position[2]);
+  await page.keyboard.down('w');
+  try {
+    await page.waitForFunction(() =>
+      window.__game.scene.getScene('PurificationScene').probeJourneyState().nearTarget === 'growth',
+      null, {timeout:12000});
+  } finally { await page.keyboard.up('w'); }
+  await page.waitForTimeout(650);
+  assert.equal((await scene()).nearTarget, 'growth');
+  await page.keyboard.press('e', {delay:110});
+  await page.locator('#growth-panel').waitFor();
+  await page.keyboard.press('Tab', {delay:110});
+  await page.locator('#healing-confirm-btn').waitFor();
+}

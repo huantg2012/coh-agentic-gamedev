@@ -7,6 +7,10 @@ import type { RunPassiveReceiptView } from '@/systems/run-passive-receipt';
 import { pickAtmosphere } from '@/narrative/atmosphere';
 import { printText } from './print-text';
 import { bindReportScroll } from './report-scroll';
+import { gameState } from '@/managers/game-state';
+import { isImpactExempt } from '@/systems/impact-system';
+import { ASSIMILATION_MAX, DEEPEN_POINTS } from '@/systems/assimilation-system';
+import { bodyPercent, sourceName } from '../assimilation-readout';
 
 import { kitList, recap, bindRecap } from './gear-receipt';
 
@@ -41,6 +45,41 @@ let stopReading: (() => void) | null = null;
 function cargoLine(name: string, icon?: string, quality?: string) {
   return `<li>${icon ? `<img alt="" src="${printText(icon)}" width="37" height="37">` : ''}<span>${printText(name)}</span>
     ${quality ? `<small>${printText(quality)}</small>` : ''}</li>`;
+}
+
+/** Read the still-unsettled trip. The return impact has not happened yet. */
+function assimilationSummary(data: RiftResultData) {
+  const trip = gameState.getAssimilationTrip();
+  if (!trip || data.returnLabel === '返回配置') return '';
+  const amount = gameState.getAssimilation();
+  const source = sourceName(trip.worldId);
+  const gain = amount - trip.before;
+  const longStay = data.gearReport?.totals.assimilation;
+  const changes: string[] = [];
+  if (gain > 0) {
+    if (longStay === undefined) changes.push('+' + bodyPercent(gain));
+    else {
+      if (gain - longStay > 1e-8) changes.push('首次深入 +' + bodyPercent(gain - longStay));
+      if (longStay > 0) changes.push('满污停留 +' + bodyPercent(longStay));
+    }
+    if (trip.before > 0 || changes.length > 1) changes.push('总同化 ' + bodyPercent(amount));
+  }
+  let next = '';
+  if (data.survived && data.kindlingGained > 0 && trip.searches) {
+    const choices: string[] = [];
+    if (trip.searches >= 2 && amount < ASSIMILATION_MAX) {
+      choices.push('深化' + source + ' +' + bodyPercent(Math.min(DEEPEN_POINTS, ASSIMILATION_MAX - amount)));
+    }
+    if (!isImpactExempt(gameState.getCycle(), 'return') && amount > 0) choices.push('定向疗愈');
+    if (choices.length) next = '再出发前到培养藏　' + choices.join('　或　');
+  }
+  if (!data.survived && changes.length) changes.push('已保留');
+  if (!changes.length && !next && amount < ASSIMILATION_MAX && trip.searches === 1 && !gameState.hasAssimilationContact(trip.worldId)) {
+    next = '下次在' + source + '搜完两处，就会留下当地的同化。';
+  }
+  if (!changes.length && !next) return '';
+  const summary = changes.length ? '<strong>' + printText(source + '同化　' + changes.join('　')) + '</strong>' : '';
+  return `<div class="result-assimilation">${summary}${next ? '<p>' + printText(next) + '</p>' : ''}</div>`;
 }
 
 function cargoDetails(data: RiftResultData, equipment: readonly { name: string; icon?: string }[]) {
@@ -129,6 +168,7 @@ export const riftResultPanel = {
         ${stat('带回薪柴', data.kindlingGained)}${stat('带回物件', returned)}${stat('击杀', data.killCount)}
         ${stat('峰值污染', data.peakChaos)}${stat('用时', data.elapsedMs / 1000, ' 秒')}
       </div>
+      ${assimilationSummary(data)}
       ${cargoDetails(data, equipment)}
       <div class="result-actions">
         <span data-report-scroll hidden><kbd>↑ ↓</kbd> 翻阅</span>

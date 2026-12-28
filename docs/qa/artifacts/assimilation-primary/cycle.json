@@ -1,0 +1,49 @@
+{
+  "job": {
+    "world": "crystal-fibre",
+    "grade": "medium",
+    "seed": 156,
+    "route": "linger",
+    "fixed": true,
+    "hz": 20,
+    "limit": 420
+  },
+  "hash": "5af7c7a5",
+  "reason": "extract",
+  "endMs": 170720,
+  "saturatedMs": 26983.673868877395,
+  "before": {
+    "assimilation": 0.35978231825169726,
+    "sources": {
+      "version": 1,
+      "worlds": {
+        "crystal-fibre": 0.35978231825169726
+      },
+      "unattributed": 0
+    },
+    "healingCycles": 0,
+    "kindlingReserve": 1,
+    "cycle": 1,
+    "integrity": {
+      "CORE": 70,
+      "STORAGE": 70,
+      "PURIFIER": 70
+    }
+  },
+  "after": {
+    "assimilation": 0,
+    "sources": {
+      "version": 1,
+      "worlds": {},
+      "unattributed": 0
+    },
+    "healingCycles": 1,
+    "kindlingReserve": 1,
+    "cycle": 1,
+    "integrity": {
+      "CORE": 63,
+      "STORAGE": 64,
+      "PURIFIER": 47
+    }
+  }
+}

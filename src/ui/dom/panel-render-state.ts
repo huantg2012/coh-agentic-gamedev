@@ -52,6 +52,7 @@ export function renderPanelContent(
     for (const selector of [
       '.device-illustration',
       '.decision-aside',
+      '.healing-terms',
       '.module-report-layout > .readout-detail',
       '.key-hint-bar',
     ]) {

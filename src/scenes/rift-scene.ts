@@ -206,7 +206,7 @@ import { mix32 } from '@/generation/seed-fork';
 import { AISystem, ENEMY_DEPTH } from '@/systems/ai';
 import { ChaosSystem, type AssimilationMode, type ChaosModulators } from '@/systems/chaos-system';
 import { saveManager } from '@/managers/save-manager';
-import { assimilationHostilityMultiplier, getAssimilationModulators } from '@/systems/assimilation-system';
+import { ASSIMILATION_MAX, assimilationHostilityMultiplier, getAssimilationModulators, resolvePrimaryAssimilation } from '@/systems/assimilation-system';
 import { gameState, type SortieModifiers } from '@/managers/game-state';
 import { audioManager } from '@/managers/audio-manager';
 import { CombatSystem, COMBAT_FX_DEPTH, type CombatCueId, type NoiseLevel } from '@/systems/combat-system';
@@ -233,6 +233,7 @@ import { riftResultPanel } from '@/ui/dom/rift-result-panel';
 import type { RiftLoading } from '@/ui/dom/rift-loading';
 import { pauseMenu } from '@/ui/dom/pause-menu';
 import { getDomUiRoot, injectPanelStyles, showToastInline, clearToastInline } from '@/ui/dom/panel-styles';
+import { bodyPercent, relationName, sourceName } from '@/ui/assimilation-readout';
 import type { PendingSideEffect } from '@/systems/defense-engine';
 import { CONTAMINANT_DATA } from '@/generated/contaminant-data';
 import { RIFT_FRAGMENT_DATA } from '@/generated/rift-fragment-data';
@@ -640,6 +641,7 @@ export class RiftScene extends Phaser.Scene {
             maxHealth: () => this.combat.getMaxHealth(),
             heal: (n) => this.combat.heal(n),
             change: (source, n) => this.chaos.addChaos(source, n),
+            pollutionFactor: () => this.chaos.getPollutionFactor(),
             wardBonus: () => this.toolSystem.getPollutionResistanceBonus(),
             chasing: () => this.chaos?.isChased() ?? false,
             silenced: () => this.toolSystem.isActionSilenced(),
@@ -713,7 +715,10 @@ export class RiftScene extends Phaser.Scene {
         ? departure?.conditions.assimilationMode : undefined);
     // The three admitted native worlds share the approved player/material
     // presentation. Historical runs without the physiology protocol stay legacy.
-    this.productionLightEater = formalPlayerA && assimilationMode === 'persistent-v1';
+    const assimilationWorld = nativeRecipe?.appearance?.worldId;
+    if (assimilationMode === 'primary-v2' && !assimilationWorld)
+      throw new Error('Missing frozen assimilation world');
+    this.productionLightEater = formalPlayerA && assimilationMode !== undefined;
     if (this.productionLightEater && this.lastLightPlayerPresentation && playerAssets
         && !this.devFixture?.visionArtStudy) {
       const haven = this.cache.json.get('last-light:manifest') as
@@ -731,21 +736,28 @@ export class RiftScene extends Phaser.Scene {
 
     const startingChaos = sortieModifiers?.startingChaos ?? gameState.getStartingChaos();
     const openingChaos = departureExposure(startingChaos, gameState.getPendingSideEffects()).pollution;
+    const getPollutionResistance = () => sumPollutionResistance([
+      getSurvivalAttributes(this.arsenal?.total()).resistancePercent, this.toolSystem.getPollutionResistanceBonus(),
+    ]);
+    const growthResistance = restoredChaos?.growthResistance ?? growthMods.chaosResist;
 
     this.chaos = new ChaosSystem({
       arsenal:this.arsenal,
       chasePercent: nativeRecipe?.contentDefinition.hunt?.encounters?.chasePercent,
       assimilationMode,
       getAssimilation: () => gameState.getAssimilation(),
-      setAssimilation: value => gameState.setAssimilation(value, nativeRecipe?.appearance?.worldId),
-      growthResistance: restoredChaos?.growthResistance ?? growthMods.chaosResist,
+      setAssimilation: value => gameState.setAssimilation(value, assimilationWorld),
+      getPrimary: assimilationMode === 'primary-v2' && assimilationWorld
+        ? () => resolvePrimaryAssimilation(gameState.getAssimilationSources(), gameState.getAssimilationPrimary(), assimilationWorld)
+        : undefined,
+      growthResistance,
       isEnemyTargetingLure: id => this.ai.getEnemyById(id)?.isTargetingLure?.() ?? false,
       onModulate: this.applyChaosModulators,
       chaosRateModifier: effectiveChaosRate,
       startingValue: openingChaos,
       pollutionGrade: nativePresentation?.world.definition.grade ?? this.devFixture?.pollutionGrade,
       pollutionDefinition: nativeRecipe?.gradeDefinition,
-      getPollutionResistance: () => sumPollutionResistance([getSurvivalAttributes(this.arsenal?.total()).resistancePercent, this.toolSystem.getPollutionResistanceBonus()]),
+      getPollutionResistance,
     });
     const hostLayout = hostTileMap ? { ...layout, tileMap: hostTileMap } : layout;
     const population = nativePresentation?.world.crystalPopulation;
@@ -789,6 +801,20 @@ export class RiftScene extends Phaser.Scene {
       dropPlan: inventoryStore.getRun()?.dropPlan, sourceRegions,
       inventoryEnabled: true,
       runSeed: seed,
+      onCollected: assimilationMode === 'primary-v2' && assimilationWorld ? count => {
+        // A fuel-only search may have no inventory mutation. Its receipt, the
+        // first-contact change and the toast must still share a durable frame.
+        this.frameCommit?.markChanged();
+        const first = !gameState.hasAssimilationContact(assimilationWorld);
+        const gain = gameState.recordAssimilationSearch(assimilationWorld, count, getPollutionResistance() / 100, growthResistance);
+        if (!first || (count === 1 && gameState.getAssimilation() >= ASSIMILATION_MAX)) return;
+        const name = sourceName(assimilationWorld);
+        if (gain > 0) this.chaos.refreshAssimilation();
+        const message = count === 1 ? `再搜一处，${name}的同化将增加`
+          : gain > 0 ? `${name}同化 +${bodyPercent(gain)} · ${relationName(this.chaos.getPrimary()!)}`
+          : '同化已满 · 可在培养藏疗愈';
+        afterStateCommit(() => showToastInline(message, { channel: 'field-loot', durationMs: 3200 }));
+      } : undefined,
       onMessage: message => afterStateCommit(() => showToastInline(message, { channel: 'field-loot' })),
       overlayRoot: getDomUiRoot(),
       getVisibilityAt: this.visibilityAt,
@@ -1021,6 +1047,7 @@ export class RiftScene extends Phaser.Scene {
     this.hud.create({
       getFieldSight: () => this.visibility.getForwardSight(),
       getAssimilation: () => this.chaos.isAssimilationEnabled() ? gameState.getAssimilation() : null,
+      getAssimilationWorld: () => this.chaos.getPrimary()?.worldId,
       canExtract: () => this.extraction.canExtract(),
       isRunEnded: () => this.runController.isRunEnded(),
       suppressExtractPrompt: true,
@@ -1174,7 +1201,7 @@ export class RiftScene extends Phaser.Scene {
     }
     if (this.titan && !this.runController.isRunEnded()) {
       this.titan.advance(this.devElapsedMs, this.player.getPosition(), this.player.getFacingAngle(),
-        (source, damage) => this.combat.applyHazardHit(source, damage));
+        (source, damage) => this.combat.applyTitanHit(source, damage));
     }
     this.devRuntime?.update(this.devElapsedMs, this.runController.isRunEnded());
     this.toolSystem.syncHostVisuals();
@@ -1419,11 +1446,15 @@ export class RiftScene extends Phaser.Scene {
     this.updateFieldSight();
     if (presentation === 'light-eater') {
       const pollution = visionPreview?.pollution ?? this.chaos.getValue();
-      const assimilation = visionPreview?.assimilation ?? gameState.getAssimilation();
+      const primary = this.chaos.getPrimary();
+      // Only matching tissue supplies the cold signal. Foreign and untraceable
+      // tissue cannot restore material detail through the old total-value path.
+      const assimilation = visionPreview?.assimilation ??
+        (primary ? (primary.relation === 'matched' ? primary.points : 0) : gameState.getAssimilation());
       const radii = this.physiologyVisionRadii;
       if (!visionPreview) {
         radii.warm = LIGHT_EATER_CLEAR_RADIUS * getAssimilationModulators(pollution, 0).radiusScale;
-        radii.perception = LIGHT_EATER_CLEAR_RADIUS * getAssimilationModulators(pollution, assimilation).radiusScale;
+        radii.perception = LIGHT_EATER_CLEAR_RADIUS * this.chaos.getModulators().radiusScale;
       }
       // Refresh the anchor from the resolved body before sharing it with the
       // material lamp and observation mask (also fixes a stale first-frame lamp).
@@ -2089,8 +2120,12 @@ export class RiftScene extends Phaser.Scene {
   private readonly applyChaosModulators = (mods: ChaosModulators): void => {
     // Dense fog masks both sides of an approach. The field affects passive
     // recognition, never an explicit noise, damage, or an established chase.
-    const adaptation = this.chaos.isAssimilationEnabled() ? assimilationHostilityMultiplier(gameState.getAssimilation()) : 1;
-    this.ai.setPlayerRecognitionRangeMultiplier(patrolRecognitionScale(this.fieldSightScale, adaptation));
+    const primary = this.chaos.getPrimary();
+    const adaptation = primary?.perceptionFactor ??
+      (this.chaos.isAssimilationEnabled() ? assimilationHostilityMultiplier(gameState.getAssimilation()) : 1);
+    this.ai.setPlayerRecognitionRangeMultiplier(patrolRecognitionScale(this.fieldSightScale, adaptation), primary);
+    this.combat.setPrimaryAssimilation(primary);
+    this.titan?.setFriendly(primary?.friendly ?? false);
     this.chaosVisionScale = mods.radiusScale;
     this.visibility.setRadiusScale((this.productionLightEater ? this.defenseVisionScale : mods.radiusScale) * this.hosts.getVolumeSightMult());
     this.updateFieldSight();
@@ -2507,6 +2542,7 @@ export class RiftScene extends Phaser.Scene {
       getFieldSurvival: () => getSurvivalAttributes(this.arsenal?.total()),
       getFieldSight: () => this.visibility.getForwardSight(),
       patrolSight: this.patrolSight,
+      getAssimilationWorld: () => this.chaos.getPrimary()?.worldId,
       getAssimilation: () => this.chaos.isAssimilationEnabled() ? gameState.getAssimilation() : null, onClose: () => {
       this.inventoryClosedAt = this.time.now;
       this.syncPlayerInput();

@@ -14,7 +14,8 @@ import { validateCombatRuntimeState, type CombatRuntimeState } from '@/systems/c
 import { validateAIRuntimeState, type AIRuntimeState } from '@/systems/ai/runtime-state';
 import { validateToolRuntimeState, type ToolRuntimeState } from '@/systems/tool-system';
 import { getChaosModulators, validateChaosRuntimeState, type ChaosRuntimeState } from '@/systems/chaos-system';
-import { getAssimilationModulators } from '@/systems/assimilation-system';
+import { getAssimilationModulators, getPrimaryModulators, resolvePrimaryAssimilation } from '@/systems/assimilation-system';
+import { AIState } from '@/types/game-types';
 import { validateLootSearchRuntimeState, type LootSearchRuntimeState } from '@/systems/loot-search-system';
 import { validateFieldLootRuntimeState, type FieldLootRuntimeState } from '@/systems/field-loot-inventory';
 import { validateTrailRuntimeState, type TrailRuntimeState } from '@/systems/trail-system';
@@ -261,8 +262,19 @@ export function validateRiftRecoveryState(
   if (combat.phase !== 'idle' && combat.weaponId !== combat.swingWeaponId
     && !(combat.weaponId === null && combat.weaponUseCommitted)) return false;
   const chaosFactor = player.speedModifiers.find(([source]) => source === 'chaos')?.[1];
-  const projectedChaos = chaos.assimilationMode
-    ? getAssimilationModulators(chaos.lastModulated, chaos.assimilationValue!) : getChaosModulators(chaos.lastModulated);
+  // The complete world snapshot verifies which source won. Only that source
+  // contributes to the live projection, so recovery cannot reroll a tie.
+  const p = chaos.primary;
+  const primary = p && resolvePrimaryAssimilation({
+    version: 1, worlds: p.primary ? { [p.primary]: p.points } : {}, unattributed: 0,
+  }, p.primary, p.worldId);
+  const projectedChaos = primary ? getPrimaryModulators(chaos.lastModulated, primary)
+    : chaos.assimilationMode ? getAssimilationModulators(chaos.lastModulated, chaos.assimilationValue!)
+    : getChaosModulators(chaos.lastModulated);
+  if (primary && chaosFactor === undefined) return false;
+  if (primary?.friendly && (chaos.chasingEnemyIds.length
+    || ai.enemies.some(e => e.state.state === AIState.CHASE || e.state.pendingDamage || e.state.engaged)
+    || combat.enemies.some(e => e.attackPhase === 'windup'))) return false;
   if (chaosFactor !== undefined && !near(chaosFactor, projectedChaos.speedMult)) return false;
   // create() leaves the initial hearing projection to the first Tool.update.
   if (tools.elapsedMs > 0 && ai.hearingSuppressed !== (tools.muffle.episodeActive || tools.muffle.equipped

@@ -13,6 +13,8 @@ import { GAME_CONSTANTS } from '@/config/constants';
 import { upgradeStrike } from '@/systems/arsenal/upgrade-strike';
 import { eventBus } from '@/core/event-bus';
 import { gameState } from '@/managers/game-state';
+import { completeSources, validAssimilationProgress, type AssimilationProgress } from './assimilation-progress';
+import { mix32 } from '@/generation/seed-fork';
 import { contaminantSystem } from '@/systems/contaminant-system';
 import { getDefenseRuntimeState, loadDefenseRuntimeState, type ContaminantRuntimeState } from '@/systems/defense-engine';
 import { growthSystem, validateGrowthProgressionState } from '@/systems/growth-system';
@@ -22,10 +24,10 @@ import { GameEvent } from '@/types/events';
 import type { ExpeditionSaveData, SaveDataV2 } from '@/types/game-types';
 import type { InventoryState, RunInventoryLedger } from '@/types/inventory-types';
 import { InventoryStore, inventoryStore } from '@/systems/inventory-store';
-import { impactSystem, validImpactForecastState } from '@/systems/impact-system';
+import { impactSystem, isImpactExempt, validImpactForecastState } from '@/systems/impact-system';
 import { checkpointChecksum, serializeRiftFrame, validRiftCheckpoint, validRiftDeparture, type RiftDepartureIntent, type RiftCheckpoint } from '@/types/rift-checkpoint';
 import { runtimeInteger, runtimeNumber, runtimeRecord } from '@/systems/ai/runtime-validation';
-import { validAssimilationSources } from '@/systems/assimilation-system';
+import { validAssimilationSources, type AssimilationSources } from '@/systems/assimilation-system';
 import { validSnapshot as validFamilySnapshot } from '@/systems/assimilation-family/contract';
 
 const SAVE = GAME_CONSTANTS.SAVE;
@@ -54,10 +56,45 @@ let validateDeparture: ((intent: RiftDepartureIntent) => boolean) | null = null;
 let validateRiftState: ((checkpoint: RiftCheckpoint, inventory: InventoryState) => boolean) | null = null;
 function storage(): SaveStorage { return injectedStorage ?? localStorage; }
 
-function checkpointMatchesAssimilation(checkpoint: RiftCheckpoint, assimilation: number): boolean {
+function checkpointMatchesAssimilation(checkpoint: RiftCheckpoint, assimilation: number,
+  sources?: AssimilationSources, progress?: AssimilationProgress): boolean {
   const state = checkpoint.state;
-  return !runtimeRecord(state) || !runtimeRecord(state.chaos)
-    || state.chaos.assimilationMode !== 'persistent-v1' || state.chaos.assimilationValue === assimilation;
+  if (!runtimeRecord(state)) return false;
+  const trip = progress?.trip;
+  if (!runtimeRecord(state.chaos)) return !trip || state.phase === 'settled';
+  const { assimilationMode, assimilationValue, primary } = state.chaos;
+  if (assimilationMode !== 'primary-v2') return !trip && (assimilationMode !== 'persistent-v1' || assimilationValue === assimilation);
+  if (!sources || !progress || !trip || trip.runId !== checkpoint.runId || !runtimeRecord(primary)
+    || assimilationValue !== assimilation || primary.primary !== progress.primary || primary.worldId !== trip.worldId
+    || !runtimeRecord(state.search) || !Array.isArray(state.search.nodes)) return false;
+  const points = progress.primary ? sources.worlds[progress.primary] : 0;
+  return primary.points === points
+    && state.search.nodes.filter(node => runtimeRecord(node) && node.collected === true).length === trip.searches;
+}
+
+/** Bind the return opportunity to a paid departure, never just the player's
+ * current stock. Settled frame receipts intentionally no longer contain Chaos. */
+function validAssimilationReceipts(data: SaveDataV2): boolean {
+  const { assimilationProgress: progress, assimilationSources: sources, riftDeparture, riftCheckpoint } = data;
+  const primaryDeparture = riftDeparture?.conditions.assimilationMode === 'primary-v2';
+  if (progress === undefined) return !primaryDeparture;
+  if (!completeSources(sources, data.assimilation ?? 0) || !validAssimilationProgress(progress, sources)) return false;
+  const { trip, opportunity } = progress;
+  const run = data.inventory.run;
+  if (riftDeparture && (primaryDeparture !== !!trip || (trip && (trip.searches !== 0 || trip.before !== data.assimilation)))) return false;
+  const receipt = trip ?? opportunity;
+  if (!receipt) return true;
+  const visits = data.inventory.riftWorldHistory?.visits;
+  if (!run || run.id !== receipt.runId || receipt.before > (data.assimilation ?? 0)
+    || !visits || visits[visits.length - 1]?.worldId !== receipt.worldId) return false;
+  if (trip) {
+    const generation = (riftDeparture ?? riftCheckpoint)?.identity.generation;
+    // The explicit abandon-active path strips a rejected world before settlement.
+    if ((riftDeparture || riftCheckpoint) && (generation?.version !== 3 || generation.package.id !== 'r100-' + trip.worldId)) return false;
+    return !run.baseSettled;
+  }
+  return run.status === 'settled' && run.baseSettled === true && run.outcome === 'extract'
+    && runtimeNumber(run.kindlingGained, 1) && opportunity!.impactOccurred === !isImpactExempt(data.cycle, 'return');
 }
 
 /** Check the fields consumed by existing loaders before touching live systems. */
@@ -107,23 +144,24 @@ function validSaveEnvelope(data: ExpeditionSaveData): boolean {
   if (data.version === 2) {
     if (data.physiologyVersion === 2) {
       if (!validFamilySnapshot(data.familyAssimilation) || !runtimeInteger(data.healingCycles, 0)
-        || Object.prototype.hasOwnProperty.call(data, 'assimilation') || Object.prototype.hasOwnProperty.call(data, 'assimilationSources')) return false;
+        || Object.prototype.hasOwnProperty.call(data, 'assimilation') || Object.prototype.hasOwnProperty.call(data, 'assimilationSources')
+        || data.assimilationProgress !== undefined) return false;
       // B1 supports new base records. In-flight whole-frame wiring belongs to B3;
       // do not silently recover a six-family body into a persistent-v1 Rift.
       if (data.familyAssimilation.departure !== null || data.riftCheckpoint || data.riftDeparture || data.inventory?.run?.status === 'active') return false;
     } else {
       if (data.familyAssimilation !== undefined) return false;
-      const hasPhysiology = ['physiologyVersion', 'assimilation', 'healingCycles', 'assimilationSources']
+      const hasPhysiology = ['physiologyVersion', 'assimilation', 'healingCycles', 'assimilationSources', 'assimilationProgress']
         .some(field => Object.prototype.hasOwnProperty.call(data, field));
       if (hasPhysiology && (data.physiologyVersion !== 1 || !runtimeNumber(data.assimilation, 0, 100)
         || !runtimeInteger(data.healingCycles, 0))) return false;
-      if (data.assimilationSources !== undefined && !validAssimilationSources(data.assimilationSources, data.assimilation ?? 0)) return false;
+      if (data.assimilationProgress === undefined && data.assimilationSources !== undefined
+        && !validAssimilationSources(data.assimilationSources, data.assimilation ?? 0)) return false;
     }
     if (!probe.loadState(data.inventory)) return false;
     if (data.riftCheckpoint !== undefined || data.riftDeparture !== undefined) {
       if (data.riftCheckpoint !== undefined && data.riftDeparture !== undefined) return false;
       if (data.riftCheckpoint !== undefined && (!validRiftCheckpoint(data.riftCheckpoint) || data.riftCheckpoint.runId !== data.inventory.run?.id)) return false;
-      if (data.riftCheckpoint && !checkpointMatchesAssimilation(data.riftCheckpoint, data.assimilation ?? 0)) return false;
       if (data.riftDeparture !== undefined && (!validRiftDeparture(data.riftDeparture) || data.riftDeparture.runId !== data.inventory.run?.id
         || data.inventory.run.status !== 'active' || data.riftDeparture.conditions.cycle !== data.cycle)) return false;
       const identity = data.riftCheckpoint?.identity ?? data.riftDeparture?.identity;
@@ -134,7 +172,8 @@ function validSaveEnvelope(data: ExpeditionSaveData): boolean {
       const { checkpointChecksum: checksum, ...record } = data;
       if (checksum !== checkpointChecksum(record)) return false;
     } else if (data.checkpointChecksum !== undefined) return false;
-    return true;
+    return validAssimilationReceipts(data) && (!data.riftCheckpoint
+      || checkpointMatchesAssimilation(data.riftCheckpoint, data.assimilation ?? 0, data.assimilationSources, data.assimilationProgress));
   }
   if (!Array.isArray(data.contaminants) || !Array.isArray(data.defenseSlots) || !Array.isArray(data.sortieLoadout)) return false;
   try {
@@ -192,7 +231,8 @@ function collectSave(inventory: InventoryState, forecast = true): SaveDataV2 {
     moduleMaxHpTier: gs.moduleMaxHpTier,
     cycle: gs.cycle,
     ...(gs.familyAssimilation ? { physiologyVersion: 2 as const, familyAssimilation: gs.familyAssimilation }
-      : { physiologyVersion: 1 as const, assimilation: gs.assimilation, assimilationSources: gs.assimilationSources }),
+      : { physiologyVersion: 1 as const, assimilation: gs.assimilation, assimilationSources: gs.assimilationSources,
+        assimilationProgress: gs.assimilationProgress }),
     healingCycles: gs.healingCycles,
     tide: tideSystem.getState(),
     inventory,
@@ -311,6 +351,11 @@ export const saveManager = {
   recordRiftDeparture(intent: RiftDepartureIntent): void {
     if (!worldTransaction || !validRiftDeparture(intent) || inventoryStore.getRun()?.id !== intent.runId
       || !validateDeparture?.(intent)) throw new Error('Invalid atomic Rift departure');
+    if (intent.conditions.assimilationMode === 'primary-v2') {
+      const generation = intent.identity.generation;
+      if (generation?.version !== 3) throw Error('Primary assimilation requires a frozen Rift world');
+      gameState.beginAssimilationTrip(intent.runId, generation.package.id.slice('r100-'.length));
+    }
     currentRiftDeparture = structuredClone(intent);
     currentRiftCheckpoint = undefined;
   },
@@ -330,13 +375,14 @@ export const saveManager = {
     if (worldTransaction || pendingWorldSave) throw new Error('Base settlement is still pending');
     const inventory = inventoryStore.getState();
     if (!validRiftCheckpoint(checkpoint) || checkpoint.runId !== inventory.run?.id || inventory.run.baseSettled
-      || !validateRiftState?.(checkpoint, inventory)
-      || !checkpointMatchesAssimilation(checkpoint, gameState.getAssimilation())) throw new Error('Incomplete Rift checkpoint');
+      || !validateRiftState?.(checkpoint, inventory)) throw new Error('Incomplete Rift checkpoint');
     if (currentRiftCheckpoint?.runId === checkpoint.runId && checkpoint.sequence <= currentRiftCheckpoint.sequence) {
       throw new Error('Rift checkpoint sequence must increase');
     }
     const data = collectSave(inventory, false);
     data.riftCheckpoint = checkpoint;
+    if (!validAssimilationReceipts(data) || !checkpointMatchesAssimilation(checkpoint, data.assimilation ?? 0,
+      data.assimilationSources, data.assimilationProgress)) throw new Error('Inconsistent Rift assimilation');
     const bytes = serializeRiftFrame(data);
     const frozen = { runId: checkpoint.runId, sequence: checkpoint.sequence, bytes };
     let committed = false;
@@ -469,6 +515,10 @@ export const saveManager = {
       familyAssimilation: data.version === 2 ? data.familyAssimilation : undefined,
       assimilation: data.version === 2 ? data.assimilation : 0,
       assimilationSources: data.version === 2 ? data.assimilationSources : undefined,
+      assimilationProgress: data.version === 2 ? data.assimilationProgress : undefined,
+      // A read-only legacy checkpoint may be loaded repeatedly before its next
+      // complete write. Seed migration from those same original bytes.
+      migrationSeed: data.version === 1 || !data.assimilationProgress ? mix32(0, raw) : undefined,
       healingCycles: data.version === 2 ? data.healingCycles : 0,
       modules: data.modules,
       moduleMaxHpTier: data.moduleMaxHpTier,
@@ -517,7 +567,7 @@ export const saveManager = {
     // still initialize their first one, as the original V1 migration did.
     if ((!loadedRun || loadedRun.baseSettled) && (data.version === 1 || data.inventory.version < 4
       || data.growth.schemaVersion === undefined || data.physiologyVersion === undefined
-      || (data.physiologyVersion !== 2 && data.assimilationSources === undefined) || repairedSlots)) {
+      || (data.physiologyVersion !== 2 && data.assimilationProgress === undefined) || repairedSlots)) {
       try { writeRecord(JSON.stringify(attachCheckpoint(collectSave(inventoryStore.getState(), data.impactForecast === undefined)))); }
       catch { /* trySave exposes retry; do not erase the readable old record */ }
     }

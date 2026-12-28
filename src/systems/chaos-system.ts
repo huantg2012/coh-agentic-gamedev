@@ -18,9 +18,11 @@ import { GameEvent } from '@/types/events';
 import { clamp } from '@/utils/math';
 import { sumPollutionResistance } from '@/systems/survival-attributes';
 import { runtimeNumber, runtimeRecord, runtimeStrings } from '@/systems/ai/runtime-validation';
-import { assimilationPerMinute, getAssimilationModulators, POLLUTION_SATURATION } from '@/systems/assimilation-system';
+import { assimilationPerMinute, getAssimilationModulators, getPrimaryModulators, POLLUTION_SATURATION,
+  type PrimaryAssimilation } from '@/systems/assimilation-system';
+import { DESTINATIONS } from '@/systems/assimilation-route';
 
-export type AssimilationMode = 'persistent-v1';
+export type AssimilationMode = 'persistent-v1' | 'primary-v2';
 
 /** Simulation time only: wall-clock time never advances a suspended expedition. */
 export interface ChaosRuntimeState {
@@ -44,12 +46,14 @@ export interface ChaosRuntimeState {
   /** Missing means the frozen historical 0–150 pressure rules. */
   readonly assimilationMode?: AssimilationMode;
   readonly assimilationValue?: number;
+  /** Only identity and mass are saved. Never trust a persisted damage or speed multiplier. */
+  readonly primary?: Pick<PrimaryAssimilation, 'worldId' | 'primary' | 'points'>;
   readonly growthResistance?: number;
 }
 
 export function validateChaosRuntimeState(value: unknown): value is ChaosRuntimeState {
   if (!runtimeRecord(value) || value.version !== 1 || typeof value.paused !== 'boolean'
-    || (value.assimilationMode !== undefined && value.assimilationMode !== 'persistent-v1')
+    || (value.assimilationMode !== undefined && value.assimilationMode !== 'persistent-v1' && value.assimilationMode !== 'primary-v2')
     || (value.assimilationMode === undefined
       ? value.assimilationValue !== undefined || value.growthResistance !== undefined
       : !runtimeNumber(value.assimilationValue, 0, 100) || !runtimeNumber(value.growthResistance, 0, 1)
@@ -65,6 +69,13 @@ export function validateChaosRuntimeState(value: unknown): value is ChaosRuntime
     || value.detectionCooldowns.length > 2048
     || !runtimeNumber(value.tempRateDeadlineMs, 0) || !runtimeNumber(value.tempRateMult, 0)
     || !runtimeNumber(value.reductionDeadlineMs, 0) || !runtimeNumber(value.reductionMult, 0)) return false;
+  if (value.assimilationMode === 'primary-v2') {
+    const p = value.primary;
+    if (!runtimeRecord(p) || !DESTINATIONS.some(id => id === p.worldId)
+      || !runtimeNumber(p.points, 0, (value.assimilationValue as number) + 1e-8)
+      || (p.primary === null ? p.points !== 0 : !DESTINATIONS.some(id => id === p.primary) || p.points === 0)
+      || value.lastModulated !== value.value) return false;
+  } else if (value.primary !== undefined) return false;
   const ids = new Set<string>();
   return value.detectionCooldowns.every(entry => {
     if (!runtimeRecord(entry) || typeof entry.enemyId !== 'string' || !entry.enemyId
@@ -79,13 +90,13 @@ export function validateChaosRuntimeState(value: unknown): value is ChaosRuntime
 // ---------------------------------------------------------------------------
 
 export interface ChaosModulators {
-  /** Vision radius multiplier (1.0 = full, floor 0.4). */
+  /** Vision radius multiplier. A matching primary can see past the clear-air baseline. */
   readonly radiusScale: number;
   /** Edge corruption intensity [0..1]. */
   readonly edgeCorruption: number;
   /** Full-screen flicker intensity [0..1]. */
   readonly screenFlicker: number;
-  /** Player speed multiplier (1.0 = full, floor 0.5). */
+  /** Player speed multiplier, before equipment, movement limits and burden. */
   readonly speedMult: number;
 }
 
@@ -150,6 +161,7 @@ export interface ChaosSystemConfig {
   /** Long-lived physiology belongs to GameState and the enclosing atomic save. */
   getAssimilation?: () => number;
   setAssimilation?: (value: number) => void;
+  getPrimary?: () => PrimaryAssimilation;
   growthResistance?: number;
   /** Explicit authored grade only; omitted preserves the historical constant rate. */
   pollutionGrade?: PollutionGrade;
@@ -177,6 +189,8 @@ export class ChaosSystem implements ChaosSystemAPI {
   private readonly assimilationMode: AssimilationMode | undefined;
   private readonly getAssimilation: () => number;
   private readonly setAssimilation: (value: number) => void;
+  private readonly readPrimary?: () => PrimaryAssimilation;
+  private primary?: PrimaryAssimilation;
   private readonly growthResistance: number;
   private lastAssimilationModulated = 0;
   private readonly pollutionDefinition: PollutionGradeDefinition | null;
@@ -190,7 +204,7 @@ export class ChaosSystem implements ChaosSystemAPI {
   syncPursuit(ids: readonly string[]) {
     if (this.chasePercent === undefined) return;
     this.chasingEnemies.clear();
-    for (const id of ids) this.chasingEnemies.add(id);
+    if (!this.primary?.friendly) for (const id of ids) this.chasingEnemies.add(id);
     this.updateRateMultiplier();
   }
   private readonly getPollutionResistance: () => number;
@@ -229,6 +243,10 @@ export class ChaosSystem implements ChaosSystemAPI {
     if (this.assimilationMode && (!config?.getAssimilation || !config.setAssimilation)) {
       throw new Error('Persistent assimilation requires its durable state owner');
     }
+    if (this.assimilationMode === 'primary-v2') {
+      if (!config?.getPrimary) throw new Error('Primary assimilation requires a frozen-world reader');
+      this.readPrimary = config.getPrimary;
+    }
     this.getAssimilation = config?.getAssimilation ?? (() => 0);
     this.setAssimilation = config?.setAssimilation ?? (() => {});
     this.growthResistance = config?.growthResistance ?? 0;
@@ -253,7 +271,7 @@ export class ChaosSystem implements ChaosSystemAPI {
 
     this.onEnemyAlert = (payload) => {
       const { enemyId, alertLevel } = payload;
-      if (config?.isEnemyTargetingLure?.(enemyId)) return;
+      if (this.primary?.friendly || config?.isEnemyTargetingLure?.(enemyId)) return;
       const hidden = this.arsenal?.total().values.hide ?? 0;
       if (alertLevel === 'chase') {
         this.chasingEnemies.add(enemyId);
@@ -344,7 +362,7 @@ export class ChaosSystem implements ChaosSystemAPI {
       effectiveRateMult *
       this.reductionMult *
       this.resistanceFactor() *
-      (1 + leak / 100);
+      (1 + leak / 100) * this.getPollutionFactor();
     const increment = exposure * inflowMultiplier;
     const pace = this.arsenal?.report.pace;
     if (pace && this.isChased()) pace.pursuitMs += dtMs;
@@ -385,6 +403,7 @@ export class ChaosSystem implements ChaosSystemAPI {
           ),
         );
         this.arsenal?.saturation(saturatedMs, Math.max(0, this.getAssimilation() - start));
+        if (this.readPrimary && start !== this.getAssimilation()) this.refreshPrimary();
       }
     }
     const prev = this.value;
@@ -425,12 +444,15 @@ export class ChaosSystem implements ChaosSystemAPI {
       reductionDeadlineMs: this.reductionDeadlineMs, reductionMult: this.reductionMult,
       ...(this.assimilationMode ? { assimilationMode: this.assimilationMode,
         assimilationValue: this.getAssimilation(), growthResistance: this.growthResistance } : {}),
+      ...(this.primary ? { primary: { worldId: this.primary.worldId, primary: this.primary.primary, points: this.primary.points } } : {}),
     };
   }
 
   validateRuntimeState(value: unknown): value is ChaosRuntimeState {
     return validateChaosRuntimeState(value) && value.chaosRateModifier === this.chaosRateModifier
       && value.pollutionGrade === this.pollutionDefinition?.id && value.assimilationMode === this.assimilationMode
+      && (!this.primary || (value.primary?.worldId === this.primary.worldId && value.primary.primary === this.primary.primary
+        && value.primary.points === this.primary.points && (!this.primary.friendly || !value.chasingEnemyIds.length)))
       && (!this.assimilationMode || (value.growthResistance === this.growthResistance
         && value.assimilationValue === this.getAssimilation()));
   }
@@ -460,7 +482,29 @@ export class ChaosSystem implements ChaosSystemAPI {
 
   isAssimilationEnabled(): boolean { return this.assimilationMode !== undefined; }
 
+  getPrimary(): PrimaryAssimilation | undefined { return this.primary; }
+
+  private refreshPrimary(): void {
+    this.primary = this.readPrimary?.();
+    if (this.primary?.friendly && this.chasingEnemies.size) {
+      this.chasingEnemies.clear();
+      this.updateRateMultiplier();
+    }
+  }
+
+  /** Successful searches can change the primary even without a pollution tick. */
+  refreshAssimilation(): void {
+    if (!this.readPrimary) return;
+    this.refreshPrimary();
+    this.lastAssimilationModulated = this.getAssimilation();
+    this.lastModulated = this.value;
+    this.onModulate?.(this.getModulators());
+  }
+
+  getPollutionFactor(): number { return this.primary?.pollutionFactor ?? 1; }
+
   getModulators(): ChaosModulators {
+    if (this.primary) return getPrimaryModulators(this.lastModulated, this.primary);
     return this.assimilationMode ? getAssimilationModulators(this.lastModulated, this.getAssimilation())
       : getChaosModulators(this.lastModulated);
   }
@@ -476,7 +520,7 @@ export class ChaosSystem implements ChaosSystemAPI {
       rate *
       this.reductionMult *
       this.resistanceFactor() *
-      (1 + (this.arsenal?.store.getAssembly().penalties.leak ?? 0) / 100)
+      (1 + (this.arsenal?.store.getAssembly().penalties.leak ?? 0) / 100) * this.getPollutionFactor()
     );
   }
 
@@ -494,8 +538,10 @@ export class ChaosSystem implements ChaosSystemAPI {
   addChaos(source: string, amount: number): void {
     const ground = source === 'crystal_contact' || source === 'paint_step';
     const scaled = ground ? amount * (1 - (this.arsenal?.total().values.seal ?? 0) / 100) : amount;
-    // A strike paid against its pre-break resistance while it was still worn.
-    const incoming = scaled > 0 && source !== 'gear-hit' ? scaled * this.resistanceFactor() : scaled;
+    // Gear hits already include the pre-debit resistance and rejection cost.
+    const incoming = scaled > 0 && source !== 'gear-hit'
+      ? scaled * this.resistanceFactor() * (source === 'defense_side_effect' ? 1 : this.getPollutionFactor())
+      : scaled;
     const prev = this.value;
     this.value = clamp(this.value + incoming, 0, this.getCap());
     if (incoming > 0) this.arsenal?.pollution(ground ? 'ground' : source, incoming, this.value - prev);
@@ -559,6 +605,7 @@ export class ChaosSystem implements ChaosSystemAPI {
     this.lastEmitted = start;
     this.lastModulated = start;
     this.lastAssimilationModulated = this.getAssimilation();
+    this.primary = this.readPrimary?.();
     this.thresholdsFired = [
       start >= chaos.THRESHOLD_1,
       start >= chaos.THRESHOLD_2,

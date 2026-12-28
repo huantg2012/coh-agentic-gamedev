@@ -121,8 +121,9 @@ async function prepareGeneratedLayout(input: RiftGenerationInput, options: Proce
   return actual;
 }
 
-/** Freeze one random recipe before the cancellable wait; commit remains the scene's responsibility. */
+/** Freeze the chosen world and one random layout before the cancellable wait. */
 export async function prepareProceduralDeparture(options: ProceduralPreparationOptions & {
+  readonly worldId?: string;
   readonly onLayoutReady?: () => void;
   readonly prepareAssets?: (recipe: WorldProductionRecipeV3) => Promise<void>;
 } = {}): Promise<RiftCheckpoint['identity']> {
@@ -130,8 +131,9 @@ export async function prepareProceduralDeparture(options: ProceduralPreparationO
   const values = new Uint32Array(1); crypto.getRandomValues(values);
   const query = import.meta.env?.DEV && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const preview = query?.get('rift');
-  const generation = supportsFirstPerson(preview)
-    ? createR100ProductionRecipe(preview, Number(query?.get('seed') ?? values[0]), options.pollutionGrade ?? 'low')
+  const destination = options.worldId ?? (supportsFirstPerson(preview) ? preview : undefined);
+  const generation = destination
+    ? createR100ProductionRecipe(destination, Number(query?.get('seed') ?? values[0]), options.pollutionGrade ?? 'low')
     : selectR100ProductionRecipe(values[0]!, options.pollutionGrade ?? 'low', options.worldHistory);
   // Asset selection only needs the frozen recipe. Geometry validation and
   // fetching can overlap, but neither alone admits a departure.

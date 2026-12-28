@@ -13,6 +13,15 @@ export function generateAssimilation(check = false) {
       || !Number.isFinite(Number(raw)) || Number(raw) < 0) throw new Error(`Invalid assimilation row: ${row}`);
     values[key] = Number(raw);
   }
+  const { maximum, pollution_saturation, directed_visits, directed_heal_points, directed_deep_heal_points,
+    primary_friendly_threshold, foreign_lethal_threshold, foreign_speed_loss, hostility_reduction,
+    equipment_resistance_cap, growth_resistance_cap, speed_loss } = values;
+  if (maximum !== 100 || pollution_saturation !== 100 || !Number.isSafeInteger(directed_visits) || directed_visits < 1
+    || [foreign_speed_loss, hostility_reduction, equipment_resistance_cap, growth_resistance_cap, speed_loss]
+      .some(v => !(v >= 0 && v < 1))
+    || [primary_friendly_threshold, foreign_lethal_threshold, directed_heal_points, directed_deep_heal_points,
+      values.first_contact_points, values.deepen_points, values.healing_per_cycle].some(v => !(v > 0 && v <= maximum))
+    || directed_deep_heal_points < directed_heal_points) throw new Error('Invalid assimilation range or threshold');
   const output = `// Generated from data/assimilation.csv. Do not edit.\nexport const ASSIMILATION_RULES = ${JSON.stringify(values, null, 2)} as const;\n`;
   if (check) {
     if (readFileSync(target, 'utf8') !== output) throw new Error('Assimilation generated data is stale');

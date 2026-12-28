@@ -59,7 +59,7 @@ function predict(f: FieldArsenal, { plan: a, victims, firstContact, intercept }:
     mock.state.shield = f.state.shield;
     mock.state.search = f.state.search;
     mock.state.enemies = f.state.enemies.map((e) => ({ ...e }));
-    return mock.hit(a, base, victims, f.live.p(), f.ward, sound);
+    return mock.hit(a, base, victims, f.live.p(), f.ward, sound, undefined, undefined, undefined, f.pollutionFactor);
   };
   const low = probe(a.low),
     high = probe(a.high);

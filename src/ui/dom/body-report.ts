@@ -1,8 +1,11 @@
-import { bodyPercent, exposurePreview } from '../assimilation-readout';
+import { bodyPercent, exposurePreview, factorChange, primaryName, relationName, sourceName } from '../assimilation-readout';
 import { metresText } from '@/config/rift-distance';
-import { forecastPatrolSight, forecastSight } from '@/systems/rift-sight';
-import { POLLUTION_SATURATION } from '@/systems/assimilation-system';
-import { POLLUTION_GRADES } from '@/generation/world-study/pollution-grade';
+import { previewPrimary, projectSources } from '@/managers/assimilation-progress';
+import { forecastPrimaryPatrolSight, forecastPrimarySight } from '@/systems/rift-sight';
+import {
+  ASSIMILATION_MAX, firstContactGain, POLLUTION_SATURATION, primaryCandidates, resolvePrimaryAssimilation,
+} from '@/systems/assimilation-system';
+import { isPollutionGrade } from '@/generation/world-study/pollution-grade';
 import type { InventoryPanelSnapshot } from './inventory-panel';
 import type { Projection } from '../arsenal-fitting';
 
@@ -13,22 +16,31 @@ function text<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, value 
   return node;
 }
 
-/** Rehearse a longer stay from a detached fitting, never advance the run clock. */
-export function renderBodyReport(
-  root: HTMLElement, snapshot: InventoryPanelSnapshot,
-  full: { resistancePercent: number; sight: number; trial: boolean; total?: Projection },
-) {
+type Fitting = { resistancePercent: number; sight: number; trial: boolean; total?: Projection };
+
+/** A rehearsal never draws a tie winner or consumes a first encounter. */
+export function renderBodyReport(root: HTMLElement, snapshot: InventoryPanelSnapshot, full: Fitting, entry: Fitting = full) {
   const body = snapshot.physiology;
   if (!body?.reading) return;
-  const { amount, now, sources, cycles, after } = body.reading;
-  const grades = snapshot.departureGrades;
-  const grade = POLLUTION_GRADES.find(g => g === grades?.selected);
-  const label = grades?.options.find(g => g.id === grade)?.label;
-  const head = text('div', 'fit-identity');
-  head.append(text('h4', '', '当前同化　' + bodyPercent(amount)));
-  root.append(head, text('p', 'fit-note', '污染达到上限后，留得越久，同化越深。回到净化点，污染会消退，同化会留下。'));
-  // Failing a trial leaves the rehearsal inventory unmodified. Do not label
-  // projections of the previously worn items as projections of the trial.
+  const { amount, sources } = body.reading;
+  const { effect, composition } = body;
+  const head = text('div', 'fit-identity fit-affinity');
+  head.append(text('h4', '', '同化　' + bodyPercent(amount)));
+  const primary = effect?.primary;
+  if (primary) head.append(text('span', 'fit-word', sourceName(primary) + ' · 主源'));
+  root.append(head);
+  if (sources.length > 1 || (sources.length && !primary)) {
+    const contributions = text('div', 'fit-sources');
+    for (const { name, points } of sources) {
+      const cell = text('span', 'fit-source', name);
+      if (sources.length > 1) cell.append(text('b', '', bodyPercent(points)));
+      contributions.append(cell);
+    }
+    root.append(contributions);
+  }
+  if (!effect || !composition) return;
+  if (primaryCandidates(composition).length > 1) root.append(text('p', 'fit-note', '最高来源并列，已等概率选定主源。'));
+  const grade = snapshot.departureGrades?.selected;
   const fit = full.total;
   const blocked = fit?.error || (fit?.conflicts.length ? fit.conflicts[0] + '。请先停用一项冲突的效果。'
     : fit && fit.own > fit.capacity ? '这身行装超重了，请先卸下一些物品。' : '');
@@ -36,50 +48,60 @@ export function renderBodyReport(
     const reason = text('p', 'fit-cost', blocked);
     reason.setAttribute('role', 'status');
     root.append(text('h4', 'fit-sub', '暂时无法估算'), reason);
-  } else if (grade && label) {
-    const rangeAt = (value: number) => metresText(forecastSight(grade, POLLUTION_SATURATION, value,
-      full.sight, body.opening?.visionScale));
-    const patrolAt = (value: number) => metresText(forecastPatrolSight(grade, value));
-    const controls = text('div', 'fit-options');
-    controls.append(text('span', 'fit-note', '污染满后再留'));
-    const compare = text('dl', 'fit-specific');
-    compare.setAttribute('aria-live', 'polite');
-    compare.dataset.exposure = grade;
-    function forecast(minutes: number) {
-      const preview = exposurePreview(amount, grade!, full.resistancePercent, body?.growthResistance ?? 0, minutes);
-      for (const b of controls.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.value === String(minutes)));
-      compare.replaceChildren();
-      for (const [name, first, next] of [
-        ['同化程度', bodyPercent(amount), bodyPercent(preview.projected)],
-        ['污染满时的视距', rangeAt(amount), rangeAt(preview.projected)],
-        ['巡逻兵正面视距', patrolAt(amount), patrolAt(preview.projected)],
-        ['敌人察觉范围缩小', bodyPercent(100 - now.detection), bodyPercent(100 - preview.detection)],
-      ] as const) {
-        compare.append(text('dt', '', name), text('dd', '', first + ' → ' + next));
-      }
-    }
-    for (const minutes of [1, 5, 10]) {
-      const b = text('button', 'fit-option', minutes + ' 分钟');
-      b.type = 'button';
-      b.value = String(minutes);
-      b.addEventListener('click', () => forecast(minutes));
-      controls.append(b);
-    }
-    forecast(1);
-    root.append(text('h4', 'fit-sub', label + ' · ' + (full.trial ? '试装估算' : '本趟估算')), controls, compare,
-      text('p', 'fit-note', '已计入行装和自身抗性。以仍在巡逻、前方无遮挡的普通敌人为例。同化越深，你在雾中看得越远，敌人越难发现你。响声仍会惊动它们。'));
+    return;
   }
-  if (sources.length) {
-    root.append(text('h4', 'fit-sub', '同化来自哪里'));
-    const contributions = text('div', 'fit-sources');
-    for (const { name, points } of sources) {
-      const cell = text('span', 'fit-source', name);
-      cell.append(text('b', '', bodyPercent(points)));
-      contributions.append(cell);
+  if (!isPollutionGrade(grade)) return;
+  const controls = text('div', 'fit-options fit-exposure');
+  const compare = text('section', 'fit-forecast');
+  compare.setAttribute('aria-live', 'polite');
+  compare.dataset.exposure = grade;
+  const world = sourceName(effect.worldId);
+  const forecast = (minutes: number) => {
+    const { projected } = exposurePreview(amount, grade, full.resistancePercent, body.growthResistance ?? 0, minutes);
+    const next = projectSources(composition, amount, projected, effect.worldId);
+    const { primary: nextId, candidates } = previewPrimary(composition, effect.primary, next);
+    const tied = !nextId && candidates.length > 1;
+    const future = resolvePrimaryAssimilation(next, nextId, effect.worldId);
+    for (const b of controls.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.value === String(minutes)));
+    compare.replaceChildren();
+    const heading = text('h4', 'fit-sub', world + (tied ? '' : ' · ' + relationName(future)));
+    if (full.trial) heading.append(text('small', 'fit-note', '试装'));
+    compare.append(heading);
+    if (tied) {
+      compare.append(text('p', 'fit-note', '预计同化 ' + bodyPercent(projected) + '。' +
+        candidates.map(sourceName).join('、') + '并列，将等概率选定主源。'));
+      return;
     }
-    root.append(contributions);
+    if (future.lethal) compare.append(text('p', 'fit-cost', '建议先回培养藏疗愈。'));
+    const facts = text('dl', 'fit-specific');
+    const add = (label: string, value: string) => facts.append(text('dt', '', label), text('dd', '', value));
+    const pollution = minutes ? POLLUTION_SATURATION : body.opening?.pollution ?? 0;
+    const gear = minutes ? full : entry;
+    if (minutes) {
+      add('预计同化', bodyPercent(projected));
+      if (nextId !== primary) add('新主源', primaryName(nextId, next));
+    }
+    add(minutes ? '满污视距' : '入场视距', metresText(forecastPrimarySight(grade, pollution, future, gear.sight, body.opening?.visionScale)));
+    add('巡逻兵正面视距', future.friendly ? '友好，不主动攻击' : metresText(forecastPrimaryPatrolSight(grade, future)));
+    if (future.relation !== 'neutral') add('移速', factorChange(future.speedFactor));
+    if (future.relation === 'foreign') {
+      add('污染增长', factorChange(future.pollutionFactor));
+      add('敌人伤害', factorChange(future.damageFactor));
+    }
+    compare.append(facts);
+    if (!minutes && body.firstContact && amount < ASSIMILATION_MAX) {
+      const gain = firstContactGain(amount, entry.resistancePercent / 100, body.growthResistance ?? 0);
+      compare.append(text('p', 'fit-note', '首次搜完两处，预计留下 ' + bodyPercent(gain) + ' 当地同化。'));
+    } else if (minutes) compare.append(text('p', 'fit-note', '仅计算满污停留，已计入抗性。'));
+  };
+  for (const minutes of [0, 1, 5, 10]) {
+    if (minutes === 1) controls.append(text('span', 'fit-note', '满污后'));
+    const b = text('button', 'fit-option', minutes ? minutes + ' 分钟' : '入场');
+    b.type = 'button';
+    b.value = String(minutes);
+    b.addEventListener('click', () => forecast(minutes));
+    controls.append(b);
   }
-  root.append(text('h4', 'fit-sub', '保留还是疗愈'), text('p', '', cycles
-    ? '疗愈一次，同化可降到 ' + bodyPercent(after) + '。完全清除需要 ' + cycles + ' 次。每次疗愈，净化点都要承受一次冲击，适应能力也会减弱。'
-    : '尚未同化。污染接近上限时，可以尽早撤离，或先用物品降低污染。'));
+  forecast(0);
+  root.append(controls, compare);
 }

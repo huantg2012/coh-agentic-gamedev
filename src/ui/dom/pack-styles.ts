@@ -38,9 +38,11 @@ export const packStyles = `
 .inventory-physiology-fact {display:flex;flex-direction:column;gap:2px;color:var(--fog);font:12px/19px var(--ui-font)}
 .inventory-physiology-fact dd {display:flex;align-items:baseline;gap:6px}
 .inventory-physiology-fact[hidden],.inventory-physiology-comparison:empty,.inventory-patrol-note {display:none}
-.inventory-physiology:has([data-physiology="patrol"]:not([hidden])) .inventory-patrol-note {
+.inventory-physiology:has([data-physiology="patrol"]:not([hidden])) .inventory-patrol-note:not([hidden]) {
   display:block;color:var(--fog);font:12px/18px var(--ui-font);padding-top:4px
 }
+.inventory-affinity:not(:empty) {white-space:pre-line;color:var(--sea);font:500 13px/20px var(--ui-font);padding-top:6px}
+.inventory-affinity[data-relation="foreign"] {color:var(--rust)}
 .inventory-physiology-value {color:var(--sea);font:500 15px/20px var(--ui-num);font-variant-numeric:tabular-nums;white-space:nowrap}
 .inventory-field-gear {display:flex;align-items:center;gap:4px;height:61px;flex:none}
 .inventory-field-gear>span,.inventory-field-gear small{white-space:nowrap}

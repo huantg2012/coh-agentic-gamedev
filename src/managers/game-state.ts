@@ -12,7 +12,11 @@ import { GAME_CONSTANTS } from '@/config/constants';
 import { GROWTH_ROUTE_DATA } from '@/generated/growth-route-data';
 import type { PendingSideEffect } from '@/systems/defense-engine';
 import { calculateKindlingYieldExamples, type KindlingYieldExamples } from '@/systems/kindling-yield';
-import { normalizeAssimilationSources, validAssimilationWorldId, type AssimilationSources } from '@/systems/assimilation-system';
+import { firstContactGain, normalizeAssimilationSources, validAssimilationWorldId, type AssimilationSources } from '@/systems/assimilation-system';
+import { completeSources, emptyAssimilationProgress, isAssimilationWorld, projectSources, resolvePrimary, sourcePoints, validAssimilationProgress,
+  type AssimilationOpportunity, type AssimilationProgress, type AssimilationTrip } from './assimilation-progress';
+import { settlePrimaryRoute, type PrimaryRoute } from '@/systems/assimilation-route';
+import type { RunInventoryLedger } from '@/types/inventory-types';
 import { createFamilySnapshot, assertSnapshot, totalUnits } from '@/systems/assimilation-family/contract';
 import { UNITS_PER_POINT, type FamilySnapshot } from '@/systems/assimilation-family/types';
 
@@ -50,6 +54,7 @@ export interface GameStateSnapshot {
   cycle: number;
   assimilation: number;
   assimilationSources: AssimilationSources;
+  assimilationProgress: AssimilationProgress;
   healingCycles: number;
   modules: { id: string; type: string; hp: number; maxHp: number }[];
   moduleMaxHpTier: ModuleMaxHpTier;
@@ -65,6 +70,8 @@ export interface GameStateLoadInput {
   cycle: number;
   assimilation?: number;
   assimilationSources?: AssimilationSources;
+  assimilationProgress?: AssimilationProgress;
+  migrationSeed?: number;
   healingCycles?: number;
   modules: { id: string; type: string; hp: number; maxHp: number }[];
   moduleMaxHpTier?: number;
@@ -84,7 +91,15 @@ let kindlingReserve = 0;
 let cycle = 0;
 let assimilation = 0;
 let familyAssimilation: FamilySnapshot | undefined;
-let assimilationSources = { version: 1 as const, worlds: {} as Record<string, number>, unattributed: 0 };
+let assimilationSources: AssimilationSources = { version: 1, worlds: {}, unattributed: 0 };
+let assimilationProgress = emptyAssimilationProgress();
+
+function changeBody(next: number, source?: string): void {
+  const sources = projectSources(assimilationSources, assimilation, next, source);
+  assimilationProgress = resolvePrimary(assimilationProgress, assimilationSources, sources);
+  assimilationSources = sources;
+  assimilation = next;
+}
 function installFamily(snapshot: FamilySnapshot | undefined): void {
   if (!snapshot) { familyAssimilation = undefined; return; }
   assertSnapshot(snapshot);
@@ -390,12 +405,14 @@ export const gameState = {
 
   incrementCycle(): void {
     cycle++;
+    // This is inside the successful beginRun transaction, never menu browsing.
+    assimilationProgress = { ...assimilationProgress, opportunity: null };
   },
 
   /** Persistent body burden, independent of the current Rift's pollution. */
   getAssimilation(): number { return familyAssimilation ? totalUnits(familyAssimilation.vector) / UNITS_PER_POINT : assimilation; },
   getFamilyAssimilation(): FamilySnapshot | undefined { return familyAssimilation; },
-  /** Candidate new-game hook. Normal start remains persistent-v1 until B6. Never migrates a body. */
+  /** Standalone family prototype only. A normal primary-v2 body is never converted. */
   initializeFamilyAssimilation(seed = 1): void {
     if (familyAssimilation || cycle !== 0 || assimilation !== 0 || healingCycles !== 0) throw Error('family-v2 requires a fresh record');
     installFamily(createFamilySnapshot(seed));
@@ -407,6 +424,41 @@ export const gameState = {
   },
   /** Borrowed read-only view: rendering can sample it without per-frame copies. */
   getAssimilationSources(): AssimilationSources { return assimilationSources; },
+  getAssimilationPrimary(): string | null { return assimilationProgress.primary; },
+  hasAssimilationContact(worldId: string): boolean { return assimilationProgress.contacts.includes(worldId); },
+  getAssimilationRoute(): PrimaryRoute { return assimilationProgress.route; },
+  getAssimilationTrip(): AssimilationTrip | null { return assimilationProgress.trip; },
+  getAssimilationOpportunity(): AssimilationOpportunity | null { return assimilationProgress.opportunity; },
+  beginAssimilationTrip(runId: string, worldId: string): void {
+    if (!runId || !isAssimilationWorld(worldId) || assimilationProgress.trip || familyAssimilation)
+      throw Error('Invalid assimilation departure');
+    assimilationProgress = { ...assimilationProgress, opportunity: null, trip: { runId, worldId, searches: 0, before: assimilation } };
+  },
+  /** count is the number of unique collected search nodes, including rush and
+   * rewards left on the ground. A carried item or a kill drop is not a node. */
+  recordAssimilationSearch(worldId: string, count: number, resistance: number, growthResistance: number): number {
+    const trip = assimilationProgress.trip;
+    if (!trip || trip.worldId !== worldId || count <= trip.searches) return 0;
+    if (!Number.isSafeInteger(count) || count > 4096 || !Number.isFinite(resistance) || !Number.isFinite(growthResistance))
+      throw Error('Invalid assimilation search');
+    assimilationProgress = { ...assimilationProgress, trip: { ...trip, searches: count } };
+    if (count < 2 || this.hasAssimilationContact(worldId)) return 0;
+    assimilationProgress = { ...assimilationProgress, contacts: [...assimilationProgress.contacts, worldId] };
+    const before = assimilation;
+    this.setAssimilation(before + firstContactGain(before, resistance, growthResistance), worldId);
+    return assimilation - before;
+  },
+  settleAssimilationTrip(run: Readonly<RunInventoryLedger>, impactOccurred: boolean): void {
+    const trip = assimilationProgress.trip;
+    if (!trip || run.id !== trip.runId || run.status !== 'settled' || run.baseSettled) return;
+    const earned = run.outcome === 'extract' && (run.kindlingGained ?? 0) > 0 && trip.searches > 0;
+    const success = run.outcome === 'extract' && ((run.kindlingGained ?? 0) > 0 || !!run.returnedIds?.length);
+    const route = settlePrimaryRoute(assimilationProgress.route, trip.worldId, success);
+    assimilationProgress = { ...assimilationProgress, route, trip: null, opportunity: earned ? { ...trip, impactOccurred } : null };
+  },
+  closeAssimilationOpportunity(): void {
+    assimilationProgress = { ...assimilationProgress, opportunity: null };
+  },
   /** Only genuine growth is attributed. Healing scales all historical sources together. */
   setAssimilation(value: number, sourceWorldId?: string): void {
     if (familyAssimilation) throw Error('family-v2 must update its vector, not a scalar');
@@ -414,19 +466,19 @@ export const gameState = {
     if (sourceWorldId !== undefined && !validAssimilationWorldId(sourceWorldId)) throw new Error('Invalid assimilation world');
     const next = Math.max(0, Math.min(100, value));
     if (next === assimilation) return;
-    if (next === 0) assimilationSources = { version: 1, worlds: {}, unattributed: 0 };
-    else if (next < assimilation) {
-      const factor = next / assimilation;
-      for (const worldId of Object.keys(assimilationSources.worlds)) {
-        assimilationSources.worlds[worldId] = assimilationSources.worlds[worldId]! * factor;
-      }
-      assimilationSources.unattributed *= factor;
-    } else if (sourceWorldId !== undefined) {
-      const previous = Object.prototype.hasOwnProperty.call(assimilationSources.worlds, sourceWorldId)
-        ? assimilationSources.worlds[sourceWorldId]! : 0;
-      assimilationSources.worlds[sourceWorldId] = previous + (next - assimilation);
-    } else assimilationSources.unattributed += next - assimilation;
-    assimilation = next;
+    changeBody(next, next > assimilation ? sourceWorldId : undefined);
+  },
+  /** The caller has checked the return receipt and computed the exact capped
+   * amount. Consume the opportunity in the same candidate as the body change. */
+  applyAssimilationAdjustment(runId: string, worldId: string, next: number): void {
+    const offer = assimilationProgress.opportunity;
+    const current = sourcePoints(assimilationSources, worldId);
+    if (!offer || offer.runId !== runId || !validAssimilationWorldId(worldId) || !Number.isFinite(next)
+      || next === assimilation || next < 0 || next > 100
+      || (next > assimilation ? worldId !== offer.worldId : current <= 0 || next < assimilation - current))
+      throw Error('Invalid assimilation adjustment');
+    changeBody(next, worldId);
+    this.closeAssimilationOpportunity();
   },
   getHealingCycles(): number { return healingCycles; },
   incrementHealingCycles(): number {
@@ -449,6 +501,7 @@ export const gameState = {
       assimilation: this.getAssimilation(),
       familyAssimilation,
       assimilationSources: { ...assimilationSources, worlds: { ...assimilationSources.worlds } },
+      assimilationProgress: structuredClone(assimilationProgress),
       healingCycles,
       modules: modules.map((m) => ({ id: m.id, type: m.type, hp: m.hp, maxHp: m.maxHp })),
       moduleMaxHpTier,
@@ -462,11 +515,18 @@ export const gameState = {
   loadState(state: GameStateLoadInput): void {
     if (state.familyAssimilation !== undefined) assertSnapshot(state.familyAssimilation);
     const nextAssimilation = state.familyAssimilation ? 0 : state.assimilation ?? 0;
-    const nextSources = normalizeAssimilationSources(nextAssimilation, state.familyAssimilation ? undefined : state.assimilationSources);
+    const persisted = state.familyAssimilation ? undefined : state.assimilationProgress;
+    const nextSources = persisted ? state.assimilationSources
+      : normalizeAssimilationSources(nextAssimilation, state.familyAssimilation ? undefined : state.assimilationSources);
+    if (!completeSources(nextSources, nextAssimilation)) throw Error('Incomplete assimilation sources');
+    const progress = persisted ?? resolvePrimary(emptyAssimilationProgress(state.migrationSeed),
+      { version: 1, worlds: {}, unattributed: 0 }, nextSources);
+    if (!validAssimilationProgress(progress, nextSources)) throw Error('Invalid assimilation progress');
     kindlingReserve = state.kindlingReserve;
     cycle = state.cycle;
     assimilation = Math.max(0, Math.min(100, nextAssimilation));
     assimilationSources = { ...nextSources, worlds: { ...nextSources.worlds } };
+    assimilationProgress = structuredClone(progress);
     installFamily(state.familyAssimilation);
     healingCycles = state.healingCycles ?? 0;
     moduleMaxHpTier = clampTier(state.moduleMaxHpTier);
@@ -549,6 +609,7 @@ export const gameState = {
     assimilation = 0;
     familyAssimilation = undefined;
     assimilationSources = { version: 1, worlds: {}, unattributed: 0 };
+    assimilationProgress = emptyAssimilationProgress();
     healingCycles = 0;
     impactIntensity = 1.0;
     pendingSideEffects = [];

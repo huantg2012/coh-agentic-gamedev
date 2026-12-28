@@ -5,7 +5,7 @@ import { FIELD_PRESSURE } from '@/generated/rift-field-pressure';
 import { FieldEffects } from './events';
 import type { AttackPlan } from './projection';
 
-export function singleTarget(sequence: AttackPlan | readonly AttackPlan[], ward: number, startPollution = 0, fire = 0) {
+export function singleTarget(sequence: AttackPlan | readonly AttackPlan[], ward: number, startPollution = 0, fire = 0, pollutionFactor = 1) {
   const field = new FieldEffects();
   field.state.fire = fire;
   let pollution = startPollution;
@@ -26,7 +26,7 @@ export function singleTarget(sequence: AttackPlan | readonly AttackPlan[], ward:
     const choices = plan.high - plan.low + 1;
     field.tick(recovery + plan.contact, { x: 0, y: 0 });
     recovery = plan.interval - plan.contact;
-    const result = field.hit(plan, plan.low, dummy, pollution, ward, plan.hit);
+    const result = field.hit(plan, plan.low, dummy, pollution, ward, plan.hit, undefined, undefined, undefined, pollutionFactor);
     pollution += result.paid;
     const change = result.blows[0]!.damage - plan.low;
     for (const row of rows) {

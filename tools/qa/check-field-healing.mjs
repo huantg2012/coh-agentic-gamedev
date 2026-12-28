@@ -6,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import { withRift } from '../crystal/browser.mjs';
 import { freeze } from '../field-routes/reload.mjs';
-import { havenControls } from '../haven/controls.mjs';
+import { openHealingFromHearth } from '../haven/controls.mjs';
 
 process.env.PLAYWRIGHT_MODULE ??= 'playwright-core';
 if (process.platform === 'darwin')
@@ -36,7 +36,6 @@ async function check(page) {
     await page.waitForTimeout(750);
   };
   const press = key => page.keyboard.press(key, {delay:110});
-  const {scene, facePoint, forwardUntil} = havenControls(page);
   try {
     await page.waitForFunction(() => window.__fieldReady);
     const result = await page.evaluate(async job =>
@@ -64,30 +63,15 @@ async function check(page) {
     await page.locator('.joint-action:enabled').first().waitFor();
     await press('Enter');
     await active();
-    assert.equal((await scene()).nearTarget, 'rest');
-    await facePoint(5.6, -.15);
-    await forwardUntil(0);
-    await facePoint(8.96, -4.63);
-    await forwardUntil(-4.36);
-    assert.equal((await scene()).route, 'upper');
-    const target = await page.evaluate(async () =>
-      (await import('/src/systems/last-light-layout.ts')).LAST_LIGHT_STATIONS.find(s => s.key === 'growth'));
-    await facePoint(target.position[0], target.position[2]);
-    await page.keyboard.down('w');
-    try {
-      await page.waitForFunction(() =>
-        window.__game.scene.getScene('PurificationScene').probeJourneyState().nearTarget === 'growth',
-        null, {timeout:12000});
-    } finally { await page.keyboard.up('w'); }
-    await page.waitForTimeout(650);
-    assert.equal((await scene()).nearTarget, 'growth');
-    await press('e');
-    await page.locator('#growth-panel').waitFor();
-    await press('Tab');
-    await page.locator('#healing-confirm-btn').waitFor();
+    await openHealingFromHearth(page);
+    await page.locator('[data-healing-action="broad"]').click();
+    assert((await page.locator('.healing-change').innerText()).includes(before.assimilation.toFixed(1)+'%'));
+    assert.match(await page.locator('#healing-price').innerText(), /一次冲击.*薪柴 0/s);
+    await press('v');
+    assert.match(await page.locator('#healing-price').innerText(), /一次冲击.*薪柴 0/s);
     assert.equal(await page.locator('.healing-source').count(), 1);
     assert.match(await page.locator('.healing-source').innerText(), /晶化林床/);
-    assert((await page.locator('.healing-change').innerText()).includes(before.assimilation.toFixed(1)+'%'));
+    await press('Escape');
     await shot('choice');
     await press('Escape');
     await page.locator('#growth-panel').waitFor({state:'hidden'});
@@ -96,6 +80,7 @@ async function check(page) {
     await press('e');
     await page.locator('#growth-panel').waitFor();
     if (!await page.locator('#healing-confirm-btn').isVisible()) await press('Tab');
+    await page.locator('[data-healing-action="broad"]').click();
     await page.locator('#healing-confirm-btn').click();
     await page.getByText('疗愈之后', {exact:true}).waitFor();
     await shot('healed');

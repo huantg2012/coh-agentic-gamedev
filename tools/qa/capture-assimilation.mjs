@@ -2,16 +2,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { chromium } from 'playwright-core';
 import { createHash } from 'node:crypto';
-const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/yilungao/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const stamp = new Date().toISOString().replaceAll(':', '-').replaceAll('.', '-');
-const output = path.resolve(`docs/qa/artifacts/assimilation-healing-2026-10-19/browser-${stamp}`);
+const output = path.resolve(process.env.CAPTURE_DIR ?? `docs/qa/artifacts/assimilation-primary/browser-${stamp}`);
 await fs.mkdir(output, { recursive: true });
 const report = { startedAt: new Date().toISOString(), scope: 'Isolated Chrome context, production title/base/departure/Rift lifecycle. Controlled A/HP/money and saturation fixtures. Real keyboard/clicks after device-entry calls. Not natural navigation, full expedition economy, balance, sound quality, or human aesthetic acceptance.', steps: [], pageErrors: [], consoleErrors: [], sources: {} };
-if (process.env.COH_CAPTURE_PREVIEW_ONLY) report.scope = 'Isolated production base and cultivation preview only. Controlled A30, purifier HP70, money100; actual Tab and scroll-wheel input. Verifies public cost facts, precision, cost/footer visibility, and scroll reach. No new Rift entry or cycle execution in this capture.';
-const browser = await chromium.launch({ headless: true, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
+if (process.env.COH_CAPTURE_PREVIEW_ONLY) report.scope = 'Isolated production base and cultivation preview only. Controlled A30, purifier HP70, money100; actual Tab and V input. Verifies public cost facts, precision, and cost/footer visibility in both views. No new Rift entry or cycle execution in this capture.';
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : undefined) });
 report.browser = await browser.version();
 const context = await browser.newContext({ viewport: { width: 1264, height: 1000 }, deviceScaleFactor: 1 });
 await context.addInitScript(() => {
@@ -82,7 +80,10 @@ async function step(name, action) {
   record.finishedAt = new Date().toISOString(); await persist();
 }
 async function waitBase() {
-  await page.waitForFunction(() => { const s = window.__qa?.game?.scene.getScene('PurificationScene'); return s?.scene.isActive() && s.player && !s.menuEntry && !s.interactionFocusReturn; }, null, { timeout: 25000 });
+  await page.waitForFunction(() => {
+    const s = window.__qa?.game?.scene.getScene('PurificationScene');
+    return s?.scene.isActive() && s.chamber && !s.menuEntry && !s.transitioning && !s.isAnyPanelOpen();
+  }, null, { timeout: 90000 });
 }
 async function openHealing(method = 'tab') {
   await page.evaluate(() => window.__qa.game.scene.getScene('PurificationScene').openGrowthPanel());
@@ -92,7 +93,7 @@ async function openHealing(method = 'tab') {
 }
 async function fixture(assimilation, hp = 70) {
   await page.evaluate(({ assimilation, hp }) => {
-    const q = window.__qa; q.gameState.setAssimilation(assimilation);
+    const q = window.__qa; q.gameState.setAssimilation(assimilation, 'crystal-fibre');
     const module = q.gameState.getModule('PURIFIER');
     if (module.hp > hp) q.gameState.applyDamage('PURIFIER', module.hp - hp); else q.gameState.healModule('PURIFIER', hp - module.hp);
     if (!q.saveManager.trySave()) throw new Error('Fixture save failed');
@@ -111,11 +112,11 @@ try {
     await step('healing-preview-public-cost-facts', async () => {
       await openHealing();
       const text = await page.locator('#growth-panel').innerText();
-      assert(text.includes('30.0%') && text.includes('15.0%') && text.includes('7.5%'), text);
-      assert(text.includes('净化器') && text.includes('70') && text.includes('25') && text.includes('潮'), text);
+      assert.match(text, /30%.*15%/s);
+      assert.match(text, /本次消耗.*一次冲击.*薪柴 0.*潮汐与供奉推进/s);
       const layout = await page.locator('#growth-panel').evaluate(panel => {
         const rect = panel.getBoundingClientRect(), button = panel.querySelector('#healing-confirm-btn').getBoundingClientRect();
-        const cost = panel.querySelector('.healing-cost').getBoundingClientRect(), content = panel.querySelector('.healing-content').getBoundingClientRect();
+        const cost = panel.querySelector('#healing-price').getBoundingClientRect(), content = panel.querySelector('.healing-content').getBoundingClientRect();
         return { panel: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
           button: { left: button.left, top: button.top, right: button.right, bottom: button.bottom },
           cost: { top: cost.top, bottom: cost.bottom }, content: { top: content.top, bottom: content.bottom },
@@ -123,17 +124,17 @@ try {
           scroll: { height: panel.querySelector('.healing-content').clientHeight, content: panel.querySelector('.healing-content').scrollHeight } };
       });
       assert(layout.mountedUnderRoot && layout.button.bottom <= layout.panel.bottom);
-      assert(layout.cost.top >= layout.content.top && layout.cost.bottom <= layout.content.bottom && layout.content.bottom < layout.button.top);
+      assert(layout.cost.top >= layout.content.bottom - 1 && layout.cost.bottom <= layout.button.top);
       const image = await picture('healing-preview-cost-facts');
-      await page.locator('.healing-content').hover(); await page.mouse.wheel(0, 500); await page.waitForTimeout(100);
-      const scroll = await page.locator('.healing-content').evaluate(content => ({ top: content.scrollTop, height: content.clientHeight, total: content.scrollHeight }));
-      assert(scroll.top > 0 && scroll.top + scroll.height >= scroll.total - 2);
-      return { text, layout, scroll, snapshot: await snap(), image, scrolledImage: await picture('healing-preview-effects-scrolled') };
+      await page.keyboard.press('v');
+      assert.match(await page.locator('#healing-price').innerText(), /一次冲击.*薪柴 0.*潮汐与供奉推进/s);
+      assert.match(await page.locator('.healing-effects').innerText(), /晶化林床.*30%.*15%/s);
+      return { text, layout, snapshot: await snap(), image, detailsImage: await picture('healing-preview-effects') };
     });
   } else {
   await step('healing-keyboard-preview-and-one-cycle', async () => {
     await openHealing();
-    const text = await page.locator('#growth-panel').innerText(); assert(text.includes('30.0%') && text.includes('15.0%'), text);
+    const text = await page.locator('#growth-panel').innerText(); assert.match(text, /30%.*15%.*一次冲击.*薪柴 0/s);
     const before = await snap(), previewImage = await picture('healing-preview-30');
     await page.keyboard.down('Enter');
     await page.locator('#impact-result-panel').waitFor({ timeout: 5000 });
@@ -148,7 +149,7 @@ try {
   });
   await step('healing-zero-and-low-purifier-gates', async () => {
     const results = [];
-    for (const [a, hp, reason] of [[0, 70, '没有需要疗愈'], [30, 24, '至少需要 25']]) {
+    for (const [a, hp, reason] of [[0, 70, '首次搜完两处'], [30, 24, '修到 25 点']]) {
       await fixture(a, hp); await openHealing('click');
       assert(await page.locator('#healing-confirm-btn').isDisabled());
       const text = await page.locator('[data-healing-reason]').innerText(); assert(text.includes(reason), text);
@@ -190,29 +191,42 @@ try {
   if (!process.env.COH_CAPTURE_BASE_ONLY) {
   await step('production-departure-grade-equipment-enter', async () => {
     await page.evaluate(() => window.__qa.game.scene.getScene('PurificationScene').enterRift());
+    await page.locator('[data-destination="crystal-fibre"]').click();
     await page.locator('[data-departure-grade="low"]').click();
     await page.getByRole('button', { name: '整理行装', exact: true }).click();
     const preparationImage = await picture('departure-equipment');
     const started = Date.now(); await page.locator('[data-prepare-action="depart"]').click();
     await page.waitForFunction(() => { const s = window.__qa?.game?.scene.getScene('RiftScene'); return s?.scene.isActive() && s.chaos && !s.stagedEntry?.isActive() && !s.nativeEntryFence?.isActive() && !s.entryView?.active; }, null, { timeout: 90000 });
-    const entered = await snap(); assert(entered.rift.enabled); assert.equal(entered.rift.chaos.assimilationMode, 'persistent-v1');
+    const entered = await snap(); assert(entered.rift.enabled); assert.equal(entered.rift.chaos.assimilationMode, 'primary-v2');
     assert.equal(entered.rift.chaos.pollutionGrade, 'low'); assert.equal(entered.state.assimilation, baseSaved.assimilation);
     return { entered, entryMs: Date.now() - started, preparationImage, lowPollutionImage: await picture('rift-low-pollution') };
   });
   await step('controlled-saturation-adaptation-and-simulation-growth', async () => {
-    await page.evaluate(() => { const q = window.__qa, s = q.game.scene.getScene('RiftScene'); q.gameState.setAssimilation(0); s.chaos.addChaos('qa-saturation', 1000); });
-    await page.waitForTimeout(150); const saturatedZero = await snap(), zeroImage = await picture('rift-p100-a0-controlled');
-    assert.equal(saturatedZero.rift.chaos.value, 100); assert(saturatedZero.state.assimilation < .01, 'discrete overflow must not convert directly into A');
-    await page.evaluate(() => window.__qa.gameState.setAssimilation(60)); await page.waitForTimeout(150);
+    // Respect the persisted departure amount. Lowering it within the rift
+    // would be an invalid save, not a legitimate saturation control.
+    const atCap = await page.evaluate(() => {
+      const q = window.__qa, s = q.game.scene.getScene('RiftScene');
+      const before = q.gameState.getAssimilation();
+      s.chaos.addChaos('qa-saturation', 1000);
+      return { before, after: q.gameState.getAssimilation() };
+    });
+    assert.equal(atCap.after, atCap.before, 'discrete overflow must not convert directly into A');
+    await page.waitForTimeout(150); const saturated = await snap(), entryImage = await picture('rift-p100-entry-controlled');
+    assert.equal(saturated.rift.chaos.value, 100);
+    await page.evaluate(() => {
+      window.__qa.gameState.setAssimilation(60, 'crystal-fibre');
+      window.__qa.game.scene.getScene('RiftScene').chaos.refreshAssimilation();
+    });
+    await page.waitForTimeout(150);
     const saturated60 = await snap(), adaptedImage = await picture('rift-p100-a60-controlled');
-    assert(saturated60.rift.mods.radiusScale > saturatedZero.rift.mods.radiusScale); assert(saturated60.rift.recognition < saturatedZero.rift.recognition);
+    assert(saturated60.rift.mods.radiusScale > saturated.rift.mods.radiusScale); assert(saturated60.rift.recognition < saturated.rift.recognition);
     const start = await snap(); await page.waitForTimeout(1500); const end = await snap();
     const duration = end.rift.chaos.clockMs - start.rift.chaos.clockMs;
     const expected = .6 * (1 - Math.min(.6, start.rift.resistance / 100)) * (1 - start.rift.chaos.growthResistance) * duration / 60000;
     assert(duration > 500 && end.state.assimilation > start.state.assimilation);
     assert(Math.abs(end.state.assimilation - start.state.assimilation - expected) < 1e-6);
     assert.equal(end.rift.chaos.value, 100);
-    return { saturatedZero, saturated60, start, end, duration, expected, zeroImage, adaptedImage };
+    return { saturated, saturated60, start, end, duration, expected, entryImage, adaptedImage };
   });
   await step('active-rift-cold-continue-preserves-A-and-mode', async () => {
     await page.keyboard.press('Escape'); await page.waitForTimeout(120);

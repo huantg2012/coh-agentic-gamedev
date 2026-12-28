@@ -5,7 +5,7 @@ import { survivalWithGear } from '@/systems/survival-attributes';
 import { groups, gearOf, mechanics, statDefs, type Mechanism, type Stat } from '@/systems/arsenal/catalog';
 import { opening } from '@/systems/arsenal/melee';
 import { attackPlan, attackSeries, contributors, evaluate, meets } from '@/systems/arsenal/projection';
-import { getAssimilationModulators } from '@/systems/assimilation-system';
+import { getAssimilationModulators, getPrimaryModulators, type PrimaryAssimilation } from '@/systems/assimilation-system';
 import { singleTarget } from '@/systems/arsenal/benchmark';
 import { FieldEffects, searchPlan, pct, round2 } from '@/systems/arsenal/events';
 import { FIELD_PRESSURE } from '@/generated/rift-field-pressure';
@@ -22,7 +22,7 @@ const rate = (n: number) => fitNumber(n) + '%';
 const isApparel = (x: string): x is (typeof apparelSlots)[number] => apparelSlots.some((s) => s === x);
 
 /** Rehearse on a detached copy. All slot and physical item rules come from InventoryStore. */
-export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1, openingPollution = 0) {
+export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1, openingPollution = 0, effect?: PrimaryAssimilation) {
   const store = r.slot || r.flip ? source.fittingCopy() : source;
   let error = '';
   if (r.slot && r.id !== undefined) {
@@ -80,8 +80,10 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1,
   // Multiplied bonuses can straddle a tenth of a metre. Keep the full
   // product for the preview and round only the final displayed value.
   const sight = (100 + survival.sightPercent) * sightTool - 100;
+  const pollutionFactor = effect?.pollutionFactor ?? 1;
+  const modifiers = effect ? getPrimaryModulators(c.pollution, effect) : getAssimilationModulators(c.pollution, 0);
   const speed =
-    Math.max(0.5, (1 + v.move / 100) * pct(p.drag) * getAssimilationModulators(c.pollution, 0).speedMult) *
+    Math.max(0.5, (1 + v.move / 100) * pct(p.drag) * modifiers.speedMult) *
     survival.burdenSpeedFactor;
   const legacy = store.getRun()?.status === 'active' && !store.getRun()?.meleeVersion;
   const plan = weapon ? attackPlan(weapon, total, growth, legacy ? undefined : opening) : undefined;
@@ -117,13 +119,13 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1,
       .reduce((a, b) => a + b.amount, 0);
     note(`「${f.trade.name}」未生效。防具需提供 ${f.trade.a} 点常驻${statDefs[k]!.name}，目前有 ${available} 点。`, true);
   }
-  const incoming = FIELD_PRESSURE.map((level) => level.damage);
+  const incoming = FIELD_PRESSURE.map((level) => effect?.friendly ? 0 : round2(level.damage * (effect?.damageFactor ?? 1)));
   const blocked = incoming.map((n) => round2((n * v.guard) / 100));
   if (plan) {
     const a = plan,
       uses = weapon!.usesRemaining;
     const series = a.combo ? attackSeries(weapon!, total, growth) : [a];
-    const solo = singleTarget(series, v.ward, c.pollution, c.fire);
+    const solo = singleTarget(series, v.ward, c.pollution, c.fire, pollutionFactor);
     if (a.combo) {
       const scores = [series.reduce((n, x) => n + x.low + x.high + 2 * x.shapeDamage, 0),
         a.reach, a.width, -series.reduce((n, x) => n + x.interval, 0)];
@@ -154,7 +156,7 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1,
         slow: 0,
         immobile: false,
       }));
-      const hit = sim.hit(action, action.low, victims, poll, state.values.ward, action.hit);
+      const hit = sim.hit(action, action.low, victims, poll, state.values.ward, action.hit, undefined, undefined, undefined, pollutionFactor);
       poll += hit.paid;
       sim.tick(action.interval - action.contact, { x: 0, y: 0 });
       return hit;
@@ -220,10 +222,11 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1,
   per('承伤减免', v.guard);
   per('环境减伤', Math.min(50, v.guard + v.shell));
   per('污染抗性', v.ward);
-  const natural = round2(pct(v.ward) * (100 + p.leak) - 100);
+  const natural = round2(pct(v.ward) * (100 + p.leak) * pollutionFactor - 100);
   row('污染自然增速变化', (natural > 0 ? '+' : '') + rate(natural), -natural);
-  per('地面污染减免', 100 * (1 - pct(v.seal) * pct(v.ward)));
-  const detection = GAME_CONSTANTS.CHAOS.DETECTION_BONUS * pct(v.ward) * pct(v.hide);
+  const ground = round2(100 * (pct(v.seal) * pct(v.ward) * pollutionFactor - 1));
+  row('地面污染变化', (ground > 0 ? '+' : '') + rate(ground), -ground);
+  const detection = effect?.friendly ? 0 : GAME_CONSTANTS.CHAOS.DETECTION_BONUS * pct(v.ward) * pct(v.hide) * pollutionFactor;
   row('被发现时增加污染', '+' + fitNumber(detection), -detection);
   row('翻找耗时', seconds(search.duration), -search.duration);
   row('翻找声传出', soundRange(search.sound), -search.sound);

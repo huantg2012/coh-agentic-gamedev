@@ -494,6 +494,7 @@ export class FieldEffects {
     receipt?: string,
     remaining?: number,
     source?: string,
+    pollutionFactor = 1,
   ) {
     const fire = this.available,
       clipped = this.totals.clipped,
@@ -501,7 +502,9 @@ export class FieldEffects {
     const f = a.effects,
       n = victims.length,
       divide = n >= 2 && f.split?.id === 'divide',
-      r = pct(ward);
+      // Quote the entire swing before the last durability point is lost.
+      // Sacrifice, thirst and the receipt must see the same payable amount.
+      r = pct(ward) * pollutionFactor;
     const saved = n > 0 && f.sink?.id === 'save' && this.available > 0;
     const floor = Math.max(1, 5 - (divide ? f.split!.a : 0) - (saved ? f.sink!.b : 0));
     let cost = n * (floor * pct(a.clean) + a.hunger);
@@ -667,6 +670,17 @@ export class FieldEffects {
       (round2(blocked) > 0 ? ' · 挡下 ' + round2(blocked) : '') + ' · ' + injuryText(lost);
     this.note(line, { raw, before: hp });
     this.flash(ground ? 'ground' : 'hurt', line);
+  }
+  /** Giants have no target to mark or counter. Their blows are attacks in
+   * the receipt, but only armor applies to them, as before. */
+  titanStrike(raw: number, amount: number, hp: number) {
+    const lost = Math.min(hp, amount), blocked = round2(Math.max(0, raw - amount));
+    this.totals.guarded += blocked;
+    this.totals.blocked += blocked;
+    this.totals.lostHp += lost;
+    const line = '巨兽袭击 ' + raw + (blocked ? ' · 挡下 ' + blocked : '') + ' · ' + injuryText(lost);
+    this.note(line, { raw, before: hp });
+    this.flash('hurt', line);
   }
   hurt(f: ActiveEffects, id: string, raw: number, afterArmor: number, hp: number) {
     const shield = Math.min(this.state.shield, afterArmor);

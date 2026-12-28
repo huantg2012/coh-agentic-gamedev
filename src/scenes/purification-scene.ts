@@ -47,9 +47,14 @@ import { eventBus } from '@/core/event-bus';
 import { Player } from '@/entities/player';
 import { PURIFICATION_PLAYER_BODY, PURIFICATION_DEVICE_ANCHORS } from '@/systems/purification-collision';
 import { gameState, type SortieModifiers } from '@/managers/game-state';
+import { destinationAllowed, getDestination, selectDestination } from '@/managers/assimilation-destination';
+import { DESTINATIONS } from '@/systems/assimilation-route';
 import { audioManager } from '@/managers/audio-manager';
 import { saveManager } from '@/managers/save-manager';
-import { performHealingCycle, type HealingCycleResult } from '@/managers/healing-cycle';
+import { performAssimilationAdjustment, performHealingCycle, type HealingCycleResult } from '@/managers/healing-cycle';
+import { bodyPercent, sourceName } from '@/ui/assimilation-readout';
+import { sourcePoints } from '@/managers/assimilation-progress';
+import type { HealingChoice } from '@/ui/dom/healing-readout';
 import { contaminantSystem } from '@/systems/contaminant-system';
 import { growthSystem } from '@/systems/growth-system';
 import { recoverGrowthFacts } from '@/systems/growth-evidence';
@@ -333,7 +338,10 @@ export class PurificationScene extends Phaser.Scene {
       forecastRandom ? () => forecastRandom.next() : undefined,
     );
 
-    if (isReturnFromRift && ledger?.status === 'settled') inventoryStore.markBaseSettled();
+    if (isReturnFromRift && ledger?.status === 'settled') {
+      gameState.settleAssimilationTrip(ledger, !impactResult.skipped);
+      inventoryStore.markBaseSettled();
+    }
     inventoryStore.ensureStarter(recoveryReturn ? `WPN_replacement:${ledger.id}` : undefined);
     });
 
@@ -861,12 +869,42 @@ export class PurificationScene extends Phaser.Scene {
   private openGrowthPanel(): void {
     if (this.resting || this.restGate || this.isAnyPanelOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
     this.focusWorldInteraction(CHAMBER_DEVICE_BASES.growth, 184);
-    growthPanel.open(() => this.restoreInteractionFocus(), { getAnchor: this.getInteractionScreenAnchor }, () => this.performHealing());
+    growthPanel.open(() => this.restoreInteractionFocus(), { getAnchor: this.getInteractionScreenAnchor },
+      choice => this.performHealing(choice));
   }
 
-  private performHealing(): void {
+  private performHealing(choice: HealingChoice): void {
     if (this.transitioning || this.shuttingDown || this.menuEntry || saveManager.hasPendingSave()) return;
     this.restoreInteractionFocus(true);
+    if (choice.action !== 'broad') {
+      const previous = gameState.getAssimilationSources();
+      const previousPrimary = gameState.getAssimilationPrimary();
+      const outcome = performAssimilationAdjustment(choice.action, choice.target);
+      if (!outcome.ok && outcome.reason !== 'storage-failed') {
+        showToastInline('归返情况已变化，请回培养藏重新查看。', {});
+        return;
+      }
+      const result = outcome.ok ? outcome.result : outcome.pendingResult;
+      const publish = () => {
+        if (this.shuttingDown) return;
+        this.panelClosedAt = this.time.now;
+        this.player.setInputEnabled(!this.menuEntry && !saveManager.hasPendingSave());
+        purificationHud.refresh();
+        this.chamber?.pulse('growth', 'player');
+        const change = (choice.action === 'deepen' ? '深化' : '疗愈') + sourceName(result.worldId);
+        const read = (sources: typeof previous) => bodyPercent(sourcePoints(sources, result.worldId!)).replace(/\.0%$/, '%');
+        const primary = result.primary === previousPrimary && result.candidates.length < 2 ? ''
+          : result.primary ? '　·　主源 ' + sourceName(result.primary) : '　·　无主源';
+        showToastInline(`${change}　${read(previous)} → ${read(result.sources)}${primary}`,
+          { color: 'var(--sea)', durationMs: 4200 });
+      };
+      if (outcome.ok) publish();
+      else {
+        this.player.setInputEnabled(false);
+        this.requestSaveRetry(publish);
+      }
+      return;
+    }
     const chargesBefore = this.snapshotDefenseCharges();
     const outcome = performHealingCycle();
     if (!outcome.ok && outcome.reason !== 'storage-failed') return;
@@ -894,7 +932,8 @@ export class PurificationScene extends Phaser.Scene {
       this.startIsolationBed();
       this.showNewToolToast(result.transforms);
     }, {
-      healing: { before: result.before, after: result.after },
+      healing: { before: result.before, after: result.after,
+        primary: gameState.getAssimilationPrimary() ? '主源　' + sourceName(gameState.getAssimilationPrimary()) : undefined },
       chargeChanges: this.computeChargeChanges(chargesBefore, result.transforms),
       defenseResult: impact.defenseResult,
       baseDamagePerModule: impact.baseDamagePerModule,
@@ -925,6 +964,7 @@ export class PurificationScene extends Phaser.Scene {
       onDepart: () => this.transitionToRift(),
       getDepartureGrades: () => this.devSession ? undefined : this.getDepartureGrades(),
       onSelectDepartureGrade: id => { if (!this.departureAbort && isPollutionGrade(id)) this.departureGrade = id; },
+      onSelectDestination: id => { if (!this.departureAbort) selectDestination(id); },
       onOffering: () => this.openOfferingFromInventory(),
     });
   }
@@ -945,8 +985,13 @@ export class PurificationScene extends Phaser.Scene {
   };
 
   private getDepartureGrades() {
+    const route = gameState.getAssimilationRoute();
     return {
       selected: this.departureGrade,
+      destinations: {
+        selected: getDestination(), remaining: route.remaining, drawn: route.remaining ? null : route.worldId,
+        options: DESTINATIONS.map(id => ({ id, enabled: destinationAllowed(id) })),
+      },
       options: R100_EXPEDITION_GRADES.map(grade => ({
         id: grade.grade_id, label: grade.label, risk: grade.public_risk,
         preparation: grade.public_preparation, reward: grade.public_reward,
@@ -1019,7 +1064,9 @@ export class PurificationScene extends Phaser.Scene {
         this.departureLoading = null;
       }
     };
+    const destination = getDestination();
     const preparationState = (): string => JSON.stringify({ inventory: inventoryStore.getState(),
+      destination: getDestination(), primary: gameState.getAssimilationPrimary(), sources: gameState.getAssimilationSources(),
       cycle: gameState.getCycle(), modifiers: gameState.getSortieModifiers(), pollutionGrade: this.departureGrade });
     const before = preparationState();
     const savedRecord = saveManager.captureLoadSnapshot();
@@ -1038,7 +1085,7 @@ export class PurificationScene extends Phaser.Scene {
       const report = () => loading.progress(6 + (layoutReady ? 30 : 0) + Math.round(36 * models),
         layoutReady ? '辨认远处的轮廓' : models === 1 ? '沿着灯光探路' : '穿过裂隙边缘');
       const identity = await prepareProceduralDeparture({
-        signal: controller.signal, pollutionGrade: this.departureGrade,
+        signal: controller.signal, pollutionGrade: this.departureGrade, worldId: destination,
         worldHistory: inventoryStore.getRiftWorldHistory(),
         onLayoutReady: () => { layoutReady = true; report(); },
         prepareAssets: async recipe => {
@@ -1049,12 +1096,12 @@ export class PurificationScene extends Phaser.Scene {
         },
       });
       if (controller.signal.aborted || this.shuttingDown || this.departureAbort !== controller) return;
-      if (identity.generation?.version === 3) {
-        loading.progress(74, '寻找落脚处');
-        const world = restoreProceduralWorld(identity)!;
-        await prepareR100Presentation(identity.generation, { signal: controller.signal, world, crystalModels });
-        this.preparedDepartureWorld = world;
-      }
+      if (identity.generation?.version !== 3 || identity.generation.appearance?.worldId !== destination)
+        throw new Error('裂隙和已确认的去向不符。');
+      loading.progress(74, '寻找落脚处');
+      const world = restoreProceduralWorld(identity)!;
+      await prepareR100Presentation(identity.generation, { signal: controller.signal, world, crystalModels });
+      this.preparedDepartureWorld = world;
       if (controller.signal.aborted || this.shuttingDown || this.departureAbort !== controller) return;
       if (!savedRecord || !saveManager.matchesLoadSnapshot(savedRecord) || before !== preparationState() || saveManager.hasPendingSave())
         throw new Error('行装或记录已发生变化，请重新准备。');
@@ -1100,9 +1147,15 @@ export class PurificationScene extends Phaser.Scene {
       gameState.incrementCycle();
       const identity = this.devDeparture?.recoveryIdentity ?? this.productionDeparture;
       if (identity) saveManager.recordRiftDeparture({ version: 1, runId: inventoryStore.getRun()!.id,
-        identity, conditions: { modifiers: gameState.getSortieModifiers(), cycle: gameState.getCycle(), assimilationMode: 'persistent-v1' } });
+        identity, conditions: { modifiers: gameState.getSortieModifiers(), cycle: gameState.getCycle(),
+          assimilationMode: generation?.version === 3 ? 'primary-v2' : 'persistent-v1' } });
     });
-    if (error) { this.devDeparture?.cancel(); this.devDeparture = null; showToastInline(error, {}); return false; }
+    if (error) {
+      this.devDeparture?.cancel(); this.devDeparture = null;
+      showToastInline(error, {});
+      if (!saved) this.requestSaveRetry();
+      return false;
+    }
     if (!saved) { this.requestSaveRetry(() => this.finishRiftDeparture()); return true; }
     this.finishRiftDeparture();
     return true;

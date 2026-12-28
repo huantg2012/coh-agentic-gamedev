@@ -163,6 +163,7 @@ async function enter(page, world) {
   await waitHaven(page);
   await page.waitForFunction(() => !window.__game.scene.getScene('PurificationScene').isAnyPanelOpen());
   await page.evaluate(() => window.__game.scene.getScene('PurificationScene').enterRift());
+  await page.locator('[data-destination="' + world + '"]').click();
   await page.locator('[data-departure-grade="medium"]').click();
   await page.locator('[data-prepare-action="next"]').click();
   const seed = await page.evaluate(async world => {
@@ -301,6 +302,7 @@ async function havenJourney(page, row) {
   row.checks.push('mixed-source Haven has real standing and seated geometry through keyboard input');
   await page.evaluate(() => window.__game.scene.getScene('PurificationScene').openGrowthPanel());
   await page.locator('[data-cultivation-page="healing"]').click();
+  await page.locator('[data-healing-action="broad"]').click();
   await page.locator('#healing-confirm-btn').click();
   await page.locator('#impact-close-btn').waitFor({ timeout: 10000 });
   await page.locator('#impact-close-btn').click();

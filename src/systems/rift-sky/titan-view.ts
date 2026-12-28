@@ -177,7 +177,7 @@ export function titanView(
       return false;
     }
     for (const [i, mark] of marks.entries()) mark(hunt.marks[i], ms);
-    const intro = arrival && ms > 2900 && ms < 6400;
+    const intro = !hunt.friendly && arrival && ms > 2900 && ms < 6400;
     banner.hidden = !next && !intro;
     if (!banner.hidden) {
       const danger = hunt.marks.slice(hunt.resolved).some((m) => hunt.threatens(m, pos));

@@ -2,12 +2,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { homedir } from 'node:os';
-import { createRequire } from 'node:module';
+import { chromium } from 'playwright-core';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-const require = createRequire(import.meta.url);
-const { chromium } = require(path.join(homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
 const output = path.resolve(process.env.QA_OUTPUT_DIR ?? 'docs/qa/artifacts/light-eater-production-2026-10-20');
 await fs.mkdir(output, { recursive: true });
 const sourceFiles = ['src/scenes/rift-scene.ts', 'src/systems/visibility-system.ts', 'src/systems/vision-light-eater.ts', 'src/systems/rift-recovery-state.ts'];
@@ -18,7 +15,9 @@ const report = {
   scope: 'Normal title → haven → preparation → native Rift → Esc checkpoint → cold Continue. Separate Chrome contexts; seed selection and P/A setters are controlled QA fixtures. No visionArtStudy or godmode. Does not certify long expeditions, balance, performance budget, other browsers or human visual acceptance.',
   worlds: [], errors: [],
 };
-const browser = await chromium.launch({ headless: true, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
+const executablePath = process.env.CHROME_PATH ??
+  (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : undefined);
+const browser = await chromium.launch({ headless: true, executablePath });
 report.browser = await browser.version();
 const persist = () => fs.writeFile(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
 async function bind(page) {
@@ -47,6 +46,7 @@ async function snapshot(page) {
   return page.evaluate(() => {
     const s = window.__game.scene.getScene('RiftScene'), q = window.__opticalQA;
     const lamp = s.devRuntime?.worldMaterialLighting?.lights[0];
+    const view = s.crystal && s.devRuntime;
     return {
       world: s.recovery?.identity.generation?.package.id,
       production: s.productionLightEater, presentation: s.visibility.getPresentation(),
@@ -54,6 +54,8 @@ async function snapshot(page) {
       godMode: s.combat.godMode, chaos: s.chaos.exportRuntimeState(), assimilation: q.gameState.getAssimilation(),
       optics: { ...s.visibility.lightEaterState }, lampRadius: s.visibility.getLightEaterLampRadius(),
       lamp: lamp && { x: lamp.x, y: lamp.y, radius: lamp.radius, intensity: lamp.intensity },
+      firstPerson: view && { range: view.context.crystal.range(), forward: s.visibility.getForwardSight(),
+        distance: view.lamp.distance, intensity: view.lamp.intensity, density: view.mist.density },
       shoulder: s.lastLightPlayerPresentation?.getLampPosition(), position: s.player.getPosition(),
       visionMultiplier: s.defenseVisionScale, toolMultiplier: s.toolSystem.getVisionRadiusMultiplier(),
       hostMultiplier: s.hosts.getVolumeSightMult(),
@@ -67,15 +69,22 @@ async function snapshot(page) {
 function checkOptics(s) {
   assert.equal(s.presentation, 'light-eater');
   assert(s.production && !s.artFixture && !s.previewOverride && !s.godMode);
-  assert.equal(s.chaos.assimilationMode, 'persistent-v1');
+  assert.equal(s.chaos.assimilationMode, 'primary-v2');
   const p = s.optics.pollution / 100, a = s.optics.assimilation / 100;
   assert(Math.abs(s.optics.pollution - s.chaos.value) < .15, 'actual pollution drives the rendered field');
-  assert(Math.abs(s.optics.assimilation - s.assimilation) < .03, 'persistent A drives the rendered field');
+  assert(Math.abs(s.optics.assimilation - s.assimilation) < .03, 'the only source matches this world');
   assert(Math.abs(s.optics.warmRadius - 232 * (1 - .45 * p)) < 1e-6);
-  assert(Math.abs(s.optics.perceptionRadius - 232 * (1 - .45 * p + .35 * a * p)) < 1e-6);
+  assert(Math.abs(s.optics.perceptionRadius - 232 * (1 - .45 * p + (.15 + .35 * p) * a)) < 1e-6);
   assert(Math.abs(s.lampRadius - s.optics.warmRadius * s.optics.rangeScale) < 1e-6);
-  assert(Math.abs(s.lamp.radius - s.lampRadius) < 1e-6);
-  assert(Math.hypot(s.optics.lampX - s.shoulder.x, s.optics.lampY - s.shoulder.y) < .01);
+  if (s.firstPerson) {
+    assert(Math.abs(s.firstPerson.forward - s.firstPerson.range) < 1e-6);
+    assert(Math.abs(s.firstPerson.range - s.optics.perceptionRadius * s.optics.rangeScale) < 1e-6);
+    assert(Math.hypot(s.optics.lampX - s.position.x, s.optics.lampY - s.position.y) < .01);
+    assert(s.firstPerson.density > 0 && s.firstPerson.distance > 0 && s.firstPerson.intensity > 0);
+  } else {
+    assert(Math.abs(s.lamp.radius - s.lampRadius) < 1e-6);
+    assert(Math.hypot(s.optics.lampX - s.shoulder.x, s.optics.lampY - s.shoulder.y) < .01);
+  }
 }
 async function picture(page, name) {
   const clip = await page.locator('#game-container canvas').boundingBox();
@@ -100,6 +109,7 @@ try {
           !s.transitioning && !s.menuEntry && !s.shuttingDown;
       }, null, { timeout: 30000 });
       await page.evaluate(() => window.__game.scene.getScene('PurificationScene').enterRift());
+      await page.locator('[data-destination="' + world + '"]').click();
       await page.locator('[data-departure-grade="medium"]').click();
       await page.locator('[data-prepare-action="next"]').click();
       row.seed = await page.evaluate(async world => {
@@ -124,7 +134,7 @@ try {
       row.checks.push('normal departure and first visible frames use production optics');
       row.images.entry = await picture(page, `${world}-entry`);
       const before = row.entry.position;
-      for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft']) {
+      for (const key of row.entry.firstPerson ? ['w', 'a', 's'] : ['ArrowRight', 'ArrowDown', 'ArrowLeft']) {
         await page.keyboard.down(key); await page.waitForTimeout(180); await page.keyboard.up(key);
         const now = await snapshot(page);
         if (Math.hypot(now.position.x - before.x, now.position.y - before.y) > 3) break;
@@ -132,7 +142,7 @@ try {
       row.moved = await snapshot(page); checkOptics(row.moved);
       assert(Math.hypot(row.moved.position.x - before.x, row.moved.position.y - before.y) > 3);
       assert(row.moved.chaos.value > row.entry.chaos.value);
-      row.checks.push('actual keyboard movement and natural pollution growth update shoulder field');
+      row.checks.push('actual keyboard movement and natural pollution growth update perception');
       await page.evaluate(() => {
         const s = window.__game.scene.getScene('RiftScene');
         window.__opticalQA.gameState.setAssimilation(0); s.chaos.addChaos('qa-saturation', 1000);
@@ -144,11 +154,17 @@ try {
       assert.equal(row.high.thresholdOverlayCount, 0, 'continuous optics must not receive the old tier-colored screen flash');
       assert.equal(row.high.thresholdLevel, 3, 'the real threshold cue still executes');
       row.images.high = await picture(page, `${world}-saturated`);
-      await page.evaluate(() => window.__opticalQA.gameState.setAssimilation(80));
+      await page.evaluate(world => window.__opticalQA.gameState.setAssimilation(80, world), world);
       await page.waitForTimeout(250);
       row.adapted = await snapshot(page); checkOptics(row.adapted);
       assert.equal(row.high.optics.warmRadius, row.adapted.optics.warmRadius);
-      assert.equal(row.high.lamp.intensity, row.adapted.lamp.intensity);
+      if (row.entry.firstPerson) {
+        // The point light flickers, but pollution still dims it. Adaptation
+        // expands the actual view submitted to the 3D fog, not the lamp.
+        assert.equal(row.adapted.firstPerson.distance, row.high.firstPerson.distance);
+        assert(row.adapted.firstPerson.intensity < row.entry.firstPerson.intensity);
+        assert(row.adapted.firstPerson.range > row.high.firstPerson.range);
+      } else assert.equal(row.high.lamp.intensity, row.adapted.lamp.intensity);
       assert(row.adapted.optics.perceptionRadius > row.high.optics.perceptionRadius);
       row.images.adapted = await picture(page, `${world}-adapted`);
       row.checks.push('P100 absorbs near light; A80 extends perception without brightening lamp');

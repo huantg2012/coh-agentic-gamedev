@@ -268,6 +268,8 @@ assert.equal(body.cycles, 2);
 assert.deepEqual(bodyReading(0, normalizeAssimilationSources(0)).sources, []);
 assert.equal(bodyReading(12, normalizeAssimilationSources(12)).sources[0]!.name, '来源不明');
 assert.equal(bodyPercent(.001), '<0.1%');
+assert.equal(bodyPercent(89.99), '<90%');
+assert.equal(bodyPercent(90), '90.0%');
 assert.equal(bodyPercent(99.95), '>99.9%');
 assert.equal(bodyPercent(100), '100.0%');
 // 14% from the goggles with two vision penalties and a passive ×1.2.

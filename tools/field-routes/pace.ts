@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import '../qa/check-assimilation-ai';
+import './primary';
 import { eventBus } from '@/core/event-bus';
 import { GameEvent } from '@/types/events';
 import { ChaosSystem } from '@/systems/chaos-system';

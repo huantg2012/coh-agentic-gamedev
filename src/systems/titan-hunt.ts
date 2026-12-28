@@ -15,6 +15,7 @@ export interface TitanState {
   strikes: TitanStrike[];
 }
 
+const NO_STRIKES: readonly TitanStrike[] = [];
 const volley = (r: TitanRules) => (r.kind === 'kiln' ? 3 : 1);
 const cycleAt = (r: TitanRules, ms: number) =>
   ms < r.firstMs ? -1 : Math.floor((ms - r.firstMs) / r.intervalMs);
@@ -75,16 +76,25 @@ export function inFootprint(r: TitanRules, m: TitanStrike, p: Vector2): boolean 
 
 export class TitanHunt {
   private state: TitanState = { cycle: -1, resolved: 0, strikes: [] };
+  private peaceful = false;
   constructor(
     readonly rules: TitanRules,
     private grid: OccluderGrid,
     private cue?: (event: 'call' | 'impact') => void,
   ) {}
+  /** Keep the frozen volley clock for cold recovery. Disarm even a telegraph
+   * already in progress and hide its marks from rendering and targeting. */
+  setFriendly(value: boolean): void {
+    this.peaceful = value;
+  }
+  get friendly() {
+    return this.peaceful;
+  }
   get marks(): readonly TitanStrike[] {
-    return this.state.strikes;
+    return this.peaceful ? NO_STRIKES : this.state.strikes;
   }
   get resolved() {
-    return this.state.resolved;
+    return this.peaceful ? 0 : this.state.resolved;
   }
   get cycle() {
     return this.state.cycle;
@@ -96,7 +106,7 @@ export class TitanHunt {
     return hasLineOfSight(this.grid, m, p);
   }
   threatens(m: TitanStrike, p: Vector2) {
-    return inFootprint(this.rules, m, p) && this.exposed(m, p);
+    return !this.peaceful && inFootprint(this.rules, m, p) && this.exposed(m, p);
   }
   /** A whale leaves a navigable eye in front. A kiln throws a line of
    * staggered impacts. Redirect subsequent marks around solid cover. */
@@ -121,12 +131,13 @@ export class TitanHunt {
         strikes.push(this.place(p, yaw, distance, impact(r, cycle, i)));
       }
       this.state = { cycle, resolved: 0, strikes };
-      this.cue?.('call');
+      if (!this.peaceful) this.cue?.('call');
     }
-    while (this.resolved < this.marks.length) {
-      const m = this.marks[this.resolved]!;
+    while (this.state.resolved < this.state.strikes.length) {
+      const m = this.state.strikes[this.state.resolved]!;
       if (ms < m.dueMs) break;
       this.state.resolved++;
+      if (this.peaceful) continue;
       this.cue?.('impact');
       if (this.threatens(m, p)) hit('titan-' + r.kind, r.damage);
     }

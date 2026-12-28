@@ -1,7 +1,7 @@
 // Generated from data/assimilation-*-proposal.csv, assimilation.csv and rift-native-worlds.csv. Do not edit.
 export const FAMILY_RULESET = {
   "algorithm": 1,
-  "version": "046bdb6ccd3ae41497a8e92da2c5ee71e8f2af8137568d359e73f1397acdddbb",
+  "version": "6f1d0616eb066591ec082003e66a23da0d5b4ea760533d704ced6dd52d27e944",
   "rules": {
     "maximum": 100,
     "rate_low": 0.6,
