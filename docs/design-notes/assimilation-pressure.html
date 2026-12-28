@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同化排斥能改变多少选择？ · COH</title>
+<style>
+:root{--ink:#19362f;--green:#176253;--rust:#a33e1e;--gold:#e1b264;--sub:#53665d;--line:#d4d9ce;--paper:#f5f4ec}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1070px,94%);margin:22px auto 40px}
+nav,header,.bar,.picks,.line,.legend,.heading{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+nav,.line,.heading{justify-content:space-between}
+nav{font-size:13px;letter-spacing:.12em;border-bottom:1px solid var(--green);padding:5px 0 10px}
+a{color:var(--green)}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:"Songti SC",STSong,serif;line-height:1.35}
+h1{font-size:clamp(26px,3.7vw,42px);letter-spacing:.04em}
+h2{font-size:22px}
+h3{font-size:16px}
+header{margin:20px 0 16px}
+header p{max-width:890px;color:#40564d}
+section{background:#fffef9;padding:20px 23px;border:1px solid var(--line);border-radius:9px;margin:14px 0}
+button,select{font:inherit;font-size:14px;color:var(--ink);background:#fffef9;border:1px solid #aabbaf;border-radius:5px;padding:6px 10px;cursor:pointer}
+button:hover,button:focus-visible,select:hover{background:#e6eee6}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #dc8423;outline-offset:3px}
+.picks{gap:6px}
+#reset{background:var(--green);color:white}
+fieldset{margin:0;padding:0;border:0}
+.grid,.pair{display:grid;gap:16px 24px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pair{grid-template-columns:1fr 1fr}
+.grid{margin:14px 0}
+.grid label{font-size:14px;font-weight:600}
+output{font-size:19px;color:var(--green)}
+input{margin:0;width:100%;accent-color:var(--green);cursor:pointer}
+#e{accent-color:var(--rust)}
+#ev,.red{color:var(--rust)}
+.bar{gap:10px 22px;border-top:1px solid var(--line);padding-top:12px}
+.bar label{display:inline-flex;gap:8px;align-items:center;font-size:14px}
+.muted,.legend,small,footer,details{font-size:13px;color:var(--sub)}
+.muted{margin-top:8px}
+.insight{background:#f8f1df;padding:10px 14px;border-left:3px solid #c18c3e;margin-top:14px;font-size:14px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}
+.legend span:nth-child(1):before,.below{background:#bed3c9}
+.legend span:nth-child(2):before,.high{background:var(--gold)}
+.legend span:nth-child(3):before,.cap{background:var(--rust)}
+.stage{display:grid;grid-template-columns:155px 1fr 132px 120px 90px;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.stage span{text-align:right}
+.stage b{font-size:15px}
+.stage small{display:block;font-weight:400}
+.stage.title{color:var(--sub);font-size:13px}
+.track{display:flex;height:16px;border-radius:3px;overflow:hidden}
+.track i{display:block}
+.metrics{margin-top:14px}
+.metrics div{background:#edf3ec;padding:12px 15px;border-radius:5px}
+.metrics strong{display:block;font-size:23px;color:var(--green);font-weight:600}
+.metrics small{display:block}
+.number{font-size:12px;letter-spacing:.08em;color:var(--sub);margin-right:12px;vertical-align:middle}
+.pair h3{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
+.pair{margin-top:16px}
+.pair p{font-size:14px}
+details{border-block:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:600;color:var(--green)}
+details p{margin:10px 0}
+footer{padding-top:16px}
+@media(max-width:840px){.stage{grid-template-columns:136px 1fr 100px 87px 71px;gap:10px}.grid{gap:14px}section{padding:16px}.bar{gap:9px}}
+@media(max-width:700px){
+ main{width:92%}h2{font-size:20px}.grid,.pair{grid-template-columns:1fr;gap:10px}
+ .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .metrics div{padding:8px}.metrics strong{font-size:19px}.metrics small{font-size:12px}
+ .picks button{padding:5px 8px;font-size:13px}.bar label{justify-content:space-between;flex:1 1 200px}
+ .heading{gap:6px}.stage.title{display:none}.stage{grid-template-columns:repeat(3,1fr);gap:7px;font-size:14px}
+ .stage b,.track{grid-column:1/-1}.stage small{display:inline;margin-left:8px}.stage span{text-align:left}
+ .stage span:before{content:attr(data-title);display:block;color:var(--sub);font-size:12px}
+ .legend{gap:10px;font-size:12px}section{padding:13px}nav{font-size:12px;letter-spacing:.05em}
+}
+</style>
+<main>
+<nav><span>COH　/　同化排斥分析</span><a href="assimilation-worlds.html">回到三世界试算</a></nav>
+<header>
+<h1>污染涨快了，值得花一份薪柴去治吗？</h1>
+<p>用 270 趟固定路线，把「异源越多，污染涨得越快」放回玩家做决定的时刻。先看何时满污，再比较同一份薪柴花在身体和净化器上的差别。</p>
+</header>
+<section>
+<div class="heading"><h2>选择一种处境</h2>
+<div class="picks"><button id="reset">全部路线</button><button id="hard">重污接战</button><button id="mixed">三地各 20</button><button id="vulnerable">装置受损</button></div></div>
+<div class="grid">
+<label><span class="line">同源点数 <output id="hv" for="h"></output></span><input id="h" type="range" min="0" max="100" value="0"></label>
+<label><span class="line">异源点数 <output id="ev" for="e"></output></span><input id="e" type="range" min="0" max="100" value="60"></label>
+<label><span class="line">出发前净化器完整度 <output id="hpv" for="hp"></output></span><input id="hp" type="range" min="25" max="100" value="70"></label>
+</div>
+<div class="bar">
+<label>污染档<select id="grade"><option value="">全部档位</option><option value="low">低</option><option value="medium">中</option><option value="severe">重</option></select></label>
+<label>原路线<select id="route"><option value="">全部路线</option><option value="attack">接战继续搜</option><option value="avoid">避战继续搜</option><option value="return">首战后早撤</option></select></label>
+<label>定向清除上限<select id="cut"><option value="3">3 点</option><option value="6" selected>6 点</option><option value="9">9 点 · 假设</option><option value="12">12 点 · 假设</option></select></label>
+</div>
+<p id="status" class="muted"></p>
+</section>
+<section>
+<div class="heading"><h2><span class="number">01</span>什么时候开始受影响</h2>
+<div class="legend"><span>污染低于 75</span><span>75 至不足 100</span><span>满污</span></div></div>
+<p class="muted">各阶段只统计有快照的行程。视距损失按同一趟、同一份本地适应，单独开关异源加速后取差值，再取中位数。</p>
+<div class="stage title"><div>原路线的时点</div><div>污染分布</div><span>污染中位数</span><span>视距损失</span><span>满污趟数</span></div>
+<div id="stages"></div>
+<p id="when" class="insight"></p>
+</section>
+<section>
+<h2><span class="number">02</span>一份薪柴，修装置还是治身体</h2>
+<p class="muted" id="comparison"></p>
+<div class="grid metrics">
+<div><small>修复后污染更低</small><strong id="repair"></strong></div>
+<div><small>两者相同</small><strong id="tie"></strong></div>
+<div><small>疗愈后污染更低</small><strong id="heal"></strong></div>
+</div>
+<p id="trade" class="insight"></p>
+<p class="muted">这里比较的是下一趟终点污染，不计算长期腾出同化容量的价值。假定此前归返已有定向资格，可选来源足够清到所示点数，净化器没有额外修复额度。净化器已满时修复列按保留薪柴显示。</p>
+</section>
+<section>
+<h2><span class="number">03</span>把身体换回零同化，结果会怎样</h2>
+<div class="pair"><div><h3>观察和接近</h3><p id="eyes"></p></div><div><h3>移动和照明</h3><p id="motion"></p></div></div>
+<p class="insight" id="geometry"></p>
+</section>
+<details>
+<summary>复算方法、身体假设和数据局限</summary>
+<p>90 张图各跑接战、避战、早撤三条路线。原记录以 15 点污染入场，没有析污或满污。首处和返程使用当时的污染读数减 15，结束时使用累计实付污染。失陷行程保留，缺失返程快照的只从该阶段剔除。每一行都假设在当地具有指定的同源、异源点数。</p>
+<p>设原始新增量为 B，入场污染为 P₀，异源点数为 E，同源点数为 H。P = min(100, P₀ + B × (1 + 0.005E))。净化器每用 1 份薪柴恢复 4 点完整度。入场污染按 50 × (1 − 完整度 / 100) 四舍五入。满污后没有额外溢出伤害。</p>
+<p>玩家辨认半径倍率为 1 − (0.45 − 0.0035H) × P / 100，普通巡逻兵主动察觉倍率为 1 − 0.006H。步速倍率为 1 − 0.001P，提灯光强系数为 1 − 0.007P。提灯仅比较同一光照相位下的光源强度，不能代表整幅画面的亮度。</p>
+<p>这是冻结旧行动的离线对照。它不改变发现、作战、行走和装备，不加入本趟新获得的同化，也不推算胜率。75 点会触发部分高污词缀，不等于损失。100 点仍可搜撤。三个时点无法给出精确触顶时刻。</p>
+</details>
+<footer>COH　·　假设检验　/　来源为 keeper-field 的 grade-runs.jsonl。只读取本页内嵌数据。</footer>
+</main>
+<script id="ledger" type="application/json">
+[
+["low","attack",14.09,22.19,26.924046563333253],
+["low","attack",14.09,18.92,23.617576912666504],
+["low","attack",14.09,22.04,26.691151087333125],
+["low","attack",19.3,27,31.39684975399989],
+["low","attack",19.3,24.41,28.77978966666634],
+["low","attack",19.3,24.18,32.11724843666623],
+["low","attack",14.09,18.97,23.45246575399979],
+["low","attack",14.09,18.93,20.69578749199948],
+["low","attack",14.09,15.65,23.521987491999823],
+["low","attack",19.3,27.88,32.73481950799963],
+["low","attack",14.09,22.39,27.32146401599981],
+["low","attack",14.09,18.8,23.089803087333127],
+["low","attack",14.1,15.78,20.282719928666324],
+["low","attack",14.09,19.46,26.881752912666318],
+["low","attack",14.09,18.65,25.95308215866655],
+["low","attack",14.09,19.48,24.042807579332976],
+["low","attack",14.09,22.43,27.785799103333122],
+["low","attack",14.09,22.35,27.65400482533291],
+["low","attack",14.09,19.2,24.345797753999577],
+["low","attack",14.09,22.31,27.475568420666328],
+["low","attack",14.09,22.31,27.587959087333136],
+["low","attack",14.09,18.96,23.43972042066642],
+["low","attack",14.09,22.68,26.988926682666392],
+["low","attack",19.3,27.13,28.97965908733286],
+["low","attack",14.09,22.78,27.255421753999617],
+["low","attack",14.09,15.94,23.47448215866653],
+["low","attack",14.09,19.33,24.022821737999518],
+["low","attack",14.11,22.66,24.538134682666136],
+["low","attack",14.1,22.87,24.58419457933303],
+["low","attack",14.1,16.11,21.433859896666114],
+["medium","attack",20.34,41.64,42.804638451739706],
+["medium","attack",20.37,41.29,48.71970828671922],
+["medium","attack",20.47,38.6,43.09155389496926],
+["medium","attack",20.37,48.34,57.73485123354469],
+["medium","attack",20.37,41.31,50.5301623584333],
+["medium","attack",20.45,49.94,63.302585875425336],
+["medium","attack",20.37,44.48,48.69072062775926],
+["medium","attack",20.37,48.7,48.82469875896389],
+["medium","attack",20.45,31.25,35.79624180661222],
+["medium","attack",20.37,45.53,52.373752954358324],
+["medium","attack",20.35,39.09,48.049828560457094],
+["medium","attack",20.45,41.39,50.144284235692254],
+["medium","attack",20.34,41.31,50.22196821588392],
+["medium","attack",20.37,38,43.36285437229521],
+["medium","attack",20.46,40.47,44.64937579199901],
+["medium","attack",20.34,46.47,54.569957240657864],
+["medium","attack",20.34,38.63,44.37626986604463],
+["medium","attack",20.45,37.82,46.642964308924064],
+["medium","attack",20.22,39.14,47.00086891975403],
+["medium","attack",20.21,32.57,44.52357058304348],
+["medium","attack",20.31,47.12,47.358461999998994],
+["medium","attack",20.34,38.38,41.55000411600898],
+["medium","attack",20.37,39.97,43.82524040359685],
+["medium","attack",20.48,37.76,41.290647937516155],
+["medium","attack",20.37,42.19,43.4861007966658],
+["medium","attack",20.37,48.34,48.44856182731136],
+["medium","attack",20.45,null,51.60215833841919],
+["medium","attack",20.22,40.75,49.530435488120865],
+["medium","attack",20.31,41.84,50.42247200673433],
+["medium","attack",20.31,43.32,51.76944095885789],
+["severe","attack",21.81,54.94,59.26883200236784],
+["severe","attack",21.7,59.56,61.46974877920095],
+["severe","attack",21.55,57.19,57.92366531588242],
+["severe","attack",27.17,54.81,64.20331249103526],
+["severe","attack",26.98,47.05,52.358176482724666],
+["severe","attack",27.12,43.97,45.422089719025436],
+["severe","attack",21.58,40.16,48.91531287699345],
+["severe","attack",21.59,46.16,53.10524443764699],
+["severe","attack",21.55,51.87,66.84556167152918],
+["severe","attack",26.91,58.88,63.47010352598356],
+["severe","attack",27.11,62.13,69.42163166711248],
+["severe","attack",27.12,63.07,75.66549242362062],
+["severe","attack",21.88,40.29,46.41836721175037],
+["severe","attack",21.7,53.12,68.43486696117236],
+["severe","attack",21.29,56.32,65.47669823659075],
+["severe","attack",21.59,50.57,61.373057116053666],
+["severe","attack",21.59,48.28,65.24825505903847],
+["severe","attack",21.55,null,58.96046345641126],
+["severe","attack",21.52,44.35,50.69637780622053],
+["severe","attack",26.98,58.45,70.46291998239023],
+["severe","attack",21.55,48.97,58.93993237078344],
+["severe","attack",27.16,56.28,59.22410738340241],
+["severe","attack",26.89,41.19,51.901119889054605],
+["severe","attack",27.12,51.19,69.313165086085],
+["severe","attack",27.16,56.6,63.75075864219444],
+["severe","attack",21.57,48.8,49.79516675236415],
+["severe","attack",26.94,50.38,64.58761342538105],
+["severe","attack",21.55,52.7,57.396374529708304],
+["severe","attack",21.55,null,45.33720599884602],
+["severe","attack",21.55,55.37,65.99788120621989],
+["low","avoid",3.76,11.82,16.70852934933329],
+["low","avoid",3.76,8.84,10.50808522999992],
+["low","avoid",3.76,5.9,13.476799491999884],
+["low","avoid",3.74,8.59,13.3044501426666],
+["low","avoid",3.74,8.74,10.594985229999907],
+["low","avoid",3.73,9.34,11.003988769999912],
+["low","avoid",3.74,5.74,10.384107896666581],
+["low","avoid",3.76,6.02,7.435666825333187],
+["low","avoid",3.74,5.87,8.111745349333168],
+["low","avoid",3.74,6.64,11.674860825333127],
+["low","avoid",3.76,6.13,10.869874261999861],
+["low","avoid",3.76,5.63,7.452754261999851],
+["low","avoid",3.76,5.77,10.027236825333196],
+["low","avoid",3.76,6.2,10.639878349333218],
+["low","avoid",3.76,5.58,7.3313833493331915],
+["low","avoid",3.74,12.4,13.965175753999922],
+["low","avoid",3.76,8.98,17.308722158666594],
+["low","avoid",3.74,9,13.972127174666543],
+["low","avoid",3.74,5.8,14.049757841333191],
+["low","avoid",3.74,9.7,14.809264420666452],
+["low","avoid",3.74,9.7,14.791884420666454],
+["low","avoid",3.76,8.78,16.391058158666652],
+["low","avoid",3.74,11.5,16.038825809333307],
+["low","avoid",3.76,12.37,14.01123333333328],
+["low","avoid",3.76,9.04,10.463183999999902],
+["low","avoid",3.76,8.82,10.549793753999909],
+["low","avoid",3.76,5.95,10.620760928666561],
+["low","avoid",3.77,9.7,11.517280420666482],
+["low","avoid",3.77,9.71,14.88341908733313],
+["low","avoid",3.77,5.9,7.669135261999845],
+["medium","avoid",1.04,22.75,27.6722696434994],
+["medium","avoid",1.04,25.21,34.64278849764281],
+["medium","avoid",1.01,16.16,18.52444765808785],
+["medium","avoid",1.04,19.71,23.38233584994677],
+["medium","avoid",1.04,19.65,23.987252576163858],
+["medium","avoid",1.01,20.23,26.82065531674248],
+["medium","avoid",1.04,25.45,29.653293791999328],
+["medium","avoid",1.04,21.99,22.09193210399934],
+["medium","avoid",1.01,11.93,16.376009445424852],
+["medium","avoid",1.04,24.43,31.141947803572407],
+["medium","avoid",1.01,23.78,30.086962431224872],
+["medium","avoid",1.01,27.33,33.26635226536191],
+["medium","avoid",1.04,19.56,26.647680546718213],
+["medium","avoid",1.04,18.28,21.491852496666258],
+["medium","avoid",1.01,27.21,31.114825333332565],
+["medium","avoid",1.04,20.26,25.31372185563657],
+["medium","avoid",1.04,19.87,29.1879498901611],
+["medium","avoid",1.01,15.48,18.665959805103725],
+["medium","avoid",1.04,24.8,31.894287078450212],
+["medium","avoid",4.32,17.72,24.45229722869539],
+["medium","avoid",1.01,24.84,24.97035538604023],
+["medium","avoid",1.04,23.01,23.211516311999517],
+["medium","avoid",1.04,20.19,20.850051155999758],
+["medium","avoid",1.01,18.78,19.21093482943181],
+["medium","avoid",1.04,18.22,19.482687305458693],
+["medium","avoid",1.04,23.92,24.01279831199934],
+["medium","avoid",1.01,28.96,29.232103236123788],
+["medium","avoid",4.04,18.52,27.11933742130171],
+["medium","avoid",1.01,21.23,29.8783919539893],
+["medium","avoid",1.01,25.05,29.252298439611586],
+["severe","avoid",1.5,37.57,38.59507489111669],
+["severe","avoid",1.5,36.93,39.59839083964485],
+["severe","avoid",1.46,34.83,35.17338331204137],
+["severe","avoid",1.51,21.24,35.76585332165894],
+["severe","avoid",1.5,33.05,41.29508334273143],
+["severe","avoid",1.46,21.56,29.020063861720864],
+["severe","avoid",1.5,27.19,27.639876882252974],
+["severe","avoid",1.5,23.91,32.140417319409565],
+["severe","avoid",1.46,28.83,39.88524525534591],
+["severe","avoid",1.5,28.73,33.717007352818605],
+["severe","avoid",1.5,33.54,38.239701446178394],
+["severe","avoid",1.47,32.07,38.1506591993576],
+["severe","avoid",1.5,28.72,32.46143858307271],
+["severe","avoid",1.5,38.99,50.01520945472999],
+["severe","avoid",1.46,35.66,41.53509744343159],
+["severe","avoid",1.5,25.24,32.5840068730897],
+["severe","avoid",1.5,20.61,37.847896517669355],
+["severe","avoid",1.47,41.04,48.80781262697345],
+["severe","avoid",1.5,28.32,34.284448426698056],
+["severe","avoid",1.5,27.96,32.272834786537395],
+["severe","avoid",1.46,25.82,34.008376399975866],
+["severe","avoid",1.5,19.65,25.80155755324261],
+["severe","avoid",4.62,24.03,29.182926007565786],
+["severe","avoid",1.46,27,43.166458979797675],
+["severe","avoid",1.5,32.4,46.23945546371602],
+["severe","avoid",1.5,23.19,24.307709003656115],
+["severe","avoid",1.46,28.51,37.516749305493896],
+["severe","avoid",1.5,29.66,34.429467437955466],
+["severe","avoid",1.5,21.46,35.84291877111408],
+["severe","avoid",1.46,39.31,48.45480793219388],
+["low","return",14.09,14.09,19.772328420666557],
+["low","return",14.09,14.09,16.887036420666526],
+["low","return",14.09,14.09,20.095596420666276],
+["low","return",19.3,19.3,21.60779775399951],
+["low","return",19.3,19.3,21.66573630133282],
+["low","return",19.3,19.3,24.96582401599953],
+["low","return",14.09,14.09,16.57071868266654],
+["low","return",14.09,14.09,16.89862482533319],
+["low","return",14.09,14.09,17.005799174666517],
+["low","return",19.3,19.3,25.83772357933259],
+["low","return",14.09,14.09,16.753791491999863],
+["low","return",14.09,14.09,16.42385999999988],
+["low","return",14.09,14.09,16.580278261999872],
+["low","return",14.09,14.09,16.881535071333193],
+["low","return",14.09,14.09,19.60200442066655],
+["low","return",14.09,14.09,18.469152404666158],
+["low","return",14.09,14.09,17.831434682666274],
+["low","return",14.09,14.09,17.535065245999682],
+["low","return",14.09,14.09,17.550664491999687],
+["low","return",14.09,14.09,17.532412015999686],
+["low","return",14.09,14.09,17.60164350799966],
+["low","return",14.09,14.09,19.891672825332932],
+["low","return",14.09,14.09,19.700783071332985],
+["low","return",19.3,19.3,21.7355413333328],
+["low","return",14.09,14.09,16.672394579333204],
+["low","return",14.09,14.09,16.87544801599986],
+["low","return",14.09,14.09,16.834898158666526],
+["low","return",14.11,14.11,19.07367468266619],
+["low","return",14.1,14.1,17.292569753999764],
+["low","return",14.1,14.1,17.19668892866646],
+["medium","return",20.34,20.34,25.908684311998783],
+["medium","return",20.37,20.37,32.58680999999831],
+["medium","return",20.47,20.47,26.467059155998687],
+["medium","return",20.37,20.37,27.86588905199931],
+["medium","return",20.37,20.37,23.69985284399934],
+["medium","return",20.45,20.45,30.580065155999282],
+["medium","return",20.37,20.37,30.12992999999839],
+["medium","return",20.37,20.37,25.530437051998863],
+["medium","return",20.45,20.45,29.46848684399883],
+["medium","return",20.37,20.37,28.399879419509606],
+["medium","return",20.34,20.34,28.949368519706905],
+["medium","return",20.45,20.45,27.994606657278556],
+["medium","return",20.35,20.35,25.44606694799886],
+["medium","return",20.37,20.37,25.482564947998874],
+["medium","return",20.46,20.46,26.371922874665547],
+["medium","return",20.34,20.34,30.179955155998545],
+["medium","return",20.34,20.34,32.19500440339397],
+["medium","return",20.45,20.45,35.273759953977574],
+["medium","return",20.22,20.22,30.986328250779597],
+["medium","return",20.21,20.21,31.31329102221093],
+["medium","return",20.31,20.31,29.570869229332164],
+["medium","return",20.34,20.34,31.869096385332096],
+["medium","return",20.37,20.37,28.358372207999032],
+["medium","return",20.49,20.49,25.240823051998927],
+["medium","return",20.37,20.37,25.946604311998776],
+["medium","return",20.37,20.37,26.895082103998604],
+["medium","return",20.45,20.45,28.010215687998674],
+["medium","return",20.22,20.22,30.499539028471723],
+["medium","return",20.31,20.31,29.440692823213045],
+["medium","return",20.31,20.31,31.09272125823384],
+["severe","return",21.81,21.81,45.08915288326494],
+["severe","return",21.7,21.7,49.017034261285026],
+["severe","return",21.55,21.55,40.49379968279563],
+["severe","return",27.16,27.16,32.31283463066613],
+["severe","return",26.98,26.98,31.982140630666123],
+["severe","return",27.12,27.12,39.43875137952928],
+["severe","return",21.57,21.57,38.07451071512604],
+["severe","return",21.59,21.59,35.66621277738498],
+["severe","return",21.55,21.55,36.304558797968475],
+["severe","return",26.92,26.92,45.92479800707663],
+["severe","return",27.11,27.11,44.09316124939378],
+["severe","return",27.12,27.12,44.376756951509],
+["severe","return",21.88,21.88,28.430289333332603],
+["severe","return",21.7,21.7,51.63781157187803],
+["severe","return",21.29,21.29,37.38215764536281],
+["severe","return",21.6,21.6,36.92602282910477],
+["severe","return",21.59,21.59,42.22411557840861],
+["severe","return",21.55,21.55,41.40230023600304],
+["severe","return",21.52,21.52,36.0825496784227],
+["severe","return",26.98,26.98,49.08720858465955],
+["severe","return",21.55,21.55,51.311315933075505],
+["severe","return",27.17,27.17,40.73292208510595],
+["severe","return",26.89,26.89,36.537614780195355],
+["severe","return",27.12,27.12,44.987708720712014],
+["severe","return",27.16,27.16,33.159763189332764],
+["severe","return",21.58,21.58,32.13973984288005],
+["severe","return",26.94,26.94,38.37892688090649],
+["severe","return",21.55,21.55,40.99497899153245],
+["severe","return",21.53,21.53,46.63521144086542],
+["severe","return",21.55,21.55,40.64997678259113]
+]
+</script>
+<script id="model">
+'use strict';
+const median = values => {
+  values.sort((a,b)=>a-b);
+  const n=values.length;
+  return (values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2;
+};
+const count = (xs,test) => xs.filter(test).length;
+const start = hp => Math.round(50*(1-hp/100));
+const rate = e => 1+.005*e;
+const project = (b,e,p) => Math.min(100,p+b*rate(e));
+const metres = 1.62/31.375;
+const air = {low:1.32,medium:1,severe:.76};
+const radius = (grade,h,p) => metres*232*air[grade]*(1-(.45-.0035*h)*p/100);
+const patrol = (grade,h) => metres*({low:112,medium:124,severe:136}[grade])*Math.min(1,air[grade])*(1-.006*h);
+function analyze(rows,h,e,hp,cut) {
+  const p0=start(hp), repaired=start(Math.min(100,hp+4)), q=Math.min(e,cut);
+  const stages=[2,3,4].map(k=>{
+    const valid=rows.filter(r=>r[k]!==null);
+    const ps=valid.map(r=>project(r[k],e,p0));
+    const loss=valid.map((r,i)=>radius(r[0],h,project(r[k],0,p0))-radius(r[0],h,ps[i]));
+    return {n:valid.length,high:count(ps,p=>p>=75),full:count(ps,p=>p>=100),p:median(ps),loss:median(loss)};
+  });
+  const ends=rows.map(([grade,,d,back,b])=>{
+    const end=project(b,e,p0), cured=project(b,e-q,p0), fixed=project(b,e,repaired);
+    const diff=radius(grade,h,end)-radius(grade,0,project(b,0,p0));
+    return {end,cured,fixed,diff,extra:end-project(b,0,p0),
+      after:back!==null && project(back,e,p0)<100 && end===100};
+  });
+  return {p0,repaired,q,stages,
+    late:count(ends,x=>x.after),
+    fixed:count(ends,x=>x.fixed<x.cured-1e-9), cured:count(ends,x=>x.cured<x.fixed-1e-9),
+    avoided:count(ends,x=>x.end===100 && x.cured<100),
+    saving:median(ends.map(x=>x.end-x.cured)),
+    extra:median(ends.map(x=>x.extra)),
+    gain:median(ends.map(x=>x.diff)),
+    further:count(ends,x=>x.diff>1e-9)};
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const data=JSON.parse($('ledger').textContent);
+const fmt=(n,d=2)=>Number(n.toFixed(d)).toString();
+const signed=n=>(n>0?'+':'')+n.toFixed(2);
+function render() {
+  const h=+$('h').value, e=+$('e').value, hp=+$('hp').value;
+  const grade=$('grade').value, route=$('route').value;
+  const rows=data.filter(([g,r])=>(!grade||g===grade)&&(!route||r===route));
+  const result=analyze(rows,h,e,hp,+$('cut').value);
+  const {p0,repaired,q,stages,late,fixed,cured,avoided,saving,extra,gain,further}=result;
+  const n=rows.length;
+  for(const id of ['h','e','hp']) $(id+'v').textContent=$(id).value;
+  $('status').textContent='共 '+n+' 趟　·　入场污染 '+p0+'　·　新增污染 ×'+fmt(rate(e),3)+'　·　总同化 '+(h+e)+' / 100。两种来源共用容量，满额时请先减少一项。';
+  $('stages').replaceChildren();
+  stages.forEach(({n,high,full,p,loss},i)=>{
+    const row=document.createElement('div');
+    row.className='stage';
+    const bars=[n-high,high-full,full].map((v,k)=>'<i class="'+['below','high','cap'][k]+'" style="width:'+v/n*100+'%"></i>').join('');
+    row.innerHTML='<b>'+['搜完第一处','开始返程','行程结束'][i]+'<small>'+n+' 趟中 '+high+' 趟达到 75</small></b>'+
+      '<div class="track" aria-hidden="true">'+bars+'</div>'+
+      '<span data-title="污染中位数">'+p.toFixed(2)+'</span><span data-title="视距损失">'+loss.toFixed(2)+' 米</span>'+
+      '<span class="red" data-title="满污趟数">'+full+' / '+n+'</span>';
+    $('stages').append(row);
+  });
+  const full=stages[2].full;
+  $('when').textContent=(full?'结束时有 '+full+' 趟满污，其中 '+late+' 趟可以确认在开始返程后才触顶。':'在这批行动中没有一趟满污。')+
+    '缺少返程快照的行程有 '+(n-stages[1].n)+' 趟。'+(h+e>=100?'同化已满，久留不会再增长。':'满污之后仍能行动。只有在上限继续停留的时间才计入久留同化。');
+  $('comparison').textContent='修净化器使入场污染从 '+p0+' 变为 '+repaired+'。定向清除 '+q+' 点异源使新增污染倍率从 '+fmt(rate(e),3)+' 变为 '+fmt(rate(e-q),3)+'。';
+  $('repair').textContent=fixed+' 趟';
+  $('tie').textContent=(n-fixed-cured)+' 趟';
+  $('heal').textContent=cured+' 趟';
+  $('trade').textContent= q===0?'没有可清除的异源，疗愈列按保持身体不变计算。':
+    '相比保留，疗愈让终点污染少了 '+saving.toFixed(2)+' 点（逐趟差值的中位数），让 '+avoided+' 趟免于触顶。'+
+    (p0===repaired?'当前修复不会降低入场污染。':'封顶前，原始新增污染要超过 '+fmt((p0-repaired)/(.005*q))+' 点，疗愈才会比修复更省污染。');
+  $('eyes').textContent=n+' 趟中有 '+further+' 趟的终点辨认半径超过未同化者。逐趟差值的中位数为 '+signed(gain)+' 米。普通巡逻兵的主动察觉距离缩短 '+fmt(.6*h)+'%。';
+  $('motion').textContent='行程结束时，污染额外增加的中位数为 '+extra.toFixed(2)+' 点。对应基础步速倍率降低 '+fmt(extra*.1)+' 个百分点，提灯光强系数降低 '+fmt(extra*.7)+' 个百分点。';
+  const g=grade||'severe';
+  const own=radius(g,h,100), guard=patrol(g,h);
+  $('geometry').textContent=({low:'低',medium:'中',severe:'重'}[g])+'污染档的极端情况　·　即使个人污染达到 100，玩家理论视距为 '+own.toFixed(2)+' 米，巡逻兵正面主动察觉距离为 '+guard.toFixed(2)+' 米。两者相差 '+signed(own-guard)+' 米。这个几何差值不包含实际遮挡、朝向、发现计时与追击状态。';
+}
+function preset(h,e,hp,grade,route){
+  for (const [key,value] of Object.entries({h,e,hp,grade,route,cut:6})) $(key).value=value;
+  render();
+}
+$('reset').onclick=()=>preset(0,60,70,'','');
+$('hard').onclick=()=>preset(0,60,70,'severe','attack');
+$('mixed').onclick=()=>preset(20,40,70,'','');
+$('vulnerable').onclick=()=>preset(0,60,40,'severe','attack');
+for(const id of ['h','e','hp']) $(id).oninput=()=>{
+  if(id!=='hp') $(id).value=Math.min(+$(id).value,100-+$(id==='h'?'e':'h').value);
+  render();
+};
+for (const id of ['grade','route','cut']) $(id).onchange=render;
+render();
+</script>
+</html>
