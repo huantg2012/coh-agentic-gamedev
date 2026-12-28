@@ -17640,5 +17640,76 @@
         "role": "doc"
       }
     ]
+  },
+  {
+    "id": "COH-E371",
+    "kind": "runtime",
+    "result": "pass",
+    "date": "2026-12-28",
+    "revision": "603d678e2934f230e2394bc3ccfc893e5f6ac987",
+    "scope": "新档搜完两处获得 6 点同化。用两次归返机会先深化至 12 点，再定向疗愈至 6 点。另验保留与一次广谱冲击，确认前消耗显示、保存拒写与重试、并列读档、三地第一人称视距及三档同图九趟对照。正式算法、离线试算、类型检查、生产构建、破膜盆地生产包选图出发与在途恢复通过。",
+    "limitations": "使用隔离浏览器、固定地图及输入路线。高同化和并列比较设定初始身体。仅验证功能、指定场景与结算，未测真人长期平衡、死亡率或所有装备组合。",
+    "sources": [
+      {
+        "path": "docs/qa/assimilation-primary.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/specs/system-assimilation-healing.md",
+        "role": "spec"
+      },
+      {
+        "path": "tools/qa/check-assimilation-suite.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-assimilation-progress.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-assimilation-journey.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-field-healing.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-primary-assimilation-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-assimilation-comparison.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-assimilation-balance.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-assimilation-worlds.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-primary/comparison.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-primary/adjustments.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-primary/cycle.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-primary/healing-target-live.png",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-primary/healing-field.png",
+        "role": "doc"
+      }
+    ]
   }
 ]
