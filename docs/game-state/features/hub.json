@@ -857,10 +857,6 @@
         "role": "code"
       },
       {
-        "path": "src/ui/dom/module-identity-strip.ts",
-        "role": "code"
-      },
-      {
         "path": "src/managers/game-state.ts",
         "role": "code"
       },
@@ -965,6 +961,10 @@
         "path": "docs/qa/rift-r100-i13.md",
         "role": "doc",
         "note": "原始资产核账与有限实际续行分别取证，不代签普遍平衡。"
+      },
+      {
+        "path": "src/ui/dom/module-labels.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -1010,10 +1010,6 @@
     "sources": [
       {
         "path": "src/ui/dom/defense-panel.ts",
-        "role": "code"
-      },
-      {
-        "path": "src/ui/dom/offering-panel-styles.ts",
         "role": "code"
       },
       {
@@ -1069,6 +1065,10 @@
       },
       {
         "path": "src/ui/apparel-presentation.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/station-styles.ts",
         "role": "code"
       }
     ],
@@ -1274,10 +1274,6 @@
         "role": "code"
       },
       {
-        "path": "src/ui/dom/inventory-panel-styles.ts",
-        "role": "code"
-      },
-      {
         "path": "docs/qa/artifacts/r100-p13/review.md",
         "role": "doc"
       },
@@ -1336,6 +1332,10 @@
       {
         "path": "docs/qa/crystal-first-person.md",
         "role": "doc"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [

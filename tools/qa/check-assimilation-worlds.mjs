@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { register } from 'tsx/esm/api';
+import { buildAssimilationModel } from '../game-state/assimilation-model.mjs';
 
 const unregister = register();
 const { primaryCandidates, resolvePrimaryAssimilation, getPrimaryModulators, healingAfter } =
@@ -19,11 +20,14 @@ unregister();
 
 const url = new URL('../../docs/design-notes/assimilation-worlds.html',import.meta.url);
 const page = readFileSync(url,'utf8');
+const built = await buildAssimilationModel();
+assert.deepEqual(built.stale,[],'正式运行时与同化试算页使用的 CSV 不一致');
+assert.ok(page===built.html,'离线试算页过期，请运行 node tools/game-state/assimilation-model.mjs');
 assert.doesNotMatch(page, /<(?:script|img|link)\b[^>]*(?:src|href)\s*=|localStorage|sessionStorage|fetch\(/i);
 const rules = page.match(/<script id="rules">([\s\S]*?)<\/script>/);
 assert.ok(rules, '试算页缺少规则');
-const { ids, names, rule, grades, sum, candidates, preview, confirmBody, measure, choices } =
-  runInNewContext(rules[1]+'\n({ids,names,rule,grades,sum,candidates,preview,confirmBody,measure,choices})');
+const { ids, names, rule, labels, grades, sum, candidates, preview, confirmBody, measure, choices } =
+  runInNewContext(rules[1]+'\nassimilationModel');
 const approx = (a,b) => { if (!(Math.abs(a-b)<1e-9)) assert.fail(a+' ≠ '+b); };
 function csv(file) {
   const [header,...lines] = readFileSync(new URL('../../data/'+file+'.csv', import.meta.url),'utf8').trim().split(/\r?\n/);
@@ -42,7 +46,7 @@ const gradeIds = Object.keys(grades);
 assert.deepEqual(gradeIds, ['low','medium','severe']);
 for (const grade of gradeIds) {
   const { label } = csv('rift-expedition-grades').find(row=>row.grade_id===grade);
-  assert.ok(page.includes('<option value="'+grade+'"'+(grade==='medium'?' selected':'')+'>'+label+'</option>'));
+  assert.equal(labels[grade],label);
   const { sight,damage } = csv('rift-field-pressure').find(row=>row.grade===grade);
   const { fieldSightPercent } = csv('rift-field-encounters').find(row=>row.grade===grade);
   assert.deepEqual({...grades[grade]}, {sight:+sight,damage:+damage,fieldSightPercent:+fieldSightPercent});
@@ -87,7 +91,7 @@ for (const a of [[0,0,0],[89.999,10,0],[90,10,0],[0,100,0],[30,30,30],[.4,12.5,7
 console.log('通过', cases, '组主源与目的地对照，距离、移速、污染、伤害和极值与正式算法一致。');
 
 let draws = 0;
-const draw = () => { draws++; return .99; };
+const draw = () => { draws++; return 4 / 0x100000000; };
 const initial = confirmBody(null,[45,30,0],draw);
 const pending = preview(initial,[45,45,0]);
 assert.equal(pending.pending,true);
@@ -145,7 +149,7 @@ if (option>=0) {
     const errors=[];
     tab.on('pageerror',error=>errors.push(error.message));
     tab.on('request',r=>{if(r.url()!==url.href)errors.push(r.url());});
-    await tab.addInitScript(()=>{window.draws=0;Math.random=()=>{window.draws++;return .6;};});
+    await tab.addInitScript(()=>{window.draws=0;Math.random=()=>{window.draws++;return 6 / 0x100000000;};});
     await tab.goto(url.href);
     const shot = name=>tab.screenshot({path:join(output,'assimilation-worlds-'+name+'.png'),fullPage:true});
     const text = selector=>tab.locator(selector).innerText();
@@ -154,8 +158,11 @@ if (option>=0) {
       await tab.setViewportSize({width,height:width<700?844:980});
       assert(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'溢出页面 '+width);
     };
-    assert.match(await text('#primary'),/晶化林床 90/);
-    assert.match(await text('#values'),/58.74/);
+    const high=Math.max(rule.primary_friendly_threshold,rule.foreign_lethal_threshold);
+    const initial=measure([high,0,0],0,1,'medium',15);
+    assert.ok((await text('#primary')).includes(names[0]+' '+high));
+    assert.ok((await text('#values')).includes(String(initial.hit)));
+    assert.deepEqual(await tab.locator('#grade option').allTextContents(),Object.values(labels));
     assert.match(await text('#worlds'),/友好/);
     assert.match(await text('#worlds'),/致命/);
     assert.match(await text('#cost'),/一次冲击.*薪柴 0.*供奉.*归返机会失效/);
@@ -175,15 +182,17 @@ if (option>=0) {
     assert.equal(await rolls(),0);
     await tab.click('#confirm');
     assert.equal(await rolls(),1);
-    assert.match(await text('#primary'),/余烬脊 30/);
+    assert.ok((await text('#primary')).includes(names[1]+' 30'));
     for (let i=0;i<3;i++) {
       await tab.locator('#worlds button').nth(i).click();
       await tab.fill('#value'+i,'31');
     }
     await tab.click('#confirm');
     assert.equal(await rolls(),1);
-    assert.match(await text('#primary'),/余烬脊 31/);
+    assert.ok((await text('#primary')).includes(names[1]+' 31'));
     await tab.locator('#examples button').nth(1).click();
+    await tab.fill('#value0',String(21+rule.directed_heal_points));
+    if (await tab.locator('#confirm').isEnabled()) await tab.click('#confirm');
     await tab.selectOption('#trip','one');
     await tab.selectOption('#action','target0');
     assert.match(await text('#cost'),/归返机会 1 次.*薪柴 0.*无额外冲击/);
@@ -194,7 +203,7 @@ if (option>=0) {
     await shot('tie');
     await tab.click('#apply');
     assert.equal(await rolls(),2);
-    assert.match(await text('#primary'),/余烬脊 21/);
+    assert.ok((await text('#primary')).includes(names[1]+' 21'));
     await tab.locator('#worlds button').last().click();
     await tab.click('#apply');
     assert.equal(await rolls(),2);
@@ -202,7 +211,8 @@ if (option>=0) {
     assert.match(await text('#cost'),/归返机会 1 次.*薪柴 0.*无额外冲击/);
     assert.deepEqual(await tab.locator('#action option').evaluateAll(o=>o.map(item=>item.value)),['deepen','broad']);
     await tab.click('#apply');
-    assert.match(await text('#primary'),/晶化林床 12/);
+    const deepened=choices([rule.first_contact_points,0,0],0,'first',false).find(a=>a.id==='deepen');
+    assert.ok((await text('#primary')).includes(names[0]+' '+Number(deepened.a[0].toFixed(2))));
     assert.deepEqual(errors,[]);
     console.log('通过离线页面确认、预览、切图、模拟和窄屏检查。截图已写入',output);
   } finally { await browser.close(); }

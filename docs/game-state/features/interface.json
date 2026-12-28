@@ -399,10 +399,6 @@
         "role": "doc"
       },
       {
-        "path": "src/ui/dom/inventory-panel-styles.ts",
-        "role": "code"
-      },
-      {
         "path": "docs/qa/field-ui.md",
         "role": "doc"
       },
@@ -477,10 +473,6 @@
     "sources": [
       {
         "path": "src/ui/dom/inventory-panel.ts",
-        "role": "code"
-      },
-      {
-        "path": "src/ui/dom/inventory-panel-styles.ts",
         "role": "code"
       },
       {
@@ -831,10 +823,6 @@
         "role": "code"
       },
       {
-        "path": "src/ui/dom/module-identity-strip.ts",
-        "role": "code"
-      },
-      {
         "path": "docs/design-notes/ui-art-overhaul.md",
         "role": "doc"
       },
@@ -930,10 +918,6 @@
       },
       {
         "path": "src/ui/dom/inventory-panel.ts",
-        "role": "code"
-      },
-      {
-        "path": "src/ui/dom/inventory-panel-styles.ts",
         "role": "code"
       },
       {
@@ -1144,6 +1128,10 @@
       },
       {
         "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/module-labels.ts",
         "role": "code"
       }
     ],

@@ -1,0 +1,130 @@
+{
+  "feature": "COH-F054",
+  "spec": "docs/specs/system-assimilation-healing.md",
+  "purpose": "同化与疗愈",
+  "tradeoffs": ["一次真正难选的归返", "裂隙里有哪些代价"],
+  "unknowns": ["仍需真人验证的问题"],
+  "evidence": ["COH-E371"],
+  "contractFile": "tools/game-state/assimilation-contracts.ts",
+  "contracts": [
+    "ASSIM-01", "ASSIM-02", "ASSIM-03", "ASSIM-04",
+    "ASSIM-05", "ASSIM-06", "ASSIM-07", "ASSIM-08"
+  ],
+  "journey": [
+    {
+      "title": "选择去向",
+      "section": "去向与脱困",
+      "contracts": ["ASSIM-01", "ASSIM-07"],
+      "code": [
+        "src/managers/assimilation-destination.ts#getDestination",
+        "src/systems/assimilation-route.ts#canVisit",
+        "src/systems/assimilation-route.ts#settlePrimaryRoute",
+        "src/scenes/purification-scene.ts#PurificationScene.prepareRiftDeparture"
+      ],
+      "tests": ["tools/qa/check-assimilation-progress.ts", "tools/qa/check-assimilation-journey.mjs"],
+      "proof": [
+        "docs/qa/artifacts/assimilation-primary/gate.png",
+        "docs/qa/assimilation-primary.md#主源、恢复与复跑"
+      ]
+    },
+    {
+      "title": "核对行装与风险",
+      "section": "主源与生效比例",
+      "contracts": ["ASSIM-02", "ASSIM-03", "ASSIM-06"],
+      "code": [
+        "src/systems/assimilation-system.ts#primaryCandidates",
+        "src/managers/assimilation-progress.ts#resolvePrimary",
+        "src/ui/dom/body-report.ts#renderBodyReport",
+        "src/ui/dom/inventory-panel.ts#InventoryPanel.depart"
+      ],
+      "tests": ["tools/qa/check-body-presenter.ts", "tools/qa/check-primary-assimilation-ui.mjs"],
+      "proof": [
+        "docs/qa/artifacts/assimilation-primary/warning.png",
+        "docs/qa/assimilation-primary.md#玩家能否看清选择"
+      ]
+    },
+    {
+      "title": "进入裂隙，搜寻与交战",
+      "section": "数值结构与体验基线",
+      "contracts": ["ASSIM-01", "ASSIM-02", "ASSIM-04"],
+      "code": [
+        "data/assimilation.csv",
+        "src/generated/assimilation-data.ts",
+        "src/systems/loot-search-system.ts#LootSearchSystem.complete",
+        "src/managers/game-state.ts#gameState.recordAssimilationSearch",
+        "src/systems/assimilation-system.ts#resolvePrimaryAssimilation",
+        "src/systems/chaos-system.ts#ChaosSystem.advanceExposure",
+        "src/scenes/rift-scene.ts#RiftScene.applyChaosModulators",
+        "src/systems/combat-system.ts#CombatSystem.setPrimaryAssimilation"
+      ],
+      "tests": [
+        "tools/qa/check-assimilation-balance.ts",
+        "tools/qa/check-assimilation-comparison.mjs",
+        "tools/field-routes/check-sight.ts"
+      ],
+      "proof": [
+        "docs/qa/artifacts/assimilation-primary/contact-field.png",
+        "docs/qa/assimilation-primary.md#同图九趟实战",
+        "docs/qa/artifacts/assimilation-primary/comparison.json"
+      ]
+    },
+    {
+      "title": "带回薪柴，决定是否深化",
+      "section": "接触、保留、深化与疗愈",
+      "contracts": ["ASSIM-03", "ASSIM-05", "ASSIM-06"],
+      "code": [
+        "src/ui/dom/rift-result-panel.ts#assimilationSummary",
+        "src/managers/game-state.ts#gameState.settleAssimilationTrip",
+        "src/managers/healing-cycle.ts#getAssimilationAdjustment",
+        "src/managers/healing-cycle.ts#performAssimilationAdjustment"
+      ],
+      "tests": ["tools/qa/check-assimilation-journey.mjs", "tools/qa/check-assimilation-progress.ts"],
+      "proof": [
+        "docs/qa/artifacts/assimilation-primary/healing-deepen-live.png",
+        "docs/qa/assimilation-primary.md#从第一次接触到第一次主动疗愈",
+        "docs/qa/artifacts/assimilation-primary/adjustments.json"
+      ]
+    },
+    {
+      "title": "在培养藏选择疗愈",
+      "section": "玩家查看和管理同化的方式",
+      "contracts": ["ASSIM-05", "ASSIM-06", "ASSIM-08"],
+      "code": [
+        "src/ui/dom/growth-panel.ts#beginHealing",
+        "src/ui/dom/healing-readout.ts#healingReadout",
+        "src/managers/healing-cycle.ts#performHealingCycle",
+        "src/systems/impact-system.ts#impactSystem.run"
+      ],
+      "tests": [
+        "tools/qa/check-primary-assimilation-ui.mjs",
+        "tools/qa/check-assimilation-impact.ts",
+        "tools/qa/check-field-healing.mjs"
+      ],
+      "proof": [
+        "docs/qa/artifacts/assimilation-primary/healing-target-live.png",
+        "docs/qa/artifacts/assimilation-primary/healing-details.png",
+        "docs/qa/artifacts/assimilation-primary/healing-broad.png",
+        "docs/qa/artifacts/assimilation-primary/healing-result.png",
+        "docs/qa/artifacts/assimilation-primary/cycle.json",
+        "docs/qa/assimilation-primary.md#玩家能否看清选择"
+      ]
+    },
+    {
+      "title": "保留选择，读档再出发",
+      "section": "存档、失败与边界情况",
+      "contracts": ["ASSIM-03", "ASSIM-07"],
+      "code": [
+        "src/managers/assimilation-progress.ts#previewPrimary",
+        "src/managers/save-manager.ts#checkpointMatchesAssimilation",
+        "src/managers/save-manager.ts#validAssimilationReceipts",
+        "src/managers/save-manager.ts#saveManager.load"
+      ],
+      "tests": ["tools/qa/check-assimilation-checkpoint.ts", "tools/qa/check-assimilation-progress.ts"],
+      "proof": [
+        "docs/qa/artifacts/assimilation-primary/healing-drawn.png",
+        "docs/qa/artifacts/assimilation-primary/healing-tie.png",
+        "docs/qa/assimilation-primary.md#主源、恢复与复跑"
+      ]
+    }
+  ]
+}

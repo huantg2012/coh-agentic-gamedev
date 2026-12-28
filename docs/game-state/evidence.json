@@ -6,7 +6,7 @@
     "date": "2026-09-20",
     "revision": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
     "scope": "核心循环与出入游戏：本轮只读追踪入口、注册、关键调用和当前规则，登记所列功能与来源。",
-    "limitations": "静态盘点不是运行 PASS、完整代码审计或玩家体验验收；功能 delivery 仅表示已追踪的接入位置。引用文件中未逐行审查的部分及未覆盖组合不据此认可。已对正式四场景注册和会话/出入链建立条目，明确区分终局设计；不代表长期循环或所有失败组合通过。",
+    "limitations": "静态盘点不是运行 PASS、完整代码审计或玩家体验验收；功能 delivery 仅表示已追踪的接入位置。引用文件中未逐行审查的部分及未覆盖组合不据此认可。已对正式四场景注册和会话/出入链建立条目，明确区分终局设计；不代表长期循环或所有失败组合通过。 原版来源中已移除的文件可按记录版本回查（src/ui/dom/loadout-panel.ts）。",
     "sources": [
       {
         "path": "src/config/game-config.ts",
@@ -51,10 +51,6 @@
       {
         "path": "docs/specs/ui-menu-entry-transition.md",
         "role": "spec"
-      },
-      {
-        "path": "src/ui/dom/loadout-panel.ts",
-        "role": "code"
       },
       {
         "path": "src/ui/dom/inspect-dock.ts",
@@ -677,7 +673,7 @@
     "date": "2026-09-20",
     "revision": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
     "scope": "净化点、成长与经济：本轮只读追踪入口、注册、关键调用和当前规则，登记所列功能与来源。",
-    "limitations": "静态盘点不是运行 PASS、完整代码审计或玩家体验验收；功能 delivery 仅表示已追踪的接入位置。引用文件中未逐行审查的部分及未覆盖组合不据此认可。六交互点与修复、供奉、成长、潮汐和稳定度入口已静态追踪；不把历史标记完成等同当前全域验收。",
+    "limitations": "静态盘点不是运行 PASS、完整代码审计或玩家体验验收；功能 delivery 仅表示已追踪的接入位置。引用文件中未逐行审查的部分及未覆盖组合不据此认可。六交互点与修复、供奉、成长、潮汐和稳定度入口已静态追踪；不把历史标记完成等同当前全域验收。 原版来源中已移除的文件可按记录版本回查（src/ui/dom/module-identity-strip.ts、src/ui/dom/offering-panel-styles.ts）。",
     "sources": [
       {
         "path": "src/scenes/purification-scene.ts",
@@ -716,10 +712,6 @@
         "role": "code"
       },
       {
-        "path": "src/ui/dom/module-identity-strip.ts",
-        "role": "code"
-      },
-      {
         "path": "src/managers/game-state.ts",
         "role": "code"
       },
@@ -729,10 +721,6 @@
       },
       {
         "path": "src/ui/dom/defense-panel.ts",
-        "role": "code"
-      },
-      {
-        "path": "src/ui/dom/offering-panel-styles.ts",
         "role": "code"
       },
       {
@@ -796,7 +784,7 @@
     "date": "2026-09-20",
     "revision": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
     "scope": "菜单、报告与 HUD：本轮只读追踪入口、注册、关键调用和当前规则，登记所列功能与来源。",
-    "limitations": "静态盘点不是运行 PASS、完整代码审计或玩家体验验收；功能 delivery 仅表示已追踪的接入位置。引用文件中未逐行审查的部分及未覆盖组合不据此认可。已将 src/ui/dom/*.ts 与标题/场景内入口归属，包含四页报告、备行、三装置分配、供奉、蜕变、场内拾获、两结果及暂停；未做全条件 UI 实测。",
+    "limitations": "静态盘点不是运行 PASS、完整代码审计或玩家体验验收；功能 delivery 仅表示已追踪的接入位置。引用文件中未逐行审查的部分及未覆盖组合不据此认可。已将 src/ui/dom/*.ts 与标题/场景内入口归属，包含四页报告、备行、三装置分配、供奉、蜕变、场内拾获、两结果及暂停；未做全条件 UI 实测。 原版来源中已移除的文件可按记录版本回查（src/ui/dom/inventory-panel-styles.ts、src/ui/dom/module-identity-strip.ts）。",
     "sources": [
       {
         "path": "src/ui/dom/rift-hud.ts",
@@ -855,10 +843,6 @@
         "role": "spec"
       },
       {
-        "path": "src/ui/dom/inventory-panel-styles.ts",
-        "role": "code"
-      },
-      {
         "path": "src/ui/dom/rift-result-panel.ts",
         "role": "code"
       },
@@ -888,10 +872,6 @@
       },
       {
         "path": "src/ui/dom/inspect-dock.ts",
-        "role": "code"
-      },
-      {
-        "path": "src/ui/dom/module-identity-strip.ts",
         "role": "code"
       },
       {
@@ -17709,6 +17689,11 @@
       {
         "path": "docs/qa/artifacts/assimilation-primary/healing-field.png",
         "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-primary/contact-field.png",
+        "role": "art",
+        "note": "新档初入晶化林床，尚未同化。取自该次首次深入的入场截图。"
       }
     ]
   }

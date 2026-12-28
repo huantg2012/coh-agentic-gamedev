@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>玩法导览 · Game State</title>
+<style>
+:root{--ink:#183532;--muted:#516861;--paper:#f6f4ec;--light:#fffef8;--line:#ced7cb;--green:#116958;--rust:#a44525;--serif:"Songti SC","Noto Serif CJK SC",STSong,serif}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:16px/1.68 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,figure,dl,dd{margin:0}h1,h2,h3{font-family:var(--serif);line-height:1.35}h1{font-size:clamp(35px,4.3vw,59px);letter-spacing:.09em}h2{font-size:clamp(25px,2.35vw,36px)}h3{font-size:23px}
+a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:4px}
+small,.note,figcaption{color:var(--muted);font-size:14px}
+b,strong{font-weight:650}button,input,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}
+button{border:0;background:transparent;text-align:inherit;padding:0}button:hover,a:hover{color:var(--rust)}
+:focus-visible{outline:3px solid #d08341;outline-offset:3px}
+.wrap,main,footer{width:min(1160px,92vw);margin:auto}
+header{background:#102e2c;color:#eceddf}
+header .wrap,nav,.row,.links,.chips,.grades{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header .wrap,.row{justify-content:space-between}
+header a{color:#bed9cc;text-decoration:none;font-size:14px}header a:hover{color:white}
+.brand{letter-spacing:.1em;font-weight:700;font-size:13px}
+nav{gap:clamp(12px,2.2vw,36px)}nav a{padding:18px 0 14px;border-bottom:3px solid transparent;font-weight:600}nav .on{color:white;border-color:#eab578}
+main{padding-top:30px;min-height:76vh}
+.hero{position:relative;isolation:isolate;background:#132e2e;color:var(--light);overflow:hidden;border-radius:6px}
+.hero img,.hero:after{position:absolute;right:0;top:0;width:62%;height:100%;object-fit:cover;z-index:-2}
+.hero:after{content:'';z-index:-1;background:linear-gradient(90deg,#132e2e 0%,rgba(19,46,46,.9) 12%,transparent 60%)}
+.intro{padding:clamp(25px,3vw,46px);width:56%}.intro p{color:#e1e9e0;max-width:29em;margin-top:14px;line-height:1.8}
+.kicker{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--green);margin-bottom:8px}
+.hero .kicker{color:#edbf85}.hero button{color:#fff7e7;position:absolute;bottom:14px;right:16px;background:#102323d9;padding:4px 10px;font-size:12px}
+.block{margin-top:32px}
+.row+p,.row+.note,h2+p,h3+p,.intro+div{margin-top:9px}
+.box{border:1px solid var(--line);border-radius:6px;background:var(--light);padding:24px;margin-top:16px}
+.grid,.decision,.stats,.scene,.rules{display:grid;gap:24px;align-items:start;grid-template-columns:1fr 1fr}
+.grid>*,.decision>*,.scene>*{min-width:0}.decision{grid-template-columns:1fr 1.65fr;gap:4%}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.options button,.grades button,.chips button,.steps a,.pill{padding:9px 13px;text-align:center;border:1px solid var(--line);border-radius:4px;background:var(--light);font-size:15px;text-decoration:none}
+button[aria-pressed=true],.steps a.on,.pill{color:white;background:var(--green);border-color:var(--green)}
+.pill:hover{color:white;background:var(--ink)}.price{color:var(--rust);font-weight:600;white-space:pre-line}
+.outcome{border-left:1px solid var(--line);padding-left:5%}.big{font:600 32px/1.4 var(--serif)}
+.routes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.route{padding:14px;background:#e7f1e9;color:var(--green);border-top:3px solid currentColor}
+.route:last-child{background:#f9eee2;color:var(--rust)}.route b{display:block;font:700 20px/1.55 var(--serif)}
+.route p{font-size:14px;margin-top:4px}
+details{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+summary{font-weight:600;color:var(--green)}details[open]>summary{margin-bottom:12px}
+article{margin:18px 0;overflow-wrap:anywhere}article p+p{margin-top:12px}
+.steps{display:flex;gap:6px;margin:20px 0;flex-wrap:wrap}.steps a{flex:auto;padding:11px 7px;font-size:14px}.steps a:hover,.chips button:hover{border-color:var(--rust)}
+.scene{grid-template-columns:1.22fr 1fr;gap:4%;margin:16px 0 30px}
+.photo{display:block;width:100%;line-height:0}.photo img{width:100%;border-radius:5px}
+figcaption{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
+.thumbs{display:flex;gap:8px;margin-top:12px}.thumbs button{width:22%;border:2px solid transparent;line-height:0}
+.thumbs img{width:100%}.thumbs button[aria-pressed=true]{border-color:var(--rust)}
+.links{gap:18px;font-size:14px}.rule{display:block;width:100%;border-top:1px solid var(--line);padding:13px 0;text-align:left}
+code{font-size:13px;color:var(--green);overflow-wrap:anywhere}.rule code{display:block;margin-bottom:4px}
+input{border:1px solid var(--line);border-radius:4px;background:var(--light);width:100%;padding:10px 14px}
+.refs a{display:block;overflow-wrap:anywhere;font:14px/1.7 ui-monospace,monospace;margin-top:7px}
+.rules{align-items:stretch;gap:0 28px;margin-top:16px}.chips{margin:12px 0;gap:6px}.chips button{font-size:14px}
+.stats{grid-template-columns:repeat(3,1fr);gap:14px}.stat{border-top:4px solid var(--muted)}
+.stat:nth-child(2){border-color:var(--green)}.stat:nth-child(3){border-color:var(--rust)}
+.stat p{margin:10px 0}.stat .row{padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.overflow{overflow-x:auto;margin:10px 0}table{border-collapse:collapse;width:100%;text-align:left;font-size:15px}th,td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#e7eee6}td:first-child{min-width:6em}
+footer{margin-top:42px;border-top:1px solid var(--line);padding:17px 0 28px;font-size:13px;color:var(--muted)}
+footer a{margin-left:10px}.warn{color:var(--rust);font-weight:600}
+iframe{width:100%;border:0;height:calc(100dvh - 88px);min-height:460px;display:block}
+dialog{border:0;background:#102e2c;color:white;padding:12px;width:fit-content;max-width:96vw}
+dialog img{display:block;max-width:92vw;max-height:82dvh;margin:auto}dialog::backdrop{background:#041717dd}dialog button{padding:4px 9px;color:white}
+@media(max-width:900px){header .wrap{gap:0;padding-top:10px}nav{width:100%;justify-content:space-between;gap:5px}nav a{padding:8px 0}.scene,.decision{grid-template-columns:1fr;gap:18px}.outcome{padding:0;border:0}.intro{width:68%}.stats{gap:7px}.box{padding:16px}.stat .row{gap:4px}}
+@media(max-width:650px){.intro{width:100%;padding-top:155px}.hero img,.hero:after{width:100%;height:200px}.hero:after{background:linear-gradient(transparent 30%,#132e2e)}.hero button{bottom:auto;top:10px}main{padding-top:18px}.routes,.rules,.grid,.stats{grid-template-columns:1fr}nav a{font-size:13px}.steps a{flex:1 1 45%}.block{margin-top:24px}.stat .row{padding:4px}.box{padding:14px}.options button{font-size:14px}body{font-size:15px}.stats{gap:0}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="../atlas.html">◈　GAME STATE　/　游戏地图</a><nav aria-label="玩法导览"></nav></div></header>
+<main id="view"></main>
+<iframe title="玩法试算" hidden sandbox="allow-scripts" style="display:none"></iframe>
+<footer></footer>
+<dialog><div class="row"><span></span><button autofocus>关闭　×</button></div><img alt="游戏实测画面"></dialog>
+<script type="application/json" id="data">/*DATA*/</script>
+<script type="module">/*BROWSER*/</script>
+</body></html>

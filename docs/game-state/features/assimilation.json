@@ -3,11 +3,11 @@
     "id": "COH-F054",
     "title": "污染、持久同化与培养藏疗愈",
     "domain": "progression",
-    "summary": "DEC-231。三个开放世界中只有占比最高的一个主源生效，最高并列时随机决定并存档。同源提高视距、隐蔽与移动能力，90 点起污染物友好。异源加快污染、扩大索敌、压低移速、提高受击伤害，极高时可能致命。每地首次一趟搜完两处和满污停留可获得同化，归返后可保留、深化、定向或广谱疗愈。培养藏确认区常驻消耗。详见同化规格与 E371。第一人称三地维持原有角色表现，六家族仅保留独立原型。",
+    "summary": "DEC-231。三个开放世界中只有占比最高的一个主源生效，最高并列时随机决定并存档。同源提高视距、隐蔽与移动能力，高度适应时污染物友好。异源加快污染、扩大索敌、压低移速、提高受击伤害，极高时可能致命。每地首次深入和满污停留可获得同化，归返后可保留、深化、定向或广谱疗愈。培养藏确认区常驻消耗。详见同化规格与 E371。第一人称三地维持原有角色表现，六家族仅保留独立原型。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
-      "出发口可连续三趟自选去向，之后抽取下次去向。玩家另选污染程度。行装同化页可查看主源、实效与预测。致命异源需再确认。",
+      "出发口允许连续自选去向，之后抽取下次去向。玩家另选污染程度。行装同化页可查看主源、实效与预测。致命异源需再确认。",
       "裂隙内同趟搜完两个不同地点时结算该地首次深入。污染满后继续累积当地同化。背包显示生效的主源与影响。失陷、放弃和读档不清同化。",
       "净化点培养藏用 Tab 切至同化与疗愈。定向疗愈和深化共用一次归返机会，广谱疗愈使净化点额外承受一次真实冲击。首屏与 V 详情都显示消耗，Esc 可保留离开。",
       "仅DEV美术：docs/art/previews/rift-light-eater-study/；三世界内存会话，连续往返/手动渐变/暂停/移动，无伤、不消费正式自语记录。",
@@ -22,6 +22,14 @@
       {
         "path": "docs/specs/system-assimilation-healing.md",
         "role": "spec"
+      },
+      {
+        "path": "docs/game-state/knowledge/COH-F054.json",
+        "role": "doc"
+      },
+      {
+        "path": "tools/game-state/assimilation-contracts.ts",
+        "role": "test"
       },
       {
         "path": "docs/qa/assimilation-primary.md",
@@ -573,6 +581,16 @@
       {
         "path": "docs/qa/assimilation-family-core-2026-10-24.md",
         "role": "doc"
+      },
+      {
+        "path": "data/rift-field-encounters.csv",
+        "role": "data",
+        "note": "同化试算按裂隙档位读取。"
+      },
+      {
+        "path": "data/rift-field-pressure.csv",
+        "role": "data",
+        "note": "同化试算按裂隙档位读取。"
       }
     ],
     "dependsOn": [

@@ -550,15 +550,6 @@
         "role": "code"
       },
       {
-        "path": "src/ui/dom/inventory-panel-styles.ts",
-        "role": "code"
-      },
-      {
-        "path": "src/ui/dom/loadout-panel.ts",
-        "role": "code",
-        "note": "保留的legacy备行面板；当前正式入口由inventory-presenter→inventoryPanel(prepare)提供，本轮不修改或以此验证。"
-      },
-      {
         "path": "src/systems/last-light-interaction.ts",
         "role": "code",
         "note": "七处真实操作边与世界距离、同层脚圆短路径资格、主目标滞回；正式场景提示/E同源"

@@ -60,10 +60,6 @@
         "role": "code"
       },
       {
-        "path": "src/ui/dom/inventory-panel-styles.ts",
-        "role": "code"
-      },
-      {
         "path": "docs/art/rift-r100-i02-review.md",
         "role": "art",
         "note": "翻找对象的世界来源要求：#loot-world-origin-feedback-2026-10-03"
@@ -284,6 +280,10 @@
       },
       {
         "path": "src/systems/outfit-loot.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
         "role": "code"
       }
     ],
@@ -755,10 +755,6 @@
         "role": "code"
       },
       {
-        "path": "src/ui/dom/inventory-panel-styles.ts",
-        "role": "code"
-      },
-      {
         "path": "tools/inventory/check-preparation-ui.mjs",
         "role": "test"
       },
@@ -794,6 +790,10 @@
       {
         "path": "tools/outfit/check.ts",
         "role": "test"
+      },
+      {
+        "path": "src/ui/dom/pack-styles.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [

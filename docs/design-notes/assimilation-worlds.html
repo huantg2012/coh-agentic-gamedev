@@ -148,7 +148,7 @@ details p{max-width:86ch;margin:9px 0}
   <section aria-labelledby="body-title">
     <div class="head">
       <h2 id="body-title"><span class="index">01</span>体内来源</h2>
-      <div class="total">总同化 <b id="total"></b> / 100</div>
+      <div class="total">总同化 <b id="total"></b> / <span data-rule="maximum"></span></div>
     </div>
     <div id="meter" aria-hidden="true"><i data-world="0"></i><i data-world="1"></i><i data-world="2"></i></div>
     <div id="origins"></div>
@@ -163,8 +163,8 @@ details p{max-width:86ch;margin:9px 0}
     <div class="head">
       <h2 id="forecast-title"><span class="index">02</span>裂隙表现</h2>
       <div class="site">
-        <label>档位<select id="grade"><option value="low">低污染</option><option value="medium" selected>中污染</option><option value="severe">重度污染</option></select></label>
-        <label>当前污染<input id="pollution" type="number" min="0" max="100" value="15" step="1"></label>
+        <label>档位<select id="grade"></select></label>
+        <label>当前污染<input id="pollution" type="number" min="0" value="15" step="1"></label>
       </div>
     </div>
     <div id="worlds" role="group" aria-label="比较目的地"></div>
@@ -188,7 +188,7 @@ details p{max-width:86ch;margin:9px 0}
       <option value="first">首趟免冲击 · 搜两处带柴</option>
       <option value="none">未带回薪柴</option>
     </select></label>
-    <label>净化器完整度<select id="purifier"><option value="ready">至少 25 点</option><option value="broken">低于 25 点</option></select></label>
+    <label>净化器完整度<select id="purifier"></select></label>
     <label>对照方案<select id="action"></select></label>
   </div>
   <div class="result">
@@ -198,102 +198,34 @@ details p{max-width:86ch;margin:9px 0}
 </section>
 <details>
   <summary>计算口径与限制</summary>
-  <p>每个来源占用一部分同化容量，合计最多 100 点。每地首次在一趟出行中搜完两处会增加 6 点当地同化，再按装备和成长抗性减免。这里可以直接设置三地已留下的点数。</p>
-  <p>主源达到 90 点时，同源敌人转为友好，异源风险升至致命。友好时敌人不会主动攻击，环境仍有危险。致命状态下，实际伤害仍取决于敌人和防护。</p>
+  <p>每个来源占用一部分同化容量，合计最多 <span data-rule="maximum"></span> 点。每地首次在一趟出行中搜完两处会增加 <span data-rule="first_contact_points"></span> 点当地同化，再按装备和成长抗性减免。这里可以直接设置三地已留下的点数。</p>
+  <p>主源达到 <span data-rule="primary_friendly_threshold"></span> 点，同源敌人转为友好。主源达到 <span data-rule="foreign_lethal_threshold"></span> 点，异源风险升至致命。友好时敌人不会主动攻击，环境仍有危险。致命状态下，实际伤害仍取决于敌人和防护。</p>
   <p>视距按正前方无遮挡、无额外装备计算。察觉距离取未受惊动的普通巡逻兵。移速和新增污染以同档、同污染下未同化时的表现为基准。单次受伤按普通巡逻兵一击计算，未扣除防护，环境伤害另算。</p>
-  <p>深化只能增加归返地的同化。定向疗愈最多移除所选来源 3 点，搜满两处后提高至 6 点。二者共用一次带柴归返机会，不额外耗薪柴或引发冲击。首趟免冲击时不能定向疗愈。广谱疗愈无需归返机会，各来源等比降低，总量最多减少 15 点，未用的机会随之失效。两种疗愈都要求净化器完整度至少 25 点。</p>
+  <p>深化只能增加归返地的同化，最多增加 <span data-rule="deepen_points"></span> 点。定向疗愈最多移除所选来源 <span data-rule="directed_heal_points"></span> 点，搜满两处后提高至 <span data-rule="directed_deep_heal_points"></span> 点。二者共用一次带柴归返机会，不额外耗薪柴或引发冲击。首趟免冲击时不能定向疗愈。广谱疗愈无需归返机会，各来源等比降低，总量最多减少 <span data-rule="healing_per_cycle"></span> 点，未用的机会随之失效。两种疗愈都要求净化器完整度至少 <span data-rule="healing_purifier_min_hp"></span> 点。</p>
   <p>这里仅比较身体变化，不推演敌人行动、潮汐、净化点损伤或下趟去向限制。点击目的地只能切换观察对象。</p>
 </details>
 </main>
 <script id="rules">
-'use strict';
-// Inline snapshots of data/assimilation.csv and the two rift-field CSVs.
-// tools/qa/check-assimilation-worlds.mjs checks them against production.
-const rule = {
-  maximum:100, pollution_saturation:100, vision_loss:.45, vision_recovery:.35, speed_loss:.1,
-  hostility_reduction:.6, primary_sight_bonus:.15, primary_speed_bonus:.2, primary_friendly_threshold:90,
-  foreign_pollution_gain:.8, foreign_perception_gain:.8, foreign_speed_loss:.44, foreign_damage_gain:4,
-  foreign_lethal_threshold:90, first_contact_points:6, deepen_points:6, directed_heal_points:3,
-  directed_deep_heal_points:6, healing_per_cycle:15, healing_purifier_min_hp:25
-};
-const grades = {
-  low:{fieldSightPercent:132,sight:112,damage:10},
-  medium:{fieldSightPercent:100,sight:124,damage:15},
-  severe:{fieldSightPercent:76,sight:136,damage:21}
-};
-const ids = ['crystal-fibre','cinder-ridge','ruptured-film'];
-const names = ['晶化林床','余烬脊','破膜盆地'];
-const sum = a => a.reduce((v,n) => v+n,0);
-function candidates(a) {
-  const best = Math.max(...a);
-  return a.flatMap((n,i) => n>0 && best-n<=1e-8 ? [i] : []);
-}
-// A preview never commits a tie. Keep an existing winner while its top group
-// is unchanged. Only the confirm and simulation buttons supply a draw.
-function preview(current, a) {
-  const group = candidates(a);
-  const unchanged = current && group.join() === candidates(current.a).join();
-  const primary = group.length<2 ? group[0] ?? null : unchanged ? current.primary : null;
-  return {a, group, primary, pending:primary===null && group.length>1};
-}
-function confirmBody(current, a, random) {
-  const body = preview(current, a);
-  if (body.pending) {
-    body.primary = body.group[Math.floor(random()*body.group.length)];
-    body.pending = false;
-  }
-  return body;
-}
-function measure(a,primary,world,grade,pollution) {
-  const points = primary===null ? 0 : a[primary];
-  const relation = !points ? 'neutral' : primary===world ? 'matched' : 'foreign';
-  const h = relation==='matched' ? points/rule.maximum : 0;
-  const e = relation==='foreign' ? points/rule.maximum : 0;
-  const friendly = relation==='matched' && points+1e-8>=rule.primary_friendly_threshold;
-  const lethal = relation==='foreign' && points+1e-8>=rule.foreign_lethal_threshold;
-  const p = pollution/rule.pollution_saturation;
-  const perception = friendly ? 0 : 1-rule.hostility_reduction*h+rule.foreign_perception_gain*e;
-  const speed = 1+rule.primary_speed_bonus*h-rule.foreign_speed_loss*e**2;
-  const pollutionFactor = 1+rule.foreign_pollution_gain*e;
-  const damageFactor = 1+rule.foreign_damage_gain*e**3;
-  const vision = 1-rule.vision_loss*p+rule.vision_recovery*h*p+rule.primary_sight_bonus*h;
-  const field = grades[grade], scale = field.fieldSightPercent/100, metre = 1.62/31.375;
-  const sight = 232*metre*scale*vision;
-  const patrol = field.sight*metre*Math.min(1,scale)*perception;
-  const hit = friendly ? 0 : Math.round((field.damage*damageFactor+Number.EPSILON)*100)/100;
-  return {relation,points,friendly,lethal,sight,patrol,perception,speed,
-    speedWithPollution:speed*(1-rule.speed_loss*p),pollutionFactor,damageFactor,hit};
-}
-function choices(a,from,trip,broken) {
-  const total = sum(a), actions = [];
-  const room = Math.max(0,rule.maximum-total);
-  if ((trip==='first'||trip==='two') && room>1e-10) {
-    const delta = Math.min(rule.deepen_points,room);
-    actions.push({id:'deepen',target:from,a:a.map((n,i)=>i===from ? n+delta : n)});
-  }
-  if (!broken && (trip==='one'||trip==='two')) {
-    const cap = trip==='two' ? rule.directed_deep_heal_points : rule.directed_heal_points;
-    a.forEach((n,target) => {
-      if (n>0) actions.push({id:'target'+target,target,a:a.map((v,i)=>i===target ? Math.max(0,v-cap) : v)});
-    });
-  }
-  if (!broken && total>0) {
-    const after=Math.max(0,total-rule.healing_per_cycle);
-    actions.push({id:'broad',a:a.map(n=>n===total ? after : n*(after/total))});
-  }
-  return actions;
-}
+// Generated by tools/game-state/assimilation-model.mjs. Edit the CSV or TS sources.
+var assimilationModel=(()=>{var I=Object.defineProperty;var ue=Object.getOwnPropertyDescriptor;var ce=Object.getOwnPropertyNames;var me=Object.prototype.hasOwnProperty;var de=(t,e,r)=>e in t?I(t,e,{enumerable:!0,configurable:!0,writable:!0,value:r}):t[e]=r;var _e=(t,e)=>{for(var r in e)I(t,r,{get:e[r],enumerable:!0})},fe=(t,e,r,n)=>{if(e&&typeof e=="object"||typeof e=="function")for(let i of ce(e))!me.call(t,i)&&i!==r&&I(t,i,{get:()=>e[i],enumerable:!(n=ue(e,i))||n.enumerable});return t};var pe=t=>fe(I({},"__esModule",{value:!0}),t);var b=(t,e,r)=>de(t,typeof e!="symbol"?e+"":e,r);var Fe={};_e(Fe,{assimilationPerMinute:()=>k,candidates:()=>Le,choices:()=>xe,confirmBody:()=>Ne,cost:()=>De,grades:()=>C,ids:()=>c,labels:()=>ne,measure:()=>Ce,names:()=>ie,preview:()=>se,rule:()=>o,sum:()=>oe});var o={maximum:100,pollution_saturation:100,rate_low:.6,rate_medium:.8,rate_severe:1,equipment_resistance_cap:.6,growth_resistance_cap:.2,vision_loss:.45,vision_recovery:.35,corruption_base:.08,corruption_gain:.77,flicker_max:.18,speed_loss:.1,hostility_reduction:.6,healing_per_cycle:15,healing_purifier_min_hp:25,first_contact_points:6,deepen_points:6,directed_heal_points:3,directed_deep_heal_points:6,primary_sight_bonus:.15,primary_speed_bonus:.2,primary_friendly_threshold:90,foreign_pollution_gain:.8,foreign_perception_gain:.8,foreign_speed_loss:.44,foreign_damage_gain:4,foreign_lethal_threshold:90,directed_visits:3};var d={departureWorlds:["crystal-fibre","cinder-ridge","ruptured-film"]};var E=o.maximum,ve=o.pollution_saturation,Ae=o.healing_per_cycle,g=o.healing_purifier_min_hp,Be=o.first_contact_points,D=o.deepen_points,F=o.directed_heal_points,H=o.directed_deep_heal_points,he=o.primary_sight_bonus,Ee=o.primary_friendly_threshold,ge=o.foreign_lethal_threshold,U=1e-8;function x(t,e){return t+U>=e}function S(t){let{departureWorlds:e}=d,r=i=>t.worlds[i]??0,n=Math.max(0,...e.map(r));return e.filter(i=>r(i)>0&&n-r(i)<=U)}function w(t,e,r){let n=e&&d.departureWorlds.some(u=>u===e)?A(t.worlds[e]??0):0,i=n?e===r?"matched":"foreign":"neutral",s=i==="matched"?n/E:0,a=i==="foreign"?n/E:0,l=i==="matched"&&x(n,Ee);return{primary:n?e:null,worldId:r,points:n,relation:i,sightBonus:he*s,perceptionFactor:l?0:1-o.hostility_reduction*s+o.foreign_perception_gain*a,speedFactor:1+o.primary_speed_bonus*s-o.foreign_speed_loss*a**2,damageFactor:1+o.foreign_damage_gain*a**3,pollutionFactor:1+o.foreign_pollution_gain*a,friendly:l,lethal:i==="foreign"&&x(n,ge)}}function M(t,e){let r=G(t,e.relation==="matched"?e.points:0);return{...r,radiusScale:r.radiusScale+e.sightBonus,speedMult:r.speedMult*e.speedFactor}}function A(t,e=o.maximum){if(!Number.isFinite(t))throw new Error("Non-finite physiology value");return Math.max(0,Math.min(e,t))}function Se(t,e,r){return t*(1-A(e,o.equipment_resistance_cap))*(1-A(r,o.growth_resistance_cap))}function k(t,e=0,r=0){let n=t==="severe"?o.rate_severe:t==="medium"?o.rate_medium:o.rate_low;return Se(n,e,r)}function G(t,e){let r=A(t)/100,n=A(e)/100;return{radiusScale:1-o.vision_loss*r+o.vision_recovery*n*r,edgeCorruption:o.corruption_base+o.corruption_gain*r,screenFlicker:o.flicker_max*r*r,speedMult:1-o.speed_loss*r}}function v(t){return Math.max(0,A(t)-Ae)}var _=class{constructor(e){b(this,"state");this.state=e}next(){this.state|=0,this.state=this.state+1831565813|0;let e=Math.imul(this.state^this.state>>>15,1|this.state);return e=e+Math.imul(e^e>>>7,61|e)^e,((e^e>>>14)>>>0)/4294967296}nextGaussian(){let e=Math.max(1e-12,this.next()),r=this.next();return Math.sqrt(-2*Math.log(e))*Math.cos(Math.PI*2*r)}nextInt(e,r){return Math.floor(this.next()*(r-e+1))+e}nextFloat(e,r){return this.next()*(r-e)+e}pick(e){return e[Math.floor(this.next()*e.length)]}shuffle(e){for(let r=e.length-1;r>0;r--){let n=Math.floor(this.next()*(r+1));[e[r],e[n]]=[e[n],e[r]]}return e}};function B(){return(Date.now()^Math.random()*4294967295)>>>0}function R(t,e){let r=t>>>0;for(let n=0;n<e.length;n++)r=Math.imul(r^e.charCodeAt(n),2654435769);return r^=r>>>16,r=Math.imul(r,2146121005),r^=r>>>15,r>>>0}var Ie=o.directed_visits,be=d.departureWorlds;function Y(t){let e=R(t,"primary-route"),r=new _(e);return{remaining:Ie,seed:Math.floor(r.next()*4294967296),worldId:r.pick(be)}}function T(t,e,r){let n=S(r);if(n.length<2)return{primary:n[0]??null,candidates:n};let i=S(t);return{primary:i.length===n.length&&n.every((a,l)=>a===i[l])?e:null,candidates:n}}function X(t,e,r){let{primary:n,candidates:i}=T(e,t.primary,r);if(n||!i.length)return t.primary===n?t:{...t,primary:n};let s=new _(t.tieSeed).pick(i);return{...t,primary:s,tieSeed:R(t.tieSeed,"primary-tie")}}function V(t=B()){return{version:1,primary:null,tieSeed:t,route:Y(t),contacts:[],trip:null,opportunity:null}}function O(t,e){return e==="unattributed"?t.unattributed:Object.prototype.hasOwnProperty.call(t.worlds,e)?t.worlds[e]:0}function W(t,e,r,n){if(!r)return{version:1,worlds:{},unattributed:0};if(r===e)return t;let i={...t.worlds},s=t.unattributed;if(r<e&&n===void 0){let a=r/e,l=u=>u===e?r:Math.min(r,u*a);for(let u of Object.keys(i))i[u]=l(i[u]);s=l(s)}else{let a=n??"unattributed",l=O(t,a),u=r<=e-l?0:l===e?r:Math.min(r,l+(r-e));a==="unattributed"?s=u:u>0?i[a]=u:delete i[a]}return{version:1,worlds:i,unattributed:s}}var h;function K(t){h=t}var m={getAssimilation:()=>h.total,getAssimilationSources:()=>h.sources,getAssimilationPrimary:()=>null,getAssimilationOpportunity:()=>h.offer,getModule:()=>({hp:h.hp}),getHealingCycles:()=>0},y={getRun:()=>h.run,hasFrameTransaction:()=>!1},j={hasPendingSave:()=>!1},q={getLevel:()=>0},Z={getForecastReading:()=>null};function $(){let t=y.getRun();return j.hasPendingSave()||y.hasFrameTransaction()?"pending-save":t?.status==="active"?"run-active":t&&!t.baseSettled?"return-pending":null}function z(t,e,r){let n=m.getAssimilationSources(),i=W(n,t,e,r);return{sources:i,...T(n,m.getAssimilationPrimary(),i)}}function P(t,e){let r=m.getAssimilationOpportunity(),n=y.getRun(),i=m.getAssimilation(),s=t==="deepen"?r?.worldId??null:e??null,a=$(),l=i;if(!a)if(!r||!n||r.runId!==n.id||n.outcome!=="extract"||(n.kindlingGained??0)<=0)a="no-opportunity";else if(t==="deepen")r.searches<2?a="insufficient-searches":i>=E?a="full":l=Math.min(E,i+D);else if(!r.impactOccurred)a="impact-skipped";else if((m.getModule("PURIFIER")?.hp??0)<g)a="purifier-damaged";else{let u=s?O(m.getAssimilationSources(),s):0,f=r.searches>=2?H:F;l=Math.max(0,i-Math.min(f,u)),l===i&&(a="unaffected")}return{available:!a,reason:a,before:i,after:l,worldId:s,...z(i,l,s??void 0)}}function J(){let t=m.getAssimilation(),e=v(t),r=m.getModule("PURIFIER")?.hp??0,n=$()??(t<=0?"unaffected":r<g?"purifier-damaged":m.getHealingCycles()>=Number.MAX_SAFE_INTEGER?"cycle-limit":null);return{...z(t,e),available:n===null,reason:n,assimilationBefore:t,assimilationAfter:e,reduction:t-e,purifierHp:r,requiredPurifierHp:g,forecast:Z.getForecastReading(q.getLevel("growth_forecast_clarity"),{forceImpact:!0})}}var Q=[{grade:"low",fieldSightPercent:132,sight:112,damage:10},{grade:"medium",fieldSightPercent:100,sight:124,damage:15},{grade:"severe",fieldSightPercent:76,sight:136,damage:21}],L={low:{fieldSightPercent:132,sight:112,damage:10},medium:{fieldSightPercent:100,sight:124,damage:15},severe:{fieldSightPercent:76,sight:136,damage:21}};var Dt=Math.PI*2,Ft={right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2};function ee(t,e,r,n=0,i=1){return 232*M(e,r).radiusScale*(L[t].fieldSightPercent/100)*(1+n/100)*i}function te(t,e){let{sight:r}=Q.find(n=>n.grade===t);return r*Oe(L[t].fieldSightPercent/100,e.perceptionFactor)}function Oe(t,e){return Math.min(1,t)*e}var Pe=19.36728395061728,N=t=>t/Pe;var re=t=>Math.round((t+Number.EPSILON)*100)/100;var{grades:C,labels:ne,names:ie}={grades:{low:{fieldSightPercent:132,sight:112,damage:10},medium:{fieldSightPercent:100,sight:124,damage:15},severe:{fieldSightPercent:76,sight:136,damage:21}},labels:{low:"低污染",medium:"中污染",severe:"重度污染"},names:["晶化林床","余烬脊","破膜盆地"]};var c=d.departureWorlds,oe=t=>t.reduce((e,r)=>e+r,0);function p(t){let e={};return t.forEach((r,n)=>{r>0&&(e[c[n]]=r)}),{version:1,worlds:e,unattributed:0}}var Le=t=>S(p(t)).map(e=>c.indexOf(e));function se(t,e){let r=T(p(t?.a??[]),c[t?.primary]??null,p(e)),n=r.candidates.map(i=>c.indexOf(i));return{a:e,group:n,primary:r.primary===null?null:c.indexOf(r.primary),pending:r.primary===null&&n.length>1}}function Ne(t,e,r){let n=se(t,e);if(!n.pending)return n;let i=Math.floor(r()*4294967296),s={...V(i),primary:c[t?.primary]??null},a=X(s,p(t?.a??[]),p(e));return{...n,primary:c.indexOf(a.primary),pending:!1}}function Ce(t,e,r,n,i){let s=w(p(t),c[e]??null,c[r]);return{...s,sight:N(ee(n,i,s)),patrol:N(te(n,s)),perception:s.perceptionFactor,speed:s.speedFactor,speedWithPollution:M(i,s).speedMult,hit:s.friendly?0:re(C[n].damage*s.damageFactor)}}function xe(t,e,r,n){let i={id:"offline",baseSettled:!0,status:"settled",outcome:"extract",kindlingGained:r==="none"?0:1},s=r==="none"?null:{runId:i.id,worldId:c[e],searches:r==="one"?1:2,impactOccurred:r!=="first"};K({run:i,offer:s,sources:p(t),total:oe(t),hp:n?0:o.healing_purifier_min_hp});let a=[];function l(u,f,ae){f.available&&a.push({id:u,target:ae,a:c.map(le=>f.sources.worlds[le]??0)})}return l("deepen",P("deepen"),e),c.forEach((u,f)=>l("target"+f,P("target",u),f)),l("broad",J()),a}function De(t,e=!0){return t==="keep"?"不消耗归返机会或薪柴。":t==="broad"?"净化点承受一次冲击，薪柴 0。潮汐与供奉推进。"+(e?"本次归返机会失效。":""):"归返机会 1 次，薪柴 0，无额外冲击。"}return pe(Fe);})();
+const {rule,ids,names,labels,grades,sum,candidates,preview,confirmBody,measure,choices,cost}=assimilationModel;
 </script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const fmt = n => String(Number(n.toFixed(2)));
+document.querySelectorAll('[data-rule]').forEach(el=>{el.textContent = rule[el.dataset.rule];});
+for (const [id,label] of Object.entries(labels)) $('grade').add(new Option(label,id));
+$('pollution').max=rule.pollution_saturation;
+$('purifier').add(new Option('至少 '+rule.healing_purifier_min_hp+' 点','ready'));
+$('purifier').add(new Option('低于 '+rule.healing_purifier_min_hp+' 点','broken'));
 const base = preview(null,[0,0,0]);
+const high = Math.max(rule.primary_friendly_threshold,rule.foreign_lethal_threshold);
 const presets = [
   {a:[rule.first_contact_points,0,0],world:0,from:0,trip:'first',action:'deepen'},
   {a:[24,21,0],world:1,from:1,trip:'two',action:'deepen'},
   {a:[30,30,30],world:2,from:1,trip:'two',action:'broad'},
-  {a:[90,6,0],world:1,from:0,trip:'two',action:'broad'}
+  {a:[high,Math.min(rule.first_contact_points,rule.maximum-high,high/2),0],world:1,from:0,trip:'two',action:'broad'}
 ];
 let current = base, draft = base.a.slice(), world = 0, receipt = null;
 const clamp = (n,max) => Math.max(0,Math.min(n,max));
@@ -309,7 +241,7 @@ function relation(m) {
 }
 function effects(body,w) {
   const winners = body.pending ? body.group : [body.primary];
-  const list = winners.map(i => measure(body.a,i,w,$('grade').value,clamp(Number($('pollution').value),100)));
+  const list = winners.map(i => measure(body.a,i,w,$('grade').value,clamp(Number($('pollution').value),rule.pollution_saturation)));
   return list.filter((item,i)=>list.findIndex(m=>m.relation===item.relation)===i);
 }
 function actionLabel(action) {
@@ -319,7 +251,7 @@ function actionLabel(action) {
 function paintBody(body) {
   $('total').textContent = fmt(sum(draft));
   draft.forEach((v,i) => {
-    $('meter').children[i].style.width = v+'%';
+    $('meter').children[i].style.width = (v/rule.maximum*100)+'%';
     $('slide'+i).value = v;
     if (document.activeElement!==$('value'+i)) $('value'+i).value = fmt(v);
   });
@@ -379,7 +311,7 @@ function paintTable(body,next,action) {
   else if (effects(before,world)[0].friendly || (after && effects(after,world)[0].friendly))
     message += '。友好时敌人不会主动攻击，环境仍有危险。';
   else if (effects(before,world)[0].lethal || (after && effects(after,world)[0].lethal))
-    message += '。主源达到 90 点时，异源裂隙的受伤风险升至致命。';
+    message += '。主源达到 '+rule.foreign_lethal_threshold+' 点时，异源裂隙的受伤风险升至致命。';
   else message += '。移速与污染增长均以同条件下未同化时为基准。';
   $('verdict').textContent = message;
 }
@@ -407,15 +339,12 @@ function render(preferred) {
   if (end) {
     $('change').textContent = '总同化 '+fmt(sum(start.a))+' → '+fmt(sum(end.a))+'　·　主源 '+bodyName(start)+' → '+bodyName(end);
     const opportunity = choices(start.a,from,trip,broken).some(item=>item.id!=='broad');
-    const cost = plan.id==='broad'
-      ? '本次消耗　净化点承受一次冲击，薪柴 0。潮汐与供奉推进。'+(opportunity?'本次归返机会失效。':'')
-      : '本次消耗　归返机会 1 次，薪柴 0，无额外冲击。';
-    $('cost').textContent = (end.pending ? '最高来源将并列，模拟时随机判定。' : '')+cost;
+    $('cost').textContent = (end.pending ? '最高来源将并列，模拟时随机判定。' : '')+'本次消耗　'+cost(plan.id,opportunity);
   } else {
     $('change').textContent = body.pending ? '请先确认并列来源' : '当前只能保留原状';
     $('cost').textContent = body.pending ? '上表列出可能的结果，切换目的地不会选定主源。'
-      : (broken ? '净化器低于 25 点，无法疗愈。' : '当前没有可疗愈的同化。')+
-        (sum(draft)>=100 ? '总同化已满，无法深化。' : '搜满两处并带回薪柴，才能深化。');
+      : (broken ? '净化器低于 '+rule.healing_purifier_min_hp+' 点，无法疗愈。' : '当前没有可疗愈的同化。')+
+        (sum(draft)>=rule.maximum ? '总同化已满，无法深化。' : '搜满两处并带回薪柴，才能深化。');
   }
   if (dirty() && !body.pending) $('hint').textContent = '当前为试算预览。请先确认来源数值，再模拟归返。';
 }
@@ -433,18 +362,18 @@ names.forEach((name,i)=>{
   const row = document.createElement('div');
   row.className='origin'; row.dataset.world=i;
   row.innerHTML='<label for="value'+i+'"><i class="dot"></i>'+name+'</label>'+
-    '<input type="range" aria-label="'+name+'点数滑杆" id="slide'+i+'" min="0" max="100" step="0.1">'+
-    '<input type="number" id="value'+i+'" min="0" max="100" step="any">';
+    '<input type="range" aria-label="'+name+'点数滑杆" id="slide'+i+'" min="0" max="'+rule.maximum+'" step="0.1">'+
+    '<input type="number" id="value'+i+'" min="0" max="'+rule.maximum+'" step="any">';
   $('origins').append(row);
   const edit = e => {
     if (e.target.value==='') return;
     receipt=null;
-    const available = Math.max(0,100-sum(draft.filter((_,j)=>j!==i)));
+    const available = Math.max(0,rule.maximum-sum(draft.filter((_,j)=>j!==i)));
     const over = Number(e.target.value)>available+1e-8;
     draft[i] = clamp(Number(e.target.value),available);
     if (Number(e.target.value)!==draft[i]) e.target.value=fmt(draft[i]);
     render();
-    if (over) $('tie').textContent = '总同化最多 100 点。要提高这一项，请先调低其他来源。';
+    if (over) $('tie').textContent = '总同化最多 '+rule.maximum+' 点。要提高这一项，请先调低其他来源。';
   };
   $('slide'+i).oninput=edit; $('value'+i).oninput=edit;
   $('value'+i).onblur=()=>{ $('value'+i).value=fmt(draft[i]); };
@@ -456,7 +385,7 @@ names.forEach((name,i)=>{
 });
 Array.from($('examples').children).forEach((button,i)=>{button.onclick=()=>loadExample(i);});
 for (const id of ['from','trip','purifier','grade','action']) $(id).onchange=()=>render();
-$('pollution').oninput=()=>{ if ($('pollution').value!=='') $('pollution').value=clamp(Number($('pollution').value),100); render(); };
+$('pollution').oninput=()=>{ if ($('pollution').value!=='') $('pollution').value=clamp(Number($('pollution').value),rule.pollution_saturation); render(); };
 $('pollution').onblur=()=>{if ($('pollution').value==='') $('pollution').value=0;};
 $('confirm').onclick=()=>{
   if (!dirty()) return;
