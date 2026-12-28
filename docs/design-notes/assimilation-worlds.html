@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同化与疗愈 · 同一副身体，换一处裂隙</title>
+<style>
+:root{color-scheme:light;--ink:#182f2b;--muted:#51635f;--paper:#f5f3e9;--card:#fffef8;--rule:#d3d8cb;--pine:#104b40;--rust:#a04427;--crystal:#227763;--cinder:#b8532c;--film:#526f9e;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;--book:"Songti SC","Noto Serif CJK SC",STSong,serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:15px/1.6 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+main{width:min(1152px,94%);margin:0 auto;padding:30px 0 48px}
+h1,h2,p{margin:0}h1,h2{font-family:var(--book);font-weight:700;line-height:1.28}h1{font-size:clamp(28px,3.1vw,42px);letter-spacing:.04em}h2{font-size:22px}
+header,.rail,.row,.controls,.presets,.readout{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header,.rail,.row,.readout{justify-content:space-between}
+.rail{color:var(--pine);font-size:12px;letter-spacing:.17em;font-weight:650;padding-bottom:10px;border-bottom:1px solid var(--pine)}
+header{margin:20px 0 19px;align-items:flex-end}
+header p{font-size:14px;color:var(--muted);margin-top:8px}
+button,select{font:inherit;color:var(--ink);cursor:pointer;border:1px solid #bac6bc;background:var(--card);border-radius:5px;padding:7px 12px;font-size:14px}
+button:hover,select:hover{border-color:var(--pine);background:#e8efe6}
+:focus-visible{outline:3px solid #dc8423;outline-offset:3px}
+button[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:white}
+.presets{gap:6px}
+section{margin:14px 0;padding:20px 24px;background:var(--card);border:1px solid var(--rule);border-radius:10px}
+small,.note{font-size:13px;line-height:1.65;color:var(--muted)}
+.index{display:inline-block;font:600 12px var(--sans);color:var(--muted);margin-right:10px;letter-spacing:.08em;vertical-align:middle}
+.total{font:700 24px var(--book);color:var(--pine)}
+.track{display:flex;gap:0;height:8px;overflow:hidden;border-radius:3px;background:#e6e6db;margin:10px 0 15px}
+.track i{background:var(--color)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.grid>*:nth-child(1),.track i:nth-child(1){--color:var(--crystal)}
+.grid>*:nth-child(2),.track i:nth-child(2){--color:var(--cinder)}
+.grid>*:nth-child(3),.track i:nth-child(3){--color:var(--film)}
+.source label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
+.source label span:before{content:"";background:var(--color);width:9px;height:9px;display:inline-block;margin-right:8px;transform:rotate(45deg)}
+.source output{color:var(--color);font-weight:700;font-size:19px}
+input[type=range]{display:block;width:100%;margin:0;height:26px;accent-color:var(--color);cursor:pointer}
+.controls{font-size:14px;gap:10px 20px}
+.controls label{display:inline-flex;gap:8px;align-items:center}
+.controls select{padding:5px 8px;max-width:100%}
+.controls.bottom{margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
+.worlds{gap:12px;margin:14px 0 10px}
+.worlds button{text-align:left;display:grid;grid-template-columns:1fr 94px;align-items:center;gap:2px 6px;padding:14px 16px;border:1px solid #c3cbbf;background:#f8f8ef;border-radius:7px;position:relative}
+.worlds b{font-size:19px;font-family:var(--book);letter-spacing:.05em}
+.worlds button span{grid-column:1/3;white-space:nowrap;color:var(--muted);font-size:13px}
+.worlds button svg{color:var(--color);width:94px;height:47px;grid-column:2;grid-row:1}
+.worlds button[aria-pressed=true]{color:white;background:#17473f;border-color:#17473f}
+.worlds button[aria-pressed=true] span,.worlds button[aria-pressed=true] svg{color:#ebf5e7}
+.worlds button:hover{box-shadow:0 0 0 2px var(--color)}
+.summary{border-left:3px solid #bd8e4c;background:#f6f1e3;padding:11px 15px;margin:12px 0 15px;line-height:1.7;font-size:14px}
+table{width:100%;border-spacing:0;font-size:15px}
+td,th{padding:11px 9px;text-align:right;border-bottom:1px solid var(--rule);line-height:1.55}
+thead th{color:var(--muted);font-size:13px;font-weight:500;border-top:1px solid var(--rule);background:#f4f5ed}
+th:first-child{text-align:left}
+tbody th{font-size:15px}
+tbody th small{display:block;font-size:12px;font-weight:400;line-height:1.5}
+tr[data-action=keep]{background:#eaf0e7}
+td em{display:block;font-size:12px;font-style:normal;font-weight:500}
+.bad{color:var(--rust)}
+
+#comparison .note{margin-top:12px}
+
+.more{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:0 2px}
+.more h3{margin:6px 0;font-size:15px}.more p{font-size:14px;color:var(--muted)}
+details{margin-top:20px;border-block:1px solid #c0cbbc;padding:12px 2px;color:var(--muted);font-size:14px}summary{font-weight:600;color:var(--pine);cursor:pointer}details p{margin:10px 0}
+footer{margin-top:15px;color:var(--muted);font-size:12px}
+@media(max-width:950px){
+ main{width:96%}section{padding:16px}.worlds button{grid-template-columns:1fr 60px;padding:10px}.worlds button svg{width:60px;height:38px}
+ td,th{padding:8px 4px;font-size:14px}.worlds button span{font-size:12px}.grid{gap:12px}
+}
+@media(max-width:770px){
+ main{width:93%;padding-top:16px}.rail{font-size:11px;letter-spacing:.09em}header{margin:16px 0}h2{font-size:20px}
+ .presets button{padding:7px 9px;font-size:13px}.controls{gap:9px 14px}
+ section{margin:12px 0;padding:14px}.more{grid-template-columns:1fr;gap:12px}
+ .worlds{gap:6px}.worlds button{display:flex;flex-direction:column;padding:7px 1px;text-align:center}
+ .worlds button b{font-size:16px}.worlds button svg{width:70px;height:32px;order:-1}
+ .worlds button span{white-space:normal;font-size:12px}.worlds span i{display:block}
+ .source{grid-template-columns:1fr;gap:6px}.source>div{display:grid;grid-template-columns:minmax(110px,40%) 1fr;gap:13px;align-items:center}.source label{font-size:14px;gap:2px}.source output{font-size:16px}
+ .controls.bottom label{justify-content:space-between;flex:1 1 190px}.bottom select{min-width:138px}
+ .readout{gap:4px}.readout small{font-size:12px}.total{font-size:21px}
+ table,tbody{display:block}thead{display:none}tbody{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ tbody tr{display:block;padding:10px;border:1px solid var(--rule);border-radius:6px}
+ tbody th{display:block;padding:0 0 6px}tbody td{display:flex;align-items:center;flex-wrap:wrap;gap:6px;justify-content:flex-end;border:none;padding:4px 0;font-size:14px}
+ td:before{content:attr(data-label);font-size:12px;color:var(--muted);margin-right:auto}
+ td em{font-size:11px}
+}
+@media(max-width:615px){
+ tbody{grid-template-columns:1fr}.controls{font-size:13px}.controls select{font-size:13px}
+ .source>div{grid-template-columns:118px 1fr}
+ .rail{gap:3px}.index{margin-right:6px}
+}
+@media print{section{break-inside:avoid}button,select{border-color:#777}main{width:100%;padding:0}body{background:white}}
+
+.worlds i{font-style:normal}
+input[type=number]{width:102px;border:1px solid #bac6bc;border-radius:5px;padding:6px 8px;font:inherit;background:white;color:var(--ink)}
+#start{width:64px}#broken{accent-color:var(--pine)}
+.controls{margin-top:12px}
+.effect{padding:8px 14px 13px;border-left:3px solid}
+.effect h3{line-height:1.6}.effect p{color:var(--ink);font-size:14px}
+.gain{background:#ecf3ec;color:var(--pine)}
+.cost{background:#f8eee5;color:#923d20}
+#result{margin-top:14px}
+#comparison .summary,#result .summary{margin-bottom:0}
+#basis{margin-bottom:10px}
+@media(max-width:770px){
+ .worlds button span{font-size:0}.worlds button span i{height:auto;font:normal 12px/1.6 var(--sans)}
+ .effect{padding:6px 10px 10px}.source>div{grid-template-columns:128px 1fr}.grid.worlds{gap:5px}
+ .controls label{justify-content:space-between;flex:1 1 205px}.controls label:has(#broken){justify-content:flex-start}.bottom select{min-width:125px}
+}
+@media(max-width:375px){.worlds button b{font-size:14px}.index{font-size:10px}h2{font-size:18px}.rail{letter-spacing:.02em}.controls.bottom label{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<main>
+<div class="rail"><span>COH　/　同化与疗愈</span><span>三世界设计提案　·　离线试算</span></div>
+<header>
+  <div><h1>同一副身体，换一处裂隙</h1>
+    <p>每一份同化只在来源地帮助你。去其他地方，它会让污染积得更快。</p>
+  </div>
+  <div class="presets" id="presets" role="group" aria-label="载入示例">
+    <button>两地往返</button><button>首次深入</button><button>纯同源</button><button>三地均分</button><button>满污临界</button><button>同化已满</button>
+  </div>
+</header>
+<section>
+  <div class="readout">
+    <h2><span class="index">01</span>身体里留下了什么</h2>
+    <div class="total" id="total"></div>
+  </div>
+  <div class="track" id="track" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="grid source" id="sources"></div>
+  <p class="note" id="sliderHelp">每点占全身 1%。总量最多 100 点。拖动时只改变这一处，满额时请先降低一处。</p>
+</section>
+<section>
+  <div class="row"><h2><span class="index">02</span>下一趟去哪里</h2><small>切换目的地，身体构成保持不变。</small></div>
+  <div class="grid worlds" id="worlds" role="group" aria-label="下趟目的地"></div>
+  <div id="result" aria-live="polite">
+    <div class="more">
+      <div class="effect gain"><h3 id="matched"></h3><p id="matchedText"></p></div>
+      <div class="effect cost"><h3 id="foreign"></h3><p id="foreignText"></p></div>
+    </div>
+    <p class="summary" id="summary"></p>
+  </div>
+</section>
+<section id="comparison">
+  <div class="row"><h2><span class="index">03</span>回到培养藏，改哪一份</h2>
+    <small>默认保留。下表各行均从同一副身体开始。</small>
+  </div>
+  <div class="controls bottom">
+    <label>刚从哪里归来<select id="origin"></select></label>
+    <label>归返经历<select id="trip">
+      <option value="two">搜两处以上 · 带柴</option>
+      <option value="one">搜一处 · 带柴</option>
+      <option value="first">首次免伤 · 搜两处带柴</option>
+      <option value="none">失陷或未带薪柴</option>
+    </select></label>
+    <label><input type="checkbox" id="broken">净化器低于 25 点</label>
+  </div>
+  <div class="controls">
+    <label>下趟污染档<select id="grade"><option>低</option><option>中</option><option>重</option></select></label>
+    <label>入场污染<input id="start" type="number" value="15" min="0" max="100" step="1"></label>
+    <label>原始新增污染<input id="base" type="number" min="0" max="150" step="any" value="45"></label>
+    <button id="sample">代入重档接战记录</button>
+  </div>
+  <p class="note" id="basis"></p>
+  <table>
+    <thead><tr><th scope="col">归返决定</th><th scope="col">同源 / 异源</th><th scope="col">新增倍率</th><th scope="col">满污前余量</th><th scope="col">终点污染</th><th scope="col">你的视距</th><th scope="col">巡逻察觉</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="choices" class="summary"></p>
+  <p class="note">满污前余量表示还能承担多少原始新增污染。视距按终点污染、无额外视距装备、正前方无遮挡的普通巡逻兵计算。假定带回的薪柴尚未花掉。广谱的额外冲击会影响后续装置状态，表内只比较身体变化。</p>
+</section>
+<details>
+  <summary>计算口径与限制</summary>
+  <p>同源 H 只取目的地的点数。异源 E 是其余两地之和。两者都除以 100 得到各自的生效比例。其余身体保持中性。切换污染档位影响基础距离，不改变匹配关系。</p>
+  <p>令 p = 当趟污染 / 100，h = H / 100，e = E / 100。辨认半径倍率为 1 − 0.45p + 0.35hp，非追击主动察觉距离倍率为 1 − 0.60h。已有追击、显式声音与伤害仍按原规则处理。</p>
+  <p>新增倍率为 1 + 0.50e。原始新增污染是未受异源影响时原本应付的点数。入场污染加上放大后的新增量，最多为 100。示例假设沿途不析污、不改变路径，不推演敌人反应或满污后的久留。切换档位不会替你改写手动输入的暴露量。</p>
+  <p>首次深入示例采用无抗性的第二处揭晓结果。重档记录来自破膜盆地请求种子 49 的接战路线，入场 15，原始新增约 65.48。换目的地时只借用相同暴露量做对照。这里不会读取或写入游戏存档。</p>
+</details>
+<footer>同化与疗愈　/　数值验证用　·　现行游戏仍使用单值同化</footer>
+</main>
+<script id="rules">
+'use strict';
+const sum = a => a.reduce((v,n) => v+n, 0);
+const metre = 1.62/31.375;
+const sample = 65.4767;
+function measure(a,world,grade,start,base) {
+  const H = a[world], E = sum(a.filter((_,i) => i !== world));
+  const rate = 1 + .005*E;
+  const capacity = (100-start)/rate;
+  const end = Math.min(100, start+base*rate);
+  const air = [1.32,1,.76][grade];
+  const vision = 1 - (.45-.0035*H)*end/100;
+  const perception = 1 - .006*H;
+  const sight = 232*metre*air*vision;
+  const patrol = [112,124,136][grade]*metre*Math.min(1,air)*perception;
+  return {H,E,rate,capacity,end,vision,perception,sight,patrol};
+}
+function choices(a,from,trip,broken) {
+  const actions = [{id:'keep',a}];
+  const room = Math.max(0,100-sum(a));
+  if (room > 1e-9 && (trip==='two' || trip==='first')) {
+    const d = Math.min(6,room);
+    actions.push({id:'accept',d,a:a.map((v,i) => i===from ? v+d : v)});
+  }
+  if (!broken && sum(a)>0) {
+    if (trip==='one' || trip==='two') {
+      a.forEach((v,i) => {
+        if (v===0) return;
+        const d = Math.min(v,trip==='one' ? 3 : 6);
+        actions.push({id:'heal',target:i,d,a:a.map((n,j) => i===j ? n-d : n)});
+      });
+    }
+    const d = Math.min(sum(a),15);
+    actions.push({id:'broad',d,a:a.map(v => v*((sum(a)-d)/sum(a)))});
+  }
+  return actions;
+}
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const names = ['晶化林床','余烬脊','破膜盆地'];
+const short = ['林床','余烬脊','盆地'];
+const glyphs=[
+'M2 43H96M8 43l14-28 4 19 9-26 7 25 9-32 11 34 16-21-3 21 13-7 4 15M22 15l-4 28m17-35-4 35M51 1l-3 42m3-42 6 42m21-29-11 29M7 43l19-9 17 9m5-8 13 8 15-8 7 8',
+'M2 43h94M2 40l20-18 12 4L53 5l17 21 11-4 15 18M7 42l17-14 10 3 19-20 11 20 14-2 15 13M17 43l10-9 10 3 15-16 8 14 15-1 9 9M32 43l17-11 9 11m20-33 2-4M27 13l-3-5m48 11 4-5M42 8l-2-6',
+'M1 20Q10 38 34 12Q43 5 51 15T74 23Q89 16 96 9M1 25Q12 44 36 17Q43 11 50 21T76 29Q90 21 96 16M2 30Q15 52 39 22Q43 18 48 28T79 34L96 22M6 39Q27 52 41 30M46 33Q66 54 94 31M19 15Q29 2 39 5M57 10Q72 22 88 6'
+];
+const presets = [
+  [[60,20,0],0,1,'two',1,45],
+  [[6,0,0],0,0,'first',0,20],
+  [[60,0,0],0,0,'two',1,45],
+  [[20,20,20],1,2,'two',1,45],
+  [[60,0,30],0,2,'two',2,sample],
+  [[100,0,0],0,1,'one',2,60]
+];
+const num = (v,d=2) => String(Math.round((v+Number.EPSILON)*10**d)/10**d);
+const sources = $('sources'), worlds = $('worlds');
+let a, to;
+names.forEach((title,i) => {
+  sources.insertAdjacentHTML('beforeend','<div><label for="s'+i+'"><span>'+title+'</span><output id="v'+i+'" for="s'+i+'"></output></label><input id="s'+i+'" type="range" min="0" max="100" step="0.1" aria-describedby="sliderHelp"></div>');
+  worlds.insertAdjacentHTML('beforeend','<button><b>'+title+'</b><svg viewBox="0 0 98 47" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+glyphs[i]+'"/></svg><span></span></button>');
+  $('origin').add(new Option(title,i));
+  $('s'+i).oninput = event => {
+    a[i] = Number(Math.min(+event.target.value,100-sum(a)+a[i]).toFixed(1));
+    render();
+  };
+  worlds.children[i].onclick = () => {to=i;render()};
+});
+function load(i) {
+  const [body,from,dest,trip,grade,base] = presets[i];
+  a=body.slice();
+  to=dest;
+  $('origin').value=from;
+  $('trip').value=trip;
+  $('grade').selectedIndex=grade;
+  $('base').value=base;
+  $('start').value=15;
+  $('broken').checked=false;
+  render();
+}
+const labels = Array.from(document.querySelectorAll('thead th')).map(th => th.textContent);
+const bounded = el => Math.max(0, Math.min(+el.max, +el.value || 0));
+function render() {
+  const from = +$('origin').value, trip = $('trip').value, broken = $('broken').checked;
+  const grade = $('grade').selectedIndex, start = bounded($('start')), base = bounded($('base'));
+  const calc = (body,w=to) => measure(body,w,grade,start,base);
+  const current = calc(a);
+  const {H,E,rate,capacity,end} = current;
+  $('total').textContent = '同化 '+num(sum(a))+'　·　未同化 '+num(100-sum(a));
+  a.forEach((v,i) => {
+    $('s'+i).value=v;
+    $('v'+i).textContent=num(v);
+    $('track').children[i].style.width=v+'%';
+    const button = worlds.children[i], local = calc(a,i);
+    button.setAttribute('aria-pressed',String(to===i));
+    button.querySelector('span').innerHTML='<i>同源 '+num(local.H)+'</i>　<i>异源 '+num(local.E)+'</i>';
+  });
+  const others = a.map((v,i) => i===to ? '' : short[i]+' '+num(v)).filter(Boolean);
+  $('matched').textContent='同源适应 '+num(H)+'%　·　'+short[to]+' '+num(H);
+  $('foreign').textContent='异源排斥 '+num(E)+'%　·　'+others.join(' + ');
+  $('matchedText').textContent=H ? '满污时能看清基础半径的 '+num(55+.35*H)+'%，巡逻察觉距离缩短 '+num(.6*H)+'%。' : '本地没有适应。满污时能看清基础半径的 55%，巡逻察觉距离不变。';
+  $('foreignText').textContent=E ? '原本增加 10 点污染的行动，现在要付 '+num(10*rate,3)+' 点。入场污染和析污量不变。' : '没有异源。新增污染按原量结算，不额外收费。';
+  $('summary').textContent='去'+names[to]+'，入场污染 '+num(start)+'，满污前还能承受 '+capacity.toFixed(2)+' 点原始增量。'+
+    (base>=capacity ? '这条路线会达到满污'+(base>capacity ? '，原始增量超出余量 '+(base-capacity).toFixed(2)+' 点。' : '。') :
+    '同样的行动结束后污染约为 '+end.toFixed(2)+'，还可承受 '+(capacity-base).toFixed(2)+' 点原始增量。');
+  $('basis').textContent='下趟去'+names[to]+'。'+(base===sample ? '借用破膜盆地重档接战记录的原始增量。' : '原始新增污染指这条路线在没有排斥时要付的点数。')+'改档只对比视距。';
+  const actions = choices(a,from,trip,broken);
+  $('rows').replaceChildren();
+  for (const x of actions) {
+    const m = calc(x.a);
+    const row = document.createElement('tr');
+    row.dataset.action=x.id;
+    const amount = num(x.d||0);
+    const [title,fee] = {
+      keep:['保留','无即时支出'],
+      accept:['深化'+short[from]+' +'+amount,'用掉本次归返机会'],
+      heal:['清'+short[x.target]+' −'+amount,'支付 1 份薪柴'],
+      broad:['广谱疗愈 −'+amount,'另受一次真实冲击']
+    }[x.id];
+    const head = document.createElement('th');
+    head.scope='row';
+    head.innerHTML=title+'<small>'+fee+'</small>';
+    row.append(head);
+    const values=[num(m.H)+' / '+num(m.E),'×'+num(m.rate,5),m.capacity.toFixed(2),m.end.toFixed(2),m.sight.toFixed(2)+' 米',m.patrol.toFixed(2)+' 米'];
+    values.forEach((value,i) => {
+      const cell = row.insertCell();
+      cell.dataset.label=labels[i+1];
+      cell.textContent=value;
+      if (i===3 && m.end===100) cell.className='bad';
+    });
+    $('rows').append(row);
+  }
+  const hints=[];
+  if (sum(a)>=100-1e-9) hints.push('身体已满，先疗愈才能继续深化。');
+  if (trip==='none') hints.push('没有带薪柴归返，这次无法深化或定向疗愈。');
+  if (trip==='one') hints.push('只搜一处时，定向疗愈上限为 3 点，不能深化。');
+  if (trip==='first') hints.push('首次归返免伤，这一次不能定向疗愈。');
+  if (broken) hints.push('净化器需要修复到至少 25 点，才能执行疗愈。');
+  else if (!sum(a)) hints.push('没有同化可以清除。');
+  else if (actions.some(x => x.id==='heal')) {
+    const broad = actions.find(x => x.id==='broad');
+    const next = calc(broad.a);
+    hints.push('去'+short[to]+'时，广谱会清掉 '+num(E-next.E)+' 点异源，同时失去 '+num(H-next.H)+' 点本地适应。');
+    if (E) hints.push('定向清异源能保住本地适应，日后回到被清除的世界时，巡逻兵会更早察觉你。');
+    else hints.push('这一趟没有排斥可减。清本地来源的好处要到其他世界才会体现。');
+  }
+  $('choices').textContent=hints.join('');
+}
+Array.from($('presets').children).forEach((button,i) => button.onclick=()=>load(i));
+document.querySelectorAll('select,#broken').forEach(el => el.onchange=render);
+document.querySelectorAll('input[type=number]').forEach(el => {
+  el.oninput=render;
+  el.onchange=()=>{el.value=bounded(el);render()};
+});
+$('sample').onclick=()=>{
+  $('grade').selectedIndex=2;
+  $('start').value=15;
+  $('base').value=sample;
+  to=2;
+  render();
+};
+load(0);
+</script>
+</body>
+</html>
