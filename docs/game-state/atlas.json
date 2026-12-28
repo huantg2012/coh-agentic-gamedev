@@ -3,56 +3,178 @@
   "project": {
     "id": "coh",
     "title": "COH · 游戏现状地图",
-    "summary": "从功能进入玩家旅程、设计依据与实测。裂隙已恢复三地第一人称出发，同化采用 DEC-231 单主源规则。旧版单地图、全身统一适应与六家族提案均有历史记录，现行范围见 COH-F054。各功能分别标明接入状态、验证范围和待解问题。"
+    "summary": "守灯人必须深入裂隙寻找薪柴，带回补给维持净化点。搜索越久，能带回的东西越多，身体也可能越来越适应某一地。下一趟换了地方，熟悉的优势就会变成危险。",
+    "overview": {
+      "title": "最后的守灯人",
+      "intro": "守灯人必须深入裂隙寻找薪柴，带回补给维持净化点。搜索越久，能带回的东西越多，身体也可能越来越适应某一地。下一趟换了地方，熟悉的优势就会变成危险。",
+      "loop": [
+        {
+          "title": "整备出发",
+          "text": "在净化点查看潮汐和装置，确认去向、污染程度与行装。",
+          "features": [
+            "COH-F003",
+            "COH-F030",
+            "COH-F055"
+          ]
+        },
+        {
+          "title": "探索裂隙",
+          "text": "辨认地形和退路，决定绕开巡兵还是迎战。",
+          "features": [
+            "COH-F011",
+            "COH-F007",
+            "COH-F015",
+            "COH-F009"
+          ]
+        },
+        {
+          "title": "搜取与撤离",
+          "text": "多搜一处可能改变身体。衡量负重与伤势，在失陷前找到信标。",
+          "features": [
+            "COH-F019",
+            "COH-F054",
+            "COH-F004"
+          ]
+        },
+        {
+          "title": "带回薪火",
+          "text": "用薪柴修复装置，安置供奉，核对归返冲击与收获。",
+          "features": [
+            "COH-F027",
+            "COH-F028",
+            "COH-F036"
+          ]
+        },
+        {
+          "title": "准备下一趟",
+          "text": "决定保留、深化还是疗愈，再按新的身体与去向调整行装。",
+          "features": [
+            "COH-F054",
+            "COH-F029",
+            "COH-F035"
+          ]
+        }
+      ],
+      "growth": [
+        {
+          "title": "身体会记住裂隙",
+          "text": "当趟污染和跨趟同化各自结算。选择疗愈时，玩家也会放弃部分适应。",
+          "features": [
+            "COH-F008",
+            "COH-F054"
+          ]
+        },
+        {
+          "title": "行装改变打法",
+          "text": "寻回的实物经供奉成熟后才能装配。武器改变出手，防具和挂饰也带来代价。",
+          "features": [
+            "COH-F023",
+            "COH-F022",
+            "COH-F055"
+          ]
+        },
+        {
+          "title": "守住净化点",
+          "text": "修复恢复装置效能，蜕变带来持久成长。新的冲击仍会损伤基地。",
+          "features": [
+            "COH-F027",
+            "COH-F029",
+            "COH-F030",
+            "COH-F031"
+          ]
+        }
+      ],
+      "experience": [
+        {
+          "title": "还要再走一步吗？",
+          "text": "前方可能有薪柴，也可能有巡兵。视距、追击和污染共同决定还能走多远。",
+          "features": [
+            "COH-F007",
+            "COH-F008",
+            "COH-F015"
+          ]
+        },
+        {
+          "title": "值得把它带回去吗？",
+          "text": "装进背包会增加负重。得先活着撤离，收获才能用在下一趟。",
+          "features": [
+            "COH-F010",
+            "COH-F023",
+            "COH-F004"
+          ]
+        },
+        {
+          "title": "还想变得更像这里吗？",
+          "text": "越适应一地，去别处就越危险。主源由身体决定，玩家可以选择如何改变身体。",
+          "features": [
+            "COH-F054"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/progress/current-iteration.md",
+          "note": "当前接入记录"
+        },
+        {
+          "path": "docs/specs/system-chaos-scavenge-extract.md",
+          "note": "搜取与撤离"
+        },
+        {
+          "path": "docs/specs/system-assimilation-healing.md",
+          "note": "主源与疗愈"
+        }
+      ]
+    }
   },
   "domains": [
     {
       "id": "loop",
       "title": "核心循环与出入游戏",
       "coverage": "mapped",
-      "note": "已对正式四场景注册和会话/出入链建立条目，明确区分终局设计；不代表长期循环或所有失败组合通过。"
+      "note": "从主菜单、净化点到出击和归来。稳定度上限有记录，终局内容仍处于规划阶段。"
     },
     {
       "id": "controls",
       "title": "操作、生存与视野",
       "coverage": "mapped",
-      "note": "Last Light保持1.8m/s世界步速与1.25m距离步态，15朝向1035帧含独立静息/停止归位。94faa33已含2.6m坡顶承接与贴边速度修复；10组导航、7851帧边界回归及正式Renderer受控回放各有范围，不等于根游戏全程/FPS或整体手感人审。晶化林床新出发使用相对视线移动。"
+      "note": "第一人称移动、视距、污染与装备共同影响搜撤。净化点使用越肩视角。"
     },
     {
       "id": "world",
       "title": "地图、地表与探索",
       "coverage": "mapped",
-      "note": "DEC-220：正式只开放余烬脊、晶化林床、破膜盆地，三污染档共用名单；其余105世界保留定义但不开放。非开放世界的有效旧active局按用户授权自动abandon返回净化点，丢弃随身物及本趟收获，基地进度保留；已结算记录正常返程。 三图重构明细归docs/content/rift-open-worlds.md；四图r13数据与历史验证范围保留。 DEC-224已接正式新出发：三个开放世界使用r14共享构造和自适应供给，其余105世界仍锁定。空白改按实际半径与遮蔽路径准入；深域外框跨度及路线孔占比仅品质提示。物理空白≤160px，至少99%可走中心到真实遮蔽≤320px、全域≤448px，身体全连通；宽域48%底线／50%目标与约2H:1S保留。资源按真实面积与通行跨度计算，稀缺风险席位优先并前向保留剩余配额，深处同时接受≥960px长途接近且邻近真实危险。固定三世界×三档9例完整生产生成／hydrate通过，余烬低档JSON重放一致；三份旧r13签名与布局不变，构建通过。未实机试玩、未验证全seed成功率或全库，最慢离线单次17.68秒。见E288。"
+      "note": "正式新行程在晶化林床、余烬脊和破膜盆地展开。档位决定压力，具体布局仍由种子生成。旧配方按存档恢复。"
     },
     {
       "id": "encounters",
       "title": "敌人、危险与识别",
       "coverage": "mapped",
-      "note": "enemyAppearance@3已覆盖13种sortie基体的六家族共享材料；108世界配方自动适配，开放池仍三图，部署未扩。2026-10-23占空回修：用户否决雾团/尘絮弱显现和余响矩形底；共享v3绘制器已改为卷叠雾层、独立絮束尾丝、无矩形底的错位压力褶线。六家族×三侵蚀阶段图册更新，保留被否v3对照；432状态、合成可见性及模拟挂载离线通过。原危险域/通路/核/AI/部署保持。无实机试玩，GPU、自然发现性与最终美术待验。"
+      "note": "地面敌人、危险地形与重污染巨兽共同影响退路。敌人是否主动攻击也受主源影响。"
     },
     {
       "id": "items",
       "title": "物品、武器与能力",
       "coverage": "mapped",
-      "note": "新目录、旧兼容、武器、获取/鉴定/能力/所有权链已登记；I31为整趟被动新增持久化真实回执，效果与扣趟规则不改。目录和静态图标的既有认可保留，持续选择价值、长期供给和动态审美仍沿I28挂起。"
+      "note": "搜索和交战可获得物件。带回后供奉、鉴定、装配，物件的实物状态跨趟保留。"
     },
     {
       "id": "progression",
       "title": "净化点、成长与经济",
       "coverage": "mapped",
-      "note": "Last Light A六站、断口回廊、单西坡及炉边坐席已正式接入；I31修复展示真实整数所得与下一收益阈值，价格、成长和修复机制保持。I30当前角色/坡顶/边界专项与早期六站功能证据分开；长期成长体验和I28经济采样继续挂起。 R100整改将首两项生命/亲和价格调为4/6，总419，旧已购保留；两新档与真实积累分支各30趟已完成维护、成长和失败恢复，真实成长投入205/40/141；9次死亡及重档净薪弱项保留。 I13修订6有限内部验收完成：A23收入463/维修384/成长68、现金24→35，原服务与资本均恢复；B14本支付费偿清设施欠修，但短冲0、固定配方未恢复，累计维护余量−19保持。两功能方向普通再备可付，定身再次重度预算不足；不外推无限供给或全成本盈利。 COH-F054增加跨局同化和承担真实冲击的培养藏疗愈；功能接入与长期经营验收分账。"
+      "note": "潮钟泵堂提供修复、供奉、蜕变和疗愈。潮汐和冲击让归来产生后续影响。"
     },
     {
       "id": "interface",
       "title": "菜单、报告与 HUD",
       "coverage": "mapped",
-      "note": "正式备行使用inventoryPanel的prepare模式，I31新增与修复、报告同源的整数所得示例；行动结果以本趟伴随呈现整趟被动，不伪造事件次数。既有完整度观察与交互合同保持；旧蜕变资源状态局部USER-PASS不扩为新增读数或I30整体画面人审。"
+      "note": "入口与行装说明去向和风险，裂隙内显示紧急信息，归来报告说明结果，培养藏确认前展示消耗。"
     },
     {
       "id": "presentation",
       "title": "角色、美术与声音",
       "coverage": "mapped",
-      "note": "当前净化点为Last Light A与15朝向1035帧角色；全身承重/摆腿、独立静息、逐像素光影与分层外景已接入。94faa33最近修复仅调整贴边移动节奏，角色资源保持；历史312帧方案不代表当前实现。限定QA不能代签动作自然度、外景氛围或全场景审美，HUMAN-CHANGES-REQUESTED保持。"
+      "note": "泵堂、试装与裂隙共用守灯人的穿戴状态。第一人称双臂、投影和越肩视角各有表现范围。"
     },
     {
       "id": "narrative",
@@ -64,19 +186,19 @@
       "id": "persistence",
       "title": "存档、失败与恢复",
       "coverage": "mapped",
-      "note": "r13冻结完整作者/岸线/意图、认可medium物理源、认证内容seed及两world真实敌人forms/材料；旧r11公开恢复3/3已过。新配方完整冷恢复与四图中档正式冷续已有最终持久回执；50ms性能预算未过，历史结果不自动继承。"
+      "note": "保存身体、去向和在途配方。新行程按当前规则生成，已承诺的旧局有独立恢复路径。"
     },
     {
       "id": "accessibility",
       "title": "语言、设置与可达性",
       "coverage": "unreviewed",
-      "note": "只进行了入口级发现，确认语言模块/标题减少动态等片段；尚无统一设置、全量本地化和无障碍覆盖盘点，保持未审查。"
+      "note": "主菜单和暂停菜单可调整画面。语言选择和无障碍覆盖还有待核查。"
     },
     {
       "id": "development",
       "title": "开发入口与退役方向",
       "coverage": "mapped",
-      "note": "七固定DEV样本保留原用途；四认可图现以完整作者源和真实门接入r13。认证内容bank、实际怪物投放与正式browser分别验证；最终动态场景证据尚待汇总。"
+      "note": "开发工具可以展示未正式开放的内容。旧样本、候选方案及停用实验保留来源，不能据此判断游戏已接入。"
     }
   ],
   "featureFiles": [
@@ -99,7 +221,7 @@
     {
       "id": "COH-C001",
       "statement": "当前正式方向是俯视 2D 像素 Rift；三维/绘制式关卡重构已终止。",
-      "status": "active",
+      "status": "superseded",
       "source": {
         "path": "docs/progress/current-iteration.md"
       },
@@ -109,7 +231,8 @@
         "COH-F039",
         "COH-F050",
         "COH-F053"
-      ]
+      ],
+      "supersededBy": "COH-C-FIELD-CURRENT"
     },
     {
       "id": "COH-C002",
@@ -141,7 +264,7 @@
     },
     {
       "id": "COH-C004",
-      "statement": "Rift 保留原玩家、基本移动、既有光色与不可照亮的遮视空间空洞；新能力仍服从真实遮挡。净化点人物与空间已获单独重构授权，当前约束见 COH-C-HUB-LAST-LIGHT-A。",
+      "statement": "新能力仍服从视野、真实遮挡和空间空洞。原迭代的人物与视角要求仅适用于当时的版本。",
       "status": "active",
       "source": {
         "path": "docs/tasks/iteration-28.md"
@@ -156,7 +279,7 @@
     },
     {
       "id": "COH-C005",
-      "statement": "单物最多一个裂隙主效果和一个供奉效果，操作和反馈直接易懂，不增加鉴定币与词缀链。",
+      "statement": "迭代 28 的单物能力边界限于当时的污染物目录。正式武器、防具和挂饰各自使用装备规格中的词缀与异化代价。",
       "status": "active",
       "source": {
         "path": "docs/tasks/iteration-28.md"
@@ -199,7 +322,8 @@
       "statement": "所有策划定义以 CSV 为来源；一个逻辑系统一个 spec 原地维护，索引仅指向正文。",
       "status": "active",
       "source": {
-        "path": "CLAUDE.md"
+        "path": "CLAUDE.md",
+        "role": "doc"
       },
       "featureIds": [
         "COH-F011",
@@ -229,7 +353,7 @@
     {
       "id": "COH-C010",
       "statement": "迭代29仅交付净化点/成长样板：保持原玩家、2D、六处短动线与单薪柴；新预告读取不改未来冲击，旧已购保持；不以隐藏条目代替池深度。",
-      "status": "active",
+      "status": "superseded",
       "source": {
         "path": "docs/tasks/iteration-29.md"
       },
@@ -239,7 +363,8 @@
         "COH-F030",
         "COH-F033",
         "COH-F034"
-      ]
+      ],
+      "supersededBy": "COH-C-HAVEN-CURRENT"
     },
     {
       "id": "COH-C-HUB-CUTAWAY-DIRECTION",
@@ -290,7 +415,7 @@
     {
       "id": "COH-C-HUB-LAST-LIGHT-A",
       "statement": "净化点采用用户选中的 Last Light A 原画同源像素画法及断裂回廊：保留真实断口宽桥、单西坡、六站与建筑残骸坐席；左前裂隙按授权进一步收至原始宽度52%。实际移动、遮挡与光照必须消费同一源几何；净化点人物可重构但须与Rift原人物同身份，不新增休息回复或建筑抗污染机制。",
-      "status": "active",
+      "status": "superseded",
       "source": {
         "path": "docs/art-direction.md",
         "note": "2026-09-27用户要求选定A、继续收窄裂隙并直接入游戏；接入不等于当前动态品质已获人审。"
@@ -300,7 +425,8 @@
         "COH-F026",
         "COH-F039",
         "COH-F042"
-      ]
+      ],
+      "supersededBy": "COH-C-HAVEN-CURRENT"
     },
     {
       "id": "COH-C-RIFT-CONDITIONS-V2",
@@ -400,7 +526,7 @@
     },
     {
       "id": "COH-C-PREPARE-THREAT",
-      "statement": "低中重自由选级；以选择背景及A简洁准确机制说明/B文学低语传达递进威胁。保留先选级后配装和单列交互；具体视听候选未实施/验收。",
+      "statement": "入口先确认本趟可用的去向，再选择低、中、重污染并整理行装。去向受自选次数、已抽定地点与修复借道规则限制。",
       "status": "active",
       "source": {
         "path": "docs/progress/decisions-log.md",
@@ -498,7 +624,7 @@
     {
       "id": "COH-C-APPROVED-RUNTIME-INTEGRATION",
       "statement": "DEC-216仅接已认可四张物理构型及晶化林床/破膜盆地human_remnant、fungal_mat。r13固定medium物理源与20261012几何跨三档，实际内容按grade；完整作者源、认证内容seed、真实敌人forms和材料随recipe冻结，真实几何/Host/内容门不放宽。两world采用现有类型行为参数，原AI职责与数量保持；其他104图和旧r11/r12保持，不能把接线或机器通过提升为自然玩法/用户终验。",
-      "status": "active",
+      "status": "superseded",
       "source": {
         "path": "docs/progress/decisions-log.md",
         "note": "DEC-216，2026-10-16本轮认可样本接入范围及物理/内容分层合同。"
@@ -513,7 +639,8 @@
         "COH-F017",
         "COH-F044",
         "COH-F052"
-      ]
+      ],
+      "supersededBy": "COH-C-THREE-WORLD-ACCESS"
     },
     {
       "id": "COH-C-FOCUS-MENU",
@@ -606,6 +733,39 @@
         "COH-F029",
         "COH-F054"
       ]
+    },
+    {
+      "id": "COH-C-FIELD-CURRENT",
+      "statement": "正式新行程进入三地的第一人称裂隙。去向与污染等级分别确定。旧俯视行程和开发样本按各自版本识别。",
+      "status": "active",
+      "featureIds": [
+        "COH-F001",
+        "COH-F003",
+        "COH-F011",
+        "COH-F013",
+        "COH-F052",
+        "COH-F054"
+      ],
+      "source": {
+        "path": "docs/specs/system-map-generation.md"
+      }
+    },
+    {
+      "id": "COH-C-HAVEN-CURRENT",
+      "status": "active",
+      "statement": "当前净化点是越肩视角的潮钟泵堂。玩家步行到装置、供奉台、培养藏和裂隙口交互。首归保护、装置修复与额外冲击按各自规则结算。",
+      "featureIds": [
+        "COH-F003",
+        "COH-F026",
+        "COH-F027",
+        "COH-F028",
+        "COH-F030",
+        "COH-F042",
+        "COH-F054"
+      ],
+      "source": {
+        "path": "docs/specs/system-purification-impact.md"
+      }
     }
   ],
   "inventory": [

@@ -24,6 +24,7 @@ test('the player journey and agent lookup share active rules, references and evi
   assert.equal(trace(doc,'unknown#something').matched,false);
   assert.equal(trace(doc,doc.evidence.at(-1).id).journey.length,doc.journey.length);
   assert.equal(doc.decisions[0].entries.at(-1).id,'DEC-231');
+  assert.ok(doc.decisions[0].entries.some(e=>e.id==='DEC-228'));
 });
 
 test('batch comparison agrees with game-state on changed, missing, unchanged and unknown sources',t=>{
@@ -56,6 +57,11 @@ test('batch comparison agrees with game-state on changed, missing, unchanged and
     assert.deepEqual(actual.evidenceFreshness[id].changed,e.changed);
   }
   const {index,html}=views(actual,[doc]);
-  assert.ok(index.includes('knowledge/'+doc.id+'.html'));
-  assert.equal(html.split('knowledge/'+doc.id+'.html').length,3);
+  assert.ok(index.includes('atlas.html#'+doc.id));
+  assert.ok(!index.includes('knowledge/'+doc.id+'.html'));
+  const page=JSON.parse(html.match(/id="atlas-data">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(page.guides[0].id,doc.id);
+  assert.equal(page.guides[0].journey.length,doc.journey.length);
+  assert.equal(page.features[0].id,doc.id);
+  assert.equal(html.includes(root),false);
 });

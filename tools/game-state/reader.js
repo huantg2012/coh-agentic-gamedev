@@ -1,13 +1,14 @@
 // Runs from file://. The payload is passive JSON. No network or game saves.
-const $ = s => document.querySelector(s);
-const data = JSON.parse($('#data').textContent);
+function mountReader(root, data, fileLink) {
+const $ = s => root.querySelector(s);
 const {id,title,journey,images,rules,related,example,sample,delta} = data;
+const base = '#' + id + '/';
 const esc = s => String(s ?? '—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const join = (items,fn) => items.map(fn).join('');
 const pad = n => String(n+1).padStart(2,'0');
 const kicker = s => `<div class="kicker">${esc(s)}</div>`;
-const a = (href,label) => `<a href="${esc(href)}">${esc(label)}</a>`;
-const source = (path,label) => a('../../../'+path.split('#')[0],label||path);
+const a = (href,label) => `<a href="${esc(href.startsWith('#') ? base + href.slice(1) : href)}">${esc(label)}</a>`;
+const source = (path,label) => fileLink(path.split('#')[0],label||path);
 const details = (label,body,open=false) => `<details ${open?'open':''}><summary>${esc(label)}</summary>${body}</details>`;
 const table = (head,rows) => `<div class="overflow"><table><thead><tr>${join(head,h=>`<th>${esc(h)}</th>`)}</tr></thead><tbody>${join(rows,r=>`<tr>${join(r,v=>`<td>${esc(v)}</td>`)}</tr>`)}</tbody></table></div>`;
 const prose = body => join(body.split('\n\n'),p=>{
@@ -41,17 +42,17 @@ function home(){
 function choose(i){
   choice=i;
   const r=example.rows[i];
-  document.querySelectorAll('[data-choice]').forEach((el,n)=>el.setAttribute('aria-pressed',n===i));
+  root.querySelectorAll('[data-choice]').forEach((el,n)=>el.setAttribute('aria-pressed',n===i));
   $('.price').textContent=r.cost;
   $('.outcome').innerHTML=`<div class="row"><b>晶化林床 · 主源点数</b><span class="big">${example.rows[0].points} → ${r.points}</span></div>
     <div class="routes"><div class="route">以后回到林床<b>${esc(r.home)}</b><p>视距 ${r.sight.toFixed(2)} 米<br>${r.patrol?'巡兵在 '+r.patrol.toFixed(2)+' 米内察觉':'巡兵不再主动攻击'}</p></div>
     <div class="route">下一趟去余烬脊<b>${esc(r.away)}</b><p>巡兵一击 ${r.hit} 点<br>${r.twice?'两击后剩 '+r.twice+' 点生命':'连续两击致死'}</p></div></div>`;
 }
 function steps(n){
-  return `<div class="steps">${join(journey,(s,i)=>`<a class="${i===n?'on':''}" href="#journey/${i}">${pad(i)}　${esc(s.title)}</a>`)}</div>`;
+  return `<div class="steps">${join(journey,(s,i)=>`<a class="${i===n?'on':''}" href="${base}journey/${i}">${pad(i)}　${esc(s.title)}</a>`)}</div>`;
 }
 const refs = paths => `<div class="refs">${join(paths,p=>source(p))}</div>`;
-const rule=(key)=>`<a class="rule" href="#rules/${esc(key)}"><code>${esc(key)}　↗</code>${esc(rules[key])}</a>`;
+const rule=(key)=>`<a class="rule" href="${base}rules/${esc(key)}"><code>${esc(key)}　↗</code>${esc(rules[key])}</a>`;
 function scene(n,p){
   const s=journey[n],file=s.photos[p]||s.photos[0];
   return `${kicker('从出发到再出发')}<div class="row"><h2>${esc(s.title)}</h2>${a('#journey/'+((n+1)%journey.length),n===journey.length-1?'回到出发口 ↺':'下一步 →')}</div>${steps(n)}
@@ -65,7 +66,7 @@ function scene(n,p){
 }
 function relationships(key){
   const subset=journey.filter(s=>!key||s.contracts.includes(key));
-  return `<div class="row"><h2>${key?esc(key):'设计原则'}</h2>${key?a('#rules','全部原则 ↗'):source(data.spec,'打开规则原文 ↗')}</div>
+  return `<div class="row"><h2>${key?esc(key):'设计原则'}</h2>${key?a('#rules','全部原则 ↗'):source(data.spec,'打开规则原文')}</div>
   ${key?`<article><h3>${esc(rules[key])}</h3></article>`:''}
   <input type="search" aria-label="查找关联" placeholder="输入原则、文件名、函数名或测试名，反查受影响的环节">
   <div class="rules">${join(Object.keys(rules).filter(k=>!key||k===key),k=>{
@@ -73,9 +74,9 @@ function relationships(key){
     return `<div data-rule="${k}">${key?'':rule(k)}<div class="links">${join(group,s=>a('#journey/'+journey.indexOf(s),s.title))}</div>
     ${details('实现和验证线索',`<div class="refs">${source(data.contractFile,k+' · 自动断言')}</div>${refs([...new Set(group.flatMap(s=>[...s.code,...s.tests,...s.proof]))])}`,!!key)}</div>`;
   })}</div><p id="empty" hidden>没有匹配的原则或关联文件。</p>
-  <div class="block"><h3>关联系统</h3><p class="note">从 Game State 的功能依赖读取。选择一项可查看该系统的职责。</p>
-  ${join([true,false],up=>`<div class="chips"><b>${up?'本系统依赖':'依赖本系统'}</b>${join(related.filter(f=>f.upstream===up),f=>`<button data-feature="${f.id}">${esc(f.title)}</button>`)}</div>`)}
-  <div id="relation" aria-live="polite"></div></div>${excerpts(data.tradeoffs)}
+  <div class="block"><h3>关联系统</h3><p class="note">选择一项，查看对应系统的功能、源码和验证记录。</p>
+  ${join([true,false],up=>`<div class="chips"><b>${up?'本系统依赖':'依赖本系统'}</b>${join(related.filter(f=>f.upstream===up),f=>`<a data-feature="${esc(f.id)}" href="#${esc(f.id)}">${esc(f.title)} ↗</a>`)}</div>`)}
+  </div>${excerpts(data.tradeoffs)}
   ${join(data.decisions,d=>details('设计取舍与历史版本',`<p>${esc(d.note)}</p>${join(d.entries.toReversed(),e=>details(e.id+' '+e.title,`<article>${prose(e.body)}</article>`))}${source(d.path,'决策原文')}`))}`;
 }
 function proof(){
@@ -88,7 +89,7 @@ function proof(){
   <p><b>${esc(r.result==='extract'?'撤离':r.result==='player_died'?'阵亡':r.result)}</b>　剩余生命 ${r.hp}</p>
   ${join([['视距',r.sightM.toFixed(2)+' 米'],['巡兵察觉',r.patrolSightM.toFixed(2)+' 米'],['移速',r.speedMps.toFixed(2)+' 米/秒'],['受到追击',(r.pursuitMs/1000).toFixed(1)+' 秒'],['带回薪柴',r.kindlingSettled]],([k,v])=>`<div class="row">${k}<b>${v}</b></div>`)}</div>`)}</div>
   <article>${esc(c.scope)}</article>${details('试验方法与取样时机',esc(c.method+c.measurement))}`:''}
-  ${join(data.evidence,e=>`<article class="box">${kicker(stamp(e))}<p>${esc(e.scope)}</p><p class="note">${esc(e.limitations)}</p></article>`)}
+  ${join(data.evidence,e=>`<article class="box">${kicker(stamp(e))}<p>${esc(e.scope)}</p><p class="note">${esc(e.limitations)}</p>${a('#evidence/'+e.id,'查看证据与来源 →')}</article>`)}
   ${join(data.unknowns,x=>`<h3 class="block">${esc(x.title)}</h3><article>${prose(x.body)}</article>`)}
   <h3 class="block">实机画面</h3>${steps()}${details('原始图像与记录',refs([...new Set(journey.flatMap(s=>s.proof))]))}`;
 }
@@ -106,43 +107,34 @@ function changes(){
     ${details('相关实现与测试',refs([...delta.paths,...delta.tests]))}
     ${join(data.evidence,e=>`<p>${stamp(e)}　${freshness(e)}</p>`)}${excerpts(data.unknowns)}`;
 }
-function render(){
-  const [name,k,p]=location.hash.slice(1).split('/');
+function render(path){
+  const [name,k,p]=path.split('/');
   const page=Object.hasOwn(pages,name)?name:'choice';
-  $('nav').innerHTML=join(Object.entries(pages),([key,label])=>`<a class="${page===key?'on':''}" href="#${key}">${label}</a>`);
+  $('nav').innerHTML=join(Object.entries(pages),([key,label])=>`<a class="${page===key?'on':''}" ${page===key?'aria-current="page"':''} href="${base}${key}">${label}</a>`);
   const sim=page==='sim';
-  $('iframe').style.display=sim?'block':'none';
   $('iframe').hidden=!sim;
   if(sim&&!$('iframe').srcdoc) $('iframe').srcdoc=data.sim;
-  $('main').hidden=sim;
-  $('main').innerHTML=({choice:home,journey:()=>scene(journey[+k]?+k:0,+p),rules:()=>relationships(Object.hasOwn(rules,k)?k:null),proof,diff:changes,sim:()=>''})[page]();
+  $('#view').hidden=sim;
+  $('#view').innerHTML=({choice:home,journey:()=>scene(journey[+k]?+k:0,+p),rules:()=>relationships(Object.hasOwn(rules,k)?k:null),proof,diff:changes,sim:()=>''})[page]();
   if(page==='choice'&&example) choose(choice);
-  scrollTo(0,0);
 }
-document.addEventListener('input',e=>{
+root.addEventListener('input',e=>{
   if(!e.target.matches('input[type=search]'))return;
   const query=e.target.value.toLowerCase();
-  document.querySelectorAll('[data-rule]').forEach(el=>{el.hidden=!el.textContent.toLowerCase().includes(query);});
+  root.querySelectorAll('[data-rule]').forEach(el=>{el.hidden=!el.textContent.toLowerCase().includes(query);});
   $('#empty').hidden=!!$('[data-rule]:not([hidden])');
 });
-document.addEventListener('click',e=>{
+root.addEventListener('click',e=>{
   const btn=e.target.closest('button');if (!btn) return;
   const d=btn.dataset;
   if (d.choice!=null) choose(+d.choice);
-  if (d.grade) {grade=d.grade;render();}
-  if (d.photo) location.hash='journey/'+d.photo;
-  if (d.feature) {
-    const f=related.find(x=>x.id===d.feature);
-    document.querySelectorAll('[data-feature]').forEach(el=>el.setAttribute('aria-pressed',el===btn));
-    $('#relation').innerHTML=`<article class="box">${a('../atlas.html#'+f.id,f.id+' · '+f.title)}<p>${esc(f.summary)}</p></article>`;
-  }
+  if (d.grade) {grade=d.grade;render('proof');$(`[data-grade="${grade}"]`).focus({preventScroll:true});}
+  if (d.photo) location.hash=base+'journey/'+d.photo;
   if (d.zoom) {
     $('dialog img').src=images[d.zoom].url;
     $('dialog span').textContent=caption(d.zoom);
     $('dialog').showModal();
   } else if (btn.closest('dialog')) $('dialog').close();
 });
-document.title=title+' · Game State';
-$('footer').innerHTML=`${esc(id)} · 生成时的离线快照　${data.review==='review'?'<span class="warn">有变动待复核</span>':''}${source(data.spec,'设计原文')}${a('../atlas.html#'+id,'游戏地图')}${a('../README.md','更新方法')}`;
-addEventListener('hashchange',render);
-render();
+return render;
+}

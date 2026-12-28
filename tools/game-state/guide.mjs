@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { activeSpec } from './maintenance.mjs';
 import { createHash } from 'node:crypto';
+import { refreshTuning, tuningStamp } from './refresh.mjs';
 
 export const folder = 'docs/game-state/knowledge';
 export const read = file => readFileSync(file, 'utf8');
@@ -34,7 +35,11 @@ export function describe(id) {
   const journey=k.journey.map(step=>({...step,lead:lead(step.section),detail:spec.detail(step.section),photos:step.proof.filter(p=>p.endsWith('.png'))}));
   const decisions=feature.sources.filter(s=>s.role==='decision').map(s=>{
     const items=[...read(s.path).matchAll(/^## (DEC-\d+) (.+)\n([\s\S]*?)(?=^## |$(?![\s\S]))/gm)];
-    const selected=items.filter(m=>((s.note||'')+' '+feature.summary).match(/DEC-\d+/g)?.includes(m[1]));
+    const ranges=[...((s.note||'')+' '+feature.summary).matchAll(/DEC-(\d+)(?:\s*(?:至|到|—|-)\s*DEC-(\d+))?/g)];
+    const selected=items.filter(m=>ranges.some(([,start,end=start])=>{
+      const n=Number(m[1].slice(4));
+      return n>=Number(start)&&n<=Number(end);
+    }));
     return {...s,entries:selected.map(([,id,title,body])=>({id,title,body:text(body.replace(/^<a .*$/gm,''))}))};
   });
   return {id,title:k.purpose,purpose:lead(k.purpose),spec:k.spec,contractFile:k.contractFile,
@@ -70,7 +75,7 @@ async function assets(doc) {
   return images;
 }
 
-export async function generate(id,{check=false,since,report}) {
+export async function buildGuide(id,{check=false,since,report}) {
   const doc=describe(id), detail=report.features.find(f=>f.id===id);
   const base=since?git('rev-parse','--verify','--end-of-options',since+'^{commit}'):doc.evidence.at(-1)?.revision;
   const old=historical(base,doc.spec);
@@ -81,6 +86,8 @@ export async function generate(id,{check=false,since,report}) {
   doc.review=detail.status;
   doc.evidence=doc.evidence.map(e=>({...e,freshness:detail.evidenceState?.find(x=>x.id===e.id)?.state||'unknown'}));
   if (id==='COH-F054') {
+    refreshTuning(); // With no prior stamp this is a read-only consistency check.
+    doc.tuningStamp=tuningStamp();
     const {buildAssimilationModel}=await import('./assimilation-model.mjs');
     const {html,stale,example,comparisons,changes,comparisonNote}=await buildAssimilationModel({
       root:process.cwd(),previousCsv:historical(base,'data/assimilation.csv')});
@@ -91,8 +98,5 @@ export async function generate(id,{check=false,since,report}) {
     Object.assign(doc.delta,{comparisons,changes,comparisonNote});
   }
   doc.images=await assets(doc);
-  const payload=JSON.stringify(doc,null,1).replaceAll('<','\\u003c');
-  const page=read('tools/game-state/guide.html').replace('/*BROWSER*/',()=>read('tools/game-state/reader.js'))
-    .replace('/*DATA*/',()=>payload);
-  save(`${folder}/${id}${since?'.local':''}.html`,page,check);
+  return doc;
 }

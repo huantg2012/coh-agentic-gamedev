@@ -1,0 +1,318 @@
+{
+  "version": 1,
+  "watch": [
+    {
+      "id": "shared",
+      "include": [
+        "src/config/invariants.ts",
+        "src/core/event-bus.ts",
+        "src/core/object-pool.ts",
+        "src/generation/index.ts",
+        "src/types/events.ts",
+        "src/types/map-types.ts",
+        "src/utils/math.ts",
+        "src/utils/random.ts",
+        "src/vite-env.d.ts"
+      ],
+      "reason": "平衡断言、事件与对象池、共用类型、地图生成入口、基础计算和环境声明由多个系统共用。改动时仍需核对影响范围。"
+    },
+    {
+      "id": "runtime",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.css", "data/*.csv", "index.html"],
+      "scan": true
+    },
+    {
+      "id": "support",
+      "include": ["docs/art/**", "docs/qa/**", "tools/qa/**", "docs/specs/*.md", "public/assets/**", "public/art/**", "public/outfit/**", "public/basin/**", "public/cinder/**", "public/crystal/**", "public/haven/**", "public/titans/**"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "battle-hud",
+      "primary": "COH-F032",
+      "include": ["src/ui/dom/battle-hud*.ts", "src/systems/crystal/battle-readout*.ts", "src/systems/crystal/gear-readout*.ts"],
+      "reason": "裂隙战况和装备读数共用战斗界面。"
+    },
+    {
+      "id": "haven-hud",
+      "primary": "COH-F033",
+      "include": ["src/ui/dom/haven-styles*.ts"],
+      "reason": "净化点界面显示潮次、薪柴和交互提示。"
+    },
+    {
+      "id": "allocation",
+      "primary": "COH-F027",
+      "include": ["src/ui/dom/allocation-*.ts"],
+      "reason": "薪柴分配面板配合装置投影显示修复和出击增益。"
+    },
+    {
+      "id": "departure",
+      "primary": "COH-F003",
+      "include": ["src/ui/dom/departure-*.ts"],
+      "reason": "临行准备页展示去向、污染和出击配置。"
+    },
+    {
+      "id": "return-report",
+      "primary": "COH-F036",
+      "related": ["COH-F004"],
+      "include": ["src/ui/dom/return-*.ts", "src/ui/dom/gear-receipt*.ts", "src/ui/dom/report-scroll*.ts", "src/ui/return-copy.ts", "src/systems/arsenal/manifest.ts"],
+      "reason": "结算面板和冲击报告共享滚动行为，离场行装和清单在移交库存前生成。"
+    },
+    {
+      "id": "pause",
+      "primary": "COH-F037",
+      "include": ["src/ui/dom/pause-*.ts"],
+      "reason": "暂停页包含记录和返回入口。"
+    },
+    {
+      "id": "save-boundary",
+      "primary": "COH-F045",
+      "related": ["COH-F038"],
+      "include": ["src/ui/dom/boundary-styles*.ts"],
+      "reason": "拒写重试和普通短提示共用样式文件，但前者必须保持可操作。"
+    },
+    {
+      "id": "panel-text",
+      "primary": "COH-F038",
+      "include": ["src/ui/dom/press-styles*.ts", "src/ui/dom/reading-styles*.ts", "src/ui/dom/print-text*.ts"],
+      "reason": "多个面板共享排版、按键呈现和存档文字的转义。"
+    },
+    {
+      "id": "station-illustration",
+      "primary": "COH-F042",
+      "include": ["src/art/station-print*.ts"],
+      "risk": "medium",
+      "reason": "薪柴分配、成长和冲击报告使用同一组净化点装置立面图。"
+    },
+    {
+      "id": "risk-illustration",
+      "primary": "COH-F003",
+      "related": ["COH-F037"],
+      "include": ["src/art/rift-print*.ts"],
+      "risk": "medium",
+      "reason": "备行与暂停界面使用固定的污染风险插图。"
+    },
+    {
+      "id": "gear-discovery",
+      "primary": "COH-F024",
+      "related": ["COH-F035"],
+      "include": ["src/ui/dom/gear-controls*.ts", "src/systems/arsenal/loot*.ts", "src/generation/contaminant-source-regions.ts", "src/generated/contaminant-sources-data.ts"],
+      "reason": "心愿、定向拾获和掉落计划读取同一类目池与发现记录。"
+    },
+    {
+      "id": "gear-find",
+      "primary": "COH-F035",
+      "related": ["COH-F055"],
+      "include": ["src/ui/dom/gear-find*.ts", "src/ui/arsenal-items.ts", "src/ui/arsenal-fitting.ts"],
+      "reason": "随身与试装面板复用物件检索、匹配和展示。"
+    },
+    {
+      "id": "rift-loading",
+      "primary": "COH-F005",
+      "include": ["src/ui/dom/rift-loading*.ts", "src/ui/dom/rift-loading*.css", "src/systems/rift-staged-entry*.ts"],
+      "reason": "净化点到裂隙的加载画面与分段初始化共同控制输入开放时机。"
+    },
+    {
+      "id": "arsenal-strike",
+      "primary": "COH-F009",
+      "related": ["COH-F022"],
+      "include": ["data/arsenal-actions*.csv", "data/arsenal-combos*.csv", "data/arsenal-power*.csv", "data/arsenal-noise*.csv", "src/generated/strike-clocks.ts", "src/systems/arsenal/strike-*.ts", "src/systems/arsenal/melee*.ts", "src/systems/arsenal/motion.ts", "src/systems/arsenal/articulation.ts", "src/systems/arsenal/choreography.ts", "src/systems/arsenal/upgrade-strike.ts", "src/systems/crystal/melee-*.ts", "src/systems/crystal/spear-support.ts", "src/systems/crystal/target-lock.ts", "src/systems/motion/thrust.ts", "src/entities/hit-reaction.ts"],
+      "reason": "武器动作、连击、威力和噪声在出手与命中时结算。"
+    },
+    {
+      "id": "arsenal-equipment",
+      "primary": "COH-F022",
+      "related": ["COH-F055", "COH-F010"],
+      "include": ["data/arsenal-weapon-*.csv", "data/arsenal-effects*.csv", "data/arsenal-costs*.csv", "data/arsenal-stats*.csv", "src/generated/arsenal-data.ts", "src/generated/weapon-data.ts", "src/systems/arsenal/catalog*.ts", "src/systems/arsenal/projection*.ts", "src/systems/arsenal/describe.ts", "src/systems/arsenal/display.ts", "src/systems/arsenal/events.ts", "src/systems/arsenal/field.ts", "src/systems/arsenal/signals.ts", "src/systems/arsenal/reading.ts", "src/systems/arsenal/wording.ts"],
+      "reason": "武器目录与护具共用词缀、代价和属性投影，生成表及运行时事件也影响实装结果。"
+    },
+    {
+      "id": "keeper-kit",
+      "primary": "COH-F055",
+      "related": ["COH-F035"],
+      "include": ["data/arsenal-armor-*.csv", "data/arsenal-charms*.csv", "data/keeper-kit*.csv", "src/ui/keeper-kit*.ts", "src/systems/outfit/*.ts", "src/systems/crystal/inspection.ts"],
+      "reason": "护具、挂饰、默认行装的名称与穿戴效果进入随身列表和全身试装。"
+    },
+    {
+      "id": "arsenal-tools",
+      "primary": "COH-F021",
+      "related": ["COH-F023"],
+      "include": ["data/arsenal-consumables*.csv", "data/arsenal-tool-*.csv", "src/systems/arsenal/tools*.ts", "src/systems/arsenal/use-motion.ts", "src/systems/tool-*.ts", "src/entities/restraint-reaction.ts"],
+      "reason": "工具发动时选择模式并扣除用量，动作反馈由能力执行流程产生。"
+    },
+    {
+      "id": "arsenal-history",
+      "primary": "COH-F034",
+      "include": ["src/systems/arsenal/history*.ts"],
+      "reason": "发现和带回统计用于查看已见物件。"
+    },
+    {
+      "id": "arsenal-study",
+      "primary": "COH-F051",
+      "risk": "medium",
+      "include": ["data/arsenal-builds*.csv", "data/arsenal-routes*.csv", "src/systems/arsenal/cases.ts", "src/systems/arsenal/benchmark.ts", "src/arsenal/*.ts", "src/arsenal/*.css", "src/dev/build-lab*.ts", "src/generated/build-lab-data.ts"],
+      "reason": "构筑、路线示例在独立图谱和试配中对照测试，正式战斗读取各自的武器与能力表。"
+    },
+    {
+      "id": "world-fauna",
+      "primary": "COH-F015",
+      "related": ["COH-F016", "COH-F008", "COH-F040"],
+      "include": ["data/*-fauna.csv", "src/generated/*-fauna.ts"],
+      "reason": "各地共用晶化动物与群落装配逻辑，物种数据同时决定基体、伤害和污染。"
+    },
+    {
+      "id": "creature-model",
+      "primary": "COH-F040",
+      "related": ["COH-F017"],
+      "include": ["data/rift-creature-lod*.csv", "src/generated/rift-creature-*.ts", "src/systems/crystal/creature-*.ts", "src/systems/crystal/leg-batches.ts", "src/entities/form-renderers/d/**/*.ts", "src/entities/form-renderers/registry.ts", "src/entities/form-renderers/scheme-d-*.ts", "src/entities/infiltrator-sprite.ts", "src/entities/rewriter-sprite.ts", "src/entities/contam-flakes.ts", "src/art/contaminant-*.ts"],
+      "risk": "medium",
+      "reason": "距离分级、模型轮廓和绘制器决定污染体的外观及辨识。"
+    },
+    {
+      "id": "titan-encounter",
+      "primary": "COH-F013",
+      "related": ["COH-F009", "COH-F040"],
+      "include": ["data/rift-titans*.csv", "data/rift-field-pressure.csv", "data/rift-field-encounters.csv", "src/systems/titan-hunt*.ts", "src/systems/rift-sky/*.ts", "src/generated/rift-field-pressure.ts", "src/generation/world-study/field-*.ts"],
+      "reason": "世界压力配方、巡逻和巨兽预告共同决定遭遇时机，巨兽命中由独立时钟结算。"
+    },
+    {
+      "id": "terrain-presentation",
+      "primary": "COH-F012",
+      "include": ["src/systems/basin/*.ts", "src/systems/cinder/*.ts", "src/systems/crystal/canopy.ts", "src/systems/crystal/forest-batch.ts", "src/systems/crystal/instances.ts", "src/systems/ground-depth.ts", "src/systems/tilemap-renderer.ts", "src/generation/world-study/ground-material.ts", "src/generation/world-study/material-light.ts", "src/generation/world-study/material-noise.ts"],
+      "exclude": ["src/systems/basin/colon*.ts", "src/systems/cinder/colon*.ts"],
+      "risk": "medium",
+      "reason": "破膜盆地和余烬脊的地貌与材质由各自场景模块构造，群落单独归属。"
+    },
+    {
+      "id": "colony-appearance",
+      "primary": "COH-F017",
+      "include": ["src/systems/basin/colon*.ts", "src/systems/cinder/colon*.ts", "src/systems/crystal/colon*.ts", "src/systems/cluster-pulse.ts"],
+      "reason": "群落模型、表面与脉动表达已存在的危险域。"
+    },
+    {
+      "id": "visibility",
+      "primary": "COH-F007",
+      "include": ["src/config/rift-distance.ts", "src/ui/sight-example.ts", "src/systems/rift-sight*.ts", "src/systems/crystal/field-*.ts", "src/systems/crystal/encounter-lights.ts", "src/systems/render/local-lights.ts", "src/generation/world-study/light-field.ts", "src/utils/grid-raycast.ts"],
+      "reason": "视距、射线和受光遮罩共同约束玩家看得见的范围。"
+    },
+    {
+      "id": "enemy-behaviour",
+      "primary": "COH-F015",
+      "include": ["src/systems/ai/*.ts", "src/systems/pathfinding.ts", "src/types/ai-types.ts", "src/generated/enemy-data.ts", "src/generated/contamination-body-data.ts", "src/generated/contamination-family-data.ts", "src/generated/contamination-capability-data.ts"],
+      "reason": "敌人状态、行为能力和寻路在感知与追击时读取。"
+    },
+    {
+      "id": "environment-risk",
+      "primary": "COH-F016",
+      "include": ["src/generated/contamination-volume-data.ts", "src/generation/static-body-access.ts", "src/generation/terrain-safe-volume-seat.ts", "src/generation/wall-edge-path.ts", "src/systems/dust-flow.ts"],
+      "reason": "危险宿主的体积、落位和可达性限制环境危险。"
+    },
+    {
+      "id": "contaminant-catalog",
+      "primary": "COH-F020",
+      "include": ["src/generated/contaminant-catalog-data.ts", "src/generated/contaminant-economy-data.ts", "src/generated/contaminant-quality-data.ts", "src/config/contaminant-descriptions.ts", "src/ui/contaminant-names.ts"],
+      "reason": "污染物鉴定读取目录、品质和显示名称。"
+    },
+    {
+      "id": "old-catalog",
+      "primary": "COH-F025",
+      "include": ["src/generated/contaminant-data.ts"],
+      "reason": "旧物品目录供旧记录映射和兼容检查使用。"
+    },
+    {
+      "id": "world-layout",
+      "primary": "COH-F011",
+      "related": ["COH-F052"],
+      "include": ["src/generated/rift-world-*-data.ts", "src/generated/rift-world-package-manifest.json", "src/generated/rift-fragment-data.ts", "src/generation/world-study/first-person.ts", "src/generation/world-study/native-auto-*.ts", "src/generation/world-study/play-map.ts", "src/generation/world-study/profiles.ts", "src/generation/world-study/raster.ts", "src/generation/world-study/shape.ts", "src/generation/world-study/space-*.ts", "src/generation/world-study/support.ts", "src/systems/r100-world/prepared-gameplay.ts", "src/generation/seed-fork.ts", "src/generation/fragment-roll.ts", "src/generation/recipes.ts"],
+      "reason": "生成器按世界配方、空间轮廓和随机种子构造可游玩地图。"
+    },
+    {
+      "id": "layout-and-pins",
+      "primary": "COH-F013",
+      "related": ["COH-F011"],
+      "include": ["src/generation/contamination-pins.ts", "src/generation/connectivity.ts", "src/generation/cover.ts", "src/generation/draft-pipeline.ts", "src/generation/masses.ts", "src/generation/outline-mask.ts", "src/generation/ruins.ts", "src/generation/silhouette.ts", "src/generation/stealth-density.ts", "src/generation/structure-grammars.ts", "src/generation/types.ts"],
+      "reason": "rift-layout 的地图草案计算轮廓、可通行区域、掩体和危险宿主的候选位置，部分轮廓计算仍供当前生成器共用。"
+    },
+    {
+      "id": "world-preview",
+      "primary": "COH-F049",
+      "include": ["src/dev/world-play-surface.ts", "src/generation/wilderness-draft.ts"],
+      "risk": "medium",
+      "reason": "用于隔离预览地貌及检查正式渲染器。"
+    },
+    {
+      "id": "surface-light",
+      "primary": "COH-F012",
+      "include": ["src/generation/atmosphere.ts", "src/generation/cie76.ts", "src/generation/palette-quantize.ts"],
+      "risk": "medium",
+      "reason": "地表预览读取氛围层、调色板及颜色对比。"
+    },
+    {
+      "id": "movement",
+      "primary": "COH-F006",
+      "include": ["src/generation/world-study/movement.ts","src/systems/haven/shoulder-obstacles.ts"],
+      "reason": "步行动作和肩部避障参与角色位移。"
+    },
+    {
+      "id": "keeper-body",
+      "primary": "COH-F039",
+      "include": ["src/entities/player-sprite*.ts","src/entities/actor-motion.ts","src/systems/haven/bench-rest.ts"],
+      "reason": "玩家形体、移动动画和落座姿态决定守灯人的呈现。"
+    },
+    {
+      "id": "recovery",
+      "primary": "COH-F044",
+      "include": ["src/types/save-data.ts", "src/systems/arsenal/recovery*.ts", "src/generation/legacy-r100-v*/**", "src/generation/legacy-rift-v*/**"],
+      "exclude": ["**/*LICENSE", "**/*.md"],
+      "reason": "在途恢复要校验行装事务并按保存的生成版本使用相应旧执行器。"
+    },
+    {
+      "id": "durable-effects",
+      "primary": "COH-F044",
+      "related": ["COH-F045"],
+      "include": ["src/core/commit-effects.ts", "src/dev/iteration31-record-review.ts"],
+      "reason": "写入成功后才允许播放对应的表现效果，隔离记录入口用于复核恢复和拒写。"
+    },
+    {
+      "id": "language",
+      "primary": "COH-F046",
+      "include": ["src/i18n/*.ts"],
+      "reason": "语言资源和键名类型由同一套语言选择逻辑消费。"
+    },
+    {
+      "id": "dev-inspection",
+      "primary": "COH-F048",
+      "include": ["src/gym/**/*.ts", "src/gym/**/*.css", "src/dev/showroom/**/*.ts", "src/dev/showroom/**/*.css", "src/dev/weapon-motion/**/*.ts", "src/dev/weapon-motion/**/*.css", "src/ui/debug/*.ts", "src/ui/debug/*.css", "src/systems/debug-grant.ts"],
+      "risk": "medium",
+      "reason": "练习场、陈列室、动作和调试工具用于隔离检视，不能代替玩家流程验收。"
+    },
+    {
+      "id": "panel-inspection",
+      "primary": "COH-F038",
+      "include": ["src/dev/ui-review.ts", "src/dev/pollution-review.ts"],
+      "reason": "开发入口以隔离数据检查正式界面和污染结算面板。"
+    },
+    {
+      "id": "assimilation-study",
+      "primary": "COH-F039",
+      "related": ["COH-F042", "COH-F054"],
+      "include": ["src/dev/assimilation-appearance-study*.css"],
+      "reason": "同化外观研究页为守灯人和装置提供对照预览。"
+    },
+    {
+      "id": "assimilation-evidence",
+      "primary": "COH-F054",
+      "include": ["docs/qa/artifacts/assimilation-*/**", "docs/qa/assimilation-*.md"],
+      "scan": false,
+      "group": "验证资料 · 同化",
+      "reason": "同化专题证据按验证批次归档，变更时识别，不自动视为已经验收。"
+    },
+    {
+      "id": "old-spatial-experiments",
+      "primary": "COH-F050",
+      "include": ["src/dev/living-landmass*/**/*.ts", "src/dev/living-landmass*.ts", "src/dev/suspended-sea/**/*.ts", "src/dev/suspended-sea*.ts", "src/dev/spatial-study/**/*.ts", "src/dev/spatial-study.ts", "src/dev/spatial-slices.ts", "src/worlds/living-landmass/**/*.ts", "src/worlds/suspended-sea/**/*.ts", "src/generated/living-landmass-*.ts", "src/generated/spatial-slice-*.ts", "src/generated/spatial-study-*.ts", "src/generated/stage-gameplay-data.ts", "src/generated/suspended-sea-*.ts"],
+      "risk": "low",
+      "reason": "DEC-169 已终止的生命大陆、悬海与空间样板保留作历史复盘。"
+    }
+  ]
+}

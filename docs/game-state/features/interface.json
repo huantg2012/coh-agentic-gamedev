@@ -1,9 +1,9 @@
 [
   {
     "id": "COH-F032",
-    "title": "Rift 战况与装备 HUD",
+    "title": "裂隙战况与装备显示",
     "domain": "interface",
-    "summary": "正式行装使用成品图，按实例显示耐久、余量和本趟被动。 左上显示生命、污染和等级。右上按 23 像素行距显示薪柴、负重和同化，等宽数字与辅助名称对应，负重随容量占比、同化随持久值变色。旧协议保留混乱上限，隐藏同化。左下显示装备，右下显示地图。晶化林床有准心、短时操作提示和接触减益。",
+    "summary": "裂隙界面优先显示生命、污染和视距，简要提示同化与主源关系。玩家可查看负重、薪柴、装备、当前目标和地图，展开背包再查实际身体影响。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
@@ -12,6 +12,10 @@
       "接触后查看战况栏和跳动的剩余时间条。"
     ],
     "sources": [
+      {
+        "path": "docs/specs/system-assimilation-healing.md",
+        "role": "spec"
+      },
       {
         "path": "src/ui/dom/rift-hud.ts",
         "role": "code"
@@ -119,6 +123,14 @@
       {
         "path": "src/ui/dom/pack-styles.ts",
         "role": "code"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/battle-hud-styles.ts"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/battle-hud.ts"
       }
     ],
     "dependsOn": [
@@ -128,7 +140,8 @@
       "COH-F019",
       "COH-F021",
       "COH-F035",
-      "COH-F016"
+      "COH-F016",
+      "COH-F054"
     ],
     "evidence": [
       "COH-E-SRC-interface",
@@ -310,6 +323,10 @@
       {
         "path": "src/ui/dom/pack-styles.ts",
         "role": "code"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/haven-styles.ts"
       }
     ],
     "dependsOn": [
@@ -464,13 +481,17 @@
     "id": "COH-F035",
     "title": "随身身体查询、拾获与交换",
     "domain": "interface",
-    "summary": "击杀所得可以按 E 拾取或在随身界面交换。 随身、装备和交换沿用统一的选中标识、物品行和详情栏。 Tab随身保持原未装配物件/附近物件浏览、丢放与交换；新同化协议上方增加只读身体三事实（同化、视距、感知），不含冲击增幅，A0显示、legacy隐藏，阅读不暂停。身体字段在完整帧提交后按显示精度更新，不重建列表。受控真内容投影及键鼠/滚动复核通过，本轮未重测真实丢放交换交易。",
+    "summary": "在背包中查看实际生效的主源、视距和身体影响，也可以查看附近物件、拾取、丢下或交换。打开背包不会暂停裂隙。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
-      "Rift Tab或HUD随身入口；超重拾取仍进入原整理流程；身体状态与物件分组。"
+      "裂隙内按 B，未锁定时也可用 Tab 打开背包。锁定时 Tab 切换目标。"
     ],
     "sources": [
+      {
+        "path": "docs/specs/system-assimilation-healing.md",
+        "role": "spec"
+      },
       {
         "path": "src/ui/dom/inventory-panel.ts",
         "role": "code"
@@ -546,6 +567,30 @@
       {
         "path": "src/systems/crystal/gear-fibres.ts",
         "role": "code"
+      },
+      {
+        "role": "data",
+        "path": "data/arsenal-armor-affixes.csv"
+      },
+      {
+        "role": "data",
+        "path": "data/arsenal-armor-bases.csv"
+      },
+      {
+        "role": "data",
+        "path": "data/arsenal-charms.csv"
+      },
+      {
+        "role": "data",
+        "path": "data/keeper-kit.csv"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/gear-controls.ts"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/gear-find.ts"
       }
     ],
     "dependsOn": [
@@ -572,13 +617,17 @@
     "id": "COH-F036",
     "title": "行动结果与归来侵蚀报告",
     "domain": "interface",
-    "summary": "归来按实际带回的污染物和装备合计物件，供奉成熟后列出成品与效果。 归来结算以标题图标和文字区分撤离、放弃和阵亡。保存重试保留可点击入口。 行动结束后呈现本趟结果；基地报告归来损伤、防御与供奉揭晓，首归零损伤也显示，保存失败留重试。I31用出发时冻结的catalog被动回执展示“本趟伴随 / 整趟生效”、公开名称、效果与消耗1趟；与真实事件触发次数分开，死亡或结算清除绑定后仍可报告。",
+    "summary": "撤离、放弃和阵亡分别显示实际结果。结果页列出本趟收获、代价、同化变化和可用调整。返回净化点后，报告再说明装置损伤、供奉和揭晓结果，存储失败可重试。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
       "死亡/撤离结果页；R 返回净化点后报告"
     ],
     "sources": [
+      {
+        "path": "docs/specs/system-assimilation-healing.md",
+        "role": "spec"
+      },
       {
         "path": "src/ui/dom/rift-result-panel.ts",
         "role": "code"
@@ -662,6 +711,18 @@
       {
         "path": "src/ui/dom/panel-styles.ts",
         "role": "code"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/gear-receipt.ts"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/report-scroll.ts"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/return-styles.ts"
       }
     ],
     "dependsOn": [
@@ -669,7 +730,8 @@
       "COH-F020",
       "COH-F030",
       "COH-F045",
-      "COH-F038"
+      "COH-F038",
+      "COH-F054"
     ],
     "evidence": [
       "COH-E-SRC-interface",
@@ -774,6 +836,10 @@
       {
         "path": "tools/qa/check-game-display.mjs",
         "role": "test"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/pause-styles.ts"
       }
     ],
     "dependsOn": [
@@ -1133,6 +1199,22 @@
       {
         "path": "src/ui/dom/module-labels.ts",
         "role": "code"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/boundary-styles.ts"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/press-styles.ts"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/print-text.ts"
+      },
+      {
+        "role": "code",
+        "path": "src/ui/dom/reading-styles.ts"
       }
     ],
     "dependsOn": [],

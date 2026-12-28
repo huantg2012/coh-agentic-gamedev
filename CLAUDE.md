@@ -8,7 +8,7 @@
 
 需要了解项目现状时，可查 `docs/progress/current-iteration.md`、`docs/game-state/INDEX.md` 和对应实现。开发入口见 [START-HERE.md](START-HERE.md)。
 
-改动跨系统玩法前，可用 `npm run -s state:trace -- --find 文件名或函数名` 查设计原则和实测。已接入的系统见 [Game State 维护说明](docs/game-state/README.md)。同化调参运行 `npm run state:sync`，改动规则后用 `npm run state:audit` 核对影响。日常任务无需刷新全局基线。
+从[游戏现状地图](docs/game-state/atlas.html)看玩家循环和系统关系。[同化与疗愈](docs/game-state/atlas.html#COH-F054)是完整样板。改动玩法前可用 `npm run -s state:trace -- --find 文件名或函数名` 查设计和实测。启动、开发和构建前会自动检查来源并按需刷新地图。改规则时用 `npm run state:audit` 核对影响，只复核命中的功能。调参也可直接运行 `npm run state:sync`。无需重置全局基线或逐件登记资料。详见 [Game State 维护说明](docs/game-state/README.md)。
 
 涉及装备、污染物、功能性消耗品、武器动作、裂隙关卡、敌群、战斗需求或污染节奏时，先查 [COH-ARS-01 至 09 后续要求](docs/tasks/arsenal-field-requirements.md)。关卡、敌群、撤离和污染节奏任务须先读 **[COH-ARS-03 武器与关卡配套](docs/tasks/arsenal-field-requirements.md#field)**。正式新行程用 `data/rift-field-pressure.csv`、`data/rift-field-encounters.csv` 和 `data/rift-titans.csv`。改动后用 `npm run generate:field-pressure` 生成，运行 `npm run check:field-pressure` 与 `npm run check:field-routes`。参照[实测记录](docs/qa/keeper-field.md)分别验证可选择的遭遇、实际交战与带货撤离。
 

@@ -58,3 +58,4 @@ docs/helldivers-2-gameplay-analysis.html
 
 # Local, version-specific Game State comparisons
 /docs/game-state/knowledge/*.local.html
+/docs/game-state/atlas.local.html

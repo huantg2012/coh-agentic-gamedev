@@ -9038,11 +9038,10 @@
       {
         "path": "docs/qa/artifacts/r100-fragment-expansion-2026-10-12/previous-r8-confirmed/expanded-replay-final.json",
         "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/r100-fragment-expansion-2026-10-12/final-independent-build.log",
-        "role": "doc"
       }
+    ],
+    "localOnly": [
+      "docs/qa/artifacts/r100-fragment-expansion-2026-10-12/final-independent-build.log"
     ]
   },
   {
@@ -9415,38 +9414,6 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/contracts-generated.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/independent-measure-nsqa01-fixed.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/independent-recipes-initial.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/wide-centers-before-fix.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/wide-centers-after-fix.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/distance-closure-equivalence.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-code-resume-1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-code-resume-2.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/art-review.md",
         "role": "doc"
       },
@@ -9455,83 +9422,7 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-global-plan-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-core-shoulder-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/independent-recipes-v2.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/static-support-archive-followup.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/bay-final-posthoc-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/geometry-core-shoulder-round1/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-feedback-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/exhausted-work-front-contracts.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/exhausted-work-front-archive-regression.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/wide-bias-replay/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/site-pruning-c16/final-boundary-bridge.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/site-pruning-c16/final-cache-pair.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/actual-void-runtime-wiring.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/actual-void-independent-review.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/actual-void-independent-review.md",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-actual-void-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/controller-actual-void-audit.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/hotspot-c39/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/joint-c39-round1/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/joint-move-independent-review.json",
         "role": "doc"
       },
       {
@@ -9539,35 +9430,7 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/joint-c39-balanced-round1/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/joint-move-independent-review-balanced.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/joint-responsibility-logic-final.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/joint-c39-responsibility-round1/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/geometry-work-budget-logic.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/initial-c3-qualified-round1/analysis.md",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/initial-c3-qualified-round1/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/initial-hole-qualification-fixtures/fixtures.json",
         "role": "doc"
       },
       {
@@ -9576,18 +9439,6 @@
       },
       {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/historical-c27-g2-independent/review.md",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/historical-c27-g2-independent/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-qualified-layout-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/wide-area-c27-round1/report.json",
         "role": "doc"
       },
       {
@@ -9603,15 +9454,7 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/spacing-calibration-wide-feedback-round1/report.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/calibration-c50-art/art-review.md",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/global-initial-c3-round1/report.json",
         "role": "doc"
       },
       {
@@ -9623,19 +9466,7 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/runtime-diagnostics-logic-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/runtime-diagnostics-logic-round2.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/global-initial-c3-art/art-review.md",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/global-initial-c3-art/report.json",
         "role": "doc"
       },
       {
@@ -9643,23 +9474,7 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-field-logic-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-field-c27-round1/report.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-fine-field-independent-review.md",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-actual-logic-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-actual-c27-round1/report.json",
         "role": "doc"
       },
       {
@@ -9667,35 +9482,11 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-incumbent-pruning-logic-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-incumbent-pruning-logic-round2.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-incumbent-pruning-independent-review.md",
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-incumbent-c27-round1/report.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/complete-candidate/implementation.md",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/complete-candidate/logic-round2.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/complete-candidate/replay-trace-round2.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/complete-candidate-c27-round1/report.json",
         "role": "doc"
       },
       {
@@ -9707,19 +9498,7 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-incumbent-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/incumbent-c25-replay/report.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/incumbent-c25-replay/summary.md",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/build-final-20261014.log",
         "role": "doc"
       },
       {
@@ -9731,23 +9510,7 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/g4-route-evidence-and-archive-audit/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/complete-candidate-c27-capture-round1/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/complete-candidate-c27-capture-round2/report.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/complete-candidate-c27-capture-round2/summary.md",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/route-share-calibration/report.json",
         "role": "doc"
       },
       {
@@ -9775,22 +9538,6 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-open-planning-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-open-field-regression.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-open-footprints-regression.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/g1-open-pruning-regression.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/native-route-design-review.md",
         "role": "doc"
       },
@@ -9799,19 +9546,7 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-route-feedback-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-route-feedback-seed0-round1.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-route-feedback-round1-summary.md",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-qualified-front-round1.json",
         "role": "doc"
       },
       {
@@ -9819,51 +9554,7 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/refinement-admission-round1/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/refinement-admission-round1/controller/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/refinement-hole-qualification-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/refinement-hole-budget-regression.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/refinement-hole-incumbent-regression.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/route-feedback-controller-round2/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/route-feedback-logic-round1/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/route-layout-logic-round2.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/safe-node-c17-capture-round1/report.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/extra-travel-c17-round1/report.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/extra-travel-c17-round1/implementation.md",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-extra-travel-round1.json",
         "role": "doc"
       },
       {
@@ -9871,16 +9562,99 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/route-domain-c17-round1/report.json",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/native-spatial-2026-10-14/route-domain-c17-round1/implementation.md",
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/route-domain-logic-round1.json",
-        "role": "doc"
+        "role": "doc",
+        "path": "docs/qa/artifacts/native-spatial-2026-10-14/ARCHIVE-README.md",
+        "note": "原始资料的归档及读取方式。"
+      },
+      {
+        "role": "doc",
+        "path": "docs/qa/artifacts/native-spatial-2026-10-14/raw-evidence.tar.gz",
+        "note": "原始资料已按文件核对。下列路径相对于归档目录。",
+        "members": [
+          "contracts-generated.json",
+          "independent-measure-nsqa01-fixed.json",
+          "independent-recipes-initial.json",
+          "wide-centers-before-fix.json",
+          "wide-centers-after-fix.json",
+          "distance-closure-equivalence.json",
+          "production-gel-code-resume-1.json",
+          "production-gel-code-resume-2.json",
+          "production-gel-global-plan-round1.json",
+          "production-gel-core-shoulder-round1.json",
+          "independent-recipes-v2.json",
+          "static-support-archive-followup.json",
+          "bay-final-posthoc-round1.json",
+          "geometry-core-shoulder-round1/report.json",
+          "production-gel-feedback-round1.json",
+          "exhausted-work-front-contracts.json",
+          "exhausted-work-front-archive-regression.json",
+          "wide-bias-replay/report.json",
+          "site-pruning-c16/final-boundary-bridge.json",
+          "site-pruning-c16/final-cache-pair.json",
+          "actual-void-runtime-wiring.json",
+          "actual-void-independent-review.json",
+          "production-gel-actual-void-round1.json",
+          "controller-actual-void-audit.json",
+          "hotspot-c39/report.json",
+          "joint-c39-round1/report.json",
+          "joint-move-independent-review.json",
+          "joint-c39-balanced-round1/report.json",
+          "joint-move-independent-review-balanced.json",
+          "joint-responsibility-logic-final.json",
+          "joint-c39-responsibility-round1/report.json",
+          "geometry-work-budget-logic.json",
+          "initial-c3-qualified-round1/report.json",
+          "initial-hole-qualification-fixtures/fixtures.json",
+          "historical-c27-g2-independent/report.json",
+          "production-gel-qualified-layout-round1.json",
+          "wide-area-c27-round1/report.json",
+          "spacing-calibration-wide-feedback-round1/report.json",
+          "global-initial-c3-round1/report.json",
+          "runtime-diagnostics-logic-round1.json",
+          "runtime-diagnostics-logic-round2.json",
+          "global-initial-c3-art/report.json",
+          "g1-field-logic-round1.json",
+          "g1-field-c27-round1/report.json",
+          "g1-actual-logic-round1.json",
+          "g1-actual-c27-round1/report.json",
+          "g1-incumbent-pruning-logic-round1.json",
+          "g1-incumbent-pruning-logic-round2.json",
+          "g1-incumbent-c27-round1/report.json",
+          "complete-candidate/logic-round2.json",
+          "complete-candidate/replay-trace-round2.json",
+          "complete-candidate-c27-round1/report.json",
+          "production-gel-incumbent-round1.json",
+          "incumbent-c25-replay/report.json",
+          "build-final-20261014.log",
+          "g4-route-evidence-and-archive-audit/report.json",
+          "complete-candidate-c27-capture-round1/report.json",
+          "complete-candidate-c27-capture-round2/report.json",
+          "route-share-calibration/report.json",
+          "g1-open-planning-round1.json",
+          "g1-open-field-regression.json",
+          "g1-open-footprints-regression.json",
+          "g1-open-pruning-regression.json",
+          "production-gel-route-feedback-round1.json",
+          "production-gel-route-feedback-seed0-round1.json",
+          "production-gel-qualified-front-round1.json",
+          "refinement-admission-round1/report.json",
+          "refinement-admission-round1/controller/report.json",
+          "refinement-hole-qualification-round1.json",
+          "refinement-hole-budget-regression.json",
+          "refinement-hole-incumbent-regression.json",
+          "route-feedback-controller-round2/report.json",
+          "route-feedback-logic-round1/report.json",
+          "route-layout-logic-round2.json",
+          "safe-node-c17-capture-round1/report.json",
+          "extra-travel-c17-round1/report.json",
+          "production-gel-extra-travel-round1.json",
+          "route-domain-c17-round1/report.json",
+          "route-domain-logic-round1.json"
+        ]
       }
     ]
   },
@@ -9898,20 +9672,20 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-gel-scope-corrected-round1.json",
-        "role": "doc"
+        "role": "doc",
+        "path": "docs/qa/artifacts/native-spatial-2026-10-14/ARCHIVE-README.md",
+        "note": "原始资料的归档及读取方式。"
       },
       {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-representatives-scope-corrected-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/production-complete-initial-round1.json",
-        "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/native-spatial-2026-10-14/admitted-gel-review/index.html",
-        "role": "doc"
+        "role": "doc",
+        "path": "docs/qa/artifacts/native-spatial-2026-10-14/raw-evidence.tar.gz",
+        "note": "原始资料已按文件核对。下列路径相对于归档目录。",
+        "members": [
+          "production-gel-scope-corrected-round1.json",
+          "production-representatives-scope-corrected-round1.json",
+          "production-complete-initial-round1.json",
+          "admitted-gel-review/index.html"
+        ]
       }
     ]
   },
@@ -10455,14 +10229,13 @@
       {
         "path": "docs/qa/artifacts/world-runtime-integration-2026-10-16/production/final-checks.json",
         "role": "doc"
-      },
-      {
-        "path": "docs/qa/artifacts/world-runtime-integration-2026-10-16/production/build.log",
-        "role": "doc"
       }
     ],
     "date": "2026-10-16",
-    "revision": "56ab1ece7e4716da7fbccedd9eded31e6030fa27 + DEC-216 final r13 functional integration working tree (2026-10-16; performance and user acceptance open)"
+    "revision": "56ab1ece7e4716da7fbccedd9eded31e6030fa27 + DEC-216 final r13 functional integration working tree (2026-10-16; performance and user acceptance open)",
+    "localOnly": [
+      "docs/qa/artifacts/world-runtime-integration-2026-10-16/production/build.log"
+    ]
   },
   {
     "id": "COH-E255",
@@ -10531,10 +10304,6 @@
         "role": "doc"
       },
       {
-        "path": "docs/qa/artifacts/world-runtime-integration-2026-10-16/production/paint-regression.log",
-        "role": "doc"
-      },
-      {
         "path": "docs/qa/artifacts/world-runtime-integration-2026-10-16/production/enemy-deployment-six-cases.json",
         "role": "doc"
       },
@@ -10576,7 +10345,10 @@
       }
     ],
     "date": "2026-10-16",
-    "revision": "56ab1ece7e4716da7fbccedd9eded31e6030fa27 + DEC-216 final r13 functional integration working tree (2026-10-16; performance and user acceptance open)"
+    "revision": "56ab1ece7e4716da7fbccedd9eded31e6030fa27 + DEC-216 final r13 functional integration working tree (2026-10-16; performance and user acceptance open)",
+    "localOnly": [
+      "docs/qa/artifacts/world-runtime-integration-2026-10-16/production/paint-regression.log"
+    ]
   },
   {
     "id": "COH-E257",

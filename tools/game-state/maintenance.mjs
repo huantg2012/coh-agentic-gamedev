@@ -17,7 +17,7 @@ const fileOf = ref => ref.split('#')[0];
 const names = bytes => bytes.split('\0').filter(Boolean);
 const groups = ['index', 'rules', 'implementation', 'tests', 'proof', 'dependencies', 'parameters'];
 
-function workspace(root, stats) {
+function workspace(root, stats, headChanges) {
   root = realpathSync(root);
   const files = new Map(), jsonFiles = new Map(), revisions = new Map(), diffs = new Map();
   function local(path) {
@@ -54,14 +54,17 @@ function workspace(root, stats) {
     return revisions.get(ref);
   }
   const head = revision('HEAD');
-  const untracked = head && git('ls-files', '-z', '--others', '--exclude-standard');
-  const staged = head && git('diff', '--cached', '--no-renames', '--name-only', '-z', '--');
+  const untracked = headChanges ? '' : head && git('ls-files', '-z', '--others', '--exclude-standard');
+  const staged = headChanges ? '' : head && git('diff', '--cached', '--no-renames', '--name-only', '-z', '--');
+  if (headChanges) diffs.set(head, headChanges);
   function diff(ref) {
     const id = revision(ref);
     if (!id || untracked === null || staged === null) return null;
     if (!diffs.has(id)) {
-      const delta = git('diff', '--no-renames', '--name-only', '-z', id, '--');
-      diffs.set(id, delta === null ? null : sorted(names(delta + staged + untracked)));
+      // A combined atlas check has already collected the working tree, index
+      // and untracked inputs. Only the committed range still needs comparing.
+      const delta = git('diff', '--no-renames', '--name-only', '-z', id, ...(headChanges ? [head] : []), '--');
+      diffs.set(id, delta === null ? null : sorted([...names(delta + staged + untracked), ...headChanges ?? []]));
     }
     return diffs.get(id);
   }
@@ -72,7 +75,7 @@ function workspace(root, stats) {
 // Parse declared code, never match a comment, call, string or a different
 // owner with an equally named method. Only direct uses of a selected declaration
 // can pull another implementation into the review.
-function parseModule(path, text) {
+export function parseModule(path, text) {
   const ts = require('typescript');
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   const declarations = new Map(), contracts = [], imports = new Map();
@@ -443,7 +446,7 @@ function inspect(ws, entry, options, issues) {
   const overlay = [...direct, ...indirect].filter(path => dirty.has(path));
   const status = statusOf(issues);
   const reviewPaths = sorted(changed);
-  return { id, status, risk: status === 'ok' ? tuningOnly ? 'tuning' : 'none' : status, issues,
+  return { id, status, inputDigest: hash(hashes), risk: status === 'ok' ? tuningOnly ? 'tuning' : 'none' : status, issues,
     affectedRules: sorted(steps.flatMap(step => step.contracts)), implementation: sorted(steps.flatMap(step => step.code)),
     tests: steps.length ? sorted([entry.contractFile, ...steps.flatMap(step => step.tests)]) : [],
     proof: sorted(steps.flatMap(step => step.proof)), evidence: steps.length ? entry.evidence : [], evidenceState, advisories,
@@ -452,12 +455,12 @@ function inspect(ws, entry, options, issues) {
       ...(Object.keys(evidenceChanges).length && { evidenceChanges }) } };
 }
 
-async function examine({ root = process.cwd(), feature, since, paths, knowledge, full = false } = {}) {
+async function examine({ root = process.cwd(), feature, since, paths, knowledge, full = false, headChanges } = {}) {
   const stats = { filesRead: 0, parsedFiles: 0, dependencyFiles: 0 };
   const issues = [], features = [], candidates = new Map();
   let changed = [];
   try {
-    const ws = workspace(root, stats);
+    const ws = workspace(root, stats, headChanges);
     if (paths && (!Array.isArray(paths) || paths.some(p => typeof p !== 'string'))) throw Error('变更路径需要字符串数组');
     if (paths && since) throw Error('指定路径与指定比较版本只能选一种');
     const delta = paths ?? ws.diff(since ?? 'HEAD');

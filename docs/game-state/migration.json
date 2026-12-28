@@ -1,0 +1,362 @@
+{
+  "revision": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "baseline": "2026-09-30T15:40:21.928Z",
+  "total": 4488,
+  "kinds": {
+    "已有文件内容变化": 251,
+    "进入跟踪范围": 4223,
+    "移出跟踪范围": 4,
+    "扫描清单变化": 10
+  },
+  "groups": [
+    {
+      "label": "构建、启动和其他文件",
+      "count": 33,
+      "digest": "d239794b816e136dd669d40ae4b9e3805f16202358636823c35363c0341d2850"
+    },
+    {
+      "label": "策划表",
+      "count": 98,
+      "digest": "4d7a3968d591c51d8a78382e3bca2266d09cf8d030029fe1c65524bd1d8587b0"
+    },
+    {
+      "label": "其他文档与登记",
+      "count": 106,
+      "digest": "fcc7a219fb7fd9b56f5026b65245a738436db0aac07d54cab1581aa0e5eb63c1"
+    },
+    {
+      "label": "美术资料",
+      "count": 2335,
+      "digest": "b3787ecbdb47114ad6879dadc252760bc74dc524fe72e70cd363db16f1777415"
+    },
+    {
+      "label": "验证记录和产物",
+      "count": 836,
+      "digest": "4407205846b90d42ec5cbdcc74e461dbe93d12e989449fee89395ab43eb2ea64"
+    },
+    {
+      "label": "系统规格",
+      "count": 17,
+      "digest": "1d256e5e7f10a958e0da27e82f4a03747ffbaf553cec05813fbc0b04212f2a7b"
+    },
+    {
+      "label": "运行时代码",
+      "count": 386,
+      "digest": "b2f33891cac966ef89df1d64cc7f3aea4891e7340b599cacce20a12b924561db"
+    },
+    {
+      "label": "开发与试验入口",
+      "count": 60,
+      "digest": "c42fc3763e02de2418fe18dd66c9ccbf871a74aec68bad8519489f3193eb1c3f"
+    },
+    {
+      "label": "派生代码",
+      "count": 26,
+      "digest": "1e8232c7801e98b81cecd5af1c7a92f4989314d84f5a09eeaad9d8541e2a978e"
+    },
+    {
+      "label": "移出跟踪范围",
+      "count": 4,
+      "digest": "d58d4d6cbd73a3badc4af10b9ce901c1352bb329c380a26d5d5284030cf90084"
+    },
+    {
+      "label": "工具与自动检查",
+      "count": 577,
+      "digest": "9f3e986dc049a98f6efed91cde3391843d388105aca28aa548dc928cda253305"
+    },
+    {
+      "label": "扫描清单变化",
+      "count": 10,
+      "digest": "971d0d7512268b409063cd9080b793441efa320645877168f68859383d1c4a5e"
+    }
+  ],
+  "retired": [
+    "src/ui/dom/inventory-panel-styles.ts",
+    "src/ui/dom/loadout-panel.ts",
+    "src/ui/dom/module-identity-strip.ts",
+    "src/ui/dom/offering-panel-styles.ts"
+  ],
+  "scope": [
+    "content-data",
+    "dom-ui",
+    "enemy-world-pilot",
+    "r100-direct-construction-r13",
+    "r100-i10-i12",
+    "r100-i13",
+    "r100-i14",
+    "r100-native-spatial-r12",
+    "r100-spatial-augmentation-r11",
+    "r100-world-upgrades-r10"
+  ],
+  "unowned": [
+    "data/arsenal-actions.csv",
+    "data/arsenal-armor-affixes.csv",
+    "data/arsenal-armor-bases.csv",
+    "data/arsenal-builds.csv",
+    "data/arsenal-charms.csv",
+    "data/arsenal-combos.csv",
+    "data/arsenal-consumables.csv",
+    "data/arsenal-costs.csv",
+    "data/arsenal-effects.csv",
+    "data/arsenal-noise.csv",
+    "data/arsenal-power.csv",
+    "data/arsenal-routes.csv",
+    "data/arsenal-stats.csv",
+    "data/arsenal-tool-modes.csv",
+    "data/arsenal-weapon-affixes.csv",
+    "data/arsenal-weapon-bases.csv",
+    "data/basin-fauna.csv",
+    "data/cinder-fauna.csv",
+    "data/keeper-kit.csv",
+    "data/rift-creature-lod.csv",
+    "data/rift-titans.csv",
+    "src/ui/dom/allocation-styles.ts",
+    "src/ui/dom/battle-hud-styles.ts",
+    "src/ui/dom/battle-hud.ts",
+    "src/ui/dom/boundary-styles.ts",
+    "src/ui/dom/departure-styles.ts",
+    "src/ui/dom/gear-controls.ts",
+    "src/ui/dom/gear-find.ts",
+    "src/ui/dom/gear-receipt.ts",
+    "src/ui/dom/haven-styles.ts",
+    "src/ui/dom/pause-styles.ts",
+    "src/ui/dom/press-styles.ts",
+    "src/ui/dom/print-text.ts",
+    "src/ui/dom/reading-styles.ts",
+    "src/ui/dom/report-scroll.ts",
+    "src/ui/dom/return-styles.ts",
+    "src/ui/dom/rift-loading.ts"
+  ],
+  "changedEvidence": {
+    "COH-E-SRC-journey": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-SRC-control": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-SRC-world": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-SRC-threat": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-SRC-items": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-SRC-hub": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-SRC-interface": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-SRC-audiovisual": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-SRC-narrative": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-SRC-persistence": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-SRC-accessibility": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-SRC-development": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-HIST-PRODUCTION": "6017de0ff1b7f4cc2cf1773e2759c66735483977",
+    "COH-E-HUMAN-CATALOG": "64a7da64ed8799e431c867336356a6703ffd9922",
+    "COH-E-HIST-PAINT": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-HIST-TRANSITION": "6332096ca15aa4ea293fe551f1160fa8e354ea18",
+    "COH-E-GROWTH-RESOURCE-STATES-HUMAN": "7c2fb8b0d8cb7e09c9fc8f51f48d791d2993cc01",
+    "COH-E-I30-R1-HUMAN-REJECTION": "c3b1d9f324b9133a52bc6131c2be75274547c5ce",
+    "COH-E-I30-R2-HUMAN-SCORES": "f9eb02d3cc8b9275377a1f01ded09d7b6d426182",
+    "COH-E-I30-R7-HUMAN-CHANGES": "50a1935",
+    "COH-E-I30-R8-DESIGN": "50a1935",
+    "COH-E-I30-R8-HUMAN-REJECTION": "22cf10f",
+    "COH-E-I30-R9-HUMAN-CHANGES": "21a70b9",
+    "COH-E-I30-R10-HUMAN-CHANGES": "e446847",
+    "COH-E-I30-LAST-LIGHT-APPRECIATED": "35f17ba",
+    "COH-E-I30-CORE-DEPTH-APPROVED": "347d55a",
+    "COH-E-I30-OFFERING-APPROVED": "d74e5b2",
+    "COH-E-I30-REST-APPRECIATED": "e243381",
+    "COH-E-I30-FORECOURT-OPTIONS": "2f4c199",
+    "COH-E-I30-FORECOURT-OPTIONS-R2": "5c44af8",
+    "COH-E-I30-FORECOURT-A-RIFT": "5445d15",
+    "COH-E-I30-LAST-LIGHT-PRODUCTION": "e05e9a8",
+    "COH-E-I30-LAST-LIGHT-HUMAN-CHANGES": "e05e9a8",
+    "COH-E107": "15ed7bfff2a2e5a250f07c7e93ab1df3e385c8e5",
+    "COH-E108": "3cc744d8417da17091d464990378188696d61506",
+    "COH-E109": "ea1a0a9d901c62dfe8c14beadb157c7e5c595a97",
+    "COH-E119": "5644b72",
+    "COH-E126": "e0a460d",
+    "COH-E127": "03d4e4c",
+    "COH-E128": "ae5ae3ef",
+    "COH-E129": "ae5ae3ef",
+    "COH-E130": "ba3ea28e",
+    "COH-E136": "04cde7e9",
+    "COH-E138": "4ced8905",
+    "COH-E157": "5910465f",
+    "COH-E159": "5ba918a5971fe06a06da047fb33047555104b366",
+    "COH-E183": "184bda63ac76cbd5b2240b04cd2f6c551af11034",
+    "COH-E184": "184bda63ac76cbd5b2240b04cd2f6c551af11034",
+    "COH-E185": "bbf69de52dc5cc5e6a0c0fd0c1b190038fb766f3",
+    "COH-E186": "bbf69de52dc5cc5e6a0c0fd0c1b190038fb766f3",
+    "COH-E187": "bbf69de52dc5cc5e6a0c0fd0c1b190038fb766f3",
+    "COH-E194": "51040b5a",
+    "COH-E196": "f9eea773",
+    "COH-E198": "8cbd86ec",
+    "COH-E200": "d9342315",
+    "COH-E204": "2ee77886",
+    "COH-E207": "0340113b",
+    "COH-E211": "4459d7c3",
+    "COH-E213": "fc5a5f2b",
+    "COH-E215": "f2ac895f",
+    "COH-E217": "b8bd2667",
+    "COH-E219": "3e0821a7",
+    "COH-E221": "f4989438",
+    "COH-E229": "ada26f43",
+    "COH-E235": "dcb89630",
+    "COH-E238": "d8cd69b7",
+    "COH-E264": "6ee5c4cfd53ebe2b6374ff13266a8c8512b41d56",
+    "COH-E269": "63bee2da8522d42c029b601936b51f78400fec04",
+    "COH-E270": "db3295fe",
+    "COH-E271": "bb39ef09acbd9e52a38742410b49e47635a0285f",
+    "COH-E272": "9e5eaa6ecef05e650fa5904a7120bd51cb98b085",
+    "COH-E273": "96e02667",
+    "COH-E274": "b63a3cd0",
+    "COH-E275": "c39d07f6",
+    "COH-E276": "dcd38e6c",
+    "COH-E277": "5b9e7394",
+    "COH-E278": "aa13e4b1",
+    "COH-E279": "6d49b140",
+    "COH-E280": "9f91d69c",
+    "COH-E281": "a5211aae",
+    "COH-E282": "3745147c",
+    "COH-E283": "357aaebf",
+    "COH-E284": "5cb692e2",
+    "COH-E285": "bfbc557e",
+    "COH-E286": "49964ff2",
+    "COH-E287": "b1e80ba7",
+    "COH-E288": "701f6552",
+    "COH-E289": "ba51a8b6",
+    "COH-E290": "2e2088e6",
+    "COH-E291": "020ba2eb",
+    "COH-E292": "a1982549",
+    "COH-E293": "f8f4cfd2",
+    "COH-E294": "b557c4b6",
+    "COH-E295": "a25721bc",
+    "COH-E296": "b340335b",
+    "COH-E297": "b340335b",
+    "COH-E298": "da5f66be",
+    "COH-E299": "4141838c",
+    "COH-E300": "b7676c70",
+    "COH-E301": "ddfdd488",
+    "COH-E302": "f59cce8d",
+    "COH-E303": "47475c92",
+    "COH-E304": "0b6d1d5a",
+    "COH-E305": "fdb089e3",
+    "COH-E306": "852e1299",
+    "COH-E307": "d7ed4a01",
+    "COH-E308": "b9448b8f",
+    "COH-E309": "1c0de3eb",
+    "COH-E310": "4ffd5642",
+    "COH-E311": "98bda5ed",
+    "COH-E365": "245b25b5f",
+    "COH-E366": "1d977a9a8",
+    "COH-E367": "245b25b5f",
+    "COH-E368": "245b25b5f",
+    "COH-E369": "245b25b5f",
+    "COH-E370": "f22c26e56693d4a2ad53a93b59aea2c0f9be404b"
+  },
+  "dispositions": [
+    {
+      "label": "已关联功能或证据",
+      "count": 4371,
+      "digest": "cd10e65a8c4641eab0746b24fcbba7c83df28dc595ef13097d67d09e4d7f257d"
+    },
+    {
+      "label": "地图与知识登记",
+      "count": 16,
+      "digest": "ef0c4c8c402331ed07fe28d23fb419632048afb19dd6ce581948095805eedd41"
+    },
+    {
+      "label": "定位到仓库中的归档",
+      "count": 83,
+      "digest": "b1480adc75d5647b92da7a09fb66c59b91115c8b2ccf60ee5be712fca1a7a4c4"
+    },
+    {
+      "label": "仅保留原日志出处",
+      "count": 1,
+      "digest": "5eac051065004f85479cf4d5afd25337693936b7906a6d7349423ed56d1a0337"
+    },
+    {
+      "label": "按模块归属",
+      "count": 3,
+      "digest": "4bdc2e68c53b6809ddfa31a5b77b6202d0902659fb007007452231c526055b32"
+    },
+    {
+      "label": "已移除的旧入口与样式",
+      "count": 4,
+      "digest": "d58d4d6cbd73a3badc4af10b9ce901c1352bb329c380a26d5d5284030cf90084"
+    },
+    {
+      "label": "核对扫描清单",
+      "count": 10,
+      "digest": "971d0d7512268b409063cd9080b793441efa320645877168f68859383d1c4a5e"
+    }
+  ],
+  "assignments": {
+    "COH-F009": [
+      "data/arsenal-actions.csv",
+      "data/arsenal-combos.csv",
+      "data/arsenal-noise.csv",
+      "data/arsenal-power.csv"
+    ],
+    "COH-F055": [
+      "data/arsenal-armor-affixes.csv",
+      "data/arsenal-armor-bases.csv",
+      "data/arsenal-charms.csv",
+      "data/keeper-kit.csv"
+    ],
+    "COH-F051": [
+      "data/arsenal-builds.csv",
+      "data/arsenal-routes.csv"
+    ],
+    "COH-F021": [
+      "data/arsenal-consumables.csv",
+      "data/arsenal-tool-modes.csv"
+    ],
+    "COH-F022": [
+      "data/arsenal-costs.csv",
+      "data/arsenal-effects.csv",
+      "data/arsenal-stats.csv",
+      "data/arsenal-weapon-affixes.csv",
+      "data/arsenal-weapon-bases.csv"
+    ],
+    "COH-F015": [
+      "data/basin-fauna.csv",
+      "data/cinder-fauna.csv"
+    ],
+    "COH-F040": [
+      "data/rift-creature-lod.csv"
+    ],
+    "COH-F013": [
+      "data/rift-titans.csv"
+    ],
+    "COH-F027": [
+      "src/ui/dom/allocation-styles.ts"
+    ],
+    "COH-F032": [
+      "src/ui/dom/battle-hud-styles.ts",
+      "src/ui/dom/battle-hud.ts"
+    ],
+    "COH-F045": [
+      "src/ui/dom/boundary-styles.ts"
+    ],
+    "COH-F003": [
+      "src/ui/dom/departure-styles.ts"
+    ],
+    "COH-F024": [
+      "src/ui/dom/gear-controls.ts"
+    ],
+    "COH-F035": [
+      "src/ui/dom/gear-find.ts"
+    ],
+    "COH-F036": [
+      "src/ui/dom/gear-receipt.ts",
+      "src/ui/dom/report-scroll.ts",
+      "src/ui/dom/return-styles.ts"
+    ],
+    "COH-F033": [
+      "src/ui/dom/haven-styles.ts"
+    ],
+    "COH-F037": [
+      "src/ui/dom/pause-styles.ts"
+    ],
+    "COH-F038": [
+      "src/ui/dom/press-styles.ts",
+      "src/ui/dom/print-text.ts",
+      "src/ui/dom/reading-styles.ts"
+    ],
+    "COH-F005": [
+      "src/ui/dom/rift-loading.ts"
+    ]
+  }
+}
