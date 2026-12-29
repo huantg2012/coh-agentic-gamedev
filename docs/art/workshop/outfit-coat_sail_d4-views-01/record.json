@@ -1,0 +1,28 @@
+{
+  "model": "outfit/coat_sail_d4",
+  "stage": "views",
+  "title": "绗缝外套 · 尽染 · 正侧背结构",
+  "note": "叠起厚帆缝进肩背，受击时扬起碎纤维。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "绗缝外套 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "coat_sail.png",
+    "sha256": "cc5c618204900bdd38c21ad22f01e15b0b10a7236997c0dffccd6b7df72655cc",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 286,
+      "top": 1114,
+      "width": 738,
+      "height": 422
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:41.010Z"
+}

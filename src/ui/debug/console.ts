@@ -6,22 +6,22 @@ import { saveManager } from '@/managers/save-manager';
 import { inventoryStore as store } from '@/systems/inventory-store';
 import { charms, isWeapon, statDefs, type Affix, type Mechanism } from '@/systems/arsenal/catalog';
 import { publicItemName } from '@/systems/arsenal/manifest';
-import { outfitIcon } from '@/systems/outfit/catalog';
+import { gradedModelId, outfitIcon } from '@/systems/outfit/catalog';
 import { grantEntries, grantOptions, maxBatch, type GrantRequest, type GrantEntry } from '@/systems/debug-grant';
 import { inventoryPanel } from '../dom/inventory-panel';
 import { pauseMenu } from '../dom/pause-menu';
 import { getDomUiRoot } from '../dom/panel-styles';
 import { inventoryError } from '../inventory-presenter';
-import { grantLine, parseCommand, matches, metrics, destinations, suggestion, type Metric } from './commands';
+import { grantLine, grantQualityName, parseCommand, matches, metrics, destinations, suggestion, type Metric } from './commands';
 import { atBase, currentScene, inRift, Monitor, sceneName } from './monitor';
 import './console.css';
 
 const tabs = ['发放物品', '调试信息', '命令帮助'];
 const filters = ['全部', '武器', '防具', '污染物', '灯饰'];
 const examples = [
-  ['grant 长矛', '发放普通长矛，存进净化室仓库'],
-  ['grant 羊角锤 卓越 2', '发放两把卓越羊角锤，分别生成词缀'],
-  ['grant 钢盔 优良 equip', '在净化室发放并戴上钢盔'],
+  ['grant 长矛', '发放沾染长矛，存进净化室仓库'],
+  ['grant 羊角锤 尽染 2', '发放两把尽染羊角锤，分别生成词缀'],
+  ['grant 钢盔 侵染 equip', '在净化室发放并戴上钢盔'],
   ['grant 琥珀甲虫 精良 bag', '在裂隙发到随身背包，计入负重'],
   ['fps on', '在游戏画面显示帧率和帧耗时'],
   ['hud off', '关闭全部调试信息'],
@@ -30,7 +30,7 @@ const tpl = `
 <header><h2><span>›_</span> 调试控制台</h2><nav>${tabs.map((t, i) => `<button data-tab="${i}">${t}</button>`).join('')}</nav>
   <button data-close aria-label="关闭调试控制台">Esc　×</button></header>
 <div class="dc-bar"><b>›</b><input type="text" aria-label="搜索物品或输入命令" autocomplete="off" spellcheck="false" maxlength="180"
- placeholder="输入中文名、编号或命令，例如 长矛、grant 长矛 卓越、fps on"><button data-clear aria-label="清空输入">×</button><button data-enter>执行 ↵</button></div>
+ placeholder="输入中文名、编号或命令，例如 长矛、grant 长矛 尽染、fps on"><button data-clear aria-label="清空输入">×</button><button data-enter>执行 ↵</button></div>
 <section class="dc-grant"><div class="dc-pick">
   <div class="dc-filters">${filters.map((t) => `<button data-filter="${t}">${t}</button>`).join('')}<small></small></div>
   <div class="dc-items" aria-label="选择物品"></div></div>
@@ -40,8 +40,8 @@ const tpl = `
 <section class="dc-help" hidden>
 <h3>点选示例填入命令，按 Enter 执行</h3>
 <div>${examples.map(([line, text], i) => `<button data-example="${i}"><code>${line}</code><span>${text}</span><b>↗</b></button>`).join('')}</div>
-<p>grant　物品名或编号　品质　数量　去向　前后缀</p>
-<p>只需指定物品，默认普通 1 件入库。点发放页下方的命令可带入所选词缀。</p>
+<p>grant　物品名或编号　受染档或品质　数量　去向　前后缀</p>
+<p>只指定物品时，默认发放最低档 1 件入库。武器和防具也接受旧品质名。</p>
 <p>用 ↑ ↓ 选物品，Tab 补全。输入框为空时按 ↑ 查找已执行的命令。F2 或反引号开关控制台。</p>
 </section>
 <footer><strong></strong><span role="status"></span></footer>`;
@@ -150,14 +150,15 @@ export function installConsole(game: Phaser.Game) {
             ? '优先使用空槽，已满时替换首个主动道具。'
             : '替换同部位的装备，原件退回仓库。'
           : '存入净化室仓库，不占本趟负重。';
-    detail.innerHTML = `<div class="dc-art"><figure><img src="${outfitIcon(id)}" alt=""></figure>
+    const model = base ? gradedModelId(id,rank+1) : id;
+    detail.innerHTML = `<div class="dc-art"><figure><img src="${outfitIcon(model)}" alt=""></figure>
       <div><small>${group}　/　${kind}</small><h3>${name}</h3><p>${describe(selected, rank)}</p></div></div>
-      <div class="dc-row"><label>品质</label><div class="dc-buttons">${qualities.map((q, i) => `<button data-rank="${i}" aria-pressed="${i === rank}">${q.display_name}</button>`).join('')}</div></div>
+      ${group === '灯饰' ? '' : `<div class="dc-row"><label>${base ? '受染' : '品质'}</label><div class="dc-buttons">${qualities.map((_, i) => `<button data-rank="${i}" aria-pressed="${i === rank}">${grantQualityName(selected, i as GrantRequest['rank'])}</button>`).join('')}</div></div>`}
       ${
         affix
           ? `<div class="dc-row"><label>词缀</label><select aria-label="前缀" data-affix="prefix">${choices(pools.first, rank === 1 && suffix ? '无前缀' : '随机前缀', prefix)}</select>
       <select aria-label="后缀" data-affix="suffix" ${pools.second.length ? '' : 'disabled'}>${pools.second.length ? choices(pools.second, '随机后缀', suffix) : '<option>无后缀</option>'}</select></div>`
-          : `<div class="dc-explain">${base ? '优良及以上品质可以选取词缀。' : group === '灯饰' ? '发放后即可在提灯上选择此灯饰。' : '已鉴定，可在出发前装入道具槽。'}</div>`
+          : `<div class="dc-explain">${base ? '侵染及以上档位可以选取词缀。' : group === '灯饰' ? '发放后即可在提灯上选择此灯饰。' : '已鉴定，可在出发前装入道具槽。'}</div>`
       }
       <div class="dc-row"><label>数量</label><div class="dc-step">
       <button data-step="-1" aria-label="减少一件" ${quantity === 1 ? 'disabled' : ''}>−</button>
@@ -227,8 +228,7 @@ export function installConsole(game: Phaser.Game) {
     report(
       (r.dest === 'bag' ? '已放入随身背包' : '已' + destinations[r.dest]) +
         '　' +
-        qualities[r.rank].display_name +
-        ' · ' +
+        (selected.group === '灯饰' ? '' : grantQualityName(selected, r.rank) + ' · ') +
         (r.quantity === 1 ? publicItemName(item) : selected.name) +
         ' × ' +
         r.quantity +
@@ -326,7 +326,7 @@ export function installConsole(game: Phaser.Game) {
     } else if (d.item) {
       selectItem(results.find((e) => e.id === d.item)!);
       resetLine();
-      report('点选品质与数量，确认后发放。');
+      report('选择发放参数，确认后发放。');
     } else if (d.rank) change({ rank: Number(d.rank) as GrantRequest['rank'], prefix: undefined, suffix: undefined });
     else if (d.dest) change({ dest: d.dest as GrantRequest['dest'] });
     else if (d.step) change({ quantity: request.quantity + Number(d.step) });

@@ -4,7 +4,8 @@ import { CATALOG_APPEARANCES, CATALOG_ITEMS } from '@/generated/contaminant-cata
 import { CONTAMINANT_DATA } from '@/generated/contaminant-data';
 import { CONTAMINANT_MIGRATIONS } from '@/generated/contaminant-economy-data';
 import type { Contaminant } from '@/types/game-types';
-import type { InventoryItem } from '@/types/inventory-types';
+import type { GearInstance, InventoryItem } from '@/types/inventory-types';
+import { combos, qualities } from '@/generated/arsenal-data';
 
 export interface OutfitModel {
   id: string;
@@ -12,6 +13,9 @@ export interface OutfitModel {
   section: string;
   archiveName?: string;
   workshopKind?: 'weapon' | 'apparel';
+  /** Art editions share the base's grip, motion, slot and gameplay identity. */
+  baseId?: string;
+  qualityRank?: number;
 }
 
 const entries: OutfitModel[] = [
@@ -34,6 +38,31 @@ const entries: OutfitModel[] = [
     .map((d) => ({ id: d.id, name: d.displayNameTool, section: '污染物 · 旧藏' })),
 ];
 export const outfitModels = new Map(entries.map((item) => [item.id, item]));
+const armed = new Set<string>(combos.map(({ id }) => id));
+const editions = new Map<string, string[]>();
+for (const base of bases) {
+  if (isWeapon(base) && !armed.has(base.id)) continue;
+  const baseId = base.id;
+  const src = outfitModels.get(baseId)!;
+  editions.set(baseId, qualities.map(({ display_name, quality_rank }) => {
+    const id = baseId + '_d' + quality_rank;
+    outfitModels.set(id, { ...src, id, baseId, qualityRank: quality_rank, name: src.name + ' · ' + display_name });
+    return id;
+  }));
+}
+
+export function outfitBaseId(model: string) {
+  return outfitModels.get(model)?.baseId ?? model;
+}
+
+/** Only rolled gear has a graded version. Rank here is the one-based display rank. */
+export function gradedModelId(base: string, rank: number) {
+  return editions.get(base)?.[rank - 1] ?? base;
+}
+
+export function gearModelId(g: GearInstance): string {
+  return g.roll ? gradedModelId(g.definitionId, g.roll.rank + 1) : g.definitionId;
+}
 
 /** Never use the private payload of an unidentified item to look up art. */
 export function publicRelicId(c: Contaminant): string {
@@ -45,8 +74,8 @@ export function publicRelicId(c: Contaminant): string {
 }
 
 export function outfitModelId(item: InventoryItem): string {
-  if (item.kind === 'weapon') return item.weapon.definitionId;
-  if (item.kind === 'apparel') return item.apparel.definitionId;
+  if (item.kind === 'weapon') return gearModelId(item.weapon);
+  if (item.kind === 'apparel') return gearModelId(item.apparel);
   return publicRelicId(item.contaminant);
 }
 

@@ -42,7 +42,7 @@ const hosts = {
 let light = 1;
 const troupe = new Actors(
   {
-    crystal: { hosts },
+    crystal: { hosts, controls: {} },
     readPresentationFrame: () => frame,
     visibilityAt: () => light,
   },

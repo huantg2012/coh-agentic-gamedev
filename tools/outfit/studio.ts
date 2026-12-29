@@ -5,6 +5,9 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { ApparelSlot } from '../../src/generated/outfit-data';
 import { bindApparel } from '../../src/systems/outfit/bind';
 
+import { detailOffset } from './dye/angles';
+import { dyeAngles, forearmPortrait as frontOfArm } from '../../src/arsenal/portrait';
+import { previewSequence } from '../../src/arsenal/sequence';
 import { Hands } from '../../src/systems/crystal/equipment';
 import { catalog } from '../../src/systems/arsenal/catalog';
 import { describe,trial } from '../../src/systems/arsenal/describe';
@@ -36,8 +39,8 @@ lamp(0xffdb97,1.6,-2,2,-3);
 lamp(0xb2dced,.69,3,1,3);
 const camera=new T.OrthographicCamera(-1,1,1,-1,.005,40);
 let base: Awaited<ReturnType<typeof loader.loadAsync>>;
-async function shoot(id:string,group:string,mode:string){
-  const m=await loader.loadAsync('/'+id+'/'+(mode==='body'?'body':'surface')+'.glb');
+async function shoot(file:string,group:string,mode:string,id=file){
+  const m=await loader.loadAsync('/'+file+'/'+(mode==='body'?'body':'surface')+'.glb');
   const model=m.scene,wear=['head','mask','coat','hand','wrist','waist','leg','foot'].includes(group),mask=group==='mask',bar=group==='bar'||group==='weapon';
   const pair=/^leg_(wrap|knee|greaves)$/.test(id)||group==='foot'||group==='hand'||group==='wrist'&&!/dial|spool/.test(id);
   const display=pair?new T.Group():model;
@@ -73,6 +76,7 @@ async function shoot(id:string,group:string,mode:string){
   const length=Math.max(size.x,size.y,size.z);
   const root=new T.Group();root.add(display);scene.add(root);
   display.position.sub(center);
+  const forearmPortrait=file!==id&&frontOfArm(id);
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!;
   const sheet=(w:number,h:number,alpha=false)=>{
     canvas.width=w;canvas.height=h;
@@ -84,7 +88,9 @@ async function shoot(id:string,group:string,mode:string){
     const fit=target===undefined&&group==='weapon'&&display.parent===root;
     target??=[0,0,0];
     if(render.domElement.width!==w||render.domElement.height!==h)render.setSize(w,h,false);
-    root.rotation.set(0,yaw,roll,'ZXY');
+    // Undo the forearm's bind rotation before turning the dial, drum or elbow plate toward the lens.
+    if(forearmPortrait&&roll!==0)root.rotation.set(.08,yaw,roll,'YZX');
+    else root.rotation.set(0,yaw,roll,'ZXY');
     if(fit){
       root.updateMatrixWorld(true);
       const view=new T.Matrix4().makeRotationX(raise),box=new T.Box3();
@@ -106,18 +112,19 @@ async function shoot(id:string,group:string,mode:string){
     camera.updateProjectionMatrix();render.render(scene,camera);
     ctx.drawImage(render.domElement,x,y);
   }
-  const pose=id==='waist_tools'?.588:id==='waist_pouch'?.438:group==='leg'?-.321:id==='crowbar'?.271:group==='foot'?-.99:group==='hand'?-.995:id==='split_heel_boot'?-.94:id==='mask_tide'?.37:group==='wrist'?id==='wrist_spool'?.98:id==='wrist_elbow'?-1.7:id==='wrist_dial'?-1.07:-.632:mask?-.44:group==='coat'?-.29:bar?-.3:-.43;
+  const referencePose=id==='waist_tools'?.588:id==='waist_pouch'?.438:group==='leg'?-.321:id==='crowbar'?.271:group==='foot'?-.99:group==='hand'?-.995:id==='split_heel_boot'?-.94:id==='mask_tide'?.37:group==='wrist'?id==='wrist_spool'?.98:id==='wrist_elbow'?-1.7:id==='wrist_dial'?-1.07:-.632:mask?-.44:group==='coat'?-.29:bar?-.3:-.43;
+  const pose=file!==id ? dyeAngles[id]??referencePose : referencePose;
   const elev=group==='waist'?.299:bar?.03:mask?.085:.195,rot=bar?-.57:group==='wrist'?id==='wrist_spool'?.796:-.796:group==='hand'?-.519:0;
   const lens=length*(group==='leg'||group==='waist'?1.137:mask?1.23:group==='coat'?1.38:bar?1.14:1.29);
   const capture=()=>canvas.toDataURL();
   sheet(512,512);frame(0,0,512,512,lens,pose,elev,rot);
   const res={proof:capture()} as Record<string,string>;
   const weapon=group==='weapon';
-  if(mode==='near'){
+  if(mode==='near'||(mode==='finish'&&file!==id&&['wrist','hand','coat'].includes(group))){
     await loadHands();
     const weaponId=weapon?id:'crowbar';
-    const hands=new Hands(bank,{weapon:weaponId,coat:group==='coat'?id:null,hand:group==='hand'?id:null,
-      wrist:group==='wrist'?id:null,mask:null,tools:[],charm:null});
+    const hands=new Hands(bank,{weapon:weapon?file:weaponId,coat:group==='coat'?file:null,hand:group==='hand'?file:null,
+      wrist:group==='wrist'?file:null,mask:null,tools:[],charm:null});
     await hands.ready;
     if(!hands.scene.getObjectByName(weaponId))throw Error(id+' 近景缺少武器');
     const view=createPresentationFrame(),a=describe(trial(catalog[weaponId]!,0)).a!;
@@ -126,12 +133,22 @@ async function shoot(id:string,group:string,mode:string){
     sheet(w*3,h*2);render.setSize(w,h,false);
     const mapping=render.toneMapping,light=render.toneMappingExposure;
     render.toneMapping=T.NoToneMapping;render.toneMappingExposure=1;
+    // Keep the historical single-swing plate for ungraded archive studies.
+    // Every released variant is photographed with the field grip and clock.
+    const live = file!==id;
+    view.player.melee=live;
+    const series=previewSequence(a,true);
+    if(live&&(!a.combo||series.length!==3))throw Error(id+' 缺少正式连击');
+    const second=series[1]!,third=series[2]!;
     const tail=a.interval-a.contact;
-    const frames=[0,a.contact*.654,a.contact,a.contact+tail*.208,a.contact*.754,a.contact+tail*.758];
+    const frames=live?[0,a.contact*.654,a.contact,a.contact+tail*.208,second.contact,
+      third.contact+(third.interval-third.contact)*.57]:[0,a.contact*.654,a.contact,a.contact+tail*.208,a.contact*.754,a.contact+tail*.758];
     for(let i=0;i<frames.length;i++){
       const ms=frames[i]!;
-      view.player.attack=poseAt(a,ms,i!==3,i<4?1:2);
-      view.elapsedMs=ms;hands.sample(view,0,0);
+      const stroke=live&&i>=4?i-3:0;
+      view.player.attack=poseAt(stroke?series[stroke]!:a,ms,i!==3,live?stroke+1:i<4?1:2);
+      view.elapsedMs=ms+(stroke?series[0]!.interval:0)+(stroke>1?second.interval:0);
+      hands.sample(view,0,0);
       render.render(hands.scene,hands.eye);
       ctx.drawImage(render.domElement,i%3*w,Math.floor(i/3)*h);
     }
@@ -143,7 +160,7 @@ async function shoot(id:string,group:string,mode:string){
   }
   if(mode==='finish'){
     sheet(576,576,true);
-    frame(0,0,576,576,lens*1.2,pose,elev,bar?-.8:0);
+    frame(0,0,576,576,lens*1.2,pose,elev,bar?-.8:forearmPortrait?rot:0);
     res.icon=capture();
     if(weapon){
       sheet(2048,1024);
@@ -169,7 +186,13 @@ async function shoot(id:string,group:string,mode:string){
     frame(0,0,740,720,lens,pose,elev,rot);
     frame(740,0,400,420,length*1.37,0,.03);
     frame(1140,0,400,420,length*1.37,2.55,.18);
-    frame(740,420,800,300,length*.43,bar?-.24:group==='foot'?-1.3:.41,.21,bar?-.84:0,[0,length*(bar?.31:group==='foot'?-.116:.082),0]);
+    const detail=file!==id&&id!=='head_steel'&&(
+      group==='head'||group==='mask'||group==='hand'||
+      (['leg','foot','waist','wrist','coat'].includes(group)&&dyeAngles[id]!==undefined)
+    );
+    const glove=detail&&group==='hand';
+    const offset=file!==id&&(detailOffset[file]??detailOffset[id])?.map(x=>x*length);
+    frame(740,420,800,300,length*.43,detail?pose:bar?-.24:group==='foot'?-1.3:.41,glove?.06:.21,bar?-.84:0,offset||[0,length*(glove?.03:bar?.31:group==='foot'?-.116:.082),0]);
     }
     res.review=capture();
   }
@@ -179,7 +202,7 @@ async function shoot(id:string,group:string,mode:string){
     // Reuse the actual baked joint tracks on the full resolution keeper. Each rigid prop
     // primitive receives its material version under the matching animation node.
     base??=await loader.loadAsync('/keeper.glb');
-    const study=await loader.loadAsync('/'+id+'/animation.glb');
+    const study=await loader.loadAsync('/'+file+'/animation.glb');
     const actor=clone(base.scene),held=study.scene.getObjectByName('keeperSocket')!;
     if(!held||study.animations.length!==4)throw Error(id+' 缺少出手验证');
     study.scene.traverse(node=>{
@@ -226,11 +249,12 @@ async function shoot(id:string,group:string,mode:string){
     }
     res.worn=capture();
     await loadHands();
-    const hands=new Hands(bank,{weapon:id,coat:null,mask:null,tools:[],charm:null});
+    const hands=new Hands(bank,{weapon:file,coat:null,mask:null,tools:[],charm:null});
     await hands.ready;
     if(!hands.scene.getObjectByName(id))throw Error(id+' 缺少近景握持');
     const view=createPresentationFrame(),plan=describe(trial(catalog[id]!,0)).a!;
     view.player.weaponDefinitionId=id;view.player.facing=-Math.PI/2;
+    view.player.melee=file!==id;
     const w=792,h=Math.round(w/hands.eye.aspect);
     sheet(w*2,h*2);render.setSize(w,h,false);
     const mapping=render.toneMapping,light=render.toneMappingExposure;

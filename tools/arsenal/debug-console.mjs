@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { InventoryStore } from '../../src/systems/inventory-store.ts';
 import { grantEntries, grantOptions, makeGrant } from '../../src/systems/debug-grant.ts';
-import { grantLine, matches, parseCommand, suggestion } from '../../src/ui/debug/commands.ts';
+import { grantLine, grantQualityName, matches, parseCommand, suggestion } from '../../src/ui/debug/commands.ts';
 import { validGear } from '../../src/systems/arsenal/catalog.ts';
 import { validateCatalogContaminant } from '../../src/systems/contaminant-catalog.ts';
 
@@ -23,6 +23,7 @@ for (const line of [
   'grant 长矛 1.5',
   'fps oops',
   'grant 琥珀甲虫 卓越 s=bad',
+  'grant 琥珀甲虫 尽染',
 ])
   assert.equal(parseCommand(line).kind, 'error', line);
 assert.deepEqual(parseCommand('帧率 开'), { kind: 'monitor', id: 'fps', value: true });
@@ -35,11 +36,17 @@ assert.deepEqual(parseCommand('发放 长矛 卓越 2 入库').request, {
   dest: 'stash',
 });
 
-for (const { id, name, base } of grantEntries) {
+for (const entry of grantEntries) {
+  const { id, name, base } = entry;
   assert.equal(parseCommand('grant ' + name).request.id, id);
   for (const rank of [0, 1, 2, 3]) {
     const store = new InventoryStore();
     const req = { id, rank, quantity: 1, dest: 'equip' };
+    const prior = ['普通', '优良', '精良', '卓越'][rank];
+    const display = base ? ['沾染', '侵染', '深染', '尽染'][rank] : entry.group === '灯饰' ? '' : prior;
+    assert.equal(grantQualityName(entry, rank), display);
+    if (display) assert.equal(parseCommand('grant ' + name + ' ' + display).request.rank, rank);
+    if (base) assert.equal(parseCommand('grant ' + name + ' ' + prior).request.rank, rank);
     assert.deepEqual(parseCommand(grantLine(req)).request, req);
     const result = store.grantForDebug(req);
     assert.ok(result.ok, name + ' ' + rank + ': ' + result.error);
@@ -67,6 +74,7 @@ for (const { id, name, base } of grantEntries) {
         assert.deepEqual(parseCommand(grantLine(grant)).request, grant);
         const [piece] = makeGrant(grant, 1);
         const { roll } = piece[piece.kind];
+        if (piece.kind === 'apparel' && rank === 3) assert.equal(roll.prefix.tier, 3);
         if (p) assert.equal(roll.prefix.id, p.id);
         if (s) assert.equal(roll.suffix?.id ?? roll.mechanism, s.id);
       }

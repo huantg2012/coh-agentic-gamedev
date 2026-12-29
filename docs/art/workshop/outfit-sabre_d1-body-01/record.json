@@ -1,0 +1,34 @@
+{
+  "model": "outfit/sabre_d1",
+  "stage": "body",
+  "title": "弯刀 · 沾染 · 形体素模",
+  "note": "银色弧刃中央开蓝槽镶金色波纹。海马形铜护手以绿石作眼，浅色握柄挑金线，柄顶作贝壳形。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "弯刀 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-sabre_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f90b05c4ada9a4db0c60c9aaa9673d485104e61a22484c0271254e1c28da7dff"
+      ]
+    },
+    "views": {
+      "dir": "outfit-sabre_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "7532a9977f614d54a50730808ae10134972b0adc504cd6c4667a3e6cf0058835"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:25:18.995Z"
+}

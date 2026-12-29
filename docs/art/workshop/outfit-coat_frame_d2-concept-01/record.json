@@ -1,0 +1,28 @@
+{
+  "model": "outfit/coat_frame_d2",
+  "stage": "concept",
+  "title": "背架外套 · 侵染 · 造型原画",
+  "note": "暗绿油布背心。胸前皮带与宽腰托，背后弯铜管套住两条木横梁，中间容纳原有背罐。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "背架外套 · 侵染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "coat_frame.png",
+    "sha256": "37917504f2e5a9e78cb4bbbc9738e4148e4fe810105f0f50000a312eabd29c5c",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 0,
+      "top": 316,
+      "width": 358,
+      "height": 311
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:39:13.041Z"
+}

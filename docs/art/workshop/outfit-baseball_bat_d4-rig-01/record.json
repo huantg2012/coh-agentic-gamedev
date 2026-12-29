@@ -1,0 +1,14 @@
+{
+  "model": "outfit/baseball_bat_d4",
+  "stage": "rig",
+  "title": "棒球棍 · 尽染 · 关节与约束",
+  "note": "握住细柄靠近柄尾的位置。右手握具固定在手骨坐标系，左手控制提灯。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "棒球棍 · 尽染 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-29T05:11:51.856Z"
+}

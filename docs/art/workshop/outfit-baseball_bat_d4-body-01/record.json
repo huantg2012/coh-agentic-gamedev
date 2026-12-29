@@ -1,0 +1,34 @@
+{
+  "model": "outfit/baseball_bat_d4",
+  "stage": "body",
+  "title": "棒球棍 · 尽染 · 形体素模",
+  "note": "浅色梣木上有两圈褪色红漆和白星，粗端圆钝，握把缠黑皮。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "棒球棍 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-baseball_bat_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "10339ceecf9e2d03deff97bc5574c638688a2590a8c81b06263b9101bd5dde1c"
+      ]
+    },
+    "views": {
+      "dir": "outfit-baseball_bat_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "935d1e1fb1988095096817b27e5864ba623eaab05c84743c5fb470678406adef"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:11:51.410Z"
+}

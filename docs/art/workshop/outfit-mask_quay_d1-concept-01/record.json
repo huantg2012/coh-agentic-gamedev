@@ -1,0 +1,28 @@
+{
+  "model": "outfit/mask_quay_d1",
+  "stage": "concept",
+  "title": "双罐面罩 · 沾染 · 造型原画",
+  "note": "两只绛红滤罐交替排气，在浓雾里压低侵蚀。 沾染。盐蚀附着在受力处。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "双罐面罩 · 沾染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "mask_quay.png",
+    "sha256": "bfec1b5eb728e54e3766218e30de17b085c11e2246e1b3180c79f9f54eebd495",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 0,
+      "top": 0,
+      "width": 336,
+      "height": 312
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:23:03.672Z"
+}

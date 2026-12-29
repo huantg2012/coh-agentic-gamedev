@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_greaves_d2",
+  "stage": "body",
+  "title": "护胫 · 侵染 · 形体素模",
+  "note": "上下搭叠的蓝钢甲板略微偏心，包铜边，正面錾灯塔与光芒。背后两条束带让小腿穿过。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护胫 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_greaves_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "7a4d8d0622eb49e4c45137f752f11cd8dd01440fa769049c071d3f4d6f48cdd3"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_greaves_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "fb51b45889710b6c3d67a0c5652b90001e94b4d7f12726fa3db8119a13ee97c1"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:28.703Z"
+}

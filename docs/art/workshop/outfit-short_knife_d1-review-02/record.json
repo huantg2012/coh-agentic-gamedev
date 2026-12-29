@@ -1,0 +1,33 @@
+{
+  "model": "outfit/short_knife_d1",
+  "stage": "review",
+  "title": "短刀 · 沾染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "短刀 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "短刀 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "bb1fc66ad352c99e0b4a73a30ea162838480fa3f7d16bfbbdc49690a86100162",
+    "rig": "979d4c3a28a88f940d025e9a458a088281592dfe314fe3b0c3eb3514fd14bdaa",
+    "animation": "966393dcd419b20c3f7823681d67dc53f6539809d33cca086748951f1e568fda",
+    "camera": "d6395d3da10b7dd359479c1fb504e10335a12443ae0aaa1c6e5da43b8fb25a99"
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:50:20.172Z"
+}

@@ -1,0 +1,28 @@
+{
+  "model": "outfit/iron_hammer_d2",
+  "stage": "views",
+  "title": "铁锤 · 侵染 · 正侧背结构",
+  "note": "方铁锤边角露白，正面镶放射线船锚。桦木颈以铜夹加固，红皮交叉缝线连着黑绳套。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "铁锤 · 侵染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "iron_hammer.png",
+    "sha256": "26cf9ffac2099d0d320ed4aa00a2709a98def38b6d59fd37836114d619e72544",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 345,
+      "top": 315,
+      "width": 909,
+      "height": 314
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:12:35.470Z"
+}

@@ -1,0 +1,33 @@
+{
+  "model": "outfit/claw_hammer_d1",
+  "stage": "review",
+  "title": "羊角锤 · 沾染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "羊角锤 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "羊角锤 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "81ee6ec79ea642f718d2cf7ea63464571d5589a0d97a023ea46a1a1fe8dfe1b2",
+    "rig": "421f8bddc13e7d4ad08a8efa4efea83fffd240cb34023a53fbc33f3c3d02adc9",
+    "animation": "9af7288361c9c556c292fa48619475a7d598e93787acb7dea0921c3425a24438",
+    "camera": "d6395d3da10b7dd359479c1fb504e10335a12443ae0aaa1c6e5da43b8fb25a99"
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:50:19.799Z"
+}

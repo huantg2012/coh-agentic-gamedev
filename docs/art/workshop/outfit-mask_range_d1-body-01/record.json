@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_range_d1",
+  "stage": "body",
+  "title": "测距面罩 · 沾染 · 形体素模",
+  "note": "棕色皮胎，双筒一长一短。长筒上翻另附放大镜，铜圈内刻双准线。金属鼻盖有三道通气孔，脑后交叉带。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "测距面罩 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_range_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "9c2bef8ee782b9372296bd8edeed21ecd3f76c9790944eb5658b6c54c3c20a29"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_range_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "125465300707b1805f605c1b24dd9086cf0ae7b23c4f399b84dbbf7dd6760400"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:02:55.560Z"
+}

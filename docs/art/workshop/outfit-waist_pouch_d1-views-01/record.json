@@ -1,0 +1,28 @@
+{
+  "model": "outfit/waist_pouch_d1",
+  "stage": "views",
+  "title": "腰包 · 沾染 · 正侧背结构",
+  "note": "两侧各有一只赭黄皮包。大包为方底折裥，小包为弧底。顶盖有按扣和鞍缝线。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "腰包 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "waist_pouch.png",
+    "sha256": "37a424dce41e9d559f1bad7367d138494fa14b30ba135d8eb02cc27e2a81baaf",
+    "size": [
+      1448,
+      1086
+    ],
+    "box": {
+      "left": 376,
+      "top": 0,
+      "width": 1072,
+      "height": 277
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:26:16.990Z"
+}

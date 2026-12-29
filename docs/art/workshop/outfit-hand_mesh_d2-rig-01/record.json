@@ -1,0 +1,14 @@
+{
+  "model": "outfit/hand_mesh_d2",
+  "stage": "rig",
+  "title": "网眼手套 · 侵染 · 关节与约束",
+  "note": "使用守灯人左右手掌与指骨，握持提灯和工具时检查指节。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "网眼手套 · 侵染 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-29T05:34:23.467Z"
+}

@@ -1,0 +1,28 @@
+{
+  "model": "outfit/mallet_d4",
+  "stage": "concept",
+  "title": "木槌 · 尽染 · 造型原画",
+  "note": "橡木槌头两端可见年轮与裂口，三枚黑铁箍上带铜铆钉。深木柄上嵌鹦鹉螺，握处缠焦油绳。 尽染。异质骨片回折成孔，接替原有受力结构。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "木槌 · 尽染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "mallet.png",
+    "sha256": "c370b6a35274caa9c2c88274097e16171d96ace8e087f628bde130d52e838d9c",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 0,
+      "top": 944,
+      "width": 322,
+      "height": 310
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:14:44.779Z"
+}

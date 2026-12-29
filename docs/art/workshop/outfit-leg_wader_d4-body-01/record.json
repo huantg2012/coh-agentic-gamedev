@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_wader_d4",
+  "stage": "body",
+  "title": "防水裤 · 尽染 · 形体素模",
+  "note": "深绿涂胶防水裤，宽腰卷口与外侧小带扣。膝上热熔补片，脚口红胶边盖在鞋口外。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "防水裤 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_wader_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "fddbd87b7333723f6afb88c4ef6b1663aafb909b68800b70229d3d4d38db013b"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_wader_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b2e59291c42938a8d5b2c75fd6cf0b5bdd2e0ee9d2591a9357297837d6c2bf2d"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:58:23.381Z"
+}

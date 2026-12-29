@@ -1,0 +1,28 @@
+{
+  "model": "outfit/short_knife_d2",
+  "stage": "views",
+  "title": "短刀 · 侵染 · 正侧背结构",
+  "note": "短银刃的刀根刻三只飞鸟，黄白骨柄上有蓝色浪线和两枚铜钉，尾孔穿深皮绳。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "短刀 · 侵染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "short_knife.png",
+    "sha256": "ce43a641b089dd5398a003d5cdd11c20d6c862296a10fe2dae84a8a5fa94ebf0",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 298,
+      "top": 364,
+      "width": 726,
+      "height": 371
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:18:09.970Z"
+}

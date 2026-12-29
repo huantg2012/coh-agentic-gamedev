@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_quay_d1",
+  "stage": "body",
+  "title": "双罐面罩 · 沾染 · 形体素模",
+  "note": "两只绛红滤罐交替排气，在浓雾里压低侵蚀。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "双罐面罩 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_quay_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "d4fdb31e09410a3d4cbcb621f4b7ab5319819953f5c611e6913fda64437d0695"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_quay_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "787165e6d4962bcd9e90c5056a6867575845ffa1709a6cab010e9a67879c0d63"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.850Z"
+}

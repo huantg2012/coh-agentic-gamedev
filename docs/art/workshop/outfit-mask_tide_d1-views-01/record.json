@@ -1,0 +1,28 @@
+{
+  "model": "outfit/mask_tide_d1",
+  "stage": "views",
+  "title": "潜水面罩 · 沾染 · 正侧背结构",
+  "note": "贝脊分流雾气，琥珀色眼缝收住远光。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "潜水面罩 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "mask_tide.png",
+    "sha256": "c3f1abf310698487ca611d34e6b29dbda5ff3b00c158f7b61c8b29df524e17ab",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 318,
+      "top": 0,
+      "width": 936,
+      "height": 305
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:27:45.191Z"
+}

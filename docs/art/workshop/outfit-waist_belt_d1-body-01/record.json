@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_belt_d1",
+  "stage": "body",
+  "title": "皮带 · 沾染 · 形体素模",
+  "note": "鞍棕皮腰带，双排孔，黄铜双针扣。侧面压入起伏浪线，皮袢用铜钉铆紧。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皮带 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_belt_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "6738fc31af40ff1234e9d2baf82e01cb5e52acffc308395a20b75379224247d9"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_belt_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "ce98b7dd72a420ba50957f814249486b60b92801eaaecfa84b73b289fb118580"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:55:15.589Z"
+}

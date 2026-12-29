@@ -51,7 +51,7 @@ export interface LootSearchInput {
   /** Distance to the nearest visible, legal revealed item; absent means none. */
   readonly nearbyItemDistance?: number;
   /** Supplied only for the same item that won the visibility / distance test. */
-  readonly pickup?: { name: string; icon: string; weight: number; space: number };
+  readonly pickup?: { name: string; icon: string; qualityRank?: number; announced?: boolean; weight: number; space: number };
 }
 
 export interface LootSearchCreateConfig {
@@ -618,7 +618,7 @@ export class LootSearchSystem {
         '　重量 ' +
         (pickup.weight / 10).toFixed(1) +
         (excess > 0 ? '　还需腾出 ' + (excess / 10).toFixed(1) + ' 负重' : '');
-      this.hud.setPrompt(kind, hint, pickup.icon);
+      this.hud.setPrompt(kind, hint, pickup.icon, pickup.qualityRank, pickup.announced);
     } else {
       const region = kind === 'search' && this.nearest ? this.sourceRegions?.get(this.nearest.id) : undefined;
       this.hud.setPrompt(kind, region && sourceHint(region.sourceTag));
@@ -717,22 +717,17 @@ export class LootSearchSystem {
           }
           const result = inventoryStore.revealBatch(node.id, [node.revealedItem], node.position);
           if (!result.ok) { this.onMessage?.('未能保存。物品还在原处，请重新翻找。'); return; }
-          const definition =
-            node.revealedItem.kind === 'apparel'
+          if (result.value.taken) notifyFieldAcquisition(result.value.ids);
+          // The live arsenal displays the committed outcome together with the
+          // mark. Keep the earlier feedback for legacy runs without that HUD.
+          if (run?.arsenalVersion !== 8) {
+            const definition = node.revealedItem.kind === 'apparel'
               ? garmentSpec(node.revealedItem.apparel)
-              : node.revealedItem.kind === 'weapon'
-                ? weaponSpec(node.revealedItem.weapon)
-                : undefined;
-          if (result.value.taken) {
-            notifyFieldAcquisition(result.value.ids);
-            this.onMessage?.(
-              `${definition?.name ?? '装备'} 已收好 · 负重 ${inventoryStore.getCarryWeight() / 10} / ${inventoryStore.getCapacity() / 10}`,
-            );
-          } else {
+              : node.revealedItem.kind === 'weapon' ? weaponSpec(node.revealedItem.weapon) : undefined;
             const missing = inventoryStore.getCarryWeight() + (definition?.weight ?? 30) - inventoryStore.getCapacity();
-            this.onMessage?.(
-              `${definition?.name ?? '装备'} 留在脚边。松开 E，按 Tab 腾出 ${(missing / 10).toFixed(1)} 负重。`,
-            );
+            this.onMessage?.(result.value.taken
+              ? `${definition?.name ?? '装备'} 已收好 · 负重 ${inventoryStore.getCarryWeight() / 10} / ${inventoryStore.getCapacity() / 10}`
+              : `${definition?.name ?? '装备'} 留在脚边。松开 E，按 Tab 腾出 ${(missing / 10).toFixed(1)} 负重。`);
           }
         }
       }

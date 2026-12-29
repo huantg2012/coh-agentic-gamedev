@@ -1,10 +1,13 @@
 import { toolDebt } from '@/systems/arsenal/tools';
 import type { AttackPlan } from '@/systems/arsenal/projection';
 import { strikeSound } from '@/systems/arsenal/strike-sound';
-import { weaponSpec, garmentSpec, debts, type Cost } from '@/systems/arsenal/catalog';
-import { publicItemName } from '@/systems/arsenal/manifest';
-import { outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
-import { CONTAMINANT_QUALITY_ORDER } from '@/generated/contaminant-quality-data';
+import { debts, gearOf, type Cost } from '@/systems/arsenal/catalog';
+import { gearNotice, publicItemName, type GearNotice } from '@/systems/arsenal/manifest';
+import { gearQuality } from '@/systems/arsenal/describe';
+import type { InventoryItem } from '@/types/inventory-types';
+import { gearMark } from '@/ui/dom/gear-grade';
+import { firstUpgrade, revealName } from '@/ui/dom/gear-reveal';
+import { gearModelId, outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
 import { killDrop, killKey, type SalvageTier } from '@/systems/outfit-loot';
 import { LastLightPlayerPresentation, getPreparedLastLightPlayerAssets, type LastLightPlayerAssets } from '@/entities/player-last-light-presentation';
 import { AssimilationPresentation } from '@/art/assimilation-presentation';
@@ -54,7 +57,7 @@ import type { CoverageId } from '@/generated/contamination-lexicon-data';
 import { createPresentationFrame } from '@/dev/spatial-study/stage/bridge';
 import type { RiftPresentationFrame, RiftPresentationView, RiftWorldProjector, RiftPresentationEvent } from '@/dev/spatial-study/stage/bridge';
 import type { MeleeTarget } from '@/systems/weapon-swing';
-import { meleeImpact } from '@/systems/crystal/contact-effects';
+import { groveAspect, groveFieldOfView, keeperEyeHeight, meleeImpact } from '@/systems/crystal/contact-effects';
 import { strokeImpact } from '@/systems/motion/crystal-contact';
 /**
  * Rift Scene - core gameplay.
@@ -179,6 +182,8 @@ export interface RiftDevRuntimeContext {
     hosts: ContaminationHostSystem;
     /** Only a shader hint. The tool system restores actual effects later. */
     resumingEffect?: 'image_lure' | 'other';
+    /** The last hit can leave an empty weapon slot before recovery ends. */
+    resumingWeapon?: string;
     range(): number;
     pressure(): number;
     isRewriter(id: string): boolean;
@@ -190,6 +195,8 @@ export interface RiftDevRuntimeContext {
 export interface RiftDevRuntime {
   /** Current native lamps; does not replace visibility or Host danger geometry. */
   readonly worldMaterialLighting?: WorldMaterialLighting;
+  /** Low scenery that can cover a drop without blocking the player's grid cell. */
+  dropObscured?(eye: Readonly<Vector2>, position: Readonly<Vector2>): boolean;
   prepareWorldMaterialLighting?(): void;
   beforeCombat?(elapsedMs: number, ended: boolean): void;
   update(elapsedMs: number, ended: boolean): void;
@@ -267,6 +274,9 @@ const DEPTH = {
 } as const;
 
 const RIFT_SURFACE_KEY = 'rift-surface';
+// The three ground markers center their highlights just above the floor.
+const GROUND_MARKER_HEIGHT = 1.5;
+const HALF_VIEW_HEIGHT = Math.tan(groveFieldOfView * Math.PI / 360);
 
 export class RiftScene extends Phaser.Scene {
   private frameCommit: RiftFrameCommit | null = null;
@@ -297,6 +307,7 @@ export class RiftScene extends Phaser.Scene {
   private dashHazardElapsedMs = 0;
   private unsubscribeInventory: (() => void) | null = null;
   private readonly fieldInventory = new FieldLootInventory();
+  private groundNoticeId?: string;
   private devFixture: RiftDevFixture | null = null;
   private devRuntime: RiftDevRuntime | null = null;
   private hasWorldMaterialActors = false;
@@ -988,6 +999,7 @@ export class RiftScene extends Phaser.Scene {
     if (stagedNative) yield;
     this.syncDevPresentation();
     const returningEffects = restoring?.state.phase === 'active' ? restoring.state.tools.catalog?.effects : undefined;
+    const returningWeapon = restoring?.state.phase === 'active' ? restoring.state.combat.plan?.start?.weapon : undefined;
     try {
       this.devRuntime = createRuntime?.({ scene: this, layout,
         player: { id: 'player', objects: playerVisuals, getPosition: () => this.player.getPosition(), getGroundY: () => this.player.getGroundY(),
@@ -1013,6 +1025,7 @@ export class RiftScene extends Phaser.Scene {
         getGroundVisualDepth: groundY => this.groundDepthSorter?.depthAt(groundY) ?? 29,
         revealProjectedTerrain: (image, visibility) => this.visibility.revealProjectedTerrain(image, visibility),
         crystal: this.crystal ? { controls: this.crystal, hosts: this.hosts, titan: this.titan,
+          resumingWeapon: returningWeapon && gearModelId(returningWeapon),
           resumingEffect: !returningEffects?.length ? undefined
             : returningEffects.some(e => e.resolvedParams.familyId === 'image_lure') ? 'image_lure' : 'other',
           range: () => this.visibility.getEffectiveRadius(0), pressure: () => this.chaos.getValue(),
@@ -1102,6 +1115,7 @@ export class RiftScene extends Phaser.Scene {
           cost,
           name: view?.name ?? '未装配',
           icon: view?.icon,
+          qualityRank: item?.kind === 'weapon' ? view?.qualityRank : undefined,
           usesRemaining: view?.usesRemaining,
           maxDurability: view?.maxDurability,
           isPassive,
@@ -1112,7 +1126,12 @@ export class RiftScene extends Phaser.Scene {
       this.hud.setEquipment([makeSlot('weapon', equipment.weaponId, '武器'), ...Array.from({ length: contaminantSystem.getSortieSlotCount() }, (_, index) => makeSlot(String(index), equipment.toolIds[index], index === passive ? '被动' : GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS[index] ?? '?', index === passive))]);
     };
     updateBurden();
-    this.unsubscribeInventory = inventoryStore.subscribe(updateBurden);
+    const stopBurden = inventoryStore.subscribe(updateBurden);
+    const stopReveals = inventoryStore.subscribeCommitted((before, after) => {
+      const highlight = gearNotice(before, after);
+      if (highlight) this.showGearNotice(highlight);
+    }, (before, after) => !!gearNotice(before, after));
+    this.unsubscribeInventory = () => { stopBurden(); stopReveals(); };
     this.bindAttackKey();
     this.bindExtractionKeys();
     this.bindToolKeys();
@@ -1225,6 +1244,7 @@ export class RiftScene extends Phaser.Scene {
     )
       this.arsenal?.cancel();
     const nearbyItem = this.fieldInventory.getNearby()[0];
+    const nearbyGear = nearbyItem && gearOf(nearbyItem);
     const nearbyItemDistance = nearbyItem?.location.kind === 'ground'
       ? Math.hypot(nearbyItem.location.position.x - this.player.getPosition().x,
         nearbyItem.location.position.y - this.player.getPosition().y) : Infinity;
@@ -1233,6 +1253,8 @@ export class RiftScene extends Phaser.Scene {
         ? {
             name: publicItemName(nearbyItem),
             icon: outfitIcon(outfitModelId(nearbyItem)),
+            qualityRank: nearbyGear ? gearQuality(nearbyGear).quality_rank : undefined,
+            announced: this.groundNoticeId === nearbyItem.id,
             weight: inventoryStore.getWeight(nearbyItem),
             space: inventoryStore.getCapacity() - inventoryStore.getCarryWeight(),
           }
@@ -1400,6 +1422,13 @@ export class RiftScene extends Phaser.Scene {
       return;
     }
     this.updateVisibility(delta);
+    if (this.arsenal && !this.runController.isRunEnded()) {
+      if (this.groundNoticeId) {
+        const item = inventoryStore.getItem(this.groundNoticeId);
+        if (!item || !this.groundGearVisible(item, false)) this.clearGroundNotice();
+      }
+      inventoryStore.noticeGroundGear(this.groundGearVisible);
+    }
     // Enemies are drawn last of the three: their visibility is looked up against the mask
     // this frame produced, so an enemy is never drawn into darkness (rule R4).
     this.ai.postUpdate(delta);
@@ -1727,9 +1756,69 @@ export class RiftScene extends Phaser.Scene {
     const item = killDrop(run, key);
     if (!item) return;
     const result = inventoryStore.revealBatch(key, [item], position);
-    const name = publicItemName(item);
-    afterStateCommit(() => showToastInline(result.ok ? `落下了${name} · 靠近后按 E 拾取` : '未能保存掉落物。', { channel: 'field-loot' }));
+    if (!result.ok) afterStateCommit(() => showToastInline('未能保存掉落物。', { channel: 'field-loot' }));
+    else if (item.kind === 'contaminant' || run.arsenalVersion !== 8) {
+      afterStateCommit(() => {
+        if (discernible(this.visibilityAt(position)))
+          showToastInline(`落下了${publicItemName(item)} · 靠近后按 E 拾取`, { channel: 'field-loot' });
+      });
+    }
   };
+
+  /** A nearby object is also identifiable through its pickup prompt or the
+   * open backpack. Farther away, the lit ground marker must be on screen. */
+  private readonly groundGearVisible = (item: InventoryItem, firstLook = true): boolean => {
+    if (item.location.kind !== 'ground') return false;
+    const { position } = item.location;
+    if (!discernible(this.visibilityAt(position))) return false;
+    if (this.fieldInventory.canTake(item)) return true;
+    if (inventoryPanel.isOpen()) return false;
+    if (!this.crystal) return true;
+    // Like TargetLock, use this tick's unshaken view. The renderer still
+    // holds the previous frame's camera until after inventory is committed.
+    const eye = this.player.getPosition(), yaw = this.player.getFacingAngle();
+    const dx = position.x - eye.x, dy = position.y - eye.y;
+    const cos = Math.cos(yaw), sin = Math.sin(yaw);
+    const ahead = dx * cos + dy * sin, right = dy * cos - dx * sin;
+    const level = Math.cos(this.crystal.pitch), rise = Math.sin(this.crystal.pitch);
+    const height = GROUND_MARKER_HEIGHT - keeperEyeHeight;
+    const depth = ahead * level + height * rise, up = height * level - ahead * rise;
+    const edge = depth * HALF_VIEW_HEIGHT;
+    if (depth <= .55 || Math.abs(right) > edge * groveAspect || Math.abs(up) > edge) return false;
+    // Only a new entry in the discovery ledger needs a mesh test. Rechecking
+    // its short-lived notice uses the view and light tests above.
+    return !firstLook || !this.devRuntime?.dropObscured?.(eye, position);
+  };
+
+  private clearGroundNotice(): void {
+    if (this.groundNoticeId) clearToastInline('gear-ground');
+    this.groundNoticeId = undefined;
+  }
+
+  private showGearNotice({ item, rank, firstSight }: GearNotice): void {
+    if (this.shutdownComplete || this.runController.isRunEnded()) return;
+    const ground = item.location.kind === 'ground';
+    if (ground && !this.groundGearVisible(item, false)) return;
+    if (firstSight) {
+      // A local UI cue, never the noise channel heard by enemies.
+      audioManager.playSFX('sfx-gear-reveal-' + rank, {
+        priority: 'low', volume: this.chaos.isChased() || this.wasSpotted ? .28 : .6,
+      });
+    }
+    if (inventoryPanel.isOpen()) return;
+    this.clearGroundNotice();
+    if (ground) this.groundNoticeId = item.id;
+    const weight = inventoryStore.getWeight(item);
+    const nearby = ground && this.fieldInventory.canTake(item);
+    const outcome = ground ? (nearby ? '留在脚边' : '落在地上') : '已收好';
+    const missing = weight + inventoryStore.getCarryWeight() - inventoryStore.getCapacity();
+    const detail = !ground ? firstUpgrade(item, inventoryStore.getGearHistory())
+      : nearby && missing > 0 ? '按 B 整理，还需腾出 ' + (missing / 10).toFixed(1) + ' 负重' : undefined;
+    showToastInline(revealName(item) + '　重 ' + (weight / 10).toFixed(1) + '　' + outcome, {
+      channel: ground ? 'gear-ground' : 'field-loot', durationMs: detail ? 3300 : 1900,
+      mark: firstSight ? gearMark(rank) : undefined, detail,
+    });
+  }
 
   private readonly onContaminantAcquired = ({ contaminant }: { contaminant: Contaminant }): void => {
     this.sortieAcquired.push({ type: contaminant.type, rarity: contaminant.rarity, publicName: projectItemForPlayer(contaminant).name });
@@ -1747,6 +1836,7 @@ export class RiftScene extends Phaser.Scene {
     // are independent and must stay visible until resolved.
     clearToastInline('field-loot');
     clearToastInline('pickup');
+    this.clearGroundNotice();
     riftResultPanel.show({
       survived: payload.survived,
       returnLabel: this.devFixture?.returnLabel,
@@ -1765,7 +1855,7 @@ export class RiftScene extends Phaser.Scene {
         const item = inventoryStore.getItem(id);
         if (!item || item.kind === 'contaminant') return [];
         const view = projectInventoryItem(item, 'catalog');
-        return [{ name: view.name, icon: view.icon }];
+        return [{ name: view.name, icon: view.icon, qualityRank: view.qualityRank }];
       }),
       passiveTriggers: this.sortiePassiveTriggers,
       passiveCompanions: projectRunPassiveReceipts(inventoryStore.getRun()?.passiveReceipts),
@@ -2535,6 +2625,7 @@ export class RiftScene extends Phaser.Scene {
     if (this.frameCommit?.isBlocked() || this.entryView.active || this.nativeEntryFence?.isActive() || this.entryHeldKeys.has(Phaser.Input.Keyboard.KeyCodes.TAB)) return;
     if (inventoryPanel.isOpen() || this.runController.isRunEnded() || pauseMenu.isOpen() || this.time.now - this.inventoryClosedAt < 150) return;
     clearToastInline('field-loot');
+    this.clearGroundNotice();
     this.attackPresses = 0;
     this.combat.clearAttackBuffer();
     this.attackKey?.reset();
@@ -2544,6 +2635,7 @@ export class RiftScene extends Phaser.Scene {
     this.player.setInputEnabled(false);
     openInventory({ mode: 'rift', getPollutionResistanceBonus: () => this.toolSystem.getPollutionResistanceBonus(),
       getFieldSurvival: () => getSurvivalAttributes(this.arsenal?.total()),
+      getFieldGear: () => this.arsenal?.total(),
       getFieldSight: () => this.visibility.getForwardSight(),
       patrolSight: this.patrolSight,
       getAssimilationWorld: () => this.chaos.getPrimary()?.worldId,
@@ -2553,7 +2645,14 @@ export class RiftScene extends Phaser.Scene {
     }, getNearby: () => this.fieldInventory.getNearby(),
       getDropPosition: () => ({ ...this.player.getPosition() }),
       canTake: this.fieldInventory.canTake, canDrop: this.fieldInventory.canDrop,
-      onTaken: notifyFieldAcquisition,
+      onTaken: ids => {
+        const [best] = notifyFieldAcquisition(ids).sort((a, b) =>
+          gearQuality(gearOf(b)!).quality_rank - gearQuality(gearOf(a)!).quality_rank);
+        if (!best) return;
+        const detail = firstUpgrade(best, inventoryStore.getGearHistory());
+        return revealName(best) + (ids.length > 1 ? ' 等 ' + ids.length + ' 件' : '') + '已收好' +
+          (detail ? '　' + detail : '');
+      },
       afterMutation: () => this.frameCommit?.whenCommitted() ?? Promise.resolve(),
     });
   }
@@ -3018,6 +3117,7 @@ export class RiftScene extends Phaser.Scene {
     // Cancelling the pending frame publishes an inventory rollback. Phaser may
     // already have destroyed the display list, so retire its UI/weapon consumer first.
     this.unsubscribeInventory?.(); this.unsubscribeInventory = null;
+    this.clearGroundNotice();
     this.stagedEntry?.destroy(); this.stagedEntry = null;
     if (this.constructionClockPaused !== null) { this.time.paused = this.constructionClockPaused; this.constructionClockPaused = null; }
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
@@ -3318,14 +3418,14 @@ export class RiftScene extends Phaser.Scene {
       target.id = item.id; target.kind = item.kind;
       target.definitionId = item.kind === 'weapon' ? item.weapon.definitionId :
         item.kind === 'apparel' ? item.apparel.definitionId : item.contaminant.type;
-      target.modelId = outfitModelId(item);
-      target.quality =
-        item.kind === 'apparel'
-          ? CONTAMINANT_QUALITY_ORDER[garmentSpec(item.apparel)!.rank - 1]
-          : item.kind === 'weapon'
-            ? weaponSpec(item.weapon)!.quality
-            : getContaminantQuality(item.contaminant);
-      Object.assign(target.position, item.location.position); target.visibility = this.visibilityAt(target.position); index++;
+      Object.assign(target.position, item.location.position);
+      const light = this.visibilityAt(target.position);
+      // This array is reused across frames. A hidden object must never reuse
+      // another item's graded model, or a contaminant's rarity for its rank.
+      target.quality = item.kind === 'contaminant' ? getContaminantQuality(item.contaminant) : undefined;
+      target.visibility = item.kind === 'contaminant' || discernible(light) ? light : 0;
+      target.modelId = target.visibility > 0 ? outfitModelId(item) : undefined;
+      index++;
     }
     frame.groundItems.length = index;
     frame.exit.inRange = this.extraction.canExtract();

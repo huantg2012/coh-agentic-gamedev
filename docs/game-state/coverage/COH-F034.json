@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "feature": "COH-F034",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "reviewed": [
+    "src/systems/arsenal/history.ts"
+  ],
+  "approved": {
+    "src/systems/arsenal/history.ts": {
+      "sha": "23016e65799b41ce71bf7183b8b147ac43f6b879d216631acd344ef00a873747",
+      "shape": "4613ded6655f150f4d80c5b374a6b22f9e438a97a8775f18c36ece47a002c852"
+    }
+  }
+}

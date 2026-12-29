@@ -1,8 +1,11 @@
 import type { BreachKind, GearDiscovery } from '@/types/inventory-types';
 import type { Projection, FitRequest } from '../arsenal-fitting';
 import type { GearKind } from '@/systems/arsenal/loot';
-import { findInput, matchesItem } from './gear-find';
-import { directPicker } from './gear-controls';
+import { byQuality, findInput, matchesItem } from './gear-find';
+import { directKey, directPicker } from './gear-controls';
+import { equipmentRank, gearMark, gearSeal, itemLabel, itemRemainder } from './gear-grade';
+import type { GearTotal } from '@/systems/arsenal/projection';
+import { wordLabel, type GearWord } from '../gear-word';
 import { OutfitRoom } from './outfit-panel';
 import { riftPrint } from '@/art/rift-print';
 /** Shared inventory PRESENTATION. Ownership, slots, item stats, transactions,
@@ -28,13 +31,20 @@ export interface InventoryPanelItem {
   modelId?: string;
   apparelSlot?: import('@/generated/outfit-data').ApparelSlot;
   name: string;
+  baseName?: string;
   trait?: string;
   keywords?: string;
   flaw?: string;
   activeMode?: BreachKind;
   originalPassive?: boolean;
   modes?: { kind: BreachKind; title: string; label: string; info: string; cost: string }[];
-  direct?: { id: string; name: string; explanation: string }[];
+  direct?: {
+    id: string; name: string; result: string; gain: string; loss: string;
+    retained?: string; warning: string; need: number;
+  }[];
+  directReason?: string;
+  offering?: { current: number; need: number };
+  words?: readonly GearWord[];
   /** A learned identity record, not an owned inventory instance. */
   discovery?: boolean;
   quality?: string;
@@ -129,6 +139,7 @@ export interface InventoryPanelOptions {
   getSnapshot: () => InventoryPanelSnapshot;
   /** Lightweight committed-state read, without rebuilding the inventory snapshot. */
   getPhysiology?: () => InventoryPhysiology | undefined;
+  getFieldGear?: () => GearTotal | undefined;
   onAction: (action: InventoryPanelAction) => void | InventoryPanelActionResult | Promise<void | InventoryPanelActionResult>;
   onClose: () => void;
   onDepart?: () => void;
@@ -153,6 +164,11 @@ export function bagSurvivalText(survival: NonNullable<InventoryPanelSnapshot['su
   return `负重减速 ${slowdown}%　抗污 ${survival.resistancePercent}%`;
 }
 const locationName = (item: InventoryPanelItem): string => item.discovery ? '发现记录' : item.equippedLabel || ({ stash: '留存', carried: '随身', ground: '附近', defense: '供奉中' }[item.location]);
+function itemState(item: InventoryPanelItem) {
+  const stage = item.equippedLabel && item.stageLabel === '可装备' ? '' : item.stageLabel;
+  const equipped = item.kind === 'apparel' && !item.kitSlot && item.equippedLabel;
+  return [equipped ? '已装配' : '', locationName(item), stage].filter(Boolean).join(' · ');
+}
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   node.className = className;
@@ -177,6 +193,9 @@ function putIcon(target: HTMLElement, item?: InventoryPanelItem): void {
     stamp.src = item.kind === 'weapon' ? '/outfit/icons/crowbar_plain.webp' : '/assets/print/pack.svg';
     target.append(stamp);
   }
+  const rank = equipmentRank(item);
+  if (rank && !target.classList.contains('inventory-art') && !target.classList.contains('inventory-item-image'))
+    target.append(gearMark(rank));
 }
 
 class InventoryPanel {
@@ -201,6 +220,7 @@ class InventoryPanel {
   private detailActions!: HTMLElement;
   private detailHint!: HTMLElement;
   private weight!: HTMLElement;
+  private closeShortcut!: HTMLElement;
   private physiology: HTMLElement | null = null;
   private physiologyValues: { fact: HTMLElement; value: HTMLSpanElement; comparison?: HTMLSpanElement }[] = [];
   private message!: HTMLElement;
@@ -223,6 +243,7 @@ class InventoryPanel {
   private prepareViewport!: HTMLDivElement;
   private preparePollution!: HTMLDivElement;
   private prepareContext!: HTMLElement;
+  private preparationLoad!: HTMLElement;
   private prepareBack!: HTMLButtonElement;
   private prepareHelp!: HTMLElement;
   private prepareVeil: VeilController | null = null;
@@ -326,6 +347,7 @@ class InventoryPanel {
     this.prepareMotionPreference?.removeEventListener('change', this.preparationMotionChanged);
     this.prepareMotionPreference = null;
     this.room?.dispose(); this.room = undefined;
+    this.refreshWords = undefined;
     this.prepareVeil?.dispose(); this.prepareVeil = null;
     this.dangerPrompt = undefined;
     this.prepareCanvas?.remove(); this.prepareCanvas = null; this.prepareNarration = null;
@@ -369,6 +391,7 @@ class InventoryPanel {
     if (!this.panel || this.options?.mode !== 'rift' || !this.snapshot) return;
     if (this.options.getPhysiology) this.snapshot.physiology = this.options.getPhysiology();
     this.renderPhysiology();
+    this.refreshWords?.();
   }
 
   private get exchange(): boolean { return this.options?.mode === 'rift' && !!this.snapshot?.items.some(item => item.location === 'ground'); }
@@ -389,11 +412,14 @@ class InventoryPanel {
     header.append(element('h2', 'inventory-title', this.options!.mode === 'prepare' ? '裂隙彼端' : '背包'));
     header.hidden = embedded;
     this.prepareContext = element('span', 'inventory-context');
+    this.preparationLoad = element('span', 'prepare-load');
+    this.preparationLoad.setAttribute('role', 'status');
     header.append(this.prepareContext);
     this.weight = element('div', 'inventory-weight'); header.append(this.weight);
     const close = button('inventory-close', this.options!.mode === 'prepare' ? '返回净化点' : 'Esc 收起', () => this.close()); close.setAttribute('aria-label', this.options!.mode === 'prepare' ? '返回净化点' : '合上背包'); header.append(close);
     if (this.options!.mode === 'rift') {
-      close.replaceChildren(element('kbd', '', 'Esc'), element('span', '', '合上'));
+      this.closeShortcut = element('kbd', '', 'Esc');
+      close.replaceChildren(this.closeShortcut, element('span', '', '合上'));
       this.prepareContext.textContent = '世界仍在继续';
     }
     const filters = element('nav', 'inventory-filters'); filters.setAttribute('aria-label', '物件筛选');
@@ -415,7 +441,7 @@ class InventoryPanel {
     }
     const sort = element('select', 'inventory-sort'); sort.setAttribute('aria-label', '物件排序');
     for (const [value, label] of [['kept', '默认顺序'], ['name', '按名称'], ['weight', '按负重'], ['quality','按品质'], ['uses','按剩余次数']] as const) {
-      if ((value === 'quality' || value === 'uses') && this.options!.mode !== 'catalog') continue;
+      if (value === 'uses' && this.options!.mode !== 'catalog') continue;
       const option = element('option', '', label); option.value = value; sort.append(option);
     }
     sort.addEventListener('change', () => { this.remember(); this.sort = sort.value as Sort; this.restore(); this.render(); }); filters.append(sort);
@@ -438,6 +464,11 @@ class InventoryPanel {
     this.detailActions.setAttribute('aria-label', '当前物件操作');
     this.detail.addEventListener('scroll', this.updateDetailOverflow, { passive: true });
     this.detail.addEventListener('toggle', this.updateDetailOverflow, true);
+    this.detail.addEventListener('change', this.updateDetailOverflow);
+    if (this.options!.mode === 'rift') {
+      this.detail.addEventListener('focusin', () => this.renderFooter());
+      this.detail.addEventListener('focusout', () => this.renderFooter());
+    }
     detailColumn.append(this.detail, this.detailHint, this.detailActions);
     body.append(this.lists.nearby.column, this.lists.main.column);
     const bottom = element('footer', 'inventory-bottom');
@@ -538,7 +569,7 @@ class InventoryPanel {
       return this.filter === 'all' || item.kind === this.filter;
     });
     if (this.finder?.value) list = list.filter((i) => matchesItem(i, this.finder!.value));
-    if (this.sort === 'quality') list.sort((a, b) => (b.qualityRank ?? 0) - (a.qualityRank ?? 0));
+    if (this.sort === 'quality') list.sort(byQuality);
     if (this.sort === 'uses') list.sort((a, b) => (a.usesRemaining ?? Infinity) - (b.usesRemaining ?? Infinity));
     if (this.sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN') || (b.qualityRank ?? 0) - (a.qualityRank ?? 0) || a.id.localeCompare(b.id));
     if (this.sort === 'weight') list.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
@@ -586,16 +617,16 @@ class InventoryPanel {
 
   private renderGear(): void {
     const gear = this.snapshot?.fieldGear ?? [];
-    const signature = JSON.stringify(gear.map(i => [i.id, i.equippedLabel, i.icon]));
+    const signature = JSON.stringify(gear.map(i => [i.id, i.equippedLabel, i.icon, i.quality, i.usesRemaining]));
     if (this.gearSignature === signature) return;
     this.gearSignature = signature;
     this.gearStrip.hidden = !gear.length;
     this.gearStrip.replaceChildren(element('span', '', '已装配'));
     this.readOnlyGear = gear.map(item => {
       const b = button('inventory-gear', '', () => this.select(item.id, this.lane, false));
-      b.title = [item.equippedLabel, item.name].join(' · ');
+      b.title = itemLabel(item, item.equippedLabel);
       b.dataset.gearId = item.id;
-      b.setAttribute('aria-label', '检视' + b.title);
+      b.setAttribute('aria-label', b.title);
       putIcon(b, item);
       this.gearStrip.append(b);
       return b;
@@ -662,6 +693,7 @@ class InventoryPanel {
       link.title = '查看同化来源和本趟风险';
       this.prepareContext.append(' · ', link);
     }
+    if (this.prepareView === 'equipment') this.prepareContext.append(this.preparationLoad);
     const title = this.panel?.querySelector('.inventory-title');
     if (title) title.textContent = this.prepareView === 'equipment' ? '行装' : '裂隙彼端';
     const exit = this.panel?.querySelector<HTMLElement>('.inventory-close kbd');
@@ -786,15 +818,22 @@ class InventoryPanel {
         row.addEventListener('focus', () => { if (this.focusId !== item.id || this.lane !== lane) this.select(item.id, lane, false); });
         view.rows.set(item.id, row);
       }
-      const itemSignature = JSON.stringify(item);
+      const itemSignature = JSON.stringify([this.exchange, item]);
       if (row.dataset.signature !== itemSignature) {
         row.dataset.signature = itemSignature;
         const icon = element('span', 'inventory-item-image'); putIcon(icon, item);
         const copy = element('span', 'inventory-item-copy');
-        copy.append(element('span', 'inventory-item-name', item.name), element('span', 'inventory-item-caption', [locationName(item), item.stageLabel, item.quality].filter(Boolean).join(' · ')));
+        const caption = this.exchange ? [item.quality, item.stageLabel] : [
+          item.quality, itemState(item), item.offering ? `${item.offering.current} / ${item.offering.need} 点` : itemRemainder(item),
+        ];
+        const name = this.exchange && item.baseName ? item.baseName : item.name;
+        copy.append(element('span', 'inventory-item-name', name), element('span', 'inventory-item-caption', caption.filter(Boolean).join(' · ')));
         row.replaceChildren(icon, copy);
         if (this.options?.mode === 'rift') row.append(element('span', 'inventory-item-weight', formatWeight(item.weight)));
-        row.setAttribute('aria-label', `${item.name}，${locationName(item)}${this.options?.mode === 'rift' ? `，负重 ${formatWeight(item.weight)}` : ''}`);
+        // The option's accessible name carries the full affixed name, grade
+        // and weight. The shortened visible caption would repeat them.
+        for (const child of row.children) child.setAttribute('aria-hidden', 'true');
+        row.setAttribute('aria-label', itemLabel(item, itemState(item)) + (this.options?.mode === 'rift' ? `，负重 ${formatWeight(item.weight)}` : ''));
       }
       // Do not re-append every keyed node: moving the focused node can lose
       // focus and browser scroll even when all instance IDs remain unchanged.
@@ -848,11 +887,14 @@ class InventoryPanel {
     }
   }
 
+  private refreshWords?: () => void;
+
   private renderDetail(): void {
     const item = this.item(this.focusId);
     const signature = JSON.stringify([item, this.snapshot?.equipment, this.options?.mode, this.picks.has(item?.id ?? ''), this.takes.has(item?.id ?? '')]);
     if (signature === this.detailSignature) return;
     this.detailSignature = signature;
+    this.refreshWords = undefined;
     this.cancelDiscardHold();
     const scroll = this.detail.dataset.itemId === item?.id ? this.detail.scrollTop : 0;
     this.detail.dataset.itemId = item?.id ?? '';
@@ -866,21 +908,49 @@ class InventoryPanel {
       return;
     }
     const art = element('div', `inventory-art${item.kind === 'weapon' ? ' is-weapon' : ''}`); putIcon(art, item);
-    this.detail.append(art, element('h3', '', item.name), element('div', 'inventory-detail-meta', [item.quality, item.stageLabel, locationName(item), this.options?.mode === 'rift' ? `负重 ${formatWeight(item.weight)}` : ''].filter(Boolean).join(' · ')));
+    const rank = equipmentRank(item);
+    const heading = element('h3', '', item.name);
+    if (rank) heading.append(gearSeal(rank));
+    const progress = item.offering && `${item.offering.current} / ${item.offering.need} 点`;
+    const meta = [rank ? '' : item.quality, itemState(item), progress, this.options?.mode === 'rift' || rank ? `重 ${formatWeight(item.weight)}` : ''];
+    this.detail.append(art, heading, element('div', 'inventory-detail-meta', meta.filter(Boolean).join(' · ')));
     if (item.usesRemaining !== undefined) {
       const remaining = element('div', 'inventory-stat inventory-detail-uses');
-      remaining.append(element('span', '', item.kind === 'weapon' ? '耐久度' : item.useUnit === '趟' ? '剩余趟数' : '剩余次数'), element('strong', '', item.kind === 'weapon' ? `${item.usesRemaining} / ${item.maxDurability ?? '—'}` : String(item.usesRemaining)));
+      const count = item.stats?.find(row => row.label.startsWith('剩余'))?.value ?? item.usesRemaining;
+      remaining.append(element('span', '', item.kind === 'weapon' ? '耐久度' : item.useUnit === '趟' ? '剩余趟数' : '剩余次数'), element('strong', '', item.kind === 'weapon' ? `${item.usesRemaining} / ${item.maxDurability ?? '—'}` : String(count)));
       this.detail.append(remaining);
     }
-    if (item.description) this.detail.append(element('p', '', item.description));
     if (item.flaw && item.kitSlot !== 'lantern') this.detail.append(element('p', 'inventory-flaw', item.flaw));
     if (item.direct?.length && this.options?.mode === 'catalog')
       this.detail.append(
-        directPicker(item.direct, (mechanism) => void this.dispatch({ type: 'direct', itemId: item.id, mechanism })),
+        directPicker(item, (mechanism) => void this.dispatch({ type: 'direct', itemId: item.id, mechanism })),
       );
+    else if (item.directReason && this.options?.mode === 'catalog')
+      this.detail.append(element('p', 'direct-locked', item.directReason));
+    if (item.description) this.detail.append(element('p', '', item.description));
+    const lines = (item.words ?? []).map(word => {
+      const line = element('p', 'inventory-word', word.label + '　' + word.text);
+      this.detail.append(line);
+      return { line, word };
+    });
+    if (this.gearIndex >= 0 && this.options?.getFieldGear &&
+      lines.some(({word}) => word.mechanism || (word.condition && word.condition !== 'always'))) {
+      this.refreshWords = () => {
+        const z = this.options?.getFieldGear?.();
+        if (!z) return;
+        for (const {line, word} of lines) {
+          const text = wordLabel(word, z) + '　' + word.text;
+          if (line.textContent !== text) line.textContent = text;
+        }
+      };
+      this.refreshWords();
+    }
     if (item.stats?.some(stat=>stat.comparison !== undefined)) this.detail.append(element('div','inventory-comparing','已装配　→　当前物件'));
     for (const stat of item.stats ?? []) {
-      if (stat.comparison === undefined && ((stat.label === '品质' && item.quality === stat.value) || (stat.label === '负重' && this.options?.mode === 'rift'))) continue;
+      if (stat.comparison === undefined && ((stat.label === '品质' && item.quality?.includes(String(stat.value)))
+        || (stat.label === '负重' && (rank || this.options?.mode === 'rift')) || (stat.label === '供奉进度' && item.offering)
+        || (stat.label === '耐久上限' && item.usesRemaining !== undefined)
+        || (stat.label.startsWith('剩余') && item.usesRemaining !== undefined))) continue;
       const line = element('div', 'inventory-stat'); line.append(element('span', '', stat.label), element('strong', '', stat.comparison !== undefined ? `${stat.comparison} → ${stat.value}` : String(stat.value))); this.detail.append(line);
     }
     if (item.kitSlot === 'lantern' && item.flaw) this.detail.append(element('p', 'inventory-flaw', '挂饰代价　' + item.flaw));
@@ -888,7 +958,11 @@ class InventoryPanel {
     const action = (label: string, run: () => void, disabled = false) => { const control = button('inventory-action', label, run); control.disabled = disabled; actions.append(control); };
     if (this.options?.mode !== 'rift') {
       if (item.canOffer && this.options?.onOffering) action('前往供奉台', () => this.goToOffering());
-      if (this.options?.mode === 'catalog' && !item.discovery && item.location === 'stash' && !this.isEquipped(item)) actions.append(this.makeDiscardControl(item));
+      if (this.options?.mode === 'catalog' && !item.discovery && item.location === 'stash' && !this.isEquipped(item)) {
+        const warning = element('div', 'discard-warning', itemLabel(item) + '。丢弃后无法找回，也没有返还。');
+        actions.prepend(warning);
+        actions.append(this.makeDiscardControl(item));
+      }
       if (item.location === 'defense') this.detail.append(element('p', 'inventory-locked-note', '已放上供奉台。取下后仍保留供奉进度。'));
     } else if (this.exchange && !this.isEquipped(item)) {
       action(item.location === 'ground' ? (this.takes.has(item.id) ? '取消拿取' : '选为拿取') : (this.picks.has(item.id) ? '取消放下' : '选为放下'), () => this.togglePick(item), item.location !== 'ground' && (item.location !== 'carried' || this.isEquipped(item)));
@@ -916,10 +990,10 @@ class InventoryPanel {
 
   private makeDiscardControl(item: InventoryPanelItem): HTMLButtonElement {
     const control = button('inventory-action inventory-discard', '长按永久丢弃', () => {
-      if (!this.busy) this.showMessage(`永久丢弃「${item.name}」，没有返还。按住此按钮或 Enter / Space，松开取消。`);
+      if (!this.busy) this.showMessage('按住此按钮或 Enter / Space，松开取消。');
     });
     control.dataset.discardId = item.id;
-    control.setAttribute('aria-label', `长按永久丢弃 ${item.name}，没有返还`);
+    control.setAttribute('aria-label', `长按永久丢弃 ${itemLabel(item)}，无法找回，没有返还`);
     control.style.setProperty('--discard-hold-duration', `${DISCARD_HOLD_MS}ms`);
     control.addEventListener('pointerdown', event => {
       if (event.button !== 0 || this.busy) return;
@@ -936,7 +1010,7 @@ class InventoryPanel {
     if (!item || item.location !== 'stash' || this.isEquipped(item)) return;
     this.discardControl = control;
     control.classList.add('is-holding');
-    this.showMessage(`永久丢弃「${item.name}」，没有返还 · 松开取消`);
+    this.showMessage('松开即可取消丢弃。');
     const revision = this.revision;
     this.discardTimer = setTimeout(() => {
       const current = this.item(item.id);
@@ -971,29 +1045,58 @@ class InventoryPanel {
 
   private renderFooter(): void {
     if (!this.panel || !this.snapshot) return;
+    if (this.options?.mode === 'prepare' && this.prepareView === 'equipment') {
+      // Actual equipment only. Simulated cargo belongs to the full-kit page.
+      const fit = this.room?.preview;
+      const { weight, capacity } = fit ?? this.snapshot;
+      const delta = weight - this.snapshot.weight;
+      const suffix = fit?.trial && delta ? '（' + (delta > 0 ? '+' : '−') + formatWeight(Math.abs(delta)) + '）' : '';
+      const label = fit?.trial ? '试装后负重 ' : '负重 ';
+      const reading = label + formatWeight(weight) + ' / ' + formatWeight(capacity) + suffix;
+      if (this.preparationLoad.textContent !== reading) this.preparationLoad.textContent = reading;
+      this.preparationLoad.classList.toggle('is-over', weight > capacity);
+    }
     const preview = this.preview(); const changed = this.exchange && (this.takes.size > 0 || this.picks.size > 0);
     this.weight.hidden = this.options?.mode !== 'rift';
-    if (!this.weight.hidden) this.weight.replaceChildren(document.createTextNode('负重'), element('strong', '', `${formatWeight(this.snapshot.weight)}${changed ? ` → ${formatWeight(preview.result)}` : ''} / ${formatWeight(this.snapshot.capacity)}`));
-    if (this.options?.mode === 'rift' && this.snapshot.survival) {
-      this.weight.append(element('span', 'inventory-survival', (changed ? '当前' : '') + bagSurvivalText(this.snapshot.survival)));
+    if (!this.weight.hidden) {
+      this.weight.replaceChildren(document.createTextNode(this.exchange ? '当前负重' : '负重'),
+        element('strong', '', `${formatWeight(this.snapshot.weight)} / ${formatWeight(this.snapshot.capacity)}`));
+      this.closeShortcut.textContent = changed ? 'Tab' : 'Esc';
+      this.closeShortcut.parentElement!.setAttribute('aria-keyshortcuts', changed ? 'Tab' : 'Escape Tab');
     }
-    this.weight.classList.toggle('is-over', changed ? preview.result > this.snapshot.capacity : this.snapshot.weight > this.snapshot.capacity);
+    if (this.options?.mode === 'rift' && this.snapshot.survival) {
+      this.weight.append(element('span', 'inventory-survival', bagSurvivalText(this.snapshot.survival)));
+    }
+    this.weight.classList.toggle('is-over', this.snapshot.weight > this.snapshot.capacity);
     this.lists.nearby!.count.textContent = this.exchange ? `准备拿取 ${formatWeight(preview.added)}` : '';
     this.lists.main!.count.textContent = this.exchange ? `准备放下 ${formatWeight(preview.removed)}` : '';
     this.primary.hidden = false; this.primary.disabled = this.busy;
     const inspectingGear = this.options?.mode === 'rift' && this.gearIndex >= 0;
-    if (inspectingGear) {
-      const help = this.detail.querySelector('summary') ? 'Enter 查看说明' : '[ ] 筛选';
-      this.prepareHelp.textContent = this.detail.querySelector('summary:focus')
-        ? '↑ ↓ 选说明　Enter 展开或收起　← 返回' : `← → 换件　${help}　Tab 合上`;
-    } else if (this.options?.mode === 'rift') this.prepareHelp.textContent = this.exchange
-      ? '← → 换列　空格标记　Esc 取消' : '↑ ↓ 查看　[ ] 筛选　Tab 合上';
+    const reading = (inspectingGear || this.exchange) && !!this.detail.querySelector('summary:focus');
+    if (this.options?.mode === 'rift') {
+      const hasDetails = !!this.detail.querySelector('summary');
+      const cancel = changed ? '　Esc 取消' : '';
+      if (reading) this.prepareHelp.textContent = '↑ ↓ 选说明　Enter 展开或收起　← 返回' + cancel;
+      else if (inspectingGear) this.prepareHelp.textContent =
+        '← → 换件　' + (hasDetails ? 'Enter 查看说明' : '[ ] 筛选') + cancel;
+      else if (this.exchange) {
+        const arrows = !hasDetails ? '← → 换列' : this.lane === 'main' ? '← 换列　→ 说明' : '← 说明　→ 换列';
+        this.prepareHelp.textContent = arrows + '　空格标记' + cancel;
+      } else this.prepareHelp.textContent = '↑ ↓ 查看　[ ] 筛选　Tab 合上';
+    }
     if (this.exchange) {
       const over = Math.max(0, preview.result - this.snapshot.capacity);
-      this.primary.textContent = over ? `还需腾出 ${formatWeight(over)}`
-        : `${inspectingGear ? '' : 'Enter '}放下 ${this.picks.size} 件 · 拿取 ${this.takes.size} 件`;
       this.primary.disabled ||= over > 0 || !this.takes.size;
-      this.message.textContent = this.localMessage || this.snapshot.message || (this.takes.size ? `${formatWeight(this.snapshot.weight)} − ${formatWeight(preview.removed)} + ${formatWeight(preview.added)} = ${formatWeight(preview.result)} / ${formatWeight(this.snapshot.capacity)}` : '先标记要拿取的物件，再选择要放下的收获。');
+      const submit = !this.primary.disabled && !inspectingGear && !reading;
+      this.primary.textContent = `${submit ? 'Enter ' : ''}放下 ${this.picks.size} 件 · 拿取 ${this.takes.size} 件`;
+      const outcome = preview.result === this.snapshot.weight ? '交换后负重不变'
+        : `交换后负重 ${formatWeight(preview.result)} / ${formatWeight(this.snapshot.capacity)}`;
+      const status = this.localMessage || this.snapshot.message || (!this.takes.size
+        ? '先标记要拿取的物件，再选择要放下的收获。'
+        : over ? `${outcome}，还需腾出 ${formatWeight(over)}` : outcome);
+      this.message.classList.toggle('is-over', over > 0);
+      // Keep the live region quiet when only moving between the list and its details.
+      if (this.message.textContent !== status) this.message.textContent = status;
     } else if (this.options?.mode === 'prepare' && this.prepareView === 'pollution') {
       this.primary.dataset.prepareAction = 'next';
       this.primary.replaceChildren(element('span', '', '整理行装'), element('kbd', '', 'Enter'));
@@ -1027,7 +1130,9 @@ class InventoryPanel {
     const target = item.location === 'ground' ? this.takes : this.picks;
     if (target === this.picks && (item.location !== 'carried' || this.isEquipped(item))) { this.localMessage = '本趟装备不能卸下'; this.renderFooter(); return; }
     if (target.has(item.id)) target.delete(item.id); else target.add(item.id);
+    const fromAction = this.detailActions.contains(document.activeElement);
     this.localMessage = ''; this.renderSelection(); this.renderDetail(); this.renderFooter();
+    if (fromAction) this.lists[this.lane]?.rows.get(item.id)?.focus({ preventScroll: true });
   }
 
   private primaryAction(): void {
@@ -1174,38 +1279,43 @@ class InventoryPanel {
     this.remember(); this.localMessage = ''; this.filter = filter; this.restore(); this.render();
   }
 
-  /** Reading a worn item must never submit a pending exchange or drop loot. */
-  private readGear(event: KeyboardEvent, target: HTMLElement | null): boolean {
+  /** The inward arrow changes lanes. The outward arrow opens the selected
+   * item's explanations without marking it or confirming an exchange. */
+  private readFieldDetails(event: KeyboardEvent, target: HTMLElement | null): boolean {
     const index = this.gearIndex;
-    if (index < 0) return false;
+    const origin = index >= 0 ? this.readOnlyGear[index]
+      : this.exchange && this.focusId ? this.lists[this.lane]?.rows.get(this.focusId) : undefined;
+    if (!origin) return false;
     const key = event.key;
     const activate = key === 'Enter' || key === ' ';
     const inside = this.detail.contains(target);
     if (inside) {
       if (target === this.detail && !activate && key !== 'ArrowLeft') return false;
       if (!activate && !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(key)) return false;
-    } else if (!activate || !(target?.dataset.gearId || target === this.panel)) return false;
+    } else {
+      if (target !== origin && target !== this.panel) return false;
+      if (index >= 0 ? !activate : key !== (this.lane === 'main' ? 'ArrowRight' : 'ArrowLeft')) return false;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (activate && event.repeat) return true;
+    if (event.repeat && (activate || !inside || key === 'ArrowLeft')) return true;
     if (key.startsWith('Page') || (event.shiftKey && (key === 'ArrowUp' || key === 'ArrowDown'))) {
       this.detail.scrollTop += (key.endsWith('Up') ? -1 : 1) * (key.startsWith('Page') ? this.detail.clientHeight - 20 : 42);
       return true;
     }
     const rows = [...this.detail.querySelectorAll('summary')];
     const current = rows.findIndex(row => row === target);
-    if (!rows.length || key === 'ArrowLeft' || (key === 'ArrowUp' && current <= 0)) {
-      this.readOnlyGear[index]?.focus({ preventScroll: true });
+    if (!rows.length || (inside && key === 'ArrowLeft') || (key === 'ArrowUp' && current <= 0)) {
+      origin.focus({ preventScroll: true });
     } else {
       const next = key === 'Home' ? 0 : key === 'End' ? rows.length - 1 :
         activate ? current : current + (key === 'ArrowUp' ? -1 : 1);
       const row = rows[Math.max(0, Math.min(rows.length - 1, next))]!;
       const details = row.closest('details')!;
       row.focus({ preventScroll: true });
-      if (activate) details.open = current < 0 || !details.open;
+      if (activate || !inside) details.open = current < 0 || !details.open;
       (details.offsetHeight > this.detail.clientHeight ? row : details).scrollIntoView({ block: 'nearest' });
     }
-    this.renderFooter();
     return true;
   }
 
@@ -1249,6 +1359,8 @@ class InventoryPanel {
         return;
       }
     }
+    if (this.options.mode === 'catalog' && directKey(event, this.panel, () =>
+      this.lists.main?.rows.get(this.focusId ?? '')?.focus({ preventScroll: true }))) return;
     // A customizable select sends option keys through the document. Esc must
     // dismiss that picker alone, and its arrows must never move a bag cursor.
     if (
@@ -1287,8 +1399,10 @@ class InventoryPanel {
       if (!event.repeat) {
         if (this.options.mode === 'prepare' && this.prepareView === 'equipment') this.showPreparePollution();
         else if (key === 'escape' && this.exchange && (this.takes.size || this.picks.size)) {
-          this.takes.clear(); this.picks.clear(); this.localMessage = '已取消本次选择，物件保持原样。再按 Esc 收起';
+          this.takes.clear(); this.picks.clear(); this.localMessage = '已取消交换，物件保持原样。';
           this.renderSelection(); this.renderDetail(); this.renderFooter();
+          if (target && !target.isConnected && this.focusId)
+            this.lists[this.lane]?.rows.get(this.focusId)?.focus({ preventScroll: true });
         } else this.close();
       }
       return;
@@ -1324,16 +1438,8 @@ class InventoryPanel {
       if (!event.repeat) this.primary.click();
       return;
     }
-    if (this.options.mode === 'rift' && this.readGear(event, target)) return;
+    if (this.options.mode === 'rift' && this.readFieldDetails(event, target)) return;
     if (target?.tagName === 'SUMMARY' && ['Enter', ' '].includes(event.key)) { event.stopImmediatePropagation(); return; }
-    if (
-      target?.closest('.gear-choose') &&
-      target instanceof HTMLButtonElement &&
-      ['Enter', ' '].includes(event.key)
-    ) {
-      event.stopImmediatePropagation();
-      return;
-    }
     if (target instanceof HTMLSelectElement && ['ArrowUp', 'ArrowDown', 'Home', 'End', ' ', 'Enter'].includes(event.key)) { event.stopImmediatePropagation(); return; }
     if (event.key === 'Tab') {
       event.preventDefault(); event.stopImmediatePropagation();
@@ -1384,7 +1490,9 @@ class InventoryPanel {
           const step = event.key === 'ArrowLeft' ? -1 : 1;
           const index = target ? targets.indexOf(target) : -1;
           const start = index < 0 ? targets.findIndex(node=>node.classList.contains('is-looking')) : index;
-          targets[(Math.max(start,0)+step+targets.length)%targets.length]?.focus({preventScroll:true});
+          const next = targets[(Math.max(start,0)+step+targets.length)%targets.length];
+          next?.focus({preventScroll:true});
+          if (next && this.detail.contains(next)) next.scrollIntoView({ block:'nearest' });
         }
         return;
       }

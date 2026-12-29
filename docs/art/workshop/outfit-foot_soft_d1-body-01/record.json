@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_soft_d1",
+  "stage": "body",
+  "title": "软底靴 · 沾染 · 形体素模",
+  "note": "厚绒翻边，赭黄色麂皮，鞋头用粗线绞紧。外侧两颗兽牙垂在绳结上。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "软底靴 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_soft_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f82605c59c00117de414eb253bbc845296f440bc5f43878990040b3909e60514"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_soft_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "dc784b7a91e9c0bc71a15005dac02c5c28426b5906adec9b26a21cfd8c902a4c"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:06:21.147Z"
+}

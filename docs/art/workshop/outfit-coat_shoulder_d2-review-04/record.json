@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_shoulder_d2",
+  "stage": "review",
+  "title": "护肩外套 · 侵染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 03 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "护肩外套 · 侵染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "护肩外套 · 侵染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "03",
+    "model": "336ce7e0f6be987661cc91ffdc099d9b41ab3115367fe671ee470bae5722cec3",
+    "rig": "e20ddbba4e98f9376a501b561cbe86ff744baee1c5c9ed718b9748b637ddd35f",
+    "animation": "82af215b7f70a6e82f0f56fe928b0423cc40125f3ecd395e60ccd697c1bd03e2",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:50:38.566Z"
+}

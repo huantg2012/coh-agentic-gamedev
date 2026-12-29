@@ -1,4 +1,4 @@
-import { armor, effects, wp, ap, stats, costs, breach, uses, charms } from '@/generated/arsenal-data';
+import { armor, effects, wp, ap, stats, costs, breach, uses, charms, qualities } from '@/generated/arsenal-data';
 import { hasMotionStudy } from './motion-workshop';
 import {
   CATALOG_ITEMS,
@@ -126,13 +126,13 @@ const guides = [
   [
     'loot',
     '发现与定向',
-    '薪柴堆可能出武器或防具，每趟首杀必掉一件防具。标记类型或部位可以缩短重新找到同类装备的时间。',
+    '薪柴堆可能出武器或防具，每趟首杀必掉一件防具。寻物偏好只影响款式，不改变受染档位。',
     'crowbar',
   ],
   [
     'rank',
-    '品质与词缀',
-    '普通没有词缀，优良有一条，精良和卓越有两条。机制后缀与数值后缀共用一个位置。',
+    '受染与词缀',
+    '沾染没有词缀，侵染有一条，深染与尽染各有一前一后。机制后缀与数值后缀共用一个位置。受染档位在拾获时已经确定。',
     'hook_spear',
   ],
   [
@@ -164,7 +164,9 @@ const guides = [
     'foot_boot',
   ],
 ];
-for (const [key, name, text, image] of guides) add('guide:' + key, 'guide', name!, 'guide', text!, image);
+for (const [key, name, text, image] of guides)
+  add('guide:' + key, 'guide', name!, 'guide', text!, image,
+    key === 'rank' ? '品质与词缀 ' + qualities.map(q => q.legacy_name).join(' ') : '');
 for (const group of [...categoryPools('weapon'), ...categoryPools('apparel')]) {
   const rows = bases.filter((b) => category(b) === group);
   add(
@@ -195,7 +197,8 @@ for (const b of bases) {
     'group:' + category(b),
     info,
     b.id,
-    [...aliases, debts[b.cost]!.name, ...rawStats(b).map(([id]) => statDefs[id]!.name)].join(' '),
+    [...aliases, debts[b.cost]!.name, ...rawStats(b).map(([id]) => statDefs[id]!.name),
+      ...qualities.flatMap(q => [q.display_name + b.name, q.legacy_name + b.name])].join(' '),
   );
 }
 for (const s of stats) add('stat:' + s.id, 'stat', s.name, 'stat', s.rule, undefined, s.where);

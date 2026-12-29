@@ -1,0 +1,28 @@
+{
+  "model": "outfit/coat_pearl_d1",
+  "stage": "views",
+  "title": "鳞甲 · 沾染 · 正侧背结构",
+  "note": "护肩的贝鳞层层咬合，承力时泛起潮光。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "鳞甲 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "coat_pearl.png",
+    "sha256": "c9e50f4e41156796efa7ccc6d854fde2715a91aff19401cda2706364bb7a096d",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 281,
+      "top": 0,
+      "width": 743,
+      "height": 373
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:39:12.551Z"
+}

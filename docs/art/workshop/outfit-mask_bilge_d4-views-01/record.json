@@ -1,0 +1,28 @@
+{
+  "model": "outfit/mask_bilge_d4",
+  "stage": "views",
+  "title": "防尘口罩 · 尽染 · 正侧背结构",
+  "note": "螺纹陶芯截住浮尘，呼气时凝出盐雾。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "防尘口罩 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "mask_bilge.png",
+    "sha256": "23a6e73c99100ccae88c76c3efd112c68034a40eae35f90dc22ac44b84f14911",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 327,
+      "top": 933,
+      "width": 927,
+      "height": 321
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:23:03.170Z"
+}

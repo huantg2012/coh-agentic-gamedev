@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_net_d3",
+  "stage": "body",
+  "title": "网帽 · 深染 · 形体素模",
+  "note": "墨绿针织帽外覆粗绳菱网。网结沿帽冠铺开，右边别扇贝和藤壶，帽后垂线。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "网帽 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_net_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "846b32174ec741e456c619704df8051bbf8a2e4ad6e7ab04c57e1c80fb38634a"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_net_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "9d9645302cb15f16f53accb153f3d0cde85166b11ce082aacdb3506e972c7535"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:42:34.153Z"
+}

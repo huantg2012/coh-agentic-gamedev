@@ -1,0 +1,28 @@
+{
+  "model": "outfit/coat_sail_d2",
+  "stage": "concept",
+  "title": "绗缝外套 · 侵染 · 造型原画",
+  "note": "叠起厚帆缝进肩背，受击时扬起碎纤维。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "绗缝外套 · 侵染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "coat_sail.png",
+    "sha256": "cc5c618204900bdd38c21ad22f01e15b0b10a7236997c0dffccd6b7df72655cc",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 0,
+      "top": 371,
+      "width": 285,
+      "height": 371
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:41.008Z"
+}

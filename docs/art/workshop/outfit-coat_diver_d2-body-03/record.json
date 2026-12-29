@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_diver_d2",
+  "stage": "body",
+  "title": "板甲 · 侵染 · 形体素模",
+  "note": "冲击沿三层铜肩甲卸开，迸出细短火星。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "板甲 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_diver_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "192221864682b7421b6eb6b721e5b01472a6611ad7657dac47f9d7766eb0bd1f"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_diver_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b141c0aa09b3d3dd56a5f2fb8261ef6ee64122c2b9d6e7778b37216e4bc9333a"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:48:05.090Z"
+}

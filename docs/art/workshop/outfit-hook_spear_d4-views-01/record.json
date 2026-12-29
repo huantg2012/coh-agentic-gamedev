@@ -1,0 +1,28 @@
+{
+  "model": "outfit/hook_spear_d4",
+  "stage": "views",
+  "title": "钩矛 · 尽染 · 正侧背结构",
+  "note": "白银弯钩沿鸟喙的弧线收尖，眼眶镶琥珀。杆上缠红鱼皮，墨蓝漆面以骨白浪纹相接。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "钩矛 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "hook_spear.png",
+    "sha256": "378eec7924f83fa03c440cd5469ae180505bf3c8e78f035629e359af91ccdd0c",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 304,
+      "top": 1126,
+      "width": 720,
+      "height": 410
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:11:09.924Z"
+}

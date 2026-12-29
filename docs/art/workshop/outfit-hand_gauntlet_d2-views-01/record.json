@@ -1,0 +1,28 @@
+{
+  "model": "outfit/hand_gauntlet_d2",
+  "stage": "views",
+  "title": "铁手套 · 侵染 · 正侧背结构",
+  "note": "深色皮手套的手背分片覆铁，铜边铆钉连接指甲和掌甲。三叉戟章压在腕口下。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "铁手套 · 侵染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "hand_gauntlet.png",
+    "sha256": "71666202f5fdf9327c38ebdac022f1fdc48ec2b30a87d7e0f2504d44c4a7d652",
+    "size": [
+      1086,
+      1448
+    ],
+    "box": {
+      "left": 285,
+      "top": 362,
+      "width": 801,
+      "height": 362
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:20:23.177Z"
+}

@@ -17,7 +17,10 @@ const vite = await createServer({
 globalThis.self ??= globalThis;
 const original = GLTFLoader.prototype.parseAsync;
 const loads = [];
-globalThis.fetch = async path => new Response(await readFile('public' + path));
+globalThis.fetch = async path => {
+  if (path.startsWith('/outfit/')) loads.push(path.slice('/outfit/'.length, -4));
+  return new Response(await readFile('public' + path));
+};
 GLTFLoader.prototype.parseAsync = function (...args) {
   this.register(parser => {
     parser.loadMaterial = async i => new T.MeshBasicMaterial({ name: parser.json.materials[i].name });
@@ -25,16 +28,11 @@ GLTFLoader.prototype.parseAsync = function (...args) {
   });
   return original.apply(this, args);
 };
-GLTFLoader.prototype.loadAsync = function (path) {
-  const task = readFile('public' + path).then(bytes => this.parseAsync(Uint8Array.from(bytes).buffer, ''));
-  loads.push(task);
-  return task;
-};
 
 try {
   const { prepareKeeper, keeperMotionSource } = await vite.ssrLoadModule('/src/systems/haven/keeper-model.ts');
   const { FieldPowers } = await vite.ssrLoadModule('/src/systems/outfit/field-powers.ts');
-  const { ModelSlot, releaseUnusedOutfitResources } = await vite.ssrLoadModule('/src/systems/outfit/assets.ts');
+  const { ModelSlot, releaseUnusedOutfitResources, warmOutfits } = await vite.ssrLoadModule('/src/systems/outfit/assets.ts');
   const { inventoryStore: store } = await vite.ssrLoadModule('/src/systems/inventory-store.ts');
   const { readWornModels } = await vite.ssrLoadModule('/src/systems/outfit/dressing.ts');
   await prepareKeeper();
@@ -72,7 +70,9 @@ try {
   view.update(frame);
   assert(!find());
   assert.equal(dropped, 3);
-  await Promise.all(loads);
+  const requests = [...loads];
+  await warmOutfits(requests, new AbortController().signal);
+  assert.deepEqual(loads, requests, 'A second consumer must reuse the pending models');
   await new Promise(resolve => setImmediate(resolve));
   assert(actor.getObjectByName('Worn-head') && actor.getObjectByName('crowbar'));
   const detach = view.primeAfterimage();
@@ -111,6 +111,54 @@ try {
   view.dispose();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(scene.children.length, 0);
+
+  // The final durability point can remove the inventory item at contact.
+  // Both a live swing and a resume must still cast the near hand's weapon.
+  const { Hands } = await vite.ssrLoadModule('/src/systems/crystal/equipment.ts');
+  const { keeperShadow } = await vite.ssrLoadModule('/src/systems/crystal/keeper-shadow.ts');
+  const { createPresentationFrame } = await vite.ssrLoadModule('/src/dev/spatial-study/stage/bridge.ts');
+  const { poseAt } = await vite.ssrLoadModule('/src/systems/arsenal/choreography.ts');
+  const { describe } = await vite.ssrLoadModule('/src/systems/arsenal/describe.ts');
+  const bank = new Map();
+  for (const key of ['crystal/arms.glb', 'crystal/lantern.glb']) {
+    const bytes = await readFile('public/' + key);
+    const gltf = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, '');
+    bank.set(key, { root: gltf.scene, clips: gltf.animations });
+  }
+  assert(store.grantForDebug({ id: 'long_spear', rank: 3, quantity: 1, dest: 'equip' }).ok);
+  const weapon = store.getItem(store.getEquipment().weaponId).weapon;
+  const plan = { ...describe(weapon).a, start: { weapon } };
+  assert.equal(readWornModels().weapon, 'long_spear_d4');
+  for (const resumed of [false, true]) {
+    assert.equal(readWornModels().weapon, resumed ? null : 'long_spear_d4');
+    const hands = new Hands(bank, { ...readWornModels(), weapon: 'long_spear_d4' });
+    const shadow = keeperShadow(scene, hands, new T.Frustum());
+    await hands.ready;
+    const grip = scene.getObjectByName('keeper-shadow-grip');
+    const near = hands.scene.getObjectByName('long_spear');
+    const cast = grip.getObjectByName('long_spear');
+    assert(near && cast);
+    assert.equal(cast.getObjectByProperty('isMesh', true).geometry, near.getObjectByProperty('isMesh', true).geometry);
+    const live = createPresentationFrame();
+    live.player.melee = true;
+    live.player.weaponDefinitionId = 'long_spear';
+    live.player.attack = poseAt(plan, plan.contact + 1);
+    if (!resumed) assert(store.prepareWeapon(null).ok);
+    hands.update(live, 0, 0);
+    shadow.update(live);
+    assert(grip.visible && grip.getObjectByName('long_spear') === cast);
+    live.player.weaponDefinitionId = null;
+    live.player.attack = createPresentationFrame().player.attack;
+    hands.update(live, 0, 0);
+    shadow.update(live);
+    assert(!hands.scene.getObjectByName('long_spear') && !grip.getObjectByName('long_spear'));
+    shadow.dispose();
+    hands.disposeKit();
+    hands.scene.environment.dispose();
+    assert.equal(scene.children.length, 0);
+  }
+  assert.equal(loads.filter(id => id === 'long_spear_d4').length, 1);
+  assert(!loads.includes('long_spear'));
   // Renderer-specific morph textures must not survive every trip. Two live
   // viewers can, however, share the same decoded template.
   let releases = 0, geometry;
@@ -177,7 +225,7 @@ try {
   a.clear();
   releaseUnusedOutfitResources();
   assert.equal(releases, 2);
-  console.log('Afterimage prewarm, reuse, outfit swap, last charge, resume, three fitting contexts and disposal passed.');
+  console.log('Afterimage prewarm, reuse, outfit swap, last charge, live and resumed weapon shadows, three fitting contexts and disposal passed.');
 } finally {
   await vite.close();
 }

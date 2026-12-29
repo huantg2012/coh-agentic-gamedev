@@ -1,0 +1,33 @@
+{
+  "model": "outfit/wrist_dial_d2",
+  "stage": "review",
+  "title": "计时腕表 · 侵染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "计时腕表 · 侵染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "计时腕表 · 侵染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "799984235c43e55c7a913ac7f10249a04a5d91064f5f688eb164d160d20b06ae",
+    "rig": "8448935e7b58b3e4e827b457e0d62bda6a331b010a75b75b6536dca9d19a98d6",
+    "animation": "5f5865eba90a5ef4798ba24d0ae1629262d76a3a5739a18ad31c0518859a9393",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:24.786Z"
+}

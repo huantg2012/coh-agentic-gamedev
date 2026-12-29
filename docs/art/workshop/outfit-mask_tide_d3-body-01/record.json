@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_tide_d3",
+  "stage": "body",
+  "title": "潜水面罩 · 深染 · 形体素模",
+  "note": "贝脊分流雾气，琥珀色眼缝收住远光。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "潜水面罩 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_tide_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "16ed77fc14cf8b507d8011ee3e3e14f7f407e6054f630ba4e8271bb3c0584154"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_tide_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "aa46cae7208bdeb53d700422d1db012de329f46f807c2b0978425c9e9eaab788"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.869Z"
+}

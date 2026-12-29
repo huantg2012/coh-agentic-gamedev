@@ -2,14 +2,68 @@
   "version": 2,
   "feature": "COH-F051",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
   "reviewed": [
-    "src/arsenal/graph.ts"
+    "src/arsenal/details.ts",
+    "src/arsenal/sheet-parts.ts",
+    "src/arsenal/study.css"
   ],
   "approved": {
     "src/arsenal/graph.ts": {
-      "sha": "4f84f18ea62f484dab06d4e192f19c22242424c8c3a09e58fb8786a1cc6849cb",
-      "shape": "2a937cde5aaa1b928936ffb07965741fc50e75b879809a06ef50082989837765"
+      "sha": "15dbb11f88025bebecd7d283d488a3f5007dfedd8f3f65aef8f1185671628e2a",
+      "shape": "98477e74184711b97d910672e48b644428bee21022fbaab06742948412875b16"
+    },
+    "src/arsenal/combat-detail.ts": {
+      "sha": "dfa09c164909f02c5eabacb7f14cd958551f1f03a3eb03400726b6d6d57815eb",
+      "shape": "4b3bfbf16f0ead96a91b913e196b61ec45acca2fd7d9c1bb2dc4a9c842bc080e"
+    },
+    "src/arsenal/details.ts": {
+      "sha": "44ae23e1fc2867e79284839c84cde4eef54350d90dfc4ad64ec22e24c9515e5c",
+      "shape": "6e4ac663c3a29d187ec6613ec36a886a1d43d721429c26c99f70dd50038e616f"
+    },
+    "src/arsenal/fitting.ts": {
+      "sha": "e0889126b879652446f4745cdb87848c8acdf54e70692ae5764afa433303cb44",
+      "shape": "d6545199bda542f2e079e4476270505d88d004bd4df24d1899d140910eb80b14"
+    },
+    "src/arsenal/inspection.ts": {
+      "sha": "47c1adca1e6701641c7a4e71c947066fd4e318c61c6c34fb4e4b121c51e1a657",
+      "shape": "f821df92f53bb4c90cf10bbe07203609b0d9fc52b9eb6769709bebb138b76033"
+    },
+    "src/arsenal/main.ts": {
+      "sha": "6ba06c9c97450fd2b08ce50915f24ec9b9b66315df280cec9ffe9eb7580c8d8b",
+      "shape": "2aa9216f91a020c9952b11f8da7044da68d3225a42987bdf2d5cbd1ad1f5f7d8"
+    },
+    "src/arsenal/portrait.ts": {
+      "sha": "c262d47b5d4f42f749d090b0ecc70c50ab5122fd748107402f9abccef5abeed8",
+      "shape": "f2e38174033becf4d9205f5e178ef71a129b26ee2fdebe30eaecd8c500d4575e"
+    },
+    "src/arsenal/presentation.ts": {
+      "sha": "12cec1bb1645adb50cb09c898b3159c6cae6934a56d06153065b7ac7d99848bc",
+      "shape": "2288e9d75c81eef3e9ccaa4d02502d6c03e4736f9d836aef521e9862cad62859"
+    },
+    "src/arsenal/sequence.ts": {
+      "sha": "fdb4dc4218c3fe4928850cc598dbf86e734ca74e528d284fed4636f2672f1a49",
+      "shape": "078719ce4bde2da53aef44f44e477b0f2cbe9803b0347d384b936ce0625c0317"
+    },
+    "src/arsenal/sheet-parts.ts": {
+      "sha": "5a65c1d51d4ea180eecdded4028d30bc905ea6f28424dd178209825c244164c4",
+      "shape": "4ca3e930e09d296a55f212c486ff6dc197fccfcf5b116240476ca9fa37d4bff5"
+    },
+    "src/arsenal/study.css": {
+      "sha": "ea5c269ed64a977141bcb50383c8db36c6351c0469ff3a5e00d45c17bd69982e",
+      "shape": null
+    },
+    "src/arsenal/study.ts": {
+      "sha": "f29187d02f1fdbac716c30f1bc4fc21bb7269530d143abb85a7bee0b690c0b87",
+      "shape": "ae4d141e0ebcf87c8c2cc92dbf5cb16bbe9fade5d84568248662f9ecdc7ded33"
+    },
+    "src/arsenal/sweep.ts": {
+      "sha": "f7a24c9ff8557044550240664191e211a33549fd19ff247ea2e1c4b3ce058dd9",
+      "shape": "803afe2cafec88f9174d03fb8faec762f2392297be5ae8ca16cd207b70914d92"
+    },
+    "src/arsenal/viewer.ts": {
+      "sha": "435c322c1616f7d036f530990bd936a5477ba7e779f9675f5a1b53a28b390918",
+      "shape": "14619e27d27b12b9967d5268b1816f008ccfbd51e47e2271c243814a0794efdb"
     }
   }
 }

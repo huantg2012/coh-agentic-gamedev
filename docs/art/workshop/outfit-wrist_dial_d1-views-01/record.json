@@ -1,0 +1,28 @@
+{
+  "model": "outfit/wrist_dial_d1",
+  "stage": "views",
+  "title": "计时腕表 · 沾染 · 正侧背结构",
+  "note": "宽皮护带上固定凸起的黄铜表圈，米色表盘细刻度，下嵌小表盘。银色表冠和红秒针。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "计时腕表 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "wrist_dial.png",
+    "sha256": "a0d2b22aca826efa4392d8f08537d5dba26c6af724c01703e78c73e54335eef8",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 347,
+      "top": 0,
+      "width": 907,
+      "height": 311
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:47:17.923Z"
+}

@@ -2,14 +2,22 @@
   "version": 2,
   "feature": "COH-F036",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
   "reviewed": [
     "src/ui/dom/gear-receipt.ts"
   ],
   "approved": {
     "src/ui/dom/gear-receipt.ts": {
-      "sha": "cee9f2a2b1a1f45390177e31eed122c687151842ae5bef314f9b76cc9f2965ee",
-      "shape": "0da51a4e67fc332e6ee3708e9ba994ab6ebeef63f1ab5d70fdd57efe32cce662"
+      "sha": "28387bff4fa5af56c910d6358faafd987df381c6d15331fcea1161e84a6f20b1",
+      "shape": "2c1d2da828b64e2c45c06b4027c6870fc6f32792f8bf6b549f8c067b3e7aeeb5"
+    },
+    "src/systems/arsenal/manifest.ts": {
+      "sha": "8a7a8747e897b1d281213daad3cb3eb1ca0af4bd99b283f1ed261911a25f2313",
+      "shape": "72094cce1f35ddc124284fe8f1db4066cc0103291f59ef34f9563a0b31181f4f"
+    },
+    "src/ui/dom/return-styles.ts": {
+      "sha": "752a071838249e8efd8f60a1222b41eaa7d3c4c44d19a82a3ac27c458ce94b39",
+      "shape": "272d2d14fc843c2fa4fc4fb09e265c52c273bf2cfccb481a0630923f40f179c9"
     }
   }
 }

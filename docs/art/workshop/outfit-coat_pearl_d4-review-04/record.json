@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_pearl_d4",
+  "stage": "review",
+  "title": "鳞甲 · 尽染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 03 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "鳞甲 · 尽染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "鳞甲 · 尽染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "03",
+    "model": "88e0563460c493cb424e503d5943332a03aecc966836fcc8e30e0fa5ef21d2ea",
+    "rig": "b5f7675f8d861b286ec56f74af915c2aab8ad593895ace7f6b2d639ddd40424a",
+    "animation": "5348849289e2e28aebff4ff763810109c6a793e4974e6f587becb71008769a04",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:50:42.141Z"
+}

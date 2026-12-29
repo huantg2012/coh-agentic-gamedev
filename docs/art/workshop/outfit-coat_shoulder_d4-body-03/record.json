@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_shoulder_d4",
+  "stage": "body",
+  "title": "护肩外套 · 尽染 · 形体素模",
+  "note": "深蓝外套前襟错位，领子立起。三片铜边钢甲从肩头向外叠下，胸前四组扳扣、背后交叉系带。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护肩外套 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_shoulder_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "fc6deccdd301a74daa3f71ea46a43e699f0b832d94af98125a27ab523b5194bb"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_shoulder_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "a73e1fbb08c76c956964b6f32cc511cb02fc76b4df09b30c10c02ce502a46ee4"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:48:04.753Z"
+}

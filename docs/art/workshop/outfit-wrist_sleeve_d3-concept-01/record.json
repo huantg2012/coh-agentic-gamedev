@@ -1,0 +1,28 @@
+{
+  "model": "outfit/wrist_sleeve_d3",
+  "stage": "concept",
+  "title": "防水袖套 · 深染 · 造型原画",
+  "note": "深绿防水布形成螺旋褶，上端黄布抽口穿麻绳，下端三道窄褶。前面缝一块雨云补丁。 深染。层片分岔，拱起后与原结构重新咬合。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "防水袖套 · 深染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "wrist_sleeve.png",
+    "sha256": "ebe02914776c56d9acf07b0cf94f007956a06c54f9c5e39b78531e8b62409559",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 0,
+      "top": 753,
+      "width": 273,
+      "height": 371
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:43:45.924Z"
+}

@@ -27,7 +27,7 @@ export const additions = [
  ...rows('arsenal-weapon-bases').map(r=>({...r,kind:'weapon',group:'weapon'})),
  ...rows('arsenal-armor-bases').filter(r=>!r.legacy_name).map(r=>({...r,kind:'apparel',group:slots[r.slot]})),
 ].map(item=>({...item,detail:tailoring[item.id]??(item.shape+'。'+(item.grip??item.wear)+'。')}));
-export const subjects = [
+const originals = [
  ...additions,
  ...rows('apparel').map(r=>({id:r.id,name:r.name,detail:r.detail,group:r.slot})),
  ...rows('weapons').map(r=>({id:r.id,name:r.name,detail:barDetails[r.id],group:'bar'})),
@@ -35,6 +35,20 @@ export const subjects = [
  ...rows('contaminant-appearances').map(r=>({id:r.appearance_id,name:r.display_name,detail:r.icon_brief,group:'sealed'})),
  ...rows('../docs/art/outfit/legacy').map(r=>({id:r.id,name:legacy.get(r.id),detail:r.detail,group:'legacy'}))
 ];
+// Each playable edition has its own seven-stage workshop trail. The old
+// physical objects and their reviews remain accessible by their original IDs.
+const liveWeapons = new Set(rows('arsenal-combos').map(r => r.id));
+const protection = new Map(rows('arsenal-armor-bases').map(r=>[r.id,r]));
+const grades = rows('weapon-qualities');
+export const editions = originals.filter(o=>liveWeapons.has(o.id)||protection.has(o.id)).flatMap(o=>{
+  const pattern=protection.get(o.id) ?? o;
+  return grades.map(({quality_rank,dye_name})=>({
+    ...o, id:o.id+'_d'+quality_rank, name:pattern.name+' · '+dye_name, patternId:o.id,
+    grade:Number(quality_rank), gradeName:dye_name,
+    detail:o.detail+' '+dye_name+'。'+['盐蚀附着在受力处。','异质材料沿接缝钻入，骨片单侧掀起。','层片分岔，拱起后与原结构重新咬合。','异质骨片回折成孔，接替原有受力结构。'][quality_rank-1],
+  }));
+});
+export const subjects = [...originals, ...editions];
 const root = 'docs/art/workshop';
 export const archive = (id,stage,version='01') => join(root,'outfit-'+id+'-'+stage+'-'+version);
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -76,7 +90,7 @@ export function readDrawings(id,concept,views) {
   return result;
 }
 
-export function save(item,stage,caption,note,files,version='01',sourceArt,nearSource) {
+export function save(item,stage,caption,note,files,version='01',sourceArt,nearSource,plate) {
   if (!/^\d{2,}$/.test(version) || Number(version) < 1) throw Error('版本号应为 01、02 等正整数');
   const dir = archive(item.id,stage,version);
   if (existsSync(join(dir,'record.json'))) throw Error('已留档，请保留历史记录 '+dir);
@@ -98,6 +112,6 @@ export function save(item,stage,caption,note,files,version='01',sourceArt,nearSo
     writeFileSync(join(dir,file),content);
     return {file, name};
   });
-  const row = {model:'outfit/'+item.id,stage,title:item.name+' · '+caption,note,files:list,sourceArt,nearSource,reviews:[],date:new Date().toISOString()};
+  const row = {model:'outfit/'+item.id,stage,title:item.name+' · '+caption,note,files:list,sourceArt,nearSource,plate,reviews:[],date:new Date().toISOString()};
   writeFileSync(join(dir,'record.json'),JSON.stringify(row,null,2)+'\n');
 }

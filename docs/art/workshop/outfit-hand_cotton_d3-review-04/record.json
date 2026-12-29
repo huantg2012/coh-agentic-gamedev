@@ -1,0 +1,33 @@
+{
+  "model": "outfit/hand_cotton_d3",
+  "stage": "review",
+  "title": "棉手套 · 深染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "棉手套 · 深染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "棉手套 · 深染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "02d85e7e0ab3a62b6616a11a4c7d7088cd7424b037212a15de3bf3acd92ab26c",
+    "rig": "b4fb01b2c2dce9241e76bed28be2c5269c50e4f602289ce4ab61bd167c713932",
+    "animation": "f28abd66724e80724dcdb055c5a1ec802223502ddcb2d3a1777bf8c933f0b736",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:29.785Z"
+}

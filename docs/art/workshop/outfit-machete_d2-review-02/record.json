@@ -1,0 +1,33 @@
+{
+  "model": "outfit/machete_d2",
+  "stage": "review",
+  "title": "砍刀 · 侵染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "砍刀 · 侵染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "砍刀 · 侵染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "c2f9d55041fa3bdb0d2a0cf1f45abf38c93851af64da723c4a6b033b42897c69",
+    "rig": "441c920b84e6d7b9a11593fbed40d7983d0e37bdc56b9ddd8a077e27bec7f5fe",
+    "animation": "fb5fa077f0e038db5bfe2a1434b80dea7112b16ff1368fc11ecbfd2ea7c57e94",
+    "camera": "d6395d3da10b7dd359479c1fb504e10335a12443ae0aaa1c6e5da43b8fb25a99"
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:50:20.437Z"
+}

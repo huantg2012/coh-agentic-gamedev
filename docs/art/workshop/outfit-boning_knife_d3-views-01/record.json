@@ -1,0 +1,28 @@
+{
+  "model": "outfit/boning_knife_d3",
+  "stage": "views",
+  "title": "剔骨刀 · 深染 · 正侧背结构",
+  "note": "薄刃内收，根部贯通一孔。暗红握柄有指槽与两块白色鱼骨镶片。 深染。层片分岔，拱起后与原结构重新咬合。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "剔骨刀 · 深染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "boning_knife.png",
+    "sha256": "b046c7180fd137b8bb2bee7bb4ceabd043c0070dbecbbb67275cd2d7e864b55c",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 387,
+      "top": 768,
+      "width": 637,
+      "height": 384
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:23:37.201Z"
+}

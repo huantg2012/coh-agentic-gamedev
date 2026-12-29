@@ -1,0 +1,28 @@
+{
+  "model": "outfit/foot_cloth_d1",
+  "stage": "concept",
+  "title": "布鞋 · 沾染 · 造型原画",
+  "note": "藏青软布鞋，米白千层底，弧形压线围住鞋尖。酒红双绳在脚背上收拢，鞋帮绣浪花。 沾染。盐蚀附着在受力处。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "布鞋 · 沾染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "foot_cloth.png",
+    "sha256": "cce7072b6d29c97c11ee638403e70bac8a1f46e1ca3f3bfa32f604818e556a21",
+    "size": [
+      1448,
+      1086
+    ],
+    "box": {
+      "left": 0,
+      "top": 0,
+      "width": 433,
+      "height": 276
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:39:10.761Z"
+}

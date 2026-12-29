@@ -1,0 +1,28 @@
+{
+  "model": "outfit/wrist_dial_d3",
+  "stage": "views",
+  "title": "计时腕表 · 深染 · 正侧背结构",
+  "note": "宽皮护带上固定凸起的黄铜表圈，米色表盘细刻度，下嵌小表盘。银色表冠和红秒针。 深染。层片分岔，拱起后与原结构重新咬合。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "计时腕表 · 深染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "wrist_dial.png",
+    "sha256": "a0d2b22aca826efa4392d8f08537d5dba26c6af724c01703e78c73e54335eef8",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 347,
+      "top": 622,
+      "width": 907,
+      "height": 313
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:47:17.925Z"
+}

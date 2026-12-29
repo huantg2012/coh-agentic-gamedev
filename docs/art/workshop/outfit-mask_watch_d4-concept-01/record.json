@@ -1,0 +1,28 @@
+{
+  "model": "outfit/mask_watch_d4",
+  "stage": "concept",
+  "title": "护目镜 · 尽染 · 造型原画",
+  "note": "翻起小镜，青玻璃上的回光滑向远处。 尽染。异质骨片回折成孔，接替原有受力结构。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "护目镜 · 尽染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "mask_watch.png",
+    "sha256": "16d5e9d2bea862a53be7f2c6ca4a4e3a228aeb69c78b973cabf3a901c76d869f",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 0,
+      "top": 934,
+      "width": 338,
+      "height": 320
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:20:54.602Z"
+}

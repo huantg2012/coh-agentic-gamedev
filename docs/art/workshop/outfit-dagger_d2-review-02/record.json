@@ -1,0 +1,33 @@
+{
+  "model": "outfit/dagger_d2",
+  "stage": "review",
+  "title": "匕首 · 侵染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "匕首 · 侵染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "匕首 · 侵染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "ff5249a7fa51218a3b1802be97564a55b54911a87053b50bcf2214f35b3de015",
+    "rig": "6d77a3fa4ead304a2f0ca156ba4ca04c2fc3789ff916d3459dfbaa76502ca834",
+    "animation": "2c9638694386c4c6a8c2e138b1e91f0f6b7bb601253398c4cf935e5f581ce400",
+    "camera": "d6395d3da10b7dd359479c1fb504e10335a12443ae0aaa1c6e5da43b8fb25a99"
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:50:20.320Z"
+}

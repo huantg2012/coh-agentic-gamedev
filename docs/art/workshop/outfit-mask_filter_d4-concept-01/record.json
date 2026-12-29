@@ -1,0 +1,28 @@
+{
+  "model": "outfit/mask_filter_d4",
+  "stage": "concept",
+  "title": "滤毒面罩 · 尽染 · 造型原画",
+  "note": "深绿橡胶面罩，圆镜外有黑胶垫，呼吸阀分列两颊。赤铜长罐斜向前下，右颊下的短软管接缝皮气囊。 尽染。异质骨片回折成孔，接替原有受力结构。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "滤毒面罩 · 尽染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "mask_filter.png",
+    "sha256": "ecaa15867b6f8699a1d5c8ed2a6ec3942693bd32c74b51ba9b40c4a1fc163d56",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 0,
+      "top": 934,
+      "width": 361,
+      "height": 320
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:30:01.242Z"
+}

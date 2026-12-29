@@ -1,6 +1,8 @@
 import * as T from 'three';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import type { RiftDevRuntimeContext } from '@/scenes/rift-scene';
+import type { Vector2 } from '@/types/game-types';
+import { keeperEyeHeight } from '@/config/rift-distance';
 import { flare, lit } from './actors';
 import { randomStream } from './forest';
 import { apparition } from './reveal';
@@ -102,9 +104,62 @@ export function landmarks(scene: T.Scene, initial: RiftPresentationView, texture
   return watchLandmarks(scene, piles, exit, () => strandedItem(fibre));
 }
 
+type SearchPile = { root: T.Group; update(state: RiftPresentationView['piles'][number], time: number): void };
+
+/** Search piles sit on walkable ground. Only test a lit, in-frame drop
+ * awaiting its first notice, never the terrain or the whole scene. */
+function pileOcclusion(piles: readonly SearchPile[]) {
+  const cast = new T.Raycaster();
+  const hits: T.Intersection[] = [];
+  const hitMesh = (node: T.Object3D) => {
+    if (!hits.length && node instanceof T.Mesh && node.material.depthWrite) node.raycast(cast, hits);
+  };
+  // Recheck just the last blocking triangle in its current pose. Opening
+  // a pile or moving to its side can expose the same item immediately.
+  const cover = new WeakMap<Readonly<Vector2>, T.Intersection>();
+  let recent: T.Intersection | undefined;
+  const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), point = new T.Vector3();
+  function stillCovered({ object, face }: T.Intersection) {
+    if (!face || !(object instanceof T.Mesh) || !object.material.depthWrite) return false;
+    for (let node: T.Object3D | null = object; node; node = node.parent) if (!node.visible) return false;
+    object.getVertexPosition(face.a, a).applyMatrix4(object.matrixWorld);
+    object.getVertexPosition(face.b, b).applyMatrix4(object.matrixWorld);
+    object.getVertexPosition(face.c, c).applyMatrix4(object.matrixWorld);
+    const side = object.material.side;
+    const hit = side === T.BackSide ? cast.ray.intersectTriangle(c, b, a, true, point)
+      : cast.ray.intersectTriangle(a, b, c, side === T.FrontSide, point);
+    return !!hit && cast.ray.origin.distanceToSquared(hit) <= cast.far ** 2;
+  }
+  return (eye: Readonly<Vector2>, position: Readonly<Vector2>) => {
+    const { ray } = cast;
+    ray.origin.set(eye.x, keeperEyeHeight, eye.y);
+    // Aim through the displayed item, above the bare marker. A ray at
+    // floor level can slip under an arched pile hiding the whole weapon.
+    ray.direction.set(position.x, 3.5, position.y).sub(ray.origin);
+    cast.far = ray.direction.length();
+    ray.direction.normalize();
+    // A batch can leave several objects at the same position.
+    const last = cover.get(position) ?? recent;
+    if (last && stillCovered(last)) return true;
+    hits.length = 0;
+    // A 32-unit radius includes the lid and the raised crystal tips.
+    for (const { root } of piles) {
+      if (!root.visible || root.position.distanceToSquared(ray.origin) > (cast.far + 32) ** 2 ||
+          ray.distanceSqToPoint(root.position) > 32 ** 2) continue;
+      root.traverseVisible(hitMesh);
+      if (hits[0]) {
+        recent = hits[0];
+        cover.set(position, recent);
+        return true;
+      }
+    }
+    return false;
+  };
+}
+
 export function watchLandmarks(
   scene: T.Scene,
-  piles: { update(state: RiftPresentationView['piles'][number], time: number): void }[],
+  piles: SearchPile[],
   exit: { update(visibility: number, time: number): void },
   createDrop: () => ReturnType<typeof strandedItem>,
 ) {
@@ -166,5 +221,5 @@ export function watchLandmarks(
     active.clear();
     spare.length = 0;
   }
-  return Object.assign(update, { prepareDrops, dispose });
+  return Object.assign(update, { prepareDrops, dropObscured: pileOcclusion(piles), dispose });
 }

@@ -1,0 +1,28 @@
+{
+  "model": "outfit/wrist_bracer_d4",
+  "stage": "views",
+  "title": "钢护臂 · 尽染 · 正侧背结构",
+  "note": "三片发蓝钢叶搭覆，包亮边压出中脊。黄铜锚章钉在最上层，腕口外翻，背面双皮带。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "钢护臂 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "wrist_bracer.png",
+    "sha256": "86ddfaad37e91ace3c6ac51259b190c03cef0a0ed9557406fade8efdba190da8",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 271,
+      "top": 1109,
+      "width": 753,
+      "height": 427
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:41:35.143Z"
+}

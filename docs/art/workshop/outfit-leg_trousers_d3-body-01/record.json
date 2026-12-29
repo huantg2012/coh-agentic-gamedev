@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_trousers_d3",
+  "stage": "body",
+  "title": "长裤 · 深染 · 形体素模",
+  "note": "靛黑毛呢窄脚裤，前排骨扣，裤线用金线包边。膝侧织补，脚口束起。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "长裤 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_trousers_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "e8e43da8a62ece860cdf7c8bedc03bf0509eaab4570894c7c39d63dd83d66b54"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_trousers_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "01081e8f3776fcfe3a7c2ca409bfbee210f57b24d815e5bf5f20ce439e389a25"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:58:23.358Z"
+}

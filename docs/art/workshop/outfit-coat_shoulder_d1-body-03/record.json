@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_shoulder_d1",
+  "stage": "body",
+  "title": "护肩外套 · 沾染 · 形体素模",
+  "note": "深蓝外套前襟错位，领子立起。三片铜边钢甲从肩头向外叠下，胸前四组扳扣、背后交叉系带。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护肩外套 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_shoulder_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "d2b13b157f805c24ea72247bd8b3845f26677f788c0132ca885bf3596b174576"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_shoulder_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "29c9fc60e3bf525ef33d318d55a359e248cd68a3179f84390e582151856776e0"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:48:04.718Z"
+}

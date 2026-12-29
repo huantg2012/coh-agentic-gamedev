@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_tide_d2",
+  "stage": "body",
+  "title": "潜水面罩 · 侵染 · 形体素模",
+  "note": "贝脊分流雾气，琥珀色眼缝收住远光。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "潜水面罩 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_tide_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "5ced57e23963708b6e17b52e81511ccadbaeb48254761e3576fc2e9d9e001274"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_tide_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b8ae0ec02fb7118dc0994c43e2e4b4fe71974a98b0adccce1124325cfe0f49d4"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.866Z"
+}

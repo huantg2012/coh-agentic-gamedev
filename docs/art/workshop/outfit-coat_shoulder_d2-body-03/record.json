@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_shoulder_d2",
+  "stage": "body",
+  "title": "护肩外套 · 侵染 · 形体素模",
+  "note": "深蓝外套前襟错位，领子立起。三片铜边钢甲从肩头向外叠下，胸前四组扳扣、背后交叉系带。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护肩外套 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_shoulder_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "a2b945389992cacf7fac703c9155864494e2ddc82d7bd68b1ecbbc97b6f7cdd0"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_shoulder_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "f436ae9bf8106d8a949e394b75f9ee2ac8cad1c008888b0bd990a3c4c89d6358"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:48:04.730Z"
+}

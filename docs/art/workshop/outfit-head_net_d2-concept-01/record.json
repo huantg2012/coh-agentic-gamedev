@@ -1,0 +1,28 @@
+{
+  "model": "outfit/head_net_d2",
+  "stage": "concept",
+  "title": "网帽 · 侵染 · 造型原画",
+  "note": "墨绿针织帽外覆粗绳菱网。网结沿帽冠铺开，右边别扇贝和藤壶，帽后垂线。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "网帽 · 侵染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "head_net.png",
+    "sha256": "1259ab3430b578228abd6067e87a34423c7721a294a8c24f97d9e0b719ef6cfb",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 0,
+      "top": 314,
+      "width": 327,
+      "height": 303
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:18:17.030Z"
+}

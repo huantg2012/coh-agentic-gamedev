@@ -1,0 +1,28 @@
+{
+  "model": "outfit/waist_belt_d1",
+  "stage": "views",
+  "title": "皮带 · 沾染 · 正侧背结构",
+  "note": "鞍棕皮腰带，双排孔，黄铜双针扣。侧面压入起伏浪线，皮袢用铜钉铆紧。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "皮带 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "waist_belt.png",
+    "sha256": "612c816e2ebb0a83e7ed6581d46ae7c7e4ecfe7b6309b6317f3784ba7455c9e3",
+    "size": [
+      1448,
+      1086
+    ],
+    "box": {
+      "left": 376,
+      "top": 0,
+      "width": 1072,
+      "height": 283
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:24:00.285Z"
+}

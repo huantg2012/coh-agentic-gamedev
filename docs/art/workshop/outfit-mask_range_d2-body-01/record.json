@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_range_d2",
+  "stage": "body",
+  "title": "测距面罩 · 侵染 · 形体素模",
+  "note": "棕色皮胎，双筒一长一短。长筒上翻另附放大镜，铜圈内刻双准线。金属鼻盖有三道通气孔，脑后交叉带。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "测距面罩 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_range_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "fe1e0a30178b505e56d158effdf98ba8af6e4433ba22503917cd65b64c24ab2a"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_range_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "eebccec82cbcab26e272ce7a26f843f8507bd34894c323128fb2fd6cc0d5ccd8"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:02:55.563Z"
+}

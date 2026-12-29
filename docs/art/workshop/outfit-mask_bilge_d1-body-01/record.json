@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_bilge_d1",
+  "stage": "body",
+  "title": "防尘口罩 · 沾染 · 形体素模",
+  "note": "螺纹陶芯截住浮尘，呼气时凝出盐雾。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "防尘口罩 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_bilge_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "2ee725f63755d1cf47a5ce218d995e7f036c9c4204ea642db7d2f9ffc56913f0"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_bilge_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "e9b91473cc5f97c51d06dee8c1bd2d2d604fd961f2f67d7222b231d784ffd63a"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.824Z"
+}

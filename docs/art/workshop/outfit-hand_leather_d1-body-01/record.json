@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_leather_d1",
+  "stage": "body",
+  "title": "皮手套 · 沾染 · 形体素模",
+  "note": "棕色皮革随手背起褶，三线弧缝，虎口处用另一片深色皮加厚，窄束带用铜钉扣紧。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皮手套 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_leather_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "936eedd59c1c3ed85afe7b060309f74b37a59256bc4ebbf433aed3d09a38e97f"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_leather_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "f7f7c962ca9de2c9dd414772379909e032b42f3da12ffdf5fd2b6a88a527bffb"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.832Z"
+}

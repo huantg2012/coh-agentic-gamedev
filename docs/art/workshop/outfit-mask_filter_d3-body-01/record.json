@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_filter_d3",
+  "stage": "body",
+  "title": "滤毒面罩 · 深染 · 形体素模",
+  "note": "深绿橡胶面罩，圆镜外有黑胶垫，呼吸阀分列两颊。赤铜长罐斜向前下，右颊下的短软管接缝皮气囊。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "滤毒面罩 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_filter_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "a7b603dfc446fba0a0b071031425335d9719ae5381fba348620fbfce7a1992ad"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_filter_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "52f02cfe583d4c5bc0e4f6081b5f7406b65ac5c01c56dacbec5cc1e459ed50ed"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:02:55.577Z"
+}

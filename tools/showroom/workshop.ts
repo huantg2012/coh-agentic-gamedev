@@ -133,6 +133,7 @@ async function append(root: string, form: FormData) {
 export function workshop(): Plugin {
   let root: string;
   let projectRoot: string;
+  let revisions: Revision[] = [];
   return {
     name: 'coh-workshop',
     configResolved(config) {
@@ -168,8 +169,8 @@ export function workshop(): Plugin {
       });
     },
     generateBundle() {
-      const rows = records(root);
-      this.emitFile({ type: 'asset', fileName: manifest, source: JSON.stringify(rows) });
+      revisions = records(root);
+      this.emitFile({ type: 'asset', fileName: manifest, source: JSON.stringify(revisions) });
       // Keep the offline folio's relative links to the same workshop assets.
       const review = 'docs/qa/artifacts/arsenal';
       const sorties = fs.readdirSync(path.join(projectRoot, review, 'field'))
@@ -184,13 +185,19 @@ export function workshop(): Plugin {
       ]) {
         this.emitFile({ type: 'asset', fileName, source: fs.readFileSync(path.join(projectRoot, fileName)) });
       }
-      for (const row of rows)
-        for (const { file } of row.project ? [...row.files, { file: row.project }] : row.files)
-          this.emitFile({
-            type: 'asset',
-            fileName: archive + '/' + row.id + '/' + file,
-            source: fs.readFileSync(path.join(root, row.id, file)),
-          });
+    },
+    writeBundle({ dir }) {
+      // Each grade adds seven revisions. These untransformed, versioned files
+      // need their original paths, but need not all live in Rollup's heap at
+      // once. Use independent copies (copy-on-write when supported).
+      if (!dir) throw Error('建模工坊需要输出目录');
+      for (const row of revisions) {
+        const dest = path.join(dir, archive, row.id);
+        fs.mkdirSync(dest, { recursive: true });
+        for (const { file } of row.project ? [...row.files, { file: row.project }] : row.files) {
+          fs.copyFileSync(path.join(root, row.id, file), path.join(dest, file), fs.constants.COPYFILE_FICLONE);
+        }
+      }
     },
   };
 }

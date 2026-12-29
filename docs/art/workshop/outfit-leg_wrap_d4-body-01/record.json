@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_wrap_d4",
+  "stage": "body",
+  "title": "绑腿 · 尽染 · 形体素模",
+  "note": "深靛色布带从脚腕绕向小腿，上沿交叉皮带用两枚方扣固定。红绳打结，下缘有布片缝补。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "绑腿 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_wrap_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "ddd90c0273ac0511045655ea38928e974f5b973543e6efe5b89f318b60d5b2db"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_wrap_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "245240a840ec1e179f3d3515d8701d2c40b8ec98048071cdd2c7e9c14ac1419e"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:28.679Z"
+}

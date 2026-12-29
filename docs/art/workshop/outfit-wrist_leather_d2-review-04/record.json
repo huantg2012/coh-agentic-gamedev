@@ -1,0 +1,33 @@
+{
+  "model": "outfit/wrist_leather_d2",
+  "stage": "review",
+  "title": "皮护腕 · 侵染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "皮护腕 · 侵染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "皮护腕 · 侵染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "f2f98a9f6cf0bc7fe89a1054acd968359ed7b452fe004ee6f34128ba82f3bcc5",
+    "rig": "dd36db7cebd583904bb1f174fa2eacdb34dc376fd750bb1042575fe2f7a8bba7",
+    "animation": "aafb52d565458a340a1bf77dbb2e3c2c2431d3ff1669c604c026d658fdcd0336",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:21.105Z"
+}

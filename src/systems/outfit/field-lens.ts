@@ -3,6 +3,7 @@ import type { RiftPresentationView as Frame } from '@/dev/spatial-study/stage/br
 import { CATALOG_ITEMS, type CatalogAbilityFamily } from '@/generated/contaminant-catalog-data';
 import { inventoryStore } from '../inventory-store';
 import { ModelSlot, rigidCopy } from './assets';
+import { outfitBaseId } from './catalog';
 import { APPAREL_DATA } from '@/generated/outfit-data';
 import { readWornModels, type WornModels } from './dressing';
 
@@ -157,8 +158,9 @@ export class FieldLens {
   private clock = 0;
   constructor(view: T.Scene, sampleOutfit?: WornModels) {
     const worn = sampleOutfit ?? readWornModels();
-    const filter = APPAREL_DATA[worn.mask ?? '']?.effect ?? worn.mask;
-    const weave = APPAREL_DATA[worn.coat ?? '']?.effect ?? worn.coat;
+    const mask = outfitBaseId(worn.mask ?? ''), coat = outfitBaseId(worn.coat ?? '');
+    const filter = APPAREL_DATA[mask]?.effect ?? mask;
+    const weave = APPAREL_DATA[coat]?.effect ?? coat;
     this.uniforms.mask.value = filterStyle[filter ?? ''] ?? 0;
     this.uniforms.weave.value = weaves[weave ?? ''] ?? 0;
     this.sight = filter === 'lens' || CATALOG_ITEMS[worn.tools[worn.tools.length - 1] ?? '']?.familyId === 'sight';

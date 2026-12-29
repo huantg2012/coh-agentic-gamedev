@@ -1,0 +1,34 @@
+{
+  "model": "outfit/boning_knife_d2",
+  "stage": "body",
+  "title": "剔骨刀 · 侵染 · 形体素模",
+  "note": "薄刃内收，根部贯通一孔。暗红握柄有指槽与两块白色鱼骨镶片。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "剔骨刀 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-boning_knife_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "a9971ba0fe2ee3ee53847e059c2cade3316f17c8998c05b495a1a24d61a3f40a"
+      ]
+    },
+    "views": {
+      "dir": "outfit-boning_knife_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "4f9a33ae4750e18697218d3ce9f8d699091a807eb81fdccb60c11132511a9f9c"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:34:42.033Z"
+}

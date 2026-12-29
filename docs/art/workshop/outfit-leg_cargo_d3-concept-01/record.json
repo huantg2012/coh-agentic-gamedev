@@ -1,0 +1,28 @@
+{
+  "model": "outfit/leg_cargo_d3",
+  "stage": "concept",
+  "title": "工装裤 · 深染 · 造型原画",
+  "note": "黄褐帆布工装裤。腿侧的折裥袋有两枚铜钮，深色菱格补膝，脚口用细绳扎紧。 深染。层片分岔，拱起后与原结构重新咬合。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "工装裤 · 深染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "leg_cargo.png",
+    "sha256": "98055e9a31ff61397800ca8b30c7a07b521a6027c22c9a7be9d70d381ccef6dc",
+    "size": [
+      1086,
+      1448
+    ],
+    "box": {
+      "left": 0,
+      "top": 716,
+      "width": 299,
+      "height": 361
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:35:43.270Z"
+}

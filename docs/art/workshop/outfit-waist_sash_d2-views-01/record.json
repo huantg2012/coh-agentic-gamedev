@@ -1,0 +1,28 @@
+{
+  "model": "outfit/waist_sash_d2",
+  "stage": "views",
+  "title": "束带 · 侵染 · 正侧背结构",
+  "note": "暗红宽织带绕身四层，深蓝窄带挂铜片。侧结旁长布尾绣浪纹，末端有金色流苏。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "束带 · 侵染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "waist_sash.png",
+    "sha256": "b868d3cfe2141f1510a6b2f8da5c6b72f2cc10998cdf1f5c39099e8e52fbdb51",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 326,
+      "top": 313,
+      "width": 928,
+      "height": 314
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:30:20.404Z"
+}

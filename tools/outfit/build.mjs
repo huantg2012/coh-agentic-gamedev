@@ -12,7 +12,7 @@ const out=process.env.OUTFIT_PROOFS || join(tmpdir(),'coh-outfit-proof');
 mkdirSync(out,{recursive:true});
 const paths={mask:'masks',coat:'coats',bar:'bars',legacy:'archive-relics',sealed:'shells',relic:'relics'};
 const stages=item=>['body',...(animated(item)?['rig','animation']:[]),'surface'];
-const files=subjects.filter(item=>selection==='all'||selection.split(',').some(key=>item.id===key||item.group===key||key==='arsenal'&&item.kind||key==='apparel'&&item.kind==='apparel'));
+const files=subjects.filter(item=>selection==='all'||selection.split(',').some(key=>item.id===key||key==='dye:'+item.patternId||item.group===key||key==='arsenal'&&item.kind||key==='apparel'&&item.kind==='apparel'));
 if(!files.length)throw Error('No such outfit selection '+selection);
 const designs=drawingSources();
 for(const item of files){
@@ -24,11 +24,15 @@ for(const item of files){
   const study=()=>({sourceArt, meshes:Object.fromEntries(stages(item).map(stage=>[stage,digest(get(stage+'.glb'))]))});
   if(action==='study'){
     const {default:make}=item.kind?await import('./arsenal/'+group+'.mjs'):await import('./'+paths[group]+'.mjs');
-    const shape=new Sculpt(id);
-    make(shape,id,item);
+    const pattern=item.patternId??id;
+    const shape=new Sculpt(pattern);
+    make(shape,pattern,item);
     if(!shape.parts.length)throw Error('missing mesh '+id);
+    const dye=item.grade?await import('./dye/sculpt.mjs'):null;
+    if(dye)await dye.engrave(shape,item);
     const model=prepare(shape,item,wearable(item));
-    if(item.kind){
+    const budget=dye?.retopologise(model,item,shape);
+    if(item.kind||item.grade){
       const {min,max}=model.box;
       const extent=Math.max(max.x-min.x,max.y-min.y,max.z-min.z);
       assert(Number.isFinite(extent)&&extent>.04&&extent<4,id+' 尺度越界 '+extent);
@@ -44,8 +48,13 @@ for(const item of files){
     }
     const bind=item.kind==='weapon'?(await import('./arsenal/grip.mjs')).grip:null;
     for(const stage of stages(item)){
-      const rig=bind&&['rig','animation'].includes(stage)?bind(id,stage==='animation'):null;
+      const rig=bind&&['rig','animation'].includes(stage)?bind(pattern,stage==='animation'):null;
       writeFileSync(join(dir,stage+'.glb'),pack(model,stage,rig));
+    }
+    if(budget){
+      const bytes=get('surface.glb').length;
+      assert(bytes<=budget.limit.bytes,id+' 超出模型体积预算 '+bytes+' / '+budget.limit.bytes);
+      writeFileSync(join(dir,'budget.json'),JSON.stringify({...budget,bytes},null,2));
     }
     writeFileSync(join(dir,'study.json'),JSON.stringify(study(),null,2));
     console.log(id,model.p.length/3,'verts',model.indices.length/3,'triangles');
@@ -70,7 +79,7 @@ for(const item of files){
     const mask=group==='mask';
     const jointStudy={
       weapon:item.grip+'。右手握具固定在手骨坐标系，左手控制提灯。',
-      head:id==='head_hood'?'帽冠跟随头骨，短披肩按高度在颈部和胸骨之间过渡，左侧为呼吸管收窄。':'帽冠随头骨转动，核对帽沿与护目镜间隙。',
+      head:(item.patternId??id)==='head_hood'?'帽冠跟随头骨，短披肩按高度在颈部和胸骨之间过渡，左侧为呼吸管收窄。':'帽冠随头骨转动，核对帽沿与护目镜间隙。',
       wrist:'沿前臂、上臂分配约束，转动手腕时检查肘窝和袖口。',
       hand:'使用守灯人左右手掌与指骨，握持提灯和工具时检查指节。',
       waist:'扣件跟随骨盆，柔性下缘随身躯和跨步运动。',
@@ -81,7 +90,7 @@ for(const item of files){
     save(item,'rig','关节与约束',jointStudy[group]??(mask?'头部单骨跟随，边带沿兜帽绕行，目镜对准原护目镜中心。':'共有守灯人骨架。布幅按躯干、上臂、衣摆分区传递权重，扣件随各自的受力点运动。'),[['rig.glb',name+' · 骨架',get('rig.glb')]],revision);
     save(item,'animation',item.kind==='weapon'?'持握与出手':'穿戴动作',item.kind==='weapon'?[item.attack,item.on_hit,item.on_miss,item.lamp,'四段动画对应命中、挥空、连续出手和攻速提高。'].join('。'):'按守灯人原动作检查四组姿态。单独播放衣物可见接缝与下摆形变，另附整身穿戴对照。',
       [['animation.glb',name+' · 动态素模',get('animation.glb')],['worn.webp',item.kind==='weapon'?'持握、蓄力、接触、回收':'慢走、跑步、转身、举灯',worn],
-        ...(item.kind==='weapon'?[['first-person.webp','第一人称 · 持握、起手、命中与挥空',get('first-person.webp')]]:[])],revision);
+        ...(item.kind==='weapon'||(item.grade&&['wrist','hand','coat'].includes(group))?[['first-person.webp','第一人称 · 持握、起手、命中与挥空',get('first-person.webp')]]:[])],revision);
   } else if(action==='publish'){
     const bytes=get('surface.glb');
     const icon=get('icon.webp'), review=get('review.webp');

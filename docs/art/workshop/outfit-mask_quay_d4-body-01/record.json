@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_quay_d4",
+  "stage": "body",
+  "title": "双罐面罩 · 尽染 · 形体素模",
+  "note": "两只绛红滤罐交替排气，在浓雾里压低侵蚀。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "双罐面罩 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_quay_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "e65f6da254b85259052e52c06d72e4c6d0965ccc3393b69d356380b7fe05a65d"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_quay_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "9ca6ecbe10fb20fccea5070fb5f99713dd56cd98cbcbf61af7d23044942076a0"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.860Z"
+}

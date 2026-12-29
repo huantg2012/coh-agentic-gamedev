@@ -1,0 +1,28 @@
+{
+  "model": "outfit/waist_pouch_d4",
+  "stage": "concept",
+  "title": "腰包 · 尽染 · 造型原画",
+  "note": "两侧各有一只赭黄皮包。大包为方底折裥，小包为弧底。顶盖有按扣和鞍缝线。 尽染。异质骨片回折成孔，接替原有受力结构。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "腰包 · 尽染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "waist_pouch.png",
+    "sha256": "37a424dce41e9d559f1bad7367d138494fa14b30ba135d8eb02cc27e2a81baaf",
+    "size": [
+      1448,
+      1086
+    ],
+    "box": {
+      "left": 0,
+      "top": 789,
+      "width": 376,
+      "height": 297
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:26:16.992Z"
+}

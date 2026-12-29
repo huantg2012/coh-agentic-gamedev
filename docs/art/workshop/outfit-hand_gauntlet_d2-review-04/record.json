@@ -1,0 +1,33 @@
+{
+  "model": "outfit/hand_gauntlet_d2",
+  "stage": "review",
+  "title": "铁手套 · 侵染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "铁手套 · 侵染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "铁手套 · 侵染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "a92e95f59f2351aacf2dc929e5a41c1822267ab3e984e6976e602ace81080133",
+    "rig": "0f22d11a97dc63c7a6fcbce8cfe0eb21d1f25e0fb21b031663e705621c012e02",
+    "animation": "acbada50878d5c06405372842637653f3b83e48c48d157a4088607a5968e279c",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:30.603Z"
+}

@@ -92,7 +92,8 @@ function contactTest(weapon) {
       for (const other of b.items) {
         if (box.intersectsBox(other.box) &&
           (intersects(transformed, other.face) || intersects(other.face, transformed))) {
-          return item.label + ' / ' + other.label;
+          const local = intersection.clone().applyMatrix4(relative.clone().invert());
+          return item.label + ' / ' + other.label + ' 挂点坐标 ' + local.toArray().map(x => x.toFixed(5)).join(', ');
         }
       }
     }
@@ -107,7 +108,9 @@ function contactTest(weapon) {
 }
 
 async function check(id, edition) {
-  const { hands, frame, bar, lantern, mount } = await gripModels();
+  const grade = Number(process.env.ARSENAL_DYE ?? 0);
+  assert([0, 1, 2, 3, 4].includes(grade));
+  const { hands, frame, bar, lantern, mount } = await gripModels(grade);
   await mount(id);
   const shoulders = [hands.leftArm, hands.rightArm].map((arm, i) => {
     const s = new T.Object3D();

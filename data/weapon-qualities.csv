@@ -1,5 +1,5 @@
-id,weapon_type,quality_rank,display_name,damage_min,damage_max,offering_charges,max_uses
-ordinary,crowbar,1,普通,22,28,3,60
-good,crowbar,2,优良,29,35,3,75
-fine,crowbar,3,精良,36,44,3,90
-excellent,crowbar,4,卓越,46,56,3,110
+id,weapon_type,quality_rank,display_name,dye_name,damage_min,damage_max,offering_charges,max_uses
+ordinary,crowbar,1,普通,沾染,22,28,3,60
+good,crowbar,2,优良,侵染,29,35,3,75
+fine,crowbar,3,精良,深染,36,44,3,90
+excellent,crowbar,4,卓越,尽染,46,56,3,110

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_fingerless_d3",
+  "stage": "body",
+  "title": "露指手套 · 深染 · 形体素模",
+  "note": "黑皮露指，指端卷边有手缝补线。手背三枚铜气眼，掌心和虎口用暗红皮补强。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "露指手套 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_fingerless_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f73eba4e8dcf769c7d29910bb4af67d617fdd0b23525986a93540c525d70a2ee"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_fingerless_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "41e9ae976ffe82713cf78d1c88a3096044b44cabe0938505c209549ebfff1954"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.813Z"
+}

@@ -1,0 +1,28 @@
+{
+  "model": "outfit/waist_sash_d2",
+  "stage": "concept",
+  "title": "束带 · 侵染 · 造型原画",
+  "note": "暗红宽织带绕身四层，深蓝窄带挂铜片。侧结旁长布尾绣浪纹，末端有金色流苏。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "束带 · 侵染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "waist_sash.png",
+    "sha256": "b868d3cfe2141f1510a6b2f8da5c6b72f2cc10998cdf1f5c39099e8e52fbdb51",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 0,
+      "top": 313,
+      "width": 326,
+      "height": 314
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:30:20.404Z"
+}

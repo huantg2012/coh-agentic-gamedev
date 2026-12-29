@@ -2,6 +2,7 @@ import * as T from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { keeperMotionSource, prepareKeeper } from '@/systems/haven/keeper-model';
 import { poseAt, weaponScale } from '@/systems/arsenal/choreography';
+import { outfitBaseId } from '@/systems/outfit/catalog';
 import { poseKeeper } from '@/systems/arsenal/display';
 import { deployment } from '@/systems/arsenal/motion';
 import type { AttackPlan } from '@/systems/arsenal/projection';
@@ -196,8 +197,9 @@ export class OutfitStage {
     if (moving) moving.getWorldPosition(this.anchor);
     // Preserve the grip when the keeper turns. Frame the projecting shaft
     // with the camera instead of tilting the wrist to keep it on screen.
-    const long = this.look?.weapon === 'long_spear';
-    const pole = weaponScale(this.look?.weapon) > 0.36;
+    const base = outfitBaseId(this.look?.weapon ?? '');
+    const long = base === 'long_spear';
+    const pole = weaponScale(base) > 0.36;
     const side = Math.sin(this.turntable.rotation.y);
     let high = long ? 0.966 : 0.9;
     let x = side * (long ? 0.3 : pole ? 0.23 : 0.135);

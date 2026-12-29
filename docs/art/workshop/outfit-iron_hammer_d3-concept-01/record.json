@@ -1,0 +1,28 @@
+{
+  "model": "outfit/iron_hammer_d3",
+  "stage": "concept",
+  "title": "铁锤 · 深染 · 造型原画",
+  "note": "方铁锤边角露白，正面镶放射线船锚。桦木颈以铜夹加固，红皮交叉缝线连着黑绳套。 深染。层片分岔，拱起后与原结构重新咬合。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "铁锤 · 深染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "iron_hammer.png",
+    "sha256": "26cf9ffac2099d0d320ed4aa00a2709a98def38b6d59fd37836114d619e72544",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 0,
+      "top": 629,
+      "width": 345,
+      "height": 310
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:12:35.470Z"
+}

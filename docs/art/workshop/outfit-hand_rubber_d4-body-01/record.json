@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_rubber_d4",
+  "stage": "body",
+  "title": "橡胶手套 · 尽染 · 形体素模",
+  "note": "琥珀色橡胶长指，指腹带横纹。酒红罗纹腕口，手背压红色闪电标记。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "橡胶手套 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_rubber_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "944606310d36b510fa6df36b507e9622da08568e6410227414cb34a2c6ce5981"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_rubber_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "2297dba897915ddb709696abd148fd5adc6cc3718961205b1248aec1584bb664"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.829Z"
+}

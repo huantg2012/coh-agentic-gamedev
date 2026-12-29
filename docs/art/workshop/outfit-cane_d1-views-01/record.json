@@ -1,0 +1,28 @@
+{
+  "model": "outfit/cane_d1",
+  "stage": "views",
+  "title": "拐杖 · 沾染 · 正侧背结构",
+  "note": "乌木杖上端是一枚骨雕弯钩，垂眼与卷须呼应。银箍浮雕海草，杖脚包银。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "拐杖 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "cane.png",
+    "sha256": "db1a359befb98d1ea5f831cf48ea198ebdccae865ace4b92b557f7550f50c2ae",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 294,
+      "top": 0,
+      "width": 730,
+      "height": 385
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:03:08.712Z"
+}

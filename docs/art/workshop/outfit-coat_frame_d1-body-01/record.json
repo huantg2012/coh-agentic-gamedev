@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_frame_d1",
+  "stage": "body",
+  "title": "背架外套 · 沾染 · 形体素模",
+  "note": "暗绿油布背心。胸前皮带与宽腰托，背后弯铜管套住两条木横梁，中间容纳原有背罐。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "背架外套 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_frame_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "6191f2eeccff14521b9e4cbdac45f2a2e9acee08f32b5e14a072eae33932087e"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_frame_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "75ff89ba30da12aaffbb9a465fdb47c13f45bc54a9e30b7210a0e1d272ce7124"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:34:20.333Z"
+}

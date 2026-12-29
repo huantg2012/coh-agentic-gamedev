@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_diver_d1",
+  "stage": "review",
+  "title": "板甲 · 沾染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 03 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "板甲 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "板甲 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "03",
+    "model": "88d9e31105c7ea82dfaa06d9fb16257ac97d12efdd744d8c6060582f4cc84478",
+    "rig": "af84d9a70eeaf9f1a9004eb9160b0bfc894e0f8a704f5f020b4ebb1d53874115",
+    "animation": "2aea0de461fe812edec0d353eb3400145334c17ed0032dd606b1216e18d7c627",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:50:41.341Z"
+}

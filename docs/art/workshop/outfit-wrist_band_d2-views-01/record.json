@@ -1,0 +1,28 @@
+{
+  "model": "outfit/wrist_band_d2",
+  "stage": "views",
+  "title": "腕带 · 侵染 · 正侧背结构",
+  "note": "靛蓝、米白布斜绕成腕带。绣浪花，布边起毛。朱绳下悬一节鱼脊。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "腕带 · 侵染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "wrist_band.png",
+    "sha256": "c41516fe7f4d26937b89b1563603d3c66c7c319eb0a211e72b69ac1dca84b801",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 279,
+      "top": 377,
+      "width": 745,
+      "height": 374
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:43:45.439Z"
+}

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_sash_d1",
+  "stage": "body",
+  "title": "束带 · 沾染 · 形体素模",
+  "note": "暗红宽织带绕身四层，深蓝窄带挂铜片。侧结旁长布尾绣浪纹，末端有金色流苏。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "束带 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_sash_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "bec3127c6849df70e23b0a7d5b51f4ad8c44da0740a84b8659259c4e248fca8c"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_sash_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "330cfdd3fc472d67c01ef77c8f9cc8ed0855177355ee86c5e54b3cb53a3f8abf"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:02:00.196Z"
+}

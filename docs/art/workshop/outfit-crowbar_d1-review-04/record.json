@@ -1,0 +1,33 @@
+{
+  "model": "outfit/crowbar_d1",
+  "stage": "review",
+  "title": "撬棍 · 沾染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "撬棍 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "撬棍 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "c6bfc8a9c42a925839094bb869fb1a5f5e38ec6ed1b8f54ce92ce64f957aaa19",
+    "rig": "2534466ea464dbbbfa31aec1db431d99d3b1c67e137895c2ab34d79b9d00368e",
+    "animation": "3d33b8c36a399285bc13425ffda6860531fe58d8cfbfd7a0c5ee73cbf2130d22",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:13.958Z"
+}

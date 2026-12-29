@@ -2,7 +2,7 @@ import { apparelSlots, type BreachKind } from '@/types/inventory-types';
 import type { InventoryStore } from '@/systems/inventory-store';
 import { getCatalogRuntimeAbility, getContaminantSlot } from '@/systems/contaminant-catalog';
 import { survivalWithGear } from '@/systems/survival-attributes';
-import { groups, gearOf, mechanics, statDefs, type Mechanism, type Stat } from '@/systems/arsenal/catalog';
+import { groups, gearOf, mechanics, statDefs, weaponSpec, type Mechanism, type Stat } from '@/systems/arsenal/catalog';
 import { opening } from '@/systems/arsenal/melee';
 import { attackPlan, attackSeries, contributors, evaluate, meets } from '@/systems/arsenal/projection';
 import { getAssimilationModulators, getPrimaryModulators, type PrimaryAssimilation } from '@/systems/assimilation-system';
@@ -96,28 +96,37 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1,
   const room = capacity - weight;
   row('负重', fitWeight(weight) + ' / ' + fitWeight(capacity), room);
   per('平地步速', speed * 100);
-  const notes: { text: string; warn?: boolean }[] = [];
-  const note = (text: string, warn = false) => notes.push({ text, warn });
+  const notes: { text: string; warn: boolean; block?: boolean }[] = [];
+  const note = (text: string, warn = false, block = false) => notes.push({ text, warn, block });
   const linked = new Set<string>();
   const link = (fx?: Mechanism) => {
     const s = enabled.find((k) => k.on && k.fx === fx);
     if (s) linked.add(s.slot);
   };
-  if (error) note(error, true);
-  for (const conflict of total.conflicts) note(conflict + '。请先停用其中一项。', true);
-  if (own > capacity) note('已超重 ' + fitWeight(own - capacity) + '，请先卸下一些物品。', true);
+  if (error) note(error, true, true);
+  for (const conflict of total.conflicts) note(conflict + '。请在「整套效果」停用冲突项。', true, true);
+  if (own > capacity) note('已超重 ' + fitWeight(own - capacity) + '，请卸下物品或提高负重上限。', true, true);
   if (own <= capacity && room < 0) note('带上这些收获会超重 ' + fitWeight(-room) + '。', true);
-  if (!weapon) note('出发前请装备一把已完成供奉的武器。', true);
-  if (total.exchange && !total.exchange.paid && f.trade) {
-    const k = f.trade.stat.split('/')[0] as Stat;
-    const available = apparelSlots.flatMap((slot) => {
-      const id = eq()[`${slot}Id`];
-      const worn = id && store.getItem(id);
-      return worn && worn.kind === 'apparel' ? contributors(worn.apparel) : [];
-    })
-      .filter((t) => t.when === 'always' && t.stat === k)
-      .reduce((a, b) => a + b.amount, 0);
-    note(`「${f.trade.name}」未生效。防具需提供 ${f.trade.a} 点常驻${statDefs[k]!.name}，目前有 ${available} 点。`, true);
+  if (!weapon) note('出发前请装备一把已完成供奉的武器。', true, true);
+  // The payment decision belongs to assemble(). Keep the eligible input
+  // visible separately from the capped total after exchange and conditions.
+  const armor = apparelSlots.flatMap((slot) => {
+    const id = eq()[`${slot}Id`];
+    const worn = id && store.getItem(id);
+    return worn && worn.kind === 'apparel' ? contributors(worn.apparel) : [];
+  });
+  const investment = (key: Stat) => Math.min(statDefs[key]!.cap, armor
+    .filter((t) => t.when === 'always' && t.stat === key)
+    .reduce((a, b) => a + b.amount, 0));
+  const trade = f.trade && total.exchange ? {
+    ...total.exchange, cost: f.trade.a, input: f.trade.stat.split('/')[0] as Stat, effect: f.trade,
+  } : undefined;
+  if (trade && !trade.paid) {
+    const { name, unit } = statDefs[trade.input]!;
+    const gap = trade.cost - investment(trade.input);
+    const missing = unit === '%' ? `${gap} 个百分点` : amountText(trade.input, gap);
+    const source = trade.input === 'sight' ? '常驻视距' : '防具常驻' + name;
+    note(`${trade.name}未生效。${source}还差 ${missing}，需凑满 ${amountText(trade.input, trade.cost)}。`, true);
   }
   const incoming = FIELD_PRESSURE.map((level) => effect?.friendly ? 0 : round2(level.damage * (effect?.damageFactor ?? 1)));
   const blocked = incoming.map((n) => round2((n * v.guard) / 100));
@@ -137,7 +146,7 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1,
       else row('攻击宽度', distance(a.width), a.width);
     }
     row('每击最多命中', a.targets + ' 个目标', a.targets);
-    row('出手到命中', seconds(a.contact), -a.contact);
+    if (!a.combo) row('出手到命中', seconds(a.contact), -a.contact);
     row('单击用时', seconds(a.interval), -a.interval);
     row('挥动声传出', soundRange(a.swing), -a.swing);
     row('命中声传出', soundRange(a.hit), -a.hit);
@@ -251,6 +260,12 @@ export function forecast(source: InventoryStore, r: FitRequest = {}, growth = 1,
   }));
   return {
     ...survival,
+    condition: c,
+    values: v,
+    excess: total.excess,
+    trade,
+    investment,
+    durability: weapon ? { remaining: weapon.usesRemaining, max: weaponSpec(weapon)!.maxUses } : undefined,
     pollution: c.pollution,
     sight,
     speed,

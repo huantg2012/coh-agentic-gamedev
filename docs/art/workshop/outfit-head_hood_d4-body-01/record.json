@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_hood_d4",
+  "stage": "body",
+  "title": "兜帽 · 尽染 · 形体素模",
+  "note": "深青布兜帽的尖冠向后垂落。赭色卷边到喉口用螺旋铜扣束紧，下缘展开短褶。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "兜帽 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_hood_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "446f9059d315b67277d47a91ef25fc90b6c7f44b51c2e3bd03ab4a8e961e2d13"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_hood_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "5eb5ade7d359e136edaa4658865dfff962c9bc1af6c615615428d1e7a827ae2f"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:36:00.094Z"
+}

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_suede_d4",
+  "stage": "body",
+  "title": "绒面手套 · 尽染 · 形体素模",
+  "note": "灰色绒面，浅绒翻边，指侧有粗线缝合。掌背压珊瑚纹，红绳吊两枚旧币。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "绒面手套 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_suede_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "32ab7232d7b2ce6e52a5234a5d4c715b5fb0fc91b02cba5db73469c91a7f5d52"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_suede_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "651e0d9cb39f352c0b3cc80464a7305a7f84b2eb6f37f66d5c2f518e218ba4bf"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.883Z"
+}

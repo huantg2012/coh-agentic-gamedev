@@ -1,0 +1,28 @@
+{
+  "model": "outfit/coat_pilot_d1",
+  "stage": "views",
+  "title": "多袋背心 · 沾染 · 正侧背结构",
+  "note": "斜挎带的四只皮匣能多装几件寻回物。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "多袋背心 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "coat_pilot.png",
+    "sha256": "9b77b695746f51941a36f8826340e036b6d372aa935b2feb084f0858e92f7431",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 304,
+      "top": 0,
+      "width": 720,
+      "height": 384
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:32:27.109Z"
+}

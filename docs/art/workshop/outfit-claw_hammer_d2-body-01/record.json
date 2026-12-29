@@ -1,0 +1,34 @@
+{
+  "model": "outfit/claw_hammer_d2",
+  "stage": "body",
+  "title": "羊角锤 · 侵染 · 形体素模",
+  "note": "蓝钢头向后弯出分叉的羊角，银蛇浮雕沿锤背盘绕。两枚铜钉固定竖纹柄，柄尾嵌蓝珠。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "羊角锤 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-claw_hammer_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "44cf02407379b0204c1bfe25cc2d982b3404b247846a43b627e7af15bd4ff346"
+      ]
+    },
+    "views": {
+      "dir": "outfit-claw_hammer_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "0859aa648130605e7813ca8b4477861e52d9d551e4e46c245b261015a2d47f71"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:19:53.906Z"
+}

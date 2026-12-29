@@ -31,8 +31,6 @@ export const outfitStyles = `
 #inventory-panel .fit-right kbd{position:absolute;top:1px;right:1px;line-height:14px;font-size:11px}
 #inventory-panel .fit-slot.fit-link .fit-label{text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--sea)}
 #inventory-panel.is-prepare button.fit-slot.fit-right::before,#inventory-panel.is-prepare button.fit-slot.fit-right::after{left:auto;right:-9px;width:13px;scale:-1 1}
-#inventory-panel .fit-slot[data-rank="4"] .fit-label{color:#dfae79}
-.fit-slot[data-rank="3"] .fit-image{filter:drop-shadow(0 0 5px #56929f77)}
 #inventory-panel .fit-slot:is(.is-filled,[aria-pressed=true]) {font-weight:600;color:#d4d9d3}
 #inventory-panel .fit-slot[aria-pressed=true] {color:#eef0e8}
 .fit-slot[aria-pressed=true]::before,.fit-slot[aria-pressed=true]::after {
@@ -41,11 +39,13 @@ export const outfitStyles = `
   background:repeating-linear-gradient(96deg,#a74e3c 1px,#924534 2px);animation:press-select .28s var(--ease-out);
 }
 .fit-slot[aria-pressed=true]::after {top:19px;height:11px;background:none;border-block:1px dashed #deb49a6b}
-.fit-slot .fit-mount {width:41px;height:42px;display:grid;place-items:center;transition:translate .2s}
+.fit-slot .fit-mount {position:relative;width:41px;height:42px;display:grid;place-items:center;transition:translate .2s}
 .fit-slot:hover .fit-mount {translate:0 -2px}
 .fit-slot .fit-image {width:41px;height:42px}
 .fit-room .fit-image {object-fit:contain;user-select:none;pointer-events:none;filter:drop-shadow(1px 2px 3px #0008)}
-.fit-mount svg,.fit-empty svg,.fit-choice svg {width:28px;height:30px;stroke:#a39c88;stroke-width:1.5;fill:none}
+.fit-mount svg:not(.gear-mark),.fit-empty svg,.fit-choice svg:not(.gear-mark) {width:28px;height:30px;stroke:#a39c88;stroke-width:1.5;fill:none}
+.fit-mount .gear-mark {position:absolute;top:-1px;left:-6px;width:18px;height:18px}
+.fit-choice .gear-mark {position:absolute;top:2px;left:1px;width:23px;height:23px}
 .fit-tether {display:grid;place-items:center}
 .fit-tether svg,.fit-tether b {grid-area:1/1}
 .fit-tether svg {stroke-width:2.3}
@@ -57,6 +57,9 @@ export const outfitStyles = `
   color:#d0d6d1;text-shadow:none;filter:drop-shadow(-6px 7px 11px #0009);animation:press-folio .46s var(--ease-out);
 }
 #dom-ui-root #inventory-panel[data-prepare-view=equipment] .inventory-header{top:19px;left:22px}
+#inventory-panel[data-prepare-view=equipment] .inventory-context {line-height:20px;white-space:nowrap}
+#inventory-panel .prepare-load {display:block;font-variant-numeric:tabular-nums;color:var(--ivory)}
+#inventory-panel .prepare-load.is-over {color:var(--rust)}
 .fit-drawer > * {flex:none}
 .fit-nav{display:flex;gap:17px;align-items:center;height:34px;border-bottom:1px solid #8999904a}
 #inventory-panel.is-prepare .body-link {text-decoration:underline;text-underline-offset:4px;text-decoration-color:#8ac1b778}
@@ -106,9 +109,10 @@ export const outfitStyles = `
 .fit-heading small {margin-left:auto;font:13px/1 var(--ui-font);color:#b9c4bf;letter-spacing:.7px}
 .fit-grid {
   position:relative;display:flex;align-items:center;gap:8px;height:104px;
-  overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#96a6a36e transparent;
   border-bottom:1px solid #adb7b259;
 }
+.fit-tray {position:relative;display:flex;flex:1;min-width:0;gap:8px;overflow-x:auto;overflow-y:hidden;
+  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#96a6a36e transparent}
 #inventory-panel button.fit-choice {flex:none;position:relative;width:85px;display:grid;gap:5px;place-items:center;align-content:center;height:100px}
 #inventory-panel .fit-choice:focus-visible,#inventory-panel.is-prepare button.fit-slot:focus-visible {outline:none}
 #inventory-panel.is-prepare button.fit-slot:focus-visible .fit-label {text-decoration:underline;text-underline-offset:5px;text-decoration-color:#a0bbb994}
@@ -124,13 +128,28 @@ export const outfitStyles = `
 .fit-facts {flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#9cb2ad6e transparent;overscroll-behavior:contain;padding:12px 0 5px}
 .fit-identity {display:flex;align-items:center;gap:12px;min-height:38px}
 .fit-identity h4 {margin:0;font:600 27px/34px var(--ui-title);letter-spacing:2px}
-.fit-grade {color:#d4a28e;padding:1px 4px;border:1px solid #c39079;rotate:-5deg;font:600 13px/17px var(--ui-title);letter-spacing:2px;white-space:nowrap}
+.fit-grade,.fit-weight {color:var(--fog);font:500 13px/17px var(--ui-font);white-space:nowrap}
+.fit-weight {margin-left:auto;font-variant-numeric:tabular-nums}
+.fit-more {margin:8px 0;font:13px/22px var(--ui-font);color:#c6d2ca}
+.fit-more summary {cursor:pointer;list-style:revert}
+.fit-more summary:is(:hover,:focus-visible) {color:var(--ivory)}
 .fit-drawer p {margin:5px 0 7px;white-space:pre-line;font:500 14px/21px var(--ui-title);letter-spacing:.45px}
 .fit-drawer .fit-note {color:var(--fog);font:12px/19px var(--ui-font)}
 .fit-specific {display:grid;grid-template-columns:auto 1fr;gap:3px 20px;margin:6px 0;font:13px/19px var(--ui-font)}
 .fit-specific dt {color:var(--fog)}
 .fit-specific dd {text-align:right}
 .fit-comparison {border-top:1px solid #a1ada764;margin-top:9px;padding-top:5px}
+.fit-highlights {margin:3px 0 7px}
+.fit-highlights:empty {display:none}
+#inventory-panel .fit-highlights .fit-row {min-height:23px}
+#inventory-panel .fit-highlights .fit-row:not(.fit-key-row) b {font-size:14px}
+/* Comparing different weapons adds reach and cadence. Keep the last
+   disclosure visible above the fixed confirmation strip. */
+.fit-facts:has(.fit-highlights .fit-row:nth-of-type(5)) {padding-top:5px}
+.fit-facts:has(.fit-highlights .fit-row:nth-of-type(5)) .fit-identity {min-height:31px}
+.fit-highlights:has(.fit-row:nth-of-type(5)) {margin:2px 0;padding-top:1px}
+#inventory-panel .fit-highlights:has(.fit-row:nth-of-type(5)) .fit-row {min-height:21px}
+#inventory-panel .fit-facts:has(.fit-highlights .fit-row:nth-of-type(5)) > :is(p,.fit-more) {margin:1px 0}
 .fit-row {display:grid;grid-template-columns:1fr 94px 38px 94px;align-items:center;min-height:34px;font:600 14px/20px var(--ui-title);letter-spacing:1px}
 .fit-row b {font:500 16px/1.4 var(--ui-num);text-align:right;letter-spacing:.1px;font-variant-numeric:tabular-nums}
 .fit-row b:nth-child(2) {font-size:14.5px;color:#b4bfb9}

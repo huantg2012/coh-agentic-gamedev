@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_iron_d3",
+  "stage": "body",
+  "title": "铁靴 · 深染 · 形体素模",
+  "note": "深色皮筒用两道皮扣束紧。五片鱼鳞状的铁甲从脚背叠向包铁鞋尖，外侧铆钉与后跟护片接续。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "铁靴 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_iron_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "693e2fcac98497b8b78a1a9a0754c7e84dc7463961ad9722189ef89e56a36bc9"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_iron_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "53a4bf537f15666df30a805b3bf64cb47aace30a48fa21205ffbbd178f9ee538"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:10:01.197Z"
+}

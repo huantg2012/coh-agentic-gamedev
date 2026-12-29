@@ -1,0 +1,28 @@
+{
+  "model": "outfit/mask_watch_d1",
+  "stage": "views",
+  "title": "护目镜 · 沾染 · 正侧背结构",
+  "note": "翻起小镜，青玻璃上的回光滑向远处。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "护目镜 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "mask_watch.png",
+    "sha256": "16d5e9d2bea862a53be7f2c6ca4a4e3a228aeb69c78b973cabf3a901c76d869f",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 330,
+      "top": 0,
+      "width": 924,
+      "height": 310
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:20:54.600Z"
+}

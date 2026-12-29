@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_wrap_d1",
+  "stage": "body",
+  "title": "绑腿 · 沾染 · 形体素模",
+  "note": "深靛色布带从脚腕绕向小腿，上沿交叉皮带用两枚方扣固定。红绳打结，下缘有布片缝补。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "绑腿 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_wrap_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "e05a1792c759fd9157e2ccd354d411749ec31d3ecc72f718fb7f1ef678b2eb60"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_wrap_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "e3ac708c801b1ba393fac459814ca8df3fd48cdff098edf264a11bad35433a18"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:28.660Z"
+}

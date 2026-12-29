@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_gauntlet_d3",
+  "stage": "body",
+  "title": "铁手套 · 深染 · 形体素模",
+  "note": "深色皮手套的手背分片覆铁，铜边铆钉连接指甲和掌甲。三叉戟章压在腕口下。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "铁手套 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_gauntlet_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "0f710a555397cd70522c9cf8b748a3c6860cc3f528a0c4cbb5d88c816bcc86b8"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_gauntlet_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "0b07d0211cf6399770c1cbe710f0032788a99faa4eeb318d1702f6713df0c971"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.863Z"
+}

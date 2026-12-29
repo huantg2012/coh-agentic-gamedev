@@ -65,12 +65,16 @@ export async function checkExtract(api) {
     drop.apparel.definitionId,
     { timeout: 7000 },
   );
-  const prompt = await ev(() => {
+  const prompt = await ev(async (drop) => {
+    const { outfitIcon, outfitModelId } = await m('systems/outfit/catalog');
     const el = document.querySelector('#loot-search-prompt');
-    return [el?.innerText, el?.querySelector('img:not([hidden])')?.getAttribute('src')];
-  });
+    return [el?.textContent, el?.querySelector('img:not([hidden])')?.getAttribute('src'),
+      outfitIcon(outfitModelId(drop)), el?.querySelector('.gear-seal')?.textContent];
+  }, drop);
+  const grade = ['沾染', '侵染', '深染', '尽染'][drop.apparel.roll.rank];
   assert.match(prompt[0], /拾取[\s\S]+重量/);
-  assert.equal(prompt[1], '/outfit/icons/' + drop.apparel.definitionId + '.webp');
+  assert.equal(prompt[1], prompt[2]);
+  assert.equal(prompt[3], grade);
   await page.keyboard.down('ArrowDown');
   await after(405);
   await page.keyboard.up('ArrowDown');
@@ -91,10 +95,14 @@ export async function checkExtract(api) {
   await page.waitForFunction(() => st.getRun()?.status === 'settled' && !r.frameCommit?.isBlocked());
   await sleep(1450);
   await shot('extract-result');
+  assert.deepEqual(await page.locator('#rift-result-panel [data-receipt-page="0"] .gear-seal').allTextContents(), [grade, '沾染']);
   await page.keyboard.press('2');
   await shot('extract-ledger');
   await page.keyboard.press('3');
   await shot('extract-kept');
+  const strikes = page.locator('#rift-result-panel [data-receipt-page="2"] .gear-fact b').filter({hasText:'撬棍'});
+  assert.ok(await strikes.count() > 0);
+  assert.equal(await strikes.first().locator('.gear-seal').textContent(), '沾染');
   const check = await ev((id) => {
     const run = st.getRun();
     return [
@@ -110,7 +118,7 @@ export async function checkExtract(api) {
   assert.equal(check[0], 'extract');
   assert.deepEqual(check[1], [drop.id]);
   assert.equal(check[2].wear, report.totals.wear);
-  assert.ok(check[3].some((x) => x.state === 'kept' && x.remaining === 60 - report.totals.wear));
+  assert.ok(check[3].some((x) => x.state === 'kept' && x.qualityRank === 1 && x.remaining === 60 - report.totals.wear));
   assert.equal(check[4].location.kind, 'stash');
   assert.deepEqual(check[4].apparel, drop.apparel);
   assert.equal(check[5].byBase[drop.apparel.definitionId].returned, 1);

@@ -1,4 +1,4 @@
-import { qualities } from '@/generated/arsenal-data';
+import { power, qualities } from '@/generated/arsenal-data';
 import {
   affixes,
   mechanics,
@@ -12,11 +12,14 @@ import {
   valueOf,
   attackModes,
   mechanismRates,
+  minStatTier,
   type Stat,
   type Base,
   type Affix,
 } from '@/systems/arsenal/catalog';
-import { amountText, price, statText } from '@/systems/arsenal/describe';
+import { amountText, describe, price, statText } from '@/systems/arsenal/describe';
+import { gradePaths } from '@/ui/dom/gear-grade';
+import type { GearRank } from '@/types/inventory-types';
 import { distance } from '@/systems/arsenal/wording';
 import { gearSightPercent } from '@/systems/arsenal/projection';
 import { sightExample } from '@/ui/sight-example';
@@ -25,6 +28,7 @@ import { mark, dial, reference } from './ornament';
 import { fmt, heading, viewers, type Showcase } from './presentation';
 import {
   sections,
+  canToggleTier,
   clash,
   tiers,
   matching,
@@ -138,10 +142,9 @@ function selectSlot(b: Base, s: Fitting, pos: Position) {
       ? options(pools.pre)
       : `<optgroup label="条件后缀">${options(pools.condition)}</optgroup><optgroup label="机制后缀">${options(pools.mechanism)}</optgroup>`;
   const tier = w ? tiers[s.tier[pos]] : '';
-  const extra =
-    s.rank >= 2 && w
-      ? `<button class="roll-tier" data-change="${pos === 'pre' ? 'pt' : 'st'}" title="切换数值档位" aria-label="切换${w.name}档位，当前${tier}档">${tier} ⇅</button>`
-      : '';
+  const extra = canToggleTier(b, s, pos)
+      ? `<button class="roll-tier" data-change="${pos === 'pre' ? 'pt' : 'st'}" title="切换数值档位" aria-label="切换${w!.name}档位，当前${tier}档">${tier} ⇅</button>`
+      : w ? `<span class="fixed-tier">${tier} 档</span>` : '';
   const meaning = mechanical ? mechanical.text : w ? statText(w.stat, valueOf(w, s.tier[pos])) : '';
   return `<div class="socket ${id ? 'filled' : ''}">
     <div class="socket-row">
@@ -161,11 +164,13 @@ function totals(b: Base, p: Projection) {
   const rows: string[] = [];
   for (const key of new Set(stats.properties.map((k) => k.stat))) {
     if (key === 'light') continue;
-    const val = stats.values[key],
-      base = fixed.get(key) ?? 0;
+    const initial = key === 'carry' ? z.z.condition.capacity - z.kit.capacityBonus : key === 'life' ? z.rank.max_uses : 0;
+    const val = initial + stats.values[key],
+      base = initial + (fixed.get(key) ?? 0);
     const amount = val === base ? '' : `<s>${amountText(key, base)}</s> ${mark('right')}`;
+    const label = key === 'force' ? '伤害加成' : key === 'haste' ? '攻速加成' : statDefs[key]!.name;
     rows.push(
-      `<button data-to="stat:${key}" class="total-row"><span>${statDefs[key]!.name} ${mark('upRight')}</span>${amount}<b class="${val === base ? '' : val > base ? 'gain' : 'loss'}">${amountText(key, val)}</b></button>`,
+      `<button data-to="stat:${key}" class="total-row"><span>${label} ${mark('upRight')}</span>${amount}<b class="${val === base ? '' : val > base ? 'gain' : 'loss'}">${amountText(key, val)}</b></button>`,
     );
   }
   let note = '';
@@ -181,39 +186,67 @@ function totals(b: Base, p: Projection) {
   return `${attack}<div class="applied">${rows.join('')}<div class="total-row"><span>重量</span>${weight}<b>${(z.weight / 10).toFixed(1)}</b></div></div>${note}`;
 }
 
-const qualityNotes = [
-  '普通装备没有词缀。试配首条词缀时自动升为优良。',
-  '优良只带一条词缀。加上另一条时自动升为精良。',
-  '精良带一个前缀和一个后缀。数值可选 Ⅰ、Ⅱ 档。',
-  '卓越带一个前缀和一个后缀。数值可选 Ⅱ、Ⅲ 档。',
-];
+/** The four columns always describe the same base, before trial affixes.
+ * A selected example must never move the baseline shown here. */
+function gradeComparison(b: Base, s: Fitting) {
+  const row = (label: string, values: readonly (string | number)[]) =>
+    `<tr><th scope="row">${label}</th>${values.map((n, i) => `<td class="${i === s.rank ? 'selected' : ''}">${n}</td>`).join('')}</tr>`;
+  const strengths = (side: 'P' | 'S') => qualities.map((_, i) => {
+    const floor = minStatTier(b, i as GearRank, side);
+    return !i ? '—' : floor === i ? tiers[i]! : tiers[floor] + '/' + tiers[i];
+  });
+  const heads = qualities.map((q, i) =>
+    `<th scope="col"><button data-change="rank" data-i="${i}" aria-pressed="${i === s.rank}" title="切换到${q.display_name}预览">
+      <svg aria-hidden="true" viewBox="0 0 32 32"><path d="${gradePaths[i]}" fill-rule="evenodd" fill="currentColor"/></svg>${q.display_name}</button></th>`,
+  ).join('');
+  const basis = isWeapon(b)
+    ? row('首击', power[b.power - 1]!.map(range => range.join('–'))) + row('耐久', qualities.map(q => q.max_uses))
+    : row('前缀', strengths('P')) + row('数值后缀', strengths('S'));
+  return `<table class="qualities" aria-label="${b.name}自然掉落四档对照，选择档名切换预览">
+    <thead><tr><th scope="col">受染</th>${heads}</tr></thead>
+    <tbody>${basis}${row('词缀数', qualities.map((_, i) => Math.min(i, 2)))}
+    ${row('机制概率', mechanismRates.map(n => Math.round(n * 100) + '%'))}</tbody></table>`;
+}
+
+function qualityNote(b: Base, s: Fitting) {
+  if (!s.rank) return '试配第一条词缀时，预览会切换为侵染。';
+  if (s.rank === 1) return '前缀和后缀只能选一个。';
+  if (!isWeapon(b)) return '机制占用后缀位置，没有强度档次。';
+  return s.rank === 2 ? '数值词缀可选Ⅰ或Ⅱ档，机制不分档。' : '数值词缀可选Ⅱ或Ⅲ档，机制不分档。';
+}
+
+function exchangeNote({ stats, g }: Projection) {
+  const trade = stats.effects.trade;
+  if (!trade || !stats.exchange) return '';
+  const key = trade.stat.split('/')[0] as Stat;
+  const before = describe(g, true).z.values[key];
+  const amount = `常驻${statDefs[key]!.name} ${amountText(key, before)}`;
+  if (!stats.exchange.paid)
+    return `<p class="exchange cannot">${trade.name}未生效。${amount}，还需其他防具提供 ${amountText(key, trade.a - before)}。</p>`;
+  return `<p class="exchange">${trade.name}已生效。${amount} → ${amountText(key, stats.values[key])}。备行时可以停用这条机制。</p>`;
+}
 export function result(b: Base, s: Fitting, p: Projection, rows: Examples) {
   const { z, stats, plan, gate } = p;
-  const controls = `<div class="tabs qualities" role="group" aria-label="试配品质">${qualities.map((q, i) => `<button data-change="rank" data-i="${i}" aria-pressed="${i === s.rank}">${q.display_name}</button>`).join('')}</div>`;
   const toggle = gate
     ? `<div class="tabs condition-test" role="group" aria-label="试算后缀条件">${situations[gate].map((txt, i) => `<button data-change="test" data-i="${i}" aria-pressed="${i === Number(s.active)}">${txt}${i ? ' · 生效' : ''}</button>`).join('')}</div>`
-    : '';
-  const exchange = stats.exchange
-    ? `<p class="exchange ${stats.exchange.paid ? '' : 'cannot'}">${stats.exchange.paid ? '常驻属性足够，已计入交换结果。' : '这件装备的常驻属性不足，需其他防具补足才能交换。'}</p>`
     : '';
   const review = isWeapon(b) && plan ? combatDetail(b, plan, p.series, stats, z.rows[z.rows.length - 1]![1]!) : '';
   const match = rows.find((r) => r.exact);
   return `<div class="sheet-title"><h3>${mark('trial')}试配结果</h3><button data-clear ${s.rank ? '' : 'disabled'}>${mark('resetAll')}重置</button></div>
-    <p class="rules">只在图谱中预览，不会改动游戏行装。</p>
-    ${controls}
-    <p class="rules quality-note">${qualityNotes[s.rank]}</p>
-    <div class="example-name">${z.name}</div>
+    <p class="rules">${isWeapon(b) ? '首击与耐久不计词缀。' : '各档固有属性相同。'}切换预览不会改动行装。</p>
+    ${gradeComparison(b, s)}
+    <p class="rules quality-note">${qualityNote(b, s)}</p>
+    <div class="trial-name" aria-live="polite"><span class="example-name">${z.name}</span></div>
     <div class="sockets">${selectSlot(b, s, 'pre')}${selectSlot(b, s, 'post')}</div>
-    ${toggle}${exchange}
-    ${heading('单件属性合计')}${totals(b, p)}
-    <button class="risk-summary" data-to="cost:${b.cost}">${mark('cost')} ${price(b.cost)}</button>
+    ${toggle}${exchangeNote(p)}
+    ${heading('单件属性合计 · 基础 → 试配')}${totals(b, p)}
     <button class="case-link" data-page="matches">${mark('build')}${match ? '搭配示例 · ' + match.title : '换入其他搭配试算'}${mark('right')}</button>
     ${review}
     <details class="explanation"><summary>${isWeapon(b) ? '异化与供奉' : '穿戴、异化与供奉'}</summary>
       ${isWeapon(b) ? '' : `<p>${b.wear}。</p>`}
       <p>${b.warning}。${debts[b.cost]!.response}。</p>
-      <p>自然掉落需供奉 ${z.need} 点。${s.rank ? `该品质生成机制后缀的概率为 ${Math.round(mechanismRates[s.rank] * 100)}%。` : ''}</p>
-      ${reference('guide:rank', '品质与词缀生成')}${reference('guide:offer', '如何供奉与改造')}
+      <p>自然掉落需供奉 ${z.need} 点。机制概率指已获得该档装备时，抽到机制后缀的概率。</p>
+      ${reference('guide:rank', '受染与词缀生成')}${reference('guide:offer', '如何供奉与改造')}
     </details>
     <button class="copy" data-action="copy">${mark('share')} 复制物品链接</button>`;
 }

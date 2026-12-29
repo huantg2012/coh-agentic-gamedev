@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "feature": "COH-F055",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "reviewed": [
+    "src/systems/outfit/assets.ts"
+  ],
+  "approved": {
+    "src/systems/outfit/assets.ts": {
+      "sha": "9b2f40312bd6ec69da1c75c6c9a4f297ddd953421887e973eaa7c563be12bf42",
+      "shape": "e1ea88c123a350ed3a8877a71614cea0a99ed8da750d19cccdac2ac5bfa959d8"
+    },
+    "src/systems/outfit/bind.ts": {
+      "sha": "97d0d289e27c58d2311fe1e7f367368ca82ccdc02e83ca388e0f8140a1386063",
+      "shape": "791ddd95c28e890c818be2caf57ecc5a2317a6d42c54b7a4e89b046b88e7795b"
+    },
+    "src/systems/outfit/catalog.ts": {
+      "sha": "1f63a6cbb9e87fe4d8df2003b8c606095b95fb39b010bfb15e3ca0111b686923",
+      "shape": "974145d714a66c404a56d2f6707c030890d713743343b7d9223e873df13e4f07"
+    },
+    "src/systems/outfit/dressing.ts": {
+      "sha": "7bef510dee088cccb9cb813e38bd6b17c6988d8bd7891216bd5b64eaf14241e7",
+      "shape": "3fbcdb7bf27d6e11f98744d7b01bba71a2140aa0a1ff89748c2cde5ac4bc63a7"
+    },
+    "src/systems/outfit/field-kit.ts": {
+      "sha": "53d1b09da9844b064c400055fb5c5358cf2ec0c388ab70960d89949234143b7f",
+      "shape": "f9202cea0580f20a47be9efdb6ff4e14d5ff2c4d8c7f7e9098f35de4a0329ef3"
+    },
+    "src/systems/outfit/field-lens.ts": {
+      "sha": "b691a82d25b4fcab7eba397e3b0ff668e9ecfed4dad39417caa3a8806fd71c17",
+      "shape": "2e65323c072762ea9777977ee5939bcdca351668daa71713edd91bfe01061c6e"
+    },
+    "src/systems/outfit/glove-bind.ts": {
+      "sha": "fcce418faae1e7c574b477fe55a9672e0f3f73e85aae351953b7f9bd12d0031c",
+      "shape": "8a932ad1d4be7831877ec9a64fecdb115a09b5ba3f6f5d89604a971bfaecc282"
+    }
+  }
+}

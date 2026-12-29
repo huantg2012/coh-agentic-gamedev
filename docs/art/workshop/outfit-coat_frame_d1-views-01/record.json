@@ -1,0 +1,28 @@
+{
+  "model": "outfit/coat_frame_d1",
+  "stage": "views",
+  "title": "背架外套 · 沾染 · 正侧背结构",
+  "note": "暗绿油布背心。胸前皮带与宽腰托，背后弯铜管套住两条木横梁，中间容纳原有背罐。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "背架外套 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "coat_frame.png",
+    "sha256": "37917504f2e5a9e78cb4bbbc9738e4148e4fe810105f0f50000a312eabd29c5c",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 358,
+      "top": 0,
+      "width": 896,
+      "height": 316
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:39:13.041Z"
+}

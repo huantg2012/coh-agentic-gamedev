@@ -1,0 +1,33 @@
+{
+  "model": "outfit/hand_suede_d1",
+  "stage": "review",
+  "title": "绒面手套 · 沾染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "绒面手套 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "绒面手套 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "d9b15c5f950494000cd4f95c0b13a2e9b931619c05cccb103f8ade2388a5d4fd",
+    "rig": "fc2a79aaca3b2712678a019f7377f3def1927ce182219142a04696d7a1d7ffda",
+    "animation": "f43aaf72240f66515f126b47c0ee42b52526043a1e08db439ea4cf47a85d93be",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:31.229Z"
+}

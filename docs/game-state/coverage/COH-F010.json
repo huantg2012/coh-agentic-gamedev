@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "feature": "COH-F010",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "reviewed": [
+    "src/systems/inventory-store.ts"
+  ],
+  "approved": {
+    "src/systems/inventory-store.ts": {
+      "sha": "707b1a7276e0019c8643f86208379537dfccf040d0fbedae3ee339c2cc37461c",
+      "shape": "4d7709f718a0b3238a1d9668084f21df78f12fd312aba6f9909397b4ae23ea1d"
+    }
+  }
+}

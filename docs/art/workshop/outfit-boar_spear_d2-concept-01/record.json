@@ -1,0 +1,28 @@
+{
+  "model": "outfit/boar_spear_d2",
+  "stage": "concept",
+  "title": "猎矛 · 侵染 · 造型原画",
+  "note": "锻纹叶尖中间高起金脊，两只獠牙外露的铜兽首组成横挡。木杆用红皮交叉捆扎。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "猎矛 · 侵染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "boar_spear.png",
+    "sha256": "dd3ef91f0188d92ceb1e17a85aadd51451e0f1b0d4bdc73b3827c229d2870655",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 0,
+      "top": 378,
+      "width": 292,
+      "height": 383
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:10:10.929Z"
+}

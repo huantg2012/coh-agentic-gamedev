@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_canvas_d1",
+  "stage": "review",
+  "title": "帆布短衣 · 沾染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 03 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "帆布短衣 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "帆布短衣 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "03",
+    "model": "305612b9bdfb891a912374923dfe8fdd15c528ea1e5d42b0b8f757a6d3f3f8c7",
+    "rig": "c0fc75c263a556bcf7c0b90f28b42f6f68697c937553d7b1ea9f1258137c0900",
+    "animation": "c6e86e816738c6dd57dd4371a0ab7fbc84b1ae4f749a7ff0e3dcca1ca16bfbc7",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:50:38.975Z"
+}

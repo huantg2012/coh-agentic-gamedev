@@ -52,8 +52,8 @@ const breachHint = {
 };
 const sourceTips: Record<string, string> = {
   loot: '标记后，游戏会分别记录连续几次没找到指定类别和指定装备。换目标会重新计数。',
-  rank: '优良可出现Ⅰ档，精良可出现Ⅰ或Ⅱ档，卓越可出现Ⅱ或Ⅲ档。普通装备也有固定异化。',
-  offer: '定向改造只接受尚未供奉的有词缀装备，选中的机制占用后缀位。防具和武器需完成供奉后才可装备。',
+  rank: '侵染的数值词缀为Ⅰ档，深染为Ⅰ或Ⅱ档，尽染为Ⅱ或Ⅲ档。尽染防具的前缀固定为Ⅲ档。四档都保留异化。',
+  offer: '自然掉落且带词缀的装备可在积累供奉点前定向一次。侵染替换唯一词缀，深染与尽染只换后缀，前缀强度不变。完成供奉后才能装配。',
   carry: '负重不超过一半时满足轻载，超过四分之三时满足重载。调整容量会同时改变这两道界线。',
   combat: '攻击范围取决于出手时面对的方向和当时的属性。选中一把武器，可分段查看命中和挥空动作。',
   fire: '先选一条取火机制，再安排用火的时机。每份余火还会减轻 10% 的负重减速。',
@@ -73,8 +73,8 @@ const eventTitles: Record<string, string> = {
   search_end: '翻找完成',
   after: '结算后',
 };
-export function detailPane(host: HTMLElement) {
-  const sheet = itemSheet(host);
+export function detailPane(host: HTMLElement, onModelChange?: () => void) {
+  const sheet = itemSheet(host, onModelChange);
   let n = get(root),
     show: Showcase = { id: '', name: '' };
   const fresh = () => ({
@@ -242,8 +242,8 @@ export function detailPane(host: HTMLElement) {
       if (sourceTips[id]) html += note(sourceTips[id]!);
       if (id === 'rank')
         html += facts(
-          qualities.map((q, i) => [q.display_name, Math.min(2, i) + ' 条词缀 · ' + q.max_uses + ' 次耐久']),
-        );
+          qualities.map((q, i) => [q.display_name, Math.min(2, i) + ' 条词缀 · 武器基础耐久 ' + q.max_uses]),
+        ) + note('首次保障的侵染撬棍与补发的沾染撬棍均无词缀。供奉、疗愈和定向改造都不改变受染档位。');
     }
     if (n.kind === 'breach') {
       const d = breachOf(id as BreachKind);

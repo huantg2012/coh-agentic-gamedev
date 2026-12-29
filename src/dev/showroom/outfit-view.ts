@@ -10,7 +10,8 @@ import { ATTACK_SPEED_BY_WEAPON } from '@/generated/survival-data';
 import { WEAPON_DATA } from '@/generated/weapon-data';
 import { Hands, keeperEyeHeight } from '@/systems/crystal/equipment';
 import type { ModelBank } from '@/systems/crystal/models';
-import type { OutfitModel } from '@/systems/outfit/catalog';
+import { outfitBaseId, outfitModels, type OutfitModel } from '@/systems/outfit/catalog';
+import type { GearRank } from '@/types/inventory-types';
 import type { WornModels } from '@/systems/outfit/dressing';
 import { FieldPowers } from '@/systems/outfit/field-powers';
 import { FieldLens } from '@/systems/outfit/field-lens';
@@ -23,8 +24,9 @@ function costume(id: string) {
   const relic = CATALOG_ITEMS[id];
   const old = CONTAMINANT_DATA[id as keyof typeof CONTAMINANT_DATA];
   const passive = (relic?.slot ?? old?.toolType) === 'passive';
-  const base = catalog[id],
-    gearDetail = base ? describe(trial(base, 0)) : undefined;
+  const base = catalog[outfitBaseId(id)],
+    rank = ((outfitModels.get(id)?.qualityRank ?? 1) - 1) as GearRank,
+    gearDetail = base ? describe(trial(base, rank)) : undefined;
   const slot = base
     ? isWeapon(base)
       ? 'weapon'
@@ -80,7 +82,7 @@ function nearView(host: HTMLElement, bank: ModelBank, sample: ReturnType<typeof 
   const tools = createToolPresentationFrame();
   const frame = createPresentationFrame();
   frame.tools = tools;
-  frame.player.weaponDefinitionId = worn.weapon;
+  frame.player.weaponDefinitionId = worn.weapon && outfitBaseId(worn.weapon);
   frame.player.facing = -Math.PI / 2;
   const swing = sampleOutfitSwing();
   if (slot === 'coat') frame.events.push({

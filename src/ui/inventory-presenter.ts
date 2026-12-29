@@ -2,7 +2,7 @@ import { availableItem } from '@/systems/arsenal/melee';
 import { apparelSlots, getEquipmentLifecycle } from '@/types/inventory-types';
 import { slotName } from './apparel-presentation';
 import { projectKit } from './keeper-kit';
-import { comparison, charmDetail, projectPiece, relicUsage } from './arsenal-items';
+import { comparison, charmDetail, indexPieces, projectPiece, relicUsage } from './arsenal-items';
 import { forecast } from './arsenal-fitting';
 import { readAttackSpeedModifiers } from '@/systems/motion/attack-speed';
 import { gameState } from '@/managers/game-state';
@@ -58,6 +58,8 @@ export interface InventoryPresenterOptions {
   isPreparationPaused?: InventoryPanelOptions['isPreparationPaused'];
   /** The field may change the load penalty with embers, without moving an item. */
   getFieldSurvival?: () => ReturnType<typeof getSurvivalAttributes>;
+  /** Resolve conditional affixes with the current load, pursuit and pollution. */
+  getFieldGear?: InventoryPanelOptions['getFieldGear'];
   /** Current forward vision radius in world units, including temporary effects. */
   getFieldSight?: () => number;
   /** Only a trip with recorded patrol rules can supply this example. */
@@ -71,19 +73,24 @@ export interface InventoryPresenterOptions {
   getDropPosition?: () => Vector2;
   canTake?: (item: InventoryItem) => boolean;
   canDrop?: (position: Vector2) => boolean;
-  onTaken?: (ids: readonly string[]) => void;
+  onTaken?: (ids: readonly string[]) => string | undefined;
   afterMutation?: () => Promise<void>;
 }
 
-export function projectInventoryItem(item: InventoryItem, mode: InventoryPanelMode): InventoryPanelItem {
-  const eq = inventoryStore.getEquipment();
+export function projectInventoryItem(
+  item: InventoryItem, mode: InventoryPanelMode, index?: ReturnType<typeof indexPieces>,
+): InventoryPanelItem {
+  const eq = index?.eq ?? inventoryStore.getEquipment();
   const slot = eq.toolIds.indexOf(item.id);
   const equippedLabel = eq.weaponId === item.id ? '在手' : slot >= 0 ? (slot === contaminantSystem.getSortiePassiveSlotIndex() ? '被动栏' : `工具 ${GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS[slot] ?? slot + 1}`) : undefined;
   const lifecycle = getEquipmentLifecycle(item);
   const canEquip = lifecycle.stage === 'tool' && lifecycle.usesRemaining > 0;
   const offering = item.location.kind === 'defense';
   const common = { id: item.id, modelId: outfitModelId(item), kind: item.kind, weight: inventoryStore.getWeight(item), location: item.location.kind, equippedLabel, canEquip, usesRemaining: lifecycle.stage === 'tool' ? lifecycle.usesRemaining : undefined, stageLabel: offering ? undefined : lifecycle.stage === 'tool' ? '可装备' : '待供奉', canOffer: lifecycle.stage === 'defense' && item.location.kind === 'stash' };
-  if (item.kind !== 'contaminant') return { ...common, ...projectPiece(inventoryStore, item, mode === 'rift') };
+  if (item.kind !== 'contaminant') {
+    const pieces = index ?? indexPieces(inventoryStore, mode);
+    return { ...common, ...projectPiece(inventoryStore, item, mode === 'rift', pieces) };
+  }
   const c = item.contaminant, view = projectItemForPlayer(c);
   const count = contaminantSystem.getSortieSlotCount();
   const passive = view.slot === 'passive', unknown = view.identification === 'unidentified';
@@ -207,9 +214,11 @@ function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
   const reason = inventoryStore.getRun()?.status === 'active' ? '本次出击尚未结算。'
     : weight > capacity ? '超过负重上限，请减少携带。' : !eq.weaponId ? '出发前请先装备一把武器。' : inventoryStore.getAssembly().conflicts[0] || (misplaced.length ? `${misplaced.join('；')}。` : '');
   const carriedOut = new Set(inventoryStore.getRun()?.carriedOutIds ?? []);
+  const items = inventoryStore.getItems();
+  const index = indexPieces(inventoryStore, options.mode, items);
   // The loadout is projected separately. Only field loot is exchangeable.
-  const carriedGear = options.mode === 'rift' ? inventoryStore.getItems().filter(item =>
-    item.location.kind === 'carried' && (carriedOut.has(item.id) || inventoryStore.isEquipped(item.id))) : [];
+  const carriedGear = options.mode === 'rift' ? items.filter(item =>
+    item.location.kind === 'carried' && (carriedOut.has(item.id) || index.worn.has(item.id))) : [];
   const survival = options.getFieldSurvival?.() ?? getSurvivalAttributes();
   const modifiers = gameState.getSortieModifiers();
   const growth = readAttackSpeedModifiers('', growthSystem.getLevel).growthMultiplier ?? 1;
@@ -238,12 +247,12 @@ function snapshot(options: InventoryPresenterOptions): InventoryPanelSnapshot {
     })) : undefined,
     kit: options.mode === 'prepare' ? projectKit(eq) : undefined,
     fieldGear: [...carriedGear.map(item => {
-      const view = projectInventoryItem(item, 'rift');
+      const view = projectInventoryItem(item, 'rift', index);
       return { ...view, equippedLabel: view.equippedLabel ?? '带入', canEquip: false, canOffer: false };
     }), ...(options.mode === 'rift' ? projectFieldKit(inventoryStore) : [])],
-    items: inventoryStore.getItems().filter(item => options.mode === 'rift'
-      ? (item.location.kind === 'carried' && !carriedOut.has(item.id) && !inventoryStore.isEquipped(item.id)) || nearby.has(item.id)
-      : item.location.kind !== 'ground' && availableItem(item)).map(item => projectInventoryItem(item, options.mode)),
+    items: items.filter(item => options.mode === 'rift'
+      ? (item.location.kind === 'carried' && !carriedOut.has(item.id) && !index.worn.has(item.id)) || nearby.has(item.id)
+      : item.location.kind !== 'ground' && availableItem(item)).map(item => projectInventoryItem(item, options.mode, index)),
     equipment: options.mode === 'rift' ? [] : [{ id: 'weapon', label: '在手', itemId: eq.weaponId, locked: false },
       ...apparelSlots.map(id=>({id,label:slotName[id],itemId:eq[`${id}Id`]??null,locked:false})),
       ...Array.from({ length: count }, (_, i) => ({ id: String(i), label: i === count - 1 ? '被动' : `工具 ${GAME_CONSTANTS.CONTAMINANT.SORTIE_ACTIVE_KEYS[i] ?? i + 1}`, itemId: eq.toolIds[i], locked: false }))],
@@ -274,8 +283,8 @@ function act(action: InventoryPanelAction, options: InventoryPresenterOptions): 
   else return { ok: false, message: '这里不能执行这项操作。' };
   if (!result.ok) return { ok: false, message: inventoryError(result.error) };
   contaminantSystem.syncInventoryDerivedState();
-  if (action.type === 'take') options.onTaken?.(action.itemIds);
-  if (action.type === 'exchange') options.onTaken?.(action.takeIds);
+  if (action.type === 'take') return { ok: true, message: options.onTaken?.(action.itemIds) };
+  if (action.type === 'exchange') return { ok: true, message: options.onTaken?.(action.takeIds) };
   return { ok: true, message: action.type === 'discard' ? '物件已永久丢弃，没有返还。' : undefined };
 }
 

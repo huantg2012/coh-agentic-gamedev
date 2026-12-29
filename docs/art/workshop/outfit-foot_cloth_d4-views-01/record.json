@@ -1,0 +1,28 @@
+{
+  "model": "outfit/foot_cloth_d4",
+  "stage": "views",
+  "title": "布鞋 · 尽染 · 正侧背结构",
+  "note": "藏青软布鞋，米白千层底，弧形压线围住鞋尖。酒红双绳在脚背上收拢，鞋帮绣浪花。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "布鞋 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "foot_cloth.png",
+    "sha256": "cce7072b6d29c97c11ee638403e70bac8a1f46e1ca3f3bfa32f604818e556a21",
+    "size": [
+      1448,
+      1086
+    ],
+    "box": {
+      "left": 433,
+      "top": 801,
+      "width": 1015,
+      "height": 285
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:39:10.764Z"
+}

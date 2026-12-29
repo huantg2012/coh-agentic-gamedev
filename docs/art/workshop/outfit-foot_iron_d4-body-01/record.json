@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_iron_d4",
+  "stage": "body",
+  "title": "铁靴 · 尽染 · 形体素模",
+  "note": "深色皮筒用两道皮扣束紧。五片鱼鳞状的铁甲从脚背叠向包铁鞋尖，外侧铆钉与后跟护片接续。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "铁靴 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_iron_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "381bc437dcd60207ceb62ee22c2b179c68f079a84a618767a1e4f8cdf50e2235"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_iron_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "8dabfe54b53c2bf81ff9eb6db3889e8e15abe7c8f27d2fd0e52d1545c75f3e71"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:10:01.201Z"
+}

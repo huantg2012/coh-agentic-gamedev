@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "feature": "COH-F022",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "reviewed": [
+    "src/systems/arsenal/projection.ts"
+  ],
+  "approved": {
+    "data/weapon-qualities.csv": {
+      "sha": "36959627a1715fd16ad21d1db9b8770feb8553ade3c8bb842e75a1745b057a68",
+      "shape": "c9dd4e6afc64bc8e2ce01eff68bbce10e5d670312efa40c8c58dcc0b3cd346e4"
+    },
+    "src/generated/arsenal-data.ts": {
+      "sha": "3b1d5f902441fc796d13d114bbbb69dad9400fc5e30a3e5c421b47031acae5fe",
+      "shape": "b9decf296ff208535083721b8fe9c6b1009b547363b0184525de6c07fe61a72e"
+    },
+    "src/systems/arsenal/catalog.ts": {
+      "sha": "862a7a0c6210ed1d2aa9b2e989410f5b76e2ef97c3c405df76a33c13b1c04253",
+      "shape": "33bb9deb16ea0321aa3554840be8fc01cf13eb01adf0262b0e506d6771e10a1a"
+    },
+    "src/systems/arsenal/describe.ts": {
+      "sha": "4a43b382fd1368b101475e374b2eae5e7d32103aef424bb600f538f59830a8d4",
+      "shape": "1524507198e172a980bc2eec5cd1f9c27091497fcf403509148b7e520b229c47"
+    },
+    "src/systems/arsenal/projection.ts": {
+      "sha": "3d6cede57716e93cb9e727cd6abdb960bd80dee2c334f7d47fd2db1b16135493",
+      "shape": "a55b26e354486522cc1825c95aa4cb105e0b1fc3c07df9bcadbba64c8dd09633"
+    }
+  }
+}

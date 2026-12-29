@@ -1,0 +1,14 @@
+{
+  "model": "outfit/head_lamp_d4",
+  "stage": "rig",
+  "title": "矿帽 · 尽染 · 关节与约束",
+  "note": "帽冠随头骨转动，核对帽沿与护目镜间隙。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "矿帽 · 尽染 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-29T05:42:34.608Z"
+}

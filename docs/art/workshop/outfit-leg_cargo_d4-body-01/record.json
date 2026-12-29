@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_cargo_d4",
+  "stage": "body",
+  "title": "工装裤 · 尽染 · 形体素模",
+  "note": "黄褐帆布工装裤。腿侧的折裥袋有两枚铜钮，深色菱格补膝，脚口用细绳扎紧。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "工装裤 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_cargo_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "01f2b5c51a40e4aced93bf7568b8e6ee7b981c623f79944ccdb44493a579f0b5"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_cargo_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "bb18e20257a7923fb34529dbdf356c2378805351f8616a55e3566f84dceddf47"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:58:23.408Z"
+}

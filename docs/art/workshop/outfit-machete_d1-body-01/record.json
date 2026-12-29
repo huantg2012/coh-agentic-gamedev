@@ -1,0 +1,34 @@
+{
+  "model": "outfit/machete_d1",
+  "stage": "body",
+  "title": "砍刀 · 沾染 · 形体素模",
+  "note": "宽刃上刻镀金日蚀，下方的长光线顺着蓝灰刀身延展到缺口。黄铜护手包住格纹木柄。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "砍刀 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-machete_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "80c3d2e8d4b815a360a2b57829225fbc9df2c000040e4284edcbf0e56cd352b2"
+      ]
+    },
+    "views": {
+      "dir": "outfit-machete_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "da44fa9761b3dc4d10331cc2b39bdf2fb1099b41eecd50075d145511ea2486d3"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:22:26.159Z"
+}

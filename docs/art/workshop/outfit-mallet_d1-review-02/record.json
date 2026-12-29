@@ -1,0 +1,33 @@
+{
+  "model": "outfit/mallet_d1",
+  "stage": "review",
+  "title": "木槌 · 沾染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "木槌 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "木槌 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "932fff768fcb8c8bc0407360d413b585b88113d9f4abc2204e3f34d1822e4307",
+    "rig": "8818d75980231a207ad187eb2992db444163c8591f628338742e1b723c7340e8",
+    "animation": "75e7da33b3d7948d434e95a86a383502376fffd1104dd9b00d501e14fbc92c85",
+    "camera": "d6395d3da10b7dd359479c1fb504e10335a12443ae0aaa1c6e5da43b8fb25a99"
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:50:19.918Z"
+}

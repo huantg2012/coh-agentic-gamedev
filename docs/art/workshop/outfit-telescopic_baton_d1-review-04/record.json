@@ -1,0 +1,33 @@
+{
+  "model": "outfit/telescopic_baton_d1",
+  "stage": "review",
+  "title": "伸缩棍 · 沾染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "伸缩棍 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "伸缩棍 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "24b3a5e4c38526f03499dd73dd0d48fbb321e7efd8dd8e02a837770887e1fe2e",
+    "rig": "ac4c91dc220c4a3cbbca4fb87d0ccea392a3d88eb96d75ad93be05cba0203c28",
+    "animation": "cfbf8c2a40d171142ef68b20469607c1ed357ac5fc44a2d6e8f35a78629c70e4",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:15.833Z"
+}

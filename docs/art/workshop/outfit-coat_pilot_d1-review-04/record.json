@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_pilot_d1",
+  "stage": "review",
+  "title": "多袋背心 · 沾染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 03 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "多袋背心 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "多袋背心 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "03",
+    "model": "ed431ed199d49a7a3a2e9b7175e969f1c24ed639e781619e09747d44dc53952e",
+    "rig": "3b6e218b058b396ca51a2317e8574718320dd4aeffa2c14f436aa36948706852",
+    "animation": "d65f462ec1a9fa1986293e43db6b88472313c385aba39358b0b8863e44867a41",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:50:40.929Z"
+}

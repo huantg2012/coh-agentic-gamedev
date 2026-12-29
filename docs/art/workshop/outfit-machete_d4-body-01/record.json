@@ -1,0 +1,34 @@
+{
+  "model": "outfit/machete_d4",
+  "stage": "body",
+  "title": "砍刀 · 尽染 · 形体素模",
+  "note": "宽刃上刻镀金日蚀，下方的长光线顺着蓝灰刀身延展到缺口。黄铜护手包住格纹木柄。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "砍刀 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-machete_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "4682033efd7c78ad09599208251e2c2bb1a1ec9e7cd8c37934271c779b1fc753"
+      ]
+    },
+    "views": {
+      "dir": "outfit-machete_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "5085d35c6df85165c6370221c146584d9dbb2de0392def9c402ccce8d29bf84d"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:22:26.167Z"
+}

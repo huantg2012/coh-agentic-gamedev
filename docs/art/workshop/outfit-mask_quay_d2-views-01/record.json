@@ -1,0 +1,28 @@
+{
+  "model": "outfit/mask_quay_d2",
+  "stage": "views",
+  "title": "双罐面罩 · 侵染 · 正侧背结构",
+  "note": "两只绛红滤罐交替排气，在浓雾里压低侵蚀。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "双罐面罩 · 侵染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "mask_quay.png",
+    "sha256": "bfec1b5eb728e54e3766218e30de17b085c11e2246e1b3180c79f9f54eebd495",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 335,
+      "top": 312,
+      "width": 919,
+      "height": 305
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:23:03.673Z"
+}

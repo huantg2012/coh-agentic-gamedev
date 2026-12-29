@@ -1,0 +1,28 @@
+{
+  "model": "outfit/waist_brace_d4",
+  "stage": "views",
+  "title": "护腰 · 尽染 · 正侧背结构",
+  "note": "橄榄色棉垫以纵向铜条约束，背部弧形钢片保护脊柱。正面上下两道宽皮带扣紧。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "护腰 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "waist_brace.png",
+    "sha256": "df30efd8db5f0ebebe044917f85b955d6399f2e59e1ad7e40b1cdd91ac5ecd57",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 326,
+      "top": 913,
+      "width": 928,
+      "height": 341
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:27:24.997Z"
+}

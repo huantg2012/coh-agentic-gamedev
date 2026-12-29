@@ -101,6 +101,7 @@ function lining(o, d) {
 export default function sculpt(o, id) {
   const d = id.slice(5);
   lining(o, d);
+  o.glovePanels={};
   for (const s of sides) {
     const side = s === 1 ? 'L' : 'R';
     o.scope(
@@ -108,7 +109,9 @@ export default function sculpt(o, id) {
       [0, 0, 0],
       [s, 1, 1],
       () => {
+        const start=o.parts.length;
         cuff(o, d, side);
+        o.glovePanels[side]={start,palm:o.parts.length};
         palm(o, d, side);
         for (const name of fingers) finger(o, name, d, side);
       },
@@ -116,8 +119,7 @@ export default function sculpt(o, id) {
     );
   }
 }
-function palm(o, d) {
-  const cuts = [
+const cuts = [
     [0, 79, 57],
     [0.15, 80, 52],
     [0.35, 73, 47],
@@ -125,13 +127,15 @@ function palm(o, d) {
     [0.88, 34, 42],
     [1, 31, 40],
   ];
-  const p = (u, v, extra = 0) => {
+export function palmPoint(u,v,extra=0){
     const [x, w] = profile(cuts, v);
     const q = (u - 0.5) * 2;
     const z = w * q - 14 + v * 11;
     const a = x + extra + 6 - (23 - 6 * cos(v * 7)) * q * q - (q > 0 ? 12 : 2) * q ** 6;
     return mm([550 + 0.837 * a - 0.547 * z, 886 + 97 * v, 20 + 0.547 * a + 0.837 * z]);
-  };
+}
+function palm(o, d) {
+  const p=palmPoint;
   const sideMat = d === 'cotton' ? flax : leather;
   if (d !== 'mesh')
     for (const k of [0.09, 0.895]) {

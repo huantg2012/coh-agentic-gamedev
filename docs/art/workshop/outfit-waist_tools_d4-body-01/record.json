@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_tools_d4",
+  "stage": "body",
+  "title": "工具带 · 尽染 · 形体素模",
+  "note": "橄榄油布工具带，右侧多组收纳环，装折尺和扳手。正面钢搭扣，另一侧挂两个铁环，背后分袋。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "工具带 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_tools_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "03aaad2889516bbc9339739c5896b396794a9a5bddce468891bde35906c9ee6f"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_tools_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "4c5742136c226965cba8dc71da4719d1ddf6fb050d6ce301493ce97f45a227b7"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:55:15.616Z"
+}

@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { findAudioAsset } from '../../src/managers/audio-catalog';
 import { checkPlayerCopy } from './check-player-copy';
 import { checkStudy } from './study-check';
+import { checkDye } from './dye-check';
+import { checkGearReceipts } from './gear-receipts';
+import { checkGearLifecycles } from './dye-lifecycle';
 import {
   bases,
   affixes,
@@ -515,6 +518,9 @@ function checkBench() {
   console.log(count + ' 组实际武器与三档目标击数分布、污染、接触时间独立复算通过');
 }
 checkCatalog();
+checkDye();
+checkGearReceipts();
+checkGearLifecycles();
 checkPlayerCopy();
 checkBench();
 checkConsumables();

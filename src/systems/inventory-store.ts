@@ -102,6 +102,9 @@ export class InventoryStore {
     }
   }
   private frame: { before: InventoryState; changed: boolean; locked: boolean } | null = null;
+  /** Only unannounced drops need sight tests. This array belongs to a
+   * single published snapshot, including when rolling a frame back. */
+  private unseenGear?: InventoryItem[];
   configure(rules: Partial<InventoryRules>): void { this.rules = { ...this.rules, ...rules }; }
   setPersistence(persist: ((state: InventoryState) => void) | null): void { this.persist = persist; }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => this.listeners.delete(listener); }
@@ -243,6 +246,7 @@ export class InventoryStore {
     }
     this.assembly = undefined;
     this.state = next;
+    this.unseenGear = undefined;
     if (notify) this.notify();
   }
   private transaction<T>(mutate: (draft: InventoryState) => InventoryResult<T>): InventoryResult<T> {
@@ -796,7 +800,14 @@ export class InventoryStore {
       const taken = !fromKill && this.weight(state) + revealed.reduce((sum, item) => sum + this.getWeight(item), 0) <= this.capacity(state);
       if (taken) for (const item of revealed) item.location = { kind: 'carried' };
       state.items.push(...revealed);
-      if (run.arsenalVersion === 8) for (const item of revealed) count(state, item, 'seen');
+      if (run.arsenalVersion === 8) for (const item of revealed) {
+        // A kill can leave a drop beyond the player's sight. A planned roll
+        // is not a discovery until the equipment is seen or picked up.
+        if (taken) {
+          count(state, item, 'seen');
+          count(state, item, 'taken');
+        }
+      }
       run.revealedNodes[nodeId] = revealed.map(item => item.id);
       if (revealed.some(item => item.kind === 'weapon')) state.firstWeaponDiscovered = true;
       if(run.dropPlan?.tutorialNodeId===nodeId)state.catalogTutorialRevealed=true;
@@ -804,6 +815,23 @@ export class InventoryStore {
     });
   }
   take(ids: readonly string[], canTake: InventoryGroundValidation['canTake']): InventoryResult { return this.exchange(ids, [], { x: 0, y: 0 }, { canTake, canDrop: () => true }); }
+  /** Distinguish a visible discovery from an off-screen kill. Only the former
+   * can appear in the receipt or play a reveal cue. Persist it in this frame. */
+  noticeGroundGear(visible: (item: InventoryItem) => boolean): void {
+    const run = this.state.run;
+    if (run?.arsenalVersion !== 8 || run.status !== 'active' || !run.gearReveals?.length) return;
+    const candidates = this.unseenGear ??= this.state.items.filter(i => i.location.kind === 'ground' && i.kind !== 'contaminant'
+      && i.source?.runId === run.id && !run.belongings?.some(b => b.id === i.id));
+    let items: InventoryItem[] | undefined;
+    for (const item of candidates) if (visible(item)) (items ??= []).push(item);
+    if (items) this.transaction(state => {
+      for (const item of items) {
+        count(state, item, 'seen');
+        recordBelonging(state.run, item, 'left');
+      }
+      return success(undefined);
+    });
+  }
   drop(ids: readonly string[], position: Vector2, canDrop: InventoryGroundValidation['canDrop']): InventoryResult { return this.exchange([], ids, position, { canTake: () => false, canDrop }); }
   exchange(takeIds: readonly string[], dropIds: readonly string[], position: Vector2, validation: InventoryGroundValidation): InventoryResult {
     return this.transaction(state => {
@@ -816,6 +844,11 @@ export class InventoryStore {
         if (!item || item.location.kind !== 'ground' || item.location.runId !== run.id) return fail('wrong-location');
         if (!validation.canTake(item)) return fail('invalid-ground');
         item.location = { kind: 'carried' };
+        if (run.arsenalVersion === 8 && !run.carriedOutIds.includes(id)) {
+          const left = run.belongings?.find(row => row.id === id);
+          if (!left) count(state, item, 'seen');
+          if (!left || left.untouched) count(state, item, 'taken');
+        }
         if (run.belongings) run.belongings = run.belongings.filter((row) => row.id !== id);
       }
       for (const id of dropIds) {

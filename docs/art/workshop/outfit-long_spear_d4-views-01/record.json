@@ -1,0 +1,28 @@
+{
+  "model": "outfit/long_spear_d4",
+  "stage": "views",
+  "title": "长矛 · 尽染 · 正侧背结构",
+  "note": "银色长菱尖之下为破损的深蓝星旗。细长黑杆末端悬有分瓣的银质配重。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "长矛 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "long_spear.png",
+    "sha256": "971e3cb63f34292cacd2a3dab2c963486485a5f1b1dad810e86e640c3964ee5c",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 346,
+      "top": 1147,
+      "width": 678,
+      "height": 389
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:08:14.680Z"
+}

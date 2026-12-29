@@ -1,0 +1,34 @@
+{
+  "model": "outfit/wrist_elbow_d4",
+  "stage": "body",
+  "title": "护肘 · 尽染 · 形体素模",
+  "note": "分层赤褐衬垫，肘尖有青铜螺旋护碗和一圈铆钉。上下两束皮带扣紧，内侧留空。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护肘 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-wrist_elbow_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "cd3136d8742848ae06dcb8ce3f6ac34947eb26c77036ec1c1e7f1050c1b04172"
+      ]
+    },
+    "views": {
+      "dir": "outfit-wrist_elbow_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "c6dadac955d99279ad86f67413a7fdcb424453e185145a23fb9d212f460365b9"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:27:30.991Z"
+}

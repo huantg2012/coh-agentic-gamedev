@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_watch_d4",
+  "stage": "body",
+  "title": "护目镜 · 尽染 · 形体素模",
+  "note": "翻起小镜，青玻璃上的回光滑向远处。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护目镜 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_watch_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "59ad32ece7908813a9032ff493201b5daf800afa748e2a4b6ba61ac1438c8a0f"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_watch_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "60d42c9a185a4f00c5f5e72f11f70eb87b4e2c94316dc39b646c04dee01cbdf4"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.846Z"
+}

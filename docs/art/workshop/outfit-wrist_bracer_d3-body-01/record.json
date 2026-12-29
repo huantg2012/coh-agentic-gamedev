@@ -1,0 +1,34 @@
+{
+  "model": "outfit/wrist_bracer_d3",
+  "stage": "body",
+  "title": "钢护臂 · 深染 · 形体素模",
+  "note": "三片发蓝钢叶搭覆，包亮边压出中脊。黄铜锚章钉在最上层，腕口外翻，背面双皮带。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "钢护臂 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-wrist_bracer_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "fff5e49259a2b09b54cfd136fdb4aadcc03e181b9c28eba97f88b666b537696e"
+      ]
+    },
+    "views": {
+      "dir": "outfit-wrist_bracer_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "0e22076c072bda520ff3cf02271f16bf262da8bf1e4ec2aaa93bf3a0bf85a310"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:11:51.582Z"
+}

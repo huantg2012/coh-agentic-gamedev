@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_hood_d3",
+  "stage": "body",
+  "title": "兜帽 · 深染 · 形体素模",
+  "note": "深青布兜帽的尖冠向后垂落。赭色卷边到喉口用螺旋铜扣束紧，下缘展开短褶。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "兜帽 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_hood_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "ad0da0940e405bf7ea9ba144d1450f5e24e9517a15e10f29ca6afedb4e647c99"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_hood_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "28770c1e964bb8e67e54b0cae9856f204494f62bd96be9ae7d7011ee6f200f80"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:36:00.091Z"
+}

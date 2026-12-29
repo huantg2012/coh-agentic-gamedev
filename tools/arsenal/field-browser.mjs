@@ -77,7 +77,20 @@ async function fixture({ page, ev, goto, wait, click }, life = 1, extra = [], ou
         'sabre nick',
         'hand_suede pin',
       ]) {
-        const i = specimen(spec);
+        // Optional grade sweep uses the live roll generator. Pick a legal
+        // numerical roll so that the whole set can be worn without bypassing
+        // mechanism limits. Keep the base durability for the wear assertion.
+        const sample = () => {
+          if (typeof spec === 'string' || !spec.grade) return specimen(spec);
+          const base = catalog[spec.id];
+          for (let seed = 0; seed < 256; seed++) {
+            const roll = rollGear(base, spec.grade - 1, seed);
+            if (!roll.mechanism && roll.prefix?.id !== 'w_always_life')
+              return specimen({ definitionId: spec.id, roll });
+          }
+          throw Error('未找到可用的自然词缀 ' + spec.id);
+        };
+        const i = sample();
         const b = catalog[(i.weapon || i.apparel).definitionId];
         if (!outfit && ['trident', 'iron_hammer', 'foot_lace', 'sabre', 'hand_suede'].includes(b.id))
           i.location.kind = 'stash';
@@ -402,6 +415,37 @@ export async function restore({ page, ev, goto, sleep, shot }, saves, which, loa
     localStorage.setItem(k, v);
   }, data);
   await goto('index.html');
+  const cracked = which === 'cracked' && before.state.combat.plan.start.weapon;
+  const models = [];
+  const recordModel = request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/outfit/' + cracked.definitionId) && path.endsWith('.glb')) models.push(path);
+  };
+  if (cracked) {
+    page.on('request', recordModel);
+    await page.waitForFunction(() => !!window.__game);
+    await ev(id => {
+      // Read the first rendered pose, before advancing the saved swing.
+      // Capture a frame, then let combat finish without touching its clock.
+      window.lastSwing = [];
+      const watch = () => {
+        const scene = __game.scene.getScene('RiftScene');
+        const hands = scene?.devRuntime?.hands;
+        if (!hands || (!lastSwing.length && !document.querySelector('[data-hand-focus="attack"]'))) return;
+        const p = scene.combat.getWeaponVisualState();
+        const bar = hands.scene.getObjectByName('bar');
+        const mesh = bar.getObjectByName(id);
+        lastSwing.push({ at: p.elapsedMs, phase: p.phase, visible: bar.visible, mesh: mesh?.uuid ?? null });
+        if (lastSwing.length === 1) {
+          window.gripReady = [hands.leftArm, hands.rightArm].every(arm =>
+            !arm.cuff.visible && arm.brace.children.filter(group => group.children.length).length === 3);
+          __game.loop.sleep();
+        }
+        if (p.phase === 'idle') __game.events.off('postrender', watch);
+      };
+      __game.events.on('postrender', watch);
+    }, cracked.definitionId);
+  }
   await page.getByText('继续游戏', { exact: true }).first().click({ timeout: 18000 });
   await page
     .waitForFunction(
@@ -412,6 +456,11 @@ export async function restore({ page, ev, goto, sleep, shot }, saves, which, loa
       { timeout: 45000 },
     )
     .catch(() => {});
+  if (cracked) {
+    await page.waitForFunction(() => lastSwing.length > 0);
+    await shot('reloaded-last-strike', 20);
+    await ev(() => __game.loop.wake());
+  }
   if (loadHooks) await loadHooks(before);
   await page.waitForFunction(
     (t) => {
@@ -447,7 +496,15 @@ export async function restore({ page, ev, goto, sleep, shot }, saves, which, loa
     if (before.state.combat.weaponUseCommitted)
       assert.deepEqual(r.receipts, JSON.parse(data[1]).inventory.run.actionReceipts);
   } else assert.equal(Object.keys(r.receipts).filter((x) => x.startsWith('open:')).length, 1);
-  if (which === 'cracked') {
+  if (cracked) {
+    page.off('request', recordModel);
+    assert.deepEqual(models, ['/outfit/' + cracked.definitionId + '_d' + (cracked.roll.rank + 1) + '.glb']);
+    assert.ok(await ev(() => gripReady), '恢复首帧缺少手套、护腕或衣袖');
+    const frames = await ev(() => lastSwing);
+    const first = frames[0];
+    assert.equal(first.at, before.state.combat.swingElapsedMs);
+    assert.ok(first.mesh && frames.slice(0, -1).every(f => f.mesh === first.mesh && f.visible), JSON.stringify(frames));
+    assert.deepEqual(frames.at(-1), { at: 0, phase: 'idle', visible: false, mesh: null });
     assert.equal(r.belt.weaponId, null);
     assert.ok(r.receipts['strike:1']?.broken);
     assert.equal(r.log.filter((l) => l.includes('耐久')).length, 1);
@@ -527,6 +584,7 @@ export async function checkRun(api) {
   });
   assert.deepEqual(settlement, ['abandon', 1, 1, 2]);
   console.log('破封中断、恢复起手、末击断裂、拒绝矛盾记录、标题读档、弃行清算通过');
+  return saves.cracked;
 }
 
 export async function checkSearch(api) {
@@ -595,10 +653,28 @@ export async function checkSearch(api) {
   assert.equal(await ev(() => r.arsenal.report.costs.mutter), 24);
   // Q on the same pile uses the rush mode, which pays the penalty but does
   // not count as a second regular search.
-  await page.keyboard.down('q');
-  await page.waitForFunction(() => !!r.arsenal.state.cast || r.arsenal.state.serial > 1);
-  await page.keyboard.up('q');
-  await page.waitForFunction(() => r.arsenal.state.serial > 1 || !r.arsenal.state.cast);
+  // A patrol can interrupt the channel while the restored pile is in reach.
+  // Retry after a real hit only if neither the item nor the node was charged.
+  const attempt = () => ev(() => ({
+    hp: r.combat.getHealth(), serial: r.arsenal.state.serial, cancelled: r.arsenal.totals.cancelled,
+    receipts: r.arsenal.store.getRun().actionReceipts, item: r.arsenal.store.getEquipment().toolIds[0],
+    pile: r.arsenal.live.rushTarget(), rushed: r.arsenal.totals.rushed, searched: r.arsenal.totals.searches,
+  }));
+  for (let turn = 0; turn < 2; turn++) {
+    const before = await attempt();
+    await page.keyboard.down('q');
+    try {
+      await page.waitForFunction(n => !!r.arsenal.state.cast || r.arsenal.state.serial > 1 ||
+        r.arsenal.totals.cancelled > n, before.cancelled);
+    } finally {
+      await page.keyboard.up('q');
+    }
+    await page.waitForFunction(() => r.arsenal.state.serial > 1 || !r.arsenal.state.cast);
+    const current = await attempt();
+    if (current.rushed) break;
+    assert.ok(current.hp < before.hp, '抢收不应在未受伤时中断');
+    assert.deepEqual(current, { ...before, hp: current.hp, cancelled: before.cancelled + 1 });
+  }
   const rushed = await ev(() => r.arsenal.report);
   assert.equal(rushed.totals.rushed, 1, JSON.stringify(rushed.log));
   assert.equal(rushed.totals.searches, 0);

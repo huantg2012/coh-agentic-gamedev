@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_watch_d1",
+  "stage": "body",
+  "title": "护目镜 · 沾染 · 形体素模",
+  "note": "翻起小镜，青玻璃上的回光滑向远处。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护目镜 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_watch_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "ae06d1163b249f5d7c9e8403eb318bccd9656abbecc3b67259012b042378b871"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_watch_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "51f8964a766a06e1bb39e4c338a3e94b9b6044af62b4d655d53abaf10b26ca11"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.837Z"
+}

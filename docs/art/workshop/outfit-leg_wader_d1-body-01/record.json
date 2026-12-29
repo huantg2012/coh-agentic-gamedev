@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_wader_d1",
+  "stage": "body",
+  "title": "防水裤 · 沾染 · 形体素模",
+  "note": "深绿涂胶防水裤，宽腰卷口与外侧小带扣。膝上热熔补片，脚口红胶边盖在鞋口外。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "防水裤 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_wader_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "c3e9a67a97e488d093660235cd22a779001a9f3ca67bcb6788ca82d60d42d53f"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_wader_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "4611dca73163656c9fc5bb4bc5e640352fba8faf9e6be57aeea946988b4eed31"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:58:23.368Z"
+}

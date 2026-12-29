@@ -82,6 +82,10 @@ function match(skeleton: T.Skeleton, arm: ViewArm, side: 'L' | 'R') {
  * frame. A cuff faces the elbow. The first knuckle seam faces away from it. */
 function splitGlove(mesh: T.SkinnedMesh, side: 'L' | 'R') {
   const { geometry: g, skeleton } = mesh;
+  // New workshop meshes carry exact boundaries in their reduced vertex
+  // buffer. Only the unrevised original gloves need the geometric probe.
+  const panel = mesh.userData.glovePanels?.[side] as { first: number; seam: number } | undefined;
+  if (panel) return panel;
   const skin = g.getAttribute('skinIndex'),
     weight = g.getAttribute('skinWeight'),
     p = g.getAttribute('position');

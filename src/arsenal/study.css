@@ -563,18 +563,68 @@
   opacity: 0.6;
 }
 #details .sheet-result .quality-note {
-  min-height: 3.25em;
   margin: 8px 0 0;
   color: #b5c7c1;
 }
 .sheet-result .qualities {
-  margin: 16px 0 4px;
+  table-layout: fixed;
+  font: 13px/1.45 'PingFang SC', sans-serif;
+  font-variant-numeric: tabular-nums;
+  margin: 12px 0 4px;
+}
+.qualities th {
+  color: #b2c5bf;
+  font-weight: 400;
+}
+.qualities :is(th, td) {
+  padding: 3px 0;
+  white-space: nowrap;
+}
+.qualities th:first-child {
+  width: 57px;
+}
+.qualities :is(th, td):not(:first-child) {
+  text-align: center;
+}
+.qualities thead th {
+  padding-block: 0;
+}
+.qualities button {
+  width: 100%;
+  min-height: 36px;
+  gap: 2px;
+  color: #ece8da;
+  border-bottom: 2px solid transparent;
+  font: 600 14px var(--serif);
+}
+.qualities button:hover,
+.qualities button[aria-pressed='true'] {
+  background: #b45c4226;
+  border-bottom-color: var(--rust);
+}
+.qualities td.selected {
+  color: var(--ink);
+  background: #bc705d18;
+}
+.qualities svg {
+  width: 19px;
+  height: 19px;
+}
+.trial-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 13px 0 11px;
 }
 #details .example-name {
   font: 600 21px/1.4 var(--serif);
   letter-spacing: 0.04em;
-  color: #f2d6a1;
-  margin: 17px 0 11px;
+  color: var(--ink);
+}
+.fixed-tier {
+  white-space: nowrap;
+  color: #c4d5d0;
+  font-size: 13px;
 }
 .sockets {
   display: grid;
@@ -712,16 +762,6 @@ button.total-row:hover span .glyph {
 }
 .total-row b.loss {
   color: var(--rust);
-}
-.risk-summary {
-  display: flex;
-  color: #efa184;
-  font-size: 13px;
-  margin: 10px 0;
-  text-align: left;
-}
-.risk-summary:hover {
-  color: #ffb389;
 }
 .case-link {
   display: flex;
@@ -1186,9 +1226,6 @@ button.total-row:hover span .glyph {
   }
   .study.expanded .peek .glyph {
     transform: rotate(-90deg);
-  }
-  .study.expanded .sheet-result .quality-note {
-    min-height: 0 !important;
   }
   #pool-content {
     overflow: visible;

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mallet_d2",
+  "stage": "body",
+  "title": "木槌 · 侵染 · 形体素模",
+  "note": "橡木槌头两端可见年轮与裂口，三枚黑铁箍上带铜铆钉。深木柄上嵌鹦鹉螺，握处缠焦油绳。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "木槌 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mallet_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "152813cf837774fc6056150cfa68d16592922453bb396ca3b74ee3fbd0bbf41c"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mallet_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "2ced7e5df686ffb422dd9dee3883eb99208fbec998d0c2f121bf68e957411624"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:19:53.920Z"
+}

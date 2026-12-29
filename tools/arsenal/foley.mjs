@@ -141,6 +141,44 @@ function handling(metal) {
   assert(peak > .1 && Number.isFinite(peak));
   return output.map(x => x * (metal ? .31 : .42) / peak);
 }
+// The same small contact deepens from one grade to the next. Print all
+// layers into one non-spatial voice, quieter than a weapon or an alert.
+function reveal(rank) {
+  let seed = 13087, dc = 0, peak = 0;
+  const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2147483648) - 1;
+  const body = resonator(), edge = resonator(), dust = resonator();
+  const output = new Float32Array(Math.round(rate * [.19, .235, .29, .32][rank - 1]));
+  for (let i = 0; i < output.length; i++) {
+    const t = i / rate, n = rand();
+    const wood = body(n, 402 + 255 * decay(t, .009), 186);
+    const metal = edge(n, 1951, 580), grit = dust(rand(), 3280, 1400);
+    let x = (.35 * wood + .18 * metal + .135 * grit) * pulse(t, .0006, .012)
+      + .2 * Math.sin(tau * 384 * t) * pulse(t, .0007, .018)
+      + (.085 * wood + .043 * grit) * bell(t - .024, .009);
+    if (rank === 2) {
+      const u = t - .071;
+      x += (.12 * metal + .19 * Math.sin(tau * 975 * u) + .084 * Math.sin(tau * 1747 * u))
+        * pulse(u, .0018, .028);
+    }
+    if (rank >= 3) {
+      // A hollow wooden shell briefly shares a partial with a metal strip.
+      const u = t - .023, life = rank === 3 ? .059 : .112;
+      const shell = .13 * Math.sin(tau * 419 * u) + .088 * Math.sin(tau * 1008 * u);
+      const strip = .155 * Math.sin(tau * 1021 * u) + .058 * Math.sin(tau * 1751 * u);
+      x += shell * pulse(u, .006, life) + strip * pulse(u - .014, .004, life);
+      if (rank === 4) {
+        x *= .5 - .5 * Math.tanh((t - .143) / .0025);
+        const v = t - .216;
+        x += (.135 * metal + .107 * grit + .145 * Math.sin(tau * 1290 * v)) * pulse(v, .0005, .011);
+      }
+    }
+    dc += .009 * (x - dc);
+    output[i] = (x - dc) * Math.min(1, i / 15, (output.length - i - 1) / 640);
+    peak = Math.max(peak, Math.abs(output[i]));
+  }
+  assert(peak > .1 && Number.isFinite(peak));
+  return output.map(x => x * .40 / peak);
+}
 const check = process.argv.includes('--check');
 function emit(key, pcm) {
   for (const codec of ['ogg', 'mp3']) {
@@ -161,10 +199,14 @@ function emit(key, pcm) {
     assert(bytes.length > 3000 && bytes.equals(readFileSync(root + 'public/' + path)), path);
   }
 }
-let seed = 97;
-for (const family of Object.keys(modes)) for (const phase of ['air', 'hit', 'finish']) {
-  emit('sfx-melee-' + family + '-' + phase, print(family, phase, ++seed));
+if (!process.argv.includes('--gear-only')) {
+  let seed = 97;
+  for (const family of Object.keys(modes)) for (const phase of ['air', 'hit', 'finish']) {
+    emit('sfx-melee-' + family + '-' + phase, print(family, phase, ++seed));
+  }
+  emit('sfx-inspect-glove', handling(false));
+  emit('sfx-inspect-bail', handling(true));
+  console.log('四类武器的破风、接触、重击与灯下检视音效共 14 组，双格式游戏资源一致。');
 }
-emit('sfx-inspect-glove', handling(false));
-emit('sfx-inspect-bail', handling(true));
-console.log('四类武器的破风、接触、重击与灯下检视音效共 14 组，双格式游戏资源一致。');
+for (let rank = 1; rank <= 4; rank++) emit('sfx-gear-reveal-' + rank, reveal(rank));
+console.log('装备显露短音共 4 组，双格式游戏资源一致。');

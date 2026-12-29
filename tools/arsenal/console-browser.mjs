@@ -46,7 +46,7 @@ export async function checkConsole({ page, goto, wait, click, size, shot, sleep,
   await shot('help');
   await click('[data-example="1"]');
   assert.equal((await saved()).length, 0);
-  assert.equal(await input.inputValue(), 'grant 羊角锤 卓越 2');
+  assert.equal(await input.inputValue(), 'grant 羊角锤 尽染 2');
   await command('grant 羊角锤 卓越 21');
   assert.equal((await saved()).length, 0);
   await input.fill('矛');
@@ -56,6 +56,7 @@ export async function checkConsole({ page, goto, wait, click, size, shot, sleep,
   await input.fill('');
   await click('[data-filter="武器"]');
   await click('[data-item=long_spear]');
+  assert.deepEqual(await modal.locator('[data-rank]').allTextContents(), ['沾染', '侵染', '深染', '尽染']);
   await click('[data-rank="3"]');
   await modal.locator('[data-affix=prefix]').selectOption({ index: 1 });
   await modal.locator('[data-affix=suffix]').selectOption({ index: 1 });
@@ -119,7 +120,8 @@ export async function checkConsole({ page, goto, wait, click, size, shot, sleep,
   assert.match(await report(), /已保存/);
   const frozen = await clock();
   await command('grant 琥珀甲虫 卓越');
-  assert.match(await report(), /已保存/);
+  assert.match(await report(), /卓越.*已保存/);
+  assert.deepEqual(await modal.locator('[data-rank]').allTextContents(), ['普通', '优良', '精良', '卓越']);
   assert.equal(await clock(), frozen);
   const items = await saved();
   assert.equal(items.length, 5);

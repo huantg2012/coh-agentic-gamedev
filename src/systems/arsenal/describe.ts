@@ -1,4 +1,5 @@
 import { qualities } from '@/generated/arsenal-data';
+import { INVENTORY_RULES } from '@/generated/contaminant-catalog-data';
 import type { GearInstance, GearRank, GearRoll } from '@/types/inventory-types';
 import {
   catalog,
@@ -15,6 +16,7 @@ import {
   garmentSpec,
   offeringNeed,
   attackModes,
+  minStatTier,
   rollStat,
   type Cost,
   type Stat,
@@ -115,7 +117,7 @@ export function describe(g: GearInstance, disabled = false, legacy = false) {
   const kit = assemble(state),
     z = evaluate(kit, {
       weight: gearWeight(g),
-      capacity: 160 + kit.capacityBonus,
+      capacity: INVENTORY_RULES.carry_capacity_tenths + kit.capacityBonus,
       pollution: 0,
       chase: false,
       fire: 0,
@@ -141,8 +143,8 @@ export function describe(g: GearInstance, disabled = false, legacy = false) {
           ['伤害', damageRange(a)],
           ['攻击距离', distance(a.reach)],
           a.mode === 'fan' ? ['横扫角度', a.width + '°'] : ['攻击宽度', distance(a.width)],
+          ['出手到命中', seconds(a.contact)],
         ]),
-        ['出手到命中', seconds(a.contact)],
         ['单击用时', seconds(a.interval)],
         ['挥动声传出', soundRange(a.swing)],
         ['命中声传出', soundRange(a.hit)],
@@ -170,20 +172,35 @@ export function describe(g: GearInstance, disabled = false, legacy = false) {
 }
 /** Offering results use the attack plan, independently of the order of detail rows. */
 export function offeringSummary(g: GearInstance) {
-  const { fixed, a, series, words, costs } = describe(g);
-  const lines = [...fixed];
+  const { b, fixed, a, series, f, costs } = describe(g);
+  // The heading already identifies both affixes. Combine unconditional
+  // contributions before exchanges, and explain what the mechanism does.
+  const stats = new Map(rawStats(b));
+  const prefix = g.roll?.prefix;
+  if (prefix) {
+    const key = affixes[prefix.id]!.stat;
+    stats.set(key, (stats.get(key) ?? 0) + prefix.amount);
+  }
+  const lines = g.roll ? Array.from(stats, ([key, amount]) =>
+    key === 'light' || (a && (key === 'life' || key === 'force')) ? '' : statText(key, amount)) : [...fixed];
   if (a) {
     lines.push(attackDescription(a), a.combo ? '三击伤害 ' + seriesDamage(series) : '伤害 ' + damageRange(a),
       '耐久上限 ' + weaponSpec(g)!.maxUses);
   }
-  lines.push(...words.map(w => w.label), costs.label);
+  const suffix = g.roll?.suffix;
+  if (suffix) lines.push(affixText(affixes[suffix.id]!, suffix.tier));
+  if (f) lines.push(f.text);
+  lines.push(costs.label);
   return lines.filter(Boolean).join(' · ');
 }
 
 export function trial(base: Base, rank: GearRank, prefix = '', end = '', tier?: 1 | 2 | 3): GearInstance {
   const roll: GearRoll = { version: 8, origin: 'drop', rank };
   const t = (tier ?? Math.max(1, rank)) as 1 | 2 | 3;
-  if (prefix) roll.prefix = rollStat(affixes[prefix]!, t);
+  if (prefix) {
+    const floor = minStatTier(base, rank, 'P');
+    roll.prefix = rollStat(affixes[prefix]!, t < floor ? floor : t);
+  }
   if (mechanics[end]) roll.mechanism = end;
   else if (end) roll.suffix = rollStat(affixes[end]!, t);
   if (!catalog[base.id]) throw Error('基础物品不存在');

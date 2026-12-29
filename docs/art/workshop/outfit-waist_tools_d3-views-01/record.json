@@ -1,0 +1,28 @@
+{
+  "model": "outfit/waist_tools_d3",
+  "stage": "views",
+  "title": "工具带 · 深染 · 正侧背结构",
+  "note": "橄榄油布工具带，右侧多组收纳环，装折尺和扳手。正面钢搭扣，另一侧挂两个铁环，背后分袋。 深染。层片分岔，拱起后与原结构重新咬合。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "工具带 · 深染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "waist_tools.png",
+    "sha256": "cf47818af3a0f24d8eed5072ea2a9ae14fc7b823c8f834c458a8a03fb852d8da",
+    "size": [
+      1448,
+      1086
+    ],
+    "box": {
+      "left": 376,
+      "top": 528,
+      "width": 1072,
+      "height": 265
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:25:11.077Z"
+}

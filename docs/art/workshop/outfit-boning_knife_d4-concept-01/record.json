@@ -1,0 +1,28 @@
+{
+  "model": "outfit/boning_knife_d4",
+  "stage": "concept",
+  "title": "剔骨刀 · 尽染 · 造型原画",
+  "note": "薄刃内收，根部贯通一孔。暗红握柄有指槽与两块白色鱼骨镶片。 尽染。异质骨片回折成孔，接替原有受力结构。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "剔骨刀 · 尽染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "boning_knife.png",
+    "sha256": "b046c7180fd137b8bb2bee7bb4ceabd043c0070dbecbbb67275cd2d7e864b55c",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 0,
+      "top": 1152,
+      "width": 387,
+      "height": 384
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:23:37.201Z"
+}

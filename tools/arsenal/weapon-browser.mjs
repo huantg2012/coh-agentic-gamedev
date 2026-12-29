@@ -19,7 +19,12 @@ for (const [id, name] of csv('armor')) {
 }
 export async function checkAllWeapons(api) {
   const { page, ev, shot, size } = api;
+  // A development run loads several hundred Vite modules before the first
+  // GLB. Keep every network entry for the appearance check below.
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(6000));
   const only = process.env.ARSENAL_WEAPONS?.split(',');
+  const grade = Number(process.env.ARSENAL_DYE || 1);
+  assert([1, 2, 3, 4].includes(grade));
   const published = new Set(readFileSync(new URL('../../data/arsenal-combos.csv', import.meta.url), 'utf8')
     .trim().split(/\r?\n/).slice(1).map(line => line.split(',')[0]));
   const every = csv('weapon').filter(([id]) => published.has(id));
@@ -29,7 +34,8 @@ export async function checkAllWeapons(api) {
     if (only && !only.includes(id)) continue;
     // A coprime offset rotates every slot through its seven authorized models.
     const armor = Array.from(groups.values(), (items, i) => items[(j + 3 * i) % items.length]);
-    const { verify, aimEnemy, after } = await depart(api, undefined, [], [], [id, ...armor]);
+    const layout = [id, ...armor].map(id => grade === 1 ? id : { id, grade });
+    const { verify, aimEnemy, after } = await depart(api, undefined, [], [], layout);
     const gear = await ev(() => {
       const p = r.arsenal.plan();
       return [
@@ -41,13 +47,15 @@ export async function checkAllWeapons(api) {
         r.arsenal.weapon?.usesRemaining,
         r.combat.getWeaponVisualDefinitionId(),
         r.arsenal.total().condition,
+        r.arsenal.weapon.roll.rank,
       ];
     });
     assert.equal(gear[0], id);
     assert.equal(await ev(() => st.getRun().meleeVersion), 2);
     assert.equal(await ev(() => r.arsenal.plan().combo?.index), published.has(id) ? 0 : undefined);
     assert.equal(gear[6], id);
-    assert.equal(gear[5], 60);
+    assert.equal(gear[8], grade - 1);
+    assert.equal(gear[5], [60,75,90,110][grade - 1]);
     await page.waitForFunction(
       (id) => {
         const mesh = r.devRuntime?.hands?.scene?.getObjectByName('bar')?.getObjectByName(id);
@@ -56,6 +64,18 @@ export async function checkAllWeapons(api) {
       id,
       { timeout: 14000 },
     );
+    const appearance = async () => ev(({id,grade}) => {
+      const paths = performance.getEntriesByType('resource').map(r => new URL(r.name).pathname);
+      const icon = document.querySelector('.rift-weapon-icon');
+      return [
+        paths.some(p => p.endsWith('/outfit/' + id + '_d' + grade + '.glb')),
+        paths.some(p => p.endsWith('/outfit/' + id + '.glb')),
+        icon?.querySelector('.gear-mark')?.dataset.rank,
+        icon?.querySelector('img')?.src.endsWith('/' + id + '_d' + grade + '.webp'),
+      ];
+    }, {id,grade});
+    const expected = [true, false, String(grade), true];
+    assert.deepEqual(await appearance(), expected, id + ' 起手前的实物和武器栏');
     await shot('field-' + id, 20);
     await aimEnemy();
     // A fixed x coordinate may leave us outside the patrol's hearing, and
@@ -101,6 +121,7 @@ export async function checkAllWeapons(api) {
     assert.equal(hit?.id, id, JSON.stringify(await ev(() => r.arsenal.report.log)));
     assert.ok(hit.at >= hit.target && hit.at - hit.target <= 101, JSON.stringify(hit));
     const paid = await ev(() => document.querySelector('.gear-strike:not([hidden])')?.textContent);
+    assert.deepEqual(await appearance(), expected, id + ' 命中时的实物和武器栏');
     assert.match(paid ?? '', /命中 ×[1-9].*污染 \+/);
     await shot('impact-' + id, 35);
     await ev(() => __game.loop.wake());
@@ -115,7 +136,7 @@ export async function checkAllWeapons(api) {
       r.arsenal.report.pollution['gear-hit'],
       r.arsenal.totals.kills,
     ]);
-    assert.deepEqual(finish.slice(0, 3), [59, 1, 1]);
+    assert.deepEqual(finish.slice(0, 3), [gear[5] - 1, 1, 1]);
     assert.ok(finish[3] >= 1 && finish[5] > 0, JSON.stringify(finish));
     // For the second swing, face away from the patrol. Never remove a body,
     // force the attack to miss, or patch the inventory. Capture the follow-through
@@ -164,9 +185,10 @@ export async function checkAllWeapons(api) {
       r.arsenal.report.pollution['gear-hit'],
       r.arsenal.report.actions.find((row) => row.receipt === 'strike:2')?.line,
     ]);
-    assert.deepEqual(again, [59, 2, 1, finish[3], finish[5], '挥空 · 未扣耐久']);
+    assert.deepEqual(again, [gear[5] - 1, 2, 1, finish[3], finish[5], '挥空 · 未扣耐久']);
+    assert.deepEqual(await appearance(), expected, id + ' 挥空后的实物和武器栏');
     if (process.env.ARSENAL_PROOFS) {
-      const record = { id, type, name, armor, interval: gear[4], hit, miss, line: finish[4], wear: again[2] };
+      const record = { id, type, name, armor, grade, interval: gear[4], hit, miss, line: finish[4], wear: again[2] };
       writeFileSync(join(process.env.ARSENAL_PROOFS, 'sortie-' + id + '.json'), JSON.stringify(record, null, 2));
     }
     n++;

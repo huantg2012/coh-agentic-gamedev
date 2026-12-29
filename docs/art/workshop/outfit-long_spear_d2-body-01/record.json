@@ -1,0 +1,34 @@
+{
+  "model": "outfit/long_spear_d2",
+  "stage": "body",
+  "title": "长矛 · 侵染 · 形体素模",
+  "note": "银色长菱尖之下为破损的深蓝星旗。细长黑杆末端悬有分瓣的银质配重。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "长矛 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-long_spear_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "b4afd06d2be042ed645be44b72e93b96465db7d4ad0156792498638bcf1dd660"
+      ]
+    },
+    "views": {
+      "dir": "outfit-long_spear_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "49d9f6273ec44db32e81f256e75bb7c84330e23db5f786b92d42356ec6c35450"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:16:19.284Z"
+}

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_brace_d4",
+  "stage": "body",
+  "title": "护腰 · 尽染 · 形体素模",
+  "note": "橄榄色棉垫以纵向铜条约束，背部弧形钢片保护脊柱。正面上下两道宽皮带扣紧。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护腰 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_brace_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "3bf389896e1c1fa0137a6c475d3bdadc96be706a448235c55ddda0baa12d6fdf"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_brace_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "673867f266d5b1f560193549542aa1bf102678583325053bea61c0e507df5831"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:02:00.157Z"
+}

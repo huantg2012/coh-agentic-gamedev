@@ -1,0 +1,34 @@
+{
+  "model": "outfit/cane_d3",
+  "stage": "body",
+  "title": "拐杖 · 深染 · 形体素模",
+  "note": "乌木杖上端是一枚骨雕弯钩，垂眼与卷须呼应。银箍浮雕海草，杖脚包银。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "拐杖 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-cane_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "23ec853006a2278f2b75987e0c74bbe7498b6cf339c6c6131cad97aa99cad1fa"
+      ]
+    },
+    "views": {
+      "dir": "outfit-cane_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "7b396577eaa628053a74d1e31b11b8c88a407f7e57f7dea14d1fd5909e8ff3e0"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:59:29.289Z"
+}

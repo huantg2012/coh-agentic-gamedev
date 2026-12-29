@@ -1,0 +1,34 @@
+{
+  "model": "outfit/cane_d4",
+  "stage": "body",
+  "title": "拐杖 · 尽染 · 形体素模",
+  "note": "乌木杖上端是一枚骨雕弯钩，垂眼与卷须呼应。银箍浮雕海草，杖脚包银。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "拐杖 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-cane_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "287316b31061251425e286468030d47ff70690393124121e0db372b4dfbd151e"
+      ]
+    },
+    "views": {
+      "dir": "outfit-cane_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "16f6fafa5fd599d3b1b25c210870c2c31c7238e8cdf9541f77fdda43b0a8089c"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:59:29.292Z"
+}

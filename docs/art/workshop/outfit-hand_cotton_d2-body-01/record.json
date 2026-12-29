@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_cotton_d2",
+  "stage": "body",
+  "title": "棉手套 · 侵染 · 形体素模",
+  "note": "米白菱纹绗棉。手背绣红灯塔，掌侧覆皮，苔绿针织腕口有两圈浅条。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "棉手套 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_cotton_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "fac8d8cf3b7d63decd8b0be2a9aaeb9fa45cc9e128fceab19084aac66340dcdb"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_cotton_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "8177c98d784004f0d1389b4cc407176d42dcedfaab9eab7dda329fa91a3e6435"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.845Z"
+}

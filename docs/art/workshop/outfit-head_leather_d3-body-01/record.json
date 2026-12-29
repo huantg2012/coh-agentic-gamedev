@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_leather_d3",
+  "stage": "body",
+  "title": "皮盔 · 深染 · 形体素模",
+  "note": "手缝分瓣棕皮盔，脸侧衬垫绕耳片，铜栅作日轮状。下颏窄带有方扣。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皮盔 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_leather_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "b256d828c7fb46ba486672a8b73ca73a17a41e911302db452960e93b8f276bdf"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_leather_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "5d4afd54a92ffef2089fbc1c7194cedbf747454ffa5ad92b0ae6924bb859ce86"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:42:34.139Z"
+}

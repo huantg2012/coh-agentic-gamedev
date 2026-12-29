@@ -1,0 +1,33 @@
+{
+  "model": "outfit/wrist_band_d4",
+  "stage": "review",
+  "title": "腕带 · 尽染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "腕带 · 尽染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "腕带 · 尽染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "075b9662b969a32a4bc496250624c791939bce0459a01bd0570f8ba02ccd1064",
+    "rig": "8ca6fc3eae1d357942d1e0ddcdf678a31582afd500377d9a2a48fd5ba9a3abc7",
+    "animation": "a55df5a643ae2f0a2e21d9f66d39b03299a2f3bf581e938834f4718324e7b90b",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:22.823Z"
+}

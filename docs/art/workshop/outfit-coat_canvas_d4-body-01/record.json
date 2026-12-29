@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_canvas_d4",
+  "stage": "body",
+  "title": "帆布短衣 · 尽染 · 形体素模",
+  "note": "麻色粗帆布，短袖束蓝绳。方形翻领有两条蓝嵌线，五副绳扣，肩上别陶壳，衣角有补丁。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "帆布短衣 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_canvas_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "e2057edd4492c64f96bb6426f114f0f0b59d08e96d667fe87e938bf1993aac54"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_canvas_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "ac86e3ec95044e2583f74f822c7b4e2136f646baf14668811dd514d0d5e8696e"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:09:12.959Z"
+}

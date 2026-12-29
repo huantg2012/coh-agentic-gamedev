@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_watch_d3",
+  "stage": "body",
+  "title": "护目镜 · 深染 · 形体素模",
+  "note": "翻起小镜，青玻璃上的回光滑向远处。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护目镜 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_watch_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "c73ffb99091fa8b257b40c6b59add1d1bee04d4c5305abf1b5f6cc8141846487"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_watch_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "553a2e4d1b044c6d2f143413fc49ebb1be13fbf24bb79f528f451ff4f66bb4b7"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.843Z"
+}

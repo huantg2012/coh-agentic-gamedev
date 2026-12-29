@@ -1,0 +1,34 @@
+{
+  "model": "outfit/dagger_d3",
+  "stage": "body",
+  "title": "匕首 · 深染 · 形体素模",
+  "note": "黑色双刃上伸出细长的银脉，蝠鲼双翼护手围着紫色珍珠。柄尾向内卷成海兽的尾巴。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "匕首 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-dagger_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "2fceae8573306aaaf271f7ac2405e52567694d1d0da461236b758dadc03b3f51"
+      ]
+    },
+    "views": {
+      "dir": "outfit-dagger_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "5df4d4bcfeee7f8607beccc39ccc36edb989b0fa22f96f049c35d18f2e25564a"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:34:41.977Z"
+}

@@ -5,9 +5,11 @@ import { fitGlove } from './glove-bind';
 import { alignWeapon } from '../arsenal/choreography';
 import { weaponJoints } from '../arsenal/articulation';
 import type { WeaponAttackPose } from '../weapon-swing';
+import type { GearInstance, InventoryState } from '@/types/inventory-types';
 import { APPAREL_DATA } from '@/generated/outfit-data';
 import { pendant, type WornModels } from './dressing';
-import { ModelSlot, rigidCopy } from './assets';
+import { ModelSlot, rigidCopy, warmOutfits } from './assets';
+import { gearModelId, outfitBaseId, outfitModelId } from './catalog';
 
 const clothDyes: Record<string, number> = {
   quilt: 0xc59056, cargo: 0x46677a, plate: 0x855444, nacre: 0x7fafa8,
@@ -16,7 +18,7 @@ const clothDyes: Record<string, number> = {
 /** Extract the rigid vambrace triangles from the authored coat. The keeper's
  * forearm runs diagonally, the close camera rig extends down local +Z. Share
  * the vertex buffers with the original and own only a filtered index. */
-function fitCuff(arm: ViewArm, source: T.Group, side: -1 | 1, dye?: number, wrist?:string, layered=false) {
+function fitCuff(arm: ViewArm, source: T.Group, side: -1 | 1, dye?: number, wrist?:string, layered=false, wholeCuff=false) {
   const cuff = new T.Group();
   const sections: T.BufferGeometry[] = [];
   const restored: Array<() => void> = [];
@@ -31,7 +33,7 @@ function fitCuff(arm: ViewArm, source: T.Group, side: -1 | 1, dye?: number, wris
     const indices: number[] = [];
     for (let k = 0; k < index.count; k += 3) {
       const i = index.getX(k);
-      if (skin.getX(i) !== bone || weight.getX(i) < .999 || pos.getY(i) > 1.18) continue;
+      if (skin.getX(i) !== bone || weight.getX(i) < .999 || (!wholeCuff && pos.getY(i) > 1.18)) continue;
       indices.push(i, index.getX(k + 1), index.getX(k + 2));
     }
     if (!indices.length) return;
@@ -72,6 +74,15 @@ function fitCuff(arm: ViewArm, source: T.Group, side: -1 | 1, dye?: number, wris
   };
 }
 
+/** The first frame needs the several parts of the same grip together.
+ * Never fetch the rest of the wardrobe, belt or ground drops here. */
+export function warmNearKit({equipment, items}: Readonly<InventoryState>, strike: GearInstance | undefined, signal: AbortSignal) {
+  const slots = new Set([equipment.coatId, equipment.wristId, equipment.handId, strike ? null : equipment.weaponId]);
+  const models = items.filter(item => slots.has(item.id)).map(outfitModelId);
+  if (strike) models.push(gearModelId(strike));
+  return warmOutfits(models, signal);
+}
+
 export function nearKit(left: ViewArm, right: ViewArm, lamp: HandLamp, handle: T.Group, appearance: WornModels) {
   const coat = new ModelSlot((template, id) => {
     const dye = clothDyes[APPAREL_DATA[id]?.effect??'']??({coat_shoulder:0x202e3d,coat_canvas:0xd6b785,coat_frame:0x213632} as Record<string,number>)[id];
@@ -80,7 +91,11 @@ export function nearKit(left: ViewArm, right: ViewArm, lamp: HandLamp, handle: T
     return () => { resetL(); resetR(); };
   });
   const wrist=new ModelSlot((template,id)=>{
-    const a=fitCuff(left,template,1,undefined,id,!!appearance.hand),b=fitCuff(right,template,-1,undefined,id,!!appearance.hand);
+    // The diagonal cut across the elbow would also clip the rim and reel
+    // of a rigid cuff. Each graded cuff fits the original cropped budget.
+    const wholeCuff=appearance.wrist!==id&&id!=='wrist_elbow';
+    const a=fitCuff(left,template,1,undefined,id,!!appearance.hand,wholeCuff);
+    const b=fitCuff(right,template,-1,undefined,id,!!appearance.hand,wholeCuff);
     return ()=>{a();b();};
   });
   const gloves=new ModelSlot((template,id)=>{
@@ -122,11 +137,16 @@ export function nearKit(left: ViewArm, right: ViewArm, lamp: HandLamp, handle: T
   hook.position.set(.064, -.021, .049);
   lamp.cage.add(hook);
   const charm = pendant(hook, .065, .041);
+  const heldBase=appearance.weapon && outfitBaseId(appearance.weapon);
   const ready=Promise.all([coat.set(appearance.coat),wrist.set(appearance.wrist),gloves.set(appearance.hand),
     bar.set(appearance.weapon),charm.slot.set(appearance.charm)]);
   return {ready,
+    get weaponModelId() { return bar.modelId; },
     update(id: string | null, time: number, step: number, walk: number, recoil: number,pose?:WeaponAttackPose) {
-      void bar.set(id);
+      // A committed swing owns its exact edition even after the item broke.
+      // Studio poses have no start snapshot and use the fitted edition.
+      const weapon = pose?.plan?.start?.weapon;
+      void bar.set(weapon && weapon.definitionId === id ? gearModelId(weapon) : id === heldBase ? appearance.weapon : id);
       articulate?.(pose);
       charm.pivot.rotation.x = -.19 + .17 * Math.sin(step - 1.12) * walk;
       charm.pivot.rotation.z = .16 + .061 * Math.sin(time * 3.1) + .28 * Math.sin(step) * walk + .22 * recoil;

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_bilge_d4",
+  "stage": "body",
+  "title": "防尘口罩 · 尽染 · 形体素模",
+  "note": "螺纹陶芯截住浮尘，呼气时凝出盐雾。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "防尘口罩 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_bilge_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f5c6478b0657f32274945cd74b97c205a3c46e7d291d77755f9ef111cff5aa8f"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_bilge_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "3e5fe213166cf134bd0d98ac3d27e24eaebbfd50b2b5585cfee8642f5537ba54"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.834Z"
+}

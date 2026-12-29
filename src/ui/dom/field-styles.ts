@@ -130,6 +130,9 @@ export const fieldStyles = `
 .rift-equipment-row:not([data-slot-id=weapon],.text-only) .rift-equipment-name,
 .rift-equipment-row[data-slot-id=weapon] .rift-equipment-key {display:none}
 .rift-equipment-row[data-slot-id=weapon] {width:100%;display:flex;justify-content:flex-end;gap:12px}
+.rift-weapon-icon {display:grid;position:relative;flex:none}
+.rift-weapon-icon .gear-mark {position:absolute;top:-5px;left:-6px}
+.rift-equipment-row[data-slot-id=weapon] .rift-equipment-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rift-equipment-row[data-slot-id=weapon] .rift-equipment-uses {font-size:16px}
 .rift-equipment-row.wear .rift-equipment-uses {color:var(--rust)}
 .rift-tool-row,.rift-equipment-row.text-only {display:flex;gap:7px;align-items:center;font-size:12px}
@@ -145,6 +148,32 @@ export const fieldStyles = `
 #loot-search-prompt img[hidden] {display:none}
 #loot-search-prompt:has(img:not([hidden])) .prompt-source {background:linear-gradient(90deg,transparent,#0a1619ce 12% 88%,transparent);padding-inline:36px}
 #loot-search-prompt .prompt-source:not(:empty) {margin-top:8px;font:500 12px/19px var(--ui-font);letter-spacing:.6px}
+/* Keep E and the item in view. Repeat its details only once the matching
+   ground notice has gone. A different nearby item keeps its own details. */
+#dom-ui-root:has(.toast-inline[data-channel=gear-ground]) #loot-search-prompt[data-announced] .prompt-source {visibility:hidden}
+/* The strike and its drop arrive in the same frame. Reserve x=21…361 for
+   combat feedback and the area from 832 onwards for the compass. */
+#toast-inline-queue .toast-inline:is([data-channel=gear-ground],[data-channel=field-loot]) {
+  left:116px;box-sizing:border-box;max-width:438px;padding-inline:24px;text-wrap:balance;
+}
+.toast-inline .gear-mark {margin-right:7px}
+.toast-inline>small {display:block;color:var(--fog);font:500 13px/21px var(--ui-font);letter-spacing:.5px}
+@media (prefers-reduced-motion:no-preference) {
+  .toast-inline:has(.gear-mark) {animation-name:gear-note}
+  @keyframes gear-note {0%{opacity:0}3%,78%{opacity:1}100%{opacity:0}}
+  .toast-inline .gear-mark path {transform-origin:50% 95%;transform-box:fill-box}
+  .toast-inline .gear-mark[data-rank="3"] path {animation:gear-tighten .3s ease-out}
+  .toast-inline .gear-mark[data-rank="4"] path {animation:gear-fold .3s ease-out}
+  @keyframes gear-tighten {
+    0%,12% {transform:scaleX(1.4)}
+    75% {transform:scaleX(.91)}
+    100% {transform:none}
+  }
+  @keyframes gear-fold {
+    0%,12% {d:path("M0 29 1 17 1 6 7 0 7 14 15 10 18 0 24 7 21 11 31 2 31 13 25 18 32 15 27 25 15 29 8 26 Z M7 20 17 26 27 17 17 15 Z")}
+    80% {d:path("M3 26 7 17 7 11 13 6 11 17 15 11 18 4 20 9 18 14 27 7 26 13 21 18 29 16 24 24 15 26 10 24 Z M12 21 17 22 22 19 17 19 Z")}
+  }
+}
 #loot-search-channel {width:50px;height:50px}
 #loot-search-kindling {position:absolute;right:34px;bottom:28px;text-shadow:var(--shadow)}
 #rift-encounter-log {position:absolute;left:50%;translate:-50% 0;bottom:98px;width:480px;text-align:center;pointer-events:none;

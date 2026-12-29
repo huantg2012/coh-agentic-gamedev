@@ -2,14 +2,24 @@
   "version": 2,
   "feature": "COH-F028",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
   "reviewed": [
+    "src/ui/apparel-presentation.ts",
+    "src/ui/dom/defense-panel.ts",
     "src/ui/dom/station-styles.ts"
   ],
   "approved": {
     "src/ui/dom/station-styles.ts": {
-      "sha": "5da84560ecaae337e72903dfde0f7a0563ee74b48c25ed18f0fbc71557598b6b",
-      "shape": "7f1ccd3d990eb7d36b4a4ff62aee4792485eaa2a739a5af22d915bb187b3c959"
+      "sha": "8544b57b9294263f6e0e38f78b29129cfdfb791ca49715cdb80cd66b0b3225c9",
+      "shape": "1a7b96c05a83458c54d084ba94c69ffd6a4e2373a234a65e8f3025e9d45e62d2"
+    },
+    "src/ui/apparel-presentation.ts": {
+      "sha": "2d4848257846764126a850ff06d126fe9a5b57e031ed8a7706a4d2e1d70b19b2",
+      "shape": "981898a88c1110e3db2c80b22c14db5063c62e90b5051315eae94e29704ae548"
+    },
+    "src/ui/dom/defense-panel.ts": {
+      "sha": "c47be812981676e44f5ed98d22c85aa57621f7e961044330f78ca4997db36a3d",
+      "shape": "0749c421dffd280704e285283a4771b3ec9a12970591260f5251a178bec46cd0"
     }
   }
 }

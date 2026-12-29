@@ -50,6 +50,7 @@ export const packStyles = `
 .inventory-field-gear>span,.inventory-field-gear small{white-space:nowrap}
 #inventory-panel .inventory-field-gear .inventory-gear{min-width:0;flex:0 1 39px}
 .inventory-field-gear .inventory-gear img{max-width:100%}
+#inventory-panel .inventory-field-gear .gear-mark {position:absolute;left:-4px;top:-2px;width:17px;height:17px;z-index:1}
 .inventory-field-gear>span {letter-spacing:1.3px;color:var(--fog);margin-right:4px}
 .inventory-field-gear small {margin-left:auto;color:var(--fog);font-size:12px}
 #inventory-panel .inventory-gear {position:relative;height:46px;display:flex;align-items:center}
@@ -113,7 +114,7 @@ export const packStyles = `
 #dom-ui-root .inventory-item.is-looking:focus-visible {outline:none}
 .inventory-item.is-looking {color:#e6e9e2}
 .inventory-item.is-looking::after {content:"";position:absolute;inset:8px auto 8px 0;width:3px;background:#bb7566;clip-path:polygon(0 0,90% 12%,100% 75%,0 100%)}
-.inventory-item-image {display:grid;place-items:center;height:100%;width:100%}
+.inventory-item-image {display:grid;place-items:center;height:100%;width:100%;position:relative}
 .inventory-item-image img {width:46px;height:46px;object-fit:contain;filter:drop-shadow(1px 2px 3px #000b);transition:scale .25s var(--ease-out)}
 .inventory-item:hover img {scale:1.085}
 .inventory-item-copy {display:flex;min-width:0;flex-direction:column;gap:3px}
@@ -147,6 +148,8 @@ export const packStyles = `
 .inventory-detail .inventory-art {float:right;display:grid;place-items:center;width:92px;height:95px;margin:0 0 8px 12px;animation:press-arrive .27s var(--ease-out)}
 .inventory-art img {height:90px;width:90px;object-fit:contain;filter:drop-shadow(0 4px 4px #01090cab)}
 #inventory-panel .inventory-detail h3 {font:600 24px/32px var(--ui-title);letter-spacing:2px;margin:10px 0 5px}
+#inventory-panel .inventory-detail h3 .gear-seal {margin-left:9px;vertical-align:3px}
+#inventory-panel .inventory-detail h3:has(.gear-seal) {font:600 21px/29px var(--ui-title);letter-spacing:1px}
 .inventory-detail-meta {font:500 12px/20px var(--ui-font);color:#b2c3be;min-height:44px}
 #inventory-panel .inventory-detail p {font:500 14px/22px var(--ui-title);letter-spacing:.55px;color:#ced6cf;margin:10px 0 13px;clear:both}
 .inventory-stat {display:flex;align-items:baseline;justify-content:space-between;gap:15px;clear:both;min-height:31px;
@@ -154,7 +157,9 @@ export const packStyles = `
 .inventory-stat strong {font:500 14px/21px var(--ui-num);color:var(--ivory);text-align:right}
 .inventory-detail-uses strong,.inventory-comparing {color:var(--sea)}
 .inventory-comparing {font:12px/20px var(--ui-font);text-align:right;margin-bottom:5px}
-#inventory-panel .inventory-detail .inventory-flaw {color:#d6a38d;margin:5px 0;font-weight:600}
+#inventory-panel .inventory-detail .inventory-flaw {color:#d6a38d;margin:5px 0;font:500 13px/20px var(--ui-font);letter-spacing:.15px;text-wrap:balance}
+#inventory-panel .inventory-detail .inventory-word {color:#acd4c9;margin:7px 0}
+#inventory-panel .inventory-detail .direct-locked {color:var(--fog);font:13px/20px var(--ui-font);margin:6px 0}
 .inventory-explanation p{white-space:pre-line}
 .inventory-explanation {border-top:1px solid var(--line);margin-top:8px;padding:8px 0}
 .inventory-explanation summary {cursor:pointer;color:var(--sea);letter-spacing:1px}
@@ -165,12 +170,15 @@ export const packStyles = `
 .inventory-detail.is-empty {display:flex;flex-direction:column;align-items:center;justify-content:center;}
 .inventory-detail.is-empty::before {content:"";background:url('/assets/print/lantern.svg') center/contain no-repeat;height:70px;width:60px;opacity:.54}
 .inventory-detail.is-empty p {max-width:208px;text-align:center}
-.inventory-actions {display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between;flex:none;
+.inventory-actions {display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;justify-content:space-between;flex:none;
  border-top:1px solid var(--line);padding-top:8px;margin-top:7px}
 .inventory-actions:empty {display:none}
 #inventory-panel .inventory-action {min-height:36px;font:600 14px/22px var(--ui-title);color:var(--ivory);letter-spacing:.9px;padding:4px 3px}
 #inventory-panel .inventory-action:only-child {margin-left:auto}
 #inventory-panel .inventory-action.inventory-discard {position:relative;color:var(--rust)}
+.discard-warning {display:none;width:100%;font:500 13px/20px var(--ui-font);color:#eab49f}
+.inventory-actions:has(.inventory-discard:is(:focus-visible,:hover,.is-holding)) .discard-warning {display:block}
+#inventory-panel .discard-warning + .inventory-discard {margin-left:auto}
 #inventory-panel .inventory-action:hover {color:#f1f3ea}
 .inventory-discard.is-holding::after {content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--rust);
  transform-origin:left;animation:hold-discard var(--discard-hold-duration) linear both}
@@ -183,6 +191,7 @@ export const packStyles = `
 #inventory-panel:not(.is-prepare) .inventory-message:empty {display:none}
 #inventory-panel.is-rift .inventory-key-help {font-size:12px;color:var(--fog)}
 #inventory-panel.is-rift .inventory-primary {font:600 14px/21px var(--ui-title);letter-spacing:.6px;color:var(--ivory);white-space:nowrap}
-#inventory-panel.is-rift button.inventory-primary:disabled {color:var(--rust)}
+#inventory-panel.is-rift button.inventory-primary:disabled {color:var(--fog)}
+#inventory-panel.is-exchange .inventory-message.is-over {color:var(--rust)}
 #inventory-panel.is-rift :is(.inventory-primary:enabled,.inventory-close):hover {color:#e7f0e6;translate:0 -1px}
 `;

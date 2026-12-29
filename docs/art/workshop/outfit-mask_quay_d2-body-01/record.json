@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_quay_d2",
+  "stage": "body",
+  "title": "双罐面罩 · 侵染 · 形体素模",
+  "note": "两只绛红滤罐交替排气，在浓雾里压低侵蚀。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "双罐面罩 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_quay_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "3786e96dac0bdfd7e2cd1332084fca1351a351f2e3c6978366ba3e6d9dd37db3"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_quay_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "8e1a5bce47e0e1a0a9530a177d7bb7df6f58e0bc7d9a33b2e3c0b17d348ed8ab"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.853Z"
+}

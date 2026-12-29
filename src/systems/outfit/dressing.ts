@@ -122,6 +122,8 @@ interface DressingOptions {
   configureMesh?: ConfigureMesh;
   fallback?: T.Object3D;
   held?: T.Group;
+  /** The shadow follows the near hand through a spent weapon's last swing. */
+  heldWeapon?: () => string | null;
 }
 export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
   let body: T.SkinnedMesh | undefined;
@@ -207,6 +209,7 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
     let previous: WornModels | undefined;
     const update = () => {
       const next = readWornModels();
+      if (options.heldWeapon) next.weapon = options.heldWeapon();
       if (previous && apparelSlots.every(s=>previous![s]===next[s]) &&
           previous.weapon === next.weapon && previous.charm === next.charm &&
           previous.tools.length === next.tools.length && previous.tools.every((id, i) => id === next.tools[i])) return;
@@ -225,7 +228,14 @@ export function dressKeeper(keeper: T.Object3D, options: DressingOptions = {}) {
       for (const [i, b] of belt.entries()) b.pivot.visible = !s?.show || u?.slot !== i;
       return s?.body;
     },
-    set, pose, follow, strike:(attack?:WeaponAttackPose)=>articulate?.(attack),
+    set, pose, follow,
+    strike(attack?: WeaponAttackPose) {
+      if (options.heldWeapon) {
+        const next = options.heldWeapon();
+        if (next !== bar.modelId) void bar.set(next);
+      }
+      articulate?.(attack);
+    },
     dispose() {
       disposed = true;
       for (const p of pieces) p.mesh.clear();

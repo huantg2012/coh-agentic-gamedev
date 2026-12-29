@@ -1,0 +1,33 @@
+{
+  "model": "outfit/hand_leather_d4",
+  "stage": "review",
+  "title": "皮手套 · 尽染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "皮手套 · 尽染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "皮手套 · 尽染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "16923bd5132e89426136e1d9707561ffc5fd1ec50c32c35a175f32e98b24ea59",
+    "rig": "d4a42bf4fc7b512a85edcfd0cd8d5d1524383adcd92b7afd1e4f6e9066ee2d82",
+    "animation": "7898e6ed08a0caed09f54ae9a713ba83fa36fdea5adb0739064905d7bdbe29ca",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:29.077Z"
+}

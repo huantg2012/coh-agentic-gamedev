@@ -1,0 +1,34 @@
+{
+  "model": "outfit/pick_hammer_d1",
+  "stage": "body",
+  "title": "尖锤 · 沾染 · 形体素模",
+  "note": "尖锤的鲸首向前伸出一根象牙白独角，蓝眼下露白色喉褶。弧形灰皮柄嵌铜箭纹。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "尖锤 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-pick_hammer_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "9d083209ae73aef24ce2f472483fd214cb674664eed1ed14652812190096410a"
+      ]
+    },
+    "views": {
+      "dir": "outfit-pick_hammer_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b2eb619ba490320344cf32c7212907c264584551e393e76ce9c88d14b7bbc4d2"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:19:53.930Z"
+}

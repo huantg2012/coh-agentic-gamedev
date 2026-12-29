@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_lamp_d3",
+  "stage": "body",
+  "title": "矿帽 · 深染 · 形体素模",
+  "note": "低沿深褐矿帽，旧皮带箍冠。铜反射罩内嵌暖色灯芯，电线越过头顶接入后方储电罐。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "矿帽 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_lamp_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "fa09f8a449892fdb397cc92951b719fe718a35b355fbfd5928ca52a2f01e5a4e"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_lamp_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "5f06d3ace78b25e9f6b8b7bd982fea460217b38ae0e2c8048f7f2f2417048df4"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:42:34.131Z"
+}

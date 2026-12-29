@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_pearl_d4",
+  "stage": "body",
+  "title": "鳞甲 · 尽染 · 形体素模",
+  "note": "护肩的贝鳞层层咬合，承力时泛起潮光。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "鳞甲 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_pearl_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "dd2f5a826987647be5ff679cec188d472a024ae478dd03d078d8b3955a3510fc"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_pearl_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "795bc26c49b39da3a13911fe3c191688a7400ee09cbb4a15d66fc24a05a0e170"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:34:20.406Z"
+}

@@ -1,0 +1,28 @@
+{
+  "model": "outfit/head_net_d1",
+  "stage": "views",
+  "title": "网帽 · 沾染 · 正侧背结构",
+  "note": "墨绿针织帽外覆粗绳菱网。网结沿帽冠铺开，右边别扇贝和藤壶，帽后垂线。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "网帽 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "head_net.png",
+    "sha256": "1259ab3430b578228abd6067e87a34423c7721a294a8c24f97d9e0b719ef6cfb",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 327,
+      "top": 0,
+      "width": 927,
+      "height": 314
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:18:17.030Z"
+}

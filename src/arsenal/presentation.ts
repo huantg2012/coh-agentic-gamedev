@@ -1,6 +1,7 @@
 import type { BreachKind } from '@/types/inventory-types';
 import { armorSlot, isWeapon, type Base } from '@/systems/arsenal/catalog';
 import type { AttackPlan } from '@/systems/arsenal/projection';
+import { gradedModelId } from '@/systems/outfit/catalog';
 import type { WornModels } from '@/systems/outfit/dressing';
 import { distance, seconds } from '@/systems/arsenal/wording';
 import { mark } from './ornament';
@@ -8,6 +9,7 @@ import { hasMotionStudy } from './motion-workshop';
 
 export type Showcase = {
   id: string;
+  modelId?: string;
   name: string;
   plan?: AttackPlan;
   use?: { kind: BreachKind; ms: number; name: string };
@@ -39,9 +41,10 @@ export const viewers = (spec: Showcase) =>
   ${spec.plan || spec.use || handPreview(spec) ? '<button data-view="near">第一人称</button>' : ''}
   ${spec.plan && hasMotionStudy(spec.plan.base) ? `<a href="./weapon-motion.html?weapon=${encodeURIComponent(spec.plan.base)}" target="_blank" rel="noopener">武器动作工坊 ↗</a>` : ''}</div>`
     : '';
-export function baseWear(b: Base) {
+export function baseWear(b: Base, rank = 1) {
   const wear = plain();
   const slot = isWeapon(b) ? 'weapon' : armorSlot(b);
-  wear[slot] = b.id;
-  return { wear, slot };
+  const modelId = gradedModelId(b.id, rank);
+  wear[slot] = modelId;
+  return { wear, slot, modelId };
 }

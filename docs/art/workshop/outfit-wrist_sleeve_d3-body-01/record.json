@@ -1,0 +1,34 @@
+{
+  "model": "outfit/wrist_sleeve_d3",
+  "stage": "body",
+  "title": "防水袖套 · 深染 · 形体素模",
+  "note": "深绿防水布形成螺旋褶，上端黄布抽口穿麻绳，下端三道窄褶。前面缝一块雨云补丁。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "防水袖套 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-wrist_sleeve_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "b9ae18b275a2a288f48ed81d47d8716cf358cddfe0a8d10ada47a8934a26612d"
+      ]
+    },
+    "views": {
+      "dir": "outfit-wrist_sleeve_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "a126612083d6c06f6714e8916a2d1281e09ee5f8648f4aa52cd24baed8ab6fa6"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:11:51.614Z"
+}

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_pilot_d1",
+  "stage": "body",
+  "title": "多袋背心 · 沾染 · 形体素模",
+  "note": "斜挎带的四只皮匣能多装几件寻回物。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "多袋背心 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_pilot_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "cacf44d3eb3511643ab215c59ef039343287024e197f62562248b0849d394233"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_pilot_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "e63a40477a98ebd906c229762f0ade6790800cc9e990a96e68d0e0bf81fe6676"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:15:46.269Z"
+}

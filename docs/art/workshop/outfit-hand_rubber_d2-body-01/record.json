@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_rubber_d2",
+  "stage": "body",
+  "title": "橡胶手套 · 侵染 · 形体素模",
+  "note": "琥珀色橡胶长指，指腹带横纹。酒红罗纹腕口，手背压红色闪电标记。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "橡胶手套 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_rubber_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "17e60e320fece67f772578ac18ffd29cee36585b6156bbc869b8e08d7656c4a0"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_rubber_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "906eee59fa8f93a72f0fe2b38a648bf9cf80417ff8f2dbcd2a83dca52933290a"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.823Z"
+}

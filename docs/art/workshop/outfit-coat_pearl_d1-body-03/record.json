@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_pearl_d1",
+  "stage": "body",
+  "title": "鳞甲 · 沾染 · 形体素模",
+  "note": "护肩的贝鳞层层咬合，承力时泛起潮光。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "鳞甲 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_pearl_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "df333bc3fbef76c4f26520144e12837c99c2f62d393739fd72eba8b4d604f358"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_pearl_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "a18c0dd1a7c3c29b024b31f871f9a70215f237b7750835927ead6f7431506ab1"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:48:05.159Z"
+}

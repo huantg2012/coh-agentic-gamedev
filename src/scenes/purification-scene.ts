@@ -1,5 +1,5 @@
 import { weaponSpec, garmentSpec, gearOf, gearName } from '@/systems/arsenal/catalog';
-import { offeringSummary } from '@/systems/arsenal/describe';
+import { gearQuality, offeringSummary } from '@/systems/arsenal/describe';
 import { restoreProceduralWorld } from '@/managers/rift-recovery';
 import { projectItemForPlayer } from '@/systems/contaminant-catalog';
 import { outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
@@ -80,7 +80,6 @@ import { pauseMenu } from '@/ui/dom/pause-menu';
 import type { ChargeChangeEntry } from '@/ui/dom/impact-result-panel';
 import type { PhaseChangeInfo } from '@/systems/tide-system';
 import { TileType } from '@/types/game-types';
-import type { ContaminantType } from '@/types/game-types';
 import { createGamePanel, getDomUiRoot, showToastInline, mountCrossing } from '@/ui/dom/panel-styles';
 import { GameEvent } from '@/types/events';
 import type { TileMapData } from '@/types/map-types';
@@ -1226,9 +1225,10 @@ export class PurificationScene extends Phaser.Scene {
     const names = transformResults.map(r => {
       const item = inventoryStore.getItem(r.itemId);
       if (item?.kind === 'contaminant') return projectItemForPlayer(item.contaminant).name;
-      return item ? gearName(gearOf(item)!) : '物件';
+      const gear = item && gearOf(item);
+      return gear ? gearName(gear) + '（' + gearQuality(gear).display_name + '）' : '物件';
     });
-    const text = `供奉完成：${names.join('、')}。已揭晓并收入储藏。`;
+    const text = `供奉完成　${names.join('、')}已入库。`;
 
     showToastInline(text, { color: 'var(--sea)', durationMs: 3000 });
   }
@@ -1320,11 +1320,12 @@ export class PurificationScene extends Phaser.Scene {
   }
 
   /** Snapshot current defense slot charge levels before impact application (D2). */
-  private snapshotDefenseCharges(): { slotIndex: number; id: string; type: ContaminantType | null; weaponDefinitionId?: string; publicName: string; publicIcon?: string; charges: number; threshold: number }[] {
+  private snapshotDefenseCharges() {
     return inventoryStore.getOfferingItems().flatMap((item, slotIndex) => item ? [{
       slotIndex, id: item.id, type: item.kind === 'contaminant' ? item.contaminant.type : null,
       weaponDefinitionId: item.kind === 'weapon' ? item.weapon.definitionId : undefined,
-      publicName: item.kind === 'contaminant' ? projectItemForPlayer(item.contaminant).name : item.kind === 'apparel' ? garmentSpec(item.apparel)!.name : weaponSpec(item.weapon)!.name,
+      publicName: item.kind === 'contaminant' ? projectItemForPlayer(item.contaminant).name : gearName(gearOf(item)!),
+      qualityRank: item.kind === 'contaminant' ? undefined : gearQuality(gearOf(item)!).quality_rank,
       publicIcon: outfitIcon(outfitModelId(item)),
       charges: getEquipmentLifecycle(item).impactCharges,
       threshold: equipmentLifecycleDefinition(item).offeringCharges,
@@ -1345,7 +1346,7 @@ export class PurificationScene extends Phaser.Scene {
       const gearSummary = transformed && current && current.kind !== 'contaminant'
         ? offeringSummary(gearOf(current)!) : undefined;
       return { itemId: entry.id, slotIndex: entry.slotIndex, type: entry.type, weaponDefinitionId: entry.weaponDefinitionId,
-        publicName: entry.publicName, publicIcon: entry.publicIcon,
+        publicName: entry.publicName, publicIcon: entry.publicIcon, qualityRank: entry.qualityRank,
         revealedName: revealed?.name ?? apparel?.name ?? weapon?.name, revealedSummary: revealed?.summary ?? gearSummary,
         revealedIcon: transformed && current ? outfitIcon(outfitModelId(current)) : undefined,
         revealedInert: revealed?.inert,

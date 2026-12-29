@@ -1,9 +1,11 @@
 import { qualities } from '@/generated/arsenal-data';
+import { CATALOG_QUALITIES } from '@/generated/contaminant-catalog-data';
 import {
   byGrantId,
   grantEntries,
   grantOptions,
   maxBatch,
+  type GrantEntry,
   type GrantDestination,
   type GrantRequest,
 } from '@/systems/debug-grant';
@@ -30,6 +32,10 @@ export function suggestion(input: string) {
   return commands.find((c) => c.id !== key && (c.id.startsWith(key) || c.name.startsWith(key)));
 }
 const findEntry = (text: string) => byGrantId.get(text) ?? grantEntries.find((e) => e.name === text);
+export function grantQualityName(entry: GrantEntry, rank: GearRank) {
+  const q = qualities[rank];
+  return entry.base ? q.display_name : entry.group === '灯饰' ? '' : CATALOG_QUALITIES[q.id]!.name;
+}
 export function matches(text: string) {
   const key = text.trim().toLowerCase().replace(/\s+/g, '');
   const exact = findEntry(key);
@@ -73,7 +79,8 @@ export function parseCommand(input: string): Command {
   const req: GrantRequest = { id: entry.id, rank: 0, quantity: 1, dest: 'stash' };
   const used = new Set<string>();
   for (const token of options) {
-    const rank = qualities.findIndex((q) => q.id === token || q.display_name === token);
+    const rank = qualities.findIndex((q, i) => q.id === token || grantQualityName(entry, i as GearRank) === token ||
+      (entry.base && q.legacy_name === token));
     const dest = (Object.keys(destinations) as GrantDestination[]).find((k) => [k, destinations[k]].includes(token));
     let field: string;
     if (rank >= 0) {

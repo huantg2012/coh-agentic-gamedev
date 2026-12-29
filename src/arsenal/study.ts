@@ -32,7 +32,7 @@ interface Selection {
 }
 const fresh = (): Selection => ({ fit: empty(), page: 'pre', example: 0, expanded: false, top: 0, right: 0 });
 
-export function itemSheet(host: HTMLElement) {
+export function itemSheet(host: HTMLElement, onModelChange?: () => void) {
   const memory = new Map<string, Selection>();
   const mobile = () => matchMedia('(max-width:890px)').matches;
   const el = (q: string) => host.querySelector<HTMLElement>(q)!;
@@ -41,7 +41,9 @@ export function itemSheet(host: HTMLElement) {
 
   function paint(message = '', pageChange = false, opening = false) {
     const p = project(b, s.fit);
-    show = { name: p.z.name, id: b.id, ...baseWear(b), plan: p.plan };
+    const previous = show?.modelId;
+    show = { name: qualified(p), id: b.id, ...baseWear(b, p.z.rank.quality_rank), plan: p.plan };
+    if (!opening && previous !== show.modelId) onModelChange?.();
     const sheet = el('.sheet-result'),
       pool = el('#pool-content'),
       btn = el('.peek');
@@ -125,7 +127,7 @@ export function itemSheet(host: HTMLElement) {
     else if (data.remove) pick(s.fit[data.remove as Position], '#' + data.remove);
     else if (data.clear !== undefined) {
       s.fit = empty();
-      paint('已恢复普通品质');
+      paint('已恢复沾染预览。');
       focus('[data-change=rank][data-i="0"]');
     } else if (data.sample !== undefined) {
       const sample = recipes[s.example]?.sample;
@@ -144,9 +146,9 @@ export function itemSheet(host: HTMLElement) {
       grade(b, s.fit, i as GearRank);
       paint(
         i > previous && previous < 2
-          ? '已按品质补齐示例词缀，可以逐条替换。'
+          ? '已按预览档位补齐示例词缀，可以逐条替换。'
           : i === 1 && previous > 1
-            ? '优良仅保留最后选择的一条词缀。'
+            ? '侵染预览只保留最后选择的词缀。'
             : '',
       );
       focus(`[data-change=rank][data-i="${i}"]`);
@@ -155,7 +157,7 @@ export function itemSheet(host: HTMLElement) {
       paint();
       focus(`[data-change=test][data-i="${i}"]`);
     } else if (change === 'pt' || change === 'st') {
-      toggleTier(s.fit, change === 'pt' ? 'pre' : 'post');
+      toggleTier(b, s.fit, change === 'pt' ? 'pre' : 'post');
       paint();
       focus(`[data-change="${change}"]`);
     }

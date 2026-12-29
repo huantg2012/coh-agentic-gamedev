@@ -1,0 +1,34 @@
+{
+  "model": "outfit/wrist_band_d4",
+  "stage": "body",
+  "title": "腕带 · 尽染 · 形体素模",
+  "note": "靛蓝、米白布斜绕成腕带。绣浪花，布边起毛。朱绳下悬一节鱼脊。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "腕带 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-wrist_band_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "767245f201d97fa3a0af92add799ea38d6deda8f3305238feb9b4458975edf65"
+      ]
+    },
+    "views": {
+      "dir": "outfit-wrist_band_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "1fe77ba85b76debbf7c4fe734eab428081303d29ec74fc367593b0d0b49d66cc"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:11:51.602Z"
+}

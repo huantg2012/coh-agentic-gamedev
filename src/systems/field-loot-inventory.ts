@@ -1,4 +1,5 @@
-import { weaponSpec } from '@/systems/arsenal/catalog';
+import { weaponSpec, type GearItem } from '@/systems/arsenal/catalog';
+import { discernible } from '@/systems/crystal/field-focus';
 import { itemWorldPixels } from '@/ui/contaminant-presentation';
 import { renderCrowbarPixels } from '@/art/crowbar-pixels';
 /** Revealed field items: a projection of InventoryStore, never a second inventory. */
@@ -27,9 +28,10 @@ export function validateFieldLootRuntimeState(value: unknown): value is FieldLoo
 }
 
 /** Call only AFTER a successful take/reveal transaction (also used by bag exchange). */
-export function notifyFieldAcquisition(ids: readonly string[]): void {
+export function notifyFieldAcquisition(ids: readonly string[]): GearItem[] {
   const run = inventoryStore.getRun();
-  if (!run || run.status !== 'active') return;
+  const gear: GearItem[] = [];
+  if (!run || run.status !== 'active') return gear;
   if (acquisitionRun !== run.id) {
     acquisitionRun = run.id;
     acquiredIds.clear();
@@ -41,8 +43,9 @@ export function notifyFieldAcquisition(ids: readonly string[]): void {
     acquiredIds.add(id);
     if (item.kind === 'contaminant') {
       eventBus.emit(GameEvent.CONTAMINANT_ACQUIRED, { contaminant: item.contaminant });
-    }
+    } else gear.push(item);
   }
+  return gear;
 }
 
 export interface FieldLootInput {
@@ -112,8 +115,9 @@ export class FieldLootInventory {
     if (!run || run.status !== 'active' || item.location.runId !== run.id) return false;
     const position = item.location.position;
     const player = this.getPlayerPos();
-    return Math.hypot(position.x - player.x, position.y - player.y) <= GAME_CONSTANTS.LOOT.SEARCH_RADIUS
-      && this.getVisibilityAt(position) > 0 && this.legalGround(position);
+    if (Math.hypot(position.x - player.x, position.y - player.y) > GAME_CONSTANTS.LOOT.SEARCH_RADIUS) return false;
+    const light = this.getVisibilityAt(position);
+    return (item.kind === 'contaminant' ? light > 0 : discernible(light)) && this.legalGround(position);
   };
 
   readonly canDrop = (position: Readonly<Vector2>): boolean => {

@@ -1,5 +1,5 @@
 import type { Belonging } from '@/systems/arsenal/manifest';
-import { breach } from '@/generated/arsenal-data';
+import { breach, qualities } from '@/generated/arsenal-data';
 import { injuryText, round2, type GearReport } from '@/systems/arsenal/events';
 import { mechanics, debts, type Cost } from '@/systems/arsenal/catalog';
 import { breachEffect, seconds, soundRange } from '@/systems/arsenal/wording';
@@ -7,8 +7,8 @@ import { bodyPercent } from '@/ui/assimilation-readout';
 import { printText } from './print-text';
 
 const time = (ms: number) => Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0');
-const row = (key: string, value: string) =>
-  `<div class="gear-fact"><b>${printText(key)}</b><span>${printText(value)}</span></div>`;
+const row = (key: string, value: string, rank?: number) =>
+  `<div class="gear-fact"><b>${printText(key)}${rank ? ' ' + gradeSealHtml(rank) : ''}</b><span>${printText(value)}</span></div>`;
 const summary = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join('　');
 const fmt = (n: number) => (n > 0 && n < 0.005 ? '不足 0.01' : String(round2(n)));
 
@@ -70,27 +70,43 @@ function eventText(line: string, savedSound?: number) {
   }).join(' · ');
 }
 
-export function kitList(items: readonly Belonging[]) {
-  const states = { spent: '耗尽', lost: '遗失', left: '留在原地', kept: '随身带回' } as const;
-  return (Object.keys(states) as (keyof typeof states)[])
-    .map((state) => {
-      const list = items.filter((r) => r.state === state);
-      if (!list.length) return '';
-      const names = list.map((item) => item.name + (item.remaining ? '（余 ' + item.remaining + '）' : ''));
-      return row(states[state] + ' ' + list.length, names.join('、'));
-    })
-    .join('');
+/** The receipt can outlive the item and is also rendered without a DOM. */
+export function gradeSealHtml(rank?: number) {
+  const label = rank && qualities[rank - 1]?.display_name;
+  return label ? `<span class="gear-seal">${printText(label)}</span>` : '';
 }
-export function recap(report: GearReport, cargo: string) {
+
+export function kitList(items: readonly Belonging[]) {
+  const groups = [
+    ['lost', '遗失'], ['broken', '损坏'], ['spent', '耗尽'], ['left', '留在原地'], ['kept', '带回原物'],
+  ] as const;
+  return groups.map(([state, title]) => {
+    const list = items.filter(item =>
+      (item.state === 'spent' && item.qualityRank ? 'broken' : item.state) === state);
+    if (!list.length) return '';
+    const names = list.map(item => {
+      const left = item.remaining
+        ? `<small>${item.qualityRank ? '耐久 ' : '余 '}${item.remaining}</small>` : '';
+      return `<li><span>${printText(item.name)}</span>${gradeSealHtml(item.qualityRank)}${left}</li>`;
+    });
+    return `<section class="kit-list" data-state="${state}"><h3>${title} ${list.length}</h3><ul>${names.join('')}</ul></section>`;
+  }).join('');
+}
+export function recap(report: GearReport, cargo: string, belongings: readonly Belonging[] = []) {
   const t = report.totals;
+  // A broken weapon is already gone from inventory. Match its receipt by
+  // physical ID, and stamp only the first row of a continuous attack.
+  const ranks = new Map(belongings.map(item => [item.id, item.qualityRank]));
   const actions = report.actions
-    .map((r) => {
+    .map((r, index) => {
       const desc = summary(
         eventText(r.line, r.sound),
         r.clipped !== undefined && r.clipped > 0 && '额外伤害超出上限 ' + fmt(r.clipped),
         r.remaining !== undefined && (r.remaining > 0 ? '剩余耐久 ' + r.remaining : '武器已损毁'),
       );
-      return row(time(r.at) + (r.source ? '　' + r.source : ''), desc);
+      const stamp = r.source && r.itemId && r.itemId !== report.actions[index - 1]?.itemId
+        ? ranks.get(r.itemId) : undefined;
+      return row(time(r.at) + (r.source ? '　' + r.source : ''), desc, stamp);
     })
     .join('');
   const sourceNames: Record<string, string> = {

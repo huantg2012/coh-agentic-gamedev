@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_filter_d1",
+  "stage": "body",
+  "title": "滤毒面罩 · 沾染 · 形体素模",
+  "note": "深绿橡胶面罩，圆镜外有黑胶垫，呼吸阀分列两颊。赤铜长罐斜向前下，右颊下的短软管接缝皮气囊。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "滤毒面罩 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_filter_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "442dabfc249f58e31f037fffd3c78d2dad103a9cf99458cc31543f08e62af83c"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_filter_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "9052f85ffcff7f9f4c988cac237a92cbe09adffca58925506e0cceeb83e169b5"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:02:55.571Z"
+}

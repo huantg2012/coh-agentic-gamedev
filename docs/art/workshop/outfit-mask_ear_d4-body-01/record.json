@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_ear_d4",
+  "stage": "body",
+  "title": "护耳面罩 · 尽染 · 形体素模",
+  "note": "暗绿色软衬与旧镍框夹住琥珀色横面窗，竖栅保护口鼻。厚铜耳罩沿耳壳逐圈隆起，后部双扣固定。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护耳面罩 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_ear_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "98a8f5f430de328647d049dea7101d9060b7d5574220693c99fd3a7943016666"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_ear_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "476d5193006c29e11b02bc07a2b005bfa4727c0827273e3a5d19fc6161ec0e41"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:02:55.557Z"
+}

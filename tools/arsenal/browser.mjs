@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { createServer, preview } from 'vite';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { checkRelease, checkEvidence } from './release-browser.mjs';
+import { checkRelease, checkEvidence, checkDyeFolio } from './release-browser.mjs';
 import { checkBody } from './body-browser.mjs';
 import { checkConsole } from './console-browser.mjs';
-import { checkCold } from './production-browser.mjs';
+import { checkCold, replayBrokenWeapon } from './production-browser.mjs';
 import { checkExtract } from './extraction-browser.mjs';
 import { checkMelee } from './melee-browser.mjs';
 import { checkFocus } from './focus-browser.mjs';
@@ -31,7 +31,7 @@ const server = url
   ? null
   : built
     ? await preview({ preview: { host: '127.0.0.1', port: 5229, open: false }, logLevel: 'error' })
-    : await createServer({ server: { host: '127.0.0.1', port: 5219, open: false }, logLevel: 'error' });
+    : await createServer({ server: { host: '127.0.0.1', port: 5219, open: false, watch: null, hmr: false }, logLevel: 'error' });
 let browser;
 try {
   if (!built) await server?.listen();
@@ -56,12 +56,25 @@ try {
   // The live weapon sweep is much longer than the UI checks.
   // The live patrol depends on the world chosen for this unseeded new game.
   if (targets.has('release')) checks.release = checkRelease;
+  if (targets.has('replay')) checks.replay = async (api) => {
+    const checkpoint = await checkRun(api);
+    const dist = await preview({ preview: { host: '127.0.0.1', port: 5229, open: false }, logLevel: 'error' });
+    try {
+      await replayBrokenWeapon(api, dist.resolvedUrls.local[0], checkpoint);
+    } finally {
+      await dist.close();
+    }
+  };
   if (targets.has('evidence')) checks.evidence = checkEvidence;
+  if (!targets.size || targets.has('dye-folio')) checks['dye-folio'] = checkDyeFolio;
   if (targets.has('salvage')) checks.salvage = (api) => checkCold(api, true);
   if (targets.has('melee')) checks.melee = checkMelee;
   if (targets.has('focus')) checks.focus = checkFocus;
   if (targets.has('console')) checks.console = checkConsole;
   if (targets.has('body')) checks.body = checkBody;
+  if (!targets.size || targets.has('dye-ui')) checks['dye-ui'] = (await import('./dye-ui-browser.mjs')).checkDyeUI;
+  if (!targets.size || targets.has('dye-field')) checks['dye-field'] = (await import('./dye-field-browser.mjs')).checkDyeField;
+  if (targets.has('dye-perf')) checks['dye-perf'] = (await import('../outfit/dye/benchmark.mjs')).checkDyePerformance;
   if (targets.has('weapons')) checks.weapons = checkAllWeapons;
   if (targets.has('practice-weapons')) checks['practice-weapons'] = checkPracticeWeapons;
   for (const target of targets) assert.ok(Object.hasOwn(checks, target), 'Unknown target ' + target);

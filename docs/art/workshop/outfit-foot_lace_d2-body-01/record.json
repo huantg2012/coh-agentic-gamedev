@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_lace_d2",
+  "stage": "body",
+  "title": "绑带靴 · 侵染 · 形体素模",
+  "note": "深靛长靴，黄带穿过两侧扣眼在鞋面上交叉。脚跟包旧铜，靴口悬下红珠。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "绑带靴 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_lace_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "3dc56bdb2d99023097c17a4e674c2ac67c39d52d989fdedabdb8e01699cc2418"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_lace_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "6129c2c6427f47b9ea1b912c2993e5552a99d033cbcc777f9f88371718eb84ca"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:10:01.173Z"
+}

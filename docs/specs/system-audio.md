@@ -3,8 +3,8 @@ status: ACTIVE
 created-by: design agent
 created-date: 2026-08-19
 created-when: Slice 9 设计阶段
-last-modified-by: Codex（第一人称裂隙巨兽）
-last-modified-date: 2026-12-27
+last-modified-by: Codex（装备揭晓）
+last-modified-date: 2026-12-29
 interface-changed: true
 slice: 9
 interfaces-with:
@@ -20,13 +20,17 @@ exposes:
   - AudioManager.playSFX(key, config?) / playAmbient(key, fadeIn?) / stopAmbient(key, fadeOut?)
   - AudioManager.setLayerVolume(layer, volume, duration?) / playSpatialSFX(key, sourcePos, listenerPos, config?)
   - AudioManager.pauseAll() / resumeAll() / unlock()
-  - 资产 key 注册表（71 个 key，每个非空 .ogg + .mp3）
+  - 资产 key 注册表（75 个 key，每个非空 .ogg + .mp3）
   - 分组默认音量 Master 1.0 / BGM 0.6 / Ambient 0.5 / SFX 0.8（本 Slice 不暴露调节面板）
   - 同时 8 轨、溢出与 UI 不被踢
   - 距离衰减（tile）：敌人 5–8、点声源 3–6、改写体 hum 10–15、边界脉冲 0–2
 ---
 
 # 系统设计：音频（氛围床 + 裂隙分层 + 清单音效）
+
+## 装备首次显露
+
+玩家首次看清一件已揭晓的武器或防具时，裂隙场景按实物受染档位播放本地短音。沾染是干脆的接触声，侵染多一声稍迟的回音，深染出现双重共振，尽染骤停后余下一次轻碰。同批只取最高档，再拾取和读档不重复。声源不定位，不通知敌人。按低优先级播放，平时音量系数 0.6，被察觉或追击时降至 0.28。可见条件与[装备拾获](system-field-inventory.md#玩家在哪里看见受染)相同。
 
 ## 第一人称裂隙巨兽（2026-12-23）
 
@@ -115,7 +119,7 @@ interface PlayBgmOpts {
 
 ### A. 资产合同
 
-1. **注册表即清单**：下文「资产表」71 个 key 是现行目录（Slice 9 的 39 个、翻找 4 个、悬海 6 个、巨兽 6 个、扑击和呼应 2 个、四类近战 12 个、检视 2 个）。每个 key = 文件名不含扩展名。BootScene 预加载全部 key 的 `.ogg` 与 `.mp3`。
+1. **注册表即清单**：下文「资产表」75 个 key 是现行目录（Slice 9 的 39 个、翻找 4 个、悬海 6 个、巨兽 6 个、扑击和呼应 2 个、四类近战 12 个、检视 2 个、装备揭晓 4 个）。每个 key = 文件名不含扩展名。BootScene 预加载全部 key 的 `.ogg` 与 `.mp3`。
 2. **非空双格式**：`assets/audio/.../{key}.ogg` 与 `{key}.mp3` 都必须存在，字节数 > 0，解码时长 > 0。禁止 0 字节、禁止只有头没有声。
 3. **禁止振荡器冒充交付**：方向文档 §9 的运行时 `OscillatorNode` / 白噪声 / 正弦 beep **作废**。占位必须是仓库里的文件（ffmpeg/sox/脚本合成）。运行时只允许用 WebAudio 做增益、声像、淡入淡出、距离衰减。
 4. **码率与采样率**（方向文档 5.1）：BGM 与短音效 128 kbps / 44.1 kHz；循环环境 96 kbps / 44.1 kHz。OGG 与 MP3 各一份。
@@ -345,7 +349,7 @@ assets/audio/
 | 长 | 0.80–2.0 | 进出裂隙、冲击起声、循环单元、边界 |
 | 床 | 60–180 | 场景 / 层；冲击床 60–90 且不循环 |
 
-### 资产表（71 key）
+### 资产表（75 key）
 
 #### 场景氛围 5 + 裂隙层 4（唯一文件 7：Base=裂隙基准，Tension=裂隙高混乱）
 
@@ -426,6 +430,7 @@ assets/audio/
 | `sfx-rift-exit` | 长 0.8–1s | 否 | `RIFT_EXIT_REACHED` | 无 |
 | `sfx-shared-chaos-tick` | 微 0.05s | 否 | `CHAOS_CHANGED` delta>0 | 无 |
 | `sfx-shared-chaos-threshold` | 中 0.5s | 否 | `CHAOS_THRESHOLD_REACHED` | 无 |
+| `sfx-gear-reveal-{1,2,3,4}` | 短 0.19–0.32s | 否 | 装备首次显露，同批一次 | 无 |
 | `sfx-impact-start` | 长 1–2s | 否 | 冲击未跳过 | 无 |
 | `sfx-impact-hit` | 中 0.5s | 否 | 模块受伤但仍有完整度 | 无 |
 | `sfx-impact-survive` | 中 0.3s | 否 | 该模块本次伤害为 0 | 无 |
@@ -433,7 +438,7 @@ assets/audio/
 | `sfx-shared-module-repair` | 中 0.5s | 否 | 薪柴分配确认且有花费 | 无 |
 | `sfx-pp-boundary-pulse` | 长 1–2s | 否 | 净化点边界 2 tile 内，10 秒一次 | 边界 0–2 |
 
-**唯一 key 合计 71 个**。花括号内每个名称各对应一份文件。[近战音效生成器](../../tools/arsenal/foley.mjs)使用固定种子合成破风、撞击、碎裂、擦过与尾音，运行 `npm run generate:melee-audio` 可重新生成两种格式。检视的手套摩擦与灯环轻碰只供玩家听见，检视中断后不再触发。战斗系统在起手时通知 AI，在加速段播放破风。一次命中多个目标只播一次近战接触声，每个目标仍独立处理受伤与死亡。
+**唯一 key 合计 75 个**。花括号内每个名称各对应一份文件。[近战音效生成器](../../tools/arsenal/foley.mjs)使用固定种子合成破风、撞击、碎裂、擦过与尾音，运行 `npm run generate:melee-audio` 可重新生成两种格式。检视的手套摩擦与灯环轻碰只供玩家听见，检视中断后不再触发。战斗系统在起手时通知 AI，在加速段播放破风。一次命中多个目标只播一次近战接触声，每个目标仍独立处理受伤与死亡。
 
 ## 有意不做
 

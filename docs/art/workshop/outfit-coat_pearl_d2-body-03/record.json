@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_pearl_d2",
+  "stage": "body",
+  "title": "鳞甲 · 侵染 · 形体素模",
+  "note": "护肩的贝鳞层层咬合，承力时泛起潮光。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "鳞甲 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_pearl_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "55220b80d52b80357d6ad71b256186cbcb0edb9e0f05e99382a808c140fc2c5a"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_pearl_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "56d0a0cdf1ffaa90b0685006adc6d934ea1ac93cd431f0e8c85dc2ca27e2c9be"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:48:05.170Z"
+}

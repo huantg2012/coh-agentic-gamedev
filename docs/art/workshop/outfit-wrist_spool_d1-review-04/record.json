@@ -1,0 +1,33 @@
+{
+  "model": "outfit/wrist_spool_d1",
+  "stage": "review",
+  "title": "卷索腕套 · 沾染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "卷索腕套 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "卷索腕套 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "42b8d643a1ad1121ae21ceb096e9046add6174edc810827bdcd5cbf3dc48da09",
+    "rig": "6659ec2bd56ab55956ac8fb7f3c52627f543c018d68163d8658441468ff57c0c",
+    "animation": "6abd87c4e333f638beb2ba109d10b62cf2b2ac462fdb406dc98c02e33e4f7da1",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:24.507Z"
+}

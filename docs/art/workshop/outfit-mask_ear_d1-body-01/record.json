@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_ear_d1",
+  "stage": "body",
+  "title": "护耳面罩 · 沾染 · 形体素模",
+  "note": "暗绿色软衬与旧镍框夹住琥珀色横面窗，竖栅保护口鼻。厚铜耳罩沿耳壳逐圈隆起，后部双扣固定。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护耳面罩 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_ear_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "5fddf9f39282441128f42002b8773d4a98f488403f0f8de0e46ca7e977bd8ee5"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_ear_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "4d48ea5d98c1e4e8f81113d752cc8867c2e7a025c77c25e5b4962561536b6ba4"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:02:55.546Z"
+}

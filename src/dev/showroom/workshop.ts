@@ -1,5 +1,6 @@
 import { lodPicker } from './lod-picker';
 import { hasMotionStudy } from '@/arsenal/motion-workshop';
+import { outfitBaseId } from '@/systems/outfit/catalog';
 import { creatureDetail, geometryLevels, prepareLevels } from '@/systems/crystal/creature-lod';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -569,7 +570,7 @@ export async function workshop() {
         feedback.append(box);
       }
     }
-    const weaponId = model.id.slice('outfit/'.length);
+    const weaponId = outfitBaseId(model.id.slice('outfit/'.length));
     const weapon = model.workshopKind === 'weapon' && hasMotionStudy(weaponId);
     const link = anchor('attack');
     link.hidden = !weapon;

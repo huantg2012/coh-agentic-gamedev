@@ -1,0 +1,28 @@
+{
+  "model": "outfit/mask_bilge_d3",
+  "stage": "views",
+  "title": "防尘口罩 · 深染 · 正侧背结构",
+  "note": "螺纹陶芯截住浮尘，呼气时凝出盐雾。 深染。层片分岔，拱起后与原结构重新咬合。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "防尘口罩 · 深染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "mask_bilge.png",
+    "sha256": "23a6e73c99100ccae88c76c3efd112c68034a40eae35f90dc22ac44b84f14911",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 328,
+      "top": 621,
+      "width": 926,
+      "height": 312
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:23:03.170Z"
+}

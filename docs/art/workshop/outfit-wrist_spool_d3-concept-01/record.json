@@ -1,0 +1,28 @@
+{
+  "model": "outfit/wrist_spool_d3",
+  "stage": "concept",
+  "title": "卷索腕套 · 深染 · 造型原画",
+  "note": "深蓝皮底座，三辐铜轮夹住麻绳线盘。外置木柄转把，绳头穿导环接腕口的弯钩。 深染。层片分岔，拱起后与原结构重新咬合。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "卷索腕套 · 深染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "wrist_spool.png",
+    "sha256": "3c1b38a2ed3d1bacdb07fb2224cd2f7ded656f5fb68249dd5585db08dee97933",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 0,
+      "top": 624,
+      "width": 346,
+      "height": 307
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:46:04.551Z"
+}

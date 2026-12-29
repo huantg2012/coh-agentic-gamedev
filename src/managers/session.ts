@@ -3,6 +3,7 @@ import { installProceduralRiftRecovery, prepareProceduralRecovery, withPreparedP
 import { prepareR100Presentation } from '@/systems/r100-world-presentation';
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { inventoryStore } from '@/systems/inventory-store';
+import type { RiftRecoveryState } from '@/systems/rift-recovery-state';
 import { showToastInline } from '@/ui/dom/panel-styles';
 /**
  * Shared new-game / load-game bootstrap.
@@ -97,7 +98,18 @@ export async function loadExpedition(host: Phaser.Scene, enter?: ExpeditionEntry
     }
     installProceduralRiftRecovery();
     if (identity?.worldId === 'procedural-rift') await prepareProceduralRecovery(identity, { signal: controller.signal });
-    if (identity?.generation?.version === 3) await prepareR100Presentation(identity.generation, { signal: controller.signal, world: restoreProceduralWorld(identity)! });
+    if (identity?.generation?.version === 3) {
+      // Decode the visible grip and sleeves during the existing world load.
+      // A committed strike may have already removed its weapon from the belt.
+      const state = snapshot.checkpoint?.state as RiftRecoveryState | undefined;
+      const weapon = state?.phase === 'active' ? state.combat?.plan?.start?.weapon : undefined;
+      const inventory = snapshot.inventory;
+      await Promise.all([
+        prepareR100Presentation(identity.generation, { signal: controller.signal, world: restoreProceduralWorld(identity)! }),
+        identity.generation.crystalView && inventory &&
+          import('@/systems/outfit/field-kit').then(({ warmNearKit }) => warmNearKit(inventory, weapon, controller.signal)),
+      ]);
+    }
     if (controller.signal.aborted) return 'cancelled';
     // No await between this comparison, the prepared-only validation scope and
     // load. A cache miss inside validation is an error, never main-thread work.
@@ -110,7 +122,7 @@ export async function loadExpedition(host: Phaser.Scene, enter?: ExpeditionEntry
       const departure = snapshot.departure;
       const identity = checkpoint?.identity ?? departure?.identity;
       if (identity?.worldId === 'procedural-rift') {
-        const conditions = checkpoint ? (checkpoint.state as import('@/systems/rift-recovery-state').RiftRecoveryState).conditions : departure!.conditions;
+        const conditions = checkpoint ? (checkpoint.state as RiftRecoveryState).conditions : departure!.conditions;
         host.scene.start('RiftScene', { ...conditions, recovery: { identity, externalTargetIds: [], checkpoint } });
         handedToRift = true;
         return 'entered';

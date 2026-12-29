@@ -218,8 +218,9 @@ function thrustTake(grip: ReturnType<typeof gripController>, bar: T.Object3D, la
   // The returning fist and the eye lie on different lines, especially
   // during the rising thrust. Sweep actual spearhead vertices, including
   // the two side tines. Never bridge the air between them or to the eye.
-  const { mesh, edgeVertices } = head;
-  function sweep(version: Stroke) {
+  // A re-topologised study can supply the same physical vertices at their
+  // new indices. The mounted contact and the strike curves stay invariant.
+  function sweep(version: Stroke, { mesh, edgeVertices } = head!) {
     const clip = strokes[version], primitive = bar.getObjectByName(mesh);
     if (!(primitive instanceof T.Mesh)) throw Error('找不到矛头 ' + mesh);
     primitive.updateWorldMatrix(true, false);

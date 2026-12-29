@@ -1,0 +1,28 @@
+{
+  "model": "outfit/short_spear_d3",
+  "stage": "views",
+  "title": "短矛 · 深染 · 正侧背结构",
+  "note": "燧石单尖上镶菱形白贝。红绳打结，下面是包住珍珠的赭色渔网，浅木杆缠麻绳。 深染。层片分岔，拱起后与原结构重新咬合。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "短矛 · 深染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "short_spear.png",
+    "sha256": "33217752d271c0f3af5b43904f1626bde184abdd47c438eb73f04e6370afc301",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 301,
+      "top": 755,
+      "width": 723,
+      "height": 384
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:06:10.429Z"
+}

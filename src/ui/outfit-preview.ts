@@ -4,6 +4,7 @@ import { WEAPON_DATA } from '@/generated/weapon-data';
 import { APPAREL_DATA } from '@/generated/outfit-data';
 import { CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
 import { projectSurvival } from '@/systems/survival-attributes';
+import { outfitBaseId } from '@/systems/outfit/catalog';
 import type { WornModels } from '@/systems/outfit/dressing';
 import type { InventoryEquipmentSlot, InventoryPanelItem, InventoryPanelSnapshot } from './dom/inventory-panel';
 
@@ -57,7 +58,7 @@ export function projectFit(s: InventoryPanelSnapshot, slot: InventoryEquipmentSl
   const trial = item !== undefined && (slot.itemId !== item.id || mode !== item.activeMode);
   const total = s.forecast?.(trial ? { ...pick, id: item.kitSlot ? null : item.id, slot: slot.id, mode } : pick);
   let weight = s.weight, capacity = s.capacity;
-  const apparel = (id: string | null) => id ? APPAREL_DATA[id] : undefined;
+  const apparel = (id: string | null) => id ? APPAREL_DATA[outfitBaseId(id)] : undefined;
   const bonus = () => (apparel(look.coat)?.capacity ?? 0) + benefit(look.tools[look.tools.length - 1] ?? null).capacity;
   if (trial) {
     const old = itemIn(s, slot);
@@ -83,7 +84,7 @@ export function projectFit(s: InventoryPanelSnapshot, slot: InventoryEquipmentSl
       sight: total.sight,
       burdenSpeedFactor: total.speed,
     };
-  const survival = projectSurvival(look.weapon ? WEAPON_DATA[look.weapon]?.pollutionResistance ?? 0 : 0,
+  const survival = projectSurvival(look.weapon ? WEAPON_DATA[outfitBaseId(look.weapon)]?.pollutionResistance ?? 0 : 0,
     apparel(look.mask), apparel(look.coat), weight, capacity);
   const sight = (100 + survival.sightPercent) * benefit(look.tools[look.tools.length - 1] ?? null).sight - 100;
   return { look, trial, total: undefined as Projection | undefined, ...survival, sight };

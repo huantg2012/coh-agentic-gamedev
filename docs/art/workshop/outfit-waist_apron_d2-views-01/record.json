@@ -1,0 +1,28 @@
+{
+  "model": "outfit/waist_apron_d2",
+  "stage": "views",
+  "title": "围裙 · 侵染 · 正侧背结构",
+  "note": "厚革前后分摆，中缝留出倒 V 形开衩。背面交叉束带，角落用粗麻布补缀。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "围裙 · 侵染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "waist_apron.png",
+    "sha256": "e26b78c8c7123c97d89d37185afc61089ba13e77bdb7f6e22b6561844dc4f3ce",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 347,
+      "top": 315,
+      "width": 907,
+      "height": 309
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:29:25.419Z"
+}

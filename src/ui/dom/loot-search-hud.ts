@@ -3,6 +3,7 @@ import type { ContaminantRarity } from '@/types/game-types';
 import { t } from '@/i18n';
 import { getRarityName } from '@/ui/contaminant-names';
 import { injectPanelStyles, showToastInline } from './panel-styles';
+import { gearSeal } from './gear-grade';
 
 export type LootSearchPromptKind = 'search' | 'extract' | 'pickup' | null;
 export interface LootSearchHudOptions {
@@ -20,6 +21,7 @@ export class LootSearchHud {
   private kindling: HTMLDivElement | null = null;
   private kind: LootSearchPromptKind = null;
   private source = '';
+  private rank?: number;
   private progress: number | null = null;
 
   create(overlayRoot: HTMLElement, options?: LootSearchHudOptions): void {
@@ -57,10 +59,12 @@ export class LootSearchHud {
     overlayRoot.append(prompt, channel);
   }
 
-  setPrompt(kind: LootSearchPromptKind, sourceHint = '', image = ''): void {
-    if (this.kind === kind && this.source === sourceHint && (this.icon?.getAttribute('src') ?? '') === image) return;
+  setPrompt(kind: LootSearchPromptKind, sourceHint = '', image = '', rank?: number, announced = false): void {
+    this.prompt?.toggleAttribute('data-announced', announced);
+    if (this.kind === kind && this.source === sourceHint && this.rank === rank && (this.icon?.getAttribute('src') ?? '') === image) return;
     this.kind = kind;
     this.source = sourceHint;
+    this.rank = rank;
     if (!this.prompt || !this.action || !this.hint) return;
     this.prompt.hidden = !kind;
     if (kind !== 'search') this.setChannel(null);
@@ -73,6 +77,7 @@ export class LootSearchHud {
             ? '长按翻找'
             : '正在翻找';
     this.hint.textContent = kind === 'search' || kind === 'pickup' ? sourceHint : '';
+    if (kind === 'pickup' && rank) this.hint.prepend(gearSeal(rank), '　');
     if (this.icon) {
       this.icon.hidden = !image;
       if (image) this.icon.setAttribute('src', image);
@@ -120,5 +125,6 @@ export class LootSearchHud {
     this.action = this.hint = this.arc = this.icon = null;
     this.kind = this.progress = null;
     this.source = '';
+    this.rank = undefined;
   }
 }

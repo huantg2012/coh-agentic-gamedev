@@ -1,0 +1,28 @@
+{
+  "model": "outfit/head_leather_d1",
+  "stage": "concept",
+  "title": "皮盔 · 沾染 · 造型原画",
+  "note": "手缝分瓣棕皮盔，脸侧衬垫绕耳片，铜栅作日轮状。下颏窄带有方扣。 沾染。盐蚀附着在受力处。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "皮盔 · 沾染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "head_leather.png",
+    "sha256": "207c5231f9d448eb1f9ab7a5bb47fc4f4394cfb6d1f9809e21c0b37c9082013e",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 0,
+      "top": 0,
+      "width": 315,
+      "height": 313
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:18:16.542Z"
+}

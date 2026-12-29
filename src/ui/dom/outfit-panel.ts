@@ -1,8 +1,11 @@
 import type { BreachKind } from '@/types/inventory-types';
-import { findInput, matchesItem, matchingMode } from './gear-find';
+import { byQuality, findInput, matchesItem, matchingMode } from './gear-find';
+import { equipmentRank, gearMark, gearSeal, itemLabel, itemRemainder } from './gear-grade';
 import { wishPicker } from './gear-controls';
 import { fits, itemIn, projectFit, slotsOf } from '../outfit-preview';
-import { fitNumber } from '../arsenal-fitting';
+import { fitNumber, type Projection } from '../arsenal-fitting';
+import { fitHighlights, tradeSummary, tradeWarnings } from '../fit-highlights';
+import { wordLabel } from '../gear-word';
 import { bodyPercent } from '../assimilation-readout';
 import type {
   InventoryEquipmentSlot,
@@ -117,6 +120,7 @@ export class OutfitRoom {
   private choice?: { id: string; mode?: BreachKind };
   private conditions = { high: false, chase: false, cargo: 0, fire: 0 };
   private readonly grid = node('div', 'fit-grid');
+  private readonly tray = node('div', 'fit-tray');
   private readonly facts = node('div', 'fit-facts');
   private readonly actions = node('div', 'fit-actions');
   private readonly stage?: OutfitStage;
@@ -127,7 +131,7 @@ export class OutfitRoom {
   private readonly finder = findInput('筛选可装配物件', () => {
     this.choice = undefined;
     this.candidate = null;
-    this.grid.scrollLeft = 0;
+    this.tray.scrollLeft = 0;
     this.renderGrid();
     this.commands.trialChanged();
   });
@@ -140,6 +144,7 @@ export class OutfitRoom {
   constructor(private commands: RoomActions) {
     this.sockets.setAttribute('aria-label', '本趟行装部位');
     this.grid.setAttribute('aria-label', '可装配的物件');
+    this.grid.setAttribute('role', 'group');
     this.facts.setAttribute('aria-live', 'polite');
     const knobs = node('div', 'fit-knobs');
     const turn = button('fit-turn', '转身', () => this.stage?.turn());
@@ -157,9 +162,9 @@ export class OutfitRoom {
     this.grid.addEventListener(
       'wheel',
       (e) => {
-        if (this.grid.scrollWidth <= this.grid.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        if (this.tray.scrollWidth <= this.tray.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
         e.preventDefault();
-        this.grid.scrollLeft += e.deltaY;
+        this.tray.scrollLeft += e.deltaY;
       },
       { passive: false },
     );
@@ -230,6 +235,8 @@ export class OutfitRoom {
     const first = !this.snapshot;
     const focus = this.root.contains(document.activeElement);
     const wasSlot = (document.activeElement as HTMLElement | null)?.dataset.slotId;
+    const effect = (document.activeElement as HTMLElement | null)?.dataset.effect;
+    const scroll = this.facts.scrollTop;
     this.snapshot = snapshot;
     this.slots = slotsOf(snapshot);
     if (first || !this.slot) {
@@ -240,7 +247,13 @@ export class OutfitRoom {
     this.renderGrid();
     if (focus) {
       if (wasSlot) this.slotButtons.get(wasSlot)?.focus({ preventScroll: true });
-      else this.focusCandidate();
+      else if (this.page === 'gear') this.focusCandidate();
+      else {
+        const toggle = [...this.facts.querySelectorAll<HTMLButtonElement>('[data-effect]')]
+          .find(b => b.dataset.effect === effect);
+        if (toggle) this.facts.scrollTop = scroll;
+        (toggle ?? this.nav.querySelector<HTMLButtonElement>('[aria-pressed=true]'))?.focus({ preventScroll: true });
+      }
     }
   }
 
@@ -261,7 +274,8 @@ export class OutfitRoom {
       const icon = node('span', 'fit-mount');
       icon.append(item?.icon ? image(item) : socketMark(slot));
       b.classList.toggle('is-filled', !!item);
-      if (item) b.dataset.rank = String(item.qualityRank ?? 0);
+      const rank = item && equipmentRank(item);
+      if (rank) icon.append(gearMark(rank));
       const active = seal(slot) === 'active';
       b.append(
         icon,
@@ -274,7 +288,7 @@ export class OutfitRoom {
         ),
       );
       if (active && item) b.append(node('kbd', '', slot.label.replace('工具 ', '')));
-      const name = title(slot) + ' · ' + (item ? item.name : '未装配');
+      const name = item ? itemLabel(item, title(slot) + '已装配') : title(slot) + '未装配';
       b.setAttribute('aria-label', name);
       b.title = name;
       this.slotButtons.set(slot.id, b);
@@ -289,7 +303,7 @@ export class OutfitRoom {
     this.candidate = null;
     // Selecting the worn slot also cancels a filtered preview. Keeping the
     // query would immediately select its first match or breach mode again.
-    this.grid.scrollLeft = 0;
+    this.tray.scrollLeft = 0;
     this.finder.value = '';
     this.stage?.slot(id);
     this.renderGrid();
@@ -304,13 +318,8 @@ export class OutfitRoom {
     this.candidates = all.filter(
       (i) => i.canEquip && (i.location === 'stash' || i.location === 'carried') && fits(i, slot.id)&&matchesItem(i,this.finder.value),
     );
-    this.candidates.sort(
-      (a, b) =>
-        Number(!!b.kitSlot) - Number(!!a.kitSlot) ||
-        (a.qualityRank ?? 0) - (b.qualityRank ?? 0) ||
-        (b.usesRemaining ?? 0) - (a.usesRemaining ?? 0) ||
-        a.name.localeCompare(b.name, 'zh-CN'),
-    );
+    this.candidates.sort((a, b) =>
+      Number(b.id === slot.itemId) - Number(a.id === slot.itemId) || byQuality(a, b));
     const hasCandidate = this.candidates.some((i) => i.id === this.candidate);
     if (!hasCandidate)
       this.candidate = this.finder.value.trim() ? (this.candidates[0]?.id ?? null) : (slot.itemId ?? null);
@@ -320,11 +329,10 @@ export class OutfitRoom {
         (this.finder.value ? '匹配 ' : slot.id === 'charm' ? '已解锁 ' : '共 ') + this.candidates.length + ' 件';
     this.controls = this.candidates.map((item, index) => {
       const b = button('fit-choice', '', () => this.select(index));
-      b.dataset.rank = String(item.qualityRank ?? 0);
       b.dataset.fitId = item.id;
-      b.setAttribute('aria-label', item.name + (slot.itemId === item.id ? ' · 已装配' : ' · 试装'));
-      b.title = [item.name, item.quality, countLabel(item), item.equippedLabel].filter(Boolean).join(' · ');
       b.append(item.icon ? image(item) : symbol(seal(slot)));
+      const rank = equipmentRank(item);
+      if (rank) b.append(gearMark(rank));
       b.classList.toggle('is-worn', slot.itemId === item.id);
       b.append(node('em', 'fit-state'));
       b.addEventListener('dblclick', () => {
@@ -332,10 +340,14 @@ export class OutfitRoom {
       });
       return b;
     });
-    const scroll = this.grid.scrollLeft;
-    this.grid.replaceChildren(...this.controls);
+    // Keep the worn item outside the scrolling tray. It stays available
+    // for comparison even at the far end of a large collection.
+    const pinned = this.controls[0]?.classList.contains('is-worn') ? 1 : 0;
+    const scroll = this.tray.scrollLeft;
+    this.tray.replaceChildren(...this.controls.slice(pinned));
+    this.grid.replaceChildren(...this.controls.slice(0, pinned), this.tray);
     this.grid.hidden = !this.controls.length || this.page !== 'gear';
-    this.grid.scrollLeft = scroll;
+    this.tray.scrollLeft = scroll;
     this.renderLook();
     this.revealSelection();
   }
@@ -343,9 +355,10 @@ export class OutfitRoom {
   private revealSelection() {
     const target = this.controls[this.index];
     if (!target) return;
-    if (target.offsetLeft < this.grid.scrollLeft) this.grid.scrollLeft = target.offsetLeft;
-    else if (target.offsetLeft + target.offsetWidth > this.grid.scrollLeft + this.grid.clientWidth)
-      this.grid.scrollLeft = target.offsetLeft + target.offsetWidth - this.grid.clientWidth;
+    if (target.parentElement !== this.tray) this.tray.scrollLeft = 0;
+    else if (target.offsetLeft < this.tray.scrollLeft) this.tray.scrollLeft = target.offsetLeft;
+    else if (target.offsetLeft + target.offsetWidth > this.tray.scrollLeft + this.tray.clientWidth)
+      this.tray.scrollLeft = target.offsetLeft + target.offsetWidth - this.tray.clientWidth;
   }
 
   private select(index: number) {
@@ -379,14 +392,17 @@ export class OutfitRoom {
     this.stage?.set(fit.look, fit.total?.attack);
     this.controls.forEach((b, i) => {
       const item = this.candidates[i]!;
-      b.querySelector('em')!.textContent =
+      const state =
         slot.itemId === item.id
           ? '已装配'
           : i === this.index
             ? '试装中'
             : (item.equippedLabel?.replace('工具 ', '') ?? '');
+      b.querySelector('em')!.textContent = state;
+      b.title = itemLabel(item, state || '可试装');
+      b.setAttribute('aria-label', b.title);
+      b.setAttribute('aria-pressed', String(i === this.index));
     });
-    this.controls.forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.index)));
     this.renderFacts();
   }
 
@@ -400,8 +416,7 @@ export class OutfitRoom {
       : forecastSight(grade, at, body.reading.amount, bonus, body.opening.visionScale));
   }
 
-  private comparison(item?: Item) {
-    const base = projectFit(this.snapshot, this.slot, undefined, undefined, this.conditions);
+  private comparison(item?: Item, base = projectFit(this.snapshot, this.slot, undefined, undefined, this.conditions)) {
     const fit = this.preview!;
     const trial = fit.trial;
     const group = node('div', 'fit-comparison');
@@ -419,12 +434,35 @@ export class OutfitRoom {
       );
       group.append(r);
     };
-    row('整套行装', '当前', trial ? '试装' : '已装配', 0, true);
     const before = this.sightText(base.sight, base.total?.pollution);
     const after = this.sightText(fit.sight, fit.total?.pollution);
+    const label = this.conditions.chase ? (this.conditions.high ? '污染 75 · 被追击时视距' : '被追击时视距')
+      : this.conditions.high ? '污染 75 时视距' : '预计视距';
+    if (this.page === 'gear' && item && (equipmentRank(item) || (trial && item.kitSlot)) && fit.total && base.total) {
+      group.classList.add('fit-highlights');
+      const worn = this.worn;
+      const baseline = worn ? (equipmentRank(worn) ? '在身 · ' + worn.quality : '在身') : '空手';
+      const { high, chase, cargo, fire } = this.conditions;
+      const simulation = [high && '污染 75', chase && '被追击', cargo && '带货 ' + weight(cargo),
+        fire && fit.total.condition.fire && '余火 ' + fire].filter(Boolean);
+      if (simulation.length) group.append(node('p', 'fit-note', '模拟　' + simulation.join(' · ')));
+      const blocked = fit.total.conflicts.length > 0;
+      const changes = blocked ? [] : fitHighlights(base.total, fit.total, item.kind === 'weapon', trial, { label, before, after });
+      // Equal readings and conflicting effects omit the comparison row.
+      // The selected weapon's remaining durability is still known.
+      if (item.kind === 'weapon' && !changes.some(x => x.label === '耐久'))
+        group.append(node('p', 'fit-note', itemRemainder(item)));
+      if (blocked) return group;
+      if (!changes.length) {
+        group.append(node('p', 'fit-note', '当前条件下，整套主要数值不变。'));
+        return group;
+      }
+      row('整套行装', baseline, trial ? '试装' : '已装配', 0, true);
+      for (const x of changes) row(x.label, x.before, x.after, x.change);
+      return group;
+    }
+    row('整套行装', '当前', trial ? '试装' : '已装配', 0, true);
     if (before && after) {
-      const label = this.conditions.chase ? (this.conditions.high ? '污染 75 · 被追击时视距' : '被追击时视距')
-        : this.conditions.high ? '污染 75 时视距' : '预计视距';
       row(label, before, after, before === after ? 0 : fit.sight - base.sight);
     }
     if (fit.total && base.total) {
@@ -480,8 +518,11 @@ export class OutfitRoom {
 
   private runForecast() {
     const scroll = this.facts.scrollTop;
+    const selected = [...this.facts.querySelectorAll('button.fit-option')].findIndex(b => b === document.activeElement);
     this.renderLook();
     this.facts.scrollTop = scroll;
+    if (selected >= 0)
+      this.facts.querySelectorAll<HTMLButtonElement>('button.fit-option')[selected]?.focus({ preventScroll: true });
     this.commands.trialChanged();
   }
   private conditionsTable() {
@@ -581,6 +622,7 @@ export class OutfitRoom {
           this.commands.dispatch({ type: 'mechanism', itemId: m.id, on: !m.on }),
         );
         toggle.setAttribute('aria-label', (m.on ? '停用' : '开启') + m.name);
+        toggle.dataset.effect = m.id;
         card.append(toggle);
       } else card.append(node('span', '', '装配后可切换'));
       card.append(node('p', m.on ? '' : 'fit-note', (m.on ? '' : '已停用 · ') + m.detail));
@@ -663,6 +705,53 @@ export class OutfitRoom {
     this.nav.querySelector<HTMLButtonElement>('[data-section=body]')?.focus({ preventScroll: true });
   }
 
+  private pieceDetails(item: Item, total?: Projection) {
+    // A worn garment has no trial column. Use the starter clothing only
+    // to decide which totals this garment changes, never as shown values.
+    const initial = !this.preview?.trial && item.apparelSlot
+      ? this.snapshot.kit?.find(i => i.kitSlot === item.apparelSlot) : undefined;
+    const base = projectFit(this.snapshot, this.slot, initial, undefined, this.conditions);
+    for (const n of total?.notes ?? []) if (n.block) this.facts.append(node('p', 'fit-cost', n.text));
+    this.facts.append(this.comparison(item, base));
+    if (item.flaw) this.facts.append(node('p', 'fit-cost', item.flaw));
+    const trade = !total?.conflicts.length && total?.trade;
+    const ownTrade = trade && item.words?.some(w => w.mechanism === trade.effect.id);
+    const summary = total && trade && (ownTrade || !base.total?.trade?.paid)
+      ? tradeSummary(total, this.preview?.trial ? base.total : undefined) : undefined;
+    if (summary) this.facts.append(node('p', 'fit-word', summary.text));
+    const warnings: string[] = [];
+    for (const n of total?.notes ?? []) {
+      if (!n.warn || n.block) continue;
+      const unchanged = base.total?.notes.some(old => old.text === n.text);
+      const requirement = trade && n.text.startsWith(trade.name);
+      if (unchanged && (requirement ? !ownTrade : item.kind !== 'weapon')) continue;
+      warnings.push(n.text);
+    }
+    if (total) for (const text of tradeWarnings(total, warnings)) this.facts.append(node('p', 'fit-cost', text));
+    const more = node('details', 'fit-more');
+    more.append(node('summary', '', '单件详情与异化应对'));
+    if (item.description) more.append(node('p', 'fit-note', item.description));
+    for (const word of item.words ?? []) {
+      const label = total ? wordLabel(word, {condition: total.condition, exchange: total.trade}) : word.label;
+      const isTrade = trade && word.mechanism === trade.effect.id;
+      const [lead, ...rest] = word.text.split('。');
+      const concise = !isTrade && rest.some(Boolean);
+      const copy = concise ? lead + '。' : word.text;
+      const repeated = word.condition === 'always' && word.text === summary?.coveredWord;
+      (isTrade || repeated ? more : this.facts).append(node('p', word.disabled ? 'fit-note' : 'fit-word', label + '　' + copy));
+      if (concise) more.append(node('p', 'fit-note', label + '　' + rest.join('。')));
+    }
+    const stats = node('dl', 'fit-specific');
+    for (const stat of item.stats ?? []) {
+      if (['耐久上限', '首次接触 / 间隔'].includes(stat.label)) continue;
+      stats.append(node('dt', '', stat.label), node('dd', '', String(stat.value)));
+    }
+    if (stats.children.length) more.append(stats);
+    for (const line of item.explanations ?? [])
+      more.append(node('p', 'fit-note', line.label + '　' + line.text));
+    if (more.children.length > 1) this.facts.append(more);
+  }
+
   private renderFacts() {
     const { slot, selected: item, worn } = this;
     const trial = this.preview?.trial;
@@ -724,8 +813,10 @@ export class OutfitRoom {
       } else if (this.page === 'gear') {
         const hero = node('div', 'fit-identity');
         hero.append(node('h4', '', item.name));
-        const quality = item.discovery ? '已解锁' : item.quality;
-        if (quality) hero.append(node('span', 'fit-grade', quality));
+        const rank = equipmentRank(item);
+        if (rank) hero.append(gearSeal(rank), node('span', 'fit-weight', '重 ' + weight(item.weight)));
+        else if (item.discovery || item.quality)
+          hero.append(node('span', 'fit-grade', item.discovery ? '已解锁' : item.quality));
         this.facts.append(hero);
         if (item.kitSlot) {
           const lamp = item.kitSlot === 'lantern';
@@ -737,25 +828,7 @@ export class OutfitRoom {
             this.facts.append(node('p', 'fit-word', '挂饰　' + (charm?.name ?? '未系挂饰')));
           }
         } else if (item.kind === 'weapon' || item.kind === 'apparel') {
-          const desc = item.description ?? '';
-          this.facts.append(
-            node(
-              'p',
-              'fit-note',
-              [item.kind === 'weapon' && '耐久 ' + countLabel(item), '重量 ' + weight(item.weight), desc]
-                .filter(Boolean)
-                .join('　'),
-            ),
-          );
-          if (item.flaw) this.facts.append(node('p', 'fit-cost', item.flaw));
-          for (const line of item.explanations ?? [])
-            if (line.label !== item.flaw) this.facts.append(node('p', 'fit-word', line.label + '　' + line.text));
-          const stats = node('dl', 'fit-specific');
-          for (const stat of item.stats ?? []) {
-            if (['耐久上限', '首次接触 / 间隔'].includes(stat.label)) continue;
-            stats.append(node('dt', '', stat.label), node('dd', '', String(stat.value)));
-          }
-          if (stats.children.length) this.facts.append(stats);
+          this.pieceDetails(item, total);
         } else if (item.discovery) {
           this.facts.append(
             node('p', '', item.trait ?? ''),
@@ -776,8 +849,10 @@ export class OutfitRoom {
             if (item.trait) this.facts.append(node('p', 'fit-cost', item.trait));
           }
         }
-        for (const n of total?.notes ?? []) if (!item.kitSlot || n.warn) this.facts.append(node('p', n.warn ? 'fit-cost' : 'fit-note', n.text));
-        this.facts.append(this.comparison(item));
+        if (item.kitSlot || item.kind === 'contaminant' || item.discovery) {
+          for (const n of total?.notes ?? []) if (!item.kitSlot || n.warn) this.facts.append(node('p', n.warn ? 'fit-cost' : 'fit-note', n.text));
+          this.facts.append(this.comparison(item));
+        }
       }
       if (trial) {
         const apply = button('fit-apply', '', () => this.apply());
@@ -796,7 +871,7 @@ export class OutfitRoom {
           ),
         );
         apply.disabled = !!total?.error;
-        if (worn) apply.title = '替换 ' + worn.name;
+        if (worn) apply.title = '替换 ' + itemLabel(worn);
         this.actions.append(
           apply,
           button('fit-cancel', '取消试装', () => this.pickSlot(slot.id)),
@@ -822,7 +897,7 @@ export class OutfitRoom {
           node(
             'span',
             'fit-instead',
-            slot.id === 'weapon' ? '出发时需携带武器' : slot.id === 'charm' ? '挂饰可随时取下' : item.apparelSlot ? '卸下后自动换回初始衣物' : '卸下后放回库中',
+            slot.id === 'weapon' ? '撤离失败会遗失随身装备' : slot.id === 'charm' ? '挂饰可随时取下' : item.apparelSlot ? '卸下后自动换回初始衣物' : '卸下后放回库中',
           ),
           button('fit-remove', '卸下', () => this.remove()),
         );

@@ -5,6 +5,8 @@ import { resolvePrimaryAssimilation, type AssimilationSources } from '@/systems/
 import { commitEffects } from '@/core/commit-effects';
 import { FieldReadout, pressureReadoutColor } from './rift-pressure-readout';
 import { CONTAMINANT_DATA } from '@/generated/contaminant-data';
+import { qualities } from '@/generated/arsenal-data';
+import { gearMark } from './gear-grade';
 import { GAME_CONSTANTS } from '@/config/constants';
 import { eventBus } from '@/core/event-bus';
 import { t } from '@/i18n';
@@ -47,6 +49,7 @@ export interface RiftEquipmentSlot {
   label: string;
   name: string;
   icon?: string;
+  qualityRank?: number;
   usesRemaining?: number;
   maxDurability?: number;
   mode?: string;
@@ -284,9 +287,11 @@ export class RiftHud {
       if (!row) {
         row = document.createElement('div');
         row.className = 'rift-equipment-row';
+        row.setAttribute('role', 'group');
         row.dataset.slotId = slot.slotId;
         row.innerHTML =
-          '<img alt=""><span class="rift-equipment-key"></span><span class="rift-equipment-name"></span><span class="rift-equipment-uses"></span>';
+          (weapon ? '<span class="rift-weapon-icon"><img alt=""></span>' : '<img alt="">') +
+          '<span class="rift-equipment-key"></span><span class="rift-equipment-name"></span><span class="rift-equipment-uses"></span>';
         host.append(row);
       }
       row.style.order = weapon ? '10' : slot.slotId;
@@ -294,6 +299,12 @@ export class RiftHud {
       const icon = row.querySelector('img')!;
       if (slot.icon && icon.getAttribute('src') !== slot.icon) icon.src = slot.icon;
       icon.hidden = !slot.icon;
+      const rank = weapon ? slot.qualityRank : undefined;
+      if (row.dataset.rank !== String(rank ?? '')) {
+        row.dataset.rank = String(rank ?? '');
+        row.querySelector('.gear-mark')?.remove();
+        if (rank) icon.after(gearMark(rank));
+      }
       row.classList.toggle('text-only', !slot.icon);
       row.classList.toggle('spent', !slot.perTrip && slot.usesRemaining === 0);
       row.classList.toggle(
@@ -315,7 +326,10 @@ export class RiftHud {
             ? '耗尽'
             : String(slot.usesRemaining ?? '');
       if (!slot.mode && slot.cost) key.textContent += ' · ' + slot.cost;
-      const description = `${slot.label} ${slot.name} ${slot.mode ?? slot.cost ?? ''} ${uses.textContent}${slot.perTrip ? '生效' : ''}`;
+      const description = weapon
+        ? [slot.name, rank && qualities[rank - 1]?.display_name, '在手', row.classList.contains('wear') && '耐久告急',
+          '耐久 ' + uses.textContent].filter(Boolean).join('，')
+        : `${slot.label} ${slot.name} ${slot.mode ?? slot.cost ?? ''} ${uses.textContent}${slot.perTrip ? '生效' : ''}`;
       row.setAttribute('aria-label', description);
       row.title = description;
     }

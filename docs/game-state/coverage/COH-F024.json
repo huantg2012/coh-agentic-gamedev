@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "feature": "COH-F024",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "reviewed": [
+    "src/ui/dom/gear-reveal.ts"
+  ],
+  "approved": {
+    "src/ui/dom/gear-controls.ts": {
+      "sha": "2cad5f9fe2cbf8100689bced2b2efd2b4200fa101dbe3c4f0d16f142aa5b6c04",
+      "shape": "386dca01f9c72c9608084c1fda1f9ef3edb7d4559dbc7bf23c447e995cab3c7b"
+    },
+    "src/ui/dom/gear-reveal.ts": {
+      "sha": "647b9116d1a1d4c47bd482426ceffa52d369d4f917532a8017c50058b14aabae",
+      "shape": "eba99d956ab8e39d0cbb50c5ebf6efa99ccc43dbb2ab2a57d4984120cb8a195b"
+    }
+  }
+}

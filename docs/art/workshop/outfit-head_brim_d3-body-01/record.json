@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_brim_d3",
+  "stage": "body",
+  "title": "宽檐帽 · 深染 · 形体素模",
+  "note": "赭黄油布，前檐翘起，后檐下垂护颈，橄榄色包边。帽绳绕冠，下颏由骨扣固定。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "宽檐帽 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_brim_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "329470c6d0cfb0b35b10adee27ee57d1e6f120a41a06a02d5ae995ee79dd0a32"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_brim_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "06f7178b398492ea989d9b954260ad7e3a8fafd804fb72060ab8507fa8ec34ba"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:36:00.081Z"
+}

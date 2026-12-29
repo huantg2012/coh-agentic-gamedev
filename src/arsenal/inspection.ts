@@ -1,5 +1,7 @@
 import { bases, catalog, category, isWeapon, type Base, type WeaponBase } from '@/systems/arsenal/catalog';
-import { outfitIcon } from '@/systems/outfit/catalog';
+import { gradedModelId, outfitIcon, outfitModels } from '@/systems/outfit/catalog';
+import { qualities } from '@/generated/arsenal-data';
+import type { GearRank } from '@/types/inventory-types';
 import { describe, trial } from '@/systems/arsenal/describe';
 import { baseWear, type Showcase } from './presentation';
 import { mark } from './ornament';
@@ -44,7 +46,11 @@ export const studies: Record<WeaponBase['id'], CloseUp> = {
 export type Framing = 'whole' | 'head' | 'grip';
 export const isArm = (s: Showcase) => !!catalog[s.id] && isWeapon(catalog[s.id]!);
 
-export function neighbours(id: string) {
+export function neighbours(spec: Showcase) {
+  const { id } = spec;
+  // Browsing compares the same degree of change. Affixes belong only to
+  // the original trial, and are restored when the player returns to it.
+  const rank = outfitModels.get(spec.modelId ?? id)?.qualityRank ?? 1;
   const b = catalog[id];
   if (!b || (isWeapon(b) && !hasMotionStudy(b.id))) return;
   const weapons = isWeapon(b),
@@ -56,9 +62,12 @@ export function neighbours(id: string) {
   const side = (prev: boolean, dest: Base) =>
     `<button data-jump="${dest.id}" title="${prev ? '上一件 [' : '下一件 ]'}　${dest.name}" aria-label="${prev ? '上一件' : '下一件'}">${mark(prev ? 'left' : 'right')}</button>`;
   const stepper = `<span class="stepper">${side(true, previous)}<em>${n + 1} / ${pool.length}</em>${side(false, next)}</span>`;
-  const strip = `<nav aria-label="同类实物" class="sample-set"><b>${category(b)}</b>${family.map((o) => `<button data-jump="${o.id}" title="${o.name}" aria-label="查看${o.name}" aria-pressed="${o === b}"><img src="${import.meta.env.BASE_URL}${outfitIcon(o.id).slice(1)}" alt=""></button>`).join('')}</nav>`;
-  return { previous, next, strip, stepper };
+  const strip = `<nav aria-label="同类实物" class="sample-set"><b>${category(b)}</b>${family.map((o) => `<button data-jump="${o.id}" title="${o.name}" aria-label="查看${o.name}" aria-pressed="${o === b}"><img src="${import.meta.env.BASE_URL}${outfitIcon(gradedModelId(o.id, rank)).slice(1)}" alt=""></button>`).join('')}</nav>`;
+  return { previous, next, strip, stepper, rank };
 }
-export function basicSpec(b: Base): Showcase {
-  return { id: b.id, name: b.name, plan: describe(trial(b, 0)).a ?? undefined, ...baseWear(b) };
+export function basicSpec(b: Base, rank = 1): Showcase {
+  const wear = baseWear(b, rank);
+  const plan = describe(trial(b, (rank - 1) as GearRank)).a;
+  const name = wear.modelId === b.id ? b.name : qualities[rank - 1]!.display_name + ' · ' + b.name;
+  return { id: b.id, name, plan: plan ?? undefined, ...wear };
 }

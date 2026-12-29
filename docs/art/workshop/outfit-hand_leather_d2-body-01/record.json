@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_leather_d2",
+  "stage": "body",
+  "title": "皮手套 · 侵染 · 形体素模",
+  "note": "棕色皮革随手背起褶，三线弧缝，虎口处用另一片深色皮加厚，窄束带用铜钉扣紧。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皮手套 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_leather_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "98f81d14167dd4f58c5a736f7fc9175620eb5812f9f72041836c0f0c6bf696cb"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_leather_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "023a1d1ebc2d75d481196d6cab4ec762cf6c53e4feb8d2f0c174cac0c5c3d3a1"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.834Z"
+}

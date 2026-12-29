@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_soft_d2",
+  "stage": "body",
+  "title": "软底靴 · 侵染 · 形体素模",
+  "note": "厚绒翻边，赭黄色麂皮，鞋头用粗线绞紧。外侧两颗兽牙垂在绳结上。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "软底靴 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_soft_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "458dd87c2cbe65343e19eebe21e2fbd0910f0c4957d56321299a96b21d7ca03a"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_soft_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "d56f962a60acc5afdf6ccc12df1a78cda95bc35f2c52fea13ec1e347f8a10f2c"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:06:21.152Z"
+}

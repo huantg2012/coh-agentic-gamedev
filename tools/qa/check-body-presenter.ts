@@ -67,6 +67,7 @@ legacy.equipment.maskId = 'old-mask';
 assert(store.loadState(legacy));
 const old = snapshot();
 assert.equal(itemIn(old, slotsOf(old).find(s => s.id === 'mask')!)?.id, 'old-mask');
+assert.equal(old.items.find(i => i.id === 'old-mask')?.modelId, mask.id);
 assert.equal(old.kit!.filter(i => i.equippedLabel).length, 8);
 
 const samples: Record<ApparelSlot, string> = {
@@ -90,7 +91,7 @@ function checkSwap(id: ApparelSlot, restore: boolean) {
   const candidate = restore ? starter : actual;
   const preview = projectFit(view, slot, candidate, undefined, { high: true });
   assert(preview.trial && !preview.total?.error);
-  assert.equal(preview.look[id], restore ? null : samples[id]);
+  assert.equal(preview.look[id], restore ? null : samples[id] + '_d1');
   assert.deepEqual(store.getState(), before);
   assert.equal(writes, count);
   assert(store.prepareApparel(id, restore ? null : actual.id).ok);
@@ -99,6 +100,7 @@ function checkSwap(id: ApparelSlot, restore: boolean) {
   assert(store.loadState(store.getState()));
   const saved = snapshot(), worn = slotsOf(saved).find(s => s.id === id)!;
   assert.equal(itemIn(saved, worn)?.id, candidate.id);
+  if (!restore) assert.equal(itemIn(saved, worn)?.modelId, preview.look[id]);
   assert.deepEqual(preview.total!.rows, forecast(store, { high: true }).rows);
   assert.equal(preview.resistancePercent, store.getAttributes(100).values.ward);
   assert.equal(preview.weight, store.getCarryWeight());

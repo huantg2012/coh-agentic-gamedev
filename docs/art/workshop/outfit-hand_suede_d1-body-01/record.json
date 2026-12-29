@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_suede_d1",
+  "stage": "body",
+  "title": "绒面手套 · 沾染 · 形体素模",
+  "note": "灰色绒面，浅绒翻边，指侧有粗线缝合。掌背压珊瑚纹，红绳吊两枚旧币。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "绒面手套 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_suede_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "0aa48b65cc496cf6f9e543545eeeba0e3ea21ad245f4bb5451034be7200d9ee9"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_suede_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "de6f0e14ca5ce0c0289192dbc57edbc450328bc78b0c9432274cb2958c0f0a73"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.871Z"
+}

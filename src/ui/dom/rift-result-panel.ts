@@ -12,7 +12,7 @@ import { isImpactExempt } from '@/systems/impact-system';
 import { ASSIMILATION_MAX } from '@/systems/assimilation-system';
 import { bodyPercent, primaryName, sourceName } from '../assimilation-readout';
 
-import { kitList, recap, bindRecap } from './gear-receipt';
+import { kitList, recap, bindRecap, gradeSealHtml } from './gear-receipt';
 
 export interface RiftResultData {
   gearReport?: import('@/systems/arsenal/events').GearReport;
@@ -34,7 +34,7 @@ export interface RiftResultData {
     icon?: string;
   }[];
   weapons?: readonly string[];
-  equipment?: readonly { name: string; icon?: string }[];
+  equipment?: readonly { name: string; icon?: string; qualityRank?: number }[];
   passiveTriggers: ReadonlyMap<ContaminantType, number>;
   passiveCompanions?: readonly RunPassiveReceiptView[];
 }
@@ -42,9 +42,9 @@ export interface RiftResultData {
 let panel: HTMLDivElement | null = null;
 let stopReading: (() => void) | null = null;
 
-function cargoLine(name: string, icon?: string, quality?: string) {
+function cargoLine(name: string, icon?: string, quality?: string, qualityRank?: number) {
   return `<li>${icon ? `<img alt="" src="${printText(icon)}" width="37" height="37">` : ''}<span>${printText(name)}</span>
-    ${quality ? `<small>${printText(quality)}</small>` : ''}</li>`;
+    ${quality ? `<small>${printText(quality)}</small>` : gradeSealHtml(qualityRank)}</li>`;
 }
 
 /** Read the still-unsettled trip. The return impact has not happened yet. */
@@ -80,7 +80,7 @@ function assimilationSummary(data: RiftResultData) {
   return `<div class="result-assimilation">${summary}${next ? '<p>' + printText(next) + '</p>' : ''}</div>`;
 }
 
-function cargoDetails(data: RiftResultData, equipment: readonly { name: string; icon?: string }[]) {
+function cargoDetails(data: RiftResultData, equipment: NonNullable<RiftResultData['equipment']>) {
   const lines: string[] = [];
   const addLines = (title: string, list: string[], wide = false) => {
     if (!list.length) return;
@@ -89,7 +89,7 @@ function cargoDetails(data: RiftResultData, equipment: readonly { name: string; 
     );
   };
   addLines(
-    '带回污染物',
+    '新带回污染物',
     data.acquired.map((item) =>
       cargoLine(
         item.publicName ?? getDefenseName(item.type),
@@ -99,12 +99,11 @@ function cargoDetails(data: RiftResultData, equipment: readonly { name: string; 
     ),
   );
   addLines(
-    '带回装备',
-    equipment.map((item) => cargoLine(item.name, item.icon)),
+    '新带回装备',
+    equipment.map((item) => cargoLine(item.name, item.icon, undefined, item.qualityRank)),
   );
-  if (data.acquired.length + equipment.length) {
-    lines.push('<p>将新物品放上供奉台。供奉完成后，装备就能穿戴，污染物也会显出真正的用途。</p>');
-  }
+  if (data.belongings?.length) lines.push(kitList(data.belongings));
+  if (data.acquired.length + equipment.length) lines.push('<p>新带回的物品需在净化点完成供奉。</p>');
   addLines(
     '被动触发',
     Array.from(data.passiveTriggers, ([type, count]) =>
@@ -118,8 +117,7 @@ function cargoDetails(data: RiftResultData, equipment: readonly { name: string; 
     ),
     true,
   );
-  if (data.belongings?.length) lines.push(kitList(data.belongings));
-  if (data.gearReport) return recap(data.gearReport, lines.join(''));
+  if (data.gearReport) return recap(data.gearReport, lines.join(''), data.belongings);
   return lines.length ? `<div class="scroll-area result-manifest"><div>${lines.join('')}</div></div>` : '';
 }
 
@@ -163,7 +161,7 @@ export const riftResultPanel = {
       <div class="result-imprint" aria-hidden="true"></div>
       ${data.survived ? '' : '<p class="result-loss">' + fieldLossNotice('result') + '</p>'}
       <div class="result-totals" aria-label="本趟结算">
-        ${stat('带回薪柴', data.kindlingGained)}${stat('带回物件', returned)}${stat('击杀', data.killCount)}
+        ${stat('带回薪柴', data.kindlingGained)}${stat('新带回物件', returned)}${stat('击杀', data.killCount)}
         ${stat('峰值污染', data.peakChaos)}${stat('用时', data.elapsedMs / 1000, ' 秒')}
       </div>
       ${assimilationSummary(data)}

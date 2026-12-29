@@ -1,15 +1,34 @@
 /** Rephotograph a published version with the current game camera. This step
  * may append an acceptance plate. It cannot publish or edit geometry. */
 import { join } from 'node:path';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import { archive, digest, subjects, save } from './archive.mjs';
 
 export const nearGroups = new Set(['weapon', 'wrist', 'hand', 'coat']);
+export function nearSelection(item, keys) {
+  if (!nearGroups.has(item.group)) return false;
+  return keys.some(k => k === item.id || (item.grade
+    ? k === 'dye:near' || k === 'dye:' + item.group || k === 'dye:' + item.patternId
+    : k === 'near' || k === item.group));
+}
+const latest = new Map();
+for (const folder of readdirSync('docs/art/workshop')) {
+  const match = /^outfit-([a-z0-9_]+)-review-([0-9]+)$/.exec(folder);
+  if (match && Number(match[2]) > Number(latest.get(match[1]) ?? 0))
+    latest.set(match[1], match[2]);
+}
 const read = (id, stage, v, f) => readFileSync(join(archive(id, stage, v), f));
 const record = (id, stage, v) => JSON.parse(read(id, stage, v, 'record.json'));
-export function upstream(id, v = '01') {
+export function upstream(id, v) {
+  if (!v) {
+    const review = latest.get(id);
+    assert(review, id + ' 缺少成品');
+    // A later camera pass can refer to a re-sculpt, which in turn can
+    // still use the original concept sheets. Follow both links separately.
+    v = record(id, 'review', review).nearSource?.review ?? review;
+  }
   const bytes = read(id, 'review', v, 'review.glb');
   const h = digest(bytes);
   assert.equal(h, digest(read(id, 'surface', v, 'surface.glb')), id + ' 须使用已完成的材质模型');
@@ -35,6 +54,10 @@ const camera = () =>
     Buffer.concat(
       [
         'tools/outfit/studio.ts',
+        'src/arsenal/sequence.ts',
+        'src/systems/arsenal/melee.ts',
+        'src/systems/crystal/melee-rig.ts',
+        'src/generated/strike-clocks.ts',
         'data/arsenal-actions.csv',
         'src/systems/arsenal/motion.ts',
         'src/systems/arsenal/articulation.ts',
@@ -52,15 +75,22 @@ const camera = () =>
  * directory. A code refactor may preserve every pixel while changing its source
  * digest, so verify the photographed model, animation and actual plate. */
 export async function checkPlate(id, version, image, exact = false) {
+  if (version === 'latest') version = latest.get(id);
   assert(/^\d{2,}$/.test(version), '请指定已归档的近景版本');
   const meta = record(id, 'review', version);
   assert.equal(meta.model, 'outfit/' + id);
   assert.equal(meta.stage, 'review');
-  assert(meta.nearSource && meta.files.some((e) => e.file === 'first-person.webp'), id + ' 缺少近景归档');
-  const { camera: original, ...previous } = meta.nearSource;
-  assert(original && original.length === 64);
-  assert.deepEqual(upstream(id).source, previous, id + ' 近景的成品、绑定或动作版本不匹配');
-  const reference = read(id, 'review', version, 'first-person.webp');
+  const item = subjects.find(i => i.id === id);
+  const embedded = item.grade && item.group !== 'weapon' && !meta.nearSource;
+  const stage = embedded ? 'animation' : 'review';
+  assert(record(id,stage,version).files.some(e => e.file === 'first-person.webp'), id + ' 缺少近景归档');
+  if (embedded) upstream(id, version);
+  else {
+    const { camera: original, ...previous } = meta.nearSource;
+    assert(original && original.length === 64);
+    assert.deepEqual(upstream(id, previous.review).source, previous, id + ' 近景的成品、绑定或动作版本不匹配');
+  }
+  const reference = read(id, stage, version, 'first-person.webp');
   if (image.equals(reference)) return true;
   assert(!exact, id + ' 复拍图片文件与归档不同');
   // Geometry, rig, animation and published images always require byte identity.
@@ -112,9 +142,7 @@ export function proof(dir, item, image) {
   writeFileSync(join(dir, 'near.json'), JSON.stringify({ source, camera: camera(), image: digest(image) }, null, 2));
 }
 export function accept(out, keys, v) {
-  const items = subjects.filter(
-    (i) => nearGroups.has(i.group) && keys.some((k) => k === i.id || i.group === k || k === 'near'),
-  );
+  const items = subjects.filter(i => nearSelection(i,keys));
   assert(items.length && Number(v) > 1, '缺少验收件和新版本号');
   for (const item of items) {
     const { id, name } = item,
@@ -139,7 +167,7 @@ export function accept(out, keys, v) {
       (item.group === 'weapon'
         ? '持握、起手、实际接触、挥空、连续出手和回收。'
         : '搭配撬棍核对双手握持、腕部转动及袖口。') +
-        '沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。',
+        '沿用第 ' + source.review + ' 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。',
       [...files, ['first-person.webp', name + ' · 第一人称动作对照', image]],
       v,
       undefined,

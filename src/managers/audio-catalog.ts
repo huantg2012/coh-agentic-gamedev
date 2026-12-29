@@ -44,6 +44,9 @@ export const AUDIO_ASSETS: readonly AudioAssetDef[] = [
   { key: 'sfx-shared-player-hurt', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
   { key: 'sfx-inspect-glove', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
   { key: 'sfx-inspect-bail', dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none' },
+  ...[1, 2, 3, 4].map((rank): AudioAssetDef => ({
+    key: 'sfx-gear-reveal-' + rank, dir: 'sfx/player', group: 'SFX', loop: false, spatial: 'none',
+  })),
   ...['club', 'hammer', 'spear', 'blade'].flatMap(family =>
     ['air', 'hit', 'finish'].map((part): AudioAssetDef => ({
       key: 'sfx-melee-' + family + '-' + part, dir: 'sfx/player', group: 'SFX', loop: false,
@@ -90,7 +93,7 @@ export const AUDIO_ASSETS: readonly AudioAssetDef[] = [
   { key: 'sfx-suspended-sea-shell-hit', dir: 'sfx/system', group: 'SFX', loop: false, spatial: 'point' },
 ] as const;
 
-const expectedCount = 71;
+const expectedCount = 75;
 if (AUDIO_ASSETS.length !== expectedCount || new Set(AUDIO_ASSETS.map(asset => asset.key)).size !== AUDIO_ASSETS.length) {
   throw new Error(`Expected ${expectedCount} unique audio assets, got ${AUDIO_ASSETS.length}`);
 }

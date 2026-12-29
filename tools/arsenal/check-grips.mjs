@@ -30,11 +30,41 @@ import { motions, deployment } from '../../src/systems/arsenal/motion.ts';
 import { catalog } from '../../src/systems/arsenal/catalog.ts';
 import { describe, trial } from '../../src/systems/arsenal/describe.ts';
 import { weaponJoints } from '../../src/systems/arsenal/articulation.ts';
+import { combos } from '../../src/generated/arsenal-data.ts';
+import { gradedModelId } from '../../src/systems/outfit/catalog.ts';
+import { landmarkPositions } from '../outfit/dye/landmarks.mjs';
 
 // Pass one or more IDs to isolate a take while fitting its geometry.
-const ids = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(motions);
-const models = await gripModels();
+const grade = Number(process.env.ARSENAL_DYE ?? 0);
+assert([0,1,2,3,4].includes(grade));
+const ids = process.argv.length > 2 ? process.argv.slice(2)
+  : grade ? combos.map(b => b.id) : Object.keys(motions);
+if (grade) for (const id of ids) assert.equal(gradedModelId(id, grade), id + '_d' + grade);
+const models = await gripModels(grade);
 const { hands, frame, bar, lantern, mount } = models;
+// An approved point must still belong to the same material primitive.
+// Index buffers are new for each sculpt. Re-bind by exact Float32 equality,
+// without changing the source GLB, any contact point or any tolerance.
+const source = new Map();
+function vertexIndex(id, primitive, index) {
+  if (!grade) return index;
+  if (!source.has(id)) source.set(id, landmarkPositions(id));
+  const { marks, count } = source.get(id);
+  const [x, y, z] = marks.get(index % count);
+  const { position } = primitive.geometry.attributes;
+  for (const i of primitive.geometry.index.array) {
+    if (position.getX(i) === x && position.getY(i) === y && position.getZ(i) === z) return i;
+  }
+  assert.fail(primitive.name + ' 缺少原触点 #' + index);
+}
+function spearSurface(id) {
+  const head = spearHeads[id];
+  if (!grade) return head;
+  const mesh = head.mesh.replace(id, gradedModelId(id, grade));
+  const primitive = bar.getObjectByName(mesh);
+  const rebind = i => vertexIndex(id, primitive, i);
+  return { ...head, mesh, vertex: rebind(head.vertex), edgeVertices: head.edgeVertices.map(rebind) };
+}
 const cage = lantern.getObjectByName('Cage');
 const arms = [hands.leftArm, hands.rightArm];
 const shoulders = arms.map((arm, i) => {
@@ -323,8 +353,8 @@ function padContact(pad, from, point) {
 }
 
 function clawContact(hammer, sample, from, tip) {
-  const mesh = bar.getObjectByName('claw_hammer_7');
-  const vertex = i => mesh.localToWorld(mesh.getVertexPosition(i, new T.Vector3()));
+  const mesh = bar.getObjectByName(gradedModelId('claw_hammer', grade) + '_7');
+  const vertex = i => mesh.localToWorld(mesh.getVertexPosition(vertexIndex('claw_hammer', mesh, i), new T.Vector3()));
   assert.ok(vertex(10371).distanceTo(tip) < tolerance && bar.localToWorld(hammer.back.mounted.clone()).distanceTo(tip) < tolerance,
     '羊角轨迹未跟踪实际叉尖');
   const other = vertex(12392), face = hammer.front.position();
@@ -492,15 +522,18 @@ function checkClubGeometry(id, version, point) {
   bar.updateWorldMatrix(true, true);
   const inverse = bar.matrixWorld.clone().invert();
   const p = new T.Vector3(), back = new T.Vector3(0, Infinity, 0);
-  let first = 0, found = false;
+  let first = 0, found = false, original = 0;
+  const size = grade ? landmarkPositions(id).count : 0;
   model.traverse(obj => {
     if (!obj.isMesh) return;
     const { position } = obj.geometry.attributes;
     const local = inverse.clone().multiply(obj.matrixWorld);
+    const target = grade ? (spec.vertex >= original && spec.vertex < original + size
+      ? vertexIndex(id, obj, spec.vertex) : -1) : spec.vertex - first;
     for (let i = 0; i < position.count; i++) {
       p.fromBufferAttribute(position, i).applyMatrix4(local);
       if (p.y < back.y) back.copy(p);
-      if (i + first === spec.vertex) {
+      if (i === target) {
         assert.ok(!obj.geometry.index || obj.geometry.index.array.includes(i), id + ' 跟踪点不属于已装配表面');
         assert.ok(p.distanceTo(new T.Vector3(...spec.point)) < .01 * mm &&
           p.clone().applyMatrix4(bar.matrixWorld).distanceTo(point()) < .01 * mm,
@@ -509,6 +542,7 @@ function checkClubGeometry(id, version, point) {
       }
     }
     first += position.count;
+    original += size;
   });
   assert.ok(found, id + ' 找不到已标注顶点 ' + spec.vertex);
   // Measure seam velocity at the actual butt. The coarse clearance line
@@ -796,8 +830,8 @@ function spearButt(id) {
   return () => bar.localToWorld(new T.Vector3(0, spearHeads[id].tailY, 0));
 }
 
-function checkPracticeThrust(id, spear, version, mesh, sample, label) {
-  const arc = spear.sweep(version), spec = spearHeads[id];
+function checkPracticeThrust(id, spear, version, mesh, sample, label, spec) {
+  const arc = spear.sweep(version, spec);
   const indices = [spec.vertex, ...spec.edgeVertices];
   for (const i of indices) assert.ok(mesh.geometry.index.array.includes(i), label + ' 矛头顶点错位 ' + i);
   for (const [i, row] of arc.entries()) {
@@ -848,9 +882,9 @@ function checkThrust({ id, spear, sample, walk, R, signature, same, timing, vers
   const driving = spear.contact?.drive;
   const label = catalog[id].name + ' ' + (turning ? '转体版 ' : driving ? '重刺版 ' : spear.follow ? '让位版 ' : '定格版 ') +
     (turning ? { 7: '引肘正刺', 8: '反手上刺', 6: '高位突击' } : { 7: '中线平刺', 8: '沉身低刺', 6: '提手重刺' })[version];
-  const spec = spearHeads[id];
+  const spec = spearSurface(id);
   const mesh = bar.getObjectByName(spec.mesh);
-  if (turning) checkPracticeThrust(id, spear, version, mesh, sample, label);
+  if (turning) checkPracticeThrust(id, spear, version, mesh, sample, label, spec);
   const clearance = sweepClearance(R, spearButt(id));
   const approach = [];
   sample(0, false, true, false, 7);
@@ -1414,3 +1448,6 @@ for (const id of ids) {
 }
 console.log(ids.length + ' 件武器与提灯通过检查。共检查 ' + checked + ' 处间距，最大估算嵌入 ' + deepest.toFixed(2) + ' mm。');
 if (review) console.log('可在第一人称下复核最深处 · ' + review);
+// The original full set peaks at 2.70 mm. Catch a new hard ridge under a
+// finger before accepting a revised sculpt, even if the hand never floats.
+if (grade) assert.ok(deepest < 3, review + ' 指下新增结构挤入握柄，请检查受染造型');

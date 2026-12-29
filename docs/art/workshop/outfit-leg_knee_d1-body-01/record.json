@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_knee_d1",
+  "stage": "body",
+  "title": "护膝 · 沾染 · 形体素模",
+  "note": "深色菱格衬垫包住膝盖。贝壳状铜盖有放射压筋，膝窝交叉皮带让出弯曲空间。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护膝 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_knee_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "9c6d3d1f06607bc351cab53c92a8eb2c943cb39bfe14b572324c04fad5587adf"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_knee_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "8ead56d1c5207424304d61d80c3fc36bcb8a407ae4b2bbbf332e960c010f2973"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:28.683Z"
+}

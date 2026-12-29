@@ -1,0 +1,33 @@
+{
+  "model": "outfit/hand_rubber_d4",
+  "stage": "review",
+  "title": "橡胶手套 · 尽染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "橡胶手套 · 尽染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "橡胶手套 · 尽染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "8e610bc0fc55ca52128cf28d2a511906b4016875ad671d55932ec5546cb12b69",
+    "rig": "5173ff45c8b5bd0de55d226fc672f4908c6f65d2499ad08e6b7c612b392005ed",
+    "animation": "1bbbe050a980fdb74198d99831788bc7cc1bf98cdd87b0d8ac337512ce16e66f",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:27.758Z"
+}

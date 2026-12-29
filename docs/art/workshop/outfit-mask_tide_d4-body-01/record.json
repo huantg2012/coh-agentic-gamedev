@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_tide_d4",
+  "stage": "body",
+  "title": "潜水面罩 · 尽染 · 形体素模",
+  "note": "贝脊分流雾气，琥珀色眼缝收住远光。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "潜水面罩 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_tide_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "000f8c790e265f3f5ecc291d12225aac9ac5e52ea612722e994b22b28bbe64bb"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_tide_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "dbe2264db072f4990be11079c1ae8a61abbf9518583a59bd8074ced5aef425ae"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.872Z"
+}

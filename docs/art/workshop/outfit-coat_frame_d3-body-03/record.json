@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_frame_d3",
+  "stage": "body",
+  "title": "背架外套 · 深染 · 形体素模",
+  "note": "暗绿油布背心。胸前皮带与宽腰托，背后弯铜管套住两条木横梁，中间容纳原有背罐。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "背架外套 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_frame_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f0c737ac1296781ecada732cba9054b087c5b1db4ca0780d7f01fa8750b5a517"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_frame_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b9ee97d0589f1ae8cb142d86de5967f507a1b8f8ed1d557d88a0baffd3b70352"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:48:04.815Z"
+}

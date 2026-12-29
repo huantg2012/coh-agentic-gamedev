@@ -551,13 +551,17 @@
     "id": "COH-F022",
     "title": "武器、品质、词缀与耐久",
     "domain": "items",
-    "summary": "正式行程的武器来自棍、矛、锤和刀。基础物件决定攻击方式和固有代价，品质与词缀改变实物属性。寻获后带回供奉，成熟后可装配。旧物件与旧行程按版本保留。",
+    "summary": "正式行程的武器来自棍、矛、锤和刀。同款武器从沾染、侵染、深染到尽染，外形、基础威力和耐久逐档变化，器型和固有代价保留。寻获后带回供奉，成熟后可装配。试配、揭晓与实物共用受染规则。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
       "裂隙寻获 → 撤离 → 供奉成熟 → 临行装配。启动页的装备系统可以独立查看各类武器和词缀。"
     ],
     "sources": [
+      {
+        "path": "docs/qa/equipment-dye.md",
+        "role": "doc"
+      },
       {
         "path": "docs/qa/field-melee.md",
         "role": "doc"
@@ -895,7 +899,7 @@
     "id": "COH-F024",
     "title": "搜索、击杀掉落与定向偏好",
     "domain": "items",
-    "summary": "每趟首次击杀掉落防具，后续击杀按污染档位抽取。掉落物要靠近拾取，撤离才能带回。搜索地点与掉落沿用本趟记录，读档不能重抽。定向偏好只作用于当前开放的物件。",
+    "summary": "每趟首次击杀掉落防具，后续击杀按污染档位抽取。掉落物要靠近拾取，撤离才能带回。搜索地点与掉落沿用本趟记录，读档不能重抽。寻物偏好只作用于当前开放的物件，不指定品质。玩家首次看清装备时才会收到该档提示。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -1041,7 +1045,7 @@
     "id": "COH-F055",
     "title": "防具、初始行装与提灯",
     "domain": "items",
-    "summary": "守灯人的八个穿戴部位各有初始衣物。玩家可试穿已供奉的防具，比较效果与代价，也可换回初始衣物。左手提灯常驻，挂饰另选。",
+    "summary": "守灯人的八个穿戴部位各有初始衣物。玩家可试穿已供奉的防具，比较四档受染造型与整套净收益。新掉落的尽染防具保留一条Ⅲ档常驻前缀。左手提灯常驻，挂饰另选。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -1156,6 +1160,18 @@
       {
         "path": "src/systems/haven/keeper-model.ts",
         "role": "code"
+      },
+      {
+        "path": "tools/qa/check-outfit-mantle.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-outfit-resources.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-rift-afterimage.mjs",
+        "role": "test"
       },
       {
         "path": "docs/art/outfit/README.md",

@@ -1,0 +1,28 @@
+{
+  "model": "outfit/boar_spear_d1",
+  "stage": "views",
+  "title": "猎矛 · 沾染 · 正侧背结构",
+  "note": "锻纹叶尖中间高起金脊，两只獠牙外露的铜兽首组成横挡。木杆用红皮交叉捆扎。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "猎矛 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "boar_spear.png",
+    "sha256": "dd3ef91f0188d92ceb1e17a85aadd51451e0f1b0d4bdc73b3827c229d2870655",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 292,
+      "top": 0,
+      "width": 732,
+      "height": 378
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:10:10.928Z"
+}

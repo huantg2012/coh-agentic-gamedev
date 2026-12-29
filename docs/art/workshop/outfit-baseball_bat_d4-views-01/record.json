@@ -1,0 +1,28 @@
+{
+  "model": "outfit/baseball_bat_d4",
+  "stage": "views",
+  "title": "棒球棍 · 尽染 · 正侧背结构",
+  "note": "浅色梣木上有两圈褪色红漆和白星，粗端圆钝，握把缠黑皮。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "棒球棍 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "baseball_bat.png",
+    "sha256": "4b1c4f888f92fd78b7bf1fbbb425633db02de7d5f50c7af2c9fc6f7b90026159",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 310,
+      "top": 1138,
+      "width": 714,
+      "height": 398
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:02:07.913Z"
+}

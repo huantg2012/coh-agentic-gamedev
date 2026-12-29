@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_diver_d1",
+  "stage": "body",
+  "title": "板甲 · 沾染 · 形体素模",
+  "note": "冲击沿三层铜肩甲卸开，迸出细短火星。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "板甲 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_diver_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "e7823d3d1539c6caadcd6a9dedd716602e9d55735e43f98da519efbb0edec08d"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_diver_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "4591cf7f212d718c78ed9dd4ba4eb323c6a4ef83a004d6d8b3b90e54fb2308cf"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:48:05.077Z"
+}

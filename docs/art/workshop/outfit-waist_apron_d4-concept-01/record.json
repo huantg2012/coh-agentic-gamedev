@@ -1,0 +1,28 @@
+{
+  "model": "outfit/waist_apron_d4",
+  "stage": "concept",
+  "title": "围裙 · 尽染 · 造型原画",
+  "note": "厚革前后分摆，中缝留出倒 V 形开衩。背面交叉束带，角落用粗麻布补缀。 尽染。异质骨片回折成孔，接替原有受力结构。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "围裙 · 尽染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "waist_apron.png",
+    "sha256": "e26b78c8c7123c97d89d37185afc61089ba13e77bdb7f6e22b6561844dc4f3ce",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 0,
+      "top": 930,
+      "width": 352,
+      "height": 324
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:29:25.420Z"
+}

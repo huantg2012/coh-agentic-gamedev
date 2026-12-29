@@ -1,0 +1,34 @@
+{
+  "model": "outfit/wrist_dial_d3",
+  "stage": "body",
+  "title": "计时腕表 · 深染 · 形体素模",
+  "note": "宽皮护带上固定凸起的黄铜表圈，米色表盘细刻度，下嵌小表盘。银色表冠和红秒针。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "计时腕表 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-wrist_dial_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "3e0d92702cb7705f9d35f212436cdd88d546b2de9e507ef01e14982760fc9f46"
+      ]
+    },
+    "views": {
+      "dir": "outfit-wrist_dial_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "21113f4826df0a6469754f5b54ad170002696ce46e371f26edbb59c7e70abbbf"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:27:31.111Z"
+}

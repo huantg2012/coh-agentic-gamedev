@@ -25,7 +25,7 @@ function railLink(key: string) {
 rail.innerHTML =
   railLink(root) +
   sections.map(([label, keys]) => `<section><b>${label}</b>${keys.map(railLink).join('')}</section>`).join('');
-const details = detailPane(aside),
+const details = detailPane(aside, () => preview(current)),
   viewer = el<HTMLDialogElement>('#viewer');
 let current: Entry;
 const three = import('./viewer')
@@ -39,7 +39,7 @@ function preview(n: Entry) {
     if (current !== n) return;
     const spec = details.current();
     if (stage) stage.preview(spec);
-    else hero.innerHTML = spec.id ? `<img alt="${spec.name}" src="./outfit/icons/${spec.id}.webp">` : '';
+    else hero.innerHTML = spec.id ? `<img alt="${spec.name}" src="./outfit/icons/${spec.modelId ?? spec.id}.webp">` : '';
   });
 }
 const map = orbit(el('main'), preview);

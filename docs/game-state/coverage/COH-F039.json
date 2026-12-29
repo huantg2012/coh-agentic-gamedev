@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "feature": "COH-F039",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "reviewed": [
+    "src/systems/crystal/tide-relics.ts"
+  ],
+  "approved": {
+    "src/systems/crystal/tide-relics.ts": {
+      "sha": "2df1ec00b5f929d5395013021ff2b77162ebd941dd2a6632e5a45206cfa2a0cf",
+      "shape": "f2d8caf51d62e91a032ae14ea2a571b3e2aac29a40b57d44480942c083be96f0"
+    }
+  }
+}

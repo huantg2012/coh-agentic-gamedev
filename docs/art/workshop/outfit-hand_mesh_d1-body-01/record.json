@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_mesh_d1",
+  "stage": "body",
+  "title": "网眼手套 · 沾染 · 形体素模",
+  "note": "双向交错的沥青绳结成菱形网眼，手指逐段用棕皮包覆。腕口红绳用铜扣约束。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "网眼手套 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_mesh_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "1e38213a0aeaadfbeb0267105bf44e5db00825c549ee4cbcd573ba7247930ced"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_mesh_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "1903444ec8e2205e428836a22a7aa55b2a200348c004bc83d66e63593d8716c7"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.888Z"
+}

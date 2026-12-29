@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_brace_d2",
+  "stage": "body",
+  "title": "护腰 · 侵染 · 形体素模",
+  "note": "橄榄色棉垫以纵向铜条约束，背部弧形钢片保护脊柱。正面上下两道宽皮带扣紧。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护腰 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_brace_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "91dea8ebc705dc24db05b5eb96210c9af5107e3a1209cf8a968a882b009f4be2"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_brace_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b17c30ea4181578c3a08041d7f76196067108f9153508cb5b65f97780013bc75"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:02:00.148Z"
+}

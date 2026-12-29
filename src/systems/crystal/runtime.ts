@@ -17,6 +17,7 @@ import * as T from 'three';
 import type { ModelBank } from './models';
 import type { RiftDevRuntime, RiftDevRuntimeContext } from '@/scenes/rift-scene';
 import type { MasterWorld } from '@/generation/world-study/r100-master-world';
+import type { Vector2 } from '@/types/game-types';
 import { titanView } from '../rift-sky/titan-view';
 import { audioManager } from '@/managers/audio-manager';
 import { getDomUiRoot } from '@/ui/dom/panel-styles';
@@ -133,7 +134,10 @@ export class CrystalRuntime implements RiftDevRuntime {
       sun.shadow.radius = 2;
       scene.add(sun, sun.target, this.lamp);
       const worn = readWornModels();
-      this.hands = new Hands(models, worn);
+      // Start the saved swing's model with the other clothes, before the
+      // first zero-time frame. Keep the actual loadout empty for other uses.
+      const weapon = context.crystal?.resumingWeapon ?? worn.weapon;
+      this.hands = new Hands(models, { ...worn, weapon });
       if (this.basin) {
         this.camera.far = 1930;
         this.camera.updateProjectionMatrix();
@@ -239,6 +243,9 @@ export class CrystalRuntime implements RiftDevRuntime {
       this.destroy();
       throw error;
     }
+  }
+  dropObscured(eye: Readonly<Vector2>, position: Readonly<Vector2>) {
+    return this.layout.dropObscured(eye, position);
   }
   update(elapsedMs: number, ended: boolean) {
     const dt = Math.max(0, elapsedMs - this.last);

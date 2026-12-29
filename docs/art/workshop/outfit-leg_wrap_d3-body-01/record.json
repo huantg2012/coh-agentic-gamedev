@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_wrap_d3",
+  "stage": "body",
+  "title": "绑腿 · 深染 · 形体素模",
+  "note": "深靛色布带从脚腕绕向小腿，上沿交叉皮带用两枚方扣固定。红绳打结，下缘有布片缝补。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "绑腿 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_wrap_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "da411891e993d58aa8c5fadc39cf4de82abc7c4b208a657d61020cf174b28462"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_wrap_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "5029287198b4d9cb7fd5007c5618d9dd7e97bfb0fd2a017a98c0d0c437556f86"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:28.673Z"
+}

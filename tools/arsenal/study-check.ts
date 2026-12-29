@@ -107,9 +107,12 @@ export function checkStudy() {
         assert.ok(legalRoll(b, final.g.roll!));
         if (q === 1) assert.equal(s.pre || s.post, w.id);
         if (q > 1) {
-          toggleTier(s, 'pre');
-          if (affixes[s.post]) toggleTier(s, 'post');
-          assert.ok(legalRoll(b, project(b, s).g.roll!));
+          toggleTier(b, s, 'pre');
+          if (affixes[s.post]) toggleTier(b, s, 'post');
+          const toggled = project(b, s).g.roll!;
+          assert.ok(legalRoll(b, toggled));
+          assert.equal(toggled.prefix!.tier, q === 3 && !('type' in b) ? 3 : q - 1);
+          if (toggled.suffix) assert.equal(toggled.suffix.tier, q - 1);
         }
       }
       receipts++;
@@ -179,11 +182,11 @@ export function checkStudy() {
   console.log(
     '图谱试配',
     receipts,
-    '个候选逐一升降品质，',
+    '个候选逐一切换预览档位，',
     pairs,
     '种前后缀组合双向选择，',
     collisions,
     '处同属性冲突',
   );
-  console.log('图谱换装', exchange, '种同部位替换，普通品质超重', blocked, '种，', samples, '件原构筑实物复现回放');
+  console.log('图谱换装', exchange, '种同部位替换，沾染超重', blocked, '种，', samples, '件原构筑实物复现回放');
 }

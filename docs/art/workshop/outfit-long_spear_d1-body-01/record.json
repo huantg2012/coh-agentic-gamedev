@@ -1,0 +1,34 @@
+{
+  "model": "outfit/long_spear_d1",
+  "stage": "body",
+  "title": "长矛 · 沾染 · 形体素模",
+  "note": "银色长菱尖之下为破损的深蓝星旗。细长黑杆末端悬有分瓣的银质配重。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "长矛 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-long_spear_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "76a44d45ad5a16dca2be3d6612dc3e33ea7b5c4484515e24524f9fae92328cb6"
+      ]
+    },
+    "views": {
+      "dir": "outfit-long_spear_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "c425b110ff760999f6b6db90a309f757389103c5be690748383053c78bb364ca"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:16:19.281Z"
+}

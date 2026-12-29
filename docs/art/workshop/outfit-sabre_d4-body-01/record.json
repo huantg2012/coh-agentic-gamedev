@@ -1,0 +1,34 @@
+{
+  "model": "outfit/sabre_d4",
+  "stage": "body",
+  "title": "弯刀 · 尽染 · 形体素模",
+  "note": "银色弧刃中央开蓝槽镶金色波纹。海马形铜护手以绿石作眼，浅色握柄挑金线，柄顶作贝壳形。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "弯刀 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-sabre_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "55d0bad5d44b2974dd5e2ba550832baef3d6c0b4eb3f3c671832e113ac209f2e"
+      ]
+    },
+    "views": {
+      "dir": "outfit-sabre_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "63af53929e48b053f32967a995d2a07cca8b98c98e6a83f50af9a83d5ce8dcef"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:25:19.005Z"
+}

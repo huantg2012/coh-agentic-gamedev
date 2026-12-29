@@ -1,0 +1,28 @@
+{
+  "model": "outfit/dagger_d4",
+  "stage": "views",
+  "title": "匕首 · 尽染 · 正侧背结构",
+  "note": "黑色双刃上伸出细长的银脉，蝠鲼双翼护手围着紫色珍珠。柄尾向内卷成海兽的尾巴。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "匕首 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "dagger.png",
+    "sha256": "43263b3efc53f1080bdf4ffc5a4e7b9f345e0dbf071b39f29766dda15ecc6546",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 337,
+      "top": 1145,
+      "width": 687,
+      "height": 391
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:19:17.027Z"
+}

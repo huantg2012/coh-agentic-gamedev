@@ -1,0 +1,28 @@
+{
+  "model": "outfit/hand_cotton_d4",
+  "stage": "views",
+  "title": "棉手套 · 尽染 · 正侧背结构",
+  "note": "米白菱纹绗棉。手背绣红灯塔，掌侧覆皮，苔绿针织腕口有两圈浅条。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "棉手套 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "hand_cotton.png",
+    "sha256": "18e6c86d54705300ca9043dd59c3527a59b39f2d9c2d2a300ea2a2f54db2a9c2",
+    "size": [
+      1086,
+      1448
+    ],
+    "box": {
+      "left": 290,
+      "top": 1086,
+      "width": 796,
+      "height": 362
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:19:20.839Z"
+}

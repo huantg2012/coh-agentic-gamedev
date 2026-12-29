@@ -7,6 +7,7 @@ import { pauseStyles } from './pause-styles';
 import { departureStyles } from './departure-styles';
 import { findStyles } from './gear-find';
 import { gearControlStyles } from './gear-controls';
+import { gearGradeStyles } from './gear-grade';
 import { outfitStyles } from './outfit-styles';
 import { pressStyles } from './press-styles';
 import { havenStyles } from './haven-styles';
@@ -45,7 +46,8 @@ export function injectPanelStyles(): void {
     boundaryStyles +
     allocationStyles +
     stationStyles +
-    returnStyles;
+    returnStyles +
+    gearGradeStyles;
   document.head.appendChild(style);
   injected = true;
 }
@@ -145,6 +147,8 @@ export interface ToastInlineOptions {
   channel?: string;
   color?: string;
   durationMs?: number;
+  mark?: SVGSVGElement;
+  detail?: string;
 }
 interface ShortNotice extends ToastInlineOptions {
   text: string;
@@ -176,10 +180,16 @@ function flushNotes() {
     root.append(queue);
   }
   while (visible.size < 2 && pending.length) {
-    const { text, channel, color, durationMs = 2000 } = pending.shift()!;
+    const { text, channel, color, mark, detail, durationMs = 2000 } = pending.shift()!;
     const el = document.createElement('div');
     el.className = 'toast-inline';
     el.textContent = text;
+    if (mark) el.prepend(mark);
+    if (detail) {
+      const line = document.createElement('small');
+      line.textContent = detail;
+      el.append(line);
+    }
     if (channel) el.dataset.channel = channel;
     if (color) el.style.color = color;
     el.style.setProperty('--note-duration', durationMs + 'ms');

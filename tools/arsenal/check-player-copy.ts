@@ -11,6 +11,7 @@ import { sourceHint } from '../../src/generation/contaminant-source-regions';
 import { bases, catalog, affixes, debts, makeGear, mechanics } from '../../src/systems/arsenal/catalog';
 import { specimen } from '../../src/systems/arsenal/cases';
 import { affixText, describe, offeringSummary, price, trial } from '../../src/systems/arsenal/describe';
+import { seconds } from '../../src/systems/arsenal/wording';
 import { FieldEffects } from '../../src/systems/arsenal/events';
 import type { FieldArsenal } from '../../src/systems/arsenal/field';
 import { validPlan, type AttackPlan } from '../../src/systems/arsenal/projection';
@@ -184,6 +185,16 @@ export function checkPlayerCopy() {
       const title = piece.a.combo ? '三击伤害' : '伤害';
       const damage = row(title);
       assert(damage && /^\d/.test(damage) && summary.includes(title + ' ' + damage));
+      assert.equal(row('单击用时'), seconds(piece.a.interval));
+      if (piece.a.combo) {
+        assert.equal(row('出手到命中'), undefined);
+        const contacts = row('出手后第几秒命中')?.split(' / ');
+        assert.equal(contacts?.length, 3);
+        assert.equal(contacts?.[0] + ' 秒', seconds(piece.a.contact));
+      } else {
+        assert.equal(row('出手到命中'), seconds(piece.a.contact));
+        assert.equal(row('出手后第几秒命中'), undefined);
+      }
       assert.match(summary, /耐久上限 \d+/);
     }
   }

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_greaves_d3",
+  "stage": "body",
+  "title": "护胫 · 深染 · 形体素模",
+  "note": "上下搭叠的蓝钢甲板略微偏心，包铜边，正面錾灯塔与光芒。背后两条束带让小腿穿过。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护胫 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_greaves_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f01d044e9e18de8842dcf09d391b73cbf08d4571a506413bad6b16aae7428630"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_greaves_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "93107d0de37fb94496b8efb4b3106c49cb1eb6d6f42eadf59f40df17bda12fe0"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:28.707Z"
+}

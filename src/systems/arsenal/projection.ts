@@ -82,7 +82,8 @@ export function contributors(g: GearInstance): Contribution[] {
   for (const item of [g.roll.prefix, g.roll.suffix]) {
     if (!item) continue;
     const affix = affixes[item.id]!;
-    list.push({ stat: affix.stat, amount: item.amount, when: affix.when, source: source + '·' + affix.name });
+    const label = item === g.roll.prefix ? affix.name + source : source + '·' + affix.name;
+    list.push({ stat: affix.stat, amount: item.amount, when: affix.when, source: label });
   }
   return list;
 }

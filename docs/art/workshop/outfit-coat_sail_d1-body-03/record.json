@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_sail_d1",
+  "stage": "body",
+  "title": "绗缝外套 · 沾染 · 形体素模",
+  "note": "叠起厚帆缝进肩背，受击时扬起碎纤维。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "绗缝外套 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_sail_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "bf465a0f21a9a4383685825552606b55a1959554334b553aaf33c27c0e89be08"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_sail_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "8e76c216b18f5c227f6e54108deef31025d88d34c9b84810e045a219f3d87428"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:48:04.834Z"
+}

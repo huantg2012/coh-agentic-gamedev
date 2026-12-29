@@ -559,7 +559,7 @@ export function short_spear(o) {
     }
   knotted(o, 0.722, 0.117, blood);
 }
-export function long_spear(o) {
+export function long_spear(o,grade=0) {
   // Fluted balance weight with a split lip. The tattered pennon has two faces
   // sharing a wind field so that gold stitches stay seated in the folds.
   o.lathe(
@@ -625,11 +625,15 @@ export function long_spear(o) {
     const notch = (k, w) => bell((v - k) / w);
     const tail =
       1 - 0.208 * notch(0.581, 0.041) - 0.295 * notch(0.273, 0.032) - 0.203 * notch(0.823, 0.044) - 0.024 * sin(43 * v) - 0.013 * cos(141 * v);
-    const x = u * tail + 0.071 * sin(v * 7) * u * u;
+    // Fold back the fly where the hardening ribs pull it inward. Retain the
+    // worn outline and leave clearance for the raised lamp during recovery.
+    const span = grade>=3 ? (grade===4?.87:.91) * (1 + (tail-1)*u**5) : tail;
+    const x = u * span + 0.071 * sin(v * 7) * u * u;
     const wave = 0.029 * sin(x * 9 + 0.77 * v) + 0.022 * sin(x * 18 - 1.03 * v) * x;
     return [
       0.039 + 0.71 * x,
-      1.408 + 0.377 * v - 0.211 * x ** 1.52 + 0.034 * sin(6 * x + 1.66 * v) + 0.029 * sin(19 * x + 3 * v) * x,
+      1.408 + 0.377 * v - 0.211 * x ** 1.52 + 0.034 * sin(6 * x + 1.66 * v) + 0.029 * sin(19 * x + 3 * v) * x
+        + (grade>=3 ? .05*(v-.5)*sin(2.7*u)+.038*u*u : 0),
       wave - 0.074 * sin(4 * x - 0.37 * v) * Math.sqrt(u) + d,
     ];
   };

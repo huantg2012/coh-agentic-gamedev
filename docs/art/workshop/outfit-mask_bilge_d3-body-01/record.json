@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_bilge_d3",
+  "stage": "body",
+  "title": "防尘口罩 · 深染 · 形体素模",
+  "note": "螺纹陶芯截住浮尘，呼气时凝出盐雾。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "防尘口罩 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_bilge_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "00bce7cb00ae4997415a005cf85abe93a843045449b6a1c5cd6908139949a415"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_bilge_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "60ee090255c67c2a8b8ec2163fd533ce298a813ff28db1e630b91954957ce54f"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.831Z"
+}

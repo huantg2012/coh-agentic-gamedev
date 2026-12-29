@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_frame_d3",
+  "stage": "review",
+  "title": "背架外套 · 深染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 03 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "背架外套 · 深染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "背架外套 · 深染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "03",
+    "model": "85c0faaa7ec7636988c013a60aba9b9f7392086a13d52e92d3265eb1329fd63e",
+    "rig": "f096e6d4f8617175452ffb2f4b109cdfb48a133b7587a255dd256eb08f1bfee1",
+    "animation": "6552f6ec11e0cb6d314149005be4afdc94651daa5832f79b92cc0c0e543d995b",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:50:40.306Z"
+}

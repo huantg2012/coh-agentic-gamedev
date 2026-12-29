@@ -1,0 +1,28 @@
+{
+  "model": "outfit/hook_spear_d2",
+  "stage": "views",
+  "title": "钩矛 · 侵染 · 正侧背结构",
+  "note": "白银弯钩沿鸟喙的弧线收尖，眼眶镶琥珀。杆上缠红鱼皮，墨蓝漆面以骨白浪纹相接。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "钩矛 · 侵染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "hook_spear.png",
+    "sha256": "378eec7924f83fa03c440cd5469ae180505bf3c8e78f035629e359af91ccdd0c",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 304,
+      "top": 378,
+      "width": 720,
+      "height": 373
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:11:09.923Z"
+}

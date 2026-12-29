@@ -2,19 +2,30 @@
   "version": 2,
   "feature": "COH-F002",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
   "reviewed": [
+    "src/managers/save-manager.ts",
     "src/ui/dom/field-styles.ts",
-    "src/ui/dom/pack-styles.ts"
+    "src/ui/dom/pack-styles.ts",
+    "src/ui/dom/panel-styles.ts"
   ],
   "approved": {
     "src/ui/dom/field-styles.ts": {
-      "sha": "970851d9d10bd3be96e1f18d94fde528c7143bd617903cf64f03b49935c79e2f",
-      "shape": "3f8d83090406cbae3fd7a194fd8905ee90bd6be042bcaf1b4efb8ce1cb8fa646"
+      "sha": "9ed2937c722348039221f2d30f29fed895f11206606ce431a86deca7d70ee81f",
+      "shape": "22f1f0d5a2b5ba388f5049567f79a5c101fe7f2fef0a33517f869e4f72b9859d"
     },
     "src/ui/dom/pack-styles.ts": {
-      "sha": "f9c8682fcfd5053682c7a8905bc67b291d9918ea73a9252dbfa74421b2fefed4",
-      "shape": "c554a88b0851ffdae97fe765f06fa66dff17f676b3b9d0cd6a7d8aac55441f8e"
+      "sha": "bca565113b48607458eab8d689e57b7907ef655ee2b7c7baa339d6d2985b4db9",
+      "shape": "5abd4ee7c5cd02d42355811bed1dbfadfd562e1ab5fdb5b6dfc49ff79d33b43e"
+    },
+    "src/managers/save-manager.ts": {
+      "sha": "d6fa8f2d2d8a46ca3ca1a95a875b8f62502c1bd8e229a20cd7357fd425715e5c",
+      "shape": "e827c87b34bb91f08937ae050b342e4b03fda002cdafea348e31e315379b308c",
+      "remaining": "6a81114828818567546ea374a09c41a2aa27e9e3fc58ba9e34cdc224ce69c979"
+    },
+    "src/ui/dom/panel-styles.ts": {
+      "sha": "a7b9703b7fc816bb4af2da357279cfd571808596cd78ac05f9657f35d1029734",
+      "shape": "eaed1ae4d93d4d8cc5ee3540e08ac0060e83d2e86feeae8d5a2b346df3ab8952"
     }
   }
 }

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_net_d4",
+  "stage": "body",
+  "title": "网帽 · 尽染 · 形体素模",
+  "note": "墨绿针织帽外覆粗绳菱网。网结沿帽冠铺开，右边别扇贝和藤壶，帽后垂线。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "网帽 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_net_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "3fbc2d73b9bb144eb595e196f3c2538669b8a3380ab083f55359320d2ce58de9"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_net_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "f9ed3e2104a5e7c5059e658a83e589d55b0500c87d7fbb21dd81d627cc61bc56"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:42:34.157Z"
+}

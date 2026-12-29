@@ -1,7 +1,7 @@
 /** Real session/save/scene transactions with a controlled Worker delivery.
  * Rendering is adapted; browser timing and visual approval are separate gates. */
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
+import { EventEmitter, getEventListeners } from 'node:events';
 import { readFileSync } from 'node:fs';
 import Phaser from 'phaser';
 import sharp from 'sharp';
@@ -33,15 +33,22 @@ Object.defineProperty(globalThis, 'ImageData', { configurable: true, value: clas
 // Both the earlier painted checkpoint and today's GLBs use real file bytes.
 // GLTFLoader uses blob URLs for the embedded textures.
 Object.defineProperty(globalThis, 'self', { configurable: true, value: globalThis });
+Object.defineProperty(globalThis, 'ProgressEvent', { configurable: true, value: Event });
 const nativeFetch = globalThis.fetch;
 const fieldPaths = new Set(['crystal-fibre','ruptured-film','cinder-ridge'].flatMap(world =>
   modelFiles.map(file => '/' + fieldFile(file, world))));
 const modelRequests: string[] = [];
+const outfitRequests: string[] = [];
 let onModelRequests: (() => void) | undefined;
-Object.defineProperty(globalThis, 'fetch', { configurable: true, value: async (url: string, options?: RequestInit) => {
+let onOutfitRequest: ((signal: AbortSignal) => Promise<Response>) | undefined;
+Object.defineProperty(globalThis, 'fetch', { configurable: true, value: async (input: string | Request, options?: RequestInit) => {
   options?.signal?.throwIfAborted();
+  const url = typeof input === 'string' ? input : input.url;
   if (url.startsWith('blob:')) return nativeFetch(url, options);
-  if (fieldPaths.has(url)) {
+  if (url.startsWith('/outfit/')) {
+    outfitRequests.push(url);
+    if (onOutfitRequest) return onOutfitRequest(options!.signal!);
+  } else if (fieldPaths.has(url)) {
     modelRequests.push(url);
     if (modelRequests.length === modelFiles.length) onModelRequests?.();
   } else assert(url.startsWith('/assets/player-last-light-a/') || url === '/haven/keeper-v3.glb',
@@ -337,6 +344,49 @@ await check('actual departure retains one frozen transaction and identity across
   assert.throws(() => crystalPresentation(world.layout), /not prepared/);
 });
 
+// The following loads use the freshly committed departure. Hold just the
+// equipped GLB, so a stuck cosmetic is distinguishable from a stuck world.
+const { outfitAsset, outfitModelId } = await import('../../src/systems/outfit/catalog');
+const { ModelSlot, warmOutfits } = await import('../../src/systems/outfit/assets');
+const worn = outfitModelId(inventoryStore.getItem(inventoryStore.getEquipment().weaponId!)!);
+const wornPath = '/' + outfitAsset(worn);
+const coldWorld = restoreProceduralWorld(saveManager.peekRiftDeparture()!.identity)!;
+const stalled = (signal: AbortSignal) => new Promise<Response>((_, reject) => {
+  signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+});
+await check('blur cancels a pending grip without changing the new trip or stranding its load lock', async () => {
+  const saved = records.get(key), atStart = facts(), routeCount = routes.length;
+  let request: AbortSignal | undefined;
+  onOutfitRequest = signal => {
+    request = signal;
+    queueMicrotask(() => windowTarget.dispatchEvent(new Event('blur')));
+    return stalled(signal);
+  };
+  assert.equal(await loadExpedition(host, undefined, undefined, options), 'cancelled');
+  assert(request?.aborted);
+  assert.deepEqual(outfitRequests.splice(0), [wornPath]);
+  assert.equal(records.get(key), saved);
+  assert.deepEqual(facts(), atStart);
+  assert.equal(routes.length, routeCount);
+  assert.throws(() => crystalPresentation(coldWorld.layout), /not prepared/);
+});
+
+for (const fault of ['stalled', 'missing']) await check(fault + ' grip cannot block the active trip or the next cold read', async () => {
+  const saved = records.get(key);
+  let request: AbortSignal | undefined;
+  onOutfitRequest = signal => {
+    request = signal;
+    return fault === 'stalled' ? stalled(signal) : Promise.resolve(new Response(null, { status: 404 }));
+  };
+  assert.equal(await loadExpedition(host, undefined, undefined, options), 'entered');
+  assert.equal(routes.at(-1)?.[0], 'RiftScene');
+  assert.deepEqual(outfitRequests.splice(0), [wornPath]);
+  if (fault === 'stalled') assert(request?.aborted);
+  assert.equal(records.get(key), saved);
+  discardPreparedR100Presentation(coldWorld);
+});
+onOutfitRequest = undefined;
+
 await check('cold 3D handoff failure releases unconsumed models and preserves the departure', async () => {
   const saved = records.get(key), history = inventoryStore.getRiftWorldHistory();
   const world = restoreProceduralWorld(saveManager.peekRiftDeparture()!.identity)!;
@@ -348,9 +398,69 @@ await check('cold 3D handoff failure releases unconsumed models and preserves th
   } } } as unknown as Phaser.Scene;
   assert.equal(await loadExpedition(brokenHost, undefined, undefined, options), 'failed');
   assert(reachedHandoff);
+  assert.deepEqual(outfitRequests.splice(0), [wornPath], 'only the worn item is preloaded');
   assert.throws(() => crystalPresentation(world.layout), /not prepared/);
   assert.equal(records.get(key), saved);
   assert.deepEqual(inventoryStore.getRiftWorldHistory(), history);
+});
+
+await check('cancelling a warmup leaves a simultaneous viewer on the same request', async () => {
+  let request: AbortSignal | undefined;
+  let finish!: (response: Response) => void;
+  onOutfitRequest = signal => {
+    request = signal;
+    return new Promise(resolve => { finish = resolve; });
+  };
+  const controller = new AbortController();
+  const model = 'long_spear_d4';
+  const waiting = warmOutfits([model, model], controller.signal);
+  let mounted = false;
+  const slot = new ModelSlot((_, base) => {
+    assert.equal(base, 'long_spear');
+    mounted = true;
+    return () => { mounted = false; };
+  });
+  const selected = slot.set(model);
+  controller.abort();
+  const nextTurn = new Promise<boolean>(resolve => setImmediate(() => resolve(false)));
+  assert(await Promise.race([waiting.then(() => true), nextTurn]), 'Cancellation must not wait for the model timeout');
+  assert.equal(getEventListeners(controller.signal, 'abort').length, 0);
+  assert(request && !request.aborted);
+  assert.deepEqual(outfitRequests.splice(0), ['/' + outfitAsset(model)]);
+  finish(new Response(readFileSync('public/' + outfitAsset(model))));
+  await selected;
+  assert(mounted);
+  slot.clear();
+  assert(!mounted);
+  onOutfitRequest = undefined;
+});
+
+await check('closing the last viewer aborts its transfer and a late failure cannot evict the retry', async () => {
+  const requests: AbortSignal[] = [];
+  onOutfitRequest = signal => { requests.push(signal); return stalled(signal); };
+  const slot = new ModelSlot(() => assert.fail('An abandoned transfer mounted'));
+  const first = slot.set('head_brim_d3');
+  slot.clear();
+  const retry = slot.set('head_brim_d3');
+  await first;
+  assert(requests[0]?.aborted && !requests[1]?.aborted);
+  const other = new ModelSlot(() => assert.fail('A shared abandoned transfer mounted'));
+  const shared = other.set('head_brim_d3');
+  slot.clear();
+  assert.equal(requests.length, 2);
+  assert(!requests[1]!.aborted);
+  other.clear();
+  assert(requests[1]!.aborted);
+  await Promise.all([retry, shared]);
+  assert.deepEqual(outfitRequests.splice(0), Array(2).fill('/outfit/head_brim_d3.glb'));
+  onOutfitRequest = undefined;
+});
+
+await check('new game remains available after cancelling entry and does not fetch the previous outfit', () => {
+  let entered = false;
+  assert(beginNewExpedition(host, mode => { entered = mode === 'new'; }, true));
+  assert(entered);
+  assert.deepEqual(outfitRequests, []);
 });
 
 assert.equal(host.events.listenerCount('shutdown'), 0); assert.equal(host.events.listenerCount('destroy'), 0);

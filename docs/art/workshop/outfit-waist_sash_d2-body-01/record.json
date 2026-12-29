@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_sash_d2",
+  "stage": "body",
+  "title": "束带 · 侵染 · 形体素模",
+  "note": "暗红宽织带绕身四层，深蓝窄带挂铜片。侧结旁长布尾绣浪纹，末端有金色流苏。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "束带 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_sash_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "9b4fcfdfbb6bae1fcc7f3ac3efc0687f954bd18790f9b7c34f61a60f4e9d5dc7"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_sash_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "3936053bd6ea87cba5d9eecc40cbc39e8f4f3d079c56c19ed0597ccabc7653b8"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:02:00.201Z"
+}

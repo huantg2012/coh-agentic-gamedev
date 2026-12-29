@@ -60,6 +60,9 @@ export const returnStyles=`
 .result-manifest h3 {font:600 15px/25px var(--ui-title);letter-spacing:1.5px;color:var(--fog);padding-top:6px}
 .result-manifest ul {display:flex;list-style:none;align-items:center;flex-wrap:wrap;gap:7px 23px}
 .result-manifest li {display:flex;align-items:center;gap:10px;min-height:37px;font:600 16px/24px var(--ui-title);letter-spacing:1px}
+.result-manifest .kit-list li {min-height:29px;font-size:15px;gap:8px}
+.result-manifest .kit-list h3 {padding-top:2px}
+.result-manifest .kit-list:is([data-state=lost],[data-state=broken]) h3 {color:var(--rust)}
 .result-manifest small,.result-manifest p {font:500 12px/20px var(--ui-font);color:var(--fog);letter-spacing:.5px}
 .result-manifest p {margin:4px 0 8px 102px}
 .result-manifest .receipt-long {display:block}
@@ -112,6 +115,9 @@ export const returnStyles=`
 .impact-line {display:flex;align-items:baseline;justify-content:space-between;gap:11px;color:#c6d0ca;font:500 13px/22px var(--ui-font);margin:4px 0}
 .impact-line>:first-child {flex-shrink:0;max-width:47%}
 .impact-line>:last-child {text-align:right}
+.impact-offering .impact-line>:first-child {max-width:none;flex:1}
+.impact-offering .impact-line>b {white-space:nowrap}
+.impact-offering .gear-seal {margin-left:8px}
 .impact-line b {font:600 14px/22px var(--ui-font);color:#dde1d7}
 .impact-contents .help,.impact-unlock,.healed {color:#a7cfc5}
 .impact-unlock {font:600 15px/22px var(--ui-title);margin-bottom:4px}

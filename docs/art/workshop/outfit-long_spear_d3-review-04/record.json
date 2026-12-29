@@ -1,0 +1,33 @@
+{
+  "model": "outfit/long_spear_d3",
+  "stage": "review",
+  "title": "长矛 · 深染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 03 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "长矛 · 深染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "长矛 · 深染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "03",
+    "model": "1e593faa73c6fea5d024a91e4b3a5ba3d707bfb6b97303417be7f418391bb69a",
+    "rig": "168d33ac1fa84cdbb7b037b6c697acfe2b416f32c8903103cd1c000d4b4be731",
+    "animation": "028a9cd1a178d9ee9646325881e314d4fab216d838412bd5eaffa82c68f8aa48",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:16.726Z"
+}

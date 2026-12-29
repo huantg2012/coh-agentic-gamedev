@@ -927,6 +927,17 @@ export function displayDrop(root: T.Group, yaw: number) {
   root.add(holder);
   let show: ReturnType<typeof apparition> | undefined;
   let prepareModel: PrepareDropModel | undefined;
+  let pending: T.Group | undefined;
+  let lastSeen = 0;
+  function prepareVisible() {
+    if (!pending || !prepareModel || !root.visible) return;
+    const model = pending;
+    pending = undefined;
+    const revealReady = () => {
+      if (model.parent === holder) holder.visible = true;
+    };
+    void prepareModel(model).then(revealReady, revealReady);
+  }
   const slot = new ModelSlot((template, id) => {
     const base = catalog[id];
     const coat = base && !isWeapon(base) && armorSlot(base) === 'coat';
@@ -939,15 +950,13 @@ export function displayDrop(root: T.Group, yaw: number) {
     holder.add(model);
     show = apparition(model, true);
     if (prepareModel) {
-      // Keep the marker live while the GLB's own materials compile. An old
-      // lease must never uncover a replacement or reattach a released item.
+      // A transfer can finish behind a wall. Compile only when visible.
       holder.visible = false;
-      const revealReady = () => {
-        if (model.parent === holder) holder.visible = true;
-      };
-      void prepareModel(model).then(revealReady, revealReady);
+      pending = model;
+      prepareVisible();
     }
     return () => {
+      pending = undefined;
       model.removeFromParent();
       // Only the private dissolve materials belong to this ground item.
       const materials = new Set<T.Material>();
@@ -965,8 +974,16 @@ export function displayDrop(root: T.Group, yaw: number) {
       const r = offset ? Math.min(8, 5 + offset) : 0;
       root.position.set(item.position.x + Math.sin(a) * r, 0, item.position.y + Math.cos(a) * r);
       root.rotation.y = yaw + a;
-      const ready = item.visibility > 0 ? slot.set(item.modelId) : undefined;
       reveal(item.visibility, time);
+      let ready: Promise<void> | undefined;
+      if (item.visibility > 0) {
+        lastSeen = time;
+        ready = slot.set(item.modelId);
+        if (pending) prepareVisible();
+      } else if (slot.modelId && (time < lastSeen || time - lastSeen >= 0.75)) {
+        // Keep the model on a brief turn, but let the LRU reclaim distant drops.
+        slot.clear();
+      }
       holder.position.y = .43 + Math.sin(time * 1.72 + a) * .25;
       holder.rotation.y = .18 * Math.sin(time * .64 + a);
       show?.(item.visibility, time);

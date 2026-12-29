@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_trousers_d2",
+  "stage": "body",
+  "title": "长裤 · 侵染 · 形体素模",
+  "note": "靛黑毛呢窄脚裤，前排骨扣，裤线用金线包边。膝侧织补，脚口束起。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "长裤 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_trousers_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "cdf10531a1fae8fb3c52ec31aaececc317e62590d40731d42814db74c46ea2f8"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_trousers_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b55d316d3f2f4ad3ff48948a191343e48fda725864ed02e284d65776b8af6ce3"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:58:23.353Z"
+}

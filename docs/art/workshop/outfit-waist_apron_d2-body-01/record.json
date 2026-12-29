@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_apron_d2",
+  "stage": "body",
+  "title": "围裙 · 侵染 · 形体素模",
+  "note": "厚革前后分摆，中缝留出倒 V 形开衩。背面交叉束带，角落用粗麻布补缀。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "围裙 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_apron_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "03a41b80c4e5d2c233bbe59802bafb0ac7de96aa373cafb25f3b9523fc718c1a"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_apron_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "1b75e7337d7cd9615d3aba2bbf8a8394ac8eecef5fc2e2438702feddd474013c"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:02:00.185Z"
+}

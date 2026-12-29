@@ -27,7 +27,7 @@ export function combatDetail(b: WeaponBase, plan: AttackPlan, series: readonly A
     heading(plan.combo ? '三击的攻击范围' : '攻击范围') +
     hitArea(plan) +
     facts([
-      ['出手到命中', seconds(plan.contact)],
+      ...(series.length > 1 ? [] : [['出手到命中', seconds(plan.contact)]]),
       ['单击用时', seconds(plan.interval)],
       ...seriesRows(series),
       ['挥动声传出', soundRange(plan.swing)],

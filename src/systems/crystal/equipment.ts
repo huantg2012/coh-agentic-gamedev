@@ -103,9 +103,13 @@ export class Hands {
   }
 
   get ready(){return this.kit?.ready;}
+  get weaponModelId() { return this.kit?.weaponModelId ?? null; }
   disposeKit() { this.rig?.dispose();this.relic.dispose();this.kit?.dispose(); }
 
   cloneCarriedMesh() {
+    // Only the fixed rehearsal bar needs a fallback. A live GLB has its own
+    // slot on the shadow and may not have finished loading at this point.
+    if (this.kit) return;
     return fitKeeperGrip(this.handle.clone(true));
   }
 

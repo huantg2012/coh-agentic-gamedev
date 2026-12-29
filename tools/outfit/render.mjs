@@ -5,7 +5,7 @@ import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { build } from 'esbuild';
 import sharp from 'sharp';
-import { nearGroups,upstream,proof,accept,checkPlate } from './near.mjs';
+import { nearGroups,nearSelection,upstream,proof,accept,checkPlate } from './near.mjs';
 import { subjects } from './archive.mjs';
 const out=process.env.OUTFIT_PROOFS || join(tmpdir(),'coh-outfit-proof');
 const [selection='mask',command='preview',version]=process.argv.slice(2);
@@ -16,9 +16,12 @@ if(mode==='accept-near'){
   process.exit(0);
 }
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
-const files=subjects.filter(i=>mode==='near'&&selection==='near'?nearGroups.has(i.group):selection==='all'||selection.split(',').some(key=>i.group===key||i.id===key));
+const files=subjects.filter(i=>mode==='near'?nearSelection(i,selection.split(',')):selection==='all'||selection.split(',').some(key=>i.group===key||i.id===key||key==='dye:'+i.patternId));
 if(checking&&(!files.length||!version||files.some(i=>!nearGroups.has(i.group))))throw Error('请指定近景物件和已归档的版本号');
 const sources=new Map();
+if(mode==='finish'&&files.some(i=>i.grade&&i.group!=='weapon'&&nearGroups.has(i.group))){
+  sources.set('crowbar',upstream('crowbar').bytes);
+}
 if(mode==='near')for(const id of new Set(['crowbar',...files.map(i=>i.id)])){
   sources.set(id,upstream(id).bytes);
 }
@@ -56,7 +59,7 @@ try {
   const parse=data=>Buffer.from(data.split(',')[1],'base64');
   for (const item of files) {
     const {id,group}=item;
-    const images=await page.evaluate(args=>window.renderProof(...args),[id,group,mode]);
+    const images=await page.evaluate(args=>window.renderProof(...args),[id,group,mode,item.patternId??id]);
     const dir=join(out,id);
     const store=(name,data)=>writeFileSync(join(dir,name),data);
     if(mode==='near'){

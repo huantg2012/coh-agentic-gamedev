@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_mesh_d4",
+  "stage": "body",
+  "title": "网眼手套 · 尽染 · 形体素模",
+  "note": "双向交错的沥青绳结成菱形网眼，手指逐段用棕皮包覆。腕口红绳用铜扣约束。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "网眼手套 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_mesh_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "bd3ccdf75e5181c1b5c3633414aa8683405f7e2101b93e2f9109ee5f167e99f3"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_mesh_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "cc97bb2529ff12817eb53dec90cccc7a73139904d3fdb3c408f6a8984799b7f7"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.901Z"
+}

@@ -96,15 +96,31 @@
       "id": "gear-discovery",
       "primary": "COH-F024",
       "related": ["COH-F035"],
-      "include": ["src/ui/dom/gear-controls*.ts", "src/systems/arsenal/loot*.ts", "src/generation/contaminant-source-regions.ts", "src/generated/contaminant-sources-data.ts"],
+      "include": ["src/ui/dom/gear-controls*.ts", "src/ui/dom/gear-reveal*.ts", "src/systems/arsenal/loot*.ts", "src/generation/contaminant-source-regions.ts", "src/generated/contaminant-sources-data.ts"],
       "reason": "心愿、定向拾获和掉落计划读取同一类目池与发现记录。"
     },
     {
       "id": "gear-find",
       "primary": "COH-F035",
       "related": ["COH-F055"],
-      "include": ["src/ui/dom/gear-find*.ts", "src/ui/arsenal-items.ts", "src/ui/arsenal-fitting.ts"],
+      "include": ["src/ui/dom/gear-find*.ts", "src/ui/dom/gear-grade*.ts", "src/ui/gear-word*.ts", "src/ui/fit-highlights*.ts", "src/ui/arsenal-items.ts", "src/ui/arsenal-fitting.ts"],
       "reason": "随身与试装面板复用物件检索、匹配和展示。"
+    },
+    {
+      "id": "gear-dye-checks",
+      "primary": "COH-F022",
+      "related": ["COH-F055", "COH-F035"],
+      "role": "test",
+      "include": ["tools/arsenal/dye-*.ts", "tools/arsenal/dye-*.mjs", "tools/arsenal/gear-receipts.ts", "tools/arsenal/check-inventory-snapshot.ts"],
+      "reason": "武器与防具共用受染档位。验证从揭晓到带回、供奉、试穿与遗失的实物和读数。"
+    },
+    {
+      "id": "gear-dye-workshop",
+      "primary": "COH-F048",
+      "related": ["COH-F022", "COH-F055"],
+      "risk": "medium",
+      "include": ["tools/outfit/dye/*.mjs", "tools/outfit/dye/*.ts"],
+      "reason": "建模工坊按器型和部位制作四档实体，复用实战握点与装配规则，并逐件核对资源开销。"
     },
     {
       "id": "rift-loading",

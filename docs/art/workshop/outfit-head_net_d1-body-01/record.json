@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_net_d1",
+  "stage": "body",
+  "title": "网帽 · 沾染 · 形体素模",
+  "note": "墨绿针织帽外覆粗绳菱网。网结沿帽冠铺开，右边别扇贝和藤壶，帽后垂线。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "网帽 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_net_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f328e063c218449f7ed6ce31d4139b021afa4446edda42745bcb62b56eb7ac36"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_net_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "2a5675d5838575d05448c6a22456a93a2d0f4af784c7917e8a4c43f911d409f9"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:42:34.145Z"
+}

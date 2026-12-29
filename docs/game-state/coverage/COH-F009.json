@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "feature": "COH-F009",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "reviewed": [
+    "docs/specs/system-player-weapons.md"
+  ],
+  "approved": {
+    "docs/specs/system-player-weapons.md": {
+      "sha": "71c0dc66b5b44760dd419cca29371704b6164b7a47dbb5ccef5807d1a6b77581",
+      "shape": null
+    }
+  }
+}

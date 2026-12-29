@@ -2,6 +2,49 @@
  * modified clocks, direct input dispatch or injected items. Also runs on dist. */
 import assert from 'node:assert/strict';
 
+/** Replay a checkpoint made by checkRun in a second origin serving dist.
+ * Only the isolated save is transferred. Observe the HUD and fetched files
+ * without exposing game objects or changing time in the production build. */
+export async function replayBrokenWeapon({ page, ev, shot }, base, [key, data]) {
+  const saved = JSON.parse(data);
+  const combat = saved.riftCheckpoint.state.combat;
+  const weapon = combat.plan.start.weapon;
+  const file = '/outfit/' + weapon.definitionId + '_d' + (weapon.roll.rank + 1) + '.glb';
+  const url = new URL('index.html', base).href;
+  assert.notEqual(new URL(page.url()).origin, new URL(url).origin);
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await ev(([k, v]) => localStorage.setItem(k, v), [key, data]);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const resume = page.getByText('继续游戏', { exact: true }).first();
+  await resume.waitFor({ timeout: 45000 });
+  await ev(() => {
+    performance.setResourceTimingBufferSize(2048);
+    const events = new MutationObserver(() => {
+      if (!document.querySelector('[data-hand-focus="attack"]')) return;
+      window.firstSwingFiles = performance.getEntriesByType('resource')
+        .filter(e => e.responseEnd > 0).map(e => new URL(e.name).pathname);
+      events.disconnect();
+    });
+    events.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['data-hand-focus'] });
+  });
+  await resume.click();
+  await page.waitForFunction(() => !!window.firstSwingFiles, null, { timeout: 70000 });
+  await shot('replayed-strike', 0);
+  const loaded = await ev(() => window.firstSwingFiles);
+  assert.deepEqual(loaded.filter(p => p.startsWith('/outfit/' + weapon.definitionId) && p.endsWith('.glb')), [file]);
+  await page.waitForFunction(([k, t]) => {
+    const state = JSON.parse(localStorage.getItem(k)).riftCheckpoint?.state.combat;
+    return state?.field.clock > t + 1200 && state.phase === 'idle';
+  }, [key, combat.field.clock], { timeout: 35000 });
+  const after = await ev(k => JSON.parse(localStorage.getItem(k)), key);
+  assert.equal(after.inventory.equipment.weaponId, null);
+  assert.ok(after.inventory.run.actionReceipts['strike:1'].broken);
+  assert.deepEqual(after.inventory.run.actionReceipts, saved.inventory.run.actionReceipts);
+  assert.equal(after.riftCheckpoint.state.combat.field.report.totals.wear, combat.field.report.totals.wear);
+  assert.equal(await page.locator('[data-hand-focus="attack"]').count(), 0);
+  console.log('正式包已在末击首帧前加载', file, '收招后无重复损耗与结算。');
+}
+
 export async function checkCold(api, engage = false) {
   const { page, ev, goto, wait, click, size, shot, sleep } = api;
   const text = (s) => page.getByText(s, { exact: true }).first().click({ timeout: 48000 });
@@ -46,7 +89,7 @@ export async function checkCold(api, engage = false) {
   const sounds = new Set();
   const resources = response => {
     const path = new URL(response.url()).pathname;
-    const key = path.match(/\/(sfx-(?:melee|inspect)-[\w-]+)\.(?:mp3|ogg)$/)?.[1];
+    const key = path.match(/\/(sfx-(?:melee|inspect|gear-reveal)-[\w-]+)\.(?:mp3|ogg)$/)?.[1];
     if (key && response.ok()) sounds.add(key);
   };
   page.on('response', resources);
@@ -76,13 +119,16 @@ export async function checkCold(api, engage = false) {
   assert.equal(first.version, 8);
   assert.equal(first.melee, 2);
   page.off('response', resources);
-  assert.equal(sounds.size, 14, [...sounds].join(', '));
+  assert.equal(sounds.size, 18, [...sounds].join(', '));
   assert.equal(first.fieldVersion, 8);
   assert.equal(first.held?.definitionId, 'crowbar');
   assert.equal(first.held.roll?.origin, 'relief');
   assert.equal(first.held.usesRemaining, 60);
   assert.equal(first.totals.swings, 0);
   await shot('fresh-field', 255);
+  const weapon = page.locator('#rift-hud-tools [data-slot-id=weapon]');
+  assert.ok(await weapon.locator('.gear-mark[data-rank="1"]').isVisible());
+  assert.match(await weapon.getAttribute('aria-label'), /撬棍，沾染，.*耐久/);
   const sightHud = page.locator('#rift-hud-sight');
   assert(await sightHud.isVisible());
   assert.match(await sightHud.innerText(), /视距\s*\d+\.\d 米/);
@@ -278,7 +324,6 @@ async function fight({ page, ev, shot, sleep }, snapshot, key, tickPast) {
   assert.equal(drop.apparel.stage, 'defense');
   assert.equal(drop.location.kind, 'ground');
   assert.equal(down.reveals[0]?.base, drop.apparel.definitionId);
-  assert.equal(down.story.byBase[drop.apparel.definitionId]?.seen, 1);
   // A pile often wins the E key at the starting point. Approach until the
   // actual prompt says pickup, then stop before pressing E.
   const canPick = () =>
@@ -303,10 +348,17 @@ async function fight({ page, ev, shot, sleep }, snapshot, key, tickPast) {
   assert.ok(await ev(canPick), '靠近后未获拾取提示');
   await shot('fresh-salvage', 80);
   const near = await snapshot();
+  const rank = drop.apparel.roll.rank + 1;
+  const record = near.story.byBase[drop.apparel.definitionId];
+  assert.equal(record.seen, 1);
+  assert.equal(record.byGrade[rank].seen, 1);
+  assert.equal(record.byGrade[rank].taken, 0);
+  assert.equal(await page.locator('#loot-search-prompt .gear-seal').textContent(), ['沾染', '侵染', '深染', '尽染'][rank - 1]);
   await key('e');
   await tickPast(near.clock + 505);
   const taken = await snapshot();
   assert.equal(taken.found[0]?.location.kind, 'carried', JSON.stringify(taken.found));
+  assert.equal(taken.story.byBase[drop.apparel.definitionId].byGrade[rank].taken, 1);
   assert.deepEqual(taken.found[0]?.apparel, drop.apparel);
   console.log('实战获得', drop.apparel.definitionId, down.totals.hits, '命中，污染 +', down.paid);
 }

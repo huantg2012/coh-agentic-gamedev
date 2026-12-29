@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_lamp_d2",
+  "stage": "body",
+  "title": "矿帽 · 侵染 · 形体素模",
+  "note": "低沿深褐矿帽，旧皮带箍冠。铜反射罩内嵌暖色灯芯，电线越过头顶接入后方储电罐。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "矿帽 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_lamp_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "b48a17d5f77033a67f1310face8cba5412f065779b7f649215ca87b6093ebce9"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_lamp_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "c98533a7e01f943c40c51e56d86174bb0a57c6e4d5e906022f269d8187f11658"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:42:34.129Z"
+}

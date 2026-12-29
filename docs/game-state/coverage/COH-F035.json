@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "feature": "COH-F035",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "reviewed": [
+    "src/ui/arsenal-fitting.ts",
+    "src/ui/arsenal-items.ts",
+    "src/ui/dom/gear-find.ts",
+    "src/ui/dom/gear-grade.ts",
+    "src/ui/fit-highlights.ts",
+    "src/ui/gear-word.ts"
+  ],
+  "approved": {
+    "src/ui/arsenal-fitting.ts": {
+      "sha": "d59d257f149772f473f2669955bb27505aeca7beada77cb181eef892a139ff56",
+      "shape": "4227524ea1bb6350fcd95db15e9a505f70fea2c4a77729f4483ee130bbc2f9f1"
+    },
+    "src/ui/arsenal-items.ts": {
+      "sha": "dc2e90d8b94f6cb77b49b77234d1f6718f7e2052ffd6ce931d6a211a1373c4cf",
+      "shape": "f9727fce870e3d4990e4dea7b8e7f51d09a0f30f4d42da1403aeb1c862126220"
+    },
+    "src/ui/dom/gear-find.ts": {
+      "sha": "2d5a34df585a1ae46880cc13fc6328b25c0e37ab726d9e9b7a62f324edd47ee1",
+      "shape": "135af160658008852a919d8d674ad15f2b72c3adae514d7b35b752bc632d6ac3"
+    },
+    "src/ui/dom/gear-grade.ts": {
+      "sha": "f4f4d3835c4d5230097ce60ed8b92e296d68ee34930d1d7decc5025bea9780d0",
+      "shape": "4b93b442696da3391aeecb516bee3f5f28f0f71651ebdf15096fad681a9e8161"
+    },
+    "src/ui/fit-highlights.ts": {
+      "sha": "04c1af766672834fb420470a4444f73096c0576c335af8edb9c776216dda30e1",
+      "shape": "4e70f13e0fa434d24c5ed7aae216704ec19a95d8cd9d18ee4518c704be54a539"
+    },
+    "src/ui/gear-word.ts": {
+      "sha": "5b92b28ca60a6b24a08af82456090d5fe2da2af1acde3e31aec3ff0d925faa3f",
+      "shape": "a8166cb5277c7979c06a5d28e8e2cb23d0183c740d62f960bc68cef9ce49472f"
+    }
+  }
+}

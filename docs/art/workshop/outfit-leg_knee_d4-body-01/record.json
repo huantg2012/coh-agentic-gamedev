@@ -1,0 +1,34 @@
+{
+  "model": "outfit/leg_knee_d4",
+  "stage": "body",
+  "title": "护膝 · 尽染 · 形体素模",
+  "note": "深色菱格衬垫包住膝盖。贝壳状铜盖有放射压筋，膝窝交叉皮带让出弯曲空间。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "护膝 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-leg_knee_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "e9911a40aa4380c41cdd8a86519bc1ad17566a0a5db71a42826dddcec4dfb367"
+      ]
+    },
+    "views": {
+      "dir": "outfit-leg_knee_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b6f00f2c2d10d5ac06100ea54c8eb3e382a61776e555b64dd52c0abf7b1cf94d"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:28.694Z"
+}

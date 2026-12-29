@@ -1,0 +1,28 @@
+{
+  "model": "outfit/head_brim_d1",
+  "stage": "views",
+  "title": "宽檐帽 · 沾染 · 正侧背结构",
+  "note": "赭黄油布，前檐翘起，后檐下垂护颈，橄榄色包边。帽绳绕冠，下颏由骨扣固定。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "宽檐帽 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "head_brim.png",
+    "sha256": "b2d8fefa8dc5577e7d6791e3e15020efcdbd271e466535e0c478bf9db9d3e90a",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 273,
+      "top": 0,
+      "width": 751,
+      "height": 387
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:14:50.095Z"
+}

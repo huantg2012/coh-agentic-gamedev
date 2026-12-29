@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_pilot_d2",
+  "stage": "body",
+  "title": "多袋背心 · 侵染 · 形体素模",
+  "note": "斜挎带的四只皮匣能多装几件寻回物。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "多袋背心 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_pilot_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "154aed66c77d5b8a34b2d76bad634a3fd7f1bbfa8f4db0ada79c05222ae65959"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_pilot_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "f19eb9a96d58a9bc9489c2e569c97096acd89a82fc878e58d8564540e088fa41"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:15:46.273Z"
+}

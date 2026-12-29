@@ -1,0 +1,28 @@
+{
+  "model": "outfit/hand_leather_d3",
+  "stage": "views",
+  "title": "皮手套 · 深染 · 正侧背结构",
+  "note": "棕色皮革随手背起褶，三线弧缝，虎口处用另一片深色皮加厚，窄束带用铜钉扣紧。 深染。层片分岔，拱起后与原结构重新咬合。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "皮手套 · 深染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "hand_leather.png",
+    "sha256": "79366987ed1f9a31fead0c7439a985f1ec46fa1d2be03db7d9ac545046c6dd63",
+    "size": [
+      1086,
+      1448
+    ],
+    "box": {
+      "left": 282,
+      "top": 724,
+      "width": 804,
+      "height": 362
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:18:22.653Z"
+}

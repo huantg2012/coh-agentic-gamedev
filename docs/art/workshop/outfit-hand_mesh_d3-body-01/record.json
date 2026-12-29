@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_mesh_d3",
+  "stage": "body",
+  "title": "网眼手套 · 深染 · 形体素模",
+  "note": "双向交错的沥青绳结成菱形网眼，手指逐段用棕皮包覆。腕口红绳用铜扣约束。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "网眼手套 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_mesh_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "e729d2e1ce24a53caf6b83e91e3ee5a89af0416fac856c05459cb7e27cd6ba50"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_mesh_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "1c23803036dbee6f8798e03d2b73b1c6ea93822b60b0f1134642fc8c2a102b1c"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.897Z"
+}

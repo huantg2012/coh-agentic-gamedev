@@ -1,0 +1,34 @@
+{
+  "model": "outfit/head_hood_d2",
+  "stage": "body",
+  "title": "兜帽 · 侵染 · 形体素模",
+  "note": "深青布兜帽的尖冠向后垂落。赭色卷边到喉口用螺旋铜扣束紧，下缘展开短褶。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "兜帽 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-head_hood_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "7f3774e84b61e935a8f411ff663102b3f446c9049b2e21399ed2c0bad96a22e4"
+      ]
+    },
+    "views": {
+      "dir": "outfit-head_hood_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "9a705640dd55bcfe1d1e2e3894a0a83632321437c6296a5b1f6302c52bb2c3e9"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:36:00.089Z"
+}

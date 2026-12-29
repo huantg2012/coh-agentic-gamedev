@@ -4,6 +4,7 @@ import { stationPrint } from '@/art/station-print';
 import { gameState, type ModuleType } from '@/managers/game-state';
 import { MODULE_LABEL } from './module-labels';
 import { printText } from './print-text';
+import { gradeSealHtml } from './gear-receipt';
 import { bodyPercent } from '../assimilation-readout';
 import { bindReportScroll } from './report-scroll';
 import type { ImpactDamageEntry, ForecastSeverity } from '@/systems/impact-system';
@@ -29,6 +30,7 @@ export interface ChargeChangeEntry {
   itemId?: string;
   type: ContaminantType | null;
   weaponDefinitionId?: string;
+  qualityRank?: number;
   before: number;
   after: number;
   threshold: number;
@@ -161,7 +163,7 @@ function chargeLine(c: ChargeChangeEntry): string {
       : c.type
         ? getDefenseName(c.type)
         : '物件');
-  const name = printText(publicName);
+  const name = printText(publicName) + gradeSealHtml(c.qualityRank);
   const reveal = c.transformed ? (c.revealedName ?? (c.type ? getToolName(c.type) : publicName)) : null;
   const icon = (c.transformed && c.revealedIcon) || c.publicIcon;
   const details: string[] = [];

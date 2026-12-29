@@ -1,0 +1,28 @@
+{
+  "model": "outfit/short_spear_d1",
+  "stage": "concept",
+  "title": "短矛 · 沾染 · 造型原画",
+  "note": "燧石单尖上镶菱形白贝。红绳打结，下面是包住珍珠的赭色渔网，浅木杆缠麻绳。 沾染。盐蚀附着在受力处。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "短矛 · 沾染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "short_spear.png",
+    "sha256": "33217752d271c0f3af5b43904f1626bde184abdd47c438eb73f04e6370afc301",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 0,
+      "top": 0,
+      "width": 301,
+      "height": 372
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:06:10.427Z"
+}

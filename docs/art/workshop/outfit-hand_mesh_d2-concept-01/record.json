@@ -1,0 +1,28 @@
+{
+  "model": "outfit/hand_mesh_d2",
+  "stage": "concept",
+  "title": "网眼手套 · 侵染 · 造型原画",
+  "note": "双向交错的沥青绳结成菱形网眼，手指逐段用棕皮包覆。腕口红绳用铜扣约束。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "网眼手套 · 侵染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "hand_mesh.png",
+    "sha256": "5f963eb44e5df014eaa86fb8a9e76b060e48569bed511a24e24f02e08c614dea",
+    "size": [
+      1086,
+      1448
+    ],
+    "box": {
+      "left": 0,
+      "top": 362,
+      "width": 283,
+      "height": 362
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:22:19.060Z"
+}

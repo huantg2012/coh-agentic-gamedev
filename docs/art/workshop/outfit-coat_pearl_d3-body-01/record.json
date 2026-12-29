@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_pearl_d3",
+  "stage": "body",
+  "title": "鳞甲 · 深染 · 形体素模",
+  "note": "护肩的贝鳞层层咬合，承力时泛起潮光。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "鳞甲 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_pearl_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "7a1b89a682b4120a1cdeed19f66422520fbf3232cb9e82167c79011eb723c277"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_pearl_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "a1d8378b7dc4616281d0cbff1a88c922b823b24cb62a2f9b609d7e032821edb2"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:34:20.396Z"
+}

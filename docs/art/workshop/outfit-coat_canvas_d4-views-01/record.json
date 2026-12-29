@@ -1,0 +1,28 @@
+{
+  "model": "outfit/coat_canvas_d4",
+  "stage": "views",
+  "title": "帆布短衣 · 尽染 · 正侧背结构",
+  "note": "麻色粗帆布，短袖束蓝绳。方形翻领有两条蓝嵌线，五副绳扣，肩上别陶壳，衣角有补丁。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "帆布短衣 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "coat_canvas.png",
+    "sha256": "b88abdf6d6931476a977055df4bcc2df193dc8140c7c17841a13c47d33c1a37f",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 323,
+      "top": 930,
+      "width": 931,
+      "height": 324
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T04:56:23.959Z"
+}

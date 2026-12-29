@@ -1,0 +1,28 @@
+{
+  "model": "outfit/leg_greaves_d4",
+  "stage": "views",
+  "title": "护胫 · 尽染 · 正侧背结构",
+  "note": "上下搭叠的蓝钢甲板略微偏心，包铜边，正面錾灯塔与光芒。背后两条束带让小腿穿过。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "护胫 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "leg_greaves.png",
+    "sha256": "9e7876d06f52ad2c693e7f929acbebca04f5455b1e93ca7c788cc26a19d6555d",
+    "size": [
+      1086,
+      1448
+    ],
+    "box": {
+      "left": 305,
+      "top": 1077,
+      "width": 781,
+      "height": 371
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:37:39.249Z"
+}

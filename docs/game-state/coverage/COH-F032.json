@@ -2,15 +2,15 @@
   "version": 2,
   "feature": "COH-F032",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
   "reviewed": [
     "src/ui/dom/rift-hud.ts"
   ],
   "approved": {
     "src/ui/dom/rift-hud.ts": {
-      "sha": "772740c0cc9236bbc0cc6ae27f0489025ca99955cb3f86c1fa15d2d4de8cbbcf",
-      "shape": "bd7c254460afd035e77577f39285eeb96840c6560be0f1e122a3db8bcd46df8e",
-      "remaining": "fbb06d21824fe80bd3c4de759e15c18374ab4ae32bd104918b7d73fd01af44b0"
+      "sha": "b001d073823af2dd2a63f9840fcfbe4af95e2daa6105c2a1581486afc9cf7fad",
+      "shape": "d0e5c50c11059f55c0e82d6bb42f69e64aa3810d617eeb336daa313b87f3db76",
+      "remaining": "de265aca6b129a27ca6cd4ad4c884444a6a41bbf3eef0cd1ca37c3a051eea65c"
     }
   }
 }

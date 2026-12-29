@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_pilot_d3",
+  "stage": "body",
+  "title": "多袋背心 · 深染 · 形体素模",
+  "note": "斜挎带的四只皮匣能多装几件寻回物。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "多袋背心 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_pilot_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "e9c42b136f5f3883553b80a94ea8b72a7d721acd5434278235cd38ae54537262"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_pilot_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "a0e879d120d11b26150e3de4222f5ee6d369b22f34d68f4354d1880c849d24da"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:15:46.277Z"
+}

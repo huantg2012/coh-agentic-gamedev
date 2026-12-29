@@ -219,6 +219,7 @@ export function pack(model,stage,actor) {
     mesh.weights=targets.map(()=>0);
     mesh.extras={targetNames:Object.keys(model.fittings)};
   }
+  if(model.glovePanels)doc.meshes[0].extras={glovePanels:model.glovePanels};
   const pieces=[...meshes].map(([tag,mesh])=>({name:tag?id+'_'+tag:name,mesh,
     ...(tag?{extras:{weaponPart:model.segments.get(tag)}}:{})}));
   if(actor)actor(doc,bin,pieces);

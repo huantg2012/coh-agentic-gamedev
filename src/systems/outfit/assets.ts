@@ -1,9 +1,12 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { hasOutfit, outfitAsset } from './catalog';
+import { hasOutfit, outfitAsset, outfitBaseId } from './catalog';
 
 interface Entry {
   source: Promise<T.Group>;
+  // The fetch belongs to the cache entry. A viewer or a recovery attempt
+  // can leave independently without cancelling the other consumer's work.
+  request?: AbortController;
   users: number;
   ready?: T.Group;
   released: boolean;
@@ -13,25 +16,40 @@ interface Entry {
 // A hidden tab must not pin the entire catalogue in the GPU cache.
 const cache = new Map<string, Entry>();
 const loader = new GLTFLoader();
-function retire(scene: T.Group) {
+async function loadModel(id: string, signal: AbortSignal) {
+  const response = await fetch(import.meta.env.BASE_URL + outfitAsset(id), { signal });
+  if (!response.ok) throw new Error('行装模型 HTTP ' + response.status);
+  const bytes = await response.arrayBuffer();
+  signal.throwIfAborted();
+  return (await loader.parseAsync(bytes, '')).scene;
+}
+function retire(entry: Entry, evict = false) {
   const resources = new Set<T.BufferGeometry | T.Material | T.Texture | T.Skeleton>();
-  scene.traverse(node => {
+  // GLTFLoader decodes these embedded images per GLB. Texture clones in a
+  // fitting room and a later renderer both reuse the template's bitmaps.
+  const images = evict && typeof ImageBitmap !== 'undefined' ? new Set<ImageBitmap>() : undefined;
+  entry.ready!.traverse(node => {
     if (!(node instanceof T.Mesh)) return;
     resources.add(node.geometry);
     if (node instanceof T.SkinnedMesh) resources.add(node.skeleton);
     for (const mat of [node.material].flat()) {
       resources.add(mat);
-      for (const value of Object.values(mat)) if (value instanceof T.Texture) resources.add(value);
+      for (const value of Object.values(mat)) if (value instanceof T.Texture) {
+        resources.add(value);
+        if (images && value.image instanceof ImageBitmap) images.add(value.image);
+      }
     }
   });
-  resources.forEach(r => r.dispose());
+  if (!entry.released) resources.forEach(r => r.dispose());
+  entry.released = true;
+  images?.forEach(image => image.close());
 }
 function trim() {
   if (cache.size <= 14) return;
   for (const [id, entry] of cache) {
     if (entry.users || !entry.ready) continue;
     cache.delete(id);
-    if (!entry.released) retire(entry.ready);
+    retire(entry, true);
     if (cache.size <= 14) break;
   }
 }
@@ -43,26 +61,67 @@ function trim() {
 export function releaseUnusedOutfitResources() {
   for (const entry of cache.values()) {
     if (!entry.ready || entry.users || entry.released) continue;
-    retire(entry.ready);
-    entry.released = true;
+    retire(entry);
   }
 }
 
-function acquire(id: string) {
+function requestModel(id: string) {
   let entry = cache.get(id);
   if (entry) cache.delete(id);
   else {
-    const source = loader.loadAsync(import.meta.env.BASE_URL + outfitAsset(id)).then((g) => g.scene);
-    entry = { source, users: 0, released: false };
+    const request = new AbortController();
+    const source = loadModel(id, request.signal);
+    entry = { source, request, users: 0, released: false };
     const created = entry;
-    void source.then(scene => { created.ready = scene; trim(); }, () => {
+    void source.then(scene => {
+      created.request = undefined;
+      created.ready = scene;
+      // Aborting fetch cannot interrupt a parse that has already started.
+      if (cache.get(id) !== created) return retire(created, true);
+      trim();
+    }, () => {
+      created.request = undefined;
       if (cache.get(id) === created) cache.delete(id);
     });
   }
   cache.set(id, entry);
-  entry.released = false;
-  entry.users++;
   return entry;
+}
+
+function release(id: string, entry: Entry) {
+  if (--entry.users) return;
+  if (entry.request && cache.get(id) === entry) {
+    cache.delete(id);
+    entry.request.abort();
+  }
+  trim();
+}
+
+/** Decode the visible grip alongside the world. Cold entry may briefly wait
+ * for a complete grip, but a stalled cosmetic must not lock the save menu. */
+export async function warmOutfits(ids: string[], signal: AbortSignal) {
+  if (signal.aborted) return;
+  const pending = new Map<string, Entry>();
+  for (const id of new Set(ids)) {
+    if (!hasOutfit(id)) continue;
+    const entry = requestModel(id);
+    if (entry.ready) continue;
+    entry.users++;
+    pending.set(id, entry);
+  }
+  if (!pending.size) return;
+  // Bound the entire batch, including an already pending viewer request.
+  let stop!: () => void;
+  const cancelled = new Promise<void>(resolve => { stop = resolve; });
+  const deadline = setTimeout(stop, 3000);
+  signal.addEventListener('abort', stop, { once: true });
+  try {
+    await Promise.race([cancelled, Promise.allSettled([...pending.values()].map(entry => entry.source))]);
+  } finally {
+    clearTimeout(deadline);
+    signal.removeEventListener('abort', stop);
+    for (const [id, entry] of pending) release(id, entry);
+  }
 }
 
 /** A fitting room has a short-lived WebGL context, whereas the keeper in
@@ -128,17 +187,23 @@ export class ModelSlot {
   private entry?: Entry;
   private revision = 0;
   private ready = Promise.resolve();
-  constructor(private mount: (template: T.Group, id: string) => Unmount) {}
+  // The lease is edition-specific. Poses, attachment points, garment fits and
+  // contact volumes are always keyed to the original pattern.
+  constructor(private mount: (template: T.Group, baseId: string) => Unmount) {}
+  get modelId() { return this.selected; }
   set(id?: string | null): Promise<void> {
+    if (this.selected === id) return this.ready;
     const next = id && hasOutfit(id) ? id : null;
-    if (this.selected === next) return this.ready;
+    if (!next && !this.selected) return this.ready;
     this.clear();
     if (!next) return this.ready;
     this.selected = next;
     const rev = this.revision;
-    this.entry = acquire(next);
+    this.entry = requestModel(next);
+    this.entry.released = false;
+    this.entry.users++;
     return this.ready = this.entry.source.then(source => {
-      if (this.revision === rev) this.unmount = this.mount(source, next);
+      if (this.revision === rev) this.unmount = this.mount(source, outfitBaseId(next));
     }).catch(error => {
       if (this.revision === rev) console.warn('未能装配行装', next, error);
     });
@@ -147,12 +212,11 @@ export class ModelSlot {
     this.revision++;
     this.unmount?.();
     this.unmount = undefined;
-    this.selected = null;
     if (this.entry) {
-      this.entry.users--;
+      release(this.selected!, this.entry);
       this.entry = undefined;
-      trim();
     }
+    this.selected = null;
     this.ready = Promise.resolve();
   }
 }

@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "feature": "COH-F013",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "reviewed": [
+    "src/systems/crystal/gear-fibres.ts"
+  ],
+  "approved": {
+    "src/systems/crystal/gear-fibres.ts": {
+      "sha": "12afe0ad9dc43ff53590b991c255e0f86359b982dec63a8f52483f8b1fd62d62",
+      "shape": "19f28fe3fabf8bb24e58f8e91ce4295bf207d546703b05a051b136c2a4abee9a"
+    }
+  }
+}

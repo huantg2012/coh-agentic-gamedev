@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_canvas_d2",
+  "stage": "body",
+  "title": "帆布短衣 · 侵染 · 形体素模",
+  "note": "麻色粗帆布，短袖束蓝绳。方形翻领有两条蓝嵌线，五副绳扣，肩上别陶壳，衣角有补丁。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "帆布短衣 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_canvas_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "de1f2ce2d2cdb130b6d3bb7e5ec16c85220b97a422bff8c1c2973cacf9f790c1"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_canvas_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "5512657925a7497a90e3c0dafa5ba0a2388cf10af2fa33298ca5eb6f1e6d579b"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:09:12.952Z"
+}

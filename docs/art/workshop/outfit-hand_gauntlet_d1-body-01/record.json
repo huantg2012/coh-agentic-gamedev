@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_gauntlet_d1",
+  "stage": "body",
+  "title": "铁手套 · 沾染 · 形体素模",
+  "note": "深色皮手套的手背分片覆铁，铜边铆钉连接指甲和掌甲。三叉戟章压在腕口下。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "铁手套 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_gauntlet_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "1327bc900999a02877f3766b357599d07b0908142a9f068a60680b0db3e50818"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_gauntlet_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "e1b9ad45dbd436c0e5744ff4b73b67631cddd2ab15c4d09106f773ddcae22836"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.855Z"
+}

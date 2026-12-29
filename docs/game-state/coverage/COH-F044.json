@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "feature": "COH-F044",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "reviewed": [
+    "src/systems/arsenal/recovery.ts"
+  ],
+  "approved": {
+    "src/systems/arsenal/recovery.ts": {
+      "sha": "1518c9b6030115530515a31120207419d61d4bc157361e5150af510cd6d82465",
+      "shape": "5a411f342ac5a78e661310d9ac5fa97dff04b8ed96907b33abf027e6484053e6"
+    }
+  }
+}

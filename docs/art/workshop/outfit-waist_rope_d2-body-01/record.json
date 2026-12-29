@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_rope_d2",
+  "stage": "body",
+  "title": "绳带 · 侵染 · 形体素模",
+  "note": "粗麻绳绕身两圈，正中结绳，两尾缚黑线收口。骨栓靠一侧，红线另绑一盘细绳。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "绳带 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_rope_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "46269a2ea351fdb360e790fdeedc9463aa283bc7956ffd3d6d42f3405462d10c"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_rope_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "52e4121b035d06103dec901e2b4986f44ec2fad3b8299184fc13f73c1fe25785"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:02:00.167Z"
+}

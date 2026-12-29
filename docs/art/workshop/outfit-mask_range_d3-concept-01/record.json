@@ -1,0 +1,28 @@
+{
+  "model": "outfit/mask_range_d3",
+  "stage": "concept",
+  "title": "测距面罩 · 深染 · 造型原画",
+  "note": "棕色皮胎，双筒一长一短。长筒上翻另附放大镜，铜圈内刻双准线。金属鼻盖有三道通气孔，脑后交叉带。 深染。层片分岔，拱起后与原结构重新咬合。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "测距面罩 · 深染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "mask_range.png",
+    "sha256": "9cf3a4031f60bdb376c80d32ca105e2c3db8a7749601c1998126fe851497ce02",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 0,
+      "top": 617,
+      "width": 351,
+      "height": 310
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:30:00.762Z"
+}

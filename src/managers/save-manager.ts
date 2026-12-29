@@ -43,6 +43,8 @@ export interface SaveLoadSnapshot {
   readonly departure: RiftDepartureIntent | null;
   /** Present only after the complete outer save envelope has passed validation. */
   readonly runStatus: RunInventoryLedger['status'] | null;
+  /** Read-only source for preparing the visible equipment of an active trip. */
+  readonly inventory?: Readonly<InventoryState>;
 }
 let injectedStorage: SaveStorage | null = null;
 let newRecordPending = false;
@@ -438,6 +440,7 @@ export const saveManager = {
       const raw = storage().getItem(SAVE.KEY);
       let checkpoint: RiftCheckpoint | null = null, departure: RiftDepartureIntent | null = null;
       let runStatus: SaveLoadSnapshot['runStatus'] = null;
+      let inventory: SaveLoadSnapshot['inventory'];
       if (raw) {
         try {
           const data = JSON.parse(raw) as ExpeditionSaveData;
@@ -445,10 +448,11 @@ export const saveManager = {
             checkpoint = data.riftCheckpoint ? upgradeStrike(data.riftCheckpoint, data.inventory.run?.meleeVersion) : null;
             departure = data.riftDeparture ?? null;
             runStatus = data.inventory.run?.status ?? null;
+            if (runStatus === 'active') inventory = data.inventory;
           }
         } catch { /* Preserve unreadable bytes; the normal loader rejects them. */ }
       }
-      return { raw, checkpoint, departure, runStatus };
+      return { raw, checkpoint, departure, runStatus, inventory };
     } catch { return null; }
   },
 

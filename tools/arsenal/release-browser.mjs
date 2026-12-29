@@ -53,8 +53,12 @@ export async function checkRelease({ page, ev, goto, wait, click, shot, size }) 
         assert.equal(await proof.locator('#title').innerText(), want);
         if (id === 'mask_tide') {
           await proof.fill('#query', '退潮螺面');
-          assert.equal(await proof.locator('#library button').count(), 1);
+          const titles = proof.locator('#library button .title');
+          assert.deepEqual(await titles.allTextContents(), [want, ...['沾染', '侵染', '深染', '尽染'].map(g => want + ' · ' + g)]);
           assert.equal(await proof.locator('#title').innerText(), want);
+          await proof.fill('#query', '退潮螺面 尽染');
+          assert.deepEqual(await titles.allTextContents(), [want + ' · 尽染']);
+          assert.equal(await proof.locator('#title').innerText(), want + ' · 尽染');
         }
       }
     } finally {
@@ -116,7 +120,55 @@ export async function checkRelease({ page, ev, goto, wait, click, shot, size }) 
   await shot('built-first-person');
   await goto('docs/art/outfit/index.html#trident');
   await page.waitForFunction(() => document.querySelector('h2')?.textContent.includes('三叉戟'));
+  await checkDyeFolio({ page, ev, click, shot });
+  await goto('model-showroom.html?study=workshop&model=outfit%2Ftrident_d4&stage=review');
+  await wait('#sequence button[data-stage=animation]', 62000);
+  assert.deepEqual(await ev(() => [...document.querySelectorAll('#sequence button')].map(e => e.dataset.stage)), flow);
+  assert.equal(new URL(await page.locator('#attack').evaluate(a => a.href)).searchParams.get('weapon'), 'trident');
+  await shot('built-dye-review', 890);
   console.log('正式包启动入口、按需加载、双视角、陈列室、工坊动作和离线档案索引通过');
+}
+
+export async function checkDyeFolio({ page, ev, click, shot }) {
+  const inspect = async (id, near) => {
+    await page.waitForFunction(id => document.querySelector('#editions [aria-pressed=true]')?.dataset.id === id, id);
+    const data = await ev(async () => {
+      const images = [...document.querySelectorAll('#editions img, figure:not([hidden]) img')];
+      await Promise.all(images.map(img => img.decode()));
+      return {
+        hash: location.hash,
+        files: images.map(i => new URL(i.src).pathname.split('/').slice(-2).join('/')),
+        glb: document.querySelector('#glb').href,
+        labels: [...document.querySelectorAll('#editions button')].map(b => b.textContent),
+        steps: document.querySelector('#stageCount').textContent,
+      };
+    });
+    assert.equal(data.hash, '#' + id);
+    assert.deepEqual(data.labels, ['母型', '沾染', '侵染', '深染', '尽染']);
+    assert.equal(data.steps, '7 道工序');
+    assert.equal(data.files.length, near ? 10 : 9);
+    assert.equal(new Set(data.files.slice(0, 5)).size, 5);
+    for (const file of data.files.slice(5)) assert.ok(file.startsWith('outfit-' + id + '-'), file);
+    assert.ok(data.glb.includes('/outfit-' + id + '-review-'));
+  };
+  if (!page.url().includes('/docs/art/outfit/index.html')) {
+    await page.goto(new URL('../../docs/art/outfit/index.html#trident', import.meta.url).href);
+  }
+  await inspect('trident', true);
+  await click('#editions [data-id=trident_d4]');
+  await inspect('trident_d4', true);
+  await shot('dye-folio');
+  await click('#finished button');
+  await page.keyboard.press('ArrowLeft');
+  await inspect('trident_d3', true);
+  await page.keyboard.press('Escape');
+  await page.locator('#query').fill('钢盔 尽染');
+  await inspect('head_steel_d4', false);
+  await click('#editions [data-id=head_steel_d2]');
+  await inspect('head_steel_d2', false);
+  await page.locator('#query').fill('coat_canvas_d4');
+  await inspect('coat_canvas_d4', true);
+  console.log('行装图录的五件对照、版本、放大、左右切换和检索通过');
 }
 export async function checkEvidence({ page, ev, click, size, fill, shot }) {
   const file = new URL('../../docs/qa/artifacts/arsenal/index.html', import.meta.url);

@@ -1,4 +1,6 @@
 import type { InventoryPanelItem } from './inventory-panel';
+import { qualities } from '@/generated/arsenal-data';
+import { equipmentRank } from './gear-grade';
 
 import type { BreachKind } from '@/types/inventory-types';
 
@@ -21,6 +23,17 @@ export function matchingMode(item: InventoryPanelItem, query: string): BreachKin
   return item.modes?.find((mode) => terms.some((t) => !!t && mode.title.includes(alias[t] ?? t)))?.kind;
 }
 const fold = (s: string) => s.normalize('NFKC').replace(/≥/g, '>=').replace(/≤/g, '<=').toLowerCase();
+/** Keep ungraded objects together, after the three independent rank scales. */
+export function byQuality(a: InventoryPanelItem, b: InventoryPanelItem) {
+  const group = (i: InventoryPanelItem) =>
+    !i.qualityRank ? 3 : i.kind === 'weapon' ? 0 : i.kind === 'apparel' ? 1 : 2;
+  return group(a) - group(b) ||
+    (b.qualityRank ?? 0) - (a.qualityRank ?? 0) ||
+    (a.baseName ?? a.name).localeCompare(b.baseName ?? b.name, 'zh-CN') ||
+    (b.usesRemaining ?? -1) - (a.usesRemaining ?? -1) ||
+    a.name.localeCompare(b.name, 'zh-CN');
+}
+
 /** Only index the public projection. A sealed object does not participate in
  * a search for its future ability, affixes, model identifier or actual name. */
 export function matchesItem(item: InventoryPanelItem, q: string) {
@@ -50,6 +63,13 @@ export function matchesItem(item: InventoryPanelItem, q: string) {
     .join(' ');
   const index = fold(fields);
   return text.split(/\s+/).every((token) => {
+    // Exact rank terms must not match incidental words such as “普通敌人”.
+    const grade = qualities.find(q => token === q.display_name || token === q.legacy_name);
+    if (grade) return item.kind === 'contaminant'
+      ? token === grade.legacy_name && !!item.quality?.includes(token)
+      : equipmentRank(item) === grade.quality_rank;
+    if (token === '无档') return !item.qualityRank;
+    if (token === '可改造') return !!item.direct?.length;
     const count = /^(余次?|次数|耐久|余量|余趟|趟数|剩余(?:次数|趟数)?|重|重量|负重)(>=?|<=?|=)?(\d+(\.\d+)?)$/.exec(token);
     if (count) {
       const amount = count[1]!.includes('重') ? item.weight / 10 : item.usesRemaining;
@@ -84,8 +104,8 @@ export function findInput(label: string, filter: () => void) {
   input.className = 'gear-find';
   input.autocomplete = 'off';
   input.spellcheck = false;
-  input.placeholder = '名称、词缀或剩余次数';
-  input.title = '用空格组合多个条件，如「矛 回响」「剩余次数≤3」「重量<2」。也可搜索供奉状态。';
+  input.placeholder = '名称、档位或词缀';
+  input.title = '用空格组合条件，如「尽染 矛」「精良 耐久≤30」「可改造」。旧档名也能查到。';
   input.setAttribute('aria-label', label);
   input.setAttribute('aria-keyshortcuts', '/');
   input.addEventListener('input', filter);

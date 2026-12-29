@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "feature": "COH-F019",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "reviewed": [
+    "src/systems/field-loot-inventory.ts",
+    "src/systems/loot-search-system.ts",
+    "src/ui/dom/loot-search-hud.ts"
+  ],
+  "approved": {
+    "src/systems/field-loot-inventory.ts": {
+      "sha": "2c0013723f8a4d0d63119e18aceb3630123f6d8c42df45992ea0e17aec3e900a",
+      "shape": "a944fcb1638135a823ce8a23ed0c4289bd145704442eaedc63f38a9b57584d19"
+    },
+    "src/systems/loot-search-system.ts": {
+      "sha": "4f7f522a1ac3960c144cbe0c03f937eeb39f9310d94f8c1a84ff3b69ef397014",
+      "shape": "b40104682cabc7f257d65da1673c66aedd50fda6c0380c70c7bf6abfff3e5a83",
+      "remaining": "7d284c363719265a1c131574f5203f4a5c07cdf125bd3322719f59fadff6d8c0"
+    },
+    "src/ui/dom/loot-search-hud.ts": {
+      "sha": "5ff2f7c1a589cfb1e90ff8b7b7a8ba3ffdae0f3005617ae13914b1c2a312e02c",
+      "shape": "f45d366ec5b89502823683e914ddf928831579f555d28a19ace3d64c64ac326b"
+    }
+  }
+}

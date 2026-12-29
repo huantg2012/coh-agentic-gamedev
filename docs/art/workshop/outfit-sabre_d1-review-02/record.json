@@ -1,0 +1,33 @@
+{
+  "model": "outfit/sabre_d1",
+  "stage": "review",
+  "title": "弯刀 · 沾染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "弯刀 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "弯刀 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "69cf9e9a5c370c86bcc3cdd5ce4b15a1e8c8012c56ce727e57817707e1092ad8",
+    "rig": "d5c2f50526059cc058c1173c4497382368a4e2e452ed253566d29c88779ee331",
+    "animation": "58f8ec4220f451183fe82082072a45b4b2bd3278fa489ea6dc7b4f58fc99b3ee",
+    "camera": "d6395d3da10b7dd359479c1fb504e10335a12443ae0aaa1c6e5da43b8fb25a99"
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:50:20.524Z"
+}

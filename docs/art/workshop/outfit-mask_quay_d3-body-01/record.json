@@ -1,0 +1,34 @@
+{
+  "model": "outfit/mask_quay_d3",
+  "stage": "body",
+  "title": "双罐面罩 · 深染 · 形体素模",
+  "note": "两只绛红滤罐交替排气，在浓雾里压低侵蚀。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "双罐面罩 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-mask_quay_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "348998d8743cb6759a9049ad65487b46e06a045593a8b286e1e6113c2c8b0f45"
+      ]
+    },
+    "views": {
+      "dir": "outfit-mask_quay_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "da637586935c9fb8ff1dddc2ce13132126f79f4d654ab6cb5e651a5e984befea"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:53:32.857Z"
+}

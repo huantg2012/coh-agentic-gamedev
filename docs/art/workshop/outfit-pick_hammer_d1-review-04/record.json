@@ -1,0 +1,33 @@
+{
+  "model": "outfit/pick_hammer_d1",
+  "stage": "review",
+  "title": "尖锤 · 沾染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "尖锤 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "尖锤 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "6cc501114f4204d8ffea03320bf686325c18036356a881dabe90f4b3332a96fb",
+    "rig": "73516dfc75bd11774e886b463603ba7127d13304accfbea0b45708ae0c029672",
+    "animation": "d573dabde63763e06ad3d5648e51c6295b04e20810917d5fde021f5c23f86152",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:18.937Z"
+}

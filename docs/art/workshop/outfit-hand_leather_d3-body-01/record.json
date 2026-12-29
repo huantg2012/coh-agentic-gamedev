@@ -1,0 +1,34 @@
+{
+  "model": "outfit/hand_leather_d3",
+  "stage": "body",
+  "title": "皮手套 · 深染 · 形体素模",
+  "note": "棕色皮革随手背起褶，三线弧缝，虎口处用另一片深色皮加厚，窄束带用铜钉扣紧。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皮手套 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hand_leather_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "1aeed3ef210c6e53ada8c46bbf93c968f042ce5f500919e6d81947d31fca48e9"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hand_leather_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "18c77965b90d7f10aa3ae9f04e205c7a052291c3f345e10040f236012442b800"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:22.837Z"
+}

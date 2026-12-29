@@ -1,0 +1,34 @@
+{
+  "model": "outfit/wrist_dial_d1",
+  "stage": "body",
+  "title": "计时腕表 · 沾染 · 形体素模",
+  "note": "宽皮护带上固定凸起的黄铜表圈，米色表盘细刻度，下嵌小表盘。银色表冠和红秒针。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "计时腕表 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-wrist_dial_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "7c2ecfb56a46b3ce76aeeb83e9ecf4c6b3bfd1cca799396418e47491ad8c006f"
+      ]
+    },
+    "views": {
+      "dir": "outfit-wrist_dial_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "6e8290c9f122dc98f3505139152978ea9382f8528183158fb7e340574264543f"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:27:31.077Z"
+}

@@ -25,7 +25,7 @@ for (const file of readdirSync(path)) {
 
 function describe(item) {
   const { id, name, group, detail } = item;
-  const base = armor.get(id) ?? (item.kind === 'weapon' ? item : undefined);
+  const base = armor.get(item.patternId??id) ?? (item.kind === 'weapon' ? item : undefined);
   if (base) {
     const debt = costs.get(base.cost);
     const effect = (base.attack ?? base.wear) + '　重量 ' + Number(base.weight_tenths) / 10 + '　代价 · ' + debt.name;
@@ -111,9 +111,11 @@ const entries = subjects.map(item => {
   assert.equal(digest(files('review','icon.webp')),digest(readFileSync('public/outfit/icons/'+id+'.webp')),id);
   // The first eight archive records keep their original file names and labels.
   // Search for either name, but show the same base and slot as the playable atlas.
-  const base = armor.get(id);
-  if (base?.legacy_name) assert.equal(base.legacy_name, name, id);
-  return [id,base?.name ?? name,...describe(item),versions,...(near?[true]:[])];
+  const base = armor.get(item.patternId??id);
+  if (base?.legacy_name && !item.grade) assert.equal(base.legacy_name, name, id);
+  const close = near ? 'review' : item.grade && ['weapon','coat','wrist','hand'].includes(group) ? 'animation' : '';
+  if(close)assert(files(close,'first-person.webp').length>0);
+  return [id,item.grade ? name : base?.name ?? name,...describe(item),versions,...(close?[close]:[])];
 });
 assert.equal(new Set(entries.map(e=>e[0])).size,entries.length);
 const text = readFileSync(book,'utf8');

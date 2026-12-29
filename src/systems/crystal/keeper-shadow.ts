@@ -30,7 +30,8 @@ export function keeperShadow(scene: T.Scene, hands: Hands, sunlight: T.Frustum, 
   held.quaternion.copy(body.orientation);
   const handle = fitKeeperGrip(new T.Group());
   const fallback = hands.cloneCarriedMesh();
-  held.add(handle, fallback);
+  held.add(handle);
+  if (fallback) held.add(fallback);
   rig.joint('handR').bone.add(held);
 
   const skeletons = new Set<T.Skeleton>();
@@ -61,7 +62,9 @@ export function keeperShadow(scene: T.Scene, hands: Hands, sunlight: T.Frustum, 
     }
     shadowOnly(node);
   });
-  const appearance = dressKeeper(model, { configureMesh: shadowOnly, held: handle, fallback });
+  const appearance = dressKeeper(model, {
+    configureMesh: shadowOnly, held: handle, fallback, heldWeapon: () => hands.weaponModelId,
+  });
   const unfollow = appearance.follow();
   scene.add(root);
 

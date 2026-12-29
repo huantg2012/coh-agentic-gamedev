@@ -1,0 +1,28 @@
+{
+  "model": "outfit/mask_quay_d4",
+  "stage": "views",
+  "title": "双罐面罩 · 尽染 · 正侧背结构",
+  "note": "两只绛红滤罐交替排气，在浓雾里压低侵蚀。 尽染。异质骨片回折成孔，接替原有受力结构。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "双罐面罩 · 尽染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "mask_quay.png",
+    "sha256": "bfec1b5eb728e54e3766218e30de17b085c11e2246e1b3180c79f9f54eebd495",
+    "size": [
+      1254,
+      1254
+    ],
+    "box": {
+      "left": 326,
+      "top": 915,
+      "width": 928,
+      "height": 339
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:23:03.674Z"
+}

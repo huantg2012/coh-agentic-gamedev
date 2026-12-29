@@ -1,0 +1,33 @@
+{
+  "model": "outfit/trident_d3",
+  "stage": "review",
+  "title": "三叉戟 · 深染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "三叉戟 · 深染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "三叉戟 · 深染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "2bdcd49fd9afad7106fa3073ee8ab2546d4b4c60e7e87934bd1327ce7be0c945",
+    "rig": "840c25e2e4331a694fa86945a0b9b9b779c4f6553911945596034d47fefb3f33",
+    "animation": "86f02e2a7f8a8124abc3cb70298062e647302513857a6453cedb7ec4cbaecf07",
+    "camera": "d6395d3da10b7dd359479c1fb504e10335a12443ae0aaa1c6e5da43b8fb25a99"
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:50:19.383Z"
+}

@@ -1,0 +1,33 @@
+{
+  "model": "outfit/wrist_bracer_d1",
+  "stage": "review",
+  "title": "钢护臂 · 沾染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "钢护臂 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "钢护臂 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "3814efd405021a55cff1b962cbc9d34fddade05f3dbc18a49302ae3cba3638d9",
+    "rig": "8b0741c2ca6fcea564cca833030738c680d7b55eb373265961d6d14586183114",
+    "animation": "95a30cbfd1546f9323133e73062e1b40380d1628eeefa1cf3edde4a42e5b5731",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:21.550Z"
+}

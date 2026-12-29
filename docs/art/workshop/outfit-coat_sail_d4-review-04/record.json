@@ -1,0 +1,33 @@
+{
+  "model": "outfit/coat_sail_d4",
+  "stage": "review",
+  "title": "绗缝外套 · 尽染 · 实战近景复核",
+  "note": "搭配撬棍核对双手握持、腕部转动及袖口。沿用第 03 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "绗缝外套 · 尽染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "绗缝外套 · 尽染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "03",
+    "model": "afa9a17dfec00ea8b1cd191523957ab8f08f0068c00afe1244efa6f523f0ccd0",
+    "rig": "8057be9cd50ffcccbe888ff60325986f4863692e98aae3ac6bdedb69b6b6b29e",
+    "animation": "1b4986797d3b8c8dea865f60652619a4e12407e08860e90e864429004abd78ac",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:50:40.834Z"
+}

@@ -1,0 +1,33 @@
+{
+  "model": "outfit/boar_spear_d1",
+  "stage": "review",
+  "title": "猎矛 · 沾染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "猎矛 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "猎矛 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "2bf9af8ed747f603663a11ac2f550ca1c3a15893f4b10056cc951b490680afe5",
+    "rig": "76c4d98f664e430028889d634c1fc9a00f9d695c8ad64615215c597ee8d75c4b",
+    "animation": "8b74d7ab9a76514a1997cabfd1e4efbe7ed38840ae3668ab95ea095981581fe3",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:17.780Z"
+}

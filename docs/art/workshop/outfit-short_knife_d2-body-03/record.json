@@ -1,0 +1,34 @@
+{
+  "model": "outfit/short_knife_d2",
+  "stage": "body",
+  "title": "短刀 · 侵染 · 形体素模",
+  "note": "短银刃的刀根刻三只飞鸟，黄白骨柄上有蓝色浪线和两枚铜钉，尾孔穿深皮绳。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "短刀 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-short_knife_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "6f49256c504d91192453c0df9477d6afea73cad7251f87553c066a9d7c45f001"
+      ]
+    },
+    "views": {
+      "dir": "outfit-short_knife_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "260c0f6453ae81b37ce6851e01d8ba919a3d4383518ba5df3f8323efb40d9697"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:34:41.955Z"
+}

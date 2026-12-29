@@ -1,0 +1,28 @@
+{
+  "model": "outfit/head_hood_d1",
+  "stage": "views",
+  "title": "兜帽 · 沾染 · 正侧背结构",
+  "note": "深青布兜帽的尖冠向后垂落。赭色卷边到喉口用螺旋铜扣束紧，下缘展开短褶。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "兜帽 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "head_hood.png",
+    "sha256": "2761c76cc807c4d0e1c2b72311ac50e28de82a766f4276fff3ff076a13d55af5",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 280,
+      "top": 0,
+      "width": 744,
+      "height": 388
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:14:50.571Z"
+}

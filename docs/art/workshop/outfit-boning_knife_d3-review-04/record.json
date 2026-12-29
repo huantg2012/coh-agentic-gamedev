@@ -1,0 +1,33 @@
+{
+  "model": "outfit/boning_knife_d3",
+  "stage": "review",
+  "title": "剔骨刀 · 深染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 03 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "剔骨刀 · 深染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "剔骨刀 · 深染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "03",
+    "model": "741cc6588ae9479a0b1d86ebe76811b9debfb8dd96054e36fb162aca57b29cbb",
+    "rig": "1eb09f657220c1729d2532bde47c47dcea6c263fa355833c8c6622c657cf17ec",
+    "animation": "c1d7a91d42ac7b8bf954b32e692252c0faacbd48fbf272ee1f4071a0dc97ce29",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:52:20.791Z"
+}

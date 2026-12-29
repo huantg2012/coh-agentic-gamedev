@@ -1,0 +1,28 @@
+{
+  "model": "outfit/coat_diver_d2",
+  "stage": "views",
+  "title": "板甲 · 侵染 · 正侧背结构",
+  "note": "冲击沿三层铜肩甲卸开，迸出细短火星。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "板甲 · 侵染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "coat_diver.png",
+    "sha256": "d96e2f0e3fec7c472f7ede5da9385150647004b282fdf9305fb219428fcf5141",
+    "size": [
+      1024,
+      1536
+    ],
+    "box": {
+      "left": 287,
+      "top": 379,
+      "width": 737,
+      "height": 377
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:34:41.524Z"
+}

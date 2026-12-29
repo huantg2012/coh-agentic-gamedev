@@ -1,0 +1,28 @@
+{
+  "model": "outfit/foot_lace_d1",
+  "stage": "concept",
+  "title": "绑带靴 · 沾染 · 造型原画",
+  "note": "深靛长靴，黄带穿过两侧扣眼在鞋面上交叉。脚跟包旧铜，靴口悬下红珠。 沾染。盐蚀附着在受力处。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "绑带靴 · 沾染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "foot_lace.png",
+    "sha256": "007b1335c166b8be318c18719b46fe67dd423f8ec4cc4dd822fc54a61f79ae26",
+    "size": [
+      1086,
+      1448
+    ],
+    "box": {
+      "left": 0,
+      "top": 0,
+      "width": 320,
+      "height": 364
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:45:39.898Z"
+}

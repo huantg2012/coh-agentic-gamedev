@@ -2,14 +2,146 @@
   "version": 2,
   "feature": "COH-F048",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
   "reviewed": [
     "package.json"
   ],
   "approved": {
     "package.json": {
-      "sha": "58190920a956a1427ac20a60102c8cb1605bbe19c302a8553431542cf4f47c57",
-      "shape": "210817313bb037495092632d299e8d81185fa96e0611740e2406295bb6242daf"
+      "sha": "1fdd830be8fffa66f6c2b7f967efd58c8b496f65834671c3ab3508b43398bb85",
+      "shape": "1c596c221b63311f17dbf96315827ca3fc3a011d4afba8ea6639f9eb653b5871"
+    },
+    "src/dev/showroom/outfit-view.ts": {
+      "sha": "8711ce119f3b079d44c96861238d5d2bd4bcbbbf908bda1327d7a791a25c4b87",
+      "shape": "a0bb489f2f83fb029802b10c30b2035a28390ffa97009d0ad969c749596cea05"
+    },
+    "src/dev/showroom/short-spear.ts": {
+      "sha": "06f98b53116cfdb0620483009d205f87b2a17729d8adcab1fd459e66b0301494",
+      "shape": "1c3316de3abd71a24735668896c5b9b3be6a37dc854f1d04eabdbd8461856bc2"
+    },
+    "src/dev/showroom/workshop.ts": {
+      "sha": "71a1748daec4a0fe2db7a611a7e3fc8f45a6a0a83e13c641782bc8a14ff1bfa5",
+      "shape": "4e0fbcf2d0ac99c38ac4626bc529d081886c8b1137d4f0a1cd596404b12df14a"
+    },
+    "src/ui/debug/commands.ts": {
+      "sha": "f48005929d0219cc64eea2d4740c600d09b393d35d76f5c6675ae38c0cd1c4f3",
+      "shape": "f0d272aa6d41ef18e6454b5ec3671c26be021d33d010d6cb9339422b86e42348"
+    },
+    "src/ui/debug/console.ts": {
+      "sha": "ac084e2f1c8ced410c65745bad2911dcd35ed3e7f48ddec10f438c051b8cd346",
+      "shape": "acd66ba1ca32e749a1b3259daddfdb9da72fec20e46d68cef2be922cccd546d4"
+    },
+    "tools/outfit/build.mjs": {
+      "sha": "6fe023278145383caae5ed22a55672d209dd7e35a9c07bdc96b13014ccc4464f",
+      "shape": "7f6609a803631b08e687e1d64df3d7d13cb8d555ef0b4701fbd0c168b257e0aa"
+    },
+    "tools/outfit/folio.mjs": {
+      "sha": "e54577b663ac6e078e6e88fc6162f530bc96da0f3f2efd80d1d1df1296d1318b",
+      "shape": "5030684e59ab82ab84ade5b84027383cd72f2f564f188a049de9204c94042351"
+    },
+    "tools/outfit/studio.ts": {
+      "sha": "6c6cb8f5c6826b59193af99b27a68f06354171d6e57e51875028898426b77ff0",
+      "shape": "19a91362c8a71137e8c900089ec0477443cfa753aaa4f9e7dfd0fe0df22c8547"
+    },
+    "tools/showroom/workshop.ts": {
+      "sha": "aab342b74373e183239e6ff380efc2fe5842b97b580d78073192a3bced54e60d",
+      "shape": "1c717653c6ae41fe3367a4595e7a0d95300215e45b6041abcfbe334e1bc445b3"
+    },
+    "tools/outfit/dye/angles.ts": {
+      "sha": "73233b41732f55887f26c589f0ebf493907dabecfd8d49c655ecf0bb87e2ad3a",
+      "shape": "48177b2e420d38553861b49e58c8f7cefcec57aede15b2489176132182c43f5a"
+    },
+    "tools/outfit/dye/benchmark.mjs": {
+      "sha": "375ed55e9ffebdc3e7b5c9fdb8bc6aba9674a07ccba54ea6dd77319ecf3bc7bb",
+      "shape": "c443aadad86de16ba0e028a90ebdb09424b996c0d6c415a260d7ca918175544a"
+    },
+    "tools/outfit/dye/bore.mjs": {
+      "sha": "72fdb36e3d7a358395a9fdba429f5bc8e637b726a774a8f41759bea0e059f576",
+      "shape": "871f019db97973e3c442ddf3df5b7e53863ae9b8736e572bf36bc40aa798bca6"
+    },
+    "tools/outfit/dye/check.mjs": {
+      "sha": "1f602004c7cd084b4196ca035c18d8d4df8971855e00c5a22d0f4805a8b42c2e",
+      "shape": "34dd32526ba6a1e5fe34cb45cb0c42104041d98ec2572a1a94222cb55a2137b0"
+    },
+    "tools/outfit/dye/coat.mjs": {
+      "sha": "c1ddb876536b1fe3386abfabcb0ad95c1d1ed2e871b1faadc105718b8dd2a8b8",
+      "shape": "3cb8c83b9747e5e3850934b5b53e47b2e3020796857578a3dc1414785737c479"
+    },
+    "tools/outfit/dye/comparison.ts": {
+      "sha": "ed8b2ac9f1c0e772a0dc168efec643af610124a14d91590b938f12564d9eb029",
+      "shape": "968814c5f10bb3b601a0c1b3732d99061e0e131318b901c2b094925ac85bef85"
+    },
+    "tools/outfit/dye/contact.mjs": {
+      "sha": "372ba9c208e768f6c889fe7f7ded4b200d603b1ebc8467ed1625126ab2018927",
+      "shape": "81f7ad9d37de7025627ceaaefe31d3efa39817a7b81132b1b1127b5d6e001494"
+    },
+    "tools/outfit/dye/fold.mjs": {
+      "sha": "e47b7f2875ac4ec33e35a140958035a927f131bf3cb9b4de95676e76e18a2a94",
+      "shape": "44883dd3a2225ecbe28f384db6657de70c3a1f0d0efd93e5df3708335019355b"
+    },
+    "tools/outfit/dye/foot.mjs": {
+      "sha": "efc33368847bcda4dc7a86776cfc0b8c5402bce4534ecdff99b1f89fc6c25fa2",
+      "shape": "31060a02487c49d12bdef645f3a738cc7b755ef7e50b401cc4e11f78c48177ce"
+    },
+    "tools/outfit/dye/hammers.mjs": {
+      "sha": "aabe430b205e4c0d94883b0bf3b9b9a41f2d46348c900c2782744663271c1911",
+      "shape": "8830c4804ad1adf0396e761b9b1c79de6649596723621b0a3036e5af792f527a"
+    },
+    "tools/outfit/dye/hand.mjs": {
+      "sha": "e967c792e7351d87474f86bf1216e63892a4ed48471ed44003c5c47e811ffb1c",
+      "shape": "ac1bee77796046dcab50f58b26482d7b150d49cc7350bd6986ebb946c8923d78"
+    },
+    "tools/outfit/dye/head.mjs": {
+      "sha": "ac8b81ddaf218f60cfc18795535079fd1d1d72532b68b1c6e5d789980176639e",
+      "shape": "545f33dc755412c1646cdc8cadee293b3cc2dc80443abd99934e8b6adf70abba"
+    },
+    "tools/outfit/dye/inlay.mjs": {
+      "sha": "411ba4d9bc203c41e71be745606fca7649f24970d8da67915ec31d042beb2a6b",
+      "shape": "0a7745d292609de3ac3ced36e65be23d9eff213949f9076cbdf0a6318598555e"
+    },
+    "tools/outfit/dye/knives.mjs": {
+      "sha": "25d621e11c8f67ac450c0e59041337741fa4e16307ecae5b3cd43c8a71f61019",
+      "shape": "97581750f75b9c5dd33ec3b9685bf34038c052a640ac44c6ea811f61b460aeb0"
+    },
+    "tools/outfit/dye/landmarks.mjs": {
+      "sha": "74d546ac09e6a88d001b90347df36a11e4bc3b0ed34a952ed4bb20bcc646c1ed",
+      "shape": "e0f6f8953e056f11513ef945120ff199029795ecc5e8ae5f38e8747f35a1c3cd"
+    },
+    "tools/outfit/dye/leg.mjs": {
+      "sha": "62cd0387e185054f2e0978b5c29b832bbc13bccb90a00fdb2e018014594d37ca",
+      "shape": "d0cb5dafd8232dc79db63e8af39c5615f2920a6ac2536407a2b300f86c30f695"
+    },
+    "tools/outfit/dye/mask.mjs": {
+      "sha": "a685b36bd1387f9ecf1155baec0df6e9db58d8b5dbdd938b1d19cb5183e894fa",
+      "shape": "8d7a6d05e23ef63df0977cebb53b4a3361c6f0b4761b2c1f37629c9e7ac55cd0"
+    },
+    "tools/outfit/dye/pilot.mjs": {
+      "sha": "5da47b057ce4157185da15afacd574d68d739b0cd83d1bc2ffb14eaeacc1d596",
+      "shape": "d89a698f6a48eea9c6eb0e4c86b579490a747371ff38fa98909c21e83f2873cf"
+    },
+    "tools/outfit/dye/plates.mjs": {
+      "sha": "e10418715706c6d5ffcae01f1beff7c63a6419acc7a3cc41ee8d44e7896bcca2",
+      "shape": "e070421071f89ca04f652aaf2052f9cff9c7c9c757bbe9c05bc789f515cb96a8"
+    },
+    "tools/outfit/dye/sculpt.mjs": {
+      "sha": "91c782f8b4f4df447f7a6ad689be8067c9d194b7c423538f87e6b2b2bec2f51d",
+      "shape": "3c653df23459afdf18eab80b940c3e39ec6060f314f85995af3ce713a9c88fe7"
+    },
+    "tools/outfit/dye/spears.mjs": {
+      "sha": "fb0ca8c9dc3ad7bd2b6162ce1e985fa40e310622dbdb5198565dc17fde929c59",
+      "shape": "ee967eb1a7780f78958bc0697007d14960afd46f5741de8ea7a0fe7ab2706849"
+    },
+    "tools/outfit/dye/waist.mjs": {
+      "sha": "fe3ce50800b38f1a09756bef8f62a4a8f2aac5381859e7f42817d159892f8249",
+      "shape": "84cd820473716cb650e63a8597f7a4be06152da8b173c6681e64a4518f2496b7"
+    },
+    "tools/outfit/dye/weapon.mjs": {
+      "sha": "6a786f095a5d6659963bb997fcea8dcf1a28697fa2456bdb49e7eabe804ce089",
+      "shape": "a65fe6c5061300ce80333567255e8f88623cdbc23fda8afa2b00990cb5a26b08"
+    },
+    "tools/outfit/dye/wrist.mjs": {
+      "sha": "c4e4658585be545538fee6453abfbe8384e99941b86bb6e49fb02ebc98eb4a72",
+      "shape": "7e071fa51f7be3a68918b8117b33662a6437456bc5ea39e2e4ade5ff4cbcf876"
     }
   }
 }

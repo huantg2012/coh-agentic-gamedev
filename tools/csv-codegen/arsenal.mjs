@@ -48,8 +48,15 @@ export function generateArsenal(check = false) {
   const source = (k) => table('arsenal-' + k);
   const stats = source('stats'),
     costs = source('costs'),
-    qualities = table('weapon-qualities'),
+    // The original display_name is part of the serialized weapon signature
+    // of old combat checkpoints. Only the live gear catalog changes labels.
+    qualities = table('weapon-qualities').map(({ display_name, dye_name, ...row }) => ({
+      ...row, display_name: dye_name, legacy_name: display_name,
+    })),
     noise = source('noise');
+  assert.deepEqual(qualities.map(q => q.id), ['ordinary', 'good', 'fine', 'excellent']);
+  assert(qualities.every((q, i) => q.quality_rank === i + 1 && q.display_name && q.legacy_name));
+  assert.equal(new Set(qualities.flatMap(q => [q.display_name, q.legacy_name])).size, 8);
   const power = source('power').map((row) =>
     qualities.map((q) => {
       const range = row[q.id].split('-').map(Number);

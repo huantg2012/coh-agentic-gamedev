@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_soft_d3",
+  "stage": "body",
+  "title": "软底靴 · 深染 · 形体素模",
+  "note": "厚绒翻边，赭黄色麂皮，鞋头用粗线绞紧。外侧两颗兽牙垂在绳结上。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "软底靴 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_soft_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "17577040e44804e75020fed75d74cd3554928e066070513e85f94f8b851bebb0"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_soft_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "3742475d2f39f99a1091799c04f966c5d1f5c3e37ea691afcae2c2df3b4eab2c"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:06:21.160Z"
+}

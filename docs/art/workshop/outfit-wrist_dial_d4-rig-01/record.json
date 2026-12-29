@@ -1,0 +1,14 @@
+{
+  "model": "outfit/wrist_dial_d4",
+  "stage": "rig",
+  "title": "计时腕表 · 尽染 · 关节与约束",
+  "note": "沿前臂、上臂分配约束，转动手腕时检查肘窝和袖口。",
+  "files": [
+    {
+      "file": "rig.glb",
+      "name": "计时腕表 · 尽染 · 骨架"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-29T06:27:33.627Z"
+}

@@ -15,8 +15,10 @@ const pins = (b: Box3) => {
 /** Fit the whole attack, never chase the hand with the camera. Use each
  * movable component's own box, including the barb and each link. Sample
  * both directions and both outcomes once when the actor is dressed. */
-export function sweep(actor: ReturnType<typeof poseKeeper>, plan: AttackPlan, id: string) {
-  const prop = actor.model.getObjectByName(id);
+export function sweep(actor: ReturnType<typeof poseKeeper>, plan: AttackPlan) {
+  // The selected edition supplies the geometry. Its mounted root, grip and
+  // animation keep the base weapon ID for all four grades.
+  const prop = actor.model.getObjectByName(plan.base);
   if (!prop) return;
   const parts: { node: Object3D; points: Vector3[] }[] = [];
   prop.traverse((node) => {

@@ -1,0 +1,34 @@
+{
+  "model": "outfit/coat_pilot_d4",
+  "stage": "body",
+  "title": "多袋背心 · 尽染 · 形体素模",
+  "note": "斜挎带的四只皮匣能多装几件寻回物。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "多袋背心 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-coat_pilot_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "97f84b61995a0b311b6f270f22abae6dafb134aa726ef1a64ea272f96ffafa29"
+      ]
+    },
+    "views": {
+      "dir": "outfit-coat_pilot_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "cbb4cba016ae8db77f09aec9b9edd9aa1841af38422f0263f6c458930b101fcb"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:15:46.282Z"
+}

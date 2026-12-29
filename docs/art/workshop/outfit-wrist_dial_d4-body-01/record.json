@@ -1,0 +1,34 @@
+{
+  "model": "outfit/wrist_dial_d4",
+  "stage": "body",
+  "title": "计时腕表 · 尽染 · 形体素模",
+  "note": "宽皮护带上固定凸起的黄铜表圈，米色表盘细刻度，下嵌小表盘。银色表冠和红秒针。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "计时腕表 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-wrist_dial_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "02750ad054ffc7ff7f522d5141d2b3b4d9f0f21f1332b75074786cb442dc3ed0"
+      ]
+    },
+    "views": {
+      "dir": "outfit-wrist_dial_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "39fee099a171e27e163b7345d10f93593252c5bd6f9540b0afdd8ea15d5a35d4"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:27:31.117Z"
+}

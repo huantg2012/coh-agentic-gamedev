@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_iron_d1",
+  "stage": "body",
+  "title": "铁靴 · 沾染 · 形体素模",
+  "note": "深色皮筒用两道皮扣束紧。五片鱼鳞状的铁甲从脚背叠向包铁鞋尖，外侧铆钉与后跟护片接续。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "铁靴 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_iron_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "0b8e6862548a79481c8b21029e106c68c625a1c9911ea0cc5d0a45ee7946edbd"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_iron_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "e9ca100ab9452e1376f9280c1222a6fbce3bd08fae5c74e16c98bd31f910bf0e"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:10:01.187Z"
+}

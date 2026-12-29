@@ -1,0 +1,33 @@
+{
+  "model": "outfit/cane_d1",
+  "stage": "review",
+  "title": "拐杖 · 沾染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 01 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "拐杖 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "拐杖 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "01",
+    "model": "8b3c460f0bc7f543a2bb857a94fbca96086f3ccf5421b71442e8ea059c7966f5",
+    "rig": "86501bc091e315f6e618672a1a9542a17e3cc95f15393a8b82dc85f921db6fc3",
+    "animation": "4eba397cfc9b6c4bc1313178bf7fffa8824dca316432c5940da07dd6eb5d56d3",
+    "camera": "d6395d3da10b7dd359479c1fb504e10335a12443ae0aaa1c6e5da43b8fb25a99"
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:50:18.846Z"
+}

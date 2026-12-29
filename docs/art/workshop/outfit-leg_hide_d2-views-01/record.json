@@ -1,0 +1,28 @@
+{
+  "model": "outfit/leg_hide_d2",
+  "stage": "views",
+  "title": "皮裤 · 侵染 · 正侧背结构",
+  "note": "红棕油皮长裤，大腿外侧有浅皮衬和交叉系绳，膝盖覆拱形横格软垫，裤口有带扣。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "皮裤 · 侵染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "leg_hide.png",
+    "sha256": "48fc0b2e324b733ca707b0aee93de3f1b490abfa81c6cb1cc59ba223bb8b372d",
+    "size": [
+      1086,
+      1448
+    ],
+    "box": {
+      "left": 282,
+      "top": 362,
+      "width": 804,
+      "height": 362
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:36:49.025Z"
+}

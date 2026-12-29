@@ -1,0 +1,28 @@
+{
+  "model": "outfit/waist_rope_d4",
+  "stage": "concept",
+  "title": "绳带 · 尽染 · 造型原画",
+  "note": "粗麻绳绕身两圈，正中结绳，两尾缚黑线收口。骨栓靠一侧，红线另绑一盘细绳。 尽染。异质骨片回折成孔，接替原有受力结构。 校准母型、异常生长位置和材质。",
+  "files": [
+    {
+      "file": "concept.webp",
+      "name": "绳带 · 尽染 · 造型原画"
+    }
+  ],
+  "plate": {
+    "sheet": "waist_rope.png",
+    "sha256": "1c606e8d4662989b9ae97804d96812865e1ddab16e68cd1e81c9b1dd335c8392",
+    "size": [
+      1448,
+      1086
+    ],
+    "box": {
+      "left": 0,
+      "top": 797,
+      "width": 376,
+      "height": 289
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:28:27.215Z"
+}

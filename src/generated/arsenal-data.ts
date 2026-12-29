@@ -320,10 +320,10 @@ export const power = [
   [[35,43],[44,53],[54,64],[65,78]]
 ] as const;
 export const qualities = [
-  {"id":"ordinary","weapon_type":"crowbar","quality_rank":1,"display_name":"普通","damage_min":22,"damage_max":28,"offering_charges":3,"max_uses":60},
-  {"id":"good","weapon_type":"crowbar","quality_rank":2,"display_name":"优良","damage_min":29,"damage_max":35,"offering_charges":3,"max_uses":75},
-  {"id":"fine","weapon_type":"crowbar","quality_rank":3,"display_name":"精良","damage_min":36,"damage_max":44,"offering_charges":3,"max_uses":90},
-  {"id":"excellent","weapon_type":"crowbar","quality_rank":4,"display_name":"卓越","damage_min":46,"damage_max":56,"offering_charges":3,"max_uses":110}
+  {"id":"ordinary","weapon_type":"crowbar","quality_rank":1,"damage_min":22,"damage_max":28,"offering_charges":3,"max_uses":60,"display_name":"沾染","legacy_name":"普通"},
+  {"id":"good","weapon_type":"crowbar","quality_rank":2,"damage_min":29,"damage_max":35,"offering_charges":3,"max_uses":75,"display_name":"侵染","legacy_name":"优良"},
+  {"id":"fine","weapon_type":"crowbar","quality_rank":3,"damage_min":36,"damage_max":44,"offering_charges":3,"max_uses":90,"display_name":"深染","legacy_name":"精良"},
+  {"id":"excellent","weapon_type":"crowbar","quality_rank":4,"damage_min":46,"damage_max":56,"offering_charges":3,"max_uses":110,"display_name":"尽染","legacy_name":"卓越"}
 ] as const;
 export const noise = [
   {"id":1,"swing":48,"hit":80,"kill":112},

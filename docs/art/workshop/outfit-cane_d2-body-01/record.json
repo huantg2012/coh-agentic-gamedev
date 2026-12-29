@@ -1,0 +1,34 @@
+{
+  "model": "outfit/cane_d2",
+  "stage": "body",
+  "title": "拐杖 · 侵染 · 形体素模",
+  "note": "乌木杖上端是一枚骨雕弯钩，垂眼与卷须呼应。银箍浮雕海草，杖脚包银。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "拐杖 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-cane_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "c26e6c5c1851818d14c324e983cdfb6ea6c07ae51d83dee27ed18f105e14a31c"
+      ]
+    },
+    "views": {
+      "dir": "outfit-cane_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "2632c9599643a4bee1b87e75341ea11a308272ac1a47669a04fc0836d600270b"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:11:51.416Z"
+}

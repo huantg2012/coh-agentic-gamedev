@@ -10,7 +10,7 @@ import { FieldLens } from '@/systems/outfit/field-lens';
 import { createPresentationFrame } from '@/dev/spatial-study/stage/bridge';
 import type { UseGesture } from '@/systems/arsenal/reading';
 import { alignWeapon, poseAt } from '@/systems/arsenal/choreography';
-import { strikeTiming, type StrokePlan } from '@/systems/arsenal/melee';
+import { previewSequence } from './sequence';
 import type { AttackPlan } from '@/systems/arsenal/projection';
 import { poseKeeper } from '@/systems/arsenal/display';
 import { deployment } from '@/systems/arsenal/motion';
@@ -19,26 +19,13 @@ import { mark } from './ornament';
 import { outline } from './framing';
 import { sweep } from './sweep';
 import { panels, windowFor } from './panels';
+import { dyeAngles, forearmPortrait } from './portrait';
 import { basicSpec, isArm, neighbours, studies, type Framing } from './inspection';
 import { handPreview, type Showcase } from './presentation';
 import { seconds } from '@/systems/arsenal/wording';
 import { describe, trial } from '@/systems/arsenal/describe';
 
 let handsBank: Promise<ModelBank> | undefined;
-
-// The gallery has no combat system or victim. Reuse field timing for
-// a continuous three-stroke take ending in guard, or the chain's two arcs.
-function previewSequence(first: AttackPlan | undefined, connected: boolean) {
-  if (!first) return [];
-  if (!first.combo) return [first, first];
-  const link = connected ? 'hit' : 'miss';
-  const { rate } = first.combo;
-  return ([0, 1, 2] as const).map(index => {
-    const combo: StrokePlan = { index, rate, from: index ? link : 'rest', to: index === 2 ? 'rest' : link };
-    const { contact, interval } = strikeTiming(first.base, combo);
-    return { ...first, combo, contact, interval };
-  });
-}
 
 async function loadHands() {
   const loader = new GLTFLoader(),
@@ -165,6 +152,8 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
               : spec.id.startsWith('foot_')
                 ? -0.894
                 : -0.519;
+    if (mode === 'object' && spec.modelId && spec.modelId !== spec.id)
+      yaw = dyeAngles[spec.id] ?? yaw;
     tilt = mode === 'actor' || mode === 'pair' ? 0.03 : b && isWeapon(b) ? 0.027 : 0.211;
     zoom = 1;
     offX = offY = 0;
@@ -296,7 +285,9 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
                 ? 0.44
                 : -0.792
             : 0;
-      table.rotation.set(0, turn, roll, 'ZXY');
+      if (spec.modelId && spec.modelId !== id && forearmPortrait(id))
+        table.rotation.set(.08, turn, id === 'wrist_spool' ? .796 : -.796, 'YZX');
+      else table.rotation.set(0, turn, roll, 'ZXY');
       if (weapon) dist = large ? 1.042 : 0.947;
       if (id === 'long_spear' || id === 'long_sickle') dist *= 1.066;
       if (large && fit && (!weapon || framing === 'whole')) {
@@ -394,11 +385,11 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
     host.replaceChildren(canvas);
     canvas.setAttribute('aria-label', spec.name + '，拖动可旋转，点击可放大');
     canvas.hidden = true;
-    void slot.set(next.id).then(() => {
+    void slot.set(next.modelId ?? next.id).then(() => {
       if (serial !== rev || !next.id) return;
       if (!model) {
         const image = new Image();
-        image.src = import.meta.env.BASE_URL + 'outfit/icons/' + next.id + '.webp';
+        image.src = import.meta.env.BASE_URL + 'outfit/icons/' + (next.modelId ?? next.id) + '.webp';
         image.alt = next.name;
         host.append(image);
         return;
@@ -448,7 +439,7 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
     try {
       const look = spec.wear;
       if (mode === 'object') {
-        await slot.set(spec.id);
+        await slot.set(spec.modelId ?? spec.id);
         if (!model) throw Error('实物文件不可用');
       }
       if ((mode === 'actor' || mode === 'pair') && look && !actor) {
@@ -466,7 +457,7 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
         if (serial !== rev) return;
         if (spec.plan && look.weapon) {
           table.rotation.set(0, 0, 0);
-          arcFit = sweep(actor, spec.plan, look.weapon);
+          arcFit = sweep(actor, spec.plan);
         }
       }
       if (serial !== rev) return;
@@ -548,7 +539,7 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
         : []),
     ];
     const desc = a ? catalog[a.base] : undefined;
-    const choices = neighbours(spec.id),
+    const choices = neighbours(spec),
       b = catalog[spec.id];
     const focal = b && isWeapon(b) ? studies[b.id][0] : '';
     if (!buttons.some(([k]) => k === target)) target = 'actor';
@@ -559,7 +550,7 @@ export function gallery(host: HTMLElement, dialog: HTMLDialogElement, readCurren
       ready = false;
       release();
       slot.clear();
-      const next = id === lastCard.id ? lastCard : basicSpec(b);
+      const next = id === lastCard.id ? lastCard : basicSpec(b, choices?.rank);
       present(next, mode);
     };
     dialog.innerHTML = `<div class="modal-head"><div class="viewer-title"><h2>${spec.name}</h2>${choices?.stepper ?? ''}</div><div class="tabs">${buttons.map(([k, label]) => `<button data-mode-btn="${k}">${label}</button>`).join('')}</div>

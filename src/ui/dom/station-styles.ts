@@ -136,8 +136,16 @@ export const stationStyles = `
 #defense-panel .slot-cell {display:flex;flex-direction:column;align-items:center;gap:5px;width:76px;min-width:0;
   text-align:center;padding:0;word-break:break-word}
 #defense-panel .slot-grid:not(:has(.slot-cell:nth-child(3))) .slot-cell {width:118px}
-#defense-panel .slot-name {display:block;font:600 13px/18px var(--ui-title);letter-spacing:.6px;max-width:100%}
+#defense-panel .slot-name {display:block;font:600 13px/18px var(--ui-title);letter-spacing:.3px;max-width:100%;text-wrap:balance}
+#defense-panel .slot-grid:has(.slot-cell:nth-child(3)) .slot-name {max-width:94%;font-size:12px;letter-spacing:0}
 #defense-panel :is(.slot-info,.offering-quality){font:500 12px/17px var(--ui-font);color:var(--fog);letter-spacing:.6px}
+#defense-panel .slot-cell .slot-info {letter-spacing:0;white-space:nowrap;margin-top:auto}
+#defense-panel .open-seal + .slot-info {margin-top:0}
+#defense-panel .offering-icon {position:relative;display:grid;place-items:center;flex:none}
+#defense-panel .offering-icon .gear-mark {position:absolute;top:-5px;left:-7px;width:18px;height:18px}
+#defense-panel .offer-art .gear-mark {position:absolute;top:-3px;left:-3px}
+#defense-panel :is(.slot-cell,.item-tile):focus-visible {outline-offset:-1px}
+#defense-panel :is(.slot-cell,.item-tile)[aria-pressed=false]:focus-visible {outline:none}
 #defense-panel .offer-art {width:63px;aspect-ratio:1/1;position:relative;display:grid;place-items:center;color:#7f9993}
 #defense-panel .offer-seal {position:absolute;width:100%;height:100%;transition:rotate .22s var(--ease-out)}
 #defense-panel img {object-fit:contain;pointer-events:none;filter:drop-shadow(1px 3px 2px #000a);transition:scale .25s var(--ease-out)}
@@ -165,5 +173,15 @@ export const stationStyles = `
   background:radial-gradient(ellipse,#618b802a,transparent 67%);
 }
 #defense-inspect-dock .offer-art+.readout-section {font:600 21px/27px var(--ui-title);letter-spacing:1px}
+#defense-inspect-dock .offering-head {display:flex;align-items:center;gap:11px;margin-top:3px}
+#defense-inspect-dock .offering-head .offer-art {flex:none;width:67px;margin:0}
+#defense-inspect-dock .offering-head img {width:49px;height:49px}
+#defense-inspect-dock .offering-head h3 {font:600 19px/24px var(--ui-title);letter-spacing:.6px;margin:0}
+#defense-inspect-dock .offering-count {display:flex;align-items:center;gap:10px;margin-top:7px;
+  font:500 13px/20px var(--ui-font);color:var(--fog)}
+#defense-inspect-dock .offering-cost {font:500 13px/19px var(--ui-font);margin:7px 0;color:#e9aa95}
+#defense-inspect-dock .gear-offer {min-height:72px}
+#defense-inspect-dock .offering-head ~ .readout-copy {font:500 14px/22px var(--ui-title)}
+#defense-inspect-dock .direct-locked {background:var(--stroke) top/100% 1px no-repeat;padding:8px 0 0}
 #defense-panel [role=alert] {color:var(--rust);margin-top:9px}
 `;

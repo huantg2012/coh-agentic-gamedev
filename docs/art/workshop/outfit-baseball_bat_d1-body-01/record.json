@@ -1,0 +1,34 @@
+{
+  "model": "outfit/baseball_bat_d1",
+  "stage": "body",
+  "title": "棒球棍 · 沾染 · 形体素模",
+  "note": "浅色梣木上有两圈褪色红漆和白星，粗端圆钝，握把缠黑皮。 沾染。盐蚀附着在受力处。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "棒球棍 · 沾染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-baseball_bat_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "dab064bbbe55e2fb2825e5b05670000a00c424d954f52db770a1ab4d8a929e72"
+      ]
+    },
+    "views": {
+      "dir": "outfit-baseball_bat_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "3bac447c258b7c7f374c054dff8f2d2b1df868559ccd284720d5fb2d59ed8268"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:11:51.358Z"
+}

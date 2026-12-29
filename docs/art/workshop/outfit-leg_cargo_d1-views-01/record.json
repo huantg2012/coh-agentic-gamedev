@@ -1,0 +1,28 @@
+{
+  "model": "outfit/leg_cargo_d1",
+  "stage": "views",
+  "title": "工装裤 · 沾染 · 正侧背结构",
+  "note": "黄褐帆布工装裤。腿侧的折裥袋有两枚铜钮，深色菱格补膝，脚口用细绳扎紧。 沾染。盐蚀附着在受力处。 从左至右依次为正面、侧面和背面，校准厚度、受力和让位。",
+  "files": [
+    {
+      "file": "views.webp",
+      "name": "工装裤 · 沾染 · 正侧背结构"
+    }
+  ],
+  "plate": {
+    "sheet": "leg_cargo.png",
+    "sha256": "98055e9a31ff61397800ca8b30c7a07b521a6027c22c9a7be9d70d381ccef6dc",
+    "size": [
+      1086,
+      1448
+    ],
+    "box": {
+      "left": 299,
+      "top": 0,
+      "width": 787,
+      "height": 355
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:35:43.269Z"
+}

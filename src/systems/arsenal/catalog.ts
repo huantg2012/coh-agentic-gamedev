@@ -109,6 +109,11 @@ export function mechanismPool(b: Base): readonly Mechanism[] {
 }
 
 export const mechanismRates = [0, 0.25, 0.35, 0.4] as const;
+/** A single floor for drops, fitting, directed changes and verification. */
+export function minStatTier(b: Base, rank: GearRank, side: 'P' | 'S'): RolledStat['tier'] {
+  if (rank < 3) return 1;
+  return !isWeapon(b) && side === 'P' ? 3 : 2;
+}
 export function rollStat(w: Affix, tier: RolledStat['tier']): RolledStat {
   return { id: w.id, tier, amount: valueOf(w, tier) };
 }
@@ -133,10 +138,8 @@ export function rollGear(b: Base, rank: GearRank, seed: number): GearRoll {
           sample(side),
         )
       ]!;
-    return rollStat(
-      w,
-      rank === 1 ? 1 : rank === 2 ? (sample(side + 'tier') < 0.3 ? 1 : 2) : sample(side + 'tier') < 0.4 ? 2 : 3,
-    );
+    const floor = minStatTier(b, rank, side);
+    return rollStat(w, rank === floor || sample(side + 'tier') < (rank === 2 ? 0.3 : 0.4) ? floor : rank);
   };
   if (prefix) out.prefix = roll('P');
   if (special) {
@@ -175,7 +178,7 @@ export function legalRoll(b: Base, r: GearRoll): boolean {
       !stat ||
       typeof stat.id !== 'string' ||
       !Number.isInteger(stat.tier) ||
-      stat.tier < Math.max(1, r.rank - 1) ||
+      stat.tier < minStatTier(b, r.rank, side) ||
       stat.tier > r.rank
     )
       return false;
@@ -195,7 +198,12 @@ export function gearName(g: GearInstance): string {
   const b = baseOf(g),
     r = g.roll;
   if (!b) return g.definitionId;
-  if (!r) return WEAPON_DATA[g.definitionId]?.name ?? b.name;
+  if (!r) {
+    const old = WEAPON_DATA[g.definitionId];
+    // The frozen catalog embeds the old grade in ten historical names.
+    // Keep the variant, but present its grade separately like any new piece.
+    return old?.name.startsWith(old.qualityName) ? old.name.slice(old.qualityName.length) : old?.name ?? b.name;
+  }
   const end = r.mechanism ? mechanics[r.mechanism]?.name : r.suffix ? affixes[r.suffix.id]?.name : undefined;
   return (r.prefix ? affixes[r.prefix.id]!.name : '') + b.name + (end ? '·' + end : '');
 }
@@ -207,7 +215,10 @@ export const gearWeight = (g: GearInstance) => {
   return b.weight_tenths - (g.roll.prefix && affixes[g.roll.prefix.id]?.stat === 'light' ? g.roll.prefix.amount : 0);
 };
 export function weaponSpec(g: GearInstance): WeaponDefinition | undefined {
-  if (!g.roll) return WEAPON_DATA[g.definitionId];
+  if (!g.roll) {
+    const old = WEAPON_DATA[g.definitionId];
+    return old && { ...old, name: gearName(g), qualityName: data.qualities[old.qualityRank - 1]!.display_name };
+  }
   const b = catalog[g.definitionId],
     q = data.qualities[g.roll.rank];
   if (!b || !isWeapon(b) || !q) return;
@@ -288,20 +299,20 @@ export function validGear(g: GearInstance, kind: 'weapon' | 'apparel') {
         g.usesRemaining > 0 &&
         g.usesRemaining <= (isWeapon(b) ? weaponSpec(g)!.maxUses : 1);
 }
+export function directionBlock(g: GearInstance): string {
+  const r = g.roll;
+  if (!r) return '旧藏不能定向改造。';
+  if (r.origin !== 'drop') return '首次保障和补发的装备不能改造。';
+  if (r.directed) return '已定向改造，不能再次替换。';
+  if (!r.rank || !(r.prefix || r.suffix || r.mechanism)) return '没有可替换的词缀。';
+  if (g.stage !== 'defense') return '供奉完成后不能改造。';
+  if (g.impactCharges !== 0) return '已积累供奉点，不能改造。';
+  return '';
+}
 export const directedRoll = (g: GearInstance, id: string): GearRoll | undefined => {
   const old = g.roll,
     b = catalog[g.definitionId];
-  if (
-    !old ||
-    !b ||
-    !old.rank ||
-    old.directed ||
-    old.origin !== 'drop' ||
-    old.mechanism === id ||
-    g.stage !== 'defense' ||
-    g.impactCharges !== 0
-  )
-    return;
+  if (!old || !b || directionBlock(g) || old.mechanism === id || !legalRoll(b, old)) return;
   const r: GearRoll = { version: 8, origin: 'drop', rank: old.rank, mechanism: id, directed: true };
   if (old.rank > 1 && old.prefix) r.prefix = old.prefix;
   return legalRoll(b, r) ? r : undefined;

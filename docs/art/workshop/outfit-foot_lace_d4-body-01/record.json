@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_lace_d4",
+  "stage": "body",
+  "title": "绑带靴 · 尽染 · 形体素模",
+  "note": "深靛长靴，黄带穿过两侧扣眼在鞋面上交叉。脚跟包旧铜，靴口悬下红珠。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "绑带靴 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_lace_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "c68461123baad4569a319b883f315e46d13d69d7806a5c8d1b90652a3fe3c08a"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_lace_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "69751bd7383099efc14bfdfd07e1e186632dacb80991abf48e467ebe67d407f1"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:10:01.182Z"
+}

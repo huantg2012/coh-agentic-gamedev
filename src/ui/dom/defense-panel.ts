@@ -1,9 +1,10 @@
-import { weaponSpec, garmentSpec } from '@/systems/arsenal/catalog';
+import { gearOf, gearName, offeringNeed } from '@/systems/arsenal/catalog';
+import { gearQuality } from '@/systems/arsenal/describe';
 import { availableItem } from '@/systems/arsenal/melee';
 import { printText } from './print-text';
-import { rankName } from '../apparel-presentation';
-import { projectPiece, improvement } from '../arsenal-items';
-import { directPicker } from './gear-controls';
+import { projectPiece } from '../arsenal-items';
+import { directKey, directPicker } from './gear-controls';
+import { gearMark, gearSeal } from './gear-grade';
 import {
   getContaminantQualityName,
   getContaminantQualityRank,
@@ -15,7 +16,7 @@ import { audioManager } from '@/managers/audio-manager';
 import { gameState } from '@/managers/game-state';
 import { inventoryStore } from '@/systems/inventory-store';
 import { getEquipmentLifecycle, type InventoryItem } from '@/types/inventory-types';
-import { outfitIcon } from '@/systems/outfit/catalog';
+import { outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
 import { itemIconUrl } from '@/ui/contaminant-presentation';
 import { projectItemForPlayer } from '@/systems/contaminant-catalog';
 import { getRarityName } from '@/ui/contaminant-names';
@@ -28,24 +29,15 @@ let cleanupWorldInteraction: (() => void) | null = null;
 let onCloseCallback: (() => void) | null = null;
 let actionError = '';
 function offeringMeta(item: InventoryItem) {
-  if (item.kind === 'apparel') {
-    const def = garmentSpec(item.apparel)!;
+  if (item.kind !== 'contaminant') {
+    const g = gearOf(item)!;
+    const rank = gearQuality(g);
     return {
-      name: def.name,
-      rank: def.rank,
-      badge: rankName[def.rank]!,
-      threshold: def.offeringCharges,
-      icon: outfitIcon(def.id),
-    };
-  }
-  if (item.kind === 'weapon') {
-    const def = weaponSpec(item.weapon)!;
-    return {
-      name: def.name,
-      rank: def.qualityRank,
-      badge: def.qualityName,
-      threshold: def.offeringCharges,
-      icon: outfitIcon(def.id),
+      name: gearName(g),
+      rank: rank.quality_rank,
+      badge: rank.display_name,
+      threshold: offeringNeed(g),
+      icon: outfitIcon(outfitModelId(item)),
     };
   }
   const c = item.contaminant,
@@ -71,14 +63,20 @@ function chargeArc(item: InventoryItem, threshold: number) {
   </svg>`;
 }
 function changeSlot(id: string | null, slot: number): void {
+  const moved = id ?? inventoryStore.getOfferingItems()[slot]?.id;
   const result = inventoryStore.slotOffering(id, slot);
   actionError = result.ok
     ? ''
     : result.error === 'storage-failed'
       ? '未能保存，物品还在原处。请重试。'
       : '物品或供奉位已变化，请重新选择。';
-  if (result.ok) contaminantSystem.syncInventoryDerivedState();
-  render();
+  if (result.ok) {
+    contaminantSystem.syncInventoryDerivedState();
+    cursorRegion = id ? 'slots' : 'inventory';
+    cursorSlot = slot;
+    if (!id) cursorInv = Math.max(0, getInventory().findIndex((item) => item.id === moved));
+  }
+  render(false, true);
 }
 
 // Keyboard cursor (IA §0.4 "键盘是第一公民"): three focus regions, cycled with Tab.
@@ -156,33 +154,7 @@ function destroyPanel(): void {
 // ---------------------------------------------------------------------------
 
 function onKeyDown(e: KeyboardEvent): void {
-  const target = e.target;
-  if (target instanceof HTMLElement && target.closest('.gear-choose')) {
-    if (
-      e.key === 'Escape' &&
-      !(target instanceof HTMLSelectElement && CSS.supports('selector(:open)') && target.matches(':open'))
-    ) {
-      e.preventDefault();
-      target.blur();
-    }
-    if (e.key === 'Tab' && target instanceof HTMLSelectElement) {
-      const confirm = target.closest('.gear-choose')?.querySelector('button');
-      e.preventDefault();
-      if (!confirm || confirm.hidden || e.shiftKey) target.blur();
-      else confirm.focus();
-    }
-    e.stopPropagation();
-    return;
-  }
-  if (e.key.toLowerCase() === 'r') {
-    const pick = panel?.querySelector<HTMLSelectElement>('.gear-choose select');
-    if (pick) {
-      e.preventDefault();
-      e.stopPropagation();
-      pick.focus();
-    }
-    return;
-  }
+  if (panel && directKey(e, panel, focusCurrent)) return;
   if (scrollPanelDetails(panel, e)) return;
   if (e.key === 'Escape') {
     e.stopPropagation();
@@ -271,10 +243,15 @@ function activateFocused(slots: (InventoryItem | null)[], inventory: InventoryIt
 // ---------------------------------------------------------------------------
 
 function getInventory(): InventoryItem[] {
+  const order = { weapon: 0, apparel: 1, contaminant: 2 };
   return inventoryStore
     .getItems()
     .filter((item) => item.location.kind === 'stash' && availableItem(item) && getEquipmentLifecycle(item).stage === 'defense')
-    .sort((a, b) => offeringMeta(b).rank - offeringMeta(a).rank || a.id.localeCompare(b.id));
+    .sort((a, b) => order[a.kind] - order[b.kind] || offeringMeta(b).rank - offeringMeta(a).rank);
+}
+
+function focusCurrent() {
+  panel?.querySelector<HTMLElement>('.slot-selected, .tile-selected, #defense-close-btn')?.focus({ preventScroll: true });
 }
 
 function render(selectionOnly = false, revealSelection = false): void {
@@ -284,28 +261,35 @@ function render(selectionOnly = false, revealSelection = false): void {
   const inventory = getInventory();
   clampCursor(slots.length, inventory.length);
 
+  const showing =
+    cursorRegion === 'inventory' ? inventory[cursorInv] : cursorRegion === 'slots' ? slots[cursorSlot] : null;
+  const piece = showing && showing.kind !== 'contaminant' ? projectPiece(inventoryStore, showing, false) : undefined;
   const hasSpace = slots.some((item) => !item);
   const contents = slots
     .map((item, index) => {
       const selected = cursorRegion === 'slots' && cursorSlot === index;
       const meta = item ? offeringMeta(item) : null;
+      const progress = item && meta ? `${getEquipmentLifecycle(item).impactCharges} / ${meta.threshold}` : '';
+      const label = meta ? `${meta.name}，${meta.badge}，供奉中，${progress} 点` : '未供奉';
       const identity =
         item && meta
-          ? `<span class="offer-art">${chargeArc(item, meta.threshold)}${offeringIcon(meta.icon, 47)}</span>
+          ? `<span class="offer-art">${chargeArc(item, meta.threshold)}${offeringIcon(meta.icon, 47)}${item.kind !== 'contaminant' ? gearMark(meta.rank).outerHTML : ''}</span>
         <span class="slot-name">${printText(meta.name)}</span>
-        <span class="slot-info">${getEquipmentLifecycle(item).impactCharges} / ${meta.threshold}</span>`
+        <span class="slot-info">${item.kind === 'contaminant' ? printText(meta.badge) + '　' : ''}${progress.replace(/ /g, '')}</span>`
           : `<span class="offer-art open-seal"><b>${index + 1}</b></span><span class="slot-info">未供奉</span>`;
-      return `<button type="button" tabindex="-1" aria-pressed="${selected}" aria-label="供奉槽 ${index + 1} ${meta ? printText(meta.name) : '未供奉'}" class="slot-cell${item ? ' slot-filled defense-unslot-btn' : ''}${selected ? ' slot-selected' : ''}" data-index="${index}">${identity}</button>`;
+      return `<button type="button" tabindex="-1" aria-pressed="${selected}" aria-label="${printText(label)}，供奉槽 ${index + 1}" class="slot-cell${item ? ' slot-filled defense-unslot-btn' : ''}${selected ? ' slot-selected' : ''}" data-index="${index}">${identity}</button>`;
     })
     .join('');
   const candidates = inventory
     .map((item, idx) => {
       const { name, badge, icon, threshold } = offeringMeta(item);
       const selected = cursorRegion === 'inventory' && cursorInv === idx;
-      return `<button type="button" tabindex="-1" class="item-tile defense-equip-tile${hasSpace ? '' : ' tile-disabled'}${selected ? ' tile-selected' : ''}" aria-pressed="${selected}" aria-disabled="${!hasSpace}" data-id="${printText(item.id)}" data-inv-index="${idx}">
-      ${offeringIcon(icon, 45)}<span class="offering-copy"><span class="offering-name">${printText(name)}</span>
+      const progress = `${getEquipmentLifecycle(item).impactCharges} / ${threshold}`;
+      const label = `${name}，${badge}，待供奉，${progress} 点${hasSpace ? '' : '，供奉台已满'}`;
+      return `<button type="button" tabindex="-1" class="item-tile defense-equip-tile${hasSpace ? '' : ' tile-disabled'}${selected ? ' tile-selected' : ''}" aria-label="${printText(label)}" aria-pressed="${selected}" aria-disabled="${!hasSpace}" data-id="${printText(item.id)}" data-inv-index="${idx}">
+      <span class="offering-icon">${offeringIcon(icon, 45)}</span><span class="offering-copy"><span class="offering-name">${printText(name)}</span>
       <span class="offering-quality">${printText(badge)}</span></span>
-      <span class="slot-info">${getEquipmentLifecycle(item).impactCharges} / ${threshold}</span></button>`;
+      <span class="slot-info">${progress}</span></button>`;
     })
     .join('');
   const html = `<div class="panel-heading"><div class="panel-title">供奉</div>
@@ -317,41 +301,30 @@ function render(selectionOnly = false, revealSelection = false): void {
         <div class="readout-section">库存 <small>${inventory.length}</small></div>
         <div class="scroll-area tile-grid">${candidates || inventoryEmptyHtml(slots)}</div>
       </div>
-      <div class="decision-aside readout-detail inspect-dock" id="defense-inspect-dock">${computeInspectHtml(slots, inventory)}</div>
+      <div class="decision-aside readout-detail inspect-dock" id="defense-inspect-dock">${computeInspectHtml(slots, inventory, piece)}</div>
     </div>
     ${actionError ? `<p role="alert">${actionError}</p>` : ''}
     ${buildKeyHintBar(slots, inventory)}`;
   renderPanelContent(panel, html, selectionOnly);
-  const showing =
-    cursorRegion === 'inventory' ? inventory[cursorInv] : cursorRegion === 'slots' ? slots[cursorSlot] : null;
   const holder = panel.querySelector('.gear-offer');
-  if (holder && showing && showing.kind !== 'contaminant') {
-    const choices = improvement(inventoryStore, showing);
-    if (choices?.length)
-      holder.replaceChildren(
-        directPicker(choices, (mechanism) => {
-          const result = inventoryStore.directGear(showing.id, mechanism);
-          actionError = result.ok
-            ? ''
-            : result.error === 'storage-failed'
-              ? '未能保存，改造没有生效。'
-              : '物品已经改变，请重新选择。';
-          if (result.ok) contaminantSystem.syncInventoryDerivedState();
-          render();
-        }),
-      );
-    const title = holder.querySelector('strong');
-    if (title) {
-      title.textContent += ' · R';
-      const hint = panel.querySelector('.key-hint-bar');
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.innerHTML = '<kbd>R</kbd> 改造';
-      button.onclick = () => holder.querySelector('select')?.focus();
-      hint?.insertBefore(button, hint.querySelector('#defense-close-btn'));
-    }
+  if (holder && showing && piece?.direct?.length) {
+    holder.replaceChildren(
+      directPicker(piece, (mechanism) => {
+        const result = inventoryStore.directGear(showing.id, mechanism);
+        actionError = result.ok
+          ? ''
+          : result.error === 'storage-failed'
+            ? '未能保存，改造没有生效。'
+            : '物品已经改变，请重新选择。';
+        if (result.ok) contaminantSystem.syncInventoryDerivedState();
+        render(false, true);
+      }),
+    );
   }
-  if (revealSelection) scrollFocusedIntoView(panel);
+  if (revealSelection) {
+    scrollFocusedIntoView(panel);
+    focusCurrent();
+  }
   wireEvents(selectionOnly);
 }
 
@@ -436,7 +409,8 @@ function equipDefense(c: InventoryItem, currentSlots: (InventoryItem | null)[]):
   }
 }
 
-function computeInspectHtml(slots: (InventoryItem | null)[], inventory: InventoryItem[]): string {
+type OfferedPiece = ReturnType<typeof projectPiece>;
+function computeInspectHtml(slots: (InventoryItem | null)[], inventory: InventoryItem[], piece?: OfferedPiece): string {
   const target =
     cursorRegion === 'slots'
       ? { kind: 'slot' as const, index: cursorSlot }
@@ -451,16 +425,16 @@ function computeInspectHtml(slots: (InventoryItem | null)[], inventory: Inventor
       return `${stationPrint('OFFERING')}<div class="readout-section">供奉槽 ${target.index + 1}</div>
     <p class="readout-copy">归来时，台上的物品会承受冲击，增加供奉进度。</p>
     <p class="readout-note">${inventory.length ? '选中库存里的物品，按 Enter 放入第一个空位。' : '供奉完成后，可在行装中查看物品的用途。'}</p>`;
-    return inspectOffering(c, true, true);
+    return inspectOffering(c, true, true, piece);
   }
 
   const c = inventory[target.index];
   if (!c) return stationPrint('OFFERING') + INSPECT_EMPTY_HTML;
   const canEquip = slots.some((s) => s === null);
-  return inspectOffering(c, false, canEquip);
+  return inspectOffering(c, false, canEquip, piece);
 }
 
-function inspectOffering(item: InventoryItem, slotted: boolean, canEquip: boolean): string {
+function inspectOffering(item: InventoryItem, slotted: boolean, canEquip: boolean, piece?: OfferedPiece): string {
   const meta = offeringMeta(item),
     life = getEquipmentLifecycle(item);
   const art = `<div class="offer-art">${chargeArc(item, meta.threshold)}${offeringIcon(meta.icon, 96)}</div>`;
@@ -473,23 +447,25 @@ function inspectOffering(item: InventoryItem, slotted: boolean, canEquip: boolea
         canEquip,
       })
     );
-  const piece = projectPiece(inventoryStore, item, false);
+  if (!piece) return INSPECT_EMPTY_HTML;
   const summary = piece.stats
     ?.filter((x) => ['伤害', '三击伤害', '攻击方式', '攻击距离', '耐久上限'].includes(x.label))
     .map((x) => x.label + ' ' + x.value)
     .join(' · ');
-  const words = piece.explanations
-    ?.filter((w) => w.label !== piece.flaw && w.label !== '同款装备记录')
+  const words = [...(piece.words ?? []), ...(piece.explanations ?? [])]
+    .filter((w) => w.label !== '同款装备记录')
     .map((w) => `<p class="readout-copy">${printText(w.label)}　${printText(w.text)}</p>`)
     .join('');
-  return (
-    art +
-    `<div class="readout-section">${printText(meta.name)}</div>
-    <p class="readout-copy">${printText(meta.badge)} · 供奉 ${life.impactCharges} / ${meta.threshold}</p>
-    <p class="readout-copy">${printText(piece.description ?? '')}</p>
-    <p class="readout-note">${printText(piece.flaw ?? '')}</p>
-    ${summary ? '<p class="readout-copy">' + printText(summary) + '</p>' : ''}${words ?? ''}
-    <div class="gear-offer"></div>
-    <p class="readout-note">供奉这件装备不能减轻装置受到的伤害。${slotted ? '取下后仍会保留进度。' : canEquip ? '按 Enter 放入空位。' : '供奉台已满，先取下一件。'}</p>`
-  );
+  const action = slotted ? '取下后保留进度。' : canEquip ? '' : '供奉台已满，请先取下一件。';
+  const blocked = piece.directReason || '没有可替换的特殊效果。';
+  return `<div class="offering-head">${art}
+    <div><h3>${printText(meta.name)}</h3>
+    <div class="offering-count">${gearSeal(meta.rank).outerHTML}供奉 ${life.impactCharges} / ${meta.threshold} 点</div></div>
+    </div>
+    ${action ? `<p class="${slotted ? 'readout-note' : 'offering-cost'}">${action}</p>` : ''}
+    <p class="offering-cost">${printText(piece.flaw ?? '')}</p>
+    ${piece.direct?.length ? '<div class="gear-offer"></div>' : `<p class="direct-locked">${printText(blocked)}</p>`}
+    <p class="readout-note">不抵挡冲击，供奉完成后可装配。</p>
+    ${piece.trait ? `<p class="readout-copy">${printText(piece.trait)}</p>` : ''}
+    ${summary ? '<p class="readout-copy">' + printText(summary) + '</p>' : ''}${words}`;
 }

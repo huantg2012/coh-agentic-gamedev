@@ -1,0 +1,34 @@
+{
+  "model": "outfit/foot_soft_d4",
+  "stage": "body",
+  "title": "软底靴 · 尽染 · 形体素模",
+  "note": "厚绒翻边，赭黄色麂皮，鞋头用粗线绞紧。外侧两颗兽牙垂在绳结上。 尽染。异质骨片回折成孔，接替原有受力结构。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "软底靴 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-foot_soft_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "19ad6e1b13cd7e69711a8d3ed62faf6687d18541a3d18b2ae03ede91ba5ef577"
+      ]
+    },
+    "views": {
+      "dir": "outfit-foot_soft_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b1d6fd93af1f4bddbf8a6f9582f63b16367b9e1fc324baffa661112fc0d68819"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T06:06:21.166Z"
+}

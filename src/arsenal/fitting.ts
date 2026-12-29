@@ -4,6 +4,7 @@ import {
   mechanics,
   isWeapon,
   legalRoll,
+  minStatTier,
   exclusion,
   mechanismPool,
   statPool,
@@ -88,7 +89,11 @@ export function grade(b: Base, s: Fitting, rank: GearRank) {
   setTier(s, 'pre', rank);
   setTier(s, 'post', rank);
 }
-export function toggleTier(s: Fitting, pos: Position) {
+export function canToggleTier(b: Base, s: Fitting, pos: Position) {
+  return !!affixes[s[pos]] && minStatTier(b, s.rank, pos === 'pre' ? 'P' : 'S') < s.rank;
+}
+export function toggleTier(b: Base, s: Fitting, pos: Position) {
+  if (!canToggleTier(b, s, pos)) return;
   setTier(s, pos, s.tier[pos] === s.rank ? s.rank - 1 : s.rank);
 }
 export function fromGear(g: GearInstance): Fitting {
@@ -120,8 +125,8 @@ export function project(b: Base, s: Fitting) {
   const on = s.active;
   const stats = gate
     ? evaluate(z.kit, {
-        weight: gate === 'full' && on ? 155 : gate === 'light' && on ? 50 : 100,
-        capacity: 160,
+        weight: Math.round(z.z.condition.capacity * (gate === 'full' && on ? 0.9 : gate === 'light' && on ? 0.4 : 0.6)),
+        capacity: z.z.condition.capacity,
         pollution: gate === 'high' && on ? 80 : 0,
         chase: gate === 'chase' ? on : gate === 'calm' && !on,
         fire: 0,

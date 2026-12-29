@@ -1,0 +1,34 @@
+{
+  "model": "outfit/boar_spear_d3",
+  "stage": "body",
+  "title": "猎矛 · 深染 · 形体素模",
+  "note": "锻纹叶尖中间高起金脊，两只獠牙外露的铜兽首组成横挡。木杆用红皮交叉捆扎。 深染。层片分岔，拱起后与原结构重新咬合。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "猎矛 · 深染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-boar_spear_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "191ceec87bec769bc8a25e971fb439123462418fd2b83225b1b78eddabbfa500"
+      ]
+    },
+    "views": {
+      "dir": "outfit-boar_spear_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "c92af9de8b8731de4f596f6134db39a5b11445fbf66da60044d37838d0143310"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:16:19.312Z"
+}

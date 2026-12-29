@@ -1,0 +1,34 @@
+{
+  "model": "outfit/waist_belt_d2",
+  "stage": "body",
+  "title": "皮带 · 侵染 · 形体素模",
+  "note": "鞍棕皮腰带，双排孔，黄铜双针扣。侧面压入起伏浪线，皮袢用铜钉铆紧。 侵染。异质材料沿接缝钻入，骨片单侧掀起。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "皮带 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-waist_belt_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "0f27dc91b41e95010209e4e7a890927b8a5de720047d49e64a51cbc798a4aa8b"
+      ]
+    },
+    "views": {
+      "dir": "outfit-waist_belt_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "8c399ae303ee26d0dd34df98360eb3a362939b7606d835b66795336cd8d3c03c"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T05:55:15.593Z"
+}

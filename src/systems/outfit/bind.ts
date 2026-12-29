@@ -34,7 +34,7 @@ export function bindApparel(
     return (
       o.visible &&
       (slot === 'coat'
-        ? name === 'cape' || name === 'rust'
+        ? name === 'cape' || name === 'rust' || name === 'stitch'
         : slot === 'mask' && (name === 'glass' || name === 'glint'))
     );
   });
@@ -83,6 +83,9 @@ interface Pattern {
 const patterns = new WeakMap<T.SkinnedMesh, Pattern>();
 const beltParts = new Set(['leather', 'thread', 'edge', 'bronze', 'brass', 'gold', 'black']);
 const bootParts = new Set(['leather', 'edge', 'rubber', 'brass', 'gold', 'black']);
+// Only the two ivory stitches use 'stitch'. The frayed hem and the tear
+// share surfaces with the hood, gauge, breathing tube, satchel and boots.
+const mantleTrim = new Set(['thread', 'rubber']);
 function refit(mesh:T.SkinnedMesh,pattern:Pattern){
   const { source, cuts } = pattern;
   if (mesh.geometry !== source) mesh.geometry.dispose();
@@ -98,7 +101,8 @@ function refit(mesh:T.SkinnedMesh,pattern:Pattern){
   const foot = cuts.find((c) => c.slot === 'foot');
   let next: T.BufferGeometry | undefined;
   const belt = cuts.some((c) => c.slot === 'waist');
-  if ((foot && bootParts.has(name)) || (belt && beltParts.has(name))) {
+  const coat = cuts.some((c) => c.slot === 'coat');
+  if (coat || (foot && bootParts.has(name)) || (belt && beltParts.has(name))) {
     const skin = source.getAttribute('skinIndex'),
       bones = mesh.skeleton.bones;
     const keep: number[] = [];
@@ -109,6 +113,8 @@ function refit(mesh:T.SkinnedMesh,pattern:Pattern){
       const y = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
       if (foot && bootParts.has(name) && y <= 0.82 / 3) continue;
       const joint = bones[skin.getX(a)]?.name;
+      // At the inner ends of the mantle cords the chest takes the first weight.
+      if (coat && (joint?.startsWith('upper_arm') || bones[skin.getY(a)]?.name.startsWith('upper_arm'))) continue;
       if (belt && (joint === 'Satchel' || (joint === 'pelvis' && beltParts.has(name) && y > 1.052 && y < 1.154)))
         continue;
       keep.push(a, b, c);
@@ -150,16 +156,14 @@ function fitUnderlayers(targets: T.SkinnedMesh[], slot: ApparelSlot, worn: T.Gro
   const trousers =
     slot === 'leg' &&
     worn.children.some((m) => m instanceof T.Mesh && m.morphTargetDictionary?.lowShoe !== undefined);
-  if (!trousers && slot !== 'foot' && slot !== 'waist') return () => {};
+  const parts = slot === 'coat' ? mantleTrim : slot === 'waist' ? beltParts : slot === 'foot' ? bootParts : undefined;
+  if (!trousers && !parts) return () => {};
   const height = (worn.children[0] as T.Mesh).geometry.boundingBox?.max.y ?? 0.28;
   const cut = { slot, height };
-  const changed = targets.filter((t) =>
-    trousers
-      ? surfaceOf(t) === 'trouser'
-      : slot === 'waist'
-        ? beltParts.has(surfaceOf(t))
-        : bootParts.has(surfaceOf(t)) || surfaceOf(t) === 'trouser',
-  );
+  const changed = targets.filter((t) => {
+    const name = surfaceOf(t);
+    return parts?.has(name) || ((trousers || slot === 'foot') && name === 'trouser');
+  });
   for (const t of changed) {
     const pattern: Pattern = patterns.get(t) ?? { source: t.geometry, cuts: [] };
     patterns.set(t, pattern);

@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "feature": "COH-F041",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "reviewed": [
+    "docs/specs/system-audio.md",
+    "src/managers/audio-catalog.ts"
+  ],
+  "approved": {
+    "docs/specs/system-audio.md": {
+      "sha": "aa46038b3096e031d3596b22ac59a14d6827f13b784b8461a83600cb82030669",
+      "shape": null
+    },
+    "src/managers/audio-catalog.ts": {
+      "sha": "79a4bc706b3264bdf79226d2b53c031988ba53dec2598c9cd656241b981807d1",
+      "shape": "99d5df91bcc6bb16de29bf11d8b4df5b050d8b1d0b76020ff3645da87ea50568"
+    }
+  }
+}

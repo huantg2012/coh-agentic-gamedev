@@ -151,7 +151,8 @@ function validReveals(value: ActiveRiftRecoveryState, inventory: Readonly<Invent
     if (!item || item.kind === 'contaminant') continue;
     const g = gearOf(item),
       r = reveals.get(key);
-    if (!r || !g?.roll || g.definitionId !== r.base || g.roll.origin !== r.origin) return false;
+    if (!r || !g?.roll || g.definitionId !== r.base || g.roll.origin !== r.origin ||
+        !validGear(g, item.kind)) return false;
     if (item.kind === 'weapon') first = true;
     reveals.delete(key);
   }
