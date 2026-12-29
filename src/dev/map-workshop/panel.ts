@@ -1,0 +1,263 @@
+import { colors, isEnemy, labels, skies, type Field, type Kind, type Weather } from './model';
+import type { Layers } from './plan';
+import type { Brush } from './terrain';
+
+export type Stage = 'plan' | 'terrain' | 'static' | 'enemies' | 'weather';
+export type Tool = Brush | 'pan' | 'move' | 'remove' | 'rock' | 'spawn' | 'exit' | 'add' | 'end';
+export const tools: Record<Tool, string> = {
+  pan: '查看 / 平移',
+  fill: '补地',
+  cut: '挖空',
+  spawn: '设出生点',
+  exit: '设撤离点',
+  raise: '抬高',
+  lower: '压低',
+  level: '归零',
+  add: '放置',
+  move: '移动',
+  remove: '移除',
+  rock: '移动岩体',
+  end: '改巡逻终点',
+};
+export const brushes: Brush[] = ['fill', 'cut', 'raise', 'lower', 'level'];
+export const initial: Record<Stage, Tool> = {
+  plan: 'pan',
+  terrain: 'raise',
+  static: 'add',
+  enemies: 'add',
+  weather: 'pan',
+};
+const layerLabels = { blocks: '原始地块', route: '撤离路线', objects: '静物', enemies: '怪物', access: '禁行区' };
+export const stages: Record<Stage, string> = {
+  plan: '地块与出入口',
+  terrain: '地形高度',
+  static: '地面物件',
+  enemies: '怪物与巡逻线',
+  weather: '天气与光照',
+};
+export const initialLayers = (stage: Stage): Layers => ({
+  blocks: stage === 'plan',
+  route: stage !== 'weather',
+  objects: stage !== 'terrain',
+  enemies: stage !== 'terrain' && stage !== 'static',
+  access: false,
+});
+export const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+export function legend(l: Layers, model: boolean) {
+  const glyphs = { spawn: '▲', exit: '◆', fuel: '■', loot: '◆', cover: '■', patrol: '▲', paint: '●', mist: '●' };
+  return (Object.keys(labels) as Kind[])
+    .filter((k) => model || k === 'spawn' || k === 'exit' || (isEnemy(k) ? l.enemies : l.objects))
+    .map((k) => '<span><b style="color:' + colors[k] + '">' + glyphs[k] + '</b>' + labels[k] + '</span>')
+    .join('');
+}
+
+export const slider = (label: string, key: string, value: number, min = 0, max = 100, step = 1) =>
+  '<label class="row">' +
+  label +
+  '<input type="range" id="' +
+  key +
+  '" min="' +
+  min +
+  '" max="' +
+  max +
+  '" value="' +
+  value +
+  '" step="' +
+  step +
+  '"><output>' +
+  value +
+  '</output></label>';
+
+export interface PanelState {
+  stage: Stage;
+  tool: Tool;
+  radius: number;
+  strength: number;
+  amplitude: number;
+  count: number;
+  replay: number;
+  name: string;
+  kind: Kind;
+  layers: Layers;
+  model: boolean;
+  comparing: boolean;
+}
+export function choices(stage: Stage, f: Field) {
+  return stage === 'enemies'
+    ? f.choices
+    : (['cover', 'fuel', 'loot'] as const).map((kind) => ({ kind, name: labels[kind] }));
+}
+
+export function panelHTML(f: Field, s: PanelState) {
+  if (s.comparing) {
+    const steps = [
+      ['拼接地块', '生成器把两翼接到中央地块，出生点在左翼。种子决定两翼向哪侧偏移。'],
+      ['切出岸线和孔洞', '生成器保留连接处和出生空间，再切出岸线和内部孔洞。这一步显示扩展外围之前的地形。'],
+      ['放置岩体与出入口', '生成器检查容身空间、通道宽度和视线，再从可用位置中选出撤离点。'],
+      ['布置翻找点', '生成器沿路线安排薪柴和污染物，同时考虑绕行距离与周围材料。'],
+      ['查看完整部署', '最终布局包含外围通道、巡逻线和两类群落。工坊用浅绿线标出一条可走的撤离路线。'],
+    ];
+    const link = import.meta.env.DEV
+      ? '<p><a class="play" href="./r100-gym.html?world=' +
+        f.world +
+        '&amp;grade=' +
+        f.grade +
+        '&amp;seed=' +
+        f.seed +
+        '" target="_blank" rel="noopener">在练习场试玩这张底图 ↗</a></p>'
+      : '';
+    const replay = s.model
+      ? '<p>沙盘按正式通行平面显示完整底图。切回平面图可分步查看生成过程。</p>'
+      : '<div class="steps">' +
+        steps
+          .map(
+            ([name], i) =>
+              '<button data-replay="' +
+              i +
+              '" aria-pressed="' +
+              (s.replay === i) +
+              '">' +
+              (i + 1) +
+              '　' +
+              name +
+              '</button>',
+          )
+          .join('') +
+        '</div><p>' +
+        steps[s.replay]![1] +
+        '</p>';
+    return '<h3>正式底图 · 只读</h3>' + replay + link + '<button class="row" id="back">返回草案</button>';
+  }
+  const toolGroup = (items: Tool[]) =>
+    '<div class="tools">' +
+    items
+      .map((k) => '<button data-tool="' + k + '" aria-pressed="' + (s.tool === k) + '">' + tools[k] + '</button>')
+      .join('') +
+    '</div>';
+  const brush = slider('笔刷半径', 'radius', s.radius, 16, 200, 8);
+  let html = '<h3>' + stages[s.stage] + '</h3>';
+  if (s.stage === 'plan') {
+    html +=
+      '<p>虚线标出最初的三块陆地和孔洞。点「对照底图」可分步查看正式生成过程。</p>' +
+      toolGroup(['fill', 'cut', 'spawn', 'exit', 'pan']) +
+      brush;
+  } else if (s.stage === 'terrain') {
+    html +=
+      slider('起伏幅度', 'amplitude', s.amplitude, 10, 150, 5) +
+      '<div class="tools"><button data-shape="ridge">生成山脊</button><button data-shape="bowl">生成盆地</button></div><p>生成会覆盖全图高度，可撤销。等高线间隔为 20 世界像素。</p>' +
+      toolGroup(['raise', 'lower', 'level', 'pan']) +
+      brush +
+      slider('笔刷强度', 'strength', s.strength, 1, 40) +
+      '<button data-shape="flat">恢复平地</button>';
+  } else if (s.stage === 'weather') {
+    const w = f.weather;
+    html +=
+      '<p>这里的参数只影响三维沙盘。正式游戏根据世界、污染档和视距决定环境表现。</p>' +
+      '<label class="row">天气<select id="sky">' +
+      Object.entries(skies)
+        .map(
+          ([k, label]) =>
+            '<option value="' + k + '" ' + (k === w.sky ? 'selected' : '') + '>' + label + '</option>',
+        )
+        .join('') +
+      '</select></label>' +
+      weatherSliders(w);
+  } else {
+    const enemy = s.stage === 'enemies';
+    const list = choices(s.stage, f);
+    const n = (kind: Kind) => f.pins.filter((p) => p.kind === kind).length;
+    html +=
+      '<p>' +
+      (enemy
+        ? '巡逻 ' +
+          n('patrol') +
+          ' · 附地 ' +
+          n('paint') +
+          ' · 漂浮 ' +
+          n('mist') +
+          (f.record.titan ? ' · 巨兽 ' + f.record.titan : '')
+        : '阻挡岩体 ' +
+          f.meshes.filter((m) => m.spec.blocking).length +
+          ' · 掩体 ' +
+          n('cover') +
+          ' · 薪柴 ' +
+          n('fuel') +
+          ' · 污染物 ' +
+          n('loot')) +
+      '</p>' +
+      '<label class="row">放置<select id="choice">' +
+      list
+        .map(
+          (p, i) =>
+            '<option value="' +
+            i +
+            '" ' +
+            (s.name === p.name ? 'selected' : '') +
+            '>' +
+            (enemy ? labels[p.kind] + ' · ' : '') +
+            p.name +
+            '</option>',
+        )
+        .join('') +
+      '</select></label>' +
+      toolGroup(['add', 'move', 'remove', enemy ? 'end' : 'rock']) +
+      slider('批量个数', 'count', s.count, 1, 20) +
+      '<button id="scatter">在可达区域布置</button>' +
+      (enemy
+        ? '<p>巡逻用线段表示，群落只标中心。巨兽按时间袭击，没有固定出生点。</p>'
+        : '<p>岩体沿用正式模型的阻挡轮廓。掩体半径为 16 世界像素。零碎装饰不计入静物。</p>');
+  }
+  if (s.model && s.stage !== 'weather') html += '<button id="edit" class="row primary">返回平面图编辑</button>';
+  if (!s.model) {
+    html +=
+      '<div class="toggles">' +
+      (Object.keys(layerLabels) as (keyof Layers)[])
+        .map(
+          (k) =>
+            '<label><input type="checkbox" data-layer="' +
+            k +
+            '" ' +
+            (s.layers[k] ? 'checked' : '') +
+            '>' +
+            layerLabels[k] +
+            '</label>',
+        )
+        .join('') +
+      '</div>';
+  }
+  return html + '<p class="hint" id="hint"></p>';
+}
+
+function weatherSliders(w: Weather) {
+  return (
+    slider('光照', 'light', w.light) +
+    slider('雾浓度', 'fog', w.fog) +
+    (w.sky === 'clear' ? '' : slider('强度', 'intensity', w.intensity) + slider('横风', 'wind', w.wind, -100))
+  );
+}
+
+export function receipt(f: Field) {
+  const { meta, spatial, revision, ms, area } = f.record;
+  const rows = [
+    ['算法', 'R100 · 修订 ' + revision],
+    ['请求种子', f.seed],
+    ['地形种子', spatial.automaticConstruction.geometrySeed],
+    ['内容种子', spatial.automaticConstruction.contentSeed],
+    ['目标通行面积', area.toLocaleString()],
+    ['实测通行面积', spatial.gates.geometry.metrics.walkAreaPx2.toLocaleString()],
+    ['地块 / 预设孔洞', spatial.positiveLandRects.length + ' / ' + spatial.holes.length],
+    ['撤离路程', Math.round(meta.extractionRoutePx) + ' 世界像素'],
+    ['生成耗时', (ms / 1000).toFixed(2) + ' 秒'],
+    ['重试', meta.attempt + ' 次'],
+    ['底图签名', meta.signature],
+  ];
+  el('receipt').innerHTML =
+    '<dl>' +
+    rows.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') +
+    '</dl><p>面积按外缘扩展前的可通行区域计算，单位为世界像素²。记录保留正式生成时的数值。</p>';
+  for (const { seed, reason } of meta.rejected) {
+    const p = document.createElement('p');
+    p.textContent = seed + ' · ' + reason;
+    el('receipt').append(p);
+  }
+}

@@ -1,0 +1,391 @@
+import * as T from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { keeperEyeHeight } from '@/config/rift-distance';
+import { forestRock } from '@/systems/crystal/forest';
+import { colors, type Field } from './model';
+
+// This cutaway is a measuring aid. All three axes use the same world units.
+const palettes = {
+  'crystal-fibre': { bed: 0x527f79, rock: 0x8db5bd, sky: 0x24464c, sun: 0xffe6bd },
+  'cinder-ridge': { bed: 0xa16245, rock: 0xd49165, sky: 0x54383b, sun: 0xffcc94 },
+  'ruptured-film': { bed: 0x446d8b, rock: 0xc3c0ad, sky: 0x243a58, sun: 0xe6edff },
+};
+
+function heightAt({ cols, rows, unit, heights }: Field, x: number, z: number) {
+  const u = T.MathUtils.clamp(x / unit - 0.5, 0, cols - 1),
+    v = T.MathUtils.clamp(z / unit - 0.5, 0, rows - 1);
+  const i = Math.floor(v) * cols + Math.floor(u);
+  const row = (a: number) => T.MathUtils.lerp(heights[a]!, heights[a + 1] ?? heights[a]!, u % 1);
+  return T.MathUtils.lerp(row(i), row(Math.min(i + cols, heights.length - 1)), v % 1);
+}
+
+function terrain(field: Field) {
+  const { cols, rows, land, heights, unit, world } = field;
+  const palette = palettes[world];
+  const points: number[] = [],
+    faces: number[] = [],
+    sides: number[] = [];
+  const corners = new Int32Array((cols + 1) * (rows + 1)).fill(-1);
+  function exists(x: number, y: number) {
+    return x >= 0 && y >= 0 && x < cols && y < rows && land[y * cols + x];
+  }
+  // Share shore vertices, averaging only neighbours that have a surface.
+  // Keep the sampled height at the centre of every cell, including the rim.
+  function corner(x: number, z: number) {
+    const k = z * (cols + 1) + x;
+    if (corners[k]! >= 0) return corners[k]!;
+    let sum = 0,
+      count = 0;
+    for (let j = z - 1; j <= z; j++)
+      for (let i = x - 1; i <= x; i++) {
+        if (exists(i, j)) {
+          sum += heights[j * cols + i]!;
+          count++;
+        }
+      }
+    corners[k] = points.length / 3;
+    points.push(x * unit, sum / count, z * unit);
+    return corners[k]!;
+  }
+  function wall(a: number, b: number) {
+    const ax = points[a * 3]!,
+      ay = points[a * 3 + 1]!,
+      az = points[a * 3 + 2]!;
+    const bx = points[b * 3]!,
+      by = points[b * 3 + 1]!,
+      bz = points[b * 3 + 2]!;
+    sides.push(ax, ay, az, bx, by, bz, bx, -120, bz, bx, -120, bz, ax, -120, az, ax, ay, az);
+  }
+  for (let z = 0; z < rows; z++)
+    for (let x = 0; x < cols; x++) {
+      if (!exists(x, z)) continue;
+      const p = points.length / 3;
+      points.push((x + 0.5) * unit, heights[z * cols + x]!, (z + 0.5) * unit);
+      const a = corner(x, z),
+        b = corner(x + 1, z),
+        c = corner(x + 1, z + 1),
+        d = corner(x, z + 1);
+      faces.push(p, b, a, p, c, b, p, d, c, p, a, d);
+      if (!exists(x, z - 1)) wall(a, b);
+      if (!exists(x + 1, z)) wall(b, c);
+      if (!exists(x, z + 1)) wall(c, d);
+      if (!exists(x - 1, z)) wall(d, a);
+    }
+
+  const bed = new T.MeshLambertMaterial({ color: palette.bed });
+  bed.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 survey;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n survey=position;');
+    // Contours every 20 world units. A flat field should never turn into a single broad isoline.
+    shader.fragmentShader =
+      'varying vec3 survey;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      float h = survey.y / 20.0;
+      float width = max(0.0001, fwidth(h));
+      float contour = 1.0 - smoothstep(0.0, width, abs(fract(h+0.5)-0.5));
+      vec2 grid = survey.xz / 100.0;
+      vec2 lines = abs(fract(grid+0.5)-0.5)/max(fwidth(grid), vec2(.0001));
+      diffuseColor.rgb *= mix(.38, 1., smoothstep(-85., 0., survey.y));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72,.64,.43), .75*smoothstep(0.,155.,survey.y));
+      diffuseColor.rgb += vec3(.11,.105,.08)*contour*smoothstep(.0001,.008,width);
+      diffuseColor.rgb += .037*(1.-smoothstep(0.,.9,min(lines.x, lines.y)));
+    `,
+      );
+  };
+  const surface = new T.BufferGeometry()
+    .setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    .setIndex(faces);
+  const edge = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(sides, 3));
+  const group = new T.Group();
+  function add(g: T.BufferGeometry, material: T.Material) {
+    g.computeVertexNormals();
+    const mesh = new T.Mesh(g, material);
+    mesh.receiveShadow = mesh.castShadow = true;
+    group.add(mesh);
+  }
+  add(surface, bed);
+  add(
+    edge,
+    new T.MeshLambertMaterial({ color: new T.Color(palette.bed).multiplyScalar(0.48), side: T.DoubleSide }),
+  );
+  for (const source of field.meshes) {
+    const rock = forestRock(source),
+      p = rock.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      p.setY(i, p.getY(i) + heightAt(field, p.getX(i), p.getZ(i)));
+    }
+    const color = new T.Color(palette.rock);
+    if (!source.spec.blocking) color.lerp(new T.Color(palette.bed), 0.65);
+    add(rock, new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
+  }
+  return group;
+}
+
+function markers(field: Field, fromSpawn: boolean) {
+  const group = new T.Group();
+  const routes: T.Vector3[] = [];
+  for (const { x, y, kind, end } of field.pins) {
+    if (fromSpawn && kind === 'spawn') continue;
+    const beacon = kind === 'spawn' || kind === 'exit';
+    const tall = kind === 'patrol' || kind === 'mist';
+    const color = colors[kind];
+    const shape =
+      kind === 'cover'
+        ? new T.CylinderGeometry(13, 16, 30, 8)
+        : beacon
+          ? new T.ConeGeometry(18, 46, 6)
+          : tall
+            ? new T.OctahedronGeometry(14)
+            : new T.BoxGeometry(16, 16, 16);
+    const mark = new T.Mesh(
+      shape,
+      new T.MeshLambertMaterial({ color, emissive: new T.Color(color).multiplyScalar(0.42) }),
+    );
+    mark.position.set(x, heightAt(field, x, y) + (beacon ? 23 : tall ? 17 : kind === 'cover' ? 15 : 8), y);
+    mark.castShadow = true;
+    group.add(mark);
+    if (beacon || kind === 'paint' || kind === 'mist') {
+      const ring = new T.Mesh(
+        new T.RingGeometry(23, 27, 36),
+        new T.MeshBasicMaterial({ color, side: T.DoubleSide }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, heightAt(field, x, y) + 3, y);
+      group.add(ring);
+    }
+    if (end) {
+      const steps = Math.ceil(Math.hypot(end.x - x, end.y - y) / field.unit);
+      for (let i = 0; i < steps; i += 2)
+        for (const j of [i, i + 1]) {
+          const u = T.MathUtils.lerp(x, end.x, j / steps),
+            v = T.MathUtils.lerp(y, end.y, j / steps);
+          routes.push(new T.Vector3(u, heightAt(field, u, v) + 4, v));
+        }
+    }
+  }
+  group.add(
+    new T.LineSegments(
+      new T.BufferGeometry().setFromPoints(routes),
+      new T.LineBasicMaterial({ color: colors.patrol }),
+    ),
+  );
+  return group;
+}
+
+function clear(group: T.Group) {
+  for (const object of group.children) {
+    if (object instanceof T.Mesh || object instanceof T.LineSegments) {
+      object.geometry.dispose();
+      object.material.dispose();
+    }
+  }
+  group.clear();
+}
+
+export function createPreview(host: HTMLElement) {
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(36, 1, 0.5, 40000);
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const canvas = renderer.domElement;
+  canvas.style.cssText = 'display:block;width:100%;height:100%';
+  host.append(canvas);
+  const orbit = new OrbitControls(camera, canvas);
+  const sun = new T.DirectionalLight(),
+    ambient = new T.HemisphereLight(0xe4f6ff, 0x919299);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.normalBias = 1.6;
+  sun.shadow.bias = -0.00025;
+  const fog = new T.FogExp2(0);
+  scene.fog = fog;
+  scene.add(sun, sun.target, ambient);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let field: Field | undefined,
+    ground = new T.Group(),
+    symbols = new T.Group();
+  let span = 1,
+    inside = false,
+    frame = 0,
+    fit = true;
+
+  // A single draw call for rain, snow or rising ash. Use reproducible starting positions.
+  const drops = new Float32Array(4096 * 3);
+  let seed = 17;
+  for (let i = 0; i < drops.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    drops[i] = seed / 4294967296;
+  }
+  const streaks = new T.BufferAttribute(new Float32Array(drops.length * 2), 3);
+  const weather = new T.LineSegments(
+    new T.BufferGeometry().setAttribute('position', streaks),
+    new T.LineBasicMaterial({ transparent: true, depthWrite: false, fog: false }),
+  );
+  weather.frustumCulled = false;
+  scene.add(weather);
+
+  function draw(time: number) {
+    frame = 0;
+    if (!field || !host.clientWidth || !host.clientHeight || document.hidden) return;
+    const { sky, wind, intensity, light, fog: density } = field.weather;
+    const palette = palettes[field.world];
+    const range = inside ? 360 : Math.max(150, orbit.getDistance());
+    fog.density = ((density / 100) * (inside ? 1.8 : 1.12)) / range;
+    fog.color.set(palette.sky).multiplyScalar(0.5 + light / 100);
+    scene.background = inside ? fog.color : null;
+    weather.visible = sky !== 'clear' && intensity > 0;
+    if (weather.visible) {
+      const rain = sky === 'rain',
+        ash = sky === 'ash';
+      const t = reduced.matches ? 0 : time * 0.001,
+        width = inside ? 820 : span * 1.12;
+      const count = Math.round((inside ? 12 : 40) * intensity);
+      weather.geometry.setDrawRange(0, 2 * count);
+      weather.material.color.set(ash ? 0xffbd83 : rain ? 0xaaccdc : 0xfffcfa);
+      weather.material.opacity = rain ? 0.42 : 0.67;
+      const wrap = (v: number) => v - Math.floor(v) - 0.5;
+      for (let i = 0; i < count; i++) {
+        const x = orbit.target.x + width * wrap(drops[i * 3]! + (t * wind) / width);
+        const y = 130 + 430 * wrap(drops[i * 3 + 1]! + t * (rain ? -1 : ash ? 0.1 : -0.15));
+        const z = orbit.target.z + width * wrap(drops[i * 3 + 2]!);
+        streaks.setXYZ(2 * i, x, y, z);
+        streaks.setXYZ(2 * i + 1, x + wind * 0.036, y + (rain ? -17 : ash ? 3 : -4), z);
+      }
+      streaks.needsUpdate = true;
+      if (!reduced.matches) schedule();
+    }
+    renderer.render(scene, camera);
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  function refreshPins() {
+    scene.remove(symbols);
+    clear(symbols);
+    symbols = markers(field!, inside);
+    scene.add(symbols);
+    renderer.shadowMap.needsUpdate = true;
+  }
+  function view(eye: boolean) {
+    if (!field) return;
+    const spawn = field.pins.find((p) => p.kind === 'spawn');
+    inside = !!spawn && eye;
+    fit = !inside;
+    camera.fov = inside ? 69 : 36;
+    camera.updateProjectionMatrix();
+    orbit.enablePan = orbit.enableZoom = !inside;
+    orbit.maxPolarAngle = inside ? Math.PI - 0.05 : Math.PI / 2 - 0.04;
+    orbit.minDistance = inside ? 0.01 : 36;
+    orbit.maxDistance = span * 15;
+    if (inside && spawn) {
+      const { x, y } = spawn;
+      camera.position.set(x, heightAt(field, x, y) + keeperEyeHeight, y);
+      orbit.target.copy(camera.position).add(new T.Vector3(0.1, -0.012, 0));
+    } else {
+      const w = field.cols * field.unit,
+        h = field.rows * field.unit;
+      orbit.target.set(w / 2, 0, h / 2);
+      const tan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+      const back = new T.Vector3(0.17, 0.78, 0.65).normalize();
+      const right = new T.Vector3().crossVectors(camera.up, back).normalize();
+      const up = new T.Vector3().crossVectors(back, right),
+        p = new T.Vector3();
+      // Fit the actual shoreline and rock crests, allowing for foreshortening.
+      let d = span * 0.7;
+      for (const object of ground.children)
+        if (object instanceof T.Mesh) {
+          const positions = object.geometry.getAttribute('position');
+          for (let i = 0; i < positions.count; i++) {
+            p.fromBufferAttribute(positions, i).sub(orbit.target);
+            const radius = Math.max(Math.abs(p.dot(right)) / camera.aspect, Math.abs(p.dot(up)));
+            d = Math.max(d, p.dot(back) + (radius * 1.1) / tan);
+          }
+        }
+      camera.position.copy(back).multiplyScalar(d).add(orbit.target);
+    }
+    orbit.update();
+    refreshPins();
+    schedule();
+  }
+
+  function update(next: Field) {
+    const changed = next.record !== field?.record;
+    const rebuild =
+      changed || next.meshes !== field?.meshes || next.heights !== field?.heights || next.land !== field?.land;
+    const pinsChanged = next.pins !== field?.pins;
+    field = next;
+    const palette = palettes[next.world];
+    sun.color.set(palette.sun);
+    sun.intensity = 0.1 + 0.033 * next.weather.light;
+    ambient.intensity = 0.19 + 0.015 * next.weather.light;
+    if (rebuild) {
+      scene.remove(ground);
+      clear(ground);
+      ground = terrain(next);
+      scene.add(ground);
+      span = Math.hypot(next.cols, next.rows) * next.unit;
+      sun.target.position.set((next.cols * next.unit) / 2, 0, (next.rows * next.unit) / 2);
+      sun.position.set(-0.8, 1.1, 0.54).multiplyScalar(span).add(sun.target.position);
+      const s = span * 0.54;
+      Object.assign(sun.shadow.camera, { left: -s, right: s, bottom: -s, top: s, far: span * 3 });
+      sun.shadow.camera.updateProjectionMatrix();
+    }
+    if (changed) view(false);
+    else if (rebuild || pinsChanged) {
+      if (inside) {
+        const spawn = next.pins.find((pin) => pin.kind === 'spawn');
+        if (spawn) {
+          const offset = orbit.target.clone().sub(camera.position);
+          camera.position.set(spawn.x, heightAt(next, spawn.x, spawn.y) + keeperEyeHeight, spawn.y);
+          orbit.target.copy(camera.position).add(offset);
+          orbit.update();
+        }
+      }
+      refreshPins();
+    }
+    schedule();
+  }
+  function resize() {
+    const { clientWidth: w, clientHeight: h } = host;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    if (fit) view(false);
+    schedule();
+  }
+  function moved() {
+    fit = false;
+  }
+  orbit.addEventListener('start', moved);
+  orbit.addEventListener('change', schedule);
+  const observer = new ResizeObserver(resize);
+  observer.observe(host);
+  document.addEventListener('visibilitychange', schedule);
+  reduced.addEventListener('change', schedule);
+  resize();
+  return {
+    update,
+    reset: () => view(false),
+    eye: () => view(true),
+    dispose() {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', schedule);
+      reduced.removeEventListener('change', schedule);
+      cancelAnimationFrame(frame);
+      orbit.dispose();
+      clear(ground);
+      clear(symbols);
+      weather.geometry.dispose();
+      weather.material.dispose();
+      sun.shadow.dispose();
+      renderer.dispose();
+      canvas.remove();
+    },
+  };
+}

@@ -1,0 +1,106 @@
+import { supportsFirstPerson } from '@/generation/world-study/first-person';
+import { isPollutionGrade } from '@/generation/world-study/pollution-grade';
+import { inside, isEnemy, labels, placeRocks, skies, type Field, type Pin, type Source } from './model';
+
+export function sourceOf(world: unknown, grade: unknown, seed: unknown): Source {
+  if (
+    typeof world !== 'string' ||
+    !supportsFirstPerson(world) ||
+    !isPollutionGrade(grade) ||
+    typeof seed !== 'number' ||
+    !Number.isSafeInteger(seed) ||
+    seed < 0 ||
+    seed > 0xffffffff
+  )
+    throw new Error('请选择开放世界、污染档和 0 到 4294967295 之间的整数种子。');
+  return { world, grade, seed };
+}
+
+export const pinLimit = 512;
+export function serialize(f: Field) {
+  const rocks = f.meshes.filter((m) => m.spec.blocking).map(({ spec: { id, x, y } }) => ({ id, x, y }));
+  return {
+    format: 'coh-map-draft-v1',
+    world: f.world,
+    grade: f.grade,
+    seed: f.seed,
+    signature: f.record.meta.signature,
+    cols: f.cols,
+    rows: f.rows,
+    unit: f.unit,
+    land: f.land.join(''),
+    heights: Array.from(f.heights),
+    pins: f.pins,
+    rocks,
+    weather: f.weather,
+  };
+}
+
+type Draft = ReturnType<typeof serialize>;
+function requireDraft(ok: unknown): asserts ok {
+  if (!ok) throw new Error('文件格式或地图数据不正确，当前草案已保留。');
+}
+export function readDraft(text: string) {
+  const draft: Draft = JSON.parse(text);
+  requireDraft(draft?.format === 'coh-map-draft-v1');
+  const source = sourceOf(draft.world, draft.grade, draft.seed);
+  return { source, restore: (base: Field) => restore(base, draft) };
+}
+
+function restore(base: Field, d: Draft): Field {
+  if (
+    base.record.meta.signature !== d.signature ||
+    base.cols !== d.cols ||
+    base.rows !== d.rows ||
+    base.unit !== d.unit
+  )
+    throw new Error('正式生成结果与草案底图不一致，已停止导入。');
+  const n = base.land.length;
+  requireDraft(typeof d.land === 'string' && d.land.length === n && /^[01]+$/.test(d.land));
+  const land = Uint8Array.from(d.land, Number);
+  const valid = (v: number, min = 0, max = 100) => Number.isFinite(v) && v >= min && v <= max;
+  requireDraft(
+    Array.isArray(d.heights) &&
+      d.heights.length === n &&
+      d.heights.every((h, i) => (land[i] ? valid(h, -90, 180) : h === 0)),
+  );
+  const { sky, fog, light, intensity, wind } = d.weather;
+  requireDraft(
+    typeof sky === 'string' &&
+      Object.hasOwnProperty.call(skies, sky) &&
+      valid(fog) &&
+      valid(light) &&
+      valid(intensity) &&
+      valid(wind, -100),
+  );
+  const point = (p: { x: number; y: number }) =>
+    p && Number.isFinite(p.x) && Number.isFinite(p.y) && inside(base, p);
+  requireDraft(Array.isArray(d.pins) && d.pins.length <= pinLimit);
+  const ids = new Set<string>();
+  const pins: Pin[] = d.pins.map(({ x, y, id, kind, name, end }) => {
+    requireDraft(point({ x, y }) && typeof id === 'string' && /^[\w-]{1,96}$/.test(id) && !ids.has(id));
+    ids.add(id);
+    requireDraft(typeof kind === 'string' && Object.hasOwnProperty.call(labels, kind));
+    requireDraft(
+      isEnemy(kind) ? base.choices.some((c) => c.kind === kind && c.name === name) : labels[kind] === name,
+    );
+    requireDraft(kind === 'patrol' ? end && point(end) : end === undefined);
+    return { x, y, id, kind, name, ...(end ? { end: { x: end.x, y: end.y } } : {}) };
+  });
+  requireDraft(['spawn', 'exit'].every((k) => pins.filter((p) => p.kind === k).length === 1));
+  const solids = base.meshes.filter((m) => m.spec.blocking);
+  requireDraft(Array.isArray(d.rocks) && d.rocks.length === solids.length);
+  const rocks = new Map<number, { x: number; y: number }>();
+  for (const { id, x, y } of d.rocks) {
+    requireDraft(point({ x, y }) && solids.some((m) => m.spec.id === id) && !rocks.has(id));
+    rocks.set(id, { x, y });
+  }
+  const field = {
+    ...base,
+    land,
+    heights: Float32Array.from(d.heights),
+    pins,
+    weather: { sky, fog, light, intensity, wind },
+  };
+  return placeRocks(base, field, rocks);
+}

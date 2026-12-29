@@ -115,7 +115,7 @@
       }
       nav {
         display: grid;
-        grid-template-columns: repeat(4, auto);
+        grid-template-columns: repeat(5, auto);
         justify-content: space-between;
         align-items: center;
         gap: 16px;
@@ -152,7 +152,21 @@
         color: #9daead;
         letter-spacing: 0.05em;
       }
-      @media (max-width: 920px) {
+      @media (max-width: 1250px) {
+        main {
+          padding-inline: 4vw;
+        }
+        .tool {
+          column-gap: 8px;
+        }
+        .tool img {
+          width: 42px;
+        }
+        .tool small {
+          letter-spacing: normal;
+        }
+      }
+      @media (max-width: 1030px) {
         main {
           padding-inline: 6vw;
         }
@@ -219,6 +233,10 @@
         <a class="tool outfit" href="./equipment.html" target="_blank" rel="noopener">
           <img alt="" src="./outfit/icons/trident.webp" /><strong>装备系统</strong
           ><small>检索装备、词缀与构筑图谱</small>
+        </a>
+        <a class="tool" href="./map-workshop.html" target="_blank" rel="noopener">
+          <img alt="" src="./outfit/icons/blind_needle_compass.webp" /><strong>地图工坊</strong
+          ><small>生成与编辑裂隙关卡</small>
         </a>
       </nav>
     </main>

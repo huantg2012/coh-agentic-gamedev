@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>地图工坊 · Last Lamplighter</title>
+    <link rel="icon" href="./favicon.svg" />
+    <link rel="stylesheet" href="./src/dev/map-workshop/workshop.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="./outfit/icons/blind_needle_compass.webp" alt="" />
+        <h1>地图工坊</h1>
+      </div>
+      <form id="source">
+        <select id="world" aria-label="世界"></select>
+        <select id="grade" aria-label="污染档">
+          <option value="low">低污染</option>
+          <option value="medium">中污染</option>
+          <option value="severe">重污染</option>
+        </select>
+        <label class="seed"
+          >种子
+          <input id="seed" type="text" inputmode="numeric" required pattern="[0-9]+" maxlength="10" value="156"
+        /></label>
+        <button id="roll" type="button" aria-label="随机种子" title="随机种子">⚄</button>
+        <button class="primary" id="generate">生成底图</button>
+      </form>
+      <div class="files">
+        <button id="open">导入草案</button><input id="file" type="file" accept="application/json,.json" hidden />
+        <button id="save" disabled>导出草案</button>
+        <a href="./launcher.html">返回启动页</a>
+      </div>
+    </header>
+    <nav aria-label="制作步骤">
+      <button data-stage="plan"><i>01</i> 平面布局</button>
+      <button data-stage="terrain"><i>02</i> 地形起伏</button>
+      <button data-stage="static"><i>03</i> 静态对象</button>
+      <button data-stage="enemies"><i>04</i> 怪物分布</button>
+      <button data-stage="weather"><i>05</i> 天气光照</button>
+    </nav>
+    <main>
+      <section class="workspace" aria-label="地图预览">
+        <div class="toolbar">
+          <div class="group">
+            <button id="plan" aria-pressed="true">平面图</button>
+            <button id="model" aria-pressed="false">三维沙盘</button>
+          </div>
+          <button id="eye" hidden>出生点视角</button>
+          <button id="fit">看全图</button>
+          <span class="spacer"></span>
+          <button id="compare" aria-pressed="false" title="查看未修改的正式生成结果">对照底图</button>
+          <button id="undo" title="撤销 (⌘/Ctrl Z)" disabled>撤销</button>
+          <button id="redo" title="重做 (⌘/Ctrl Shift Z)" disabled>重做</button>
+        </div>
+        <div id="viewport">
+          <canvas id="map" tabindex="0" aria-label="裂隙平面图。滚轮缩放，右键平移，左键使用当前工具。"></canvas>
+          <div id="preview" hidden></div>
+          <div id="stamp"></div>
+          <div id="legend"></div>
+          <div id="waiting" role="status">
+            <span>正在加载生成器…</span><button id="cancel" hidden>取消</button>
+          </div>
+        </div>
+        <footer><span id="readout"></span><span id="help"></span></footer>
+      </section>
+      <aside>
+        <div class="inspector">
+          <div id="summary"></div>
+          <div id="panel"></div>
+          <div id="checks"></div>
+          <details id="record">
+            <summary>正式生成记录</summary>
+            <div id="receipt"></div>
+          </details>
+          <p class="muted">工坊只修改独立草案。关闭前请导出 JSON 文件，之后可导入续作。</p>
+        </div>
+      </aside>
+    </main>
+    <div id="notice" role="status" hidden></div>
+    <script type="module" src="./src/dev/map-workshop/main.ts"></script>
+  </body>
+</html>

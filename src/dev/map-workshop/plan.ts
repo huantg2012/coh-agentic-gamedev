@@ -1,0 +1,312 @@
+import type { Vector2 } from '@/types/game-types';
+import { center, colors, distance, isEnemy, labels, limit, type Field, type Pin } from './model';
+import type { Inspection } from './terrain';
+
+export type Layers = { blocks: boolean; route: boolean; objects: boolean; enemies: boolean; access: boolean };
+export const visible = (p: Pin, l: Layers) =>
+  p.kind === 'spawn' || p.kind === 'exit' || (isEnemy(p.kind) ? l.enemies : l.objects);
+export function nearby(p: Vector2, pins: Pin[], tolerance: number) {
+  let nearest: Pin | undefined;
+  for (const pin of pins) {
+    const d = distance(p, pin);
+    if (d < tolerance) {
+      nearest = pin;
+      tolerance = d;
+    }
+  }
+  return nearest;
+}
+
+const paper = {
+  'crystal-fibre': [55, 101, 94],
+  'cinder-ridge': [131, 80, 59],
+  'ruptured-film': [60, 91, 125],
+} as const;
+function ground(f: Field, check: Inspection, access: boolean) {
+  const { cols, rows, land, heights } = f;
+  const tile = document.createElement('canvas');
+  tile.width = cols;
+  tile.height = rows;
+  const ctx = tile.getContext('2d')!,
+    image = ctx.createImageData(cols, rows);
+  const rgb = paper[f.world];
+  for (let i = 0; i < land.length; i++) {
+    if (!land[i]) continue;
+    const h = heights[i]!;
+    const slope = (land[i - 1] ? h - heights[i - 1]! : 0) + (land[i - cols] ? h - heights[i - cols]! : 0);
+    const contour =
+      (land[i - 1] && Math.floor(h / 20) !== Math.floor(heights[i - 1]! / 20)) ||
+      (land[i - cols] && Math.floor(h / 20) !== Math.floor(heights[i - cols]! / 20));
+    const coast =
+      !land[i - 1] ||
+      !land[i + 1] ||
+      !land[i - cols] ||
+      !land[i + cols] ||
+      i % cols === 0 ||
+      i % cols === cols - 1;
+    const shade = limit(slope * 5, -36, 44) + (contour ? 28 : 0) + (coast ? 50 : 0) + Math.sin(i * 443.71) * 2;
+    const blocked = access && check.prev[i] === -1;
+    image.data[i * 4] = blocked ? 112 : rgb[0] + shade + h * 0.75;
+    image.data[i * 4 + 1] = blocked ? 62 : rgb[1] + shade + h * 0.49;
+    image.data[i * 4 + 2] = blocked ? 58 : rgb[2] + shade + h * 0.24;
+    image.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  return tile;
+}
+
+function rocks(f: Field) {
+  const sheet = document.createElement('canvas');
+  sheet.width = f.cols * f.unit;
+  sheet.height = f.rows * f.unit;
+  const ctx = sheet.getContext('2d')!;
+  for (const { positions: v, indices, spec } of f.meshes) {
+    ctx.beginPath();
+    for (let i = 0; i < indices.length; i += 3) {
+      const a = indices[i]! * 3,
+        b = indices[i + 1]! * 3,
+        c = indices[i + 2]! * 3;
+      // Near and far faces overlap in plan. Give both the same winding so their projections form a union.
+      const swap = (v[b]! - v[a]!) * (v[c + 1]! - v[a + 1]!) < (v[c]! - v[a]!) * (v[b + 1]! - v[a + 1]!);
+      const u = swap ? c : b,
+        t = swap ? b : c;
+      ctx.moveTo(v[a]!, v[a + 1]!);
+      ctx.lineTo(v[u]!, v[u + 1]!);
+      ctx.lineTo(v[t]!, v[t + 1]!);
+      ctx.closePath();
+    }
+    ctx.strokeStyle = spec.blocking ? '#162827' : '#c1e6d629';
+    ctx.lineWidth = spec.blocking ? 4 : 1;
+    ctx.stroke();
+    ctx.fillStyle = spec.blocking ? '#91b0ad' : '#c1e6d61c';
+    ctx.fill();
+  }
+  return sheet;
+}
+
+export class Plan {
+  private ctx: CanvasRenderingContext2D;
+  private x = 0;
+  private y = 0;
+  private zoom = 1;
+  private tile?: HTMLCanvasElement;
+  private forms?: HTMLCanvasElement;
+  private last?: Field;
+  private access = false;
+  scale = 1;
+
+  constructor(private canvas: HTMLCanvasElement) {
+    this.ctx = canvas.getContext('2d')!;
+  }
+
+  invalidate() {
+    this.tile = undefined;
+  }
+  locate(p: Vector2, f: Field) {
+    this.x = ((f.cols * f.unit) / 2 - p.x) * this.scale;
+    this.y = ((f.rows * f.unit) / 2 - p.y) * this.scale;
+  }
+  fit() {
+    this.zoom = 1;
+    this.x = 0;
+    this.y = 0;
+  }
+  pan(dx: number, dy: number) {
+    this.x += dx;
+    this.y += dy;
+  }
+  at(e: MouseEvent): Vector2 {
+    const b = this.canvas.getBoundingClientRect(),
+      f = this.last!;
+    return {
+      x: (e.clientX - b.left - b.width / 2 - this.x) / this.scale + (f.cols * f.unit) / 2,
+      y: (e.clientY - b.top - b.height / 2 - this.y) / this.scale + (f.rows * f.unit) / 2,
+    };
+  }
+  magnify(e: WheelEvent) {
+    const before = this.zoom,
+      b = this.canvas.getBoundingClientRect();
+    this.zoom = limit(this.zoom * Math.exp(-e.deltaY * 0.002), 0.6, 8);
+    this.pan(
+      (e.clientX - b.left - b.width / 2 - this.x) * (1 - this.zoom / before),
+      (e.clientY - b.top - b.height / 2 - this.y) * (1 - this.zoom / before),
+    );
+  }
+  draw(
+    f: Field,
+    check: Inspection,
+    l: Layers,
+    hover: Vector2 | undefined,
+    radius: number,
+    selected: string,
+    guide?: Vector2,
+    stepIndex = 4,
+  ) {
+    const { canvas, ctx: g } = this;
+    const { clientWidth: w, clientHeight: h } = canvas,
+      dpr = Math.min(2, devicePixelRatio);
+    if (!w || !h) return;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const W = f.cols * f.unit,
+      H = f.rows * f.unit;
+    const s = (this.scale = Math.min((w - 26) / W, Math.max(80, h - (w < 600 ? 112 : 80)) / H) * this.zoom);
+    const ox = (w - W * s) / 2 + this.x,
+      oy = (h - H * s) / 2 + this.y;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    if (
+      !this.tile ||
+      this.last?.land !== f.land ||
+      this.last?.heights !== f.heights ||
+      this.access !== l.access ||
+      (l.access && this.last !== f)
+    )
+      this.tile = ground(f, check, l.access);
+    if (this.last?.meshes !== f.meshes) this.forms = rocks(f);
+    this.access = l.access;
+    this.last = f;
+    g.save();
+    g.translate(ox, oy);
+    g.scale(s, s);
+    g.imageSmoothingEnabled = false;
+    g.shadowBlur = 16;
+    g.shadowColor = '#060f10';
+    g.shadowOffsetY = 7;
+    g.drawImage(this.tile!, 0, 0, W, H);
+    g.shadowBlur = g.shadowOffsetY = 0;
+    g.shadowColor = 'transparent';
+    const step = s > 0.4 ? 100 : 200;
+    g.lineWidth = 1 / s;
+    g.strokeStyle = '#c7f1da14';
+    g.beginPath();
+    for (let x = 0; x < W; x += step) {
+      g.moveTo(x, 0);
+      g.lineTo(x, H);
+    }
+    for (let y = 0; y < H; y += step) {
+      g.moveTo(0, y);
+      g.lineTo(W, y);
+    }
+    g.stroke();
+    g.imageSmoothingEnabled = true;
+    if (stepIndex >= 2) g.drawImage(this.forms!, 0, 0, W, H);
+    if (l.blocks) {
+      g.setLineDash([6 / s, 5 / s]);
+      g.strokeStyle = '#f2daba98';
+      for (const r of f.record.spatial.positiveLandRects) g.strokeRect(...r);
+      g.strokeStyle = '#cfe9d766';
+      if (stepIndex > 0) for (const hole of f.record.spatial.holes) for (const r of hole.rects) g.strokeRect(...r);
+      g.setLineDash([]);
+    }
+    if (l.route && stepIndex === 4 && check.route.length) {
+      g.beginPath();
+      g.lineJoin = 'round';
+      for (const i of check.route) {
+        const p = center(f, i);
+        g.lineTo(p.x, p.y);
+      }
+      g.strokeStyle = '#11272777';
+      g.lineWidth = 4 / s;
+      g.stroke();
+      g.strokeStyle = '#9bf2dd';
+      g.lineWidth = 1.8 / s;
+      g.stroke();
+    }
+    const pins = stepIndex < 2 ? [] : f.pins.filter((p) => visible(p, l));
+    for (const p of pins) {
+      if (!p.end) continue;
+      g.strokeStyle = colors.patrol;
+      g.lineWidth = 1.8 / s;
+      g.setLineDash([4 / s, 3 / s]);
+      g.beginPath();
+      g.moveTo(p.x, p.y);
+      g.lineTo(p.end.x, p.end.y);
+      g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = colors.patrol;
+      g.beginPath();
+      g.arc(p.end.x, p.end.y, 2.2 / s, 0, Math.PI * 2);
+      g.fill();
+    }
+    if (hover) {
+      g.strokeStyle = '#f2e5cf';
+      g.fillStyle = '#e9ebd218';
+      g.lineWidth = 1.5 / s;
+      g.beginPath();
+      if (guide) {
+        g.moveTo(guide.x, guide.y);
+        g.lineTo(hover.x, hover.y);
+        g.stroke();
+        g.beginPath();
+      }
+      g.arc(hover.x, hover.y, radius || 4 / s, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+    g.restore();
+    const text = (name: string, x: number, y: number, color: string) => {
+      g.font = '600 13px "PingFang SC",sans-serif';
+      g.textAlign = 'center';
+      g.lineWidth = 4;
+      g.strokeStyle = '#0b1919';
+      g.strokeText(name, x, y);
+      g.fillStyle = color;
+      g.fillText(name, x, y);
+    };
+    const over = hover && nearby(hover, pins, 12 / s);
+    for (const p of [...pins].reverse()) {
+      const main = p.kind === 'spawn' || p.kind === 'exit',
+        x = p.x * s + ox,
+        y = p.y * s + oy;
+      const r = main ? 8 : p.kind === 'cover' ? Math.max(5, 16 * s) : limit(8 * s, 4, 8);
+      g.save();
+      g.translate(x, y);
+      if (p.id === selected || p === over || check.invalid.has(p.id)) {
+        g.strokeStyle = check.invalid.has(p.id) ? '#ff613d' : '#fff2ce';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(0, 0, r + 5, 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.beginPath();
+      if (p.kind === 'spawn' || p.kind === 'patrol') {
+        g.moveTo(0, -r - 1);
+        g.lineTo(r + 1, r);
+        g.lineTo(-r - 1, r);
+        g.closePath();
+      } else if (p.kind === 'exit' || p.kind === 'loot') {
+        g.rotate(Math.PI / 4);
+        g.rect(-r * 0.85, -r * 0.85, r * 1.7, r * 1.7);
+      } else if (p.kind === 'cover' || p.kind === 'fuel') g.rect(-r, -r, r * 2, r * 2);
+      else g.arc(0, 0, r + 1, 0, Math.PI * 2);
+      g.lineWidth = 3;
+      g.strokeStyle = '#122120';
+      g.stroke();
+      g.fillStyle = colors[p.kind];
+      g.fill();
+      g.restore();
+      if (main) text(labels[p.kind], x, y - 15, colors[p.kind]);
+    }
+    if (over && !['spawn', 'exit'].includes(over.kind)) {
+      const note = f.record.notes.get(over.id);
+      const name = over.name + (note ? ' · ' + note : '');
+      const margin = Math.min(w / 2, 12 + name.length * 7);
+      text(
+        name,
+        limit(over.x * s + ox, margin, w - margin),
+        Math.max(22, over.y * s + oy - 16),
+        colors[over.kind],
+      );
+    }
+    for (const m of f.meshes)
+      if ('rock-' + m.spec.id === selected) {
+        const { minX, minY, maxX, maxY } = m.bounds;
+        g.strokeStyle = '#ffd89b';
+        g.lineWidth = 2;
+        g.strokeRect(ox + minX * s - 3, oy + minY * s - 3, (maxX - minX) * s + 6, (maxY - minY) * s + 6);
+      }
+  }
+}

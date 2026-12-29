@@ -1,0 +1,635 @@
+import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
+import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
+import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { RiftGenerationClient } from '@/generation/rift-generation-client';
+import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
+import type { Vector2 } from '@/types/game-types';
+import {
+  cell,
+  center,
+  distance,
+  fromProduction,
+  inside,
+  isEnemy,
+  placeRocks,
+  type Field,
+  type Pin,
+  type Source,
+} from './model';
+import { pinLimit, readDraft, serialize, sourceOf } from './draft';
+import { inspect, newId, relief, scatter, stamp, type Brush, type Inspection } from './terrain';
+import { nearby, Plan, visible, type Layers } from './plan';
+import {
+  brushes,
+  choices,
+  el,
+  initial,
+  initialLayers,
+  legend,
+  panelHTML,
+  receipt,
+  type PanelState,
+  type Stage,
+  type Tool,
+} from './panel';
+import type { createPreview } from './preview';
+
+const button = (id: string) => el<HTMLButtonElement>(id);
+const select = (id: string) => el<HTMLSelectElement>(id);
+const canvas = el<HTMLCanvasElement>('map'),
+  plan = new Plan(canvas);
+const world = select('world'),
+  grade = select('grade'),
+  seed = el<HTMLInputElement>('seed');
+const worlds = R100_NATIVE_WORLDS.filter(isR100DepartureWorld);
+for (const w of worlds) world.add(new Option(w.label, w.id));
+const args = new URLSearchParams(location.search);
+world.value = args.get('world') ?? 'crystal-fibre';
+grade.value = args.get('grade') ?? 'low';
+seed.value = args.get('seed') ?? '156';
+
+const state: PanelState = {
+  stage: 'plan',
+  tool: 'pan',
+  layers: initialLayers('plan'),
+  radius: 64,
+  strength: 10,
+  amplitude: 75,
+  kind: 'cover',
+  name: '掩体',
+  count: 5,
+  replay: 4,
+  model: false,
+  comparing: false,
+};
+const client = new RiftGenerationClient();
+let request: AbortController | undefined;
+let base: Field, draft: Field, saved: Field, check: Inspection;
+let preview: ReturnType<typeof createPreview> | undefined;
+let loadingPreview = false;
+const past: Field[] = [],
+  future: Field[] = [];
+let selected = '',
+  hover: Vector2 | undefined,
+  pending: Vector2 | undefined;
+let drag: { x: number; y: number; last: Vector2; drawing?: Field } | undefined;
+let noteTimer = 0,
+  issue = 0;
+function notice(text: string) {
+  clearTimeout(noteTimer);
+  el('notice').textContent = text;
+  el('notice').hidden = false;
+  noteTimer = window.setTimeout(() => (el('notice').hidden = true), 5000);
+}
+const shown = () => (state.comparing ? base : draft);
+const unsaved = () => draft && saved !== draft;
+
+const step = () => (state.comparing && !state.model ? state.replay : 4);
+const layers = (): Layers =>
+  state.comparing
+    ? { objects: step() >= 3, enemies: step() === 4, blocks: step() === 0, access: false, route: true }
+    : state.layers;
+function draw() {
+  if (!draft || state.model) return;
+  const f = drag?.drawing ?? shown();
+  const guide = pending ?? (state.tool === 'end' ? f.pins.find((p) => p.id === selected) : undefined);
+  const frame = step() < 4 ? { ...f, land: step() === 0 ? f.record.blocks : f.record.core } : f;
+  plan.draw(
+    frame,
+    check,
+    layers(),
+    hover,
+    !state.comparing && brushes.includes(state.tool as Brush) ? state.radius : 0,
+    selected,
+    guide,
+    step(),
+  );
+}
+
+async function showModel() {
+  if (!draft || !state.model || loadingPreview) return;
+  loadingPreview = true;
+  try {
+    if (!preview) {
+      const { createPreview } = await import('./preview');
+      if (!state.model) return;
+      preview = createPreview(el('preview'));
+    }
+    preview.update(shown());
+  } catch (error) {
+    preview?.dispose();
+    preview = undefined;
+    el('preview').replaceChildren();
+    state.model = false;
+    refresh();
+    notice('三维沙盘需要 WebGL 2。平面图仍可编辑。' + String(error));
+  } finally {
+    loadingPreview = false;
+  }
+}
+
+function hint() {
+  if (state.comparing) return;
+  const { tool, kind, model, stage } = state;
+  let msg = '';
+  if (model) msg = '拖动查看不同角度，点「看全图」复位。';
+  else if (stage === 'weather') msg = '切到三维沙盘预览天气。';
+  else if (tool === 'pan') msg = '左键拖动平移，悬停查看点位。';
+  else if (tool === 'add')
+    msg =
+      kind === 'patrol'
+        ? pending
+          ? '再点一处设置巡逻终点。按 Esc 取消。'
+          : '依次点击巡逻起点和终点。'
+        : '点击地面放置' + state.name + '。';
+  else if (tool === 'remove') msg = '点击要移除的点位。';
+  else if (tool === 'move' || tool === 'rock' || tool === 'end') {
+    msg = selected
+      ? '点击新位置，按 Esc 取消。'
+      : tool === 'end'
+        ? '点击巡逻起点，再指定新终点。'
+        : tool === 'rock'
+          ? '点击岩体，再指定新位置。'
+          : '点击点位，再指定新位置。';
+  } else if (tool === 'spawn' || tool === 'exit') msg = '点击地面调整位置。';
+  else msg = '按住左键绘制。半径和高度均为世界像素。';
+  el('hint').textContent = msg;
+}
+function clearSelection() {
+  selected = '';
+  pending = hover = drag = undefined;
+}
+function refresh() {
+  if (!draft) return;
+  const f = shown(),
+    model = state.model;
+  canvas.hidden = model;
+  el('preview').hidden = !model;
+  button('eye').hidden = !model;
+  for (const [id, active] of [
+    ['plan', !model],
+    ['model', model],
+    ['compare', state.comparing],
+  ] as const)
+    button(id).setAttribute('aria-pressed', String(active));
+  button('compare').textContent = state.comparing ? '返回草案' : '对照底图';
+  button('undo').disabled = !past.length || state.comparing;
+  button('redo').disabled = !future.length || state.comparing;
+  button('save').disabled = !!request;
+  for (const tab of document.querySelectorAll<HTMLElement>('[data-stage]')) {
+    if (tab.dataset.stage === state.stage) tab.setAttribute('aria-current', 'step');
+    else tab.removeAttribute('aria-current');
+  }
+  const title =
+    worlds.find((w) => w.id === f.world)!.label +
+    ' · ' +
+    { low: '低', medium: '中', severe: '重' }[f.grade] +
+    '污染';
+  el('summary').innerHTML =
+    '<h2>' +
+    title +
+    '</h2><small>种子 ' +
+    f.seed +
+    '　·　' +
+    f.cols +
+    ' × ' +
+    f.rows +
+    ' 格　·　每格 ' +
+    f.unit +
+    ' 像素</small>';
+  el('stamp').textContent = state.comparing
+    ? '正式底图　/　只读'
+    : draft === base
+      ? '正式生成　/　可编辑'
+      : unsaved()
+        ? '独立草案　/　尚未导出'
+        : '独立草案　/　已保存';
+  el('legend').innerHTML = step() < 2 ? '' : legend(layers(), model);
+  el('panel').innerHTML = panelHTML(f, state);
+  hint();
+  el('checks').hidden = step() < 4;
+  const total = check.invalid.size + check.floating;
+  const status = check.route.length ? '出生点可达撤离点' : '撤离路线中断';
+  el('checks').innerHTML =
+    '<strong class="' +
+    (total ? 'warning' : '') +
+    '">' +
+    status +
+    (total ? ' · ' + total + ' 处需检查' : '') +
+    '</strong>' +
+    '<p class="note">高程 ' +
+    check.min.toFixed(0) +
+    ' 至 ' +
+    check.max.toFixed(0) +
+    ' 世界像素' +
+    (total
+      ? '。平面图用红圈标出异常点位。' + (check.floating ? '另有 ' + check.floating + ' 个岩体中心悬空。' : '')
+      : '') +
+    '</p>' +
+    '<p class="note">工坊用 20 × 20 的身体沿四个方向试走，每格高差上限为 5。这里只检查路径与点位，不模拟战斗。</p>';
+  if (total) {
+    const locate = document.createElement('button');
+    locate.textContent = '定位问题';
+    locate.className = 'row';
+    locate.onclick = () => {
+      const points = [
+        ...f.pins.filter((p) => check.invalid.has(p.id)),
+        ...f.meshes
+          .filter((m) => m.spec.blocking && !f.land[cell(f, m.spec)])
+          .map((m) => ({ ...m.spec, name: '岩体 ' + m.spec.id })),
+      ];
+      const p = points[issue++ % points.length]!;
+      state.layers.enemies = state.layers.objects = state.layers.access = true;
+      view(false);
+      plan.locate(p, f);
+      draw();
+      notice(p.name + '　X ' + p.x + '　Y ' + p.y);
+    };
+    el('checks').append(locate);
+  }
+  el('readout').textContent = model ? '三维示意 · 等比例高度' : '俯视 · 世界像素';
+  el('help').textContent = model ? '左键旋转　右键平移　滚轮缩放' : '右键平移　滚轮缩放　Esc 取消';
+  if (model) void showModel();
+  else draw();
+}
+function display(f: Field) {
+  clearSelection();
+  if (state.layers.access) plan.invalidate();
+  issue = 0;
+  draft = f;
+  check = inspect(shown());
+  refresh();
+}
+function commit(f: Field) {
+  if (state.comparing || draft === f) return;
+  past.push(draft);
+  if (past.length > 32) past.shift();
+  future.length = 0;
+  display(f);
+}
+function restoreStep(redo: boolean) {
+  if (!draft || request || state.comparing) return;
+  const stack = redo ? future : past,
+    next = stack.pop();
+  if (next) {
+    (redo ? past : future).push(draft);
+    display(next);
+  }
+}
+
+async function generate(source: Source, restore?: (base: Field) => Field) {
+  if (unsaved() && !confirm('当前草案尚未导出。继续会替换草案和撤销记录，确定继续吗？')) return;
+  request?.abort();
+  const ticket = (request = new AbortController());
+  el('waiting').hidden = false;
+  el('cancel').hidden = false;
+  el('waiting').querySelector('span')!.textContent = '正在生成正式地形、布置物件和巡逻路线…';
+  el('notice').hidden = true;
+  for (const id of ['panel', 'checks', 'source', 'open', 'save']) el(id).inert = true;
+  document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = true;
+  try {
+    const generation = createR100ProductionRecipe(source.world, source.seed, source.grade);
+    const wire = await client.generate({ kind: 'departure', generation }, ticket.signal);
+    if (ticket.signal.aborted) return;
+    const data = hydrateRiftGeneration(wire);
+    if (!data.world) throw new Error('缺少正式关卡数据。');
+    const next = fromProduction(source, generation, data.world, wire.generationMs);
+    const restored = restore ? restore(next) : next;
+    base = next;
+    saved = restored;
+    past.length = future.length = 0;
+    world.value = source.world;
+    grade.value = source.grade;
+    seed.value = String(source.seed);
+    const params = new URLSearchParams({ world: source.world, grade: source.grade, seed: seed.value });
+    window.history.replaceState(null, '', '?' + params);
+    state.comparing = false;
+    state.model = false;
+    state.stage = 'plan';
+    state.layers = initialLayers('plan');
+    state.tool = 'pan';
+    plan.fit();
+    receipt(base);
+    display(restored);
+    if (restore) notice('已核对底图签名并恢复草案。');
+  } catch (error) {
+    notice(ticket.signal.aborted ? '生成已取消。' : '无法生成或导入。' + String(error));
+  } finally {
+    if (request === ticket) {
+      request = undefined;
+      el('waiting').hidden = !!draft;
+      el('cancel').hidden = true;
+      el('waiting').querySelector('span')!.textContent = '调整参数后点击「生成底图」，或导入已保存的草案。';
+      for (const id of ['panel', 'checks', 'source', 'open', 'save']) el(id).inert = false;
+      document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = false;
+      button('save').disabled = !draft;
+    }
+  }
+}
+function submit() {
+  try {
+    void generate(sourceOf(world.value, grade.value, /^\d+$/.test(seed.value) ? Number(seed.value) : NaN));
+  } catch (error) {
+    notice(String(error));
+  }
+}
+el('source').onsubmit = (e) => {
+  e.preventDefault();
+  submit();
+};
+button('roll').onclick = () => {
+  seed.value = String(crypto.getRandomValues(new Uint32Array(1))[0]);
+};
+button('cancel').onclick = () => request?.abort();
+button('undo').onclick = () => restoreStep(false);
+button('redo').onclick = () => restoreStep(true);
+button('compare').onclick = () => {
+  if (draft) {
+    state.comparing = !state.comparing;
+    state.replay = 4;
+    display(draft);
+  }
+};
+button('save').onclick = () => {
+  const blob = new Blob([JSON.stringify(serialize(draft))], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rift-' + draft.world + '-' + draft.grade + '-' + draft.seed + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  saved = draft;
+  refresh();
+};
+const file = el<HTMLInputElement>('file');
+button('open').onclick = () => file.click();
+file.onchange = async () => {
+  const item = file.files?.[0];
+  file.value = '';
+  if (!item) return;
+  try {
+    if (item.size > 8000000) throw new Error('草案过大。');
+    const { source, restore } = readDraft(await item.text());
+    await generate(source, restore);
+  } catch (error) {
+    notice('导入失败。' + String(error));
+  }
+};
+function view(model: boolean) {
+  clearSelection();
+  state.model = model;
+  refresh();
+}
+button('plan').onclick = () => view(false);
+button('model').onclick = () => view(true);
+button('eye').onclick = () => preview?.eye();
+button('fit').onclick = () => {
+  if (state.model) preview?.reset();
+  else {
+    plan.fit();
+    draw();
+  }
+};
+document.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(
+  (tab) =>
+    (tab.onclick = () => {
+      if (!draft) return;
+      if (state.comparing) {
+        state.comparing = false;
+        check = inspect(draft);
+      }
+      const stage = (state.stage = tab.dataset.stage as Stage);
+      state.layers = initialLayers(stage);
+      state.tool = initial[stage];
+      if (stage === 'static' || stage === 'enemies') Object.assign(state, choices(stage, draft)[0]);
+      view(stage === 'weather');
+      document.querySelector('aside')!.scrollTop = 0;
+    }),
+);
+
+function placeTool(tool: Tool) {
+  state.tool = tool;
+  if (state.stage === 'enemies') state.layers.enemies = true;
+  if (state.stage === 'static') state.layers.objects = true;
+  view(false);
+}
+el('panel').onclick = (e) => {
+  const b = (e.target as HTMLElement).closest('button');
+  if (!b) return;
+  if (b.dataset.replay) {
+    state.replay = Number(b.dataset.replay);
+    refresh();
+  }
+  if (b.dataset.tool) placeTool(b.dataset.tool as Tool);
+  if (b.dataset.shape) commit(relief(draft, b.dataset.shape as 'ridge' | 'bowl' | 'flat', state.amplitude));
+  if (b.id === 'back') button('compare').click();
+  if (b.id === 'edit') view(false);
+  if (b.id === 'scatter') {
+    const n = draft.pins.length;
+    if (n + state.count > pinLimit) return notice('请减少放置数量，每张图最多支持 ' + pinLimit + ' 个点位。');
+    const next = scatter(draft, check, state.kind, state.name, state.count);
+    state.layers[state.stage === 'enemies' ? 'enemies' : 'objects'] = true;
+    if (next.pins.length > n) commit(next);
+    notice('已放置 ' + (next.pins.length - n) + ' / ' + state.count + ' 个' + state.name + '。');
+  }
+};
+el('panel').oninput = (e) => {
+  const target = e.target as HTMLInputElement;
+  if (target.type !== 'range') return;
+  const { id, valueAsNumber: n } = target;
+  target.nextElementSibling!.textContent = String(n);
+  if (id === 'radius' || id === 'strength' || id === 'amplitude' || id === 'count') state[id] = n;
+  else if (state.model) preview?.update({ ...draft, weather: { ...draft.weather, [id]: n } });
+};
+el('panel').onchange = (e) => {
+  const target = e.target as HTMLInputElement;
+  const { id, value, dataset } = target;
+  if (dataset.layer) {
+    state.layers[dataset.layer as keyof Layers] = target.checked;
+    el('legend').innerHTML = legend(state.layers, state.model);
+    clearSelection();
+    hint();
+    draw();
+  } else if (id === 'choice') {
+    Object.assign(state, choices(state.stage, draft)[Number(value)]);
+    placeTool('add');
+  } else if (state.stage === 'weather') {
+    commit({ ...draft, weather: { ...draft.weather, [id]: id === 'sky' ? value : Number(value) } });
+    el(id).focus({ preventScroll: true });
+  }
+};
+
+function clickAt(p: Vector2) {
+  const { tool, stage, kind, name, layers } = state;
+  const q = center(draft, cell(draft, p));
+  const pins = draft.pins;
+  if (tool === 'remove' || (!selected && (tool === 'move' || tool === 'end'))) {
+    const pin = nearby(
+      p,
+      pins.filter(
+        (a) =>
+          visible(a, layers) &&
+          a.kind !== 'spawn' &&
+          a.kind !== 'exit' &&
+          (tool === 'end' ? a.kind === 'patrol' : isEnemy(a.kind) === (stage === 'enemies')),
+      ),
+      14 / plan.scale,
+    );
+    if (!pin) return notice('请点击这一层的点位。');
+    if (tool === 'remove') commit({ ...draft, pins: pins.filter((a) => a !== pin) });
+    else {
+      selected = pin.id;
+      hint();
+      draw();
+    }
+    return;
+  }
+  if (tool === 'rock' && !selected) {
+    const found = draft.meshes
+      .filter(
+        (m) =>
+          m.spec.blocking &&
+          p.x >= m.bounds.minX - 12 &&
+          p.x <= m.bounds.maxX + 12 &&
+          p.y >= m.bounds.minY - 12 &&
+          p.y <= m.bounds.maxY + 12,
+      )
+      .sort((a, b) => distance(a.spec, p) - distance(b.spec, p))[0];
+    if (!found) return notice('请点击有阻挡作用的浅色岩体。');
+    selected = 'rock-' + found.spec.id;
+    hint();
+    draw();
+    return;
+  }
+  if (!draft.land[cell(draft, p)]) return notice('此处是虚空，请先补地。');
+  if (tool === 'rock') {
+    commit(placeRocks(base, draft, new Map([[Number(selected.slice(5)), q]])));
+    return;
+  }
+  if (tool === 'add') {
+    if (pins.length >= pinLimit) return notice('点位已满，请先移除一些对象。');
+    if (kind === 'patrol' && !pending) {
+      pending = q;
+      hint();
+      draw();
+      return;
+    }
+    if (pending && distance(q, pending) < draft.unit) return notice('终点不能与起点重合。');
+    state.layers[isEnemy(kind) ? 'enemies' : 'objects'] = true;
+    const pin: Pin = { id: newId(pins), name, kind, ...(pending ? { ...pending, end: q } : q) };
+    commit({ ...draft, pins: [...pins, pin] });
+  } else if (tool === 'spawn' || tool === 'exit') {
+    commit({ ...draft, pins: pins.map((a) => (a.kind === tool ? { ...a, ...q } : a)) });
+  } else if (selected) {
+    const pin = pins.find((a) => a.id === selected)!;
+    const end = tool === 'end' ? q : pin.end && { x: pin.end.x + q.x - pin.x, y: pin.end.y + q.y - pin.y };
+    const moved = { ...pin, ...(tool === 'end' ? {} : q), end };
+    if (end && !inside(draft, end)) return notice('巡逻终点会超出地图。');
+    commit({ ...draft, pins: pins.map((a) => (a === pin ? moved : a)) });
+  }
+}
+canvas.oncontextmenu = (e) => e.preventDefault();
+canvas.onwheel = (e) => {
+  e.preventDefault();
+  if (draft) {
+    plan.magnify(e);
+    hover = undefined;
+    draw();
+  }
+};
+canvas.onpointerdown = (e) => {
+  if (!draft || drag || request || !e.isPrimary) return;
+  const p = plan.at(e);
+  canvas.setPointerCapture(e.pointerId);
+  if (e.button !== 0 || state.tool === 'pan' || state.comparing) {
+    drag = { x: e.clientX, y: e.clientY, last: p };
+    return;
+  }
+  if (!inside(draft, p)) return;
+  if (brushes.includes(state.tool as Brush)) {
+    const drawing = { ...draft, land: draft.land.slice(), heights: draft.heights.slice() };
+    drag = { x: e.clientX, y: e.clientY, last: p, drawing };
+    stamp(drawing, state.tool as Brush, p, state.radius, state.strength);
+    draw();
+  } else clickAt(p);
+};
+canvas.onpointermove = (e) => {
+  if (!draft || !e.isPrimary) return;
+  if (drag && !drag.drawing) {
+    plan.pan(e.clientX - drag.x, e.clientY - drag.y);
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+  }
+  const p = plan.at(e);
+  hover = inside(draft, p) ? p : undefined;
+  if (drag?.drawing && hover) {
+    const step = Math.max(4, state.radius * 0.35);
+    const from = drag.last,
+      d = distance(from, p);
+    for (let n = step; n <= d; n += step) {
+      drag.last = { x: from.x + ((p.x - from.x) * n) / d, y: from.y + ((p.y - from.y) * n) / d };
+      stamp(drag.drawing, state.tool as Brush, drag.last, state.radius, state.strength);
+    }
+    // The same arrays are being painted until pointerup commits a single undo step.
+    plan.invalidate();
+  }
+  const f = drag?.drawing ?? shown();
+  if (hover) {
+    const i = cell(f, p);
+    const ground = step() < 4 ? (step() === 0 ? f.record.blocks : f.record.core) : f.land;
+    el('readout').textContent =
+      'X ' +
+      Math.round(p.x) +
+      '　Y ' +
+      Math.round(p.y) +
+      '　' +
+      (ground[i] ? '高程 ' + f.heights[i]!.toFixed(1) : '虚空');
+  }
+  draw();
+};
+canvas.onpointerup = (e) => {
+  if (!e.isPrimary) return;
+  const edit = drag?.drawing;
+  drag = undefined;
+  if (edit) commit(edit);
+};
+canvas.onpointercancel = () => {
+  clearSelection();
+  draw();
+};
+canvas.onpointerleave = () => {
+  hover = undefined;
+  draw();
+};
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (request) request.abort();
+    else if (draft) {
+      if (state.comparing) button('compare').click();
+      else if (state.model) view(false);
+      else {
+        clearSelection();
+        hint();
+        draw();
+      }
+    }
+  }
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    restoreStep(e.shiftKey);
+  }
+});
+window.addEventListener('beforeunload', (e) => {
+  if (unsaved()) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+});
+window.addEventListener('pagehide', (e) => {
+  if (!e.persisted) {
+    request?.abort();
+    preview?.dispose();
+  }
+});
+new ResizeObserver(draw).observe(canvas);
+submit();

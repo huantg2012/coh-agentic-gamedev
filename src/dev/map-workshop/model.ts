@@ -1,0 +1,244 @@
+import { TileType, type Vector2 } from '@/types/game-types';
+import { fillNativePolygon } from '@/generation/world-study/native-terrain';
+import { NativeBodyCollision } from '@/generation/world-study/native-body-collision';
+import type { NativeVolumeMesh } from '@/generation/world-study/native-volume-geometry';
+import type { WorldProductionRecipeV3 } from '@/generation/world-study/production-recipe';
+import type { WorldProductionMap } from '@/generation/world-study/production-map';
+import type { FirstPersonWorld } from '@/generation/world-study/first-person';
+import type { PollutionGrade } from '@/generation/world-study/pollution-grade';
+
+export type Source = { world: FirstPersonWorld; grade: PollutionGrade; seed: number };
+export const colors = {
+  spawn: '#fff2ce',
+  exit: '#77e2d2',
+  fuel: '#f7c367',
+  loot: '#c9abf3',
+  cover: '#b4c6c7',
+  patrol: '#ff8777',
+  paint: '#db9d75',
+  mist: '#a6b9ff',
+};
+export type Kind = keyof typeof colors;
+export const labels: Record<Kind, string> = {
+  spawn: '出生点',
+  exit: '撤离点',
+  fuel: '薪柴',
+  loot: '污染物',
+  cover: '掩体',
+  patrol: '巡逻',
+  paint: '附地群落',
+  mist: '漂浮群落',
+};
+export const isEnemy = (kind: Kind) => kind === 'patrol' || kind === 'paint' || kind === 'mist';
+export type Pin = Vector2 & { id: string; kind: Kind; name: string; end?: Vector2 };
+export const skies = { clear: '无降水', rain: '雨幕', ash: '飞灰', snow: '飘雪' };
+export type Weather = { sky: keyof typeof skies; fog: number; light: number; wind: number; intensity: number };
+type Rect = [number, number, number, number];
+interface SpatialRecord {
+  gates: { geometry: { metrics: { walkAreaPx2: number } } };
+  positiveLandRects: Rect[];
+  holes: { rects: Rect[] }[];
+  automaticConstruction: { geometrySeed: number; contentSeed: number };
+}
+export interface Field extends Source {
+  unit: number;
+  cols: number;
+  rows: number;
+  land: Uint8Array;
+  heights: Float32Array;
+  meshes: readonly NativeVolumeMesh[];
+  pins: Pin[];
+  weather: Weather;
+  // Unchanged between edits. Keep only the parts we inspect, not the large material raster.
+  solids: Uint8Array;
+  collision: NativeBodyCollision;
+  choices: { kind: Kind; name: string }[];
+  record: {
+    core: Uint8Array;
+    blocks: Uint8Array;
+    meta: WorldProductionMap['metadata'];
+    spatial: SpatialRecord;
+    revision: number;
+    titan?: string;
+    area: number;
+    ms: number;
+    notes: Map<string, string>;
+  };
+}
+
+const duties = {
+  sentry: '入口哨兵',
+  cache: '争夺点',
+  return: '回程',
+  crossing: '路口',
+  outpost: '外围',
+  listener: '听声',
+};
+const origins = { 'ground-accumulation': '地面堆积', detached: '脱落碎片', 'surface-peel': '表面剥落' };
+const tiers = { safe: '安全区', contested: '争夺区', deep: '深处' };
+
+export function fromProduction(
+  source: Source,
+  recipe: WorldProductionRecipeV3,
+  map: WorldProductionMap,
+  ms: number,
+): Field {
+  const { layout, native, metadata: meta } = map;
+  const hunt = recipe.contentDefinition.hunt;
+  if (!native?.crystalSpace || !native.crystalPopulation || !recipe.crystalFamily || !hunt)
+    throw new Error('该关卡没有第一人称布局。');
+  const { cols, rows, tileSize: unit, tiles } = layout.tileMap;
+  const { spawnPoint, extractionPoint, contaminationPins } = layout;
+  const host = native.hostTileMap.tileSize;
+  const land = Uint8Array.from(tiles.flat(), (tile) => Number(tile !== TileType.VOID));
+  // Probe only immutable solids here so filling in a void later can create a new path.
+  const geometry = probeSolids(native.meshes, cols, rows, unit);
+  const pins: Pin[] = [
+    { ...spawnPoint, kind: 'spawn', id: 'spawn', name: labels.spawn },
+    { ...extractionPoint.position, kind: 'exit', id: 'exit', name: labels.exit },
+  ];
+  const notes = new Map<string, string>();
+  for (const kind of ['fuel', 'loot'] as const) {
+    for (const node of kind === 'fuel' ? layout.kindlingNodes : layout.contaminantNodes) {
+      const site = native.searchSites?.find((s) => s.nodeId === node.id);
+      if (site)
+        notes.set(
+          node.id,
+          [
+            node.tier && tiers[node.tier],
+            origins[site.sourceKind],
+            site.sourceObjectId && '母体 ' + site.sourceObjectId,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        );
+      pins.push({ ...node.position, id: node.id, kind, name: labels[kind] });
+    }
+  }
+  const centre = ({ col, row }: { col: number; row: number }) => ({
+    x: (col + 0.5) * unit,
+    y: (row + 0.5) * unit,
+  });
+  const population = native.crystalPopulation;
+  for (const { spawn, patrol, id, watch } of layout.enemySpawns) {
+    if (watch) notes.set(id, '第 ' + (watch.group + 1) + ' 组 · ' + duties[watch.duty]);
+    pins.push({
+      ...centre(spawn),
+      id,
+      kind: 'patrol',
+      name: population[id]!.name,
+      end: centre(patrol.waypoints[1]!),
+    });
+  }
+  contaminationPins.paintFloors.forEach(({ floorCol, floorRow }, i) => {
+    const id = 'ENM_BING_' + String(i + 1).padStart(2, '0');
+    pins.push({
+      id,
+      kind: 'paint',
+      name: population[id]!.name,
+      x: (floorCol + 0.5) * host,
+      y: (floorRow + 0.5) * host,
+    });
+  });
+  contaminationPins.corridorAabbs.forEach(({ minCol, maxCol, minRow, maxRow }, i) => {
+    const id = 'ENM_DING_' + String(i + 1).padStart(2, '0');
+    pins.push({
+      id,
+      kind: 'mist',
+      name: population[id]!.name,
+      x: ((minCol + maxCol + 1) * host) / 2,
+      y: ((minRow + maxRow + 1) * host) / 2,
+    });
+  });
+  const spatial = native.diagnostics.nativeSpatial as SpatialRecord;
+  const core = new Uint8Array(land.length);
+  fillNativePolygon(core, cols, native.definition.terrainOutline!);
+  const holes = new Uint8Array(land.length);
+  for (const ring of native.definition.erosion) fillNativePolygon(holes, cols, ring);
+  for (let i = 0; i < core.length; i++) if (holes[i]) core[i] = 0;
+  const blocks = new Uint8Array(land.length);
+  for (const [x, y, w, h] of spatial.positiveLandRects) {
+    for (let row = y / unit; row < (y + h) / unit; row++)
+      blocks.fill(1, row * cols + x / unit, row * cols + (x + w) / unit);
+  }
+  return {
+    ...source,
+    cols,
+    rows,
+    unit,
+    land,
+    pins,
+    ...geometry,
+    heights: new Float32Array(land.length),
+    choices: recipe.crystalFamily.map((s) => ({
+      kind: s.kind === 'paint' ? 'paint' : s.kind === 'volume' ? 'mist' : 'patrol',
+      name: s.name,
+    })),
+    record: {
+      meta,
+      spatial,
+      core,
+      blocks,
+      revision: recipe.package.algorithmRevision,
+      titan: hunt.titan?.name,
+      area: hunt.patrol.area,
+      ms,
+      notes,
+    },
+    // Neutral workshop lighting. Production atmosphere is part of each renderer.
+    weather: { sky: 'clear', fog: 20, light: 65, intensity: 50, wind: 10 },
+  };
+}
+
+export const cell = (f: Field, p: Vector2) => Math.floor(p.y / f.unit) * f.cols + Math.floor(p.x / f.unit);
+export const center = (f: Field, i: number) => ({
+  x: ((i % f.cols) + 0.5) * f.unit,
+  y: (Math.floor(i / f.cols) + 0.5) * f.unit,
+});
+export const inside = (f: Field, p: Vector2) =>
+  p.x >= 0 && p.y >= 0 && p.x < f.cols * f.unit && p.y < f.rows * f.unit;
+export const distance = (a: Vector2, b: Vector2) => Math.hypot(a.x - b.x, a.y - b.y);
+export const limit = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
+
+function probeSolids(meshes: Field['meshes'], cols: number, rows: number, unit: number) {
+  const instances = meshes.map(({ spec }) => ({
+    ...spec,
+    role: spec.blocking ? ('solid' as const) : ('relief' as const),
+  }));
+  const tiles = Array.from({ length: rows }, () => Array<TileType>(cols).fill(TileType.FLOOR));
+  const collision = new NativeBodyCollision(
+    { definition: { instances }, meshes },
+    { cols, rows, tileSize: unit, tiles },
+  );
+  const solids = new Uint8Array(cols * rows);
+  for (let i = 0; i < solids.length; i++) {
+    if (!collision.supports({ x: ((i % cols) + 0.5) * unit, y: (Math.floor(i / cols) + 0.5) * unit }, 10, 10))
+      solids[i] = 1;
+  }
+  return { meshes, collision, solids };
+}
+
+// Always translate the original triangles. Repeated moves and JSON round trips must not accumulate drift.
+export function placeRocks(base: Field, field: Field, targets: Map<number, Vector2>): Field {
+  if (!targets.size) return field;
+  const meshes = field.meshes.map((current, i) => {
+    const target = targets.get(current.spec.id);
+    if (!target || !current.spec.blocking) return current;
+    const mesh = base.meshes[i]!,
+      { spec, bounds: b } = mesh;
+    const dx = target.x - spec.x,
+      dy = target.y - spec.y;
+    const positions = mesh.positions.slice();
+    for (let k = 0; k < positions.length; k += 3) {
+      positions[k] = positions[k]! + dx;
+      positions[k + 1] = positions[k + 1]! + dy;
+    }
+    return {
+      ...mesh,
+      positions,
+      spec: { ...spec, x: target.x, y: target.y },
+      bounds: { ...b, minX: b.minX + dx, maxX: b.maxX + dx, minY: b.minY + dy, maxY: b.maxY + dy },
+    };
+  });
+  return { ...field, ...probeSolids(meshes, field.cols, field.rows, field.unit) };
+}

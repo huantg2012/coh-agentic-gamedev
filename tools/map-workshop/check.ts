@@ -1,0 +1,142 @@
+// node --import tsx tools/map-workshop/check.ts
+// Match the nine reference departures in tools/field-routes/layout.ts. No game session or save slot.
+import assert from 'node:assert/strict';
+import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
+import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
+import { readDraft, serialize, sourceOf } from '@/dev/map-workshop/draft';
+import { cell, center, fromProduction, labels, placeRocks, type Field, type Kind } from '@/dev/map-workshop/model';
+import { inspect, relief, scatter, stamp } from '@/dev/map-workshop/terrain';
+import type { Vector2 } from '@/types/game-types';
+
+function rejectMalformed(base: Field) {
+  const data = serialize(base);
+  const reject = (patch: Partial<typeof data>) =>
+    assert.throws(() => readDraft(JSON.stringify({ ...data, ...patch })).restore(base));
+  reject({ format: 'unknown' });
+  reject({ signature: 'different' });
+  reject({ seed: -1 });
+  reject({ land: '2' + data.land.slice(1) });
+  reject({ heights: data.heights.map((h, i) => (i === 0 ? 181 : h)) });
+  reject({ weather: { ...data.weather, fog: 101 } });
+  reject({ rocks: data.rocks.slice(1) });
+  reject({ pins: data.pins.filter((p) => p.kind !== 'exit') });
+  reject({ pins: [...data.pins, data.pins[0]!] });
+  reject({ pins: data.pins.map((p) => (p.kind === 'patrol' ? { ...p, name: '未知物种' } : p)) });
+  reject({ pins: data.pins.map((p) => (p.kind === 'patrol' ? { ...p, end: { x: -1, y: 0 } } : p)) });
+}
+
+function checkDraft(base: Field, body: ReturnType<typeof nativeBodyCollision>) {
+  const before = structuredClone(serialize(base));
+  const check = inspect(base);
+  assert.deepEqual([...check.invalid], []);
+  assert.equal(check.floating, 0);
+  assert(check.route.length > 1);
+  assert(check.route.every((i) => body.supports(center(base, i), 10, 10)));
+  const index = (kind: Kind) => cell(base, base.pins.find((p) => p.kind === kind)!);
+  const start = index('spawn'),
+    exit = index('exit');
+  assert.equal(check.route[0], exit);
+  assert.equal(check.route[check.route.length - 1], start);
+
+  // Isolate the start with a steep step, then cut and restore its ground.
+  const edit = relief({ ...base, land: base.land.slice() }, 'flat', 0);
+  const brush = (tool: Parameters<typeof stamp>[1]) => stamp(edit, tool, center(edit, start), 16, 20);
+  brush('raise');
+  assert.equal(edit.heights[start], 20);
+  assert.equal(inspect(edit).route.length, 0);
+  brush('lower');
+  assert.deepEqual(inspect(edit).route, check.route);
+  brush('cut');
+  assert(inspect(edit).invalid.has('spawn'));
+  brush('fill');
+  assert.deepEqual(inspect(edit).route, check.route);
+
+  let draft = scatter(edit, check, 'cover', labels.cover, 3);
+  const creature = base.choices.find((p) => p.kind === 'patrol')!;
+  draft = scatter(draft, inspect(draft), creature.kind, creature.name, 2);
+  assert.equal(draft.pins.length, base.pins.length + 5);
+  const scattered = inspect(draft);
+  assert.deepEqual(scattered.route, check.route);
+  assert.deepEqual([...scattered.invalid], []);
+  assert(draft.pins.slice(-2).every((p) => p.end && p.name === creature.name));
+
+  const rock = base.meshes.find((m) => m.spec.blocking)!;
+  const { id, x, y } = rock.spec,
+    original = rock.positions.slice();
+  draft = placeRocks(base, draft, new Map([[id, { x: x + 32, y }]]));
+  const moved = draft.meshes.find((m) => m.spec.id === id)!;
+  assert.equal(moved.positions[0], Math.fround(original[0]! + 32));
+  assert(draft.solids.some((value, i) => value !== base.solids[i]));
+  draft = relief(draft, 'ridge', 42);
+  assert(inspect(draft).max > 0);
+  stamp(draft, 'cut', center(draft, exit), 16, 0);
+  assert.equal(draft.heights[exit], 0);
+  assert(inspect(draft).invalid.has('exit'));
+  draft.weather = { sky: 'rain', fog: 55, intensity: 70, light: 42, wind: -60 };
+  const imported = readDraft(JSON.stringify(serialize(draft)));
+  assert.deepEqual(imported.source, sourceOf(base.world, base.grade, base.seed));
+  const restored = imported.restore(base);
+  assert.deepEqual(serialize(restored), serialize(draft));
+  assert.deepEqual(restored.solids, draft.solids);
+  assert.deepEqual(restored.meshes.find((m) => m.spec.id === id)!.positions, moved.positions);
+  assert.deepEqual(rock.positions, original);
+  assert.deepEqual(serialize(base), before);
+}
+
+const xy = ({ x, y }: Vector2) => [x, y];
+for (const world of ['crystal-fibre', 'cinder-ridge', 'ruptured-film'] as const) {
+  for (const grade of ['low', 'medium', 'severe'] as const) {
+    const seed = world === 'cinder-ridge' ? 92 : 156;
+    const recipe = createR100ProductionRecipe(world, seed, grade);
+    const map = createR100ProductionMap(recipe);
+    const { layout, native } = map;
+    if (!native?.crystalPopulation) throw new Error('缺少正式物种分布');
+    const base = fromProduction({ world, grade, seed }, recipe, map, 0);
+    assert.equal(base.record.spatial.automaticConstruction.contentSeed, map.metadata.effectiveSeed);
+    assert.equal(base.record.area, recipe.contentDefinition.hunt!.patrol.area);
+    assert.equal(base.record.titan, recipe.contentDefinition.hunt!.titan?.name);
+    const { core, blocks, spatial } = base.record;
+    assert(spatial.gates.geometry.metrics.walkAreaPx2 > 0);
+    assert(core.every((v, i) => !v || base.land[i]));
+    assert(core.some((v, i) => !v && base.land[i]));
+    assert(core.some((v, i) => !v && blocks[i]));
+    assert(blocks[cell(base, layout.spawnPoint)]);
+    const pins = (kind: Kind) => base.pins.filter((p) => p.kind === kind);
+    assert.deepEqual(pins('spawn').map(xy), [xy(layout.spawnPoint)]);
+    assert.deepEqual(pins('exit').map(xy), [xy(layout.extractionPoint.position)]);
+    assert.deepEqual(
+      pins('fuel').map(xy),
+      layout.kindlingNodes.map((n) => xy(n.position)),
+    );
+    assert.deepEqual(
+      pins('loot').map(xy),
+      layout.contaminantNodes.map((n) => xy(n.position)),
+    );
+    const patrols = pins('patrol');
+    assert.equal(patrols.length, recipe.contentDefinition.hunt!.patrol.patrols);
+    for (const enemy of layout.enemySpawns) {
+      const pin = patrols.find((p) => p.id === enemy.id)!;
+      assert.deepEqual(
+        [xy(pin), xy(pin.end!)],
+        enemy.patrol.waypoints.map(({ col, row }) => [8 * col + 4, 8 * row + 4]),
+      );
+    }
+    const { paintFloors, corridorAabbs } = layout.contaminationPins;
+    assert.deepEqual(
+      pins('paint').map(xy),
+      paintFloors.map((p) => [32 * p.floorCol + 16, 32 * p.floorRow + 16]),
+    );
+    assert.deepEqual(
+      pins('mist').map(xy),
+      corridorAabbs.map((p) => [16 * (p.minCol + p.maxCol + 1), 16 * (p.minRow + p.maxRow + 1)]),
+    );
+    for (const p of [...patrols, ...pins('paint'), ...pins('mist')])
+      assert.equal(p.name, native.crystalPopulation[p.id]!.name);
+    checkDraft(base, nativeBodyCollision(native, layout));
+    if (world === 'crystal-fibre' && grade === 'low') rejectMalformed(base);
+    console.log(
+      `${world} / ${grade} / ${seed}　${base.pins.length} 个点位，${patrols.length} 条巡逻路线，草案检查通过`,
+    );
+  }
+}
