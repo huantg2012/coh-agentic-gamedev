@@ -134,15 +134,14 @@ function measure(a,primary,world,grade,pollution) {
     speedWithPollution:getPrimaryModulators(pollution,effect).speedMult,
     hit:effect.friendly?0:round2(grades[grade].damage*effect.damageFactor)};
 }
-function choices(a,from,trip,broken) {
+function choices(a,trip,broken) {
   const run={id:'offline',baseSettled:true,status:'settled',outcome:'extract',kindlingGained:trip==='none'?0:1};
-  const offer=trip==='none'?null:{runId:run.id,worldId:ids[from],searches:trip==='one'?1:2,impactOccurred:trip!=='first'};
+  const offer=trip==='none'?null:{runId:run.id,searches:trip==='one'?1:2,impactOccurred:trip!=='first'};
   useReturn({run,offer,sources:sources(a),total:sum(a),hp:broken?0:rule.healing_purifier_min_hp});
   const actions=[];
   function add(id,view,target) {
     if(view.available) actions.push({id,target,a:ids.map(id=>view.sources.worlds[id]??0)});
   }
-  add('deepen',getAssimilationAdjustment('deepen'),from);
   ids.forEach((id,i)=>add('target'+i,getAssimilationAdjustment('target',id),i));
   add('broad',getHealingPreview());
   return actions;
@@ -196,10 +195,10 @@ function summarize(model) {
   // The fixed player and encounter are the assumptions of the design example,
   // not a reconstruction of a run, changing armour or following the tide.
   const body = Array.from(ids,(_,i)=>i===home?84:0);
-  const actions = choices(body,home,'two',false);
+  const actions = choices(body,'two',false);
   const condition = names[home]+'同化 84 点，搜满两处、带柴且经历归返冲击，净化器可用。下一地为'+
     names[away]+'，'+labels.severe+'，当前污染 15，生命 100，无甲、无额外减伤。';
-  const rows = [['keep','保留'],['deepen','深化'],['target','定向疗愈'],['broad','广谱疗愈']].map(([id,label])=>{
+  const rows = [['keep','保留'],['target','定向疗愈'],['broad','广谱疗愈']].map(([id,label])=>{
     const a = id==='keep' ? body : actions.find(item=>item.id===(id==='target'?'target'+home:id))?.a;
     if (!a) throw Error('84 点示例无法模拟 '+label);
     const primary=candidates(a)[0]??null;
@@ -210,7 +209,7 @@ function summarize(model) {
       hit:foreign.hit,twice:Math.max(0,100-2*foreign.hit),cost:cost(id),
       sight:local.sight,patrol:local.patrol,awayPatrol:foreign.patrol,pollution:foreign.pollutionFactor};
   });
-  const opening = {first:rule.first_contact_points,one:body[home]-choices(body,home,'one',false)
+  const opening = {first:rule.first_contact_points,one:body[home]-choices(body,'one',false)
     .find(item=>item.id==='target'+home).a[home],purifier:rule.healing_purifier_min_hp,visits:rule.directed_visits,
     ...Object.fromEntries(Object.keys(labels).map(grade=>[grade,model.assimilationPerMinute(grade)]))};
   return {condition,rows,opening};

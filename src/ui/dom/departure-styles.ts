@@ -90,14 +90,22 @@ export const departureStyles = `
 #inventory-panel .rift-home {color:#9fd2c4;margin-left:7px;letter-spacing:0;font:500 12px/16px var(--ui-font)}
 .rift-relation {font:500 13px/21px var(--ui-font);font-variant-numeric:tabular-nums;color:#c8d2cf}
 .rift-relation strong {color:var(--tone);white-space:nowrap;letter-spacing:.4px}
-.rift-danger-shade {position:absolute;inset:0;background:#061014d9;display:grid;place-items:center;pointer-events:auto;z-index:20}
-.rift-danger {width:426px;padding:30px 32px;border:1px solid #b67f69;background:linear-gradient(148deg,#2e2523,#121d20 56%);box-shadow:0 14px 68px #020708cf}
-.rift-danger h2 {margin:0 0 18px;font:600 24px/33px var(--ui-title);letter-spacing:2px;color:#f1b099}
-.rift-danger p {margin:9px 0;color:#d9dfd9;font:500 15px/25px var(--ui-font)}
-.rift-danger-actions {margin-top:24px;display:flex;gap:16px}
-#inventory-panel.is-prepare .rift-danger-actions button {flex:1;height:40px;border:1px solid currentColor;font-size:15px;color:#bcdbcf}
-#inventory-panel.is-prepare .rift-danger-actions .risk-accepted {color:#f0ab94}
-#inventory-panel.is-prepare .rift-danger-actions button:is(:focus,:hover) {background:#e3ebe921;outline:1px solid currentColor;outline-offset:3px}
+/* Keep the keeper in place. The confirmation occupies the same bound page. */
+#inventory-panel:has(.rift-danger) :is(.fit-room .fit-drawer,.inventory-bottom,.fit-sockets,.fit-body>svg,.fit-knobs,.inventory-context,.inventory-close) {visibility:hidden}
+#inventory-panel .rift-danger {z-index:5;--grade:var(--rust);animation:press-arrive .24s var(--ease-out);padding-top:45px}
+#inventory-panel .rift-danger-source {color:var(--fog);font:500 13px/22px var(--ui-font);letter-spacing:1.5px}
+#inventory-panel .rift-danger h2 {margin:8px 0 14px;font:600 30px/42px var(--ui-title);letter-spacing:4px}
+.rift-danger .rift-print {height:125px}
+#inventory-panel .rift-danger-info {margin:16px 0 auto;padding-top:13px;background:var(--stroke) top left/100% 1px no-repeat}
+#inventory-panel .rift-danger h3 {color:var(--rust);font:600 22px/32px var(--ui-title);letter-spacing:2px}
+#inventory-panel .rift-danger p {margin:6px 0;font:500 16px/25px var(--ui-title);letter-spacing:1px}
+#inventory-panel .rift-danger .rift-danger-remedy {color:var(--fog);font:500 13px/22px var(--ui-font);letter-spacing:.5px}
+#inventory-panel .rift-danger-actions {border:none;background:var(--stroke) top left/100% 1px no-repeat;padding-top:15px}
+#inventory-panel .rift-danger-actions button:focus-visible {outline:none}
+#inventory-panel .rift-danger-actions .fit-apply:not(:focus):not(:hover) {filter:brightness(.76)}
+#inventory-panel.is-prepare .risk-accepted {color:var(--rust);font:600 16px/26px var(--ui-title);letter-spacing:1.3px;padding:5px 0 5px 14px}
+#inventory-panel.is-prepare .risk-accepted:is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:6px}
+#inventory-panel .rift-danger .rift-danger-controls {color:var(--fog);font:500 12px/18px var(--ui-font);letter-spacing:.3px;margin:10px 0 0;text-align:right}
 .inventory-prepare-narration {position:absolute;bottom:10px;left:14px;width:450px;color:#bbc5c0;font:500 15px/23px var(--ui-title);letter-spacing:1.2px;text-shadow:var(--shadow)}
 .inventory-grade-legacy {padding:119px 22px;font:600 18px/30px var(--ui-title)}
 #inventory-panel[data-prepare-view=pollution] .inventory-key-help {margin-left:auto}

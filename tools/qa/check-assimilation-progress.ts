@@ -72,13 +72,13 @@ function begin(worldId: string, mode: 'primary-v2' | 'persistent-v1' = 'primary-
     reload();
   } else assert(saved);
   assert.equal(gameState.getAssimilationOpportunity(), null);
-  assert.equal(getAssimilationAdjustment('deepen').reason, 'run-active');
+  assert.equal(getAssimilationAdjustment('target', A).reason, 'run-active');
   return { version: 1, identity, runId, sequence: 1, elapsedMs: 12 } as const;
 }
 function finish(kindling = 1, outcome: 'extract' | 'death' | 'abandon' = 'extract'): void {
   assert(saveManager.commitWorldTransaction(() => {
     assert(inventoryStore.settleRun(inventoryStore.getRun()!.id, outcome, kindling).ok);
-    assert.equal(getAssimilationAdjustment('deepen').reason, 'return-pending');
+    assert.equal(getAssimilationAdjustment('target', A).reason, 'return-pending');
     const run = inventoryStore.getRun()!;
     gameState.addKindling(run.kindlingGained ?? 0);
     gameState.settleAssimilationTrip(run, !isImpactExempt(gameState.getCycle(), 'return'));
@@ -114,6 +114,8 @@ assert.equal(gameState.getAssimilationTrip()?.before, 0);
 assert.equal(gameState.recordAssimilationSearch(A, 1, 0, 0), 0);
 assert.equal(gameState.recordAssimilationSearch(A, 1, 0, 0), 0);
 assert.equal(gameState.recordAssimilationSearch(B, 2, 0, 0), 0);
+assert.throws(() => gameState.setAssimilation(3, B), /current rift/);
+assert.equal(gameState.getAssimilation(), 0);
 assert(Math.abs(gameState.recordAssimilationSearch(A, 2, 1, 1) - 1.92) < 1e-10);
 assert.equal(gameState.recordAssimilationSearch(A, 2, 0, 0), 0);
 assert.equal(gameState.getAssimilationPrimary(), A);
@@ -143,10 +145,9 @@ mismatched.riftCheckpoint!.state = { ...frame.state, search: { nodes: [] } };
 reject(mismatched);
 finish();
 assert.equal(getAssimilationAdjustment('target', A).reason, 'impact-skipped');
-assert.equal(getAssimilationAdjustment('deepen', B).worldId, A);
-assert(performAssimilationAdjustment('deepen').ok);
-assert.equal(gameState.getAssimilation(), points + 6);
-assert.equal(performAssimilationAdjustment('deepen').ok, false);
+// Old calls and forged return receipts cannot turn a return into growth.
+assert.equal(performAssimilationAdjustment('deepen' as never, A).ok, false);
+assert.equal(gameState.getAssimilation(), points);
 
 for (const outcome of ['death', 'abandon', 'extract'] as const) {
   reset();
@@ -154,7 +155,7 @@ for (const outcome of ['death', 'abandon', 'extract'] as const) {
   assert.equal(gameState.recordAssimilationSearch(A, 2, 0, 0), 6);
   finish(0, outcome);
   assert.equal(gameState.getAssimilation(), 6);
-  assert.equal(getAssimilationAdjustment('deepen').reason, 'no-opportunity');
+  assert.equal(getAssimilationAdjustment('target', A).reason, 'no-opportunity');
   begin(A);
   assert.equal(gameState.recordAssimilationSearch(A, 2, 0, 0), 0);
   finish();
@@ -168,24 +169,29 @@ for (const outcome of ['death', 'abandon', 'extract'] as const) {
 }
 
 reset();
-gameState.setAssimilation(12, A);
+begin(A);
+finish(0);
+gameState.setAssimilation(18, A);
+gameState.setAssimilation(24, B);
 begin(B);
 assert.equal(gameState.recordAssimilationSearch(B, 2, 0, 0), 6);
 finish();
 const opportunity = gameState.getAssimilationOpportunity()!;
-for (const delta of [{ worldId: A }, { runId: 'other' }, { impactOccurred: true }, { searches: 0 }]) {
+for (const delta of [{ worldId: A }, { runId: 'other' }, { impactOccurred: false }, { searches: 0 }]) {
   const save = read();
   save.assimilationProgress = { ...save.assimilationProgress!, opportunity: { ...opportunity, ...delta } };
   reject(save);
 }
 const before = gameState.getState();
-const preview = getAssimilationAdjustment('deepen');
+assert.throws(() => gameState.applyAssimilationAdjustment(opportunity.runId, B, before.assimilation + 1));
+assert.equal(performAssimilationAdjustment('deepen' as never, B).ok, false);
+const preview = getAssimilationAdjustment('target', A);
 assert.deepEqual(preview.candidates, [A, B]);
 assert.equal(preview.primary, null);
-assert.deepEqual(getAssimilationAdjustment('deepen'), preview);
+assert.deepEqual(getAssimilationAdjustment('target', A), preview);
 assert.deepEqual(gameState.getState(), before);
 deny = true;
-const failed = performAssimilationAdjustment('deepen');
+const failed = performAssimilationAdjustment('target', A);
 assert(!failed.ok && failed.reason === 'storage-failed');
 const winner = failed.pendingResult.primary;
 assert(winner === A || winner === B);
@@ -193,7 +199,7 @@ const tieSeed = gameState.getState().assimilationProgress.tieSeed;
 assert.notEqual(tieSeed, before.assimilationProgress.tieSeed);
 assert.equal(getHealingPreview().reason, 'pending-save');
 assert.equal(getAssimilationAdjustment('target', A).reason, 'pending-save');
-assert.equal(read().assimilation, 18);
+assert.equal(read().assimilation, 30);
 deny = false;
 assert(saveManager.trySave());
 assert.equal(records.get(key), rejected);
@@ -208,7 +214,6 @@ gameState.setAssimilation(25, C);
 begin(B);
 gameState.recordAssimilationSearch(B, 1, 0, 0);
 finish();
-assert.equal(getAssimilationAdjustment('deepen').reason, 'insufficient-searches');
 assert.equal(getAssimilationAdjustment('target', A).after, 22);
 assert.equal(getAssimilationAdjustment('target', A).primary, B);
 assert.equal(getHealingPreview().primary, winner);
@@ -269,7 +274,7 @@ gameState.setAssimilation(99, A);
 begin(B);
 assert.equal(gameState.recordAssimilationSearch(B, 2, 0, 0), 1);
 finish();
-assert.equal(getAssimilationAdjustment('deepen').reason, 'full');
+assert.equal(gameState.getAssimilation(), 100);
 begin(C);
 assert.equal(gameState.recordAssimilationSearch(C, 2, 0, 0), 0);
 finish();
@@ -374,7 +379,7 @@ assert(inventoryStore.settleRun(last.runId, 'extract', 4).ok);
 assert(inventoryStore.commitFrameTransaction(saveManager.prepareRiftCommit({ ...last, state: {
   phase: 'settled', conditions: frame.state.conditions } })));
 reload();
-assert.equal(getAssimilationAdjustment('deepen').reason, 'return-pending');
+assert.equal(getAssimilationAdjustment('target', A).reason, 'return-pending');
 const extracted = inventoryStore.getRun()!;
 const credit = gameState.getKindlingReserve();
 deny = true;

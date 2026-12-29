@@ -2,7 +2,7 @@
 
 **[打开游戏现状地图](atlas.html#overview)**。从一趟出击的五个阶段开始，也可以直接[查找系统](atlas.html#systems)、[查看依赖](atlas.html#relations)或[核对知识状态](atlas.html#status)。地图可在桌面浏览器断网打开。实机图和试算在页内，打开源文件需要本地仓库。试算不会访问游戏存档。
 
-[同化与疗愈](atlas.html#COH-F054)是首个完整样板。选定一趟异源出发，先比较保留、深化、定向和广谱疗愈各自的消耗与后果，再沿[玩家旅程](atlas.html#COH-F054/journey)找到正式入口。每一步可以查[设计原则](atlas.html#COH-F054/rules)、实现与测试。用[数值试算](atlas.html#COH-F054/sim)改变条件，到[实测](atlas.html#COH-F054/proof)核对当时的版本与观察限制。[迭代对比](atlas.html#COH-F054/diff)只替换两版参数，使用当前公式、档位与巡兵条件。旧书签仍可直接跳到相应栏目。
+[同化与疗愈](atlas.html#COH-F054)是首个完整样板。选定一趟异源出发，先比较保留、定向和广谱疗愈各自的消耗与后果，再沿[玩家旅程](atlas.html#COH-F054/journey)找到正式入口。每一步可以查[设计原则](atlas.html#COH-F054/rules)、实现与测试。用[数值试算](atlas.html#COH-F054/sim)改变条件，到[实测](atlas.html#COH-F054/proof)核对当时的版本与观察限制。[迭代对比](atlas.html#COH-F054/diff)只替换两版参数，使用当前公式、档位与巡兵条件。旧书签仍可直接跳到相应栏目。
 
 ## 日常怎样维护
 

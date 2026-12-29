@@ -23,8 +23,12 @@ export function describe(id) {
   const feature=features.find(f=>f.id===id);
   const related=features.filter(f=>feature.dependsOn.includes(f.id)||f.dependsOn.includes(id))
     .map(f=>({id:f.id,title:f.title,upstream:feature.dependsOn.includes(f.id),summary:f.summary}));
-  const evidence=json('docs/game-state/'+atlas.evidenceFile).filter(e=>k.evidence.includes(e.id))
-    .map(({sources,...entry})=>entry);
+  const records=json('docs/game-state/'+atlas.evidenceFile).filter(e=>k.evidence.includes(e.id));
+  const evidence=records.map(({sources,...entry})=>entry);
+  // A new UI capture must never re-date an older playthrough or comparison.
+  const paths=new Set(k.journey.flatMap(step=>step.proof));
+  const proofIndex=Object.fromEntries(records.flatMap(e=>e.sources.filter(s=>paths.has(s.path))
+    .map(s=>[s.path,{id:e.id,caption:s.note}])));
   const spec=activeSpec(read(k.spec)),rules=Object.fromEntries(spec.principles);
   const extract = (title,lead) => {
     if (!spec.sections.has(title)) throw Error(k.spec+' 缺少标题 '+title);
@@ -43,7 +47,7 @@ export function describe(id) {
     return {...s,entries:selected.map(([,id,title,body])=>({id,title,body:text(body.replace(/^<a .*$/gm,''))}))};
   });
   return {id,title:k.purpose,purpose:lead(k.purpose),spec:k.spec,contractFile:k.contractFile,
-    rules:Object.fromEntries(k.contracts.map(key=>[key,rules[key]])),journey,related,decisions,evidence,
+    rules:Object.fromEntries(k.contracts.map(key=>[key,rules[key]])),journey,related,decisions,evidence,proofIndex,
     tradeoffs:k.tradeoffs.map(excerpt),unknowns:k.unknowns.map(excerpt),delivery:feature.delivery,work:feature.work};
 }
 
@@ -94,7 +98,7 @@ export async function buildGuide(id,{check=false,since,report}) {
     if (stale.length) throw Error(stale.join('\n'));
     if (!since) save('docs/design-notes/assimilation-worlds.html',html,check);
     const comparison=doc.journey.flatMap(s=>s.proof).find(p=>p.endsWith('/comparison.json'));
-    Object.assign(doc,{example,sim:html,sample:comparison?json(comparison):null});
+    Object.assign(doc,{example,sim:html,comparison,sample:comparison?json(comparison):null});
     Object.assign(doc.delta,{comparisons,changes,comparisonNote});
   }
   doc.images=await assets(doc);

@@ -27,7 +27,7 @@ test('the checked-in page and same-version guide agree without side effects', as
   const sim=load(current.html);
   const home=sim.ids.indexOf('crystal-fibre'), away=sim.ids.indexOf('cinder-ridge');
   const start=sim.ids.map((_,i)=>i===home?84:0);
-  const options=sim.choices(start,home,'two',false);
+  const options=sim.choices(start,'two',false);
   for (const row of current.example.rows) {
     const a=row.id==='keep'?start:options.find(x=>x.id===(row.id==='target'?'target'+home:row.id)).a;
     const winner=sim.candidates(a)[0]??null;

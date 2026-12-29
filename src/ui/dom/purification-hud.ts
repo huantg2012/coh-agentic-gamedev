@@ -1,5 +1,7 @@
 /** Tide and supplies stay on the edges. The scene supplies one eligible target
  * to both the prompt and keyboard, and checks it again on pointer activation. */
+import { bodyPercent, primaryName } from '../assimilation-readout';
+import { printText } from './print-text';
 import { gameState } from '@/managers/game-state';
 import { impactSystem, SEVERITY_LABEL, type ForecastSeverity } from '@/systems/impact-system';
 import { tideSystem } from '@/systems/tide-system';
@@ -63,6 +65,11 @@ function preview(target: InteractionTarget): string {
       ? `　·　${forecast.severityCertain ? '预计' : '可能遭遇'}${SEVERITY_LABEL[forecast.severity]}冲击`
       : '';
     return `第 ${gameState.getCycle() + 1} 次出击${intensity}`;
+  }
+  if (target.type === 'growth' && gameState.getAssimilation() > 0) {
+    const primary = gameState.getAssimilationPrimary();
+    const name = primaryName(primary, gameState.getAssimilationSources());
+    return printText('总同化 ' + bodyPercent(gameState.getAssimilation()) + '　·　' + (primary ? '主源 ' : '') + name);
   }
   const data = target.moduleData;
   if (!data) return '';

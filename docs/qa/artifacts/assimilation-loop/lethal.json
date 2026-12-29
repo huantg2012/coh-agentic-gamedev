@@ -1,0 +1,125 @@
+{
+  "job": {
+    "tag": "lethal",
+    "world": "cinder-ridge",
+    "grade": "severe",
+    "route": "greedy",
+    "seed": 156,
+    "source": "crystal-fibre"
+  },
+  "field": {
+    "package": "r100-cinder-ridge",
+    "mode": "primary-v2",
+    "effect": {
+      "primary": "crystal-fibre",
+      "worldId": "cinder-ridge",
+      "points": 100,
+      "relation": "foreign",
+      "sightBonus": 0,
+      "perceptionFactor": 1.8,
+      "speedFactor": 0.56,
+      "damageFactor": 5,
+      "pollutionFactor": 1.8,
+      "friendly": false,
+      "lethal": true
+    },
+    "sight": "8.5 米",
+    "speed": 0.551591722412864,
+    "hud": "主源 晶化林床 100.0%　异源 · 致命"
+  },
+  "estimate": "预计视距 8.5 米",
+  "hash": "839722a3",
+  "reason": "player_died",
+  "saved": true,
+  "start": {
+    "ms": 20,
+    "at": [
+      140,
+      1044
+    ],
+    "hp": 100,
+    "poll": 15.01,
+    "assim": 100,
+    "load": 30,
+    "cap": 160,
+    "fuel": 0,
+    "wear": 60,
+    "kills": 0,
+    "hits": 0,
+    "searches": 0,
+    "fire": 0,
+    "gain": [],
+    "charges": [],
+    "paid": {
+      "natural": 0.014781405599999973
+    },
+    "pursuit": 0,
+    "full": 0,
+    "peak": 15.01,
+    "forwardMetres": 8.48888632297358
+  },
+  "end": {
+    "ms": 2920,
+    "at": [
+      198,
+      1057
+    ],
+    "hp": 0,
+    "poll": 32.18,
+    "assim": 100,
+    "load": 30,
+    "cap": 160,
+    "fuel": 0,
+    "wear": 0,
+    "kills": 0,
+    "hits": 1,
+    "searches": 0,
+    "fire": 0,
+    "gain": [],
+    "charges": [],
+    "paid": {
+      "natural": 2.7839842055999706,
+      "detection": 5.4,
+      "gear-hit": 9
+    },
+    "pursuit": 1300,
+    "full": 0,
+    "peak": 32.18
+  },
+  "beforeReturn": {
+    "assimilation": 100,
+    "sources": {
+      "version": 1,
+      "worlds": {
+        "crystal-fibre": 100
+      },
+      "unattributed": 0
+    },
+    "progress": {
+      "version": 1,
+      "primary": "crystal-fibre",
+      "tieSeed": 2486463558,
+      "route": {
+        "remaining": 3,
+        "seed": 1578463767,
+        "worldId": "crystal-fibre"
+      },
+      "contacts": [],
+      "trip": {
+        "runId": "a7c657cb-30c2-4ae3-bfb3-7bea22c41e8a",
+        "worldId": "cinder-ridge",
+        "searches": 0,
+        "before": 100
+      },
+      "opportunity": null
+    },
+    "cycle": 1,
+    "kindlingReserve": 0,
+    "healingCycles": 0,
+    "integrity": {
+      "CORE": 70,
+      "STORAGE": 70,
+      "PURIFIER": 70
+    }
+  }
+}

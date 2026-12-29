@@ -10,7 +10,7 @@ import { getAssimilationAdjustment, getHealingPreview, performAssimilationAdjust
 import { saveManager } from '@/managers/save-manager';
 import { DESTINATIONS, DIRECTED_VISITS, initialPrimaryRoute, settlePrimaryRoute } from '@/systems/assimilation-route';
 import {
-  ASSIMILATION_MAX, DEEPEN_POINTS, FIRST_CONTACT_POINTS, FRIENDLY_POINTS, LETHAL_POINTS, POLLUTION_SATURATION,
+  ASSIMILATION_MAX, DIRECTED_DEEP_HEAL_POINTS, FIRST_CONTACT_POINTS, FRIENDLY_POINTS, LETHAL_POINTS, POLLUTION_SATURATION,
   getPrimaryModulators, primaryCandidates, resolvePrimaryAssimilation, type AssimilationSources,
 } from '@/systems/assimilation-system';
 import { contaminantSystem } from '@/systems/contaminant-system';
@@ -156,7 +156,7 @@ contract('ASSIM-04', () => {
 });
 
 contract('ASSIM-05', () => {
-  for (const action of ['target', 'deepen', 'broad'] as const) {
+  for (const action of ['target', 'broad'] as const) {
     returnWithFuel();
     const before = gameState.getState(), tide = tideSystem.getState();
     const quote = action === 'broad' ? getHealingPreview() : getAssimilationAdjustment(action, home);
@@ -171,12 +171,12 @@ contract('ASSIM-05', () => {
       assert.deepEqual(gameState.getState().modules, before.modules);
       assert.deepEqual(tideSystem.getState(), tide);
     }
-    assert(action === 'deepen' ? gameState.getAssimilation() > before.assimilation : gameState.getAssimilation() < before.assimilation);
+    assert(gameState.getAssimilation() < before.assimilation);
     assert.equal(gameState.getAssimilation(), 'after' in quote ? quote.after : quote.assimilationAfter);
     assert.deepEqual(gameState.getAssimilationSources(), quote.sources);
     assert.equal(gameState.getKindlingReserve(), before.kindlingReserve);
     assert.equal(gameState.getAssimilationOpportunity(), null);
-    assert(!performAssimilationAdjustment('deepen').ok && !performAssimilationAdjustment('target', home).ok);
+    assert(!performAssimilationAdjustment('target', home).ok);
   }
 });
 
@@ -185,7 +185,7 @@ contract('ASSIM-06', () => {
   // the linked browser test, which has its own isolated scene.
   returnWithFuel();
   const before = gameState.getState(), choices = healingChoices();
-  assert.deepEqual(choices.map(c => c.action).sort(), ['broad', 'deepen', 'target']);
+  assert.deepEqual(choices.map(c => c.action).sort(), ['broad', 'target']);
   for (const [i, { action, preview }] of choices.entries()) {
     assert(preview.available);
     const expected = 'worldId' in preview ? sourcePoints(preview.sources, preview.worldId!) : preview.assimilationAfter;
@@ -203,10 +203,11 @@ contract('ASSIM-06', () => {
   assert.deepEqual(gameState.getState(), before);
   // Create a prospective tie: only the candidates are knowable before commit.
   // Fit both candidates inside the cap even when first-contact rates change.
-  const current = (ASSIMILATION_MAX - DEEPEN_POINTS) / 4;
+  if (DIRECTED_DEEP_HEAL_POINTS >= ASSIMILATION_MAX) return;
+  const current = (ASSIMILATION_MAX - DIRECTED_DEEP_HEAL_POINTS) / 4;
   gameState.setAssimilation(current, home);
-  gameState.setAssimilation(2 * current + DEEPEN_POINTS, away);
-  const next = healingChoices(), i = next.findIndex(c => c.action === 'deepen');
+  gameState.setAssimilation(2 * current + DIRECTED_DEEP_HEAL_POINTS, away);
+  const next = healingChoices(), i = next.findIndex(c => c.target === away);
   const html = healingReadout(next, i, true, false);
   assert(html.includes(sourceName(home)) && html.includes(sourceName(away)) && html.includes('等概率'));
   assert.equal(next[i]!.preview.primary, null);
@@ -232,7 +233,7 @@ contract('ASSIM-07', () => {
     assert.equal(getDestinationEffect().primary, before.primary);
     const preview = getHealingPreview();
     if (preview.assimilationAfter > 0) assert.equal(preview.primary, before.primary);
-    getAssimilationAdjustment('deepen');
+    getAssimilationAdjustment('target', home);
     healingReadout(healingChoices(), 0, true, true);
     assert.deepEqual(gameState.getState().assimilationProgress, before);
     assert(saveManager.trySave());
@@ -262,6 +263,24 @@ contract('ASSIM-08', () => {
     assert.deepEqual(impact(points, world), standard);
     assert.deepEqual(impact(ASSIMILATION_MAX, world), standard);
     assert.deepEqual(impact(ASSIMILATION_MAX, world, true), standard);
+  }
+});
+
+contract('ASSIM-09', () => {
+  returnWithFuel();
+  const before = gameState.getState();
+  const { runId, worldId } = before.assimilationProgress.opportunity!;
+  assert(!performAssimilationAdjustment('deepen' as never, worldId).ok);
+  assert.throws(() => gameState.applyAssimilationAdjustment(runId, worldId, before.assimilation + 1));
+  assert.equal(gameState.recordAssimilationSearch(worldId, 3, 0, 0), 0);
+  assert.deepEqual(gameState.getState(), before);
+  const choices = healingChoices();
+  for (const [i, choice] of choices.entries()) {
+    const p = choice.preview;
+    assert(('after' in p ? p.after : p.assimilationAfter) < before.assimilation);
+    const html = healingReadout(choices, i, true, false);
+    assert(!html.includes('深化'));
+    assert(html.includes('总同化') && html.includes('主源') && html.includes(sourceName(home)));
   }
 });
 

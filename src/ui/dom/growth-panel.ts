@@ -206,6 +206,7 @@ function onKeyDown(e: KeyboardEvent): void {
       if (count > 1) {
         healingIndex = (healingIndex + (e.key === 'ArrowDown' ? 1 : -1) + count) % count;
         renderHealing(true);
+        panel?.querySelector<HTMLButtonElement>('.healing-choice.card-selected')?.focus({ preventScroll: true });
       }
       return;
     }

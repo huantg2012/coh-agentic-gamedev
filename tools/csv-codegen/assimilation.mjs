@@ -20,7 +20,7 @@ export function generateAssimilation(check = false) {
     || [foreign_speed_loss, hostility_reduction, equipment_resistance_cap, growth_resistance_cap, speed_loss]
       .some(v => !(v >= 0 && v < 1))
     || [primary_friendly_threshold, foreign_lethal_threshold, directed_heal_points, directed_deep_heal_points,
-      values.first_contact_points, values.deepen_points, values.healing_per_cycle].some(v => !(v > 0 && v <= maximum))
+      values.first_contact_points, values.healing_per_cycle].some(v => !(v > 0 && v <= maximum))
     || directed_deep_heal_points < directed_heal_points) throw new Error('Invalid assimilation range or threshold');
   const output = `// Generated from data/assimilation.csv. Do not edit.\nexport const ASSIMILATION_RULES = ${JSON.stringify(values, null, 2)} as const;\n`;
   if (check) {

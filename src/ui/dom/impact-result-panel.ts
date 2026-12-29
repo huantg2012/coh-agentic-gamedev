@@ -50,6 +50,8 @@ export interface ImpactPanelOptions {
   healing?: { before: number; after: number; primary?: string };
   /** First return still has a report, but no impact, defense use or offering charge. */
   firstReturnExempt?: boolean;
+  /** An earned opportunity is distinct from meeting the purifier HP threshold. */
+  returnTreatment?: string;
   chargeChanges?: readonly ChargeChangeEntry[];
   /** Full defense-engine output for this impact (undefined = no defense slots active). */
   defenseResult?: DefenseResult;
@@ -270,7 +272,9 @@ function buildHtml(damages: readonly ImpactDamageEntry[], intensity: number, opt
   const milestone = options.stabilityMilestoneMessage
     ? `<h3>稳定度</h3><p>${printText(options.stabilityMilestoneMessage)}</p>`
     : '';
-  const journal = charges + notes + prediction + tide + milestone;
+  const treatment = options.returnTreatment
+    ? `<h3>培养藏</h3><p class="readout-copy">${printText(options.returnTreatment)}</p>` : '';
+  const journal = treatment + charges + notes + prediction + tide + milestone;
   return `<div class="panel-heading">
     <h2 class="panel-title" id="impact-heading">${heading}</h2>
   </div>
@@ -288,12 +292,12 @@ function buildHtml(damages: readonly ImpactDamageEntry[], intensity: number, opt
         <div class="impact-contents">
           ${
             healing
-              ? `<h3>同化变化</h3><div class="healed">${printText(bodyPercent(healing.before))} → ${printText(bodyPercent(healing.after))}</div>
+              ? `<h3>广谱疗愈 · 总同化</h3><div class="healed">${printText(bodyPercent(healing.before))} → ${printText(bodyPercent(healing.after))}</div>
             ${healing.primary ? '<p class="readout-copy">' + printText(healing.primary) + '</p>' : ''}
             <p class="readout-note">净化点已承受一次冲击。潮汐前进了一轮，供奉照常生效。</p>`
               : ''
           }
-          ${!charges && !notes && !healing ? illustration : ''}
+          ${!charges && !notes && !healing && !treatment ? illustration : ''}
           ${journal || (healing ? '' : `<p class="readout-copy">${exempt ? '三台装置维持原有的完整度。' : '本次没有供奉变化。'}</p>`)}
           ${exempt ? '<p class="readout-note">下次归来将承受冲击。可在泵堂查看预告，提前修复装置或放置供奉。</p>' : ''}
         </div>

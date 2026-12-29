@@ -52,7 +52,7 @@ import { DESTINATIONS } from '@/systems/assimilation-route';
 import { audioManager } from '@/managers/audio-manager';
 import { saveManager } from '@/managers/save-manager';
 import { performAssimilationAdjustment, performHealingCycle, type HealingCycleResult } from '@/managers/healing-cycle';
-import { bodyPercent, sourceName } from '@/ui/assimilation-readout';
+import { bodyPercent, primaryName, sourceName, sourceRows } from '@/ui/assimilation-readout';
 import { sourcePoints } from '@/managers/assimilation-progress';
 import type { HealingChoice } from '@/ui/dom/healing-readout';
 import { contaminantSystem } from '@/systems/contaminant-system';
@@ -495,6 +495,8 @@ export class PurificationScene extends Phaser.Scene {
           if (transformResults.length === 0) this.havenNarration.queueArrival(survived ? 'haven.return' : 'haven.return-lost');
         }, {
           firstReturnExempt: impactResult.skipped,
+          returnTreatment: gameState.getAssimilation() > 0 && gameState.getAssimilationOpportunity()?.impactOccurred
+            ? '获得一次定向疗愈机会。下次出发前，可在培养藏选择要减轻的来源。' : undefined,
           chargeChanges: chargeChanges.length > 0 ? chargeChanges : undefined,
           defenseResult: impactResult.defenseResult,
           baseDamagePerModule: impactResult.baseDamagePerModule,
@@ -878,7 +880,7 @@ export class PurificationScene extends Phaser.Scene {
     this.restoreInteractionFocus(true);
     if (choice.action !== 'broad') {
       const previous = gameState.getAssimilationSources();
-      const previousPrimary = gameState.getAssimilationPrimary();
+      const label = sourceRows(previous, gameState.getAssimilationPrimary()).find(row => row.id === choice.target)?.name;
       const outcome = performAssimilationAdjustment(choice.action, choice.target);
       if (!outcome.ok && outcome.reason !== 'storage-failed') {
         showToastInline('归返情况已变化，请回培养藏重新查看。', {});
@@ -891,10 +893,9 @@ export class PurificationScene extends Phaser.Scene {
         this.player.setInputEnabled(!this.menuEntry && !saveManager.hasPendingSave());
         purificationHud.refresh();
         this.chamber?.pulse('growth', 'player');
-        const change = (choice.action === 'deepen' ? '深化' : '疗愈') + sourceName(result.worldId);
+        const change = '疗愈' + (label ?? sourceName(result.worldId));
         const read = (sources: typeof previous) => bodyPercent(sourcePoints(sources, result.worldId!)).replace(/\.0%$/, '%');
-        const primary = result.primary === previousPrimary && result.candidates.length < 2 ? ''
-          : result.primary ? '　·　主源 ' + sourceName(result.primary) : '　·　无主源';
+        const primary = '　·　' + (result.primary ? '主源 ' : '') + primaryName(result.primary, result.sources);
         showToastInline(`${change}　${read(previous)} → ${read(result.sources)}${primary}`,
           { color: 'var(--sea)', durationMs: 4200 });
       };
@@ -933,7 +934,7 @@ export class PurificationScene extends Phaser.Scene {
       this.showNewToolToast(result.transforms);
     }, {
       healing: { before: result.before, after: result.after,
-        primary: gameState.getAssimilationPrimary() ? '主源　' + sourceName(gameState.getAssimilationPrimary()) : undefined },
+        primary: (gameState.getAssimilationPrimary() ? '主源　' : '') + primaryName(gameState.getAssimilationPrimary(), gameState.getAssimilationSources()) },
       chargeChanges: this.computeChargeChanges(chargesBefore, result.transforms),
       defenseResult: impact.defenseResult,
       baseDamagePerModule: impact.baseDamagePerModule,

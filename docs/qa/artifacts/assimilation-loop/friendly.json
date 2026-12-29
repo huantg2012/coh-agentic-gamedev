@@ -1,0 +1,189 @@
+{
+  "job": {
+    "tag": "friendly",
+    "world": "crystal-fibre",
+    "grade": "severe",
+    "route": "avoid",
+    "seed": 156,
+    "source": "crystal-fibre"
+  },
+  "field": {
+    "package": "r100-crystal-fibre",
+    "mode": "primary-v2",
+    "effect": {
+      "primary": "crystal-fibre",
+      "worldId": "crystal-fibre",
+      "points": 100,
+      "relation": "matched",
+      "sightBonus": 0.15,
+      "perceptionFactor": 0,
+      "speedFactor": 1.2,
+      "damageFactor": 1,
+      "pollutionFactor": 1,
+      "friendly": true,
+      "lethal": false
+    },
+    "sight": "10.3 米",
+    "speed": 1.1819901358704,
+    "hud": "主源 晶化林床 100.0%　同源 · 友好"
+  },
+  "estimate": "预计视距 10.3 米",
+  "hash": "34b1fe9e",
+  "reason": "extract",
+  "saved": true,
+  "start": {
+    "ms": 20,
+    "at": [
+      140,
+      1044
+    ],
+    "hp": 100,
+    "poll": 15.01,
+    "assim": 100,
+    "load": 30,
+    "cap": 160,
+    "fuel": 0,
+    "wear": 60,
+    "kills": 0,
+    "hits": 0,
+    "searches": 0,
+    "fire": 0,
+    "gain": [],
+    "charges": [],
+    "paid": {
+      "natural": 0.008220107999999726
+    },
+    "pursuit": 0,
+    "full": 0,
+    "peak": 15.01,
+    "forwardMetres": 10.332979634151494
+  },
+  "decision": {
+    "ms": 3520,
+    "at": [
+      211,
+      1044
+    ],
+    "hp": 100,
+    "poll": 16.45,
+    "assim": 100,
+    "load": 43,
+    "cap": 160,
+    "fuel": 1,
+    "wear": 60,
+    "kills": 0,
+    "hits": 0,
+    "searches": 1,
+    "fire": 0,
+    "gain": [
+      "coat_canvas"
+    ],
+    "charges": [],
+    "paid": {
+      "natural": 1.4460201079999369
+    },
+    "pursuit": 0,
+    "full": 0,
+    "peak": 16.45,
+    "calm": true
+  },
+  "second": {
+    "ms": 18420,
+    "at": [
+      1133,
+      914
+    ],
+    "hp": 92,
+    "poll": 27.57,
+    "assim": 100,
+    "load": 73,
+    "cap": 160,
+    "fuel": 3,
+    "wear": 60,
+    "kills": 0,
+    "hits": 0,
+    "searches": 2,
+    "fire": 0,
+    "gain": [
+      "coat_canvas",
+      "crowbar"
+    ],
+    "charges": [],
+    "paid": {
+      "natural": 7.566940107999565,
+      "ground": 4.999999999999998
+    },
+    "pursuit": 0,
+    "full": 0,
+    "peak": 27.57
+  },
+  "end": {
+    "ms": 31787,
+    "at": [
+      1515,
+      851
+    ],
+    "hp": 92,
+    "poll": 33.33,
+    "assim": 100,
+    "load": 93,
+    "cap": 160,
+    "fuel": 3,
+    "wear": 60,
+    "kills": 0,
+    "hits": 0,
+    "searches": 3,
+    "fire": 0,
+    "gain": [
+      "coat_canvas",
+      "crowbar",
+      "layered_hide"
+    ],
+    "charges": [],
+    "paid": {
+      "natural": 13.330336727752439,
+      "ground": 4.999999999999998
+    },
+    "pursuit": 0,
+    "full": 0,
+    "peak": 33.33
+  },
+  "beforeReturn": {
+    "assimilation": 100,
+    "sources": {
+      "version": 1,
+      "worlds": {
+        "crystal-fibre": 100
+      },
+      "unattributed": 0
+    },
+    "progress": {
+      "version": 1,
+      "primary": "crystal-fibre",
+      "tieSeed": 831819717,
+      "route": {
+        "remaining": 3,
+        "seed": 700550267,
+        "worldId": "ruptured-film"
+      },
+      "contacts": [
+        "crystal-fibre"
+      ],
+      "trip": {
+        "runId": "254435a9-3494-4d8f-94bf-f00f6b3771d5",
+        "worldId": "crystal-fibre",
+        "searches": 3,
+        "before": 100
+      },
+      "opportunity": null
+    },
+    "cycle": 1,
+    "kindlingReserve": 0,
+    "healingCycles": 0,
+    "integrity": {
+      "CORE": 70,
+      "STORAGE": 70,
+      "PURIFIER": 70
+    }
+  }
+}

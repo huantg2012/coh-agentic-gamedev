@@ -17,13 +17,12 @@ const prose = body => join(body.split('\n\n'),p=>{
   return lines[0].startsWith('|')?table(cells(lines[0]),lines.slice(2).map(cells)):`<p>${esc(p).replaceAll('\n','<br>')}</p>`;
 });
 const excerpts = items=>join(items,x=>details(x.title,`<article>${prose(x.body)}</article>`));
-const ev = data.evidence.at(-1);
+const evidenceFor = file => data.evidence.find(e=>e.id===data.proofIndex[file]?.id);
 const stamp = e=>`${esc(e.id)} · ${esc(e.date)} · ${esc(e.revision.slice(0,9))}`;
 const freshness = e=>({changed:'关联实现已有变动，请复核实测范围',unknown:'无法核对实测版本',unchanged:'所查实现与记录一致'})[e.freshness];
 const pages = {choice:'玩法抉择',journey:'玩家旅程',rules:'规则与关联',...(data.sim?{sim:'试算'}:{}),proof:'实测',diff:'迭代'};
 const cover=Object.keys(images).find(p=>p.endsWith('/contact-field.png'))||Object.keys(images)[0];
-const captions={'contact-field':'新档初入晶化林床，尚未同化','healing-target-live':'定向疗愈的代价与得失','healing-details':'展开详情后仍可核对消耗','healing-broad':'广谱疗愈的冲击预告','healing-result':'调整后的身体','healing-tie':'最高并列的预览','healing-drawn':'随机去向已确定','healing-deepen-live':'深化会消耗归返机会','warning':'异源风险确认','gate':'出发口的去向选择'};
-const caption = p => captions[p.split('/').at(-1).split('.')[0]]||p.split('/').at(-1);
+const caption = p => data.proofIndex[p]?.caption || p.split('/').at(-1);
 const image = p=>`<img src="${images[p].url}" alt="${esc(caption(p))}">`;
 let choice=0, grade='severe';
 function home(){
@@ -54,7 +53,7 @@ function steps(n){
 const refs = paths => `<div class="refs">${join(paths,p=>source(p))}</div>`;
 const rule=(key)=>`<a class="rule" href="${base}rules/${esc(key)}"><code>${esc(key)}　↗</code>${esc(rules[key])}</a>`;
 function scene(n,p){
-  const s=journey[n],file=s.photos[p]||s.photos[0];
+  const s=journey[n],file=s.photos[p]||s.photos[0],ev=evidenceFor(file);
   return `${kicker('从出发到再出发')}<div class="row"><h2>${esc(s.title)}</h2>${a('#journey/'+((n+1)%journey.length),n===journey.length-1?'回到出发口 ↺':'下一步 →')}</div>${steps(n)}
   <div class="scene">${file?`<figure><button class="photo" data-zoom="${esc(file)}">${image(file)}</button>
     <figcaption><span>${esc(caption(file))}　⤢</span>${ev?stamp(ev):''}</figcaption>
@@ -81,15 +80,15 @@ function relationships(key){
 }
 function proof(){
   const rows=sample?.rows.filter(r=>r.grade===grade);
-  const c=sample?.conditions;
+  const c=sample?.conditions,ev=evidenceFor(data.comparison);
   return `${kicker('有范围的历史记录')}<div class="row"><h2>${sample?'同一张地图，三种身体':'实测与待验证问题'}</h2>
   ${sample?`<div class="grades">${join(['low','medium','severe'],(g,i)=>`<button aria-pressed="${g===grade}" data-grade="${g}">${['低','中','重'][i]}污染</button>`)}</div>`:''}</div>
-  ${sample?`<p class="note">晶化林床 · 地图种子 ${c.seed} · ${stamp(ev)}　${freshness(ev)}</p>
+  ${sample?`<p class="note">晶化林床 · 地图种子 ${c.seed} · ${ev?stamp(ev)+'　'+freshness(ev):'未登记实测版本'}</p>
   <div class="stats">${join(rows,r=>`<div class="box stat"><h3>${!r.primary?'新档':(r.primary===c.world?'同源':'异源')+' '+r.points+' 点'}</h3>
   <p><b>${esc(r.result==='extract'?'撤离':r.result==='player_died'?'阵亡':r.result)}</b>　剩余生命 ${r.hp}</p>
   ${join([['视距',r.sightM.toFixed(2)+' 米'],['巡兵察觉',r.patrolSightM.toFixed(2)+' 米'],['移速',r.speedMps.toFixed(2)+' 米/秒'],['受到追击',(r.pursuitMs/1000).toFixed(1)+' 秒'],['带回薪柴',r.kindlingSettled]],([k,v])=>`<div class="row">${k}<b>${v}</b></div>`)}</div>`)}</div>
   <article>${esc(c.scope)}</article>${details('试验方法与取样时机',esc(c.method+c.measurement))}`:''}
-  ${join(data.evidence,e=>`<article class="box">${kicker(stamp(e))}<p>${esc(e.scope)}</p><p class="note">${esc(e.limitations)}</p>${a('#evidence/'+e.id,'查看证据与来源 →')}</article>`)}
+  ${join(data.evidence.toReversed(),e=>`<article class="box">${kicker(stamp(e))}<p>${esc(e.scope)}</p><p class="note">${esc(e.limitations)}</p>${a('#evidence/'+e.id,'查看证据与来源 →')}</article>`)}
   ${join(data.unknowns,x=>`<h3 class="block">${esc(x.title)}</h3><article>${prose(x.body)}</article>`)}
   <h3 class="block">实机画面</h3>${steps()}${details('原始图像与记录',refs([...new Set(journey.flatMap(s=>s.proof))]))}`;
 }

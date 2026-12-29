@@ -145,10 +145,11 @@ function projectPhysiology(options: InventoryPresenterOptions): InventoryPanelSn
     const effect = getDestinationEffect();
     return {
       assimilation,
-      reading: bodyReading(assimilation, composition),
+      reading: bodyReading(assimilation, composition, effect.primary),
       composition,
       effect,
       firstContact: !gameState.hasAssimilationContact(effect.worldId),
+      losesTreatment: assimilation > 0 && !!gameState.getAssimilationOpportunity()?.impactOccurred,
       opening: departureExposure(gameState.getSortieModifiers().startingChaos, gameState.getPendingSideEffects()),
       growthResistance: growthSystem.getModifiers().chaosResist,
     };
@@ -156,7 +157,8 @@ function projectPhysiology(options: InventoryPresenterOptions): InventoryPanelSn
   if (options.mode !== 'rift') return;
   const world = options.getAssimilationWorld?.();
   const effect = world ? resolvePrimaryAssimilation(gameState.getAssimilationSources(), gameState.getAssimilationPrimary(), world) : undefined;
-  return projectFieldPhysiology(options.getAssimilation?.(), options.getFieldSight?.(), options.patrolSight, effect);
+  const body = projectFieldPhysiology(options.getAssimilation?.(), options.getFieldSight?.(), options.patrolSight, effect);
+  return effect && body ? { ...body, composition: gameState.getAssimilationSources() } : body;
 }
 
 export function projectCharmChoices(store: InventoryStore): InventoryPanelItem[] {

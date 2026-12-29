@@ -23,7 +23,7 @@ test('the player journey and agent lookup share active rules, references and evi
   }
   assert.equal(trace(doc,'unknown#something').matched,false);
   assert.equal(trace(doc,doc.evidence.at(-1).id).journey.length,doc.journey.length);
-  assert.equal(doc.decisions[0].entries.at(-1).id,'DEC-231');
+  assert.equal(doc.decisions[0].entries.at(-1).id,'DEC-232');
   assert.ok(doc.decisions[0].entries.some(e=>e.id==='DEC-228'));
 });
 

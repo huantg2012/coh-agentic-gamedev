@@ -1,5 +1,7 @@
 # 主源同化的实机验收
 
+> 这份记录对应 2026-12-28 的旧版。培养藏增加同化的操作已撤销。当前流程和界面见[同化循环验收](assimilation-loop.md)。
+
 2026-12-28　·　[正式设计](../specs/system-assimilation-healing.md)　·　[离线试算](../design-notes/assimilation-worlds.html)　·　[数值表](../../data/assimilation.csv)
 
 **玩家在确认前能看见本次消耗。** 定向疗愈和深化共用一次归返机会。广谱疗愈需要净化点额外承受一次冲击。三者都不直接扣薪柴。实机跑过保留、取消、确认和读档，面板显示的消耗与存档结算一致。

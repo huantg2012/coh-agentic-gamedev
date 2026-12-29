@@ -42,7 +42,8 @@ try{
     await click('#loop-step [href="#'+id+'"]');
     await page.waitForSelector('.price');
     assert.equal(await page.locator('iframe:visible').count(),0);
-    const costs=[/不消耗/,/归返机会/,/归返机会/,/冲击/];
+    const costs=[/不消耗/,/归返机会/,/冲击/];
+    assert.equal(await page.locator('[data-choice]').count(),costs.length);
     for(const [n,expected] of costs.entries()){
       await click('[data-choice="'+n+'"]');
       assert.match(await page.innerText('.price'),expected);

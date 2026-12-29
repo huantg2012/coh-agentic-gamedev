@@ -9,8 +9,8 @@ import { printText } from './print-text';
 import { bindReportScroll } from './report-scroll';
 import { gameState } from '@/managers/game-state';
 import { isImpactExempt } from '@/systems/impact-system';
-import { ASSIMILATION_MAX, DEEPEN_POINTS } from '@/systems/assimilation-system';
-import { bodyPercent, sourceName } from '../assimilation-readout';
+import { ASSIMILATION_MAX } from '@/systems/assimilation-system';
+import { bodyPercent, primaryName, sourceName } from '../assimilation-readout';
 
 import { kitList, recap, bindRecap } from './gear-receipt';
 
@@ -62,18 +62,16 @@ function assimilationSummary(data: RiftResultData) {
       if (gain - longStay > 1e-8) changes.push('首次深入 +' + bodyPercent(gain - longStay));
       if (longStay > 0) changes.push('满污停留 +' + bodyPercent(longStay));
     }
-    if (trip.before > 0 || changes.length > 1) changes.push('总同化 ' + bodyPercent(amount));
+    if (!data.survived) changes.push('已保留');
   }
   let next = '';
-  if (data.survived && data.kindlingGained > 0 && trip.searches) {
-    const choices: string[] = [];
-    if (trip.searches >= 2 && amount < ASSIMILATION_MAX) {
-      choices.push('深化' + source + ' +' + bodyPercent(Math.min(DEEPEN_POINTS, ASSIMILATION_MAX - amount)));
-    }
-    if (!isImpactExempt(gameState.getCycle(), 'return') && amount > 0) choices.push('定向疗愈');
-    if (choices.length) next = '再出发前到培养藏　' + choices.join('　或　');
+  if (amount > 0) {
+    const primary = gameState.getAssimilationPrimary();
+    const body = '总同化 ' + bodyPercent(amount) + '　' + (primary ? '主源 ' : '')
+      + primaryName(primary, gameState.getAssimilationSources());
+    const earned = data.survived && data.kindlingGained > 0 && trip.searches > 0 && !isImpactExempt(gameState.getCycle(), 'return');
+    next = body + (earned ? '　·　归返后可到培养藏查看定向疗愈' : gain ? '　·　可在培养藏查看与疗愈' : '');
   }
-  if (!data.survived && changes.length) changes.push('已保留');
   if (!changes.length && !next && amount < ASSIMILATION_MAX && trip.searches === 1 && !gameState.hasAssimilationContact(trip.worldId)) {
     next = '下次在' + source + '搜完两处，就会留下当地的同化。';
   }

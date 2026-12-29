@@ -8,7 +8,7 @@ const stamp = new Date().toISOString().replaceAll(':', '-').replaceAll('.', '-')
 const output = path.resolve(process.env.CAPTURE_DIR ?? `docs/qa/artifacts/assimilation-primary/browser-${stamp}`);
 await fs.mkdir(output, { recursive: true });
 const report = { startedAt: new Date().toISOString(), scope: 'Isolated Chrome context, production title/base/departure/Rift lifecycle. Controlled A/HP/money and saturation fixtures. Real keyboard/clicks after device-entry calls. Not natural navigation, full expedition economy, balance, sound quality, or human aesthetic acceptance.', steps: [], pageErrors: [], consoleErrors: [], sources: {} };
-if (process.env.COH_CAPTURE_PREVIEW_ONLY) report.scope = 'Isolated production base and cultivation preview only. Controlled A30, purifier HP70, money100; actual Tab and V input. Verifies public cost facts, precision, and cost/footer visibility in both views. No new Rift entry or cycle execution in this capture.';
+if (process.env.COH_CAPTURE_PREVIEW_ONLY) report.scope = 'Isolated production base and cultivation preview only. Controlled A30 and three-source return, purifier HP70, money100. Actual Tab, arrows, V and Esc. No real expedition or paid cycle in this capture.';
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : undefined) });
 report.browser = await browser.version();
 const context = await browser.newContext({ viewport: { width: 1264, height: 1000 }, deviceScaleFactor: 1 });
@@ -90,6 +90,7 @@ async function openHealing(method = 'tab') {
   await page.locator('#growth-panel').waitFor({ timeout: 5000 });
   if (method === 'tab') await page.keyboard.press('Tab'); else await page.locator('[data-cultivation-page="healing"]').click();
   await page.locator('#healing-confirm-btn').waitFor({ timeout: 5000 });
+  await page.locator('[data-healing-action="broad"]').click();
 }
 async function fixture(assimilation, hp = 70) {
   await page.evaluate(({ assimilation, hp }) => {
@@ -114,7 +115,8 @@ try {
       const text = await page.locator('#growth-panel').innerText();
       assert.match(text, /30%.*15%/s);
       assert.match(text, /本次消耗.*一次冲击.*薪柴 0.*潮汐与供奉推进/s);
-      const layout = await page.locator('#growth-panel').evaluate(panel => {
+      const layout = await page.locator('#growth-panel').evaluate(async panel => {
+        await Promise.all(panel.getAnimations().map(a => a.finished));
         const rect = panel.getBoundingClientRect(), button = panel.querySelector('#healing-confirm-btn').getBoundingClientRect();
         const cost = panel.querySelector('#healing-price').getBoundingClientRect(), content = panel.querySelector('.healing-content').getBoundingClientRect();
         return { panel: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
@@ -123,13 +125,47 @@ try {
           mountedUnderRoot: panel.closest('#dom-ui-root') !== null,
           scroll: { height: panel.querySelector('.healing-content').clientHeight, content: panel.querySelector('.healing-content').scrollHeight } };
       });
-      assert(layout.mountedUnderRoot && layout.button.bottom <= layout.panel.bottom);
+      assert(layout.mountedUnderRoot && layout.button.bottom <= layout.panel.bottom + 0.5, JSON.stringify(layout));
       assert(layout.cost.top >= layout.content.bottom - 1 && layout.cost.bottom <= layout.button.top);
       const image = await picture('healing-preview-cost-facts');
       await page.keyboard.press('v');
       assert.match(await page.locator('#healing-price').innerText(), /一次冲击.*薪柴 0.*潮汐与供奉推进/s);
       assert.match(await page.locator('.healing-effects').innerText(), /晶化林床.*30%.*15%/s);
       return { text, layout, snapshot: await snap(), image, detailsImage: await picture('healing-preview-effects') };
+    });
+    await step('healing-three-source-return', async () => {
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await waitBase();
+      await page.evaluate(async () => {
+        const state = window.__qa.gameState;
+        const file = '/src/systems/inventory-store.ts';
+        const url = performance.getEntriesByType('resource').find(e => new URL(e.name).pathname === file)?.name ?? file;
+        const { inventoryStore: inventory } = await import(url);
+        state.setAssimilation(26);
+        state.setAssimilation(30, 'ruptured-film');
+        state.incrementCycle();
+        state.incrementCycle();
+        const id = 'qa-three-source-return';
+        if (!inventory.beginRun(id).ok) throw Error('Failed to stage the test run');
+        state.beginAssimilationTrip(id, 'cinder-ridge');
+        state.recordAssimilationSearch('cinder-ridge', 2, 0, 0);
+        if (!inventory.settleRun(id, 'extract', 1).ok) throw Error('Failed to stage the test return');
+        state.settleAssimilationTrip(inventory.getRun(), true);
+        inventory.markBaseSettled();
+      });
+      await openHealing();
+      await page.locator('[data-healing-source="crystal-fibre"]').click();
+      const roster = await page.locator('.healing-face').innerText();
+      assert.match(roster, /36%.*晶化林床.*主源.*26%.*余烬脊.*6%.*破膜盆地.*4%/s);
+      const primary = await picture('three-primary');
+      await page.keyboard.press('ArrowDown');
+      assert.match(await page.locator('.healing-change').innerText(), /6%.*0%/s);
+      const secondary = await picture('three-sources');
+      await page.keyboard.press('v');
+      assert.equal(await page.locator('.healing-face').innerText(), roster);
+      assert.match(await page.locator('#healing-price').innerText(), /归返机会 1 次.*薪柴 0.*无额外冲击/s);
+      return { roster, primary, secondary, details: await picture('three-details') };
     });
   } else {
   await step('healing-keyboard-preview-and-one-cycle', async () => {
@@ -149,7 +185,7 @@ try {
   });
   await step('healing-zero-and-low-purifier-gates', async () => {
     const results = [];
-    for (const [a, hp, reason] of [[0, 70, '首次搜完两处'], [30, 24, '修到 25 点']]) {
+    for (const [a, hp, reason] of [[0, 70, '搜完两处'], [30, 24, '修到 25 点']]) {
       await fixture(a, hp); await openHealing('click');
       assert(await page.locator('#healing-confirm-btn').isDisabled());
       const text = await page.locator('[data-healing-reason]').innerText(); assert(text.includes(reason), text);

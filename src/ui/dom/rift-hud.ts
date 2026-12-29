@@ -251,7 +251,7 @@ export class RiftHud {
       this.lastSources = sources;
       this.lastWorld = world;
       const effect = world && sources ? resolvePrimaryAssimilation(sources, gameState.getAssimilationPrimary(), world) : undefined;
-      const affinity = effect?.primary ? '主源 ' + sourceName(effect.primary) + '　' + relationName(effect) : '';
+      const affinity = effect?.primary ? '主源 ' + sourceName(effect.primary) + ' ' + bodyPercent(effect.points) + '　' + relationName(effect) : sources ? '无主源' : '';
       if (this.affinityEl.textContent !== affinity) {
         this.affinityEl.dataset.relation = effect?.relation ?? 'neutral';
         this.affinityEl.textContent = affinity;
@@ -407,7 +407,7 @@ export class RiftHud {
           <div id="rift-hud-affinity"></div>
           <div class="field-senses">
             <div id="rift-hud-sight" hidden><span>视距</span> <span class="rift-sight-value"></span></div>
-            <div id="rift-hud-assimilation" hidden><span class="rift-assimilation-label">同化</span> <span class="rift-assimilation-value"></span></div>
+            <div id="rift-hud-assimilation" hidden><span class="rift-assimilation-label">总同化</span> <span class="rift-assimilation-value"></span></div>
           </div>
         </div>
         <div id="rift-hud-status">

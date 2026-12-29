@@ -675,7 +675,7 @@ export class OutfitRoom {
     this.heading.querySelector('small')!.hidden = this.page !== 'gear';
     const tool = /^\d+$/.test(slot.id);
     const part = tool ? (isPassive(slot) ? '被动污染物' : '主动污染物') : title(slot);
-    const pages = { gear:part, wish:'寻物偏好', total:'整套行装', body:'同化与适应' };
+    const pages = { gear:part, wish:'寻物偏好', total:'整套行装', body:'同化' };
     this.heading.querySelector('h3')!.textContent = pages[this.page];
     this.heading.querySelector('span')!.textContent = this.page === 'gear' && tool && !isPassive(slot) ? slot.label : '';
     for (const b of this.nav.querySelectorAll('button'))
@@ -690,7 +690,7 @@ export class OutfitRoom {
       renderBodyReport(this.facts, this.snapshot, full, entry);
       const { cycles, after } = this.snapshot.physiology.reading;
       const note = cycles ? '培养藏 · 广谱疗愈后 ' + bodyPercent(after) + '，清除需 ' + cycles + ' 次'
-        : '搜完两处并带回薪柴，可在培养藏深化。';
+        : '只有身处裂隙，才会增加当地同化。';
       this.actions.append(node('span', 'fit-instead', note),
         button('fit-remove', '返回试装', () => { this.page = 'gear'; this.renderFacts(); this.focusCandidate(); }));
       this.facts.scrollTop = 0;

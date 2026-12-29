@@ -84,18 +84,26 @@ async function checkReturnChoice(page, action, expected) {
   await resumeHearth(page);
   assert.deepEqual(await page.evaluate(disk), before);
   await openHealingFromHearth(page);
-  await page.locator('[data-healing-action="' + action + '"]').first().click();
+  assert.equal(await page.locator('[data-healing-action=deepen]').count(), 0);
+  await page.locator('[data-healing-source=crystal-fibre]').click();
   const price = await page.locator('#healing-price').innerText();
   assert.match(price, /归返机会 1 次.*薪柴 0.*无额外冲击/s);
   const preview = await page.locator('.healing-change').innerText();
-  assert.match(preview, action === 'deepen' ? /6%.*12%/s : /12%.*6%/s);
   await shot(page, 'return-' + action);
-  await page.locator('#healing-confirm-btn').click();
+  if (action === 'keep') {
+    assert(await page.locator('#healing-confirm-btn').isDisabled());
+    assert.match(await page.locator('[data-healing-reason]').innerText(), /免受冲击/);
+    await page.keyboard.press('Escape');
+  } else {
+    assert.match(preview, /6%.*0%/s);
+    await page.locator('#healing-confirm-btn').click();
+  }
   await page.locator('#growth-panel').waitFor({ state: 'hidden' });
   const after = await page.evaluate(disk);
   assert.equal(after.assimilation, expected);
-  assert.deepEqual(after.sources.worlds, { 'crystal-fibre': expected });
-  assert.equal(after.progress.opportunity, null);
+  assert.deepEqual(after.sources.worlds, expected ? { 'crystal-fibre': expected } : {});
+  if (action === 'keep') assert.deepEqual(after, before);
+  else assert.equal(after.progress.opportunity, null);
   for (const key of ['integrity', 'cycle', 'healingCycles', 'kindlingReserve']) assert.deepEqual(after[key], before[key]);
   assert.deepEqual(after.progress.route, before.progress.route);
   await resumeHearth(page);
@@ -105,7 +113,7 @@ async function checkReturnChoice(page, action, expected) {
 }
 
 async function checkSecondReturn(page, job) {
-  const deepen = await checkReturnChoice(page, 'deepen', 12);
+  const keep = await checkReturnChoice(page, 'keep', 6);
   await page.keyboard.down('a');
   try {
     await page.waitForFunction(() => document.body.innerText.includes('踏入裂隙'), null, { timeout: 12000 });
@@ -122,13 +130,16 @@ async function checkSecondReturn(page, job) {
     (await import('/tools/field-routes/pilot.mjs')).runTrip({ ...job, fixed: true, hz: 30, limit: 180 }), job);
   console.log('Second trip', result.reason, result.end.searches, result.end.assim, result.end.hp, result.end.fuel);
   assert.equal(result.reason, 'extract');
-  assert.equal(result.end.assim, 12);
+  assert.equal(result.end.assim, 6);
+  assert.match(await page.locator('.result-assimilation').innerText(), /定向疗愈/);
   await page.locator('#rift-result-continue').click();
+  assert.match(await page.locator('#impact-result-panel').innerText(), /获得一次定向疗愈机会/);
+  await shot(page, 'opportunity');
   await page.locator('#impact-close-btn').click();
   await page.waitForFunction(() => window.__game.scene.getScene('PurificationScene')?.scene.isActive());
-  const target = await checkReturnChoice(page, 'target', 6);
+  const target = await checkReturnChoice(page, 'target', 0);
   assert.equal(target.after.progress.route.remaining, 1);
-  if (out) await writeFile(out + '/adjustments.json', JSON.stringify({ deepen, target }, null, 2) + '\n');
+  if (out) await writeFile(out + '/adjustments.json', JSON.stringify({ keep, target }, null, 2) + '\n');
 }
 
 async function run(browser, job) {
@@ -161,7 +172,13 @@ async function run(browser, job) {
       const prompt = page.getByRole('alertdialog');
       await prompt.waitFor();
       await shot(page, tag + '-warning');
-      assert.equal(await page.evaluate(() => document.activeElement.textContent), '返回准备');
+      assert(await prompt.locator('.paper-tab').evaluate(el=>getComputedStyle(el).backgroundImage.includes('tab.svg')));
+      assert.equal(await page.locator('.fit-knobs').isVisible(), false);
+      assert.equal(await page.locator('.fit-body>svg').isVisible(), false);
+      assert.equal(await page.evaluate(() => document.activeElement.matches('.rift-danger .paper-tab')), true);
+      assert.doesNotMatch(await prompt.innerText(), /%|倍|移速/);
+      assert.match(await prompt.innerText(), /一击.*可能/);
+      assert.equal(await page.locator('.fit-room .fit-drawer').isVisible(), false);
       await page.keyboard.press('Escape');
       assert.equal(await prompt.count(), 0);
       assert.equal((await page.evaluate(disk)).cycle, 0);
@@ -208,6 +225,7 @@ async function run(browser, job) {
       assert.equal(reason, 'extract');
     } else if (world === source) assert.equal(end.pursuit, 0);
     await page.locator('#rift-result-title').waitFor();
+    assert.equal(await page.locator('.toast-inline:is([data-channel="field-loot"],[data-channel="pickup"])').count(), 0);
     await shot(page, tag + '-receipt');
     await page.locator('#rift-result-continue').click();
     await page.locator('#impact-close-btn').waitFor();

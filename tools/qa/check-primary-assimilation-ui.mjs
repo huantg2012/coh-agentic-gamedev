@@ -1,16 +1,24 @@
 /** Production components in an isolated Vite document. No game scene or player save.
- * COH_QA_BASE_URL=http://127.0.0.1:3641 node tools/qa/check-primary-assimilation-ui.mjs */
+ * npm run check:assimilation-ui. COH_QA_BASE_URL may point to an existing local Vite. */
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createServer } from 'vite';
 
 const output = process.env.CAPTURE_DIR;
 if (output) await mkdir(output, { recursive: true });
 const executablePath = process.env.CHROME_PATH ??
   (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : undefined);
-const browser = await chromium.launch({ headless: true, executablePath });
+if (process.env.COH_QA_BASE_URL && !/^http:\/\/(127\.0\.0\.1|localhost):\d+\/?$/.test(process.env.COH_QA_BASE_URL))
+  throw Error('Expected local Vite URL');
+const server = process.env.COH_QA_BASE_URL ? undefined : await createServer({
+  logLevel: 'error', server: { host: '127.0.0.1', port: 0, open: false, hmr: false, watch: null },
+});
+let browser;
 try {
+  if (server) await server.listen();
+  browser = await chromium.launch({ headless: true, executablePath });
   const page = await browser.newPage({ viewport: { width: 960, height: 640 } });
   const save = async name => {
     if (!output) return;
@@ -24,7 +32,7 @@ try {
     contentType: 'text/html',
     body: '<!doctype html><html lang="zh-CN"><head><style>*{box-sizing:border-box;margin:0;padding:0}body{background:#10191b}</style></head><body></body></html>',
   }));
-  await page.goto(new URL('/qa-primary-assimilation', process.env.COH_QA_BASE_URL ?? 'http://127.0.0.1:3027').href);
+  await page.goto(new URL('/qa-primary-assimilation', process.env.COH_QA_BASE_URL ?? server.resolvedUrls.local[0]).href);
   await page.evaluate(async () => {
     // Use each dependency's exact Vite URL, including any HMR timestamp.
     performance.setResourceTimingBufferSize(5000);
@@ -125,25 +133,45 @@ try {
   await save('forecast');
   await page.locator('.fit-options button[value="5"]').click();
   assert.equal(await page.locator('.fit-options button[value="5"]').getAttribute('aria-pressed'), 'true');
+  await press('Shift+Enter');
+  const dialog = page.getByRole('alertdialog');
+  assert.match(await dialog.innerText(), /晶化林床[\s\S]*余烬脊[\s\S]*一击[\s\S]*培养藏/);
+  assert.doesNotMatch(await dialog.innerText(), /%|倍|移速/);
+  assert.equal(await page.evaluate(() => document.activeElement.matches('.rift-danger .paper-tab')), true);
+  assert(await dialog.locator('.paper-tab').evaluate(el => getComputedStyle(el).backgroundImage.includes('tab.svg')));
+  assert.equal(await page.locator('.fit-knobs').isVisible(), false);
+  await save('warning');
+  await press('Shift+Enter');
+  assert(await dialog.isVisible());
+  await press('ArrowRight');
+  assert.equal(await page.evaluate(() => document.activeElement.matches('.risk-accepted')), true);
+  await press('Escape');
+  assert.equal(await dialog.count(), 0);
+  assert.equal(await page.locator('.fit-options button[value="5"]').getAttribute('aria-pressed'), 'true');
   await page.evaluate(() => {
     window.qa.inventoryPanel.close();
     window.qa.init(12);
     window.qa.begin(2, false);
   });
-  assert.match(await read('.result-assimilation'), /首次深入 \+6.0%[\s\S]*深化余烬脊/);
+  assert.match(await read('.result-assimilation'), /首次深入 \+6.0%[\s\S]*总同化 18.0%.*主源 晶化林床 12.0%/);
+  assert.doesNotMatch(await read('.result-assimilation'), /深化|定向疗愈/);
   await save('receipt');
   await page.evaluate(() => { window.qa.end(false); window.qa.grow(); });
+  await press('Tab');
+  assert.match(await read('[data-healing-reason]'), /免受冲击/);
+  assert(await page.locator('#healing-confirm-btn').isDisabled());
+  assert.equal(await page.locator('[data-healing-action=deepen]').count(), 0);
+  await press('Enter');
+  assert.equal(await page.evaluate(() => window.qa.state.getAssimilation()), 18);
+  await press('Escape');
+  await page.evaluate(() => { window.qa.init(12); window.qa.begin(2, true); window.qa.end(true); window.qa.grow(); });
   await press('Tab');
   assert.match(await read('.healing-content'), /随机选定/);
   assert.match(await read('.healing-content'), /等概率/);
   await checkPrice(/归返机会 1 次.*薪柴 0.*无额外冲击/s);
   await save('tie-preview');
-  await press('ArrowDown');
-  assert.match(await read('[data-healing-reason]'), /免受冲击/);
-  assert(await page.locator('#healing-confirm-btn').isDisabled());
-  await press('ArrowUp');
   await press('Enter');
-  assert.equal(await page.evaluate(() => window.qa.state.getAssimilation()), 24);
+  assert.equal(await page.evaluate(() => window.qa.state.getAssimilation()), 12);
   assert.equal(await page.evaluate(() => window.qa.state.getAssimilationOpportunity()), null);
   for (const count of [1, 2]) {
     await page.evaluate(n => { window.qa.init(28); window.qa.begin(n, true); window.qa.end(true); window.qa.grow(); }, count);
@@ -153,11 +181,15 @@ try {
     if (count === 2) {
       await checkPrice(/归返机会 1 次.*薪柴 0.*无额外冲击/s);
       assert.match(await read('.healing-change'), /28%.*22%/s);
-      assert.doesNotMatch(await read('.healing-content'), /完整度|满污视距|总同化|34%/);
+      assert.doesNotMatch(await read('.healing-content'), /完整度|满污视距|深化/);
+      const roster = await read('.healing-face');
+      assert.match(roster, /总同化.*34%.*晶化林床.*主源.*28%.*余烬脊.*6%/s);
       await save('target-preview');
       await press('v');
       await checkPrice(/归返机会 1 次.*薪柴 0.*无额外冲击/s);
       assert.match(await read('.healing-effects'), /34%.*28%/s);
+      assert.equal(await read('.healing-face'), roster);
+      assert.deepEqual(await fits(), { horizontal: 0, vertical: 0 });
       await save('target-details');
       await press('Escape');
       await page.locator('.healing-change').waitFor();
@@ -175,6 +207,9 @@ try {
   }
   await page.evaluate(() => window.qa.grow());
   await press('Tab');
+  assert.match(await read('.healing-face'), /晶化林床.*主源.*22%.*余烬脊.*6%/s);
+  assert(await page.locator('#healing-confirm-btn').isDisabled());
+  await page.locator('[data-healing-action=broad]').click();
   await checkPrice(/一次冲击.*薪柴 0.*潮汐与供奉推进/s);
   await save('broad-preview');
   assert.deepEqual(await fits(), { horizontal: 0, vertical: 0 });
@@ -182,6 +217,9 @@ try {
   assert.equal(await page.evaluate(() => window.qa.state.getAssimilation()), 28);
   await page.evaluate(() => window.qa.grow());
   await press('Tab');
+  assert.match(await read('.healing-face'), /晶化林床.*主源.*22%.*余烬脊.*6%/s);
+  assert(await page.locator('#healing-confirm-btn').isDisabled());
+  await page.locator('[data-healing-action=broad]').click();
   await press('Enter');
   assert.equal(await page.evaluate(() => window.qa.state.getAssimilation()), 13);
   await page.evaluate(() => {
@@ -200,10 +238,26 @@ try {
   await press('Escape');
   await page.evaluate(() => { window.qa.state.healModule('PURIFIER', 1); window.qa.grow(); });
   await press('Tab');
+  await page.locator('[data-healing-source="crystal-fibre"]').click();
   await press('ArrowDown');
+  assert.equal(await page.locator('.healing-choice.card-selected:focus').getAttribute('data-healing-source'), 'cinder-ridge');
   assert(await page.locator('#healing-confirm-btn').isEnabled());
+  assert.match(await read('.healing-face'), /晶化林床.*主源.*26%.*余烬脊.*6%.*破膜盆地.*4%/s);
+  assert.equal(await page.locator('[data-healing-source]').count(), 3);
+  await press('v');
+  assert.match(await read('.healing-face'), /晶化林床.*主源.*26%.*余烬脊.*6%.*破膜盆地.*4%/s);
+  await press('Escape');
   await save('three-sources');
   assert.deepEqual(await fits(), { horizontal: 0, vertical: 0 });
+  await press('Escape');
+  await page.evaluate(() => window.qa.outfit());
+  assert.match(await read('.inventory-message'), /定向疗愈机会将失效/);
+  await page.locator('.body-link').click();
+  assert.match(await read('.fit-sources'), /晶化林床.*主源.*26.*余烬脊.*6.*破膜盆地.*4/s);
+  await save('three-forecast');
+  await page.evaluate(() => { window.qa.inventoryPanel.close(); window.qa.bag(); });
+  assert.match(await read('.inventory-sources'), /主源 晶化林床.*26.*余烬脊.*6.*破膜盆地.*4/s);
+  await save('three-bag');
   await press('Escape');
   await page.evaluate(() => { window.qa.init(0); window.qa.begin(2, false, false); });
   assert.match(await read('.result-assimilation'), /首次深入[\s\S]*保留/);
@@ -247,7 +301,7 @@ try {
     grow();
   });
   await press('Tab');
-  assert.match(await read('.healing-face .growth-category'), /随机去向.*破膜盆地/);
+  assert.match(await read('.healing-face .healing-route'), /随机去向.*破膜盆地/);
   assert.match(await read('.healing-outcome'), /重新攻击/);
   await save('drawn');
   await press('ArrowDown');
@@ -259,5 +313,8 @@ try {
   await press('Escape');
   assert.equal(await page.evaluate(() => window.qa.state.getAssimilation()), 92);
   assert.deepEqual(errors, []);
-  console.log('主源同化组件通过。检查了友好与致命状态、背包、行装预估、首触回执、失陷、首次豁免、并列预览、深化、两档定向疗愈、净化器门槛、广谱疗愈、保留离开和首屏排版。');
-} finally { await browser.close(); }
+  console.log('主源同化组件通过。检查了友好与致命状态、背包、行装预估、首触回执、失陷、首次豁免、并列预览、来源常驻、两档定向疗愈、净化器门槛、广谱疗愈、保留离开和首屏排版。');
+} finally {
+  await browser?.close();
+  await server?.close();
+}

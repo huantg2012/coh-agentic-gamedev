@@ -9,7 +9,6 @@ export const HEALING_PER_CYCLE = RULES.healing_per_cycle;
 export const HEALING_PURIFIER_MIN_HP = RULES.healing_purifier_min_hp;
 
 export const FIRST_CONTACT_POINTS = RULES.first_contact_points;
-export const DEEPEN_POINTS = RULES.deepen_points;
 export const DIRECTED_HEAL_POINTS = RULES.directed_heal_points;
 export const DIRECTED_DEEP_HEAL_POINTS = RULES.directed_deep_heal_points;
 export const PRIMARY_SIGHT_BONUS_MAX = RULES.primary_sight_bonus;

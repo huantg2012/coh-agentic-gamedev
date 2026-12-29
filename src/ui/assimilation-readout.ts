@@ -51,7 +51,7 @@ export function fieldEffectText(effect: PrimaryAssimilation): string {
   const move = '移速 ' + factorChange(effect.speedFactor);
   if (effect.relation === 'foreign') {
     return ['污染增长 ' + factorChange(effect.pollutionFactor), move,
-      '敌人伤害 ' + factorChange(effect.damageFactor)].join('　');
+      '敌人伤害 ×' + Number(effect.damageFactor.toFixed(3))].join('　');
   }
   if (effect.relation === 'matched') {
     return move + (effect.friendly ? '　敌人不会主动攻击' : '');
@@ -66,18 +66,22 @@ export function adaptation(amount: number) {
   };
 }
 
-/** Read the same source contributions that are persisted and reduced by healing.
- * A historic world missing from this build must not be attributed to the last trip. */
-export function bodyReading(amount: number, sources: AssimilationSources) {
-  const rows: { name: string; points: number }[] = [];
-  let unknown = sources.unattributed;
-  for (const [id, points] of Object.entries(sources.worlds)) {
-    const world = R100_NATIVE_WORLDS.find(w => w.id === id);
-    if (world) rows.push({ name: world.label, points });
-    else unknown += points;
-  }
-  if (unknown > 1e-8) rows.push({ name: '来源不明', points: unknown });
-  rows.sort((a, b) => b.points - a.points);
+// Use absolute points everywhere. A tied winner stays first. Never combine
+// historical balances that can be healed separately into one fictitious source.
+export function sourceRows(sources: AssimilationSources, primary: string | null) {
+  const ids = Object.keys(sources.worlds).sort();
+  const retired = ids.filter(id => !R100_NATIVE_WORLDS.some(w => w.id === id));
+  const rows = ids.map(id => ({
+    id, name: retired.includes(id) ? '旧来源' + (retired.length > 1 ? ' ' + (retired.indexOf(id) + 1) : '') : sourceName(id),
+    points: sources.worlds[id]!, active: id === primary,
+  }));
+  if (sources.unattributed > 1e-8 || (!rows.length && sources.unattributed > 0))
+    rows.push({ id: 'unattributed', name: '来源不明', points: sources.unattributed, active: false });
+  return rows.sort((a, b) => Number(b.active) - Number(a.active) || b.points - a.points);
+}
+
+export function bodyReading(amount: number, sources: AssimilationSources, primary: string | null = null) {
+  const rows = sourceRows(sources, primary);
   const after = healingAfter(amount);
   return {
     amount, after, cycles: healingCyclesToClear(amount),

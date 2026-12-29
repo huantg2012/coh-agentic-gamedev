@@ -180,6 +180,7 @@
     "generate:assimilation-family": "node tools/csv-codegen/assimilation-family.mjs",
     "precheck:assimilation-primary": "node tools/game-state/state.mjs guard --full --feature COH-F054",
     "check:assimilation-primary": "node tools/qa/check-assimilation-suite.mjs",
+    "check:assimilation-ui": "node tools/qa/check-primary-assimilation-ui.mjs",
     "check:assimilation-journey": "node tools/qa/check-assimilation-journey.mjs && node tools/qa/check-field-healing.mjs",
     "check:assimilation-family": "node tools/csv-codegen/assimilation-family.mjs --check && tsx --tsconfig tools/contam-preview/tsconfig.json tools/qa/check-assimilation-family.ts && tsx --tsconfig tools/contam-preview/tsconfig.json tools/qa/check-assimilation-family-persistence.ts"
   },

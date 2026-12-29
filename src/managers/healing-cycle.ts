@@ -3,7 +3,7 @@ import { GAME_CONSTANTS } from '@/config/constants';
 import { mix32 } from '@/generation/seed-fork';
 import { gameState } from '@/managers/game-state';
 import { saveManager } from '@/managers/save-manager';
-import { ASSIMILATION_MAX, DEEPEN_POINTS, DIRECTED_DEEP_HEAL_POINTS, DIRECTED_HEAL_POINTS,
+import { DIRECTED_DEEP_HEAL_POINTS, DIRECTED_HEAL_POINTS,
   healingAfter, HEALING_PURIFIER_MIN_HP, type AssimilationSources } from '@/systems/assimilation-system';
 import { previewPrimary, projectSources, sourcePoints } from './assimilation-progress';
 import { contaminantSystem } from '@/systems/contaminant-system';
@@ -61,9 +61,9 @@ function projectBody(before: number, after: number, worldId?: string): BodyProje
   return { sources, ...previewPrimary(current, gameState.getAssimilationPrimary(), sources) };
 }
 
-export type AssimilationAction = 'deepen' | 'target';
+export type AssimilationAction = 'target';
 type AdjustmentBlocker = Exclude<HealingUnavailableReason, 'cycle-limit'>
-  | 'no-opportunity' | 'insufficient-searches' | 'impact-skipped' | 'full';
+  | 'no-opportunity' | 'impact-skipped' | 'invalid-action';
 export interface AssimilationAdjustment extends BodyProjection {
   readonly available: boolean;
   readonly reason: AdjustmentBlocker | null;
@@ -76,22 +76,17 @@ export type AssimilationAdjustmentOutcome =
   | { readonly ok: false; readonly reason: AdjustmentBlocker }
   | { readonly ok: false; readonly reason: 'storage-failed'; readonly pendingResult: AssimilationAdjustment };
 
-/** The source for deepening always comes from a settled return. Never let a
- * preview argument select it or manufacture a second opportunity. */
+/** A return can only pay for removal from one existing source. */
 export function getAssimilationAdjustment(action: AssimilationAction, target?: string): AssimilationAdjustment {
   const offer = gameState.getAssimilationOpportunity();
   const run = inventoryStore.getRun();
   const before = gameState.getAssimilation();
-  const worldId = action === 'deepen' ? offer?.worldId ?? null : target ?? null;
-  let reason: AdjustmentBlocker | null = baseBlocker();
+  const worldId = target ?? null;
+  let reason: AdjustmentBlocker | null = action === 'target' ? baseBlocker() : 'invalid-action';
   let after = before;
   if (!reason) {
     if (!offer || !run || offer.runId !== run.id || run.outcome !== 'extract' || (run.kindlingGained ?? 0) <= 0) {
       reason = 'no-opportunity';
-    } else if (action === 'deepen') {
-      if (offer.searches < 2) reason = 'insufficient-searches';
-      else if (before >= ASSIMILATION_MAX) reason = 'full';
-      else after = Math.min(ASSIMILATION_MAX, before + DEEPEN_POINTS);
     } else if (!offer.impactOccurred) reason = 'impact-skipped';
     else if ((gameState.getModule('PURIFIER')?.hp ?? 0) < HEALING_PURIFIER_MIN_HP) reason = 'purifier-damaged';
     else {

@@ -99,7 +99,7 @@ export const fieldStyles = `
 .critical #rift-hud-status .gauge-fill,.pressure-overflow .gauge-overflow {animation:gauge-beat 1.2s ease-in-out infinite}
 @keyframes gauge-beat {50%{opacity:.68}}
 .field-conditions {display:grid;gap:5px;margin-bottom:11px;color:var(--fog);letter-spacing:.3px;font-size:12px}
-.field-senses {display:flex;justify-content:space-between;width:182px;white-space:nowrap}
+.field-senses {display:flex;justify-content:space-between;width:198px;white-space:nowrap}
 #rift-hud-affinity:empty {display:none}
 #rift-hud-affinity {font:500 12.5px/18px var(--ui-font);color:#a9d3c8;white-space:nowrap}
 #rift-hud-affinity[data-relation=foreign] {color:#f1ab8d}

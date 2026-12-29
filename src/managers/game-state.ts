@@ -466,6 +466,9 @@ export const gameState = {
     if (sourceWorldId !== undefined && !validAssimilationWorldId(sourceWorldId)) throw new Error('Invalid assimilation world');
     const next = Math.max(0, Math.min(100, value));
     if (next === assimilation) return;
+    const trip = assimilationProgress.trip;
+    if (next > assimilation && trip && trip.worldId !== sourceWorldId)
+      throw Error('Assimilation must match the current rift');
     changeBody(next, next > assimilation ? sourceWorldId : undefined);
   },
   /** The caller has checked the return receipt and computed the exact capped
@@ -473,9 +476,8 @@ export const gameState = {
   applyAssimilationAdjustment(runId: string, worldId: string, next: number): void {
     const offer = assimilationProgress.opportunity;
     const current = sourcePoints(assimilationSources, worldId);
-    if (!offer || offer.runId !== runId || !validAssimilationWorldId(worldId) || !Number.isFinite(next)
-      || next === assimilation || next < 0 || next > 100
-      || (next > assimilation ? worldId !== offer.worldId : current <= 0 || next < assimilation - current))
+    if (!offer?.impactOccurred || offer.runId !== runId || !validAssimilationWorldId(worldId)
+      || !Number.isFinite(next) || next < 0 || next >= assimilation || current <= 0 || next < assimilation - current)
       throw Error('Invalid assimilation adjustment');
     changeBody(next, worldId);
     this.closeAssimilationOpportunity();

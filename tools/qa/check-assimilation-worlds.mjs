@@ -112,18 +112,18 @@ assert.equal(confirmBody(triple,[0,0,0],draw).primary,null);
 assert.equal(draws,2);
 for (const [body,trip,broken,expected] of [
   [[0,0,0],'none',false,''],
-  [[6,0,0],'first',false,'deepen,broad'],
+  [[6,0,0],'first',false,'broad'],
   [[0,10,0],'one',false,'target1,broad'],
-  [[10,20,0],'two',true,'deepen'],
+  [[10,20,0],'two',true,''],
   [[50,50,0],'two',false,'target0,target1,broad'],
   [[100,0,0],'none',true,''],
-]) assert.equal(choices(body,0,trip,broken).map(x=>x.id).join(),expected);
+]) assert.equal(choices(body,trip,broken).map(x=>x.id).join(),expected);
 for (const a of [[0,0,0],[1.92,0,0],[23.1,23.1,5],[24,21,0],[21,21,21],[90,6,0],[99.9,0,0],[60,30,10]]) {
   const current=confirmBody(null,a,()=>.75), before=sum(a);
-  for (const trip of ['one','two','none','first']) for (const source of [0,1,2]) {
-    for (const action of choices(a,source,trip,false)) {
+  for (const trip of ['one','two','none','first']) {
+    for (const action of choices(a,trip,false)) {
       const { id, target }=action;
-      const amount = id==='broad' ? healingAfter(before) : id==='deepen' ? Math.min(100,before+data.deepen_points)
+      const amount = id==='broad' ? healingAfter(before)
         : before-Math.min(a[target],trip==='one'?data.directed_heal_points:data.directed_deep_heal_points);
       approx(sum(action.a),amount);
       const old = sources(a);
@@ -136,7 +136,7 @@ for (const a of [[0,0,0],[1.92,0,0],[23.1,23.1,5],[24,21,0],[21,21,21],[90,6,0],
     }
   }
 }
-console.log('通过并列确认、重复预览、容量上限、首次豁免、净化器失修、深化和两种疗愈的对照。');
+console.log('通过并列确认、重复预览、容量上限、首次豁免、净化器失修和两种疗愈的对照。');
 
 const option = process.argv.indexOf('--screenshots');
 if (option>=0) {
@@ -208,11 +208,11 @@ if (option>=0) {
     await tab.click('#apply');
     assert.equal(await rolls(),2);
     await tab.locator('#examples button').first().click();
-    assert.match(await text('#cost'),/归返机会 1 次.*薪柴 0.*无额外冲击/);
-    assert.deepEqual(await tab.locator('#action option').evaluateAll(o=>o.map(item=>item.value)),['deepen','broad']);
+    assert.match(await text('#cost'),/一次冲击/);
+    assert.deepEqual(await tab.locator('#action option').evaluateAll(o=>o.map(item=>item.value)),['broad']);
     await tab.click('#apply');
-    const deepened=choices([rule.first_contact_points,0,0],0,'first',false).find(a=>a.id==='deepen');
-    assert.ok((await text('#primary')).includes(names[0]+' '+Number(deepened.a[0].toFixed(2))));
+    const remaining = healingAfter(rule.first_contact_points);
+    assert.ok((await text('#primary')).includes(remaining ? names[0]+' '+Number(remaining.toFixed(2)) : '无主源'));
     assert.deepEqual(errors,[]);
     console.log('通过离线页面确认、预览、切图、模拟和窄屏检查。截图已写入',output);
   } finally { await browser.close(); }

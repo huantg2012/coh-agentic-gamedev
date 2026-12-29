@@ -1743,6 +1743,10 @@ export class RiftScene extends Phaser.Scene {
   };
 
   private readonly onRiftExitedShowResult = (payload: { kindlingGained: number; survived: boolean }): void => {
+    // The receipt now owns the final search and pickup changes. Save errors
+    // are independent and must stay visible until resolved.
+    clearToastInline('field-loot');
+    clearToastInline('pickup');
     riftResultPanel.show({
       survived: payload.survived,
       returnLabel: this.devFixture?.returnLabel,

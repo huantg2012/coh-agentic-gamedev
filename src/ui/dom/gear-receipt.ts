@@ -164,7 +164,7 @@ export function recap(report: GearReport, cargo: string) {
       '污染满后',
       summary(
         '累计 ' + fmt(t.saturatedMs / 1000) + ' 秒',
-        '同化增加 ' + bodyPercent(t.assimilation),
+        '满污停留增加同化 ' + bodyPercent(t.assimilation),
         t.truncated > 0 && '超出上限的污染 ' + fmt(t.truncated),
       ),
     ),

@@ -41,6 +41,8 @@ export const packStyles = `
 .inventory-physiology:has([data-physiology="patrol"]:not([hidden])) .inventory-patrol-note:not([hidden]) {
   display:block;color:var(--fog);font:12px/18px var(--ui-font);padding-top:4px
 }
+.inventory-sources:empty {display:none}
+#inventory-panel .inventory-sources:not(:empty) {width:100%;max-height:42px;overflow:auto;margin:5px 0 0;color:var(--ivory);font:500 13px/21px var(--ui-font);font-variant-numeric:tabular-nums}
 .inventory-affinity:not(:empty) {white-space:pre-line;color:var(--sea);font:500 13px/20px var(--ui-font);padding-top:6px}
 .inventory-affinity[data-relation="foreign"] {color:var(--rust)}
 .inventory-physiology-value {color:var(--sea);font:500 15px/20px var(--ui-num);font-variant-numeric:tabular-nums;white-space:nowrap}

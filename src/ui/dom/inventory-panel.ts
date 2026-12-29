@@ -12,7 +12,7 @@ import { mountVeil, type VeilController } from './preparation-veil';
 import type { ActorRegion, Grade } from './preparation-veil-types';
 import type { PreparationNarrationPort } from '../../narrative/preparation-narration';
 import { PREPARATION_THREAT_COPY } from '../../generated/preparation-threat-copy';
-import { bodyPercent, factorChange, fieldEffectText, relationName, sourceName } from '../assimilation-readout';
+import { bodyPercent, factorChange, fieldEffectText, relationName, sourceName, sourceRows } from '../assimilation-readout';
 import type { AssimilationSources, PrimaryAssimilation } from '@/systems/assimilation-system';
 import { metresText } from '@/config/rift-distance';
 import { forecastPrimarySight, forecastPrimaryPatrolSight, forecastSight } from '@/systems/rift-sight';
@@ -68,6 +68,7 @@ export interface InventoryPhysiology {
   composition?: AssimilationSources;
   effect?: PrimaryAssimilation;
   firstContact?: boolean;
+  losesTreatment?: boolean;
   reading?: ReturnType<typeof import('../assimilation-readout').bodyReading>;
   growthResistance?: number;
   opening?: ReturnType<typeof import('@/systems/rift-sight').departureExposure>;
@@ -471,7 +472,7 @@ class InventoryPanel {
         const facts = element('dl', 'inventory-physiology-facts');
         this.physiologyValues = [];
         for (const [key, label] of [
-          ['assimilation', '同化'], ['sight', '当前正前方视距'],
+          ['assimilation', '总同化'], ['sight', '当前正前方视距'],
           ['patrol', '巡逻兵正面视距（示例）'], ['detection', '巡逻敌人的感知距离'],
         ] as const) {
           const fact = element('div', 'inventory-physiology-fact');
@@ -492,7 +493,7 @@ class InventoryPanel {
           fact.append(element('dt', '', label), reading); facts.append(fact);
           this.physiologyValues.push({ fact, value, comparison });
         }
-        this.physiology.append(facts, element('p', 'inventory-affinity'), element('p', 'inventory-patrol-note',
+        this.physiology.append(facts, element('p', 'inventory-sources'), element('p', 'inventory-affinity'), element('p', 'inventory-patrol-note',
           '按普通巡逻兵在岗、未追击且视线无遮挡时估算。响声仍会引起警觉。'));
         panel.append(this.physiology);
       }
@@ -609,11 +610,12 @@ class InventoryPanel {
     if (!body) return;
     const effect = body.effect;
     const affinity = this.physiology.querySelector<HTMLElement>('.inventory-affinity')!;
-    const share = effect && effect.points !== body.assimilation ? ' ' + bodyPercent(effect.points) : '';
-    const relationship = effect?.primary
-      ? '主源 ' + sourceName(effect.primary) + share + '　·　' + relationName(effect) : '';
-    const effectLine = relationship && effect ? relationship +
-      (effect.relation === 'foreign' ? '\n' : '　') + fieldEffectText(effect) : '';
+    const roster = this.physiology.querySelector<HTMLElement>('.inventory-sources')!;
+    const lines = effect && body.composition ? sourceRows(body.composition, effect.primary)
+      .map(r => (r.active ? '主源 ' : '') + r.name + ' ' + bodyPercent(r.points)).join('　') : '';
+    if (roster.textContent !== lines) roster.textContent = lines;
+    const effectLine = effect?.primary ? relationName(effect) + '　' + fieldEffectText(effect)
+      : effect && lines ? '无主源，未受适应或排斥影响' : '';
     if (affinity.textContent !== effectLine) {
       affinity.textContent = effectLine;
       affinity.dataset.relation = effect?.relation;
@@ -652,7 +654,7 @@ class InventoryPanel {
     const physiology = this.snapshot?.physiology;
     if (physiology?.reading) {
       const affinity = physiology.effect?.primary ? ' · ' + relationName(physiology.effect) : '';
-      const link = button('body-link', '同化 ' + bodyPercent(physiology.reading.amount) + affinity, () => {
+      const link = button('body-link', '总同化 ' + bodyPercent(physiology.reading.amount) + affinity, () => {
         if (this.busy) return;
         if (this.prepareView !== 'equipment') this.showPrepareEquipment();
         this.room?.showBody();
@@ -728,13 +730,11 @@ class InventoryPanel {
       }
       const facts = element('div', 'rift-relation');
       facts.setAttribute('aria-live', 'polite');
-      const detection = '巡兵索敌 ' + metresText(forecastPrimaryPatrolSight(grade, effect));
-      const info = effect.relation === 'neutral'
-        ? (physiology?.firstContact ? '搜完两处，会获得此地同化。' : '搜完两处带回薪柴，可深化此地同化。')
-        : effect.friendly ? '污染物不再攻击你。地面与环境仍然危险。'
-        : effect.relation === 'matched' ? detection + '　移速 ' + factorChange(effect.speedFactor)
-        : `污染增长 ${factorChange(effect.pollutionFactor)}　移速 ${factorChange(effect.speedFactor)}　敌伤 ×${effect.damageFactor.toFixed(2)}`;
-      facts.append(element('strong', '', effect.primary ? relationName(effect) : physiology?.firstContact ? '首次接触' : '无主源'), element('span', '', info));
+      const info = effect.primary ? '主源 ' + sourceName(effect.primary) + ' ' + bodyPercent(effect.points)
+        : physiology?.reading?.amount === 100 ? '同化已满。可回培养藏疗愈。'
+        : physiology?.firstContact ? '首次在一趟内搜完两处，会留下当地同化。' : '满污后继续停留，会增加当地同化。';
+      facts.append(element('strong', '', effect.primary ? relationName(effect) : physiology?.firstContact && physiology.reading?.amount !== 100 ? '首次接触' : '无主源'), element('span', '', info));
+      if (effect.primary) facts.append(element('span', '', effect.friendly ? '污染物不再攻击你' : '移速 ' + factorChange(effect.speedFactor)));
       section.append(caption, destinations, facts);
       this.gradePanel.append(section);
     }
@@ -755,8 +755,9 @@ class InventoryPanel {
       risk.append(element('span', 'inventory-grade-fact-label', '环境'), horizon,
         element('p', 'inventory-grade-description', description));
       const preparation = element('div', 'inventory-grade-fact inventory-grade-response');
-      const advice = effect?.lethal ? '一次重击可能致命。可先在培养藏疗愈，或换装、降档。'
-        : effect?.friendly ? '趁此机会深入搜集。换去别处，友好也会变成排斥。' : copy.response;
+      const advice = effect?.lethal ? '敌人一击就可能致命。降低污染档位也无法消除排斥。'
+        : effect?.friendly ? '换到其他裂隙，友好会变成排斥。'
+        : effect?.relation === 'foreign' ? '污染增长更快，敌人更容易发现你，受击也更重。' : copy.response;
       preparation.append(element('span', 'inventory-grade-fact-label', '行前准备'), element('p', 'inventory-grade-preparation', advice));
       const resources = element('div', 'inventory-grade-fact inventory-grade-resources');
       resources.append(element('span', 'inventory-grade-fact-label', '深处资源'), element('p', 'inventory-grade-reward', copy.resources));
@@ -997,7 +998,7 @@ class InventoryPanel {
       this.primary.dataset.prepareAction = 'next';
       this.primary.replaceChildren(element('span', '', '整理行装'), element('kbd', '', 'Enter'));
       this.primary.setAttribute('aria-label', '整理行装');
-      this.message.textContent = '';
+      this.message.textContent = this.departureCost();
     } else if (this.options?.mode === 'prepare' && this.options.onDepart) {
       const grades = this.snapshot.departureGrades;
       const grade = grades?.options.find(option => option.id === grades.selected)?.label;
@@ -1009,7 +1010,7 @@ class InventoryPanel {
       this.primary.dataset.prepareAction = 'depart';
       this.primary.replaceChildren(element('span', '', trying ? '按现有装配出发' : '踏入裂隙'), element('kbd', '', 'Shift + Enter'));
       this.primary.setAttribute('aria-label', `${grade ? `${grade} · ` : ''}${trying ? '按现有装配出发' : '踏入裂隙'}`); this.primary.disabled ||= this.snapshot.canDepart === false;
-      this.message.textContent = [...new Set([this.snapshot.departReason, this.localMessage || this.snapshot.message].filter(Boolean))].join(' ') || guidance;
+      this.message.textContent = [...new Set([this.snapshot.departReason, this.localMessage || this.snapshot.message].filter(Boolean))].join(' ') || guidance || this.departureCost();
     } else {
       const item = this.item(this.focusId);
       this.primary.textContent = this.options?.mode === 'rift' ? !item || this.isEquipped(item) ? '' : 'Enter　放在脚边' : item?.canOffer && this.options?.onOffering ? 'Enter 前往供奉台' : '仅供查看';
@@ -1059,38 +1060,50 @@ class InventoryPanel {
     navigate();
   }
 
+  private departureCost(): string {
+    return this.snapshot?.physiology?.losesTreatment ? '出发后，本次定向疗愈机会将失效。' : '';
+  }
+
   private depart(): void {
     if (this.exchange) { this.localMessage = '先完成交换，或按 Esc 保持原样'; this.renderFooter(); return; }
     if (this.options?.mode !== 'prepare' || this.prepareView !== 'equipment' || this.busy || this.snapshot?.canDepart === false || !this.panel || this.dangerPrompt) return;
     const effect = this.snapshot?.physiology?.effect;
     if (!effect?.lethal) { this.options.onDepart?.(); return; }
-    const overlay = this.dangerPrompt = element('div', 'rift-danger-shade');
-    const dialog = element('section', 'rift-danger');
+    // Turn the existing folio to the warning. Leave the actor and the draft in place.
+    const dialog = this.dangerPrompt = element('section', 'fit-drawer rift-danger');
     dialog.setAttribute('role', 'alertdialog');
     dialog.setAttribute('aria-modal', 'true');
     dialog.setAttribute('aria-labelledby', 'rift-danger-title');
     dialog.setAttribute('aria-describedby', 'rift-danger-info');
-    const title = element('h2', '', sourceName(effect.worldId) + ' · 致命排斥');
+    const title = element('h2', '', sourceName(effect.worldId));
     title.id = 'rift-danger-title';
-    const info = element('p', '', `主源为${sourceName(effect.primary)} ${bodyPercent(effect.points)}。敌人攻击伤害达到平时的 ${effect.damageFactor.toFixed(2)} 倍，移速${factorChange(effect.speedFactor)}。即使降低污染程度，排斥仍会生效。`);
+    const info = element('div', 'rift-danger-info');
     info.id = 'rift-danger-info';
-    const actions = element('div', 'rift-danger-actions');
-    const back = button('', '返回准备', () => this.dismissDanger());
+    info.append(element('h3', '', '致命排斥'),
+      element('p', '', '你很难逃开，挨上一击就可能丧命。'),
+      element('p', 'rift-danger-remedy', '可先回培养藏，疗愈' + sourceName(effect.primary) + '的同化。'));
+    if (this.departureCost()) info.append(element('p', 'rift-danger-remedy', this.departureCost()));
+    const actions = element('div', 'fit-actions rift-danger-actions');
+    const back = button('paper-tab fit-apply', '返回行装', () => this.dismissDanger());
+    back.prepend(element('kbd', '', 'Esc'));
     const accept = button('risk-accepted', '仍然出发', () => {
-      if (this.dangerPrompt !== overlay || this.busy || !this.panel || this.snapshot?.canDepart === false) return;
+      if (this.dangerPrompt !== dialog || this.busy || !this.panel || this.snapshot?.canDepart === false) return;
       this.dismissDanger();
       this.options?.onDepart?.();
     });
     actions.append(back, accept);
-    dialog.append(title, info, element('p', '', '在培养藏疗愈主源可以减轻排斥。'), actions);
-    overlay.append(dialog);
-    this.panel.append(overlay);
+    dialog.append(element('span', 'rift-danger-source', '主源　' + sourceName(effect.primary)), title);
+    dialog.insertAdjacentHTML('beforeend', riftPrint(this.selectedPreparationGrade() ?? 'medium'));
+    dialog.append(info, actions, element('p', 'rift-danger-controls', '← → 选择　 Enter 确认'));
+    for (const child of this.panel.children) if (child instanceof HTMLElement) child.inert = true;
+    this.panel.append(dialog);
     back.focus({ preventScroll: true });
   }
 
   private dismissDanger(): void {
     if (!this.dangerPrompt) return;
     this.dangerPrompt.remove();
+    if (this.panel) for (const child of this.panel.children) if (child instanceof HTMLElement) child.inert = false;
     this.dangerPrompt = undefined;
     this.primary.focus({ preventScroll: true });
   }
@@ -1205,7 +1218,7 @@ class InventoryPanel {
       if (event.repeat) return;
       const controls = [...this.dangerPrompt.querySelectorAll('button')];
       if (key === 'escape') this.dismissDanger();
-      else if (['tab', 'arrowright', 'arrowleft'].includes(key))
+      else if (['tab', 'arrowright', 'arrowleft', 'arrowup', 'arrowdown'].includes(key))
         controls.find(c => c !== target)?.focus({ preventScroll: true });
       else if (!event.shiftKey && (key === 'enter' || key === ' ')) controls.find(c => c === target)?.click();
       return;
@@ -1298,6 +1311,11 @@ class InventoryPanel {
         const next = buttons[nextIndex];
         next?.focus({ preventScroll: true }); next?.click();
       } else target.click();
+      return;
+    }
+    if (this.options.mode === 'prepare' && target?.matches('.body-link') && !event.shiftKey && ['Enter',' '].includes(event.key)) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (!event.repeat && !this.busy) target.click();
       return;
     }
     if (event.key === 'Enter' && event.shiftKey) { event.preventDefault(); event.stopImmediatePropagation(); if (!event.repeat) this.depart(); return; }

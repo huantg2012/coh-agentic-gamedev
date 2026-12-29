@@ -25,15 +25,15 @@ export function renderBodyReport(root: HTMLElement, snapshot: InventoryPanelSnap
   const { amount, sources } = body.reading;
   const { effect, composition } = body;
   const head = text('div', 'fit-identity fit-affinity');
-  head.append(text('h4', '', '同化　' + bodyPercent(amount)));
+  head.append(text('h4', '', '总同化　' + bodyPercent(amount)));
   const primary = effect?.primary;
-  if (primary) head.append(text('span', 'fit-word', sourceName(primary) + ' · 主源'));
+  if (!primary) head.append(text('span', 'fit-word', '无主源'));
   root.append(head);
-  if (sources.length > 1 || (sources.length && !primary)) {
+  if (sources.length) {
     const contributions = text('div', 'fit-sources');
-    for (const { name, points } of sources) {
-      const cell = text('span', 'fit-source', name);
-      if (sources.length > 1) cell.append(text('b', '', bodyPercent(points)));
+    for (const { name, points, active } of sources) {
+      const cell = text('span', 'fit-source', name + (active ? ' · 主源' : ''));
+      cell.append(text('b', '', bodyPercent(points)));
       contributions.append(cell);
     }
     root.append(contributions);
@@ -72,27 +72,30 @@ export function renderBodyReport(root: HTMLElement, snapshot: InventoryPanelSnap
         candidates.map(sourceName).join('、') + '并列，将等概率选定主源。'));
       return;
     }
-    if (future.lethal) compare.append(text('p', 'fit-cost', '建议先回培养藏疗愈。'));
+    if (future.lethal) compare.append(text('p', 'fit-cost', '即使降档也会受到排斥。可回培养藏疗愈。'));
     const facts = text('dl', 'fit-specific');
     const add = (label: string, value: string) => facts.append(text('dt', '', label), text('dd', '', value));
     const pollution = minutes ? POLLUTION_SATURATION : body.opening?.pollution ?? 0;
     const gear = minutes ? full : entry;
     if (minutes) {
       add('预计同化', bodyPercent(projected));
-      if (nextId !== primary) add('新主源', primaryName(nextId, next));
+      add('预计主源', primaryName(nextId, next));
     }
     add(minutes ? '满污视距' : '入场视距', metresText(forecastPrimarySight(grade, pollution, future, gear.sight, body.opening?.visionScale)));
     add('巡逻兵正面视距', future.friendly ? '友好，不主动攻击' : metresText(forecastPrimaryPatrolSight(grade, future)));
     if (future.relation !== 'neutral') add('移速', factorChange(future.speedFactor));
     if (future.relation === 'foreign') {
       add('污染增长', factorChange(future.pollutionFactor));
-      add('敌人伤害', factorChange(future.damageFactor));
+      add('敌人伤害', '×' + Number(future.damageFactor.toFixed(3)));
     }
     compare.append(facts);
     if (!minutes && body.firstContact && amount < ASSIMILATION_MAX) {
       const gain = firstContactGain(amount, entry.resistancePercent / 100, body.growthResistance ?? 0);
       compare.append(text('p', 'fit-note', '首次搜完两处，预计留下 ' + bodyPercent(gain) + ' 当地同化。'));
-    } else if (minutes) compare.append(text('p', 'fit-note', '仅计算满污停留，已计入抗性。'));
+    } else if (amount >= ASSIMILATION_MAX) {
+      compare.append(text('p', 'fit-note', '同化已满。疗愈后才能继续积累。'));
+    } else if (minutes) compare.append(text('p', 'fit-note', '只计算在' + world + '满污停留的增长，已计入抗性。'));
+    else compare.append(text('p', 'fit-note', '污染满后继续停留，会增加' + world + '的同化。'));
   };
   for (const minutes of [0, 1, 5, 10]) {
     if (minutes === 1) controls.append(text('span', 'fit-note', '满污后'));

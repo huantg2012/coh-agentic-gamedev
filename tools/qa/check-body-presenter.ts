@@ -261,7 +261,7 @@ assert.match(burden(160, 2), /^负重减速 12\.8%/);
 
 const history = normalizeAssimilationSources(30, { version: 1, worlds: { 'crystal-fibre': 12, 'cinder-ridge': 14, 'retired-rift': 3 }, unattributed: 1 });
 const body = bodyReading(30, history);
-assert.deepEqual(body.sources.map(r => [r.name, r.points]), [['余烬脊', 14], ['晶化林床', 12], ['来源不明', 4]]);
+assert.deepEqual(body.sources.map(r => [r.name, r.points]), [['余烬脊', 14], ['晶化林床', 12], ['旧来源', 3], ['来源不明', 1]]);
 near(body.sources.reduce((n, r) => n + r.share, 0), 1);
 assert.equal(body.after, 15);
 assert.equal(body.cycles, 2);

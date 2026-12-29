@@ -17,7 +17,6 @@ export const ASSIMILATION_RULES = {
   "healing_per_cycle": 15,
   "healing_purifier_min_hp": 25,
   "first_contact_points": 6,
-  "deepen_points": 6,
   "directed_heal_points": 3,
   "directed_deep_heal_points": 6,
   "primary_sight_bonus": 0.15,

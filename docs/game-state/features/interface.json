@@ -864,7 +864,7 @@
     "id": "COH-F038",
     "title": "面板共同交互与信息呈现",
     "domain": "interface",
-    "summary": "标题、泵站、裂隙和结算共用黄铜刻度、灯纹、青绿读数和风险标记。 共享overlay根与固定逻辑尺寸承载面板；正常备行人物/文字保护和两环节层级保持。PI-01显式context回收已通过60次开关主世界回归，PI-02兼容路径缺三档静态遮罩仍待。",
+    "summary": "游戏 UI 规范统一画布、排版、焦点与操作。裂隙读数贴边，装置旁选择和预览分列，行装与致命风险确认共用装订册。消耗、后果和安全退路在确认前可见。PI-01显式context回收已通过60次开关主世界回归，PI-02兼容路径缺三档静态遮罩仍待。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -887,6 +887,10 @@
       {
         "path": "src/ui/dom/world-interaction.ts",
         "role": "code"
+      },
+      {
+        "path": "docs/specs/_template-ui.md",
+        "role": "doc"
       },
       {
         "path": "docs/design-notes/ui-art-overhaul.md",

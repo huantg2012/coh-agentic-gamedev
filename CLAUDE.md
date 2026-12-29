@@ -6,6 +6,8 @@
 - 策划数据从 `data/*.csv` 生成。规则变化时原地更新相应系统规格。同一系统保留一份有效规格。
 - 以玩家实际入口判断接入情况。按风险和用户指定范围验证，说明实际观察和仍待确认的部分。试玩遵循用户授权，使用隔离存档。
 
+改动游戏 UI 前先读[游戏 UI 规范](docs/design-notes/ui-art-overhaul.md)，对照相邻的正式界面。交付时核对实际画面、键鼠、退出路径，以及首屏能否看清对象、代价和后果。
+
 需要了解项目现状时，可查 `docs/progress/current-iteration.md`、`docs/game-state/INDEX.md` 和对应实现。开发入口见 [START-HERE.md](START-HERE.md)。
 
 从[游戏现状地图](docs/game-state/atlas.html)看玩家循环和系统关系。[同化与疗愈](docs/game-state/atlas.html#COH-F054)是完整样板。改动玩法前可用 `npm run -s state:trace -- --find 文件名或函数名` 查设计和实测。启动、开发和构建前会自动检查来源并按需刷新地图。改规则时用 `npm run state:audit` 核对影响，只复核命中的功能。调参也可直接运行 `npm run state:sync`。无需重置全局基线或逐件登记资料。详见 [Game State 维护说明](docs/game-state/README.md)。

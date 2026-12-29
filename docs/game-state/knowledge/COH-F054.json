@@ -8,7 +8,7 @@
   "contractFile": "tools/game-state/assimilation-contracts.ts",
   "contracts": [
     "ASSIM-01", "ASSIM-02", "ASSIM-03", "ASSIM-04",
-    "ASSIM-05", "ASSIM-06", "ASSIM-07", "ASSIM-08"
+    "ASSIM-05", "ASSIM-06", "ASSIM-07", "ASSIM-08", "ASSIM-09"
   ],
   "journey": [
     {
@@ -23,8 +23,8 @@
       ],
       "tests": ["tools/qa/check-assimilation-progress.ts", "tools/qa/check-assimilation-journey.mjs"],
       "proof": [
-        "docs/qa/artifacts/assimilation-primary/gate.png",
-        "docs/qa/assimilation-primary.md#主源、恢复与复跑"
+        "docs/qa/artifacts/assimilation-loop/contact-gate.png",
+        "docs/qa/assimilation-loop.md#主源、恢复与复跑"
       ]
     },
     {
@@ -34,19 +34,22 @@
       "code": [
         "src/systems/assimilation-system.ts#primaryCandidates",
         "src/managers/assimilation-progress.ts#resolvePrimary",
+        "src/ui/assimilation-readout.ts#sourceRows",
         "src/ui/dom/body-report.ts#renderBodyReport",
         "src/ui/dom/inventory-panel.ts#InventoryPanel.depart"
       ],
       "tests": ["tools/qa/check-body-presenter.ts", "tools/qa/check-primary-assimilation-ui.mjs"],
       "proof": [
-        "docs/qa/artifacts/assimilation-primary/warning.png",
-        "docs/qa/assimilation-primary.md#玩家能否看清选择"
+        "docs/qa/artifacts/assimilation-loop/lethal-warning.png",
+        "docs/qa/artifacts/assimilation-loop/three-forecast.png",
+        "docs/qa/artifacts/assimilation-loop/lethal.json",
+        "docs/qa/assimilation-loop.md#玩家能否看清选择"
       ]
     },
     {
       "title": "进入裂隙，搜寻与交战",
       "section": "数值结构与体验基线",
-      "contracts": ["ASSIM-01", "ASSIM-02", "ASSIM-04"],
+      "contracts": ["ASSIM-01", "ASSIM-02", "ASSIM-04", "ASSIM-09"],
       "code": [
         "data/assimilation.csv",
         "src/generated/assimilation-data.ts",
@@ -54,6 +57,8 @@
         "src/managers/game-state.ts#gameState.recordAssimilationSearch",
         "src/systems/assimilation-system.ts#resolvePrimaryAssimilation",
         "src/systems/chaos-system.ts#ChaosSystem.advanceExposure",
+        "src/ui/dom/inventory-panel.ts#InventoryPanel.renderPhysiology",
+        "src/ui/dom/rift-hud.ts#RiftHud.refreshFieldConditions",
         "src/scenes/rift-scene.ts#RiftScene.applyChaosModulators",
         "src/systems/combat-system.ts#CombatSystem.setPrimaryAssimilation"
       ],
@@ -63,33 +68,40 @@
         "tools/field-routes/check-sight.ts"
       ],
       "proof": [
-        "docs/qa/artifacts/assimilation-primary/contact-field.png",
+        "docs/qa/artifacts/assimilation-loop/contact-field.png",
+        "docs/qa/artifacts/assimilation-loop/three-bag.png",
+        "docs/qa/artifacts/assimilation-loop/friendly.json",
         "docs/qa/assimilation-primary.md#同图九趟实战",
         "docs/qa/artifacts/assimilation-primary/comparison.json"
       ]
     },
     {
-      "title": "带回薪柴，决定是否深化",
-      "section": "接触、保留、深化与疗愈",
+      "title": "核对本趟增量与归返机会",
+      "section": "接触、保留与疗愈",
       "contracts": ["ASSIM-03", "ASSIM-05", "ASSIM-06"],
       "code": [
         "src/ui/dom/rift-result-panel.ts#assimilationSummary",
+        "src/ui/dom/impact-result-panel.ts#buildHtml",
         "src/managers/game-state.ts#gameState.settleAssimilationTrip",
         "src/managers/healing-cycle.ts#getAssimilationAdjustment",
         "src/managers/healing-cycle.ts#performAssimilationAdjustment"
       ],
       "tests": ["tools/qa/check-assimilation-journey.mjs", "tools/qa/check-assimilation-progress.ts"],
       "proof": [
-        "docs/qa/artifacts/assimilation-primary/healing-deepen-live.png",
-        "docs/qa/assimilation-primary.md#从第一次接触到第一次主动疗愈",
-        "docs/qa/artifacts/assimilation-primary/adjustments.json"
+        "docs/qa/artifacts/assimilation-loop/contact-receipt.png",
+        "docs/qa/artifacts/assimilation-loop/opportunity.png",
+        "docs/qa/artifacts/assimilation-loop/return-keep.png",
+        "docs/qa/assimilation-loop.md#从第一次接触到第一次主动疗愈",
+        "docs/qa/artifacts/assimilation-loop/contact.json",
+        "docs/qa/artifacts/assimilation-loop/adjustments.json"
       ]
     },
     {
       "title": "在培养藏选择疗愈",
       "section": "玩家查看和管理同化的方式",
-      "contracts": ["ASSIM-05", "ASSIM-06", "ASSIM-08"],
+      "contracts": ["ASSIM-05", "ASSIM-06", "ASSIM-08", "ASSIM-09"],
       "code": [
+        "src/ui/assimilation-readout.ts#sourceRows",
         "src/ui/dom/growth-panel.ts#beginHealing",
         "src/ui/dom/healing-readout.ts#healingReadout",
         "src/managers/healing-cycle.ts#performHealingCycle",
@@ -97,16 +109,19 @@
       ],
       "tests": [
         "tools/qa/check-primary-assimilation-ui.mjs",
+        "tools/qa/capture-assimilation.mjs",
         "tools/qa/check-assimilation-impact.ts",
         "tools/qa/check-field-healing.mjs"
       ],
       "proof": [
-        "docs/qa/artifacts/assimilation-primary/healing-target-live.png",
-        "docs/qa/artifacts/assimilation-primary/healing-details.png",
-        "docs/qa/artifacts/assimilation-primary/healing-broad.png",
-        "docs/qa/artifacts/assimilation-primary/healing-result.png",
-        "docs/qa/artifacts/assimilation-primary/cycle.json",
-        "docs/qa/assimilation-primary.md#玩家能否看清选择"
+        "docs/qa/artifacts/assimilation-loop/three-sources.png",
+        "docs/qa/artifacts/assimilation-loop/three-primary.png",
+        "docs/qa/artifacts/assimilation-loop/three-details.png",
+        "docs/qa/artifacts/assimilation-loop/broad-opportunity.png",
+        "docs/qa/artifacts/assimilation-loop/return-target.png",
+        "docs/qa/artifacts/assimilation-loop/healed.png",
+        "docs/qa/artifacts/assimilation-loop/cycle.json",
+        "docs/qa/assimilation-loop.md#玩家能否看清选择"
       ]
     },
     {
@@ -121,9 +136,9 @@
       ],
       "tests": ["tools/qa/check-assimilation-checkpoint.ts", "tools/qa/check-assimilation-progress.ts"],
       "proof": [
-        "docs/qa/artifacts/assimilation-primary/healing-drawn.png",
-        "docs/qa/artifacts/assimilation-primary/healing-tie.png",
-        "docs/qa/assimilation-primary.md#主源、恢复与复跑"
+        "docs/qa/artifacts/assimilation-loop/drawn.png",
+        "docs/qa/artifacts/assimilation-loop/tie-preview.png",
+        "docs/qa/assimilation-loop.md#主源、恢复与复跑"
       ]
     }
   ]
