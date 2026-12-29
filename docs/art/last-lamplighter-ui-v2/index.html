@@ -448,7 +448,7 @@ $('#go').innerHTML='<kbd>Shift + Enter</kbd>　'+(change?'按现有装配出发'
 </style>
 <script>
 const ledger=`# 启动、记录与场景交接
-启动器|正式游戏是主入口。模型陈列室、建模工坊、行装图录各有独立出口。启动器和首页的游戏名仅用 Last Lamplighter，工具内部另列范围。|public/launcher.html
+启动器|正式游戏是主入口。模型陈列室、建模工坊、武器动作工坊和装备系统各有独立出口。启动器和首页的游戏名仅用 Last Lamplighter，工具内部另列范围。|public/launcher.html
 启动载入|资源进度、音频和守灯人模型就绪、标题原画等待、加载失败与重试。进度到顶后仍在等待的阶段要有明确反馈。|boot-scene · main-menu-scene
 主菜单|无记录时开始，有记录时继续或重新开始。摘要含潮数、潮相、出击与稳定度。鼠标、方向键、确认、返回和失焦都要响应。|main-menu-scene · harbour-motion
 替换记录|明确告知将清除哪一潮。不可读、无法安全新建、保留并返回、继续旧记录与确认覆盖分开处理。|main-menu-scene · pause-menu · session
@@ -496,7 +496,7 @@ const ledger=`# 启动、记录与场景交接
 保存阻塞|新记录尚未保存、结算重试、行动冻结、耐久保存失败、状态校验异常与保留记录回标题。阻塞信息不能自动消失。|purification-scene · rift-scene · save-manager
 通知与共用行为|排队短讯、拾取通道、局部反馈、警告、确认与撤销。检查空态、禁用原因、长文滚动、键盘焦点、鼠标悬停、连按与减少动态效果。|panel-styles · panel-render-state · inventory-panel
 # 工具与历史边界
-工具出口|保留启动器通往模型陈列室、建模工坊、行装图录的路径。三者内部是独立浏览工具。开发用 F1、练习场、检查器与评审页单列，不混进正式游玩流程。|public/launcher.html · vite.config.ts
+工具出口|保留启动器通往模型陈列室、建模工坊、武器动作工坊和装备系统的路径。开发用 F1、练习场、检查器与评审页单列，不混进正式游玩流程。|public/launcher.html · vite.config.ts
 历史入口|旧 loadout-panel 仍被场景查询和关闭，未查到正式打开调用。正式备行由 inventory-panel 和 outfit-panel 承担。清理前再查引用，兼容存档路径独立保留。|purification-scene · loadout-panel`.split('\n')
 function audit(){
 let at=-1

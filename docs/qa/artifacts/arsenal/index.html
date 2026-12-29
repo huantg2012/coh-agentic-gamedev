@@ -822,7 +822,6 @@
         <button data-view="impact">命中帧</button>
         <button data-view="miss">挥空帧</button>
         <button data-view="poses">动作分解</button>
-        <a id="file" href="../../../art/outfit/index.html">工坊档案 ↗</a>
       </nav>
       <figure>
         <video src="./weapons.mp4" preload="metadata" playsinline aria-label="单件武器慢放"></video>
@@ -862,7 +861,6 @@
           </p>
           <p>
             这些画面验证握持、动作和结算。自然掉落节奏、关卡配套与长期平衡另行验证。
-            <a id="archive" href="../../../art/outfit/index.html">浏览工坊原画、结构和成品</a>
           </p>
         </details>
       </footer>
@@ -882,7 +880,6 @@
           <small id="slot"></small>
           <span id="garment"></span>
         </h2>
-        <a id="workshop" href="../../../art/outfit/index.html">工坊档案 ↗</a>
       </div>
       <div id="plates">
         <a target="_blank" rel="noopener">
@@ -1669,7 +1666,6 @@
     function showGarment(g) {
       $('garment').textContent = g.name;
       $('slot').textContent = g.kind;
-      $('workshop').hash = g.id;
       for (const [id, part] of [
         ['finished', 'review-01/review'],
         ['worn', 'animation-01/worn'],
@@ -1758,7 +1754,6 @@
       $('impact').textContent = pick.hitTime + ' 毫秒截帧　' + pick.line;
       $('miss').textContent = pick.missTime + ' 毫秒截帧　挥空 · 未产生命中污染 · 耐久仍为 59';
       $('kit').replaceChildren(...pick.dressed.map(kitButton));
-      $('file').hash = $('archive').hash = pick.id;
       goHash(pick.id);
       display(view, true);
     }

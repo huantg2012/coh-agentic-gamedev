@@ -24,49 +24,15 @@ export async function checkRelease({ page, ev, goto, wait, click, shot, size }) 
   }
   await goto('equipment.html#base:trident');
   await wait('#hero canvas:not([hidden])');
-  for (const [id, want] of [
-    ['trident', '三叉戟'],
-    ['foot_rain', '雨靴'],
-    ['mask_tide', '潜水面罩'],
-  ]) {
-    if (id !== 'trident') await goto('equipment.html#base:' + id);
-    const [proof] = await Promise.all([page.context().waitForEvent('page'), click('.object-title a')]);
-    try {
-      await proof.waitForFunction((id) => location.hash === '#' + id, id);
-      assert.equal(new URL(proof.url()).pathname, '/docs/qa/artifacts/arsenal/index.html');
-      if (id === 'trident') {
-        await proof.waitForSelector('#still:visible');
-        assert.equal(await proof.locator('#name').innerText(), want);
-        await proof.locator('#still').evaluate((i) => i.decode());
-        await proof.click('[data-view=miss]');
-        await proof.locator('#still').evaluate((i) => i.decode());
-        assert.match(await proof.locator('#miss').innerText(), /挥空.*耐久仍为 59/);
-        await proof.click('[data-view=movie]');
-        await proof.waitForFunction(() => document.querySelector('video')?.readyState >= 2);
-      } else {
-        await proof.waitForSelector('#wall[open] #garment');
-        assert.equal(await proof.locator('#garment').innerText(), want);
-        await proof.locator('#worn').evaluate((i) => i.decode());
-        assert.equal(await proof.evaluate(() => localStorage.length), 0);
-        await proof.click('#workshop');
-        await proof.waitForSelector('#title');
-        assert.equal(await proof.locator('#title').innerText(), want);
-        if (id === 'mask_tide') {
-          await proof.fill('#query', '退潮螺面');
-          const titles = proof.locator('#library button .title');
-          assert.deepEqual(await titles.allTextContents(), [want, ...['沾染', '侵染', '深染', '尽染'].map(g => want + ' · ' + g)]);
-          assert.equal(await proof.locator('#title').innerText(), want);
-          await proof.fill('#query', '退潮螺面 尽染');
-          assert.deepEqual(await titles.allTextContents(), [want + ' · 尽染']);
-          assert.equal(await proof.locator('#title').innerText(), want + ' · 尽染');
-        }
-      }
-    } finally {
-      await proof.close();
-    }
-  }
-  await goto('equipment.html#base:trident');
-  await wait('#hero canvas:not([hidden])');
+  const workshop = () => page.locator('.object-title a[data-workshop]').evaluate((a) => a.href);
+  assert.equal(new URL(await workshop()).searchParams.get('model'), 'outfit/trident_d1');
+  await click('[data-change=rank][data-i="3"]');
+  const deepLink = new URL(await workshop());
+  assert.equal(deepLink.pathname, '/model-showroom.html');
+  assert.deepEqual(Object.fromEntries(deepLink.searchParams), {
+    study: 'workshop', model: 'outfit/trident_d4', stage: 'review',
+  });
+  await click('[data-change=rank][data-i="0"]');
   await click('[data-view=actor]');
   await wait('.stage[data-ready=true] canvas', 46000);
   await click('[data-mode-btn=pair]');
@@ -118,58 +84,14 @@ export async function checkRelease({ page, ev, goto, wait, click, shot, size }) 
   assert.equal(await marks.count(), 3);
   await page.locator('#strike-cues').getByRole('button', { name: '3 命中', exact: true }).click();
   await shot('built-first-person');
-  await goto('docs/art/outfit/index.html#trident');
-  await page.waitForFunction(() => document.querySelector('h2')?.textContent.includes('三叉戟'));
-  await checkDyeFolio({ page, ev, click, shot });
-  await goto('model-showroom.html?study=workshop&model=outfit%2Ftrident_d4&stage=review');
+  await page.goto(deepLink.href, { waitUntil: 'domcontentloaded' });
   await wait('#sequence button[data-stage=animation]', 62000);
   assert.deepEqual(await ev(() => [...document.querySelectorAll('#sequence button')].map(e => e.dataset.stage)), flow);
   assert.equal(new URL(await page.locator('#attack').evaluate(a => a.href)).searchParams.get('weapon'), 'trident');
   await shot('built-dye-review', 890);
-  console.log('正式包启动入口、按需加载、双视角、陈列室、工坊动作和离线档案索引通过');
+  console.log('正式包启动入口、按需加载、双视角、陈列室、工坊动作和受染档位跳转通过');
 }
 
-export async function checkDyeFolio({ page, ev, click, shot }) {
-  const inspect = async (id, near) => {
-    await page.waitForFunction(id => document.querySelector('#editions [aria-pressed=true]')?.dataset.id === id, id);
-    const data = await ev(async () => {
-      const images = [...document.querySelectorAll('#editions img, figure:not([hidden]) img')];
-      await Promise.all(images.map(img => img.decode()));
-      return {
-        hash: location.hash,
-        files: images.map(i => new URL(i.src).pathname.split('/').slice(-2).join('/')),
-        glb: document.querySelector('#glb').href,
-        labels: [...document.querySelectorAll('#editions button')].map(b => b.textContent),
-        steps: document.querySelector('#stageCount').textContent,
-      };
-    });
-    assert.equal(data.hash, '#' + id);
-    assert.deepEqual(data.labels, ['母型', '沾染', '侵染', '深染', '尽染']);
-    assert.equal(data.steps, '7 道工序');
-    assert.equal(data.files.length, near ? 10 : 9);
-    assert.equal(new Set(data.files.slice(0, 5)).size, 5);
-    for (const file of data.files.slice(5)) assert.ok(file.startsWith('outfit-' + id + '-'), file);
-    assert.ok(data.glb.includes('/outfit-' + id + '-review-'));
-  };
-  if (!page.url().includes('/docs/art/outfit/index.html')) {
-    await page.goto(new URL('../../docs/art/outfit/index.html#trident', import.meta.url).href);
-  }
-  await inspect('trident', true);
-  await click('#editions [data-id=trident_d4]');
-  await inspect('trident_d4', true);
-  await shot('dye-folio');
-  await click('#finished button');
-  await page.keyboard.press('ArrowLeft');
-  await inspect('trident_d3', true);
-  await page.keyboard.press('Escape');
-  await page.locator('#query').fill('钢盔 尽染');
-  await inspect('head_steel_d4', false);
-  await click('#editions [data-id=head_steel_d2]');
-  await inspect('head_steel_d2', false);
-  await page.locator('#query').fill('coat_canvas_d4');
-  await inspect('coat_canvas_d4', true);
-  console.log('行装图录的五件对照、版本、放大、左右切换和检索通过');
-}
 export async function checkEvidence({ page, ev, click, size, fill, shot }) {
   const file = new URL('../../docs/qa/artifacts/arsenal/index.html', import.meta.url);
   const roster = readFileSync(new URL('../../data/arsenal-weapon-bases.csv', import.meta.url), 'utf8')
@@ -247,7 +169,6 @@ export async function checkEvidence({ page, ev, click, size, fill, shot }) {
       const expect = items.filter((it) => it.dressed.includes(name)).map((it) => it.id);
       if (!runs.length || runs.join('|') !== expect.join('|')) throw Error('穿戴记录不一致 ' + id);
       total += runs.length;
-      if (!$('workshop').href.endsWith('/art/outfit/index.html#' + id)) throw Error('档案不一致 ' + id);
       for (const image of [$('worn'), $('finished')]) {
         await image.decode();
         if (!image.src.includes('outfit-' + id + '-') || image.naturalWidth < 800)
@@ -307,7 +228,5 @@ export async function checkEvidence({ page, ev, click, size, fill, shot }) {
   assert.deepEqual(report.dimensions, [1920, 1080]);
   assert.equal(report.end, report.length);
   await click('[data-view=poses]');
-  await click('#file');
-  await page.waitForFunction(() => document.querySelector('h2')?.innerText.includes('鱼枪'));
-  console.log('离线回放逐段定位及档案链接通过', report.length, '帧，120 张武器图，112 张防具图，240 处穿戴记录');
+  console.log('离线回放逐段定位通过', report.length, '帧，120 张武器图，112 张防具图，240 处穿戴记录');
 }

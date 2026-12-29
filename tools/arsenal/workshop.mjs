@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { animated, digest, subjects, wearable } from '../outfit/archive.mjs';
+import { animated, archive, digest, readDrawings, subjects, wearable } from '../outfit/archive.mjs';
+import { bones } from '../outfit/keeper.mjs';
 import { bases, category, isWeapon } from '../../src/systems/arsenal/catalog.ts';
 import { outfitModels, outfitAsset, outfitIcon } from '../../src/systems/outfit/catalog.ts';
 import { workflow } from '../../src/dev/showroom/workflow.ts';
@@ -17,26 +18,10 @@ const releases = new Map();
 const catalogSet = new Set(subjects.map((x) => x.id));
 assert.equal(catalogSet.size, subjects.length);
 assert.deepEqual(new Set(outfitModels.keys()), catalogSet);
-const book = readFileSync('docs/art/outfit/index.html', 'utf8');
-const entries = JSON.parse(book.split('<script type="application/json" id="data">')[1].split('</script>')[0]);
-const folio = new Map(entries.map((row) => [row[0], row]));
 for (const base of bases) {
-  const entry = outfitModels.get(base.id),
-    page = folio.get(base.id);
+  const entry = outfitModels.get(base.id);
   assert.deepEqual([entry.name, entry.section], [base.name, category(base)]);
-  assert.deepEqual(page.slice(1, 4), [base.name, category(base), isWeapon(base) ? '武器' : '防具']);
-  if (!isWeapon(base) && base.legacy_name) {
-    assert.equal(entry.archiveName, base.legacy_name);
-    assert.ok(page[5].includes(base.legacy_name));
-  }
-}
-if (checkDist) {
-  compare('docs/art/outfit/index.html');
-  const root = 'docs/qa/artifacts/arsenal';
-  compare(root + '/index.html');
-  compare(root + '/weapons.mp4');
-  for (const base of bases.filter(isWeapon))
-    for (const view of ['field', 'impact', 'miss']) compare(root + '/field/' + base.id + '-' + view + '.webp');
+  if (!isWeapon(base) && base.legacy_name) assert.equal(entry.archiveName, base.legacy_name);
 }
 for (const [folder, suffix] of [
   ['public/outfit', '.glb'],
@@ -67,6 +52,63 @@ for (const f of readdirSync(root, { withFileTypes: true })) {
 function compare(path, source = path) {
   assert.equal(digest(readFileSync('dist/' + path)), digest(readFileSync(source)), path);
 }
+
+// Only numbered reviews publish a model. Later drafts and uploaded drawings
+// must not change which files back the current in-game equipment.
+function checkEdition(item, group, sequence) {
+  const { id } = item;
+  const records = new Map(group.map((record) => [join(root, record.id), record]));
+  const review = group
+    .filter((r) => r.stage === 'review')
+    .map((r) => /^outfit-[a-z_0-9]+-review-(\d+)$/.exec(r.id)?.[1])
+    .filter(Boolean)
+    .sort((a, b) => Number(b) - Number(a))[0];
+  assert(review, id + ' 缺少成品');
+  const near = records.get(archive(id, 'review', review)).nearSource;
+  const version = near?.review ?? review;
+  const body = records.get(archive(id, 'body', version));
+  assert(body, id + ' 缺少对应的素模');
+  const art = body.sourceArt;
+  if (art) assert.deepEqual(readDrawings(id, art.concept.dir, art.views.dir), art, id + ' 设计稿发生变动');
+  else assert.equal(version, '01', id + ' 素模未记录设计稿来源');
+  const dir = (stage) => art?.[stage] ? join(root, art[stage].dir) : archive(id, stage, stage === 'review' ? review : version);
+  const bytes = (stage, file) => readFileSync(join(dir(stage), file));
+  if (near) {
+    assert(Number(version) < Number(review), id);
+    assert.equal(digest(bytes('review', 'review.glb')), near.model, id);
+    assert.equal(digest(bytes('animation', 'animation.glb')), near.animation, id);
+    assert.equal(digest(bytes('rig', 'rig.glb')), near.rig, id);
+    for (const file of ['review.glb', 'review.webp', 'icon.webp'])
+      assert.equal(digest(readFileSync(join(archive(id, 'review', version), file))), digest(bytes('review', file)), id);
+    assert(bytes('review', 'first-person.webp').length > 0, id);
+  } else if (item.grade && ['weapon', 'coat', 'wrist', 'hand'].includes(item.group)) {
+    assert(bytes('animation', 'first-person.webp').length > 0, id);
+  }
+  let previous = '';
+  for (const stage of sequence) {
+    const record = records.get(dir(stage));
+    assert.equal(record?.stage, stage, dir(stage));
+    assert(record.date >= previous, id + ' 工序时间错误 ' + stage);
+    previous = record.date;
+    for (const { file } of record.files) {
+      const data = bytes(stage, file);
+      const path = join(dir(stage), file);
+      assert(data.length > 0, path);
+      if (!file.endsWith('.glb')) continue;
+      assert.equal(data.readUInt32LE(0), 0x46546c67, path);
+      assert.equal(data.readUInt32LE(8), data.length, path);
+      const gltf = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)));
+      assert(gltf.meshes?.length, path);
+      if ((wearable(item) && stage !== 'body') || stage === 'rig' || stage === 'animation')
+        assert.deepEqual(gltf.skins[0].joints.map((j) => gltf.nodes[j].name), bones, path);
+      if (stage === 'animation') assert.equal(gltf.animations.length, 4, path);
+    }
+  }
+  const live = digest(readFileSync('public/' + outfitAsset(id)));
+  for (const stage of ['surface', 'review']) assert.equal(digest(bytes(stage, stage + '.glb')), live, id);
+  assert.equal(digest(bytes('review', 'icon.webp')), digest(readFileSync('public' + outfitIcon(id))), id);
+}
+
 for (const item of subjects) {
   const { id } = item,
     model = 'outfit/' + id,
@@ -84,11 +126,7 @@ for (const item of subjects) {
     ['concept', 'views', 'body', ...(animated(item) ? ['rig', 'animation'] : []), 'surface', 'review'],
     model,
   );
-  for (const name of names)
-    assert.ok(
-      group.some((s) => s.stage === name),
-      model + ' ' + name,
-    );
+  checkEdition(item, group, names);
   if (item.kind === 'weapon') {
     assert.equal(route.name, '手持武器');
     assert.ok(

@@ -132,12 +132,10 @@ async function append(root: string, form: FormData) {
 
 export function workshop(): Plugin {
   let root: string;
-  let projectRoot: string;
   let revisions: Revision[] = [];
   return {
     name: 'coh-workshop',
     configResolved(config) {
-      projectRoot = config.root;
       root = path.resolve(config.root, archive);
     },
     configureServer(server) {
@@ -171,20 +169,6 @@ export function workshop(): Plugin {
     generateBundle() {
       revisions = records(root);
       this.emitFile({ type: 'asset', fileName: manifest, source: JSON.stringify(revisions) });
-      // Keep the offline folio's relative links to the same workshop assets.
-      const review = 'docs/qa/artifacts/arsenal';
-      const sorties = fs.readdirSync(path.join(projectRoot, review, 'field'))
-        .filter((name) => /^[a-z0-9_]+-(field|impact|miss)\.webp$/.test(name))
-        .map((name) => review + '/field/' + name);
-      for (const fileName of [
-        'docs/art/outfit/index.html',
-        'docs/qa/artifacts/outfit/showcase.mp4',
-        review + '/index.html',
-        review + '/weapons.mp4',
-        ...sorties,
-      ]) {
-        this.emitFile({ type: 'asset', fileName, source: fs.readFileSync(path.join(projectRoot, fileName)) });
-      }
     },
     writeBundle({ dir }) {
       // Each grade adds seven revisions. These untransformed, versioned files

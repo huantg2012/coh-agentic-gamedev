@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer, preview } from 'vite';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { checkRelease, checkEvidence, checkDyeFolio } from './release-browser.mjs';
+import { checkRelease, checkEvidence } from './release-browser.mjs';
 import { checkBody } from './body-browser.mjs';
 import { checkConsole } from './console-browser.mjs';
 import { checkCold, replayBrokenWeapon } from './production-browser.mjs';
@@ -66,7 +66,6 @@ try {
     }
   };
   if (targets.has('evidence')) checks.evidence = checkEvidence;
-  if (!targets.size || targets.has('dye-folio')) checks['dye-folio'] = checkDyeFolio;
   if (targets.has('salvage')) checks.salvage = (api) => checkCold(api, true);
   if (targets.has('melee')) checks.melee = checkMelee;
   if (targets.has('focus')) checks.focus = checkFocus;

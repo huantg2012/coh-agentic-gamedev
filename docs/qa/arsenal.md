@@ -2,7 +2,7 @@
 
 ## 装备受染四档
 
-[当前规格](../specs/system-player-weapons.md#受染如何改变装备) · [规则、实机与预算核对](equipment-dye.md) · [母型和四档成品](../art/outfit/index.html#crowbar_d4)
+[当前规格](../specs/system-player-weapons.md#受染如何改变装备) · [规则、实机与预算核对](equipment-dye.md) · [四档成品对照](artifacts/arsenal/dye-workmanship.webp)
 
 以下历次检查中的物件数量和摄影版本保留当时口径。当前工序、成品和复拍范围以[行装归档](../art/outfit/README.md)为准。
 
@@ -72,7 +72,7 @@ node tools/qa/check-field-healing.mjs
 | 物件、词缀和构筑之间的关系 | [打开总览](artifacts/arsenal/overview.webp)，按 `/` 搜索物件、用途或代价。从物件打开一条可用后缀，再返回其适用物件和相关构筑。 |
 | 刃口、握柄与轮廓 | 打开实物，选择[戟头](artifacts/arsenal/focus-head.webp)或[握柄](artifacts/arsenal/focus-grip.webp)，再旋转和缩放。也可看[手机上的局部](artifacts/arsenal/focus-mobile.webp)。 |
 | 全身和第一人称是否同时接触 | 在三叉戟详情查看[双视角](artifacts/arsenal/pair.webp)，选择命中、挥空、连击。跳到接触，按 `,` 或 `.` 前后微调 10 毫秒。按 `[` 或 `]` 换武器。 |
-| 从图谱查画面 | 在[武器详情](artifacts/arsenal/weapon-detail.webp)点「实战对照」，在防具详情点「穿戴记录」。对照[雨靴试穿](artifacts/arsenal/boots.webp)和[手机反查](artifacts/arsenal/rain-index.webp)。另开页面只读录制时的装备与敌人，不继承图谱试算的词缀。 |
+| 从装备详情查制作记录 | 从启动页进入「装备系统」，选择三叉戟，切到尽染并点「建模工坊」。确认打开的是该档成品的整体验收记录，随后可沿工序回查设计稿。 |
 | 实物装配 | 进入正式游戏，走到裂隙，选择污染档位再整理行装。核对[整套属性](artifacts/arsenal/bench.webp)、[试挥](artifacts/arsenal/swing.webp)、[探索偏好](artifacts/arsenal/discovery.webp)与[定向供奉](artifacts/arsenal/direct.webp)。试装操作只影响副本。 |
 | 破封和消耗 | 比较[缝肉](artifacts/arsenal/heal.webp)和[析污中途续玩](artifacts/arsenal/recover.webp)。同一污染物只占一个位置，成功使用才消费。 |
 | 撤离和遗失 | 看[成功撤离](artifacts/arsenal/extracted.webp)、[当趟记录](artifacts/arsenal/kept.webp)和[放弃本趟](artifacts/arsenal/receipt.webp)。对照真实消耗、装备余量和带回物件。 |
@@ -104,8 +104,8 @@ node tools/qa/check-field-healing.mjs
 
 ## 武器和工坊
 
-- [三叉戟](../art/outfit/index.html#trident)可从[原画](../art/workshop/outfit-trident-concept-01/concept.webp)追到[结构图](../art/workshop/outfit-trident-views-01/views.webp)、[成品](../art/workshop/outfit-trident-review-01/review.webp)和[近景](../art/workshop/outfit-trident-review-02/first-person.webp)。可以再核对[链锤](../art/workshop/outfit-flail-review-01/review.webp)、[鱼枪](../art/workshop/outfit-speargun-review-01/review.webp)以及[雨靴](../art/workshop/outfit-foot_rain-review-01/review.webp)。
-- 在正式包中从建模工坊的[动作阶段](artifacts/arsenal/animation.webp)切到[成品与复核版本](artifacts/arsenal/review.webp)，可查看同一把三叉戟的素模动作、完成材质与近景图。八件沿用防具在图谱、档案和陈列室以现用名展示，旧名可检索，原始记录保持不变。
+- 三叉戟可从[原画](../art/workshop/outfit-trident-concept-01/concept.webp)追到[结构图](../art/workshop/outfit-trident-views-01/views.webp)、[成品](../art/workshop/outfit-trident-review-01/review.webp)和[近景](../art/workshop/outfit-trident-review-02/first-person.webp)。可以再核对[链锤](../art/workshop/outfit-flail-review-01/review.webp)、[鱼枪](../art/workshop/outfit-speargun-review-01/review.webp)以及[雨靴](../art/workshop/outfit-foot_rain-review-01/review.webp)。
+- 在正式包中从建模工坊的[动作阶段](artifacts/arsenal/animation.webp)切到[成品与复核版本](artifacts/arsenal/review.webp)，可查看同一把三叉戟的素模动作、完成材质与近景图。八件沿用防具在装备系统、工坊和陈列室以现用名展示，旧名可检索，原始记录保持不变。
 - 本次 30 把武器、48 件新防具都按造型原画、三视设计、素模、绑定、动作、材质、整体验收七步归档。另沿用 8 件防具。连同原有武器、污染物、外壳和旧藏，共 165 件、997 道工序。另有 51 份第一人称复核，工坊历史共 1,048 条。见[归档要求](../art/outfit/README.md)。
 - [三处世界的掉落检查](../../tools/arsenal/drops.ts)依次尝试遮挡、加载三叉戟、把雨靴换成蜡封外壳、在链锤挂载前回收、重新加载雨靴及请求不存在的款式。三处都只能显示当前可见的工坊物件，加载期间只有地面标记。
 - 回放影片取自装备系统实际渲染的模型和双视角动作，使用普通武器、无词缀、无防具。实战图则逐把从临行测试档出发，八个部位轮换全部 56 件防具，自动对准真实巡逻者。战斗系统确认接触后暂停画面。随后转身朝反方向攻击，越过判定点后再次截帧。30 次首击都呈现命中和实际污染，耐久从 60 降至 59。30 次后续挥空均不再增加命中污染或消耗耐久。角色仍有可能受到反击。对照链锤的[入场](artifacts/arsenal/field/flail-field.webp)、[命中](artifacts/arsenal/field/flail-impact.webp)和[挥空](artifacts/arsenal/field/flail-miss.webp)。两组画面各自保留当时的条件，实战攻速、命中时刻与展示值可以不同。
@@ -132,7 +132,7 @@ node tools/qa/check-field-healing.mjs
 | `npm run check:rift-recovery` | 存档保护、在途中断、旧版身份、地图恢复及异步生成回归。 |
 | `npm run build`、`npm run check:arsenal:dist` | 先构建，再逐份核对打包文件与工坊原件、模型索引和工序索引。 |
 | `npm run check:arsenal:near` | 工坊使用现行镜头重拍 30 把武器、7 副手套、7 件腕部和 7 件躯干防具，与已有第一人称分解图逐张比较。 |
-| `npm run check:arsenal:release` | 构建后启动本机预览，检查新游戏、图谱入口、单件试配与换装、按需加载、工坊、双视角与实战跳转。另用本地文件检查 3,509 帧影片的 30 段起止、120 张武器图、112 张防具图及 240 处穿戴记录。在窄屏下从雨靴跳到砍刀实战再返回。 |
+| `npm run check:arsenal:release` | 构建后启动本机预览，检查新游戏、图谱入口、单件试配与换装、按需加载、双视角和受染档位对应的工坊跳转。另用本地文件检查 3,509 帧影片的 30 段起止、120 张武器图、112 张防具图及 240 处穿戴记录。在窄屏下从雨靴跳到砍刀实战再返回。 |
 
 浏览器检查使用本机 Chrome 和项目开发依赖中的 Playwright。`PLAYWRIGHT_MODULE` 可以指定 Playwright 入口文件，未指定时导入 `playwright-core`。脚本默认启动本机 Vite，设置 `ARSENAL_URL` 可使用已启动的本机服务器。`cold` 和 `salvage` 也能在本机构建预览上运行。使用开发样例或读取源模块的其他检查需要开发服务。
 

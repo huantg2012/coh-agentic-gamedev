@@ -53,7 +53,6 @@ function basicStat(key: Stat, value: number) {
 
 export function profile(b: Base, spec: Showcase) {
   const arm = isWeapon(b);
-  const route = './docs/qa/artifacts/arsenal/index.html' + (arm ? '?view=field' : '') + '#' + b.id;
   const facts = rawStats(b)
     .map(([id, n]) => basicStat(id, n))
     .join('');
@@ -64,7 +63,7 @@ export function profile(b: Base, spec: Showcase) {
   </div>
   <div class="identity">
     <div class="eyebrow">${mark(arm ? 'weapon' : 'armor')} ${category(b)} <i></i> ${b.shape}</div>
-    <div class="object-title"><h2>${b.name}</h2><a href="${route}" target="_blank" rel="noopener">${arm ? '实战对照' : '穿戴记录'} ↗</a></div>
+    <div class="object-title"><h2>${b.name}</h2><a data-workshop target="_blank" rel="noopener">建模工坊 ↗</a></div>
   </div>
   <div class="inherent">
     <div class="line boon"><strong>固有属性</strong><div>${baseAction}${facts || (arm ? `<span class="pattern">距离 ${distance(b.reach)}</span>` : '')}</div></div>

@@ -2,14 +2,15 @@
   "version": 2,
   "feature": "COH-F048",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "revision": "5f293a23569c8bfcc7e21591cc4bb64a6038d5bf",
   "reviewed": [
-    "package.json"
+    "package.json",
+    "tools/showroom/workshop.ts"
   ],
   "approved": {
     "package.json": {
-      "sha": "1fdd830be8fffa66f6c2b7f967efd58c8b496f65834671c3ab3508b43398bb85",
-      "shape": "1c596c221b63311f17dbf96315827ca3fc3a011d4afba8ea6639f9eb653b5871"
+      "sha": "62a3644f6f349d27c54e794fa0c188ea576410728c40a4a26394e52f2b444b4c",
+      "shape": "71ed2ddc09b540d5dc5bdc3ebcfb6a5c9470613dcbca68d30a2ce6fb6c3bd45c"
     },
     "src/dev/showroom/outfit-view.ts": {
       "sha": "8711ce119f3b079d44c96861238d5d2bd4bcbbbf908bda1327d7a791a25c4b87",
@@ -35,17 +36,13 @@
       "sha": "6fe023278145383caae5ed22a55672d209dd7e35a9c07bdc96b13014ccc4464f",
       "shape": "7f6609a803631b08e687e1d64df3d7d13cb8d555ef0b4701fbd0c168b257e0aa"
     },
-    "tools/outfit/folio.mjs": {
-      "sha": "e54577b663ac6e078e6e88fc6162f530bc96da0f3f2efd80d1d1df1296d1318b",
-      "shape": "5030684e59ab82ab84ade5b84027383cd72f2f564f188a049de9204c94042351"
-    },
     "tools/outfit/studio.ts": {
       "sha": "6c6cb8f5c6826b59193af99b27a68f06354171d6e57e51875028898426b77ff0",
       "shape": "19a91362c8a71137e8c900089ec0477443cfa753aaa4f9e7dfd0fe0df22c8547"
     },
     "tools/showroom/workshop.ts": {
-      "sha": "aab342b74373e183239e6ff380efc2fe5842b97b580d78073192a3bced54e60d",
-      "shape": "1c717653c6ae41fe3367a4595e7a0d95300215e45b6041abcfbe334e1bc445b3"
+      "sha": "c953c08e068d29676917d79dd5b102ae623db654aea1222c9d5d9989a7f6a849",
+      "shape": "2cfca598f90da87f2625b592ead7e4861bb0a87e195be05d2b2274a6b900aac8"
     },
     "tools/outfit/dye/angles.ts": {
       "sha": "73233b41732f55887f26c589f0ebf493907dabecfd8d49c655ecf0bb87e2ad3a",

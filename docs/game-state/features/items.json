@@ -1178,10 +1178,6 @@
         "role": "doc"
       },
       {
-        "path": "docs/art/outfit/index.html",
-        "role": "art"
-      },
-      {
         "path": "tools/outfit/check.ts",
         "role": "test"
       },

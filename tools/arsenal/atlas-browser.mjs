@@ -4,7 +4,7 @@ export async function checkAtlas({ page, goto, ev, shot, wait, size, fill, click
   await goto('launcher.html');
   const tile = loc('a[href="./equipment.html"]');
   assert.equal(await tile.locator('strong').innerText(), '装备系统');
-  assert.ok(!(await loc('body').innerText()).includes('行装图录'));
+  assert.equal(await loc('a[href*="model-showroom.html?study=workshop"]').count(), 1);
   await goto();
   await wait('#hero canvas');
   await size(1280, 753);
@@ -93,6 +93,7 @@ export async function checkAtlas({ page, goto, ev, shot, wait, size, fill, click
     const { records, search, entries, icon } = await import('/src/arsenal/graph.ts');
     const { detailPane } = await import('/src/arsenal/details.ts');
     const { catalog, isWeapon } = await import('/src/systems/arsenal/catalog.ts');
+    const { gradedModelId } = await import('/src/systems/outfit/catalog.ts');
     const list = document.createElement('aside');
     const pane = detailPane(list);
     let bad = [],
@@ -111,10 +112,12 @@ export async function checkAtlas({ page, goto, ev, shot, wait, size, fill, click
       if (n.kind === 'base') {
         const b = catalog[n.id],
           anchor = list.querySelector('.object-title a');
-        if (!anchor || anchor.hash !== '#' + b.id || anchor.pathname !== '/docs/qa/artifacts/arsenal/index.html')
-          throw Error('缺少逐件实战记录 ' + b.id);
-        if (anchor.search !== (isWeapon(b) ? '?view=field' : '') || anchor.target !== '_blank')
-          throw Error('回放视图不匹配 ' + b.id);
+        const rank = Number(list.querySelector('[data-change=rank][aria-pressed=true]').dataset.i) + 1;
+        const params = new URLSearchParams(anchor?.search);
+        if (anchor?.pathname !== '/model-showroom.html' || anchor.target !== '_blank' ||
+          params.get('study') !== 'workshop' || params.get('stage') !== 'review' ||
+          params.get('model') !== 'outfit/' + gradedModelId(b.id, rank))
+          throw Error('工坊与试配实物不一致 ' + b.id);
       }
       count++;
     };

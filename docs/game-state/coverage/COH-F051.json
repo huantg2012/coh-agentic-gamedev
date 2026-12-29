@@ -2,11 +2,10 @@
   "version": 2,
   "feature": "COH-F051",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "revision": "5f293a23569c8bfcc7e21591cc4bb64a6038d5bf",
   "reviewed": [
-    "src/arsenal/details.ts",
     "src/arsenal/sheet-parts.ts",
-    "src/arsenal/study.css"
+    "src/arsenal/study.ts"
   ],
   "approved": {
     "src/arsenal/graph.ts": {
@@ -46,16 +45,16 @@
       "shape": "078719ce4bde2da53aef44f44e477b0f2cbe9803b0347d384b936ce0625c0317"
     },
     "src/arsenal/sheet-parts.ts": {
-      "sha": "5a65c1d51d4ea180eecdded4028d30bc905ea6f28424dd178209825c244164c4",
-      "shape": "4ca3e930e09d296a55f212c486ff6dc197fccfcf5b116240476ca9fa37d4bff5"
+      "sha": "f1114b034c3f34ef37f829d74f6719be5eb7f28fef90b261ad060300a3de87c6",
+      "shape": "72a1a3ccd5f3ffc3816af83cb65b2de8e99c252b5f6cf364614fb32aee3ea754"
     },
     "src/arsenal/study.css": {
       "sha": "ea5c269ed64a977141bcb50383c8db36c6351c0469ff3a5e00d45c17bd69982e",
       "shape": null
     },
     "src/arsenal/study.ts": {
-      "sha": "f29187d02f1fdbac716c30f1bc4fc21bb7269530d143abb85a7bee0b690c0b87",
-      "shape": "ae4d141e0ebcf87c8c2cc92dbf5cb16bbe9fade5d84568248662f9ecdc7ded33"
+      "sha": "ca40b444f0af82e40a85bca5f3851a048fe4ee745d21eeb38dc93c8ddeb3cbdf",
+      "shape": "6e9643490e751958695c1007885ce98fe46928335eb3238fa62e57f642ecd357"
     },
     "src/arsenal/sweep.ts": {
       "sha": "f7a24c9ff8557044550240664191e211a33549fd19ff247ea2e1c4b3ce058dd9",

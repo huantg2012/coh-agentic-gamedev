@@ -1,6 +1,6 @@
 # 装备受染实测
 
-2026-12-29 · [现行规则](../specs/system-player-weapons.md#受染如何改变装备) · [行装图录](../art/outfit/index.html#crowbar_d4) · [制作与修订](../art/outfit/README.md#制作或修订四档受染实物)
+2026-12-29 · [现行规则](../specs/system-player-weapons.md#受染如何改变装备) · [制作与修订](../art/outfit/README.md#制作或修订四档受染实物)
 
 ![四档成品，依次为撬棍钩口、三叉戟、钢盔和帆布短衣](artifacts/arsenal/dye-workmanship.webp)
 
@@ -46,7 +46,7 @@
 
 ## 看实物和工序
 
-[三叉戟五件对照](artifacts/arsenal/dye-folio.webp) · [工坊记录](artifacts/arsenal/dye-workshop.webp) · [拐杖](../art/outfit/index.html#cane_d4) · [钢盔](../art/outfit/index.html#head_steel_d4) · [帆布短衣](../art/outfit/index.html#coat_canvas_d4)
+[工坊记录](artifacts/arsenal/dye-workshop.webp) · [拐杖](../art/workshop/outfit-cane_d4-review-06/review.webp) · [钢盔](../art/workshop/outfit-head_steel_d4-review-01/review.webp) · [帆布短衣](../art/workshop/outfit-coat_canvas_d4-review-04/review.webp)
 
 每件受染实物都可查造型原画、正侧背、素模、绑定、动作、材质和整体验收。工坊按选中成品追溯画稿与历史版本。自动校验不代填制作人评审。短背心和肩甲的受染位置可能在第一人称视野外，图标、试穿和全身动作可看清差异。
 
@@ -91,7 +91,7 @@
 日常按改动部位选择检查。规则改动运行 `npm run check:arsenal`。浏览器检查用独立 Chrome 进程和隔离存档。实际持握和性能各选一种有代表性的搭配即可。设置 `ARSENAL_PROOFS` 后浏览器会保存截图，性能检查还会保存各组读数。
 
 ```sh
-node tools/arsenal/browser.mjs fit body dye-ui dye-field dye-folio
+node tools/arsenal/browser.mjs fit body dye-ui dye-field
 node tools/arsenal/browser.mjs extract run search terrain melee focus
 ARSENAL_DYE=4 node --import tsx tools/arsenal/check-grips.mjs crowbar
 npm run check:keeper-motion

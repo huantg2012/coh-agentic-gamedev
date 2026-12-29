@@ -3,14 +3,14 @@
     "id": "COH-F048",
     "title": "开发练习场、敌人检视、战斗场与模型陈列室",
     "domain": "development",
-    "summary": "启动页提供模型陈列室、建模工坊和动作检查。开发入口还能在隔离环境里检视敌人、试装或演练战斗。训练条件与正式行程分开，资产评审和可玩性各自留证。",
+    "summary": "启动页提供模型陈列室、建模工坊、武器动作工坊和装备系统。开发入口还能在隔离环境里检视敌人、试装或演练战斗。训练条件与正式行程分开，资产评审和可玩性各自留证。",
     "delivery": "dev",
     "work": "settled",
     "entryPoints": [
       "model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=14 → 第一人称双臂连续命中。",
       "模型陈列室 → 建模工坊 → 动作制作 → 选择片段，暂停后复制当前帧链接。",
-      "启动最后的守灯人.command 或 npm start → /launcher.html → 正式游戏、模型陈列室、建模工坊、行装图录。npm run dev 默认打开启动页。",
-      "启动页 → 行装图录 → 按部位、能力或名称查找物件，查看原画与成品，下载模型或观看穿戴与特效短片。",
+      "启动最后的守灯人.command 或 npm start → /launcher.html → 正式游戏、模型陈列室、建模工坊、武器动作工坊和装备系统。npm run dev 默认打开启动页。",
+      "启动页 → 装备系统 → 选择武器或防具及受染档位 → 建模工坊，查看当前成品的整体验收、制作阶段与历史版本。",
       "模型陈列室 → 灯与晶 → 负晶行者。拖动查看面罩、负重肩与背筒，滚轮推近。",
       "model-showroom.html?study=workshop&model=grove&stage=concept → 失声潮林十步、三档巡览与单件模型。",
       "model-showroom.html?study=workshop&model=hands&stage=views → 双臂建模前三视图与成品转面。",
@@ -9510,8 +9510,8 @@
         "role": "code"
       },
       {
-        "path": "tools/outfit/folio.mjs",
-        "role": "code"
+        "path": "tools/arsenal/workshop.mjs",
+        "role": "test"
       },
       {
         "path": "tools/outfit/plates.mjs",
@@ -9531,10 +9531,6 @@
       },
       {
         "path": "README.md",
-        "role": "doc"
-      },
-      {
-        "path": "docs/art/outfit/index.html",
         "role": "doc"
       },
       {
@@ -10670,13 +10666,21 @@
     "delivery": "dev",
     "work": "settled",
     "entryPoints": [
-      "启动页 → 装备系统 → 选择物件或构筑 → 试配。",
+      "启动页 → 装备系统 → 选择物件或构筑 → 试配。选定武器或防具的受染档位后，可从详情打开该档成品的建模工坊记录。",
       "build-lab.html → 选择场地/配装并开始"
     ],
     "sources": [
       {
         "path": "equipment.html",
         "role": "code"
+      },
+      {
+        "path": "tools/arsenal/atlas-browser.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/arsenal/release-browser.mjs",
+        "role": "test"
       },
       {
         "path": "docs/qa/arsenal.md",

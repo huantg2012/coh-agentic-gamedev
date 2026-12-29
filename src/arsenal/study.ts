@@ -43,6 +43,11 @@ export function itemSheet(host: HTMLElement, onModelChange?: () => void) {
     const p = project(b, s.fit);
     const previous = show?.modelId;
     show = { name: qualified(p), id: b.id, ...baseWear(b, p.z.rank.quality_rank), plan: p.plan };
+    if (opening) el('.profile').innerHTML = profile(b, show);
+    if (opening || previous !== show.modelId) {
+      const model = encodeURIComponent('outfit/' + (show.modelId ?? b.id));
+      el('[data-workshop]').setAttribute('href', './model-showroom.html?study=workshop&model=' + model + '&stage=review');
+    }
     if (!opening && previous !== show.modelId) onModelChange?.();
     const sheet = el('.sheet-result'),
       pool = el('#pool-content'),
@@ -209,7 +214,6 @@ export function itemSheet(host: HTMLElement, onModelChange?: () => void) {
         <div class="receipt" role="status" aria-live="polite" aria-atomic="true"></div>
       </div>`;
       paint('', false, true);
-      el('.profile').innerHTML = profile(b, show);
       const pool = el('#pool-content'),
         sheet = el('.sheet-result');
       const selection = s;
