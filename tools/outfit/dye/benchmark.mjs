@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { digest, editions } from '../archive.mjs';
+import { archive, digest, editions } from '../archive.mjs';
 
 export async function checkDyePerformance({page, goto, ev}) {
   const dir = process.env.ARSENAL_PROOFS;
@@ -21,9 +21,11 @@ export async function checkDyePerformance({page, goto, ev}) {
   if(sample){
     assert(item, '请指定在用分级武器的完整编号');
     const root = process.env.OUTFIT_PROOFS || join(tmpdir(),'coh-outfit-proof');
-    const baseline = readFileSync('public/outfit/'+sample+'.glb');
+    const revision=process.env.OUTFIT_BENCH_REVISION;
+    if(revision)assert(/^\d{2,}$/.test(revision),'请指定完整材质档案版本号');
+    const baseline = readFileSync(revision?join(archive(sample,'surface',revision),'surface.glb'):'public/outfit/'+sample+'.glb');
     const candidate = readFileSync(join(root,sample,'surface.glb'));
-    comparison = {id:sample, baseline:digest(baseline), candidate:digest(candidate)};
+    comparison = {id:sample, revision, baseline:digest(baseline), candidate:digest(candidate)};
     assert.notEqual(comparison.baseline,comparison.candidate,'两次加载的模型相同');
     for(const [id,body] of [[item.patternId,baseline],[sample,candidate]]){
       await page.route('**/outfit/'+id+'.glb',route=>{

@@ -58,7 +58,12 @@ function parse(bytes){
     stats.triangles+=ix.length/3;
     return ix;
   });
-  return {stats,tris,p,skin,wt,bones,binding,artStudy:j.asset.extras?.artStudy===1,layout:j.meshes[0].extras?.glovePanels,positions:digest(p)};
+  return {stats,tris,p,skin,wt,bones,binding,doc:j,binary:bytes.subarray(start),
+    artStudy:j.asset.extras?.artStudy===1,layout:j.meshes[0].extras?.glovePanels,positions:digest(p)};
+}
+function checkBudget(id,asset,reference,label){
+  for(const key of Object.keys(reference.stats))
+    assert(asset.stats[key]<=reference.stats[key],id+' 超出'+label+'预算 '+key);
 }
 // Original editions have no explicit seams. Match the compatibility probe
 // in splitGlove so the measured budget includes the old rigid cuffs.
@@ -118,15 +123,26 @@ for(const item of files){
   icons.add(icon);models.add(asset.positions);
   if(group==='hand')assert(asset.layout,id+' 缺少手套分区');
   assert.deepEqual(asset.bones,source.bones);
-  assert.deepEqual(asset.binding,source.binding,id+' 改变了绑定、物件层级、形变通道或材质');
+  const live=proof&&item.kind==='weapon'&&asset.artStudy?parse(readFileSync('public/outfit/'+id+'.glb')):null;
+  if(live)checkBudget(id,asset,live,'当前同档');
+  const finishFrom=briefs[id]?.finishFrom;
+  const refinished=asset.doc.asset.extras?.surfaceStudy===1;
+  if(proof&&finishFrom)assert(refinished,id+' 缺少本轮材质试样标记');
+  if(refinished){
+    assert(item.kind==='weapon' && /^\d{2,}$/.test(finishFrom),id+' 缺少材质参考版本');
+    assert(asset.artStudy,id+' 材质试样缺少高模烘焙记录');
+    const previous=parse(readFileSync(join(archive(id,'surface',finishFrom),'surface.glb')));
+    checkBudget(id,asset,previous,finishFrom+' 版试样');
+    const {checkFinish}=await import('./check-finish.mjs');
+    await checkFinish(id,asset,previous,source,live);
+  }else{
+    assert.deepEqual(asset.binding,source.binding,id+' 改变了绑定、物件层级、形变通道或材质');
+    if(live)assert.deepEqual(asset.binding,live.binding,id+' 试样改变了运行时材质或绑定');
+  }
   if(item.kind==='weapon'){
     if(proof && briefs[id])assert(asset.artStudy,id+' 缺少新版高模烘焙记录');
     checkWeapon({...item,artStudy:asset.artStudy},asset,makeWeapon);
-    if(proof && asset.artStudy){
-      const live=parse(readFileSync('public/outfit/'+id+'.glb'));
-      for(const key of Object.keys(live.stats))assert(asset.stats[key]<=live.stats[key],id+' 超出当前同档预算 '+key);
-      assert.deepEqual(asset.binding,live.binding,id+' 试样改变了运行时材质或绑定');
-    }else if(asset.artStudy){
+    if(!proof && asset.artStudy){
       const {inspectWeapon,tests}=await import('./inspect.mjs');
       const result=inspectWeapon(id,bytes,bytes,{tests:tests[id]});
       assert.deepEqual(result.errors,[],id+' '+result.errors.join('、'));

@@ -87,11 +87,13 @@ export async function photograph({
   name,
   grade,
   labels,
+  finishFrom,
 }: {
   patternId: string;
   name: string;
   grade: number;
   labels: string[];
+  finishFrom?: string;
 }) {
   const loader = new GLTFLoader();
   const [concept, views] = await Promise.all(
@@ -259,24 +261,39 @@ export async function photograph({
   });
   const form = capture();
 
-  plate(2052, 1460, name, '同尺度对照　·　侧光细节');
-  const pair = [baseline, sample!],
-    full = bounds(pair, pose);
-  const wide = Math.min(500, Math.max(360, Math.ceil((1210 * full.size.x) / full.size.y) + 48));
-  pair.forEach((model, i) => {
-    const x = i * 1028;
-    text(i ? '试样' : '现版', x + 512, 126, i ? gold : white, 'center', 34);
-    shoot(model, x, 160, wide, 1288, full.center, Math.max(full.size.y, (full.size.x * 1288) / wide) * 1.09, pose);
-    details.forEach(([label, cx, cy, height, yaw, tilt, roll], j) => {
-      const w = 1020 - wide,
-        h = 578,
-        top = 160 + 646 * j;
-      shoot(model, x + wide + 4, top, w, h, new T.Vector3(cx, cy, 0), height, yaw, tilt, roll, true);
-      const caption = grade < 4 ? (setups[patternId]?.earlier?.[j] ?? label) : label;
-      text(caption, x + wide + w / 2, top + h + 32);
+  function compare(prior: T.Object3D, label: string, title: string) {
+    plate(2052, 1460, name, title);
+    const pair = [prior, sample!],
+      full = bounds(pair, pose);
+    const wide = Math.min(500, Math.max(360, Math.ceil((1210 * full.size.x) / full.size.y) + 48));
+    pair.forEach((model, i) => {
+      const x = i * 1028;
+      text(i ? '试样' : label, x + 512, 126, i ? gold : white, 'center', 34);
+      shoot(
+        model,
+        x,
+        160,
+        wide,
+        1288,
+        full.center,
+        Math.max(full.size.y, (full.size.x * 1288) / wide) * 1.09,
+        pose,
+      );
+      details.forEach(([label, cx, cy, height, yaw, tilt, roll], j) => {
+        const w = 1020 - wide,
+          h = 578,
+          top = 160 + 646 * j;
+        shoot(model, x + wide + 4, top, w, h, new T.Vector3(cx, cy, 0), height, yaw, tilt, roll, true);
+        const caption = grade < 4 ? (setups[patternId]?.earlier?.[j] ?? label) : label;
+        text(caption, x + wide + w / 2, top + h + 32);
+      });
     });
-  });
-  const detail = capture();
+    return capture();
+  }
+  const detail = compare(baseline!, '现版', '同尺度对照　·　侧光细节');
+  const finish = finishFrom
+    ? compare((await loader.loadAsync('/previous')).scene, '试样 ' + finishFrom, '相同造型　·　材质对比')
+    : undefined;
 
   const series = bounds(variants, pose),
     h = 1110;
@@ -287,5 +304,5 @@ export async function photograph({
     text(labels[i] + (current ? '　·　试样' : ''), w * (i + 0.5), 126, current ? gold : white);
     shoot(model, w * i + 2, 160, w - 4, h, series.center, series.size.y * 1.075, pose);
   });
-  return { form, detail, grades: capture() };
+  return { form, detail, finish, grades: capture() };
 }

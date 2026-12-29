@@ -2,22 +2,20 @@
   "version": 2,
   "feature": "COH-F048",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "dd0572b6188dc852ac312177ee665e295defcee3",
+  "revision": "6ce92b1cec14f46c10bfcf44fee6ed1b52a6566c",
   "reviewed": [
     "tools/outfit/build.mjs",
-    "tools/outfit/dye/anchor-hammer.mjs",
-    "tools/outfit/dye/bake.mjs",
     "tools/outfit/dye/benchmark.mjs",
     "tools/outfit/dye/briefs.mjs",
     "tools/outfit/dye/candidate.mjs",
+    "tools/outfit/dye/check-finish.mjs",
     "tools/outfit/dye/check.mjs",
-    "tools/outfit/dye/crowbar-shell.mjs",
     "tools/outfit/dye/evidence-stage.ts",
     "tools/outfit/dye/evidence.mjs",
-    "tools/outfit/dye/inspect.mjs",
-    "tools/outfit/dye/ivory-cane.mjs",
-    "tools/outfit/dye/sculpt.mjs",
-    "tools/outfit/dye/whorl.mjs"
+    "tools/outfit/dye/metal-field.mjs",
+    "tools/outfit/dye/organic-field.mjs",
+    "tools/outfit/dye/refinish.mjs",
+    "tools/outfit/dye/sculpt.mjs"
   ],
   "approved": {
     "package.json": {
@@ -45,8 +43,8 @@
       "shape": "acd66ba1ca32e749a1b3259daddfdb9da72fec20e46d68cef2be922cccd546d4"
     },
     "tools/outfit/build.mjs": {
-      "sha": "280d66e77b74b0926a8d94efe0488ed585431d768f2fa06e3c1995d965922598",
-      "shape": "f5a34f394c266c4eef1510cda28633261553026de00a46d4e770102bc3837887"
+      "sha": "13b418ed05965be588185f79da52c8fb0d5ab7403ffc79ef83066e79faba0887",
+      "shape": "81c92fa5d52e3406745093c41c17d177523420c8c4cb6970db3ec12d7d9f59bd"
     },
     "tools/outfit/studio.ts": {
       "sha": "6c6cb8f5c6826b59193af99b27a68f06354171d6e57e51875028898426b77ff0",
@@ -61,16 +59,16 @@
       "shape": "48177b2e420d38553861b49e58c8f7cefcec57aede15b2489176132182c43f5a"
     },
     "tools/outfit/dye/benchmark.mjs": {
-      "sha": "fa46e62660de881f19adedec368ace968b80e610aa29a5918c640f7c2e2f60b9",
-      "shape": "9c3b839217aa98410b38f0143bd69e351012218009b50843fa7022faa5786644"
+      "sha": "cacfcd9cff36306d9226ffc1fbfde2966f3fef296c8c28406c83ca263480f6a0",
+      "shape": "9bd0d973065fd80535346d59a88a24ae964128cb54a7fdbf6c9ff437522c0d80"
     },
     "tools/outfit/dye/bore.mjs": {
       "sha": "72fdb36e3d7a358395a9fdba429f5bc8e637b726a774a8f41759bea0e059f576",
       "shape": "871f019db97973e3c442ddf3df5b7e53863ae9b8736e572bf36bc40aa798bca6"
     },
     "tools/outfit/dye/check.mjs": {
-      "sha": "930fe0a935dcd0bc7540be680555e47041ef1293171429dfa8dceec671190f72",
-      "shape": "4d119015c5f1581302a07c03f56e05fdc4c3644e27efdbd94b7715227be817ed"
+      "sha": "c09979a2bef828e10790eabbcfea5556d07afb448c88b0ce349dceedde0376a7",
+      "shape": "3c356fee295ce2f96422770e3f79d4c172afe5cdc4e1ce784bfd6fd31145c33b"
     },
     "tools/outfit/dye/coat.mjs": {
       "sha": "c1ddb876536b1fe3386abfabcb0ad95c1d1ed2e871b1faadc105718b8dd2a8b8",
@@ -133,8 +131,8 @@
       "shape": "e070421071f89ca04f652aaf2052f9cff9c7c9c757bbe9c05bc789f515cb96a8"
     },
     "tools/outfit/dye/sculpt.mjs": {
-      "sha": "c4f5958c41811d4be10026276e9d163a01f0faa0370ea6e1398e935cd7817571",
-      "shape": "970ed3df906a088258adf20dc6862d92b67b1e05dde26f79e25836ddea08d6cf"
+      "sha": "057e2cc91f8c03951a1fbad341e5298bff61a269e32b927c4206bd0042143e72",
+      "shape": "312356b6e1bdd5cb972bfd7e1871afddd56936853fd5b6b6f66d2885abf81aef"
     },
     "tools/outfit/dye/spears.mjs": {
       "sha": "c01b40371b133303892c61e785782940561e079cf5f3aa419c88427b0e074142",
@@ -201,24 +199,24 @@
       "shape": "3e97c7dfbdb9909215341ff9b3e06defcf0b1fc3f188b30b7175d9840fdd9555"
     },
     "tools/outfit/dye/briefs.mjs": {
-      "sha": "27a21545e63b12f1410ed8559dc6367317de8f142785e3f9053080ce67af4c05",
-      "shape": "9f65d9e1191c7b9f0fe069d1f9c8f6c78128c6296dae8a2d93879b341014c3f3"
+      "sha": "f3fede5650d70f0fb00d1b0760b459ef454ef08e655138a726f0cef9b9798d52",
+      "shape": "9e6782c81641e27d3c2ade59bfd043e59010996dac233d8d542e4d7a45cc0d2c"
     },
     "tools/outfit/dye/candidate.mjs": {
-      "sha": "fa3cf33d36395d9d1246904d479415e855168131334dcdca853ddd4c0aa5e3c1",
-      "shape": "c7920fe6ccb43014aa47334261b5041805908b8179c45b3f55df48a9ed5c9928"
+      "sha": "7899491e131fab78b87c02585b4f86edf581282bb4a9a0670264bb1b37af499d",
+      "shape": "37c18ee05c5e5a69bc1388c28a436aa1f4f47c82ce1819a07f5ce85fc67d3408"
     },
     "tools/outfit/dye/crowbar-shell.mjs": {
       "sha": "ebf0ec6f2b4bafbfb7573f02a4b83dd9385a7a4b574bac7acbafa64c78d68c4d",
       "shape": "f4f281eb7ade886dc8a4c0c2bceddf118a98a0255fdcc205dc54563d69444a66"
     },
     "tools/outfit/dye/evidence-stage.ts": {
-      "sha": "b624541011bcd8fea475986479209b7e44b49cb5548cabf4b4653777e1f53392",
-      "shape": "265033db34a6412b81a16a4fd80efc741015ff8999a20a7c78d329127857d0ce"
+      "sha": "18375fc0ce7c07652b2864efd92e9cdc0300cab69248543a893a61aba7a44d10",
+      "shape": "cb7889588bc04e67a0522e01792eb488b9a9c5a9c5c77ce8b0e70ffbdfc580ef"
     },
     "tools/outfit/dye/evidence.mjs": {
-      "sha": "9680f46addcb52ad0320a7bc0a649e867a08adbabcf15c77420b2e3e42d8b957",
-      "shape": "a55b797a3223b01a60cdd53e31182e4d6168b9e0753f2b91f9f071e237b9c3fc"
+      "sha": "e5c54cf0c3824cfd789cffb9572fbc0d243bf2abb7828504da6931e3e49fe336",
+      "shape": "6b3935b50f963147bdfe2b47c3a24a212f733194dd9b028752409083a9dd26a6"
     },
     "tools/outfit/dye/inspect.mjs": {
       "sha": "32cc5708822d89c1c5cb20ca473b426d92b8134bf1248e52dd4a6f339b8b8104",
@@ -231,6 +229,22 @@
     "tools/outfit/dye/whorl.mjs": {
       "sha": "b366b1e5a4e9bfdd99779a0d0e445ba568cd607896012d99d4a8ca91f1860ff4",
       "shape": "4e360cc5d62a1bc663129851e57eb7887bcc15c1f5aa140ad4168d9bf2c12f92"
+    },
+    "tools/outfit/dye/check-finish.mjs": {
+      "sha": "fa7d96c35496966a3c7be95b68c0ea1dc0bff1ecde1c12663daced0735224704",
+      "shape": "0cb67e0b1740bdf50954ece704b3e7d57584559e7309a798b19bf00b7f61e687"
+    },
+    "tools/outfit/dye/metal-field.mjs": {
+      "sha": "2e20dcd92c5a890ccfb631546b4e425771265dc0239f09d78477938e6a2730cf",
+      "shape": "0283d2f5665f311c9cdc9693dcffa1be9fae6740f9fe22229257d3997806645f"
+    },
+    "tools/outfit/dye/organic-field.mjs": {
+      "sha": "37c1cfe11919bf71e0204ae70c63b6aea16cd85327ff4de1fb3d5905cb1cc55b",
+      "shape": "3f12f5ef9cd0d03d5dc327849d251175724e5c9275df19081b53055a773a3a91"
+    },
+    "tools/outfit/dye/refinish.mjs": {
+      "sha": "7ad69675bc8a1424804008ef5871b076fc145258fc1384df8808b99aa88f51fb",
+      "shape": "e255e232633d370d27c032f3e579ef49dc7d9747c1312712f3e77431f4406506"
     }
   }
 }

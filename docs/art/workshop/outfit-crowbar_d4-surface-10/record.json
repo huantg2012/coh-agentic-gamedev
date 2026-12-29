@@ -1,0 +1,210 @@
+{
+  "model": "outfit/crowbar_d4",
+  "stage": "surface",
+  "title": "撬棍 · 尽染 · 材质试样",
+  "note": "红漆在杆棱磨薄，漆面有细碎缺口。裂脉露出带暗边和磨亮刃缘的铁层，能与掉漆区分。铜套和钢钩的反光不同。 本版仅供验收。切换到“当前模型”可与游戏正式版比较。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "撬棍 · 尽染 · 可旋转试样"
+    },
+    {
+      "file": "finish.webp",
+      "name": "同造型 · 与 09 版材质对照"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "crowbar_d4",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-crowbar_d4-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "3cbab0501f9f8436b2354adc59421a666a93862324f14ca48e58c7b050f159b5"
+          ]
+        },
+        "views": {
+          "dir": "outfit-crowbar_d4-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "30916f6ef8670249a5ea41c18d723c965f1ffd9f0205af2eb0273e54f74c8041"
+          ]
+        }
+      },
+      "brief": {
+        "finishFrom": "09",
+        "outline": "弯头内侧长出一枚朝外钩回的副钩。侧视能辨认独立的钩尖和主钩之间的空隙。",
+        "structure": "钩肩从铜套上缘分岔成错层铁肋，弯头回接，透空处能看到厚度和青黑内壁。",
+        "transition": "从弯头向下的扭转延续到铜套两侧，铜套以下仍有斜走的裂脉，止于皮柄上沿。",
+        "surface": "红漆在杆棱磨薄，漆面有细碎缺口。裂脉露出带暗边和磨亮刃缘的铁层，能与掉漆区分。铜套和钢钩的反光不同。",
+        "preserve": "保留扁口双趾、罗盘铜套、牙坠、皮握把、扁楔及实际击打面。"
+      },
+      "reference": "ebc02e7286f0ac9077d274c2d8c2d9a2c5ccdaf91332b90cf31985a6c612dc74",
+      "media": {
+        "body.glb": "483496d1d56eeacf8fb96406c8a9e12f01ca3bea482c286acea165fa10af01d3",
+        "form.webp": "5343a321a33515f8992423f3799baf66d6f0a180e8c3760e2bee26cb857bc3ff",
+        "rig.glb": "5a0139d522fdb3ed073505c61402ae33fee2286888abac6c55a7948079347594",
+        "animation.glb": "b99a52b3bd42ba228c656787d525bf1806db7426d9e7326bc141b7023ca16780",
+        "worn.webp": "bc190246b2fdbbef480aef548ad70af0e317284de577fd218e267b2908b21bd8",
+        "first-person.webp": "6c16180111c9860ee13aec12ef3ae804f5d6d409ef5720cfde833c1afb6d4928",
+        "surface.glb": "5a18b801be2c38294158961131786128c74efdfd23cd00fa25c3fbf683397432",
+        "detail.webp": "851436c7d32ea20fc09dd3571af09ae40225117a42dc878ff529be4b160ab3cd",
+        "grades.webp": "a693fe6fd1a308fc3ea966180715cbb3d492084f6c1d876d6e400334daa4b99c",
+        "review.webp": "61a61a5feba9412516e2a47d0b7b78f767c6f58c191728d519027e47b9d39cda",
+        "icon.webp": "9a3a3fc1f29d4286f25277a9d421373548eeea4890ca8659bfd3cf1e6e5f95f5",
+        "finish.webp": "837f1d624e5166a2937a7065f3a923d9b4d4c3ba04d71555b6d7e76013468b6f"
+      },
+      "baseline": "70aa9b22bc61a4f2e9e067ee4802b0faff18b04069a603fbe75e534a572a6ddf"
+    },
+    "geometry": {
+      "tests": "432a1c9302d5fe4156ed563cf2af45a0d31834caca0641b5ac09f0a6ef93e433",
+      "measurements": [
+        {
+          "name": "内弯副钩",
+          "current": {
+            "area": 0.6801,
+            "span": 1,
+            "track": 1,
+            "ok": true
+          },
+          "prior": {
+            "area": 0,
+            "span": 0,
+            "track": 0,
+            "ok": false
+          }
+        },
+        {
+          "name": "红漆裂脉 0°",
+          "current": {
+            "area": 0.3417,
+            "span": 1,
+            "track": 0.9167,
+            "ok": true
+          },
+          "prior": {
+            "area": 0.044,
+            "span": 0.5417,
+            "track": 0.1198,
+            "ok": false
+          }
+        },
+        {
+          "name": "红漆裂脉 180°",
+          "current": {
+            "area": 0.294,
+            "span": 1,
+            "track": 0.9167,
+            "ok": true
+          },
+          "prior": {
+            "area": 0.0199,
+            "span": 0.1771,
+            "track": 0.0885,
+            "ok": false
+          }
+        },
+        {
+          "name": "弯头内层",
+          "current": {
+            "area": 0.1212,
+            "span": 0.9057,
+            "track": 0.673,
+            "ok": true
+          },
+          "prior": {
+            "area": 0.0246,
+            "span": 0.4277,
+            "track": 0.2956,
+            "ok": true
+          }
+        }
+      ]
+    },
+    "checks": [
+      "check-grips",
+      "club-contact"
+    ],
+    "budget": {
+      "vertices": 19771,
+      "triangles": 28305,
+      "absolute": 0.002156981034204364,
+      "draws": 13,
+      "limit": {
+        "vertices": 23207,
+        "triangles": 30461,
+        "draws": 13,
+        "bytes": 1367348,
+        "images": 8
+      },
+      "bake": {
+        "high": {
+          "vertices": 37013,
+          "triangles": 61288
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 11495,
+        "recesses": 1623,
+        "masked": 12426,
+        "projected": 16304,
+        "updated": 7256,
+        "low": {
+          "vertices": 19771,
+          "triangles": 28305
+        }
+      },
+      "finish": {
+        "ref": "09",
+        "quality": 89,
+        "bytes": 235204,
+        "limit": 1216984
+      },
+      "images": 8,
+      "bytes": 1203192
+    },
+    "review": {
+      "fingerprint": "c9e7dfac54f827500526948ad8948cd808adb10d0d9065ec34da4aa8a1a9737e",
+      "reviewer": "独立材质复核（Agent）",
+      "decision": "pass",
+      "outline": "侧视时副钩从主弯下方向外回卷，尖端与上方双趾之间露出背景。四档里尽染的双钩最易辨认。迎着双趾看时，主钩会遮住一部分副钩。",
+      "structure": "铜套上方的前后两股铁肋分开绕行，在弯头下方回接。斜看能看到后肋的青黑内壁和前肋的亮棱。扁叉根部转向圆背时仍有一道较直的折线。",
+      "transition": "钩肩两股扭纹落在铜套两侧，套下的斜裂脉沿红杆交错下行，在皮柄上箍前收尖。铜套挡住中间一截，前后走向需对照背面确认。",
+      "surface": "10 的红漆保留了成片平整处，棱边发浅，散落的小缺口与带暗沟、亮刃的连续铁脉分得开。罗盘盘面比 09 清楚，铜套反暖光，双趾反冷灰光。反钩内弯的青色反光仍偏亮，近看有一点釉面感。",
+      "preserve": "整件图保留扁口双趾、罗盘铜套、牙坠、缝线皮把和底端扁楔。右手握在两道铆箍之间，扁楔伸出掌下。图标里牙坠很细，实际击打面的位置还需结合接触检查判断。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T16:47:49.961Z"
+}

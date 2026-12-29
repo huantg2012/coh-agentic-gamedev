@@ -159,6 +159,9 @@ export function retopologise(m,item,sculpt){
     if(study){
       result.bake=bake;
       m.studyBudget=result;
+      // Surface-only edits use the original high-resolution patch distances.
+      // Hold the correspondence until the UVs are transferred off line.
+      m.sourceVertices=map;
     }
     return result;
   }

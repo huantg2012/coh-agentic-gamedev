@@ -142,11 +142,13 @@ export function pack(model,stage,actor) {
     const count=data.length/{SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[type];
     return doc.accessors.push({bufferView:buffer(data),componentType,count,type,...extra})-1;
   }
+  const final=stage==='surface'||stage==='review';
+  const finish=final && model.finish;
   const attr={
     POSITION:bin(Float32Array.from(p),'VEC3',5126,{min:box.min.toArray().map(Math.fround),max:box.max.toArray().map(Math.fround)}),
-    NORMAL:bin(Float32Array.from(n),'VEC3',5126)
+    NORMAL:bin(Float32Array.from(finish?.normals??n),'VEC3',5126)
   };
-  const final=stage==='surface'||stage==='review';
+  if(finish)doc.asset.extras.surfaceStudy=1;
   const skin=stage!=='body' && joints.length>0;
   if(skin) {
     attr.JOINTS_0=bin(Uint8Array.from(joints),'VEC4',5121);
@@ -164,13 +166,13 @@ export function pack(model,stage,actor) {
     for(let i=0;i<rgba.length;i++)rgba[i]=i%4===3?65535:Math.round(65535*clr[Math.floor(i/4)*3+i%4]);
     attr.COLOR_0=bin(rgba,'VEC4',5123,{normalized:true});
     attr.TEXCOORD_0=bin(Float32Array.from(uv),'VEC2',5126);
-    doc.images=grain.map(img=>({mimeType:'image/jpeg',bufferView:buffer(img)}));doc.textures=[{source:0},{source:1}];
+    doc.images=(finish?.tiles.grain??grain).map(img=>({mimeType:'image/jpeg',bufferView:buffer(img)}));doc.textures=[{source:0},{source:1}];
   }
   const textureIndex=new Map();
   function texture(field){
     if(!textureIndex.has(field)){
       textureIndex.set(field,doc.images.length);
-      for(const img of surfaces[field]){
+      for(const img of finish?.tiles[field]??surfaces[field]){
         const source=doc.images.push({mimeType:'image/jpeg',bufferView:buffer(img)})-1;
         doc.textures.push({source});
       }
@@ -202,6 +204,7 @@ export function pack(model,stage,actor) {
       pbrMetallicRoughness.metallicRoughnessTexture={index:index+2};
       spec.normalTexture={index:index+1,scale:{keen:.085,steel:.167,bronzed:.215,cast:.379,wood:.39,inlay:.119}[key]??.244};
     }
+    if(finish)finish.tune(spec);
     if(glow)spec.emissiveFactor=key==='light'?[glow,.41*glow,.12*glow]:[.014,.032,.035];
     if(opacity){spec.alphaMode='BLEND';pbrMetallicRoughness.baseColorFactor=[1,1,1,opacity];}
     const small=p.length/3<65535;

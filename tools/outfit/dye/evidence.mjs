@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'esbuild';
-import { digest, editions, readDrawings } from '../archive.mjs';
+import { archive, digest, editions, readDrawings } from '../archive.mjs';
 
 const root = process.env.OUTFIT_PROOFS || join(tmpdir(), 'coh-outfit-proof');
 const selection = (process.argv[2] ?? '').split(',').map((id) => {
@@ -30,7 +30,7 @@ const browser = await chromium.launch({
 try {
   for (const { id, patternId, grade, name } of selection) {
     const dir = join(root, id);
-    const { sourceArt, meshes } = JSON.parse(readFileSync(join(dir, 'study.json'), 'utf8'));
+    const { sourceArt, meshes, brief } = JSON.parse(readFileSync(join(dir, 'study.json'), 'utf8'));
     assert.deepEqual(readDrawings(id, sourceArt.concept.dir, sourceArt.views.dir), sourceArt, id + ' 设计稿已变更');
     const evidence = { sourceArt };
     const files = new Map();
@@ -50,6 +50,12 @@ try {
     const grades = editions.filter((e) => e.patternId === patternId).sort((a, b) => a.grade - b.grade);
     for (const item of grades) files.set('/d' + item.grade, readFileSync('public/outfit/' + item.id + '.glb'));
     evidence.baseline = digest(files.get('/d' + grade));
+    const finishFrom = brief?.finishFrom;
+    if (finishFrom) {
+      const ref = readFileSync(join(archive(id, 'surface', finishFrom), 'surface.glb'));
+      files.set('/previous', ref);
+      evidence.reference = digest(ref);
+    }
 
     // One page per workpiece. Serve only the exact snapshots hashed above.
     const page = await browser.newPage();
@@ -69,9 +75,9 @@ try {
           const { photograph } = await import('/stage.js');
           return photograph(options);
         },
-        { patternId, name, grade, labels: grades.map((e) => e.gradeName) },
+        { patternId, name, grade, labels: grades.map((e) => e.gradeName), finishFrom },
       );
-      for (const key of ['form', 'detail', 'grades']) {
+      for (const key of ['form', 'detail', 'grades', ...(finishFrom ? ['finish'] : [])]) {
         assert(photos[key].startsWith('data:image/webp;base64,'), id + ' 摄影失败 ' + key);
         const bytes = Buffer.from(photos[key].split(',')[1], 'base64');
         writeFileSync(join(dir, key + '.webp'), bytes);

@@ -4,7 +4,26 @@
 
 <a id="weapon-study"></a>
 
-## 四件造型试样，等待制作人评审
+## 四件材质试样，等待制作人评审
+
+![工坊 10 版光照实拍，依次为沾染铁锤、尽染撬棍、尽染拐杖、尽染伸缩棍](artifacts/arsenal/weapon-finish-10.webp)
+
+[查看四件试样的侧光局部](artifacts/arsenal/weapon-finish-10-detail.webp)
+
+工坊 10 版沿用 09 版的造型。选择「材质与纹理 → 材质试样」，先看光照模式下的转面，再看「同造型 · 与 09 版材质对照」。下表的对照图左侧为 09 版，右侧为 10 版，两侧使用相同镜头与光照。游戏中的正式资产保持原样。
+
+| 武器 | 本轮复核重点 | 对照 |
+| --- | --- | --- |
+| [铁锤·沾染](../../model-showroom.html?study=workshop&model=outfit%2Firon_hammer_d1&stage=surface&revision=outfit-iron_hammer_d1-surface-10&viewMode=光照) | 看锤面与侧壁的粗糙度、木颈的桦木短横纹和皮带边缘。击面中央仍有同向斜痕。 | [材质对照](../art/workshop/outfit-iron_hammer_d1-surface-10/finish.webp) |
+| [撬棍·尽染](../../model-showroom.html?study=workshop&model=outfit%2Fcrowbar_d4&stage=surface&revision=outfit-crowbar_d4-surface-10&viewMode=光照) | 看六棱杆上的红漆剥落、裂脉和钩尖的露钢。副钩内弯的青色反光仍偏亮。 | [材质对照](../art/workshop/outfit-crowbar_d4-surface-10/finish.webp) |
+| [拐杖·尽染](../../model-showroom.html?study=workshop&model=outfit%2Fcane_d4&stage=surface&revision=outfit-cane_d4-surface-10&viewMode=光照) | 木孔随杖腰分叉，象牙向银套处积色。眼睛上方的刻痕较直。 | [材质对照](../art/workshop/outfit-cane_d4-surface-10/finish.webp) |
+| [伸缩棍·尽染](../../model-showroom.html?study=workshop&model=outfit%2Ftelescopic_baton_d4&stage=surface&revision=outfit-telescopic_baton_d4-surface-10&viewMode=光照) | 检查钢管、残余铜环与深蓝皮革的分色及转面高光。尾端宝石的白星仍有明显镶饰感。 | [材质对照](../art/workshop/outfit-telescopic_baton_d4-surface-10/finish.webp) |
+
+四件的素模、绑定和动画文件与 09 版逐字节一致。材质模型逐件验证了顶点坐标与三角形索引，合计 83,225 个三角面、39 个绘制批次和 38 张 256 × 256 贴图，文件合计从 3,924,340 降至 3,861,640 字节。独立复核通过，未代填制作人意见。
+
+[同造型性能采样](artifacts/arsenal/weapon-finish-crowbar.json)使用 `OUTFIT_BENCH_REVISION=09 OUTFIT_BENCH_SAMPLE=crowbar_d4 OUTFIT_BENCH_ROUNDS=18 npm run check:arsenal:dye-perf`。M4 Pro、Chrome、Metal，每版每场景 5 段合计 2,160 帧。第一人称绘制耗时中位数和第 95 百分位在两版均为 1.5 和 2.2 毫秒，试穿两版均为 1.9 和 3.0 毫秒。仅代表这两种场景的抽样。
+
+## 09 版造型试样
 
 ![工坊光照模式实拍，依次为沾染铁锤、尽染撬棍、尽染拐杖和尽染伸缩棍。各自按窗口高度取景。](artifacts/arsenal/weapon-study-09.webp)
 

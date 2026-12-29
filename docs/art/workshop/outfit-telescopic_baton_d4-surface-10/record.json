@@ -1,0 +1,230 @@
+{
+  "model": "outfit/telescopic_baton_d4",
+  "stage": "surface",
+  "title": "伸缩棍 · 尽染 · 材质试样",
+  "note": "卷脊磨出冷银亮边，凹槽、内壁转入青黑色。金接头与钢管分色，蓝皮握柄保留压纹。 本版仅供验收。切换到“当前模型”可与游戏正式版比较。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "伸缩棍 · 尽染 · 可旋转试样"
+    },
+    {
+      "file": "finish.webp",
+      "name": "同造型 · 与 09 版材质对照"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "telescopic_baton_d4",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-telescopic_baton_d4-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "692a8e161e2363679d06e359c056bdb6664278e970faa5c6c58cae874c5c715f"
+          ]
+        },
+        "views": {
+          "dir": "outfit-telescopic_baton_d4-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "a7799fdb02c86e657de645f14fe004d2673c2b9121159b21197de29e0dc6ebcf"
+          ]
+        }
+      },
+      "brief": {
+        "finishFrom": "09",
+        "outline": "银管从宽底到窄顶卷成偏心的螺壳，下部开口宽，上部逐渐收窄。",
+        "structure": "折层跨越套管接缝，正面与侧面能读到错位的孔腔。禁止四个独立单孔重复堆叠。",
+        "transition": "沿各节接缝能追踪连续斜向翻卷的凸脊。金色接头局部露出，不能截断整条脊线。",
+        "surface": "卷脊磨出冷银亮边，凹槽、内壁转入青黑色。金接头与钢管分色，蓝皮握柄保留压纹。",
+        "preserve": "保留各节连接位置、顶球、蓝皮握柄、星光蓝宝石和三击接触点。"
+      },
+      "reference": "59a9e8350826c9a063537250622c8fb99c7666d2c1a38993b9d187f7abb5db98",
+      "media": {
+        "body.glb": "0cb9049c0784f16d0e3cf767aafdc5210adc146abc0bee5b23b5d69e6423064b",
+        "form.webp": "26253256a0a88509f68a40ea72197f164dab41db9cf389315e39e4c697044651",
+        "rig.glb": "b0e2dd2f72c391b39840fede9613ac3f3d398ec5dfab109b0f8bc0bc8fa6974a",
+        "animation.glb": "34a8fe072017ef4e4e1fe93278078a476f7f5ade474b13a4c39d754ca1609f0d",
+        "worn.webp": "e80bafc620179a7497dce3195680e1b32383e551d79a8b907a7147c0de30ae22",
+        "first-person.webp": "ee041772eee8e91fdbdcbfdbccc29ee9297d5d8eb8111f1ec02ebf2c4216945d",
+        "surface.glb": "cb54e71e4f81938e65bce9aac0b1c95529fc344d7eee91e87074d7b7dbda9390",
+        "detail.webp": "819c8636eeded70cd54931378fe37dc4d2cbb1934d9239fff76435896ec7b4e4",
+        "grades.webp": "068aeabc3888ba577923155dcdf71947c11f1749ba7a94db51799e787f57a3fd",
+        "review.webp": "a450768a5ad700cb249014f7b5046615b9bb9da794618693a276b83ad5540c60",
+        "icon.webp": "88f395bba0fdc5454ed188fcb408d83c579780584ccb7beda2f70f916c78320d",
+        "finish.webp": "96aae24be41c264e85ffcb82e1d1470e055c77bd98ceb81bf6de1fb70f6b7a6c"
+      },
+      "baseline": "9a7649bb40d9a3307bf42407d5e3f39ced8a8afe8e374dbe23a2b44990588f85"
+    },
+    "geometry": {
+      "tests": "9093dfbcef72f29767bd2774c1ecaaa087b677e92fd9bfd8f698676ab8178b58",
+      "measurements": [
+        {
+          "name": "跨过第1道套管接缝的卷脊",
+          "current": {
+            "directions": [
+              0,
+              90,
+              180,
+              -90
+            ],
+            "collar": 2577,
+            "ok": true
+          },
+          "prior": {
+            "directions": [],
+            "collar": 6794,
+            "ok": false
+          }
+        },
+        {
+          "name": "跨过第2道套管接缝的卷脊",
+          "current": {
+            "directions": [
+              0,
+              90,
+              180,
+              -90
+            ],
+            "collar": 786,
+            "ok": true
+          },
+          "prior": {
+            "directions": [],
+            "collar": 5957,
+            "ok": false
+          }
+        },
+        {
+          "name": "跨过第3道套管接缝的卷脊",
+          "current": {
+            "directions": [
+              0,
+              90,
+              180,
+              -90
+            ],
+            "collar": 1438,
+            "ok": true
+          },
+          "prior": {
+            "directions": [],
+            "collar": 4764,
+            "ok": false
+          }
+        },
+        {
+          "name": "锥形壳孔",
+          "current": {
+            "holes": 3,
+            "ok": true
+          },
+          "prior": {
+            "holes": 4,
+            "ok": true
+          }
+        },
+        {
+          "name": "螺壳内层",
+          "current": {
+            "area": 0.0667,
+            "span": 0.7031,
+            "track": 0.1406,
+            "ok": true
+          },
+          "prior": {
+            "area": 0.0281,
+            "span": 0.4271,
+            "track": 0.125,
+            "ok": true
+          }
+        }
+      ]
+    },
+    "checks": [
+      "check-grips",
+      "club-contact"
+    ],
+    "budget": {
+      "vertices": 11812,
+      "triangles": 18160,
+      "absolute": 0.002895589917898178,
+      "draws": 7,
+      "limit": {
+        "vertices": 12229,
+        "triangles": 18969,
+        "draws": 7,
+        "bytes": 856680,
+        "images": 8
+      },
+      "bake": {
+        "high": {
+          "vertices": 41530,
+          "triangles": 75700
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 9037,
+        "recesses": 1411,
+        "masked": 31678,
+        "projected": 29285,
+        "updated": 8714,
+        "low": {
+          "vertices": 11812,
+          "triangles": 18160
+        }
+      },
+      "finish": {
+        "ref": "09",
+        "quality": 91,
+        "bytes": 246968,
+        "limit": 835168
+      },
+      "images": 8,
+      "bytes": 833164
+    },
+    "review": {
+      "fingerprint": "2ff1e23e8674df96b3f61c0ad10f5ff66150912e48f67ed98ddfb158744a8192",
+      "reviewer": "独立材质复核（Agent）",
+      "decision": "pass",
+      "outline": "握柄上方是最宽的壳口，壳身绕偏心轴逐步收向顶球。斜视能看清由大到小的三个开口。正侧面切换时，最上方的窄孔容易被翻边挡住。",
+      "structure": "正面与侧面露出的孔沿左右错开，折层从大孔上缘斜跨到下一节，能看见内外两层的厚度。背面有几段轮廓较直，孔形比原画更硬。",
+      "transition": "斜向亮脊连续跨过三道接缝，金色只在接头附近局部露出。壳根特写里已看不到早先截断亮脊的锯齿。远看最下方的接头容易融进暗部。",
+      "surface": "同光照下，09 偏金的整片高光在 10 中变成冷银色磨边，凹槽压暗，孔壁仍透出青黑色。顶球、接头和金箍与钢管分色清楚，菱格间可见深蓝皮革的压纹。尾端宝石上的白星边界偏硬，更像镶饰，原画的星光感较弱。",
+      "preserve": "顶球、套管接合处、蓝皮握把和星形蓝宝石都保留，图标能辨认两端。第一人称中右手落在两道金箍间，顶球朝外。三击接触点需以配套接触检查为准，静帧无法逐击确认。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T16:47:50.321Z"
+}

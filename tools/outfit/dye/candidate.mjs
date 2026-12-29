@@ -17,6 +17,10 @@ const required = {
   surface: ['surface.glb', 'detail.webp', 'grades.webp', 'review.webp', 'icon.webp'],
 };
 const liveFile = (id) => 'public/outfit/' + id + '.glb';
+function finishSource(id, version) {
+  assert(/^\d{2,}$/.test(version));
+  return digest(readFileSync(join(archive(id, 'surface', version), 'surface.glb')));
+}
 
 export function direction(id) {
   const brief = briefs[id];
@@ -29,6 +33,11 @@ export function verifyEvidence(id, study, get) {
   for (const f of ['review.webp', 'icon.webp', 'worn.webp', 'first-person.webp'])
     assert.equal(captures.hashes[f], digest(get(f)), id + ' 照片与实物不一致 ' + f);
   const proof = JSON.parse(get('evidence.json'));
+  const previous = study.brief?.finishFrom;
+  if (previous) {
+    assert.equal(proof.reference, finishSource(id, previous), '对照试样有变动，请重拍');
+    assert.equal(proof.finish, digest(get('finish.webp')), '材质对照图有变动，请重拍');
+  }
   assert.deepEqual(proof.sourceArt, study.sourceArt, id + ' 画稿变动，请重拍');
   for (const name of ['form', 'detail', 'grades', 'body', 'surface']) {
     const ext = ['body', 'surface'].includes(name) ? '.glb' : '.webp';
@@ -47,10 +56,13 @@ function provenance(item, study, get) {
   );
   for (const [stage, hash] of Object.entries(study.meshes))
     assert.equal(media[stage + '.glb'], hash, item.id + ' 请重新检查 ' + stage);
+  const brief = direction(item.id);
+  if (brief.finishFrom) media['finish.webp'] = digest(get('finish.webp'));
   return {
     id: item.id,
     sourceArt: study.sourceArt,
-    brief: direction(item.id),
+    brief,
+    ...(brief.finishFrom && { reference: finishSource(item.id, brief.finishFrom) }),
     media,
     baseline: digest(readFileSync(liveFile(item.id))),
   };
@@ -86,6 +98,12 @@ export function verifyStored(item, revision) {
   }
   for (const file of ['form.webp', 'first-person.webp'])
     assert.equal(digest(readFileSync(join(surface, file))), record.media[file]);
+  if (record.brief.finishFrom) {
+    assert.equal(digest(readFileSync(join(surface, 'finish.webp'))), record.media['finish.webp']);
+    assert.equal(finishSource(id, record.brief.finishFrom), record.reference);
+    assert.equal(budget.finish.ref, record.brief.finishFrom);
+    assert(budget.bytes <= budget.finish.limit);
+  }
   assert(geometry.measurements.length && geometry.measurements.every((m) => m.current.ok), id + ' 缺少实物检查');
   for (const key of ['vertices', 'triangles', 'draws', 'bytes', 'images'])
     assert(budget[key] <= budget.limit[key], id + ' 超出同档预算 ' + key);
@@ -147,10 +165,13 @@ export async function archiveSample(item, study, dir, get, revision) {
   save(
     item,
     'surface',
-    '造型试样',
+    study.brief.finishFrom ? '材质试样' : '造型试样',
     direction(id).surface + ' 本版仅供验收。切换到“当前模型”可与游戏正式版比较。',
     [
       ['surface.glb', name + ' · 可旋转试样', get('surface.glb')],
+      ...(study.brief.finishFrom
+        ? [['finish.webp', '同造型 · 与 ' + study.brief.finishFrom + ' 版材质对照', get('finish.webp')]]
+        : []),
       ['detail.webp', '正式版与试样 · 侧光近看', get('detail.webp')],
       ['form.webp', '结构设计与素模', get('form.webp')],
       ['grades.webp', '同款四档', get('grades.webp')],
@@ -182,7 +203,8 @@ export async function promote(item, sourceArt, revision) {
   assert.equal(reviews.at(-1)?.status, '已通过', id + ' 请先在工坊审核这一版材质试样');
   const draft = row.inspection;
   const get = (f) => {
-    const stage = Object.keys(required).find((step) => required[step].includes(f));
+    const stage =
+      f === 'finish.webp' ? 'surface' : Object.keys(required).find((step) => required[step].includes(f));
     assert(stage);
     return readFileSync(join(archive(id, stage, revision), f));
   };

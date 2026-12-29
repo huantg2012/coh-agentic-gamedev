@@ -43,6 +43,10 @@ for(const original of files){
     if(dye)await dye.engrave(shape,item,make);
     const model=prepare(shape,item,wearable(item));
     const budget=dye?.retopologise(model,item,shape);
+    if(brief?.finishFrom){
+      const {refinish}=await import('./dye/refinish.mjs');
+      await refinish(model,shape,brief.finishFrom);
+    }
     if(item.kind||item.grade){
       const {min,max}=model.box;
       const extent=Math.max(max.x-min.x,max.y-min.y,max.z-min.z);
@@ -91,7 +95,7 @@ for(const original of files){
   if(action==='body'){
     if(brief){
       verifyEvidence(id,proof,get);
-      save(item,'body','形体素模', Object.values(brief).join(''),[
+      save(item,'body','形体素模', [brief.outline,brief.structure,brief.transition,brief.surface,brief.preserve].join(''),[
         ['body.glb',name+' · 无材质',get('body.glb')],
         ['form.webp','原画、三视与素模',get('form.webp')],
       ],revision,sourceArt,undefined,undefined,{brief});
