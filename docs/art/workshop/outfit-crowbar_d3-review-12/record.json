@@ -1,0 +1,33 @@
+{
+  "model": "outfit/crowbar_d3",
+  "stage": "review",
+  "title": "撬棍 · 深染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 11 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "撬棍 · 深染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "撬棍 · 深染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "11",
+    "model": "d8f7a33d93d32ca2c12e84bb18b6df9990d7f33972e45033c60113084782d1f7",
+    "rig": "52f1a58de4bfe1b10e5001938913c21a7e7d780f3b4b08fd1e2f8861c895f91a",
+    "animation": "fb2c12019ec7a8fc4d0bfdffa7ff2e301ee96b560a35ef4f619cf333f760f518",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:08:32.344Z"
+}

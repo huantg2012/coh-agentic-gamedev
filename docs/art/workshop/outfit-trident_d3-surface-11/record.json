@@ -1,0 +1,179 @@
+{
+  "model": "outfit/trident_d3",
+  "stage": "surface",
+  "title": "三叉戟 · 深染 · 材质试样",
+  "note": "外齿磨出窄铜边，青黑凹面延续到横座。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "三叉戟 · 深染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "trident_d3",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-trident_d3-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "9cc4aef8a5b6c3eef1fcfd5bc50f4c57e2f6c6a71f64d7eefc787180ada30b41"
+          ]
+        },
+        "views": {
+          "dir": "outfit-trident_d3-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "095d59c7565a5ebca87f0d8f6b60c5086c1a9899e38b1188500c7e731f396b6e"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "青铜透雕戟首三股并列，左右开刃如海浪。绿眼藏在戟座正面，背面覆菱叶，青鳞柄以细铜包边。 深染。沿原有纹理分岔，回接出贯通的开口。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。三齿水平，掌根托横座下方。",
+        "transition": "深染。破口外缘磨亮，内壁转暗，正反面都要能追踪裂纹。",
+        "surface": "外齿磨出窄铜边，青黑凹面延续到横座。",
+        "preserve": "保留中齿的铜尖、正面绿眼、背面星纹和蓝鳞握柄。"
+      },
+      "reference": "96b30df224ed636f16a331822f28494fcb2ec5074ae3eb03f6013e8dd9a51790",
+      "media": {
+        "body.glb": "0a79a2acde99e03632e6ad5fc56dbef966b27ae57ed96b0f4ec5dd5f7a28f0a1",
+        "form.webp": "cf924b2fd464c89d8a38144123cf20a1745f1fb466790e32de82e878c286dfb2",
+        "rig.glb": "6ed0a991612a57e04d8de6434fc850d8e9ce128eb6bffca142229d64a460d3d5",
+        "animation.glb": "e64337139736a931e4ae174ad9fe7116065ff55a188186e6f630b1a9e119ca3f",
+        "worn.webp": "7bf15bba41715f31262d87dfd22ff7b14bfefa3ee6368c20273dde2f370f0709",
+        "first-person.webp": "86ecc95c39e39f819bc99dbf49577b4318bdc26aa80935a99527606447c10466",
+        "surface.glb": "26fee393408f05ab41169631a7de7af32abacc74621815f12899614288efb09f",
+        "detail.webp": "1a3f8359bcb28648678955602232d5ed4e2f5544d5be3e03965e568179711374",
+        "grades.webp": "8a1244d989f7c1c23f46d20a07ac2211613e8ce299515add561dc681b885c879",
+        "review.webp": "206ea1a260b83531b80dbbe91af9532370db036dccc2d905f1bb5e4abc05d70b",
+        "icon.webp": "de818a73d40fcd8d4f2b710d1f1cc79bc1f697e8e3f8ce080ca404db324b7488",
+        "finish.webp": "1a3f8359bcb28648678955602232d5ed4e2f5544d5be3e03965e568179711374"
+      },
+      "baseline": "96b30df224ed636f16a331822f28494fcb2ec5074ae3eb03f6013e8dd9a51790"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "0a79a2acde99e03632e6ad5fc56dbef966b27ae57ed96b0f4ec5dd5f7a28f0a1"
+          },
+          "prior": {
+            "digest": "0a79a2acde99e03632e6ad5fc56dbef966b27ae57ed96b0f4ec5dd5f7a28f0a1"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "6ed0a991612a57e04d8de6434fc850d8e9ce128eb6bffca142229d64a460d3d5"
+          },
+          "prior": {
+            "digest": "6ed0a991612a57e04d8de6434fc850d8e9ce128eb6bffca142229d64a460d3d5"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "e64337139736a931e4ae174ad9fe7116065ff55a188186e6f630b1a9e119ca3f"
+          },
+          "prior": {
+            "digest": "e64337139736a931e4ae174ad9fe7116065ff55a188186e6f630b1a9e119ca3f"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 23170,
+      "triangles": 32021,
+      "absolute": 0.0014245925704017282,
+      "draws": 10,
+      "limit": {
+        "vertices": 23170,
+        "triangles": 32021,
+        "draws": 10,
+        "bytes": 1373852,
+        "images": 8
+      },
+      "bake": {
+        "high": {
+          "vertices": 30634,
+          "triangles": 44604
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 14237,
+        "recesses": 469,
+        "masked": 0,
+        "projected": 7370,
+        "updated": 7369,
+        "low": {
+          "vertices": 23170,
+          "triangles": 32021
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 246968,
+        "limit": 1373852
+      },
+      "images": 8,
+      "bytes": 1371872
+    },
+    "review": {
+      "reviewer": "刀具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "cce6a1109de353d2f95ca5698d3835cb4d2882726949b30d2f2130596f28d4fa",
+      "outline": "直立的铜尖高过两侧弯齿，横座下收至蓝鳞柄。斜视与物品图里都能辨认三股分开的尖端。",
+      "structure": "横座的两道铜线从绿眼上下穿过，外端回卷。第一人称前刺时右手握在横座下方，三齿接近侧视，彼此重叠。全身图能看清齿距，横座和灯分处两侧。",
+      "transition": "左齿内侧分出细长支条，在齿尖下方回接，正反面都可看到长孔。左半横座下弦也已变为深青色。",
+      "surface": "外齿低处的青绿色反光减弱，银灰亮边沿弧线延续。横座铜框的磨痕没有漫到虹膜上，竖瞳边缘比旧图清楚。",
+      "preserve": "中齿铜尖、环箍和正面绿眼都清晰，转到背面是菱形星纹。蓝色鳞片仍逐层压叠，边缘带细铜线。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:10.090Z"
+}

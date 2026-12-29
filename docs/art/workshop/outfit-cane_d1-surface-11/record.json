@@ -1,0 +1,179 @@
+{
+  "model": "outfit/cane_d1",
+  "stage": "surface",
+  "title": "拐杖 · 沾染 · 材质试样",
+  "note": "乌木顺着杖身分出浅色翻边，象牙凹处泛黄，银套口积色。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "拐杖 · 沾染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "cane_d1",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-cane_d1-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "ccf49dbc2a707ea6ca10ffb97ad149dac7eaab3f5c7fdea5266abd1694eb6e80"
+          ]
+        },
+        "views": {
+          "dir": "outfit-cane_d1-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "16564604d3e1cda0e429f33e8e028b3681a8fe9fb4559b501f0afcbb002d551c"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "乌木杖上端是一枚骨雕弯钩，垂眼与卷须呼应。银箍浮雕海草，杖脚包银。 沾染。珠斑嵌入原有表面。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。弯把贴掌，杖尖朝前。",
+        "transition": "沾染。珠斑有暗根，保留周围未破损的底色和光泽。",
+        "surface": "乌木顺着杖身分出浅色翻边，象牙凹处泛黄，银套口积色。",
+        "preserve": "保留卷须、眼睛、吸盘和杖脚。"
+      },
+      "reference": "8bc0841e7c1f907fc1e62f50bcd2a5166414ac69c1c13c782fe3bac9db5400df",
+      "media": {
+        "body.glb": "72d2304819bcdfe92df51cd574b8991c6981961bbcf9218ff6f3a5e544a2f69b",
+        "form.webp": "65faf237b4991f2bca67f691ea1562fee28e6f202227225f5f81e5556e5cd3bf",
+        "rig.glb": "eb327a0dd5c3913a8f1932474af9bbc8d2d99908299e704fe96ce45ee7de18c7",
+        "animation.glb": "fc5528772949931ac3f2b4d982df6c80f0c8d287a4f7ec2dc34c4e32db3f1610",
+        "worn.webp": "b15adaf9e34cb6334beb685a5aa362e766207ec6350a7f0c80bc45181cab833f",
+        "first-person.webp": "f27b81d780ccc649c0eae420c46b32c49ed99b4bd6ec5307d8edebff2fc19051",
+        "surface.glb": "e0b3eec93aa54788517c73c56b88fcad3e31f3a77930e54b6419adefb2eb433f",
+        "detail.webp": "7d5be77fa4a03226c1bd1d2100d83ca8607feddfda044e0d83e5cc9f4747f160",
+        "grades.webp": "236d16c9221c7f3adf761955ade8d3097edc25de1a389ca46f07bbe2daf25237",
+        "review.webp": "885fec41623f7949ec085dbe03b730ed90c7c603571be851409b25b870ce334f",
+        "icon.webp": "42f51f7d21abe83264f8cacf149904ebdb189e88c5109588032ec65d6369e375",
+        "finish.webp": "7d5be77fa4a03226c1bd1d2100d83ca8607feddfda044e0d83e5cc9f4747f160"
+      },
+      "baseline": "8bc0841e7c1f907fc1e62f50bcd2a5166414ac69c1c13c782fe3bac9db5400df"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "72d2304819bcdfe92df51cd574b8991c6981961bbcf9218ff6f3a5e544a2f69b"
+          },
+          "prior": {
+            "digest": "72d2304819bcdfe92df51cd574b8991c6981961bbcf9218ff6f3a5e544a2f69b"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "eb327a0dd5c3913a8f1932474af9bbc8d2d99908299e704fe96ce45ee7de18c7"
+          },
+          "prior": {
+            "digest": "eb327a0dd5c3913a8f1932474af9bbc8d2d99908299e704fe96ce45ee7de18c7"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "fc5528772949931ac3f2b4d982df6c80f0c8d287a4f7ec2dc34c4e32db3f1610"
+          },
+          "prior": {
+            "digest": "fc5528772949931ac3f2b4d982df6c80f0c8d287a4f7ec2dc34c4e32db3f1610"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 14810,
+      "triangles": 22571,
+      "absolute": 0.0014475324423983693,
+      "draws": 10,
+      "limit": {
+        "vertices": 14810,
+        "triangles": 22571,
+        "draws": 10,
+        "bytes": 1072456,
+        "images": 11
+      },
+      "bake": {
+        "high": {
+          "vertices": 22872,
+          "triangles": 35388
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 13922,
+        "recesses": 835,
+        "masked": 0,
+        "projected": 7021,
+        "updated": 6539,
+        "low": {
+          "vertices": 14810,
+          "triangles": 22571
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 320457,
+        "limit": 1072456
+      },
+      "images": 11,
+      "bytes": 1054564
+    },
+    "review": {
+      "reviewer": "矛具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "9fa7664962dddbad18d7173fba9de50d86db29d7fe74b3deb6f7f4ad696bcfda",
+      "outline": "浅色卷须朝杖身方向内钩，根部由宽银套包紧。细长的深褐木杆另一端收在短银套和圆杖脚内。",
+      "structure": "第一人称右手握住靠卷须一端的杖杆，弯钩在掌根外，带银套的杖脚指向前方。举手时杖脚离开画面，伸出时能看到它与左灯之间的空隙。",
+      "transition": "上银套下方有一枚浅色椭圆斑，围着深色的小凹点。侧看杖身仍然笔直，第一人称远景中这处珠斑较难看清。",
+      "surface": "试样保留了乌木中的深浅直纹，侧光下能看到沿纹向延伸的细孔。浅色杖头的凹处偏黄，套口有暗线，浮雕凸处有银亮反光。",
+      "preserve": "杖头的垂眼、卷须外侧逐渐变小的吸盘与两端银套上的叶形浮雕都能辨认。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:09.768Z"
+}

@@ -1,0 +1,48 @@
+{
+  "model": "outfit/crowbar_d2",
+  "stage": "body",
+  "title": "撬棍 · 侵染 · 形体素模",
+  "note": "六角红漆铁杆上端弯成分叉扁口，漆皮磨损处露出钢色。铜套嵌罗盘，下系牙坠，皮柄交叉缝合，下端锻成扁楔。 侵染。母材沿受染处局部掀起，显出青黑内层。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。拇指扣住弯背，右肘低垂。侵染。沿浅裂留出磨白的唇边，氧化色停在凹处。杆棱红漆磨薄，弯头和扁楔露出锻铁，裂口内壁呈青黑色。保留双趾、罗盘铜套、牙坠和缝线。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "撬棍 · 侵染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-crowbar_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "5ced0abe481c42b6154aa8d94d811fb02e43a267b767f67b10f2771edf13e883"
+      ]
+    },
+    "views": {
+      "dir": "outfit-crowbar_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "7d280033ae7e024ae05165c053a8279cedcab32665743e09e7b9bcf0bcfe6155"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "六角红漆铁杆上端弯成分叉扁口，漆皮磨损处露出钢色。铜套嵌罗盘，下系牙坠，皮柄交叉缝合，下端锻成扁楔。 侵染。母材沿受染处局部掀起，显出青黑内层。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。拇指扣住弯背，右肘低垂。",
+    "transition": "侵染。沿浅裂留出磨白的唇边，氧化色停在凹处。",
+    "surface": "杆棱红漆磨薄，弯头和扁楔露出锻铁，裂口内壁呈青黑色。",
+    "preserve": "保留双趾、罗盘铜套、牙坠和缝线。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:07.795Z"
+}

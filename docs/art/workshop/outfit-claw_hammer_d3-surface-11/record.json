@@ -1,0 +1,179 @@
+{
+  "model": "outfit/claw_hammer_d3",
+  "stage": "surface",
+  "title": "羊角锤 · 深染 · 材质试样",
+  "note": "圆击面和拔钉爪尖磨亮，爪内可见青黑暗纹。深蓝漆柄沿凸棱磨浅， 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "羊角锤 · 深染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "claw_hammer_d3",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-claw_hammer_d3-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "26eeaa695c18e7cf3ea33bb8974033b6bc590f9ae8c858529dded020d08688af"
+          ]
+        },
+        "views": {
+          "dir": "outfit-claw_hammer_d3-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "96d553327c7a06cd3b6cb18b145ba6953c96a363c3b551e6e3e8afd6236608ec"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "蓝钢头向后弯出分叉的羊角，银蛇浮雕沿锤背盘绕。两枚铜钉固定竖纹柄，柄尾嵌蓝珠。 深染。沿原有纹理分岔，回接出贯通的开口。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。食指贴锤颈，叉背朝外。",
+        "transition": "深染。破口外缘磨亮，内壁转暗，正反面都要能追踪裂纹。",
+        "surface": "圆击面和拔钉爪尖磨亮，爪内可见青黑暗纹。深蓝漆柄沿凸棱磨浅，",
+        "preserve": "保留银龙、箍纹和尾珠。"
+      },
+      "reference": "6daa06b6dcff0159a620621e13bfd370f3ab306411fdffb108bfc6249fa386b1",
+      "media": {
+        "body.glb": "9b12c837345ef5c28968fdda83022a098a8f7262d36892cd56965efd4c7af07e",
+        "form.webp": "242c96be0cc844a29b276f735245555aaac031f8965fcb258363a242c76aab5f",
+        "rig.glb": "09d252ff33e1a6b3e4e11f11f8661c935ac3fecd848270754afbfbc844bfa781",
+        "animation.glb": "a470c7f6c29b53f319bfd676816412b70e18b59dae175ad51019daad0e7b3cb0",
+        "worn.webp": "532ba0507859b482a9495a39379590641a08116801fd252f02669a8297c1c620",
+        "first-person.webp": "208dd0a5d89ac21bcf4f08441c510a38109c0c5eef7a2daca5688c8d7741642c",
+        "surface.glb": "5a5900039ad8ded773fcce59ae9cc17d05f8da867aae67e37d59c5c2582ce53f",
+        "detail.webp": "d726441e24237a2d003ed220efb5056759ece2a9763a7ddcaaa1d72face0c7c5",
+        "grades.webp": "73273430c834c58baf36b5fc1b4b568a2e0f1ef412f071d091e3ed363b672cc0",
+        "review.webp": "d3b1395a52ea23439e0bd051318f63b452fb32318aed04e0f333216974075352",
+        "icon.webp": "e23a51b46c44749758f8cf22275411ba7f9fdfc55c7813cd1178056b7d745e4d",
+        "finish.webp": "d726441e24237a2d003ed220efb5056759ece2a9763a7ddcaaa1d72face0c7c5"
+      },
+      "baseline": "6daa06b6dcff0159a620621e13bfd370f3ab306411fdffb108bfc6249fa386b1"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "9b12c837345ef5c28968fdda83022a098a8f7262d36892cd56965efd4c7af07e"
+          },
+          "prior": {
+            "digest": "9b12c837345ef5c28968fdda83022a098a8f7262d36892cd56965efd4c7af07e"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "09d252ff33e1a6b3e4e11f11f8661c935ac3fecd848270754afbfbc844bfa781"
+          },
+          "prior": {
+            "digest": "09d252ff33e1a6b3e4e11f11f8661c935ac3fecd848270754afbfbc844bfa781"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "a470c7f6c29b53f319bfd676816412b70e18b59dae175ad51019daad0e7b3cb0"
+          },
+          "prior": {
+            "digest": "a470c7f6c29b53f319bfd676816412b70e18b59dae175ad51019daad0e7b3cb0"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 10443,
+      "triangles": 15939,
+      "absolute": 0.0014497068477794528,
+      "draws": 10,
+      "limit": {
+        "vertices": 10443,
+        "triangles": 15939,
+        "draws": 10,
+        "bytes": 768372,
+        "images": 8
+      },
+      "bake": {
+        "high": {
+          "vertices": 13663,
+          "triangles": 21704
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 8298,
+        "recesses": 870,
+        "masked": 0,
+        "projected": 3202,
+        "updated": 3784,
+        "low": {
+          "vertices": 10443,
+          "triangles": 15939
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 89,
+        "bytes": 235204,
+        "limit": 768372
+      },
+      "images": 8,
+      "bytes": 754624
+    },
+    "review": {
+      "reviewer": "刀具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "ac3763a125efe6c7fbc105d7e5b54e871c0eb90d0ffcd883b5e9aba67b814900",
+      "outline": "蓝钢锤头一端为圆形击面，另一端分成两根向下弯的拔钉爪。斜视时能分辨两枚爪尖，暗色柄身略向中部鼓出。",
+      "structure": "锤颈与柄尾各有一圈带凸纹的银箍。第一人称右手握在两箍之间，圆面在左、双爪朝外，举锤时尾珠露在拳下，未见与左灯相交。",
+      "transition": "上侧弧肋从锤背抬起，在爪尖前方重新接合。正反面可见同一处三角形大孔，斜看能看到内缘厚度。",
+      "surface": "同角度比较，圆面中央可见磨痕，窄边和爪尖较亮。蓝钢锤腹出现片状氧化色，爪内的青黑凹纹与银线分明，竖纹柄的亮棱没有连成一片。",
+      "preserve": "原有银龙浮雕仍沿锤背延伸，造型比原画简练。两枚铜钉、银箍花纹和铜框蓝珠均能辨认。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:11.244Z"
+}

@@ -1,0 +1,48 @@
+{
+  "model": "outfit/short_knife_d4",
+  "stage": "body",
+  "title": "短刀 · 尽染 · 形体素模",
+  "note": "短银刃的刀根刻三只飞鸟，黄白骨柄上有蓝色浪线和两枚铜钉，尾孔穿深皮绳。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。拇指压刀背，柄尾贴掌。尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。银灰刃腹衬出三只飞鸟，拇指压住的刀背略泛褐色。保留骨柄蓝浪纹、两枚铜钉和尾孔皮绳。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "短刀 · 尽染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-short_knife_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "98518c414c01760dd32fe6294eecc867c0472e03e0c67a29f05c30c502fb5fea"
+      ]
+    },
+    "views": {
+      "dir": "outfit-short_knife_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "98fd035f04328935022b49314c253dda529be79e67f6212805b79ea600c36f55"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "短银刃的刀根刻三只飞鸟，黄白骨柄上有蓝色浪线和两枚铜钉，尾孔穿深皮绳。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。拇指压刀背，柄尾贴掌。",
+    "transition": "尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。",
+    "surface": "银灰刃腹衬出三只飞鸟，拇指压住的刀背略泛褐色。",
+    "preserve": "保留骨柄蓝浪纹、两枚铜钉和尾孔皮绳。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:08.116Z"
+}

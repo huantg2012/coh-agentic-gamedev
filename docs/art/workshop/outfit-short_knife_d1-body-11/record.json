@@ -1,0 +1,48 @@
+{
+  "model": "outfit/short_knife_d1",
+  "stage": "body",
+  "title": "短刀 · 沾染 · 形体素模",
+  "note": "短银刃的刀根刻三只飞鸟，黄白骨柄上有蓝色浪线和两枚铜钉，尾孔穿深皮绳。 沾染。珠斑嵌入原有表面。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。拇指压刀背，柄尾贴掌。沾染。珠斑有暗根，保留周围未破损的底色和光泽。银灰刃腹衬出三只飞鸟，拇指压住的刀背略泛褐色。保留骨柄蓝浪纹、两枚铜钉和尾孔皮绳。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "短刀 · 沾染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-short_knife_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "a10a02f7adc0ffedd5e9b2ec31cc543295abb3798c628245d97df4ffdd8cdcd2"
+      ]
+    },
+    "views": {
+      "dir": "outfit-short_knife_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "3eec333bb97a833588319bbc6c663089d9b5923c9a1e43970d44e343477c0255"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "短银刃的刀根刻三只飞鸟，黄白骨柄上有蓝色浪线和两枚铜钉，尾孔穿深皮绳。 沾染。珠斑嵌入原有表面。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。拇指压刀背，柄尾贴掌。",
+    "transition": "沾染。珠斑有暗根，保留周围未破损的底色和光泽。",
+    "surface": "银灰刃腹衬出三只飞鸟，拇指压住的刀背略泛褐色。",
+    "preserve": "保留骨柄蓝浪纹、两枚铜钉和尾孔皮绳。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:08.102Z"
+}

@@ -1,0 +1,179 @@
+{
+  "model": "outfit/baseball_bat_d1",
+  "stage": "surface",
+  "title": "棒球棍 · 沾染 · 材质试样",
+  "note": "梣木纹随劈口延伸，背面撞痕磨薄红漆。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "棒球棍 · 沾染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "baseball_bat_d1",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-baseball_bat_d1-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "dab064bbbe55e2fb2825e5b05670000a00c424d954f52db770a1ab4d8a929e72"
+          ]
+        },
+        "views": {
+          "dir": "outfit-baseball_bat_d1-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "3bac447c258b7c7f374c054dff8f2d2b1df868559ccd284720d5fb2d59ed8268"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "浅色梣木上有两圈褪色红漆和白星，粗端圆钝，握把缠黑皮。 沾染。珠斑嵌入原有表面。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握住细柄靠近柄尾的位置。",
+        "transition": "沾染。珠斑有暗根，保留周围未破损的底色和光泽。",
+        "surface": "梣木纹随劈口延伸，背面撞痕磨薄红漆。",
+        "preserve": "保留白星、两道红带、皮缠柄与柄底圆头。"
+      },
+      "reference": "a65138f221466a8566414072357111ea39d8f1e5e8489f8b8c70e575e5ef57dc",
+      "media": {
+        "body.glb": "07bfb703e064aa70e19c09abc3c2ee4ed751a17b343cb53f9a1ac7978126109d",
+        "form.webp": "346ffda00145ed372860d910fbc5dc21faf6d8435d4344409f189ae891fc542b",
+        "rig.glb": "1e540c3e0dd11b16b964fb6751276cba86c6d513d5a86ad55bfa3372de15278c",
+        "animation.glb": "ffc7f2b13cf01f120f66c47d81c1e71309cc9f64af65ef1023599ac662a48ebe",
+        "worn.webp": "e8df7bd55ae445b898f384804ad1817a50ea7de96b2974db1562f484aa0d03f9",
+        "first-person.webp": "30f44417ed2518cb87bdfe8766e59acdf9ac5f45f20fd8b859346ac7da8e215f",
+        "surface.glb": "551c160162ef3bd8b5869c4cfb95631900242012fa38130a82ef7969c349d302",
+        "detail.webp": "7c985059282073289150ab202fd595c0e55119d632e636d6c9af170f1b27cebc",
+        "grades.webp": "96e172d483eaa2d9882cc0613134dae166cc31af0aed80e1a2c68cbfdf661c96",
+        "review.webp": "d25fb72d3e97781afa70ae6a136b5389e47f9ade2f756fd671049463933fd958",
+        "icon.webp": "e4f82ad8c7489878a5df7727d73fd965808417dabd44dbb9cfa76810b0cf7aad",
+        "finish.webp": "7c985059282073289150ab202fd595c0e55119d632e636d6c9af170f1b27cebc"
+      },
+      "baseline": "a65138f221466a8566414072357111ea39d8f1e5e8489f8b8c70e575e5ef57dc"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "07bfb703e064aa70e19c09abc3c2ee4ed751a17b343cb53f9a1ac7978126109d"
+          },
+          "prior": {
+            "digest": "07bfb703e064aa70e19c09abc3c2ee4ed751a17b343cb53f9a1ac7978126109d"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "1e540c3e0dd11b16b964fb6751276cba86c6d513d5a86ad55bfa3372de15278c"
+          },
+          "prior": {
+            "digest": "1e540c3e0dd11b16b964fb6751276cba86c6d513d5a86ad55bfa3372de15278c"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "ffc7f2b13cf01f120f66c47d81c1e71309cc9f64af65ef1023599ac662a48ebe"
+          },
+          "prior": {
+            "digest": "ffc7f2b13cf01f120f66c47d81c1e71309cc9f64af65ef1023599ac662a48ebe"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 7452,
+      "triangles": 12034,
+      "absolute": 0.0014488698216155171,
+      "draws": 7,
+      "limit": {
+        "vertices": 7452,
+        "triangles": 12034,
+        "draws": 7,
+        "bytes": 713684,
+        "images": 11
+      },
+      "bake": {
+        "high": {
+          "vertices": 11641,
+          "triangles": 19804
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 5576,
+        "recesses": 8,
+        "masked": 0,
+        "projected": 4161,
+        "updated": 3707,
+        "low": {
+          "vertices": 7452,
+          "triangles": 12034
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 313071,
+        "limit": 713684
+      },
+      "images": 11,
+      "bytes": 688412
+    },
+    "review": {
+      "reviewer": "矛具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "60cc8d270b1372844ab752ea86d93cc99402b88b54b3d47722bd772c02178d5d",
+      "outline": "棒身从窄皮柄逐渐放宽，粗端收成圆钝的木头，柄下另有一颗扁圆止挡。白星与两道红带仍是最醒目的标记。",
+      "structure": "皮带在木杆变细处逐圈缠绕。第一人称右手握在皮带中下段，木质止挡露在掌根之外，抬手时粗端出画，伸臂时能看到完整杆身。",
+      "transition": "白星右侧有一个浅色小突起，根部有一圈阴影。两道红带连续，木面没有开缝。",
+      "surface": "试样的浅色木面能看到顺纹细线和短横痕，背面两道漆带有局部褪色，皮带比木面暗，带边能看出压痕。",
+      "preserve": "白星的位置及深色描边、两道红色漆带、棕色皮带和末端圆木头都保留了。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:09.696Z"
+}

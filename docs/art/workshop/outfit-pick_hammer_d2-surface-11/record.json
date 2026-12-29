@@ -1,0 +1,179 @@
+{
+  "model": "outfit/pick_hammer_d2",
+  "stage": "surface",
+  "title": "尖锤 · 侵染 · 材质试样",
+  "note": "鲸背呈旧铁色，角根泛黄，尖端磨白。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "尖锤 · 侵染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "pick_hammer_d2",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-pick_hammer_d2-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "073b0a2e1d7cee510d873a2d84f2524c8653e79ad10a1fbd9498f2de8a75d6e0"
+          ]
+        },
+        "views": {
+          "dir": "outfit-pick_hammer_d2-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "c10916115bfb2bfcf3f5018b3ecd9cc752df962e0ed86b829a57040cbe78aed5"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "尖锤的鲸首向前伸出一根象牙白独角，蓝眼下露白色喉褶。弧形灰皮柄嵌铜箭纹。 侵染。母材沿受染处局部掀起，显出青黑内层。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。腕向内扣，锤尖朝下。",
+        "transition": "侵染。沿浅裂留出磨白的唇边，氧化色停在凹处。",
+        "surface": "鲸背呈旧铁色，角根泛黄，尖端磨白。",
+        "preserve": "保留蓝眼、鳃线、皮柄铜片与尾端击面。"
+      },
+      "reference": "a563197c57ab488c1a2cc59a80a6cabf95b563708f8badc1e1196c0a234e4303",
+      "media": {
+        "body.glb": "b2ddd7d85533ef1c967c6200efed4b699c03cc1274603feba78124fb9fe208da",
+        "form.webp": "3bba7e22d1209f37c2a05f0be7198239f00effedb2b490ac186652ab0467a325",
+        "rig.glb": "00c28fd065f158670784a33b984af20e898d96d8b57f3fa2ceec5443dda05ea4",
+        "animation.glb": "3617c68634870b3fe44bf26abef806f6fdc4dedd2ab7aa975c8290673ffe3fbd",
+        "worn.webp": "b063d343950c1872ba7854184c834dc23acc158b4d16c58f1b003883b7d30bcc",
+        "first-person.webp": "5d7cc8ec18fbbc673a8b403da693d2933a9eebcff783e718197413d69a3035a8",
+        "surface.glb": "f98709ccb888ad89cebd1ddf73bcd62ba3eb4adeec74f2bc90ce1d8d5d1322ab",
+        "detail.webp": "4d7afa4e90dd19d5b72d741e27400e47fe4e121124a6bcaaa2dc564f040650ab",
+        "grades.webp": "ac2b2fc3b6723dd246947993b520e6ba19c8ebd4673cb0a71f920ba9841e1995",
+        "review.webp": "21ae752263cb20e5a794f4cff5035f8ecd1836e8f437baf812f2b6b12ca25cbb",
+        "icon.webp": "c1a579e83e4a7ace91857d49c4e702dd7b3e6c03c3a04c89274a114e369a6a44",
+        "finish.webp": "4d7afa4e90dd19d5b72d741e27400e47fe4e121124a6bcaaa2dc564f040650ab"
+      },
+      "baseline": "a563197c57ab488c1a2cc59a80a6cabf95b563708f8badc1e1196c0a234e4303"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "b2ddd7d85533ef1c967c6200efed4b699c03cc1274603feba78124fb9fe208da"
+          },
+          "prior": {
+            "digest": "b2ddd7d85533ef1c967c6200efed4b699c03cc1274603feba78124fb9fe208da"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "00c28fd065f158670784a33b984af20e898d96d8b57f3fa2ceec5443dda05ea4"
+          },
+          "prior": {
+            "digest": "00c28fd065f158670784a33b984af20e898d96d8b57f3fa2ceec5443dda05ea4"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "3617c68634870b3fe44bf26abef806f6fdc4dedd2ab7aa975c8290673ffe3fbd"
+          },
+          "prior": {
+            "digest": "3617c68634870b3fe44bf26abef806f6fdc4dedd2ab7aa975c8290673ffe3fbd"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 8176,
+      "triangles": 12709,
+      "absolute": 0.0014491196488961577,
+      "draws": 11,
+      "limit": {
+        "vertices": 8176,
+        "triangles": 12709,
+        "draws": 11,
+        "bytes": 658628,
+        "images": 8
+      },
+      "bake": {
+        "high": {
+          "vertices": 12707,
+          "triangles": 21306
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 6109,
+        "recesses": 669,
+        "masked": 0,
+        "projected": 4452,
+        "updated": 3681,
+        "low": {
+          "vertices": 8176,
+          "triangles": 12709
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 246968,
+        "limit": 658628
+      },
+      "images": 8,
+      "bytes": 656636
+    },
+    "review": {
+      "reviewer": "刀具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "d8190c4cc3dcea997862f9d0e71ba7c32d74a074b5a775e5c9432fb310fe7c52",
+      "outline": "正面可见居中的角根，侧面能沿独角看至鲸首、尾部击面和弧形握柄。背视时击面居中，锤头的开合变化在侧面最明显。",
+      "structure": "白角从鲸首前部伸出，角根有一圈细金属箍，鲸腹下方的宽铜箍接住弯柄。第一人称下击时右拳包住柄的下半段，角尖斜向下，左灯未与锤头重叠。",
+      "transition": "蓝眼上方向后拖出一道弯曲浅脊，底层呈青黑色，脊线在尾部击面前合拢，侧视无透孔。",
+      "surface": "鲸背旧铁面有成片深浅变化，角根偏黄，角身可见顺着尖端延伸的细纹。蓝眼亮点集中在上侧，眼下浅色喉褶仍清楚。",
+      "preserve": "角尖、蓝眼、喉褶和尾部击面完整。灰褐色皮柄上的铜箭纹顺弧线排列，未与上下两端的铜箍连成一片。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:11.401Z"
+}

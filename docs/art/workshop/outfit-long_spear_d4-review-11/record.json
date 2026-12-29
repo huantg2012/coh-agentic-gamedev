@@ -1,0 +1,27 @@
+{
+  "model": "outfit/long_spear_d4",
+  "stage": "review",
+  "title": "长矛 · 尽染 · 整体验收",
+  "note": "按本轮全档应用指示发布。本档沿用第 10 版样板的材质工序。造型、材质和交叉复核见同版工坊记录。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "长矛 · 尽染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称动作"
+    }
+  ],
+  "artStudy": true,
+  "reviews": [],
+  "date": "2026-12-29T17:06:43.751Z"
+}

@@ -1,0 +1,48 @@
+{
+  "model": "outfit/trident_d2",
+  "stage": "body",
+  "title": "三叉戟 · 侵染 · 形体素模",
+  "note": "青铜透雕戟首三股并列，左右开刃如海浪。绿眼藏在戟座正面，背面覆菱叶，青鳞柄以细铜包边。 侵染。母材沿受染处局部掀起，显出青黑内层。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。三齿水平，掌根托横座下方。侵染。沿浅裂留出磨白的唇边，氧化色停在凹处。外齿磨出窄铜边，青黑凹面延续到横座。保留中齿的铜尖、正面绿眼、背面星纹和蓝鳞握柄。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "三叉戟 · 侵染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-trident_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "f9abd34478f01b1ce700ee065cd9d8b65ca7092c0114580765b434e09839b39f"
+      ]
+    },
+    "views": {
+      "dir": "outfit-trident_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "7ff58d082dca397fa499f84973b6ef0b8b960cef2884fc2d03199683bb44e8bd"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "青铜透雕戟首三股并列，左右开刃如海浪。绿眼藏在戟座正面，背面覆菱叶，青鳞柄以细铜包边。 侵染。母材沿受染处局部掀起，显出青黑内层。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。三齿水平，掌根托横座下方。",
+    "transition": "侵染。沿浅裂留出磨白的唇边，氧化色停在凹处。",
+    "surface": "外齿磨出窄铜边，青黑凹面延续到横座。",
+    "preserve": "保留中齿的铜尖、正面绿眼、背面星纹和蓝鳞握柄。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:07.930Z"
+}

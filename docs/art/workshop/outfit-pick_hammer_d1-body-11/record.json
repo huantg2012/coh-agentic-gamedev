@@ -1,0 +1,48 @@
+{
+  "model": "outfit/pick_hammer_d1",
+  "stage": "body",
+  "title": "尖锤 · 沾染 · 形体素模",
+  "note": "尖锤的鲸首向前伸出一根象牙白独角，蓝眼下露白色喉褶。弧形灰皮柄嵌铜箭纹。 沾染。珠斑嵌入原有表面。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。腕向内扣，锤尖朝下。沾染。珠斑有暗根，保留周围未破损的底色和光泽。鲸背呈旧铁色，角根泛黄，尖端磨白。保留蓝眼、鳃线、皮柄铜片与尾端击面。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "尖锤 · 沾染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-pick_hammer_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "9d083209ae73aef24ce2f472483fd214cb674664eed1ed14652812190096410a"
+      ]
+    },
+    "views": {
+      "dir": "outfit-pick_hammer_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b2eb619ba490320344cf32c7212907c264584551e393e76ce9c88d14b7bbc4d2"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "尖锤的鲸首向前伸出一根象牙白独角，蓝眼下露白色喉褶。弧形灰皮柄嵌铜箭纹。 沾染。珠斑嵌入原有表面。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。腕向内扣，锤尖朝下。",
+    "transition": "沾染。珠斑有暗根，保留周围未破损的底色和光泽。",
+    "surface": "鲸背呈旧铁色，角根泛黄，尖端磨白。",
+    "preserve": "保留蓝眼、鳃线、皮柄铜片与尾端击面。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:08.083Z"
+}

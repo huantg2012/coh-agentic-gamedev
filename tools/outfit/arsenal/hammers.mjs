@@ -243,7 +243,7 @@ function thong(o, p, h, w, c = tar) {
   for (let i = 0; i < 3; i++) o.ring(add(p, 0.019, 0.013 - i * 0.016, 0), 0.037, 0.012, c, 'rawhide', [1.47, 0.41, -0.27], 16);
 }
 export function iron_hammer(o, grade, artStudy) {
-  if (artStudy && grade === 1) return anchorHammer(o);
+  if (artStudy && grade) return anchorHammer(o, grade);
   fluted(
     o,
     [

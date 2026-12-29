@@ -154,7 +154,9 @@ export function accept(out, keys, v) {
       { source, camera: camera(), image: digest(image) },
       id + ' 近景复核后输入发生变化',
     );
-    const files = record(id, 'review', source.review).files.map((f) => [
+    // A surface release can already carry the four studio poses. The live
+    // six-pose plate supersedes them in this camera-only record.
+    const files = record(id, 'review', source.review).files.filter(f => f.file !== 'first-person.webp').map((f) => [
       f.file,
       f.name,
       read(id, 'review', source.review, f.file),

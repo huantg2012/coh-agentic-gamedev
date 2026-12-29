@@ -45,7 +45,7 @@ function finish(light, warmth, height, rough) {
 }
 
 export function timberField(x, y, k, id) {
-  const birch = id === 'iron_hammer_d1';
+  const birch = !id.startsWith('cane_d');
   const sway = (birch ? 4 : 9) * noise(x, y, 4, 2, 1) + 2 * noise(x, y, 7, 5, 2);
   const burl = noise(x + sway, y, 11, 3, 3);
   const u = x + sway + (birch ? 3 : 7) * burl + 0.52 * noise(x, y, 13, 16, 4);

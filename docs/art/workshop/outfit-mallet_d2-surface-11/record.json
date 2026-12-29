@@ -1,0 +1,179 @@
+{
+  "model": "outfit/mallet_d2",
+  "stage": "surface",
+  "title": "木槌 · 侵染 · 材质试样",
+  "note": "木纹沿槌身横走，铁箍下积色，端面露出年轮与径向裂痕。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "木槌 · 侵染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "mallet_d2",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-mallet_d2-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "152813cf837774fc6056150cfa68d16592922453bb396ca3b74ee3fbd0bbf41c"
+          ]
+        },
+        "views": {
+          "dir": "outfit-mallet_d2-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "2ced7e5df686ffb422dd9dee3883eb99208fbec998d0c2f121bf68e957411624"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "橡木槌头两端可见年轮与裂口，三枚黑铁箍上带铜铆钉。深木柄上嵌鹦鹉螺，握处缠焦油绳。 侵染。母材沿受染处局部掀起，显出青黑内层。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握在柄中，木面横置。",
+        "transition": "侵染。沿浅裂留出磨白的唇边，氧化色停在凹处。",
+        "surface": "木纹沿槌身横走，铁箍下积色，端面露出年轮与径向裂痕。",
+        "preserve": "保留三道铆箍、螺饰和缠绳。"
+      },
+      "reference": "7028ad32a6072876db42a8ac80eb8fbb099e6419049b9c517db751c9abe34c00",
+      "media": {
+        "body.glb": "44807e58e9abf71442e2f0cacebd7b3d97851c0e922e7ca72058e3e02c0f4f76",
+        "form.webp": "64f7d9fc1e6f4bd376a1c59f07f5032c8c33f6ea13e3bcd38dd3b12e10edf308",
+        "rig.glb": "17b12f5c386f9951616552412ab7422cab8aa8f89e54486e91284346d1c16aab",
+        "animation.glb": "568858b5d3dd5da7f724f28bd62e887f565676b9e28a46b3cddfecc0714ef2c0",
+        "worn.webp": "43d24ad7aab052d6af64b637f651c612f71b62ade7c19bc8e01b00a21232130c",
+        "first-person.webp": "74c8c5d0fe7a9182e00b455d16110a9dddb54f1abf5c4fd1bb892a8fc8576b39",
+        "surface.glb": "96e035edecd2d9a36a9d7c5d35a80d4489d50baa68605aedfa619c6b968d4002",
+        "detail.webp": "cb188e23e18e72826ba5e145dad9aaa370223df9106b3ca1dd2c24d31a4ddabc",
+        "grades.webp": "14bd919876e1631d979d392f4dbdc3abab13e7d7b293773bf040c7f50261d948",
+        "review.webp": "c49d2347e1b63ee0da0c62c78e7169cfe62b798c9b072927c31df3baa8deb1c4",
+        "icon.webp": "da03367c8a27e773ab236026563314961d7c909a63e1d8dc77b9a0bb04d01b21",
+        "finish.webp": "cb188e23e18e72826ba5e145dad9aaa370223df9106b3ca1dd2c24d31a4ddabc"
+      },
+      "baseline": "7028ad32a6072876db42a8ac80eb8fbb099e6419049b9c517db751c9abe34c00"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "44807e58e9abf71442e2f0cacebd7b3d97851c0e922e7ca72058e3e02c0f4f76"
+          },
+          "prior": {
+            "digest": "44807e58e9abf71442e2f0cacebd7b3d97851c0e922e7ca72058e3e02c0f4f76"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "17b12f5c386f9951616552412ab7422cab8aa8f89e54486e91284346d1c16aab"
+          },
+          "prior": {
+            "digest": "17b12f5c386f9951616552412ab7422cab8aa8f89e54486e91284346d1c16aab"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "568858b5d3dd5da7f724f28bd62e887f565676b9e28a46b3cddfecc0714ef2c0"
+          },
+          "prior": {
+            "digest": "568858b5d3dd5da7f724f28bd62e887f565676b9e28a46b3cddfecc0714ef2c0"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 24241,
+      "triangles": 36598,
+      "absolute": 0.0014343708753585815,
+      "draws": 6,
+      "limit": {
+        "vertices": 24241,
+        "triangles": 36598,
+        "draws": 6,
+        "bytes": 1532292,
+        "images": 11
+      },
+      "bake": {
+        "high": {
+          "vertices": 29272,
+          "triangles": 45722
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 21643,
+        "recesses": 298,
+        "masked": 0,
+        "projected": 4865,
+        "updated": 4193,
+        "low": {
+          "vertices": 24241,
+          "triangles": 36598
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 313071,
+        "limit": 1532292
+      },
+      "images": 11,
+      "bytes": 1507028
+    },
+    "review": {
+      "reviewer": "刀具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "8e1768409c2094edeacb33bc81502b9b1cec3ae5e4ce7fe01050911b947408d7",
+      "outline": "木槌头横卧在深色柄上，三圈铆箍分隔木身，左右两端仍有完整的圆形击面。端面图里能辨认年轮和几条径向裂痕。",
+      "structure": "中央铆箍与木柄中线对齐，螺饰位于槌头和缠绳之间。第一人称右手环握绳段，抬手时浅色尾帽露在拳外，下击抽帧中槌头仍横置，未遮住左侧提灯。",
+      "transition": "中箍和右箍之间的木身向外鼓起，浅色翻边下有一道拱形青灰暗纹，尚未贯通。",
+      "surface": "横向木纹在铁箍下转暗，受染处的亮木边与深色内层分明。端面的年轮线条仍较规整。铁箍表面有浅色擦痕，凸出的铜钉轮廓清楚。",
+      "preserve": "三道黑铁箍和成排铜铆钉都在，白色鹦鹉螺的分瓣与下方深褐缠绳在斜视近照里可分辨。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:11.316Z"
+}

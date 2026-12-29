@@ -1,0 +1,48 @@
+{
+  "model": "outfit/short_spear_d1",
+  "stage": "body",
+  "title": "短矛 · 沾染 · 形体素模",
+  "note": "燧石单尖上镶菱形白贝。红绳打结，下面是包住珍珠的赭色渔网，浅木杆缠麻绳。 沾染。珠斑嵌入原有表面。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握在重心稍后，短杆贴肘。沾染。珠斑有暗根，保留周围未破损的底色和光泽。石刃的崩口露出浅色断面，左侧裂纹内层呈青黑色。保留菱形白嵌片、红绳结、铜网珠坠和浅木杆。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "短矛 · 沾染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-short_spear_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "67289fd3bc61251ac3db6c5ecd7f4c9b1eb77b3c3bdd82d73c395476740df21b"
+      ]
+    },
+    "views": {
+      "dir": "outfit-short_spear_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "501bdb283602dd5b3baef04737d8e72e3111e30e9b6937c76b826371b6db7f97"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "燧石单尖上镶菱形白贝。红绳打结，下面是包住珍珠的赭色渔网，浅木杆缠麻绳。 沾染。珠斑嵌入原有表面。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握在重心稍后，短杆贴肘。",
+    "transition": "沾染。珠斑有暗根，保留周围未破损的底色和光泽。",
+    "surface": "石刃的崩口露出浅色断面，左侧裂纹内层呈青黑色。",
+    "preserve": "保留菱形白嵌片、红绳结、铜网珠坠和浅木杆。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:07.871Z"
+}

@@ -1,0 +1,33 @@
+{
+  "model": "outfit/telescopic_baton_d4",
+  "stage": "review",
+  "title": "伸缩棍 · 尽染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 10 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "伸缩棍 · 尽染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "伸缩棍 · 尽染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "10",
+    "model": "cb54e71e4f81938e65bce9aac0b1c95529fc344d7eee91e87074d7b7dbda9390",
+    "rig": "b0e2dd2f72c391b39840fede9613ac3f3d398ec5dfab109b0f8bc0bc8fa6974a",
+    "animation": "34a8fe072017ef4e4e1fe93278078a476f7f5ade474b13a4c39d754ca1609f0d",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:08:32.755Z"
+}

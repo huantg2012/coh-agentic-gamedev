@@ -1,0 +1,48 @@
+{
+  "model": "outfit/iron_hammer_d4",
+  "stage": "body",
+  "title": "铁锤 · 尽染 · 形体素模",
+  "note": "方铁锤边角露白，正面镶放射线船锚。桦木颈以铜夹加固，红皮交叉缝线连着黑绳套。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。锻铁击面连入锤腹，原有裂口穿过侧翼。木颈止于套箍内，仰看无浮片和穿出。尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。击面与锤腹共用锻铁底色，棱角和撞痕局部磨亮。桦木颈在箍下压暗，保留船锚、铜夹、红皮柄与腕绳。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "铁锤 · 尽染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-iron_hammer_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "710d0653ec82a8e1241261798494ca47e9753131b76acfb2ec82b34dbaa67b86"
+      ]
+    },
+    "views": {
+      "dir": "outfit-iron_hammer_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "0669fd6b66975e43e139b248a942e0dd92ec7502fd76c043fd7a61f6c04594b0"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": false,
+    "finishFrom": "05",
+    "outline": "方铁锤边角露白，正面镶放射线船锚。桦木颈以铜夹加固，红皮交叉缝线连着黑绳套。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。",
+    "structure": "锻铁击面连入锤腹，原有裂口穿过侧翼。木颈止于套箍内，仰看无浮片和穿出。",
+    "transition": "尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。",
+    "surface": "击面与锤腹共用锻铁底色，棱角和撞痕局部磨亮。桦木颈在箍下压暗，",
+    "preserve": "保留船锚、铜夹、红皮柄与腕绳。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:08.017Z"
+}

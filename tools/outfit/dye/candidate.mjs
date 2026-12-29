@@ -37,6 +37,10 @@ export function verifyEvidence(id, study, get) {
   if (previous) {
     assert.equal(proof.reference, finishSource(id, previous), '对照试样有变动，请重拍');
     assert.equal(proof.finish, digest(get('finish.webp')), '材质对照图有变动，请重拍');
+    if (study.brief.series) {
+      assert.equal(proof.finish, proof.detail, id + ' 同版对照图不一致');
+      assert.equal(proof.series?.[Number(id.at(-1)) - 1], proof.surface, id + ' 四档图引用错误');
+    }
   }
   assert.deepEqual(proof.sourceArt, study.sourceArt, id + ' 画稿变动，请重拍');
   for (const name of ['form', 'detail', 'grades', 'body', 'surface']) {
@@ -99,7 +103,8 @@ export function verifyStored(item, revision) {
   for (const file of ['form.webp', 'first-person.webp'])
     assert.equal(digest(readFileSync(join(surface, file))), record.media[file]);
   if (record.brief.finishFrom) {
-    assert.equal(digest(readFileSync(join(surface, 'finish.webp'))), record.media['finish.webp']);
+    const comparison = record.brief.series ? 'detail.webp' : 'finish.webp';
+    assert.equal(digest(readFileSync(join(surface, comparison))), record.media['finish.webp']);
     assert.equal(finishSource(id, record.brief.finishFrom), record.reference);
     assert.equal(budget.finish.ref, record.brief.finishFrom);
     assert(budget.bytes <= budget.finish.limit);
@@ -125,6 +130,17 @@ function motion(item, out) {
 async function inspect(item, get) {
   const { inspectWeapon, tests } = await import('./inspect.mjs');
   const { id } = item;
+  if (briefs[id]?.materialOnly) {
+    const ref = briefs[id].finishFrom;
+    const measurements = ['body', 'rig', 'animation'].map((stage) => {
+      const file = stage + '.glb';
+      const actual = digest(get(file));
+      const prior = digest(readFileSync(join(archive(id, stage, ref), file)));
+      assert.equal(actual, prior, id + ' 材质修订改变了 ' + stage);
+      return { name: stage, current: { ok: actual === prior, digest: actual }, prior: { digest: prior } };
+    });
+    return { reference: ref, measurements };
+  }
   assert(tests[id]?.length, id + ' 缺少独立于建模器的检查位置');
   const result = inspectWeapon(id, get('surface.glb'), readFileSync(liveFile(id)), { tests: tests[id] });
   assert.deepEqual(result.errors, [], id + ' ' + result.errors.join('、'));
@@ -139,7 +155,9 @@ export async function audit(item, study, dir, get, out) {
     stdio: 'inherit',
     env: { ...process.env, OUTFIT_PROOFS: out },
   });
-  const checks = motion(item, out);
+  const checks = study.brief.materialOnly
+    ? ['body', 'rig', 'animation'].map((s) => s + ':identical')
+    : motion(item, out);
   const budget = JSON.parse(get('budget.json'));
   assert(budget.bake?.high && budget.bake.low, item.id + ' 缺少高模烘焙记录');
   const report = { record, geometry, checks, budget };
@@ -166,10 +184,13 @@ export async function archiveSample(item, study, dir, get, revision) {
     item,
     'surface',
     study.brief.finishFrom ? '材质试样' : '造型试样',
-    direction(id).surface + ' 本版仅供验收。切换到“当前模型”可与游戏正式版比较。',
+    direction(id).surface +
+      (study.brief.series
+        ? ' 侧光对照左为上版，右为本版。'
+        : ' 本版仅供验收。切换到“当前模型”可与游戏正式版比较。'),
     [
       ['surface.glb', name + ' · 可旋转试样', get('surface.glb')],
-      ...(study.brief.finishFrom
+      ...(study.brief.finishFrom && !study.brief.series
         ? [['finish.webp', '同造型 · 与 ' + study.brief.finishFrom + ' 版材质对照', get('finish.webp')]]
         : []),
       ['detail.webp', '正式版与试样 · 侧光近看', get('detail.webp')],
@@ -187,10 +208,10 @@ export async function archiveSample(item, study, dir, get, revision) {
   );
 }
 
-// Only the producer's recorded decision on this exact revision can publish.
-// A new camera-only review cannot replace geometry (see archive.save).
-export async function promote(item, sourceArt, revision) {
-  const { id, name } = item;
+// Check for stale sources before either an individual or a series release.
+// This is read-only. A technical check cannot supply a producer's opinion.
+export async function checkRelease(item, sourceArt, revision) {
+  const { id } = item;
   assert(/^\d{2,}$/.test(revision), '请指定试样版本号');
   const surface = archive(id, 'surface', revision);
   const row = verifyStored(item, revision);
@@ -200,13 +221,14 @@ export async function promote(item, sourceArt, revision) {
       .filter((f) => /^review-[a-f0-9-]+\.json$/.test(f))
       .map((f) => json(join(surface, f))),
   ].sort((a, b) => a.date.localeCompare(b.date));
-  assert.equal(reviews.at(-1)?.status, '已通过', id + ' 请先在工坊审核这一版材质试样');
   const draft = row.inspection;
   const get = (f) => {
     const stage =
       f === 'finish.webp' ? 'surface' : Object.keys(required).find((step) => required[step].includes(f));
     assert(stage);
-    return readFileSync(join(archive(id, stage, revision), f));
+    return readFileSync(
+      join(archive(id, stage, revision), f === 'finish.webp' && draft.record.brief.series ? 'detail.webp' : f),
+    );
   };
   const record = provenance(item, { sourceArt, meshes: {} }, get);
   assert.deepEqual(draft.record, record, '归档、画稿或当前版本已变动，请重新制样');
@@ -217,6 +239,15 @@ export async function promote(item, sourceArt, revision) {
     '已有更新的正式记录',
   );
   assert(!existsSync(join(archive(id, 'review', revision), 'record.json')));
+  return { get, decision: reviews.at(-1), record };
+}
+
+// Only the producer's recorded decision on this exact revision can publish.
+// A new camera-only review cannot replace geometry (see archive.save).
+export async function promote(item, sourceArt, revision) {
+  const { id, name } = item;
+  const { get, decision } = await checkRelease(item, sourceArt, revision);
+  assert.equal(decision?.status, '已通过', id + ' 请先在工坊审核这一版材质试样');
   save(
     item,
     'review',

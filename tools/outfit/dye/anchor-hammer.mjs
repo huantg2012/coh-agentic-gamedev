@@ -1,9 +1,10 @@
-// Iron hammer, first salt bloom. The strike planes and the shaft axis stay
+// Iron hammer, from the first bloom to the open lattice. The strike planes and the shaft axis stay
 // in the workshop frame from the original motion calibration.
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { arc, cos, lerp, pi, rand, sides, sin, tau } from '../sculpt.mjs';
 import { bell, clamp, dye, grain, profile, smooth } from '../arsenal/craft.mjs';
 import { hoop, straight, tube } from '../arsenal/forge.mjs';
+import { blockProfile } from './hammers.mjs';
 
 const mid = 0.874,
   face = 0.42281,
@@ -46,21 +47,86 @@ function bloom(x, y) {
   return { height, pigment, mask: smooth(1.8, 0.98, field) };
 }
 
-function forgeBlock(o) {
+// Remap each cheek between the original elevations of the raised or
+// separated ribs. Leave the contact planes and the anchor seat untouched.
+// When a fissure closes, the adjacent banks share the same row again.
+function splitCheeks(grade, stock, [xs, ys]) {
+  const last = ys.length - 1;
+  const cuts = grade === 4 ? [Math.round(last / 3), Math.round((2 * last) / 3)] : [Math.round(last / 2)];
+  const seams = [0, ...cuts, last];
+  const sections = xs.map((x) => {
+    const [lo, hi, depth, ...breaks] = profile(stock.rows, x);
+    const ranges = [-1];
+    for (let j = 0; j < breaks.length; j += 2) {
+      const centre = breaks[j],
+        width = breaks[j + 1];
+      ranges.push(centre - width, centre + width);
+    }
+    ranges.push(1);
+    return { lo, hi, depth, ranges, centre: breaks[0], age: stock.flow(x) };
+  });
+  function open(i, j) {
+    const k = cuts.indexOf(j);
+    return k >= 0 && sections[i].ranges[2 * k + 2] - sections[i].ranges[2 * k + 1] > 0.0001;
+  }
+  const brine = new Color(0x254641),
+    nacre = new Color(0x75b5aa),
+    salt = new Color(0xd3c19a);
+  function bend([i, j], p, c, upper) {
+    const { lo, hi, depth, ranges, centre, age } = sections[i];
+    if (!age) return 0;
+    const k = cuts.filter((row) => j > row || (j === row && upper)).length;
+    const a = ys[seams[k]],
+      b = ys[seams[k + 1]];
+    const t = (ys[j] - a) / (b - a);
+    const q = lerp(ranges[2 * k], ranges[2 * k + 1], t);
+    p[1] += age * (lerp(lo, hi, 0.5 * (q + 1)) - mid - ys[j]);
+    const edge = Math.min(t, 1 - t);
+    const wave = sin(20 * xs[i] + 3.7 * k + Math.sign(p[2]) * 0.37);
+    const lip = bell((edge - 0.146) / 0.073);
+    const seam = bell(edge / 0.107);
+    const line = bell((t - 0.66 - 0.059 * wave) / 0.069);
+    const swell = sin(pi * t) * (0.84 + 0.37 * wave);
+    const exposure =
+      age * (grade === 2 ? bell((q - centre) / 0.39) : 1) * smooth(0, 0.042, halfHeight - Math.abs(ys[j]));
+    p[2] +=
+      Math.sign(p[2]) *
+      exposure *
+      (depth - cheek + 0.053 * (0.64 * swell + 0.83 * lip - 0.36 * line - 0.32 * seam));
+    const pigment = clamp(exposure * (0.63 + 0.42 * swell + 0.22 * line + 0.4 * seam));
+    c.lerp(brine, pigment * clamp(0.35 + 0.67 * seam + 0.68 * line + 0.11 * wave));
+    c.lerp(nacre, pigment * (0.51 * line + 0.34 * seam));
+    c.lerp(salt, pigment * lip * (0.6 + 0.29 * wave));
+    return pigment;
+  }
+  return { cuts, open, bend };
+}
+
+function forgeBlock(o, grade) {
   const half = [face, halfHeight, cheek];
+  const stock = grade > 1 && blockProfile(grade);
   const axes = [
-    stations(
-      face,
-      0.017,
-      arc(22, (t) => pearlX + lerp(-0.051, 0.06, t)),
-    ),
-    stations(
-      halfHeight,
-      0.014,
-      arc(19, (t) => pearlY - mid + lerp(-0.037, 0.039, t)),
-    ),
+    stock
+      ? stations(
+          face,
+          0.014,
+          stock.rows.map(([x]) => x).filter((x) => Math.abs(x) < 0.36),
+        )
+      : stations(
+          face,
+          0.017,
+          arc(22, (t) => pearlX + lerp(-0.051, 0.06, t)),
+        ),
+    stock
+      ? stations(halfHeight, grade === 4 ? 0.0125 : 0.0113)
+      : stations(
+          halfHeight,
+          0.014,
+          arc(19, (t) => pearlY - mid + lerp(-0.037, 0.039, t)),
+        ),
     stations(cheek, 0.017),
   ];
+  const split = stock && splitCheeks(grade, stock, axes);
   const indices = [],
     positions = [],
     colours = [],
@@ -71,12 +137,13 @@ function forgeBlock(o) {
     bright = new Color(0xc9c3b6);
   // A single indexed surface. Work-hardened ends are sweeps of the same
   // chamfer as the top and belly. There is no interface under a strike face.
-  function vertex(order, i, j, k) {
+  function vertex(order, i, j, k, above = false) {
     const index = [];
     index[order[0]] = i;
     index[order[1]] = j;
     index[order[2]] = k;
-    const key = index.join('/');
+    const upper = above && split && split.open(index[0], index[1]);
+    const key = index.join('/') + (upper ? '+' : '');
     if (id.has(key)) return id.get(key);
     const p = index.map((v, a) => axes[a][v]);
     const [x, y, z] = p;
@@ -86,17 +153,21 @@ function forgeBlock(o) {
     const len = Math.hypot(...normal);
     const noise = grain(x, y, z);
     const pits =
-      sin(x * 107 + y * 138 + z * 53) * sin(y * 96 - z * 95 - x * 32) + 0.25 * sin(251 * x + 203 * z + 211 * y);
+      sin(x * 107 + y * 138 + z * 53) * sin(y * 96 - z * 95 - x * 32) +
+      0.25 * sin(251 * x + 203 * z + 211 * y);
     const patina = clamp(0.1 + 0.67 * noise + 0.11 * pits + 0.13 * rand(37 * x + 58 * y - 32 * z));
     const rim = smooth(0.057, 0.018, edge);
     const wear = smooth(0.044, 0.006, edge + 0.015 * pits) * smooth(0.24, 0.69, patina);
     const peen = smooth(0.78, 1.2, Math.abs(pits)) * rim;
     const end = smooth(face - 0.026, face, Math.abs(x));
     const crown = end * ((0.0014 * (y * y + z * z)) / 0.064 + 0.00065 * (1 - patina));
-    const cut = 0.0035 * peen + 0.0014 * rim * (1 - patina) + crown;
+    // The lattice needs more of the available triangles for the inner
+    // walls. Keep the narrow marks on the end bevel correspondingly shallow.
+    const cut = (grade === 4 ? 0.0014 : stock ? 0.0016 : 0.0035) * peen + 0.0014 * rim * (1 - patina) + crown;
     // Keep both contact points on the front centre and opposite lower rim.
     const guard = x < 0 ? Math.hypot(y, z) : Math.hypot(y + 0.199, z + 0.1502124);
-    const loss = cut * smooth(0.012, 0.052, guard);
+    const guardMask = grade === 4 ? smooth(0.075, 0.136, guard) : smooth(0.047, 0.099, guard);
+    const loss = cut * (stock && x < 0 ? guardMask : smooth(0.012, 0.052, guard));
     const arris = bell((edge - 0.024 - 0.006 * pits) / 0.006);
     const c = dark
       .clone()
@@ -110,7 +181,8 @@ function forgeBlock(o) {
     p[2] -= Math.sign(z) * bevel * 0.45;
     p[1] += mid;
     let mask = 0;
-    if (z === cheek && Math.abs(x - pearlX) < 0.09 && Math.abs(p[1] - pearlY) < 0.057) {
+    if (split) mask = split.bend(index, p, c, upper);
+    else if (z === cheek && Math.abs(x - pearlX) < 0.09 && Math.abs(p[1] - pearlY) < 0.057) {
       const bead = bloom(x, p[1]);
       p[2] += bead.height;
       c.lerp(bead.pigment, bead.mask);
@@ -128,17 +200,53 @@ function forgeBlock(o) {
   ]) {
     const [u, v, w] = order.map((a) => axes[a].length - 1);
     for (const k of [0, w]) {
-      const at = (i, j) => vertex(order, i, j, k);
+      const at = (i, j, above) => vertex(order, i, j, k, above);
       for (let j = 0; j < v; j++)
         for (let i = 0; i < u; i++) {
-          const a = at(i, j),
-            b = at(i + 1, j),
+          const a = at(i, j, order[2] === 2),
+            b = at(i + 1, j, order[2] === 2),
             c = at(i, j + 1),
             d = at(i + 1, j + 1);
           if (k) indices.push(a, b, c, c, b, d);
           else indices.push(a, c, b, c, d, b);
         }
     }
+  }
+  if (split) {
+    // Fold the very edges of the front and back into the cut. The inner
+    // banks carry a dark oxide layer, closing the full depth of the head.
+    const last = axes[2].length - 1;
+    const wall = (i, j, upper) => {
+      const front = vertex([0, 1, 2], i, j, last, upper);
+      const back = vertex([0, 1, 2], i, j, 0, upper);
+      const inside = (k) => {
+        const key = 'inside/' + k;
+        if (!id.has(key)) {
+          id.set(key, colours.length);
+          positions.push(positions[3 * k], positions[3 * k + 1], positions[3 * k + 2] * 0.82);
+          masks.push(1);
+          colours.push(0x25443f);
+        }
+        return id.get(key);
+      };
+      return [front, inside(front), inside(back), back];
+    };
+    for (const j of split.cuts)
+      for (let i = 1; i < axes[0].length; i++) {
+        if (!split.open(i - 1, j) && !split.open(i, j)) continue;
+        for (const upper of [false, true]) {
+          const from = wall(i - 1, j, upper),
+            to = wall(i, j, upper);
+          for (let k = 1; k < from.length; k++) {
+            const a = from[k - 1],
+              b = to[k - 1],
+              c = from[k],
+              d = to[k];
+            if (upper) indices.push(a, c, b, c, d, b);
+            else indices.push(a, b, c, c, b, d);
+          }
+        }
+      }
   }
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(positions, 3));
@@ -149,7 +257,7 @@ function forgeBlock(o) {
   o.carving = {
     frame: o.matrix.clone(),
     materials: ['cast'],
-    boxes: [[-0.31, 0.95, 0.201, -0.242, 1.003, 0.224]],
+    ...(stock ? stock.check : { boxes: [[-0.31, 0.95, 0.201, -0.242, 1.003, 0.224]] }),
   };
 }
 
@@ -392,7 +500,7 @@ function ferrule(o) {
 
 // A single raised bronze silhouette cut out around the eye. A bevel on its
 // whole contour ties the two flukes into the crown and the crown into the stem.
-function anchor(o) {
+function anchor(o, grade) {
   const eyeY = 0.102,
     ring = 0.034;
   const left = [
@@ -416,7 +524,10 @@ function anchor(o) {
     [-0.013, -0.127],
     [0, -0.141],
   ];
-  const eye = arc(24, (t) => [ring * sin(lerp(0.43, tau - 0.43, t)), eyeY - ring * cos(lerp(0.43, tau - 0.43, t))]);
+  const eye = arc(24, (t) => [
+    ring * sin(lerp(0.43, tau - 0.43, t)),
+    eyeY - ring * cos(lerp(0.43, tau - 0.43, t)),
+  ]);
   const hole = arc(20, (t) => [0.02 * sin(t * tau), eyeY + 0.02 * cos(t * tau)]).slice(0, -1);
   const contour = [
     ...eye,
@@ -452,8 +563,9 @@ function anchor(o) {
     ];
     for (const s of sides)
       for (const [j, [r, y, from]] of rays.entries()) {
-        const tip = [s * r, y];
-        const start = [s * r * from, y * from];
+        const torn = grade === 4 || (s < 0 && (grade === 3 || (grade === 2 && y > 0)));
+        const tip = torn ? [s * Math.min(r, 0.111), y * 0.96] : [s * r, y];
+        const start = [tip[0] * from, tip[1] * from];
         const length = Math.hypot(tip[0] - start[0], tip[1] - start[1]);
         const w = 0.0079 * (j % 2 ? 0.8 : 1);
         const dx = ((tip[1] - start[1]) * w) / length,
@@ -474,10 +586,10 @@ function anchor(o) {
   });
 }
 
-export function anchorHammer(o) {
+export function anchorHammer(o, grade = 1) {
   birch(o);
   wrap(o);
   ferrule(o);
-  forgeBlock(o);
-  anchor(o);
+  forgeBlock(o, grade);
+  anchor(o, grade);
 }

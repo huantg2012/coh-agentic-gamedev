@@ -1,0 +1,33 @@
+{
+  "model": "outfit/iron_hammer_d2",
+  "stage": "review",
+  "title": "铁锤 · 侵染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 11 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "铁锤 · 侵染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "铁锤 · 侵染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "11",
+    "model": "8667d072b9456ec40f159555918308ced78986af882f2d25924f06473beff99b",
+    "rig": "a8df3775c0539afcd607259068708956482ac55981b957025de8fd93c166dce0",
+    "animation": "63406ac27d2a7af092ef65e9bb8452d2df198b90e8438ec778b0994c175e5547",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:08:33.439Z"
+}

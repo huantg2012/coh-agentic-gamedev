@@ -1,0 +1,179 @@
+{
+  "model": "outfit/crowbar_d2",
+  "stage": "surface",
+  "title": "撬棍 · 侵染 · 材质试样",
+  "note": "杆棱红漆磨薄，弯头和扁楔露出锻铁，裂口内壁呈青黑色。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "撬棍 · 侵染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "crowbar_d2",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-crowbar_d2-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "5ced0abe481c42b6154aa8d94d811fb02e43a267b767f67b10f2771edf13e883"
+          ]
+        },
+        "views": {
+          "dir": "outfit-crowbar_d2-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "7d280033ae7e024ae05165c053a8279cedcab32665743e09e7b9bcf0bcfe6155"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "六角红漆铁杆上端弯成分叉扁口，漆皮磨损处露出钢色。铜套嵌罗盘，下系牙坠，皮柄交叉缝合，下端锻成扁楔。 侵染。母材沿受染处局部掀起，显出青黑内层。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。拇指扣住弯背，右肘低垂。",
+        "transition": "侵染。沿浅裂留出磨白的唇边，氧化色停在凹处。",
+        "surface": "杆棱红漆磨薄，弯头和扁楔露出锻铁，裂口内壁呈青黑色。",
+        "preserve": "保留双趾、罗盘铜套、牙坠和缝线。"
+      },
+      "reference": "199e231ab0fb5a22ae6bb1f83c394117015a04995e18b089b42e88cb3f222fff",
+      "media": {
+        "body.glb": "fe2306019db14147762e9efe6440e80f22b43e45c42dd7aef11c11d4f6d8bd57",
+        "form.webp": "8fcde41a6b1ed8c594ab386bd405ef028a14fb5d529b0c012395c6d184dc9c8e",
+        "rig.glb": "7885f3ca0b893963d1c486192bdbc98941bdf02b654cdff8d969afa0983b5a55",
+        "animation.glb": "5f2116ea21c11dfa19209f2068f37f06fef8e4bfefc8029eda0f9003fd6fcac1",
+        "worn.webp": "85f0e584002be36737391b3625b2f44cccfa5a552a28466324f169637ff8f44f",
+        "first-person.webp": "6166353d8adfe9cf31fbd4de749a246adbdfeb1b79a432dca1b5bb47f85c1867",
+        "surface.glb": "dafd13d67dfc04758bcf1a565a89b4f510f3f61d64e93482e20649a9eda3751d",
+        "detail.webp": "454af8f1aa563eaef90bfc16c7031c4f61eacc6c5fe7d08169c76e5c3ea1d549",
+        "grades.webp": "1f48cc18a3e7ed503b70e7c4e4e5cbd4e35cc0ac7d33f42d63ecb9fdf20d3626",
+        "review.webp": "d25a9c32b673744f74b0298f01f7866896c0ad2b01e1cc5656a6b45a20cf4bfd",
+        "icon.webp": "4071dc372ccf7667bb9ac4b5e2fc63f32f669f4bb49b7bc38b50becc114b54c7",
+        "finish.webp": "454af8f1aa563eaef90bfc16c7031c4f61eacc6c5fe7d08169c76e5c3ea1d549"
+      },
+      "baseline": "199e231ab0fb5a22ae6bb1f83c394117015a04995e18b089b42e88cb3f222fff"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "fe2306019db14147762e9efe6440e80f22b43e45c42dd7aef11c11d4f6d8bd57"
+          },
+          "prior": {
+            "digest": "fe2306019db14147762e9efe6440e80f22b43e45c42dd7aef11c11d4f6d8bd57"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "7885f3ca0b893963d1c486192bdbc98941bdf02b654cdff8d969afa0983b5a55"
+          },
+          "prior": {
+            "digest": "7885f3ca0b893963d1c486192bdbc98941bdf02b654cdff8d969afa0983b5a55"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "5f2116ea21c11dfa19209f2068f37f06fef8e4bfefc8029eda0f9003fd6fcac1"
+          },
+          "prior": {
+            "digest": "5f2116ea21c11dfa19209f2068f37f06fef8e4bfefc8029eda0f9003fd6fcac1"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 23082,
+      "triangles": 30247,
+      "absolute": 0.0014481106773018837,
+      "draws": 13,
+      "limit": {
+        "vertices": 23082,
+        "triangles": 30247,
+        "draws": 13,
+        "bytes": 1361060,
+        "images": 8
+      },
+      "bake": {
+        "high": {
+          "vertices": 30070,
+          "triangles": 41656
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 11116,
+        "recesses": 672,
+        "masked": 0,
+        "projected": 5895,
+        "updated": 6383,
+        "low": {
+          "vertices": 23082,
+          "triangles": 30247
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 89,
+        "bytes": 235204,
+        "limit": 1361060
+      },
+      "images": 8,
+      "bytes": 1347292
+    },
+    "review": {
+      "reviewer": "矛具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "418e5e05bfc83ace8bc2487279fe24a746daf1c1661762e513ca8cf16aaf622b",
+      "outline": "红漆直杆从铜套上方弯成钩，头端压扁分叉，皮握把下方还伸出一段较短的扁楔。",
+      "structure": "正对钩口时能分辨两趾，侧看弯头与杆身连成弧线。第一人称右手握住下部皮柄，拇指并未碰到上端铁钩。举手时钩头出画，其他帧可见。",
+      "transition": "珠斑位置扩成斜向浅槽，弯头内侧转为青黑，外侧有沿弧抬起的亮脊，尚未穿透。",
+      "surface": "试样收敛了红漆整面的亮粒，杆棱和漆皮剥落处留有浅灰色擦痕。弯头带棕色氧化痕，扁口和下楔比弯头偏冷。",
+      "preserve": "铜套上的罗盘刻度、红色指针、绳下牙坠和握把上的交叉浅缝线都看得见。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:09.655Z"
+}

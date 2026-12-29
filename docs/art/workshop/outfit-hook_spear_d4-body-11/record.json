@@ -1,0 +1,48 @@
+{
+  "model": "outfit/hook_spear_d4",
+  "stage": "body",
+  "title": "钩矛 · 尽染 · 形体素模",
+  "note": "白银弯钩沿鸟喙的弧线收尖，眼眶镶琥珀。杆上缠红鱼皮，墨蓝漆面以骨白浪纹相接。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。钩背朝上，掌心向内。尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。钩口露出亮钢，钩眼底座压暗，铜鳞叠缝清楚。保留琥珀眼、背面银盖、蓝漆杆和浅色卷纹。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "钩矛 · 尽染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-hook_spear_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "7dc29b1bf28f63d02c0a871e509b295fb0c2202d5ef11bb3f34305ccf807f66d"
+      ]
+    },
+    "views": {
+      "dir": "outfit-hook_spear_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "bc884e546ec06a26c58d01dcad714a00d9b7aae79dccdd514c372798f3abcc95"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "白银弯钩沿鸟喙的弧线收尖，眼眶镶琥珀。杆上缠红鱼皮，墨蓝漆面以骨白浪纹相接。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。钩背朝上，掌心向内。",
+    "transition": "尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。",
+    "surface": "钩口露出亮钢，钩眼底座压暗，铜鳞叠缝清楚。",
+    "preserve": "保留琥珀眼、背面银盖、蓝漆杆和浅色卷纹。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:07.999Z"
+}

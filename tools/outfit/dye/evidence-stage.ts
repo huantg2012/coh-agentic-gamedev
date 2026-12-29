@@ -42,13 +42,39 @@ const setups: Record<string, Setup> = {
   },
 };
 
-// Use the actual ink bounds of each drawing. No stretching or mirroring.
-function drawing(image: HTMLImageElement, column = 0, count = 1) {
+// Wide flags, hammer heads and knife guards often cross the nominal thirds.
+// If they do, split only along full-height gutters in the original sheet.
+function gutters(image: HTMLImageElement) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
-  const w = (canvas.width = Math.floor(image.width / count)),
+  const w = (canvas.width = image.width),
     h = (canvas.height = image.height);
-  ctx.drawImage(image, -column * w, 0);
+  ctx.drawImage(image, 0, 0);
+  const pixels = ctx.getImageData(0, 0, w, h).data;
+  const ink = new Uint8Array(w);
+  for (let i = 0; i < w * h; i++) {
+    const k = 4 * i;
+    if (pixels[k + 3]! >= 64 && pixels[k]! + pixels[k + 1]! + pixels[k + 2]! <= 650) ink[i % w] = 1;
+  }
+  const thirds = [Math.floor(w / 3), Math.floor(w / 3) * 2];
+  if (!thirds.some((x) => ink[x])) return [0, ...thirds, w];
+  const gaps: number[] = [];
+  for (let x = 1; x < w; x++) {
+    if (!ink[x - 1] || ink[x]) continue;
+    const start = x;
+    while (x < w && !ink[x]) x++;
+    if (x < w && x - start > 4) gaps.push(Math.floor((x + start) / 2));
+  }
+  if (gaps.length !== 2) throw Error('三视稿缺少可辨认的分栏，请检查图稿');
+  return [0, ...gaps, w];
+}
+
+function drawing(image: HTMLImageElement, start = 0, end = image.width) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d')!;
+  const w = (canvas.width = end - start),
+    h = (canvas.height = image.height);
+  ctx.drawImage(image, -start, 0);
   const pixels = ctx.getImageData(0, 0, w, h).data;
   let x0 = w,
     x1 = 0,
@@ -88,12 +114,16 @@ export async function photograph({
   grade,
   labels,
   finishFrom,
+  seriesStudy,
+  lens,
 }: {
   patternId: string;
   name: string;
   grade: number;
   labels: string[];
   finishFrom?: string;
+  seriesStudy?: boolean;
+  lens?: Setup;
 }) {
   const loader = new GLTFLoader();
   const [concept, views] = await Promise.all(
@@ -107,7 +137,7 @@ export async function photograph({
   const [body, sample, ...published] = await Promise.all(
     ['/body', '/surface', '/d1', '/d2', '/d3', '/d4'].map(async (path) => (await loader.loadAsync(path)).scene),
   );
-  const baseline = published[grade - 1]!;
+  const baseline = (await loader.loadAsync('/baseline')).scene;
   const variants = published.map((model, i) => (i === grade - 1 ? sample! : model));
   const bounds = (models: T.Object3D[], yaw: number) => {
     const box = new T.Box3();
@@ -123,20 +153,21 @@ export async function photograph({
     side = front + quarter,
     pose,
     details,
-  } = setups[patternId] ?? {
-    pose: -0.28,
-    details: [0.32, 0.08].map(
-      (v, i): Lens => [
-        i ? '中段' : '前端',
-        zero.center.x,
-        zero.center.y + v * zero.size.y,
-        0.4 * zero.size.y,
-        -0.32,
-        0.08,
-        -0.46,
-      ],
-    ),
-  };
+  } = lens ??
+    setups[patternId] ?? {
+      pose: -0.28,
+      details: [0.32, 0.08].map(
+        (v, i): Lens => [
+          i ? '中段' : '前端',
+          zero.center.x,
+          zero.center.y + v * zero.size.y,
+          0.4 * zero.size.y,
+          -0.32,
+          0.08,
+          -0.46,
+        ],
+      ),
+    };
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   const scene = new T.Scene();
@@ -229,9 +260,11 @@ export async function photograph({
   // Each pair shares an ink height and a centre. Orthographic scale is fixed across all three views.
   const length = 800,
     sketch = drawing(concept!);
+  const upsideDown = ['dagger', 'machete', 'sabre', 'boning_knife'].includes(patternId);
   const angles = [front, side, front + Math.PI];
+  const cuts = gutters(views!);
   const columns = angles.map((yaw, i) => {
-    const art = drawing(views!, i, 3),
+    const art = drawing(views!, cuts[i], cuts[i + 1]),
       { center, size } = bounds([body!], yaw);
     const width = Math.ceil(length * Math.max(0.19, art.ratio, size.x / size.y) + 76);
     return { art, width, center, yaw };
@@ -256,7 +289,19 @@ export async function photograph({
     text(face + '设计', left + width / 2, 126);
     text(face + '素模', left + width * 1.5, 126, gold);
     illustration(art, left, width);
-    shoot(body!, left + width, 160, width, length + 56, center, (zero.size.y * (length + 56)) / length, yaw);
+    if (upsideDown) center.set(-center.x, -center.y, center.z);
+    shoot(
+      body!,
+      left + width,
+      160,
+      width,
+      length + 56,
+      center,
+      (zero.size.y * (length + 56)) / length,
+      yaw,
+      0,
+      upsideDown ? Math.PI : 0,
+    );
     left += width * 2;
   });
   const form = capture();
@@ -291,16 +336,18 @@ export async function photograph({
     return capture();
   }
   const detail = compare(baseline!, '现版', '同尺度对照　·　侧光细节');
-  const finish = finishFrom
-    ? compare((await loader.loadAsync('/previous')).scene, '试样 ' + finishFrom, '相同造型　·　材质对比')
-    : undefined;
+  const finish = seriesStudy
+    ? detail
+    : finishFrom
+      ? compare((await loader.loadAsync('/previous')).scene, '试样 ' + finishFrom, '相同造型　·　材质对比')
+      : undefined;
 
   const series = bounds(variants, pose),
     h = 1110;
   const w = Math.max(396, Math.ceil((h * series.size.x) / series.size.y) + 58);
   plate(4 * w, h + 172, name.split(' · ')[0]!, '同款四档');
   variants.forEach((model, i) => {
-    const current = i === grade - 1;
+    const current = !seriesStudy && i === grade - 1;
     text(labels[i] + (current ? '　·　试样' : ''), w * (i + 0.5), 126, current ? gold : white);
     shoot(model, w * i + 2, 160, w - 4, h, series.center, series.size.y * 1.075, pose);
   });

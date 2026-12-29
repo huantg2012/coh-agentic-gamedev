@@ -1,0 +1,179 @@
+{
+  "model": "outfit/short_knife_d1",
+  "stage": "surface",
+  "title": "短刀 · 沾染 · 材质试样",
+  "note": "银灰刃腹衬出三只飞鸟，拇指压住的刀背略泛褐色。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "短刀 · 沾染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "short_knife_d1",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-short_knife_d1-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "a10a02f7adc0ffedd5e9b2ec31cc543295abb3798c628245d97df4ffdd8cdcd2"
+          ]
+        },
+        "views": {
+          "dir": "outfit-short_knife_d1-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "3eec333bb97a833588319bbc6c663089d9b5923c9a1e43970d44e343477c0255"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "短银刃的刀根刻三只飞鸟，黄白骨柄上有蓝色浪线和两枚铜钉，尾孔穿深皮绳。 沾染。珠斑嵌入原有表面。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。拇指压刀背，柄尾贴掌。",
+        "transition": "沾染。珠斑有暗根，保留周围未破损的底色和光泽。",
+        "surface": "银灰刃腹衬出三只飞鸟，拇指压住的刀背略泛褐色。",
+        "preserve": "保留骨柄蓝浪纹、两枚铜钉和尾孔皮绳。"
+      },
+      "reference": "a76f9d5cc12197e9cd6fc0d993bde51de32d9b0fcf752d91012d5de24f9b8235",
+      "media": {
+        "body.glb": "4df83e00a44dbe9c870670a82621484990cbb1ff107aac501eb4e9f133859923",
+        "form.webp": "0fa0d66d35f2699d6c657a03f911534b22746e529fa689c0179397e0e9ebd0e9",
+        "rig.glb": "8237e35ea8b184ebb22c4424ecb65e86db9ee97bcfd158d65816117650b4b0f9",
+        "animation.glb": "2378ed7ac43c4e1dca688e5081ef572e23220b513d58d52be1526c24e2f3fe14",
+        "worn.webp": "ee7cc3be5fd2d093a28c4f5544938e5279f87b5f3c594eee62cdd0164350ecdb",
+        "first-person.webp": "1ec9709bcd2aea9561c628294140e5f79eb180fcaee1272dd7eac59e13511ed7",
+        "surface.glb": "d054aec7c6e659679002ace015362d7f34558352c33f3c4b3df6486752e8658a",
+        "detail.webp": "511eb650229e51ea10ab651b496ada1ab595693a5eb0c2bd5d50dc06fec92b46",
+        "grades.webp": "65521c9d252d05b2ded14d35b9fbd40dcbbbebadf9548565c4c19ca4e591260b",
+        "review.webp": "c8f1f52df0f93a65f48f181659c9c535317f6e9113191d113869f729c9ace45b",
+        "icon.webp": "ad1045d0dd668d96bff06aa5a56059b0aa706e9c929e6db75a9f48224dad45a4",
+        "finish.webp": "511eb650229e51ea10ab651b496ada1ab595693a5eb0c2bd5d50dc06fec92b46"
+      },
+      "baseline": "a76f9d5cc12197e9cd6fc0d993bde51de32d9b0fcf752d91012d5de24f9b8235"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "4df83e00a44dbe9c870670a82621484990cbb1ff107aac501eb4e9f133859923"
+          },
+          "prior": {
+            "digest": "4df83e00a44dbe9c870670a82621484990cbb1ff107aac501eb4e9f133859923"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "8237e35ea8b184ebb22c4424ecb65e86db9ee97bcfd158d65816117650b4b0f9"
+          },
+          "prior": {
+            "digest": "8237e35ea8b184ebb22c4424ecb65e86db9ee97bcfd158d65816117650b4b0f9"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "2378ed7ac43c4e1dca688e5081ef572e23220b513d58d52be1526c24e2f3fe14"
+          },
+          "prior": {
+            "digest": "2378ed7ac43c4e1dca688e5081ef572e23220b513d58d52be1526c24e2f3fe14"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 4829,
+      "triangles": 6614,
+      "absolute": 0.0014449753798544407,
+      "draws": 9,
+      "limit": {
+        "vertices": 4829,
+        "triangles": 6614,
+        "draws": 9,
+        "bytes": 487456,
+        "images": 8
+      },
+      "bake": {
+        "high": {
+          "vertices": 7354,
+          "triangles": 11240
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 2685,
+        "recesses": 26,
+        "masked": 0,
+        "projected": 2517,
+        "updated": 1528,
+        "low": {
+          "vertices": 4829,
+          "triangles": 6614
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 246968,
+        "limit": 487456
+      },
+      "images": 8,
+      "bytes": 485464
+    },
+    "review": {
+      "reviewer": "矛具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "34290ce34bdb486017d5393ea41878b924aa5905ac5dd9b8ba4d4a2c7e82809d",
+      "outline": "短宽刃在前端斜收成尖，浅色短柄下接深色绳圈。刀背形状随受染程度变化，切削侧仍是一道完整的弧线。",
+      "structure": "侧面能看见薄刃和厚柄的落差。第一人称抬手时拇指贴近刀根，皮绳从掌根外侧垂下，左手提灯与刀之间有空隙。",
+      "transition": "第一只飞鸟旁的刀背只有一小块青白珠斑，刃腹和刀背之间还没有缝隙。",
+      "surface": "侧光下刀腹由铜褐转为斑驳的银灰色，浅色骨柄能看见纵向细纹。铜钉上有集中的亮点，钉座轮廓较暗。",
+      "preserve": "刀腹的三只黑色飞鸟可以分辨，骨柄上两枚铜钉、蓝色波线、铜包尾孔和深褐绳圈都在。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:11.447Z"
+}

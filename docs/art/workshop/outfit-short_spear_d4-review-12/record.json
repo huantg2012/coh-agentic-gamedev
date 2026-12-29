@@ -1,0 +1,33 @@
+{
+  "model": "outfit/short_spear_d4",
+  "stage": "review",
+  "title": "短矛 · 尽染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 11 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "短矛 · 尽染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "短矛 · 尽染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "11",
+    "model": "364702f07ece5a59fc7bb21c3af9c29d085e4ce65eee748a1982e6b838be8e09",
+    "rig": "a7983145bbe1c8b897c17b5352d9891632cce01cb7cc9c0082c231ee76ee167c",
+    "animation": "4da46b68876241723a5fa24f640b09f9385a64baec04f5e46025304f479edfc3",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:08:32.881Z"
+}

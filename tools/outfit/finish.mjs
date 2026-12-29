@@ -113,14 +113,18 @@ export function prepare(o,item,rigged) {
     }
   }
   const indices=[...parts.values()].flat(),f=3.8/box.getSize(new Vector3()).length();
-  const shade=occlusion(p,n,indices,box,item.kind==='weapon' && item.artStudy ? exposurePass : undefined);
+  // A repaint must not let the new occlusion pass change the simplifier's decisions.
+  const exposed=item.materialOnly ? occlusion(p,n,indices,box,exposurePass) : null;
+  const pigments=exposed ? clr.slice() : null;
+  const shade=occlusion(p,n,indices,box,item.kind==='weapon' && item.artStudy && !exposed ? exposurePass : undefined);
   for(let i=0;i<p.length/3;i++){
     const x=p[i*3]*f,y=p[i*3+1]*f,z=p[i*3+2]*f;
     uv[2*i]*=f;uv[2*i+1]*=f;
     const mottling=.97+.074*Math.sin(21*x+Math.sin(13*z)*2+5*y)+.08*rand(i);
+    if(exposed)for(let k=0;k<3;k++)pigments[i*3+k]=Math.min(1,pigments[i*3+k]*exposed[i]*mottling*1.16);
     for(let k=0;k<3;k++)clr[i*3+k]=Math.min(1,clr[i*3+k]*shade[i]*mottling*1.16);
   }
-  return {fittings:o.fittings,id:item.id,weapon:item.kind==='weapon',name:item.name,p,n,clr,uv,joints,w,parts,box,indices,segments};
+  return {pigments,fittings:o.fittings,id:item.id,weapon:item.kind==='weapon',name:item.name,p,n,clr,uv,joints,w,parts,box,indices,segments};
 }
 
 /** Small glTF 2.0 writer. Share attribute buffers across the material primitives.
@@ -129,7 +133,7 @@ export function pack(model,stage,actor) {
   const {id,name,p,n,clr,uv,joints,w,parts,box,indices}=model;
   const doc={asset:{version:'2.0',generator:'COH · 守灯人的行装'},scene:0,scenes:[{nodes:[0]}],
     nodes:[{name,mesh:0}],meshes:[{name:id,primitives:[]}],materials:[],buffers:[],bufferViews:[],accessors:[]};
-  if(model.studyBudget)doc.asset.extras={artStudy:1};
+  if(model.studyBudget && (!model.repaint || stage==='surface'||stage==='review'))doc.asset.extras={artStudy:1};
   const blobs=[];let size=0;
   function buffer(data) {
     const b=Buffer.from(data.buffer,data.byteOffset,data.byteLength);

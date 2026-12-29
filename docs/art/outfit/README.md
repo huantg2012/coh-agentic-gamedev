@@ -1,6 +1,6 @@
 # 守灯人的行装
 
-## 装备系统 · 2026-12-29
+## 装备系统 · 2026-12-30
 
 正式规则见[武器、防具与词缀](../../specs/system-player-weapons.md)。工坊共保存 461 件行装。新出击开放棍、矛、锤、刀共 18 把武器和八处共 56 件防具。每款有沾染、侵染、深染、尽染四种独立成品。原有 30 款武器母型与 56 件防具母型仍可查阅。库存中的十种旧撬棍保留原模型。图谱与游戏共用成品和动作数据。工坊记录仅证明工序与来源，制作人评审意见由本人填写。
 
@@ -70,7 +70,7 @@
 | `edge_x`、`edge_y` | 工坊局部坐标中的接触点。第一人称在判定时对齐刃口、锤头或叉尖。 |
 | `hand_y`、`draw_in`、`rest_pitch` | 近景专用的接触抬手、回拉和待机俯仰修正，仅影响视野内的位置。 |
 
-编辑参数后用 `npm run generate:arsenal` 更新正式表，运行 `npm run check:arsenal` 核对接触和回收。运行 `npm run check:arsenal:near` 会让工坊从归档成品重拍 207 张近景，逐件对照最新有效版本。母型中 39 件使用 03 版，12 件使用 02 版。受染手套、护腕和衣物共 84 件使用 04 版六姿态近景。受染武器有 69 件使用 05 版造型、06 版摄影。拐杖的侵染、深染和尽染三件使用 07 版造型、08 版摄影。摄影记录指向实际使用的造型、绑定和动作版本。
+编辑参数后用 `npm run generate:arsenal` 更新正式表，运行 `npm run check:arsenal` 核对接触和回收。运行 `npm run check:arsenal:near` 会让工坊从归档成品重拍 207 张近景，逐件对照最新有效版本。母型中 39 件使用 03 版，12 件使用 02 版。受染手套、护腕和衣物共 84 件使用 04 版六姿态近景。在用受染武器共 72 件，四件样板使用 10 版成品，另外 68 件使用 11 版成品。12 版是六姿态实战近景，沿用对应的成品和图标。摄影记录指向实际使用的造型、绑定和动作版本。
 
 复拍时工具会核对各文件的校验值，分别报告图片文件完全一致的数量和有微小像素差异的数量，不写入工坊，也不发布模型。对新拍的图片要求逐字节一致时，用 `npm run check:arsenal:near -- --exact`。详见[检查范围](../../qa/arsenal.md#rephoto)。若版本或画面不同，先检查输入、Chrome 版本和渲染环境。确有改版时按对应工序提交新版本。
 
@@ -94,7 +94,7 @@
 
 #### 分级武器改版与试样验收
 
-[新行程武器表](../../../data/arsenal-combos.csv)决定在用器型，[品质表](../../../data/weapon-qualities.csv)决定每款的四档。按完整实物编号制样，保留现有原画、三视图、旧版工序和制作人评审。`dye:武器编号` 会选中四档，`dye:weapon` 会选中 18 款共 72 件，`weapon` 还会选中母型和历史武器。不要用这些批量选择器修单件。首批仅含[四件待审样板](../../qa/equipment-dye.md#weapon-study)，其余版本仍可复现。后续武器在登记造型要求并补齐独立检查后才可归档。
+[新行程武器表](../../../data/arsenal-combos.csv)决定在用器型，[品质表](../../../data/weapon-qualities.csv)决定每款的四档。按完整实物编号制样，保留现有原画、三视图、旧版工序和制作人评审。`dye:武器编号` 会选中四档，`dye:weapon` 会选中 18 款共 72 件，`weapon` 还会选中母型和历史武器。不要用这些批量选择器修单件。当前[四档实物与材质对照](../../qa/equipment-dye.md#weapon-study)覆盖全部 18 款。后续武器在登记造型要求并补齐独立检查后才可归档。
 
 **先看图，再动手。** 建模前在 [briefs.mjs](../../../tools/outfit/dye/briefs.mjs) 给目标档位写五句能目检的要求。分别写清轮廓、实体结构、形变如何延续、表面痕迹和必须保留的部件。原画与动作空间冲突时优先保留握点与击打面，记录舍弃了什么。区分锻铁、漆层、骨、木各自的破损方式。禁用外贴薄片代替磨损，禁止用同一种开孔重复堆叠，禁止省略头部到柄身的过渡。真实附件仍需要厚度、贴合面和合理的固定方式。
 
@@ -115,6 +115,10 @@
 
 [验收工具](../../../tools/outfit/dye/check-finish.mjs)逐批比对顶点坐标、三角形索引、绑定与贴图引用，并解码检查分辨率和通道。允许重绘纹理、顶点颜色、法线与纹理坐标，并调整粗糙度、金属度与法线强度。成品大小和绘制成本受参考版与正式版双重限制。工坊另存一张同造型、同光照、同机位的材质对照图。转到侧光下检查木纹拉伸、金属磨痕方向、材料交界和亮暗部细节。工坊中的「当前模型」仍指游戏正式版。
 
+**同一工序，按材料落笔。** [刀具](../../../tools/outfit/dye/blade-finish.mjs)分别处理刃腹、缺口、护手和钉孔。[矛具](../../../tools/outfit/dye/pole-finish.mjs)把石刃、铜鳞、旗布和绳结分开。[棍锤](../../../tools/outfit/dye/handle-finish.mjs)按击面、箍口、手掌接触区和木材方向画磨损。每款的局部镜头与材质要求放在同一个文件。三视稿越过等分线时，摄影工具在留白处分栏。不得镜像实物来掩盖与原画的差别。
+
+只重绘原有分级模型时，在造型要求中标记 `materialOnly`。工具沿用原减面输入，网格确定后再烘焙高精度遮蔽和脊谷。素模、绑定和动作三份文件必须与参考版逐字节一致。重做结构时需要另查新素模、受力点和握持动作。比如铁锤的侵染至尽染沿用原分裂截面，把两端直接锻入锤头，再按新素模核对成品顶点和索引。复现先前试样时取原制作预算，不能按成品再减一次面。
+
 **一件试样的执行顺序。** 下例使用独立中间目录。摄影需要本机 Chrome。若尚无对应的镜头，在 [evidence-stage.ts](../../../tools/outfit/dye/evidence-stage.ts) 为器型指定两个容易暴露问题的局部。下列步骤都不会修改游戏目录。
 
 ```sh
@@ -132,7 +136,7 @@ node tools/outfit/build.mjs audit "$id"
 
 #### 尽染棒球棍样板
 
-[尽染棒球棍的工坊试样](../../../model-showroom.html?study=workshop&model=outfit%2Fbaseball_bat_d4&stage=surface&revision=outfit-baseball_bat_d4-surface-05)沿用 [01 版原画](../workshop/outfit-baseball_bat_d4-concept-01/concept.webp)和[三视图](../workshop/outfit-baseball_bat_d4-views-01/views.webp)。可直接看[同光照对照](../workshop/outfit-baseball_bat_d4-surface-05/compare.webp)、[四个转向](../workshop/outfit-baseball_bat_d4-surface-05/views.webp)和[握柄上方的木纹](../workshop/outfit-baseball_bat_d4-surface-05/grain.webp)。对照图左边是修订前的成品，右边是已发布的样板。游戏采用的模型与这份样板逐字节相同。
+[尽染棒球棍的工坊试样](../../../model-showroom.html?study=workshop&model=outfit%2Fbaseball_bat_d4&stage=surface&revision=outfit-baseball_bat_d4-surface-05)沿用 [01 版原画](../workshop/outfit-baseball_bat_d4-concept-01/concept.webp)和[三视图](../workshop/outfit-baseball_bat_d4-views-01/views.webp)。可直接看[同光照对照](../workshop/outfit-baseball_bat_d4-surface-05/compare.webp)、[四个转向](../workshop/outfit-baseball_bat_d4-surface-05/views.webp)和[握柄上方的木纹](../workshop/outfit-baseball_bat_d4-surface-05/grain.webp)。对照图左边是修订前的成品，右边是已发布的样板。该样板是 11 版的造型依据，现用[成品](../workshop/outfit-baseball_bat_d4-review-12/review.webp)保留它的网格并更新表面。
 
 在这次改动前，比较 18 把尽染武器在受染加工前后的母型网格（离线减面前），11 把只增加零件，2 把移动了原有顶点，5 把切掉了部分原面。这能解释为什么不同武器容易出现相似的镶边感。原棒球棍保留了整根木身和两圈漆，再用铸金属材质的卷边围出空隙。旧工具要求新增零件，接触检查能判断零件是否悬空，却无法判断木身有没有真正裂开。
 

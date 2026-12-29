@@ -1,0 +1,179 @@
+{
+  "model": "outfit/boning_knife_d1",
+  "stage": "surface",
+  "title": "剔骨刀 · 沾染 · 材质试样",
+  "note": "刀根原有穿孔的磨亮孔沿与青黑鳃缝分开，指槽红漆磨浅。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "剔骨刀 · 沾染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "boning_knife_d1",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-boning_knife_d1-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "0ae2b355a17221b9704088093e37d10cbce7db4c042843c16fdcab6289705c0d"
+          ]
+        },
+        "views": {
+          "dir": "outfit-boning_knife_d1-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "8e64ef9e72ee87b692fcd2ee4a3d6fd38b2b94b124eff99b708a9bb0c38f64fb"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "薄刃内收，根部贯通一孔。暗红握柄有指槽与两块白色鱼骨镶片。 沾染。珠斑嵌入原有表面。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握到刀根，虎口略张。",
+        "transition": "沾染。珠斑有暗根，保留周围未破损的底色和光泽。",
+        "surface": "刀根原有穿孔的磨亮孔沿与青黑鳃缝分开，指槽红漆磨浅。",
+        "preserve": "保留内弯薄刃、两枚白骨镶片和金属尾箍。"
+      },
+      "reference": "2181ce37787040dd31045da46c717fd98a7bbf245d6e067652059a085925b750",
+      "media": {
+        "body.glb": "9dc2abba8138643700a4f09303ee656302361fdf98164d383d4657c7234fc949",
+        "form.webp": "ea9aaad2d82df16cc77a92b6de509d69a3a012c21bdba677d4a81f5b369fe793",
+        "rig.glb": "5ee51652bee0f07a3b7329a59013ccea50b0cb6bc3b138abc0f868ba8c94af29",
+        "animation.glb": "a9ac6be8bee26cfe5fcf59dddf8d56a43f452c108b60111d6d4b8435d9129977",
+        "worn.webp": "97f7c0cf67efded8f70df18dc3f68d1b81186df0f25d0d0dcc11916f088ba7c7",
+        "first-person.webp": "e89c2c110a0ae72e6c08b6ab6c23e04f178e915efe5ddcdaf7f1918d0e991d1b",
+        "surface.glb": "67c5e5fa70e029e950eb7444b11df203ee3d3c09ce690c7b284b6996257c661b",
+        "detail.webp": "62195f873ba3484d72bb6fa4156b24adbab3b065ba71c5f1bf9a643fa1a01a21",
+        "grades.webp": "3d7be161fb5cd65b65196665d110434e61a60498422e66f189d1b548836f9fb2",
+        "review.webp": "2db65658ec50443f2fb719e0c7ae18771db28f65bdceb289c223f14b3fa991b3",
+        "icon.webp": "9e69216490fd47214a58ef4b7bc02fa1cca4d5f4d60941309e4df8334f90e3aa",
+        "finish.webp": "62195f873ba3484d72bb6fa4156b24adbab3b065ba71c5f1bf9a643fa1a01a21"
+      },
+      "baseline": "2181ce37787040dd31045da46c717fd98a7bbf245d6e067652059a085925b750"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "9dc2abba8138643700a4f09303ee656302361fdf98164d383d4657c7234fc949"
+          },
+          "prior": {
+            "digest": "9dc2abba8138643700a4f09303ee656302361fdf98164d383d4657c7234fc949"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "5ee51652bee0f07a3b7329a59013ccea50b0cb6bc3b138abc0f868ba8c94af29"
+          },
+          "prior": {
+            "digest": "5ee51652bee0f07a3b7329a59013ccea50b0cb6bc3b138abc0f868ba8c94af29"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "a9ac6be8bee26cfe5fcf59dddf8d56a43f452c108b60111d6d4b8435d9129977"
+          },
+          "prior": {
+            "digest": "a9ac6be8bee26cfe5fcf59dddf8d56a43f452c108b60111d6d4b8435d9129977"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 9152,
+      "triangles": 12256,
+      "absolute": 0.0013845518697053194,
+      "draws": 4,
+      "limit": {
+        "vertices": 9152,
+        "triangles": 12256,
+        "draws": 4,
+        "bytes": 599216,
+        "images": 5
+      },
+      "bake": {
+        "high": {
+          "vertices": 14447,
+          "triangles": 22248
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 4635,
+        "recesses": 255,
+        "masked": 0,
+        "projected": 5182,
+        "updated": 3642,
+        "low": {
+          "vertices": 9152,
+          "triangles": 12256
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 89,
+        "bytes": 141822,
+        "limit": 599216
+      },
+      "images": 5,
+      "bytes": 584652
+    },
+    "review": {
+      "reviewer": "矛具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "c8cb798fde34a7102719392b08c79f8598e4622cf5398d367579826997fb75ab",
+      "outline": "剔骨刀有向内弯曲的细尖和较宽的刀根，红褐指槽柄在刀根下方收窄。刀根的椭圆孔与受染处可以分开辨认。",
+      "structure": "侧视刀尖收薄，刀根仍有明显厚度。第一人称右手握到刀根下方，虎口上方留出薄刃，向前送刀时尾箍仍从掌根露出。",
+      "transition": "青灰小珠贴在原有椭圆孔的外侧。整器缩图里不明显，侧光特写能分辨暗根和浅色凸面。",
+      "surface": "刀根呈暗灰色，靠近刃尖的钢面明显更亮。指槽红漆的高光比现版柔和，顺着凹凸走势还能看到红色细线。",
+      "preserve": "原有椭圆孔的边缘完整，柄上的两枚浅色星形骨片、中央圆钉和末端银灰箍都能看清。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:11.731Z"
+}

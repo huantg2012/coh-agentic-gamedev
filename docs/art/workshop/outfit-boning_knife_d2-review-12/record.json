@@ -1,0 +1,33 @@
+{
+  "model": "outfit/boning_knife_d2",
+  "stage": "review",
+  "title": "剔骨刀 · 侵染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 11 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "剔骨刀 · 侵染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "剔骨刀 · 侵染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "11",
+    "model": "0d3541d5165fc276e0921cf7131c6063e2f3787c63d76070b85f0bc0b2edfa85",
+    "rig": "891334a687097c6141fe8af0febc32c1a1a528efbe162fbeb59d21a0517a33b7",
+    "animation": "e39b31e12d558634c99a290fdfc2549841853125fc161dd5d06b95fabeaba531",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:08:34.400Z"
+}

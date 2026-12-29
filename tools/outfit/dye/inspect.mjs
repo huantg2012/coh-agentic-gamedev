@@ -75,6 +75,11 @@ export const tests = {
   ],
 };
 
+// The other three heads share the forged ends and neck, but the bloom
+// has opened. Probe those apertures through the actual packed stock in checkWeapon.
+for (const grade of [2, 3, 4])
+  tests['iron_hammer_d' + grade] = tests.iron_hammer_d1.filter((rule) => rule.kind !== 'paint');
+
 const visualReview = {
   iron_hammer_d1: '侧光转看端面接缝、锤颈背面与柄纹走向，核对锚纹和小珠斑。',
   crowbar_d4: '转看副钩根部回接、尖端曲率、双楔及悬牙净空，沿杆身核对裂脉分支。',

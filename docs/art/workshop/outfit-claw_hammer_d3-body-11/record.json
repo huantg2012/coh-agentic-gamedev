@@ -1,0 +1,48 @@
+{
+  "model": "outfit/claw_hammer_d3",
+  "stage": "body",
+  "title": "羊角锤 · 深染 · 形体素模",
+  "note": "蓝钢头向后弯出分叉的羊角，银蛇浮雕沿锤背盘绕。两枚铜钉固定竖纹柄，柄尾嵌蓝珠。 深染。沿原有纹理分岔，回接出贯通的开口。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。食指贴锤颈，叉背朝外。深染。破口外缘磨亮，内壁转暗，正反面都要能追踪裂纹。圆击面和拔钉爪尖磨亮，爪内可见青黑暗纹。深蓝漆柄沿凸棱磨浅，保留银龙、箍纹和尾珠。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "羊角锤 · 深染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-claw_hammer_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "26eeaa695c18e7cf3ea33bb8974033b6bc590f9ae8c858529dded020d08688af"
+      ]
+    },
+    "views": {
+      "dir": "outfit-claw_hammer_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "96d553327c7a06cd3b6cb18b145ba6953c96a363c3b551e6e3e8afd6236608ec"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "蓝钢头向后弯出分叉的羊角，银蛇浮雕沿锤背盘绕。两枚铜钉固定竖纹柄，柄尾嵌蓝珠。 深染。沿原有纹理分岔，回接出贯通的开口。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。食指贴锤颈，叉背朝外。",
+    "transition": "深染。破口外缘磨亮，内壁转暗，正反面都要能追踪裂纹。",
+    "surface": "圆击面和拔钉爪尖磨亮，爪内可见青黑暗纹。深蓝漆柄沿凸棱磨浅，",
+    "preserve": "保留银龙、箍纹和尾珠。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:08.034Z"
+}

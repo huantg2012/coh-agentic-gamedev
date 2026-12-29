@@ -1,0 +1,48 @@
+{
+  "model": "outfit/boning_knife_d2",
+  "stage": "body",
+  "title": "剔骨刀 · 侵染 · 形体素模",
+  "note": "薄刃内收，根部贯通一孔。暗红握柄有指槽与两块白色鱼骨镶片。 侵染。母材沿受染处局部掀起，显出青黑内层。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握到刀根，虎口略张。侵染。沿浅裂留出磨白的唇边，氧化色停在凹处。刀根原有穿孔的磨亮孔沿与青黑鳃缝分开，指槽红漆磨浅。保留内弯薄刃、两枚白骨镶片和金属尾箍。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "剔骨刀 · 侵染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-boning_knife_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "a9971ba0fe2ee3ee53847e059c2cade3316f17c8998c05b495a1a24d61a3f40a"
+      ]
+    },
+    "views": {
+      "dir": "outfit-boning_knife_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "4f9a33ae4750e18697218d3ce9f8d699091a807eb81fdccb60c11132511a9f9c"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "薄刃内收，根部贯通一孔。暗红握柄有指槽与两块白色鱼骨镶片。 侵染。母材沿受染处局部掀起，显出青黑内层。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握到刀根，虎口略张。",
+    "transition": "侵染。沿浅裂留出磨白的唇边，氧化色停在凹处。",
+    "surface": "刀根原有穿孔的磨亮孔沿与青黑鳃缝分开，指槽红漆磨浅。",
+    "preserve": "保留内弯薄刃、两枚白骨镶片和金属尾箍。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:08.197Z"
+}

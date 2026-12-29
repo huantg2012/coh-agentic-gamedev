@@ -1,0 +1,179 @@
+{
+  "model": "outfit/long_spear_d4",
+  "stage": "surface",
+  "title": "长矛 · 尽染 · 材质试样",
+  "note": "藏青旗面沿翻边褪色，卷缝内侧转暗。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "长矛 · 尽染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "long_spear_d4",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-long_spear_d4-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "2cd52a2e6783a84e329683d8a78fb2d6f9c81bdda59fc76311cf5580f1b32418"
+          ]
+        },
+        "views": {
+          "dir": "outfit-long_spear_d4-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "42af73c8559ea73fb3ec2a7d3ffba8ad7b555a1086112c8dabd5930d6fee8b6e"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "银色长菱尖之下为破损的深蓝星旗。细长黑杆末端悬有分瓣的银质配重。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。右肘托内侧，重心落在手前。",
+        "transition": "尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。",
+        "surface": "藏青旗面沿翻边褪色，卷缝内侧转暗。",
+        "preserve": "保留白色八芒星、扣环、细木杆、银灰矛尖和瓣形配重。"
+      },
+      "reference": "998db4421a361334d7f87e553bd750a86320875c2b5f948e7fff94fe277404db",
+      "media": {
+        "body.glb": "0edd815cf8c209ceb67a19887fa4eb9f5a1600b50d4f6579133f6c41719897da",
+        "form.webp": "065b65a79f8305ae16e9fdcb7bfdc56dd8a7d07df3fbac7f377fb6ee8ef5dfe1",
+        "rig.glb": "879e94e98fb9df78060ce72c0843d374e45d333fa02cfe6266c294ecb60ba9a2",
+        "animation.glb": "cb49f420c560cac4d9f8d8e927ba2ee828dd0e319c6d95e8ca519aac1411d2d0",
+        "worn.webp": "5da170993dd2627cefe805f3496117d1452e578365271706da9b5afeb5c4ea21",
+        "first-person.webp": "8e4d836a4f7e4571cc24eecd779d1282433fff5fb9bdfd18212691ca58ec09a7",
+        "surface.glb": "3bd7233526bfb8398bacd4b094ae95eb31b6e4341890aafec9a17b534124b750",
+        "detail.webp": "03ed59c7f02d1e76592fb2fa9780d8141ea589aa21f9d1d69c916e1debfd7edd",
+        "grades.webp": "fe80a9c8ee3c5923881342dde2e9373373f8d9df5d0390c7e480d31812b8effb",
+        "review.webp": "55dee25124752c48c8d03396189c496a7f63b7e14baa2af965a10f91dba3489c",
+        "icon.webp": "ed8e99e2079ded386705f71f5ad0f298f717e31961399965f78db8b849ceed2e",
+        "finish.webp": "03ed59c7f02d1e76592fb2fa9780d8141ea589aa21f9d1d69c916e1debfd7edd"
+      },
+      "baseline": "998db4421a361334d7f87e553bd750a86320875c2b5f948e7fff94fe277404db"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "0edd815cf8c209ceb67a19887fa4eb9f5a1600b50d4f6579133f6c41719897da"
+          },
+          "prior": {
+            "digest": "0edd815cf8c209ceb67a19887fa4eb9f5a1600b50d4f6579133f6c41719897da"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "879e94e98fb9df78060ce72c0843d374e45d333fa02cfe6266c294ecb60ba9a2"
+          },
+          "prior": {
+            "digest": "879e94e98fb9df78060ce72c0843d374e45d333fa02cfe6266c294ecb60ba9a2"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "cb49f420c560cac4d9f8d8e927ba2ee828dd0e319c6d95e8ca519aac1411d2d0"
+          },
+          "prior": {
+            "digest": "cb49f420c560cac4d9f8d8e927ba2ee828dd0e319c6d95e8ca519aac1411d2d0"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 12694,
+      "triangles": 20602,
+      "absolute": 0.0014328857650980353,
+      "draws": 9,
+      "limit": {
+        "vertices": 12694,
+        "triangles": 20602,
+        "draws": 9,
+        "bytes": 975720,
+        "images": 11
+      },
+      "bake": {
+        "high": {
+          "vertices": 16725,
+          "triangles": 27976
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 8290,
+        "recesses": 1115,
+        "masked": 0,
+        "projected": 4012,
+        "updated": 4095,
+        "low": {
+          "vertices": 12694,
+          "triangles": 20602
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 313071,
+        "limit": 975720
+      },
+      "images": 11,
+      "bytes": 950436
+    },
+    "review": {
+      "reviewer": "刀具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "abb9bb333cd75e695c62c2c355130e644e349f9bf0ba989e44d1d96139577230",
+      "outline": "菱形银尖、细直长杆和分瓣配重在同一轴线上。星旗从矛尖下方向外伸出，正面和背面能看清完整的旗尾。",
+      "structure": "上下两道宽箍将旗根固定在杆上，中间还有窄铜环。第一人称前刺时右手握住深色杆身，旗面在拳头前方，左侧灯具始终可见。全身图里能看到柄尾配重随杆转动。",
+      "transition": "浅色折边在旗面中央分岔，围出三个大小不同的孔。近杆一侧仍保留足够的蓝布，白星未被孔边切断。",
+      "surface": "侧光下蓝布上的散点减少，能顺着褶皱看到上沿的褪色。杆尾配重的凸棱比瓣间凹缝亮，端箍有细小磨痕，与暗色杆身容易区分。",
+      "preserve": "白色八芒星与中央铜钉仍清楚，杆端银尖、缠柄和瓣形配重在整件与物品小图上都能辨认。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:10.016Z"
+}

@@ -1,0 +1,48 @@
+{
+  "model": "outfit/long_spear_d4",
+  "stage": "body",
+  "title": "长矛 · 尽染 · 形体素模",
+  "note": "银色长菱尖之下为破损的深蓝星旗。细长黑杆末端悬有分瓣的银质配重。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。右肘托内侧，重心落在手前。尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。藏青旗面沿翻边褪色，卷缝内侧转暗。保留白色八芒星、扣环、细木杆、银灰矛尖和瓣形配重。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "长矛 · 尽染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-long_spear_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "2cd52a2e6783a84e329683d8a78fb2d6f9c81bdda59fc76311cf5580f1b32418"
+      ]
+    },
+    "views": {
+      "dir": "outfit-long_spear_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "42af73c8559ea73fb3ec2a7d3ffba8ad7b555a1086112c8dabd5930d6fee8b6e"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "银色长菱尖之下为破损的深蓝星旗。细长黑杆末端悬有分瓣的银质配重。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。右肘托内侧，重心落在手前。",
+    "transition": "尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。",
+    "surface": "藏青旗面沿翻边褪色，卷缝内侧转暗。",
+    "preserve": "保留白色八芒星、扣环、细木杆、银灰矛尖和瓣形配重。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:07.913Z"
+}

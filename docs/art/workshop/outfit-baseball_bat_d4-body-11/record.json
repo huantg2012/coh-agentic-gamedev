@@ -1,0 +1,48 @@
+{
+  "model": "outfit/baseball_bat_d4",
+  "stage": "body",
+  "title": "棒球棍 · 尽染 · 形体素模",
+  "note": "梣木从皮握把上方沿木纹裂开，绕过白星，在棍头重新合拢。两道红漆随木片错开，孔壁露出青黑色的木芯。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握住细柄靠近柄尾的位置。尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。梣木纹随劈口延伸，背面撞痕磨薄红漆。保留白星、两道红带、皮缠柄与柄底圆头。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "棒球棍 · 尽染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-baseball_bat_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "10339ceecf9e2d03deff97bc5574c638688a2590a8c81b06263b9101bd5dde1c"
+      ]
+    },
+    "views": {
+      "dir": "outfit-baseball_bat_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "935d1e1fb1988095096817b27e5864ba623eaab05c84743c5fb470678406adef"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "梣木从皮握把上方沿木纹裂开，绕过白星，在棍头重新合拢。两道红漆随木片错开，孔壁露出青黑色的木芯。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握住细柄靠近柄尾的位置。",
+    "transition": "尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。",
+    "surface": "梣木纹随劈口延伸，背面撞痕磨薄红漆。",
+    "preserve": "保留白星、两道红带、皮缠柄与柄底圆头。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:07.827Z"
+}

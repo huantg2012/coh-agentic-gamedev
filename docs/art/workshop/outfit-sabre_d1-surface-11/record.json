@@ -1,0 +1,179 @@
+{
+  "model": "outfit/sabre_d1",
+  "stage": "surface",
+  "title": "弯刀 · 沾染 · 材质试样",
+  "note": "银色弧刃沿深蓝槽磨亮，海马铜护手的鳞间留深褐色。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "弯刀 · 沾染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "sabre_d1",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-sabre_d1-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "f90b05c4ada9a4db0c60c9aaa9673d485104e61a22484c0271254e1c28da7dff"
+          ]
+        },
+        "views": {
+          "dir": "outfit-sabre_d1-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "7532a9977f614d54a50730808ae10134972b0adc504cd6c4667a3e6cf0058835"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "银色弧刃中央开蓝槽镶金色波纹。海马形铜护手以绿石作眼，浅色握柄挑金线，柄顶作贝壳形。 沾染。珠斑嵌入原有表面。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。掌根抵弧柄末端。",
+        "transition": "沾染。珠斑有暗根，保留周围未破损的底色和光泽。",
+        "surface": "银色弧刃沿深蓝槽磨亮，海马铜护手的鳞间留深褐色。",
+        "preserve": "保留金波纹、绿石眼、浅色缠丝柄和贝壳柄头。"
+      },
+      "reference": "cbaf7c8801079b3afe56cd065b0077f7714227e61e82d849b972a012e174e9cf",
+      "media": {
+        "body.glb": "e91ef5890264a8d51aece5865b2adaf86c4b0454516f5dd0957042218f9f9e12",
+        "form.webp": "7da6fafd56156b3f7c00f5f202ce5b91f501829f49d82cd19341810cc6eccb5e",
+        "rig.glb": "5db4cbd9d134afff43d469bfb51409ee438360afd1f750093c216834f4173c69",
+        "animation.glb": "77bd80d49672e7452d9bb8a4d6cdf720a645d93eca4ef473816108628d9d3feb",
+        "worn.webp": "fce9b3fb00bdd7089b1c0321aaa1441f1a1ace5b2c348406276164921cb07a8a",
+        "first-person.webp": "d038afd652436805b3c778dd458fb5ef4339e17884af2f6d1bcf61b71c77156a",
+        "surface.glb": "dcfa677d332b855cc698cb0bdfa5906595849c9c921cb75ccb01f1d5266d7255",
+        "detail.webp": "4ff1e171f73283b4da86077c1c2944ab3c6009f93e765e972f950aa2f5ebbd96",
+        "grades.webp": "10803511452bf37c65d4b593b4dda8c30613a3e82c6a0567073d4b144a172afe",
+        "review.webp": "23b9cc23a9c98d350f1ca9196d4021160ef61b3fe02949bb45d465087e140ee5",
+        "icon.webp": "6404e9e5e69154dbbe7115bd8f460eab67f108d7909e6e0454dcf14e9bb47c24",
+        "finish.webp": "4ff1e171f73283b4da86077c1c2944ab3c6009f93e765e972f950aa2f5ebbd96"
+      },
+      "baseline": "cbaf7c8801079b3afe56cd065b0077f7714227e61e82d849b972a012e174e9cf"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "e91ef5890264a8d51aece5865b2adaf86c4b0454516f5dd0957042218f9f9e12"
+          },
+          "prior": {
+            "digest": "e91ef5890264a8d51aece5865b2adaf86c4b0454516f5dd0957042218f9f9e12"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "5db4cbd9d134afff43d469bfb51409ee438360afd1f750093c216834f4173c69"
+          },
+          "prior": {
+            "digest": "5db4cbd9d134afff43d469bfb51409ee438360afd1f750093c216834f4173c69"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "77bd80d49672e7452d9bb8a4d6cdf720a645d93eca4ef473816108628d9d3feb"
+          },
+          "prior": {
+            "digest": "77bd80d49672e7452d9bb8a4d6cdf720a645d93eca4ef473816108628d9d3feb"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 11237,
+      "triangles": 17948,
+      "absolute": 0.0011465694988146424,
+      "draws": 7,
+      "limit": {
+        "vertices": 11237,
+        "triangles": 17948,
+        "draws": 7,
+        "bytes": 717940,
+        "images": 5
+      },
+      "bake": {
+        "high": {
+          "vertices": 16554,
+          "triangles": 27310
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 8646,
+        "recesses": 58,
+        "masked": 0,
+        "projected": 5296,
+        "updated": 4392,
+        "low": {
+          "vertices": 11237,
+          "triangles": 17948
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 135939,
+        "limit": 717940
+      },
+      "images": 5,
+      "bytes": 697488
+    },
+    "review": {
+      "reviewer": "矛具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "e2c50e983dffe7a6b6d7cc6cda344fb87b68f0b7c34c54cd9befe822634070f6",
+      "outline": "刀身从护手向外弯成细长弧线，末端收成尖锋。海马形护手和贝壳状柄头仍能在整器缩图中认出。",
+      "structure": "第一人称右手握住浅柄，掌根贴近带棱的柄头，海马护手位于指节外侧。扬刀帧的尖端贴近或越过右上画边，前伸帧能看到完整弧线。",
+      "transition": "金色波纹的前端衔着一枚小珠斑，深蓝槽从珠斑向刀尖延伸，槽边没有分开。",
+      "surface": "侧光下银亮外刃衬出深蓝凹槽。海马背面有棕色磨痕，浅色柄身的细纹与螺旋缠丝能分开看。",
+      "preserve": "蓝槽根部仍有金色波纹，护手上能看到绿色眼石，柄尾保留放射状贝壳棱。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:11.660Z"
+}

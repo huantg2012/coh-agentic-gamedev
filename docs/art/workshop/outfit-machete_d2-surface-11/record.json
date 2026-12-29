@@ -1,0 +1,179 @@
+{
+  "model": "outfit/machete_d2",
+  "stage": "surface",
+  "title": "砍刀 · 侵染 · 材质试样",
+  "note": "宽刃的蓝灰氧化层在缺口处磨去，露出浅色钢底。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "砍刀 · 侵染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "machete_d2",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-machete_d2-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "339ce8921bb01d21e398c4dbfd8e96e1b83d86ab07fbd3b06d0d3735bdac1970"
+          ]
+        },
+        "views": {
+          "dir": "outfit-machete_d2-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "e33ef263648acffb626802a35cdb84d7f9ad809fb58d113f9ee60df649e54008"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "宽刃上刻镀金日蚀，下方的长光线顺着蓝灰刀身延展到缺口。黄铜护手包住格纹木柄。 侵染。母材沿受染处局部掀起，显出青黑内层。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。虎口抵住护手，宽刃朝外。",
+        "transition": "侵染。沿浅裂留出磨白的唇边，氧化色停在凹处。",
+        "surface": "宽刃的蓝灰氧化层在缺口处磨去，露出浅色钢底。",
+        "preserve": "保留日蚀放射纹、黄铜护手和格纹木柄。"
+      },
+      "reference": "4eab8980d0d04997278df84e6d1284e9146ad8ea6e9205e82816292277eabc00",
+      "media": {
+        "body.glb": "c0bf4c35256feff1f4566032e7166825d0f3c2944cd612b07303148fbb76853d",
+        "form.webp": "07b4556a8f78d390ddd71a006d47b99d2c712da4602a4fd701a9421fd069943c",
+        "rig.glb": "539ee12f0222ef22cdc70c45b7ddc9055367e52aa4afd7683714179a51fb0192",
+        "animation.glb": "3b01051a019e9a8592297b4ec9be3fd78e40f23d15cf6f36c0fd47362ff5c2b8",
+        "worn.webp": "f08dc6e92c9781e3b0d75fab2b55f46d6092b67c8b769ac7a8ff43d28cbd4308",
+        "first-person.webp": "1bde6fa0ff2c5bbef8f168f4a5ba5599bc376ca67d676b8c390c27d463b37b50",
+        "surface.glb": "69f432d90667335eebc9d599b98d2e951dfde561c0860e9f44a34080a27bf834",
+        "detail.webp": "91fcd3e4ebed425b55336b446beb5620826d67d0040e9a075c54f8e0a9f37685",
+        "grades.webp": "6048ae7f75dbf3c3c5b7cfe36237ecbbd5c226340a1cce06c9c2bfee48895002",
+        "review.webp": "dadad8de88397500f93baad0cef87085272f116b075250568d90cf7300fe21aa",
+        "icon.webp": "0102b1d1da13a95457c4156a3bfbbdbc309153c0c3430cc404332738b90edf4e",
+        "finish.webp": "91fcd3e4ebed425b55336b446beb5620826d67d0040e9a075c54f8e0a9f37685"
+      },
+      "baseline": "4eab8980d0d04997278df84e6d1284e9146ad8ea6e9205e82816292277eabc00"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "c0bf4c35256feff1f4566032e7166825d0f3c2944cd612b07303148fbb76853d"
+          },
+          "prior": {
+            "digest": "c0bf4c35256feff1f4566032e7166825d0f3c2944cd612b07303148fbb76853d"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "539ee12f0222ef22cdc70c45b7ddc9055367e52aa4afd7683714179a51fb0192"
+          },
+          "prior": {
+            "digest": "539ee12f0222ef22cdc70c45b7ddc9055367e52aa4afd7683714179a51fb0192"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "3b01051a019e9a8592297b4ec9be3fd78e40f23d15cf6f36c0fd47362ff5c2b8"
+          },
+          "prior": {
+            "digest": "3b01051a019e9a8592297b4ec9be3fd78e40f23d15cf6f36c0fd47362ff5c2b8"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 10358,
+      "triangles": 15074,
+      "absolute": 0.0012052831007167697,
+      "draws": 7,
+      "limit": {
+        "vertices": 10358,
+        "triangles": 15074,
+        "draws": 7,
+        "bytes": 848276,
+        "images": 11
+      },
+      "bake": {
+        "high": {
+          "vertices": 17887,
+          "triangles": 28960
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 7865,
+        "recesses": 395,
+        "masked": 0,
+        "projected": 7274,
+        "updated": 4380,
+        "low": {
+          "vertices": 10358,
+          "triangles": 15074
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 313071,
+        "limit": 848276
+      },
+      "images": 11,
+      "bytes": 823004
+    },
+    "review": {
+      "reviewer": "矛具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "b29a57fb1a40622291e452e95587807672e301ac5d4b7a861f32c4328275692e",
+      "outline": "砍刀从窄根向前展开为宽刃，外沿保留阶梯般的缺角，下方铜护手绕过棕红握柄形成封闭的弧框。",
+      "structure": "刀根与铜护手横梁相接。第一人称虎口贴近横梁，手指包住格纹柄。扬刀帧的刀尖越过画面右上沿，预备和前伸帧能看清刀尖。",
+      "transition": "日蚀纹上方卷起一对深金色折边，中间是一条弯折的暗青槽，外缘缺角没有扩大成孔。",
+      "surface": "同角度侧光下，蓝钢宽面有成片的深浅变化，缺角边上露出浅钢色。日蚀饰纹的细金线和护手的旧铜色能分开看。",
+      "preserve": "黑心金边的日蚀纹仍在护手上方。棕红交叉格纹、上下铜钉、环形护手和底端小钩都在原位。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:11.605Z"
+}

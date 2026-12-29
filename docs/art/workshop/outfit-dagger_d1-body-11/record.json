@@ -1,0 +1,48 @@
+{
+  "model": "outfit/dagger_d1",
+  "stage": "body",
+  "title": "匕首 · 沾染 · 形体素模",
+  "note": "黑色双刃上伸出细长的银脉，蝠鲼双翼护手围着紫色珍珠。柄尾向内卷成海兽的尾巴。 沾染。珠斑嵌入原有表面。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握紧短柄，尖端朝前。沾染。珠斑有暗根，保留周围未破损的底色和光泽。黑钢凹槽衬出双刃和银脊，翼膜比翼骨更暗。保留护手紫珠、黑色缠柄和内卷的柄尾。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "匕首 · 沾染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-dagger_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "196ee9d38aaeb8b905ef8467e54e7bcd9502192477f8a0fee164362f209a26e0"
+      ]
+    },
+    "views": {
+      "dir": "outfit-dagger_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "7b11cba28386d810b45ce8ebfb25c4fb9541b854837df0b742aaaca57862a591"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "黑色双刃上伸出细长的银脉，蝠鲼双翼护手围着紫色珍珠。柄尾向内卷成海兽的尾巴。 沾染。珠斑嵌入原有表面。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握紧短柄，尖端朝前。",
+    "transition": "沾染。珠斑有暗根，保留周围未破损的底色和光泽。",
+    "surface": "黑钢凹槽衬出双刃和银脊，翼膜比翼骨更暗。",
+    "preserve": "保留护手紫珠、黑色缠柄和内卷的柄尾。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:08.122Z"
+}

@@ -79,8 +79,14 @@ function weatherSeam(substrate,shell,grade,group){
 // material independently, keeping the source normal, UVs, rig weights, sockets
 // and material seams. Bake once in the workshop, never simplify on a game frame.
 export function retopologise(m,item,sculpt){
-  const study=item.kind==='weapon' && item.artStudy;
-  const limit=study ? budget(item.id,join('public','outfit',item.id+'.glb')) : budget(item.patternId);
+  const repaint=item.materialOnly;
+  const study=item.kind==='weapon' && item.artStudy && !repaint;
+  const base=item.finishFrom && archive(item.id,'surface',item.finishFrom);
+  const reference=base && budget(item.id,join(base,'surface.glb'));
+  // Replay the *input* budget of the archived sculpt. Reusing its reduced
+  // result as the target would remove another layer of detail at every bake.
+  const original=study && base && JSON.parse(readFileSync(join(base,'record.json'))).inspection?.budget.limit;
+  const limit=study ? original ?? reference ?? budget(item.id,join('public','outfit',item.id+'.glb')) : budget(item.patternId);
   assert(m.parts.size<=limit.draws,item.id+' 额外绘制批次');
   const stock=study && shadeStock(m,sculpt);
   const pos=Float32Array.from(m.p);
@@ -120,7 +126,13 @@ export function retopologise(m,item,sculpt){
         ratio*=.985*Math.min(limit.vertices/last.vertices,limit.triangles/last.triangles);
       continue;
     }
-    const bake=study && transferStock(m,stock,map,indices);
+    // Freeze the old mesh first. Keep its exact unpainted normals for the
+    // body, rig and motion archives and transfer relief only onto the finish.
+    if(repaint){
+      m.clr=m.pigments;
+      m.originalNormals=m.n.slice();
+    }
+    const bake=(study || repaint) && transferStock(m,stock || shadeStock(m,sculpt),map,indices);
     if(item.group==='hand'){
       // Preserve authored panel order even after re-indexing by material.
       // The near hand discards the flexible lining, and rigidly mounts the
@@ -143,7 +155,7 @@ export function retopologise(m,item,sculpt){
         m.glovePanels[side]={first,seam};
       }
     }
-    const fields={p:3,n:3,uv:2,clr:3,joints:4,w:4};
+    const fields={...(repaint && {originalNormals:3}),p:3,n:3,uv:2,clr:3,joints:4,w:4};
     for(const [field,size] of Object.entries(fields)){
       const source=m[field];if(!source.length)continue;
       const result=[];
@@ -155,8 +167,9 @@ export function retopologise(m,item,sculpt){
     m.box=new Box3();
     for(let i=0;i<m.p.length;i+=3)m.box.expandByPoint(pt.fromArray(m.p,i));
     if(sculpt.carving) verifyCarving(m,sculpt.carving);
-    const result={...last,draws:parts.size,limit};
-    if(study){
+    const result={...last,draws:parts.size,limit:reference ?? limit};
+    if(study || repaint){
+      m.repaint=repaint;
       result.bake=bake;
       m.studyBudget=result;
       // Surface-only edits use the original high-resolution patch distances.

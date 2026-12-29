@@ -5,6 +5,16 @@ import { hammerStock } from './hammer-sections.mjs';
 import { smooth } from '../arsenal/craft.mjs';
 
 export function splitBlock(o, d, tint) {
+  hammerStock(o, d, {
+    material: 'cast',
+    tint,
+    shape: 9,
+    flaw: [-0.266, 0.966],
+    ...blockProfile(d),
+  });
+}
+
+export function blockProfile(d) {
   const left = [
     [-0.413, 0.727, 1.021, 0.156, 0.67, 0],
     [-0.397, 0.705, 1.044, 0.177, 0.68, 0],
@@ -54,11 +64,7 @@ export function splitBlock(o, d, tint) {
     [0.397, 0.705, 1.044, 0.177, -0.43, 0, 0.24, 0],
     [0.413, 0.727, 1.021, 0.156, -0.41, 0, 0.241, 0],
   ];
-  hammerStock(o, d, {
-    material: 'cast',
-    tint,
-    shape: 9,
-    flaw: [-0.266, 0.966],
+  return {
     rows: d === 4 ? lattice : [...[left, rising, arch][d - 1], ...plain],
     flow: (x) => {
       const t = d === 4 ? Math.abs(x) : -x;
@@ -78,7 +84,7 @@ export function splitBlock(o, d, tint) {
                     ['z', 0.825, 0.107, 0.21, 0.255, 0.369],
                   ],
           },
-  });
+  };
 }
 
 export function splitClaws(o, d, tint) {

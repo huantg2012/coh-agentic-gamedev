@@ -1,0 +1,48 @@
+{
+  "model": "outfit/cane_d3",
+  "stage": "body",
+  "title": "拐杖 · 深染 · 形体素模",
+  "note": "乌木杖上端是一枚骨雕弯钩，垂眼与卷须呼应。银箍浮雕海草，杖脚包银。 深染。沿原有纹理分岔，回接出贯通的开口。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。弯把贴掌，杖尖朝前。深染。破口外缘磨亮，内壁转暗，正反面都要能追踪裂纹。乌木顺着杖身分出浅色翻边，象牙凹处泛黄，银套口积色。保留卷须、眼睛、吸盘和杖脚。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "拐杖 · 深染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-cane_d3-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "23ec853006a2278f2b75987e0c74bbe7498b6cf339c6c6131cad97aa99cad1fa"
+      ]
+    },
+    "views": {
+      "dir": "outfit-cane_d3-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "7b396577eaa628053a74d1e31b11b8c88a407f7e57f7dea14d1fd5909e8ff3e0"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "07",
+    "outline": "乌木杖上端是一枚骨雕弯钩，垂眼与卷须呼应。银箍浮雕海草，杖脚包银。 深染。沿原有纹理分岔，回接出贯通的开口。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。弯把贴掌，杖尖朝前。",
+    "transition": "深染。破口外缘磨亮，内壁转暗，正反面都要能追踪裂纹。",
+    "surface": "乌木顺着杖身分出浅色翻边，象牙凹处泛黄，银套口积色。",
+    "preserve": "保留卷须、眼睛、吸盘和杖脚。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:07.846Z"
+}

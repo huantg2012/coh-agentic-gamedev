@@ -1,0 +1,179 @@
+{
+  "model": "outfit/dagger_d4",
+  "stage": "surface",
+  "title": "匕首 · 尽染 · 材质试样",
+  "note": "黑钢凹槽衬出双刃和银脊，翼膜比翼骨更暗。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "匕首 · 尽染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "dagger_d4",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-dagger_d4-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "b3c0517f081d4312e5c68f7cfe09b2284ec46eb39ec5b5f01c2f35b175b8d17b"
+          ]
+        },
+        "views": {
+          "dir": "outfit-dagger_d4-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "b62b91ae42d818293ae5a36a1c38965880f6d768735260140d6c4690d4639df7"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "黑色双刃上伸出细长的银脉，蝠鲼双翼护手围着紫色珍珠。柄尾向内卷成海兽的尾巴。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握紧短柄，尖端朝前。",
+        "transition": "尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。",
+        "surface": "黑钢凹槽衬出双刃和银脊，翼膜比翼骨更暗。",
+        "preserve": "保留护手紫珠、黑色缠柄和内卷的柄尾。"
+      },
+      "reference": "c1607bda9738f9b6c398d4b575ab02fb5040e13560064599e72b04dfcadcc33a",
+      "media": {
+        "body.glb": "54a62a7f1b946ba096a99fbf730630fdfa9e471b345591365621cf4b451bbaf3",
+        "form.webp": "566cef3333057f74fbc8a140341fefc52a47ac1482593175189c25c1e238bd20",
+        "rig.glb": "184df7f0f42d17f0be2cb9306a7ea1f6be5e18402232e374bbca2dea790f1ecd",
+        "animation.glb": "025be137f22486515fcadddc916535423fa4eb96317e4dbe78bf494c9c758e80",
+        "worn.webp": "d1fbaf2b9f37be1c11c86940cd73c3635da1e397840272454affcf662d8e62ce",
+        "first-person.webp": "0bd13bba47b8d917c0c8d0c02eb6c8f815ce0482611df4342c59ab75816a2ddc",
+        "surface.glb": "6a1238040177df1e2ff89f4f80106cd04b4bd3ce65586bdab093c29052809c66",
+        "detail.webp": "fe4d29f198345712a4d8ca48d76e116d8b1ab6e4e9da14e4b102374551a76cf9",
+        "grades.webp": "a35a6766cffdc651ff968ea68ee8efd6797e628813e4e1553f8620dc6d72e7da",
+        "review.webp": "1387032978de89174385f13283716b184f5802d3fe5c51e5fa1042504743a98d",
+        "icon.webp": "e235ced024c4cc48de132e755e8a87555ed29109fd454e434a4e018cd2259a7e",
+        "finish.webp": "fe4d29f198345712a4d8ca48d76e116d8b1ab6e4e9da14e4b102374551a76cf9"
+      },
+      "baseline": "c1607bda9738f9b6c398d4b575ab02fb5040e13560064599e72b04dfcadcc33a"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "54a62a7f1b946ba096a99fbf730630fdfa9e471b345591365621cf4b451bbaf3"
+          },
+          "prior": {
+            "digest": "54a62a7f1b946ba096a99fbf730630fdfa9e471b345591365621cf4b451bbaf3"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "184df7f0f42d17f0be2cb9306a7ea1f6be5e18402232e374bbca2dea790f1ecd"
+          },
+          "prior": {
+            "digest": "184df7f0f42d17f0be2cb9306a7ea1f6be5e18402232e374bbca2dea790f1ecd"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "025be137f22486515fcadddc916535423fa4eb96317e4dbe78bf494c9c758e80"
+          },
+          "prior": {
+            "digest": "025be137f22486515fcadddc916535423fa4eb96317e4dbe78bf494c9c758e80"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 14300,
+      "triangles": 20980,
+      "absolute": 0.0014497250085696578,
+      "draws": 7,
+      "limit": {
+        "vertices": 14300,
+        "triangles": 20980,
+        "draws": 7,
+        "bytes": 951596,
+        "images": 8
+      },
+      "bake": {
+        "high": {
+          "vertices": 22226,
+          "triangles": 35112
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 9808,
+        "recesses": 1307,
+        "masked": 0,
+        "projected": 7759,
+        "updated": 6411,
+        "low": {
+          "vertices": 14300,
+          "triangles": 20980
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 246968,
+        "limit": 951596
+      },
+      "images": 8,
+      "bytes": 949616
+    },
+    "review": {
+      "reviewer": "矛具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "a965764bfb8c77c63bac0658ebd4c5d329b41d1f9ef3c89cc38a3b832544ecd2",
+      "outline": "匕首的两侧刃线收向细长的尖端，横向展开的双翼在短柄上方托住圆珠，柄尾向内弯成钩。",
+      "structure": "翼根与中间的深色护座相接，翼肋之间有深浅变化。第一人称右手握在紫珠下方，向前刺时柄尾露在掌根外，左侧提灯没有挡住刀尖。",
+      "transition": "两侧钢肋从珠座上方分开，在中段收拢后再次分岔，能透过开口看到背景。侧转时中脊仍连续。",
+      "surface": "侧光下刃缘和脊线比凹处的黑钢亮，翼骨与暗色翼面分得开。紫珠上能看到柔和的弧纹和独立的白色反光。",
+      "preserve": "紫色圆珠仍嵌在金属细环内，护手两翼、深色螺旋握柄、交叉细丝和回钩状柄尾均可辨认。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:11.567Z"
+}

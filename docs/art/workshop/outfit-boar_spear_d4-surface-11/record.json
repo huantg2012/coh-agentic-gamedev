@@ -1,0 +1,179 @@
+{
+  "model": "outfit/boar_spear_d4",
+  "stage": "surface",
+  "title": "猎矛 · 尽染 · 材质试样",
+  "note": "深褐石刃衬出铜脊，兽首鼻端磨亮，横挡根部留暗锈。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "猎矛 · 尽染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "boar_spear_d4",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-boar_spear_d4-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "9fc862c76717252ed99b39b3b6d997ca44bc87c79b5d2bc3c05173936f5f41bf"
+          ]
+        },
+        "views": {
+          "dir": "outfit-boar_spear_d4-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "57e69cc9fb8b8f4afc7d70b5d13d4ae51a083919db17c53a8fb27283884f775f"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "锻纹叶尖中间高起金脊，两只獠牙外露的铜兽首组成横挡。木杆用红皮交叉捆扎。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握在横挡后方，杆压在小臂上。",
+        "transition": "尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。",
+        "surface": "深褐石刃衬出铜脊，兽首鼻端磨亮，横挡根部留暗锈。",
+        "preserve": "保留两侧獠牙、交叉红皮带和橡木杆。"
+      },
+      "reference": "a40dc053ce5e1626454fa2a21d354a98a96636ab58044c0bc9cd1b0ffbee4809",
+      "media": {
+        "body.glb": "37bf140bcac52dbfb0f583cbca0454e1a087637c18ffb461a44b6ffcffc6eb4b",
+        "form.webp": "89dcc615a7a06f59243a2460a3b81df0f8c8cc8a6680317934c8ebf74a25ba79",
+        "rig.glb": "8f8f6dbbdf64e1691ed0bf69ae0476f052295ce4a27c6aa2cd3e805aff026bc8",
+        "animation.glb": "bafe05a5cbf2710e7ae54fa24348e483201d74f1d8b939b9352480f01fb33285",
+        "worn.webp": "67e5c9aecf3960dd132c5158e0e19edf67b2b779b4dc017ac4ad4f6a7230855a",
+        "first-person.webp": "8eb8e391b0d445e4648b04d763ada60e2dd0b3353dc2e0e85f8bb51a910d44b3",
+        "surface.glb": "d992062b2bff061f9a0a4cfba41b57d2d0500438350e8f5955848a04d9501a5d",
+        "detail.webp": "619905c53390c73195198f716db7344ecfdac6008a432de508948c4e423debb2",
+        "grades.webp": "395038be3168e9c18ffdd9cbe4721fd655900b0a8efcc486a3b55f2feb796f98",
+        "review.webp": "f03a4208991afa845dc2c454626026f140abaeed107707e987611967310f17f3",
+        "icon.webp": "7c4940480e5ee26db613611bd361775cd595739bc174a26a91581f921637281e",
+        "finish.webp": "619905c53390c73195198f716db7344ecfdac6008a432de508948c4e423debb2"
+      },
+      "baseline": "a40dc053ce5e1626454fa2a21d354a98a96636ab58044c0bc9cd1b0ffbee4809"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "37bf140bcac52dbfb0f583cbca0454e1a087637c18ffb461a44b6ffcffc6eb4b"
+          },
+          "prior": {
+            "digest": "37bf140bcac52dbfb0f583cbca0454e1a087637c18ffb461a44b6ffcffc6eb4b"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "8f8f6dbbdf64e1691ed0bf69ae0476f052295ce4a27c6aa2cd3e805aff026bc8"
+          },
+          "prior": {
+            "digest": "8f8f6dbbdf64e1691ed0bf69ae0476f052295ce4a27c6aa2cd3e805aff026bc8"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "bafe05a5cbf2710e7ae54fa24348e483201d74f1d8b939b9352480f01fb33285"
+          },
+          "prior": {
+            "digest": "bafe05a5cbf2710e7ae54fa24348e483201d74f1d8b939b9352480f01fb33285"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 13748,
+      "triangles": 20912,
+      "absolute": 0.0014484853018075228,
+      "draws": 10,
+      "limit": {
+        "vertices": 13748,
+        "triangles": 20912,
+        "draws": 10,
+        "bytes": 1020136,
+        "images": 11
+      },
+      "bake": {
+        "high": {
+          "vertices": 21346,
+          "triangles": 34368
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 9376,
+        "recesses": 1197,
+        "masked": 0,
+        "projected": 7121,
+        "updated": 5042,
+        "low": {
+          "vertices": 13748,
+          "triangles": 20912
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 313071,
+        "limit": 1020136
+      },
+      "images": 11,
+      "bytes": 994848
+    },
+    "review": {
+      "reviewer": "刀具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "a7d6f3396cb310cf57e402f723191ed995ba74a1f45257ef8b1f926a7222dd23",
+      "outline": "叶形石刃立在双兽首横挡中央，铜脊沿直线收尖。两头兽脸分别向外，横挡仍是整件最宽的部位。",
+      "structure": "交叉红皮带从横挡中间绕到杆颈。前刺抽帧中右拳在横挡后方，木杆贴近小臂，尾部铜箍露在手后，灯与兽首没有相交。",
+      "transition": "铜脊两侧各有一条纵向开口，外侧又各伸出一道弧肋，与双兽首上方的空隙分开。孔壁深浅随转面变化。",
+      "surface": "侧光下石面保留明暗交错的剥片痕，铜脊仍亮。兽首鼻端、眼窝和颈箍反光有别，红皮带表面可见磨痕，交叉缝较深。",
+      "preserve": "黑眼、白色獠牙与铜兽首的分界明确。红带在杆颈和尾部各有一段，中间露出的棕色木杆未被覆盖。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:10.193Z"
+}

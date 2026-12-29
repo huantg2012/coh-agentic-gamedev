@@ -8,6 +8,10 @@ import { archive } from '../archive.mjs';
 import { rand, tau, lerp } from '../sculpt.mjs';
 import { clamp, smooth, bell } from '../arsenal/craft.mjs';
 import { hideField, timberField } from './organic-field.mjs';
+import { blades } from './blade-finish.mjs';
+import { handles } from './handle-finish.mjs';
+import { poles } from './pole-finish.mjs';
+import { surfaceKey } from '../arsenal/materials.mjs';
 import { metalField } from './metal-field.mjs';
 
 // A tile has a physical size, independent of the weapon's overall length.
@@ -70,13 +74,13 @@ function coordinates(model, sculpt) {
         // wall. A small shear lets the brush follow the rolled stock.
         const attr = g.attributes.uv;
         const inner = m === 'cast' ? 0.075 : 0.088;
-        u = attr.getX(i) / (inner * Math.PI) - 1.47 * y;
+        u = id === 'telescopic_baton_d4' ? attr.getX(i) / (inner * Math.PI) - 1.47 * y : attr.getX(i) / size;
         v = attr.getY(i) / 0.27;
       } else if (grid) {
         const row = Math.floor(i / (grid.u + 1));
         u = s[i % (grid.u + 1)] + perU;
         v = t[row] + perV;
-        if (m === 'lacquer') {
+        if (m === 'lacquer' && id === 'crowbar_d4') {
           // The tessellated grid follows the tear around the shaft.
           // Straighten the brush strokes back onto the original paint.
           u =
@@ -91,7 +95,7 @@ function coordinates(model, sculpt) {
         // planes. Give the Z direction its full texel density at both ends.
         u = (x + 0.91 * z) / size + perU;
         v = (y - 0.73 * z) / size + perV;
-        if (m === 'cast' && id === 'iron_hammer_d1') {
+        if (m === 'cast' && id.startsWith('iron_hammer_d')) {
           u = (x * 0.91 + z) / 0.265;
           v = (y + 0.46 * x - 0.57 * z) / 0.265;
         }
@@ -127,7 +131,7 @@ function skin(x, y, k, id) {
   const p = x + 13 * (a - 0.5) + 2.6 * (b - 0.5);
   const q = y + 6 * (a - 0.5);
   let tone, depth;
-  if (id === 'crowbar_d4') {
+  if (/^(crowbar|claw_hammer|boning_knife|hook_spear)_d/.test(id)) {
     const crack =
       field(p, q, 22, 9, 15) * 0.45 + field(p, q, 74, 51, 899) * 0.25 + grit * 0.13 + 0.09 * salt + 0.08 * b;
     const chip = smooth(0.641, 0.714, crack),
@@ -198,7 +202,8 @@ async function maps(m, ref) {
   const bytes = readFileSync(join(archive(m.id, 'surface', ref), 'surface.glb'));
   const old = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
   const room = old.images.reduce((n, img) => n + old.bufferViews[img.bufferView].byteLength, 0) - 512;
-  const inputs = { grain: tile(skin, m.id, false), mill: tile(metalField, m.id), skin: tile(hideField, m.id) };
+  const inputs = { grain: tile(skin, m.id, false), mill: tile(metalField, m.id) };
+  if ([...m.parts.keys()].some((key) => surfaceKey(key) === 'skin')) inputs.skin = tile(hideField, m.id);
   if (m.parts.has('wood')) inputs.timber = tile(timberField, m.id);
   for (const quality of [95, 93, 91, 89, 87, 85, 83, 81]) {
     const tiles = Object.fromEntries(
@@ -230,6 +235,7 @@ const response = {
   bronzed: [0.58, 0.87, 0.88],
   inlay: [0.42, 0.7, 0.65],
   rawhide: [0.8, 0, 1],
+  coal: [0.74, 0, 0.81],
   hide: [0.8, 0, 1],
   twine: [0.91, 0, 0.69],
   wood: [0.82, 0, 1.27],
@@ -287,7 +293,7 @@ function wear({ id, p, n, parts, clr }) {
         fade(0.84 + 0.3 * rub, 0.78 + 0.25 * rub, 0.79 + 0.23 * rub);
         if (id !== 'telescopic_baton_d4') tint(0.39, 0.166, 0.069, cuff * rub * (0.05 + 0.29 * spot));
       }
-      if (id === 'iron_hammer_d1') {
+      if (id.startsWith('iron_hammer_d')) {
         if (mat === 'cast' && !(g > r * 1.08 && b > r)) {
           const end = smooth(0.376, 0.416, Math.abs(x));
           const impact = end * bell(Math.hypot(z / 0.138, (y - 0.874) / 0.153));
@@ -326,7 +332,7 @@ function wear({ id, p, n, parts, clr }) {
           tint(0.18, 0.165, 0.137, joint * (0.45 + 0.42 * spot));
           tint(0.32, 0.309, 0.269, bare * spot * 0.59);
         }
-      } else if (id === 'cane_d4') {
+      } else if (id.startsWith('cane_d')) {
         if (mat === 'shell') {
           const eye = bell(Math.hypot(x / 0.114, (y - 1.264 + x * 0.128) / 0.042));
           const neck = smooth(1.21, 1.075, y) * smooth(-0.14, -0.066, x);
@@ -413,6 +419,14 @@ function joinFinish(m) {
 export async function refinish(m, sculpt, ref) {
   coordinates(m, sculpt);
   wear(m);
+  blades(m);
+  poles(m);
+  handles(m);
+  assert(
+    m.clr.every((v) => Number.isFinite(v) && v >= 0 && v <= 1),
+    m.id + ' 色值越界',
+  );
   const tiles = await maps(m, ref);
-  m.finish = { tiles, tune, normals: joinFinish(m) };
+  m.finish = { tiles, tune, normals: joinFinish(m) ?? (m.repaint ? m.n : undefined) };
+  if (m.repaint) m.n = m.originalNormals;
 }

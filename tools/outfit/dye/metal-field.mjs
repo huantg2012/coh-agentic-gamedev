@@ -100,7 +100,7 @@ for (let i = 0; i < 141; i++) {
 // across its lip, skipping over the deeply pitted parts of the same pass.
 export function metalField(x, y, k = y * size + x, id) {
   // Repeated striking erases the rolling direction on the hammer.
-  const struck = id === 'iron_hammer_d1';
+  const struck = id.startsWith('iron_hammer_d');
   const relief = dent[k] * (struck ? 1.45 : 1),
     grain = grit[k],
     polish = struck ? 0 : brush[k];

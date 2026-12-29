@@ -32,12 +32,19 @@ async function decode({ doc, binary }, index) {
   return { width: info.width, height: info.height, channels };
 }
 
-export async function checkFinish(id, asset, previous, source, live) {
+export async function checkFinish(id, asset, previous, source, live, recutBody) {
   assert.deepEqual(asset.doc.buffers, [{ byteLength: asset.binary.length }], id + ' 材质试样须内嵌全部数据');
-  assert.deepEqual(asset.doc.accessors, previous.doc.accessors, id + ' 改变了参考版顶点或索引格式');
-  assert.equal(asset.positions, previous.positions, id + ' 改变了参考版顶点坐标');
-  assert.deepEqual(asset.tris.map(digest), previous.tris.map(digest), id + ' 改变了参考版三角形索引');
-
+  // For a newly forged head, the approved shape is its own untextured
+  // body. Compare the flat index stream before it was split into materials.
+  if (recutBody) {
+    assert.equal(asset.positions, recutBody.positions, id + ' 顶点坐标与新素模不符');
+    const indices = Buffer.concat(asset.tris.map((ix) => Buffer.from(ix.buffer, ix.byteOffset, ix.byteLength)));
+    assert.equal(digest(indices), digest(recutBody.tris[0]), id + ' 三角面与新素模不符');
+  } else {
+    assert.deepEqual(asset.doc.accessors, previous.doc.accessors, id + ' 改变了参考版顶点或索引格式');
+    assert.equal(asset.positions, previous.positions, id + ' 改变了参考版顶点坐标');
+    assert.deepEqual(asset.tris.map(digest), previous.tris.map(digest), id + ' 改变了参考版三角形索引');
+  }
   const fixed = layout(id, asset);
   const references = [previous, source, live].filter(Boolean);
   for (const ref of references)

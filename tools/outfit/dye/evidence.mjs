@@ -1,10 +1,16 @@
 // OUTFIT_PROOFS=/path/to/studies node tools/outfit/dye/evidence.mjs iron_hammer_d1,cane_d4
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'esbuild';
 import { archive, digest, editions, readDrawings } from '../archive.mjs';
+
+import { bladeViews } from './blade-finish.mjs';
+import { poleViews } from './pole-finish.mjs';
+import { handleViews } from './handle-finish.mjs';
+import { briefs } from './briefs.mjs';
+const views = { ...bladeViews, ...poleViews, ...handleViews };
 
 const root = process.env.OUTFIT_PROOFS || join(tmpdir(), 'coh-outfit-proof');
 const selection = (process.argv[2] ?? '').split(',').map((id) => {
@@ -50,9 +56,20 @@ try {
     const grades = editions.filter((e) => e.patternId === patternId).sort((a, b) => a.grade - b.grade);
     for (const item of grades) files.set('/d' + item.grade, readFileSync('public/outfit/' + item.id + '.glb'));
     evidence.baseline = digest(files.get('/d' + grade));
+    files.set('/baseline', files.get('/d' + grade));
+    if (brief.series) {
+      for (const other of grades) {
+        const folder = briefs[other.id].series ? join(root, other.id) : archive(other.id, 'surface', '10');
+        const candidate = join(folder, 'surface.glb');
+        // For an individual repaint the remaining grades stay at their live versions.
+        if (existsSync(candidate)) files.set('/d' + other.grade, readFileSync(candidate));
+      }
+      evidence.series = grades.map((e) => digest(files.get('/d' + e.grade)));
+    }
     const finishFrom = brief?.finishFrom;
     if (finishFrom) {
       const ref = readFileSync(join(archive(id, 'surface', finishFrom), 'surface.glb'));
+      if (brief.series) files.set('/baseline', ref);
       files.set('/previous', ref);
       evidence.reference = digest(ref);
     }
@@ -75,7 +92,15 @@ try {
           const { photograph } = await import('/stage.js');
           return photograph(options);
         },
-        { patternId, name, grade, labels: grades.map((e) => e.gradeName), finishFrom },
+        {
+          patternId,
+          name,
+          grade,
+          labels: grades.map((e) => e.gradeName),
+          finishFrom,
+          seriesStudy: brief.series,
+          lens: views[patternId],
+        },
       );
       for (const key of ['form', 'detail', 'grades', ...(finishFrom ? ['finish'] : [])]) {
         assert(photos[key].startsWith('data:image/webp;base64,'), id + ' 摄影失败 ' + key);

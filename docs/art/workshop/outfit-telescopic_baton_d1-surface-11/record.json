@@ -1,0 +1,179 @@
+{
+  "model": "outfit/telescopic_baton_d1",
+  "stage": "surface",
+  "title": "伸缩棍 · 沾染 · 材质试样",
+  "note": "银管接缝积油，凸脊磨亮，凹槽留青黑色。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "伸缩棍 · 沾染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "telescopic_baton_d1",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-telescopic_baton_d1-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "293e59b0992d72a79380083ccf4d42c5451678afb80688864ac967931b612720"
+          ]
+        },
+        "views": {
+          "dir": "outfit-telescopic_baton_d1-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "d86fce1ca4ec9da1e96a138af9860f81838a54e0eea8fd2162a0b1417bfe0908"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "逐节收细的亮钢套管由金箍过渡。蓝皮柄压菱网，柄底嵌深蓝星石。 沾染。珠斑嵌入原有表面。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。手握末节，套管保持伸展。",
+        "transition": "沾染。珠斑有暗根，保留周围未破损的底色和光泽。",
+        "surface": "银管接缝积油，凸脊磨亮，凹槽留青黑色。",
+        "preserve": "保留铜箍、顶球、蓝皮柄、交叉金线和星纹尾石。"
+      },
+      "reference": "b7d5a6b6238a68a31f2435dde343d31c2aff7f1474d6175e1494432f6020e2e8",
+      "media": {
+        "body.glb": "f3208e683bdc8f5d57a7fa0e143b7e7286696f04c22b730bdf1bc03ad267a5d1",
+        "form.webp": "89f059a17fde1b655a574c293f2920eff621454289c344c7b613edb330eb2060",
+        "rig.glb": "4126153270391a356830567d82653e708a6986b077055da728396579d28a9757",
+        "animation.glb": "4d9db2722a370631a25acb94d7d25959884f2b2337c0eb0ad06511ce117a214c",
+        "worn.webp": "36e9cdfee38deea1faae5a7c049a54499718568a68a3ffb7d4cd18b8db54bf61",
+        "first-person.webp": "2a5071fce7cc2b5db357f5ba4e2606fbe25766a207c7e52f47f31b1af33ea1f4",
+        "surface.glb": "77a1d0bc03c54e3d0b95276c4bc57aef71e2a7e320768c0c3fc5494527c51709",
+        "detail.webp": "52ef20768319bf1385ffc280b48b89b8df99c382a8d33e623b0c842c6e905a93",
+        "grades.webp": "ee199349840ab547548b8ddf582e1b9cc753f6e3fd1dba5b6d9bfc8f910a53dd",
+        "review.webp": "c7a89dd206050647602253d0f78136b4329a995dca8d166122c180401e099c83",
+        "icon.webp": "9bb390f591440de4cd99846d71b789b9a8bf2c71eb69fdc66f6677a84393ddcc",
+        "finish.webp": "52ef20768319bf1385ffc280b48b89b8df99c382a8d33e623b0c842c6e905a93"
+      },
+      "baseline": "b7d5a6b6238a68a31f2435dde343d31c2aff7f1474d6175e1494432f6020e2e8"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "f3208e683bdc8f5d57a7fa0e143b7e7286696f04c22b730bdf1bc03ad267a5d1"
+          },
+          "prior": {
+            "digest": "f3208e683bdc8f5d57a7fa0e143b7e7286696f04c22b730bdf1bc03ad267a5d1"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "4126153270391a356830567d82653e708a6986b077055da728396579d28a9757"
+          },
+          "prior": {
+            "digest": "4126153270391a356830567d82653e708a6986b077055da728396579d28a9757"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "4d9db2722a370631a25acb94d7d25959884f2b2337c0eb0ad06511ce117a214c"
+          },
+          "prior": {
+            "digest": "4d9db2722a370631a25acb94d7d25959884f2b2337c0eb0ad06511ce117a214c"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 11428,
+      "triangles": 17533,
+      "absolute": 0.001435205340385437,
+      "draws": 7,
+      "limit": {
+        "vertices": 11428,
+        "triangles": 17533,
+        "draws": 7,
+        "bytes": 816024,
+        "images": 8
+      },
+      "bake": {
+        "high": {
+          "vertices": 15690,
+          "triangles": 24580
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 10921,
+        "recesses": 22,
+        "masked": 0,
+        "projected": 3889,
+        "updated": 4426,
+        "low": {
+          "vertices": 11428,
+          "triangles": 17533
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 246968,
+        "limit": 816024
+      },
+      "images": 8,
+      "bytes": 814044
+    },
+    "review": {
+      "reviewer": "矛具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "b44d631833d417008608d1df6e852ed33d2e658ddd11cb3c861327a8f5663f43",
+      "outline": "从蓝柄向球头看，套管逐节变细，铜箍分隔各节，末端金色小球与较宽的蓝石柄底容易区分。",
+      "structure": "第一人称右手握在蓝皮段，套管伸出虎口，蓝石柄底露在掌根下方。上举帧只看得到近柄部分，伸臂时能看到各节与顶球。",
+      "transition": "从球头算起第二节的银色管壁有小片凸起，浅色珠斑下有细暗纹，其余管节仍平直。",
+      "surface": "侧光下套管表面有纵向磨痕，背光一侧偏深灰。铜箍仍显暖色，箍边留下一道暗线，蓝皮纹理在交叉金线之间可见。",
+      "preserve": "球形顶端、分节铜箍、蓝皮菱格、柄底蓝石和白色星纹都还在，金线未盖住石面。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:09.829Z"
+}

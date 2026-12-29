@@ -21,7 +21,7 @@ const gradedWeapon=item=>item.kind==='weapon' && item.grade;
 if(action!=='study') for(const item of files) if(gradedWeapon(item))direction(item.id);
 const designs=drawingSources();
 for(const original of files){
-  const item=gradedWeapon(original) && briefs[original.id] ? {...original,artStudy:true} : original;
+  const item=gradedWeapon(original) && briefs[original.id] ? {...original,artStudy:true,materialOnly:briefs[original.id].materialOnly,finishFrom:briefs[original.id].finishFrom} : original;
   const {id,name,group}=item;
   if(item.artStudy && action==='publish'){
     await promote(item,designs(id),revision);

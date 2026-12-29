@@ -1,0 +1,194 @@
+[
+  {
+    "mode": "hands",
+    "parts": {
+      "weapon": "machete"
+    },
+    "rank": 4,
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "width": 960,
+    "height": 640,
+    "before": {
+      "samples": 2160,
+      "p50": 2.1,
+      "p95": 3.8,
+      "calls": 41,
+      "triangles": 267536,
+      "programs": 6,
+      "materials": 21,
+      "geometries": 41,
+      "textures": 32,
+      "blocks": [
+        {
+          "samples": 432,
+          "p50": 2.9,
+          "p95": 4.4
+        },
+        {
+          "samples": 432,
+          "p50": 2.9,
+          "p95": 4.2
+        },
+        {
+          "samples": 432,
+          "p50": 2.1,
+          "p95": 3.7
+        },
+        {
+          "samples": 432,
+          "p50": 1.8,
+          "p95": 2.6
+        },
+        {
+          "samples": 432,
+          "p50": 1.9,
+          "p95": 2.7
+        }
+      ]
+    },
+    "after": {
+      "samples": 2160,
+      "p50": 2.1,
+      "p95": 3.8,
+      "calls": 41,
+      "triangles": 267536,
+      "programs": 6,
+      "materials": 21,
+      "geometries": 41,
+      "textures": 32,
+      "blocks": [
+        {
+          "samples": 432,
+          "p50": 2.9,
+          "p95": 4.4
+        },
+        {
+          "samples": 432,
+          "p50": 2.9,
+          "p95": 4.3
+        },
+        {
+          "samples": 432,
+          "p50": 2,
+          "p95": 3.5
+        },
+        {
+          "samples": 432,
+          "p50": 1.8,
+          "p95": 2.7
+        },
+        {
+          "samples": 432,
+          "p50": 1.9,
+          "p95": 2.7
+        }
+      ]
+    },
+    "pairedDelta": {
+      "p50": 0,
+      "p95": 0
+    },
+    "extraRequests": [],
+    "comparison": {
+      "id": "machete_d4",
+      "baseline": "0bcacac1e5d20a26891e6e16bb98426e58af9d6b692b864f8c92a33581820d1d",
+      "candidate": "c2a1ea244314ecf962cbac2c95d621dcc7e108ff8513111325acb2f09b876801"
+    }
+  },
+  {
+    "mode": "outfit",
+    "parts": {
+      "weapon": "machete"
+    },
+    "rank": 4,
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "width": 840,
+    "height": 1248,
+    "before": {
+      "samples": 2160,
+      "p50": 2.2,
+      "p95": 3.7,
+      "calls": 29,
+      "triangles": 155834,
+      "programs": 4,
+      "materials": 29,
+      "geometries": 29,
+      "textures": 33,
+      "blocks": [
+        {
+          "samples": 432,
+          "p50": 2.2,
+          "p95": 3.7
+        },
+        {
+          "samples": 432,
+          "p50": 2.4,
+          "p95": 3.8
+        },
+        {
+          "samples": 432,
+          "p50": 2.2,
+          "p95": 3.5
+        },
+        {
+          "samples": 432,
+          "p50": 2.1,
+          "p95": 3.6
+        },
+        {
+          "samples": 432,
+          "p50": 2.2,
+          "p95": 3.8
+        }
+      ]
+    },
+    "after": {
+      "samples": 2160,
+      "p50": 2.2,
+      "p95": 3.6,
+      "calls": 29,
+      "triangles": 155834,
+      "programs": 4,
+      "materials": 29,
+      "geometries": 29,
+      "textures": 33,
+      "blocks": [
+        {
+          "samples": 432,
+          "p50": 2.1,
+          "p95": 3.7
+        },
+        {
+          "samples": 432,
+          "p50": 2.4,
+          "p95": 3.8
+        },
+        {
+          "samples": 432,
+          "p50": 2.2,
+          "p95": 3.5
+        },
+        {
+          "samples": 432,
+          "p50": 2,
+          "p95": 3.4
+        },
+        {
+          "samples": 432,
+          "p50": 2.2,
+          "p95": 3.7
+        }
+      ]
+    },
+    "pairedDelta": {
+      "p50": 0,
+      "p95": 0
+    },
+    "extraRequests": [],
+    "comparison": {
+      "id": "machete_d4",
+      "baseline": "0bcacac1e5d20a26891e6e16bb98426e58af9d6b692b864f8c92a33581820d1d",
+      "candidate": "c2a1ea244314ecf962cbac2c95d621dcc7e108ff8513111325acb2f09b876801"
+    }
+  }
+]

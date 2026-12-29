@@ -1,0 +1,179 @@
+{
+  "model": "outfit/hook_spear_d2",
+  "stage": "surface",
+  "title": "钩矛 · 侵染 · 材质试样",
+  "note": "钩口露出亮钢，钩眼底座压暗，铜鳞叠缝清楚。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "钩矛 · 侵染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "hook_spear_d2",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-hook_spear_d2-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "507ef921ebe4e2e31777a637463ae2f0b1ec40a91a978e6c4a128f9c82b866c2"
+          ]
+        },
+        "views": {
+          "dir": "outfit-hook_spear_d2-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "e608109d46cdfc86b17e98358fa71c8c38ee51e6d58279991f499637e3c7efaf"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "白银弯钩沿鸟喙的弧线收尖，眼眶镶琥珀。杆上缠红鱼皮，墨蓝漆面以骨白浪纹相接。 侵染。母材沿受染处局部掀起，显出青黑内层。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。钩背朝上，掌心向内。",
+        "transition": "侵染。沿浅裂留出磨白的唇边，氧化色停在凹处。",
+        "surface": "钩口露出亮钢，钩眼底座压暗，铜鳞叠缝清楚。",
+        "preserve": "保留琥珀眼、背面银盖、蓝漆杆和浅色卷纹。"
+      },
+      "reference": "f5803f2f38b4d2c5fa3f8e11e1a928b8dcba6b0ee3888f586c8dc9a76269ef5d",
+      "media": {
+        "body.glb": "6b746977ebd27dece0c522fa079a06d83e0c652cd594fc4c78c4aa71b1f6d3a4",
+        "form.webp": "81bfdbec0d2b4b6e6205f28b2ae3b457745e92bde2958a64d314edd0aac234ff",
+        "rig.glb": "09fbbb8522eca75b43f45fd37ab5fe680081b4b3502834e742721ad9581c389f",
+        "animation.glb": "b394c0d1243397e4ec0dd11a0d61baf521bf0582d360ccf6ca459d84160e2160",
+        "worn.webp": "89eb9ce4168df3eee04533b6cdf8f3740d254bb2e837c9dfb6cd86e0b5c215ad",
+        "first-person.webp": "48ef92cb5d63a14891685689b7df83de307ddd64b0b2ea9dd19e4a12b8a5d7ad",
+        "surface.glb": "f27a5fcce9b8d543c53279ea3ddc4977f5467dcf30d68bdd5f9183c95af7933b",
+        "detail.webp": "8b8e71a827219a00843c73ab6b68a3fffe0f8c213d620638d6dd412305f8f2ad",
+        "grades.webp": "ca828ba381f58740f79ebe44310cb2b8652b6a8764efb00ea5a189978adeff9a",
+        "review.webp": "29ab22b8e0d38f37cecbf9332753d6be0bf228e184fd86fc55d8fce0b6ca39fb",
+        "icon.webp": "7c17240dc7869b568d7a7e68e9c3f144f94880f910ffe8669cfcdac938062247",
+        "finish.webp": "8b8e71a827219a00843c73ab6b68a3fffe0f8c213d620638d6dd412305f8f2ad"
+      },
+      "baseline": "f5803f2f38b4d2c5fa3f8e11e1a928b8dcba6b0ee3888f586c8dc9a76269ef5d"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "6b746977ebd27dece0c522fa079a06d83e0c652cd594fc4c78c4aa71b1f6d3a4"
+          },
+          "prior": {
+            "digest": "6b746977ebd27dece0c522fa079a06d83e0c652cd594fc4c78c4aa71b1f6d3a4"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "09fbbb8522eca75b43f45fd37ab5fe680081b4b3502834e742721ad9581c389f"
+          },
+          "prior": {
+            "digest": "09fbbb8522eca75b43f45fd37ab5fe680081b4b3502834e742721ad9581c389f"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "b394c0d1243397e4ec0dd11a0d61baf521bf0582d360ccf6ca459d84160e2160"
+          },
+          "prior": {
+            "digest": "b394c0d1243397e4ec0dd11a0d61baf521bf0582d360ccf6ca459d84160e2160"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 16030,
+      "triangles": 23338,
+      "absolute": 0.0014469183515757322,
+      "draws": 12,
+      "limit": {
+        "vertices": 16030,
+        "triangles": 23338,
+        "draws": 12,
+        "bytes": 1036972,
+        "images": 8
+      },
+      "bake": {
+        "high": {
+          "vertices": 21343,
+          "triangles": 32126
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 10582,
+        "recesses": 510,
+        "masked": 0,
+        "projected": 5116,
+        "updated": 5291,
+        "low": {
+          "vertices": 16030,
+          "triangles": 23338
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 89,
+        "bytes": 235204,
+        "limit": 1036972
+      },
+      "images": 8,
+      "bytes": 1023216
+    },
+    "review": {
+      "reviewer": "刀具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "80b04b8d2c93b44a56381f359ea722c30c05b70ff58bd917263f4d456922e49e",
+      "outline": "矛尖向上，细长的银钩从眼座一侧探出再向内收。与现版对照，喙尖仍有同样的折角和钩口宽度。",
+      "structure": "眼座压在银钩和杆颈交接处，铜鳞从套箍向下排开。第一人称能看到背面银盖，前刺时右拳握在鳞片下方，钩尖远离左灯。",
+      "transition": "钩背凸起延伸为一道折棱，眼座后下方出现青黑凹槽，折层止于铜箍上沿，尚未贯通。",
+      "surface": "钩口和眼框呈冷银色，暗槽里的青光收敛。铜鳞顶面有小片亮斑，叠缝较暗。蓝漆杆在侧光下接近墨色，白色卷纹仍清楚。",
+      "preserve": "从正面可辨琥珀色虹膜和黑色竖瞳，背面银盖完整。铜色鳞片、骨白卷纹和银灰尾箍仍按原来的顺序排列。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:10.233Z"
+}

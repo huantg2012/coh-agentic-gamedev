@@ -2,18 +2,23 @@
   "version": 2,
   "feature": "COH-F048",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "6ce92b1cec14f46c10bfcf44fee6ed1b52a6566c",
+  "revision": "0ed41a0c729c091f7a18574f2d8f6928429ef178",
   "reviewed": [
     "tools/outfit/build.mjs",
-    "tools/outfit/dye/benchmark.mjs",
+    "tools/outfit/dye/anchor-hammer.mjs",
+    "tools/outfit/dye/blade-finish.mjs",
     "tools/outfit/dye/briefs.mjs",
     "tools/outfit/dye/candidate.mjs",
     "tools/outfit/dye/check-finish.mjs",
     "tools/outfit/dye/check.mjs",
     "tools/outfit/dye/evidence-stage.ts",
     "tools/outfit/dye/evidence.mjs",
+    "tools/outfit/dye/hammers.mjs",
+    "tools/outfit/dye/handle-finish.mjs",
+    "tools/outfit/dye/inspect.mjs",
     "tools/outfit/dye/metal-field.mjs",
     "tools/outfit/dye/organic-field.mjs",
+    "tools/outfit/dye/pole-finish.mjs",
     "tools/outfit/dye/refinish.mjs",
     "tools/outfit/dye/sculpt.mjs"
   ],
@@ -43,8 +48,8 @@
       "shape": "acd66ba1ca32e749a1b3259daddfdb9da72fec20e46d68cef2be922cccd546d4"
     },
     "tools/outfit/build.mjs": {
-      "sha": "13b418ed05965be588185f79da52c8fb0d5ab7403ffc79ef83066e79faba0887",
-      "shape": "81c92fa5d52e3406745093c41c17d177523420c8c4cb6970db3ec12d7d9f59bd"
+      "sha": "eb1ed1515092d4fc792d8a72bc4b225775cf69b9f89d96adb68e77f482b918e7",
+      "shape": "9d87b073254a1688bd012cd3b765ffd41db79a2b0b72c7d590e63546074a426d"
     },
     "tools/outfit/studio.ts": {
       "sha": "6c6cb8f5c6826b59193af99b27a68f06354171d6e57e51875028898426b77ff0",
@@ -67,8 +72,8 @@
       "shape": "871f019db97973e3c442ddf3df5b7e53863ae9b8736e572bf36bc40aa798bca6"
     },
     "tools/outfit/dye/check.mjs": {
-      "sha": "c09979a2bef828e10790eabbcfea5556d07afb448c88b0ce349dceedde0376a7",
-      "shape": "3c356fee295ce2f96422770e3f79d4c172afe5cdc4e1ce784bfd6fd31145c33b"
+      "sha": "5b0c6b4c7894264780c1e2b6f50e81e5a9a718d1732965133955a0ee484fb798",
+      "shape": "2e27ff0e606a9e2027344d50b297316f665232c4689c042f7868d58ed1b99b56"
     },
     "tools/outfit/dye/coat.mjs": {
       "sha": "c1ddb876536b1fe3386abfabcb0ad95c1d1ed2e871b1faadc105718b8dd2a8b8",
@@ -91,8 +96,8 @@
       "shape": "31060a02487c49d12bdef645f3a738cc7b755ef7e50b401cc4e11f78c48177ce"
     },
     "tools/outfit/dye/hammers.mjs": {
-      "sha": "e72139e3ce069e1036bca940223f3cb5884f87cee56b915eef35253856ee7d6c",
-      "shape": "54ae03314381d6d7993c80a1bf98233366cea017c0e9251e32356890ff4cd1f2"
+      "sha": "8be591645feb8ba03b213852f543143538ed17936834d66991da54fd9e49b8b0",
+      "shape": "a4df804581380dfb396bc869f2d202e70111198ee803d418fdfd4a44378d1f49"
     },
     "tools/outfit/dye/hand.mjs": {
       "sha": "e967c792e7351d87474f86bf1216e63892a4ed48471ed44003c5c47e811ffb1c",
@@ -131,8 +136,8 @@
       "shape": "e070421071f89ca04f652aaf2052f9cff9c7c9c757bbe9c05bc789f515cb96a8"
     },
     "tools/outfit/dye/sculpt.mjs": {
-      "sha": "057e2cc91f8c03951a1fbad341e5298bff61a269e32b927c4206bd0042143e72",
-      "shape": "312356b6e1bdd5cb972bfd7e1871afddd56936853fd5b6b6f66d2885abf81aef"
+      "sha": "f9fedf2769634895a3ae69bc2a0e1779b9547904d5b58ba170bda001e927f771",
+      "shape": "e373ae5b04e53f03b234eb7252048a388957ed28665437d3d376525dbd31686a"
     },
     "tools/outfit/dye/spears.mjs": {
       "sha": "c01b40371b133303892c61e785782940561e079cf5f3aa419c88427b0e074142",
@@ -191,36 +196,36 @@
       "shape": null
     },
     "tools/outfit/dye/anchor-hammer.mjs": {
-      "sha": "24a939016f36e65d0e53615829bebb7a6dd80f4e39c747f58c63ce1794876ffd",
-      "shape": "402057c1c28894fd9beff2554283132e7ddf072f03bf8c3f7158447e2b89e21a"
+      "sha": "3b6d1468fd8d62cdf9323deb0361412a5d7cd131f86455af0377fd57429f08a7",
+      "shape": "3a932d4dd08d0b40c2bdeaaa96a8029dd359149b960a8baa0c6fb96af7782453"
     },
     "tools/outfit/dye/bake.mjs": {
       "sha": "5170a247082babf329d241aff3b63c184da917df79f8bd18b95fb6db6c0fe125",
       "shape": "3e97c7dfbdb9909215341ff9b3e06defcf0b1fc3f188b30b7175d9840fdd9555"
     },
     "tools/outfit/dye/briefs.mjs": {
-      "sha": "f3fede5650d70f0fb00d1b0760b459ef454ef08e655138a726f0cef9b9798d52",
-      "shape": "9e6782c81641e27d3c2ade59bfd043e59010996dac233d8d542e4d7a45cc0d2c"
+      "sha": "4833848672cbf5c9b6e3b8e02dc756d7b90b15dc7e20c10d39fd444034188ad9",
+      "shape": "bc07796c26a106ec96b1b0375309efadfcd33356c489837b591afd19864c2757"
     },
     "tools/outfit/dye/candidate.mjs": {
-      "sha": "7899491e131fab78b87c02585b4f86edf581282bb4a9a0670264bb1b37af499d",
-      "shape": "37c18ee05c5e5a69bc1388c28a436aa1f4f47c82ce1819a07f5ce85fc67d3408"
+      "sha": "f7ea3150d440ec3af9bfec4d82d1a1f9bf97fe5b63f847a9bdefb6b4bc74420f",
+      "shape": "6181e205c06817f3c3629bfda455d2c064e6edd177af40201efe466ef585469c"
     },
     "tools/outfit/dye/crowbar-shell.mjs": {
       "sha": "ebf0ec6f2b4bafbfb7573f02a4b83dd9385a7a4b574bac7acbafa64c78d68c4d",
       "shape": "f4f281eb7ade886dc8a4c0c2bceddf118a98a0255fdcc205dc54563d69444a66"
     },
     "tools/outfit/dye/evidence-stage.ts": {
-      "sha": "18375fc0ce7c07652b2864efd92e9cdc0300cab69248543a893a61aba7a44d10",
-      "shape": "cb7889588bc04e67a0522e01792eb488b9a9c5a9c5c77ce8b0e70ffbdfc580ef"
+      "sha": "d3301480122c674bed7f28b3f614c7d8bb72ba2f871938e7ab4610c3fd6533a0",
+      "shape": "62ec2c2fc98e725d478cb2599e66a0c8d711ba02781b2c169d5bebe53429749d"
     },
     "tools/outfit/dye/evidence.mjs": {
-      "sha": "e5c54cf0c3824cfd789cffb9572fbc0d243bf2abb7828504da6931e3e49fe336",
-      "shape": "6b3935b50f963147bdfe2b47c3a24a212f733194dd9b028752409083a9dd26a6"
+      "sha": "d2c0150699c211e4f5752c6e840fde115ad1878e39a6fe9d8c2d31ceea91aacd",
+      "shape": "5b0b96e7d2550d6cfbb58c9a33145a070d428d00d4a4f8bfb8c937ffd11ef503"
     },
     "tools/outfit/dye/inspect.mjs": {
-      "sha": "32cc5708822d89c1c5cb20ca473b426d92b8134bf1248e52dd4a6f339b8b8104",
-      "shape": "c23571836919efd5409b6fb1f95f8e86521d8a0809a694b4af1054cf165b0546"
+      "sha": "5fbad91eac39221d63f3da01a9e2c0804b5f3f0dea83d8777a681e264cfa42ea",
+      "shape": "ec5809b7cd62f148bf11c947a57ef5f14c0efbdb415ebf62d0067344096c3159"
     },
     "tools/outfit/dye/ivory-cane.mjs": {
       "sha": "dc831504c291a189f08e30b344b7c7dfc9c0afc39fe8bf6d83b94a3ad8bbe8ea",
@@ -231,20 +236,32 @@
       "shape": "4e360cc5d62a1bc663129851e57eb7887bcc15c1f5aa140ad4168d9bf2c12f92"
     },
     "tools/outfit/dye/check-finish.mjs": {
-      "sha": "fa7d96c35496966a3c7be95b68c0ea1dc0bff1ecde1c12663daced0735224704",
-      "shape": "0cb67e0b1740bdf50954ece704b3e7d57584559e7309a798b19bf00b7f61e687"
+      "sha": "b104b0e682a69c6a2b9825c81f475019d5074376f5297be279d86ca45a1a1ef9",
+      "shape": "3364e593f6f8045381963c6866dc2309a91a95818ec2ee0ee51b41337b71e039"
     },
     "tools/outfit/dye/metal-field.mjs": {
-      "sha": "2e20dcd92c5a890ccfb631546b4e425771265dc0239f09d78477938e6a2730cf",
-      "shape": "0283d2f5665f311c9cdc9693dcffa1be9fae6740f9fe22229257d3997806645f"
+      "sha": "7234d8f1c52fd399b2073a33106455fab8046ed3ec1941169352fc0d2fca257e",
+      "shape": "83034cbf440dbe094cea578ed939390d8bca822dd0cb3202fa0c5045f20ec602"
     },
     "tools/outfit/dye/organic-field.mjs": {
-      "sha": "37c1cfe11919bf71e0204ae70c63b6aea16cd85327ff4de1fb3d5905cb1cc55b",
-      "shape": "3f12f5ef9cd0d03d5dc327849d251175724e5c9275df19081b53055a773a3a91"
+      "sha": "04764c2b4385aacecba16cfa1fed6034ce77c4e13210df7941d6b049afce4137",
+      "shape": "1e59007384e6877acc760f2dcd06d37386b85da2e051be0718b08ef4807d4b24"
     },
     "tools/outfit/dye/refinish.mjs": {
-      "sha": "7ad69675bc8a1424804008ef5871b076fc145258fc1384df8808b99aa88f51fb",
-      "shape": "e255e232633d370d27c032f3e579ef49dc7d9747c1312712f3e77431f4406506"
+      "sha": "3448d0864cd05f331f5a1aa5a5e51940f513d60ec847155f933d5df613dabda6",
+      "shape": "ffbcbbeae58d6333625d4b2c3aeff0b6205b829c43073945bf0430c6d6277e30"
+    },
+    "tools/outfit/dye/blade-finish.mjs": {
+      "sha": "2d6fe8a20a827eb99fca6a95590b3bfc86f4aa9610865d6425257928e791ff11",
+      "shape": "d8c03a2654f42945243606beaa4eb7b9f06ba14bc4a6ebdce2a3f59150c0c902"
+    },
+    "tools/outfit/dye/handle-finish.mjs": {
+      "sha": "b38f602e01153eea6073e960c25d0a14226336c112c0e0ad45e0b7a2cac10904",
+      "shape": "07c3037e65030d401d76fbab528bcc8993ece4718f96fb3f0d102bfc784a5004"
+    },
+    "tools/outfit/dye/pole-finish.mjs": {
+      "sha": "bbdc021c6aef3eb2b8ec5a76fd019c37e81eebbe4e9c80e0c7af8e817aaaa0a7",
+      "shape": "de930cf3c144289704a82f5e9805cfb7c72985b1b2f047415954580f3ed645d8"
     }
   }
 }

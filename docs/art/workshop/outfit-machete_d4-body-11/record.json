@@ -1,0 +1,48 @@
+{
+  "model": "outfit/machete_d4",
+  "stage": "body",
+  "title": "砍刀 · 尽染 · 形体素模",
+  "note": "宽刃上刻镀金日蚀，下方的长光线顺着蓝灰刀身延展到缺口。黄铜护手包住格纹木柄。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。虎口抵住护手，宽刃朝外。尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。宽刃的蓝灰氧化层在缺口处磨去，露出浅色钢底。保留日蚀放射纹、黄铜护手和格纹木柄。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "砍刀 · 尽染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-machete_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "4682033efd7c78ad09599208251e2c2bb1a1ec9e7cd8c37934271c779b1fc753"
+      ]
+    },
+    "views": {
+      "dir": "outfit-machete_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "5085d35c6df85165c6370221c146584d9dbb2de0392def9c402ccce8d29bf84d"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "宽刃上刻镀金日蚀，下方的长光线顺着蓝灰刀身延展到缺口。黄铜护手包住格纹木柄。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。虎口抵住护手，宽刃朝外。",
+    "transition": "尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。",
+    "surface": "宽刃的蓝灰氧化层在缺口处磨去，露出浅色钢底。",
+    "preserve": "保留日蚀放射纹、黄铜护手和格纹木柄。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:08.163Z"
+}

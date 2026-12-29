@@ -1,0 +1,256 @@
+{
+  "model": "outfit/iron_hammer_d2",
+  "stage": "surface",
+  "title": "铁锤 · 侵染 · 材质试样",
+  "note": "击面与锤腹共用锻铁底色，棱角和撞痕局部磨亮。桦木颈在箍下压暗， 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "铁锤 · 侵染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "iron_hammer_d2",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-iron_hammer_d2-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "58ec4c7f07e660209ba66f6b96d834c451af5a6bd7192ba2d519f0c8173d5a8f"
+          ]
+        },
+        "views": {
+          "dir": "outfit-iron_hammer_d2-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "900d87a09e49d3e7731fdf3c5ec4c7574d9e355bf24f698d73a3a02b1bdcaf07"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": false,
+        "finishFrom": "05",
+        "outline": "方铁锤边角露白，正面镶放射线船锚。桦木颈以铜夹加固，红皮交叉缝线连着黑绳套。 侵染。母材沿受染处局部掀起，显出青黑内层。",
+        "structure": "锻铁击面连入锤腹，侧翼隆起。木颈止于套箍内，仰看无浮片和穿出。",
+        "transition": "侵染。沿浅裂留出磨白的唇边，氧化色停在凹处。",
+        "surface": "击面与锤腹共用锻铁底色，棱角和撞痕局部磨亮。桦木颈在箍下压暗，",
+        "preserve": "保留船锚、铜夹、红皮柄与腕绳。"
+      },
+      "reference": "771cad04aeda7554f6e7616ff81c440262a7cc5f4552d3a35297cd8aa0f09e29",
+      "media": {
+        "body.glb": "4aae87d00b94cab41e1119c01537a03e89eba6a2b459c768a768b70cf996fa8d",
+        "form.webp": "bbe84ede0d3868792e4f321a38809d7a77290d3da26e0acd3196b8960f149c57",
+        "rig.glb": "a8df3775c0539afcd607259068708956482ac55981b957025de8fd93c166dce0",
+        "animation.glb": "63406ac27d2a7af092ef65e9bb8452d2df198b90e8438ec778b0994c175e5547",
+        "worn.webp": "c546ad9e9a08bc778b9ca0512a7957a1638c1d5fe86cd8e477d02bf0ad80eb7c",
+        "first-person.webp": "60a60796dfcf95d2e247298df64ad9d2229c6d37682916b6cc0ef5831148b37f",
+        "surface.glb": "8667d072b9456ec40f159555918308ced78986af882f2d25924f06473beff99b",
+        "detail.webp": "2da9bea10f4aabc87d9957feaaf555cc60bcd03b8e88be4594db796f8dc86dc8",
+        "grades.webp": "b03715461e98e899576130d8b77be73237675a7d178e5f2eefd5e18cc5d3400d",
+        "review.webp": "c4673540043ba6c3f41b461905703df541090c41c1045e291aaf95684466f502",
+        "icon.webp": "e686b5b5416044004ef657dd14ed54e441951e178abd219fe2cf1afe2087df55",
+        "finish.webp": "2da9bea10f4aabc87d9957feaaf555cc60bcd03b8e88be4594db796f8dc86dc8"
+      },
+      "baseline": "771cad04aeda7554f6e7616ff81c440262a7cc5f4552d3a35297cd8aa0f09e29"
+    },
+    "geometry": {
+      "tests": "1e254c6afd2a3281913b7c113203a9845d149ddd52c2950ac4ef34889c74ad27",
+      "measurements": [
+        {
+          "name": "白桦柄木纹",
+          "current": {
+            "floating": 0,
+            "buried": 0,
+            "crossing": 0,
+            "coincident": 0,
+            "ok": true
+          },
+          "prior": {
+            "floating": 8,
+            "buried": 4,
+            "crossing": 8,
+            "coincident": 0,
+            "ok": false
+          }
+        },
+        {
+          "name": "锤颈铁箍 0°",
+          "current": {
+            "samples": 29760,
+            "joined": 29760,
+            "exposed": 0,
+            "gap": 0,
+            "overlap": 0,
+            "coplanar": 0,
+            "absent": 0,
+            "ok": true
+          },
+          "prior": {
+            "samples": 29760,
+            "joined": 29760,
+            "exposed": 17453,
+            "gap": 0,
+            "overlap": 0,
+            "coplanar": 0,
+            "absent": 0,
+            "ok": false
+          }
+        },
+        {
+          "name": "锤颈铁箍 180°",
+          "current": {
+            "samples": 29760,
+            "joined": 29760,
+            "exposed": 0,
+            "gap": 0,
+            "overlap": 0,
+            "coplanar": 0,
+            "absent": 0,
+            "ok": true
+          },
+          "prior": {
+            "samples": 29760,
+            "joined": 29760,
+            "exposed": 18099,
+            "gap": 0,
+            "overlap": 0,
+            "coplanar": 0,
+            "absent": 0,
+            "ok": false
+          }
+        },
+        {
+          "name": "锤面与锤体 -90°",
+          "current": {
+            "samples": 31104,
+            "joined": 0,
+            "exposed": 0,
+            "gap": 0,
+            "overlap": 0,
+            "coplanar": 0,
+            "absent": 0,
+            "ok": true
+          },
+          "prior": {
+            "samples": 31104,
+            "joined": 31074,
+            "exposed": 0,
+            "gap": 3851,
+            "overlap": 26496,
+            "coplanar": 0,
+            "absent": 0,
+            "ok": false
+          }
+        },
+        {
+          "name": "锤面与锤体 90°",
+          "current": {
+            "samples": 31104,
+            "joined": 0,
+            "exposed": 0,
+            "gap": 0,
+            "overlap": 0,
+            "coplanar": 0,
+            "absent": 0,
+            "ok": true
+          },
+          "prior": {
+            "samples": 31104,
+            "joined": 31104,
+            "exposed": 0,
+            "gap": 3887,
+            "overlap": 26479,
+            "coplanar": 0,
+            "absent": 0,
+            "ok": false
+          }
+        }
+      ]
+    },
+    "checks": [
+      "check-grips"
+    ],
+    "budget": {
+      "vertices": 10358,
+      "triangles": 15202,
+      "absolute": 0.003737906226888299,
+      "draws": 9,
+      "limit": {
+        "vertices": 10716,
+        "triangles": 16064,
+        "draws": 9,
+        "bytes": 869376,
+        "images": 11
+      },
+      "bake": {
+        "high": {
+          "vertices": 33218,
+          "triangles": 59556
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 6414,
+        "recesses": 416,
+        "masked": 1443,
+        "projected": 22766,
+        "updated": 6384,
+        "low": {
+          "vertices": 10358,
+          "triangles": 15202
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 309382,
+        "limit": 869376
+      },
+      "images": 11,
+      "bytes": 820916
+    },
+    "review": {
+      "reviewer": "刀具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "20f005f5bea9d8b80a48e21b86e7aa0a1b0de49f216081e8ab5e7ee8996cd949",
+      "outline": "方形击面通过圆钝亮棱过渡到深色锤腹，铜锚位于正面中央。斜视可见木柄末端由旧版的尖底改成圆角平底。",
+      "structure": "侧光下端板原有的黑三角已消失，木颈收进铜夹之间的深色铁箍。第一人称起手时船锚朝向视线，抬锤和落锤的抽帧里红柄均在右手内，左灯留在另一侧。",
+      "transition": "锚左上方的翻棱向击面延伸，亮棱之间有一条较暗的青灰缝。锤腹仍然封闭，背视可见同一侧的层次变化。",
+      "surface": "击面比旧版偏冷，边角磨白，中央仍有细密麻坑。铜夹靠近箍口的地方较暗，浅色桦木有横向短纹，红皮边缘与交叠处明暗分明。",
+      "preserve": "船锚比旧版厚实，放射线仍从徽记两侧散开。双铜夹、交叉白缝线和下垂的腕绳都清楚可辨。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:10.627Z"
+}

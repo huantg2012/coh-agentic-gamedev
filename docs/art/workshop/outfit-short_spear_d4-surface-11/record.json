@@ -1,0 +1,179 @@
+{
+  "model": "outfit/short_spear_d4",
+  "stage": "surface",
+  "title": "短矛 · 尽染 · 材质试样",
+  "note": "石刃的崩口露出浅色断面，左侧裂纹内层呈青黑色。 侧光对照左为上版，右为本版。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "短矛 · 尽染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "short_spear_d4",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-short_spear_d4-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "4ed2013dba57aa61711173d65d61d7bd3c217bc0d5f74ce0e6be28a545718936"
+          ]
+        },
+        "views": {
+          "dir": "outfit-short_spear_d4-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "0947b9596c7351ccacc70eae9288b90bde34eee2f4b36505ee50fe44603763be"
+          ]
+        }
+      },
+      "brief": {
+        "series": true,
+        "materialOnly": true,
+        "finishFrom": "05",
+        "outline": "燧石单尖上镶菱形白贝。红绳打结，下面是包住珍珠的赭色渔网，浅木杆缠麻绳。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。",
+        "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。握在重心稍后，短杆贴肘。",
+        "transition": "尽染。翻卷的母材从外缘贯穿到孔壁，深处保留湿润的青黑色。",
+        "surface": "石刃的崩口露出浅色断面，左侧裂纹内层呈青黑色。",
+        "preserve": "保留菱形白嵌片、红绳结、铜网珠坠和浅木杆。"
+      },
+      "reference": "e5d1e6aa4f26adf480f9d52b56f2b00588e384afa43d4545d04d9d9963d6a103",
+      "media": {
+        "body.glb": "244092920632ff4a257a7e8aa30a5cd2f1d0d4b8d82a877b6b67892fbe973250",
+        "form.webp": "ee2538701a1d600c43bb92cb2b5ff4e519534cf0c6df354908be6df54b81f55a",
+        "rig.glb": "a7983145bbe1c8b897c17b5352d9891632cce01cb7cc9c0082c231ee76ee167c",
+        "animation.glb": "4da46b68876241723a5fa24f640b09f9385a64baec04f5e46025304f479edfc3",
+        "worn.webp": "a15c5534a360d75877e229b1e635a2bb336f4ff203659ff7136a8db8de7cb218",
+        "first-person.webp": "028ef750fc89e495aefe5efb9835bff8b4dd5c3368a1ed244f494774a5635a18",
+        "surface.glb": "364702f07ece5a59fc7bb21c3af9c29d085e4ce65eee748a1982e6b838be8e09",
+        "detail.webp": "e9e7ba6557cbe6aa88f01064342aa387aecc8070fc85fc0024ea3fefecb487ff",
+        "grades.webp": "2b7a49c460098832fd0adff6109c60076569d7042f295ba9cc2c69ce96852adb",
+        "review.webp": "8cfc8ce48a5a9fc89283adc6d73c6148859cf021a5a44bcf8e3755f0b5b0c5a0",
+        "icon.webp": "4f9f8bee8f01d44817cf488919202a98c3e5318f04ce18eaef2c38eaa9b3d0a3",
+        "finish.webp": "e9e7ba6557cbe6aa88f01064342aa387aecc8070fc85fc0024ea3fefecb487ff"
+      },
+      "baseline": "e5d1e6aa4f26adf480f9d52b56f2b00588e384afa43d4545d04d9d9963d6a103"
+    },
+    "geometry": {
+      "reference": "05",
+      "measurements": [
+        {
+          "name": "body",
+          "current": {
+            "ok": true,
+            "digest": "244092920632ff4a257a7e8aa30a5cd2f1d0d4b8d82a877b6b67892fbe973250"
+          },
+          "prior": {
+            "digest": "244092920632ff4a257a7e8aa30a5cd2f1d0d4b8d82a877b6b67892fbe973250"
+          }
+        },
+        {
+          "name": "rig",
+          "current": {
+            "ok": true,
+            "digest": "a7983145bbe1c8b897c17b5352d9891632cce01cb7cc9c0082c231ee76ee167c"
+          },
+          "prior": {
+            "digest": "a7983145bbe1c8b897c17b5352d9891632cce01cb7cc9c0082c231ee76ee167c"
+          }
+        },
+        {
+          "name": "animation",
+          "current": {
+            "ok": true,
+            "digest": "4da46b68876241723a5fa24f640b09f9385a64baec04f5e46025304f479edfc3"
+          },
+          "prior": {
+            "digest": "4da46b68876241723a5fa24f640b09f9385a64baec04f5e46025304f479edfc3"
+          }
+        }
+      ]
+    },
+    "checks": [
+      "body:identical",
+      "rig:identical",
+      "animation:identical"
+    ],
+    "budget": {
+      "vertices": 14354,
+      "triangles": 21419,
+      "absolute": 0.0037367313634604216,
+      "draws": 9,
+      "limit": {
+        "vertices": 14354,
+        "triangles": 21419,
+        "draws": 9,
+        "bytes": 1046984,
+        "images": 11
+      },
+      "bake": {
+        "high": {
+          "vertices": 24446,
+          "triangles": 39356
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 14723,
+        "recesses": 754,
+        "masked": 0,
+        "projected": 8547,
+        "updated": 5904,
+        "low": {
+          "vertices": 14354,
+          "triangles": 21419
+        }
+      },
+      "finish": {
+        "ref": "05",
+        "quality": 91,
+        "bytes": 313071,
+        "limit": 1046984
+      },
+      "images": 11,
+      "bytes": 1021708
+    },
+    "review": {
+      "reviewer": "刀具组交叉复核",
+      "decision": "pass",
+      "fingerprint": "3c3616f11e91f7c0ca1f126f49911d3e91ff913ce9b89de9759fbe2972f7b9fb",
+      "outline": "燧石刃上窄下宽，杆身短，正面的白色菱片和矛尖在同一轴线上。斜看时仍能分清刃背和薄刃。",
+      "structure": "红结压在石刃根部，铜网包住下方白珠，网尾垂在缠绳上方。第一人称前刺和回收时，右拳始终握住短杆后段，杆尾露在手外，矛头与左灯分开。",
+      "transition": "左侧长弧被一处石桥隔成上下两孔。上孔细长，下孔贴近红结，从背面也能看到这处分隔。",
+      "surface": "同侧光下，深褐石刃上的打制凹痕仍有明暗，白贝和网中珠的颗粒感减弱，表面可见细长纹路。红结的交叠处明显暗于绳顶。",
+      "preserve": "菱形白贝仍有完整的窄铜边，红绳、铜网和白珠都能单独辨认。浅木杆与麻绳握把的纹理方向不同。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:09.945Z"
+}

@@ -1,0 +1,48 @@
+{
+  "model": "outfit/cane_d1",
+  "stage": "body",
+  "title": "拐杖 · 沾染 · 形体素模",
+  "note": "乌木杖上端是一枚骨雕弯钩，垂眼与卷须呼应。银箍浮雕海草，杖脚包银。 沾染。珠斑嵌入原有表面。保持本档三视轮廓和既有孔口、接缝，复查持握姿态。弯把贴掌，杖尖朝前。沾染。珠斑有暗根，保留周围未破损的底色和光泽。乌木顺着杖身分出浅色翻边，象牙凹处泛黄，银套口积色。保留卷须、眼睛、吸盘和杖脚。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "拐杖 · 沾染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-cane_d1-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "ccf49dbc2a707ea6ca10ffb97ad149dac7eaab3f5c7fdea5266abd1694eb6e80"
+      ]
+    },
+    "views": {
+      "dir": "outfit-cane_d1-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "16564604d3e1cda0e429f33e8e028b3681a8fe9fb4559b501f0afcbb002d551c"
+      ]
+    }
+  },
+  "brief": {
+    "series": true,
+    "materialOnly": true,
+    "finishFrom": "05",
+    "outline": "乌木杖上端是一枚骨雕弯钩，垂眼与卷须呼应。银箍浮雕海草，杖脚包银。 沾染。珠斑嵌入原有表面。",
+    "structure": "保持本档三视轮廓和既有孔口、接缝，复查持握姿态。弯把贴掌，杖尖朝前。",
+    "transition": "沾染。珠斑有暗根，保留周围未破损的底色和光泽。",
+    "surface": "乌木顺着杖身分出浅色翻边，象牙凹处泛黄，银套口积色。",
+    "preserve": "保留卷须、眼睛、吸盘和杖脚。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:06:07.833Z"
+}

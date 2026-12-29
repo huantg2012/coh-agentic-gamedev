@@ -31,7 +31,7 @@ function parse(bytes){
   const {POSITION,JOINTS_0,WEIGHTS_0}=prims[0].attributes;
   const p=array(POSITION),skin=JOINTS_0!=null?array(JOINTS_0):null,wt=skin?array(WEIGHTS_0):null;
   const bones=j.skins?.[0]?.joints.map(i=>j.nodes[i].name.replaceAll('.',''));
-  const stats={vertices:p.length/3,triangles:0,draws:prims.length,images:j.images.length,bytes:bytes.length};
+  const stats={vertices:p.length/3,triangles:0,draws:prims.length,images:j.images?.length ?? 0,bytes:bytes.length};
   // Compare all local transforms and sockets, not just joint names. Only
   // the mesh node's translated title can differ between art editions.
   const binding={
@@ -39,7 +39,7 @@ function parse(bytes){
     skins:j.skins?.map(s=>({...s,inverseBindMatrices:digest(array(s.inverseBindMatrices))})),
     morphs:j.meshes.map(m=>m.extras?.targetNames??[]),
     materials:j.materials,
-    textureSizes:j.images.map(i=>j.bufferViews[i.bufferView].byteLength),
+    textureSizes:j.images?.map(i=>j.bufferViews[i.bufferView].byteLength),
   };
   const seenTargets=new Set();
   for(const m of j.meshes)for(const f of m.primitives){
@@ -134,7 +134,13 @@ for(const item of files){
     const previous=parse(readFileSync(join(archive(id,'surface',finishFrom),'surface.glb')));
     checkBudget(id,asset,previous,finishFrom+' 版试样');
     const {checkFinish}=await import('./check-finish.mjs');
-    await checkFinish(id,asset,previous,source,live);
+    const recut=briefs[id].series && !briefs[id].materialOnly;
+    let body;
+    if(recut){
+      const dir=proof ? join(root,id) : archive(id,'body',(await import('../near.mjs')).upstream(id).source.review);
+      body=parse(readFileSync(join(dir,'body.glb')));
+    }
+    await checkFinish(id,asset,previous,source,live,body);
   }else{
     assert.deepEqual(asset.binding,source.binding,id+' 改变了绑定、物件层级、形变通道或材质');
     if(live)assert.deepEqual(asset.binding,live.binding,id+' 试样改变了运行时材质或绑定');
@@ -142,7 +148,7 @@ for(const item of files){
   if(item.kind==='weapon'){
     if(proof && briefs[id])assert(asset.artStudy,id+' 缺少新版高模烘焙记录');
     checkWeapon({...item,artStudy:asset.artStudy},asset,makeWeapon);
-    if(!proof && asset.artStudy){
+    if(!proof && asset.artStudy && !briefs[id]?.materialOnly){
       const {inspectWeapon,tests}=await import('./inspect.mjs');
       const result=inspectWeapon(id,bytes,bytes,{tests:tests[id]});
       assert.deepEqual(result.errors,[],id+' '+result.errors.join('、'));

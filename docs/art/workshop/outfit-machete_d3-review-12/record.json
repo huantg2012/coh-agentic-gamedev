@@ -1,0 +1,33 @@
+{
+  "model": "outfit/machete_d3",
+  "stage": "review",
+  "title": "砍刀 · 深染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 11 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "砍刀 · 深染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "砍刀 · 深染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "11",
+    "model": "6e88cb004d735bca48be636c54d13a1e9f6781d810bee0969a9e63fa4af6e8d5",
+    "rig": "b203ba941939451d2aefdd1ea4dbdda30a74e0937d64755dfe57993a19874333",
+    "animation": "4af68a49831514fe43517baa96efcedc5a73834c3d75b49313338456386d20e7",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T17:08:34.196Z"
+}
