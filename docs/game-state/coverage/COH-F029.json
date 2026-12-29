@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "feature": "COH-F029",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "reviewed": [
+    "src/ui/dom/growth-panel.ts"
+  ],
+  "approved": {
+    "src/ui/dom/growth-panel.ts": {
+      "sha": "174e9a1bbf866894ecfa15cbfefebd9b52453b1b975952e29292daedb0a398df",
+      "shape": "9354ce8778401bfea8e3787383fbcfe305ed9d4177c808ff94b52af8f68ee185",
+      "remaining": "0d55309aa2d09c7bac7d8e65717c37b3672bc377bd1697208791ff7efd842693"
+    }
+  }
+}

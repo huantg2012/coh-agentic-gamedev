@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "feature": "COH-F043",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "reviewed": [
+    "docs/progress/decisions-log.md"
+  ],
+  "approved": {
+    "docs/progress/decisions-log.md": {
+      "sha": "b1cd6df79c958a8369f687e55f060c591b3705ae231c37f5037ca862eec4defc",
+      "shape": null
+    }
+  }
+}

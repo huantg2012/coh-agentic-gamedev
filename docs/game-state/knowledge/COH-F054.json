@@ -4,7 +4,7 @@
   "purpose": "同化与疗愈",
   "tradeoffs": ["一次真正难选的归返", "裂隙里有哪些代价"],
   "unknowns": ["仍需真人验证的问题"],
-  "evidence": ["COH-E371"],
+  "evidence": ["COH-E371", "COH-E372"],
   "contractFile": "tools/game-state/assimilation-contracts.ts",
   "contracts": [
     "ASSIM-01", "ASSIM-02", "ASSIM-03", "ASSIM-04",

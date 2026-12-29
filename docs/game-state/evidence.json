@@ -17468,5 +17468,190 @@
         "note": "新档初入晶化林床，尚未同化。取自该次首次深入的入场截图。"
       }
     ]
+  },
+  {
+    "id": "COH-E372",
+    "kind": "runtime",
+    "result": "pass",
+    "date": "2026-12-29",
+    "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+    "scope": "新档在林床搜完第二处得到 6% 同化。第一次归返保留，第二趟未重复获得，归返后定向疗愈到 0%。另验满污增长和广谱冲击。三来源在行装、背包和培养藏逐项一致。验证风险确认、消耗常驻、主源并列预览与两次冷启动，拒绝在培养藏增加同化。",
+    "limitations": "新档沿固定地图和自动输入路线出击。三来源、并列和高同化设定初始条件。旧版九趟同图对照仍归 E371。长期平衡和真实玩家的理解程度待试玩。",
+    "sources": [
+      {
+        "path": "docs/qa/assimilation-loop.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/specs/system-assimilation-healing.md",
+        "role": "spec"
+      },
+      {
+        "path": "docs/design-notes/ui-art-overhaul.md",
+        "role": "doc"
+      },
+      {
+        "path": "tools/qa/check-assimilation-journey.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-field-healing.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-primary-assimilation-ui.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/capture-assimilation.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-assimilation-progress.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/qa/check-assimilation-suite.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/game-state/assimilation-contracts.ts",
+        "role": "test"
+      },
+      {
+        "path": "src/managers/healing-cycle.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/managers/game-state.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/assimilation-readout.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/healing-readout.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/inventory-panel.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/ui/dom/rift-result-panel.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/adjustments.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/broad-opportunity.png",
+        "role": "art",
+        "note": "广谱疗愈会让未用的机会失效"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/contact-field.png",
+        "role": "art",
+        "note": "新档进入晶化林床，尚未同化"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/contact-gate.png",
+        "role": "art",
+        "note": "第一次出发，选择晶化林床"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/contact-receipt.png",
+        "role": "art",
+        "note": "首次深入的增量和当前主源"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/contact.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/cycle.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/drawn.png",
+        "role": "art",
+        "note": "已抽定的去向不受预览影响"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/friendly.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/healed.png",
+        "role": "art",
+        "note": "广谱疗愈后的实际装置损伤"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/lethal-warning.png",
+        "role": "art",
+        "note": "致命排斥，默认返回行装"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/lethal.json",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/opportunity.png",
+        "role": "art",
+        "note": "归返冲击后取得一次定向疗愈机会"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/return-keep.png",
+        "role": "art",
+        "note": "首次豁免时保留林床 6%"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/return-target.png",
+        "role": "art",
+        "note": "第二趟归来后定向疗愈至 0%"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/target-details.png",
+        "role": "art",
+        "note": "疗愈林床前后的适应与排斥"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/target-preview.png",
+        "role": "art",
+        "note": "双来源的定向疗愈预览"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/three-bag.png",
+        "role": "art",
+        "note": "背包里的当前主源和异源排斥"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/three-details.png",
+        "role": "art",
+        "note": "展开数值时保留名单和消耗"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/three-forecast.png",
+        "role": "art",
+        "note": "三来源行装预估与出发代价"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/three-primary.png",
+        "role": "art",
+        "note": "疗愈主源的得失与代价"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/three-sources.png",
+        "role": "art",
+        "note": "选中余烬脊，晶化林床仍为主源"
+      },
+      {
+        "path": "docs/qa/artifacts/assimilation-loop/tie-preview.png",
+        "role": "art",
+        "note": "新的最高并列尚待抽签"
+      }
+    ]
   }
 ]

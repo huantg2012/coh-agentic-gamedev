@@ -88,7 +88,7 @@ function proof(){
   <p><b>${esc(r.result==='extract'?'撤离':r.result==='player_died'?'阵亡':r.result)}</b>　剩余生命 ${r.hp}</p>
   ${join([['视距',r.sightM.toFixed(2)+' 米'],['巡兵察觉',r.patrolSightM.toFixed(2)+' 米'],['移速',r.speedMps.toFixed(2)+' 米/秒'],['受到追击',(r.pursuitMs/1000).toFixed(1)+' 秒'],['带回薪柴',r.kindlingSettled]],([k,v])=>`<div class="row">${k}<b>${v}</b></div>`)}</div>`)}</div>
   <article>${esc(c.scope)}</article>${details('试验方法与取样时机',esc(c.method+c.measurement))}`:''}
-  ${join(data.evidence.toReversed(),e=>`<article class="box">${kicker(stamp(e))}<p>${esc(e.scope)}</p><p class="note">${esc(e.limitations)}</p>${a('#evidence/'+e.id,'查看证据与来源 →')}</article>`)}
+  ${join(data.evidence.toReversed(),e=>`<article class="box">${kicker(stamp(e)+' · '+freshness(e))}<p>${esc(e.scope)}</p><p class="note">${esc(e.limitations)}</p>${a('#evidence/'+e.id,'查看证据与来源 →')}</article>`)}
   ${join(data.unknowns,x=>`<h3 class="block">${esc(x.title)}</h3><article>${prose(x.body)}</article>`)}
   <h3 class="block">实机画面</h3>${steps()}${details('原始图像与记录',refs([...new Set(journey.flatMap(s=>s.proof))]))}`;
 }

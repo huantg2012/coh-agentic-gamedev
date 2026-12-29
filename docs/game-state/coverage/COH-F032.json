@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "feature": "COH-F032",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "reviewed": [
+    "src/ui/dom/rift-hud.ts"
+  ],
+  "approved": {
+    "src/ui/dom/rift-hud.ts": {
+      "sha": "772740c0cc9236bbc0cc6ae27f0489025ca99955cb3f86c1fa15d2d4de8cbbcf",
+      "shape": "bd7c254460afd035e77577f39285eeb96840c6560be0f1e122a3db8bcd46df8e",
+      "remaining": "fbb06d21824fe80bd3c4de759e15c18374ab4ae32bd104918b7d73fd01af44b0"
+    }
+  }
+}

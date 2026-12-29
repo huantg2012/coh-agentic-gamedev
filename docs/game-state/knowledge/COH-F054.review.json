@@ -1,21 +1,24 @@
 {
   "version": 1,
   "feature": "COH-F054",
-  "revision": "8ca4a504237236038919242c860c1dc13b28826f",
+  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
   "groups": {
-    "index": "8d922ce2542e5233ec31695772e5ff0209e79246073283c40b17bc4ecb4f9c91",
-    "rules": "b7c487754b6a3b1c5626b13f64f7dc0bc97cc11dc8a541dfbd4d49c01687c2f3",
-    "implementation": "062d0261ea00e07ce61319090ee4717c14b09b8650c9584a50003c762ee38e58",
-    "dependencies": "b3a4c5b5a79d888e84a78983e23b16ae7e66f50b410ea2094cc626e36eabe22a",
-    "parameters": "44400d9fbdd6bbed327ae09d7742886771f2d88794408a4ab4cf82ad191979c0",
-    "tests": "82e12cb13de34375e3e2c5bb2388ba65b0ba174828b3af65774cd96a6874f92c",
-    "proof": "6dca6dec7469e48da5e3db0c20e1de1fbe7cc6bd7b3e81b3275d34953f82ef34"
+    "index": "9bc0a6cd1ecf246ac8ebd8bcf695b5ac978c3ed79541576866fd30fc7451129b",
+    "rules": "07344bc43cc0c7fd57df8ab43e5f2c70c2ab8c86b8bf4d1c73a7b846c87b7e43",
+    "implementation": "63bf626960f25c0d45e242acd549cb3c260d21069b06f4c230f80ad73752977d",
+    "dependencies": "cdb944c272823ee9b78d84bb4a75d9db7a4c0f30cbfa95876ac062e5351c1d16",
+    "parameters": "1779f9187dcbca53dc50ba1bf66769f2fbbef5502fb06c95f4a0743c0887edc0",
+    "tests": "8a50bb9f4944e315b1f25afcf38f50bc9472fc2ff93e8a92d32313d4975ec62b",
+    "proof": "2a030b3501c3449222a752f2434861b38a7e26ea51d1ba7f92feec2f0ae17e96"
   },
   "indirect": [
+    "src/art/rift-print.ts",
+    "src/art/station-print.ts",
     "src/config/constants.ts",
     "src/config/rift-distance.ts",
     "src/core/event-bus.ts",
     "src/generated/outfit-data.ts",
+    "src/generated/r100-native-worlds.ts",
     "src/generated/r100-world-selection.ts",
     "src/generated/rift-expedition-grade-data.ts",
     "src/generated/upgrade-data.ts",
@@ -46,16 +49,29 @@
     "src/systems/weapon-loot.ts",
     "src/types/events.ts",
     "src/types/rift-checkpoint.ts",
-    "src/ui/assimilation-readout.ts",
     "src/ui/dom/panel-styles.ts",
     "src/ui/dom/print-text.ts",
     "src/ui/dom/rift-loading.ts",
+    "src/ui/dom/rift-pressure-readout.ts",
     "src/utils/random.ts"
   ],
   "pending": [
-    "docs/qa/artifacts/assimilation-primary/contact-field.png",
-    "docs/specs/system-assimilation-healing.md",
-    "tools/game-state/assimilation-contracts.ts"
+    "docs/specs/system-assimilation-healing.md"
   ],
-  "pendingHash": "ca631b7a4976b73067f51efcf4b17a5718c5b92bee80c29ddde7b2b298752fa1"
+  "pendingHash": "07344bc43cc0c7fd57df8ab43e5f2c70c2ab8c86b8bf4d1c73a7b846c87b7e43",
+  "evidenceChanges": {
+    "COH-E371": [
+      "data/assimilation.csv",
+      "src/generated/assimilation-data.ts",
+      "src/managers/game-state.ts",
+      "src/managers/healing-cycle.ts",
+      "src/ui/assimilation-readout.ts",
+      "src/ui/dom/body-report.ts",
+      "src/ui/dom/healing-readout.ts",
+      "src/ui/dom/impact-result-panel.ts",
+      "src/ui/dom/inventory-panel.ts",
+      "src/ui/dom/rift-hud.ts",
+      "src/ui/dom/rift-result-panel.ts"
+    ]
+  }
 }

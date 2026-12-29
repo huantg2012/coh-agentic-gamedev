@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "feature": "COH-F001",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "reviewed": [
+    "src/scenes/purification-scene.ts",
+    "src/scenes/rift-scene.ts"
+  ],
+  "approved": {
+    "src/scenes/purification-scene.ts": {
+      "sha": "7245c394fecedf638e61bd24c70c56dcaa8e8e96eb065b01b1f130d861294379",
+      "shape": "322c12c4fd3802d7f080b056d09bf8253a3656c86c15dd20de3faa1e486f44a0",
+      "remaining": "8835ae16894aedcf14df31df36f314fbc388ca15ed9550717376fc9e4a953774"
+    },
+    "src/scenes/rift-scene.ts": {
+      "sha": "08bef4468a539094bf237e32f4384f1c78fe3cba24a389fdbfd9ae3ee034e30c",
+      "shape": "a719721e02e054c9dcb2636e38176b09b05d72353d4b479495cf7b23a874c1de",
+      "remaining": "6e440c4dfcedb07b822ddb64dd5b90a4ef6eaa24ae7de9b50a4693a4cf077cad"
+    }
+  }
+}

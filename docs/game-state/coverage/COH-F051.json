@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "feature": "COH-F051",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "reviewed": [
+    "src/arsenal/graph.ts"
+  ],
+  "approved": {
+    "src/arsenal/graph.ts": {
+      "sha": "4f84f18ea62f484dab06d4e192f19c22242424c8c3a09e58fb8786a1cc6849cb",
+      "shape": "2a937cde5aaa1b928936ffb07965741fc50e75b879809a06ef50082989837765"
+    }
+  }
+}

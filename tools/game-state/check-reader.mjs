@@ -27,10 +27,13 @@ try{
   await page.goto(path('knowledge/'+id)+'#journey/4');
   await page.waitForURL(map+'#'+id+'/journey/4');
   await page.waitForSelector('.photo');
-  const counts=await page.evaluate(()=>{
-    const {features,guides,health}=JSON.parse(document.querySelector('#atlas-data').textContent);
-    return {systems:features.length,guides:guides.map(g=>g.id),assigned:health.groups[0].paths.length};
-  });
+  const counts=await page.evaluate(id=>{
+    const {features,guides,health,evidence}=JSON.parse(document.querySelector('#atlas-data').textContent);
+    const guide=guides.find(g=>g.id===id);
+    const owner=path=>evidence.findLast(e=>guide.evidence.some(record=>record.id===e.id)&&e.sources.some(s=>s.path===path)).id;
+    return {systems:features.length,guides:guides.map(g=>g.id),assigned:health.groups[0].paths.length,
+      photo:owner(guide.journey[4].photos[0]),sample:owner(guide.comparison)};
+  },id);
   assert.ok(counts.guides.includes(id));
   {
     const width=1440;
@@ -50,6 +53,7 @@ try{
       if(n===2)await check(width+'-choice');
     }
     await click('#manual a[href="#'+id+'/journey/4"]');
+    assert.ok((await page.innerText('#manual figcaption')).includes(counts.photo));
     await click('.thumbs button:nth-child(2)');
     await page.waitForSelector('.thumbs button:nth-child(2)[aria-pressed=true]');
     await click('.photo');
@@ -72,8 +76,9 @@ try{
     await topic('proof');
     await click('[data-grade=low]');
     assert.equal(await page.locator('.stat').count(),3);
+    assert.ok((await page.locator('#manual .note').filter({hasText:'地图种子'}).innerText()).includes(counts.sample));
     await check(width+'-proof');
-    await click('#manual a[href="#'+id+'/evidence/COH-E371"]');
+    await click('#manual a[href="#'+id+'/evidence/'+counts.sample+'"]');
     await page.waitForSelector('.evidence-body');
     await page.goBack();
     await page.waitForSelector('.stat');

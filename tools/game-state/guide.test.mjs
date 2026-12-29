@@ -25,6 +25,13 @@ test('the player journey and agent lookup share active rules, references and evi
   assert.equal(trace(doc,doc.evidence.at(-1).id).journey.length,doc.journey.length);
   assert.equal(doc.decisions[0].entries.at(-1).id,'DEC-232');
   assert.ok(doc.decisions[0].entries.some(e=>e.id==='DEC-228'));
+  // Screenshots and archived route comparisons may come from different versions.
+  for (const path of doc.journey.flatMap(step=>step.photos)) {
+    assert.ok(doc.proofIndex[path]?.caption, path);
+    assert.ok(doc.evidence.some(e=>e.id===doc.proofIndex[path].id),path);
+  }
+  const comparison=doc.journey.flatMap(step=>step.proof).find(file=>file.endsWith('/comparison.json'));
+  assert.ok(doc.evidence.some(e=>e.id===doc.proofIndex[comparison]?.id),comparison);
 });
 
 test('batch comparison agrees with game-state on changed, missing, unchanged and unknown sources',t=>{

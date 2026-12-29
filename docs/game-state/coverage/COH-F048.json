@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "feature": "COH-F048",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "reviewed": [
+    "package.json"
+  ],
+  "approved": {
+    "package.json": {
+      "sha": "58190920a956a1427ac20a60102c8cb1605bbe19c302a8553431542cf4f47c57",
+      "shape": "210817313bb037495092632d299e8d81185fa96e0611740e2406295bb6242daf"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "feature": "COH-F002",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "reviewed": [
+    "src/ui/dom/field-styles.ts",
+    "src/ui/dom/pack-styles.ts"
+  ],
+  "approved": {
+    "src/ui/dom/field-styles.ts": {
+      "sha": "970851d9d10bd3be96e1f18d94fde528c7143bd617903cf64f03b49935c79e2f",
+      "shape": "3f8d83090406cbae3fd7a194fd8905ee90bd6be042bcaf1b4efb8ce1cb8fa646"
+    },
+    "src/ui/dom/pack-styles.ts": {
+      "sha": "f9c8682fcfd5053682c7a8905bc67b291d9918ea73a9252dbfa74421b2fefed4",
+      "shape": "c554a88b0851ffdae97fe765f06fa66dff17f676b3b9d0cd6a7d8aac55441f8e"
+    }
+  }
+}

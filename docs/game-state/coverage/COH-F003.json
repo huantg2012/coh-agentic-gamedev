@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "feature": "COH-F003",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "reviewed": [
+    "docs/specs/system-purification-impact.md",
+    "src/managers/game-state.ts",
+    "src/ui/dom/departure-styles.ts",
+    "src/ui/dom/inventory-panel.ts",
+    "src/ui/dom/outfit-panel.ts",
+    "src/ui/inventory-presenter.ts"
+  ],
+  "approved": {
+    "docs/specs/system-purification-impact.md": {
+      "sha": "89536b915af13f64444b8ec8a9b10ec17b8e51dd33f6f4e09da8e9b8e39f383f",
+      "shape": null
+    },
+    "src/managers/game-state.ts": {
+      "sha": "15bebb413c1fcfe6c1155a30444297354c224395f06aff011a056a585d29bb17",
+      "shape": "03569c1e8fc0ee86a2441c0c8d12b49180abec8e0693a485c65a8c3db50341c9",
+      "remaining": "7f58630758dd2a9373e83083fb8f32d9a0d884f831bd56d4a19ff701cc223b08"
+    },
+    "src/ui/dom/departure-styles.ts": {
+      "sha": "beb71b82147b413e3bcd1ed5c7783696457cd0efd19098bfab38d61853d1648e",
+      "shape": "65ec416983479ccf392d8e5d0ebcdda18c0c39336cb9269a782a0c502fd365c4"
+    },
+    "src/ui/dom/inventory-panel.ts": {
+      "sha": "31e99d6d80206ce51aa198572836d107534addd9c22b8faf8cbb0296e91740b4",
+      "shape": "83aed70989cdb96372fb930de453d8015cfc327a1da412ed23d6d433a6a3fc4c",
+      "remaining": "9c4d4c18c559e74ae02635e1c99cd4a751d70a782c5a30f1a94c268c6d5003ba"
+    },
+    "src/ui/dom/outfit-panel.ts": {
+      "sha": "d8fa7c373a2de117421e4658f11d1c135ef8f2792bde002f7e76867242b86b11",
+      "shape": "00073fec543a0d50bbb47e85b3865224852af8b1ca4cd78cef394e96e353bd26"
+    },
+    "src/ui/inventory-presenter.ts": {
+      "sha": "133c2a1fe1a378c012ec9aec02f4925f49d9fbc5557d58d730a4478dfba56fc2",
+      "shape": "8de059bc38d9e432e959b93eb075ee0046e224329d61785eeb6e25ca6e0eca75"
+    }
+  }
+}

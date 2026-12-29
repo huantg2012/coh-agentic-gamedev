@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "feature": "COH-F004",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "reviewed": [
+    "src/ui/dom/impact-result-panel.ts",
+    "src/ui/dom/rift-result-panel.ts"
+  ],
+  "approved": {
+    "src/ui/dom/impact-result-panel.ts": {
+      "sha": "ed2640b6c70703ad1e5589cafbba34ec801c7ba25385bc9950bbc97938342d93",
+      "shape": "ad2a93af525b0bd7514818b07ac0ff567003955f959c972ce7a93205c8f77e45",
+      "remaining": "d512b3ca87f14a4548614aefd1a34fa4bc227165d0e9b5c34785c61c58ab491a"
+    },
+    "src/ui/dom/rift-result-panel.ts": {
+      "sha": "623c47f4b7822b24e163dc330b79d343562e8c136ea291c07e8808a619ce9eb0",
+      "shape": "ed1bc25d4b0486507a3ff91ca4199ef028cab7f374f80fd603159d9aaa47db54",
+      "remaining": "c36dbf5c81314f3b2830cd786af05fc18cad5a37e6ac4f3904e53eecbe03bd0f"
+    }
+  }
+}

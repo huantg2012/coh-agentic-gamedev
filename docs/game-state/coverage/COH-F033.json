@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "feature": "COH-F033",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "70e777d9120b9280601aa7dc85bc74b5591ec502",
+  "reviewed": [
+    "src/ui/dom/purification-hud.ts"
+  ],
+  "approved": {
+    "src/ui/dom/purification-hud.ts": {
+      "sha": "ba8a94cd4bd5a071cfe81fd46f6d35aa78120509d1454ee8625118757f97970d",
+      "shape": "182c83c2f62a1c38db29181741af2de8aa573e9d5f079cb2020216afcb281486"
+    }
+  }
+}
