@@ -1,0 +1,33 @@
+{
+  "model": "outfit/iron_hammer_d3",
+  "stage": "review",
+  "title": "铁锤 · 深染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 05 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "铁锤 · 深染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "铁锤 · 深染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "05",
+    "model": "8bbc276a07f8bf810ecd169b2d85563ec659ecc0d4fa1c52bbb62bbe0e1bb961",
+    "rig": "669bc70977ee957f0a7fe8ef8658cc1c36447de94ac12909c45da0a3a51e5a61",
+    "animation": "4d91ced20648d7c8b9e284a036fac42841789806232c18e3e7cc3d328aee7d13",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T15:24:18.462Z"
+}

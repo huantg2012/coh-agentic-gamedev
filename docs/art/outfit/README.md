@@ -47,7 +47,7 @@
 |旧藏|13|65|旧档仍可用的十三件污染物，保留历史能力|
 |受染武器|72|504|18 件在用武器各 4 档，独立七道工序|
 |受染防具|224|1,568|56 件防具各 4 档，独立七道工序|
-|有效工序合计|461|3,069|另有 360 条修订前工序和 334 条第一人称摄影记录，工坊历史共 3,763 条|
+|有效工序合计|461|3,069|另有 720 条修订前工序和 406 条第一人称摄影记录，工坊历史共 4,195 条|
 
 ### 武器和穿戴件的归档要求
 
@@ -70,7 +70,7 @@
 | `edge_x`、`edge_y` | 工坊局部坐标中的接触点。第一人称在判定时对齐刃口、锤头或叉尖。 |
 | `hand_y`、`draw_in`、`rest_pitch` | 近景专用的接触抬手、回拉和待机俯仰修正，仅影响视野内的位置。 |
 
-编辑参数后用 `npm run generate:arsenal` 更新正式表，运行 `npm run check:arsenal` 核对接触和回收。运行 `npm run check:arsenal:near` 会让工坊从归档成品重拍 207 张近景，逐件对照最新有效版本。母型中 39 件使用 03 版，12 件使用 02 版。受染武器、手套、护腕和衣物有 153 件使用 04 版六姿态近景。拐杖的侵染、深染和尽染三件移开了食指下方的凸起，使用 05 版造型和 06 版摄影。摄影记录指向实际使用的造型、绑定和动作版本。
+编辑参数后用 `npm run generate:arsenal` 更新正式表，运行 `npm run check:arsenal` 核对接触和回收。运行 `npm run check:arsenal:near` 会让工坊从归档成品重拍 207 张近景，逐件对照最新有效版本。母型中 39 件使用 03 版，12 件使用 02 版。受染手套、护腕和衣物共 84 件使用 04 版六姿态近景。受染武器有 69 件使用 05 版造型、06 版摄影。拐杖的侵染、深染和尽染三件使用 07 版造型、08 版摄影。摄影记录指向实际使用的造型、绑定和动作版本。
 
 复拍时工具会核对各文件的校验值，分别报告图片文件完全一致的数量和有微小像素差异的数量，不写入工坊，也不发布模型。对新拍的图片要求逐字节一致时，用 `npm run check:arsenal:near -- --exact`。详见[检查范围](../../qa/arsenal.md#rephoto)。若版本或画面不同，先检查输入、Chrome 版本和渲染环境。确有改版时按对应工序提交新版本。
 
@@ -90,13 +90,26 @@
 4. 武器按[握点与接触点](../../../tools/outfit/dye/landmarks.mjs)固定原有握柄、受力点与对应材质。可先用 `ARSENAL_DYE=4 OUTFIT_GRIP_PROOF=1 node --import tsx tools/arsenal/check-grips.mjs crowbar` 检查一件试样。棍、矛、刀另用同样参数运行 `club-contact.mjs`，检查连击期间是否碰到提灯、手套和靶子。
 5. 发布后运行 `npm run check:arsenal`。按改动部位复核动作和镜头。性能只抽样，选能代表本次变化的搭配，在同一台空闲机器上对照母型。例如 `OUTFIT_BENCH_SET=crowbar npm run check:arsenal:dye-perf` 比较尽染撬棍的第一人称和整套试穿。若修改了其他档位，可用 `OUTFIT_BENCH_GRADES=2` 指定侵染。样本选择和结果见[装备受染检查](../../qa/equipment-dye.md)。
 
-#### 受染改变主体时，先验收素模
+#### 四档武器的制作与验收
 
-[尽染棒球棍的工坊试样](../../../model-showroom.html?study=workshop&model=outfit%2Fbaseball_bat_d4&stage=surface&revision=outfit-baseball_bat_d4-surface-05)沿用 [01 版原画](../workshop/outfit-baseball_bat_d4-concept-01/concept.webp)和[三视图](../workshop/outfit-baseball_bat_d4-views-01/views.webp)。可直接看[同光照对照](../workshop/outfit-baseball_bat_d4-surface-05/compare.webp)、[四个转向](../workshop/outfit-baseball_bat_d4-surface-05/views.webp)和[握柄上方的木纹](../workshop/outfit-baseball_bat_d4-surface-05/grain.webp)。左边是原版，右边是试样。游戏仍用上一次整体验收的模型。
+[新行程武器表](../../../data/arsenal-combos.csv)决定在用器型，[品质表](../../../data/weapon-qualities.csv)决定每款的四档。批量制样和摄影用 `dye:weapon`，只选当前 18 款四档的 72 件。`weapon` 还会选中母型和历史武器，不适合这项工作。单款用 `dye:武器编号`。只改其中一档时用完整实物编号。现有原画、三视图、旧版工序和制作人评审一律保留。不同物件的空闲版本号不同，按核对过的编号分批归档。
+
+| 工序 | 对照原画时看什么 | 生成工具检查什么 |
+| --- | --- | --- |
+| 定位 | 逐把标记污染起点、母材、必须保留的标志与受力面。看[原画说明](../../../tools/outfit/dye/boards/weapon.md)和[撬棍原画说明](../../../tools/outfit/dye/boards/pilots.md)。 | 素模记录采用的原画、三视图版本和文件摘要。 |
+| 沾染、侵染 | 先在母材表面起珠，再沿木纹、锻纹或布边掀开。迎光观察，凸起要有根部和过渡。 | 将减面前的对应材质与原始部件比较。如果母材完整保留，只增添零件，就停止制样。减面后检查预定区域的实体。 |
+| 深染、尽染 | 关掉材质，从正、侧、背面确认分裂、回接和负形。保留刃线、接头与握姿空间。 | 用指定母材查孔口两侧实边，用全部材质查贯通视线，漆面、刻线和背板也不可挡孔。 |
+| 材质、动作 | 侧光看卷边、转角和孔壁。纹理跟随成形后的表面与厚度。再看两手、提灯、击打和回收。 | 原握点、有效接触点、材质集合、贴图和母型预算沿用既有检查。发布后从正式文件重查孔位和装备映射。 |
+
+[结构检查](../../../tools/outfit/dye/weapon.mjs)随制样和 `check:arsenal` 执行，不需维护单独的验收表。制作脚本通过 `o.carving` 记录局部坐标系 `frame` 和母材 `materials`。低档用 `boxes` 圈定形变区域，高档用 `openings` 标出孔位、左右实边与内部可见区间。弯钩等斜向结构可改用 `rays` 标出命中及透空的视线。木面与漆面等必须保持共边的位置使用 `lockBorder`。这些数据只在离线制作与校验中使用。自动检查无法判断纹理是否自然，也无法代替转面目检。
+
+#### 尽染棒球棍样板
+
+[尽染棒球棍的工坊试样](../../../model-showroom.html?study=workshop&model=outfit%2Fbaseball_bat_d4&stage=surface&revision=outfit-baseball_bat_d4-surface-05)沿用 [01 版原画](../workshop/outfit-baseball_bat_d4-concept-01/concept.webp)和[三视图](../workshop/outfit-baseball_bat_d4-views-01/views.webp)。可直接看[同光照对照](../workshop/outfit-baseball_bat_d4-surface-05/compare.webp)、[四个转向](../workshop/outfit-baseball_bat_d4-surface-05/views.webp)和[握柄上方的木纹](../workshop/outfit-baseball_bat_d4-surface-05/grain.webp)。对照图左边是修订前的成品，右边是已发布的样板。游戏采用的模型与这份样板逐字节相同。
 
 在这次改动前，比较 18 把尽染武器在受染加工前后的母型网格（离线减面前），11 把只增加零件，2 把移动了原有顶点，5 把切掉了部分原面。这能解释为什么不同武器容易出现相似的镶边感。原棒球棍保留了整根木身和两圈漆，再用铸金属材质的卷边围出空隙。旧工具要求新增零件，接触检查能判断零件是否悬空，却无法判断木身有没有真正裂开。
 
-1. 先从原画标出必须保留的受力点、要消失的原面和能看穿的方向。盐斑、扣件等附着物仍可用附加零件。图中若有撕裂、回卷或贯穿，就在制作母型时改造该部位。关掉材质后，正面、侧面和背面应能读出原画的结构。
+1. 以皮握把、白星、顶端两道红漆和三击接触面为定位依据。保留星徽的木质底座，去掉原有整根圆木和连续漆环。
 2. [棒球棍](../../../tools/outfit/dye/ash.mjs)以同一块梣木生成外皮、孔口和内壁。红漆只占现存木面，白星下方留出连续木料。使用成形后的弧长铺木纹，孔壁按实际厚度展开。近看握柄上方，纤维应该顺势分流，不能整片折成同一个弯，也不能在孔壁拉成横线。
 3. 主体替换使用 `carving` 声明材质和开孔位置。[减面工具](../../../tools/outfit/dye/sculpt.mjs)保留木材与漆面的共边，减面后从正、侧两向抽查五处孔位。每处都要能看穿中间的三条视线，且左右两侧有实体。最后复核握点、三击接触位置、持握画面和母型预算。其他器型应按各自的结构设计选择检查位置。
 

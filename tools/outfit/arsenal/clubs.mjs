@@ -1,5 +1,6 @@
+import { ebony, sleeve, bruise, hook } from '../dye/split-stock.mjs';
 import { splitAsh } from '../dye/ash.mjs';
-import { Vector3, CatmullRomCurve3 } from 'three';
+import { Color, Vector3, CatmullRomCurve3 } from 'three';
 import { pi, tau, sin, cos, lerp, arc, rand, sides, ellipse, signPow } from '../sculpt.mjs';
 import {
   dye,
@@ -119,12 +120,18 @@ function emblem(o) {
           0.076,
           0.003,
         );
-        for (const v of [0.064, 0.098, -0.054]) o.box([0, v, 0.082], [v < 0 ? 0.114 : 0.08, 0.011, 0.019], polished, 'bronzed', 0.004);
-        for (let j = 0; j < 2; j++) o.oval([0, 0.033 - j * 0.054, 0.078], [0.009, 0.014, 0.009], deep, 'inlay', straight, 8);
+        for (const v of [0.064, 0.098, -0.054])
+          o.box([0, v, 0.082], [v < 0 ? 0.114 : 0.08, 0.011, 0.019], polished, 'bronzed', 0.004);
+        for (let j = 0; j < 2; j++)
+          o.oval([0, 0.033 - j * 0.054, 0.078], [0.009, 0.014, 0.009], deep, 'inlay', straight, 8);
         for (let j = 0; j < 3; j++)
           edge(
             o,
-            (t) => [(t - 0.5) * (0.247 - j * 0.049), -0.065 - 0.026 * j + 0.018 * sin(t * 10 + j), 0.071 + 0.008 * j],
+            (t) => [
+              (t - 0.5) * (0.247 - j * 0.049),
+              -0.065 - 0.026 * j + 0.018 * sin(t * 10 + j),
+              0.071 + 0.008 * j,
+            ],
             [0.001, 0.01, 0.004, 0.008, 0.001],
             j === 1 ? gilt : polished,
             'bronzed',
@@ -134,7 +141,14 @@ function emblem(o) {
       for (const d of sides)
         for (let j = 0; j < 7; j++) {
           const a = j * 0.316 - 1.21;
-          o.oval([d * 0.193 * cos(a), 0.19 * sin(a), 0.039], [0.019, 0.05, 0.015], gilt, 'bronzed', [0, 0, d * (a - 0.318)], 9);
+          o.oval(
+            [d * 0.193 * cos(a), 0.19 * sin(a), 0.039],
+            [0.019, 0.05, 0.015],
+            gilt,
+            'bronzed',
+            [0, 0, d * (a - 0.318)],
+            9,
+          );
         }
     });
 }
@@ -229,13 +243,59 @@ export function baseball_bat(o, grade) {
     return [r * sin(a), y, r * cos(a)];
   };
   let starFace;
-  if (grade === 4) {
+  if (grade >= 3) {
     // The knob and the tenon under the wrap survive. The stock ends inside the cuff.
     const butt = [-0.389, -0.381, -0.366, -0.345, -0.32, -0.301, -0.28, -0.26, -0.231, 0.018, 0.223];
-    o.lathe(butt.map((y) => [y, profile(rows, y)[0]]), maple, 'wood', 30);
-    starFace = splitAsh(o, warp);
+    o.lathe(
+      butt.map((y) => [y, profile(rows, y)[0]]),
+      maple,
+      'wood',
+      30,
+    );
+    starFace = splitAsh(o, warp, grade);
   } else {
-    o.patch(37, 64, (u, t) => warp(u * tau, lerp(-0.389, 1.601, t)), maple, 'wood', false, true);
+    if (grade) {
+      // A small lenticel in the grain to the right of the star opens
+      // upward along a single fibre, before the barrel splits in two.
+      const fold = (a, y) => {
+        const bend = grade === 1 ? 0.89 : 1.12 + 3.34 * (y - 1.102);
+        const delta = Math.atan2(sin(a - bend), cos(a - bend));
+        const spot = bruise(Math.hypot(delta * 6.4, (y - 1.087) * 38));
+        const raised = smooth(0.8, 1.105, y) * smooth(1.27, 1.112, y);
+        const dist = Math.abs(delta);
+        const vein = raised * bell(dist / 0.34);
+        const ridge = raised * bell((dist - 0.317) / 0.126);
+        const h = grade === 1 ? spot.height : 0.043 * ridge + 0.012 * vein;
+        const color = new Color(maple(...warp(a, y)));
+        if (grade === 1) spot.tint(color);
+        else color.lerp(new Color(0x173831), clamp(1.42 * vein)).lerp(new Color(0xe4ca94), ridge * 0.48);
+        return [h, color.getHex()];
+      };
+      const colors = [];
+      o.patch(
+        57,
+        84,
+        (u, t) => {
+          const a = u * tau,
+            y = lerp(-0.389, 1.601, t);
+          const [h, color] = fold(a, y);
+          colors.push(color);
+          return warp(a, y, h);
+        },
+        (_x, _y, _z, k) => colors[k],
+        'wood',
+        false,
+        true,
+      );
+      o.carving = {
+        frame: o.matrix.clone(),
+        materials: ['wood'],
+        boxes:
+          grade === 1
+            ? [[0.102, 1.048, 0.086, 0.159, 1.125, 0.139]]
+            : [[0.171, 1.024, 0.012, 0.223, 1.217, 0.119]],
+      };
+    } else o.patch(37, 64, (u, t) => warp(u * tau, lerp(-0.389, 1.601, t)), maple, 'wood', false, true);
     for (let i = 0; i < 45; i++) {
       const y = 0.318 + rand(i) * 0.996,
         a = i * 2.3918,
@@ -278,20 +338,15 @@ export function baseball_bat(o, grade) {
   }
 }
 
-export function cane(o) {
-  fluted(
-    o,
-    [
-      [-0.613, 0.048],
-      [-0.264, 0.054],
-      [0.467, 0.056],
-      [0.94, 0.069],
-    ],
-    12,
-    dye(0x261f1c, 0x553d32, 0.28),
-    0.133,
-    'wood',
-  );
+export function cane(o, grade) {
+  const shaft = [
+    [-0.613, 0.048],
+    [-0.264, 0.054],
+    [0.467, 0.056],
+    [0.94, 0.069],
+  ];
+  if (grade) ebony(o, grade, shaft);
+  else fluted(o, shaft, 12, dye(0x261f1c, 0x553d32, 0.28), 0.133, 'wood');
   ivy(o, -0.722, -0.541, 0.065, tempered, silver, 4);
   ivy(o, 0.853, 1.087, 0.084, tempered, silver, 5);
   o.oval([0, -0.717, 0], [0.052, 0.044, 0.052], pewter, 'steel');
@@ -398,7 +453,7 @@ export function cane(o) {
       }
     });
 }
-export function telescopic_baton(o) {
+export function telescopic_baton(o, grade) {
   const midnight = dye(0x1e2542, 0x514460, 0.35);
   tube(o, -0.25, 0.267, 0.082, midnight, 'rawhide');
   for (const s of sides)
@@ -440,22 +495,25 @@ export function telescopic_baton(o) {
     const r = 0.077 - 0.011 * i,
       y = end[i],
       b = end[i + 1];
-    tube(o, y, b, r, pewter, 'steel', r - 0.003, 24);
-    for (let j = 0; j < 4; j++) {
-      const a = (j * pi) / 2 + 0.373;
-      crook(
-        o,
-        [
-          [r * sin(a), y + 0.023, r * cos(a)],
-          [(r - 0.003) * sin(a), b - 0.01, (r - 0.003) * cos(a)],
-        ],
-        0.00158,
-        silver,
-        'keen',
-        2,
-        4,
-      );
-    }
+    const affected = grade && (i === 2 || grade === 4 || (grade === 3 && i === 1));
+    if (affected) sleeve(o, grade, i, y, b, r);
+    else tube(o, y, b, r, pewter, 'steel', r - 0.003, 24);
+    if (!affected)
+      for (let j = 0; j < 4; j++) {
+        const a = (j * pi) / 2 + 0.373;
+        crook(
+          o,
+          [
+            [r * sin(a), y + 0.023, r * cos(a)],
+            [(r - 0.003) * sin(a), b - 0.01, (r - 0.003) * cos(a)],
+          ],
+          0.00158,
+          silver,
+          'keen',
+          2,
+          4,
+        );
+      }
     collar(o, b, r + 0.007, 0.035, brassWear, gold);
     hoop(o, b - 0.026, r - 0.002, 0.00261, deep, 'cast');
   }
@@ -465,7 +523,7 @@ export function telescopic_baton(o) {
 
 /** The expedition's first tool. A real split between the two forged toes.
  * Each face of the hex bar has its own breaks in the enamel. */
-export function crowbar(o) {
+export function crowbar(o, grade) {
   const ruby = dye(0x922218, 0xa8734f, 0.38),
     grime = dye(0x423027, 0x855636, 0.52);
   const radial = (a, y, d = 0, r = 0.061) => [(r + d) * sin(a), y, (r + d) * cos(a)];
@@ -484,7 +542,11 @@ export function crowbar(o) {
         4,
         9,
         (u, v, k, b) =>
-          face(clamp(spot + w * (u - 0.5) * sin(pi * v) ** 0.491 * (0.42 + rand(k + b * 133 + i * 52)), 0.001, 0.999), y + h * v, 0.0007),
+          face(
+            clamp(spot + w * (u - 0.5) * sin(pi * v) ** 0.491 * (0.42 + rand(k + b * 133 + i * 52)), 0.001, 0.999),
+            y + h * v,
+            0.0007,
+          ),
         i % 5 ? grime : pewter,
         i % 5 ? 'cast' : 'steel',
       );
@@ -492,7 +554,14 @@ export function crowbar(o) {
     for (let i = 0; i < 7; i++) {
       const y = 0.29 + 0.76 * rand(j * 61 + i * 125),
         d = rand(3 * i + j * 19);
-      edge(o, (t) => face(0.003, y + d * 0.073 * t, 0.0004), [0.0003, 0.00192, 0.0002], i % 4 ? salt : tempered, 'steel', 4);
+      edge(
+        o,
+        (t) => face(0.003, y + d * 0.073 * t, 0.0004),
+        [0.0003, 0.00192, 0.0002],
+        i % 4 ? salt : tempered,
+        'steel',
+        4,
+      );
     }
   }
   // Constant-radius bend gives way to two separate hammered wedges, wider in depth.
@@ -505,7 +574,8 @@ export function crowbar(o) {
       z = (0.062 + t * t * 0.021 + d) * signPow(sin(v), 0.79);
     return [-r + (r + h) * cos(a), 1.147 + (r + h) * sin(a), z];
   };
-  o.patch(18, 37, (u, t) => bend(u, t), dye(0x372624, 0x975636, 0.49), 'cast', false, true);
+  if (grade) hook(o, grade, bend);
+  else o.patch(18, 37, (u, t) => bend(u, t), dye(0x372624, 0x975636, 0.49), 'cast', false, true);
   // The enamel loses its straight cut at the bend. A band of bare iron
   // shows through the paint where the shaft has been working against stone.
   o.patch(
@@ -521,6 +591,7 @@ export function crowbar(o) {
     true,
   );
   for (let i = 0; i < 6; i++) {
+    if (grade && i > 0 && i < 5) continue;
     const a = (i + 0.54) / 6;
     edge(o, (t) => bend(a, t, 0.0003), [0.0004, 0.0021, 0.0007, 0.001, 0.003], pewter, 'steel', 23);
   }
@@ -535,12 +606,14 @@ export function crowbar(o) {
     o.patch(18, 9, (u, t) => prong(u, t), dye(0x624636, 0xd4bca0, 0.57), 'steel', s < 0, true);
     o.patch(18, 3, (u, t) => prong(u, 0.709 + 0.291 * t, 0.0006), pewter, 'steel', s < 0, true);
     o.patch(18, 1, (u, t) => mix(prong(u, 1), [-0.461, 1.202, 0.052 * s], t), silver, 'keen');
-    for (const u of [0.126, 0.374, 0.624, 0.876]) edge(o, (t) => prong(u, t), [0.001, 0.002, 0.004], silver, 'keen', 7);
+    for (const u of [0.126, 0.374, 0.624, 0.876])
+      edge(o, (t) => prong(u, t), [0.001, 0.002, 0.004], silver, 'keen', 7);
   }
   binding(o, -0.266, 0.234, 0.069, dye(0x492519, 0x87543b, 0.49), 9, 0x8f512b, false);
   for (const y of [-0.263, 0.228]) {
     collar(o, y, 0.078, 0.064, grime, brassWear, 'cast');
-    for (let i = 0; i < 7; i++) o.scope([0, 0, 0], [0, (i * tau) / 7 + 0.386, 0], 1, () => rivet(o, [0, y, 0.073], 0.009, gold));
+    for (let i = 0; i < 7; i++)
+      o.scope([0, 0, 0], [0, (i * tau) / 7 + 0.386, 0], 1, () => rivet(o, [0, y, 0.073], 0.009, gold));
   }
   crook(
     o,
@@ -598,7 +671,8 @@ export function crowbar(o) {
     );
   collar(o, 0.951, 0.094, 0.213, verdigris, gold, 'bronzed');
   for (const s of sides)
-    for (const y of [0.883, 1.017]) o.scope([0.087 * s, y, 0], [0, (s * pi) / 2, 0], 1, () => rivet(o, [0, 0, 0], 0.011, brassWear));
+    for (const y of [0.883, 1.017])
+      o.scope([0.087 * s, y, 0], [0, (s * pi) / 2, 0], 1, () => rivet(o, [0, 0, 0], 0.011, brassWear));
   compass(o, [0, 0.951, 0.092], 0.092, false);
   twirl(o, 0.797, 0.84, 0.064, 1.612, 0.0086, rope);
   crook(
@@ -618,7 +692,8 @@ export function crowbar(o) {
     29,
     6,
   );
-  for (let j = 0; j < 3; j++) o.ring([0.083, 0.782 + 0.009 * j, 0.018], 0.014, 0.0056, rope, 'twine', [1.48, 0.093, 0.183], 12);
+  for (let j = 0; j < 3; j++)
+    o.ring([0.083, 0.782 + 0.009 * j, 0.018], 0.014, 0.0056, rope, 'twine', [1.48, 0.093, 0.183], 12);
   o.scope([0.094, 0.617, 0.041], straight, 1, () => {
     collar(o, 0, 0.022, 0.029, bronze, polished);
     crook(

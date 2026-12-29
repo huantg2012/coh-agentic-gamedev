@@ -1,0 +1,33 @@
+{
+  "model": "outfit/mallet_d4",
+  "stage": "review",
+  "title": "木槌 · 尽染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 05 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "木槌 · 尽染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "木槌 · 尽染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "05",
+    "model": "f8927e9a81067667b5717caf0acee616ea010c4768782de9cb1ef4dfa825b66e",
+    "rig": "aab682290f8ef6831c5aabcce5a72f68c1eebfe8bba311b60da1f34c199fbeb6",
+    "animation": "337ca5744aef40e3774a04b4f3cf3761bb48c1c1273f8c70902264be05855ced",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T15:24:18.749Z"
+}

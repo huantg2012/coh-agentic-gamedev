@@ -52,17 +52,17 @@ const windows = [
     [1.476, 1.549, 0.39],
   ],
 ];
-function section(y) {
+function section(y, grade) {
   const [radius, drift, ...angles] = profile(sections, y);
-  const widths = windows.map((holes) => {
+  const widths = windows.map((holes, i) => {
     for (const [a, b, w] of holes) {
-      if (y <= a || y >= b) continue;
+      if (y <= a || y >= b || (grade === 3 && (a > 1 || (i !== 0 && i !== 2)))) continue;
       const t = (y - a) / (b - a);
       return w * sin(pi * t) ** 0.735 * (0.94 + 0.19 * t);
     }
     return 0;
   });
-  return { y, radius, drift, angles, widths };
+  return { y, radius, drift, angles, widths, grade };
 }
 function span({ angles, widths }, i) {
   const j = (i + 1) % 6,
@@ -93,7 +93,8 @@ function crossSection(row, i, s) {
   const flow = sin(13 * y + 3 * i);
   const foot = smooth(0.29, 0.513, y) * smooth(1.6, 1.522, y);
   const shield = i === 5 ? smooth(0.82, 0.978, y) * smooth(1.205, 1.104, y) * smooth(0.018, 0.214, edge) : 0;
-  const activity = foot * (1 - shield);
+  const activity =
+    foot * (1 - shield) * (row.grade === 3 ? 0.22 + 0.61 * smooth(0.32, 0.91, y) * smooth(1.53, 1.03, y) : 1);
   const bevel = bell(edge / 0.073);
   const channel = bell((s - 0.25 - 0.023 * flow) / 0.067);
   const line = bell((s - 0.755 + 0.039 * flow) / 0.047);
@@ -108,20 +109,20 @@ function crossSection(row, i, s) {
       0.004 * sin(17 * s + flow));
   return { t, depth, mouth, bevel, channel, line, activity, shield, radius, drift };
 }
-export function splitAsh(o, stock) {
+export function splitAsh(o, stock, grade) {
   function vertex(row, i, s, wall = 0, offset = 0) {
     const { y } = row;
-    const { t, depth, mouth, bevel, channel, line, activity, shield, radius, drift } = crossSection(
-      row,
-      i,
-      s,
-    );
+    const { t, depth, mouth, bevel, channel, line, activity, shield, radius, drift } = crossSection(row, i, s);
     const back = shoulder(y, t);
     const wet = activity * clamp((0.91 + 0.17 * mouth) * bevel + 0.925 * channel + 0.98 * line);
     const exposure = smooth(0.31, 0.6, y) * smooth(1.594, 1.43, y);
     const thickness = 0.055 + 0.008 * sin(3 * t + 9 * y);
     const inner = Math.max(0.008, radius - thickness);
-    const rim = lerp(radius + depth, inner, wall);
+    const r0 =
+      grade === 3
+        ? lerp(stock(0, y)[2], radius, 0.26 + 0.63 * smooth(0.44, 0.88, y) * smooth(1.38, 1.1, y))
+        : radius;
+    const rim = lerp(r0 + depth, Math.min(inner, r0 - 0.018), wall);
     const at = [drift + rim * sin(t), y, rim * cos(t)];
     const original = stock(t, y);
     // Thickness tapers to a rounded lip. The inner wall stays recessed
@@ -139,9 +140,7 @@ export function splitAsh(o, stock) {
     const fold = bell((s - 0.62 - 0.084 * sin(y * 12 + i)) / 0.085);
     const age =
       activity *
-      clamp(
-        0.395 + mouth * 0.29 + 0.23 * cos(3 * i + 4 * y) + 0.247 * sin(s * 11 - y * 9 + i * 8) + 0.31 * fold,
-      );
+      clamp(0.395 + mouth * 0.29 + 0.23 * cos(3 * i + 4 * y) + 0.247 * sin(s * 11 - y * 9 + i * 8) + 0.31 * fold);
     const mineral = clamp(0.87 * smooth(0.28, 0.84, wet) + age * 1.23);
     const glint = clamp(0.32 + 0.23 * cos(14 * y + i * 3) + 0.15 * sin(s * 32)) * (0.32 + 0.68 * mouth);
     const ridge = bell((Math.min(s, 1 - s) - 0.115) / 0.058) * activity;
@@ -155,8 +154,7 @@ export function splitAsh(o, stock) {
     // Both bands travel with the surviving fibres; a torn end can only
     // colour the wood that actually reaches it.
     const warp = smooth(1.08, 1.219, y) * smooth(1.548, 1.421, y) * (1 - 0.95 * back);
-    const lift =
-      warp * (0.025 * sin(2 * t - 1.53 + 1.93 * y) - 0.013 * cos(t * 4 - 6 * y) + 0.002 * sin(17 * t));
+    const lift = warp * (0.025 * sin(2 * t - 1.53 + 1.93 * y) - 0.013 * cos(t * 4 - 6 * y) + 0.002 * sin(17 * t));
     return { p: [x, y + lift, z], c: col.getHex() };
   }
   // A single connected mesh folds from the outer grain over the cut
@@ -181,7 +179,7 @@ export function splitAsh(o, stock) {
     const lo = keys[k - 1],
       hi = keys[k],
       steps = Math.ceil((hi - lo) / 0.026);
-    for (let j = 0; j < steps; j++) rows.push(section(lerp(lo, hi, j / steps)));
+    for (let j = 0; j < steps; j++) rows.push(section(lerp(lo, hi, j / steps), grade));
   }
   const quad = (target, a, b, c, d) => {
     if (a !== b && a !== c && b !== c) target.push(a, b, c);
@@ -195,8 +193,8 @@ export function splitAsh(o, stock) {
     }
   };
   const outer = [
-    0, 0.05, 0.105, 0.15, 0.192, 0.229, 0.26, 0.314, 0.443, 0.519, 0.609, 0.697, 0.767, 0.816, 0.858, 0.903,
-    0.946, 1,
+    0, 0.05, 0.105, 0.15, 0.192, 0.229, 0.26, 0.314, 0.443, 0.519, 0.609, 0.697, 0.767, 0.816, 0.858, 0.903, 0.946,
+    1,
   ];
   const inner = [0, 0.23, 0.51, 0.78, 1];
   function put(p, c, u, y) {
@@ -238,13 +236,12 @@ export function splitAsh(o, stock) {
       for (let i = 0; i < 6; i++) {
         const j = (i + 1) % 6;
         strip(previous[i][0], planks[i][0], false, (k) => {
+          if (grade === 3) return (y > 1.211 && y <= 1.276 && (i !== 0 || k > 4)) || (y > 1.381 && y <= 1.45);
           const torn = (k <= 3 || k >= 15) && rand(i + k + 8 * y) > 0.33;
           const worn = k < (i === 5 ? 6 : 3) || k > (i === 4 ? 12 : 16);
           if (y > 1.211 && y <= 1.276) return k > 1 && k < 16 && i !== 1 && !torn;
           if (y > 1.381 && y <= 1.45)
-            return (
-              (i === 1 && k > 5) || (i === 3 && k > 2 && k < 15) || (i !== 1 && i !== 3 && !worn && !torn)
-            );
+            return (i === 1 && k > 5) || (i === 3 && k > 2 && k < 15) || (i !== 1 && i !== 3 && !worn && !torn);
           return false;
         });
         strip(previous[i][1], planks[i][1], true);
@@ -380,17 +377,21 @@ export function splitAsh(o, stock) {
   o.carving = {
     frame: o.matrix.clone(),
     materials: ['wood', 'lacquer'],
-    openings: [
-      // Axis, height, left bank, clear interval, right bank.
-      ['z', 0.84, -0.04, 0.024, 0.06, 0.12],
-      ['z', 1.26, -0.144, -0.103, -0.091, -0.036],
-      ['z', 1.26, -0.036, 0.057, 0.09, 0.139],
-      ['z', 1.51, -0.05, 0.016, 0.026, 0.087],
-      ['x', 0.84, -0.083, -0.015, 0.01, 0.074],
-    ],
+    lockBorder: true,
+    openings:
+      grade === 3
+        ? [['z', 0.84, -0.05, 0.035, 0.06, 0.122]]
+        : [
+            // Axis, height, left bank, clear interval, right bank.
+            ['z', 0.84, -0.04, 0.024, 0.06, 0.12],
+            ['z', 1.26, -0.144, -0.103, -0.091, -0.036],
+            ['z', 1.26, -0.036, 0.057, 0.09, 0.139],
+            ['z', 1.51, -0.05, 0.016, 0.026, 0.087],
+            ['x', 0.84, -0.083, -0.015, 0.01, 0.074],
+          ],
   };
   return (x, y, raise) => {
-    const row = section(1.035 + y * 1.11);
+    const row = section(1.035 + y * 1.11, grade);
     const [a, b] = span(row, 5);
     const s = (tau - 0.18 + x / 0.202 - a) / (b - a);
     return vertex(row, 5, s, 0, raise + 0.001).p;

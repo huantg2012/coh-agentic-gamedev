@@ -1,3 +1,4 @@
+import { splitBlock, splitClaws, splitBarrel, splitBrow } from '../dye/hammers.mjs';
 import { pi, tau, sin, cos, lerp, arc, rand, sides, ellipse, signPow } from '../sculpt.mjs';
 import {
   dye,
@@ -67,7 +68,7 @@ import {
 const ironSkin = dye(0x2b2829, 0x8a6e51, 0.28),
   ash = dye(0xdaa978, 0x8d5b2f, 0.41),
   saltSteel = dye(0xbeb2a4, 0x503c2b, 0.521);
-function chipped(o, p, extents, r) {
+function chipped(o, p, extents, r, grade) {
   const [x, y, z] = extents.map((x) => x / 2);
   const contour = [
     [-x + r, -y],
@@ -79,30 +80,34 @@ function chipped(o, p, extents, r) {
     [-x, y - r],
     [-x, -y + r],
   ];
+  if (grade) splitBlock(o, grade, ironSkin);
   o.scope(p, straight, 1, () => {
     // Forged square face and uneven bright hammer marks at the perimeter.
-    o.poly(contour, z * 2, ironSkin, 'cast', 0, r * 0.383);
+    if (!grade) o.poly(contour, z * 2, ironSkin, 'cast', 0, r * 0.383);
     for (const s of sides)
       o.scope([0, 0, 0], straight, [1, 1, s], () => {
-        for (let i = 0; i < contour.length; i++) {
-          const [ax, ay] = contour[i],
-            [bx, by] = contour[(i + 1) % contour.length];
-          const n = Math.max(4, Math.floor(Math.hypot(ax - bx, ay - by) / 0.014));
-          o.patch(
-            n,
-            2,
-            (u, t, j) => {
-              const f = 0.988 - 0.043 * rand(i * 86 + j * 188 + s) - (j % 13 === 2 ? 0.051 : 0);
-              const w = lerp(f, 1.011, t);
-              return [lerp(ax, bx, u) * w, lerp(ay, by, u) * w, z + r * (0.413 - 0.217 * t)];
-            },
-            saltSteel,
-            'steel',
-          );
-        }
+        if (!grade)
+          for (let i = 0; i < contour.length; i++) {
+            const [ax, ay] = contour[i],
+              [bx, by] = contour[(i + 1) % contour.length];
+            const n = Math.max(4, Math.floor(Math.hypot(ax - bx, ay - by) / 0.014));
+            o.patch(
+              n,
+              2,
+              (u, t, j) => {
+                const f = 0.988 - 0.043 * rand(i * 86 + j * 188 + s) - (j % 13 === 2 ? 0.051 : 0);
+                const w = lerp(f, 1.011, t);
+                return [lerp(ax, bx, u) * w, lerp(ay, by, u) * w, z + r * (0.413 - 0.217 * t)];
+              },
+              saltSteel,
+              'steel',
+            );
+          }
         for (let i = 0; i < 35; i++) {
           const a = i % 4 === 0 ? x * 0.91 * (i % 8 === 0 ? 1 : -1) : x * (rand(18 * i) - 0.5) * 1.81;
           const b = i % 4 === 0 ? y * (rand(i * 16) - 0.5) * 1.68 : y * (0.756 + 0.193 * rand(i)) * (i % 2 ? 1 : -1);
+          if (grade && (Math.abs(a) > 0.336 || Math.abs(b) > 0.176 || (grade >= 2 && (grade === 4 ? Math.abs(a) : -a) > 0.105)))
+            continue;
           const h = 0.002 + 0.006 * rand(117 * i);
           crook(
             o,
@@ -156,12 +161,13 @@ function chipped(o, p, extents, r) {
       });
   });
 }
-function anchor(o) {
+function anchor(o, grade) {
   for (const s of sides) {
     for (let j = 0; j < 15; j++) {
       const a = -1.129 + (2.19 * j) / 14,
         r = (j % 2 ? 0.203 : 0.271) * (1 - 0.15 * cos(5 * a));
-      const ray = Math.min(0.127 / Math.max(0.001, Math.abs(sin(a))), r);
+      const torn = grade === 4 || (s < 0 && (grade === 3 || (grade === 2 && a > 0)));
+      const ray = torn ? 0.084 + 0.014 * cos(7 * a) : Math.min(0.127 / Math.max(0.001, Math.abs(sin(a))), r);
       crook(
         o,
         [
@@ -226,7 +232,8 @@ function thong(o, p, h, w, c = tar) {
   for (let i = 0; i < 2; i++)
     edge(
       o,
-      (t) => add(path(t), 0.009 * sin(tau * 23 * t + i * pi), 0.006 * cos(tau * 23 * t + i * pi), 0.009 * cos(tau * 23 * t + i * pi)),
+      (t) =>
+        add(path(t), 0.009 * sin(tau * 23 * t + i * pi), 0.006 * cos(tau * 23 * t + i * pi), 0.009 * cos(tau * 23 * t + i * pi)),
       0.0043,
       leather,
       'twine',
@@ -234,7 +241,7 @@ function thong(o, p, h, w, c = tar) {
     );
   for (let i = 0; i < 3; i++) o.ring(add(p, 0.019, 0.013 - i * 0.016, 0), 0.037, 0.012, c, 'rawhide', [1.47, 0.41, -0.27], 16);
 }
-export function iron_hammer(o) {
+export function iron_hammer(o, grade) {
   fluted(
     o,
     [
@@ -259,7 +266,11 @@ export function iron_hammer(o) {
       y = 0.299 + 0.341 * rand(89 * j);
     edge(
       o,
-      (t) => [(0.083 + (y - 0.29) * 0.039) * sin(a + t * 0.864), y + 0.004 * sin(t * 7), (0.083 + (y - 0.29) * 0.039) * cos(a + t * 0.864)],
+      (t) => [
+        (0.083 + (y - 0.29) * 0.039) * sin(a + t * 0.864),
+        y + 0.004 * sin(t * 7),
+        (0.083 + (y - 0.29) * 0.039) * cos(a + t * 0.864),
+      ],
       [0.002, 0.0055, 0.001],
       j % 3 ? 0x784424 : salt,
       'wood',
@@ -304,12 +315,12 @@ export function iron_hammer(o) {
       hoop(o, 0.017, 0.123, 0.009, polished);
       o.disc([0, 0.06, 0], 0.052, 0.021, tempered, 'steel', straight, 7);
     });
-  chipped(o, [0, 0.874, 0], [0.793, 0.386, 0.339], 0.044);
-  o.scope([0, 0.877, 0.19], straight, 1.153, () => anchor(o));
+  chipped(o, [0, 0.874, 0], [0.793, 0.386, 0.339], 0.044, grade);
+  o.scope([0, 0.877, 0.19], straight, 1.153, () => anchor(o, grade));
   tube(o, 1.069, 1.116, 0.105, tempered, 'steel', 0.088, 8);
   o.disc([0, 1.117, 0], 0.059, 0.017, ash, 'wood', straight, 8);
 }
-export function mallet(o) {
+export function mallet(o, grade) {
   const burl = dye(0x64351f, 0x936338, 0.419);
   fluted(
     o,
@@ -330,33 +341,63 @@ export function mallet(o) {
   hoop(o, -0.274, 0.099, 0.025, gold);
   twirl(o, -0.232, 0.149, 0.079, 9, 0.021, dye(0x40241a, 0x996638, 0.49));
   o.scope([0, 0.391, 0.084], straight, 0.52, () => nautilus(o, pearl, 0x875426));
+  const honey = dye(0xba7838, 0xffd57c, 0.37);
+  if (grade) splitBarrel(o, grade, honey);
   o.scope([0, 0.899, 0], toRight, 1, () => {
-    const honey = dye(0xba7838, 0xffd57c, 0.37);
-    o.lathe(
-      [
-        [-0.483, 0.014],
-        [-0.482, 0.214],
-        [-0.465, 0.246],
-        [-0.443, 0.26],
-        [-0.267, 0.263],
-        [0, 0.268],
-        [0.298, 0.263],
-        [0.432, 0.26],
-        [0.467, 0.245],
-        [0.482, 0.214],
-        [0.482, 0.004],
-      ],
-      honey,
-      'wood',
-      37,
-      1,
-      ([x, y, z], a, t) => {
-        const f = 0.997 + 0.007 * sin(18 * a);
-        return [x * f, y, z * f];
-      },
-    );
+    if (!grade)
+      o.lathe(
+        [
+          [-0.483, 0.014],
+          [-0.482, 0.214],
+          [-0.465, 0.246],
+          [-0.443, 0.26],
+          [-0.267, 0.263],
+          [0, 0.268],
+          [0.298, 0.263],
+          [0.432, 0.26],
+          [0.467, 0.245],
+          [0.482, 0.214],
+          [0.482, 0.004],
+        ],
+        honey,
+        'wood',
+        37,
+        1,
+        ([x, y, z], a, t) => {
+          const f = 0.997 + 0.007 * sin(18 * a);
+          return [x * f, y, z * f];
+        },
+      );
     for (let j = 0; j < 28; j++) {
       const a = (j * tau) / 28;
+      if (grade) {
+        // Never carry the straight incisions across a lifted stave.
+        const cuts =
+          grade === 4
+            ? [
+                [-0.437, -0.363],
+                [0.363, 0.437],
+              ]
+            : [
+                [-0.437, 0.02],
+                [grade === 1 ? 0.121 : 0.363, 0.437],
+              ];
+        for (const [start, end] of cuts) {
+          edge(
+            o,
+            (t) => {
+              const x = lerp(start, end, t),
+                r = 0.267 - (0.007 * Math.abs(x)) / 0.437;
+              return [r * sin(a), x, r * cos(a)];
+            },
+            j % 3 ? 0.0024 : 0.0039,
+            0x653615,
+            'wood',
+            5,
+          );
+        }
+        continue;
+      }
       edge(
         o,
         (t) => {
@@ -438,7 +479,7 @@ function nautilus(o, c, e) {
   }
 }
 
-export function claw_hammer(o) {
+export function claw_hammer(o, grade) {
   const fluke = dye(0x142439, 0x5f665f, 0.418);
   fluted(
     o,
@@ -513,6 +554,7 @@ export function claw_hammer(o) {
     );
     hoop(o, 0.043, 0.13, 0.006, silver);
   });
+  if (grade) splitClaws(o, grade, fluke);
   for (const s of sides)
     o.scope([0, 0, 0], straight, [1, 1, s], () => {
       // Split claws taper both in elevation and in plan. Keep daylight through the fork.
@@ -521,9 +563,10 @@ export function claw_hammer(o) {
         0.798 + 0.144 * t - 0.328 * t * t + (0.104 - 0.084 * t) * cos(tau * u) + d,
         0.052 + 0.017 * t + (0.054 - 0.026 * t) * sin(tau * u),
       ];
-      o.patch(16, 23, (u, v) => fork(u, v), fluke, 'steel', true, true);
-      for (const u of [0.114, 0.263, 0.366])
-        edge(o, (t) => fork(u, t, 0.001), [0.0035, 0.0045, 0.0035, 0.001], u === 0.263 ? saltSteel : silver, 'keen', 19);
+      if (!grade) o.patch(16, 23, (u, v) => fork(u, v), fluke, 'steel', true, true);
+      if (!grade)
+        for (const u of [0.114, 0.263, 0.366])
+          edge(o, (t) => fork(u, t, 0.001), [0.0035, 0.0045, 0.0035, 0.001], u === 0.263 ? saltSteel : silver, 'keen', 19);
       crook(
         o,
         [
@@ -569,7 +612,15 @@ export function claw_hammer(o) {
       for (let j = 0; j < 16; j++) {
         const t = j * 0.039,
           x = p(t);
-        crook(o, [add(x, -0.01, -0.012, 0.014), add(x, 0.003, 0, 0.018), add(x, 0.01, 0.013, 0.009)], 0.0029, gold, 'bronzed', 3, 4);
+        crook(
+          o,
+          [add(x, -0.01, -0.012, 0.014), add(x, 0.003, 0, 0.018), add(x, 0.01, 0.013, 0.009)],
+          0.0029,
+          gold,
+          'bronzed',
+          3,
+          4,
+        );
       }
       crook(
         o,
@@ -604,7 +655,7 @@ export function claw_hammer(o) {
       o.pin([-0.138, 0.846, 0.149], 0.009, deep, 'glass');
     });
 }
-export function pick_hammer(o) {
+export function pick_hammer(o, grade) {
   const grey = dye(0x51473c, 0xa19c88, 0.52);
   const handle = (t, u, d = 0) => {
     const a = u * tau,
@@ -628,26 +679,28 @@ export function pick_hammer(o) {
   });
   o.scope([-0.022, 0.755, 0], [0, 0, 0.21], 1, () => collar(o, 0, 0.129, 0.13, brassWear, gold));
   o.scope([-0.051, 0.976, 0], straight, 1, () => {
+    if (grade) splitBrow(o, grade, ironSkin);
     o.scope([0, 0, 0], toRight, 1, () => {
-      o.lathe(
-        [
-          [-0.455, 0.042, 0.044, 0.011],
-          [-0.431, 0.098, 0.091, 0.012],
-          [-0.378, 0.137, 0.126, 0],
-          [-0.222, 0.174, 0.155, 0],
-          [-0.121, 0.178, 0.151, 0],
-          [0.024, 0.171, 0.144, 0.028],
-          [0.151, 0.087, 0.103, 0.016],
-          [0.27, 0.081, 0.084, 0.007],
-          [0.385, 0.133, 0.118, 0],
-          [0.414, 0.124, 0.111, 0],
-          [0.414, 0.001],
-        ],
-        ironSkin,
-        'coal',
-        14,
-        0.61,
-      );
+      if (!grade)
+        o.lathe(
+          [
+            [-0.455, 0.042, 0.044, 0.011],
+            [-0.431, 0.098, 0.091, 0.012],
+            [-0.378, 0.137, 0.126, 0],
+            [-0.222, 0.174, 0.155, 0],
+            [-0.121, 0.178, 0.151, 0],
+            [0.024, 0.171, 0.144, 0.028],
+            [0.151, 0.087, 0.103, 0.016],
+            [0.27, 0.081, 0.084, 0.007],
+            [0.385, 0.133, 0.118, 0],
+            [0.414, 0.124, 0.111, 0],
+            [0.414, 0.001],
+          ],
+          ironSkin,
+          'coal',
+          14,
+          0.61,
+        );
       o.disc([0, 0.414, 0], 0.118, 0.006, tempered, 'steel', straight, 8);
     });
     o.oval([-0.229, -0.095, 0], [0.197, 0.097, 0.158], pewter, 'metal', straight, 19);
@@ -675,7 +728,7 @@ export function pick_hammer(o) {
             [-0.247, 0.081, 0.155],
             [-0.153, 0.086, 0.16],
             [-0.062, 0.029, 0.16],
-            [0.086, 0.05, 0.113],
+            grade >= 3 ? [-0.047, 0.026, 0.145] : [0.086, 0.05, 0.113],
           ],
           [0.006, 0.014, 0.023, 0.007, 0.003],
           tempered,
@@ -697,7 +750,7 @@ export function pick_hammer(o) {
         cabochon(o, [-0.171, 0.021, 0.154], 0.046, 0x42a6c1, false, pewter);
         o.pin([-0.179, 0.03, 0.178], 0.008, pearl, 'light');
         o.pin([-0.388, 0.046, 0.117], 0.015, black, 'rawhide');
-        {
+        if (!grade || grade < 2) {
           const x = -0.031,
             z = 0.151;
           crook(

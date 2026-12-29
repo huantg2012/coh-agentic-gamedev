@@ -1,0 +1,34 @@
+{
+  "model": "outfit/short_spear_d2",
+  "stage": "body",
+  "title": "短矛 · 侵染 · 形体素模",
+  "note": "燧石单尖上镶菱形白贝。红绳打结，下面是包住珍珠的赭色渔网，浅木杆缠麻绳。 侵染。母材沿受染处局部掀起，显出青黑内层。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "短矛 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-short_spear_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "0202f561496ccbb96676c464bc72f65e07c05c5481c135f2ab119e4da44e223b"
+      ]
+    },
+    "views": {
+      "dir": "outfit-short_spear_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b1842d35ac2907e58e8564e6946c732ac2fe921011d44d6e7e8cd0a5668ed8b2"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T15:22:10.541Z"
+}

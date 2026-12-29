@@ -1,0 +1,33 @@
+{
+  "model": "outfit/hook_spear_d1",
+  "stage": "review",
+  "title": "钩矛 · 沾染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 05 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "钩矛 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "钩矛 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "05",
+    "model": "7a21828a6ac5c23bf51645c527385bfb8b51ff18b21af86074715b2f783b87da",
+    "rig": "758a0cc3a0e05eb2740516b203f68c883d18a34c0c11c7322e11b868d762aceb",
+    "animation": "a317e2379bd092d259b37076b301932892b7b9d8eb23c6994ef63dabd591632c",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T15:24:18.273Z"
+}

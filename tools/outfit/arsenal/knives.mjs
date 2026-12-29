@@ -27,7 +27,7 @@ import {
   amber,
 } from './craft.mjs';
 import {
-  blade,
+  blade as forge,
   scales,
   cabochon,
   star,
@@ -64,12 +64,19 @@ import {
   lead,
 } from './forge.mjs';
 
+import { splitBlade } from '../dye/knives.mjs';
+
+function blade(o, grade, rows, options) {
+  if (grade) splitBlade(o, grade, rows, options);
+  else forge(o, rows, options);
+}
+
 const ivory = dye(0xe1c397, 0xffedd8, 0.71),
   chalk = 0xf4e9d6,
   navy = 0x234558;
 const damascus = dye(0x201f24, 0x7a8088, 0.34),
   weather = dye(0x807565, 0xb0a490, 0.61);
-export function short_knife(o) {
+export function short_knife(o, grade) {
   const rows = [
     [-0.362, 0.006, 0.008],
     [-0.348, 0.064, 0.042],
@@ -84,6 +91,7 @@ export function short_knife(o) {
   fluted(o, rows, 4, ivory, 0.015, 'shell');
   blade(
     o,
+    grade,
     [
       [0.232, -0.108, 0.113, 0.091, 0.029],
       [0.295, -0.124, 0.106, 0.093, 0.031],
@@ -166,9 +174,10 @@ export function short_knife(o) {
     [0, -0.271, -0.06],
   ];
   crook(o, loop, 0.014, leather, 'rawhide', 43, 7);
-  for (let j = 0; j < 3; j++) o.ring([0.012, -0.394 - 0.011 * j, 0], 0.039, 0.009, tar, 'rawhide', [1.71, -0.071, 0.08], 17);
+  for (let j = 0; j < 3; j++)
+    o.ring([0.012, -0.394 - 0.011 * j, 0], 0.039, 0.009, tar, 'rawhide', [1.71, -0.071, 0.08], 17);
 }
-export function dagger(o) {
+export function dagger(o, grade) {
   const rows = [
     [0.291, -0.089, 0.089, 0, 0.041],
     [0.356, -0.134, 0.134, 0, 0.056],
@@ -178,10 +187,20 @@ export function dagger(o) {
     [1.118, -0.047, 0.047, 0, 0.031],
     [1.39, -0.001, 0.001, 0, 0.001],
   ];
-  blade(o, rows, { field: damascus, edge: silver, ridge: pewter, gutter: 0x11161b, bevel: 0.097, hollow: 0.744, samples: 35 });
+  blade(o, grade, rows, {
+    field: damascus,
+    edge: silver,
+    ridge: pewter,
+    gutter: 0x11161b,
+    bevel: 0.097,
+    hollow: 0.744,
+    samples: 35,
+  });
   for (const s of sides)
     o.scope([0, 0, 0], straight, [1, 1, s], () => {
       for (const d of sides) {
+        // The fork on the right opens first. A beaten vein must never span a cut.
+        if (grade === 4 || (grade >= 2 && d < 0)) continue;
         // Thin beaten silver tendrils follow each plane of the fuller.
         for (let j = 0; j < 2; j++) {
           const path = (t) => {
@@ -226,7 +245,11 @@ export function dagger(o) {
         const low = [0.103 + 0.324 * sin(a), -0.021 - 0.123 * cos(a)];
         const high = [0.108 + 0.324 * sin(a), -0.021 - 0.123 * cos(a) + h];
         const span = (0.94 + 0.08 * cos(3 * pi * u)) * (1 - 0.99 * u ** 7);
-        return [lerp(low[0], high[0], v), lerp(low[1], high[1], v * span) + 0.154 * u ** 2, 0.015 * (1 - u) + 0.018 * sin(v * pi) + d];
+        return [
+          lerp(low[0], high[0], v),
+          lerp(low[1], high[1], v * span) + 0.154 * u ** 2,
+          0.015 * (1 - u) + 0.018 * sin(v * pi) + d,
+        ];
       };
       for (const z of sides)
         o.scope([0, 0, 0], straight, [1, 1, z], () => {
@@ -295,7 +318,7 @@ export function dagger(o) {
 }
 
 /** Narrow pierced heel of the boning knife, with full-depth tang between the two scales. */
-export function boning_knife(o) {
+export function boning_knife(o, grade) {
   const ruby = dye(0x321316, 0x811925, 0.584);
   const rows = [
     [-0.341, 0.069, 0.057, 0],
@@ -328,29 +351,32 @@ export function boning_knife(o) {
   }
   collar(o, -0.326, 0.099, 0.076, tempered, silver, 'steel', 12);
   o.oval([0, -0.363, 0], [0.087, 0.024, 0.065], pewter, 'steel', straight, 13);
+  // A graded heel and the rest of the blade are forged in one piece.
   const slot = ellipse([0.006, 0.341], [0.031, 0.059], 22).slice(0, -1);
-  o.poly(
-    [
-      [-0.107, 0.247],
-      [-0.069, 0.219],
-      [0.073, 0.22],
-      [0.097, 0.236],
-      [0.076, 0.471],
-      [-0.053, 0.475],
-    ],
-    0.041,
-    weather,
-    'steel',
-    0,
-    0.006,
-    [slot],
-  );
+  if (!grade)
+    o.poly(
+      [
+        [-0.107, 0.247],
+        [-0.069, 0.219],
+        [0.073, 0.22],
+        [0.097, 0.236],
+        [0.076, 0.471],
+        [-0.053, 0.475],
+      ],
+      0.041,
+      weather,
+      'steel',
+      0,
+      0.006,
+      [slot],
+    );
   for (const s of sides)
     o.scope([0, 0, 0], straight, [1, 1, s], () => {
       for (const y of [-0.199, -0.059]) {
         star(o, [0, y, 0.071], 0.058, ivory, 8, pi / 4, 0.009);
         o.pin([0, y, 0.083], 0.014, bronze, 'bronzed');
       }
+      if (grade) return;
       crook(
         o,
         [...slot, slot[0]].map((p) => [...p, 0.024]),
@@ -373,6 +399,7 @@ export function boning_knife(o) {
     });
   blade(
     o,
+    grade,
     [
       [0.434, -0.061, 0.084, 0.053, 0.026],
       [0.538, -0.039, 0.073, 0.047, 0.023],
@@ -384,7 +411,7 @@ export function boning_knife(o) {
     { edge: silver, field: pewter, gutter: lead, ridge: tempered, bevel: 0.43, hollow: 0.71, samples: 23, back: true },
   );
 }
-export function machete(o) {
+export function machete(o, grade) {
   const rows = [
     [0.215, -0.151, 0.157, 0.101, 0.031],
     [0.413, -0.163, 0.169, 0.101, 0.032],
@@ -397,7 +424,7 @@ export function machete(o) {
     [1.689, 0.336, 0.337, 0.336, 0.0008],
   ];
   const steel = dye(0x34495a, 0x9a8871, 0.162);
-  blade(o, rows, {
+  blade(o, grade, rows, {
     field: steel,
     ridge: weather,
     edge: silver,
@@ -449,12 +476,16 @@ export function machete(o) {
         );
       }
       for (let j = -2; j <= 2; j++) {
+        if (grade === 4 || (grade >= 2 && j >= 0)) continue;
         const length = [0.39, 0.665, 1.013, 0.795, 0.526][j + 2];
         edge(
           o,
           (t) => {
             const y = axis + 0.078 + t * length,
-              x = 0.026 * j + t * 0.046 * j + t * t * (j === 2 ? 0.114 : j === 1 ? 0.167 : j === 0 ? 0.222 : j === -1 ? 0.064 : 0);
+              x =
+                0.026 * j +
+                t * 0.046 * j +
+                t * t * (j === 2 ? 0.114 : j === 1 ? 0.167 : j === 0 ? 0.222 : j === -1 ? 0.064 : 0);
             return front(x, y, 0.0031);
           },
           [0.007, 0.005, 0.0028, 0.0002],
@@ -496,7 +527,7 @@ export function machete(o) {
   );
 }
 
-export function sabre(o) {
+export function sabre(o, grade) {
   const rows = [
     [0.191, -0.095, 0.093, 0, 0.034],
     [0.44, -0.103, 0.09, 0, 0.031],
@@ -507,7 +538,7 @@ export function sabre(o) {
     [1.711, 0.231, 0.313, 0.282, 0.013],
     [1.881, 0.416, 0.42, 0.418, 0.002],
   ];
-  blade(o, rows, {
+  blade(o, grade, rows, {
     field: dye(0x243959, 0xaea070, 0.36),
     edge: silver,
     ridge: polished,
@@ -523,8 +554,16 @@ export function sabre(o) {
           x = u < 0 ? lerp(q, a, -u) : lerp(q, b, u);
         return [x, y, h * (0.94 - 0.79 * Math.abs(u)) + d];
       };
-      for (const t of [-0.527, 0.532]) edge(o, (u) => ray(t, 0.264 + u * 1.523, 0.003), [0.005, 0.003, 0.004, 0.001], gold, 'bronzed', 37);
-      for (let j = 0; j < 4; j++) {
+      for (const t of [-0.527, 0.532])
+        edge(
+          o,
+          (u) => ray(t, 0.264 + u * (grade >= 2 ? 0.233 : 1.523), 0.003),
+          [0.005, 0.003, 0.004, 0.001],
+          gold,
+          'bronzed',
+          37,
+        );
+      for (let j = 0; j < (grade >= 2 ? 1 : 4); j++) {
         const a = 0.34 + j * 0.151;
         edge(
           o,
@@ -554,7 +593,8 @@ export function sabre(o) {
   for (const y of [-0.253, 0.218]) collar(o, y, 0.094, 0.067, brassWear, gold);
   o.scope([0, -0.261, 0], [0, 0, pi], 1, () => {
     o.oval([0, 0.088, 0], [0.145, 0.081, 0.067], bronze, 'bronzed');
-    for (const s of sides) o.scope([0, 0, 0], straight, [1, 1, s], () => shell(o, [0, 0.004, 0.044], 0.128, brassWear, gold));
+    for (const s of sides)
+      o.scope([0, 0, 0], straight, [1, 1, s], () => shell(o, [0, 0.004, 0.044], 0.128, brassWear, gold));
   });
   crook(
     o,

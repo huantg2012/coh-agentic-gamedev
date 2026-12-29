@@ -1,0 +1,34 @@
+{
+  "model": "outfit/sabre_d2",
+  "stage": "body",
+  "title": "弯刀 · 侵染 · 形体素模",
+  "note": "银色弧刃中央开蓝槽镶金色波纹。海马形铜护手以绿石作眼，浅色握柄挑金线，柄顶作贝壳形。 侵染。母材沿受染处局部掀起，显出青黑内层。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "弯刀 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-sabre_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "d68e70dbf51ea1c3ec3adb733c9268125690c1a12ba9bfd6b8ef1cda48fc8657"
+      ]
+    },
+    "views": {
+      "dir": "outfit-sabre_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "b16f95631e25ec9634428187248b5b1065ab1df5be014658128ebda40871c5a8"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T15:22:10.686Z"
+}

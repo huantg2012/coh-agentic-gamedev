@@ -1,0 +1,34 @@
+{
+  "model": "outfit/claw_hammer_d4",
+  "stage": "body",
+  "title": "羊角锤 · 尽染 · 形体素模",
+  "note": "蓝钢头向后弯出分叉的羊角，银蛇浮雕沿锤背盘绕。两枚铜钉固定竖纹柄，柄尾嵌蓝珠。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "羊角锤 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-claw_hammer_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "25ff992705d1a6e511ccb7a8eaa6cf0ec37446e35aeefc901773ea49763a8a87"
+      ]
+    },
+    "views": {
+      "dir": "outfit-claw_hammer_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "a50dbcc465742dd9d3aef1503578575cb8122a99eb4e73db44fb3c534a7b84ab"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T15:22:10.620Z"
+}

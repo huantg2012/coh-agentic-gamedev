@@ -1,0 +1,34 @@
+{
+  "model": "outfit/short_spear_d4",
+  "stage": "body",
+  "title": "短矛 · 尽染 · 形体素模",
+  "note": "燧石单尖上镶菱形白贝。红绳打结，下面是包住珍珠的赭色渔网，浅木杆缠麻绳。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "短矛 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-short_spear_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "4ed2013dba57aa61711173d65d61d7bd3c217bc0d5f74ce0e6be28a545718936"
+      ]
+    },
+    "views": {
+      "dir": "outfit-short_spear_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "0947b9596c7351ccacc70eae9288b90bde34eee2f4b36505ee50fe44603763be"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T15:22:10.547Z"
+}

@@ -2,11 +2,20 @@
   "version": 2,
   "feature": "COH-F048",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "04d2f57412f29eb3e219804785d8cf4145949062",
+  "revision": "bd5c1394dffb06e78591d835cf20d9246caee06b",
   "reviewed": [
     "tools/outfit/build.mjs",
     "tools/outfit/dye/ash.mjs",
+    "tools/outfit/dye/check.mjs",
+    "tools/outfit/dye/hammer-sections.mjs",
+    "tools/outfit/dye/hammers.mjs",
+    "tools/outfit/dye/knife-forge.mjs",
+    "tools/outfit/dye/knives.mjs",
+    "tools/outfit/dye/pilot.mjs",
     "tools/outfit/dye/sculpt.mjs",
+    "tools/outfit/dye/spear-fold.mjs",
+    "tools/outfit/dye/spears.mjs",
+    "tools/outfit/dye/split-stock.mjs",
     "tools/outfit/dye/weapon.mjs"
   ],
   "approved": {
@@ -35,8 +44,8 @@
       "shape": "acd66ba1ca32e749a1b3259daddfdb9da72fec20e46d68cef2be922cccd546d4"
     },
     "tools/outfit/build.mjs": {
-      "sha": "e455e7670104728ebf067579820e3d1666ef112bf85039206907cb78840a797b",
-      "shape": "e51357759d19f38f1a401db7d3016ffa8df0b98564cb79a2643249281638d3a4"
+      "sha": "ef9fa183f9b894654eabe5448d7f47cc1f7844109732c3c4b0b35177fa27edf4",
+      "shape": "e5dd6cf7243c82b484d4d136480be89811531fe7d86399f5050307f680270b70"
     },
     "tools/outfit/studio.ts": {
       "sha": "6c6cb8f5c6826b59193af99b27a68f06354171d6e57e51875028898426b77ff0",
@@ -59,8 +68,8 @@
       "shape": "871f019db97973e3c442ddf3df5b7e53863ae9b8736e572bf36bc40aa798bca6"
     },
     "tools/outfit/dye/check.mjs": {
-      "sha": "1f602004c7cd084b4196ca035c18d8d4df8971855e00c5a22d0f4805a8b42c2e",
-      "shape": "34dd32526ba6a1e5fe34cb45cb0c42104041d98ec2572a1a94222cb55a2137b0"
+      "sha": "f5161db7b475ae5e517f95f583155189e2f3aa50532fe157155b0258f2a4883f",
+      "shape": "cb7e997526a189ed7876dc979a1106943697863389a7054abf1954073151bdbe"
     },
     "tools/outfit/dye/coat.mjs": {
       "sha": "c1ddb876536b1fe3386abfabcb0ad95c1d1ed2e871b1faadc105718b8dd2a8b8",
@@ -83,8 +92,8 @@
       "shape": "31060a02487c49d12bdef645f3a738cc7b755ef7e50b401cc4e11f78c48177ce"
     },
     "tools/outfit/dye/hammers.mjs": {
-      "sha": "aabe430b205e4c0d94883b0bf3b9b9a41f2d46348c900c2782744663271c1911",
-      "shape": "8830c4804ad1adf0396e761b9b1c79de6649596723621b0a3036e5af792f527a"
+      "sha": "e72139e3ce069e1036bca940223f3cb5884f87cee56b915eef35253856ee7d6c",
+      "shape": "54ae03314381d6d7993c80a1bf98233366cea017c0e9251e32356890ff4cd1f2"
     },
     "tools/outfit/dye/hand.mjs": {
       "sha": "e967c792e7351d87474f86bf1216e63892a4ed48471ed44003c5c47e811ffb1c",
@@ -99,8 +108,8 @@
       "shape": "0a7745d292609de3ac3ced36e65be23d9eff213949f9076cbdf0a6318598555e"
     },
     "tools/outfit/dye/knives.mjs": {
-      "sha": "25d621e11c8f67ac450c0e59041337741fa4e16307ecae5b3cd43c8a71f61019",
-      "shape": "97581750f75b9c5dd33ec3b9685bf34038c052a640ac44c6ea811f61b460aeb0"
+      "sha": "b67c8dd6c5f9ab2682b5534360aae97d46d3f006db4d3870488ac532428fb5ae",
+      "shape": "84d122d530179dec3dbf2280939957b4fe8b23a66f5aa6c066a96399ff5c3f57"
     },
     "tools/outfit/dye/landmarks.mjs": {
       "sha": "74d546ac09e6a88d001b90347df36a11e4bc3b0ed34a952ed4bb20bcc646c1ed",
@@ -115,36 +124,52 @@
       "shape": "8d7a6d05e23ef63df0977cebb53b4a3361c6f0b4761b2c1f37629c9e7ac55cd0"
     },
     "tools/outfit/dye/pilot.mjs": {
-      "sha": "5da47b057ce4157185da15afacd574d68d739b0cd83d1bc2ffb14eaeacc1d596",
-      "shape": "d89a698f6a48eea9c6eb0e4c86b579490a747371ff38fa98909c21e83f2873cf"
+      "sha": "f8a4d76e91e9a5d474cffb899d623e78ad50ea796498445f8af2e0c4c08adf94",
+      "shape": "3ea5c0eb0b45891f502af78fc29f638739d1fbbf490ecdccd4034749c0465ead"
     },
     "tools/outfit/dye/plates.mjs": {
       "sha": "e10418715706c6d5ffcae01f1beff7c63a6419acc7a3cc41ee8d44e7896bcca2",
       "shape": "e070421071f89ca04f652aaf2052f9cff9c7c9c757bbe9c05bc789f515cb96a8"
     },
     "tools/outfit/dye/sculpt.mjs": {
-      "sha": "d88129ab8ef72ec2b802997dfc313fff96f576d7e00ac3f349f740de9b5e6289",
-      "shape": "8fbb800e81846efed498c451dc44b33e5e5c4b6d8a3a314191fc5cfe3ea71cfe"
+      "sha": "050b465dfda281cf90350c8049886d52d9dd875b6c81723a5fbfe1cac9e8093b",
+      "shape": "410b895806414fb267c8c80fa419b102de334f4f393607577c220043b7722d32"
     },
     "tools/outfit/dye/spears.mjs": {
-      "sha": "fb0ca8c9dc3ad7bd2b6162ce1e985fa40e310622dbdb5198565dc17fde929c59",
-      "shape": "ee967eb1a7780f78958bc0697007d14960afd46f5741de8ea7a0fe7ab2706849"
+      "sha": "c01b40371b133303892c61e785782940561e079cf5f3aa419c88427b0e074142",
+      "shape": "0f8ce593ad9a695c7dfd3921c802e3b5974d2dd6f024ce27acd0d1e987b26cd2"
     },
     "tools/outfit/dye/waist.mjs": {
       "sha": "fe3ce50800b38f1a09756bef8f62a4a8f2aac5381859e7f42817d159892f8249",
       "shape": "84cd820473716cb650e63a8597f7a4be06152da8b173c6681e64a4518f2496b7"
     },
     "tools/outfit/dye/weapon.mjs": {
-      "sha": "1bf0a61ef0b86e46d8bac6c4c5c1a8779f46b4c2f041ff1c159aa920fd5d3971",
-      "shape": "c7f5e84f0e9c3a3b59dd951330e5a5a9829c67b1c899456e8d7e7841dc8abffb"
+      "sha": "86c6e35e0de8549f0b7c85ee15dd0a00fd6b60485dc618f565287056d27f9c04",
+      "shape": "a81ca4ea9f0a15f45e3f6a2096474b89638ed5cad22456a211594189ee18350d"
     },
     "tools/outfit/dye/wrist.mjs": {
       "sha": "c4e4658585be545538fee6453abfbe8384e99941b86bb6e49fb02ebc98eb4a72",
       "shape": "7e071fa51f7be3a68918b8117b33662a6437456bc5ea39e2e4ade5ff4cbcf876"
     },
     "tools/outfit/dye/ash.mjs": {
-      "sha": "2f8e656912f65ac76b5b2645d733844f43392356dcf2ed347d23c0cc2c5aff24",
-      "shape": "dd1ad8cc184820bee96ad84936d217709b80b54fa4966cfed5b69d0a7893f3e8"
+      "sha": "a8196040b99f544433260a33dd66c86e984cb623a82a7647eb2159013c76d6ce",
+      "shape": "70d2138d4b08e2eb04b34ae161cd8a736ddb0044736a55257e9d657c00faeaef"
+    },
+    "tools/outfit/dye/hammer-sections.mjs": {
+      "sha": "9948b3cc58ca8ac1a8a0e33050841f7786685330a39fba622e6ca7c42e20e3c4",
+      "shape": "c62ab8793e3b3621d3950ae7ad15321012a67032534c4214aedf0712076ea982"
+    },
+    "tools/outfit/dye/knife-forge.mjs": {
+      "sha": "25fb3628626d2a1ed5b31225baaf8fc3f0d3476cf5663b9b9c4b4be2cc77073e",
+      "shape": "e72a923eecc8368b713ac013bf83437d086425e3d56558eb799743711e40a608"
+    },
+    "tools/outfit/dye/spear-fold.mjs": {
+      "sha": "edfc6c633760eb4f3f8e478f8741979586508107f6d06d496f68f546f32dd042",
+      "shape": "59d6aca99d236d722cc3a6b98b808097979dbb12364e8f13ee690b3df6c29e13"
+    },
+    "tools/outfit/dye/split-stock.mjs": {
+      "sha": "8e44fcd3fcd5e2f80df5b163d7c0b992d17ea20c9d89214b8cd2b709a829c37e",
+      "shape": "51f1c55fe94be4a3462ca0bbe4440a30fe3e0634d99981f0e6cf2c9df529ffc1"
     }
   }
 }

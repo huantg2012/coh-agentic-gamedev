@@ -50,10 +50,16 @@ export const editions = originals.filter(o=>liveWeapons.has(o.id)||protection.ha
   return grades.map(({quality_rank,dye_name})=>({
     ...o, id:o.id+'_d'+quality_rank, name:pattern.name+' · '+dye_name, patternId:o.id,
     grade:Number(quality_rank), gradeName:dye_name,
-    detail:editionDetails[o.id+'_d'+quality_rank] ?? o.detail+' '+dye_name+'。'+['盐蚀附着在受力处。','异质材料沿接缝钻入，骨片单侧掀起。','层片分岔，拱起后与原结构重新咬合。','异质骨片回折成孔，接替原有受力结构。'][quality_rank-1],
+    detail:editionDetails[o.id+'_d'+quality_rank] ?? o.detail+' '+dye_name+'。'+(o.kind==='weapon'
+      ? ['珠斑嵌入原有表面。','母材沿受染处局部掀起，显出青黑内层。','沿原有纹理分岔，回接出贯通的开口。','多处折面与原有结构回接，孔壁从正背两面可见。']
+      : ['盐蚀附着在受力处。','异质材料沿接缝钻入，骨片单侧掀起。','层片分岔，拱起后与原结构重新咬合。','异质骨片回折成孔，接替原有受力结构。'])[quality_rank-1],
   }));
 });
 export const subjects = [...originals, ...editions];
+// The group "weapon" also includes retired and ungraded weapons.
+// Batch repairs must target only the editions generated from live combos.
+export const matchesEdition = (item,key) => Boolean(item.grade) &&
+  (key==='dye:'+item.patternId || key==='dye:weapon' && item.kind==='weapon' && liveWeapons.has(item.patternId));
 const root = 'docs/art/workshop';
 export const archive = (id,stage,version='01') => join(root,'outfit-'+id+'-'+stage+'-'+version);
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');

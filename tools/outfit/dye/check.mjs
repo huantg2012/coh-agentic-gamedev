@@ -8,12 +8,14 @@ import { tmpdir } from 'node:os';
 import { archive, digest, editions } from '../archive.mjs';
 import { outfitBaseId, outfitModels, gearModelId } from '../../../src/systems/outfit/catalog.ts';
 import { catalog } from '../../../src/systems/arsenal/catalog.ts';
+import { checkWeapon } from './weapon.mjs';
 import { trial } from '../../../src/systems/arsenal/describe.ts';
 
 const proof=process.argv.includes('--proof');
 const root=process.env.OUTFIT_PROOFS??join(tmpdir(),'coh-outfit-proof');
 const selection=process.argv.slice(2).filter(a=>!a.startsWith('--'));
 const files=editions.filter(x=>!selection.length||selection.includes(x.patternId)||selection.includes(x.group));
+const makeWeapon=files.some(item=>item.kind==='weapon')?(await import('../arsenal/weapon.mjs')).default:null;
 const attrs={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
 function parse(bytes){
   const n=bytes.readUInt32LE(12),j=JSON.parse(bytes.subarray(20,20+n)),start=n+28;
@@ -115,6 +117,7 @@ for(const item of files){
   if(group==='hand')assert(asset.layout,id+' 缺少手套分区');
   assert.deepEqual(asset.bones,source.bones);
   assert.deepEqual(asset.binding,source.binding,id+' 改变了绑定、物件层级、形变通道或材质');
+  if(item.kind==='weapon')checkWeapon(item,asset,makeWeapon);
   // Match fitCuff. Charge the complete rigid wrist against the cropped original.
   const wholeCuff=group==='wrist'&&id!==base&&base!=='wrist_elbow';
   Object.assign(asset.stats,closeStats(asset,group,wholeCuff));

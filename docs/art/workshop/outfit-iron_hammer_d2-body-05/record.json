@@ -1,0 +1,34 @@
+{
+  "model": "outfit/iron_hammer_d2",
+  "stage": "body",
+  "title": "铁锤 · 侵染 · 形体素模",
+  "note": "方铁锤边角露白，正面镶放射线船锚。桦木颈以铜夹加固，红皮交叉缝线连着黑绳套。 侵染。母材沿受染处局部掀起，显出青黑内层。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "铁锤 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-iron_hammer_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "58ec4c7f07e660209ba66f6b96d834c451af5a6bd7192ba2d519f0c8173d5a8f"
+      ]
+    },
+    "views": {
+      "dir": "outfit-iron_hammer_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "900d87a09e49d3e7731fdf3c5ec4c7574d9e355bf24f698d73a3a02b1bdcaf07"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T15:22:10.604Z"
+}

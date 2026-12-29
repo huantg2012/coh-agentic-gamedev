@@ -1,0 +1,34 @@
+{
+  "model": "outfit/dagger_d2",
+  "stage": "body",
+  "title": "匕首 · 侵染 · 形体素模",
+  "note": "黑色双刃上伸出细长的银脉，蝠鲼双翼护手围着紫色珍珠。柄尾向内卷成海兽的尾巴。 侵染。母材沿受染处局部掀起，显出青黑内层。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "匕首 · 侵染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-dagger_d2-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "95a31b7b5f86d9ec573cb6c34a5695a6f97994534a5f07a6806cdbd360c6ac83"
+      ]
+    },
+    "views": {
+      "dir": "outfit-dagger_d2-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "7334f64bd37c2cccba943e1e022aadb34cd1425981a345ee94315525279bd168"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T15:22:10.661Z"
+}

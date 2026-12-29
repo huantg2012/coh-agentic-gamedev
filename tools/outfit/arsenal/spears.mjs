@@ -1,3 +1,4 @@
+import { splitFlint, pennon, wave, cheek, beak, crestProof } from '../dye/spears.mjs';
 import { Vector3 } from 'three';
 import { pi, tau, sin, cos, lerp, arc, rand, sides } from '../sculpt.mjs';
 import {
@@ -52,6 +53,7 @@ import {
 } from './forge.mjs';
 
 const corroded = dye(0x473621, 0x53a096, 0.61);
+const agedBronze = dye(0x153238, 0x428e82, 0.66);
 function lobes(o, y, r, h, n, c, e) {
   const frame = (u, v, d = 0) => {
     const a = u * tau,
@@ -62,7 +64,7 @@ function lobes(o, y, r, h, n, c, e) {
   o.patch(n * 6, 12, (u, v) => frame(u, v), c, 'cast', false, true);
   for (let i = 0; i < n; i++) edge(o, (t) => frame(i / n, 0.12 + 0.76 * t, 0.007), [0.002, 0.0045, 0.006, 0.002], e, 'bronzed', 9);
 }
-export function trident(o) {
+export function trident(o, grade = 0) {
   // Raised diamond scales lap toward the butt. The gilt edge remains exposed under the next row.
   scales(o, -0.415, 0.465, 0.059, dye(0x235366, 0x76aeac, 0.54), polished, 10, 5);
   collar(o, -0.431, 0.091, 0.074, bronze, gold, 'bronzed', 10);
@@ -142,6 +144,7 @@ export function trident(o) {
     [0.023, 1.064],
     [0, 1.096],
   ];
+  if (grade) crestProof(o, grade);
   const outline = [
     ...crown,
     ...crown
@@ -152,19 +155,21 @@ export function trident(o) {
   o.poly(outline, 0.068, corroded, 'cast', 0, 0.012);
   for (const s of sides)
     o.scope([0, 0, 0], straight, [s, 1, 1], () => {
+      const affected = grade && (s === -1 || grade === 4);
+      const swell = grade < 2 || !affected ? 0 : ((grade - 1) / 3) * (s < 0 ? 1 : 0.46);
       // Lower arches frame the pair of actual openings below the eye.
       crook(
         o,
         [
           [0.053, 0.617],
-          [0.126, 0.697],
-          [0.211, 0.758],
-          [0.283, 0.804],
-          [0.327, 0.88],
+          [0.126 + swell * 0.052, 0.697 - swell * 0.088],
+          [0.211 + swell * 0.08, 0.758 - swell * 0.094],
+          [0.283 + swell * 0.086, 0.804 - swell * 0.046],
+          [0.327 + swell * 0.057, 0.88],
           [0.347, 0.923],
         ],
-        [0.063, 0.04, 0.023, 0.036, 0.041, 0.024],
-        bronze,
+        [0.063, 0.04 + swell * 0.018, 0.023 + swell * 0.027, 0.036 + swell * 0.03, 0.041 + swell * 0.027, 0.024],
+        swell > 0.5 ? agedBronze : bronze,
         'cast',
         27,
         12,
@@ -199,20 +204,20 @@ export function trident(o) {
         12,
       );
       // Recurved swept outer tine, sharpened on both sides. The throat curls back over the arch.
-      blade(
-        o,
-        [
-          [0.881, 0.323, 0.337, 0.33, 0.007],
-          [0.946, 0.352, 0.424, 0.396, 0.04],
-          [1.04, 0.277, 0.463, 0.392, 0.055],
-          [1.137, 0.288, 0.447, 0.373, 0.048],
-          [1.254, 0.242, 0.379, 0.29, 0.043],
-          [1.347, 0.209, 0.307, 0.237, 0.038],
-          [1.428, 0.225, 0.266, 0.243, 0.029],
-          [1.525, 0.284, 0.293, 0.289, 0.009],
-          [1.556, 0.328, 0.329, 0.3285, 0.0008],
-        ],
-        {
+      const tine = [
+        [0.881, 0.323, 0.337, 0.33, 0.007],
+        [0.946, 0.352, 0.424, 0.396, 0.04],
+        [1.04, 0.277, 0.463, 0.392, 0.055],
+        [1.137, 0.288, 0.447, 0.373, 0.048],
+        [1.254, 0.242, 0.379, 0.29, 0.043],
+        [1.347, 0.209, 0.307, 0.237, 0.038],
+        [1.428, 0.225, 0.266, 0.243, 0.029],
+        [1.525, 0.284, 0.293, 0.289, 0.009],
+        [1.556, 0.328, 0.329, 0.3285, 0.0008],
+      ];
+      if (affected) wave(o, grade, s, tine);
+      else
+        blade(o, tine, {
           field: alga,
           edge: polished,
           ridge: brassWear,
@@ -225,8 +230,7 @@ export function trident(o) {
             [1.234, 0.005, -0.004],
             [1.112, 0.009, 0.0045],
           ],
-        },
-      );
+        });
       crook(
         o,
         [
@@ -259,10 +263,10 @@ export function trident(o) {
           trim(
             [
               [0.051, 0.586, 0.071],
-              [0.126, 0.694, 0.04],
-              [0.211, 0.758, 0.022],
-              [0.311, 0.821, 0.034],
-              [0.33, 0.887, 0.044],
+              [0.126 + swell * 0.052, 0.694 - swell * 0.088, 0.04],
+              [0.211 + swell * 0.08, 0.758 - swell * 0.094, 0.022],
+              [0.311 + swell * 0.073, 0.821 - swell * 0.038, 0.034],
+              [0.33 + swell * 0.057, 0.887, 0.044],
             ],
             [0.014, 0.009, 0.009, 0.012, 0.006],
           );
@@ -289,17 +293,18 @@ export function trident(o) {
             [0.003, 0.011, 0.012, 0.009, 0.006, 0.0015],
             alga,
           );
-          trim(
-            [
-              [0.018, 1.087, 0.051],
-              [0.076, 1.002, 0.047],
-              [0.166, 0.964, 0.035],
-              [0.23, 0.978, 0.037],
-              [0.316, 1.064, 0.055],
-              [0.359, 1.126, 0.053],
-            ],
-            [0.008, 0.009, 0.013, 0.006, 0.011, 0.001],
-          );
+          if (!affected || grade < 3)
+            trim(
+              [
+                [0.018, 1.087, 0.051],
+                [0.076, 1.002, 0.047],
+                [0.166, 0.964, 0.035],
+                [0.23, 0.978, 0.037],
+                [0.316, 1.064, 0.055],
+                [0.359, 1.126, 0.053],
+              ],
+              [0.008, 0.009, 0.013, 0.006, 0.011, 0.001],
+            );
           trim(
             [
               [0.211, 0.92, 0.046],
@@ -326,18 +331,45 @@ export function trident(o) {
             'keen',
             32,
           );
-          trim(
-            [
-              [0.421, 1.055, 0.041],
-              [0.372, 1.082, 0.062],
-              [0.343, 1.156, 0.052],
-              [0.31, 1.206, 0.049],
-            ],
-            [0.002, 0.013, 0.008, 0.0005],
-            gold,
-          );
+          if (affected && grade >= 3) {
+            // The cutting rail follows the outer crest, retaining its
+            // calibrated upper end. Leave the opening completely clear.
+            const g = o.parts.at(-1).g,
+              p = g.attributes.position;
+            const inverse = o.matrix.clone().invert();
+            const point = new Vector3();
+            for (let k = 0; k < p.count; k++) {
+              point.fromBufferAttribute(p, k).applyMatrix4(inverse);
+              const y = point.y,
+                follow = smooth(1.43, 1.389, y);
+              if (!follow) continue;
+              const [, rim] = profile(tine, y);
+              const turn = Math.sin(Math.PI * clamp((y - 0.897) / 0.56));
+              const band = (s < 0 ? (grade === 3 ? 0.052 : 0.072) : 0.047) * turn;
+              point.x = lerp(point.x, rim + band + 0.13 * (point.x - rim), follow);
+              point.z = lerp(point.z, 0.008 + 0.43 * point.z, follow);
+              p.setXYZ(k, ...point.applyMatrix4(o.matrix).toArray());
+            }
+            g.computeVertexNormals();
+          }
+          if (!affected || grade < 3)
+            trim(
+              [
+                [0.421, 1.055, 0.041],
+                [0.372, 1.082, 0.062],
+                [0.343, 1.156, 0.052],
+                [0.31, 1.206, 0.049],
+              ],
+              [0.002, 0.013, 0.008, 0.0005],
+              gold,
+            );
           for (let i = 0; i < 4; i++)
-            o.pin([0.139 + 0.037 * i, 0.709 + 0.034 * i - 0.004 * i * i, 0.035 - i * 0.003], 0.0073 - i * 0.0007, polished, 'keen');
+            o.pin(
+              [0.139 + 0.037 * i + swell * (0.052 + 0.011 * i), 0.709 - swell * 0.087 + 0.034 * i - 0.004 * i * i, 0.035 - i * 0.003],
+              0.0073 - i * 0.0007,
+              polished,
+              'keen',
+            );
           const upper = [
             [0, 1.021, 0.055],
             [0.08, 0.988, 0.064],
@@ -396,30 +428,27 @@ export function trident(o) {
 }
 
 /** Knapped blade. Flake scars resolve to actual planes on both faces. */
-function flint(o, rows, flintColor) {
+function flint(o, rows, flintColor, grade, boar = false) {
   const ny = 17,
     nx = 8;
+  const stone = (side, i, j) => {
+    const u = i / nx,
+      t = j / ny;
+    const v = Math.min(1, Math.max(0, t + (i > 0 && i < nx && j > 0 && j < ny ? (rand(i * 57 + j) - 0.5) * 0.041 : 0)));
+    const y = lerp(rows[0][0], rows.at(-1)[0], v),
+      [r, d] = profile(rows, y);
+    const off = rand(i * 53 + j * 995);
+    const a = 2 * u - 1 + (i && i < nx ? (off - 0.5) * 0.153 : 0),
+      fine = 1 - 0.08 * Math.abs(a) * Math.abs(a) * off;
+    return [
+      r * a * fine,
+      y,
+      (i === 0 || i === nx ? 0 : 1) * side * d * (1 - 0.65 * Math.abs(a)) * (0.8 + 0.2 * off + 0.21 * sin(i * 5 + j * 148)),
+    ];
+  };
+  if (grade) return splitFlint(o, grade, boar, stone, flintColor, rows[0][0], rows.at(-1)[0]);
   for (const side of sides) {
-    const g = o.patch(
-      nx,
-      ny,
-      (u, t, i, j) => {
-        const v = Math.min(1, Math.max(0, t + (i > 0 && i < nx && j > 0 && j < ny ? (rand(i * 57 + j) - 0.5) * 0.041 : 0)));
-        const y = lerp(rows[0][0], rows.at(-1)[0], v),
-          [r, d] = profile(rows, y);
-        const off = rand(i * 53 + j * 995);
-        const a = 2 * u - 1 + (i && i < nx ? (off - 0.5) * 0.153 : 0),
-          fine = 1 - 0.08 * Math.abs(a) * Math.abs(a) * off;
-        return [
-          r * a * fine,
-          y,
-          (i === 0 || i === nx ? 0 : 1) * side * d * (1 - 0.65 * Math.abs(a)) * (0.8 + 0.2 * off + 0.21 * sin(i * 5 + j * 148)),
-        ];
-      },
-      flintColor,
-      'coal',
-      side < 0,
-    );
+    const g = o.patch(nx, ny, (_u, _t, i, j) => stone(side, i, j), flintColor, 'coal', side < 0);
     const surface = g.toNonIndexed();
     surface.computeVertexNormals();
     const index = Array.from({ length: surface.attributes.position.count }, (_, i) => i);
@@ -467,7 +496,7 @@ function knotted(o, y, r, c, size = 1) {
       );
   });
 }
-export function short_spear(o) {
+export function short_spear(o, grade = 0) {
   const bone = dye(0xd6b585, 0x805937, 0.45),
     raw = dye(0x362c28, 0x908571, 0.48);
   o.lathe(
@@ -516,6 +545,7 @@ export function short_spear(o) {
       [1.568, 0.002, 0.002],
     ],
     raw,
+    grade,
   );
   const lozenge = [
     [0, 0.787],
@@ -559,7 +589,7 @@ export function short_spear(o) {
     }
   knotted(o, 0.722, 0.117, blood);
 }
-export function long_spear(o,grade=0) {
+export function long_spear(o, grade = 0) {
   // Fluted balance weight with a split lip. The tattered pennon has two faces
   // sharing a wind field so that gold stitches stay seated in the folds.
   o.lathe(
@@ -621,19 +651,21 @@ export function long_spear(o,grade=0) {
     ],
     { edge: silver, field: pewter, ridge: polished, fuller: false, bevel: 0.31, samples: 12 },
   );
+  if (grade) return pennon(o, grade);
   const flight = (u, v, d = 0) => {
     const notch = (k, w) => bell((v - k) / w);
     const tail =
-      1 - 0.208 * notch(0.581, 0.041) - 0.295 * notch(0.273, 0.032) - 0.203 * notch(0.823, 0.044) - 0.024 * sin(43 * v) - 0.013 * cos(141 * v);
-    // Fold back the fly where the hardening ribs pull it inward. Retain the
-    // worn outline and leave clearance for the raised lamp during recovery.
-    const span = grade>=3 ? (grade===4?.87:.91) * (1 + (tail-1)*u**5) : tail;
-    const x = u * span + 0.071 * sin(v * 7) * u * u;
+      1 -
+      0.208 * notch(0.581, 0.041) -
+      0.295 * notch(0.273, 0.032) -
+      0.203 * notch(0.823, 0.044) -
+      0.024 * sin(43 * v) -
+      0.013 * cos(141 * v);
+    const x = u * tail + 0.071 * sin(v * 7) * u * u;
     const wave = 0.029 * sin(x * 9 + 0.77 * v) + 0.022 * sin(x * 18 - 1.03 * v) * x;
     return [
       0.039 + 0.71 * x,
-      1.408 + 0.377 * v - 0.211 * x ** 1.52 + 0.034 * sin(6 * x + 1.66 * v) + 0.029 * sin(19 * x + 3 * v) * x
-        + (grade>=3 ? .05*(v-.5)*sin(2.7*u)+.038*u*u : 0),
+      1.408 + 0.377 * v - 0.211 * x ** 1.52 + 0.034 * sin(6 * x + 1.66 * v) + 0.029 * sin(19 * x + 3 * v) * x,
       wave - 0.074 * sin(4 * x - 0.37 * v) * Math.sqrt(u) + d,
     ];
   };
@@ -797,7 +829,7 @@ function boar(o) {
       );
     });
 }
-export function boar_spear(o) {
+export function boar_spear(o, grade = 0) {
   tube(o, -0.571, 0.842, 0.077, oak, 'wood', 0.07, 24, 6);
   collar(o, -0.51, 0.105, 0.188, brassWear, gold, 'bronzed', 9);
   o.disc([0, -0.606, 0], 0.097, 0.024, brassWear, 'bronzed', straight, 20, 0.108);
@@ -814,23 +846,26 @@ export function boar_spear(o) {
       [1.819, 0.003, 0.003],
     ],
     dye(0x443934, 0x91704e, 0.31),
+    grade,
+    true,
   );
   for (const z of sides)
     o.scope([0, 0, 0], straight, [1, 1, z], () => {
-      crook(
-        o,
-        [
-          [0, 0.834, 0.061],
-          [0, 1.115, 0.101],
-          [0, 1.31, 0.083],
-          [0, 1.808, 0.004],
-        ],
-        [0.029, 0.024, 0.022, 0.001],
-        gold,
-        'keen',
-        19,
-        5,
-      );
+      if (!grade || z === 1)
+        crook(
+          o,
+          [
+            [0, 0.834, 0.061],
+            [0, 1.115, 0.101],
+            [0, 1.31, 0.083],
+            [0, 1.808, 0.004],
+          ],
+          [0.029, 0.024, 0.022, 0.001],
+          gold,
+          'keen',
+          19,
+          5,
+        );
       for (const s of sides)
         crook(
           o,
@@ -870,7 +905,7 @@ function rollers(o) {
     }
   }
 }
-export function hook_spear(o) {
+export function hook_spear(o, grade = 0) {
   tube(o, -0.563, 0.609, 0.066, 0x113550, 'lacquer', 0.067);
   collar(o, -0.497, 0.097, 0.153, pewter, silver, 'steel', 10);
   tube(o, 0.091, 0.204, 0.07, salt, 'shell');
@@ -879,23 +914,21 @@ export function hook_spear(o) {
   scales(o, 0.375, 0.837, 0.068, dye(0xc67752, 0xffc494, 0.58), 0x70412d, 6, 6);
   twirl(o, 0.396, 0.832, 0.096, 1.298, 0.012, rope, 'twine');
   collar(o, 0.839, 0.108, 0.084, bronze, polished);
-  o.lathe(
-    [
-      [0.859, 0.066],
-      [0.89, 0.117],
-      [0.939, 0.081],
-      [1.044, 0.083],
-      [1.119, 0.106],
-      [1.252, 0.137],
-      [1.292, 0.131],
-    ],
-    tempered,
-    'steel',
-  );
+  const socket = [
+    [0.859, 0.066],
+    [0.89, 0.117],
+    [0.939, 0.081],
+    [1.044, 0.083],
+    [1.119, 0.106],
+    [1.252, 0.137],
+    [1.292, 0.131],
+  ];
+  if (grade) cheek(o, grade, socket);
+  else o.lathe(socket, tempered, 'steel');
   blade(
     o,
     [
-      [1.104, -0.112, 0.109, 0, 0.105],
+      grade ? [1.104, -0.071, 0.026, 0, 0.066] : [1.104, -0.112, 0.109, 0, 0.105],
       [1.257, -0.174, 0.145, 0, 0.117],
       [1.358, -0.136, 0.108, 0, 0.091],
       [1.478, -0.049, 0.063, 0.009, 0.054],
@@ -905,19 +938,17 @@ export function hook_spear(o) {
   );
   // The hook is an open arc with a separate keen lower edge, not a painted motif.
   o.scope([-0.038, 1.304, 0], [0, 0, pi / 2], 1, () => {
-    blade(
-      o,
-      [
-        [-0.087, -0.177, 0.019, -0.042, 0.077],
-        [0.102, -0.193, 0.027, -0.035, 0.077],
-        [0.175, -0.159, -0.014, -0.054, 0.052],
-        [0.291, -0.188, -0.089, -0.132, 0.038],
-        [0.408, -0.278, -0.222, -0.248, 0.026],
-        [0.459, -0.424, -0.309, -0.36, 0.018],
-        [0.482, -0.432, -0.397, -0.413, 0.009],
-      ],
-      { edge: silver, ridge: pewter, gutter: deep, field: tempered, bevel: 0.236 },
-    );
+    const bill = [
+      [-0.087, -0.177, 0.019, -0.042, 0.077],
+      [0.102, -0.193, 0.027, -0.035, 0.077],
+      [0.175, -0.159, -0.014, -0.054, 0.052],
+      [0.291, -0.188, -0.089, -0.132, 0.038],
+      [0.408, -0.278, -0.222, -0.248, 0.026],
+      [0.459, -0.424, -0.309, -0.36, 0.018],
+      [0.482, -0.432, -0.397, -0.413, 0.009],
+    ];
+    if (grade) beak(o, grade, bill);
+    else blade(o, bill, { edge: silver, ridge: pewter, gutter: deep, field: tempered, bevel: 0.236 });
     blade(
       o,
       [
@@ -934,7 +965,8 @@ export function hook_spear(o) {
     o.scope([0, 0, 0], straight, [1, 1, z], () => {
       o.disc([-0.014, 1.233, 0.097], 0.116, 0.063, deep, 'cast', across, 26, 0.121);
       o.ring([-0.014, 1.233, 0.137], 0.11, 0.012, silver, 'keen');
-      cabochon(o, [-0.014, 1.233, 0.143], 0.085, 0xbd650d, true, polished);
+      if (!grade || z === 1) cabochon(o, [-0.014, 1.233, 0.143], 0.085, 0xbd650d, true, polished);
+      else o.oval([-0.014, 1.233, 0.123], [0.103, 0.103, 0.037], silver, 'steel', straight, 22);
       for (let i = 0; i < 3; i++) {
         const dx = i * 0.023;
         crook(
@@ -951,19 +983,20 @@ export function hook_spear(o) {
           'steel',
           22,
         );
-        crook(
-          o,
-          [
-            [-0.044 + dx, 0.877, 0.077],
-            [-0.036 + dx, 1.019, 0.086],
-            [0.083 + dx, 1.159, 0.095],
-            [0.126, 1.298, 0.068],
-          ],
-          [0.003, 0.007, 0.01, 0.0008],
-          i % 2 ? tempered : silver,
-          'keen',
-          16,
-        );
+        if (grade < 2)
+          crook(
+            o,
+            [
+              [-0.044 + dx, 0.877, 0.077],
+              [-0.036 + dx, 1.019, 0.086],
+              [0.083 + dx, 1.159, 0.095],
+              [0.126, 1.298, 0.068],
+            ],
+            [0.003, 0.007, 0.01, 0.0008],
+            i % 2 ? tempered : silver,
+            'keen',
+            16,
+          );
       }
       crook(
         o,

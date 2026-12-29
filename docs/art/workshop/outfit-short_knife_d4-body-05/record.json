@@ -1,0 +1,34 @@
+{
+  "model": "outfit/short_knife_d4",
+  "stage": "body",
+  "title": "短刀 · 尽染 · 形体素模",
+  "note": "短银刃的刀根刻三只飞鸟，黄白骨柄上有蓝色浪线和两枚铜钉，尾孔穿深皮绳。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "短刀 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-short_knife_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "98518c414c01760dd32fe6294eecc867c0472e03e0c67a29f05c30c502fb5fea"
+      ]
+    },
+    "views": {
+      "dir": "outfit-short_knife_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "98fd035f04328935022b49314c253dda529be79e67f6212805b79ea600c36f55"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T15:22:10.655Z"
+}

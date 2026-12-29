@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, writeFileSync, readFileSync, copyFileSync } from
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { archive, save, subjects, drawingSources, digest, wearable, animated } from './archive.mjs';
+import { matchesEdition, archive, save, subjects, drawingSources, digest, wearable, animated } from './archive.mjs';
 import { prepare, pack } from './finish.mjs';
 import { Sculpt } from './sculpt.mjs';
 const [action='study',selection='mask',revision='01',...plates]=process.argv.slice(2);
@@ -12,7 +12,7 @@ const out=process.env.OUTFIT_PROOFS || join(tmpdir(),'coh-outfit-proof');
 mkdirSync(out,{recursive:true});
 const paths={mask:'masks',coat:'coats',bar:'bars',legacy:'archive-relics',sealed:'shells',relic:'relics'};
 const stages=item=>['body',...(animated(item)?['rig','animation']:[]),'surface'];
-const files=subjects.filter(item=>selection==='all'||selection.split(',').some(key=>item.id===key||key==='dye:'+item.patternId||item.group===key||key==='arsenal'&&item.kind||key==='apparel'&&item.kind==='apparel'));
+const files=subjects.filter(item=>selection==='all'||selection.split(',').some(key=>item.id===key||matchesEdition(item,key)||item.group===key||key==='arsenal'&&item.kind||key==='apparel'&&item.kind==='apparel'));
 if(!files.length)throw Error('No such outfit selection '+selection);
 const designs=drawingSources();
 for(const item of files){
@@ -29,7 +29,7 @@ for(const item of files){
     make(shape,pattern,item);
     if(!shape.parts.length)throw Error('missing mesh '+id);
     const dye=item.grade?await import('./dye/sculpt.mjs'):null;
-    if(dye)await dye.engrave(shape,item);
+    if(dye)await dye.engrave(shape,item,make);
     const model=prepare(shape,item,wearable(item));
     const budget=dye?.retopologise(model,item,shape);
     if(item.kind||item.grade){

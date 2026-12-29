@@ -1,0 +1,34 @@
+{
+  "model": "outfit/iron_hammer_d4",
+  "stage": "body",
+  "title": "铁锤 · 尽染 · 形体素模",
+  "note": "方铁锤边角露白，正面镶放射线船锚。桦木颈以铜夹加固，红皮交叉缝线连着黑绳套。 尽染。多处折面与原有结构回接，孔壁从正背两面可见。 核对体块、外轮廓、厚度和附件间隙。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "铁锤 · 尽染 · 无材质"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-iron_hammer_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "710d0653ec82a8e1241261798494ca47e9753131b76acfb2ec82b34dbaa67b86"
+      ]
+    },
+    "views": {
+      "dir": "outfit-iron_hammer_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "0669fd6b66975e43e139b248a942e0dd92ec7502fd76c043fd7a61f6c04594b0"
+      ]
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T15:22:10.609Z"
+}

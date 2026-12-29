@@ -1,0 +1,33 @@
+{
+  "model": "outfit/baseball_bat_d1",
+  "stage": "review",
+  "title": "棒球棍 · 沾染 · 实战近景复核",
+  "note": "持握、起手、实际接触、挥空、连续出手和回收。沿用第 05 版造型、骨架、全身动作和材质。仅追加第一人称摄像机复核，原件和历史评审不变。",
+  "files": [
+    {
+      "file": "review.glb",
+      "name": "棒球棍 · 沾染 · 成品"
+    },
+    {
+      "file": "review.webp",
+      "name": "正面、侧后、细节"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品格预览"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "棒球棍 · 沾染 · 第一人称动作对照"
+    }
+  ],
+  "nearSource": {
+    "review": "05",
+    "model": "a65138f221466a8566414072357111ea39d8f1e5e8489f8b8c70e575e5ef57dc",
+    "rig": "1e540c3e0dd11b16b964fb6751276cba86c6d513d5a86ad55bfa3372de15278c",
+    "animation": "ffc7f2b13cf01f120f66c47d81c1e71309cc9f64af65ef1023599ac662a48ebe",
+    "camera": "855f84368cf4ad9b23b7fdad6d9cc874acd85741ac23051c540c7f88353239d6"
+  },
+  "reviews": [],
+  "date": "2026-12-29T15:24:17.498Z"
+}

@@ -1,0 +1,200 @@
+[
+  {
+    "mode": "hands",
+    "parts": {
+      "weapon": "machete",
+      "head": "head_lamp",
+      "mask": "mask_filter",
+      "coat": "coat_shoulder",
+      "wrist": "wrist_spool",
+      "hand": "hand_rubber",
+      "waist": "waist_belt",
+      "leg": "leg_hide",
+      "foot": "foot_iron"
+    },
+    "rank": 4,
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "width": 960,
+    "height": 640,
+    "before": {
+      "samples": 2160,
+      "p50": 2.4,
+      "p95": 5.3,
+      "calls": 39,
+      "triangles": 280087,
+      "programs": 8,
+      "materials": 39,
+      "geometries": 53,
+      "textures": 36,
+      "blocks": [
+        {
+          "samples": 432,
+          "p50": 2.4,
+          "p95": 6.3
+        },
+        {
+          "samples": 432,
+          "p50": 3,
+          "p95": 6.9
+        },
+        {
+          "samples": 432,
+          "p50": 2.2,
+          "p95": 4.9
+        },
+        {
+          "samples": 432,
+          "p50": 2.3,
+          "p95": 3.9
+        },
+        {
+          "samples": 432,
+          "p50": 2.7,
+          "p95": 3.8
+        }
+      ]
+    },
+    "after": {
+      "samples": 2160,
+      "p50": 2.4,
+      "p95": 5.1,
+      "calls": 39,
+      "triangles": 270432,
+      "programs": 8,
+      "materials": 39,
+      "geometries": 53,
+      "textures": 36,
+      "blocks": [
+        {
+          "samples": 432,
+          "p50": 2.4,
+          "p95": 6.7
+        },
+        {
+          "samples": 432,
+          "p50": 2.7,
+          "p95": 6.4
+        },
+        {
+          "samples": 432,
+          "p50": 2.3,
+          "p95": 4.7
+        },
+        {
+          "samples": 432,
+          "p50": 2,
+          "p95": 3.5
+        },
+        {
+          "samples": 432,
+          "p50": 2.7,
+          "p95": 3.8
+        }
+      ]
+    },
+    "pairedDelta": {
+      "p50": 0,
+      "p95": -0.2
+    },
+    "extraRequests": []
+  },
+  {
+    "mode": "outfit",
+    "parts": {
+      "weapon": "machete",
+      "head": "head_lamp",
+      "mask": "mask_filter",
+      "coat": "coat_shoulder",
+      "wrist": "wrist_spool",
+      "hand": "hand_rubber",
+      "waist": "waist_belt",
+      "leg": "leg_hide",
+      "foot": "foot_iron"
+    },
+    "rank": 4,
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "width": 840,
+    "height": 1248,
+    "before": {
+      "samples": 2160,
+      "p50": 4.2,
+      "p95": 5.7,
+      "calls": 59,
+      "triangles": 442566,
+      "programs": 9,
+      "materials": 63,
+      "geometries": 63,
+      "textures": 49,
+      "blocks": [
+        {
+          "samples": 432,
+          "p50": 3.5,
+          "p95": 5.2
+        },
+        {
+          "samples": 432,
+          "p50": 3.5,
+          "p95": 4.9
+        },
+        {
+          "samples": 432,
+          "p50": 4.3,
+          "p95": 5.9
+        },
+        {
+          "samples": 432,
+          "p50": 4.7,
+          "p95": 5.9
+        },
+        {
+          "samples": 432,
+          "p50": 4.6,
+          "p95": 5.9
+        }
+      ]
+    },
+    "after": {
+      "samples": 2160,
+      "p50": 4.1,
+      "p95": 5.7,
+      "calls": 59,
+      "triangles": 374202,
+      "programs": 9,
+      "materials": 63,
+      "geometries": 63,
+      "textures": 49,
+      "blocks": [
+        {
+          "samples": 432,
+          "p50": 3.3,
+          "p95": 4.6
+        },
+        {
+          "samples": 432,
+          "p50": 3.4,
+          "p95": 4.6
+        },
+        {
+          "samples": 432,
+          "p50": 4,
+          "p95": 5.8
+        },
+        {
+          "samples": 432,
+          "p50": 4.6,
+          "p95": 5.9
+        },
+        {
+          "samples": 432,
+          "p50": 4.6,
+          "p95": 6
+        }
+      ]
+    },
+    "pairedDelta": {
+      "p50": -0.1,
+      "p95": -0.1
+    },
+    "extraRequests": []
+  }
+]

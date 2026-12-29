@@ -1,117 +1,99 @@
-import * as hammers from './hammers.mjs';
-import * as knives from './knives.mjs';
-import * as spears from './spears.mjs';
-import { rib, spine, pit } from './fold.mjs';
-import { sin,cos,pi,sides } from '../sculpt.mjs';
+/** Weapon grades are shaped while the stock is being built. The common
+ * clothing appliqué pass has no weapon fallback. This file is offline only. */
+import assert from 'node:assert/strict';
+import { Box3, Ray, Vector3 } from 'three';
+import { digest } from '../archive.mjs';
+import { Sculpt } from '../sculpt.mjs';
 
-// Move both the original shaft and the fine woodwork on it. The variation
-// depends only on axial position. Its inverse-transpose carries the normals
-// without losing the sharpened facets on the edges or the UV cuts.
-function bow(o,start,end,dx,dz) {
-  const k=pi/(end-start);
-  for(const {g} of o.parts){
-    const {position:p,normal:n}=g.attributes;
-    for(let i=0;i<p.count;i++){
-      const y=p.getY(i);
-      if(y<=start || y>=end)continue;
-      const t=(y-start)*k, d=sin(t)**2;
-      p.setXYZ(i,p.getX(i)+dx*d,y,p.getZ(i)+dz*d);
-      const x=n.getX(i),z=n.getZ(i);
-      const hy=n.getY(i)-(dx*x+dz*z)*k*sin(2*t);
-      const r=Math.hypot(x,hy,z)||1;
-      n.setXYZ(i,x/r,hy/r,z/r);
-    }
+const originals = new Map();
+const fingerprint = ({ g }) => digest(g.attributes.position.array) + digest(g.index.array);
+
+// Compare the actual workpiece with the source before simplification:
+// the same stock with extra parts would also have a different GLB hash.
+export function requireCarving(shape, { id, patternId, grade }, make) {
+  const cut = shape.carving;
+  assert(cut, id + ' 受染武器须在制作母型时处理母材并标记结构检查点');
+  const { materials, openings = [], boxes = [], rays = [] } = cut;
+  assert(materials.length && cut.frame?.isMatrix4, id + ' 缺少母材或坐标系');
+  if (grade >= 3)
+    assert(
+      openings.length || (rays.some((r) => r[2] === false) && rays.some((r) => r[2] === true)),
+      id + ' 缺少贯通和实边检查',
+    );
+  else assert(boxes.length || rays.some((r) => r[2] === true), id + ' 缺少局部形变检查');
+  if (!originals.has(patternId)) {
+    const pattern = new Sculpt(patternId);
+    make(pattern, patternId);
+    originals.set(
+      patternId,
+      pattern.parts.map((p) => [p.m, fingerprint(p)]),
+    );
   }
-}
-function baseball_bat(o,d) {
-  if(d===3)bow(o,.34,1.07,-.051,.018);
-  const right={up:t=>[sin(pi*t*.76),.05,cos(pi*t*.76)]};
-  if(d===1){
-    spine(o,[[.063,1.035,.138],[.092,1.051,.142],[.119,1.097,.112],[.125,1.169,.091]],[.003,.026,.014,.0003],right);
-    pit(o,[.103,1.069,.129],[.5,0,1],.023);
-    return;
-  }
-  rib(o,[[.06,.982,.14],[.139,1.023,.116],[.192,1.083,.031],[.141,1.159,-.109],[.052,1.259,-.141]],
-    [.001,.048,.066,.036,.005],right);
-  rib(o,[[.083,1.067,.131],[.136,1.138,.109],[.17,1.226,.042],[.093,1.301,-.081],[.05,1.346,-.138]],
-    [.001,.026,.037,.019,.003],right);
-  spine(o,[[.054,.893,.124],[.105,.955,.123],[.168,1.001,.059],[.197,1.075,.018]],[.001,.021,.037,.017],right);
-  if(d===3){
-    const w=.216;
-    rib(o,[[.055,.42,.045],[.095,.568,.058],[w,.733,.063],[w+.023,.9,.044],[.181,1.07,.043],[.119,1.143,.09]],
-      [.002,.055,.054,.065,.046,.005],{up:[.7,0,1],roll:-.96,steps:29});
-    rib(o,[[.049,.502,-.061],[.149,.705,-.094],[w,.834,-.062],[.18,.925,.019],[.093,.968,.139]],
-      [.002,.031,.046,.039,.002],{up:[1,.15,-.4],roll:.86,steps:26});
-    spine(o,[[.04,.479,.072],[-.021,.589,.108],[.04,.836,.112],[.045,1.005,.153]],[.001,.023,.039,.006]);
-    pit(o,[w+.027,.86,.059],[.78,.18,.69],.027);
-  }
+  const inherited = new Set(shape.parts.filter((p) => materials.includes(p.m)).map(fingerprint));
+  assert(
+    originals.get(patternId).some(([m, hash]) => materials.includes(m) && !inherited.has(hash)),
+    id + ' 母材保持完整，只增加了外附零件',
+  );
+  return cut;
 }
 
-function cane(o,d){
-  // The crook mount inverts this shaft. Leave the whole silver collar
-  // clear for the index finger during both driven stabs and the return.
-  if(d>=3)bow(o,.082,.566,d===3?.053:.077,-.013);
-  if(d===4)bow(o,-.376,-.118,-.051,-.014);
-  if(d===1){
-    spine(o,[[.014,.736,.051],[-.016,.811,.066],[.018,.875,.086],[.065,.926,.043]],[.0003,.013,.021,.001]);
-    return;
-  }
-  rib(o,[[.032,.608,.047],[-.042,.581,.073],[-.093,.517,.039],[-.066,.463,-.032],[-.016,.378,-.041]],
-    [.002,.035,.043,.032,.003],{up:t=>[-sin(pi*t),0,cos(pi*t)]});
-  spine(o,[[.038,.646,.04],[.049,.579,.068],[-.018,.526,.079],[-.077,.473,.016]],[.001,.015,.021,.007]);
-  if(d<3)return;
-  const p=d===3?-.112:-.125;
-  rib(o,[[-.035,.557,.046],[p,.431,.018],[p-.008,.292,-.006],[-.072,.159,.022],[.019,.087,.058],[.052,.045,-.007]],
-    [.003,.042,.046,.04,.034,.001],{up:[-.7,.14,1],roll:.77,steps:28});
-  rib(o,[[.025,.546,-.051],[.091,.461,-.059],[.133,.354,.009],[.079,.225,.069],[.016,.115,.053]],
-    [.001,.019,.031,.026,.002],{up:t=>[sin(pi*t),0,-cos(pi*t)],steps:24});
-  spine(o,[[.024,.146,.041],[-.049,.088,.038],[-.059,.028,.012],[-.042,-.047,-.023]],[.003,.018,.021,.001],{up:[-.55,0,.69]});
-  if(d===4){
-    rib(o,[[.003,-.407,.053],[.062,-.362,.014],[.105,-.306,-.024],[.076,-.204,-.05],[.03,-.161,-.041]],
-      [.003,.033,.044,.032,.001],{up:[.88,.02,.4],roll:1,steps:24});
-    rib(o,[[-.026,-.484,-.048],[-.075,-.417,-.065],[-.127,-.305,-.036],[-.077,-.214,.071],[.011,-.105,.048]],
-      [.003,.023,.029,.025,.0002],{up:t=>[-sin(pi*t),0,-cos(pi*t)]});
-    spine(o,[[-.035,.56,-.048],[-.083,.458,-.019],[-.089,.403,.032],[-.128,.275,.027],[-.086,.181,.058],[-.016,.108,.055]],
-      [.004,.014,.018,.02,.018,.004],{up:[-.2,.16,1],steps:29});
-  }
+// Reuse the source coordinates to verify the fully packed asset in
+// dye/check. This also catches a stale release after a design edit.
+export function checkWeapon(item, { p, tris, binding }, make) {
+  const shape = new Sculpt(item.patternId);
+  make(shape, item.patternId, item);
+  const parts = new Map(binding.materials.map(({ name }, i) => [name, tris[i]]));
+  verifyCarving({ id: item.id, p, parts }, requireCarving(shape, item, make));
 }
 
-function telescopic_baton(o,d){
-  const curl=(lo,hi,r,offset,turns,bulge,thick)=>{
-    const a=t=>offset+turns*t;
-    const point=t=>{
-      const w=r-.016*t+bulge*(sin(pi*t)**2);
-      return [w*sin(a(t)),lo+(hi-lo)*t,w*cos(a(t))];
-    };
-    const pts=Array.from({length:13},(_,i)=>point(i/12));
-    rib(o,pts,[.001,thick*.95,thick,thick*.86,.001],{up:t=>[sin(a(t)),.1,cos(a(t))],steps:24});
+// A projected gap beside a solid body looks convincing at one angle.
+// Probe both walls of the carved part after simplification, including paint.
+export function verifyCarving(model, { frame, materials, openings = [], boxes = [], rays = [] }) {
+  const { id } = model;
+  assert(openings.length + boxes.length + rays.length && materials.length, id + ' 缺少母材和结构检查点');
+  const inverse = frame.clone().invert();
+  const vertices = Array.from({ length: model.p.length / 3 }, (_, i) =>
+    new Vector3().fromArray(model.p, 3 * i).applyMatrix4(inverse),
+  );
+  const faces = materials.map((key) => {
+    assert(model.parts.has(key), id + ' 缺少 ' + key);
+    return model.parts.get(key);
+  });
+  const ray = new Ray(),
+    hit = new Vector3();
+  // Local coordinates are independent of the weapon's grip transform.
+  const blocked = (point, direction, checkAll = false) => {
+    assert(
+      point.length === 3 && direction.length === 3 && [...point, ...direction].every(Number.isFinite),
+      id + ' 检查坐标无效',
+    );
+    ray.direction.fromArray(direction).normalize();
+    assert(ray.direction.lengthSq() > 0, id + ' 缺少检查方向');
+    ray.origin.fromArray(point).addScaledVector(ray.direction, -8);
+    for (const ix of checkAll ? model.parts.values() : faces)
+      for (let k = 0; k < ix.length; k += 3) {
+        const a = vertices[ix[k]],
+          b = vertices[ix[k + 1]],
+          c = vertices[ix[k + 2]];
+        if (ray.intersectTriangle(a, b, c, false, hit)) return true;
+      }
+    return false;
   };
-  if(d===1){
-    curl(.531,.713,.078,-.39,1.13,.007,.019);
-    return;
+  for (const [x, y, z, u, v, w] of boxes) {
+    const box = new Box3(new Vector3(x, y, z), new Vector3(u, v, w));
+    assert(
+      faces.some((ix) => ix.some((i) => box.containsPoint(vertices[i]))),
+      id + ' 缺少局部形变 ' + [x, y, z, u, v, w],
+    );
   }
-  curl(.41,.848,.078,-1.61,4.55,.022,.044);
-  spine(o,[[.036,.56,.063],[.072,.582,.057],[.107,.667,.015],[.066,.731,-.023]],[.001,.019,.025,.001],{up:[1,.2,.7]});
-  if(d>=3){
-    curl(.293,.798,.083,-2.51,3.9,.079,.047);
-    curl(.782,1.166,.064,-2.94,5.81,d===3?.038:.072,.037);
-    rib(o,[[.062,.318,-.025],[.107,.391,-.04],[.137,.538,-.027],[.104,.654,-.014],[.058,.736,.02]],
-      [.002,.027,.034,.028,.004],{up:[.8,0,.67]});
+  for (const [point, dir, solid] of rays)
+    assert.equal(blocked(point, dir, !solid), solid, id + (solid ? ' 缺实体 ' : ' 孔被封住 ') + point);
+  for (const [axis, height, left, start, end, right] of openings) {
+    assert(['x', 'z'].includes(axis) && left < start && start < end && end < right, id + ' 孔位检查范围错误');
+    const solid = (at, all) =>
+      axis === 'x' ? blocked([0, height, at], [1, 0, 0], all) : blocked([at, height, 0], [0, 0, 1], all);
+    const label = id + ' ' + axis + ' ' + height + ' ';
+    assert(solid(left) && solid(right), label + '开孔两侧缺少实体');
+    for (const t of [start, (start + end) / 2, end]) assert(!solid(t, true), label + '孔洞被封住 ' + t);
   }
-  if(d===4){
-    curl(.954,1.234,.062,-3.42,5.86,.044,.029);
-    curl(.581,.949,.069,.4,3.86,.074,.038);
-    curl(.287,.526,.081,-.64,3.36,.014,.031);
-    for(const s of sides){
-      spine(o,[[.012*s,1.026,.055*s],[-.063*s,1.069,.055*s],[-.083*s,1.124,.001],[-.031*s,1.24,.029]],
-        [.002,.015,.017,.001],{up:[-s,0,0]});
-    }
-  }
-}
-
-const clubs={baseball_bat,cane,telescopic_baton};
-export default function weapon(o,id,d){
-  const design=clubs[id]??spears[id]??hammers[id]??knives[id];
-  if(!design)throw Error('未雕刻 '+id);
-  o.scope([-.08,0,0],[0,0,0],1,()=>design(o,d));
 }
