@@ -1,13 +1,13 @@
 // First assemble a working proof in a temporary directory. Publish a stage only
 // after inspecting it. Never overwrite any workshop revision.
-import { mkdirSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { archive, save, subjects, drawingSources, digest, wearable, animated } from './archive.mjs';
 import { prepare, pack } from './finish.mjs';
 import { Sculpt } from './sculpt.mjs';
-const [action='study',selection='mask',revision='01']=process.argv.slice(2);
+const [action='study',selection='mask',revision='01',...plates]=process.argv.slice(2);
 const out=process.env.OUTFIT_PROOFS || join(tmpdir(),'coh-outfit-proof');
 mkdirSync(out,{recursive:true});
 const paths={mask:'masks',coat:'coats',bar:'bars',legacy:'archive-relics',sealed:'shells',relic:'relics'};
@@ -66,7 +66,7 @@ for(const item of files){
   if(action!=='body'){
     const body=JSON.parse(readFileSync(join(archive(id,'body',revision),'record.json'),'utf8'));
     assert.deepEqual(body.sourceArt,sourceArt,id+' 已归档的素模对应另一套设计稿');
-    const previous=action==='publish' && animated(item) ? ['body','rig','animation'] : ['body'];
+    const previous=['surface','publish'].includes(action) && animated(item) ? ['body','rig','animation'] : ['body'];
     for(const step of previous){
       const file=join(archive(id,step,revision),step+'.glb');
       assert.equal(digest(readFileSync(file)),proof.meshes[step],file+' 与试样不符');
@@ -91,10 +91,25 @@ for(const item of files){
     save(item,'animation',item.kind==='weapon'?'持握与出手':'穿戴动作',item.kind==='weapon'?[item.attack,item.on_hit,item.on_miss,item.lamp,'四段动画对应命中、挥空、连续出手和攻速提高。'].join('。'):'按守灯人原动作检查四组姿态。单独播放衣物可见接缝与下摆形变，另附整身穿戴对照。',
       [['animation.glb',name+' · 动态素模',get('animation.glb')],['worn.webp',item.kind==='weapon'?'持握、蓄力、接触、回收':'慢走、跑步、转身、举灯',worn],
         ...(item.kind==='weapon'||(item.grade&&['wrist','hand','coat'].includes(group))?[['first-person.webp','第一人称 · 持握、起手、命中与挥空',get('first-person.webp')]]:[])],revision);
-  } else if(action==='publish'){
+  } else if(action==='surface' || action==='publish'){
     const bytes=get('surface.glb');
     const icon=get('icon.webp'), review=get('review.webp');
-    save(item,'surface','材质与纹理',item.detail+' 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。',[['surface.glb',name+' · 材质',bytes]],revision);
+    const surface=archive(id,'surface',revision);
+    if(action==='publish' && existsSync(join(surface,'record.json'))){
+      // A workshop sample can be promoted, but never silently replaced.
+      assert.equal(digest(readFileSync(join(surface,'surface.glb'))),proof.meshes.surface,id+' 材质试样已变更，请另存新版本');
+    }else{
+      const files=[['surface.glb',name+' · 材质',bytes]];
+      if(action==='surface'){
+        for(const plate of plates){
+          const match=/^([a-z0-9_-]+\.webp)=(.+)$/.exec(plate);
+          assert(match && !files.some(([path])=>path===match[1]),'附图应为不重复的 文件名.webp=图名');
+          files.push([match[1],match[2],get(match[1])]);
+        }
+      }
+      save(item,'surface','材质与纹理',item.detail+' 使用分材质粗糙度与金属度、局部磨损及烘焙接触阴影。',files,revision);
+    }
+    if(action==='surface')continue;
     save(item,'review','整体验收','正式模型与收纳图。拖动可旋转观察，细部见转面。待制作人评审。',
       [['review.glb',name+' · 成品',bytes],['review.webp','正面、侧后、细节',review],['icon.webp','物品格预览',icon]],revision);
     mkdirSync('public/outfit/icons',{recursive:true});

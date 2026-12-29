@@ -1,3 +1,4 @@
+import { splitAsh } from '../dye/ash.mjs';
 import { Vector3, CatmullRomCurve3 } from 'three';
 import { pi, tau, sin, cos, lerp, arc, rand, sides, ellipse, signPow } from '../sculpt.mjs';
 import {
@@ -203,7 +204,7 @@ export function baton(o) {
 }
 const corrosion = dye(0x453326, 0x267263, 0.57);
 
-export function baseball_bat(o) {
+export function baseball_bat(o, grade) {
   const rows = [
     [-0.389, 0.005],
     [-0.381, 0.077],
@@ -227,24 +228,32 @@ export function baseball_bat(o) {
     const r = profile(rows, y)[0] + d;
     return [r * sin(a), y, r * cos(a)];
   };
-  o.patch(37, 64, (u, t) => warp(u * tau, lerp(-0.389, 1.601, t)), maple, 'wood', false, true);
-  for (let i = 0; i < 45; i++) {
-    const y = 0.318 + rand(i) * 0.996,
-      a = i * 2.3918,
-      h = 0.076 + 0.296 * rand(i + 17);
-    const trace = (t) => warp(a + 0.017 * sin(5 * t + 3 * i), y + h * t, 0.00008);
-    edge(o, trace, [0.0002, 0.0013, 0.0018, 0.00004], i % 5 ? 0x82572f : 0xd8b883, 'wood', 6);
-  }
-  for (const b of [1.245, 1.381]) {
-    o.patch(
-      38,
-      4,
-      (u, t) => warp(u * tau, b + 0.069 * t + 0.002 * cos(17 * tau * u), 0.002),
-      dye(0xb43520, 0xd69453, 0.6),
-      'lacquer',
-      false,
-      true,
-    );
+  let starFace;
+  if (grade === 4) {
+    // The knob and the tenon under the wrap survive. The stock ends inside the cuff.
+    const butt = [-0.389, -0.381, -0.366, -0.345, -0.32, -0.301, -0.28, -0.26, -0.231, 0.018, 0.223];
+    o.lathe(butt.map((y) => [y, profile(rows, y)[0]]), maple, 'wood', 30);
+    starFace = splitAsh(o, warp);
+  } else {
+    o.patch(37, 64, (u, t) => warp(u * tau, lerp(-0.389, 1.601, t)), maple, 'wood', false, true);
+    for (let i = 0; i < 45; i++) {
+      const y = 0.318 + rand(i) * 0.996,
+        a = i * 2.3918,
+        h = 0.076 + 0.296 * rand(i + 17);
+      const trace = (t) => warp(a + 0.017 * sin(5 * t + 3 * i), y + h * t, 0.00008);
+      edge(o, trace, [0.0002, 0.0013, 0.0018, 0.00004], i % 5 ? 0x82572f : 0xd8b883, 'wood', 6);
+    }
+    for (const b of [1.245, 1.381]) {
+      o.patch(
+        38,
+        4,
+        (u, t) => warp(u * tau, b + 0.069 * t + 0.002 * cos(17 * tau * u), 0.002),
+        dye(0xb43520, 0xd69453, 0.6),
+        'lacquer',
+        false,
+        true,
+      );
+    }
   }
   binding(o, -0.235, 0.296, 0.075, dye(0x352019, 0x885d39, 0.32), 7, 0x743b29, false);
   for (const y of [-0.219, 0.278]) {
@@ -259,7 +268,7 @@ export function baseball_bat(o) {
         B = l((s * pi) / 5, 0.44);
       const patch = (u, v, raise) => {
         const [x, y] = mix([0, 0], mix(A, B, u), v);
-        return warp(x / 0.157, y + 1.055, raise);
+        return starFace ? starFace(x, y, raise) : warp(x / 0.157, y + 1.055, raise);
       };
       o.patch(5, 5, (u, v) => patch(u, v, 0.0041), s > 0 ? 0xf8e6be : 0xc8b08b, 'shell', s < 0);
       edge(o, (t) => patch(t, 1, 0.006), 0.007, deep, 'cast', 7);

@@ -76,7 +76,10 @@ export function prepare(o,item,rigged) {
     // Preserve the two fabric directions around curved surfaces; projecting a whole
     // boot onto a single plane smears stitches when the normal becomes tangent.
     let width=0,height=0;
-    if(grid){
+    if(g.userData.grainUV){
+      // Sculpted fibre coordinates already follow the grain in model units.
+      for(const t of g.attributes.uv.array)uv.push(t);
+    }else if(grid){
       const {u,v}=grid,uv0=g.getAttribute('uv');
       const len=(i,j)=>Math.hypot(a.getX(j)-a.getX(i),a.getY(j)-a.getY(i),a.getZ(j)-a.getZ(i));
       for(let r=0;r<=v;r++)for(let k=0;k<u;k++)width+=len(r*(u+1)+k,r*(u+1)+k+1)/(v+1);

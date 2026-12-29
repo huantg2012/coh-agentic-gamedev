@@ -2,10 +2,12 @@
   "version": 2,
   "feature": "COH-F048",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "5f293a23569c8bfcc7e21591cc4bb64a6038d5bf",
+  "revision": "04d2f57412f29eb3e219804785d8cf4145949062",
   "reviewed": [
-    "package.json",
-    "tools/showroom/workshop.ts"
+    "tools/outfit/build.mjs",
+    "tools/outfit/dye/ash.mjs",
+    "tools/outfit/dye/sculpt.mjs",
+    "tools/outfit/dye/weapon.mjs"
   ],
   "approved": {
     "package.json": {
@@ -33,8 +35,8 @@
       "shape": "acd66ba1ca32e749a1b3259daddfdb9da72fec20e46d68cef2be922cccd546d4"
     },
     "tools/outfit/build.mjs": {
-      "sha": "6fe023278145383caae5ed22a55672d209dd7e35a9c07bdc96b13014ccc4464f",
-      "shape": "7f6609a803631b08e687e1d64df3d7d13cb8d555ef0b4701fbd0c168b257e0aa"
+      "sha": "e455e7670104728ebf067579820e3d1666ef112bf85039206907cb78840a797b",
+      "shape": "e51357759d19f38f1a401db7d3016ffa8df0b98564cb79a2643249281638d3a4"
     },
     "tools/outfit/studio.ts": {
       "sha": "6c6cb8f5c6826b59193af99b27a68f06354171d6e57e51875028898426b77ff0",
@@ -121,8 +123,8 @@
       "shape": "e070421071f89ca04f652aaf2052f9cff9c7c9c757bbe9c05bc789f515cb96a8"
     },
     "tools/outfit/dye/sculpt.mjs": {
-      "sha": "91c782f8b4f4df447f7a6ad689be8067c9d194b7c423538f87e6b2b2bec2f51d",
-      "shape": "3c653df23459afdf18eab80b940c3e39ec6060f314f85995af3ce713a9c88fe7"
+      "sha": "d88129ab8ef72ec2b802997dfc313fff96f576d7e00ac3f349f740de9b5e6289",
+      "shape": "8fbb800e81846efed498c451dc44b33e5e5c4b6d8a3a314191fc5cfe3ea71cfe"
     },
     "tools/outfit/dye/spears.mjs": {
       "sha": "fb0ca8c9dc3ad7bd2b6162ce1e985fa40e310622dbdb5198565dc17fde929c59",
@@ -133,12 +135,16 @@
       "shape": "84cd820473716cb650e63a8597f7a4be06152da8b173c6681e64a4518f2496b7"
     },
     "tools/outfit/dye/weapon.mjs": {
-      "sha": "6a786f095a5d6659963bb997fcea8dcf1a28697fa2456bdb49e7eabe804ce089",
-      "shape": "a65fe6c5061300ce80333567255e8f88623cdbc23fda8afa2b00990cb5a26b08"
+      "sha": "1bf0a61ef0b86e46d8bac6c4c5c1a8779f46b4c2f041ff1c159aa920fd5d3971",
+      "shape": "c7f5e84f0e9c3a3b59dd951330e5a5a9829c67b1c899456e8d7e7841dc8abffb"
     },
     "tools/outfit/dye/wrist.mjs": {
       "sha": "c4e4658585be545538fee6453abfbe8384e99941b86bb6e49fb02ebc98eb4a72",
       "shape": "7e071fa51f7be3a68918b8117b33662a6437456bc5ea39e2e4ade5ff4cbcf876"
+    },
+    "tools/outfit/dye/ash.mjs": {
+      "sha": "2f8e656912f65ac76b5b2645d733844f43392356dcf2ed347d23c0cc2c5aff24",
+      "shape": "dd1ad8cc184820bee96ad84936d217709b80b54fa4966cfed5b69d0a7893f3e8"
     }
   }
 }

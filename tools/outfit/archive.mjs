@@ -40,12 +40,17 @@ const originals = [
 const liveWeapons = new Set(rows('arsenal-combos').map(r => r.id));
 const protection = new Map(rows('arsenal-armor-bases').map(r=>[r.id,r]));
 const grades = rows('weapon-qualities');
+// Describe what survives on the actual workpiece when a generic grade
+// description would name a material that the design does not use.
+const editionDetails = {
+  baseball_bat_d4: '梣木从皮握把上方沿木纹裂开，绕过白星，在棍头重新合拢。两道红漆随木片错开，孔壁露出青黑色的木芯。',
+};
 export const editions = originals.filter(o=>liveWeapons.has(o.id)||protection.has(o.id)).flatMap(o=>{
   const pattern=protection.get(o.id) ?? o;
   return grades.map(({quality_rank,dye_name})=>({
     ...o, id:o.id+'_d'+quality_rank, name:pattern.name+' · '+dye_name, patternId:o.id,
     grade:Number(quality_rank), gradeName:dye_name,
-    detail:o.detail+' '+dye_name+'。'+['盐蚀附着在受力处。','异质材料沿接缝钻入，骨片单侧掀起。','层片分岔，拱起后与原结构重新咬合。','异质骨片回折成孔，接替原有受力结构。'][quality_rank-1],
+    detail:editionDetails[o.id+'_d'+quality_rank] ?? o.detail+' '+dye_name+'。'+['盐蚀附着在受力处。','异质材料沿接缝钻入，骨片单侧掀起。','层片分岔，拱起后与原结构重新咬合。','异质骨片回折成孔，接替原有受力结构。'][quality_rank-1],
   }));
 });
 export const subjects = [...originals, ...editions];

@@ -90,6 +90,18 @@
 4. 武器按[握点与接触点](../../../tools/outfit/dye/landmarks.mjs)固定原有握柄、受力点与对应材质。可先用 `ARSENAL_DYE=4 OUTFIT_GRIP_PROOF=1 node --import tsx tools/arsenal/check-grips.mjs crowbar` 检查一件试样。棍、矛、刀另用同样参数运行 `club-contact.mjs`，检查连击期间是否碰到提灯、手套和靶子。
 5. 发布后运行 `npm run check:arsenal`。按改动部位复核动作和镜头。性能只抽样，选能代表本次变化的搭配，在同一台空闲机器上对照母型。例如 `OUTFIT_BENCH_SET=crowbar npm run check:arsenal:dye-perf` 比较尽染撬棍的第一人称和整套试穿。若修改了其他档位，可用 `OUTFIT_BENCH_GRADES=2` 指定侵染。样本选择和结果见[装备受染检查](../../qa/equipment-dye.md)。
 
+#### 受染改变主体时，先验收素模
+
+[尽染棒球棍的工坊试样](../../../model-showroom.html?study=workshop&model=outfit%2Fbaseball_bat_d4&stage=surface&revision=outfit-baseball_bat_d4-surface-05)沿用 [01 版原画](../workshop/outfit-baseball_bat_d4-concept-01/concept.webp)和[三视图](../workshop/outfit-baseball_bat_d4-views-01/views.webp)。可直接看[同光照对照](../workshop/outfit-baseball_bat_d4-surface-05/compare.webp)、[四个转向](../workshop/outfit-baseball_bat_d4-surface-05/views.webp)和[握柄上方的木纹](../workshop/outfit-baseball_bat_d4-surface-05/grain.webp)。左边是原版，右边是试样。游戏仍用上一次整体验收的模型。
+
+在这次改动前，比较 18 把尽染武器在受染加工前后的母型网格（离线减面前），11 把只增加零件，2 把移动了原有顶点，5 把切掉了部分原面。这能解释为什么不同武器容易出现相似的镶边感。原棒球棍保留了整根木身和两圈漆，再用铸金属材质的卷边围出空隙。旧工具要求新增零件，接触检查能判断零件是否悬空，却无法判断木身有没有真正裂开。
+
+1. 先从原画标出必须保留的受力点、要消失的原面和能看穿的方向。盐斑、扣件等附着物仍可用附加零件。图中若有撕裂、回卷或贯穿，就在制作母型时改造该部位。关掉材质后，正面、侧面和背面应能读出原画的结构。
+2. [棒球棍](../../../tools/outfit/dye/ash.mjs)以同一块梣木生成外皮、孔口和内壁。红漆只占现存木面，白星下方留出连续木料。使用成形后的弧长铺木纹，孔壁按实际厚度展开。近看握柄上方，纤维应该顺势分流，不能整片折成同一个弯，也不能在孔壁拉成横线。
+3. 主体替换使用 `carving` 声明材质和开孔位置。[减面工具](../../../tools/outfit/dye/sculpt.mjs)保留木材与漆面的共边，减面后从正、侧两向抽查五处孔位。每处都要能看穿中间的三条视线，且左右两侧有实体。最后复核握点、三击接触位置、持握画面和母型预算。其他器型应按各自的结构设计选择检查位置。
+
+只交付试样时，在下节的 `binding` 之后执行 `node tools/outfit/build.mjs surface 物件编号 新版本号`，可在末尾附上中间目录中的 `compare.webp=同光照对照` 等图片。工坊在「材质与纹理」保存可旋转的试样，游戏目录保持不变。后续对同一版执行 `publish` 时，工具会先核对归档材质模型与试样是否逐字节一致。若有变动，另开新版本。
+
 ### 迭代一个已有造型
 
 下例在原画和结构不变的前提下修订珠母防护服。用已安装的 Chromium 和 Playwright Core，必要时用 `CHROME_BIN` 和 `PLAYWRIGHT_MODULE` 指定程序和模块路径。`OUTFIT_PROOFS` 可指定中间文件目录。前三条命令只写中间文件。先看素模与穿戴结果，确认后才按顺序归档，版本号必须未使用。

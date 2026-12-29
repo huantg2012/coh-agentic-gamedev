@@ -1,5 +1,5 @@
 import { MeshoptSimplifier as simplify } from 'meshoptimizer';
-import { Box3, Color, Vector3 } from 'three';
+import { Box3, Color, Ray, Vector3 } from 'three';
 import { rand } from '../sculpt.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,6 +20,9 @@ export function budget(id){
     draws:p.length,bytes:bytes.length,images:j.images.length};
 }
 export async function engrave(o,item){
+  // A replacement body already defines its cavities and material boundaries.
+  // Validate it on the reduced mesh instead of adding a second shell.
+  if (o.carving) return;
   const {patternId:id,grade}=item;
   const materials=new Set(o.parts.map(p=>p.m));
   o.shellMaterial=['steel','cast','metal','bronzed','gild','glaze','hide','linen'].find(k=>materials.has(k));
@@ -85,7 +88,9 @@ export function retopologise(m,item,sculpt){
     data.set([m.n[i*3],m.n[i*3+1],m.n[i*3+2],m.clr[i*3],m.clr[i*3+1],m.clr[i*3+2]],i*6);
   }
   const weights=[.033,.033,.033,.012,.015,.012];
-  const ratio=Math.min(.91,limit.triangles*3*.79/m.indices.length,limit.vertices*3*.8/m.p.length);
+  // Leave room for the locked seams shared by the painted and bare faces.
+  const targetShare=sculpt.carving ? .75 : .79;
+  const ratio=Math.min(.91,limit.triangles*3*targetShare/m.indices.length,limit.vertices*3*.8/m.p.length);
   const threshold=item.kind==='weapon'?.00145:.00108;
   let last;
   for(const pass of [1,1.7,2.6,4]){
@@ -93,7 +98,9 @@ export function retopologise(m,item,sculpt){
     let absolute=0;
     for(const [key,group] of m.parts){
       const count=Math.max(3,Math.floor(group.length*ratio/3)*3);
-      const [tri,error]=simplify.simplifyWithAttributes(Uint32Array.from(group),pos,3,data,6,weights,lock,count,threshold*pass,['Sparse','ErrorAbsolute']);
+      const flags=['Sparse','ErrorAbsolute'];
+      if(sculpt.carving?.materials.includes(key))flags.push('LockBorder');
+      const [tri,error]=simplify.simplifyWithAttributes(Uint32Array.from(group),pos,3,data,6,weights,lock,count,threshold*pass,flags);
       absolute=Math.max(error,absolute);
       assert(tri.length>=3,item.id+' 空材质 '+key);
       const part=[];
@@ -138,7 +145,39 @@ export function retopologise(m,item,sculpt){
     const pt=new Vector3();
     m.box=new Box3();
     for(let i=0;i<m.p.length;i+=3)m.box.expandByPoint(pt.fromArray(m.p,i));
+    if(sculpt.carving) verifyOpenings(m,sculpt.carving);
     return {...last,draws:parts.size,limit};
   }
   throw Error('需修正形体预算 '+JSON.stringify([item.id,limit,last]));
+}
+
+// A projected gap beside a solid body looks convincing at one angle.
+// Probe both walls of the carved part after simplification, including paint.
+function verifyOpenings(model, {frame, materials, openings}) {
+  assert(openings.length && materials.length, model.id);
+  const inverse = frame.clone().invert();
+  const vertices = Array.from({length: model.p.length/3}, (_,i) =>
+    new Vector3().fromArray(model.p,3*i).applyMatrix4(inverse));
+  const faces = materials.map(key => {
+    assert(model.parts.has(key), model.id+' 缺少 '+key);
+    return model.parts.get(key);
+  });
+  const ray = new Ray(), hit = new Vector3();
+  for (const [axis, height, left, start, end, right] of openings) {
+    const other = axis === 'x' ? 'z' : 'x';
+    ray.direction.set(0,0,0)[axis] = -1;
+    ray.origin.y = height;
+    ray.origin[axis] = 4;
+    const blocked = at => {
+      ray.origin[other] = at;
+      for (const ix of faces) for(let k=0;k<ix.length;k+=3) {
+        const a=vertices[ix[k]], b=vertices[ix[k+1]], c=vertices[ix[k+2]];
+        if (ray.intersectTriangle(a,b,c,false,hit)) return true;
+      }
+      return false;
+    };
+    const label = model.id+' '+axis+' '+height+' ';
+    assert(blocked(left) && blocked(right),label+'开孔两侧缺少实体');
+    for (const t of [start,(start+end)/2,end]) assert(!blocked(t),label+'孔洞被封住 '+t);
+  }
 }
