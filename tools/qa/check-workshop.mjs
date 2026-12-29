@@ -265,6 +265,20 @@ try {
   assert.equal(await page.textContent('#verdict'), '需修改');
   const search = page.getByRole('combobox', { name: '搜索模型' });
   const options = page.locator('#model-results [role=option]');
+  const type = page.getByRole('combobox', { name: '按类型筛选模型' });
+  const subjects = () => page.locator('#subject option').evaluateAll((items) => items.map((o) => o.value));
+  const all = await subjects();
+  const references = [
+    'keeper-legacy', 'keeper-lantern', 'outfit/baton', 'outfit/flail',
+    'outfit/crowbar_plain', 'outfit/solidify', 'outfit/baseball_bat', 'outfit/head_felt',
+  ];
+  for (const id of references) assert(!all.includes(id), id);
+  for (const id of ['keeper', 'hands/lantern', 'outfit/sickle', 'outfit/head_felt_d1', 'outfit/wax_parcel'])
+    assert(all.includes(id), id);
+  await type.selectOption('角色');
+  assert.equal(await page.inputValue('#subject'), 'keeper');
+  assert.equal(await page.inputValue('#revision'), first);
+  await type.selectOption('');
   const savedURL = page.url();
   await click('#heading');
   await page.keyboard.press('/');
@@ -274,6 +288,8 @@ try {
   assert.match(await page.innerText('#model-count'), /没有找到/);
   await search.fill('  KeEpEr ');
   assert.equal(await options.first().locator('code').textContent(), 'keeper');
+  assert.equal(await options.filter({ hasText: 'keeper-legacy' }).count(), 0);
+  await search.fill('双臂');
   await search.press('ArrowDown');
   assert.equal(await options.nth(1).getAttribute('aria-selected'), 'true');
   await search.press('ArrowUp');
@@ -288,9 +304,24 @@ try {
   await search.fill('提灯 装备');
   await search.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
   assert.equal(page.url(), savedURL);
-  await options.filter({ hasText: 'keeper-lantern' }).click();
-  assert.equal(await page.inputValue('#subject'), 'keeper-lantern');
-  assert.equal(new URL(page.url()).searchParams.get('model'), 'keeper-lantern');
+  await options.filter({ hasText: 'hands/lantern' }).click();
+  assert.equal(await page.inputValue('#subject'), 'hands/lantern');
+  assert.equal(new URL(page.url()).searchParams.get('model'), 'hands/lantern');
+  await type.selectOption('武器');
+  await search.fill('手提灯');
+  assert.equal(await options.count(), 0);
+  await search.fill('棒球棍');
+  const bats = [1, 2, 3, 4].map((rank) => 'outfit/baseball_bat_d' + rank);
+  assert.deepEqual(await options.locator('code').allTextContents(), bats);
+  await search.press('Enter');
+  await type.selectOption('武器 · 棍');
+  assert.equal(await page.inputValue('#subject'), bats[0]);
+  assert(!(await subjects()).includes('outfit/trident_d1'));
+  await page.selectOption('#subject', bats[3]);
+  assert.equal(new URL(page.url()).searchParams.get('model'), bats[3]);
+  assert.equal(new URL(page.url()).searchParams.get('type'), '武器 · 棍');
+  await type.selectOption('');
+  assert.deepEqual(await subjects(), all);
   await search.fill('潮钟泵堂');
   await search.press('Enter');
   assert.equal(await page.inputValue('#subject'), 'station');
@@ -300,7 +331,7 @@ try {
   await page.selectOption('#subject', 'hands');
   assert.deepEqual(await steps(), full);
   assert.equal(await page.textContent('[data-stage=body] b'), '双臂素模');
-  await page.selectOption('#subject', 'keeper-lantern');
+  await page.selectOption('#subject', 'outfit/wax_parcel');
   assert.deepEqual(await steps(), ['concept', 'views', 'body', 'surface', 'review']);
   await page.selectOption('#subject', 'landmark/exit');
   assert.equal(await page.textContent('[data-stage=rig] b'), '关节与约束');

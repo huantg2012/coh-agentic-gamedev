@@ -4,7 +4,7 @@ import { outfitBaseId } from '@/systems/outfit/catalog';
 import { creatureDetail, geometryLevels, prepareLevels } from '@/systems/crystal/creature-lod';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { collect, findModel, modelKeywords, resolveModelId, type Exhibit } from './catalog';
+import { categories, collect, findModel, modelKeywords, resolveModelId, type Exhibit } from './catalog';
 import { Studio, modes, type Mode } from './studio';
 import { motionTools } from './workshop-motion';
 import { workflow, verdicts, maxBytes, type Revision } from './workflow';
@@ -169,18 +169,59 @@ function imageControls() {
   };
 }
 
+function modelType(entry: Exhibit) {
+  if (entry.group === '装备' && entry.id.startsWith('hands/')) return '手持组件';
+  return entry.workshopType ?? entry.group;
+}
+
+function modelFilters(entries: Exhibit[], type: HTMLSelectElement) {
+  const current = entries.filter((e) => e.workshopType !== '已归档' && e.workshopType !== '母型');
+  if (!current.length) throw Error('没有可用的模型');
+  const filters = new Map<string, Exhibit[]>();
+  function add(key: string, items: Exhibit[], parent: HTMLElement = type) {
+    if (!items.length) return;
+    filters.set(key, items);
+    parent.append(new Option(`${key || '全部类型'} · ${items.length}`, key));
+  }
+  add('', current);
+  for (const group of categories) {
+    const items = current.filter((e) => e.group === group);
+    add(group, items);
+    if (group !== '装备') continue;
+    for (const kind of ['武器', '防具', '污染物', '在研武器', '手持组件'])
+      add(kind, items.filter((e) => modelType(e) === kind));
+  }
+  for (const kind of ['武器', '防具']) {
+    const parts = new Map<string, Exhibit[]>();
+    for (const e of filters.get(kind) ?? []) {
+      const section = e.workshopSection;
+      if (!section) continue;
+      if (!parts.has(section)) parts.set(section, []);
+      parts.get(section)!.push(e);
+    }
+    if (!parts.size) continue;
+    const group = document.createElement('optgroup');
+    group.label = kind === '武器' ? '武器类型' : '防具部位';
+    for (const [part, items] of parts) add(kind + ' · ' + part, items, group);
+    type.append(group);
+  }
+  type.disabled = false;
+  return filters;
+}
+
 function modelSearch(entries: Exhibit[], choose: (entry: Exhibit) => void) {
   const input = get<HTMLInputElement>('model-search');
   const popup = get('model-popup');
   const list = get('model-results');
-  const catalog = entries.map((entry) => {
-    const { name, id } = entry;
+  function index(entry: Exhibit) {
     return {
       entry,
-      names: [name, id].map((s) => s.toLowerCase()),
-      text: modelKeywords(entry),
+      names: [entry.name, entry.id].map((s) => s.toLowerCase()),
+      text: modelKeywords(entry) + ' ' + modelType(entry),
     };
-  });
+  }
+  const catalog = new Map(entries.map((entry) => [entry, index(entry)]));
+  let scope: ReturnType<typeof index>[] = [];
   let matches: Exhibit[] = [];
   let active = -1;
 
@@ -201,6 +242,7 @@ function modelSearch(entries: Exhibit[], choose: (entry: Exhibit) => void) {
     input.setAttribute('aria-expanded', 'false');
     highlight(-1);
     matches = [];
+    list.replaceChildren();
   }
   function commit(index: number) {
     const entry = matches[index];
@@ -218,7 +260,7 @@ function modelSearch(entries: Exhibit[], choose: (entry: Exhibit) => void) {
       if (names.some((name) => name.startsWith(query))) return 1;
       return names.some((name) => name.includes(query)) ? 2 : 3;
     }
-    matches = catalog
+    matches = scope
       .filter(({ text }) => terms.every((term) => text.includes(term)))
       .map(({ entry, names }) => ({ entry, rank: rank(names) }))
       .sort((a, b) => a.rank - b.rank)
@@ -232,7 +274,7 @@ function modelSearch(entries: Exhibit[], choose: (entry: Exhibit) => void) {
         const name = document.createElement('span');
         name.textContent = entry.name;
         const group = document.createElement('small');
-        group.textContent = entry.group;
+        group.textContent = modelType(entry);
         const id = document.createElement('code');
         id.textContent = entry.id;
         option.title = [entry.name, entry.context, entry.source].join(' · ');
@@ -244,7 +286,7 @@ function modelSearch(entries: Exhibit[], choose: (entry: Exhibit) => void) {
     );
     get('model-count').textContent = matches.length
       ? `找到 ${matches.length} 个模型`
-      : '没有找到模型，请换个名称或编号';
+      : '没有找到模型，请更换类型或关键词';
     popup.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     list.scrollTop = 0;
@@ -270,7 +312,13 @@ function modelSearch(entries: Exhibit[], choose: (entry: Exhibit) => void) {
       highlight((active + delta + matches.length) % matches.length);
     }
   };
-  return input;
+  return {
+    input,
+    scope(items: Exhibit[]) {
+      scope = items.map((entry) => catalog.get(entry)!);
+      filter();
+    },
+  };
 }
 
 export async function workshop() {
@@ -279,9 +327,9 @@ export async function workshop() {
   const params = new URLSearchParams(location.search);
   const studio = new Studio(get('stage'));
   const [{ entries, errors }, initial] = await Promise.all([collect(), load()]);
-  if (!entries.length) throw Error('没有可用的模型');
   const writable = import.meta.env.DEV && ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
-  const subject = select('subject'),
+  const type = select('model-type'),
+    subject = select('subject'),
     revision = select('revision'),
     mode = select('view-mode');
   const dialog = get<HTMLDialogElement>('editor'),
@@ -294,8 +342,16 @@ export async function workshop() {
   let hasLiveLevels = false;
   const returnMode = modes.find((m) => m === params.get('mode')) ?? '光照';
   let rows = initial;
-  const requested = findModel(entries, params.get('model') ?? '');
-  let model = requested ?? entries[0]!;
+  const filters = modelFilters(entries, type);
+  const current = filters.get('')!;
+  const query = params.get('model') ?? '';
+  // Old review links and the motion desk still target the original model by ID.
+  const requested = findModel(current, query) ?? findModel(entries, query);
+  const key = params.get('type') ?? '';
+  const preset = filters.get(key);
+  if (preset && (!requested || preset.includes(requested))) type.value = key;
+  const scoped = () => filters.get(type.value)!;
+  let model = requested ?? scoped()[0]!;
   let step = 0,
     row: Revision | undefined,
     reference: { row: Revision; index: number } | undefined,
@@ -313,7 +369,23 @@ export async function workshop() {
   }
   if (params.has('model') && !requested) notify('未找到该模型，已打开模型库首项。');
   if (errors.length) notify(errors.join(' · '));
-  for (const e of entries) subject.add(new Option(e.name + ' · ' + e.group, e.id));
+  const search = modelSearch(current, selectModel);
+  function listModels() {
+    const items = scoped();
+    search.scope(items);
+    subject.replaceChildren(
+      ...items.map((e) => {
+        const label = !type.value || type.value === '装备' ? e.name + ' · ' + modelType(e) : e.name;
+        return new Option(label, e.id);
+      }),
+    );
+  }
+  listModels();
+  if (!current.includes(model)) {
+    const reference = new Option(model.name + ' · ' + model.workshopType, model.id);
+    reference.hidden = reference.disabled = true;
+    subject.prepend(reference);
+  }
   for (const m of modes) mode.add(new Option(m));
   for (const v of verdicts) select('decision').add(new Option(v));
   if (!writable) {
@@ -364,6 +436,7 @@ export async function workshop() {
       stage: stages[step]![0],
       mode: returnMode,
     });
+    if (type.value) q.set('type', type.value);
     lod.save(q, hasLiveLevels);
     if (rendering && hasLiveLevels) q.set('viewMode', studio.mode);
     if (row) q.set('revision', row.id);
@@ -461,8 +534,14 @@ export async function workshop() {
     get('history').hidden = get('comments').hidden = !row;
     button('archive').disabled = !row && !reference;
     const groupReference = row && shared(row);
+    const archived = model.workshopType === '已归档';
+    button('create').hidden = archived;
+    if (archived) get('need').textContent = '此模型已归档，仅供查阅。';
     button('review').hidden =
-      !writable || !!groupReference || (!!row?.legacy && /^(grove|rift|titan|kilns|soundings)-/.test(row.id));
+      archived ||
+      !writable ||
+      !!groupReference ||
+      (!!row?.legacy && /^(grove|rift|titan|kilns|soundings)-/.test(row.id));
     button('archive').textContent = reference
       ? '素模参考'
       : groupReference
@@ -517,6 +596,7 @@ export async function workshop() {
             model: model.id,
             stage: parent.stage,
             revision: parent.id,
+            ...(type.value && { type: type.value }),
           });
         based.onclick = (event) => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -708,11 +788,18 @@ export async function workshop() {
 
   function selectModel(entry: Exhibit) {
     if (entry === model) return;
+    subject.querySelector('option[hidden]')?.remove();
     model = entry;
     open(sequence());
   }
-  subject.onchange = () => selectModel(entries[subject.selectedIndex]!);
-  const search = modelSearch(entries, selectModel);
+  type.onchange = () => {
+    listModels();
+    if (scoped().includes(model)) {
+      subject.value = model.id;
+      url();
+    } else selectModel(scoped()[0]!);
+  };
+  subject.onchange = () => selectModel(scoped().find((e) => e.id === subject.value)!);
   revision.onchange = () => open(step, revision.value);
   button('archive').onclick = () => show('archive');
   button('live').onclick = () => show('live');
@@ -745,7 +832,7 @@ export async function workshop() {
       return;
     if (e.key === '/' && !e.isComposing) {
       e.preventDefault();
-      search.focus();
+      search.input.focus();
     }
     if (e.key === 'ArrowLeft' && step > 0) open(step - 1);
     if (e.key === 'ArrowRight' && step < steps.length - 1) open(step + 1);

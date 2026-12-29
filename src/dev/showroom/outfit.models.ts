@@ -1,6 +1,18 @@
 import { CATALOG_ABILITIES, CATALOG_APPEARANCES, CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
-import { outfitIcon, outfitModels } from '@/systems/outfit/catalog';
+import { hasMotionStudy } from '@/arsenal/motion-workshop';
+import { gradedModelId, outfitIcon, outfitModels, type OutfitModel } from '@/systems/outfit/catalog';
 import type { Exhibit, Registry } from './catalog';
+
+function workshopType(model: OutfitModel): Exhibit['workshopType'] {
+  const { id, workshopKind, baseId } = model;
+  if (!workshopKind) return CATALOG_APPEARANCES[id] || CATALOG_ITEMS[id]?.enabled ? '污染物' : '已归档';
+  if (workshopKind === 'weapon' && !hasMotionStudy(baseId ?? id)) return '已归档';
+  // A graded item replaces its base in the picker. Keep the motion desk's
+  // ungraded studies accessible until their first editions are published.
+  if (!baseId && gradedModelId(id, 1) !== id) return '母型';
+  if (workshopKind === 'apparel') return '防具';
+  return baseId ? '武器' : '在研武器';
+}
 
 /** The wearable, the hand view and the effect all belong to the same object.
  * Keep a single workshop history and load the extra views only on request. */
@@ -27,6 +39,8 @@ export default function outfits({ add, warn, assets, outfitAssets }: Registry) {
       roots: [],
       thumbnail: outfitIcon(id),
       workshopKind: model.workshopKind,
+      workshopType: workshopType(model),
+      workshopSection: model.section,
       load() {
         return (pending ??= load()
           .then(({ root }) => {

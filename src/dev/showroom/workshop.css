@@ -48,11 +48,20 @@
   gap: 10px;
   min-width: 0;
 }
+.workshop #model-type,
 .workshop #subject {
   width: clamp(186px, 19vw, 320px);
   min-width: 0;
   height: 35px;
   padding: 6px 10px;
+}
+.workshop #model-type {
+  flex: none;
+  width: 130px;
+}
+.workshop #model-type:has(option:checked:not([value=""])) {
+  border-color: #52786e;
+  color: var(--a);
 }
 .subject-search {
   position: relative;

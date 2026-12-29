@@ -2,21 +2,14 @@
   "version": 2,
   "feature": "COH-F048",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "bd5c1394dffb06e78591d835cf20d9246caee06b",
+  "revision": "05a29029a3cedefced3fd281ad6e937a23b61d54",
   "reviewed": [
-    "tools/outfit/build.mjs",
-    "tools/outfit/dye/ash.mjs",
-    "tools/outfit/dye/check.mjs",
-    "tools/outfit/dye/hammer-sections.mjs",
-    "tools/outfit/dye/hammers.mjs",
-    "tools/outfit/dye/knife-forge.mjs",
-    "tools/outfit/dye/knives.mjs",
-    "tools/outfit/dye/pilot.mjs",
-    "tools/outfit/dye/sculpt.mjs",
-    "tools/outfit/dye/spear-fold.mjs",
-    "tools/outfit/dye/spears.mjs",
-    "tools/outfit/dye/split-stock.mjs",
-    "tools/outfit/dye/weapon.mjs"
+    "src/dev/showroom/catalog.ts",
+    "src/dev/showroom/haven.models.ts",
+    "src/dev/showroom/outfit.models.ts",
+    "src/dev/showroom/workshop.css",
+    "src/dev/showroom/workshop.html",
+    "src/dev/showroom/workshop.ts"
   ],
   "approved": {
     "package.json": {
@@ -32,8 +25,8 @@
       "shape": "1c3316de3abd71a24735668896c5b9b3be6a37dc854f1d04eabdbd8461856bc2"
     },
     "src/dev/showroom/workshop.ts": {
-      "sha": "71a1748daec4a0fe2db7a611a7e3fc8f45a6a0a83e13c641782bc8a14ff1bfa5",
-      "shape": "4e0fbcf2d0ac99c38ac4626bc529d081886c8b1137d4f0a1cd596404b12df14a"
+      "sha": "f09e1c08f2144c945db4d09bb30090b734479fead278b207fd8e910d5ab469de",
+      "shape": "3be08b87ea252bb77eaef91d385af85f08a54043e4b0885a00db090e4624c675"
     },
     "src/ui/debug/commands.ts": {
       "sha": "f48005929d0219cc64eea2d4740c600d09b393d35d76f5c6675ae38c0cd1c4f3",
@@ -170,6 +163,26 @@
     "tools/outfit/dye/split-stock.mjs": {
       "sha": "8e44fcd3fcd5e2f80df5b163d7c0b992d17ea20c9d89214b8cd2b709a829c37e",
       "shape": "51f1c55fe94be4a3462ca0bbe4440a30fe3e0634d99981f0e6cf2c9df529ffc1"
+    },
+    "src/dev/showroom/catalog.ts": {
+      "sha": "8e1b9d95ed87b16e315ed59531ebde350cc91a199ca286655f65de4a10b10fc5",
+      "shape": "789f49f01245bfa992e9cb64aa5a73bfd7d5ad7efa0a15ed08443a51b92965f9"
+    },
+    "src/dev/showroom/haven.models.ts": {
+      "sha": "8187b65cdb61dd93c7f919c801b9079f40bed29e97b8c6d1143f457e06975f31",
+      "shape": "f5a2063a566713e48a65732832f27e1fb5eb431888b84a95d483e3a2182d0f09"
+    },
+    "src/dev/showroom/outfit.models.ts": {
+      "sha": "d2c517ba1f8fc2756f98cdb64e64a6171a0a335ce34cb25de9ac6d7c53a38fe7",
+      "shape": "7299d770d52f373ebe7894643d89a42011593e3c832147c747344be969542140"
+    },
+    "src/dev/showroom/workshop.css": {
+      "sha": "1851c7534c99e15552a617601750e789c86170e90a2749fee358284de293f8c4",
+      "shape": null
+    },
+    "src/dev/showroom/workshop.html": {
+      "sha": "e549454f4b3c1ab4410c7d6a983c1b9564cb39832c343b2fd12bf897d010add1",
+      "shape": null
     }
   }
 }

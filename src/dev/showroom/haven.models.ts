@@ -126,6 +126,7 @@ export default function haven({ add, assets }: Registry) {
     source,
     context: fallbackContext,
     group: '角色',
+    workshopType: released ? '已归档' : undefined,
     roots: [character.root],
     motion: {
       root: character.root,
@@ -154,6 +155,7 @@ export default function haven({ add, assets }: Registry) {
       source,
       context: fallbackContext,
       group: '装备',
+      workshopType: released ? '已归档' : undefined,
       roots: [part],
     });
   }

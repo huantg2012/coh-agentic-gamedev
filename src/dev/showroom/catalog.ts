@@ -41,6 +41,9 @@ export interface Exhibit {
   thumbnail?: string;
   load?: () => Promise<void>;
   workshopKind?: 'weapon' | 'apparel';
+  /** References remain addressable by ID, outside the workshop's working list. */
+  workshopType?: '武器' | '在研武器' | '防具' | '污染物' | '母型' | '已归档';
+  workshopSection?: string;
   tryOn?: () => void;
   tick?: (time: number, dt: number) => void;
   /** Seekable, time-based pose sample, in seconds. It is not a baked GLB clip. */
