@@ -1,0 +1,45 @@
+{
+  "model": "outfit/telescopic_baton_d4",
+  "stage": "body",
+  "title": "伸缩棍 · 尽染 · 形体素模",
+  "note": "银管从宽底到窄顶卷成偏心的螺壳，下部开口宽，上部逐渐收窄。折层跨越套管接缝，正面与侧面能读到错位的孔腔。禁止四个独立单孔重复堆叠。沿各节接缝能追踪连续斜向翻卷的凸脊。金色接头局部露出，不能截断整条脊线。唇边有薄而明亮的磨金属高光，凹槽、内壁转入深青色，纹路随螺旋走向。保留各节连接位置、顶球、蓝皮握柄、星光蓝宝石和三击接触点。",
+  "files": [
+    {
+      "file": "body.glb",
+      "name": "伸缩棍 · 尽染 · 无材质"
+    },
+    {
+      "file": "form.webp",
+      "name": "原画、三视与素模"
+    }
+  ],
+  "sourceArt": {
+    "concept": {
+      "dir": "outfit-telescopic_baton_d4-concept-01",
+      "files": [
+        "concept.webp"
+      ],
+      "hashes": [
+        "692a8e161e2363679d06e359c056bdb6664278e970faa5c6c58cae874c5c715f"
+      ]
+    },
+    "views": {
+      "dir": "outfit-telescopic_baton_d4-views-01",
+      "files": [
+        "views.webp"
+      ],
+      "hashes": [
+        "a7799fdb02c86e657de645f14fe004d2673c2b9121159b21197de29e0dc6ebcf"
+      ]
+    }
+  },
+  "brief": {
+    "outline": "银管从宽底到窄顶卷成偏心的螺壳，下部开口宽，上部逐渐收窄。",
+    "structure": "折层跨越套管接缝，正面与侧面能读到错位的孔腔。禁止四个独立单孔重复堆叠。",
+    "transition": "沿各节接缝能追踪连续斜向翻卷的凸脊。金色接头局部露出，不能截断整条脊线。",
+    "surface": "唇边有薄而明亮的磨金属高光，凹槽、内壁转入深青色，纹路随螺旋走向。",
+    "preserve": "保留各节连接位置、顶球、蓝皮握柄、星光蓝宝石和三击接触点。"
+  },
+  "reviews": [],
+  "date": "2026-12-29T16:17:23.685Z"
+}

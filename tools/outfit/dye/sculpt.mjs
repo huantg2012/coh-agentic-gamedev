@@ -9,12 +9,13 @@ import { requireCarving, verifyCarving } from './weapon.mjs';
 import * as pilots from './pilot.mjs';
 import { unanchored } from './contact.mjs';
 import { holdLandmarks } from './landmarks.mjs';
+import { shadeStock, transferStock } from './bake.mjs';
 await simplify.ready;
 
 /** Each edition is sculpted on the ORIGINAL pattern, not on an exported GLB.
- * Only the reference budget is read from the old approved photo session. */
-export function budget(id){
-  const bytes=readFileSync(join(archive(id,'review','01'),'review.glb'));
+ * Use the live edition's own limits for revised weapon studies. */
+export function budget(id,source=join(archive(id,'review','01'),'review.glb')){
+  const bytes=readFileSync(source);
   const j=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
   const p=j.meshes.flatMap(m=>m.primitives);
   return {vertices:j.accessors[p[0].attributes.POSITION].count,triangles:p.reduce((n,x)=>n+j.accessors[x.indices].count/3,0),
@@ -78,8 +79,10 @@ function weatherSeam(substrate,shell,grade,group){
 // material independently, keeping the source normal, UVs, rig weights, sockets
 // and material seams. Bake once in the workshop, never simplify on a game frame.
 export function retopologise(m,item,sculpt){
-  const limit=budget(item.patternId);
+  const study=item.kind==='weapon' && item.artStudy;
+  const limit=study ? budget(item.id,join('public','outfit',item.id+'.glb')) : budget(item.patternId);
   assert(m.parts.size<=limit.draws,item.id+' 额外绘制批次');
+  const stock=study && shadeStock(m,sculpt);
   const pos=Float32Array.from(m.p);
   const lock=item.kind==='weapon'?holdLandmarks(item.patternId,pos):null;
   const data=new Float32Array(m.p.length*2);
@@ -88,11 +91,11 @@ export function retopologise(m,item,sculpt){
   }
   const weights=[.033,.033,.033,.012,.015,.012];
   // Leave room for the locked seams shared by the painted and bare faces.
-  const targetShare=sculpt.carving ? .75 : .79;
-  const ratio=Math.min(.91,limit.triangles*3*targetShare/m.indices.length,limit.vertices*3*.8/m.p.length);
+  const targetShare=study ? .96 : sculpt.carving ? .75 : .79;
+  let ratio=Math.min(.91,limit.triangles*3*targetShare/m.indices.length,limit.vertices*3*(study ? .98 : .8)/m.p.length);
   const threshold=item.kind==='weapon'?.00145:.00108;
   let last;
-  for(const pass of [1,1.7,2.6,4]){
+  for(const pass of study ? [1,1.5,2,2.6,3.4,4.4,5.7,7,9,12,16] : [1,1.7,2.6,4]){
     const map=new Map(),indices=[],parts=new Map();
     let absolute=0;
     for(const [key,group] of m.parts){
@@ -110,7 +113,14 @@ export function retopologise(m,item,sculpt){
       parts.set(key,part);
     }
     last={vertices:map.size,triangles:indices.length/3,absolute};
-    if(last.vertices>limit.vertices || last.triangles>limit.triangles)continue;
+    if(last.vertices>limit.vertices || last.triangles>limit.triangles){
+      // Seams, protected contact points and small separate details can
+      // keep a group above its requested count even as error increases.
+      if(study && indices.length<ratio*m.indices.length*1.18)
+        ratio*=.985*Math.min(limit.vertices/last.vertices,limit.triangles/last.triangles);
+      continue;
+    }
+    const bake=study && transferStock(m,stock,map,indices);
     if(item.group==='hand'){
       // Preserve authored panel order even after re-indexing by material.
       // The near hand discards the flexible lining, and rigidly mounts the
@@ -145,7 +155,12 @@ export function retopologise(m,item,sculpt){
     m.box=new Box3();
     for(let i=0;i<m.p.length;i+=3)m.box.expandByPoint(pt.fromArray(m.p,i));
     if(sculpt.carving) verifyCarving(m,sculpt.carving);
-    return {...last,draws:parts.size,limit};
+    const result={...last,draws:parts.size,limit};
+    if(study){
+      result.bake=bake;
+      m.studyBudget=result;
+    }
+    return result;
   }
   throw Error('需修正形体预算 '+JSON.stringify([item.id,limit,last]));
 }

@@ -40,5 +40,5 @@ const weapons = {
 };
 export default function sculpt(o, id, item) {
   if (!weapons[id]) throw Error('缺少按图制作的武器 ' + id);
-  o.scope([-0.08, 0, 0], [0, 0, 0], 1, () => weapons[id](o, item?.grade));
+  o.scope([-0.08, 0, 0], [0, 0, 0], 1, () => weapons[id](o, item?.grade, item?.artStudy));
 }

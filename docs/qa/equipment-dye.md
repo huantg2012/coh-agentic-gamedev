@@ -2,6 +2,25 @@
 
 2026-12-29 · [现行规则](../specs/system-player-weapons.md#受染如何改变装备) · [制作与修订](../art/outfit/README.md#制作或修订四档受染实物)
 
+<a id="weapon-study"></a>
+
+## 四件造型试样，等待制作人评审
+
+![工坊光照模式实拍，依次为沾染铁锤、尽染撬棍、尽染拐杖和尽染伸缩棍。各自按窗口高度取景。](artifacts/arsenal/weapon-study-09.webp)
+
+从「建模工坊 → 材质与纹理」打开「造型试样」。切到光照模式，拖动看侧后方。右栏可直接看正式版与试样、三视素模、四档并排和第一人称。四档图只有目标档位采用试样。下表链接指向同一工坊的档案 09，界面中的 V 序号按每件物品实际留下的版本数显示。
+
+| 可旋转试样 | 看哪里 | 对照 | 三角面，正式版 → 试样 | 绘制批次 |
+| --- | --- | --- | ---: | ---: |
+| [铁锤·沾染](../../model-showroom.html?study=workshop&model=outfit%2Firon_hammer_d1&stage=surface&revision=outfit-iron_hammer_d1-surface-09&viewMode=光照) | 端面与锤腹连为一体，木颈收进铁箍，锚纹左上长出矿物珠。皮柄比其余三档更暗。 | [侧光](../art/workshop/outfit-iron_hammer_d1-surface-09/detail.webp) · [四档](../art/workshop/outfit-iron_hammer_d1-surface-09/grades.webp) | 16,139 → 15,200 | 9 → 9 |
+| [撬棍·尽染](../../model-showroom.html?study=workshop&model=outfit%2Fcrowbar_d4&stage=surface&revision=outfit-crowbar_d4-surface-09&viewMode=光照) | 副钩和主钩分开。裂脉从铜套下方撕开红漆。保留击打面后顶孔略扁。 | [侧光](../art/workshop/outfit-crowbar_d4-surface-09/detail.webp) · [三视](../art/workshop/outfit-crowbar_d4-surface-09/form.webp) | 30,461 → 28,305 | 13 → 13 |
+| [拐杖·尽染](../../model-showroom.html?study=workshop&model=outfit%2Fcane_d4&stage=surface&revision=outfit-cane_d4-surface-09&viewMode=光照) | 两股乌木在腰间前后交错。为给指腹留空，银套下比原画收得更紧。木纤维的亮边更均匀。 | [侧光](../art/workshop/outfit-cane_d4-surface-09/detail.webp) · [三视](../art/workshop/outfit-cane_d4-surface-09/form.webp) | 22,941 → 21,560 | 10 → 10 |
+| [伸缩棍·尽染](../../model-showroom.html?study=workshop&model=outfit%2Ftelescopic_baton_d4&stage=surface&revision=outfit-telescopic_baton_d4-surface-09&viewMode=光照) | 卷脊跨过三道套管接缝，孔腔错位并向顶球收窄。侧光下银管偏暖，和金接头色差较小。 | [侧光](../art/workshop/outfit-telescopic_baton_d4-surface-09/detail.webp) · [三视](../art/workshop/outfit-telescopic_baton_d4-surface-09/form.webp) | 18,969 → 18,160 | 7 → 7 |
+
+- 独立检查从导出的网格测量。18 项中旧版未过 13 项，按表中顺序分别为 6、3、1、3 项。试样全部通过。拐杖两版都能看见两个孔，但腰间检查区里能测到前后两层的面积从 1.48% 增至 85.66%。试样、照片、独立复核和原画的对应关系见各档案的 `record.json → inspection`。用错图标、缺少结构观察、实物指纹失效和未获制作人通过均已验证会被拦截。
+- 四件均检查握点、提灯和三击接触，三件棍类另检查连击轨迹。手套局部最大估算嵌入依次为 1.36、0.80、1.27、0.55 毫米。该数值描述握持时手与物件的接触，锤颈木材穿出铁箍另用正背面遮挡检查。
+- [性能采样](artifacts/arsenal/weapon-study-crowbar.json)选三角面最多的尽染撬棍。两次都用同款同档、同一套动作，只替换实际载入的武器。M4 Pro、Chrome、Metal，每版每场景分五段采集 2,160 帧。第一人称绘制耗时中位数为 1.6 → 1.6 毫秒，第 95 百分位为 2.9 → 2.9 毫秒。试穿为 2.1 → 2.1 和 3.6 → 3.5 毫秒。两种场景的绘制批次分别保持 47 和 35。结果仅覆盖该设备和两个展示场景。
+
 ## 现行四档武器的结构修订
 
 ![尽染拐杖、三叉戟、木槌和砍刀。上排为修订前，下排为本版](artifacts/arsenal/weapon-dye-structure.webp)

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { build } from 'esbuild';
 import sharp from 'sharp';
 import { nearGroups,nearSelection,upstream,proof,accept,checkPlate } from './near.mjs';
-import { matchesEdition, subjects } from './archive.mjs';
+import { digest, matchesEdition, subjects } from './archive.mjs';
 const out=process.env.OUTFIT_PROOFS || join(tmpdir(),'coh-outfit-proof');
 const [selection='mask',command='preview',version]=process.argv.slice(2);
 const checking = command === 'check-near';
@@ -46,7 +46,7 @@ try {
   browser = await chromium.launch({
     headless: true,
     executablePath: process.env.CHROME_BIN,
-    channel: checking && !process.env.CHROME_BIN ? 'chrome' : undefined,
+    channel: (checking || files.some(i=>i.grade && i.kind==='weapon')) && !process.env.CHROME_BIN ? 'chrome' : undefined,
     args: ['--enable-unsafe-swiftshader','--disable-dev-shm-usage','--disable-background-timer-throttling'],
   });
   const page=await browser.newPage();
@@ -81,7 +81,13 @@ try {
       store('icon.webp',await sharp(parse(images.icon)).trim({threshold:4}).resize(180,180,{fit:'contain',background:'#00000000'}).webp({quality:96}).toBuffer());
       if(images.worn)store('worn.webp',await sharp(parse(images.worn)).webp({quality:93}).toBuffer());
       if(images.firstPerson)store('first-person.webp',await sharp(parse(images.firstPerson)).webp({quality:94}).toBuffer());
-      store('finish.json', JSON.stringify(JSON.parse(readFileSync(join(dir,'study.json'),'utf8')).meshes));
+      const study=JSON.parse(readFileSync(join(dir,'study.json'),'utf8'));
+      store('finish.json', JSON.stringify(study.meshes));
+      if(study.brief){
+        const files=['review.webp','icon.webp','worn.webp','first-person.webp'];
+        const hashes=Object.fromEntries(files.map(f=>[f,digest(readFileSync(join(dir,f)))]));
+        store('captures.json',JSON.stringify({meshes:study.meshes,hashes}));
+      }
     }
     const pic=await sharp(parse(images.proof)).resize(400,400).png().toBuffer();
     store('proof.png',pic);

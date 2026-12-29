@@ -86,13 +86,19 @@
 
 1. 选用原型的工坊原画与三视设计，先画出独立四行画板。各行依次为沾染至尽染，左起是造型原画、正、侧、背。禁止用模型渲染图补画。运行 `node tools/outfit/dye/plates.mjs crowbar 原始画板.png 02` 检查分区，目检后再追加 `--save`。画板版本以实际尚未占用的编号为准。
 2. 在 [dye](../../../tools/outfit/dye/) 的器型或部位脚本中依图修改母型的几何。保留原物的材质集合、变形通道和绑定。使用 `dye:crowbar` 可同时选择该物的四档，`crowbar_d4` 仅选择尽染。使用下节的制样和摄影命令，将选择器换成目标受染实物。检查自交、悬空、握点、穿戴、轮廓和动作。
-3. 用 `node --import tsx tools/outfit/dye/check.mjs --proof crowbar` 逐档核对候选，合格后才按下节顺序归档和发布。四档共用母型的运行预算，逐件检验顶点、三角面、绘制批次、图片、文件大小、骨骼与形变。离线简化和接缝上色均在制样时完成。运行时只加载所选档。
+3. 防具按下节的一般流程归档。分级武器改版走下面的[试样验收](#weapon-study)。`node --import tsx tools/outfit/dye/check.mjs --proof crowbar_d4` 可单查指定实物。每件都要满足母型预算，武器改版还要逐项满足当前同档预算。离线简化和接缝上色均在制样时完成。运行时只加载所选档。
 4. 武器按[握点与接触点](../../../tools/outfit/dye/landmarks.mjs)固定原有握柄、受力点与对应材质。可先用 `ARSENAL_DYE=4 OUTFIT_GRIP_PROOF=1 node --import tsx tools/arsenal/check-grips.mjs crowbar` 检查一件试样。棍、矛、刀另用同样参数运行 `club-contact.mjs`，检查连击期间是否碰到提灯、手套和靶子。
 5. 发布后运行 `npm run check:arsenal`。按改动部位复核动作和镜头。性能只抽样，选能代表本次变化的搭配，在同一台空闲机器上对照母型。例如 `OUTFIT_BENCH_SET=crowbar npm run check:arsenal:dye-perf` 比较尽染撬棍的第一人称和整套试穿。若修改了其他档位，可用 `OUTFIT_BENCH_GRADES=2` 指定侵染。样本选择和结果见[装备受染检查](../../qa/equipment-dye.md)。
 
-#### 四档武器的制作与验收
+<a id="weapon-study"></a>
 
-[新行程武器表](../../../data/arsenal-combos.csv)决定在用器型，[品质表](../../../data/weapon-qualities.csv)决定每款的四档。批量制样和摄影用 `dye:weapon`，只选当前 18 款四档的 72 件。`weapon` 还会选中母型和历史武器，不适合这项工作。单款用 `dye:武器编号`。只改其中一档时用完整实物编号。现有原画、三视图、旧版工序和制作人评审一律保留。不同物件的空闲版本号不同，按核对过的编号分批归档。
+#### 分级武器改版与试样验收
+
+[新行程武器表](../../../data/arsenal-combos.csv)决定在用器型，[品质表](../../../data/weapon-qualities.csv)决定每款的四档。按完整实物编号制样，保留现有原画、三视图、旧版工序和制作人评审。`dye:武器编号` 会选中四档，`dye:weapon` 会选中 18 款共 72 件，`weapon` 还会选中母型和历史武器。不要用这些批量选择器修单件。首批仅含[四件待审样板](../../qa/equipment-dye.md#weapon-study)，其余版本仍可复现。后续武器在登记造型要求并补齐独立检查后才可归档。
+
+**先看图，再动手。** 建模前在 [briefs.mjs](../../../tools/outfit/dye/briefs.mjs) 给目标档位写五句能目检的要求。分别写清轮廓、实体结构、形变如何延续、表面痕迹和必须保留的部件。原画与动作空间冲突时优先保留握点与击打面，记录舍弃了什么。区分锻铁、漆层、骨、木各自的破损方式。禁用外贴薄片代替磨损，禁止用同一种开孔重复堆叠，禁止省略头部到柄身的过渡。真实附件仍需要厚度、贴合面和合理的固定方式。
+
+**检查分两层。** 建模器用下表的检查点保证加工正确。另一层在 [inspect.mjs](../../../tools/outfit/dye/inspect.mjs) 用画稿与握轴定位，独立读取导出的游戏网格。按器型选用剖面、遮挡、连续颜色区域、孔壁或前后层间距等检查，不能从建模器抄孔位或仅统计孔数。先用问题旧版验证检查能发现缺陷。阈值依据保留面的尺寸、图稿比例与可见范围确定。自动检查不能断言整件没有穿插，也不能判定材质可信。
 
 | 工序 | 对照原画时看什么 | 生成工具检查什么 |
 | --- | --- | --- |
@@ -102,6 +108,23 @@
 | 材质、动作 | 侧光看卷边、转角和孔壁。纹理跟随成形后的表面与厚度。再看两手、提灯、击打和回收。 | 原握点、有效接触点、材质集合、贴图和母型预算沿用既有检查。发布后从正式文件重查孔位和装备映射。 |
 
 [结构检查](../../../tools/outfit/dye/weapon.mjs)随制样和 `check:arsenal` 执行，不需维护单独的验收表。制作脚本通过 `o.carving` 记录局部坐标系 `frame` 和母材 `materials`。低档用 `boxes` 圈定形变区域，高档用 `openings` 标出孔位、左右实边与内部可见区间。弯钩等斜向结构可改用 `rays` 标出命中及透空的视线。木面与漆面等必须保持共边的位置使用 `lockBorder`。这些数据只在离线制作与校验中使用。自动检查无法判断纹理是否自然，也无法代替转面目检。
+
+**离线保留细节。** 用高密度网格做卷唇、沟槽、锻痕和切面，在网格上标记受染范围 `dyeMask`。木纹与拉丝按变形后的表面长度展开，孔壁按厚度展开。[烘焙工具](../../../tools/outfit/dye/bake.mjs)在减面前计算 36 个方向的遮蔽和脊谷明暗，再沿同一片表面把颜色、法线投回简化网格。游戏沿用原有顶点颜色、法线和材质槽。逐件检查顶点、三角面、绘制批次、贴图、文件大小、绑定和握点，不能拿别件省下的预算抵扣。
+
+**一件试样的执行顺序。** 下例使用独立中间目录。摄影需要本机 Chrome。若尚无对应的镜头，在 [evidence-stage.ts](../../../tools/outfit/dye/evidence-stage.ts) 为器型指定两个容易暴露问题的局部。下列步骤都不会修改游戏目录。
+
+```sh
+export OUTFIT_PROOFS="$(mktemp -d)"
+id=crowbar_d4
+node tools/outfit/build.mjs study "$id"
+node tools/outfit/render.mjs "$id" finish
+node tools/outfit/dye/evidence.mjs "$id"
+node tools/outfit/build.mjs audit "$id"
+```
+
+独立复核者对照原稿、三视与素模、同尺度侧光细节、四档并排、转面、物品图和第一人称。先看灰模轮廓与接缝，再看光照下的材料。让复核者直接写观察和偏差，禁止将建模说明复制作答。对照结果写入 `$OUTFIT_PROOFS/$id/independent.json`，填写 `fingerprint`（audit 输出）、`reviewer`、`decision`（pass 或 revise）以及 `outline / structure / transition / surface / preserve` 五项。返工后重拍并重新复核。每批只抽最有代表性的实物与同档正式版对跑，如 `OUTFIT_BENCH_SAMPLE="$id" npm run check:arsenal:dye-perf`。
+
+全部通过后，按顺序执行 `node tools/outfit/build.mjs 工序 "$id" 未使用的版本号`，工序依次为 `body`、`binding`、`surface`。工具把证据和独立复核记录存入同一版工坊档案。运行 `node --import tsx tools/arsenal/workshop.mjs` 可直接核对留档。制作人在**材质与纹理 → 造型试样**下查看实物、选择「当前模型」比对并填写意见。只有该版最新意见为「已通过」时，`node tools/outfit/build.mjs publish "$id" 同一版本号` 才能从已核对的档案发布。画稿、要求、照片、网格或对照用的正式版有变动，原评审不能沿用。
 
 #### 尽染棒球棍样板
 
@@ -113,9 +136,7 @@
 2. [棒球棍](../../../tools/outfit/dye/ash.mjs)以同一块梣木生成外皮、孔口和内壁。红漆只占现存木面，白星下方留出连续木料。使用成形后的弧长铺木纹，孔壁按实际厚度展开。近看握柄上方，纤维应该顺势分流，不能整片折成同一个弯，也不能在孔壁拉成横线。
 3. 主体替换使用 `carving` 声明材质和开孔位置。[减面工具](../../../tools/outfit/dye/sculpt.mjs)保留木材与漆面的共边，减面后从正、侧两向抽查五处孔位。每处都要能看穿中间的三条视线，且左右两侧有实体。最后复核握点、三击接触位置、持握画面和母型预算。其他器型应按各自的结构设计选择检查位置。
 
-只交付试样时，在下节的 `binding` 之后执行 `node tools/outfit/build.mjs surface 物件编号 新版本号`，可在末尾附上中间目录中的 `compare.webp=同光照对照` 等图片。工坊在「材质与纹理」保存可旋转的试样，游戏目录保持不变。后续对同一版执行 `publish` 时，工具会先核对归档材质模型与试样是否逐字节一致。若有变动，另开新版本。
-
-### 迭代一个已有造型
+### 迭代其他已有造型
 
 下例在原画和结构不变的前提下修订珠母防护服。用已安装的 Chromium 和 Playwright Core，必要时用 `CHROME_BIN` 和 `PLAYWRIGHT_MODULE` 指定程序和模块路径。`OUTFIT_PROOFS` 可指定中间文件目录。前三条命令只写中间文件。先看素模与穿戴结果，确认后才按顺序归档，版本号必须未使用。
 

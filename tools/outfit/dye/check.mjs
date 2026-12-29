@@ -10,11 +10,12 @@ import { outfitBaseId, outfitModels, gearModelId } from '../../../src/systems/ou
 import { catalog } from '../../../src/systems/arsenal/catalog.ts';
 import { checkWeapon } from './weapon.mjs';
 import { trial } from '../../../src/systems/arsenal/describe.ts';
+import { briefs } from './briefs.mjs';
 
 const proof=process.argv.includes('--proof');
 const root=process.env.OUTFIT_PROOFS??join(tmpdir(),'coh-outfit-proof');
 const selection=process.argv.slice(2).filter(a=>!a.startsWith('--'));
-const files=editions.filter(x=>!selection.length||selection.includes(x.patternId)||selection.includes(x.group));
+const files=editions.filter(x=>!selection.length||selection.includes(x.id)||selection.includes(x.patternId)||selection.includes(x.group));
 const makeWeapon=files.some(item=>item.kind==='weapon')?(await import('../arsenal/weapon.mjs')).default:null;
 const attrs={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
 function parse(bytes){
@@ -57,7 +58,7 @@ function parse(bytes){
     stats.triangles+=ix.length/3;
     return ix;
   });
-  return {stats,tris,p,skin,wt,bones,binding,layout:j.meshes[0].extras?.glovePanels,positions:digest(p)};
+  return {stats,tris,p,skin,wt,bones,binding,artStudy:j.asset.extras?.artStudy===1,layout:j.meshes[0].extras?.glovePanels,positions:digest(p)};
 }
 // Original editions have no explicit seams. Match the compatibility probe
 // in splitGlove so the measured budget includes the old rigid cuffs.
@@ -109,7 +110,8 @@ for(const item of files){
     Object.assign(source.stats,closeStats(source,group));
     last=base;
   }
-  const asset=parse(readFileSync(proof?join(root,id,'surface.glb'):'public/outfit/'+id+'.glb'));
+  const bytes=readFileSync(proof?join(root,id,'surface.glb'):'public/outfit/'+id+'.glb');
+  const asset=parse(bytes);
   const icon=digest(readFileSync(proof?join(root,id,'icon.webp'):'public/outfit/icons/'+id+'.webp'));
   assert(!models.has(asset.positions)&&asset.positions!==source.positions,id+' 与其他档位共用形体');
   assert(!icons.has(icon),id+' 图标未体现本档外形');
@@ -117,7 +119,19 @@ for(const item of files){
   if(group==='hand')assert(asset.layout,id+' 缺少手套分区');
   assert.deepEqual(asset.bones,source.bones);
   assert.deepEqual(asset.binding,source.binding,id+' 改变了绑定、物件层级、形变通道或材质');
-  if(item.kind==='weapon')checkWeapon(item,asset,makeWeapon);
+  if(item.kind==='weapon'){
+    if(proof && briefs[id])assert(asset.artStudy,id+' 缺少新版高模烘焙记录');
+    checkWeapon({...item,artStudy:asset.artStudy},asset,makeWeapon);
+    if(proof && asset.artStudy){
+      const live=parse(readFileSync('public/outfit/'+id+'.glb'));
+      for(const key of Object.keys(live.stats))assert(asset.stats[key]<=live.stats[key],id+' 超出当前同档预算 '+key);
+      assert.deepEqual(asset.binding,live.binding,id+' 试样改变了运行时材质或绑定');
+    }else if(asset.artStudy){
+      const {inspectWeapon,tests}=await import('./inspect.mjs');
+      const result=inspectWeapon(id,bytes,bytes,{tests:tests[id]});
+      assert.deepEqual(result.errors,[],id+' '+result.errors.join('、'));
+    }
+  }
   // Match fitCuff. Charge the complete rigid wrist against the cropped original.
   const wholeCuff=group==='wrist'&&id!==base&&base!=='wrist_elbow';
   Object.assign(asset.stats,closeStats(asset,group,wholeCuff));

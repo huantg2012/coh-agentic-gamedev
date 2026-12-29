@@ -101,7 +101,7 @@ export function readDrawings(id,concept,views) {
   return result;
 }
 
-export function save(item,stage,caption,note,files,version='01',sourceArt,nearSource,plate) {
+export function save(item,stage,caption,note,files,version='01',sourceArt,nearSource,plate,study) {
   if (!/^\d{2,}$/.test(version) || Number(version) < 1) throw Error('版本号应为 01、02 等正整数');
   const dir = archive(item.id,stage,version);
   if (existsSync(join(dir,'record.json'))) throw Error('已留档，请保留历史记录 '+dir);
@@ -123,6 +123,7 @@ export function save(item,stage,caption,note,files,version='01',sourceArt,nearSo
     writeFileSync(join(dir,file),content);
     return {file, name};
   });
-  const row = {model:'outfit/'+item.id,stage,title:item.name+' · '+caption,note,files:list,sourceArt,nearSource,plate,reviews:[],date:new Date().toISOString()};
+  const row = {model:'outfit/'+item.id,stage,title:item.name+' · '+caption,note,files:list,sourceArt,nearSource,plate,
+    brief:study?.brief, inspection:study?.inspection, artStudy:study?.artStudy, reviews:[],date:new Date().toISOString()};
   writeFileSync(join(dir,'record.json'),JSON.stringify(row,null,2)+'\n');
 }

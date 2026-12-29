@@ -1,0 +1,194 @@
+[
+  {
+    "mode": "hands",
+    "parts": {
+      "weapon": "crowbar"
+    },
+    "rank": 4,
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "width": 960,
+    "height": 640,
+    "before": {
+      "samples": 2160,
+      "p50": 1.6,
+      "p95": 2.9,
+      "calls": 47,
+      "triangles": 282123,
+      "programs": 7,
+      "materials": 27,
+      "geometries": 47,
+      "textures": 31,
+      "blocks": [
+        {
+          "samples": 432,
+          "p50": 2.5,
+          "p95": 3.5
+        },
+        {
+          "samples": 432,
+          "p50": 1.7,
+          "p95": 2.7
+        },
+        {
+          "samples": 432,
+          "p50": 1.7,
+          "p95": 2.6
+        },
+        {
+          "samples": 432,
+          "p50": 1.4,
+          "p95": 1.9
+        },
+        {
+          "samples": 432,
+          "p50": 1.4,
+          "p95": 1.9
+        }
+      ]
+    },
+    "after": {
+      "samples": 2160,
+      "p50": 1.6,
+      "p95": 2.9,
+      "calls": 47,
+      "triangles": 279967,
+      "programs": 7,
+      "materials": 27,
+      "geometries": 47,
+      "textures": 31,
+      "blocks": [
+        {
+          "samples": 432,
+          "p50": 2.4,
+          "p95": 3.6
+        },
+        {
+          "samples": 432,
+          "p50": 1.6,
+          "p95": 2.4
+        },
+        {
+          "samples": 432,
+          "p50": 1.7,
+          "p95": 2.7
+        },
+        {
+          "samples": 432,
+          "p50": 1.4,
+          "p95": 1.8
+        },
+        {
+          "samples": 432,
+          "p50": 1.4,
+          "p95": 1.9
+        }
+      ]
+    },
+    "pairedDelta": {
+      "p50": 0,
+      "p95": 0
+    },
+    "extraRequests": [],
+    "comparison": {
+      "id": "crowbar_d4",
+      "baseline": "70aa9b22bc61a4f2e9e067ee4802b0faff18b04069a603fbe75e534a572a6ddf",
+      "candidate": "ebc02e7286f0ac9077d274c2d8c2d9a2c5ccdaf91332b90cf31985a6c612dc74"
+    }
+  },
+  {
+    "mode": "outfit",
+    "parts": {
+      "weapon": "crowbar"
+    },
+    "rank": 4,
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "width": 840,
+    "height": 1248,
+    "before": {
+      "samples": 2160,
+      "p50": 2.1,
+      "p95": 3.6,
+      "calls": 35,
+      "triangles": 170421,
+      "programs": 5,
+      "materials": 35,
+      "geometries": 35,
+      "textures": 32,
+      "blocks": [
+        {
+          "samples": 432,
+          "p50": 1.9,
+          "p95": 3.2
+        },
+        {
+          "samples": 432,
+          "p50": 2,
+          "p95": 3.3
+        },
+        {
+          "samples": 432,
+          "p50": 2.1,
+          "p95": 3.5
+        },
+        {
+          "samples": 432,
+          "p50": 2.2,
+          "p95": 3.7
+        },
+        {
+          "samples": 432,
+          "p50": 2.4,
+          "p95": 4.3
+        }
+      ]
+    },
+    "after": {
+      "samples": 2160,
+      "p50": 2.1,
+      "p95": 3.5,
+      "calls": 35,
+      "triangles": 168265,
+      "programs": 5,
+      "materials": 35,
+      "geometries": 35,
+      "textures": 32,
+      "blocks": [
+        {
+          "samples": 432,
+          "p50": 1.9,
+          "p95": 3
+        },
+        {
+          "samples": 432,
+          "p50": 2,
+          "p95": 3.2
+        },
+        {
+          "samples": 432,
+          "p50": 2.1,
+          "p95": 3.5
+        },
+        {
+          "samples": 432,
+          "p50": 2.1,
+          "p95": 3.3
+        },
+        {
+          "samples": 432,
+          "p50": 2.4,
+          "p95": 4.1
+        }
+      ]
+    },
+    "pairedDelta": {
+      "p50": 0,
+      "p95": -0.2
+    },
+    "extraRequests": [],
+    "comparison": {
+      "id": "crowbar_d4",
+      "baseline": "70aa9b22bc61a4f2e9e067ee4802b0faff18b04069a603fbe75e534a572a6ddf",
+      "candidate": "ebc02e7286f0ac9077d274c2d8c2d9a2c5ccdaf91332b90cf31985a6c612dc74"
+    }
+  }
+]

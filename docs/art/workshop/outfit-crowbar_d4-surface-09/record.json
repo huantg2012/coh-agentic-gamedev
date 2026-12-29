@@ -1,0 +1,197 @@
+{
+  "model": "outfit/crowbar_d4",
+  "stage": "surface",
+  "title": "撬棍 · 尽染 · 造型试样",
+  "note": "裂脉掀开红漆，露出有暗边和磨亮刃缘的铁层，正背面均能与原有掉漆区分。 本版仅供验收。切换到“当前模型”可与游戏正式版比较。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "撬棍 · 尽染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "crowbar_d4",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-crowbar_d4-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "3cbab0501f9f8436b2354adc59421a666a93862324f14ca48e58c7b050f159b5"
+          ]
+        },
+        "views": {
+          "dir": "outfit-crowbar_d4-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "30916f6ef8670249a5ea41c18d723c965f1ffd9f0205af2eb0273e54f74c8041"
+          ]
+        }
+      },
+      "brief": {
+        "outline": "弯头内侧长出一枚朝外钩回的副钩。侧视能辨认独立的钩尖和主钩之间的空隙。",
+        "structure": "钩肩从铜套上缘分岔成错层铁肋，弯头回接，透空处能看到厚度和青黑内壁。",
+        "transition": "从弯头向下的扭转延续到铜套两侧，铜套以下仍有斜走的裂脉，止于皮柄上沿。",
+        "surface": "裂脉掀开红漆，露出有暗边和磨亮刃缘的铁层，正背面均能与原有掉漆区分。",
+        "preserve": "保留扁口双趾、罗盘铜套、牙坠、皮握把、扁楔及实际击打面。"
+      },
+      "media": {
+        "body.glb": "483496d1d56eeacf8fb96406c8a9e12f01ca3bea482c286acea165fa10af01d3",
+        "form.webp": "5343a321a33515f8992423f3799baf66d6f0a180e8c3760e2bee26cb857bc3ff",
+        "rig.glb": "5a0139d522fdb3ed073505c61402ae33fee2286888abac6c55a7948079347594",
+        "animation.glb": "b99a52b3bd42ba228c656787d525bf1806db7426d9e7326bc141b7023ca16780",
+        "worn.webp": "260eea8adb202311ba3362b5151b6bafc00181b47381ca886b965287a29268e0",
+        "first-person.webp": "c5853ea06a6b13de6c1200b086a641e6a3e0120a92b69dd2797e17728d7d65e4",
+        "surface.glb": "ebc02e7286f0ac9077d274c2d8c2d9a2c5ccdaf91332b90cf31985a6c612dc74",
+        "detail.webp": "55b2fac240b918ea8e909546ad73cd8171e873fe9e7c435e928d0e39f4fc3bb9",
+        "grades.webp": "3a5a7688f75a63585c98f7cdd79052e6b2a790104b1ae077ac56577987e763bc",
+        "review.webp": "c9a05fe72ebee6cbadf4d2c26d3467987144e93526bc3db34f9bc84263ef70d5",
+        "icon.webp": "83ad0ff80f5987da4107a605acbc0627b4370dc00a5468abb225b01636215417"
+      },
+      "baseline": "70aa9b22bc61a4f2e9e067ee4802b0faff18b04069a603fbe75e534a572a6ddf"
+    },
+    "geometry": {
+      "tests": "432a1c9302d5fe4156ed563cf2af45a0d31834caca0641b5ac09f0a6ef93e433",
+      "measurements": [
+        {
+          "name": "内弯副钩",
+          "current": {
+            "area": 0.6801,
+            "span": 1,
+            "track": 1,
+            "ok": true
+          },
+          "prior": {
+            "area": 0,
+            "span": 0,
+            "track": 0,
+            "ok": false
+          }
+        },
+        {
+          "name": "红漆裂脉 0°",
+          "current": {
+            "area": 0.2977,
+            "span": 0.9635,
+            "track": 0.9427,
+            "ok": true
+          },
+          "prior": {
+            "area": 0.044,
+            "span": 0.5417,
+            "track": 0.1198,
+            "ok": false
+          }
+        },
+        {
+          "name": "红漆裂脉 180°",
+          "current": {
+            "area": 0.2753,
+            "span": 0.9896,
+            "track": 0.9323,
+            "ok": true
+          },
+          "prior": {
+            "area": 0.0199,
+            "span": 0.1771,
+            "track": 0.0885,
+            "ok": false
+          }
+        },
+        {
+          "name": "弯头内层",
+          "current": {
+            "area": 0.1245,
+            "span": 0.9245,
+            "track": 0.673,
+            "ok": true
+          },
+          "prior": {
+            "area": 0.0246,
+            "span": 0.4277,
+            "track": 0.2956,
+            "ok": true
+          }
+        }
+      ]
+    },
+    "checks": [
+      "check-grips",
+      "club-contact"
+    ],
+    "budget": {
+      "vertices": 19771,
+      "triangles": 28305,
+      "absolute": 0.002156981034204364,
+      "draws": 13,
+      "limit": {
+        "vertices": 23207,
+        "triangles": 30461,
+        "draws": 13,
+        "bytes": 1367348,
+        "images": 8
+      },
+      "bake": {
+        "high": {
+          "vertices": 37013,
+          "triangles": 61288
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 11495,
+        "recesses": 1623,
+        "masked": 12426,
+        "projected": 16304,
+        "updated": 7256,
+        "low": {
+          "vertices": 19771,
+          "triangles": 28305
+        }
+      },
+      "images": 8,
+      "bytes": 1216984
+    },
+    "review": {
+      "fingerprint": "8b7f8b5d330d8d570e45c37f67d50cd28f89bb292f20678bfb414c7d90daf622",
+      "reviewer": "独立美术复核（Agent）",
+      "decision": "pass",
+      "outline": "侧视时，副钩从弯头内侧向外拱出再向下收尖，钩尖与主钩的双趾之间留有明显空隙。正视时主钩挡住一部分副钩，第一人称持棍时仍能认出两个钩尖。",
+      "structure": "铜套上缘分出较厚的外弧和内侧扭转的铁肋。内肋在主钩下方回接，侧光下孔沿有厚度，孔壁呈青黑色。顶部透空比原画扁，肩部大孔仍清晰。",
+      "transition": "外弧和副钩根部各自扭向铜套一侧。铜套挡住中段，绑绳下方的裂脉接着沿红杆斜走，分叉后在皮柄上沿前收尖。",
+      "surface": "杆身裂脉两侧有窄亮边，沟底发暗，正背面都能与旧版零星掉漆分开。近看分叉处的翻边偏圆滑，较原画整齐。",
+      "preserve": "扁口双趾、罗盘铜套、牙坠、缝线皮握把和尾端扁楔均可辨，主钩的击打端仍最靠外。扁楔的宽面在侧视可见，朝向与原画不同，和旧版一致。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T16:17:24.863Z"
+}

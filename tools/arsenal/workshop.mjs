@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { animated, archive, digest, readDrawings, subjects, wearable } from '../outfit/archive.mjs';
 import { bones } from '../outfit/keeper.mjs';
+import { verifyStored } from '../outfit/dye/candidate.mjs';
 import { bases, category, isWeapon } from '../../src/systems/arsenal/catalog.ts';
 import { outfitModels, outfitAsset, outfitIcon } from '../../src/systems/outfit/catalog.ts';
 import { workflow } from '../../src/dev/showroom/workflow.ts';
@@ -58,6 +59,9 @@ function compare(path, source = path) {
 function checkEdition(item, group, sequence) {
   const { id } = item;
   const records = new Map(group.map((record) => [join(root, record.id), record]));
+  for(const row of group){
+    if(row.stage==='surface' && row.inspection)verifyStored(item,row.id.split('-').at(-1));
+  }
   const review = group
     .filter((r) => r.stage === 'review')
     .map((r) => /^outfit-[a-z_0-9]+-review-(\d+)$/.exec(r.id)?.[1])

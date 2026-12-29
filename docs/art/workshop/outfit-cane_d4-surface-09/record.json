@@ -1,0 +1,178 @@
+{
+  "model": "outfit/cane_d4",
+  "stage": "surface",
+  "title": "拐杖 · 尽染 · 造型试样",
+  "note": "纹理沿脊线分流，露出浅色断面与青黑凹壁。腰间保留顺纹沟槽。 本版仅供验收。切换到“当前模型”可与游戏正式版比较。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "拐杖 · 尽染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "cane_d4",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-cane_d4-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "287316b31061251425e286468030d47ff70690393124121e0db372b4dfbd151e"
+          ]
+        },
+        "views": {
+          "dir": "outfit-cane_d4-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "16f6fafa5fd599d3b1b25c210870c2c31c7238e8cdf9541f77fdda43b0a8089c"
+          ]
+        }
+      },
+      "brief": {
+        "outline": "两条宽窄不同的乌木肋从银套下分离，沿杖身盘转，到杖脚上方才合拢。",
+        "structure": "上下两处纺锤形透空在腰间前后穿行，腰部可见遮挡与纵深，不能缩回一段直杆。",
+        "transition": "前层的浅色翻边斜穿腰部，与后层错开，侧后方仍能追踪同一股木纤维。",
+        "surface": "纹理沿脊线分流，露出浅色断面与青黑凹壁。腰间保留顺纹沟槽。",
+        "preserve": "保留象牙卷须、眼睛、银套和杖脚，留足弯柄与指腹净空。"
+      },
+      "media": {
+        "body.glb": "1cb6135c63f29b9ff85b21177b080ecada4cc5c9f58f1a658e84123f9efe1ee7",
+        "form.webp": "79b4e4e8b9542cb305667aecff24aa1ddf3e483113dbb7d7f6b1910d7d251f58",
+        "rig.glb": "45302adbe477effab76bf532711d50e27460a3b416f690249cdb1a19f405b1a1",
+        "animation.glb": "9757baf90979e0f30af6a23da9620c5bbe9ed9a96d56b238726a849d71bece10",
+        "worn.webp": "50caf2d55f41f5a9227a42e53fded123f0ffe6d9ba237d211e4cf0a73d9860b4",
+        "first-person.webp": "1eef3b4ea1c0480d59e550faff591db9e28180802cd65e014d611d418a028da8",
+        "surface.glb": "5dbbaef1886b8a9fe644d6fce5cc6e10d867b1a52b637f7ca0963960fae7ee8a",
+        "detail.webp": "28679c9d5428c6285c3b0b60acab057161d66883705d206086251d72c31c4144",
+        "grades.webp": "cc2fdca95bf34432bf20faa51705f3f0f3026909a5c91f3f3565c15b17cda2ee",
+        "review.webp": "051769f4176f850ea795e032d0a59981e6eae477afb86ad4b641c3925f892cf4",
+        "icon.webp": "cf5c7e3b70bbeb6b654e7b16c018019487b11c137391d43631c2192baf0cf2bd"
+      },
+      "baseline": "5c7a28f261c708f3f78b84710fe8a29d6293783bbd1b20dbbd54c618e787c0f0"
+    },
+    "geometry": {
+      "tests": "e702ec4596199aba36645dfb438ceffba43a555b34229ba932386f25b945b51f",
+      "measurements": [
+        {
+          "name": "两处纺锤孔",
+          "current": {
+            "holes": 2,
+            "ok": true
+          },
+          "prior": {
+            "holes": 2,
+            "ok": true
+          }
+        },
+        {
+          "name": "腰部交叠的前后层",
+          "current": {
+            "area": 0.8566,
+            "span": 1,
+            "track": 1,
+            "ok": true
+          },
+          "prior": {
+            "area": 0.0148,
+            "span": 0.4688,
+            "track": 0.1406,
+            "ok": false
+          }
+        },
+        {
+          "name": "乌木回折内层",
+          "current": {
+            "area": 0.0779,
+            "span": 0.7448,
+            "track": 0.2448,
+            "ok": true
+          },
+          "prior": {
+            "area": 0.027,
+            "span": 0.4323,
+            "track": 0.151,
+            "ok": true
+          }
+        }
+      ]
+    },
+    "checks": [
+      "check-grips",
+      "club-contact"
+    ],
+    "budget": {
+      "vertices": 13728,
+      "triangles": 21560,
+      "absolute": 0.0028842375613749027,
+      "draws": 10,
+      "limit": {
+        "vertices": 15090,
+        "triangles": 22941,
+        "draws": 10,
+        "bytes": 1085872,
+        "images": 11
+      },
+      "bake": {
+        "high": {
+          "vertices": 31602,
+          "triangles": 54220
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 14010,
+        "recesses": 1323,
+        "masked": 10033,
+        "projected": 17052,
+        "updated": 9876,
+        "low": {
+          "vertices": 13728,
+          "triangles": 21560
+        }
+      },
+      "images": 11,
+      "bytes": 1023132
+    },
+    "review": {
+      "fingerprint": "49447866d6d23df542649cac89e0b3d8d959dc39eb5bb571c9a8491f1d0f2f8e",
+      "reviewer": "独立美术复核（Agent）",
+      "decision": "pass",
+      "outline": "银套下方的木纹立即分成宽窄不同的两股，沿杖身盘转，到杖脚银箍上方才合拢。上半段稍宽，下半段收得比原画更细。",
+      "structure": "正背面均可见上宽下窄的两处纺锤形透空。腰间宽肋压过后层，转到侧面反而能从腰间看穿，旧版两孔间那截直杆已经消失。",
+      "transition": "前层浅色翻边从上孔右侧斜过腰间，转向下孔左侧。斜视时可见后层青黑内壁从它下方穿过，背面能沿着木纹继续追到杖脚。",
+      "surface": "浅色断面沿乌木外脊分流，深色沟槽穿过交叉处，凹面转入青黑。亮边宽度比原画均匀，近看少了些木纤维崩裂的细节。",
+      "preserve": "象牙卷须、吸盘、金眼、叶纹银套和杖脚均保留。第一人称抬手时卷须末端贴近手套，弯柄内侧仍有可见空隙，未见明显穿指。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T16:17:24.990Z"
+}

@@ -1,0 +1,217 @@
+{
+  "model": "outfit/telescopic_baton_d4",
+  "stage": "surface",
+  "title": "伸缩棍 · 尽染 · 造型试样",
+  "note": "唇边有薄而明亮的磨金属高光，凹槽、内壁转入深青色，纹路随螺旋走向。 本版仅供验收。切换到“当前模型”可与游戏正式版比较。",
+  "files": [
+    {
+      "file": "surface.glb",
+      "name": "伸缩棍 · 尽染 · 可旋转试样"
+    },
+    {
+      "file": "detail.webp",
+      "name": "正式版与试样 · 侧光近看"
+    },
+    {
+      "file": "form.webp",
+      "name": "结构设计与素模"
+    },
+    {
+      "file": "grades.webp",
+      "name": "同款四档"
+    },
+    {
+      "file": "first-person.webp",
+      "name": "第一人称持握与出手"
+    },
+    {
+      "file": "review.webp",
+      "name": "试样转面"
+    },
+    {
+      "file": "icon.webp",
+      "name": "物品图"
+    }
+  ],
+  "inspection": {
+    "record": {
+      "id": "telescopic_baton_d4",
+      "sourceArt": {
+        "concept": {
+          "dir": "outfit-telescopic_baton_d4-concept-01",
+          "files": [
+            "concept.webp"
+          ],
+          "hashes": [
+            "692a8e161e2363679d06e359c056bdb6664278e970faa5c6c58cae874c5c715f"
+          ]
+        },
+        "views": {
+          "dir": "outfit-telescopic_baton_d4-views-01",
+          "files": [
+            "views.webp"
+          ],
+          "hashes": [
+            "a7799fdb02c86e657de645f14fe004d2673c2b9121159b21197de29e0dc6ebcf"
+          ]
+        }
+      },
+      "brief": {
+        "outline": "银管从宽底到窄顶卷成偏心的螺壳，下部开口宽，上部逐渐收窄。",
+        "structure": "折层跨越套管接缝，正面与侧面能读到错位的孔腔。禁止四个独立单孔重复堆叠。",
+        "transition": "沿各节接缝能追踪连续斜向翻卷的凸脊。金色接头局部露出，不能截断整条脊线。",
+        "surface": "唇边有薄而明亮的磨金属高光，凹槽、内壁转入深青色，纹路随螺旋走向。",
+        "preserve": "保留各节连接位置、顶球、蓝皮握柄、星光蓝宝石和三击接触点。"
+      },
+      "media": {
+        "body.glb": "0cb9049c0784f16d0e3cf767aafdc5210adc146abc0bee5b23b5d69e6423064b",
+        "form.webp": "26253256a0a88509f68a40ea72197f164dab41db9cf389315e39e4c697044651",
+        "rig.glb": "b0e2dd2f72c391b39840fede9613ac3f3d398ec5dfab109b0f8bc0bc8fa6974a",
+        "animation.glb": "34a8fe072017ef4e4e1fe93278078a476f7f5ade474b13a4c39d754ca1609f0d",
+        "worn.webp": "9e5943f8c4fcf027ca0ddec9d891feb7aa568ba8151c1a23abacb83681c37b8e",
+        "first-person.webp": "fc2e49ed9ecdbb07d4e1558b33a32547e3a013ef4ebfac325288046178223bda",
+        "surface.glb": "59a9e8350826c9a063537250622c8fb99c7666d2c1a38993b9d187f7abb5db98",
+        "detail.webp": "25f6cc2f1642731b3f299339023e55d737a2bc8bc5f37fb9198aaffd04279393",
+        "grades.webp": "cdd503771b85fc19b5aef2d749b0b333e50bb5ed831db0fc2f93df91ac02daab",
+        "review.webp": "39b953ffb71ec0f5f5b1ac5df9d4c149d2629aded7d6050e1b7e7ba802b7b20d",
+        "icon.webp": "3d332de013a82671a7b74565873ba0043c0493e3d9288a42dbf1a717ade6833d"
+      },
+      "baseline": "9a7649bb40d9a3307bf42407d5e3f39ced8a8afe8e374dbe23a2b44990588f85"
+    },
+    "geometry": {
+      "tests": "9093dfbcef72f29767bd2774c1ecaaa087b677e92fd9bfd8f698676ab8178b58",
+      "measurements": [
+        {
+          "name": "跨过第1道套管接缝的卷脊",
+          "current": {
+            "directions": [
+              0,
+              90,
+              180,
+              -90
+            ],
+            "collar": 2577,
+            "ok": true
+          },
+          "prior": {
+            "directions": [],
+            "collar": 6794,
+            "ok": false
+          }
+        },
+        {
+          "name": "跨过第2道套管接缝的卷脊",
+          "current": {
+            "directions": [
+              0,
+              90,
+              180,
+              -90
+            ],
+            "collar": 786,
+            "ok": true
+          },
+          "prior": {
+            "directions": [],
+            "collar": 5957,
+            "ok": false
+          }
+        },
+        {
+          "name": "跨过第3道套管接缝的卷脊",
+          "current": {
+            "directions": [
+              0,
+              90,
+              180,
+              -90
+            ],
+            "collar": 1438,
+            "ok": true
+          },
+          "prior": {
+            "directions": [],
+            "collar": 4764,
+            "ok": false
+          }
+        },
+        {
+          "name": "锥形壳孔",
+          "current": {
+            "holes": 3,
+            "ok": true
+          },
+          "prior": {
+            "holes": 4,
+            "ok": true
+          }
+        },
+        {
+          "name": "螺壳内层",
+          "current": {
+            "area": 0.0456,
+            "span": 0.5365,
+            "track": 0.1406,
+            "ok": true
+          },
+          "prior": {
+            "area": 0.0281,
+            "span": 0.4271,
+            "track": 0.125,
+            "ok": true
+          }
+        }
+      ]
+    },
+    "checks": [
+      "check-grips",
+      "club-contact"
+    ],
+    "budget": {
+      "vertices": 11812,
+      "triangles": 18160,
+      "absolute": 0.002895589917898178,
+      "draws": 7,
+      "limit": {
+        "vertices": 12229,
+        "triangles": 18969,
+        "draws": 7,
+        "bytes": 856680,
+        "images": 8
+      },
+      "bake": {
+        "high": {
+          "vertices": 41530,
+          "triangles": 75700
+        },
+        "exposure": {
+          "size": 512,
+          "views": 36
+        },
+        "ridges": 9037,
+        "recesses": 1411,
+        "masked": 31678,
+        "projected": 29285,
+        "updated": 8714,
+        "low": {
+          "vertices": 11812,
+          "triangles": 18160
+        }
+      },
+      "images": 8,
+      "bytes": 835168
+    },
+    "review": {
+      "fingerprint": "956a6050b900683761734a2d5f3865de2084bafaddcf4b41282d2ca0c3c399b8",
+      "reviewer": "独立美术复核（Agent）",
+      "decision": "pass",
+      "outline": "从握柄上方到顶球下方，三道凸脊向一侧偏出再逐圈收窄。底孔最宽，顶孔仅余窄缝。正面比原画修长，仍看得出壳口的宽窄变化。",
+      "structure": "前三档的整圈接头在试样上退到折层后方。正视能看到三处大小不一的斜孔，侧视时孔口移位，底孔又露出后层的一段弧边，旧版四段各开一孔的排列已经消失。",
+      "transition": "从握柄金箍上方沿斜脊可一路追到细颈，侧后方能看见接头留下的几小段金色弧面。上段金色较明显，未横穿脊线。",
+      "surface": "孔口有细窄亮边，内壁由暗青转入近黑色，斜脊受光面顺着卷向逐圈转折。壳面在侧光下偏暖，凸脊的金色比原画更重，银管与金接头的色差较小。",
+      "preserve": "顶球、蓝皮菱格握柄、尾部星光蓝宝石与旧版相符。第一人称的手指停在金箍下方。接头仅局部露出，静帧不能逐一核实内部连接位置与三击接触点。"
+    }
+  },
+  "reviews": [],
+  "date": "2026-12-29T16:17:25.187Z"
+}

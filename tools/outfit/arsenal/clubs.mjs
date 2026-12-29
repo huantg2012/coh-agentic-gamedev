@@ -1,5 +1,8 @@
 import { ebony, sleeve, bruise, hook } from '../dye/split-stock.mjs';
+import { cleftBar, returningHook } from '../dye/crowbar-shell.mjs';
 import { splitAsh } from '../dye/ash.mjs';
+import { ivoryCane } from '../dye/ivory-cane.mjs';
+import { whorl } from '../dye/whorl.mjs';
 import { Color, Vector3, CatmullRomCurve3 } from 'three';
 import { pi, tau, sin, cos, lerp, arc, rand, sides, ellipse, signPow } from '../sculpt.mjs';
 import {
@@ -338,14 +341,15 @@ export function baseball_bat(o, grade) {
   }
 }
 
-export function cane(o, grade) {
+export function cane(o, grade, artStudy) {
   const shaft = [
     [-0.613, 0.048],
     [-0.264, 0.054],
     [0.467, 0.056],
     [0.94, 0.069],
   ];
-  if (grade) ebony(o, grade, shaft);
+  if (artStudy && grade === 4) ivoryCane(o);
+  else if (grade) ebony(o, grade, shaft);
   else fluted(o, shaft, 12, dye(0x261f1c, 0x553d32, 0.28), 0.133, 'wood');
   ivy(o, -0.722, -0.541, 0.065, tempered, silver, 4);
   ivy(o, 0.853, 1.087, 0.084, tempered, silver, 5);
@@ -453,7 +457,7 @@ export function cane(o, grade) {
       }
     });
 }
-export function telescopic_baton(o, grade) {
+export function telescopic_baton(o, grade, artStudy) {
   const midnight = dye(0x1e2542, 0x514460, 0.35);
   tube(o, -0.25, 0.267, 0.082, midnight, 'rawhide');
   for (const s of sides)
@@ -491,7 +495,8 @@ export function telescopic_baton(o, grade) {
   o.pin([0, -0.336, 0.172], 0.011, pearl, 'light');
   ivy(o, 0.207, 0.295, 0.101, bronze, polished, 7);
   const end = [0.274, 0.579, 0.869, 1.138, 1.383];
-  for (let i = 0; i < 4; i++) {
+  if (artStudy && grade === 4) whorl(o, end);
+  else for (let i = 0; i < 4; i++) {
     const r = 0.077 - 0.011 * i,
       y = end[i],
       b = end[i + 1];
@@ -523,11 +528,13 @@ export function telescopic_baton(o, grade) {
 
 /** The expedition's first tool. A real split between the two forged toes.
  * Each face of the hex bar has its own breaks in the enamel. */
-export function crowbar(o, grade) {
+export function crowbar(o, grade, artStudy) {
+  const shell = artStudy && grade === 4;
   const ruby = dye(0x922218, 0xa8734f, 0.38),
     grime = dye(0x423027, 0x855636, 0.52);
   const radial = (a, y, d = 0, r = 0.061) => [(r + d) * sin(a), y, (r + d) * cos(a)];
-  for (let j = 0; j < 6; j++) {
+  if (shell) cleftBar(o, ruby);
+  else for (let j = 0; j < 6; j++) {
     const a = ((j + 0.5) * pi) / 3;
     const face = (t, y, d = 0) => mix(radial(a, y, d), radial(a + pi / 3, y, d), t);
     o.patch(8, 45, (u, t) => face(u, 0.185 + 0.995 * t), ruby, 'lacquer');
@@ -574,11 +581,12 @@ export function crowbar(o, grade) {
       z = (0.062 + t * t * 0.021 + d) * signPow(sin(v), 0.79);
     return [-r + (r + h) * cos(a), 1.147 + (r + h) * sin(a), z];
   };
-  if (grade) hook(o, grade, bend);
+  if (shell) returningHook(o, bend);
+  else if (grade) hook(o, grade, bend);
   else o.patch(18, 37, (u, t) => bend(u, t), dye(0x372624, 0x975636, 0.49), 'cast', false, true);
   // The enamel loses its straight cut at the bend. A band of bare iron
   // shows through the paint where the shaft has been working against stone.
-  o.patch(
+  if (!shell) o.patch(
     48,
     8,
     (u, t, i) => {

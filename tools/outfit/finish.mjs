@@ -3,6 +3,7 @@ import sharp from 'sharp';
 import { surfaces, surfaceKey } from './arsenal/materials.mjs';
 import { weights, copyRig } from './keeper.mjs';
 import { mat, rand, tau } from './sculpt.mjs';
+import { exposurePass } from './dye/bake.mjs';
 
 // A tileable grain and scratch field in garment space. Direction follows the warp of the fabric.
 async function patina() {
@@ -33,12 +34,12 @@ const grain=await patina();
 
 // Bake contact occlusion from orthographic depth maps. A recess under a turned lip
 // or between overlapped plates keeps its shadow when the small object is rotating.
-function occlusion(p,n,idx,box) {
-  const size=144,count=p.length/3,c=box.getCenter(new Vector3());
+function occlusion(p,n,idx,box,{size=144,views=18}={}) {
+  const count=p.length/3,c=box.getCenter(new Vector3());
   const scale=(size-6)/box.getSize(new Vector3()).length(), exposure=new Float32Array(count), total=exposure.slice();
   const u=exposure.slice(),v=u.slice(),z=u.slice(),depth=new Float32Array(size*size);
-  for(let s=0;s<18;s++){
-    const sy=1-(s+.5)/9,a=s*2.39996323,h=Math.sqrt(1-sy*sy);
+  for(let s=0;s<views;s++){
+    const sy=1-(s+.5)/(views/2),a=s*2.39996323,h=Math.sqrt(1-sy*sy);
     const axis=new Vector3(Math.sin(a)*h,sy,Math.cos(a)*h);
     const side=new Vector3(axis.z,0,-axis.x).normalize(),up=axis.clone().cross(side);
     depth.fill(-1e6);
@@ -112,7 +113,7 @@ export function prepare(o,item,rigged) {
     }
   }
   const indices=[...parts.values()].flat(),f=3.8/box.getSize(new Vector3()).length();
-  const shade=occlusion(p,n,indices,box);
+  const shade=occlusion(p,n,indices,box,item.kind==='weapon' && item.artStudy ? exposurePass : undefined);
   for(let i=0;i<p.length/3;i++){
     const x=p[i*3]*f,y=p[i*3+1]*f,z=p[i*3+2]*f;
     uv[2*i]*=f;uv[2*i+1]*=f;
@@ -128,6 +129,7 @@ export function pack(model,stage,actor) {
   const {id,name,p,n,clr,uv,joints,w,parts,box,indices}=model;
   const doc={asset:{version:'2.0',generator:'COH · 守灯人的行装'},scene:0,scenes:[{nodes:[0]}],
     nodes:[{name,mesh:0}],meshes:[{name:id,primitives:[]}],materials:[],buffers:[],bufferViews:[],accessors:[]};
+  if(model.studyBudget)doc.asset.extras={artStudy:1};
   const blobs=[];let size=0;
   function buffer(data) {
     const b=Buffer.from(data.buffer,data.byteOffset,data.byteLength);
@@ -232,5 +234,12 @@ export function pack(model,stage,actor) {
   doc.buffers.push({byteLength:size});
   const text=Buffer.from(JSON.stringify(doc)),json=Buffer.concat([text,Buffer.alloc((4-text.length%4)%4,32)]);
   const header=Buffer.from(Uint32Array.from([0x46546c67,2,28+json.length+size,json.length,0x4e4f534a]).buffer);
-  return Buffer.concat([header,json,Buffer.from(Uint32Array.from([size,0x004e4942]).buffer),...blobs]);
+  const bytes=Buffer.concat([header,json,Buffer.from(Uint32Array.from([size,0x004e4942]).buffer),...blobs]);
+  if(final && model.studyBudget){
+    const budget=model.studyBudget;
+    budget.images=doc.images.length;
+    if(budget.images>budget.limit.images || bytes.length>budget.limit.bytes)
+      throw Error(id+' 试样超过同档正式模型的贴图或文件预算 '+JSON.stringify({images:budget.images,bytes:bytes.length,limit:budget.limit}));
+  }
+  return bytes;
 }

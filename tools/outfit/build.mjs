@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { matchesEdition, archive, save, subjects, drawingSources, digest, wearable, animated } from './archive.mjs';
 import { prepare, pack } from './finish.mjs';
 import { Sculpt } from './sculpt.mjs';
+import { briefs } from './dye/briefs.mjs';
+import { direction, verifyEvidence, archiveSample, promote, audit } from './dye/candidate.mjs';
 const [action='study',selection='mask',revision='01',...plates]=process.argv.slice(2);
 const out=process.env.OUTFIT_PROOFS || join(tmpdir(),'coh-outfit-proof');
 mkdirSync(out,{recursive:true});
@@ -14,14 +16,23 @@ const paths={mask:'masks',coat:'coats',bar:'bars',legacy:'archive-relics',sealed
 const stages=item=>['body',...(animated(item)?['rig','animation']:[]),'surface'];
 const files=subjects.filter(item=>selection==='all'||selection.split(',').some(key=>item.id===key||matchesEdition(item,key)||item.group===key||key==='arsenal'&&item.kind||key==='apparel'&&item.kind==='apparel'));
 if(!files.length)throw Error('No such outfit selection '+selection);
+const gradedWeapon=item=>item.kind==='weapon' && item.grade;
+// Old study files may still be reproduced. New work must start with a per-edition brief.
+if(action!=='study') for(const item of files) if(gradedWeapon(item))direction(item.id);
 const designs=drawingSources();
-for(const item of files){
+for(const original of files){
+  const item=gradedWeapon(original) && briefs[original.id] ? {...original,artStudy:true} : original;
   const {id,name,group}=item;
+  if(item.artStudy && action==='publish'){
+    await promote(item,designs(id),revision);
+    continue;
+  }
   const dir=join(out,id);
   mkdirSync(dir,{recursive:true});
   const get=file=>readFileSync(join(dir,file));
   const sourceArt=designs(id);
-  const study=()=>({sourceArt, meshes:Object.fromEntries(stages(item).map(stage=>[stage,digest(get(stage+'.glb'))]))});
+  const brief=item.artStudy ? direction(id) : undefined;
+  const study=()=>({sourceArt, ...(brief && {brief}), meshes:Object.fromEntries(stages(item).map(stage=>[stage,digest(get(stage+'.glb'))]))});
   if(action==='study'){
     const {default:make}=item.kind?await import('./arsenal/'+group+'.mjs'):await import('./'+paths[group]+'.mjs');
     const pattern=item.patternId??id;
@@ -63,6 +74,10 @@ for(const item of files){
   if(action==='binding' && !animated(item)) continue;
   const proof=study();
   assert.deepEqual(proof,JSON.parse(get('study.json')),id+' 设计稿或模型变动，请重新制作试样');
+  if(action==='audit' && item.artStudy){
+    await audit(item,proof,dir,get,out);
+    continue;
+  }
   if(action!=='body'){
     const body=JSON.parse(readFileSync(join(archive(id,'body',revision),'record.json'),'utf8'));
     assert.deepEqual(body.sourceArt,sourceArt,id+' 已归档的素模对应另一套设计稿');
@@ -74,6 +89,14 @@ for(const item of files){
     assert.deepEqual(JSON.parse(get('finish.json')),proof.meshes,id+' 请重新渲染穿戴和成品图');
   }
   if(action==='body'){
+    if(brief){
+      verifyEvidence(id,proof,get);
+      save(item,'body','形体素模', Object.values(brief).join(''),[
+        ['body.glb',name+' · 无材质',get('body.glb')],
+        ['form.webp','原画、三视与素模',get('form.webp')],
+      ],revision,sourceArt,undefined,undefined,{brief});
+      continue;
+    }
     save(item,'body','形体素模',item.detail+' 核对体块、外轮廓、厚度和附件间隙。',[['body.glb',name+' · 无材质',get('body.glb')]],revision,sourceArt);
   } else if(action==='binding' && animated(item)){
     const mask=group==='mask';
@@ -92,6 +115,10 @@ for(const item of files){
       [['animation.glb',name+' · 动态素模',get('animation.glb')],['worn.webp',item.kind==='weapon'?'持握、蓄力、接触、回收':'慢走、跑步、转身、举灯',worn],
         ...(item.kind==='weapon'||(item.grade&&['wrist','hand','coat'].includes(group))?[['first-person.webp','第一人称 · 持握、起手、命中与挥空',get('first-person.webp')]]:[])],revision);
   } else if(action==='surface' || action==='publish'){
+    if(brief){
+      await archiveSample(item,proof,dir,get,revision);
+      continue;
+    }
     const bytes=get('surface.glb');
     const icon=get('icon.webp'), review=get('review.webp');
     const surface=archive(id,'surface',revision);
