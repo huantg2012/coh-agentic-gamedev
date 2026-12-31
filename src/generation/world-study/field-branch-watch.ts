@@ -8,6 +8,7 @@ import { bodyDisplacementFraction } from '@/systems/ai/physical-grid';
 import type { MasterWorld } from './r100-master-world';
 import type { PatrolRules, EncounterRules } from './field-pressure';
 import type { supplyRoads, SupplyRoad } from './field-watch-lanes';
+import { approach, viewFrom } from './field-watch-view';
 import { surfaceLayerStep } from './rift-surface';
 import { gap, apart, type Leg } from './field-watch-clearance';
 
@@ -33,56 +34,6 @@ type Context = {
 };
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const group = (l: Post) => l.actor.watch!.group;
-
-function approach(road: SupplyRoad) {
-  const samples = [];
-  for (let s = 112; s <= road.length - 128; s += 16) {
-    const p = road.at(s),
-      q = road.at(s + 32);
-    samples.push({ p, dx: q.x - p.x, dy: q.y - p.y, length: dist(p, q), s });
-  }
-  return samples;
-}
-
-// A route can brush a patrol from behind, or on the other side of a
-// wall. Count consecutive forward views at the start, middle and turn.
-// These are placement estimates. Only a real traveller can earn a sighting.
-function viewFrom(grid: TileGrid, path: ReturnType<typeof approach>, { a, b }: Leg) {
-  let count = 0,
-    score = 0,
-    distance = Infinity,
-    far = 0,
-    at = 0;
-  for (const point of [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, b]) {
-    let best = 0,
-      run = 0,
-      nearest = Infinity,
-      along = 0;
-    for (const { p, dx, dy, length, s } of path) {
-      const x = point.x - p.x,
-        y = point.y - p.y;
-      if (x * x + y * y > 144 * 144 || !hasLineOfSight(grid, point, p, 144)) {
-        run = 0;
-        continue;
-      }
-      const d = Math.hypot(x, y);
-      if (d < nearest) {
-        nearest = d;
-        along = s;
-      }
-      if (x * dx + y * dy > 0.57 * length * d) best = Math.max(best, ++run);
-      else run = 0;
-    }
-    if (best >= 2 && nearest <= 103) {
-      if (!count) at = along;
-      count++;
-    }
-    score += Math.min(4, best);
-    distance = Math.min(distance, nearest);
-    far = Math.max(far, nearest);
-  }
-  return { count, score, distance, far, at };
-}
 
 type View = ReturnType<typeof viewFrom>;
 type Lane = {
@@ -296,7 +247,7 @@ export function postBranch(ctx: Context): Choice | undefined {
   const close = occupied.some((p) => group(p) !== 3 && apart(old, p) < rules.callPx + 32);
   const poor = anchor.distance < 34 || anchor.distance > 94 || anchor.score < 6 || anchor.count < 2 || close;
 
-  const onward = plan.roads.slice(1, 3).flatMap(approach);
+  const onward = plan.roads.slice(1, 3).flatMap((road) => approach(road));
   const teams: Team[] = [];
   for (const [id, members] of reserve) {
     if (id === 4 || members.length > 2) continue;

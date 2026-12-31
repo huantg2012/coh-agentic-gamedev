@@ -269,8 +269,9 @@ export function placeSideWatches(
   if (watchRule === 2 && rules.grade === 'severe') {
     post(postBranch({ layout, world, grid, plan, rules, e, core: original.sight, occupied, reserve, remote,
       result, moved, safeToLeave, canCall, clear, keepsStations }));
+    const assigned = new Set([...result.values()].map(r => r.watch!.group));
     post(placeShortcutWatches(layout, grid, rules, e, plan, parents, occupied, original.sight, body,
-      safeToLeave, clear, keepsStations));
+      safeToLeave, clear, keepsStations, assigned.size >= 2 || assigned.has(4)));
   }
   return result.size ? { ...layout, enemySpawns: layout.enemySpawns.map((e) => result.get(e.id) ?? e) } : layout;
 }
