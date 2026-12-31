@@ -37,18 +37,33 @@ export function nativeVoidCellBoundary(cells:readonly number[],cols:number,rows:
   }return result;
 }
 
-export function nativePrimitiveTree(items: readonly NativeSpatialPrimitive[]): NativeSpatialBvh {
+export function nativePrimitiveTree(items: readonly NativeSpatialPrimitive[], mode?: 'on-demand'): NativeSpatialBvh {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const item of items) {
     minX = Math.min(minX, item.minX); minY = Math.min(minY, item.minY);
     maxX = Math.max(maxX, item.maxX); maxY = Math.max(maxY, item.maxY);
   }
   if (items.length <= 8) return { minX, minY, maxX, maxY, items };
+  if (mode === 'on-demand') return pendingPrimitiveTree(items, minX, minY, maxX, maxY);
+  return splitPrimitiveTree(items, minX, minY, maxX, maxY);
+}
+function splitPrimitiveTree(items: readonly NativeSpatialPrimitive[], minX: number, minY: number,
+  maxX: number, maxY: number, mode?: 'on-demand'): NativeSpatialBvh {
   const horizontal = maxX - minX >= maxY - minY;
   const sorted = [...items].sort((a, b) => horizontal ? a.minX + a.maxX - b.minX - b.maxX : a.minY + a.maxY - b.minY - b.maxY);
   const middle = Math.floor(sorted.length / 2);
-  return { minX, minY, maxX, maxY, left: nativePrimitiveTree(sorted.slice(0, middle)), right: nativePrimitiveTree(sorted.slice(middle)) };
+  return { minX, minY, maxX, maxY, left: nativePrimitiveTree(sorted.slice(0, middle), mode), right: nativePrimitiveTree(sorted.slice(middle), mode) };
 }
+
+// Separation can reject either branch using its bounds. Keep the closure
+// off the normal distance-query path and split each visited branch once.
+function pendingPrimitiveTree(items: readonly NativeSpatialPrimitive[], minX: number, minY: number,
+  maxX: number, maxY: number): NativeSpatialBvh {
+  let expanded: NativeSpatialBvh | undefined;
+  const split = () => expanded ??= splitPrimitiveTree(items, minX, minY, maxX, maxY, 'on-demand');
+  return { minX, minY, maxX, maxY, get left() { return split().left!; }, get right() { return split().right!; } };
+}
+
 function segmentDistanceSq(x: number, y: number, ax: number, ay: number, bx: number, by: number): number {
   const dx = bx - ax, dy = by - ay, size = dx * dx + dy * dy;
   const t = size === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / size));

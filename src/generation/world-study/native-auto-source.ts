@@ -34,7 +34,7 @@ export function nativeAutoPreparedSourceInstances(native:MasterDefinition,seed:n
   const instances=nativeAutoSourceInstances(native,scale),solids=instances.filter(i=>i.role==='solid').sort((a,b)=>a.x-b.x||a.id-b.id);
   const primitives=nativeConstructionFootprints(instances,native.family,seed).solidPrimitives;
   if(primitives.length>32768)throw new Error('Automatic source exceeds triangle capacity');
-  const parts=solids.map(instance=>({instance,tree:nativePrimitiveTree(primitives.filter(p=>p.objectId===instance.id)),offset:0}));
+  const parts=solids.map(instance=>({instance,tree:nativePrimitiveTree(primitives.filter(p=>p.objectId===instance.id),'on-demand'),offset:0}));
   let pairs=0;
   const separation=(a:NativeSpatialBvh,b:NativeSpatialBvh,best:number):number=>{
     if(++pairs>8388608)throw new Error('Automatic source exceeds separation work budget');
@@ -46,11 +46,12 @@ export function nativeAutoPreparedSourceInstances(native:MasterDefinition,seed:n
       }
       return best;
     }
-    if(a.left&&(!b.left||(a.maxX-a.minX+a.maxY-a.minY)>(b.maxX-b.minX+b.maxY-b.minY))){
-      const first=a.left.maxX>=a.right!.maxX?a.left:a.right!,second=first===a.left?a.right!:a.left;
+    // Only leaves have items. Inspect that flag without expanding either tree.
+    if(!a.items&&(b.items||(a.maxX-a.minX+a.maxY-a.minY)>(b.maxX-b.minX+b.maxY-b.minY))){
+      const left=a.left!,right=a.right!,first=left.maxX>=right.maxX?left:right,second=first===left?right:left;
       return separation(second,b,separation(first,b,best));
     }
-    const first=b.left!.minX<=b.right!.minX?b.left!:b.right!,second=first===b.left?b.right!:b.left!;
+    const left=b.left!,right=b.right!,first=left.minX<=right.minX?left:right,second=first===left?right:left;
     return separation(a,second,separation(a,first,best));
   };
   for(let next=0;next<parts.length;next++){
