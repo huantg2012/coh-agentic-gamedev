@@ -78,7 +78,7 @@ summary{cursor:pointer;color:var(--soft)}details p{margin-top:8px}
 <label>世界<select id="world"><option value="">全部世界</option></select></label>
 <label>污染档位<select id="grade"><option value="">全部档位</option></select></label>
 <label>样本<select id="cohort"><option value="">全部样本</option></select></label>
-<label>查看问题<select id="focus"><option value="">全部情况</option><option value="failed">至少一趟未撤离</option><option value="goal">绕行或强攻未带回两处物资</option><option value="lack">强攻观察机会不足</option><option value="noDecision">强攻首战后未形成去留选择</option><option value="early">强攻失陷但配对早撤成功</option><option value="split">只有一种策略带回两处物资</option><option value="inside">实战进入建筑</option><option value="upper">实战走上桥面</option><option value="under">实战经过桥下</option><option value="retry">正式生成重试至少 4 次</option><option value="slow">生成线程曾用时逾 5 秒</option><option value="vantage">桥上能多看见巡逻起点</option><option value="ease">上桥预计少暴露至少 2 秒</option><option value="risk">上桥预计多暴露至少 2 秒</option></select></label>
+<label>查看问题<select id="focus"><option value="">全部情况</option><option value="failed">至少一趟未撤离</option><option value="goal">绕行或强攻未带回两处物资</option><option value="lack">强攻观察机会不足</option><option value="gained">观察从不足到达标</option><option value="regressed">观察从达标到不足</option><option value="noDecision">强攻首战后未形成去留选择</option><option value="early">强攻失陷但配对早撤成功</option><option value="split">只有一种策略带回两处物资</option><option value="inside">实战进入建筑</option><option value="upper">实战走上桥面</option><option value="under">实战经过桥下</option><option value="retry">正式生成重试至少 4 次</option><option value="slow">生成线程曾用时逾 5 秒</option><option value="vantage">桥上能多看见巡逻起点</option><option value="ease">上桥预计少暴露至少 2 秒</option><option value="risk">上桥预计多暴露至少 2 秒</option></select></label>
 <label>请求种子<input id="seed" placeholder="输入数字筛选" inputmode="numeric" maxlength="10"></label>
 <button type="reset">重置</button>
 </form>
@@ -94,14 +94,14 @@ summary{cursor:pointer;color:var(--soft)}details p{margin-top:8px}
 <a id="open" target="_blank" rel="noopener">在工坊复现 ↗</a></div></div>
 <canvas id="map" aria-label="浅色标出高处，金色标出实测路线"></canvas>
 <div class="legend"><span style="color:#80e5d5">━ 补给短线</span><span style="color:#c1beff">┄ 深入支路</span><span style="color:#ffcd79" id="trail">━ 实战轨迹</span><span>□ 建筑</span><span>▤ 高架</span><span>· 搜索点</span><span>浅色地势更高</span></div>
-<div id="timeline"><div class="row"><span id="time"></span><small id="condition"></small></div><input type="range" aria-label="查看行进途中约每秒的位置" id="cursor" min="0" step="1">
+<div id="timeline"><div class="row"><span id="time"></span><small id="condition"></small></div><small id="front" hidden></small><input type="range" aria-label="查看行进途中约每秒的位置" id="cursor" min="0" step="1">
 <div id="jumps"><button id="earlier" type="button">上一处</button><select id="moment" aria-label="定位这趟实战的关键事件"></select><button id="later" type="button">下一处</button></div>
 <small id="sourcePoint" aria-live="polite"></small></div>
 </article>
 <article class="card pad stack">
 <div class="row"><h3>沿线观察估算</h3><div id="paths" class="controls"><button type="button">补给短线</button><button type="button">深入支路</button></div></div>
 <table><thead><tr><th>同一批目标</th><th>距离 / 米</th><th>总时长</th><th>单向观察</th><th>暴露</th></tr></thead><tbody id="times"></tbody></table>
-<div id="finding"></div>
+<div id="finding"></div><div id="sound" hidden></div>
 <p>时间以秒计。假定守卫按初始路线巡逻，角色以固定速度行走，环顾四周，每处搜索停留 1.2 秒。余下的时间里，双方都看不到对方。估算不含追击、听觉和战斗。</p>
 </article>
 </div>
@@ -115,7 +115,7 @@ summary{cursor:pointer;color:var(--soft)}details p{margin-top:8px}
 <article id="offline" class="card pad stack" hidden><h3>仅有地图和路线估算</h3><p>这张图不在固定实战组里。可在地图工坊中加载相同种子，查看具体路线或第一人称试玩。</p></article>
 <article class="card pad stack">
 <div class="row"><h3>设施与视野</h3><small id="deck"></small></div>
-<div id="lineage"></div><p id="site"></p>
+<div id="lineage"></div><p id="site"></p><p id="climate" hidden></p>
 </article>
 </div>
 </section>

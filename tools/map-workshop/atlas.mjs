@@ -7,10 +7,13 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { decisions, loss, metGoal, offered, sameDecision, survived } from '../field-routes/metrics.mjs';
 
 const read = (path) => readFileSync(path, 'utf8');
+const environment = process.argv.includes('--environment');
+const rev = environment ? 'r16' : 'r15';
 const qa = 'docs/qa/',
-  base = qa + 'artifacts/rift-space/',
+  base = qa + 'artifacts/' + (environment ? 'rift-environment/' : 'rift-space/'),
   target = base + 'index.html';
 const check = process.argv.includes('--check');
+const reread = check || process.argv.includes('--refresh-reader');
 const routes = ['attack', 'avoid', 'return'];
 const source = ['fixed', 'extra', 'holdout'];
 const recordKey = (j) => [j.world, j.grade, j.seed ?? j.requested].join('/');
@@ -84,20 +87,24 @@ function bookmarks(r) {
   }
   return marks.sort((a, b) => a[0] - b[0]);
 }
-const previous = index(csv('r14', 90));
-const preparation = index(csv('r15-prepare', 270), (j) => recordKey(j) + '/' + j.route);
-const maps = ['r15', 'r15-extra', 'r15-holdout'].flatMap((file, i) =>
+const previous = index(csv(environment ? 'r15' : 'r14', 90));
+const preparation = index(csv(rev + '-prepare', 270), (j) => recordKey(j) + '/' + j.route);
+const maps = [rev, rev + '-extra', rev + '-holdout'].flatMap((file, i) =>
   csv(file, i ? 27 : 90).map((j) => ({ ...j, cohort: source[i] })),
 );
-const sites = index(csv('r15-sites', 288), (j) => recordKey(j) + '/' + j.rule);
-const travel = index(csv('r15-travel', 864), (j) => [recordKey(j), j.route, j.way].join('/'));
-const earlier = ledger(qa + 'artifacts/keeper-field/grade-runs.jsonl');
-const actual = ledger(base + 'r15-runs.jsonl');
-const existing = check && read(target);
-const data = check
+const sites = index(csv(rev + '-sites', 288), (j) => recordKey(j) + '/' + j.rule);
+const travel = index(csv(rev + '-travel', 864), (j) => [recordKey(j), j.route, j.way].join('/'));
+const earlier = ledger(
+  qa + (environment ? 'artifacts/rift-space/r15-runs.jsonl' : 'artifacts/keeper-field/grade-runs.jsonl'),
+);
+const actual = ledger(base + rev + '-runs.jsonl');
+const existing = reread && read(target);
+const data = reread
   ? JSON.parse(gunzipSync(Buffer.from(existing.match(/id="evidence">([A-Za-z0-9+/=]+)</)[1], 'base64')))
   : null;
-const plans = check ? Object.fromEntries(data.map((j) => [j.id, j.plan])) : JSON.parse(read(process.argv[2]));
+const plans = reread
+  ? Object.fromEntries(data.map((j) => [j.id, j.plan]))
+  : JSON.parse(read(process.argv.slice(2).find((s) => !s.startsWith('--'))));
 assert.equal(Object.keys(plans).length, 144);
 assert.equal(index(maps).size, 144);
 assert.equal(index(maps, (j) => j.identity).size, 144);
@@ -135,7 +142,10 @@ const rows = maps.map((j) => {
         exposed: +t.exposed_ms,
         free: +t.view_only_ms,
         search: +t.while_searching_ms,
+        ...(environment ? { heard: +t.heard_ms, masked: +t.masked_ms } : {}),
       };
+      if (environment)
+        assert(sample.heard >= 0 && sample.masked >= 0 && sample.heard + sample.masked <= sample.time + 1);
       if (way === 'ground') assert.equal(sample.length, route === 'main' ? space.main : space.branch, k);
       return sample;
     }),
@@ -146,6 +156,18 @@ const rows = maps.map((j) => {
     grade: j.grade,
     seed: +j.seed,
     cohort: j.cohort,
+    ...(environment
+      ? {
+          weather: {
+            sky: j.sky,
+            period: +j.period,
+            swing: +j.swing,
+            intensity: +j.intensity,
+            phase: +j.phase,
+            mask: +j.mask,
+          },
+        }
+      : {}),
     retry: +j.attempt,
     plan,
     space,
@@ -161,15 +183,27 @@ const rows = maps.map((j) => {
     assert.equal(r.goal, j.cache);
     assert.deepEqual(p.start.at, [+old.spawn_x, +old.spawn_y]);
     assert.deepEqual(r.start.at, [+j.spawn_x, +j.spawn_y]);
-    const trace = [[0, ...r.start.at, r.start.hp, r.start.poll]];
+    const trace = [[0, ...r.start.at, r.start.hp, r.start.poll, ...(environment ? r.start.front : [])]];
     for (const [ms, event, point] of r.events)
       if (event === '位置') {
-        trace.push([ms - r.start.ms, ...point.slice(0, 4)]);
+        trace.push([ms - r.start.ms, ...point.slice(0, 4), ...(environment ? point.slice(6) : [])]);
       }
-    trace.push([r.end.ms - r.start.ms, ...r.end.at, r.end.hp, r.end.poll]);
+    trace.push([
+      r.end.ms - r.start.ms,
+      ...r.end.at,
+      r.end.hp,
+      r.end.poll,
+      ...(environment ? r.end.front : []),
+    ]);
     assert(
       trace.length > 2 &&
-        trace.every((a, i) => a.length === 5 && a.every(Number.isFinite) && a[0] >= (trace[i - 1]?.[0] ?? 0)),
+        trace.every(
+          (a, i) =>
+            a.length === (environment ? 8 : 5) &&
+            a.slice(0, environment ? 7 : 5).every(Number.isFinite) &&
+            (!environment || ['open', 'deck', 'bridge', 'roof'].includes(a[7])) &&
+            a[0] >= (trace[i - 1]?.[0] ?? 0),
+        ),
       k,
     );
     const { topMs, belowMs, indoorsMs, metres } = r.space;
@@ -185,19 +219,44 @@ const rows = maps.map((j) => {
       metres,
       trace,
       marks: bookmarks(r),
+      ...(environment
+        ? {
+            maskedMs: r.space.climate.maskedMs,
+            movingMs: r.space.climate.movingMs,
+            shelteredMs: r.space.climate.shelteredMs,
+          }
+        : {}),
       prior: trip(p),
     };
   });
   return { ...common, compare, paired: sameDecision(actual.get(k + '/attack'), actual.get(k + '/return')) };
 });
-const template = read('tools/map-workshop/atlas-template.html').replace('<!--ATLAS_READER-->', () =>
+let template = read('tools/map-workshop/atlas-template.html').replace('<!--ATLAS_READER-->', () =>
   read('tools/map-workshop/atlas-reader.mjs'),
 );
+if (environment)
+  template = template
+    .replaceAll('修订 15', '修订 16')
+    .replaceAll('修订 14', '修订 15')
+    .replace('未参与调参', '上版保留组')
+    .replace(
+      '<option value="vantage">',
+      '<option value="masked">沿线天气能掩盖脚步</option><option value="sheltered">实战经过遮蔽处</option><option value="vantage">',
+    )
+    .replace(
+      '估算不含追击、听觉和战斗。',
+      '下方单列守卫能听到移动脚步的时长。天气掩声只计原本会传入听距、在当前天气下无人听到的片段。估算不含追击、警戒累积和战斗。',
+    )
+    .replace('27 张保留到选址规则冻结后才验证', '27 张沿用上一版保留样本')
+    .replace(
+      '同一个请求种子和装备，地图、出发时间和其他系统可能不同，不能把全部变化归因于地形。',
+      '同一个请求种子和装备，巡逻、天气和有效种子可能不同。天气下的听距按该位置和行程时钟计算，只影响移动脚步。',
+    );
 const blob = gzipSync(JSON.stringify(rows), { level: 9 }).toString('base64');
 const output = template.replace('<!--ATLAS_DATA-->', blob);
 assert(output.includes(blob));
+if (reread) assert.deepEqual(rows, data);
 if (check) {
-  assert.deepEqual(rows, data);
   assert.equal(
     existing.replace(/id="evidence">[A-Za-z0-9+/=]+</, 'id="evidence"><'),
     template.replace('<!--ATLAS_DATA-->', ''),

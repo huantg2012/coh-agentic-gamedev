@@ -1,12 +1,19 @@
 /** Verify both direct offline use and the two-way link to the development workshop. */
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
-const path = 'docs/qa/artifacts/rift-space/index.html';
+const environment = process.argv.includes('--environment');
+const path = 'docs/qa/artifacts/' + (environment ? 'rift-environment' : 'rift-space') + '/index.html';
+const data = (await readFile(path, 'utf8')).match(/id="evidence">([a-zA-Z0-9+/=]+)</)[1];
+const evidence = JSON.parse(gunzipSync(Buffer.from(data, 'base64')));
+const fixed = evidence.filter((row) => row.compare);
+const basin = fixed.find((r) => r.world === 'ruptured-film' && r.grade === 'severe' && r.seed === 156);
+assert.equal(fixed.length, 90);
 const temp = await mkdtemp(resolve('node_modules/.atlas-'));
 const errors = [];
 let server, browser;
@@ -35,6 +42,7 @@ try {
   }
   await page.selectOption('#focus', 'failed');
   assert(await page.isVisible('#empty'));
+  assert.equal(await page.locator('#cases button').count(), 0);
   await page.click('[type=reset]');
   await page.waitForFunction(() => document.querySelectorAll('#cases button').length === 144);
   await page.selectOption('#focus', 'slow');
@@ -44,8 +52,37 @@ try {
   assert.match(await page.innerText('#sub'), /重试 ([4-9]|\d{2,}) 次/);
   await page.selectOption('#focus', 'noDecision');
   const missing = await page.locator('#cases button').count();
-  assert(missing > 0);
-  assert((await page.innerText('#decisions')).includes('首战后可决定去留 0/' + missing));
+  assert.equal(missing, fixed.filter((r) => !r.compare[0].decision).length);
+  if (!environment) assert(missing > 0);
+  if (missing) assert((await page.innerText('#decisions')).includes('首战后可决定去留 0/' + missing));
+  for (const [key, value] of [
+    ['gained', true],
+    ['regressed', false],
+  ]) {
+    await page.selectOption('#focus', key);
+    const expected = fixed.filter(
+      (r) => r.compare[0].enough === value && r.compare[0].prior.enough !== value,
+    );
+    assert.deepEqual(
+      await page.locator('#cases button').evaluateAll((rows) => rows.map((r) => r.dataset.id)),
+      expected.map((r) => r.id),
+    );
+  }
+  if (environment) {
+    await page.selectOption('#focus', 'masked');
+    assert.equal(
+      await page.locator('#cases button').count(),
+      evidence.filter((r) => r.samples.flat().some((s) => s.masked > 0)).length,
+    );
+    assert.match(await page.innerText('#sound'), /天气掩声/);
+    await page.selectOption('#focus', 'sheltered');
+    assert.equal(
+      await page.locator('#cases button').count(),
+      fixed.filter((r) => r.compare.some((s) => s.shelteredMs > 0)).length,
+    );
+    assert.match(await page.innerText('#front'), /脚步听距/);
+    assert.match(await page.innerText('#climate'), /每轮/);
+  }
   await page.selectOption('#focus', 'split');
   assert((await page.locator('#cases button').count()) > 0);
   assert.equal(await page.locator('#runs tr').nth(1).locator('td').last().textContent(), '是');
@@ -53,7 +90,10 @@ try {
   assert((await page.locator('#cases button').count()) > 0);
   assert.match(await page.innerText('#time'), /^提前回撤/);
   await page.selectOption('#focus', 'vantage');
-  assert.equal(await page.locator('#cases button').count(), 29);
+  assert.equal(
+    await page.locator('#cases button').count(),
+    environment ? evidence.filter((r) => r.space.gain > 0).length : 29,
+  );
   await page.selectOption('#focus', '');
   await page.selectOption('#world', 'ruptured-film');
   await page.selectOption('#grade', 'severe');
@@ -106,7 +146,8 @@ try {
   await page.selectOption('#port', '3000');
   const url = new URL(await page.locator('#open').getAttribute('href'));
   assert.equal(url.hostname, 'localhost');
-  assert.equal(url.searchParams.get('revision'), '15');
+  assert.equal(url.searchParams.get('revision'), environment ? '16' : '15');
+  assert.equal(url.searchParams.get('archive'), environment ? 'fixed-' + basin.id : null);
   assert.equal(url.port, '3000');
   assert.deepEqual(errors, []);
   const unlisted = pathToFileURL(resolve(path));
@@ -129,6 +170,7 @@ try {
   await page.goto(local.href);
   await page.waitForSelector('#destination', { timeout: 65000 });
   assert.equal(await page.inputValue('#destination'), 'detour');
+  if (environment) assert.match(await page.innerText('#stamp'), /验收底图/);
   assert.deepEqual(
     await page
       .locator('[data-way]')
@@ -148,6 +190,7 @@ try {
   await page.locator('#waiting').waitFor({ state: 'hidden' });
   assert.equal(await page.textContent('#receipt'), snapshot);
   assert.equal(await page.inputValue('#destination'), 'detour');
+  if (environment) assert.match(await page.innerText('#stamp'), /验收底图/);
   assert(await page.locator('#trial').isEnabled());
   // The archive link appears once the world loads. Check the layout with it visible.
   for (const width of [320, 390, 768, 1024, 1100, 1360]) {
@@ -155,7 +198,9 @@ try {
     assert(await page.locator('#atlas').isVisible());
     const { fits, stepRows, headerRows } = await page.evaluate(() => {
       const tops = (selector) =>
-        new Set([...document.querySelectorAll(selector)].map((el) => Math.round(el.getBoundingClientRect().top)));
+        new Set(
+          [...document.querySelectorAll(selector)].map((el) => Math.round(el.getBoundingClientRect().top)),
+        );
       return {
         fits: document.documentElement.scrollWidth <= innerWidth,
         stepRows: tops('nav button').size,

@@ -10,6 +10,8 @@ const checks = {
   failed: (r) => r.compare?.some((t) => !t.home),
   goal: (r) => r.compare?.slice(0, 2).some((t) => !t.both),
   lack: (r) => r.compare && !r.compare[0].enough,
+  gained: (r) => r.compare && r.compare[0].enough && !r.compare[0].prior.enough,
+  regressed: (r) => r.compare && !r.compare[0].enough && r.compare[0].prior.enough,
   noDecision: (r) => r.compare && !r.compare[0].decision,
   early: (r) => r.paired && r.compare[2].home && !r.compare[0].home,
   split: (r) => r.compare && r.compare[0].both !== r.compare[1].both,
@@ -18,6 +20,8 @@ const checks = {
   under: (r) => r.compare?.some((t) => t.belowMs > 0),
   retry: (r) => r.retry >= 4,
   slow: (r) => r.compare?.some((t) => t.time[0] > 5000),
+  masked: (r) => r.samples.some((p) => p.some((s) => s.masked > 0)),
+  sheltered: (r) => r.compare?.some((t) => t.shelteredMs > 0),
   vantage: (r) => r.space.gain > 0,
   ease: (r) => r.samples.some(([a, b]) => a.exposed - b.exposed >= 2000),
   risk: (r) => r.samples.some(([a, b]) => b.exposed - a.exposed >= 2000),
@@ -28,6 +32,8 @@ const seconds = (ms) => (ms / 1000).toFixed(1);
 const nums = (n) => n.toLocaleString('zh-CN');
 const options = new URLSearchParams(location.hash.slice(1) || location.search);
 const routes = ['attack', 'avoid', 'return'];
+const sky = { clear: '无降水', snow: '飘雪', ash: '飞灰', rain: '雨幕' };
+const place = { open: '露天', roof: '屋内', bridge: '桥下', deck: '桥面' };
 let rows = [],
   chosen,
   mode = Math.max(0, routes.indexOf(options.get('route'))),
@@ -93,7 +99,7 @@ function filter() {
   $('empty').hidden = !!found.length;
   $('empty').textContent = '没有符合条件的地图。可以重置筛选，再选择其他样本。';
   $('sheet').hidden = !found.length;
-  if (!found.length) return;
+  if (!found.length) return $('cases').replaceChildren();
   $('cases').replaceChildren(
     ...found.map((r) => {
       const b = document.createElement('button');
@@ -148,19 +154,33 @@ function choose(r, manual) {
     s.gain +
     ' 个巡逻起点，也会看不到原本能看见的 ' +
     s.lost +
-    ' 个。第 15 版首轮选址时，桥上能额外看见 ' +
+    ' 个。同图使用早期选址规则时，桥上能额外看见 ' +
     s.priorGain +
     ' 个，屋内有 ' +
     s.priorStock +
     ' 处非安全物资。';
+  const w = r.weather;
+  $('climate').hidden = !w;
+  if (w)
+    $('climate').textContent =
+      sky[w.sky] +
+      ' · 每轮 ' +
+      w.period +
+      ' 秒 · 强度 ' +
+      (w.intensity - w.swing) +
+      '–' +
+      (w.intensity + w.swing) +
+      '。室外脚步听距最低为常态的 ' +
+      (100 - ((w.intensity + w.swing) * w.mask) / 100).toFixed(1) +
+      '%。';
   $('offline').hidden = !!r.compare;
   for (const id of ['live', 'timeline', 'trail']) $(id).hidden = !r.compare;
   const focus = $('focus').value;
-  if (focus === 'ease' || focus === 'risk')
+  if (['ease', 'risk', 'masked'].includes(focus))
     path = r.samples.findIndex((sample) => checks[focus]({ samples: [sample] }));
-  if (r.compare && ['failed', 'goal', 'inside', 'upper', 'under', 'slow'].includes(focus)) {
+  if (r.compare && ['failed', 'goal', 'inside', 'upper', 'under', 'slow', 'sheltered'].includes(focus)) {
     mode = r.compare.findIndex((t) => checks[focus]({ compare: [t] }));
-  } else if (focus === 'lack' || focus === 'noDecision') mode = 0;
+  } else if (['lack', 'noDecision', 'gained', 'regressed'].includes(focus)) mode = 0;
   else if (focus === 'early') mode = 2;
   else if (focus === 'split') mode = r.compare[0].both ? 0 : 1;
   terrain = colours(r.plan);
@@ -197,7 +217,17 @@ function showPath() {
         ? 'http://localhost:3000'
         : 'http://127.0.0.1:' + $('port').value
       : location.origin;
-  q.set('revision', '15');
+  $('sound').hidden = !chosen.weather;
+  if (chosen.weather) {
+    $('sound').textContent =
+      '原路、桥上、桥下依次进入听距 ' +
+      s.map((q) => seconds(q.heard)).join(' / ') +
+      ' 秒。天气掩声 ' +
+      s.map((q) => seconds(q.masked)).join(' / ') +
+      ' 秒。';
+  }
+  q.set('revision', chosen.weather ? '16' : '15');
+  if (chosen.weather) q.set('archive', chosen.cohort + '-' + chosen.id);
   q.set('analysis', 'pace');
   q.set('itinerary', path ? 'detour' : 'main');
   $('open').href = origin + '/map-workshop.html?' + q;
@@ -263,6 +293,15 @@ function showTrip() {
       '本版在桥面 ' + stay(t.topMs) + '，桥下 ' + stay(t.belowMs) + '，屋檐内 ' + stay(t.indoorsMs) + '。';
     $('preparation').textContent =
       '本趟地图准备 ' + seconds(t.time[1]) + ' 秒，其中生成线程用时 ' + seconds(t.time[0]) + ' 秒。';
+    if (chosen.weather)
+      $('contact').textContent +=
+        ' 行进 ' +
+        seconds(t.movingMs) +
+        ' 秒，其中天气缩短听距 ' +
+        seconds(t.maskedMs) +
+        ' 秒。在檐下或桥下避雨雪 ' +
+        stay(t.shelteredMs) +
+        '。';
     $('cursor').max = String(t.trace.length - 1);
     $('cursor').value = $('cursor').max;
     $('moment').replaceChildren(
@@ -397,6 +436,19 @@ function draw() {
     $('time').textContent =
       ['强攻', '绕行', '提前回撤'][mode] + '　' + seconds(ms) + ' / ' + seconds(t.duration) + ' 秒';
     $('condition').textContent = '生命 ' + hp + '　污染 ' + poll.toFixed(1);
+    $('front').hidden = !chosen.weather;
+    if (chosen.weather) {
+      const [intensity, range, site] = t.trace[i].slice(5);
+      $('front').textContent =
+        sky[chosen.weather.sky] +
+        ' ' +
+        Math.round(intensity) +
+        ' · ' +
+        place[site] +
+        ' · 脚步听距 ' +
+        range.toFixed(1) +
+        '%';
+    }
   }
   const boxes = [];
   ctx.font = '600 12px system-ui, sans-serif';
