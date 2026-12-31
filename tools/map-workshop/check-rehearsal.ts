@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { GAME_CONSTANTS } from '@/config/constants';
 import { routeCamera } from '@/dev/map-workshop/route-camera';
 import { keeperEyeHeight, riftMetres } from '@/config/rift-distance';
+import { checkDirectExit } from './check-direct-exit';
 import { workshopCohort } from './cohort';
 import { sourceOf } from '@/dev/map-workshop/draft';
 import { draftPatrols } from '@/dev/map-workshop/draft-patrols';
@@ -64,6 +65,7 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
     if (!legacy) assert.equal(factor, grade === 'severe' ? 0.76 : 1);
     const c = inspect(f);
     assert.deepEqual(draftPatrols(f), map.layout.enemySpawns);
+    if (!legacy) checkDirectExit(f, c, map, recipe, col);
     const s = c.surface!;
     const { spawnPoint, extractionPoint, enemySpawns } = map.layout;
     const senses = enemySpawns.map((g) => createEnemyTypeConfig(g.type, g.form, g.patrolRules));

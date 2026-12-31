@@ -108,6 +108,20 @@ function distances(mask: Uint8Array, cols: number, target: number) {
   return d;
 }
 
+function signedMargin(outside: Uint8Array, cols: number, tileSize: number) {
+  const margin = distances(outside, cols, 1),
+    outer = distances(outside, cols, 0);
+  for (let i = 0; i < margin.length; i++) margin[i] = tileSize * (outside[i] ? 0.5 - outer[i]! : margin[i]! - 0.5);
+  return margin;
+}
+
+/** Edited land already includes the outer trail. Re-identify open water
+ * without expanding the coast again, as the workshop trial does. */
+export function editedMargin(map: TileMapData) {
+  const { outside } = regions(map, 0); // Seed only affects hollow ornament.
+  return signedMargin(outside, map.cols, map.tileSize);
+}
+
 export function growCrystalSpace(source: GeneratedRiftLayout, expanded: boolean) {
   const map = source.tileMap,
     { cols, rows, tileSize } = map;
@@ -132,9 +146,7 @@ export function growCrystalSpace(source: GeneratedRiftLayout, expanded: boolean)
     const outline = { ...source.ruins.outline, tileMap, land, metrics: measureOutline(land, cols, rows) };
     layout = { ...source, tileMap, walkableMask: new TileGrid(tileMap), ruins: { ...source.ruins, tileMap, outline } };
   }
-  const margin = distances(outside, cols, 1),
-    outer = distances(outside, cols, 0);
-  for (let i = 0; i < margin.length; i++) margin[i] = tileSize * (outside[i] ? 0.5 - outer[i]! : margin[i]! - 0.5);
+  const margin = signedMargin(outside, cols, tileSize);
   const space: CrystalSpace = { cols, rows, tileSize, expanded, margin, hollows };
   return { layout, space };
 }

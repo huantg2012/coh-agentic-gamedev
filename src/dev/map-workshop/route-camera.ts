@@ -27,6 +27,7 @@ export function routeCamera(
       }
     }
   }
+  if (book.direct) yaw = book.direct.frames[index]!.yaw;
   const coords = row.xyAngle;
   const centers = [];
   for (const [j, guard] of book.guards.entries()) {

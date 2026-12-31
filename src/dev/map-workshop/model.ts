@@ -74,6 +74,8 @@ export interface Field extends Source {
   collision: NativeBodyCollision;
   choices: { kind: Kind; name: string }[];
   record: {
+    originalLand: Uint8Array;
+    margin: Float32Array;
     patrols: readonly import('@/types/map-types').EnemySpawnData[];
     searchReview?: readonly SearchReview[];
     species: readonly import('@/generation/world-study/crystal-fauna').Species[];
@@ -212,6 +214,8 @@ export function fromProduction(
       name: s.name,
     })),
     record: {
+      originalLand: land.slice(),
+      margin: native.crystalSpace.margin,
       patrols: layout.enemySpawns,
       searchReview: collectSearchReview(map),
       species: recipe.crystalFamily,

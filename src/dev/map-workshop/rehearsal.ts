@@ -17,6 +17,7 @@ import { patrolRecognitionScale } from '@/systems/rift-sight';
 import { shortestArc } from '@/utils/math';
 import type { EnemySpawnData } from '@/types/map-types';
 import type { Vector2 } from '@/types/game-types';
+import { directExit, type DirectExit } from './direct-exit';
 import { draftPatrols } from './draft-patrols';
 import { facilities } from './facilities';
 import { facilityRoutes, type FacilityRoute } from './facility-route';
@@ -24,16 +25,17 @@ import { distance, type Field } from './model';
 import { referenceLight, type TracePoint } from './survey';
 import type { Inspection } from './terrain';
 
-export type RouteKind = 'main' | 'detour';
+export type RouteKind = 'main' | 'detour' | 'exit';
 export type Travel = 'ground' | FacilityRoute['way'];
 export const wayName = { ground: '原路线', over: '上桥', under: '桥下', through: '穿屋' };
-export const routeName = { main: '补给短线', detour: '深入支路' };
+export const routeName = { main: '补给短线', detour: '深入支路', exit: '直达撤离' };
 export interface Reading extends TracePoint {
   elapsed: number;
   /** Shared full tick or an independent pose at this journey's end. */
   xyAngle: Float32Array;
   walked: number;
   stop?: string;
+  waiting?: boolean;
   sees: number;
   exposed: number;
   // Set bits 1 and 2 for a patrol the keeper can spot and a patrol
@@ -60,6 +62,7 @@ interface PatrolFrame {
   xyAngle: Float32Array;
 }
 export interface Rehearsal {
+  direct?: DirectExit;
   guards: { name: string; id: string; watch?: EnemySpawnData['watch'] }[];
   frames: PatrolFrame[];
   baseline: Journey;
@@ -117,13 +120,36 @@ export function rehearse(
   route: RouteKind,
   facilityId: string,
 ): Rehearsal | undefined {
-  if (!c.surface || !c.districts?.[route] || c.invalid.size || c.issues.length || c.floating) return;
+  if (!c.surface || c.invalid.size || c.issues.length || c.floating) return;
   const surface = c.surface;
   const bucket = cache.get(c) ?? new Map<string, Rehearsal>();
   cache.set(c, bucket);
-  const key = route + '/' + facilityId;
+  const key = route === 'exit' ? route : route + '/' + facilityId;
   const found = bucket.get(key);
   if (found) return found;
+  if (route === 'exit') {
+    const direct = directExit(f, c);
+    if (!direct) return;
+    const { patrol, assess } = study(f, c, surface, []);
+    const frames = direct.frames;
+    // Use the probe's continuous patrol positions for this route only.
+    // Switching back to the supply routes must restore their discrete tracks.
+    const baseline = assess(frames[frames.length - 1]!.elapsed, (i) => {
+      const { x, y, walked, xyAngle, waiting } = frames[i]!;
+      return { x, y, layer: 0, walked, xyAngle, waiting };
+    });
+    if (!baseline) return;
+    const book: Rehearsal = {
+      guards: patrol.labels,
+      frames,
+      direct,
+      baseline,
+      options: [{ way: 'ground', journey: baseline }],
+    };
+    bucket.set(key, book);
+    return book;
+  }
+  if (!c.districts?.[route]) return;
   const links = c.districts.links.filter((l) => l.route === route);
   const stops = links.slice(0, -1).map((l) => c.districts!.places.find((p) => p.id === l.to)!);
   const baselinePoints = links.flatMap((l) => l.points.map((q) => ({ x: q.x, y: q.y, layer: 0 })));
@@ -213,19 +239,8 @@ function study(
       }
     }
     if (!duration || stopIndex !== stops.length) return;
-    let exposedMs = 0,
-      clearMs = 0,
-      heardMs = 0,
-      maskedMs = 0,
-      index = 0;
-    const seen = new Set<number>(),
-      observers = new Set<number>();
-    const samples: Reading[] = [];
-    // Left-end samples, with a partial final interval. Never count overlapping
-    // patrols twice when measuring time under observation.
-    for (let i = 0; i <= Math.ceil(duration / patrolStepMs); i++) {
-      const elapsed = Math.min(i * patrolStepMs, duration),
-        dt = Math.min(patrolStepMs, duration - elapsed);
+    let index = 0;
+    return assess(duration, (i, elapsed) => {
       while (index + 1 < segments.length && segments[index]!.end <= elapsed) index++;
       const { from, to, at, end, walked, stop } = segments[index]!;
       const u = (elapsed - at) / (end - at);
@@ -237,16 +252,39 @@ function study(
           : surfaceLayerStep(surface, from, { x, y }, from.layer);
       if (layer < 0) return;
       const poses = patrol.frame(i).xyAngle;
-      const xyAngle = i * patrolStepMs > elapsed && f.record.revision >= 16
-        ? partialPatrol(patrol.frame(i - 1).xyAngle, poses, (elapsed - (i - 1) * patrolStepMs) / patrolStepMs)
-        : poses;
+      const xyAngle =
+        i * patrolStepMs > elapsed && f.record.revision >= 16
+          ? partialPatrol(
+              patrol.frame(i - 1).xyAngle,
+              poses,
+              (elapsed - (i - 1) * patrolStepMs) / patrolStepMs,
+            )
+          : poses;
+      return { x, y, layer, xyAngle, walked: walked + (stop ? 0 : (elapsed - at) * speed), stop };
+    });
+  }
+  type Pose = Pick<Reading, 'x' | 'y' | 'layer' | 'xyAngle' | 'walked' | 'stop' | 'waiting'>;
+  function assess(
+    duration: number,
+    poseAt: (i: number, elapsed: number) => Pose | undefined,
+  ): Journey | undefined {
+    let exposedMs = 0,
+      clearMs = 0,
+      heardMs = 0,
+      maskedMs = 0;
+    const seen = new Set<number>(),
+      observers = new Set<number>();
+    const samples: Reading[] = [];
+    // Left-end samples, with a partial final interval. Never count overlapping
+    // patrols twice when measuring time under observation.
+    for (let i = 0; i <= Math.ceil(duration / patrolStepMs); i++) {
+      const elapsed = Math.min(i * patrolStepMs, duration),
+        dt = Math.min(patrolStepMs, duration - elapsed);
+      const pose = poseAt(i, elapsed);
+      if (!pose) return;
+      const { x, y, layer, xyAngle } = pose;
       const row: Reading = {
-        xyAngle,
-        x,
-        y,
-        layer,
-        walked: walked + (stop ? 0 : (elapsed - at) * speed),
-        stop,
+        ...pose,
         elapsed,
         sees: 0,
         exposed: 0,
@@ -269,8 +307,9 @@ function study(
         const { sight, hearing, profile } = patrol.senses[j]!;
         // Unalerted on their beat, with no carried effects or chase.
         // Stopping to search emits no moving footsteps.
-        const dry = !stop && dt > 0 ? profile.hearingRange * recognition : 0;
-        const core = sight.rangeCore * recognition, peripheral = sight.rangePeripheral * recognition;
+        const dry = !row.waiting && !row.stop && dt > 0 ? profile.hearingRange * recognition : 0;
+        const core = sight.rangeCore * recognition,
+          peripheral = sight.rangePeripheral * recognition;
         const range = Math.max(radius, core, peripheral, dry);
         if (Math.abs(dx) > range || Math.abs(dy) > range) continue;
         const r = Math.hypot(dx, dy);
@@ -321,5 +360,5 @@ function study(
       observers: observers.size,
     };
   }
-  return { predict, patrol };
+  return { predict, patrol, assess };
 }
