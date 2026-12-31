@@ -4,7 +4,6 @@ import type { GeneratedRiftLayout } from '@/generation/types';
 import { growCrystalSpace } from '@/generation/world-study/crystal-space';
 import { NativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { inspect } from './terrain';
-import { compileNativeVolumeRaster } from '@/generation/world-study/native-volume-raster';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
 import { validSurfaceLayer } from '@/generation/world-study/rift-surface';
 import { SearchSitePlanner } from '@/generation/world-study/search-site-placement';
@@ -68,7 +67,9 @@ export function compileTrial(wire: RiftGenerationWire, text: string, entry?: Tri
     throw new Error('试玩需要与草案匹配的第一人称底图，请重新生成或导入草案。');
 
   const base = fromProduction(source, recipe, world, wire.generationMs);
-  const field = draft.restore(base);
+  // Restoration already projected the translated triangles. The joint offsets
+  // added by geometry() below are independent of this projection.
+  const { field, raster = native.raster } = draft.restoreForTrial(base);
   const { pins, land } = field;
   const spawnPoint = point(pins.find((p) => p.kind === 'spawn')!);
   const exit = point(pins.find((p) => p.kind === 'exit')!);
@@ -164,7 +165,6 @@ export function compileTrial(wire: RiftGenerationWire, text: string, entry?: Tri
     exit_x: exit.x,
     exit_y: exit.y,
   };
-  const raster = moved ? compileNativeVolumeRaster(meshes, native.raster.config, true) : native.raster;
   const layout = plan;
   const body = new NativeBodyCollision({ definition, meshes, surface }, tileMap);
   // Keep the original spawn as the route and scenery anchor. Validate the

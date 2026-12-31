@@ -16,6 +16,7 @@ import {
   createR100EnvironmentRecipe,
   createR100ProductionRecipe,
 } from '@/generation/world-study/r100-package';
+import { compileNativeVolumeRaster } from '@/generation/world-study/native-volume-raster';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
 import { createRiftHostManifest } from '@/systems/rift-host-manifest';
 import { selectMasterSourceCells } from '@/systems/r100-world/source-cells';
@@ -271,6 +272,7 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   const untouched = JSON.stringify(serialize(base));
   const trial = compileTrial(wire, untouched);
   assert.equal(trial.entry, undefined);
+  assert.equal(trial.map.native.raster, world.native.raster);
   checkAnchor(trial, layout.spawnPoint);
   assert.equal(trial.recipe, wire.identity.generation);
   assert.deepEqual(trial.map.layout.tileMap, layout.tileMap);
@@ -431,6 +433,8 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   assert(native.surface.structures.some((s) => s.kind === 'cover' && s.x === cover.x && s.y === cover.y));
   assert.equal(native.meshes.find((m) => m.spec.id === rock.id)!.spec.x, rock.x);
   assert.notEqual(native.raster, world.native.raster);
+  // Reproject the final meshes (including the adjusted joints) as a reference.
+  assert.deepEqual(native.raster, compileNativeVolumeRaster(native.meshes, world.native.raster.config, true));
   assert.equal(changed.enemySpawns.length, 1);
   assert.equal(changed.enemySpawns[0]!.id, 'draft-enemy');
   assert.deepEqual(

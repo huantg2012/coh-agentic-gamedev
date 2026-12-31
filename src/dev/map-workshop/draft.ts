@@ -3,7 +3,7 @@ import { validWatchRule } from '@/generation/world-study/field-watch-rule';
 import { validWeather } from '@/generation/world-study/rift-weather';
 import { supportsFirstPerson } from '@/generation/world-study/first-person';
 import { isPollutionGrade } from '@/generation/world-study/pollution-grade';
-import { inside, isEnemy, labels, placeRocks, type Field, type Pin, type Source } from './model';
+import { inside, isEnemy, labels, projectRocks, type Field, type Pin, type Source } from './model';
 
 export function sourceOf(world: unknown, grade: unknown, seed: unknown): Source {
   if (
@@ -67,6 +67,7 @@ export function readDraft(text: string) {
       : siteRule === undefined || (revision === 15 && (siteRule === 1 || siteRule === 2)),
   );
   if ('baseWeather' in draft) requireDraft(revision === 16 && validWeather(draft.baseWeather, true));
+  const restoreForTrial = (base: Field) => restore(base, draft, revision);
   return {
     source,
     revision,
@@ -74,11 +75,12 @@ export function readDraft(text: string) {
     siteRule,
     watchRule,
     baseWeather: draft.baseWeather,
-    restore: (base: Field) => restore(base, draft, revision),
+    restore: (base: Field) => restoreForTrial(base).field,
+    restoreForTrial,
   };
 }
 
-function restore(base: Field, d: Draft, revision: number): Field {
+function restore(base: Field, d: Draft, revision: number) {
   if (
     base.record.meta.signature !== d.signature ||
     base.world !== d.world ||
@@ -160,5 +162,5 @@ function restore(base: Field, d: Draft, revision: number): Field {
     pins,
     weather: structuredClone(d.weather),
   };
-  return placeRocks(base, field, rocks);
+  return projectRocks(base, field, rocks);
 }

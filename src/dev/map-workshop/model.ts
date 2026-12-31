@@ -1,6 +1,7 @@
 import { TileType, type Vector2 } from '@/types/game-types';
 import {
   compileNativeVolumeRaster,
+  type NativeVolumeProjection,
   type NativeVolumeRasterConfig,
 } from '@/generation/world-study/native-volume-raster';
 import type { FacilityEdit } from './facilities';
@@ -265,9 +266,18 @@ function probeSolids(meshes: Field['meshes'], cols: number, rows: number, unit: 
   return { meshes, collision, solids };
 }
 
-// Always translate the original triangles. Repeated moves and JSON round trips must not accumulate drift.
 export function placeRocks(base: Field, field: Field, targets: Map<number, Vector2>): Field {
-  if (!targets.size) return field;
+  return projectRocks(base, field, targets).field;
+}
+
+// Always translate the original triangles. Keep the full projection out of
+// the field and undo history. Only a trial needs it beyond this operation.
+export function projectRocks(
+  base: Field,
+  field: Field,
+  targets: Map<number, Vector2>,
+): { field: Field; raster?: NativeVolumeProjection } {
+  if (!targets.size) return { field };
   const meshes = field.meshes.map((current, i) => {
     const target = targets.get(current.spec.id);
     if (!target || !current.spec.blocking) return current;
@@ -288,14 +298,15 @@ export function placeRocks(base: Field, field: Field, targets: Map<number, Vecto
       bounds: { ...b, minX: b.minX + dx, maxX: b.maxX + dx, minY: b.minY + dy, maxY: b.maxY + dy },
     };
   });
-  if (meshes.every((mesh, i) => mesh === field.meshes[i])) return field;
+  if (meshes.every((mesh, i) => mesh === field.meshes[i])) return { field };
   const walls = solidCoverage(
     meshes.filter((m) => m.spec.blocking),
     field.cols,
     field.rows,
   );
-  const rockHeights = compileNativeVolumeRaster(meshes, field.rockConfig, true).cellHeight;
-  return { ...field, walls, rockHeights, ...probeSolids(meshes, field.cols, field.rows, field.unit) };
+  const raster = compileNativeVolumeRaster(meshes, field.rockConfig, true);
+  const solids = probeSolids(meshes, field.cols, field.rows, field.unit);
+  return { field: { ...field, walls, rockHeights: raster.cellHeight, ...solids }, raster };
 }
 
 /** The colony envelope uses a coarser grid. In an even-width volume the
