@@ -229,7 +229,7 @@ function checkQuarterTurns(field: Field) {
     const result = meshes.map(mesh => mesh.geometry.getAttribute('position'));
     for (const m of meshes) {
       m.geometry.dispose();
-      m.material.dispose();
+      for (const material of [m.material].flat()) material.dispose();
     }
     return result;
   }

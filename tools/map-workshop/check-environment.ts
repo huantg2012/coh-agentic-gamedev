@@ -118,6 +118,7 @@ for (const [id, grade, seed] of [
       );
       assert.equal(loaded.load.requests, 1);
       assert.equal(loaded.load.identity, expected.identity.signature);
+      assert(expected.identity.generation?.version === 3);
       assert.equal(loaded.restored.record.watchRule, expected.identity.generation.watchRule);
     }
   }

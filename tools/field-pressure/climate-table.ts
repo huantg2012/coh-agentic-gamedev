@@ -30,7 +30,7 @@ export function climateRows(text: string) {
     if (cells.length !== columns.length) throw Error('天气表列数不符。');
     const row = Object.fromEntries(
       columns.map((key, i) => {
-        const value = cells[i];
+        const value = cells[i]!;
         if (i < 3) return [key, value];
         if (!/^-?\d+$/.test(value)) throw Error('天气数值须为整数。');
         return [key, +value];
@@ -148,8 +148,9 @@ function updatePair(csv: string, source: string, before: RiftClimate, after: Rif
   if (climateCsv(rules) !== text || climateSource(rules) !== built)
     throw new ChangedClimate('天气表和生成文件不同步。请先核对本地改动。');
   const index = rules.findIndex((r) => r.worldId === before.worldId && r.grade === before.grade);
-  if (index < 0 || !sameClimate(before, rules[index]))
-    throw new ChangedClimate('这档天气有新版本。本次未写入，请先核对更新后的差异。', rules[index]);
+  const current = rules[index];
+  if (!current || !sameClimate(before, current))
+    throw new ChangedClimate('这档天气有新版本。本次未写入，请先核对更新后的差异。', current);
   if (sameClimate(before, after)) return;
   rules[index] = after;
   const next = climateCsv(rules);

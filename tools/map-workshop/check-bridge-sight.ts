@@ -106,7 +106,7 @@ for (const [worldId, archetype] of worlds) {
               for (const [a, b] of [
                 [p, q],
                 [q, p],
-              ]) {
+              ] as const) {
                 const sample = record(label, a, b, z);
                 const detail = JSON.stringify(sample);
                 if (label !== 'tangent') assert.equal(!sample.hit, expect, detail);
@@ -117,7 +117,7 @@ for (const [worldId, archetype] of worlds) {
           for (const [a, b] of [
             [pt(36, 20), pt(76, 52)],
             [pt(76, 52), pt(36, 20)],
-          ]) {
+          ] as const) {
             const sample = record('above', a, b, 80);
             assert(sample.visible && !sample.hit, JSON.stringify(sample));
           }

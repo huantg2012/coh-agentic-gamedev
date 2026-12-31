@@ -64,7 +64,7 @@ for (const { worldId } of RIFT_DISTRICTS) {
     }
     const fill = scene.children[0] as T.HemisphereLight;
     assert.deepEqual([key.color.getHex(), key.intensity, fill.color.getHex(), fill.groundColor.getHex(), fill.intensity], expected);
-    const fog = new T.FogExp2(), reach = 212, edge = 0.75;
+    const fog = new T.FogExp2(0), reach = 212, edge = 0.75;
     if (worldId === 'ruptured-film') setTideLight(fog, key, 0, 0, reach, edge);
     else if (worldId === 'cinder-ridge') setAshLight(fog, key, 0, 0, reach, edge);
     else baseFieldFog(fog, worldId, reach, edge);

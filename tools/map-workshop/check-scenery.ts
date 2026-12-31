@@ -37,7 +37,7 @@ for (const world of ['crystal-fibre', 'cinder-ridge', 'ruptured-film'] as const)
   // Traverse invisible instances too. The materials share maps within a
   // world. A repeated close must neither leak them nor dispose them twice.
   const freed = new Map<string, number>();
-  function track(o: T.Material | T.BufferGeometry | T.Texture | T.InstancedMesh) {
+  function track(o: { uuid: string; addEventListener(type: 'dispose', fn: () => void): void }) {
     if (freed.has(o.uuid)) return;
     freed.set(o.uuid, 0);
     o.addEventListener('dispose', () => freed.set(o.uuid, freed.get(o.uuid)! + 1));
