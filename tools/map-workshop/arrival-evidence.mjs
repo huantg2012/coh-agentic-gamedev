@@ -2,6 +2,16 @@
  * Keep them separate from both deployment-time intervals and real trips. */
 import assert from 'node:assert/strict';
 
+// The CSV preserves microseconds. Use its precision when comparing a
+// walk against the 2.4 second search interval in every consumer.
+export const waitMs = (row) =>
+  row.next_ms === '' ? null : Math.round((+row.next_ms - +row.arrival_ms) * 1000) / 1000;
+
+export function needsAlternative(row) {
+  const wait = waitMs(row);
+  return wait === null || wait >= 2400;
+}
+
 // Validate both successful and unsuccessful searches for another
 // position. A longer walk cannot extend the original 60 second horizon.
 function verifyOption(row, attempt) {
@@ -92,16 +102,15 @@ export function stationEvidence(maps, rows, parity, key, options) {
         Number.isInteger(ahead) && Number.isInteger(forward) && ahead <= forward && forward <= +prior.teams,
         msg,
       );
-      let wait = null;
-      if (row.next_ms === '') noGap++;
+      const wait = waitMs(row);
+      if (wait === null) noGap++;
       else {
         const next = +row.next_ms;
         assert(next % 100 === 0 && next >= arrival && next + 2400 <= arrival + 60000, msg);
-        wait = Math.round((next - arrival) * 1000) / 1000;
         if (wait >= 2400) delayed++;
       }
       let nearby = null;
-      if (wait === null || wait >= 2400) {
+      if (needsAlternative(row)) {
         nearby = verifyOption(row, attempts.get(id(row)));
         attempts.delete(id(row));
       }
