@@ -200,38 +200,42 @@ export function drawSurvey(
 
 export function placeNames(
   c: Inspection,
-  l: Layers,
+  l: Pick<Layers, 'districts'>,
   trace: TracePoint[],
   s: number,
   ox: number,
   oy: number,
+  view: { width: number; height: number; measure: (name: string) => number },
   text: (name: string, x: number, y: number, color: string) => void,
 ) {
-  const used: Vector2[] = [];
+  const used: { x: number; y: number; half: number }[] = [];
+  const label = (name: string, point: Vector2, color: string, below = false) => {
+    const px = point.x * s + ox,
+      py = point.y * s + oy;
+    // Panning past a point should remove its label, not pin it to an edge.
+    if (px < 0 || px > view.width || py < 0 || py > view.height) return;
+    const half = view.measure(name) / 2 + 5;
+    const x = Math.max(half, Math.min(view.width - half, px));
+    const offsets = below ? [30, -18, 49, -37, 68, -56] : [-17, 27, -36, 46, -55, 65];
+    const lines = offsets.map((v) => py + v).filter((y) => y >= 16 && y <= view.height - 6);
+    const y =
+      lines.find((y) => used.every((q) => Math.abs(q.x - x) >= q.half + half || Math.abs(q.y - y) >= 18)) ??
+      lines[0];
+    if (y === undefined) return;
+    used.push({ x, y, half });
+    text(name, x, y, color);
+  };
   if (l.districts)
     for (const p of c.districts?.places ?? []) {
-      const x = p.x * s + ox,
-        y = p.y * s + oy;
       const role = p.role;
       const name = role === 'arrival' ? '出生 · ' + p.name : role === 'exit' ? '撤离 · ' + p.name : p.name;
-      const py =
-        [-17, 27, -36, 46, -55]
-          .map((v) => v + y)
-          .find((y) => used.every((q) => Math.abs(q.x - x) > 106 || Math.abs(q.y - y) > 17)) ?? y - 17;
-      used.push({ x, y: py });
-      text(
+      label(
         name,
-        x,
-        py,
+        p,
         role === 'depth' || role === 'landmark' ? colors.detour : role === 'exit' ? '#94ecdc' : colors.main,
       );
     }
   trace.forEach((p, i) =>
-    text(
-      (i ? 'B' : 'A') + (p.layer ? ' · 桥面' : ' · 地面'),
-      p.x * s + ox,
-      p.y * s + oy + (i ? 30 : -18),
-      i ? '#b0e6ff' : '#ffe1a5',
-    ),
+    label((i ? 'B' : 'A') + (p.layer ? ' · 桥面' : ' · 地面'), p, i ? '#b0e6ff' : '#ffe1a5', !!i),
   );
 }

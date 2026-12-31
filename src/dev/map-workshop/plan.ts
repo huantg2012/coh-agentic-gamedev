@@ -318,8 +318,8 @@ export class Plan {
       g.stroke();
     }
     g.restore();
+    g.font = '600 13px "PingFang SC",sans-serif';
     const text = (name: string, x: number, y: number, color: string) => {
-      g.font = '600 13px "PingFang SC",sans-serif';
       g.textAlign = 'center';
       g.lineWidth = 4;
       g.strokeStyle = '#0b1919';
@@ -363,7 +363,17 @@ export class Plan {
         text(labels[p.kind], x, y - 15, colors[p.kind]);
     }
     if (overlays.playback) drawPlayback(g, overlays.playback, s, ox, oy);
-    if (stepIndex === 4) placeNames(check, l, trace, s, ox, oy, text);
+    if (stepIndex === 4)
+      placeNames(
+        check,
+        l,
+        trace,
+        s,
+        ox,
+        oy,
+        { width: w, height: h, measure: (name) => g.measureText(name).width },
+        text,
+      );
     if (overlays.visit) drawVisit(g, overlays.visit, s, ox, oy);
     if (overlays.watch) {
       const w = overlays.watch;

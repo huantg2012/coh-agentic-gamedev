@@ -501,6 +501,22 @@ summary {
     width: max-content;
   }
 }
+@media (max-width: 480px) {
+  form {
+    display: grid;
+    grid-template-columns: 1fr 1fr 38px 78px;
+  }
+  #world,
+  .seed {
+    grid-column: 1 / 3;
+  }
+  #grade {
+    grid-column: 3 / 5;
+  }
+  nav button {
+    font-size: min(14px, 3.8vw);
+  }
+}
 .steps {
   display: grid;
   gap: 6px;

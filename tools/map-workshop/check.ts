@@ -15,6 +15,7 @@ import {
   type Field,
   type Kind,
 } from '@/dev/map-workshop/model';
+import { placeNames } from '@/dev/map-workshop/plan-survey';
 import { editFacility, facilities } from '@/dev/map-workshop/facilities';
 import { riftMetres } from '@/config/rift-distance';
 import { bridgeView, sightCutoff } from '@/dev/map-workshop/vantage';
@@ -53,6 +54,17 @@ function checkDraft(base: Field, body: ReturnType<typeof nativeBodyCollision>) {
   assert.equal(check.floating, 0);
   assert.deepEqual(check.issues, []);
   assert(check.upper > 0 && check.districts?.main && check.districts.detour);
+  const measure = (name: string) => name.length * 13;
+  const narrow = { width: 360, height: 278, measure };
+  const fit = Math.min(334 / (base.cols * base.unit), 245 / (base.rows * base.unit));
+  const seen = new Set<string>();
+  placeNames(check, { districts: true }, [], fit, 13, 16, narrow, (name, x, y) => {
+    assert(x - measure(name) / 2 >= 4 && x + measure(name) / 2 <= narrow.width - 4);
+    assert(y >= 16 && y <= narrow.height - 6);
+    seen.add(name);
+  });
+  assert.equal(seen.size, check.districts.places.length);
+  placeNames(check, { districts: true }, [], fit, -500, 0, narrow, () => assert.fail('panned out of view'));
   const deck = facilities(base).find((p) => p.type === 'deck')!;
   assert(approachPoint(base, check, deck));
   const view = bridgeView(base, check);
