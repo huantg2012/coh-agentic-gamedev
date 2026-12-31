@@ -8,7 +8,19 @@ import { archivedWeather } from '@/dev/map-workshop/archive';
 import { sourceOf } from '@/dev/map-workshop/draft';
 import { generationTiming } from '@/dev/map-workshop/generation-timing';
 import { executeRiftGeneration } from '@/generation/rift-generation-execute';
-import { createR100DistrictRecipe, createR100EnvironmentRecipe } from '@/generation/world-study/r100-package';
+import {
+  createR100DistrictRecipe,
+  createR100EnvironmentRecipe,
+  createR100WeatherPreviewRecipe,
+} from '@/generation/world-study/r100-package';
+import { compileNativeTerrain } from '@/generation/world-study/native-terrain';
+import {
+  preservesR100PatrolWindows,
+  type R100PatrolWindow,
+} from '@/generation/world-study/r100-patrol-windows';
+import { TileGrid } from '@/systems/tile-grid';
+import { bodyDisplacementFraction } from '@/systems/ai/physical-grid';
+import { surfaceLayerStep } from '@/generation/world-study/rift-surface';
 import type { RiftGenerationStep } from '@/generation/rift-generation-protocol';
 import type { EnemySpawnData } from '@/types/map-types';
 
@@ -31,7 +43,7 @@ const list = all
   ? csv('rift-space-r16' + (independent ? '-independent' : ''))
   : csv('rift-space-r15').filter((r) => r('seed') === '156');
 const output = [
-  'world,grade,seed,revision15,revision16,teams,patrols,changed_teams,changed_members,old_posts,new_posts,windows',
+  'world,grade,seed,revision15,weather_only,revision16,teams,patrols,changed_teams,changed_members,old_posts,new_posts,windows',
 ];
 function stable({ spawn, facing, patrol, watch, ...rest }: EnemySpawnData) {
   const { waypoints, ...movement } = patrol;
@@ -61,7 +73,12 @@ for (const col of list) {
   const { enemySpawns: after, ...layoutB } = now.layout;
   equal(layoutA, layoutB, 'world layout and pickups');
   const { signature: a, ...metaA } = prior.world.metadata;
-  const { signature: b, ...metaB } = now.world.metadata;
+  const { signature: b, replacedPatrols, ...metaB } = now.world.metadata;
+  equal(
+    replacedPatrols ?? [],
+    then.filter((g, i) => !isDeepStrictEqual(g, after[i])),
+    'before/after ledger',
+  );
   equal(metaA, metaB, 'accepted/rejected seeds and extraction');
   equal(prior.world.hostTileMap, now.world.hostTileMap, 'host tile map');
   const { algorithmRevision: oldRev, packageHash: oldHash, surface: before, ...nativeA } = prior.world.native;
@@ -75,8 +92,24 @@ for (const col of list) {
   assert.deepEqual(weather, recipe.weather);
   equal(modelA, modelB, 'surface and facilities');
   equal(nativeA, nativeB, 'physical field, pollution, patrol windows, supply and route checks');
-  const windows = (nativeB.diagnostics.expedition as { patrolWindows: { seat: { x: number; y: number } }[] })
-    .patrolWindows;
+  const windows = (nativeB.diagnostics.expedition as { patrolWindows: R100PatrolWindow[] }).patrolWindows;
+  const finished = new TileGrid(now.layout.tileMap, current);
+  let originalGrid: TileGrid | undefined;
+  let previewHash = now.identity.signature;
+  if (grade === 'severe') {
+    assert.equal(recipe.watchRule, 1, id);
+    if (!independent) {
+      const preview = executeRiftGeneration({
+        kind: 'departure',
+        generation: createR100WeatherPreviewRecipe(world, seed, grade, weather),
+      });
+      assert(preview.world?.native);
+      previewHash = preview.identity.signature;
+      assert.notEqual(previewHash, now.identity.signature, id);
+      equal(preview.layout, prior.layout, 'weather-only layout and original watches');
+      equal(preview.world.native.surface, current, 'weather-only surface');
+    }
+  } else assert.equal(recipe.watchRule, undefined, id);
   const changed = new Set<number>(),
     groups = new Set<number>();
   const from: string[] = [],
@@ -93,17 +126,22 @@ for (const col of list) {
     from.push(old.watch!.duty);
     to.push(watch.duty);
     const [a, b] = post.patrol.waypoints.map((v) => ({ x: (v.col + 0.5) * 8, y: (v.row + 0.5) * 8 }));
-    assert(a && b && post.patrolRules);
+    assert(a && b && post.patrol.waypoints.length === 2 && post.patrolRules);
+    assert.deepEqual(post.spawn, post.patrol.waypoints[0], id);
     const dx = b.x - a.x,
       dy = b.y - a.y;
     assert(dx * dx + dy * dy > 0);
-    for (const { seat } of windows) {
-      const t = Math.max(0, Math.min(1, ((seat.x - a.x) * dx + (seat.y - a.y) * dy) / (dx * dx + dy * dy)));
-      assert(
-        Math.hypot(seat.x - a.x - t * dx, seat.y - a.y - t * dy) > post.patrolRules.sight + 8,
-        id + ' obstructs an earlier search',
-      );
-    }
+    assert.equal(surfaceLayerStep(current, a, b, 0), 0, id);
+    assert.equal(surfaceLayerStep(current, b, a, 0), 0, id);
+    assert.equal(bodyDisplacementFraction(finished, a, 10, 10, dx, dy), 1, id);
+    assert.equal(bodyDisplacementFraction(finished, b, 10, 10, -dx, -dy), 1, id);
+    // Recreate the core before expansion. The original expedition gate used
+    // its body grid, including solid rocks. A post must also clear the
+    // furnished surface, including the openings and both levels of the bridge.
+    originalGrid ??= compileNativeTerrain(nativeB.definition, nativeB.geometrySeed ?? now.layout.seed).grid;
+    assert(windows.length && windows.every((w) => w.durationMs >= 2400), id);
+    for (const sight of [originalGrid, finished])
+      assert(preservesR100PatrolWindows({ sight }, post, windows), id + ' obstructs an earlier search');
   }
   output.push(
     [
@@ -111,6 +149,7 @@ for (const col of list) {
       grade,
       seed,
       prior.identity.signature,
+      independent && grade === 'severe' ? '-' : previewHash,
       now.identity.signature,
       groups.size,
       after.length,
