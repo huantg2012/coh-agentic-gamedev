@@ -115,7 +115,7 @@ export class AutomaticSupplyNavigation {
     // This is distance-only Dijkstra. It leaves the expedition's separate
     // heap (whose tie order fixes the patrol parent chains) untouched.
     const queues: number[][] = [[], [], []], width = this.costs[0]! * .75;
-    const pending = this.pending;
+    const pending = this.pending, cols = this.offsets[1]!;
     pending.fill(-1);
     let last = 0;
     const push = (cell: number, cost: number): void => {
@@ -136,6 +136,24 @@ export class AutomaticSupplyNavigation {
         const cell = queue[index]!;
         if (pending[cell] !== bucket) continue; // improved by a nearer bucket
         const bits = this.edges[cell]!, base = distance[cell]!;
+        // Interior cells have all eight neighbours. Visit them in directions
+        // order, sharing the two costs. Charge the eight actual visits together
+        // only when they all fit. A partial budget still fails on the exact
+        // edge below, preserving both the frontier and the rejection receipt.
+        if (bits === 0xff && this.work.graphEdgeChecks + this.work.routeEdgeVisits + 8 <= this.policy.maxWorkEdges) {
+          const axial = base + this.costs[0]!, diagonal = base + this.costs[4]!;
+          const up = cell - cols, down = cell + cols;
+          if (axial < distance[cell + 1]!) push(cell + 1, axial);
+          if (axial < distance[down]!) push(down, axial);
+          if (axial < distance[cell - 1]!) push(cell - 1, axial);
+          if (axial < distance[up]!) push(up, axial);
+          if (diagonal < distance[down + 1]!) push(down + 1, diagonal);
+          if (diagonal < distance[up + 1]!) push(up + 1, diagonal);
+          if (diagonal < distance[down - 1]!) push(down - 1, diagonal);
+          if (diagonal < distance[up - 1]!) push(up - 1, diagonal);
+          this.work.routeEdgeVisits += 8;
+          continue;
+        }
         for (let dir = 0; dir < directions.length; dir++) {
           if (!(bits & (1 << dir))) continue;
           this.work.routeEdgeVisits++; this.checkWork();

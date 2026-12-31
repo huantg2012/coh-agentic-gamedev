@@ -68,6 +68,21 @@ for (const grade of ['low', 'medium', 'severe'] as const) {
 }
 const open = gridOf(60, 44), openStart = 5 * open.cols + 5;
 const { origin, nav } = navigation(open, openStart);
+// The work limit can expire in the middle of an open cell. On the first
+// unaffordable edge the visit is charged but its neighbour must stay untouched.
+const graphChecks = nav.work.graphEdgeChecks, openGraph = expeditionGraph(open);
+for (let remaining = 0; remaining <= 8; remaining++) {
+  const limited = new AutomaticSupplyNavigation(open, origin, { ...policy, maxWorkEdges: graphChecks + remaining });
+  const distance = limited.emptyDistances(), expected = limited.emptyDistances();
+  assert.throws(() => limited.addSources(distance, [openStart]), {
+    message: 'Automatic supply rejected: navigation-work-budget',
+    diagnostics: { automaticSupply: { stage: 'navigation', reason: 'navigation-work-budget',
+      work: { graphEdgeChecks: graphChecks, routeEdgeVisits: remaining + 1, routeQueries: 1 } } },
+  });
+  expected[openStart] = 0;
+  for (let dir = 0; dir < remaining; dir++) expected[openStart + openGraph.offsets[dir]!] = openGraph.costs[dir]!;
+  assert.deepEqual(distance, expected);
+}
 const detour = gridOf(60, 44, (x, y) => x >= 28 && x <= 30 && y < 34);
 const detourStart = 5 * detour.cols + 5, { nav:detourNav, origin:detourOrigin } = navigation(detour, detourStart);
 const left = 8 * detour.cols + 24, right = 8 * detour.cols + 34;
