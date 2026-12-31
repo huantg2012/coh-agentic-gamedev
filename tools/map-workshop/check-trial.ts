@@ -4,7 +4,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createContaminantSourceRegions } from '@/generation/contaminant-source-regions';
 import { executeRiftGeneration } from '@/generation/rift-generation-execute';
 import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
-import { searchArrival } from '@/dev/map-workshop/search-arrival';
+import { alternateArrival, searchArrival, type SearchArrival } from '@/dev/map-workshop/search-arrival';
+import { canCompareSeat, type SearchReview } from '@/dev/map-workshop/search-review';
+import { nextR100StationGap } from '@/generation/world-study/r100-patrol-windows';
+import { GAME_CONSTANTS } from '@/config/constants';
 import { rehearseApproach } from '@/dev/map-workshop/rehearsal';
 import { beforeContact, previewPatrols } from '@/dev/map-workshop/patrol-preview';
 import { archivedWeather } from '@/dev/map-workshop/archive';
@@ -32,16 +35,22 @@ import {
   fromProduction,
   isEnemy,
   labels,
+  type Field,
   type Pin,
   type Source,
 } from '@/dev/map-workshop/model';
 import { editFacility, facilities } from '@/dev/map-workshop/facilities';
-import { inspect, regenerateRelief } from '@/dev/map-workshop/terrain';
+import { inspect, regenerateRelief, type Inspection } from '@/dev/map-workshop/terrain';
 import { compileTrial } from '@/dev/map-workshop/trial-map';
 import { compareSites } from './compare-sites';
 
 const paired = process.argv.includes('--sites');
 const stations = process.env.STATION_CSV;
+const alternatives = process.env.SEAT_CSV;
+if (alternatives) assert(stations && stations !== alternatives);
+const rowsForSeats = [
+  'world,grade,seed,identity,station,x,y,extra_units,arrival_ms,next_ms,exposed_ms,heard_ms,masked_ms',
+];
 const rowsForStations = [
   'world,grade,seed,identity,station,initial_x,initial_y,initial_start_ms,x,y,start_ms,turn_group,walk_units,arrival_ms,next_ms,exposed_ms,heard_ms,masked_ms,forward_groups,ahead_groups',
 ];
@@ -51,6 +60,48 @@ const rowsForSites: string[] = [];
 if (paired) assert(process.argv.includes('--cohort'), 'Use --cohort --sites');
 if (stations)
   assert(process.argv.includes('--cohort') && !historical, 'Station export requires the revision 16 cohort');
+
+function compareApproach(
+  f: Field,
+  c: Inspection,
+  entry: SearchReview,
+  original: Exclude<SearchArrival, { reason: string }>,
+  identity: string,
+) {
+  const first = [f.world, f.grade, f.seed, identity, entry.id];
+  const route = alternateArrival(f, c, entry);
+  assert.equal(alternateArrival(f, c, entry), route);
+  assert.equal(searchArrival(f, c, entry), original);
+  if ('reason' in route) {
+    assert(route.reason.includes('附近'), route.reason);
+    // A failed search stays in the denominator. It has no alternative
+    // coordinate, route, or weather measurements.
+    rowsForSeats.push([...first, ...Array(8).fill('')].join(','));
+    return;
+  }
+  const { points, startMs, arrivalMs, length } = route;
+  const p = points.at(-1)!;
+  const q = original.points.at(-1)!;
+  assert.deepEqual(points.slice(0, -1), original.points);
+  assert(c.accessible(p, 0));
+  const extra = Math.hypot(p.x - q.x, p.y - q.y);
+  assert(extra > 0 && extra <= 2 * GAME_CONSTANTS.LOOT.SEARCH_RADIUS);
+  assert(Math.abs(length - original.length - extra) < 1e-6);
+  assert(startMs !== undefined && startMs >= arrivalMs && startMs + 2400 <= original.arrivalMs + 60000);
+  assert(original.startMs === undefined || startMs < original.startMs);
+  const sight = new TileGrid(c.tiles, c.surface);
+  assert.equal(nextR100StationGap({ sight }, draftPatrols(f), p, arrivalMs), startMs);
+  const preview = rehearseApproach(f, c, points);
+  assert(preview);
+  const { samples, duration, exposedMs, heardMs, maskedMs } = preview.baseline;
+  const end = samples.at(-1)!;
+  assert(Math.abs(duration - arrivalMs) < 1e-6);
+  assert(Math.hypot(end.x - p.x, end.y - p.y) < 1e-6);
+  assert(samples.every((s) => !s.stop && s.layer === 0));
+  const ms = (n: number) => n.toFixed(3);
+  rowsForSeats.push([...first, p.x, p.y, ms(extra), ms(arrivalMs), startMs, ms(exposedMs), ms(heardMs),
+    ms(maskedMs)].join(','));
+}
 
 function admit({ map }: ReturnType<typeof compileTrial>) {
   const { layout, native } = map;
@@ -103,6 +154,7 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
       assert(Math.abs(journey.duration - arrivalMs) < 1e-6 && Math.abs(end.walked - length) < 1e-6);
       assert(Math.hypot(end.x - after.seat.x, end.y - after.seat.y) < 1e-6);
       assert(journey.samples.every((p) => p.layer === 0 && !p.stop));
+      if (alternatives && canCompareSeat(result)) compareApproach(base, check, entry, result, wire.identity.signature);
       if (stations)
         rowsForStations.push(
           [
@@ -348,6 +400,7 @@ if (process.argv.includes('--cohort')) {
   assert.equal(failed, 0);
   if (paired) console.log(rowsForSites.join('\n'));
   if (stations) writeFileSync(stations, rowsForStations.join('\n') + '\n');
+  if (alternatives) writeFileSync(alternatives, rowsForSeats.join('\n') + '\n');
 } else {
   check({ world: 'crystal-fibre', grade: 'low', seed: 156 }, true);
   check({ world: 'cinder-ridge', grade: 'medium', seed: 92 }, false);
