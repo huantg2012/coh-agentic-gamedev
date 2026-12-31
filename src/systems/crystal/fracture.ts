@@ -42,7 +42,9 @@ type Death = RiftPresentationView['events'][number];
 
 // Splinters start throughout the volume of the old body, then fall into three
 // uneven fans. Store the initial conditions once, never an enemy or a loot item.
-function fracture(event: Death, species?: Species, body?: string) {
+function fracture(event: Death, species?: Species, body?: string, field?: RiftDevRuntimeContext['crystal']) {
+  const layer = event.position.layer ?? field?.layer?.(event.id) ?? 0;
+  const elevation = event.position.elevation ?? field?.floorAt?.(event.position.x, event.position.y, layer) ?? 0;
   const delay = Math.max(0, collapse(body ?? species?.id ?? '') - 0.295);
   const rand = randomStream(event.sequence * 1701);
   const color = new T.Color(species ? parseInt(species.crystal, 16) : 0x55ecc7);
@@ -63,16 +65,22 @@ function fracture(event: Death, species?: Species, body?: string) {
     const loft = Math.max(1, 5 + rand() * 27 + impulse * (push?.lift ?? 0));
     const size = chip ? 0.38 + rand() * 0.71 : 0.82 + rand() * 1.39;
     const spin = rand() * 6.28;
-    const impact = Math.sqrt(loft * loft + 408 * h);
+    const x = side * reach + (chip ? 0 : [0, -5, 4][hub]!) + impulse * (push?.x ?? 0);
+    const z = forward * reach + (chip ? 0 : [0, 2, -3][hub]!) + impulse * (push?.y ?? 0);
+    // Work in the landing plane of each shard, including falls off a bridge.
+    const floor = field?.floorAt?.(event.position.x + x, event.position.y + z, layer) ?? elevation;
+    const drop = Math.max(.08, h + (elevation - floor));
+    const impact = Math.sqrt(loft * loft + 408 * drop);
     return {
       sourceX: side * rand() * 6,
       sourceZ: forward * rand() * 5,
-      h,
+      h: drop,
+      floor,
       loft,
       landing: (loft + impact) / 204,
       rebound: Math.min(18, impact * (chip ? 0.22 : 0.13)),
-      x: side * reach + (chip ? 0 : [0, -5, 4][hub]!) + impulse * (push?.x ?? 0),
-      z: forward * reach + (chip ? 0 : [0, 2, -3][hub]!) + impulse * (push?.y ?? 0),
+      x,
+      z,
       angle: angle + Math.PI / 2,
       spin,
       size,
@@ -86,7 +94,7 @@ function fracture(event: Death, species?: Species, body?: string) {
     };
   });
   return {
-    position: { ...event.position },
+    position: { ...event.position, layer },
     start: event.elapsedMs + delay * 1000,
     expires: event.elapsedMs + LIFE_MS,
     pieces,
@@ -104,6 +112,7 @@ export class Fractures {
     private readonly family: CrystalPopulation | undefined,
     capacity: number,
     private readonly fallen?: (id: string) => string | undefined,
+    private readonly field?: RiftDevRuntimeContext['crystal'],
   ) {
     const basin = family && Object.values(family).some(basinSpecies);
     const ash = family && Object.values(family).some(kilnSpecies);
@@ -130,7 +139,7 @@ export class Fractures {
       if (event.sequence <= this.seen) continue;
       this.seen = event.sequence;
       if (event.kind === 'enemy-death' && frame.elapsedMs < event.elapsedMs + LIFE_MS)
-        this.piles.push(fracture(event, this.family?.[event.id], this.fallen?.(event.id)));
+        this.piles.push(fracture(event, this.family?.[event.id], this.fallen?.(event.id), this.field));
     }
     for (let i = this.piles.length - 1; i >= 0; i--) {
       const { position, start, expires, pieces } = this.piles[i]!;
@@ -154,7 +163,7 @@ export class Fractures {
         const scale = light * (1 - T.MathUtils.smoothstep(age, p.fadeAt, (expires - start) * 0.001));
         pose.position.set(
           position.x + T.MathUtils.lerp(p.sourceX, p.x, travel),
-          y + 0.08,
+          p.floor + y + 0.08,
           position.y + T.MathUtils.lerp(p.sourceZ, p.z, travel),
         );
         pose.rotation.set(

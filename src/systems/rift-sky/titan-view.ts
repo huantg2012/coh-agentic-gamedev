@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { floorHeight, type RiftSurface } from '@/generation/world-study/rift-surface';
 import type { TitanRules } from '@/generation/world-study/field-pressure';
 import type { Vector2 } from '@/types/game-types';
 import type { TitanHunt } from '../titan-hunt';
@@ -8,7 +9,7 @@ import { titanFile, type ModelBank } from '../crystal/models';
 import { creatureBounds, CreatureSelection, cullSkin, type CreatureView } from '../crystal/creature-screen';
 import { Passage } from './passage';
 import { muscles } from './muscles';
-import { strikeMark } from './strikes';
+import { drapePlane, strikeMark } from './strikes';
 import { wake } from './wake';
 
 const ease = (u: number) => T.MathUtils.smoothstep(u, 0, 1);
@@ -132,6 +133,7 @@ export function titanView(
   spawn: Vector2,
   models: ModelBank,
   glass?: HTMLElement,
+  terrain?: RiftSurface,
 ) {
   const r = hunt.rules,
     kiln = r.kind === 'kiln';
@@ -141,10 +143,10 @@ export function titanView(
   const detail = new CreatureSelection('titan', group);
   const bounds = creatureBounds('titan/' + r.kind);
   if (bounds) cullSkin(group, bounds.sweep);
-  const marks = Array.from({ length: kiln ? 3 : 1 }, (_, i) => strikeMark(scene, hunt, i));
+  const marks = Array.from({ length: kiln ? 3 : 1 }, (_, i) => strikeMark(scene, hunt, i, terrain));
   // World-space penumbra. It moves with the pass, not the camera.
   const shade = new T.Mesh(
-    new T.PlaneGeometry(245, 169),
+    new T.PlaneGeometry(245, 169, terrain ? 32 : 1, terrain ? 22 : 1),
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -166,7 +168,7 @@ export function titanView(
   title.textContent = r.name;
   banner.append(title, action, bar);
   glass?.append(banner);
-  return (ms: number, pos: Vector2, ended = false, view?: CreatureView) => {
+  return (ms: number, pos: Vector2 & {layer?: number}, ended = false, view?: CreatureView) => {
     const first = hunt.marks[0],
       next = hunt.marks[hunt.resolved],
       last = hunt.marks[hunt.marks.length - 1];
@@ -176,7 +178,13 @@ export function titanView(
       banner.hidden = true;
       return false;
     }
-    for (const [i, mark] of marks.entries()) mark(hunt.marks[i], ms);
+    // The simulation only exposes a strike on the player's current layer.
+    // A resumed pass may start on the opposite floor; defer painting its
+    // exposure texture until the player first enters the threatened layer.
+    for (const [i, draw] of marks.entries()) {
+      const mark = hunt.marks[i];
+      draw(terrain && mark?.layer !== (pos.layer ?? 0) ? undefined : mark, ms);
+    }
     const intro = !hunt.friendly && arrival && ms > 2900 && ms < 6400;
     banner.hidden = !next && !intro;
     if (!banner.hidden) {
@@ -208,7 +216,7 @@ export function titanView(
     const { x: along, y, z: across } = group.position;
     const x = home.x + Math.cos(angle) * along - Math.sin(angle) * across;
     const z = home.y + Math.sin(angle) * along + Math.cos(angle) * across;
-    group.position.set(x, y, z);
+    group.position.set(x, y + floorHeight(terrain, home.x, home.y, first?.layer), z);
     group.rotation.y -= angle;
     group.updateMatrix();
     // Protect the complete entrance and every strike in a volley. Once
@@ -226,6 +234,10 @@ export function titanView(
     shade.rotation.z = group.rotation.y - Math.PI * 0.5;
     shade.material.uniforms.strength!.value =
       cover.value * (1 - ease((y - 74) / 74)) * (reduced ? 0.2 : 0.45);
+    if (terrain) {
+      shade.visible = shade.material.uniforms.strength!.value > .001;
+      if (shade.visible) drapePlane(shade.geometry, terrain, shade.position.x, shade.position.z, shade.rotation.z, first?.layer);
+    }
     // Ground warnings and shade are independent of the high animal.
     // Re-enter at the current absolute pose, including in mid-volley.
     if (bounds && view && view.project(bounds.sweep, group.matrix) < 0) group.visible = false;

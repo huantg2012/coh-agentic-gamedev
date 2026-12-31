@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { deckRise, floorHeight, type RiftSurface } from '@/generation/world-study/rift-surface';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import { CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
@@ -10,7 +11,7 @@ import { dressKeeper, readWornModels, type WornModels } from './dressing';
 import { ModelSlot, rigidCopy } from './assets';
 
 type Power = RiftPresentationView['tools']['powers'][number];
-type Point = Readonly<{ x: number; y: number }>;
+type Point = Readonly<{ x: number; y: number; layer?: number }>;
 type Sight = (p: Point) => number;
 const { sin, cos, PI } = Math;
 const TAU = PI * 2;
@@ -28,7 +29,8 @@ class Threads {
     transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, fog: false,
   }), 720);
 
-  constructor(world: T.Scene) {
+  layer = 0;
+  constructor(world: T.Scene, private readonly surface?: RiftSurface) {
     this.samples.name = '潮痕';
     this.samples.frustumCulled = false;
     this.samples.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -41,6 +43,11 @@ class Threads {
   line(x: number, h: number, z: number, X: number, H: number, Z: number, size: number, color: number, light: number) {
     const i = this.samples.count;
     if (i >= this.samples.instanceMatrix.count || light < .012 || size <= 0) return;
+    // A wide ripple on a deck must terminate at its edge instead of
+    // stretching the last segment down to the lower floor.
+    if (this.layer && this.surface && !this.surface.decks.some(d => deckRise(d,x,z) && deckRise(d,X,Z))) return;
+    h += floorHeight(this.surface, x, z, this.layer);
+    H += floorHeight(this.surface, X, Z, this.layer);
     const vector = this.direction.set(X - x, H - h, Z - z);
     const len = vector.length();
     if (len < .001) return;
@@ -206,8 +213,8 @@ function createAfterimage(world: T.Scene, worn: WornModels) {
       void outfit.set(selection);
     },
     hide,
-    draw(p: Point, age: number, alpha: number) {
-      actor.position.set(p.x, 0, p.y);
+    draw(p: Point, age: number, alpha: number, elevation = 0) {
+      actor.position.set(p.x, elevation, p.y);
       actor.visible = alpha > .01;
       if (!actor.visible) return;
       mixer.setTime(age * .44);
@@ -255,9 +262,15 @@ export class FieldPowers {
   private echo?: ReturnType<typeof createAfterimage>;
   private echoId?: string;
   private anchors = new Map<string, ReturnType<typeof makeAnchor>>();
-  private sample = { x: 0, y: 0 };
-  constructor(private world: T.Scene, private sight: Sight, private sampleOutfit?: WornModels) {
-    this.brush = new Threads(world);
+  private sample = { x: 0, y: 0, layer: 0 };
+  constructor(private world: T.Scene, private sight: Sight, private sampleOutfit?: WornModels,
+    private readonly surface?: RiftSurface) {
+    this.brush = new Threads(world, surface);
+  }
+  private visibility(p: Point) {
+    this.sample.x = p.x;
+    this.sample.y = p.y;
+    return coverage(this.sight(this.sample));
   }
   // WebGLRenderer.compile traverses hidden meshes during level loading.
   // A restored projection can outlive the tool's last charge.
@@ -282,11 +295,12 @@ export class FieldPowers {
     }
     const player = frame.player.position;
     for (const e of powers) {
+      this.sample.layer = this.brush.layer = e.layer ?? 0;
       const { x, y: z } = e.point;
       const age = (e.durationMs - e.remainingMs) * .001;
       const strength = (CATALOG_ITEMS[e.model]?.grade ?? 1) * .1 + .78;
       const power = strength * smoothstep(age, 0, .13) * clamp(e.remainingMs / 380, 0, 1);
-      const light = coverage(this.sight(e.point)) * power;
+      const light = this.visibility(e.point) * power;
       if (e.family === 'image_lure') {
         echo = true;
         if (this.echoId !== e.id || (!this.echo && keeperMotionSource())) {
@@ -297,7 +311,8 @@ export class FieldPowers {
           else void prepareKeeper();
         }
         if (!this.echo) this.anchor(e, e.point, age, light, 17);
-        this.echo?.draw(e.point, age, light * smoothstep(Math.hypot(player.x - x, player.y - z), 6, 21));
+        this.echo?.draw(e.point, age, light * smoothstep(Math.hypot(player.x - x, player.y - z), 6, 21),
+          floorHeight(this.surface, x, z, e.layer));
         this.brush.ring(x, .64, z, 8.2, age, TAU, .13, 0x9fd3bc, light);
       } else if (e.family === 'tripwire' && e.line) {
         const { pointA: a, pointB: b } = e.line;
@@ -364,15 +379,15 @@ export class FieldPowers {
     }
     mount.group.visible = true;
     mount.group.scale.setScalar(smoothstep(light, 0, .44));
-    mount.group.position.set(p.x, height, p.y);
+    mount.group.position.set(p.x, height + floorHeight(this.surface, p.x, p.y, e.layer), p.y);
     mount.group.rotation.set(.17 * sin(age * 3), age * .86, -.11);
   }
   private thread(effect: Power, a: Point, b: Point, age: number, power: number) {
     const w = this.brush;
-    const light = coverage(this.sight(a)) * power;
+    const light = this.visibility(a) * power;
     this.anchor(effect, a, age, light, 3.2);
     for (const p of [a, b]) {
-      const visible = coverage(this.sight(p)) * power;
+      const visible = this.visibility(p) * power;
       w.line(p.x, .2, p.y, p.x, 8, p.y, .51, 0xffb26a, visible);
       w.ring(p.x, 4.2, p.y, 1.34, age, TAU, .24, 0xffbb6c, visible, 0, 10);
     }
@@ -380,7 +395,7 @@ export class FieldPowers {
       const s = i / 36, t = s + 1 / 36;
       const p = this.sample;
       p.x = lerp(a.x, b.x, s); p.y = lerp(a.y, b.y, s);
-      const light = power * coverage(this.sight(p));
+      const light = power * this.visibility(p);
       const dip = (n: number) => 4.2 - sin(n * PI) * (1.6 + .26 * sin(n * 19 - age * 6));
       w.line(p.x, dip(s), p.y, lerp(a.x, b.x, t), dip(t), lerp(a.y, b.y, t),
         .202, i % 3 === 0 ? 0xffdf97 : 0xd57650, light * (1 + .6 * sin(i * .18 - age * 3)));
@@ -394,7 +409,7 @@ export class FieldPowers {
       const p = this.sample;
       p.x = center.x + sin(a) * radius;
       p.y = center.y + cos(a) * radius;
-      const w = coverage(this.sight(p)) * light;
+      const w = this.visibility(p) * light;
       if (w > .01) this.brush.line(p.x, height, p.y, center.x + sin(a + .089) * radius, height,
         center.y + cos(a + .089) * radius, i % 4 ? .22 : .42, hue, w);
     }

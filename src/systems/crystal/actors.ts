@@ -229,6 +229,7 @@ export class Actors {
       family,
       context.readPresentationFrame().enemies.length + context.crystal!.hosts.getSubjects().length,
       (id) => this.enemies.get(id)?.cast.species,
+      context.crystal,
     );
     if (family) this.colonies = new Colonies(scene, context, family, grade);
     if (modelWorld(models, 'remnants') === 'ruptured-film') {
@@ -273,6 +274,7 @@ export class Actors {
   dispose() {
     this.colonies?.dispose();
   }
+  private markLayer = 0;
   private mark(
     batch: T.InstancedMesh,
     x: number,
@@ -286,7 +288,7 @@ export class Actors {
     spin = 0,
   ) {
     if (batch.count >= batch.instanceMatrix.count) return;
-    this.model.position.set(x, y, z);
+    this.model.position.set(x, y + (this.context.crystal?.floorAt?.(x, z, this.markLayer) ?? 0), z);
     this.model.rotation.set(0, spin, lean, 'YXZ');
     this.model.scale.set(w, h, d);
     this.model.updateMatrix();
@@ -309,6 +311,7 @@ export class Actors {
       const light = actor.reveal(this.context.visibilityAt(dead.position) * dead.opacity, time);
       if (!light) continue;
       actor.pose(dead.enemy, dead.time, false, light, undefined, cast.motion);
+      actor.root.position.y += dead.enemy.position.elevation ?? 0;
     }
     for (const enemy of frame.enemies) {
       const member = this.enemies.get(enemy.id);
@@ -330,6 +333,7 @@ export class Actors {
         !!cast.motion.response,
       );
       actor.pose(enemy, time + cast.offset, false, light, undefined, cast.motion);
+      actor.root.position.y += enemy.position.elevation ?? 0;
       cast.remember(enemy, time + cast.offset);
     }
     const { hosts } = this.context.crystal!;
@@ -455,6 +459,7 @@ export class Actors {
       )
         continue;
       const rand = randomStream(event.sequence);
+      this.markLayer = event.position.layer ?? 0;
       if (event.impact) {
         scatterContact(
           event,
@@ -482,6 +487,7 @@ export class Actors {
         );
       }
     }
+    this.markLayer = 0;
     for (const trap of frame.tools.pressures)
       this.mark(this.floaters, trap.x, 2, trap.y, trap.radius, 2, trap.radius, 0x71cabc);
     for (const lure of frame.tools.soundLures) this.mark(this.bulbs, lure.x, 4, lure.y, 2, 3, 2, 0x80fff8);

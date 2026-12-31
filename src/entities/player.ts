@@ -219,6 +219,14 @@ export class Player {
     this.stepVelocity(dt);
   }
 
+  /** Native first-person worlds have a centred body. In Arcade's worldstep,
+   * publish the swept centre with its floor before scene.update reads them.
+   * Phaser itself commits the sprite and prevFrame later in POST_UPDATE. */
+  syncNativeCentre(centre: Readonly<Vector2>): void {
+    this.position.x = centre.x;
+    this.position.y = centre.y;
+  }
+
   /**
    * Syncs the visual marker with the resolved body position.
    * Call after the physics step (scene POST_UPDATE) so visuals and collision agree.

@@ -185,6 +185,7 @@ export interface RiftDevRuntimeContext {
     controls: CrystalControls;
     layer?(id: string): number;
     floorAt?(x: number, y: number, layer?: number): number;
+    surface?: import('@/generation/world-study/rift-surface').RiftSurface;
     titan?: TitanHunt;
     hosts: ContaminationHostSystem;
     /** Only a shader hint. The tool system restores actual effects later. */
@@ -1063,7 +1064,7 @@ export class RiftScene extends Phaser.Scene {
         revealProjectedTerrain: (image, visibility) => this.visibility.revealProjectedTerrain(image, visibility),
         crystal: this.crystal ? { controls: this.crystal, hosts: this.hosts, titan: this.titan,
           layer: id => id === 'player' ? this.ai.getPlayerLayer() : this.ai.getLayer(id),
-          floorAt: (x, y, layer) => floorHeight(surface, x, y, layer),
+          surface, floorAt: (x, y, layer) => floorHeight(surface, x, y, layer),
           resumingWeapon: returningWeapon && gearModelId(returningWeapon),
           resumingEffect: !returningEffects?.length ? undefined
             : returningEffects.some(e => e.resolvedParams.familyId === 'image_lure') ? 'image_lure' : 'other',
@@ -1401,8 +1402,11 @@ export class RiftScene extends Phaser.Scene {
     collision.resolveMotion(origin, body.halfWidth, body.halfHeight,
       body.position.x - body.prev.x, body.position.y - body.prev.y, body.velocity, motion);
     const surface = this.formFloorGrid?.surface;
-    if (surface) this.ai.setPlayerLayer(resolveDeckMotion(surface, origin, motion,
-      this.ai.getPlayerLayer(), collision, body.halfWidth, body.halfHeight));
+    if (surface) {
+      const next = resolveDeckMotion(surface, origin, motion, this.ai.getPlayerLayer(), collision, body.halfWidth, body.halfHeight);
+      this.player.syncNativeCentre(motion);
+      this.ai.setPlayerLayer(next);
+    }
     if (!motion.collided) return;
     body.position.set(motion.x - body.halfWidth, motion.y - body.halfHeight);
     body.updateCenter();

@@ -1,13 +1,28 @@
 import * as T from 'three';
+import { floorHeight, validSurfaceLayer, type RiftSurface } from '@/generation/world-study/rift-surface';
 import type { TitanHunt, TitanStrike } from '../titan-hunt';
 import { grain } from '../crystal/patina';
 import { breakingTide, spray } from './breakers';
 import { Sculpture, patina } from './sculpture';
 
-/** The level floor is y=0 on playable cells. Keep the edge in world units.
+/** PlaneGeometry faces +Z. Rotate it down, then turn around world Y; only
+ * the original Z coordinate changes, so reprojecting a moving shade is safe. */
+export function drapePlane(
+  g: T.PlaneGeometry, terrain: RiftSurface, x: number, z: number, yaw: number, layer = 0, base = 0,
+) {
+  const p = g.getAttribute('position'), c = Math.cos(yaw), s = Math.sin(yaw);
+  for (let i = 0; i < p.count; i++) {
+    const a = p.getX(i), b = p.getY(i);
+    p.setZ(i, floorHeight(terrain, x + c * a - s * b, z - s * a - c * b, layer) - base);
+  }
+  p.needsUpdate = true;
+  g.computeBoundingSphere();
+}
+
+/** Keep the edge in world units.
  * Ground, rising debris and impact all retain the locked yaw, even if the
  * player subsequently spins the camera. */
-export function strikeMark(scene: T.Scene, hunt: TitanHunt, index: number) {
+export function strikeMark(scene: T.Scene, hunt: TitanHunt, index: number, terrain?: RiftSurface) {
   const { kind, radius: r, inner } = hunt.rules;
   const line = kind === 'stag',
     kiln = kind === 'kiln';
@@ -24,8 +39,12 @@ export function strikeMark(scene: T.Scene, hunt: TitanHunt, index: number) {
     height = 2 * r + 15;
   const cols = Math.ceil(width / 2),
     rows = Math.ceil(height / 2);
-  const pixels = new Uint8Array(cols * rows);
-  const shadow = new T.DataTexture(pixels, cols, rows, T.RedFormat);
+  // The moving wave samples local height at each live crest. Pack it next
+  // to the exposure to reuse both the projection and the texture lookup.
+  const waves = !!terrain && kind === 'whale';
+  const channels = waves ? 4 : 1;
+  const pixels = new Uint8Array(cols * rows * channels);
+  const shadow = new T.DataTexture(pixels, cols, rows, waves ? T.RGBAFormat : T.RedFormat);
   shadow.minFilter = shadow.magFilter = T.LinearFilter;
   let previous: TitanStrike | undefined;
   function light(mark: TitanStrike) {
@@ -38,7 +57,16 @@ export function strikeMark(scene: T.Scene, hunt: TitanHunt, index: number) {
         const u = ((x + 0.5) / cols - 0.5) * width;
         p.x = mark.x + c * u - s * z;
         p.y = mark.y + s * u + c * z;
-        pixels[y * cols + x] = hunt.exposed(mark, p) ? 255 : 0;
+        const i = (y * cols + x) * channels;
+        const upstairs = terrain && mark.layer === 1;
+        pixels[i] = (!upstairs || validSurfaceLayer(terrain, p, 1)) && hunt.exposed(mark, p) ? 255 : 0;
+        if (waves) {
+          const offset = floorHeight(terrain, p.x, p.y, mark.layer) - root.position.y;
+          const level = T.MathUtils.clamp(Math.round(offset * 32) + 32768, 0, 65535);
+          pixels[i + 1] = level >> 8;
+          pixels[i + 2] = level & 255;
+          pixels[i + 3] = 255;
+        }
       }
     }
     shadow.needsUpdate = true;
@@ -87,7 +115,8 @@ export function strikeMark(scene: T.Scene, hunt: TitanHunt, index: number) {
    }`,
   });
   field.addEventListener('dispose', () => shadow.dispose());
-  const mesh = new T.Mesh(new T.PlaneGeometry(width, height), field);
+  const mesh = new T.Mesh(new T.PlaneGeometry(width, height,
+    terrain ? Math.ceil(width / 4) : 1, terrain ? Math.ceil(height / 4) : 1), field);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = 0.94;
   mesh.renderOrder = 6;
@@ -117,7 +146,29 @@ export function strikeMark(scene: T.Scene, hunt: TitanHunt, index: number) {
     spray(root, hunt.rules, clock, shadow, 317 + index, true),
     spray(root, hunt.rules, clock, shadow, 319 + index, false),
   ];
-  if (kind === 'whale') particles.push(breakingTide(root, hunt.rules, clock, shadow));
+  if (kind === 'whale') particles.push(breakingTide(root, hunt.rules, clock, shadow, waves));
+  const spikes = impact?.geometry.getAttribute('position');
+  const levels = terrain && spikes && new Float32Array(spikes.count);
+  const profile = levels && spikes && Float32Array.from(levels, (_, i) => spikes.getY(i));
+  function project(mark: TitanStrike) {
+    root.position.set(mark.x, floorHeight(terrain, mark.x, mark.y, mark.layer), mark.y);
+    root.rotation.y = -mark.yaw;
+    light(mark);
+    if (!terrain) return;
+    drapePlane(mesh.geometry, terrain, mark.x, mark.y, -mark.yaw, mark.layer, root.position.y);
+    const c = Math.cos(mark.yaw), s = Math.sin(mark.yaw);
+    const offset = (x: number, z: number) => floorHeight(terrain,
+      mark.x + c * x - s * z, mark.y + s * x + c * z, mark.layer) - root.position.y;
+    if (levels && spikes) {
+      for (let i = 0; i < spikes.count; i++) levels[i] = offset(spikes.getX(i), spikes.getZ(i));
+    }
+    for (const part of particles) {
+      const src = part.geometry.getAttribute('startPoint');
+      if (!src) continue;
+      for (let i = 0; i < src.count; i++) src.setY(i, 1 + offset(src.getX(i), src.getZ(i)));
+      src.needsUpdate = true;
+    }
+  }
   let shell: T.Mesh | undefined;
   if (kiln) {
     const coal = new Sculpture(104 + index);
@@ -148,10 +199,8 @@ export function strikeMark(scene: T.Scene, hunt: TitanHunt, index: number) {
   return (mark: TitanStrike | undefined, ms: number) => {
     root.visible = !!mark && ms < mark.dueMs + 950;
     if (!mark || !root.visible) return;
-    if (previous !== mark) light(mark);
+    if (previous !== mark) project(mark);
     const dt = ms - mark.dueMs;
-    root.position.set(mark.x, 0, mark.y);
-    root.rotation.y = -mark.yaw;
     clock.value = dt;
     wind.value = Math.max(0, 1 + Math.min(0, dt) / hunt.rules.windupMs);
     for (const part of particles) part.visible = dt >= 0;
@@ -159,7 +208,16 @@ export function strikeMark(scene: T.Scene, hunt: TitanHunt, index: number) {
     pulse.value = dt < 0 ? 0.2 : Math.exp(-u * 6) * 0.5;
     if (impact) {
       impact.visible = dt >= 0;
-      impact.scale.y = Math.max(0.001, Math.sin(Math.PI * Math.sqrt(u)) * (1 - u * 0.52));
+      const growth = Math.max(0.001, Math.sin(Math.PI * Math.sqrt(u)) * (1 - u * 0.52));
+      if (levels && profile && spikes) {
+        if (impact.visible) {
+          // Grow relative to each root. Scaling the entire mesh would
+          // collapse the terrain offset at the start and end of a strike.
+          for (let i = 0; i < spikes.count; i++) spikes.setY(i, levels[i]! + profile[i]! * growth);
+          spikes.needsUpdate = true;
+          impact.geometry.computeBoundingSphere();
+        }
+      } else impact.scale.y = growth;
     }
     if (shell) {
       shell.visible = dt < 0 && dt > -690;

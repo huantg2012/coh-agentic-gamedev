@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { groundHeight, type RiftSurface } from '@/generation/world-study/rift-surface';
 import { uploadInstances } from './instances';
 import { tissueMap } from './colony-grain';
 import { livingSurface } from './colony-surface';
@@ -27,6 +28,30 @@ type Position = { x: number; y: number };
 const MAX_TILES = 25;
 const GROWTHS = 5;
 
+// Every colony on this map shares the expedition's read-only height samples.
+// Match the bed's triangle diagonal rather than smoothing over ridges.
+function bedMap(s: RiftSurface) {
+  const texture = new T.DataTexture(s.heights, s.cols, s.rows, T.RedFormat, T.FloatType);
+  texture.needsUpdate = true;
+  return {
+    levels: { value: texture },
+    gridSize: { value: new T.Vector3(s.cols, s.rows, s.unit) },
+  };
+}
+const bedShader = /* glsl */ `
+  uniform sampler2D levels;
+  uniform vec3 gridSize;
+  float underfoot(vec2 xz) {
+    vec2 p=clamp(xz/gridSize.z-.5,vec2(0.),gridSize.xy-1.);
+    vec2 b=min(floor(p),gridSize.xy-2.), a=p-b;
+    vec2 uv=(b+.5)/gridSize.xy, d=1./gridSize.xy;
+    float east=texture2D(levels,uv+vec2(d.x,0.)).r;
+    float south=texture2D(levels,uv+vec2(0.,d.y)).r;
+    if(a.x+a.y<=1.)return texture2D(levels,uv).r*(1.-a.x-a.y)+east*a.x+south*a.y;
+    return texture2D(levels,uv+d).r*(a.x+a.y-1.)+east*(1.-a.y)+south*(1.-a.x);
+  }
+`;
+
 function pigment(row: Species) {
   return {
     t: { value: 0 },
@@ -48,7 +73,7 @@ type Field = {
 function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>, field?: Field) {
   const geo = colonyShell(row, grade);
   const capacity = field ? 5 : MAX_TILES * GROWTHS;
-  const motion = new T.InstancedBufferAttribute(new Float32Array(2 * capacity), 2);
+  const motion = new T.InstancedBufferAttribute(new Float32Array(3 * capacity), 3);
   motion.setUsage(T.DynamicDrawUsage);
   geo.setAttribute('motion', motion);
   const far = colonyShell(row, grade, 1);
@@ -72,8 +97,9 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
       uniform vec4 recoil;
       attribute vec3 layers;
       attribute vec4 anchor;
-      attribute vec2 motion;
-      varying vec3 pos, tissueColor, tissueNormal;
+      attribute vec3 motion;
+      varying vec3 worldPoint, tissueColor, tissueNormal;
+      varying float rootLevel;
       varying vec2 grainUv;
       varying float reveal, phase, mineral, anchorFilm;
       void main() {
@@ -169,9 +195,10 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
         mat3 basis=mat3(instanceMatrix);
         vec3 scale2=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
         tissueNormal=basis*(n/scale2);
-        pos=(instanceMatrix*vec4(p+offset,1.)).xyz;
-        pos.xz+=recoil.xy*k*clamp(pos.y*.28,0.,4.);
-        vec4 mvPosition=viewMatrix*vec4(pos,1.);
+        rootLevel=motion.z;
+        worldPoint=(instanceMatrix*vec4(p+offset,1.)).xyz;
+        worldPoint.xz+=recoil.xy*k*clamp((worldPoint.y-rootLevel)*.28,0.,4.);
+        vec4 mvPosition=viewMatrix*vec4(worldPoint,1.);
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
       }`,
@@ -183,7 +210,8 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
       uniform sampler2D grainMap;
       uniform float t, strength;
       uniform vec4 recoil;
-      varying vec3 pos,tissueColor,tissueNormal;
+      varying vec3 worldPoint,tissueColor,tissueNormal;
+      varying float rootLevel;
       varying vec2 grainUv;
       varying float reveal, phase, mineral, anchorFilm;
       #if IN_AIR
@@ -191,6 +219,7 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
         uniform vec3 lo,span;
       #endif
       void main() {
+        vec3 pos=worldPoint;
         vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
         vec3 eye=normalize(cameraPosition-pos);
         if(mineral<.5 && dot(tissueNormal,tissueNormal)>.000001) {
@@ -209,6 +238,7 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
           float closeFade=smoothstep(6.,22.,length(cameraPosition-pos));
           if(threshold>=smoothstep(.1,.35,density)*closeFade)discard;
         #endif
+        pos.y-=rootLevel;
         vec4 scaleMap=texture2D(grainMap,grainUv*vec2(1.96,1.36)+phase*.093);
         vec4 fine=texture2D(grainMap,grainUv*vec2(6.,3.7)+scaleMap.b*.03);
         float layer=noise2(g*.57);
@@ -296,13 +326,14 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
       angle: number,
       light: number,
       phase: number,
+      elevation: number,
     ) {
-      pose.position.set(x, y, z);
+      pose.position.set(x, elevation + y, z);
       pose.scale.set(rx, h, rz);
       pose.rotation.y = angle;
       pose.updateMatrix();
       mesh.setMatrixAt(mesh.count, pose.matrix);
-      motion.setXY(mesh.count++, light, phase);
+      motion.setXYZ(mesh.count++, light, phase, elevation);
     },
     flush() {
       mesh.visible = mesh.count > 0;
@@ -314,17 +345,23 @@ function tissue(row: Species, grade: MasterGrade, u: ReturnType<typeof pigment>,
 }
 // Sample the same moving lobes used by the Host. A ray inside the local box
 // integrates density along its length, including when the camera is in fog.
-function cloud(row: Species, grade: MasterGrade) {
+function cloud(row: Species, grade: MasterGrade, surface?: RiftSurface) {
   const w = 72,
     h = 48,
-    data = new Uint8Array(w * h);
-  const texture = new T.DataTexture(data, w, h, T.RedFormat);
+    channels = surface ? 2 : 1,
+    data = new Uint8Array(w * h * channels);
+  // Cache the bed in the density texture's spare channel. The lobes move
+  // within a fixed rect, so ray marching still costs one fetch per step.
+  const heights = surface && new Float32Array(w * h);
+  const floor = (x: number, z: number) => surface ? groundHeight(surface, x, z) : 0;
+  const texture = new T.DataTexture(data, w, h, surface ? T.RGFormat : T.RedFormat);
   texture.magFilter = texture.minFilter = T.LinearFilter;
   const u = {
     ...pigment(row),
     field: { value: texture },
     lo: { value: new T.Vector3() },
     span: { value: new T.Vector3() },
+    plumeHeight: { value: row.id === 'Cinder' ? 35 : row.id === 'Veil' ? 58 : 46 },
   };
   const body = tissue(row, grade, u, u);
   const material = new T.ShaderMaterial({
@@ -343,6 +380,7 @@ function cloud(row: Species, grade: MasterGrade) {
       `
     uniform sampler2D field;
     uniform vec3 tint,lo,span;
+    uniform float plumeHeight;
     uniform float t,strength;
     varying vec3 pos;
     void main(){
@@ -359,7 +397,12 @@ function cloud(row: Species, grade: MasterGrade) {
       for(int i=0;i<18;i++){
         vec3 p=cameraPosition+dist*d;
         vec3 q=(p-lo)/span;
-        float density=texture2D(field,q.xz).r;
+        vec2 sampleRG=texture2D(field,q.xz).rg;
+        float density=sampleRG.r;
+        ${surface ? `
+        float bed=sampleRG.g*(span.y-plumeHeight);
+        q.y=(p.y-lo.y-bed)/plumeHeight;
+        p.y-=lo.y-3.+bed;` : ''}
         if(density>.018){
           vec2 wind=p.xz*.092;
           float profile;
@@ -452,11 +495,12 @@ function cloud(row: Species, grade: MasterGrade) {
     recede(context: RiftDevRuntimeContext) {
       // The vapour itself has already gone. A fading shell can only lose
       // pixels from the last live density mask, including behind occluders.
-      for (let i = 0; i < data.length; i++) {
-        if (!data[i]) continue;
+      for (let i = 0; i < w * h; i++) {
+        const k = i * channels;
+        if (!data[k]) continue;
         p.x = u.lo.value.x + (((i % w) + 0.5) * u.span.value.x) / w;
         p.y = u.lo.value.z + ((Math.floor(i / w) + 0.5) * u.span.value.z) / h;
-        data[i] = Math.min(data[i]!, Math.round(255 * coverage(context.visibilityAt(p))));
+        data[k] = Math.min(data[k]!, Math.round(255 * coverage(context.visibilityAt(p))));
       }
       texture.needsUpdate = true;
     },
@@ -468,11 +512,24 @@ function cloud(row: Species, grade: MasterGrade) {
       held: boolean,
     ) {
       const r = frame.rect;
-      const height = row.id === 'Cinder' ? 35 : row.id === 'Veil' ? 58 : 46;
-      u.lo.value.set(r.x, 3, r.y);
-      u.span.value.set(r.w, height, r.h);
-      mesh.position.set(r.x + r.w / 2, 3 + height / 2, r.y + r.h / 2);
-      mesh.scale.copy(u.span.value);
+      const lo = u.lo.value, span = u.span.value;
+      if (lo.x !== r.x || lo.z !== r.y || span.x !== r.w || span.z !== r.h) {
+        let min = 0, max = 0;
+        if (heights) {
+          min = Infinity; max = -Infinity;
+          for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+            const y = floor(r.x + (i + .5) * r.w / w, r.y + (j + .5) * r.h / h);
+            heights[i + j * w] = y;
+            min = Math.min(min, y); max = Math.max(max, y);
+          }
+          const scale = 255 / Math.max(.001, max - min);
+          for (let i = 0; i < heights.length; i++) data[i * channels + 1] = Math.round((heights[i]! - min) * scale);
+        }
+        lo.set(r.x, 3 + min, r.y);
+        span.set(r.w, u.plumeHeight.value + max - min, r.h);
+        mesh.position.copy(span).multiplyScalar(.5).add(lo);
+        mesh.scale.copy(span);
+      }
       const inside = player.x >= r.x && player.x <= r.x + r.w && player.y >= r.y && player.y <= r.y + r.h;
       material.side = inside ? T.BackSide : T.FrontSide;
       material.depthTest = !inside;
@@ -484,7 +541,7 @@ function cloud(row: Species, grade: MasterGrade) {
           p.x = r.x + ((i + 0.5) * r.w) / w;
           p.y = r.y + ((j + 0.5) * r.h) / h;
           const d = sampleVolumeDensity(frame, p.x, p.y);
-          const k = i + j * w;
+          const k = (i + j * w) * channels;
           data[k] = d > 0 ? Math.round(255 * d * coverage(context.visibilityAt(p))) : 0;
           if (data[k]) visible = true;
         }
@@ -508,7 +565,7 @@ function cloud(row: Species, grade: MasterGrade) {
           rx += a.rx;
           rz += a.ry;
         }
-        body.place(x / n, 4, z / n, rx / n, 1, rz / n, 0, 1, 0);
+        body.place(x / n, 4, z / n, rx / n, 1, rz / n, 0, 1, 0, floor(x / n, z / n));
       } else if (row.id === 'Brume') {
         // The midpoint of the mist bank is a walkable gap. A plume needs
         // a real moving root on either side, even when the centre opens.
@@ -532,12 +589,13 @@ function cloud(row: Species, grade: MasterGrade) {
             dir,
             1,
             i * 2.61,
+            floor(a.cx, a.cy),
           );
         }
       } else {
         for (let i = 0; i < frame.partCount; i++) {
           const a = frame.parts[i]!;
-          body.place(a.cx, 4, a.cy, a.rx, 1, a.ry, -a.angle, 1, i * 2.61);
+          body.place(a.cx, 4, a.cy, a.rx, 1, a.ry, -a.angle, 1, i * 2.61, floor(a.cx, a.cy));
         }
       }
 
@@ -548,10 +606,11 @@ function cloud(row: Species, grade: MasterGrade) {
 }
 // Shared boundaries use the same world-space displacement. Only exposed
 // margins recede, so a destroyed nucleus leaves an actual break in the film.
-function mat(row: Species, grade: MasterGrade) {
+function mat(row: Species, grade: MasterGrade, bed?: ReturnType<typeof bedMap>) {
   const u = pigment(row);
   const body = tissue(row, grade, u);
-  const geo = new T.PlaneGeometry(32, 32, 14, 14).rotateX(-Math.PI / 2);
+  const segments = bed ? 16 : 14;
+  const geo = new T.PlaneGeometry(32, 32, segments, segments).rotateX(-Math.PI / 2);
   const border = new T.InstancedBufferAttribute(new Float32Array(MAX_TILES * 4), 4);
   const diagonal = new T.InstancedBufferAttribute(new Float32Array(MAX_TILES * 4), 4);
   const transmission = new T.InstancedBufferAttribute(new Float32Array(MAX_TILES), 1);
@@ -559,7 +618,7 @@ function mat(row: Species, grade: MasterGrade) {
   geo.setAttribute('diagonal', diagonal);
   geo.setAttribute('transmission', transmission);
   const material = new T.ShaderMaterial({
-    uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...u },
+    uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...u, ...bed },
     fog: true,
     side: T.DoubleSide,
     defines: { BASIN: Number(basinSpecies(row)), KILN: Number(kilnSpecies(row)), [row.id.toUpperCase()]: 1 },
@@ -567,6 +626,7 @@ function mat(row: Species, grade: MasterGrade) {
       grain +
       `
       #include <fog_pars_vertex>
+      ${bed ? bedShader : ''}
       attribute vec4 border, diagonal;
       attribute float transmission;
       uniform float t,strength;
@@ -603,7 +663,7 @@ function mat(row: Species, grade: MasterGrade) {
         #else
           float h=.58+.43*clump+rope*.81;
         #endif
-        pos.y=.064+strength*h*.61*wet*wet;
+        pos.y=.064+strength*h*.61*wet*wet${bed ? '+underfoot(pos.xz)' : ''};
         vec4 mvPosition=viewMatrix*vec4(pos,1.);
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
@@ -723,7 +783,8 @@ function mat(row: Species, grade: MasterGrade) {
         const amount = coverage(context.visibilityAt(tile));
         if (!amount) continue;
         const { x, y } = tile;
-        envelope.expandByPoint(tileCenter.set(x, 0, y));
+        const floorAt = context.crystal?.floorAt;
+        envelope.expandByPoint(tileCenter.set(x, floorAt?.(x, y) ?? 0, y));
         if (Math.abs(player.x - x) <= 16 && Math.abs(player.y - y) <= 16) inside = true;
         let west = 0,
           north = 0,
@@ -773,7 +834,7 @@ function mat(row: Species, grade: MasterGrade) {
           const width = Math.min((16 - reach) / 8.8, size + dustHash(key + 3) * 0.18);
           const h = (held ? 0.28 : 1) * width * (0.47 + vigour * 0.39 + dustHash(key + 4) * 0.32);
           const phase = px * 0.13 + pz * 0.094 + turn * 0.18;
-          body.place(px, 0.21, pz, width, h, width, az, amount, phase);
+          body.place(px, 0.21, pz, width, h, width, az, amount, phase, floorAt?.(px, pz) ?? 0);
         }
       }
       mesh.visible = mesh.count > 0;
@@ -789,6 +850,7 @@ function mat(row: Species, grade: MasterGrade) {
 }
 
 export class Colonies {
+  private readonly bed?: ReturnType<typeof bedMap>;
   private readonly detail = new Map<string, CreatureSelection>();
   private readonly mats = new Map<string, ReturnType<typeof mat>>();
   private readonly clouds = new Map<string, ReturnType<typeof cloud>>();
@@ -801,15 +863,17 @@ export class Colonies {
     grade: MasterGrade = 'medium',
     automaticDetail = true,
   ) {
+    const surface = context.crystal?.surface;
     for (const [id, row] of Object.entries(family)) {
       if (row.kind === 'paint') {
-        const m = mat(row, grade);
+        if (surface && !this.bed) this.bed = bedMap(surface);
+        const m = mat(row, grade, this.bed);
         this.mats.set(id, m);
         this.bodies.set(id, m);
         scene.add(m.mesh, m.tissue);
         if (automaticDetail) this.detail.set(id, new CreatureSelection(row.kind, m.tissue));
       } else if (row.kind === 'volume') {
-        const m = cloud(row, grade);
+        const m = cloud(row, grade, surface);
         this.clouds.set(id, m);
         this.bodies.set(id, m);
         scene.add(m.mesh, m.tissue);
@@ -818,6 +882,7 @@ export class Colonies {
     }
   }
   dispose() {
+    this.bed?.levels.value.dispose();
     for (const m of this.clouds.values()) m.texture.dispose();
     if (this.bodies.size) tissueMap().dispose();
   }

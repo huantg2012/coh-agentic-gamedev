@@ -10,6 +10,7 @@ export function breakingTide(
   rules: TitanRules,
   clock: T.Uniform<number>,
   shadow: T.DataTexture,
+  terrain = false,
 ) {
   const geometry = new T.BufferGeometry(),
     positions: number[] = [],
@@ -42,6 +43,7 @@ export function breakingTide(
       grain +
       `
       uniform float clock,radius,inner;
+      uniform sampler2D exposureMap;
       varying vec3 point;
       varying vec4 motion;
       void main(){
@@ -58,7 +60,12 @@ export function breakingTide(
         vec2 xz=axis*(front+curl+lift*3.*crest);
         point=vec3(xz.x,-.83+lift*h,xz.y);
         motion=vec4(lift,age,crest,chop);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
+        vec3 projected=point;
+        ${terrain ? `
+        vec2 uv=.5+vec2(point.x,-point.z)/(2.*radius+15.);
+        vec2 packedLevel=texture2D(exposureMap,uv).gb;
+        projected.y+=dot(packedLevel,vec2(256.,1.))*(255./32.)-1024.;` : ''}
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(projected,1.);
       }`,
     fragmentShader:
       grain +
@@ -164,7 +171,7 @@ export function spray(
         gl_Position=projectionMatrix*centre;
         stamp=position.xy;
         origin=.5+vec2(startPoint.x,-startPoint.z)/span;
-        float life=smoothstep(0.,.061,t)*(1.-smoothstep(.34,.88,t))*smoothstep(0.,4.,p.y)*smoothstep(4.,22.,-centre.z);
+        float life=smoothstep(0.,.061,t)*(1.-smoothstep(.34,.88,t))*smoothstep(0.,4.,p.y+(1.-startPoint.y))*smoothstep(4.,22.,-centre.z);
         intensity=vec3(life,turn.y,t);
       }`,
     fragmentShader:

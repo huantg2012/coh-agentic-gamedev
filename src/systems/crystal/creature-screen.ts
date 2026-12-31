@@ -60,8 +60,8 @@ export class CreatureView {
     this.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   }
 
-  patrol(box: T.Box3, x: number, z: number, facing: number) {
-    this.model.makeRotationY(Math.PI / 2 - facing).setPosition(x, 0, z);
+  patrol(box: T.Box3, x: number, z: number, facing: number, elevation = 0) {
+    this.model.makeRotationY(Math.PI / 2 - facing).setPosition(x, elevation, z);
     return this.project(box, this.model);
   }
 
@@ -163,7 +163,7 @@ export class CreatureSelection {
   ) {
     const { x, y } = enemy.position;
     const distance = Math.hypot(x - player.x, y - player.y);
-    const size = body && view?.patrol(body, x, y, enemy.attack.facingAngle ?? enemy.facing);
+    const size = body && view?.patrol(body, x, y, enemy.attack.facingAngle ?? enemy.facing, enemy.position.elevation);
     const combat =
       distance <= this.rule.meleeRange || enemy.attack.phase !== 'idle' || (enemy.pounce ?? 0) > 0 || hit;
     // The first authored patrol slot keeps its identity after a kill.
