@@ -4,12 +4,12 @@
 import assert from 'node:assert/strict';
 import { GAME_CONSTANTS } from '@/config/constants';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
-import { keeperEyeHeight, riftMetres, riftUnitsPerMetre } from '@/config/rift-distance';
+import { keeperEyeHeight, riftMetres, riftUnitsPerMetre, searchTargetHeight } from '@/config/rift-distance';
 import { createR100AutomaticRecipe, createR100DistrictRecipe, createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { distanceFromRoad } from '@/generation/world-study/rift-districts';
-import type { R100PatrolWindow } from '@/generation/world-study/r100-patrol-windows';
+import { preservesR100PatrolWindows, type R100PatrolWindow } from '@/generation/world-study/r100-patrol-windows';
 import { deckPoint, floorHeight, surfaceLayerStep, surfaceRay, type RiftSurface } from '@/generation/world-study/rift-surface';
 import { bodyDisplacementFraction, bodyHasSupport } from '@/systems/ai/physical-grid';
 import { TileGrid } from '@/systems/tile-grid';
@@ -30,7 +30,6 @@ assert(seeds.every(n => Number.isSafeInteger(n) && n >= 0 && n <= 0xffffffff));
 
 const gap = (a: Vector2, b: Vector2) => Math.hypot(a.x - b.x, a.y - b.y);
 const metres = (units: number) => Number(riftMetres(units).toFixed(2));
-const groundMarkerHeight = 1.5; // Same search marker as RiftScene.groundVisibility.
 type ProductionMap = ReturnType<typeof createR100ProductionMap>;
 
 /** Flood the final, furnished ground as a full body. Cardinal steps between
@@ -119,7 +118,15 @@ function measureRoutes(map: ProductionMap, surface: RiftSurface) {
   }
   // Recheck the admitted physical station after construction. This is not
   // a simulation of the player's arrival, sight, alertness or fight timing.
-  const { patrolWindows } = native!.diagnostics.expedition as { patrolWindows: readonly R100PatrolWindow[] };
+  const { patrolWindows: earlier } = native!.diagnostics.expedition as { patrolWindows: readonly R100PatrolWindow[] };
+  const patrolWindows = map.metadata.searchWindows ?? earlier;
+  if (!candidate) {
+    assert(map.metadata.searchWindows && patrolWindows.length === earlier.length);
+    const changed = patrolWindows.some((w, i) => gap(w.seat, earlier[i]!.seat) > 0);
+    assert.equal(!!map.metadata.searchCoverage, changed);
+    for (const post of layout.enemySpawns)
+      assert(preservesR100PatrolWindows({ sight: grid }, post, patrolWindows), 'No finished gap at ' + post.id);
+  }
   const radius = GAME_CONSTANTS.LOOT.SEARCH_RADIUS;
   for (const node of nodes) {
     const p = node.position;
@@ -129,7 +136,12 @@ function measureRoutes(map: ProductionMap, surface: RiftSurface) {
     assert(window && window.durationMs >= 2400, 'Missing patrol window ' + node.id);
     const seat = window.seat;
     assert(reachable(seat) && collision.supports(seat, 10, 10), 'Search seat ' + node.id);
-    assert(gap(seat, p) <= radius && surfaceRay(surface, seat, p, 0, 0, keeperEyeHeight, groundMarkerHeight), 'Search ray ' + node.id);
+    const nearest = nodes.reduce((best, rival) =>
+      gap(seat, rival.position) <= gap(seat, best.position) ? rival : best);
+    assert.equal(nearest.id, node.id, 'Another pile has priority at ' + node.id);
+    const exit = layout.extractionPoint;
+    assert(gap(seat, exit.position) > Math.min(exit.triggerRadius, gap(seat, p)), 'Exit has priority at ' + node.id);
+    assert(gap(seat, p) <= radius && surfaceRay(surface, seat, p, 0, 0, keeperEyeHeight, searchTargetHeight), 'Search ray ' + node.id);
   }
   const place = (role: string) => plan.places.find(p => p.role === role)!;
   assert.equal(plan.places.length, 5);

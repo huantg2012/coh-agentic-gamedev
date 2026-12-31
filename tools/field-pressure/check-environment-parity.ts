@@ -39,11 +39,26 @@ const csv = (file: string) => {
 const key = (read: (name: string) => string) => ['world', 'grade', 'seed'].map(read).join('/');
 const original = new Map(csv('rift-space-r15').map((read) => [key(read), read('identity')]));
 const independent = process.argv.includes('--independent');
+const issues = process.argv.includes('--issues');
+// The six gaps found by the first pass over the 90 fixed, furnished maps.
+// Only this test knows the IDs. Production selection never inspects seeds.
+const repairs: Record<string, [string, number, number, number][]> = {
+  'ruptured-film/low/20261225': [['kindling-contested-1', 780, 548, 800]],
+  'crystal-fibre/medium/77': [['contaminant-deep-1', 1668, 1468, 3100]],
+  'ruptured-film/severe/13': [
+    ['contaminant-contested-2', 876, 1052, 400],
+    ['contaminant-deep-2', 2500, 1180, 0],
+  ],
+  'ruptured-film/severe/77': [['contaminant-deep-1', 1796, 1100, 1800]],
+  'ruptured-film/severe/20261225': [['kindling-contested-5', 292, 668, 2400]],
+};
+assert(!issues || !(all || independent));
 const list = all
   ? csv('rift-space-r16' + (independent ? '-independent' : ''))
-  : csv('rift-space-r15').filter((r) => r('seed') === '156');
+  : csv('rift-space-r15').filter((r) => issues ? !!repairs[key(r)] : r('seed') === '156');
+if (issues) assert.equal(list.length, Object.keys(repairs).length);
 const output = [
-  'world,grade,seed,revision15,weather_only,revision16,teams,patrols,changed_teams,changed_members,old_posts,new_posts,windows',
+  'world,grade,seed,revision15,weather_only,revision16,teams,patrols,changed_teams,changed_members,old_posts,new_posts,windows,blocked_before,changed_time,changed_seat',
 ];
 function stable({ spawn, facing, patrol, watch, ...rest }: EnemySpawnData) {
   const { waypoints, ...movement } = patrol;
@@ -73,7 +88,7 @@ for (const col of list) {
   const { enemySpawns: after, ...layoutB } = now.layout;
   equal(layoutA, layoutB, 'world layout and pickups');
   const { signature: a, ...metaA } = prior.world.metadata;
-  const { signature: b, replacedPatrols, ...metaB } = now.world.metadata;
+  const { signature: b, replacedPatrols, searchWindows, searchCoverage, searchTurns, ...metaB } = now.world.metadata;
   equal(
     replacedPatrols ?? [],
     then.filter((g, i) => !isDeepStrictEqual(g, after[i])),
@@ -94,10 +109,45 @@ for (const col of list) {
   equal(nativeA, nativeB, 'physical field, pollution, patrol windows, supply and route checks');
   const windows = (nativeB.diagnostics.expedition as { patrolWindows: R100PatrolWindow[] }).patrolWindows;
   const finished = new TileGrid(now.layout.tileMap, current);
-  let originalGrid: TileGrid | undefined;
-  let previewHash = now.identity.signature;
+  const originalGrid = compileNativeTerrain(nativeB.definition, nativeB.geometrySeed ?? now.layout.seed).grid;
+  assert.equal(recipe.watchRule, 1, id);
+  assert(searchWindows && windows.length === searchWindows.length);
+  const blockedBefore = windows.filter((w) =>
+    then.some((p) => !preservesR100PatrolWindows({ sight: finished }, p, [w])),
+  );
+  const moved = searchWindows.filter((w, i) => !isDeepStrictEqual(w.seat, windows[i]!.seat));
+  const retimed = searchWindows.filter((w, i) => w.startMs !== windows[i]!.startMs);
+  assert.equal(!!searchCoverage, !!moved.length, id);
+  assert(searchWindows.every((w, i) => w.id === windows[i]!.id && w.durationMs >= 2400 &&
+    w.startMs >= 0 && w.startMs + w.durationMs <= 60000));
+  for (const change of [...moved, ...retimed])
+    assert(blockedBefore.some((w) => w.id === change.id), id + ' changed a clear station');
+  for (const post of after) for (const sight of [originalGrid, finished])
+    assert(preservesR100PatrolWindows({ sight }, post, searchWindows), id + ' unsafe final search: ' + post.id);
+  if (!independent) {
+    const expected = repairs[id] ?? [];
+    assert.equal(blockedBefore.length, expected.length, id + ' pre-repair count');
+    for (const [suffix, x, y, startMs] of expected) {
+      const station = 'r100-' + suffix;
+      assert(blockedBefore.some((w) => w.id === station), id + ' ' + station);
+      assert.deepEqual(searchWindows.find((w) => w.id === station), {
+        id: station, seat: { x, y }, startMs, durationMs: 2400,
+      }, id);
+    }
+    if (id === 'ruptured-film/severe/13') {
+      assert.deepEqual(searchTurns, [{ node: 'r100-contaminant-deep-2', group: 10 }]);
+      assert.equal(replacedPatrols?.length, 2);
+      for (const old of replacedPatrols!) {
+        const current = after.find((p) => p.id === old.id)!;
+        const last = old.patrol.waypoints[1]!;
+        assert.equal(old.watch?.group, 10);
+        assert.deepEqual(current.spawn, old.spawn);
+        assert.deepEqual(current.patrol.waypoints[1], { col: last.col, row: last.row + 2 });
+      }
+    }
+  }
+  let previewHash = '-';
   if (grade === 'severe') {
-    assert.equal(recipe.watchRule, 1, id);
     if (!independent) {
       const preview = executeRiftGeneration({
         kind: 'departure',
@@ -109,7 +159,7 @@ for (const col of list) {
       equal(preview.layout, prior.layout, 'weather-only layout and original watches');
       equal(preview.world.native.surface, current, 'weather-only surface');
     }
-  } else assert.equal(recipe.watchRule, undefined, id);
+  }
   const changed = new Set<number>(),
     groups = new Set<number>();
   const from: string[] = [],
@@ -120,7 +170,7 @@ for (const col of list) {
     const watch = post.watch!;
     groups.add(watch.group);
     if (isDeepStrictEqual(post, old)) continue;
-    assert.equal(grade, 'severe', id);
+    if (grade !== 'severe') assert.deepEqual(post.spawn, old.spawn, id);
     equal(stable(post), stable(old), 'patrol budget, type or movement');
     changed.add(watch.group);
     from.push(old.watch!.duty);
@@ -138,7 +188,6 @@ for (const col of list) {
     // Recreate the core before expansion. The original expedition gate used
     // its body grid, including solid rocks. A post must also clear the
     // furnished surface, including the openings and both levels of the bridge.
-    originalGrid ??= compileNativeTerrain(nativeB.definition, nativeB.geometrySeed ?? now.layout.seed).grid;
     assert(windows.length && windows.every((w) => w.durationMs >= 2400), id);
     for (const sight of [originalGrid, finished])
       assert(preservesR100PatrolWindows({ sight }, post, windows), id + ' obstructs an earlier search');
@@ -158,6 +207,9 @@ for (const col of list) {
       from.join('+') || '-',
       to.join('+') || '-',
       windows.length,
+      blockedBefore.length,
+      retimed.length,
+      moved.length,
     ].join(','),
   );
 }
