@@ -1,4 +1,5 @@
 import { earlyPreview } from './draft';
+import { duration, type generationTiming } from './generation-timing';
 import { generationReport } from './generation-report';
 import { colors, isEnemy, labels, type Field, type Kind } from './model';
 import { publishPanel } from './weather-publish';
@@ -320,7 +321,15 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
   return html + '<p class="hint" id="hint"></p>';
 }
 
-export function receipt(f: Field, load: { requests: number; elapsed: number }) {
+export function receipt(
+  f: Field,
+  load: {
+    requests: number;
+    elapsed: number;
+    identity: string;
+    timing: ReturnType<typeof generationTiming>;
+  },
+) {
   const report = generationReport(f.record);
   const { meta, spatial, revision, ms, area } = f.record;
   const rows = [
@@ -343,6 +352,7 @@ export function receipt(f: Field, load: { requests: number; elapsed: number }) {
         ]
       : []),
     ['底图签名', meta.signature],
+    ['完整签名', load.identity],
   ];
   el('receipt').innerHTML =
     '<dl>' +
@@ -352,15 +362,35 @@ export function receipt(f: Field, load: { requests: number; elapsed: number }) {
   hint.textContent =
     '生成线程只计匹配底图的计算。本次载入还包括启动、传输和草案还原，兼容旧稿时可能核对两份配方。';
   el('receipt').append(hint);
+  const timing = load.timing;
+  if (timing && ms > 0) {
+    const chart = document.createElement('div');
+    chart.className = 'phase-times';
+    const head = document.createElement('b');
+    head.textContent = '生成线程分项 · 含未采用的方案';
+    chart.append(head);
+    for (const { title, ms: elapsed } of timing.phases) {
+      const bar = document.createElement('div');
+      const value = document.createElement('span');
+      value.textContent = duration(elapsed);
+      bar.style.setProperty('--share', ((elapsed / ms) * 100).toFixed(2) + '%');
+      bar.append(title, value);
+      chart.append(bar);
+    }
+    el('receipt').append(chart);
+  }
   if (report) {
     const log = document.createElement('ol');
-    for (const step of report.steps) {
+    for (const [index, step] of report.steps.entries()) {
       const row = document.createElement('li');
       const line = document.createElement('strong');
       line.textContent = (step.reuse ? '同图重排' : '新地形') + ' · ' + step.message;
       const seeds = document.createElement('div');
       seeds.textContent =
         '地形 ' + step.geometry + (step.content === undefined ? '' : '　内容 ' + step.content);
+      if (timing?.attempts.length === report.steps.length) {
+        line.append('　' + duration(timing.attempts[index]!));
+      }
       row.append(line, seeds);
       if (step.reason) {
         const details = document.createElement('details');

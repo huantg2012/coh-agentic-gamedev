@@ -389,6 +389,21 @@ summary {
   overflow-wrap: anywhere;
   font-size: 13px;
 }
+.phase-times {
+  margin: 14px 0;
+  font-variant-numeric: tabular-nums;
+}
+.phase-times > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 5px 0;
+  padding: 3px 0;
+  background: linear-gradient(to right, #84cdb9 var(--share), #2c4240 var(--share)) left bottom / 100% 2px no-repeat;
+}
+.phase-times span {
+  color: var(--sea);
+}
 #receipt ol {
   padding-left: 24px;
 }

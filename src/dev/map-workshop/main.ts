@@ -1,6 +1,7 @@
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
 import { changeWeather, phaseTime, startAt } from './weather-panel';
+import { phaseName } from './generation-timing';
 import { readArchivedMap } from './archive';
 import { loadWorkshopMap } from './load';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
@@ -413,12 +414,14 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
   el('cancel').hidden = false;
   const waiting = el('waiting').querySelector('span')!;
   const start = performance.now();
-  waiting.textContent = '正在生成正式地形、布置物件和巡逻路线…';
-  const timer = window.setInterval(() => {
-    if (request === ticket)
-      waiting.textContent =
-        '生成中，已等待 ' + Math.floor((performance.now() - start) / 1000) + ' 秒。可以随时取消。';
-  }, 3000);
+  let current = '正在加载生成器';
+  const showProgress = () => {
+    if (request !== ticket || ticket.signal.aborted) return;
+    const seconds = Math.floor((performance.now() - start) / 1000);
+    waiting.textContent = current + (seconds ? '　·　已等 ' + seconds + ' 秒' : '…');
+  };
+  showProgress();
+  const timer = window.setInterval(showProgress, 1000);
   el('notice').hidden = true;
   for (const id of ['panel', 'checks', 'source', 'open', 'save', 'trial']) el(id).inert = true;
   document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = true;
@@ -439,6 +442,10 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
       imported,
       revision,
       archive,
+      ({ phase, attempt }) => {
+        current = '方案 ' + (attempt + 1) + '　·　' + phaseName[phase];
+        showProgress();
+      },
     );
     if (ticket.signal.aborted) return;
     archived = !!archive;

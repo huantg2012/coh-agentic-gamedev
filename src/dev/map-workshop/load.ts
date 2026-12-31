@@ -1,5 +1,10 @@
 import type { RiftGenerationClient } from '@/generation/rift-generation-client';
-import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
+import { generationTiming } from './generation-timing';
+import {
+  hydrateRiftGeneration,
+  type ReportGenerationStep,
+  type RiftGenerationStep,
+} from '@/generation/rift-generation-protocol';
 import {
   createEarlyWorkshopRecipe,
   createR100AutomaticRecipe,
@@ -21,6 +26,7 @@ export async function loadWorkshopMap(
   imported?: ReturnType<typeof readDraft>,
   version?: 15 | 16,
   archive?: ArchiveRef,
+  progress?: ReportGenerationStep,
 ) {
   const start = performance.now();
   let requests = 0;
@@ -44,7 +50,11 @@ export async function loadWorkshopMap(
     signal.throwIfAborted();
     const generation = create();
     requests++;
-    const wire = await client.generate({ kind: 'departure', generation }, signal);
+    const steps: RiftGenerationStep[] = [];
+    const wire = await client.generate({ kind: 'departure', generation }, signal, (step) => {
+      steps.push(step);
+      progress?.(step);
+    });
     signal.throwIfAborted();
     if (archive && archive.identity !== wire.identity.signature)
       throw Error('验收时的天气已还原，但生成结果与图集不同。请先核对代码版本。');
@@ -53,7 +63,13 @@ export async function loadWorkshopMap(
     if (imported && imported.signature !== data.world.metadata.signature) continue;
     const next = fromProduction(source, generation, data.world, wire.generationMs);
     const restored = imported ? imported.restore(next) : next;
-    return { wire, next, restored, load: { requests, elapsed: performance.now() - start } };
+    const timing = generationTiming(steps, wire.generationMs);
+    return {
+      wire,
+      next,
+      restored,
+      load: { requests, elapsed: performance.now() - start, timing, identity: wire.identity.signature },
+    };
   }
   throw new Error('正式生成结果与草案底图不一致，已停止导入。');
 }
