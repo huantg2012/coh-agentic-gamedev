@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
+import { keeperEyeHeight, searchTargetHeight } from '@/config/rift-distance';
+import { GAME_CONSTANTS } from '@/config/constants';
 import { archivedWeather } from '@/dev/map-workshop/archive';
 import { sourceOf } from '@/dev/map-workshop/draft';
 import { generationTiming } from '@/dev/map-workshop/generation-timing';
@@ -20,11 +22,11 @@ import {
 } from '@/generation/world-study/r100-patrol-windows';
 import { TileGrid } from '@/systems/tile-grid';
 import { bodyDisplacementFraction } from '@/systems/ai/physical-grid';
-import { surfaceLayerStep } from '@/generation/world-study/rift-surface';
+import { surfaceLayerStep, surfaceRay } from '@/generation/world-study/rift-surface';
 import type { RiftGenerationStep } from '@/generation/rift-generation-protocol';
 import type { EnemySpawnData } from '@/types/map-types';
 
-const all = process.argv.includes('--all');
+const all = process.argv.includes('--all') || process.argv.includes('--independent');
 const csv = (file: string) => {
   const [header, ...lines] = readFileSync('docs/qa/' + file + '.csv', 'utf8')
     .trim()
@@ -58,7 +60,7 @@ const list = all
   : csv('rift-space-r15').filter((r) => issues ? !!repairs[key(r)] : r('seed') === '156');
 if (issues) assert.equal(list.length, Object.keys(repairs).length);
 const output = [
-  'world,grade,seed,revision15,weather_only,revision16,teams,patrols,changed_teams,changed_members,old_posts,new_posts,windows,blocked_before,changed_time,changed_seat',
+  'world,grade,seed,revision15,weather_only,revision16,teams,patrols,changed_teams,changed_members,old_posts,new_posts,windows,blocked_before,changed_time,changed_seat,missed_target',
 ];
 function stable({ spawn, facing, patrol, watch, ...rest }: EnemySpawnData) {
   const { waypoints, ...movement } = patrol;
@@ -115,15 +117,30 @@ for (const col of list) {
   const blockedBefore = windows.filter((w) =>
     then.some((p) => !preservesR100PatrolWindows({ sight: finished }, p, [w])),
   );
+  const piles = [...prior.layout.kindlingNodes, ...prior.layout.contaminantNodes];
+  const exit = prior.layout.extractionPoint;
+  const missed = windows.filter((w) => {
+    const dist = (p: typeof w.seat) => Math.hypot(p.x - w.seat.x, p.y - w.seat.y);
+    const nearest = piles.reduce((a, b) => dist(b.position) <= dist(a.position) ? b : a);
+    return nearest.id !== w.id || dist(nearest.position) > GAME_CONSTANTS.LOOT.SEARCH_RADIUS ||
+      dist(exit.position) <= Math.min(exit.triggerRadius, dist(nearest.position)) ||
+      !surfaceRay(current, w.seat, nearest.position, 0, 0, keeperEyeHeight, searchTargetHeight);
+  });
+  const failures = new Set([...missed, ...blockedBefore]);
   const moved = searchWindows.filter((w, i) => !isDeepStrictEqual(w.seat, windows[i]!.seat));
   const retimed = searchWindows.filter((w, i) => w.startMs !== windows[i]!.startMs);
   assert.equal(!!searchCoverage, !!moved.length, id);
   assert(searchWindows.every((w, i) => w.id === windows[i]!.id && w.durationMs >= 2400 &&
     w.startMs >= 0 && w.startMs + w.durationMs <= 60000));
   for (const change of [...moved, ...retimed])
-    assert(blockedBefore.some((w) => w.id === change.id), id + ' changed a clear station');
+    assert([...failures].some((w) => w.id === change.id), id + ' changed a clear station');
   for (const post of after) for (const sight of [originalGrid, finished])
     assert(preservesR100PatrolWindows({ sight }, post, searchWindows), id + ' unsafe final search: ' + post.id);
+  if (id === 'ruptured-film/severe/20261225') {
+    const pile = 'r100-kindling-contested-1';
+    assert(missed.some((w) => w.id === pile));
+    assert.deepEqual(searchWindows.find((w) => w.id === pile)?.seat, { x: 1212, y: 1492 });
+  }
   if (!independent) {
     const expected = repairs[id] ?? [];
     assert.equal(blockedBefore.length, expected.length, id + ' pre-repair count');
@@ -189,8 +206,15 @@ for (const col of list) {
     // its body grid, including solid rocks. A post must also clear the
     // furnished surface, including the openings and both levels of the bridge.
     assert(windows.length && windows.every((w) => w.durationMs >= 2400), id);
+    // The moved guard must leave every previously valid gap open. A guard
+    // repairing an existing obstruction may also require a different time.
+    // The resulting intervals have already been tested on both grids above.
+    const repaired = searchTurns?.some((t) => t.group === watch.group);
+    const protectedWindows = repaired
+      ? windows.filter((w) => !failures.has(w) || preservesR100PatrolWindows({ sight: finished }, old, [w]))
+      : windows;
     for (const sight of [originalGrid, finished])
-      assert(preservesR100PatrolWindows({ sight }, post, windows), id + ' obstructs an earlier search');
+      assert(preservesR100PatrolWindows({ sight }, post, protectedWindows), id + ' obstructs an earlier search');
   }
   output.push(
     [
@@ -207,11 +231,12 @@ for (const col of list) {
       from.join('+') || '-',
       to.join('+') || '-',
       windows.length,
-      blockedBefore.length,
+      failures.size,
       retimed.length,
       moved.length,
+      missed.length,
     ].join(','),
   );
 }
-assert.equal(list.length, all ? (independent ? 30 : 90) : 9);
+assert.equal(list.length, all ? (independent ? 30 : 90) : issues ? Object.keys(repairs).length : 9);
 console.log(output.join('\n'));
