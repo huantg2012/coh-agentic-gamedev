@@ -9,7 +9,7 @@ import { readWornModels } from '../outfit/dressing';
 import { FieldLens } from '../outfit/field-lens';
 import { Haze } from './haze';
 import { baseFieldFog, tintFieldFog } from './field-fog';
-import { setFieldLights } from './field-light';
+import { createKeeperLamp, setFieldLights, setKeeperLamp } from './field-light';
 import { EquipmentReadout } from './gear-readout';
 import { BattleReadout } from './battle-readout';
 import { CreatureView } from './creature-screen';
@@ -61,7 +61,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   private haze;
   private mist = new T.FogExp2(0x244447, 0.006);
   private sun = new T.DirectionalLight(0xc5d8e2, 2.04);
-  private lamp = new T.PointLight(0xffc581, 410, 144, 1.46);
+  private lamp = createKeeperLamp();
   private readonly kilns: boolean;
   private readonly basin: boolean;
   private forest;
@@ -328,8 +328,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     sun.target.position.y += elevation;
     tintFieldFog(this.mist, this.world.definition.grade, this.basin, this.kilns, edge);
     this.weather?.update(camera.position, this.time, this.mist, this.reduceMotion.matches, crystal.layer?.('player'));
-    this.lamp.position.set(x + 8 * Math.sin(a) + Math.cos(a) * 6, elevation + 21, z - 8 * Math.cos(a) + Math.sin(a) * 6);
-    this.lamp.intensity = (405 + 20 * Math.sin(t * 8) + 40 * pulse) * (1 - 0.007 * pressure);
+    setKeeperLamp(this.lamp, x, z, elevation, a, pressure, t, pulse);
     this.creatureView.begin(camera);
     this.actors.update(frame, t, this.creatureView);
     this.affliction.update(this.context.crystal!.hosts.getCrystalExposure());

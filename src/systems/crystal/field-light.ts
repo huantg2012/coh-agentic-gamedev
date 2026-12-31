@@ -1,10 +1,22 @@
-import type { Color, DirectionalLight, FogExp2, HemisphereLight } from 'three';
+import { PointLight, type Color, type DirectionalLight, type FogExp2, type HemisphereLight } from 'three';
 import type { FirstPersonWorld } from '@/generation/world-study/first-person';
 import type { PollutionGrade } from '@/generation/world-study/pollution-grade';
 import type { RiftWeather } from '@/generation/world-study/rift-weather';
 
-// The hand lights and the keeper's lamp have separate owners. These are
-// the sun and hemisphere that illuminate the environment before weather.
+/** World light radiated by the lantern. The first-person hands have a
+ * separate near camera and their own local fill light. */
+export const createKeeperLamp = () => new PointLight(0xffc581, 410, 144, 1.46);
+
+export function setKeeperLamp(
+  lamp: PointLight, x: number, z: number, elevation: number, yaw: number,
+  pressure: number, seconds: number, pulse: number,
+) {
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  lamp.position.set(x + 8 * sin + cos * 6, elevation + 21, z - 8 * cos + sin * 6);
+  lamp.intensity = (405 + 20 * Math.sin(seconds * 8) + 40 * pulse) * (1 - 0.007 * pressure);
+}
+
+// Sun and hemisphere before weather.
 const basinFill = [0xbde6e5, 0x956874, 1.14] as const;
 const kilnFill = [0xadc3e3, 0x83514a, 1.12] as const;
 const lamps = {

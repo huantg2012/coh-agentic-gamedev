@@ -9,11 +9,25 @@ import { roofWeatherOrigin } from '@/dev/map-workshop/weather-spots';
 import { precipitation } from '@/systems/crystal/precipitation';
 import { fieldWeather } from '@/systems/crystal/field-weather';
 import { baseFieldFog } from '@/systems/crystal/field-fog';
-import { setFieldLights } from '@/systems/crystal/field-light';
+import { createKeeperLamp, setFieldLights, setKeeperLamp } from '@/systems/crystal/field-light';
 import { lightBasin, setTideLight } from '@/systems/basin/tide';
 import { lightKilns, setAshLight } from '@/systems/cinder/ash-sky';
 import { rainContact } from '@/systems/crystal/rift-roof';
 import { buildRiftStructures } from '@/systems/crystal/rift-structures';
+
+// Preserve the first-person lamp before sharing it with the preview.
+const lantern = createKeeperLamp();
+assert.equal(lantern.color.getHex(), 0xffc581);
+assert.deepEqual([lantern.intensity, lantern.distance, lantern.decay], [410, 144, 1.46]);
+for (const yaw of [-Math.PI, -.3, 0, .25 * Math.PI, .5 * Math.PI]) {
+  for (const [x, z, h, p, t, pulse] of [[14, 95, 0, 15, 0, 0], [233, 18, 46, 92, 33.43, .87]] as const) {
+    setKeeperLamp(lantern, x, z, h, yaw, p, t, pulse);
+    assert.deepEqual(lantern.position.toArray(), [
+      x + 8 * Math.sin(yaw) + Math.cos(yaw) * 6, h + 21, z - 8 * Math.cos(yaw) + Math.sin(yaw) * 6,
+    ]);
+    assert.equal(lantern.intensity, (405 + 20 * Math.sin(t * 8) + 40 * pulse) * (1 - 0.007 * p));
+  }
+}
 
 // Frozen first-person values before the workshop began sharing this rig.
 // Each row is [sun colour, power, sky colour, ground colour, fill power].
