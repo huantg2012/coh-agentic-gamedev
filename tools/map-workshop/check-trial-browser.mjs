@@ -7,6 +7,7 @@ import { resolve, join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
+const intervals = !!process.env.TRIAL_INTERVALS;
 const patrols = !!process.env.TRIAL_PATROLS;
 const stations = !!process.env.TRIAL_STATIONS;
 const touch = !!process.env.TRIAL_TOUCH;
@@ -78,7 +79,7 @@ try {
       const url = new URL('map-workshop.html', server.resolvedUrls.local[0]);
       const [grade, seed] = stations
         ? examples[world]
-        : [patrols ? 'severe' : 'low', patrols ? 156 : seeds.get(world)];
+        : [patrols || intervals ? 'severe' : 'low', patrols || intervals ? 156 : seeds.get(world)];
       url.search = new URLSearchParams({ world, seed: String(seed), grade });
       await page.goto(url.href, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#trial:enabled');
@@ -105,6 +106,52 @@ try {
         const file = JSON.parse(await readFile(path, 'utf8'));
         if (await page.isVisible('#downloaded')) await page.click('#downloaded');
         return { path, file };
+      }
+      if (intervals) {
+        if (touch) await page.setViewportSize({ width: 320, height: 760 });
+        await page.locator('[data-stage=survey]').click();
+        await page.locator('[data-analysis=pace]').click();
+        const observed = new Set();
+        for (const way of ['ground', 'over', 'under']) {
+          await page.locator('[data-way=' + way + ']').click();
+          const box = page.locator('#approaches');
+          if (!(await box.evaluate((e) => e.open))) await box.locator('summary').click();
+          assert.match(await box.innerText(), /范围重叠.*不足 0.75 秒/);
+          for (const hint of ['间隔短', '范围重叠', '']) {
+            if (observed.has(hint)) continue;
+            const options = page.locator('[data-approach][data-interval="' + hint + '"]:not([data-tick=""])');
+            for (let i = 0; i < (await options.count()); i++) {
+              const choice = options.nth(i);
+              await choice.click();
+              const steps = page.locator('#guard-times [data-risk-tick]');
+              if (!(await steps.count())) {
+                assert(!hint);
+                continue;
+              }
+              assert.equal(await steps.count(), hint === '范围重叠' ? 1 : 2);
+              let previous = -1;
+              for (const step of await steps.all()) {
+                const tick = await step.getAttribute('data-risk-tick');
+                assert(+tick > previous);
+                previous = +tick;
+                if (touch) await step.tap();
+                else await step.click();
+                assert.equal(await page.inputValue('#clock'), tick);
+                assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+              }
+              assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+              assert(await page.locator('#guard-times').evaluate(el => el.scrollWidth <= el.clientWidth));
+              observed.add(hint);
+              await capture('contact-' + (hint || 'long'));
+              break;
+            }
+          }
+        }
+        assert(observed.size > 0);
+        assert.deepEqual(errors, []);
+        assert.deepEqual(storage, []);
+        console.log('PASS', world, grade, seed, 'contact gaps', [...observed]);
+        continue;
       }
       if (touch) {
         const original = (await saveDraft()).file;

@@ -1,5 +1,6 @@
 import { metresText } from '@/config/rift-distance';
 import type { Journey, Rehearsal } from './rehearsal';
+import { contactIntervals, intervalHint, type ContactInterval } from './patrol-intervals';
 import { duties } from './model';
 
 export interface PatrolPreview {
@@ -11,6 +12,7 @@ export interface PatrolPreview {
   around?: number;
   forward?: number;
   ready?: number;
+  interval?: ContactInterval;
 }
 
 const cache = new WeakMap<Journey, PatrolPreview[]>();
@@ -69,6 +71,11 @@ export function previewPatrols(path: Journey, book: Pick<Rehearsal, 'guards' | '
     for (const record of visible.keys())
       if (!start.has(record) && record.ready === undefined) start.set(record, i);
   }
+  const intervals = contactIntervals(
+    samples,
+    members.map((m) => m?.group),
+  );
+  for (const [group, interval] of intervals) groups.get(group)!.interval = interval;
   const previews = [...groups.values()].sort((a, b) => focusTick(a) - focusTick(b) || a.group - b.group);
   cache.set(path, previews);
   return previews;
@@ -86,24 +93,42 @@ export function previewLabel(row: PatrolPreview) {
   return Number.isFinite(firstRisk(row)) ? '只进感知范围' : '未遇见';
 }
 
+function intervalDetail(row: PatrolPreview) {
+  const interval = row.interval;
+  if (!interval) return '';
+  const { previous, first, others, quietMs } = interval;
+  const teams = '第 ' + others.map((id) => id + 1).join('、') + ' 组';
+  if (previous === first)
+    return `<div class="contact-gap">首次进入本组感知范围时，${teams}也能看到你或听到脚步。
+      <button type="button" data-risk-tick="${first}">看范围重叠处</button></div>`;
+  const gap = quietMs ? '空档 ' + (quietMs / 1000).toFixed(1) + ' 秒' : '两次采样之间没有发现空档';
+  return `<div class="contact-gap">从${teams}到本组，${gap}。
+    <div><button type="button" data-risk-tick="${previous}">看上次暴露</button>
+    <button type="button" data-risk-tick="${first}">看本组首次感知</button></div></div>`;
+}
+
 export function previewPanel(path: Journey, book: Rehearsal) {
   const rows = previewPatrols(path, book);
   if (!rows.length) return '';
   const ready = rows.filter((r) => r.ready !== undefined).length;
   const ahead = rows.filter(beforeContact).length;
+  const overlaps = rows.filter((r) => intervalHint(r.interval) === '范围重叠').length;
+  const brief = rows.filter((r) => intervalHint(r.interval) === '间隔短').length;
   return `<details id="approaches">
     <summary>正前方看清 ${ready} 组　其中先看清 ${ahead} 组</summary>
     <p>选一组跳到相应位置，白圈标记该组。时间按走路方向估算。</p>
+    <p>首次进入各组的视野或脚步听距时，${overlaps} 组与其他组范围重叠，${brief} 组与上次暴露相隔不足 0.75 秒。</p>
     <div class="approach-list">${rows
       .map((r) => {
         const i = focusTick(r);
         const at = Number.isFinite(i) ? (path.samples[i]!.elapsed / 1000).toFixed(1) + ' 秒' : '—';
-        return `<button data-approach="${r.group}" data-tick="${Number.isFinite(i) ? i : ''}" aria-pressed="false" class="${beforeContact(r) ? 'early' : ''}"><b>${r.group + 1} · ${r.duty}</b><span>${at}</span><span>${previewLabel(r)}</span></button>`;
+        const hint = intervalHint(r.interval);
+        return `<button data-interval="${hint}" data-approach="${r.group}" data-tick="${Number.isFinite(i) ? i : ''}" aria-pressed="false" class="${beforeContact(r) ? 'early' : ''}"><b>${r.group + 1} · ${r.duty}</b><span>${at}</span><span>${previewLabel(r)}${hint ? `<small>${hint}</small>` : ''}</span></button>`;
       })
       .join('')}</div>
     <p id="guard-times" aria-live="polite"></p>
     <p>行进时，前方左右各 44° 内能连续辨认同组守卫至少 0.4 秒，且距离缩短至约 ${metresText(165)} 以内，计为看清。若此时还未进入该组的视野或脚步听距，计为先看清。</p>
-    <p>同组只计一次。试算假设守卫按原路线巡逻。实际战斗、追击和两场间隔请在验收图集核对。</p>
+    <p>只统计有组号的岗哨，同组计一次。空档从首次脱离所有守卫的视野和听距时算起。预演按未警戒巡逻估算，实际追击与脱身请在试玩和验收图集核对。</p>
   </details>`;
 }
 
@@ -127,8 +152,10 @@ export function mountPatrolPreview(
       ? `<strong>第 ${record.group + 1} 组 · ${record.count} 人</strong>
         <span>看清<b>${time(record.ready)}</b></span>
         <span>进入视野<b>${time(record.sight)}</b></span>
-        <span>脚步传到<b>${time(record.hearing)}</b></span>`
+        <span>脚步传到<b>${time(record.hearing)}</b></span>${intervalDetail(record)}`
       : '';
+    for (const step of timings!.querySelectorAll<HTMLButtonElement>('[data-risk-tick]'))
+      step.onclick = () => seek(Number(step.dataset.riskTick));
     return record;
   }
   select(state.watchGroup);

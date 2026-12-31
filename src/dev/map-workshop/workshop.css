@@ -953,6 +953,32 @@ summary {
 .approach-list .early:not([aria-pressed=true]) span:last-child {
   color: var(--sea);
 }
+.approach-list small {
+  display: block;
+  font-weight: 600;
+}
+.approach-list [aria-pressed=false] small {
+  color: var(--gold);
+}
+.contact-gap {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #435751;
+  text-wrap: pretty;
+}
+.contact-gap div {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 5px;
+}
+.contact-gap button {
+  width: 100%;
+  margin-top: 6px;
+  padding-inline: 4px;
+  line-height: 1.25;
+  white-space: normal;
+}
 #guard-times {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -23,6 +23,7 @@ const steps = [
   ['check-patrol-changes.ts'],
   ['check-search-review.mjs'],
   ['check-alternate-arrival.ts'],
+  ['check-patrol-intervals.ts'],
   ['check-rehearsal.ts'],
   ['check-trial.ts'],
   ['check-early-draft.ts'],
