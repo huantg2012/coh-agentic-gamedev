@@ -4,7 +4,7 @@ import { keeperEyeHeight } from '@/config/rift-distance';
 import { CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
 import { RIFT_TITANS } from '@/generated/rift-field-pressure';
 import type { GeneratedRiftLayout } from '@/generation/types';
-import { packSurface, type RiftDeck } from '@/generation/world-study/rift-surface';
+import { packSurface, surfaceRay, type RiftDeck } from '@/generation/world-study/rift-surface';
 import { specimen } from '@/systems/arsenal/cases';
 import { FieldArsenal, type FieldBindings } from '@/systems/arsenal/field';
 import { availableItem } from '@/systems/arsenal/melee';
@@ -126,6 +126,20 @@ for (const height of [16, 22]) {
 }
 
 for (const floor of [0, 1]) {
+  const feedback = battle(0, true);
+  feedback.layer.player = feedback.layer.hunter = floor;
+  feedback.swing(1);
+  assert(feedback.combat.applyToolDamage('hunter', 999));
+  feedback.layer.hunter = 0; // AISystem.getLayer after despawn
+  assert.equal(feedback.events.length, 2);
+  for (const event of feedback.events) {
+    assert(event.kind === 'hit');
+    assert.equal(event.killed, event.source === 'tool');
+    assert.equal(event.position.layer, floor);
+    assert.equal(event.floor, floor * deck.rise);
+    assert(surfaceRay(feedback.surface, player, event.position, floor, event.position.layer));
+  }
+
   const f = battle(0, true);
   f.layer.player = f.layer.hunter = floor;
   assert.equal(f.preview(), 'body:hunter');

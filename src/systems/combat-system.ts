@@ -68,7 +68,7 @@ export type CombatFeedback =
       kind: 'hit';
       source: 'weapon' | 'tool';
       enemyId: string;
-      position: Readonly<Vector2>;
+      position: Readonly<Vector2 & { layer?: number }>;
       /** Absolute ground elevation at impact, before a fatal hit despawns the body. */
       floor?: number;
       damage: number;
@@ -1010,6 +1010,15 @@ export class CombatSystem implements CombatSystemAPI {
     return this.sameFloor(state.id) && surfaceRay(surface, from, playerPos, layer, layer, WAIST, WAIST);
   }
 
+  /** The visibility query needs the floor identity, and screen projection needs
+   * its elevation. Capture both before any damage callback can despawn the actor. */
+  private feedbackPoint(position: Vector2) {
+    const surface = this.occluders?.surface;
+    if (!surface) return { position };
+    const layer = this.playerLayer;
+    return { position: { ...position, layer }, floor: floorHeight(surface, position.x, position.y, layer) };
+  }
+
   private gearContacts(
     a: AttackPlan,
     field: FieldArsenal,
@@ -1129,7 +1138,7 @@ export class CombatSystem implements CombatSystemAPI {
       this.spawnImpact(pos.x - (host ? 0 : (5 * dx) / len), pos.y - (host ? 0 : 7 + (5 * dy) / len), dx, dy, !!host);
       const blow = outcome.blows.find((v) => id === 'body:' + v.id);
       const damage = blow?.damage ?? this.damageThisSwing;
-      const floor = this.occluders.surface && floorHeight(this.occluders.surface, pos.x, pos.y, this.playerLayer);
+      const point = this.feedbackPoint(pos);
       this.resolvingProgress = 0.5;
       try {
         t.applyHit(damage);
@@ -1144,8 +1153,7 @@ export class CombatSystem implements CombatSystemAPI {
       const destroyed = !t.isAlive();
       this.hooks.onCombatFeedback?.({
         kind: 'hit', source: 'weapon', sequence: this.attackSequence, beat: a.combo?.index, base: a.base,
-        enemyId: blow?.id ?? host ?? id, position: pos, damage, core: !!host,
-        ...(floor !== undefined ? { floor } : {}),
+        enemyId: blow?.id ?? host ?? id, ...point, damage, core: !!host,
         killed: destroyed && (!host || !this.meleeTargets.some(other => other.hostId === host && other.isAlive())),
         bonus: blow?.bonus ?? 0, wound: !!blow?.wound, mark: !!blow?.mark, held: !!blow?.held,
         sacrificed: primary && outcome.sacrificed,
@@ -1354,10 +1362,11 @@ export class CombatSystem implements CombatSystemAPI {
       pos.y - 7 - (pos.y - playerPos.y) / forceLength * 5, pos.x - playerPos.x, pos.y - playerPos.y);
     this.spawnFx(pos, state.view, GAME_CONSTANTS.COMBAT.ENEMY_HIT_FLASH_MS, false);
 
+    const point = this.feedbackPoint({ x: pos.x, y: pos.y });
     eventBus.emit(GameEvent.ENEMY_DAMAGED, { enemyId: state.id, amount, source: 'tool' });
 
     this.hooks.onCombatFeedback?.({
-      kind: 'hit', source: 'tool', enemyId, position: { x: pos.x, y: pos.y }, damage: amount,
+      kind: 'hit', source: 'tool', enemyId, ...point, damage: amount,
       killed: state.health <= 0, core: false,
       bonus: 0, wound: false, mark: false, held: false, sacrificed: false, thrust: false,
     });
