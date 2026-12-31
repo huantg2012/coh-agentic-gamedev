@@ -47,7 +47,7 @@ function advance(track: Track, stableReversal: boolean): void {
 }
 // The workshop previews unalerted patrols at the same cadence as the
 // admission test. The caller owns each mutable track, never the live scene.
-export { STEP_MS as patrolStepMs, advance as advancePatrolTrack };
+export { STEP_MS as patrolStepMs, advance as advancePatrolTrack, sees as patrolSees, WINDOW_MS as patrolWindowMs };
 export function createPatrolTrack(spawn: EnemySpawnData): Track {
   return { spawn, position: { x: (spawn.spawn.col + .5) * 8, y: (spawn.spawn.row + .5) * 8 },
     facing: degToRad(spawn.facing), index: 1, direction: 1, pause: 0,
