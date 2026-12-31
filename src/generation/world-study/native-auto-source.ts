@@ -1,6 +1,6 @@
 /** Complete mother transforms shared by intent estimates and final planning.
  * This mirrors the existing reference compiler's assembly transform exactly. */
-import {nativeConstructionFootprints} from './native-spatial-construction-shore';
+import {nativeConstructionFootprints,nativeConstructionSolids} from './native-spatial-construction-shore';
 import {NATIVE_SPATIAL_BODY_HALF,nativePrimitiveTree,type NativeSpatialPrimitive,type NativeSpatialBvh} from './native-spatial-geometry';
 import type {MasterDefinition} from './r100-master-world';
 
@@ -32,7 +32,7 @@ export function nativeAutoPreparedSourceInstances(native:MasterDefinition,seed:n
   if(!Number.isFinite(clearancePx)||clearancePx<2*NATIVE_SPATIAL_BODY_HALF||clearancePx>1024||native.instances.length>48)
     throw new Error('Invalid automatic source clearance');
   const instances=nativeAutoSourceInstances(native,scale),solids=instances.filter(i=>i.role==='solid').sort((a,b)=>a.x-b.x||a.id-b.id);
-  const primitives=nativeConstructionFootprints(instances,native.family,seed).solidPrimitives;
+  const primitives=nativeConstructionSolids(instances,native.family,seed);
   if(primitives.length>32768)throw new Error('Automatic source exceeds triangle capacity');
   const parts=solids.map(instance=>({instance,tree:nativePrimitiveTree(primitives.filter(p=>p.objectId===instance.id),'on-demand'),offset:0}));
   let pairs=0;

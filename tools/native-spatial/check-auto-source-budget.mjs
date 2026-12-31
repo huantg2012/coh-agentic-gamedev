@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {R100_NATIVE_WORLDS} from '../../src/generated/r100-native-worlds.ts';
 import {createNativeAutoRuntimeInput,validNativeAutoRuntimeInput} from '../../src/generation/world-study/native-auto-recipe.ts';
 import {nativeAutoBudgetSource,nativeAutoSourceProjection} from '../../src/generation/world-study/native-auto-source.ts';
-import {nativeConstructionFootprints} from '../../src/generation/world-study/native-spatial-construction-shore.ts';
+import {nativeConstructionFootprints,nativeConstructionSolids} from '../../src/generation/world-study/native-spatial-construction-shore.ts';
 import {nativePrimitiveTree} from '../../src/generation/world-study/native-spatial-geometry.ts';
 const seed=12345,results=[];
 const unchangedFastScales={'cinder-ridge':.8922878425281607,'ruptured-film':.7615776213380717};
@@ -56,6 +56,10 @@ for(const [name,solidPatch,reliefPatch] of boundaryCases){
   assert.equal(fit.scale,.8880601875117647);
   assert.deepEqual(fit.instances.map(p=>p.x),[-136.27933478199117,-110.52558934415,110.52558934415]);
   const items=fit.footprint.solidPrimitives;
+  assert.deepEqual(nativeConstructionSolids(fit.instances,native.family,4196346345),items);
+  // Relief must still be checked, even though no decoration is kept by the first pass.
+  const malformed=native.instances.map(part=>part.role==='solid'?part:{...part,width:0});
+  assert.throws(()=>nativeConstructionSolids(malformed,native.family,seed),/Native volume dimensions/);
   const deferred=nativePrimitiveTree(items,'on-demand');
   assert.equal(deferred.left,deferred.left,'Repeated branch access retains child identity');
   assert.deepEqual(deferred,nativePrimitiveTree(items),'Deferred and complete trees have identical partitions');
