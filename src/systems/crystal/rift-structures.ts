@@ -8,6 +8,7 @@ import {
   type RiftDeck,
 } from '@/generation/world-study/rift-surface';
 import { finishes, Parts, type Point, type Vertex } from './rift-site-parts';
+export { bindStructureWeather } from './rift-site-parts';
 
 /** The workshop and the field build the same three batches. All dimensions
  * are in plan units. No extra collision, lights, textures or animation. */
@@ -468,7 +469,9 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
       w = wide ? b.sizeY : b.sizeX;
     const p: Point = wide ? (u, v, h) => lift(b.x + u, b.y + v, h) : (u, v, h) => lift(b.x - v, b.y + u, h);
     if (b.kind === 'roof') {
+      const first = frame.positions.length;
       roof(p, l, w, b.bottom);
+      frame.shelter(first, b.x, b.y, b.sizeX * 0.5, b.sizeY * 0.5);
       return;
     }
     const supply = b.kind === 'supply',
@@ -930,6 +933,7 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
       }
     }
 
+    const firstRail = frame.positions.length;
     const bays = 9,
       pitch = (l * 2 - 6) / bays;
     for (const side of [-1, 1]) {
@@ -979,6 +983,7 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
         for (const k of [-1, 1]) frame.panel(p, u + k * 1.29, v, 0.31, 3.91, 12.65, 17.32, c.ore);
       }
     }
+    frame.shelter(firstRail, d.x, d.y, d.axis === 'x' ? l : w, d.axis === 'x' ? w : l);
   }
 
   s.structures.forEach(block);

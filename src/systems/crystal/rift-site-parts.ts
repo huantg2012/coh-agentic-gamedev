@@ -161,7 +161,96 @@ const surfaceFinish = /* glsl */ `
   diffuseColor.rgb=coat*max(.22,.72+.51*stain+.27*pore+.34*grainlet);
 `;
 
-function finish(profile: Profile, crossing: boolean) {
+type Front = Pick<NonNullable<RiftSurface['weather']>, 'sky' | 'intensity' | 'wind'>;
+type Shelter = { bounds: T.Vector4; outer: T.Vector2 };
+type Coating = { weather?: T.Vector4 };
+const coatings = new WeakMap<T.Material, Coating>();
+
+/** Opt in once per live construction. A material owns its weather uniform, so
+ * two previews, a static exhibit and a live trip can share shader programs
+ * without sharing the phase of a storm. Only the uniform changes on the clock. */
+export function bindStructureWeather(meshes: readonly T.Mesh[]) {
+  const values: T.Vector4[] = [];
+  for (const { material } of meshes) {
+    if (Array.isArray(material)) continue;
+    const coat = coatings.get(material);
+    if (!coat) continue;
+    if (!coat.weather) {
+      coat.weather = new T.Vector4(0, 0, 0, 0);
+      material.needsUpdate = true;
+    }
+    values.push(coat.weather);
+  }
+  return (front?: Front) => {
+    const sky = front?.sky;
+    const amount = front ? Math.min(1, Math.max(0, front.intensity * 0.01)) : 0;
+    const rain = sky === 'rain' ? amount : 0;
+    const snow = sky === 'snow' ? amount : 0;
+    const ash = sky === 'ash' ? amount : 0;
+    const wind = front ? front.wind * 0.01 : 0;
+    for (const v of values) v.set(rain, snow, ash, wind);
+  };
+}
+
+// Project the plan footprints onto posts, low windows and cargo at the
+// vertex stage. Each roof or railing exempts its own interval of the indexed
+// batch, regardless of the slope below it. Preserve the archived UVs and
+// topology. A little drifting material can settle at the exposed lip.
+const shelterMask = /* glsl */ `
+  skyAccess = 1.;
+  #if SHELTERS > 0
+    for (int i = 0; i < SHELTERS; ++i) {
+      vec2 outside = abs(position.xz - canopy[i].xy) - canopy[i].zw;
+      bool ownsTop = float(gl_VertexID) >= outerSpan[i].x && float(gl_VertexID) < outerSpan[i].y;
+      if (!ownsTop) skyAccess = min(skyAccess, smoothstep(-7., 5., max(outside.x, outside.y)));
+    }
+  #endif
+`;
+
+// The geometric normal already faces the visible side of the sheet. Never
+// use abs(normal.y) here: a ceiling viewed from below must stay dry.
+const deposition = /* glsl */ `
+  float waterFilm = 0.;
+  if (dot(siteWeather.xyz, vec3(1.)) > 0.) {
+    vec3 outward = normal * mat3(viewMatrix);
+    float openTop = skyAccess * smoothstep(.23, .94, outward.y);
+    // Pigment and pooling follow fixed seams. Gusts bias the lee side;
+    // the grain itself never slides with the front or the camera.
+    float furrow = clamp(.45 - tooth * 2.5 + .21 * grainlet, 0., 1.);
+    float bank = stain * .66 + furrow * .34 + pore * .38 + .17 * siteWeather.w * outward.x;
+    float drift = smoothstep(.30, .75, bank);
+    waterFilm = openTop * siteWeather.x * (.64 + .36 * drift);
+    diffuseColor.rgb *= vec3(1.) - vec3(.33, .39, .42) * waterFilm;
+    roughnessFactor = mix(roughnessFactor, .21 + .19 * (1. - drift), waterFilm);
+    float powder = siteWeather.y + siteWeather.z;
+    float packedDust = powder * openTop * (.12 + .81 * smoothstep(.43 - .18 * powder, .79, bank));
+    vec3 frost = vec3(.52, .65, .71) + diffuseColor.rgb * .39;
+    vec3 cinders = vec3(.25, .213, .166) + diffuseColor.rgb * .54;
+    vec3 dust = siteWeather.z > 0. ? cinders : frost;
+    diffuseColor.rgb = mix(diffuseColor.rgb, dust * (.81 + .29 * drift + .15 * grainlet), packedDust);
+    roughnessFactor = mix(roughnessFactor, .94, packedDust);
+    metalnessFactor *= 1. - packedDust;
+  }
+`;
+
+// There is no cubemap in the field. Add a broad reflection of the sky
+// along the wind on top of the direct light's real specular lobe. Keep it
+// proportional to the available light, with no emission in dark interiors.
+const wetSheen = /* glsl */ `
+  if (waterFilm > 0.) {
+    vec3 incoming = isOrthographic ? vec3(0., 0., -1.) : -normalize(vViewPosition);
+    vec3 r = reflect(incoming, normal) * mat3(viewMatrix);
+    vec3 direction = normalize(vec3(-.46 + .58 * siteWeather.w, .6, -.73));
+    float glancing = 1. - clamp(dot(-incoming, normal), 0., 1.);
+    float flash = pow(max(0., dot(r, direction)), 6.);
+    vec3 incident = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+    float available = min(.36, dot(incident, vec3(.33, .54, .13)));
+    reflectedLight.indirectSpecular += vec3(.78, .92, 1.) * available * waterFilm
+      * (.14 + .86 * flash) * (.46 + 2.9 * glancing * glancing);
+  }
+`;
+
+function finish(profile: Profile, crossing: boolean, shelters: readonly Shelter[]) {
   const m = new T.MeshStandardMaterial({
     vertexColors: true,
     side: T.DoubleSide,
@@ -169,7 +258,9 @@ function finish(profile: Profile, crossing: boolean) {
     metalness: profile === 'ridge' ? 0.31 : 0.055,
   });
   m.name = 'rift/' + profile + (crossing ? '/tread' : '/frame');
-  m.customProgramCacheKey = () => m.name;
+  const coat: Coating = {};
+  coatings.set(m, coat);
+  m.customProgramCacheKey = () => (coat.weather ? m.name + '/weather/' + shelters.length : m.name);
   m.onBeforeCompile = (shader) => {
     shader.vertexShader =
       'varying vec2 joinery; varying vec3 site;\n' +
@@ -202,6 +293,25 @@ function finish(profile: Profile, crossing: boolean) {
           vec3 relief=tangentX*dFdx(tooth)+tangentY*dFdy(tooth);
           normal=normalize(normal-relief*sign(area)*detail/max(.00001,abs(area))*.59);`,
         );
+    if (!coat.weather) return;
+    shader.uniforms.siteWeather = { value: coat.weather };
+    shader.uniforms.canopy = { value: shelters.map((s) => s.bounds) };
+    shader.uniforms.outerSpan = { value: shelters.map((s) => s.outer) };
+    shader.vertexShader =
+      '#define SHELTERS ' + shelters.length + '\n' +
+      /* glsl */ `
+      varying float skyAccess;
+      #if SHELTERS > 0
+        uniform vec4 canopy[SHELTERS];
+        uniform vec2 outerSpan[SHELTERS];
+      #endif
+      ` +
+      shader.vertexShader.replace('#include <project_vertex>', shelterMask + '\n#include <project_vertex>');
+    shader.fragmentShader =
+      'uniform vec4 siteWeather; varying float skyAccess;\n' +
+      shader.fragmentShader
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + deposition)
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + wetSheen);
   };
   return m;
 }
@@ -212,6 +322,14 @@ export class Parts {
   private uv: number[] = [];
   private index: number[] = [];
   private color = new T.Color();
+  private shelters: Shelter[] = [];
+
+  shelter(start: number, x: number, z: number, halfX: number, halfZ: number) {
+    this.shelters.push({
+      bounds: new T.Vector4(x, z, halfX, halfZ),
+      outer: new T.Vector2(start / 3, this.positions.length / 3),
+    });
+  }
 
   quad(
     a: Vertex,
@@ -398,7 +516,7 @@ export class Parts {
     geometry.computeBoundingSphere();
     const material = lit
       ? new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
-      : finish(profile, name === 'crossing');
+      : finish(profile, name === 'crossing', this.shelters);
     const mesh = new T.Mesh(geometry, material);
     mesh.name = 'rift/' + name;
     mesh.castShadow = mesh.receiveShadow = !lit;
