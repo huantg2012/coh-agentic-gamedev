@@ -26,7 +26,10 @@ import { surfaceLayerStep, surfaceRay } from '@/generation/world-study/rift-surf
 import type { RiftGenerationStep } from '@/generation/rift-generation-protocol';
 import type { EnemySpawnData } from '@/types/map-types';
 
-const all = process.argv.includes('--all') || process.argv.includes('--independent');
+const extensions = process.argv.includes('--extensions');
+const independent = process.argv.includes('--independent');
+const all = process.argv.includes('--all') || independent || extensions;
+assert(!(extensions && independent));
 const csv = (file: string) => {
   const [header, ...lines] = readFileSync('docs/qa/' + file + '.csv', 'utf8')
     .trim()
@@ -39,8 +42,8 @@ const csv = (file: string) => {
   });
 };
 const key = (read: (name: string) => string) => ['world', 'grade', 'seed'].map(read).join('/');
-const original = new Map(csv('rift-space-r15').map((read) => [key(read), read('identity')]));
-const independent = process.argv.includes('--independent');
+const extras = (v: string) => [...csv('rift-space-' + v + '-extra'), ...csv('rift-space-' + v + '-holdout')];
+const original = new Map([ ...csv('rift-space-r15'), ...extras('r15') ].map((read) => [key(read), read('identity')]));
 const issues = process.argv.includes('--issues');
 // The six gaps found by the first pass over the 90 fixed, furnished maps.
 // Only this test knows the IDs. Production selection never inspects seeds.
@@ -55,12 +58,12 @@ const repairs: Record<string, [string, number, number, number][]> = {
   'ruptured-film/severe/20261225': [['kindling-contested-5', 292, 668, 2400]],
 };
 assert(!issues || !(all || independent));
-const list = all
+const list = extensions ? extras('r16') : all
   ? csv('rift-space-r16' + (independent ? '-independent' : ''))
   : csv('rift-space-r15').filter((r) => issues ? !!repairs[key(r)] : r('seed') === '156');
 if (issues) assert.equal(list.length, Object.keys(repairs).length);
 const output = [
-  'world,grade,seed,revision15,weather_only,revision16,teams,patrols,changed_teams,changed_members,old_posts,new_posts,windows,blocked_before,changed_time,changed_seat,missed_target',
+  'world,grade,seed,revision15,weather_only,revision16,teams,patrols,changed_teams,changed_members,old_posts,new_posts,windows,blocked_before,changed_time,changed_seat,missed_target,patrol_before,patrol_after_reposting,turned_groups',
 ];
 function stable({ spawn, facing, patrol, watch, ...rest }: EnemySpawnData) {
   const { waypoints, ...movement } = patrol;
@@ -117,6 +120,20 @@ for (const col of list) {
   const blockedBefore = windows.filter((w) =>
     then.some((p) => !preservesR100PatrolWindows({ sight: finished }, p, [w])),
   );
+  // A whole group may already have left the old lane before station
+  // repairs. Only outposts can receive a final endpoint correction, so
+  // reconstruct the lane pass by undoing those turns and nothing else.
+  const turned = new Set(searchTurns?.map((entry) => entry.group));
+  const atForks = after.map((p, i) => {
+    if (!turned.has(p.watch!.group)) return p;
+    assert.equal(p.watch?.duty, 'outpost');
+    assert.deepEqual(p.spawn, then[i]!.spawn);
+    return then[i]!;
+  });
+  const afterPost = windows.filter((w) =>
+    atForks.some((p) => !preservesR100PatrolWindows({ sight: finished }, p, [w])),
+  );
+  assert(afterPost.every((w) => blockedBefore.includes(w)), id + ' new post obstructs a station');
   const piles = [...prior.layout.kindlingNodes, ...prior.layout.contaminantNodes];
   const exit = prior.layout.extractionPoint;
   const missed = windows.filter((w) => {
@@ -126,7 +143,11 @@ for (const col of list) {
       dist(exit.position) <= Math.min(exit.triggerRadius, dist(nearest.position)) ||
       !surfaceRay(current, w.seat, nearest.position, 0, 0, keeperEyeHeight, searchTargetHeight);
   });
-  const failures = new Set([...missed, ...blockedBefore]);
+  const failures = new Set([...missed, ...afterPost]);
+  if (failures.size) console.error(id, JSON.stringify({
+    prior: blockedBefore.map((w) => w.id), after: afterPost.map((w) => w.id),
+    missed: missed.map((w) => w.id), turns: searchTurns,
+  }));
   const moved = searchWindows.filter((w, i) => !isDeepStrictEqual(w.seat, windows[i]!.seat));
   const retimed = searchWindows.filter((w, i) => w.startMs !== windows[i]!.startMs);
   assert.equal(!!searchCoverage, !!moved.length, id);
@@ -141,12 +162,21 @@ for (const col of list) {
     assert(missed.some((w) => w.id === pile));
     assert.deepEqual(searchWindows.find((w) => w.id === pile)?.seat, { x: 1212, y: 1492 });
   }
-  if (!independent) {
+  if (id === 'cinder-ridge/severe/426618553') {
+    const station = 'r100-kindling-deep-2';
+    assert.deepEqual(searchTurns, [{ node: station, group: 7 }]);
+    assert.deepEqual(searchWindows.find((w) => w.id === station), {
+      id: station, seat: { x: 2644, y: 1188 }, startMs: 0, durationMs: 2400,
+    });
+    assert(searchCoverage);
+    assert.equal(prior.world.metadata.attempt, 5);
+  }
+  if (!independent && !extensions) {
     const expected = repairs[id] ?? [];
-    assert.equal(blockedBefore.length, expected.length, id + ' pre-repair count');
+    assert.equal(afterPost.length, expected.length, id + ' pre-repair count');
     for (const [suffix, x, y, startMs] of expected) {
       const station = 'r100-' + suffix;
-      assert(blockedBefore.some((w) => w.id === station), id + ' ' + station);
+      assert(afterPost.some((w) => w.id === station), id + ' ' + station);
       assert.deepEqual(searchWindows.find((w) => w.id === station), {
         id: station, seat: { x, y }, startMs, durationMs: 2400,
       }, id);
@@ -165,7 +195,7 @@ for (const col of list) {
   }
   let previewHash = '-';
   if (grade === 'severe') {
-    if (!independent) {
+    if (!independent && !extensions) {
       const preview = executeRiftGeneration({
         kind: 'departure',
         generation: createR100WeatherPreviewRecipe(world, seed, grade, weather),
@@ -222,7 +252,7 @@ for (const col of list) {
       grade,
       seed,
       prior.identity.signature,
-      independent && grade === 'severe' ? '-' : previewHash,
+      previewHash,
       now.identity.signature,
       groups.size,
       after.length,
@@ -235,8 +265,11 @@ for (const col of list) {
       retimed.length,
       moved.length,
       missed.length,
+      blockedBefore.length,
+      afterPost.length,
+      turned.size,
     ].join(','),
   );
 }
-assert.equal(list.length, all ? (independent ? 30 : 90) : issues ? Object.keys(repairs).length : 9);
+assert.equal(list.length, extensions ? 54 : all ? (independent ? 30 : 90) : issues ? Object.keys(repairs).length : 9);
 console.log(output.join('\n'));
