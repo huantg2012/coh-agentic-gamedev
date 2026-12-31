@@ -2,6 +2,8 @@ import type { Vector2 as Point } from '@/types/game-types';
 import type { TileGrid } from '@/systems/tile-grid';
 import type { CorridorAabb, GeneratedRiftLayout } from '../types';
 import { bodyHasSupport, bodyDisplacementFraction } from '@/systems/ai/physical-grid';
+import { GAME_CONSTANTS } from '@/config/constants';
+import { nativeBodySeats } from './native-grid';
 import { surfaceLayerStep } from './rift-surface';
 
 export type RouteParents = (
@@ -28,6 +30,32 @@ function path(points: Point[]) {
   return { length, at };
 }
 
+/** Base travel costs on the furnished ground, before guard exposure. */
+export function watchGroundCosts(grid: TileGrid, margin: Float32Array | undefined, pollutionDistance: (point: Point) => number) {
+  const { cols, rows, tileSize: t } = grid;
+  const native = t === 8 && GAME_CONSTANTS.PLAYER.BODY_SIZE === 20;
+  const seats = native ? nativeBodySeats(grid) : new Uint8Array(rows * cols);
+  const effort = new Float32Array(seats.length);
+  for (let i = 0; i < seats.length; i++) {
+    if (native && !seats[i]) continue;
+    const p = { x: ((i % cols) + 0.5) * t, y: (Math.floor(i / cols) + 0.5) * t };
+    if (!native) {
+      if (!bodyHasSupport(grid, p, 10, 10)) continue;
+      seats[i] = 1;
+    }
+    // At an 8px centre, both 20px and 24px squares use the same 3×3
+    // tiles (touching an edge is legal). The four diagonal neighbours'
+    // 3×3 supports exactly cover the 5×5 tiles needed by a 32px square.
+    const wide = native
+      ? seats[i - cols - 1] && seats[i - cols + 1] && seats[i + cols - 1] && seats[i + cols + 1]
+      : bodyHasSupport(grid, p, 16, 16);
+    const penalty = wide ? 0 : native || bodyHasSupport(grid, p, 12, 12) ? 1.6 : 2.5;
+    const exposure = Math.max(0, 1 - pollutionDistance(p) / 40);
+    effort[i] = 1 + exposure * exposure * 1.8 + (exposure === 1 ? 2 : 0) + Math.max(0, 48 - (margin?.[i] ?? 48)) / 8 + penalty;
+  }
+  return { seats, effort };
+}
+
 /** Estimate the dry routes through the finished district. Actual travel,
  * station admission and patrol motion all continue to use their own tests. */
 export function supplyRoads(
@@ -40,16 +68,7 @@ export function supplyRoads(
   const { rows, cols, tileSize: t, surface } = grid;
   const point = (cell: number) => ({ x: ((cell % cols) + 0.5) * t, y: (Math.floor(cell / cols) + 0.5) * t });
   const cellOf = (p: Point) => Math.floor(p.y / t) * cols + Math.floor(p.x / t);
-  const seats = new Uint8Array(rows * cols);
-  const effort = new Float32Array(seats.length);
-  for (let i = 0; i < seats.length; i++) {
-    const p = point(i);
-    if (!bodyHasSupport(grid, p, 10, 10)) continue;
-    seats[i] = 1;
-    const exposure = Math.max(0, 1 - pollutionDistance(p) / 40);
-    effort[i] = 1 + exposure * exposure * 1.8 + (exposure === 1 ? 2 : 0) + Math.max(0, 48 - (margin?.[i] ?? 48)) / 8 +
-      (bodyHasSupport(grid, p, 16, 16) ? 0 : bodyHasSupport(grid, p, 12, 12) ? 1.6 : 2.5);
-  }
+  const { seats, effort } = watchGroundCosts(grid, margin, pollutionDistance);
   // Compare a direct approach with a cautious detour around a known
   // patrol. Both use terrain and patrol legs available before arrival.
   const detour = effort.slice();

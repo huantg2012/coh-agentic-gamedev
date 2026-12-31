@@ -7,8 +7,15 @@ import type { R100AutomaticSupplyPolicy } from './automatic-supply-policy';
 const directions = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 /** All outbound, return and supply searches on an admitted terrain use
  * this same 20px body and direction order. Never share it across terrain rolls. */
-export function expeditionGraph(grid: TileGrid, seats: Uint8Array = nativeBodySeats(grid)) {
+export function expeditionGraph(grid: TileGrid, supplied?: Uint8Array) {
   const { cols, rows, tileSize } = grid, half = GAME_CONSTANTS.PLAYER.BODY_SIZE / 2;
+  // A supplied route mask can predate furnishings. Validate it once against
+  // this exact ground grid (including walls and ramps) before trusting it
+  // as a sweep proof. A stale mask or unusual cell size keeps exact sweeps.
+  const ground = grid.surface && tileSize === 8 && half === 10 ? nativeBodySeats(grid) : undefined;
+  const seats = supplied ?? ground ?? nativeBodySeats(grid);
+  const trusted = !grid.surface || (ground && (!supplied || supplied.every((seat, i) => !seat || ground[i])));
+  const shortStep = trusted && tileSize <= 2 * half;
   const edges = new Uint8Array(cols * rows);
   const offsets = directions.map(([dx, dy]) => dy * cols + dx);
   const costs = directions.map(([dx, dy]) => Math.hypot(dx, dy) * tileSize);
@@ -22,7 +29,7 @@ export function expeditionGraph(grid: TileGrid, seats: Uint8Array = nativeBodySe
       // For a step shorter than the body width, supported endpoints cover
       // the entire axial sweep. Four supported corners cover a diagonal.
       // A missing corner still requires the original exact displacement test.
-      const covered = !grid.surface && tileSize <= 2 * half && (!dx || !dy || seats[cell + dx] && seats[cell + dy * cols]);
+      const covered = shortStep && (!dx || !dy || seats[cell + dx] && seats[cell + dy * cols]);
       if (covered || bodyDisplacementFraction(grid, position, half, half, dx * tileSize, dy * tileSize) >= 1)
         edges[cell]! |= 1 << dir;
     }
