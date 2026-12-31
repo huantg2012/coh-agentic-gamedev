@@ -7,7 +7,7 @@ import { nativeBodySeats } from './native-grid';
 import { surfaceLayerStep } from './rift-surface';
 
 export type RouteParents = (
-  grid: TileGrid, seats: Uint8Array, start: number, effort: Float32Array,
+  grid: TileGrid, seats: Uint8Array, start: number, effort: Float32Array, targets?: readonly number[],
 ) => Int32Array;
 export type SupplyRoad = ReturnType<typeof path>;
 
@@ -105,7 +105,7 @@ export function supplyRoads(
   if (!seats[supply] || !seats[from] || !seats[target]) return;
 
   // One search covers both journeys to contested materials.
-  const prev = parents(grid, seats, supply, effort);
+  const prev = parents(grid, seats, supply, effort, [from, target]);
   function trace(cell: number, destination: number, field: Int32Array, costAt = effort) {
     const line: Point[] = [], cost = [0];
     while (cell !== destination) {
@@ -142,11 +142,11 @@ export function supplyRoads(
   const outbound = trace(from, supply, prev);
   const onward = trace(target, supply, prev).reverse();
   const home = seats[exit] && dist(relic.position, layout.extractionPoint.position) > 350
-    ? trace(target, exit, parents(grid, seats, exit, effort))
+    ? trace(target, exit, parents(grid, seats, exit, effort, [target]))
     : [];
   // Offer the bypass last. The first three roads still decide which
   // existing posts are far enough from frequent traffic to be reassigned.
-  const bypass = trace(from, supply, parents(grid, seats, supply, detour), detour);
+  const bypass = trace(from, supply, parents(grid, seats, supply, detour, [from]), detour);
   // On a release, the dangerous side of a channel can extend beyond
   // the host's footprint. Only solve this route if a watch remains free.
   function afterRelease(volumes: readonly CorridorAabb[]) {
@@ -162,7 +162,7 @@ export function supplyRoads(
         }
       }
     }
-    return path(trace(from, supply, parents(grid, seats, supply, cost), cost));
+    return path(trace(from, supply, parents(grid, seats, supply, cost, [from]), cost));
   }
   return { seats, roads: [outbound, onward, home, bypass].map(path), afterRelease };
 }

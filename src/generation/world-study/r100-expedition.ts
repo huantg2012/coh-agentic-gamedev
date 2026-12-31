@@ -60,7 +60,8 @@ function center(grid: TileGrid, cell: number): Vector2 {
 function cellOf(grid: TileGrid, point: Readonly<Vector2>): number {
   return Math.floor(point.y / grid.tileSize) * grid.cols + Math.floor(point.x / grid.tileSize);
 }
-function routes(graph: ExpeditionGraph, starts: number | readonly number[], limit = Infinity, effort?: Float32Array): RouteField {
+function routes(graph: ExpeditionGraph, starts: number | readonly number[], limit = Infinity,
+  effort?: Float32Array, targets?: readonly number[]): RouteField {
   const { seats, edges, offsets, costs } = graph, size = seats.length;
   const distance = new Float64Array(size).fill(Infinity), parent = new Int32Array(size).fill(-1);
   const heap: { cell: number; distance: number }[] = [];
@@ -82,12 +83,17 @@ function routes(graph: ExpeditionGraph, starts: number | readonly number[], limi
     if (!seats[start]) throw new Error('Native production entrance lacks full body support');
     distance[start] = 0; parent[start] = start; push(start, 0);
   }
+  // Known destinations only need their parent chains. The watch costs are
+  // positive, so every predecessor has settled when the target leaves the
+  // heap. Any unreachable target forces the same full search as before.
+  const pending = targets?.length ? new Set(targets) : undefined;
   while (heap.length) {
     const entry = pop(), cell = entry.cell;
     // Pop in the original heap order (including ties) so selected patrols
     // keep their exact parent chains. No later pop can reach a nearer seat.
     if (entry.distance > limit) break;
     if (entry.distance !== distance[cell]) continue;
+    if (pending?.delete(cell) && !pending.size) break;
     const mask = edges[cell]!;
     for (let dir = 0; dir < offsets.length; dir++) {
       if (!(mask & (1 << dir))) continue;
@@ -99,6 +105,7 @@ function routes(graph: ExpeditionGraph, starts: number | readonly number[], limi
   }
   return { seats, distance, parent };
 }
+export { routes as expeditionRoutes };
 function pathTo(grid: TileGrid, parent: Int32Array, cell: number): TileCoord[] {
   const cells = [cell];
   if (parent[cell]! < 0) throw new Error('Native production patrol target unreachable');
@@ -390,9 +397,9 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
         let streets: ExpeditionGraph | undefined;
         const posted = hunt.patrol.grade !== 'severe' ? furnished : placeSideWatches(furnished, world, hunt.patrol, hunt.encounters,
           patrolWindows, perimeter?.space.margin, pollutionDistance,
-          (walk, supports, source, effort) => {
+          (walk, supports, source, effort, targets) => {
             streets ??= expeditionGraph(walk, supports);
-            return routes(streets, source, Infinity, effort).parent;
+            return routes(streets, source, Infinity, effort, targets).parent;
           }, field.distance);
         return finalizeSearchWindows(posted, world, grid, patrolWindows, field.distance, pollutionDistance,
           hunt.patrol, hunt.encounters, verifySupply);
