@@ -280,6 +280,17 @@ try {
           await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
           await capture('touch-preview-' + style);
         }
+        const room = await page.inputValue('#facility');
+        await page.tap('[data-site-weather^="inside-"]');
+        assert.equal(await page.inputValue('#front-location'), 'inside-' + room);
+        await page.waitForSelector('#trial-weather:enabled');
+        assert.match(await page.textContent('#front-exposure'), /屋内遮蔽.*100%/);
+        assert(await page.locator('#preview canvas').evaluate((canvas) => {
+          const bounds = canvas.getBoundingClientRect();
+          return bounds.top >= -1 && bounds.bottom <= innerHeight + 1;
+        }));
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await capture('touch-room-weather');
         assert.deepEqual((await saveDraft()).file, original);
         await touchInput.detach();
         assert.deepEqual(errors, []);
@@ -743,13 +754,37 @@ try {
         await style('cut').click();
         await checkStyle('cut');
         assert(await visible());
-        assert.match(await page.textContent('#readout'), /屋内剖视.*遮雨/);
+        assert.match(await page.textContent('#readout'), /屋内剖视.*避雨/);
         await capture('room-cutaway');
+        const roomId = await page.inputValue('#facility');
+        const checkSpot = async (id, pattern, playable) => {
+          await page.click('[data-site-weather="' + id + '"]');
+          assert.equal(await page.getAttribute('[data-stage=weather]', 'aria-current'), 'step');
+          assert.equal(await page.inputValue('#front-location'), id);
+          assert.equal(await page.evaluate(() => document.activeElement.id), 'front-location');
+          await page.waitForSelector('#front-exposure:visible');
+          assert.match(await page.textContent('#front-exposure'), pattern);
+          assert.equal(await page.isVisible('#trial-weather'), playable);
+          if (playable) await page.waitForSelector('#trial-weather:enabled');
+          else assert.equal(await page.isVisible('#front-start'), false);
+          await page.click('[data-stage=survey]');
+          await page.click('[data-analysis=routes]');
+          await page.click('#look-facility');
+          await checkStyle('field');
+        };
+        await checkSpot('inside-' + roomId, /屋内遮蔽.*100%/, true);
+        if (await page.locator('[data-site-weather^="roof-"]').count())
+          await checkSpot('roof-' + roomId, /屋顶/, false);
+        assert.equal(await page.inputValue('#facility'), roomId);
         assert.equal(await page.isDisabled('#undo'), undoWasDisabled);
         assert.deepEqual((await saveDraft()).file, beforeCut);
+        await style('cut').click();
         await page.selectOption('#facility', 'bridge');
         await checkStyle('plan');
         assert.equal(await style('cut').count(), 0);
+        await checkSpot('over', /露天/, true);
+        await checkSpot('under', /桥下遮蔽.*100%/, true);
+        await style('plan').click();
         await page.selectOption('#facility', { index: 1 });
         await checkStyle('plan');
         await style('cut').click();
@@ -773,6 +808,7 @@ try {
         await page.locator('#look-facility').click();
         await checkStyle('field');
         assert.equal(await style('cut').count(), 0);
+        assert.equal(await page.locator('[data-site-weather]').count(), 0);
         await capture('stock-model');
         await page.locator('#locate-facility').click();
         for (let n = 1; n <= 4; n++) {

@@ -431,7 +431,7 @@ function refresh() {
   } else el('help').textContent = model ? '左键旋转　右键平移　滚轮缩放' : '右键平移　滚轮缩放　Esc 取消';
   if (state.siteStyle) el('readout').textContent = state.siteStyle === 'field'
     ? '设施近景 · 场景光照' : '设施近景 · 测绘标记';
-  if (state.siteStyle === 'cut') el('readout').textContent = '屋内剖视 · 青色区可遮雨';
+  if (state.siteStyle === 'cut') el('readout').textContent = '屋内剖视 · 亮框内可避雨';
   if (weatherSpot) {
     el('readout').textContent = weatherSpot.name;
     el('help').textContent = '拖动转头　看全图退出定点观察';
@@ -978,6 +978,16 @@ el('panel').onclick = (e) => {
   }
   if (import.meta.env.DEV && b.id === 'publish-weather' && !state.comparing) {
     void publishWeather(draft,refresh,notice);
+    return;
+  }
+  if (b.dataset.siteWeather && state.siteStyle && !state.comparing) {
+    const spot = weatherSpots(draft, check, state.facilityId).find(p => p.id === b.dataset.siteWeather);
+    if (!spot) return notice('当前草案没有这个观察位置。');
+    weatherSpot = spot;
+    document.querySelector<HTMLButtonElement>('[data-stage=weather]')!.click();
+    select('front-location').focus({ preventScroll: true });
+    const aside = document.querySelector('aside')!;
+    if (aside.scrollHeight <= aside.clientHeight) el('preview').scrollIntoView({ block: 'center' });
     return;
   }
   if (b.id === 'trial-weather' && weatherSpot) return startTrial({ spot: weatherSpot });

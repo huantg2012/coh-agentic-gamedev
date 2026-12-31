@@ -51,7 +51,7 @@ export function weatherEntry(f: Field, spot: WeatherSpot, clock: number, look?: 
 /** Coordinates stay in map space (x, y) with height stored separately.
  * A camera above the roof is for inspection only. Never treat it as an
  * extra floor, a trial spawn or a sheltered traveller. */
-export function weatherSpots(f: Field, check: Inspection): WeatherSpot[] {
+export function weatherSpots(f: Field, check: Inspection, facilityId?: string): WeatherSpot[] {
   const s = check.surface;
   if (!s || !f.weather.cycle) return [];
   const list: WeatherSpot[] = [];
@@ -76,6 +76,7 @@ export function weatherSpots(f: Field, check: Inspection): WeatherSpot[] {
     });
   };
   for (const part of facilities(f)) {
+    if (facilityId && facilityId !== part.id) continue;
     if (part.hidden || check.issues.some((v) => v.id === part.id)) continue;
     const d = part.deck;
     if (d) {

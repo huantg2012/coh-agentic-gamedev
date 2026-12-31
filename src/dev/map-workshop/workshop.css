@@ -341,6 +341,16 @@ small,
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
 }
+.site-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.site-actions button {
+  width: auto;
+  flex: 1 0 auto;
+  padding-inline: 4px;
+}
 .row {
   gap: 8px;
   margin: 12px 0;

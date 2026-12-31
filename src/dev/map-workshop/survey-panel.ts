@@ -5,6 +5,7 @@ import { metresText, riftMetres } from '@/config/rift-distance';
 import { facilityRoutes, type FacilityRoute } from './facility-route';
 import { bridgeView, sightCutoff, vantageColors } from './vantage';
 import { facilities } from './facilities';
+import { weatherSpots } from './weather-spots';
 import type { Field } from './model';
 import type { PanelState } from './panel';
 import { sightRadius, traceSight } from './survey';
@@ -85,6 +86,11 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
       Math.abs(q.x - pick.x) + 10 <= pick.spanX / 2 &&
       Math.abs(q.y - pick.y) + 10 <= pick.spanY / 2,
   );
+  const weather = s.siteStyle && s.model && !pick.hidden && pick.type !== 'supply'
+    ? weatherSpots(f, check, pick.id).map(spot =>
+        `<button data-site-weather="${spot.id}">${spot.name.split(' · ')[0]}天气</button>`,
+      ).join('')
+    : '';
   const goods =
     pick.type === 'building' && !pick.hidden
       ? ' · ' + (stocked.length ? '屋内有' + stocked.map((q) => q.name).join('、') : '屋内无物资')
@@ -117,7 +123,10 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
         ? `<button data-site-style="cut" title="只隐藏选中建筑的屋顶，青色标出实际遮雨范围，通行仍受墙体限制" aria-pressed="${s.siteStyle === 'cut'}">屋内剖视</button>`
         : ''}
     </div>` : ''}
-    ${import.meta.env.DEV && !pick.hidden ? '<button class="near" id="trial-near">从设施旁试玩</button>' : ''}
+    ${weather || (import.meta.env.DEV && !pick.hidden) ? `<div class="site-actions">
+      ${weather}
+      ${import.meta.env.DEV && !pick.hidden ? '<button class="near" id="trial-near">从设施旁试玩</button>' : ''}
+    </div>` : ''}
   </section>`
   );
 }
