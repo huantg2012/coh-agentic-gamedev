@@ -84,6 +84,7 @@ export function placeSideWatches(
     a: foot(actor.spawn), b: foot(actor.patrol.waypoints[1]!), actor,
   }));
   const prizes = [...layout.kindlingNodes, ...layout.contaminantNodes];
+  const guardedRelic = layout.contaminantNodes.find((n) => n.tier === 'contested')?.position;
   const deep = prizes.filter((p) => p.tier === 'deep');
   const samples = roads.slice(0, 3).flatMap((road) =>
     Array.from({ length: Math.ceil(road.length / 32) }, (_, i) => road.at(i * 32)));
@@ -228,11 +229,13 @@ export function placeSideWatches(
             const calls = canCall(other.actor) || canCall(members[i]!.actor);
             // A retreat away from a side post should not immediately
             // enter the listener's hearing range on the other bank.
-            // Keep an extra body width clear of calls on the return
-            // leg, where an alarm can also block the way out after loot.
+            // A return guard needs an extra body width when the new
+            // patrol's call radius overlaps the relic's search area.
             const watch = other.actor.watch!;
+            const coversSearch = watch.duty === 'return' && guardedRelic &&
+              gap(guardedRelic, leg) <= rules.callPx + GAME_CONSTANTS.LOOT.SEARCH_RADIUS;
             const min = watch.duty === 'listener' ? rules.hearing + rules.sight :
-              watch.group === 0 ? e.entryGap : watch.duty === 'return' ? rules.callPx + GAME_CONSTANTS.PLAYER.BODY_SIZE :
+              watch.group === 0 ? e.entryGap : coversSearch ? rules.callPx + GAME_CONSTANTS.PLAYER.BODY_SIZE :
               calls ? rules.callPx : rules.spacing;
             isolation = Math.min(isolation, d < min ? 0 : d);
           }
