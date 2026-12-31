@@ -123,6 +123,12 @@ try {
       await page.click('#trial-exit');
       await page.locator('#trial-window').waitFor({ state: 'hidden' });
       assert.equal(await page.inputValue('#phase'), '50');
+      await page.click('#last-walk');
+      await page.locator('#walk-clock').press('Home');
+      await page.waitForFunction(() => document.getElementById('walk-reading')?.textContent.includes('脚步听距'));
+      const reading = await page.locator('#walk-reading').innerText();
+      assert.match(reading,/露天 · 脚步听距 \d{1,2}%/);
+      await shot('record');
     }
     assert.deepEqual(errors, []);
     console.log(world, sky[world], draft.weather.cycle, '通过');

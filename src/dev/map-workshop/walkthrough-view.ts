@@ -1,4 +1,5 @@
 import { metresText } from '@/config/rift-distance';
+import { skies } from './model';
 import type { Walkthrough } from './walkthrough';
 import { drawReference, offsetText } from './route-guide';
 import type { Vector2 } from '@/types/game-types';
@@ -64,6 +65,16 @@ export function mountVisit(w: Walkthrough, draw: () => void, centre: (p: Vector2
     document.getElementById('walk-time')!.textContent = time(p.ms) + ' / ' + time(w.frames[last]!.ms) + ' 秒';
     document.getElementById('walk-reading')!.textContent = [
       p.area + '　海拔 ' + metresText(p.height) + '　已走 ' + metresText(p.length),
+      p.climate
+        ? skies[p.climate.sky] +
+          ' ' +
+          p.climate.intensity +
+          ' · ' +
+          (p.climate.overhead ? '有遮蔽' : '露天') +
+          ' · 脚步听距 ' +
+          p.climate.range +
+          '%'
+        : '',
       '生命 ' + p.hp + '　污染 ' + p.pollution.toFixed(1) + '　薪柴 ' + p.fuel,
       '近身接敌 ' + p.engaged + ' 人　翻找 ' + (w.frames[0]!.remaining - p.remaining) + ' 处',
       w.guide ? offsetText(w.guide, p) : '',

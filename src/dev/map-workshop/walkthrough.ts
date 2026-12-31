@@ -1,4 +1,5 @@
 import { deckCross, deckLong, floorHeight, type RiftSurface } from '@/generation/world-study/rift-surface';
+import { weatherAt, weatherShelter } from '@/generation/world-study/rift-weather';
 import type { RiftGymRuntimeState } from '../rift-gym-runtime';
 import type { Field } from './model';
 import type { RouteGuide } from './route-guide';
@@ -86,7 +87,17 @@ export function reviewVisit(s: RiftSurface, visit: Visit, guide?: RouteGuide) {
     if (p.engaged && !prev.engaged) tags.push('进入交战距离');
     if (area !== before) tags.push('进入' + area);
     if (tags.length) events.push(i);
-    return { ...p, hurt, searched, tags, area, length, height: floorHeight(s, p.x, p.y, p.layer) };
+    // Freeze the actual trial sample. Changing the editor clock or a
+    // later climate table must not alter the recorded hearing conditions.
+    const front = s.weather?.cycle ? weatherAt(s.weather, p.ms) : undefined;
+    const overhead = front && weatherShelter(s, p.x, p.y, p.layer);
+    const climate = front && {
+      sky: front.sky,
+      intensity: Math.round(front.intensity),
+      range: Math.round(100 * (overhead ? 1 : front.footstep)),
+      overhead,
+    };
+    return { ...p, hurt, searched, tags, area, length, climate, height: floorHeight(s, p.x, p.y, p.layer) };
   });
   return {
     frames,
