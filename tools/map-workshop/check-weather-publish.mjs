@@ -111,9 +111,24 @@ try {
   };
   await write(false);
   assert.equal(await table(), initial);
+  // Delay just this tab's hot module until the save response is visible.
+  // An immediate generation must not need to wait for the file watcher.
+  let release;
+  const moduleReady = new Promise((resolve) => {
+    release = resolve;
+  });
+  await p.route(/\/src\/generated\/rift-weather\.ts\?/, async (r) => {
+    await moduleReady;
+    await r.continue();
+  });
   const saved = await write(true);
   assert.equal(saved.status(), 200);
   await p.waitForFunction(() => document.getElementById('weather-changes')?.textContent.includes('已写入'));
+  try {
+    assert.equal(await p.evaluate(() => window.testWeather(156, 'low').cycle.period), period);
+  } finally {
+    release();
+  }
   const actual = climateRows(await table());
   assert.equal(actual[0].period, period);
   assert.deepEqual(actual.slice(1), climateRows(initial).slice(1));
@@ -156,6 +171,13 @@ try {
   await p.waitForSelector('.publish-weather .error');
   assert((await p.textContent('#weather-changes')).includes(period + ' → 76'));
   assert.equal(await p.inputValue('#period'), '76');
+  // Undo the last draft edit. Someone else has already applied exactly
+  // that row, so this tab must not report a successful write.
+  await p.click('#undo');
+  assert.equal(await p.inputValue('#period'), String(period));
+  assert(await p.locator('#publish-weather').isDisabled());
+  assert.match(await p.textContent('#weather-changes'), /与最新表格一致，本次未写入/);
+  assert.equal(await p.locator('.publish-weather .error').count(), 0);
   assert.equal(await source(), climateSource(actual));
   const archived = new URL('map-workshop.html?world=crystal-fibre&grade=low&seed=156&revision=16', url);
   archived.searchParams.set('archive', 'fixed-' + identity);

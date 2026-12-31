@@ -29,6 +29,13 @@ export function currentClimate(world: string, grade: PollutionGrade) {
   if (!row) throw Error('没有对应的裂隙天气配置。');
   return row;
 }
+/** Make a confirmed editor write available to a same-tab generation even
+ * before hot replacement arrives. Never supersede a newer module update. */
+export function acceptClimateWrite(previous: RiftClimate, confirmed: RiftClimate) {
+  if (import.meta.env?.DEV && previous.worldId === confirmed.worldId && previous.grade === confirmed.grade)
+    climates = climates.map((row) => (row === previous ? confirmed : row));
+}
+
 export function createWeather(world: string, grade: PollutionGrade, seed: number): RiftWeather {
   return sampleClimate(currentClimate(world, grade), seed);
 }
