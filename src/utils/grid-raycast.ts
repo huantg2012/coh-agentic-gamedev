@@ -11,7 +11,8 @@
  * game loop must not allocate.
  */
 
-import type { OccluderGrid } from '@/types/map-types';
+import { bodyDisplacementFraction, bodyHasSupport } from '@/systems/ai/physical-grid';
+import type { OccluderGrid, WalkGrid } from '@/types/map-types';
 import type { Vector2 } from '@/types/game-types';
 
 export interface RayHit {
@@ -171,19 +172,13 @@ export function hasLineOfSight(
   return !losScratch.hit || losScratch.dist >= length - 0.001;
 }
 
-/**
- * True when a `width`-wide corridor between the two points is clear of anything opaque.
- *
- * This is **not** a sight test and must never be used for perception: it answers "does a
- * body this wide fit through", which is a different question and would break the
- * symmetry that `hasLineOfSight` guarantees between the player and the enemies. It exists
- * because a clear sight line does not imply a passable one - a ray threads the corner
- * between two diagonally offset walls that a 20 px collider wedges against
- * (system-enemy-ai rules N4/N7).
- *
- * Implemented as the same ray test offset to either flank, rather than as new geometry,
- * so there is still exactly one piece of code that decides what a tile blocks.
- */
+// Movement callers supply the inverse of WalkGrid through the historical ray API.
+// Cache the adapter, never the tile contents. Edits remain visible on the next query.
+const supportViews = new WeakMap<OccluderGrid, WalkGrid>();
+const sweepOrigin: Vector2 = { x: 0, y: 0 };
+
+/** Sweep the same axis-aligned square as the physics body (N4/N7). Three parallel
+ * rays miss contact at the front and back corners, especially on the 8 px grid. */
 export function hasClearPath(
   grid: OccluderGrid,
   from: Vector2,
@@ -191,7 +186,43 @@ export function hasClearPath(
   width: number,
   maxDist?: number
 ): boolean {
-  if (!hasLineOfSight(grid, from, to, maxDist)) return false;
+  if (width <= 0) return hasLineOfSight(grid, from, to, maxDist);
+  const dx = to.x - from.x, dy = to.y - from.y;
+  if (maxDist !== undefined && Math.hypot(dx, dy) > maxDist) return false;
+
+  let walk = supportViews.get(grid);
+  if (!walk) {
+    walk = {
+      cols: grid.cols, rows: grid.rows, tileSize: grid.tileSize,
+      get version() { return grid.version; },
+      isWalkable: (col, row) => !grid.isOpaque(col, row),
+    };
+    supportViews.set(grid, walk);
+  }
+  const half = width / 2;
+  if (!bodyHasSupport(walk, from, half, half)) return false;
+  if (dx === 0 && dy === 0) return true;
+  if (!bodyHasSupport(walk, to, half, half)) return false;
+
+  // The shared sweep tests all tiles in its bounding box. Partition long diagonals
+  // into contiguous sweeps so their cost stays linear in the distance travelled.
+  const parts = Math.ceil(Math.min(Math.abs(dx), Math.abs(dy)) / (8 * walk.tileSize));
+  if (parts <= 1) return bodyDisplacementFraction(walk, from, half, half, dx, dy) === 1;
+  sweepOrigin.x = from.x;
+  sweepOrigin.y = from.y;
+  for (let i = 1; i <= parts; i++) {
+    const x = i === parts ? to.x : from.x + dx * i / parts;
+    const y = i === parts ? to.y : from.y + dy * i / parts;
+    if (bodyDisplacementFraction(walk, sweepOrigin, half, half, x - sweepOrigin.x, y - sweepOrigin.y) < 1) return false;
+    sweepOrigin.x = x;
+    sweepOrigin.y = y;
+  }
+  return true;
+}
+
+/** Exact historical smoothing for patrol routes embedded in recovery signatures. */
+export function hasLegacyPatrolPath(grid: OccluderGrid, from: Vector2, to: Vector2, width: number): boolean {
+  if (!hasLineOfSight(grid, from, to)) return false;
   if (width <= 0) return true;
 
   const deltaX = to.x - from.x;

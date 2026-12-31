@@ -19,7 +19,8 @@
 
 import type { Vector2 } from '@/types/game-types';
 import type { OccluderGrid, WalkGrid } from '@/types/map-types';
-import { hasClearPath } from '@/utils/grid-raycast';
+import { hasClearPath, hasLegacyPatrolPath } from '@/utils/grid-raycast';
+import { bodyDisplacementFraction, bodyHasSupport } from './ai/physical-grid';
 
 const SQRT2 = Math.SQRT2;
 /** Octile heuristic weight for the diagonal part: sqrt(2) - 2. */
@@ -58,6 +59,9 @@ export class GridPathfinder {
   private readonly stamp: Uint32Array;
   private readonly heap: Int32Array;
   private readonly rawPath: Int32Array;
+  /** Unknown / blocked / supported at the centre for this footprint and grid revision. */
+  private readonly support: Uint8Array;
+  private supportVersion = -1;
 
   private generation = 0;
   private heapSize = 0;
@@ -71,9 +75,8 @@ export class GridPathfinder {
   private readonly probe: Vector2 = { x: 0, y: 0 };
 
   /**
-   * @param clearance Width (px) of the body that will walk the result. Smoothing keeps
-   *   this much room, so shortcuts stay passable instead of merely visible. 0 smooths for
-   *   a point-sized walker.
+   * @param clearance Width (px) of the square body, for both search and smoothing.
+   *   A zero-width walker uses the original point-grid API.
    */
   constructor(
     private readonly walk: WalkGrid,
@@ -92,7 +95,8 @@ export class GridPathfinder {
     this.stamp = new Uint32Array(cells);
     // Lazy deletion means a node can sit in the heap more than once.
     this.heap = new Int32Array(cells * 4);
-    this.rawPath = new Int32Array(cells);
+    this.rawPath = new Int32Array(cells + 1); // extra point for an off-centre goal
+    this.support = new Uint8Array(cells);
   }
 
   getStats(): PathfinderStats {
@@ -114,8 +118,19 @@ export class GridPathfinder {
    * The enemy's own position is not emitted: the first point is always somewhere to go.
    */
   findPath(from: Readonly<Vector2>, to: Readonly<Vector2>, out: Vector2[], maxNodes: number): number {
+    return this.runSearch(from, to, out, maxNodes, false);
+  }
+
+  /** Older checkpoints include the precise precomputed patrol turns in the AI roster.
+   * Keep that reconstruction isolated from all dynamic searches. */
+  findPatrolPath(from: Readonly<Vector2>, to: Readonly<Vector2>, out: Vector2[], maxNodes: number): number {
+    const legacy = !('surface' in this.walk && this.walk.surface);
+    return this.runSearch(from, to, out, maxNodes, legacy);
+  }
+
+  private runSearch(from: Readonly<Vector2>, to: Readonly<Vector2>, out: Vector2[], maxNodes: number, legacy: boolean): number {
     const startedAt = performance.now();
-    const count = this.search(from, to, out, maxNodes);
+    const count = this.search(from, to, out, maxNodes, legacy);
 
     this.lastMs = performance.now() - startedAt;
     this.totalMs += this.lastMs;
@@ -133,20 +148,24 @@ export class GridPathfinder {
     const startCol = Math.floor(x / this.tileSize);
     const startRow = Math.floor(y / this.tileSize);
 
-    if (this.walk.isWalkable(startCol, startRow)) {
+    this.refreshSupport();
+    this.probe.x = x;
+    this.probe.y = y;
+    if (this.walk.isWalkable(startCol, startRow) && (this.clearance <= 0 ||
+      bodyHasSupport(this.walk, this.probe, this.clearance / 2, this.clearance / 2))) {
       out.x = x;
       out.y = y;
       return true;
     }
 
-    for (let radius = 1; radius <= maxRadius; radius++) {
+    for (let radius = 0; radius <= maxRadius; radius++) {
       for (let dRow = -radius; dRow <= radius; dRow++) {
         for (let dCol = -radius; dCol <= radius; dCol++) {
           // Only the ring at this radius; inner rings were checked already.
           if (Math.abs(dRow) !== radius && Math.abs(dCol) !== radius) continue;
           const col = startCol + dCol;
           const row = startRow + dRow;
-          if (!this.walk.isWalkable(col, row)) continue;
+          if (!this.centerOpen(col, row, this.clearance > 0)) continue;
           out.x = (col + 0.5) * this.tileSize;
           out.y = (row + 0.5) * this.tileSize;
           return true;
@@ -158,11 +177,31 @@ export class GridPathfinder {
 
   // ------------------------------------------------------------------ internals
 
+  private refreshSupport(): void {
+    if (this.supportVersion === this.walk.version) return;
+    this.support.fill(0);
+    this.supportVersion = this.walk.version;
+  }
+
+  private centerOpen(col: number, row: number, body: boolean): boolean {
+    if (!body) return this.walk.isWalkable(col, row);
+    if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return false;
+    const index = row * this.cols + col;
+    const known = this.support[index];
+    if (known) return known === 2;
+    this.probe.x = (col + .5) * this.tileSize;
+    this.probe.y = (row + .5) * this.tileSize;
+    const open = bodyHasSupport(this.walk, this.probe, this.clearance / 2, this.clearance / 2);
+    this.support[index] = open ? 2 : 1;
+    return open;
+  }
+
   private search(
     from: Readonly<Vector2>,
     to: Readonly<Vector2>,
     out: Vector2[],
-    maxNodes: number
+    maxNodes: number,
+    legacy: boolean
   ): number {
     this.nodesExpanded = 0;
     if (out.length === 0) return 0;
@@ -175,16 +214,30 @@ export class GridPathfinder {
 
     if (!this.walk.isWalkable(startCol, startRow)) return 0;
     if (!this.walk.isWalkable(goalCol, goalRow)) return 0;
+    const body = !legacy && this.clearance > 0;
+    const half = this.clearance / 2;
+    if (body && (!bodyHasSupport(this.walk, from, half, half) || !bodyHasSupport(this.walk, to, half, half))) return 0;
 
     const start = startRow * this.cols + startCol;
     const goal = goalRow * this.cols + goalCol;
 
     // Same tile: the goal is directly reachable, no search needed.
     if (start === goal) {
+      if (body && !hasClearPath(this.occluders, from, to, this.clearance)) return 0;
       out[0]!.x = to.x;
       out[0]!.y = to.y;
       return 1;
     }
+
+    // For a legal position near the edge of a cell the centre can still be blocked.
+    // Connect that exact endpoint to its neighbours by sweeping the real segment.
+    if (body) this.refreshSupport();
+    const exactStart = body && !this.centerOpen(startCol, startRow, true);
+    const exactGoal = body && !this.centerOpen(goalCol, goalRow, true);
+    const viaStart = body && !exactStart &&
+      (from.x !== (startCol + .5) * tileSize || from.y !== (startRow + .5) * tileSize);
+    const viaGoal = body && !exactGoal &&
+      (to.x !== (goalCol + .5) * tileSize || to.y !== (goalRow + .5) * tileSize);
 
     this.generation++;
     this.heapSize = 0;
@@ -201,7 +254,7 @@ export class GridPathfinder {
       if (this.nodeState[current] === NodeState.Closed) continue;
       this.nodeState[current] = NodeState.Closed;
 
-      if (current === goal) return this.buildPath(from, to, goal, out);
+      if (current === goal) return this.buildPath(from, to, goal, out, legacy, viaStart, viaGoal);
 
       if (++this.nodesExpanded >= maxNodes) return 0;
 
@@ -212,15 +265,15 @@ export class GridPathfinder {
       for (let i = 0; i < 8; i++) {
         const nextCol = col + NEIGHBOUR_COL[i]!;
         const nextRow = row + NEIGHBOUR_ROW[i]!;
-        if (!this.walk.isWalkable(nextCol, nextRow)) continue;
+        const next = nextRow * this.cols + nextCol;
+        if (!(exactGoal && nextCol === goalCol && nextRow === goalRow) && !this.centerOpen(nextCol, nextRow, body)) continue;
 
         const diagonal = i >= 4;
         if (diagonal) {
-          // Rule N2: no corner cutting. Both orthogonal neighbours must be open.
-          if (!this.walk.isWalkable(nextCol, row) || !this.walk.isWalkable(col, nextRow)) continue;
+          // N2: the four supported centres cover the entire swept tile rectangle.
+          if (!this.centerOpen(nextCol, row, body) || !this.centerOpen(col, nextRow, body)) continue;
         }
 
-        const next = nextRow * this.cols + nextCol;
         if (this.stamp[next] === this.generation && this.nodeState[next] === NodeState.Closed) {
           continue;
         }
@@ -228,6 +281,14 @@ export class GridPathfinder {
         const tentative = currentG + (diagonal ? SQRT2 : 1);
         const seen = this.stamp[next] === this.generation;
         if (seen && tentative >= this.gScore[next]!) continue;
+
+        if ((exactStart && current === start) || (exactGoal && next === goal)) {
+          this.anchor.x = exactStart && current === start ? from.x : (col + .5) * tileSize;
+          this.anchor.y = exactStart && current === start ? from.y : (row + .5) * tileSize;
+          const x = exactGoal && next === goal ? to.x : (nextCol + .5) * tileSize;
+          const y = exactGoal && next === goal ? to.y : (nextRow + .5) * tileSize;
+          if (bodyDisplacementFraction(this.walk, this.anchor, half, half, x - this.anchor.x, y - this.anchor.y) < 1) continue;
+        }
 
         this.stamp[next] = this.generation;
         this.nodeState[next] = NodeState.Open;
@@ -253,32 +314,33 @@ export class GridPathfinder {
    * next one, which leaves only the real turns. Without this, enemies walk the grid
    * staircase and read as pieces on a board rather than as creatures.
    *
-   * The skip test is width-aware. Using a bare sight test here produces shortcuts that
-   * thread the corner between two diagonally offset walls, which a body wider than a
-   * point then wedges against - the tile path itself is safe (rule N2 forbids corner
-   * cutting), so all the risk lives in this pass.
+   * The start and goal centres are optional turns when the endpoints are off-grid.
+   * Drop them only after checking the actual sweep from the previous position.
    */
   private buildPath(
     from: Readonly<Vector2>,
     to: Readonly<Vector2>,
     goal: number,
-    out: Vector2[]
+    out: Vector2[],
+    legacy: boolean,
+    viaStart: boolean,
+    viaGoal: boolean
   ): number {
-    let length = 0;
+    let length = viaGoal ? 1 : 0; // slot 0 represents the exact destination
     for (let node = goal; node !== -1; node = this.cameFrom[node]!) {
       this.rawPath[length++] = node;
     }
 
-    // rawPath is goal -> start; index it backwards, dropping the enemy's own tile.
+    // rawPath is goal -> start; index it backwards.
     const tileSize = this.tileSize;
-    const nodeCount = length - 1;
+    const nodeCount = viaStart ? length : length - 1;
     const pointAt = (index: number, target: Vector2): void => {
       if (index === nodeCount - 1) {
         target.x = to.x;
         target.y = to.y;
         return;
       }
-      const node = this.rawPath[length - 2 - index]!;
+      const node = this.rawPath[nodeCount - 1 - index]!;
       const col = node % this.cols;
       const row = (node - col) / this.cols;
       target.x = (col + 0.5) * tileSize;
@@ -288,15 +350,29 @@ export class GridPathfinder {
     this.anchor.x = from.x;
     this.anchor.y = from.y;
 
+    const clear = legacy ? hasLegacyPatrolPath : hasClearPath;
+    const body = !legacy && this.clearance > 0;
     let written = 0;
     let index = 0;
     while (index < nodeCount && written < out.length) {
-      // Reach as far ahead as the anchor can see, then commit that point as a turn.
-      let furthest = index;
-      for (let probeIndex = index; probeIndex < nodeCount; probeIndex++) {
+      // Grow the look-ahead on open terrain, halve on contact. Retest every
+      // chosen shortcut from the anchor, without sweeping every long prefix.
+      let furthest = index - 1;
+      let step = 1;
+      while (furthest + 1 < nodeCount) {
+        const probeIndex = Math.min(furthest + step, nodeCount - 1);
         pointAt(probeIndex, this.probe);
-        if (!hasClearPath(this.occluders, this.anchor, this.probe, this.clearance)) break;
+        if (!clear(this.occluders, this.anchor, this.probe, this.clearance)) {
+          step = Math.floor((probeIndex - furthest) / 2);
+          if (step === 0) break;
+          continue;
+        }
         furthest = probeIndex;
+        if (body) step *= 2;
+      }
+      if (furthest < index) {
+        if (body) return 0;
+        furthest = index;
       }
 
       const emitted = out[written]!;

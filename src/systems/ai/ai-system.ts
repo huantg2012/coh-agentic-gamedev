@@ -101,7 +101,7 @@ function createPatrolConfiguration(spawn: EnemySpawnData, position: Readonly<Vec
       if (route.patrolPaths[legIndex]) continue;
       const buffer: Vector2[] = [];
       for (let index = 0; index < GAME_CONSTANTS.AI.MAX_PATH_POINTS; index++) buffer.push({ x: 0, y: 0 });
-      const written = pathfinder.findPath(route.patrolWaypoints[from]!, route.patrolWaypoints[next.index]!, buffer, GAME_CONSTANTS.AI.ASTAR_MAX_NODES);
+      const written = pathfinder.findPatrolPath(route.patrolWaypoints[from]!, route.patrolWaypoints[next.index]!, buffer, GAME_CONSTANTS.AI.ASTAR_MAX_NODES);
       if (written === 0) {
         warn(`${spawn.id} has no path from waypoint ${from} to ${next.index}; the route degrades to a static guard post`);
         route.patrolMode = 'static'; route.patrolPaths.fill(null); return route;
