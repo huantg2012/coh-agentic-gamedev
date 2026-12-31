@@ -95,6 +95,7 @@ export interface RiftDevFixture {
   /** A workshop whitebox can intentionally have no floor patrols. */
   readonly workshop?: true;
   readonly workshopFacing?: import('@/types/game-types').Facing4;
+  readonly workshopDeck?: boolean;
   /** Isolated optical study: projected P/A, not save, economy or combat values. */
   readVisionPreview?: () => Readonly<{ pollution: number; assimilation: number; presentation: 'legacy' | 'perceptual' | 'light-eater' }>;
   /** Explicit optical art sample: retain motion/AI poses, suppress player damage only. */
@@ -643,6 +644,10 @@ export class RiftScene extends Phaser.Scene {
     if (stagedNative) yield;
     this.ai.create(this, layout.enemySpawns, sightGrid, grid, { bodyOnly: !!this.crystal, requireExactlyOneRewriter: floorHearingCount === 1,
       recovery: this.recovery ? { runSeed: seed, signature: this.recovery.identity.signature } : undefined });
+    if (import.meta.env.DEV && this.devFixture?.workshop && this.devFixture.workshopDeck) {
+      if (!surface || !validSurfaceLayer(surface, layout.spawnPoint, 1)) throw Error('试玩起点缺少桥面。');
+      this.ai.setPlayerLayer(1);
+    }
     const titanRules = nativeRecipe?.contentDefinition.hunt?.titan;
     this.titan = this.crystal && titanRules ? new TitanHunt(titanRules, sightGrid, cue => {
       audioManager.playSFX('sfx-titan-' + titanRules.kind + '-' + cue, {
@@ -3587,6 +3592,7 @@ export class RiftScene extends Phaser.Scene {
     if (!import.meta.env.DEV || !this.devFixture || this.stagedEntry?.isActive() || this.nativeEntryFence?.isActive()) return null;
     return {
       elapsedMs: this.devElapsedMs, ended: this.runController.isRunEnded(),
+      ...(this.devFixture.workshop ? { playerLayer: this.ai.getPlayerLayer() } : {}),
       player: { ...this.player.getPosition() }, hp: this.combat.getHealth(), chaos: this.chaos.getValue(),
       chaosRate: this.chaos.getRate(), pollutionGrade: this.devFixture.pollutionGrade ?? null,
       forwardSight: this.visibility.getForwardSight(),

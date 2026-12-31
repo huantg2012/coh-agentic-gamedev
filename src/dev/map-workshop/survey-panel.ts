@@ -1,4 +1,6 @@
 import { metresText, riftMetres } from '@/config/rift-distance';
+import { facilityRoutes, type FacilityRoute } from './facility-route';
+import { bridgeView, sightCutoff, vantageColors } from './vantage';
 import { facilities } from './facilities';
 import type { Field } from './model';
 import type { PanelState } from './panel';
@@ -67,21 +69,67 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
   const description = pick.deck
     ? '桥面抬高 ' + metresText(pick.deck.rise) + ' · 净空 ' + metresText(pick.deck.rise - pick.deck.thickness)
     : '占地 ' + riftMetres(pick.spanX).toFixed(1) + ' × ' + metresText(pick.spanY);
-  return `<section class="facilities">
+  const inspectRoutes = s.stage === 'survey' && !pick.hidden && pick.type !== 'supply';
+  const lines = inspectRoutes ? facilityRoutes(f, check, pick) : [];
+  const stocked = f.pins.filter(
+    (q) =>
+      pick.type === 'building' &&
+      !pick.hidden &&
+      (q.kind === 'fuel' || q.kind === 'loot') &&
+      Math.abs(q.x - pick.x) + 10 <= pick.spanX / 2 &&
+      Math.abs(q.y - pick.y) + 10 <= pick.spanY / 2,
+  );
+  const goods =
+    pick.type === 'building' && !pick.hidden
+      ? ' · ' + (stocked.length ? '屋内有' + stocked.map((q) => q.name).join('、') : '屋内无物资')
+      : '';
+  return (
+    `<section class="facilities">` +
+    (s.stage === 'survey' ? '<h4>经过所选设施</h4>' : '') +
+    `
     <label class="row">设施<select id="facility">${options}</select></label>
-    <small>${description}　${pick.turns * 90}°</small>
+    <small>${description}　${pick.turns * 90}°${goods}</small>
+    ${inspectRoutes ? alternates(lines, s.routeChoice) : ''}
     ${problem ? '<p class="error">' + problem.name + '</p>' : ''}
     <div class="tools">
       <button id="locate-facility">平面定位</button><button id="look-facility" ${pick.hidden ? 'disabled' : ''}>沙盘近看</button>
-      <button data-tool="facility" aria-pressed="${s.tool === 'facility'}">移到地图上</button><button data-facility="turn">转动 90°</button>
-      <button data-facility="toggle">${pick.hidden ? '放回设施' : '移除设施'}</button><button data-facility="reset" ${f.edits.some((p) => p.id === pick.id) ? '' : 'disabled'}>恢复原位</button>
+      ${
+        s.stage === 'static'
+          ? `<button data-tool="facility" aria-pressed="${s.tool === 'facility'}">移动设施</button><button data-facility="turn">转动 90°</button>
+      <button data-facility="toggle">${pick.hidden ? '放回设施' : '移除设施'}</button><button data-facility="reset" ${f.edits.some((p) => p.id === pick.id) ? '' : 'disabled'}>恢复原位</button>`
+          : '<button id="edit-facility">编辑设施</button><button id="fit-route">查看全图</button>'
+      }
     </div>
     ${import.meta.env.DEV && !pick.hidden ? '<button class="near" id="trial-near">从设施旁试玩</button>' : ''}
-  </section>`;
+  </section>`
+  );
 }
 
 export function surveyPanel(f: Field, s: PanelState, check: Inspection) {
   if (!check.surface) return '<p>旧底图不含分层数据。请生成新版底图后检查视线和路线。</p>';
+  const tabs =
+    '<div class="analysis">' +
+    (
+      [
+        ['routes', '路线试算'],
+        ['watch', '桥上视野'],
+        ['ray', '两点遮挡'],
+      ] as const
+    )
+      .map(
+        ([key, label]) =>
+          '<button data-analysis="' +
+          key +
+          '" aria-pressed="' +
+          (s.analysis === key) +
+          '">' +
+          label +
+          '</button>',
+      )
+      .join('') +
+    '</div>';
+  if (s.analysis === 'routes') return tabs + itinerary(check) + facilityPanel(f, s, check);
+  if (s.analysis === 'watch') return tabs + observation(f, s, check);
   const [a, b] = s.trace;
   const result = a && b ? traceSight(check.surface, a, b, f.sightScale) : undefined;
   const read = (ok: boolean) => (ok ? '<b>通</b>' : '<b class="error">阻</b>');
@@ -101,7 +149,7 @@ export function surveyPanel(f: Field, s: PanelState, check: Inspection) {
       '</div>'
     : '<p>在地图上依次点选观察点 A 和目标 B。每次落点前可切换所在层。</p>';
   return (
-    itinerary(check) +
+    tabs +
     `<section class="probe">
     <h4>两点视线与遮挡</h4>
     <div class="tools">
@@ -112,7 +160,73 @@ export function surveyPanel(f: Field, s: PanelState, check: Inspection) {
     <small>${probe('A', a)}　${probe('B', b)}</small>
     ${details}
     <small>初始污染 15，无装备，视距 ${metresText(sightRadius(a ?? { x: 0, y: 0 }, f))}。腰、肩射线仅测遮挡，命中还要检查武器距离和层差。</small>
-  </section>` +
-    facilityPanel(f, s, check)
+  </section>`
   );
+}
+
+function alternates(lines: FacilityRoute[], selected: number) {
+  if (!lines.length) return '<p>未找到穿过设施又能完成搜撤的路线。</p>';
+  const options = lines.map((l, i) => {
+    const name =
+      (l.route === 'main' ? '短线' : '支路') +
+      ' · ' +
+      { over: '上桥', under: '桥下', through: '穿屋' }[l.way];
+    const cost = l.length - l.baseline;
+    return (
+      '<button data-itinerary="' +
+      i +
+      '" aria-pressed="' +
+      (selected === i) +
+      '"><span>' +
+      name +
+      '</span><b>' +
+      (cost > 0 ? '+' : '') +
+      metresText(cost) +
+      '</b><span>' +
+      metresText(l.climb) +
+      '</span></button>'
+    );
+  });
+  const pick = lines[selected];
+  return `<div class="routes"><div><span>经过方式</span><span>路程变化</span><span>总爬升</span></div>${options.join('')}</div>
+  <small>${pick ? '绿色路线全长 ' + metresText(pick.length) + '。再点一次隐藏。' : '点选一行，在地图上比较。'}保留各地点顺序，替换其中一段。结果可能包含折返。</small>`;
+}
+
+function observation(f: Field, s: PanelState, c: Inspection) {
+  const v = bridgeView(f, c);
+  if (!v) return '<p>当前地图没有可供比较的双层通道。请先恢复桥梁，或处理设施冲突。</p>';
+  const keys = ['均不可辨', '仅桥下', '仅桥上', '两层均可辨'];
+  const sample = v.posts[s.post];
+  const badge = (state: number, area: number) =>
+    '<span style="color:' +
+    vantageColors[state] +
+    '">■ ' +
+    keys[state] +
+    '　' +
+    area.toFixed(1) +
+    ' ㎡</span>';
+  const selector = !sample
+    ? '<p>当前没有可用的巡逻起点。</p>'
+    : `<label class="row">观察目标<select id="post">${v.posts
+        .map(
+          (p, i) =>
+            '<option value="' +
+            i +
+            '" ' +
+            (i === s.post ? 'selected' : '') +
+            '>' +
+            p.name +
+            ' · ' +
+            keys[p.state] +
+            '</option>',
+        )
+        .join('')}</select></label>
+    <div class="result">桥上 ${sample.state & 2 ? '可辨认' : '不可辨认'}　桥下 ${sample.state & 1 ? '可辨认' : '不可辨认'}<br>相距 ${metresText(Math.hypot(sample.point.x - v.origin.x, sample.point.y - v.origin.y))}</div>`;
+  return `<h4>同一位置 · 两层视野</h4>
+    <div class="swatches">${badge(2, v.gained)}${badge(1, v.lost)}${badge(3, v.common)}</div>
+    <p>从桥心向四周取样，比较 ${metresText(sightCutoff)} 外可达地面上的人形目标。上桥后可辨认的巡逻起点新增 ${v.posts.filter((p) => p.state === 2).length} 处，减少 ${v.posts.filter((p) => p.state === 1).length} 处。</p>
+    ${selector}
+    ${import.meta.env.DEV ? '<div class="tools"><button data-observe="1">桥上试玩</button><button data-observe="0">桥下试玩</button></div>' : ''}
+    <button id="centre-watch" class="near">定位观察点</button>
+    <p class="note">初始污染 15，视距 ${metresText(v.radius)}，无装备。彩色区域按静止巡逻位的眼高计算。试玩时敌人会移动，吞光范围也会变化。</p>`;
 }

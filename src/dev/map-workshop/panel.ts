@@ -43,7 +43,7 @@ export const initial: Record<Stage, Tool> = {
   static: 'add',
   enemies: 'add',
   weather: 'pan',
-  survey: 'sight',
+  survey: 'pan',
 };
 const layerLabels: Record<keyof Layers, string> = {
   districts: '地点',
@@ -134,6 +134,9 @@ export interface PanelState {
   trace: TracePoint[];
   sightLayer: number;
   facilityId: string;
+  analysis: 'routes' | 'ray' | 'watch';
+  routeChoice: number;
+  post: number;
 }
 export function choices(stage: Stage, f: Field) {
   return stage === 'enemies'

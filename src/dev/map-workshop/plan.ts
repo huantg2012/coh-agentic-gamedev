@@ -1,7 +1,7 @@
 import type { Vector2 } from '@/types/game-types';
 import { center, colors, colonyArea, distance, isEnemy, labels, limit, type Field, type Pin } from './model';
 import type { Inspection } from './terrain';
-import { drawSurvey, placeNames, tint } from './plan-survey';
+import { drawSurvey, placeNames, tint, type Overlays } from './plan-survey';
 import type { TracePoint } from './survey';
 
 export type Layers = {
@@ -169,6 +169,7 @@ export class Plan {
     stepIndex = 4,
     facilityId = '',
     trace: TracePoint[] = [],
+    overlays: Overlays = {},
   ) {
     const { canvas, ctx: g } = this;
     const { clientWidth: w, clientHeight: h } = canvas,
@@ -235,7 +236,7 @@ export class Plan {
         for (const hole of f.record.spatial.holes) for (const r of hole.rects) g.strokeRect(...r);
       g.setLineDash([]);
     }
-    if (stepIndex === 4) drawSurvey(g, f, check, l, s, facilityId, trace);
+    if (stepIndex === 4) drawSurvey(g, f, check, l, s, facilityId, trace, overlays);
     if (l.route && stepIndex === 4 && check.route.length) {
       g.beginPath();
       g.lineJoin = 'round';
@@ -338,6 +339,12 @@ export class Plan {
         text(labels[p.kind], x, y - 15, colors[p.kind]);
     }
     if (stepIndex === 4) placeNames(check, l, trace, s, ox, oy, text);
+    if (overlays.watch) {
+      const w = overlays.watch;
+      text('桥心', ox + w.origin.x * s, oy + w.origin.y * s - 15, '#fff7c3');
+      const target = w.posts[overlays.post ?? 0];
+      if (target) text(target.name, ox + target.point.x * s, oy + target.point.y * s - 17, '#ffb29b');
+    }
     if (over && !['spawn', 'exit'].includes(over.kind)) {
       const note = f.record.notes.get(over.id);
       const name = over.name + (note ? ' · ' + note : '');

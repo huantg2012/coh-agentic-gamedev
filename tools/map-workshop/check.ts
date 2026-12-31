@@ -15,6 +15,8 @@ import {
   type Kind,
 } from '@/dev/map-workshop/model';
 import { editFacility, facilities } from '@/dev/map-workshop/facilities';
+import { riftMetres } from '@/config/rift-distance';
+import { bridgeView, sightCutoff } from '@/dev/map-workshop/vantage';
 import { approachPoint, traceSight } from '@/dev/map-workshop/survey';
 import { inspect, regenerateRelief, relief, scatter, stamp } from '@/dev/map-workshop/terrain';
 import type { Vector2 } from '@/types/game-types';
@@ -52,6 +54,35 @@ function checkDraft(base: Field, body: ReturnType<typeof nativeBodyCollision>) {
   assert(check.upper > 0 && check.districts?.main && check.districts.detour);
   const deck = facilities(base).find((p) => p.type === 'deck')!;
   assert(approachPoint(base, check, deck));
+  const view = bridgeView(base, check);
+  assert(view && view.gained > 0 && view.common > 0);
+  assert.equal(bridgeView(base, check), view);
+  const expected = (p: Vector2) =>
+    [0, 1].reduce(
+      (mask, layer) =>
+        mask +
+        (traceSight(check.surface!, { ...deck, layer }, { ...p, layer: 0 }, base.sightScale).visible
+          ? 1 << layer
+          : 0),
+      0,
+    );
+  const totals = [0, 0, 0, 0];
+  for (let i = 0; i < view.mask.length; i++) {
+    const pos = center(base, i),
+      d = Math.hypot(pos.x - deck.x, pos.y - deck.y);
+    const state = check.prev[i]! >= 0 && d >= sightCutoff && d <= view.radius ? expected(pos) : 0;
+    assert.equal(view.mask[i], state, '视野图与同坐标遮挡探针不一致');
+    totals[state] = totals[state]! + 1;
+  }
+  const area = riftMetres(base.unit) ** 2;
+  assert.deepEqual(
+    [view.lost, view.gained, view.common],
+    totals.slice(1).map((n) => n * area),
+  );
+  assert.equal(view.posts.length, base.pins.filter((p) => p.kind === 'patrol').length);
+  for (const q of view.posts) assert.equal(q.state, expected(q.point));
+  if (base.world === 'crystal-fibre' && base.grade === 'low' && base.seed === 156)
+    assert.equal(view.posts[0]!.state, 2);
   const probe = traceSight(check.surface!, { ...deck, layer: 1 }, { ...deck, layer: 0 }, base.sightScale);
   assert(!probe.sight && !probe.high && !probe.waist && !probe.visible && probe.diff === -deck.deck!.rise);
   assert.deepEqual(regenerateRelief(base, check).heights, base.heights);
@@ -59,6 +90,7 @@ function checkDraft(base: Field, body: ReturnType<typeof nativeBodyCollision>) {
   assert.notEqual(facilities(turned)[0]!.deck!.axis, deck.deck!.axis);
   const removed = editFacility(turned, deck.id, 'toggle');
   assert.equal(inspect(removed).upper, 0);
+  assert.equal(bridgeView(removed, inspect(removed)), undefined);
   const wrong = editFacility(removed, deck.id, { x: base.unit, y: 0 });
   assert(inspect(wrong).issues.some((item) => item.id === deck.id));
   assert.deepEqual(serialize(readDraft(JSON.stringify(serialize(wrong))).restore(base)), serialize(wrong));

@@ -257,7 +257,7 @@ export function districtSurvey(f: Field, { surface, tiles }: Survey) {
   return { ...surface.districts, places, links, main: traces('main'), detour: traces('detour') };
 }
 
-function referenceLight(p: Vector2, rangeScale: number) {
+export function referenceLight(p: Vector2, rangeScale: number) {
   // Compare with the fixed, fresh-run baseline used by the pressure checks,
   // independent of a player's current saves, perks, time or inventory.
   const pollution = 15,

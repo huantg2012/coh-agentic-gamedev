@@ -36,7 +36,7 @@ function message(text: string) {
 function fail(error: unknown) {
   if (!signal.aborted) message('无法开始试玩。' + (error instanceof Error ? error.message : String(error)));
 }
-async function play({ wire, draft, facing }: TrialInput) {
+async function play({ wire, draft, facing, onDeck }: TrialInput) {
   for (const name of ['localStorage', 'sessionStorage'])
     Object.defineProperty(window, name, { value: new TrialStorage() });
 
@@ -63,6 +63,7 @@ async function play({ wire, draft, facing }: TrialInput) {
         assimilationMode: 'primary-v2',
         workshop: true,
         workshopFacing: facing,
+        workshopDeck: onDeck,
       });
     },
     onState(state) {

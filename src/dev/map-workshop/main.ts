@@ -8,6 +8,9 @@ import { deckRise, groundHeight } from '@/generation/world-study/rift-surface';
 import { facilities, editFacility, type Facility } from './facilities';
 import { grade as localSlope } from './plan-survey';
 import { approachPoint } from './survey';
+import { facilityRoutes } from './facility-route';
+import { bridgeView } from './vantage';
+import type { Overlays } from './plan-survey';
 import { openTrial } from './trial';
 import { hydrateRiftGeneration, type RiftGenerationWire } from '@/generation/rift-generation-protocol';
 import type { Vector2 } from '@/types/game-types';
@@ -80,6 +83,9 @@ const state: PanelState = {
   facilityId: 'bridge',
   sightLayer: 0,
   trace: [],
+  analysis: 'routes',
+  post: 0,
+  routeChoice: -1,
 };
 const client = new RiftGenerationClient();
 let trialSource: RiftGenerationWire | undefined;
@@ -124,6 +130,15 @@ function draw() {
   const f = drag?.drawing ?? shown();
   const guide = pending ?? (state.tool === 'end' ? f.pins.find((p) => p.id === selected) : undefined);
   const frame = step() < 4 ? { ...f, land: step() === 0 ? f.record.blocks : f.record.core } : f;
+  const overlays: Overlays = {};
+  const active = !state.comparing && state.stage === 'survey';
+  if (active && state.analysis === 'watch') {
+    overlays.watch = bridgeView(f, check);
+    overlays.post = state.post;
+  } else if (active && state.analysis === 'routes' && state.routeChoice >= 0) {
+    const pick = facilities(f).find((p) => p.id === state.facilityId);
+    if (pick) overlays.via = facilityRoutes(f, check, pick)[state.routeChoice];
+  }
   plan.draw(
     frame,
     check,
@@ -134,7 +149,8 @@ function draw() {
     guide,
     step(),
     !state.comparing && (state.stage === 'survey' || state.stage === 'static') ? state.facilityId : '',
-    !state.comparing && state.stage === 'survey' ? state.trace : [],
+    active && state.analysis === 'ray' ? state.trace : [],
+    overlays,
   );
 }
 
@@ -311,6 +327,8 @@ function display(f: Field) {
   clearSelection();
   if (state.layers.access) plan.invalidate();
   issue = 0;
+  state.routeChoice = -1;
+  state.post = 0;
   state.trace = [];
   state.sightLayer = 0;
   draft = f;
@@ -369,6 +387,7 @@ async function generate(source: Source, restore?: (base: Field) => Field, revisi
     state.stage = 'plan';
     state.layers = initialLayers('plan');
     state.facilityId = facilities(restored)[0]?.id ?? '';
+    state.analysis = 'routes';
     if (!restored.surface) Object.assign(state.layers, { main: false, detour: false, route: true });
     state.tool = 'pan';
     plan.fit();
@@ -413,18 +432,21 @@ button('compare').onclick = () => {
     display(draft);
   }
 };
-function startTrial(near?: Facility) {
+function startTrial(near?: Facility, layer?: number) {
   if (!import.meta.env.DEV) return notice('试玩仅在开发服务器开放。请用 npm run dev 启动并打开地图工坊。');
   if (!trialSource || !draft || request || state.comparing) return;
   const file = serialize(draft);
   let facing;
   if (near) {
-    const p = approachPoint(draft, check, near);
+    const observation = layer !== undefined ? bridgeView(draft, check) : undefined;
+    if (layer !== undefined && !observation) return notice('请先恢复桥上和桥下的通行。');
+    const p = observation?.origin ?? approachPoint(draft, check, near);
     if (!p) return notice('设施附近没有可通行的位置。请先检查开口和附近障碍。');
     file.pins = file.pins.map((pin) => (pin.kind === 'spawn' ? { ...pin, ...p } : pin));
-    facing = quantizeFacing4(Math.atan2(near.y - p.y, near.x - p.x), 'right', 0);
+    const towards = observation?.posts[state.post]?.point ?? near;
+    facing = quantizeFacing4(Math.atan2(towards.y - p.y, towards.x - p.x), 'right', 0);
   }
-  openTrial(trialSource, JSON.stringify(file), facing);
+  openTrial(trialSource, JSON.stringify(file), facing, layer === 1);
 }
 button('trial').onclick = () => startTrial();
 button('save').onclick = () => {
@@ -479,6 +501,9 @@ document.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(
       state.layers = initialLayers(stage);
       if (!draft.surface) Object.assign(state.layers, { main: false, detour: false, route: true });
       state.tool = initial[stage];
+      state.analysis = 'routes';
+      state.routeChoice = -1;
+      state.trace = [];
       if (stage === 'static' || stage === 'enemies') Object.assign(state, choices(stage, draft)[0]);
       view(stage === 'weather');
       document.querySelector('aside')!.scrollTop = 0;
@@ -494,6 +519,51 @@ function placeTool(tool: Tool) {
 el('panel').onclick = (e) => {
   const b = (e.target as HTMLElement).closest('button');
   if (!b) return;
+  if (b.id === 'edit-facility') {
+    document.querySelector<HTMLButtonElement>('[data-stage=static]')!.click();
+    el('facility').scrollIntoView({ block: 'center' });
+    return;
+  }
+  if (b.id === 'fit-route') {
+    plan.fit();
+    view(false);
+    return;
+  }
+  if (b.dataset.analysis || b.id === 'centre-watch') {
+    const mode = (b.dataset.analysis ?? 'watch') as PanelState['analysis'];
+    state.analysis = mode;
+    state.trace = [];
+    state.sightLayer = 0;
+    if (mode === 'watch') {
+      state.facilityId = 'bridge';
+      state.layers.structures = true;
+      state.layers.main = state.layers.detour = state.layers.districts = false;
+    } else if (mode === 'routes') {
+      state.layers.main = state.layers.detour = state.layers.districts = true;
+    }
+    if (mode !== 'ray') plan.fit();
+    placeTool(mode === 'ray' ? 'sight' : 'pan');
+    if (mode === 'watch') {
+      const v = bridgeView(draft, check);
+      if (v) {
+        plan.locate(v.origin, draft, Math.max(1, canvas.clientHeight / (v.radius * 2.5 * plan.scale)));
+        draw();
+      }
+    }
+    return;
+  }
+  if (b.dataset.itinerary !== undefined) {
+    const n = Number(b.dataset.itinerary);
+    state.routeChoice = state.routeChoice === n ? -1 : n;
+    plan.fit();
+    placeTool('pan');
+    return;
+  }
+  if (b.dataset.observe !== undefined) {
+    const pick = facilities(draft).find((p) => p.deck);
+    if (pick) startTrial(pick, Number(b.dataset.observe));
+    return;
+  }
   if (b.dataset.facility) {
     commit(editFacility(draft, state.facilityId, b.dataset.facility as 'turn' | 'toggle' | 'reset'));
     return;
@@ -575,7 +645,12 @@ el('panel').onchange = (e) => {
     state.layers[dataset.layer as keyof Layers] = target.checked;
     clearSelection();
     refresh();
+  } else if (id === 'post') {
+    state.post = Number(value);
+    view(false);
+    el('post').focus({ preventScroll: true });
   } else if (id === 'facility') {
+    state.routeChoice = -1;
     state.facilityId = value;
     state.layers.structures = true;
     clearSelection();

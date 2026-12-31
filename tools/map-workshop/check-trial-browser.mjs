@@ -88,16 +88,27 @@ try {
         await page.locator('[data-stage=survey]').click();
         assert.equal(await page.locator('.profiles polyline').count(), 2);
         assert.equal(await page.locator('#facility').inputValue(), 'bridge');
+        assert.equal(await page.locator('[data-itinerary]').count(), 4);
         await capture('survey');
+        await page.locator('[data-itinerary="0"]').click();
+        assert.equal(await page.locator('[data-itinerary="0"]').getAttribute('aria-pressed'), 'true');
+        await capture('route');
+        await page.locator('[data-analysis=watch]').click();
+        assert.equal(await page.locator('.swatches span').count(), 3);
+        assert.equal(await page.locator('#post option').count(), 5);
+        await capture('watch');
+        await page.locator('[data-analysis=ray]').click();
         await page.locator('#probe-bridge').click();
         const sight = await page.locator('.result').innerText();
         assert(sight.includes('视线被挡') && sight.includes('0.0 米') && sight.includes('阻'), sight);
         await capture('probe');
+        await page.locator('[data-analysis=routes]').click();
         await page.locator('#look-facility').click();
         await page.locator('#preview canvas').waitFor();
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         await capture('bridge-model');
         await page.locator('#facility').selectOption({ index: 1 });
+        assert.equal(await page.locator('[data-itinerary]').count(), 2);
         await page.locator('#look-facility').click();
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         await capture('room-model');
@@ -115,6 +126,7 @@ try {
         await page.locator('[data-tool=lock]').click();
         const clicked = await page.locator('#map').boundingBox();
         await page.mouse.click(clicked.x + clicked.width / 2, clicked.y + clicked.height / 2);
+        await page.locator('#regenerate-relief').click();
         await page.locator('[data-layer=slope]').check();
         await capture('terrain');
         const from = await saveDraft();
@@ -225,6 +237,20 @@ try {
         await page.locator('#trial-window iframe').waitFor({ state: 'detached' });
         assert.deepEqual((await saveDraft()).file, exported);
         console.log(world, 'local trial, original spawn preserved', here);
+        await page.locator('[data-analysis=watch]').click();
+        let first;
+        for (const layer of [1, 0]) {
+          await page.locator('[data-observe="' + layer + '"]').click();
+          const { state: current } = await ready();
+          assert.equal(current.probe.playerLayer, layer);
+          if (first) assert.deepEqual(current.probe.player, first);
+          else first = current.probe.player;
+          await capture(layer ? 'watch-deck' : 'watch-under');
+          await page.locator('#trial-exit').click();
+          await page.locator('#trial-window iframe').waitFor({ state: 'detached' });
+        }
+        assert.deepEqual((await saveDraft()).file, exported);
+        console.log(world, 'trial on both levels at', first);
       }
       assert.deepEqual(errors, []);
       assert.deepEqual(storage, []);

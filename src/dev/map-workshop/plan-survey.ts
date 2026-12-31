@@ -5,6 +5,34 @@ import type { Field } from './model';
 import type { Layers } from './plan';
 import { sightRadius, traceSight, type TracePoint } from './survey';
 import type { Inspection } from './terrain';
+import type { FacilityRoute } from './facility-route';
+import { type Vantage, vantageColors } from './vantage';
+export interface Overlays {
+  watch?: Vantage;
+  post?: number;
+  via?: FacilityRoute;
+}
+const images = new WeakMap<Vantage, HTMLCanvasElement>();
+function drawWatch(g: CanvasRenderingContext2D, f: Field, w: Vantage) {
+  let image = images.get(w);
+  if (!image) {
+    image = document.createElement('canvas');
+    image.width = f.cols;
+    image.height = f.rows;
+    const pixels = image.getContext('2d')!;
+    for (let i = 0; i < w.mask.length; i++)
+      if (w.mask[i]) {
+        pixels.fillStyle = vantageColors[w.mask[i]!]!;
+        pixels.fillRect(i % f.cols, Math.floor(i / f.cols), 1, 1);
+      }
+    images.set(w, image);
+  }
+  g.save();
+  g.imageSmoothingEnabled = false;
+  g.globalAlpha = 0.63;
+  g.drawImage(image, 0, 0, f.cols * f.unit, f.rows * f.unit);
+  g.restore();
+}
 
 const colors = { main: '#ffd48a', detour: '#92d9ff' };
 export function grade(f: Field, i: number) {
@@ -38,10 +66,12 @@ export function drawSurvey(
   s: number,
   selected: string,
   trace: TracePoint[],
+  overlays: Overlays,
 ) {
   if (!c.surface) return;
   g.save();
   g.lineJoin = 'round';
+  if (overlays.watch) drawWatch(g, f, overlays.watch);
   const line = (points: Vector2[], color: string, width: number, dashed = false) => {
     if (!points.length) return;
     g.beginPath();
@@ -118,6 +148,30 @@ export function drawSurvey(
       g.strokeStyle = '#f8e6bf85';
       g.stroke();
     }
+  if (overlays.via) {
+    line(overlays.via.points, '#85ffc0', 3.4);
+    const raised = overlays.via.points.filter((p) => p.layer);
+    if (raised.length) line(raised, '#fff3b0', 4.5);
+  }
+  if (overlays.watch) {
+    const w = overlays.watch,
+      q = w.posts[overlays.post ?? 0];
+    g.beginPath();
+    g.arc(w.origin.x, w.origin.y, w.radius, 0, Math.PI * 2);
+    g.strokeStyle = '#c0eee0';
+    g.lineWidth = 1.5 / s;
+    g.stroke();
+    if (q) line([w.origin, q.point], vantageColors[q.state] || '#ff9d88', 3, true);
+    for (const p of q ? [w.origin, q.point] : [w.origin]) {
+      g.beginPath();
+      g.arc(p.x, p.y, 8 / s, 0, Math.PI * 2);
+      g.fillStyle = p === w.origin ? '#fff7c3' : '#ff987a';
+      g.fill();
+      g.strokeStyle = '#132122';
+      g.lineWidth = 2 / s;
+      g.stroke();
+    }
+  }
   const [a, b] = trace;
   if (a) {
     g.beginPath();
