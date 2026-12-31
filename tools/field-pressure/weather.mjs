@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { climateRows, climateSource, tablePath, sourcePath } from './climate-table.ts';
+import { tsImport } from 'tsx/esm/api';
+const { climateRows, climateSource, tablePath, sourcePath } = await tsImport('./climate-table.ts', import.meta.url);
 
 const root = new URL('../../', import.meta.url);
 const source = climateSource(climateRows(readFileSync(new URL(tablePath, root), 'utf8')));

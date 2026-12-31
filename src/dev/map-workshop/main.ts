@@ -42,6 +42,7 @@ import {
   type Brush,
   type Inspection,
 } from './terrain';
+import { publishWeather } from './weather-publish';
 import { nearby, Plan, visible, type Layers } from './plan';
 import {
   brushes,
@@ -632,6 +633,10 @@ function placeTool(tool: Tool) {
 el('panel').onclick = (e) => {
   const b = (e.target as HTMLElement).closest('button');
   if (!b) return;
+  if (import.meta.env.DEV && b.id === 'publish-weather' && !state.comparing) {
+    void publishWeather(draft,refresh,notice);
+    return;
+  }
   if (b.id === 'front-toggle' && preview) {
     const { clock, playing } = preview.forecast();
     preview.seek(clock, !playing);

@@ -3,7 +3,7 @@ import {
   columns,
   sameClimate,
   type RiftClimate,
-} from '../../src/generation/world-study/rift-climate';
+} from '../../src/generation/world-study/rift-climate.ts';
 import { readFileSync, writeFileSync, lstatSync, renameSync, unlinkSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -48,11 +48,10 @@ export const tablePath = 'data/rift-weather.csv';
 export const sourcePath = 'src/generated/rift-weather.ts';
 
 export class ChangedClimate extends Error {
-  constructor(
-    message: string,
-    readonly current?: RiftClimate,
-  ) {
+  readonly current?: RiftClimate;
+  constructor(message: string, current?: RiftClimate) {
     super(message);
+    this.current = current;
   }
 }
 
