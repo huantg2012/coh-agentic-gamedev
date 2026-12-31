@@ -11,17 +11,9 @@ import { preservesR100PatrolWindows, type R100PatrolWindow } from './r100-patrol
 import type { PatrolRules, EncounterRules } from './field-pressure';
 import { supplyRoads, type RouteParents, type SupplyRoad } from './field-watch-lanes';
 import { surfaceLayerStep } from './rift-surface';
+import { gap, apart, supportsWatchSweep, type Leg } from './field-watch-clearance';
 
-type Leg = { a: Point; b: Point };
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-function gap(p: Point, { a, b }: Leg) {
-  const dx = b.x - a.x, dy = b.y - a.y;
-  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
-  return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
-}
-function apart(l: Leg, r: Leg) {
-  return Math.min(gap(l.a, r), gap(l.b, r), gap(r.a, l), gap(r.b, l));
-}
 
 function groundFrom(grid: TileGrid, seats: Uint8Array, start: number) {
   const { cols, tileSize: t } = grid;
@@ -168,7 +160,6 @@ export function placeSideWatches(
   // Both ends and the full sweep must agree with the *furnished* terrain.
   const clear = (leg: Leg) => {
     const { a, b } = leg;
-    const dx = b.x - a.x, dy = b.y - a.y;
     // Keep both feet on the original reachable, dry post lattice. A
     // change to the perimeter cannot admit a new spawn in the fringe.
     return ground[cell(a)] && ground[cell(b)] &&
@@ -176,14 +167,7 @@ export function placeSideWatches(
       pollutionDistance(a) >= 12 && pollutionDistance(b) >= 12 &&
       gap(layout.spawnPoint, leg) >= 320 && gap(layout.extractionPoint.position, leg) >= e.exitGap &&
       prizes.every((n) => gap(n.position, leg) >= (n.tier === 'safe' ? 128 : n.tier === 'contested' ? rules.spacing : 62)) &&
-      surfaceLayerStep(surface, a, b, 0) === 0 && surfaceLayerStep(surface, b, a, 0) === 0 &&
-      bodyDisplacementFraction(original.sight, a, 10, 10, dx, dy) === 1 &&
-      bodyDisplacementFraction(original.sight, b, 10, 10, -dx, -dy) === 1 &&
-      bodyDisplacementFraction(grid, a, 10, 10, dx, dy) === 1 &&
-      bodyDisplacementFraction(grid, b, 10, 10, -dx, -dy) === 1 &&
-      body.supports(a, 10, 10) && body.supports(b, 10, 10) &&
-      body.displacementFraction(a, 10, 10, dx, dy) === 1 &&
-      body.displacementFraction(b, 10, 10, -dx, -dy) === 1;
+      supportsWatchSweep(original.sight, grid, body, leg);
   };
   const assign = (actor: EnemySpawnData, { a, b }: Leg): EnemySpawnData => {
     const spawn = tile(a);
