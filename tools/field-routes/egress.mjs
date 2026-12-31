@@ -12,12 +12,20 @@ export const egressSeeds = Array.from(
 );
 assert.equal(new Set([...seeds, ...independentSeeds, ...replicationSeeds, ...egressSeeds]).size, 40);
 
-export function egressPlans() {
-  return egressSeeds.flatMap((seed) =>
-    worlds.flatMap((world) =>
-      ['attack', 'avoid', 'return'].map((route) => ({ world, seed, grade: 'severe', route, fixed: true })),
-    ),
+const groups = { fixed: seeds, independent: independentSeeds, replication: replicationSeeds, egress: egressSeeds };
+
+/** Keep the same fixed input and trip order for each cohort, even when only
+ * the attacks are repeated. No list of played maps is consulted here. */
+export function exitPlans(group, attackOnly = false) {
+  assert(Object.hasOwn(groups, group), 'Expected fixed, independent, replication or egress');
+  const routes = attackOnly ? ['attack'] : ['attack', 'avoid', 'return'];
+  return groups[group].flatMap((seed) =>
+    worlds.flatMap((world) => routes.map((route) => ({ world, seed, grade: 'severe', route, fixed: true }))),
   );
+}
+
+export function egressPlans() {
+  return exitPlans('egress');
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)
   console.log(egressSeeds.join(','));
