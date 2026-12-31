@@ -2,7 +2,7 @@
  * these identical contours; moving an object only translates its frozen shape. */
 import { fillNativePolygon } from './native-terrain';
 import {compileR100FragmentShape} from './r100-fragment-shape';
-import {nativeVoidCellBoundary,nativePrimitiveTree,nativePrimitiveDistance,NATIVE_SPATIAL_DIRECTIONS} from './native-spatial-geometry';
+import {nativeVoidCellBoundary,nativeBoundaryDistance,NATIVE_SPATIAL_DIRECTIONS} from './native-spatial-geometry';
 import {NativeBodyCollision} from './native-body-collision';
 import {TileType} from '@/types/game-types';
 import type {NativeAutoRect as Rect} from './native-auto-types';
@@ -47,14 +47,14 @@ export function nativeAutoCompiledField(land:readonly Rect[],holes:readonly (rea
   const cols=frame[0]/8,rows=frame[1]/8,matter=new Uint8Array(cols*rows),cells:number[]=[];
   fillNativePolygon(matter, cols, compiled.terrainOutline);
   for (let cell = 0; cell < matter.length; cell++) if (matter[cell]) cells.push(cell);
-  const boundary=nativePrimitiveTree(nativeVoidCellBoundary(cells,cols,rows,-1));
+  const boundary = nativeBoundaryDistance(nativeVoidCellBoundary(cells, cols, rows, -1), cols, rows);
   const prefix=new Uint32Array((cols+1)*(rows+1));
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)prefix[(y+1)*(cols+1)+x+1]=Number(!matter[y*cols+x])+prefix[y*(cols+1)+x+1]!+prefix[(y+1)*(cols+1)+x]!-prefix[y*(cols+1)+x]!;
   const present=(x:number,y:number)=>x>=0&&y>=0&&x<cols&&y<rows&&matter[y*cols+x]===1;
   const collision=new NativeBodyCollision({definition:{instances:[]},meshes:[]},{cols,rows,tileSize:8,
     tiles:Array.from({length:rows},(_,y)=>Array.from({length:cols},(_,x)=>present(x,y)?TileType.FLOOR:TileType.VOID))});
   const ground:NativeAutoGroundField={
-    margin:p=>present(Math.floor(p.x/8),Math.floor(p.y/8))?nativePrimitiveDistance(boundary,p.x,p.y):-1,
+    margin:p=>present(Math.floor(p.x/8),Math.floor(p.y/8))?boundary(p):-1,
     supportsBody:p=>collision.supports(p,10,10),
     links:p=>{
       // On open ground all eight 20 px body sweeps fit in the 36 px box.

@@ -1,6 +1,7 @@
 /** Revision-12 geometry primitives. No historical augmentation costs or base-map policy. */
 import {compileNativeTerrain, type NativeTerrain} from './native-terrain';
 import {NativeBodyCollision} from './native-body-collision';
+import { nativeBoundarySquares } from './native-boundary-distance';
 import type {NativeVolumeMesh} from './native-volume-geometry';
 import type {MasterDefinition} from './r100-master-world';
 import {TileType, type Vector2} from '@/types/game-types';
@@ -122,6 +123,20 @@ export function nativeVoidPrimitives(terrain: NativeTerrain): NativeSpatialPrimi
   return result;
 }
 
+/** Grid-centre measurements share a distance field for this boundary only.
+ * Continuous empty-radius refinement still queries the original segments. */
+export function nativeBoundaryDistance(edges: readonly NativeSpatialPrimitive[], cols: number, rows: number) {
+  const squared = nativeBoundarySquares(edges, cols, rows);
+  let tree: NativeSpatialBvh | undefined;
+  return ({ x, y }: Readonly<Vector2>) => {
+    const col = x / step - 0.5, row = y / step - 0.5;
+    if (squared && Number.isInteger(col) && col >= 0 && col < cols &&
+        Number.isInteger(row) && row >= 0 && row < rows) return Math.sqrt(squared[row * cols + col]!);
+    tree ??= nativePrimitiveTree(edges);
+    return nativePrimitiveDistance(tree, x, y);
+  };
+}
+
 export interface NativeSpatialGeometry {
   readonly terrain:NativeTerrain; readonly collision:NativeBodyCollision;
   readonly supported:Uint8Array; readonly reachable:Uint8Array; readonly links8:Uint8Array;
@@ -162,9 +177,10 @@ export function buildNativeSpatialGeometry(definition:MasterDefinition,seed:numb
       if(!reachable[next]) {reachable[next]=1;queue[tail++]=next;}
     }
   }
-  const solids=nativeSolidPrimitives(terrain),solidTree=nativePrimitiveTree(solids),voidTree=nativePrimitiveTree(nativeVoidPrimitives(terrain));
+  const solids=nativeSolidPrimitives(terrain),solidTree=nativePrimitiveTree(solids);
+  const voidDistance = nativeBoundaryDistance(nativeVoidPrimitives(terrain), cols, rows);
   return {terrain,collision,supported,reachable,links8,supportedCount,reachableCount:tail,solidPrimitives:solids,solidTree,
-    solidDistance:p=>nativePrimitiveDistance(solidTree,p.x,p.y),voidDistance:p=>nativePrimitiveDistance(voidTree,p.x,p.y),
+    solidDistance:p=>nativePrimitiveDistance(solidTree,p.x,p.y),voidDistance,
     sight:{cols,rows,tileSize:step,version:0,isOpaque:(x,y)=>x<0||y<0||x>=cols||y>=rows||!terrain.matter[y*cols+x]}};
 }
 
