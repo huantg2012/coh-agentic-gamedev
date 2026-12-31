@@ -88,9 +88,11 @@ export function placeSideWatches(
   const deep = prizes.filter((p) => p.tier === 'deep');
   const samples = roads.slice(0, 3).flatMap((road) =>
     Array.from({ length: Math.ceil(road.length / 32) }, (_, i) => road.at(i * 32)));
-  function visits({ a, b }: Leg, points: readonly Point[]) {
-    const phases = [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, b];
-    return phases.filter((q) => points.some((p) => hasLineOfSight(furnished.sight, p, q, 122))).length;
+  const phases = ({ a, b }: Leg) => [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, b];
+  const canCall = (actor: EnemySpawnData) =>
+    actor.type === 'infiltrator' && actor.form?.substrate === 'human_remnant';
+  function visits(leg: Leg, points: readonly Point[]) {
+    return phases(leg).filter((q) => points.some((p) => hasLineOfSight(furnished.sight, p, q, 122))).length;
   }
   // A lane is already covered when two separate reserves patrol within
   // sight. Keep the remaining guards in the interior in that case.
@@ -105,12 +107,21 @@ export function placeSideWatches(
     for (let s = 16; s < road.length; s += 16) points.push(road.at(s));
     return points;
   };
-  // Leave the entry, both prizes, the direct shortcut and the rear
-  // listener untouched. Reassign only singles and parallel pairs.
+  // The shortcut should not connect both sides of a search to the
+  // same alarm. Check the caller's real sight lines at both ends and
+  // halfway through the walk. A witness may only call one listener.
+  const shortcutCallsBothWays = occupied.some((l) => l.actor.watch!.group === 4 &&
+    l.actor.watch!.duty === 'crossing' && canCall(l.actor) &&
+    phases(l).some((p) => [1, 3].every((group) =>
+      occupied.some((q) => q.actor.watch!.group === group &&
+        phases(q).some((target) => hasLineOfSight(grid, p, target, rules.callPx))))));
+  // Leave the entry, both prizes and rear listener untouched. Only
+  // singles and pairs with room to walk abreast can change their post.
   const reserve = new Map<number, typeof occupied>();
   for (const l of occupied) {
     const w = l.actor.watch!;
-    if ((w.group < 5 && w.group !== 3) || w.duty === 'listener' || (w.formation !== 'single' && w.formation !== 'abreast')) continue;
+    if ((w.group < 5 && w.group !== 3 && !(shortcutCallsBothWays && w.group === 4)) ||
+        w.duty === 'listener' || (w.formation !== 'single' && w.formation !== 'abreast')) continue;
     if (!reserve.has(w.group)) reserve.set(w.group, []);
     reserve.get(w.group)!.push(l);
   }
@@ -122,13 +133,19 @@ export function placeSideWatches(
     // A displaced crossing may face the dry fork from the far bank. Only
     // move it when multiple stages of its walk are outside the approach.
     const crossing = members[0]!.actor.watch!.group === 3;
+    if (members[0]!.actor.watch!.group === 4) away = Infinity;
     if (crossing) away = visits(members[0]!, approach(roads[0]!)) < 2 ? Infinity : 0;
     return { members, away, crossing };
   }).filter((team) => team.away > rules.spacing)
     .sort((a, b) => a.members.length - b.members.length || b.away - a.away);
 
   function* candidates() {
-    for (const team of remote) yield { ...team, paths: roads };
+    for (const team of remote) {
+      // Relieve the cluster first. Never replace the departing pair
+      // with another squad on the same crowded approach.
+      if (shortcutCallsBothWays && team.members[0]!.actor.watch!.group > 4) continue;
+      yield { ...team, paths: roads };
+    }
     // A release may force a traveller onto a different bank. A crossing
     // can watch that leg if its entire walk is hidden there and the
     // alternate road separates by at least one normal patrol interval.
@@ -185,10 +202,6 @@ export function placeSideWatches(
   };
   const result = new Map<string, EnemySpawnData>();
   let moved = 0;
-  // Only a human infiltrator can relay a sighting. Prefer a full gap
-  // even between two groups that cannot call for help.
-  const canCall = (actor: EnemySpawnData) =>
-    actor.type === 'infiltrator' && actor.form?.substrate === 'human_remnant';
   // Prefer the outside shoulder of a bend. The patrol moves along the
   // bank, leaving the inside open for a player who wants to pass.
   for (const { members, crossing, paths } of candidates()) {
