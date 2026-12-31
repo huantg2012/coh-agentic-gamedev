@@ -190,3 +190,36 @@ for (const { worldId, archetype } of RIFT_DISTRICTS) {
   }
 }
 console.log('三地屋面与两种朝向已逐点核对。强横风下的屋面、桥面与地面水花均有支撑。');
+
+// Cut out the ground under an identical storm. The falling segments
+// must survive intact. Only their rebounds lose support.
+{
+  const weather = { ...createWeather('ruptured-film', 'severe', 156), sky: 'rain' as const };
+  const { cycle, ...legacy } = weather;
+  assert(cycle);
+  const open = { ...s, weather, decks: [], ceiling: new Float32Array(s.ceiling.length) };
+  const hole = { ...open, cover: new Float32Array(s.cover.length).fill(Infinity) };
+  const rain = precipitation(scene);
+  const g = (scene.getObjectByName('rift/precipitation') as T.LineSegments).geometry;
+  const p = g.getAttribute('position');
+  function sample(field: RiftSurface) {
+    rain.update({ ...weatherAt(field.weather!, 1300), intensity: 100 }, camera, 1.3, field, 128);
+    const flight: number[] = [];
+    let splashes = 0;
+    for (let k = 0; k < g.drawRange.count; k += 2) {
+      if (p.getY(k + 1) - p.getY(k) > 0.6) splashes++;
+      else flight.push(p.getX(k), p.getY(k), p.getZ(k), p.getX(k + 1), p.getY(k + 1), p.getZ(k + 1));
+    }
+    return { flight, splashes };
+  }
+  const dry = sample(open), empty = sample(hole);
+  assert(dry.splashes > 0 && dry.flight.length > 0);
+  assert.equal(empty.splashes, 0);
+  assert.deepEqual(empty.flight, dry.flight);
+  assert.deepEqual(sample({ ...hole, weather: legacy }), sample({ ...open, weather: legacy }));
+  const bridge = { ...hole, decks: s.decks };
+  const height = weatherFloor(bridge, 463, 360);
+  assert.equal(rainContact(bridge, 463, 463, 360, height, height), height);
+  rain.dispose();
+}
+console.log('空洞保留飞行雨线，取消无支撑的反弹。桥面和旧天气回放保持原状。');

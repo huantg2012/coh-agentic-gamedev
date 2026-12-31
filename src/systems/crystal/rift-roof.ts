@@ -17,8 +17,13 @@ export function rainContact(
 ) {
   if (!Number.isFinite(tailFloor) || Math.abs(floor - tailFloor) > s.unit * maxSlope) return;
   const row = Math.floor(z / s.unit) * s.cols;
-  const overhead = s.ceiling[row + Math.floor(tailX / s.unit)];
-  if (overhead !== s.ceiling[row + Math.floor(x / s.unit)]) return;
+  const first = row + Math.floor(x / s.unit), last = row + Math.floor(tailX / s.unit);
+  // Void still has an extended terrain height for clipping. It cannot
+  // support a splash unless a deck or a roof actually stands above it.
+  if (s.cover[first] === Infinity && floor <= groundHeight(s, x, z)) return;
+  if (s.cover[last] === Infinity && tailFloor <= groundHeight(s, tailX, z)) return;
+  const overhead = s.ceiling[last];
+  if (overhead !== s.ceiling[first]) return;
   if (!overhead) return tailFloor;
 
   for (const b of s.structures) {
