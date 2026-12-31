@@ -1,7 +1,8 @@
 import { facilities, type FacilityEdit } from './facilities';
+import { validWeather } from '@/generation/world-study/rift-weather';
 import { supportsFirstPerson } from '@/generation/world-study/first-person';
 import { isPollutionGrade } from '@/generation/world-study/pollution-grade';
-import { inside, isEnemy, labels, placeRocks, skies, type Field, type Pin, type Source } from './model';
+import { inside, isEnemy, labels, placeRocks, type Field, type Pin, type Source } from './model';
 
 export function sourceOf(world: unknown, grade: unknown, seed: unknown): Source {
   if (
@@ -51,10 +52,14 @@ export function readDraft(text: string) {
   const draft: Draft = JSON.parse(text);
   requireDraft(draft?.format === 'coh-map-draft-v1' || draft?.format === 'coh-map-draft-v2');
   const revision = draft.format === 'coh-map-draft-v1' ? 14 : draft.revision;
-  requireDraft(revision === 14 || revision === 15);
+  requireDraft(revision === 14 || revision === 15 || revision === 16);
   const source = sourceOf(draft.world, draft.grade, draft.seed);
   const { signature, siteRule } = draft;
-  requireDraft(siteRule === undefined || (revision === 15 && (siteRule === 1 || siteRule === 2)));
+  requireDraft(
+    revision === 16
+      ? siteRule === 2
+      : siteRule === undefined || (revision === 15 && (siteRule === 1 || siteRule === 2)),
+  );
   return { source, revision, signature, siteRule, restore: (base: Field) => restore(base, draft, revision) };
 }
 
@@ -80,15 +85,7 @@ function restore(base: Field, d: Draft, revision: number): Field {
       d.heights.length === n &&
       d.heights.every((h, i) => (base.surface || land[i] ? valid(h, -90, 180) : h === 0)),
   );
-  const { sky, fog, light, intensity, wind } = d.weather;
-  requireDraft(
-    typeof sky === 'string' &&
-      Object.hasOwnProperty.call(skies, sky) &&
-      valid(fog) &&
-      valid(light) &&
-      valid(intensity) &&
-      valid(wind, -100),
-  );
+  requireDraft(validWeather(d.weather, revision === 16));
   const point = (p: { x: number; y: number }) =>
     p && Number.isFinite(p.x) && Number.isFinite(p.y) && inside(base, p);
   requireDraft(Array.isArray(d.pins) && d.pins.length <= pinLimit);
@@ -139,7 +136,7 @@ function restore(base: Field, d: Draft, revision: number): Field {
     land,
     heights: Float32Array.from(d.heights),
     pins,
-    weather: { sky, fog, light, intensity, wind },
+    weather: structuredClone(d.weather),
   };
   return placeRocks(base, field, rocks);
 }

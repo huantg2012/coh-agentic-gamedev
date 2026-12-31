@@ -37,13 +37,7 @@ export const labels: Record<Kind, string> = {
 export const isEnemy = (kind: Kind) => kind === 'patrol' || kind === 'paint' || kind === 'mist';
 export type Pin = Vector2 & { id: string; kind: Kind; name: string; end?: Vector2 };
 export const skies = { clear: '无降水', rain: '雨幕', ash: '飞灰', snow: '飘雪' };
-export type Weather = {
-  sky: keyof typeof skies;
-  fog: number;
-  light: number;
-  wind: number;
-  intensity: number;
-};
+export type Weather = import('@/generation/world-study/rift-weather').RiftWeather;
 type Rect = [number, number, number, number];
 interface SpatialRecord {
   attempts?: readonly import('@/generation/world-study/r100-production-map').NativeSpatialReplayAttemptTrace[];
@@ -225,8 +219,10 @@ export function fromProduction(
       ms,
       notes,
     },
-    // Neutral workshop lighting. Production atmosphere is part of each renderer.
-    weather: { sky: 'clear', fog: 20, light: 65, intensity: 50, wind: 10 },
+    // Edits never mutate the frozen weather on the source surface.
+    weather: native.surface?.weather
+      ? structuredClone(native.surface.weather)
+      : { sky: 'clear', fog: 20, light: 65, intensity: 50, wind: 10 },
   };
 }
 

@@ -4,6 +4,8 @@ import {
   createEarlyWorkshopRecipe,
   createR100AutomaticRecipe,
   createR100ProductionRecipe,
+  createR100DistrictRecipe,
+  createR100EnvironmentRecipe,
 } from '@/generation/world-study/r100-package';
 import type { readDraft } from './draft';
 import { fromProduction, type Source } from './model';
@@ -16,17 +18,24 @@ export async function loadWorkshopMap(
   source: Source,
   signal: AbortSignal,
   imported?: ReturnType<typeof readDraft>,
+  version?: 15 | 16,
 ) {
   const start = performance.now();
   let requests = 0;
   const { world, seed, grade } = source;
   const revision14 = () => createR100AutomaticRecipe(world, seed, grade, true, true);
+  const district = () => createR100DistrictRecipe(world, seed, grade);
+  const environment = () => createR100EnvironmentRecipe(world, seed, grade);
   const current = () => createR100ProductionRecipe(world, seed, grade);
   const preview = () => createEarlyWorkshopRecipe(world, seed, grade);
+  const revision = imported?.revision ?? version;
   let candidates = [current];
-  if (imported?.revision === 14) candidates = [revision14];
-  else if (imported?.siteRule === 1) candidates = [preview];
-  else if (imported && imported.siteRule === undefined) candidates.push(preview);
+  if (revision === 14) candidates = [revision14];
+  else if (revision === 16) candidates = [environment];
+  else if (revision === 15) {
+    candidates = imported?.siteRule === 1 ? [preview] : [district];
+    if (imported && imported.siteRule === undefined) candidates.push(preview);
+  }
 
   for (const create of candidates) {
     signal.throwIfAborted();

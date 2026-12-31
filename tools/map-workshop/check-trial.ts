@@ -135,7 +135,7 @@ function check(source: Source, edits: boolean, signature?: string) {
   d.pins.push(second, extra, { id: 'draft-cover', name: labels.cover, kind: 'cover', ...cover });
   d.pins.push({ ...replace(patrol, patrol.end!), id: 'draft-enemy', end: { x: patrol.x, y: patrol.y } });
   d.heights[heat] = d.heights[heat]! + 1;
-  d.weather = { sky: 'rain', fog: 61, light: 43, wind: -33, intensity: 76 };
+  d.weather = { ...d.weather, sky: 'rain', fog: 61, light: 43, wind: -33, intensity: 76 };
 
   // Cut a new opening clear of every pin. Move a real mesh and ensure
   // projection, triangle collision data and environmental anchors are rebuilt.

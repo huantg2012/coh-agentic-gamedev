@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { fromProduction } from '@/dev/map-workshop/model';
+import { serialize, readDraft } from '@/dev/map-workshop/draft';
+import { compileTrial } from '@/dev/map-workshop/trial-map';
 import { readFileSync } from 'node:fs';
 import { executeRiftGeneration } from '@/generation/rift-generation-execute';
 import { hydrateRiftGeneration, riftGenerationTransferables } from '@/generation/rift-generation-protocol';
@@ -43,6 +46,21 @@ for (const [id, grade, seed] of [
   assert.equal(master.algorithmRevision, 16);
   const surface = master.surface!;
   assert.deepEqual(surface.weather, weather);
+  const base = fromProduction({ world: id, grade, seed }, generation, world!, wire.generationMs);
+  assert.deepEqual(base.weather, weather);
+  assert.notEqual(base.weather.cycle, weather.cycle);
+  const draft = serialize(base);
+  for (const bad of [undefined, { ...weather.cycle, mask: -1 }, { ...weather.cycle, swing: NaN }]) {
+    assert.throws(() =>
+      readDraft(JSON.stringify({ ...draft, weather: { ...weather, cycle: bad } })).restore(base),
+    );
+  }
+  const edited = { ...draft, weather: { ...weather, cycle: { ...weather.cycle, phase: 50 } } };
+  const text = JSON.stringify(edited);
+  const trial = compileTrial(wire, text);
+  assert.deepEqual(trial.map.native.surface.weather, edited.weather);
+  assert.deepEqual(serialize(readDraft(text).restore(base)), edited);
+  assert.deepEqual(wire.identity.generation, generation);
   assert.notEqual(wire.identity.signature, r15.identity.signature);
   const deck = surface.decks[0]!;
   const roof = surface.structures.find((m) => m.kind === 'roof')!;

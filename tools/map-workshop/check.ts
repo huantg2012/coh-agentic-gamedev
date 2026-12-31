@@ -200,7 +200,7 @@ function checkDraft(base: Field, body: ReturnType<typeof nativeBodyCollision>) {
   stamp(draft, 'cut', center(draft, exit), 16, 0);
   assert.equal(draft.heights[exit], 0);
   assert(inspect(draft).invalid.has('exit'));
-  draft.weather = { sky: 'rain', fog: 55, intensity: 70, light: 42, wind: -60 };
+  draft.weather = { ...draft.weather, sky: 'rain', fog: 55, intensity: 70, light: 42, wind: -60 };
   const imported = readDraft(JSON.stringify(serialize(draft)));
   assert.deepEqual(imported.source, sourceOf(base.world, base.grade, base.seed));
   const restored = imported.restore(base);
