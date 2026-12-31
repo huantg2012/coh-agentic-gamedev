@@ -10,6 +10,7 @@ import { discernible } from '../../src/systems/crystal/field-focus.ts';
 import { riftMetres } from '../../src/config/rift-distance.ts';
 import { forecastSight } from '../../src/systems/rift-sight.ts';
 import { FIELD_CURVES } from '../../src/generated/rift-field-pressure.ts';
+import { compactTrip } from './compact-trip.mjs';
 import { validateResume } from './reload.mjs';
 import { worlds, grades, jobs, seeds } from './jobs.mjs';
 import { groupReport, survived, metGoal, offered, decisions, loss, percentile, round, sameDecision, tripKey } from './metrics.mjs';
@@ -72,34 +73,8 @@ if (!folder && !districts) {
   }
 }
 
-// Keep the evidence that feeds the published metrics. Drop debug probes,
-// per-frame tracking and screenshots. Death is a valid outcome, never a retry.
-function keep(row) {
-  const fields = ['world', 'grade', 'requested', 'actual', 'hash', 'options', 'gradeRules', 'kit',
-    'goal', 'collected', 'fights', 'decision', 'reason', 'settled', 'saved', 'returned', 'hazards', 'pace', 'loot'];
-  const result = Object.fromEntries(fields.map(k => [k, row[k]]));
-  if (districts) Object.assign(result, { space: row.space, paid: row.paid, wall: row.wall });
-  const pick = (o, keys) => o && Object.fromEntries(keys.split(' ').map(k => [k, o[k]]));
-  result.start = pick(row.start, 'ms at hp poll assim wear load forwardMetres');
-  result.return = pick(row.return, 'ms at hp poll load fuel');
-  result.end = pick(row.end, 'ms at hp poll load fuel wear kills assim');
-  result.totals = pick(row.totals, 'swings hits kills damage lostHp paid cancelled wear saturatedMs assimilation');
-  result.choices = row.choices.map(c => pick(c, 'first last g form kind duty ground at atDecision distance range bearing lead minVisibility'));
-  result.arrivals = row.arrivals;
-  result.swings = row.swings.map(({ms, contact, hit}) => ({ms, contact, hit}));
-  // A player may draw several patrols and take damage without landing
-  // a hit. Preserve those contacts separately from attack-based fights.
-  result.events = row.events.filter(([, e]) =>
-    ['取到', '重新靠近出口', '追击', '脱身', '追上', '受伤'].includes(e)
-    || (districts && ['绕开', '无通路', '阶段'].includes(e))
-    // One-second waypoints power the player trace in the district atlas.
-    // Older archives retain their original cap-only sampling policy.
-    || (e === '位置' && (districts || row.pace.firstFullMs)));
-  return result;
-}
-
 const output = districts ? join(districtFolder, 'r15-runs.jsonl') : artifact;
-const rows = folder ? plans.map(load).map(keep) : lines(output).filter(j => selected.includes(j.grade));
+const rows = folder ? plans.map(plan => compactTrip(load(plan), districts)) : lines(output).filter(j => selected.includes(j.grade));
 const index = new Map(rows.map(r => [tripKey(r), r]));
 assert.equal(rows.length, plans.length);
 assert.equal(index.size, rows.length);
