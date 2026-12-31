@@ -462,10 +462,13 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
   }
 
   function block(b: RiftBlock) {
-    const wide = b.sizeX >= b.sizeY,
+    const wide = !b.sideways && b.sizeX >= b.sizeY,
       l = wide ? b.sizeX : b.sizeY,
       w = wide ? b.sizeY : b.sizeX;
-    const p: Point = wide ? (u, v, h) => lift(b.x + u, b.y + v, h) : (u, v, h) => lift(b.x - v, b.y + u, h);
+    const sign = b.reversed ? -1 : 1;
+    const p: Point = wide
+      ? (u, v, h) => lift(b.x + sign * u, b.y + sign * v, h)
+      : (u, v, h) => lift(b.x - sign * v, b.y + sign * u, h);
     if (b.kind === 'roof') {
       const first = frame.positions.length;
       roof(p, l, w, b.bottom);
@@ -479,7 +482,8 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
       top = h - (supply ? (kiln ? 5 : 3) : 0),
       z = w * 0.5 - 3;
     if (high && grove) {
-      rootWall(p, l, h, wall, Math.sin((b.x + b.y) * 0.17) > 0 ? 1 : -1);
+      const origin = b.patternOrigin ?? b;
+      rootWall(p, l, h, wall, Math.sin((origin.x + origin.y) * 0.17) > 0 ? 1 : -1);
       return;
     }
     if (!grove && !kiln && b.kind === 'post') {
@@ -721,6 +725,10 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
   function bridge(d: RiftDeck) {
     const { halfLength: l, halfWidth: w, span, rise } = d;
     const p: Point = (u, v, h) => {
+      if (d.reversed) {
+        u = -u;
+        v = -v;
+      }
       const a = deckPoint(d, u, d.axis === 'y' ? -v : v);
       // Even an outer rail cap takes its bearing on the centreline.
       const centre = deckPoint(d, u);

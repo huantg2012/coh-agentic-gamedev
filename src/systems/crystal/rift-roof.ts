@@ -23,7 +23,7 @@ export function rainContact(
 
   for (const b of s.structures) {
     if (b.kind !== 'roof') continue;
-    const wide = b.sizeX >= b.sizeY;
+    const wide = !b.sideways && b.sizeX >= b.sizeY;
     const rx = Math.max(b.sizeX, b.sizeY) / 2, rz = Math.min(b.sizeX, b.sizeY) / 2;
     const u = wide ? tailX - b.x : z - b.y, v = wide ? z - b.y : b.x - tailX;
     const du = 2 * rx / roofDivisions(2 * rx), dv = 2 * rz / roofDivisions(2 * rz);

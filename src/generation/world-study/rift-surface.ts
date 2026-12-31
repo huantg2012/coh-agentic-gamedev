@@ -9,7 +9,12 @@ import type { Vector2 } from '@/types/game-types';
 import type { DistrictPlan } from './rift-districts';
 import type { RiftWeather } from './rift-weather';
 
-export interface RiftDeck extends Vector2 {
+/** Draft-only art direction. The footprint and traversal still use the
+ * unsigned axis, but a half turn must swap both ends of the model. */
+interface OrientedPart extends Vector2 {
+  readonly reversed?: true;
+}
+export interface RiftDeck extends OrientedPart {
   readonly axis: 'x' | 'y';
   readonly halfLength: number;
   readonly halfWidth: number;
@@ -19,7 +24,11 @@ export interface RiftDeck extends Vector2 {
   readonly thickness: number;
   readonly name: string;
 }
-export interface RiftBlock extends Vector2 {
+export interface RiftBlock extends OrientedPart {
+  /** A square footprint cannot encode which way the model faces. */
+  readonly sideways?: true;
+  /** Moving a draft wall must not regenerate its asymmetric root pattern. */
+  readonly patternOrigin?: Vector2;
   readonly sizeX: number;
   readonly sizeY: number;
   readonly height: number;

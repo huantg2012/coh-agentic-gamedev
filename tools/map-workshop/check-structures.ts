@@ -12,6 +12,8 @@ import {
   deckCross, deckLong, deckPoint, floorHeight, groundHeight, type RiftSurface, type RiftDeck,
 } from '@/generation/world-study/rift-surface';
 import { buildRiftStructures } from '@/systems/crystal/rift-structures';
+import { editFacility, facilities, type Facility } from '@/dev/map-workshop/facilities';
+import { fromProduction, type Field } from '@/dev/map-workshop/model';
 import riftSites from '@/dev/showroom/rift-sites.models';
 
 const near = (a:number, b:number, tag:string) => assert(Math.abs(a-b)<.0003, tag+' · '+a+' / '+b);
@@ -177,6 +179,49 @@ async function checkArchives(entries: Map<string, T.Object3D[]>) {
   console.log('九件设施的标准件与各自最新归档素模逐面一致。');
 }
 
+// A width/length swap can pass footprint tests while boxes, hanging roots
+// and end fittings stay in place after 180 degrees. Check the actual vertices.
+function checkQuarterTurns(field: Field) {
+  const s = field.surface!;
+  const heights = new Float32Array(s.heights.length);
+  function points(site: Facility) {
+    const meshes = buildRiftStructures({
+      ...s, heights, structures: site.blocks, decks: site.deck ? [site.deck] : [],
+    });
+    const result = meshes.map(mesh => mesh.geometry.getAttribute('position'));
+    for (const m of meshes) {
+      m.geometry.dispose();
+      m.material.dispose();
+    }
+    return result;
+  }
+  for (const type of ['supply', 'building', 'deck'] as const) {
+    const first = facilities(field).find(p => p.type === type)!;
+    const initial = points(first);
+    let turned = field;
+    for (let step = 1; step <= 4; step++) {
+      turned = editFacility(turned,first.id,'turn');
+      const site = facilities(turned).find(p => p.id === first.id)!;
+      assert.equal(site.turns,step%4);
+      const actual = points(site);
+      assert.equal(actual.length,initial.length);
+      const tag = type + ' ' + step * 90;
+      for (const [j, old] of initial.entries()) {
+        const current = actual[j]!;
+        assert.equal(old.count,current.count);
+        for (let i = 0; i < old.count; i++) {
+          let x = old.getX(i)-first.x, y = old.getZ(i)-first.y;
+          for (let n = 0; n < step; n++) [x,y] = [-y,x];
+          near(current.getX(i)-site.x,x,tag);
+          near(current.getZ(i)-site.y,y,tag);
+          near(current.getY(i),old.getY(i),tag);
+        }
+      }
+      if (step === 4) assert.deepEqual(site, first);
+    }
+  }
+}
+
 function variants(s: RiftSurface, world: Parameters<typeof createRiftRelief>[0]) {
   const kit = facilityParts(createRiftRelief(world), s.districts.archetype);
   const heights = new Float32Array(s.heights.length);
@@ -218,7 +263,9 @@ if (process.argv.includes('--archive')) await checkArchives(shapes);
 
 const families=new Set<number>();
 for(const [world,seed] of [['crystal-fibre',156],['cinder-ridge',92],['ruptured-film',156]] as const) {
-  const map=createR100ProductionMap(createR100ProductionRecipe(world,seed,'low'));
+  const recipe = createR100ProductionRecipe(world,seed,'low');
+  const map = createR100ProductionMap(recipe);
+  checkQuarterTurns(fromProduction({world,seed,grade:'low'},recipe,map,0));
   const s=map.native!.surface!;
   assert(s.decks.length);
   const dimensions = (kind: string) => exhibits.get('rift-sites/' + world + '/' + kind)!.getSize(new T.Vector3());

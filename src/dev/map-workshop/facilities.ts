@@ -46,12 +46,21 @@ export function facilities(f: Field): Facility[] {
     };
     const { x, y, turns } = change,
       turn = turns % 2;
+    // The frame for an unedited long Y axis is a clockwise quarter turn.
+    // Crossing 180 degrees reverses both local axes, including on a Y-first part.
+    const facing = (alongY: boolean) =>
+      (turns + Number(alongY)) % 4 >= 2 ? { reversed: true as const } : {};
     const blocks = parts.map((part) => {
       let dx = part.x - anchor.x,
         dy = part.y - anchor.y;
       for (let i = 0; i < turns; i++) [dx, dy] = [-dy, dx];
       return {
         ...part,
+        ...facing(part.sizeY > part.sizeX),
+        ...(turn && part.sizeX === part.sizeY ? { sideways: true as const } : {}),
+        ...((part.kind === 'wall' || part.kind === 'post') && (x + dx !== part.x || y + dy !== part.y)
+          ? { patternOrigin: { x: part.x, y: part.y } }
+          : {}),
         x: x + dx,
         y: y + dy,
         sizeX: turn ? part.sizeY : part.sizeX,
@@ -66,7 +75,7 @@ export function facilities(f: Field): Facility[] {
       blocks,
       spanX: turn ? sizeY : sizeX,
       spanY: turn ? sizeX : sizeY,
-      deck: bridge && { ...bridge, x, y, axis: turn ? axis : bridge.axis },
+      deck: bridge && { ...bridge, ...facing(bridge.axis === 'y'), x, y, axis: turn ? axis : bridge.axis },
     });
   }
   for (const d of f.surface.decks)
