@@ -102,7 +102,9 @@ try {
         const download = page.waitForEvent('download');
         await page.locator('#save').click();
         const path = await (await download).path();
-        return { path, file: JSON.parse(await readFile(path, 'utf8')) };
+        const file = JSON.parse(await readFile(path, 'utf8'));
+        if (await page.isVisible('#downloaded')) await page.click('#downloaded');
+        return { path, file };
       }
       if (touch) {
         const original = (await saveDraft()).file;
@@ -286,7 +288,36 @@ try {
           const kind = { 巡逻: 'patrol', 附地群落: 'paint', 漂浮群落: 'mist' }[label];
           assert(kind && species);
           await page.click('#scatter');
+          // Cancel a download at the browser boundary. A click alone
+          // cannot count as a successful write of this edited revision.
+          await page.evaluate(() => {
+            const original = HTMLAnchorElement.prototype.click;
+            HTMLAnchorElement.prototype.click = function () {
+              HTMLAnchorElement.prototype.click = original;
+              if (!this.download) original.call(this);
+            };
+          });
+          await page.click('#save');
+          assert.match(await page.innerText('#stamp'), /下载待确认/);
+          assert(await page.isVisible('#downloaded'));
+          const protectedDraft = () => page.evaluate(() =>
+            !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+          assert(await protectedDraft());
+          let discarded;
+          page.once('dialog', async (dialog) => {
+            discarded = dialog.message();
+            await dialog.dismiss();
+          });
+          await page.click('#generate');
+          assert.match(discarded, /还未确认草案/);
+          await page.click('#undo');
+          assert(await page.isHidden('#downloaded'));
+          assert(!(await protectedDraft()));
+          await page.click('#redo');
+          assert(await page.isVisible('#downloaded'));
           const edited = (await saveDraft()).file;
+          assert(!(await protectedDraft()));
+          assert.match(await page.innerText('#stamp'), /已保存/);
           const additions = edited.pins.slice(start.file.pins.length);
           assert(additions.length && additions.every((p) => p.kind === kind && p.name === species));
           await page.click('#undo');
@@ -681,6 +712,9 @@ try {
       const download = page.waitForEvent('download');
       await page.locator('#save').click();
       const exported = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+      assert.match(await page.innerText('#stamp'), /下载待确认/);
+      await page.click('#downloaded');
+      assert.match(await page.innerText('#stamp'), /已保存/);
       assert.equal(exported.weather.sky, sky);
       assert.equal(exported.world, world);
       if (process.env.TRIAL_DESIGN) {

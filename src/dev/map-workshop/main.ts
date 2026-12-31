@@ -111,7 +111,11 @@ el('source').addEventListener('input', () => {
 let trialSource: RiftGenerationWire | undefined;
 let request: AbortController | undefined;
 let archived = false;
-let base: Field, draft: Field, saved: Field, check: Inspection;
+let base: Field, draft: Field, check: Inspection;
+// A browser download request can be cancelled after the link is clicked.
+// Track the exact immutable version, including after undo or redo.
+const saved = new WeakSet<Field>();
+const requestedDownloads = new WeakSet<Field>();
 let preview: ReturnType<typeof createPreview> | undefined;
 let loadingPreview = false;
 let stopPlayback: (() => void) | undefined;
@@ -132,7 +136,8 @@ function notice(text: string) {
   noteTimer = window.setTimeout(() => (el('notice').hidden = true), 5000);
 }
 const shown = () => (state.comparing ? base : draft);
-const unsaved = () => draft && saved !== draft;
+const unsaved = () => draft && !saved.has(draft);
+const awaitingDownload = () => unsaved() && requestedDownloads.has(draft);
 
 const approaching = () =>
   state.stage === 'enemies' && !state.model && !state.comparing && !!state.searchReview?.approach;
@@ -307,6 +312,8 @@ function refresh() {
     ' 格</span> · <span>每格 ' +
     f.unit +
     ' 像素</span></small>';
+  el('download-check').hidden = !awaitingDownload();
+  const exportStatus = awaitingDownload() ? '下载待确认' : unsaved() ? '尚未导出' : '已保存';
   const early = earlyPreview(f);
   el('stamp').textContent = !f.surface
     ? '历史底图　/　修订 14'
@@ -318,7 +325,7 @@ function refresh() {
         ? f.record.revision === 15
           ? '修订 15 底图　/　可编辑'
           : archived ? '验收底图　/　可编辑' : '正式生成　/　可编辑'
-        : (early ? '修订 ' + f.record.revision + ' 早期预览' : '独立草案') + (unsaved() ? '　/　尚未导出' : '　/　已保存');
+        : (early ? '修订 ' + f.record.revision + ' 早期预览' : '独立草案') + '　/　' + exportStatus;
   el('legend').innerHTML = step() < 2 ? '' : legend(layers(), model);
   if (state.searchReview && state.stage === 'enemies' && !model && !state.comparing) {
     const { index } = state.searchReview;
@@ -450,7 +457,10 @@ function restoreStep(redo: boolean) {
 }
 
 async function generate(source: Source, imported?: ReturnType<typeof readDraft>) {
-  if (unsaved() && !confirm('当前草案尚未导出。继续会替换草案和撤销记录，确定继续吗？')) return;
+  if (unsaved()) {
+    const status = awaitingDownload() ? '还未确认草案已下载到本机。' : '当前草案尚未导出。';
+    if (!confirm(status + '继续会替换草案和撤销记录，确定继续吗？')) return;
+  }
   request?.abort();
   const ticket = (request = new AbortController());
   el('waiting').hidden = false;
@@ -466,7 +476,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
   showProgress();
   const timer = window.setInterval(showProgress, 1000);
   el('notice').hidden = true;
-  for (const id of ['panel', 'checks', 'source', 'open', 'save', 'trial']) el(id).inert = true;
+  for (const id of ['panel', 'checks', 'source', 'open', 'save', 'downloaded', 'trial']) el(id).inert = true;
   document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = true;
   try {
     const revision = draft
@@ -496,7 +506,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     state.compareWatches = false;
     state.searchReview = undefined;
     if (import.meta.env.DEV) trialSource = wire;
-    saved = restored;
+    saved.add(restored);
     past.length = future.length = 0;
     world.value = source.world;
     grade.value = source.grade;
@@ -557,7 +567,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
       el('waiting').hidden = !!draft;
       el('cancel').hidden = true;
       el('waiting').querySelector('span')!.textContent = '调整参数后点击「生成底图」，或导入已保存的草案。';
-      for (const id of ['panel', 'checks', 'source', 'open', 'save', 'trial']) el(id).inert = false;
+      for (const id of ['panel', 'checks', 'source', 'open', 'save', 'downloaded', 'trial']) el(id).inert = false;
       document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = false;
       button('save').disabled = !draft;
     }
@@ -641,8 +651,17 @@ button('save').onclick = () => {
   a.download = 'rift-' + draft.world + '-' + draft.grade + '-' + draft.seed + '.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 20000);
-  saved = draft;
+  if (unsaved()) {
+    requestedDownloads.add(draft);
+    refresh();
+    el('download-check').scrollIntoView({ block: 'nearest' });
+  }
+};
+button('downloaded').onclick = () => {
+  if (request || !awaitingDownload()) return;
+  saved.add(draft);
   refresh();
+  button('save').focus({ preventScroll: true });
 };
 const file = el<HTMLInputElement>('file');
 button('open').onclick = () => file.click();

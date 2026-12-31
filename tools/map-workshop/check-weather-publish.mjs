@@ -81,7 +81,9 @@ try {
     const downloading = p.waitForEvent('download');
     await p.click('#save');
     const file = await (await downloading).path();
-    return { file, data: JSON.parse(await readFile(file, 'utf8')) };
+    const data = JSON.parse(await readFile(file, 'utf8'));
+    if (await p.isVisible('#downloaded')) await p.click('#downloaded');
+    return { file, data };
   };
   // Keep the same imported module instance that was present at departure.
   await p.evaluate(async () => {

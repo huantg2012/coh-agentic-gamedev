@@ -43,7 +43,9 @@ try {
       await page.click('#save');
       const file = await waiting;
       const path = await file.path();
-      return { path, draft: JSON.parse(await readFile(path, 'utf8')) };
+      const draft = JSON.parse(await readFile(path, 'utf8'));
+      if (await page.isVisible('#downloaded')) await page.click('#downloaded');
+      return { path, draft };
     };
     await page.goto(
       server.resolvedUrls.local[0] + 'map-workshop.html?revision=16&world=' + world + '&grade=low&seed=156',
