@@ -1,6 +1,8 @@
 import { restoreProceduralWorld } from '@/managers/rift-recovery';
 import { installProceduralRiftRecovery, prepareProceduralRecovery, withPreparedProceduralRecovery } from './rift-recovery';
 import { prepareR100Presentation } from '@/systems/r100-world-presentation';
+import { loadCrystalModels } from '@/systems/crystal/admission';
+import type { ModelBank } from '@/systems/crystal/models';
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { inventoryStore } from '@/systems/inventory-store';
 import type { RiftRecoveryState } from '@/systems/rift-recovery-state';
@@ -97,15 +99,27 @@ export async function loadExpedition(host: Phaser.Scene, enter?: ExpeditionEntry
       return 'entered';
     }
     installProceduralRiftRecovery();
-    if (identity?.worldId === 'procedural-rift') await prepareProceduralRecovery(identity, { signal: controller.signal });
+    let models: Promise<ModelBank> | undefined;
+    if (identity?.worldId === 'procedural-rift') await prepareProceduralRecovery(identity, {
+      signal: controller.signal,
+      onColdCrystal(profile, titan) {
+        models = loadCrystalModels(controller.signal, profile, undefined, titan);
+        // Observe early failures, but keep the original promise. Recovery
+        // errors take precedence and an invalid map never gets a presentation.
+        void models.catch(() => {});
+      },
+    });
     if (identity?.generation?.version === 3) {
       // Decode the visible grip and sleeves during the existing world load.
       // A committed strike may have already removed its weapon from the belt.
       const state = snapshot.checkpoint?.state as RiftRecoveryState | undefined;
       const weapon = state?.phase === 'active' ? state.combat?.plan?.start?.weapon : undefined;
       const inventory = snapshot.inventory;
+      const recipe = identity.generation, world = restoreProceduralWorld(identity)!;
+      const present = (crystalModels?: ModelBank) =>
+        prepareR100Presentation(recipe, { signal: controller.signal, world, crystalModels });
       await Promise.all([
-        prepareR100Presentation(identity.generation, { signal: controller.signal, world: restoreProceduralWorld(identity)! }),
+        models ? models.then(present) : present(),
         identity.generation.crystalView && inventory &&
           import('@/systems/outfit/field-kit').then(({ warmNearKit }) => warmNearKit(inventory, weapon, controller.signal)),
       ]);

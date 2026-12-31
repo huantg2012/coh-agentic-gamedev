@@ -12,6 +12,7 @@ import { r100PresentationIdentity, validR100PresentationState } from '@/systems/
 import { createR100ProductionRecipe, selectR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import type { PollutionGrade } from '@/generation/world-study/pollution-grade';
+import type { TitanRules } from '@/generation/world-study/field-pressure';
 import type { WorldProductionMap } from '@/generation/world-study/production-map';
 import type { WorldProductionRecipe, WorldProductionRecipeV3 } from '@/generation/world-study/production-recipe';
 import { validateHostRuntimeSnapshot } from '@/systems/contamination-host-system';
@@ -167,12 +168,19 @@ export function hasPreparedProceduralLayout(identity: RiftCheckpoint['identity']
   catch { return false; }
 }
 
-export async function prepareProceduralRecovery(identity: RiftCheckpoint['identity'], options: ProceduralPreparationOptions = {}): Promise<void> {
+export async function prepareProceduralRecovery(identity: RiftCheckpoint['identity'], options: ProceduralPreparationOptions & {
+  readonly onColdCrystal?: (profile: string, titan?: TitanRules['kind']) => void;
+} = {}): Promise<void> {
   throwIfCancelled(options.signal);
   if (!validProceduralIdentity(identity)) throw new Error('Invalid saved world recipe');
   if (hasPreparedProceduralLayout(identity)) return;
   // A caller changing its object while the worker runs cannot change the promise being generated.
-  await prepareGeneratedLayout({ kind: 'recovery', identity: structuredClone(identity) }, options);
+  const frozen = structuredClone(identity), recipe = frozen.generation;
+  // Revision 16 has already checked the profile and its matching titan kind.
+  // Only those two asset selectors may leave before map identity verification.
+  if (recipe?.version === 3 && recipe.package.algorithmRevision === 16 && recipe.crystalView)
+    options.onColdCrystal?.(recipe.nativeDefinition.profile, recipe.contentDefinition.hunt?.titan?.kind);
+  await prepareGeneratedLayout({ kind: 'recovery', identity: frozen }, options);
 }
 
 /** Sync admission after async preparation must fail closed, never regenerate on a cache miss. */
