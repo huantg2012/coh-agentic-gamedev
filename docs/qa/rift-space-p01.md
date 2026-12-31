@@ -71,6 +71,18 @@
 
 对照程序见[实际浏览器步行和读档](../../tools/map-workshop/check-surface-recovery.mjs)。另有[同帧移动恢复](../../tools/map-workshop/check-surface-recovery-step.ts)、[导航与追击](../../tools/map-workshop/check-surface-navigation.ts)、[战斗与工具](../../tools/map-workshop/check-surface-combat.ts)和[正式玩家移动](../../src/systems/native-surface-motion.ts)。
 
+### 同一套设施在陈列室与整关巡览中的表现
+
+生产构建曾因新构件缺少陈列室入口而中止。现在转台[直接调用正式构件生成器](../../src/dev/showroom/rift-sites.models.ts)，能检索三地各三件设施白模。整关巡览早先把行走灰模和漫游眼高固定在平面，导致场景出现错位。巡览现在读取正式地表、桥屋、移动层与角色眼高。此处仅用于检查立体关系。实战从净化点出发，编辑与草案试玩在地图工坊进行。
+
+| 现场观察 | 实拍 |
+|---|---|
+| 晶化林床低污染 156。桥顶朝纵向坡道看，桥下横向看出口，两个机位都在跨中平段 | [桥上](artifacts/rift-space/grove-bridge.jpg) · [桥下](artifacts/rift-space/grove-underpass.jpg) |
+| 余烬脊中污染 92。棚内的实墙、矮窗与出口同时可见 | [棚内](artifacts/rift-space/kilns-shelter.jpg) |
+| 破膜盆地重污染 156。从桥上看对岸设施和船墓轮廓 | [栈桥](artifacts/rift-space/soundings-bridge.jpg) |
+
+[复现入口与机位](../dev/model-showroom.md#在裂隙中观察桥面桥下与屋内)说明转台与实图的区别。浏览器还验证了行走灰模、移动和复位。
+
 ## 两轮设施选址具体改变了什么
 
 初版能保证桥可通、门可过，但与物资的关系很弱。第二轮优先把能容纳完整站位的非安全搜索点纳入房间，高架选址同时考虑观察角度、已有巡逻起点和改道距离。对每张图复用同一份陆地、岩体、出生、资源与巡逻输入，再分别重做两版设施与受其影响的地貌。表中“初版”指修订 15 的首轮选址，修订 14 没有这些设施。
@@ -162,6 +174,7 @@
 | 核对运行时、工坊和编辑前后状态 | `npm run check:map-workshop` |
 | 核对固定、补充和留出样本能否编译试玩 | `npm run check:map-workshop:cohort` |
 | 工作线程生成、编辑、导入、上下桥试玩与回看 | `npm run check:map-workshop:browser` |
+| 陈列室的九件构件与三地整关巡览 | `node tools/map-workshop/check-showroom-browser.mjs`，可分别加 `--catalog` 或 `--tours` |
 | 从正式出发口步行、跨层恢复和进屋 | `node tools/map-workshop/check-surface-recovery.mjs crystal-fibre --shelter`，另两地换为 `cinder-ridge` 和 `ruptured-film` |
 | 打印固定组，补充或留出组更换种子 | `node --import tsx tools/field-pressure/check-districts.ts --csv`，另两组分别追加 `--seeds=103,1789,65651` 与 `--seeds=0,426618553,4294967295` |
 | 旧行程与不同引擎地图身份 | `npm run check:field-routes:legacy` 和 `npm run check:field-routes:identity` |

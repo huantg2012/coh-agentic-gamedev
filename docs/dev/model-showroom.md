@@ -22,6 +22,12 @@
 
 ## 整关建模
 
+### 在裂隙中观察桥面、桥下与屋内
+
+在陈列室搜索「设施白模」，可以单独查看三地各一座高架、一间建筑和一件补给掩体。例如[盘根桥](../../model-showroom.html?model=rift-sites/crystal-fibre/crossing)、[装料棚](../../model-showroom.html?model=rift-sites/cinder-ridge/shelter)和[盆地补给掩体](../../model-showroom.html?model=rift-sites/ruptured-film/supply)。转台使用平地上的标准构件，尺寸取自[正式布置规则](../../src/generation/world-study/rift-facilities.ts)。这里只检查通行空间和视觉轮廓，未做成品美术验收。
+
+整关巡览按正式配方生成起伏地形和实际设施。机位菜单中的桥面、桥下和屋内分别从局部落脚高度向上取守灯人眼高。可以在[晶林桥面](../../model-showroom.html?study=grove&grade=low&view=bridge)、[同一座桥下](../../model-showroom.html?study=grove&grade=low&view=underpass)、[装料棚内](../../model-showroom.html?study=kilns&grade=medium&view=shelter)或[船墓栈桥](../../model-showroom.html?study=soundings&grade=severe&view=bridge)切换分层和机位。「从出生点步行」从正式出生点出发，沿坡上桥，横穿桥下。巡览没有交战和翻找。要编辑、试走和复盘，请从启动页进入[地图工坊](../../map-workshop.html)。
+
 ### 在陈列室和工坊切换模型细节
 
 三个第一人称裂隙共 30 种普通生物，每种各有低、中、重污染三档。另有 3 只重污染巨兽。这 93 个条目在游戏、陈列室和建模工坊中共用三档模型。LOD 指模型的细节等级。污染档决定长出哪些组织或佩戴哪些装备。LOD 决定用多少三角面画出同一档的造型。
