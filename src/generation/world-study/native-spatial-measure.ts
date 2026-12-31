@@ -154,8 +154,16 @@ export interface NativeSpatialGeometryDiagnostic {
 }
 export type NativeSpatialGeometryDiagnosticObserver=(diagnostic:NativeSpatialGeometryDiagnostic)=>void;
 export function evaluateNativeSpatialGeometry(geometry:NativeSpatialGeometry,groups:NativeSpatialGroupResult,policy:NativeSpatialPolicy,world:NativeSpatialWorldIntent,
-  holeAuthoring?:Readonly<{placements:readonly NativeSpatialHolePlacement[];profiles:readonly NativeSpatialHoleProfile[]}>,bayAuthoring?:NativeSpatialBayAuthoring,observe?:NativeSpatialGeometryDiagnosticObserver,deepSpanDiagnosticOnly=false):NativeSpatialGateResult {
+  holeAuthoring?:Readonly<{placements:readonly NativeSpatialHolePlacement[];profiles:readonly NativeSpatialHoleProfile[]}>,bayAuthoring?:NativeSpatialBayAuthoring,observe?:NativeSpatialGeometryDiagnosticObserver,
+  deepSpanDiagnosticOnly=false,source?:'qualified-native-auto'):NativeSpatialGateResult {
   const {cols,rows}=geometry.terrain,structuralTree=nativePrimitiveTree(groups.structures.flatMap(s=>s.boundary)),count=cols*rows;
+  // Only the automatic pipeline passes the unmodified result of identification
+  // and area qualification. Each solid triangle belongs to one assembly and
+  // each internal hole edge is also a physical VOID edge. Thus, for complete
+  // groups, min(structure, VOID) = min(solid, VOID), including the outer shore.
+  // Keep the independent query for rejected, partial or caller-supplied groups.
+  const reuseSolid = source === 'qualified-native-auto' && geometry.solidTree !== undefined &&
+    !groups.rejected.length && groups.structures.reduce((n, s) => n + (s.kind === 'solid' ? s.boundary.length : 0), 0) === geometry.solidPrimitives.length;
   const wide=new Uint8Array(count),deep=new Uint8Array(count),distances=new Float32Array(count);let maxEmptyUpperPx=0,internalMaxEmptyUpperPx=0,wideCount=0;let worstCell=-1,internalWorstCell=-1;
   for(let cell=0;cell<count;cell++)if(geometry.supported[cell]){
     const p=nativeCellPoint(cell,cols),distance=nativePrimitiveDistance(structuralTree,p.x,p.y);distances[cell]=distance;
@@ -163,7 +171,8 @@ export function evaluateNativeSpatialGeometry(geometry:NativeSpatialGeometry,gro
     // A physical empty circle ends at any actual VOID or solid footprint.
     // Internal qualified H/S distance still measures long unstructured ground;
     // the shoreline must not erase that independent deep-region constraint.
-    const openDistance=Math.min(geometry.solidDistance(p),geometry.voidDistance(p));
+    // Use the unrounded query, never its Float32 diagnostic copy.
+    const openDistance=Math.min(reuseSolid ? distance : geometry.solidDistance(p),geometry.voidDistance(p));
     if(openDistance+CORNER_ERROR>maxEmptyUpperPx){maxEmptyUpperPx=openDistance+CORNER_ERROR;worstCell=cell;}
     deep[cell]=Number(distance+CORNER_ERROR>policy.deepEmptyThresholdPx);
     // G3 is a fraction of these actual body centres, not whole 8px cells.
