@@ -214,9 +214,22 @@ try {
       assert.deepEqual(turned.player, inside.player);
       assert(Math.cos(turned.playerFacing - inside.playerFacing) < -0.999, 'Trial ignored the camera turn');
       if (world === targets[0]) {
+        // Drag 45° right and 30° upward from the original viewpoint. A
+        // four-way facing can reproduce a half turn, but not this view.
+        const rect = await canvas.boundingBox();
+        const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + rect.height / 8, y - rect.height / 12, { steps: 5 });
+        await page.mouse.up();
+        const diagonal = await trialHere('屋内', '-diagonal');
+        assert.deepEqual(diagonal.player, inside.player);
+        assert(Math.cos(diagonal.playerFacing - inside.playerFacing - Math.PI / 4) > 0.999, 'Trial snapped the yaw');
+        assert(Math.abs(diagonal.playerPitch - inside.playerPitch - Math.PI / 6) < 0.03, 'Trial lost the pitch');
         const back = await trialHere('屋内', '-reset');
         assert.deepEqual(back.player, inside.player);
         assert(Math.cos(back.playerFacing - inside.playerFacing) > 0.999, 'Turn leaked across views');
+        assert(Math.abs(back.playerPitch - inside.playerPitch) < 1e-5, 'Pitch leaked across views');
       }
     }
     await compareAtSite();

@@ -48,6 +48,8 @@ export interface PlayerConfig {
   readonly baseSpeed?: number;
   /** Initial facing. Defaults to 'right'. */
   readonly facing?: Facing4;
+  /** A first-person trial may start between the four sprite directions. */
+  readonly initialYaw?: number;
   /** Optional scene footprint. Omitted: the shared centered 20px rift body. */
   readonly body?: PlayerBodyConfig;
   /** Opt-in path controller; the default keeps the shared top-down Arcade movement. */
@@ -156,7 +158,7 @@ export class Player {
     this.movementMode = config.movementMode ?? 'top-down';
     this.externalPresentation = config.externalPresentation ?? false;
     this.facing4 = config.facing ?? 'right';
-    this.facingAngle = FACING4_ANGLES[this.facing4];
+    this.facingAngle = config.initialYaw ?? FACING4_ANGLES[this.facing4];
 
     const depth = config.depth ?? 30;
     const idleKey = densePlayerMotionTexture(this.facing4, 'idle', 0);

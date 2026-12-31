@@ -21,7 +21,7 @@ import { nativeBodyCollision, type NativeBodyCollision, type NativeBodyMotion } 
 import { crystalPresentation } from '@/systems/crystal/admission';
 import { TitanHunt } from '@/systems/titan-hunt';
 import { CrystalExposure } from '@/systems/crystal/exposure';
-import { CrystalControls } from '@/systems/crystal/controls';
+import { clampCrystalPitch, CrystalControls } from '@/systems/crystal/controls';
 import { discernible, FieldFocus } from '@/systems/crystal/field-focus';
 import { crystalFloors } from '@/systems/rift-host-manifest';
 import { createR100WorldPresentation, getPreparedR100Presentation } from '@/systems/r100-world-presentation';
@@ -598,8 +598,10 @@ export class RiftScene extends Phaser.Scene {
     if (!this.crystal && (explicitPlayerA || formalPlayerA) && !playerAssets) throw new Error('Player A assets must be prepared before entry');
     const workshopStart = import.meta.env.DEV && this.devFixture?.workshop ? this.devFixture.workshopStart : undefined;
     const playerSpawn = workshopStart ?? layout.spawnPoint;
+    if (this.crystal && workshopStart?.look) this.crystal.pitch = clampCrystalPitch(workshopStart.look.pitch);
     this.player.create(this, { spawn: playerSpawn, depth: DEPTH.player,
       facing: workshopStart?.facing ?? 'right',
+      initialYaw: workshopStart?.look?.yaw,
       readMovementInput: this.devFixture?.readMovementInput, externalPresentation: !!playerAssets || !!this.crystal, relativeLook: this.crystal?.move });
     if (playerAssets) {
       const scene = this, emptyLights: WorldMaterialLighting['lights'] = [];
@@ -3596,7 +3598,9 @@ export class RiftScene extends Phaser.Scene {
     if (!import.meta.env.DEV || !this.devFixture || this.stagedEntry?.isActive() || this.nativeEntryFence?.isActive()) return null;
     return {
       elapsedMs: this.devElapsedMs, ended: this.runController.isRunEnded(),
-      ...(this.devFixture.workshop ? { playerLayer: this.ai.getPlayerLayer(), playerFacing: this.player.getFacingAngle() } : {}),
+      ...(this.devFixture.workshop ? {
+        playerLayer: this.ai.getPlayerLayer(), playerFacing: this.player.getFacingAngle(), playerPitch: this.crystal?.pitch,
+      } : {}),
       player: { ...this.player.getPosition() }, hp: this.combat.getHealth(), chaos: this.chaos.getValue(),
       chaosRate: this.chaos.getRate(), pollutionGrade: this.devFixture.pollutionGrade ?? null,
       forwardSight: this.visibility.getForwardSight(),

@@ -8,6 +8,8 @@ import { trialGuide, type GuidedTrial } from './route-guide';
 export interface TrialStart extends Vector2 {
   layer: 0 | 1;
   facing: Facing4;
+  /** Camera angles in radians, only supplied by a live inspection. */
+  look?: { yaw: number; pitch: number };
 }
 
 export interface TrialInput {

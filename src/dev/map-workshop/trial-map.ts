@@ -43,6 +43,12 @@ function geometry(
 // Compile only the editable layers of one structured clone. The generation
 // receipt and recipe identify the source, never an admissible saved departure.
 export function compileTrial(wire: RiftGenerationWire, text: string, entry?: TrialStart) {
+  if (entry?.look !== undefined) {
+    const view = entry.look;
+    if (!view || !Number.isFinite(view.yaw) || Math.abs(view.yaw) > Math.PI ||
+        !Number.isFinite(view.pitch) || Math.abs(view.pitch) > Math.PI / 2)
+      throw new Error('试玩起始视角无效，请重新选择观察位置。');
+  }
   const { world, layout: original } = hydrateRiftGeneration(wire);
   const recipe = wire.identity.generation;
   const draft = readDraft(text);

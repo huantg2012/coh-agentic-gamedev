@@ -23,20 +23,24 @@ export interface WeatherSpot extends Vector2 {
  * Read the live turn only for a playable viewpoint, never an orbit or roof. */
 export function weatherLook(
   spot: WeatherSpot | undefined,
-  eye: { x: number; z: number },
-  target: { x: number; z: number },
-) {
+  eye: { x: number; y?: number; z: number },
+  target: { x: number; y?: number; z: number },
+): { id: string; yaw: number; pitch?: number } | undefined {
   if (spot?.layer === undefined) return;
   const dx = target.x - eye.x, dy = target.z - eye.z;
-  if (!(Math.hypot(dx, dy) > 1e-8)) return;
-  return { id: spot.id, yaw: Math.atan2(dy, dx) };
+  const horizontal = Math.hypot(dx, dy);
+  if (!(horizontal > 1e-8)) return;
+  const yaw = Math.atan2(dy, dx);
+  if (eye.y === undefined || target.y === undefined) return { id: spot.id, yaw };
+  return { id: spot.id, yaw, pitch: Math.atan2(target.y - eye.y, horizontal) };
 }
 
 /** An inspection changes the local trial's opening conditions only. Weather
  * advances to the chosen phase, while patrols and pollution start anew. */
 export function weatherEntry(f: Field, spot: WeatherSpot, clock: number, look?: ReturnType<typeof weatherLook>) {
   if (spot.layer === undefined || !f.weather.cycle) return;
-  const yaw = look?.id === spot.id ? look.yaw : Math.atan2(spot.dy, spot.dx);
+  const view = look?.id === spot.id ? look : undefined;
+  const yaw = view?.yaw ?? Math.atan2(spot.dy, spot.dx);
   return {
     weather: startAt(f.weather, clock),
     start: {
@@ -44,6 +48,7 @@ export function weatherEntry(f: Field, spot: WeatherSpot, clock: number, look?: 
       y: spot.y,
       layer: spot.layer,
       facing: quantizeFacing4(yaw, 'right', 0),
+      ...(view?.pitch === undefined ? {} : { look: { yaw, pitch: view.pitch } }),
     },
   };
 }
