@@ -1028,6 +1028,12 @@ summary {
   margin-top: 6px;
   padding-inline: 8px;
 }
+#seat-result small {
+  width: 100%;
+  text-align: left;
+  line-height: 1.5;
+  white-space: normal;
+}
 #seat-result b {
   font-weight: 500;
 }

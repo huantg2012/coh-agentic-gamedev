@@ -4,7 +4,7 @@ import { changeWeather, phaseTime, startAt } from './weather-panel';
 import { phaseName } from './generation-timing';
 import { applyPatrolLine } from './patrol-changes';
 import { alternateArrival, searchArrival } from './search-arrival';
-import { canCompareSeat, type SearchReview, updateArrival } from './search-review';
+import { approachRisk, canCompareSeat, type SearchReview, updateArrival } from './search-review';
 import { readArchivedMap } from './archive';
 import { loadWorkshopMap } from './load';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
@@ -797,7 +797,16 @@ el('panel').onclick = (e) => {
       const original = selection.arrival;
       if (!original || !canCompareSeat(original)) return;
       const nearby = alternateArrival(draft, check, row);
-      selection.compare = { original, nearby, chosen: 'reason' in nearby ? 'original' : 'nearby' };
+      // Run each route only once on request. Keep totals until the
+      // inspection changes, leaving the long timeline with the player.
+      selection.compare = {
+        original, nearby,
+        chosen: 'reason' in nearby ? 'original' : 'nearby',
+        risk: 'reason' in nearby ? undefined : {
+          original: approachRisk(draft, check, original),
+          nearby: approachRisk(draft, check, nearby),
+        },
+      };
     } else if (selection.compare && (b.dataset.seat === 'original' || b.dataset.seat === 'nearby')) {
       selection.compare.chosen = b.dataset.seat;
     }

@@ -5,6 +5,8 @@ import type { R100PatrolWindow } from '@/generation/world-study/r100-patrol-wind
 import type { Vector2 } from '@/types/game-types';
 import type { Field } from './model';
 import type { SearchArrival } from './search-arrival';
+import { rehearseApproach } from './rehearsal';
+import type { Inspection } from './terrain';
 
 export interface SearchReview {
   id: string;
@@ -82,10 +84,25 @@ const span = (start: number, duration: number) => seconds(start) + '–' + secon
 const period = (w: R100PatrolWindow) => span(w.startMs, w.durationMs);
 const xy = (p: Vector2) => '(' + p.x + ', ' + p.y + ')';
 
+type ApproachRisk = { exposedMs: number; heardMs: number };
+
+export function approachRisk(f: Field, check: Inspection, route: SearchArrival): ApproachRisk | undefined {
+  if ('reason' in route) return;
+  const book = rehearseApproach(f, check, route.points);
+  if (!book) return;
+  const { exposedMs, heardMs } = book.baseline;
+  return { exposedMs, heardMs };
+}
+
 export interface SearchSelection {
   index?: number;
   arrival?: SearchArrival;
-  compare?: { original: SearchArrival; nearby: SearchArrival; chosen: 'original' | 'nearby' };
+  compare?: {
+    original: SearchArrival;
+    nearby: SearchArrival;
+    chosen: 'original' | 'nearby';
+    risk?: { original?: ApproachRisk; nearby?: ApproachRisk };
+  };
   approach?: boolean;
 }
 
@@ -117,11 +134,15 @@ function comparePanel(f: Field, row: SearchReview, state: SearchSelection) {
   const { original, nearby, chosen } = pair;
   if ('reason' in original) return '';
   if ('reason' in nearby) return '<p id="seat-result" role="status">' + nearby.reason + '</p>';
-  const option = (a: typeof original, value: 'original' | 'nearby', label: string) =>
-    `<button type="button" data-seat="${value}" aria-pressed="${chosen === value}">
+  const option = (a: typeof original, value: 'original' | 'nearby', label: string) => {
+    const risk = pair.risk?.[value];
+    const time = (ms: number) => ms > 0 && ms < 100 ? '不足 0.1' : seconds(ms);
+    return `<button type="button" data-seat="${value}" aria-pressed="${chosen === value}">
       <span>${label} ${xy(a.points[a.points.length - 1]!)}</span>
       <b>${a.startMs === undefined ? '一分钟内无空档' : seconds(a.startMs) + ' 秒可开始'}</b>
+      ${risk ? `<small>沿途进入视野 ${time(risk.exposedMs)} 秒 · 脚步可闻 ${time(risk.heardMs)} 秒</small>` : ''}
     </button>`;
+  };
   const gain = original.startMs === undefined ? '可找到完整空档' :
     '可提前约 ' + seconds(original.startMs - nearby.startMs!) + ' 秒开始';
   return `<div id="seat-result" role="group" aria-label="切换预演终点">

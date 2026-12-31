@@ -5,6 +5,7 @@ import { rehearseApproach } from '../../src/dev/map-workshop/rehearsal.ts';
 import { guideOffset, offsetText, routeGuide, stationGuide } from '../../src/dev/map-workshop/route-guide.ts';
 import { searchArrival } from '../../src/dev/map-workshop/search-arrival.ts';
 import {
+  approachRisk,
   canCompareSeat,
   updateArrival,
   collectSearchReview,
@@ -128,6 +129,11 @@ assert.deepEqual(clock, { length: 256, arrivalMs: 3200, startMs: 3200 });
 const approach = rehearseApproach(scene, open, points);
 assert.equal(rehearseApproach(scene, open, points), approach);
 assert.equal(approach.baseline.duration, clock.arrivalMs);
+assert.deepEqual(approachRisk(scene, open, result), {
+  exposedMs: approach.baseline.exposedMs,
+  heardMs: approach.baseline.heardMs,
+});
+assert.equal(approachRisk(scene, open, { reason: '不可达' }), undefined);
 assert.equal(approach.baseline.samples.at(-1).walked, clock.length);
 assert(approach.baseline.samples.every((p) => !p.stop && p.layer === 0 && !p.heard && !p.exposed));
 const guide = stationGuide(row.name, approach.baseline);
@@ -181,6 +187,12 @@ updateArrival(selection, guarded);
 assert.equal(selection.arrival, proposal);
 assert.match(searchReviewPanel(scene, selection), /附近站位 \(292, 108\)/);
 assert.match(searchReviewPanel(scene, selection), /一分钟内无空档/);
+selection.compare.risk = {
+  original: { exposedMs: 1510, heardMs: 2030 },
+  nearby: { exposedMs: 40, heardMs: 0 },
+};
+assert.match(searchReviewPanel(scene, selection), /沿途进入视野 1\.5 秒 · 脚步可闻 2\.0 秒/);
+assert.match(searchReviewPanel(scene, selection), /沿途进入视野 不足 0\.1 秒 · 脚步可闻 0\.0 秒/);
 arcs.length = 0;
 drawSearchReview(g, row, 1, 0, 0, selection.arrival);
 assert.deepEqual(arcs.slice(-2), [[292, 100, 4], [292, 108, 5]]);

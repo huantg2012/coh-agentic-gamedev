@@ -342,6 +342,10 @@ try {
           if (crystal) {
             assert.match(await box.innerText(), /一分钟内无空档.*附近站位 \(1460, 1260\).*48\.8 秒可开始/s);
             const alt = page.locator('[data-seat="nearby"]');
+            assert.deepEqual(await box.locator('small').allTextContents(), [
+              '沿途进入视野 3.6 秒 · 脚步可闻 4.2 秒',
+              '沿途进入视野 4.0 秒 · 脚步可闻 4.6 秒',
+            ]);
             assert.equal(await alt.getAttribute('aria-pressed'), 'true');
             const nearby = await arrival.innerText();
             assert.match(nearby, /附近站位.*21\.3 秒抵达.*48\.8–51\.2 秒.*等候处仍可能暴露/s);
