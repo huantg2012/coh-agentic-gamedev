@@ -3586,7 +3586,7 @@ export class RiftScene extends Phaser.Scene {
     if (!import.meta.env.DEV || !this.devFixture || this.stagedEntry?.isActive() || this.nativeEntryFence?.isActive()) return null;
     return {
       elapsedMs: this.devElapsedMs, ended: this.runController.isRunEnded(),
-      ...(this.devFixture.workshop ? { playerLayer: this.ai.getPlayerLayer() } : {}),
+      ...(this.devFixture.workshop ? { playerLayer: this.ai.getPlayerLayer(), playerFacing: this.player.getFacingAngle() } : {}),
       player: { ...this.player.getPosition() }, hp: this.combat.getHealth(), chaos: this.chaos.getValue(),
       chaosRate: this.chaos.getRate(), pollutionGrade: this.devFixture.pollutionGrade ?? null,
       forwardSight: this.visibility.getForwardSight(),

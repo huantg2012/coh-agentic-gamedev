@@ -112,6 +112,9 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
     index +
     '">' +
     '<div class="result" id="passage"></div>' +
+    (import.meta.env.DEV
+      ? '<button id="trial-route" class="row">带路线试玩</button><small>从出生点开始，沿青色箭头试走当前方案。返回后可对照实际轨迹。</small>'
+      : '') +
     '<p class="path-key"><b>单向观察</b>　环顾可辨认守卫，没人能看见你。<br><b>暴露</b>　至少一名守卫的视线覆盖当前位置。</p>' +
     '<details><summary>试算条件和范围</summary><p>每 0.1 秒取样，按基础步速行走，每个指定物资点停 1.2 秒。污染固定为 15，同化为 0。守卫按未警戒的巡逻速度、停步和视锥计算。忽略听觉、追击、战斗、负重和天气变化。暴露不等于已被发现。</p></details>'
   );

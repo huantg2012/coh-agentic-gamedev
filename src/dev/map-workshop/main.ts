@@ -15,6 +15,7 @@ import type { Overlays } from './plan-survey';
 import { openTrial } from './trial';
 import { reviewVisit, walkthroughs } from './walkthrough';
 import { mountVisit } from './walkthrough-view';
+import { routeGuide, type RouteGuide } from './route-guide';
 import type { RiftGenerationWire } from '@/generation/rift-generation-protocol';
 import type { Vector2 } from '@/types/game-types';
 import {
@@ -462,7 +463,7 @@ button('compare').onclick = () => {
     display(draft);
   }
 };
-function startTrial(near?: Facility, layer?: number) {
+function startTrial(near?: Facility, layer?: number, guide?: RouteGuide) {
   if (!import.meta.env.DEV) return notice('试玩仅在开发服务器开放。请用 npm run dev 启动并打开地图工坊。');
   if (!trialSource || !draft || request || state.comparing) return;
   const file = serialize(draft);
@@ -484,12 +485,13 @@ function startTrial(near?: Facility, layer?: number) {
     JSON.stringify(file),
     (visit) => {
       if (draft !== tried || !surface) return;
-      walkthroughs.set(tried, reviewVisit(surface, visit));
+      walkthroughs.set(tried, reviewVisit(surface, visit, guide));
       refresh();
       if (state.analysis !== 'walk') notice('试走记录已就绪。点击「上次试走」可查看受伤、翻找和换层位置。');
     },
     facing,
     layer === 1,
+    guide ? { guide, ...plan.guideMap(tried, check, state.layers) } : undefined,
   );
 }
 button('trial').onclick = () => startTrial();
@@ -501,6 +503,7 @@ button('last-walk').onclick = () => {
   state.layers = initialLayers('survey');
   state.tool = 'pan';
   state.analysis = 'walk';
+  if (walkthroughs.get(draft)?.guide) state.layers.main = state.layers.detour = state.layers.route = false;
   state.routeChoice = -1;
   state.trace = [];
   plan.fit();
@@ -580,6 +583,12 @@ function placeTool(tool: Tool) {
 el('panel').onclick = (e) => {
   const b = (e.target as HTMLElement).closest('button');
   if (!b) return;
+  if (b.id === 'trial-route') {
+    const selectedRoute = playback(draft, state, check);
+    const option = selectedRoute?.book.options.find((o) => o.journey === selectedRoute.path);
+    if (option) startTrial(undefined, undefined, routeGuide(state.itinerary, option.way, option.journey));
+    return;
+  }
   if (b.id === 'edit-facility') {
     document.querySelector<HTMLButtonElement>('[data-stage=static]')!.click();
     el('facility').scrollIntoView({ block: 'center' });

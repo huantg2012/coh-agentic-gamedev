@@ -245,6 +245,8 @@ try {
 
       const { frame, state } = await ready();
       console.log(world, 'loaded', state.probe.player, state.paused);
+      assert(await page.locator('#trial-guide').isHidden());
+      assert(await page.locator('#toggle-guide').isHidden());
       if (state.paused) await frame.locator('#status').click();
       const pos = state.probe.player;
       await capture('trial');
@@ -345,6 +347,49 @@ try {
         }
         assert.deepEqual((await saveDraft()).file, exported);
         console.log(world, 'trial on both levels at', first);
+        await page.locator('[data-analysis=pace]').click();
+        await page.selectOption('#destination', 'detour');
+        await page.locator('[data-way=over]').click();
+        await page.locator('#trial-route').click();
+        const guided = await ready();
+        assert.deepEqual(guided.state.probe.player, pos);
+        assert(Number.isFinite(guided.state.probe.playerFacing));
+        await page.waitForFunction(() =>
+          document.querySelector('#trial-guide output').textContent.includes('参照线'),
+        );
+        assert.match(await page.innerText('#trial-guide strong'), /深入支路.*上桥/);
+        await page.locator('#toggle-guide').click();
+        assert(await page.locator('#trial-guide').isHidden());
+        await page.locator('#toggle-guide').click();
+        assert(await page.locator('#trial-guide').isVisible());
+        assert(
+          !(await guided.frame.evaluate(() => window.__mapTrial().paused)),
+          'Toggling a guide must keep game focus',
+        );
+        await page.keyboard.down('w');
+        await guided.frame.waitForFunction(
+          (start) => {
+            const p = window.__mapTrial().probe.player;
+            return Math.hypot(p.x - start.x, p.y - start.y) > 18;
+          },
+          pos,
+          { timeout: 8000 },
+        );
+        await guided.frame.waitForFunction(() => window.__mapTrial().probe.elapsedMs > 2150);
+        await page.keyboard.up('w');
+        await capture('guide');
+        await page.locator('#trial-exit').click();
+        await page.locator('#trial-window iframe').waitFor({ state: 'detached' });
+        assert(await page.locator('#trial-guide').isHidden());
+        await page.locator('#last-walk').click();
+        assert.match(await page.innerText('#planned-route'), /深入支路.*上桥/);
+        assert.match(await page.innerText('#walk-reading'), /参照线/);
+        await page.locator('#walk-clock').press('Home');
+        assert.match(await page.innerText('#walk-reading'), /距同层参照线 0.0 米/);
+        await page.locator('#walk-clock').press('End');
+        await capture('walk-vs-plan');
+        assert.deepEqual((await saveDraft()).file, exported);
+        console.log(world, 'overlay from original spawn, toggled during movement, reviewed on same draft');
         if (world === 'crystal-fibre') {
           const buffer = execFileSync(process.execPath, [
             '--import',

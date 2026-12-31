@@ -1,5 +1,6 @@
 import { metresText } from '@/config/rift-distance';
 import type { Walkthrough } from './walkthrough';
+import { drawReference, offsetText } from './route-guide';
 import type { Vector2 } from '@/types/game-types';
 
 const time = (ms: number) => (ms / 1000).toFixed(1);
@@ -14,6 +15,13 @@ export function visitPanel(w: Walkthrough, model: boolean) {
     '　' +
     time(last.ms - first.ms) +
     ' 秒</h4>' +
+    (w.guide
+      ? '<p class="path-key" id="planned-route"><b>━ ' +
+        w.guide.label +
+        '</b>　计划 ' +
+        metresText(w.guide.length) +
+        '<br>青线为同层参照，灰线在另一层。距离按最近线段估算，不能判断是否按顺序完成搜取。</p>'
+      : '') +
     '<small>桥面 ' +
     time(w.upstairs) +
     ' 秒　桥下 ' +
@@ -58,6 +66,7 @@ export function mountVisit(w: Walkthrough, draw: () => void, centre: (p: Vector2
       p.area + '　海拔 ' + metresText(p.height) + '　已走 ' + metresText(p.length),
       '生命 ' + p.hp + '　污染 ' + p.pollution.toFixed(1) + '　薪柴 ' + p.fuel,
       '近身接敌 ' + p.engaged + ' 人　翻找 ' + (w.frames[0]!.remaining - p.remaining) + ' 处',
+      w.guide ? offsetText(w.guide, p) : '',
       p.tags.join(' · '),
     ]
       .filter(Boolean)
@@ -83,6 +92,7 @@ export function drawVisit(g: CanvasRenderingContext2D, w: Walkthrough, scale: nu
   g.translate(x, y);
   g.lineCap = 'round';
   g.lineJoin = 'round';
+  if (w.guide) drawReference(g, w.guide, w.frames[w.index]!, scale);
   g.beginPath();
   for (let i = 0; i <= w.index; i++) {
     const p = w.frames[i]!;

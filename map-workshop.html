@@ -112,9 +112,16 @@
       <div>
         <strong>草案试玩 · 不存档</strong>
         <small>WASD 移动　右键拖动转向　空格攻击　长按 E 翻找或撤离　Esc 暂停</small>
+        <button id="toggle-guide" aria-controls="trial-guide" hidden>路线参照</button>
         <button id="trial-reset">重新试玩</button>
         <button id="trial-exit" class="primary">返回工坊</button>
       </div>
+      <section id="trial-guide" hidden aria-label="当前试走方案">
+        <strong></strong>
+        <canvas width="480" height="288" aria-label="参照路线和守灯人朝向，方向与平面图相同"></canvas>
+        <output></output>
+        <span>■ 搜索点　○ 撤离点　灰线在另一层</span>
+      </section>
     </dialog>
     <div id="notice" role="status" hidden></div>
     <script type="module" src="./src/dev/map-workshop/main.ts"></script>

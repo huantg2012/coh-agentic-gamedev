@@ -8,6 +8,7 @@ import { draftPatrols } from '@/dev/map-workshop/draft-patrols';
 import { facilities } from '@/dev/map-workshop/facilities';
 import { distance, fromProduction } from '@/dev/map-workshop/model';
 import { rehearse } from '@/dev/map-workshop/rehearsal';
+import { routeGuide, guideOffset, offsetText } from '@/dev/map-workshop/route-guide';
 import { appendVisit, newVisit, reviewVisit, walkthroughs } from '@/dev/map-workshop/walkthrough';
 import { inspect } from '@/dev/map-workshop/terrain';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
@@ -73,6 +74,19 @@ for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
           way === 'over',
         );
         const stops = route === 'main' ? 1 : 2;
+        const guide = routeGuide(route, way, j);
+        near(guide.length, last.walked);
+        assert.equal(guide.marks.filter((m) => m.stop).length, stops);
+        for (const mark of [guide.marks[0]!, guide.marks.at(-1)!]) near(guideOffset(guide, mark).distance, 0);
+        assert(guide.marks.some((m) => m.direction !== undefined));
+        if (way === 'over') {
+          const bridge = s.decks[0]!;
+          const point = { x: bridge.x, y: bridge.y, layer: 1 };
+          assert(guideOffset(guide, point).distance <= bridge.halfWidth);
+          const deck = guide.marks.find((m) => m.layer === 1)!;
+          near(guideOffset(guide, deck).distance, 0);
+          assert(!('flags' in deck));
+        }
         near(
           j.duration,
           (1000 * last.walked) / GAME_CONSTANTS.PLAYER.SPEED + stops * GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS,
@@ -151,6 +165,17 @@ for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
         remaining: 4,
         engaged: 0,
       };
+      const over = {
+        label: '上桥',
+        length: 80,
+        marks: [
+          { x: d.x - 40, y: d.y, layer: 1, stop: false },
+          { x: d.x + 40, y: d.y, layer: 1, stop: false },
+        ],
+      };
+      near(guideOffset(over, start).distance, 0);
+      near(guideOffset(over, { ...start, y: d.y + 24 }).distance, 24);
+      assert.match(offsetText(over, { ...start, layer: 0 }), /桥面/);
       const visit = newVisit();
       appendVisit(visit, start);
       appendVisit(visit, { ...start, ms: NaN });
@@ -159,7 +184,8 @@ for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
       const opened = { ...start, ms: 510, layer: 0, x: room.x, y: room.y, hp: 90, remaining: 3, fuel: 1 };
       appendVisit(visit, opened);
       appendVisit(visit, { ...opened, ms: 910 });
-      const walk = reviewVisit(s, visit);
+      const walk = reviewVisit(s, visit, over);
+      assert.equal(walk.guide, over);
       assert.deepEqual(
         walk.frames.map((p) => p.area),
         ['桥面', '桥下', '屋内', '屋内'],

@@ -123,6 +123,28 @@ export class Plan {
     this.ctx = canvas.getContext('2d')!;
   }
 
+  /** Static reference at one pixel per ground cell. Never include predicted
+   * enemies, sight cones or access colours in the trial. */
+  guideMap(f: Field, check: Inspection, layers: Layers) {
+    const paper = ground(f, check, { ...layers, slope: false, locks: false, access: false });
+    const g = paper.getContext('2d')!;
+    if (this.forms && this.last?.meshes === f.meshes) g.drawImage(this.forms, 0, 0, f.cols, f.rows);
+    g.scale(1 / f.unit, 1 / f.unit);
+    for (const part of check.surface?.structures ?? []) {
+      g.fillStyle = part.kind === 'roof' ? '#24323488' : '#d6c098';
+      g.fillRect(part.x - part.sizeX / 2, part.y - part.sizeY / 2, part.sizeX, part.sizeY);
+    }
+    for (const deck of check.surface?.decks ?? []) {
+      const halfX = deck.axis === 'x' ? deck.halfLength : deck.halfWidth;
+      const halfY = deck.axis === 'y' ? deck.halfLength : deck.halfWidth;
+      g.fillStyle = '#18292aab';
+      g.fillRect(deck.x - halfX, deck.y - halfY, 2 * halfX, 2 * halfY);
+      g.lineWidth = f.unit * 0.6;
+      g.strokeStyle = '#ddb87f';
+      g.strokeRect(deck.x - halfX, deck.y - halfY, 2 * halfX, 2 * halfY);
+    }
+    return { paper, unit: f.unit };
+  }
   invalidate() {
     this.tile = undefined;
   }

@@ -711,3 +711,37 @@ summary {
   cursor: pointer;
   color: var(--sea);
 }
+
+#trial-guide {
+  position: absolute;
+  /* Leave room for the hit and supply notices above the scene. */
+  top: clamp(145px, 20svh, 200px);
+  left: max(16px, env(safe-area-inset-left));
+  width: min(242px, 27vw);
+  border: 1px solid #77979199;
+  border-radius: 6px;
+  background: #0c191bdf;
+  padding: 9px 10px;
+  pointer-events: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #dfece6;
+}
+#trial-guide canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: 7px;
+  background: #071417a1;
+}
+#trial-guide span {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #b2c5c0;
+}
+#trial-guide strong, #planned-route b { color: #82ead8; }
+@media (max-height: 560px), (max-width: 810px) {
+  #trial-guide { width: 169px; padding: 6px; font-size: 11px; top: 105px; }
+  #trial-guide span { display:none; }
+}

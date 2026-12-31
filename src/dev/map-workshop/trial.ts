@@ -2,6 +2,7 @@ import type { RiftGenerationWire } from '@/generation/rift-generation-protocol';
 
 import type { Facing4 } from '@/types/game-types';
 import { appendVisit, newVisit, type Visit } from './walkthrough';
+import { trialGuide, type GuidedTrial } from './route-guide';
 
 export interface TrialInput {
   kind: 'workshop-start';
@@ -19,6 +20,7 @@ export function openTrial(
   collect: (v: Visit) => void,
   facing?: Facing4,
   onDeck = false,
+  guide?: GuidedTrial,
 ) {
   const dialog = document.querySelector<HTMLDialogElement>('#trial-window')!;
   if (dialog.open || !import.meta.env.DEV) return;
@@ -28,9 +30,11 @@ export function openTrial(
   let visit = newVisit();
   // A restarted frame only supersedes its predecessor after a valid sample.
   let latest: Visit | undefined;
+  const overlay = guide && trialGuide(guide, () => frame?.focus());
   function start() {
     frame?.remove();
     visit = newVisit();
+    overlay?.update();
     frame = document.createElement('iframe');
     frame.title = '试玩当前裂隙草案';
     frame.src = './map-trial.html';
@@ -40,7 +44,10 @@ export function openTrial(
     if (event.origin !== location.origin || !frame || event.source !== frame.contentWindow) return;
     if (event.data?.kind === 'workshop-sample') {
       appendVisit(visit, event.data.point);
-      if (visit.samples.length) latest = visit;
+      if (visit.samples.length) {
+        latest = visit;
+        overlay?.update(visit.samples[visit.samples.length - 1]);
+      }
     }
     if (event.data === 'workshop-exit') dialog.close();
     if (event.data === 'workshop-ready') {
@@ -60,6 +67,7 @@ export function openTrial(
     exit.onclick = reset.onclick = dialog.onclose = dialog.oncancel = null;
     frame?.remove();
     frame = undefined;
+    overlay?.close();
     if (latest) collect(latest);
   };
   dialog.showModal();

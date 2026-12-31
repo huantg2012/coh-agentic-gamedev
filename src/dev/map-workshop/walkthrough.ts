@@ -1,6 +1,7 @@
 import { deckCross, deckLong, floorHeight, type RiftSurface } from '@/generation/world-study/rift-surface';
 import type { RiftGymRuntimeState } from '../rift-gym-runtime';
 import type { Field } from './model';
+import type { RouteGuide } from './route-guide';
 
 /** A detached, numeric sample. Neither the actor nor a handle to the gym
  * crosses the document boundary. Never copy a whole gameplay snapshot. */
@@ -11,6 +12,7 @@ export function sampleVisit(p: Probe) {
     y: p.player.y,
     ms: p.elapsedMs,
     layer: p.playerLayer ?? 0,
+    facing: p.playerFacing,
     hp: p.hp,
     pollution: p.chaos,
     fuel: p.kindling,
@@ -18,7 +20,7 @@ export function sampleVisit(p: Probe) {
     engaged: p.enemies.filter((enemy) => enemy.engaged).length,
   };
 }
-export type VisitSample = ReturnType<typeof sampleVisit>;
+export type VisitSample = Omit<ReturnType<typeof sampleVisit>, 'facing'> & { facing?: number };
 
 export interface Visit {
   samples: VisitSample[];
@@ -32,6 +34,7 @@ export function appendVisit(visit: Visit, p: VisitSample) {
   if (
     !p ||
     ![p.x, p.y, p.ms, p.hp, p.pollution, p.fuel, p.remaining, p.engaged].every(Number.isFinite) ||
+    (p.facing !== undefined && !Number.isFinite(p.facing)) ||
     p.ms < 0 ||
     (p.layer !== 0 && p.layer !== 1)
   )
@@ -60,7 +63,7 @@ function where(s: RiftSurface, p: VisitSample) {
   return '地面';
 }
 
-export function reviewVisit(s: RiftSurface, visit: Visit) {
+export function reviewVisit(s: RiftSurface, visit: Visit, guide?: RouteGuide) {
   let length = 0,
     upstairs = 0,
     sheltered = 0,
@@ -92,6 +95,7 @@ export function reviewVisit(s: RiftSurface, visit: Visit) {
     upstairs,
     sheltered,
     underneath,
+    guide,
     cropped: visit.cropped,
     index: frames.length - 1,
   };
