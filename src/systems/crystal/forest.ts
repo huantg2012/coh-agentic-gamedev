@@ -111,7 +111,7 @@ float veinCoverage(float distanceToVein,float width,float span){
 }
 `;
 
-function groundMaterial(tide: T.Uniform<number>,crust:number, shaped: boolean) {
+export function groundMaterial(tide: T.Uniform<number>,crust:number, shaped: boolean) {
   const material = new T.MeshStandardMaterial({ roughness: 0.56, metalness: 0.18, side: T.DoubleSide });
   if (shaped) material.customProgramCacheKey = () => 'forest/terrain';
   material.onBeforeCompile = (s) => {

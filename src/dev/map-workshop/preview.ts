@@ -9,6 +9,7 @@ import { updateForecast } from './weather-panel';
 import { localWeather, roofWeatherOrigin, type WeatherSpot } from './weather-spots';
 import { draftSurface, type Facility } from './facilities';
 import { forestRock } from '@/systems/crystal/forest';
+import { createFieldLook, type LandMeshes } from './preview-field';
 import { colors, type Field } from './model';
 
 // This cutaway is a measuring aid. All three axes use the same world units.
@@ -96,12 +97,14 @@ function terrain(field: Field, construction: ReturnType<typeof draftSurface>) {
     const mesh = new T.Mesh(g, material);
     mesh.receiveShadow = mesh.castShadow = true;
     group.add(mesh);
+    return mesh;
   }
-  add(surface, bed);
-  add(
+  const floor = add(surface, bed);
+  const edges = add(
     edge,
     new T.MeshLambertMaterial({ color: new T.Color(palette.bed).multiplyScalar(0.48), side: T.DoubleSide }),
   );
+  const rocks: T.Mesh[] = [];
   for (const source of field.meshes) {
     const rock = forestRock(source),
       p = rock.getAttribute('position');
@@ -110,11 +113,11 @@ function terrain(field: Field, construction: ReturnType<typeof draftSurface>) {
     }
     const color = new T.Color(palette.rock);
     if (!source.spec.blocking) color.lerp(new T.Color(palette.bed), 0.65);
-    add(rock, new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
+    rocks.push(add(rock, new T.MeshLambertMaterial({ color, side: T.DoubleSide })));
   }
   const structures = construction ? buildRiftStructures(construction) : [];
   for (const mesh of structures) group.add(mesh);
-  return { group, finish: field.weather.cycle ? bindStructureWeather(structures) : undefined };
+  return { group, land: { bed: floor, edges, rocks }, finish: field.weather.cycle ? bindStructureWeather(structures) : undefined };
 }
 
 function markers(field: Field, fromSpawn: boolean) {
@@ -211,6 +214,8 @@ export function createPreview(host: HTMLElement) {
   let spot: WeatherSpot | undefined;
   const roofOrigin = new T.Vector3();
   let construction: ReturnType<typeof draftSurface>;
+  let land: LandMeshes;
+  let look: ReturnType<typeof createFieldLook> | undefined;
   let finish: ReturnType<typeof bindStructureWeather> | undefined;
   const weather = precipitation(scene, true);
   let clock = 0,
@@ -231,13 +236,16 @@ export function createPreview(host: HTMLElement) {
       ms = w.cycle ? clock % (w.cycle.period * 1000) : clock;
     const front = weatherAt(w, clock);
     finish?.(front);
-    const palette = palettes[field.world];
-    const range = inside ? 360 : Math.max(150, orbit.getDistance());
-    fog.density = ((front.fog / 100) * (inside ? 1.8 : 1.12)) / range;
-    fog.color.set(palette.sky).multiplyScalar(0.5 + front.light / 100);
-    scene.background = inside ? fog.color : null;
-    sun.intensity = 0.1 + 0.033 * front.light;
-    ambient.intensity = 0.19 + 0.015 * front.light;
+    if (inside && look) {
+      look.update(camera.position, reduced.matches ? 0 : clock / 1000, front, fog, sun, ambient);
+    } else {
+      const range = inside ? 360 : Math.max(150, orbit.getDistance());
+      fog.density = ((front.fog / 100) * (inside ? 1.8 : 1.12)) / range;
+      fog.color.set(palettes[field.world].sky).multiplyScalar(0.5 + front.light / 100);
+      sun.intensity = 0.1 + 0.033 * front.light;
+      ambient.intensity = 0.19 + 0.015 * front.light;
+    }
+    scene.background = inside && !look ? fog.color : null;
     weather.update(
       front,
       spot && spot.layer === undefined ? roofOrigin : inside ? camera.position : orbit.target,
@@ -267,6 +275,34 @@ export function createPreview(host: HTMLElement) {
     clear(symbols);
     symbols = spot ? new T.Group() : markers(field!, inside);
     scene.add(symbols);
+    const f = field!;
+    if (inside && construction && f.weather.cycle)
+      look ??= createFieldLook(scene, f, construction, land);
+    look?.setVisible(inside);
+    const close = inside && !!look;
+    renderer.toneMapping = close ? T.ACESFilmicToneMapping : T.NoToneMapping;
+    renderer.toneMappingExposure = close ? 1.18 : 1;
+    // A fixed local shadow volume resolves doorways and bridge posts without
+    // regenerating the depth map for every turn of the inspection camera.
+    if (close) {
+      sun.target.position.copy(camera.position);
+      if (spot && spot.layer === undefined)
+        sun.target.position.set(spot.x + spot.dx, spot.altitude + spot.dz, spot.y + spot.dy);
+      if (f.world === 'ruptured-film') sun.position.set(130, 211, 37);
+      else if (f.world === 'cinder-ridge') sun.position.set(233, 97.4, -97.86);
+      else sun.position.set(125, 208, -83);
+      sun.position.multiplyScalar(2.5).add(sun.target.position);
+    } else {
+      sun.color.set(palettes[f.world].sun);
+      ambient.color.set(0xe4f6ff);
+      ambient.groundColor.set(0x919299);
+      sun.target.position.set((f.cols * f.unit) / 2, 0, (f.rows * f.unit) / 2);
+      sun.position.set(-0.8, 1.1, 0.54).multiplyScalar(span).add(sun.target.position);
+    }
+    const s = close ? 345 : span * 0.54;
+    sun.shadow.normalBias = close ? .32 : 1.6;
+    Object.assign(sun.shadow.camera, { left: -s, right: s, bottom: -s, top: s, far: close ? 1350 : span * 3 });
+    sun.shadow.camera.updateProjectionMatrix();
     renderer.shadowMap.needsUpdate = true;
   }
   function view(eye: boolean, place?: WeatherSpot) {
@@ -344,20 +380,15 @@ export function createPreview(host: HTMLElement) {
     const pinsChanged = next.pins !== field?.pins;
     field = next;
     sampleTime = -1;
-    const palette = palettes[next.world];
-    sun.color.set(palette.sun);
     if (rebuild) {
+      look?.dispose();
+      look = undefined;
       scene.remove(ground);
       clear(ground);
       construction = draftSurface(next);
-      ({ group: ground, finish } = terrain(next, construction));
+      ({ group: ground, finish, land } = terrain(next, construction));
       scene.add(ground);
       span = Math.hypot(next.cols, next.rows) * next.unit;
-      sun.target.position.set((next.cols * next.unit) / 2, 0, (next.rows * next.unit) / 2);
-      sun.position.set(-0.8, 1.1, 0.54).multiplyScalar(span).add(sun.target.position);
-      const s = span * 0.54;
-      Object.assign(sun.shadow.camera, { left: -s, right: s, bottom: -s, top: s, far: span * 3 });
-      sun.shadow.camera.updateProjectionMatrix();
     }
     if (changed) {
       clock = 0;
@@ -418,6 +449,8 @@ export function createPreview(host: HTMLElement) {
       reduced.removeEventListener('change', schedule);
       cancelAnimationFrame(frame);
       orbit.dispose();
+      look?.dispose();
+      look = undefined;
       clear(ground);
       clear(symbols);
       weather.dispose();
