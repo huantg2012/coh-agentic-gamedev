@@ -68,8 +68,17 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
   const admissible = candidates.filter(candidate => candidate.tiers.length > 0 && candidate.interactionCells.length > 0);
   const buckets=new Map<string,AutomaticSupplyCandidate[]>();
   const bucketKey=(x:number,y:number)=>`${Math.floor(x/nodeSpacingPx)}:${Math.floor(y/nodeSpacingPx)}`;
+  // A seat can belong to several tiers. Count it once per eligible tier,
+  // then remove it once when the first overlapping footprint is placed.
+  const available = { safe: 0, contested: 0, deep: 0 };
+  function updateSupplyCounts(candidate: AutomaticSupplyCandidate, delta: number) {
+    if (candidate.tiers.includes('safe')) available.safe += delta;
+    if (candidate.tiers.includes('contested')) available.contested += delta;
+    if (candidate.tiers.includes('deep')) available.deep += delta;
+  }
   let largestBucket = 0;
   for (const candidate of admissible) {
+    updateSupplyCounts(candidate, 1);
     const key = bucketKey(candidate.position.x, candidate.position.y);
     const bucket = buckets.get(key) ?? [];
     bucket.push(candidate);
@@ -77,12 +86,13 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
     largestBucket = Math.max(largestBucket, bucket.length);
   }
   const kindlingShare = quotas.filter(quota => quota.kind === 'kindling').reduce((sum, quota) => sum + quota.remaining, 0) / minimumNodes;
+  const legalTierCounts = { ...available };
   let legalCoverage: AutomaticSupplyCoverage | undefined;
   const passes = (coverage: AutomaticSupplyCoverage): boolean => coverage.maxPx <= policy.maxCoveragePx && coverage.p95Px <= policy.p95CoveragePx;
   const fail = (reason: string, coverage = navigation.coverage(coverageDistance)): never => {
     throw Object.assign(new Error(`Automatic supply rejected: ${reason}`), { diagnostics: { automaticSupply: {
       stage: 'supply-placement', reason, ...navigation.space, budget, actualCount: selected.length, minimumNodes,
-      legalCandidateCount: admissible.length, legalTierCounts:Object.fromEntries((['safe','contested','deep'] as const).map(tier=>[tier,admissible.filter(candidate=>candidate.tiers.includes(tier)).length])), legalCoverage, quotas: quotas.map(quota => ({ ...quota })), coverage, work: { ...navigation.work },
+      legalCandidateCount: admissible.length, legalTierCounts, legalCoverage, quotas: quotas.map(quota => ({ ...quota })), coverage, work: { ...navigation.work },
     } } });
   };
   if (budget > policy.maxNodes) fail('node-budget');
@@ -98,7 +108,7 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
     legalSources.push(cell);
   }
   legalCoverage = navigation.coverage(navigation.distancesFrom(legalSources));
-  if(quotas.some(quota=>quota.remaining>0&&!admissible.some(candidate=>candidate.tiers.includes(quota.tier))))fail('risk-tier-infeasible',legalCoverage);
+  if(quotas.some(quota=>quota.remaining>0&&!legalTierCounts[quota.tier]))fail('risk-tier-infeasible',legalCoverage);
   if (!passes(legalCoverage)) fail('legal-tier-coverage-infeasible', legalCoverage);
   let spaced = admissible;
   for (let slot = 0; slot < policy.maxNodes; slot++) {
@@ -110,18 +120,20 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
     // their only spaced locations. Counts and tier eligibility never change.
     // Placement only removes seats. Prior slots have already excluded theirs.
     const previous = selected[slot - 1]?.seat.position;
-    if (previous) spaced = spaced.filter(({ position }) =>
-      Math.abs(previous.x - position.x) >= nodeSpacingPx || Math.abs(previous.y - position.y) >= nodeSpacingPx ||
-      Math.hypot(previous.x - position.x, previous.y - position.y) >= nodeSpacingPx);
+    if (previous) spaced = spaced.filter(candidate => {
+      const dx = previous.x - candidate.position.x, dy = previous.y - candidate.position.y;
+      if (Math.abs(dx) >= nodeSpacingPx || Math.abs(dy) >= nodeSpacingPx || Math.hypot(dx, dy) >= nodeSpacingPx) return true;
+      updateSupplyCounts(candidate, -1);
+      return false;
+    });
     const tierRemaining=new Map((['safe','contested','deep'] as const).map(tier=>[tier,quotas.filter(quota=>quota.tier===tier).reduce((sum,quota)=>sum+quota.remaining,0)]));
-    const tierAvailable=new Map((['safe','contested','deep'] as const).map(tier=>[tier,spaced.filter(candidate=>candidate.tiers.includes(tier)).length]));
     const required = quotas.filter(quota => quota.remaining > 0);
-    required.sort((a,b)=>tierAvailable.get(a.tier)!/a.remaining-tierAvailable.get(b.tier)!/b.remaining);
+    required.sort((a,b)=>available[a.tier]/a.remaining-available[b.tier]/b.remaining);
     // A footprint reaches at most the surrounding 3 × 3 buckets. If every
     // tier has that many spare seats even in the worst case, no candidate
     // can exhaust its quota. Scarce layouts still count exact exclusions.
     const scarce = required.some(({ tier }) =>
-      tierAvailable.get(tier)! - tierRemaining.get(tier)! < 9 * largestBucket);
+      available[tier] - tierRemaining.get(tier)! < 9 * largestBucket);
     const spacedCells = scarce ? new Set(spaced.map(candidate => candidate.cell)) : undefined;
     // Spend existing contested quotas on the outward/return trip. Eligibility,
     // interaction, scarcity, deep prizes and the final coverage check still apply.
@@ -194,7 +206,7 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
           }
         }
         if ((['safe','contested','deep'] as const).some(tier =>
-          tierAvailable.get(tier)! - blocked[tier] < tierRemaining.get(tier)! - Number(quota?.tier === tier))) continue;
+          available[tier] - blocked[tier] < tierRemaining.get(tier)! - Number(quota?.tier === tier))) continue;
       }
       if (route + tieWindow < shortest) contenders.length = 0;
       if (route < shortest) shortest = route;
