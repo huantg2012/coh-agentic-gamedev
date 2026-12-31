@@ -35,7 +35,7 @@ export function weatherControls(w: Weather, slider: Slider, view: boolean) {
       <input id="front-clock" aria-label="预览行程秒数" type="range" min="0" step="0.1" max="${c.period}" value="0">
       <div class="row"><span>开场</span><span id="front-end">${c.period} 秒</span></div>
       <div class="front-tools"><button id="front-toggle">暂停</button><button data-front="0">最弱</button><button data-front="50">最强</button><button data-front="start">开场</button></div>
-      <p id="front-now"></p><p>在屋内或桥下，脚步听距恢复到 100%。视距、武器声和呼援不随天气缩短。</p>
+      <p id="front-now"></p><p>这里显示天气单独造成的变化，100% 指当前污染档的常规听距。屋内和桥下不受降水影响。视距、武器声和呼援不随天气缩短。</p>
       <button id="front-use">用此时刻开场</button>
     </fieldset>`
       : '';

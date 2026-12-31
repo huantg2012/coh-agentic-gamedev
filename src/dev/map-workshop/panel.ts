@@ -138,6 +138,7 @@ export interface PanelState {
   kind: Kind;
   layers: Layers;
   model: boolean;
+  routeEye?: boolean;
   comparing: boolean;
   trace: TracePoint[];
   sightLayer: number;
@@ -225,7 +226,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
     const row = f.record.searchReview?.[s.searchReview.index ?? 0];
     const destination = s.searchReview.compare?.chosen === 'nearby' ? ' · 附近站位' : '';
     const title = '<h3>来路 · ' + row?.name + destination + '</h3>';
-    if (s.model)
+    if (s.model && !s.routeEye)
       return title +
         '<p>沙盘显示草案中的初始站位。切回平面图可继续预演，返回翻找站位后可编辑怪物。</p>' +
         '<button id="edit">回到平面图继续预演</button><button id="back-station">返回翻找站位</button>' +
@@ -318,7 +319,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
         : '<p>手放掩体的底面为 24 × 24，高 23 个单位。岩体沿用正式模型的阻挡轮廓。</p>');
     if (!enemy) html += facilityPanel(f, s, check);
   }
-  if (s.model && s.stage !== 'weather')
+  if (s.model && !s.routeEye && s.stage !== 'weather')
     html += '<button id="edit" class="row primary">返回平面图编辑</button>';
   if (!s.model) {
     html +=

@@ -59,7 +59,7 @@ function comparePatrols(book: Rehearsal, path: Journey) {
 }
 
 export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
-  if (s.model)
+  if (s.model && !s.routeEye)
     return '<p>回到平面图后可以拖动时间，查看沿途的巡逻位置和视线。</p><button id="edit">回到平面图</button>';
   const approach = s.stage === 'enemies' && s.searchReview?.approach;
   const opts = approach ? [] : facilities(f).filter((q) => q.type !== 'supply' && !q.hidden);
@@ -158,6 +158,8 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
     ' 人，可能被 ' +
     path.observers +
     ' 人看见</small>' +
+    (s.routeEye ? '<div class="route-tools">' : '') +
+    (import.meta.env.DEV && f.weather.cycle ? routeViewBar(!!s.routeEye) : '') +
     '<div class="ticker"><button id="run-clock">播放</button><output id="read-clock"></output><button id="next-risk" ' +
     (!path.exposedMs ? 'disabled' : '') +
     '>下次暴露</button></div>' +
@@ -174,9 +176,10 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
     <button id="next-hearing" ${!path.heardMs ? 'disabled' : ''} title="跳到下一段可能被听见的脚步"><i style="background:${audible}"></i>进入听距 ${seconds(path.heardMs)} 秒</button>
     <button id="next-mask" ${!path.maskedMs ? 'disabled' : ''} title="跳到下一段被风雨遮住的脚步"><i style="background:${hushed}"></i>天气掩声 ${seconds(path.maskedMs)} 秒</button></div>` +
     '<div class="result" id="passage"></div>' +
+    (s.routeEye ? '</div>' : '') +
     (routeRecognition(f) < 1
       ? '<small>未警戒守卫的视距和听距为基础值的 ' + Math.round(routeRecognition(f) * 100) +
-        '%。移动脚步再计天气。翻找时段按完整范围检查。</small>'
+        '%。上方听距显示天气生效后的比例，隔墙还会缩短。翻找时段按完整范围检查。</small>'
       : f.record.revision === 15 ? '<small>沿用第 15 版推演，守卫按完整视距和听距计算。</small>' : '') +
     previewPanel(path, book) +
     (import.meta.env.DEV
@@ -189,10 +192,23 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
   );
 }
 
+function routeViewBar(active: boolean) {
+  if (!active)
+    return '<button type="button" id="route-eye" class="row">第一人称看这里</button>';
+  return `<div class="route-inspect">
+    <div><button type="button" id="route-eye">回到平面图</button>
+    <button type="button" id="track-guard">看向最近守卫</button></div>
+    <small><span id="route-heading"></span><span id="route-storm"></span></small>
+    <output id="route-picture">正在载入巡逻模型…</output>
+    <details><summary>画幅与判断范围</summary>
+    <p>画幅按可辨认守卫的身体中心估算。树枝、门框和雾可能挡住细节。环顾包括身后。转头或跟随不会改变沿行进方向的判断。未警戒预演只显示巡逻守卫，实际追击请带路线试玩。</p></details></div>`;
+}
+
 /** Keep the slider node and keyboard focus intact while scrubbing. All
  * playback is cancelled on panel changes, history moves and trial entry. */
 export function mountPlayback(
   session: Playback,
+  f: Field,
   s: PanelState,
   draw: () => void,
   locate: (sample: Reading) => void,
@@ -200,6 +216,7 @@ export function mountPlayback(
   const slider = document.querySelector<HTMLInputElement>('#clock');
   if (!slider) return;
   const { book, path } = session;
+  const recognition = routeRecognition(f);
   const play = document.querySelector<HTMLButtonElement>('#run-clock')!;
   const label = document.getElementById('read-clock')!;
   const detail = document.getElementById('passage')!;
@@ -213,6 +230,7 @@ export function mountPlayback(
   function update(n: number) {
     const row = path.samples[n]!;
     session.index = s.tick = n;
+    session.watchGroup = s.watchGroup;
     slider!.value = String(n);
     label.textContent = seconds(row.elapsed) + ' / ' + seconds(path.duration) + ' 秒';
     const observers = book.guards.filter((_, j) => row.flags[j]! & 2).map((p) => p.name);
@@ -220,7 +238,7 @@ export function mountPlayback(
     detail.replaceChildren(
       document.createTextNode(here + '　已走 ' + metresText(row.walked)),
       document.createElement('br'),
-      document.createTextNode('可辨认 ' + row.sees + ' 人　能看见你 ' + row.exposed + ' 人'),
+      document.createTextNode('环顾可辨认 ' + row.sees + ' 人　能看见你 ' + row.exposed + ' 人'),
     );
     const who = document.createElement('span');
     who.style.color = ink(row);
@@ -243,8 +261,10 @@ export function mountPlayback(
     note.textContent =
       area +
       ' · 脚步听距 ' +
-      Math.round(100 * row.stepRange) +
-      '%' +
+      Math.round(100 * recognition * row.stepRange) + '%' +
+      (recognition < 1
+        ? '（重污染 ' + Math.round(100 * recognition) + '% × 天气 ' + Math.round(100 * row.stepRange) + '%）'
+        : '') +
       (row.stop || n === end
         ? ' · 已停步'
         : heard.length

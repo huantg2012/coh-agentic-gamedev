@@ -1223,3 +1223,70 @@ summary {
 #front-location {
   text-overflow: ellipsis;
 }
+
+.route-inspect {
+  padding: 10px;
+  margin: 10px 0 0;
+  border: 1px solid #435850;
+  border-radius: 5px;
+  background: #132522;
+}
+.route-inspect > div {
+  display: flex;
+  gap: 6px;
+}
+.route-inspect button {
+  flex: 1;
+  padding: 6px 4px;
+  font-size: 13px;
+}
+.route-inspect small {
+  display: flex;
+  gap: 3px 10px;
+  flex-wrap: wrap;
+  margin: 9px 0 3px;
+}
+.route-inspect output {
+  color: #98dec6;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.route-inspect output[data-status="error"] {
+  color: #ff9470;
+}
+.route-inspect details {
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+/* In the stacked layout the time controls must remain in the same screen
+   as the guard. Keep a single slider, including keyboard focus and state. */
+@media (max-width: 920px), (max-height: 550px) {
+  main:has(.route-tools) .workspace {
+    height: auto;
+  }
+  main:has(.route-tools) #viewport {
+    width: 100%;
+    flex: none;
+    aspect-ratio: 3 / 2;
+    max-height: 65svh;
+  }
+  main:has(.route-tools) .inspector,
+  #panel:has(.route-tools) {
+    display: flex;
+    flex-direction: column;
+  }
+  main:has(.route-tools) .inspector {
+    padding-top: 0;
+  }
+  #panel:has(.route-tools) {
+    order: -1;
+    border-top: 0;
+    margin: 0 0 20px;
+    padding-top: 0;
+  }
+  .route-tools {
+    order: -1;
+    margin-bottom: 12px;
+  }
+}

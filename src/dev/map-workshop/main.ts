@@ -16,7 +16,7 @@ import { facilities, editFacility, type Facility } from './facilities';
 import { grade as localSlope } from './plan-survey';
 import { approachPoint } from './survey';
 import { facilityRoutes } from './facility-route';
-import { mountPlayback, playback } from './rehearsal-view';
+import { mountPlayback, playback, type Playback } from './rehearsal-view';
 import { firstContact, watchFromEvent } from './patrol-preview';
 import { bridgeView } from './vantage';
 import { openTrial } from './trial';
@@ -121,6 +121,8 @@ const requestedDownloads = new WeakSet<Field>();
 let preview: ReturnType<typeof createPreview> | undefined;
 let loadingPreview = false;
 let stopPlayback: (() => void) | undefined;
+let routeView: Playback | undefined;
+let trackPatrol = false;
 let focus: Facility | undefined;
 let weatherSpot: WeatherSpot | undefined;
 let weatherLamp = true;
@@ -143,7 +145,7 @@ const unsaved = () => draft && !saved.has(draft);
 const awaitingDownload = () => unsaved() && requestedDownloads.has(draft);
 
 const approaching = () =>
-  state.stage === 'enemies' && !state.model && !state.comparing && !!state.searchReview?.approach;
+  state.stage === 'enemies' && (!state.model || !!state.routeEye) && !state.comparing && !!state.searchReview?.approach;
 const step = () => (state.comparing && !state.model ? state.replay : 4);
 const layers = (): Layers =>
   state.comparing
@@ -207,7 +209,7 @@ const sceneryButton = button('scenery');
 let loadingScenery = false;
 function sceneryState() {
   const available = import.meta.env.DEV && state.model && draft && trialSource &&
-    (weatherSpot || state.siteStyle === 'field');
+    (weatherSpot || routeView || state.siteStyle === 'field');
   if (!available) preview?.setScenery();
   sceneryButton.hidden = !available;
   sceneryButton.disabled = loadingScenery || !preview;
@@ -248,11 +250,12 @@ async function showModel() {
     if (!preview) {
       const { createPreview } = await import('./preview');
       if (!state.model) return;
-      preview = createPreview(el('preview'));
+      preview = createPreview(el('preview'), () => stopPlayback?.());
     }
     const cutaway = state.siteStyle === 'cut' ? state.facilityId : undefined;
     preview.showLamp(weatherLamp);
     preview.update(shown(), weatherSpot, state.siteStyle === 'field', cutaway);
+    if (routeView) preview.seekRoute(shown(), routeView, trackPatrol);
     sceneryState();
     if (focus) {
       preview.focus(focus);
@@ -274,7 +277,8 @@ function hint() {
   if (state.comparing) return;
   const { tool, kind, model, stage } = state;
   let msg = '';
-  if (model) msg = '拖动查看不同角度，点「看全图」复位。';
+  if (state.routeEye) msg = '拖动镜头会暂停播放。沿时间轴移动时恢复当前跟随方式。';
+  else if (model) msg = '拖动查看不同角度，点「看全图」复位。';
   else if (stage === 'weather') msg = '切到三维沙盘预览天气。';
   else if (tool === 'sight')
     msg =
@@ -315,7 +319,15 @@ function refresh() {
   if (!draft) return;
   const f = shown(),
     model = state.model;
-  if (!model || (state.stage !== 'static' && state.stage !== 'survey')) {
+  const pace = state.stage === 'survey' && state.analysis === 'pace';
+  routeView = state.routeEye && model && !state.comparing && (pace || approaching())
+    ? playback(f, state, check) : undefined;
+  state.routeEye = !!routeView;
+  if (!routeView) {
+    trackPatrol = false;
+    preview?.leaveRoute();
+  }
+  if (!model || routeView || (state.stage !== 'static' && state.stage !== 'survey')) {
     state.siteStyle = undefined;
     focus = undefined;
   } else if (!f.weather.cycle) {
@@ -328,7 +340,7 @@ function refresh() {
   }
   canvas.hidden = model;
   el('preview').hidden = !model;
-  button('eye').hidden = !model;
+  button('eye').hidden = !model || !!routeView;
   el('map-zoom').hidden = model;
   for (const [id, active] of [
     ['plan', !model],
@@ -432,7 +444,7 @@ function refresh() {
       if (weatherSpot) startTrial({ spot: weatherSpot });
     };
   }
-  el('legend').hidden = !!weatherSpot || state.siteStyle === 'field';
+  el('legend').hidden = !!weatherSpot || !!routeView || state.siteStyle === 'field';
   const walk = !state.comparing && walkthroughs.get(f);
   const reviewing = state.stage === 'survey' && state.analysis === 'walk';
   const lastWalk = button('last-walk');
@@ -448,12 +460,24 @@ function refresh() {
       });
     }
   }
-  if (approaching() || (!model && !state.comparing && state.stage === 'survey' && state.analysis === 'pace')) {
-    const session = playback(f, state, check);
+  if (routeView || approaching() || (!model && !state.comparing && pace)) {
+    const session = routeView ?? playback(f, state, check);
     if (session) {
-      stopPlayback = mountPlayback(session, state, draw, (p) => {
-        plan.locate(p, f, 2.4);
-        clearPlanReading();
+      const render = () => {
+        if (routeView) preview?.seekRoute(f, session, trackPatrol);
+        else draw();
+      };
+      const follow = document.getElementById('track-guard');
+      if (follow) follow.onclick = () => {
+        stopPlayback?.();
+        trackPatrol = !trackPatrol;
+        render();
+      };
+      stopPlayback = mountPlayback(session, f, state, render, (p) => {
+        if (!routeView) {
+          plan.locate(p, f, 2.4);
+          clearPlanReading();
+        }
       });
     }
   }
@@ -510,6 +534,10 @@ function refresh() {
   if (state.siteStyle) el('readout').textContent = state.siteStyle === 'field'
     ? '设施近景 · 场景光照' : '设施近景 · 测绘标记';
   if (state.siteStyle === 'cut') el('readout').textContent = '屋内剖视 · 亮框内可避雨';
+  if (routeView) {
+    el('readout').textContent = '沿线视角 · 未警戒巡逻';
+    el('help').textContent = '拖动转头　时间轴切换位置';
+  }
   if (weatherSpot) {
     el('readout').textContent = weatherSpot.name;
     el('help').textContent = '拖动转头　看全图退出定点观察';
@@ -839,8 +867,9 @@ file.onchange = async () => {
     notice('导入失败。' + String(error));
   }
 };
-function view(model: boolean) {
+function view(model: boolean, routeEye = false) {
   clearSelection();
+  state.routeEye = routeEye;
   state.model = model;
   if (!model) focus = undefined;
   refresh();
@@ -884,6 +913,7 @@ function clearPlanReading() {
   el('readout').textContent = '俯视 · 世界像素';
 }
 button('fit').onclick = () => {
+  if (state.routeEye) return view(true);
   if (state.model) {
     clearInspection();
     preview?.reset();
@@ -1119,6 +1149,17 @@ el('panel').onclick = (e) => {
     if (option) startTrial({ guide: routeGuide(state.itinerary, option.way, option.journey) });
     return;
   }
+  if (b.id === 'route-eye') {
+    const next = !state.routeEye;
+    if (routeView) plan.locate(routeView.path.samples[routeView.index]!, draft, 2.4);
+    view(next, next);
+    el('clock').focus({ preventScroll: true });
+    const viewport = el('viewport');
+    if (next && document.querySelector('aside')!.clientWidth === document.documentElement.clientWidth)
+      viewport.scrollIntoView({ block: 'start' });
+    else viewport.scrollIntoView({ block: 'nearest' });
+    return;
+  }
   if (b.id === 'edit-facility') {
     document.querySelector<HTMLButtonElement>('[data-stage=static]')!.click();
     el('facility').scrollIntoView({ block: 'center' });
@@ -1132,7 +1173,7 @@ el('panel').onclick = (e) => {
   if (b.dataset.way) {
     state.way = b.dataset.way as PanelState['way'];
     state.tick = 0;
-    view(false);
+    view(!!state.routeEye, state.routeEye);
     return;
   }
   if (b.dataset.analysis || b.id === 'centre-watch') {
@@ -1294,7 +1335,7 @@ el('panel').onchange = (e) => {
   } else if (id === 'destination') {
     state.itinerary = value as PanelState['itinerary'];
     state.tick = 0;
-    view(false);
+    view(!!state.routeEye, state.routeEye);
     el(id).focus({ preventScroll: true });
   } else if (id === 'facility') {
     state.way = 'ground';
