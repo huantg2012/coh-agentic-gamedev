@@ -8,6 +8,7 @@ import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
 const intervals = !!process.env.TRIAL_INTERVALS;
+const contactCases = { 'crystal-fibre': 2, 'cinder-ridge': 13, 'ruptured-film': 92 };
 const patrols = !!process.env.TRIAL_PATROLS;
 const stations = !!process.env.TRIAL_STATIONS;
 const touch = !!process.env.TRIAL_TOUCH;
@@ -79,7 +80,7 @@ try {
       const url = new URL('map-workshop.html', server.resolvedUrls.local[0]);
       const [grade, seed] = stations
         ? examples[world]
-        : [patrols || intervals ? 'severe' : 'low', patrols || intervals ? 156 : seeds.get(world)];
+        : [patrols || intervals ? 'severe' : 'low', intervals ? contactCases[world] : patrols ? 156 : seeds.get(world)];
       url.search = new URLSearchParams({ world, seed: String(seed), grade });
       await page.goto(url.href, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#trial:enabled');
@@ -147,7 +148,7 @@ try {
             }
           }
         }
-        assert(observed.size > 0);
+        assert(observed.has('范围重叠') && observed.has('间隔短'), world + ' missing either kind of interval');
         assert.deepEqual(errors, []);
         assert.deepEqual(storage, []);
         console.log('PASS', world, grade, seed, 'contact gaps', [...observed]);
@@ -440,7 +441,7 @@ try {
       if (patrols) {
         await page.locator('[data-stage=enemies]').click();
         const start = await saveDraft();
-        assert.equal(start.file.watchRule, 1);
+        assert.equal(start.file.watchRule, 2);
         const toggle = page.locator('#toggle-changes');
         assert(await toggle.isVisible(), world + ' needs at least one complete relocated formation');
         await toggle.click();
@@ -457,8 +458,30 @@ try {
         };
         await active('after');
         await capture('watch-new');
+        assert.match(await page.innerText('#watch-rule'), /两岸/);
+        const probe = page.locator('[data-watch-probe="' + group + '"]');
+        const summary = page.locator('#watch-probe-' + group);
+        await probe.click();
+        assert.equal(await probe.getAttribute('aria-expanded'), 'true');
+        assert.equal(await summary.locator('li').count(), 4);
+        assert.match(await summary.innerText(), /补给短线[\s\S]*原岗[\s\S]*新岗[\s\S]*深入支路/);
+        const report = await summary.locator('li').allTextContents();
+        assert(report.some(line => line.includes('感知')), world + ' lacks a measured route');
+        await capture('watch-approach');
+        assert.deepEqual((await saveDraft()).file, start.file);
+        const jump = summary.locator('button[data-watch-jump]').first();
+        if (await jump.count()) {
+          const tick = await jump.getAttribute('data-moment');
+          await jump.click();
+          assert.equal(await page.inputValue('#clock'), tick);
+          assert.equal(await page.locator('[data-approach="' + group + '"]').getAttribute('aria-pressed'), 'true');
+          await page.locator('[data-stage=enemies]').click();
+          if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+        }
         await select('before').click();
         await active('before');
+        await probe.click();
+        assert.deepEqual(await summary.locator('li').allTextContents(), report);
         const prior = await saveDraft();
         assert.deepEqual({ ...prior.file, pins: start.file.pins }, start.file);
         const changed = prior.file.pins.filter((pin, i) => {

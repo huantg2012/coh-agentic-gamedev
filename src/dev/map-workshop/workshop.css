@@ -1097,6 +1097,28 @@ summary {
 .change-group .row small {
   text-align: right;
 }
+.watch-probe {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.watch-probe ul {
+  padding: 0;
+  list-style: none;
+  margin: 6px 0;
+}
+.watch-probe li {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.watch-probe button {
+  margin-bottom: 12px;
+}
+.watch-probe strong {
+  display: block;
+  margin-top: 10px;
+}
 .change-group button[data-path='before'][aria-pressed='true'] {
   color: #f7cb83;
   background: #372c1e;

@@ -72,8 +72,12 @@ export function applyPatrolLine(f: Field, group: number, source: Side): Field {
 
 export function changesPanel(f: Field, open: boolean): string {
   const list = teams(f);
-  if (!list.length) return '';
-  const toggle = `<button type="button" id="toggle-changes" aria-expanded="${open}" aria-pressed="${open}"
+  const rule = f.grade === 'severe' && f.record.watchRule
+    ? '<p class="note" id="watch-rule">' + (f.record.watchRule === 2
+      ? '重污染 · 生成时核对两岸的来路，以及离开物资点后到下一岗的间隔。'
+      : '重污染 · 旧版巡逻。重新生成时会复核两岸的来路。') + '</p>' : '';
+  if (!list.length) return rule;
+  const toggle = rule + `<button type="button" id="toggle-changes" aria-expanded="${open}" aria-pressed="${open}"
     aria-controls="patrol-changes">换岗对照 · ${list.length} 组 ${open ? '▴' : '▾'}</button>`;
   if (!open) return toggle + '<div id="patrol-changes" hidden></div>';
   const rows = list.map((team) => {
@@ -90,7 +94,10 @@ export function changesPanel(f: Field, open: boolean): string {
     return `<div class="change-group">
       <div class="row"><strong>第 ${n} 组</strong><small>${size} 人 · ${names[state]}</small></div>
       <div class="tools">${buttons.join('')}</div>
-      ${missing ? '<small>有成员已移除，无法整组换岗。</small>' : ''}
+      ${missing ? '<small>有成员已移除，无法整组换岗。</small>' :
+        `<button type="button" data-watch-probe="${team.group}" aria-expanded="false"
+          aria-controls="watch-probe-${team.group}">对比两条路线</button>
+        <div hidden class="watch-probe" id="watch-probe-${team.group}"></div>`}
     </div>`;
   });
   return toggle + `<div id="patrol-changes">

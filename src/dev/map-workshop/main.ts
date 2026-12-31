@@ -2,6 +2,7 @@ import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
 import { changeWeather, phaseTime, startAt } from './weather-panel';
 import { phaseName } from './generation-timing';
+import { compareWatches } from './compare-watches';
 import { applyPatrolLine } from './patrol-changes';
 import { alternateArrival, searchArrival } from './search-arrival';
 import { approachRisk, canCompareSeat, type SearchReview, updateArrival } from './search-review';
@@ -556,6 +557,8 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
       notice('本稿来自巡逻复核上线前的天气预览，已恢复当时的巡逻。重新生成将采用现行规则。');
     else if (earlyPreview(base))
       notice('已核对签名并恢复修订 15 早期预览草案。用相同种子重新生成会采用当前设施规则。');
+    else if (imported && base.grade === 'severe' && base.record.watchRule === 1)
+      notice('已核对底图签名并恢复旧版巡逻。重新生成时，工坊会按新规则复核两岸的来路。');
     else if (archived) notice('已还原验收天气并核对地图签名。点击「生成」会使用当前配置。');
     else if (imported) notice('已核对底图签名并恢复草案。');
   } catch (error) {
@@ -850,6 +853,34 @@ el('panel').onclick = (e) => {
     }
     view(false);
     button('toggle-changes').focus({ preventScroll: true });
+    return;
+  }
+  if (b.dataset.watchProbe && !state.comparing) {
+    const group = Number(b.dataset.watchProbe);
+    const report = el('watch-probe-' + group);
+    if (report.hidden) report.innerHTML = compareWatches(draft, check, group);
+    report.hidden = !report.hidden;
+    b.setAttribute('aria-expanded', String(!report.hidden));
+    b.textContent = report.hidden ? '对比两条路线' : '收起路线对照';
+    return;
+  }
+  if (b.dataset.watchJump && !state.comparing) {
+    const route = b.dataset.watchRoute;
+    if (route !== 'main' && route !== 'detour') return;
+    selectStage('survey', draft);
+    state.tool = 'pan';
+    state.searchReview = undefined;
+    state.analysis = 'pace';
+    state.trace = [];
+    state.watchGroup = Number(b.dataset.watchJump);
+    state.itinerary = route;
+    state.way = 'ground';
+    state.tick = Number(b.dataset.moment);
+    state.routeChoice = -1;
+    rehearsalLayers();
+    plan.fit();
+    view(false);
+    el('clock').focus();
     return;
   }
   if (b.dataset.watchChange && !state.comparing && (b.dataset.path === 'before' || b.dataset.path === 'after')) {
