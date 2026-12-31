@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/crystal-fibre/shelter",
+  "stage": "body",
+  "title": "结晶根窟 · 形体素模 02",
+  "note": "贴柱大根在腰部收窄，分两股伸向檐梁。层叠鳞片压住檐线，苔衣藏在分叉处。 保持原有净空，在工坊单独检查未上色的支承和转角。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "结晶根窟 · 前侧素模"
+    },
+    {
+      "file": "back.webp",
+      "name": "结晶根窟 · 背侧素模"
+    },
+    {
+      "file": "body.glb",
+      "name": "结晶根窟 · 可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:29:06.458Z"
+}

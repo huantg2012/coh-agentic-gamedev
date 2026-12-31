@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/ruptured-film/shelter",
+  "stage": "body",
+  "title": "残存货舱 · 形体素模 02",
+  "note": "两端翘起的旧船肋包住舱檐。卷壳依附舱底，缆绳沿弧形肋骨拴紧松板。 保持原有净空，在工坊单独检查未上色的支承和转角。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "残存货舱 · 前侧素模"
+    },
+    {
+      "file": "back.webp",
+      "name": "残存货舱 · 背侧素模"
+    },
+    {
+      "file": "body.glb",
+      "name": "残存货舱 · 可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:29:06.462Z"
+}

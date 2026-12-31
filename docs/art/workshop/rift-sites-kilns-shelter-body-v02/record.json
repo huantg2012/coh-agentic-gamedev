@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/cinder-ridge/shelter",
+  "stage": "body",
+  "title": "装料棚 · 形体素模 02",
+  "note": "檐口错落，屋脊留有修补风帽。铸铁托脚向外撇开，实墙由斜撑和角码分担侧力。 保持原有净空，在工坊单独检查未上色的支承和转角。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "装料棚 · 前侧素模"
+    },
+    {
+      "file": "back.webp",
+      "name": "装料棚 · 背侧素模"
+    },
+    {
+      "file": "body.glb",
+      "name": "装料棚 · 可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:29:06.460Z"
+}
