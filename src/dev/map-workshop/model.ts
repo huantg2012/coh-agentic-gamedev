@@ -65,6 +65,7 @@ export interface Field extends Source {
   volumeCols: number;
   volumeRows: number;
   sightScale: number;
+  motionPeriod: number;
   meshes: readonly NativeVolumeMesh[];
   pins: Pin[];
   weather: Weather;
@@ -202,6 +203,7 @@ export function fromProduction(
     volumeCols: recipe.gradeDefinition.volumeCols,
     volumeRows: recipe.gradeDefinition.volumeRows,
     sightScale: (recipe.gradeDefinition.fieldSightPercent ?? 100) / 100,
+    motionPeriod: native.definition.motion_period,
     rockConfig: native.raster.config,
     rockHeights: native.raster.cellHeight,
     walls: Uint8Array.from(tiles.flat(), (tile) => Number(tile === TileType.WALL)),

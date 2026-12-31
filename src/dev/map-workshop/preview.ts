@@ -4,6 +4,7 @@ import { keeperEyeHeight } from '@/config/rift-distance';
 import { groundHeight as heightAt } from '@/generation/world-study/rift-surface';
 import { bindStructureWeather, buildRiftStructures } from '@/systems/crystal/rift-structures';
 import { crystalPitch } from '@/systems/crystal/controls';
+import { groveAspect, groveFieldOfView } from '@/systems/crystal/contact-effects';
 import { precipitation } from '@/systems/crystal/precipitation';
 import { weatherAt } from '@/generation/world-study/rift-weather';
 import { updateForecast } from './weather-panel';
@@ -15,8 +16,11 @@ import { forestRock } from '@/systems/crystal/forest';
 import { createFieldLook, type LandMeshes } from './preview-field';
 import { referenceLight, sightRadius } from './survey';
 import { createKeeperLamp, setKeeperLamp } from '@/systems/crystal/field-light';
-import { colors, type Field } from './model';
+import { colors, skies, type Field } from './model';
 import type { Scenery } from './scenery';
+import { r100MaterialPressure } from '@/systems/r100-world/presentation-state';
+import { createRouteScreen } from './route-screen';
+import type { Playback } from './rehearsal-view';
 
 // This cutaway is a measuring aid. All three axes use the same world units.
 const palettes = {
@@ -186,7 +190,7 @@ function clear(group: T.Group) {
   group.clear();
 }
 
-export function createPreview(host: HTMLElement) {
+export function createPreview(host: HTMLElement, pause?: () => void) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(36, 1, 0.5, 40000);
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
@@ -240,7 +244,11 @@ export function createPreview(host: HTMLElement) {
   let look: ReturnType<typeof createFieldLook> | undefined;
   let finish: ReturnType<typeof bindStructureWeather> | undefined;
   const weather = precipitation(scene, true);
-  let clock = 0,
+  const route = createRouteScreen(scene, () => {
+    renderer.shadowMap.needsUpdate = true;
+    schedule();
+  });
+  let forecastMs = 0,
     last = 0,
     playing = !reduced.matches,
     sampleTime = -1;
@@ -252,8 +260,10 @@ export function createPreview(host: HTMLElement) {
     }
     // Older drafts have animated particles but no time controls.
     if (!field.weather.cycle) playing = !reduced.matches;
-    if (playing && last) clock += Math.max(0, Math.min(200, time - last));
-    last = time;
+    const tick = route.time();
+    if (tick === undefined && playing && last) forecastMs += Math.max(0, Math.min(200, time - last));
+    const clock = tick ?? forecastMs;
+    last = tick === undefined ? time : 0;
     const w = field.weather,
       ms = w.cycle ? clock % (w.cycle.period * 1000) : clock;
     const front = weatherAt(w, clock);
@@ -274,12 +284,14 @@ export function createPreview(host: HTMLElement) {
     }
     scene.background = inside && !look ? fog.color : null;
     // The selected weather phase is the opening of a fresh trial. The
-    // lantern starts at t=0 even when inspecting a later part of a storm.
+    // lantern starts at t=0 there. Along a route it follows the walking clock.
     lamp.visible = !!look && spot?.layer !== undefined;
     if (lamp.visible && spot) {
       const yaw = Math.atan2(orbit.target.z - camera.position.z, orbit.target.x - camera.position.x);
       const { pollution } = referenceLight(spot, field.sightScale);
-      setKeeperLamp(lamp, spot.x, spot.y, spot.altitude - keeperEyeHeight, yaw, pollution, 0, 0);
+      const ms = reduced.matches ? 0 : (tick ?? 0);
+      const pulse = ms ? r100MaterialPressure(ms, field.motionPeriod) : 0;
+      setKeeperLamp(lamp, spot.x, spot.y, spot.altitude - keeperEyeHeight, yaw, pollution, ms / 1000, pulse);
       if (!lampOn) lamp.intensity = 0;
     }
     weather.update(
@@ -290,7 +302,12 @@ export function createPreview(host: HTMLElement) {
       inside || inspecting ? 535 : span * 1.12,
       reduced.matches,
     );
-    if (w.cycle && (time - sampleTime >= 80 || sampleTime < 0 || !playing)) {
+    if (tick !== undefined) {
+      route.describe(camera);
+      const conditions = document.getElementById('route-storm');
+      if (conditions) conditions.textContent = front.sky === 'clear'
+        ? skies[front.sky] : skies[front.sky] + ' · 强度 ' + Math.round(front.intensity);
+    } else if (w.cycle && (time - sampleTime >= 80 || sampleTime < 0 || !playing)) {
       updateForecast(w, ms, playing);
       const exposure = document.getElementById('front-exposure');
       if (exposure && spot) {
@@ -300,7 +317,7 @@ export function createPreview(host: HTMLElement) {
       }
       sampleTime = time;
     }
-    if (playing && ((w.sky !== 'clear' && (w.cycle || !reduced.matches)) || (scenery && !reduced.matches))) schedule();
+    if (tick === undefined && playing && ((w.sky !== 'clear' && (w.cycle || !reduced.matches)) || (scenery && !reduced.matches))) schedule();
     renderer.render(scene, camera);
   }
   function schedule() {
@@ -349,7 +366,7 @@ export function createPreview(host: HTMLElement) {
     if (place && place.layer === undefined) roofOrigin.set(...roofWeatherOrigin(place));
     const spawn = field.pins.find((p) => p.kind === 'spawn');
     inside = !!place || (!!spawn && eye);
-    camera.fov = place && place.layer === undefined ? 49 : inside ? 69 : 36;
+    camera.fov = place && place.layer === undefined ? 49 : inside ? groveFieldOfView : 36;
     camera.updateProjectionMatrix();
     orbit.enablePan = orbit.enableZoom = !inside;
     // OrbitControls measures from the positive Y axis to the eye. At
@@ -364,8 +381,7 @@ export function createPreview(host: HTMLElement) {
     if (place) {
       // Rotate around a point immediately in front of the eye. A long
       // orbit arm would take the viewer through the doorway or rail.
-      camera.position.set(place.x, place.altitude, place.y);
-      orbit.target.copy(camera.position).add(new T.Vector3(place.dx, place.dz, place.dy).setLength(0.1));
+      atSpot(place);
     } else if (inside && spawn) {
       const { x, y } = spawn;
       camera.position.set(x, heightAt(field, x, y) + keeperEyeHeight, y);
@@ -398,6 +414,29 @@ export function createPreview(host: HTMLElement) {
     schedule();
   }
 
+  function atSpot(place: WeatherSpot) {
+    camera.position.set(place.x, place.altitude, place.y);
+    orbit.target.copy(camera.position).add(new T.Vector3(place.dx, place.dz, place.dy).setLength(0.1));
+  }
+
+  function seekRoute(f: Field, session: Playback, follow: boolean) {
+    if (!construction || field !== f) return;
+    const first = route.time() === undefined || spot?.id !== 'route';
+    const place = route.seek(f, session, construction, follow);
+    if (first) {
+      view(false, place);
+      resize();
+    } else {
+      spot = place;
+      atSpot(place);
+      orbit.update();
+      if (sun.target.position.distanceTo(camera.position) > 80) refreshPins();
+    }
+    // Moving a patrol changes the shadow map even if the eye is stationary.
+    renderer.shadowMap.needsUpdate = true;
+    schedule();
+  }
+
   function focus(p: Facility) {
     if (!field) return;
     if (inside) view(false);
@@ -426,6 +465,7 @@ export function createPreview(host: HTMLElement) {
     field = next;
     sampleTime = -1;
     if (rebuild) {
+      route.clear();
       setScenery();
       // Follow an inspected structure through moves and undo. Orbit input
       // clears framed, so normal rebuilds respect a manually placed camera.
@@ -454,7 +494,7 @@ export function createPreview(host: HTMLElement) {
       renderer.shadowMap.needsUpdate = true;
     }
     if (changed) {
-      clock = 0;
+      forecastMs = 0;
       last = 0;
       playing = !reduced.matches;
     }
@@ -476,16 +516,29 @@ export function createPreview(host: HTMLElement) {
     schedule();
   }
   function resize() {
-    const { clientWidth: w, clientHeight: h } = host;
-    if (!w || !h) return;
+    const { clientWidth, clientHeight } = host;
+    if (!clientWidth || !clientHeight) return;
+    // The route's ±44° test assumes the game's actual projection. A
+    // phone-shaped camera would cut the first visible guard in half.
+    const fixed = route.time() !== undefined;
+    const w = fixed ? Math.min(clientWidth, clientHeight * groveAspect) : clientWidth;
+    const h = fixed ? w / groveAspect : clientHeight;
+    Object.assign(canvas.style, {
+      position: 'absolute', inset: '0', margin: 'auto',
+      width: fixed ? w + 'px' : '100%', height: fixed ? h + 'px' : '100%',
+    });
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    camera.aspect = fixed ? groveAspect : w / h;
     camera.updateProjectionMatrix();
     if (framed) focus(framed);
     else if (fit) view(false);
     schedule();
   }
   function moved() {
+    if (route.time() !== undefined) {
+      pause?.();
+      route.turn();
+    }
     framed = undefined;
     fit = false;
   }
@@ -509,15 +562,23 @@ export function createPreview(host: HTMLElement) {
   return {
     update,
     focus,
+    seekRoute,
+    leaveRoute() {
+      if (route.time() === undefined) return;
+      route.clear();
+      last = 0;
+      resize();
+      view(false);
+    },
     setScenery,
     hasScenery: () => !!scenery,
     showLamp(on: boolean) {
       lampOn = on;
       schedule();
     },
-    forecast: () => ({ clock, playing, look: weatherLook(spot, camera.position, orbit.target) }),
+    forecast: () => ({ clock: forecastMs, playing, look: weatherLook(spot, camera.position, orbit.target) }),
     seek(ms: number, play = false) {
-      clock = ms;
+      forecastMs = ms;
       playing = play;
       last = 0;
       sampleTime = -1;
@@ -526,6 +587,7 @@ export function createPreview(host: HTMLElement) {
     reset: () => view(false),
     eye: () => view(true),
     dispose() {
+      route.clear();
       setScenery();
       observer.disconnect();
       document.removeEventListener('visibilitychange', schedule);

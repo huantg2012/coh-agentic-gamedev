@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GAME_CONSTANTS } from '@/config/constants';
-import { riftMetres } from '@/config/rift-distance';
+import { routeCamera } from '@/dev/map-workshop/route-camera';
+import { keeperEyeHeight, riftMetres } from '@/config/rift-distance';
 import { workshopCohort } from './cohort';
 import { sourceOf } from '@/dev/map-workshop/draft';
 import { draftPatrols } from '@/dev/map-workshop/draft-patrols';
@@ -22,7 +23,7 @@ import { createR100ProductionMap } from '@/generation/world-study/r100-productio
 import { patrolStepMs } from '@/generation/world-study/r100-patrol-windows';
 import { footstepScale } from '@/generation/world-study/rift-weather';
 import { createEnemyTypeConfig } from '@/entities/enemy-factory';
-import { surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
+import { floorHeight, surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
 
 const all = process.argv.includes('--all');
 const legacy = process.argv.includes('--r15');
@@ -85,12 +86,43 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
         near(distance(j.samples[0]!, spawnPoint), 0);
         near(distance(last, extractionPoint.position), 0);
         near(last.elapsed, j.duration);
+        function eye(index: number, watchGroup?: number) {
+          const reading = j.samples[index]!;
+          const segment = { path: j, book: study!, index, watchGroup };
+          const view = routeCamera(segment, s, watchGroup !== undefined);
+          const { spot } = view;
+          near(view.elapsed, reading.elapsed);
+          near(distance(spot, reading), 0);
+          assert.equal(spot.layer, reading.layer);
+          assert.equal(spot.shelter, reading.shelter);
+          near(spot.altitude - keeperEyeHeight, floorHeight(s, reading.x, reading.y, reading.layer));
+          assert.equal(view.centers.length, reading.sees);
+          if (watchGroup === undefined) {
+            const first = j.samples[index+1];
+            if (first && !reading.stop && distance(first, reading)) {
+              assert(!view.stopped);
+              near(spot.dx, (first.x - reading.x) / distance(first, reading));
+              near(spot.dy, (first.y - reading.y) / distance(first, reading));
+            }
+          } else if (view.target) {
+            const t = view.target;
+            assert.equal(t.group, watchGroup);
+            near(spot.dx * t.distance, t.x - reading.x);
+            near(spot.dy * t.distance, t.y - reading.y);
+          }
+          return view;
+        }
+        eye(0);
+        assert(eye(j.samples.length - 1).stopped);
+        const pause = j.samples.findIndex(row => row.stop);
+        if (pause >= 0) assert(eye(pause).stopped);
         const bridge = facilities(f).find(p => p.deck)!;
         const delta = routeChange(study.baseline, j, bridge, way);
         if (way === 'ground') assert(!delta);
         else {
           assert(delta && delta.tick >= 0);
           const point = j.samples[delta.tick]!;
+          eye(delta.tick);
           if (way === 'over') assert.equal(point.layer, 1);
           else {
             assert.equal(point.layer, 0);
@@ -222,6 +254,10 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
           const at = row.ready!;
           assert(j.samples[at]!.elapsed - j.samples[row.forward!]!.elapsed >= 400);
           assert(study.guards.some((g, i) => g.watch?.group === row.group && j.samples[at]!.flags[i]! & 1));
+          assert(eye(at, row.group).target);
+          const hidden = j.samples.findIndex((p) =>
+            !study.guards.some((g, i) => g.watch?.group === row.group && p.flags[i]! & 1));
+          if (hidden >= 0) assert.equal(eye(hidden, row.group).target, undefined);
           if (beforeContact(row)) assert(Math.min(row.hearing ?? Infinity, row.sight ?? Infinity) > at);
         }
         results.push(
