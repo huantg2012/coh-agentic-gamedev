@@ -67,8 +67,16 @@ export function createMasterPollution(grade: PollutionGradeDefinition, seed: num
       for (let col = Math.floor((point.x - 18) / TILE); col <= Math.floor((point.x + 18) / TILE); col++) forbidden.add(row * cols + col);
   }
   const spawn = fineCenter(start), anchors = [spawn, ...targets];
-  const blocked = (col: number, row: number): boolean => forbidden.has(row * cols + col)
-    || anchors.some((anchor, index) => Math.hypot((col + .5) * TILE - anchor.x, (row + .5) * TILE - anchor.y) < (index === 0 ? 80 : 40));
+  // Overlapping footprints ask about the same protected floor cells many times.
+  const guarded = new Uint8Array(cols * rows);
+  const blocked = (col: number, row: number): boolean => {
+    const cell = row * cols + col;
+    if (guarded[cell] && col >= 0 && col < cols) return guarded[cell] === 2;
+    const result = forbidden.has(cell) || anchors.some((anchor, index) =>
+      Math.hypot((col + .5) * TILE - anchor.x, (row + .5) * TILE - anchor.y) < (index === 0 ? 80 : 40));
+    if (col >= 0 && col < cols) guarded[cell] = result ? 2 : 1;
+    return result;
+  };
   const candidates: { col: number; row: number }[] = [];
   for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) if (isFloor(col, row)
     && reachable[fineCell({ x: (col + .5) * TILE, y: (row + .5) * TILE })]) candidates.push({ col, row });
@@ -129,17 +137,21 @@ export function createMasterPollution(grade: PollutionGradeDefinition, seed: num
       if (!seats.length) return false;
       if (slot === -1 || seats.length < allowed.length) { slot = index; allowed = seats; }
     }
+    // Anchors are fixed for this branch. Score each seat once, including
+    // unreachable ones, and keep the original row/column tie-breaking.
+    const placed = chosen.filter((p): p is Seat => p !== null);
+    const centres = placed.map(p => ({ col: p.col + .5, row: p.row + .5 }));
     const score = (seat: Seat): number => {
       const x = (seat.col + .5) * TILE, y = (seat.row + .5) * TILE;
-      const placed = chosen.filter((p): p is Seat => p !== null);
-      if (spatial) return spatialHostScore(seat.col + .5, seat.row + .5, slot, grade.paintCount, 'paint', placed.map(p => ({ col: p.col + .5, row: p.row + .5 })));
+      if (spatial) return spatialHostScore(seat.col + .5, seat.row + .5, slot, grade.paintCount, 'paint', centres);
       if (!placed.length) return -Math.abs(Math.hypot(x - spawn.x, y - spawn.y) - 160);
       return Math.min(...placed.map(p => Math.hypot(seat.col - p.col, seat.row - p.row))) * TILE
         - Math.abs(Math.hypot(x - spawn.x, y - spawn.y) - 250) * .14;
     };
-    allowed.sort((a, b) => score(b) - score(a) || a.row - b.row || a.col - b.col);
-    for (const seat of allowed) {
-      if (spatial && !Number.isFinite(score(seat))) continue;
+    const ranked = allowed.map(seat => ({ seat, value: score(seat) }));
+    ranked.sort((a, b) => b.value - a.value || a.seat.row - b.seat.row || a.seat.col - b.seat.col);
+    for (const { seat, value } of ranked) {
+      if (spatial && !Number.isFinite(value)) continue;
       chosen[slot] = seat;
       for (const cell of seat.danger) occupiedPaint.add(cell);
       if (placePaint(remaining - 1)) return true;
@@ -161,16 +173,23 @@ export function createMasterPollution(grade: PollutionGradeDefinition, seed: num
         if (!isFloor(col, row) || blocked(col, row) || volumeCells.has(row * cols + col)) return false;
       return true;
     });
+    const centres = [...chosen.filter((p): p is Seat => p !== null).map(p => ({ col: p.col + .5, row: p.row + .5 })),
+      ...volumes.map(box => ({ col: box.coreCol + .5, row: box.coreRow + .5 }))];
     const score = (seat: typeof candidates[number]): number => {
       const x = (seat.col + grade.volumeCols / 2) * TILE, y = (seat.row + grade.volumeRows / 2) * TILE;
-      if (spatial) return spatialHostScore(x / TILE, y / TILE, slot, grade.volumeCount, 'volume',
-        [...chosen.filter((p): p is Seat => p !== null).map(p => ({ col: p.col + .5, row: p.row + .5 })), ...volumes.map(box => ({ col: box.coreCol + .5, row: box.coreRow + .5 }))]);
+      if (spatial) return spatialHostScore(x / TILE, y / TILE, slot, grade.volumeCount, 'volume', centres);
       const distance = Math.hypot(x - spawn.x, y - spawn.y);
       const spread = volumes.length ? Math.min(...volumes.map(box => Math.hypot(x - (box.coreCol + .5) * TILE, y - (box.coreRow + .5) * TILE))) : 0;
       return spread - Math.abs(distance - 210) * .6;
     };
-    allowed.sort((a, b) => score(b) - score(a) || a.row - b.row || a.col - b.col);
-    const seat = allowed.find(seat => !spatial || Number.isFinite(score(seat)));
+    // The volume search only consumes its top-ranked seat. Candidates
+    // arrive row-major, so retaining the first tie matches the original sort.
+    let seat: typeof candidates[number] | undefined, best = -Infinity;
+    for (const candidate of allowed) {
+      const value = score(candidate);
+      if (spatial && !Number.isFinite(value)) continue;
+      if (!seat || value > best) { seat = candidate; best = value; }
+    }
     if (!seat) throw new Error(`${grade.id}: no complete native volume footprint for Host ${slot + 1}`);
     const box = { minCol: seat.col, minRow: seat.row, maxCol: seat.col + grade.volumeCols - 1,
       maxRow: seat.row + grade.volumeRows - 1, coreCol: seat.col + Math.floor((grade.volumeCols - 1) / 2), coreRow: seat.row + Math.floor((grade.volumeRows - 1) / 2) };
