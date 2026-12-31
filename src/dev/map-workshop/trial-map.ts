@@ -13,6 +13,7 @@ import { type Vector2 } from '@/types/game-types';
 import { readDraft } from './draft';
 import { cell, fromProduction, type Field } from './model';
 import { trialPopulation } from './trial-population';
+import type { TrialStart } from './trial';
 
 const point = ({ x, y }: Vector2) => ({ x, y });
 
@@ -41,7 +42,7 @@ function geometry(
 
 // Compile only the editable layers of one structured clone. The generation
 // receipt and recipe identify the source, never an admissible saved departure.
-export function compileTrial(wire: RiftGenerationWire, text: string) {
+export function compileTrial(wire: RiftGenerationWire, text: string, entry?: TrialStart) {
   const { world, layout: original } = hydrateRiftGeneration(wire);
   const recipe = wire.identity.generation;
   const draft = readDraft(text);
@@ -160,6 +161,15 @@ export function compileTrial(wire: RiftGenerationWire, text: string) {
   const raster = moved ? compileNativeVolumeRaster(meshes, native.raster.config, true) : native.raster;
   const layout = plan;
   const body = new NativeBodyCollision({ definition, meshes, surface }, tileMap);
+  // Keep the original spawn as the route and scenery anchor. Validate the
+  // temporary player against the compiled floor, including the requested deck.
+  if (
+    entry &&
+    (!body.supports(entry, 10, 10) ||
+      !validSurfaceLayer(surface, entry, entry.layer) ||
+      !check.accessible(entry, entry.layer))
+  )
+    throw new Error('临时试玩起点' + at(entry) + '在所选楼层没有可达的落脚空间。');
   for (const p of pins) {
     if (p.kind !== 'spawn' && p.kind !== 'exit') continue;
     if (!body.supports(p, 10, 10) || !validSurfaceLayer(surface, p, 0))
@@ -197,5 +207,5 @@ export function compileTrial(wire: RiftGenerationWire, text: string) {
     native: { ...trial, searchSites },
     metadata: { ...world.metadata, signature: 'workshop:' + world.metadata.signature },
   };
-  return { recipe, map };
+  return { recipe, map, entry };
 }

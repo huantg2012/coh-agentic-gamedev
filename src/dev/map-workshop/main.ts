@@ -651,25 +651,27 @@ function startTrial({ near, layer, guide, spot }: {
   if (!import.meta.env.DEV) return notice('试玩仅在开发服务器开放。请用 npm run dev 启动并打开地图工坊。');
   if (!trialSource || !draft || request || state.comparing) return;
   const file = serialize(draft);
-  let facing;
+  let entry: import('./trial').TrialStart | undefined;
   if (spot) {
     if (!preview) return;
     const { clock } = preview.forecast();
-    const entry = weatherEntry(draft, spot, clock);
-    if (!entry) return;
+    const opening = weatherEntry(draft, spot, clock);
+    if (!opening) return;
     preview.seek(clock);
-    file.weather = entry.weather;
-    file.pins = entry.pins;
-    layer = entry.layer;
-    facing = entry.facing;
+    file.weather = opening.weather;
+    entry = opening.start;
   } else if (near) {
     const observation = layer !== undefined ? bridgeView(draft, check) : undefined;
     if (layer !== undefined && !observation) return notice('请先恢复桥上和桥下的通行。');
     const p = observation?.origin ?? approachPoint(draft, check, near);
     if (!p) return notice('设施附近没有可通行的位置。请先检查开口和附近障碍。');
-    file.pins = file.pins.map((pin) => (pin.kind === 'spawn' ? { ...pin, ...p } : pin));
     const towards = observation?.posts[state.post]?.point ?? near;
-    facing = quantizeFacing4(Math.atan2(towards.y - p.y, towards.x - p.x), 'right', 0);
+    entry = {
+      x: p.x,
+      y: p.y,
+      layer: layer === 1 ? 1 : 0,
+      facing: quantizeFacing4(Math.atan2(towards.y - p.y, towards.x - p.x), 'right', 0),
+    };
   }
   stopPlayback?.();
   const tried = draft;
@@ -685,8 +687,7 @@ function startTrial({ near, layer, guide, spot }: {
       refresh();
       if (state.analysis !== 'walk') notice('试走记录已就绪。点击「上次试走」可查看受伤、翻找和换层位置。');
     },
-    facing,
-    layer === 1,
+    entry,
     guide ? { guide, ...plan.guideMap(tried, check, state.layers) } : undefined,
   );
 }

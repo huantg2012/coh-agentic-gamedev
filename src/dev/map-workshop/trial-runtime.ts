@@ -36,7 +36,7 @@ function message(text: string) {
 function fail(error: unknown) {
   if (!signal.aborted) message('无法开始试玩。' + (error instanceof Error ? error.message : String(error)));
 }
-async function play({ wire, draft, facing, onDeck }: TrialInput) {
+async function play({ wire, draft, entry: requested }: TrialInput) {
   for (const name of ['localStorage', 'sessionStorage'])
     Object.defineProperty(window, name, { value: new TrialStorage() });
 
@@ -44,7 +44,7 @@ async function play({ wire, draft, facing, onDeck }: TrialInput) {
   const { compileTrial } = await import('./trial-map');
   const { sampleVisit } = await import('./walkthrough');
   if (signal.aborted) return;
-  const { recipe, map } = compileTrial(wire, draft);
+  const { recipe, map, entry } = compileTrial(wire, draft, requested);
   message('正在准备第一人称场景…');
   const [{ createRiftGymRuntime }, { prepareR100Presentation }, { setArtStudyNarrationStorage }] =
     await Promise.all([
@@ -63,8 +63,7 @@ async function play({ wire, draft, facing, onDeck }: TrialInput) {
         pollutionGrade: recipe.nativeDefinition.grade,
         assimilationMode: 'primary-v2',
         workshop: true,
-        workshopFacing: facing,
-        workshopDeck: onDeck,
+        workshopStart: entry,
       });
     },
     onState(state) {
@@ -87,7 +86,13 @@ async function play({ wire, draft, facing, onDeck }: TrialInput) {
   Object.assign(window, {
     __mapTrial() {
       const { running, paused, probe } = runtime.getState();
-      return { running, paused, probe, weather: { ...map.native.surface.weather } };
+      return {
+        running,
+        paused,
+        probe,
+        weather: { ...map.native.surface.weather },
+        layoutSpawn: { ...map.layout.spawnPoint },
+      };
     },
   });
   status.onclick = () => {

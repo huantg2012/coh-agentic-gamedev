@@ -1,15 +1,20 @@
 import type { RiftGenerationWire } from '@/generation/rift-generation-protocol';
 
-import type { Facing4 } from '@/types/game-types';
+import type { Facing4, Vector2 } from '@/types/game-types';
 import { appendVisit, newVisit, type Visit } from './walkthrough';
 import { trialGuide, type GuidedTrial } from './route-guide';
+
+/** The visitor may enter elsewhere without moving the map's spawn landmark. */
+export interface TrialStart extends Vector2 {
+  layer: 0 | 1;
+  facing: Facing4;
+}
 
 export interface TrialInput {
   kind: 'workshop-start';
   wire: RiftGenerationWire;
   draft: string;
-  facing?: Facing4;
-  onDeck?: boolean;
+  entry?: TrialStart;
 }
 
 // Keep game singletons (including audio, inventory and input) in a disposable
@@ -18,8 +23,7 @@ export function openTrial(
   wire: RiftGenerationWire,
   draft: string,
   collect: (v: Visit) => void,
-  facing?: Facing4,
-  onDeck = false,
+  entry?: TrialStart,
   guide?: GuidedTrial,
 ) {
   const dialog = document.querySelector<HTMLDialogElement>('#trial-window')!;
@@ -53,7 +57,7 @@ export function openTrial(
     if (event.data === 'workshop-ready') {
       // postMessage makes one structured clone. Never transfer buffers from
       // the editor: undo, comparison and the next trial still need them.
-      const input: TrialInput = { kind: 'workshop-start', wire, draft, facing, onDeck };
+      const input: TrialInput = { kind: 'workshop-start', wire, draft, entry };
       frame.contentWindow?.postMessage(input, location.origin);
       frame.focus();
     }

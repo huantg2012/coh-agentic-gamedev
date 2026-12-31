@@ -25,9 +25,12 @@ export function weatherEntry(f: Field, spot: WeatherSpot, clock: number) {
   if (spot.layer === undefined || !f.weather.cycle) return;
   return {
     weather: startAt(f.weather, clock),
-    layer: spot.layer,
-    facing: quantizeFacing4(Math.atan2(spot.dy, spot.dx), 'right', 0),
-    pins: f.pins.map((pin) => pin.kind === 'spawn' ? { ...pin, x: spot.x, y: spot.y } : pin),
+    start: {
+      x: spot.x,
+      y: spot.y,
+      layer: spot.layer,
+      facing: quantizeFacing4(Math.atan2(spot.dy, spot.dx), 'right', 0),
+    },
   };
 }
 

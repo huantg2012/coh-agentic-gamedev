@@ -41,6 +41,7 @@ import {
   type Source,
 } from '@/dev/map-workshop/model';
 import { editFacility, facilities } from '@/dev/map-workshop/facilities';
+import { approachPoint } from '@/dev/map-workshop/survey';
 import { inspect, regenerateRelief, type Inspection } from '@/dev/map-workshop/terrain';
 import { compileTrial } from '@/dev/map-workshop/trial-map';
 import { compareSites } from './compare-sites';
@@ -119,6 +120,15 @@ function admit({ map }: ReturnType<typeof compileTrial>) {
 
 const locationsOnly = process.argv.includes('--weather-starts');
 const starts = { over: 0, under: 0, room: 0, roof: 0 };
+
+function checkAnchor({ map }: ReturnType<typeof compileTrial>, expected: Vector2) {
+  assert.deepEqual(map.layout.spawnPoint, expected);
+  assert.deepEqual(map.sample.spawn, expected);
+  assert.deepEqual(map.native.sample.spawn, expected);
+  assert.equal(map.native.definition.spawn_x, expected.x);
+  assert.equal(map.native.definition.spawn_y, expected.y);
+}
+
 if (locationsOnly) assert(!historical && !paired && !stations && !alternatives, 'Use --weather-starts separately');
 function check(source: Source, edits: boolean, signature?: string, col?: (name: string) => string) {
   const generation = historical
@@ -147,15 +157,17 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
         continue;
       }
       assert(entry);
-      assert.equal(entry.layer, spot.layer);
+      assert.equal(entry.start.layer, spot.layer);
       assert.equal(entry.weather.cycle?.phase, 50);
-      const input = { ...serialize(base), weather: entry.weather, pins: entry.pins };
-      const { map } = compileTrial(wire, JSON.stringify(input));
-      assert.deepEqual(map.layout.spawnPoint, { x: spot.x, y: spot.y });
+      const input = { ...serialize(base), weather: entry.weather };
+      const trial = compileTrial(wire, JSON.stringify(input), entry.start);
+      const { map } = trial;
+      checkAnchor(trial, layout.spawnPoint);
+      assert.deepEqual(trial.entry, { x: spot.x, y: spot.y, layer: spot.layer, facing: entry.start.facing });
       assert.deepEqual(map.native.surface.weather, entry.weather);
-      const range = footstepScale(map.native.surface, spot.x, spot.y, entry.layer, 0);
+      const range = footstepScale(map.native.surface, spot.x, spot.y, entry.start.layer, 0);
       assert.equal(range, spot.shelter ? 1 : weatherAt(entry.weather, 0).footstep);
-      starts[entry.layer ? 'over' : spot.id === 'under' ? 'under' : 'room']++;
+      starts[entry.start.layer ? 'over' : spot.id === 'under' ? 'under' : 'room']++;
     }
     assert.equal(JSON.stringify(serialize(base)), original);
     if (locationsOnly) return;
@@ -236,6 +248,8 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   assert.deepEqual(regenerateRelief(base, check).heights, base.heights);
   const untouched = JSON.stringify(serialize(base));
   const trial = compileTrial(wire, untouched);
+  assert.equal(trial.entry, undefined);
+  checkAnchor(trial, layout.spawnPoint);
   assert.equal(trial.recipe, wire.identity.generation);
   assert.deepEqual(trial.map.layout.tileMap, layout.tileMap);
   assert.deepEqual(trial.map.layout.enemySpawns, layout.enemySpawns);
@@ -296,8 +310,17 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   assert.throws(() => compileTrial(wire, JSON.stringify({ ...d, seed: source.seed + 1 })), /底图/);
   const { route, walk } = check;
   const bridge = facilities(base).find((p) => p.deck)!;
+  const approach = approachPoint(base, check, bridge);
+  assert(approach);
+  const nearby = compileTrial(wire, untouched, { ...approach, layer: 0, facing: 'left' });
+  checkAnchor(nearby, layout.spawnPoint);
+  assert.deepEqual(nearby.map.native.searchSites, trial.map.native.searchSites);
+  const upper = { x: bridge.x, y: bridge.y, layer: 1, facing: 'right' } as const;
+  checkAnchor(compileTrial(wire, untouched, upper), layout.spawnPoint);
   const removed = editFacility(base, bridge.id, 'toggle');
   const noBridge = compileTrial(wire, JSON.stringify(serialize(removed)));
+  assert.throws(() => compileTrial(wire, JSON.stringify(serialize(removed)), upper), /临时试玩起点/);
+  assert.throws(() => compileTrial(wire, untouched, { ...upper, x: 0, y: 0, layer: 0 }), /临时试玩起点/);
   assert.equal(noBridge.map.native.surface.decks.length, 0);
   assert(!weatherSpots(removed, inspect(removed)).some((p) => p.id === 'over' || p.id === 'under'));
   assert.equal(trial.map.native.surface.decks.length, 1);
@@ -376,6 +399,7 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   const { layout: changed, native } = edited.map;
   admit(edited);
   assert.deepEqual(changed.spawnPoint, spawn);
+  checkAnchor(compileTrial(wire, JSON.stringify(d), upper), spawn);
   assert.deepEqual(changed.extractionPoint.position, exit);
   assert.deepEqual(changed.kindlingNodes.find((n) => n.id === fuel.id)?.position, position(9));
   assert.deepEqual(native.searchSites.find((s) => s.nodeId === extra.id)?.position, position(8));
