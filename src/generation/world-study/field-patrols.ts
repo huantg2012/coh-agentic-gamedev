@@ -164,31 +164,35 @@ export function fieldPatrols(
     }
   }
   const focus = sites.filter((s) => s.tier !== 'safe').map((s) => s.seat.position);
-  const available = (seats:Seat[]) => seats
-    .filter(
-      (s) =>
-        s.pollutionDistance >= 12 &&
-        dist(s.position, origin) >= 104 &&
-        dist(s.position, extractionPoint.position) >= 80 &&
-        sites.every((x) => dist(s.position, x.seat.position) >= 40),
-    )
-    .map((s) => ({
-      ...s,
-      near: Infinity,
-      home: dist(s.position, origin),
-      rank: mix32(seed, 'post' + s.cell) / 4294967296,
-    }));
-  const pool = available(candidates);
-  const extra = entrySeats ? available(entrySeats) : [];
-  const posts = pool.filter((s) => s.home >= 256 && safe.every((p) => dist(p, s.position) >= 104));
+  const entryRadius = 190, maxLeg = 195;
+  // A starts within entryRadius and B must be within maxLeg of A. Allow
+  // a pixel of round-off slack in the cheap box test, then run both exact
+  // tests below. The encounter planner needs distant seats only on success.
+  const openingLimit = entryRadius + maxLeg + 1;
+  const available = (seats: Seat[], openingOnly = false) => {
+    const eligible: (Seat & { near: number; home: number; rank: number })[] = [];
+    for (const s of seats) {
+      if (openingOnly && (Math.abs(s.position.x - origin.x) > openingLimit ||
+          Math.abs(s.position.y - origin.y) > openingLimit)) continue;
+      if (!(s.pollutionDistance >= 12)) continue;
+      const home = dist(s.position, origin);
+      if (home >= 104 && dist(s.position, extractionPoint.position) >= 80 &&
+          sites.every((x) => dist(s.position, x.seat.position) >= 40))
+        eligible.push({ ...s, near: Infinity, home, rank: mix32(seed, 'post' + s.cell) / 4294967296 });
+    }
+    return eligible;
+  };
+  const pool = available(candidates, !!encounters);
+  const extra = entrySeats ? available(entrySeats, !!encounters) : [];
+  const posts = encounters ? [] : pool.filter((s) => s.home >= 256 && safe.every((p) => dist(p, s.position) >= 104));
   // Preserve the entry silhouette even on a narrow initial view. The player
   // always faces east on a new trip. A blocked or off-camera spawn is
   // grounds to try another deployment, even if its later crossing is good.
   const entry = pool.concat(extra).filter(
     (s) =>
-      s.home <= 190 &&
+      s.home <= entryRadius &&
       s.position.x - origin.x > 0.714 * s.home &&
-      hasLineOfSight(grid, origin, s.position, 190),
+      hasLineOfSight(grid, origin, s.position, entryRadius),
   );
   const covered = new Set<Vector2>();
   const result: EnemySpawnData[] = [];
@@ -242,7 +246,7 @@ export function fieldPatrols(
           const b = byCell.get(
             s.cell + Math.round((uy * length) / 16) * 2 * grid.cols + Math.round((ux * length) / 16) * 2,
           );
-          if (!b || b.near < 65 || dist(a, b.position) > 195) continue;
+          if (!b || b.near < 65 || dist(a, b.position) > maxLeg) continue;
           const q = b.position;
           if (
             clearance(origin, a, q) < (first ? 103 : 211) ||
@@ -309,7 +313,9 @@ export function fieldPatrols(
       };
       const there = path(origin, cache.cell), onward = path(cache.position, exit);
       if (!there.length || !onward.length) throw Error('No supported route through the contested supply');
-      return planWatches(grid, world.layout, rules, encounters, result[0]!, world.enemyDeployment?.rewriter ?? REWRITER_FORM, pool, sites,
+      // Restore the original lattice order for ties. Entry-only seats never
+      // participate in the full watch assignment.
+      return planWatches(grid, world.layout, rules, encounters, result[0]!, world.enemyDeployment?.rewriter ?? REWRITER_FORM, available(candidates), sites,
         there.concat(onward.slice(1)), there.length - 1, wide);
     }
     for (const p of posts) p.near = Math.min(p.near, clearance(p.position, a.position, b.position));
