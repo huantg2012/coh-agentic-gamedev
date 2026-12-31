@@ -137,9 +137,11 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
     } : undefined;
     const targetDistance = !earlyFuel && meeting === undefined && selected.length ? navigation.distancesFrom([coverage?.worstCell ?? navigation.farthest(coverageDistance)]) : undefined;
     let best: AutomaticSupplyCandidate | undefined, bestQuota: Quota | undefined, bestScore = Infinity;
-    // No environmental or seeded term can overcome a route disadvantage
-    // greater than 2 * 100 * 1e-6 + 1e-7. Keep ties in original cell order.
-    const tieWindow = 0.000201;
+    // A district prize can favour an actual ledge or a formation within
+    // the source policy's 0–16 point limit. Resist scoring every cell
+    // against the meshes. Keep legacy ties, coverage and early fuel intact.
+    const useSource = districts && (priority?.tier === 'contested' || priority?.tier === 'deep');
+    const tieWindow = useSource ? 16.000001 : .000201;
     let shortest = Infinity;
     const contenders: { candidate: AutomaticSupplyCandidate; quota: Quota | undefined; route: number }[] = [];
     for (const candidate of spaced) {
@@ -193,7 +195,9 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
     }
     for (const { candidate, quota, route } of contenders) {
       if (route > shortest + tieWindow) continue;
-      const score = route - Math.min(100, Math.max(-100, candidate.environmentScore)) * .000001
+      const bonus = useSource ? Math.min(16, Math.max(0, candidate.environmentScore))
+        : Math.min(100, Math.max(-100, candidate.environmentScore)) * .000001;
+      const score = route - bonus
         + mix32(seed, `automatic-supply-${slot}-${candidate.cell}`) / 0x100000000 * .0000001;
       if (score < bestScore || score === bestScore && candidate.cell < (best?.cell ?? Infinity)) { best = candidate; bestQuota = quota; bestScore = score; }
     }

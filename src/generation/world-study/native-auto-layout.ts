@@ -144,9 +144,18 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
 
   const holes=objects.map((object,index)=>({object,index})).filter(({object})=>object.kind==='hole').map(({index})=>index);
   const solids=objects.map((object,index)=>({object,index})).filter(({object})=>object.kind==='solid').map(({index})=>index);
-  const baseCells=nativeAutoCoverageCells(bodyField.points,spatial.policy.spacingPx,spatial.policy.maxEmptyRadiusPx,spatial.policy.deepEmptyThresholdPx,
-    (x,y)=>compiled.ground.supportsBody({x,y}));
-  const cells=baseCells.filter(cell=>!cell.sourceAssisted);
+  const coverCells = (step: number) => nativeAutoCoverageCells(bodyField.points,step,spatial.policy.maxEmptyRadiusPx,spatial.policy.deepEmptyThresholdPx,
+    (x,y)=>compiled.ground.supportsBody({x,y})).filter(cell=>!cell.sourceAssisted);
+  let cells = coverCells(spatial.policy.spacingPx);
+  if (district) {
+    // On an elongated ridge the nominal lattice can produce an entire
+    // extra row of partial cells. Repartition those same body samples
+    // before choosing footprints. All density and coverage gates still apply.
+    for (const extra of [8,16,24,32,40,48]) {
+      if (cells.length < maxUnits * 3) break;
+      cells = coverCells(spatial.policy.spacingPx + extra);
+    }
+  }
   const units=Math.max(minUnits,Math.ceil((cells.length+1)/3)),objectCount=units*3-1;
   if(units>maxUnits)throw new Error(`Automatic coverage lattice needs ${units} units outside the frozen maximum ${maxUnits}`);
   while(cells.length<objectCount){
@@ -156,33 +165,13 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   cells.sort((a,b)=>a.row-b.row||a.x-b.x);
   // Source-assisted cells only assign the initial object budget. Their points
   // remain in the final full-field certificate; a low mean is not coverage.
-  const color=(cell:typeof cells[number])=>((cell.column+(cell.row%2)*2)%3+3)%3;
-  const solidCells=new Set<number>(),solidGroups=new Set<string>();
-  const rankedCells=cells.map((cell,index)=>({cell,index})).sort((a,b)=>Number(color(a.cell)!==0)-Number(color(b.cell)!==0)||a.cell.sourceDistance-b.cell.sourceDistance);
-  for(const {cell,index}of rankedCells){
-    const group=`${cell.column}:${cell.row}`;if(solidCells.size>=units-1)break;if(solidGroups.has(group))continue;
-    solidCells.add(index);solidGroups.add(group);
-  }
-  // The first exploration foothold provides real sight-breaking cover. A
-  // solid on the shared departure trunk would be encountered on every trip
-  // leg, despite a correct whole-map H:S count. Assign roles before building
-  // any footprint; all coverage and route gates still judge the result.
-  // Both H members of the first complete 2H/1S unit belong near departure;
-  // merely reserving the nearest centroid can leave a larger adjacent S as
-  // the first actual encounter on every outward route.
   const arrivalCells=new Set(cells.map((cell,index)=>({cell,index})).sort((a,b)=>
     Math.hypot(a.cell.x-spawn.x,a.cell.y-spawn.y)-Math.hypot(b.cell.x-spawn.x,b.cell.y-spawn.y)).slice(0,2).map(({index})=>index));
-  for(const arrivalCell of arrivalCells)if(solidCells.has(arrivalCell)){
-    const replacement=cells.map((cell,index)=>({cell,index})).filter(({cell,index})=>!arrivalCells.has(index)&&!solidCells.has(index)&&!solidGroups.has(`${cell.column}:${cell.row}`))
-      .sort((a,b)=>Math.hypot(b.cell.x-spawn.x,b.cell.y-spawn.y)-Math.hypot(a.cell.x-spawn.x,a.cell.y-spawn.y))[0];
-    if(replacement){solidCells.delete(arrivalCell);solidCells.add(replacement.index);
-      solidGroups.delete(`${cells[arrivalCell]!.column}:${cells[arrivalCell]!.row}`);solidGroups.add(`${replacement.cell.column}:${replacement.cell.row}`);}
-  }
+  const solidCells=new Set<number>();
   if (district) {
     // A dock tip or the end of a ridge has only one way back. Keep
     // visibility-breaking holes at those ends and prefer placing hard
     // obstacles between nearby pieces of cover, away from the arrival.
-    solidCells.clear();
     const order = cells.map((cell, index) => {
       const margin = compiled.ground.margin(cell);
       const flank = cells.filter(other => other !== cell && Math.hypot(other.x-cell.x, other.y-cell.y) < 400).length;
@@ -194,6 +183,27 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
       solidCells.add(index);
     }
     for (const {index} of order) if (solidCells.size < units-1 && !arrivalCells.has(index)) solidCells.add(index);
+  } else {
+    const color=(cell:typeof cells[number])=>((cell.column+(cell.row%2)*2)%3+3)%3;
+    const solidGroups=new Set<string>();
+    const rankedCells=cells.map((cell,index)=>({cell,index})).sort((a,b)=>Number(color(a.cell)!==0)-Number(color(b.cell)!==0)||a.cell.sourceDistance-b.cell.sourceDistance);
+    for(const {cell,index}of rankedCells){
+      const group=`${cell.column}:${cell.row}`;if(solidCells.size>=units-1)break;if(solidGroups.has(group))continue;
+      solidCells.add(index);solidGroups.add(group);
+    }
+    // The first exploration foothold provides real sight-breaking cover. A
+    // solid on the shared departure trunk would be encountered on every trip
+    // leg, despite a correct whole-map H:S count. Assign roles before building
+    // any footprint; all coverage and route gates still judge the result.
+    // Both H members of the first complete 2H/1S unit belong near departure;
+    // merely reserving the nearest centroid can leave a larger adjacent S as
+    // the first actual encounter on every outward route.
+    for(const arrivalCell of arrivalCells)if(solidCells.has(arrivalCell)){
+      const replacement=cells.map((cell,index)=>({cell,index})).filter(({cell,index})=>!arrivalCells.has(index)&&!solidCells.has(index)&&!solidGroups.has(`${cell.column}:${cell.row}`))
+        .sort((a,b)=>Math.hypot(b.cell.x-spawn.x,b.cell.y-spawn.y)-Math.hypot(a.cell.x-spawn.x,a.cell.y-spawn.y))[0];
+      if(replacement){solidCells.delete(arrivalCell);solidCells.add(replacement.index);
+        solidGroups.delete(`${cells[arrivalCell]!.column}:${cells[arrivalCell]!.row}`);solidGroups.add(`${replacement.cell.column}:${replacement.cell.row}`);}
+    }
   }
   const objectByCell:number[]=[];let nextHole=0,nextSolid=0;
   cells.forEach((_,index)=>objectByCell.push(solidCells.has(index)?solids[nextSolid++]!:holes[nextHole++]!));
