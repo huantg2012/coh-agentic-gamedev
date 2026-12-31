@@ -30,7 +30,7 @@ export function serializeRiftGeneration(layout: GeneratedRiftLayout, world: Worl
 export function hydrateRiftGeneration(wire: RiftGenerationWire): { layout: GeneratedRiftLayout; world: WorldProductionMap | null } {
   if (!wire || !wire.layout || wire.layout.walkableMask !== null
     || (wire.world !== null && wire.world.layout !== wire.layout)) throw new Error('Malformed generated world transfer');
-  const layout: GeneratedRiftLayout = { ...wire.layout, walkableMask: new TileGrid(wire.layout.tileMap) };
+  const layout: GeneratedRiftLayout = { ...wire.layout, walkableMask: new TileGrid(wire.layout.tileMap, wire.world?.native?.surface) };
   return { layout, world: wire.world ? { ...wire.world, layout } : null };
 }
 

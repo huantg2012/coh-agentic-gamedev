@@ -7,6 +7,7 @@ import { createR100ProductionMap as createRevision8Map } from '../legacy-r100-v8
 import { createR100ProductionMap as createRevision5Map } from '../legacy-r100-v5/executor-recovery.js';
 import { createR100ProductionMap as createRevision4Map } from '../legacy-r100-v4/executor.js';
 import { createR100ProductionMap as createRevision3Map } from '../legacy-r100-v3/executor.js';
+import { TileGrid } from '@/systems/tile-grid';
 import { mix32 } from '@/generation/seed-fork';
 /** V3 generation. A failed seed fails that exact frozen trip; it never changes grade. */
 import { checkpointChecksum } from '@/types/rift-checkpoint';
@@ -83,7 +84,8 @@ function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3):WorldPro
   const failure=(message:string)=>Object.assign(new Error(message),{diagnostics:{algorithm:'native-auto-construction-v1',attempts,rejected}});
   // In dense crystal forests the clearance solver may discard several entire
   // candidates before any deployment. Keep old receipts on their original budget.
-  const geometryLimit = recipe.crystalView ? 8 : 2;
+  const projectionSteps = recipe.crystalView ? 8 : 2;
+  const geometryLimit = recipe.districts ? 16 : projectionSteps;
   const refit = !!recipe.contentDefinition.hunt || recipe.crystalView === 'first-person-v3' || recipe.crystalView === 'first-person-v4';
   let refitLand = false;
   for(let geometryAttempt=0;geometryAttempt<geometryLimit;geometryAttempt++){
@@ -94,8 +96,12 @@ function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3):WorldPro
     const checkpoint=()=>{if(performance.now()-started>=60000){trace.stopReason='deadline';throw failure('Automatic construction exceeded its 60 second deadline');}};
     let candidate:NativeSpatialGeometryCandidate;
     try {
-      const proposal = nativeAutoInputForGeometrySeed(recipe.nativeAuto!, recipe.nativeDefinition, geometrySeed,
-        refit ? {index: geometryAttempt, count: geometryLimit, refitLand} : undefined);
+      // Districts vary the shoreline more often but retain the same source
+      // scale schedule, total assignment budget and wall-clock deadline.
+      const fit = nativeAutoInputForGeometrySeed(recipe.nativeAuto!, recipe.nativeDefinition, geometrySeed,
+        refit ? {index: geometryAttempt, count: projectionSteps, refitLand} : undefined);
+      const proposal = recipe.districts ? {...fit, policy: {...fit.policy,
+        maxPlacementStates: Math.floor(recipe.nativeAuto!.policy.maxPlacementStates / geometryLimit)}} : fit;
       candidate = createNativeAutoCandidate(recipe, proposal, trace, checkpoint);
     }
     catch(error){
@@ -272,10 +278,12 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
       ruins:perimeter.layout.ruins,walkableMask:perimeter.layout.walkableMask}}
       : recipe.crystalView ? growCrystalSpace(layout,recipe.crystalView!=='first-person-v1') : null;
     const fauna=recipe.crystalFamily ? populateCrystal(crystal!.layout,recipe.crystalFamily) : null;
-    const finalLayout=fauna?.layout ?? crystal?.layout ?? layout;
+    const populated=fauna?.layout ?? crystal?.layout ?? layout;
     const surface = recipe.districts && recipe.relief
-      ? compileRiftSurface(finalLayout, recipe.districts, recipe.relief, geometrySeed, master.raster.cellHeight)
+      ? compileRiftSurface(populated, recipe.districts, recipe.relief, geometrySeed, master.raster.cellHeight, crystal!.space.margin, deployed.diagnostics.patrolWindows)
       : undefined;
+    const finalLayout = surface ? {...populated, walkableMask:new TileGrid(populated.tileMap, surface)} : populated;
+    if (surface) checkpoint();
     const native=serializeR100MasterWorld({...master,...(surface ? {surface} : {}),algorithmRevision:recipe.package.algorithmRevision,searchSites:deployed.searchSites,
       appearance:recipe.appearance,layout:finalLayout,diagnostics,...(crystal?{crystalSpace:crystal.space}:{}),
       ...(fauna?{crystalPopulation:fauna.population,pollution:{...master.pollution,forms:fauna.fields}}:{})},recipe.gradeDefinition,recipe.package.dependencyHash);

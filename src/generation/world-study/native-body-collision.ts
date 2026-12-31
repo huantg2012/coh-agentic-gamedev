@@ -116,8 +116,10 @@ export class NativeBodyCollision implements PhysicalBodyQueries {
   private readonly hit: Hit = { fraction: 1, normalX: 0, normalY: 0 };
   private readonly at: Vector2 = { x: 0, y: 0 };
   private readonly cell: Polygon;
+  private readonly blocked?: Uint8Array;
   readonly triangleCount: number;
-  constructor(native: {readonly definition: Pick<R100NativeWorldData['definition'], 'instances'>; readonly meshes:R100NativeWorldData['meshes']}, private readonly map: TileMapData) {
+  constructor(native: {readonly definition: Pick<R100NativeWorldData['definition'], 'instances'>; readonly meshes:R100NativeWorldData['meshes']; readonly surface?:R100NativeWorldData['surface']}, private readonly map: TileMapData) {
+    this.blocked = native.surface?.blocked;
     if (map.tileSize !== 8) throw new Error('Native body collision requires the original 8px navigation map');
     const roles = new Map(native.definition.instances.map(instance => [instance.id, instance.role]));
     const solids: Polygon[] = [];
@@ -161,7 +163,7 @@ export class NativeBodyCollision implements PhysicalBodyQueries {
     const size = this.map.tileSize;
     for (let row = Math.floor((center.y - halfH + EPSILON) / size); row <= Math.floor((center.y + halfH - EPSILON) / size); row++)
       for (let col = Math.floor((center.x - halfW + EPSILON) / size); col <= Math.floor((center.x + halfW - EPSILON) / size); col++)
-        if (this.map.tiles[row]![col] === TileType.VOID) return false;
+        if (this.map.tiles[row]![col] === TileType.VOID || this.blocked?.[row * this.map.cols + col]) return false;
     // Boolean overlap has no contact-order requirement. Visit just these
     // buckets directly instead of scanning a mask the size of the whole map.
     const left = this.bucketCoordinate(center.x - halfW, this.bucketCols);
@@ -251,7 +253,7 @@ export class NativeBodyCollision implements PhysicalBodyQueries {
       const left = slope ? Math.max(minCol, Math.floor((x - spread) / size)) : minCol;
       const right = slope ? Math.min(maxCol, Math.floor((x + spread) / size)) : maxCol;
       for (let col = left; col <= right; col++) {
-        if (row >= 0 && col >= 0 && row < this.map.rows && col < this.map.cols && this.map.tiles[row]![col] !== TileType.VOID) continue;
+        if (row >= 0 && col >= 0 && row < this.map.rows && col < this.map.cols && this.map.tiles[row]![col] !== TileType.VOID && !this.blocked?.[row * this.map.cols + col]) continue;
         const cell = this.cell; cell.minX = col * size; cell.maxX = (col + 1) * size; cell.minY = row * size; cell.maxY = (row + 1) * size;
         cell.axes[0]!.min = cell.minX; cell.axes[0]!.max = cell.maxX; cell.axes[1]!.min = cell.minY; cell.axes[1]!.max = cell.maxY;
         sweepPolygon(cell, center, halfW, halfH, dx, dy, hit);

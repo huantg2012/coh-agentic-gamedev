@@ -138,7 +138,7 @@ function prepareExpeditionOrigin(world: MasterWorld) {
 export function deployR100Expedition(world: MasterWorld, definition: R100ExpeditionDefinition, searchSitePolicy?: R100SearchSitePolicy,
   frozenSupplyPolicy?: R100AutomaticSupplyPolicy, retry?: ExpeditionRetry,
   perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>, stableReversal = false, districts?: RiftDistrictPolicy): {
-  readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>>;
+  readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>> & { readonly patrolWindows: ReturnType<typeof findR100PatrolWindows> };
   readonly searchSites?: readonly R100SearchSitePlacement[];
 } {
   const base = world.layout, origin = retry?.origin ?? prepareExpeditionOrigin(world);
