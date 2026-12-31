@@ -14,7 +14,7 @@ export interface NativeAutoSolidAreaCertificate {
 }
 const ROOT_HALF=4,MIN_HALF=.125;
 const DEFAULT_BUDGET:NativeAutoSolidAreaBudget={maxCells:262144,maxPrimitiveTests:8388608};
-interface Cell {readonly x:number;readonly y:number;readonly half:number;readonly triangles:readonly NativeSpatialPrimitive[]}
+interface Cell { x: number; y: number; half: number; readonly triangles: NativeSpatialPrimitive[]; count: number }
 
 function overlaps(x:number,y:number,half:number,p:NativeSpatialBvh|NativeSpatialPrimitive):boolean {
   return p.minX<x+half&&p.maxX>x-half&&p.minY<y+half&&p.maxY>y-half;
@@ -24,16 +24,17 @@ function overlaps(x:number,y:number,half:number,p:NativeSpatialBvh|NativeSpatial
 function containsSquare(x:number,y:number,half:number,triangle:NativeSpatialPrimitive):boolean {
   const p=triangle.points;
   if(p.length!==6||x-half<triangle.minX||x+half>triangle.maxX||y-half<triangle.minY||y+half>triangle.maxY)return false;
-  for(const dx of [-half,half])for(const dy of [-half,half]){
-    const px=x+dx,py=y+dy;let positive=true,negative=true;
+  for (let corner = 0; corner < 4; corner++) {
+    const px = x + (corner & 2 ? half : -half), py = y + (corner & 1 ? half : -half);
+    let positive = true, negative = true;
     for(let i=0;i<6;i+=2){
       const j=(i+2)%6,ax=p[i]!,ay=p[i+1]!,bx=p[j]!,by=p[j+1]!;
       const cross=(bx-ax)*(py-ay)-(by-ay)*(px-ax);
       const error=8*Number.EPSILON*((Math.abs(bx)+Math.abs(ax))*(Math.abs(py)+Math.abs(ay))+
         (Math.abs(by)+Math.abs(ay))*(Math.abs(px)+Math.abs(ax))+1);
       positive&&=cross>error;negative&&=cross<-error;
+      if(!positive&&!negative)return false;
     }
-    if(!positive&&!negative)return false;
   }
   return true;
 }
@@ -50,6 +51,16 @@ export function certifyNativeAutoSolidArea(primitives:readonly NativeSpatialPrim
     ||!Number.isInteger(budget.maxPrimitiveTests)||budget.maxPrimitiveTests<1||budget.maxPrimitiveTests>DEFAULT_BUDGET.maxPrimitiveTests)
     throw new Error('Invalid automatic solid-area certificate bounds');
   const tree=nativePrimitiveTree(primitives),stack:Cell[]=[];
+  // Reuse only within this certificate. Depth-first traversal keeps at most
+  // three siblings per level plus the parent and current child (17 cells).
+  // Only triangles[0..count) belong to the current cell, even across roots.
+  const spare: Cell[] = [];
+  const acquire = (x: number, y: number, half: number): Cell => {
+    const cell = spare.pop();
+    if (!cell) return { x, y, half, triangles: [], count: 0 };
+    cell.x = x; cell.y = y; cell.half = half; cell.count = 0;
+    return cell;
+  };
   let visitedCells=0,primitiveTests=0,creditedCells=0,areaLowerPx2=0;
   const finish=(reason:NativeAutoSolidAreaCertificate['reason']):NativeAutoSolidAreaCertificate=>({
     accepted:reason==='target-proved',status:reason==='target-proved'?'certified':'unresolved',reason,targetAreaPx2,areaLowerPx2,
@@ -67,20 +78,21 @@ export function certifyNativeAutoSolidArea(primitives:readonly NativeSpatialPrim
     if(visitedCells%256===0)checkpoint();
     if(!stack.length){
       const root=pendingRoots.next();if(root.done){exhausted=true;continue;}
-      const triangles:NativeSpatialPrimitive[]=[],nodes=[tree];
+      const first = acquire(root.value.x, root.value.y, ROOT_HALF), nodes = [tree];
       while(nodes.length){
         const node=nodes.pop()!;if(!overlaps(root.value.x,root.value.y,ROOT_HALF,node))continue;
         if(node.items)for(const triangle of node.items){
           if(primitiveTests>=budget.maxPrimitiveTests)return finish('primitive-budget');
           primitiveTests++;
-          if(overlaps(root.value.x,root.value.y,ROOT_HALF,triangle))triangles.push(triangle);
+          if(overlaps(root.value.x,root.value.y,ROOT_HALF,triangle)) first.triangles[first.count++] = triangle;
         }else{nodes.push(node.left!,node.right!);}
       }
-      stack.push({...root.value,half:ROOT_HALF,triangles});
+      stack.push(first);
     }
     const cell=stack.pop()!;visitedCells++;
     let covered=false;
-    for(const triangle of cell.triangles){
+    for (let i = 0; i < cell.count; i++) {
+      const triangle = cell.triangles[i]!;
       if(primitiveTests>=budget.maxPrimitiveTests)return finish('primitive-budget');
       primitiveTests++;
       if(containsSquare(cell.x,cell.y,cell.half,triangle)){covered=true;break;}
@@ -90,16 +102,20 @@ export function certifyNativeAutoSolidArea(primitives:readonly NativeSpatialPrim
       if(areaLowerPx2>=targetAreaPx2)return finish('target-proved');
     }else if(cell.half>MIN_HALF){
       const half=cell.half/2;
-      for(const dy of [-half,half])for(const dx of [-half,half]){
-        const x=cell.x+dx,y=cell.y+dy,triangles:NativeSpatialPrimitive[]=[];
-        for(const triangle of cell.triangles){
+      // Preserve y-major push order: the LIFO traversal affects budget cutoffs.
+      for (let child = 0; child < 4; child++) {
+        const x = cell.x + (child & 1 ? half : -half), y = cell.y + (child & 2 ? half : -half);
+        const next = acquire(x, y, half);
+        for (let i = 0; i < cell.count; i++) {
+          const triangle = cell.triangles[i]!;
           if(primitiveTests>=budget.maxPrimitiveTests)return finish('primitive-budget');
           primitiveTests++;
-          if(overlaps(x,y,half,triangle))triangles.push(triangle);
+          if(overlaps(x,y,half,triangle)) next.triangles[next.count++] = triangle;
         }
-        if(triangles.length)stack.push({x,y,half,triangles});
+        if (next.count) stack.push(next); else spare.push(next);
       }
     }
+    spare.push(cell);
   }
   return finish('resolution-limit');
 }
