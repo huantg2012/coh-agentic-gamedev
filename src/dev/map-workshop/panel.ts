@@ -142,7 +142,7 @@ export interface PanelState {
   trace: TracePoint[];
   sightLayer: number;
   facilityId: string;
-  siteStyle?: 'field' | 'plan';
+  siteStyle?: 'field' | 'plan' | 'cut';
   analysis: 'routes' | 'ray' | 'watch' | 'pace' | 'walk';
   itinerary: import('./rehearsal').RouteKind;
   way: import('./rehearsal').Travel;

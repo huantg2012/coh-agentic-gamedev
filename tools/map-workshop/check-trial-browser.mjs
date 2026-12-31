@@ -269,8 +269,9 @@ try {
         await page.tap('[data-stage=static]');
         await page.tap('#look-facility');
         await page.waitForSelector('#preview canvas');
-        for (const style of ['field', 'plan']) {
-          if (style === 'plan') await page.tap('[data-site-style=plan]');
+        for (const style of ['field', 'plan', 'cut']) {
+          if (style === 'cut') await page.selectOption('#facility', { index: 1 });
+          if (style !== 'field') await page.tap('[data-site-style=' + style + ']');
           assert(await page.locator('#preview canvas').evaluate((canvas) => {
             const rect = canvas.getBoundingClientRect();
             return rect.top >= -1 && rect.bottom <= innerHeight + 1;
@@ -737,6 +738,27 @@ try {
         await checkStyle('plan');
         assert(await visible());
         await capture('room-plan');
+        const beforeCut = (await saveDraft()).file;
+        const undoWasDisabled = await page.isDisabled('#undo');
+        await style('cut').click();
+        await checkStyle('cut');
+        assert(await visible());
+        assert.match(await page.textContent('#readout'), /屋内剖视.*遮雨/);
+        await capture('room-cutaway');
+        assert.equal(await page.isDisabled('#undo'), undoWasDisabled);
+        assert.deepEqual((await saveDraft()).file, beforeCut);
+        await page.selectOption('#facility', 'bridge');
+        await checkStyle('plan');
+        assert.equal(await style('cut').count(), 0);
+        await page.selectOption('#facility', { index: 1 });
+        await checkStyle('plan');
+        await style('cut').click();
+        await checkStyle('cut');
+        await page.click('#compare');
+        assert.equal(await style('cut').count(), 0);
+        assert.doesNotMatch(await page.textContent('#readout'), /剖视/);
+        await page.click('#compare');
+        await checkStyle('plan');
         await style('field').click();
         await checkStyle('field');
         await page.click('#fit');
@@ -750,6 +772,7 @@ try {
         const initial = '→↓←↑'.indexOf(await bearing());
         await page.locator('#look-facility').click();
         await checkStyle('field');
+        assert.equal(await style('cut').count(), 0);
         await capture('stock-model');
         await page.locator('#locate-facility').click();
         for (let n = 1; n <= 4; n++) {

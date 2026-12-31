@@ -21,7 +21,7 @@ const palettes = {
   'ruptured-film': { bed: 0x446d8b, rock: 0xc3c0ad, sky: 0x243a58, sun: 0xe6edff },
 };
 
-function terrain(field: Field, construction: ReturnType<typeof draftSurface>) {
+function terrain(field: Field) {
   const { cols, rows, land, unit, world } = field;
   const palette = palettes[world];
   const points: number[] = [],
@@ -117,9 +117,7 @@ function terrain(field: Field, construction: ReturnType<typeof draftSurface>) {
     if (!source.spec.blocking) color.lerp(new T.Color(palette.bed), 0.65);
     rocks.push(add(rock, new T.MeshLambertMaterial({ color, side: T.DoubleSide })));
   }
-  const structures = construction ? buildRiftStructures(construction) : [];
-  for (const mesh of structures) group.add(mesh);
-  return { group, land: { bed: floor, edges, rocks }, finish: field.weather.cycle ? bindStructureWeather(structures) : undefined };
+  return { group, land: { bed: floor, edges, rocks } };
 }
 
 function markers(field: Field, fromSpawn: boolean) {
@@ -217,6 +215,9 @@ export function createPreview(host: HTMLElement) {
   let spot: WeatherSpot | undefined;
   let framed: Facility | undefined;
   const roofOrigin = new T.Vector3();
+  const buildings = new T.Group();
+  scene.add(buildings);
+  let cutaway: string | undefined;
   let construction: ReturnType<typeof draftSurface>;
   let land: LandMeshes;
   let look: ReturnType<typeof createFieldLook> | undefined;
@@ -375,7 +376,7 @@ export function createPreview(host: HTMLElement) {
     schedule();
   }
 
-  function update(next: Field, place?: WeatherSpot, detail = false) {
+  function update(next: Field, place?: WeatherSpot, detail = false, openRoom?: string) {
     const modeChanged = inspecting !== detail;
     inspecting = detail;
     const changed = next.record !== field?.record;
@@ -396,9 +397,23 @@ export function createPreview(host: HTMLElement) {
       scene.remove(ground);
       clear(ground);
       construction = draftSurface(next);
-      ({ group: ground, finish, land } = terrain(next, construction));
+      ({ group: ground, land } = terrain(next));
       scene.add(ground);
       span = Math.hypot(next.cols, next.rows) * next.unit;
+    }
+    if (rebuild || openRoom !== cutaway) {
+      cutaway = openRoom;
+      clear(buildings);
+      // Keep the complete surface for precipitation, navigation and trials.
+      // Change only the structure meshes, preserving the terrain and camera.
+      const model = construction && openRoom ? {
+        ...construction,
+        structures: construction.structures.filter(b => b.kind !== 'roof' || 'room-' + b.place !== openRoom),
+      } : construction;
+      const parts = model ? buildRiftStructures(model) : [];
+      for (const part of parts) buildings.add(part);
+      finish = next.weather.cycle ? bindStructureWeather(parts) : undefined;
+      renderer.shadowMap.needsUpdate = true;
     }
     if (changed) {
       clock = 0;
@@ -476,6 +491,7 @@ export function createPreview(host: HTMLElement) {
       look?.dispose();
       look = undefined;
       clear(ground);
+      clear(buildings);
       clear(symbols);
       weather.dispose();
       finish = undefined;

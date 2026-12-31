@@ -211,7 +211,8 @@ async function showModel() {
       if (!state.model) return;
       preview = createPreview(el('preview'));
     }
-    preview.update(shown(), weatherSpot, state.siteStyle === 'field');
+    const cutaway = state.siteStyle === 'cut' ? state.facilityId : undefined;
+    preview.update(shown(), weatherSpot, state.siteStyle === 'field', cutaway);
     if (focus) {
       preview.focus(focus);
       focus = undefined;
@@ -276,6 +277,10 @@ function refresh() {
   if (!model || !f.weather.cycle || (state.stage !== 'static' && state.stage !== 'survey')) {
     state.siteStyle = undefined;
     focus = undefined;
+  }
+  if (state.siteStyle === 'cut') {
+    const selected = facilities(f).find(p => p.id === state.facilityId);
+    if (state.comparing || selected?.type !== 'building' || selected.hidden) state.siteStyle = 'plan';
   }
   canvas.hidden = model;
   el('preview').hidden = !model;
@@ -426,6 +431,7 @@ function refresh() {
   } else el('help').textContent = model ? '左键旋转　右键平移　滚轮缩放' : '右键平移　滚轮缩放　Esc 取消';
   if (state.siteStyle) el('readout').textContent = state.siteStyle === 'field'
     ? '设施近景 · 场景光照' : '设施近景 · 测绘标记';
+  if (state.siteStyle === 'cut') el('readout').textContent = '屋内剖视 · 屋顶仍可遮雨';
   if (weatherSpot) {
     el('readout').textContent = weatherSpot.name;
     el('help').textContent = '拖动转头　看全图退出定点观察';
@@ -1078,7 +1084,8 @@ el('panel').onclick = (e) => {
     return;
   }
   if (b.dataset.siteStyle && state.model && state.siteStyle) {
-    state.siteStyle = b.dataset.siteStyle === 'field' ? 'field' : 'plan';
+    const style = b.dataset.siteStyle;
+    state.siteStyle = style === 'field' || style === 'cut' ? style : 'plan';
     refresh();
     document.querySelector<HTMLButtonElement>('[data-site-style][aria-pressed=true]')?.focus({ preventScroll: true });
     revealFacility();
@@ -1192,6 +1199,7 @@ el('panel').onchange = (e) => {
     state.way = 'ground';
     state.tick = 0;
     state.routeChoice = -1;
+    if (state.siteStyle === 'cut') state.siteStyle = 'plan';
     state.facilityId = value;
     if (state.siteStyle) focus = facilities(draft).find((p) => p.id === value && !p.hidden);
     state.layers.structures = true;
