@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/crystal-fibre/crossing",
+  "stage": "surface",
+  "title": "盘根桥 · 材质与纹理 02",
+  "note": "顺着受力方向布置深浅两层树皮，节疤与苔藓集中在分叉处。晶面只在嵌缝中透出微弱冷光。 在相同布光下对照近景和背面。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "盘根桥 · 正面材质"
+    },
+    {
+      "file": "close.webp",
+      "name": "盘根桥 · 根脚与藤栏"
+    },
+    {
+      "file": "back.webp",
+      "name": "盘根桥 · 背侧材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:29:54.290Z"
+}

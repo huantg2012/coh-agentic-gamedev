@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/ruptured-film/shelter",
+  "stage": "surface",
+  "title": "残存货舱 · 材质与纹理 02",
+  "note": "旧船肋、横板和绳结按各自纤维方向着色。用浅色盐迹强调翘起的船舷。 在相同布光下对照近景和背面。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "残存货舱 · 正面材质"
+    },
+    {
+      "file": "close.webp",
+      "name": "残存货舱 · 门内"
+    },
+    {
+      "file": "back.webp",
+      "name": "残存货舱 · 背侧材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:29:54.299Z"
+}

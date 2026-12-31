@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/cinder-ridge/shelter",
+  "stage": "surface",
+  "title": "装料棚 · 材质与纹理 02",
+  "note": "用黑铁底色压住檐口和风帽的阴影，暖色集中在铆接处与窑砖接缝。 在相同布光下对照近景和背面。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "装料棚 · 正面材质"
+    },
+    {
+      "file": "close.webp",
+      "name": "装料棚 · 门内"
+    },
+    {
+      "file": "back.webp",
+      "name": "装料棚 · 背侧材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:29:54.297Z"
+}
