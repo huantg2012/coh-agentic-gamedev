@@ -58,6 +58,33 @@ export function bodyDisplacementFraction(
   dx: number,
   dy: number,
 ): number {
+  return sweep(walk, center, halfWidth, halfHeight, dx, dy, false);
+}
+
+/** Layout queries only need a clear passage. Any collision, including
+ * the first one in row order, disproves a complete crossing. Equivalent
+ * to bodyDisplacementFraction(...) === 1 for the same input. Check the
+ * start separately with bodyHasSupport (zero displacement isn't travel). */
+export function bodyPathClear(
+  walk: WalkGrid,
+  center: Readonly<Vector2>,
+  halfWidth: number,
+  halfHeight: number,
+  dx: number,
+  dy: number,
+): boolean {
+  return sweep(walk, center, halfWidth, halfHeight, dx, dy, true) === 1;
+}
+
+function sweep(
+  walk: WalkGrid,
+  center: Readonly<Vector2>,
+  halfWidth: number,
+  halfHeight: number,
+  dx: number,
+  dy: number,
+  fullPathOnly: boolean,
+): number {
   if (!Number.isFinite(center.x) || !Number.isFinite(center.y) || !Number.isFinite(halfWidth)
     || !Number.isFinite(halfHeight) || !Number.isFinite(dx) || !Number.isFinite(dy)
     || halfWidth < 0 || halfHeight < 0) return 0;
@@ -68,8 +95,22 @@ export function bodyDisplacementFraction(
   const firstRow = Math.max(-1, Math.floor((Math.min(center.y, center.y + dy) - halfHeight) / size));
   const lastRow = Math.min(walk.rows, Math.floor((Math.max(center.y, center.y + dy) + halfHeight) / size));
   let fraction = 1;
+  // The long diagonals joining road bends have a large bounding rectangle.
+  // Clip each row to the positions reached while the body touches its slab.
+  // The extra column on either side is conservative for bounded map units.
+  const narrow = fullPathOnly && Math.abs(dx) >= 10 * size && Math.abs(dy) >= 4 * size &&
+    size >= 1 && Math.max(Math.abs(center.x), Math.abs(center.y), Math.abs(dx), Math.abs(dy), halfWidth, halfHeight) < 1e6;
   for (let row = firstRow; row <= lastRow; row++) {
-    for (let col = firstCol; col <= lastCol; col++) {
+    let first = firstCol, last = lastCol;
+    if (narrow) {
+      const u = (row * size - halfHeight - center.y) / dy;
+      const v = ((row + 1) * size + halfHeight - center.y) / dy;
+      const from = center.x + Math.max(0, Math.min(u, v)) * dx;
+      const to = center.x + Math.min(1, Math.max(u, v)) * dx;
+      first = Math.max(first, Math.floor((Math.min(from, to) - halfWidth) / size) - 1);
+      last = Math.min(last, Math.floor((Math.max(from, to) + halfWidth) / size) + 1);
+    }
+    for (let col = first; col <= last; col++) {
       if (col >= 0 && row >= 0 && col < walk.cols && row < walk.rows && walk.isWalkable(col, row)) continue;
       const minX = col * size - halfWidth + epsilon, maxX = (col + 1) * size + halfWidth - epsilon;
       const minY = row * size - halfHeight + epsilon, maxY = (row + 1) * size + halfHeight - epsilon;
@@ -86,7 +127,10 @@ export function bodyDisplacementFraction(
         const a = (minY - center.y) / dy, b = (maxY - center.y) / dy;
         entry = Math.max(entry, Math.min(a, b)); exit = Math.min(exit, Math.max(a, b));
       }
-      if (entry < exit && exit > 0) fraction = Math.min(fraction, entry);
+      if (entry < exit && exit > 0) {
+        if (fullPathOnly) return 0;
+        fraction = Math.min(fraction, entry);
+      }
     }
   }
   return fraction < 1 ? Math.max(0, fraction - .0001 / Math.max(Math.abs(dx), Math.abs(dy))) : 1;

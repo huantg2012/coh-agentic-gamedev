@@ -1,4 +1,4 @@
-import { bodyDisplacementFraction, bodyHasSupport } from '@/systems/ai/physical-grid';
+import { bodyPathClear, bodyHasSupport } from '@/systems/ai/physical-grid';
 import { TileGrid } from '@/systems/tile-grid';
 import type { Vector2 } from '@/types/game-types';
 import type { EnemySpawnData, KindlingTier } from '@/types/map-types';
@@ -41,7 +41,7 @@ export function broadRoute(
 ): Vector2[] {
   const start = Math.floor(origin.y / grid.tileSize) * grid.cols + Math.floor(origin.x / grid.tileSize);
   const clear = (a: Vector2, b: Vector2) => {
-    if (bodyDisplacementFraction(grid, a, half, half, b.x - a.x, b.y - a.y) < 1) return false;
+    if (!bodyPathClear(grid, a, half, half, b.x - a.x, b.y - a.y)) return false;
     if (!margin) return true;
     const steps = Math.ceil(dist(a, b) / grid.tileSize);
     for (let i = 1; i < steps; i++) {
@@ -284,7 +284,7 @@ export function fieldPatrols(
             framing = clearance(crossing, a, q) * 0.67 + (hasLineOfSight(grid, crossing, q, 148) ? 0 : 43);
             if (pick && cost + penalty + framing >= pick.cost) continue;
           }
-          if (bodyDisplacementFraction(grid, a, 10, 10, q.x - a.x, q.y - a.y) < 1) continue;
+          if (!bodyPathClear(grid, a, 10, 10, q.x - a.x, q.y - a.y)) continue;
           pick = { a: s, b, cost: cost + penalty + framing };
           break;
         }

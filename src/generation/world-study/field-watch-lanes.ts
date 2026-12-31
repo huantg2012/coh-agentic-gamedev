@@ -2,7 +2,7 @@ import type { Vector2 as Point } from '@/types/game-types';
 import type { TileGrid } from '@/systems/tile-grid';
 import type { CorridorAabb, GeneratedRiftLayout } from '../types';
 import type { MasterPollution } from './r100-pollution';
-import { bodyHasSupport, bodyDisplacementFraction } from '@/systems/ai/physical-grid';
+import { bodyHasSupport, bodyPathClear } from '@/systems/ai/physical-grid';
 import { GAME_CONSTANTS } from '@/config/constants';
 import { nativeBodySeats } from './native-grid';
 import { surfaceLayerStep } from './rift-surface';
@@ -133,7 +133,7 @@ export function supplyRoads(
           price += costAt[cellOf(at)]! * length / steps;
         }
         if (price <= 1.05 * (cost[k]! - cost[i]!) &&
-            bodyDisplacementFraction(grid, a, 10, 10, b.x - a.x, b.y - a.y) === 1 &&
+            bodyPathClear(grid, a, 10, 10, b.x - a.x, b.y - a.y) &&
             (!surface || surfaceLayerStep(surface, a, b, 0) === 0)) break;
       }
       route.push(line[k]!);

@@ -2,7 +2,7 @@ import type { Vector2 as Point, TileCoord } from '@/types/game-types';
 import type { EnemySpawnData } from '@/types/map-types';
 import type { GeneratedRiftLayout } from '../types';
 import { TileGrid } from '@/systems/tile-grid';
-import { bodyDisplacementFraction } from '@/systems/ai/physical-grid';
+import { bodyPathClear } from '@/systems/ai/physical-grid';
 import { hasLineOfSight } from '@/utils/grid-raycast';
 import { NativeBodyCollision } from './native-body-collision';
 import type { MasterWorld } from './r100-master-world';
@@ -27,10 +27,10 @@ export function supportsWatchSweep(
 ): boolean {
   const dx = b.x - a.x, dy = b.y - a.y, surface = grid.surface;
   return !!surface && surfaceLayerStep(surface, a, b, 0) === 0 && surfaceLayerStep(surface, b, a, 0) === 0 &&
-    bodyDisplacementFraction(core, a, 10, 10, dx, dy) === 1 &&
-    bodyDisplacementFraction(core, b, 10, 10, -dx, -dy) === 1 &&
-    bodyDisplacementFraction(grid, a, 10, 10, dx, dy) === 1 &&
-    bodyDisplacementFraction(grid, b, 10, 10, -dx, -dy) === 1 &&
+    bodyPathClear(core, a, 10, 10, dx, dy) &&
+    bodyPathClear(core, b, 10, 10, -dx, -dy) &&
+    bodyPathClear(grid, a, 10, 10, dx, dy) &&
+    bodyPathClear(grid, b, 10, 10, -dx, -dy) &&
     body.supports(a, 10, 10) && body.supports(b, 10, 10) &&
     body.displacementFraction(a, 10, 10, dx, dy) === 1 &&
     body.displacementFraction(b, 10, 10, -dx, -dy) === 1;

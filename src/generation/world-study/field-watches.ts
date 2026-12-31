@@ -6,7 +6,7 @@ import type { EncounterRules, PatrolRules } from './field-pressure';
 import type { TileGrid } from '@/systems/tile-grid';
 import type { Vector2 as Point, TileCoord } from '@/types/game-types';
 import type { EnemySpawnData, KindlingTier } from '@/types/map-types';
-import { bodyDisplacementFraction } from '@/systems/ai/physical-grid';
+import { bodyPathClear } from '@/systems/ai/physical-grid';
 import { hasLineOfSight } from '@/utils/grid-raycast';
 
 type Watch = NonNullable<EnemySpawnData['watch']>;
@@ -94,7 +94,7 @@ export function planWatches(
     const x = origin.x + dx * k - p.x,
       y = origin.y + dy * k - p.y;
     const d = Math.hypot(x, y);
-    if (d < 48 || d > 210 || bodyDisplacementFraction(grid, p, 10, 10, x, y) < 1) return p;
+    if (d < 48 || d > 210 || !bodyPathClear(grid, p, 10, 10, x, y)) return p;
     return { x: p.x + x * 0.72, y: p.y + y * 0.72 };
   };
   const crossings = direct.map((s, i) => ({
@@ -165,7 +165,7 @@ export function planWatches(
       gap(opening.b, leg) >= e.entryGap &&
       gap(a, opening) >= e.entryGap &&
       gap(b, opening) >= e.entryGap &&
-      bodyDisplacementFraction(grid, a, 10, 10, b.x - a.x, b.y - a.y) === 1
+      bodyPathClear(grid, a, 10, 10, b.x - a.x, b.y - a.y)
     );
   };
   const formationCount = rules.patrols - e.pairs - e.trios * 2;
