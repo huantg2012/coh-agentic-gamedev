@@ -1,0 +1,135 @@
+/** Inspect the same front in the workshop, a round-tripped draft and an isolated first-person trial. */
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm, mkdir } from 'node:fs/promises';
+import { resolve, join } from 'node:path';
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+
+const tmp = await mkdtemp(resolve('node_modules/.climate-'));
+const shots = process.env.WEATHER_SHOTS;
+if (shots) await mkdir(shots, { recursive: true });
+const sky = { 'ruptured-film': 'rain', 'crystal-fibre': 'snow', 'cinder-ridge': 'ash' };
+const targets = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(sky);
+let server, browser;
+try {
+  server = await createServer({
+    cacheDir: join(tmp, 'vite'),
+    logLevel: 'error',
+    server: { host: '127.0.0.1', port: 0, open: false, hmr: false, watch: null },
+    optimizeDeps: { entries: ['map-workshop.html', 'map-trial.html'] },
+  });
+  await server.listen();
+  browser = await chromium.launch({
+    channel: 'chrome',
+    headless: true,
+    args: ['--enable-unsafe-swiftshader', '--disable-background-timer-throttling'],
+  });
+  for (const world of targets) {
+    assert(sky[world]);
+    const context = await browser.newContext({
+      acceptDownloads: true,
+      viewport: { width: 1450, height: 970 },
+    });
+    const page = await context.newPage(),
+      errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.setDefaultTimeout(95000);
+    const shot = async (label) => {
+      if (shots)
+        await page.screenshot({ path: join(shots, world + '-' + label + '.jpg'), quality: 88, type: 'jpeg' });
+    };
+    const save = async () => {
+      const waiting = page.waitForEvent('download');
+      await page.click('#save');
+      const file = await waiting;
+      const path = await file.path();
+      return { path, draft: JSON.parse(await readFile(path, 'utf8')) };
+    };
+    await page.goto(
+      server.resolvedUrls.local[0] + 'map-workshop.html?revision=16&world=' + world + '&grade=low&seed=156',
+    );
+    await page.locator('#trial:enabled').waitFor();
+    const base = (await save()).draft;
+    assert.equal(base.revision, 16);
+    assert.equal(base.weather.sky, sky[world]);
+    await page.click('[data-stage=weather]');
+    await page.waitForSelector('#front-clock');
+    await page.click('[data-front="0"]');
+    const until = async (intensity) =>
+      page.waitForFunction(
+        (n) => document.querySelector('#front-label')?.textContent === '强度 ' + n,
+        intensity,
+      );
+    await until(base.weather.intensity - base.weather.cycle.swing);
+    assert(await page.locator('#undo').isDisabled());
+    await page.click('[data-front="50"]');
+    await until(base.weather.intensity + base.weather.cycle.swing);
+    assert.equal(await page.textContent('#front-toggle'), '播放');
+    await shot('panel');
+    await page.click('#front-use');
+    await page.waitForSelector('#phase');
+    assert.equal(await page.inputValue('#phase'), '50');
+    await page.click('#undo');
+    assert.equal(await page.inputValue('#phase'), String(base.weather.cycle.phase));
+    await page.click('#redo');
+    await page.fill('#period', '52');
+    await page.fill('#mask', '18');
+    await page.fill('#front-clock', '26');
+    await until(base.weather.intensity - base.weather.cycle.swing);
+    await page.click('[data-front=start]');
+    await until(base.weather.intensity + base.weather.cycle.swing);
+    const { draft, path } = await save();
+    assert.deepEqual(draft.weather.cycle, { ...base.weather.cycle, phase: 50, period: 52, mask: 18 });
+    await page.click('#front-reset');
+    assert.equal(await page.inputValue('#period'), String(base.weather.cycle.period));
+    await page.click('#undo');
+    await page.locator('#file').setInputFiles(path);
+    await page.waitForSelector('[data-stage=plan][aria-current=step]');
+    await page.click('[data-stage=weather]');
+    assert.equal(await page.inputValue('#mask'), '18');
+    await page.click('[data-front=start]');
+    await until(base.weather.intensity + base.weather.cycle.swing);
+    assert.equal(await page.inputValue('#phase'), '50');
+    for (const width of [320, 1024, 1450]) {
+      await page.setViewportSize({ width, height: 970 });
+      assert(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <= innerWidth &&
+            document.querySelector('#panel').scrollWidth <= document.querySelector('#panel').clientWidth,
+        ),
+        world + ' ' + width,
+      );
+    }
+    await page.click('#eye');
+    await page.waitForFunction(() => document.querySelector('#preview canvas')?.width > 100);
+    await shot('preview');
+    if (!process.env.PANEL_ONLY) {
+      await page.click('#trial');
+      const handle = await page.waitForSelector('#trial-window iframe');
+      const frame = await handle.contentFrame();
+      await frame.waitForFunction(
+        () =>
+          window.__mapTrial?.().running ||
+          document.querySelector('#status')?.textContent.startsWith('无法开始'),
+      );
+      const state = await frame.evaluate(
+        () => window.__mapTrial?.() || { error: document.querySelector('#status').textContent },
+      );
+      assert(state.running && state.probe, state.error);
+      assert.deepEqual(state.weather, draft.weather);
+      await frame.waitForFunction(() => window.__mapTrial?.().probe?.elapsedMs > 1200);
+      await shot('trial');
+      await page.click('#trial-exit');
+      await page.locator('#trial-window').waitFor({ state: 'hidden' });
+      assert.equal(await page.inputValue('#phase'), '50');
+    }
+    assert.deepEqual(errors, []);
+    console.log(world, sky[world], draft.weather.cycle, '通过');
+    await context.close();
+  }
+} finally {
+  await browser?.close();
+  await server?.close();
+  await rm(tmp, { recursive: true, force: true });
+}

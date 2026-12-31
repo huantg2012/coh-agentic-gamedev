@@ -1,5 +1,6 @@
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
+import { changeWeather, phaseTime, startAt } from './weather-panel';
 import { loadWorkshopMap } from './load';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
 import { quantizeFacing4 } from '@/utils/math';
@@ -285,7 +286,9 @@ function refresh() {
         ? '修订 15 早期预览　/　只读'
         : '正式底图　/　只读'
       : draft === base
-        ? '正式生成　/　可编辑'
+        ? f.record.revision === 15
+          ? '修订 15 底图　/　可编辑'
+          : '正式生成　/　可编辑'
         : (early ? '修订 15 早期预览' : '独立草案') + (unsaved() ? '　/　尚未导出' : '　/　已保存');
   el('legend').innerHTML = step() < 2 ? '' : legend(layers(), model);
   el('panel').innerHTML = panelHTML(f, state, check);
@@ -411,7 +414,20 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
   for (const id of ['panel', 'checks', 'source', 'open', 'save', 'trial']) el(id).inert = true;
   document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = true;
   try {
-    const { wire, next, restored, load } = await loadWorkshopMap(client, source, ticket.signal, imported);
+    const revision = draft
+      ? undefined
+      : args.get('revision') === '15'
+        ? 15
+        : args.get('revision') === '16'
+          ? 16
+          : undefined;
+    const { wire, next, restored, load } = await loadWorkshopMap(
+      client,
+      source,
+      ticket.signal,
+      imported,
+      revision,
+    );
     if (ticket.signal.aborted) return;
     base = next;
     if (import.meta.env.DEV) trialSource = wire;
@@ -423,6 +439,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     const params = new URLSearchParams({ world: source.world, grade: source.grade, seed: seed.value });
     if (import.meta.env.DEV) {
       const atlas = el<HTMLAnchorElement>('atlas');
+      if (next.record.revision >= 15) params.set('revision', String(next.record.revision));
       atlas.hidden = next.record.revision !== 15 || earlyPreview(next);
       atlas.href = './docs/qa/artifacts/rift-space/index.html#' + params;
     }
@@ -609,6 +626,27 @@ function placeTool(tool: Tool) {
 el('panel').onclick = (e) => {
   const b = (e.target as HTMLElement).closest('button');
   if (!b) return;
+  if (b.id === 'front-toggle' && preview) {
+    const { clock, playing } = preview.forecast();
+    preview.seek(clock, !playing);
+    return;
+  }
+  if (b.dataset.front) {
+    preview?.seek(phaseTime(draft.weather, b.dataset.front));
+    return;
+  }
+  if (b.id === 'front-use' && preview) {
+    const weather = startAt(draft.weather, preview.forecast().clock);
+    preview.seek(0);
+    commit({ ...draft, weather });
+    notice('已设为入场天气。试玩从这个时刻开始。');
+    return;
+  }
+  if (b.id === 'front-reset') {
+    preview?.seek(0);
+    commit({ ...draft, weather: structuredClone(base.weather) });
+    return;
+  }
   if (b.id === 'trial-route') {
     const selectedRoute = playback(draft, state, check);
     const option = selectedRoute?.book.options.find((o) => o.journey === selectedRoute.path);
@@ -751,9 +789,16 @@ el('panel').oninput = (e) => {
   const target = e.target as HTMLInputElement;
   if (target.type !== 'range' || target.id === 'clock') return;
   const { id, valueAsNumber: n } = target;
+  if (id === 'front-clock') {
+    preview?.seek(n * 1000);
+    return;
+  }
   target.nextElementSibling!.textContent = String(n);
   if (id === 'radius' || id === 'strength' || id === 'amplitude' || id === 'count') state[id] = n;
-  else if (state.model) preview?.update({ ...draft, weather: { ...draft.weather, [id]: n } });
+  else if (state.model && state.stage === 'weather') {
+    if (id === 'phase') preview?.seek(0);
+    preview?.update({ ...draft, weather: changeWeather(draft.weather, id, n) });
+  }
 };
 el('panel').onchange = (e) => {
   const target = e.target as HTMLInputElement;
@@ -784,7 +829,9 @@ el('panel').onchange = (e) => {
     Object.assign(state, choices(state.stage, draft)[Number(value)]);
     placeTool('add');
   } else if (state.stage === 'weather') {
-    commit({ ...draft, weather: { ...draft.weather, [id]: id === 'sky' ? value : Number(value) } });
+    if (id === 'front-clock') return;
+    if (id === 'phase') preview?.seek(0);
+    commit({ ...draft, weather: changeWeather(draft.weather, id, value) });
     el(id).focus({ preventScroll: true });
   }
 };

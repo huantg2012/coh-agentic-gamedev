@@ -789,8 +789,60 @@ summary {
   font-size: 11px;
   color: #b2c5c0;
 }
-#trial-guide strong, #planned-route b { color: #82ead8; }
+#trial-guide strong,
+#planned-route b {
+  color: #82ead8;
+}
 @media (max-height: 560px), (max-width: 810px) {
-  #trial-guide { width: 169px; padding: 6px; font-size: 11px; top: 105px; }
-  #trial-guide span { display:none; }
+  #trial-guide {
+    width: 169px;
+    padding: 6px;
+    font-size: 11px;
+    top: 105px;
+  }
+  #trial-guide span {
+    display: none;
+  }
+}
+
+.front {
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid #375451;
+  background: #10201f;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.front > .row {
+  justify-content: space-between;
+  margin: 0;
+}
+.front > .row > :last-child {
+  flex: 0 0 auto;
+}
+.front > svg {
+  display: block;
+  margin: 8px 0 0;
+}
+.front #front-clock {
+  display: block;
+  width: 100%;
+  margin: 2px 0;
+}
+.front #front-label,
+.front #front-now {
+  color: var(--gold);
+}
+.front-tools {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.front-tools button {
+  padding: 5px 0;
+}
+.front #front-use,
+#front-reset {
+  width: 100%;
 }

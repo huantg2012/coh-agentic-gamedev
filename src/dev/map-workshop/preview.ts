@@ -3,6 +3,9 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { keeperEyeHeight } from '@/config/rift-distance';
 import { groundHeight as heightAt } from '@/generation/world-study/rift-surface';
 import { buildRiftStructures } from '@/systems/crystal/rift-structures';
+import { precipitation } from '@/systems/crystal/precipitation';
+import { weatherAt } from '@/generation/world-study/rift-weather';
+import { updateForecast } from './weather-panel';
 import { draftSurface, type Facility } from './facilities';
 import { forestRock } from '@/systems/crystal/forest';
 import { colors, type Field } from './model';
@@ -14,7 +17,7 @@ const palettes = {
   'ruptured-film': { bed: 0x446d8b, rock: 0xc3c0ad, sky: 0x243a58, sun: 0xe6edff },
 };
 
-function terrain(field: Field) {
+function terrain(field: Field, construction: ReturnType<typeof draftSurface>) {
   const { cols, rows, land, unit, world } = field;
   const palette = palettes[world];
   const points: number[] = [],
@@ -108,7 +111,6 @@ function terrain(field: Field) {
     if (!source.spec.blocking) color.lerp(new T.Color(palette.bed), 0.65);
     add(rock, new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
   }
-  const construction = draftSurface(field);
   if (construction) for (const mesh of buildRiftStructures(construction)) group.add(mesh);
   return group;
 }
@@ -204,51 +206,43 @@ export function createPreview(host: HTMLElement) {
     frame = 0,
     fit = true;
 
-  // A single draw call for rain, snow or rising ash. Use reproducible starting positions.
-  const drops = new Float32Array(4096 * 3);
-  let seed = 17;
-  for (let i = 0; i < drops.length; i++) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    drops[i] = seed / 4294967296;
-  }
-  const streaks = new T.BufferAttribute(new Float32Array(drops.length * 2), 3);
-  const weather = new T.LineSegments(
-    new T.BufferGeometry().setAttribute('position', streaks),
-    new T.LineBasicMaterial({ transparent: true, depthWrite: false, fog: false }),
-  );
-  weather.frustumCulled = false;
-  scene.add(weather);
-
+  let construction: ReturnType<typeof draftSurface>;
+  const weather = precipitation(scene, true);
+  let clock = 0,
+    last = 0,
+    playing = !reduced.matches,
+    sampleTime = -1;
   function draw(time: number) {
     frame = 0;
-    if (!field || !host.clientWidth || !host.clientHeight || document.hidden) return;
-    const { sky, wind, intensity, light, fog: density } = field.weather;
+    if (!field || !host.clientWidth || !host.clientHeight || document.hidden) {
+      last = 0;
+      return;
+    }
+    if (playing && last) clock += Math.max(0, Math.min(200, time - last));
+    last = time;
+    const w = field.weather,
+      ms = w.cycle ? clock % (w.cycle.period * 1000) : clock;
+    const front = weatherAt(w, clock);
     const palette = palettes[field.world];
     const range = inside ? 360 : Math.max(150, orbit.getDistance());
-    fog.density = ((density / 100) * (inside ? 1.8 : 1.12)) / range;
-    fog.color.set(palette.sky).multiplyScalar(0.5 + light / 100);
+    fog.density = ((front.fog / 100) * (inside ? 1.8 : 1.12)) / range;
+    fog.color.set(palette.sky).multiplyScalar(0.5 + front.light / 100);
     scene.background = inside ? fog.color : null;
-    weather.visible = sky !== 'clear' && intensity > 0;
-    if (weather.visible) {
-      const rain = sky === 'rain',
-        ash = sky === 'ash';
-      const t = reduced.matches ? 0 : time * 0.001,
-        width = inside ? 820 : span * 1.12;
-      const count = Math.round((inside ? 12 : 40) * intensity);
-      weather.geometry.setDrawRange(0, 2 * count);
-      weather.material.color.set(ash ? 0xffbd83 : rain ? 0xaaccdc : 0xfffcfa);
-      weather.material.opacity = rain ? 0.42 : 0.67;
-      const wrap = (v: number) => v - Math.floor(v) - 0.5;
-      for (let i = 0; i < count; i++) {
-        const x = orbit.target.x + width * wrap(drops[i * 3]! + (t * wind) / width);
-        const y = 130 + 430 * wrap(drops[i * 3 + 1]! + t * (rain ? -1 : ash ? 0.1 : -0.15));
-        const z = orbit.target.z + width * wrap(drops[i * 3 + 2]!);
-        streaks.setXYZ(2 * i, x, y, z);
-        streaks.setXYZ(2 * i + 1, x + wind * 0.036, y + (rain ? -17 : ash ? 3 : -4), z);
-      }
-      streaks.needsUpdate = true;
-      if (!reduced.matches) schedule();
+    sun.intensity = 0.1 + 0.033 * front.light;
+    ambient.intensity = 0.19 + 0.015 * front.light;
+    weather.update(
+      front,
+      inside ? camera.position : orbit.target,
+      clock / 1000,
+      construction,
+      inside ? 535 : span * 1.12,
+      reduced.matches,
+    );
+    if (w.cycle && (time - sampleTime >= 80 || sampleTime < 0 || !playing)) {
+      updateForecast(w, ms, playing);
+      sampleTime = time;
     }
+    if (playing && w.sky !== 'clear' && (w.cycle || !reduced.matches)) schedule();
     renderer.render(scene, camera);
   }
   function schedule() {
@@ -328,14 +322,14 @@ export function createPreview(host: HTMLElement) {
       next.land !== field?.land;
     const pinsChanged = next.pins !== field?.pins;
     field = next;
+    sampleTime = -1;
     const palette = palettes[next.world];
     sun.color.set(palette.sun);
-    sun.intensity = 0.1 + 0.033 * next.weather.light;
-    ambient.intensity = 0.19 + 0.015 * next.weather.light;
     if (rebuild) {
       scene.remove(ground);
       clear(ground);
-      ground = terrain(next);
+      construction = draftSurface(next);
+      ground = terrain(next, construction);
       scene.add(ground);
       span = Math.hypot(next.cols, next.rows) * next.unit;
       sun.target.position.set((next.cols * next.unit) / 2, 0, (next.rows * next.unit) / 2);
@@ -344,8 +338,12 @@ export function createPreview(host: HTMLElement) {
       Object.assign(sun.shadow.camera, { left: -s, right: s, bottom: -s, top: s, far: span * 3 });
       sun.shadow.camera.updateProjectionMatrix();
     }
-    if (changed) view(false);
-    else if (rebuild || pinsChanged) {
+    if (changed) {
+      clock = 0;
+      last = 0;
+      playing = !reduced.matches;
+      view(false);
+    } else if (rebuild || pinsChanged) {
       if (inside) {
         const spawn = next.pins.find((pin) => pin.kind === 'spawn');
         if (spawn) {
@@ -381,6 +379,14 @@ export function createPreview(host: HTMLElement) {
   return {
     update,
     focus,
+    forecast: () => ({ clock, playing }),
+    seek(ms: number, play = false) {
+      clock = ms;
+      playing = play;
+      last = 0;
+      sampleTime = -1;
+      schedule();
+    },
     reset: () => view(false),
     eye: () => view(true),
     dispose() {
@@ -391,8 +397,7 @@ export function createPreview(host: HTMLElement) {
       orbit.dispose();
       clear(ground);
       clear(symbols);
-      weather.geometry.dispose();
-      weather.material.dispose();
+      weather.dispose();
       sun.shadow.dispose();
       renderer.dispose();
       canvas.remove();

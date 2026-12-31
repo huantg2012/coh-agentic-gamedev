@@ -1,6 +1,7 @@
 import { earlyPreview } from './draft';
 import { generationReport } from './generation-report';
-import { colors, isEnemy, labels, skies, type Field, type Kind, type Weather } from './model';
+import { colors, isEnemy, labels, type Field, type Kind } from './model';
+import { weatherControls } from './weather-panel';
 import type { Layers } from './plan';
 import type { Brush, Inspection } from './terrain';
 import type { TracePoint } from './survey';
@@ -169,7 +170,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
       ],
     ];
     const link =
-      !earlyPreview(f) && import.meta.env.DEV && f.surface
+      f.record.revision === 16 && import.meta.env.DEV && f.surface
         ? '<p><a class="play" href="./r100-gym.html?world=' +
           f.world +
           '&amp;grade=' +
@@ -243,18 +244,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
   } else if (s.stage === 'survey') {
     html += surveyPanel(f, s, check);
   } else if (s.stage === 'weather') {
-    const w = f.weather;
-    html +=
-      '<p>天气应用于沙盘和新版草案试玩。正式出击仍使用各世界的环境设置。</p>' +
-      '<label class="row">天气<select id="sky">' +
-      Object.entries(skies)
-        .map(
-          ([k, label]) =>
-            '<option value="' + k + '" ' + (k === w.sky ? 'selected' : '') + '>' + label + '</option>',
-        )
-        .join('') +
-      '</select></label>' +
-      weatherSliders(w);
+    html += weatherControls(f.weather, slider, s.model);
   } else {
     const enemy = s.stage === 'enemies';
     const list = choices(s.stage, f);
@@ -326,14 +316,6 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
         : '');
   }
   return html + '<p class="hint" id="hint"></p>';
-}
-
-function weatherSliders(w: Weather) {
-  return (
-    slider('光照', 'light', w.light) +
-    slider('雾浓度', 'fog', w.fog) +
-    (w.sky === 'clear' ? '' : slider('强度', 'intensity', w.intensity) + slider('横风', 'wind', w.wind, -100))
-  );
 }
 
 export function receipt(f: Field, load: { requests: number; elapsed: number }) {
