@@ -148,6 +148,23 @@ try {
   assert.equal(await page.textContent('#receipt'), snapshot);
   assert.equal(await page.inputValue('#destination'), 'detour');
   assert(await page.locator('#trial').isEnabled());
+  // The archive link appears once the world loads. Check the layout with it visible.
+  for (const width of [320, 390, 768, 1024, 1100, 1360]) {
+    await page.setViewportSize({ width, height: 840 });
+    assert(await page.locator('#atlas').isVisible());
+    const { fits, stepRows, headerRows } = await page.evaluate(() => {
+      const tops = (selector) =>
+        new Set([...document.querySelectorAll(selector)].map((el) => Math.round(el.getBoundingClientRect().top)));
+      return {
+        fits: document.documentElement.scrollWidth <= innerWidth,
+        stepRows: tops('nav button').size,
+        headerRows: tops('#generate, #open').size,
+      };
+    });
+    assert(fits, '工坊超出窗口宽度 ' + width);
+    assert.equal(stepRows, width <= 480 ? 2 : 1);
+    if (width >= 1024) assert.equal(headerRows, 1, '导入和生成在同一行 ' + width);
+  }
   const linked = new URL(await page.locator('#atlas').getAttribute('href'), local);
   assert.equal(linked.pathname, '/' + path);
   await page.goto(linked.href);

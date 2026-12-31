@@ -418,10 +418,12 @@ summary {
   z-index: 4;
   overflow-wrap: anywhere;
 }
-@media (max-width: 1080px) {
+@media (max-width: 1180px) {
   header {
     gap: 10px;
   }
+}
+@media (max-width: 1080px) {
   .brand img {
     display: none;
   }
@@ -528,8 +530,24 @@ summary {
   #grade {
     grid-column: 3 / 5;
   }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
   nav button {
-    font-size: min(14px, 3.8vw);
+    min-height: 42px;
+    padding-block: 8px;
+  }
+  nav i {
+    display: inline;
+    margin-right: 4px;
+  }
+}
+@media (max-width: 380px) {
+  .files {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    text-align: center;
   }
 }
 .steps {
