@@ -168,7 +168,7 @@ function check(source: Source, edits: boolean, signature?: string) {
 if (process.argv.includes('--cohort')) {
   let failed = 0,
     count = 0;
-  for (const file of ['rift-space-r15', 'rift-space-r15-extra']) {
+  for (const file of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-holdout']) {
     const rows = readFileSync('docs/qa/' + file + '.csv', 'utf8')
       .trim()
       .split(/\r?\n/);
@@ -186,7 +186,7 @@ if (process.argv.includes('--cohort')) {
       }
     }
   }
-  assert.equal(count, 117);
+  assert.equal(count, 144);
   assert.equal(failed, 0);
 } else {
   check({ world: 'crystal-fibre', grade: 'low', seed: 156 }, true);
