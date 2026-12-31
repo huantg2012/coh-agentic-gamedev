@@ -15,7 +15,6 @@ import { RIFT_PLAYER_PRESENTATIONS } from '@/generated/rift-player-presentations
 import { nativeRiftPlayerForRestore, NATIVE_BODY_GEOMETRY_VERSION } from '@/systems/native-rift-body-recovery';
 import { floorHeight, surfaceLayerStep, surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
 import { resolveDeckMotion } from '@/systems/native-surface-motion';
-import { physicalGrid } from '@/systems/ai/surface-navigation';
 import { nativeBodyCollision, type NativeBodyCollision, type NativeBodyMotion } from '@/generation/world-study/native-body-collision';
 import { crystalPresentation } from '@/systems/crystal/admission';
 import { TitanHunt } from '@/systems/titan-hunt';
@@ -44,7 +43,7 @@ import { validateRiftRecoveryState, type RiftRecoveryState } from '@/systems/rif
 import { afterStateCommit, commitEffects } from '@/core/commit-effects';
 import type { RiftCheckpoint } from '@/types/rift-checkpoint';
 import { hasLineOfSight } from '@/utils/grid-raycast';
-import { collectToolRevealSnapshot, findStitchPlacement, findSingleWallLanding, findSoundLureLanding } from '@/systems/tool-targeting';
+import { collectToolRevealSnapshot, findSurfaceStitch, findSingleWallLanding, findSoundLureLanding } from '@/systems/tool-targeting';
 import { instruments } from '@/systems/arsenal/reading';
 import { FieldArsenal } from '@/systems/arsenal/field';
 import { getSurvivalAttributes, sumPollutionResistance } from '@/systems/survival-attributes';
@@ -935,13 +934,8 @@ export class RiftScene extends Phaser.Scene {
         },
         getStitchPlacement: (length, distance) => {
           const angle = this.player.getFacingAngle();
-          const layer = this.ai.getPlayerLayer();
-          const line = findStitchPlacement(this.player.getPosition(), { x: Math.cos(angle), y: Math.sin(angle) }, distance, length,
-            layer ? physicalGrid(grid) : grid, (from, to) => surface
-              ? surfaceRay(surface, from, to, layer, layer) : hasLineOfSight(sightGrid, from, to));
-          if (surface && line && (!validSurfaceLayer(surface, line.pointA, layer)
-            || surfaceLayerStep(surface, line.pointA, line.pointB, layer) !== layer)) return null;
-          return line;
+          return findSurfaceStitch(this.player.getPosition(), { x: Math.cos(angle), y: Math.sin(angle) }, distance,
+            length, grid, this.ai.getPlayerLayer(), (from, to) => hasLineOfSight(sightGrid, from, to));
         },
         getRevealSnapshot: range => collectToolRevealSnapshot(surface
           ? {...this.player.getPosition(), layer:this.ai.getPlayerLayer()} : this.player.getPosition(), range, grid,

@@ -16,7 +16,7 @@ import { FieldFocus } from '@/systems/crystal/field-focus';
 import { InventoryStore } from '@/systems/inventory-store';
 import { TileGrid } from '@/systems/tile-grid';
 import type { FieldPower } from '@/systems/tool-presentation';
-import { collectToolRevealSnapshot } from '@/systems/tool-targeting';
+import { collectToolRevealSnapshot, findSurfaceStitch } from '@/systems/tool-targeting';
 import { TitanHunt, validTitanState } from '@/systems/titan-hunt';
 import { TileType } from '@/types/game-types';
 
@@ -217,8 +217,42 @@ for (const floor of [0, 1]) {
   }
 }
 
+// A keeper needs 10 units of clearance, but the anchors of a 64-unit
+// tripwire fit exactly on the two rails. A cast never hops to a different deck.
+{
+  const {surface} = battle(0, true);
+  for (const axis of ['x', 'y'] as const) {
+    const d = {...deck,axis};
+    const grid = new TileGrid(tileMap,{...surface,decks:[d]});
+    for (const sign of [-1,1]) {
+      const facing = axis === 'x' ? {x:sign,y:0.12} : {x:0.12,y:sign};
+      const cast = (along:number,cross:number) => findSurfaceStitch(deckPoint(d,along,cross),facing,32,64,grid,1,()=>false);
+      for (const cross of [-18,0,14]) {
+        const origin = deckPoint(d,0,cross);
+        const line = cast(0,cross);
+        assert(line);
+        const a=line.pointA, b=line.pointB;
+        assert.equal(Math.hypot(a.x-b.x,a.y-b.y),64);
+        assert(Math.abs(Math.hypot((a.x+b.x)/2-origin.x,(a.y+b.y)/2-origin.y)-32)<1e-6);
+        const mid = deckPoint(d,sign*Math.sqrt(32**2-cross**2));
+        assert.deepEqual([(a.x+b.x)/2,(a.y+b.y)/2],[mid.x,mid.y]);
+      }
+      assert.equal(cast(120*sign,0),null);
+      assert.equal(cast(0,23),null);
+      assert.equal(findSurfaceStitch(d,{x:1,y:1},32,64,grid,1,()=>true),null);
+      assert.equal(findSurfaceStitch(d,{x:0,y:0},32,64,grid,1,()=>true),null);
+    }
+  }
+  const flat = new TileGrid(tileMap);
+  assert(findSurfaceStitch(player,{x:1,y:0},32,64,flat,0,()=>true));
+  assert(!findSurfaceStitch(player,{x:1,y:0},32,64,flat,0,()=>false));
+  const blocked = battle(90,true);
+  assert(!findSurfaceStitch(player,{x:1,y:0},32,64,blocked.grid,1,()=>true));
+}
+
 // Area sources survive their caster walking off the bridge, including a save.
 {
+  const {grid} = battle(0,true);
   let floor = 1, hunter = 0;
   const position = { ...enemy }, pulses: number[] = [], decoys: number[] = [], controls = new Set<string>();
   const graphics: object = new Proxy({}, { get: () => () => graphics });
@@ -229,7 +263,7 @@ for (const floor of [0, 1]) {
       isGroundConnected: (_a, _b, _range, layer) => layer === 1,
       getSoundLureDestination: () => enemy, reportSoundLure: (_p, _r, _bounded, layer) => pulses.push(layer!),
       setVisualDecoy: (_id, p, layer) => { if (p) decoys.push(layer!); },
-      getStitchPlacement: () => ({ pointA: { x: 240, y: 208 }, pointB: { x: 240, y: 272 } }),
+      getStitchPlacement: (length,distance) => findSurfaceStitch(player,{x:1,y:0},distance,length,grid,floor,()=>false),
     });
   const ability = (family: string) => getCatalogAbilityByDefinition(Object.values(CATALOG_ITEMS)
     .find(item => item.familyId === family && item.slot === 'active')!.id, 'contaminant-v1')!;
@@ -256,7 +290,7 @@ for (const floor of [0, 1]) {
   hunter = 1;
   resumed.update(16);
   assert.equal(controls.size, 1);
-  position.x = 252;
+  position.x = 258;
   resumed.update(16);
   assert.equal(controls.size, 2);
   hunter = 0;

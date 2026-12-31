@@ -1,7 +1,8 @@
 import type { Vector2 } from '@/types/game-types';
 import type { WalkGrid } from '@/types/map-types';
 import type { PhysicalBodyQueries } from '@/systems/ai/physical-grid';
-import { surfaceLayerStep, validSurfaceLayer } from '@/generation/world-study/rift-surface';
+import { deckCross, deckLong, deckPoint, surfaceLayerStep, surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
+import { physicalGrid } from '@/systems/ai/surface-navigation';
 
 export interface VisibleTargetPolicy<T> {
   readonly getPosition: (target: T) => Readonly<Vector2>;
@@ -294,6 +295,38 @@ export function findStitchPlacement(
       || !hasLineOfSight(origin, p)) return null;
   }
   return { pointA: a, pointB: b };
+}
+
+/** A tripwire attaches to the rails, not to the last legal centre point
+ * of a character. At a bridge-width span, snap a nearly longitudinal cast
+ * square to the rails while keeping the authored line length and reach.
+ * Every point must still clear the physical grid and be visible to its owner. */
+export function findSurfaceStitch(
+  origin: Readonly<Vector2>, direction: Readonly<Vector2>, reach: number, length: number,
+  grid: WalkGrid, layer: number, flatSight: (a: Readonly<Vector2>, b: Readonly<Vector2>) => boolean,
+): ToolLine | null {
+  const surface = grid.surface;
+  if (!surface) return layer ? null : findStitchPlacement(origin, direction, reach, length, grid, flatSight);
+  if (!validSurfaceLayer(surface, origin, layer)) return null;
+  const visible = (_: Readonly<Vector2>, to: Readonly<Vector2>) => surfaceRay(surface, origin, to, layer, layer);
+  if (layer) {
+    for (const deck of surface.decks) {
+      const along = deckLong(deck, origin.x, origin.y), cross = deckCross(deck, origin.x, origin.y);
+      if (Math.abs(along) >= deck.halfLength || Math.abs(cross) > deck.halfWidth) continue;
+      if (length !== 2 * deck.halfWidth) break;
+      const magnitude = Math.hypot(direction.x, direction.y);
+      const forward = deck.axis === 'x' ? direction.x : direction.y;
+      if (!Number.isFinite(magnitude) || !magnitude || Math.abs(forward) < magnitude * Math.cos(Math.PI / 8)
+        || !Number.isFinite(reach) || reach <= Math.abs(cross)) return null;
+      const sign = Math.sign(forward), advance = Math.sqrt(reach * reach - cross * cross);
+      if (Math.abs(along + sign * advance) >= deck.halfLength) return null;
+      const axis = deck.axis === 'x' ? { x: sign, y: 0 } : { x: 0, y: sign };
+      return findStitchPlacement(deckPoint(deck, along), axis, advance, length, physicalGrid(grid), visible);
+    }
+  }
+  const line = findStitchPlacement(origin, direction, reach, length, layer ? physicalGrid(grid) : grid, visible);
+  return line && validSurfaceLayer(surface, line.pointA, layer)
+    && surfaceLayerStep(surface, line.pointA, line.pointB, layer) === layer ? line : null;
 }
 
 /** Swept point motion crossing a finite seam; proximity, standing on it and parallel motion do not count. */
