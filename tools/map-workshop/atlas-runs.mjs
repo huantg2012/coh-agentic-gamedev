@@ -33,7 +33,7 @@ export function atlasRuns(environment) {
   // A waypoint records the player's state roughly once a second. Keep exact
   // event times and positions separate. In particular a search is recorded
   // by its resource id and has no exact player coordinates.
-  function bookmarks(r) {
+  function bookmarks(r, namedGoods = false) {
     const marks = [];
     const starts = environment ? firstChases(r) : [];
     // Only a first chase has a fifth field. A null means an unread group.
@@ -65,13 +65,22 @@ export function atlasRuns(environment) {
     if (r.return) add(r.return.ms, '转身撤回', r.return.at);
     for (const [ms, e, value] of r.events) {
       if (e === '受伤') add(ms, '受伤 −' + value[0] + '，剩余 ' + value[1], value.slice(2, 4));
-      if (e === '取到')
+      if (namedGoods && e === '阶段') {
+        if (value === 'cache') add(ms, '开始争夺薪柴');
+        if (value === 'relic') add(ms, '前往争夺污染物');
+      }
+      if (namedGoods && e === '取到' && value === 'r100-contaminant-contested-1') add(ms, '取到争夺污染物');
+      else if (e === '取到')
         add(
           ms,
           value === r.goal
-            ? '取到争夺目标'
+            ? namedGoods
+              ? '取到争夺薪柴'
+              : '取到争夺目标'
             : value === 'r100-kindling-safe-1'
-              ? '取到安全补给'
+              ? namedGoods
+                ? '取到安全薪柴'
+                : '取到安全补给'
               : '取到额外物资',
         );
       if (e === '追击' && starts.some((start) => start.ms === ms)) continue;
