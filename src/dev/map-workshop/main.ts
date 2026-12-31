@@ -565,7 +565,9 @@ el('panel').onclick = (e) => {
       const site = list.find((q) => q.id === state.facilityId) ?? list[0];
       const choice =
         site && state.routeChoice >= 0 ? facilityRoutes(draft, check, site)[state.routeChoice] : undefined;
-      state.facilityId = site?.id ?? '';
+      // With all destinations hidden, keep the current part selectable so
+      // the static editor can still restore it after a ground-only run.
+      if (site) state.facilityId = site.id;
       if (choice) {
         state.itinerary = choice.route;
         state.way = choice.way;

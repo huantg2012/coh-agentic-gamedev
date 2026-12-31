@@ -182,7 +182,29 @@ try {
         await page.locator('[data-stage=static]').click();
         await page.locator('[data-facility=reset]').click();
         assert.equal((await saveDraft()).file.edits.length, 0);
-        console.log(world, 'probe, dual profiles, facility, lock, undo, import', sight);
+        // Removing every optional destination must keep the hidden parts
+        // selectable for restoration after a baseline-only rehearsal.
+        const parts = await page.locator('#facility option').evaluateAll((opts) =>
+          opts.map((o) => o.value).filter((id) => id === 'bridge' || id.startsWith('room-')),
+        );
+        assert(parts.includes('bridge') && parts.length >= 2);
+        for (const id of parts) {
+          await page.locator('#facility').selectOption(id);
+          await page.locator('[data-facility=toggle]').click();
+        }
+        await page.locator('[data-stage=survey]').click();
+        await page.locator('[data-analysis=pace]').click();
+        assert.equal(await page.locator('[data-way]').count(), 1);
+        await page.locator('[data-analysis=routes]').click();
+        assert.equal(await page.locator('#facility').count(), 1, 'Lost access to hidden facilities');
+        await page.locator('[data-stage=static]').click();
+        for (const id of parts) {
+          await page.locator('#facility').selectOption(id);
+          assert.equal(await page.locator('[data-facility=toggle]').innerText(), '放回设施');
+          await page.locator('[data-facility=reset]').click();
+        }
+        assert.equal((await saveDraft()).file.edits.length, 0);
+        console.log(world, 'probe, dual profiles, facility, lock, undo, import and restore', sight);
       }
       await page.locator('[data-stage=weather]').click();
       const previous = await page.locator('#sky').inputValue();
