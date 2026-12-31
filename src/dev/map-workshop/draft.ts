@@ -105,6 +105,9 @@ function restore(base: Field, d: Draft, revision: number): Field {
   const point = (p: { x: number; y: number }) =>
     p && Number.isFinite(p.x) && Number.isFinite(p.y) && inside(base, p);
   requireDraft(Array.isArray(d.pins) && d.pins.length <= pinLimit);
+  // Runtime patrols use tile coordinates. Don't validate a different path
+  // from the one the player will see after the conversion to tile centres.
+  const centred = (n: number) => n % base.unit === base.unit / 2;
   const ids = new Set<string>();
   const pins: Pin[] = d.pins.map(({ x, y, id, kind, name, end }) => {
     requireDraft(point({ x, y }) && typeof id === 'string' && /^[\w-]{1,96}$/.test(id) && !ids.has(id));
@@ -114,6 +117,8 @@ function restore(base: Field, d: Draft, revision: number): Field {
       isEnemy(kind) ? base.choices.some((c) => c.kind === kind && c.name === name) : labels[kind] === name,
     );
     requireDraft(kind === 'patrol' ? end && point(end) : end === undefined);
+    if (end && ![x, y, end.x, end.y].every(centred))
+      throw new Error('巡逻 ' + id + ' 的起点和终点须在地格中心。已保留当前草案。');
     return { x, y, id, kind, name, ...(end ? { end: { x: end.x, y: end.y } } : {}) };
   });
   requireDraft(['spawn', 'exit'].every((k) => pins.filter((p) => p.kind === k).length === 1));

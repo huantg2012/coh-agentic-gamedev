@@ -238,6 +238,22 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   const extra: Pin = { id: 'draft-extra', kind: 'loot', name: labels.loot, ...position(8) };
   const fuel = d.pins.find((p) => p.kind === 'fuel')!;
   const patrol = d.pins.find((p) => p.kind === 'patrol')!;
+  // Two ends could be more than one unit apart yet fall in the same
+  // tile in the actual trial. Also catch either end alone drifting.
+  const delta = (base.unit - 1) / 2;
+  for (const change of [
+    { x: patrol.x + 0.5 },
+    { end: { ...patrol.end!, y: patrol.end!.y - 0.5 } },
+    {
+      x: patrol.x - delta, y: patrol.y - delta,
+      end: { x: patrol.x + delta, y: patrol.y + delta },
+    },
+  ]) {
+    const shifted = { ...d, pins: d.pins.map((p) => (p === patrol ? { ...p, ...change } : p)) };
+    const file = JSON.stringify(shifted);
+    assert.throws(() => readDraft(file).restore(base), /起点和终点须在地格中心/);
+    assert.throws(() => compileTrial(wire, file), /起点和终点须在地格中心/);
+  }
   const paint = d.pins.filter((p) => p.kind === 'paint');
   const second = {
     ...paint[0]!,
