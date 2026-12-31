@@ -202,9 +202,14 @@ async function checkVision(page) {
 async function checkReflection(page) {
   const metrics = await page.evaluate(() => {
     const r = window.__game.scene.getScene('RiftScene').devRuntime;
-    const { renderer, camera, haze } = r,
+    const { renderer, camera } = r,
       gl = renderer.getContext();
     const scene = new r.scene.constructor();
+    // This synthetic plane has no expedition terrain and uses nacre's wet
+    // alpha minimum. A zero alpha is reserved for titan skin.
+    const hands = { eye: r.hands.eye, scene: new r.scene.constructor() };
+    hands.scene.visible = false;
+    const haze = new r.haze.constructor(renderer, camera, hands, 'ruptured-film');
     const material = new haze.composite.constructor({
       uniforms: {
         wall: { value: 0 },
@@ -223,7 +228,7 @@ async function checkReflection(page) {
           float d=min(ground,wall);
           gl_FragDepth=clip.y*(d-clip.x)/(d*(clip.y-clip.x));
           float stripe=step(2.,mod(gl_FragCoord.x+phase,4.));
-          gl_FragColor=ground<wall ? vec4(.018,.018,.018,0.) : vec4(vec3(.018+.54*stripe),1.);
+          gl_FragColor=ground<wall ? vec4(.018,.018,.018,.031) : vec4(vec3(.018+.54*stripe),1.);
         }`,
     });
     const test = new haze.quad.constructor(haze.quad.geometry, material);
@@ -231,7 +236,6 @@ async function checkReflection(page) {
     scene.add(test);
     camera.position.set(0, 31.375, 0);
     camera.rotation.set(0, 0, 0);
-    r.hands.scene.visible = false;
     function patch(wall, phase) {
       material.uniforms.wall.value = wall;
       material.uniforms.phase.value = phase;
@@ -250,7 +254,7 @@ async function checkReflection(page) {
     const near = difference(154),
       far = difference(350);
     material.dispose();
-    r.hands.scene.visible = true;
+    haze.dispose();
     r.afterUpdate();
     return { near, far, error: gl.getError() };
   });

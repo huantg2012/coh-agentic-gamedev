@@ -173,7 +173,7 @@ export class CrystalRuntime implements RiftDevRuntime {
       }
       this.powers = new FieldPowers(scene, context.visibilityAt, undefined, world.surface);
       this.lens = new FieldLens(this.hands.scene);
-      this.haze = new Haze(renderer, this.camera, this.hands, world.definition.profile);
+      this.haze = new Haze(renderer, this.camera, this.hands, world.definition.profile, world.surface);
       this.actors = new Actors(
         context,
         scene,

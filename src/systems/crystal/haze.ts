@@ -1,4 +1,6 @@
 import * as T from 'three';
+import type { RiftSurface } from '@/generation/world-study/rift-surface';
+import { bedMap, bedShader } from './bed-map';
 import { PixelFilm, sceneWidth, sceneHeight } from '../render/pixel-film';
 import type { Hands } from './equipment';
 import { dustResolve } from '../cinder/ash-sky';
@@ -32,7 +34,7 @@ const focus = `
   // Titan skin writes zero alpha into the opaque colour target. The resolve
   // already contains only the nearest depth-tested surface. Preserve partial
   // MSAA coverage and any transparent curtain between the animal and the eye.
-  // Gloss on the tidal flat also uses alpha, but never at this height.
+  // The basin resolves ground gloss before passing alpha into this test.
   float titanCoverage(float alpha,float height){
     return smoothstep(4.,26.,height)*(1.-smoothstep(.03,.94,alpha));
   }
@@ -172,6 +174,7 @@ export class Haze {
   private shadows?: ReturnType<typeof prepareEncounterShadows>;
   private drops?: ReturnType<typeof rigidProgramSamples>;
   private tools?: ReturnType<typeof rigidProgramSamples>;
+  private bed?: T.DataTexture;
   private world;
   private layers;
   private uniforms;
@@ -187,6 +190,7 @@ export class Haze {
     camera: T.PerspectiveCamera,
     private hands: Hands,
     worldId = 'crystal-fibre',
+    surface?: RiftSurface,
   ) {
     const w = sceneWidth,
       h = sceneHeight;
@@ -200,7 +204,10 @@ export class Haze {
       generateMipmaps: true,
     });
     const projection = camera.projectionMatrix.elements;
+    const bed = worldId === 'ruptured-film' && surface ? bedMap(surface) : undefined;
+    this.bed = bed?.levels.value;
     const uniforms = (this.uniforms = {
+      ...bed,
       world: { value: this.world.texture },
       depth: { value: depth },
       layers: { value: this.layers.texture },
@@ -221,12 +228,13 @@ export class Haze {
     });
     const config = { uniforms, vertexShader, depthWrite: false, depthTest: false };
     this.prepare = new T.ShaderMaterial({ ...config, fragmentShader: prefilter, toneMapped: false });
+    const floor = bed ? bedShader : 'float underfoot(vec2 xz){return 0.;}\n';
     this.composite = new T.ShaderMaterial({
       ...config,
       fragmentShader:
         worldId === 'cinder-ridge'
           ? focus + dustResolve
-          : perception + (worldId === 'ruptured-film' ? brineResolve : groveResolve),
+          : perception + (worldId === 'ruptured-film' ? floor + brineResolve : groveResolve),
     });
     const screen = new T.PlaneGeometry(2, 2);
     this.quad = new T.Mesh(screen, this.prepare);
@@ -329,6 +337,7 @@ export class Haze {
     this.drops?.dispose();
     this.tools?.dispose();
     this.film.dispose();
+    this.bed?.dispose();
     this.world.dispose();
     this.layers.dispose();
     this.prepare.dispose();

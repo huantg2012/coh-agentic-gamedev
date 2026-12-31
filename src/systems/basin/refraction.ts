@@ -39,12 +39,16 @@ void main(){
   vec3 c=raw.rgb;
   vec3 p=eye+ray*d;
   float gloss=(1.-raw.a)*(1.-spread(d));
-  if(gloss>.004 && abs(p.y)<1.95 && ray.y<0.) {
+  // Only nacre's bed writes gloss (alpha >= .031). Keep titan skin
+  // (zero), its veiled silhouette above the bed, and additive light separate.
+  // A pool stays ground even beyond reflection range or when viewed uphill.
+  bool bed=raw.a>=.03 && raw.a<1. && abs(p.y-underfoot(p.xz))<1.95;
+  if(bed && gloss>.004 && ray.y<0.) {
     vec3 shine=glass(ray,d,p.xz);
     c=mix(c,shine,gloss*(.18+.70*pow(1.+ray.y,2.)));
   }
   // The travelling sea is lit on its surface (tide.ts). A second,
   // view-direction-only scattering pass has no emitter or occlusion.
-  c=perceive(uv0,c,d,raw.a);
+  c=perceive(uv0,c,d,bed ? 1. : raw.a);
   gl_FragColor=vec4(c,1.);
 }`;
