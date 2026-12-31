@@ -54,6 +54,9 @@ function checkDeck(s:RiftSurface,d:RiftDeck) {
     const ceiling=new T.Raycaster(p,down.clone().negate()).intersectObjects(meshes,false)[0];
     assert(ceiling);
     near(ceiling.distance,d.rise-d.thickness-keeperEyeHeight,'bridge underside');
+    // The ray hits a subdivision at each of these positions, never a plank edge.
+    assert(ceiling.uv && Math.abs(ceiling.uv.x-.5)<.3 && Math.abs(ceiling.uv.y-.5)<.3,
+      'bridge underside exposed a tessellation seam');
   }
   return meshes[0]!.geometry.index!.count/3;
 }
@@ -90,16 +93,24 @@ function inspectFinish(meshes:T.Mesh[]) {
 function rooms(s:RiftSurface) {
   for (const b of s.structures) {
     const pieces=buildRiftStructures({...s,structures:[b],decks:[]});
+    let ceilingInterior=0;
     for(const mesh of pieces) {
       const attr=mesh.geometry.getAttribute('position');
+      const uv=mesh.geometry.getAttribute('uv');
       for(let i=0;i<attr.count;i++) {
         const x=attr.getX(i), z=attr.getZ(i), h=attr.getY(i)-groundHeight(s,x,z);
         const dx=Math.abs(x-b.x)-b.sizeX/2, dz=Math.abs(z-b.y)-b.sizeY/2;
         assert(Math.max(dx,dz)<.001,b.kind+' extended beyond physical size '+[dx,dz]);
         assert(h<b.height+b.bottom+.001,b.kind+' overshot '+h);
         if (b.bottom>0) assert(h>=b.bottom-.001,'lintel obstructs passage');
+        if (b.kind==='roof' && dx < -8 && dz < -8 && Math.abs(h-b.bottom-.86)<.001) {
+          assert(Math.abs(uv.getX(i)-.5)<.3 && Math.abs(uv.getY(i)-.5)<.3,
+            'ceiling exposed a tessellation seam');
+          ceilingInterior++;
+        }
       }
     }
+    if (b.kind==='roof') assert(ceilingInterior>0);
     inspectFinish(pieces);
   }
   const roofs=s.structures.filter(b=>b.kind==='roof');

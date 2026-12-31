@@ -330,6 +330,12 @@ function finish(profile: Profile, crossing: boolean, shelters: readonly Shelter[
   return m;
 }
 
+// Leave the wear band at the perimeter of a continuous sheet. Reserve a
+// quarter of the UV interval for each end cell so a long roof doesn't
+// magnify a narrow scuff into a metre-wide streak.
+const sheetUV = (i: number, count: number) =>
+  i === 0 ? 0 : i === count ? 1 : 0.25 + (0.5 * i) / count;
+
 export class Parts {
   positions: number[] = [];
   private colors: number[] = [];
@@ -345,6 +351,24 @@ export class Parts {
     });
   }
 
+  /** A tessellated skin follows terrain without wearing at every subdivision. */
+  sheet(
+    a: Vertex,
+    b: Vertex,
+    c: Vertex,
+    d: Vertex,
+    shade: number,
+    column: number,
+    columns: number,
+    row = 0,
+    rows = 1,
+    gain = 1,
+    flip = false,
+  ) {
+    const u = sheetUV(column, columns), v = sheetUV(row, rows);
+    this.quad(a, b, c, d, shade, gain, u, v, sheetUV(column + 1, columns) - u, flip, sheetUV(row + 1, rows) - v);
+  }
+
   quad(
     a: Vertex,
     b: Vertex,
@@ -354,12 +378,13 @@ export class Parts {
     gain = 1,
     u = 0,
     v = 0,
-    size = 1,
+    width = 1,
     flip = false,
+    height = width,
   ) {
     const i = this.positions.length / 3;
     this.positions.push(...a, ...b, ...c, ...d);
-    if (size === 1) {
+    if (width === 1 && height === 1) {
       // Reserve positive U tile 2 for brick and 4 for vertical timber.
       // Deck UVs already carry true distances and use a separate shader.
       if (shade === finishes.ridge.face) u += 2;
@@ -369,7 +394,7 @@ export class Parts {
       )
         u += 4;
     }
-    this.uv.push(u, v, u, v + size, u + size, v + size, u + size, v);
+    this.uv.push(u, v, u, v + height, u + width, v + height, u + width, v);
     if (flip) this.index.push(i, i + 1, i + 2, i, i + 2, i + 3);
     else this.index.push(i, i + 1, i + 3, i + 1, i + 2, i + 3);
     const { r, g, b: blue } = this.color.set(shade).multiplyScalar(gain);

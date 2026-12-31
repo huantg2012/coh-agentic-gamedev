@@ -75,15 +75,18 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
           b = tile(x, far, 0),
           d = tile(end, far, 0),
           e = tile(end, z, 0);
-        frame.quad(a, b, d, e, c.pitch);
-        frame.quad(rim(x, z, lo), rim(x, far, lo), rim(end, far, lo), rim(end, z, lo), c.pitch, 0.64);
+        frame.sheet(a, b, d, e, c.pitch, i, columns, j, rows);
+        frame.sheet(
+          rim(x, z, lo), rim(x, far, lo), rim(end, far, lo), rim(end, z, lo),
+          c.pitch, i, columns, j, rows, 0.64,
+        );
         if (i === 0 || i === columns - 1) {
           const u = i === 0 ? x : end;
-          frame.quad(tile(u, z, 0), tile(u, far, 0), rim(u, far, lo), rim(u, z, lo), c.cap);
+          frame.sheet(tile(u, z, 0), tile(u, far, 0), rim(u, far, lo), rim(u, z, lo), c.cap, 0, 1, j, rows);
         }
         if (j === 0 || j === rows - 1) {
           const v = j === 0 ? z : far;
-          frame.quad(tile(x, v, 0), tile(end, v, 0), rim(end, v, lo), rim(x, v, lo), c.ore);
+          frame.sheet(tile(x, v, 0), tile(end, v, 0), rim(end, v, lo), rim(x, v, lo), c.ore, 0, 1, i, columns);
         }
         if (grove) {
           // Each shingle has a ridged face and a hanging, chipped lip.
@@ -148,8 +151,8 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
             d = tile(x + u, z + v, 0.4),
             e = tile(x + u, z - v, 0.4);
           const tint = j % 3 ? c.face : 0x7b6b5f;
-          frame.quad(a, b, d, e, tint);
-          frame.quad(a, e, tile(x + u, z - v, -0.12), tile(x - u, z - v, -0.12), c.pitch);
+          frame.sheet(a, b, d, e, tint, i, columns);
+          frame.sheet(a, e, tile(x + u, z - v, -0.12), tile(x - u, z - v, -0.12), c.pitch, 0, 1, i, columns);
         }
     }
     const ribs = Math.round(l / (kiln ? 15 : 21));
@@ -802,15 +805,16 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
           d.axis === 'y',
         );
         if (arch)
-          frame.quad(
+          frame.sheet(
             p(a, v, lowA),
             p(a, v + step, lowA),
             p(b, v + step, lowB),
             p(b, v, lowB),
             a % 16 ? c.pitch : c.cap,
-            1,
-            0,
-            0,
+            (a + span) / step,
+            (2 * span) / step,
+            (v + w) / step,
+            (2 * w) / step,
             1,
             d.axis === 'y',
           );
