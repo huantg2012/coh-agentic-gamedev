@@ -60,7 +60,7 @@ async function measure(world, grade, seed, standby, page) {
         const generation = createR100ProductionRecipe(world, seed, grade);
         if (
           generation.package.algorithmRevision !== 16 ||
-          generation.watchRule !== (grade === 'severe' ? 2 : 1)
+          generation.watchRule !== (grade === 'severe' ? 3 : 1)
         )
           throw Error('Unexpected map revision or patrol deployment');
         const input = { kind: 'departure', generation };

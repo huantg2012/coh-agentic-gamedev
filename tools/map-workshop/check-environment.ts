@@ -37,7 +37,7 @@ for (const [id, grade, seed] of [
   }
   const current = createR100ProductionRecipe(id, seed, grade);
   assert(validR100ProductionRecipe(current));
-  assert.equal(current.watchRule, grade === 'severe' ? 2 : 1);
+  assert.equal(current.watchRule, grade === 'severe' ? 3 : 1);
   if (grade !== 'severe') {
     assert.deepEqual(current, generation);
     assert.throws(() => createR100EnvironmentRecipe(id, seed, grade, undefined, 2));
@@ -83,7 +83,8 @@ for (const [id, grade, seed] of [
   } else {
     const source = { world: id, seed, grade };
     const third = createR100EnvironmentRecipe(id, seed, grade, undefined, 3);
-    const fresh = executeRiftGeneration({ kind: 'departure', generation: third });
+    assert.deepEqual(current, third);
+    const fresh = executeRiftGeneration({ kind: 'departure', generation: current });
     const prior = createR100EnvironmentRecipe(id, seed, grade, undefined, 2);
     const secondRun = executeRiftGeneration({ kind: 'departure', generation: prior });
     const second = findArchivedMap(readFileSync('docs/qa/rift-space-r16.csv', 'utf8'), source, secondRun.identity.signature);
@@ -122,7 +123,7 @@ for (const [id, grade, seed] of [
       [undefined, second, secondRun],
       [secondDraft, undefined, secondRun],
       [nextDraft, undefined, fresh],
-      [undefined, undefined, secondRun],
+      [undefined, undefined, fresh],
     ] as const) {
       const loaded = await loadWorkshopMap(
         {

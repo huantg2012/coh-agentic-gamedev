@@ -607,7 +607,7 @@ try {
       if (patrols) {
         await page.locator('[data-stage=enemies]').click();
         const start = await saveDraft();
-        assert.equal(start.file.watchRule, 2);
+        assert.equal(start.file.watchRule, 3);
         const toggle = page.locator('#toggle-changes');
         assert(await toggle.isVisible(), world + ' needs at least one complete relocated formation');
         await toggle.click();

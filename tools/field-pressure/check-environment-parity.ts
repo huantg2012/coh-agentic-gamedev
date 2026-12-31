@@ -84,7 +84,7 @@ for (const col of list) {
     assert(isDeepStrictEqual(a, b), id + ' changed ' + label);
   const oldRecipe = createR100DistrictRecipe(world, seed, grade);
   const prior = executeRiftGeneration({ kind: 'departure', generation: oldRecipe });
-  const rule = all ? archivedWatchRule(col, grade) : grade === 'severe' ? 2 : 1;
+  const rule = all ? archivedWatchRule(col, grade) : grade === 'severe' ? 3 : 1;
   const recipe = createR100EnvironmentRecipe(world, seed, grade, all ? archivedWeather(col) : undefined, rule);
   const steps: RiftGenerationStep[] = [];
   const now = executeRiftGeneration({ kind: 'departure', generation: recipe }, (step) => steps.push(step));
@@ -196,9 +196,9 @@ for (const col of list) {
     }
     if (id === 'ruptured-film/severe/13') {
       assert.deepEqual(searchTurns, [{ node: 'r100-contaminant-deep-2', group: 10 }]);
-      // The shortcut pair also moves in rule 2, independently from the
+      // The shortcut pair also moves from rule 2 onwards, independently from the
       // two outpost turns that rescue the original search window.
-      assert.deepEqual(replacedPatrols?.map(p => p.watch?.group), rule === 2 ? [4,4,10,10] : [10,10]);
+      assert.deepEqual(replacedPatrols?.map(p => p.watch?.group), rule !== 1 ? [4,4,10,10] : [10,10]);
       for (const old of replacedPatrols!.filter(p => p.watch!.group === 10)) {
         const current = after.find((p) => p.id === old.id)!;
         const last = old.patrol.waypoints[1]!;
