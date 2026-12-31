@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>直达与搜撤 · 重污染 · 地图工坊</title>
+<style>
+:root{color-scheme:dark;--ink:#edf2ed;--soft:#a2b9b5;--line:#2e4345;--teal:#90eacc;--gold:#ecc786;--red:#ffa891;--paper:#112022}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#0b1416;color:var(--ink);font:14px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header,main{margin:auto;width:min(100%,1700px);padding:17px clamp(14px,2vw,40px)}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line)}
+h1,h2,h3,p{margin:0}
+h1,h2{font:600 23px/1.35 "Songti SC","Noto Serif SC",serif;letter-spacing:.05em}
+h3{font-size:15px;font-weight:600}
+small,p,label{font-size:13px;color:var(--soft)}
+strong,a{color:var(--teal)}
+em{font-style:normal;color:var(--gold)}
+a{text-underline-offset:4px}
+b{font-weight:600}
+.warn{color:var(--red)}
+button,select,input,.cta{font:inherit;min-width:0;max-width:100%;background:#122325;color:var(--ink);border:1px solid #385052;border-radius:5px;padding:7px 10px;min-height:36px}
+input[type=range]{accent-color:var(--teal);cursor:pointer;padding:0;margin:0;min-height:26px}
+button,select,.cta{cursor:pointer}
+button:hover,a:hover{border-color:var(--teal);color:#fff}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[aria-pressed=true],button[aria-current=true]{background:#20413e;border-color:#659d92;color:var(--teal)}
+.cta{display:inline-block;text-decoration:none;font-weight:600;background:#93e5c6;color:#112321;border:none}
+.cta:hover{background:#c6f9e5;color:#0e2e29}
+#port{width:6em;margin-left:5px}
+main{display:grid;grid-template-columns:252px minmax(0,1fr) minmax(285px,22%);gap:20px}
+aside,article,section{min-width:0}
+aside,section,.block{display:flex;flex-direction:column;gap:11px}
+.block{padding:13px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.filters>*{width:100%;padding-inline:7px}
+#focus{grid-column:1/-1}
+#cases,#events{overflow:auto;scrollbar-color:#43645e transparent;scrollbar-width:thin}
+#cases{max-height:calc(100vh - 343px);min-height:126px}
+#cases button,#events button{text-align:left;display:flex;align-items:center;width:100%;gap:8px;padding:8px;background-color:transparent;border:1px solid transparent;border-bottom:1px solid var(--line);border-radius:0}
+#cases button{justify-content:space-between}
+#cases button:hover,#events button:hover{background-color:#142b2b}
+#cases button[aria-current=true],#events button[aria-current=true]{background:#193431;border:1px solid #538c80;border-radius:5px}
+#cases small{display:block}
+#cases b:last-child{font-size:12px;white-space:nowrap}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+#tabs button{padding-inline:1px}
+#plot{position:relative;isolation:isolate;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#0a1619}
+#map{display:block;width:100%;height:clamp(310px,calc(100vh - 410px),730px)}
+#zoom{position:absolute;right:10px;bottom:10px}
+#legend{padding:7px 0}
+#strip{width:100%;height:28px;display:block;cursor:crosshair}
+#timeline{margin:10px 0;display:grid;grid-template-columns:42px 1fr 42px;gap:10px;align-items:center}
+#metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+#metrics b{display:block;font-size:20px;line-height:1.35;font-weight:550}
+#metrics>div{border-top:1px solid var(--line);padding-top:6px}
+#events{max-height:clamp(190px,calc(100vh - 540px),510px)}
+#events button{font-size:13px}
+#events time{color:var(--gold);min-width:47px;text-align:right}
+#events span{flex:1}
+#mode button{padding:6px 8px;font-size:13px}
+#mode{justify-content:start;gap:6px}
+#notice{max-width:1620px;margin:8px auto 0;padding-inline:15px}
+#detail{min-height:41px}
+#reading{font-size:18px}
+#facts{font-size:13px}
+#meta{overflow-wrap:anywhere}
+#hint{padding-top:7px;border-top:1px solid var(--line)}
+@media(max-width:1180px){
+ main{grid-template-columns:210px minmax(0,1fr) 250px;gap:14px}
+ #cases button{padding-inline:4px}
+}
+@media(max-width:960px){
+ main{grid-template-columns:210px minmax(0,1fr)}
+ aside{grid-row:1/3}
+ #map{height:clamp(330px,53vw,500px)}
+ #events{max-height:300px}
+ #metrics{grid-template-columns:repeat(4,1fr)}
+}
+@media(max-width:700px){
+ header,main{padding:12px}
+ h1,h2{font-size:20px}
+ main{display:flex;flex-direction:column}
+ #cases{min-height:0;max-height:118px}
+ #cases small,#cases b{display:inline}
+ #cases button{padding:4px}
+ #cases small{padding-left:7px}
+ #map{height:clamp(256px,79vw,405px)}
+ #tabs{margin:8px 0}
+ #metrics{grid-template-columns:repeat(2,1fr)}
+ #zoom{font-size:12px;min-height:30px;right:6px;bottom:6px}
+ #events button{min-height:44px}
+}
+</style>
+</head>
+<body>
+<header>
+<div><small>地图工坊　/　重污染　/　第三套巡逻</small><h1>直达与搜撤</h1></div>
+<div class="row"><a id="previous" href="index.html">第二套巡逻图集</a><label id="serve">工坊端口<input id="port" type="number" min="1" max="65535" value="3000"></label><a id="open" class="cta" target="_blank" rel="noopener">在工坊中查看</a></div>
+</header>
+<p role="status" id="notice" class="warn">正在读取底图和行程…</p>
+<main hidden>
+<aside>
+<div class="row"><h3>地图样本</h3><button id="reset">重置</button></div>
+<div class="filters">
+<select id="group" aria-label="样本组"><option value="">全部样本</option></select>
+<select id="world" aria-label="地区"><option value="">全部地区</option></select>
+<select id="focus" aria-label="筛选条件"></select>
+<input id="seed" type="search" placeholder="请求种子" inputmode="numeric" aria-label="请求种子">
+<button id="copy">复制定位</button>
+</div>
+<p id="totals" aria-live="polite"></p>
+<div id="cases" aria-label="筛选结果"></div>
+</aside>
+<article>
+<div class="row"><div><h2 id="title"></h2><p id="meta"></p></div><em id="reading"></em></div>
+<nav id="tabs" aria-label="查看路线"></nav>
+<div id="plot"><canvas id="map" aria-label="俯视底图和所选时间点"></canvas><button id="zoom" aria-pressed="false">跟随放大</button></div>
+<p id="legend"></p>
+<canvas id="strip" aria-hidden="true"></canvas>
+<div id="timeline">
+<button id="back" aria-label="往前一格">←</button>
+<input id="time" type="range" min="0" value="0" aria-label="查看时刻">
+<button id="next" aria-label="往后一格">→</button>
+</div>
+<div class="row"><b id="clock"></b><strong id="place"></strong></div>
+<p id="detail"></p><p id="hint"></p>
+</article>
+<section>
+<div class="block">
+<div id="mode" class="row"></div>
+<div id="metrics"></div>
+<p id="facts"></p>
+<p id="compare"></p>
+</div>
+<div class="row"><h3 id="heading"></h3><small id="key"></small></div>
+<div id="events"></div>
+<p id="guide"></p>
+</section>
+</main>
+<script type="application/octet-stream" id="evidence"><!--CONTENT--></script>
+<script>
+<!--READER-->
+</script>
+</body>
+</html>
