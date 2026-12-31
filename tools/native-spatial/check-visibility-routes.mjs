@@ -27,6 +27,34 @@ const qSet=new Set();for(const hole of g2.metrics.holes){const structure=single.
 assert.deepEqual([...qSet].sort((a,b)=>a-b),g2.metrics.qCells);report.cases.push({id:'single-hole-attribution-full-q-set-and-actual-body-route',status:'passed',qCount:qSet.size,maxCoveragePx:g2.metrics.coverage.maxRoutePx,ms:performance.now()-began});
 const empty=fixture(640,480);const noHole=evaluateNativeSpatialVisibility(empty.geometry,[],policy);assert.equal(noHole.accepted,false);assert(noHole.reasons.includes('no-attributed-cover-positions'));report.cases.push({id:'visible-open-ground-cannot-substitute-for-hole-cover',status:'passed'});
 const fake={...single.groups.structures[0],id:'wrong-attribution',cells:[]};const wrong=evaluateNativeSpatialVisibility(single.geometry,[fake],policy);assert.equal(wrong.metrics.qCells.length,0);report.cases.push({id:'removing-an-unrelated-void-does-not-attribute-witness',status:'passed'});
+// A single observation point may prove two different holes. Shared original
+// sight must retain the same per-hole targets, counters and declaration order.
+const pair = fixture(640, 480, [[176,192,272,288],[352,192,448,288]]);
+const holes = pair.groups.structures.filter(s => s.kind === 'hole').sort((a,b) => a.id.localeCompare(b.id));
+assert.equal(holes.length, 2);
+const combined = evaluateNativeSpatialVisibility(pair.geometry, [...holes].reverse(), policy).metrics;
+const separate = holes.map(h => evaluateNativeSpatialVisibility(pair.geometry, [h], policy).metrics);
+assert.deepEqual(combined.holes, separate.map(r => r.holes[0]));
+const allQueries = separate.flatMap(r => r.qCells);
+assert.deepEqual(combined.qCells, [...new Set(allQueries)].sort((a,b) => a-b));
+assert(combined.qCells.length < allQueries.length, 'At least one probe must see both holes');
+const { cols, rows } = pair.geometry.terrain;
+for (let y = 0; y < rows; y += 4) for (let x = 0; x < cols; x += 4) {
+  if (!pair.geometry.reachable[y*cols+x]) continue;
+  const q = nativeCellPoint(y*cols+x, cols);
+  for (const [dx, dy] of NATIVE_SPATIAL_DIRECTIONS) {
+    let blocked = false;
+    for (let n = 1; n * 8 * Math.hypot(dx,dy) <= policy.referenceSightPx; n++) {
+      const tx = x+n*dx, ty = y+n*dy, t = ty*cols+tx;
+      if (tx < 0 || ty < 0 || tx >= cols || ty >= rows) break;
+      if (!pair.geometry.reachable[t]) continue;
+      const visible = hasLineOfSight(pair.geometry.sight, q, nativeCellPoint(t, cols));
+      assert(!blocked || !visible, 'A clear ray must include each shorter axial or diagonal prefix');
+      blocked = !visible;
+    }
+  }
+}
+report.cases.push({id:'shared-original-rays-preserve-hole-attribution-and-prefixes',status:'passed'});
 const narrow=fixture(560,112,[],{x:20,y:52},{x:540,y:52}),narrowResult=evaluateNativeSpatialRoutes(narrow.geometry,[],policy,narrow.layout),direct=narrowResult.metrics.routes[0];assert(direct.transverse.narrowRatio>.9);assert(direct.transverse.maxNarrowOrUncertainRunPx>448);assert(narrowResult.reasons.includes('direct-exit:max-narrow-run'));assert(narrowResult.qualityDiagnostics.includes('direct-exit:narrow-ratio'));report.cases.push({id:'112px-wide-520px-long-corridor-still-hard-fails',status:'passed',ratio:direct.transverse.narrowRatio,maxRunPx:direct.transverse.maxNarrowOrUncertainRunPx});
 const broad=fixture(560,400,[],{x:20,y:20},{x:540,y:20});broad.layout.kindlingNodes=[{id:'near-top',position:{x:300,y:20}}];const broadResult=evaluateNativeSpatialRoutes(broad.geometry,[],policy,broad.layout),broadDirect=broadResult.metrics.routes[0],search=broadResult.metrics.routes.find(r=>r.id==='node:near-top');assert.equal(broadDirect.transverse.narrowRatio,0);assert(broadDirect.transverse.sections.every(s=>s.kind!=='wide'||s.widthLowerPx>=224));assert(search.interactionSeats>1);assert.notEqual(search.target,Math.floor(20/8)*70+Math.floor(300/8));
 for(const route of broadResult.metrics.routes){assert.equal(route.cells[0],Math.floor(20/8)*70+Math.floor(20/8));assert.equal(route.cells[route.cells.length-1],Math.floor(20/8)*70+Math.floor(540/8));}

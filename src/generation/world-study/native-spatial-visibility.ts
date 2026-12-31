@@ -152,29 +152,56 @@ export function evaluateNativeSpatialVisibility(geometry:NativeSpatialGeometry,s
   // Both q and v must be within the same reference sight range of t.
   const maxQT=policy.referenceSightPx;
   const search = createNativeRevealSearch(geometry, probes, policy.revealRouteMinPx, policy.revealRouteMaxPx);
-  const offsets: {dx: number; dy: number}[] = [];
-  for (const [dx,dy] of directions)
+  const rays = directions.map(([dx, dy]) => {
+    const offsets: {dx: number; dy: number}[] = [];
     for (let r = stride; Math.hypot(dx * r, dy * r) * 8 <= maxQT; r += stride)
-      offsets.push({dx: dx * r, dy: dy * r});
-  for(const hole of structures.filter(item=>item.kind==='hole').sort((a,b)=>a.id.localeCompare(b.id))){
-    const removed=new Set(hole.cells),ablated:OccluderGrid={...geometry.sight,isOpaque:(col,row)=>col<0||row<0||col>=cols||row>=rows||(!removed.has(row*cols+col)&&geometry.sight.isOpaque(col,row))};
-    const witnesses:Witness[]=[],failureCounts={outsideWitnessBound:0,noAttributedTarget:0,noReachableReveal:0};let testedQ=0;
-    const box = hole.bounds;
-    for (const q of probes) {
-      const qp = nativeCellPoint(q, cols);
+      offsets.push({ dx: dx * r, dy: dy * r });
+    return offsets;
+  });
+  const nested = geometry.sight.tileSize === 8 && !geometry.sight.surface;
+  const holes = structures.filter(item => item.kind === 'hole').sort((a,b) => a.id.localeCompare(b.id)).map(hole => {
+    const removed = new Set(hole.cells);
+    const ablated: OccluderGrid = { ...geometry.sight, isOpaque: (col, row) =>
+      col < 0 || row < 0 || col >= cols || row >= rows || (!removed.has(row * cols + col) && geometry.sight.isOpaque(col, row)) };
+    const witnesses: Witness[] = [], failureCounts = { outsideWitnessBound: 0, noAttributedTarget: 0, noReachableReveal: 0 };
+    return { hole, ablated, report: { id: hole.id, testedQ: 0, witnesses, failureCounts } };
+  });
+  // The original sight of a target from q is independent of which hole
+  // will be removed. Share just this probe's blocked rays, then retest the
+  // altered grid for each eligible hole in the original target order.
+  const blocked: number[] = [], targets: number[] = [], reverse: number[] = [];
+  for (const q of probes) {
+    const qp = nativeCellPoint(q, cols);
+    let checked = false;
+    for (const { hole, ablated, report } of holes) {
+      const box = hole.bounds, { witnesses, failureCounts } = report;
       if (qp.x + maxQT < box.minX || qp.x - maxQT > box.maxX || qp.y + maxQT < box.minY ||
           qp.y - maxQT > box.maxY || hole.distance(qp) > maxQT) {
         failureCounts.outsideWitnessBound++;
         continue;
       }
-      testedQ++;
-      const targets: number[] = [];
-      for (const {dx, dy} of offsets) {
-        const col = q % cols + dx, row = Math.floor(q / cols) + dy, t = row * cols + col;
-        if (col < 0 || row < 0 || col >= cols || row >= rows || !geometry.reachable[t]) continue;
-        const tp = nativeCellPoint(t, cols);
-        if (!hasLineOfSight(geometry.sight, qp, tp) && hasLineOfSight(ablated, qp, tp)) targets.push(t);
+      report.testedQ++;
+      if (!checked) {
+        checked = true;
+        blocked.length = 0;
+        // On a flat grid these axial and diagonal centre-to-centre rays
+        // visit nested sequences of cells, including both flanks at corners.
+        // A clear longer segment proves every shorter one on that ray.
+        // Height-dependent sight does not have this property.
+        for (const ray of rays) {
+          reverse.length = 0;
+          for (let i = ray.length - 1; i >= 0; i--) {
+            const { dx, dy } = ray[i]!;
+            const col = q % cols + dx, row = Math.floor(q / cols) + dy, t = row * cols + col;
+            if (col < 0 || row < 0 || col >= cols || row >= rows || !geometry.reachable[t]) continue;
+            if (!hasLineOfSight(geometry.sight, qp, nativeCellPoint(t, cols))) reverse.push(t);
+            else if (nested) break;
+          }
+          for (let i = reverse.length - 1; i >= 0; i--) blocked.push(reverse[i]!);
+        }
       }
+      targets.length = 0;
+      for (const t of blocked) if (hasLineOfSight(ablated, qp, nativeCellPoint(t, cols))) targets.push(t);
       if (!targets.length) { failureCounts.noAttributedTarget++; continue; }
       // Target order wins over route length. Once a target is witnessed only
       // earlier targets can supersede it. Target zero settles the query.
@@ -195,8 +222,10 @@ export function evaluateNativeSpatialVisibility(geometry:NativeSpatialGeometry,s
       });
       if(witness){witnesses.push(witness);qUnion.add(q);}else failureCounts.noReachableReveal++;
     }
-    if(!witnesses.length)reasons.push(`hole:${hole.id}:no-witness-in-frozen-probes`);
-    holeReports.push({id:hole.id,testedQ,witnesses,failureCounts});
+  }
+  for (const { report } of holes) {
+    if (!report.witnesses.length) reasons.push(`hole:${report.id}:no-witness-in-frozen-probes`);
+    holeReports.push(report);
   }
   const qCells=[...qUnion].sort((a,b)=>a-b),coverage=nativeSpatialShortestPaths(geometry,qCells);let maxPx=0,overLimit=0,unreachable=0,worstCell=-1;
   for(let cell=0;cell<geometry.reachable.length;cell++)if(geometry.reachable[cell]){const d=coverage.distance[cell]!/1000;if(!Number.isFinite(d))unreachable++;if(d>maxPx){maxPx=d;worstCell=cell;}if(d>policy.maxCoverRoutePx)overLimit++;}
