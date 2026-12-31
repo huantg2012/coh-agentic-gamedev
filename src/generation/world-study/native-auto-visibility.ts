@@ -73,7 +73,7 @@ export function certifyNativeAutoVisibility(geometry:NativeSpatialGeometry,struc
   checkpoint();
   // Coverage parents are still needed while evaluating each reveal. Give
   // the bounded local probes a separate workspace, reused for up to 512 starts.
-  const coverSearch = createNativeRouteSearch(geometry);
+  const coverSearch = createNativeRouteSearch(geometry, 'extend-coverage');
   const revealSearch = createNativeRouteSearch(geometry);
   let coveragePaths = coverSearch([...qUnion], Infinity);
   const coarseCoverage=measureCoverage(geometry,coveragePaths,policy.maxCoverRoutePx);
@@ -132,7 +132,7 @@ export function certifyNativeAutoVisibility(geometry:NativeSpatialGeometry,struc
       const witness=prove(q);if(!witness)continue;
       witnesses.push(witness);qUnion.add(q);
       checkpoint();work.coverageRecomputes++;
-      coveragePaths=coverSearch([...qUnion], Infinity);
+      coveragePaths=coverSearch([q], Infinity);
       coverage=measureCoverage(geometry,coveragePaths,policy.maxCoverRoutePx);
       if(coverage.overLimit){
         if(work.qAttempts>=budget.maxQ)throw new CertificateBudgetStop('q-budget');

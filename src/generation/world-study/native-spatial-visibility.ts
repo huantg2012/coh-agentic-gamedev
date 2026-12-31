@@ -9,18 +9,24 @@ import type {NativeSpatialGateResult,NativeSpatialPolicy} from './native-spatial
  * touched cells. The heap holds a single entry per cell and preserves the
  * frozen (integer cost, row, column) order, including on a decrease-key.
  * Distance and parent views are valid until the next call to this search. */
-export function createNativeRouteSearch(geometry: NativeSpatialGeometry) {
+export function createNativeRouteSearch(geometry: NativeSpatialGeometry, mode: 'ordered' | 'extend-coverage' = 'ordered') {
   const count = geometry.reachable.length, cols = geometry.terrain.cols;
   const offsets = directions.map(([dx, dy]) => dx + dy * cols);
   const distance = new Float64Array(count).fill(Infinity), parent = new Int32Array(count).fill(-1);
   const heap = new Int32Array(count), positions = new Int32Array(count).fill(-1);
   const touched = new Int32Array(count);
+  // Coverage adds witnesses monotonically. Its consumer sorts the failed
+  // cells by current distance and id, and never depends on discovery order.
+  const coverage: number[] | undefined = mode === 'extend-coverage' ? [] : undefined;
   let length = 0, used = 0;
   const before = (a: number, b: number) =>
     distance[a]! < distance[b]! || (distance[a] === distance[b] && a < b);
 
   function offer(cell: number, cost: number, via: number) {
-    if (distance[cell] === Infinity) touched[used++] = cell;
+    if (distance[cell] === Infinity) {
+      touched[used++] = cell;
+      coverage?.push(cell);
+    }
     distance[cell] = cost;
     parent[cell] = via;
     let at = positions[cell]!;
@@ -51,12 +57,16 @@ export function createNativeRouteSearch(geometry: NativeSpatialGeometry) {
   }
 
   return (starts: readonly number[], limitPx: number, stop?: (cell: number, cost: number) => boolean) => {
-    for (let i = 0; i < used; i++) {
-      const cell = touched[i]!;
-      distance[cell] = Infinity; positions[cell] = parent[cell] = -1;
+    if (coverage) {
+      if (stop || limitPx !== Infinity) throw new Error('Incremental coverage requires complete searches');
+    } else {
+      for (let i = 0; i < used; i++) {
+        const cell = touched[i]!;
+        distance[cell] = Infinity; positions[cell] = parent[cell] = -1;
+      }
+      used = length = 0;
     }
-    used = length = 0;
-    const visited: number[] = [];
+    const visited: number[] = coverage ?? [];
     for (const start of starts)
       if (geometry.reachable[start] && distance[start] !== 0) offer(start, 0, -1);
     const limit = limitPx * 1000;
@@ -64,7 +74,7 @@ export function createNativeRouteSearch(geometry: NativeSpatialGeometry) {
       const cell = pop(), base = distance[cell]!, mask = geometry.links8[cell]!;
       if (stop) {
         if (stop(cell, base)) break;
-      } else visited.push(cell);
+      } else if (!coverage) visited.push(cell);
       for (let dir = 0; dir < 8; dir++) {
         if (!(mask & (1 << dir))) continue;
         const next = cell + offsets[dir]!, cost = base + costs[dir]!;
@@ -74,6 +84,57 @@ export function createNativeRouteSearch(geometry: NativeSpatialGeometry) {
       }
     }
     return { distance, parent, visited };
+  };
+}
+
+/** Short G2 searches only consume sampled reveal centres in exact (cost,
+ * row, column) order. A six-pixel bucket cannot improve a peer: every edge
+ * costs 8000 or 11314 thousandths. Settle all unsampled centres normally,
+ * but only sort and report the sampled ones. Distances are never rounded. */
+export function createNativeRevealSearch(geometry: NativeSpatialGeometry, probes: readonly number[],
+  minPx: number, maxPx: number) {
+  const { reachable, links8, terrain: { cols } } = geometry;
+  const offsets = directions.map(([dx, dy]) => dx + dy * cols);
+  const eligible = new Uint8Array(reachable.length);
+  for (const probe of probes) eligible[probe] = 1;
+  const minimum = minPx * 1000, limit = maxPx * 1000, width = 6000;
+  const distance = new Float64Array(reachable.length).fill(Infinity);
+  const touched = new Int32Array(reachable.length), ordered: number[] = [];
+  const queues: number[][] = [[], [], []];
+  const byDistance = (a: number, b: number) => distance[a]! - distance[b]! || a - b;
+  let used = 0;
+  return (start: number, stop: (cell: number, cost: number) => boolean): void => {
+    for (let i = 0; i < used; i++) distance[touched[i]!] = Infinity;
+    for (const queue of queues) queue.length = 0;
+    used = 0;
+    if (!reachable[start]) return;
+    touched[used++] = start;
+    distance[start] = 0;
+    queues[0]!.push(start);
+    let last = 0;
+    for (let bucket = 0; bucket <= last; bucket++) {
+      const queue = queues[bucket % 3]!;
+      ordered.length = 0;
+      for (const cell of queue) {
+        const base = distance[cell]!;
+        if (base < bucket * width) continue; // improved into an earlier bucket
+        if (eligible[cell] && base >= minimum) ordered.push(cell);
+        const mask = links8[cell]!;
+        for (let dir = 0; dir < 8; dir++) {
+          if (!(mask & (1 << dir))) continue;
+          const next = cell + offsets[dir]!, cost = base + costs[dir]!, old = distance[next]!;
+          if (cost > limit || cost >= old || !reachable[next]) continue;
+          if (old === Infinity) touched[used++] = next;
+          distance[next] = cost;
+          const target = Math.floor(cost / width);
+          if (old >= (target + 1) * width) queues[target % 3]!.push(next);
+          if (target > last) last = target;
+        }
+      }
+      queue.length = 0;
+      if (ordered.length > 1) ordered.sort(byDistance);
+      for (const cell of ordered) if (stop(cell, distance[cell]!)) return;
+    }
   };
 }
 
@@ -90,7 +151,7 @@ export function evaluateNativeSpatialVisibility(geometry:NativeSpatialGeometry,s
   const qUnion=new Set<number>(),holeReports:Record<string,unknown>[]=[],reasons:string[]=[];
   // Both q and v must be within the same reference sight range of t.
   const maxQT=policy.referenceSightPx;
-  const search = createNativeRouteSearch(geometry);
+  const search = createNativeRevealSearch(geometry, probes, policy.revealRouteMinPx, policy.revealRouteMaxPx);
   const offsets: {dx: number; dy: number}[] = [];
   for (const [dx,dy] of directions)
     for (let r = stride; Math.hypot(dx * r, dy * r) * 8 <= maxQT; r += stride)
@@ -119,8 +180,7 @@ export function evaluateNativeSpatialVisibility(geometry:NativeSpatialGeometry,s
       // earlier targets can supersede it. Target zero settles the query.
       let witness: Witness | undefined;
       let best = targets.length;
-      search([q], policy.revealRouteMaxPx, (v, cost) => {
-        if (cost < policy.revealRouteMinPx * 1000 || v % cols % stride || Math.floor(v / cols) % stride) return false;
+      search(q, (v, cost) => {
         const vp = nativeCellPoint(v, cols);
         for (let i = 0; i < best; i++) {
           const t = targets[i]!, tp = nativeCellPoint(t, cols);
