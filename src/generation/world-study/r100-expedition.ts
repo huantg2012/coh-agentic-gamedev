@@ -3,6 +3,7 @@ import { planAutomaticSupply, type AutomaticSupplyPlan, type AutomaticSupplyAdmi
 import { automaticSupplyTravelEligible, type R100AutomaticSupplyPolicy } from './automatic-supply-policy';
 import { expeditionRoad, fieldPatrols } from './field-patrols';
 import { placeSideWatches } from './field-side-watches';
+import type { WatchRule } from './field-watch-rule';
 import { finalizeSearchWindows, type FurnishedDeployment } from './field-search-windows';
 import { assignPatrolSpecies } from './crystal-fauna';
 import { findR100PatrolWindows } from './r100-patrol-windows';
@@ -171,7 +172,7 @@ function prepareExpeditionOrigin(world: MasterWorld, reuse: boolean) {
 export function deployR100Expedition(world: MasterWorld, definition: R100ExpeditionDefinition, searchSitePolicy?: R100SearchSitePolicy,
   frozenSupplyPolicy?: R100AutomaticSupplyPolicy, retry?: ExpeditionRetry,
   perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>, stableReversal = false, districts?: RiftDistrictPolicy,
-  watchRule?: 1 | 2): {
+  watchRule?: WatchRule): {
   readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>> & { readonly patrolWindows: ReturnType<typeof findR100PatrolWindows> };
   readonly searchSites?: readonly R100SearchSitePlacement[];
   readonly finishDeployment?: (layout: GeneratedRiftLayout) => FurnishedDeployment;

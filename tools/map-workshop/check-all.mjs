@@ -13,6 +13,7 @@ const steps = [
   ['check-surface-combat.ts', 'phaser'],
   ['check-bridge-sight.ts'],
   ['check-crossing-probe.ts'],
+  ['../field-pressure/check-exit-watch.ts'],
   ['check-surface-recovery-step.ts', 'css'],
   ['check-drape.ts'],
   ['check-climate.ts'],

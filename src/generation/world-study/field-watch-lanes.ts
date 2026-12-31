@@ -10,11 +10,11 @@ import { surfaceLayerStep } from './rift-surface';
 export type RouteParents = (
   grid: TileGrid, seats: Uint8Array, start: number, effort: Float32Array, targets?: readonly number[],
 ) => Int32Array;
-export type SupplyRoad = ReturnType<typeof path>;
+export type SupplyRoad = ReturnType<typeof watchLane>;
 
 const dist = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 
-function path(points: Point[]) {
+export function watchLane(points: Point[]) {
   const ends = [0];
   for (let i = 1; i < points.length; i++) ends.push(ends[i - 1]! + dist(points[i - 1]!, points[i]!));
   const length = ends[ends.length - 1]!;
@@ -166,14 +166,14 @@ export function supplyRoads(
         }
       }
     }
-    const road = path(trace(from, supply, parents(grid, seats, supply, cost, [from]), cost));
+    const road = watchLane(trace(from, supply, parents(grid, seats, supply, cost, [from]), cost));
     last = { volumes, road };
     return road;
   }
 
   // Penalise following the same bank without making the dry crossing
   // forbidden. A single narrow inlet may have no second viable approach.
-  const roads = [outbound, onward, home, bypass].map(path);
+  const roads = [outbound, onward, home, bypass].map(watchLane);
   function oppositeBank(pollution: Pick<MasterPollution, 'paintCells' | 'volumes'>) {
     const cost = effort.slice();
     const add = (p: Point, radius: number, weight: number) => {
@@ -193,7 +193,7 @@ export function supplyRoads(
     }
     const direct = roads[0]!;
     for (let s = 48; s < direct.length - 48; s += 40) add(direct.at(s), 156, 1.5);
-    return path(trace(from, supply, parents(grid, seats, supply, cost, [from]), cost));
+    return watchLane(trace(from, supply, parents(grid, seats, supply, cost, [from]), cost));
   }
   return { seats, ground, roads, afterRelease, oppositeBank };
 }

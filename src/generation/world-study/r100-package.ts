@@ -47,6 +47,7 @@ import { validateNativeErosion, validateNativeGroundEdgeOwnership } from './nati
 import { isPollutionGrade, isPollutionGradeDefinition, type PollutionGrade } from './pollution-grade';
 import { SPACE_PROFILES } from './space-profile';
 import type { WorldProductionRecipeV3 } from './production-recipe';
+import { validWatchRule, type WatchRule } from './field-watch-rule';
 import type { MasterDefinition } from './r100-master-world';
 
 export interface R100PackageIdentity {
@@ -158,8 +159,8 @@ export function createR100WeatherPreviewRecipe(worldId: string, seed: number, gr
 /** Old atlas rows predate the rule column. Explicit production calls pick
  * the current rule, while those earlier rows continue to replay rule 1. */
 export function createR100EnvironmentRecipe(worldId: string, seed: number, grade: PollutionGrade,
-  original?: RiftWeather, watchRule: 1 | 2 = 1): WorldProductionRecipeV3 {
-  if (watchRule !== 1 && !(watchRule === 2 && grade === 'severe')) throw Error('Invalid watch rule for grade');
+  original?: RiftWeather, watchRule: WatchRule = 1): WorldProductionRecipeV3 {
+  if (!validWatchRule(watchRule, grade)) throw Error('Invalid watch rule for grade');
   const preview = createR100WeatherPreviewRecipe(worldId, seed, grade, original);
   const { package: previous, ...base } = preview;
   const frozen = { ...base, watchRule };
@@ -254,7 +255,7 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     const recipe = value as WorldProductionRecipeV3, native = recipe.nativeDefinition, pack = recipe.package;
     const hunt = recipe.contentDefinition?.hunt;
     if ('watchRule' in recipe && (pack?.algorithmRevision !== 16 ||
-        (recipe.watchRule !== 1 && !(recipe.watchRule === 2 && recipe.gradeDefinition?.id === 'severe')))) return false;
+        !validWatchRule(recipe.watchRule, recipe.gradeDefinition?.id))) return false;
     if (pack?.algorithmRevision === 16) {
       if (!validWeather(recipe.weather, true) || recipe.relief?.siteRule !== 2)
         return false;

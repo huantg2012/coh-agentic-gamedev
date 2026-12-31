@@ -46,8 +46,7 @@ export interface WorldProductionRecipeV3 extends Omit<WorldProductionRecipeV1, '
   /** Revision 16 freezes both the visible front and its maximum outdoor sound masking. */
   readonly weather?: import('./rift-weather').RiftWeather;
   /** Check search stations after furnishing. Only heavy trips also redistribute patrols. */
-  /** Rule 2 also checks approaches from both banks on severe journeys. */
-  readonly watchRule?: 1 | 2;
+  readonly watchRule?: import('./field-watch-rule').WatchRule;
   readonly nativeAuto?: import('./native-auto-types').NativeAutoRuntimeInput;
   readonly automaticSupplyPolicy?: import('./automatic-supply-policy').R100AutomaticSupplyPolicy;
   readonly surfacePixelBudget?: 8388608;

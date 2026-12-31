@@ -1,4 +1,6 @@
 import { postBranch } from './field-branch-watch';
+import { sharedShoulder, vacatedExit } from './field-exit-watch';
+import type { WatchRule } from './field-watch-rule';
 import { placeShortcutWatches } from './field-shortcut-watches';
 import { GAME_CONSTANTS } from '@/config/constants';
 import type { Vector2 as Point, TileCoord } from '@/types/game-types';
@@ -59,7 +61,7 @@ export function placeSideWatches(
   layout: GeneratedRiftLayout, world: MasterWorld, rules: PatrolRules, e: EncounterRules,
   windows: readonly R100PatrolWindow[], margin: Float32Array | undefined,
   pollutionDistance: (point: Point) => number, parents: RouteParents,
-  coreDistance: Float64Array, watchRule: 1 | 2 = 1,
+  coreDistance: Float64Array, watchRule: WatchRule = 1,
 ): GeneratedRiftLayout {
   const grid = layout.walkableMask;
   if (!(grid instanceof TileGrid) || !grid.surface) return layout;
@@ -203,6 +205,26 @@ export function placeSideWatches(
       result.set(patrol.actor.id, assign(patrol.actor, { a, b }));
     }
   };
+  const separation = (legs: Leg[], members: typeof occupied) => {
+    let isolation = 360;
+    for (const [i, leg] of legs.entries()) for (const other of occupied) {
+      if (members.includes(other)) continue;
+      const d = apart(leg, other);
+      const calls = canCall(other.actor) || canCall(members[i]!.actor);
+      // A retreat away from a side post should not immediately
+      // enter the listener's hearing range on the other bank.
+      // A return guard needs an extra body width when the new
+      // patrol's call radius overlaps the relic's search area.
+      const watch = other.actor.watch!;
+      const coversSearch = watch.duty === 'return' && guardedRelic &&
+        gap(guardedRelic, leg) <= rules.callPx + GAME_CONSTANTS.LOOT.SEARCH_RADIUS;
+      const min = watch.duty === 'listener' ? rules.hearing + rules.sight :
+        watch.group === 0 ? e.entryGap : coversSearch ? rules.callPx + GAME_CONSTANTS.PLAYER.BODY_SIZE :
+        calls ? rules.callPx : rules.spacing;
+      isolation = Math.min(isolation, d < min ? 0 : d);
+    }
+    return isolation;
+  };
   let moved = 0;
   // Prefer the outside shoulder of a bend. The patrol moves along the
   // bank, leaving the inside open for a player who wants to pass.
@@ -235,23 +257,7 @@ export function placeSideWatches(
             legs.push(pair);
           }
           if (!legs.every(clear)) continue;
-          let isolation = 360;
-          for (const [i, leg] of legs.entries()) for (const other of occupied) {
-            if (members.includes(other)) continue;
-            const d = apart(leg, other);
-            const calls = canCall(other.actor) || canCall(members[i]!.actor);
-            // A retreat away from a side post should not immediately
-            // enter the listener's hearing range on the other bank.
-            // A return guard needs an extra body width when the new
-            // patrol's call radius overlaps the relic's search area.
-            const watch = other.actor.watch!;
-            const coversSearch = watch.duty === 'return' && guardedRelic &&
-              gap(guardedRelic, leg) <= rules.callPx + GAME_CONSTANTS.LOOT.SEARCH_RADIUS;
-            const min = watch.duty === 'listener' ? rules.hearing + rules.sight :
-              watch.group === 0 ? e.entryGap : coversSearch ? rules.callPx + GAME_CONSTANTS.PLAYER.BODY_SIZE :
-              calls ? rules.callPx : rules.spacing;
-            isolation = Math.min(isolation, d < min ? 0 : d);
-          }
+          const isolation = separation(legs, members);
           if (!isolation) continue;
           const visibility = preview(grid, road, s, lead);
           if (!visibility) continue;
@@ -266,12 +272,32 @@ export function placeSideWatches(
     post({ members, legs: best.legs });
     if (++moved >= 2) break;
   }
-  if (watchRule === 2 && rules.grade === 'severe') {
+  if (watchRule !== 1 && rules.grade === 'severe') {
     post(postBranch({ layout, world, grid, plan, rules, e, core: original.sight, occupied, reserve, remote,
       result, moved, safeToLeave, canCall, clear, keepsStations }));
     const assigned = new Set([...result.values()].map(r => r.watch!.group));
     post(placeShortcutWatches(layout, grid, rules, e, plan, parents, occupied, original.sight, body,
       safeToLeave, clear, keepsStations, assigned.size >= 2 || assigned.has(4)));
+    if (watchRule === 3) {
+      const lost = vacatedExit(grid, layout, margin, result, rules.spacing);
+      if (lost) {
+        // The proposed team positions depend on one another. Restore the whole
+        // roster before checking a compromise against the original neighbours.
+        const target = lost.single && result.get(lost.single.id);
+        result.clear();
+        for (const watch of occupied) {
+          watch.a = foot(watch.actor.spawn);
+          watch.b = foot(watch.actor.patrol.waypoints[1]!);
+        }
+        const members = occupied.filter((o) => o.actor.watch!.group === target?.watch?.group);
+        if (target && members.length === 1 && safeToLeave(members)) {
+          const alternate = [afterRelease(world.pollution.volumes), roads[3]!, plan.oppositeBank(world.pollution)];
+          const leg = sharedShoulder(grid, lost.lane, alternate, foot(target.spawn), rules.spacing,
+            (l) => clear(l) && separation([l], members) > 0 && keepsStations(members[0]!.actor, l));
+          if (leg) post({ members, legs: [leg] });
+        }
+      }
+    }
   }
   return result.size ? { ...layout, enemySpawns: layout.enemySpawns.map((e) => result.get(e.id) ?? e) } : layout;
 }
