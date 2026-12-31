@@ -211,6 +211,18 @@ main {
 .group button[aria-pressed='true'] {
   z-index: 1;
 }
+#map-zoom button {
+  width: 36px;
+  padding-inline: 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+#zoom-value {
+  min-width: 46px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
 #viewport {
   position: relative;
   flex: 1;
@@ -525,9 +537,16 @@ summary {
     column-gap: 8px;
   }
   footer {
-    padding-inline: 10px;
+    /* Keep two lines available before the first coordinate reading. A
+       height change mid-drag otherwise rescales the map under the finger. */
+    padding: 8px 10px;
+    min-height: calc(3.1em + 17px);
     flex-wrap: wrap;
-    gap: 4px;
+    align-content: center;
+    gap: 0 4px;
+  }
+  #readout[data-point] + #help {
+    display: none;
   }
   #notice {
     width: max-content;

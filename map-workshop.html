@@ -77,6 +77,11 @@
             <button id="model" aria-pressed="false">三维沙盘</button>
           </div>
           <button id="eye" hidden>出生点视角</button>
+          <div class="group" id="map-zoom" role="group" aria-label="平面图缩放">
+            <button id="zoom-out" aria-label="缩小平面图" title="缩小平面图">−</button>
+            <span id="zoom-value">100%</span>
+            <button id="zoom-in" aria-label="放大平面图" title="放大平面图">+</button>
+          </div>
           <button id="fit">看全图</button>
           <span class="spacer"></span>
           <button id="compare" aria-pressed="false" title="查看未修改的正式生成结果">对照底图</button>
@@ -84,7 +89,7 @@
           <button id="redo" title="重做 (⌘/Ctrl Shift Z)" disabled>重做</button>
         </div>
         <div id="viewport">
-          <canvas id="map" tabindex="0" aria-label="裂隙平面图。滚轮缩放，右键平移，左键使用当前工具。"></canvas>
+          <canvas id="map" tabindex="0" aria-label="裂隙平面图。按钮或滚轮缩放，选择查看工具拖动平移，右键也能平移。"></canvas>
           <div id="preview" hidden></div>
           <div id="stamp"></div>
           <div id="legend"></div>

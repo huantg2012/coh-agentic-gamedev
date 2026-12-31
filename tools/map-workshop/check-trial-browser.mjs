@@ -9,6 +9,7 @@ import { createServer } from 'vite';
 
 const patrols = !!process.env.TRIAL_PATROLS;
 const stations = !!process.env.TRIAL_STATIONS;
+const touch = !!process.env.TRIAL_TOUCH;
 const examples = {
   'crystal-fibre': ['medium', 77, 13, /空档 3\.1–5\.5 秒.*原空档 3\.0–5\.4 秒/s],
   'cinder-ridge': ['low', 92, 11],
@@ -44,6 +45,7 @@ try {
     headless: true,
     viewport: { width: 1360, height: 840 },
     deviceScaleFactor: 1,
+    hasTouch: touch,
     args: ['--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-dev-shm-usage'],
     acceptDownloads: true,
     downloadsPath: join(tmp, 'downloads'),
@@ -101,6 +103,62 @@ try {
         await page.locator('#save').click();
         const path = await (await download).path();
         return { path, file: JSON.parse(await readFile(path, 'utf8')) };
+      }
+      if (touch) {
+        const original = (await saveDraft()).file;
+        const map = page.locator('#map');
+        const layout = async () => {
+          await map.scrollIntoViewIfNeeded();
+          await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          const { x, y, width, height } = await map.boundingBox();
+          return { x: x + width / 2, y: y + height / 2 };
+        };
+        const touchInput = await context.newCDPSession(page);
+        const pixels = () => map.evaluate((c) => c.toDataURL());
+        assert(await page.evaluate(() => matchMedia('(pointer: coarse)').matches));
+        for (const [width, stage] of [[390, 'static'], [320, 'enemies']]) {
+          await page.setViewportSize({ width, height: 844 });
+          await page.tap('[data-stage=' + stage + ']');
+          await page.waitForSelector('[data-tool=pan][aria-pressed=true]');
+          await page.tap('[data-tool=add]');
+          await page.tap('[data-tool=pan]');
+          await page.tap('#fit');
+          await layout();
+          const height = await map.evaluate((c) => c.height);
+          const normal = await pixels();
+          await page.tap('#zoom-in');
+          assert.equal(await page.innerText('#zoom-value'), '125%');
+          await layout();
+          const close = await pixels();
+          assert(close !== normal);
+          await page.tap('#zoom-out');
+          assert.equal(await page.innerText('#zoom-value'), '100%');
+          assert((await pixels()) === normal);
+          const centre = await layout();
+          await touchInput.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [centre] });
+          await touchInput.send('Input.dispatchTouchEvent', { type: 'touchMove',
+            touchPoints: [{ x: centre.x + 50, y: centre.y - 25 }] });
+          await touchInput.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await layout();
+          assert(await page.locator('#readout[data-point]').count());
+          assert.equal(await map.evaluate((c) => c.height), height);
+          assert((await pixels()) !== normal);
+          await page.tap('#fit');
+          await layout();
+          assert.equal(await map.evaluate((c) => c.height), height);
+          assert.equal(await page.locator('#readout[data-point]').count(), 0);
+          assert((await pixels()) === normal);
+          assert(await page.locator('#undo').isDisabled());
+          assert.deepEqual((await saveDraft()).file, original);
+          await layout();
+          await capture('touch-' + stage);
+        }
+        await touchInput.detach();
+        assert.deepEqual(errors, []);
+        assert.deepEqual(storage, []);
+        console.log('PASS', world, 'touch pan, zoom, fit and unchanged draft');
+        continue;
       }
       if (stations) {
         await page.locator('[data-stage=enemies]').click();

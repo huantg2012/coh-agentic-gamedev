@@ -304,7 +304,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
         )
         .join('') +
       '</select></label>' +
-      toolGroup(['add', 'move', 'remove', enemy ? 'end' : 'rock']) +
+      toolGroup(['add', 'move', 'remove', enemy ? 'end' : 'rock', 'pan']) +
       slider('批量个数', 'count', s.count, 1, 20) +
       '<button id="scatter">在可达区域布置</button>' +
       (enemy

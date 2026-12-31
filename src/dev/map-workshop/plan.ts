@@ -177,14 +177,21 @@ export class Plan {
       y: (e.clientY - b.top - b.height / 2 - this.y) / this.scale + (f.rows * f.unit) / 2,
     };
   }
-  magnify(e: WheelEvent) {
-    const before = this.zoom,
-      b = this.canvas.getBoundingClientRect();
-    this.zoom = limit(this.zoom * Math.exp(-e.deltaY * 0.002), 0.6, 8);
-    this.pan(
-      (e.clientX - b.left - b.width / 2 - this.x) * (1 - this.zoom / before),
-      (e.clientY - b.top - b.height / 2 - this.y) * (1 - this.zoom / before),
-    );
+  get zoomPercent() {
+    return Math.round(this.zoom * 100);
+  }
+  // Buttons keep the centre still. The wheel keeps the point under the
+  // cursor still, using the same canvas-relative offset and scale limits.
+  magnify(factor: number, cursor?: WheelEvent) {
+    const before = this.zoom;
+    let x = 0, y = 0;
+    if (cursor) {
+      const b = this.canvas.getBoundingClientRect();
+      x = cursor.clientX - b.left - b.width / 2;
+      y = cursor.clientY - b.top - b.height / 2;
+    }
+    this.zoom = limit(before * factor, 0.6, 8);
+    this.pan((x - this.x) * (1 - this.zoom / before), (y - this.y) * (1 - this.zoom / before));
   }
   draw(
     f: Field,

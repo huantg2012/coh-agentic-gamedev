@@ -177,6 +177,8 @@ function draw() {
     const pick = facilities(f).find((p) => p.id === state.facilityId);
     if (pick) overlays.via = facilityRoutes(f, check, pick)[state.routeChoice];
   }
+  const zoom = plan.zoomPercent + '%';
+  if (el('zoom-value').textContent !== zoom) el('zoom-value').textContent = zoom;
   plan.draw(
     frame,
     check,
@@ -232,7 +234,7 @@ function hint() {
       (state.trace.length === 1 ? '目标 B' : '观察点 A') +
       '，按 Esc 清除。';
   else if (tool === 'facility') msg = '点击地图移动所选设施。点击「平面定位」结束移动。';
-  else if (tool === 'pan') msg = '左键拖动平移，悬停查看点位。';
+  else if (tool === 'pan') msg = '拖动平移，用 − 和 + 缩放。鼠标悬停可查看点位。';
   else if (tool === 'add')
     msg =
       kind === 'patrol'
@@ -266,6 +268,7 @@ function refresh() {
   canvas.hidden = model;
   el('preview').hidden = !model;
   button('eye').hidden = !model;
+  el('map-zoom').hidden = model;
   for (const [id, active] of [
     ['plan', !model],
     ['model', model],
@@ -396,8 +399,12 @@ function refresh() {
     };
     el('checks').append(locate);
   }
+  delete el('readout').dataset.point;
   el('readout').textContent = model ? '三维示意 · 等比例高度' : '俯视 · 世界像素';
-  el('help').textContent = model ? '左键旋转　右键平移　滚轮缩放' : '右键平移　滚轮缩放　Esc 取消';
+  if (matchMedia('(pointer: coarse)').matches) {
+    const gestures = state.tool === 'pan' || state.comparing ? '拖动平移　− / + 缩放' : '点按使用工具';
+    el('help').textContent = model ? '拖动旋转　双指缩放' : gestures;
+  } else el('help').textContent = model ? '左键旋转　右键平移　滚轮缩放' : '右键平移　滚轮缩放　Esc 取消';
   if (weatherSpot) {
     el('readout').textContent = weatherSpot.name;
     el('help').textContent = '拖动转头　看全图退出定点观察';
@@ -668,12 +675,26 @@ button('eye').onclick = () => {
   releaseWeatherSpot();
   preview?.eye();
 };
+function zoomPlan(factor: number, cursor?: WheelEvent) {
+  if (!draft || state.model || request || drag?.drawing) return;
+  plan.magnify(factor, cursor);
+  clearPlanReading();
+  draw();
+}
+button('zoom-in').onclick = () => zoomPlan(1.25);
+button('zoom-out').onclick = () => zoomPlan(1 / 1.25);
+function clearPlanReading() {
+  hover = undefined;
+  delete el('readout').dataset.point;
+  el('readout').textContent = '俯视 · 世界像素';
+}
 button('fit').onclick = () => {
   if (state.model) {
     releaseWeatherSpot();
     preview?.reset();
   } else {
     plan.fit();
+    clearPlanReading();
     draw();
   }
 };
@@ -697,7 +718,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(
       if (stage !== 'enemies') state.searchReview = undefined;
       else if (state.searchReview) state.searchReview.approach = false;
       if (!draft.surface) Object.assign(state.layers, { main: false, detour: false, route: true });
-      state.tool = initial[stage];
+      state.tool = initial[stage] === 'add' && matchMedia('(pointer: coarse)').matches ? 'pan' : initial[stage];
       state.analysis = 'routes';
       state.itinerary = 'main';
       state.way = 'ground';
@@ -1103,11 +1124,7 @@ function clickAt(p: Vector2) {
 canvas.oncontextmenu = (e) => e.preventDefault();
 canvas.onwheel = (e) => {
   e.preventDefault();
-  if (draft) {
-    plan.magnify(e);
-    hover = undefined;
-    draw();
-  }
+  zoomPlan(Math.exp(-e.deltaY * 0.002), e);
 };
 canvas.onpointerdown = (e) => {
   if (!draft || drag || request || !e.isPrimary) return;
@@ -1157,6 +1174,7 @@ canvas.onpointermove = (e) => {
     const bridge = check.surface?.decks[0];
     const rise = bridge && step() === 4 ? deckRise(bridge, p.x, p.y) : 0;
     const elevation = groundHeight(f, p.x, p.y);
+    el('readout').dataset.point = '';
     el('readout').textContent =
       'X ' +
       Math.round(p.x) +
@@ -1165,7 +1183,7 @@ canvas.onpointermove = (e) => {
       '　' +
       (ground[i]
         ? '地面 ' +
-          metresText(elevation) +
+          metresText(elevation).replace(/^-0\.0 /, '0.0 ') +
           '　坡度 ' +
           ((Math.atan(localSlope(f, i)) * 180) / Math.PI).toFixed(1) +
           '°' +
