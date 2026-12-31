@@ -7,10 +7,12 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const steps = [
   ['check-generation-standby.ts'],
   ['check-body-navigation.ts'],
+  ['../field-pressure/check-patrol-sweep.ts'],
   ['../field-pressure/check-supply-navigation.mjs'],
   ['check-surface-navigation.ts'],
   ['check-surface-combat.ts', 'phaser'],
   ['check-bridge-sight.ts'],
+  ['check-crossing-probe.ts'],
   ['check-surface-recovery-step.ts', 'css'],
   ['check-drape.ts'],
   ['check-climate.ts'],
