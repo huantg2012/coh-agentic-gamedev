@@ -68,7 +68,10 @@ function bookmarks(r) {
     if (position) assert(position.length === 2 && position.every(Number.isFinite));
     marks.push([at - r.start.ms, label, position ?? null]);
   }
-  for (const [i, c] of r.choices.entries()) add(c.last, '观察机会 ' + (i + 1), c.atDecision);
+  for (const [i, c] of r.choices.entries()) {
+    const more = environment ? ' · 第 ' + (c.g + 1) + ' 组 · ' + (c.lead / 1000).toFixed(1) + ' 秒' : '';
+    add(c.last, '观察机会 ' + (i + 1) + more, c.atDecision);
+  }
   for (const f of r.fights) add(f.ms, '本轮首次命中');
   if (decisions(r)) add(r.decision.ms, '首战后可决定去留', r.decision.at);
   if (r.return) add(r.return.ms, '转身撤回', r.return.at);
@@ -142,8 +145,12 @@ const rows = maps.map((j) => {
         exposed: +t.exposed_ms,
         free: +t.view_only_ms,
         search: +t.while_searching_ms,
-        ...(environment ? { heard: +t.heard_ms, masked: +t.masked_ms } : {}),
+        ...(environment
+          ? { heard: +t.heard_ms, masked: +t.masked_ms, forward: +t.forward_groups, ahead: +t.ahead_groups }
+          : {}),
       };
+      if (environment)
+        assert(sample.ahead >= 0 && sample.forward >= sample.ahead && sample.forward <= sample.seen);
       if (environment)
         assert(sample.heard >= 0 && sample.masked >= 0 && sample.heard + sample.masked <= sample.time + 1);
       if (way === 'ground') assert.equal(sample.length, route === 'main' ? space.main : space.branch, k);

@@ -224,7 +224,11 @@ function showPath() {
       s.map((q) => seconds(q.heard)).join(' / ') +
       ' 秒。天气掩声 ' +
       s.map((q) => seconds(q.masked)).join(' / ') +
-      ' 秒。';
+      ' 秒。前方可持续看清 ' +
+      s.map((q) => q.forward).join(' / ') +
+      ' 组，其中可在进入该组感知范围前看清 ' +
+      s.map((q) => q.ahead).join(' / ') +
+      ' 组。这里按未警戒巡逻估算，与实战判断机会分开统计。';
   }
   q.set('revision', chosen.weather ? '16' : '15');
   if (chosen.weather) q.set('archive', chosen.cohort + '-' + chosen.id);

@@ -179,6 +179,20 @@ try {
   );
   await page.click('#record > summary');
   const steps = page.locator('#receipt li');
+  const parts = page.locator('#receipt .phase-times > div');
+  assert.equal(await parts.count(), 7);
+  assert.match(await parts.first().innerText(), /配方检查/);
+  assert.match(await parts.last().innerText(), /地图签名/);
+  assert.match(await page.innerText('#receipt'), new RegExp(basin.id));
+  const weight = await parts.evaluateAll((rows) =>
+    rows.reduce((n, r) => n + parseFloat(r.style.getPropertyValue('--share')), 0),
+  );
+  assert(Math.abs(weight - 100) < 0.05);
+  assert.match(await steps.first().locator('strong').innerText(), /秒/);
+  if (process.env.ATLAS_CAPTURE) {
+    await page.locator('.phase-times').evaluate(node => node.scrollIntoView({block:'center'}));
+    await page.screenshot({path:process.env.ATLAS_CAPTURE});
+  }
   assert.equal(await steps.count(), 8);
   assert.equal(await steps.filter({ hasText: '同图重排' }).count(), 3);
   assert.match(await steps.last().innerText(), /采用本方案/);
