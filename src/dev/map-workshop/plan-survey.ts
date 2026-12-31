@@ -137,6 +137,26 @@ export function drawSurvey(
           p.spanY + 10 / s,
         );
         g.setLineDash([]);
+        // A half turn has the same floor plan. Mark the same end as in the
+        // facility panel, keeping the triangle legible at survey zoom.
+        if (selected === p.id && !p.hidden) {
+          g.save();
+          g.translate(p.x, p.y);
+          g.rotate(p.heading * Math.PI / 2);
+          g.translate((p.heading % 2 ? p.spanY : p.spanX) / 2, 0);
+          g.scale(1 / s, 1 / s);
+          g.beginPath();
+          g.moveTo(14, 0);
+          g.lineTo(3, -5);
+          g.lineTo(3, 5);
+          g.closePath();
+          g.fillStyle = warning ? '#ff9166' : '#fcf0c6';
+          g.strokeStyle = '#142727';
+          g.lineWidth = 1.5;
+          g.fill();
+          g.stroke();
+          g.restore();
+        }
       }
     }
   for (const { points, route } of c.districts?.links ?? [])

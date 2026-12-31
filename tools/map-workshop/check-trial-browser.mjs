@@ -631,7 +631,7 @@ try {
         await capture('watch');
         await page.locator('[data-analysis=ray]').click();
         await page.locator('#probe-bridge').click();
-        const sight = await page.locator('.result').innerText();
+        const sight = await page.locator('#panel .result').innerText();
         assert(sight.includes('视线被挡') && sight.includes('0.0 米') && sight.includes('阻'), sight);
         await capture('probe');
         await page.locator('[data-analysis=routes]').click();
@@ -646,6 +646,18 @@ try {
         await capture('room-model');
         await page.locator('#plan').click();
         await page.locator('[data-stage=static]').click();
+        const stock = await page.locator('#facility option[value^="cover-"]').first().getAttribute('value');
+        await page.selectOption('#facility', stock);
+        const bearing = async () => (await page.locator('.facilities small').first().innerText()).match(/参考端 ([→↓←↑])/)[1];
+        const initial = '→↓←↑'.indexOf(await bearing());
+        await page.locator('#locate-facility').click();
+        for (let n = 1; n <= 4; n++) {
+          await page.locator('[data-facility=turn]').click();
+          if (n === 2) await capture('supply-turn');
+          assert.equal(await bearing(), '→↓←↑'[(initial + n) % 4]);
+        }
+        await page.locator('[data-facility=reset]').click();
+        assert.equal(await bearing(), '→↓←↑'[initial]);
         await page.locator('#facility').selectOption('bridge');
         await page.locator('[data-facility=turn]').click();
         await page.locator('[data-facility=toggle]').click();

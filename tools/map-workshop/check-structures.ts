@@ -203,6 +203,7 @@ function checkQuarterTurns(field: Field) {
       turned = editFacility(turned,first.id,'turn');
       const site = facilities(turned).find(p => p.id === first.id)!;
       assert.equal(site.turns,step%4);
+      assert.equal(site.heading,(first.heading+step)%4);
       const actual = points(site);
       assert.equal(actual.length,initial.length);
       const tag = type + ' ' + step * 90;

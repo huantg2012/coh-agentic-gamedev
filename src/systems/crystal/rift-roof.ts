@@ -21,7 +21,7 @@ function cargoContact(s: RiftSurface, x: number, z: number, fallback: number) {
     const profile = s.districts.archetype;
     if (profile === 'ridge') return; // Loose coal has no continuous top.
     const wide = b.sizeX >= b.sizeY;
-    const sign = 'reversed' in b && b.reversed ? -1 : 1;
+    const sign = b.reversed ? -1 : 1;
     const u = sign * (wide ? x - b.x : z - b.y);
     const v = sign * (wide ? z - b.y : b.x - x);
     const crate = profile === 'grove';

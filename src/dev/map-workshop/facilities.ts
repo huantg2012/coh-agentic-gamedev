@@ -18,6 +18,8 @@ export interface FacilityEdit extends Vector2 {
 export interface Facility extends FacilityEdit {
   name: string;
   type: 'building' | 'deck' | 'supply';
+  /** Direction of the model's positive length axis in the top view, clockwise from +X. */
+  heading: number;
   spanX: number;
   spanY: number;
   blocks: RiftBlock[];
@@ -73,6 +75,7 @@ export function facilities(f: Field): Facility[] {
       type,
       name,
       blocks,
+      heading: (turns + Number(sizeY > sizeX)) % 4,
       spanX: turn ? sizeY : sizeX,
       spanY: turn ? sizeX : sizeY,
       deck: bridge && { ...bridge, ...facing(bridge.axis === 'y'), x, y, axis: turn ? axis : bridge.axis },

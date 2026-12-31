@@ -94,7 +94,7 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
     (s.stage === 'survey' ? '<h4>经过所选设施</h4>' : '') +
     `
     <label class="row">设施<select id="facility">${options}</select></label>
-    <small>${description}　${pick.turns * 90}°${goods}</small>
+    <small>${description}　旋转 ${pick.turns * 90}°${pick.hidden ? '' : ' · 参考端 ' + '→↓←↑'[pick.heading]}${goods}</small>
     <div class="facility-art">
       <a id="site-model" target="_blank" rel="noopener" href="${showroom}">查看立体构件 ↗</a>
       <a id="site-art" target="_blank" rel="noopener" href="${showroom}&amp;study=workshop&amp;stage=surface">原画与材质档案 ↗</a>
