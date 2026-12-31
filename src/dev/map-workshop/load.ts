@@ -13,12 +13,15 @@ import {
   createR100EnvironmentRecipe,
   createR100WeatherPreviewRecipe,
 } from '@/generation/world-study/r100-package';
+import { sameClimate, sampleClimate } from '@/generation/world-study/rift-climate';
+import { currentClimate } from '@/generation/world-study/rift-weather';
+import { earlyDraftClimate } from './early-climate';
 import type { ArchiveRef } from './archive';
 import type { readDraft } from './draft';
 import { fromProduction, type Source } from './model';
 
-/** Older v2 drafts did not identify which of the two revision-15 site rules
- * they used. Only a mismatched base signature can trigger a second generation.
+/** Some early drafts omit the revision-15 site rule or revision-16 climate.
+ * Only a mismatched base signature can trigger a second generation.
  * Never retry a failed edit, a cancelled request or a worker error. */
 export async function loadWorkshopMap(
   client: Pick<RiftGenerationClient, 'generate'>,
@@ -44,8 +47,14 @@ export async function loadWorkshopMap(
   const revision = imported?.revision ?? version;
   let candidates = [current];
   if (revision === 14) candidates = [revision14];
-  else if (revision === 16) candidates = [environment];
-  else if (revision === 15) {
+  else if (revision === 16) {
+    candidates = [environment];
+    if (imported && imported.watchRule === undefined && imported.baseWeather === undefined) {
+      const original = earlyDraftClimate(world, grade);
+      if (original && !sameClimate(original, currentClimate(world, grade)))
+        candidates.push(() => createR100WeatherPreviewRecipe(world, seed, grade, sampleClimate(original, seed)));
+    }
+  } else if (revision === 15) {
     candidates = imported?.siteRule === 1 ? [preview] : [district];
     if (imported && imported.siteRule === undefined) candidates.push(preview);
   }
