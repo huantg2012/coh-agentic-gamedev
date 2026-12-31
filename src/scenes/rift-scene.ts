@@ -89,6 +89,8 @@ import { LIGHT_EATER_CLEAR_RADIUS, lightEaterReceivedLight } from '@/systems/vis
 
 /** Development encounters still use the complete production scene lifecycle. */
 export interface RiftDevFixture {
+  /** A workshop whitebox can intentionally have no floor patrols. */
+  readonly workshop?: true;
   /** Isolated optical study: projected P/A, not save, economy or combat values. */
   readVisionPreview?: () => Readonly<{ pollution: number; assimilation: number; presentation: 'legacy' | 'perceptual' | 'light-eater' }>;
   /** Explicit optical art sample: retain motion/AI poses, suppress player damage only. */
@@ -116,7 +118,7 @@ export interface RiftDevFixture {
   /** Optional DEV physical melee obstruction; default preserves the existing sight grid. */
   createCombatGrid?(layout: GeneratedRiftLayout, physicalGrid: TileGrid, sightGrid: OccluderGrid): OccluderGrid;
   onReturn(): void;
-  returnLabel?: '返回净化点' | '返回配置';
+  returnLabel?: '返回净化点' | '返回配置' | '返回工坊';
   onPause?(): void;
   configureCamera?(camera: Phaser.Cameras.Scene2D.Camera): void;
   /** Display-only adjustment for the large legacy through-fog extraction marker. */
@@ -623,7 +625,7 @@ export class RiftScene extends Phaser.Scene {
     // Sight and walkability are independent. Stage chasms are open air for perception;
     // every movement, body clearance and path still uses the physical grid.
     const hearingCount = layout.contaminationDraw.forms.filter(form => form.lexemes.sense === 'sense_hear').length;
-    if (hearingCount !== 1) throw new Error(`Rift hearing budget invalid: ${hearingCount}`);
+    if (hearingCount !== 1 && !(this.devFixture?.workshop && hearingCount === 0)) throw new Error(`Rift hearing budget invalid: ${hearingCount}`);
     const floorHearingCount = layout.enemySpawns.filter(spawn => spawn.form?.lexemes.sense === 'sense_hear').length;
     this.departureLoading?.progress(90);
     if (stagedNative) yield;
@@ -2691,6 +2693,7 @@ export class RiftScene extends Phaser.Scene {
   }
 
   private readonly onFocusLost = (): void => {
+    if (this.devFixture?.workshop) return; // The isolated trial host owns pause and focus.
     if (this.shutdownComplete || pauseMenu.isOpen()) return;
     this.focusPauseRequested = true;
     this.openSystemMenu(true);

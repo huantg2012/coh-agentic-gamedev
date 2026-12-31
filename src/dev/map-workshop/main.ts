@@ -1,8 +1,9 @@
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
-import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100DistrictRecipe } from '@/generation/world-study/r100-package';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
-import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
+import { openTrial } from './trial';
+import { hydrateRiftGeneration, type RiftGenerationWire } from '@/generation/rift-generation-protocol';
 import type { Vector2 } from '@/types/game-types';
 import {
   cell,
@@ -63,6 +64,7 @@ const state: PanelState = {
   comparing: false,
 };
 const client = new RiftGenerationClient();
+let trialSource: RiftGenerationWire | undefined;
 let request: AbortController | undefined;
 let base: Field, draft: Field, saved: Field, check: Inspection;
 let preview: ReturnType<typeof createPreview> | undefined;
@@ -176,6 +178,7 @@ function refresh() {
   button('undo').disabled = !past.length || state.comparing;
   button('redo').disabled = !future.length || state.comparing;
   button('save').disabled = !!request;
+  button('trial').disabled = state.comparing;
   for (const tab of document.querySelectorAll<HTMLElement>('[data-stage]')) {
     if (tab.dataset.stage === state.stage) tab.setAttribute('aria-current', 'step');
     else tab.removeAttribute('aria-current');
@@ -285,10 +288,10 @@ async function generate(source: Source, restore?: (base: Field) => Field) {
   el('cancel').hidden = false;
   el('waiting').querySelector('span')!.textContent = '正在生成正式地形、布置物件和巡逻路线…';
   el('notice').hidden = true;
-  for (const id of ['panel', 'checks', 'source', 'open', 'save']) el(id).inert = true;
+  for (const id of ['panel', 'checks', 'source', 'open', 'save', 'trial']) el(id).inert = true;
   document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = true;
   try {
-    const generation = createR100ProductionRecipe(source.world, source.seed, source.grade);
+    const generation = createR100DistrictRecipe(source.world, source.seed, source.grade);
     const wire = await client.generate({ kind: 'departure', generation }, ticket.signal);
     if (ticket.signal.aborted) return;
     const data = hydrateRiftGeneration(wire);
@@ -296,6 +299,7 @@ async function generate(source: Source, restore?: (base: Field) => Field) {
     const next = fromProduction(source, generation, data.world, wire.generationMs);
     const restored = restore ? restore(next) : next;
     base = next;
+    if (import.meta.env.DEV) trialSource = wire;
     saved = restored;
     past.length = future.length = 0;
     world.value = source.world;
@@ -320,7 +324,7 @@ async function generate(source: Source, restore?: (base: Field) => Field) {
       el('waiting').hidden = !!draft;
       el('cancel').hidden = true;
       el('waiting').querySelector('span')!.textContent = '调整参数后点击「生成底图」，或导入已保存的草案。';
-      for (const id of ['panel', 'checks', 'source', 'open', 'save']) el(id).inert = false;
+      for (const id of ['panel', 'checks', 'source', 'open', 'save', 'trial']) el(id).inert = false;
       document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = false;
       button('save').disabled = !draft;
     }
@@ -349,6 +353,12 @@ button('compare').onclick = () => {
     state.replay = 4;
     display(draft);
   }
+};
+if (!import.meta.env.DEV) button('trial').textContent = '第一人称试玩（仅开发版）';
+button('trial').onclick = () => {
+  if (!import.meta.env.DEV) return notice('试玩仅在开发服务器开放。请用 npm run dev 启动并打开地图工坊。');
+  if (!trialSource || !draft || request || state.comparing) return;
+  openTrial(trialSource, JSON.stringify(serialize(draft)));
 };
 button('save').onclick = () => {
   const blob = new Blob([JSON.stringify(serialize(draft))], { type: 'application/json' });
@@ -601,6 +611,7 @@ canvas.onpointerleave = () => {
   draw();
 };
 window.addEventListener('keydown', (e) => {
+  if (el<HTMLDialogElement>('trial-window').open) return;
   if (e.key === 'Escape') {
     if (request) request.abort();
     else if (draft) {

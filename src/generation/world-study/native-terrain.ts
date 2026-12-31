@@ -46,7 +46,7 @@ export function fillNativePolygon(mask: Uint8Array, cols: number, points: readon
 
 /** Project solid triangles onto physical cells, independently of visible surfaces.
  * A low relief laid over a solid must not erase the underlying collision. */
-function solidCoverage(meshes: readonly NativeVolumeMesh[], cols: number, rows: number): Uint8Array {
+export function solidCoverage(meshes: readonly NativeVolumeMesh[], cols: number, rows: number): Uint8Array {
   const coverage = new Uint8Array(cols * rows), half = SUPPORT / 2;
   for (const mesh of meshes) for (let face = 0; face < mesh.triangleCount; face++) {
     const p = mesh.positions, a = mesh.indices[face * 3]! * 3, b = mesh.indices[face * 3 + 1]! * 3, c = mesh.indices[face * 3 + 2]! * 3;

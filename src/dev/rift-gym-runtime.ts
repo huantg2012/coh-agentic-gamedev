@@ -212,7 +212,9 @@ export function createRiftGymRuntime(options: RiftGymRuntimeOptions): RiftGymRun
     try {
       prepareBuildLabRun(loadout.id, {
         catalogVersion: 'contaminant-v1', lootAlgorithmVersion: 1, combatRulesVersion: 2,
+        ...(fixtureOverrides?.workshop ? { arsenalVersion: 8, meleeVersion: 2 } : {}),
       });
+      if (fixtureOverrides?.workshop) gameState.incrementCycle();
       if (fixtureOverrides?.playerModel === 'last-light-a') {
         // Review fixture is genuinely unarmed: keep the weapon intact in this
         // memory session's stash, rather than hide an equipped combat rig.
@@ -236,7 +238,8 @@ export function createRiftGymRuntime(options: RiftGymRuntimeOptions): RiftGymRun
         eventBus.emit(GameEvent.RIFT_ENTERED, { cycle: gameState.getCycle() });
         game.scale.refresh();
         document.querySelector<HTMLElement>('#game-container')?.focus({ preventScroll: true });
-        publish();
+        if (fixtureOverrides?.workshop && (document.hidden || !document.hasFocus())) pause();
+        else publish();
       };
       scene().events.once(Phaser.Scenes.Events.CREATE, onCreated);
       game.events.on(Phaser.Core.Events.POST_RENDER, onCreated);
@@ -251,7 +254,7 @@ export function createRiftGymRuntime(options: RiftGymRuntimeOptions): RiftGymRun
           stop();
           options.onReturn();
         },
-        returnLabel: '返回配置',
+        returnLabel: fixtureOverrides?.workshop ? '返回工坊' : '返回配置',
         onPause: togglePause,
         freezeAfterEnd: true,
       };

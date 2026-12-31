@@ -6,6 +6,33 @@
     <title>地图工坊 · Last Lamplighter</title>
     <link rel="icon" href="./favicon.svg" />
     <link rel="stylesheet" href="./src/dev/map-workshop/workshop.css" />
+    <style>
+      #trial { width: 100%; margin-top: 12px; }
+      #trial-window[open] {
+        width: 100vw;
+        height: 100svh;
+        max-width: none;
+        max-height: none;
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        border: 0;
+        background: #080e0f;
+        color: var(--text);
+      }
+      #trial-window > div {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 8px 14px;
+        gap: 8px 16px;
+        border-bottom: 1px solid var(--line);
+        background: #101c1d;
+      }
+      #trial-window iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+      #trial-window small { flex: 1; min-width: 220px; }
+      @media (max-width: 740px) { #trial-window small { display: none; } }
+    </style>
   </head>
   <body>
     <header>
@@ -68,6 +95,7 @@
       <aside>
         <div class="inspector">
           <div id="summary"></div>
+          <button id="trial" class="primary" disabled>第一人称试玩</button>
           <div id="panel"></div>
           <div id="checks"></div>
           <details id="record">
@@ -78,6 +106,14 @@
         </div>
       </aside>
     </main>
+    <dialog id="trial-window" aria-label="第一人称试玩">
+      <div>
+        <strong>草案试玩 · 不存档</strong>
+        <small>WASD 移动　右键拖动转向　空格攻击　长按 E 翻找或撤离　Esc 暂停</small>
+        <button id="trial-reset">重新试玩</button>
+        <button id="trial-exit" class="primary">返回工坊</button>
+      </div>
+    </dialog>
     <div id="notice" role="status" hidden></div>
     <script type="module" src="./src/dev/map-workshop/main.ts"></script>
   </body>

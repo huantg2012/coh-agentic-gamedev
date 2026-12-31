@@ -20,7 +20,7 @@ export interface RiftResultData {
   survived: boolean;
   abandoned?: boolean;
   /** Explicit DEV destination; production retains its ordinary base return. */
-  returnLabel?: '返回净化点' | '返回配置';
+  returnLabel?: '返回净化点' | '返回配置' | '返回工坊';
   kindlingGained: number;
   killCount: number;
   peakChaos: number;

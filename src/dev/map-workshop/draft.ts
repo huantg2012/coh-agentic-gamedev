@@ -62,7 +62,7 @@ function restore(base: Field, d: Draft): Field {
   requireDraft(
     Array.isArray(d.heights) &&
       d.heights.length === n &&
-      d.heights.every((h, i) => (land[i] ? valid(h, -90, 180) : h === 0)),
+      d.heights.every((h, i) => (base.surface || land[i] ? valid(h, -90, 180) : h === 0)),
   );
   const { sky, fog, light, intensity, wind } = d.weather;
   requireDraft(

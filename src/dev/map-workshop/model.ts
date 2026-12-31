@@ -41,6 +41,7 @@ interface SpatialRecord {
   automaticConstruction: { geometrySeed: number; contentSeed: number };
 }
 export interface Field extends Source {
+  readonly surface?: import('@/generation/world-study/rift-surface').RiftSurface;
   unit: number;
   cols: number;
   rows: number;
@@ -169,7 +170,8 @@ export function fromProduction(
     land,
     pins,
     ...geometry,
-    heights: new Float32Array(land.length),
+    ...(native.surface ? {surface: native.surface} : {}),
+    heights: native.surface?.heights.slice() ?? new Float32Array(land.length),
     choices: recipe.crystalFamily.map((s) => ({
       kind: s.kind === 'paint' ? 'paint' : s.kind === 'volume' ? 'mist' : 'patrol',
       name: s.name,

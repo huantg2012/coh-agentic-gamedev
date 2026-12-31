@@ -26,7 +26,7 @@ export function stamp(f: Field, tool: Brush, p: Vector2, radius: number, strengt
     }
 }
 
-// The production game has a planar walking surface. This optional height field belongs to the draft.
+// Explicit recipes replace the editable terrain only. The production surface remains available for comparison.
 export function relief(f: Field, style: 'ridge' | 'bowl' | 'flat', amplitude: number): Field {
   const heights = new Float32Array(f.land.length);
   if (style !== 'flat') {
