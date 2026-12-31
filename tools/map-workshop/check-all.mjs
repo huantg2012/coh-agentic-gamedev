@@ -13,6 +13,7 @@ const steps = [
   ['check-drape.ts'],
   ['check-climate.ts'],
   ['check-weather-view.ts'],
+  ['check-preview-field.mjs'],
   ['check-weather-audio.ts', 'phaser'],
   ['check-effects.mjs'],
   ['check-structures.ts'],
