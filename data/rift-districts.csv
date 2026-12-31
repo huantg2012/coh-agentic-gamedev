@@ -1,0 +1,4 @@
+worldId,archetype,name,arrival,landmark,cache,depth,exit,branchPercent,cachePercent,returnPercent,detourPx
+crystal-fibre,grove,分枝林地,落晶林隙,结晶母树,伐木空地,根窟,裂枝口,36,41,73,272
+cinder-ridge,ridge,窑脊栈道,灰坡,窑台,运炭道,冷却坑,排烟口,27,55,81,224
+ruptured-film,inlet,双泊船坞,搁浅滩,断桅,卸货台,沉船湾,引航灯,43,48,68,320

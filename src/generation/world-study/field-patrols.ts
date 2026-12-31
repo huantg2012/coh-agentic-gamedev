@@ -30,7 +30,7 @@ const clearance = (p: Vector2, a: Vector2, b: Vector2) => {
 /** An unobstructed lane with room to pass another body is a much more
  * likely path than the tile chain skimming a crevice. Pull a string tight
  * between bends so a wide meadow gets crossings through its middle. */
-function broadRoute(
+export function broadRoute(
   grid: TileGrid,
   origin: Vector2,
   exit: number,
