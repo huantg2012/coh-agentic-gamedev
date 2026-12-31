@@ -213,6 +213,10 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
       (earlyPreview(f) ? '早期预览' : f.surface ? '正式' : '历史') +
       '底图 · 只读</h3>' +
       replay +
+      (s.model && s.stage === 'weather' && f.weather.cycle
+        ? '<h3>底图天气</h3><p id="front-base"></p><p id="front-exposure" hidden></p>' +
+          '<p>沿用当前预览时刻。若两图周期不同，各自从开场计时取样。</p>'
+        : '') +
       link +
       '<button class="row" id="back">返回草案</button>'
     );

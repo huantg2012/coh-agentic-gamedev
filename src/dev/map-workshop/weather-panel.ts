@@ -92,7 +92,17 @@ export function startAt(w: Weather, ms: number) {
 export function updateForecast(w: Weather, ms: number, playing: boolean) {
   const c = w.cycle,
     slider = document.querySelector<HTMLInputElement>('#front-clock');
-  if (!c || !slider) return;
+  if (!c) return;
+  if (!slider) {
+    const base = document.getElementById('front-base');
+    if (base) {
+      const frame = weatherAt(w, ms);
+      const summary = skies[w.sky] + ' · 周期内 ' + seconds(ms / 1000) + ' · 强度 ' +
+        Math.round(frame.intensity) + ' · 室外脚步听距 ' + percent(frame.footstep * 100);
+      if (base.textContent !== summary) base.textContent = summary;
+    }
+    return;
+  }
   // Don't accept time controls until the first WebGL frame can respond.
   const controls = slider.closest('fieldset');
   if (controls?.disabled) controls.disabled = false;

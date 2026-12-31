@@ -97,13 +97,42 @@ try {
       assert.equal(await page.textContent('#front-toggle'), '播放');
       await shot(id);
     };
+    async function compareAtSite(edited = false) {
+      const current = await locations.inputValue();
+      const time = await page.inputValue('#front-clock');
+      const readout = await page.innerText('#readout');
+      const light = await page.textContent('#front-label');
+      const message = await page.innerText('#front-exposure');
+      await page.click('#compare');
+      await page.waitForSelector('#front-exposure:visible');
+      assert.equal(await locations.count(), 0);
+      assert.equal(await page.innerText('#readout'), readout);
+      assert(await page.locator('#legend').isHidden());
+      const before = await page.innerText('#front-base');
+      assert.match(before, /周期内 .* 秒 · 强度 \d+ · 室外脚步听距/);
+      if (edited) assert(!before.includes(light + ' ·'), before + ' / ' + light);
+      else {
+        assert(before.includes(light + ' ·'));
+        assert.equal(await page.innerText('#front-exposure'), message);
+      }
+      await shot(edited ? 'baseline' : 'baseline-' + current);
+      await page.click('#back');
+      await page.waitForSelector('#front-clock:enabled');
+      assert.equal(await locations.inputValue(), current);
+      assert.equal(await page.inputValue('#front-clock'), time);
+      assert.equal(await page.textContent('#front-toggle'), '播放');
+      assert.equal(await page.textContent('#front-label'), light);
+      assert.equal(await page.innerText('#front-exposure'), message);
+    }
     await site('over', '露天');
+    await compareAtSite();
     const hearing = (mask) =>
       Math.round(100 - ((base.weather.intensity + base.weather.cycle.swing) * mask) / 100);
     assert((await page.textContent('#front-exposure')).includes(hearing(base.weather.cycle.mask) + '%'));
     await site('under', '桥下遮蔽');
     assert((await page.textContent('#front-exposure')).includes('100%'));
     await site('inside', '屋内遮蔽');
+    await compareAtSite();
     assert((await page.textContent('#front-exposure')).includes('100%'));
     await site('roof', '屋顶俯视');
     assert(!(await page.textContent('#front-exposure')).includes('听距'));
@@ -126,6 +155,7 @@ try {
       (n) => document.querySelector('#front-exposure')?.textContent.includes(n + '%'),
       hearing(18),
     );
+    await compareAtSite(true);
     await page.fill('#front-clock', '26');
     await until(base.weather.intensity - base.weather.cycle.swing);
     await page.click('[data-front=start]');

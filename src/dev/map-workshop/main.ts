@@ -341,12 +341,16 @@ function refresh() {
   }
   el('panel').innerHTML = panelHTML(f, state, check);
   const locations = document.querySelector<HTMLSelectElement>('#front-location');
-  if (locations) {
+  // A read-only comparison has no picker. Resolve the same viewpoint on
+  // the displayed surface so a moved room never lends the base its roof.
+  if (locations || (weatherSpot && document.getElementById('front-base'))) {
     const available = weatherSpots(f, check);
-    for (const place of available) locations.add(new Option(place.name, place.id));
     weatherSpot = available.find((place) => place.id === weatherSpot?.id);
-    locations.value = weatherSpot?.id ?? '';
-    locations.disabled = !available.length;
+    if (locations) {
+      for (const place of available) locations.add(new Option(place.name, place.id));
+      locations.value = weatherSpot?.id ?? '';
+      locations.disabled = !available.length;
+    }
   } else weatherSpot = undefined;
   el('legend').hidden = !!weatherSpot || state.siteStyle === 'field';
   const walk = !state.comparing && walkthroughs.get(f);
