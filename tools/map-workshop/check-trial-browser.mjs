@@ -885,6 +885,8 @@ try {
         await page.locator('#trial-near').click();
         const atBridge = await ready();
         const here = atBridge.state.probe.player;
+        assert.deepEqual(atBridge.state.layoutSpawn, state.layoutSpawn);
+        assert.deepEqual(state.layoutSpawn, pos);
         assert(Math.hypot(here.x - pos.x, here.y - pos.y) > 10);
         await capture('near');
         await page.locator('#trial-exit').click();
@@ -897,6 +899,7 @@ try {
           await page.locator('[data-observe="' + layer + '"]').click();
           const { state: current, frame: currentFrame } = await ready();
           assert.equal(current.probe.playerLayer, layer);
+          assert.deepEqual(current.layoutSpawn, pos);
           if (first) assert.deepEqual(current.probe.player, first);
           else first = current.probe.player;
           await capture(layer ? 'watch-deck' : 'watch-under');
