@@ -152,19 +152,31 @@ export function rehearse(
   if (!c.districts?.[route]) return;
   const links = c.districts.links.filter((l) => l.route === route);
   const stops = links.slice(0, -1).map((l) => c.districts!.places.find((p) => p.id === l.to)!);
-  const baselinePoints = links.flatMap((l) => l.points.map((q) => ({ x: q.x, y: q.y, layer: 0 })));
   const { patrol, predict } = study(f, c, surface, stops);
-  const baseline = predict(baselinePoints);
-  if (!baseline) return;
-  const options: Rehearsal['options'] = [{ way: 'ground', journey: baseline }];
-  const pick = facilities(f).find((p) => p.id === facilityId);
-  if (pick)
-    for (const alternative of facilityRoutes(f, c, pick)) {
-      if (alternative.route !== route) continue;
-      const journey = predict(alternative.points);
-      if (journey) options.push({ way: alternative.way, journey });
-    }
-  const value = { guards: patrol.labels, frames: patrol.frames, baseline, options };
+  // An empty facility selects the unmodified itinerary. Share that journey
+  // across facilities only within this inspection and this route.
+  const groundKey = route + '/';
+  let ground = bucket.get(groundKey);
+  if (!ground) {
+    const baseline = predict(links.flatMap((l) => l.points.map((q) => ({ x: q.x, y: q.y, layer: 0 }))));
+    if (!baseline) return;
+    ground = {
+      guards: patrol.labels,
+      frames: patrol.frames,
+      baseline,
+      options: [{ way: 'ground', journey: baseline }],
+    };
+    bucket.set(groundKey, ground);
+  }
+  const pick = facilityId && facilities(f).find((p) => p.id === facilityId);
+  if (!pick) return ground;
+  const options = ground.options.slice();
+  for (const alternative of facilityRoutes(f, c, pick)) {
+    if (alternative.route !== route) continue;
+    const journey = predict(alternative.points);
+    if (journey) options.push({ way: alternative.way, journey });
+  }
+  const value = { ...ground, options };
   bucket.set(key, value);
   return value;
 }

@@ -76,6 +76,9 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
         JSON.stringify([source, c.issues, route, study?.options.map((o) => o.way)]),
       );
       assert.equal(rehearse(f, c, route, 'bridge'), study);
+      const ground = rehearse(f, c, route, '')!;
+      assert.equal(ground.baseline, study.baseline);
+      assert.deepEqual(ground.options.map((o) => o.way), ['ground']);
       assert.equal(study.guards.length, enemySpawns.length);
       for (let i = 0; i < enemySpawns.length; i++) {
         const { spawn } = enemySpawns[i]!;
@@ -356,6 +359,8 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
       for (let ms = 1000; ms < 7000; ms++) appendVisit(visit, { ...start, ms });
       assert(visit.cropped && visit.samples.length <= 6000);
       const indoor = rehearse(f, c, 'main', room.id)!;
+      assert.equal(indoor.baseline, rehearse(f, c, 'main', 'bridge')!.baseline);
+      assert.notEqual(indoor.baseline, rehearse(f, c, 'detour', 'bridge')!.baseline);
       assert.deepEqual(
         indoor.options.map((o) => o.way),
         ['ground', 'through'],
@@ -370,6 +375,7 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
       assert(!routeChange(indoor.baseline, through, { ...room, hidden: true }, 'through'));
       const empty = { ...f, pins: f.pins.filter((p) => p.kind !== 'patrol') };
       const vacant = rehearse(empty, inspect(empty), 'main', 'bridge')!;
+      assert.notEqual(vacant.baseline, indoor.baseline);
       assert(
         !vacant.guards.length &&
           vacant.options.every((o) => o.journey.exposedMs === 0 && o.journey.clearMs === 0),
