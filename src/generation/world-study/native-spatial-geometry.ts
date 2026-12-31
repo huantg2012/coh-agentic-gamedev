@@ -120,6 +120,7 @@ export interface NativeSpatialGeometry {
   readonly supported:Uint8Array; readonly reachable:Uint8Array; readonly links8:Uint8Array;
   readonly supportedCount:number; readonly reachableCount:number;
   readonly solidPrimitives:readonly NativeSpatialPrimitive[];
+  readonly solidTree?: NativeSpatialBvh;
   readonly solidDistance:(point:Readonly<Vector2>)=>number;
   readonly voidDistance:(point:Readonly<Vector2>)=>number;
   readonly sight:OccluderGrid;
@@ -155,7 +156,7 @@ export function buildNativeSpatialGeometry(definition:MasterDefinition,seed:numb
     }
   }
   const solids=nativeSolidPrimitives(terrain),solidTree=nativePrimitiveTree(solids),voidTree=nativePrimitiveTree(nativeVoidPrimitives(terrain));
-  return {terrain,collision,supported,reachable,links8,supportedCount,reachableCount:tail,solidPrimitives:solids,
+  return {terrain,collision,supported,reachable,links8,supportedCount,reachableCount:tail,solidPrimitives:solids,solidTree,
     solidDistance:p=>nativePrimitiveDistance(solidTree,p.x,p.y),voidDistance:p=>nativePrimitiveDistance(voidTree,p.x,p.y),
     sight:{cols,rows,tileSize:step,version:0,isOpaque:(x,y)=>x<0||y<0||x>=cols||y>=rows||!terrain.matter[y*cols+x]}};
 }

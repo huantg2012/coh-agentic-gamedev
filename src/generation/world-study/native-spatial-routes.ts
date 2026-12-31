@@ -2,7 +2,7 @@
 import {GAME_CONSTANTS} from '@/config/constants';
 import type {Vector2} from '@/types/game-types';
 import {castRayDirection,createRayHit,hasLineOfSight} from '@/utils/grid-raycast';
-import {nativeCellPoint,nativePrimitiveTree,type NativeSpatialBvh,type NativeSpatialGeometry,type NativeSpatialPrimitive} from './native-spatial-geometry';
+import {nativeCellPoint,nativePrimitiveTree,type NativeSpatialBvh,type NativeSpatialGeometry} from './native-spatial-geometry';
 import {nativeSpatialShortestPaths} from './native-spatial-visibility';
 import type {NativeSpatialStructure} from './native-spatial-structures';
 import type {NativeSpatialGateResult,NativeSpatialPolicy} from './native-spatial-types';
@@ -45,14 +45,17 @@ export function classifyNativeRouteHoleShare(holes:number,total:number,policy:Pi
 const distance=(a:Point,b:Point):number=>Math.hypot(a.x-b.x,a.y-b.y);
 const cellAt=(p:Point,cols:number):number=>Math.floor(p.y/8)*cols+Math.floor(p.x/8);
 function project(p:Point,ax:number,ay:number,bx:number,by:number):Vector2 {const dx=bx-ax,dy=by-ay,n=dx*dx+dy*dy,t=n?Math.max(0,Math.min(1,((p.x-ax)*dx+(p.y-ay)*dy)/n)):0;return{x:ax+t*dx,y:ay+t*dy};}
-function edges(p:NativeSpatialPrimitive):readonly (readonly number[])[]{const a=p.points;return a.length===4?[a]:[[a[0]!,a[1]!,a[2]!,a[3]!],[a[2]!,a[3]!,a[4]!,a[5]!],[a[4]!,a[5]!,a[0]!,a[1]!]];}
 /** Test an actual ground-side point facing this observer, not an object's centroid. */
 function encounters(p:Point,structure:NativeSpatialStructure,geometry:NativeSpatialGeometry,radius:number):boolean {
   const box = structure.bounds;
   if (p.x + radius < box.minX || p.x - radius > box.maxX || p.y + radius < box.minY || p.y - radius > box.maxY ||
       structure.distance(p) > radius) return false;
   for(const primitive of structure.boundary){if(Math.max(primitive.minX-p.x,0,p.x-primitive.maxX)**2+Math.max(primitive.minY-p.y,0,p.y-primitive.maxY)**2>radius*radius)continue;
-    for(const [ax,ay,bx,by] of edges(primitive)){const near=project(p,ax!,ay!,bx!,by!),length=distance(p,near);if(length>radius||length<1e-7)continue;
+    const a = primitive.points;
+    for (let i = 0; i < (a.length === 4 ? 2 : 6); i += 2) {
+      const j = (i + 2) % 6;
+      const near = project(p, a[i]!, a[i + 1]!, a[j]!, a[j + 1]!), length = distance(p, near);
+      if (length > radius || length < 1e-7) continue;
       const facing={x:near.x+(p.x-near.x)/length*.5,y:near.y+(p.y-near.y)/length*.5};
       if(!geometry.sight.isOpaque(Math.floor(facing.x/8),Math.floor(facing.y/8))
         &&(structure.kind!=='solid'||geometry.solidDistance(facing)>1e-7)&&hasLineOfSight(geometry.sight,p,facing))return true;
@@ -101,12 +104,38 @@ function samplePath(points:readonly Point[]):{samples:Sample[];length:number;at:
   const at=(d:number):Vector2=>{d=Math.max(0,Math.min(length,d));let i=1;while(i<offsets.length&&offsets[i]!<d)i++;if(i===offsets.length)return{...points[points.length-1]!};const a=points[i-1]!,b=points[i]!,span=offsets[i]!-offsets[i-1]!,t=span?(d-offsets[i-1]!)/span:0;return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};};
   const samples:Sample[]=[];for(let d=0;d<length;d+=8)samples.push({point:at(d),at:d,span:Math.min(8,length-d)});if(!samples.length&&points.length)samples.push({point:{...points[0]!},at:0,span:0});return{samples,length,at};
 }
-/** Exact segment intersections on final solid triangles, bounded by a ray/AABB traversal. */
-function solidRay(root:NativeSpatialBvh,p:Point,dx:number,dy:number,limit:number):number {let best=limit;
-  function visit(node:NativeSpatialBvh):void {let lo=0,hi=best;for(const [v,d,min,max] of [[p.x,dx,node.minX,node.maxX],[p.y,dy,node.minY,node.maxY]]){if(Math.abs(d!)<1e-10){if(v!<min!||v!>max!)return;}else{let a=(min!-v!)/d!,b=(max!-v!)/d!;if(a>b)[a,b]=[b,a];lo=Math.max(lo,a);hi=Math.min(hi,b);if(lo>hi)return;}}
-    if(node.items){for(const primitive of node.items)for(const [ax,ay,bx,by] of edges(primitive)){const ex=bx!-ax!,ey=by!-ay!,den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)continue;const rx=ax!-p.x,ry=ay!-p.y,t=(rx*ey-ry*ex)/den,u=(rx*dy-ry*dx)/den;if(t>=0&&t<best&&u>=0&&u<=1)best=t;}return;}
-    visit(node.left!);visit(node.right!);
-  }visit(root);return best;
+/** Intersect final solid triangles in the original left-to-right order.
+ * Each route sample asks twice. Avoid allocating axis and edge arrays at
+ * every node of both ray traversals. */
+function solidRay(node: NativeSpatialBvh, p: Point, dx: number, dy: number, best: number): number {
+  let lo = 0, hi = best;
+  for (let axis = 0; axis < 2; axis++) {
+    const v = axis ? p.y : p.x, d = axis ? dy : dx;
+    const min = axis ? node.minY : node.minX, max = axis ? node.maxY : node.maxX;
+    if (Math.abs(d) < 1e-10) {
+      if (v < min || v > max) return best;
+    } else {
+      const a = (min - v) / d, b = (max - v) / d;
+      lo = Math.max(lo, Math.min(a, b));
+      hi = Math.min(hi, Math.max(a, b));
+      if (lo > hi) return best;
+    }
+  }
+  if (!node.items) {
+    const left = solidRay(node.left!, p, dx, dy, best);
+    return solidRay(node.right!, p, dx, dy, left);
+  }
+  for (const primitive of node.items) {
+    const a = primitive.points;
+    for (let i = 0; i < (a.length === 4 ? 2 : 6); i += 2) {
+      const j = (i + 2) % 6, ax = a[i]!, ay = a[i + 1]!;
+      const ex = a[j]! - ax, ey = a[j + 1]! - ay, den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-9) continue;
+      const rx = ax - p.x, ry = ay - p.y, t = (rx * ey - ry * ex) / den, u = (rx * dy - ry * dx) / den;
+      if (t >= 0 && t < best && u >= 0 && u <= 1) best = t;
+    }
+  }
+  return best;
 }
 interface TransverseMeasurement {
   readonly lengthPx:number;readonly narrowPx:number;readonly narrowRatio:number;
@@ -150,7 +179,7 @@ export function evaluateNativeSpatialRoutes(geometry:NativeSpatialGeometry,struc
   if(!geometry.reachable[start]||!geometry.reachable[exit])return{accepted:false,reasons:['route-endpoint-outside-body-domain'],metrics:{start,exit}};
   const fromSpawn = options.spawnPaths?.distance[start] === 0 ? options.spawnPaths : nativeSpatialShortestPaths(geometry, [start]);
   const fromExit = nativeSpatialShortestPaths(geometry, [exit]);
-  const ordered=[...structures].sort((a,b)=>a.id.localeCompare(b.id)),solidTree=nativePrimitiveTree(geometry.solidPrimitives),reachable:number[]=[];
+  const ordered=[...structures].sort((a,b)=>a.id.localeCompare(b.id)),solidTree=geometry.solidTree ?? nativePrimitiveTree(geometry.solidPrimitives),reachable:number[]=[];
   let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
   for(let cell=0;cell<geometry.reachable.length;cell++)if(geometry.reachable[cell]){reachable.push(cell);const p=nativeCellPoint(cell,cols);minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);}
   const regionOf=(p:Point):number=>Math.min(2,Math.floor((p.y-minY)/Math.max(1,maxY-minY+8)*3))*4+Math.min(3,Math.floor((p.x-minX)/Math.max(1,maxX-minX+8)*4));
