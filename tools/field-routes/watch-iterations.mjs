@@ -22,7 +22,15 @@ const root = 'docs/qa/artifacts/rift-environment';
 const controls = new Map(read(join(root, 'r16-weather-only.jsonl')).map((j) => [tripKey(j), j]));
 const capture = process.argv[2] === '--capture';
 const input = process.env.CAPTURE_DIR;
-const records = capture ? [] : read(join(root, 'patrol-iterations.jsonl'));
+const replay = process.argv[2] === '--replay';
+const records = capture ? [] : read(join(root, replay ? 'patrol-replay.jsonl' : 'patrol-iterations.jsonl'));
+if (replay) {
+  assert.equal(records.length, 30);
+  assert(records.every((entry) => entry.candidate === 'campaign'));
+  const kept = read(join(root, 'patrol-iterations.jsonl')).filter((r) => r.candidate === 'c20');
+  const geometry = ({ name, hash, groups }) => ({ name, hash, groups });
+  assert.deepEqual(records.map(geometry), kept.map(geometry), 'rolled-back patrols differ from retained candidate');
+}
 if (capture) {
   const [, , , candidate, revision, previous] = process.argv;
   assert(input && candidate && revision);
