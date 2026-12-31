@@ -50,7 +50,7 @@ import { clamp, lerp, shortestArc } from '@/utils/math';
 import { separateContacts, type ContactBody } from '@/systems/ai/contact-separation';
 import { bodyDisplacementFraction, bodyHasSupport, createMovementOccluders } from '@/systems/ai/physical-grid';
 import { physicalGrid, surfaceBodyStep } from './surface-navigation';
-import { surfaceLayerStep, surfaceRay } from '@/generation/world-study/rift-surface';
+import { strikeHeight, surfaceLayerStep, surfaceRay } from '@/generation/world-study/rift-surface';
 import { collectToolRevealSnapshot } from '@/systems/tool-targeting';
 import type { EnemyControlEffect, EnemyControlSnapshot } from '@/systems/enemy-control-state';
 
@@ -1282,6 +1282,40 @@ export class AISystem implements AISystemAPI {
     }
   }
 
+  /** The native player's body can hug a sloping rock closer than the AI's
+   * conservative tile footprint. Only move the search endpoint, never the
+   * observed player, the attack target, or the path used for patrols. */
+  private searchEndpoint(enemy: Enemy): Vector2 {
+    const ai = enemy.ai, target = ai.pathRequestTarget, surface = this.walk.surface;
+    if (!surface || ai.state !== AIState.CHASE || ai.targetingDecoy || ai.losGraceMs ||
+      ai.layer || this.getPlayerLayer() || target.x !== this.playerPos.x || target.y !== this.playerPos.y)
+      return target;
+
+    const half = GAME_CONSTANTS.AI.BODY_SIZE / 2, unit = this.walk.tileSize;
+    if (bodyHasSupport(this.walk, target, half, half)) return target;
+
+    // Test only this tile and its eight neighbours, within half a body.
+    // A centre behind a wall or across a ramp is not a contact point.
+    const col = Math.floor(target.x / unit), row = Math.floor(target.y / unit);
+    const probe = this.scratch;
+    let best = half * half, x = target.x, y = target.y;
+    for (let r = row - 1; r <= row + 1; r++) for (let c = col - 1; c <= col + 1; c++) {
+      probe.x = (c + .5) * unit;
+      probe.y = (r + .5) * unit;
+      const d2 = (probe.x - target.x) ** 2 + (probe.y - target.y) ** 2;
+      if (d2 > best || !bodyHasSupport(this.walk, probe, half, half) ||
+        !hasLineOfSight(this.movementOccluders, probe, target) ||
+        surfaceLayerStep(surface, probe, target, 0) !== 0 || !surfaceRay(surface, probe, target) ||
+        !surfaceRay(surface, probe, target, 0, 0, strikeHeight.waist, strikeHeight.waist)) continue;
+      best = d2;
+      x = probe.x;
+      y = probe.y;
+    }
+    probe.x = x;
+    probe.y = y;
+    return probe;
+  }
+
   private runSearch(enemy: Enemy): void {
     const ai = enemy.ai;
     const config = GAME_CONSTANTS.AI;
@@ -1298,7 +1332,7 @@ export class AISystem implements AISystemAPI {
 
     const written = this.pathfinder.findPath(
       ai.position,
-      ai.pathRequestTarget,
+      this.searchEndpoint(enemy),
       ai.dynamicPath,
       config.ASTAR_MAX_NODES
     );

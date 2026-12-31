@@ -5,6 +5,7 @@ import type { GeneratedRiftLayout } from '@/generation/types';
 import { deckPoint, packSurface, surfaceRay, validSurfaceLayer, type RiftDeck } from '@/generation/world-study/rift-surface';
 import { AISystem } from '@/systems/ai/ai-system';
 import { separateContacts } from '@/systems/ai/contact-separation';
+import { bodyHasSupport } from '@/systems/ai/physical-grid';
 import { surfaceBodyStep } from '@/systems/ai/surface-navigation';
 import { TileGrid } from '@/systems/tile-grid';
 import { AIState, TileType, type Vector2 } from '@/types/game-types';
@@ -141,4 +142,37 @@ for (const axis of ['x', 'y'] as const) {
     assert.equal(restored.ai.getStats().unstickEvents, 0);
   }
   console.log(axis, 'both ramps, rail, underpass, perception, contact, pursuit, recovery and return passed');
+}
+
+// Reduced ruptured-film/156 corner: the player can hug a rock whose
+// conservative 8px wall cell would overlap a pursuing body by one pixel.
+{
+  const tileMap = { cols: 40, rows: 40, tileSize: 8, tiles: Array.from({ length: 40 }, () => Array(40).fill(TileType.FLOOR)) };
+  tileMap.tiles[20]![26] = tileMap.tiles[21]![26] = TileType.WALL;
+  const surface = packSurface({ tileMap }, { archetype: 'inlet', name: '', links: [], places: [] },
+    new Float32Array(1600), new Float32Array(1600).fill(100), [], []);
+  const grid = new TileGrid(tileMap, surface), start = { x: 156, y: 148 };
+  // One supported cell centre, one unsupported centre next to a legal turn.
+  for (const target of [{ x: 199, y: 168 }, { x: 200.5, y: 167.5 }]) {
+    assert(!bodyHasSupport(grid, target, 10, 10));
+    const { ai, enemy, tick } = simulation(grid, start);
+    ai.reportDamage('hunter', target);
+    for (let i = 0; i < 90; i++) {
+      tick(target);
+      assert.equal(enemy.getState(), AIState.CHASE);
+      assert(bodyHasSupport(grid, enemy.getPosition(), 10, 10));
+    }
+    assert(ai.getStats().pathCalls > 0 && !ai.getStats().pathFailures && enemy.isEngaged());
+    const state = ai.exportRuntimeState().enemies[0]!.state;
+    assert.deepEqual(state.lastSeenPlayerPos, target);
+    assert.deepEqual(state.pathTargetAtRequest, target);
+  }
+
+  // A sealed room still has no approach. N6 must retain its normal fallback.
+  for (let row = 0; row < grid.rows; row++) grid.setTile(22, row, TileType.WALL);
+  const sealed = simulation(grid, start), target = { x: 199, y: 168 };
+  sealed.ai.reportDamage('hunter', target);
+  sealed.tick(target);
+  assert.equal(sealed.enemy.getState(), AIState.ALERT);
+  assert.equal(sealed.ai.getStats().pathFailures, 1);
 }
