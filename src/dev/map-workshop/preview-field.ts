@@ -7,7 +7,7 @@ import { stormDeck } from '@/systems/cinder/ash-sky';
 import { fired } from '@/systems/cinder/fired';
 import { cloudBreak } from '@/systems/crystal/cloud-break';
 import { tintFieldFog } from '@/systems/crystal/field-fog';
-import { groundMaterial } from '@/systems/crystal/forest';
+import { groundMaterial, groundRain } from '@/systems/crystal/forest';
 import type { Field } from './model';
 
 type Front = ReturnType<typeof weatherAt>;
@@ -173,8 +173,9 @@ export function createFieldLook(
     : kilns ? [0xd4ddec, 0xffb475, 0xff7742] : [0xffe8b9, 0x8ce6d7, 0xc0abff])[level * 2]!;
   const { dome, air, mist } = skyFor(site, level, time);
   const exposure = new T.Vector3();
+  const rain = basin || kilns ? undefined : groundRain(surface);
   const bed = weathered(basin ? nacre('bed', time, level, true)
-    : kilns ? fired('sediment', false, level, true) : groundMaterial(time, level, true), exposure);
+    : kilns ? fired('sediment', false, level, true) : groundMaterial(time, level, true, rain), exposure);
   const bank = basin ? weathered(nacre('bank', time, level, true), exposure) : bed;
   const pieces = [land.bed, land.edges, ...land.rocks];
   const materials = pieces.map((m) => m.material);
@@ -195,6 +196,7 @@ export function createFieldLook(
       fog: T.FogExp2, sun: T.DirectionalLight, ambient: T.HemisphereLight) {
       const strength = front.intensity / 100;
       time.value = seconds;
+      rain?.update(seconds, front);
       exposure.set(front.sky === 'rain' ? strength : 0, front.sky === 'snow' ? strength : 0,
         front.sky === 'ash' ? strength : 0);
       dome.position.copy(eye);

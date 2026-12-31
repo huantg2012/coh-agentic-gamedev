@@ -1,5 +1,6 @@
 import { drapeGeometry, drapeInstance, terrainBed, terrainLift } from './terrain-drape';
 import { rockVerticalScale, type RiftSurface } from '@/generation/world-study/rift-surface';
+import { weatherAt, type RiftWeather } from '@/generation/world-study/rift-weather';
 import { fieldBounds, FieldBatch, fieldCellSize } from './forest-batch';
 import { saltDrift } from './drift';
 import { fordModels, type FordModel } from './ford';
@@ -111,20 +112,56 @@ float veinCoverage(float distanceToVein,float width,float span){
 }
 `;
 
-export function groundMaterial(tide: T.Uniform<number>,crust:number, shaped: boolean) {
+/** The ground and rocks share one material. The live weather clock is
+ * independent of the water current, which can also run inside a shelter.
+ * Legacy surfaces have no front and retain their original tidal rings. */
+export function groundRain(surface?: RiftSurface) {
+  const climate = surface?.weather;
+  if (!surface || !climate?.cycle) return;
+  const amount = new T.Uniform(0);
+  const covers = surface.structures
+    .filter((b) => b.kind === 'roof')
+    .map((b) => new T.Vector4(b.x, b.y, b.sizeX / 2, b.sizeY / 2));
+  for (const d of surface.decks) {
+    const alongX = d.axis === 'x';
+    const x = alongX ? d.halfLength : d.halfWidth;
+    const z = alongX ? d.halfWidth : d.halfLength;
+    covers.push(new T.Vector4(d.x, d.y, x, z));
+  }
+  return {
+    amount,
+    covers,
+    update(seconds: number, preview?: Pick<RiftWeather, 'sky' | 'intensity'>) {
+      // The workshop can freeze motion while scrubbing the front or editing its sky.
+      amount.value = (preview ?? climate).sky === 'rain'
+        ? (preview ?? weatherAt(climate, seconds * 1000)).intensity * 0.01
+        : 0;
+    },
+  };
+}
+
+export function groundMaterial(
+  tide: T.Uniform<number>, crust: number, shaped: boolean, rain?: ReturnType<typeof groundRain>,
+) {
   const material = new T.MeshStandardMaterial({ roughness: 0.56, metalness: 0.18, side: T.DoubleSide });
-  if (shaped) material.customProgramCacheKey = () => 'forest/terrain';
+  if (shaped) material.customProgramCacheKey = () => rain ? 'forest/rain/' + rain.covers.length : 'forest/terrain';
   material.onBeforeCompile = (s) => {
     s.uniforms.fordTide = tide;
     s.uniforms.crystalCover=new T.Uniform(crust);
+    if (rain) {
+      s.uniforms.fordRain = rain.amount;
+      if (rain.covers.length) s.uniforms.fordCovers = { value: rain.covers };
+    }
     s.vertexShader =
       (shaped ? 'attribute float reliefHeight;\n' : '') + 'varying vec3 vRock;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock=position;' +
         (shaped ? 'vRock.y=reliefHeight;' : ''));
     s.fragmentShader =
+      (rain ? '#define FORD_COVERS ' + rain.covers.length + '\nuniform float fordRain;\n' : '') +
       'varying vec3 vRock; uniform float fordTide,crystalCover;\n' +
       mineralFilter +
       `
+${rain?.covers.length ? 'uniform vec4 fordCovers[FORD_COVERS];' : ''}
 // Analytic derivatives of the interpolated value noise. The slope stays
 // attached to the rock as the camera moves, even at grazing angles.
 vec2 rockSlope(vec2 p){
@@ -181,13 +218,36 @@ vec2 rockSlope(vec2 p){
       float basin=mineralNoise(baseUV*vec2(.012,.023))+.23*cloud;
       float water=(1.-smoothstep(.09,.57,vRock.y))*smoothstep(.797,.866,basin+.061*flake);
       float strand=veinCoverage(basin-.801,.013,footprint(baseUV*.021));
-      vec2 pool=baseUV/32.;
-      vec2 drop=floor(pool);
-      vec2 centre=.25+.5*vec2(hash(drop),hash(drop+9.));
-      float age=fract(fordTide*.46+hash(drop+3.));
-      float front=length(fract(pool)-centre)-.245*sqrt(age);
-      float ripple=(veinCoverage(front,.007,footprint(pool))+.32*veinCoverage(front+.053,.005,footprint(pool)))*
-        (1.-age)*smoothstep(.0,.08,age);
+      float ripple=0.;
+      #ifdef FORD_COVERS
+      if(fordRain>0.){
+      #endif
+        vec2 pool=baseUV/32.;
+        vec2 drop=floor(pool);
+        vec2 centre=.25+.5*vec2(hash(drop),hash(drop+9.));
+        float age=fract(fordTide*.46+hash(drop+3.));
+        float front=length(fract(pool)-centre)-.245*sqrt(age);
+        ripple=(veinCoverage(front,.007,footprint(pool))+.32*veinCoverage(front+.053,.005,footprint(pool)))*
+          (1.-age)*smoothstep(.0,.08,age);
+      #ifdef FORD_COVERS
+        ripple*=fordRain;
+        #if FORD_COVERS > 0
+        if(water*ripple>0.){
+          // Invert the grain rotation. Do not spawn a ring under a canopy
+          // or let the visible crest of an outside strike cross its lip.
+          vec2 impact=((drop+centre)*32.)*warp-vRock.yy*.4;
+          float gap=4.;
+          for(int i=0;i<FORD_COVERS;i++){
+            vec4 roof=fordCovers[i];
+            vec2 edge=abs(vRock.xz-roof.xy)-roof.zw;
+            vec2 hit=abs(impact-roof.xy)-roof.zw;
+            gap=min(gap,min(max(edge.x,edge.y),max(hit.x,hit.y)));
+          }
+          ripple*=smoothstep(0.,4.,gap);
+        }
+        #endif
+      }
+      #endif
       float wake=mineralNoise(p*vec2(.077,.53)+vec2(.009,-.17)*fordTide);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.32+vec3(.008,.024,.026),water*.96);
       diffuseColor.rgb+=vec3(.088,.074,.048)*strand*smoothstep(.22,.87,stripe);
@@ -440,7 +500,8 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   const tide = new T.Uniform(0);
   const crust=world.definition?.grade==='severe'?1:world.definition?.grade==='medium'?.5:0;
   const terrain = world.surface;
-  const ground = groundMaterial(tide,crust, !!terrain);
+  const rain = groundRain(terrain);
+  const ground = groundMaterial(tide, crust, !!terrain, rain);
   const drift = saltDrift(
     randomStream(world.layout.seed),
     384 - 84 * crust,
@@ -963,6 +1024,7 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
       pulse(time * (1 - .84 * crust));
       branches?.(time);
       tide.value = time;
+      rain?.update(time);
       dome.material.uniforms.seconds!.value = time;
       const edge = forestPressure(space, x, z);
       drift.update(x, z, time*(1-.96*crust), edge);

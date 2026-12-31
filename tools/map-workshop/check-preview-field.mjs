@@ -4,6 +4,27 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createFieldLook } from '../../src/dev/map-workshop/preview-field.ts';
+import { groundRain } from '../../src/systems/crystal/forest.ts';
+
+const climate = {
+  sky: 'rain', intensity: 60, light: 72, fog: 28, wind: 12,
+  cycle: { period: 20, phase: 0, swing: 30, mask: 12 },
+};
+const { cycle, ...constant } = climate;
+assert.equal(groundRain(), undefined);
+assert.equal(groundRain({ weather: constant }), undefined);
+const run = groundRain({
+  weather: climate, structures: [],
+  decks: [
+    { x: 44, y: 120, axis: 'x', halfLength: 144, halfWidth: 32 },
+    { x: 128, y: 24, axis: 'y', halfLength: 144, halfWidth: 32 },
+  ],
+});
+assert.deepEqual(run.covers.map(b => b.toArray()), [[44, 120, 144, 32], [128, 24, 32, 144]]);
+for (const [time, expected] of [[0, .3], [cycle.period/2, .9], [cycle.period, .3]]) {
+  run.update(time);
+  assert.equal(run.amount.value, expected);
+}
 
 const worlds = ['crystal-fibre', 'cinder-ridge', 'ruptured-film'];
 const signatures = new Set();
@@ -25,6 +46,8 @@ for (const world of worlds) {
     cols: 2, rows: 2, unit: 8,
     heights: Float32Array.of(44, 44, 44, 44),
     ceiling: Float32Array.of(0, 42, 0, 0),
+    structures: [{ kind: 'roof', x: 12, y: 4, sizeX: 8, sizeY: 8 }],
+    weather: { ...climate, sky: 'snow' },
     decks: [],
   };
   scene.add(...pieces);
@@ -57,9 +80,15 @@ for (const world of worlds) {
   const frame = (sky, intensity, light) =>
     look.update(camera, 4, { sky, intensity, light, fog: 33 }, fog, sun, ambient);
   const coat = compiled[0].uniforms.exposureCoat.value;
+  const rain = compiled[0].uniforms.fordRain;
+  if (world === 'crystal-fibre') {
+    assert(rain);
+    assert.deepEqual(compiled[0].uniforms.fordCovers.value[0].toArray(), [12, 4, 4, 4]);
+  } else assert(!rain);
   const advance = (sky, values) => {
     frame(sky, 50, 64);
     assert.deepEqual(coat.toArray(), values);
+    if (rain) assert.equal(rain.value, values[0]);
     assert.deepEqual(dome.position, camera);
     for (let i = 0; i < pieces.length; i++) assert.equal(pieces[i].material, close[i]);
   };
@@ -84,10 +113,17 @@ for (const world of worlds) {
   assert.equal(surveyDisposals, 0);
   for (let i = 0; i < pieces.length; i++) assert.equal(pieces[i].material, initial[i]);
   surface.ceiling.fill(0);
+  surface.structures = [];
   const rebuilt = createFieldLook(scene, { world, grade: 'severe' }, surface, land);
   rebuilt.setVisible(true);
   assert.deepEqual([...land.bed.geometry.getAttribute('openSky').array], [1, 1, 1]);
   assert.notEqual(land.bed.material, close[0]);
+  if (rain) {
+    const shader = { ...T.ShaderLib.standard, uniforms: {} };
+    land.bed.material.onBeforeCompile(shader, null);
+    assert(!shader.uniforms.fordCovers);
+    assert.notEqual(shader.uniforms.fordRain, rain);
+  }
   rebuilt.dispose();
   for (const m of pieces) {
     m.material.dispose();

@@ -20,7 +20,8 @@ try {
       import { createRiftRelief } from '/src/generation/world-study/rift-relief';
       import { facilityParts } from '/src/generation/world-study/rift-facilities';
       import { buildRiftStructures, bindStructureWeather } from '/src/systems/crystal/rift-structures';
-      window.fixture = { T, RIFT_DISTRICTS, createRiftRelief, facilityParts, buildRiftStructures, bindStructureWeather };
+      import { groundMaterial, groundRain } from '/src/systems/crystal/forest';
+      window.fixture = { T, RIFT_DISTRICTS, createRiftRelief, facilityParts, buildRiftStructures, bindStructureWeather, groundMaterial, groundRain };
     </script>`);
   const entry = relative(process.cwd(), file);
   server = await createServer({
@@ -52,11 +53,11 @@ try {
     const sun = new T.DirectionalLight(0xffe1bd, 2.3);
     sun.position.set(-.8, 1, .43);
     scene.add(sun, new T.HemisphereLight(0xf5ffff, 0xeed7c9, 1.15));
-    function sample(x, z, y, target, offset = 0) {
+    function sample(x, z, y, target, offset = 0, calls = 3) {
       camera.position.set(x, y, z + offset);
       camera.lookAt(x, target, z);
       renderer.render(scene, camera);
-      if (renderer.info.render.calls !== 3) throw Error('Unexpected structure batches');
+      if (renderer.info.render.calls !== calls) throw Error('Unexpected draw count');
       const data = new Uint8Array(128 * 56 * 4);
       gl.readPixels(0, 0, 128, 56, gl.RGBA, gl.UNSIGNED_BYTE, data);
       return data;
@@ -129,11 +130,53 @@ try {
       rows.push({ worldId, reset, modes, wind, clear });
       for (const m of meshes) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
     }
+    // Keep exactly the same puddle in view. Only move the shelter mask,
+    // without a visible roof, particles, changing light or a moving camera.
+    const { groundMaterial, groundRain } = window.fixture;
+    const floor = new T.PlaneGeometry(128, 64).rotateX(-Math.PI/2).translate(352, 0, 96);
+    floor.setAttribute('reliefHeight', new T.Float32BufferAttribute([0,0,0,0],1));
+    camera.zoom = .25;
+    camera.updateProjectionMatrix();
+    const kit = facilityParts(createRiftRelief('crystal-fibre'), 'grove');
+    const climate = { sky: 'rain', intensity: 50, cycle: { period: 20, phase: 0, swing: 40, mask: 12 } };
+    function puddle(weather, structures = [], decks = []) {
+      const rain = groundRain({ weather, structures, decks });
+      const tide = new T.Uniform(1.2);
+      const bed = new T.Mesh(floor, groundMaterial(tide, 0, true, rain));
+      scene.add(bed);
+      function read(sky, intensity) {
+        rain?.update(tide.value, { sky, intensity });
+        return sample(352, 96, 40, 0, 0, 1);
+      }
+      const dry = read('clear', 0), n = renderer.info.programs.length;
+      const low = compare(dry, read('rain', 20)), high = compare(dry, read('rain', 100));
+      const snow = compare(dry, read('snow', 85)), ash = compare(dry, read('ash', 85));
+      tide.value += 2;
+      const flow = compare(dry, read('clear', 0));
+      if (renderer.info.programs.length !== n) throw Error('Rain recompiled the ground shader');
+      scene.remove(bed);
+      bed.material.dispose();
+      return { low, high, snow, ash, flow };
+    }
+    const ground = {
+      open: puddle(climate),
+      roof: puddle(climate, [kit.roof({ x: 352, y: 96 }, 'x', 'hall', 96, 112)]),
+      bridge: puddle(climate, [], [kit.crossing(352, 96, 'x')]),
+      legacy: puddle(undefined),
+    };
+    floor.dispose();
     renderer.dispose();
-    return rows;
+    return { rows, ground };
   });
   assert.deepEqual(errors, []);
-  for (const { worldId, modes, wind, reset, clear } of readings) {
+  const { rows, ground } = readings;
+  for (const [name, { low, high, snow, ash, flow }] of Object.entries(ground)) {
+    console.log('puddle', name, 'rain Δ', low.mean.toFixed(4), high.mean.toFixed(4), 'current Δ', flow.mean.toFixed(3));
+    assert(snow.mean === 0 && ash.mean === 0 && flow.mean > 0, name + ' lost current or showed false drops');
+    if (name === 'open') assert(high.mean > low.mean && low.mean > 0, 'missing rain response');
+    else assert(low.mean === 0 && high.mean === 0, name + ' unexpected rain response');
+  }
+  for (const { worldId, modes, wind, reset, clear } of rows) {
     console.log(worldId, 'wind Δ', wind.mean.toFixed(2));
     for (const sample of [...Object.values(reset), ...Object.values(clear)]) assert(sample.mean < .05);
     assert(wind.mean > .1, worldId + ' reflection did not follow the wind');
