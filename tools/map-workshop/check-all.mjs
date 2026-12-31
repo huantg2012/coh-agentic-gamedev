@@ -10,6 +10,7 @@ const steps = [
   ['check-surface-combat.ts', 'phaser'],
   ['check-surface-recovery-step.ts', 'css'],
   ['check-drape.ts'],
+  ['check-climate.ts'],
   ['check-effects.mjs'],
   ['check-structures.ts'],
   ['check.ts'],

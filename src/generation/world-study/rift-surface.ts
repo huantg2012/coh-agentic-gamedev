@@ -7,6 +7,7 @@ import type { NativeVolumeMesh } from './native-volume-geometry';
 import { keeperEyeHeight } from '@/config/rift-distance';
 import type { Vector2 } from '@/types/game-types';
 import type { DistrictPlan } from './rift-districts';
+import type { RiftWeather } from './rift-weather';
 
 export interface RiftDeck extends Vector2 {
   readonly axis: 'x' | 'y';
@@ -27,13 +28,6 @@ export interface RiftBlock extends Vector2 {
   readonly kind: 'wall' | 'post' | 'roof' | 'cover' | 'supply';
   readonly place: string;
 }
-export interface TrialWeather {
-  sky: 'clear' | 'snow' | 'rain' | 'ash';
-  light: number;
-  fog: number;
-  intensity: number;
-  wind: number;
-}
 export interface RiftSurface {
   readonly cols: number;
   readonly rows: number;
@@ -49,7 +43,7 @@ export interface RiftSurface {
   readonly decks: readonly RiftDeck[];
   readonly structures: readonly RiftBlock[];
   readonly districts: DistrictPlan;
-  readonly weather?: TrialWeather;
+  readonly weather?: RiftWeather;
 }
 
 export const strikeHeight = {waist:14, shoulder:27} as const;
@@ -187,7 +181,7 @@ export function surfaceBlockCells(s: {cols:number;rows:number;unit:number}, p: R
 /** Projection already computed by the native volume rasterizer, including
  * low rocks. A wall's footprint and its optical height are independent. */
 export function packSurface(layout: Pick<GeneratedRiftLayout,'tileMap'>, districts: DistrictPlan, heights: Float32Array,
-  rockHeights: Float32Array, structures: readonly RiftBlock[], decks: readonly RiftDeck[], weather?: TrialWeather): RiftSurface {
+  rockHeights: Float32Array, structures: readonly RiftBlock[], decks: readonly RiftDeck[], weather?: RiftWeather): RiftSurface {
   const { cols, rows, tileSize:unit, tiles } = layout.tileMap, n = cols * rows;
   if (heights.length !== n || rockHeights.length !== n || unit !== 8) throw Error('地表尺寸与地块不一致。');
   const blocked = new Uint8Array(n), cover = new Float32Array(n), ramps = new Uint8Array(n), ceiling = new Float32Array(n);
@@ -214,7 +208,7 @@ export function packSurface(layout: Pick<GeneratedRiftLayout,'tileMap'>, distric
 }
 
 export function rebaseTrialSurface(source: RiftSurface, layout: Pick<GeneratedRiftLayout,'tileMap'>, heights: Float32Array,
-  meshes: readonly NativeVolumeMesh[], covers: readonly Vector2[], weather: TrialWeather | undefined,
+  meshes: readonly NativeVolumeMesh[], covers: readonly Vector2[], weather: RiftWeather | undefined,
   rockHeights: Float32Array): RiftSurface {
   if (meshes.some(mesh => !Number.isFinite(mesh.spec.x) || !Number.isFinite(mesh.spec.y))) throw Error('岩体坐标无效。');
   const structures = source.structures.filter(p => p.place !== 'trial');
