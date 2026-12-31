@@ -320,7 +320,16 @@ try {
             { polling: 150 },
           );
           await page.keyboard.up('w');
-          await page.locator('#trial-exit').click();
+          if (layer === 1 && world === worlds[0]) {
+            // Restart twice and exit before either new iframe can supply a sample.
+            await page.evaluate(() => {
+              document.querySelector('#trial-reset').click();
+              document.querySelector('#trial-reset').click();
+              document.querySelector('#trial-exit').click();
+            });
+          } else {
+            await page.locator('#trial-exit').click();
+          }
           await page.locator('#trial-window iframe').waitFor({ state: 'detached' });
           await page.locator('#last-walk').click();
           const dial = page.locator('#walk-clock');

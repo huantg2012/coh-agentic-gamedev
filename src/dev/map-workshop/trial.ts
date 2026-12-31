@@ -26,6 +26,8 @@ export function openTrial(
   const reset = document.querySelector<HTMLButtonElement>('#trial-reset')!;
   let frame: HTMLIFrameElement | undefined;
   let visit = newVisit();
+  // A restarted frame only supersedes its predecessor after a valid sample.
+  let latest: Visit | undefined;
   function start() {
     frame?.remove();
     visit = newVisit();
@@ -36,7 +38,10 @@ export function openTrial(
   }
   function receive(event: MessageEvent) {
     if (event.origin !== location.origin || !frame || event.source !== frame.contentWindow) return;
-    if (event.data?.kind === 'workshop-sample') appendVisit(visit, event.data.point);
+    if (event.data?.kind === 'workshop-sample') {
+      appendVisit(visit, event.data.point);
+      if (visit.samples.length) latest = visit;
+    }
     if (event.data === 'workshop-exit') dialog.close();
     if (event.data === 'workshop-ready') {
       // postMessage makes one structured clone. Never transfer buffers from
@@ -55,7 +60,7 @@ export function openTrial(
     exit.onclick = reset.onclick = dialog.onclose = dialog.oncancel = null;
     frame?.remove();
     frame = undefined;
-    if (visit.samples.length) collect(visit);
+    if (latest) collect(latest);
   };
   dialog.showModal();
   start();
