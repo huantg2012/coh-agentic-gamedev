@@ -107,7 +107,8 @@ export function measureCrossing(
   grade: Pick<PollutionGradeDefinition, 'fieldSightPercent'>,
   record?: (p: Vector2, yaw: number, actors: readonly Vector2[], visible: readonly number[]) => void,
 ) {
-  const grid = new TileGrid(layout.tileMap, layout.walkableMask.surface),
+  const surface = layout.walkableMask instanceof TileGrid ? layout.walkableMask.surface : undefined;
+  const grid = new TileGrid(layout.tileMap, surface),
     start = layout.spawnPoint;
   const enemies = layout.enemySpawns.map(track),
     watch = new Set<number>();

@@ -71,7 +71,7 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
       assert.equal(study.guards.length, enemySpawns.length);
       for (let i = 0; i < enemySpawns.length; i++) {
         const { spawn } = enemySpawns[i]!;
-        const p = study.frames[0]!.xyAngle;
+        const p: Float32Array = study.frames[0]!.xyAngle;
         assert.equal(p[i * 3], 8 * spawn.col + 4);
         assert.equal(p[i * 3 + 1], 8 * spawn.row + 4);
       }
@@ -86,6 +86,7 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
         );
         const stops = route === 'main' ? 1 : 2;
         const guide = routeGuide(route, way, j);
+        assert.equal(guide.destination, 'exit');
         near(guide.length, last.walked);
         assert.equal(guide.marks.filter((m) => m.stop).length, stops);
         for (const mark of [guide.marks[0]!, guide.marks.at(-1)!]) near(guideOffset(guide, mark).distance, 0);
@@ -119,11 +120,11 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
             exposed += dt;
             if (p.stop) searching += dt;
           } else if (p.sees) clear += dt;
-          const xy = study.frames[i]!.xyAngle;
+          const xy: Float32Array = study.frames[i]!.xyAngle;
           if (p.stop || dt === 0) assert(!p.heard && !p.masked);
           assert.equal(p.stepRange, footstepScale(s, p.x, p.y, p.layer, p.elapsed));
           if (p.shelter) assert.equal(p.stepRange, 1);
-          const expected = senses.map(({ profile, hearing }, j) => {
+          const expected: number[] = senses.map(({ profile, hearing }, j): number => {
             const pos = { x: xy[3 * j]!, y: xy[3 * j + 1]! };
             const r = distance(p, pos);
             if (p.stop || dt <= 0 || r > profile.hearingRange) return 0;
@@ -209,6 +210,7 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
       };
       const over = {
         label: '上桥',
+        destination: 'exit' as const,
         length: 80,
         marks: [
           { x: d.x - 40, y: d.y, layer: 1, stop: false },
