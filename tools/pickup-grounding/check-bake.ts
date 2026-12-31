@@ -103,6 +103,11 @@ const hiddenChange = { ...normalWorld, layout: { hiddenReward: 'entirely-differe
 assert.equal(digest(bakeSearchSitePatches(hiddenChange, base)[0]!.intact), digest(bakeSearchSitePatches(normalWorld, base)[0]!.intact), 'Hidden rewards changed the material');
 assert.equal(bakeSearchSitePatches({ ...normalWorld, algorithmRevision: 8 }, base).length, 0, 'Old revisions must keep their original presentation');
 
+for (const algorithmRevision of [15,16] as const) {
+  const patches = bakeSearchSitePatches({ ...normalWorld, algorithmRevision }, base);
+  assert.equal(patches.length,1);
+  assert.deepEqual(patches,bakeSearchSitePatches(normalWorld,base));
+}
 const closeA = { ...makeSite('gel-flow'), position: { x: 95, y: 70 } };
 const closeB = { ...makeSite('broken-shell'), nodeId: 'node-b', position: { x: 174, y: 125 } };
 const close = bakeSearchSitePatches(makeWorld([closeA, closeB]), base);

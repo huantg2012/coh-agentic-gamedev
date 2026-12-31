@@ -213,7 +213,7 @@ export function nativeSpatialReplayAttempts(attempts:readonly NativeSpatialAttem
 export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,candidate:NativeSpatialGeometryCandidate,
   context:NativeSpatialCompleteCandidateContext):NativeSpatialCompleteCandidateResult {
   const input=recipe.nativeSpatial,{attempt,trace,attempts,rejected,checkpoint}=context;
-  if((recipe.package.algorithmRevision!==12&&recipe.package.algorithmRevision!==13&&recipe.package.algorithmRevision!==14&&recipe.package.algorithmRevision!==15&&recipe.package.algorithmRevision!==16)||!input)throw new Error('Complete native candidate requires a revision 12–15 recipe');
+  if((recipe.package.algorithmRevision!==12&&recipe.package.algorithmRevision!==13&&recipe.package.algorithmRevision!==14&&recipe.package.algorithmRevision!==15&&recipe.package.algorithmRevision!==16)||!input)throw new Error('Complete native candidate requires a revision 12–16 recipe');
   if(!candidate.trace.accepted||!candidate.trace.gates.geometry?.accepted||!candidate.trace.gates.visibility?.accepted)
     throw new Error('Complete native candidate requires measured G1/G2/G3 admission');
   if(context.contentSeed!==undefined&&(![13,14,15,16].includes(recipe.package.algorithmRevision)||!Number.isSafeInteger(context.contentSeed)||context.contentSeed<0||context.contentSeed>0xffffffff))throw new Error('Invalid explicit construction content seed');
