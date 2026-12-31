@@ -161,6 +161,14 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
       assert(entry);
       const turn = (dx: number, dz: number) => weatherLook(spot, eye, { x: eye.x + dx, z: eye.z + dz });
       const facing = (look: ReturnType<typeof weatherLook>) => weatherEntry(base, spot, 0, look)!.start.facing;
+      const tilt = weatherLook(spot, { ...eye, y: 1 }, { x: eye.x + 0.5, y: 1.5, z: eye.z + 0.5 })!;
+      assert(Math.abs(tilt.yaw - Math.PI / 4) < 1e-6);
+      assert(Math.abs(tilt.pitch! - Math.atan2(1, Math.SQRT2)) < 1e-6);
+      const tilted = weatherEntry(base, spot, 0, tilt)!.start;
+      assert.deepEqual(tilted.look, { yaw: tilt.yaw, pitch: tilt.pitch });
+      assert(!weatherEntry(base, spot, 0, { ...tilt, id: 'previous' })!.start.look);
+      for (const [yaw, pitch] of [[NaN, 0], [0, Infinity], [4, 0], [0, 2]] as const)
+        assert.throws(() => compileTrial(wire, original, { ...tilted, look: { yaw, pitch } }), /起始视角无效/);
       const initial = entry.start.facing;
       assert.equal(facing(turn(spot.dx, spot.dy)), initial);
       assert.equal(facing(turn(-spot.dx, -spot.dy)), { up: 'down', down: 'up', left: 'right', right: 'left' }[initial]);

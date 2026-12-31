@@ -2,7 +2,8 @@ import { resistOutward, type CrystalSpace } from '@/generation/world-study/cryst
 import type { Vector2 } from '@/types/game-types';
 import type { FieldFocus } from './field-focus';
 
-export const clampCrystalPitch = (pitch: number) => Math.max(-1.35, Math.min(1.22, pitch));
+export const crystalPitch = { min: -1.35, max: 1.22 } as const;
+export const clampCrystalPitch = (pitch: number) => Math.max(crystalPitch.min, Math.min(crystalPitch.max, pitch));
 
 /** The scene owns action gating. DOM events only enqueue intent between physics ticks. */
 export class CrystalControls {

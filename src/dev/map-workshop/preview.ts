@@ -3,13 +3,14 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { keeperEyeHeight } from '@/config/rift-distance';
 import { groundHeight as heightAt } from '@/generation/world-study/rift-surface';
 import { bindStructureWeather, buildRiftStructures } from '@/systems/crystal/rift-structures';
+import { crystalPitch } from '@/systems/crystal/controls';
 import { precipitation } from '@/systems/crystal/precipitation';
 import { weatherAt } from '@/generation/world-study/rift-weather';
 import { updateForecast } from './weather-panel';
 import { localWeather, roofWeatherOrigin, weatherLook, type WeatherSpot } from './weather-spots';
 import { facilityCamera } from './facility-camera';
 import { roomCutaway } from './room-cutaway';
-import { draftSurface, type Facility } from './facilities';
+import { draftSurface, facilities, type Facility } from './facilities';
 import { forestRock } from '@/systems/crystal/forest';
 import { createFieldLook, type LandMeshes } from './preview-field';
 import { sightRadius } from './survey';
@@ -324,7 +325,13 @@ export function createPreview(host: HTMLElement) {
     camera.fov = place && place.layer === undefined ? 49 : inside ? 69 : 36;
     camera.updateProjectionMatrix();
     orbit.enablePan = orbit.enableZoom = !inside;
-    orbit.maxPolarAngle = inside ? Math.PI - 0.05 : Math.PI / 2 - 0.04;
+    // OrbitControls measures from the positive Y axis to the eye. At
+    // a playable eye height, its horizon is the player's zero pitch.
+    const playable = place?.layer !== undefined;
+    orbit.minPolarAngle = playable ? Math.PI / 2 + crystalPitch.min : 0;
+    orbit.maxPolarAngle = playable
+      ? Math.PI / 2 + crystalPitch.max
+      : inside ? Math.PI - 0.05 : Math.PI / 2 - 0.04;
     orbit.minDistance = inside ? 0.01 : 36;
     orbit.maxDistance = span * 15;
     if (place) {
@@ -392,7 +399,10 @@ export function createPreview(host: HTMLElement) {
     field = next;
     sampleTime = -1;
     if (rebuild) {
-      framed = undefined;
+      // Follow an inspected structure through moves and undo. Orbit input
+      // clears framed, so normal rebuilds respect a manually placed camera.
+      const id = framed?.id;
+      framed = id && !changed ? facilities(next).find((p) => p.id === id && !p.hidden) : undefined;
       look?.dispose();
       look = undefined;
       scene.remove(ground);
@@ -434,6 +444,7 @@ export function createPreview(host: HTMLElement) {
       }
       refreshPins();
     }
+    if (rebuild && framed) focus(framed);
     schedule();
   }
   function resize() {

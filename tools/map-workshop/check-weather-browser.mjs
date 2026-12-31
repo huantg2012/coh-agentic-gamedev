@@ -222,10 +222,20 @@ try {
         await page.mouse.down();
         await page.mouse.move(x + rect.height / 8, y - rect.height / 12, { steps: 5 });
         await page.mouse.up();
+        await shot('inside-diagonal');
         const diagonal = await trialHere('屋内', '-diagonal');
         assert.deepEqual(diagonal.player, inside.player);
         assert(Math.cos(diagonal.playerFacing - inside.playerFacing - Math.PI / 4) > 0.999, 'Trial snapped the yaw');
         assert(Math.abs(diagonal.playerPitch - inside.playerPitch - Math.PI / 6) < 0.03, 'Trial lost the pitch');
+        for (const [direction, limit] of [[1, 1.22], [-1, -1.35]]) {
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(x, y - direction * rect.height / 3, { steps: 5 });
+          await page.mouse.up();
+          const vertical = await trialHere('屋内', direction > 0 ? '-up' : '-down');
+          assert(Math.abs(vertical.playerPitch - limit) < 1e-5, 'Pitch limits differ at ' + limit);
+          assert(Math.cos(vertical.playerFacing - inside.playerFacing) > 0.999, 'Lost heading at pitch limit');
+        }
         const back = await trialHere('屋内', '-reset');
         assert.deepEqual(back.player, inside.player);
         assert(Math.cos(back.playerFacing - inside.playerFacing) > 0.999, 'Turn leaked across views');
