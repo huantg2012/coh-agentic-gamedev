@@ -6,6 +6,7 @@ import { bodyHasSupport, bodyDisplacementFraction } from '../../src/systems/ai/p
 import { createAutomaticSupplyPolicy, validAutomaticSupplyPolicy, automaticSupplyTravelEligible } from '../../src/generation/world-study/automatic-supply-policy';
 import { AutomaticSupplyNavigation, automaticSupplyBudget, expeditionGraph } from '../../src/generation/world-study/automatic-supply-navigation';
 import { planAutomaticSupply, type AutomaticSupplyCandidate } from '../../src/generation/world-study/automatic-supply';
+import { createRiftDistrictPolicy } from '../../src/generation/world-study/rift-districts';
 import type { R100ExpeditionDefinition } from '../../src/generation/world-study/r100-expedition';
 import { findR100PatrolWindows } from '../../src/generation/world-study/r100-patrol-windows';
 import type { MasterWorld } from '../../src/generation/world-study/r100-master-world';
@@ -145,6 +146,22 @@ const scarcePlan=planAutomaticSupply(open,origin,scarceCandidates,scarceDefiniti
 assert.equal(scarcePlan.selected[0]!.tier,'deep');
 assert.equal(scarcePlan.selected[0]!.seat.cell,rareCell);
 assert(scarcePlan.selected.some(item=>item.tier==='contested'));
+// After the only contested pickup the farthest cell is the next target.
+// The first deep candidate sits on it. A farther one can still win through
+// the district travel bonus or a displaced interaction seat and terrain score.
+const farthest = nav.farthest(origin);
+const branch = (cell: number, seat: number, distance: number, environmentScore: number): AutomaticSupplyCandidate => ({
+  cell, position: point(open, cell), distance, approachDistance: origin[cell]!, interactionSeats: 1,
+  pollutionDistance: 100, interactionCells: [seat], tiers: [cell === openStart ? 'contested' : 'deep'], environmentScore,
+});
+const secondPickup = (option: AutomaticSupplyCandidate) => planAutomaticSupply(open, origin,
+  [branch(openStart, openStart, 0, 0), branch(farthest, farthest, 0, 0), option], scarceDefinition,
+  { ...scarcePolicy, bodyAreaPerNodePx2: 1e6, routePerNodePx: 1e6, maxCoveragePx: 1024, p95CoveragePx: 1024 },
+  77, 52, [{ x: 8, y: 8 }, { x: 8, y: 344 }], { ...createRiftDistrictPolicy('crystal-fibre'), detourPx: 160 },
+).selected[1]!.seat.cell;
+assert.equal(secondPickup(branch(farthest - 24, farthest - 24, 720, 0)), farthest - 24);
+assert.equal(secondPickup(branch(farthest - 12, farthest - 2, 1, 16)), farthest - 12);
+assert.equal(secondPickup(branch(farthest - 12, farthest - 3, 1, 16)), farthest);
 // The nearest safe centre blocks both edge seats. Choose an edge first so
 // both required fuel nodes fit; do not claim no safe space exists.
 const safeTriple=[180,204,228].map(x=>{const cell=22*open.cols+Math.floor(x/8);return{cell,position:point(open,cell),distance:0,approachDistance:x===204?0:10,interactionSeats:1,pollutionDistance:100,interactionCells:[cell],tiers:['safe'] as 'safe'[],environmentScore:0};});

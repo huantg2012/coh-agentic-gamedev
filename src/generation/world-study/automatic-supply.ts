@@ -102,10 +102,18 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
   // Dense cell identifiers let us retain first-seen source order without
   // repeatedly hashing each overlapping interaction disc.
   const legalSources: number[] = [], seen = new Uint8Array(originDistance.length);
-  for (const candidate of admissible) for (const cell of candidate.interactionCells) {
-    if (seen[cell]) continue;
-    seen[cell] = 1;
-    legalSources.push(cell);
+  // Bound all actual interaction seats, including clipped or irregular
+  // search discs. Do not assume their shape or a particular loot radius.
+  const cols = grid.cols;
+  let maxOffset = 0;
+  for (const candidate of admissible) {
+    const x = candidate.cell % cols, y = Math.floor(candidate.cell / cols);
+    for (const cell of candidate.interactionCells) {
+      maxOffset = Math.max(maxOffset, Math.abs(cell % cols - x), Math.abs(Math.floor(cell / cols) - y));
+      if (seen[cell]) continue;
+      seen[cell] = 1;
+      legalSources.push(cell);
+    }
   }
   legalCoverage = navigation.coverage(navigation.distancesFrom(legalSources));
   if(quotas.some(quota=>quota.remaining>0&&!legalTierCounts[quota.tier]))fail('risk-tier-infeasible',legalCoverage);
@@ -154,7 +162,10 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
       x: road[0].x + 72 + (mix32(seed, 'fuel-x:' + slot) % 80),
       y: road[0].y + (mix32(seed, 'fuel-y:' + slot) % 145) - 72,
     } : undefined;
-    const targetDistance = !earlyFuel && meeting === undefined && selected.length ? navigation.distancesFrom([coverage?.worstCell ?? navigation.farthest(coverageDistance)]) : undefined;
+    const target = !earlyFuel && meeting === undefined && selected.length
+      ? coverage?.worstCell ?? navigation.farthest(coverageDistance) : undefined;
+    const targetDistance = target === undefined ? undefined : navigation.distancesFrom([target]);
+    const tx = (target ?? 0) % cols, ty = Math.floor((target ?? 0) / cols);
     let best: AutomaticSupplyCandidate | undefined, bestQuota: Quota | undefined, bestScore = Infinity;
     // A district prize can favour an actual ledge or a formation within
     // the source policy's 0–16 point limit. Resist scoring every cell
@@ -177,7 +188,19 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
           Math.max(0, 80 - candidate.pollutionDistance) * 3 +
           (bodyHasSupport(grid, candidate.position, 40, 40) ? 0 : 96);
       }
+      const deep = districts && road && quota?.tier === 'deep';
+      const travelBonus = deep ? Math.min(candidate.distance, 720) * .35 : 0;
       if (targetDistance) {
+        // Every route to a seat needs at least max(dx,dy) steps. On the
+        // native grid each axial step costs 8 and a diagonal costs >11.
+        // Even a completely open grid cannot beat this integer lower
+        // bound. Keep all ties and the entire district scoring allowance.
+        if (grid.tileSize === 8) {
+          const dx = Math.max(0, Math.abs(candidate.cell % cols - tx) - maxOffset);
+          const dy = Math.max(0, Math.abs(Math.floor(candidate.cell / cols) - ty) - maxOffset);
+          const lower = 8 * Math.max(dx, dy) + 3 * Math.min(dx, dy);
+          if (lower - travelBonus > shortest + tieWindow) continue;
+        }
         route = Infinity;
         for (const cell of candidate.interactionCells) {
           if (targetDistance[cell]! < route) route = targetDistance[cell]!;
@@ -185,11 +208,11 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
         }
       }
       if (entry) route = Math.hypot(candidate.position.x - entry.x, candidate.position.y - entry.y);
-      if (districts && road && quota?.tier === 'deep') {
+      if (deep) {
         // Seek a side branch with measurable separation from the quick exit.
         // Additional mileage still competes with coverage and tier scarcity.
         const lateral = distanceFromRoad(candidate.position, road);
-        route += Math.max(0, districts.detourPx - lateral) * 4 - Math.min(candidate.distance, 720) * .35;
+        route += Math.max(0, districts.detourPx - lateral) * 4 - travelBonus;
       }
       if (route > shortest + tieWindow) continue;
       // One near-spawn choice must not consume every remaining safe seat.
