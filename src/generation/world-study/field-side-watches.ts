@@ -1,3 +1,4 @@
+import { GAME_CONSTANTS } from '@/config/constants';
 import type { Vector2 as Point, TileCoord } from '@/types/game-types';
 import type { EnemySpawnData } from '@/types/map-types';
 import type { GeneratedRiftLayout } from '../types';
@@ -71,7 +72,7 @@ export function placeSideWatches(
   const { surface, cols, tileSize: t } = grid;
   const plan = supplyRoads(grid, layout, margin, pollutionDistance, parents);
   if (!plan) return layout;
-  const { roads, seats } = plan;
+  const { roads, seats, afterRelease } = plan;
   const foot = (tile: TileCoord) => ({ x: (tile.col + 0.5) * t, y: (tile.row + 0.5) * t });
   const tile = (p: Point) => ({ col: Math.floor(p.x / t), row: Math.floor(p.y / t) });
   const cell = (p: Point) => Math.floor(p.y / t) * cols + Math.floor(p.x / t);
@@ -86,6 +87,23 @@ export function placeSideWatches(
   const deep = prizes.filter((p) => p.tier === 'deep');
   const samples = roads.slice(0, 3).flatMap((road) =>
     Array.from({ length: Math.ceil(road.length / 32) }, (_, i) => road.at(i * 32)));
+  function visits({ a, b }: Leg, points: readonly Point[]) {
+    const phases = [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, b];
+    return phases.filter((q) => points.some((p) => hasLineOfSight(furnished.sight, p, q, 122))).length;
+  }
+  // A lane is already covered when two separate reserves patrol within
+  // sight. Keep the remaining guards in the interior in that case.
+  const present = new Set<number>();
+  for (const leg of occupied) {
+    const { group, duty } = leg.actor.watch!;
+    if (group >= 5 && duty !== 'listener' && visits(leg, samples) >= 2) present.add(group);
+    if (present.size >= 2) return layout;
+  }
+  const approach = (road: SupplyRoad) => {
+    const points = [];
+    for (let s = 16; s < road.length; s += 16) points.push(road.at(s));
+    return points;
+  };
   // Leave the entry, both prizes, the direct shortcut and the rear
   // listener untouched. Reassign only singles and parallel pairs.
   const reserve = new Map<number, typeof occupied>();
@@ -103,21 +121,30 @@ export function placeSideWatches(
     // A displaced crossing may face the dry fork from the far bank. Only
     // move it when multiple stages of its walk are outside the approach.
     const crossing = members[0]!.actor.watch!.group === 3;
-    if (crossing) {
-      const { a, b } = members[0]!;
-      const road = roads[0]!;
-      const phases = [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, b];
-      const visible = phases.filter((q) => {
-        for (let s = 16; s < road.length; s += 16) {
-          if (hasLineOfSight(grid, road.at(s), q, 122)) return true;
-        }
-        return false;
-      });
-      away = visible.length < 2 ? Infinity : 0;
-    }
+    if (crossing) away = visits(members[0]!, approach(roads[0]!)) < 2 ? Infinity : 0;
     return { members, away, crossing };
   }).filter((team) => team.away > rules.spacing)
     .sort((a, b) => a.members.length - b.members.length || b.away - a.away);
+
+  function* candidates() {
+    for (const team of remote) yield { ...team, paths: roads };
+    // A release may force a traveller onto a different bank. A crossing
+    // can watch that leg if its entire walk is hidden there and the
+    // alternate road separates by at least one normal patrol interval.
+    const members = reserve.get(3);
+    if (!members || remote.some((p) => p.crossing)) return;
+    const fork = afterRelease(world.pollution.volumes);
+    if (visits(members[0]!, approach(fork)) > 0) return;
+    const first = roads[0]!;
+    const primary = Array.from({ length: Math.ceil(first.length / 24) + 1 }, (_, i) => first.at(i * 24));
+    for (let s = 144; s < fork.length - 144; s += 24) {
+      const p = fork.at(s);
+      if (primary.every((q) => dist(p, q) > rules.spacing)) {
+        yield { members, crossing: true, paths: [fork] };
+        return;
+      }
+    }
+  }
 
   // Both ends and the full sweep must agree with the *furnished* terrain.
   const clear = (leg: Leg) => {
@@ -162,14 +189,14 @@ export function placeSideWatches(
     actor.type === 'infiltrator' && actor.form?.substrate === 'human_remnant';
   // Prefer the outside shoulder of a bend. The patrol moves along the
   // bank, leaving the inside open for a player who wants to pass.
-  for (const { members, crossing } of remote) {
+  for (const { members, crossing, paths } of candidates()) {
     // Recheck after each relocation: two squads cannot both assume the
     // other one will stay behind to cover the same deep prize.
     if (deep.some((n) => members.some((l) => gap(n.position, l) <= 180) &&
         !occupied.some((other) => !members.includes(other) && [other.a, other.b].some((p) =>
           hasLineOfSight(original.sight, p, n.position, 180) && hasLineOfSight(grid, p, n.position, 180))))) continue;
     let best: { legs: Leg[]; score: number } | undefined;
-    for (const [index, road] of roads.entries()) {
+    for (const [index, road] of paths.entries()) {
       if (crossing && index > 0) break;
       if (index === 3 && best) break; // Only fall back to the cautious detour.
       for (let s = 180; s < road.length - 160; s += 24) {
@@ -200,8 +227,12 @@ export function placeSideWatches(
             const calls = canCall(other.actor) || canCall(members[i]!.actor);
             // A retreat away from a side post should not immediately
             // enter the listener's hearing range on the other bank.
-            const min = other.actor.watch!.duty === 'listener' ? rules.hearing + rules.sight :
-              other.actor.watch!.group === 0 ? e.entryGap : calls ? rules.callPx : rules.spacing;
+            // Keep an extra body width clear of calls on the return
+            // leg, where an alarm can also block the way out after loot.
+            const watch = other.actor.watch!;
+            const min = watch.duty === 'listener' ? rules.hearing + rules.sight :
+              watch.group === 0 ? e.entryGap : watch.duty === 'return' ? rules.callPx + GAME_CONSTANTS.PLAYER.BODY_SIZE :
+              calls ? rules.callPx : rules.spacing;
             isolation = Math.min(isolation, d < min ? 0 : d);
           }
           if (!isolation) continue;

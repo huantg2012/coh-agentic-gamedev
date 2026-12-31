@@ -1,6 +1,6 @@
 import type { Vector2 as Point } from '@/types/game-types';
 import type { TileGrid } from '@/systems/tile-grid';
-import type { GeneratedRiftLayout } from '../types';
+import type { CorridorAabb, GeneratedRiftLayout } from '../types';
 import { bodyHasSupport, bodyDisplacementFraction } from '@/systems/ai/physical-grid';
 import { surfaceLayerStep } from './rift-surface';
 
@@ -128,5 +128,22 @@ export function supplyRoads(
   // Offer the bypass last. The first three roads still decide which
   // existing posts are far enough from frequent traffic to be reassigned.
   const bypass = trace(from, supply, parents(grid, seats, supply, detour), detour);
-  return { seats, roads: [outbound, onward, home, bypass].map(path) };
+  // On a release, the dangerous side of a channel can extend beyond
+  // the host's footprint. Only solve this route if a watch remains free.
+  function afterRelease(volumes: readonly CorridorAabb[]) {
+    const cost = effort.slice();
+    for (const v of volumes) {
+      const cx = (v.minCol + v.maxCol + 1) * 16, cy = (v.minRow + v.maxRow + 1) * 16;
+      const radius = Math.max(v.maxRow - v.minRow + 1, v.maxCol - v.minCol + 1) * 16 + 64;
+      for (let y = Math.max(0, Math.floor((cy - radius) / t)); y < Math.min(rows, (cy + radius) / t); y++) {
+        for (let x = Math.max(0, Math.floor((cx - radius) / t)); x < Math.min(cols, (cx + radius) / t); x++) {
+          const i = y * cols + x;
+          const d = Math.hypot((x + 0.5) * t - cx, (y + 0.5) * t - cy);
+          if (seats[i] && d < radius) cost[i] = cost[i]! + 8 * (1 - d / radius) ** 2;
+        }
+      }
+    }
+    return path(trace(from, supply, parents(grid, seats, supply, cost), cost));
+  }
+  return { seats, roads: [outbound, onward, home, bypass].map(path), afterRelease };
 }
