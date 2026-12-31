@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/cinder-ridge/shelter",
+  "stage": "surface",
+  "title": "装料棚 · 材质与纹理",
+  "note": "窑砖错缝砌筑，铆铁表面有锈斑。磨损的黄漆标识承重点和桥梁边界。 在同一盏主光、侧逆光和环境光下从三面核对程序材质。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "装料棚 · 全貌"
+    },
+    {
+      "file": "close.webp",
+      "name": "装料棚 · 室内"
+    },
+    {
+      "file": "back.webp",
+      "name": "装料棚 · 背光面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:11:43.201Z"
+}

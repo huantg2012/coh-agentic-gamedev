@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/ruptured-film/shelter",
+  "stage": "surface",
+  "title": "残存货舱 · 材质与纹理",
+  "note": "褪色船板横铺，立柱保留竖纹。潮痕在边部留下盐结，蚌壳附在低处。 在同一盏主光、侧逆光和环境光下从三面核对程序材质。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "残存货舱 · 全貌"
+    },
+    {
+      "file": "close.webp",
+      "name": "残存货舱 · 室内"
+    },
+    {
+      "file": "back.webp",
+      "name": "残存货舱 · 背光面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:11:43.210Z"
+}

@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/crystal-fibre/crossing",
+  "stage": "surface",
+  "title": "盘根桥 · 材质与纹理",
+  "note": "顺着树根的生长方向刻出木纹，湿面留有青苔。嵌晶和桥头的边缘带有冷光。 在同一盏主光、侧逆光和环境光下从三面核对程序材质。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "盘根桥 · 全貌"
+    },
+    {
+      "file": "close.webp",
+      "name": "盘根桥 · 桥台"
+    },
+    {
+      "file": "back.webp",
+      "name": "盘根桥 · 背光面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:11:43.189Z"
+}

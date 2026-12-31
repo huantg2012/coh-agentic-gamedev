@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/crystal-fibre/shelter",
+  "stage": "surface",
+  "title": "结晶根窟 · 材质与纹理",
+  "note": "顺着树根的生长方向刻出木纹，湿面留有青苔。嵌晶和桥头的边缘带有冷光。 在同一盏主光、侧逆光和环境光下从三面核对程序材质。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "结晶根窟 · 全貌"
+    },
+    {
+      "file": "close.webp",
+      "name": "结晶根窟 · 室内"
+    },
+    {
+      "file": "back.webp",
+      "name": "结晶根窟 · 背光面"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:11:43.193Z"
+}
