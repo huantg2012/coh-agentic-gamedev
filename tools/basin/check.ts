@@ -9,7 +9,7 @@ import { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
 import { validFamily, basinSpecies } from '@/generation/world-study/crystal-fauna';
 import { forestMargin } from '@/generation/world-study/crystal-space';
-import { createR100AutomaticRecipe, createR100DistrictRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, createR100DistrictRecipe, createR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
@@ -55,8 +55,9 @@ for (const slot of modelFiles) {
     for (const k of ['Eye', 'Mask', 'PalmL', 'FootR', 'FootL']) assert(root.getObjectByName(k), k);
   }
 }
-function verify(grade: (typeof grades)[number], seed: number, revision: 14 | 15) {
-  const recipe = revision === 15 ? createR100DistrictRecipe(id, seed, grade)
+function verify(grade: (typeof grades)[number], seed: number, revision: 14 | 15 | 16) {
+  const recipe = revision === 16 ? createR100ProductionRecipe(id, seed, grade)
+    : revision === 15 ? createR100DistrictRecipe(id, seed, grade)
     : createR100AutomaticRecipe(id, seed, grade, true, true);
   assert.equal(recipe.package.algorithmRevision, revision);
   assert.equal(recipe.crystalView, 'first-person-v4');
@@ -83,7 +84,8 @@ function verify(grade: (typeof grades)[number], seed: number, revision: 14 | 15)
     assert.equal(generatedRiftIdentity(oldMap.layout, frozen, oldMap).signature, hashes[grade]);
   }
   assert(native?.crystalSpace && native.crystalPopulation && native.searchSites);
-  assert.equal(!!native.surface, revision === 15);
+  assert.equal(!!native.surface, revision >= 15);
+  assert.equal(!!native.surface?.weather?.cycle, revision === 16);
   const population = native.crystalPopulation;
   assert.equal(Object.keys(population).length, layout.contaminationDraw.forms.length);
   assert(Object.values(population).every(basinSpecies));
@@ -216,5 +218,5 @@ function verify(grade: (typeof grades)[number], seed: number, revision: 14 | 15)
 const seeds = process.argv.slice(2).map(Number);
 for (const seed of seeds.length ? seeds : [156]) {
   assert(Number.isSafeInteger(seed) && seed >= 0 && seed <= 0xffffffff);
-  for (const revision of [14, 15] as const) for (const grade of grades) verify(grade, seed, revision);
+  for (const revision of [14, 15, 16] as const) for (const grade of grades) verify(grade, seed, revision);
 }

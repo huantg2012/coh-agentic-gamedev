@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createR100ProductionMap } from '../../src/generation/world-study/r100-production-map';
 import { createR100ProductionMap as frozenMap } from '../../src/generation/legacy-r100-v2/executor.js';
-import { createR100AutomaticRecipe, createR100ProductionRecipe, selectR100ProductionRecipe, validR100ProductionRecipe } from '../../src/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, createR100DistrictRecipe, createR100ProductionRecipe, selectR100ProductionRecipe, validR100ProductionRecipe } from '../../src/generation/world-study/r100-package';
 import { generatedRiftIdentity } from '../../src/generation/rift-generation-identity';
 import { checkpointChecksum } from '../../src/types/rift-checkpoint';
 const records = ['part-a', 'part-b'].flatMap(part => JSON.parse(readFileSync(`docs/qa/artifacts/r100-i06/final-runtime/formal-entry/${part}/report.json`, 'utf8')).cases);
@@ -28,13 +28,20 @@ for (const record of records) {
   assert.equal(previous.districts, undefined);
   assert.equal(previous.relief, undefined);
   assert(validR100ProductionRecipe(JSON.parse(JSON.stringify(previous))));
-  assert.equal(current.package.algorithmRevision, 15);
+  const district = createR100DistrictRecipe(id, old.requestedSeed, record.grade);
+  assert.equal(district.package.algorithmRevision,15);
+  assert(validR100ProductionRecipe(JSON.parse(JSON.stringify(district))));
+  assert(!('weather' in district));
+  assert(!validR100ProductionRecipe({...district,weather:current.weather}));
+  assert.notEqual(district.package.dependencyHash,current.package.dependencyHash);
+  assert.equal(current.package.algorithmRevision,16);
+  assert(current.weather?.cycle);
   assert.equal(current.districts?.worldId, id);
   assert.equal(current.relief?.worldId, id);
   assert.equal(current.relief?.siteRule, 2);
   assert(validR100ProductionRecipe(JSON.parse(JSON.stringify(current))));
   assert.notEqual(previous.package.dependencyHash, current.package.dependencyHash);
-  for (const field of ['districts', 'relief'] as const) {
+  for (const field of ['districts', 'relief', 'weather'] as const) {
     const missing = structuredClone(current);
     Reflect.deleteProperty(missing, field);
     assert(!validR100ProductionRecipe(missing), 'Cannot omit the frozen ' + field);
@@ -54,4 +61,4 @@ for (const record of records) {
   const future = structuredClone(current); (future.package as { algorithmRevision: number }).algorithmRevision = current.package.algorithmRevision + 1;
   assert(!validR100ProductionRecipe(future), 'unknown executor cannot be accepted');
 }
-console.log('PASS 60 actual revision-2 browser identities and exact world payloads; revision-14 replay inputs and revision-15 graded departures; mutated/future rejection.');
+console.log('PASS 60 actual revision-2 browser identities and exact world payloads; revision-14/15 replay inputs and revision-16 graded departures; mutated/future rejection.');

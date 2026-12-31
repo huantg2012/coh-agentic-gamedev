@@ -12,7 +12,7 @@ import { validFamily, kilnSpecies } from '@/generation/world-study/crystal-fauna
 import { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
 import { forestMargin } from '@/generation/world-study/crystal-space';
-import { createR100AutomaticRecipe, createR100DistrictRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, createR100DistrictRecipe, createR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
@@ -47,8 +47,9 @@ for (const actor of ['bearer', 'choir'] as const) {
   for (const joint of ['Eye', 'FootL', 'FootR', 'Mask']) assert(root.getObjectByName(joint));
 }
 
-function checkRidge(grade: (typeof grades)[number], revision: 14 | 15) {
-  const recipe = revision === 15 ? createR100DistrictRecipe(origin, 92, grade)
+function checkRidge(grade: (typeof grades)[number], revision: 14 | 15 | 16) {
+  const recipe = revision === 16 ? createR100ProductionRecipe(origin, 92, grade)
+    : revision === 15 ? createR100DistrictRecipe(origin, 92, grade)
     : createR100AutomaticRecipe(origin, 92, grade, true, true);
   assert.equal(recipe.package.algorithmRevision, revision);
   assert.equal(recipe.crystalView, 'first-person-v3');
@@ -59,7 +60,8 @@ function checkRidge(grade: (typeof grades)[number], revision: 14 | 15) {
   const trip = createR100ProductionMap(recipe);
   const { native, layout } = trip;
   assert(native?.crystalSpace && native.crystalPopulation);
-  assert.equal(!!native.surface, revision === 15);
+  assert.equal(!!native.surface, revision >= 15);
+  assert.equal(!!native.surface?.weather?.cycle, revision === 16);
   const population = native.crystalPopulation;
   assert.equal(Object.keys(population).length, layout.contaminationDraw.forms.length);
   for (const row of Object.values(population)) assert(kilnSpecies(row));
@@ -179,4 +181,4 @@ function checkRidge(grade: (typeof grades)[number], revision: 14 | 15) {
     'search sites',
   );
 }
-for (const revision of [14, 15] as const) for (const grade of grades) checkRidge(grade, revision);
+for (const revision of [14, 15, 16] as const) for (const grade of grades) checkRidge(grade, revision);

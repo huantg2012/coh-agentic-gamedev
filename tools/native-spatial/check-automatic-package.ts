@@ -41,8 +41,9 @@ if (!worldId) {
   try {
     const recipe = (production?createR100ProductionRecipe:createR100AutomaticRecipe)(worldId, seed, gradeArg as PollutionGrade);
     const layered = production && supportsFirstPerson(worldId);
-    assert.equal(recipe.package.algorithmRevision, layered ? 15 : 14);
+    assert.equal(recipe.package.algorithmRevision, layered ? 16 : 14);
     assert.equal(!!recipe.districts && !!recipe.relief, layered);
+    assert.equal(!!recipe.weather?.cycle,layered);
     report.entry=production?'normal-production-factory':'explicit-automatic-factory';
     assert(validR100ProductionRecipe(recipe));
     // Preserve the exact frozen input even when map admission rejects it.

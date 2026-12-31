@@ -14,6 +14,7 @@ import { hasLineOfSight } from '@/utils/grid-raycast';
 import { Scene, InstancedMesh, Mesh, ShaderMaterial, SkinnedMesh, Matrix4, Vector3, Raycaster } from 'three';
 import {
   createR100DistrictRecipe,
+  createR100ProductionRecipe,
   createR100AutomaticRecipe,
   selectR100ProductionRecipe,
   validR100ProductionRecipe,
@@ -559,8 +560,9 @@ function driftMatrices(seed: number, span: number, height: number, count: number
   return result;
 }
 
-function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily = false, current?: 14 | 15) {
-  let recipe = current === 15 ? createR100DistrictRecipe('crystal-fibre', seed, grade)
+function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily = false, current?: 14 | 15 | 16) {
+  let recipe = current === 16 ? createR100ProductionRecipe('crystal-fibre', seed, grade)
+    : current === 15 ? createR100DistrictRecipe('crystal-fibre', seed, grade)
     : createR100AutomaticRecipe('crystal-fibre', seed, grade, true, current === 14);
   assert.equal(recipe.package.algorithmRevision, current ?? 14);
   assert.equal(recipe.crystalView, 'first-person-v2');
@@ -594,7 +596,8 @@ function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily =
   }
   const { layout, native } = createR100ProductionMap(recipe);
   assert(native);
-  assert.equal(!!native.surface, current === 15);
+  assert.equal(!!native.surface, current === 15 || current === 16);
+  assert.equal(!!native.surface?.weather?.cycle, current === 16);
   const collision = nativeBodyCollision(native, layout);
   assert(collision.supports(layout.spawnPoint, 10, 10));
   assert(collision.supports(layout.extractionPoint.position, 10, 10));
@@ -750,5 +753,5 @@ assert.deepEqual(verify(156, 'low'), first);
 assert.equal(verify(3, 'low').original, 'aa6b73f3c09eafb1');
 assert.equal(verify(156, 'medium').original, '8ab794dc6b2e8409');
 assert.equal(verify(156, 'severe').original, '9f5369867d15a2cd');
-for (const revision of [14,15] as const)
+for (const revision of [14,15,16] as const)
   for (const grade of ['low','medium','severe'] as const) verify(156, grade, false, revision);

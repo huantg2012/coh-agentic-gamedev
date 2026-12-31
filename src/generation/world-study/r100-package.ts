@@ -168,7 +168,7 @@ export function createEarlyWorkshopRecipe(worldId: string, seed: number, grade: 
  * that also have an experimental native-spatial authoring definition. */
 export function createR100ProductionRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
   return R100_NATIVE_WORLDS.some(world=>world.id===worldId&&world.enabled)
-    ? supportsFirstPerson(worldId) ? createR100DistrictRecipe(worldId, seed, grade)
+    ? supportsFirstPerson(worldId) ? createR100EnvironmentRecipe(worldId, seed, grade)
       : createR100AutomaticRecipe(worldId, seed, grade, false, true)
     : withEnemyAppearance(createR100Recipe(worldId, seed, grade, false));
 }
