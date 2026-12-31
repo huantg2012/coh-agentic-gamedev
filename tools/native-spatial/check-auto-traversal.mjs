@@ -1,7 +1,32 @@
 import assert from 'node:assert/strict';
 import {createNativeCoverProjector,createNativeAutoConnectivity,createNativeAutoTraversalTemplate} from '../../src/generation/world-study/native-auto-traversal.ts';
-import {nativePrimitive,NATIVE_SPATIAL_DIRECTIONS} from '../../src/generation/world-study/native-spatial-geometry.ts';
+import {createNativeAutoDistanceProjection,nativeAutoObjectDistance} from '../../src/generation/world-study/native-auto-refinement.ts';
+import {nativePrimitive,nativePrimitiveTree,NATIVE_SPATIAL_DIRECTIONS} from '../../src/generation/world-study/native-spatial-geometry.ts';
 import {createNativeBodyPrimitiveProbe} from '../../src/generation/world-study/native-body-collision.ts';
+// Shift each footprint across the same grid offsets. Test the core, the
+// additional margin and positions outside the cache in both directions.
+{
+  const box = { x0: -3, x1: 4, y0: -2, y1: 5 };
+  const rock = { kind: 'solid', tree: nativePrimitiveTree([nativePrimitive([-4, 8.5, 7, -12, 29, 4], 1)]) };
+  const hole = { kind: 'hole', coverageRects: [[-8, 0, 16, 8], [0, 8, 32, 8]] };
+  for (const object of [rock, hole]) {
+    const coreBytes = 8 * 8 * 8, expandedBytes = 12 * 12 * 8;
+    assert.equal(createNativeAutoDistanceProjection(object, box, 32, coreBytes - 1), undefined);
+    assert.equal(createNativeAutoDistanceProjection(object, { ...box, x1: 512, y1: 512 }, 32, 8 << 20), undefined);
+    for (const budget of [coreBytes, expandedBytes]) {
+      const projection = createNativeAutoDistanceProjection(object, box, 32, budget);
+      assert.equal(projection.byteLength, budget);
+      assert.equal(projection.at(1, 0.5), nativeAutoObjectDistance(object, {x:0,y:0}, {x:12,y:8}));
+      for (const site of [{x:0,y:0}, {x:800,y:320}, {x:-24,y:104}]) {
+        for (let y = -10; y <= 10; y++) for (let x = -10; x <= 10; x++) {
+          const point = { x: site.x + x * 8 + 4, y: site.y + y * 8 + 4 };
+          assert.equal(projection.at(x, y), nativeAutoObjectDistance(object, site, point));
+        }
+      }
+    }
+  }
+}
+
 // Compare projected bit ranges against a cell-by-cell translation over a
 // ragged body domain. Exercise bit 31, full words, holes and clipped ends.
 {
@@ -49,4 +74,4 @@ assert(!connected(available,links),'A cut separating two supported domains must 
 available[6*7+3]=1;assert(connected(available,links),'One swept passage restores full connectivity');
 available.fill(1);links.fill(0);assert(!connected(available,links),'Cell adjacency cannot replace exact swept links');
 links.fill(255);available[0]=0;assert(!connected(available,links),'The reserved spawn must remain supported');
-console.log(JSON.stringify({status:'passed',templateCenters:checked,connectivityCases:5,scope:'translated live SAT masks and constructive connectedness; no game'}));
+console.log(JSON.stringify({status:'passed',templateCenters:checked,connectivityCases:5,scope:'translated distances, live SAT masks and constructive connectedness; no game'}));

@@ -44,6 +44,37 @@ export function nativeAutoObjectDistance(object:NativeAutoCoverageObject,positio
   }
   return distance;
 }
+
+export interface NativeAutoDistanceProjection {
+  readonly byteLength: number;
+  /** Object-local cell coordinates on the aligned 8px grid. */
+  readonly at: (gx: number, gy: number) => number;
+}
+
+/** Nearby alternatives translate the footprint by up to half a planning
+ * interval from the anchor. Remember repeated distances within that margin
+ * on demand. This does not enlarge the actual coverage obligation. */
+export function createNativeAutoDistanceProjection(object: NativeAutoCoverageObject,
+  box: { x0: number; x1: number; y0: number; y1: number }, spacingPx: number,
+  remainingBytes: number): NativeAutoDistanceProjection | undefined {
+  const measure = (gx: number, gy: number) => nativeAutoObjectDistance(object, { x: 0, y: 0 }, { x: gx * 8 + 4, y: gy * 8 + 4 });
+  for (const pad of [Math.ceil(spacingPx / (2 * 8)), 0]) {
+    const width = box.x1 - box.x0 + 1 + 2 * pad, height = box.y1 - box.y0 + 1 + 2 * pad;
+    if (width * height * Float64Array.BYTES_PER_ELEMENT > Math.min(2 * 1024 * 1024, remainingBytes)) continue;
+    const local = new Float64Array(width * height).fill(-1);
+    return {
+      byteLength: local.byteLength,
+      at(gx, gy) {
+        const x = gx - box.x0 + pad, y = gy - box.y0 + pad;
+        if (x < 0 || x >= width || y < 0 || y >= height || !Number.isInteger(x) || !Number.isInteger(y)) return measure(gx, gy);
+        const index = y * width + x;
+        if (local[index]! < 0) local[index] = measure(gx, gy);
+        return local[index]!;
+      },
+    };
+  }
+}
+
 export function refineNativeAutoPlan(objects:readonly NativeAutoCoverageObject[],sites:readonly Point[],
   domains:readonly (readonly number[])[],chosen:Map<number,number>,land:readonly Rect[],_source:NativeSpatialBvh,
   policy:NativeSpatialPolicy,planning:NativeAutoConstructionPolicy,checkpoint:()=>void,_cuts:readonly Rect[]=[],spacing:8|16=16,

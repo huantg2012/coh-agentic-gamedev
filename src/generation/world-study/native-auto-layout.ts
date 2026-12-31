@@ -9,7 +9,7 @@ import type {NativeSpatialHoleProfile} from './native-spatial-types';
 import {NATIVE_CONSTRUCTION_REFERENCE_COLUMNS,type NativeSpatialConstructionReference} from './native-spatial-construction-reference';
 import type {MasterDefinition} from './r100-master-world';
 import type {NativeAutoRuntimeInput,NativeAutoRect as Rect} from './native-auto-types';
-import {nativeAutoObjectDistance,type NativeAutoCoverageObject,type NativeAutoCoverageScore} from './native-auto-refinement';
+import {createNativeAutoDistanceProjection,type NativeAutoDistanceProjection,nativeAutoObjectDistance,type NativeAutoCoverageObject,type NativeAutoCoverageScore} from './native-auto-refinement';
 import {nativeAutoCompiledField,nativeAutoCompileHole,nativeAutoPolygonRects,type NativeAutoPoint} from './native-auto-shape';
 import {createNativeAutoTraversalTemplate,createNativeAutoBodyField,createNativeCoverProjector,type NativeCoverSpan,type NativeAutoSweepMode} from './native-auto-traversal';
 import {createNativeBodyPrimitiveProbe} from './native-body-collision';
@@ -256,7 +256,7 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
     ? createNativeCoverProjector(points, lookup, cols, spatial.policy.wideRadiusPx) : undefined;
   // Keep a bounded portion of the exact, object-local projection for the
   // final coverage checks. Charge it against the existing 16 MiB field cache.
-  const projections = new Map<number, { local: Float64Array; x0: number; x1: number; y0: number; y1: number; width: number }>();
+  const projections = new Map<number, NativeAutoDistanceProjection>();
   let projectionBytes = 0;
   const assignmentDomains=objectByCell.map((objectIndex,variable)=>{
     checkpoint();const object=objects[objectIndex]!,cellIndex=cellByObject.get(objectIndex)!,cell=cells[cellIndex]!;
@@ -264,15 +264,18 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
     const spans: NativeCoverSpan[] = [];
     const x0=Math.floor((box[0]-coverLimit-4)/8),x1=Math.ceil((box[0]+box[2]+coverLimit-4)/8);
     const y0=Math.floor((box[1]-coverLimit-4)/8),y1=Math.ceil((box[1]+box[3]+coverLimit-4)/8);
-    // Sites translate by whole cells. Keep the same double-precision distances
-    // for all translations of this footprint, before applying any thresholds.
-    const width=x1-x0+1,size=width*(y1-y0+1);
-    const local=sweeps==='per-primitive'&&size*Float64Array.BYTES_PER_ELEMENT<=2*1024*1024
-      ? new Float64Array(size) : undefined;
+    // For whole-cell translations the object-local sample has exactly
+    // the same coordinates before the Float64 distance calculation.
+    const projection = project && createNativeAutoDistanceProjection(object, { x0, x1, y0, y1 },
+      spatial.policy.spacingPx, 8 * 1024 * 1024 - projectionBytes);
+    if (projection) {
+      projections.set(objectIndex, projection);
+      projectionBytes += projection.byteLength;
+    }
     for(let gy=y0;gy<=y1;gy++){
       for(let gx=x0;gx<=x1;gx++){
-        const distance=nativeAutoObjectDistance(object,{x:0,y:0},{x:gx*8+4,y:gy*8+4});
-        if(local)local[(gy-y0)*width+gx-x0]=distance;
+        const distance = projection ? projection.at(gx, gy)
+          : nativeAutoObjectDistance(object, {x:0,y:0}, {x:gx*8+4,y:gy*8+4});
         if (distance > coverLimit) continue;
         const wide = distance < spatial.policy.wideRadiusPx;
         if (!project) { offsets.push({ x: gx, y: gy, wide }); continue; }
@@ -280,10 +283,6 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
         if (last && last.y === gy && last.right === gx && last.wide === wide) last.right++;
         else spans.push({ left: gx, right: gx + 1, y: gy, wide });
       }
-    }
-    if (local && project && projectionBytes + local.byteLength <= 8 * 1024 * 1024) {
-      projections.set(objectIndex, { local, x0, x1, y0, y1, width });
-      projectionBytes += local.byteLength;
     }
     return projectedDomains.get(objectIndex)!.map(candidate=>{
       const covers=new Uint32Array(words),x=candidate.site.x/8,y=candidate.site.y/8;
@@ -312,9 +311,8 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
     const x = candidate.site.x / 8, y = candidate.site.y / 8;
     let maximum = 0, deepExcess = 0;
     for (const index of cell.points) {
-      const point = points[index]!, gx = point.gx - x, gy = point.gy - y;
-      const distance = projection && gx >= projection.x0 && gx <= projection.x1 && gy >= projection.y0 && gy <= projection.y1
-        ? projection.local[(gy - projection.y0) * projection.width + gx - projection.x0]!
+      const point = points[index]!;
+      const distance = projection ? projection.at(point.gx - x, point.gy - y)
         : nativeAutoObjectDistance(object, candidate.site, point);
       const structureDistance = Math.min(point.source, distance) + Math.SQRT2 * 4;
       maximum = Math.max(maximum, Math.min(structureDistance, point.margin + Math.SQRT2 * 4));
@@ -367,9 +365,8 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
         if (center > (hole ? nearestHole : nearestStructure) + diameter) continue;
         for (const index of block.indices) {
           if (field[index]! < 0) {
-            const point = points[index]!, gx = point.gx - site.x / 8, gy = point.gy - site.y / 8;
-            field[index] = projection && gx >= projection.x0 && gx <= projection.x1 && gy >= projection.y0 && gy <= projection.y1
-              ? projection.local[(gy - projection.y0) * projection.width + gx - projection.x0]!
+            const point = points[index]!;
+            field[index] = projection ? projection.at(point.gx - site.x / 8, point.gy - site.y / 8)
               : nativeAutoObjectDistance(object, site, point);
           }
           const distance = field[index]!;
