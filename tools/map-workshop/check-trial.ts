@@ -213,7 +213,10 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   // original formation after a JSON round trip, including in the real trial.
   const ledger = world.metadata.replacedPatrols ?? [];
   const groups = new Set(ledger.map((p) => p.watch!.group));
-  assert.equal(!!changesPanel(base, false), !!groups.size);
+  const changes = changesPanel(base, false);
+  assert.equal(changes.includes('id="toggle-changes"'), !!groups.size);
+  assert.equal(changes.includes('id="watch-rule"'), !!base.record.watchRule && base.grade === 'severe');
+  assert.equal((changesPanel(base,true).match(/data-watch-probe=/g) ?? []).length, groups.size);
   if (groups.size) {
     let updated = base;
     for (const group of groups) {
