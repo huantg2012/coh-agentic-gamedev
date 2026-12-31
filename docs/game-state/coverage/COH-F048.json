@@ -2,30 +2,14 @@
   "version": 2,
   "feature": "COH-F048",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "0ed41a0c729c091f7a18574f2d8f6928429ef178",
+  "revision": "63d22093be1c53cf6e025248782e07c3abbef43d",
   "reviewed": [
-    "tools/outfit/build.mjs",
-    "tools/outfit/dye/anchor-hammer.mjs",
-    "tools/outfit/dye/blade-finish.mjs",
-    "tools/outfit/dye/briefs.mjs",
-    "tools/outfit/dye/candidate.mjs",
-    "tools/outfit/dye/check-finish.mjs",
-    "tools/outfit/dye/check.mjs",
-    "tools/outfit/dye/evidence-stage.ts",
-    "tools/outfit/dye/evidence.mjs",
-    "tools/outfit/dye/hammers.mjs",
-    "tools/outfit/dye/handle-finish.mjs",
-    "tools/outfit/dye/inspect.mjs",
-    "tools/outfit/dye/metal-field.mjs",
-    "tools/outfit/dye/organic-field.mjs",
-    "tools/outfit/dye/pole-finish.mjs",
-    "tools/outfit/dye/refinish.mjs",
-    "tools/outfit/dye/sculpt.mjs"
+    "src/dev/map-workshop/workshop.css"
   ],
   "approved": {
     "package.json": {
-      "sha": "62a3644f6f349d27c54e794fa0c188ea576410728c40a4a26394e52f2b444b4c",
-      "shape": "71ed2ddc09b540d5dc5bdc3ebcfb6a5c9470613dcbca68d30a2ce6fb6c3bd45c"
+      "sha": "62d2674e035ee64f2735ef103bf5e3655ca6aa0f9d1a9fa3b26e7d239a2d97a4",
+      "shape": "9924b136b644b804a4ab4593ac8974cc3f98a140e96e68944a109ce82d34e161"
     },
     "src/dev/showroom/outfit-view.ts": {
       "sha": "8711ce119f3b079d44c96861238d5d2bd4bcbbbf908bda1327d7a791a25c4b87",
@@ -262,6 +246,134 @@
     "tools/outfit/dye/pole-finish.mjs": {
       "sha": "bbdc021c6aef3eb2b8ec5a76fd019c37e81eebbe4e9c80e0c7af8e817aaaa0a7",
       "shape": "de930cf3c144289704a82f5e9805cfb7c72985b1b2f047415954580f3ed645d8"
+    },
+    "public/launcher.html": {
+      "sha": "2ac3de31901efeb6a6840c4dbf55a3231ffc60ddb2d54c947084846115875d0a",
+      "shape": null
+    },
+    "src/dev/map-workshop/draft-patrols.ts": {
+      "sha": "89ce88e345d93bf8ca278a77dcf06eaf99a6ec6f723e75b7f8fb6041d7fbc9ce",
+      "shape": "8f4716615c3f7ca14cbe1730b38a8f2b2b61a5cecb8b6e3df69789cb1fac9505"
+    },
+    "src/dev/map-workshop/draft.ts": {
+      "sha": "2f2c5af6a15dd29911d903a983231d77232e295786d5733b7ef22d6358a7be15",
+      "shape": "f347a230666bd5e4043fd3142de64beb593dd07d2dd94eb3ae0faa7dc7f9db36"
+    },
+    "src/dev/map-workshop/facilities.ts": {
+      "sha": "540561e32bff51a067ef0afccc33f052bedc7d27aff048fdee0e1f88d34ced65",
+      "shape": "c4ece350aa257627436cff442e564e86ff51636e2b2a70757ad3aff9fdf0a622"
+    },
+    "src/dev/map-workshop/facility-route.ts": {
+      "sha": "c4f454026db99d3d2711753ce17562e67ccb6ad9f3be3eaf99911c49bb2ef20b",
+      "shape": "07a5cfc416f3c9a45559f69ec499ddba971c085e163f21e855cfe6066f2dc862"
+    },
+    "src/dev/map-workshop/generation-report.ts": {
+      "sha": "fbc792f17b39ea46efa49a4fb3cb5394d7a06f738fa9d2cbbc7bbab35ccb5f8f",
+      "shape": "6eaa3ca62763d47a94c52bce7ea6d13586a7545b436f223db074899518391f3a"
+    },
+    "src/dev/map-workshop/load.ts": {
+      "sha": "0abbdd054ab87fd9665181555eeceba39f816276abd61e803a75eab5b3b7b481",
+      "shape": "b21939639b9c0d1366b7cc3fb3c157dc12f0f360eff2ad0d2d9df75cc8e8633a"
+    },
+    "src/dev/map-workshop/main.ts": {
+      "sha": "b48d0062956f8a6b4d5ed88aa5c25643016dd2dd7111b8322e49012420e7c325",
+      "shape": "eb9786db600fb1ef434bc127b423324550353bb3a4b7ffb08e4e1c1c1e1aba70"
+    },
+    "src/dev/map-workshop/model.ts": {
+      "sha": "3e056983db1de81e103fa3e0c7b43739c061fd626782e5048e42bbb8147f0ebc",
+      "shape": "d1971296ba8cb7f662729412835d640c7672ba8642403ae8c9c9540325d004db"
+    },
+    "src/dev/map-workshop/panel.ts": {
+      "sha": "6c6239de13db9f7df52c5181a091949adb131d0a5bb443bf29eab812130092ce",
+      "shape": "b62515c9ead056b776430e6463013154ebb2b9a6783556bd920afeeb9c210301"
+    },
+    "src/dev/map-workshop/plan-survey.ts": {
+      "sha": "420167db601f8e2e0da99a9f09a81c30e5579b0a107403e5341936eb2721c522",
+      "shape": "a12ebe519a94714b30bc3a327ec0ab46c8c2b0a34ee4e792c9527f4910a4b11e"
+    },
+    "src/dev/map-workshop/plan.ts": {
+      "sha": "f8aaf89cac7c9d086d2cc714bbd776b8f5d4f7255d60c5059d381127bcc1abb3",
+      "shape": "789e365d3c8cba5a565b0a72c5c20bb7185c3be40308969e1d5fb99617fd99c0"
+    },
+    "src/dev/map-workshop/preview.ts": {
+      "sha": "3ccfbaf3c1ef351363cff6e48b1e7df275922668f46258fbab3bf791425b0329",
+      "shape": "67f66911f43d97a5d297d08a0ef60931ad6f5b595a1386aa34653536afddb3bd"
+    },
+    "src/dev/map-workshop/rehearsal-view.ts": {
+      "sha": "6ea7868f674a840e893b2bba25c316d5748a59e48d9d479608213aa5a6541cd9",
+      "shape": "6fab2b0d7ea2d3db30691b7867b266ced87505354050fc306cace4747c47d746"
+    },
+    "src/dev/map-workshop/rehearsal.ts": {
+      "sha": "e11756001ad7e8ac9047b5a60c1548b052ea29661a626099a4c1a1c74a74fc58",
+      "shape": "253a61b68070bc174ffa6c675351cd878a808f337544e99ea6ac84183ad6621c"
+    },
+    "src/dev/map-workshop/route-guide.ts": {
+      "sha": "9e6a16d379c68d69e299f61ab2528cc23a183e9d1de7ada1f43ab134dc1430f2",
+      "shape": "cb46ba8e08620cca78f62ad9e0e8eefea18caa87a7f036a0a3dbeb0a8f2160f1"
+    },
+    "src/dev/map-workshop/survey-panel.ts": {
+      "sha": "a34678eae20d09ca79fea9b543ec1d205c0549a1a76a46f4353a7f421e08744f",
+      "shape": "1e622888d0887937cdb217a2416eca8fa701f725f215578792aff80bc871e363"
+    },
+    "src/dev/map-workshop/survey.ts": {
+      "sha": "77ec5fc05024e6e17c42f4545b74726bcaa38afc971cc78e49045f4e6f72fcd8",
+      "shape": "932064cbbad16b9d0b60e5d86d11e1ef13f1ea33b43c2dd9acf58e16284d7d0c"
+    },
+    "src/dev/map-workshop/terrain.ts": {
+      "sha": "4b1010248a53e30442e489eeccb16df6dfe0465f55114d36a9249408f97f8faf",
+      "shape": "39687e13183ede81846edd059065599040e9bea37d1f69eb73411ef68e3bdc14"
+    },
+    "src/dev/map-workshop/trial-map.ts": {
+      "sha": "944dc5aa45d3a7e8957ecf634a7f892f561f8bbc79a0d51b885564db2e4374ed",
+      "shape": "95c0802073a2768884342b0ece592ccb1bb9f791ec2d6a054323680e22019b0e"
+    },
+    "src/dev/map-workshop/trial-population.ts": {
+      "sha": "5d8ea0271acf3086c77b55f3b9c1491713586a2cf4f795ef38e8bc817eb09efe",
+      "shape": "b557b09938c92e8a00d91c8390cf65b16a55535e004f03d7f8337eaf2ed09545"
+    },
+    "src/dev/map-workshop/trial-runtime.ts": {
+      "sha": "001178d7f82b6b8f653e3ecf0e5f2db2f2b41008636e242c20db4e06544ace94",
+      "shape": "84b0d706ba5da36c8e4c17b5bd63b3281442a609bd254b6b8e8646345e0401b6"
+    },
+    "src/dev/map-workshop/trial.ts": {
+      "sha": "b3d14c4e8fc51eec3e23ce27df8b1951f96322d935fb10f3b372fb6b7129b1dd",
+      "shape": "ebd0d52793085eaa67fc6bf12e1f30f683f5596ae8769f5365ed013d2139d673"
+    },
+    "src/dev/map-workshop/vantage.ts": {
+      "sha": "397baffef73d3cba1f28be9ebf14428a9f8d2e4a602b6ce5ed31f2ef08a2a646",
+      "shape": "2bc0d700402fabd5d11266cce30792f8ef39486d42f6191ad2664c385d3c7f0e"
+    },
+    "src/dev/map-workshop/walkthrough-view.ts": {
+      "sha": "43027ed5d0ade9f48b535f4b3115f806322b95ac5b149f50ab36956e78431075",
+      "shape": "87639a8467183340b3245bedc188aca64f081892f1ccb8a6445a3cb06da36096"
+    },
+    "src/dev/map-workshop/walkthrough.ts": {
+      "sha": "4f5f716efba907f67e13962fcae9d25b52e43863da89121722f1db7643fa507c",
+      "shape": "596036a38d9492140e00b2d4192b5fcb76410c75a9a80957fffaa558b12443d6"
+    },
+    "src/dev/map-workshop/workshop.css": {
+      "sha": "52f8efa7be9035184cecb1ece7083759286ba301e889cd1ce18780041458260f",
+      "shape": null
+    },
+    "src/dev/showroom/grove-blockout.ts": {
+      "sha": "76e4e1446cf58656efbde10398c95b20d209d088f20d4e58062a8d316946416e",
+      "shape": "5566973f836c1fbf4eedfdc70255e047a1837344b1c19d6268442ecab2133d0d"
+    },
+    "src/dev/showroom/grove-study.ts": {
+      "sha": "cd9ecf3e60868b5eae9c3db997bc130c505ab8ef354e145342fd8359623ed91a",
+      "shape": "a45c71f44a6eb39eb7accd868c2979c68906caa7a74c6dced1695aef5fd1a763"
+    },
+    "src/dev/showroom/rift-sites.models.ts": {
+      "sha": "18d157e6aa756849fbfee23d925a992620c362b7c690c89afe5cfda8dc90cc0c",
+      "shape": "d852d1b59c3139a4a88cac15faf04d0fb0b52876860e568d19e38a899a93418a"
+    },
+    "src/systems/crystal/trial-weather.ts": {
+      "sha": "3da7a3d31b294d63c54b02e9e953bb0d0bbcdeafd7ece2f1f544a24343339d53",
+      "shape": "f149b3eec0595b4f60148c0ce63b67379baf11077e6f79d88a1c25c23429a82d"
+    },
+    "vite.config.ts": {
+      "sha": "e00c239c75a6d1251abb63e7accf7cfdf476585cec68b613c4b730220c6a2f0d",
+      "shape": "4765f6c76c64a0a8fd5994961c6d1e29f5711e2bd6a20332d75938043daaa0ff"
     }
   }
 }
