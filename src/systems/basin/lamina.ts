@@ -1,3 +1,4 @@
+import { rockVerticalScale } from '@/generation/world-study/rift-surface';
 import type { MasterWorld } from '@/generation/world-study/r100-master-world';
 import { Clay, paint, type Point, mix, sin, cos } from '../cinder/craft';
 import { randomStream } from '../crystal/forest';
@@ -16,7 +17,7 @@ export function lamina(mesh: MasterWorld['meshes'][number]) {
   for (let i = 0; i < p.length; i += 3) {
     const x = p[i]!,
       z = p[i + 1]!,
-      y = p[i + 2]! * 1.4;
+      y = p[i + 2]! * rockVerticalScale;
     const key = x + ',' + z;
     if (!index.has(key)) {
       index.set(key, points.length);

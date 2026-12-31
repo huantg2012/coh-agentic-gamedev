@@ -1,3 +1,4 @@
+import { drapeInstance } from '../crystal/terrain-drape';
 import * as T from 'three';
 import { TileType } from '@/types/game-types';
 import type { MasterWorld } from '@/generation/world-study/r100-master-world';
@@ -256,6 +257,7 @@ export function tideline(scene: T.Scene, world: MasterWorld, mat: T.Material) {
         .makeRotationY(q[4]!)
         .scale(s.set(unit, unit * (0.79 + rand() * 0.22), unit))
         .setPosition(q[0]!, q[1]!, q[2]!);
+      if (world.surface) drapeInstance(matrix, world.surface, true);
       m.setMatrixAt(i, matrix);
       m.setColorAt(i, paint(rand() > 0.63 ? 0x947275 : 0xc1bdb9, 0.44 + 0.49 * rand()));
       m.include(i, box.clone().applyMatrix4(matrix), matrix);

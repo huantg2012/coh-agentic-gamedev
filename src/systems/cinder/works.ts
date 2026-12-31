@@ -1,3 +1,5 @@
+import { drapeGeometry, terrainLift } from '../crystal/terrain-drape';
+import type { RiftSurface } from '@/generation/world-study/rift-surface';
 import * as T from 'three';
 import { Clay, TAU, cos, paint, polar, seat, sin, type Point } from './craft';
 import { inversion } from './inversion';
@@ -421,6 +423,7 @@ export function buildWorks(
   seed: number,
   time: T.Uniform<number>,
   lift=0,
+  terrain?: RiftSurface,
 ) {
   const intact = kilnModel(0),
     cut = kilnModel(1),
@@ -451,7 +454,7 @@ export function buildWorks(
     seats.push({ x, z, r, broken });
     const set = broken ? cut : intact;
     const key = broken ? 'ruin' : 'bottle';
-    const level = scale * 1.8 + Math.max(0, -margin(x, z) - r) * 0.062;
+    const level = scale * 1.8 + Math.max(0, -margin(x, z) - r) * 0.062 + terrainLift(terrain, x, z);
     seat(scene, set.wall, clay, key, x, level, z, scale, angle, false);
     seat(scene, set.frame, ceramic, 'hoops', x, level, z, scale, angle, false);
     seat(scene, set.coals, flame, 'draft', x, level, z, scale, angle, false);
@@ -525,9 +528,11 @@ export function buildWorks(
       x = (a.x + b.x) * 0.5,
       z = (a.z + b.z) * 0.5;
     const yaw = Math.atan2(a.z - b.z, b.x - a.x);
-    seat(scene, gallery(d, height, seed + i), ceramic, 'arches', x, 0, z, 1, yaw, false);
+    const arches = gallery(d, height, seed + i);
+    if (terrain) drapeGeometry(arches.rotateY(yaw), terrain, x, z);
+    seat(scene, arches, ceramic, 'arches', x, 0, z, 1, terrain ? 0 : yaw, false);
     const toward = sin(yaw) * (start.x - x) + cos(yaw) * (start.y - z) > 0 ? yaw : yaw + Math.PI;
-    const sight = { x, y: height * 0.22, z, size: d / 207, angle: toward };
+    const sight = { x, y: height * 0.22 + terrainLift(terrain, x, z), z, size: d / 207, angle: toward };
     if (!sights.has('arches') || i === 0) sights.set('arches', sight);
     used.add(i);
     used.add(peer.index);
@@ -547,7 +552,7 @@ export function buildWorks(
     for (const f of [0.82, 0.971]) skyline.rod([x, y * f, z], [x, y * f + 4, z], r * 0.81, iron, 9);
     skyline.slab(x, 28, z, r * 3.26, 71, r * 3.44, ink);
   }
-  seat(scene, skyline.geometry(), ceramic, 'chimneys', 0, 0, 0, 1, 0, false);
+  seat(scene, drapeGeometry(skyline.geometry(), terrain), ceramic, 'chimneys', 0, 0, 0, 1, 0, false);
   const suspension = new Clay();
   const buckets: { mesh: T.Mesh; phase: number }[] = [];
   function support(x: number, z: number, k: number) {
@@ -560,14 +565,16 @@ export function buildWorks(
       b = support(x, Math.max(h * 0.79, h - 186), 1);
     const scale = 1.31 + rand() * 0.55;
     const height = scale * 110;
+    const firstLift = terrainLift(terrain, x, a), lastLift = terrainLift(terrain, x, b);
     for (const z of [a, b]) {
-      seat(scene, tower, metal, 'headstock', x, 0, z, scale, Math.PI * 0.5, false);
-      register('headstock', x, 0, z, scale, z === a ? 0 : Math.PI);
+      const foot = z === a ? firstLift : lastLift;
+      seat(scene, tower, metal, 'headstock', x, foot, z, scale, Math.PI * 0.5, false);
+      register('headstock', x, foot, z, scale, z === a ? 0 : Math.PI);
     }
     for (let line = 0; line < 2; line++) {
       const sag = height * (line ? 0.23 : 0.33)*(1-2*lift);
       function at(u: number): Point {
-        return [x + (line ? 5.8 : -5.8), height - sag * 4 * u * (1 - u) + (lift===.5?28*sin(3*Math.PI*u):0), a + (b - a) * u];
+        return [x + (line ? 5.8 : -5.8), height + (1-u)*firstLift + u*lastLift - sag * 4 * u * (1 - u) + (lift===.5?28*sin(3*Math.PI*u):0), a + (b - a) * u];
       }
       for (let i = 0; i < 50; i++)
         suspension.rod(at(i / 50), at((i + 1) / 50), line ? 0.29 : 0.44, 0x2b2222, 4, undefined, false);
@@ -595,7 +602,7 @@ export function buildWorks(
     const scale = 0.91 + rand() ** 1.63 * 1.14;
     if (flags.some((p) => Math.hypot(x - p.x, z - p.z) < 73)) continue;
     flags.push({ x, z });
-    vane(x, 0, z, scale);
+    vane(x, terrainLift(terrain, x, z), z, scale);
   }
   function animate(t: number) {
     hanging(t);

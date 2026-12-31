@@ -133,7 +133,7 @@ float fade=1.-smoothstep(.32,2.6,span);
 normal=normalize(normal-fade*slopes/max(abs(det),.00001)*.55);`;
 
 export type Finish = 'bed' | 'bank' | 'ivory' | 'timber' | 'pearl';
-export function nacre(kind: Finish, time: T.Uniform<number>, waterLevel=.32) {
+export function nacre(kind: Finish, time: T.Uniform<number>, waterLevel=.32, shaped=false) {
   const water = kind === 'bed' || kind === 'bank';
   const m = new T.MeshStandardMaterial({
     vertexColors: !water,
@@ -142,12 +142,12 @@ export function nacre(kind: Finish, time: T.Uniform<number>, waterLevel=.32) {
     metalness: kind === 'timber' ? 0.21 : 0.064,
   });
   m.name = 'basin/' + kind;
-  m.customProgramCacheKey = () => m.name;
+  m.customProgramCacheKey = () => m.name + (shaped ? '/terrain' : '');
   m.onBeforeCompile = (s) => {
     s.uniforms.flood = time;
     s.uniforms.waterLevel=new T.Uniform(waterLevel);
     s.vertexShader =
-      'varying vec3 shoal;\nvarying vec2 sail;\n' +
+      (shaped ? 'attribute float reliefHeight;\n' : '') + 'varying vec3 shoal;\nvarying vec2 sail;\n' +
       s.vertexShader.replace(
         '#include <project_vertex>',
         `
@@ -156,6 +156,7 @@ export function nacre(kind: Finish, time: T.Uniform<number>, waterLevel=.32) {
       anch=instanceMatrix*anch;
       #endif
       shoal=(modelMatrix*anch).xyz;
+      ${shaped ? 'shoal.y=reliefHeight;' : ''}
       sail=uv;
       #include <project_vertex>`,
       );

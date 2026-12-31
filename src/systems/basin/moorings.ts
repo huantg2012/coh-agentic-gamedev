@@ -1,3 +1,5 @@
+import { terrainLift } from '../crystal/terrain-drape';
+import type { RiftSurface } from '@/generation/world-study/rift-surface';
 import * as T from 'three';
 import { Clay, type Point, mix } from '../cinder/craft';
 import { randomStream } from '../crystal/forest';
@@ -18,6 +20,7 @@ export function moorings(
   holes: Hollow[],
   margin: (x: number, z: number) => number,
   flood=.5,
+  terrain?: RiftSurface,
 ) {
   const rng = randomStream(seed ^ 0x771993);
   const hang = new Clay(),
@@ -72,7 +75,10 @@ export function moorings(
         (run - nose * size) * Math.min(1, Math.max(0, v)) * 0.89 +
         ((run - nose * size) * 0.11 * p.getZ(i)) / nose;
       const forward = offset * flare;
-      p.setXYZ(i, bx + fx * forward + fz * u, y, bz + fz * forward - fx * u);
+      const x = bx + fx * forward + fz * u, z = bz + fz * forward - fx * u;
+      // Keep the end of the rope at its authored height.
+      const foot = (1 - T.MathUtils.smoothstep(v,0,1)) * terrainLift(terrain,x,z);
+      p.setXYZ(i, x, y + foot, z);
     }
     geo.computeVertexNormals();
     berth(scene, geo, porcelain, 'mooring');

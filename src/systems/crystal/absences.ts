@@ -1,3 +1,5 @@
+import { drapeGeometry, terrainLift } from './terrain-drape';
+import type { RiftSurface } from '@/generation/world-study/rift-surface';
 import * as T from 'three';
 import type { Hollow } from '@/generation/world-study/crystal-space';
 import { inlayGeometry, inlayMaterial } from './inlay';
@@ -153,7 +155,7 @@ function currents(g: T.BufferGeometry, h: Hollow, radius: number, peak: number) 
   g.morphAttributes.position = modes;
 }
 
-function ink(t: T.Uniform<number>,cover:number, radius = 0, height = 0, lean = 0) {
+function ink(t: T.Uniform<number>,cover:number, radius = 0, height = 0, lean = 0, shaped = false) {
   // The centre and inverse radii are constant for the entire life of a
   // hollow. A zero horizontal extent selects the detached crown material.
   const basin = new T.Vector3(
@@ -174,6 +176,7 @@ function ink(t: T.Uniform<number>,cover:number, radius = 0, height = 0, lean = 0
       slope: new T.Uniform(slope),
     },
     vertexShader: `
+      ${shaped ? 'attribute float reliefHeight;' : ''}
       varying vec3 p,n,heart;
       #include <fog_pars_vertex>
       #include <morphtarget_pars_vertex>
@@ -181,6 +184,7 @@ function ink(t: T.Uniform<number>,cover:number, radius = 0, height = 0, lean = 0
         #include <begin_vertex>
         #include <morphtarget_vertex>
         heart=modelMatrix[3].xyz;
+        ${shaped ? 'heart.y+=position.y-reliefHeight;' : ''}
         p=(modelMatrix*vec4(transformed,1.)).xyz;n=mat3(modelMatrix)*normal;
         vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);
         gl_Position=projectionMatrix*mvPosition;
@@ -212,13 +216,14 @@ function ink(t: T.Uniform<number>,cover:number, radius = 0, height = 0, lean = 0
         vec3 grad=cross(dFdx(p),dFdy(p));
         vec3 face=grad*inversesqrt(max(1.e-13,dot(grad,grad)));
         float fall=1.-clamp(.57*abs(dot(face,eye))+.43*abs(dot(n,eye)),0.,1.);
-        float root=exp(-abs(p.y)*.095);
+        float localY=basin.x>0.?p.y-heart.y:p.y;
+        float root=exp(-abs(localY)*.095);
         // Two crossing currents travel through the skin. Sample the second
         // one deeper along the view ray so that the dark core has parallax.
         // In the neck, look into the volume instead of tracing the hard
         // steps in the collision contour. Neither the depth nor the mask moves.
         vec3 centre=heart+vec3(0.,30.,0.);
-        float core=basin.x>0.?1.-smoothstep(3.,27.,abs(p.y-30.)):0.;
+        float core=basin.x>0.?1.-smoothstep(3.,27.,abs(localY-30.)):0.;
         vec3 layer=p-eye*max(0.,dot(p-centre,eye));
         vec3 q=mix(p,layer,.37*core);
         vec3 inner=q-eye*(18.+9.*core);
@@ -237,7 +242,7 @@ function ink(t: T.Uniform<number>,cover:number, radius = 0, height = 0, lean = 0
         float curlEdge=abs(.62*fold+.34*whirl+.12*tear-.54);
         float seam=1.-smoothstep(.002,.022+min(.052,fwidth(curlEdge)*.29),curlEdge);
         float plume=smoothstep(.53,.94,whirl+.17*under)*(.23+.77*tear);
-        float rim=pow(fall,2.5)+.46*exp(-abs(p.y)*.41);
+        float rim=pow(fall,2.5)+.46*exp(-abs(localY)*.41);
         float thread=pow(fall,6.)*1.64+pow(tear,6.)*(.056+root*.34);
         vec3 c=vec3(.00038,.00057,.0012)*wave;
         c+=vec3(.014,.069,.087)*plume*(.22+under)*whirl;
@@ -255,7 +260,7 @@ function ink(t: T.Uniform<number>,cover:number, radius = 0, height = 0, lean = 0
         // absorbs both the lamp and the moving highlights around it.
         float tide=smoothstep(.24,.72,whirl+.22*under);
         float shell=smoothstep(.03,.31,fall+root+.17*plume+.29*(1.-core));
-        float lip=smoothstep(31.,43.,p.y)*(1.-smoothstep(72.,113.,p.y))*smoothstep(.22,.71,wave);
+        float lip=smoothstep(31.,43.,localY)*(1.-smoothstep(72.,113.,localY))*smoothstep(.22,.71,wave);
         c+=vec3(.051,.164,.171)*lip*ragged*whirl;
         c+=vec3(.27,.49,.46)*lip*seam*(fold+.13)*dust;
         c+=vec3(.028,.119,.147)*shell*tide*(.23+.77*fold)*(.21+.79*ragged);
@@ -271,7 +276,7 @@ function ink(t: T.Uniform<number>,cover:number, radius = 0, height = 0, lean = 0
           float glint=.026+.974*smoothstep(.38,.81,.61*tear+.52*whirl+.17*cut);
           float dustLine=exp(-abs(ring-.047-.049*fold)*95.);
           vec3 absent=vec3(.00013,.00026,.00057)*(.31+under);
-          float gate=smoothstep(2.,13.,p.y);
+          float gate=smoothstep(2.,13.,localY);
           vec3 film=c*(.39+.42*ramp);
           film+=vec3(.028,.151,.136)*caustic*(.28+wave)*(.24+fold)*(.26+glint);
           vec3 silver=mix(vec3(.165,.47,.422),vec3(.79,.53,.26),smoothstep(.72,.94,under));
@@ -281,7 +286,7 @@ function ink(t: T.Uniform<number>,cover:number, radius = 0, height = 0, lean = 0
           c+=vec3(.014,.056,.051)*smoothstep(.57,.89,fall)*wave*ramp;
           // Fade the exposed grid seam to wet shadow. A few veins leak out
           // between the embedded splinters, several units above the floor.
-          float foot=smoothstep(-.32,8.+8.*fold,p.y+2.*(tear-.5));
+          float foot=smoothstep(-.32,8.+8.*fold,localY+2.*(tear-.5));
           c=mix(vec3(.0012,.0042,.0051),c,foot);
           c+=vec3(.035,.16,.129)*seam*(.19+under)*ragged*(1.-foot)*foot;
         } else {
@@ -319,7 +324,7 @@ function ink(t: T.Uniform<number>,cover:number, radius = 0, height = 0, lean = 0
   });
 }
 
-export function absences(scene: T.Scene, hollows: Hollow[], random: () => number,cover=.5) {
+export function absences(scene: T.Scene, hollows: Hollow[], random: () => number,cover=.5, terrain?: RiftSurface) {
   if (!hollows.length) return () => {};
   const t = new T.Uniform(0);
   const crown = ink(t,cover);
@@ -330,12 +335,12 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
   // instance transforms immutable (they are part of the frozen layout check).
   const suspended = inlayMaterial();
   const finish = suspended.onBeforeCompile.bind(suspended);
-  suspended.customProgramCacheKey = () => stone.customProgramCacheKey() + '-suspended';
+  suspended.customProgramCacheKey = () => stone.customProgramCacheKey() + (terrain ? '-suspended-hill' : '-suspended');
   suspended.onBeforeCompile = (shader, renderer) => {
     finish(shader, renderer);
     shader.uniforms.currentTime = t;
     shader.vertexShader =
-      'uniform float currentTime;\n' +
+      (terrain ? 'attribute float floatingChip;\n' : '') + 'uniform float currentTime;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
@@ -345,7 +350,7 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
       float drag=currentTime*(1.8+.63*sin(phase)) + phase;
       // The embedded chips have a buried centre. They share the draw but
       // never leave the seam when the fragments above them start to drift.
-      if(base.y>0.){
+      if(${terrain ? 'floatingChip' : 'base.y'}>0.){
         transformed.y+=.31+1.12*sin(drag)+.38*sin(1.61*drag);
         transformed.x+=1.45*cos(drag);
       }
@@ -356,14 +361,23 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
   const transform = new T.Object3D();
   for (const h of hollows) {
     const { g, radius, tip, peak } = shell(h);
-    const missing = new T.Mesh(g, ink(t,cover, radius, peak, h.x * 0.017 + h.z * 0.031));
+    drapeGeometry(g, terrain, h.x, h.z, true);
+    if (terrain) g.boundingSphere!.radius += radius * 0.85;
+    const capLift = terrainLift(terrain, tip.x, tip.z);
+    const missing = new T.Mesh(g, ink(t,cover, radius, peak, h.x * 0.017 + h.z * 0.031, !!terrain));
     missing.position.set(h.x, 0, h.z);
     missing.updateMatrixWorld();
     missing.name = 'crystal-absence';
     missing.castShadow = true;
     scene.add(missing);
     const loose = h.edges.length * 3;
-    const ash = new T.InstancedMesh(splinter, suspended, loose + h.edges.length * 2);
+    const chips = terrain ? splinter.clone() : splinter;
+    const ash = new T.InstancedMesh(chips, suspended, loose + h.edges.length * 2);
+    if (terrain) {
+      // Height alone cannot distinguish airborne chips from embedded ones on a hill.
+      const airborne = new Float32Array(ash.count).fill(1, 0, loose);
+      chips.setAttribute('floatingChip', new T.InstancedBufferAttribute(airborne, 1));
+    }
     ash.name = 'absence-drift';
     for (let i = 0; i < loose; i++) {
       const [x, z, X, Z] = h.edges[Math.floor(i / 3)]!;
@@ -381,6 +395,7 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
       );
       transform.rotation.set(0, -spin + 0.8, 0.18 + lift * 0.65, 'YXZ');
       transform.scale.set(width, length, width * 0.67);
+      transform.position.y += terrainLift(terrain, transform.position.x, transform.position.z);
       transform.updateMatrix();
       ash.setMatrixAt(i, transform.matrix);
     }
@@ -401,6 +416,7 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
       transform.position.set(a + Math.sin(angle) * outward, -0.28, b - Math.cos(angle) * outward);
       transform.rotation.set(0, -angle - 0.54 * tilt, (lead ? 0.82 : -0.56) + 0.32 * tilt, 'YXZ');
       transform.scale.set(size, 4.3 + 3.8 * size + 2.9 * fracture, size * 0.74);
+      transform.position.y += terrainLift(terrain, transform.position.x, transform.position.z);
       transform.updateMatrix();
       ash.setMatrixAt(i, transform.matrix);
     }
@@ -497,7 +513,7 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
       debris.setMatrixAt(j, transform.matrix);
     }
     orbit.add(debris);
-    const orbitY = Math.max(peak - 5, 42 + radius * 0.75);
+    const orbitY = capLift + Math.max(peak - 5, 42 + radius * 0.75);
     const weights = missing.morphTargetInfluences!;
     const speed = 1.04 + 0.095 * Math.cos(3 * h.phase);
     const speeds = [0.89, 2.06, -1.53, 2.83];
@@ -522,7 +538,7 @@ export function absences(scene: T.Scene, hollows: Hollow[], random: () => number
         const d = radius * (j ? 0.84 : 0.34) * (1 + 0.24 * Math.sin(phase + 0.36));
         part.position.set(
           tip.x + dx + d * Math.cos(angle),
-          peak +
+          peak + capLift +
             radius * (j ? 0.22 : 0.365) +
             9 +
             j * 2 +

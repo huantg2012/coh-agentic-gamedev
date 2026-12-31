@@ -1,3 +1,5 @@
+import { drapeGeometry, terrainLift } from '../crystal/terrain-drape';
+import type { RiftSurface } from '@/generation/world-study/rift-surface';
 import * as T from 'three';
 import type { Hollow } from '@/generation/world-study/crystal-space';
 import { randomStream } from '../crystal/forest';
@@ -67,15 +69,17 @@ export function throatField(h: Hollow, height: number) {
   return mesh.geometry();
 }
 
-function blackAir(h: Hollow, time: T.Uniform<number>,lift:number) {
+function blackAir(h: Hollow, time: T.Uniform<number>,lift:number, shaped: boolean) {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     uniforms: { clock: time, kilnLift:{value:lift}, origin: new T.Uniform(new T.Vector3(h.x, h.phase, h.z)) },
     vertexShader: `
+      ${shaped ? 'attribute float reliefHeight;' : ''}
       uniform float clock,kilnLift; uniform vec3 origin;
       varying vec3 p,n,e; varying float height;
       void main() {
         p=position-vec3(origin.x,0.,origin.z);
+        ${shaped ? 'p.y=reliefHeight;' : ''}
         height=uv.y;
         vec3 pt=position;
         float motion=smoothstep(32.,52.,p.y)*(1.-smoothstep(.83,1.,height));
@@ -257,11 +261,12 @@ export function breath(
   time: T.Uniform<number>,
   spawn: { x: number; y: number },
   lift=0,
+  terrain?: RiftSurface,
 ) {
   const pieces: T.Object3D[] = [];
   const rings = [throat(0), throat(1)];
   const ceramic = fired('kiln');
-  const motions: { mesh: T.Mesh; angle: number; y: number }[] = [];
+  const motions: { mesh: T.Mesh; angle: number; y: number; ground: number }[] = [];
   const first = [...hollows].sort(
     (a, b) => Math.hypot(a.x - spawn.x, a.z - spawn.y) - Math.hypot(b.x - spawn.x, b.z - spawn.y),
   )[0];
@@ -269,14 +274,17 @@ export function breath(
     const rand = randomStream(Math.round(10491 * h.phase) + 395);
     const big = h === first || index % 3 === 0;
     const height = flueHeight(h, big);
-    const core = seat(scene, throatField(h, height), blackAir(h, time,lift), 'flue');
+    const ground = terrainLift(terrain,h.x,h.z);
+    const shape = drapeGeometry(throatField(h, height), terrain, 0, 0, true);
+    const core = seat(scene, shape, blackAir(h, time, lift, !!terrain), 'flue');
     const column = sand(h, height, time, big);
+    column.position.y = ground;
     scene.add(column);
-    const litter = seat(scene, clinker(h), ceramic, 'clinker', 0, 0, 0, 1, 0, false);
+    const litter = seat(scene, drapeGeometry(clinker(h), terrain), ceramic, 'clinker', 0, 0, 0, 1, 0, false);
     pieces.push(core, column, litter);
     const ring = rings[index % 2]!;
     if (big) {
-      const hoop = seat(scene, ring, ceramic, 'throat', h.x, height, h.z, 1.09 + rand() * 0.14, h.phase);
+      const hoop = seat(scene, ring, ceramic, 'throat', h.x, height + ground, h.z, 1.09 + rand() * 0.14, h.phase);
       hoop.rotation.z = lift*Math.PI + 0.084 + 0.147 * rand();
       hoop.updateMatrix();
       pieces.push(hoop);
@@ -386,17 +394,17 @@ export function breath(
         angle,
       );
     }
-    pieces.push(seat(scene, ledgeBank.geometry(), ceramic, 'sill', h.x, 0, h.z));
-    const flecks = seat(scene, grit.geometry(), ceramic, 'suspended', h.x, 0, h.z, 1, h.phase, false);
+    pieces.push(seat(scene, drapeGeometry(ledgeBank.geometry(), terrain, h.x, h.z), ceramic, 'sill', h.x, 0, h.z));
+    const flecks = seat(scene, grit.geometry(), ceramic, 'suspended', h.x, ground, h.z, 1, h.phase, false);
     pieces.push(flecks);
-    motions.push({ mesh: flecks, angle: h.phase, y: h.height });
+    motions.push({ mesh: flecks, angle: h.phase, y: h.height, ground });
   }
   return {
     pieces,
     animate(t: number) {
-      for (const { mesh, angle, y } of motions) {
+      for (const { mesh, angle, y, ground } of motions) {
         mesh.rotation.y = angle + 0.078 * sin(t * 0.424 + angle);
-        mesh.position.y = sin(t * 0.75 + y) * (1.17+lift*6.1)+lift*6;
+        mesh.position.y = ground + sin(t * 0.75 + y) * (1.17+lift*6.1)+lift*6;
         mesh.updateMatrix();
       }
     },

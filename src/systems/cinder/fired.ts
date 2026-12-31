@@ -153,7 +153,7 @@ const slope = /* glsl */ `
 `;
 
 export type Finish = 'sediment' | 'brick' | 'porcelain' | 'iron' | 'kiln' | 'chips';
-export function fired(kind: Finish, distant = false, lift=0) {
+export function fired(kind: Finish, distant = false, lift=0, shaped=false) {
   const mat = new T.MeshStandardMaterial({
     vertexColors: kind !== 'sediment' && kind !== 'chips',
     side: T.DoubleSide,
@@ -161,14 +161,14 @@ export function fired(kind: Finish, distant = false, lift=0) {
     metalness: kind === 'iron' ? 0.47 : 0.03,
   });
   mat.name = 'Cinder/' + kind;
-  mat.customProgramCacheKey = () => kind + ':' + Number(distant) + ':' + lift;
+  mat.customProgramCacheKey = () => kind + ':' + Number(distant) + ':' + lift + (shaped ? '/terrain' : '');
   mat.onBeforeCompile = (s) => {
     s.uniforms.kilnLift=new T.Uniform(lift);
     // Three passes material.defines by reference after generating the key.
     // Changing it in place would miss the warmed program on the first kill.
     if (kind === 'porcelain') s.defines = { ...s.defines, CRAQUELURE: 1 };
     s.vertexShader =
-      'varying vec3 kilnP;\nvarying vec2 kilnUV;\n' +
+      (shaped ? 'attribute float reliefHeight;\n' : '') + 'varying vec3 kilnP;\nvarying vec2 kilnUV;\n' +
       s.vertexShader.replace(
         '#include <project_vertex>',
         `
@@ -177,6 +177,7 @@ export function fired(kind: Finish, distant = false, lift=0) {
         anchor=instanceMatrix*anchor;
       #endif
       kilnP=(modelMatrix*anchor).xyz;
+      ${shaped ? 'kilnP.y=reliefHeight;' : ''}
       kilnUV=uv;
       #include <project_vertex>`,
       );

@@ -1,3 +1,4 @@
+import { drapeGeometry, drapeInstance, terrainBed, terrainLift } from '../crystal/terrain-drape';
 import * as T from 'three';
 import { TileType } from '@/types/game-types';
 import { forestMargin, forestPressure } from '@/generation/world-study/crystal-space';
@@ -155,9 +156,27 @@ function chips(rand: () => number) {
   return shards.geometry();
 }
 
-function shore(w: number, h: number, margin: (x: number, z: number) => number) {
+function shore(w: number, h: number, margin: (x: number, z: number) => number, terrain?: MasterWorld['surface']) {
   const step = 16,
     pad = 528;
+  const rise = (x: number, z: number) => {
+    const d = Math.max(0, -margin(x, z) - 24);
+    // An apron of loose scree lies underneath the kilns. Beyond their
+    // loading floor the ridge climbs again in long, oblique folds.
+    const run = x + 0.21 * z,
+      across = z - 0.36 * x;
+    const swell = sin(0.013 * run + 0.3 * sin(0.044 * across)) + cos(0.015 * across + sin(0.023 * run));
+    const foot = (0.109 + 0.031 * swell) * Math.min(d, 221);
+    const fold = 0.48 + 0.21 * swell + 0.086 * sin(0.035 * across - 0.008 * x);
+    const wall =
+      foot +
+      Math.max(0, d - 148) * (0.047 + 0.41 * fold) +
+      Math.min(1, d / 110) *
+        (3.48 * sin(0.067 * run + 0.079 * across) + 4.57 * cos(0.047 * across + 0.027 * x));
+    const terrace = Math.floor(wall / 4.6) * 4.6;
+    return d === 0 ? 0 : 0.76 * wall + 0.24 * terrace;
+  };
+  if (terrain) return terrainBed(terrain, pad, rise);
   const cols = Math.ceil((w + pad * 2) / step) + 1,
     rows = Math.ceil((h + pad * 2) / step) + 1;
   const vertices = [],
@@ -166,21 +185,7 @@ function shore(w: number, h: number, margin: (x: number, z: number) => number) {
     for (let i = 0; i < cols; i++) {
       const x = i * step - pad,
         z = j * step - pad;
-      const d = Math.max(0, -margin(x, z) - 24);
-      // An apron of loose scree lies underneath the kilns. Beyond their
-      // loading floor the ridge climbs again in long, oblique folds.
-      const run = x + 0.21 * z,
-        across = z - 0.36 * x;
-      const swell = sin(0.013 * run + 0.3 * sin(0.044 * across)) + cos(0.015 * across + sin(0.023 * run));
-      const foot = (0.109 + 0.031 * swell) * Math.min(d, 221);
-      const fold = 0.48 + 0.21 * swell + 0.086 * sin(0.035 * across - 0.008 * x);
-      const wall =
-        foot +
-        Math.max(0, d - 148) * (0.047 + 0.41 * fold) +
-        Math.min(1, d / 110) *
-          (3.48 * sin(0.067 * run + 0.079 * across) + 4.57 * cos(0.047 * across + 0.027 * x));
-      const terrace = Math.floor(wall / 4.6) * 4.6;
-      vertices.push(x, d === 0 ? 0 : 0.76 * wall + 0.24 * terrace, z);
+      vertices.push(x, rise(x,z), z);
       const k = j * cols + i;
       if (j > 0 && i > 0) faces.push(k - cols - 1, k - 1, k, k, k - cols, k - cols - 1);
     }
@@ -232,6 +237,7 @@ function gritField(scene: T.Scene, world: MasterWorld, seed: number, bed: T.Mesh
     tile.position.set(x, -0.068, z);
     tile.scale.set(u, u * (0.76 + random() * 0.72), u);
     tile.updateMatrix();
+    if (world.surface) drapeInstance(tile.matrix, world.surface, true);
     darken(x - u * 0.81, z + u * 0.5, u * 8.36);
     blocks.get(cell)!.push(tile.matrix.clone());
   }
@@ -257,7 +263,7 @@ function gritField(scene: T.Scene, world: MasterWorld, seed: number, bed: T.Mesh
     `,
     );
   };
-  bed.customProgramCacheKey = () => `sediment/contacts/${sw}/${sh}`;
+  bed.customProgramCacheKey = () => `sediment/contacts/${sw}/${sh}${world.surface ? '/terrain' : ''}`;
   const batches: { batch: FieldBatch; x: number; z: number }[] = [];
   const box = new T.Box3();
   for (const [key, matrices] of blocks) {
@@ -288,7 +294,7 @@ function gritField(scene: T.Scene, world: MasterWorld, seed: number, bed: T.Mesh
 /** The workshop, expedition and recovery call this same generator. It
  * consumes final terrain and never places or moves a gameplay object. */
 export function raiseKilns(scene: T.Scene, world: MasterWorld) {
-  const { layout, crystalSpace: space } = world;
+  const { layout, crystalSpace: space, surface } = world;
   if (!space) throw new Error('余烬脊缺少第一人称通行边界');
   const seed = layout.seed,
     map = layout.tileMap;
@@ -301,12 +307,12 @@ export function raiseKilns(scene: T.Scene, world: MasterWorld) {
   const dome = stormDeck(lift),
     drift = looseAsh(seed, lift);
   scene.add(dome, drift.cloud);
-  const rock = fired('sediment', false, lift),
+  const rock = fired('sediment', false, lift, !!surface),
     cut = fired('kiln');
-  const bed = seat(scene, shore(w, h, margin), rock, 'bed', 0, 0, 0, 1, 0, false);
+  const bed = seat(scene, shore(w, h, margin, surface), rock, 'bed', 0, 0, 0, 1, 0, false);
   const talus = gritField(scene, world, seed ^ 0x1da, rock);
-  const works = buildWorks(scene, w, h, layout.spawnPoint, margin, seed, time, lift);
-  const flues = breath(scene, space.hollows, time, layout.spawnPoint,lift);
+  const works = buildWorks(scene, w, h, layout.spawnPoint, margin, seed, time, lift, surface);
+  const flues = breath(scene, space.hollows, time, layout.spawnPoint,lift,surface);
   const strata = [scarp(91), scarp(283), scarp(1831), scarp(1912)];
   const sx = layout.spawnPoint.x,
     sz = layout.spawnPoint.y;
@@ -314,6 +320,7 @@ export function raiseKilns(scene: T.Scene, world: MasterWorld) {
   const heels: { x: number; z: number; size: number }[] = [];
   function fin(x: number, y: number, z: number, size: number, yaw: number, stretch: number) {
     heels.push({ x, z, size });
+    y += terrainLift(surface,x,z);
     const m = seat(scene, strata[ordinal++ % strata.length]!, cut, 'scarp', x, y, z, size, yaw);
     m.scale.y *= stretch;
     m.updateMatrix();
@@ -326,7 +333,10 @@ export function raiseKilns(scene: T.Scene, world: MasterWorld) {
     // first projecting erosion lip starts above the player's full eye band.
     const g = forestRock(mesh);
     seat(scene, g, rock, mesh.spec.blocking ? 'shoulder' : 'fan', 0, 0, 0, 1, 0, !!mesh.spec.blocking);
-    if (!mesh.spec.blocking) continue;
+    if (!mesh.spec.blocking) {
+      drapeGeometry(g, surface, 0, 0, true);
+      continue;
+    }
     const pos = g.getAttribute('position');
     let summit = -1,
       x = 0,
@@ -337,12 +347,13 @@ export function raiseKilns(scene: T.Scene, world: MasterWorld) {
       x = pos.getX(i);
       z = pos.getZ(i);
     }
+    drapeGeometry(g, surface, 0, 0, true);
     if (summit > 36) {
       const cross = 0.91 + rand() * 0.3;
       const size = Math.min(1.27, mesh.spec.width / 108) * cross;
       const foot = Math.max(32.5 + size * 6.5, summit - 16);
       fin(x, foot, z, size, -0.76 + rand() * 0.54, 0.68 + rand() * 0.63);
-      works.vane(x + 3, summit - 6, z - 5, 0.89 + rand() * 0.28);
+      works.vane(x + 3, summit - 6 + terrainLift(surface, x, z), z - 5, 0.89 + rand() * 0.28);
     }
   }
   // Crests beyond the edge can have deep undercuts. Even the broadest lip
@@ -403,7 +414,7 @@ export function raiseKilns(scene: T.Scene, world: MasterWorld) {
       }
     }
   }
-  keys.forEach((vein) => seat(scene, vein.geometry(), cut, 'peel', 0, 0, 0, 1, 0, false));
+  keys.forEach((vein) => seat(scene, drapeGeometry(vein.geometry(), surface), cut, 'peel', 0, 0, 0, 1, 0, false));
   return {
     dome,
     drift,

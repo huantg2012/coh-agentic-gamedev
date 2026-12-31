@@ -1,3 +1,5 @@
+import { drapeGeometry, drapeInstance, terrainBed, terrainLift } from './terrain-drape';
+import { rockVerticalScale, type RiftSurface } from '@/generation/world-study/rift-surface';
 import { fieldBounds, FieldBatch, fieldCellSize } from './forest-batch';
 import { saltDrift } from './drift';
 import { fordModels, type FordModel } from './ford';
@@ -56,7 +58,8 @@ class Field {
     cell.matrices.push(m.matrix.clone());
     cell.colors.push(new T.Color(color));
   }
-  build(scene: T.Scene, groundBatches: GroundBatch[]) {
+  build(scene: T.Scene, groundBatches: GroundBatch[], terrain?: RiftSurface) {
+    const followSlope = ['stone', 'ford/shelf', 'ford/steps', 'ford/seam'].includes(this.name);
     const box = fieldBounds(this.name, this.geo);
     const transformed = new T.Box3();
     for (const [cell, { matrices, colors }] of this.cells) {
@@ -67,6 +70,7 @@ class Field {
       batch.receiveShadow = true;
       if (box && !this.shadow && matrices.length > 8) batch.enableTiles();
       matrices.forEach((matrix, i) => {
+        if (terrain) drapeInstance(matrix, terrain, followSlope);
         batch.setMatrixAt(i, matrix);
         batch.setColorAt(i, colors[i]!);
         if (box) batch.include(i, transformed.copy(box).applyMatrix4(matrix).expandByScalar(0.001), matrix);
@@ -107,14 +111,16 @@ float veinCoverage(float distanceToVein,float width,float span){
 }
 `;
 
-function groundMaterial(tide: T.Uniform<number>,crust:number) {
+function groundMaterial(tide: T.Uniform<number>,crust:number, shaped: boolean) {
   const material = new T.MeshStandardMaterial({ roughness: 0.56, metalness: 0.18, side: T.DoubleSide });
+  if (shaped) material.customProgramCacheKey = () => 'forest/terrain';
   material.onBeforeCompile = (s) => {
     s.uniforms.fordTide = tide;
     s.uniforms.crystalCover=new T.Uniform(crust);
     s.vertexShader =
-      'varying vec3 vRock;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock=position;');
+      (shaped ? 'attribute float reliefHeight;\n' : '') + 'varying vec3 vRock;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock=position;' +
+        (shaped ? 'vRock.y=reliefHeight;' : ''));
     s.fragmentShader =
       'varying vec3 vRock; uniform float fordTide,crystalCover;\n' +
       mineralFilter +
@@ -316,7 +322,7 @@ export function forestRock(mesh: MasterWorld['meshes'][number]) {
   const positions = mesh.positions.slice();
   for (let i = 0; i < positions.length; i += 3) {
     const z = positions[i + 1]!;
-    positions[i + 1] = Math.max(0, positions[i + 2]!) * 1.4;
+    positions[i + 1] = Math.max(0, positions[i + 2]!) * rockVerticalScale;
     positions[i + 2] = z;
   }
   const geometry = new T.BufferGeometry();
@@ -355,7 +361,7 @@ export function forestRock(mesh: MasterWorld['meshes'][number]) {
   // Low deposits are walkable in the simulation. Bake the actual shallow
   // relief here so the viewer and the strata shader see the same heights.
   if (!mesh.spec.blocking) {
-    relief.scale(1, Math.min(0.44, 1.19 / Math.max(1, mesh.bounds.maxZ * 1.4)), 1);
+    relief.scale(1, Math.min(0.44, 1.19 / Math.max(1, mesh.bounds.maxZ * rockVerticalScale)), 1);
     relief.translate(0, -0.13, 0);
   }
   relief.computeVertexNormals();
@@ -369,6 +375,7 @@ export function mineralVein(
   geometry: T.BufferGeometry,
   density: number,
   emit: Field['add'],
+  terrain?: RiftSurface,
 ) {
   const random = randomStream(mesh.spec.seed ^ Math.imul(mesh.spec.id, 0x8f4a3));
   const positions = geometry.attributes.position!.array;
@@ -404,10 +411,16 @@ export function mineralVein(
     const lean = -0.54 - 0.42 * random(),
       spin = fibreYaw + 0.29 * (random() - 0.5),
       inset = len * 0.25;
+    const ax = positions[chosen]!, az = positions[chosen + 2]!;
+    const bx = ax + Math.cos(spin) * Math.sin(lean) * inset;
+    const bz = az - Math.sin(spin) * Math.sin(lean) * inset;
+    // Field.build lifts the instance at its origin. Compensate for the offset
+    // so a leaning crystal still passes through its actual rock socket.
+    const correction = terrainLift(terrain, ax, az) - terrainLift(terrain, bx, bz);
     emit(
-      positions[chosen]! + Math.cos(spin) * Math.sin(lean) * inset,
-      positions[chosen + 1]! - Math.cos(lean) * inset,
-      positions[chosen + 2]! - Math.sin(spin) * Math.sin(lean) * inset,
+      bx,
+      positions[chosen + 1]! - Math.cos(lean) * inset + correction,
+      bz,
       r,
       len,
       lean,
@@ -426,7 +439,8 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     tile = map.tileSize;
   const tide = new T.Uniform(0);
   const crust=world.definition?.grade==='severe'?1:world.definition?.grade==='medium'?.5:0;
-  const ground = groundMaterial(tide,crust);
+  const terrain = world.surface;
+  const ground = groundMaterial(tide,crust, !!terrain);
   const drift = saltDrift(
     randomStream(world.layout.seed),
     384 - 84 * crust,
@@ -472,7 +486,7 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
       !old ||
       (spawn && Math.hypot(x - spawn.x, z - spawn.y) < Math.hypot(old.x - spawn.x, old.z - spawn.y))
     )
-      sights.set(model.id, { x, y, z, angle, size, vertical });
+      sights.set(model.id, { x, y: y + terrainLift(terrain, x, z), z, angle, size, vertical });
     for (const field of accents.get(model)!) field.add(x, y, z, size, vertical, 0, angle, tint);
   }
   const detail = randomStream(world.layout.seed ^ 0x538fb2);
@@ -587,17 +601,16 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   const space = world.crystalSpace!;
   const margin = (x: number, z: number) => forestMargin(space, x, z);
   const firstHollow = scene.children.length;
-  const pulse = absences(scene, space.hollows, randomStream(world.layout.seed ^ 0x93b2),crust);
+  const pulse = absences(scene, space.hollows, randomStream(world.layout.seed ^ 0x93b2),crust,terrain);
   const hollowParts = scene.children.slice(firstHollow);
-  const branches = spawn ? crystalCanopy(scene, spawn, space.hollows, world.layout.seed, crust) : undefined;
+  const branches = spawn ? crystalCanopy(scene, spawn, space.hollows, world.layout.seed, crust, terrain) : undefined;
   const sprout = randomStream(world.layout.seed ^ 0x481ab);
   function spire(x: number, z: number, size: number, angle: number, foot: number, variant: number) {
     const tint = [0xfff2db, 0xe2edff, 0xc0d6d2][Math.floor(3 * sprout())]!;
     const width = size * (0.79 + 0.36 * sprout());
     for (const part of specimens[variant]!) part.add(x, foot, z, width, size, 0, angle, tint, size);
   }
-  // Walkable ground continues into distant swells. Rise only beyond the
-  // playable margin; the underlying physics surface stays exactly level.
+  // Keep the distant swells separate from the playable height field.
   const land: number[] = [],
     faces: number[] = [];
   function rise(x: number, z: number) {
@@ -612,7 +625,7 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   const span = tile * 2,
     pad = 480;
   const width = Math.ceil((map.cols * tile + 2 * pad) / span) + 1;
-  for (let z = -pad; z <= map.rows * tile + pad; z += span) {
+  if (!terrain) for (let z = -pad; z <= map.rows * tile + pad; z += span) {
     for (let i = 0; i < width; i++) {
       const x = i * span - pad,
         k = land.length / 3;
@@ -739,10 +752,12 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   if (spawn) trail(spawn.x - 6, spawn.y, 1.36, 10);
   for (let n = 0; n < (map.cols * map.rows) / 1034; n++)
     trail(detail() * map.cols * tile, detail() * map.rows * tile, detail() * 6.28, 6 + detail() * 12);
-  const floor = new T.BufferGeometry();
-  floor.setAttribute('position', new T.Float32BufferAttribute(land, 3));
-  floor.setIndex(faces);
-  floor.computeVertexNormals();
+  const floor = terrain ? terrainBed(terrain, pad, rise) : new T.BufferGeometry();
+  if (!terrain) {
+    floor.setAttribute('position', new T.Float32BufferAttribute(land, 3));
+    floor.setIndex(faces);
+    floor.computeVertexNormals();
+  }
   const bed = new T.Mesh(floor, ground);
   bed.name = 'continuous-forest';
   bed.receiveShadow = true;
@@ -754,8 +769,10 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     rock.castShadow = !!mesh.spec.blocking;
     rock.name = mesh.spec.shapeProfile ?? mesh.spec.family;
     scene.add(rock);
-    if (!mesh.spec.blocking) continue;
-    const { x, z, summit } = mineralVein(mesh, geometry, density, crystal.add.bind(crystal));
+    const vein = mesh.spec.blocking ? mineralVein(mesh, geometry, density, crystal.add.bind(crystal), terrain) : null;
+    drapeGeometry(geometry, terrain, 0, 0, true);
+    if (!vein) continue;
+    const { x, z, summit } = vein;
     if (summit > 75) {
       const size = 137 + sprout() * 69;
       spire(x, z, size, sprout() * 6.28, Math.max(33 + 0.16 * size, summit - 12), 1);
@@ -902,7 +919,7 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     }
   const groundBatches: GroundBatch[] = [];
   for (const field of [crystal, grass, heads, stone, ...specimens.flat(), ...[...accents.values()].flat()])
-    field.build(scene, groundBatches);
+    field.build(scene, groundBatches, terrain);
   return {
     dome,
     bed,

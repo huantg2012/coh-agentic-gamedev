@@ -1,3 +1,4 @@
+import { drapeGeometry, terrainBed, terrainLift } from '../crystal/terrain-drape';
 import * as T from 'three';
 import type { MasterWorld } from '@/generation/world-study/r100-master-world';
 import { forestMargin, forestPressure } from '@/generation/world-study/crystal-space';
@@ -14,9 +15,20 @@ import { shoals } from './shoal';
 import { oversea, spindrift } from './tide';
 import { berth, nacre } from './nacre';
 
-function floodplain(w: number, h: number, margin: (x: number, z: number) => number) {
+function floodplain(w: number, h: number, margin: (x: number, z: number) => number, terrain?: MasterWorld['surface']) {
   const pad = 660,
     step = 12;
+  const apron = (x: number, z: number) => {
+    const rise = Math.max(0, -margin(x, z) - 19);
+    const seiche = Math.sin(0.23 * x + z * 0.16) + 0.8 * Math.cos(0.117 * z - 0.088 * x);
+    if (terrain && !rise) return 0;
+    return (
+      -0.086 +
+      0.082 * seiche +
+      Math.min(1, rise / 148) *
+        Math.max(0, 10 + 4 * seiche + 6 * Math.sin(x * 0.06) + 5 * Math.sin(z * 0.021)));
+  };
+  if (terrain) return terrainBed(terrain, pad, apron);
   const cols = Math.ceil((w + 2 * pad) / step) + 1,
     rows = Math.ceil((h + 2 * pad) / step) + 1;
   const g = new T.BufferGeometry();
@@ -26,14 +38,7 @@ function floodplain(w: number, h: number, margin: (x: number, z: number) => numb
     for (let i = 0; i < cols; i++) {
       const x = i * step - pad,
         z = j * step - pad;
-      const rise = Math.max(0, -margin(x, z) - 19);
-      const seiche = Math.sin(0.23 * x + z * 0.16) + 0.8 * Math.cos(0.117 * z - 0.088 * x);
-      const y =
-        -0.086 +
-        0.082 * seiche +
-        Math.min(1, rise / 148) *
-          Math.max(0, 10 + 4 * seiche + 6 * Math.sin(x * 0.06) + 5 * Math.sin(z * 0.021));
-      points.push(x, y, z);
+      points.push(x, apron(x, z), z);
       if (i && j) {
         const n = j * cols + i;
         faces.push(n - cols - 1, n - 1, n, n, n - cols, n - cols - 1);
@@ -53,7 +58,7 @@ export interface Sounding {
   angle: number;
 }
 export function raiseBasin(scene: T.Scene, world: MasterWorld) {
-  const { crystalSpace: space, layout } = world;
+  const { crystalSpace: space, layout, surface } = world;
   if (!space) throw new Error('破膜盆地缺少第一人称通行边界');
   const { seed, tileMap } = layout;
   const w = tileMap.cols * tileMap.tileSize,
@@ -64,8 +69,8 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
   const dome = oversea(time,flood),
     drift = spindrift(seed, time, flood);
   scene.add(dome, drift.cloud);
-  const bed = berth(scene, floodplain(w, h, margin), nacre('bed', time,flood), 'bed', [0, 0, 0], 1, 0, false);
-  const bank = nacre('bank', time);
+  const bed = berth(scene, floodplain(w, h, margin, surface), nacre('bed', time, flood, !!surface), 'bed', [0, 0, 0], 1, 0, false);
+  const bank = nacre('bank', time, undefined, !!surface);
   const sights = new Map<string, Sounding>();
   const rng = randomStream(seed ^ 0x6653a4);
   const porcelain = nacre('ivory', time);
@@ -99,7 +104,7 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
   scene.add(vessel);
   berth(vessel, ship.hull, timber, 'packet/hull', [0, 0, 0], 1, 0, false);
   berth(vessel, ship.lights, light, 'packet/lights', [0, 0, 0], 1, 0, false);
-  const web = moorings(scene, time, sx, sz, vessel, seed, porcelain, timber, space.hollows, margin,flood);
+  const web = moorings(scene, time, sx, sz, vessel, seed, porcelain, timber, space.hollows, margin, flood, surface);
   deluge(scene,vessel,layout.spawnPoint,space.hollows,seed,time,flood,web.main,timber);
   const exit = layout.extractionPoint.position;
   const wreck = foundering(time, seed);
@@ -118,6 +123,12 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
     timber,
     web.strands,
   );
+  if (surface) for (const root of hollowParts) {
+    // cleft() emits all four layers in the same world coordinates. Bend
+    // the pool, lip and lace together to avoid gaps across a sloping rim.
+    for (const part of root.children)
+      if (part instanceof T.Mesh) drapeGeometry(part.geometry, surface);
+  }
   function comb(
     x: number,
     y: number,
@@ -164,6 +175,7 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
       size = Math.min(size, (-margin(x,z)-6)/reach);
       if (size < 0.25) return;
     }
+    y += terrainLift(surface, root?.x ?? x, root?.z ?? z);
     const m = berth(scene, g, porcelain, 'breaker', [x, y, z], size, angle, rich);
     m.scale.y *= stretch;
     m.updateMatrix();
@@ -182,8 +194,11 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
       0,
       !!mesh.spec.blocking,
     );
-    if (!mesh.spec.blocking) continue;
-    berth(scene, lamina(mesh), porcelain, 'seam', [0, 0, 0], 1, 0, false);
+    if (!mesh.spec.blocking) {
+      drapeGeometry(g, surface, 0, 0, true);
+      continue;
+    }
+    berth(scene, drapeGeometry(lamina(mesh), surface), porcelain, 'seam', [0, 0, 0], 1, 0, false);
     const p = g.getAttribute('position');
     let top = -1,
       x = 0,
@@ -195,6 +210,7 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
         z = p.getZ(k);
       }
     }
+    drapeGeometry(g, surface, 0, 0, true);
     if (top < 38) continue;
     // Root the tallest lip in the measured summit of its own source mesh.
     const near = x - sx < 480 && x > sx,

@@ -1,3 +1,5 @@
+import { drapeGeometry } from './terrain-drape';
+import type { RiftSurface } from '@/generation/world-study/rift-surface';
 import * as T from 'three';
 import type { Vector2 } from '@/types/game-types';
 import type { Hollow } from '@/generation/world-study/crystal-space';
@@ -6,7 +8,7 @@ import { Sculpture, patina, type P, type Section } from '../rift-sky/sculpture';
 /** Colliding trees are authored in the terrain. These are the high trailing
  * limbs over the lane, all the way out to the far side of the canopy. A
  * rigid crystal takes over first the twigs and then the loaded branch. */
-export function crystalCanopy(scene: T.Scene, origin: Vector2, holes: Hollow[], seed: number, stage: number) {
+export function crystalCanopy(scene: T.Scene, origin: Vector2, holes: Hollow[], seed: number, stage: number, terrain?: RiftSurface) {
   const g = new Sculpture(seed ^ 0x31c5),
     foliage = new Sculpture(seed ^ 0x631a);
   const high = stage === 1;
@@ -157,6 +159,8 @@ export function crystalCanopy(scene: T.Scene, origin: Vector2, holes: Hollow[], 
   }
   const named = g.mesh(scene, surface, '林床 · 凝结树冠');
   const leaves = foliage.mesh(scene, surface, '林床 · 垂叶');
+  drapeGeometry(named.geometry, terrain, origin.x, origin.y);
+  drapeGeometry(leaves.geometry, terrain, origin.x, origin.y);
   named.position.set(origin.x, 0, origin.y);
   leaves.position.copy(named.position);
   return (t: number) => {
