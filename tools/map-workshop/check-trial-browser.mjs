@@ -96,6 +96,17 @@ try {
         await page.locator('[data-stage=survey]').click();
         assert.equal(await page.locator('.profiles polyline').count(), 2);
         assert.equal(await page.locator('#facility').inputValue(), 'bridge');
+        for (const option of await page.locator('#facility option').evaluateAll(rows=>rows.map(r=>r.value))) {
+          await page.selectOption('#facility',option);
+          const part=option==='bridge'?'crossing':option.startsWith('room-')?'shelter':'supply';
+          for(const id of ['#site-model','#site-art']){
+            const target=new URL(await page.getAttribute(id,'href'),page.url());
+            assert.equal(target.pathname,'/model-showroom.html');
+            assert.equal(target.searchParams.get('model'),'rift-sites/'+world+'/'+part);
+            assert.equal(target.searchParams.get('stage'),id==='#site-art'?'surface':null);
+          }
+        }
+        await page.selectOption('#facility','bridge');
         assert.equal(await page.locator('[data-itinerary]').count(), 4);
         await capture('survey');
         await page.locator('[data-itinerary="0"]').click();

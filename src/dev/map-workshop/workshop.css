@@ -578,6 +578,21 @@ summary {
 #panel .error {
   color: var(--danger);
 }
+.facility-art {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 7px 0;
+  font-size: 12px;
+}
+.facility-art a {
+  color: var(--sea);
+}
+.facility-art a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .near {
   width: 100%;
   color: var(--sea);

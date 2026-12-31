@@ -72,6 +72,9 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
   const description = pick.deck
     ? '桥面抬高 ' + metresText(pick.deck.rise) + ' · 净空 ' + metresText(pick.deck.rise - pick.deck.thickness)
     : '占地 ' + riftMetres(pick.spanX).toFixed(1) + ' × ' + metresText(pick.spanY);
+  const part = pick.type === 'deck' ? 'crossing' : pick.type === 'building' ? 'shelter' : 'supply';
+  const subject = 'rift-sites/' + f.world + '/' + part;
+  const showroom = './model-showroom.html?model=' + subject;
   const inspectRoutes = s.stage === 'survey' && !pick.hidden && pick.type !== 'supply';
   const lines = inspectRoutes ? facilityRoutes(f, check, pick) : [];
   const stocked = f.pins.filter(
@@ -92,6 +95,10 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
     `
     <label class="row">设施<select id="facility">${options}</select></label>
     <small>${description}　${pick.turns * 90}°${goods}</small>
+    <div class="facility-art">
+      <a id="site-model" target="_blank" rel="noopener" href="${showroom}">查看立体构件 ↗</a>
+      <a id="site-art" target="_blank" rel="noopener" href="${showroom}&amp;study=workshop&amp;stage=surface">原画与材质档案 ↗</a>
+    </div>
     ${inspectRoutes ? alternates(lines, s.routeChoice) : ''}
     ${problem ? '<p class="error">' + problem.name + '</p>' : ''}
     <div class="tools">
