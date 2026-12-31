@@ -59,6 +59,8 @@ try {
     );
     await page.locator('#trial:enabled').waitFor();
     const base = (await save()).draft;
+    const { x, y } = base.pins.find((pin) => pin.kind === 'spawn');
+    const anchor = { x, y };
     assert.equal(base.revision, 16);
     assert.equal(base.weather.sky, sky[world]);
     let permitPreview;
@@ -131,7 +133,7 @@ try {
       assert.equal(await page.textContent('#front-label'), light);
       assert.equal(await page.innerText('#front-exposure'), message);
     }
-    async function trialHere(place) {
+    async function trialHere(place, tag = '') {
       assert(await page.locator('#trial-weather').isVisible());
       if (!process.argv.includes('--placements')) return;
       const location = await locations.inputValue();
@@ -149,8 +151,11 @@ try {
       );
       assert(state.running && state.probe, state.error);
       assert.equal(state.probe.playerLayer, place === '桥面' ? 1 : 0);
+      assert.deepEqual(state.layoutSpawn, anchor);
+      assert.notDeepEqual(state.probe.player, anchor);
+      assert(Number.isFinite(state.probe.playerFacing));
       assert.deepEqual(state.weather, { ...base.weather, cycle: { ...base.weather.cycle, phase: 50 } });
-      await shot('play-' + location);
+      await shot('play-' + location + tag);
       await page.click('#trial-exit');
       await page.locator('#trial-window').waitFor({ state: 'hidden' });
       await page.waitForSelector('#front-clock:enabled');
@@ -170,13 +175,14 @@ try {
       assert(reading.includes(' ' + peak + ' · '), reading);
       const range = place === '桥面' ? Math.round(100 - (peak * base.weather.cycle.mask) / 100) : 100;
       assert(reading.includes('脚步听距 ' + range + '%'), reading);
-      await shot('check-' + location);
+      await shot('check-' + location + tag);
       await page.click('[data-stage=weather]');
       await page.waitForSelector('#front-clock:enabled');
       await page.click('[data-front="50"]');
       await until(peak);
       await locations.selectOption(location);
       await page.waitForSelector('#front-exposure:visible');
+      return state.probe;
     }
     await site('over', '露天');
     await trialHere('桥面');
@@ -188,7 +194,27 @@ try {
     await trialHere('桥下');
     assert((await page.textContent('#front-exposure')).includes('100%'));
     await site('inside', '屋内遮蔽');
-    await trialHere('屋内');
+    const inside = await trialHere('屋内');
+    if (inside) {
+      // OrbitControls uses the height (not width) of its canvas for a turn.
+      const canvas = page.locator('#preview canvas');
+      const { x, y, width, height } = await canvas.boundingBox();
+      const cx = x + width / 2,
+        cy = y + height / 2;
+      await page.mouse.move(cx - height / 4, cy);
+      await page.mouse.down();
+      await page.mouse.move(cx + height / 4, cy, { steps: 5 });
+      await page.mouse.up();
+      await shot('inside-turned');
+      const turned = await trialHere('屋内', '-turned');
+      assert.deepEqual(turned.player, inside.player);
+      assert(Math.cos(turned.playerFacing - inside.playerFacing) < -0.999, 'Trial ignored the camera turn');
+      if (world === targets[0]) {
+        const back = await trialHere('屋内', '-reset');
+        assert.deepEqual(back.player, inside.player);
+        assert(Math.cos(back.playerFacing - inside.playerFacing) > 0.999, 'Turn leaked across views');
+      }
+    }
     await compareAtSite();
     assert((await page.textContent('#front-exposure')).includes('100%'));
     await site('roof', '屋顶俯视');
@@ -257,6 +283,8 @@ try {
         () => window.__mapTrial?.() || { error: document.querySelector('#status').textContent },
       );
       assert(state.running && state.probe, state.error);
+      assert.deepEqual(state.layoutSpawn, anchor);
+      assert.deepEqual(state.probe.player, anchor);
       assert.deepEqual(state.weather, draft.weather);
       await frame.waitForFunction(() => window.__mapTrial?.().probe?.elapsedMs > 1200);
       await shot('trial');
