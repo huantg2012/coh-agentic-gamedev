@@ -114,22 +114,38 @@ export function planWatches(
   const legs = [opening];
   const visits = (p: Point, leg: Leg) =>
     hasLineOfSight(grid, leg.a, p, 180) || hasLineOfSight(grid, leg.b, p, 180);
+  const samples = road.concat(direct);
+  let closest: Point | undefined;
+  // Neighbouring seats often share the nearest road sample. Its distance
+  // from the new seat bounds the search, even when the lattice has gaps.
   const nearRoad = (p: Point) => {
-    let d = Infinity;
-    for (const sample of road) d = Math.min(d, distance(p, sample.p));
-    for (const sample of direct) d = Math.min(d, distance(p, sample.p));
+    const hint = closest;
+    let d = hint ? distance(p, hint) : Infinity;
+    for (const { p: q } of samples) {
+      // Allow a pixel for rounding in the box test. Keep the exact distance for scoring.
+      if (q === hint || Math.abs(p.x - q.x) > d + 1 || Math.abs(p.y - q.y) > d + 1) continue;
+      const r = distance(p, q);
+      if (r < d) closest = q;
+      d = Math.min(d, r);
+    }
     return d;
   };
-  const posts = candidates
-    .filter(
-      (s) =>
-        s.home >= 240 &&
-        gap(s.position, opening) >= e.entryGap &&
-        distance(s.position, exit) >= e.exitGap &&
-        safe.every((p) => distance(p, s.position) >= 100),
-    )
-    .map((s) => ({ ...s, near: gap(s.position, opening), road: nearRoad(s.position) }));
-  const byCell = new Map(posts.map((p) => [p.cell, p]));
+  type Post = Pick<Place, 'position' | 'cell' | 'rank'> & { near: number; road: number };
+  const posts: Post[] = [],
+    byCell = new Map<number, Post>();
+  for (const { cell, position, rank, home } of candidates) {
+    if (!(home >= 240)) continue;
+    const near = gap(position, opening);
+    if (
+      near >= e.entryGap &&
+      distance(position, exit) >= e.exitGap &&
+      safe.every((p) => distance(p, position) >= 100)
+    ) {
+      const post = { cell, position, rank, near, road: nearRoad(position) };
+      posts.push(post);
+      byCell.set(cell, post);
+    }
+  }
   // Both feet of every member, not just the leading actor, must be on a
   // legal 16 px candidate lattice. Offsetting a whole leg preserves phase.
   const offset = (p: Point, x: number, y: number) => {
