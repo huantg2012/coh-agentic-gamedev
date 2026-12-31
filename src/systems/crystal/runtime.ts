@@ -8,7 +8,8 @@ import { releaseUnusedOutfitResources } from '../outfit/assets';
 import { readWornModels } from '../outfit/dressing';
 import { FieldLens } from '../outfit/field-lens';
 import { Haze } from './haze';
-import { fieldFogDensity, tintFieldFog } from './field-fog';
+import { baseFieldFog, tintFieldFog } from './field-fog';
+import { setFieldLights } from './field-light';
 import { EquipmentReadout } from './gear-readout';
 import { BattleReadout } from './battle-readout';
 import { CreatureView } from './creature-screen';
@@ -145,46 +146,17 @@ export class CrystalRuntime implements RiftDevRuntime {
       if (this.basin) {
         this.camera.far = 1930;
         this.camera.updateProjectionMatrix();
-        lightBasin(scene, sun, this.hands.scene);
-        const sea = world.definition.grade;
-        sun.color.set(sea === 'low' ? 0xfff6da : sea === 'medium' ? 0xa3e9ed : 0x74b7ff);
-        sun.intensity = sea === 'low' ? 3.03 : sea === 'medium' ? 2.56 : 2.17;
-        const skylight = scene.children.find(
-          (node): node is T.HemisphereLight => node instanceof T.HemisphereLight,
-        );
-        if (skylight && sea === 'severe') {
-          skylight.color.set(0x9fc0f4);
-          skylight.groundColor.set(0xb92d56);
-          skylight.intensity = 0.97;
-        }
+        lightBasin(scene, sun, this.hands.scene, world.definition.grade);
         this.forest = raiseBasin(scene, world);
       } else if (this.kilns) {
         this.camera.far = 1630;
         this.camera.updateProjectionMatrix();
-        lightKilns(scene, sun, this.hands.scene);
-        const ash = world.definition.grade;
-        sun.color.set(ash === 'low' ? 0xd4ddec : ash === 'medium' ? 0xffb475 : 0xff7742);
-        sun.intensity = ash === 'severe' ? 2.12 : 2.5;
-        const sky = scene.children.find(
-          (node): node is T.HemisphereLight => node instanceof T.HemisphereLight,
-        );
-        if (sky && ash === 'severe') {
-          sky.color.set(0x908398);
-          sky.groundColor.set(0xa43924);
-          sky.intensity = 0.96;
-        }
+        lightKilns(scene, sun, this.hands.scene, world.definition.grade);
         this.forest = raiseKilns(scene, world);
       } else {
-        const grove = world.definition.grade;
-        sun.color.set(grove === 'low' ? 0xffe8b9 : grove === 'medium' ? 0x8ce6d7 : 0xc0abff);
-        sun.intensity = grove === 'low' ? 2.77 : 2.17;
-        scene.add(
-          new T.HemisphereLight(
-            grove === 'low' ? 0xb3cbcc : grove === 'medium' ? 0x99b6cc : 0xb1a1e2,
-            grove === 'low' ? 0x937044 : grove === 'medium' ? 0x815855 : 0x804d87,
-            grove === 'low' ? 1.26 : 0.91,
-          ),
-        );
+        const ambient = new T.HemisphereLight();
+        setFieldLights(sun, ambient, 'crystal-fibre', world.definition.grade);
+        scene.add(ambient);
         this.forest = growForest(scene, world);
       }
       if (world.surface) {
@@ -350,8 +322,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     } else {
       sun.position.set(x + 125, 208, z - 83);
       sun.target.position.set(x, 0, z);
-      this.mist.density = fieldFogDensity(range, edge);
-      this.mist.color.setRGB(0.029 + edge * 0.019, 0.063 + edge * 0.042, 0.077 + edge * 0.027);
+      baseFieldFog(this.mist, 'crystal-fibre', range, edge);
     }
     sun.position.y += elevation;
     sun.target.position.y += elevation;

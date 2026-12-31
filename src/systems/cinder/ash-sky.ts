@@ -1,14 +1,21 @@
 import * as T from 'three';
+import type { PollutionGrade } from '@/generation/world-study/pollution-grade';
+import { baseFieldFog } from '../crystal/field-fog';
+import { setFieldLights } from '../crystal/field-light';
 import { grain } from '../crystal/patina';
 import { randomStream } from '../crystal/forest';
 
 // The gap in the storm, the long ground shadows and the illuminated side of
 // the ash columns all share this direction, even from the return road.
 const west = 'normalize(vec3(1.,.418,-.42))';
-export function lightKilns(scene: T.Scene, sun: T.DirectionalLight, hands?: T.Scene) {
-  sun.color.set(0xffcf9c);
-  sun.intensity = 2.54;
-  scene.add(new T.HemisphereLight(0xadc3e3, 0x83514a, 1.12));
+export function lightKilns(scene: T.Scene, sun: T.DirectionalLight, hands?: T.Scene, grade?: PollutionGrade) {
+  const ambient = new T.HemisphereLight();
+  setFieldLights(sun, ambient, 'cinder-ridge', grade ?? 'medium');
+  if (!grade) { // Original showroom key light.
+    sun.color.set(0xffcf9c);
+    sun.intensity = 2.54;
+  }
+  scene.add(ambient);
   if (hands) {
     const keys = hands.children.filter((item) => item instanceof T.DirectionalLight);
     const rim = keys[0];
@@ -34,8 +41,7 @@ export function setAshLight(
 ) {
   sun.position.set(x + 233, 97.4, z - 97.86);
   sun.target.position.set(x, 0, z);
-  fog.density = 0.38 / Math.max(40, reach) + edge * edge * 0.0037;
-  fog.color.setRGB(0.126 + 0.045 * edge, 0.103 - 0.022 * edge, 0.108 - 0.032 * edge);
+  baseFieldFog(fog, 'cinder-ridge', reach, edge);
 }
 
 const clouds =

@@ -1,12 +1,15 @@
 import * as T from 'three';
-import { fieldFogDensity } from '../crystal/field-fog';
+import type { PollutionGrade } from '@/generation/world-study/pollution-grade';
+import { baseFieldFog } from '../crystal/field-fog';
+import { setFieldLights } from '../crystal/field-light';
 import { grain } from '../crystal/patina';
 import { randomStream } from '../crystal/forest';
 
-export function lightBasin(scene: T.Scene, sun: T.DirectionalLight, hands?: T.Scene) {
-  sun.color.set(0xfff2d9);
-  sun.intensity = 2.56;
-  scene.add(new T.HemisphereLight(0xbde6e5, 0x956874, 1.14));
+export function lightBasin(scene: T.Scene, sun: T.DirectionalLight, hands?: T.Scene, grade?: PollutionGrade) {
+  const ambient = new T.HemisphereLight();
+  setFieldLights(sun, ambient, 'ruptured-film', grade ?? 'medium');
+  if (!grade) sun.color.set(0xfff2d9); // Original showroom key light.
+  scene.add(ambient);
   if (hands) {
     const rim = hands.children.find((v) => v instanceof T.DirectionalLight);
     if (rim) {
@@ -31,8 +34,7 @@ export function setTideLight(
 ) {
   sun.position.set(x + 130, 211, z + 37);
   sun.target.position.set(x, 0, z);
-  mist.density = fieldFogDensity(reach, edge);
-  mist.color.setRGB(0.118 + 0.024 * edge, 0.219 - 0.068 * edge, 0.211 - 0.045 * edge);
+  baseFieldFog(mist, 'ruptured-film', reach, edge);
 }
 
 // Project a travelling surface above the entire basin, so the breaks in it

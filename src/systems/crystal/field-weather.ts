@@ -5,6 +5,7 @@ import type { MasterAudioPort } from '../r100-world/audio';
 import { weatherAudio } from './weather-audio';
 import { bindStructureWeather } from './rift-structures';
 import { precipitation } from './precipitation';
+import { applyWeatherFog, weatherLight, weatherTint } from './field-light';
 
 /** Authored world light is the reference for every frame. A stationary camera
  * must never compound attenuation. Motion preferences affect streaks only. */
@@ -25,16 +26,16 @@ export function fieldWeather(
     )
     .map((light) => ({ light, base: light.intensity }));
   const particles = precipitation(scene);
-  const tint = new T.Color(weather.sky === 'rain' ? 0x4c7792 : weather.sky === 'ash' ? 0x91513c : 0x669995);
+  const tint = new T.Color(weatherTint(weather.sky));
   return {
     update(eye: T.Vector3, elapsedMs: number, mist: T.FogExp2, reduced: boolean, layer = 0) {
       const front = weatherAt(weather, elapsedMs);
       finish?.(front);
       sound?.update(elapsedMs, front.intensity, !!weatherShelter(surface, eye.x, eye.z, layer));
-      for (const { light, base } of lights) light.intensity = base * (0.22 + front.light * 0.012);
+      const gain = weatherLight(front.light);
+      for (const { light, base } of lights) light.intensity = base * gain;
       // CrystalRuntime first rebuilds the physical visibility fog and colour.
-      mist.density *= 0.62 + front.fog * 0.019;
-      mist.color.lerp(tint, front.intensity * 0.0016);
+      applyWeatherFog(mist, front, tint);
       particles.update(front, eye, elapsedMs / 1000, surface, 535, reduced);
     },
     stopSound() {

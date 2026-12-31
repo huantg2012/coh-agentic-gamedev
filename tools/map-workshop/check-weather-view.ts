@@ -8,8 +8,63 @@ import { RIFT_DISTRICTS } from '@/generated/rift-districts';
 import { roofWeatherOrigin } from '@/dev/map-workshop/weather-spots';
 import { precipitation } from '@/systems/crystal/precipitation';
 import { fieldWeather } from '@/systems/crystal/field-weather';
+import { baseFieldFog } from '@/systems/crystal/field-fog';
+import { setFieldLights } from '@/systems/crystal/field-light';
+import { lightBasin, setTideLight } from '@/systems/basin/tide';
+import { lightKilns, setAshLight } from '@/systems/cinder/ash-sky';
 import { rainContact } from '@/systems/crystal/rift-roof';
 import { buildRiftStructures } from '@/systems/crystal/rift-structures';
+
+// Frozen first-person values before the workshop began sharing this rig.
+// Each row is [sun colour, power, sky colour, ground colour, fill power].
+const reference = {
+  'crystal-fibre': [
+    [0xffe8b9, 2.77, 0xb3cbcc, 0x937044, 1.26],
+    [0x8ce6d7, 2.17, 0x99b6cc, 0x815855, 0.91],
+    [0xc0abff, 2.17, 0xb1a1e2, 0x804d87, 0.91],
+  ],
+  'cinder-ridge': [
+    [0xd4ddec, 2.5, 0xadc3e3, 0x83514a, 1.12],
+    [0xffb475, 2.5, 0xadc3e3, 0x83514a, 1.12],
+    [0xff7742, 2.12, 0x908398, 0xa43924, 0.96],
+    [0xffcf9c, 2.54, 0xadc3e3, 0x83514a, 1.12],
+  ],
+  'ruptured-film': [
+    [0xfff6da, 3.03, 0xbde6e5, 0x956874, 1.14],
+    [0xa3e9ed, 2.56, 0xbde6e5, 0x956874, 1.14],
+    [0x74b7ff, 2.17, 0x9fc0f4, 0xb92d56, 0.97],
+    [0xfff2d9, 2.56, 0xbde6e5, 0x956874, 1.14],
+  ],
+} as const;
+for (const { worldId } of RIFT_DISTRICTS) {
+  const rows = reference[worldId];
+  for (const [i, expected] of rows.entries()) {
+    const grade = (['low', 'medium', 'severe'] as const)[i];
+    const scene = new T.Scene(), key = new T.DirectionalLight();
+    if (worldId === 'ruptured-film') lightBasin(scene, key, undefined, grade);
+    else if (worldId === 'cinder-ridge') lightKilns(scene, key, undefined, grade);
+    else {
+      const ambient = new T.HemisphereLight();
+      setFieldLights(key, ambient, worldId, grade!);
+      scene.add(ambient);
+    }
+    const fill = scene.children[0] as T.HemisphereLight;
+    assert.deepEqual([key.color.getHex(), key.intensity, fill.color.getHex(), fill.groundColor.getHex(), fill.intensity], expected);
+    const fog = new T.FogExp2(), reach = 212, edge = 0.75;
+    if (worldId === 'ruptured-film') setTideLight(fog, key, 0, 0, reach, edge);
+    else if (worldId === 'cinder-ridge') setAshLight(fog, key, 0, 0, reach, edge);
+    else baseFieldFog(fog, worldId, reach, edge);
+    assert.equal(fog.density, worldId === 'cinder-ridge'
+      ? 0.38 / reach + edge * edge * 0.0037 : 0.49 / reach + edge * edge * 0.005);
+    const rgb = worldId === 'cinder-ridge'
+      ? [0.126 + 0.045 * edge, 0.103 - 0.022 * edge, 0.108 - 0.032 * edge]
+      : worldId === 'ruptured-film'
+        ? [0.118 + 0.024 * edge, 0.219 - 0.068 * edge, 0.211 - 0.045 * edge]
+        : [0.029 + edge * 0.019, 0.063 + edge * 0.042, 0.077 + edge * 0.027];
+    assert.deepEqual(fog.color.toArray(), rgb);
+  }
+}
+console.log('三地九档正式主光、天光、地面反照色和基础雾，以及旧展厅灯光均与原值一致。');
 
 const scene = new T.Scene();
 const sun = new T.DirectionalLight(0xffffff, 2.5);
