@@ -1,36 +1,54 @@
 /** TSX_DISABLE_CACHE=1 node --import tsx tools/map-workshop/check-trial.ts */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createContaminantSourceRegions } from '@/generation/contaminant-source-regions';
 import { executeRiftGeneration } from '@/generation/rift-generation-execute';
 import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
-import { createR100DistrictRecipe } from '@/generation/world-study/r100-package';
+import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
 import { createRiftHostManifest } from '@/systems/rift-host-manifest';
 import { selectMasterSourceCells } from '@/systems/r100-world/source-cells';
 import { TileGrid } from '@/systems/tile-grid';
 import { TileType, type Vector2 } from '@/types/game-types';
-import { serialize } from '@/dev/map-workshop/draft';
-import { cell, center, fromProduction, isEnemy, labels, type Pin, type Source } from '@/dev/map-workshop/model';
-import { inspect } from '@/dev/map-workshop/terrain';
+import { serialize, sourceOf } from '@/dev/map-workshop/draft';
+import {
+  cell,
+  center,
+  fromProduction,
+  isEnemy,
+  labels,
+  type Pin,
+  type Source,
+} from '@/dev/map-workshop/model';
+import { editFacility, facilities } from '@/dev/map-workshop/facilities';
+import { inspect, regenerateRelief } from '@/dev/map-workshop/terrain';
 import { compileTrial } from '@/dev/map-workshop/trial-map';
 
-function admit({map}: ReturnType<typeof compileTrial>) {
-  const {layout, native} = map;
+function admit({ map }: ReturnType<typeof compileTrial>) {
+  const { layout, native } = map;
   const master = hydrateR100MasterWorld(native, layout);
   selectMasterSourceCells(master);
   createContaminantSourceRegions({
-    grid: new TileGrid(layout.tileMap), spawn: layout.spawnPoint,
-    nodes: [...layout.kindlingNodes, ...layout.contaminantNodes], seed: layout.seed,
+    grid: new TileGrid(layout.tileMap),
+    spawn: layout.spawnPoint,
+    nodes: [...layout.kindlingNodes, ...layout.contaminantNodes],
+    seed: layout.seed,
   });
   return createRiftHostManifest(layout, native.hostTileMap, undefined, true);
 }
 
-function check(source: Source, edits: boolean) {
-  const generation = createR100DistrictRecipe(source.world, source.seed, source.grade);
-  const wire = structuredClone(executeRiftGeneration({kind:'departure', generation}));
-  const {world, layout} = hydrateRiftGeneration(wire);
+function check(source: Source, edits: boolean, signature?: string) {
+  const generation = createR100ProductionRecipe(source.world, source.seed, source.grade);
+  const wire = structuredClone(executeRiftGeneration({ kind: 'departure', generation }));
+  const { world, layout } = hydrateRiftGeneration(wire);
   assert(world?.native?.surface);
+  if (signature) assert.equal(wire.identity.signature, signature);
   const base = fromProduction(source, generation, world, wire.generationMs);
+  const check = inspect(base);
+  assert.deepEqual(Array.from(check.invalid), []);
+  assert.deepEqual(check.issues, []);
+  assert(check.route.length && check.upper && check.districts?.main && check.districts.detour);
+  assert.deepEqual(regenerateRelief(base, check).heights, base.heights);
   const untouched = JSON.stringify(serialize(base));
   const trial = compileTrial(wire, untouched);
   assert.equal(trial.recipe, wire.identity.generation);
@@ -41,73 +59,137 @@ function check(source: Source, edits: boolean) {
   assert.deepEqual(trial.map.layout.kindlingNodes, layout.kindlingNodes);
   assert.deepEqual(trial.map.layout.contaminantNodes, layout.contaminantNodes);
   // The JSON draft normalizes -0 to 0.
-  assert(trial.map.native.surface.heights.every((height,i) => height === world.native!.surface!.heights[i]));
-  assert.deepEqual({...trial.map.native.crystalPopulation}, world.native.crystalPopulation);
+  assert(trial.map.native.surface.heights.every((height, i) => height === world.native!.surface!.heights[i]));
+  assert.deepEqual({ ...trial.map.native.crystalPopulation }, world.native.crystalPopulation);
   assert.deepEqual(admit(trial), createRiftHostManifest(layout, world.native.hostTileMap, undefined, true));
   console.log('底图通过第一人称准入检查', source.world, source.grade, source.seed);
   if (!edits) return;
 
   const d = serialize(base);
-  assert.throws(() => compileTrial(wire, JSON.stringify({...d,signature:'unrelated'})), /不一致/);
-  assert.throws(() => compileTrial(wire, JSON.stringify({...d,seed:source.seed + 1})), /底图/);
-  const { route, walk } = inspect(base);
+  assert.throws(() => compileTrial(wire, JSON.stringify({ ...d, signature: 'unrelated' })), /不一致/);
+  assert.throws(() => compileTrial(wire, JSON.stringify({ ...d, seed: source.seed + 1 })), /底图/);
+  const { route, walk } = check;
+  const bridge = facilities(base).find((p) => p.deck)!;
+  const removed = editFacility(base, bridge.id, 'toggle');
+  const noBridge = compileTrial(wire, JSON.stringify(serialize(removed)));
+  assert.equal(noBridge.map.native.surface.decks.length, 0);
+  assert.equal(trial.map.native.surface.decks.length, 1);
+  const missing = editFacility(base, bridge.id, { x: 0, y: 0 });
+  assert.throws(() => compileTrial(wire, JSON.stringify(serialize(missing))), /超出地图边界.*X 0/);
+  const hidden = serialize(base);
+  hidden.pins = hidden.pins.map((p) =>
+    p.kind === 'spawn'
+      ? {
+          ...p,
+          x: bridge.x + (bridge.deck!.axis === 'x' ? 80 : 0),
+          y: bridge.y + (bridge.deck!.axis === 'y' ? 80 : 0),
+        }
+      : p,
+  );
+  assert.throws(() => compileTrial(wire, JSON.stringify(hidden)), /通道|无法到达|开口|落脚/);
   assert(route.length > 30);
   const position = (n: number) => center(base, route[n]!);
-  const spawn = position(route.length - 3), exit = position(3);
+  const spawn = position(route.length - 3),
+    exit = position(3);
   const cover = position(16);
   const heat = cell(base, spawn);
-  const extra: Pin = {id:'draft-extra', kind:'loot', name:labels.loot, ...position(8)};
-  const fuel = d.pins.find(p => p.kind === 'fuel')!;
-  const patrol = d.pins.find(p => p.kind === 'patrol')!;
-  const paint = d.pins.filter(p => p.kind === 'paint');
-  const second = {...paint[0]!, id:'draft-paint',
-    name:base.choices.find(c => c.kind === 'paint' && c.name !== paint[0]!.name)!.name};
-  const replace = (p:Pin, xy:Vector2) => ({...p,x:xy.x,y:xy.y});
-  d.pins = d.pins.filter(p => p.kind !== 'paint' && p.kind !== 'mist' && p.kind !== 'patrol').map(p =>
-    p.kind === 'spawn' ? replace(p,spawn) : p.kind === 'exit' ? replace(p,exit) : p === fuel ? replace(p,position(9)) : p);
-  d.pins.push(second, extra, {id:'draft-cover',name:labels.cover,kind:'cover', ...cover});
-  d.pins.push({...replace(patrol, patrol.end!), id:'draft-enemy', end:{x:patrol.x,y:patrol.y}});
+  const extra: Pin = { id: 'draft-extra', kind: 'loot', name: labels.loot, ...position(8) };
+  const fuel = d.pins.find((p) => p.kind === 'fuel')!;
+  const patrol = d.pins.find((p) => p.kind === 'patrol')!;
+  const paint = d.pins.filter((p) => p.kind === 'paint');
+  const second = {
+    ...paint[0]!,
+    id: 'draft-paint',
+    name: base.choices.find((c) => c.kind === 'paint' && c.name !== paint[0]!.name)!.name,
+  };
+  const replace = (p: Pin, xy: Vector2) => ({ ...p, x: xy.x, y: xy.y });
+  d.pins = d.pins
+    .filter((p) => p.kind !== 'paint' && p.kind !== 'mist' && p.kind !== 'patrol')
+    .map((p) =>
+      p.kind === 'spawn'
+        ? replace(p, spawn)
+        : p.kind === 'exit'
+          ? replace(p, exit)
+          : p === fuel
+            ? replace(p, position(9))
+            : p,
+    );
+  d.pins.push(second, extra, { id: 'draft-cover', name: labels.cover, kind: 'cover', ...cover });
+  d.pins.push({ ...replace(patrol, patrol.end!), id: 'draft-enemy', end: { x: patrol.x, y: patrol.y } });
   d.heights[heat] = d.heights[heat]! + 1;
-  d.weather = {sky:'rain',fog:61,light:43,wind:-33,intensity:76};
+  d.weather = { sky: 'rain', fog: 61, light: 43, wind: -33, intensity: 76 };
 
   // Cut a new opening clear of every pin. Move a real mesh and ensure
   // projection, triangle collision data and environmental anchors are rebuilt.
-  const hole = walk.findIndex((v,i) => v === 1 && !d.pins.some(p => cell(base,p) === i || p.end && cell(base,p.end) === i));
+  const hole = walk.findIndex(
+    (v, i) => v === 1 && !d.pins.some((p) => cell(base, p) === i || (p.end && cell(base, p.end) === i)),
+  );
   assert(hole > 0);
-  d.land = d.land.slice(0,hole) + '0' + d.land.slice(hole + 1);
+  d.land = d.land.slice(0, hole) + '0' + d.land.slice(hole + 1);
   d.heights[hole] = 0;
-  const rock = d.rocks.find(r => base.land[cell(base,r) + 1] && cell(base,r) + 1 !== hole)!;
+  const rock = d.rocks.find((r) => base.land[cell(base, r) + 1] && cell(base, r) + 1 !== hole)!;
   rock.x += base.unit;
   const edited = compileTrial(wire, JSON.stringify(d));
-  const {layout: changed, native} = edited.map;
+  const { layout: changed, native } = edited.map;
   admit(edited);
   assert.deepEqual(changed.spawnPoint, spawn);
   assert.deepEqual(changed.extractionPoint.position, exit);
-  assert.deepEqual(changed.kindlingNodes.find(n => n.id === fuel.id)?.position, position(9));
-  assert.deepEqual(native.searchSites.find(s => s.nodeId === extra.id)?.position, position(8));
+  assert.deepEqual(changed.kindlingNodes.find((n) => n.id === fuel.id)?.position, position(9));
+  assert.deepEqual(native.searchSites.find((s) => s.nodeId === extra.id)?.position, position(8));
   assert.equal(changed.tileMap.tiles[Math.floor(hole / base.cols)]![hole % base.cols], TileType.VOID);
   assert.equal(native.surface.heights[heat], d.heights[heat]);
   assert.deepEqual(native.surface.weather, d.weather);
-  assert(native.surface.structures.some(s => s.kind === 'cover' && s.x === cover.x && s.y === cover.y));
-  assert.equal(native.meshes.find(m => m.spec.id === rock.id)!.spec.x, rock.x);
+  assert(native.surface.structures.some((s) => s.kind === 'cover' && s.x === cover.x && s.y === cover.y));
+  assert.equal(native.meshes.find((m) => m.spec.id === rock.id)!.spec.x, rock.x);
   assert.notEqual(native.raster, world.native.raster);
   assert.equal(changed.enemySpawns.length, 1);
   assert.equal(changed.enemySpawns[0]!.id, 'draft-enemy');
-  assert.deepEqual(changed.enemySpawns[0]!.patrol.waypoints, [...layout.enemySpawns[0]!.patrol.waypoints].reverse());
+  assert.deepEqual(
+    changed.enemySpawns[0]!.patrol.waypoints,
+    [...layout.enemySpawns[0]!.patrol.waypoints].reverse(),
+  );
   assert.equal(native.crystalPopulation.ENM_BING_01!.name, second.name);
   assert.equal(changed.contaminationPins.corridorAabbs.length, 0);
   assert.equal(native.crystalPopulation.ENM_DING_01, undefined);
 
-  const empty = compileTrial(wire, JSON.stringify({...d,pins:d.pins.filter(p => !isEnemy(p.kind))}));
+  const empty = compileTrial(wire, JSON.stringify({ ...d, pins: d.pins.filter((p) => !isEnemy(p.kind)) }));
   assert.equal(empty.map.layout.enemySpawns.length, 0);
   assert.equal(empty.map.layout.contaminationDraw.forms.length, 0);
   assert.equal(admit(empty).targets.length, 0);
   assert.equal(JSON.stringify(serialize(base)), untouched);
-  assert.equal(JSON.stringify(serialize(fromProduction(source, generation, world, wire.generationMs))), untouched);
+  assert.equal(
+    JSON.stringify(serialize(fromProduction(source, generation, world, wire.generationMs))),
+    untouched,
+  );
   assert.equal(wire.layout.walkableMask, null);
   console.log('地形、岩体、掩体、物资、敌群、空场与天气均保留草案修改，原图不变。');
 }
 
-check({world:'crystal-fibre',grade:'low',seed:156},true);
-check({world:'cinder-ridge',grade:'medium',seed:92},false);
-check({world:'ruptured-film',grade:'severe',seed:156},false);
+if (process.argv.includes('--cohort')) {
+  let failed = 0,
+    count = 0;
+  for (const file of ['rift-space-r15', 'rift-space-r15-extra']) {
+    const rows = readFileSync('docs/qa/' + file + '.csv', 'utf8')
+      .trim()
+      .split(/\r?\n/);
+    const columns = rows.shift()!.split(',');
+    for (const row of rows) {
+      const values = row.split(',');
+      const col = (key: string) => values[columns.indexOf(key)]!;
+      const source = sourceOf(col('world'), col('grade'), Number(col('seed')));
+      count++;
+      try {
+        check(source, false, col('identity'));
+      } catch (error) {
+        failed++;
+        console.error('未通过', source, error);
+      }
+    }
+  }
+  assert.equal(count, 117);
+  assert.equal(failed, 0);
+} else {
+  check({ world: 'crystal-fibre', grade: 'low', seed: 156 }, true);
+  check({ world: 'cinder-ridge', grade: 'medium', seed: 92 }, false);
+  check({ world: 'ruptured-film', grade: 'severe', seed: 156 }, false);
+}

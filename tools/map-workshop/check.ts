@@ -2,11 +2,21 @@
 // Match the nine reference departures in tools/field-routes/layout.ts. No game session or save slot.
 import assert from 'node:assert/strict';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
-import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { readDraft, serialize, sourceOf } from '@/dev/map-workshop/draft';
-import { cell, center, fromProduction, labels, placeRocks, type Field, type Kind } from '@/dev/map-workshop/model';
-import { inspect, relief, scatter, stamp } from '@/dev/map-workshop/terrain';
+import {
+  cell,
+  center,
+  fromProduction,
+  labels,
+  placeRocks,
+  type Field,
+  type Kind,
+} from '@/dev/map-workshop/model';
+import { editFacility, facilities } from '@/dev/map-workshop/facilities';
+import { approachPoint, traceSight } from '@/dev/map-workshop/survey';
+import { inspect, regenerateRelief, relief, scatter, stamp } from '@/dev/map-workshop/terrain';
 import type { Vector2 } from '@/types/game-types';
 
 function rejectMalformed(base: Field) {
@@ -14,6 +24,13 @@ function rejectMalformed(base: Field) {
   const reject = (patch: Partial<typeof data>) =>
     assert.throws(() => readDraft(JSON.stringify({ ...data, ...patch })).restore(base));
   reject({ format: 'unknown' });
+  reject({ revision: 14 });
+  reject({ locks: '0' });
+  reject({ locks: '2' + data.locks.slice(1) });
+  const entry = { id: 'bridge', x: 16, y: 16, turns: 1, hidden: false };
+  for (const wrong of [{ id: 'not-real' }, { x: 7 }, { turns: 4 }, { x: -8 }])
+    reject({ edits: [{ ...entry, ...wrong }] });
+  reject({ edits: [entry, entry] });
   reject({ signature: 'different' });
   reject({ seed: -1 });
   reject({ land: '2' + data.land.slice(1) });
@@ -31,6 +48,22 @@ function checkDraft(base: Field, body: ReturnType<typeof nativeBodyCollision>) {
   const check = inspect(base);
   assert.deepEqual([...check.invalid], []);
   assert.equal(check.floating, 0);
+  assert.deepEqual(check.issues, []);
+  assert(check.upper > 0 && check.districts?.main && check.districts.detour);
+  const deck = facilities(base).find((p) => p.type === 'deck')!;
+  assert(approachPoint(base, check, deck));
+  const probe = traceSight(check.surface!, { ...deck, layer: 1 }, { ...deck, layer: 0 }, base.sightScale);
+  assert(!probe.sight && !probe.high && !probe.waist && !probe.visible && probe.diff === -deck.deck!.rise);
+  assert.deepEqual(regenerateRelief(base, check).heights, base.heights);
+  const turned = editFacility(base, deck.id, 'turn');
+  assert.notEqual(facilities(turned)[0]!.deck!.axis, deck.deck!.axis);
+  const removed = editFacility(turned, deck.id, 'toggle');
+  assert.equal(inspect(removed).upper, 0);
+  const wrong = editFacility(removed, deck.id, { x: base.unit, y: 0 });
+  assert(inspect(wrong).issues.some((item) => item.id === deck.id));
+  assert.deepEqual(serialize(readDraft(JSON.stringify(serialize(wrong))).restore(base)), serialize(wrong));
+  const reset = editFacility(wrong, deck.id, 'reset');
+  assert.deepEqual(serialize(reset), before);
   assert(check.route.length > 1);
   assert(check.route.every((i) => body.supports(center(base, i), 10, 10)));
   const index = (kind: Kind) => cell(base, base.pins.find((p) => p.kind === kind)!);
@@ -40,10 +73,18 @@ function checkDraft(base: Field, body: ReturnType<typeof nativeBodyCollision>) {
   assert.equal(check.route[check.route.length - 1], start);
 
   // Isolate the start with a steep step, then cut and restore its ground.
-  const edit = relief({ ...base, land: base.land.slice() }, 'flat', 0);
+  const edit = relief({ ...base, land: base.land.slice(), locks: base.locks.slice() }, 'flat', 0);
   const brush = (tool: Parameters<typeof stamp>[1]) => stamp(edit, tool, center(edit, start), 16, 20);
   brush('raise');
   assert.equal(edit.heights[start], 20);
+  brush('lock');
+  brush('cut');
+  brush('lower');
+  assert(edit.land[start] === 1 && edit.heights[start] === 20);
+  assert.equal(relief(edit, 'bowl', 70).heights[start], 20);
+  assert.equal(regenerateRelief(edit, check).heights[start], 20);
+  assert.deepEqual(readDraft(JSON.stringify(serialize(edit))).restore(base).locks, edit.locks);
+  brush('unlock');
   assert.equal(inspect(edit).route.length, 0);
   brush('lower');
   assert.deepEqual(inspect(edit).route, check.route);
@@ -82,6 +123,19 @@ function checkDraft(base: Field, body: ReturnType<typeof nativeBodyCollision>) {
   assert.deepEqual(restored.meshes.find((m) => m.spec.id === id)!.positions, moved.positions);
   assert.deepEqual(rock.positions, original);
   assert.deepEqual(serialize(base), before);
+}
+
+// The former workshop exported no revision, facility transforms or terrain locks.
+{
+  const source = sourceOf('crystal-fibre', 'low', 156);
+  const recipe = createR100AutomaticRecipe(source.world, source.seed, source.grade, true, true);
+  const base = fromProduction(source, recipe, createR100ProductionMap(recipe), 0);
+  const { locks, edits, revision, ...legacy } = serialize(base);
+  assert.equal(revision, 14);
+  const old = readDraft(JSON.stringify({ ...legacy, format: 'coh-map-draft-v1' }));
+  assert.equal(old.revision, 14);
+  assert.deepEqual(serialize(old.restore(base)), serialize(base));
+  assert(!old.restore(base).surface);
 }
 
 const xy = ({ x, y }: Vector2) => [x, y];

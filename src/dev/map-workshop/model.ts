@@ -1,5 +1,10 @@
 import { TileType, type Vector2 } from '@/types/game-types';
-import { fillNativePolygon } from '@/generation/world-study/native-terrain';
+import {
+  compileNativeVolumeRaster,
+  type NativeVolumeRasterConfig,
+} from '@/generation/world-study/native-volume-raster';
+import type { FacilityEdit } from './facilities';
+import { fillNativePolygon, solidCoverage } from '@/generation/world-study/native-terrain';
 import { NativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import type { NativeVolumeMesh } from '@/generation/world-study/native-volume-geometry';
 import type { WorldProductionRecipeV3 } from '@/generation/world-study/production-recipe';
@@ -32,7 +37,13 @@ export const labels: Record<Kind, string> = {
 export const isEnemy = (kind: Kind) => kind === 'patrol' || kind === 'paint' || kind === 'mist';
 export type Pin = Vector2 & { id: string; kind: Kind; name: string; end?: Vector2 };
 export const skies = { clear: '无降水', rain: '雨幕', ash: '飞灰', snow: '飘雪' };
-export type Weather = { sky: keyof typeof skies; fog: number; light: number; wind: number; intensity: number };
+export type Weather = {
+  sky: keyof typeof skies;
+  fog: number;
+  light: number;
+  wind: number;
+  intensity: number;
+};
 type Rect = [number, number, number, number];
 interface SpatialRecord {
   gates: { geometry: { metrics: { walkAreaPx2: number } } };
@@ -47,6 +58,17 @@ export interface Field extends Source {
   rows: number;
   land: Uint8Array;
   heights: Float32Array;
+  locks: Uint8Array;
+  edits: readonly FacilityEdit[];
+  rockHeights: Float32Array;
+  rockConfig: Readonly<NativeVolumeRasterConfig>;
+  walls: Uint8Array;
+  reliefPolicy?: import('@/generation/world-study/rift-relief').RiftReliefPolicy;
+  geometrySeed: number;
+  hostUnit: number;
+  volumeCols: number;
+  volumeRows: number;
+  sightScale: number;
   meshes: readonly NativeVolumeMesh[];
   pins: Pin[];
   weather: Weather;
@@ -170,8 +192,19 @@ export function fromProduction(
     land,
     pins,
     ...geometry,
-    ...(native.surface ? {surface: native.surface} : {}),
+    ...(native.surface ? { surface: native.surface } : {}),
     heights: native.surface?.heights.slice() ?? new Float32Array(land.length),
+    locks: new Uint8Array(land.length),
+    edits: [],
+    reliefPolicy: recipe.relief,
+    geometrySeed: native.geometrySeed ?? spatial.automaticConstruction.geometrySeed,
+    hostUnit: host,
+    volumeCols: recipe.gradeDefinition.volumeCols,
+    volumeRows: recipe.gradeDefinition.volumeRows,
+    sightScale: (recipe.gradeDefinition.fieldSightPercent ?? 100) / 100,
+    rockConfig: native.raster.config,
+    rockHeights: native.raster.cellHeight,
+    walls: Uint8Array.from(tiles.flat(), (tile) => Number(tile === TileType.WALL)),
     choices: recipe.crystalFamily.map((s) => ({
       kind: s.kind === 'paint' ? 'paint' : s.kind === 'volume' ? 'mist' : 'patrol',
       name: s.name,
@@ -230,6 +263,7 @@ export function placeRocks(base: Field, field: Field, targets: Map<number, Vecto
       { spec, bounds: b } = mesh;
     const dx = target.x - spec.x,
       dy = target.y - spec.y;
+    if (current.spec.x === target.x && current.spec.y === target.y) return current;
     const positions = mesh.positions.slice();
     for (let k = 0; k < positions.length; k += 3) {
       positions[k] = positions[k]! + dx;
@@ -242,5 +276,28 @@ export function placeRocks(base: Field, field: Field, targets: Map<number, Vecto
       bounds: { ...b, minX: b.minX + dx, maxX: b.maxX + dx, minY: b.minY + dy, maxY: b.maxY + dy },
     };
   });
-  return { ...field, ...probeSolids(meshes, field.cols, field.rows, field.unit) };
+  if (meshes.every((mesh, i) => mesh === field.meshes[i])) return field;
+  const walls = solidCoverage(
+    meshes.filter((m) => m.spec.blocking),
+    field.cols,
+    field.rows,
+  );
+  const rockHeights = compileNativeVolumeRaster(meshes, field.rockConfig, true).cellHeight;
+  return { ...field, walls, rockHeights, ...probeSolids(meshes, field.cols, field.rows, field.unit) };
+}
+
+/** The colony envelope uses a coarser grid. In an even-width volume the
+ * striking point sits on the left of its visual centre. */
+export function colonyArea(f: Field, p: Pin) {
+  const { hostUnit: u } = f;
+  const air = p.kind === 'mist',
+    cols = air ? f.volumeCols : 1,
+    rows = air ? f.volumeRows : 1;
+  const x = Math.round(p.x / u - cols / 2) * u,
+    y = Math.round(p.y / u - rows / 2) * u;
+  const core = {
+    x: x + (Math.floor((cols - 1) / 2) + 0.5) * u,
+    y: y + (Math.floor((rows - 1) / 2) + 0.5) * u,
+  };
+  return { x, y, w: cols * u, h: rows * u, core };
 }

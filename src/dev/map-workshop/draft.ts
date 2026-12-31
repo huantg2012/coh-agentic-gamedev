@@ -1,3 +1,4 @@
+import { facilities, type FacilityEdit } from './facilities';
 import { supportsFirstPerson } from '@/generation/world-study/first-person';
 import { isPollutionGrade } from '@/generation/world-study/pollution-grade';
 import { inside, isEnemy, labels, placeRocks, skies, type Field, type Pin, type Source } from './model';
@@ -20,7 +21,10 @@ export const pinLimit = 512;
 export function serialize(f: Field) {
   const rocks = f.meshes.filter((m) => m.spec.blocking).map(({ spec: { id, x, y } }) => ({ id, x, y }));
   return {
-    format: 'coh-map-draft-v1',
+    format: 'coh-map-draft-v2',
+    revision: f.record.revision,
+    locks: f.locks.join(''),
+    edits: f.edits,
     world: f.world,
     grade: f.grade,
     seed: f.seed,
@@ -42,14 +46,20 @@ function requireDraft(ok: unknown): asserts ok {
 }
 export function readDraft(text: string) {
   const draft: Draft = JSON.parse(text);
-  requireDraft(draft?.format === 'coh-map-draft-v1');
+  requireDraft(draft?.format === 'coh-map-draft-v1' || draft?.format === 'coh-map-draft-v2');
+  const revision = draft.format === 'coh-map-draft-v1' ? 14 : draft.revision;
+  requireDraft(revision === 14 || revision === 15);
   const source = sourceOf(draft.world, draft.grade, draft.seed);
-  return { source, restore: (base: Field) => restore(base, draft) };
+  return { source, revision, restore: (base: Field) => restore(base, draft, revision) };
 }
 
-function restore(base: Field, d: Draft): Field {
+function restore(base: Field, d: Draft, revision: number): Field {
   if (
     base.record.meta.signature !== d.signature ||
+    base.world !== d.world ||
+    base.seed !== d.seed ||
+    base.grade !== d.grade ||
+    base.record.revision !== revision ||
     base.cols !== d.cols ||
     base.rows !== d.rows ||
     base.unit !== d.unit
@@ -95,8 +105,31 @@ function restore(base: Field, d: Draft): Field {
     requireDraft(point({ x, y }) && solids.some((m) => m.spec.id === id) && !rocks.has(id));
     rocks.set(id, { x, y });
   }
+  let locks = new Uint8Array(n);
+  const edits: FacilityEdit[] = [];
+  if (d.format === 'coh-map-draft-v2') {
+    requireDraft(typeof d.locks === 'string' && d.locks.length === n && /^[01]+$/.test(d.locks));
+    locks = Uint8Array.from(d.locks, Number);
+    const source = new Set(facilities(base).map((p) => p.id));
+    requireDraft(Array.isArray(d.edits) && d.edits.length <= source.size);
+    for (const { id, x, y, turns, hidden } of d.edits) {
+      requireDraft(
+        source.delete(id) &&
+          point({ x, y }) &&
+          x % base.unit === 0 &&
+          y % base.unit === 0 &&
+          Number.isInteger(turns) &&
+          turns >= 0 &&
+          turns < 4 &&
+          typeof hidden === 'boolean',
+      );
+      edits.push({ id, x, y, turns, hidden });
+    }
+  }
   const field = {
     ...base,
+    locks,
+    edits,
     land,
     heights: Float32Array.from(d.heights),
     pins,

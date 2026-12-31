@@ -1,0 +1,158 @@
+import { TileType, type Vector2 } from '@/types/game-types';
+import type { TileMapData } from '@/types/map-types';
+import {
+  rebaseTrialSurface,
+  type RiftBlock,
+  type RiftDeck,
+  type RiftSurface,
+} from '@/generation/world-study/rift-surface';
+import type { Field } from './model';
+
+/** Keep the generator's integer dimensions. Draft files specify a transform
+ * on the original parts, never executable geometry or arbitrary collision data. */
+export interface FacilityEdit extends Vector2 {
+  id: string;
+  turns: number;
+  hidden: boolean;
+}
+export interface Facility extends FacilityEdit {
+  name: string;
+  type: 'building' | 'deck' | 'supply';
+  spanX: number;
+  spanY: number;
+  blocks: RiftBlock[];
+  deck?: RiftDeck;
+}
+
+export function facilities(f: Field): Facility[] {
+  if (!f.surface) return [];
+  const list: Facility[] = [];
+  function add(
+    id: string,
+    name: string,
+    type: Facility['type'],
+    anchor: Vector2,
+    sizeX: number,
+    sizeY: number,
+    parts: readonly RiftBlock[],
+    bridge?: RiftDeck,
+  ) {
+    const change = f.edits.find((p) => p.id === id) ?? {
+      id,
+      x: anchor.x,
+      y: anchor.y,
+      turns: 0,
+      hidden: false,
+    };
+    const { x, y, turns } = change,
+      turn = turns % 2;
+    const blocks = parts.map((part) => {
+      let dx = part.x - anchor.x,
+        dy = part.y - anchor.y;
+      for (let i = 0; i < turns; i++) [dx, dy] = [-dy, dx];
+      return {
+        ...part,
+        x: x + dx,
+        y: y + dy,
+        sizeX: turn ? part.sizeY : part.sizeX,
+        sizeY: turn ? part.sizeX : part.sizeY,
+      };
+    });
+    const axis = bridge?.axis === 'x' ? 'y' : 'x';
+    list.push({
+      ...change,
+      type,
+      name,
+      blocks,
+      spanX: turn ? sizeY : sizeX,
+      spanY: turn ? sizeX : sizeY,
+      deck: bridge && { ...bridge, x, y, axis: turn ? axis : bridge.axis },
+    });
+  }
+  for (const d of f.surface.decks)
+    add(
+      'bridge',
+      d.name,
+      'deck',
+      d,
+      2 * (d.axis === 'x' ? d.halfLength : d.halfWidth),
+      2 * (d.axis === 'x' ? d.halfWidth : d.halfLength),
+      [],
+      d,
+    );
+  for (const p of f.surface.structures) {
+    if (p.kind === 'roof') {
+      const district = f.surface.districts.places.find((q) => q.id === p.place);
+      add(
+        'room-' + p.place,
+        (district?.name ?? p.place) + ' · ' + (f.reliefPolicy?.building ?? '设施'),
+        'building',
+        p,
+        p.sizeX,
+        p.sizeY,
+        f.surface.structures.filter((q) => q.place === p.place),
+      );
+    }
+    if (p.kind === 'supply') {
+      const pin = f.pins.find((q) => q.id === p.place);
+      add(
+        'cover-' + p.place,
+        (pin?.name ?? '物资') + '掩体 ' + (list.filter((q) => q.type === 'supply').length + 1),
+        'supply',
+        p,
+        p.sizeX,
+        p.sizeY,
+        [p],
+      );
+    }
+  }
+  return list;
+}
+
+export function editFacility(f: Field, id: string, action: 'turn' | 'toggle' | 'reset' | Vector2): Field {
+  const part = facilities(f).find((p) => p.id === id);
+  if (!part) return f;
+  const edits = f.edits.filter((p) => p.id !== id);
+  let { x, y, turns, hidden } = part;
+  if (action === 'reset') return { ...f, edits };
+  if (action === 'turn') turns = (turns + 1) % 4;
+  else if (action === 'toggle') hidden = !hidden;
+  else {
+    x = Math.max(0, Math.min(f.cols - 1, Math.round(action.x / f.unit))) * f.unit;
+    y = Math.max(0, Math.min(f.rows - 1, Math.round(action.y / f.unit))) * f.unit;
+    hidden = false;
+  }
+  edits.push({ id, x, y, turns, hidden });
+  return { ...f, edits };
+}
+
+export function tilePlan(f: Field): TileMapData {
+  const { cols, rows, land, walls } = f;
+  const tiles = Array.from({ length: rows }, (_, y) =>
+    Array.from({ length: cols }, (_, x) => {
+      const i = y * cols + x;
+      return !land[i] ? TileType.VOID : walls[i] ? TileType.WALL : TileType.FLOOR;
+    }),
+  );
+  return { cols, rows, tileSize: f.unit, tiles };
+}
+
+/** Compile the same cover map for plan probes, the 3D view and the trial.
+ * Only the geometry comes from a draft. Rewards and runtime identity never do. */
+export function draftSurface(f: Field, tileMap?: TileMapData): RiftSurface | undefined {
+  if (!f.surface) return;
+  const list = facilities(f).filter((p) => !p.hidden);
+  const structures = list.flatMap((p) => p.blocks);
+  const decks = list.flatMap((p) => (p.deck ? [p.deck] : []));
+  const source = { ...f.surface, structures, decks };
+  const covers = f.pins.filter((p) => p.kind === 'cover');
+  return rebaseTrialSurface(
+    source,
+    { tileMap: tileMap ?? tilePlan(f) },
+    f.heights,
+    f.meshes,
+    covers,
+    f.weather,
+    f.rockHeights,
+  );
+}

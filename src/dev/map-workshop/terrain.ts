@@ -1,8 +1,11 @@
+import { makeRelief } from '@/generation/world-study/rift-relief';
+import { surfaceLayerStep } from '@/generation/world-study/rift-surface';
+import { accessibleSpace, facilityIssues, districtSurvey } from './survey';
 import { mix32 } from '@/generation/seed-fork';
 import type { Vector2 } from '@/types/game-types';
-import { cell, center, distance, inside, limit, type Field, type Kind, type Pin } from './model';
+import { cell, center, colonyArea, distance, limit, type Field, type Kind, type Pin } from './model';
 
-export type Brush = 'fill' | 'cut' | 'raise' | 'lower' | 'level';
+export type Brush = 'fill' | 'cut' | 'raise' | 'lower' | 'level' | 'lock' | 'unlock';
 export function stamp(f: Field, tool: Brush, p: Vector2, radius: number, strength: number) {
   const { cols, rows, unit, land, heights } = f;
   const x0 = Math.max(0, Math.floor((p.x - radius) / unit)),
@@ -14,6 +17,11 @@ export function stamp(f: Field, tool: Brush, p: Vector2, radius: number, strengt
       const i = y * cols + x,
         d = distance(p, center(f, i)) / radius;
       if (d > 1) continue;
+      if (tool === 'lock' || tool === 'unlock') {
+        f.locks[i] = Number(tool === 'lock');
+        continue;
+      }
+      if (f.locks[i]) continue;
       if (tool === 'cut' || tool === 'fill') {
         land[i] = Number(tool === 'fill');
         if (!land[i]) heights[i] = 0;
@@ -41,77 +49,43 @@ export function relief(f: Field, style: 'ridge' | 'bowl' | 'flat', amplitude: nu
           style === 'ridge'
             ? Math.exp(-cross * cross * 30) * (0.77 + 0.23 * Math.cos(u * 13))
             : Math.min(1, 3.2 * (u * u + v * v)) - 0.37;
-        const ripple = 0.13 * Math.sin(x / 117 + phase) * Math.cos(y / 96) + 0.05 * Math.cos((x + y) / 42 + phase);
+        const ripple =
+          0.13 * Math.sin(x / 117 + phase) * Math.cos(y / 96) + 0.05 * Math.cos((x + y) / 42 + phase);
         heights[i] = limit((large + ripple) * amplitude, -90, 180);
       }
   }
+  for (let i = 0; i < heights.length; i++) if (f.locks[i]) heights[i] = f.heights[i]!;
   return { ...f, heights };
 }
 
-// A fast design check, distinct from the expedition's route and encounter acceptance tests.
-// At 8-unit cell centres a 20×20 body needs the surrounding 3×3 ground tiles.
+/** Regenerate relief around the edited landmark, deep resource and new
+ * ramps. Keep the source recipe, generation seed and painted locks intact. */
+export function regenerateRelief(f: Field, check: Inspection): Field {
+  const { surface, districts, tiles } = check;
+  if (!surface || !districts || !f.reliefPolicy) return f;
+  for (const role of ['arrival', 'landmark', 'depth'])
+    if (!districts.places.some((p) => p.role === role)) {
+      const place = surface.districts.places.find((p) => p.role === role)!;
+      throw Error('请先恢复「' + place.name + '」的点位，再按地点重算地貌。');
+    }
+  const heights = makeRelief(tiles, districts, f.reliefPolicy, f.geometrySeed, surface.decks);
+  for (let i = 0; i < heights.length; i++) if (f.locks[i]) heights[i] = f.heights[i]!;
+  return { ...f, heights };
+}
+
+// Both levels are traversable. Ground-only encounters cannot borrow the
+// upper walk surface when testing the two ends of a patrol.
 export function inspect(f: Field) {
   const { land, heights, cols, unit, pins } = f;
-  const walk = new Uint8Array(land.length);
-  const prev = new Int32Array(land.length).fill(-1);
-  let min = Infinity,
-    max = -Infinity;
-  for (let i = 0; i < land.length; i++) {
-    if (!land[i]) continue;
-    min = Math.min(min, heights[i]!);
-    max = Math.max(max, heights[i]!);
-    if (f.solids[i] || i % cols === 0 || i % cols === cols - 1) continue;
-    if (
-      land[i - 1] &&
-      land[i + 1] &&
-      land[i - cols - 1] &&
-      land[i - cols] &&
-      land[i - cols + 1] &&
-      land[i + cols - 1] &&
-      land[i + cols] &&
-      land[i + cols + 1]
-    )
-      walk[i] = 1;
-  }
-  for (const p of pins)
-    if (p.kind === 'cover') {
-      const range = Math.ceil(26 / unit);
-      for (let y = -range; y <= range; y++)
-        for (let x = -range; x <= range; x++) {
-          const i = cell(f, p) + y * cols + x;
-          if (walk[i] && distance(center(f, i), p) < 26) walk[i] = 0;
-        }
-    }
-  const start = cell(f, pins.find((p) => p.kind === 'spawn')!),
-    exit = cell(f, pins.find((p) => p.kind === 'exit')!);
-  const queue: number[] = [];
-  if (walk[start]) {
-    prev[start] = start;
-    queue.push(start);
-  }
-  const dirs = [1, -1, cols, -cols];
-  for (let j = 0; j < queue.length; j++) {
-    const i = queue[j]!;
-    for (const step of dirs) {
-      const n = i + step;
-      if (!walk[n] || prev[n] !== -1 || Math.abs(heights[i]! - heights[n]!) > 5) continue;
-      prev[n] = i;
-      queue.push(n);
-    }
-  }
-  const route: number[] = [];
-  if (prev[exit] !== -1)
-    for (let i = exit; ; i = prev[i]!) {
-      route.push(i);
-      if (i === start) break;
-    }
-  const accessible = (p: Vector2) => inside(f, p) && prev[cell(f, p)] !== -1;
+  const space = accessibleSpace(f);
+  const { walk, accessible, surface } = space;
   const leg = (p: Vector2, q: Vector2) => {
     if (!accessible(p) || !accessible(q) || distance(p, q) < unit) return false;
     const dx = q.x - p.x,
       dy = q.y - p.y,
       steps = Math.ceil(distance(p, q) / (unit * 0.5));
     if (f.collision.displacementFraction(p, 10, 10, dx, dy) < 1) return false;
+    if (surface && surfaceLayerStep(surface, p, q, 0) !== 0) return false;
     let last = cell(f, p);
     for (let k = 1; k <= steps; k++) {
       const i = cell(f, { x: p.x + (dx * k) / steps, y: p.y + (dy * k) / steps });
@@ -122,21 +96,31 @@ export function inspect(f: Field) {
     return true;
   };
   const invalid = new Set<string>();
-  for (const p of pins)
-    if (
-      p.kind === 'cover' ? !land[cell(f, p)] || f.solids[cell(f, p)] : !accessible(p) || (p.end && !leg(p, p.end))
+  for (const p of pins) {
+    if (p.kind === 'paint' || p.kind === 'mist') {
+      const area = colonyArea(f, p);
+      if (!accessible(area.core)) invalid.add(p.id);
+      for (let y = area.y; y < area.y + area.h; y += unit)
+        for (let x = area.x; x < area.x + area.w; x += unit) {
+          const i = cell(f, { x, y });
+          if (x < 0 || y < 0 || x >= cols * unit || y >= f.rows * unit || !land[i] || f.walls[i])
+            invalid.add(p.id);
+        }
+    } else if (
+      p.kind === 'cover'
+        ? !land[cell(f, p)] || f.solids[cell(f, p)]
+        : !accessible(p) || (p.end && !leg(p, p.end))
     )
       invalid.add(p.id);
+  }
   const floating = f.meshes.filter((m) => m.spec.blocking && !land[cell(f, m.spec)]).length;
   return {
-    route,
+    ...space,
     invalid,
-    walk,
-    prev,
     leg,
     floating,
-    min: min === Infinity ? 0 : min,
-    max: max === -Infinity ? 0 : max,
+    issues: facilityIssues(f, space),
+    districts: districtSurvey(f, space),
   };
 }
 export type Inspection = ReturnType<typeof inspect>;
