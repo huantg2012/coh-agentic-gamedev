@@ -3,13 +3,64 @@
 // The pilot reads routes and dispatches movement input. No pose, time or save writes.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import { withRift } from '../crystal/browser.mjs';
 import { freeze } from '../field-routes/reload.mjs';
 
-const world = process.argv[2] ?? 'crystal-fibre';
-assert(['crystal-fibre', 'cinder-ridge', 'ruptured-film'].includes(world));
 const seed = 156;
+const worlds = ['crystal-fibre', 'cinder-ridge', 'ruptured-film'];
+if (process.argv.includes('--archive')) {
+  // Only inspection records are archived. Keep the browser profile, save
+  // transaction, random expedition id and starting inventory out of the file.
+  const { weatherAt } = await import('../../src/generation/world-study/rift-weather.ts');
+  const { archivedWeather } = await import('../../src/dev/map-workshop/archive.ts');
+  const capture = process.argv.includes('--collect') && process.env.CAPTURE_DIR;
+  const path = 'docs/qa/artifacts/rift-environment/r16-weather-recovery.jsonl';
+  if (process.argv.includes('--collect')) assert(capture, 'Specify CAPTURE_DIR');
+  const [columns, ...rows] = (await readFile('docs/qa/rift-space-r16.csv', 'utf8')).trim().split(/\r?\n/);
+  const maps = rows.map((line) => {
+    const values = line.split(',');
+    return (key) => values[columns.split(',').indexOf(key)];
+  });
+  const all = capture ? [] : (await readFile(path, 'utf8')).trim().split(/\r?\n/).map(JSON.parse);
+  let index = 0;
+  for (const world of worlds) {
+    const map = maps.find((get) => get('world') === world && get('grade') === 'low' && +get('seed') === seed);
+    assert(map);
+    let elapsed = 0;
+    for (const site of ['deck', 'underpass', 'room']) {
+      if (capture) all.push(JSON.parse(await readFile(join(capture, world + '-' + site + '.json'), 'utf8')));
+      const row = all[index++];
+      assert.equal(row.world, world);
+      assert.equal(row.site, site);
+      const { before, restored, after } = row;
+      assert(before.clock > elapsed && after.clock >= before.clock && after.clock - before.clock <= 100.001);
+      elapsed = after.clock;
+      for (const frame of [before, after]) {
+        assert.equal(frame.signature, map('identity'));
+        assert.deepEqual(frame.weather, archivedWeather(map));
+        assert.equal(frame.sky, frame.weather.sky);
+        const expected = weatherAt(frame.weather, frame.clock);
+        assert.equal(frame.front.sky, expected.sky);
+        for (const key of ['intensity', 'wind', 'drift', 'fog', 'light', 'footstep'])
+          assert(Math.abs(frame.front[key] - expected[key]) < 1e-7, world + ' ' + key);
+        checkFrame(frame, Number(site === 'deck'), site === 'room');
+      }
+      assert.equal(before.sounds, 1);
+      assert(before.coatings.some((c) => c.values));
+      assert.deepEqual(after.position, before.position);
+      assert.equal(after.floor, before.floor);
+      assert.deepEqual(restored, expectedRestore(before));
+      console.error(world, site, before.signature, before.clock, before.footstep);
+    }
+  }
+  assert.equal(index, all.length);
+  if (capture) console.log(all.map((row) => JSON.stringify(row)).join('\n'));
+  process.exit(0);
+}
+const world = process.argv[2] ?? 'crystal-fibre';
+assert(worlds.includes(world));
 process.env.PLAYWRIGHT_MODULE ??= 'playwright-core';
 if (process.platform === 'darwin')
   process.env.CHROME_PATH ??= '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -102,11 +153,19 @@ async function readFrame() {
   const lit=s.devRuntime.scene.getObjectByName('rift/precipitation');
   const cloud=lit.geometry.attributes.position;
   const sound='amb-rift-'+sky;
+  // Inspect the uniforms of materials actually compiled by the game. A
+  // structure outside the frustum need not have a program in the new scene.
+  const coatings = ['facilities', 'crossing'].map(name => {
+    const mesh = s.devRuntime.scene.getObjectByName('rift/' + name);
+    const material = mesh.material;
+    const active = s.devRuntime.renderer.properties.get(material).uniforms?.siteWeather?.value;
+    return { name, key: material.customProgramCacheKey(), values: active?.toArray() };
+  });
   const voices=audioManager.getState().voices.filter(v=>v.key===sound);
   return {
     sky,weather:surface.weather, clock, front:weatherAt(surface.weather,clock),
     footstep:s.weatherFootsteps(), cover:weatherShelter(surface,x,y,layer)??'open',
-    drops:lit.geometry.drawRange.count, vertex:Array.from(cloud.array.slice(0,6)),
+    coatings, drops:lit.geometry.drawRange.count, vertex:Array.from(cloud.array.slice(0,6)),
     sounds:voices.length, loaded:window.__game.cache.audio.exists(sound),
     position, layer, floor, rise: floor - floorHeight(surface, x, y),
     view: s.devPresentation.player.position, eyeError: s.devRuntime.camera.position.y - floor - keeperEyeHeight,
@@ -121,6 +180,13 @@ function checkWeather(frame,overhead){
   assert(frame.front.intensity>0 && frame.drops>0 && frame.vertex.every(Number.isFinite));
   assert(frame.front.footstep<1 && frame.footstep===(overhead==='open'?frame.front.footstep:1));
   assert(frame.loaded && frame.sounds<=1);
+  const current = frame.front;
+  const expected = ['rain','snow','ash'].map(sky => sky === frame.sky ? current.intensity * .01 : 0);
+  expected.push(current.wind * .01);
+  for (const { key, values } of frame.coatings) {
+    assert(key.includes('/weather/'),key);
+    if (values) assert.deepEqual(values,expected,key);
+  }
 }
 function checkFrame(frame, layer, room=false) {
   checkWeather(frame,room?'roof':layer?'open':'bridge');
@@ -132,11 +198,17 @@ function checkFrame(frame, layer, room=false) {
   assert(Math.abs(frame.eyeError) < 1, 'First-person camera is on the wrong floor');
 }
 
+function expectedRestore(before) {
+  const { position, layer, floor, elapsed, clock, footstep, vertex } = before;
+  return { position, layer, floor, elapsed, clock, footstep, vertex };
+}
+
 async function resume(page, layer, room=false) {
   const site=room?'room':layer?'deck':'underpass';
   const before = await page.evaluate(readFrame);
   checkFrame(before, layer,room);
   assert.equal(before.sounds,1,'Expected a single weather voice on the walk');
+  assert(before.coatings.some(c => c.values), 'Expected at least one rendered coating on approach');
   const capture = process.env.CAPTURE_DIR;
   if (capture) await page.screenshot({ path: join(capture, world + '-' + site + '.png') });
   // pagehide forces a final commit. Read what the title actually loaded.
@@ -171,8 +243,7 @@ async function resume(page, layer, room=false) {
   await page.waitForFunction(() => window.__fieldReady);
   const source = await page.evaluate(() => window.__game.scene.getScene('RiftScene').recovery.checkpoint);
   assert.deepEqual(source, saved, 'The game must resume the exact committed checkpoint');
-  assert.deepEqual(await page.evaluate(() => window.__restoredFrame),
-    { position: before.position, layer, floor: before.floor, elapsed: saved.elapsedMs, clock:before.clock,footstep:before.footstep,vertex:before.vertex });
+  assert.deepEqual(await page.evaluate(() => window.__restoredFrame), expectedRestore(before));
   const after = await page.evaluate(readFrame);
   checkFrame(after, layer,room);
   assert.deepEqual(after.weather,before.weather);
@@ -180,7 +251,12 @@ async function resume(page, layer, room=false) {
   assert.deepEqual(after.position, before.position);
   assert.equal(after.floor, before.floor);
   assert(after.elapsed >= saved.elapsedMs && after.elapsed - saved.elapsedMs <= 100.001);
-  if (capture) await page.screenshot({ path: join(capture, world + '-' + site + '-resumed.png') });
+  if (capture) {
+    await page.screenshot({ path: join(capture, world + '-' + site + '-resumed.png') });
+    await writeFile(join(capture, world + '-' + site + '.json'), JSON.stringify({
+      world, site, before, restored: await page.evaluate(() => window.__restoredFrame), after
+    },null,2) + '\n');
+  }
   console.log('PASS', world, site,before.sky,'hearing', before.footstep,  saved.sequence, after.position, 'floor', after.floor, 'eye error', after.eyeError);
   return saved.runId;
 }
