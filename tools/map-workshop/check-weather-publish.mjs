@@ -1,5 +1,6 @@
 /** Local dev server, real workshop and live HMR. All write paths are
  * underneath a throwaway checkout, never the running project or a save. */
+import './check-climate-lock.mjs';
 import { strict as assert } from 'node:assert';
 import { copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';

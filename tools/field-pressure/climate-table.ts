@@ -4,7 +4,17 @@ import {
   sameClimate,
   type RiftClimate,
 } from '../../src/generation/world-study/rift-climate.ts';
-import { readFileSync, writeFileSync, lstatSync, renameSync, unlinkSync, realpathSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmdirSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
@@ -55,6 +65,61 @@ export class ChangedClimate extends Error {
   }
 }
 
+// Every writer uses the same local directory, including CLI code generation.
+// Remove the unique child first. If another process has already reclaimed
+// this owner, the child is gone and we must never touch its successor.
+function release(lock: string, owner: string) {
+  rmdirSync(join(lock, owner));
+  rmdirSync(lock);
+}
+
+function reclaim(lock: string) {
+  try {
+    if (!lstatSync(lock).isDirectory()) return false;
+    const owners = readdirSync(lock);
+    if (owners.length !== 1) return false;
+    const owner = owners[0]!;
+    const match = /^([1-9]\d*)-([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/.exec(owner);
+    if (!match) return false;
+    try {
+      process.kill(Number(match[1]), 0);
+      return false;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ESRCH') return false;
+    }
+    release(lock, owner);
+    mkdirSync(lock);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function withClimateLock(csv: string, write: () => void) {
+  const lock = csv + '.lock';
+  const owner = process.pid + '-' + randomUUID();
+  try {
+    mkdirSync(lock);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    if (!reclaim(lock))
+      throw new ChangedClimate(
+        '天气表正在写入，请稍后重试。如果持续占用，请确认所有发布与生成进程均已停止，再移走残留的 data/rift-weather.csv.lock 并重试。',
+      );
+  }
+  try {
+    mkdirSync(join(lock, owner));
+  } catch (error) {
+    rmdirSync(lock);
+    throw error;
+  }
+  try {
+    write();
+  } finally {
+    release(lock, owner);
+  }
+}
+
 // All paths are fixed. A failed write cannot leave half a TypeScript module.
 // Only replace a perfectly reproducible pair. Never reformat a hand-edited table.
 export function replaceClimate(root: string, before: RiftClimate, after: RiftClimate) {
@@ -71,14 +136,20 @@ export function replaceClimate(root: string, before: RiftClimate, after: RiftCli
   };
   const csv = path(tablePath),
     source = path(sourcePath);
+  withClimateLock(csv, () => updatePair(csv, source, before, after));
+}
+
+function updatePair(csv: string, source: string, before: RiftClimate, after: RiftClimate) {
   const text = readFileSync(csv, 'utf8'),
     built = readFileSync(source, 'utf8');
   const rules = climateRows(text);
+  // A stale reply can update the editor's live weather. Never send an
+  // unpublished row from a hand-edited or partially written CSV.
+  if (climateCsv(rules) !== text || climateSource(rules) !== built)
+    throw new ChangedClimate('天气表和生成文件不同步。请先核对本地改动。');
   const index = rules.findIndex((r) => r.worldId === before.worldId && r.grade === before.grade);
   if (index < 0 || !sameClimate(before, rules[index]))
     throw new ChangedClimate('这档天气有新版本。本次未写入，请先核对更新后的差异。', rules[index]);
-  if (climateCsv(rules) !== text || climateSource(rules) !== built)
-    throw new ChangedClimate('天气表和生成文件不同步。请先核对本地改动。');
   if (sameClimate(before, after)) return;
   rules[index] = after;
   const next = climateCsv(rules);
