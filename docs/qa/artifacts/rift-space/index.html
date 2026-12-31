@@ -25,6 +25,12 @@ button:hover,select:hover,button[aria-pressed=true]{color:var(--teal);background
 a{display:inline-block;text-decoration:none;color:#0e2220;background:#a6d6c6;border-color:transparent;font-weight:600}
 a:hover{background:#cefff0}
 main{display:grid;gap:18px}
+#scope{border-bottom:1px solid var(--line);padding-bottom:12px}
+#scope .controls{gap:0}
+#scope button{font-size:14px;padding:7px 13px}
+#scope button:first-child{border-radius:6px 0 0 6px}
+#scope button:last-child{border-radius:0 6px 6px 0}
+#scope button[aria-pressed=true]{background:var(--teal);color:#112d2a;font-weight:600;border-color:var(--teal)}
 #filters{display:grid;grid-template-columns:1fr 1fr 1fr 1.65fr 1fr auto;gap:10px}
 #filters label{display:grid;gap:4px;color:var(--soft);font-size:12px}
 #filters :is(select,input){color:var(--ink);font-size:14px;height:38px;min-width:0;width:100%}
@@ -42,6 +48,12 @@ aside,.card{background:var(--paper);border:1px solid var(--line);border-radius:8
 #summary,#decisions:not([hidden]){display:flex;gap:8px 20px;flex-wrap:wrap;color:var(--soft)}
 #decisions:not([hidden]){font-size:13px;gap:6px 18px;margin-top:-12px}
 #decisions b{color:var(--gold);font-weight:500}
+#contrast{color:var(--soft);font-size:13px;margin-top:-10px;display:flex;flex-wrap:wrap;gap:4px 18px}
+#contrast b{color:var(--teal);font-weight:500}
+#weatherNote{border-left:2px solid var(--gold);padding-left:10px}
+#live table{white-space:normal}
+#live th,#live td{font-variant-numeric:tabular-nums}
+#live td:first-child{white-space:nowrap}
 #summary b{color:var(--ink);font-weight:550}
 #map{display:block;width:100%;height:clamp(280px,41vh,540px);background-color:#0b171a;background-image:linear-gradient(#17323566 1px,transparent 1px),linear-gradient(90deg,#17323566 1px,transparent 1px);background-size:34px 34px}
 .controls{display:flex;gap:6px;flex-wrap:wrap}
@@ -74,6 +86,10 @@ summary{cursor:pointer;color:var(--soft)}details p{margin-top:8px}
 <body>
 <header><div class="row"><h1>裂隙图集</h1><small>地图工坊　/　空间验证　·　修订 15</small></div><small id="stamp">正在核对图集…</small></header>
 <main>
+<section id="scope" class="row" hidden>
+<div id="pools" class="controls" role="group" aria-label="选择统计范围"><button type="button">原样本 · 144 张</button><button type="button">独立重污染 · 30 张</button></div>
+<p id="scopeNote"></p>
+</section>
 <form id="filters" autocomplete="off">
 <label>世界<select id="world"><option value="">全部世界</option></select></label>
 <label>污染档位<select id="grade"><option value="">全部档位</option></select></label>
@@ -84,6 +100,7 @@ summary{cursor:pointer;color:var(--soft)}details p{margin-top:8px}
 </form>
 <div id="summary" aria-live="polite"></div>
 <div id="decisions" hidden></div>
+<div id="contrast" hidden></div>
 <section id="empty" hidden></section>
 <section id="sheet" hidden>
 <aside><div class="pad row"><h3>地图</h3><small id="count"></small></div><div id="cases" aria-label="符合条件的地图"></div></aside>
@@ -109,7 +126,8 @@ summary{cursor:pointer;color:var(--soft)}details p{margin-top:8px}
 <article class="card pad stack" id="live">
 <div class="row"><h3>浏览器实战</h3><small>撬棍 · 初始污染 15</small></div>
 <div id="modes" class="controls"><button type="button">强攻</button><button type="button">绕行</button><button type="button">提前回撤</button></div>
-<table><thead><tr><th>同一请求种子</th><th>修订 14</th><th>修订 15</th></tr></thead><tbody id="runs"></tbody></table>
+<table><thead><tr><th id="runLabel">同一请求种子</th><th id="prior">修订 14</th><th id="preview" hidden>16 预览</th><th id="current">修订 15</th></tr></thead><tbody id="runs"></tbody></table>
+<p id="weatherNote" hidden></p>
 <div id="runNote"></div><p id="contact"></p><p id="preparation"></p>
 </article>
 <article id="offline" class="card pad stack" hidden><h3>仅有地图和路线估算</h3><p>这张图不在固定实战组里。可在地图工坊中加载相同种子，查看具体路线或第一人称试玩。</p></article>
@@ -120,11 +138,11 @@ summary{cursor:pointer;color:var(--soft)}details p{margin-top:8px}
 </div>
 </section>
 <details id="note"><summary>如何读图、复现与解释差异</summary>
-<p>90 张固定地图每张各跑三趟。强攻与绕行都尝试带回安全点和争夺补给点的物资，提前回撤用于检查首次交战后的退出机会。脚本知道目标位置。观察机会按不同敌人、距离、角度与反应时间去重，低、中、重污染分别至少需要 2、3、4 次，中、重污染还要求类型或地面压力有所不同。只有玩家击中敌人的交战才计入命中轮次。同一场可以命中多次。遭到追击或受伤却没有击中敌人时，该项仍为零。状态以是否实际返回并完成结算为准。</p>
+<p><span id="sampleNote">90 张固定地图每张各跑三趟。</span>强攻与绕行都尝试带回安全点和争夺补给点的物资，提前回撤用于检查首次交战后的退出机会。脚本知道目标位置。观察机会按不同敌人、距离、角度与反应时间去重，低、中、重污染分别至少需要 2、3、4 次，中、重污染还要求类型或地面压力有所不同。只有玩家击中敌人的交战才计入命中轮次。同一场可以命中多次。遭到追击或受伤却没有击中敌人时，该项仍为零。状态以是否实际返回并完成结算为准。</p>
 <p>强攻脚本必须命中并击杀敌人、完成搜索、拿到薪柴且恢复平静，才算出现过去留选择。配对时要求两趟的生命、同化、武器磨损、负重、物资、命中、击杀和搜索数相同，时间相差不超过 0.1 秒，位置相差不超过 5 个单位，污染相差不超过 0.15。配对早撤的分母只包含可配对的地图。其他比率按筛选结果中有实战记录的地图计算。</p>
 <p>生成耗时取选中行程的浏览器工作线程记录。准备总时长还包括线程启动、传输、还原和核验。两项都在交还操作权之前计量，不包含后续实战。开发服与电脑负载会影响结果，5 秒筛选只用于查找慢样本。重试数同时包括新地形提案和同地形的内容重试。</p>
-<p>另外 27 张用于开发，27 张保留到选址规则冻结后才验证。上桥预计多暴露和少暴露的筛选只要求两条路线中任一条达标，因此同一地图可能同时符合两种条件。图上显示原始路线。上桥和桥下的具体改道可在工坊的「沿线观察」中播放。</p>
-<p>实战轨迹按约一秒的位置采样连线，线段可能切过拐角。选择事件时，生命、污染和实心圆点对应最近的采样。空心圆在有记录时标出事件发生处。时间从交回控制权开始。图中高程已分色简化，实战轨迹无法仅凭平面区分楼层。室内、上层、桥下时长来自运行时。旧版与本版使用同一个请求种子和装备，地图、出发时间和其他系统可能不同，不能把全部变化归因于地形。</p>
+<p><span id="extraNote">另外 27 张用于开发，27 张保留到选址规则冻结后才验证。</span>上桥预计多暴露和少暴露的筛选只要求两条路线中任一条达标，因此同一地图可能同时符合两种条件。图上显示原始路线。上桥和桥下的具体改道可在工坊的「沿线观察」中播放。</p>
+<p>实战轨迹按约一秒的位置采样连线，线段可能切过拐角。选择事件时，生命、污染和实心圆点对应最近的采样。空心圆在有记录时标出事件发生处。时间从交回控制权开始。图中高程已分色简化，实战轨迹无法仅凭平面区分楼层。室内、上层、桥下时长来自运行时。<span id="versions">旧版与本版使用同一个请求种子和装备，地图、出发时间和其他系统可能不同，不能把全部变化归因于地形。</span></p>
 <p>本页无需联网。要打开对应的工坊，请先在项目目录运行 npm start。用文件打开本页时，在复现按钮旁选择终端打印的端口，默认使用启动页的 3177 端口。经工坊打开的图集会沿用当前服务。工坊会用当前代码重新生成底图，图集保留验收当时的结果。</p>
 </details>
 </main>
@@ -135,15 +153,13 @@ const $ = (id) => document.getElementById(id);
 const worlds = { 'crystal-fibre': '晶化林床', 'cinder-ridge': '余烬脊', 'ruptured-film': '破膜盆地' };
 const grades = { low: '低污染', medium: '中污染', severe: '重污染' };
 const cohorts = { fixed: '固定实战', extra: '开发补充', holdout: '未参与调参' };
-for (const [id, labels] of Object.entries({ world: worlds, grade: grades, cohort: cohorts })) {
-  for (const [value, label] of Object.entries(labels)) $(id).add(new Option(label, value));
-}
+for (const [value, label] of Object.entries(worlds)) $('world').add(new Option(label, value));
 const checks = {
   failed: (r) => r.compare?.some((t) => !t.home),
   goal: (r) => r.compare?.slice(0, 2).some((t) => !t.both),
   lack: (r) => r.compare && !r.compare[0].enough,
-  gained: (r) => r.compare && r.compare[0].enough && !r.compare[0].prior.enough,
-  regressed: (r) => r.compare && !r.compare[0].enough && r.compare[0].prior.enough,
+  gained: (r) => r.compare?.[0].prior && r.compare[0].enough && !r.compare[0].prior.enough,
+  regressed: (r) => r.compare?.[0].prior && !r.compare[0].enough && r.compare[0].prior.enough,
   noDecision: (r) => r.compare && !r.compare[0].decision,
   early: (r) => r.paired && r.compare[2].home && !r.compare[0].home,
   split: (r) => r.compare && r.compare[0].both !== r.compare[1].both,
@@ -162,14 +178,15 @@ const cell = (tag, text, cls = '') =>
   Object.assign(document.createElement(tag), { textContent: text, className: cls });
 const seconds = (ms) => (ms / 1000).toFixed(1);
 const nums = (n) => n.toLocaleString('zh-CN');
-const options = new URLSearchParams(location.hash.slice(1) || location.search);
+const pools = [[], []];
+const isIndependent = (r) => r.cohort === 'independent';
 const routes = ['attack', 'avoid', 'return'];
 const sky = { clear: '无降水', snow: '飘雪', ash: '飞灰', rain: '雨幕' };
 const place = { open: '露天', roof: '屋内', bridge: '桥下', deck: '桥面' };
 let rows = [],
   chosen,
-  mode = Math.max(0, routes.indexOf(options.get('route'))),
-  path = options.get('itinerary') === 'main' ? 0 : 1,
+  mode = 0,
+  path = 1,
   terrain;
 const defaultPick = (r) => r.world === 'ruptured-film' && r.grade === 'severe' && r.seed === 156;
 const current = () => chosen.compare?.[mode];
@@ -184,6 +201,63 @@ function table(id, lines) {
       return tr;
     }),
   );
+}
+// A pool change replaces the source for every list and counter, including
+// the denominator after a form reset. Never offer a combined sample.
+function selectPool(independent, options = new URLSearchParams()) {
+  rows = pools[Number(independent)];
+  buttons('pools', Number(independent));
+  $('world').value = $('seed').value = $('focus').value = '';
+  for (const [id, labels, label] of [
+    ['grade', grades, '全部档位'],
+    ['cohort', cohorts, '全部样本'],
+  ]) {
+    const field = $(id);
+    field.disabled = independent;
+    if (independent) {
+      field.replaceChildren(id === 'grade' ? new Option('重污染', 'severe') : new Option('独立实战', 'independent'));
+    } else {
+      field.replaceChildren(new Option(label, ''));
+      for (const [value, text] of Object.entries(labels)) field.add(new Option(text, value));
+    }
+  }
+  for (const option of $('focus').options)
+    if (['gained', 'regressed'].includes(option.value)) option.hidden = option.disabled = independent;
+  $('scopeNote').textContent = independent
+    ? '只统计独立组的 90 趟正式实战。没有上一版实战或天气预览对照。'
+    : '固定实战 90 张，补充与保留样本各 27 张。独立组另计。';
+  $('sampleNote').textContent = independent ? '独立组每个世界 10 张重污染地图，每张各跑三趟。' : '90 张固定地图每张各跑三趟。';
+  $('extraNote').hidden = $('versions').hidden = independent;
+  updateStamp();
+  const match = (r) => ['world', 'grade'].every((k) => !options.has(k) || r[k] === options.get(k));
+  const exact = rows.find((r) => match(r) && String(r.seed) === options.get('seed'));
+  chosen = exact || rows.find(defaultPick) || rows[0];
+  if (options.has('seed') && !exact) {
+    const group = rows.find((r) => match(r) && r.seed === 156) || rows.find(match);
+    chosen = group || chosen;
+    $('stamp').className = 'warn';
+    $('stamp').textContent = group
+      ? '未收录请求的种子。以下为本组符合其余条件的示例。'
+      : '未收录请求的地图。以下为示例地图。';
+  }
+  filter();
+  // Preserve an unlisted request across a refresh. The fallback map must
+  // not silently become the requested sample just by opening this link.
+  if (options.has('seed') && !exact) history.replaceState(null, '', '#' + options);
+  if (exact?.compare && options.get('mark')) seek(Number(options.get('mark')));
+}
+function updateStamp() {
+  $('stamp').className = '';
+  const n = rows.flatMap((r) => r.compare ?? []).length;
+  $('stamp').textContent = rows.length + ' 张图　/　' + rows.length * 6 + ' 条路线估算　/　' + n + ' 趟实战';
+}
+function restore() {
+  const options = new URLSearchParams(location.hash.slice(1) || location.search);
+  mode = Math.max(0, routes.indexOf(options.get('route')));
+  path = options.get('itinerary') === 'main' ? 0 : 1;
+  // Workshop links carry world, grade and seed only. Independent request
+  // seeds are checked for disjointness at build time.
+  selectPool(pools[1].some((r) => String(r.seed) === options.get('seed')), options);
 }
 function filter() {
   const key = $('focus').value;
@@ -227,6 +301,19 @@ function filter() {
           : '无可配对的早撤',
       ),
     );
+  const attacks = observed.map((r) => r.compare[0]).filter((t) => t.weatherOnly);
+  $('contrast').hidden = !attacks.length;
+  $('contrast').replaceChildren();
+  if (attacks.length) {
+    const enough = (f) => attacks.filter((t) => f(t).enough).length + '/' + attacks.length;
+    $('contrast').append(
+      cell('b', '固定重污染 · 强攻观察达标'),
+      cell('span', '修订 15　' + enough((t) => t.prior)),
+      cell('span', '16 预览（只换天气）　' + enough((t) => t.weatherOnly)),
+      cell('span', '16 正式　' + enough((t) => t)),
+      cell('span', '合计换岗 ' + attacks.reduce((n, t) => n + t.changedTeams, 0) + ' 组'),
+    );
+  }
   $('count').textContent = found.length + ' / ' + rows.length;
   $('empty').hidden = !!found.length;
   $('empty').textContent = '没有符合条件的地图。可以重置筛选，再选择其他样本。';
@@ -252,6 +339,7 @@ function filter() {
   choose(found.includes(chosen) ? chosen : found[0], false);
 }
 function choose(r, manual) {
+  if (manual && $('stamp').className) updateStamp();
   chosen = r;
   for (const b of $('cases').children) {
     const active = b.dataset.id === r.id;
@@ -265,7 +353,8 @@ function choose(r, manual) {
     }
   }
   $('title').textContent = worlds[r.world] + ' · ' + grades[r.grade] + '  #' + r.seed;
-  $('sub').textContent = cohorts[r.cohort] + '　底图 ' + r.id + '　重试 ' + r.retry + ' 次';
+  const sample = isIndependent(r) ? '独立实战' : cohorts[r.cohort];
+  $('sub').textContent = sample + '　底图 ' + r.id + '　重试 ' + r.retry + ' 次';
   $('deck').textContent = r.plan.name;
   const s = r.space;
   const values = [
@@ -398,12 +487,23 @@ function showTrip() {
   const t = current();
   if (t) {
     buttons('modes', mode);
-    const row = (key, f) => [key, f(t.prior), f(t)];
+    const preview = t.weatherOnly;
+    $('runLabel').textContent = t.prior ? '同一请求种子' : '本次实战';
+    $('prior').hidden = !t.prior;
+    $('preview').hidden = $('weatherNote').hidden = !preview;
+    $('weatherNote').textContent = preview
+      ? '16 预览只换天气，保留修订 15 的巡逻岗。16 正式在同一天气下换岗 ' +
+        t.changedTeams +
+        ' 组。轨迹、事件和用时明细仅对应正式版。'
+      : '';
+    const columns = [t.prior, preview, t].filter(Boolean);
+    const row = (key, f) => [key, ...columns.map(f)];
     const status = (x) => (x.home ? '已撤离' : x.outcome === 'player_died' ? '阵亡' : '未完成');
     table('runs', [
       row('结果', status),
       ...(mode === 2 ? [] : [row('两处物资带回', (x) => (x.both ? '是' : '否'))]),
       row('观察机会', (x) => x.choices + ' 次'),
+      ...(preview ? [row('观察达标', (x) => (x.enough ? '是' : '否'))] : []),
       row('命中轮次 / 击杀', (x) => x.fights + ' / ' + x.kills),
       row('损失生命', (x) => x.loss),
       row('终点污染', (x) => x.poll.toFixed(1)),
@@ -612,23 +712,18 @@ function draw() {
 }
 async function init() {
   const bytes = Uint8Array.from(atob($('evidence').textContent.trim()), (c) => c.charCodeAt(0));
-  rows = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
-  const n = rows.flatMap((r) => r.compare ?? []).length;
-  $('stamp').textContent = rows.length + ' 张图　/　' + rows.length * 6 + ' 条路线估算　/　' + n + ' 趟实战';
-  chosen = rows.find(defaultPick) || rows[0];
-  if (options.has('seed')) {
-    const exact = rows.find((r) => ['world', 'grade', 'seed'].every((k) => String(r[k]) === options.get(k)));
-    if (exact) chosen = exact;
-    else {
-      const group = rows.find(
-        (r) => r.world === options.get('world') && r.grade === options.get('grade') && r.seed === 156,
-      );
-      if (group) chosen = group;
-      $('stamp').className = 'warn';
-      $('stamp').textContent = group
-        ? '未收录请求的种子。以下为同一世界和污染档的示例。'
-        : '未收录请求的地图。以下为示例地图。';
-    }
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const data = await new Response(stream).json();
+  for (const r of data) pools[Number(isIndependent(r))].push(r);
+  if (pools[1].length) {
+    cohorts.holdout = '上版保留组';
+    $('scope').hidden = false;
+    $('current').textContent = '16 正式';
+    [...$('pools').children].forEach((button, i) => {
+      button.onclick = () => {
+        if (rows !== pools[i]) selectPool(Boolean(i));
+      };
+    });
   }
   $('port').hidden = location.protocol !== 'file:';
   $('port').onchange = showPath;
@@ -658,15 +753,8 @@ async function init() {
       }),
   );
   new ResizeObserver(draw).observe($('map'));
-  filter();
-  if (
-    options.get('mark') &&
-    chosen &&
-    String(chosen.seed) === options.get('seed') &&
-    chosen.world === options.get('world') &&
-    chosen.grade === options.get('grade')
-  )
-    seek(Number(options.get('mark')));
+  window.addEventListener('hashchange', restore);
+  restore();
 }
 init().catch((e) => {
   $('stamp').textContent = '读取失败';
