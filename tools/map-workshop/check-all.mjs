@@ -18,6 +18,7 @@ const steps = [
   ['check-structures.ts'],
   ['check.ts'],
   ['check-facility-route.ts'],
+  ['check-patrol-preview.ts'],
   ['check-rehearsal.ts'],
   ['check-trial.ts'],
   ['check-early-draft.ts'],

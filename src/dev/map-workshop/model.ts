@@ -86,7 +86,7 @@ export interface Field extends Source {
   };
 }
 
-const duties = {
+export const duties = {
   sentry: '入口哨兵',
   cache: '争夺点',
   return: '回程',

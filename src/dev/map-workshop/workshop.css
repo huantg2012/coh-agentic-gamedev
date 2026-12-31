@@ -905,3 +905,50 @@ summary {
 #front-reset {
   width: 100%;
 }
+
+#approaches {
+  margin-block: 10px;
+}
+.approach-list {
+  max-height: 238px;
+  overflow-y: auto;
+  display: grid;
+  gap: 4px;
+}
+.approach-list button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.1fr 0.88fr 1.12fr;
+  align-items: center;
+  text-align: left;
+  padding-inline: 6px;
+  line-height: 1.4;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+}
+.approach-list button span:last-child {
+  text-align: right;
+}
+.approach-list .early:not([aria-pressed=true]) span:last-child {
+  color: var(--sea);
+}
+#guard-times {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-block: 8px;
+  padding: 8px 10px;
+  background: #1c302f;
+  font-variant-numeric: tabular-nums;
+}
+#guard-times strong {
+  grid-column: 1 / -1;
+  margin-bottom: 4px;
+}
+#guard-times b {
+  display: block;
+  color: var(--sea);
+}
+#guard-times:empty {
+  display: none;
+}

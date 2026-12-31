@@ -143,6 +143,7 @@ export interface PanelState {
   itinerary: import('./rehearsal').RouteKind;
   way: import('./rehearsal').Travel;
   tick: number;
+  watchGroup?: number;
   routeChoice: number;
   post: number;
 }

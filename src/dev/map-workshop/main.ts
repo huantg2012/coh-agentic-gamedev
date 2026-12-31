@@ -381,6 +381,7 @@ function display(f: Field) {
   state.routeChoice = -1;
   state.post = 0;
   state.tick = 0;
+  state.watchGroup = undefined;
   state.way = 'ground';
   state.trace = [];
   state.sightLayer = 0;

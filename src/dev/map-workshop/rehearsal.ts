@@ -14,6 +14,7 @@ import {
   resolveLightEaterExtent,
 } from '@/systems/vision-light-eater';
 import { shortestArc } from '@/utils/math';
+import type { EnemySpawnData } from '@/types/map-types';
 import { draftPatrols } from './draft-patrols';
 import { facilities } from './facilities';
 import { facilityRoutes, type FacilityRoute } from './facility-route';
@@ -55,7 +56,7 @@ interface PatrolFrame {
   xyAngle: Float32Array;
 }
 export interface Rehearsal {
-  guards: { name: string; id: string }[];
+  guards: { name: string; id: string; watch?: EnemySpawnData['watch'] }[];
   frames: PatrolFrame[];
   baseline: Journey;
   options: { way: Travel; journey: Journey }[];
@@ -70,6 +71,7 @@ function patrols(f: Field) {
   const senses = guards.map((g) => createEnemyTypeConfig(g.type, g.form, g.patrolRules));
   const labels = guards.map((g, i) => ({
     id: g.id,
+    watch: g.watch,
     name: f.pins.find((p) => p.id === g.id)!.name + ' ' + (i + 1),
   }));
   const frames: PatrolFrame[] = [];

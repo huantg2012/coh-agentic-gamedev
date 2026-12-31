@@ -1,5 +1,6 @@
 import { metresText } from '@/config/rift-distance';
 import { patrolStepMs } from '@/generation/world-study/r100-patrol-windows';
+import { mountPatrolPreview, previewPanel } from './patrol-preview';
 import { facilities } from './facilities';
 import type { Field } from './model';
 import type { PanelState } from './panel';
@@ -10,6 +11,7 @@ export interface Playback {
   book: Rehearsal;
   path: Journey;
   index: number;
+  watchGroup?: number;
 }
 const seconds = (ms: number) => (ms / 1000).toFixed(1);
 const exposed = '#ff9470',
@@ -25,7 +27,7 @@ export function playback(f: Field, s: PanelState, c: Inspection): Playback | und
   if (!book) return;
   const path = (book.options.find((q) => q.way === s.way) ?? book.options[0]!).journey;
   const index = Math.max(0, Math.min(path.samples.length - 1, s.tick));
-  return { book, path, index };
+  return { book, path, index, watchGroup: s.watchGroup };
 }
 
 export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
@@ -123,6 +125,7 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
     <button id="next-hearing" ${!path.heardMs ? 'disabled' : ''} title="跳到下一段可能被听见的脚步"><i style="background:${audible}"></i>进入听距 ${seconds(path.heardMs)} 秒</button>
     <button id="next-mask" ${!path.maskedMs ? 'disabled' : ''} title="跳到下一段被风雨遮住的脚步"><i style="background:${hushed}"></i>天气掩声 ${seconds(path.maskedMs)} 秒</button></div>` +
     '<div class="result" id="passage"></div>' +
+    previewPanel(path, book) +
     (import.meta.env.DEV
       ? '<button id="trial-route" class="row">带路线试玩</button><small>从出生点开始，沿青色箭头试走当前方案。返回后可对照实际轨迹。</small>'
       : '') +
@@ -231,6 +234,10 @@ export function mountPlayback(session: Playback, s: PanelState, draw: () => void
   document.getElementById('next-risk')!.onclick = next((row) => row.exposed);
   document.getElementById('next-hearing')!.onclick = next((row) => row.heard);
   document.getElementById('next-mask')!.onclick = next((row) => !row.heard && row.masked > 0);
+  mountPatrolPreview(path, book, s, (i) => {
+    stop();
+    update(i);
+  });
   update(session.index);
   return stop;
 }
@@ -290,6 +297,13 @@ export function drawPlayback(
     g.translate(x, y);
     g.rotate(xy[3 * j + 2]!);
     g.scale(u, u);
+    if (p.watchGroup !== undefined && book.guards[j]?.watch?.group === p.watchGroup) {
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(0, 0, 14, 0, Math.PI * 2);
+      g.stroke();
+    }
     if (r.audible[j]) {
       g.strokeStyle = r.audible[j] === 1 ? audible : hushed;
       g.lineWidth = 1.5;
