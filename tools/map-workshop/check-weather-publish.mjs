@@ -104,14 +104,20 @@ try {
   assert.match(await p.textContent('#weather-changes'), /开场进度/);
   const edited = await save();
   assert.deepEqual(edited.data.baseWeather, first.data.weather);
-  const write = async (accept) => {
+  const write = async (accept, restore) => {
     const response = accept ? p.waitForResponse((r) => r.url() === endpoint) : undefined;
+    let prompt = '';
     p.once('dialog', async (d) => {
-      assert(d.message().includes('所有新行程'));
+      prompt = d.message();
       if (accept) await d.accept();
       else await d.dismiss();
     });
     await p.click('#publish-weather');
+    assert(prompt.includes('所有新行程'));
+    if (restore) {
+      assert(prompt.includes('当前表格与本页天气不同'));
+      assert(prompt.includes(restore));
+    }
     return response;
   };
   await write(false);
@@ -209,6 +215,30 @@ try {
   const updated = await save();
   assert.deepEqual(updated.data.weather, edited.data.weather);
   assert.notEqual(updated.data.signature, first.data.signature);
+  // A second writer restores the original row while this tab has no edits.
+  // Its open panel must update in place without touching the map or sliders.
+  await p.click('[data-stage=weather]');
+  await p.waitForSelector('#front-clock');
+  assert(await p.locator('#publish-weather').isDisabled());
+  const slider = await p.locator('#period').elementHandle();
+  const delta = before.period + ' → ' + period;
+  assert.equal((await send({ before: actual[0], after: before })).status, 200);
+  await p.waitForFunction((s) => document.getElementById('weather-changes')?.textContent.includes(s), delta, {
+    timeout: 15000,
+  });
+  assert(await slider.evaluate((el) => el.isConnected));
+  assert.equal(await p.inputValue('#period'), String(period));
+  assert(await p.locator('#undo').isDisabled());
+  assert(await p.locator('#publish-weather').isEnabled());
+  assert.equal(await table(), initial);
+  await write(false, delta);
+  assert.equal(await table(), initial);
+  assert.equal((await write(true, delta)).status(), 200);
+  await p.waitForFunction(() => document.getElementById('weather-changes')?.textContent.includes('已写入'));
+  assert.deepEqual(climateRows(await table()), actual);
+  assert.equal(await source(), climateSource(actual));
+  assert.deepEqual((await save()).data, updated.data);
+  // An edited older draft still needs the original stale-write check.
   await p.locator('#file').setInputFiles(edited.file);
   await p.waitForFunction(() => document.getElementById('stamp')?.textContent.includes('独立草案'));
   const restored = await save();
@@ -234,6 +264,9 @@ try {
   await p.waitForSelector('#trial:enabled');
   assert.match(await p.innerText('#stamp'), /验收底图/);
   assert.deepEqual((await save()).data, first.data);
+  await p.click('[data-stage=weather]');
+  await p.waitForSelector('#publish-weather:enabled');
+  assert((await p.textContent('#weather-changes')).includes(period + ' → ' + before.period));
   await p.click('#generate');
   await p.waitForFunction(() => document.getElementById('stamp')?.textContent.includes('正式生成'));
   assert.deepEqual((await save()).data, updated.data);
@@ -247,7 +280,7 @@ try {
   assert.equal(await source(), climateSource(climateRows(initial)));
   assert.deepEqual(errors, []);
   console.log(
-    '已在项目副本验证写入、取消、过期拒写、跨种子规则、跨页热更新、待命线程接管、旧局恢复、原底图重导、图集重放及还原。',
+    '已在项目副本验证写入、取消、过期拒写、跨种子规则、跨页热更新、未编辑页确认还原、待命线程接管、旧局恢复、原底图重导、图集重放及还原。',
   );
 } finally {
   await browser?.close();
