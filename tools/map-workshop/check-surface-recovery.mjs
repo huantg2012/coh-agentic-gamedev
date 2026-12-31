@@ -92,11 +92,22 @@ async function walk(leg) {
 async function readFrame() {
   const s = window.__game.scene.getScene('RiftScene');
   const { floorHeight } = await import('/src/generation/world-study/rift-surface.ts');
+  const {weatherAt,weatherShelter}=await import('/src/generation/world-study/rift-weather.ts');
+  const {audioManager}=await import('/src/managers/audio-manager.ts');
   const { keeperEyeHeight } = await import('/src/config/rift-distance.ts');
   const position = s.player.getPosition(), { x, y } = position, layer = s.ai.getPlayerLayer();
   const surface = s.devRuntime.world.surface, deck = surface.decks[0];
   const floor = floorHeight(surface, x, y, layer);
+  const sky=surface.weather.sky, clock=s.devRuntime.exportRuntimeState().elapsedMs;
+  const lit=s.devRuntime.scene.getObjectByName('rift/precipitation');
+  const cloud=lit.geometry.attributes.position;
+  const sound='amb-rift-'+sky;
+  const voices=audioManager.getState().voices.filter(v=>v.key===sound);
   return {
+    sky,weather:surface.weather, clock, front:weatherAt(surface.weather,clock),
+    footstep:s.weatherFootsteps(), cover:weatherShelter(surface,x,y,layer)??'open',
+    drops:lit.geometry.drawRange.count, vertex:Array.from(cloud.array.slice(0,6)),
+    sounds:voices.length, loaded:window.__game.cache.audio.exists(sound),
     position, layer, floor, rise: floor - floorHeight(surface, x, y),
     view: s.devPresentation.player.position, eyeError: s.devRuntime.camera.position.y - floor - keeperEyeHeight,
     elapsed: s.devElapsedMs, signature: s.recovery.identity.signature, disk: JSON.parse(localStorage.getItem('coh-save-v1')).riftCheckpoint.sequence,
@@ -104,20 +115,30 @@ async function readFrame() {
   };
 }
 
-function checkFrame(frame, layer) {
+function checkWeather(frame,overhead){
+  assert.equal(frame.cover,overhead);
+  assert.equal(frame.clock,frame.elapsed);
+  assert(frame.front.intensity>0 && frame.drops>0 && frame.vertex.every(Number.isFinite));
+  assert(frame.front.footstep<1 && frame.footstep===(overhead==='open'?frame.front.footstep:1));
+  assert(frame.loaded && frame.sounds<=1);
+}
+function checkFrame(frame, layer, room=false) {
+  checkWeather(frame,room?'roof':layer?'open':'bridge');
   assert.equal(frame.layer, layer);
-  assert(frame.distance < 10, 'Player must stand over the shared crossing');
+  if(!room)assert(frame.distance < 10, 'Player must stand over the shared crossing');
   assert.equal(frame.view.layer, layer);
   assert.equal(frame.view.elevation, frame.floor);
   assert(Math.abs(frame.rise - frame.expectedRise) < .001);
   assert(Math.abs(frame.eyeError) < 1, 'First-person camera is on the wrong floor');
 }
 
-async function resume(page, layer) {
+async function resume(page, layer, room=false) {
+  const site=room?'room':layer?'deck':'underpass';
   const before = await page.evaluate(readFrame);
-  checkFrame(before, layer);
+  checkFrame(before, layer,room);
+  assert.equal(before.sounds,1,'Expected a single weather voice on the walk');
   const capture = process.env.CAPTURE_DIR;
-  if (capture) await page.screenshot({ path: join(capture, world + (layer ? '-deck' : '-underpass') + '.png') });
+  if (capture) await page.screenshot({ path: join(capture, world + '-' + site + '.png') });
   // pagehide forces a final commit. Read what the title actually loaded.
   await page.reload();
   await page.waitForFunction(() => window.__game?.scene.isActive('MainMenuScene'));
@@ -125,7 +146,8 @@ async function resume(page, layer) {
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('coh-save-v1')).riftCheckpoint);
   assert(saved.sequence > before.disk && saved.runId);
   assert.equal(saved.identity.signature, before.signature);
-  assert.equal(saved.identity.generation.package.algorithmRevision, 15);
+  assert.equal(saved.identity.generation.package.algorithmRevision, 16);
+  assert.deepEqual(saved.identity.generation.weather,before.weather);
   assert.equal(saved.elapsedMs, before.elapsed);
   assert.equal(saved.state.ai.playerLayer, layer);
   assert.deepEqual(saved.state.player.position, before.position);
@@ -138,7 +160,10 @@ async function resume(page, layer) {
       if (!s?.nativeEntryFence?.isActive() || s.nativeEntryFence.preparedFrame == null) return;
       game.events.off('poststep', observe);
       window.__restoredFrame = { position: { ...s.player.getPosition() }, layer: s.ai.getPlayerLayer(),
-        floor: s.devPresentation.player.position.elevation, elapsed: s.devElapsedMs };
+        floor: s.devPresentation.player.position.elevation, elapsed: s.devElapsedMs,
+        clock:s.devRuntime.exportRuntimeState().elapsedMs, footstep:s.weatherFootsteps(),
+        vertex:Array.from(s.devRuntime.scene.getObjectByName('rift/precipitation').geometry.attributes.position.array.slice(0,6))
+      };
     }
     game.events.on('poststep', observe);
   });
@@ -147,25 +172,26 @@ async function resume(page, layer) {
   const source = await page.evaluate(() => window.__game.scene.getScene('RiftScene').recovery.checkpoint);
   assert.deepEqual(source, saved, 'The game must resume the exact committed checkpoint');
   assert.deepEqual(await page.evaluate(() => window.__restoredFrame),
-    { position: before.position, layer, floor: before.floor, elapsed: saved.elapsedMs });
+    { position: before.position, layer, floor: before.floor, elapsed: saved.elapsedMs, clock:before.clock,footstep:before.footstep,vertex:before.vertex });
   const after = await page.evaluate(readFrame);
-  checkFrame(after, layer);
+  checkFrame(after, layer,room);
+  assert.deepEqual(after.weather,before.weather);
   assert.equal(after.signature, before.signature);
   assert.deepEqual(after.position, before.position);
   assert.equal(after.floor, before.floor);
   assert(after.elapsed >= saved.elapsedMs && after.elapsed - saved.elapsedMs <= 100.001);
-  if (capture) await page.screenshot({ path: join(capture, world + (layer ? '-deck' : '-underpass') + '-resumed.png') });
-  console.log('PASS', world, layer ? 'deck' : 'underpass', saved.sequence, after.position, 'floor', after.floor, 'eye error', after.eyeError);
+  if (capture) await page.screenshot({ path: join(capture, world + '-' + site + '-resumed.png') });
+  console.log('PASS', world, site,before.sky,'hearing', before.footstep,  saved.sequence, after.position, 'floor', after.floor, 'eye error', after.eyeError);
   return saved.runId;
 }
 
 const server = await createServer({
   logLevel: 'error', cacheDir: 'node_modules/.vite-surface-recovery',
-  server: { host: '127.0.0.1', port: 5287, strictPort: true, open: false, hmr: false, watch: null },
+  server: { host: '127.0.0.1', port: 0, strictPort: false, open: false, hmr: false, watch: null },
 });
 try {
   await server.listen();
-  process.env.DEV_URL = 'http://127.0.0.1:5287';
+  process.env.DEV_URL = 'http://127.0.0.1:'+server.httpServer.address().port;
   await withRift('low', async page => {
     page.setDefaultTimeout(180000);
     await page.waitForFunction(() => window.__fieldReady);
@@ -176,7 +202,7 @@ try {
       const r = window.__game.scene.getScene('RiftScene').recovery.identity.generation;
       return [r.package.algorithmRevision, r.profile.id, r.requestedSeed, r.gradeDefinition.id];
     });
-    assert.deepEqual(recipe, [15, world, seed, 'low']);
+    assert.deepEqual(recipe, [16, world, seed, 'low']);
     const capture = async tag => {
       if (process.env.CAPTURE_DIR) await page.screenshot({ path: join(process.env.CAPTURE_DIR, world + '-' + tag + '.png') });
     };
@@ -199,6 +225,7 @@ try {
         return { p, ceiling, hp: s.combat.getHealth() };
       });
       assert.equal(pose.ceiling > 0, leg === 'inside');
+      if(leg==='inside') assert.equal(await resume(page,0,true),run);
       await capture(leg);
       console.log('PASS', leg, pose);
     }
