@@ -317,11 +317,20 @@ function refresh() {
   stopPlayback?.();
   stopPlayback = undefined;
   if (!draft) return;
-  const f = shown(),
-    model = state.model;
+  const f = shown();
+  // After undo or redo the arrival needs the new inspection. Never replay
+  // a path or an alternate search point from the previous draft.
+  if (state.searchReview && state.stage === 'enemies' && (!state.model || state.routeEye) && !state.comparing) {
+    const { index } = state.searchReview;
+    const row = index === undefined ? undefined : f.record.searchReview?.[index];
+    const arrival = row ? searchArrival(f, check, row) : undefined;
+    updateArrival(state.searchReview, arrival);
+  }
   const pace = state.stage === 'survey' && state.analysis === 'pace';
-  routeView = state.routeEye && model && !state.comparing && (pace || approaching())
+  routeView = state.routeEye && state.model && !state.comparing && (pace || approaching())
     ? playback(f, state, check) : undefined;
+  if (state.routeEye && !routeView && !state.comparing) state.model = false;
+  const model = state.model;
   state.routeEye = !!routeView;
   if (!routeView) {
     trackPatrol = false;
@@ -394,12 +403,6 @@ function refresh() {
           : archived ? '验收底图　/　可编辑' : '正式生成　/　可编辑'
         : (early ? '修订 ' + f.record.revision + ' 早期预览' : '独立草案') + '　/　' + exportStatus;
   el('legend').innerHTML = step() < 2 ? '' : legend(layers(), model);
-  if (state.searchReview && state.stage === 'enemies' && !model && !state.comparing) {
-    const { index } = state.searchReview;
-    const row = index === undefined ? undefined : f.record.searchReview?.[index];
-    const arrival = row ? searchArrival(f, check, row) : undefined;
-    updateArrival(state.searchReview, arrival);
-  }
   el('panel').innerHTML = panelHTML(f, state, check);
   const locations = document.querySelector<HTMLSelectElement>('#front-location');
   // A read-only comparison has no picker. Resolve the same viewpoint on
@@ -613,6 +616,8 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     const status = awaitingDownload() ? '还未确认草案已下载到本机。' : '当前草案尚未导出。';
     if (!confirm(status + '继续会替换草案和撤销记录，确定继续吗？')) return;
   }
+  // Cancelled generation returns to the same sample.
+  stopPlayback?.();
   request?.abort();
   const ticket = (request = new AbortController());
   el('waiting').hidden = false;

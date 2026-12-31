@@ -139,6 +139,17 @@ export async function checkRouteEye({ page, world, touch, capture, previewImage,
     await shot(way);
   }
   assert.equal(files.length, 3);
+  if (world === 'crystal-fibre' && !touch) {
+    await click('#run-clock');
+    await click('#generate');
+    await page.waitForSelector('#waiting:not([hidden])');
+    const pause = await page.inputValue('#clock');
+    assert.equal(await page.innerText('#run-clock'), '播放');
+    await click('#cancel');
+    await page.waitForSelector('#waiting[hidden]', {state:'attached'});
+    await ready();
+    assert.equal(await page.inputValue('#clock'), pause);
+  }
   const at = await page.inputValue('#clock');
   await click('#route-eye');
   assert.equal(await page.inputValue('#clock'), at);

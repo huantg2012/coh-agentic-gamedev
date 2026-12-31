@@ -565,6 +565,21 @@ try {
           assert.equal(await box.count(), 0);
           await page.click('#undo');
           assert.equal(await box.count(), 0);
+          if (crystal) {
+            // Redo an edit while watching an alternate station. Its old route
+            // and alternatives may no longer be valid for this inspection.
+            await page.click('#compare-seat');
+            assert.equal(await page.getAttribute('[data-seat=nearby]', 'aria-pressed'), 'true');
+            await page.click('#approach-station');
+            await page.click('#route-eye');
+            await page.waitForSelector('#route-picture[data-status=loading],#route-picture[data-status=ready]');
+            await page.click('#redo');
+            assert(await page.isHidden('#preview'));
+            assert(await arrival.isVisible());
+            assert.equal(await page.locator('#clock,#trial-route,#route-picture,#seat-result').count(), 0);
+            await page.click('#undo');
+            assert.equal(await arrival.innerText(), original);
+          }
           assert.deepEqual((await saveDraft()).file, first);
           assert(await page.locator('#undo').isDisabled());
         }
