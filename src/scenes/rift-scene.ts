@@ -14,6 +14,7 @@ import { AssimilationPresentation } from '@/art/assimilation-presentation';
 import { RIFT_PLAYER_PRESENTATIONS } from '@/generated/rift-player-presentations';
 import { nativeRiftPlayerForRestore, NATIVE_BODY_GEOMETRY_VERSION } from '@/systems/native-rift-body-recovery';
 import { floorHeight, surfaceLayerStep, surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
+import { searchTargetHeight } from '@/config/rift-distance';
 import { footstepScale } from '@/generation/world-study/rift-weather';
 import { resolveDeckMotion } from '@/systems/native-surface-motion';
 import { nativeBodyCollision, type NativeBodyCollision, type NativeBodyMotion } from '@/generation/world-study/native-body-collision';
@@ -849,7 +850,7 @@ export class RiftScene extends Phaser.Scene {
       } : undefined,
       onMessage: message => afterStateCommit(() => showToastInline(message, { channel: 'field-loot' })),
       overlayRoot: getDomUiRoot(),
-      getVisibilityAt: point => this.ai.getPlayerLayer() === 0 ? this.visibilityOnLayer(point, 0, 12) : 0,
+      getVisibilityAt: point => this.ai.getPlayerLayer() === 0 ? this.visibilityOnLayer(point, 0, searchTargetHeight) : 0,
       fragmentTypeId: generated.fragmentTypeId,
       // Visual source is the restored world profile, not the gameplay loot-table fragment.
       createVisual: this.crystal ? (_, position) => ({ ...position, setVisibility() {}, setRummaging() {},
@@ -3503,7 +3504,7 @@ export class RiftScene extends Phaser.Scene {
       if (!target) { target = { id: '', position: { x: 0, y: 0 }, collected: false, visibility: 0, searching: false, targeted: false, progress: 0 }; frame.piles.push(target); }
       target.id = node.id; target.position.x = node.x; target.position.y = node.y; target.collected = node.collected;
       this.placeOnSurface(target.position);
-      target.visibility = this.visibilityOnLayer(target.position, 0, 12); target.searching = node.id === search.channelId;
+      target.visibility = this.visibilityOnLayer(target.position, 0, searchTargetHeight); target.searching = node.id === search.channelId;
       target.targeted = node.id === search.targetId; target.progress = target.searching ? frame.search.progress ?? 0 : 0; index++;
     }
     frame.piles.length = index;
