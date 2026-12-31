@@ -52,8 +52,23 @@ try {
     const base = (await save()).draft;
     assert.equal(base.revision, 16);
     assert.equal(base.weather.sky, sky[world]);
+    let permitPreview;
+    const ready = new Promise((resolve) => {
+      permitPreview = resolve;
+    });
+    await page.route(/\/src\/dev\/map-workshop\/preview\.ts(\?|$)/, async (route) => {
+      await ready;
+      await route.continue();
+    });
     await page.click('[data-stage=weather]');
     await page.waitForSelector('#front-clock');
+    try {
+      for (const button of ['#front-clock', '#front-toggle', '#front-use', '[data-front="50"]'])
+        assert(await page.locator(button).isDisabled(), 'early ' + button);
+    } finally {
+      permitPreview();
+    }
+    await page.waitForSelector('#front-clock:enabled');
     await page.click('[data-front="0"]');
     const until = async (intensity) =>
       page.waitForFunction(
@@ -166,6 +181,30 @@ try {
       const reading = await page.locator('#walk-reading').innerText();
       assert.match(reading, /露天 · 脚步听距 \d{1,2}%/);
       await shot('record');
+    }
+    if (world === 'ruptured-film') {
+      // A v15 draft has no play button. Reset followed by undo must
+      // restore falling rain without having to regenerate the map.
+      const old = await context.newPage();
+      old.on('pageerror', (e) => errors.push(e.message));
+      old.setDefaultTimeout(95000);
+      await old.emulateMedia({ reducedMotion: 'no-preference' });
+      await old.goto(
+        server.resolvedUrls.local[0] + 'map-workshop.html?revision=15&world=' + world + '&grade=low&seed=156',
+      );
+      await old.waitForSelector('#trial:enabled');
+      await old.click('[data-stage=weather]');
+      await old.waitForSelector('#preview canvas');
+      await old.selectOption('#sky', 'rain');
+      await old.click('#front-reset');
+      assert.equal(await old.inputValue('#sky'), 'clear');
+      await old.click('#undo');
+      assert.equal(await old.inputValue('#sky'), 'rain');
+      assert.equal(await old.locator('#front-toggle, #publish-weather').count(), 0);
+      const canvas = old.locator('#preview canvas');
+      const initial = await canvas.screenshot();
+      assert(!initial.equals(await canvas.screenshot()), 'legacy rain remained frozen');
+      await old.close();
     }
     assert.deepEqual(errors, []);
     console.log(world, sky[world], draft.weather.cycle, '通过');

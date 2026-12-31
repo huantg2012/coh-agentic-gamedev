@@ -25,7 +25,7 @@ export function weatherControls(w: Weather, slider: Slider, view: boolean) {
   const forecast =
     animated && view
       ? `
-    <div class="front">
+    <fieldset class="front" aria-label="天气预览" disabled>
       <div class="row"><b>开场后 <span id="front-time">0.0 秒</span></b><span id="front-label"></span></div>
       <svg viewBox="0 0 240 50" width="100%" aria-label="一轮天气强度">
         <path d="M0 4H240 M0 25H240 M0 46H240" stroke="#425856"/>
@@ -37,7 +37,7 @@ export function weatherControls(w: Weather, slider: Slider, view: boolean) {
       <div class="front-tools"><button id="front-toggle">暂停</button><button data-front="0">最弱</button><button data-front="50">最强</button><button data-front="start">开场</button></div>
       <p id="front-now"></p><p>在屋内或桥下，脚步听距恢复到 100%。视距、武器声和呼援不随天气缩短。</p>
       <button id="front-use">用此时刻开场</button>
-    </div>`
+    </fieldset>`
       : '';
   return (
     '<p>' +
@@ -93,6 +93,9 @@ export function updateForecast(w: Weather, ms: number, playing: boolean) {
   const c = w.cycle,
     slider = document.querySelector<HTMLInputElement>('#front-clock');
   if (!c || !slider) return;
+  // Don't accept time controls until the first WebGL frame can respond.
+  const controls = slider.closest('fieldset');
+  if (controls?.disabled) controls.disabled = false;
   const frame = weatherAt(w, ms);
   slider.max = String(c.period);
   slider.value = String(ms / 1000);

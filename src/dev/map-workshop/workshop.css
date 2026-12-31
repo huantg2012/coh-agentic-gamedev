@@ -865,6 +865,7 @@ summary {
 }
 
 .front {
+  min-width: 0;
   margin: 12px 0;
   padding: 10px;
   border: 1px solid #375451;
