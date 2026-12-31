@@ -116,6 +116,7 @@ export function fieldPatrols(
   perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>,
   encounters?: EncounterRules,
   reference?: Vector2[],
+  entrySeats?: Seat[],
 ): EnemySpawnData[] {
   const { spawnPoint: origin, extractionPoint, seed } = world.layout;
   const point = (cell: number) => ({
@@ -163,7 +164,7 @@ export function fieldPatrols(
     }
   }
   const focus = sites.filter((s) => s.tier !== 'safe').map((s) => s.seat.position);
-  const pool = candidates
+  const available = (seats:Seat[]) => seats
     .filter(
       (s) =>
         s.pollutionDistance >= 12 &&
@@ -177,11 +178,13 @@ export function fieldPatrols(
       home: dist(s.position, origin),
       rank: mix32(seed, 'post' + s.cell) / 4294967296,
     }));
+  const pool = available(candidates);
+  const extra = entrySeats ? available(entrySeats) : [];
   const posts = pool.filter((s) => s.home >= 256 && safe.every((p) => dist(p, s.position) >= 104));
   // Preserve the entry silhouette even on a narrow initial view. The player
   // always faces east on a new trip. A blocked or off-camera spawn is
   // grounds to try another deployment, even if its later crossing is good.
-  const entry = pool.filter(
+  const entry = pool.concat(extra).filter(
     (s) =>
       s.home <= 190 &&
       s.position.x - origin.x > 0.714 * s.home &&
@@ -193,7 +196,7 @@ export function fieldPatrols(
     { length: 24 },
     (_, i) => [Math.cos((i * Math.PI) / 12), Math.sin((i * Math.PI) / 12)] as const,
   );
-  const byCell = new Map(pool.map((p) => [p.cell, p]));
+  const byCell = new Map(pool.concat(extra).map((p) => [p.cell, p]));
   const side = mix32(seed, 'entry-crossing') % 2 ? -1 : 1;
   const opening = { x: origin.x + rules.openingDistance, y: origin.y + side * 42 };
   for (let slot = 0; slot < rules.patrols; slot++) {
@@ -207,7 +210,7 @@ export function fieldPatrols(
         let cost = s.rank * 8;
         if (first) {
           cost +=
-            dist(p, opening) +
+            dist(p, opening) + (entrySeats && ((s.cell % grid.cols) % 2 || Math.floor(s.cell/grid.cols) % 2) ? 40 : 0) +
             (p.x - origin.x >= Math.abs(p.y - origin.y) * 1.55 ? 0 : 255) +
             (safe.every((x) => dist(x, p) >= 68) ? 0 : 54);
         } else if (crossing) {
@@ -254,6 +257,14 @@ export function fieldPatrols(
             const t = Math.min(1, (rules.patrolSpeed * 1.4) / dist(a, q));
             const mid = { x: a.x + (q.x - a.x) * t, y: a.y + (q.y - a.y) * t };
             const inFrame = Math.abs(mid.y - origin.y) < 0.38 * (mid.x - origin.x);
+            // The furnished generation keeps a real opening across the path.
+            // A diagonal heading away from the viewport is not a crossing.
+            if (entrySeats) {
+              if (!inFrame || !hasLineOfSight(grid, origin, mid, 190)) continue;
+              // Heavy mist admits about 164 units at departure. The sentry
+              // must cross *inside* the visible band, with room for its fade.
+              if (rules.grade === 'severe' && dist(origin,mid) > rules.openingDistance) continue;
+            }
             framing =
               Math.abs(mid.y - origin.y) * 1.62 +
               (inFrame ? 0 : 220) +

@@ -164,6 +164,10 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
     return distance;
   };
   const candidates: Seat[] = [];
+  // A narrow entrance may have no beam of free floor on the coarser
+  // resource lattice. Keep extra sentry seats on the native 8-unit grid
+  // without changing which locations are eligible for rewards.
+  const entrySeats: Pick<Seat,'cell'|'position'|'pollutionDistance'>[] | undefined = districts ? [] : undefined;
   const radius = GAME_CONSTANTS.LOOT.SEARCH_RADIUS, steps = Math.ceil(radius / grid.tileSize);
   const offsets: { dx: number; dy: number }[] = [];
   for (let dy = -steps; dy <= steps; dy++) for (let dx = -steps; dx <= steps; dx++)
@@ -172,7 +176,12 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
     if (!Number.isFinite(field.distance[cell])) continue;
     const position = center(grid, cell);
     // One 16px candidate lattice, but all navigation/interaction remains native 8px.
-    if ((cell % grid.cols) % 2 || Math.floor(cell / grid.cols) % 2) continue;
+    if ((cell % grid.cols) % 2 || Math.floor(cell / grid.cols) % 2) {
+      if (entrySeats && position.x > base.spawnPoint.x &&
+          Math.hypot(position.x - base.spawnPoint.x, position.y - base.spawnPoint.y) < 392)
+        entrySeats.push({cell, position, pollutionDistance:pollutionDistance(position)});
+      continue;
+    }
     if (Math.hypot(position.x - base.spawnPoint.x, position.y - base.spawnPoint.y) < 64
       || Math.hypot(position.x - base.extractionPoint.position.x, position.y - base.extractionPoint.position.y) < 48) continue;
     let interactionDistance = Infinity, approachDistance = Infinity, interactionSeats = 0;
@@ -271,7 +280,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   }
   const enemies: EnemySpawnData[] = [];
   if (definition.hunt) {
-    const patrols = fieldPatrols(world, grid, candidates, chosen, field.parent, cellOf(grid, base.extractionPoint.position), definition.hunt.patrol, perimeter, definition.hunt.encounters, road);
+    const patrols = fieldPatrols(world, grid, candidates, chosen, field.parent, cellOf(grid, base.extractionPoint.position), definition.hunt.patrol, perimeter, definition.hunt.encounters, road, entrySeats);
     enemies.push(...assignPatrolSpecies(patrols, base.seed));
   } else {
   const threats = chosen.filter(item => item.tier !== 'safe').sort((a, b) => b.seat.distance - a.seat.distance);

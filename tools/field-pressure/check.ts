@@ -362,14 +362,14 @@ for (const r of RIFT_TITANS) {
     assert(Math.abs(area / rules.area - 1) < 0.1);
     previousArea = area;
     previousDensity = rules.patrols / area;
-    const grid = new TileGrid(layout.tileMap),
+    const grid = new TileGrid(layout.tileMap, native.surface),
       enemies = layout.enemySpawns;
     alertTest(enemies[0]!);
     const route = measureCrossing(layout, native.crystalSpace, recipe.gradeDefinition);
     // Protect the pre-change 205px placement baseline independently of
     // what a player can distinguish through this grade's opening mist.
     assert.equal(route.referenceRadiusPx, 205);
-    assert(route.front && route.centred && route.firstMs === 0);
+    assert(route.front && route.centred && route.firstMs === 0, JSON.stringify({world, grade, route}));
     assert(route.nearest >= 103 && route.nearest <= 190);
     assert(route.seen >= [3, 4, 6][i]! && route.gapMs <= 8500, JSON.stringify(route));
     const opening = route.openingSight;

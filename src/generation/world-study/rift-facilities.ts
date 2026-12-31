@@ -8,6 +8,7 @@ import { bodyHasSupport } from '@/systems/ai/physical-grid';
 import type { R100PatrolWindow } from './r100-patrol-windows';
 import type { GeneratedRiftLayout } from '@/generation/types';
 import type { DistrictPlan, DistrictPlace } from './rift-districts';
+import { broadRoute } from './field-patrols';
 import type { RiftReliefPolicy } from './rift-relief';
 import { deckPoint, lintelThickness, type RiftBlock, type RiftDeck } from './rift-surface';
 
@@ -113,6 +114,24 @@ export function planFacilities(layout:GeneratedRiftLayout, plan:DistrictPlan, po
     route([e.spawn,...e.patrol.waypoints].map(toPoint),18);
     keep(toPoint(e.spawn),22);
   }
+  // Keep both the initial view and the first sideward movement in frame.
+  // A roof can contain a guarded resource but must not mask the sentry.
+  const first = layout.enemySpawns[0];
+  if (first) {
+    route([layout.spawnPoint, toPoint(first.spawn)], 8);
+    const [a,b] = first.patrol.waypoints.map(toPoint);
+    if (a && b && first.patrolRules) {
+      const t = Math.min(1, 1.4*first.patrolRules.patrolSpeed/Math.hypot(a.x-b.x,a.y-b.y));
+      route([layout.spawnPoint,{x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)}],8);
+    }
+  }
+  // Preserve the wide walking line used for encounter placement as well as
+  // the single-body resource forks. A gate can still open onto this lane.
+  const entry = layout.spawnPoint, end = layout.extractionPoint.position;
+  const exitIndex = Math.floor(end.y/8)*cols + Math.floor(end.x/8);
+  const walkway = broadRoute(new TileGrid(layout.tileMap),entry,exitIndex,
+    i=>toPoint({col:i%cols,row:Math.floor(i/cols)}),margin,22,42);
+  route(walkway,22);
   for(const h of layout.contaminationPins.paintFloors) keep({x:(h.floorCol+.5)*32,y:(h.floorRow+.5)*32},22);
   for(const link of plan.links) route(link.points,16);
   reserveApproaches(layout, [
