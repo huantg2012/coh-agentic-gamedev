@@ -1,3 +1,26 @@
+import type { RiftWeather } from '@/generation/world-study/rift-weather';
+import type { RiftGenerationPhase } from '@/generation/rift-generation-protocol';
+
+// These are completed preparation milestones, not a prediction of seconds.
+// Retrying a rejected island keeps the last milestone until a later one is reached.
+export const crossingSteps: Record<RiftGenerationPhase, [number, string]> = {
+  terrain: [0, '穿过裂隙边缘'],
+  master: [8, '寻找可以落脚的地方'],
+  deployment: [16, '辨认守卫的足迹'],
+  routes: [21, '探明撤离的方向'],
+  surface: [25, '辨认桥梁与屋舍'],
+  identity: [28, '记下沿途地标'],
+};
+
+export function crossingForecast(weather?: RiftWeather) {
+  if (!weather?.cycle) return '';
+  const { sky, intensity, cycle } = weather;
+  if (sky === 'clear' || intensity + cycle.swing <= 0) return '天气平静，脚步声照常传开。';
+  const noise = { rain: '雨声', snow: '风雪', ash: '卷灰的风声' }[sky];
+  if (!cycle.mask) return noise + '掩不住你的脚步。';
+  return noise + '能掩住部分脚步声，屋内和桥下除外。';
+}
+
 // The same cover stays mounted while Phaser replaces the chamber with the rift.
 const lantern = `<svg viewBox="-60 -60 120 120" fill="none" stroke="currentColor" aria-hidden="true">
   <circle r="45" opacity=".32"/><circle r="49" stroke-dasharray="1 5.414" stroke-width="4" opacity=".55"/>
@@ -21,7 +44,7 @@ export class RiftLoading {
   constructor(grade: string) {
     this.root.className = 'rift-loading';
     this.root.innerHTML = `<div class="crossing-landscape"></div>
-      <div class="crossing-caption"><div>裂隙<i></i><span></span></div><h1>踏入裂隙</h1></div>
+      <div class="crossing-caption"><div>裂隙<i></i><span></span></div><h1>踏入裂隙</h1><p class="crossing-forecast"></p></div>
       <div class="crossing-meter">${lantern}
         <div class="crossing-track" role="progressbar" aria-label="进入裂隙" aria-valuemin="0" aria-valuemax="100"><i></i></div>
         <div class="crossing-readout"><span role="status"></span><b aria-hidden="true"></b></div>
@@ -39,9 +62,10 @@ export class RiftLoading {
     document.body.append(this.root);
   }
 
-  destination(id: string, label: string): void {
+  destination(id: string, label: string, weather?: RiftWeather): void {
     this.root.dataset.world = id;
     this.root.querySelector('h1')!.textContent = label;
+    this.root.querySelector('.crossing-forecast')!.textContent = crossingForecast(weather);
   }
 
   progress(value: number, message?: string): void {

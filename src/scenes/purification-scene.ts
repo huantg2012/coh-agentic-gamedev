@@ -75,7 +75,7 @@ import { statusPanel } from '@/ui/dom/status-panel';
 import { purificationHud } from '@/ui/dom/purification-hud';
 import type { InteractionTarget } from '@/ui/dom/purification-hud';
 import { impactResultPanel } from '@/ui/dom/impact-result-panel';
-import { RiftLoading } from '@/ui/dom/rift-loading';
+import { crossingSteps, RiftLoading } from '@/ui/dom/rift-loading';
 import { pauseMenu } from '@/ui/dom/pause-menu';
 import type { ChargeChangeEntry } from '@/ui/dom/impact-result-panel';
 import type { PhaseChangeInfo } from '@/systems/tide-system';
@@ -1087,15 +1087,22 @@ export class PurificationScene extends Phaser.Scene {
       installProceduralRiftRecovery();
       let crystalModels: ModelBank | undefined;
       // Map and models finish independently. Each contributes only its own share.
-      let layoutReady = false, models = 0;
-      const report = () => loading.progress(6 + (layoutReady ? 30 : 0) + Math.round(36 * models),
-        layoutReady ? '辨认远处的轮廓' : models === 1 ? '沿着灯光探路' : '穿过裂隙边缘');
+      let layout = 0, models = 0, step = '穿过裂隙边缘';
+      const report = () => loading.progress(6 + layout + Math.round(36 * models),
+        layout === 30 ? '辨认远处的轮廓' : step);
       const identity = await prepareProceduralDeparture({
         signal: controller.signal, pollutionGrade: this.departureGrade, worldId: destination,
         worldHistory: inventoryStore.getRiftWorldHistory(),
-        onLayoutReady: () => { layoutReady = true; report(); },
+        onGenerationStep: ({ phase, attempt }) => {
+          const [reached, message] = crossingSteps[phase];
+          if (reached < layout && phase !== 'terrain') return;
+          layout = Math.max(layout, reached);
+          step = phase === 'terrain' && attempt > 0 ? '沿灯光另寻通路' : message;
+          report();
+        },
+        onLayoutReady: () => { layout = 30; report(); },
         prepareAssets: async recipe => {
-          loading.destination(recipe.profile.id, recipe.profile.label);
+          loading.destination(recipe.profile.id, recipe.profile.label, recipe.weather);
           report();
           if (recipe.crystalView) crystalModels = await loadCrystalModels(controller.signal, recipe.profile.id,
             fraction => { models = fraction; report(); }, recipe.contentDefinition.hunt?.titan?.kind);

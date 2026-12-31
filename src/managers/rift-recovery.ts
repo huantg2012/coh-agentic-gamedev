@@ -20,7 +20,7 @@ import { createCombatRuntimeConfigurationSignature } from '@/systems/combat-syst
 import { restoreLegacyProceduralLayout, restoreLegacyProductionWorld, validLegacyWorldRecipe } from '@/generation/legacy-rift-generation';
 import { assertMatchingRiftIdentity, generatedRiftIdentity } from '@/generation/rift-generation-identity';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
-import { hydrateRiftGeneration, type RiftGenerationInput } from '@/generation/rift-generation-protocol';
+import { hydrateRiftGeneration, type RiftGenerationInput, type ReportGenerationStep } from '@/generation/rift-generation-protocol';
 import type { GeneratedRiftLayout } from '@/generation/types';
 import { saveManager } from './save-manager';
 import { createAIRuntimeConfiguration } from '@/systems/ai/ai-system';
@@ -45,7 +45,12 @@ export function prewarmRiftGenerator(): () => void {
   return generationClient.prewarm();
 }
 let requiredPreparedKey: string | null = null;
-export interface ProceduralPreparationOptions { readonly signal?: AbortSignal; readonly pollutionGrade?: PollutionGrade; readonly worldHistory?: RiftWorldHistory }
+export interface ProceduralPreparationOptions {
+  readonly signal?: AbortSignal;
+  readonly pollutionGrade?: PollutionGrade;
+  readonly worldHistory?: RiftWorldHistory;
+  readonly onGenerationStep?: ReportGenerationStep;
+}
 export interface ProceduralPreparationMetrics {
   readonly generationMs: number;
   readonly elapsedMs: number;
@@ -101,7 +106,7 @@ function throwIfCancelled(signal?: AbortSignal): void {
 }
 async function prepareGeneratedLayout(input: RiftGenerationInput, options: ProceduralPreparationOptions): Promise<RiftCheckpoint['identity']> {
   const started = performance.now();
-  const wire = await generationClient.generate(input, options.signal);
+  const wire = await generationClient.generate(input, options.signal, options.onGenerationStep);
   throwIfCancelled(options.signal);
   const hydrateStarted = performance.now();
   const { layout, world } = hydrateRiftGeneration(wire);
