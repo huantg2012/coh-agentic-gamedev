@@ -59,3 +59,14 @@ assert(!Number.isFinite(focusTick(preview(5))));
 const paused = run(samples.map((s, i) => (i === 4 ? { ...s, stop: 'search' } : s)));
 assert.equal(paused(0).ready, undefined);
 console.log('巡逻组接替、同时听见、短暂遮挡、侧后方、停步翻找和空档已核对。');
+
+// A marker ready at entry may be unreachable for several seconds.
+// Quantize upward, never borrow clear time before the traveller arrives.
+const { nextR100StationGap } = await import('@/generation/world-study/r100-patrol-windows');
+const world = { sight: { cols: 20, rows: 20, tileSize: 8, version: 0, isOpaque: () => false } };
+const point = { x: 52, y: 52 };
+assert.equal(nextR100StationGap(world, [], point, 0), 0);
+assert.equal(nextR100StationGap(world, [], point, 10200), 10200);
+assert.equal(nextR100StationGap(world, [], point, 10200.001), 10300);
+assert.equal(nextR100StationGap(world, [], point, 200.001, 2400), undefined);
+assert.equal(nextR100StationGap(world, [], point, Infinity), undefined);

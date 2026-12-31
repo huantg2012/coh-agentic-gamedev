@@ -135,3 +135,24 @@ export function preservesR100PatrolWindows(
   }
   return true;
 }
+
+/** Editor query. Start the patrol clock at entry and examine full 100ms
+ * intervals only after arrival, never the earlier deployment window. */
+export function nextR100StationGap(
+  world: Pick<MasterWorld, 'sight'>, enemies: readonly EnemySpawnData[], seat: Readonly<Vector2>,
+  arrivalMs: number, lookAheadMs = OBSERVATION_MS,
+): number | undefined {
+  const until = arrivalMs + lookAheadMs;
+  if (!Number.isSafeInteger(Math.ceil(until)) || arrivalMs < 0 || lookAheadMs < WINDOW_MS) return;
+  const tracks = enemies.map(createPatrolTrack);
+  let clearMs = 0;
+  for (let elapsed = STEP_MS; elapsed <= until; elapsed += STEP_MS) {
+    for (const track of tracks) {
+      if (track.points.length > 1 && track.spawn.patrol.mode !== 'static') advance(track, true);
+    }
+    if (elapsed - STEP_MS < arrivalMs) continue;
+    clearMs = tracks.some(track => sees(world, track, seat)) ? 0 : clearMs + STEP_MS;
+    if (clearMs >= WINDOW_MS) return elapsed - clearMs;
+  }
+  return undefined;
+}
