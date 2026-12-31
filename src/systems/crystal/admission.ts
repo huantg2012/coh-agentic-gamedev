@@ -35,8 +35,8 @@ export async function prepareCrystal(
   native: R100NativeWorldData, layout: GeneratedRiftLayout, signal?: AbortSignal, prepared?: ModelBank,
   titan?: TitanRules['kind'],
 ) {
-  // Recovery has no speculative work. A fresh trip owns its models only for
-  // this attempt, and the presentation is still bound to the admitted layout.
+  // Fresh trips and cold R16 recovery may already have loaded the models.
+  // Presentation and gameplay still bind only to the admitted layout.
   const models = prepared ?? await loadCrystalModels(signal, native.definition.profile, undefined, titan);
   const { CrystalRuntime } = await import('./runtime');
   signal?.throwIfAborted();
