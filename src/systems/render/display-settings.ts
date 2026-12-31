@@ -13,9 +13,10 @@ function readHeight(): PixelHeight {
   }
 }
 
-let current = readHeight();
+// Importing the film for an isolated workshop preview must not read device storage.
+let current: PixelHeight | undefined;
 export function displayHeight() {
-  return current;
+  return current ??= readHeight();
 }
 
 export function setDisplayHeight(height: PixelHeight): boolean {

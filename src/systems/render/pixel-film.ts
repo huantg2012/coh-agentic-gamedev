@@ -129,6 +129,9 @@ export const sceneHeight = pixelHeights[0];
 export const sceneWidth = sceneHeight * 1.5;
 
 interface GameInput {
+  // An embedded view shares its canvas with the map editor. The editor
+  // owns its viewport and schedules redraws only while that view is active.
+  embedded?: boolean;
   depth: T.DepthTexture;
   nearPass?: {
     camera: T.PerspectiveCamera;
@@ -195,7 +198,7 @@ export class PixelFilm {
   // Both live scenes supply linear colour after their own atmosphere pass.
   // A paused settings change can re-present that frame without ticking the game.
   present(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera) {
-    if (this.game) {
+    if (this.game && !this.game.embedded) {
       this.height = displayHeight();
       this.release ??= onDisplayChange(() => this.present(renderer, scene, camera));
     }
@@ -207,7 +210,7 @@ export class PixelFilm {
     this.uniforms.split.value = this.split;
     this.uniforms.pattern.value = this.dither;
     renderer.setRenderTarget(null);
-    if (this.game && (renderer.domElement.height !== h || renderer.domElement.width !== w)) {
+    if (this.game && !this.game.embedded && (renderer.domElement.height !== h || renderer.domElement.width !== w)) {
       renderer.setSize(w, h, false);
     }
     renderer.render(this.screen, this.camera);

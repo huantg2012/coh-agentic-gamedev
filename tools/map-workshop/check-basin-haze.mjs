@@ -43,6 +43,8 @@ try {
     const { T, Haze, nacre, terrainBed, buildRiftStructures, createRiftRelief, facilityParts } = window.Fixture;
     const w = 360, h = 240;
     const renderer = new T.WebGLRenderer();
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
     const gl = renderer.getContext();
     const target = new T.WebGLRenderTarget(w, h, { depthBuffer: false });
     const camera = new T.PerspectiveCamera(69, w / h, .55, 1930);
@@ -50,8 +52,8 @@ try {
     const basin = 'ruptured-film', wet = .031, dry = 1;
     const images = {};
     let heightMaps = 0;
-    function setup(id, surface) {
-      const haze = new Haze(renderer, camera, hands, id, surface);
+    function setup(id, surface, embedded = false) {
+      const haze = new Haze(renderer, camera, embedded ? undefined : hands, id, surface);
       if (!!haze.bed !== (id === basin && !!surface)) throw Error('Unexpected terrain sampler');
       if (haze.bed) {
         heightMaps++;
@@ -208,6 +210,32 @@ try {
         row.roof = difference(current, baseline, [80, 200, 213, 239]);
         row.wall = difference(current, baseline, [8, 50, 53, 156]);
         row.exit = difference(current, baseline, near);
+        // Compare the same architecture and ground after the display pass.
+        // An embedded canvas has its own CSS size and device pixel ratio.
+        // It must never be resized by the settings of a game that used it.
+        const editor = setup(basin, surface, true);
+        const display = (lens) => {
+          lens.render(renderer, scene, camera, 6, 216, 15, 0);
+          const bytes = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+          gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+          return bytes;
+        };
+        hands.scene.visible = false;
+        const reference = display(haze);
+        row.gameFrame = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+        renderer.setPixelRatio(2);
+        renderer.setSize(540, 360, false);
+        const same = display(editor);
+        row.editorFrame = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+        row.differences = same.length === reference.length ?
+          same.reduce((n, c, i) => n + Number(c !== reference[i]), 0) : -1;
+        row.bright = same.reduce((n, c, i) => n + Number(i % 4 !== 3 && c > 32), 0);
+        renderer.setSize(225, 150, false);
+        display(editor);
+        row.narrow = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+        renderer.setPixelRatio(1);
+        editor.dispose();
+        hands.scene.visible = true;
         for (const mesh of room) {
           mesh.removeFromParent();
           mesh.geometry.dispose();
@@ -255,6 +283,11 @@ try {
     if (r.height > 0) {
       assert(r.flatFog > r.wetFog + 20 && r.slope > r.near * .6);
       assert(r.roof === 0 && r.wall === 0 && r.exit > 1);
+      assert.deepEqual(r.gameFrame, [1080, 720]);
+      assert.deepEqual(r.editorFrame, r.gameFrame);
+      assert.deepEqual(r.narrow, [450, 300]);
+      assert(r.bright > 10000);
+      assert.equal(r.differences, 0);
     }
   }
   for (const r of result.coverage) assert(r.pool > 3 && r.floor === 0 && r.fog < 5);

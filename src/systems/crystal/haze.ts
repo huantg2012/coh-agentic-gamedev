@@ -188,7 +188,7 @@ export class Haze {
   constructor(
     renderer: T.WebGLRenderer,
     camera: T.PerspectiveCamera,
-    private hands: Hands,
+    private hands: Hands | undefined,
     worldId = 'crystal-fibre',
     surface?: RiftSurface,
   ) {
@@ -224,7 +224,10 @@ export class Haze {
     this.film = new PixelFilm({
       depth,
       type,
-      nearPass: { camera: hands.eye, lens: uniforms.lens, reach: uniforms.reach },
+      // Keep depth-aware grading without a hand rig. With just the
+      // backdrop the near target stays clear, so its clip planes are unused.
+      embedded: !hands,
+      nearPass: { camera: hands?.eye ?? camera, lens: uniforms.lens, reach: uniforms.reach },
     });
     const config = { uniforms, vertexShader, depthWrite: false, depthTest: false };
     this.prepare = new T.ShaderMaterial({ ...config, fragmentShader: prefilter, toneMapped: false });
@@ -245,7 +248,7 @@ export class Haze {
     this.backdrop = new T.Mesh(screen, this.composite);
     this.backdrop.frustumCulled = false;
     this.backdrop.renderOrder = -1;
-    hands.scene.add(this.backdrop);
+    hands?.scene.add(this.backdrop);
   }
 
   // Compile while the loading screen owns the controls, against the same
@@ -268,8 +271,10 @@ export class Haze {
       }
       // Health feedback is normally hidden until the first wound.
       renderer.setRenderTarget(this.film.target);
-      renderer.compile(this.hands.scene, this.hands.eye);
-      if (this.tools) renderer.compile(this.tools.root, this.hands.eye, this.hands.scene);
+      if (this.hands) {
+        renderer.compile(this.hands.scene, this.hands.eye);
+        if (this.tools) renderer.compile(this.tools.root, this.hands.eye, this.hands.scene);
+      }
       // compile() queues links, but Three defers layout queries to first
       // use. Resolve them together before live frames fill the GPU queue.
       for (const program of renderer.info.programs ?? []) program.getUniforms();
@@ -323,7 +328,7 @@ export class Haze {
       renderer.render(this.quad, this.camera);
       renderer.setRenderTarget(this.film.target);
       renderer.clear();
-      if (this.hands.scene.visible) renderer.render(this.hands.scene, this.hands.eye);
+      if (this.hands?.scene.visible) renderer.render(this.hands.scene, this.hands.eye);
       else renderer.render(this.backdrop, this.camera); // hand-free showroom view
       this.film.present(renderer, scene, camera);
     } finally {
