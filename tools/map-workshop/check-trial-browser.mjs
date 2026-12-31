@@ -134,7 +134,7 @@ try {
         assert(await page.locator('#undo').isDisabled());
         assert.deepEqual((await saveDraft()).file, start.file);
         await capture('station');
-        for (const width of [1100, 760, 390]) {
+        for (const width of [1100, 760, 390, 320]) {
           await page.setViewportSize({ width, height: 844 });
           assert(await arrival.evaluate((box) => box.scrollWidth <= box.clientWidth + 1));
           assert(
@@ -149,9 +149,62 @@ try {
           );
         }
         await page.setViewportSize({ width: 1360, height: 840 });
+        await page.click('#approach-station');
+        const clock = page.locator('#clock');
+        await clock.press('End');
+        const duration = information.match(/约 (\d+\.\d+) 秒抵达/)[1];
+        assert.equal(await page.innerText('#read-clock'), duration + ' / ' + duration + ' 秒');
+        assert.match(await page.innerText('#hearing-now'), /已停步/);
+        assert.equal(await page.locator('#destination').count(), 0);
+        await clock.press('Home');
+        if (await page.isEnabled('#next-risk')) {
+          await page.click('#next-risk');
+          assert.match(await page.innerText('#passage'), /能看见你 [1-9]/);
+        }
+        if (await page.isEnabled('#next-hearing')) {
+          await page.click('#next-hearing');
+          assert.match(await page.innerText('#hearing-now'), /范围内有/);
+        }
+        await capture('approach');
+        await page.setViewportSize({ width: 320, height: 844 });
+        assert(await page.locator('#panel').evaluate((p) => p.scrollWidth <= p.clientWidth + 1));
+        await page.setViewportSize({ width: 1360, height: 840 });
+        if (world === 'ruptured-film') {
+          await page.click('#trial-route');
+          const guided = await ready(start.file.weather.sky);
+          await page.waitForFunction(() =>
+            document.querySelector('#trial-guide output').textContent.includes('参照线'),
+          );
+          assert.match(await page.innerText('#trial-guide strong'), /争夺区.*薪柴 5/);
+          assert.match(await page.innerText('#trial-guide span'), /翻找站位/);
+          assert.doesNotMatch(await page.innerText('#trial-guide span'), /撤离点/);
+          if (guided.state.paused) await guided.frame.locator('#status').click();
+          await page.keyboard.down('w');
+          await guided.frame.waitForFunction((p) => {
+            const { player, elapsedMs } = window.__mapTrial().probe;
+            return elapsedMs > 800 && Math.hypot(p.x - player.x, p.y - player.y) > 20;
+          }, guided.state.probe.player, { timeout: 8000 });
+          await page.keyboard.up('w');
+          await capture('approach-trial');
+          await page.click('#trial-exit');
+          await page.locator('#trial-window iframe').waitFor({ state: 'detached' });
+          assert(await page.locator('#last-walk').isVisible());
+          assert(await page.locator('#trial-guide').isHidden());
+        }
+        await page.click('#back-station');
+        assert.equal(await changed.getAttribute('aria-pressed'), 'true');
+        assert.equal(await arrival.innerText(), information);
+        assert(await page.locator('#undo').isDisabled());
+        assert.deepEqual((await saveDraft()).file, start.file);
         await toggle.click();
         assert(await page.locator('#search-review').isHidden());
         if (world === 'ruptured-film') {
+          await page.click('#last-walk');
+          assert.match(await page.innerText('#planned-route'), /争夺区.*薪柴 5.*126\.1 米/s);
+          assert.match(await page.innerText('#planned-route'), /白圈是翻找站位/);
+          await page.locator('#walk-clock').press('End');
+          assert.match(await page.innerText('#walk-reading'), /参照线/);
+          await capture('approach-return');
           url.searchParams.set('analysis', 'stations');
           url.searchParams.set('station', 'r100-kindling-contested-5');
           await page.goto(url.href);
@@ -223,7 +276,7 @@ try {
         await page.locator('[data-stage=enemies]').click();
         await toggle.click();
         await active('before');
-        for (const width of [1100, 760, 390]) {
+        for (const width of [1100, 760, 390, 320]) {
           await page.setViewportSize({ width, height: 844 });
           assert(
             await page
@@ -569,6 +622,7 @@ try {
           document.querySelector('#trial-guide output').textContent.includes('参照线'),
         );
         assert.match(await page.innerText('#trial-guide strong'), /深入支路.*上桥/);
+        assert.match(await page.innerText('#trial-guide span'), /撤离点/);
         await page.locator('#toggle-guide').click();
         assert(await page.locator('#trial-guide').isHidden());
         await page.locator('#toggle-guide').click();

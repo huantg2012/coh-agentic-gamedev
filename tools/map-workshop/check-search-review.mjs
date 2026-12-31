@@ -1,6 +1,8 @@
 /** node --import tsx tools/map-workshop/check-search-review.mjs
  * No map generation, browser or persistent state. */
 import assert from 'node:assert/strict';
+import { rehearseApproach } from '../../src/dev/map-workshop/rehearsal.ts';
+import { stationGuide } from '../../src/dev/map-workshop/route-guide.ts';
 import { searchArrival } from '../../src/dev/map-workshop/search-arrival.ts';
 import {
   collectSearchReview,
@@ -106,7 +108,7 @@ const spawn = { kind: 'spawn', id: 'spawn', x: 36, y: 100 };
 const item = { kind: 'loot', id: 'c', x: 276, y: 100 };
 const guard = { kind: 'patrol', id: 'extra', name: '巡逻', x: 292, y: 100, end: { x: 300, y: 100 } };
 const scene = {
-  unit: 8, cols, rows,
+  unit: 8, cols, rows, sightScale: 1,
   pins: [spawn, item],
   collision: { supports: () => true, displacementFraction: () => 1 },
   record: {
@@ -119,7 +121,20 @@ const scene = {
 const row = list[1], open = floor();
 const result = searchArrival(scene, open, row);
 assert.equal(searchArrival(scene, open, row), result);
-assert.deepEqual(result, { length: 256, arrivalMs: 3200, startMs: 3200 });
+const { points, ...clock } = result;
+assert.deepEqual(clock, { length: 256, arrivalMs: 3200, startMs: 3200 });
+const approach = rehearseApproach(scene, open, points);
+assert.equal(rehearseApproach(scene, open, points), approach);
+assert.equal(approach.baseline.duration, clock.arrivalMs);
+assert.equal(approach.baseline.samples.at(-1).walked, clock.length);
+assert(approach.baseline.samples.every((p) => !p.stop && p.layer === 0 && !p.heard && !p.exposed));
+const guide = stationGuide(row.name, approach.baseline);
+assert.equal(guide.destination, 'station');
+assert.equal(guide.label, '至' + row.name);
+assert.equal(guide.marks[0].x, spawn.x);
+assert.equal(guide.marks.at(-1).x, row.after.seat.x);
+assert.equal(guide.length, result.length);
+assert.match(searchReviewPanel(scene, { index: 1, arrival: result }), /预演到这里的路线/);
 assert.match(searchReviewPanel(scene, { index: 1, arrival: result }), /抵达后首个空档 3.2–5.6 秒/);
 assert.match(searchReviewPanel(scene, { index: 1, arrival: result }), /抵达时已有空档/);
 assert.match(searchReviewPanel(scene, { index: 1, arrival: { ...result, startMs: 5300 } }), /距空档约 2\.1 秒/);
@@ -133,9 +148,14 @@ const wall = floor();
 for (let j = 0; j < 16; j++) wall.surface.blocked[j * cols + 19] = 1;
 const longer = searchArrival(scene, wall, row);
 assert(longer.length > result.length && longer.startMs >= longer.arrivalMs);
+const around = rehearseApproach(scene, wall, longer.points);
+assert(Math.abs(around.baseline.duration - longer.arrivalMs) < 1e-6);
+assert.notEqual(around, approach);
+assert(around.baseline.samples.some((p) => p.y > 128));
 const blocked = floor();
 for (let j = 0; j < rows; j++) blocked.surface.ramps[j * cols + 22] = 1;
 assert.match(searchArrival(scene, blocked, row).reason, /地面路线/);
+assert.doesNotMatch(searchReviewPanel(scene, { index: 1, arrival: searchArrival(scene, blocked, row) }), /预演到这里/);
 const hidden = floor();
 hidden.surface.cover[12 * cols + 35] = 25;
 assert.match(searchArrival(scene, hidden, row).reason, /看不到/);

@@ -1,9 +1,12 @@
 /** TSX_DISABLE_CACHE=1 node --import tsx tools/map-workshop/check-trial.ts */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createContaminantSourceRegions } from '@/generation/contaminant-source-regions';
 import { executeRiftGeneration } from '@/generation/rift-generation-execute';
 import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
+import { searchArrival } from '@/dev/map-workshop/search-arrival';
+import { rehearseApproach } from '@/dev/map-workshop/rehearsal';
+import { beforeContact, previewPatrols } from '@/dev/map-workshop/patrol-preview';
 import { archivedWeather } from '@/dev/map-workshop/archive';
 import {
   createR100DistrictRecipe,
@@ -38,10 +41,16 @@ import { compileTrial } from '@/dev/map-workshop/trial-map';
 import { compareSites } from './compare-sites';
 
 const paired = process.argv.includes('--sites');
+const stations = process.env.STATION_CSV;
+const rowsForStations = [
+  'world,grade,seed,identity,station,initial_x,initial_y,initial_start_ms,x,y,start_ms,turn_group,walk_units,arrival_ms,next_ms,exposed_ms,heard_ms,masked_ms,forward_groups,ahead_groups',
+];
 const historical = process.argv.includes('--r15');
 const cohort = workshopCohort(historical);
 const rowsForSites: string[] = [];
 if (paired) assert(process.argv.includes('--cohort'), 'Use --cohort --sites');
+if (stations)
+  assert(process.argv.includes('--cohort') && !historical, 'Station export requires the revision 16 cohort');
 
 function admit({ map }: ReturnType<typeof compileTrial>) {
   const { layout, native } = map;
@@ -70,6 +79,57 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   const check = inspect(base);
   assert.deepEqual(Array.from(check.invalid), []);
   assert.deepEqual(check.issues, []);
+  if (!historical) {
+    const entries = base.record.searchReview;
+    assert(entries && entries.length === world.metadata.searchWindows?.length);
+    if (col) assert.equal(entries.length, +col('stations'));
+    assert.equal(new Set(entries.map((e) => e.id)).size, entries.length);
+    for (const entry of entries) {
+      const { before, after } = entry;
+      assert(before && after && after.durationMs >= 2400);
+      if (!stations && !edits && !entry.correction) continue;
+      const result = searchArrival(base, check, entry);
+      if ('reason' in result) throw Error(entry.id + ' ' + result.reason);
+      const { length, arrivalMs, startMs } = result;
+      assert(Number.isFinite(length) && length > 0 && arrivalMs > 0);
+      if (startMs !== undefined) {
+        assert(startMs >= arrivalMs && startMs + 2400 <= arrivalMs + 60000 && startMs % 100 === 0);
+      }
+      const approach = rehearseApproach(base, check, result.points);
+      assert(approach, entry.id);
+      const journey = approach.baseline;
+      const patrols = previewPatrols(journey, approach);
+      const end = journey.samples.at(-1)!;
+      assert(Math.abs(journey.duration - arrivalMs) < 1e-6 && Math.abs(end.walked - length) < 1e-6);
+      assert(Math.hypot(end.x - after.seat.x, end.y - after.seat.y) < 1e-6);
+      assert(journey.samples.every((p) => p.layer === 0 && !p.stop));
+      if (stations)
+        rowsForStations.push(
+          [
+            source.world,
+            source.grade,
+            source.seed,
+            wire.identity.signature,
+            entry.id,
+            before.seat.x,
+            before.seat.y,
+            before.startMs,
+            after.seat.x,
+            after.seat.y,
+            after.startMs,
+            entry.turnGroup ?? '',
+            length.toFixed(3),
+            arrivalMs.toFixed(3),
+            startMs ?? '',
+            journey.exposedMs.toFixed(3),
+            journey.heardMs.toFixed(3),
+            journey.maskedMs.toFixed(3),
+            patrols.filter((r) => r.ready !== undefined).length,
+            patrols.filter(beforeContact).length,
+          ].join(','),
+        );
+    }
+  }
   const spots = weatherSpots(base, check);
   if (generation.weather?.cycle) {
     const rooms = facilities(base).filter((p) => p.type === 'building');
@@ -271,6 +331,7 @@ if (process.argv.includes('--cohort')) {
   assert.equal(count, cohort.count);
   assert.equal(failed, 0);
   if (paired) console.log(rowsForSites.join('\n'));
+  if (stations) writeFileSync(stations, rowsForStations.join('\n') + '\n');
 } else {
   check({ world: 'crystal-fibre', grade: 'low', seed: 156 }, true);
   check({ world: 'cinder-ridge', grade: 'medium', seed: 92 }, false);
