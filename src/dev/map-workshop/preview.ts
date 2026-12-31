@@ -269,13 +269,17 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
     const front = weatherAt(w, clock);
     finish?.(front);
     const seconds = reduced.matches ? 0 : clock / 1000;
-    const firstPerson = !!look && !!scenery && spot?.layer !== undefined;
+    const reference = spot && referenceLight(spot, field.sightScale);
+    if (reference) reference.elapsedMs = tick ?? 0;
+    const eye = look && scenery && reference && spot?.layer !== undefined
+      ? { light: reference, layer: spot.layer } : undefined;
+    const firstPerson = !!eye;
     let edge = 0;
     if ((inside || inspecting) && look) {
       const distance = inspecting ? orbit.getDistance()
         : spot && spot.layer === undefined ? Math.hypot(spot.dx, spot.dy, spot.dz) : 0;
       const gaze = inspecting ? orbit.target : spot && spot.layer === undefined ? roofOrigin : camera.position;
-      edge = scenery?.update(gaze, seconds, front, firstPerson) ?? 0;
+      edge = scenery?.update(gaze, seconds, front, eye) ?? 0;
       look.update(camera.position, seconds, front, fog, sun, ambient, distance, distance ? 0 : edge, firstPerson);
     } else {
       const range = inside ? 360 : Math.max(150, orbit.getDistance());
@@ -287,7 +291,6 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
     scene.background = inside && !look ? fog.color : null;
     // The selected weather phase is the opening of a fresh trial. The
     // lantern starts at t=0 there. Along a route it follows the walking clock.
-    const reference = spot && referenceLight(spot, field.sightScale);
     lamp.visible = !!look && spot?.layer !== undefined;
     if (lamp.visible && spot && reference) {
       const yaw = Math.atan2(orbit.target.z - camera.position.z, orbit.target.x - camera.position.x);

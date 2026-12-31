@@ -4,6 +4,9 @@ import * as T from 'three';
 import { serialize } from '@/dev/map-workshop/draft';
 import { fromProduction } from '@/dev/map-workshop/model';
 import { buildScenery } from '@/dev/map-workshop/scenery';
+import { referenceLight } from '@/dev/map-workshop/survey';
+import { keeperEyeHeight, searchTargetHeight } from '@/config/rift-distance';
+import { floorHeight, surfaceRay } from '@/generation/world-study/rift-surface';
 import { executeRiftGeneration } from '@/generation/rift-generation-execute';
 import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
 import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
@@ -34,6 +37,48 @@ for (const world of ['crystal-fibre', 'cinder-ridge', 'ruptured-film'] as const)
     assert.equal(edge, forestPressure(map!.native!.crystalSpace!, p.x, p.y));
   }
 
+  const surface = map!.native!.surface!;
+  const sites = map!.native!.searchSites!;
+  assert(sites.length > 1);
+  const here = (p: { x: number; y: number }) => {
+    const eye = new T.Vector3(p.x, floorHeight(surface, p.x, p.y) + keeperEyeHeight, p.y);
+    scene.update(eye, 0, field.weather, { light: referenceLight(p, field.sightScale), layer: 0 });
+  };
+  for (const { nodeId, position: p } of [...sites, { nodeId: 'exit', position: exit }]) {
+    const group = scene.root.getObjectByName(nodeId)!;
+    assert(group?.isObject3D, 'Unbuilt ' + nodeId);
+    assert.deepEqual(group.position.toArray(), [p.x, floorHeight(surface, p.x, p.y), p.y]);
+    here(p);
+    assert(group.visible, 'Standing on ' + nodeId);
+    const far = Math.hypot(p.x - spawn.x, p.y - spawn.y) > 400 ? spawn : exit;
+    if (Math.hypot(p.x - far.x, p.y - far.y) > 400) {
+      here(far);
+      assert(!group.visible, 'Distant glow at ' + nodeId);
+    }
+  }
+  let occluded = 0;
+  for (const { nodeId, position: p } of sites) {
+    for (const dx of [-64, 0, 64])
+      for (const dy of [-64, 0, 64]) {
+        const point = { x: p.x + dx, y: p.y + dy };
+        if (
+          !field.collision.supports(point, 10, 10) ||
+          surfaceRay(surface, point, p, 0, 0, keeperEyeHeight, searchTargetHeight)
+        )
+          continue;
+        here(point);
+        assert(!scene.root.getObjectByName(nodeId)!.visible, 'Glow leaked through terrain at ' + nodeId);
+        occluded++;
+      }
+  }
+  assert(occluded, 'Missing a close occluded pile in ' + world);
+  scene.update(new T.Vector3(exit.x, 120, exit.y), 0.2, field.weather);
+  assert(
+    sites.every((p) => scene.root.getObjectByName(p.nodeId)?.visible),
+    'Return to survey',
+  );
+  console.log(world, sites.length, '处物资和撤离标志，遮挡检查', occluded);
+
   // Traverse invisible instances too. The materials share maps within a
   // world. A repeated close must neither leak them nor dispose them twice.
   const freed = new Map<string, number>();
@@ -49,8 +94,9 @@ for (const world of ['crystal-fibre', 'cinder-ridge', 'ruptured-film'] as const)
       track(o);
       batches++;
     }
-    if (!(o instanceof T.Mesh || o instanceof T.Points || o instanceof T.Line)) return;
-    track(o.geometry);
+    if (!(o instanceof T.Mesh || o instanceof T.Points || o instanceof T.Line || o instanceof T.Sprite))
+      return;
+    if (!(o instanceof T.Sprite)) track(o.geometry);
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
       track(m);
       for (const v of Object.values(m))

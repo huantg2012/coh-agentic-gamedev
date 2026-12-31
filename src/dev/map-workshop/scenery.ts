@@ -6,6 +6,8 @@ import { raiseBasin } from '@/systems/basin/basin';
 import { raiseKilns } from '@/systems/cinder/ridge';
 import { growForest } from '@/systems/crystal/forest';
 import { Haze } from '@/systems/crystal/haze';
+import { useLocalLights } from '@/systems/render/local-lights';
+import { previewLandmarks, type PreviewEye } from './preview-landmarks';
 import { compileTrial } from './trial-map';
 
 // Only assets owned by this temporary landscape. Keep the workshop's sun,
@@ -55,22 +57,34 @@ export function buildScenery(wire: RiftGenerationWire, serializedDraft: string) 
           : growForest(root, world);
     // Orbit views keep the editor's cut edge and survey horizon. At a
     // playable eye use the actual sky and the game's depth-based resolve.
+    const sites = previewLandmarks(root, map);
+    useLocalLights(root);
     let haze: Haze | undefined;
     land.dome.visible = false;
     return {
       root,
-      update(eye: T.Vector3, time: number, front: Pick<RiftWeather, 'sky' | 'intensity'>, firstPerson: boolean) {
-        land.dome.visible = firstPerson;
-        if (firstPerson) land.dome.position.copy(eye);
+      update(eye: T.Vector3, time: number, front: Pick<RiftWeather, 'sky' | 'intensity'>, view?: PreviewEye) {
+        land.dome.visible = !!view;
+        if (view) land.dome.position.copy(eye);
+        sites.update(eye, time, view);
         return land.update(eye.x, eye.z, time, true, front);
       },
-      renderEye(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera,
-        seconds: number, reach: number, pollution: number, edge: number) {
+      renderEye(
+        renderer: T.WebGLRenderer,
+        scene: T.Scene,
+        camera: T.PerspectiveCamera,
+        seconds: number,
+        reach: number,
+        pollution: number,
+        edge: number,
+      ) {
         haze ??= new Haze(renderer, camera, undefined, world.definition.profile, world.surface);
         haze.render(renderer, scene, camera, seconds, reach, pollution, edge);
       },
       dispose() {
         haze?.dispose();
+        haze = undefined;
+        sites.dispose();
         release(root);
       },
     };
