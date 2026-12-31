@@ -108,6 +108,47 @@ function summedArea(cols: number, rows: number, mask: Uint8Array) {
   };
 }
 
+/** The showroom samples these same dimensions on flat ground. Keep placement
+ * scoring and clearance tests in the actual planner. */
+export function facilityParts(policy: RiftReliefPolicy, archetype: DistrictPlan['archetype']) {
+  const crossing = (x: number, y: number, axis: Axis): RiftDeck => ({
+    x,
+    y,
+    axis,
+    halfLength: 144,
+    span: 48,
+    halfWidth: 32,
+    rise: 46,
+    thickness: 5,
+    name: policy.deckName,
+  });
+  const walls = (centre: Vector2, axis: Axis, id: string, gap: number, length: number) => {
+    const parts: RiftBlock[] = [];
+    const add = (along: number, cross: number, len: number, height: number, kind: RiftBlock['kind']) =>
+      parts.push({ ...rect(centre, axis, along, cross, len, 16), height, bottom: 0, kind, place: id });
+    add(0, -gap, length, policy.wallHeight, 'wall');
+    add(0, gap, length - 48, policy.coverHeight, 'cover');
+    for (const end of [-1, 1]) add(end * (length / 2 - 12), gap, 24, policy.wallHeight, 'post');
+    return parts;
+  };
+  const roof = (centre: Vector2, axis: Axis, id: string, width: number, length: number): RiftBlock => ({
+    ...rect(centre, axis, 0, 0, length, width),
+    height: lintelThickness,
+    bottom: policy.wallHeight,
+    kind: 'roof',
+    place: id,
+  });
+
+  const supply = (p: Rect, place: string): RiftBlock => ({
+    ...p,
+    height: policy.coverHeight,
+    bottom: 0,
+    kind: 'supply',
+    place,
+  });
+  return { crossing, walls, roof, supply, wallLength: archetype === 'grove' ? 96 : 112 };
+}
+
 export function planFacilities(
   layout: GeneratedRiftLayout,
   plan: DistrictPlan,
@@ -116,6 +157,7 @@ export function planFacilities(
   stations: readonly R100PatrolWindow[],
   sightPercent = 100,
 ) {
+  const { crossing, walls, roof, supply, wallLength } = facilityParts(policy, plan.archetype);
   const { cols, rows, tiles } = layout.tileMap;
   const land = new Uint8Array(rows * cols),
     reserved = new Uint8Array(rows * cols),
@@ -287,17 +329,7 @@ export function planFacilities(
   for (const axis of axes)
     for (let y = 64; y < rows * 8 - 64; y += 16)
       for (let x = 64; x < cols * 8 - 64; x += 16) {
-        const d: RiftDeck = {
-          x,
-          y,
-          axis,
-          halfLength: 144,
-          span: 48,
-          halfWidth: 32,
-          rise: 46,
-          thickness: 5,
-          name: policy.deckName,
-        };
+        const d = crossing(x, y, axis);
         const envelope = rect(d, axis, 0, 0, 384, 112);
         if (terrain(envelope) || occupied(rect(d, axis, 0, 0, 320, 80))) continue;
         if (busy(rect(d, axis, -96, 0, 96, 64)) || busy(rect(d, axis, 96, 0, 96, 64))) continue;
@@ -323,23 +355,6 @@ export function planFacilities(
     }
   }
 
-  const walls = (centre: Vector2, axis: Axis, id: string, gap: number, length: number) => {
-    const parts: RiftBlock[] = [];
-    const add = (along: number, cross: number, len: number, height: number, kind: RiftBlock['kind']) =>
-      parts.push({ ...rect(centre, axis, along, cross, len, 16), height, bottom: 0, kind, place: id });
-    add(0, -gap, length, policy.wallHeight, 'wall');
-    add(0, gap, length - 48, policy.coverHeight, 'cover');
-    for (const end of [-1, 1]) add(end * (length / 2 - 12), gap, 24, policy.wallHeight, 'post');
-    return parts;
-  };
-  const roof = (centre: Vector2, axis: Axis, id: string, width: number, length: number): RiftBlock => ({
-    ...rect(centre, axis, 0, 0, length, width),
-    height: lintelThickness,
-    bottom: policy.wallHeight,
-    kind: 'roof',
-    place: id,
-  });
-
   // Two open ends and a low window. The roof spans the room, never its
   // approach. Try to shelter a cache; if a patrol crosses at an angle, turn
   // the building or move it just off the shortest route instead.
@@ -353,7 +368,7 @@ export function planFacilities(
           const centre = { x: snap(target.x) + ix * 16, y: snap(target.y) + iy * 16 };
           const bounds = rect(centre, axis, 0, 0, 176, 112);
           if (!clear(bounds, 12)) continue;
-          const length = plan.archetype === 'grove' ? 96 : 112;
+          const length = wallLength;
           const cost = dist(target, centre) + (axis === 'y' && plan.archetype === 'ridge' ? 12 : 0);
           if (cost >= bestScore) continue;
           const parts = walls(centre, axis, target.id, 40, length);
@@ -398,7 +413,7 @@ export function planFacilities(
       let hall: { parts: RiftBlock[]; bounds: Rect; weight: number } | undefined;
       for (const gap of [40, 48, 56])
         for (const axis of axes) {
-          const length = Math.max(gap * 2 + 16, plan.archetype === 'grove' ? 96 : 112);
+          const length = Math.max(gap * 2 + 16, wallLength);
           for (let a = -length / 2; a <= length / 2; a += 8)
             for (let c = -16; c <= 16; c += 8) {
               const centre = rect({ x: snap(node.position.x), y: snap(node.position.y) }, axis, a, c, 0, 0);
@@ -447,7 +462,7 @@ export function planFacilities(
       for (const axis of axes) {
         const p = rect({ x, y }, axis, 0, side * 56, 48, 16);
         if (busy(p) || !clear(p, 16)) continue;
-        structures.push({ ...p, height: policy.coverHeight, bottom: 0, kind: 'supply', place: site.id });
+        structures.push(supply(p, site.id));
         frames.push(p);
         placed = true;
         break;

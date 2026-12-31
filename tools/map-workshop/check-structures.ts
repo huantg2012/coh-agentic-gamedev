@@ -8,6 +8,7 @@ import {
   deckCross, deckLong, deckPoint, floorHeight, groundHeight, type RiftSurface, type RiftDeck,
 } from '@/generation/world-study/rift-surface';
 import { buildRiftStructures } from '@/systems/crystal/rift-structures';
+import riftSites from '@/dev/showroom/rift-sites.models';
 
 const near = (a:number, b:number, tag:string) => assert(Math.abs(a-b)<.0003, tag+' · '+a+' / '+b);
 const down = new T.Vector3(0,-1,0);
@@ -126,11 +127,33 @@ function rooms(s:RiftSurface) {
   return roofs.length;
 }
 
+// The scene, editor and model inspection all use the same batching code.
+const exhibits = new Map<string, T.Box3>();
+riftSites({
+  add(entry) {
+    assert(!exhibits.has(entry.id) && entry.roots.length > 0);
+    const bounds = new T.Box3();
+    for (const mesh of entry.roots) {
+      assert(mesh instanceof T.Mesh && mesh.geometry.index?.count);
+      bounds.expandByObject(mesh);
+    }
+    assert(!bounds.isEmpty());
+    exhibits.set(entry.id, bounds);
+  },
+});
+
 const families=new Set<number>();
 for(const [world,seed] of [['crystal-fibre',156],['cinder-ridge',92],['ruptured-film',156]] as const) {
   const map=createR100ProductionMap(createR100ProductionRecipe(world,seed,'low'));
   const s=map.native!.surface!;
   assert(s.decks.length);
+  const dimensions = (kind: string) => exhibits.get('rift-sites/' + world + '/' + kind)!.getSize(new T.Vector3());
+  near(dimensions('crossing').x, s.decks[0]!.halfLength * 2, world + ' span');
+  near(dimensions('crossing').z, s.decks[0]!.halfWidth * 2, world + ' width');
+  const roof = s.structures.find(b=>b.kind==='roof')!;
+  const supply = s.structures.find(b=>b.kind==='supply')!;
+  assert(Math.abs(dimensions('shelter').y - (roof.bottom + roof.height)) < 1);
+  assert(Math.abs(dimensions('supply').y - supply.height) < 1);
   const meshes=buildRiftStructures(s);
   assert.equal(meshes.length,3);
   let triangles=0;
