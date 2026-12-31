@@ -160,6 +160,8 @@
     "check:map-workshop": "node tools/map-workshop/check-all.mjs",
     "check:map-workshop:browser": "TRIAL_DESIGN=1 node tools/map-workshop/check-trial-browser.mjs",
     "check:map-workshop:cohort": "node --import tsx tools/map-workshop/check-trial.ts --cohort",
+    "check:map-workshop:report": "CAPTURE_DIR= GRADE= DISTRICT_DIR=docs/qa/artifacts/rift-space DISTRICT_MAPS=docs/qa/rift-space-r15.csv node --import tsx tools/field-routes/grade-report.mjs --districts && node --import tsx tools/field-routes/district-controls.mjs && node tools/field-routes/district-timings.mjs && node tools/field-routes/district-tables.mjs --check && node tools/map-workshop/atlas.mjs --check",
+    "check:map-workshop:reader": "node tools/map-workshop/check-atlas-browser.mjs",
     "generate:field-pressure": "node tools/field-pressure/codegen.mjs && node tools/field-pressure/districts.mjs && node tools/field-pressure/relief.mjs",
     "generate:creature-bounds": "node --import tsx tools/creature-art/bounds.mjs",
     "check:creature-lod": "node tools/field-pressure/codegen.mjs --check && node --import tsx tools/creature-art/check-lod.mjs",

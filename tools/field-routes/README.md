@@ -18,14 +18,50 @@
 export CAPTURE_DIR="$(mktemp -d)"
 export DISTRICT_MAPS="$CAPTURE_DIR/r15-maps.csv"
 node --import tsx tools/field-pressure/check-districts.ts --csv > "$DISTRICT_MAPS"
-FIELD_PORT=5286 node --import tsx tools/field-routes/district-runs.mjs --smoke
-FIELD_PORT=5286 node --import tsx tools/field-routes/district-runs.mjs --all
+RIFT_TRACE=1 FIELD_PORT=5286 node --import tsx tools/field-routes/district-runs.mjs --smoke > "$CAPTURE_DIR/smoke.log"
+RIFT_TRACE=1 FIELD_PORT=5286 node --import tsx tools/field-routes/district-runs.mjs --all > "$CAPTURE_DIR/all.log"
 node --import tsx tools/field-routes/grade-report.mjs --districts --write
 ```
 
 最后一条命令核对地图身份、配方、设施数、开场视距、结算和战斗记录，在本次目录中写出独立的 `r15-runs.jsonl`。复查归档时，在未设置 `CAPTURE_DIR` 的终端指定 `DISTRICT_DIR` 为行程文件所在目录，`DISTRICT_MAPS` 为同批次的 90 图 CSV，运行 `node --import tsx tools/field-routes/grade-report.mjs --districts`。行程的 `space` 记录实际水平移动距离、最高和最低落脚高度、位于上层、经过桥下以及中心进入屋檐投影的毫秒数。时间大于零只能说明到过该位置。报告分别统计观察机会、命中敌人的交战、击杀、带货撤离和脚本未完成的行程，保留失败种子。
 
+如需记录准备耗时，用 `node tools/field-routes/district-timings.mjs "$CAPTURE_DIR/smoke.log" "$CAPTURE_DIR/all.log" > "$CAPTURE_DIR/prepare.csv"` 抽取工作线程和主线程的测量值。只传完整且互不重叠的日志，工具会拒绝错配、重复和缺项。未指定输入时，它核对已归档的 [270 条准备时长](../../docs/qa/rift-space-r15-prepare.csv)，打印中位数、第 90 百分位和最慢样本。实测条件和限制参见[实战说明](../../docs/qa/rift-space-p01.md#实战对照)。
+
 地图 CSV 的 `sentry_front_205` 与 `sentry_centred_1400ms` 分别检查入口哨兵在出发时是否位于 205 像素内的前方视野，以及 1.4 秒后是否仍在中央视野。两者采用历史几何口径。`fog_initial_count`、`fog_first_ms`、`fog_seen`、`fog_gap_ms` 分别记录当前污染档的初始可辨认敌人数、第一次辨认敌人所需的毫秒数、沿途可辨认的不同敌人数，以及最长的视野空档毫秒数。脚本固定新档污染与同化，按未警戒巡逻轨迹每 100 毫秒取样，先原地观察 2 秒再走向出口。浏览器实战另行计算。
+
+### 复核与重建地图工坊的图集
+
+[验收记录](../../docs/qa/rift-space-p01.md)解释对照范围。[独立图集](../../docs/qa/artifacts/rift-space/index.html)可从文件系统打开。开发服的「地图工坊」也可以直接跳到同一世界、档位和请求种子。图集只读归档，不读取存档或导入草案。
+
+- `npm run check:map-workshop:report` 检查 90 图的 270 趟原始对照、独立复跑与随机样本，重算验收文档中的七张实战表，再核对图集中的数据和阅读器代码。它不重新生成游戏地图。单独运行 `node tools/field-routes/district-tables.mjs` 可查看表格行。
+- `npm run check:map-workshop:reader` 用 Chrome 在离线页面筛选、跳转关键事件、刷新定位，然后在临时端口启动开发服，对照同一地图的路线、暴露时间与工坊返回链接。
+- 如需重建地图图形，先核对 [144 张图的输入及估算](../../docs/qa/rift-space-p01.md#复算与复验)，再在项目根目录运行以下命令。第一步按当前正式配方逐图核对签名，并输出简化后的地形和路线。第二步会更新独立页面。没有归档实战的补充组和留出组只显示生成与推演结果。
+
+```sh
+RIFT_TEMP=$(mktemp -d)
+node --import tsx tools/map-workshop/atlas-maps.ts > "$RIFT_TEMP/geometry.json"
+node tools/map-workshop/atlas.mjs "$RIFT_TEMP/geometry.json"
+npm run check:map-workshop:report
+```
+
+图集上方统计随筛选条件变化。撤离、入室和桥上桥下按趟数计，决策与目标达成按地图计。「配对早撤成功」的分母仅限可配对的进攻与早撤行程。选定事件后可以复制浏览器地址，再打开会恢复世界、档位、请求种子、路线和事件。图集中轨迹的采样间隔约一秒。工坊「上次试走」使用本地试玩产生的更密集轨迹，两者独立。
+
+### 补充样本独立复跑
+
+9 趟固定进攻检查各世界和档位。另选 9 趟复跑未取到目标、未接战、走上高架或同图换策略的案例。最后 9 趟取消固定地图和步长，用正常时钟从净化点出发，分别尝试进攻、避战与贪搜。随机出发只约束档位和输入策略，世界可能重复。它们不替换首轮记录。下列命令只写临时目录，端口已占用时可以换一个。
+
+```sh
+RIFT_TEMP=$(mktemp -d)
+export CAPTURE_DIR="$RIFT_TEMP/fixed"
+export FIELD_PORT=5292
+node --import tsx tools/field-routes/district-runs.mjs --smoke
+node --import tsx tools/field-routes/district-controls.mjs --cases > "$RIFT_TEMP/cases.json"
+JOBS="$RIFT_TEMP/cases.json" node --import tsx tools/field-routes/browser.mjs
+node --import tsx tools/field-routes/jobs.mjs natural > "$RIFT_TEMP/natural.json"
+CAPTURE_DIR="$RIFT_TEMP/natural" JOBS="$RIFT_TEMP/natural.json" node --import tsx tools/field-routes/browser.mjs
+node --import tsx tools/field-routes/district-controls.mjs --capture "$RIFT_TEMP/fixed" "$RIFT_TEMP/natural" > "$RIFT_TEMP/r15-controls.jsonl"
+unset CAPTURE_DIR FIELD_PORT
+```
 
 ## 第 14 版的三个污染等级
 
