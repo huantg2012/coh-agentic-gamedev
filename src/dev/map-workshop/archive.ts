@@ -1,0 +1,58 @@
+import { validWeather, type RiftWeather } from '@/generation/world-study/rift-weather';
+import type { Source } from './model';
+
+/** The evidence table contains only numbers and enum tokens. A link can
+ * select an existing row, never supply arbitrary weather or a geometry blob. */
+export function archivedWeather(value: (name: string) => string): RiftWeather {
+  const weather = {
+    sky: value('sky') as RiftWeather['sky'],
+    light: Number(value('light')),
+    fog: Number(value('fog')),
+    intensity: Number(value('intensity')),
+    wind: Number(value('wind')),
+    cycle: {
+      period: Number(value('period')),
+      phase: Number(value('phase')),
+      swing: Number(value('swing')),
+      mask: Number(value('mask')),
+    },
+  };
+  if (!validWeather(weather, true)) throw Error('图集缺少有效的天气记录。');
+  return weather;
+}
+
+export type ArchiveRef = { identity: string; weather: RiftWeather };
+
+export function findArchivedMap(csv: string, source: Source, identity: string): ArchiveRef {
+  const [header, ...rows] = csv.trim().split(/\r?\n/);
+  const names = header!.split(',');
+  for (const row of rows) {
+    const values = row.split(',');
+    const col = (name: string) => values[names.indexOf(name)] ?? '';
+    if (
+      col('world') !== source.world ||
+      col('grade') !== source.grade ||
+      col('seed') !== String(source.seed) ||
+      col('identity') !== identity
+    )
+      continue;
+    if (names.length !== values.length || values.some((v) => v === '')) break;
+    return { identity, weather: archivedWeather(col) };
+  }
+  throw Error('图集与本地验收表不一致。请从本地验收图集重新打开。');
+}
+
+export async function readArchivedMap(key: string, source: Source, signal: AbortSignal) {
+  const [cohort, identity, extra] = key.split('-');
+  if (
+    (cohort !== 'fixed' && cohort !== 'extra' && cohort !== 'holdout') ||
+    !identity ||
+    !/^[a-f0-9]{8}$/.test(identity) ||
+    extra !== undefined
+  )
+    throw Error('图集链接不完整。');
+  const suffix = cohort === 'fixed' ? '' : '-' + cohort;
+  const response = await fetch('/docs/qa/rift-space-r16' + suffix + '.csv', { signal });
+  if (!response.ok) throw Error('无法读取本地验收记录。');
+  return findArchivedMap(await response.text(), source, identity);
+}

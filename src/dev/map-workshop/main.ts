@@ -1,6 +1,7 @@
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
 import { changeWeather, phaseTime, startAt } from './weather-panel';
+import { readArchivedMap } from './archive';
 import { loadWorkshopMap } from './load';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
 import { quantizeFacing4 } from '@/utils/math';
@@ -105,6 +106,7 @@ el('source').addEventListener('input', () => {
 });
 let trialSource: RiftGenerationWire | undefined;
 let request: AbortController | undefined;
+let archived = false;
 let base: Field, draft: Field, saved: Field, check: Inspection;
 let preview: ReturnType<typeof createPreview> | undefined;
 let loadingPreview = false;
@@ -295,7 +297,7 @@ function refresh() {
       : draft === base
         ? f.record.revision === 15
           ? '修订 15 底图　/　可编辑'
-          : '正式生成　/　可编辑'
+          : archived ? '验收底图　/　可编辑' : '正式生成　/　可编辑'
         : (early ? '修订 15 早期预览' : '独立草案') + (unsaved() ? '　/　尚未导出' : '　/　已保存');
   el('legend').innerHTML = step() < 2 ? '' : legend(layers(), model);
   el('panel').innerHTML = panelHTML(f, state, check);
@@ -428,14 +430,18 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
         : args.get('revision') === '16'
           ? 16
           : undefined;
+    const key = import.meta.env.DEV && revision === 16 && !imported ? args.get('archive') : null;
+    const archive = key ? await readArchivedMap(key, source, ticket.signal) : undefined;
     const { wire, next, restored, load } = await loadWorkshopMap(
       client,
       source,
       ticket.signal,
       imported,
       revision,
+      archive,
     );
     if (ticket.signal.aborted) return;
+    archived = !!archive;
     base = next;
     if (import.meta.env.DEV) trialSource = wire;
     saved = restored;
@@ -447,8 +453,10 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     if (import.meta.env.DEV) {
       const atlas = el<HTMLAnchorElement>('atlas');
       if (next.record.revision >= 15) params.set('revision', String(next.record.revision));
-      atlas.hidden = next.record.revision !== 15 || earlyPreview(next);
-      atlas.href = './docs/qa/artifacts/rift-space/index.html#' + params;
+      atlas.hidden = next.record.revision < 15 || earlyPreview(next);
+      const group = next.record.revision === 16 ? 'rift-environment' : 'rift-space';
+      atlas.href = './docs/qa/artifacts/' + group + '/index.html#' + params;
+      if (key) params.set('archive', key);
     }
     // An archive link only selects the initial view. No uploaded geometry,
     // state or edits come back through the URL.
@@ -473,6 +481,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     display(restored);
     if (earlyPreview(base))
       notice('已核对签名并恢复修订 15 早期预览草案。用相同种子重新生成会采用当前设施规则。');
+    else if (archived) notice('已还原验收天气并核对地图签名。点击「生成」会使用当前配置。');
     else if (imported) notice('已核对底图签名并恢复草案。');
   } catch (error) {
     notice(ticket.signal.aborted ? '生成已取消。' : '无法生成或导入。' + String(error));

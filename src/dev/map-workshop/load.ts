@@ -7,6 +7,7 @@ import {
   createR100DistrictRecipe,
   createR100EnvironmentRecipe,
 } from '@/generation/world-study/r100-package';
+import type { ArchiveRef } from './archive';
 import type { readDraft } from './draft';
 import { fromProduction, type Source } from './model';
 
@@ -19,13 +20,15 @@ export async function loadWorkshopMap(
   signal: AbortSignal,
   imported?: ReturnType<typeof readDraft>,
   version?: 15 | 16,
+  archive?: ArchiveRef,
 ) {
   const start = performance.now();
   let requests = 0;
   const { world, seed, grade } = source;
   const revision14 = () => createR100AutomaticRecipe(world, seed, grade, true, true);
   const district = () => createR100DistrictRecipe(world, seed, grade);
-  const environment = () => createR100EnvironmentRecipe(world, seed, grade, imported?.baseWeather);
+  const environment = () =>
+    createR100EnvironmentRecipe(world, seed, grade, imported?.baseWeather ?? archive?.weather);
   const current = () => createR100ProductionRecipe(world, seed, grade);
   const preview = () => createEarlyWorkshopRecipe(world, seed, grade);
   const revision = imported?.revision ?? version;
@@ -43,6 +46,8 @@ export async function loadWorkshopMap(
     requests++;
     const wire = await client.generate({ kind: 'departure', generation }, signal);
     signal.throwIfAborted();
+    if (archive && archive.identity !== wire.identity.signature)
+      throw Error('验收时的天气已还原，但生成结果与图集不同。请先核对代码版本。');
     const data = hydrateRiftGeneration(wire);
     if (!data.world) throw new Error('缺少正式关卡数据。');
     if (imported && imported.signature !== data.world.metadata.signature) continue;
