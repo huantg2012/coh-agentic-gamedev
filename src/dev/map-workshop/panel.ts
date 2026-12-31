@@ -218,7 +218,8 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
   }
   if (s.stage === 'enemies' && s.searchReview?.approach) {
     const row = f.record.searchReview?.[s.searchReview.index ?? 0];
-    const title = '<h3>来路 · ' + row?.name + '</h3>';
+    const destination = s.searchReview.compare?.chosen === 'nearby' ? ' · 附近站位' : '';
+    const title = '<h3>来路 · ' + row?.name + destination + '</h3>';
     if (s.model)
       return title +
         '<p>沙盘显示草案中的初始站位。切回平面图可继续预演，返回翻找站位后可编辑怪物。</p>' +

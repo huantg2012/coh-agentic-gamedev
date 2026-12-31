@@ -5,6 +5,8 @@ import { rehearseApproach } from '../../src/dev/map-workshop/rehearsal.ts';
 import { guideOffset, offsetText, routeGuide, stationGuide } from '../../src/dev/map-workshop/route-guide.ts';
 import { searchArrival } from '../../src/dev/map-workshop/search-arrival.ts';
 import {
+  canCompareSeat,
+  updateArrival,
   collectSearchReview,
   drawSearchReview,
   searchReviewPanel,
@@ -161,6 +163,34 @@ const guarded = searchArrival({ ...scene, pins: [spawn, item, guard] }, floor(),
 assert.equal(guarded.arrivalMs, result.arrivalMs);
 assert.equal(guarded.startMs, undefined);
 assert.match(searchReviewPanel(scene, { index: 1, arrival: guarded }), /60 秒内未找到/);
+// "Nearby" is an optional endpoint, with a separate clock. Switching
+// neither edits a field nor replaces the original deployment window.
+assert(!canCompareSeat(result));
+assert(canCompareSeat(guarded));
+assert(!canCompareSeat({ ...result, startMs: 5599 }));
+assert(canCompareSeat({ ...result, startMs: 5600 }));
+assert.match(searchReviewPanel(scene, { index: 1, arrival: guarded }), /id="compare-seat"/);
+assert.doesNotMatch(searchReviewPanel(f, { index: 1, arrival: guarded }), /id="compare-seat"/);
+const proposal = { length: 264, arrivalMs: 3300, startMs: 3500, points: [...points, {x: 292, y:108}] };
+const selection = { index: 1, compare: { original: guarded, nearby: proposal, chosen: 'nearby' } };
+updateArrival(selection, guarded);
+assert.equal(selection.arrival, proposal);
+assert.match(searchReviewPanel(scene, selection), /附近站位 \(292, 108\)/);
+assert.match(searchReviewPanel(scene, selection), /一分钟内无空档/);
+arcs.length = 0;
+drawSearchReview(g, row, 1, 0, 0, selection.arrival);
+assert.deepEqual(arcs.slice(-2), [[292, 100, 4], [292, 108, 5]]);
+assert.match(labels.at(-1), /附近站位 · 3\.5–5\.9 秒/);
+selection.compare.chosen = 'original';
+updateArrival(selection, guarded);
+assert.equal(selection.arrival, guarded);
+assert.match(searchReviewPanel(scene, selection), /data-seat="original" aria-pressed="true"/);
+selection.approach = true;
+updateArrival(selection, result);
+assert.equal(selection.compare, undefined);
+assert.equal(selection.approach, false);
+assert.equal(selection.arrival, result);
+assert.equal(JSON.stringify(f), snapshot);
 const wall = floor();
 for (let j = 0; j < 16; j++) wall.surface.blocked[j * cols + 19] = 1;
 const longer = searchArrival(scene, wall, row);

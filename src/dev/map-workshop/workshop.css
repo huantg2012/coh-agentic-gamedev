@@ -1019,6 +1019,21 @@ summary {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+#seat-result button {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 4px;
+  margin-top: 6px;
+  padding-inline: 8px;
+}
+#seat-result b {
+  font-weight: 500;
+}
+#seat-result button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--sea);
+}
 .change-key .before,
 .change-key .after {
   display: inline-flex;

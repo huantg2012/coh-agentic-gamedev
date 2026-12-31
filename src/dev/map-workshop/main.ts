@@ -3,7 +3,8 @@ import { isR100DepartureWorld } from '@/generation/world-study/r100-world-select
 import { changeWeather, phaseTime, startAt } from './weather-panel';
 import { phaseName } from './generation-timing';
 import { applyPatrolLine } from './patrol-changes';
-import { searchArrival } from './search-arrival';
+import { alternateArrival, searchArrival } from './search-arrival';
+import { canCompareSeat, type SearchReview, updateArrival } from './search-review';
 import { readArchivedMap } from './archive';
 import { loadWorkshopMap } from './load';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
@@ -323,8 +324,7 @@ function refresh() {
     const { index } = state.searchReview;
     const row = index === undefined ? undefined : f.record.searchReview?.[index];
     const arrival = row ? searchArrival(f, check, row) : undefined;
-    state.searchReview.arrival = arrival;
-    if (!arrival || 'reason' in arrival || !arrival.length) state.searchReview.approach = false;
+    updateArrival(state.searchReview, arrival);
   }
   el('panel').innerHTML = panelHTML(f, state, check);
   const locations = document.querySelector<HTMLSelectElement>('#front-location');
@@ -736,16 +736,24 @@ function placeTool(tool: Tool) {
   if (state.stage === 'static') state.layers.objects = true;
   view(false);
 }
+function locateStation(row: SearchReview) {
+  if (!row.after) return;
+  const pair = state.searchReview?.compare;
+  const seat = pair?.chosen === 'nearby' && 'points' in pair.nearby
+    ? pair.nearby.points[pair.nearby.points.length - 1]! : row.after.seat;
+  const p = row.position;
+  plan.locate({ x: (p.x + seat.x) / 2, y: (p.y + seat.y) / 2 }, draft, 5);
+}
+
 function selectStation(index: number) {
   const row = draft.record.searchReview?.[index];
   if (!state.searchReview || !row?.after) return;
   const top = document.getElementById('search-rows')?.scrollTop ?? 0;
+  if (index !== state.searchReview.index) state.searchReview.compare = undefined;
   state.searchReview.index = index;
   state.searchReview.approach = false;
   state.tool = 'pan';
-  const p = row.position,
-    seat = row.after.seat;
-  plan.locate({ x: (p.x + seat.x) / 2, y: (p.y + seat.y) / 2 }, draft, 5);
+  locateStation(row);
   view(false);
   const list = el('search-rows');
   list.scrollTop = top;
@@ -762,6 +770,25 @@ function selectStation(index: number) {
 el('panel').onclick = (e) => {
   const b = (e.target as HTMLElement).closest('button');
   if (!b) return;
+  if (state.searchReview && !state.comparing && (b.id === 'compare-seat' || b.dataset.seat)) {
+    const selection = state.searchReview;
+    const row = selection.index === undefined ? undefined : draft.record.searchReview?.[selection.index];
+    if (!row?.after) return;
+    if (b.id === 'compare-seat') {
+      const original = selection.arrival;
+      if (!original || !canCompareSeat(original)) return;
+      const nearby = alternateArrival(draft, check, row);
+      selection.compare = { original, nearby, chosen: 'reason' in nearby ? 'original' : 'nearby' };
+    } else if (selection.compare && (b.dataset.seat === 'original' || b.dataset.seat === 'nearby')) {
+      selection.compare.chosen = b.dataset.seat;
+    }
+    state.tool = 'pan';
+    locateStation(row);
+    view(false);
+    document.querySelector<HTMLButtonElement>('[data-seat][aria-pressed=true]')?.focus({ preventScroll: true });
+    el('seat-result').scrollIntoView({ block: 'nearest' });
+    return;
+  }
   if (state.searchReview && !state.comparing && (b.id === 'approach-station' || b.id === 'back-station')) {
     state.tick = 0;
     state.watchGroup = undefined;
@@ -840,7 +867,10 @@ el('panel').onclick = (e) => {
     if (selectedRoute && approaching()) {
       const index = state.searchReview?.index;
       const station = index === undefined ? undefined : draft.record.searchReview?.[index];
-      if (station) startTrial(undefined, undefined, stationGuide(station.name, selectedRoute.path));
+      if (station) {
+        const nearby = state.searchReview?.compare?.chosen === 'nearby';
+        startTrial(undefined, undefined, stationGuide(station.name + (nearby ? ' · 附近站位' : ''), selectedRoute.path));
+      }
       return;
     }
     const option = selectedRoute?.book.options.find((o) => o.journey === selectedRoute.path);
