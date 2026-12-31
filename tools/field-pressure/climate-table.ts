@@ -15,7 +15,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 export const climateCsv = (rules: RiftClimate[]) =>
@@ -120,7 +120,61 @@ export function withClimateLock(csv: string, write: () => void) {
   }
 }
 
-// All paths are fixed. A failed write cannot leave half a TypeScript module.
+function localFile(root: string, name: string, create = false) {
+  const file = join(realpathSync(root), name);
+  const parent = dirname(file);
+  // Only the generator may bootstrap src/generated. Check src itself
+  // before creating a directory under a possibly linked working copy.
+  if (create && !lstatSync(parent, { throwIfNoEntry: false }) && realpathSync(dirname(parent)) === dirname(parent))
+    mkdirSync(parent);
+  const stat = lstatSync(file, { throwIfNoEntry: false });
+  if (realpathSync(parent) !== parent || (stat ? !stat.isFile() : !create))
+    throw Error('天气文件必须在项目内。');
+  return file;
+}
+
+function checkFile(file: string, expected: string | undefined) {
+  const stat = lstatSync(file, { throwIfNoEntry: false });
+  if (
+    realpathSync(dirname(file)) !== dirname(file) ||
+    (stat ? !stat.isFile() || readFileSync(file, 'utf8') !== expected : expected !== undefined)
+  )
+    throw new ChangedClimate('检测到另一处修改。请重新核对天气表和生成文件。');
+}
+
+// Stage beside the destination. A hard-linked checkout must not truncate
+// another checkout's generated file, even when the CLI rebuilds from CSV.
+function replace(file: string, expected: string | undefined, value: string, verifyInput?: () => void) {
+  if (realpathSync(dirname(file)) !== dirname(file)) throw new ChangedClimate('天气文件必须在项目内。');
+  const temp = file + '.' + randomUUID() + '.tmp';
+  writeFileSync(temp, value, { flag: 'wx' });
+  try {
+    verifyInput?.();
+    checkFile(file, expected);
+    renameSync(temp, file);
+  } catch (error) {
+    unlinkSync(temp);
+    throw error;
+  }
+}
+
+function writeSource(csv: string, text: string, source: string, built: string | undefined, content: string) {
+  if (content !== built) replace(source, built, content, () => checkFile(csv, text));
+}
+
+export function generateClimate(root: string) {
+  const csv = localFile(root, tablePath);
+  withClimateLock(csv, () => {
+    const text = readFileSync(csv, 'utf8');
+    const content = climateSource(climateRows(text));
+    const source = localFile(root, sourcePath, true);
+    const built = lstatSync(source, { throwIfNoEntry: false }) ? readFileSync(source, 'utf8') : undefined;
+    writeSource(csv, text, source, built, content);
+    checkFile(csv, text);
+    checkFile(source, content);
+  });
+}
+
 // Only replace a perfectly reproducible pair. Never reformat a hand-edited table.
 export function replaceClimate(root: string, before: RiftClimate, after: RiftClimate) {
   for (const row of [before, after]) {
@@ -129,13 +183,8 @@ export function replaceClimate(root: string, before: RiftClimate, after: RiftCli
   }
   if (before.worldId !== after.worldId || before.grade !== after.grade)
     throw Error('只能修改原世界和污染档。');
-  const path = (name: string) => {
-    const file = join(realpathSync(root), name);
-    if (!lstatSync(file).isFile() || realpathSync(file) !== file) throw Error('天气文件必须在项目内。');
-    return file;
-  };
-  const csv = path(tablePath),
-    source = path(sourcePath);
+  const csv = localFile(root, tablePath),
+    source = localFile(root, sourcePath);
   withClimateLock(csv, () => updatePair(csv, source, before, after));
 }
 
@@ -155,23 +204,15 @@ function updatePair(csv: string, source: string, before: RiftClimate, after: Rif
   rules[index] = after;
   const next = climateCsv(rules);
   const content = climateSource(climateRows(next));
-  const replace = (file: string, expected: string, value: string) => {
-    const temp = file + '.' + randomUUID() + '.tmp';
-    writeFileSync(temp, value, { flag: 'wx' });
-    try {
-      if (readFileSync(file, 'utf8') !== expected)
-        throw new ChangedClimate('检测到另一处修改。请重新核对天气。');
-      renameSync(temp, file);
-    } catch (error) {
-      unlinkSync(temp);
-      throw error;
-    }
-  };
   replace(csv, text, next);
   try {
-    replace(source, built, content);
+    writeSource(csv, next, source, built, content);
   } catch (error) {
     replace(csv, next, text);
     throw error;
   }
+  // A text editor need not honour our lock. Never acknowledge a mismatched
+  // pair or roll back another writer's edits after the second rename.
+  checkFile(csv, next);
+  checkFile(source, content);
 }

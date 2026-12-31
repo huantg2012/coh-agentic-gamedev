@@ -11,13 +11,14 @@ import {
   climateCsv,
   climateRows,
   climateSource,
+  generateClimate,
   replaceClimate,
   sourcePath,
   tablePath,
 } from '../field-pressure/climate-table.ts';
 
 const project = fileURLToPath(new URL('../../', import.meta.url));
-const root = fs.mkdtempSync(join(project, '.vite-climate-lock-'));
+const root = fs.mkdtempSync(join(project, 'tools', '.vite-climate-lock-'));
 const csv = join(root, tablePath);
 const source = join(root, sourcePath);
 const lock = csv + '.lock';
@@ -91,6 +92,62 @@ try {
   assert.equal(generated.status, 0, generated.stderr);
   pair(initial);
 
+  // An editor may change the CSV before or during the source rename.
+  // In neither case may we acknowledge a mismatched pair or undo the edit.
+  const external = climateCsv([{ ...before, period: before.period === 61 ? 62 : 61 }, ...rest]);
+  intercept('writeFileSync', (file) => {
+    if (file.startsWith(source + '.')) fs.writeFileSync(csv, external);
+  }, () => assert.throws(publish, conflict));
+  assert.equal(read(csv), external);
+  assert.equal(read(source), original);
+  fs.writeFileSync(csv, initial);
+  pair(initial);
+  const editDuringRename = (_, target) => {
+    if (target === source) fs.writeFileSync(csv, external);
+  };
+  intercept('renameSync', editDuringRename, () => assert.throws(publish, conflict));
+  assert.equal(read(csv), external);
+  assert.equal(read(source), climateSource(climateRows(changed)));
+  assert(!fs.existsSync(lock));
+  fs.writeFileSync(csv, initial);
+  intercept('renameSync', editDuringRename, () => assert.throws(() => generateClimate(root), conflict));
+  assert.equal(read(csv), external);
+  fs.writeFileSync(csv, initial);
+  pair(initial);
+
+  // The CLI may replace an outdated build but not a newer local edit.
+  fs.writeFileSync(source, '// stale');
+  intercept('writeFileSync', (file) => {
+    if (file.startsWith(source + '.')) fs.writeFileSync(source, '// edited');
+  }, () => assert.throws(() => generateClimate(root), conflict));
+  assert.equal(read(source), '// edited');
+  assert.deepEqual(fs.readdirSync(dirname(source)), ['rift-weather.ts']);
+  assert(!fs.existsSync(lock));
+
+  // Links to another checkout must not redirect or truncate a generator
+  // write. Simulate that checkout inside the same disposable directory.
+  const other = join(root, 'other-generated');
+  const otherFile = join(other, 'rift-weather.ts');
+  fs.renameSync(dirname(source), other);
+  fs.writeFileSync(otherFile, '// another checkout');
+  fs.symlinkSync(other, dirname(source), 'dir');
+  assert.match(child(generator).stderr, /天气文件必须在项目内/);
+  assert.equal(read(otherFile), '// another checkout');
+  fs.unlinkSync(dirname(source));
+  assert.notEqual(child(generator, '--check').status, 0);
+  assert(!fs.existsSync(dirname(source)));
+  assert.equal(child(generator).status, 0);
+  pair(initial);
+  fs.unlinkSync(source);
+  fs.symlinkSync(otherFile, source);
+  assert.match(child(generator).stderr, /天气文件必须在项目内/);
+  assert.throws(publish, /天气文件必须在项目内/);
+  fs.unlinkSync(source);
+  fs.linkSync(otherFile, source);
+  assert.equal(child(generator).status, 0);
+  assert.equal(read(otherFile), '// another checkout');
+  pair(initial);
+
   // Both a second workshop and the CLI reach the same files while the
   // first writer has checked the old CSV but has not yet renamed it.
   let collisions = 0;
@@ -135,7 +192,7 @@ try {
   fs.renameSync(join(lock, next), join(lock, dead));
   restore();
   pair(initial);
-  console.log('天气表副本通过未同步拒写、异常回滚、跨进程互斥、只读核对、失效锁回收与换主保护。');
+  console.log('天气表副本通过未同步拒写、异常回滚、跨进程互斥、外部冲突、链接保护、首次生成、只读核对及失效锁回收。');
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
 }
