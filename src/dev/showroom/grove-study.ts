@@ -8,6 +8,10 @@ import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
 import type { GeneratedRiftLayout } from '@/generation/types';
 import type { FirstPersonWorld } from '@/generation/world-study/first-person';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
+import { deckPoint, floorHeight, surfaceRay, validSurfaceLayer, type RiftSurface } from '@/generation/world-study/rift-surface';
+import { resolveDeckMotion } from '@/systems/native-surface-motion';
+import { buildRiftStructures } from '@/systems/crystal/rift-structures';
+import { terrainLift } from '@/systems/crystal/terrain-drape';
 import { hydrateR100MasterWorld, type R100NativeWorldData } from '@/generation/world-study/r100-native-data';
 import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { isPollutionGrade } from '@/generation/world-study/pollution-grade';
@@ -109,6 +113,67 @@ function kilnCameras(views: Record<string, Shot>, forest: ReturnType<typeof rais
   }
 }
 
+// Only the original ground-level lenses use relative heights. The ship,
+// skyline and generated landmarks already have world-space coordinates.
+function surfaceCameras(
+  views: Record<string, Shot>,
+  surface: RiftSurface,
+  collision: ReturnType<typeof nativeBodyCollision>,
+) {
+  for (const [key, [, from, to]] of Object.entries(views)) {
+    const close = /^(volume|colony|keeper|beast|ENM_|fibres|exit)/.test(key);
+    if (!close) {
+      if (key === 'spawn' || key === 'walk' || key === 'plan') {
+        const lift = floorHeight(surface, from[0], from[2]);
+        from[1] += lift;
+        to[1] += lift;
+      } else if (['hollow', 'grove', 'edge', 'reach', 'breaker'].includes(key)) {
+        from[1] += terrainLift(surface, from[0], from[2]);
+        if (!(key === 'grove' && views.packet)) to[1] += terrainLift(surface, to[0], to[2]);
+      }
+      continue;
+    }
+    const target = { x: to[0], y: to[2] };
+    const lift = floorHeight(surface, target.x, target.y);
+    const aim = to[1], height = from[1] + lift;
+    to[1] += lift;
+    const dx = from[0] - target.x, dz = from[2] - target.y;
+    from[1] = Math.max(height, floorHeight(surface, from[0], from[2]) + 6);
+    // Prefer the authored angle. Only move a close-up if terrain, a wall
+    // or a deck intervenes. This is a one-time search, never a render pass.
+    approach: for (const factor of [1, 0.88, 0.76, 0.62, 0.46, 0.32]) {
+      for (const theta of [0, 0.54, -0.54, 1.12, -1.12, 1.69, -1.69, 2.23, -2.23, Math.PI]) {
+        const x = (dx * Math.cos(theta) - dz * Math.sin(theta)) * factor;
+        const z = (dz * Math.cos(theta) + dx * Math.sin(theta)) * factor;
+        const lens = { x: target.x + x, y: target.y + z };
+        if (!validSurfaceLayer(surface, lens, 0) || collision.displacementFraction(target, 5, 5, x, z) < 1) continue;
+        const floor = floorHeight(surface, lens.x, lens.y);
+        const y = Math.max(height, floor + 6);
+        if (!surfaceRay(surface, target, lens, 0, 0, aim, y - floor)) continue;
+        from[0] = lens.x;
+        from[1] = y;
+        from[2] = lens.y;
+        break approach;
+      }
+    }
+  }
+
+  const shot = (p: { x: number; y: number }, height: number, layer = 0): XYZ =>
+    [p.x, floorHeight(surface, p.x, p.y, layer) + height, p.y];
+  const bridge = surface.decks[0];
+  if (bridge) {
+    const d = bridge.span * 0.8;
+    views.bridge = [bridge.name + ' · 桥面', shot(deckPoint(bridge, -d), keeperEyeHeight, 1), shot(deckPoint(bridge, d), 14, 1)];
+    views.underpass = [bridge.name + ' · 桥下', shot(deckPoint(bridge, 0, -bridge.halfWidth + 8), keeperEyeHeight), shot(deckPoint(bridge, 0, bridge.halfWidth), 19)];
+  }
+  const room = surface.structures.find((p) => p.kind === 'roof');
+  if (room) {
+    const dx = room.sizeX > room.sizeY ? room.sizeX / 2 - 12 : 0;
+    const dy = dx ? 0 : room.sizeY / 2 - 12;
+    views.shelter = ['屋内', shot({ x: room.x - dx, y: room.y - dy }, keeperEyeHeight), shot(room, 21)];
+  }
+}
+
 const starts: Record<string, string> = {
   routes: 'plan',
   blockout: 'plan',
@@ -204,7 +269,12 @@ function previewColonies(
     getVolumePresenceFrame: (id: string) => volumes.get(id)?.frame,
   };
   const context = {
-    crystal: { hosts, range: () => 520 },
+    crystal: {
+      hosts,
+      range: () => 520,
+      surface: native.surface,
+      floorAt: (x: number, y: number, layer = 0) => floorHeight(native.surface, x, y, layer),
+    },
     visibilityAt: () => 1,
   } as unknown as RiftDevRuntimeContext;
   const scene = new T.Scene(),
@@ -282,6 +352,10 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
   const native = world?.native;
   if (!native?.crystalSpace) throw new Error('缺少' + level + '地形');
   const map = hydrateR100MasterWorld(native, layout);
+  const { surface } = map;
+  const grounded = (p: { x: number; y: number }) => ({
+    x: p.x, y: p.y, elevation: floorHeight(surface, p.x, p.y), layer: 0,
+  });
   const collision = nativeBodyCollision(native, layout);
   const {
     spawnPoint: spawn,
@@ -385,12 +459,12 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
       ];
     }
   }
-  const feet = { ...spawn },
+  const feet = grounded(spawn),
     frame = createPresentationFrame(),
     texture = glowTexture();
   frame.piles = (native.searchSites ?? []).map(({ nodeId, position }) => ({
     id: nodeId,
-    position,
+    position: grounded(position),
     collected: false,
     visibility: 1,
     searching: false,
@@ -398,7 +472,7 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
     progress: 0,
   }));
   frame.player.weaponDefinitionId = 'crowbar_plain';
-  frame.exit.position = exit;
+  frame.exit.position = grounded(exit);
   const updateProps = (basin ? basinLandmarks : ash ? kilnLandmarks : landmarks)(props, frame, texture);
   const hands = new Hands(models, { weapon: 'crowbar_plain', coat: null, mask: null, tools: [], charm: null });
   await hands.ready;
@@ -412,7 +486,7 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
       angle = T.MathUtils.degToRad(facing);
     const idle: RiftPresentationEnemy = {
       id,
-      position: { x, y: z },
+      position: grounded({ x, y: z }),
       velocity: { x: 0, y: 0 },
       facing: angle,
       activity: { phase: 'active', progress: 0 },
@@ -438,36 +512,16 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
     return { rig, idle, detail: new CreatureSelection(row.kind, rig.root) };
   });
   const patches = previewColonies(native, layout, views);
-  if (ash || basin) {
-    // A host may occupy any supported patch. Keep the inspection lens on
-    // the same side of the hollow rather than peering through its wall.
-    for (const [key, [, from, to]] of Object.entries(views)) {
-      if (!/^(volume|colony)/.test(key) && !(basin && /^(keeper|beast|ENM_|fibres|exit)/.test(key))) continue;
-      const dx = from[0] - to[0],
-        dz = from[2] - to[2];
-      approach: for (const factor of basin ? [1, 0.88, 0.76, 0.62] : [1])
-        for (const theta of [0, 0.54, -0.54, 1.12, -1.12, 1.69, -1.69, 2.23, -2.23, Math.PI]) {
-          const x = (dx * Math.cos(theta) - dz * Math.sin(theta)) * factor;
-          const z = (dz * Math.cos(theta) + dx * Math.sin(theta)) * factor;
-          if (
-            ![0.2, 0.4, 0.6, 0.8, 1].every((t) =>
-              collision.supports({ x: to[0] + x * t, y: to[2] + z * t }, 5, 5),
-            )
-          )
-            continue;
-          from[0] = to[0] + x;
-          from[2] = to[2] + z;
-          break approach;
-        }
-    }
-  }
-  const bed = walkableBed(layout);
+  if (surface) surfaceCameras(views, surface, collision);
+  const bed = walkableBed(layout, surface);
+  const structures = surface ? buildRiftStructures(surface) : [];
+  for (const mesh of structures) scene.add(mesh);
   const clay = new T.MeshStandardMaterial({ color: 0xc8bda5, roughness: 0.83, side: T.DoubleSide });
   const origin = new T.Mesh(
     new T.CapsuleGeometry(8, keeperEyeHeight - 16, 5, 12),
     new T.MeshStandardMaterial({ color: 0xc98552 }),
   );
-  origin.position.set(spawn.x, keeperEyeHeight / 2, spawn.y);
+  origin.position.set(spawn.x, feet.elevation + keeperEyeHeight / 2, spawn.y);
   const sun = new T.DirectionalLight(0xc5d8e2, 2.04),
     sky = new T.HemisphereLight(0x86cabc, 0x985337, 0.68);
   const glow = new T.PointLight(0xffc581, 410, 144, 1.46);
@@ -481,8 +535,10 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
   // combat event, sound or HUD. The overview locks onto the entry clearing.
   const skyStage = new T.Scene();
   const rules = generation.contentDefinition.hunt?.titan;
-  const hunt = rules && new TitanHunt(rules, new TileGrid(layout.tileMap));
-  const flyover = hunt && titanView(skyStage, hunt, spawn, models);
+  const sightGrid = new TileGrid(layout.tileMap, surface);
+  sightGrid.sightLayer = () => feet.layer;
+  const hunt = rules && new TitanHunt(rules, sightGrid);
+  const flyover = hunt && titanView(skyStage, hunt, spawn, models, undefined, surface);
   if (flyover) scene.add(skyStage);
   if (ash || basin) {
     scene.remove(sky);
@@ -581,13 +637,17 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
     walkOption.disabled = walk.disabled;
     if (walk.disabled && view.value === 'walk') view.value = air ? 'sky' : 'hollow';
     view.querySelector<HTMLOptionElement>('[value="plan"]')!.disabled = air;
-    if (air && view.value === 'plan') view.value = 'sky';
+    for (const id of ['bridge', 'underpass', 'shelter']) {
+      const option = view.querySelector<HTMLOptionElement>('[value="' + id + '"]');
+      if (option) option.disabled = air;
+    }
+    if (air && view.selectedOptions[0]?.disabled) view.value = 'sky';
     roaming = view.value === 'walk';
     plan = view.value === 'plan';
     angle = step = 0;
     controls.pitch = -0.13;
-    feet.x = spawn.x;
-    feet.y = spawn.y;
+    Object.assign(feet, grounded(spawn));
+    if (!roaming) delete canvas.dataset.position;
     orbit.enabled = !roaming;
     const [, from, to] = views[view.value]!;
     eye.position.set(...from);
@@ -600,6 +660,7 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
     patches.scene.visible = full && !plan;
     origin.visible = mass && !roaming;
     bed.visible = mass;
+    for (const mesh of structures) mesh.visible = !air;
     const plain = mass || shell;
     scene.background = plain ? backdrop : null;
     scene.fog = mass && plan ? null : fog;
@@ -747,17 +808,26 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
       angle = controls.move(inputs, angle, dt * 1000);
       const half = GAME_CONSTANTS.PLAYER.BODY_SIZE / 2;
       collision.resolveMotion(feet, half, half, inputs.x * dt, inputs.y * dt, inputs, motion);
+      if (surface) feet.layer = resolveDeckMotion(surface, feet, motion, feet.layer, collision, half, half);
       travel = Math.hypot(motion.x - feet.x, motion.y - feet.y);
       step += travel * 0.135;
       feet.x = motion.x;
       feet.y = motion.y;
-      eye.position.set(feet.x, keeperEyeHeight, feet.y);
+      feet.elevation = floorHeight(surface, feet.x, feet.y, feet.layer);
+      eye.position.set(feet.x, feet.elevation + keeperEyeHeight, feet.y);
       eye.rotation.set(controls.pitch, -Math.PI / 2 - angle, 0, 'YXZ');
       canvas.dataset.position = Math.round(feet.x) + ',' + Math.round(feet.y);
     } else orbit.update();
     if (paused && !dirty && !roaming) return;
     dirty = false;
     const { x, z } = eye.position;
+    const p = frame.player.position;
+    p.x = x;
+    p.y = z;
+    p.layer = roaming ? feet.layer : Number(view.value === 'bridge' && surface && validSurfaceLayer(surface, p, 1));
+    p.elevation = roaming ? feet.elevation : floorHeight(surface, x, z, p.layer);
+    canvas.dataset.floorLayer = String(p.layer);
+    canvas.dataset.elevation = p.elevation.toFixed(3);
     forest.dome.position.copy(eye.position);
     const edge = forest.update(x, z, t, roaming && full);
     const cx = roaming ? x : orbit.target.x,
@@ -765,7 +835,7 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
     const lightScale = plan ? 8 : 1;
     sun.target.position.set(cx, 0, cz);
     sun.position.set(cx + 125 * lightScale, 208 * lightScale, cz - 83 * lightScale);
-    glow.position.set(x + 6, 21, z - 8);
+    glow.position.set(x + 6, p.elevation + 21, z - 8);
     glow.intensity = 415 + 18 * Math.sin(t * 8);
     fog.density = plan ? 0.00037 : roaming ? 0.00271 + 0.005 * edge * edge : air ? 0.0028 : 0.00241;
     fog.color.setRGB(0.029 + edge * 0.019, 0.063 + edge * 0.042, 0.077 + edge * 0.027);
@@ -778,6 +848,9 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
         roaming ? 181 : air ? 385 : 345,
         roaming ? edge : 0.24 * edge,
       );
+    const lightHeight = roaming ? feet.elevation : floorHeight(surface, cx, cz, p.layer);
+    sun.position.y += lightHeight;
+    sun.target.position.y += lightHeight;
     if (!plan && (air || full)) tintFieldFog(fog, grade, basin, ash, edge);
     creatureView.begin(eye);
     if (hunt && flyover) {
@@ -787,13 +860,12 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
       if (skyStage.visible) flyover(t * 1000, target, false, creatureView);
     }
     frame.elapsedMs = t * 1000;
-    frame.player.position.x = x;
-    frame.player.position.y = z;
     if (patches.scene.visible) patches.update(frame, t, creatureView);
     updateProps(frame, t, visible);
     for (const { rig, idle, detail } of residents) {
       detail.patrol(creatureView, rig.bounds?.body, idle, frame.player.position, frame.elapsedMs);
       rig.pose(idle, t, false, 1);
+      rig.root.position.y += idle.position.elevation ?? 0;
     }
     if (!full) for (const effect of effects) effect.visible = false;
     if ((full || air) && !plan) {
@@ -835,6 +907,18 @@ export async function groveStudy(worldId: FirstPersonWorld = 'crystal-fibre') {
           if (o instanceof T.SkinnedMesh) o.skeleton.dispose();
         });
       levels.forEach((level) => level.dispose());
+      for (const mesh of structures) {
+        mesh.geometry.dispose();
+        const material = originals.get(mesh)!;
+        if (Array.isArray(material)) material.forEach((m) => m.dispose());
+        else material.dispose();
+      }
+      bed.geometry.dispose();
+      bed.material.dispose();
+      origin.geometry.dispose();
+      origin.material.dispose();
+      clay.dispose();
+      terrainClay.dispose();
       hands.disposeKit();
       hands.scene.environment?.dispose();
       texture.dispose();

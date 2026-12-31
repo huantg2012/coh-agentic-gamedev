@@ -1,30 +1,39 @@
 import * as T from 'three';
 import type { GeneratedRiftLayout } from '@/generation/types';
+import { floorHeight, type RiftSurface } from '@/generation/world-study/rift-surface';
 import { TileType } from '@/types/game-types';
 
-// Draw the original matter mask in horizontal runs. The silhouette of the
-// walkable surface thus retains the small coves of the real collision map.
-export function walkableBed(layout: GeneratedRiftLayout) {
-  const { rows, cols, tiles, tileSize: s } = layout.tileMap;
-  const verts: number[] = [];
-  for (let j = 0; j < rows; j++) {
-    const row = tiles[j]!;
-    let from = -1;
-    for (let i = 0; i <= cols; i++) {
-      if (i < cols && row[i] !== TileType.VOID) {
-        if (from < 0) from = i;
-      } else if (from >= 0) {
-        const x = from * s,
-          X = i * s,
-          z = j * s,
-          Z = z + s;
-        verts.push(x, 0, z, x, 0, Z, X, 0, Z, x, 0, z, X, 0, Z, X, 0, z);
-        from = -1;
+// Heights live at tile centres. Split every occupied tile at the centre
+// and keep the same diagonal as floorHeight, including along the voids.
+export function walkableBed(layout: GeneratedRiftLayout, surface?: RiftSurface) {
+  const { rows, cols, tiles, tileSize } = layout.tileMap;
+  const step = tileSize / 2;
+  const stride = 2 * cols + 1;
+  const seen = new Int32Array(stride * (2 * rows + 1)).fill(-1);
+  const verts: number[] = [], indices: number[] = [];
+  const corner = (i: number, j: number) => {
+    const k = j * stride + i;
+    if (seen[k] !== -1) return seen[k]!;
+    const x = i * step, z = j * step;
+    seen[k] = verts.length / 3;
+    verts.push(x, floorHeight(surface, x, z), z);
+    return seen[k]!;
+  };
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      if (tiles[row]![col] === TileType.VOID) continue;
+      for (let j = 2 * row; j < 2 * row + 2; j++) {
+        for (let i = 2 * col; i < 2 * col + 2; i++) {
+          const a = corner(i, j), b = corner(i + 1, j);
+          const c = corner(i, j + 1), d = corner(i + 1, j + 1);
+          indices.push(a, c, b, b, c, d);
+        }
       }
     }
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
+  g.setIndex(indices);
   g.computeVertexNormals();
   const floorMaterial = new T.MeshStandardMaterial({ color: 0x6f7574, roughness: 0.91 });
   // A faint scale grid stays fixed in world space, including under orbit zoom.
