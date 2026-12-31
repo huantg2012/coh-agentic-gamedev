@@ -188,8 +188,9 @@ export class CrystalRuntime implements RiftDevRuntime {
         this.forest = growForest(scene, world);
       }
       if (world.surface) {
-        for (const mesh of buildRiftStructures(world.surface)) scene.add(mesh);
-        this.weather = fieldWeather(scene,world.surface,audioManager);
+        const structures = buildRiftStructures(world.surface);
+        for (const mesh of structures) scene.add(mesh);
+        this.weather = fieldWeather(scene, world.surface, audioManager, structures);
       }
       // A missing or incompatible keeper skin must never block a saved trip.
       try {

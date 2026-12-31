@@ -2,7 +2,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { keeperEyeHeight } from '@/config/rift-distance';
 import { groundHeight as heightAt } from '@/generation/world-study/rift-surface';
-import { buildRiftStructures } from '@/systems/crystal/rift-structures';
+import { bindStructureWeather, buildRiftStructures } from '@/systems/crystal/rift-structures';
 import { precipitation } from '@/systems/crystal/precipitation';
 import { weatherAt } from '@/generation/world-study/rift-weather';
 import { updateForecast } from './weather-panel';
@@ -111,8 +111,9 @@ function terrain(field: Field, construction: ReturnType<typeof draftSurface>) {
     if (!source.spec.blocking) color.lerp(new T.Color(palette.bed), 0.65);
     add(rock, new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
   }
-  if (construction) for (const mesh of buildRiftStructures(construction)) group.add(mesh);
-  return group;
+  const structures = construction ? buildRiftStructures(construction) : [];
+  for (const mesh of structures) group.add(mesh);
+  return { group, finish: field.weather.cycle ? bindStructureWeather(structures) : undefined };
 }
 
 function markers(field: Field, fromSpawn: boolean) {
@@ -207,6 +208,7 @@ export function createPreview(host: HTMLElement) {
     fit = true;
 
   let construction: ReturnType<typeof draftSurface>;
+  let finish: ReturnType<typeof bindStructureWeather> | undefined;
   const weather = precipitation(scene, true);
   let clock = 0,
     last = 0,
@@ -223,6 +225,7 @@ export function createPreview(host: HTMLElement) {
     const w = field.weather,
       ms = w.cycle ? clock % (w.cycle.period * 1000) : clock;
     const front = weatherAt(w, clock);
+    finish?.(front);
     const palette = palettes[field.world];
     const range = inside ? 360 : Math.max(150, orbit.getDistance());
     fog.density = ((front.fog / 100) * (inside ? 1.8 : 1.12)) / range;
@@ -329,7 +332,7 @@ export function createPreview(host: HTMLElement) {
       scene.remove(ground);
       clear(ground);
       construction = draftSurface(next);
-      ground = terrain(next, construction);
+      ({ group: ground, finish } = terrain(next, construction));
       scene.add(ground);
       span = Math.hypot(next.cols, next.rows) * next.unit;
       sun.target.position.set((next.cols * next.unit) / 2, 0, (next.rows * next.unit) / 2);
@@ -398,6 +401,7 @@ export function createPreview(host: HTMLElement) {
       clear(ground);
       clear(symbols);
       weather.dispose();
+      finish = undefined;
       sun.shadow.dispose();
       renderer.dispose();
       canvas.remove();
