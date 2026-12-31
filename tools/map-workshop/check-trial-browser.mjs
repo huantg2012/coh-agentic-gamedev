@@ -7,6 +7,8 @@ import { resolve, join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
+const patrols = !!process.env.TRIAL_PATROLS;
+const grade = patrols ? 'severe' : 'low';
 const seeds = new Map([
   ['crystal-fibre', 156],
   ['cinder-ridge', 92],
@@ -67,7 +69,7 @@ try {
     });
     try {
       const url = new URL('map-workshop.html', server.resolvedUrls.local[0]);
-      url.search = new URLSearchParams({ world, seed: String(seeds.get(world)), grade: 'low' });
+      url.search = new URLSearchParams({ world, seed: String(patrols ? 156 : seeds.get(world)), grade });
       await page.goto(url.href, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#trial:enabled');
       assert(await page.locator('#last-walk').isHidden());
@@ -91,6 +93,89 @@ try {
         await page.locator('#save').click();
         const path = await (await download).path();
         return { path, file: JSON.parse(await readFile(path, 'utf8')) };
+      }
+      if (patrols) {
+        await page.locator('[data-stage=enemies]').click();
+        const start = await saveDraft();
+        assert.equal(start.file.watchRule, 1);
+        const toggle = page.locator('#toggle-changes');
+        assert(await toggle.isVisible(), world + ' needs at least one complete relocated formation');
+        await toggle.click();
+        const group = await page.locator('[data-path=before]').first().getAttribute('data-watch-change');
+        const select = (name) =>
+          page.locator('[data-watch-change="' + group + '"][data-path="' + name + '"]');
+        const active = async (name) => {
+          assert.equal(await select(name).getAttribute('aria-pressed'), 'true');
+          assert.equal(
+            await select(name === 'before' ? 'after' : 'before').getAttribute('aria-pressed'),
+            'false',
+          );
+          assert(await page.locator('#trial').isEnabled());
+        };
+        await active('after');
+        await capture('watch-new');
+        await select('before').click();
+        await active('before');
+        const prior = await saveDraft();
+        assert.deepEqual({ ...prior.file, pins: start.file.pins }, start.file);
+        const changed = prior.file.pins.filter((pin, i) => {
+          const original = start.file.pins[i];
+          assert.deepEqual([pin.kind, pin.name, pin.id], [original.kind, original.name, original.id]);
+          return JSON.stringify(pin) !== JSON.stringify(original);
+        });
+        assert(changed.length && changed.every((p) => p.kind === 'patrol'));
+        await capture('watch-old');
+        await page.locator('#undo').click();
+        await active('after');
+        await page.locator('#redo').click();
+        await active('before');
+        await page.locator('#compare').click();
+        assert(await toggle.isHidden());
+        await page.locator('#compare').click();
+        await active('before');
+        await select('after').click();
+        assert.deepEqual((await saveDraft()).file, start.file);
+        await page.locator('#file').setInputFiles(prior.path);
+        await page.waitForFunction(() =>
+          document.querySelector('#notice')?.textContent.includes('已核对底图签名'),
+        );
+        assert.deepEqual((await saveDraft()).file, prior.file);
+        await page.locator('[data-stage=enemies]').click();
+        await toggle.click();
+        await active('before');
+        for (const width of [1100, 760, 390]) {
+          await page.setViewportSize({ width, height: 844 });
+          assert(
+            await page
+              .locator('#patrol-changes')
+              .evaluate(
+                (el) =>
+                  el.scrollWidth <= el.clientWidth + 1 &&
+                  [...el.querySelectorAll('button')].every((b) => b.scrollWidth <= b.clientWidth + 1),
+              ),
+            world + ' patrol controls overflow at ' + width,
+          );
+        }
+        await page.setViewportSize({ width: 1360, height: 840 });
+        await page.locator('#trial').click();
+        const visit = await ready(prior.file.weather.sky);
+        assert.equal(
+          visit.state.probe.enemies.length,
+          prior.file.pins.filter((p) => p.kind === 'patrol').length,
+        );
+        await page.locator('#trial-exit').click();
+        await page.locator('#trial-window iframe').waitFor({ state: 'detached' });
+        assert.deepEqual((await saveDraft()).file, prior.file);
+        assert.deepEqual(errors, []);
+        assert.deepEqual(storage, []);
+        console.log(
+          world,
+          grade,
+          'restored patrol',
+          group,
+          changed.map((p) => p.id),
+        );
+        continue;
       }
       if (process.env.TRIAL_DESIGN) {
         await page.locator('[data-stage=survey]').click();
@@ -275,7 +360,7 @@ try {
         });
         assert(state.running && state.probe, state.error);
         assert.equal(state.weather.sky, expectedSky);
-        assert.equal(state.probe.pollutionGrade, 'low');
+        assert.equal(state.probe.pollutionGrade, grade);
         assert(state.probe.enemies.length);
         assert(
           await frame.evaluate(
