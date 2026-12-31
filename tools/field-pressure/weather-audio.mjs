@@ -123,7 +123,7 @@ for (const [kind, seed] of [
           '-c:a',
           format === 'ogg' ? 'libvorbis' : 'libmp3lame',
           '-b:a',
-          '112k',
+          '96k',
           '-f',
           format,
           '-y',

@@ -3,8 +3,8 @@ status: ACTIVE
 created-by: design agent
 created-date: 2026-08-19
 created-when: Slice 9 设计阶段
-last-modified-by: Codex（装备揭晓）
-last-modified-date: 2026-12-29
+last-modified-by: Codex（裂隙天气环境声）
+last-modified-date: 2026-12-31
 interface-changed: true
 slice: 9
 interfaces-with:
@@ -27,6 +27,14 @@ exposes:
 ---
 
 # 系统设计：音频（氛围床 + 裂隙分层 + 清单音效）
+
+## 裂隙天气
+
+第 16 版的正式行程和工坊第一人称试玩共用[天气声音](../../src/systems/crystal/weather-audio.ts)。晶化林床的雪、余烬脊的灰和破膜盆地的雨各用一条独立的单声道循环。三条声音均由[离线合成脚本](../../tools/field-pressure/weather-audio.mjs)生成，可用 `npm run generate:weather-audio` 重建。每条约 9.14 秒，交叠 0.6 秒后消除直流偏移。源文件和发布文件要逐字节相同。
+
+每趟只使用一个低优先级实例。音量随当前强度变化，刷新间隔至少 80 毫秒，按约 185 毫秒的时间常数平滑过渡。角色走到屋檐或桥板下时，雨声目标音量缩至露天的 24%，雪与灰缩至 34%。没有降水时停播，切换场景或释放渲染器也会停止该实例。战斗声可取代天气声，不挤占音乐声部。旧版正式行程和无周期的旧草案不另加天气声。
+
+音量与[敌人听距](system-enemy-ai.md#天气与移动脚步)都从行程时钟取值。静音、暂停音频和关闭环境声不会改变敌人对玩家的判断。
 
 ## 装备首次显露
 
