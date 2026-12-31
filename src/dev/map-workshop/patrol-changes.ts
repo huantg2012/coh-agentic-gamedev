@@ -72,10 +72,13 @@ export function applyPatrolLine(f: Field, group: number, source: Side): Field {
 
 export function changesPanel(f: Field, open: boolean): string {
   const list = teams(f);
+  const policy = {
+    1: '第一套巡逻。重新生成时会复核两岸的来路和直达撤离。',
+    2: '第二套巡逻。已核对两岸来路，重新生成时会再查直达撤离。',
+    3: '第三套巡逻。换岗时核对两岸来路和两组守卫同时离开直达路线的风险。',
+  };
   const rule = f.grade === 'severe' && f.record.watchRule
-    ? '<p class="note" id="watch-rule">' + (f.record.watchRule === 2
-      ? '重污染 · 生成时核对两岸的来路，以及离开物资点后到下一岗的间隔。'
-      : '重污染 · 旧版巡逻。重新生成时会复核两岸的来路。') + '</p>' : '';
+    ? '<p class="note" id="watch-rule">重污染 · ' + policy[f.record.watchRule] + '</p>' : '';
   if (!list.length) return rule;
   const toggle = rule + `<button type="button" id="toggle-changes" aria-expanded="${open}" aria-pressed="${open}"
     aria-controls="patrol-changes">换岗对照 · ${list.length} 组 ${open ? '▴' : '▾'}</button>`;

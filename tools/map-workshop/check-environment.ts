@@ -32,7 +32,7 @@ for (const [id, grade, seed] of [
   const generation = createR100EnvironmentRecipe(id, seed, grade);
   assert(validR100ProductionRecipe(generation));
   assert.equal(generation.watchRule, 1);
-  for (const bad of [null, 0, 7, '2', undefined]) {
+  for (const bad of [null, 0, 4, 7, '2', '3', undefined]) {
     assert(!validR100ProductionRecipe({ ...generation, watchRule: bad }));
   }
   const current = createR100ProductionRecipe(id, seed, grade);
@@ -42,8 +42,10 @@ for (const [id, grade, seed] of [
     assert.deepEqual(current, generation);
     assert.throws(() => createR100EnvironmentRecipe(id, seed, grade, undefined, 2));
     assert.throws(() => archivedWatchRule(() => '2', grade));
+    assert.throws(() => createR100EnvironmentRecipe(id, seed, grade, undefined, 3));
+    assert.throws(() => archivedWatchRule(() => '3', grade));
   }
-  assert.throws(() => archivedWatchRule(() => '0', grade));
+  for (const bad of ['0', '03', '3.0', ' 3', '4', '-2']) assert.throws(() => archivedWatchRule(() => bad, grade));
   assert(!validR100ProductionRecipe({ ...old, watchRule: 1 }));
   const weather = generation.weather!;
   assert(!validR100ProductionRecipe({ ...old, weather }));
@@ -72,14 +74,28 @@ for (const [id, grade, seed] of [
   assert.notEqual(base.weather.cycle, weather.cycle);
   const draft = serialize(base);
   assert(!earlyPreview(base));
-  for (const bad of [0, 7, '2', null]) {
+  for (const bad of [0, 4, 7, '2', '3', null]) {
     assert.throws(() => readDraft(JSON.stringify({ ...draft, watchRule: bad })));
   }
   if (grade !== 'severe') {
     assert.throws(() => readDraft(JSON.stringify({ ...draft, watchRule: 2 })));
+    assert.throws(() => readDraft(JSON.stringify({ ...draft, watchRule: 3 })));
   } else {
     const source = { world: id, seed, grade };
-    const fresh = executeRiftGeneration({ kind: 'departure', generation: current });
+    const third = createR100EnvironmentRecipe(id, seed, grade, undefined, 3);
+    const fresh = executeRiftGeneration({ kind: 'departure', generation: third });
+    const prior = createR100EnvironmentRecipe(id, seed, grade, undefined, 2);
+    const secondRun = executeRiftGeneration({ kind: 'departure', generation: prior });
+    const second = findArchivedMap(readFileSync('docs/qa/rift-space-r16.csv', 'utf8'), source, secondRun.identity.signature);
+    assert.equal(second.watchRule, 2);
+    assert.equal(archivedWatchRule(() => '3', grade), 3);
+    assert.notEqual(fresh.identity.signature, secondRun.identity.signature);
+    const secondDraft = serialize(fromProduction(source, prior, hydrateRiftGeneration(secondRun).world!, secondRun.generationMs));
+    assert.equal(secondDraft.watchRule, 2);
+    compileTrial(secondRun, JSON.stringify(secondDraft));
+    const resumedOld = executeRiftGeneration({ kind: 'recovery', identity: JSON.parse(JSON.stringify(secondRun.identity)) });
+    assert.equal(resumedOld.identity.signature, secondRun.identity.signature);
+    assert.deepEqual(resumedOld.layout.enemySpawns, secondRun.layout.enemySpawns);
     const firstCsv = readFileSync('docs/qa/rift-space-r16-first.csv', 'utf8');
     const first = findArchivedMap(firstCsv, source, wire.identity.signature);
     assert.equal(first.watchRule, 1);
@@ -88,9 +104,12 @@ for (const [id, grade, seed] of [
     const resumed = executeRiftGeneration({ kind: 'recovery', identity: saved });
     assert.equal(resumed.identity.signature, fresh.identity.signature);
     assert.deepEqual(resumed.layout.enemySpawns, fresh.layout.enemySpawns);
-    const next = fromProduction(source, current, hydrateRiftGeneration(fresh).world!, fresh.generationMs);
+    const next = fromProduction(source, third, hydrateRiftGeneration(fresh).world!, fresh.generationMs);
     const nextDraft = serialize(next);
-    assert.equal(nextDraft.watchRule, 2);
+    assert.equal(nextDraft.watchRule, 3);
+    assert.throws(() => compileTrial(secondRun, JSON.stringify(nextDraft)));
+    assert.throws(() => compileTrial(fresh, JSON.stringify(secondDraft)));
+    assert.throws(() => readDraft(JSON.stringify({ ...nextDraft, watchRule: 2 })).restore(next));
     compileTrial(fresh, JSON.stringify(nextDraft));
     assert.throws(() => compileTrial(wire, JSON.stringify(nextDraft)));
     assert.throws(() => compileTrial(fresh, JSON.stringify(draft)));
@@ -100,8 +119,10 @@ for (const [id, grade, seed] of [
     for (const [data, archive, expected] of [
       [undefined, first, wire],
       [draft, undefined, wire],
+      [undefined, second, secondRun],
+      [secondDraft, undefined, secondRun],
       [nextDraft, undefined, fresh],
-      [undefined, undefined, fresh],
+      [undefined, undefined, secondRun],
     ] as const) {
       const loaded = await loadWorkshopMap(
         {

@@ -1,5 +1,6 @@
 import { validWeather, type RiftWeather } from '@/generation/world-study/rift-weather';
 import type { Source } from './model';
+import { validWatchRule, type WatchRule } from '@/generation/world-study/field-watch-rule';
 
 /** The evidence table contains only numbers and enum tokens. A link can
  * select an existing row, never supply arbitrary weather or a geometry blob. */
@@ -23,14 +24,15 @@ export function archivedWeather(value: (name: string) => string): RiftWeather {
 
 /** A missing CSV column refers to the initial deployed watches. A draft
  * without the field is older still and reopens the climate-only preview. */
-export function archivedWatchRule(value: (name: string) => string, grade: string): 1 | 2 {
+export function archivedWatchRule(value: (name: string) => string, grade: string): WatchRule {
   const rule = value('watch_rule');
   if (rule === undefined || rule === '' || rule === '1') return 1;
-  if (rule === '2' && grade === 'severe') return 2;
+  const parsed = Number(rule);
+  if (String(parsed) === rule && validWatchRule(parsed, grade)) return parsed;
   throw Error('存档巡逻规则与污染档位不符。');
 }
 
-export type ArchiveRef = { identity: string; weather: RiftWeather; watchRule: 1 | 2 };
+export type ArchiveRef = { identity: string; weather: RiftWeather; watchRule: WatchRule };
 
 export function findArchivedMap(csv: string, source: Source, identity: string): ArchiveRef {
   const [header, ...rows] = csv.trim().split(/\r?\n/);

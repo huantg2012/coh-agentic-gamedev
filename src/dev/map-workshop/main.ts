@@ -732,8 +732,9 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
       notice('本稿来自巡逻复核上线前的天气预览，已恢复当时的巡逻。重新生成将采用现行规则。');
     else if (earlyPreview(base))
       notice('已核对签名并恢复修订 15 早期预览草案。用相同种子重新生成会采用当前设施规则。');
-    else if (imported && base.grade === 'severe' && base.record.watchRule === 1)
-      notice('已核对底图签名并恢复旧版巡逻。重新生成时，工坊会按新规则复核两岸的来路。');
+    else if ((imported || archived) && base.grade === 'severe' &&
+        (base.record.watchRule === 1 || base.record.watchRule === 2))
+      notice('已核对底图签名并恢复第' + base.record.watchRule + '套巡逻。重新生成时会复核两岸来路和直达撤离。');
     else if (archived) notice('已还原验收天气并核对地图签名。点击「生成」会使用当前配置。');
     else if (imported) notice('已核对底图签名并恢复草案。');
   } catch (error) {

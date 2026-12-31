@@ -1,4 +1,5 @@
 import { facilities, type FacilityEdit } from './facilities';
+import { validWatchRule } from '@/generation/world-study/field-watch-rule';
 import { validWeather } from '@/generation/world-study/rift-weather';
 import { supportsFirstPerson } from '@/generation/world-study/first-person';
 import { isPollutionGrade } from '@/generation/world-study/pollution-grade';
@@ -59,7 +60,7 @@ export function readDraft(text: string) {
   requireDraft(revision === 14 || revision === 15 || revision === 16);
   const source = sourceOf(draft.world, draft.grade, draft.seed);
   const { signature, siteRule, watchRule } = draft;
-  if ('watchRule' in draft) requireDraft(revision === 16 && (watchRule === 1 || (watchRule === 2 && source.grade === 'severe')));
+  if ('watchRule' in draft) requireDraft(revision === 16 && validWatchRule(watchRule, source.grade));
   requireDraft(
     revision === 16
       ? siteRule === 2
