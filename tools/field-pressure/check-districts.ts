@@ -1,5 +1,6 @@
 // node --import tsx tools/field-pressure/check-districts.ts [--json|--csv]
 //   [--seeds=2,6] [--world=cinder-ridge] [--grade=medium] [--legacy|--candidate]
+//   --exit --grade=severe adds the before/after comparison and motion checks.
 // stdout is data only. Failures go to stderr and set a nonzero exit status.
 import assert from 'node:assert/strict';
 import { GAME_CONSTANTS } from '@/config/constants';
@@ -15,6 +16,7 @@ import { bodyDisplacementFraction, bodyHasSupport } from '@/systems/ai/physical-
 import { TileGrid } from '@/systems/tile-grid';
 import type { Vector2 } from '@/types/game-types';
 import { measureCrossing } from './traverse';
+import { compareExit } from './compare-exit';
 
 const worlds = ['crystal-fibre', 'cinder-ridge', 'ruptured-film'];
 const grades = ['low','medium','severe'] as const;
@@ -23,7 +25,9 @@ const option = (key: string) => args.find(a => a.startsWith('--' + key + '='))?.
 const selected = (key: string, id: string) => option(key) === undefined || option(key) === id;
 const seeds = (option('seeds') ?? '2,6,13,27,49,77,92,156,417,20261225').split(',').map(Number);
 const legacy = args.includes('--legacy'), candidate = args.includes('--candidate');
-assert(args.every(a => /^--(seeds=[0-9]+(,[0-9]+)*|grade=[a-z]+|world=[a-z-]+|csv|json|legacy|candidate)$/.test(a)));
+assert(args.every(a => /^--(seeds=[0-9]+(,[0-9]+)*|grade=[a-z]+|world=[a-z-]+|csv|json|legacy|candidate|exit)$/.test(a)));
+const crossing = args.includes('--exit');
+if (crossing) assert(!candidate && !legacy && option('grade') === 'severe');
 assert(!(candidate && legacy) && !(args.includes('--json') && args.includes('--csv')));
 assert(worlds.some(w => selected('world', w)) && grades.some(g => selected('grade', g)));
 assert(seeds.every(n => Number.isSafeInteger(n) && n >= 0 && n <= 0xffffffff));
@@ -250,7 +254,8 @@ function measure(world: string, grade: typeof grades[number], seed: number) {
     fog_initial_count: probe.openingSight.initialCount, fog_first_ms: probe.openingSight.firstMs,
     fog_seen: probe.openingSight.seen, fog_gap_ms: probe.openingSight.gapMs,
     ...(weather?.cycle ? {sky:weather.sky,light:weather.light,fog:weather.fog,intensity:weather.intensity,wind:weather.wind,
-      period:weather.cycle.period,phase:weather.cycle.phase,swing:weather.cycle.swing,mask:weather.cycle.mask,watch_rule:recipe.watchRule} : {}) };
+      period:weather.cycle.period,phase:weather.cycle.phase,swing:weather.cycle.swing,mask:weather.cycle.mask,watch_rule:recipe.watchRule} : {}),
+    ...(crossing ? compareExit(world, recipe, map) : {}) };
 }
 
 const results: Record<string, unknown>[] = [];
