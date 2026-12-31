@@ -4,7 +4,15 @@ import { mountPatrolPreview, previewPanel } from './patrol-preview';
 import { facilities } from './facilities';
 import type { Field } from './model';
 import type { PanelState } from './panel';
-import { rehearse, routeName, wayName, type Reading, type Rehearsal, type Journey } from './rehearsal';
+import {
+  rehearse,
+  rehearseApproach,
+  routeName,
+  wayName,
+  type Reading,
+  type Rehearsal,
+  type Journey,
+} from './rehearsal';
 import type { Inspection } from './terrain';
 
 export interface Playback {
@@ -23,7 +31,13 @@ const soundInk = (r: Reading) => (r.heard ? audible : r.masked ? hushed : 'trans
 const ink = (r: Reading) => (r.exposed ? exposed : r.sees ? advantage : covered);
 
 export function playback(f: Field, s: PanelState, c: Inspection): Playback | undefined {
-  const book = rehearse(f, c, s.itinerary, s.facilityId);
+  const { approach, arrival } = s.searchReview ?? {};
+  const book =
+    s.stage === 'enemies' && approach
+      ? arrival && 'points' in arrival
+        ? rehearseApproach(f, c, arrival.points)
+        : undefined
+      : rehearse(f, c, s.itinerary, s.facilityId);
   if (!book) return;
   const path = (book.options.find((q) => q.way === s.way) ?? book.options[0]!).journey;
   const index = Math.max(0, Math.min(path.samples.length - 1, s.tick));
@@ -33,61 +47,72 @@ export function playback(f: Field, s: PanelState, c: Inspection): Playback | und
 export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
   if (s.model)
     return '<p>回到平面图后可以拖动时间，查看沿途的巡逻位置和视线。</p><button id="edit">回到平面图</button>';
-  const opts = facilities(f).filter((q) => q.type !== 'supply' && !q.hidden);
-  const controls =
-    '<div class="path-controls"><select id="destination" aria-label="搜撤目标">' +
-    (['main', 'detour'] as const)
-      .map(
-        (k) =>
-          '<option value="' +
-          k +
-          '" ' +
-          (s.itinerary === k ? 'selected' : '') +
-          '>' +
-          routeName[k] +
-          '</option>',
-      )
-      .join('') +
-    '</select>' +
-    (opts.length
-      ? '<select id="facility" aria-label="比较设施">' +
-        opts
-          .map(
-            (q) =>
-              '<option value="' +
-              q.id +
-              '" ' +
-              (q.id === s.facilityId ? 'selected' : '') +
-              '>' +
-              q.name +
-              '</option>',
-          )
-          .join('') +
-        '</select>'
-      : '') +
-    '</div>';
+  const approach = s.stage === 'enemies' && s.searchReview?.approach;
+  const opts = approach ? [] : facilities(f).filter((q) => q.type !== 'supply' && !q.hidden);
+  const controls = approach
+    ? '<button type="button" class="row" id="back-station">返回翻找站位</button>' +
+      '<p>从出生点步行至翻找站位。只走地面，不计等待、翻找和撤离。</p>'
+    : '<div class="path-controls"><select id="destination" aria-label="搜撤目标">' +
+      (['main', 'detour'] as const)
+        .map(
+          (k) =>
+            '<option value="' +
+            k +
+            '" ' +
+            (s.itinerary === k ? 'selected' : '') +
+            '>' +
+            routeName[k] +
+            '</option>',
+        )
+        .join('') +
+      '</select>' +
+      (opts.length
+        ? '<select id="facility" aria-label="比较设施">' +
+          opts
+            .map(
+              (q) =>
+                '<option value="' +
+                q.id +
+                '" ' +
+                (q.id === s.facilityId ? 'selected' : '') +
+                '>' +
+                q.name +
+                '</option>',
+            )
+            .join('') +
+          '</select>'
+        : '') +
+      '</div>';
   const session = playback(f, s, c);
   if (!session)
     return controls + '<p class="error">所选路线或巡逻无法走通。请检查地图标出的冲突和缺失的目标。</p>';
   const { book, path, index } = session;
-  const compare = book.options
-    .map(
-      ({ way, journey: j }) =>
-        '<button data-way="' +
-        way +
-        '" aria-pressed="' +
-        (j === path) +
-        '"><b>' +
-        wayName[way] +
-        '</b><span>' +
-        seconds(j.duration) +
-        '</span><span>' +
-        seconds(j.clearMs) +
-        '</span><span>' +
-        seconds(j.exposedMs) +
-        '</span></button>',
-    )
-    .join('');
+  const compare = approach
+    ? '<div><b>至站位</b><span>' +
+      seconds(path.duration) +
+      '</span><span>' +
+      seconds(path.clearMs) +
+      '</span><span>' +
+      seconds(path.exposedMs) +
+      '</span></div>'
+    : book.options
+        .map(
+          ({ way, journey: j }) =>
+            '<button data-way="' +
+            way +
+            '" aria-pressed="' +
+            (j === path) +
+            '"><b>' +
+            wayName[way] +
+            '</b><span>' +
+            seconds(j.duration) +
+            '</span><span>' +
+            seconds(j.clearMs) +
+            '</span><span>' +
+            seconds(j.exposedMs) +
+            '</span></button>',
+        )
+        .join('');
   const samples = path.samples;
   function bars(paint: (r: Reading) => string) {
     const bars: string[] = [];
@@ -130,7 +155,9 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
       ? '<button id="trial-route" class="row">带路线试玩</button><small>从出生点开始，沿青色箭头试走当前方案。返回后可对照实际轨迹。</small>'
       : '') +
     '<p class="path-key"><b>单向观察</b>　环顾可辨认守卫，没人能看见你。<br><b>暴露</b>　至少一名守卫的视线覆盖当前位置。<br><b>天气掩声</b>　晴天能听到的脚步，现在没有守卫能听到。仍可能被看见。</p>' +
-    '<details><summary>试算条件和范围</summary><p>每 0.1 秒取样，按基础步速行走，每个指定物资点停 1.2 秒。污染固定为 15，同化为 0。守卫按未警戒的巡逻速度、停步和视锥计算。下方时间带按行程天气、屋檐、桥面、墙体和各守卫的基础听距计算移动脚步。点两个时长可跳到相应路段。停步翻找不算脚步。未模拟感知积累、警戒、装备、战斗和追击，进入听距或视线不代表已经被发现。</p></details>'
+    '<details><summary>试算条件和范围</summary><p>每 0.1 秒取样，按基础步速行走。' +
+    (approach ? '途中不翻找。' : '每个指定物资点停 1.2 秒。') +
+    '污染固定为 15，同化为 0。守卫按未警戒的巡逻速度、停步和视锥计算。下方时间带按行程天气、屋檐、桥面、墙体和各守卫的基础听距计算移动脚步。点两个时长可跳到相应路段。停步翻找不算脚步。未模拟感知积累、警戒、装备、战斗和追击，进入听距或视线不代表已经被发现。</p></details>'
   );
 }
 

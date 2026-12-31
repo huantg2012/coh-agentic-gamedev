@@ -85,6 +85,7 @@ const xy = (p: Vector2) => '(' + p.x + ', ' + p.y + ')';
 export interface SearchSelection {
   index?: number;
   arrival?: SearchArrival;
+  approach?: boolean;
 }
 
 function estimatePanel(r: SearchReview, a: SearchArrival) {
@@ -126,7 +127,10 @@ export function searchReviewPanel(f: Field, state?: SearchSelection): string {
   return toggle + `<section id="search-review">
     <p>下列 2.4 秒空档来自底图，时间从开场算起。点击一处物资，按草案中未警戒的巡逻路线估算抵达后的空档。</p>
     ${row && state.arrival ? estimatePanel(row, state.arrival) : ''}
-    <p>只算地面步行和站位视线，不计战斗、声响或途中警戒。实战中仍可能惊动怪物。</p>
+    ${state.arrival && 'points' in state.arrival && state.arrival.length > 0
+      ? '<button type="button" id="approach-station" class="row">预演到这里的路线</button>'
+      : ''}
+    <p>以上空档只考虑站位视线。预演可检查沿途的视线和听距，实战中仍可能惊动怪物。</p>
     <div id="search-rows">${rows.join('')}</div>
   </section>`;
 }

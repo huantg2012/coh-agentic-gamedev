@@ -19,7 +19,7 @@ import { bridgeView } from './vantage';
 import { openTrial } from './trial';
 import { reviewVisit, walkthroughs } from './walkthrough';
 import { mountVisit } from './walkthrough-view';
-import { routeGuide, type RouteGuide } from './route-guide';
+import { routeGuide, stationGuide, type RouteGuide } from './route-guide';
 import type { RiftGenerationWire } from '@/generation/rift-generation-protocol';
 import type { Vector2 } from '@/types/game-types';
 import {
@@ -133,6 +133,8 @@ function notice(text: string) {
 const shown = () => (state.comparing ? base : draft);
 const unsaved = () => draft && saved !== draft;
 
+const approaching = () =>
+  state.stage === 'enemies' && !state.model && !state.comparing && !!state.searchReview?.approach;
 const step = () => (state.comparing && !state.model ? state.replay : 4);
 const layers = (): Layers =>
   state.comparing
@@ -146,7 +148,9 @@ const layers = (): Layers =>
         main: step() === 4 && !!base.surface,
         detour: step() === 4 && !!base.surface,
       }
-    : state.layers;
+    : approaching()
+      ? { ...state.layers, main: false, detour: false, route: false, enemies: false, structures: true }
+      : state.layers;
 function draw() {
   if (!draft || state.model) return;
   const f = drag?.drawing ?? shown();
@@ -154,7 +158,7 @@ function draw() {
   const frame = step() < 4 ? { ...f, land: step() === 0 ? f.record.blocks : f.record.core } : f;
   const enemies = state.stage === 'enemies' && !state.comparing;
   const overlays: PlanOverlays = {
-    changes: enemies && state.compareWatches,
+    changes: enemies && !approaching() && state.compareWatches,
     arrival: state.searchReview?.arrival,
     search:
       enemies && state.searchReview?.index !== undefined
@@ -164,7 +168,7 @@ function draw() {
   const active = !state.comparing && state.stage === 'survey';
   if (active && state.analysis === 'walk') {
     overlays.visit = walkthroughs.get(f);
-  } else if (active && state.analysis === 'pace') {
+  } else if (approaching() || (active && state.analysis === 'pace')) {
     overlays.playback = playback(f, state, check);
   } else if (active && state.analysis === 'watch') {
     overlays.watch = bridgeView(f, check);
@@ -315,7 +319,9 @@ function refresh() {
   if (state.searchReview && state.stage === 'enemies' && !model && !state.comparing) {
     const { index } = state.searchReview;
     const row = index === undefined ? undefined : f.record.searchReview?.[index];
-    state.searchReview.arrival = row ? searchArrival(f, check, row) : undefined;
+    const arrival = row ? searchArrival(f, check, row) : undefined;
+    state.searchReview.arrival = arrival;
+    if (!arrival || 'reason' in arrival || !arrival.length) state.searchReview.approach = false;
   }
   el('panel').innerHTML = panelHTML(f, state, check);
   const locations = document.querySelector<HTMLSelectElement>('#front-location');
@@ -342,7 +348,7 @@ function refresh() {
       });
     }
   }
-  if (!model && !state.comparing && state.stage === 'survey' && state.analysis === 'pace') {
+  if (approaching() || (!model && !state.comparing && state.stage === 'survey' && state.analysis === 'pace')) {
     const session = playback(f, state, check);
     if (session) stopPlayback = mountPlayback(session, state, draw);
   }
@@ -679,6 +685,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(
       }
       const stage = (state.stage = tab.dataset.stage as Stage);
       if (stage !== 'enemies') state.searchReview = undefined;
+      else if (state.searchReview) state.searchReview.approach = false;
       state.layers = initialLayers(stage);
       if (!draft.surface) Object.assign(state.layers, { main: false, detour: false, route: true });
       state.tool = initial[stage];
@@ -703,8 +710,9 @@ function placeTool(tool: Tool) {
 function selectStation(index: number) {
   const row = draft.record.searchReview?.[index];
   if (!state.searchReview || !row?.after) return;
-  const top = el('search-rows').scrollTop;
+  const top = document.getElementById('search-rows')?.scrollTop ?? 0;
   state.searchReview.index = index;
+  state.searchReview.approach = false;
   state.tool = 'pan';
   const p = row.position,
     seat = row.after.seat;
@@ -725,6 +733,20 @@ function selectStation(index: number) {
 el('panel').onclick = (e) => {
   const b = (e.target as HTMLElement).closest('button');
   if (!b) return;
+  if (state.searchReview && !state.comparing && (b.id === 'approach-station' || b.id === 'back-station')) {
+    state.tick = 0;
+    state.watchGroup = undefined;
+    state.tool = 'pan';
+    if (b.id === 'back-station') selectStation(state.searchReview.index ?? 0);
+    else {
+      state.searchReview.approach = true;
+      plan.fit();
+      view(false);
+      document.querySelector('aside')!.scrollTop = 0;
+      button('back-station').focus({ preventScroll: true });
+    }
+    return;
+  }
   if (b.id === 'toggle-search-review' && !state.comparing) {
     state.searchReview = state.searchReview ? undefined : {};
     refresh();
@@ -786,6 +808,12 @@ el('panel').onclick = (e) => {
   }
   if (b.id === 'trial-route') {
     const selectedRoute = playback(draft, state, check);
+    if (selectedRoute && approaching()) {
+      const index = state.searchReview?.index;
+      const station = index === undefined ? undefined : draft.record.searchReview?.[index];
+      if (station) startTrial(undefined, undefined, stationGuide(station.name, selectedRoute.path));
+      return;
+    }
     const option = selectedRoute?.book.options.find((o) => o.journey === selectedRoute.path);
     if (option) startTrial(undefined, undefined, routeGuide(state.itinerary, option.way, option.journey));
     return;

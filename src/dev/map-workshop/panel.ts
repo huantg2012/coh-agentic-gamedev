@@ -10,6 +10,7 @@ import type { Layers } from './plan';
 import type { Brush, Inspection } from './terrain';
 import type { TracePoint } from './survey';
 import { facilityPanel, surveyPanel } from './survey-panel';
+import { rehearsalPanel } from './rehearsal-view';
 
 export type Stage = 'plan' | 'terrain' | 'static' | 'enemies' | 'weather' | 'survey';
 export type Tool =
@@ -214,6 +215,10 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
       link +
       '<button class="row" id="back">返回草案</button>'
     );
+  }
+  if (s.stage === 'enemies' && !s.model && s.searchReview?.approach) {
+    const row = f.record.searchReview?.[s.searchReview.index ?? 0];
+    return '<h3>来路 · ' + row?.name + '</h3>' + rehearsalPanel(f, s, check) + '<p class="hint" id="hint"></p>';
   }
   const toolGroup = (items: Tool[]) =>
     '<div class="tools">' +

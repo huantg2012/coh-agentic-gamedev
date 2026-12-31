@@ -21,7 +21,9 @@ export function visitPanel(w: Walkthrough, model: boolean) {
         w.guide.label +
         '</b>　计划 ' +
         metresText(w.guide.length) +
-        '<br>青线为同层参照，灰线在另一层。距离按最近线段估算，不能判断是否按顺序完成搜取。</p>'
+        (w.guide.destination === 'station'
+          ? '<br>白圈是翻找站位。青线是同层参照，灰线在另一层。走到站位不代表完成翻找。</p>'
+          : '<br>青线为同层参照，灰线在另一层。距离按最近线段估算，不能判断是否按顺序完成搜取。</p>')
       : '') +
     '<small>桥面 ' +
     time(w.upstairs) +
