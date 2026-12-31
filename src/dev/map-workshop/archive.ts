@@ -21,7 +21,16 @@ export function archivedWeather(value: (name: string) => string): RiftWeather {
   return weather;
 }
 
-export type ArchiveRef = { identity: string; weather: RiftWeather };
+/** A missing CSV column refers to the initial deployed watches. A draft
+ * without the field is older still and reopens the climate-only preview. */
+export function archivedWatchRule(value: (name: string) => string, grade: string): 1 | 2 {
+  const rule = value('watch_rule');
+  if (rule === undefined || rule === '' || rule === '1') return 1;
+  if (rule === '2' && grade === 'severe') return 2;
+  throw Error('存档巡逻规则与污染档位不符。');
+}
+
+export type ArchiveRef = { identity: string; weather: RiftWeather; watchRule: 1 | 2 };
 
 export function findArchivedMap(csv: string, source: Source, identity: string): ArchiveRef {
   const [header, ...rows] = csv.trim().split(/\r?\n/);
@@ -37,7 +46,7 @@ export function findArchivedMap(csv: string, source: Source, identity: string): 
     )
       continue;
     if (names.length !== values.length || values.some((v) => v === '')) break;
-    return { identity, weather: archivedWeather(col) };
+    return { identity, weather: archivedWeather(col), watchRule: archivedWatchRule(col, source.grade) };
   }
   throw Error('图集与本地验收表不一致。请从本地验收图集重新打开。');
 }

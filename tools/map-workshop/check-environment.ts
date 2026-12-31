@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { archivedWatchRule, findArchivedMap } from '@/dev/map-workshop/archive';
 import { fromProduction } from '@/dev/map-workshop/model';
 import { earlyPreview, serialize, readDraft } from '@/dev/map-workshop/draft';
 import { loadWorkshopMap } from '@/dev/map-workshop/load';
@@ -9,6 +10,7 @@ import { executeRiftGeneration } from '@/generation/rift-generation-execute';
 import { hydrateRiftGeneration, riftGenerationTransferables } from '@/generation/rift-generation-protocol';
 import {
   createR100EnvironmentRecipe,
+  createR100ProductionRecipe,
   createR100DistrictRecipe,
   createR100WeatherPreviewRecipe,
   validR100ProductionRecipe,
@@ -30,7 +32,18 @@ for (const [id, grade, seed] of [
   const generation = createR100EnvironmentRecipe(id, seed, grade);
   assert(validR100ProductionRecipe(generation));
   assert.equal(generation.watchRule, 1);
-  assert(!validR100ProductionRecipe({ ...generation, watchRule: 7 }));
+  for (const bad of [null, 0, 7, '2', undefined]) {
+    assert(!validR100ProductionRecipe({ ...generation, watchRule: bad }));
+  }
+  const current = createR100ProductionRecipe(id, seed, grade);
+  assert(validR100ProductionRecipe(current));
+  assert.equal(current.watchRule, grade === 'severe' ? 2 : 1);
+  if (grade !== 'severe') {
+    assert.deepEqual(current, generation);
+    assert.throws(() => createR100EnvironmentRecipe(id, seed, grade, undefined, 2));
+    assert.throws(() => archivedWatchRule(() => '2', grade));
+  }
+  assert.throws(() => archivedWatchRule(() => '0', grade));
   assert(!validR100ProductionRecipe({ ...old, watchRule: 1 }));
   const weather = generation.weather!;
   assert(!validR100ProductionRecipe({ ...old, weather }));
@@ -59,7 +72,55 @@ for (const [id, grade, seed] of [
   assert.notEqual(base.weather.cycle, weather.cycle);
   const draft = serialize(base);
   assert(!earlyPreview(base));
-  assert.throws(() => readDraft(JSON.stringify({ ...draft, watchRule: 7 })));
+  for (const bad of [0, 7, '2', null]) {
+    assert.throws(() => readDraft(JSON.stringify({ ...draft, watchRule: bad })));
+  }
+  if (grade !== 'severe') {
+    assert.throws(() => readDraft(JSON.stringify({ ...draft, watchRule: 2 })));
+  } else {
+    const source = { world: id, seed, grade };
+    const fresh = executeRiftGeneration({ kind: 'departure', generation: current });
+    const firstCsv = readFileSync('docs/qa/rift-space-r16-first.csv', 'utf8');
+    const first = findArchivedMap(firstCsv, source, wire.identity.signature);
+    assert.equal(first.watchRule, 1);
+    assert.notEqual(fresh.identity.signature, wire.identity.signature);
+    const saved = JSON.parse(JSON.stringify(fresh.identity));
+    const resumed = executeRiftGeneration({ kind: 'recovery', identity: saved });
+    assert.equal(resumed.identity.signature, fresh.identity.signature);
+    assert.deepEqual(resumed.layout.enemySpawns, fresh.layout.enemySpawns);
+    const next = fromProduction(source, current, hydrateRiftGeneration(fresh).world!, fresh.generationMs);
+    const nextDraft = serialize(next);
+    assert.equal(nextDraft.watchRule, 2);
+    compileTrial(fresh, JSON.stringify(nextDraft));
+    assert.throws(() => compileTrial(wire, JSON.stringify(nextDraft)));
+    assert.throws(() => compileTrial(fresh, JSON.stringify(draft)));
+    assert.throws(() => readDraft(JSON.stringify({ ...nextDraft, watchRule: 1 })).restore(next));
+
+    // Reopen an old archive, an old draft, a new draft and a clean workshop.
+    for (const [data, archive, expected] of [
+      [undefined, first, wire],
+      [draft, undefined, wire],
+      [nextDraft, undefined, fresh],
+      [undefined, undefined, fresh],
+    ] as const) {
+      const loaded = await loadWorkshopMap(
+        {
+          async generate(job) {
+            assert.deepEqual(job, { kind: 'departure', generation: expected.identity.generation });
+            return expected;
+          },
+        },
+        source,
+        new AbortController().signal,
+        data && readDraft(JSON.stringify(data)),
+        16,
+        archive,
+      );
+      assert.equal(loaded.load.requests, 1);
+      assert.equal(loaded.load.identity, expected.identity.signature);
+      assert.equal(loaded.restored.record.watchRule, expected.identity.generation.watchRule);
+    }
+  }
   assert(world!.metadata.searchWindows?.length);
   {
     const { watchRule, ...without } = generation;

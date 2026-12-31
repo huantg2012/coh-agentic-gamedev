@@ -81,7 +81,7 @@ export interface Field extends Source {
     meta: WorldProductionMap['metadata'];
     spatial: SpatialRecord;
     revision: number;
-    watchRule?: 1;
+    watchRule?: 1 | 2;
     titan?: string;
     area: number;
     ms: number;

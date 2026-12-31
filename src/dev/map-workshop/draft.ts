@@ -59,7 +59,7 @@ export function readDraft(text: string) {
   requireDraft(revision === 14 || revision === 15 || revision === 16);
   const source = sourceOf(draft.world, draft.grade, draft.seed);
   const { signature, siteRule, watchRule } = draft;
-  if ('watchRule' in draft) requireDraft(watchRule === 1 && revision === 16);
+  if ('watchRule' in draft) requireDraft(revision === 16 && (watchRule === 1 || (watchRule === 2 && source.grade === 'severe')));
   requireDraft(
     revision === 16
       ? siteRule === 2

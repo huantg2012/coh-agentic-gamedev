@@ -40,7 +40,10 @@ export async function loadWorkshopMap(
   const environment = () => {
     if (imported && !imported.watchRule)
       return createR100WeatherPreviewRecipe(world, seed, grade, imported.baseWeather);
-    return createR100EnvironmentRecipe(world, seed, grade, imported?.baseWeather ?? archive?.weather);
+    if (!imported && !archive) return createR100ProductionRecipe(world, seed, grade);
+    return createR100EnvironmentRecipe(
+      world, seed, grade, imported?.baseWeather ?? archive?.weather, imported?.watchRule ?? archive?.watchRule,
+    );
   };
   const current = () => createR100ProductionRecipe(world, seed, grade);
   const preview = () => createEarlyWorkshopRecipe(world, seed, grade);
