@@ -184,9 +184,36 @@ try {
           assert.equal(await page.locator('[data-approach][aria-pressed=true]').count(), 0);
           assert.equal(new URL(page.url()).searchParams.has('contact'), false);
         }
+        // An actual chase can refer to any group, including one that the
+        // unalerted route never encounters. Resolve only against the archive.
+        url.searchParams.delete('contact');
+        url.searchParams.delete('way');
+        const [heading, ...rows] = (await readFile('docs/qa/rift-space-r16.csv', 'utf8')).trim().split('\n');
+        const index = heading.split(',').indexOf('identity');
+        const row = rows.find(line => line.startsWith([world, grade, seed, ''].join(',')));
+        url.searchParams.set('archive', 'fixed-' + row.split(',')[index]);
+        url.searchParams.set('revision', '16');
+        url.searchParams.set('patrol', '1');
+        await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#destination');
+        const selected = page.locator('[data-approach][aria-pressed=true]');
+        assert.equal(await selected.getAttribute('data-approach'), '0');
+        assert.equal(await page.inputValue('#clock'), (await selected.getAttribute('data-tick')) || '0');
+        assert.match(await page.innerText('#notice'), /已核对底图/);
+        assert(await page.locator('#undo').isDisabled());
+        await capture('linked-guard');
+        if (world === 'crystal-fibre') {
+          url.searchParams.set('patrol', '100000');
+          await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('#destination');
+          assert.equal(await selected.count(), 0);
+          assert.equal(await page.inputValue('#clock'), '0');
+          assert.match(await page.innerText('#notice'), /没有链接指定的守卫组/);
+          assert(!new URL(page.url()).searchParams.has('patrol'));
+        }
         assert.deepEqual(errors, []);
         assert.deepEqual(storage, []);
-        console.log('PASS', world, grade, seed, 'contact gaps', [...observed]);
+        console.log('PASS', world, grade, seed, 'contact gaps and watch selection', [...observed]);
         continue;
       }
       if (touch) {

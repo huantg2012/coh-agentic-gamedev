@@ -17,7 +17,7 @@ import { grade as localSlope } from './plan-survey';
 import { approachPoint } from './survey';
 import { facilityRoutes } from './facility-route';
 import { mountPlayback, playback } from './rehearsal-view';
-import { firstContact } from './patrol-preview';
+import { firstContact, watchFromEvent } from './patrol-preview';
 import { bridgeView } from './vantage';
 import { openTrial } from './trial';
 import { reviewVisit, walkthroughs } from './walkthrough';
@@ -452,10 +452,13 @@ function display(f: Field, incident?: URLSearchParams) {
   if (state.analysis === 'walk' && !walkthroughs.has(f)) state.analysis = 'routes';
   check = inspect(shown());
   if (incident) {
-    const way = incident.get('way');
+    const byWatch = !incident.has('contact');
+    const way = byWatch ? 'ground' : incident.get('way');
     const book = playback(f, state, check)?.book;
     const route = book?.options.find((o) => o.way === way);
-    const found = book && route && firstContact(route.journey, book, incident.get('contact'));
+    const found = book && route && (byWatch
+      ? watchFromEvent(route.journey, book, incident.get('patrol'))
+      : firstContact(route.journey, book, incident.get('contact')));
     if (found && route) {
       state.way = route.way;
       state.watchGroup = found.group;
@@ -574,16 +577,23 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     plan.fit();
     receipt(base, load);
     const contact = pace && args.has('contact');
-    display(restored, contact ? args : undefined);
-    const located = contact && state.watchGroup !== undefined;
+    const byWatch = pace && archive && !contact && args.has('patrol');
+    display(restored, contact || byWatch ? args : undefined);
+    const located = state.watchGroup !== undefined;
     if (located) {
-      params.set('contact', args.get('contact')!);
-      params.set('way', state.way);
+      if (byWatch) params.set('patrol', String(state.watchGroup! + 1));
+      else if (contact) {
+        params.set('contact', args.get('contact')!);
+        params.set('way', state.way);
+      }
       el('guard-times').scrollIntoView({ block: 'nearest' });
     }
     window.history.replaceState(null, '', '?' + params);
     if (stations && !missingStation) selectStation(state.searchReview?.index ?? 0);
     if (contact && !located) notice('这条路上没有链接指定的接触记录，已回到原路线起点。');
+    else if (byWatch) notice(located
+      ? '已核对底图并选中这组守卫。时间轴按未警戒巡逻推演，原路未遇见时从起点显示。'
+      : '这张图上没有链接指定的守卫组，已回到原路线起点。');
     else if (missingStation) notice('这张图上没有链接指定的翻找站位，请从列表中重新选择。');
     else if (earlyPreview(base) && base.record.revision === 16)
       notice('本稿来自巡逻复核上线前的天气预览，已恢复当时的巡逻。重新生成将采用现行规则。');

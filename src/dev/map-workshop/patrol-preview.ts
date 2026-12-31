@@ -107,6 +107,16 @@ function intervalDetail(row: PatrolPreview) {
     <button type="button" data-risk-tick="${first}">看本组首次感知</button></div></div>`;
 }
 
+/** A live event identifies a watch, not a location on this projection.
+ * Resolve the displayed (1-based) number against the signed map. The
+ * projected walk may never encounter the group that chased the player. */
+export function watchFromEvent(path: Journey, book: Rehearsal, number: string | null) {
+  const row = previewPatrols(path, book).find((v) => String(v.group + 1) === number);
+  if (!row) return;
+  const tick = focusTick(row);
+  return { group: row.group, tick: Number.isFinite(tick) ? tick : 0 };
+}
+
 /** Recompute the first contact from this map. Archive links can select
  * a kind of incident, never an arbitrary time, group or position. */
 export function firstContact(path: Journey, book: Rehearsal, kind: string | null) {

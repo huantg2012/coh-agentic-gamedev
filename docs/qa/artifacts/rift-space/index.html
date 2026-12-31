@@ -809,6 +809,18 @@ function draw() {
       : pos
         ? '白圈是事件位置，金点是最近的轨迹采样。'
         : '这次事件只记录了时间。金点是最近的轨迹采样。';
+    if (chosen.weather && Number.isInteger(mark?.[3])) {
+      const number = mark[3] + 1;
+      const target = new URL($('open').href);
+      target.searchParams.set('patrol', String(number));
+      const label = path ? '深入支路' : '补给短线';
+      const a = cell('a', '在工坊沿' + label + '查第 ' + number + ' 组 ↗');
+      a.href = target.href;
+      a.title = '按未警戒巡逻重新推演，不回放实战时钟';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      $('sourcePoint').append(' ', a);
+    }
     if (pos) {
       ctx.beginPath();
       ctx.arc(X(pos[0]), Y(pos[1]), 10, 0, 2 * Math.PI);

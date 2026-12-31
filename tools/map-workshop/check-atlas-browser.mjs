@@ -31,6 +31,7 @@ for (const r of [...fixed, ...independent, ...replication]) {
     if (preview) assert(Number.isInteger(t.changedTeams) && t.changedTeams >= 0);
   }
 }
+let groupLink;
 const returnLinks = [],
   risks = [];
 const basin = fixed.find((r) => r.world === 'ruptured-film' && r.grade === 'severe' && r.seed === 156);
@@ -277,13 +278,21 @@ try {
     const moment = page.locator('#moment option:checked');
     assert.match(await moment.textContent(), /组首次追击 · 此前无完整观察/);
     const marked = page.url();
+    groupLink = new URL(await page.getAttribute('#sourcePoint a', 'href'));
+    const archive = groupLink.searchParams.get('archive');
+    const selected = unread.find((r) => 'fixed-' + r.id === archive).compare[0];
+    assert.equal(groupLink.searchParams.get('patrol'), String(selected.marks.find((m) => m[4])[3] + 1));
+    assert(!groupLink.searchParams.has('way'));
+    assert(!groupLink.searchParams.has('contact'));
     assert.equal(new URLSearchParams(new URL(marked).hash.slice(1)).get('focus'), 'unread');
     await page.reload();
     await page.locator('#cases button').first().waitFor();
     assert.equal(page.url(), marked);
+    assert.equal(await page.getAttribute('#sourcePoint a', 'href'), groupLink.href);
     assert.match(await moment.textContent(), /组首次追击 · 此前无完整观察/);
     await page.locator('#modes button').nth(1).click();
     assert(!new URLSearchParams(new URL(page.url()).hash.slice(1)).has('focus'));
+    assert.equal(await page.locator('#sourcePoint a').count(), 0);
     await matchCount(
       'corrected',
       original.filter((r) => r.gaps[1]),
@@ -575,6 +584,17 @@ try {
       assert.equal(await page.locator('[data-search-row][aria-pressed=true]').count(), 0);
       assert.equal(new URL(page.url()).searchParams.has('station'), false);
     }
+    const watchURL = new URL(groupLink.pathname + groupLink.search, origin);
+    await page.goto(watchURL.href);
+    await page.waitForSelector('#destination', { timeout: 65000 });
+    const guard = page.locator('[data-approach][aria-pressed=true]');
+    assert.equal(
+      Number(await guard.getAttribute('data-approach')) + 1,
+      Number(watchURL.searchParams.get('patrol')),
+    );
+    assert.equal(await page.inputValue('#clock'), (await guard.getAttribute('data-tick')) || '0');
+    assert.match(await page.innerText('#notice'), /未警戒巡逻/);
+    assert(await page.locator('#undo').isDisabled());
     assert.equal(risks.length, 2);
     for (const link of risks) {
       const risk = new URL(link.pathname + link.search, origin);
