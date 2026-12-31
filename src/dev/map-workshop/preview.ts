@@ -7,6 +7,7 @@ import { precipitation } from '@/systems/crystal/precipitation';
 import { weatherAt } from '@/generation/world-study/rift-weather';
 import { updateForecast } from './weather-panel';
 import { localWeather, roofWeatherOrigin, weatherLook, type WeatherSpot } from './weather-spots';
+import { facilityCamera } from './facility-camera';
 import { draftSurface, type Facility } from './facilities';
 import { forestRock } from '@/systems/crystal/forest';
 import { createFieldLook, type LandMeshes } from './preview-field';
@@ -214,6 +215,7 @@ export function createPreview(host: HTMLElement) {
     fit = true;
 
   let spot: WeatherSpot | undefined;
+  let framed: Facility | undefined;
   const roofOrigin = new T.Vector3();
   let construction: ReturnType<typeof draftSurface>;
   let land: LandMeshes;
@@ -312,6 +314,7 @@ export function createPreview(host: HTMLElement) {
   }
   function view(eye: boolean, place?: WeatherSpot) {
     if (!field) return;
+    framed = undefined;
     spot = place;
     if (place && place.layer === undefined) roofOrigin.set(...roofWeatherOrigin(place));
     const spawn = field.pins.find((p) => p.kind === 'spawn');
@@ -363,12 +366,10 @@ export function createPreview(host: HTMLElement) {
     if (!field) return;
     if (inside) view(false);
     fit = false;
-    const horizontal = p.spanX >= p.spanY;
-    const elevation = heightAt(field, p.x, p.y) + (p.deck?.rise ?? 28) * 0.5;
-    orbit.target.set(p.x, elevation, p.y);
-    const distance = Math.max(230, Math.max(p.spanX, p.spanY) * 1.85);
-    const offset = new T.Vector3(horizontal ? -0.65 : 0.63, 0.67, horizontal ? 0.65 : 1.1).normalize();
-    camera.position.copy(offset).multiplyScalar(distance).add(orbit.target);
+    framed = p;
+    const pose = facilityCamera(field, p, camera.aspect, camera.fov);
+    orbit.target.copy(pose.target);
+    camera.position.copy(pose.position);
     orbit.update();
     if (inspecting) refreshPins();
     schedule();
@@ -389,6 +390,7 @@ export function createPreview(host: HTMLElement) {
     field = next;
     sampleTime = -1;
     if (rebuild) {
+      framed = undefined;
       look?.dispose();
       look = undefined;
       scene.remove(ground);
@@ -425,10 +427,12 @@ export function createPreview(host: HTMLElement) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    if (fit) view(false);
+    if (framed) focus(framed);
+    else if (fit) view(false);
     schedule();
   }
   function moved() {
+    framed = undefined;
     fit = false;
   }
   // Moving the inspection target past the lit area only requires a shadow

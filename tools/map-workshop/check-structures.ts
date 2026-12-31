@@ -13,6 +13,7 @@ import {
 } from '@/generation/world-study/rift-surface';
 import { buildRiftStructures } from '@/systems/crystal/rift-structures';
 import { editFacility, facilities, type Facility } from '@/dev/map-workshop/facilities';
+import { facilityCamera } from '@/dev/map-workshop/facility-camera';
 import { fromProduction, type Field } from '@/dev/map-workshop/model';
 import riftSites from '@/dev/showroom/rift-sites.models';
 
@@ -195,6 +196,23 @@ function checkQuarterTurns(field: Field) {
     }
     return result;
   }
+  // Project real geometry, not just the footprint corners used to fit it.
+  const v = new T.Vector3();
+  function inView(site: Facility, positions: ReturnType<typeof points>) {
+    for (const aspect of [320/460, 1, 1020/605]) {
+      const camera = new T.PerspectiveCamera(36, aspect, .5, 40000);
+      const pose = facilityCamera({...field, heights},site,aspect,camera.fov);
+      camera.position.copy(pose.position);
+      camera.lookAt(pose.target);
+      camera.updateMatrixWorld();
+      let extent=0;
+      for (const a of positions) for (let i=0; i<a.count; i++) {
+        v.fromBufferAttribute(a,i).project(camera);
+        extent=Math.max(extent,Math.abs(v.x),Math.abs(v.y));
+      }
+      assert(extent<.981 && extent>.3, [field.world,site.type,site.turns,aspect,extent].join('/'));
+    }
+  }
   for (const type of ['supply', 'building', 'deck'] as const) {
     const first = facilities(field).find(p => p.type === type)!;
     const initial = points(first);
@@ -205,6 +223,7 @@ function checkQuarterTurns(field: Field) {
       assert.equal(site.turns,step%4);
       assert.equal(site.heading,(first.heading+step)%4);
       const actual = points(site);
+      inView(site,actual);
       assert.equal(actual.length,initial.length);
       const tag = type + ' ' + step * 90;
       for (const [j, old] of initial.entries()) {
