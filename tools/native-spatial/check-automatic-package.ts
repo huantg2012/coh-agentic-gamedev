@@ -5,6 +5,7 @@ import { basename } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { R100_NATIVE_WORLDS } from '../../src/generated/r100-native-worlds';
 import { createR100AutomaticRecipe, createR100ProductionRecipe, validR100ProductionRecipe } from '../../src/generation/world-study/r100-package';
+import { supportsFirstPerson } from '../../src/generation/world-study/first-person';
 import { createR100ProductionMap } from '../../src/generation/world-study/r100-production-map';
 import { hydrateR100MasterWorld } from '../../src/generation/world-study/r100-native-data';
 import type { PollutionGrade } from '../../src/generation/world-study/pollution-grade';
@@ -39,7 +40,9 @@ if (!worldId) {
     scope: single?'offline complete map admission; no replay or gameplay':'offline complete map and JSON recipe replay; no gameplay' };
   try {
     const recipe = (production?createR100ProductionRecipe:createR100AutomaticRecipe)(worldId, seed, gradeArg as PollutionGrade);
-    assert.equal(recipe.package.algorithmRevision,14);
+    const layered = production && supportsFirstPerson(worldId);
+    assert.equal(recipe.package.algorithmRevision, layered ? 15 : 14);
+    assert.equal(!!recipe.districts && !!recipe.relief, layered);
     report.entry=production?'normal-production-factory':'explicit-automatic-factory';
     assert(validR100ProductionRecipe(recipe));
     // Preserve the exact frozen input even when map admission rejects it.
@@ -47,6 +50,7 @@ if (!worldId) {
     report.recipe = recipe;
     const map = createR100ProductionMap(recipe);
     assert(map.native);
+    assert.equal(!!map.native.surface, layered);
     hydrateR100MasterWorld(map.native, map.layout);
     if (!single) {
       const replay = createR100ProductionMap(JSON.parse(JSON.stringify(recipe)));

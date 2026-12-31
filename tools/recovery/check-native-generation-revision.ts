@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createR100ProductionMap } from '../../src/generation/world-study/r100-production-map';
 import { createR100ProductionMap as frozenMap } from '../../src/generation/legacy-r100-v2/executor.js';
-import { createR100ProductionRecipe, selectR100ProductionRecipe, validR100ProductionRecipe } from '../../src/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, createR100ProductionRecipe, selectR100ProductionRecipe, validR100ProductionRecipe } from '../../src/generation/world-study/r100-package';
 import { generatedRiftIdentity } from '../../src/generation/rift-generation-identity';
 import { checkpointChecksum } from '../../src/types/rift-checkpoint';
 const records = ['part-a', 'part-b'].flatMap(part => JSON.parse(readFileSync(`docs/qa/artifacts/r100-i06/final-runtime/formal-entry/${part}/report.json`, 'utf8')).cases);
@@ -22,7 +22,26 @@ for (const record of records) {
     : selectR100ProductionRecipe(old.requestedSeed, record.grade);
   assert(firstPerson.has(current.appearance.worldId));
   if (firstPerson.has(record.world)) assert.equal(current.appearance.worldId, record.world);
-  assert.equal(current.package.algorithmRevision, 14);
+  const id = current.appearance.worldId;
+  const previous = createR100AutomaticRecipe(id, old.requestedSeed, record.grade, true, true);
+  assert.equal(previous.package.algorithmRevision, 14);
+  assert.equal(previous.districts, undefined);
+  assert.equal(previous.relief, undefined);
+  assert(validR100ProductionRecipe(JSON.parse(JSON.stringify(previous))));
+  assert.equal(current.package.algorithmRevision, 15);
+  assert.equal(current.districts?.worldId, id);
+  assert.equal(current.relief?.worldId, id);
+  assert.equal(current.relief?.siteRule, 2);
+  assert(validR100ProductionRecipe(JSON.parse(JSON.stringify(current))));
+  assert.notEqual(previous.package.dependencyHash, current.package.dependencyHash);
+  for (const field of ['districts', 'relief'] as const) {
+    const missing = structuredClone(current);
+    Reflect.deleteProperty(missing, field);
+    assert(!validR100ProductionRecipe(missing), 'Cannot omit the frozen ' + field);
+    assert(!validR100ProductionRecipe({ ...previous, [field]: current[field] }), 'Old recipes cannot acquire ' + field);
+  }
+  assert(!validR100ProductionRecipe({ ...current, relief: { ...current.relief, rise: current.relief!.rise + 1 } }));
+  assert(!validR100ProductionRecipe({ ...current, districts: { ...current.districts, name: 'Changed' } }));
   assert.equal(current.contentDefinition.version, 2);
   assert.equal(current.contentDefinition.hunt?.version, 2);
   assert.equal(current.contentDefinition.hunt?.encounters?.grade, record.grade);
@@ -35,4 +54,4 @@ for (const record of records) {
   const future = structuredClone(current); (future.package as { algorithmRevision: number }).algorithmRevision = current.package.algorithmRevision + 1;
   assert(!validR100ProductionRecipe(future), 'unknown executor cannot be accepted');
 }
-console.log('PASS 60 actual revision-2 browser identities and exact world payloads; current executor and graded first-person selection; mutated/future rejection.');
+console.log('PASS 60 actual revision-2 browser identities and exact world payloads; revision-14 replay inputs and revision-15 graded departures; mutated/future rejection.');
