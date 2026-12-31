@@ -136,6 +136,7 @@ export function placeSideWatches(
     const fork = afterRelease(world.pollution.volumes);
     if (visits(members[0]!, approach(fork)) > 0) return;
     const first = roads[0]!;
+    if (!first.length) return;
     const primary = Array.from({ length: Math.ceil(first.length / 24) + 1 }, (_, i) => first.at(i * 24));
     for (let s = 144; s < fork.length - 144; s += 24) {
       const p = fork.at(s);
