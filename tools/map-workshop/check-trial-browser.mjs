@@ -166,6 +166,13 @@ try {
           assert.match(await page.innerText('#hearing-now'), /范围内有/);
         }
         await capture('approach');
+        const at = await clock.inputValue();
+        await page.click('#model');
+        assert.equal(await page.locator('#panel [data-tool], #choice, #scatter').count(), 0);
+        assert.match(await page.innerText('#panel'), /继续预演/);
+        await page.click('#edit');
+        assert.equal(await clock.inputValue(), at);
+        assert(await page.locator('#undo').isDisabled());
         await page.setViewportSize({ width: 320, height: 844 });
         assert(await page.locator('#panel').evaluate((p) => p.scrollWidth <= p.clientWidth + 1));
         await page.setViewportSize({ width: 1360, height: 840 });
@@ -177,6 +184,7 @@ try {
           );
           assert.match(await page.innerText('#trial-guide strong'), /争夺区.*薪柴 5/);
           assert.match(await page.innerText('#trial-guide span'), /翻找站位/);
+          assert.match(await page.innerText('#trial-guide output'), /站位 · 水平直线/);
           assert.doesNotMatch(await page.innerText('#trial-guide span'), /撤离点/);
           if (guided.state.paused) await guided.frame.locator('#status').click();
           await page.keyboard.down('w');
@@ -204,6 +212,7 @@ try {
           assert.match(await page.innerText('#planned-route'), /白圈是翻找站位/);
           await page.locator('#walk-clock').press('End');
           assert.match(await page.innerText('#walk-reading'), /参照线/);
+          assert.match(await page.innerText('#walk-reading'), /站位 · 水平直线/);
           await capture('approach-return');
           url.searchParams.set('analysis', 'stations');
           url.searchParams.set('station', 'r100-kindling-contested-5');
@@ -214,6 +223,17 @@ try {
           assert(await page.locator('#undo').isDisabled());
           assert.deepEqual((await saveDraft()).file, start.file);
           assert.equal(new URL(page.url()).searchParams.get('station'), 'r100-kindling-contested-5');
+          // Entering directly must use the species the first option shows.
+          const [label, species] = (await page.innerText('#choice option:checked')).split(' · ');
+          const kind = { 巡逻: 'patrol', 附地群落: 'paint', 漂浮群落: 'mist' }[label];
+          assert(kind && species);
+          await page.click('#scatter');
+          const edited = (await saveDraft()).file;
+          const additions = edited.pins.slice(start.file.pins.length);
+          assert(additions.length && additions.every((p) => p.kind === kind && p.name === species));
+          await page.click('#undo');
+          assert.deepEqual((await saveDraft()).file, start.file);
+          assert(await page.locator('#undo').isDisabled());
         }
         if (world === 'cinder-ridge') {
           url.searchParams.set('revision', '15');

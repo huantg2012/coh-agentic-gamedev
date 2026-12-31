@@ -185,7 +185,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
           f.grade +
           '&amp;seed=' +
           f.seed +
-          '" target="_blank" rel="noopener">在练习场试玩这张底图 ↗</a></p>'
+          '" target="_blank" rel="noopener">在练习场按当前配置重新生成 ↗</a></p><p>练习场沿用世界、污染档和种子。要保留归档天气或手工修改，请返回草案试玩。</p>'
         : '';
     const replay = s.model
       ? '<p>沙盘显示完整的生成地形。切回平面图可分步查看生成过程。</p>'
@@ -216,9 +216,15 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
       '<button class="row" id="back">返回草案</button>'
     );
   }
-  if (s.stage === 'enemies' && !s.model && s.searchReview?.approach) {
+  if (s.stage === 'enemies' && s.searchReview?.approach) {
     const row = f.record.searchReview?.[s.searchReview.index ?? 0];
-    return '<h3>来路 · ' + row?.name + '</h3>' + rehearsalPanel(f, s, check) + '<p class="hint" id="hint"></p>';
+    const title = '<h3>来路 · ' + row?.name + '</h3>';
+    if (s.model)
+      return title +
+        '<p>沙盘显示草案中的初始站位。切回平面图可继续预演，返回翻找站位后可编辑怪物。</p>' +
+        '<button id="edit">回到平面图继续预演</button><button id="back-station">返回翻找站位</button>' +
+        '<p class="hint" id="hint"></p>';
+    return title + rehearsalPanel(f, s, check) + '<p class="hint" id="hint"></p>';
   }
   const toolGroup = (items: Tool[]) =>
     '<div class="tools">' +

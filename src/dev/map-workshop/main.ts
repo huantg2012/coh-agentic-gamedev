@@ -508,11 +508,13 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     const pace = !draft && !imported && !!restored.surface && args.get('analysis') === 'pace';
     const review = restored.record.searchReview;
     const stations = !draft && !imported && !!review?.length && args.get('analysis') === 'stations';
+    let missingStation = false;
     if (stations) {
       params.set('analysis', 'stations');
       const station = review.findIndex((row) => row.after && row.id === args.get('station'));
       if (station !== -1) params.set('station', review[station]!.id);
-      state.searchReview = { index: Math.max(0, station) };
+      missingStation = station === -1 && args.has('station');
+      state.searchReview = missingStation ? {} : { index: Math.max(0, station) };
     }
     state.itinerary = pace && args.get('itinerary') === 'detour' ? 'detour' : 'main';
     if (pace) {
@@ -522,8 +524,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     window.history.replaceState(null, '', '?' + params);
     state.comparing = false;
     state.model = false;
-    state.stage = pace ? 'survey' : stations ? 'enemies' : 'plan';
-    state.layers = initialLayers(state.stage);
+    selectStage(pace ? 'survey' : stations ? 'enemies' : 'plan', restored);
     state.facilityId = facilities(restored)[0]?.id ?? '';
     state.analysis = pace ? 'pace' : 'routes';
     if (pace) rehearsalLayers();
@@ -532,8 +533,9 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     plan.fit();
     receipt(base, load);
     display(restored);
-    if (stations) selectStation(state.searchReview?.index ?? 0);
-    if (earlyPreview(base) && base.record.revision === 16)
+    if (stations && !missingStation) selectStation(state.searchReview?.index ?? 0);
+    if (missingStation) notice('这张图上没有链接指定的翻找站位，请从列表中重新选择。');
+    else if (earlyPreview(base) && base.record.revision === 16)
       notice('本稿来自巡逻复核上线前的天气预览，已恢复当时的巡逻。重新生成将采用现行规则。');
     else if (earlyPreview(base))
       notice('已核对签名并恢复修订 15 早期预览草案。用相同种子重新生成会采用当前设施规则。');
@@ -675,6 +677,13 @@ button('fit').onclick = () => {
     draw();
   }
 };
+// A link from the atlas can enter a placement stage without clicking a tab.
+// The tool must place the first item the author sees in the selector.
+function selectStage(stage: Stage, field: Field) {
+  state.stage = stage;
+  state.layers = initialLayers(stage);
+  if (stage === 'static' || stage === 'enemies') Object.assign(state, choices(stage, field)[0]);
+}
 document.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(
   (tab) =>
     (tab.onclick = () => {
@@ -683,10 +692,10 @@ document.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(
         state.comparing = false;
         check = inspect(draft);
       }
-      const stage = (state.stage = tab.dataset.stage as Stage);
+      const stage = tab.dataset.stage as Stage;
+      selectStage(stage, draft);
       if (stage !== 'enemies') state.searchReview = undefined;
       else if (state.searchReview) state.searchReview.approach = false;
-      state.layers = initialLayers(stage);
       if (!draft.surface) Object.assign(state.layers, { main: false, detour: false, route: true });
       state.tool = initial[stage];
       state.analysis = 'routes';
@@ -695,7 +704,6 @@ document.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(
       state.tick = 0;
       state.routeChoice = -1;
       state.trace = [];
-      if (stage === 'static' || stage === 'enemies') Object.assign(state, choices(stage, draft)[0]);
       view(stage === 'weather');
       document.querySelector('aside')!.scrollTop = 0;
     }),
@@ -1105,7 +1113,7 @@ canvas.onpointerdown = (e) => {
   if (!draft || drag || request || !e.isPrimary) return;
   const p = plan.at(e);
   canvas.setPointerCapture(e.pointerId);
-  if (e.button !== 0 || state.tool === 'pan' || state.comparing) {
+  if (e.button !== 0 || state.tool === 'pan' || state.comparing || approaching()) {
     drag = { x: e.clientX, y: e.clientY, last: p };
     return;
   }
