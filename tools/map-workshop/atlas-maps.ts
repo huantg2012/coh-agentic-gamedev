@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sourceOf } from '@/dev/map-workshop/draft';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
-import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100DistrictRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { TileType, type Vector2 } from '@/types/game-types';
 
@@ -20,7 +20,7 @@ for (const file of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
     const fields = line.split(',');
     const col = (id: string) => fields[header.indexOf(id)]!;
     const { world, grade, seed } = sourceOf(col('world'), col('grade'), Number(col('seed')));
-    const recipe = createR100ProductionRecipe(world, seed, grade);
+    const recipe = createR100DistrictRecipe(world, seed, grade);
     const map = createR100ProductionMap(recipe);
     const { layout, native } = map;
     const s = native?.surface;

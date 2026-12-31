@@ -106,6 +106,7 @@ try {
   await page.selectOption('#port', '3000');
   const url = new URL(await page.locator('#open').getAttribute('href'));
   assert.equal(url.hostname, 'localhost');
+  assert.equal(url.searchParams.get('revision'), '15');
   assert.equal(url.port, '3000');
   assert.deepEqual(errors, []);
   const unlisted = pathToFileURL(resolve(path));

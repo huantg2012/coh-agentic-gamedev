@@ -197,6 +197,7 @@ function showPath() {
         ? 'http://localhost:3000'
         : 'http://127.0.0.1:' + $('port').value
       : location.origin;
+  q.set('revision', '15');
   q.set('analysis', 'pace');
   q.set('itinerary', path ? 'detour' : 'main');
   $('open').href = origin + '/map-workshop.html?' + q;
