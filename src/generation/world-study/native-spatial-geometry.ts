@@ -15,8 +15,13 @@ export const nativeCellPoint=(cell:number,cols:number):Vector2=>({x:(cell%cols+.
 export interface NativeSpatialPrimitive {readonly points: readonly number[]; readonly objectId: number; readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number}
 export interface NativeSpatialBvh {readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly left?: NativeSpatialBvh; readonly right?: NativeSpatialBvh; readonly items?: readonly NativeSpatialPrimitive[]}
 export function nativePrimitive(points: readonly number[], objectId: number): NativeSpatialPrimitive {
-  const xs = points.filter((_, index) => index % 2 === 0), ys = points.filter((_, index) => index % 2 === 1);
-  return {points, objectId, minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys)};
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (let i = 0; i < points.length; i += 2) {
+    const x = points[i]!, y = points[i + 1]!;
+    minX = Math.min(minX, x); minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+  }
+  return {points, objectId, minX, minY, maxX, maxY};
 }
 /** One boundary convention for actual structure gates and prediction caches.
  * The supplied cells are the entire recognized label, including merged parts. */

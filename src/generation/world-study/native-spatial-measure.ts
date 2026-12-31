@@ -5,7 +5,7 @@ import {evaluateNativeSpatialFinalSupport} from './native-spatial-final-support'
 import {identifyNativeSpatialVoid,identifyNativeSpatialHoles} from './native-spatial-void-identity';
 import {evaluateNativeSpatialBays,type NativeSpatialBayAuthoring} from './native-spatial-bay-measure';
 import {nativeCellPoint,nativeVoidCellBoundary,nativePrimitiveTree,nativePrimitiveDistance,NATIVE_SPATIAL_DIRECTIONS,
-  type NativeSpatialGeometry,type NativeSpatialPrimitive} from './native-spatial-geometry';
+  type NativeSpatialGeometry,type NativeSpatialPrimitive,type NativeSpatialBvh} from './native-spatial-geometry';
 const CELL=8,CORNER_ERROR=Math.SQRT2*4;
 class Groups {
   readonly parent:number[];
@@ -28,7 +28,7 @@ function components(mask:Uint8Array,cols:number,rows:number,links?:Uint8Array):n
     }result.push(group);
   }return result;
 }
-function bounds(primitives:readonly NativeSpatialPrimitive[]){return{minX:Math.min(...primitives.map(p=>p.minX)),minY:Math.min(...primitives.map(p=>p.minY)),maxX:Math.max(...primitives.map(p=>p.maxX)),maxY:Math.max(...primitives.map(p=>p.maxY))};}
+function bounds({ minX, minY, maxX, maxY }: NativeSpatialBvh) { return { minX, minY, maxX, maxY }; }
 function nearbyReachable(cells:readonly number[],geometry:NativeSpatialGeometry):boolean {
   const {cols,rows}=geometry.terrain;
   return cells.some(cell=>{const x=cell%cols,y=Math.floor(cell/cols);for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
@@ -41,10 +41,29 @@ function nearbyReachable(cells:readonly number[],geometry:NativeSpatialGeometry)
 function cellInsideTriangle(x:number,y:number,triangle:NativeSpatialPrimitive,half=4):boolean {
   const p=triangle.points;if(p.length!==6)return false;
   if(x-half<triangle.minX||x+half>triangle.maxX||y-half<triangle.minY||y+half>triangle.maxY)return false;
-  return [[-half,-half],[half,-half],[-half,half],[half,half]].every(([dx,dy])=>{
-    const px=x+dx!,py=y+dy!,cross=(i:number,j:number)=>(p[j]!-p[i]!)*(py-p[i+1]!)-(p[j+1]!-p[i+1]!)*(px-p[i]!);
-    const a=cross(0,2),b=cross(2,4),c=cross(4,0);return(a>=-1e-7&&b>=-1e-7&&c>=-1e-7)||(a<=1e-7&&b<=1e-7&&c<=1e-7);
-  });
+  for (let corner = 0; corner < 4; corner++) {
+    const px = x + (corner & 1 ? half : -half), py = y + (corner & 2 ? half : -half);
+    const a = (p[2]! - p[0]!) * (py - p[1]!) - (p[3]! - p[1]!) * (px - p[0]!);
+    const b = (p[4]! - p[2]!) * (py - p[3]!) - (p[5]! - p[3]!) * (px - p[2]!);
+    const c = (p[0]! - p[4]!) * (py - p[5]!) - (p[1]! - p[5]!) * (px - p[4]!);
+    if (!((a >= -1e-7 && b >= -1e-7 && c >= -1e-7) || (a <= 1e-7 && b <= 1e-7 && c <= 1e-7))) return false;
+  }
+  return true;
+}
+
+/** Keep every triangle that touches the 8px cell, including the boundary.
+ * The four-corner test still decides each 8px and 2px credit independently. */
+function cellTriangles(tree: NativeSpatialBvh, x: number, y: number, nearby: NativeSpatialPrimitive[]): void {
+  if (tree.maxX < x - 4 || tree.minX > x + 4 || tree.maxY < y - 4 || tree.minY > y + 4) return;
+  if (tree.items) {
+    for (const t of tree.items) {
+      if (t.maxX < x - 4 || t.minX > x + 4 || t.maxY < y - 4 || t.minY > y + 4) continue;
+      nearby.push(t);
+    }
+  } else {
+    cellTriangles(tree.left!, x, y, nearby);
+    cellTriangles(tree.right!, x, y, nearby);
+  }
 }
 
 function separated(a: ReturnType<typeof bounds>, b: ReturnType<typeof bounds>) {
@@ -74,19 +93,19 @@ export function identifyNativeSpatialStructures(geometry:NativeSpatialGeometry,a
     let core=0;for(const cell of cells){const p=nativeCellPoint(cell,cols);core=Math.max(core,nativePrimitiveDistance(tree,p.x,p.y));}
     const reasons:string[]=[];if(core<policy.minHoleCoreRadiusPx)reasons.push('hole-has-no-thick-core');if(!nearbyReachable(cells,geometry))reasons.push('hole-is-not-approachable');
     if(reasons.length){rejected.push({id,reasons});continue;}
-    structures.push({id,kind:'hole',assemblyIds:[],instanceIds:[],cells,boundary,bounds:bounds(boundary),areaLowerPx2:cells.length*64,areaUpperPx2:cells.length*64,
+    structures.push({id,kind:'hole',assemblyIds:[],instanceIds:[],cells,boundary,bounds:bounds(tree),areaLowerPx2:cells.length*64,areaUpperPx2:cells.length*64,
       componentCount:identities.componentCountByLabel.get(label)!,thickRadiusLowerPx:core,distance:p=>nativePrimitiveDistance(tree,p.x,p.y)});
   }
   const ids=new Set<number>(),assemblyCells: number[][]=[],assemblyPrimitives:NativeSpatialPrimitive[][]=[];
-  const assemblyBounds: ReturnType<typeof bounds>[] = [];
+  const assemblyBounds: ReturnType<typeof bounds>[] = [], assemblyTrees: NativeSpatialBvh[] = [];
   for(const assembly of assemblies){
     for(const id of assembly.instanceIds){if(ids.has(id))throw new Error(`Solid ${id} belongs to more than one authored assembly`);ids.add(id);}
-    const idSet=new Set(assembly.instanceIds),primitives=geometry.solidPrimitives.filter(p=>idSet.has(p.objectId)),tree=nativePrimitiveTree(primitives),box=bounds(primitives),cells:number[]=[];
+    const idSet=new Set(assembly.instanceIds),primitives=geometry.solidPrimitives.filter(p=>idSet.has(p.objectId)),tree=nativePrimitiveTree(primitives),box=bounds(tree),cells:number[]=[];
     if(!primitives.length)throw new Error(`Assembly ${assembly.assemblyId} contains no actual solid footprint`);
     if(Math.max(box.maxX-box.minX,box.maxY-box.minY)>assembly.maxSpanPx)throw new Error(`Assembly ${assembly.assemblyId} exceeds its authored span`);
     for(let y=Math.max(0,Math.floor(box.minY/8));y<Math.min(rows,Math.ceil(box.maxY/8));y++)for(let x=Math.max(0,Math.floor(box.minX/8));x<Math.min(cols,Math.ceil(box.maxX/8));x++){
       const p=nativeCellPoint(y*cols+x,cols);if(nativePrimitiveDistance(tree,p.x,p.y)<=CORNER_ERROR)cells.push(y*cols+x);
-    }assemblyCells.push(cells);assemblyPrimitives.push(primitives);assemblyBounds.push(box);
+    }assemblyCells.push(cells);assemblyPrimitives.push(primitives);assemblyBounds.push(box);assemblyTrees.push(tree);
   }
   for(const instance of geometry.terrain.definition.instances)if(instance.role==='solid'&&!ids.has(instance.id))throw new Error(`Solid ${instance.id} has no frozen assembly identity`);
   const solidGroups=new Groups(assemblies.length);
@@ -98,7 +117,9 @@ export function identifyNativeSpatialStructures(geometry:NativeSpatialGeometry,a
   }
   const grouped=new Map<number,number[]>();assemblies.forEach((_,i)=>{const root=solidGroups.root(i),list=grouped.get(root)??[];list.push(i);grouped.set(root,list);});
   for(const indices of grouped.values()){
-    const primitives=indices.flatMap(i=>assemblyPrimitives[i]!),tree=nativePrimitiveTree(primitives),box=bounds(primitives),cells=[...new Set(indices.flatMap(i=>assemblyCells[i]!))],mask=new Uint8Array(count);
+    const primitives = indices.flatMap(i => assemblyPrimitives[i]!);
+    const tree = indices.length === 1 ? assemblyTrees[indices[0]!]! : nativePrimitiveTree(primitives);
+    const box = bounds(tree), cells = [...new Set(indices.flatMap(i => assemblyCells[i]!))], mask = new Uint8Array(count);
     // Reuse the same conservative candidate set for the cell and all sixteen
     // subcells. Each accepted square still needs all corners in one triangle.
     const nearby: NativeSpatialPrimitive[] = [];
@@ -107,10 +128,7 @@ export function identifyNativeSpatialStructures(geometry:NativeSpatialGeometry,a
       mask[cell] = 1;
       const { x, y } = nativeCellPoint(cell,cols);
       nearby.length = 0;
-      for (const t of primitives) {
-        if (t.maxX < x - 4 || t.minX > x + 4 || t.maxY < y - 4 || t.minY > y + 4) continue;
-        nearby.push(t);
-      }
+      cellTriangles(tree, x, y, nearby);
       if (!nearby.length) continue;
       if (nearby.some(t => cellInsideTriangle(x, y, t))) lower += 64;
       else for (let dy = -3; dy <= 3; dy += 2) for (let dx = -3; dx <= 3; dx += 2)
