@@ -11,6 +11,7 @@ import {
   createR100ProductionRecipe,
   createR100DistrictRecipe,
   createR100EnvironmentRecipe,
+  createR100WeatherPreviewRecipe,
 } from '@/generation/world-study/r100-package';
 import type { ArchiveRef } from './archive';
 import type { readDraft } from './draft';
@@ -33,8 +34,11 @@ export async function loadWorkshopMap(
   const { world, seed, grade } = source;
   const revision14 = () => createR100AutomaticRecipe(world, seed, grade, true, true);
   const district = () => createR100DistrictRecipe(world, seed, grade);
-  const environment = () =>
-    createR100EnvironmentRecipe(world, seed, grade, imported?.baseWeather ?? archive?.weather);
+  const environment = () => {
+    if (imported && !imported.watchRule && grade === 'severe')
+      return createR100WeatherPreviewRecipe(world, seed, grade, imported.baseWeather);
+    return createR100EnvironmentRecipe(world, seed, grade, imported?.baseWeather ?? archive?.weather);
+  };
   const current = () => createR100ProductionRecipe(world, seed, grade);
   const preview = () => createEarlyWorkshopRecipe(world, seed, grade);
   const revision = imported?.revision ?? version;

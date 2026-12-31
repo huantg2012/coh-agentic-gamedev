@@ -2,6 +2,7 @@ import type { Vector2 } from '@/types/game-types';
 import type { EnemySpawnData } from '@/types/map-types';
 import type { Species } from '@/generation/world-study/crystal-fauna';
 import { isEnemy, type Field, type Pin } from './model';
+import { beforePatrol } from './patrol-changes';
 
 /** Build identical patrol seats, facing, species and watch groups for
  * time estimates and for the actual playable trial. */
@@ -19,7 +20,7 @@ export function draftPatrols(
   return enemies
     .filter((pin) => pin.kind === 'patrol')
     .map((pin): EnemySpawnData => {
-      const existing = original.find((e) => e.id === pin.id);
+      const existing = beforePatrol(field, pin) ?? original.find((e) => e.id === pin.id);
       const base = existing ?? original.find((e) => e.type === 'infiltrator');
       if (!base?.form) throw new Error('该底图缺少巡逻规则。');
       const species = assign(pin, pin.id);

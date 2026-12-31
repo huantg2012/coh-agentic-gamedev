@@ -4,8 +4,7 @@ import { duties, type Field, type Pin } from './model';
 
 type Side = 'before' | 'after';
 type Team = { group: number; before: EnemySpawnData[]; after: EnemySpawnData[] };
-type Metadata = Field['record']['meta'] & { readonly replacedPatrols?: readonly EnemySpawnData[] };
-const original = (f: Field) => (f.record.meta as Metadata).replacedPatrols ?? [];
+const original = (f: Field) => f.record.meta.replacedPatrols ?? [];
 const sides: readonly Side[] = ['before', 'after'];
 const names = { before: '原岗', after: '新岗', manual: '手动', missing: '缺员' };
 

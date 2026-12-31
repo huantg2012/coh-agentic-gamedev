@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { fromProduction } from '@/dev/map-workshop/model';
-import { serialize, readDraft } from '@/dev/map-workshop/draft';
+import { earlyPreview, serialize, readDraft } from '@/dev/map-workshop/draft';
+import { loadWorkshopMap } from '@/dev/map-workshop/load';
 import { compileTrial } from '@/dev/map-workshop/trial-map';
 import { readFileSync } from 'node:fs';
 import { executeRiftGeneration } from '@/generation/rift-generation-execute';
@@ -8,6 +9,7 @@ import { hydrateRiftGeneration, riftGenerationTransferables } from '@/generation
 import {
   createR100EnvironmentRecipe,
   createR100DistrictRecipe,
+  createR100WeatherPreviewRecipe,
   validR100ProductionRecipe,
 } from '@/generation/world-study/r100-package';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
@@ -24,6 +26,10 @@ for (const [id, grade, seed] of [
   const old = createR100DistrictRecipe(id, seed, grade);
   const generation = createR100EnvironmentRecipe(id, seed, grade);
   assert(validR100ProductionRecipe(generation));
+  assert.equal(generation.watchRule, grade === 'severe' ? 1 : undefined);
+  assert(!validR100ProductionRecipe({ ...generation, watchRule: 7 }));
+  assert(!validR100ProductionRecipe({ ...old, watchRule: 1 }));
+  if (grade !== 'severe') assert(!validR100ProductionRecipe({ ...generation, watchRule: 1 }));
   const weather = generation.weather!;
   assert(!validR100ProductionRecipe({ ...old, weather }));
   for (const bad of [
@@ -50,6 +56,41 @@ for (const [id, grade, seed] of [
   assert.deepEqual(base.weather, weather);
   assert.notEqual(base.weather.cycle, weather.cycle);
   const draft = serialize(base);
+  assert(!earlyPreview(base));
+  assert.throws(() => readDraft(JSON.stringify({ ...draft, watchRule: 7 })));
+  if (grade === 'severe') {
+    const { watchRule, ...without } = generation;
+    assert.equal(watchRule, 1);
+    assert(!validR100ProductionRecipe(without));
+    const preview = createR100WeatherPreviewRecipe(id, seed, grade);
+    assert(validR100ProductionRecipe(preview));
+    assert(!validR100ProductionRecipe({ ...preview, watchRule: 1 }));
+    const source = { world: id, seed, grade };
+    const input = executeRiftGeneration({ kind: 'departure', generation: preview });
+    assert.deepEqual(input.layout.enemySpawns, r15.layout.enemySpawns);
+    assert.notEqual(input.identity.signature, wire.identity.signature);
+    const early = fromProduction(source, preview, hydrateRiftGeneration(input).world!, 0);
+    const text = JSON.stringify(serialize(early));
+    const open = (data: string) =>
+      loadWorkshopMap(
+        {
+          async generate(job) {
+            assert.deepEqual(job, { kind: 'departure', generation: preview });
+            return input;
+          },
+        },
+        source,
+        new AbortController().signal,
+        readDraft(data),
+      );
+    const loaded = await open(text);
+    assert(earlyPreview(loaded.restored));
+    assert.equal(loaded.load.requests, 1);
+    assert.deepEqual(serialize(loaded.restored), serialize(early));
+    assert.deepEqual(compileTrial(input, text).map.layout.enemySpawns, r15.layout.enemySpawns);
+    assert.throws(() => compileTrial(wire, text), /不一致/);
+    await assert.rejects(open(JSON.stringify({ ...draft, watchRule: undefined })), /不一致/);
+  }
   for (const bad of [undefined, { ...weather.cycle, mask: -1 }, { ...weather.cycle, swing: NaN }]) {
     assert.throws(() =>
       readDraft(JSON.stringify({ ...draft, weather: { ...weather, cycle: bad } })).restore(base),

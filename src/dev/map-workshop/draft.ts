@@ -19,13 +19,16 @@ export function sourceOf(world: unknown, grade: unknown, seed: unknown): Source 
 }
 
 export const pinLimit = 512;
-export const earlyPreview = (f: Field) => f.record.revision === 15 && !f.reliefPolicy?.siteRule;
+export const earlyPreview = (f: Field) =>
+  (f.record.revision === 15 && !f.reliefPolicy?.siteRule) ||
+  (f.record.revision === 16 && f.grade === 'severe' && !f.record.watchRule);
 
 export function serialize(f: Field) {
   const rocks = f.meshes.filter((m) => m.spec.blocking).map(({ spec: { id, x, y } }) => ({ id, x, y }));
   return {
     format: 'coh-map-draft-v2',
     revision: f.record.revision,
+    ...(f.record.watchRule ? { watchRule: f.record.watchRule } : {}),
     ...(f.surface ? { siteRule: f.reliefPolicy?.siteRule ?? 1 } : {}),
     locks: f.locks.join(''),
     edits: f.edits,
@@ -55,7 +58,8 @@ export function readDraft(text: string) {
   const revision = draft.format === 'coh-map-draft-v1' ? 14 : draft.revision;
   requireDraft(revision === 14 || revision === 15 || revision === 16);
   const source = sourceOf(draft.world, draft.grade, draft.seed);
-  const { signature, siteRule } = draft;
+  const { signature, siteRule, watchRule } = draft;
+  if ('watchRule' in draft) requireDraft(watchRule === 1 && revision === 16 && source.grade === 'severe');
   requireDraft(
     revision === 16
       ? siteRule === 2
@@ -67,6 +71,7 @@ export function readDraft(text: string) {
     revision,
     signature,
     siteRule,
+    watchRule,
     baseWeather: draft.baseWeather,
     restore: (base: Field) => restore(base, draft, revision),
   };
@@ -79,6 +84,7 @@ function restore(base: Field, d: Draft, revision: number): Field {
     base.seed !== d.seed ||
     base.grade !== d.grade ||
     base.record.revision !== revision ||
+    base.record.watchRule !== d.watchRule ||
     (d.siteRule !== undefined && d.siteRule !== (base.reliefPolicy?.siteRule ?? 1)) ||
     base.cols !== d.cols ||
     base.rows !== d.rows ||

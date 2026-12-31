@@ -79,6 +79,7 @@ export interface Field extends Source {
     meta: WorldProductionMap['metadata'];
     spatial: SpatialRecord;
     revision: number;
+    watchRule?: 1;
     titan?: string;
     area: number;
     ms: number;
@@ -214,6 +215,7 @@ export function fromProduction(
       core,
       blocks,
       revision: recipe.package.algorithmRevision,
+      watchRule: recipe.watchRule,
       titan: hunt.titan?.name,
       area: hunt.patrol.area,
       ms,
