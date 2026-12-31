@@ -50,7 +50,12 @@ try {
       return { path, draft };
     };
     await page.goto(
-      server.resolvedUrls.local[0] + 'map-workshop.html?revision=16&world=' + world + '&grade=' + grade + '&seed=156',
+      server.resolvedUrls.local[0] +
+        'map-workshop.html?revision=16&world=' +
+        world +
+        '&grade=' +
+        grade +
+        '&seed=156',
     );
     await page.locator('#trial:enabled').waitFor();
     const base = (await save()).draft;
@@ -126,17 +131,68 @@ try {
       assert.equal(await page.textContent('#front-label'), light);
       assert.equal(await page.innerText('#front-exposure'), message);
     }
+    async function trialHere(place) {
+      assert(await page.locator('#trial-weather').isVisible());
+      if (!process.argv.includes('--placements')) return;
+      const location = await locations.inputValue();
+      const clock = await page.inputValue('#front-clock');
+      const name = await page.innerText('#readout');
+      await page.click('#trial-weather');
+      const frame = await (await page.waitForSelector('#trial-window iframe')).contentFrame();
+      await frame.waitForFunction(
+        () =>
+          window.__mapTrial?.().probe?.elapsedMs > 600 ||
+          document.getElementById('status')?.textContent.startsWith('无法开始'),
+      );
+      const state = await frame.evaluate(
+        () => window.__mapTrial?.() || { error: document.getElementById('status')?.textContent },
+      );
+      assert(state.running && state.probe, state.error);
+      assert.equal(state.probe.playerLayer, place === '桥面' ? 1 : 0);
+      assert.deepEqual(state.weather, { ...base.weather, cycle: { ...base.weather.cycle, phase: 50 } });
+      await shot('play-' + location);
+      await page.click('#trial-exit');
+      await page.locator('#trial-window').waitFor({ state: 'hidden' });
+      await page.waitForSelector('#front-clock:enabled');
+      assert.equal(await locations.inputValue(), location);
+      assert.equal(await page.inputValue('#front-clock'), clock);
+      assert.equal(await page.textContent('#front-toggle'), '播放');
+      assert.deepEqual((await save()).draft, base);
+      await page.click('#last-walk');
+      await page.locator('#walk-clock').press('Home');
+      assert.equal(
+        await page.textContent('#walk-weather-start'),
+        '定点试玩 · ' + name + ' · 天气开场进度 50%',
+      );
+      const reading = await page.innerText('#walk-reading');
+      assert(reading.startsWith(place), reading);
+      const peak = base.weather.intensity + base.weather.cycle.swing;
+      assert(reading.includes(' ' + peak + ' · '), reading);
+      const range = place === '桥面' ? Math.round(100 - (peak * base.weather.cycle.mask) / 100) : 100;
+      assert(reading.includes('脚步听距 ' + range + '%'), reading);
+      await shot('check-' + location);
+      await page.click('[data-stage=weather]');
+      await page.waitForSelector('#front-clock:enabled');
+      await page.click('[data-front="50"]');
+      await until(peak);
+      await locations.selectOption(location);
+      await page.waitForSelector('#front-exposure:visible');
+    }
     await site('over', '露天');
+    await trialHere('桥面');
     await compareAtSite();
     const hearing = (mask) =>
       Math.round(100 - ((base.weather.intensity + base.weather.cycle.swing) * mask) / 100);
     assert((await page.textContent('#front-exposure')).includes(hearing(base.weather.cycle.mask) + '%'));
     await site('under', '桥下遮蔽');
+    await trialHere('桥下');
     assert((await page.textContent('#front-exposure')).includes('100%'));
     await site('inside', '屋内遮蔽');
+    await trialHere('屋内');
     await compareAtSite();
     assert((await page.textContent('#front-exposure')).includes('100%'));
     await site('roof', '屋顶俯视');
+    assert(await page.locator('#trial-weather').isHidden());
     assert(!(await page.textContent('#front-exposure')).includes('听距'));
     assert.deepEqual((await save()).draft, base);
     assert(await page.locator('#undo').isDisabled());
@@ -214,6 +270,7 @@ try {
       );
       const reading = await page.locator('#walk-reading').innerText();
       assert.match(reading, /露天 · 脚步听距 \d{1,2}%/);
+      assert.equal(await page.locator('#walk-weather-start').count(), 0);
       await shot('record');
     }
     if (world === 'ruptured-film') {

@@ -25,7 +25,8 @@ import { workshopCohort } from './cohort';
 import { readDraft, serialize, sourceOf } from '@/dev/map-workshop/draft';
 import { applyPatrolLine, changesPanel } from '@/dev/map-workshop/patrol-changes';
 import { draftPatrols } from '@/dev/map-workshop/draft-patrols';
-import { weatherSpots } from '@/dev/map-workshop/weather-spots';
+import { weatherEntry, weatherSpots } from '@/dev/map-workshop/weather-spots';
+import { phaseTime } from '@/dev/map-workshop/weather-panel';
 import { footstepScale, weatherAt } from '@/generation/world-study/rift-weather';
 import { keeperEyeHeight } from '@/config/rift-distance';
 import { floorHeight } from '@/generation/world-study/rift-surface';
@@ -116,6 +117,9 @@ function admit({ map }: ReturnType<typeof compileTrial>) {
   return createRiftHostManifest(layout, native.hostTileMap, undefined, true);
 }
 
+const locationsOnly = process.argv.includes('--weather-starts');
+const starts = { over: 0, under: 0, room: 0, roof: 0 };
+if (locationsOnly) assert(!historical && !paired && !stations && !alternatives, 'Use --weather-starts separately');
 function check(source: Source, edits: boolean, signature?: string, col?: (name: string) => string) {
   const generation = historical
     ? createR100DistrictRecipe(source.world, source.seed, source.grade)
@@ -130,6 +134,32 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   const check = inspect(base);
   assert.deepEqual(Array.from(check.invalid), []);
   assert.deepEqual(check.issues, []);
+  if (locationsOnly || (!historical && !col)) {
+    assert(base.weather.cycle);
+    const original = JSON.stringify(serialize(base));
+    const inspectable = weatherSpots(base, check);
+    if (col) assert.equal(inspectable.length, 2 + 2 * Number(col('rooms')));
+    for (const spot of inspectable) {
+      const entry = weatherEntry(base, spot, phaseTime(base.weather, '50'));
+      if (spot.layer === undefined) {
+        assert(!entry && spot.id.startsWith('roof-'));
+        starts.roof++;
+        continue;
+      }
+      assert(entry);
+      assert.equal(entry.layer, spot.layer);
+      assert.equal(entry.weather.cycle?.phase, 50);
+      const input = { ...serialize(base), weather: entry.weather, pins: entry.pins };
+      const { map } = compileTrial(wire, JSON.stringify(input));
+      assert.deepEqual(map.layout.spawnPoint, { x: spot.x, y: spot.y });
+      assert.deepEqual(map.native.surface.weather, entry.weather);
+      const range = footstepScale(map.native.surface, spot.x, spot.y, entry.layer, 0);
+      assert.equal(range, spot.shelter ? 1 : weatherAt(entry.weather, 0).footstep);
+      starts[entry.layer ? 'over' : spot.id === 'under' ? 'under' : 'room']++;
+    }
+    assert.equal(JSON.stringify(serialize(base)), original);
+    if (locationsOnly) return;
+  }
   if (!historical) {
     const entries = base.record.searchReview;
     assert(entries && entries.length === world.metadata.searchWindows?.length);
@@ -393,6 +423,7 @@ if (process.argv.includes('--cohort')) {
       count++;
       try {
         check(source, false, col('identity'), col);
+        if (locationsOnly && count % 20 === 0) console.error(count, starts);
       } catch (error) {
         failed++;
         console.error('未通过', source, error);
@@ -401,6 +432,12 @@ if (process.argv.includes('--cohort')) {
   }
   assert.equal(count, cohort.count);
   assert.equal(failed, 0);
+  if (locationsOnly) {
+    assert.equal(starts.over, count);
+    assert.equal(starts.under, count);
+    assert.equal(starts.room, starts.roof);
+    console.log('逐处编译定点试玩并排除屋顶', starts);
+  }
   if (paired) console.log(rowsForSites.join('\n'));
   if (stations) writeFileSync(stations, rowsForStations.join('\n') + '\n');
   if (alternatives) writeFileSync(alternatives, rowsForSeats.join('\n') + '\n');
