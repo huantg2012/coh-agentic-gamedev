@@ -1,5 +1,7 @@
 import { makeRelief } from '@/generation/world-study/rift-relief';
 import { surfaceLayerStep } from '@/generation/world-study/rift-surface';
+import { bodyPathClear } from '@/systems/ai/physical-grid';
+import { TileGrid } from '@/systems/tile-grid';
 import { accessibleSpace, facilityIssues, districtSurvey } from './survey';
 import { mix32 } from '@/generation/seed-fork';
 import type { Vector2 } from '@/types/game-types';
@@ -139,12 +141,16 @@ export function inspect(f: Field) {
   const { land, heights, cols, unit, pins } = f;
   const space = accessibleSpace(f);
   const { walk, accessible, surface } = space;
+  const ground = surface && new TileGrid(space.tiles, surface);
   const leg = (p: Vector2, q: Vector2) => {
     if (!accessible(p) || !accessible(q) || distance(p, q) < unit) return false;
     const dx = q.x - p.x,
       dy = q.y - p.y,
       steps = Math.ceil(distance(p, q) / (unit * 0.5));
     if (f.collision.displacementFraction(p, 10, 10, dx, dy) < 1) return false;
+    // The rock probe excludes facilities. A diagonal can clip a doorpost
+    // between samples and make the live guard detour off the displayed line.
+    if (ground && !bodyPathClear(ground, p, 10, 10, dx, dy)) return false;
     if (surface && surfaceLayerStep(surface, p, q, 0) !== 0) return false;
     let last = cell(f, p);
     for (let k = 1; k <= steps; k++) {
