@@ -1,4 +1,6 @@
-# 裂隙第 15 版生成耗时对照
+# 裂隙第 15 版旧配方的第一轮生成耗时对照
+
+该报告保留第一轮单独测量的结果。[第二轮三版本同机对照](rift-generation-r15-triplet.md)包含同一时段重测的基线及两轮优化结果。
 
 **在这组 90 张固定地图上，优化前后返回的内容全部一致，90 张地图的生成耗时都缩短了。** 中位数下降 15.5%，P90 下降 21.6%，整批节省 50.59 秒（18.5%）。进程累计 CPU 时间下降 14.0%，其中 87 张的 CPU 时间减少。这里测的是生成器，玩家从出击到可操作还需等待其他环节。
 
@@ -21,7 +23,7 @@
 
 ## 测量边界
 
-2026-12-31 14:18:00–14:26:48 UTC，Apple M4 Pro（14 核、arm64），macOS，Node 22.14.0。基线 `0e7093695` 和优化版 `2f7739854` 使用相同依赖。两套源码来自同一棵隔离工作树下的独立目录。计时前已把基线的 `src`、`package.json`、`tsconfig.json` 共 1,203 个文件逐项与 Git 记录核对。
+2026-12-31 14:18:00–14:26:48 UTC，Apple M4 Pro（14 核、arm64），macOS，Node 22.14.0。基线 `0e7093695` 与第一轮优化版使用相同依赖，均采用第 15 版旧配方。计时在独立性能树的两个目录中进行。优化算法对应集成仓库的 `6ab185a84`，测量不包含集成仓库的同期其他改动。计时前已把基线的 `src`、`package.json`、`tsconfig.json` 共 1,203 个文件逐项与 Git 记录核对。
 
 - 每个版本各用一个常驻 Node 子进程。两个进程各先生成晶化林床低污染 156、余烬脊中污染 92，并先核对两张暖机图。正式样本来自[既有 270 趟记录](rift-space-r15-prepare.csv)中路线为 `attack` 的 90 个配方。生成器不接收路线输入，同一张图只测一次。每组十对，每对串行，各版本在组内各先跑五次。
 - 使用实际出击配方和 `executeRiftGeneration`。表里的秒数采用生成器返回的 `generationMs`，从进入执行器到生成身份校验完成，含全部失败重试。进程 CPU 累计采用 `process.cpuUsage()` 的用户态和系统态之和，计入构造传输结果，可能包含并发编译和回收线程。基准不计配方创建、显式垃圾回收、数据摘要、进程间通信、加载资源、场景构建或首帧。每张图前强制回收一次，生成中发生的回收照常计时。
@@ -47,15 +49,26 @@
 
 ## 复测
 
-在本次优化提交上使用 Node 22.14.0，并先准备项目依赖。脚本只需读取两套源码，基准目录无需额外安装依赖。后续版本可用 `RIFT_REVISION=15` 显式选择同一版配方。本次正式计时使用当时的默认出击入口。
+在仓库根目录使用 Node 22.14.0，先准备项目依赖。下列命令将第一轮生成器优化单独叠加到旧配方基线，保留当时的默认出击入口。
 
 ```sh
-baseline=$(mktemp -d)
-git archive 0e7093695 src package.json tsconfig.json | tar -x -C "$baseline"
-for dir in node_modules assets data; do ln -s "$PWD/$dir" "$baseline/$dir"; done
-node tools/field-pressure/generation-cost.mjs "$baseline" fixed > "$baseline/result.csv"
-node tools/field-pressure/generation-cost-report.mjs "$baseline/result.csv"
-RIFT_REVISION=14 node tools/field-pressure/generation-cost.mjs "$baseline" crystal-fibre:low:156 cinder-ridge:medium:92 ruptured-film:low:2
+run=$(mktemp -d)
+for mode in base first; do
+  target="$run/$mode"
+  mkdir -p "$target"
+  git archive 0e7093695 src package.json tsconfig.json | tar -x -C "$target"
+  for dir in node_modules assets data; do ln -s "$PWD/$dir" "$target/$dir"; done
+done
+git diff --no-color de14c4bf3 6ab185a84 -- src | patch -s -p1 -d "$run/first"
+git archive 6ab185a84 tools/field-pressure/generation-cost.mjs \
+  tools/field-pressure/generation-cost-report.mjs docs/qa/rift-space-r15-prepare.csv \
+  | tar -x -C "$run/first"
+(
+  cd "$run/first" || exit 1
+  node tools/field-pressure/generation-cost.mjs "$run/base" fixed > "$run/result.csv"
+  node tools/field-pressure/generation-cost-report.mjs "$run/result.csv"
+  RIFT_REVISION=14 node tools/field-pressure/generation-cost.mjs "$run/base" crystal-fibre:low:156 cinder-ridge:medium:92 ruptured-film:low:2
+)
 node --import tsx tools/world-study/check-automatic-supply.ts
 npm run check:field-routes:legacy
 node_modules/.bin/tsc --noEmit
@@ -64,6 +77,9 @@ node_modules/.bin/tsc --noEmit
 如需定位耗时，可把 `RIFT_PROFILES` 设为已存在目录的绝对路径。脚本会单独保存每组的 V8 CPU 采样文件，间隔为 500 微秒。采样会引入额外开销，请勿混入计时批次。
 
 ```sh
-mkdir "$baseline/profiles"
-RIFT_PROFILES="$baseline/profiles" node tools/field-pressure/generation-cost.mjs "$baseline" cinder-ridge:severe:2 ruptured-film:severe:77 ruptured-film:severe:156
+mkdir "$run/profiles"
+(
+  cd "$run/first" || exit 1
+  RIFT_PROFILES="$run/profiles" node tools/field-pressure/generation-cost.mjs "$run/base" cinder-ridge:severe:2 ruptured-film:severe:77 ruptured-film:severe:156
+)
 ```
