@@ -1,6 +1,6 @@
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
-import { createR100DistrictRecipe } from '@/generation/world-study/r100-package';
+import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
 import { openTrial } from './trial';
 import { hydrateRiftGeneration, type RiftGenerationWire } from '@/generation/rift-generation-protocol';
@@ -291,7 +291,7 @@ async function generate(source: Source, restore?: (base: Field) => Field) {
   for (const id of ['panel', 'checks', 'source', 'open', 'save', 'trial']) el(id).inert = true;
   document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = true;
   try {
-    const generation = createR100DistrictRecipe(source.world, source.seed, source.grade);
+    const generation = createR100ProductionRecipe(source.world, source.seed, source.grade);
     const wire = await client.generate({ kind: 'departure', generation }, ticket.signal);
     if (ticket.signal.aborted) return;
     const data = hydrateRiftGeneration(wire);

@@ -149,7 +149,8 @@ export function createR100DistrictRecipe(worldId: string, seed: number, grade: P
  * that also have an experimental native-spatial authoring definition. */
 export function createR100ProductionRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
   return R100_NATIVE_WORLDS.some(world=>world.id===worldId&&world.enabled)
-    ? createR100AutomaticRecipe(worldId, seed, grade, supportsFirstPerson(worldId), true)
+    ? supportsFirstPerson(worldId) ? createR100DistrictRecipe(worldId, seed, grade)
+      : createR100AutomaticRecipe(worldId, seed, grade, false, true)
     : withEnemyAppearance(createR100Recipe(worldId, seed, grade, false));
 }
 /** Explicit DEV opt-in. Unavailable native intent rejects instead of silently
