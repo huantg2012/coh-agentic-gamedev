@@ -3,6 +3,25 @@ import {createNativeCoverProjector,createNativeAutoConnectivity,createNativeAuto
 import {createNativeAutoDistanceProjection,nativeAutoObjectDistance} from '../../src/generation/world-study/native-auto-refinement.ts';
 import {nativePrimitive,nativePrimitiveTree,NATIVE_SPATIAL_DIRECTIONS} from '../../src/generation/world-study/native-spatial-geometry.ts';
 import {createNativeBodyPrimitiveProbe} from '../../src/generation/world-study/native-body-collision.ts';
+import {nativeHoleDistanceRects} from '../../src/generation/world-study/native-auto-shape.ts';
+
+// A strip may join the one above it, never bridge a gap, lip or break.
+// The traversal mask still needs the original rows and their vertices.
+{
+  const rows = [[-8,-24,24,8],[-8,-16,24,8],[-8,-8,24,8],[0,0,24,8],[0,8,8,8],[0,24,8,8]];
+  const before = structuredClone(rows);
+  const merged = nativeHoleDistanceRects(rows);
+  assert.deepEqual(rows, before);
+  assert.deepEqual(merged, [[-8,-24,24,24],[0,0,24,8],[0,8,8,8],[0,24,8,8]]);
+  const original = {kind:'hole', coverageRects:rows}, joined = {kind:'hole', coverageRects:merged};
+  for (const origin of [{x:0,y:0}, {x:-80,y:128}]) {
+    for (let x = -43; x <= 43; x++) for (let y = -39; y <= 39; y++) {
+      const q = {x:origin.x+x, y:origin.y+y};
+      assert.equal(nativeAutoObjectDistance(joined,origin,q), nativeAutoObjectDistance(original,origin,q));
+    }
+  }
+}
+
 // Shift each footprint across the same grid offsets. Test the core, the
 // additional margin and positions outside the cache in both directions.
 {

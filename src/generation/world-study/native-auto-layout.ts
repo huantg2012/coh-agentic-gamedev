@@ -10,7 +10,7 @@ import {NATIVE_CONSTRUCTION_REFERENCE_COLUMNS,type NativeSpatialConstructionRefe
 import type {MasterDefinition} from './r100-master-world';
 import type {NativeAutoRuntimeInput,NativeAutoRect as Rect} from './native-auto-types';
 import {createNativeAutoDistanceProjection,type NativeAutoDistanceProjection,nativeAutoObjectDistance,type NativeAutoCoverageObject,type NativeAutoCoverageScore} from './native-auto-refinement';
-import {nativeAutoCompiledField,nativeAutoCompileHole,nativeAutoPolygonRects,type NativeAutoPoint} from './native-auto-shape';
+import {nativeAutoCompiledField,nativeAutoCompileHole,nativeAutoPolygonRects,nativeHoleDistanceRects,type NativeAutoPoint} from './native-auto-shape';
 import {createNativeAutoTraversalTemplate,createNativeAutoBodyField,createNativeCoverProjector,type NativeCoverSpan,type NativeAutoSweepMode} from './native-auto-traversal';
 import {createNativeBodyPrimitiveProbe} from './native-body-collision';
 import {createNativeAutoCoverage} from './native-auto-coverage';
@@ -118,7 +118,7 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   for(let index=0;index<maxUnits*2;index++){
     const hole=nativeAutoHole(index,seed,spatial.holeProfiles),polygon=nativeAutoCompileHole(hole.rects,mix32(seed,`auto-hole-edge:${index}`),p.sourceHash),coverageRects=nativeAutoPolygonRects(polygon);
     const primitives=coverageRects.map(([x,y,w,h])=>nativePrimitive([x,y,x+w,y,x+w,y+h,x,y+h],-1));
-    objects.push({...hole,polygon,coverageRects,traversal:createNativeAutoTraversalTemplate(primitives,sweeps)});
+    objects.push({...hole,polygon,coverageRects:nativeHoleDistanceRects(coverageRects),traversal:createNativeAutoTraversalTemplate(primitives,sweeps)});
   }
   const sites:Site[]=[];let siteEvaluations=0;
   for(let y=p.edgeClearancePx;y<world.frameHeightPx;y+=p.siteSpacingPx)for(let x=p.edgeClearancePx;x<world.frameWidthPx;x+=p.siteSpacingPx){

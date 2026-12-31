@@ -32,6 +32,19 @@ export function nativeAutoPolygonRects(polygon:readonly Point[]):Rect[]{
     }
   }return rects;
 }
+// Only distance queries may join consecutive rows. With integer grid
+// samples, the joined rectangle has the same dx and dy as the nearest
+// strip. Keep the original primitives for the body and passage tests.
+export function nativeHoleDistanceRects(rows: readonly Rect[]): Rect[] {
+  const result: Rect[] = [];
+  for (const [x, y, width, height] of rows) {
+    const last = result[result.length - 1];
+    if (last && last[0] === x && last[2] === width && last[1] + last[3] === y) last[3] += height;
+    else result.push([x, y, width, height]);
+  }
+  return result;
+}
+
 export function nativeAutoCompileHole(rects:readonly Rect[],seed:number,sourceHash:string):readonly Point[]{
   const compiled=compileR100FragmentShape({algorithmVersion:'rectilinear-fragment-v1',layoutId:'automatic-native-hole',
     sourceHash,seedMode:'run-seed',seedSalt:0,edgeSeed:seed,layout:{worldScale:2,authoringFrame:[512,512],
