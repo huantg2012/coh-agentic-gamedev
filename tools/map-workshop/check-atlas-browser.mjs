@@ -614,7 +614,7 @@ try {
     await page.goto(await page.getAttribute('#times a[data-way=over]', 'href'));
     await page.waitForSelector('#patrol-delta', { timeout: 65000 });
     const readDelta = () => page.locator('#route-delta span b').evaluateAll((items) => items.map((e) => e.textContent));
-    assert.deepEqual(await readDelta(), ['+6.8 米', '−12.1 秒', '−7.8 秒', '3 → 1 组', '0 → 0 组', '0 → 0 组']);
+    assert.deepEqual(await readDelta(), ['+6.8 米', '−8.7 秒', '−6.6 秒', '4 → 3 组', '0 → 0 组', '0 → 0 组']);
     await page.click('#jump-facility');
     assert.match(await page.innerText('#hearing-now'), /^桥面/);
     assert.equal(await page.innerText('#zoom-value'), '240%');
@@ -623,9 +623,9 @@ try {
       await page.screenshot({ path: process.env.ROUTE_CAPTURE, type: 'jpeg', quality: 90 });
     }
     await page.click('[data-way=under]');
-    assert.equal((await readDelta())[3], '3 → 2 组');
+    assert.equal((await readDelta())[3], '4 → 4 组');
     await page.click('#jump-facility');
-    assert.match(await page.innerText('#hearing-now'), /^桥下 · 脚步听距 100%/);
+    assert.match(await page.innerText('#hearing-now'), /^桥下 · 脚步听距 76%.*天气 100%/);
     assert(await page.locator('#undo').isDisabled());
     const deckURL = new URL(deckLink.pathname + deckLink.search, origin);
     await page.goto(deckURL.href);
