@@ -2,8 +2,8 @@
 status: ACTIVE
 created-by: design agent
 created-date: 2026-07-26
-last-modified-by: Codex（地形、分层追击与巡逻）
-last-modified-date: 2026-12-31
+last-modified-by: Codex（天气遮蔽、分层追击与巡逻）
+last-modified-date: 2027-01-01
 interface-changed: true
 slice: 8
 interfaces-with:
@@ -31,6 +31,14 @@ exposes:
 ---
 
 # 系统设计：敌人 AI（五态 FSM · 两种感知剖面）
+
+## 天气与移动脚步
+
+第 16 版的[行程天气](system-map-generation.md#正式新行程的地形与部署)只会缩短室外移动脚步的传播距离。[场景](../../src/scenes/rift-scene.ts)在玩家移动时读取脚下坐标、楼层和本趟行程时钟。[天气查询](../../src/generation/world-study/rift-weather.ts)以降水强度百分比乘以该档的听距缩减上限，得到本帧减幅。例如破膜盆地重污染的上限为 20%，强度达到 88 时，室外移动脚步能传到原来的 82.4%。站在桥面仍淋雨，走到同一平面位置的桥下或进入屋顶覆盖处时，天气倍率恢复为 1。
+
+[巡逻与追击](../../src/systems/ai/ai-system.ts)将这个倍率乘在原有脚步听距上，继续分别计算装备、离岗、障碍和警戒累积。[休眠及听觉型群落](../../src/systems/contamination-host-system.ts)在判断移动脚步时也读取同一倍率。站定、声音道具、武器、呼援和视觉规则各自沿用原值。天气不会消耗额外的听觉抑制次数，读档也不会再乘一次之前的减幅。第 15 版和更早的正式行程没有动态天气参数，保持原有脚步听距。
+
+工坊的「沿线观察」按走路速度逐段估算脚步能传到哪些巡逻兵，单列因天气掩盖而没人听到的时间。它不统计群落、静止声或警觉累积，不能代替实际试玩。
 
 ## 地形、桥面和追击路径
 
