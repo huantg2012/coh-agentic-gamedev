@@ -1,3 +1,4 @@
+import { earlyPreview } from './draft';
 import { colors, isEnemy, labels, skies, type Field, type Kind, type Weather } from './model';
 import type { Layers } from './plan';
 import type { Brush, Inspection } from './terrain';
@@ -167,7 +168,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
       ],
     ];
     const link =
-      import.meta.env.DEV && f.surface
+      !earlyPreview(f) && import.meta.env.DEV && f.surface
         ? '<p><a class="play" href="./r100-gym.html?world=' +
           f.world +
           '&amp;grade=' +
@@ -198,7 +199,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
         '</p>';
     return (
       '<h3>' +
-      (f.surface ? '正式' : '历史') +
+      (earlyPreview(f) ? '早期预览' : f.surface ? '正式' : '历史') +
       '底图 · 只读</h3>' +
       replay +
       link +
@@ -337,7 +338,7 @@ function weatherSliders(w: Weather) {
 export function receipt(f: Field) {
   const { meta, spatial, revision, ms, area } = f.record;
   const rows = [
-    ['算法', 'R100 · 修订 ' + revision],
+    ['算法', 'R100 · 修订 ' + revision + (earlyPreview(f) ? ' 早期预览' : '')],
     ['请求种子', f.seed],
     ['地形种子', spatial.automaticConstruction.geometrySeed],
     ['内容种子', spatial.automaticConstruction.contentSeed],

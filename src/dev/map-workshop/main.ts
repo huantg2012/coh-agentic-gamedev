@@ -1,6 +1,6 @@
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
-import { createR100AutomaticRecipe, createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { loadWorkshopMap } from './load';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
 import { quantizeFacing4 } from '@/utils/math';
 import { metresText } from '@/config/rift-distance';
@@ -13,13 +13,12 @@ import { mountPlayback, playback } from './rehearsal-view';
 import { bridgeView } from './vantage';
 import type { Overlays } from './plan-survey';
 import { openTrial } from './trial';
-import { hydrateRiftGeneration, type RiftGenerationWire } from '@/generation/rift-generation-protocol';
+import type { RiftGenerationWire } from '@/generation/rift-generation-protocol';
 import type { Vector2 } from '@/types/game-types';
 import {
   cell,
   center,
   distance,
-  fromProduction,
   inside,
   isEnemy,
   placeRocks,
@@ -28,7 +27,7 @@ import {
   type Pin,
   type Source,
 } from './model';
-import { pinLimit, readDraft, serialize, sourceOf } from './draft';
+import { earlyPreview, pinLimit, readDraft, serialize, sourceOf } from './draft';
 import {
   inspect,
   newId,
@@ -273,15 +272,14 @@ function refresh() {
     ' 格　·　每格 ' +
     f.unit +
     ' 像素</small>';
+  const early = earlyPreview(f);
   el('stamp').textContent = !f.surface
     ? '历史底图　/　修订 14'
     : state.comparing
-      ? '正式底图　/　只读'
+      ? early ? '修订 15 早期预览　/　只读' : '正式底图　/　只读'
       : draft === base
         ? '正式生成　/　可编辑'
-        : unsaved()
-          ? '独立草案　/　尚未导出'
-          : '独立草案　/　已保存';
+        : (early ? '修订 15 早期预览' : '独立草案') + (unsaved() ? '　/　尚未导出' : '　/　已保存');
   el('legend').innerHTML = step() < 2 ? '' : legend(layers(), model);
   el('panel').innerHTML = panelHTML(f, state, check);
   if (!model && !state.comparing && state.stage === 'survey' && state.analysis === 'pace') {
@@ -368,7 +366,7 @@ function restoreStep(redo: boolean) {
   }
 }
 
-async function generate(source: Source, restore?: (base: Field) => Field, revision = 15) {
+async function generate(source: Source, imported?: ReturnType<typeof readDraft>) {
   if (unsaved() && !confirm('当前草案尚未导出。继续会替换草案和撤销记录，确定继续吗？')) return;
   request?.abort();
   const ticket = (request = new AbortController());
@@ -379,16 +377,8 @@ async function generate(source: Source, restore?: (base: Field) => Field, revisi
   for (const id of ['panel', 'checks', 'source', 'open', 'save', 'trial']) el(id).inert = true;
   document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = true;
   try {
-    const generation =
-      revision === 14
-        ? createR100AutomaticRecipe(source.world, source.seed, source.grade, true, true)
-        : createR100ProductionRecipe(source.world, source.seed, source.grade);
-    const wire = await client.generate({ kind: 'departure', generation }, ticket.signal);
+    const { wire, next, restored } = await loadWorkshopMap(client, source, ticket.signal, imported);
     if (ticket.signal.aborted) return;
-    const data = hydrateRiftGeneration(wire);
-    if (!data.world) throw new Error('缺少正式关卡数据。');
-    const next = fromProduction(source, generation, data.world, wire.generationMs);
-    const restored = restore ? restore(next) : next;
     base = next;
     if (import.meta.env.DEV) trialSource = wire;
     saved = restored;
@@ -409,7 +399,8 @@ async function generate(source: Source, restore?: (base: Field) => Field, revisi
     plan.fit();
     receipt(base);
     display(restored);
-    if (restore) notice('已核对底图签名并恢复草案。');
+    if (earlyPreview(base)) notice('已核对签名并恢复修订 15 早期预览草案。用相同种子重新生成会采用当前设施规则。');
+    else if (imported) notice('已核对底图签名并恢复草案。');
   } catch (error) {
     notice(ticket.signal.aborted ? '生成已取消。' : '无法生成或导入。' + String(error));
   } finally {
@@ -484,8 +475,8 @@ file.onchange = async () => {
   if (!item) return;
   try {
     if (item.size > 8000000) throw new Error('草案过大。');
-    const { source, restore, revision } = readDraft(await item.text());
-    await generate(source, restore, revision);
+    const imported = readDraft(await item.text());
+    await generate(imported.source, imported);
   } catch (error) {
     notice('导入失败。' + String(error));
   }

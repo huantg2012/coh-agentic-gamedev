@@ -145,6 +145,15 @@ export function createR100DistrictRecipe(worldId: string, seed: number, grade: P
     dependencyHash: dependencyHash(frozen, previous.materials, 15) } };
 }
 
+/** Only the workshop can request this pre-siteRule revision-15 preview.
+ * Saved runs already carry their own frozen recipe. */
+export function createEarlyWorkshopRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
+  const { package: pack, ...current } = createR100DistrictRecipe(worldId, seed, grade);
+  const { siteRule: _, ...relief } = current.relief!;
+  const frozen = { ...current, relief };
+  return { ...frozen, package: { ...pack, dependencyHash: dependencyHash(frozen, pack.materials, 15) } };
+}
+
 /** Normal departures use the validated production revision, including worlds
  * that also have an experimental native-spatial authoring definition. */
 export function createR100ProductionRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {

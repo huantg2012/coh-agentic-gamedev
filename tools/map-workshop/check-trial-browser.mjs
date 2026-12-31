@@ -1,6 +1,7 @@
 /** node tools/map-workshop/check-trial-browser.mjs [crystal-fibre cinder-ridge ruptured-film]
  * The Vite server, browser profile and downloads belong only to this invocation. */
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -184,9 +185,11 @@ try {
         assert.equal((await saveDraft()).file.edits.length, 0);
         // Removing every optional destination must keep the hidden parts
         // selectable for restoration after a baseline-only rehearsal.
-        const parts = await page.locator('#facility option').evaluateAll((opts) =>
-          opts.map((o) => o.value).filter((id) => id === 'bridge' || id.startsWith('room-')),
-        );
+        const parts = await page
+          .locator('#facility option')
+          .evaluateAll((opts) =>
+            opts.map((o) => o.value).filter((id) => id === 'bridge' || id.startsWith('room-')),
+          );
         assert(parts.includes('bridge') && parts.length >= 2);
         for (const id of parts) {
           await page.locator('#facility').selectOption(id);
@@ -212,7 +215,7 @@ try {
       await page.locator('#sky').selectOption(sky);
       await page.locator('#trial').click();
 
-      async function ready() {
+      async function ready(expectedSky = sky) {
         await page.waitForSelector('#trial-window iframe');
         const frame = await (await page.locator('#trial-window iframe').elementHandle()).contentFrame();
         await frame.waitForFunction(
@@ -228,7 +231,7 @@ try {
           return data?.running ? data : { error: document.querySelector('#status').textContent };
         });
         assert(state.running && state.probe, state.error);
-        assert.equal(state.weather.sky, sky);
+        assert.equal(state.weather.sky, expectedSky);
         assert.equal(state.probe.pollutionGrade, 'low');
         assert(state.probe.enemies.length);
         assert(
@@ -310,6 +313,34 @@ try {
         }
         assert.deepEqual((await saveDraft()).file, exported);
         console.log(world, 'trial on both levels at', first);
+        if (world === 'crystal-fibre') {
+          const buffer = execFileSync(process.execPath, [
+            '--import',
+            'tsx',
+            'tools/map-workshop/check-early-draft.ts',
+            '--fixture',
+          ]);
+          await page
+            .locator('#file')
+            .setInputFiles({ name: 'early.json', mimeType: 'application/json', buffer });
+          await page.waitForFunction(() =>
+            document.getElementById('stamp')?.textContent.includes('早期预览'),
+          );
+          const restored = (await saveDraft()).file;
+          assert.equal(restored.signature, 'a9d9aa24');
+          assert.equal(restored.siteRule, 1);
+          assert(restored.edits.some((v) => v.id === 'bridge' && v.hidden));
+          await page.locator('#compare').click();
+          assert.match(await page.locator('#stamp').innerText(), /早期预览.*只读/);
+          assert.equal(await page.locator('a[href*="r100-gym"]').count(), 0);
+          await page.locator('#compare').click();
+          await page.locator('#trial').click();
+          await ready('snow');
+          await page.locator('#trial-exit').click();
+          await page.locator('#trial-window iframe').waitFor({ state: 'detached' });
+          assert.deepEqual((await saveDraft()).file, restored);
+          console.log(world, 'early revision-15 draft exact restoration and trial passed');
+        }
       }
       assert.deepEqual(errors, []);
       assert.deepEqual(storage, []);
