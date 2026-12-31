@@ -7,7 +7,7 @@ import {
   type RiftBlock,
   type RiftDeck,
 } from '@/generation/world-study/rift-surface';
-import { grain } from './patina';
+import { finishes, Parts, type Point, type Vertex } from './rift-site-parts';
 
 /** The workshop and the field build the same three batches. All dimensions
  * are in plan units. No extra collision, lights, textures or animation. */
@@ -15,411 +15,6 @@ export type Construction = Pick<
   RiftSurface,
   'cols' | 'rows' | 'unit' | 'heights' | 'decks' | 'structures' | 'districts'
 >;
-type Vertex = [number, number, number];
-type Point = (along: number, across: number, height: number) => Vertex;
-type Profile = Construction['districts']['archetype'];
-
-const finishes = {
-  grove: {
-    face: 0x62422e,
-    cap: 0x926649,
-    pitch: 0x2b2321,
-    edge: 0xc7a26e,
-    signal: 0x81d9c3,
-    ore: 0x336460,
-    core: 0xb8fff5,
-  },
-  ridge: {
-    face: 0xb95a3c,
-    cap: 0x8d7764,
-    pitch: 0x272932,
-    edge: 0xffa328,
-    signal: 0xff681f,
-    ore: 0x504c4b,
-    core: 0xffdf97,
-  },
-  inlet: {
-    face: 0x677978,
-    cap: 0x906749,
-    pitch: 0x30282a,
-    edge: 0xd2ac80,
-    signal: 0xe9bd76,
-    ore: 0x457878,
-    core: 0xede0ba,
-  },
-} as const;
-
-// Macro joints, abrasions and micro relief are evaluated once per visible
-// fragment. Keep the filtering in physical units so the deck reads both at
-// eye height and at the workshop's overhead distance.
-const wear =
-  grain +
-  /* glsl */ `
-varying vec2 joinery;
-varying vec3 site;
-float wornNoise(vec2 p) {
-  float width=max(length(dFdx(p)),length(dFdy(p)));
-  return (noise2(p)-.5)*(1.-smoothstep(.18,1.,width));
-}
-float scored(float x, float radius) {
-  float w=max(radius,.67*fwidth(x));
-  return (1.-smoothstep(.42*w,1.55*w,abs(x)))*radius/w;
-}
-`;
-
-const surfaceFinish = /* glsl */ `
-  vec2 q=vec2(site.x+.69*site.z,site.y+site.z*.45-site.x*.38);
-  float pore=wornNoise(q*2.9);
-  float grainlet=wornNoise(q*.91+2.1);
-  float stain=noise2(.084*q)+.37*grainlet;
-  vec3 coat=diffuseColor.rgb;
-  float tooth=.043*pore+.06*grainlet;
-  float polish=.19+.21*stain;
-  vec3 fire=vec3(0.);
-  #ifdef CROSSING
-    // Centreline and section fitted to the real plan, including both ramps.
-    float u=joinery.x, v=joinery.y;
-    float rim=abs(v);
-    #ifdef ROOT
-      float fibre=v+1.3*sin(.093*u+v*.23)+2.6*noise2(vec2(u*.045,v*.18));
-      float joint=scored(sin(.77*fibre),.108);
-      float vein=scored(sin(.227*fibre+.5),.037)*smoothstep(.27,.72,stain);
-      float resin=wornNoise(vec2(u*.12,fibre*.94));
-      float stone=smoothstep(.32,.79,stain+.72*resin);
-      coat=mix(vec3(.039,.048,.058),vec3(.205,.162,.107),.58+.4*resin);
-      coat=mix(coat,vec3(.034,.202,.184),stone*.86);
-      coat*=1.-joint*.71;
-      fire=vec3(.028,.27,.19)*vein;
-      tooth+=.26*resin-.12*joint+.07*vein;
-      polish+=.44*stone;
-    #elif defined(FOUNDRY)
-      float seam=scored(sin(u*.392699),.092);
-      float foot=abs(rim-11.8);
-      float flange=scored(foot,1.54);
-      float steel=scored(foot,.68);
-      float tread=scored(sin((v+.72*u)*1.53)*sin((v-.72*u)*1.53),.13);
-      float stripe=(1.-smoothstep(1.9,2.1,abs(rim-23.6)))*smoothstep(.14,.28,sin(.5*(u+rim)));
-      coat=mix(vec3(.071,.06,.053),vec3(.145,.169,.19),stain);
-      coat*=1.+.58*tread-.75*seam;
-      coat=mix(coat,vec3(.704,.315,.048),stripe*smoothstep(.09,.43,stain+.22*pore));
-      coat=mix(coat,vec3(.042,.048,.057),flange);
-      coat+=vec3(.32,.3,.265)*steel;
-      tooth+=.068*tread-.13*seam+.24*flange+.13*steel;
-      polish+=.53*steel;
-    #else
-      float plank=floor((u+4.)/8.);
-      float shift=hash(vec2(plank,5.61));
-      float y=u+.22*grainlet;
-      float pitch=scored(cos(y*.392699),.086);
-      float fibre=wornNoise(vec2(v*.22,y*2.52+.72*sin(.41*v)+shift*18.));
-      float nail=scored(length(vec2(abs(rim-20.),mod(u+4.,8.)-4.)),.45);
-      float paint=smoothstep(.39,.8,stain+.56*fibre+.18*pore)*smoothstep(.15,.79,shift);
-      coat=mix(vec3(.155,.069,.038),vec3(.367,.245,.156),shift);
-      coat=mix(coat,vec3(.029,.183,.185),paint);
-      coat*=max(.17,.96+fibre*1.08-.87*pitch);
-      coat=mix(coat,vec3(.06,.064,.058),nail);
-      tooth+=.16*fibre-.28*pitch-.09*nail;
-      polish+=.32*paint+.19*nail;
-    #endif
-    coat*=1.-smoothstep(21.,32.,rim)*.57;
-  #else
-    // The second UV tile identifies kilned clay without adding a texture
-    // or splitting the draw. Edges of adjacent bricks run across panel seams.
-    float upright=step(3.5,joinery.x);
-    vec2 local=vec2(joinery.x-2.*(step(1.5,joinery.x)+upright),joinery.y);
-    vec2 section=mix(vec2(site.x+site.z,site.y),vec2(site.y,site.x+site.z),upright);
-    vec2 edge=min(local,1.-local);
-    float border=scored(min(edge.x,edge.y),.038);
-    float wearMark=border*smoothstep(.39,.85,stain+.31*pore);
-    #ifdef ROOT
-      vec2 bark=vec2(.72*section.y+.046*section.x+1.17*stain,.087*section.x);
-      float resin=wornNoise(bark);
-      float split=scored(sin(4.37*bark.x+1.54*stain),.158)*(.44+.46*stain);
-      float moss=smoothstep(.68,.87,stain+.42*grainlet+.36*pore);
-      coat*=max(.17,.79+.47*stain+.87*resin-.61*split);
-      coat+=vec3(.18,.127,.071)*wearMark;
-      coat=mix(coat,vec3(.087,.122,.024),moss*.52);
-      tooth+=.225*resin-.17*split+.12*moss;
-      polish+=.48*stain-.3*moss;
-    #elif defined(FOUNDRY)
-      float streaks=wornNoise(vec2(q.x*1.34,q.y*.077));
-      float oxide=smoothstep(.54,.84,stain+.36*streaks+.2*pore);
-      float clay=step(1.5,joinery.x)-upright;
-      vec2 block=vec2((site.x+site.z)*.117,site.y*.246)+.029*grainlet;
-      block.x+=.5*mod(floor(block.y),2.);
-      vec2 joint=abs(fract(block)-.5);
-      float tint=hash(floor(block));
-      float groove=scored(.5-joint.y,.061);
-      float mortar=max(groove,scored(.5-joint.x,.024));
-      vec3 brick=mix(vec3(.136,.039,.021),vec3(.48,.119,.042),tint);
-      brick=mix(brick,vec3(.036,.021,.017),mortar*.84);
-      coat=mix(coat,vec3(.252,.044,.014),.66*oxide);
-      coat+=vec3(.18,.128,.086)*wearMark;
-      coat=mix(coat,brick,clay);
-      tooth+=mix(.12*streaks-.082*oxide,.13*grainlet-.3*mortar,clay);
-      polish+=.29*(1.-oxide)-.32*clay;
-    #else
-      float along=section.x;
-      float warp=section.y+.39*stain+.11*grainlet;
-      float fibres=wornNoise(vec2(along*.153,warp*1.78+.62*sin(along*.18)));
-      float salt=smoothstep(.59,.92,stain+.45*fibres+.17*pore);
-      float grain=scored(sin(warp*3.38+fibres*.84+stain),.13);
-      coat*=max(.17,.83+.23*stain+fibres-.27*grain);
-      coat=mix(coat,vec3(.472,.342,.219),.5*wearMark+.28*salt);
-      coat=mix(coat,vec3(.044,.136,.119),.53*smoothstep(.77,1.,stain-fibres*.45));
-      tooth+=.21*fibres+.078*salt-.077*grain;
-      polish+=.3*stain;
-    #endif
-  #endif
-  diffuseColor.rgb=coat*max(.22,.72+.51*stain+.27*pore+.34*grainlet);
-`;
-
-function finish(profile: Profile, crossing: boolean) {
-  const m = new T.MeshStandardMaterial({
-    vertexColors: true,
-    side: T.DoubleSide,
-    roughness: 0.84,
-    metalness: profile === 'ridge' ? 0.31 : 0.055,
-  });
-  m.name = 'rift/' + profile + (crossing ? '/tread' : '/frame');
-  m.customProgramCacheKey = () => m.name;
-  m.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec2 joinery; varying vec3 site;\n' +
-      shader.vertexShader.replace(
-        '#include <project_vertex>',
-        'joinery=uv; site=position;\n#include <project_vertex>',
-      );
-    shader.fragmentShader =
-      (crossing ? '#define CROSSING\n' : '') +
-      (profile === 'grove' ? '#define ROOT\n' : profile === 'ridge' ? '#define FOUNDRY\n' : '') +
-      wear +
-      shader.fragmentShader
-        .replace('#include <color_fragment>', '#include <color_fragment>\n' + surfaceFinish)
-        .replace(
-          '#include <roughnessmap_fragment>',
-          '#include <roughnessmap_fragment>\nroughnessFactor=clamp(.96-.7*polish,.34,.96);',
-        )
-        .replace(
-          '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fire+diffuseColor.rgb*.064;',
-        )
-        .replace(
-          '#include <normal_fragment_maps>',
-          /* glsl */ `
-          #include <normal_fragment_maps>
-          vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition);
-          vec3 tangentX=cross(sy,normal), tangentY=cross(normal,sx);
-          float area=dot(sx,tangentX);
-          float detail=1.-smoothstep(.28,1.86,max(length(sx),length(sy)));
-          vec3 relief=tangentX*dFdx(tooth)+tangentY*dFdy(tooth);
-          normal=normalize(normal-relief*sign(area)*detail/max(.00001,abs(area))*.59);`,
-        );
-  };
-  return m;
-}
-
-class Parts {
-  positions: number[] = [];
-  private colors: number[] = [];
-  private uv: number[] = [];
-  private index: number[] = [];
-  private color = new T.Color();
-
-  quad(
-    a: Vertex,
-    b: Vertex,
-    c: Vertex,
-    d: Vertex,
-    shade: number,
-    gain = 1,
-    u = 0,
-    v = 0,
-    size = 1,
-    flip = false,
-  ) {
-    const i = this.positions.length / 3;
-    this.positions.push(...a, ...b, ...c, ...d);
-    if (size === 1) {
-      // Reserve positive U tile 2 for brick and 4 for vertical timber.
-      // Deck UVs already carry true distances and use a separate shader.
-      if (shade === finishes.ridge.face) u += 2;
-      else if (
-        Math.max(Math.abs(b[1] - a[1]), Math.abs(d[1] - a[1])) >
-        Math.max(Math.abs(b[0] - a[0]) + Math.abs(b[2] - a[2]), Math.abs(d[0] - a[0]) + Math.abs(d[2] - a[2]))
-      )
-        u += 4;
-    }
-    this.uv.push(u, v, u, v + size, u + size, v + size, u + size, v);
-    if (flip) this.index.push(i, i + 1, i + 2, i, i + 2, i + 3);
-    else this.index.push(i, i + 1, i + 3, i + 1, i + 2, i + 3);
-    const { r, g, b: blue } = this.color.set(shade).multiplyScalar(gain);
-    for (let j = 0; j < 4; j++) this.colors.push(r, g, blue);
-  }
-  panel(
-    p: Point,
-    u: number,
-    v: number,
-    w: number,
-    d: number,
-    base: number,
-    top: number,
-    shade: number,
-    lean = 0,
-    taper = 0,
-  ) {
-    const x0 = u - w / 2,
-      x1 = u + w / 2,
-      z0 = v - d / 2,
-      z1 = v + d / 2;
-    const a = p(x0, z0, base),
-      b = p(x1, z0, base),
-      c = p(x1, z1, base),
-      e = p(x0, z1, base);
-    const A = p(x0 + lean + taper, z0, top),
-      B = p(x1 + lean - taper, z0, top);
-    const C = p(x1 + lean - taper, z1, top),
-      E = p(x0 + lean + taper, z1, top);
-    this.quad(A, E, C, B, shade, 1.13);
-    this.quad(e, a, b, c, shade, 0.6);
-    this.quad(a, A, B, b, shade, 0.86);
-    this.quad(c, C, E, e, shade, 0.93);
-    this.quad(e, E, A, a, shade, 0.8);
-    this.quad(b, B, C, c, shade);
-  }
-  /** Sweep a low-sided shaft between sockets. Local coordinates stay in
-   * plan space until the final projection so curved roots can hug a ramp. */
-  rod(p: Point, a: Vertex, b: Vertex, radius: number, shade: number, tip = radius, sides = 5) {
-    const axis = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
-    const h = new T.Vector3(0, 0, 1);
-    if (Math.abs(axis.z) > 0.88) h.set(0, 1, 0);
-    const x = new T.Vector3().crossVectors(h, axis).normalize();
-    const y = new T.Vector3().crossVectors(axis, x);
-    const point = (v: Vertex, r: number, i: number) => {
-      const t = (i * Math.PI * 2) / sides;
-      const c = Math.cos(t) * r,
-        s = Math.sin(t) * r;
-      return p(v[0] + x.x * c + y.x * s, v[1] + x.y * c + y.y * s, v[2] + x.z * c + y.z * s);
-    };
-    let u = point(a, radius, 0),
-      v = point(b, tip, 0);
-    for (let i = 1; i <= sides; i++) {
-      const nextU = point(a, radius, i),
-        nextV = point(b, tip, i);
-      this.quad(u, v, nextV, nextU, shade, 0.77 + 0.31 * Math.sin(i * 1.82) ** 2);
-      u = nextU;
-      v = nextV;
-    }
-  }
-  /** Rings share the same axis along a bend, so there are no gaps between
-   * the segments of a branch, a rib or a slack cable. Radii taper to fit. */
-  bow(p: Point, a: Vertex, control: Vertex, b: Vertex, radius: number, shade: number, tip = radius, count = 5) {
-    const sides = 5;
-    let previous: Vertex[] = [];
-    for (let k = 0; k <= count; k++) {
-      const t = k / count,
-        s = 1 - t,
-        r = radius * s + tip * t;
-      const centre = a.map((n, i) => n * s * s + 2 * t * s * control[i]! + t * t * b[i]!);
-      const dx = 2 * (s * (control[0] - a[0]) + t * (b[0] - control[0]));
-      const dy = 2 * (s * (control[2] - a[2]) + t * (b[2] - control[2]));
-      const scale = r / Math.max(0.001, Math.hypot(dx, dy));
-      const ring: Vertex[] = [];
-      for (let j = 0; j < sides; j++) {
-        const theta = (j * Math.PI * 2) / sides;
-        const q = Math.cos(theta) * scale;
-        ring.push(p(centre[0]! + dy * q, centre[1]! + r * Math.sin(theta), centre[2]! - dx * q));
-      }
-      if (k)
-        for (let j = 0; j < sides; j++) {
-          const next = (j + 1) % sides;
-          this.quad(previous[j]!, previous[next]!, ring[next]!, ring[j]!, shade, 0.93 + 0.17 * Math.cos(j));
-        }
-      previous = ring;
-    }
-  }
-
-  /** Relief on a vertical face. An outer bevel, rim and recessed centre
-   * serve as a rivet, barnacle or sealed bronze deadlight. */
-  boss(
-    p: Point,
-    x: number,
-    z: number,
-    y: number,
-    r: number,
-    depth: number,
-    shade: number,
-    centre = shade,
-    sides = 6,
-  ) {
-    const at = (i: number, k: number, d: number) => {
-      const t = (i * Math.PI * 2) / sides;
-      return p(x + Math.cos(t) * r * k, z + depth * d, y + Math.sin(t) * r * k);
-    };
-    if (centre === shade) {
-      for (let j = 0; j < sides; j += 2)
-        this.quad(at(j, 1, 0), at(j + 1, 1, 0), at(j + 2, 1, 0), at(0, 0, 0.93), shade, 1.06);
-      return;
-    }
-    for (let j = 0; j < sides; j++) {
-      this.quad(
-        at(j, 1, 0),
-        at(j + 1, 1, 0),
-        at(j + 1, 0.75, 1),
-        at(j, 0.75, 1),
-        shade,
-        0.85 + 0.35 * Math.sin(j),
-      );
-      this.quad(at(j, 0.75, 1), at(j + 1, 0.75, 1), at(j + 1, 0.57, 0.78), at(j, 0.57, 0.78), shade, 1.24);
-    }
-    for (let j = 0; j < sides; j += 2)
-      this.quad(
-        at(j, 0.57, 0.78),
-        at(j + 1, 0.57, 0.78),
-        at(j + 2, 0.57, 0.78),
-        at(0, 0, 0.9),
-        centre,
-        1,
-        0,
-        0,
-        1,
-        false,
-      );
-  }
-
-  /** Irregular closed cap over a pile. The foot is buried in the fill. */
-  load(p: Point, x: number, z: number, lo: number, hi: number, r: number, shade: number, seed: number) {
-    const at = (i: number, t: number) => {
-      const a = (i * Math.PI) / 3 + seed * 0.235;
-      const width = r * (1 + 0.19 * Math.cos(4 * a + seed)) * (1 - 0.53 * t * t);
-      const y = lo + (hi - lo) * t * (0.86 + 0.14 * Math.sin(3 * a + seed));
-      return p(x + Math.cos(a) * width + t * 0.31, z + Math.sin(a) * width, y);
-    };
-    for (let i = 0; i < 6; i++) {
-      this.quad(at(i, 0), at(i + 1, 0), at(i + 1, 0.57), at(i, 0.57), shade, 0.68 + 0.19 * Math.cos(i + seed));
-      this.quad(at(i, 0.57), at(i + 1, 0.57), at(i + 1, 1), at(i, 1), shade, 0.94 + 0.29 * Math.cos(i + seed));
-      if (i % 2 === 0) this.quad(at(i, 1), at(i + 1, 1), at(i + 2, 1), p(x + 0.31, z, hi), shade, 1.18);
-    }
-  }
-  mesh(name: string, profile: Profile, lit = false) {
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute('position', new T.Float32BufferAttribute(this.positions, 3));
-    geometry.setAttribute('color', new T.Float32BufferAttribute(this.colors, 3));
-    geometry.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2));
-    geometry.setIndex(this.index);
-    geometry.computeVertexNormals();
-    geometry.computeBoundingSphere();
-    const material = lit
-      ? new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
-      : finish(profile, name === 'crossing');
-    const mesh = new T.Mesh(geometry, material);
-    mesh.name = 'rift/' + name;
-    mesh.castShadow = mesh.receiveShadow = !lit;
-    mesh.matrixAutoUpdate = false;
-    mesh.updateMatrix();
-    return mesh;
-  }
-}
 
 export function buildRiftStructures(s: Construction, separateLoad = false) {
   const profile = s.districts.archetype,
@@ -445,109 +40,425 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
       frame.boss(p, x + dx, z, y + dy, r, 1 + i * 0.16, c.core, i % 2 ? c.pitch : c.ore);
   }
 
+  /** Round over a bark roof, fold an iron roof around a vent, or turn up a
+   * salvaged hull at both ends. The six-unit lintel includes every fitting.
+   * Its bearing face always stays above the keeper's passage and window. */
   function roof(p: Point, l: number, w: number, base: number) {
-    // Keep all load-bearing ribs *inside* the lintel. The underside can
-    // recede between them, never descend into headroom or the window.
     const columns = Math.ceil(l / 8),
       rows = Math.ceil(w / 8);
-    const crown = (v: number) =>
-      base + 4.64 - 2.42 * Math.pow((Math.abs(v) * 2) / w, grove ? 1.75 : kiln ? 1 : 2);
-    const tile: Point = (u, v, y) => p(u, v, crown(v) + y);
+    const rx = l / 2,
+      rz = w / 2;
+    const height = (u: number, v: number) => {
+      const t = Math.abs(v) / rz,
+        end = Math.abs(u) / rx;
+      if (grove) return 1.32 + 3.06 * (1 - t * t);
+      if (kiln) return 1.42 + 1.59 * (1 - t);
+      return 1.14 + 1.63 * (1 - t * t) + 1.69 * end ** 3;
+    };
+    const rim: Point = (x, z, h) => {
+      // Recede into the plan at the corners. The front and rear edges are
+      // within the eave, beyond the two actual rows of uprights.
+      const edge = Math.max(0, Math.abs(x) - rx + 6) / 6;
+      const cut = grove ? 1.29 + 2.56 * (z / rz) ** 2 : kiln ? 0 : 2.95 * (1 - (z / rz) ** 2);
+      return p(x - Math.sign(x) * edge * cut, z, base + h);
+    };
+    const tile: Point = (x, v, y) => rim(x, v, height(x, v) + y);
     for (let i = 0; i < columns; i++)
       for (let j = 0; j < rows; j++) {
-        const x = (i * l) / columns - l * 0.5,
+        const x = (i * l) / columns - rx,
           end = x + l / columns;
-        const z = (j * w) / rows - w * 0.5,
+        const z = (j * w) / rows - rz,
           far = z + w / rows;
-        const lo = base + 0.78;
+        const lo = 0.86;
         const a = tile(x, z, 0),
           b = tile(x, far, 0),
           d = tile(end, far, 0),
           e = tile(end, z, 0);
         frame.quad(a, b, d, e, c.pitch);
-        frame.quad(p(x, z, lo), p(x, far, lo), p(end, far, lo), p(end, z, lo), c.pitch, 0.71);
+        frame.quad(rim(x, z, lo), rim(x, far, lo), rim(end, far, lo), rim(end, z, lo), c.pitch, 0.64);
         if (i === 0 || i === columns - 1) {
           const u = i === 0 ? x : end;
-          frame.quad(tile(u, z, 0), tile(u, far, 0), p(u, far, lo), p(u, z, lo), c.cap);
+          frame.quad(tile(u, z, 0), tile(u, far, 0), rim(u, far, lo), rim(u, z, lo), c.cap);
         }
         if (j === 0 || j === rows - 1) {
           const v = j === 0 ? z : far;
-          frame.quad(tile(x, v, 0), tile(end, v, 0), p(end, v, lo), p(x, v, lo), c.ore);
+          frame.quad(tile(x, v, 0), tile(end, v, 0), rim(end, v, lo), rim(x, v, lo), c.ore);
         }
         if (grove) {
-          // Hexagonal bark shakes overlap in staggered courses with a
-          // scalloped leading edge. The exposed underside remains dark.
+          // Each shingle has a ridged face and a hanging, chipped lip.
+          // Neighbouring courses start half a tile apart.
+          const half = (j % 2) * 3.74;
           const side = z < 0 ? -1 : 1,
             ridge = z < 0 ? far : z;
-          const tip = z < 0 ? z : far;
-          const length = (tip - ridge) * 0.82;
-          const q = (t: number, v: number, h: number) => tile(x + (end - x) * t, v, h);
-          const A = q(0.01, ridge, -0.07),
-            B = q(0.99, ridge, 0.08);
-          const C = q(0.99, ridge + length, 0.68),
-            D = q(0.03, ridge + length, 0.77);
-          const E = q(0.74, tip, 1.11),
-            F = q(0.21, tip - side * 0.15, 0.91);
-          const tint = (i + j) % 4 ? 0x4c5657 : 0x665858;
+          const left = i === 0 ? x : x - half;
+          const right = i === columns - 1 ? end : end - half;
+          const width = right - left;
+          const seed = Math.cos(i * 9.54 + j * 2.84);
+          const q = (t: number, v: number, h: number) =>
+            tile(left + width * t, ridge + side * Math.min(rz - Math.abs(ridge), v), h);
+          const A = q(0, 0, 0.03),
+            B = q(0.99, 0, 0.07),
+            C = q(0.99, 6.41, 0.82);
+          const D = q(0.1, 6.59, 0.87),
+            E = q(0.77, 8.54 + seed, 1.13),
+            F = q(0.28, 9.16, 1.31);
+          const tint = seed > 0.47 ? 0x655744 : seed < -0.42 ? 0x39404a : 0x4e5759;
           frame.quad(A, B, C, D, tint);
-          frame.quad(D, C, E, F, tint, 1.06);
-          frame.quad(E, F, q(0.21, tip - side * 0.15, -0.12), q(0.74, tip, -0.12), c.pitch);
+          frame.quad(D, C, E, F, tint, 1.14);
+          frame.quad(E, F, q(0.28, 9.16, -0.07), q(0.77, 8.54 + seed, -0.07), c.pitch);
+          if (Math.abs(j - 0.5 * (rows - 1)) > rows * 0.5 - 1) {
+            frame.quad(F, D, q(0.1, 6.59, 0), q(0.28, 9.16, -0.07), c.pitch);
+            if (seed > 0.34)
+              frame.load(rim, left + width * 0.5, side * (rz - 2.17), 1.14, 2.91, 1.6, 0x4e6c32, i);
+          }
         }
       }
-    for (const side of [-1, 1]) {
-      const z = side * (w * 0.5 - 1.13);
-      frame.panel(p, 0, z, l, 2.25, base, base + 1.43, c.pitch);
-      if (grove) {
-        const front: Point = (t, d, y) => p(side * (l * 0.5 - d), t, y);
-        for (const sign of [-1, 1]) {
-          frame.bow(
-            front,
-            [0, 1.1, base + 3],
-            [sign * w * 0.36, 0.94, base + 4],
-            [sign * (w * 0.5 - 1), 0.94, base + 0.6],
-            0.8,
-            c.cap,
-            0.62,
-            8,
-          );
-          frame.bow(
-            front,
-            [0, 0.96, base + 0.78],
-            [sign * w * 0.25, 1, base + 1.9],
-            [sign * (w * 0.5 - 1), 1, base + 1.3],
-            0.53,
-            c.face,
-            0.43,
-            8,
-          );
+    if (kiln) {
+      // Repairs alternate along the edges. The bank of shutters vents
+      // under a low central hood instead of adding height above the roof.
+      const hood = l * 0.43,
+        width = w * 0.17;
+      frame.panel(rim, 0, 0, hood, width, 2.47, 5.31, 0x181b20);
+      frame.panel(rim, 0, 0, hood + 4, width + 3.2, 5.21, 6, 0x74533d);
+      for (const sign of [-1, 1]) {
+        const x = sign * (rx - 1.84);
+        frame.panel(rim, x, 0, 3.65, w, 0, 1.31, c.ore);
+        for (let i = 0; i < 10; i++) {
+          const u = ((i + 0.5) / 10 - 0.5) * hood;
+          frame.panel(rim, u, sign * width * 0.5, 1.56, 2.16, 2.54, 5.47, c.cap, 0.77);
+          frame.panel(rim, u + 2, sign * (width * 0.5 + 0.19), 1.41, 0.47, 3.32, 4.25, 0xc26c26);
         }
-      }
-      const u = side * (l * 0.5 - 1.87);
-      for (let j = 0; j < rows; j++) {
-        const v = ((j + 0.5) * w) / rows - w * 0.5;
-        frame.panel(p, u, v, 3.7, w / rows, base, base + 1.85, c.ore);
-        if (kiln) frame.boss((x, t, y) => p(side * t, x, y), v, l * 0.5 - 0.43, base + 1.67, 0.53, 0.43, c.edge);
-      }
-      if (!grove) {
         for (let j = 0; j < rows / 2; j++) {
-          const v = (side * (j + 0.5) * w) / rows;
-          frame.panel(tile, 0, v, l - 0.4, w / rows - 0.2, -0.18, 0.31, kiln ? c.cap : j % 3 ? c.face : 0x717069);
+          const z = (((j + 0.5) * w) / rows) * sign;
+          const missing = j === rows / 2 - 1 ? l * 0.17 : 0;
+          frame.panel(tile, sign * missing * 0.5, z, l - missing, w / rows - 0.26, -0.04, 0.61, c.cap);
+        }
+      }
+    } else if (!grove) {
+      // Long hull strakes rise at the two cut ends.
+      for (let i = 0; i < columns; i++)
+        for (let j = 0; j < rows; j++) {
+          const x = ((i + 0.5) * l) / columns - rx,
+            z = ((j + 0.5) * w) / rows - rz;
+          const v = (w / rows - 0.23) * 0.5,
+            u = (l / columns) * 0.5;
+          const a = tile(x - u, z - v, 0.4),
+            b = tile(x - u, z + v, 0.4),
+            d = tile(x + u, z + v, 0.4),
+            e = tile(x + u, z - v, 0.4);
+          const tint = j % 3 ? c.face : 0x7b6b5f;
+          frame.quad(a, b, d, e, tint);
+          frame.quad(a, e, tile(x + u, z - v, -0.12), tile(x - u, z - v, -0.12), c.pitch);
+        }
+    }
+    const ribs = Math.round(l / (kiln ? 15 : 21));
+    for (let i = 0; i <= ribs; i++) {
+      const x = (i / ribs - 0.5) * (l - 4.8);
+      if (!kiln) {
+        const across: Point = (u, v, h) => rim(v, u, h);
+        // Flattened ribs spring from the tops of the load-bearing walls.
+        frame.bow(across, [-rz + 1.4, x, 0.83], [0, x, 0.24], [rz - 1.4, x, 0.83], 0.53, c.face, 0.44, 10);
+        if (grove) {
+          const sway = i % 2 ? 1 : -1;
+          frame.bow(
+            across,
+            [-rz + 1, x, 0.86],
+            [0, x + sway * 1.69, 5.13],
+            [rz - 1, x, 0.89],
+            0.79,
+            c.cap,
+            0.67,
+            11,
+          );
+          if (i < ribs)
+            for (const sign of [-1, 1]) {
+              const right = x + (l - 4.8) / ribs;
+              frame.bow(
+                rim,
+                [x, sign * (rz - 6), 0.64],
+                [(x + right) * 0.5, sign * 9, 0.41],
+                [right, 0, 0.64],
+                0.59,
+                c.cap,
+                0.36,
+                5,
+              );
+            }
+        } else {
+          // The side of the roof keeps the recognizable upward sweep of
+          // the bow. Pale ribs wrap the exposed planks at the two ends.
+          const y = height(x, rz) + 0.35;
+          frame.bow(across, [-rz + 1.23, x, y], [0, x, y + 3.43], [rz - 1.23, x, y], 1.22, 0xd4bda4, 1.16, 12);
+          if (i === 0 || i === ribs) {
+            frame.bow(across, [-rz + 1.1, x, 0.91], [0, x, 4.32], [rz - 1.1, x, 0.91], 0.84, c.cap, 0.72, 10);
+          }
+          for (const sign of [-1, 1])
+            for (let k = 0; k < 3; k++) {
+              const z = sign * (rz - 2.13 - k * 0.82);
+              frame.rod(tile, [x - 1.6, z, 0.47], [x + 1.6, z, 0.56], 0.35, c.pitch);
+            }
+        }
+      } else {
+        for (let j = 0; j < rows; j++) {
+          const z = ((j + 0.5) * w) / rows - rz;
+          frame.panel(rim, x, z, 2.6, w / rows, 0, 1.09, c.ore);
+          const patch = (i % 3 === 0 && j === rows - 1) || (i % 3 === 1 && j === 0);
+          if (!patch) frame.panel(tile, x, z, 1.49, w / rows, 0.15, 1.14, c.ore);
+        }
+        for (const sign of [-1, 1]) {
+          frame.panel(rim, x, sign * (rz - 1.3), 3.8, 2.46, 0.04, 2.73, c.cap);
+          frame.boss(rim, x, sign * (rz - 0.37), 1.36, 0.76, sign * 0.36, c.edge);
         }
       }
     }
-    const ribs = Math.round(l / (kiln ? 14 : 22));
-    for (let i = 0; i <= ribs; i++) {
-      const x = (i / ribs - 0.5) * (l - 5.1);
-      for (let j = 0; j < rows; j++) {
-        const v = ((j + 0.5) * w) / rows - w * 0.5;
-        if (!grove) frame.panel(tile, x, v, kiln ? 1.63 : 3.25, w / rows, -0.28, 1.27, kiln ? c.ore : c.edge);
-        frame.panel(p, x, v, 3.24, w / rows, base, base + 1.18, kiln ? c.ore : c.face);
+    for (const sign of [-1, 1]) {
+      const v = sign * (rz - 1.34);
+      // Expose the cut ends of the beams in front of the roof skin.
+      // Neither the braces nor the rope cleats dip below the lintel.
+      const end: Point = (u, d, y) => p(sign * (rx - d), u, base + y);
+      if (grove) {
+        frame.bow(end, [-rz + 1.3, 2.87, 1.03], [-8, 0.42, 5.97], [rz - 1.3, 2.54, 0.95], 0.91, c.cap, 0.78, 11);
+        for (const hand of [-1, 1]) {
+          frame.bow(
+            end,
+            [hand * (rz - 2.87), 1.67, 1.06],
+            [hand * 26, 0.41, 5.74],
+            [hand * 2, 1.15, 3.67],
+            0.86,
+            c.face,
+            0.77,
+            6,
+          );
+          frame.bow(
+            end,
+            [hand * (rz - 1.37), 2.29, 1.09],
+            [hand * 16, 2.64, 1.18],
+            [hand * 4, 1.14, 3.14],
+            0.72,
+            c.face,
+            0.44,
+            6,
+          );
+          for (let i = 0; i < 3; i++)
+            frame.boss(end, hand * (19.8 + 1.16 * i), 1.57, 2.39 + i * 0.36, 1.07, -0.94, 0x536028);
+        }
+        frame.bow(rim, [-rx + 1, v, 0.83], [0, v, 0.78], [rx - 1, v, 0.92], 0.76, c.face, 0.68, 10);
+      } else if (!kiln) {
+        frame.bow(end, [-rz + 1.3, 1.3, 1.39], [0, 1.32, 6.48], [rz - 1.3, 1.3, 1.39], 1.19, 0xdebc8b, 1.22, 12);
+        for (const hand of [-1, 1]) {
+          const x = (rz - 7) * hand;
+          for (let k = 0; k < 3; k++)
+            frame.panel(end, x + hand * (k - 1), 1.64, 0.63, 2.91, 0.12, 3.88, 0x99643b, 0.42 * hand);
+          frame.boss(end, hand * (rz - 13), 0.85, 2.13, 1.08, -0.77, c.ore, c.cap);
+        }
+        frame.bow(rim, [-rx + 1.2, v, 2.37], [0, v, -0.36], [rx - 1.2, v, 2.37], 0.96, c.cap, 0.92, 14);
+      } else {
+        frame.panel(rim, 0, v, l, 2.59, 0, 1.53, 0x3c3430);
       }
-      if (grove && i < ribs) {
-        const y = base + 0.57;
-        for (const sign of [-1, 1])
-          frame.rod(p, [x, sign * (w * 0.5 - 2), y], [x + (l - 5.1) / ribs, 0, y], 0.56, c.cap, 0.43);
+    }
+  }
+
+  /** Turn the approved rectangular post into a continuous, necked shaft.
+   * Its foot and fork meet the two ends of the profile. All knees, knots
+   * and bindings turn inward before reaching actual circulation space. */
+  function rootWall(p: Point, l: number, h: number, wall: boolean, phase: number) {
+    const sections = wall ? 4 : 1,
+      step = l / sections;
+    const edge = l / 2;
+    if (wall) {
+      // The blind wall stays solid behind the interlocking branches.
+      const n = Math.ceil(l / 8);
+      for (let i = 0; i < n; i++) {
+        const x = ((i + 0.5) / n - 0.5) * l;
+        frame.panel(p, x, 0, l / n, 8.6, -0.4, h, c.pitch);
       }
+    } else {
+      const trunk: Point = (x, z, y) => {
+        const waist = Math.sin((Math.PI * y) / h);
+        return p(x * (1 - 0.32 * waist) + phase * 1.36 * waist, z * (1 - 0.18 * waist), y);
+      };
+      // A tapered octagonal section replaces the four flat slab faces.
+      const ring = (i: number, y: number) => {
+        const theta = (i + 0.5) * Math.PI * 0.25;
+        return trunk(Math.cos(theta) * 10.24, Math.sin(theta) * 6.23, y);
+      };
+      for (let i = 0; i < 8; i++)
+        for (let j = 0; j < 6; j++) {
+          const y = (j * h) / 6,
+            top = y + h / 6;
+          frame.quad(ring(i, y), ring(i + 1, y), ring(i + 1, top), ring(i, top), i % 2 ? c.face : c.pitch);
+        }
+    }
+    for (const side of [-1, 1]) {
+      const face: Point = (x, z, y) => p(x, side * z, Math.min(h, Math.max(-0.42, y)));
+      const end: Point = (u, v, y) => p(side * v, u, Math.min(h, Math.max(-0.42, y)));
+      for (let i = 0; i < sections; i++) {
+        const x = (i + 0.5 - sections / 2) * step;
+        const d = step / 2,
+          turn = side * phase * (i % 2 ? 1 : -1);
+        const waist = x + turn * d * 0.18;
+        const joint: Vertex = [waist, 4.42, h * (0.43 + turn * 0.092)];
+        const branch: Vertex = [waist + turn, 4.47, h * 0.61];
+        // Two roots cross once below the knot, then divide to bear
+        // opposite ends of the roof. Neither projects across the window.
+        for (const sign of [-1, 1]) {
+          const foot = x + sign * (d - 3.6);
+          const fork = x + sign * (d - 2.67);
+          frame.bow(
+            face,
+            [foot, 4.63, -0.35],
+            [waist - sign * d * 0.3, 5.84, h * 0.14],
+            joint,
+            3.21,
+            c.face,
+            2.18,
+            4,
+          );
+          frame.bow(
+            face,
+            joint,
+            [waist + turn * 2, 4.36, h * 0.83],
+            [fork, 5.13, h],
+            2.41,
+            sign === turn ? c.cap : c.face,
+            2.36,
+            5,
+          );
+          frame.bow(
+            face,
+            [foot, 5.5, 0.56],
+            [x - sign * 2.37, 7.14, h * 0.18],
+            [waist, 5.79, joint[2] + 4],
+            1.38,
+            c.cap,
+            0.85,
+            4,
+          );
+        }
+        frame.bow(
+          face,
+          [x - turn * d * 0.48, 4.7, 0.45],
+          [x + turn * d * 0.55, 6.34, h * 0.52],
+          branch,
+          1.78,
+          c.face,
+          1.27,
+          5,
+        );
+        frame.bow(face, branch, [waist + 1, 6.76, h * 0.73], [x - turn * d * 0.68, 5.4, h], 1.32, c.face, 0.6, 4);
+        frame.boss(face, waist, 6.13, joint[2], 1.99, 1.64, c.cap, c.pitch, 8);
+        // Clipped wedges nest in a crook instead of drawing a vertical
+        // luminous strip along each support.
+        if (!wall || (i + side) % 3 !== 0) {
+          const root = x - turn * 3;
+          for (let k = 0; k < 3; k++) {
+            const at = root + turn * (k - 1) * 1.79;
+            const tip = h * 0.2 + 3.2 + 3.17 * Math.cos(i + k * 1.6 + side);
+            frame.rod(face, [at, 6.52, h * 0.12], [at + turn * 1.1, 6.91, tip], 1.12, c.ore, 0.07, 4);
+            inlay.rod(face, [at, 7.45, h * 0.13], [at + turn * 0.85, 7.18, tip - 1], 0.33, 0x559a89, 0.03, 4);
+          }
+        }
+        for (let k = 0; k < 4; k++) {
+          const at = waist + turn * (2.16 - k * 1.17);
+          const y = joint[2] + 1.53 + Math.sin(i + k * 1.64);
+          frame.boss(face, at, 6.52, y, 1.19 + k * 0.19, 1.04, k % 2 ? 0x465025 : 0x788047);
+        }
+      }
+      // The short end is visible when crossing the threshold. Bent outer
+      // roots clutch a narrowing shaft instead of covering it in panels.
+      for (const sign of [-1, 1]) {
+        const mid = wall ? edge - 1.82 : edge - 4.28;
+        const u = sign * 4.86;
+        frame.bow(
+          end,
+          [u, edge - 2.48, 0],
+          [-u, mid - 2.1, h * 0.47],
+          [u, edge - 2.32, h],
+          2.22,
+          0x64422d,
+          2.16,
+          6,
+        );
+        frame.bow(
+          end,
+          [u, edge - 1.97, 0.34],
+          [u * 0.38, mid - 0.3, h * 0.51],
+          [-u, edge - 1.64, h],
+          1.42,
+          c.cap,
+          1.28,
+          5,
+        );
+        frame.bow(
+          end,
+          [0, mid, h * 0.52],
+          [sign * 2.2, mid - 0.65, h * 0.22],
+          [u, edge - 1.76, 1.26],
+          0.63,
+          c.edge,
+          0.85,
+          4,
+        );
+      }
+    }
+  }
+
+  function hullPost(p: Point, l: number, h: number) {
+    // Two flared ships' knees and a short length of clinker cladding.
+    // Narrow the waist between the port and starboard lashings.
+    const bowed: Point = (u, v, y) => {
+      const turn = Math.sin((Math.PI * y) / h);
+      return p(u * (1 - 0.24 * turn), v * (1 - 0.19 * turn), y);
+    };
+    const edge = l / 2;
+    for (let i = 0; i < 9; i++) {
+      const lo = (i * h) / 9;
+      frame.panel(bowed, 0, 0, l - 4, 11.23, lo, lo + h / 9, i % 3 ? c.face : c.cap);
+    }
+    for (const side of [-1, 1]) {
+      const face: Point = (x, z, y) => p(x, side * z, Math.min(h, Math.max(-0.42, y)));
+      const end: Point = (x, z, y) => p(side * z, x, Math.min(h, Math.max(-0.42, y)));
+      for (const sign of [-1, 1]) {
+        const x = sign * (edge - 2.42);
+        frame.bow(face, [x, 5.47, 0], [x * 0.29, 4.13, h * 0.47], [x, 5.53, h], 2.26, 0xc4aa84, 2.03, 9);
+        frame.bow(
+          face,
+          [x, 5.47, 1],
+          [sign * 6, 5.42, h * 0.19],
+          [-x, 5.48, h - 3],
+          1.36,
+          sign === side ? c.cap : c.face,
+          0.9,
+          7,
+        );
+        frame.bow(
+          end,
+          [sign * 4.72, edge - 2.34, 0],
+          [sign * 2.17, edge - 6.59, h * 0.5],
+          [sign * 4.72, edge - 2.22, h],
+          2.03,
+          c.edge,
+          1.77,
+          8,
+        );
+        frame.bow(
+          end,
+          [sign * 3.32, edge - 2, 1.55],
+          [0, edge - 5.86, h * 0.45],
+          [-sign * 4.87, edge - 1.84, h],
+          0.85,
+          c.cap,
+          0.68,
+        );
+      }
+      for (let j = 0; j < 4; j++) {
+        const y = h * 0.68 + j * 0.9;
+        frame.rod(face, [-8, 6, y], [8, 6.19, y + 0.67], 0.54, 0xd4ab6b);
+        frame.rod(end, [-6.2, 8.41, y], [6.2, 8.49, y + 0.58], 0.54, 0xd4ab6b);
+      }
+      frame.boss(face, -4.81 * side, 6.04, h * 0.69, 1.81, 1.63, c.ore, c.edge);
+      shell(face, 8 * side, 6.11, 1.47);
+      shell(end, 3 * side, edge - 2, 1.7);
     }
   }
 
@@ -566,6 +477,14 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
     const h = b.height,
       top = h - (supply ? (kiln ? 5 : 3) : 0),
       z = w * 0.5 - 3;
+    if (high && grove) {
+      rootWall(p, l, h, wall, Math.sin((b.x + b.y) * 0.17) > 0 ? 1 : -1);
+      return;
+    }
+    if (!grove && !kiln && b.kind === 'post') {
+      hullPost(p, l, h);
+      return;
+    }
     const edge = l * 0.5 - (supply ? 2.1 : high ? 2 : 0);
     const count = Math.ceil(edge * 0.25);
     // Maintain a continuous core, even behind the wicker and cargo.
@@ -616,79 +535,19 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
       const sections = high ? (wall ? 4 : 1) : kiln ? 3 : 2;
       const step = (l - 5.8) / sections;
       if (grove) {
-        if (high)
-          for (let i = 0; i < sections; i++) {
-            const x = (i + 0.5 - sections / 2) * step,
-              d = step * 0.5;
-            frame.bow(
-              face,
-              [x - d * 0.67, z + 0.54, 0.56],
-              [x + d * 1.16, z + 0.36, h * 0.4],
-              [x - d * 0.65, z + 0.6, h - 0.86],
-              2.2,
-              c.face,
-              1.47,
-              7,
-            );
-            frame.bow(
-              face,
-              [x + d * 0.77, z + 0.3, 0.4],
-              [x - d * 0.82, z + 0.86, h * 0.52],
-              [x + d * 0.74, z + 0.31, h - 0.4],
-              2.51,
-              c.cap,
-              1.87,
-              7,
-            );
-            frame.bow(
-              face,
-              [x + d * 0.11, z + 0.96, h * 0.41],
-              [x - d * 0.35, z + 0.91, h * 0.8],
-              [x - d * 0.9, z + 0.58, h - 0.55],
-              1.34,
-              c.cap,
-              0.66,
-            );
-            frame.bow(
-              face,
-              [x - d * 0.76, z + 0.62, 0],
-              [x - d * 0.05, z + 0.99, h * 0.37],
-              [x + d * 0.49, z + 1.32, h * 0.68],
-              0.72,
-              c.edge,
-              0.24,
-            );
-            frame.rod(
-              face,
-              [x - d * 0.31, z + 1.72, h * 0.27],
-              [x + d * 0.28, z + 1.75, h * 0.59],
-              1.13,
-              c.ore,
-              0.2,
-            );
-            inlay.rod(
-              face,
-              [x - d * 0.31, z + 2.58, h * 0.27],
-              [x + d * 0.28, z + 1.91, h * 0.59],
-              0.37,
-              c.signal,
-              0.06,
-            );
-          }
-        else
-          for (let j = 0; j < 4; j++) {
-            const y = 2 + j * 3.23;
-            frame.bow(
-              face,
-              [-edge + 1.2, z + 0.8, y],
-              [0, z + 2.24, y + (j % 2 ? -7 : 7)],
-              [edge - 1.2, z + 0.8, y + 1.5],
-              1.24,
-              j % 2 ? c.cap : c.face,
-              1.05,
-              7,
-            );
-          }
+        for (let j = 0; j < 4; j++) {
+          const y = 2 + j * 3.23;
+          frame.bow(
+            face,
+            [-edge + 1.2, z + 0.8, y],
+            [0, z + 2.24, y + (j % 2 ? -7 : 7)],
+            [edge - 1.2, z + 0.8, y + 1.5],
+            1.24,
+            j % 2 ? c.cap : c.face,
+            1.05,
+            7,
+          );
+        }
       } else if (kiln && wall) {
         for (let i = 0; i < sections; i++) {
           const x = (i + 0.5 - sections / 2) * step;
@@ -735,12 +594,18 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
 
       for (let i = 0; i <= sections; i++) {
         const x = (i - sections / 2) * step;
-        if (high && grove) continue;
         if (grove) {
           frame.rod(face, [x, z + 1, -0.2], [x + 0.42, z + 1, h - 0.24], 1.64, c.face, 1.35, 6);
         } else if (kiln) {
           frame.panel(face, x, z + 1, 3.24, 2.29, 0.12, h - 0.41, c.ore);
           frame.panel(face, x, z + 1.2, 4.08, 3.24, -0.21, high ? 5 : 2.21, c.pitch, 0, 0.46);
+          if (high) {
+            // Shoe and gusset sit behind the actual post boundary.
+            const lean = i === sections ? -1 : 1;
+            frame.panel(face, x + lean * 2.34, z + 1.53, 4.6, 2.46, 0.18, 12.61, c.ore, -lean * 2.16, 1.69);
+            frame.panel(face, x, z + 1.36, 1.94, 2.47, h - 9, h - 0.2, c.ore, lean * 4.36);
+            frame.panel(face, x + lean * 1.73, z + 1.47, 5.54, 2.31, h - 3.96, h, c.cap);
+          }
           if (high || i === 0 || i === sections)
             frame.panel(
               face,
@@ -758,7 +623,7 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
             frame.bow(
               face,
               [x, z + 0.94, 0.54],
-              [x + (i === 0 ? 2.1 : -2.1), z + 0.94, h * 0.73],
+              [x + (i === 0 ? 7.8 : -6.8), z + 0.94, h * 0.73],
               [x, z + 0.87, h - 0.38],
               1.98,
               c.edge,
@@ -776,10 +641,36 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
             frame.rod(face, [x - 2.36, z + 2.27, y], [x + 2.36, z + 2.53, y + 0.23], 0.39, c.edge);
           }
       }
+      if (kiln && b.kind === 'cover') {
+        for (let x = -edge + 2; x < edge; x += 5.7)
+          frame.panel(face, x, z + 0.41, 1.54, 1.56, 1, top - 0.47, c.ore);
+      }
       const band = high ? 3.07 : 1.88;
       frame.panel(face, 0, z + 0.46, l - 0.18, 1.98, top - band, top - 0.05, kiln ? c.ore : c.cap);
       frame.panel(face, 0, z + 0.47, l - 0.18, 1.94, 0, 1.7, c.pitch);
-      if (!high && !supply) frame.panel(face, 0, z + 0.8, l - 0.05, 3.91, h - 1.54, h, c.edge);
+      if (!high && !supply) {
+        if (grove) {
+          frame.bow(
+            face,
+            [-edge + 1, z + 1.42, h - 1.15],
+            [0, z + 0.98, h - 2.13],
+            [edge - 1, z + 1.14, h - 0.83],
+            1.34,
+            c.cap,
+            1.43,
+            6,
+          );
+          frame.bow(
+            face,
+            [-edge + 1, z + 1.24, h - 2.11],
+            [2, z + 2, h - 4.17],
+            [edge - 1, z + 1.42, h - 0.82],
+            0.61,
+            c.face,
+            0.82,
+          );
+        } else frame.panel(face, 0, z + 0.8, l - 0.05, 3.91, h - 1.54, h, c.edge);
+      }
       if (high || supply) {
         frame.panel(end, 0, edge + 0.48, w - 1.68, 1.1, -0.3, top, kiln ? c.face : c.cap);
         if (grove && supply) {
@@ -849,10 +740,10 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
         frame.bow(bank, [12, 1.87, 33], [34, 1.55, 11], [67, 0.9, 0.5], 0.76, c.edge, 0.46, 7);
         frame.bow(bank, [8, 1.44, 6], [16, 1.66, 10], [17, 1.45, 28], 0.79, c.ore, 0.27);
         for (let j = 0; j < 3; j++) {
-          const a: Vertex = [43 - j * 5, 1.45, 4 + j],
-            b: Vertex = [20 + j * 2, 1.57, 23 - j * 1.5];
-          frame.rod(bank, a, b, 1.39, c.ore, 0.47);
-          inlay.rod(bank, [a[0], 2.62, a[2]], [b[0], 2, b[2]], 0.32, c.signal, 0.13);
+          const a: Vertex = [43 - j * 3, 1.31, 4 + j],
+            b: Vertex = [24 + j * 1.93, 1.57, 13 + 4.31 * Math.sin(j * 4 + sign)];
+          frame.rod(bank, a, b, 1.6, c.ore, 0.14, 4);
+          inlay.rod(bank, [a[0], 2.48, a[2]], [b[0], 1.94, b[2]], 0.47, 0x6bc7b2, 0.045, 4);
         }
       } else if (kiln) {
         for (const x of [2.17, 21]) {
@@ -925,7 +816,7 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
           // below the span. The side beacons sit inside the retaining wall.
           const band = (lo: number, hi: number, shade: number, batch = frame) =>
             batch.quad(p(a, v, lo), p(a, v + step, lo), p(a, v + step, hi), p(a, v, hi), shade);
-          const end = Math.abs(v + step * 0.5) > w - 5;
+          const end = !grove && Math.abs(v + step * 0.5) > w - 5;
           band(-rise - 0.4, 6.5 - rise, c.pitch);
           band(6.5 - rise, 8 - rise, end ? c.signal : c.ore, end ? inlay : frame);
           band(8 - rise, 32 - rise, end ? c.pitch : v % 12 ? c.face : c.cap);
@@ -936,7 +827,7 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
       for (const side of [-1, 1]) {
         const v = side * w;
         if (arch) {
-          const signal = Math.abs(mid) < 5 || Math.abs(mid) > span - 5;
+          const signal = !grove && (Math.abs(mid) < 5 || Math.abs(mid) > span - 5);
           frame.quad(p(a, v, lowA), p(a, v, -3), p(b, v, -3), p(b, v, lowB), c.pitch);
           (signal ? inlay : frame).quad(
             p(a, v, -3),
@@ -959,36 +850,103 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
             c.pitch,
           );
         }
-        if (a % 8 === 0) {
+        if (!grove && a % 8 === 0) {
           frame.panel(p, a + 4, side * (w - 2), 8, 3.54, -0.25, 1.71, c.pitch);
           if (a % 24 === 0) inlay.panel(p, a + 4, side * (w - 2), 4.3, 1.5, 1.65, 1.79, c.signal);
         }
       }
     }
 
+    function braidedRail(side: number, pitch: number, bays: number) {
+      const v = side * (w - 3.59);
+      const socket = (i: number): Vertex => {
+        const offset = (i % 2 ? 1 : -1) * 0.87;
+        return [
+          -l + 3 + i * pitch + offset,
+          v + Math.sin(i * 2.84) * 0.61,
+          13.67 + 2.62 * Math.cos(i * 1.43 + side),
+        ];
+      };
+      for (let i = 0; i <= bays; i++) {
+        const a = -l + 3 + i * pitch;
+        const knot = socket(i);
+        const turn = i % 2 ? 1 : -1;
+        const main = Math.abs(Math.abs(a) - span) < 2;
+        const y = knot[2];
+        frame.bow(p, [a, v, 0.18], [a - 1.84 * turn, v, 5.61], knot, main ? 2.44 : 1.68, c.face, 1.22, 4);
+        frame.bow(
+          p,
+          [a, v, 3.12],
+          [a + 1.92 * turn, v - 0.58 * side, y - 0.87],
+          [knot[0], v, y + 1.67],
+          1.23,
+          c.cap,
+          0.24,
+          4,
+        );
+        if (main || i % 3 === 1) {
+          // A crystal chip grows on the inside of the fork. It does not
+          // extend the branch past the eye band, including over a ramp.
+          frame.rod(p, [a, v - side * 1.13, y - 2], [knot[0], v - side * 1.19, y + 2.68], 1.16, c.ore, 0.06, 4);
+          inlay.rod(
+            p,
+            [a, v - side * 2.11, y - 0.97],
+            [knot[0], v - side * 1.19, y + 2.35],
+            0.36,
+            0x84beaa,
+            0.03,
+            4,
+          );
+        }
+        if (i === bays) continue;
+        const end = socket(i + 1);
+        const middle = a + pitch * 0.5;
+        // Two strands take turns passing in front of one another. A
+        // thinner runner forks from the foot and disappears into the knot.
+        frame.bow(p, knot, [middle, v + side * 1.22, 7.31 + turn * 2.05], end, 1.14, 0x8c6041, 0.97, 6);
+        frame.bow(p, [a, v, 2.6], [a + 18.5, v - side * 2.04, 12.4 - turn * 3.07], end, 1.02, 0x573c2f, 0.57, 4);
+        frame.bow(p, knot, [a + 8.27, v + side * 1.34, 1.84], [a + pitch, v, 4.74], 0.83, 0x67573b, 0.53, 5);
+        frame.bow(
+          p,
+          [a, v - side, 2.11],
+          [a + 21, v + side * 1.69, -0.6],
+          [a + pitch, v, 5.43],
+          0.64,
+          c.cap,
+          0.42,
+          5,
+        );
+        // A lifted root substitutes for a continuous curb of steel.
+        frame.bow(
+          p,
+          [a, v, 0.37],
+          [middle, v - side, 0.72 + turn * 0.55],
+          [a + pitch, v, 0.78],
+          1.83,
+          0x3b3028,
+          1.61,
+          4,
+        );
+      }
+    }
+
     const bays = 9,
       pitch = (l * 2 - 6) / bays;
     for (const side of [-1, 1]) {
+      for (const sign of [-1, 1]) abutment(side, sign);
+      if (grove) {
+        braidedRail(side, pitch, bays);
+        continue;
+      }
       const v = side * (w - 2.8);
       for (let offset = 0; offset <= bays; offset++) {
         const a = -l + 3 + offset * pitch;
         const turn = offset % 2 ? 1 : -1;
         const next = a + pitch;
-        const high = grove ? 15.5 + 0.87 * Math.sin(offset * 2.4) : kiln ? 15.4 : 16;
+        const high = kiln ? 15.4 : 16;
         // The taller illuminated pier replaces the ordinary span socket.
         const pierSocket = Math.abs(Math.abs(a) - span) < 2;
-        if (!pierSocket && grove) {
-          frame.rod(p, [a, v, 0], [a + turn * 1.26, v, high], 1.94, c.face, 1.14, 6);
-          frame.rod(p, [a + turn, v, high - 5], [a + turn * 2.5, v, high + 1.58], 1.49, c.ore, 0.14, 5);
-          inlay.rod(
-            p,
-            [a + turn, v - side * 1.37, high - 5],
-            [a + turn * 2.41, v - side * 0.2, high + 1.5],
-            0.4,
-            c.core,
-            0.028,
-          );
-        } else if (!pierSocket) {
+        if (!pierSocket) {
           frame.panel(p, a, v, 3.18, 3.41, 0, high + 0.32, kiln ? c.ore : c.cap);
           if (kiln)
             for (const y of [4.31, 9, 13.6]) frame.boss(p, a, v + side * 1.57, y, 0.73, side * 0.75, c.cap);
@@ -998,22 +956,7 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
             frame.panel(p, a, v, 3.47, 3.65, y, y + 0.87, y === 2 ? c.pitch : c.edge);
         }
         if (next > l) continue;
-        if (grove) {
-          const node: Vertex = [a + pitch * 0.5, v - side * 0.53, 13 + turn * 1.85];
-          frame.rod(p, [a + turn * 1.26, v, high - 0.5], node, 1.46, c.cap, 1.1, 6);
-          frame.rod(
-            p,
-            node,
-            [next - turn * 1.26, v, 15.5 + 0.87 * Math.sin((offset + 1) * 2.4) - 0.5],
-            1.1,
-            c.cap,
-            1.46,
-            6,
-          );
-          frame.rod(p, [a, v, 1], node, 1.12, c.ore, 0.4);
-          frame.rod(p, [next, v, 1], node, 1.19, c.face, 0.46);
-          inlay.rod(p, [a, v - side, high - 0.94], [node[0], node[1] - side, node[2]], 0.16, c.signal, 0.06);
-        } else if (kiln) {
+        if (kiln) {
           frame.panel(p, a + pitch * 0.5, v, pitch, 1.75, 13.9, 15.6, c.cap);
           frame.panel(p, a + pitch * 0.5, v, pitch, 1.42, 5.8, 6.72, c.cap);
           frame.panel(p, a + pitch * 0.5 - turn * 12, v, 1.7, 1.11, 1.15, 14, c.ore, turn * 24);
@@ -1028,18 +971,12 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
         }
       }
       for (const sign of [-1, 1]) {
-        abutment(side, sign);
         const u = sign * span;
         frame.panel(p, u, v, 4.16, 4.2, 0, 12.7, c.pitch);
-        if (grove) {
-          frame.rod(p, [u, v, 11], [u + sign * 2.6, v, 18.88], 2.5, c.ore, 0.16, 6);
-          inlay.rod(p, [u, v - side * 2.1, 12], [u + sign * 2.57, v - side * 0.16, 18.8], 0.55, c.core, 0.07);
-        } else {
-          inlay.panel(p, u, v, 3.5, 3.62, 12.7, 17.3, c.signal);
-          frame.panel(p, u, v, 4.3, 4.26, 17.3, 18.2, c.pitch);
-          frame.panel(p, u, v, 3.4, 3.4, 18.2, 18.8, c.edge);
-          for (const k of [-1, 1]) frame.panel(p, u + k * 1.29, v, 0.31, 3.91, 12.65, 17.32, c.ore);
-        }
+        inlay.panel(p, u, v, 3.5, 3.62, 12.7, 17.3, c.signal);
+        frame.panel(p, u, v, 4.3, 4.26, 17.3, 18.2, c.pitch);
+        frame.panel(p, u, v, 3.4, 3.4, 18.2, 18.8, c.edge);
+        for (const k of [-1, 1]) frame.panel(p, u + k * 1.29, v, 0.31, 3.91, 12.65, 17.32, c.ore);
       }
     }
   }
