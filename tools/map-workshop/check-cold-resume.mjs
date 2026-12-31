@@ -271,6 +271,7 @@ async function resume(browser, endpoint, f, delay) {
       source,
       delay,
       identity: worker.identity,
+      watchRule: checkpoint.identity.generation.watchRule,
       inputDigest: digest(f.raw),
       landingDigest: digest(landing),
       workerCreated: since(worker.created),
@@ -291,8 +292,18 @@ async function resume(browser, endpoint, f, delay) {
 const qa = new URL('../../docs/qa/', import.meta.url);
 function report(rows, archived = false) {
   const result = [];
-  const maps = readFileSync(new URL('rift-space-r16.csv', qa), 'utf8').trim().split(/\r?\n/);
-  const header = maps.shift().split(',');
+  // An old capture predates the watchRule field. Resolve the exact
+  // published cohort for each version, even on the same weather table.
+  function identity(world, grade, seed, rule) {
+    const table = rule === 3 ? 'rift-space-r16-exit-fixed' : 'rift-space-r16';
+    const [head, ...maps] = readFileSync(new URL(table + '.csv', qa), 'utf8').trim().split(/\r?\n/);
+    const header = head.split(',');
+    const map = maps.find((line) => line.startsWith([world, grade, seed].join(',') + ','));
+    assert(map);
+    const values = map.split(',');
+    assert.equal(Number(values[header.indexOf('watch_rule')]), rule);
+    return values[header.indexOf('identity')];
+  }
   const quick = rows[0]?.quick === true;
   if (archived) assert.equal(quick, false);
   const jobs = quick ? cases.slice(0, 1) : cases;
@@ -303,9 +314,10 @@ function report(rows, archived = false) {
   assert.equal(new Set(rows.map((r) => r.source)).size, 2);
   for (const [world, grade, seed] of jobs) {
     const worldRows = rows.filter((r) => r.world === world);
-    const map = maps.find((line) => line.startsWith([world, grade, seed].join(',') + ','));
-    assert(map && worldRows.length);
-    assert.equal(worldRows[0].identity, map.split(',')[header.indexOf('identity')]);
+    assert(worldRows.length);
+    const rule = worldRows[0].watchRule ?? (grade === 'severe' ? 2 : 1);
+    assert.equal(new Set(worldRows.map((r) => r.watchRule)).size, 1);
+    assert.equal(worldRows[0].identity, identity(world, grade, seed, rule));
     for (const r of worldRows)
       for (const key of ['source', 'inputDigest', 'landingDigest']) assert.match(r[key], /^[0-9a-f]{64}$/);
     for (const k of ['identity', 'inputDigest', 'landingDigest'])
