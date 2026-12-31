@@ -2,14 +2,44 @@
   "version": 2,
   "feature": "COH-F013",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "revision": "cc5c89d8878b73736a6fcf17f521d5f4cbf1d88d",
   "reviewed": [
-    "src/systems/crystal/gear-fibres.ts"
+    "src/generation/world-study/field-patrols.ts",
+    "src/generation/world-study/search-site-placement.ts",
+    "src/systems/crystal/gear-fibres.ts",
+    "src/systems/rift-sky/breakers.ts",
+    "src/systems/rift-sky/strikes.ts",
+    "src/systems/rift-sky/titan-view.ts",
+    "src/systems/titan-hunt.ts"
   ],
   "approved": {
     "src/systems/crystal/gear-fibres.ts": {
-      "sha": "12afe0ad9dc43ff53590b991c255e0f86359b982dec63a8f52483f8b1fd62d62",
-      "shape": "19f28fe3fabf8bb24e58f8e91ce4295bf207d546703b05a051b136c2a4abee9a"
+      "sha": "fa0f5bf5a238ca4d47377bf9381001b61c9a28a4a40b1f8106cad001cbe4eefe",
+      "shape": "866be4aea68891f5d5a69e41d51d63adde99417b9221c3d66a673b77a56d953a"
+    },
+    "src/generation/world-study/field-patrols.ts": {
+      "sha": "4212531170e8d484df9cddb1d978793bd6e9b02972dac11ffbca1d73ee3cbc91",
+      "shape": "7264dee6dfd28db9ab9f5ce42d26491b32b18bb5d7d073d003f54b789bc5430c"
+    },
+    "src/generation/world-study/search-site-placement.ts": {
+      "sha": "395d84e622095d0f64f667fc40385e8edbbd30899eef38239c6a955b0391aa7c",
+      "shape": "63cf6a0492b2e192bf8d59d10582522f060856fadebfe3bdca0a42fa7d035e59"
+    },
+    "src/systems/rift-sky/breakers.ts": {
+      "sha": "776766f1b93b604a452617deffb635bf246c1710db3b51861f316a64cee6753e",
+      "shape": "8c386e485d4d00d41b6a20e8899520e41e37e20588d1ee10e2062cf653e4ef36"
+    },
+    "src/systems/rift-sky/strikes.ts": {
+      "sha": "2ee7eb772144cf535a7cd6eff2dc56e54e105d32ab2ad866f72f9e3a069b05dd",
+      "shape": "1b8589592e3f12c859f44715995285d463ef20d16dfab9f936afc33b4f8fef50"
+    },
+    "src/systems/rift-sky/titan-view.ts": {
+      "sha": "8fed362c46d994c791cde4e1c90a3bcab1ab9a7f444ef1a3843331a53336c117",
+      "shape": "c5cda7960999b2d84c410ae14d144c2b1569323006694cce4506f230ee3c363a"
+    },
+    "src/systems/titan-hunt.ts": {
+      "sha": "65cedc90dacf8bd50e94984012b493c3878e071aec547714bd9d113d0e6da3cf",
+      "shape": "3caff8a4c66af09495283d54c93e442b7848caeabd898ce5fdd335c8e7b1d551"
     }
   }
 }

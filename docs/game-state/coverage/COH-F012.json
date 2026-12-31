@@ -1,0 +1,95 @@
+{
+  "version": 2,
+  "feature": "COH-F012",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "cc5c89d8878b73736a6fcf17f521d5f4cbf1d88d",
+  "reviewed": [
+    "src/generation/world-study/rift-surface.ts",
+    "src/systems/basin/basin.ts",
+    "src/systems/basin/beach.ts",
+    "src/systems/basin/lamina.ts",
+    "src/systems/basin/landmarks.ts",
+    "src/systems/basin/moorings.ts",
+    "src/systems/basin/nacre.ts",
+    "src/systems/cinder/fired.ts",
+    "src/systems/cinder/landmarks.ts",
+    "src/systems/cinder/ridge.ts",
+    "src/systems/cinder/updraft.ts",
+    "src/systems/cinder/works.ts",
+    "src/systems/crystal/canopy.ts",
+    "src/systems/crystal/forest.ts",
+    "src/systems/crystal/rift-structures.ts",
+    "src/systems/crystal/terrain-drape.ts",
+    "src/systems/r100-world/search-site-bake.ts"
+  ],
+  "approved": {
+    "src/generation/world-study/rift-surface.ts": {
+      "sha": "4d07b97774e482c75c533edd55256146fe2cc141eaedeaa32a3760e5f08b597f",
+      "shape": "979202514b48405cfb4b6b708736deb7f1df71ac219081b4983e28a5335a7d46"
+    },
+    "src/systems/basin/basin.ts": {
+      "sha": "5eb318ae17a81aa6291bc2fb52fc9ab08b37457a44640d7a33fe6057ce28c1b2",
+      "shape": "c0fb8e879dbf7eb83702f52677698ef43ee9e40bb32c8a62675ff82d7f796948"
+    },
+    "src/systems/basin/beach.ts": {
+      "sha": "06365e1906293ea451fa052d5e5ba27db31570ab213aed8b253ce06d2a7c0d6b",
+      "shape": "8ad30c2b386269f56a43f7d6dc83a328845a6774f639cb6abf72bfd84b05c207"
+    },
+    "src/systems/basin/lamina.ts": {
+      "sha": "8947d4a7fbf0e319616c2bec68d3aa7521572dbbafc093b3f79b72a279cbc7a6",
+      "shape": "d24bbca0115d3b74f1be9bcc3ee5a8a8577768e98c93938f8f976a148f5dd94c"
+    },
+    "src/systems/basin/landmarks.ts": {
+      "sha": "25631e22ffae57a5f1c8ca0551f33e27cad9d3a7aece28365165f3547371eb8d",
+      "shape": "a1d56180c62332f48f78d102dbb99985dfbb8c6432fe08c53d0bb2b2d2d2b6b7"
+    },
+    "src/systems/basin/moorings.ts": {
+      "sha": "450636c9454ea76edb14a3480e6a016adafea90b6129bdc9f1d63accaf6084a1",
+      "shape": "3a3e23e6e28f031f8424ab5e319e979973a992007effa8182f5dacd72bc3d414"
+    },
+    "src/systems/basin/nacre.ts": {
+      "sha": "0242417fea46910d8c27528c055835291e61f237203e21fd36f52d61b3146d2f",
+      "shape": "8d67006cf08b8af5fd5dd57e9b7d95093bba7671397f61d8ade1397130c535f0"
+    },
+    "src/systems/cinder/fired.ts": {
+      "sha": "b421db1cb41e16dfc3d69cc2c5f410b0ef4a7b4dc8b4f85a4373db8e309e02d0",
+      "shape": "913bb4d086fbbb0ff84fe44262f6ed3c43cb8e0e6342b7586a17e7950cdfe2f2"
+    },
+    "src/systems/cinder/landmarks.ts": {
+      "sha": "fce408e56e33c6470fca51ff95305dc28a4223e86df549264f44bcd50478a5e6",
+      "shape": "fa1989b6896de398c1fd98ddf4344f56c595cd9a2a8c4999184fbd47c888609c"
+    },
+    "src/systems/cinder/ridge.ts": {
+      "sha": "831bcc2400ff775c9fd3ce4e8c6de9562f584247fe8a78e55da7872b40240d6b",
+      "shape": "ab913dc45589a4ee10b595ac66211fad0a9cffbb365a625b81ba754cfad71b95"
+    },
+    "src/systems/cinder/updraft.ts": {
+      "sha": "63838fb8f93428de9e775729ecf07e9a02147ea8bc7727b1bfb97b0b2be7ac4c",
+      "shape": "97aec1e9262edb19433524d3fbc7842819b357ada17ee6369e0cdd93c47c4b33"
+    },
+    "src/systems/cinder/works.ts": {
+      "sha": "b66ec04f4fc0ef9148e1e3453af7e62e20c2c9ae4247ad3404922c097b43a664",
+      "shape": "09fed82f439bd06dd6823a91c8b67d0546ca4f5cbe1ef6f76b7fd83af9263a94"
+    },
+    "src/systems/crystal/canopy.ts": {
+      "sha": "8a7e50c1c7d73d92c35f77864c953fef8801ce212b62a33d3a88e054df2fb5a8",
+      "shape": "e74d58b2e0756123de3d6a93b0a1dceb753b186941c84ef44a019703e221f485"
+    },
+    "src/systems/crystal/forest.ts": {
+      "sha": "3dcd56a1ff0c19e9d8f452c91d691f391fed1d8aeb1019bfd1ed19ee98894a53",
+      "shape": "5955947eebf4782807723fff2ef5121d11c83e84f2541ae8956ba20b634816b9"
+    },
+    "src/systems/crystal/rift-structures.ts": {
+      "sha": "acad987961d65180af5e63b9316dc92f7e34552185fdfea8eea5aa4632f752ed",
+      "shape": "40a4905031660b23bb51dd93a7f786014304a5a04685f1bdcc263a984f642e82"
+    },
+    "src/systems/crystal/terrain-drape.ts": {
+      "sha": "f534d550d34cff2344893a929ffdef5f1d9ee42b806ed8651657c4bb99b0511c",
+      "shape": "d283c28851698905e2a274284cfaf7f88166f28570283bed19f2481314bcb501"
+    },
+    "src/systems/r100-world/search-site-bake.ts": {
+      "sha": "c15f996074aaa7580c078fd08d3968d00312e39b9d2839cde094431fb14f50c8",
+      "shape": "133bd36b0c92f1c46d1555824c70438587a52d9bcd835e6e8511d2925f49626e"
+    }
+  }
+}

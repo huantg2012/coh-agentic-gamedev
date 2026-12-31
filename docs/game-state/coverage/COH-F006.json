@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "feature": "COH-F006",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "cc5c89d8878b73736a6fcf17f521d5f4cbf1d88d",
+  "reviewed": [
+    "docs/specs/system-movement-vision.md",
+    "src/entities/player.ts",
+    "src/generation/world-study/native-body-collision.ts",
+    "src/systems/crystal/exposure.ts",
+    "src/systems/native-surface-motion.ts"
+  ],
+  "approved": {
+    "docs/specs/system-movement-vision.md": {
+      "sha": "75fbdf751a09d5b9a4f6bdb901cdb72a69ca34406099ee6ef3535b787b0dd2ea",
+      "shape": null
+    },
+    "src/entities/player.ts": {
+      "sha": "b7fbf56c22b4766c5fe6d3841020ef25854b50444fb13aa898b462750b2449d3",
+      "shape": "76bf7eb965e41edcff343dd2a478efdd7ce738751746cab6e7f707a801625b76"
+    },
+    "src/generation/world-study/native-body-collision.ts": {
+      "sha": "b2090b54317c0c533ebca54bb2b51e1d1bfc977ab4fa24f743071ed623d6744e",
+      "shape": "669720df4fd7464c3d8027fc05b558dd3e7777d1ad56f1f02adb921ae932b057"
+    },
+    "src/systems/crystal/exposure.ts": {
+      "sha": "5f352550c718ad4e3ce443f1ea9cae1acc801f88e1fee93b3d0b135993e03ee0",
+      "shape": "dd74d25ff2d917a38c577a3aa0a26ddecb1417dceb39b5504f2fb9a520c0b8c8"
+    },
+    "src/systems/native-surface-motion.ts": {
+      "sha": "5dd0ac7e0d017b7bf358f7687ddc7a1bf912f8329cf2c175f25d8dab57eb87d8",
+      "shape": "a4ca437d5ce23fd667d37f36add18a7835b77bcdbf165a8eb8b00234487b2e35"
+    }
+  }
+}

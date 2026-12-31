@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "feature": "COH-F015",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "cc5c89d8878b73736a6fcf17f521d5f4cbf1d88d",
+  "reviewed": [
+    "docs/specs/system-enemy-ai.md",
+    "src/systems/ai/ai-system.ts",
+    "src/systems/ai/behaviors.ts",
+    "src/systems/ai/contact-separation.ts",
+    "src/systems/ai/context.ts",
+    "src/systems/ai/runtime-state.ts",
+    "src/systems/ai/state-machine.ts",
+    "src/systems/ai/surface-navigation.ts",
+    "src/systems/pathfinding.ts",
+    "src/types/ai-types.ts"
+  ],
+  "approved": {
+    "docs/specs/system-enemy-ai.md": {
+      "sha": "c7f0e7877aff6f443ea0a30e476fcd5b789bba52adc1c7b733d078f0706a3862",
+      "shape": null
+    },
+    "src/systems/ai/ai-system.ts": {
+      "sha": "b4ff0b8dab1365eb3997c0629b4c7b800e04c5281f54ac6f92f6ae2db4e6c035",
+      "shape": "cd2d3eda1ceffac17313c8ac381505738c9dfba306516e049dc8f3c554501755"
+    },
+    "src/systems/ai/behaviors.ts": {
+      "sha": "0fdfc10ae2b1ebeb37f47a6f5abc6b7b5e0951d48c0b9275c4e2a110d61ba3b0",
+      "shape": "61e6984327b8818af97e22abe3678bc2553f49ad3fea89201c4e926233bb0644"
+    },
+    "src/systems/ai/contact-separation.ts": {
+      "sha": "1604efd39df2fbbb42ed3d559c8552e2f8c026ee940a13ab82126f9c485592e4",
+      "shape": "960f6215d97b1f9d7512c998593d953d3a368fa44390864d75dc1faed8f01f85"
+    },
+    "src/systems/ai/context.ts": {
+      "sha": "18ce0ce209cc25a99cff740cbf097994041e2c2d4b34976aa2a16f3507b4de68",
+      "shape": "394e8d0d6d6fd1b35c69c158158f8fa46669496402eef84cba00e5292a255053"
+    },
+    "src/systems/ai/runtime-state.ts": {
+      "sha": "a22d58378df5b992fea43ef5541c40d3f1f735cd771e10d30ca853b3dffa5cc0",
+      "shape": "fb194ba28d12e94ebdb190013e9e782496064aa6f823037e6ea35465f30066ee"
+    },
+    "src/systems/ai/state-machine.ts": {
+      "sha": "67bb96fd586567dad4e34b3aa0e656a1942c78e74538d81c6b54ca82c7464a1e",
+      "shape": "32f2d426c10d1d74184c5d3260f7035912b1d9fd761cd33201fe04da0a15c4ec"
+    },
+    "src/systems/ai/surface-navigation.ts": {
+      "sha": "4e90b00bf61ae55ee9794038cb51977e3f87d2ed3ea0a7b98d689f9f749aeddc",
+      "shape": "8e72eb95baa19e9d84d11807820570b1a5739d481114019b77942dbc2753f471"
+    },
+    "src/systems/pathfinding.ts": {
+      "sha": "20928435c29c85fec85f251c1cded723e4d2bc1b7ba80d8c5bd82af93fcb35c2",
+      "shape": "12aa989a2cce1c494cc7454e9098cde2b946dc9c1d8617b00ee4a946d06954d3"
+    },
+    "src/types/ai-types.ts": {
+      "sha": "d0e8ffea86516a6a21f71385c8fde11457d7b11ac673be90825efe63fa202163",
+      "shape": "7aea5868cbd47292170459567d0c4c96a9460b266a4296a430fc749092eba7ff"
+    }
+  }
+}
