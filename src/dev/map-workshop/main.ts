@@ -500,6 +500,11 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     // An archive link only selects the initial view. No uploaded geometry,
     // state or edits come back through the URL.
     const pace = !draft && !imported && !!restored.surface && args.get('analysis') === 'pace';
+    const stations = !draft && !imported && !!restored.record.searchReview?.length && args.get('analysis') === 'stations';
+    if (stations) {
+      params.set('analysis', 'stations');
+      state.searchReview = { index: 0 };
+    }
     state.itinerary = pace && args.get('itinerary') === 'detour' ? 'detour' : 'main';
     if (pace) {
       params.set('analysis', 'pace');
@@ -508,7 +513,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     window.history.replaceState(null, '', '?' + params);
     state.comparing = false;
     state.model = false;
-    state.stage = pace ? 'survey' : 'plan';
+    state.stage = pace ? 'survey' : stations ? 'enemies' : 'plan';
     state.layers = initialLayers(state.stage);
     state.facilityId = facilities(restored)[0]?.id ?? '';
     state.analysis = pace ? 'pace' : 'routes';
@@ -518,8 +523,9 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     plan.fit();
     receipt(base, load);
     display(restored);
+    if (stations) selectStation(0);
     if (earlyPreview(base) && base.record.revision === 16)
-      notice('本稿来自换岗前的天气预览，已恢复当时的巡逻。重新生成将采用现行巡逻规则。');
+      notice('本稿来自巡逻复核上线前的天气预览，已恢复当时的巡逻。重新生成将采用现行规则。');
     else if (earlyPreview(base))
       notice('已核对签名并恢复修订 15 早期预览草案。用相同种子重新生成会采用当前设施规则。');
     else if (archived) notice('已还原验收天气并核对地图签名。点击「生成」会使用当前配置。');
@@ -691,6 +697,20 @@ function placeTool(tool: Tool) {
   if (state.stage === 'static') state.layers.objects = true;
   view(false);
 }
+function selectStation(index: number) {
+  const row = draft.record.searchReview?.[index];
+  if (!state.searchReview || !row?.after) return;
+  const top = el('search-rows').scrollTop;
+  state.searchReview.index = index;
+  state.tool = 'pan';
+  const p = row.position,
+    seat = row.after.seat;
+  plan.locate({ x: (p.x + seat.x) / 2, y: (p.y + seat.y) / 2 }, draft, 5);
+  view(false);
+  el('search-rows').scrollTop = top;
+  el('search-rows').querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({ preventScroll: true });
+  canvas.scrollIntoView({ block: 'nearest' });
+}
 el('panel').onclick = (e) => {
   const b = (e.target as HTMLElement).closest('button');
   if (!b) return;
@@ -701,19 +721,7 @@ el('panel').onclick = (e) => {
     return;
   }
   if (b.dataset.searchRow !== undefined && state.searchReview && !state.comparing) {
-    const index = Number(b.dataset.searchRow);
-    const row = draft.record.searchReview?.[index];
-    if (!row?.after) return;
-    const top = el('search-rows').scrollTop;
-    state.searchReview.index = index;
-    state.tool = 'pan';
-    const p = row.position,
-      seat = row.after.seat;
-    plan.locate({ x: (p.x + seat.x) / 2, y: (p.y + seat.y) / 2 }, draft, 5);
-    view(false);
-    el('search-rows').scrollTop = top;
-    el('search-rows').querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({ preventScroll: true });
-    canvas.scrollIntoView({ block: 'nearest' });
+    selectStation(Number(b.dataset.searchRow));
     return;
   }
   if (b.id === 'toggle-changes' && !state.comparing) {

@@ -8,7 +8,12 @@ import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
 const patrols = !!process.env.TRIAL_PATROLS;
-const grade = patrols ? 'severe' : 'low';
+const stations = !!process.env.TRIAL_STATIONS;
+const examples = {
+  'crystal-fibre': ['medium', 77, 13, /空档 3\.1–5\.5 秒.*原空档 3\.0–5\.4 秒/s],
+  'cinder-ridge': ['low', 92, 11],
+  'ruptured-film': ['severe', 20261225, 18, /站位 \(292, 668\)，原为 \(292, 652\)/],
+};
 const seeds = new Map([
   ['crystal-fibre', 156],
   ['cinder-ridge', 92],
@@ -69,7 +74,10 @@ try {
     });
     try {
       const url = new URL('map-workshop.html', server.resolvedUrls.local[0]);
-      url.search = new URLSearchParams({ world, seed: String(patrols ? 156 : seeds.get(world)), grade });
+      const [grade, seed] = stations
+        ? examples[world]
+        : [patrols ? 'severe' : 'low', patrols ? 156 : seeds.get(world)];
+      url.search = new URLSearchParams({ world, seed: String(seed), grade });
       await page.goto(url.href, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#trial:enabled');
       assert(await page.locator('#last-walk').isHidden());
@@ -93,6 +101,59 @@ try {
         await page.locator('#save').click();
         const path = await (await download).path();
         return { path, file: JSON.parse(await readFile(path, 'utf8')) };
+      }
+      if (stations) {
+        await page.locator('[data-stage=enemies]').click();
+        const start = await saveDraft();
+        const toggle = page.locator('#toggle-search-review');
+        assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+        await toggle.click();
+        const rows = page.locator('[data-search-row]');
+        const [, , count, expected] = examples[world];
+        assert.equal(await rows.count(), count);
+        if (expected) {
+          assert.equal(await page.locator('[data-search-row][data-changed]').count(), 1);
+          assert.match(await rows.first().innerText(), expected);
+        }
+        const changed = rows.first();
+        await changed.click();
+        assert.equal(await changed.getAttribute('aria-pressed'), 'true');
+        const arrival = page.locator('#search-arrival');
+        const information = await arrival.innerText();
+        console.log(world, information.replace(/\s+/g, ' '));
+        assert.match(information, /从出生点步行 .* 秒抵达/);
+        assert.match(information, /抵达后首个空档 .* 秒|抵达后 60 秒内未找到完整空档/);
+        assert(await page.locator('#undo').isDisabled());
+        assert.deepEqual((await saveDraft()).file, start.file);
+        await capture('station');
+        for (const width of [1100, 760, 390]) {
+          await page.setViewportSize({ width, height: 844 });
+          assert(await arrival.evaluate((box) => box.scrollWidth <= box.clientWidth + 1));
+          assert(
+            await page
+              .locator('#search-rows')
+              .evaluate(
+                (list) =>
+                  list.scrollWidth <= list.clientWidth + 1 &&
+                  [...list.children].every((b) => b.scrollWidth <= b.clientWidth + 1),
+              ),
+            world + ' station labels overflow at ' + width,
+          );
+        }
+        await page.setViewportSize({ width: 1360, height: 840 });
+        await toggle.click();
+        assert(await page.locator('#search-review').isHidden());
+        if (world === 'cinder-ridge') {
+          url.searchParams.set('revision', '15');
+          await page.goto(url.href);
+          await page.waitForSelector('#trial:enabled');
+          await page.click('[data-stage=enemies]');
+          assert.equal(await toggle.count(), 0);
+        }
+        assert.deepEqual(errors, []);
+        assert.deepEqual(storage, []);
+        console.log('PASS', world, grade, seed, 'station review');
+        continue;
       }
       if (patrols) {
         await page.locator('[data-stage=enemies]').click();
