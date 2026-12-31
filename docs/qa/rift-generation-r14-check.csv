@@ -1,0 +1,4 @@
+world,grade,seed,revision,effectiveSeed,retries,identity,wireSha256,first,baseMs,baseCpuMs,currentMs,currentCpuMs,load1m
+crystal-fibre,low,156,14,156,0,9c340dc3,6b6bfa7ab0599554506331fb7e2b1332137968e89fc23267dd8dc644fc5632a7,base,965.58,1958.15,764.35,1758.63,8.48
+cinder-ridge,medium,92,14,45283550,1,47e5cb93,7938d3cfbf6d54d7d2828b7627e68849f448ca614e30e12392a71688a30dceab,current,1754.94,3150.42,1554.51,2907.79,8.48
+ruptured-film,low,2,14,546045426,1,ead1a503,4f896aac35012ae051403ababc9a763559e2e9fdd079165c5298feab959159e2,base,918.27,1949.63,961.31,1951.89,8.12

@@ -31,4 +31,3 @@ console.log('| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
 group('全部', records);
 const byGroup = Map.groupBy(records, row => row.world + ' / ' + row.grade);
 for (const [label, rows] of byGroup) group(label, rows);
-

@@ -113,4 +113,3 @@ if (process.send) {
     if (current.connected) current.disconnect();
   }
 }
-
