@@ -70,6 +70,7 @@ try {
       url.search = new URLSearchParams({ world, seed: String(seeds.get(world)), grade: 'low' });
       await page.goto(url.href, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#trial:enabled');
+      assert(await page.locator('#last-walk').isHidden());
       await capture('workshop');
       await page.locator('#compare').click();
       assert(await page.locator('#trial').isDisabled());
@@ -276,13 +277,17 @@ try {
         const again = await ready();
         assert(frame.isDetached());
         assert.deepEqual(again.state.probe.player, pos);
+        await again.frame.waitForFunction(() => window.__mapTrial().probe.elapsedMs > 300);
       }
       await page.locator('#trial-exit').click();
       await page.locator('#trial-window iframe').waitFor({ state: 'detached' });
       assert.equal(await page.locator('#sky').inputValue(), sky);
+      assert(await page.locator('#last-walk').isVisible());
       await page.locator('#undo').click();
       assert.equal(await page.locator('#sky').inputValue(), previous);
+      assert(await page.locator('#last-walk').isHidden());
       await page.locator('#redo').click();
+      assert(await page.locator('#last-walk').isVisible());
       const download = page.waitForEvent('download');
       await page.locator('#save').click();
       const exported = JSON.parse(await readFile(await (await download).path(), 'utf8'));
@@ -303,13 +308,31 @@ try {
         let first;
         for (const layer of [1, 0]) {
           await page.locator('[data-observe="' + layer + '"]').click();
-          const { state: current } = await ready();
+          const { state: current, frame: currentFrame } = await ready();
           assert.equal(current.probe.playerLayer, layer);
           if (first) assert.deepEqual(current.probe.player, first);
           else first = current.probe.player;
           await capture(layer ? 'watch-deck' : 'watch-under');
+          await page.keyboard.down('w');
+          await currentFrame.waitForFunction(
+            (t) => window.__mapTrial().probe.elapsedMs > t,
+            current.probe.elapsedMs + 1200,
+            { polling: 150 },
+          );
+          await page.keyboard.up('w');
           await page.locator('#trial-exit').click();
           await page.locator('#trial-window iframe').waitFor({ state: 'detached' });
+          await page.locator('#last-walk').click();
+          const dial = page.locator('#walk-clock');
+          assert(Number(await dial.getAttribute('max')) > 0);
+          await dial.press('Home');
+          assert.match(await page.locator('#walk-reading').innerText(), layer ? /^桥面/ : /^桥下/);
+          await page.locator('#walk-next').click();
+          assert(Number(await dial.inputValue()) > 0);
+          await dial.press('End');
+          await page.locator('#walk-centre').click();
+          await capture(layer ? 'walk-deck' : 'walk-under');
+          await page.locator('[data-analysis=watch]').click();
         }
         assert.deepEqual((await saveDraft()).file, exported);
         console.log(world, 'trial on both levels at', first);
@@ -329,6 +352,7 @@ try {
           const restored = (await saveDraft()).file;
           assert.equal(restored.signature, 'a9d9aa24');
           assert.equal(restored.siteRule, 1);
+          assert(await page.locator('#last-walk').isHidden());
           assert(restored.edits.some((v) => v.id === 'bridge' && v.hidden));
           await page.locator('#compare').click();
           assert.match(await page.locator('#stamp').innerText(), /早期预览.*只读/);

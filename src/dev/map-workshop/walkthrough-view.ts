@@ -1,0 +1,119 @@
+import { metresText } from '@/config/rift-distance';
+import type { Walkthrough } from './walkthrough';
+import type { Vector2 } from '@/types/game-types';
+
+const time = (ms: number) => (ms / 1000).toFixed(1);
+const marker = { injury: '#ff9470', search: '#74efce', other: '#d6c1ff', trail: '#ffcd79' };
+export function visitPanel(w: Walkthrough, model: boolean) {
+  if (model) return '<p>试走记录在平面图上显示。</p><button id="edit">回到平面图</button>';
+  const first = w.frames[0]!,
+    last = w.frames[w.frames.length - 1]!;
+  return (
+    '<h4>上次试走 · ' +
+    metresText(w.length) +
+    '　' +
+    time(last.ms - first.ms) +
+    ' 秒</h4>' +
+    '<small>桥面 ' +
+    time(w.upstairs) +
+    ' 秒　桥下 ' +
+    time(w.underneath) +
+    ' 秒　屋内 ' +
+    time(w.sheltered) +
+    ' 秒</small>' +
+    '<div class="ticker"><button id="walk-prev">上一处</button><output id="walk-time"></output><button id="walk-next">下一处</button></div>' +
+    '<input type="range" min="0" id="walk-clock" step="1" max="' +
+    (w.frames.length - 1) +
+    '" value="' +
+    w.index +
+    '" aria-label="试走时间">' +
+    '<div class="result" id="walk-reading"></div>' +
+    '<div class="tools"><button id="walk-centre">定位此处</button><button id="fit-route">查看全图</button></div>' +
+    '<p class="path-key"><span style="color:' +
+    marker.trail +
+    '">━ 试走轨迹</span>　<span style="color:' +
+    marker.injury +
+    '">● 受伤</span>　<span style="color:' +
+    marker.search +
+    '">● 翻找</span><br>' +
+    '紫点表示换区或接敌，时间按试玩时钟计算。' +
+    (w.cropped ? '仅保留最近一段。' : '') +
+    '约每 0.15 秒取样，距离和停留时间为估算值。记录跟随本页的这份草案，不写入导出文件。</p>'
+  );
+}
+
+export function mountVisit(w: Walkthrough, draw: () => void, centre: (p: Vector2) => void) {
+  const clock = document.querySelector<HTMLInputElement>('#walk-clock')!;
+  const prev = document.querySelector<HTMLButtonElement>('#walk-prev')!;
+  const next = document.querySelector<HTMLButtonElement>('#walk-next')!;
+  const last = w.frames.length - 1;
+  function show(i: number) {
+    const p = w.frames[i]!;
+    w.index = i;
+    clock.value = String(i);
+    prev.disabled = i === 0;
+    next.disabled = i === last;
+    document.getElementById('walk-time')!.textContent = time(p.ms) + ' / ' + time(w.frames[last]!.ms) + ' 秒';
+    document.getElementById('walk-reading')!.textContent = [
+      p.area + '　海拔 ' + metresText(p.height) + '　已走 ' + metresText(p.length),
+      '生命 ' + p.hp + '　污染 ' + p.pollution.toFixed(1) + '　薪柴 ' + p.fuel,
+      '近身接敌 ' + p.engaged + ' 人　翻找 ' + (w.frames[0]!.remaining - p.remaining) + ' 处',
+      p.tags.join(' · '),
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+  const jump = (i: number) => {
+    show(i);
+    draw();
+  };
+  clock.oninput = (e) => {
+    e.stopPropagation();
+    jump(clock.valueAsNumber);
+  };
+  clock.onchange = (e) => e.stopPropagation();
+  prev.onclick = () => jump([...w.events].reverse().find((i) => i < w.index) ?? 0);
+  next.onclick = () => jump(w.events.find((i) => i > w.index) ?? last);
+  document.getElementById('walk-centre')!.onclick = () => centre(w.frames[w.index]!);
+  show(w.index);
+}
+
+export function drawVisit(g: CanvasRenderingContext2D, w: Walkthrough, scale: number, x: number, y: number) {
+  g.save();
+  g.translate(x, y);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.beginPath();
+  for (let i = 0; i <= w.index; i++) {
+    const p = w.frames[i]!;
+    g.lineTo(p.x * scale, p.y * scale);
+  }
+  g.lineWidth = 5;
+  g.strokeStyle = '#0c1819';
+  g.stroke();
+  g.lineWidth = 2.8;
+  g.strokeStyle = marker.trail;
+  g.stroke();
+  function dot(p: Vector2, size: number, colour: string) {
+    g.beginPath();
+    g.arc(p.x * scale, p.y * scale, size, 0, Math.PI * 2);
+    g.strokeStyle = '#0c1819';
+    g.lineWidth = 2.4;
+    g.stroke();
+    g.fillStyle = colour;
+    g.fill();
+  }
+  for (const i of w.events) {
+    if (i > w.index) break;
+    const p = w.frames[i]!;
+    dot(
+      p,
+      p.hurt || p.searched ? 5 : 3.5,
+      p.hurt ? marker.injury : p.searched ? marker.search : marker.other,
+    );
+  }
+  const at = w.frames[w.index]!;
+  dot(at, 8, '#162628');
+  dot(at, 5, at.hurt ? marker.injury : at.searched ? marker.search : marker.trail);
+  g.restore();
+}

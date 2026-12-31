@@ -13,6 +13,8 @@ import { mountPlayback, playback } from './rehearsal-view';
 import { bridgeView } from './vantage';
 import type { Overlays } from './plan-survey';
 import { openTrial } from './trial';
+import { reviewVisit, walkthroughs } from './walkthrough';
+import { mountVisit } from './walkthrough-view';
 import type { RiftGenerationWire } from '@/generation/rift-generation-protocol';
 import type { Vector2 } from '@/types/game-types';
 import {
@@ -137,7 +139,9 @@ function draw() {
   const frame = step() < 4 ? { ...f, land: step() === 0 ? f.record.blocks : f.record.core } : f;
   const overlays: Overlays = {};
   const active = !state.comparing && state.stage === 'survey';
-  if (active && state.analysis === 'pace') {
+  if (active && state.analysis === 'walk') {
+    overlays.visit = walkthroughs.get(f);
+  } else if (active && state.analysis === 'pace') {
     overlays.playback = playback(f, state, check);
   } else if (active && state.analysis === 'watch') {
     overlays.watch = bridgeView(f, check);
@@ -276,12 +280,29 @@ function refresh() {
   el('stamp').textContent = !f.surface
     ? '历史底图　/　修订 14'
     : state.comparing
-      ? early ? '修订 15 早期预览　/　只读' : '正式底图　/　只读'
+      ? early
+        ? '修订 15 早期预览　/　只读'
+        : '正式底图　/　只读'
       : draft === base
         ? '正式生成　/　可编辑'
         : (early ? '修订 15 早期预览' : '独立草案') + (unsaved() ? '　/　尚未导出' : '　/　已保存');
   el('legend').innerHTML = step() < 2 ? '' : legend(layers(), model);
   el('panel').innerHTML = panelHTML(f, state, check);
+  const walk = !state.comparing && walkthroughs.get(f);
+  const reviewing = state.stage === 'survey' && state.analysis === 'walk';
+  const lastWalk = button('last-walk');
+  lastWalk.hidden = !walk;
+  if (walk) {
+    lastWalk.textContent =
+      '上次试走　' + metresText(walk.length) + (reviewing ? '　·　回看中' : '　·　查看轨迹');
+    lastWalk.setAttribute('aria-pressed', String(reviewing));
+    if (reviewing && !model) {
+      mountVisit(walk, draw, (p) => {
+        plan.locate(p, f, 2.2);
+        draw();
+      });
+    }
+  }
   if (!model && !state.comparing && state.stage === 'survey' && state.analysis === 'pace') {
     const session = playback(f, state, check);
     if (session) stopPlayback = mountPlayback(session, state, draw);
@@ -346,6 +367,7 @@ function display(f: Field) {
   state.trace = [];
   state.sightLayer = 0;
   draft = f;
+  if (state.analysis === 'walk' && !walkthroughs.has(f)) state.analysis = 'routes';
   check = inspect(shown());
   refresh();
 }
@@ -399,7 +421,8 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     plan.fit();
     receipt(base);
     display(restored);
-    if (earlyPreview(base)) notice('已核对签名并恢复修订 15 早期预览草案。用相同种子重新生成会采用当前设施规则。');
+    if (earlyPreview(base))
+      notice('已核对签名并恢复修订 15 早期预览草案。用相同种子重新生成会采用当前设施规则。');
     else if (imported) notice('已核对底图签名并恢复草案。');
   } catch (error) {
     notice(ticket.signal.aborted ? '生成已取消。' : '无法生成或导入。' + String(error));
@@ -454,9 +477,36 @@ function startTrial(near?: Facility, layer?: number) {
     facing = quantizeFacing4(Math.atan2(towards.y - p.y, towards.x - p.x), 'right', 0);
   }
   stopPlayback?.();
-  openTrial(trialSource, JSON.stringify(file), facing, layer === 1);
+  const tried = draft;
+  const surface = check.surface;
+  openTrial(
+    trialSource,
+    JSON.stringify(file),
+    (visit) => {
+      if (draft !== tried || !surface) return;
+      walkthroughs.set(tried, reviewVisit(surface, visit));
+      refresh();
+      if (state.analysis !== 'walk') notice('试走记录已就绪。点击「上次试走」可查看受伤、翻找和换层位置。');
+    },
+    facing,
+    layer === 1,
+  );
 }
 button('trial').onclick = () => startTrial();
+button('last-walk').onclick = () => {
+  if (request || state.comparing || !walkthroughs.has(draft)) return;
+  clearTimeout(noteTimer);
+  el('notice').hidden = true;
+  state.stage = 'survey';
+  state.layers = initialLayers('survey');
+  state.tool = 'pan';
+  state.analysis = 'walk';
+  state.routeChoice = -1;
+  state.trace = [];
+  plan.fit();
+  view(false);
+  document.querySelector('aside')!.scrollTop = 0;
+};
 button('save').onclick = () => {
   const blob = new Blob([JSON.stringify(serialize(draft))], { type: 'application/json' });
   const a = document.createElement('a');

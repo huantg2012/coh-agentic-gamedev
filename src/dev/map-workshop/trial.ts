@@ -1,6 +1,7 @@
 import type { RiftGenerationWire } from '@/generation/rift-generation-protocol';
 
 import type { Facing4 } from '@/types/game-types';
+import { appendVisit, newVisit, type Visit } from './walkthrough';
 
 export interface TrialInput {
   kind: 'workshop-start';
@@ -12,14 +13,22 @@ export interface TrialInput {
 
 // Keep game singletons (including audio, inventory and input) in a disposable
 // document. The parent always owns the exit control, even on a broken load.
-export function openTrial(wire: RiftGenerationWire, draft: string, facing?: Facing4, onDeck = false) {
+export function openTrial(
+  wire: RiftGenerationWire,
+  draft: string,
+  collect: (v: Visit) => void,
+  facing?: Facing4,
+  onDeck = false,
+) {
   const dialog = document.querySelector<HTMLDialogElement>('#trial-window')!;
   if (dialog.open || !import.meta.env.DEV) return;
   const exit = document.querySelector<HTMLButtonElement>('#trial-exit')!;
   const reset = document.querySelector<HTMLButtonElement>('#trial-reset')!;
   let frame: HTMLIFrameElement | undefined;
+  let visit = newVisit();
   function start() {
     frame?.remove();
+    visit = newVisit();
     frame = document.createElement('iframe');
     frame.title = '试玩当前裂隙草案';
     frame.src = './map-trial.html';
@@ -27,6 +36,7 @@ export function openTrial(wire: RiftGenerationWire, draft: string, facing?: Faci
   }
   function receive(event: MessageEvent) {
     if (event.origin !== location.origin || !frame || event.source !== frame.contentWindow) return;
+    if (event.data?.kind === 'workshop-sample') appendVisit(visit, event.data.point);
     if (event.data === 'workshop-exit') dialog.close();
     if (event.data === 'workshop-ready') {
       // postMessage makes one structured clone. Never transfer buffers from
@@ -45,6 +55,7 @@ export function openTrial(wire: RiftGenerationWire, draft: string, facing?: Faci
     exit.onclick = reset.onclick = dialog.onclose = dialog.oncancel = null;
     frame?.remove();
     frame = undefined;
+    if (visit.samples.length) collect(visit);
   };
   dialog.showModal();
   start();

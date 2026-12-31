@@ -1,4 +1,6 @@
 import { rehearsalPanel } from './rehearsal-view';
+import { walkthroughs } from './walkthrough';
+import { visitPanel } from './walkthrough-view';
 import { metresText, riftMetres } from '@/config/rift-distance';
 import { facilityRoutes, type FacilityRoute } from './facility-route';
 import { bridgeView, sightCutoff, vantageColors } from './vantage';
@@ -130,6 +132,10 @@ export function surveyPanel(f: Field, s: PanelState, check: Inspection) {
       )
       .join('') +
     '</div>';
+  if (s.analysis === 'walk') {
+    const record = walkthroughs.get(f);
+    if (record) return tabs + visitPanel(record, s.model);
+  }
   if (s.analysis === 'routes') return tabs + itinerary(check) + facilityPanel(f, s, check);
   if (s.analysis === 'pace') return tabs + rehearsalPanel(f, s, check);
   if (s.analysis === 'watch') return tabs + observation(f, s, check);

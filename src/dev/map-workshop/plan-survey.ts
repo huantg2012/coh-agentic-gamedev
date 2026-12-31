@@ -12,6 +12,7 @@ export interface Overlays {
   post?: number;
   via?: FacilityRoute;
   playback?: import('./rehearsal-view').Playback;
+  visit?: import('./walkthrough').Walkthrough;
 }
 const images = new WeakMap<Vantage, HTMLCanvasElement>();
 function drawWatch(g: CanvasRenderingContext2D, f: Field, w: Vantage) {

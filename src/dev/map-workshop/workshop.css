@@ -682,6 +682,16 @@ summary {
   overflow: hidden;
   margin: 12px 6px 0;
 }
+#last-walk {
+  width: 100%;
+  margin-top: 7px;
+  font-size: 13px;
+}
+#walk-reading {
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+#walk-clock,
 #clock {
   display: block;
   width: 100%;

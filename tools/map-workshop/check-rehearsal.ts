@@ -8,6 +8,7 @@ import { draftPatrols } from '@/dev/map-workshop/draft-patrols';
 import { facilities } from '@/dev/map-workshop/facilities';
 import { distance, fromProduction } from '@/dev/map-workshop/model';
 import { rehearse } from '@/dev/map-workshop/rehearsal';
+import { appendVisit, newVisit, reviewVisit, walkthroughs } from '@/dev/map-workshop/walkthrough';
 import { inspect } from '@/dev/map-workshop/terrain';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
 import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
@@ -136,6 +137,42 @@ for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
     }
     if (reference) {
       const room = facilities(f).find((q) => q.type === 'building')!;
+      // Detached trial samples use the true floor, exclude paused time and
+      // stay attached only to the exact draft object.
+      const d = s.decks[0]!;
+      const start = {
+        x: d.x,
+        y: d.y,
+        ms: 10,
+        hp: 100,
+        pollution: 15,
+        fuel: 0,
+        layer: 1,
+        remaining: 4,
+        engaged: 0,
+      };
+      const visit = newVisit();
+      appendVisit(visit, start);
+      appendVisit(visit, { ...start, ms: NaN });
+      appendVisit(visit, { ...start, hp: 10 });
+      appendVisit(visit, { ...start, ms: 210, layer: 0, hp: 90, engaged: 1 });
+      const opened = { ...start, ms: 510, layer: 0, x: room.x, y: room.y, hp: 90, remaining: 3, fuel: 1 };
+      appendVisit(visit, opened);
+      appendVisit(visit, { ...opened, ms: 910 });
+      const walk = reviewVisit(s, visit);
+      assert.deepEqual(
+        walk.frames.map((p) => p.area),
+        ['桥面', '桥下', '屋内', '屋内'],
+      );
+      assert.deepEqual(walk.events, [1, 2]);
+      assert(walk.frames[1]!.hurt && walk.frames[2]!.searched);
+      assert.equal(walk.frames[0]!.height - walk.frames[1]!.height, d.rise);
+      assert.deepEqual([walk.upstairs, walk.underneath, walk.sheltered], [200, 300, 400]);
+      near(walk.length, Math.hypot(room.x - d.x, room.y - d.y));
+      walkthroughs.set(f, walk);
+      assert(!walkthroughs.has({ ...f }));
+      for (let ms = 1000; ms < 7000; ms++) appendVisit(visit, { ...start, ms });
+      assert(visit.cropped && visit.samples.length <= 6000);
       const indoor = rehearse(f, c, 'main', room.id)!;
       assert.deepEqual(
         indoor.options.map((o) => o.way),

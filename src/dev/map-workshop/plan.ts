@@ -2,6 +2,7 @@ import type { Vector2 } from '@/types/game-types';
 import { center, colors, colonyArea, distance, isEnemy, labels, limit, type Field, type Pin } from './model';
 import type { Inspection } from './terrain';
 import { drawPlayback } from './rehearsal-view';
+import { drawVisit } from './walkthrough-view';
 import { drawSurvey, placeNames, tint, type Overlays } from './plan-survey';
 import type { TracePoint } from './survey';
 
@@ -341,6 +342,7 @@ export class Plan {
     }
     if (overlays.playback) drawPlayback(g, overlays.playback, s, ox, oy);
     if (stepIndex === 4) placeNames(check, l, trace, s, ox, oy, text);
+    if (overlays.visit) drawVisit(g, overlays.visit, s, ox, oy);
     if (overlays.watch) {
       const w = overlays.watch;
       text('桥心', ox + w.origin.x * s, oy + w.origin.y * s - 15, '#fff7c3');
