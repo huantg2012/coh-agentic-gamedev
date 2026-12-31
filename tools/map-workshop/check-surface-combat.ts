@@ -7,6 +7,7 @@ import type { GeneratedRiftLayout } from '@/generation/types';
 import { packSurface, type RiftDeck } from '@/generation/world-study/rift-surface';
 import { specimen } from '@/systems/arsenal/cases';
 import { FieldArsenal, type FieldBindings } from '@/systems/arsenal/field';
+import { availableItem } from '@/systems/arsenal/melee';
 import { resolvePrimaryAssimilation } from '@/systems/assimilation-system';
 import { CatalogAbilityRuntime, validateCatalogAbilityRuntimeState } from '@/systems/catalog-ability-runtime';
 import { CombatSystem, type CombatFeedback } from '@/systems/combat-system';
@@ -24,12 +25,12 @@ const tileMap = { cols: 60, rows: 60, tileSize: 8, tiles: Array.from({ length: 6
 
 // Exercise real equipment, strike prediction, durability payments and both
 // attack clocks. Only the scene, view and drawing callbacks are inert.
-function battle(cover = 0, bridge = false, weapon = 'crowbar') {
+function battle(cover = 0, bridge: boolean | 'ramp' = false, weapon = 'crowbar') {
   const heights = new Float32Array(3600);
   const surface = packSurface({ tileMap } as GeneratedRiftLayout,
     { archetype: 'ridge', name: '', links: [], places: [] }, heights, new Float32Array(3600),
     cover ? [{ x: 240, y: 240, sizeX: 16, sizeY: 64, height: cover, bottom: 0, kind: 'cover', place: '' }] : [],
-    bridge ? [deck] : []);
+    bridge === 'ramp' ? [{ ...deck, x: deck.x + 88 }] : bridge ? [deck] : []);
   const layer = { player: 0, hunter: 0 }, grid = new TileGrid(tileMap, surface);
   grid.sightLayer = () => layer.player;
   const combat = new CombatSystem(), store = new InventoryStore(), events: CombatFeedback[] = [];
@@ -38,10 +39,11 @@ function battle(cover = 0, bridge = false, weapon = 'crowbar') {
   state.equipment.weaponId = item.id;
   assert(store.loadState(state));
   assert(store.beginRun('arena', { catalogVersion: 'contaminant-v1', lootAlgorithmVersion: 1,
-    combatRulesVersion: 2, arsenalVersion: 8, meleeVersion: 2 }).ok);
+    combatRulesVersion: 2, arsenalVersion: 8, ...(weapon === 'speargun' ? {} : { meleeVersion: 2 }) }).ok);
   const field = new FieldArsenal(store, {
     position: () => player, p: () => 0, chasing: () => false, growth: () => 1, wardBonus: () => 0,
-    shotBlocked: () => false, silenced: () => false, change() {}, noise() {}, changed() {}, message: assert.fail,
+    shotBlocked: () => !grid.isWalkableAt(240, 240),
+    silenced: () => false, change() {}, noise() {}, changed() {}, message: assert.fail,
   } as FieldBindings);
   const view = {
     getId: () => 'hunter', getPosition: () => enemy, getFacingAngle: () => Math.PI, engaged: false,
@@ -75,6 +77,23 @@ function battle(cover = 0, bridge = false, weapon = 'crowbar') {
   }
   return { layer, combat, events, focus, grid, surface, tick, swing, windup,
     preview: () => combat.visibleStrike(() => true)?.firstContact, life: () => field.weapon!.usesRemaining };
+}
+
+// Projectile weapons only exist in pre-combo runs. Exercise their compatibility
+// branch without putting them back in the loadout pool for new departures.
+assert(!availableItem(specimen('speargun'), 2));
+for (const shot of [battle(22, false, 'speargun'), battle(0, 'ramp', 'speargun')]) {
+  if (shot.surface.decks.length) shot.layer.player = shot.layer.hunter = 1;
+  assert(!shot.grid.isWalkableAt(240, 240), 'a ground walk test rejects both the sill and the ramp');
+  assert.equal(shot.preview(), 'body:hunter');
+  shot.swing(1);
+  assert.equal(shot.events[0]?.kind, 'hit');
+}
+{
+  const shot = battle(50, false, 'speargun');
+  assert.equal(shot.preview(), undefined);
+  shot.swing(1);
+  assert.equal(shot.events[0]?.kind, 'miss');
 }
 
 for (const height of [16, 22]) {

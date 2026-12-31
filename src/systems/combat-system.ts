@@ -1036,7 +1036,9 @@ export class CombatSystem implements CombatSystemAPI {
           host: t.hostId,
           distance,
           angle: distance ? (Math.atan2(Math.sin(delta), Math.cos(delta)) * 180) / Math.PI : 0,
-          gap: a.mode === 'shot' && field.live.shotBlocked(origin, pos),
+          // playerStrikeClear has already checked a 3D ray, including void.
+          // Ground walkability would veto clear shots over a low wall or ramp.
+          gap: a.mode === 'shot' && !this.occluders.surface && field.live.shotBlocked(origin, pos),
           t,
           pos: { x: pos.x, y: pos.y },
         },
