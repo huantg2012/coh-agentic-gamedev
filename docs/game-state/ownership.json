@@ -28,6 +28,34 @@
   ],
   "rules": [
     {
+      "id": "rift-district-generation",
+      "primary": "COH-F011",
+      "related": ["COH-F012", "COH-F013", "COH-F052"],
+      "include": ["data/rift-districts.csv", "data/rift-relief.csv", "src/generated/rift-districts.ts", "src/generated/rift-relief.ts", "src/generation/world-study/district-land.ts", "src/generation/world-study/rift-districts.ts", "src/generation/world-study/rift-facilities.ts", "src/generation/world-study/rift-relief.ts", "src/generation/world-study/compile-rift-surface.ts"],
+      "reason": "正式地图用冻结的分区和地貌配方生成区域、搜索路线、建筑、桥梁及地形。"
+    },
+    {
+      "id": "rift-surface",
+      "primary": "COH-F012",
+      "related": ["COH-F006", "COH-F007", "COH-F009", "COH-F015"],
+      "include": ["src/generation/world-study/rift-surface.ts", "src/systems/crystal/rift-structures.ts", "src/systems/crystal/terrain-drape.ts"],
+      "reason": "地表查询和场景构件共同确定落脚高度、遮挡、跨层通路与地面表现。"
+    },
+    {
+      "id": "rift-surface-motion",
+      "primary": "COH-F006",
+      "related": ["COH-F012"],
+      "include": ["src/systems/native-surface-motion.ts"],
+      "reason": "守灯人移动时按身体宽度检查沿途阻挡和楼层转换。"
+    },
+    {
+      "id": "map-workshop",
+      "primary": "COH-F048",
+      "related": ["COH-F011", "COH-F012", "COH-F013"],
+      "include": ["src/dev/map-workshop/*.ts", "src/dev/map-workshop/*.css", "src/systems/crystal/trial-weather.ts"],
+      "reason": "地图工坊用正式底图编辑草案，比较路线，在隔离环境中验证视野、地貌与调试天气。"
+    },
+    {
       "id": "battle-hud",
       "primary": "COH-F032",
       "include": ["src/ui/dom/battle-hud*.ts", "src/systems/crystal/battle-readout*.ts", "src/systems/crystal/gear-readout*.ts"],
