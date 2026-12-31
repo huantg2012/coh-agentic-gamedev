@@ -25,7 +25,7 @@ export async function loadWorkshopMap(
   const { world, seed, grade } = source;
   const revision14 = () => createR100AutomaticRecipe(world, seed, grade, true, true);
   const district = () => createR100DistrictRecipe(world, seed, grade);
-  const environment = () => createR100EnvironmentRecipe(world, seed, grade);
+  const environment = () => createR100EnvironmentRecipe(world, seed, grade, imported?.baseWeather);
   const current = () => createR100ProductionRecipe(world, seed, grade);
   const preview = () => createEarlyWorkshopRecipe(world, seed, grade);
   const revision = imported?.revision ?? version;

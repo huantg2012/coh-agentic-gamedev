@@ -1,4 +1,5 @@
-import { RIFT_WEATHER } from '@/generated/rift-weather';
+import { RIFT_WEATHER } from '../../generated/rift-weather';
+import { sampleClimate, type RiftClimate } from './rift-climate';
 import type { PollutionGrade } from './pollution-grade';
 import { deckRise, groundHeight, lintelThickness, type RiftSurface } from './rift-surface';
 
@@ -19,15 +20,23 @@ export interface RiftWeather {
   };
 }
 
-export function createWeather(world: string, grade: PollutionGrade, seed: number): RiftWeather {
-  const row = RIFT_WEATHER.find((v) => v.worldId === world && v.grade === grade);
+let climates: readonly RiftClimate[] = RIFT_WEATHER;
+
+/** A development table update affects only new requests. Neither a live
+ * expedition nor the editable draft may be reset by hot replacement. */
+export function currentClimate(world: string, grade: PollutionGrade) {
+  const row = climates.find((v) => v.worldId === world && v.grade === grade);
   if (!row) throw Error('没有对应的裂隙天气配置。');
-  const { sky, light, fog, intensity, wind, period, swing, mask } = row;
-  // Scramble once for the prevailing direction and starting phase.
-  let k = Math.imul(seed ^ (seed >>> 16), 0x7feb352d);
-  k = Math.imul(k ^ (k >>> 15), 0x846ca68b);
-  const phase = ((k ^ (k >>> 16)) >>> 0) % 100;
-  return { sky, light, fog, intensity, wind: k < 0 ? -wind : wind, cycle: { period, phase, swing, mask } };
+  return row;
+}
+export function createWeather(world: string, grade: PollutionGrade, seed: number): RiftWeather {
+  return sampleClimate(currentClimate(world, grade), seed);
+}
+
+if (import.meta.hot) {
+  import.meta.hot.accept('../../generated/rift-weather', (next) => {
+    if (next?.RIFT_WEATHER) climates = next.RIFT_WEATHER;
+  });
 }
 
 const within = (v: number, a: number, b: number) => Number.isFinite(v) && v >= a && v <= b;

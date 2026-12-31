@@ -1,7 +1,7 @@
 import { BASIN_FAUNA } from '@/generated/basin-fauna';
 import { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
-import { createWeather, validWeather } from './rift-weather';
+import { createWeather, validWeather, type RiftWeather } from './rift-weather';
 import { createRiftRelief, validRiftRelief } from './rift-relief';
 import { createRiftDistrictPolicy, validRiftDistrictPolicy } from './rift-districts';
 import { createHunt, validHunt } from './field-pressure';
@@ -148,9 +148,9 @@ export function createR100DistrictRecipe(worldId: string, seed: number, grade: P
 }
 
 /** Revision 16 is explicit so the two revision-15 site rules remain replayable. */
-export function createR100EnvironmentRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
+export function createR100EnvironmentRecipe(worldId: string, seed: number, grade: PollutionGrade, original?: RiftWeather): WorldProductionRecipeV3 {
   const { package: previous, ...base } = createR100DistrictRecipe(worldId, seed, grade);
-  const frozen = { ...base, weather: createWeather(worldId, grade, seed) };
+  const frozen = { ...base, weather: original ? structuredClone(original) : createWeather(worldId, grade, seed) };
   return { ...frozen, package: { ...previous, algorithmRevision: 16,
     dependencyHash: dependencyHash(frozen, previous.materials, 16) } };
 }
@@ -243,7 +243,7 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     const recipe = value as WorldProductionRecipeV3, native = recipe.nativeDefinition, pack = recipe.package;
     const hunt = recipe.contentDefinition?.hunt;
     if (pack?.algorithmRevision === 16) {
-      if (!validWeather(recipe.weather, true) || recipe.weather.sky === 'clear' || recipe.relief?.siteRule !== 2)
+      if (!validWeather(recipe.weather, true) || recipe.relief?.siteRule !== 2)
         return false;
     } else if ('weather' in recipe) return false;
     if (pack?.algorithmRevision === 15 || pack?.algorithmRevision === 16) {

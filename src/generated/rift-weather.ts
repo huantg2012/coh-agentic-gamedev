@@ -10,7 +10,8 @@ export const RIFT_WEATHER = [
     "wind": 12,
     "period": 46,
     "swing": 18,
-    "mask": 12
+    "mask": 12,
+    "offset": 0
   },
   {
     "worldId": "crystal-fibre",
@@ -22,7 +23,8 @@ export const RIFT_WEATHER = [
     "wind": 18,
     "period": 39,
     "swing": 25,
-    "mask": 12
+    "mask": 12,
+    "offset": 0
   },
   {
     "worldId": "crystal-fibre",
@@ -34,7 +36,8 @@ export const RIFT_WEATHER = [
     "wind": 28,
     "period": 33,
     "swing": 31,
-    "mask": 12
+    "mask": 12,
+    "offset": 0
   },
   {
     "worldId": "cinder-ridge",
@@ -46,7 +49,8 @@ export const RIFT_WEATHER = [
     "wind": 14,
     "period": 40,
     "swing": 20,
-    "mask": 15
+    "mask": 15,
+    "offset": 0
   },
   {
     "worldId": "cinder-ridge",
@@ -58,7 +62,8 @@ export const RIFT_WEATHER = [
     "wind": 24,
     "period": 35,
     "swing": 29,
-    "mask": 15
+    "mask": 15,
+    "offset": 0
   },
   {
     "worldId": "cinder-ridge",
@@ -70,7 +75,8 @@ export const RIFT_WEATHER = [
     "wind": 32,
     "period": 31,
     "swing": 32,
-    "mask": 15
+    "mask": 15,
+    "offset": 0
   },
   {
     "worldId": "ruptured-film",
@@ -82,7 +88,8 @@ export const RIFT_WEATHER = [
     "wind": 18,
     "period": 44,
     "swing": 22,
-    "mask": 20
+    "mask": 20,
+    "offset": 0
   },
   {
     "worldId": "ruptured-film",
@@ -94,7 +101,8 @@ export const RIFT_WEATHER = [
     "wind": 27,
     "period": 36,
     "swing": 29,
-    "mask": 20
+    "mask": 20,
+    "offset": 0
   },
   {
     "worldId": "ruptured-film",
@@ -106,6 +114,7 @@ export const RIFT_WEATHER = [
     "wind": 36,
     "period": 32,
     "swing": 33,
-    "mask": 20
+    "mask": 20,
+    "offset": 0
   }
 ] as const;

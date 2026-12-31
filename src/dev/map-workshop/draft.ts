@@ -40,6 +40,7 @@ export function serialize(f: Field) {
     heights: Array.from(f.heights),
     pins: f.pins,
     rocks,
+    ...(f.surface?.weather?.cycle ? { baseWeather: f.surface.weather } : {}),
     weather: f.weather,
   };
 }
@@ -60,7 +61,15 @@ export function readDraft(text: string) {
       ? siteRule === 2
       : siteRule === undefined || (revision === 15 && (siteRule === 1 || siteRule === 2)),
   );
-  return { source, revision, signature, siteRule, restore: (base: Field) => restore(base, draft, revision) };
+  if ('baseWeather' in draft) requireDraft(revision === 16 && validWeather(draft.baseWeather, true));
+  return {
+    source,
+    revision,
+    signature,
+    siteRule,
+    baseWeather: draft.baseWeather,
+    restore: (base: Field) => restore(base, draft, revision),
+  };
 }
 
 function restore(base: Field, d: Draft, revision: number): Field {
@@ -86,6 +95,7 @@ function restore(base: Field, d: Draft, revision: number): Field {
       d.heights.every((h, i) => (base.surface || land[i] ? valid(h, -90, 180) : h === 0)),
   );
   requireDraft(validWeather(d.weather, revision === 16));
+  if (d.baseWeather) requireDraft(JSON.stringify(d.baseWeather) === JSON.stringify(base.surface?.weather));
   const point = (p: { x: number; y: number }) =>
     p && Number.isFinite(p.x) && Number.isFinite(p.y) && inside(base, p);
   requireDraft(Array.isArray(d.pins) && d.pins.length <= pinLimit);

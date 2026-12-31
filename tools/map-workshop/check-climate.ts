@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { climateError, editClimate, sampleClimate } from '@/generation/world-study/rift-climate';
 import {
   createWeather,
   footstepScale,
@@ -19,6 +20,21 @@ for (const [world, sky] of [
     for (const seed of [0, 2, 49, 156, 0xffffffff]) {
       const w = createWeather(world, grade, seed);
       assert(validWeather(w, true));
+      const rule = editClimate(world, grade, seed, w);
+      assert.equal(climateError(rule), '');
+      for (const next of [seed, 1234, 0xfffffffe]) {
+        assert.deepEqual(sampleClimate(rule, next), createWeather(world, grade, next));
+      }
+      const edited = { ...w, wind: -w.wind, cycle: { ...w.cycle!, phase: 53 } };
+      const shifted = editClimate(world, grade, seed, edited);
+      assert.deepEqual(sampleClimate(shifted, seed), edited);
+      const next = sampleClimate(shifted, seed + 1);
+      const original = createWeather(world, grade, seed + 1);
+      assert.equal(next.wind, -original.wind);
+      assert.equal(
+        (next.cycle!.phase + 100 - original.cycle!.phase) % 100,
+        (53 + 100 - w.cycle!.phase) % 100,
+      );
       assert(!validWeather(w, false));
       assert.equal(w.sky, sky);
       const { phase, period, swing, mask } = w.cycle!;
