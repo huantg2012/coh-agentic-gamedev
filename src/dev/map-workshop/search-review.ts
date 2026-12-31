@@ -132,7 +132,7 @@ function comparePanel(f: Field, row: SearchReview, state: SearchSelection) {
 
 function estimatePanel(r: SearchReview, a: SearchArrival, nearby: boolean) {
   const delay = 'reason' in a || a.startMs === undefined ? '' : a.startMs - a.arrivalMs < 100
-    ? '抵达时已有空档。'
+    ? a.startMs === a.arrivalMs ? '抵达时已有空档。' : '抵达后不到 0.1 秒就有空档。'
     : '距空档约 ' + seconds(a.startMs - a.arrivalMs) + ' 秒，等候处仍可能暴露。';
   const detail = 'reason' in a
     ? a.reason

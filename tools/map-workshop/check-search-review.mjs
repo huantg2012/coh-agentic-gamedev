@@ -156,6 +156,10 @@ assert.equal(offsetText(exitGuide, here), '距同层参照线 0.0 米');
 assert.match(searchReviewPanel(scene, { index: 1, arrival: result }), /预演到这里的路线/);
 assert.match(searchReviewPanel(scene, { index: 1, arrival: result }), /抵达后首个空档 3.2–5.6 秒/);
 assert.match(searchReviewPanel(scene, { index: 1, arrival: result }), /抵达时已有空档/);
+assert.match(
+  searchReviewPanel(scene, { index: 1, arrival: { ...result, arrivalMs: 3120 } }),
+  /抵达后不到 0\.1 秒就有空档/,
+);
 assert.match(searchReviewPanel(scene, { index: 1, arrival: { ...result, startMs: 5300 } }), /距空档约 2\.1 秒/);
 drawSearchReview(g, row, 1, 0, 0, result);
 assert.match(labels.at(-1), /3.2–5.6 秒/);

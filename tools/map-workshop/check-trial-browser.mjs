@@ -293,6 +293,56 @@ try {
           assert.deepEqual((await saveDraft()).file, start.file);
           assert(await page.locator('#undo').isDisabled());
         }
+        if (world === 'crystal-fibre' || world === 'ruptured-film') {
+          // The plan is still anchored to the same resource. Switching the
+          // end of an approach must not put anything in the undo history.
+          const crystal = world === 'crystal-fibre';
+          const station = crystal ? 'r100-kindling-deep-1' : 'r100-contaminant-deep-1';
+          url.search = new URLSearchParams({
+            world, seed: '2', grade: 'medium', revision: '16', analysis: 'stations', station,
+          });
+          await page.goto(url.href);
+          await page.waitForSelector('#trial:enabled');
+          const original = await arrival.innerText();
+          const first = (await saveDraft()).file;
+          assert.match(original, crystal ? /抵达后 60 秒内未找到完整空档/ : /17\.8–20\.2 秒/);
+          await page.click('#compare-seat');
+          const box = page.locator('#seat-result');
+          if (crystal) {
+            assert.match(await box.innerText(), /一分钟内无空档.*附近站位 \(1460, 1260\).*48\.8 秒可开始/s);
+            const alt = page.locator('[data-seat="nearby"]');
+            assert.equal(await alt.getAttribute('aria-pressed'), 'true');
+            const nearby = await arrival.innerText();
+            assert.match(nearby, /附近站位.*21\.3 秒抵达.*48\.8–51\.2 秒.*等候处仍可能暴露/s);
+            await capture('nearby');
+            await page.setViewportSize({ width: 320, height: 844 });
+            assert(await box.evaluate((p) => p.scrollWidth <= p.clientWidth + 1 &&
+              [...p.children].every((c) => c.scrollWidth <= c.clientWidth + 1)));
+            await page.click('[data-seat="original"]');
+            assert.equal(await arrival.innerText(), original);
+            await alt.click();
+            assert.equal(await arrival.innerText(), nearby);
+            await page.setViewportSize({ width: 1360, height: 840 });
+            await page.click('#approach-station');
+            await clock.press('End');
+            assert.match(await page.innerText('#panel'), /附近站位/);
+            assert.equal(await page.innerText('#read-clock'), '21.3 / 21.3 秒');
+            await page.click('#back-station');
+            assert.equal(await arrival.innerText(), nearby);
+          } else {
+            assert.match(await box.innerText(), /附近/);
+            assert.equal(await page.locator('[data-seat]').count(), 0);
+            assert.equal(await arrival.innerText(), original);
+          }
+          assert(await page.locator('#undo').isDisabled());
+          assert.deepEqual((await saveDraft()).file, first);
+          await page.click('#scatter');
+          assert.equal(await box.count(), 0);
+          await page.click('#undo');
+          assert.equal(await box.count(), 0);
+          assert.deepEqual((await saveDraft()).file, first);
+          assert(await page.locator('#undo').isDisabled());
+        }
         if (world === 'cinder-ridge') {
           url.searchParams.set('revision', '15');
           await page.goto(url.href);
