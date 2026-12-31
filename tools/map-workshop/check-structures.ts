@@ -1,0 +1,153 @@
+/** TSX_DISABLE_CACHE=1 node --import tsx tools/map-workshop/check-structures.ts */
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import { keeperEyeHeight } from '@/config/rift-distance';
+import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
+import {
+  deckCross, deckLong, deckPoint, floorHeight, groundHeight, type RiftSurface, type RiftDeck,
+} from '@/generation/world-study/rift-surface';
+import { buildRiftStructures } from '@/systems/crystal/rift-structures';
+
+const near = (a:number, b:number, tag:string) => assert(Math.abs(a-b)<.0003, tag+' · '+a+' / '+b);
+const down = new T.Vector3(0,-1,0);
+function hit(meshes:T.Mesh[], start:T.Vector3, end:T.Vector3) {
+  return new T.Raycaster(start,end.clone().sub(start).normalize(),0,end.distanceTo(start))
+    .intersectObjects(meshes,false)[0];
+}
+
+function checkDeck(s:RiftSurface,d:RiftDeck) {
+  const meshes=buildRiftStructures(s), top=meshes.find(m=>m.name==='rift/crossing')!;
+  assert.equal(meshes.length,3);
+  const p=top.geometry.getAttribute('position'), triangles=top.geometry.index!;
+  for(let i=0;i<triangles.count;i+=3) {
+    const a=triangles.getX(i), b=triangles.getX(i+1), c=triangles.getX(i+2);
+    const x=(p.getX(a)+p.getX(b)+p.getX(c))/3;
+    const z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
+    const y=(p.getY(a)+p.getY(b)+p.getY(c))/3;
+    near(y,floorHeight(s,x,z,1),'deck triangle centre');
+  }
+  for(const m of meshes) {
+    const v=m.geometry.getAttribute('position');
+    for(let i=0;i<v.count;i++) {
+      const x=v.getX(i), z=v.getZ(i), y=v.getY(i)-floorHeight(s,x,z,1);
+      const u=Math.abs(deckLong(d,x,z)), cross=Math.abs(deckCross(d,x,z));
+      assert(u<=d.halfLength+.001 && cross<=d.halfWidth+.001,'bridge escaped its physical plan');
+      assert(y<20,'guard rail crosses eye band');
+      if(u<d.span-.001) assert(y>=-d.thickness-.001, 'trim hanging across the underpass '+[u,cross,y]);
+      if (cross<=d.halfWidth-10 && y>.001) assert.fail('blocked walking lane');
+    }
+  }
+  for (const u of [-20,0,20]) {
+    const at=(v:number) => {
+      const a=deckPoint(d,u,v);
+      return new T.Vector3(a.x,groundHeight(s,a.x,a.y)+keeperEyeHeight,a.y);
+    };
+    const a=at(d.halfWidth), b=at(-d.halfWidth);
+    assert(!hit(meshes,a,b),'underpass occluded');
+    const p=at(0);
+    const ceiling=new T.Raycaster(p,down.clone().negate()).intersectObjects(meshes,false)[0];
+    assert(ceiling);
+    near(ceiling.distance,d.rise-d.thickness-keeperEyeHeight,'bridge underside');
+  }
+  return meshes[0]!.geometry.index!.count/3;
+}
+
+function inspectFinish(meshes:T.Mesh[]) {
+  const materials=new Set<T.Material>(), geometry=new Set<T.BufferGeometry>();
+  let released=0;
+  for (const m of meshes) {
+    assert(!(m.material instanceof Array));
+    materials.add(m.material);
+    geometry.add(m.geometry);
+    // Every material is a stand-alone batch. No hidden atlas lifetime or
+    // update hook for an individual post, board or lamp.
+    assert(!Object.values(m.material).some(x=>x instanceof T.Texture));
+    assert(!m.matrixAutoUpdate);
+    if (m.material instanceof T.MeshStandardMaterial) {
+      const shader={...T.ShaderLib.standard};
+      m.material.onBeforeCompile(shader as never, null as never);
+      assert(shader.vertexShader.includes('joinery=uv'));
+      assert(shader.fragmentShader.includes('totalEmissiveRadiance+=fire'));
+      assert(shader.fragmentShader.includes('relief*sign(area)'));
+      assert.equal(shader.fragmentShader.includes('#define CROSSING'),m.name==='rift/crossing');
+    }
+    m.material.addEventListener('dispose',()=>released++);
+    m.geometry.addEventListener('dispose',()=>released++);
+  }
+  assert.equal(materials.size,meshes.length);
+  assert.equal(geometry.size,meshes.length);
+  for(const m of materials) m.dispose();
+  for(const g of geometry) g.dispose();
+  assert.equal(released,2*meshes.length);
+}
+
+function rooms(s:RiftSurface) {
+  for (const b of s.structures) {
+    const pieces=buildRiftStructures({...s,structures:[b],decks:[]});
+    for(const mesh of pieces) {
+      const attr=mesh.geometry.getAttribute('position');
+      for(let i=0;i<attr.count;i++) {
+        const x=attr.getX(i), z=attr.getZ(i), h=attr.getY(i)-groundHeight(s,x,z);
+        const dx=Math.abs(x-b.x)-b.sizeX/2, dz=Math.abs(z-b.y)-b.sizeY/2;
+        assert(Math.max(dx,dz)<.001,b.kind+' extended beyond physical size '+[dx,dz]);
+        assert(h<b.height+b.bottom+.001,b.kind+' overshot '+h);
+        if (b.bottom>0) assert(h>=b.bottom-.001,'lintel obstructs passage');
+      }
+    }
+    inspectFinish(pieces);
+  }
+  const roofs=s.structures.filter(b=>b.kind==='roof');
+  assert(roofs.length);
+  for (const roof of roofs) {
+    const parts=s.structures.filter(b=>b.place===roof.place);
+    const window=parts.find(b=>b.kind==='cover')!;
+    assert(window);
+    const meshes=buildRiftStructures({...s,structures:parts,decks:[]});
+    const wide=roof.sizeX>roof.sizeY, l=Math.max(roof.sizeX,roof.sizeY);
+    const at=(u:number,v:number,h:number) => {
+      const x=roof.x+(wide ? u : v), z=roof.y+(wide ? v : u);
+      return new T.Vector3(x,groundHeight(s,x,z)+h,z);
+    };
+    for(const v of [-25,0,25]) for (let u=-l/2-4;u<l/2+4;u+=4) {
+      const a=at(u,v,keeperEyeHeight);
+      assert(!hit(meshes,a,at(u+4,v,keeperEyeHeight)),'door blocked');
+      if (Math.abs(u)<l/2-4) {
+        const ceiling=new T.Raycaster(a,down.clone().negate()).intersectObjects(meshes,false)[0];
+        assert(ceiling && Math.abs(ceiling.distance-(roof.bottom-keeperEyeHeight))<2,'door headroom');
+      }
+    }
+    const side=Math.sign(wide ? window.y-roof.y : window.x-roof.x);
+    const sight=(h:number,sign:number) => hit(meshes,at(0,28*sign,h),at(0,53*sign,h));
+    assert(sight(window.height-6,side),'missing sill');
+    assert(!sight(keeperEyeHeight,side),'window obstructed');
+    assert(sight(keeperEyeHeight,-side),'missing backing wall');
+  }
+  return roofs.length;
+}
+
+const families=new Set<number>();
+for(const [world,seed] of [['crystal-fibre',156],['cinder-ridge',92],['ruptured-film',156]] as const) {
+  const map=createR100ProductionMap(createR100ProductionRecipe(world,seed,'low'));
+  const s=map.native!.surface!;
+  assert(s.decks.length);
+  const meshes=buildRiftStructures(s);
+  assert.equal(meshes.length,3);
+  let triangles=0;
+  for(const mesh of meshes) {
+    for(const a of Object.values(mesh.geometry.attributes)) assert(a.array.every(Number.isFinite));
+    triangles+=mesh.geometry.index!.count/3;
+  }
+  assert(triangles<70000);
+  inspectFinish(meshes);
+  // The compiler levels the crossing, but the workshop can repaint the
+  // entire footprint. Force both diagonals to matter under an edited deck.
+  const heights=s.heights.map((_,i)=>Math.sin(i%s.cols)*1.1+Math.cos(i/s.cols)*1.8+((i%3)-1)*.31);
+  for(const axis of ['x','y'] as const) {
+    const d={...s.decks[0]!,x:256,y:256,axis};
+    const count=checkDeck({...s,heights,decks:[d],structures:[]},d);
+    families.add(count);
+  }
+  console.log(world,{draws:meshes.length,triangles,rooms:rooms(s)});
+}
+assert.equal(families.size,3,'each bridge needs a distinct structural silhouette');
