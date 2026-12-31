@@ -1,3 +1,5 @@
+import { postBranch } from './field-branch-watch';
+import { placeShortcutWatches } from './field-shortcut-watches';
 import { GAME_CONSTANTS } from '@/config/constants';
 import type { Vector2 as Point, TileCoord } from '@/types/game-types';
 import type { EnemySpawnData } from '@/types/map-types';
@@ -57,7 +59,7 @@ export function placeSideWatches(
   layout: GeneratedRiftLayout, world: MasterWorld, rules: PatrolRules, e: EncounterRules,
   windows: readonly R100PatrolWindow[], margin: Float32Array | undefined,
   pollutionDistance: (point: Point) => number, parents: RouteParents,
-  coreDistance: Float64Array,
+  coreDistance: Float64Array, watchRule: 1 | 2 = 1,
 ): GeneratedRiftLayout {
   const grid = layout.walkableMask;
   if (!(grid instanceof TileGrid) || !grid.surface) return layout;
@@ -92,7 +94,10 @@ export function placeSideWatches(
   for (const leg of occupied) {
     const { group, duty } = leg.actor.watch!;
     if (group >= 5 && duty !== 'listener' && visits(leg, samples) >= 2) present.add(group);
-    if (present.size >= 2) return layout;
+    if (present.size >= 2) {
+      if (watchRule === 1) return layout;
+      break;
+    }
   }
   const approach = (road: SupplyRoad) => {
     const points = [];
@@ -132,6 +137,7 @@ export function placeSideWatches(
     .sort((a, b) => a.members.length - b.members.length || b.away - a.away);
 
   function* candidates() {
+    if (present.size >= 2) return;
     for (const team of remote) {
       // Relieve the cluster first. Never replace the departing pair
       // with another squad on the same crowded approach.
@@ -162,7 +168,7 @@ export function placeSideWatches(
     const { a, b } = leg;
     // Keep both feet on the original reachable, dry post lattice. A
     // change to the perimeter cannot admit a new spawn in the fringe.
-    return ground[cell(a)] && ground[cell(b)] &&
+    return !!ground[cell(a)] && !!ground[cell(b)] &&
       Number.isFinite(coreDistance[cell(a)]) && Number.isFinite(coreDistance[cell(b)]) &&
       pollutionDistance(a) >= 12 && pollutionDistance(b) >= 12 &&
       gap(layout.spawnPoint, leg) >= 320 && gap(layout.extractionPoint.position, leg) >= e.exitGap &&
@@ -185,15 +191,25 @@ export function placeSideWatches(
       preservesR100PatrolWindows(furnished, spawn, affected);
   };
   const result = new Map<string, EnemySpawnData>();
+  const safeToLeave = (members: typeof occupied) => !deep.some((n) => members.some((l) => gap(n.position, l) <= 180) &&
+        !occupied.some((other) => !members.includes(other) && [other.a, other.b].some((p) =>
+          hasLineOfSight(original.sight, p, n.position, 180) && hasLineOfSight(grid, p, n.position, 180))));
+  const post = (change?: { members: typeof occupied; legs: Leg[] }) => {
+    if (!change) return;
+    for (const [i, patrol] of change.members.entries()) {
+      const { a, b } = change.legs[i]!;
+      patrol.a = a;
+      patrol.b = b;
+      result.set(patrol.actor.id, assign(patrol.actor, { a, b }));
+    }
+  };
   let moved = 0;
   // Prefer the outside shoulder of a bend. The patrol moves along the
   // bank, leaving the inside open for a player who wants to pass.
   for (const { members, crossing, paths } of candidates()) {
     // Recheck after each relocation: two squads cannot both assume the
     // other one will stay behind to cover the same deep prize.
-    if (deep.some((n) => members.some((l) => gap(n.position, l) <= 180) &&
-        !occupied.some((other) => !members.includes(other) && [other.a, other.b].some((p) =>
-          hasLineOfSight(original.sight, p, n.position, 180) && hasLineOfSight(grid, p, n.position, 180))))) continue;
+    if (!safeToLeave(members)) continue;
     let best: { legs: Leg[]; score: number } | undefined;
     for (const [index, road] of paths.entries()) {
       if (crossing && index > 0) break;
@@ -247,13 +263,14 @@ export function placeSideWatches(
       }
     }
     if (!best) continue;
-    for (const [i, patrol] of members.entries()) {
-      const { a, b } = best.legs[i]!, { actor } = patrol;
-      patrol.a = a;
-      patrol.b = b;
-      result.set(actor.id, assign(actor, { a, b }));
-    }
+    post({ members, legs: best.legs });
     if (++moved >= 2) break;
+  }
+  if (watchRule === 2 && rules.grade === 'severe') {
+    post(postBranch({ layout, world, grid, plan, rules, e, core: original.sight, occupied, reserve, remote,
+      result, moved, safeToLeave, canCall, clear, keepsStations }));
+    post(placeShortcutWatches(layout, grid, rules, e, plan, parents, occupied, original.sight, body,
+      safeToLeave, clear, keepsStations));
   }
   return result.size ? { ...layout, enemySpawns: layout.enemySpawns.map((e) => result.get(e.id) ?? e) } : layout;
 }
