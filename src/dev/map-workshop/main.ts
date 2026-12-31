@@ -123,6 +123,7 @@ let loadingPreview = false;
 let stopPlayback: (() => void) | undefined;
 let focus: Facility | undefined;
 let weatherSpot: WeatherSpot | undefined;
+let weatherLamp = true;
 const past: Field[] = [],
   future: Field[] = [];
 let selected = '',
@@ -212,6 +213,7 @@ async function showModel() {
       preview = createPreview(el('preview'));
     }
     const cutaway = state.siteStyle === 'cut' ? state.facilityId : undefined;
+    preview.showLamp(weatherLamp);
     preview.update(shown(), weatherSpot, state.siteStyle === 'field', cutaway);
     if (focus) {
       preview.focus(focus);
@@ -360,6 +362,23 @@ function refresh() {
       locations.disabled = !available.length;
     }
   } else weatherSpot = undefined;
+  if (weatherSpot?.layer !== undefined) {
+    const lamp = document.createElement('button');
+    lamp.id = 'front-lamp';
+    lamp.title = '切换开场提灯，只影响预览。试玩时始终持灯。';
+    lamp.setAttribute('aria-label', '预览开场提灯');
+    const mark = () => {
+      lamp.setAttribute('aria-pressed', String(weatherLamp));
+      lamp.textContent = weatherLamp ? '预览提灯 · 亮' : '预览提灯 · 灭';
+    };
+    mark();
+    lamp.onclick = () => {
+      weatherLamp = !weatherLamp;
+      preview?.showLamp(weatherLamp);
+      mark();
+    };
+    el('front-exposure').after(lamp);
+  } else weatherLamp = true;
   // On a phone the summary is directly below the canvas. Put the action
   // for the visible viewpoint before the generic trial at the draft spawn.
   const localTrial = import.meta.env.DEV && !!locations && weatherSpot?.layer !== undefined;

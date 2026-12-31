@@ -13,7 +13,8 @@ import { roomCutaway } from './room-cutaway';
 import { draftSurface, facilities, type Facility } from './facilities';
 import { forestRock } from '@/systems/crystal/forest';
 import { createFieldLook, type LandMeshes } from './preview-field';
-import { sightRadius } from './survey';
+import { referenceLight, sightRadius } from './survey';
+import { createKeeperLamp, setKeeperLamp } from '@/systems/crystal/field-light';
 import { colors, type Field } from './model';
 
 // This cutaway is a measuring aid. All three axes use the same world units.
@@ -203,7 +204,9 @@ export function createPreview(host: HTMLElement) {
   sun.shadow.bias = -0.00025;
   const fog = new T.FogExp2(0);
   scene.fog = fog;
-  scene.add(sun, sun.target, ambient);
+  const lamp = createKeeperLamp();
+  let lampOn = true;
+  scene.add(sun, sun.target, ambient, lamp);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let field: Field | undefined,
     ground = new T.Group(),
@@ -255,6 +258,15 @@ export function createPreview(host: HTMLElement) {
       ambient.intensity = 0.19 + 0.015 * front.light;
     }
     scene.background = inside && !look ? fog.color : null;
+    // The selected weather phase is the opening of a fresh trial. The
+    // lantern starts at t=0 even when inspecting a later part of a storm.
+    lamp.visible = !!look && spot?.layer !== undefined;
+    if (lamp.visible && spot) {
+      const yaw = Math.atan2(orbit.target.z - camera.position.z, orbit.target.x - camera.position.x);
+      const { pollution } = referenceLight(spot, field.sightScale);
+      setKeeperLamp(lamp, spot.x, spot.y, spot.altitude - keeperEyeHeight, yaw, pollution, 0, 0);
+      if (!lampOn) lamp.intensity = 0;
+    }
     weather.update(
       front,
       spot && spot.layer === undefined ? roofOrigin : inside ? camera.position : orbit.target,
@@ -480,6 +492,10 @@ export function createPreview(host: HTMLElement) {
   return {
     update,
     focus,
+    showLamp(on: boolean) {
+      lampOn = on;
+      schedule();
+    },
     forecast: () => ({ clock, playing, look: weatherLook(spot, camera.position, orbit.target) }),
     seek(ms: number, play = false) {
       clock = ms;

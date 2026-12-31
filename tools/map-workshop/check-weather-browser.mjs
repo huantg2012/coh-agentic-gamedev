@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, mkdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { chromium } from 'playwright-core';
+import sharp from 'sharp';
 import { createServer } from 'vite';
 
 const tmp = await mkdtemp(resolve('node_modules/.climate-'));
@@ -198,6 +199,25 @@ try {
     await trialHere('桥下');
     assert((await page.textContent('#front-exposure')).includes('100%'));
     await site('inside', '屋内遮蔽');
+    // Compare only the rendered scene, without the button or sidebar. The
+    // storm is paused, so re-lighting must return to the original image.
+    const lantern = page.locator('#front-lamp');
+    const brightness = async () => {
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const pixels = await page.locator('#preview canvas').screenshot();
+      return (await sharp(pixels).resize(128, 96).greyscale().raw().toBuffer())
+        .reduce((sum, v) => sum + v, 0) / (128 * 96);
+    };
+    assert.equal(await lantern.getAttribute('aria-pressed'), 'true');
+    const lit = await brightness();
+    await lantern.click();
+    const dark = await brightness();
+    assert(dark < lit - 0.5, 'Lamp did not illuminate the room ' + [world, dark, lit]);
+    await shot('inside-unlit');
+    await compareAtSite();
+    assert.equal(await lantern.getAttribute('aria-pressed'), 'false');
+    await lantern.click();
+    assert(Math.abs(await brightness() - lit) < .5, 'Lamp did not return to its opening position');
     const inside = await trialHere('屋内');
     if (inside) {
       // OrbitControls uses the height (not width) of its canvas for a turn.
@@ -245,6 +265,7 @@ try {
     await compareAtSite();
     assert((await page.textContent('#front-exposure')).includes('100%'));
     await site('roof', '屋顶俯视');
+    assert.equal(await lantern.count(), 0);
     assert(await page.locator('#trial-weather').isHidden());
     assert(!(await page.textContent('#front-exposure')).includes('听距'));
     assert.deepEqual((await save()).draft, base);

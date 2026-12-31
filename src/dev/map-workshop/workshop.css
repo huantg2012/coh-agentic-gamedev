@@ -1211,6 +1211,15 @@ summary {
   color: var(--sea);
   font-size: 13px;
 }
+#front-lamp {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+#front-lamp[aria-pressed='true'] {
+  background: #402f1d;
+  border-color: #b9905b;
+  color: #ffe0a8;
+}
 #front-location {
   text-overflow: ellipsis;
 }
