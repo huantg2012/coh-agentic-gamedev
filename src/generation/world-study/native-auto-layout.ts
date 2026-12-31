@@ -320,8 +320,9 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   // A distance to a footprint can change by at most the distance travelled.
   // Group nearby samples. A footprint farther from the group centre than the
   // nearest one plus the diagonal cannot win at any sample in the group.
-  // Holes and rock are minimized separately. Keep full Float32 precision at
-  // each winning sample, including the uncommon conflict probe below.
+  // Holes have their own minimum. A rock contributes only to the combined
+  // minimum, so either kind can exclude it. The diameter includes rounding
+  // slack, and conversion to Float32 preserves distance ordering.
   const blocks = new Map<number, { x: number; y: number; indices: number[] }>();
   const blockSide = 64;
   const diameter = Math.SQRT2 * blockSide + 0.001;
@@ -352,9 +353,10 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
         if (entry.object.kind === 'hole') nearestHole = Math.min(nearestHole, entry.center);
         else nearestRock = Math.min(nearestRock, entry.center);
       }
+      const nearestStructure = Math.min(nearestHole, nearestRock);
       for (const { object, site, field, center, projection } of fields) {
         const hole = object.kind === 'hole';
-        if (center > (hole ? nearestHole : nearestRock) + diameter) continue;
+        if (center > (hole ? nearestHole : nearestStructure) + diameter) continue;
         for (const index of block.indices) {
           if (field[index]! < 0) {
             const point = points[index]!, gx = point.gx - site.x / 8, gy = point.gy - site.y / 8;
