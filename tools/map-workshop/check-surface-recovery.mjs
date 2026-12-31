@@ -23,6 +23,39 @@ if (process.argv.includes('--archive')) {
     const values = line.split(',');
     return (key) => values[columns.split(',').indexOf(key)];
   });
+  if (process.argv.includes('--hearing')) {
+    const file = 'docs/qa/artifacts/rift-environment/r16-hearing.jsonl';
+    const samples = capture
+      ? await Promise.all(worlds.map(async (w) => JSON.parse(await readFile(join(capture, w + '-hearing.json'), 'utf8'))))
+      : (await readFile(file, 'utf8')).trim().split(/\r?\n/).map(JSON.parse);
+    assert.equal(samples.length, worlds.length);
+    for (const [i, entry] of samples.entries()) {
+      const world = worlds[i];
+      assert.equal(entry.world, world);
+      assert.equal(entry.seed, seed);
+      const map = maps.find((get) => get('world') === world && get('grade') === 'low' && +get('seed') === seed);
+      const weather = archivedWeather(map);
+      assert.equal(entry.signature, map('identity'));
+      assert.deepEqual(Object.keys(entry.sites).sort(), ['deck','open','roof','still','underpass']);
+      for (const [zone, row] of Object.entries(entry.sites)) {
+        const { updates, perceptions, min, sample } = row;
+        const message = world + ' ' + zone;
+        assert([updates, perceptions].every((n) => Number.isSafeInteger(n) && n > 0), message);
+        assert(sample.ms >= 0 && Number.isFinite(sample.ms), message);
+        const moving = zone !== 'still';
+        const outside = zone === 'open' || zone === 'deck';
+        assert.equal(sample.moving, moving, message);
+        assert(sample.dry >= 0 && sample.radius >= 0 && (!moving || sample.dry > 0), message);
+        const multiplier = outside ? weatherAt(weather, sample.ms).footstep : 1;
+        assert(Math.abs(min - multiplier) < 1e-7, message);
+        assert(Math.abs(sample.radius - sample.dry * multiplier) < 1e-7, message);
+        assert(outside ? min < 1 : Math.abs(min - 1) < 1e-7, message);
+        console.error(message, updates, perceptions, (100 * min).toFixed(2) + '%');
+      }
+    }
+    if (capture) console.log(samples.map((r) => JSON.stringify(r)).join('\n'));
+    process.exit(0);
+  }
   const all = capture ? [] : (await readFile(path, 'utf8')).trim().split(/\r?\n/).map(JSON.parse);
   let index = 0;
   for (const world of worlds) {
@@ -116,7 +149,11 @@ function traceHearing() {
     if (dry > 0 || !step.moving) {
       const row = rows[step.zone];
       row.perceptions++;
-      if (dry > 0) row.min = Math.min(row.min, hearingRadius / dry);
+      const ratio = dry > 0 ? hearingRadius / dry : 1;
+      if (!row.sample || ratio < row.min) {
+        row.min = ratio;
+        row.sample = { ms: s.devElapsedMs, moving: step.moving, dry, radius: hearingRadius };
+      }
     }
     return result;
   };
@@ -382,6 +419,8 @@ try {
       console.log('PASS', leg, pose);
     }
     if (hearing) {
+      const signature = await page.evaluate(() => window.__game.scene.getScene('RiftScene').recovery.identity.signature);
+      const receipt = { world, seed, signature, sites: {} };
       const zones = ['open', 'deck', 'underpass', 'still'];
       if (process.argv.includes('--shelter')) zones.push('roof');
       for (const zone of zones) {
@@ -390,8 +429,13 @@ try {
         const min = Math.min(...rows.map((row) => row.min));
         assert(total('updates') > 0 && total('perceptions') > 0, 'No AI samples at ' + zone);
         assert(zone === 'open' || zone === 'deck' ? min < 1 : Math.abs(min - 1) < 1e-7);
+        const sample = rows.find((r) => r.min === min && r.sample)?.sample;
+        assert(sample, zone);
+        receipt.sites[zone] = { updates: total('updates'), perceptions: total('perceptions'), min, sample };
         console.log('PASS live hearing', zone, total('updates'), 'updates', total('perceptions'), 'perceptions, min', min);
       }
+      if (process.env.CAPTURE_DIR)
+        await writeFile(join(process.env.CAPTURE_DIR, world + '-hearing.json'), JSON.stringify(receipt));
     }
   }, { walkToGate: true, world, seed, duringDeparture: freeze });
 } finally {
