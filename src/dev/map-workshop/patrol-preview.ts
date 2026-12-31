@@ -93,6 +93,20 @@ export function previewLabel(row: PatrolPreview) {
   return Number.isFinite(firstRisk(row)) ? '只进感知范围' : '未遇见';
 }
 
+/** A projected first exposure is a geometric condition on the path.
+ * Only the real field trace can say when a guard actually gives chase. */
+export function recognitionMargin(path: Pick<Journey, 'samples'>, row: PatrolPreview) {
+  const first = firstRisk(row);
+  if (row.ready === undefined)
+    return Number.isFinite(first) ? '进入感知范围时还没看清，本程也没有完整观察。' : '';
+  if (!Number.isFinite(first)) return '已看清，本程未进入这组的感知范围。';
+  const ms = path.samples[first]!.elapsed - path.samples[row.ready]!.elapsed;
+  if (!ms) return '看清和进入感知范围发生在同一次采样。';
+  const time = (Math.abs(ms) / 1000).toFixed(1);
+  return ms > 0 ? '先看清，' + time + ' 秒后进入这组的感知范围。'
+    : '进入这组的感知范围后，又过 ' + time + ' 秒才看清。';
+}
+
 function intervalDetail(row: PatrolPreview) {
   const interval = row.interval;
   if (!interval) return '';
@@ -132,16 +146,22 @@ export function firstContact(path: Journey, book: Rehearsal, kind: string | null
   return selected;
 }
 
+export function patrolCounts(rows: readonly PatrolPreview[]) {
+  return {
+    ready: rows.filter((r) => r.ready !== undefined).length,
+    ahead: rows.filter(beforeContact).length,
+    overlaps: rows.filter((r) => intervalHint(r.interval) === '范围重叠').length,
+    brief: rows.filter((r) => intervalHint(r.interval) === '间隔短').length,
+  };
+}
+
 export function previewPanel(path: Journey, book: Rehearsal) {
   const rows = previewPatrols(path, book);
   if (!rows.length) return '';
-  const ready = rows.filter((r) => r.ready !== undefined).length;
-  const ahead = rows.filter(beforeContact).length;
-  const overlaps = rows.filter((r) => intervalHint(r.interval) === '范围重叠').length;
-  const brief = rows.filter((r) => intervalHint(r.interval) === '间隔短').length;
+  const { ready, ahead, overlaps, brief } = patrolCounts(rows);
   return `<details id="approaches">
     <summary>正前方看清 ${ready} 组　其中先看清 ${ahead} 组</summary>
-    <p>选一组跳到相应位置，白圈标记该组。时间按走路方向估算。</p>
+    <p>选一组用白圈标出守卫。点击下方时刻定位到看清、进入视野或脚步传到的位置。时间按走路方向估算。</p>
     <p>首次进入各组的视野或脚步听距时，${overlaps} 组与其他组范围重叠，${brief} 组与上次暴露相隔不足 0.75 秒。</p>
     <div class="approach-list">${rows
       .map((r) => {
@@ -161,13 +181,17 @@ export function mountPatrolPreview(
   path: Journey,
   book: Rehearsal,
   state: { tick: number; watchGroup?: number },
-  seek: (i: number) => void,
+  seek: (i: number, locate?: boolean) => void,
 ) {
   const choices = document.querySelectorAll<HTMLButtonElement>('[data-approach]');
   const timings = document.getElementById('guard-times');
   if (!timings) return;
   const records = previewPatrols(path, book);
-  const time = (i?: number) => (i === undefined ? '—' : (path.samples[i]!.elapsed / 1000).toFixed(1) + ' 秒');
+  const mark = (label: string, i?: number) => {
+    const value = i === undefined ? '—' : (path.samples[i]!.elapsed / 1000).toFixed(1) + ' 秒';
+    const jump = i === undefined ? 'disabled' : 'data-observe-at="' + i + '"';
+    return `<button type="button" class="guard-moment" ${jump}>${label}<b>${value}</b></button>`;
+  };
   function select(group?: number) {
     const record = records.find((r) => r.group === group);
     state.watchGroup = record?.group;
@@ -175,12 +199,11 @@ export function mountPatrolPreview(
       button.setAttribute('aria-pressed', String(Number(button.dataset.approach) === state.watchGroup));
     timings!.innerHTML = record
       ? `<strong>第 ${record.group + 1} 组 · ${record.count} 人</strong>
-        <span>看清<b>${time(record.ready)}</b></span>
-        <span>进入视野<b>${time(record.sight)}</b></span>
-        <span>脚步传到<b>${time(record.hearing)}</b></span>${intervalDetail(record)}`
+        ${mark('看清', record.ready)}${mark('进入视野', record.sight)}${mark('脚步传到', record.hearing)}
+        <span class="guard-margin">${recognitionMargin(path, record)}</span>${intervalDetail(record)}`
       : '';
-    for (const step of timings!.querySelectorAll<HTMLButtonElement>('[data-risk-tick]'))
-      step.onclick = () => seek(Number(step.dataset.riskTick));
+    for (const step of timings!.querySelectorAll<HTMLButtonElement>('[data-risk-tick], [data-observe-at]'))
+      step.onclick = () => seek(Number(step.dataset.riskTick ?? step.dataset.observeAt), true);
     return record;
   }
   if (select(state.watchGroup)) {

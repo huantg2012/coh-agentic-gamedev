@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { previewPatrols, beforeContact, previewLabel, focusTick } from '@/dev/map-workshop/patrol-preview';
+import { previewPatrols, beforeContact, previewLabel, focusTick, recognitionMargin } from '@/dev/map-workshop/patrol-preview';
 import type { Journey, Rehearsal, Reading } from '@/dev/map-workshop/rehearsal';
 
 const guards = [0, 0, 1, 2, 3, 4, 5].map((group, i) => ({
@@ -49,6 +49,12 @@ assert(beforeContact(preview(0)));
 assert.equal(preview(1).ready, 4);
 assert.equal(preview(1).hearing, 4);
 assert.equal(preview(1).sight, 5);
+assert.match(recognitionMargin({ samples }, preview(0)), /先看清，0.1 秒/);
+assert.match(recognitionMargin({ samples }, preview(1)), /同一次采样/);
+assert.match(recognitionMargin({ samples }, preview(2)), /未进入/);
+assert.match(recognitionMargin({ samples }, preview(4)), /没有完整观察/);
+assert.equal(recognitionMargin({ samples }, preview(5)), '');
+assert.match(recognitionMargin({ samples }, { ...preview(1), hearing: 0 }), /又过 0.4 秒/);
 assert(!beforeContact(preview(1))); // heard on the same tick
 assert.equal(preview(2).ready, 7); // occlusion resets continuous sight
 assert.equal(previewLabel(preview(3)), '需转头');

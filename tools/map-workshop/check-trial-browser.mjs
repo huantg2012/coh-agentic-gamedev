@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { chromium } from 'playwright-core';
+import sharp from 'sharp';
 import { createServer } from 'vite';
 
 const intervals = !!process.env.TRIAL_INTERVALS;
@@ -99,6 +100,15 @@ try {
             ? { path: file + '.jpg', type: 'jpeg', quality: 88 }
             : { path: file + '.png' },
         );
+      }
+      // Compare the scene itself. A change to the selector or title alone
+      // is not enough to prove that the camera followed the building.
+      async function previewImage() {
+        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        return sharp(await page.locator('#preview canvas').screenshot()).resize(64, 48).removeAlpha().raw().toBuffer();
+      }
+      function difference(a, b) {
+        return a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
       }
       async function saveDraft() {
         const download = page.waitForEvent('download');
@@ -295,6 +305,14 @@ try {
         assert(local.y + local.height <= (await page.locator('#trial').boundingBox()).y);
         assert(local.y + local.height <= await page.evaluate(() => innerHeight + 1));
         await capture('touch-room-weather');
+        await page.tap('[data-stage=survey]');
+        await page.selectOption('#facility', 'bridge');
+        await page.tap('[data-analysis=pace]');
+        await page.tap('[data-way=under]');
+        await page.tap('#jump-facility');
+        await layout();
+        assert.equal(await page.innerText('#zoom-value'), '240%');
+        assert(await page.locator('#route-delta').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
         assert.deepEqual((await saveDraft()).file, original);
         await touchInput.detach();
         assert.deepEqual(errors, []);
@@ -660,6 +678,24 @@ try {
         await page.locator('[data-analysis=pace]').click();
         assert.equal(await page.locator('[data-way]').count(), 3);
         assert.equal(await page.locator('[data-way=over]').getAttribute('aria-pressed'), 'true');
+        for (const [way, label] of [['over','桥面'], ['under','桥下']]) {
+          await page.click('[data-way=' + way + ']');
+          assert.match(await page.innerText('#route-delta'), /进入听距/);
+          assert.equal(await page.locator('#patrol-delta b').count(), 3);
+          const ahead = await page.locator('[data-approach].early').count();
+          assert((await page.locator('#patrol-delta b').first().textContent()).endsWith('→ ' + ahead + ' 组'));
+          assert.equal(await page.textContent('#jump-facility'), '定位' + label);
+          await page.click('#fit');
+          assert.equal(await page.innerText('#zoom-value'), '100%');
+          await page.click('#jump-facility');
+          assert.equal(await page.innerText('#zoom-value'), '240%');
+          assert.equal(await page.inputValue('#clock'), await page.getAttribute('#jump-facility','data-tick'));
+          assert((await page.innerText('#hearing-now')).startsWith(label));
+          assert.equal(await page.textContent('#run-clock'), '播放');
+          if (way === 'over') await capture('route-delta');
+        }
+        await page.click('[data-way=ground]');
+        assert.equal(await page.locator('#route-delta').count(), 0);
         await page.locator('#destination').selectOption('detour');
         await page.locator('#run-clock').click();
         await page.waitForFunction(() => document.getElementById('clock')?.valueAsNumber >= 3);
@@ -691,7 +727,17 @@ try {
         assert.equal(await page.inputValue('#clock'), moment);
         assert.equal(await firstGroup.getAttribute('aria-pressed'), 'true');
         assert.match(await page.innerText('#guard-times'), /脚步传到/);
-        assert.equal(await page.locator('#guard-times span b').count(), 3);
+        assert.equal(await page.locator('#guard-times .guard-moment b').count(), 3);
+        const moments = page.locator('#guard-times [data-observe-at]');
+        assert(await moments.count());
+        for (const mark of await moments.all()) {
+          await mark.click();
+          assert.equal(await page.inputValue('#clock'), await mark.getAttribute('data-observe-at'));
+          assert.equal(await firstGroup.getAttribute('aria-pressed'), 'true');
+          assert.equal(await page.innerText('#zoom-value'), '240%');
+        }
+        if (await early.count())
+          assert.match(await page.innerText('#guard-times .guard-margin'), /先看清|已看清/);
         await page.locator('#guard-times').scrollIntoViewIfNeeded();
         await capture('first-sight');
         await firstGroup.click();
@@ -716,6 +762,9 @@ try {
         await page.locator('#facility').selectOption({ index: 1 });
         assert.equal(await page.locator('[data-way=through]').count(), 1);
         await page.locator('[data-way=through]').click();
+        assert.equal(await page.textContent('#jump-facility'), '定位屋内');
+        await page.click('#jump-facility');
+        assert.match(await page.innerText('#hearing-now'), /屋内 · 脚步听距 100%/);
         await page.locator('#facility').selectOption('bridge');
         await page.locator('[data-analysis=watch]').click();
         assert.equal(await page.locator('.swatches span').count(), 3);
@@ -807,6 +856,27 @@ try {
         assert(await page.locator('#legend').isVisible());
         await page.locator('#plan').click();
         await page.locator('[data-stage=static]').click();
+        if (world === 'crystal-fibre') {
+          await page.selectOption('#facility', roomId);
+          await page.click('[data-tool=facility]');
+          await page.click('#fit');
+          const box = await page.locator('#map').boundingBox();
+          await page.mouse.click(box.x + box.width * 0.65, box.y + box.height * 0.35);
+          assert((await saveDraft()).file.edits.some((p) => p.id === roomId));
+          await page.click('#look-facility');
+          await style('cut').click();
+          await checkStyle('cut');
+          await page.click('#undo');
+          await checkStyle('cut');
+          const tracked = await previewImage();
+          await page.click('#look-facility');
+          await style('cut').click();
+          await checkStyle('cut');
+          const expected = await previewImage();
+          assert(difference(tracked, expected) < 5, 'Undo left the cutaway camera on the old site');
+          assert.deepEqual((await saveDraft()).file, beforeCut);
+          await page.click('#plan');
+        }
         const stock = await page.locator('#facility option[value^="cover-"]').first().getAttribute('value');
         await page.selectOption('#facility', stock);
         const bearing = async () => (await page.locator('.facilities small').first().innerText()).match(/参考端 ([→↓←↑])/)[1];
@@ -863,6 +933,19 @@ try {
             opts.map((o) => o.value).filter((id) => id === 'bridge' || id.startsWith('room-')),
           );
         assert(parts.includes('bridge') && parts.length >= 2);
+        await page.selectOption('#facility', roomId);
+        await page.click('[data-facility=toggle]');
+        await page.click('#undo');
+        await page.click('[data-stage=survey]');
+        await page.click('[data-analysis=pace]');
+        await page.selectOption('#facility', roomId);
+        await page.click('#redo');
+        assert.equal(await page.inputValue('#facility'), 'bridge');
+        assert.equal(await page.locator('[data-way]').count(), 3);
+        await page.click('[data-way=under]');
+        assert.equal(await page.textContent('#jump-facility'), '定位桥下');
+        await page.click('#undo');
+        await page.click('[data-stage=static]');
         for (const id of parts) {
           await page.locator('#facility').selectOption(id);
           await page.locator('[data-facility=toggle]').click();
@@ -1091,6 +1174,17 @@ try {
           assert(await page.locator('#atlas').isHidden());
           assert(await page.locator('#last-walk').isHidden());
           assert(restored.edits.some((v) => v.id === 'bridge' && v.hidden));
+          await page.click('[data-stage=static]');
+          await page.selectOption('#facility', { index: 1 });
+          await page.click('#model');
+          await page.waitForSelector('#preview canvas');
+          await page.click('#fit');
+          const overview = await previewImage();
+          await page.click('#look-facility');
+          const close = await previewImage();
+          assert(difference(close, overview) > 8, 'Legacy map did not frame the selected building');
+          await capture('legacy-close');
+          await page.click('#plan');
           await page.locator('#compare').click();
           assert.match(await page.locator('#stamp').innerText(), /早期预览.*只读/);
           assert.equal(await page.locator('a[href*="r100-gym"]').count(), 0);

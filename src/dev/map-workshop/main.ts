@@ -274,9 +274,12 @@ function refresh() {
   if (!draft) return;
   const f = shown(),
     model = state.model;
-  if (!model || !f.weather.cycle || (state.stage !== 'static' && state.stage !== 'survey')) {
+  if (!model || (state.stage !== 'static' && state.stage !== 'survey')) {
     state.siteStyle = undefined;
     focus = undefined;
+  } else if (!f.weather.cycle) {
+    // Earlier maps can still frame a facility without the weather controls.
+    state.siteStyle = undefined;
   }
   if (state.siteStyle === 'cut') {
     const selected = facilities(f).find(p => p.id === state.facilityId);
@@ -389,7 +392,12 @@ function refresh() {
   }
   if (approaching() || (!model && !state.comparing && state.stage === 'survey' && state.analysis === 'pace')) {
     const session = playback(f, state, check);
-    if (session) stopPlayback = mountPlayback(session, state, draw);
+    if (session) {
+      stopPlayback = mountPlayback(session, state, draw, (p) => {
+        plan.locate(p, f, 2.4);
+        clearPlanReading();
+      });
+    }
   }
   hint();
   el('checks').hidden = step() < 4;
@@ -451,6 +459,10 @@ function refresh() {
   if (model) void showModel();
   else draw();
 }
+function rehearsalSite(f: Field) {
+  const list = facilities(f).filter((q) => q.type !== 'supply' && !q.hidden);
+  return list.find((q) => q.id === state.facilityId) ?? list[0];
+}
 function rehearsalLayers() {
   state.layers.structures = state.layers.districts = true;
   state.layers.main = state.layers.detour = state.layers.enemies = state.layers.route = false;
@@ -467,14 +479,21 @@ function display(f: Field, incident?: URLSearchParams) {
   state.trace = [];
   state.sightLayer = 0;
   draft = f;
+  // Undo/redo can remove a room while its route is selected. If no sites
+  // remain, retain the hidden id so the static editor can restore it.
+  if (state.stage === 'survey' && state.analysis === 'pace' && !state.comparing) {
+    state.facilityId = rehearsalSite(f)?.id ?? state.facilityId;
+  }
   if (state.analysis === 'walk' && !walkthroughs.has(f)) state.analysis = 'routes';
   check = inspect(shown());
   if (incident) {
-    const byWatch = !incident.has('contact');
+    const byWatch = !incident.has('contact') && incident.has('patrol');
     const way = byWatch ? 'ground' : incident.get('way');
     const book = playback(f, state, check)?.book;
     const route = book?.options.find((o) => o.way === way);
-    const found = book && route && (byWatch
+    const place = !byWatch && !incident.has('contact');
+    if (place && route && (way === 'over' || way === 'under')) state.way = way;
+    const found = !place && book && route && (byWatch
       ? watchFromEvent(route.journey, book, incident.get('patrol'))
       : firstContact(route.journey, book, incident.get('contact')));
     if (found && route) {
@@ -596,7 +615,9 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     receipt(base, load);
     const contact = pace && args.has('contact');
     const byWatch = pace && archive && !contact && args.has('patrol');
-    display(restored, contact || byWatch ? args : undefined);
+    const byRoute = pace && archive && !contact && !byWatch && args.has('way');
+    display(restored, contact || byWatch || byRoute ? args : undefined);
+    if (byRoute && state.way !== 'ground') params.set('way', state.way);
     const located = state.watchGroup !== undefined;
     if (located) {
       if (byWatch) params.set('patrol', String(state.watchGroup! + 1));
@@ -612,6 +633,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     else if (byWatch) notice(located
       ? '已核对底图并选中这组守卫。时间轴按未警戒巡逻推演，原路未遇见时从起点显示。'
       : '这张图上没有链接指定的守卫组，已回到原路线起点。');
+    else if (byRoute && state.way === 'ground') notice('没有可用的桥梁改道，已回到原路线起点。');
     else if (missingStation) notice('这张图上没有链接指定的翻找站位，请从列表中重新选择。');
     else if (earlyPreview(base) && base.record.revision === 16)
       notice('本稿来自巡逻复核上线前的天气预览，已恢复当时的巡逻。重新生成将采用现行规则。');
@@ -1060,8 +1082,7 @@ el('panel').onclick = (e) => {
     state.trace = [];
     state.sightLayer = 0;
     if (mode === 'pace') {
-      const list = facilities(draft).filter((q) => q.type !== 'supply' && !q.hidden);
-      const site = list.find((q) => q.id === state.facilityId) ?? list[0];
+      const site = rehearsalSite(draft);
       const choice =
         site && state.routeChoice >= 0 ? facilityRoutes(draft, check, site)[state.routeChoice] : undefined;
       // With all destinations hidden, keep the current part selectable so

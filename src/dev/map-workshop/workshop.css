@@ -755,6 +755,41 @@ summary {
 .routes b {
   font-weight: 500;
 }
+#route-delta {
+  margin-block: 10px;
+  padding: 8px 10px;
+  background: #192c2c;
+  border-left: 2px solid var(--sea);
+  font-size: 13px;
+}
+#route-delta > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+#route-delta > div:not(:first-child) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+#patrol-delta {
+  border-top: 1px solid #33504d;
+  margin-top: 7px;
+}
+#route-delta button {
+  padding: 3px 8px;
+  font-size: inherit;
+}
+#route-delta span {
+  margin-top: 6px;
+  color: var(--muted);
+}
+#route-delta span b {
+  display: block;
+  color: var(--sea);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .swatches {
   display: grid;
   gap: 4px;
@@ -1019,6 +1054,23 @@ summary {
 #guard-times strong {
   grid-column: 1 / -1;
   margin-bottom: 4px;
+}
+#guard-times .guard-moment {
+  padding: 4px 1px;
+  font: inherit;
+  line-height: 1.35;
+  min-width: 0;
+}
+#guard-times .guard-moment + .guard-moment {
+  margin-left: 3px;
+}
+#guard-times .guard-margin {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  text-wrap: pretty;
+}
+#guard-times .guard-margin:empty {
+  display: none;
 }
 #guard-times b {
   display: block;

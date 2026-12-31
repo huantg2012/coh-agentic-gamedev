@@ -1,7 +1,8 @@
 import { metresText } from '@/config/rift-distance';
 import { patrolStepMs } from '@/generation/world-study/r100-patrol-windows';
-import { mountPatrolPreview, previewPanel } from './patrol-preview';
+import { mountPatrolPreview, patrolCounts, previewPanel, previewPatrols } from './patrol-preview';
 import { facilities } from './facilities';
+import { routeChange, signedDelta } from './route-change';
 import type { Field } from './model';
 import type { PanelState } from './panel';
 import {
@@ -42,6 +43,18 @@ export function playback(f: Field, s: PanelState, c: Inspection): Playback | und
   const path = (book.options.find((q) => q.way === s.way) ?? book.options[0]!).journey;
   const index = Math.max(0, Math.min(path.samples.length - 1, s.tick));
   return { book, path, index, watchGroup: s.watchGroup };
+}
+
+function comparePatrols(book: Rehearsal, path: Journey) {
+  const rows = previewPatrols(path, book);
+  if (!rows.length) return '';
+  const base = patrolCounts(previewPatrols(book.baseline, book));
+  const next = patrolCounts(rows);
+  return `<div id="patrol-delta" aria-label="预计巡逻组数，从原路线到改道后">
+    <span>先看清<b>${base.ahead} → ${next.ahead} 组</b></span>
+    <span>范围重叠<b>${base.overlaps} → ${next.overlaps} 组</b></span>
+    <span>间隔短<b>${base.brief} → ${next.brief} 组</b></span>
+    </div>`;
 }
 
 export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
@@ -87,6 +100,16 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
   if (!session)
     return controls + '<p class="error">所选路线或巡逻无法走通。请检查地图标出的冲突和缺失的目标。</p>';
   const { book, path, index } = session;
+  const site = opts.find(p => p.id === s.facilityId);
+  const delta = site && routeChange(book.baseline, path, site, s.way);
+  const comparison = delta ? `<div id="route-delta">
+    <div><b>全程与原路线相比</b>${delta.tick < 0 ? '' :
+      `<button id="jump-facility" data-tick="${delta.tick}">定位${delta.place}</button>`}</div>
+    <div><span>路程<b>${signedDelta(delta.metres, '米')}</b></span>
+      <span>暴露<b>${signedDelta(delta.exposed, '秒')}</b></span>
+      <span>进入听距<b>${signedDelta(delta.heard, '秒')}</b></span></div>
+    ${comparePatrols(book, path)}
+    </div>` : '';
   const compare = approach
     ? '<div><b>至站位</b><span>' +
       seconds(path.duration) +
@@ -128,7 +151,7 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
     controls +
     '<div class="routes outcomes"><div><b>单位 · 秒</b><span>全程</span><span>单向观察</span><span>暴露</span></div>' +
     compare +
-    '</div>' +
+    '</div>' + comparison +
     '<small class="route-facts">沿途可辨认 ' +
     path.seen +
     ' 人，可能被 ' +
@@ -163,7 +186,12 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
 
 /** Keep the slider node and keyboard focus intact while scrubbing. All
  * playback is cancelled on panel changes, history moves and trial entry. */
-export function mountPlayback(session: Playback, s: PanelState, draw: () => void) {
+export function mountPlayback(
+  session: Playback,
+  s: PanelState,
+  draw: () => void,
+  locate: (sample: Reading) => void,
+) {
   const slider = document.querySelector<HTMLInputElement>('#clock');
   if (!slider) return;
   const { book, path } = session;
@@ -258,11 +286,20 @@ export function mountPlayback(session: Playback, s: PanelState, draw: () => void
       }
     };
   }
+  const jump = document.getElementById('jump-facility');
+  if (jump) jump.onclick = () => {
+    stop();
+    const tick = Number(jump.dataset.tick);
+    locate(path.samples[tick]!);
+    update(tick);
+    slider.focus({ preventScroll: true });
+  };
   document.getElementById('next-risk')!.onclick = next((row) => row.exposed);
   document.getElementById('next-hearing')!.onclick = next((row) => row.heard);
   document.getElementById('next-mask')!.onclick = next((row) => !row.heard && row.masked > 0);
-  mountPatrolPreview(path, book, s, (i) => {
+  mountPatrolPreview(path, book, s, (i, centre) => {
     stop();
+    if (centre) locate(path.samples[i]!);
     update(i);
   });
   update(session.index);

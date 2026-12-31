@@ -11,6 +11,7 @@ import { distance, fromProduction } from '@/dev/map-workshop/model';
 import { intervalHint } from '@/dev/map-workshop/patrol-intervals';
 import { previewPatrols, beforeContact } from '@/dev/map-workshop/patrol-preview';
 import { rehearse } from '@/dev/map-workshop/rehearsal';
+import { routeChange, signedDelta } from '@/dev/map-workshop/route-change';
 import { routeGuide, guideOffset, offsetText } from '@/dev/map-workshop/route-guide';
 import { appendVisit, newVisit, reviewVisit, walkthroughs } from '@/dev/map-workshop/walkthrough';
 import { inspect } from '@/dev/map-workshop/terrain';
@@ -81,6 +82,23 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
         near(distance(j.samples[0]!, spawnPoint), 0);
         near(distance(last, extractionPoint.position), 0);
         near(last.elapsed, j.duration);
+        const bridge = facilities(f).find(p => p.deck)!;
+        const delta = routeChange(study.baseline, j, bridge, way);
+        if (way === 'ground') assert(!delta);
+        else {
+          assert(delta && delta.tick >= 0);
+          const point = j.samples[delta.tick]!;
+          if (way === 'over') assert.equal(point.layer, 1);
+          else {
+            assert.equal(point.layer, 0);
+            assert.equal(point.shelter, 'bridge');
+          }
+          assert(distance(point, bridge) <= 5);
+          near(delta.metres, riftMetres(last.walked - study.baseline.samples.at(-1)!.walked));
+          near(delta.heard * 1000, j.heardMs - study.baseline.heardMs);
+          near(delta.exposed * 1000, j.exposedMs - study.baseline.exposedMs);
+          assert(!signedDelta(delta.metres, '米').includes('−0.0'));
+        }
         assert.equal(
           j.samples.some((p) => p.layer === 1),
           way === 'over',
@@ -280,6 +298,14 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
         indoor.options.map((o) => o.way),
         ['ground', 'through'],
       );
+      const through = indoor.options[1]!.journey;
+      const cut = routeChange(indoor.baseline, through, room, 'through');
+      assert(cut && cut.tick >= 0);
+      const inside = through.samples[cut.tick]!;
+      assert.equal(inside.shelter, 'roof');
+      assert.equal(inside.layer, 0);
+      assert.equal(cut.place, '屋内');
+      assert(!routeChange(indoor.baseline, through, { ...room, hidden: true }, 'through'));
       const empty = { ...f, pins: f.pins.filter((p) => p.kind !== 'patrol') };
       const vacant = rehearse(empty, inspect(empty), 'main', 'bridge')!;
       assert(
