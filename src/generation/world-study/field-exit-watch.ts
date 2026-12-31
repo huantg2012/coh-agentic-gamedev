@@ -45,7 +45,7 @@ function sight(grid: TileGrid, lane: readonly Point[], q: Point, radius: number)
  * the way to the exit since the original assignment. */
 export function vacatedExit(
   grid: TileGrid,
-  layout: GeneratedRiftLayout,
+  layout: Pick<GeneratedRiftLayout, 'spawnPoint' | 'extractionPoint' | 'enemySpawns'>,
   margin: Float32Array | undefined,
   proposed: ReadonlyMap<string, EnemySpawnData>,
   radius: number,

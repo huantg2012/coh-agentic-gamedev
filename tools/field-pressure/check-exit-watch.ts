@@ -1,6 +1,5 @@
 // node --import tsx tools/field-pressure/check-exit-watch.ts
 import assert from 'node:assert/strict';
-import type { GeneratedRiftLayout } from '@/generation/types';
 import { watchLane } from '@/generation/world-study/field-watch-lanes';
 import { vacatedExit, sharedShoulder } from '@/generation/world-study/field-exit-watch';
 import type { EnemySpawnData } from '@/types/map-types';
@@ -33,9 +32,9 @@ const b = guard('pair1', 9, 52, 55, false),
   c = guard('pair2', 9, 52, 59, false);
 const layout = {
   spawnPoint: { x: 52, y: 420 },
-  extractionPoint: { position: { x: 748, y: 420 } },
+  extractionPoint: { id: 'exit', triggerRadius: 40, position: { x: 748, y: 420 } },
   enemySpawns: [a, b, c],
-} as GeneratedRiftLayout;
+};
 const away = [guard(a.id, 6, 27, 15), guard(b.id, 9, 52, 18, false), guard(c.id, 9, 52, 22, false)];
 const moved = (...team: EnemySpawnData[]) =>
   vacatedExit(grid, layout, margin, new Map(team.map((p) => [p.id, p])), 184);
