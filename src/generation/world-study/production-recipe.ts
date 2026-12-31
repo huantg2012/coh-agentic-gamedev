@@ -40,6 +40,8 @@ export interface WorldProductionRecipeV3 extends Omit<WorldProductionRecipeV1, '
   /** Revision 13 freezes the reviewed direct L/H/S authoring and seed rules. */
   readonly nativeConstruction?: import('./native-construction-recipe').NativeConstructionRuntimeInput;
   /** Revision 14: shared, seed-driven construction; no authored world layout. */
+  /** Revision 15. Region rules travel with the departure, including old CSV values. */
+  readonly districts?: import('./rift-districts').RiftDistrictPolicy;
   readonly nativeAuto?: import('./native-auto-types').NativeAutoRuntimeInput;
   readonly automaticSupplyPolicy?: import('./automatic-supply-policy').R100AutomaticSupplyPolicy;
   readonly surfacePixelBudget?: 8388608;

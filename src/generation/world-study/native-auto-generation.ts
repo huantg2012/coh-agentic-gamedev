@@ -1,3 +1,4 @@
+import {districtLand} from './district-land';
 import {createNativeAutoPlan} from './native-auto-layout';
 import {validNativeAutoRuntimeInput} from './native-auto-recipe';
 import {constructNativeSpatialReference} from './native-spatial-construction-reference';
@@ -17,7 +18,9 @@ export function createNativeAutoCandidate(recipe:WorldProductionRecipeV3,input:N
   if(!validNativeAutoRuntimeInput(input,recipe.nativeDefinition,recipe.profile.id))throw new Error('Invalid frozen automatic construction input');
   checkpoint();attempt.layoutProposals++;
   const sweeps=recipe.crystalView && recipe.crystalView!=='first-person-v1' ? 'per-primitive' : 'whole';
-  const plan=createNativeAutoPlan(recipe.nativeDefinition,input,checkpoint,sweeps),p=input.policy,spatial=input.nativeSpatial;
+  const district = recipe.districts && districtLand(input, recipe.districts);
+  const spatial = district ? {...input.nativeSpatial, world: district.world} : input.nativeSpatial;
+  const plan = createNativeAutoPlan(recipe.nativeDefinition, {...input, nativeSpatial: spatial}, checkpoint, sweeps, district), p=input.policy;
   const layout=constructNativeSpatialReference({...recipe,requestedSeed:input.geometrySeed,nativeSpatial:spatial,
     package:{...recipe.package,algorithmRevision:12}},plan.reference,undefined,
   {combinedSourceHash:p.sourceHash,policy:{referenceId:plan.reference.id,algorithm:'macro-shore-step-v1',sourceHash:p.sourceHash,

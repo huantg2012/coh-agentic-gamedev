@@ -1,3 +1,4 @@
+import { distanceFromRoad, type RiftDistrictPolicy } from './rift-districts';
 import { mix32 } from '@/generation/seed-fork';
 import type { TileGrid } from '@/systems/tile-grid';
 import { bodyHasSupport } from '@/systems/ai/physical-grid';
@@ -55,7 +56,7 @@ function roadMark(road: readonly Vector2[], percent: number): Vector2 {
 
 export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array, candidates: readonly AutomaticSupplyCandidate[],
   definition: R100ExpeditionDefinition, policy: R100AutomaticSupplyPolicy, seed: number, nodeSpacingPx: number,
-  road?: readonly Vector2[]): AutomaticSupplyPlan {
+  road?: readonly Vector2[], districts?: RiftDistrictPolicy): AutomaticSupplyPlan {
   if (!validAutomaticSupplyPolicy(policy) || policy.grade !== definition.grade_id) throw new Error('Invalid frozen automatic supply policy or grade');
   const navigation = new AutomaticSupplyNavigation(grid, originDistance, policy), coverageDistance = navigation.emptyDistances();
   const quotas: Quota[] = (['safe', 'contested', 'deep'] as const).flatMap(tier => (['kindling', 'contaminant'] as const).map(kind => ({
@@ -119,7 +120,8 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
     // interaction, scarcity, deep prizes and the final coverage check still apply.
     const encounters = definition.hunt?.encounters;
     const offset = slot - policy.earlyFuelNodes;
-    const percent = offset === 0 ? encounters?.cachePercent : offset === 1 ? encounters?.returnPercent : 0;
+    const percent = offset === 0 ? districts?.cachePercent ?? encounters?.cachePercent
+      : offset === 1 && encounters?.returnPercent ? districts?.returnPercent ?? encounters.returnPercent : 0;
     const meeting = percent && road ? roadMark(road, percent) : undefined;
     // Short exits still need room for the player to break contact. Prefer a
     // loop into a chamber, leaving the short way home available at all times.
@@ -127,6 +129,12 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
       ? navigation.distancesFrom(selected[slot-1]!.seat.interactionCells) : undefined;
     const priority = earlyFuel ? required.find(quota=>quota.kind==='kindling'&&quota.tier==='safe')
       : meeting ? required.find(q => q.kind === (offset ? 'contaminant' : 'kindling') && q.tier === 'contested') : required[0];
+    // Keep the first fuel within the existing safe corridor. Different
+    // approaches open on different sides of the player and at different depths.
+    const entry = districts && earlyFuel && road?.[0] ? {
+      x: road[0].x + 72 + (mix32(seed, 'fuel-x:' + slot) % 80),
+      y: road[0].y + (mix32(seed, 'fuel-y:' + slot) % 145) - 72,
+    } : undefined;
     const targetDistance = !earlyFuel && meeting === undefined && selected.length ? navigation.distancesFrom([coverage?.worstCell ?? navigation.farthest(coverageDistance)]) : undefined;
     let best: AutomaticSupplyCandidate | undefined, bestQuota: Quota | undefined, bestScore = Infinity;
     // No environmental or seeded term can overcome a route disadvantage
@@ -154,6 +162,13 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
           if (targetDistance[cell]! < route) route = targetDistance[cell]!;
           if (route === 0) break;
         }
+      }
+      if (entry) route = Math.hypot(candidate.position.x - entry.x, candidate.position.y - entry.y);
+      if (districts && road && quota?.tier === 'deep') {
+        // Seek a side branch with measurable separation from the quick exit.
+        // Additional mileage still competes with coverage and tier scarcity.
+        const lateral = distanceFromRoad(candidate.position, road);
+        route += Math.max(0, districts.detourPx - lateral) * 4 - Math.min(candidate.distance, 720) * .35;
       }
       if (route > shortest + tieWindow) continue;
       // One near-spawn choice must not consume every remaining safe seat.

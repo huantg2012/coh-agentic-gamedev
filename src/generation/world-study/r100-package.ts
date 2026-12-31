@@ -1,6 +1,7 @@
 import { BASIN_FAUNA } from '@/generated/basin-fauna';
 import { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
+import { createRiftDistrictPolicy, validRiftDistrictPolicy } from './rift-districts';
 import { createHunt, validHunt } from './field-pressure';
 import { FIELD_CURVES } from '@/generated/rift-field-pressure';
 import { validFamily } from './crystal-fauna';
@@ -51,7 +52,7 @@ export interface R100PackageIdentity {
   readonly algorithm: 'r100-native';
   readonly version: 3;
   /** Increment/freeze the executor before changing existing algorithm semantics. */
-  readonly algorithmRevision: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
+  readonly algorithmRevision: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
   readonly dependencyHash: string;
   readonly materials: Readonly<Record<string, { readonly definition: string; readonly surface: string; readonly solid: string }>>;
   readonly grade: PollutionGrade;
@@ -75,14 +76,15 @@ function materialDependencies(definition: MasterDefinition, appearance: R100Worl
     return [name, dependency];
   }));
 }
-function dependencyHash(recipe: Omit<WorldProductionRecipeV3, 'package'>, materials: R100PackageIdentity['materials'], revision: 8 | 11 | 12 | 13 | 14): string {
+function dependencyHash(recipe: Omit<WorldProductionRecipeV3, 'package'>, materials: R100PackageIdentity['materials'], revision: 8 | 11 | 12 | 13 | 14 | 15): string {
   // Public copy is frozen for display, but does not redefine the map/loot algorithm.
   return fingerprint({ algorithm: `r100-native@3.${revision}`, native: recipe.nativeDefinition, profile: recipe.profile, space: recipe.space,
     contentFragmentTypeId: recipe.contentFragmentTypeId, grade: recipe.gradeDefinition, contents: recipe.contentDefinition, spatialPolicy: recipe.spatialPolicy, appearance: recipe.appearance, materials,
     ...(revision === 11 ? { searchSitePolicy: recipe.searchSitePolicy, augmentationPolicy: recipe.augmentationPolicy } : {}),
     ...(revision >= 12 ? { searchSitePolicy: recipe.searchSitePolicy, nativeSpatial: recipe.nativeSpatial } : {}),
     ...(revision === 13 ? {nativeConstruction:recipe.nativeConstruction,surfacePixelBudget:recipe.surfacePixelBudget,enemyMaterialVersion:recipe.enemyMaterialVersion,enemyMaterial:recipe.enemyMaterial,enemyDeployment:recipe.enemyDeployment} : {}),
-    ...(revision === 14 ? {...(recipe.crystalView ? {crystalView:recipe.crystalView,...(recipe.crystalFamily?{crystalFamily:recipe.crystalFamily}:{})} : {}),nativeAuto:recipe.nativeAuto,automaticSupplyPolicy:recipe.automaticSupplyPolicy,surfacePixelBudget:recipe.surfacePixelBudget,enemyMaterialVersion:recipe.enemyMaterialVersion,enemyMaterial:recipe.enemyMaterial,enemyDeployment:recipe.enemyDeployment} : {}) });
+    ...(revision === 15 ? { districts: recipe.districts } : {}),
+    ...(revision >= 14 ? {...(recipe.crystalView ? {crystalView:recipe.crystalView,...(recipe.crystalFamily?{crystalFamily:recipe.crystalFamily}:{})} : {}),nativeAuto:recipe.nativeAuto,automaticSupplyPolicy:recipe.automaticSupplyPolicy,surfacePixelBudget:recipe.surfacePixelBudget,enemyMaterialVersion:recipe.enemyMaterialVersion,enemyMaterial:recipe.enemyMaterial,enemyDeployment:recipe.enemyDeployment} : {}) });
 }
 /** Shared automatic route used by enabled worlds.
  * This factory does not read authored layouts, low-world overrides or seed banks. */
@@ -134,6 +136,14 @@ export function createR100AutomaticRecipe(worldId:string,seed:number,grade:Pollu
     materials,dependencyHash:dependencyHash(frozen,materials,14),grade}});
   return firstPerson ? recipe : withEnemyAppearance(recipe);
 }
+/** Explicit revision boundary. Revision 14, including its early graded variants, remains reproducible. */
+export function createR100DistrictRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
+  const { package: previous, ...original } = createR100AutomaticRecipe(worldId, seed, grade, true, true);
+  const frozen = { ...original, districts: createRiftDistrictPolicy(worldId) };
+  return { ...frozen, package: { ...previous, algorithmRevision: 15,
+    dependencyHash: dependencyHash(frozen, previous.materials, 15) } };
+}
+
 /** Normal departures use the validated production revision, including worlds
  * that also have an experimental native-spatial authoring definition. */
 export function createR100ProductionRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
@@ -211,6 +221,10 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     if (!value || typeof value !== 'object') return false;
     const recipe = value as WorldProductionRecipeV3, native = recipe.nativeDefinition, pack = recipe.package;
     const hunt = recipe.contentDefinition?.hunt;
+    if (pack?.algorithmRevision === 15) {
+      if (hunt?.version !== 2 || !supportsFirstPerson(native?.profile) || recipe.crystalView !== currentView[native.profile] ||
+          !validRiftDistrictPolicy(recipe.districts, native.profile)) return false;
+    } else if ('districts' in recipe) return false;
     if (hunt !== undefined && (!recipe.crystalFamily || !supportsFirstPerson(native?.profile)
         || !validHunt(hunt, native.profile, native.grade, recipe.contentDefinition.enemy_count)
         || recipe.nativeAuto?.policy.targetWalkAreaPx2 !== hunt.patrol.area
@@ -221,7 +235,7 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     if ('crystalFamily' in recipe && (!recipe.crystalView || recipe.crystalView === 'first-person-v1' ||
         !validFamily(recipe.crystalFamily, recipe.appearance?.worldId))) return false;
     if ('crystalView' in recipe) {
-      if (pack?.algorithmRevision !== 14 || 'enemyAppearance' in recipe ||
+      if ((pack?.algorithmRevision !== 14 && pack?.algorithmRevision !== 15) || 'enemyAppearance' in recipe ||
           'enemyMaterial' in recipe || 'enemyMaterialVersion' in recipe) return false;
       if (recipe.crystalView === 'first-person-v4') {
         if (pack.id !== 'r100-ruptured-film' || !recipe.crystalFamily) return false;
@@ -249,7 +263,7 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     if (recipe.version !== 3 || recipe.paintGeometryVersion !== 2 || !Number.isSafeInteger(recipe.requestedSeed)
       || recipe.requestedSeed < 0 || recipe.requestedSeed > 0xffffffff || !native || !isPollutionGrade(native.grade)
       || recipe.contentFragmentTypeId !== 'frag-outdoor' || !pack || pack.algorithm !== 'r100-native' || pack.version !== 3
-      || (pack.algorithmRevision !== 12&&pack.algorithmRevision !== 13&&pack.algorithmRevision!==14) || pack.grade !== native.grade || !/^r100-[a-z][a-z0-9-]+$/.test(pack.id)
+      || (pack.algorithmRevision !== 12&&pack.algorithmRevision !== 13&&pack.algorithmRevision!==14&&pack.algorithmRevision!==15) || pack.grade !== native.grade || !/^r100-[a-z][a-z0-9-]+$/.test(pack.id)
       || !R100_NATIVE_WORLDS.some(world => `r100-${world.id}` === pack.id)
       || !Array.isArray(native.instances) || native.instances.length < 1 || native.instances.length > 32
       // The source-sized mother form cannot own a second world-sized outline.
@@ -262,7 +276,7 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
       || Object.prototype.hasOwnProperty.call(recipe, 'spatialPolicy') || Object.prototype.hasOwnProperty.call(recipe, 'augmentationPolicy')
       || !validSearchSitePolicy(recipe.searchSitePolicy, recipe.appearance.worldId)
       || recipe.profile?.id !== native.profile || JSON.stringify(recipe).length > (pack.algorithmRevision>=13?100000:60000)) return false;
-    if(pack.algorithmRevision===14){
+    if(pack.algorithmRevision>=14){
       if(recipe.surfacePixelBudget!==8388608||Object.prototype.hasOwnProperty.call(recipe,'nativeConstruction')
         ||!validNativeAutoRuntimeInput(recipe.nativeAuto,native,recipe.appearance.worldId)
         ||recipe.nativeAuto.geometrySeed!==recipe.requestedSeed||!equal(recipe.nativeSpatial,recipe.nativeAuto.nativeSpatial)

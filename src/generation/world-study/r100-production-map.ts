@@ -47,7 +47,7 @@ export function createR100ProductionMap(recipe: WorldProductionRecipeV3): WorldP
   if (recipe.package?.algorithmRevision === 10) return createRevision10Map(recipe);
   if (recipe.package?.algorithmRevision === 11) return createRevision11Map(recipe);
   if (!validR100ProductionRecipe(recipe)) throw new Error('Invalid or unavailable native world package');
-  if(recipe.package.algorithmRevision===14)return createAutomaticConstructionMap(recipe);
+  if(recipe.package.algorithmRevision>=14)return createAutomaticConstructionMap(recipe);
   if(recipe.package.algorithmRevision===13)return createDirectConstructionMap(recipe);
   const input=recipe.nativeSpatial!,rejected:{seed:number;reason:string}[]=[],attempts:NativeSpatialAttemptTrace[]=[];
   // Deadline only terminates a request. It never ranks/selects a different layout.
@@ -206,10 +206,10 @@ export function nativeSpatialReplayAttempts(attempts:readonly NativeSpatialAttem
 export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,candidate:NativeSpatialGeometryCandidate,
   context:NativeSpatialCompleteCandidateContext):NativeSpatialCompleteCandidateResult {
   const input=recipe.nativeSpatial,{attempt,trace,attempts,rejected,checkpoint}=context;
-  if((recipe.package.algorithmRevision!==12&&recipe.package.algorithmRevision!==13&&recipe.package.algorithmRevision!==14)||!input)throw new Error('Complete native candidate requires a revision-12, revision-13 or revision-14 recipe');
+  if((recipe.package.algorithmRevision!==12&&recipe.package.algorithmRevision!==13&&recipe.package.algorithmRevision!==14&&recipe.package.algorithmRevision!==15)||!input)throw new Error('Complete native candidate requires a revision 12–15 recipe');
   if(!candidate.trace.accepted||!candidate.trace.gates.geometry?.accepted||!candidate.trace.gates.visibility?.accepted)
     throw new Error('Complete native candidate requires measured G1/G2/G3 admission');
-  if(context.contentSeed!==undefined&&(![13,14].includes(recipe.package.algorithmRevision)||!Number.isSafeInteger(context.contentSeed)||context.contentSeed<0||context.contentSeed>0xffffffff))throw new Error('Invalid explicit construction content seed');
+  if(context.contentSeed!==undefined&&(![13,14,15].includes(recipe.package.algorithmRevision)||!Number.isSafeInteger(context.contentSeed)||context.contentSeed<0||context.contentSeed>0xffffffff))throw new Error('Invalid explicit construction content seed');
   const geometrySeed=trace.geometrySeed,seed=recipe.package.algorithmRevision>=13
     ?context.contentSeed??(attempt===0?recipe.requestedSeed:mix32(recipe.requestedSeed,`r100-direct-content-v1-${attempt}`))
     :geometrySeed,selected=candidate.layout.candidate;
@@ -248,11 +248,11 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
     // Replaying an older departure still needs its original admission rule.
     const stableReversal = recipe.gradeDefinition.fieldSightPercent !== undefined;
     const deployed=deployR100Expedition(master,recipe.contentDefinition,recipe.searchSitePolicy,
-      recipe.automaticSupplyPolicy,context.retry,perimeter,stableReversal),layout=deployed.layout;
+      recipe.automaticSupplyPolicy,context.retry,perimeter,stableReversal,recipe.districts),layout=deployed.layout;
     checkpoint();
     stageDiagnostics.deployment=deployed.diagnostics;stage='routes';
     const routes=evaluateNativeSpatialRoutes(candidate.geometry,candidate.groups.structures,input.policy,layout,
-      recipe.package.algorithmRevision===14?{spawnPaths:selector.paths,transverseMode:'per-leg',encounterShareQualityOnly:recipe.nativeAuto?.policy.emptyRegionMetric==='radius-and-cover-route-v1'}:undefined);
+      recipe.package.algorithmRevision>=14?{spawnPaths:selector.paths,transverseMode:'per-leg',encounterShareQualityOnly:recipe.nativeAuto?.policy.emptyRegionMetric==='radius-and-cover-route-v1'}:undefined);
     if(!routes.accepted){
       trace.deploymentRejections.push({candidate:selected,stage,reason:routes.reasons.join('; '),gate:routes,diagnostics:stageDiagnostics});rejected.push({seed,reason:`candidate ${selected}: ${routes.reasons.join('; ')}`});
       // Per-route quality diagnostics do not launch the old tuple/probe loop.

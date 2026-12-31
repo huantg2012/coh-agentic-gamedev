@@ -1,3 +1,4 @@
+import type { RiftDistrictPolicy } from './rift-districts';
 import { planAutomaticSupply, type AutomaticSupplyPlan, type AutomaticSupplyAdmittedSeats } from './automatic-supply';
 import { automaticSupplyTravelEligible, type R100AutomaticSupplyPolicy } from './automatic-supply-policy';
 import { expeditionRoad, fieldPatrols } from './field-patrols';
@@ -136,7 +137,7 @@ function prepareExpeditionOrigin(world: MasterWorld) {
 }
 export function deployR100Expedition(world: MasterWorld, definition: R100ExpeditionDefinition, searchSitePolicy?: R100SearchSitePolicy,
   frozenSupplyPolicy?: R100AutomaticSupplyPolicy, retry?: ExpeditionRetry,
-  perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>, stableReversal = false): {
+  perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>, stableReversal = false, districts?: RiftDistrictPolicy): {
   readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>>;
   readonly searchSites?: readonly R100SearchSitePlacement[];
 } {
@@ -213,7 +214,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
           && (tier !== 'safe' || safePoints.some(point => Math.hypot(point.x - seat.position.x, point.y - seat.position.y) < 30))
           && (!spatial || tier !== 'deep' || seat.pollutionDistance <= 100);
       }) }));
-    automaticSupply = planAutomaticSupply(grid, field.distance, automaticCandidates, definition, frozenSupplyPolicy, base.seed, spatial?.node_spacing_px ?? 52, road);
+    automaticSupply = planAutomaticSupply(grid, field.distance, automaticCandidates, definition, frozenSupplyPolicy, base.seed, spatial?.node_spacing_px ?? 52, road, districts);
     const slots = new Map<string, number>();
     for (const item of automaticSupply.selected) {
       const { seat, tier, kind } = item, key = `${kind}-${tier}`, slot = (slots.get(key) ?? 0) + 1;

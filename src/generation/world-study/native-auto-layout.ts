@@ -1,5 +1,6 @@
 /** Construct source material and H/H/S units around concrete uncovered routes.
  * A selected object is committed only while the whole body graph stays connected. */
+import type { districtLand } from './district-land';
 import {mix32} from '@/generation/seed-fork';
 import {nativeConstructionFootprints,constructNativeMacroShore,type NativeConstructionShoreResult} from './native-spatial-construction-shore';
 import {nativePrimitive,nativePrimitiveTree} from './native-spatial-geometry';
@@ -55,7 +56,7 @@ export function nativeAutoHole(index:number,seed:number,profiles:readonly Native
   return{id:`void-${index}`,kind:'hole',row:{kind:'hole',id:`void-${index}`,profile_id:profile.id},rects,bounds:box};
 }
 
-export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRuntimeInput,checkpoint:()=>void,sweeps:NativeAutoSweepMode='whole'):NativeAutoPlan {
+export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRuntimeInput,checkpoint:()=>void,sweeps:NativeAutoSweepMode='whole', district?: ReturnType<typeof districtLand>):NativeAutoPlan {
   const {policy:p,nativeSpatial:spatial,geometrySeed:seed}=input,world=spatial.world;
   const sourceInstances=input.preparedSource.instances;
   const rawSource=nativeConstructionFootprints(sourceInstances,native.family,seed),sourceBox=bounds(rawSource.supportBounds);
@@ -66,10 +67,10 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   const width=input.intent.coreWidthPx,height=input.intent.coreHeightPx;
   const cx=snap(world.frameWidthPx/2),cy=snap(world.frameHeightPx/2),core:Rect=[cx-width/2,cy-height/2,width,height];
   const side=(mix32(seed,'auto-arm-side')&1)?1:-1;
-  const land:Rect[]=[core,
+  const land:Rect[]=district?.land ?? [core,
     [core[0]-p.armWidthPx+p.armOverlapPx,snap(cy-p.armHeightPx/2-side*p.armOffsetPx),p.armWidthPx,p.armHeightPx],
     [core[0]+width-p.armOverlapPx,snap(cy-p.armHeightPx/2+side*p.armOffsetPx),p.armWidthPx,p.armHeightPx]];
-  const assemblyX=snap(cx-sourceBox[0]-sourceBox[2]/2),assemblyY=snap(cy-sourceBox[1]-sourceBox[3]/2);
+  const assemblyX=snap((district?.centre.x ?? cx)-sourceBox[0]-sourceBox[2]/2),assemblyY=snap((district?.centre.y ?? cy)-sourceBox[1]-sourceBox[3]/2);
   const source=nativeConstructionFootprints(sourceInstances.map(instance=>({...instance,x:instance.x+assemblyX,y:instance.y+assemblyY})),native.family,seed);
   const sourceTree=nativePrimitiveTree(source.solidPrimitives),referenceId='automatic-native-layout';
   const sourceProbe=createNativeBodyPrimitiveProbe(source.supportPrimitives.map(p=>[0,2,4].map(i=>({x:p.points[i]!,y:p.points[i+1]!}))));
@@ -78,12 +79,12 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   land.forEach(([x,y,w,h],index)=>rows.push(row({kind:'land',id:`land-${index}`,profile_id:index?'shoulder':'core',
     x_px:String(x),y_px:String(y),width_px:String(w),height_px:String(h),parent_id:index?'land-0':''})));
   rows.push(row({kind:'assembly',id:'source-whole',profile_id:'source-whole',x_px:String(assemblyX),y_px:String(assemblyY),scale:'1',rotation_rad:'0'}));
-  const left=land[1]!,spawn={x:left[0]+p.edgeClearancePx,y:snap(left[1]+left[3]/2)};
+  const left=land[1]!,spawn=district?.spawn ?? {x:left[0]+p.edgeClearancePx,y:snap(left[1]+left[3]/2)};
   const reserved:Rect[]=[[spawn.x-40,spawn.y-40,80,80]];
   rows.push(row({kind:'spawn',id:'arrival',x_px:String(spawn.x),y_px:String(spawn.y)}));
   // The complete exterior is compiled before any obstacle is accepted. It is
   // immutable throughout placement/refinement and consumed verbatim at output.
-  const shore=constructNativeMacroShore({land,protectedRects:[...nativeSpatialLandJoins(land,world.landRectMinOverlapPx,[null,0,0]).map(join=>join.rect),[spawn.x-10,spawn.y-10,20,20]],
+  const shore=constructNativeMacroShore({land,protectedRects:[...nativeSpatialLandJoins(land,world.landRectMinOverlapPx,land.map((_,i)=>i?0:null)).map(join=>join.rect),[spawn.x-10,spawn.y-10,20,20]],
     supportBounds:source.supportBounds,coverPrimitives:source.solidPrimitives,maxAddedCoverDistancePx:spatial.policy.maxEmptyRadiusPx,
     frame:[world.frameWidthPx,world.frameHeightPx],seed},
     {referenceId,algorithm:'macro-shore-step-v1',sourceHash:p.sourceHash,segmentMinPx:p.shoreSegmentMinPx,segmentMaxPx:p.shoreSegmentMaxPx,
@@ -176,6 +177,23 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
       .sort((a,b)=>Math.hypot(b.cell.x-spawn.x,b.cell.y-spawn.y)-Math.hypot(a.cell.x-spawn.x,a.cell.y-spawn.y))[0];
     if(replacement){solidCells.delete(arrivalCell);solidCells.add(replacement.index);
       solidGroups.delete(`${cells[arrivalCell]!.column}:${cells[arrivalCell]!.row}`);solidGroups.add(`${replacement.cell.column}:${replacement.cell.row}`);}
+  }
+  if (district) {
+    // A dock tip or the end of a ridge has only one way back. Keep
+    // visibility-breaking holes at those ends and prefer placing hard
+    // obstacles between nearby pieces of cover, away from the arrival.
+    solidCells.clear();
+    const order = cells.map((cell, index) => {
+      const margin = compiled.ground.margin(cell);
+      const flank = cells.filter(other => other !== cell && Math.hypot(other.x-cell.x, other.y-cell.y) < 400).length;
+      return {index, value: Math.min(320,margin) + flank*40 + (mix32(seed, 'shelter:'+index)%120)};
+    }).sort((a,b)=>b.value-a.value);
+    for (const {index} of order) {
+      if (solidCells.size >= units-1) break;
+      if (arrivalCells.has(index) || [...solidCells].some(i => Math.hypot(cells[i]!.x-cells[index]!.x,cells[i]!.y-cells[index]!.y)<370)) continue;
+      solidCells.add(index);
+    }
+    for (const {index} of order) if (solidCells.size < units-1 && !arrivalCells.has(index)) solidCells.add(index);
   }
   const objectByCell:number[]=[];let nextHole=0,nextSolid=0;
   cells.forEach((_,index)=>objectByCell.push(solidCells.has(index)?solids[nextSolid++]!:holes[nextHole++]!));
@@ -330,6 +348,9 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
       }
     }
   };
+  // Prefer a new district footprint to repeatedly tweaking the last
+  // obstacle in a layout whose wide walking area has already failed.
+  let measuredPlans = 0;
   const assignment=assignNativeAutoCoverage({domains:assignmentDomains,required,maxStates:p.maxPlacementStates,branchLimit:p.placementBranchLimit,checkpoint,
     compatible:(a,b)=>!overlaps(a.box,b.box,p.objectClearancePx),
     connected:(candidate,depth)=>{
@@ -350,6 +371,7 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
       scoreDistances(selection);
       measured=coverage.measure(bodyStates[objectCount]!,linkStates[objectCount]!,structure,holeDistances);
       if(measured.accepted)return true;
+      if (district && ++measuredPlans >= 4) return { conflicts: [], reason: 'district-layout-refit' };
       const conflicts=new Set<number>(),score=measured.score,reasons:string[]=[];
       const near=(index:number,radius:number,opening=false,holesOnly=false)=>{
         if(index<0)return;const point=points[index]!;
