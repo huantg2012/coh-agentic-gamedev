@@ -98,6 +98,17 @@ try {
     await shot('panel');
     const locations = page.locator('#front-location');
     const options = await locations.locator('option').evaluateAll((list) => list.map((el) => el.value));
+    async function checkFrame(playable) {
+      await page.waitForFunction((fixed) => {
+        const host = document.querySelector('#preview');
+        const canvas = host.querySelector('canvas');
+        const { width, height } = canvas.getBoundingClientRect();
+        const target = fixed ? Math.min(host.clientWidth, host.clientHeight * 1.5) : host.clientWidth;
+        const tall = fixed ? target / 1.5 : host.clientHeight;
+        return target > 0 && Math.abs(width - target) < 1 && Math.abs(height - tall) < 1 &&
+          Math.abs(canvas.width - canvas.height * (target / tall)) < 3;
+      }, playable, { timeout: 6000 });
+    }
     const site = async (id, message) => {
       const value = options.find((v) => v.startsWith(id));
       assert(value, id);
@@ -108,6 +119,7 @@ try {
       );
       assert(await page.locator('#legend').isHidden());
       assert.equal(await page.textContent('#front-toggle'), '播放');
+      await checkFrame(id !== 'roof');
       await shot(id);
     };
     async function compareAtSite(edited = false) {
@@ -202,6 +214,11 @@ try {
       return sharp(await page.locator('#preview canvas').screenshot()).resize(128, 96).removeAlpha().raw().toBuffer();
     }
     await site('over', '露天');
+    await page.setViewportSize({width: 320, height: 844});
+    await checkFrame(true);
+    await shot('narrow-weather');
+    await page.setViewportSize({width: 1450, height: 970});
+    await checkFrame(true);
     if (landscape) {
       const before = await sampledColours();
       const change = (other) => other.reduce((sum, value, i) => sum + Math.abs(value - before[i]), 0) / before.length;
@@ -306,6 +323,7 @@ try {
     assert(await page.locator('#undo').isDisabled());
     await page.click('#fit');
     assert.equal(await locations.inputValue(), '');
+    await checkFrame(false);
     assert(await page.locator('#legend').isVisible());
     await locations.selectOption('over');
     await page.click('#front-use');

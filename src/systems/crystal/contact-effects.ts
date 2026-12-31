@@ -10,6 +10,7 @@ import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 export { keeperEyeHeight };
 export const groveFieldOfView = 69;
 export const groveAspect = 1.5;
+export const groveClip = { near: 0.55, far: 920 } as const;
 
 export type CrystalImpact = {
   x: number; y: number; lift: number; slope: number; distance: number;

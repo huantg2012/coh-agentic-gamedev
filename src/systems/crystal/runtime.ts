@@ -41,7 +41,8 @@ import { useLocalLights } from '../render/local-lights';
 import { encounterLights } from './encounter-lights';
 import { Affliction } from './affliction';
 import { Actors, glowTexture } from './actors';
-import { Hands, landmarks, keeperEyeHeight, groveFieldOfView, groveAspect } from './equipment';
+import { Hands, landmarks } from './equipment';
+import { keeperEyeHeight, groveFieldOfView, groveAspect, groveClip } from './contact-effects';
 import { keeperShadow } from './keeper-shadow';
 import { fieldWeather } from './field-weather';
 import { buildRiftStructures } from './rift-structures';
@@ -57,7 +58,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   });
   private scene = new T.Scene();
   private readonly creatureView = new CreatureView();
-  private camera = new T.PerspectiveCamera(groveFieldOfView, groveAspect, 0.55, 920);
+  private camera = new T.PerspectiveCamera(groveFieldOfView, groveAspect, groveClip.near, groveClip.far);
   private haze;
   private mist = new T.FogExp2(0x244447, 0.006);
   private sun = new T.DirectionalLight(0xc5d8e2, 2.04);

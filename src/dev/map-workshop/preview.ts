@@ -4,7 +4,7 @@ import { keeperEyeHeight } from '@/config/rift-distance';
 import { groundHeight as heightAt } from '@/generation/world-study/rift-surface';
 import { bindStructureWeather, buildRiftStructures } from '@/systems/crystal/rift-structures';
 import { crystalPitch } from '@/systems/crystal/controls';
-import { groveAspect, groveFieldOfView } from '@/systems/crystal/contact-effects';
+import { groveAspect, groveClip, groveFieldOfView } from '@/systems/crystal/contact-effects';
 import { precipitation } from '@/systems/crystal/precipitation';
 import { weatherAt } from '@/generation/world-study/rift-weather';
 import { updateForecast } from './weather-panel';
@@ -367,7 +367,7 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
     const spawn = field.pins.find((p) => p.kind === 'spawn');
     inside = !!place || (!!spawn && eye);
     camera.fov = place && place.layer === undefined ? 49 : inside ? groveFieldOfView : 36;
-    camera.updateProjectionMatrix();
+    project();
     orbit.enablePan = orbit.enableZoom = !inside;
     // OrbitControls measures from the positive Y axis to the eye. At
     // a playable eye height, its horizon is the player's zero pitch.
@@ -425,7 +425,6 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
     const place = route.seek(f, session, construction, follow);
     if (first) {
       view(false, place);
-      resize();
     } else {
       spot = place;
       atSpot(place);
@@ -515,21 +514,29 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
     if (rebuild && framed) focus(framed);
     schedule();
   }
-  function resize() {
+  const size = new T.Vector2();
+  function project() {
     const { clientWidth, clientHeight } = host;
     if (!clientWidth || !clientHeight) return;
-    // The route's ±44° test assumes the game's actual projection. A
-    // phone-shaped camera would cut the first visible guard in half.
-    const fixed = route.time() !== undefined;
+    // A narrow editor must not crop the first visible patrol or the
+    // doorway. Only overhead inspections use the entire available panel.
+    const fixed = inside && (!spot || spot.layer !== undefined);
     const w = fixed ? Math.min(clientWidth, clientHeight * groveAspect) : clientWidth;
     const h = fixed ? w / groveAspect : clientHeight;
     Object.assign(canvas.style, {
       position: 'absolute', inset: '0', margin: 'auto',
       width: fixed ? w + 'px' : '100%', height: fixed ? h + 'px' : '100%',
     });
-    renderer.setSize(w, h, false);
+    renderer.getSize(size);
+    if (w !== size.x || h !== size.y) renderer.setSize(w, h, false);
     camera.aspect = fixed ? groveAspect : w / h;
+    camera.near = fixed ? groveClip.near : 0.5;
+    camera.far = fixed ? groveClip.far : 40000;
     camera.updateProjectionMatrix();
+  }
+  function resize() {
+    if (!host.clientWidth || !host.clientHeight) return;
+    project();
     if (framed) focus(framed);
     else if (fit) view(false);
     schedule();
@@ -567,7 +574,6 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
       if (route.time() === undefined) return;
       route.clear();
       last = 0;
-      resize();
       view(false);
     },
     setScenery,
