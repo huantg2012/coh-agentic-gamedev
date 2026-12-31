@@ -31,12 +31,24 @@ export function assignNativeAutoCoverage<T extends NativeAutoAssignmentCandidate
   // Domains do not change outside the neighbourhood of the new obstacle.
   // Preserve those arrays by identity, including their coverage union.
   const unionsByDomain = new WeakMap<readonly T[], Uint32Array>();
-  const coverageOf = (domain: readonly T[]) => {
+  const coverageOf = (domain: readonly T[], variable: number) => {
     let union = unionsByDomain.get(domain);
     if (union) return union;
     union = new Uint32Array(words);
-    for (const candidate of domain) for (const word of requiredWords)
+    // Pair filtering and forced coverage only remove candidates. The initial
+    // union bounds every subset, even after backtracking into a different
+    // branch. Keep the original word IDs so missing bits still name the
+    // same point. No assumption about the spatial order of the candidates.
+    const initial = unionsByDomain.get(domains[variable]!);
+    let first = 0, end = requiredWords.length;
+    if (initial) {
+      while (first < end && !initial[requiredWords[first]!]) first++;
+      while (end > first && !initial[requiredWords[end - 1]!]) end--;
+    }
+    for (const candidate of domain) for (let i = first; i < end; i++) {
+      const word = requiredWords[i]!;
       union[word] = union[word]! | candidate.covers[word]!;
+    }
     unionsByDomain.set(domain, union);
     return union;
   };
@@ -74,7 +86,7 @@ export function assignNativeAutoCoverage<T extends NativeAutoAssignmentCandidate
       const once=new Uint32Array(words),multiple=new Uint32Array(words),unions: Uint32Array[] = [];
       for(let variable=0;variable<domains.length;variable++)if(!assigned[variable]){
         if(!pending[variable]!.length){passagePrunes++;return conflict();}
-        const union = coverageOf(pending[variable]!);
+        const union = coverageOf(pending[variable]!, variable);
         unions[variable] = union;
         for(const word of active){multiple[word]=multiple[word]!|(once[word]!&union[word]!);once[word]=once[word]!|union[word]!;}
       }

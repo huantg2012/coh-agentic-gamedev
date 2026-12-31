@@ -42,6 +42,24 @@ const scattered = assignNativeAutoCoverage(sparseInput);
 assert.deepEqual(scattered.assignment.map(c => c.name), joint.assignment.map(c => c.name));
 assert.equal(scattered.states, joint.states);
 assert.equal(assignNativeAutoCoverage({ ...sparseInput, required: sparse(mask(0,31,32,33)) }).uncoveredBit, 129);
+// The second domain can only affect the two middle words. Its left subset
+// fails a complete layout; the next branch must still see the right subset.
+function highBits(...words) {
+  const mask = new Uint32Array(10);
+  for (const word of words) mask[word] = 0x80000000;
+  return mask;
+}
+const alternate = assignNativeAutoCoverage({
+  ...input, required: highBits(0, 3, 6, 9),
+  domains: [
+    [{ ...a0, covers: highBits(0, 6, 9) }, { ...a1, covers: highBits(0, 3, 9) }],
+    [{ ...b0, covers: highBits(3) }, { ...b1, covers: highBits(6) }],
+  ],
+  compatible: (a, b) => a.name[1] === b.name[1],
+});
+assert.equal(alternate.completeChecks, 2);
+assert.deepEqual(alternate.assignment.map(c => c.name), ['a1', 'b1']);
+
 const noNeeds = assignNativeAutoCoverage({ ...sparseInput, required: new Uint32Array(6), connected: () => false });
 assert.equal(noNeeds.accepted, false, 'Even a fully covered map still needs navigable passages');
 const cut=assignNativeAutoCoverage({...input,connected:c=>c!==b1});
