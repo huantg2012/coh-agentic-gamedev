@@ -10,6 +10,7 @@ import { discernible } from '../../src/systems/crystal/field-focus.ts';
 import { riftMetres } from '../../src/config/rift-distance.ts';
 import { forecastSight } from '../../src/systems/rift-sight.ts';
 import { FIELD_CURVES } from '../../src/generated/rift-field-pressure.ts';
+import { archivedRecipe, frozenWeather, checkExposure } from './environment-record.mjs';
 import { compactTrip } from './compact-trip.mjs';
 import { validateResume } from './reload.mjs';
 import { worlds, grades, jobs, seeds } from './jobs.mjs';
@@ -20,14 +21,16 @@ const manifest = new URL('grade-maps.jsonl', artifact);
 const controls = new URL('grade-controls.json', artifact);
 const folder = process.env.CAPTURE_DIR;
 const write = process.argv.includes('--write');
-const districts = process.argv.includes('--districts');
+const environment = process.argv.includes('--environment');
+const revision = environment ? 16 : 15;
+const districts = environment || process.argv.includes('--districts');
 const districtFolder = process.env.DISTRICT_DIR ?? folder;
 if (districts) {
-  assert(districtFolder && process.env.DISTRICT_MAPS, 'Set DISTRICT_DIR and DISTRICT_MAPS to r15 results');
+  assert(districtFolder && process.env.DISTRICT_MAPS, 'Set DISTRICT_DIR and DISTRICT_MAPS to district results');
   assert(!process.argv.includes('--controls') && !process.argv.includes('--write-controls'));
 } else if (write || process.argv.includes('--write-controls')) {
   assert.equal(createR100ProductionRecipe(worlds[0], seeds[0], grades[0]).package.algorithmRevision, 14,
-    '历史行程只接受第 14 版地图。请用 district-runs.mjs 保存第 15 版对照。');
+    '历史行程只接受第 14 版地图。请用 district-runs.mjs 保存当前版本对照。');
 }
 const selected = process.env.GRADE ? [process.env.GRADE] : grades;
 assert(selected.every(g => grades.includes(g)) && (!write || selected.length === grades.length));
@@ -46,10 +49,12 @@ function districtMaps(path) {
     const {world: id, grade, identity: hash} = row, seed = Number(row.seed);
     assert(worlds.includes(id) && grades.includes(grade) && seeds.includes(seed));
     assert(Number(row.rooms) > 0 && Number(row.decks) > 0);
-    const r = createR100ProductionRecipe(id, seed, grade);
-    assert.equal(r.package.algorithmRevision, 15);
+    const weather=environment ? frozenWeather(row):undefined;
+    const r = archivedRecipe(id,seed,grade,revision,weather);
+    assert.equal(r.package.algorithmRevision, revision);
+    if(write)assert.deepEqual(createR100ProductionRecipe(id,seed,grade),r);
     assert.equal(r.districts.archetype, row.archetype);
-    return {id, grade, seed, hash, cache: row.cache, archetype: row.archetype,
+    return {id, grade, seed, hash, weather, cache: row.cache, archetype: row.archetype,
       recipe: checkpointChecksum(r), actual:Number(row.effective_seed),
       forwardMetres: riftMetres(forecastSight(grade, 15, 0)), rooms:Number(row.rooms), decks:Number(row.decks)};
   });
@@ -73,7 +78,7 @@ if (!folder && !districts) {
   }
 }
 
-const output = districts ? join(districtFolder, 'r15-runs.jsonl') : artifact;
+const output = districts ? join(districtFolder, 'r'+revision+'-runs.jsonl') : artifact;
 const rows = folder ? plans.map(plan => compactTrip(load(plan), districts)) : lines(output).filter(j => selected.includes(j.grade));
 const index = new Map(rows.map(r => [tripKey(r), r]));
 assert.equal(rows.length, plans.length);
@@ -90,7 +95,8 @@ for (const plan of plans) {
     const layout = maps.find(m => m.id === plan.world && m.seed === plan.seed && m.grade === plan.grade);
     assert(layout && layout.hash === j.hash && layout.actual === j.actual, 'Map or frozen rules changed: ' + id);
     if (districts) {
-      assert.equal(j.space.revision, 15, id);
+      assert.equal(j.space.revision, revision, id);
+      if (environment) checkExposure(j,layout.weather);
       assert.equal(j.space.recipe, layout.recipe, id);
       assert.equal(j.space.archetype, layout.archetype, id);
       assert.equal(j.goal, layout.cache, id);

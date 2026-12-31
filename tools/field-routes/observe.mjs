@@ -2,6 +2,7 @@ import { arc, dist, yaw } from './walk.mjs';
 import { discernible } from '../../src/systems/crystal/field-focus.ts';
 import { hasLineOfSight } from '../../src/utils/grid-raycast.ts';
 import { deckCross, deckLong, floorHeight } from '../../src/generation/world-study/rift-surface.ts';
+import { weatherAt, weatherShelter } from '../../src/generation/world-study/rift-weather.ts';
 import { checkpointChecksum } from '../../src/types/rift-checkpoint.ts';
 import { riftMetres } from '../../src/config/rift-distance.ts';
 
@@ -76,6 +77,19 @@ export function observer(s, nav, options) {
     archetype: surface.districts.archetype, decks: surface.decks.length, rooms: rooms.length,
     topMs: 0, belowMs: 0, indoorsMs: 0, minHeight: Infinity, maxHeight: -Infinity, metres: 0,
   };
+  // Passive observations only. None of these data are inputs to the pilot.
+  if (surface?.weather?.cycle) record.space.climate = {
+    weather:copy(surface.weather), shelteredMs:0, movingMs:0, maskedMs:0, minHearing:100,
+  };
+  function exposure() {
+    const {x,y}=p(), layer=s.ai.getPlayerLayer();
+    const cover=weatherShelter(surface,x,y,layer);
+    const range=s.weatherFootsteps();
+    const front=weatherAt(surface.weather,s.devElapsedMs);
+    if(Math.abs(range-(cover?1:front.footstep))>1e-6)
+      throw Error('Outdoor and indoor hearing do not match the frozen weather');
+    return [round(front.intensity),round(range*100),cover??(layer?'deck':'open')];
+  }
   let priorPoint, priorTime;
   const startIds = new Set(items().map((i) => i.id));
   let lastFight = -Infinity,
@@ -114,6 +128,7 @@ export function observer(s, nav, options) {
     pursuit: round(f.report.pace.pursuitMs),
     full: round(f.totals.saturatedMs),
     peak: round(s.chaos.getPeak()),
+    ...(record.space?.climate ? {front:exposure()}:{}),
   });
   const note = (type, detail) => events.push([ms(), type, detail]);
   function view(near, facing) {
@@ -200,6 +215,16 @@ export function observer(s, nav, options) {
         Math.abs(deckCross(d, point.x, point.y)) < d.halfWidth)) space.belowMs += dt;
       if (rooms.some(p => Math.abs(point.x - p.x) < p.sizeX / 2 && Math.abs(point.y - p.y) < p.sizeY / 2))
         space.indoorsMs += dt;
+      if (space.climate){
+        const climate=space.climate;
+        const [,range,location]=exposure();
+        if(location==='roof'||location==='bridge') climate.shelteredMs+=dt;
+        if(priorPoint && dist(priorPoint,point)>0){
+          climate.movingMs+=dt;
+          if(range<100) climate.maskedMs+=dt;
+          climate.minHearing=Math.min(climate.minHearing,range);
+        }
+      }
       priorPoint = { x: point.x, y: point.y };
       priorTime = t;
     }
@@ -355,7 +380,7 @@ export function observer(s, nav, options) {
     }
     if (t - lastSample >= 1000) {
       lastSample = t;
-      note('位置', [...xy(point), round(hp), round(s.chaos.getValue()), store.getCarryWeight(), phase]);
+      note('位置', [...xy(point), round(hp), round(s.chaos.getValue()), store.getCarryWeight(), phase, ...(record.space?.climate ? exposure() : [])]);
     }
   }
   function finish(reason) {

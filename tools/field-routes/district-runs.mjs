@@ -1,4 +1,4 @@
-/** Dedicated r15 campaign. Each trip enters through the normal gate using
+/** Current revision-16 campaign. Each trip enters through the normal gate using
  * the existing QA input pilot and a clean storage context. Only the dev URL
  * pins the requested seed and world. No reroll on death or loss. */
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ for (const job of plans) {
   const key = [world, grade, seed].join('-');
   if (!identities.has(key)) {
     const recipe = createR100ProductionRecipe(world, seed, grade);
-    assert.equal(recipe.package.algorithmRevision, 15, 'Official departure does not use revision 15');
+    assert.equal(recipe.package.algorithmRevision, 16, 'Official departure does not use revision 16');
     identities.set(key, checkpointChecksum(recipe));
   }
   const path = join(out, key + '-' + route + '.json');
@@ -40,6 +40,6 @@ for (const job of plans) {
   }
 }
 mkdirSync(out, { recursive: true });
-process.env.JOBS = join(out, smoke ? 'r15-smoke.json' : 'r15-jobs.json');
+process.env.JOBS = join(out, smoke ? 'r16-smoke.json' : 'r16-jobs.json');
 writeFileSync(process.env.JOBS, JSON.stringify(plans));
 await import('./browser.mjs');

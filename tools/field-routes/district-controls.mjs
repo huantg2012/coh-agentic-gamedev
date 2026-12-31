@@ -3,13 +3,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createR100ProductionRecipe } from '../../src/generation/world-study/r100-package.ts';
+import { archivedRecipe, checkExposure } from './environment-record.mjs';
 import { checkpointChecksum } from '../../src/types/rift-checkpoint.ts';
 import { arenas, jobs } from './jobs.mjs';
 import { compactTrip } from './compact-trip.mjs';
 import { metGoal, survived, tripKey } from './metrics.mjs';
 
-const ledger = new URL('../../docs/qa/artifacts/rift-space/', import.meta.url);
+const environment=process.argv.includes('--environment');
+const revision=environment ? 16 : 15;
+const ledger = new URL('../../docs/qa/artifacts/'+(environment?'rift-environment/':'rift-space/'), import.meta.url);
 const parse = (file) =>
   readFileSync(file, 'utf8')
     .trim()
@@ -38,7 +40,7 @@ assert(cases.every(Boolean));
 assert.deepEqual([smoke.length, cases.length, natural.length], [9, 9, 9]);
 assert.equal(new Set(plans.map(key)).size, plans.length);
 
-const [mode, fixedDir, randomDir] = process.argv.slice(2);
+const [mode, fixedDir, randomDir] = process.argv.slice(2).filter(v=>v!=='--environment');
 if (mode === '--cases') {
   console.log(JSON.stringify(cases));
 } else {
@@ -52,18 +54,19 @@ if (mode === '--cases') {
         const source = JSON.parse(readFileSync(file, 'utf8'));
         return compactTrip(source, true);
       })
-    : parse(new URL('r15-controls.jsonl', ledger));
-  const first = mode ? null : new Map(parse(new URL('r15-runs.jsonl', ledger)).map((r) => [tripKey(r), r]));
+    : parse(new URL('r'+revision+'-controls.jsonl', ledger));
+  const first = mode ? null : new Map(parse(new URL('r'+revision+'-runs.jsonl', ledger)).map((r) => [tripKey(r), r]));
   assert.equal(rows.length, plans.length);
   for (const [i, r] of rows.entries()) {
     const p = plans[i],
       name = key(p);
     assert.deepEqual(r.options, p, name);
     assert.equal(r.grade, p.grade, name);
-    assert.equal(r.space.revision, 15, name);
+    assert.equal(r.space.revision, revision, name);
+    if(environment) checkExposure(r,r.space.climate.weather);
     assert.equal(
       r.space.recipe,
-      checkpointChecksum(createR100ProductionRecipe(r.world, r.requested, r.grade)),
+      checkpointChecksum(archivedRecipe(r.world,r.requested,r.grade,revision,r.space.climate?.weather)),
       name,
     );
     assert.equal(r.gradeRules, 2, name);

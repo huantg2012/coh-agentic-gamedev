@@ -19,8 +19,9 @@ function ledger(file) {
   assert.equal(new Set(rows.map(tripKey)).size, rows.length);
   return rows;
 }
-const rows = ledger('rift-space/r15-runs.jsonl');
-const before = ledger('keeper-field/grade-runs.jsonl');
+const environment=process.argv.includes('--environment');
+const rows = ledger(environment?'rift-environment/r16-runs.jsonl':'rift-space/r15-runs.jsonl');
+const before = ledger(environment?'rift-space/r15-runs.jsonl':'keeper-field/grade-runs.jsonl');
 const sum = (xs, f) => xs.reduce((n, x) => n + f(x), 0);
 const values = (xs) => xs.map((x) => x ?? '—').join(' / ');
 const seeds = (xs) => (xs.length ? [...xs].sort((a, b) => a - b).join('、') : '—');
@@ -115,10 +116,10 @@ for (const [grade, g] of Object.entries(grades)) {
   }
 }
 const check = process.argv.includes('--check');
-const doc = check ? read('rift-space-p01.md') : '';
+const doc = check ? read(environment?'rift-environment.md':'rift-space-p01.md') : '';
 for (const [name, lines] of Object.entries(tables)) {
   const body = lines.map((cells) => '| ' + cells.map((c) => c ?? '—').join(' | ') + ' |').join('\n');
   if (check) assert(doc.includes('\n' + body + '\n'), '验收表与归档不符 ' + name);
   else console.log(name + '\n' + body + '\n');
 }
-if (check) console.log('第 15 版九组地图、三种路线的七张实战表与逐趟记录一致。');
+if (check) console.log('第 '+(environment?16:15)+' 版九组地图、三种路线的七张实战表与逐趟记录一致。');

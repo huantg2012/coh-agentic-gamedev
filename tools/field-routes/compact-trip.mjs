@@ -9,6 +9,10 @@ export function compactTrip(row, districts) {
   result.start = pick(row.start, 'ms at hp poll assim wear load forwardMetres');
   result.return = pick(row.return, 'ms at hp poll load fuel');
   result.end = pick(row.end, 'ms at hp poll load fuel wear kills assim');
+  if(districts && row.space?.climate){
+    result.start.front=row.start.front;
+    result.end.front=row.end.front;
+  }
   result.totals = pick(row.totals, 'swings hits kills damage lostHp paid cancelled wear saturatedMs assimilation');
   result.choices = row.choices.map(c => pick(c, 'first last g form kind duty ground at atDecision distance range bearing lead minVisibility'));
   result.arrivals = row.arrivals;

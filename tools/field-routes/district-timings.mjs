@@ -8,7 +8,9 @@ import { stats } from './metrics.mjs';
 const root = new URL('../../docs/qa/', import.meta.url);
 const keys = ['generationMs', 'elapsedMs', 'hydrateMs', 'verifyMs', 'cacheMs'];
 const runs = new Map();
-const args = process.argv.slice(2);
+const environment=process.argv.includes('--environment');
+const args = process.argv.slice(2).filter(a=>a!=='--environment');
+const prefix=environment?'r16':'r15';
 const header = ['world', 'grade', 'seed', 'route', ...keys].join(',');
 const read = (path) => readFileSync(path, 'utf8').trim().split(/\r?\n/);
 function record(key, numbers) {
@@ -45,7 +47,7 @@ if (args.length) {
     assert(!key, 'Incomplete log for ' + key);
   }
 } else {
-  const [labels, ...records] = read(new URL('rift-space-r15-prepare.csv', root));
+  const [labels, ...records] = read(new URL('rift-space-'+prefix+'-prepare.csv', root));
   assert.equal(labels, header);
   for (const line of records) {
     const cells = line.split(',');
@@ -54,8 +56,8 @@ if (args.length) {
 }
 const source =
   args.length && process.env.CAPTURE_DIR
-    ? join(process.env.CAPTURE_DIR, 'r15-runs.jsonl')
-    : new URL('artifacts/rift-space/r15-runs.jsonl', root);
+    ? join(process.env.CAPTURE_DIR, prefix+'-runs.jsonl')
+    : new URL(environment?'artifacts/rift-environment/r16-runs.jsonl':'artifacts/rift-space/r15-runs.jsonl', root);
 const trips = read(source).map((s) => JSON.parse(s));
 assert.equal(trips.length, 270);
 assert.equal(runs.size, trips.length);

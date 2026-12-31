@@ -206,7 +206,7 @@ function measure(world: string, grade: typeof grades[number], seed: number) {
     : candidate ? createR100DistrictRecipe(world, seed, grade) : createR100ProductionRecipe(world, seed, grade);
   const map = createR100ProductionMap(recipe);
   const { layout, native, metadata } = map;
-  assert(native && native.algorithmRevision === (legacy ? 14 : 15));
+  assert(native && native.algorithmRevision === (legacy ? 14 : candidate ? 15 : 16));
   const { holes, solids, walkAreaPx2 } = (native.diagnostics.nativeSpatial as {
     gates: { geometry: { metrics: { holes: number; solids: number; walkAreaPx2: number } } }
   }).gates.geometry.metrics;
@@ -227,13 +227,18 @@ function measure(world: string, grade: typeof grades[number], seed: number) {
   // Same static probe as field-pressure. This is not a browser observation.
   // Record the outcome for every seed, including late or missing sightings.
   const probe = measureCrossing(layout, native.crystalSpace, recipe.gradeDefinition);
+  const weather = native.surface.weather;
+  assert.deepEqual(weather,recipe.weather);
+  if(!candidate) assert(weather?.cycle);
   assert.equal(probe.referenceRadiusPx, 205);
   return { ...baseline, ...measureRoutes(map, native.surface), straight_m: metres(gap(a, b)),
     geometry_seed: native.geometrySeed, effective_seed: metadata.effectiveSeed, signature: metadata.signature,
     identity: generatedRiftIdentity(layout, recipe, map).signature,
     sentry_front_205: probe.front, sentry_centred_1400ms: probe.centred,
     fog_initial_count: probe.openingSight.initialCount, fog_first_ms: probe.openingSight.firstMs,
-    fog_seen: probe.openingSight.seen, fog_gap_ms: probe.openingSight.gapMs };
+    fog_seen: probe.openingSight.seen, fog_gap_ms: probe.openingSight.gapMs,
+    ...(weather?.cycle ? {sky:weather.sky,light:weather.light,fog:weather.fog,intensity:weather.intensity,wind:weather.wind,
+      period:weather.cycle.period,phase:weather.cycle.phase,swing:weather.cycle.swing,mask:weather.cycle.mask} : {}) };
 }
 
 const results: Record<string, unknown>[] = [];
