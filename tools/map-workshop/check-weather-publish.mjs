@@ -21,11 +21,13 @@ try {
   await mkdir(join(root, 'data'));
   await copyFile(tablePath, join(root, tablePath));
   await copyFile('map-workshop.html', join(root, 'map-workshop.html'));
+  await writeFile(join(root, 'departure.html'), '<!DOCTYPE html><title>Departure</title>');
   await cp('src', join(root, 'src'), { recursive: true });
   // The real reader selects a locally frozen record by identity. Reproduce
   // one in this throwaway project so the live table can change underneath it.
   const original = createR100ProductionRecipe('crystal-fibre', 156, 'low');
-  const identity = executeRiftGeneration({ kind: 'departure', generation: original }).identity.signature;
+  const frozen = executeRiftGeneration({ kind: 'departure', generation: original }).identity;
+  const identity = frozen.signature;
   const { cycle, ...weather } = original.weather;
   const row = { world: 'crystal-fibre', grade: 'low', seed: 156, identity, ...weather, ...cycle };
   await mkdir(join(root, 'docs/qa'), { recursive: true });
@@ -114,6 +116,37 @@ try {
   };
   await write(false);
   assert.equal(await table(), initial);
+  // This second document has no editor and never sees the write response.
+  // Hold a real, idle worker across HMR, then use that instance to depart.
+  const other = await ctx.newPage();
+  other.on('pageerror', (e) => errors.push(e.message));
+  await other.goto(url + 'departure.html');
+  const worker = other.waitForEvent('worker');
+  await other.evaluate(async () => {
+    const { createR100ProductionRecipe } = await import('/src/generation/world-study/r100-package.ts');
+    const { RiftGenerationClient } = await import('/src/generation/rift-generation-client.ts');
+    const { hydrateRiftGeneration } = await import('/src/generation/rift-generation-protocol.ts');
+    const client = new RiftGenerationClient();
+    const recipe = () => createR100ProductionRecipe('crystal-fibre', 156, 'low');
+    window.period = () => recipe().weather.cycle.period;
+    window.generate = async (identity) => {
+      const wire = await client.generate(
+        identity ? { kind: 'recovery', identity } : { kind: 'departure', generation: recipe() },
+      );
+      const { world } = hydrateRiftGeneration(wire);
+      return { signature: wire.identity.signature, weather: world.native.surface.weather };
+    };
+    client.prewarm();
+  });
+  const idle = await worker;
+  assert.equal(await other.evaluate(() => window.period()), before.period);
+  assert.equal(
+    await idle.evaluate(async () => {
+      const { currentClimate } = await import('/src/generation/world-study/rift-weather.ts');
+      return currentClimate('crystal-fibre', 'low').period;
+    }),
+    before.period,
+  );
   // Delay just this tab's hot module until the save response is visible.
   // An immediate generation must not need to wait for the file watcher.
   let release;
@@ -149,6 +182,19 @@ try {
       m.createR100DistrictRecipe('crystal-fibre', seed, 'low').weather,
     ]);
   });
+  await other.waitForFunction((n) => window.period() === n, period, { timeout: 15000 });
+  assert.deepEqual(other.workers(), [idle]);
+  const created = [];
+  other.on('worker', (w) => created.push(w));
+  const departure = await other.evaluate(() => window.generate());
+  assert.equal(created.length, 0, 'Standby worker was replaced');
+  assert.notEqual(departure.signature, identity);
+  assert.deepEqual(departure.weather, sampleClimate(actual[0], 156));
+  const recovery = await other.evaluate((identity) => window.generate(identity), frozen);
+  assert.equal(created.length, 1);
+  assert.deepEqual(recovery, { signature: identity, weather: original.weather });
+  assert.equal(await other.evaluate(() => window.period()), period);
+  await other.close();
   const medium = actual.find((v) => v.worldId === 'crystal-fibre' && v.grade === 'medium');
   for (const [i, seed] of [156, 0, 314159, 4294967295].entries()) {
     assert.deepEqual(check[i][0], sampleClimate(actual[0], seed));
@@ -200,7 +246,9 @@ try {
   assert.equal(await table(), initial);
   assert.equal(await source(), climateSource(climateRows(initial)));
   assert.deepEqual(errors, []);
-  console.log('已在项目副本验证写入、取消、过期拒写、跨种子规则、热更新、原底图重导、图集重放及还原。');
+  console.log(
+    '已在项目副本验证写入、取消、过期拒写、跨种子规则、跨页热更新、待命线程接管、旧局恢复、原底图重导、图集重放及还原。',
+  );
 } finally {
   await browser?.close();
   await server?.close();
