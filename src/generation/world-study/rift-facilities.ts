@@ -132,11 +132,17 @@ export function planFacilities(layout:GeneratedRiftLayout, plan:DistrictPlan, po
   const walkway = broadRoute(new TileGrid(layout.tileMap),entry,exitIndex,
     i=>toPoint({col:i%cols,row:Math.floor(i/cols)}),margin,22,42);
   route(walkway,22);
-  for(const h of layout.contaminationPins.paintFloors) keep({x:(h.floorCol+.5)*32,y:(h.floorRow+.5)*32},22);
+  // The living volume extends through its envelope, but its core must
+  // remain accessible. In particular a ramp cannot bury the striking point.
+  const anchors = [
+    ...layout.contaminationPins.paintFloors.map(p=>({x:(p.floorCol+.5)*32,y:(p.floorRow+.5)*32})),
+    ...layout.contaminationPins.corridorAabbs.map(p=>({x:(p.coreCol+.5)*32,y:(p.coreRow+.5)*32})),
+  ];
+  for (const p of anchors) keep(p,22);
   for(const link of plan.links) route(link.points,16);
   reserveApproaches(layout, [
     ...nodes.map(n => n.position), ...stations.map(w => w.seat),
-    ...layout.enemySpawns.map(e => toPoint(e.spawn)),
+    ...layout.enemySpawns.map(e => toPoint(e.spawn)), ...anchors,
   ], p => mark(p,12));
 
   const terrain = summedArea(cols,rows,land), busy = summedArea(cols,rows,reserved), occupied = summedArea(cols,rows,objects);

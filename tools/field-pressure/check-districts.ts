@@ -3,6 +3,7 @@
 // stdout is data only. Failures go to stderr and set a nonzero exit status.
 import assert from 'node:assert/strict';
 import { GAME_CONSTANTS } from '@/config/constants';
+import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
 import { keeperEyeHeight, riftMetres, riftUnitsPerMetre } from '@/config/rift-distance';
 import { createR100AutomaticRecipe, createR100DistrictRecipe, createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
@@ -13,6 +14,7 @@ import { deckPoint, floorHeight, surfaceLayerStep, surfaceRay, type RiftSurface 
 import { bodyDisplacementFraction, bodyHasSupport } from '@/systems/ai/physical-grid';
 import { TileGrid } from '@/systems/tile-grid';
 import type { Vector2 } from '@/types/game-types';
+import { measureCrossing } from './traverse';
 
 const worlds = ['crystal-fibre', 'cinder-ridge', 'ruptured-film'];
 const grades = ['low','medium','severe'] as const;
@@ -65,6 +67,12 @@ function measureRoutes(map: ProductionMap, surface: RiftSurface) {
   const grid = new TileGrid(layout.tileMap, surface), collision = nativeBodyCollision(native!, layout);
   const terrain = new TileGrid(layout.tileMap);
   const {reachable, groundArea} = groundAccess(grid, layout.spawnPoint, surface);
+  for (const centre of [
+    ...layout.contaminationPins.paintFloors.map(p=>({x:(p.floorCol+.5)*32,y:(p.floorRow+.5)*32})),
+    ...layout.contaminationPins.corridorAabbs.map(p=>({x:(p.coreCol+.5)*32,y:(p.coreRow+.5)*32})),
+  ]) {
+    assert(reachable(centre) && collision.supports(centre,10,10),'不可接近群落核心 '+JSON.stringify(centre));
+  }
   // A ramp is impassable only to the ground grid. On its centreline,
   // verify the actual layer transitions as well as the native body sweep.
   function sweep(a: Vector2, b: Vector2, upper = false) {
@@ -205,8 +213,17 @@ function measure(world: string, grade: typeof grades[number], seed: number) {
   };
   if (legacy) return baseline;
   assert(native.surface?.districts, 'Production map has no district plan');
+  assert(native.crystalSpace);
+  // Same static probe as field-pressure. This is not a browser observation.
+  // Record the outcome for every seed, including late or missing sightings.
+  const probe = measureCrossing(layout, native.crystalSpace, recipe.gradeDefinition);
+  assert.equal(probe.referenceRadiusPx, 205);
   return { ...baseline, ...measureRoutes(map, native.surface), straight_m: metres(gap(a, b)),
-    geometry_seed: native.geometrySeed, effective_seed: metadata.effectiveSeed, signature: metadata.signature };
+    geometry_seed: native.geometrySeed, effective_seed: metadata.effectiveSeed, signature: metadata.signature,
+    identity: generatedRiftIdentity(layout, recipe, map).signature,
+    sentry_front_205: probe.front, sentry_centred_1400ms: probe.centred,
+    fog_initial_count: probe.openingSight.initialCount, fog_first_ms: probe.openingSight.firstMs,
+    fog_seen: probe.openingSight.seen, fog_gap_ms: probe.openingSight.gapMs };
 }
 
 const results: Record<string, unknown>[] = [];
