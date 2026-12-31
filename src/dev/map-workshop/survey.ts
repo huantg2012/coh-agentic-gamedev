@@ -128,9 +128,21 @@ export function accessibleSpace(f: Field) {
 }
 
 type Survey = ReturnType<typeof accessibleSpace>;
-export function facilityIssues(f: Field, { surface, accessible }: Survey): Issue[] {
+export function facilityIssues(f: Field, { surface, accessible, tiles }: Survey): Issue[] {
   if (!surface) return [];
   const list = facilities(f).filter((p) => !p.hidden);
+  // Does a full keeper fit, including the approach outside each doorway?
+  // Ramps are traversable only on the explicit two-layer bridge crossing.
+  const ground = new TileGrid(tiles, surface);
+  const upper = new TileGrid(tiles, { ...surface, ramps: new Uint8Array(surface.ramps.length) });
+  const clear = (a: Vector2, b: Vector2, grid = ground) => {
+    const dx = b.x - a.x,
+      dy = b.y - a.y;
+    return (
+      bodyDisplacementFraction(grid, a, 10, 10, dx, dy) === 1 &&
+      f.collision.displacementFraction(a, 10, 10, dx, dy) === 1
+    );
+  };
   const issues: Issue[] = [];
   const conflict = (p: Facility, reason: string) =>
     issues.push({ x: p.x, y: p.y, id: p.id, name: p.name + ' · ' + reason });
@@ -169,11 +181,13 @@ export function facilityIssues(f: Field, { surface, accessible }: Survey): Issue
       }
       const start = deckPoint(d, -d.halfLength - 16),
         end = deckPoint(d, d.halfLength + 16);
-      const left = deckPoint(d, 0, -d.halfWidth - 20),
-        right = deckPoint(d, 0, d.halfWidth + 20);
+      const left = deckPoint(d, 0, -d.halfWidth - 16),
+        right = deckPoint(d, 0, d.halfWidth + 16);
       if (
         !accessible(start) ||
         !accessible(end) ||
+        !clear(start, end, upper) ||
+        !clear(left, right) ||
         surfaceLayerStep(surface, start, p, 0) !== 1 ||
         surfaceLayerStep(surface, p, end, 1) !== 0 ||
         surfaceLayerStep(surface, left, right, 0) !== 0
@@ -183,7 +197,13 @@ export function facilityIssues(f: Field, { surface, accessible }: Survey): Issue
       const k = Math.max(p.spanX, p.spanY) / 2 + 12;
       const a = p.spanX > p.spanY ? { x: p.x - k, y: p.y } : { x: p.x, y: p.y - k };
       const b = { x: 2 * p.x - a.x, y: 2 * p.y - a.y };
-      if (!accessible(p) || !accessible(a) || !accessible(b) || surfaceLayerStep(surface, a, b, 0) !== 0)
+      if (
+        !accessible(p) ||
+        !accessible(a) ||
+        !accessible(b) ||
+        !clear(a, b) ||
+        surfaceLayerStep(surface, a, b, 0) !== 0
+      )
         conflict(p, '请留出两个可通行的开口');
     }
   }

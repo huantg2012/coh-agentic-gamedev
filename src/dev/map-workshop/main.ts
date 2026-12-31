@@ -22,6 +22,7 @@ import {
   inside,
   isEnemy,
   placeRocks,
+  snapColony,
   type Field,
   type Pin,
   type Source,
@@ -296,7 +297,7 @@ function refresh() {
         (check.floating ? '另有 ' + check.floating + ' 个岩体中心悬空。' : '')
       : '') +
     '</p>' +
-    '<p class="note">工坊按 20 × 20 的身体检查路径和站位。相邻地格高差超过 5 时无法通行。群落占地和翻找位置在试玩时复核。</p>';
+    '<p class="note">工坊按 20 × 20 的身体检查路径和站位。相邻地格高差超过 5 时无法通行。群落按 32 × 32 的网格对齐。试玩时还会复核翻找位置。</p>';
   if (total) {
     const locate = document.createElement('button');
     locate.textContent = '定位问题';
@@ -738,13 +739,16 @@ function clickAt(p: Vector2) {
     if (pending && distance(q, pending) < draft.unit) return notice('终点不能与起点重合。');
     state.layers[isEnemy(kind) ? 'enemies' : 'objects'] = true;
     const pin: Pin = { id: newId(pins), name, kind, ...(pending ? { ...pending, end: q } : q) };
-    commit({ ...draft, pins: [...pins, pin] });
+    const aligned = snapColony(draft, pin);
+    if (!inside(draft, aligned)) return notice('群落中心超出地图，请向内移动。');
+    commit({ ...draft, pins: [...pins, aligned] });
   } else if (tool === 'spawn' || tool === 'exit') {
     commit({ ...draft, pins: pins.map((a) => (a.kind === tool ? { ...a, ...q } : a)) });
   } else if (selected) {
     const pin = pins.find((a) => a.id === selected)!;
     const end = tool === 'end' ? q : pin.end && { x: pin.end.x + q.x - pin.x, y: pin.end.y + q.y - pin.y };
-    const moved = { ...pin, ...(tool === 'end' ? {} : q), end };
+    const moved = snapColony(draft, { ...pin, ...(tool === 'end' ? {} : q), end });
+    if (!inside(draft, moved)) return notice('群落中心超出地图，请向内移动。');
     if (end && !inside(draft, end)) return notice('巡逻终点会超出地图。');
     commit({ ...draft, pins: pins.map((a) => (a === pin ? moved : a)) });
   }

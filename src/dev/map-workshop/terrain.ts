@@ -3,7 +3,17 @@ import { surfaceLayerStep } from '@/generation/world-study/rift-surface';
 import { accessibleSpace, facilityIssues, districtSurvey } from './survey';
 import { mix32 } from '@/generation/seed-fork';
 import type { Vector2 } from '@/types/game-types';
-import { cell, center, colonyArea, distance, limit, type Field, type Kind, type Pin } from './model';
+import {
+  cell,
+  center,
+  colonyArea,
+  distance,
+  limit,
+  snapColony,
+  type Field,
+  type Kind,
+  type Pin,
+} from './model';
 
 export type Brush = 'fill' | 'cut' | 'raise' | 'lower' | 'level' | 'lock' | 'unlock';
 export function stamp(f: Field, tool: Brush, p: Vector2, radius: number, strength: number) {
@@ -73,6 +83,56 @@ export function regenerateRelief(f: Field, check: Inspection): Field {
   return { ...f, heights };
 }
 
+type Space = ReturnType<typeof accessibleSpace>;
+function colonyFits(f: Field, c: Space, pin: Pin) {
+  const { x, y, w, h, core } = colonyArea(f, pin);
+  const { unit, cols, rows } = f;
+  if (x < 0 || y < 0 || x + w > cols * unit || y + h > rows * unit || !c.accessible(core)) return false;
+  for (let py = y; py < y + h; py += unit)
+    for (let px = x; px < x + w; px += unit) {
+      const i = cell(f, { x: px, y: py });
+      if (!f.land[i] || f.walls[i]) return false;
+    }
+  return true;
+}
+
+/** Trial cover is a 24 × 24 solid. Check its entire base and keep the bridge
+ * lane, pillars, wall blocks and neighbouring cover out of the footprint.
+ * An unobstructed spot underneath a shelter roof remains legal. */
+function coverFits(f: Field, c: Space, p: Vector2, pins: Pin[]) {
+  const { x, y } = p,
+    { unit, rows, cols } = f;
+  const radius = 12;
+  if (
+    x < radius ||
+    y < radius ||
+    x + radius > cols * unit ||
+    y + radius > rows * unit ||
+    !f.collision.supports(p, radius, radius)
+  )
+    return false;
+  for (let row = Math.floor((y - radius) / unit); row < (y + radius) / unit; row++)
+    for (let col = Math.floor((x - radius) / unit); col < (x + radius) / unit; col++) {
+      const i = row * cols + col;
+      if (!f.land[i] || f.walls[i]) return false;
+    }
+  function overlaps(q: Vector2, w: number, h: number) {
+    return Math.abs(x - q.x) < radius + w / 2 && Math.abs(y - q.y) < radius + h / 2;
+  }
+  if (pins.some((q) => q !== p && q.kind === 'cover' && overlaps(q, radius * 2, radius * 2))) return false;
+  if (
+    c.surface?.structures.some((q) => q.bottom === 0 && q.place !== 'trial' && overlaps(q, q.sizeX, q.sizeY))
+  )
+    return false;
+  return !c.surface?.decks.some((q) =>
+    overlaps(
+      q,
+      2 * (q.axis === 'x' ? q.halfLength : q.halfWidth),
+      2 * (q.axis === 'y' ? q.halfLength : q.halfWidth),
+    ),
+  );
+}
+
 // Both levels are traversable. Ground-only encounters cannot borrow the
 // upper walk surface when testing the two ends of a patrol.
 export function inspect(f: Field) {
@@ -98,18 +158,9 @@ export function inspect(f: Field) {
   const invalid = new Set<string>();
   for (const p of pins) {
     if (p.kind === 'paint' || p.kind === 'mist') {
-      const area = colonyArea(f, p);
-      if (!accessible(area.core)) invalid.add(p.id);
-      for (let y = area.y; y < area.y + area.h; y += unit)
-        for (let x = area.x; x < area.x + area.w; x += unit) {
-          const i = cell(f, { x, y });
-          if (x < 0 || y < 0 || x >= cols * unit || y >= f.rows * unit || !land[i] || f.walls[i])
-            invalid.add(p.id);
-        }
+      if (!colonyFits(f, space, p)) invalid.add(p.id);
     } else if (
-      p.kind === 'cover'
-        ? !land[cell(f, p)] || f.solids[cell(f, p)]
-        : !accessible(p) || (p.end && !leg(p, p.end))
+      p.kind === 'cover' ? !coverFits(f, space, p, pins) : !accessible(p) || (p.end && !leg(p, p.end))
     )
       invalid.add(p.id);
   }
@@ -133,10 +184,12 @@ export function scatter(f: Field, check: Inspection, kind: Kind, name: string, c
   for (let k = 0; k < 1200 && pins.length < f.pins.length + count; k++) {
     const i = mix32(offset, String(k)) % f.land.length;
     if (check.prev[i] === -1) continue;
-    const p = center(f, i);
+    const pin = snapColony(f, { ...center(f, i), kind, name, id: newId(pins) });
+    const p: Vector2 = pin;
+    if ((kind === 'paint' || kind === 'mist') && !colonyFits(f, check, pin)) continue;
     if (pins.some((q) => distance(p, q) < (q.kind === 'spawn' ? 140 : 80))) continue;
     if (kind === 'cover') {
-      if (path.some((q) => distance(p, q) < 48)) continue;
+      if (!coverFits(f, check, p, pins) || path.some((q) => distance(p, q) < 48)) continue;
       const obstructs = pins.some((q) => {
         if (!q.end) return false;
         const dx = q.end.x - q.x,
@@ -146,7 +199,6 @@ export function scatter(f: Field, check: Inspection, kind: Kind, name: string, c
       });
       if (obstructs) continue;
     }
-    const pin: Pin = { ...p, kind, name, id: newId(pins) };
     if (kind === 'patrol') {
       const angle = (mix32(offset, 'dir' + k) / 0x100000000) * Math.PI * 2;
       const q = {

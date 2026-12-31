@@ -84,7 +84,9 @@ export function compileTrial(wire: RiftGenerationWire, text: string) {
           ? ' 的巡逻线无法走通。'
           : bad.kind === 'paint' || bad.kind === 'mist'
             ? ' 的占地或核心通道不足。'
-            : ' 缺少可达的落脚空间。'),
+            : bad.kind === 'cover'
+              ? ' 的底面悬空或与岩体、设施、其他掩体重叠。'
+              : ' 缺少可达的落脚空间。'),
     );
   if (!check.route.length) throw new Error('出生点无法到达撤离点' + at(exit) + '。请修复通道。');
   const { changedLand, moved, meshes, ruins } = geometry(base, field, original, tileMap);

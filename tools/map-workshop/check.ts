@@ -8,6 +8,7 @@ import { readDraft, serialize, sourceOf } from '@/dev/map-workshop/draft';
 import {
   cell,
   center,
+  colonyArea,
   fromProduction,
   labels,
   placeRocks,
@@ -134,6 +135,30 @@ function checkDraft(base: Field, body: ReturnType<typeof nativeBodyCollision>) {
   assert.deepEqual([...scattered.invalid], []);
   assert(draft.pins.slice(-2).every((p) => p.end && p.name === creature.name));
 
+  const cover = draft.pins.find((p) => p.kind === 'cover')!;
+  const duplicate = { ...cover, id: 'overlapping-cover' };
+  const stacked = inspect({ ...draft, pins: [...draft.pins, duplicate] });
+  assert(stacked.invalid.has(cover.id) && stacked.invalid.has(duplicate.id));
+  const onDeck = { ...duplicate, x: deck.x, y: deck.y };
+  assert(inspect({ ...base, pins: [...base.pins, onDeck] }).invalid.has(duplicate.id));
+  // A hand-drawn step at the side of the bridge must block the whole body
+  // even if the centre line of the slope itself is still open.
+  const side = { ...base, heights: base.heights.slice() };
+  const flank =
+    deck.deck!.axis === 'x' ? { x: deck.x + 88, y: deck.y + 12 } : { x: deck.x + 12, y: deck.y + 88 };
+  side.heights[cell(side, flank)]! += 20;
+  assert(inspect(side).issues.some((q) => q.id === deck.id));
+  for (const kind of ['paint', 'mist'] as const) {
+    const choice = base.choices.find((p) => p.kind === kind)!;
+    const added = scatter(base, check, kind, choice.name, 3);
+    assert(added.pins.length > base.pins.length);
+    const result = inspect(added);
+    for (const pin of added.pins.slice(base.pins.length)) {
+      const { x, y, w, h } = colonyArea(base, pin);
+      assert.deepEqual([pin.x, pin.y], [x + w / 2, y + h / 2]);
+      assert(!result.invalid.has(pin.id));
+    }
+  }
   const rock = base.meshes.find((m) => m.spec.blocking)!;
   const { id, x, y } = rock.spec,
     original = rock.positions.slice();

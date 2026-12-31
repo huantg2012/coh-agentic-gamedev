@@ -301,3 +301,11 @@ export function colonyArea(f: Field, p: Pin) {
   };
   return { x, y, w: cols * u, h: rows * u, core };
 }
+
+/** Colony geometry snaps to the host grid in the game. Store and draw its
+ * actual centre (which can differ from its combat core). */
+export function snapColony(f: Field, p: Pin): Pin {
+  if (p.kind !== 'paint' && p.kind !== 'mist') return p;
+  const { x, y, w, h } = colonyArea(f, p);
+  return { ...p, x: x + w / 2, y: y + h / 2 };
+}
