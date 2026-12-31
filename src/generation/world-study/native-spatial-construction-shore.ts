@@ -4,7 +4,7 @@ import {mix32} from '@/generation/seed-fork';
 import {buildNativeVolume} from './native-volume-geometry';
 import type {MasterDefinition} from './r100-master-world';
 import {nativeRectUnionArea,nativeSpatialExposedShore,type NativeSpatialLandRect as Rect,type NativeSpatialLandShore as Shore} from './native-spatial-land';
-import {nativePrimitive,nativePrimitiveTree,nativePrimitiveDistance,type NativeSpatialPrimitive,type NativeSpatialBvh} from './native-spatial-geometry';
+import {nativeFacePoints,nativePrimitive,nativePrimitiveTree,nativePrimitiveDistance,type NativeSpatialPrimitive,type NativeSpatialBvh} from './native-spatial-geometry';
 
 /** Presentation-only frame inset; this is not a gameplay clearance gate. */
 export const NATIVE_CONSTRUCTION_FRAME_INSET_PX=32;
@@ -69,11 +69,12 @@ export function nativeConstructionFootprints(instances:MasterDefinition['instanc
     const {role:_role,groundEdgeWidth:_groundEdgeWidth,...source}=instance;
     const mesh=buildNativeVolume({...source,family:instance.family??family,blocking:instance.role==='solid'?1:0,seed:seed^Math.imul(instance.id,104729)});
     for(let face=0;face<mesh.triangleCount;face++){
-      const p:number[]=[];for(let corner=0;corner<3;corner++){const at=mesh.indices[face*3+corner]!*3;p.push(mesh.positions[at]!,mesh.positions[at+1]!);}
-      if(Math.abs((p[2]!-p[0]!)*(p[5]!-p[1]!)-(p[3]!-p[1]!)*(p[4]!-p[0]!))<=1e-7)continue;
-      const x=Math.min(p[0]!,p[2]!,p[4]!),y=Math.min(p[1]!,p[3]!,p[5]!);
-      supportBounds.push([x,y,Math.max(p[0]!,p[2]!,p[4]!)-x,Math.max(p[1]!,p[3]!,p[5]!)-y]);
-      const primitive=nativePrimitive(p,instance.id);supportPrimitives.push(primitive);
+      const p = nativeFacePoints(mesh, face);
+      if (Math.abs((p[2] - p[0]) * (p[5] - p[1]) - (p[3] - p[1]) * (p[4] - p[0])) <= 1e-7) continue;
+      const primitive = nativePrimitive(p, instance.id);
+      const { minX, minY, maxX, maxY } = primitive;
+      supportBounds.push([minX, minY, maxX - minX, maxY - minY]);
+      supportPrimitives.push(primitive);
       if(instance.role==='solid')solidPrimitives.push(primitive);
     }
   }return{supportBounds,solidPrimitives,supportPrimitives};

@@ -1,6 +1,7 @@
 /** Revision-12 geometry primitives. No historical augmentation costs or base-map policy. */
 import {compileNativeTerrain, type NativeTerrain} from './native-terrain';
 import {NativeBodyCollision} from './native-body-collision';
+import type {NativeVolumeMesh} from './native-volume-geometry';
 import type {MasterDefinition} from './r100-master-world';
 import {TileType, type Vector2} from '@/types/game-types';
 import type {OccluderGrid} from '@/types/map-types';
@@ -88,15 +89,21 @@ function visitPrimitiveDistance(node: NativeSpatialBvh, x: number, y: number, be
   }
   return best;
 }
+/** Preserve vertex order when projecting the same triangle for source
+ * budgeting, shore protection and final acceptance. */
+export function nativeFacePoints(mesh: NativeVolumeMesh, face: number) {
+  const { indices, positions } = mesh, start = 3 * face;
+  const a = indices[start]! * 3, b = indices[start + 1]! * 3, c = indices[start + 2]! * 3;
+  return [positions[a]!, positions[a + 1]!, positions[b]!, positions[b + 1]!, positions[c]!, positions[c + 1]!] as const;
+}
 export function nativeSolidPrimitives(terrain: NativeTerrain, includeRelief=false): NativeSpatialPrimitive[] {
   const ids = new Set(terrain.definition.instances.filter(item => includeRelief || item.role === 'solid').map(item => item.id)), result: NativeSpatialPrimitive[] = [];
   for (const mesh of terrain.meshes) {
     if (!ids.has(mesh.spec.id)) continue;
     for (let face = 0; face < (mesh.groundEdgeStart?.triangle ?? mesh.triangleCount); face++) {
-      const points: number[] = [];
-      for (let corner = 0; corner < 3; corner++) {const at = mesh.indices[face * 3 + corner]! * 3; points.push(mesh.positions[at]!, mesh.positions[at + 1]!);}
-      const area = (points[2]! - points[0]!) * (points[5]! - points[1]!) - (points[3]! - points[1]!) * (points[4]! - points[0]!);
-      if (Math.abs(area) > 1e-7) result.push(nativePrimitive(points, mesh.spec.id));
+      const p = nativeFacePoints(mesh, face);
+      const area = (p[2] - p[0]) * (p[5] - p[1]) - (p[3] - p[1]) * (p[4] - p[0]);
+      if (Math.abs(area) > 1e-7) result.push(nativePrimitive(p, mesh.spec.id));
     }
   }
   return result;
