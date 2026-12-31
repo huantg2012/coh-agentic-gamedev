@@ -55,6 +55,20 @@ const filtered = findR100PatrolWindows(world, enemies, nodes, point => reachable
 assert.deepEqual(filtered.map(row => row.id), ['reachable-station']);
 assert.deepEqual(filtered[0], previousBehavior[0], 'reachability filtering preserves timing and seat for the reachable node');
 for (const window of filtered) assert(reachable.has(cellOf(window.seat)));
+// Keep just the westernmost seat, 48px closer to the patrol than its node.
+// A long pause holds the same observation throughout the measured interval.
+const edge = { id: 'edge', position: { x: 188, y: 92 } };
+const station = { x: 140, y: 92 };
+function windowAt(col, sight, facing = 0) {
+  const spawn = { col, row: 11 };
+  const patrol = { mode: 'pingpong', waypoints: [{ col: col - 1, row: 11 }, spawn], pauseMs: 61000 };
+  const guard = { ...enemies[0], spawn, facing, patrol, patrolRules: { sight } };
+  return findR100PatrolWindows(world, [...enemies, guard], [edge], p => p.x === station.x && p.y === station.y);
+}
+assert.deepEqual(windowAt(9, 56), [], '64px sight including margin reaches the actual seat exactly');
+assert.deepEqual(windowAt(8, 56), [{ id: edge.id, seat: station, startMs: 0, durationMs: 2400 }],
+  'A patrol one tile too far still permits the full search window');
+assert.deepEqual(windowAt(13, 16, 180), [], 'Standoff blocks even when facing away with short sight');
 const executorPath = 'src/generation/legacy-r100-v6/executor-recovery.js';
 const executor = readFileSync(executorPath);
 const executorHash = createHash('sha256').update(executor).digest('hex');

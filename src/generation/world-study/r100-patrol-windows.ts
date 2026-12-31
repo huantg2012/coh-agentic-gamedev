@@ -69,11 +69,15 @@ export function findR100PatrolWindows(world: MasterWorld, enemies: readonly Enem
   nodes: readonly { readonly id: string; readonly position: Readonly<Vector2> }[],
   canReach?: (position: Readonly<Vector2>) => boolean, stableReversal = false): readonly R100PatrolWindow[] {
   if (enemies.some(enemy => enemy.patrol.mode === 'static' || enemy.patrol.waypoints.length < 2)) return [];
-  const tracks: Track[] = enemies.map(createPatrolTrack);
+  const tracks = enemies.map(spawn => ({
+    track: createPatrolTrack(spawn),
+    reach: Math.max(GAME_CONSTANTS.AI.STANDOFF_DISTANCE, spawn.patrolRules?.sight ?? ENEMY_DATA[spawn.type].sightRange) + 8,
+  }));
   const radius = GAME_CONSTANTS.LOOT.SEARCH_RADIUS, grid = new TileGrid(world.layout.tileMap);
   const paint = new Set(world.pollution.paintCells.map(p => `${Math.floor(p.x / 32)},${Math.floor(p.y / 32)}`));
   const pending = nodes.map(node => {
     const seats: { position: Vector2; elapsed: number }[] = [];
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (let dy = -radius; dy <= radius; dy += 8) for (let dx = -radius; dx <= radius; dx += 8) {
       const position = { x: node.position.x + dx, y: node.position.y + dy };
       if (Math.hypot(dx, dy) > radius || !bodyHasSupport(grid, position, 10, 10)
@@ -84,16 +88,27 @@ export function findR100PatrolWindows(world: MasterWorld, enemies: readonly Enem
       // does not remove pollution from the approach or grant a safe travel path.
       if (paint.has(`${col},${row}`) || world.pollution.volumes.some(box => col >= box.minCol && col <= box.maxCol && row >= box.minRow && row <= box.maxRow)) continue;
       seats.push({ position, elapsed: 0 });
+      minX = Math.min(minX, position.x); maxX = Math.max(maxX, position.x);
+      minY = Math.min(minY, position.y); maxY = Math.max(maxY, position.y);
     }
-    return { node, seats, done: false };
+    return { node, seats, minX, minY, maxX, maxY, done: false };
   });
-  const windows: R100PatrolWindow[] = [];
+  const windows: R100PatrolWindow[] = [], nearby: Track[] = [];
   for (let elapsed = STEP_MS; elapsed <= OBSERVATION_MS && windows.length < nodes.length; elapsed += STEP_MS) {
-    for (const track of tracks) advance(track, stableReversal);
+    for (const { track } of tracks) advance(track, stableReversal);
     for (const item of pending) {
-      if (item.done) continue;
+      if (item.done || !item.seats.length) continue;
+      // A patrol outside this frame's sight and standoff range on either
+      // axis cannot see any admitted seat. Preserve order and run the exact
+      // cone, occlusion and contact tests even at the range boundary.
+      nearby.length = 0;
+      for (const { track, reach } of tracks) {
+        const { x, y } = track.position;
+        if (x - item.maxX > reach || item.minX - x > reach || y - item.maxY > reach || item.minY - y > reach) continue;
+        nearby.push(track);
+      }
       for (const seat of item.seats) {
-        seat.elapsed = tracks.some(track => sees(world, track, seat.position)) ? 0 : seat.elapsed + STEP_MS;
+        seat.elapsed = nearby.some(track => sees(world, track, seat.position)) ? 0 : seat.elapsed + STEP_MS;
         if (seat.elapsed < WINDOW_MS) continue;
         windows.push({ id: item.node.id, seat: seat.position, startMs: elapsed - seat.elapsed, durationMs: seat.elapsed });
         item.done = true; break;
