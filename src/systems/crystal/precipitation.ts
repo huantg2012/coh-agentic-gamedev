@@ -38,7 +38,13 @@ export function precipitation(scene: T.Scene, model = false) {
       surface: RiftSurface | undefined,
       width = 535,
       reduced = false,
+      firstPerson = !model,
     ) {
+      // The workshop can switch to the same fog pass as a real departure.
+      if (firstPerson !== material.fog) {
+        material.fog = firstPerson;
+        material.needsUpdate = true;
+      }
       const { sky, wind, intensity } = frame;
       const ash = sky === 'ash',
         rain = sky === 'rain';

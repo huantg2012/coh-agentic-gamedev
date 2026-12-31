@@ -5,6 +5,7 @@ import type { RiftWeather } from '@/generation/world-study/rift-weather';
 import { raiseBasin } from '@/systems/basin/basin';
 import { raiseKilns } from '@/systems/cinder/ridge';
 import { growForest } from '@/systems/crystal/forest';
+import { Haze } from '@/systems/crystal/haze';
 import { compileTrial } from './trial-map';
 
 // Only assets owned by this temporary landscape. Keep the workshop's sun,
@@ -52,14 +53,26 @@ export function buildScenery(wire: RiftGenerationWire, serializedDraft: string) 
         : world.definition.profile === 'cinder-ridge'
           ? raiseKilns(root, world)
           : growForest(root, world);
-    // The inspection dome and weather controls stay in charge of the sky.
+    // Orbit views keep the editor's cut edge and survey horizon. At a
+    // playable eye use the actual sky and the game's depth-based resolve.
+    let haze: Haze | undefined;
     land.dome.visible = false;
     return {
       root,
-      update(eye: T.Vector3, time: number, front: Pick<RiftWeather, 'sky' | 'intensity'>) {
+      update(eye: T.Vector3, time: number, front: Pick<RiftWeather, 'sky' | 'intensity'>, firstPerson: boolean) {
+        land.dome.visible = firstPerson;
+        if (firstPerson) land.dome.position.copy(eye);
         return land.update(eye.x, eye.z, time, true, front);
       },
-      dispose: () => release(root),
+      renderEye(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera,
+        seconds: number, reach: number, pollution: number, edge: number) {
+        haze ??= new Haze(renderer, camera, undefined, world.definition.profile, world.surface);
+        haze.render(renderer, scene, camera, seconds, reach, pollution, edge);
+      },
+      dispose() {
+        haze?.dispose();
+        release(root);
+      },
     };
   } catch (error) {
     release(root);

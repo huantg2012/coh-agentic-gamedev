@@ -268,13 +268,15 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
       ms = w.cycle ? clock % (w.cycle.period * 1000) : clock;
     const front = weatherAt(w, clock);
     finish?.(front);
+    const seconds = reduced.matches ? 0 : clock / 1000;
+    const firstPerson = !!look && !!scenery && spot?.layer !== undefined;
+    let edge = 0;
     if ((inside || inspecting) && look) {
       const distance = inspecting ? orbit.getDistance()
         : spot && spot.layer === undefined ? Math.hypot(spot.dx, spot.dy, spot.dz) : 0;
-      const seconds = reduced.matches ? 0 : clock / 1000;
       const gaze = inspecting ? orbit.target : spot && spot.layer === undefined ? roofOrigin : camera.position;
-      const edge = scenery?.update(gaze, seconds, front) ?? 0;
-      look.update(camera.position, seconds, front, fog, sun, ambient, distance, distance ? 0 : edge);
+      edge = scenery?.update(gaze, seconds, front, firstPerson) ?? 0;
+      look.update(camera.position, seconds, front, fog, sun, ambient, distance, distance ? 0 : edge, firstPerson);
     } else {
       const range = inside ? 360 : Math.max(150, orbit.getDistance());
       fog.density = ((front.fog / 100) * (inside ? 1.8 : 1.12)) / range;
@@ -285,10 +287,11 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
     scene.background = inside && !look ? fog.color : null;
     // The selected weather phase is the opening of a fresh trial. The
     // lantern starts at t=0 there. Along a route it follows the walking clock.
+    const reference = spot && referenceLight(spot, field.sightScale);
     lamp.visible = !!look && spot?.layer !== undefined;
-    if (lamp.visible && spot) {
+    if (lamp.visible && spot && reference) {
       const yaw = Math.atan2(orbit.target.z - camera.position.z, orbit.target.x - camera.position.x);
-      const { pollution } = referenceLight(spot, field.sightScale);
+      const { pollution } = reference;
       const ms = reduced.matches ? 0 : (tick ?? 0);
       const pulse = ms ? r100MaterialPressure(ms, field.motionPeriod) : 0;
       setKeeperLamp(lamp, spot.x, spot.y, spot.altitude - keeperEyeHeight, yaw, pollution, ms / 1000, pulse);
@@ -301,6 +304,7 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
       construction,
       inside || inspecting ? 535 : span * 1.12,
       reduced.matches,
+      firstPerson,
     );
     if (tick !== undefined) {
       route.describe(camera);
@@ -318,7 +322,9 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
       sampleTime = time;
     }
     if (tick === undefined && playing && ((w.sky !== 'clear' && (w.cycle || !reduced.matches)) || (scenery && !reduced.matches))) schedule();
-    renderer.render(scene, camera);
+    if (firstPerson && scenery && spot && reference) {
+      scenery.renderEye(renderer, scene, camera, seconds, sightRadius(spot, field), reference.pollution, edge);
+    } else renderer.render(scene, camera);
   }
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);

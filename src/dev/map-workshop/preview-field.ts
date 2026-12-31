@@ -182,9 +182,10 @@ export function createFieldLook(
   dome.visible = false;
   scene.add(dome);
   const skyTint = new T.Color();
+  let enabled = false;
   const setVisible = (show: boolean) => {
-    if (dome.visible === show) return;
-    dome.visible = show;
+    if (enabled === show) return;
+    enabled = dome.visible = show;
     for (let i = 0; i < pieces.length; i++) {
       pieces[i]!.material = show ? (i ? bank : bed) : materials[i]!;
     }
@@ -192,7 +193,9 @@ export function createFieldLook(
   return {
     setVisible,
     update(eye: T.Vector3, seconds: number, front: Front,
-      fog: T.FogExp2, sun: T.DirectionalLight, ambient: T.HemisphereLight, inspectionDistance = 0, edge = 0) {
+      fog: T.FogExp2, sun: T.DirectionalLight, ambient: T.HemisphereLight, inspectionDistance = 0, edge = 0,
+      gameSky = false) {
+      dome.visible = enabled && !gameSky;
       const strength = front.intensity / 100;
       time.value = seconds;
       rain?.update(seconds, front);
