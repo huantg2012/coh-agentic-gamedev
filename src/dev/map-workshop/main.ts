@@ -748,6 +748,18 @@ function view(model: boolean) {
 }
 button('plan').onclick = () => view(false);
 button('model').onclick = () => view(true);
+function revealFacility() {
+  const panel = document.querySelector<HTMLElement>('#panel .facilities');
+  const aside = panel?.closest('aside');
+  if (!panel || !aside) return;
+  if (aside.scrollHeight <= aside.clientHeight) {
+    // Narrow layouts put the inspector after the canvas.
+    el('preview').scrollIntoView({ block: 'center' });
+  } else if (panel.offsetHeight <= aside.clientHeight) {
+    // In the side column show the selector and the newly added controls together.
+    panel.scrollIntoView({ block: 'nearest' });
+  }
+}
 function clearInspection() {
   if (!weatherSpot && !state.siteStyle) return;
   state.siteStyle = undefined;
@@ -1069,6 +1081,7 @@ el('panel').onclick = (e) => {
     state.siteStyle = b.dataset.siteStyle === 'field' ? 'field' : 'plan';
     refresh();
     document.querySelector<HTMLButtonElement>('[data-site-style][aria-pressed=true]')?.focus({ preventScroll: true });
+    revealFacility();
     return;
   }
   if (b.dataset.facility) {
@@ -1084,6 +1097,8 @@ el('panel').onclick = (e) => {
       focus = pick;
       state.siteStyle = draft.weather.cycle ? 'field' : undefined;
       view(true);
+      button('look-facility').focus({ preventScroll: true });
+      revealFacility();
     } else {
       placeTool('pan');
       plan.locate(pick, draft, 2.4);
@@ -1183,6 +1198,7 @@ el('panel').onchange = (e) => {
     clearSelection();
     refresh();
     el(id).focus({ preventScroll: true });
+    if (state.siteStyle) revealFacility();
   } else if (id === 'choice') {
     Object.assign(state, choices(state.stage, draft)[Number(value)]);
     placeTool('add');

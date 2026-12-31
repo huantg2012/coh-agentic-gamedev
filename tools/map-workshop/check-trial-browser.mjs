@@ -266,6 +266,20 @@ try {
           await layout();
           await capture('touch-' + stage);
         }
+        await page.tap('[data-stage=static]');
+        await page.tap('#look-facility');
+        await page.waitForSelector('#preview canvas');
+        for (const style of ['field', 'plan']) {
+          if (style === 'plan') await page.tap('[data-site-style=plan]');
+          assert(await page.locator('#preview canvas').evaluate((canvas) => {
+            const rect = canvas.getBoundingClientRect();
+            return rect.top >= -1 && rect.bottom <= innerHeight + 1;
+          }));
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+          await capture('touch-preview-' + style);
+        }
+        assert.deepEqual((await saveDraft()).file, original);
         await touchInput.detach();
         assert.deepEqual(errors, []);
         assert.deepEqual(storage, []);
@@ -705,6 +719,12 @@ try {
         assert.equal(await page.locator('[data-itinerary]').count(), 2);
         await page.locator('#look-facility').click();
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const visible = () => page.locator('#facility').evaluate((field) => {
+          const bounds = field.closest('aside').getBoundingClientRect();
+          return field.getBoundingClientRect().top >= bounds.top - 1 &&
+            document.querySelector('#trial-near').getBoundingClientRect().bottom <= bounds.bottom + 1;
+        });
+        assert(await visible(), 'Facility selector and preview controls need to stay visible together');
         await capture('room-model');
         const style = (kind) => page.locator('[data-site-style=' + kind + ']');
         const checkStyle = async (kind) => {
@@ -715,6 +735,7 @@ try {
         await checkStyle('field');
         await style('plan').click();
         await checkStyle('plan');
+        assert(await visible());
         await capture('room-plan');
         await style('field').click();
         await checkStyle('field');
@@ -727,6 +748,9 @@ try {
         await page.selectOption('#facility', stock);
         const bearing = async () => (await page.locator('.facilities small').first().innerText()).match(/参考端 ([→↓←↑])/)[1];
         const initial = '→↓←↑'.indexOf(await bearing());
+        await page.locator('#look-facility').click();
+        await checkStyle('field');
+        await capture('stock-model');
         await page.locator('#locate-facility').click();
         for (let n = 1; n <= 4; n++) {
           await page.locator('[data-facility=turn]').click();
