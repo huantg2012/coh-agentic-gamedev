@@ -1,0 +1,200 @@
+// CAPTURE_DIR=/tmp/screens node tools/map-workshop/check-surface-recovery.mjs crystal-fibre [--shelter]
+// Clean profile, normal departure and reloads. Only the DEV URL pins the recipe.
+// The pilot reads routes and dispatches movement input. No pose, time or save writes.
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { createServer } from 'vite';
+import { withRift } from '../crystal/browser.mjs';
+import { freeze } from '../field-routes/reload.mjs';
+
+const world = process.argv[2] ?? 'crystal-fibre';
+assert(['crystal-fibre', 'cinder-ridge', 'ruptured-film'].includes(world));
+const seed = 156;
+process.env.PLAYWRIGHT_MODULE ??= 'playwright-core';
+if (process.platform === 'darwin')
+  process.env.CHROME_PATH ??= '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+async function walk(leg) {
+  const game = window.__game, s = game.scene.getScene('RiftScene');
+  const { navigation, dist, arc, yaw } = await import('/tools/field-routes/walk.mjs');
+  const { deckPoint, deckLong, validSurfaceLayer } = await import('/src/generation/world-study/rift-surface.ts');
+  const surface = s.devRuntime.world.surface, d = surface.decks[0];
+  const sign = Math.sign(deckLong(d, s.devRuntime.world.layout.spawnPoint.x, s.devRuntime.world.layout.spawnPoint.y)) || 1;
+  const approach = sign * (d.halfLength + 28), side = d.halfWidth + 20;
+  const p = () => s.player.getPosition(), layer = () => s.ai.getPlayerLayer();
+  const route = q => navigation(s).route({ ...p() }, q, 2);
+  let points, face;
+  if (leg === 'approach') {
+    points = route(deckPoint(d, approach));
+    face = d;
+  } else if (leg === 'ascend') points = [deckPoint(d, 0)];
+  else if (leg === 'descend') points = [deckPoint(d, -approach)];
+  else if (leg === 'under') points = [...route(deckPoint(d, 0, -side)), deckPoint(d, 0)];
+  else if (leg === 'exit') points = [deckPoint(d, 0, side)];
+  else {
+    const roof = surface.structures.find(b => b.kind === 'roof' && b.place === 'cache');
+    const alongX = roof.sizeX > roof.sizeY;
+    const at = n => ({ x: roof.x + (alongX ? n : 0), y: roof.y + (alongX ? 0 : n) });
+    const half = Math.max(roof.sizeX, roof.sizeY) / 2;
+    if (leg === 'shelter') {
+      points = route(at(-half - 72));
+      face = roof;
+    } else points = [at(leg === 'inside' ? 0 : half + 18)];
+  }
+  const layers = [layer()];
+  let held = false, stopped = 0;
+  const forward = on => {
+    if (on === held) return;
+    held = on;
+    window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup',
+      { key: 'w', code: 'KeyW', keyCode: 87, which: 87, bubbles: true, cancelable: true }));
+  };
+  return new Promise((resolve, reject) => {
+    const end = error => {
+      game.events.off('poststep', tick);
+      clearTimeout(timer);
+      forward(false);
+      game.loop.sleep();
+      if (error) reject(error);
+      else resolve(layers);
+    };
+    const tick = () => {
+      try {
+        if (s.runController.isRunEnded() || s.frameCommit?.isBlocked() || !validSurfaceLayer(surface, p(), layer()))
+          throw Error('Invalid step ' + JSON.stringify([leg, p(), layer()]));
+        if (layer() !== layers.at(-1)) layers.push(layer());
+        while (points.length && dist(p(), points[0]) < 5) points.shift();
+        const target = points[0] ?? face;
+        const dx = target && Math.round(arc(yaw(p(), target) - s.player.getFacingAngle()) / .0026);
+        if (dx) {
+          s.crystal.canvas.dispatchEvent(new MouseEvent('mousedown', { button: 2 }));
+          document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, buttons: 2 }));
+          document.dispatchEvent(new MouseEvent('mouseup', { button: 2 }));
+        }
+        forward(!!points.length);
+        if (!points.length && ++stopped >= 5 && !s.player.isMoving() && s.player.getSprite().body.velocity.lengthSq() === 0) end();
+      } catch (e) { end(e); }
+    };
+    const timer = setTimeout(() => end(Error('Walk stalled ' + JSON.stringify([leg, p(), layer(), points]))), 90000);
+    game.events.on('poststep', tick);
+    game.loop.wake();
+  });
+}
+
+async function readFrame() {
+  const s = window.__game.scene.getScene('RiftScene');
+  const { floorHeight } = await import('/src/generation/world-study/rift-surface.ts');
+  const { keeperEyeHeight } = await import('/src/config/rift-distance.ts');
+  const position = s.player.getPosition(), { x, y } = position, layer = s.ai.getPlayerLayer();
+  const surface = s.devRuntime.world.surface, deck = surface.decks[0];
+  const floor = floorHeight(surface, x, y, layer);
+  return {
+    position, layer, floor, rise: floor - floorHeight(surface, x, y),
+    view: s.devPresentation.player.position, eyeError: s.devRuntime.camera.position.y - floor - keeperEyeHeight,
+    elapsed: s.devElapsedMs, signature: s.recovery.identity.signature, disk: JSON.parse(localStorage.getItem('coh-save-v1')).riftCheckpoint.sequence,
+    distance: Math.hypot(x - deck.x, y - deck.y), expectedRise: layer * deck.rise,
+  };
+}
+
+function checkFrame(frame, layer) {
+  assert.equal(frame.layer, layer);
+  assert(frame.distance < 10, 'Player must stand over the shared crossing');
+  assert.equal(frame.view.layer, layer);
+  assert.equal(frame.view.elevation, frame.floor);
+  assert(Math.abs(frame.rise - frame.expectedRise) < .001);
+  assert(Math.abs(frame.eyeError) < 1, 'First-person camera is on the wrong floor');
+}
+
+async function resume(page, layer) {
+  const before = await page.evaluate(readFrame);
+  checkFrame(before, layer);
+  const capture = process.env.CAPTURE_DIR;
+  if (capture) await page.screenshot({ path: join(capture, world + (layer ? '-deck' : '-underpass') + '.png') });
+  // pagehide forces a final commit. Read what the title actually loaded.
+  await page.reload();
+  await page.waitForFunction(() => window.__game?.scene.isActive('MainMenuScene'));
+  await page.locator('.joint-action:enabled').first().waitFor();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('coh-save-v1')).riftCheckpoint);
+  assert(saved.sequence > before.disk && saved.runId);
+  assert.equal(saved.identity.signature, before.signature);
+  assert.equal(saved.identity.generation.package.algorithmRevision, 15);
+  assert.equal(saved.elapsedMs, before.elapsed);
+  assert.equal(saved.state.ai.playerLayer, layer);
+  assert.deepEqual(saved.state.player.position, before.position);
+  assert.deepEqual(saved.state.player.velocity, { x: 0, y: 0 });
+  await freeze(page);
+  await page.evaluate(() => {
+    const game = window.__game;
+    function observe() {
+      const s = game.scene.getScene('RiftScene');
+      if (!s?.nativeEntryFence?.isActive() || s.nativeEntryFence.preparedFrame == null) return;
+      game.events.off('poststep', observe);
+      window.__restoredFrame = { position: { ...s.player.getPosition() }, layer: s.ai.getPlayerLayer(),
+        floor: s.devPresentation.player.position.elevation, elapsed: s.devElapsedMs };
+    }
+    game.events.on('poststep', observe);
+  });
+  await page.keyboard.press('Enter', { delay: 85 });
+  await page.waitForFunction(() => window.__fieldReady);
+  const source = await page.evaluate(() => window.__game.scene.getScene('RiftScene').recovery.checkpoint);
+  assert.deepEqual(source, saved, 'The game must resume the exact committed checkpoint');
+  assert.deepEqual(await page.evaluate(() => window.__restoredFrame),
+    { position: before.position, layer, floor: before.floor, elapsed: saved.elapsedMs });
+  const after = await page.evaluate(readFrame);
+  checkFrame(after, layer);
+  assert.equal(after.signature, before.signature);
+  assert.deepEqual(after.position, before.position);
+  assert.equal(after.floor, before.floor);
+  assert(after.elapsed >= saved.elapsedMs && after.elapsed - saved.elapsedMs <= 100.001);
+  if (capture) await page.screenshot({ path: join(capture, world + (layer ? '-deck' : '-underpass') + '-resumed.png') });
+  console.log('PASS', world, layer ? 'deck' : 'underpass', saved.sequence, after.position, 'floor', after.floor, 'eye error', after.eyeError);
+  return saved.runId;
+}
+
+const server = await createServer({
+  logLevel: 'error', cacheDir: 'node_modules/.vite-surface-recovery',
+  server: { host: '127.0.0.1', port: 5287, strictPort: true, open: false, hmr: false, watch: null },
+});
+try {
+  await server.listen();
+  process.env.DEV_URL = 'http://127.0.0.1:5287';
+  await withRift('low', async page => {
+    page.setDefaultTimeout(180000);
+    await page.waitForFunction(() => window.__fieldReady);
+    // Gameplay is already frozen. Let the HTML departure curtain finish
+    // its own fade without advancing the first controllable world frame.
+    await page.locator('.rift-loading').waitFor({ state: 'detached' });
+    const recipe = await page.evaluate(() => {
+      const r = window.__game.scene.getScene('RiftScene').recovery.identity.generation;
+      return [r.package.algorithmRevision, r.profile.id, r.requestedSeed, r.gradeDefinition.id];
+    });
+    assert.deepEqual(recipe, [15, world, seed, 'low']);
+    const capture = async tag => {
+      if (process.env.CAPTURE_DIR) await page.screenshot({ path: join(process.env.CAPTURE_DIR, world + '-' + tag + '.png') });
+    };
+    await capture('entry');
+    assert.deepEqual(await page.evaluate(walk, 'approach'), [0]);
+    await capture('approach');
+    assert.deepEqual(await page.evaluate(walk, 'ascend'), [0, 1]);
+    const run = await resume(page, 1);
+    assert.deepEqual(await page.evaluate(walk, 'descend'), [1, 0]);
+    assert.deepEqual(await page.evaluate(walk, 'under'), [0]);
+    assert.equal(await resume(page, 0), run);
+    assert.deepEqual(await page.evaluate(walk, 'exit'), [0]);
+    console.log('PASS crossed the bridge and left the underpass on foot');
+    if (process.argv.includes('--shelter')) for (const leg of ['shelter', 'inside', 'outside']) {
+      assert.deepEqual(await page.evaluate(walk, leg), [0]);
+      const pose = await page.evaluate(() => {
+        const s = window.__game.scene.getScene('RiftScene'), surface = s.devRuntime.world.surface;
+        const p = s.player.getPosition();
+        const ceiling = surface.ceiling[Math.floor(p.y / surface.unit) * surface.cols + Math.floor(p.x / surface.unit)];
+        return { p, ceiling, hp: s.combat.getHealth() };
+      });
+      assert.equal(pose.ceiling > 0, leg === 'inside');
+      await capture(leg);
+      console.log('PASS', leg, pose);
+    }
+  }, { walkToGate: true, world, seed, duringDeparture: freeze });
+} finally {
+  await server.close();
+}

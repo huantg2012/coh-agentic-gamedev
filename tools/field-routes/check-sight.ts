@@ -2,7 +2,7 @@
  * original signatures use seed 2 of the shipped three-patrol-policy worlds. */
 import assert from 'node:assert/strict';
 import { POLLUTION_GRADE_DEFINITIONS } from '@/generated/rift-pollution-grade-data';
-import { createR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, createR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { isPollutionGradeDefinition } from '@/generation/world-study/pollution-grade';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
@@ -11,6 +11,7 @@ import { ContaminationHostSystem } from '@/systems/contamination-host-system';
 import { CrystalExposure } from '@/systems/crystal/exposure';
 import { crystalFloors } from '@/systems/rift-host-manifest';
 import { TileGrid } from '@/systems/tile-grid';
+import { surfaceLayerStep, surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
 import { isVolumeDangerousAt } from '@/systems/volume-presence';
 import { GAME_CONSTANTS } from '@/config/constants';
 import { keeperEyeHeight, metresText, riftMetres } from '@/config/rift-distance';
@@ -88,7 +89,8 @@ function liveCoverage({ layout, native, metadata }: ReturnType<typeof createR100
   const hosts = new ContaminationHostSystem();
   const hostGrid = new TileGrid(native.hostTileMap);
   const exposure = new CrystalExposure(native.crystalPopulation, () => {});
-  const sight = new TileGrid(layout.tileMap);
+  const { surface } = native;
+  const sight = new TileGrid(layout.tileMap, surface);
   hosts.create(scene, { ...layout, tileMap: native.hostTileMap }, null, null, () => 1,
     { liveMotion: true, occluders: hostGrid, sightGrid: sight, crystalExposure: exposure });
   hosts.setSkipPaint(true);
@@ -117,14 +119,19 @@ function liveCoverage({ layout, native, metadata }: ReturnType<typeof createR100
   assert(step <= 2 * half); // Adjacent axial body boxes cover the whole sweep.
   const cell = (p: Vector2) => Math.floor(p.y / step) * cols + Math.floor(p.x / step);
   const centre = (i: number) => ({ x: (i % cols + .5) * step, y: (Math.floor(i / cols) + .5) * step });
-  const supported = Uint8Array.from({ length: cols * rows }, (_, i) => +body.supports(centre(i), half, half));
+  // A guaranteed dry route must work on the ground without taking a bridge.
+  const supported = Uint8Array.from({ length: cols * rows }, (_, i) => {
+    const p = centre(i);
+    return Number(body.supports(p, half, half) && (!surface || validSurfaceLayer(surface, p, 0)));
+  });
   const start = cell(layout.spawnPoint);
   function flood(blocked: ReadonlySet<number>) {
     const reached = new Set([start]);
     assert(supported[start] && !blocked.has(start), 'unsafe spawn');
     for (const i of reached) {
       for (const j of [i - cols, i + cols, i - 1, i + 1]) {
-        if (supported[j] && !reached.has(j) && !blocked.has(j)) reached.add(j);
+        if (supported[j] && !reached.has(j) && !blocked.has(j)
+          && (!surface || surfaceLayerStep(surface, centre(i), centre(j), 0) === 0)) reached.add(j);
       }
     }
     return reached;
@@ -171,7 +178,9 @@ function liveCoverage({ layout, native, metadata }: ReturnType<typeof createR100
     for (let dy = -radius; dy <= radius && !accessible; dy += step)
       for (let dx = -radius; dx <= radius; dx += step) {
         const p = { x: node.position.x + dx, y: node.position.y + dy };
-        if (Math.hypot(dx, dy) <= radius && dry.has(cell(p)) && hasLineOfSight(sight, p, node.position)) {
+        if (Math.hypot(dx, dy) <= radius && dry.has(cell(p)) && (surface
+          ? surfaceRay(surface, p, node.position, 0, 0, keeperEyeHeight, 1.5)
+          : hasLineOfSight(sight, p, node.position))) {
           accessible = true;
           break;
         }
@@ -203,7 +212,7 @@ for (const [world, grade, dependency, signature] of previous) {
   const current = createR100ProductionRecipe(world, 2, grade);
   const currentGrade = current.gradeDefinition;
   const original = POLLUTION_GRADE_DEFINITIONS.find(row => row.id === grade)!;
-  const prior = JSON.parse(JSON.stringify(current));
+  const prior = JSON.parse(JSON.stringify(createR100AutomaticRecipe(world, 2, grade, true, true)));
   // Reconstruct the v2 rules that were paid for before the new fog and pursuit balance.
   if (grade === 'severe') prior.contentDefinition.hunt.patrol.guardRange = 108;
   delete prior.gradeDefinition.fieldSightPercent;

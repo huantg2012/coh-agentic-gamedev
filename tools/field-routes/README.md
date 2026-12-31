@@ -4,13 +4,30 @@
 
 ## 只检查已有结果
 
-- `npm run check:field-routes:report` 先解包历史版独立 HTML，重算当时的 313 趟、武器案例和页面内容。随后检查现行版本的 90 张地图、270 趟路线、换装与随机行程以及读档对照。两批记录分别核算，不启动游戏。
+- `npm run check:field-routes:report` 先解包历史版独立 HTML，重算当时的 313 趟、武器案例和页面内容。随后检查第 14 版的 90 张地图、270 趟路线、换装与随机行程以及读档对照。两批记录分别核算，不启动游戏。
 - `npm run check:field-routes:reader` 在空白 Chrome 上下文中用文件地址打开同一份 HTML，检查筛选、导出、时间轴、武器、构筑、照片和窄屏排版。页面不依赖网络。
 - `npm run check:field-pressure` 检查追击、呼援、扑击和原有压力系统。`npm run check:field-routes` 检查统计口径、实付、满污、存读和九张地图。`-- --all` 换成固定的 90 张。`-- --holdout` 换成另一套 90 张，包含种子 0、1 和最大无符号 32 位整数。
 - `npm run check:field-routes:legacy` 用改版前的配置与依赖摘要重建旧局，逐张核对 90 个实际种子和存档签名。`before.json` 与 `previous-policy.json` 是实施前记录，不随新表更新。
 - `npm run check:field-routes:identity -- --all` 在 Node 和浏览器分别执行同一份地图配方，对齐 90 张地图的签名。也用真实战斗投影和准线组件核对旁敌、核心、追击和视野边界。它不启动一次行程。
 
-## 比较三个污染等级
+## 第 15 版的三维地图与实战对照
+
+先用正式的新行程配方生成 90 张地图，再让浏览器从空白存档进入泵堂，步行到裂隙入口。每张图用相同起始行装分别主动交战、尝试避战和首战后早撤。九组初测覆盖每个世界的三档污染。全量运行会保留同目录已有行程，补齐另外 261 趟。改过生成或战斗逻辑后须换新目录。运行器依次启动独立的浏览器上下文，操作键盘和鼠标，按固定时步推进游戏。它知道地图和未发现的出口，不代表新玩家能看懂路线。
+
+```sh
+export CAPTURE_DIR="$(mktemp -d)"
+export DISTRICT_MAPS="$CAPTURE_DIR/r15-maps.csv"
+node --import tsx tools/field-pressure/check-districts.ts --csv > "$DISTRICT_MAPS"
+FIELD_PORT=5286 node --import tsx tools/field-routes/district-runs.mjs --smoke
+FIELD_PORT=5286 node --import tsx tools/field-routes/district-runs.mjs --all
+node --import tsx tools/field-routes/grade-report.mjs --districts --write
+```
+
+最后一条命令核对地图身份、配方、设施数、开场视距、结算和战斗记录，在本次目录中写出独立的 `r15-runs.jsonl`。复查归档时，在未设置 `CAPTURE_DIR` 的终端指定 `DISTRICT_DIR` 为行程文件所在目录，`DISTRICT_MAPS` 为同批次的 90 图 CSV，运行 `node --import tsx tools/field-routes/grade-report.mjs --districts`。行程的 `space` 记录实际水平移动距离、最高和最低落脚高度、位于上层、经过桥下以及中心进入屋檐投影的毫秒数。时间大于零只能说明到过该位置。报告分别统计观察机会、命中敌人的交战、击杀、带货撤离和脚本未完成的行程，保留失败种子。
+
+地图 CSV 的 `sentry_front_205` 与 `sentry_centred_1400ms` 分别检查入口哨兵在出发时是否位于 205 像素内的前方视野，以及 1.4 秒后是否仍在中央视野。两者采用历史几何口径。`fog_initial_count`、`fog_first_ms`、`fog_seen`、`fog_gap_ms` 分别记录当前污染档的初始可辨认敌人数、第一次辨认敌人所需的毫秒数、沿途可辨认的不同敌人数，以及最长的视野空档毫秒数。脚本固定新档污染与同化，按未警戒巡逻轨迹每 100 毫秒取样，先原地观察 2 秒再走向出口。浏览器实战另行计算。
+
+## 第 14 版的三个污染等级
 
 可直接执行 `node --import tsx tools/field-routes/grade-report.mjs`，用[保存的行程明细](../../docs/qa/artifacts/keeper-field/grade-runs.jsonl)重算九组结果。旧版的 313 趟记录另行保留。
 
@@ -18,7 +35,7 @@
 
 实战用与锁定系统相同的可辨认条件。敌人有生命、在视野中且透光度至少为 0.02 时才计入观察。每次判断机会须持续至少 0.4 秒，采样间断超过 0.125 秒则重新计时。实际锁定还要满足画面角度、遮挡等要求。紧接追逐、同一组敌人、相邻过近的重复观察都不另算。[行程复算](grade-report.mjs)会检查各次观察期间的最低透光度和每一趟的实测开场视距。
 
-以下流程在空白存档中为三个世界、三个污染等级、十个固定种子各跑三条路线。每次实验使用新目录，意外中断后用同一目录续跑。脚本遇到玩家阵亡会保留结果，不会重选种子。只有最后一行指定 `--write` 才会替换明细。
+以下为第 14 版历史采集步骤。仅在对应版本的检出目录内重建。当前新行程使用第 15 版时，报告工具会拒绝把新数据写入第 14 版明细。
 
 ```sh
 node --import tsx tools/field-routes/check-sight.ts

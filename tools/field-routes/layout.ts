@@ -38,7 +38,7 @@ for (const { id, grade, seed } of jobs) {
   const { encounters, patrol } = h;
   const result = createR100ProductionMap(recipe);
   const { layout, native, metadata } = result,
-    grid = new TileGrid(layout.tileMap);
+    grid = new TileGrid(layout.tileMap, native?.surface);
   assert(native?.crystalSpace);
   const groups = new Map<number, (typeof layout.enemySpawns)[number][]>();
   for (const actor of layout.enemySpawns) {
@@ -137,6 +137,8 @@ for (const { id, grade, seed } of jobs) {
       actual: layout.seed,
       attempt: metadata.attempt,
       hash: generatedRiftIdentity(layout, recipe, result).signature,
+      revision: native.algorithmRevision,
+      crossingBasis: 'unalerted ground patrol probe',
       area: metadata.reachableBodySeats * 64,
       watch: watch.size,
       near: +(near / frames).toFixed(2),

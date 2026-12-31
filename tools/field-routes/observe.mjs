@@ -1,6 +1,9 @@
 import { arc, dist, yaw } from './walk.mjs';
 import { discernible } from '../../src/systems/crystal/field-focus.ts';
 import { hasLineOfSight } from '../../src/utils/grid-raycast.ts';
+import { deckCross, deckLong, floorHeight } from '../../src/generation/world-study/rift-surface.ts';
+import { checkpointChecksum } from '../../src/types/rift-checkpoint.ts';
+import { riftMetres } from '../../src/config/rift-distance.ts';
 
 export const round = (v) => Math.round(v * 100) / 100;
 export const xy = (p) => [Math.round(p.x), Math.round(p.y)];
@@ -64,8 +67,16 @@ export function observer(s, nav, options) {
     events,
     calls,
     swings,
-    goal: 'r100-kindling-contested-1',
+    goal: world.surface?.districts.places.find(p => p.role === 'cache')?.nodeId ?? 'r100-kindling-contested-1',
   };
+  const surface = world.surface;
+  const rooms = surface?.structures.filter(p => p.kind === 'roof') ?? [];
+  if (surface) record.space = {
+    revision: identity.generation.package.algorithmRevision, recipe: checkpointChecksum(identity.generation),
+    archetype: surface.districts.archetype, decks: surface.decks.length, rooms: rooms.length,
+    topMs: 0, belowMs: 0, indoorsMs: 0, minHeight: Infinity, maxHeight: -Infinity, metres: 0,
+  };
+  let priorPoint, priorTime;
   const startIds = new Set(items().map((i) => i.id));
   let lastFight = -Infinity,
     lastAction = 0,
@@ -177,6 +188,21 @@ export function observer(s, nav, options) {
     const t = ms(),
       point = p(),
       enemies = s.devPresentation.enemies;
+    if (surface) {
+      const layer = s.ai.getPlayerLayer(), dt = t - (priorTime ?? t);
+      const z = riftMetres(floorHeight(surface, point.x, point.y, layer));
+      const space = record.space;
+      space.minHeight = Math.min(space.minHeight, round(z));
+      space.maxHeight = Math.max(space.maxHeight, round(z));
+      if (priorPoint) space.metres += riftMetres(dist(priorPoint, point));
+      if (layer) space.topMs += dt;
+      else if (surface.decks.some(d => Math.abs(deckLong(d, point.x, point.y)) < d.span &&
+        Math.abs(deckCross(d, point.x, point.y)) < d.halfWidth)) space.belowMs += dt;
+      if (rooms.some(p => Math.abs(point.x - p.x) < p.sizeX / 2 && Math.abs(point.y - p.y) < p.sizeY / 2))
+        space.indoorsMs += dt;
+      priorPoint = { x: point.x, y: point.y };
+      priorTime = t;
+    }
     const near = enemies
       .filter((e) => e.hp > 0)
       .sort((a, b) => dist(point, a.position) - dist(point, b.position));
@@ -333,6 +359,7 @@ export function observer(s, nav, options) {
     }
   }
   function finish(reason) {
+    if (record.space) record.space.metres = round(record.space.metres);
     record.reason = reason;
     record.end = snapshot();
     // For the map in the replay only. Leave this unavailable to the

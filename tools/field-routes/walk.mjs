@@ -1,3 +1,5 @@
+import { surfaceLayerStep } from '../../src/generation/world-study/rift-surface.ts';
+
 /** A navigation aid for the isolated QA browser. Knows the terrain, the
  * (normally hidden) exit, requested loot and original patrol legs. Does not
  * know future detections, drops or damage. Returns walking instructions only. */
@@ -10,6 +12,7 @@ export function navigation(s) {
     layout,
     crystalSpace: { cols, rows, tileSize: t, margin },
     pollution,
+    surface,
   } = s.devRuntime.world;
   const body = s.nativeBody,
     size = cols * rows;
@@ -24,7 +27,13 @@ export function navigation(s) {
     }
     return supported[i];
   };
-  const clear = (p, q, r = 10) => body.displacementFraction(p, r, r, q.x - p.x, q.y - p.y) >= 1 - 1e-7;
+  // The deck and ground share XY cells but have different neighbours.
+  // The pilot can only cross a floor boundary by walking over a real ramp.
+  const currentLayer = () => surface ? s.ai.getPlayerLayer() : 0;
+  const trace = (p, q, layer) => surface ? surfaceLayerStep(surface, p, q, layer) : 0;
+  const swept = (p, q, r) => body.displacementFraction(p, r, r, q.x - p.x, q.y - p.y) >= 1 - 1e-7;
+  const clear = (p, q, r = 10) =>
+    swept(p, q, r) && trace(p, q, p.layer ?? currentLayer()) === (q.layer ?? 0);
   const add = (field, x, y, range, cost) => {
     for (let j = Math.max(0, Math.floor((y - range) / t)); j < Math.min(rows, (y + range) / t); j++) {
       for (let i = Math.max(0, Math.floor((x - range) / t)); i < Math.min(cols, (x + range) / t); i++) {
@@ -59,14 +68,15 @@ export function navigation(s) {
             avoid,
           );
       }
-    const first = cell(start),
+    const count = surface?.decks.length ? size * 2 : size;
+    const first = cell(start) + currentLayer() * size,
       last = cell(end);
-    const cost = new Float64Array(size).fill(Infinity),
-      prev = new Int32Array(size).fill(-1);
+    const cost = new Float64Array(count).fill(Infinity),
+      prev = new Int32Array(count).fill(-1);
     const heap = [],
-      settled = new Uint8Array(size);
+      settled = new Uint8Array(count);
     function push(i) {
-      const el = { i, f: cost[i] + dist(at(i), end) };
+      const el = { i, f: cost[i] + dist(at(i % size), end) };
       let j = heap.length;
       while (j > 0 && heap[(j - 1) >> 1].f > el.f) {
         heap[j] = heap[(j - 1) >> 1];
@@ -92,7 +102,10 @@ export function navigation(s) {
     cost[first] = 0;
     push(first);
     const steps = [1, -1, cols, -cols, cols + 1, cols - 1, 1 - cols, -1 - cols];
-    const point = (i) => (i === first ? start : i === last ? end : at(i));
+    const point = (i) => {
+      const p = i === first ? start : i === last ? end : at(i % size);
+      return surface ? { x: p.x, y: p.y, layer: Number(i >= size) } : p;
+    };
     while (heap.length) {
       const a = pop();
       if (a === last) break;
@@ -100,14 +113,18 @@ export function navigation(s) {
       settled[a] = 1;
       const p = point(a);
       for (const h of steps) {
-        const b = a + h;
-        if (b < 0 || b >= size || settled[b] || room(b) < 10) continue;
+        const index = a % size + h;
+        if (index < 0 || index >= size || room(index) < 10) continue;
+        const q = index === last ? end : at(index);
+        const layer = trace(p, q, Number(a >= size));
+        const b = index + layer * size;
+        if (layer < 0 || settled[b]) continue;
         const next =
           cost[a] +
           t *
             (Math.abs(h) === 1 || Math.abs(h) === cols ? 1 : Math.SQRT2) *
-            (risk[b] + Math.max(0, 16 - room(b)) * 0.42);
-        if (next >= cost[b] || !clear(p, point(b))) continue;
+            (risk[index] + Math.max(0, 16 - room(index)) * 0.42);
+        if (next >= cost[b] || !swept(p, point(b), 10)) continue;
         cost[b] = next;
         prev[b] = a;
         push(b);
@@ -126,7 +143,7 @@ export function navigation(s) {
         const b = point(path[k]),
           len = dist(a, b),
           n = Math.ceil(len / t);
-        const clearance = Math.min(17, room(path[i]), room(path[k]), body.supports(a, 14, 14) ? 17 : 10);
+        const clearance = Math.min(17, room(path[i] % size), room(path[k] % size), body.supports(a, 14, 14) ? 17 : 10);
         if (!clear(a, b, Math.max(10, clearance))) continue;
         let price = 0;
         for (let j = 1; j <= n; j++)

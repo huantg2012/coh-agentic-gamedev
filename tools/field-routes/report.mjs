@@ -253,6 +253,7 @@ function validateRun(j, tag, layout, expected) {
 // In particular, re-project the recorded frames with the original weapons.
 // New recordings must always match the live rules in full.
 const previous = {
+  qualities: checkpointChecksum(['普通', '优良', '精良', '卓越']),
   pressure: '05d0b921', recipes: '0a175d12', arms: '941ee781', builds: 'b78ecf57', outfits: '468f4ac1',
 };
 function examine(bundle) {

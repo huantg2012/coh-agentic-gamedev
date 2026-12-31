@@ -3,7 +3,7 @@
  * the real JSON admission and generation path, including deployment retries. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
 
@@ -14,7 +14,7 @@ const policy = load('previous-policy.json');
 const cases = load('before.json');
 let total = 0;
 for (const { id, seed, grade, actual, hash, dependency } of cases) {
-  const r = JSON.parse(JSON.stringify(createR100ProductionRecipe(id, seed, grade)));
+  const r = JSON.parse(JSON.stringify(createR100AutomaticRecipe(id, seed, grade, true, true)));
   const hunt = r.contentDefinition.hunt;
   hunt.version = 1;
   hunt.patrol = policy[grade].patrol;

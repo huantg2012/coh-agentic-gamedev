@@ -19,7 +19,8 @@ const server = DEV_URL
   ? null
   : await createServer({
       logLevel: 'error',
-      server: { host: '127.0.0.1', port: 0, open: false, hmr: false, watch: null },
+      server: { host: '127.0.0.1', port: Number(process.env.FIELD_PORT ?? 0),
+        strictPort: true, open: false, hmr: false, watch: null },
     });
 if (server) {
   await server.listen();

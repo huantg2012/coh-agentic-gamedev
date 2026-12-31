@@ -4,10 +4,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { createR100ProductionRecipe } from '../../src/generation/world-study/r100-package.ts';
+import { createR100AutomaticRecipe, createR100ProductionRecipe } from '../../src/generation/world-study/r100-package.ts';
 import { checkpointChecksum } from '../../src/types/rift-checkpoint.ts';
 import { discernible } from '../../src/systems/crystal/field-focus.ts';
 import { riftMetres } from '../../src/config/rift-distance.ts';
+import { forecastSight } from '../../src/systems/rift-sight.ts';
 import { FIELD_CURVES } from '../../src/generated/rift-field-pressure.ts';
 import { validateResume } from './reload.mjs';
 import { worlds, grades, jobs, seeds } from './jobs.mjs';
@@ -18,19 +19,52 @@ const manifest = new URL('grade-maps.jsonl', artifact);
 const controls = new URL('grade-controls.json', artifact);
 const folder = process.env.CAPTURE_DIR;
 const write = process.argv.includes('--write');
+const districts = process.argv.includes('--districts');
+const districtFolder = process.env.DISTRICT_DIR ?? folder;
+if (districts) {
+  assert(districtFolder && process.env.DISTRICT_MAPS, 'Set DISTRICT_DIR and DISTRICT_MAPS to r15 results');
+  assert(!process.argv.includes('--controls') && !process.argv.includes('--write-controls'));
+} else if (write || process.argv.includes('--write-controls')) {
+  assert.equal(createR100ProductionRecipe(worlds[0], seeds[0], grades[0]).package.algorithmRevision, 14,
+    '历史行程只接受第 14 版地图。请用 district-runs.mjs 保存第 15 版对照。');
+}
 const selected = process.env.GRADE ? [process.env.GRADE] : grades;
 assert(selected.every(g => grades.includes(g)) && (!write || selected.length === grades.length));
 const plans = ['attack', 'avoid', 'return'].flatMap(jobs).filter(j => selected.includes(j.grade));
 const name = (j) => [j.world, j.grade, j.seed, j.route].join('-');
 const load = (j) => JSON.parse(readFileSync(join(folder, name(j) + '.json'), 'utf8'));
 const lines = path => readFileSync(path, 'utf8').trim().split('\n').map(s => JSON.parse(s));
-const maps = process.env.LAYOUT ? lines(process.env.LAYOUT) : folder ? [] : lines(manifest);
+function districtMaps(path) {
+  // Numeric and identifier-only columns from field-pressure/check-districts.ts.
+  const [header, ...records] = readFileSync(path, 'utf8').trim().split(/\r?\n/);
+  const names = header.split(',');
+  const maps = records.map(line => {
+    const cells = line.split(',');
+    assert.equal(cells.length, names.length);
+    const row = Object.fromEntries(names.map((key, i) => [key, cells[i]]));
+    const {world: id, grade, identity: hash} = row, seed = Number(row.seed);
+    assert(worlds.includes(id) && grades.includes(grade) && seeds.includes(seed));
+    assert(Number(row.rooms) > 0 && Number(row.decks) > 0);
+    const r = createR100ProductionRecipe(id, seed, grade);
+    assert.equal(r.package.algorithmRevision, 15);
+    assert.equal(r.districts.archetype, row.archetype);
+    return {id, grade, seed, hash, cache: row.cache, archetype: row.archetype,
+      recipe: checkpointChecksum(r), actual:Number(row.effective_seed),
+      forwardMetres: riftMetres(forecastSight(grade, 15, 0)), rooms:Number(row.rooms), decks:Number(row.decks)};
+  });
+  assert.equal(maps.length, 90);
+  assert.equal(new Set(maps.map(m => [m.id,m.grade,m.seed].join('/'))).size, maps.length);
+  return maps;
+}
+const maps = districts ? districtMaps(process.env.DISTRICT_MAPS)
+  : process.env.LAYOUT ? lines(process.env.LAYOUT) : folder ? [] : lines(manifest);
 if (write) {
   assert(folder, 'Set CAPTURE_DIR to the trip directory');
   assert.equal(maps.length, worlds.length * grades.length * seeds.length, 'Set LAYOUT to the --all map record');
 }
-const recipe = (world, grade, seed) => checkpointChecksum(createR100ProductionRecipe(world, seed, grade));
-if (!folder) {
+// This manifest belongs to the graded, first-person revision 14 cohort.
+const recipe = (world, grade, seed) => checkpointChecksum(createR100AutomaticRecipe(world, seed, grade, true, true));
+if (!folder && !districts) {
   assert.equal(maps.length, worlds.length * grades.length * seeds.length);
   for (const m of maps) {
     assert.equal(recipe(m.id, m.grade, m.seed), m.recipe, '出发规则已更新，需要重新验证行程');
@@ -44,6 +78,7 @@ function keep(row) {
   const fields = ['world', 'grade', 'requested', 'actual', 'hash', 'options', 'gradeRules', 'kit',
     'goal', 'collected', 'fights', 'decision', 'reason', 'settled', 'saved', 'returned', 'hazards', 'pace', 'loot'];
   const result = Object.fromEntries(fields.map(k => [k, row[k]]));
+  if (districts) Object.assign(result, { space: row.space, paid: row.paid, wall: row.wall });
   const pick = (o, keys) => o && Object.fromEntries(keys.split(' ').map(k => [k, o[k]]));
   result.start = pick(row.start, 'ms at hp poll assim wear load forwardMetres');
   result.return = pick(row.return, 'ms at hp poll load fuel');
@@ -56,11 +91,13 @@ function keep(row) {
   // a hit. Preserve those contacts separately from attack-based fights.
   result.events = row.events.filter(([, e]) =>
     ['取到', '重新靠近出口', '追击', '脱身', '追上', '受伤'].includes(e)
+    || (districts && ['绕开', '无通路', '阶段'].includes(e))
     || (e === '位置' && row.pace.firstFullMs));
   return result;
 }
 
-const rows = folder ? plans.map(load).map(keep) : lines(artifact).filter(j => selected.includes(j.grade));
+const output = districts ? join(districtFolder, 'r15-runs.jsonl') : artifact;
+const rows = folder ? plans.map(load).map(keep) : lines(output).filter(j => selected.includes(j.grade));
 const index = new Map(rows.map(r => [tripKey(r), r]));
 assert.equal(rows.length, plans.length);
 assert.equal(index.size, rows.length);
@@ -68,12 +105,25 @@ assert.equal(seeds.length, 10);
 for (const plan of plans) {
   const id = name(plan);
   const j = index.get(id);
-  assert(j && j.saved && j.returned && ['extract', 'player_died'].includes(j.reason), id);
+  const unfinished = districts && ['timeout','stranded','missed-exit'].includes(j?.reason);
+  assert(unfinished || j && j.saved && j.returned && ['extract', 'player_died'].includes(j.reason), id);
   assert.deepEqual(j.options, plan);
   assert.equal(j.gradeRules, 2);
   if (maps.length) {
     const layout = maps.find(m => m.id === plan.world && m.seed === plan.seed && m.grade === plan.grade);
     assert(layout && layout.hash === j.hash && layout.actual === j.actual, 'Map or frozen rules changed: ' + id);
+    if (districts) {
+      assert.equal(j.space.revision, 15, id);
+      assert.equal(j.space.recipe, layout.recipe, id);
+      assert.equal(j.space.archetype, layout.archetype, id);
+      assert.equal(j.goal, layout.cache, id);
+      assert.equal(j.space.rooms, layout.rooms, id);
+      assert.equal(j.space.decks, layout.decks, id);
+      const {maxHeight, minHeight, metres, topMs, belowMs, indoorsMs} = j.space;
+      assert([maxHeight, minHeight, metres].every(Number.isFinite) && maxHeight >= minHeight && metres >= 0, id);
+      assert([topMs, belowMs, indoorsMs].every(t => Number.isInteger(t) && t >= 0 && t <= j.end.ms), id);
+      assert(topMs + belowMs <= j.end.ms, id);
+    }
     const sight = layout.forwardMetres ?? riftMetres(layout.openingSight.radiusPx);
     assert(Number.isFinite(j.start.forwardMetres) && Math.abs(j.start.forwardMetres - sight) < .04,
       '实测开场视距与地图预估不符 ' + id);
@@ -83,7 +133,8 @@ for (const plan of plans) {
   // The fixed crowbar routes have no healing. An enemy-only counter
   // would understate the cost of crossing polluted terrain to avoid a fight.
   assert.equal(loss(j), j.start.hp - j.end.hp, id);
-  assert.equal(j.settled, survived(j) ? j.end.fuel : 0, id);
+  if (unfinished) assert(!j.saved && !j.returned && !j.settled, id);
+  else assert.equal(j.settled, survived(j) ? j.end.fuel : 0, id);
   assert.equal(j.fights.reduce((n, f) => n + f.hits, 0), j.totals.hits, id);
   const first = index.get(name({...plan,route:'attack'}));
   assert.equal(j.actual, first.actual, id);
@@ -130,9 +181,22 @@ for (const grade of selected) for (const world of worlds) {
   };
   assert.equal(group.good, a.filter(offered).length);
   assert.equal(group.decide, a.filter(decisions).length);
+  if (districts) stat.trips = [a,b,c].map(xs => ({
+    route: xs[0].options.route, fights:fights(xs), encounters:encounters(xs),
+    kills:xs.reduce((n,j) => n + j.totals.kills, 0),
+    unfinished:xs.filter(j => !j.saved).map(j => [j.requested,j.reason]),
+    blocked:xs.filter(j => j.events.some(([,e]) => e === '无通路')).map(j => j.requested),
+    onDeck:xs.filter(j => j.space.topMs > 0).length, below:xs.filter(j => j.space.belowMs > 0).length,
+    indoors:xs.filter(j => j.space.indoorsMs > 0).length,
+    metres:round(percentile(xs.map(j => j.space.metres))),
+    heightRange:round(percentile(xs.map(j => j.space.maxHeight - j.space.minHeight))),
+    full:group.routes[xs[0].options.route].full, home:group.routes[xs[0].options.route].home,
+  }));
   result.push(stat);
 }
-if (write) {
+if (write && districts) {
+  writeFileSync(output, rows.map(row => JSON.stringify(row)).join('\n') + '\n');
+} else if (write) {
   const layouts = maps.map(({id, grade, seed, actual, hash, openingSight:sight}) => ({
     id, grade, seed, actual, hash, recipe:recipe(id, grade, seed),
     forwardMetres:round(riftMetres(sight.radiusPx), 3),
