@@ -125,6 +125,7 @@ interface KindleZone {
 
 /** A finite seam stopping each crossing enemy once (族群 D). */
 interface StitchBarrier {
+  layer?: number;
   tensionMs?: number;
   previousPositions: Map<string, Vector2>;
   pointA: Vector2;
@@ -265,6 +266,7 @@ export interface ToolRuntimeState {
     readonly episodeActive: boolean; readonly lastSignalMs: number | null };
   readonly siphon: { readonly triggersRemaining: number; readonly equipped: boolean; readonly effectRemainingMs: number };
   readonly stitches: readonly {
+    readonly layer?: number;
     readonly presentationId: number | null;
     readonly pointA: Readonly<Vector2>; readonly pointB: Readonly<Vector2>;
     readonly remainingMs: number; readonly tensionMs: number; readonly dissolving: boolean;
@@ -318,7 +320,8 @@ export function validateToolRuntimeState(value: unknown): value is ToolRuntimeSt
   const lifetime = (row: Record<string, unknown>, maximum: number): boolean => typeof row.dissolving === 'boolean'
     && runtimeNumber(row.remainingMs, row.dissolving ? -Infinity : Number.MIN_VALUE, row.dissolving ? 0 : maximum);
   for (const row of value.stitches as unknown[]) {
-    if (!runtimeRecord(row) || !presentation(row.presentationId) || !runtimeVector(row.pointA) || !runtimeVector(row.pointB)
+    if (!runtimeRecord(row) || (row.layer !== undefined && !runtimeInteger(row.layer, 0, 1))
+      || !presentation(row.presentationId) || !runtimeVector(row.pointA) || !runtimeVector(row.pointB)
       || !lifetime(row, CONTAMINANT_DATA.stitch.toolDurationMs) || !runtimeNumber(row.tensionMs, 0, 320)
       || !runtimeStrings(row.affectedEnemyIds, 2048) || !Array.isArray(row.previousPositions) || row.previousPositions.length > 2048
       || !runtimeRecord(row.fade) || !Array.isArray(row.fade.alphaSteps)
@@ -573,6 +576,7 @@ export class ToolSystem {
       siphon: { triggersRemaining: this.siphonTriggersRemaining, equipped: this.siphonEquipped,
         effectRemainingMs: this.siphonEffectRemainingMs },
       stitches: this.stitchBarriers.map(row => ({
+        ...(row.layer === undefined ? {} : { layer: row.layer }),
         presentationId: this.presentationIds.get(row) ?? null, pointA: copyRuntimeVector(row.pointA), pointB: copyRuntimeVector(row.pointB),
         remainingMs: row.remainingMs, tensionMs: row.tensionMs ?? 0, dissolving: row.dissolving,
         fade: { ...row.fade, alphaSteps: [...row.fade.alphaSteps] }, affectedEnemyIds: [...row.affectedEnemyIds],
@@ -647,6 +651,7 @@ export class ToolSystem {
     this.siphonEffectRemainingMs = value.siphon.effectRemainingMs;
     this.stitchBarriers = value.stitches.map(saved => {
       const row: StitchBarrier = {
+        layer: saved.layer,
         pointA: copyRuntimeVector(saved.pointA), pointB: copyRuntimeVector(saved.pointB), remainingMs: saved.remainingMs,
         tensionMs: saved.tensionMs, dissolving: saved.dissolving, fade: { ...saved.fade, alphaSteps: [...saved.fade.alphaSteps] },
         previousPositions: new Map(saved.previousPositions.map(previous => [previous.enemyId, copyRuntimeVector(previous.position)])),
@@ -1864,8 +1869,11 @@ export class ToolSystem {
     const def = CONTAMINANT_DATA.stitch;
     const placement = this.getStitchPlacement?.(def.toolRangePx, def.toolPlacementDistancePx);
     if (!placement || !commit()) return false;
-    this.stitchBarriers.push({ ...placement, remainingMs: def.toolDurationMs,
-      previousPositions: new Map(this.getEnemies().map(enemy => [enemy.getId(), { ...enemy.getPosition() }])),
+    const layer = this.abilityOptions.getPlayerLayer?.();
+    const sameFloor = this.getEnemies().filter(enemy =>
+      (this.abilityOptions.getEnemyLayer?.(enemy.getId()) ?? 0) === (layer ?? 0));
+    this.stitchBarriers.push({ ...placement, layer, remainingMs: def.toolDurationMs,
+      previousPositions: new Map(sameFloor.map(enemy => [enemy.getId(), { ...enemy.getPosition() }])),
       affectedEnemyIds: new Set(), visual: this.scene.add.graphics().setDepth(10),
       dissolving: false, fade: createStepFade(2, 90) });
     return true;
@@ -1887,6 +1895,10 @@ export class ToolSystem {
         barrier.remainingMs -= deltaMs;
         if (barrier.remainingMs > 0) for (const enemy of enemies) {
           const id = enemy.getId(), position = enemy.getPosition();
+          if ((this.abilityOptions.getEnemyLayer?.(id) ?? 0) !== (barrier.layer ?? 0)) {
+            barrier.previousPositions.delete(id);
+            continue;
+          }
           const previous = barrier.previousPositions.get(id);
           if (previous && !barrier.affectedEnemyIds.has(id) && (this.isTargetAlive?.(id) ?? true)
             && crossesToolLine(previous, position, barrier)) {
