@@ -1,0 +1,486 @@
+// Inlined in the portable atlas. Use text nodes for record values and labels.
+const $ = (id) => document.getElementById(id);
+const worlds = { 'crystal-fibre': '晶化林床', 'cinder-ridge': '余烬脊', 'ruptured-film': '破膜盆地' };
+const grades = { low: '低污染', medium: '中污染', severe: '重污染' };
+const cohorts = { fixed: '固定实战', extra: '开发补充', holdout: '未参与调参' };
+for (const [id, labels] of Object.entries({ world: worlds, grade: grades, cohort: cohorts })) {
+  for (const [value, label] of Object.entries(labels)) $(id).add(new Option(label, value));
+}
+const checks = {
+  failed: (r) => r.compare?.some((t) => !t.home),
+  goal: (r) => r.compare?.slice(0, 2).some((t) => !t.both),
+  lack: (r) => r.compare && !r.compare[0].enough,
+  noDecision: (r) => r.compare && !r.compare[0].decision,
+  early: (r) => r.paired && r.compare[2].home && !r.compare[0].home,
+  split: (r) => r.compare && r.compare[0].both !== r.compare[1].both,
+  inside: (r) => r.compare?.some((t) => t.indoorsMs > 0),
+  upper: (r) => r.compare?.some((t) => t.topMs > 0),
+  under: (r) => r.compare?.some((t) => t.belowMs > 0),
+  retry: (r) => r.retry >= 4,
+  slow: (r) => r.compare?.some((t) => t.time[0] > 5000),
+  vantage: (r) => r.space.gain > 0,
+  ease: (r) => r.samples.some(([a, b]) => a.exposed - b.exposed >= 2000),
+  risk: (r) => r.samples.some(([a, b]) => b.exposed - a.exposed >= 2000),
+};
+const cell = (tag, text, cls = '') =>
+  Object.assign(document.createElement(tag), { textContent: text, className: cls });
+const seconds = (ms) => (ms / 1000).toFixed(1);
+const nums = (n) => n.toLocaleString('zh-CN');
+const options = new URLSearchParams(location.hash.slice(1) || location.search);
+const routes = ['attack', 'avoid', 'return'];
+let rows = [],
+  chosen,
+  mode = Math.max(0, routes.indexOf(options.get('route'))),
+  path = options.get('itinerary') === 'main' ? 0 : 1,
+  terrain;
+const defaultPick = (r) => r.world === 'ruptured-film' && r.grade === 'severe' && r.seed === 156;
+const current = () => chosen.compare?.[mode];
+function buttons(id, index) {
+  [...$(id).children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+}
+function table(id, lines) {
+  $(id).replaceChildren(
+    ...lines.map((line) => {
+      const tr = document.createElement('tr');
+      for (const t of line) tr.append(cell('td', t));
+      return tr;
+    }),
+  );
+}
+function filter() {
+  const key = $('focus').value;
+  const match = (r) =>
+    ['world', 'grade', 'cohort'].every((k) => !$(k).value || $(k).value === r[k]) &&
+    String(r.seed).includes($('seed').value.trim()) &&
+    (!key || checks[key](r));
+  const found = rows.filter(match);
+  const trips = found.flatMap((r) => r.compare ?? []);
+  const count = (f) => trips.filter(f).length;
+  $('summary').replaceChildren(
+    cell('b', '符合 ' + found.length + ' 张'),
+    cell('span', '沿线估算 ' + nums(found.length * 6) + ' 次'),
+  );
+  if (trips.length)
+    $('summary').append(
+      cell('b', '实战 ' + trips.length + ' 趟'),
+      cell('span', '撤离 ' + count((t) => t.home)),
+      cell('span', '入室 ' + count((t) => t.indoorsMs > 0)),
+      cell('span', '上桥 ' + count((t) => t.topMs > 0)),
+      cell('span', '桥下 ' + count((t) => t.belowMs > 0)),
+    );
+  const observed = found.filter((r) => r.compare);
+  const matches = observed.filter((r) => r.paired);
+  const ratio = (predicate) => observed.filter(predicate).length + '/' + observed.length;
+  $('decisions').hidden = !observed.length;
+  $('decisions').replaceChildren();
+  if (observed.length)
+    $('decisions').append(
+      cell('b', '有实战记录的地图'),
+      cell('span', '强攻观察达标 ' + ratio((r) => r.compare[0].enough)),
+      cell('span', '首战后可决定去留 ' + ratio((r) => r.compare[0].decision)),
+      cell(
+        'span',
+        '取齐并带回　强攻 ' + ratio((r) => r.compare[0].both) + '　绕行 ' + ratio((r) => r.compare[1].both),
+      ),
+      cell(
+        'span',
+        matches.length
+          ? '配对早撤成功 ' + matches.filter((r) => r.compare[2].home).length + '/' + matches.length
+          : '无可配对的早撤',
+      ),
+    );
+  $('count').textContent = found.length + ' / ' + rows.length;
+  $('empty').hidden = !!found.length;
+  $('empty').textContent = '没有符合条件的地图。可以重置筛选，再选择其他样本。';
+  $('sheet').hidden = !found.length;
+  if (!found.length) return;
+  $('cases').replaceChildren(
+    ...found.map((r) => {
+      const b = document.createElement('button');
+      b.dataset.id = r.id;
+      const a = cell('span', worlds[r.world]),
+        c = cell('span', '');
+      a.append(cell('small', grades[r.grade]));
+      const n = r.compare?.filter((t) => t.home).length;
+      c.append(
+        cell('b', '#' + r.seed),
+        cell('small', r.compare ? n + '/3 撤离' : cohorts[r.cohort], n < 3 ? 'warn' : ''),
+      );
+      b.append(a, c);
+      b.onclick = () => choose(r, true);
+      return b;
+    }),
+  );
+  choose(found.includes(chosen) ? chosen : found[0], false);
+}
+function choose(r, manual) {
+  chosen = r;
+  for (const b of $('cases').children) {
+    const active = b.dataset.id === r.id;
+    b.setAttribute('aria-pressed', String(active));
+    if (active && !manual) {
+      const list = $('cases');
+      const dx = b.getBoundingClientRect().left - list.getBoundingClientRect().left;
+      const dy = b.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      list.scrollLeft += dx - list.clientWidth / 2 + b.offsetWidth / 2;
+      list.scrollTop += dy - list.clientHeight / 2 + b.offsetHeight / 2;
+    }
+  }
+  $('title').textContent = worlds[r.world] + ' · ' + grades[r.grade] + '  #' + r.seed;
+  $('sub').textContent = cohorts[r.cohort] + '　底图 ' + r.id + '　重试 ' + r.retry + ' 次';
+  $('deck').textContent = r.plan.name;
+  const s = r.space;
+  const values = [
+    ['房屋', s.rooms + ' 间'],
+    ['屋内非安全物资', s.stock + ' 处'],
+    ['桥上独有视野', s.area.toFixed(1) + ' ㎡'],
+    ['支路与短线重合', s.shared + ' %'],
+  ];
+  $('lineage').replaceChildren(
+    ...values.map(([label, value]) => {
+      const div = cell('div', '');
+      div.append(cell('small', label), cell('b', value));
+      return div;
+    }),
+  );
+  $('site').textContent =
+    '站在桥心，相比桥下，桥上能额外看见 ' +
+    s.gain +
+    ' 个巡逻起点，也会看不到原本能看见的 ' +
+    s.lost +
+    ' 个。第 15 版首轮选址时，桥上能额外看见 ' +
+    s.priorGain +
+    ' 个，屋内有 ' +
+    s.priorStock +
+    ' 处非安全物资。';
+  $('offline').hidden = !!r.compare;
+  for (const id of ['live', 'timeline', 'trail']) $(id).hidden = !r.compare;
+  const focus = $('focus').value;
+  if (focus === 'ease' || focus === 'risk')
+    path = r.samples.findIndex((sample) => checks[focus]({ samples: [sample] }));
+  if (r.compare && ['failed', 'goal', 'inside', 'upper', 'under', 'slow'].includes(focus)) {
+    mode = r.compare.findIndex((t) => checks[focus]({ compare: [t] }));
+  } else if (focus === 'lack' || focus === 'noDecision') mode = 0;
+  else if (focus === 'early') mode = 2;
+  else if (focus === 'split') mode = r.compare[0].both ? 0 : 1;
+  terrain = colours(r.plan);
+  showPath();
+  showTrip();
+}
+function showPath() {
+  buttons('paths', path);
+  const s = chosen.samples[path];
+  table(
+    'times',
+    s.map((t, i) => [
+      ['原路线', '经桥上', '经桥下'][i],
+      t.length.toFixed(1),
+      seconds(t.time),
+      seconds(t.free),
+      seconds(t.exposed),
+    ]),
+  );
+  const delta = (n, a, b) => (Math.abs(n) < 50 ? '相近' : (n > 0 ? a : b) + seconds(Math.abs(n)) + ' 秒');
+  $('finding').textContent =
+    '走桥面时，总用时' +
+    delta(s[1].time - s[0].time, '多', '少') +
+    '，暴露时间' +
+    delta(s[1].exposed - s[0].exposed, '增加', '减少') +
+    '。从桥下通过时，暴露时间' +
+    delta(s[2].exposed - s[0].exposed, '增加', '减少') +
+    '。';
+  const q = new URLSearchParams({ world: chosen.world, grade: chosen.grade, seed: String(chosen.seed) });
+  remember();
+  const origin =
+    location.protocol === 'file:'
+      ? $('port').value === '3000'
+        ? 'http://localhost:3000'
+        : 'http://127.0.0.1:' + $('port').value
+      : location.origin;
+  q.set('analysis', 'pace');
+  q.set('itinerary', path ? 'detour' : 'main');
+  $('open').href = origin + '/map-workshop.html?' + q;
+  draw();
+}
+function remember() {
+  const q = new URLSearchParams({
+    world: chosen.world,
+    grade: chosen.grade,
+    seed: String(chosen.seed),
+    itinerary: path ? 'detour' : 'main',
+  });
+  if (current()) {
+    q.set('route', routes[mode]);
+    if ($('moment').value) q.set('mark', $('moment').value);
+  }
+  history.replaceState(null, '', '#' + q);
+}
+function seek(value) {
+  const t = current();
+  if (!t) return;
+  const mark = t.marks[Number(value) - 1];
+  $('moment').value = mark ? String(value) : '';
+  if (mark) {
+    const gap = (i) => Math.abs(t.trace[i][0] - mark[0]);
+    $('cursor').value = String(t.trace.reduce((best, _, i) => (gap(i) < gap(best) ? i : best), 0));
+  }
+  remember();
+  draw();
+}
+function showTrip() {
+  const t = current();
+  if (t) {
+    buttons('modes', mode);
+    const row = (key, f) => [key, f(t.prior), f(t)];
+    const status = (x) => (x.home ? '已撤离' : x.outcome === 'player_died' ? '阵亡' : '未完成');
+    table('runs', [
+      row('结果', status),
+      ...(mode === 2 ? [] : [row('两处物资带回', (x) => (x.both ? '是' : '否'))]),
+      row('观察机会', (x) => x.choices + ' 次'),
+      row('命中轮次 / 击杀', (x) => x.fights + ' / ' + x.kills),
+      row('损失生命', (x) => x.loss),
+      row('终点污染', (x) => x.poll.toFixed(1)),
+      row('结算薪柴', (x) => x.fuel ?? '未结算'),
+      row('行程用时', (x) => seconds(x.duration) + ' 秒'),
+    ]);
+    for (const c of $('runs').rows[0].cells) {
+      if (c.cellIndex) c.className = c.textContent === '已撤离' ? 'ok' : 'warn';
+    }
+    const msg =
+      mode === 0
+        ? t.enough
+          ? '观察次数和差异达到本档要求。'
+          : '本档观察机会不足。'
+        : mode === 1
+          ? '绕行脚本尝试避战，仍可能受伤。'
+          : chosen.paired
+            ? '这趟与强攻首战后的状态足够接近，可以配对。'
+            : '这趟与强攻没有可配对的相同回撤起点。';
+    $('runNote').textContent = msg + ' 本版实际走了 ' + t.metres.toFixed(1) + ' 米。';
+    const stay = (v) => (v > 0 && v < 100 ? '不足 0.1 秒' : seconds(v) + ' 秒');
+    $('contact').textContent =
+      '本版在桥面 ' + stay(t.topMs) + '，桥下 ' + stay(t.belowMs) + '，屋檐内 ' + stay(t.indoorsMs) + '。';
+    $('preparation').textContent =
+      '本趟地图准备 ' + seconds(t.time[1]) + ' 秒，其中生成线程用时 ' + seconds(t.time[0]) + ' 秒。';
+    $('cursor').max = String(t.trace.length - 1);
+    $('cursor').value = $('cursor').max;
+    $('moment').replaceChildren(
+      new Option('按事件定位 · ' + t.marks.length + ' 处', ''),
+      ...t.marks.map(([ms, label], i) => new Option(seconds(ms) + ' 秒　' + label, String(i + 1))),
+    );
+  }
+  remember();
+  draw();
+}
+function colours(p) {
+  const c = document.createElement('canvas');
+  c.width = p.cols;
+  c.height = p.rows;
+  const ctx = c.getContext('2d'),
+    source = atob(p.terrain);
+  const cache = Array.from({ length: 27 }, (_, i) =>
+    i === 1 ? '#182b30' : 'hsl(' + (181 - i * 0.8) + ' 24% ' + (14 + 1.95 * i) + '%)',
+  );
+  for (let i = 0; i < source.length; i++) {
+    const k = source.charCodeAt(i);
+    if (!k) continue;
+    ctx.fillStyle = cache[k];
+    ctx.fillRect(i % p.cols, Math.floor(i / p.cols), 1, 1);
+  }
+  return c;
+}
+function draw() {
+  const map = $('map'),
+    w = map.clientWidth,
+    h = map.clientHeight;
+  if (!chosen || !w || !h) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1),
+    ctx = map.getContext('2d');
+  map.width = w * dpr;
+  map.height = h * dpr;
+  ctx.scale(dpr, dpr);
+  const p = chosen.plan,
+    width = p.cols * p.unit,
+    height = p.rows * p.unit;
+  const scale = Math.min((w - 20) / width, (h - 20) / height),
+    x0 = (w - width * scale) / 2,
+    y0 = (h - height * scale) / 2;
+  const X = (x) => x0 + x * scale,
+    Y = (y) => y0 + y * scale;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(terrain, x0, y0, width * scale, height * scale);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const [x, y, u, v, type] of p.buildings) {
+    const isRoof = type === 'roof';
+    ctx.fillStyle = isRoof ? '#15272770' : '#e0d4af';
+    const b = [X(x - u / 2), Y(y - v / 2), u * scale, v * scale];
+    ctx.fillRect(...b);
+    if (isRoof) {
+      ctx.strokeStyle = '#e0d4af';
+      ctx.strokeRect(...b);
+    }
+  }
+  const [mx, my, dx, dy] = p.bridge;
+  ctx.fillStyle = '#192529';
+  ctx.strokeStyle = '#edcb90';
+  const bridge = [X(mx - dx), Y(my - dy), 2 * dx * scale, 2 * dy * scale];
+  ctx.fillRect(...bridge);
+  ctx.strokeRect(...bridge);
+  for (let i = -0.85; i < 1; i += 0.15) {
+    ctx.beginPath();
+    ctx.moveTo(X(mx + dx * (dx > dy ? i : -1)), Y(my + dy * (dx > dy ? -1 : i)));
+    ctx.lineTo(X(mx + dx * (dx > dy ? i : 1)), Y(my + dy * (dx > dy ? 1 : i)));
+    ctx.stroke();
+  }
+  function stroke(line, colour, weight, dash = []) {
+    if (!line.length) return;
+    ctx.beginPath();
+    for (const [x, y] of line) ctx.lineTo(X(x), Y(y));
+    ctx.setLineDash(dash);
+    ctx.lineWidth = weight + 2;
+    ctx.strokeStyle = '#09131aac';
+    ctx.stroke();
+    ctx.lineWidth = weight;
+    ctx.strokeStyle = colour;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const lines = [
+    () => stroke(p.main, '#80e5d5', path ? 1.6 : 2.6),
+    () => stroke(p.branch, '#c1beff', path ? 2.6 : 1.6, [5, 4]),
+  ];
+  lines[1 - path]();
+  lines[path]();
+  function dot(x, y, size, colour) {
+    ctx.beginPath();
+    ctx.arc(X(x), Y(y), size, 0, 2 * Math.PI);
+    ctx.fillStyle = colour;
+    ctx.fill();
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = '#0c171a';
+    ctx.stroke();
+  }
+  for (const [x, y] of p.sites) dot(x, y, 2.4, '#f9e5ae');
+  const t = current();
+  if (t) {
+    const i = Math.min(+$('cursor').value, t.trace.length - 1),
+      [ms, x, y, hp, poll] = t.trace[i];
+    stroke(
+      t.trace.slice(0, i + 1).map((a) => a.slice(1, 3)),
+      '#ffcd79',
+      2.7,
+    );
+    dot(x, y, 6, '#ffb15e');
+    const selected = Number($('moment').value) - 1;
+    const mark = t.marks[selected];
+    const prev = selected >= 0 ? selected - 1 : t.marks.findLastIndex((m) => m[0] <= ms);
+    const next = selected >= 0 ? selected + 1 : t.marks.findIndex((m) => m[0] > ms);
+    $('earlier').disabled = prev < 0;
+    $('later').disabled = next < 0 || next >= t.marks.length;
+    $('earlier').onclick = () => seek(prev + 1);
+    $('later').onclick = () => seek(next + 1);
+    const pos = mark?.[2];
+    $('sourcePoint').textContent = !mark
+      ? '选择观察、受伤或取物事件，定位到最近的轨迹采样。'
+      : pos
+        ? '白圈是事件位置，金点是最近的轨迹采样。'
+        : '这次事件只记录了时间。金点是最近的轨迹采样。';
+    if (pos) {
+      ctx.beginPath();
+      ctx.arc(X(pos[0]), Y(pos[1]), 10, 0, 2 * Math.PI);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    $('time').textContent =
+      ['强攻', '绕行', '提前回撤'][mode] + '　' + seconds(ms) + ' / ' + seconds(t.duration) + ' 秒';
+    $('condition').textContent = '生命 ' + hp + '　污染 ' + poll.toFixed(1);
+  }
+  const boxes = [];
+  ctx.font = '600 12px system-ui, sans-serif';
+  for (const [x, y, role, name] of p.points) {
+    const text = ({ arrival: '出生 · ', exit: '撤离 · ' }[role] || '') + name;
+    const colour = role === 'exit' ? '#98ffea' : role === 'arrival' ? '#ffe29e' : '#f4edcf';
+    dot(x, y, 4, colour);
+    const len = ctx.measureText(text).width,
+      l = Math.max(4, Math.min(w - len - 5, X(x) - len / 2));
+    let top = Y(y) - 10;
+    for (const offset of [-10, 21, -28, 39, -46, 57]) {
+      const v = Y(y) + offset;
+      if (v >= 14 && v < h - 3 && !boxes.some(([a, b, c]) => Math.abs(v - c) < 16 && a < l + len && b > l)) {
+        top = v;
+        break;
+      }
+    }
+    boxes.push([l - 4, l + len + 4, top]);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#0b171a';
+    ctx.strokeText(text, l, top);
+    ctx.fillStyle = colour;
+    ctx.fillText(text, l, top);
+  }
+}
+async function init() {
+  const bytes = Uint8Array.from(atob($('evidence').textContent.trim()), (c) => c.charCodeAt(0));
+  rows = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  const n = rows.flatMap((r) => r.compare ?? []).length;
+  $('stamp').textContent = rows.length + ' 张图　/　' + rows.length * 6 + ' 条路线估算　/　' + n + ' 趟实战';
+  chosen = rows.find(defaultPick) || rows[0];
+  if (options.has('seed')) {
+    const exact = rows.find((r) => ['world', 'grade', 'seed'].every((k) => String(r[k]) === options.get(k)));
+    if (exact) chosen = exact;
+    else {
+      const group = rows.find(
+        (r) => r.world === options.get('world') && r.grade === options.get('grade') && r.seed === 156,
+      );
+      if (group) chosen = group;
+      $('stamp').className = 'warn';
+      $('stamp').textContent = group
+        ? '未收录请求的种子。以下为同一世界和污染档的示例。'
+        : '未收录请求的地图。以下为示例地图。';
+    }
+  }
+  $('port').hidden = location.protocol !== 'file:';
+  $('port').onchange = showPath;
+  $('filters').oninput = filter;
+  $('filters').onsubmit = (e) => e.preventDefault();
+  $('filters').onreset = () => setTimeout(filter, 0);
+  $('moment').onchange = () => seek(+$('moment').value);
+  $('cursor').oninput = () => {
+    if ($('moment').value) {
+      $('moment').value = '';
+      remember();
+    }
+    draw();
+  };
+  [...$('modes').children].forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        mode = i;
+        showTrip();
+      }),
+  );
+  [...$('paths').children].forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        path = i;
+        showPath();
+      }),
+  );
+  new ResizeObserver(draw).observe($('map'));
+  filter();
+  if (
+    options.get('mark') &&
+    chosen &&
+    String(chosen.seed) === options.get('seed') &&
+    chosen.world === options.get('world') &&
+    chosen.grade === options.get('grade')
+  )
+    seek(Number(options.get('mark')));
+}
+init().catch((e) => {
+  $('stamp').textContent = '读取失败';
+  $('empty').hidden = false;
+  $('empty').textContent = '请使用支持 gzip 解压缩的现代浏览器打开本页。' + e.message;
+});

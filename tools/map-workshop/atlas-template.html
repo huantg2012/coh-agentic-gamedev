@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>裂隙图集 · 地图工坊</title>
+<style>
+:root{color-scheme:dark;--ink:#e6eee9;--soft:#9bb4b0;--line:#2b4142;--teal:#8ae7c6;--gold:#ecc786;--red:#ffab99;--paper:#122022}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1416;color:var(--ink);font:14px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header, main{margin:auto;width:min(100%,1640px);padding:18px clamp(16px,2vw,38px)}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-block:15px}
+h1,h2,h3,p{margin:0}
+h1,h2{font:600 23px/1.35 "Songti SC","Noto Serif SC",serif;letter-spacing:.05em}
+h3{font-size:15px;font-weight:600}
+em{font-style:normal;color:var(--gold)}
+small,p,.hint{font-size:13px;color:var(--soft)}
+strong,.ok{color:var(--teal)}
+.warn{color:var(--red)}
+input,button,select,a{font:inherit;color:inherit;background:#132426;border:1px solid #365253;border-radius:5px;padding:6px 10px;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button,select,a{cursor:pointer}
+button:hover,select:hover,button[aria-pressed=true]{color:var(--teal);background:#1b3836;border-color:#5b9488}
+a{display:inline-block;text-decoration:none;color:#0e2220;background:#a6d6c6;border-color:transparent;font-weight:600}
+a:hover{background:#cefff0}
+main{display:grid;gap:18px}
+#filters{display:grid;grid-template-columns:1fr 1fr 1fr 1.65fr 1fr auto;gap:10px}
+#filters label{display:grid;gap:4px;color:var(--soft);font-size:12px}
+#filters :is(select,input){color:var(--ink);font-size:14px;height:38px;min-width:0;width:100%}
+#filters button{align-self:end;height:38px}
+#sheet{display:grid;gap:18px;grid-template-columns:minmax(200px, .96fr) minmax(0,2.9fr) minmax(320px,1.68fr);align-items:start}
+aside,.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pad{padding:15px}
+.stack{display:grid;gap:15px;min-width:0}
+#cases{max-height:calc(100vh - 290px);min-height:240px;overflow:auto;scrollbar-width:thin;scrollbar-color:#345251 transparent}
+#cases button{display:block;border:0;border-top:1px solid var(--line);background:transparent;border-radius:0;text-align:left;width:100%;padding:10px 14px;white-space:nowrap}
+#cases button:hover,#cases button[aria-pressed=true]{background:#1c3534}
+#cases button[aria-pressed=true]{box-shadow:inset 3px 0 var(--teal)}
+#cases span{font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:4px}
+#cases b{font-size:15px;font-weight:500}
+#summary,#decisions:not([hidden]){display:flex;gap:8px 20px;flex-wrap:wrap;color:var(--soft)}
+#decisions:not([hidden]){font-size:13px;gap:6px 18px;margin-top:-12px}
+#decisions b{color:var(--gold);font-weight:500}
+#summary b{color:var(--ink);font-weight:550}
+#map{display:block;width:100%;height:clamp(280px,41vh,540px);background-color:#0b171a;background-image:linear-gradient(#17323566 1px,transparent 1px),linear-gradient(90deg,#17323566 1px,transparent 1px);background-size:34px 34px}
+.controls{display:flex;gap:6px;flex-wrap:wrap}
+.controls button{flex:auto;white-space:nowrap;font-size:13px;padding:5px 7px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;color:#b9ceca;font-size:12px;padding:10px 15px;border-bottom:1px solid var(--line)}
+#timeline{padding:12px 15px}
+#jumps{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;margin:10px 0 4px}
+#jumps button,#jumps select{min-width:0;padding:5px 8px}
+#jumps select{width:100%}
+#jumps button:disabled{opacity:.5;cursor:default}
+#cursor{accent-color:var(--teal);width:100%;padding:0;margin:0;display:block;margin-top:8px}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px}
+th,td{padding:7px 3px;text-align:right;border-bottom:1px solid var(--line);font-weight:400}
+th,td:first-child{color:var(--soft)}
+td:first-child,th:first-child{text-align:left}
+td:last-child{font-weight:550}
+#times tr:last-child td,#runs tr:last-child td{border:0}
+#runNote,#finding{background:#1b3231;border-radius:4px;padding:9px 12px;font-size:13px}
+#lineage{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#lineage b{display:block;font-size:19px;font-weight:500}
+#title{font-size:21px}
+[hidden]{display:none!important}
+#empty{padding:64px 20px;text-align:center;background:var(--paper)}
+#note{border-top:1px solid var(--line);padding-top:16px}
+summary{cursor:pointer;color:var(--soft)}details p{margin-top:8px}
+@media(max-width:1150px){#sheet{grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr)}aside{grid-column:1/-1;display:flex;align-items:center}aside .pad{min-width:110px}#cases{display:flex;min-height:0;overflow:auto;max-height:none}#cases button{min-width:164px;border-left:1px solid var(--line);border-top:0}#cases button[aria-pressed=true]{box-shadow:inset 0 -3px var(--teal)}#filters{grid-template-columns:1fr 1fr 1fr}}
+@media(max-width:755px){#sheet{grid-template-columns:minmax(0,1fr)}#filters{grid-template-columns:1fr 1fr}main{gap:12px}aside{display:block}aside .pad{padding:5px 12px}#summary{gap:3px 12px;font-size:13px}#map{height:300px}#times{font-size:12px}h1{font-size:21px}header{gap:3px}#sheet,.stack{gap:12px}#title{font-size:19px}.pad{padding:12px}}
+</style>
+</head>
+<body>
+<header><div class="row"><h1>裂隙图集</h1><small>地图工坊　/　空间验证　·　修订 15</small></div><small id="stamp">正在核对图集…</small></header>
+<main>
+<form id="filters" autocomplete="off">
+<label>世界<select id="world"><option value="">全部世界</option></select></label>
+<label>污染档位<select id="grade"><option value="">全部档位</option></select></label>
+<label>样本<select id="cohort"><option value="">全部样本</option></select></label>
+<label>查看问题<select id="focus"><option value="">全部情况</option><option value="failed">至少一趟未撤离</option><option value="goal">绕行或强攻未带回两处物资</option><option value="lack">强攻观察机会不足</option><option value="noDecision">强攻首战后未形成去留选择</option><option value="early">强攻失陷但配对早撤成功</option><option value="split">只有一种策略带回两处物资</option><option value="inside">实战进入建筑</option><option value="upper">实战走上桥面</option><option value="under">实战经过桥下</option><option value="retry">正式生成重试至少 4 次</option><option value="slow">生成线程曾用时逾 5 秒</option><option value="vantage">桥上能多看见巡逻起点</option><option value="ease">上桥预计少暴露至少 2 秒</option><option value="risk">上桥预计多暴露至少 2 秒</option></select></label>
+<label>请求种子<input id="seed" placeholder="输入数字筛选" inputmode="numeric" maxlength="10"></label>
+<button type="reset">重置</button>
+</form>
+<div id="summary" aria-live="polite"></div>
+<div id="decisions" hidden></div>
+<section id="empty" hidden></section>
+<section id="sheet" hidden>
+<aside><div class="pad row"><h3>地图</h3><small id="count"></small></div><div id="cases" aria-label="符合条件的地图"></div></aside>
+<div class="stack">
+<article class="card">
+<div class="row pad"><div><h2 id="title"></h2><small id="sub"></small></div><div class="row">
+<select id="port" aria-label="本机地图工坊的启动端口" hidden><option value="3177">启动页 · 3177</option><option value="3000">开发服 · 3000</option><option value="3188">备用 · 3188</option></select>
+<a id="open" target="_blank" rel="noopener">在工坊复现 ↗</a></div></div>
+<canvas id="map" aria-label="浅色标出高处，金色标出实测路线"></canvas>
+<div class="legend"><span style="color:#80e5d5">━ 补给短线</span><span style="color:#c1beff">┄ 深入支路</span><span style="color:#ffcd79" id="trail">━ 实战轨迹</span><span>□ 建筑</span><span>▤ 高架</span><span>· 搜索点</span><span>浅色地势更高</span></div>
+<div id="timeline"><div class="row"><span id="time"></span><small id="condition"></small></div><input type="range" aria-label="查看行进途中约每秒的位置" id="cursor" min="0" step="1">
+<div id="jumps"><button id="earlier" type="button">上一处</button><select id="moment" aria-label="定位这趟实战的关键事件"></select><button id="later" type="button">下一处</button></div>
+<small id="sourcePoint" aria-live="polite"></small></div>
+</article>
+<article class="card pad stack">
+<div class="row"><h3>沿线观察估算</h3><div id="paths" class="controls"><button type="button">补给短线</button><button type="button">深入支路</button></div></div>
+<table><thead><tr><th>同一批目标</th><th>距离 / 米</th><th>总时长</th><th>单向观察</th><th>暴露</th></tr></thead><tbody id="times"></tbody></table>
+<div id="finding"></div>
+<p>时间以秒计。假定守卫按初始路线巡逻，角色以固定速度行走，环顾四周，每处搜索停留 1.2 秒。余下的时间里，双方都看不到对方。估算不含追击、听觉和战斗。</p>
+</article>
+</div>
+<div class="stack">
+<article class="card pad stack" id="live">
+<div class="row"><h3>浏览器实战</h3><small>撬棍 · 初始污染 15</small></div>
+<div id="modes" class="controls"><button type="button">强攻</button><button type="button">绕行</button><button type="button">提前回撤</button></div>
+<table><thead><tr><th>同一请求种子</th><th>修订 14</th><th>修订 15</th></tr></thead><tbody id="runs"></tbody></table>
+<div id="runNote"></div><p id="contact"></p><p id="preparation"></p>
+</article>
+<article id="offline" class="card pad stack" hidden><h3>仅有地图和路线估算</h3><p>这张图不在固定实战组里。可在地图工坊中加载相同种子，查看具体路线或第一人称试玩。</p></article>
+<article class="card pad stack">
+<div class="row"><h3>设施与视野</h3><small id="deck"></small></div>
+<div id="lineage"></div><p id="site"></p>
+</article>
+</div>
+</section>
+<details id="note"><summary>如何读图、复现与解释差异</summary>
+<p>90 张固定地图每张各跑三趟。强攻与绕行都尝试带回安全点和争夺补给点的物资，提前回撤用于检查首次交战后的退出机会。脚本知道目标位置。观察机会按不同敌人、距离、角度与反应时间去重，低、中、重污染分别至少需要 2、3、4 次，中、重污染还要求类型或地面压力有所不同。只有玩家击中敌人的交战才计入命中轮次。同一场可以命中多次。遭到追击或受伤却没有击中敌人时，该项仍为零。状态以是否实际返回并完成结算为准。</p>
+<p>强攻脚本必须命中并击杀敌人、完成搜索、拿到薪柴且恢复平静，才算出现过去留选择。配对时要求两趟的生命、同化、武器磨损、负重、物资、命中、击杀和搜索数相同，时间相差不超过 0.1 秒，位置相差不超过 5 个单位，污染相差不超过 0.15。配对早撤的分母只包含可配对的地图。其他比率按筛选结果中有实战记录的地图计算。</p>
+<p>生成耗时取选中行程的浏览器工作线程记录。准备总时长还包括线程启动、传输、还原和核验。两项都在交还操作权之前计量，不包含后续实战。开发服与电脑负载会影响结果，5 秒筛选只用于查找慢样本。重试数同时包括新地形提案和同地形的内容重试。</p>
+<p>另外 27 张用于开发，27 张保留到选址规则冻结后才验证。上桥预计多暴露和少暴露的筛选只要求两条路线中任一条达标，因此同一地图可能同时符合两种条件。图上显示原始路线。上桥和桥下的具体改道可在工坊的「沿线观察」中播放。</p>
+<p>实战轨迹按约一秒的位置采样连线，线段可能切过拐角。选择事件时，生命、污染和实心圆点对应最近的采样。空心圆在有记录时标出事件发生处。时间从交回控制权开始。图中高程已分色简化，实战轨迹无法仅凭平面区分楼层。室内、上层、桥下时长来自运行时。旧版与本版使用同一个请求种子和装备，地图、出发时间和其他系统可能不同，不能把全部变化归因于地形。</p>
+<p>本页无需联网。要打开对应的工坊，请先在项目目录运行 npm start。用文件打开本页时，在复现按钮旁选择终端打印的端口，默认使用启动页的 3177 端口。经工坊打开的图集会沿用当前服务。工坊会用当前代码重新生成底图，图集保留验收当时的结果。</p>
+</details>
+</main>
+<script type="application/octet-stream" id="evidence"><!--ATLAS_DATA--></script>
+<script type="module">
+<!--ATLAS_READER-->
+</script>
+</body>
+</html>
