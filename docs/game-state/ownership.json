@@ -28,17 +28,38 @@
   ],
   "rules": [
     {
+      "id": "rift-climate",
+      "primary": "COH-F011",
+      "related": ["COH-F007", "COH-F012", "COH-F015", "COH-F041", "COH-F048"],
+      "include": ["data/rift-weather.csv", "src/generated/rift-weather.ts", "src/generation/world-study/rift-climate.ts", "src/generation/world-study/rift-weather.ts"],
+      "reason": "世界、污染档和请求种子决定出发时的天气。行程时钟驱动光雾、露天脚步听距和遮蔽。"
+    },
+    {
+      "id": "rift-precipitation",
+      "primary": "COH-F007",
+      "related": ["COH-F012", "COH-F048"],
+      "include": ["src/systems/crystal/precipitation.ts"],
+      "reason": "实景和沙盘按三维地表、桥面和天花板的位置裁切降雨、雪和飞灰。"
+    },
+    {
+      "id": "rift-weather-audio",
+      "primary": "COH-F041",
+      "related": ["COH-F007", "COH-F011"],
+      "include": ["src/systems/crystal/weather-audio.ts"],
+      "reason": "天气环境声随风暴强度和角色所在层调整音量，并给战斗提示预留声道。"
+    },
+    {
       "id": "rift-district-generation",
       "primary": "COH-F011",
       "related": ["COH-F012", "COH-F013", "COH-F052"],
-      "include": ["data/rift-districts.csv", "data/rift-relief.csv", "src/generated/rift-districts.ts", "src/generated/rift-relief.ts", "src/generation/world-study/district-land.ts", "src/generation/world-study/rift-districts.ts", "src/generation/world-study/rift-facilities.ts", "src/generation/world-study/rift-relief.ts", "src/generation/world-study/compile-rift-surface.ts"],
+      "include": ["data/rift-districts.csv", "data/rift-relief.csv", "src/generated/rift-districts.ts", "src/generated/rift-relief.ts", "src/generation/world-study/native-grid.ts", "src/generation/world-study/district-land.ts", "src/generation/world-study/rift-districts.ts", "src/generation/world-study/rift-facilities.ts", "src/generation/world-study/rift-relief.ts", "src/generation/world-study/compile-rift-surface.ts"],
       "reason": "正式地图用冻结的分区和地貌配方生成区域、搜索路线、建筑、桥梁及地形。"
     },
     {
       "id": "rift-surface",
       "primary": "COH-F012",
       "related": ["COH-F006", "COH-F007", "COH-F009", "COH-F015"],
-      "include": ["src/generation/world-study/rift-surface.ts", "src/systems/crystal/rift-structures.ts", "src/systems/crystal/terrain-drape.ts"],
+      "include": ["src/generation/world-study/rift-surface.ts", "src/systems/crystal/rift-structures.ts", "src/systems/crystal/rift-site-parts.ts", "src/systems/crystal/terrain-drape.ts"],
       "reason": "地表查询和场景构件共同确定落脚高度、遮挡、跨层通路与地面表现。"
     },
     {
