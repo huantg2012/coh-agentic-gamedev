@@ -1,6 +1,7 @@
 // Offline checks of the admitted walking surface and the installed art.
 // Each recipe is freshly generated. Nothing reads or writes a player profile.
 import assert from 'node:assert/strict';
+import { terrainLift } from '@/systems/crystal/terrain-drape';
 import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { BASIN_FAUNA } from '@/generated/basin-fauna';
@@ -8,7 +9,7 @@ import { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
 import { validFamily, basinSpecies } from '@/generation/world-study/crystal-fauna';
 import { forestMargin } from '@/generation/world-study/crystal-space';
-import { createR100AutomaticRecipe, createR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, createR100DistrictRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
@@ -54,8 +55,10 @@ for (const slot of modelFiles) {
     for (const k of ['Eye', 'Mask', 'PalmL', 'FootR', 'FootL']) assert(root.getObjectByName(k), k);
   }
 }
-function verify(grade: (typeof grades)[number], seed = 156) {
-  const recipe = createR100ProductionRecipe(id, seed, grade);
+function verify(grade: (typeof grades)[number], seed: number, revision: 14 | 15) {
+  const recipe = revision === 15 ? createR100DistrictRecipe(id, seed, grade)
+    : createR100AutomaticRecipe(id, seed, grade, true, true);
+  assert.equal(recipe.package.algorithmRevision, revision);
   assert.equal(recipe.crystalView, 'first-person-v4');
   assert(validR100ProductionRecipe(recipe));
   for (const change of [
@@ -70,14 +73,17 @@ function verify(grade: (typeof grades)[number], seed = 156) {
   assert.equal(metadata.requestedSeed, seed);
   const identity = generatedRiftIdentity(layout, recipe, trip).signature;
   if (seed === 156) {
+    assert.equal(layout.enemySpawns.length, recipe.contentDefinition.hunt!.patrol.patrols);
+  }
+  if (seed === 156 && revision === 14) {
     // Keep the historical encounter roster and layout signatures pinned.
     const frozen = createR100AutomaticRecipe(id, seed, grade, true);
     const oldMap = createR100ProductionMap(frozen);
     assert.equal(oldMap.metadata.effectiveSeed, grade === 'medium' ? 1994243856 : 156);
     assert.equal(generatedRiftIdentity(oldMap.layout, frozen, oldMap).signature, hashes[grade]);
-    assert.equal(layout.enemySpawns.length, recipe.contentDefinition.hunt!.patrol.patrols);
   }
   assert(native?.crystalSpace && native.crystalPopulation && native.searchSites);
+  assert.equal(!!native.surface, revision === 15);
   const population = native.crystalPopulation;
   assert.equal(Object.keys(population).length, layout.contaminationDraw.forms.length);
   assert(Object.values(population).every(basinSpecies));
@@ -122,7 +128,7 @@ function verify(grade: (typeof grades)[number], seed = 156) {
     for (let k = 0; k < p.count; k++) rim.add([p.getX(k), p.getY(k), p.getZ(k)].join());
     for (const [x, z] of h.edges) {
       for (const y of [0, 29, 32])
-        assert(rim.has([x, y, z].join()), 'Boundary displaced at ' + [i, x, y, z].join());
+        assert(rim.has([x, Math.fround(y + terrainLift(native.surface,x,z)), z].join()), 'Boundary displaced at ' + [i, x, y, z].join());
       edges++;
     }
   }
@@ -149,7 +155,8 @@ function verify(grade: (typeof grades)[number], seed = 156) {
       for (let j = 0; j < p.count; j++) {
         pt.fromBufferAttribute(p, j).applyMatrix4(o.matrixWorld);
         assert(Number.isFinite(pt.lengthSq()), o.name);
-        if (pt.y > keeperEyeHeight + 0.61 || pt.y < -0.1) continue;
+        const height = pt.y - terrainLift(native.surface, pt.x, pt.z);
+        if (height > keeperEyeHeight + 0.61 || height < -0.1) continue;
         const margin = forestMargin(native.crystalSpace, pt.x, pt.z);
         assert(margin < 0, label + ' within walking space by ' + margin + ' at ' + pt.toArray());
       }
@@ -195,7 +202,7 @@ function verify(grade: (typeof grades)[number], seed = 156) {
   assert(lift !== lamp.position.y && lamp.position.y > keeperEyeHeight);
   assert.deepEqual(buoy.root.position.toArray(), [position.x, 0, position.y]);
   console.log(
-    grade,
+    revision, grade,
     seed,
     identity,
     field.hollowParts.length,
@@ -209,5 +216,5 @@ function verify(grade: (typeof grades)[number], seed = 156) {
 const seeds = process.argv.slice(2).map(Number);
 for (const seed of seeds.length ? seeds : [156]) {
   assert(Number.isSafeInteger(seed) && seed >= 0 && seed <= 0xffffffff);
-  for (const grade of grades) verify(grade, seed);
+  for (const revision of [14, 15] as const) for (const grade of grades) verify(grade, seed, revision);
 }

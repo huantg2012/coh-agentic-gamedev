@@ -1,4 +1,4 @@
-import { drapeGeometry, terrainBed, terrainLift } from '../crystal/terrain-drape';
+import { drapeCrest, drapeGeometry, terrainBed, terrainLift } from '../crystal/terrain-drape';
 import * as T from 'three';
 import type { MasterWorld } from '@/generation/world-study/r100-master-world';
 import { forestMargin, forestPressure } from '@/generation/world-study/crystal-space';
@@ -175,10 +175,12 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
       size = Math.min(size, (-margin(x,z)-6)/reach);
       if (size < 0.25) return;
     }
-    y += terrainLift(surface, root?.x ?? x, root?.z ?? z);
+    const rootLift = terrainLift(surface, root?.x ?? x, root?.z ?? z);
+    y += rootLift;
     const m = berth(scene, g, porcelain, 'breaker', [x, y, z], size, angle, rich);
     m.scale.y *= stretch;
     m.updateMatrix();
+    if (surface && root) drapeCrest(m, surface, rootLift);
     if (rich && !sights.has('breaker')) sights.set('breaker', { x, y, z, size, angle });
     seats.push({ x, y, z, size, angle });
   }

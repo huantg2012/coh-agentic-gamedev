@@ -564,11 +564,23 @@ export function buildWorks(
     const a = support(x, Math.min(h * 0.21, 186), -1),
       b = support(x, Math.max(h * 0.79, h - 186), 1);
     const scale = 1.31 + rand() * 0.55;
-    const height = scale * 110;
+    let height = scale * 110;
     const firstLift = terrainLift(terrain, x, a), lastLift = terrainLift(terrain, x, b);
+    // Raise both towers together so the lower cable, including the hanging
+    // skips, clears the highest part of its span without changing its sag.
+    if (terrain) {
+      for (let z = a; z <= b; z += terrain.unit) {
+        const u = (z - a) / (b - a);
+        const base = (1-u)*firstLift + u*lastLift + (lift===.5 ? 28*sin(3*Math.PI*u) : 0);
+        const sag = Math.max(.23, .33*(1-2*lift)) * 4*u*(1-u);
+        for (const dx of [-16, 0, 16])
+          height = Math.max(height, (62 + terrainLift(terrain, x + dx, z) - base) / (1 - sag));
+      }
+    }
     for (const z of [a, b]) {
       const foot = z === a ? firstLift : lastLift;
-      seat(scene, tower, metal, 'headstock', x, foot, z, scale, Math.PI * 0.5, false);
+      const pole = seat(scene, tower, metal, 'headstock', x, foot, z, scale, Math.PI * 0.5, false);
+      if (terrain) { pole.scale.y = height / 110; pole.updateMatrix(); }
       register('headstock', x, foot, z, scale, z === a ? 0 : Math.PI);
     }
     for (let line = 0; line < 2; line++) {

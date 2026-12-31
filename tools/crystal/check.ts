@@ -1,5 +1,6 @@
 /** Run with tsx --tsconfig tools/contam-preview/tsconfig.json tools/crystal/check.ts */
 import assert from 'node:assert/strict';
+import { terrainLift } from '@/systems/crystal/terrain-drape';
 import { readFileSync } from 'node:fs';
 import { archiveFile } from '../creature-art/budget.mjs';
 import { readModels } from './read-models.mjs';
@@ -12,7 +13,7 @@ import { TileType } from '@/types/game-types';
 import { hasLineOfSight } from '@/utils/grid-raycast';
 import { Scene, InstancedMesh, Mesh, ShaderMaterial, SkinnedMesh, Matrix4, Vector3, Raycaster } from 'three';
 import {
-  createR100ProductionRecipe,
+  createR100DistrictRecipe,
   createR100AutomaticRecipe,
   selectR100ProductionRecipe,
   validR100ProductionRecipe,
@@ -25,7 +26,7 @@ import { compileNativeVolumeRaster } from '@/generation/world-study/native-volum
 import { selectMasterSourceCells } from '@/systems/r100-world/source-cells';
 import { createNativeAutoConnectivity, createNativeAutoTraversalTemplate } from '@/generation/world-study/native-auto-traversal';
 import { nativePrimitive } from '@/generation/world-study/native-spatial-geometry';
-import { growForest, mineralVein, randomStream } from '@/systems/crystal/forest';
+import { forestRock, growForest, mineralVein, randomStream } from '@/systems/crystal/forest';
 import { keeperEyeHeight } from '@/systems/crystal/equipment';
 import { hollowPeak } from '@/systems/crystal/absences';
 import { fibreYaw } from '@/systems/crystal/inlay';
@@ -290,6 +291,7 @@ function verifyCurrents(scene: Scene, field: ReturnType<typeof growForest>) {
   const point = new Vector3();
   for (const mesh of meshes) {
     const pos = mesh.geometry.getAttribute('position');
+    const local = mesh.geometry.getAttribute('reliefHeight');
     const samples: number[][] = [];
     for (const time of [0, 0.37, 0.91, 1.65, 3.22, 7.7, 0.37]) {
       field.update(0, 0, time);
@@ -297,16 +299,17 @@ function verifyCurrents(scene: Scene, field: ReturnType<typeof growForest>) {
       let eye = 0,
         foot = 0;
       for (let i = 0; i < pos.count; i++) {
-        const y = pos.getY(i);
+        const y = local ? local.getX(i) : pos.getY(i);
         mesh.getVertexPosition(i, point);
+        const localHeight = point.y - (pos.getY(i) - y);
         assert(Number.isFinite(point.lengthSq()));
         if (y === 0 || y === 29 || y === 32) {
           if (y === 0) foot++;
           else eye++;
-          assert(point.x === pos.getX(i) && point.y === y && point.z === pos.getZ(i), 'Boundary drift');
+          assert(point.x === pos.getX(i) && point.y === pos.getY(i) && point.z === pos.getZ(i), 'Boundary drift');
         }
-        if (y > 32) assert(point.y > 32, 'Crown enters sight band');
-        if (y > 0 && y < 29) assert(point.y > 0 && point.y < 29, 'Waist crossed the anchor');
+        if (y > 32) assert(localHeight > 32, 'Crown enters sight band');
+        if (y > 0 && y < 29) assert(localHeight > 0 && localHeight < 29, 'Waist crossed the anchor');
         if (y > 36) sample.push(point.x, point.y, point.z);
       }
       assert(eye > 0 && foot > 0 && sample.length > 0);
@@ -333,7 +336,8 @@ function verifySpace(
   const bed = forest.getObjectByName('continuous-forest') as Mesh;
   bed.geometry.computeBoundingBox();
   const { min, max } = bed.geometry.boundingBox!;
-  assert(min.x < -400 && min.z < -400 && max.x > cols * t + 400 && max.z > rows * t + 400 && min.y >= 0);
+  const floor = world.surface?.heights.reduce((a,h) => Math.min(a,h), 0) ?? 0;
+  assert(min.x < -400 && min.z < -400 && max.x > cols * t + 400 && max.z > rows * t + 400 && min.y >= floor);
   const voids = forest.children.filter((o) => o.name === 'crystal-absence');
   assert(voids.length > 0 && voids.length === s.hollows.length);
   for (const [i, h] of s.hollows.entries()) {
@@ -354,10 +358,11 @@ function verifySpace(
       [0, -1, 0],
     ] as const) {
       const dir = new Vector3(dx, dy, dz);
-      const origin = new Vector3(h.x, keeperEyeHeight, h.z).addScaledVector(dir, -320);
+      const local = terrainLift(world.surface,h.x,h.z);
+      const origin = new Vector3(h.x, keeperEyeHeight + local, h.z).addScaledVector(dir, -320);
       const hits = new Raycaster(origin, dir).intersectObject(object);
       assert(hits.length >= 2 || dy === -1, 'No volume across eye line');
-      assert(hits[0] && (dy === 0 || hits[0].point.y > 42), 'No overhead surface');
+      assert(hits[0] && (dy === 0 || hits[0].point.y > 42 + local), 'No overhead surface');
     }
   }
   // Sweep a real 20x20 body along the grid. Keep a buffer from the outer
@@ -413,7 +418,8 @@ function verifyScenery(
       assert(pos?.count && pos.count >= 3, o.name + ' empty');
       for (const key in g.attributes) {
         const attr = g.getAttribute(key);
-        assert(attr.count === pos.count && attr.array.every(Number.isFinite), o.name + ' ' + key);
+        const count = o instanceof InstancedMesh && 'isInstancedBufferAttribute' in attr ? o.count : pos.count;
+        assert(attr.count === count && attr.array.every(Number.isFinite), o.name + ' ' + key);
       }
       if (g.index)
         assert(
@@ -433,7 +439,8 @@ function verifyScenery(
         const bearing = Math.atan2(-sideways, forward);
         assert(Math.abs(bearing - fibreYaw) <= 0.211, 'Ground inlay against the pull');
         aligned++;
-        if (matrix.elements[13] !== -5) continue;
+        const base = terrainLift(world.surface, matrix.elements[12], matrix.elements[14]);
+        if (Math.abs(matrix.elements[13] - base + 5) > 0.00005) continue;
         outsideCuts++;
         let clearance = banks.get('ford/offshore-crystal') ?? Infinity;
         for (let v = 0; v < points.count; v++) {
@@ -450,7 +457,7 @@ function verifyScenery(
       point.setFromMatrixPosition(matrix);
       if (trunk) {
         if (forestMargin(space, point.x, point.z) >= 0) {
-          const bottom = g.boundingBox!.min.y * matrix.elements[5]! + point.y;
+          const bottom = g.boundingBox!.min.y * matrix.elements[5]! + point.y - terrainLift(world.surface,point.x,point.z);
           assert(bottom > 32, 'Root in the eye band ' + bottom);
           const k = space.hollows.findIndex(
             (h) => Math.abs(h.x - point.x) < 0.01 && Math.abs(h.z - point.z) < 0.1 * h.height,
@@ -485,13 +492,16 @@ function verifyScenery(
     const rock = rocks[i]!;
     assert(rock instanceof Mesh && rock.name === (mesh.spec.shapeProfile ?? mesh.spec.family));
     if (!mesh.spec.blocking) {
-      const top = rock.position.y + rock.geometry.boundingBox!.max.y * rock.scale.y;
+      const levels = rock.geometry.getAttribute('reliefHeight');
+      const top = levels ? levels.array.reduce((a:number, h:number) => Math.max(a,h),0)
+        : rock.position.y + rock.geometry.boundingBox!.max.y * rock.scale.y;
       assert(top <= 1.19, 'Walkable low relief is too high ' + top);
       continue;
     }
     const positions = rock.geometry.getAttribute('position');
     const density = world.definition.grade === 'low' ? 1 : world.definition.grade === 'medium' ? 1.21 : 1.47;
-    mineralVein(mesh, rock.geometry, density, (x, y, z, _r, length, lean, spin) => {
+    const sourceGeometry = world.surface ? forestRock(mesh) : rock.geometry;
+    mineralVein(mesh, sourceGeometry, density, (x, y, z, _r, length, lean, spin) => {
       // Invert the actual shaft rotation, including its horizontal offset.
       // The cut must pierce a native vertex at 25% of its height.
       const axis = new Vector3(
@@ -499,13 +509,14 @@ function verifyScenery(
         Math.cos(lean),
         Math.sin(spin) * Math.sin(lean),
       );
-      const cut = axis.multiplyScalar(length * 0.25).add(new Vector3(x, y, z));
+      const cut = axis.multiplyScalar(length * 0.25).add(new Vector3(x, y + terrainLift(world.surface,x,z), z));
       let distance = Infinity;
       for (let j = 0; j < positions.count; j += 3)
         distance = Math.min(distance, point.fromBufferAttribute(positions, j).distanceToSquared(cut));
       assert(distance < 1e-9, 'Crest crystal has no socket ' + rock.name);
       crestCuts++;
-    });
+    }, world.surface);
+    if (world.surface) sourceGeometry.dispose();
   }
   assert(crestCuts && outsideCuts && aligned >= crestCuts + outsideCuts);
   assert(banks.get('ford/offshore-crystal')! > 0, 'Offshore crystal crossed the bank');
@@ -548,9 +559,10 @@ function driftMatrices(seed: number, span: number, height: number, count: number
   return result;
 }
 
-function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily = false, current = false) {
-  let recipe = current ? createR100ProductionRecipe('crystal-fibre', seed, grade)
-    : createR100AutomaticRecipe('crystal-fibre', seed, grade, true);
+function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily = false, current?: 14 | 15) {
+  let recipe = current === 15 ? createR100DistrictRecipe('crystal-fibre', seed, grade)
+    : createR100AutomaticRecipe('crystal-fibre', seed, grade, true, current === 14);
+  assert.equal(recipe.package.algorithmRevision, current ?? 14);
   assert.equal(recipe.crystalView, 'first-person-v2');
   assert(!recipe.enemyMaterial && !recipe.enemyAppearance);
   assert(validR100ProductionRecipe(JSON.parse(JSON.stringify(recipe))));
@@ -582,6 +594,7 @@ function verify(seed: number, grade: 'low' | 'medium' | 'severe', beforeFamily =
   }
   const { layout, native } = createR100ProductionMap(recipe);
   assert(native);
+  assert.equal(!!native.surface, current === 15);
   const collision = nativeBodyCollision(native, layout);
   assert(collision.supports(layout.spawnPoint, 10, 10));
   assert(collision.supports(layout.extractionPoint.position, 10, 10));
@@ -737,4 +750,5 @@ assert.deepEqual(verify(156, 'low'), first);
 assert.equal(verify(3, 'low').original, 'aa6b73f3c09eafb1');
 assert.equal(verify(156, 'medium').original, '8ab794dc6b2e8409');
 assert.equal(verify(156, 'severe').original, '9f5369867d15a2cd');
-for (const grade of ['low','medium','severe'] as const) verify(156, grade, false, true);
+for (const revision of [14,15] as const)
+  for (const grade of ['low','medium','severe'] as const) verify(156, grade, false, revision);

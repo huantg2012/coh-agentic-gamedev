@@ -1,5 +1,6 @@
 // Run with npm run check:cinder. No browser, recovery slot or network.
 import assert from 'node:assert/strict';
+import { terrainLift } from '@/systems/crystal/terrain-drape';
 import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { archiveFile } from '../creature-art/budget.mjs';
@@ -11,7 +12,7 @@ import { validFamily, kilnSpecies } from '@/generation/world-study/crystal-fauna
 import { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
 import { forestMargin } from '@/generation/world-study/crystal-space';
-import { createR100ProductionRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, createR100DistrictRecipe, validR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
@@ -46,8 +47,10 @@ for (const actor of ['bearer', 'choir'] as const) {
   for (const joint of ['Eye', 'FootL', 'FootR', 'Mask']) assert(root.getObjectByName(joint));
 }
 
-function checkRidge(grade: (typeof grades)[number]) {
-  const recipe = createR100ProductionRecipe(origin, 92, grade);
+function checkRidge(grade: (typeof grades)[number], revision: 14 | 15) {
+  const recipe = revision === 15 ? createR100DistrictRecipe(origin, 92, grade)
+    : createR100AutomaticRecipe(origin, 92, grade, true, true);
+  assert.equal(recipe.package.algorithmRevision, revision);
   assert.equal(recipe.crystalView, 'first-person-v3');
   assert(validR100ProductionRecipe(recipe));
   assert(!validR100ProductionRecipe({ ...recipe, crystalView: 'first-person-v2' }));
@@ -56,6 +59,7 @@ function checkRidge(grade: (typeof grades)[number]) {
   const trip = createR100ProductionMap(recipe);
   const { native, layout } = trip;
   assert(native?.crystalSpace && native.crystalPopulation);
+  assert.equal(!!native.surface, revision === 15);
   const population = native.crystalPopulation;
   assert.equal(Object.keys(population).length, layout.contaminationDraw.forms.length);
   for (const row of Object.values(population)) assert(kilnSpecies(row));
@@ -106,13 +110,12 @@ function checkRidge(grade: (typeof grades)[number]) {
     }
     const rim = new Set<string>();
     for (let j = 0; j < p.count; j++) {
-      const y = p.getY(j);
-      if (y === 0 || y === 29 || y === 32) rim.add([p.getX(j), y, p.getZ(j)].join());
+      rim.add([p.getX(j), p.getY(j), p.getZ(j)].join());
     }
     // The camera strip and the foot must agree with the original directed
     // boundary. A round approximation would admit false lines of sight.
     for (const [x, z] of h.edges) {
-      for (const y of [0, 29, 32]) assert(rim.has([x, y, z].join()), 'Hollow boundary lost');
+      for (const y of [0, 29, 32]) assert(rim.has([x, Math.fround(y + terrainLift(native.surface,x,z)), z].join()), 'Hollow boundary lost');
       seams++;
     }
   }
@@ -126,7 +129,8 @@ function checkRidge(grade: (typeof grades)[number]) {
       const p = m.geometry.getAttribute('position');
       for (let j = 0; j < p.count; j++) {
         point.fromBufferAttribute(p, j).applyMatrix4(m.matrixWorld);
-        if (point.y > keeperEyeHeight || point.y < -0.1) continue;
+        const height = point.y - terrainLift(native.surface, point.x, point.z);
+        if (height > keeperEyeHeight || height < -0.1) continue;
         min = Math.min(min, -forestMargin(native.crystalSpace, point.x, point.z));
       }
     }
@@ -165,7 +169,7 @@ function checkRidge(grade: (typeof grades)[number]) {
   }
   assert.equal(forms.size, 2);
   console.log(
-    grade,
+    revision, grade,
     generatedRiftIdentity(layout, recipe, trip).signature,
     flues.length,
     'flues',
@@ -175,4 +179,4 @@ function checkRidge(grade: (typeof grades)[number]) {
     'search sites',
   );
 }
-for (const grade of grades) checkRidge(grade);
+for (const revision of [14, 15] as const) for (const grade of grades) checkRidge(grade, revision);

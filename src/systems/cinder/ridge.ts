@@ -1,4 +1,4 @@
-import { drapeGeometry, drapeInstance, terrainBed, terrainLift } from '../crystal/terrain-drape';
+import { drapeCrest, drapeGeometry, drapeInstance, terrainBed, terrainLift } from '../crystal/terrain-drape';
 import * as T from 'three';
 import { TileType } from '@/types/game-types';
 import { forestMargin, forestPressure } from '@/generation/world-study/crystal-space';
@@ -320,10 +320,15 @@ export function raiseKilns(scene: T.Scene, world: MasterWorld) {
   const heels: { x: number; z: number; size: number }[] = [];
   function fin(x: number, y: number, z: number, size: number, yaw: number, stretch: number) {
     heels.push({ x, z, size });
-    y += terrainLift(surface,x,z);
+    const rootLift = terrainLift(surface,x,z), onRock = y > 0;
+    y += rootLift;
     const m = seat(scene, strata[ordinal++ % strata.length]!, cut, 'scarp', x, y, z, size, yaw);
     m.scale.y *= stretch;
     m.updateMatrix();
+    if (surface && onRock) {
+      m.geometry = m.geometry.clone();
+      drapeCrest(m, surface, rootLift);
+    }
     const view = works.sights.get('scarp');
     if (!view || Math.hypot(x - sx, z - sz) / size < Math.hypot(view.x - sx, view.z - sz) / view.size)
       works.sights.set('scarp', { x, y, z, size, angle: yaw });
