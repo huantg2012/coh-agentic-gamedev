@@ -134,14 +134,14 @@ function prepareExpeditionOrigin(world: MasterWorld, reuse: boolean) {
       opaque[(y + 1) * stride + x + 1] = opaque[y * stride + x + 1]! + row;
     }
   }
-  const clearWindow = (x: number, y: number, radius: number) => {
-    const l = Math.max(0, x - radius), r = Math.min(grid.cols, x + radius + 1);
-    const t = Math.max(0, y - radius) * stride, b = Math.min(grid.rows, y + radius + 1) * stride;
-    return opaque[b + r]! - opaque[b + l]! - opaque[t + r]! + opaque[t + l]! === 0;
+  const clearWindow = (left: number, top: number, right: number, bottom: number) => {
+    const t = top * stride, b = (bottom + 1) * stride;
+    return opaque[b + right + 1]! - opaque[b + left]! - opaque[t + right + 1]! + opaque[t + left]! === 0;
   };
   // Within one terrain the reachable domain, physical sight and 48px search
   // disc are fixed. Only the travel price to the rolled exit may change.
   const sight = world.sight;
+  const nativeSight = !sight.surface && sight.tileSize === 8 && grid.tileSize === 8;
   const visibleByCell: (readonly number[] | undefined)[] | undefined = reuse ? new Array(field.distance.length) : undefined;
   const radius = GAME_CONSTANTS.LOOT.SEARCH_RADIUS, steps = Math.ceil(radius / grid.tileSize);
   const offsets: { dx: number; dy: number }[] = [];
@@ -151,12 +151,17 @@ function prepareExpeditionOrigin(world: MasterWorld, reuse: boolean) {
     const prior = visibleByCell?.[cell];
     if (prior) return prior;
     const col = cell % grid.cols, row = Math.floor(cell / grid.cols), visible: number[] = [];
-    const clear = clearWindow(col, row, steps);
+    const clear = clearWindow(Math.max(0, col - steps), Math.max(0, row - steps),
+      Math.min(grid.cols - 1, col + steps), Math.min(grid.rows - 1, row + steps));
     for (const { dx, dy } of offsets) {
-      if (col + dx < 0 || row + dy < 0 || col + dx >= grid.cols || row + dy >= grid.rows) continue;
-      const seat = (row + dy) * grid.cols + col + dx;
-      if (Number.isFinite(field.distance[seat]) &&
-        (clear || hasLineOfSight(sight, center(grid, seat), position, radius + .001))) visible.push(seat);
+      const x = col + dx, y = row + dy;
+      if (x < 0 || y < 0 || x >= grid.cols || y >= grid.rows) continue;
+      const seat = y * grid.cols + x;
+      if (!Number.isFinite(field.distance[seat])) continue;
+      // An island edge can clip the disc without touching this ray. The
+      // inclusive rectangle also covers both flanks of any crossed corner.
+      if (clear || (nativeSight && clearWindow(Math.min(col, x), Math.min(row, y), Math.max(col, x), Math.max(row, y)))
+        || hasLineOfSight(sight, center(grid, seat), position, radius + .001)) visible.push(seat);
     }
     if (visibleByCell) visibleByCell[cell] = visible;
     return visible;
@@ -183,16 +188,24 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   }
   const toExit = routes(graph, exitSeats), directReturn = toExit.distance[start]!;
   if (!Number.isFinite(directReturn)) throw new Error('Native production cannot reach its extraction area');
+  // Adjacent seats often share the closest paint cell. Its exact distance
+  // bounds the next query, even across row breaks. Never share between rolls.
+  let closestPaint: Readonly<Vector2> | undefined;
   const pollutionDistance = (point: Readonly<Vector2>): number => {
-    let distance = Infinity;
+    const hint = closestPaint;
+    let distance = hint ? Math.max(0, Math.hypot(point.x - hint.x, point.y - hint.y) - 24) : Infinity;
     for (const painted of world.pollution.paintCells) {
+      if (painted === hint) continue;
       const dx = point.x - painted.x, dy = point.y - painted.y;
       if (Math.abs(dx) > distance + 24 || Math.abs(dy) > distance + 24) continue;
-      distance = Math.min(distance, Math.max(0, Math.hypot(dx, dy) - 24));
+      const d = Math.max(0, Math.hypot(dx, dy) - 24);
+      if (d < distance) closestPaint = painted;
+      distance = Math.min(distance, d);
     }
     for (const box of world.pollution.volumes) {
       const dx = Math.max(box.minCol * 32 - point.x, 0, point.x - (box.maxCol + 1) * 32);
       const dy = Math.max(box.minRow * 32 - point.y, 0, point.y - (box.maxRow + 1) * 32);
+      if (dx > distance + 1 || dy > distance + 1) continue;
       distance = Math.min(distance, Math.hypot(dx, dy));
     }
     return distance;
