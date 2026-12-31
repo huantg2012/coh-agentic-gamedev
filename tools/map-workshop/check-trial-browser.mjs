@@ -8,6 +8,7 @@ import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { createServer } from 'vite';
 
+const eyes = !!process.env.TRIAL_EYES;
 const intervals = !!process.env.TRIAL_INTERVALS;
 const contactCases = { 'crystal-fibre': 2, 'cinder-ridge': 13, 'ruptured-film': 92 };
 const patrols = !!process.env.TRIAL_PATROLS;
@@ -81,7 +82,9 @@ try {
       const url = new URL('map-workshop.html', server.resolvedUrls.local[0]);
       const [grade, seed] = stations
         ? examples[world]
-        : [patrols || intervals ? 'severe' : 'low', intervals ? contactCases[world] : patrols ? 156 : seeds.get(world)];
+        : intervals
+          ? [world === 'crystal-fibre' ? 'severe' : 'medium', contactCases[world]]
+          : [eyes || patrols ? 'severe' : 'low', patrols ? 156 : seeds.get(world)];
       url.search = new URLSearchParams({ world, seed: String(seed), grade });
       await page.goto(url.href, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#trial:enabled');
@@ -118,10 +121,20 @@ try {
         if (await page.isVisible('#downloaded')) await page.click('#downloaded');
         return { path, file };
       }
+      if (eyes) {
+        const { checkRouteEye } = await import('./check-route-eye.mjs');
+        await checkRouteEye({ page, world, touch, capture, previewImage, difference, saveDraft });
+        assert.deepEqual(errors, []);
+        assert.deepEqual(storage, []);
+        continue;
+      }
       if (intervals) {
         if (touch) await page.setViewportSize({ width: 320, height: 760 });
         await page.locator('[data-stage=survey]').click();
         await page.locator('[data-analysis=pace]').click();
+        // On the corrected fog range the crystal sample has both kinds
+        // of contact on the detour, one on the ground and one on the bridge.
+        if (world === 'crystal-fibre') await page.selectOption('#destination', 'detour');
         const observed = new Set();
         for (const way of ['ground', 'over', 'under']) {
           await page.locator('[data-way=' + way + ']').click();
@@ -162,8 +175,8 @@ try {
         // The link describes the route and the type of incident.
         // Actual group and sample are derived from the loaded map.
         const [itinerary, way, contact] = {
-          'crystal-fibre': ['detour', 'over', 'overlap'],
-          'cinder-ridge': ['main', 'over', 'brief'],
+          'crystal-fibre': ['detour', 'ground', 'overlap'],
+          'cinder-ridge': ['main', 'under', 'brief'],
           'ruptured-film': ['main', 'under', 'overlap'],
         }[world];
         for (const [key, value] of Object.entries({ analysis: 'pace', itinerary, way, contact }))
@@ -400,9 +413,20 @@ try {
         await page.setViewportSize({ width: 320, height: 844 });
         assert(await page.locator('#panel').evaluate((p) => p.scrollWidth <= p.clientWidth + 1));
         await page.setViewportSize({ width: 1360, height: 840 });
+        await page.click('#route-eye');
+        await page.waitForSelector('#route-picture[data-status=ready]', {timeout:35000});
+        assert.equal(await clock.inputValue(), at);
+        assert.equal(await page.locator('#destination').count(), 0);
+        await clock.press('End');
+        assert.equal(await page.innerText('#read-clock'), duration + ' / ' + duration + ' 秒');
+        assert.match(await page.innerText('#route-heading'), /沿用来向/);
+        await previewImage();
+        await capture('station-eye');
         if (world === 'ruptured-film') {
+          // A route inspection is not a request to start the trial midway.
           await page.click('#trial-route');
           const guided = await ready(start.file.weather.sky);
+          assert(guided.state.probe.elapsedMs < Number(duration) * 1000);
           await page.waitForFunction(() =>
             document.querySelector('#trial-guide output').textContent.includes('参照线'),
           );
@@ -422,6 +446,8 @@ try {
           await page.locator('#trial-window iframe').waitFor({ state: 'detached' });
           assert(await page.locator('#last-walk').isVisible());
           assert(await page.locator('#trial-guide').isHidden());
+          await page.waitForSelector('#route-picture[data-status=ready]');
+          assert.equal(await page.innerText('#read-clock'), duration + ' / ' + duration + ' 秒');
         }
         await page.click('#back-station');
         assert.equal(await changed.getAttribute('aria-pressed'), 'true');
