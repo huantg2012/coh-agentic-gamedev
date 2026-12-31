@@ -15,6 +15,9 @@ const seconds = (ms: number) => (ms / 1000).toFixed(1);
 const exposed = '#ff9470',
   advantage = '#74efce',
   covered = '#b9c9ce';
+const audible = '#f6cd7c',
+  hushed = '#9ac6ff';
+const soundInk = (r: Reading) => (r.heard ? audible : r.masked ? hushed : 'transparent');
 const ink = (r: Reading) => (r.exposed ? exposed : r.sees ? advantage : covered);
 
 export function playback(f: Field, s: PanelState, c: Inspection): Playback | undefined {
@@ -84,12 +87,15 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
     )
     .join('');
   const samples = path.samples;
-  const bars: string[] = [];
-  for (let i = 0; i < samples.length; ) {
-    const first = i,
-      color = ink(samples[i]!);
-    while (i < samples.length && ink(samples[i]!) === color) i++;
-    bars.push('<i style="flex:' + (i - first) + ';background:' + color + '"></i>');
+  function bars(paint: (r: Reading) => string) {
+    const bars: string[] = [];
+    for (let i = 0; i < samples.length; ) {
+      const first = i,
+        color = paint(samples[i]!);
+      while (i < samples.length && paint(samples[i]!) === color) i++;
+      bars.push('<i style="flex:' + (i - first) + ';background:' + color + '"></i>');
+    }
+    return bars.join('');
   }
   return (
     controls +
@@ -105,18 +111,23 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
     (!path.exposedMs ? 'disabled' : '') +
     '>下次暴露</button></div>' +
     '<div class="sequence">' +
-    bars.join('') +
+    bars(ink) +
+    '</div><div class="sequence sound-sequence" aria-label="脚步听距时间带">' +
+    bars(soundInk) +
     '</div><input type="range" id="clock" aria-label="沿线观察时间" min="0" max="' +
     (samples.length - 1) +
     '" step="1" value="' +
     index +
     '">' +
+    `<div class="sound-times">
+    <button id="next-hearing" ${!path.heardMs ? 'disabled' : ''} title="跳到下一段可能被听见的脚步"><i style="background:${audible}"></i>进入听距 ${seconds(path.heardMs)} 秒</button>
+    <button id="next-mask" ${!path.maskedMs ? 'disabled' : ''} title="跳到下一段被风雨遮住的脚步"><i style="background:${hushed}"></i>天气掩声 ${seconds(path.maskedMs)} 秒</button></div>` +
     '<div class="result" id="passage"></div>' +
     (import.meta.env.DEV
       ? '<button id="trial-route" class="row">带路线试玩</button><small>从出生点开始，沿青色箭头试走当前方案。返回后可对照实际轨迹。</small>'
       : '') +
-    '<p class="path-key"><b>单向观察</b>　环顾可辨认守卫，没人能看见你。<br><b>暴露</b>　至少一名守卫的视线覆盖当前位置。</p>' +
-    '<details><summary>试算条件和范围</summary><p>每 0.1 秒取样，按基础步速行走，每个指定物资点停 1.2 秒。污染固定为 15，同化为 0。守卫按未警戒的巡逻速度、停步和视锥计算。忽略听觉、追击、战斗、负重和天气变化。暴露不等于已被发现。</p></details>'
+    '<p class="path-key"><b>单向观察</b>　环顾可辨认守卫，没人能看见你。<br><b>暴露</b>　至少一名守卫的视线覆盖当前位置。<br><b>天气掩声</b>　晴天能听到的脚步，现在没有守卫能听到。仍可能被看见。</p>' +
+    '<details><summary>试算条件和范围</summary><p>每 0.1 秒取样，按基础步速行走，每个指定物资点停 1.2 秒。污染固定为 15，同化为 0。守卫按未警戒的巡逻速度、停步和视锥计算。下方时间带按行程天气、屋檐、桥面、墙体和各守卫的基础听距计算移动脚步。点两个时长可跳到相应路段。停步翻找不算脚步。未模拟感知积累、警戒、装备、战斗和追击，进入听距或视线不代表已经被发现。</p></details>'
   );
 }
 
@@ -160,6 +171,25 @@ export function mountPlayback(session: Playback, s: PanelState, draw: () => void
             .join('、')
         : '双方暂时看不见彼此';
     detail.append(document.createElement('br'), who);
+    const heard = book.guards.filter((_, j) => row.audible[j] === 1).map((q) => q.name);
+    const area =
+      row.shelter === 'roof' ? '屋内' : row.shelter === 'bridge' ? '桥下' : row.layer ? '桥面' : '露天';
+    const note = document.createElement('span');
+    note.id = 'hearing-now';
+    if (row.heard || row.masked) note.style.color = soundInk(row);
+    note.textContent =
+      area +
+      ' · 脚步听距 ' +
+      Math.round(100 * row.stepRange) +
+      '%' +
+      (row.stop || n === end
+        ? ' · 已停步'
+        : heard.length
+          ? ' · 范围内有' + heard.join('、')
+          : row.masked
+            ? ' · 天气遮住脚步'
+            : ' · 无人能听见脚步');
+    detail.append(document.createElement('br'), note);
     draw();
   }
   slider.oninput = () => {
@@ -186,16 +216,21 @@ export function mountPlayback(session: Playback, s: PanelState, draw: () => void
     play.textContent = '暂停';
     frame = requestAnimationFrame(step);
   };
-  document.getElementById('next-risk')!.onclick = () => {
-    stop();
-    for (let i = 1; i <= end + 1; i++) {
-      const n = (i + s.tick) % (end + 1);
-      if (path.samples[n]!.exposed && (!n || !path.samples[n - 1]!.exposed)) {
-        update(n);
-        return;
+  function next(pick: (row: Reading) => number | boolean) {
+    return () => {
+      stop();
+      for (let i = 1; i <= end + 1; i++) {
+        const n = (i + s.tick) % (end + 1);
+        if (pick(path.samples[n]!) && (!n || !pick(path.samples[n - 1]!))) {
+          update(n);
+          return;
+        }
       }
-    }
-  };
+    };
+  }
+  document.getElementById('next-risk')!.onclick = next((row) => row.exposed);
+  document.getElementById('next-hearing')!.onclick = next((row) => row.heard);
+  document.getElementById('next-mask')!.onclick = next((row) => !row.heard && row.masked > 0);
   update(session.index);
   return stop;
 }
@@ -255,6 +290,13 @@ export function drawPlayback(
     g.translate(x, y);
     g.rotate(xy[3 * j + 2]!);
     g.scale(u, u);
+    if (r.audible[j]) {
+      g.strokeStyle = r.audible[j] === 1 ? audible : hushed;
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.arc(0, 0, 10, 0, Math.PI * 2);
+      g.stroke();
+    }
     g.globalAlpha = status ? 1 : 0.74;
     g.beginPath();
     g.moveTo(9, 0);

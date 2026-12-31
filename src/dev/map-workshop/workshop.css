@@ -746,6 +746,30 @@ summary {
   overflow: hidden;
   margin: 12px 6px 0;
 }
+.sequence.sound-sequence {
+  margin-top: 3px;
+  height: 6px;
+  background: #1c302e;
+}
+.sound-times {
+  display: flex;
+  gap: 5px;
+}
+.sound-times button {
+  flex: 1 1 auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  padding: 6px 4px;
+}
+.sound-times i {
+  display: inline-block;
+  vertical-align: 1px;
+  margin-right: 5px;
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+}
 #last-walk {
   width: 100%;
   margin-top: 7px;

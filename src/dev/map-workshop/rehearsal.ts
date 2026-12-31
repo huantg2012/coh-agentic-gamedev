@@ -6,6 +6,7 @@ import {
   patrolStepMs,
 } from '@/generation/world-study/r100-patrol-windows';
 import { surfaceLayerStep, surfaceRay } from '@/generation/world-study/rift-surface';
+import { footstepScale, weatherShelter } from '@/generation/world-study/rift-weather';
 import { discernible } from '@/systems/crystal/field-focus';
 import {
   createLightEaterSample,
@@ -33,12 +34,20 @@ export interface Reading extends TracePoint {
   // Set bits 1 and 2 for a patrol the keeper can spot and a patrol
   // whose own view covers the keeper, respectively.
   flags: Uint8Array;
+  // A separate channel. Sound may reach a guard behind visible cover.
+  audible: Int8Array; // 1 within hearing, -1 outside only because of the weather
+  heard: number;
+  masked: number;
+  stepRange: number;
+  shelter: ReturnType<typeof weatherShelter>;
 }
 export interface Journey {
   samples: Reading[];
   duration: number;
   exposedMs: number;
   clearMs: number;
+  heardMs: number;
+  maskedMs: number;
   seen: number;
   observers: number;
 }
@@ -58,7 +67,7 @@ const bySurface = new WeakMap<Inspection, ReturnType<typeof patrols>>();
 function patrols(f: Field) {
   const guards = draftPatrols(f);
   const tracks = guards.map(createPatrolTrack);
-  const sights = guards.map((g) => createEnemyTypeConfig(g.type, g.form, g.patrolRules).sight);
+  const senses = guards.map((g) => createEnemyTypeConfig(g.type, g.form, g.patrolRules));
   const labels = guards.map((g, i) => ({
     id: g.id,
     name: f.pins.find((p) => p.id === g.id)!.name + ' ' + (i + 1),
@@ -77,7 +86,7 @@ function patrols(f: Field) {
     }
     return frames[i]!;
   }
-  return { sights, labels, frames, frame };
+  return { senses, labels, frames, frame };
 }
 
 /** Move at the nominal walking speed and stop once at each intended
@@ -136,6 +145,8 @@ export function rehearse(
     if (!duration || stopIndex !== stops.length) return;
     let exposedMs = 0,
       clearMs = 0,
+      heardMs = 0,
+      maskedMs = 0,
       index = 0;
     const seen = new Set<number>(),
       observers = new Set<number>();
@@ -165,6 +176,11 @@ export function rehearse(
         sees: 0,
         exposed: 0,
         flags: new Uint8Array(patrol.labels.length),
+        audible: new Int8Array(patrol.labels.length),
+        heard: 0,
+        masked: 0,
+        stepRange: footstepScale(surface, x, y, layer, elapsed),
+        shelter: weatherShelter(surface, x, y, layer),
       };
       const light = referenceLight(row, f.sightScale);
       light.elapsedMs = elapsed;
@@ -176,11 +192,25 @@ export function rehearse(
           angle = xyAngle[j * 3 + 2]!;
         const dx = x - sx,
           dy = y - sy;
-        const sight = patrol.sights[j]!;
-        const range = Math.max(radius, sight.rangeCore, sight.rangePeripheral);
+        const { sight, hearing, profile } = patrol.senses[j]!;
+        // Rehearsal guards are on their beat, unalerted, at normal
+        // recognition range. Stationary searches emit no moving footsteps.
+        const dry = !stop && dt > 0 ? profile.hearingRange : 0;
+        const range = Math.max(radius, sight.rangeCore, sight.rangePeripheral, dry);
         if (Math.abs(dx) > range || Math.abs(dy) > range) continue;
         const r = Math.hypot(dx, dy);
-        if (r > range || !surfaceRay(surface, row, { x: sx, y: sy }, layer, 0)) continue;
+        if (r > range) continue;
+        if (dry > 0 && r <= dry) {
+          const reach = dry * (surfaceRay(surface, { x: sx, y: sy }, row, 0, layer) ? 1 : hearing.wallFactor);
+          if (r <= reach * row.stepRange) {
+            row.audible[j] = 1;
+            row.heard++;
+          } else if (r <= reach) {
+            row.audible[j] = -1;
+            row.masked++;
+          }
+        }
+        if (!surfaceRay(surface, row, { x: sx, y: sy }, layer, 0)) continue;
         if (r <= radius && discernible(sampleLightEater(lightSample, sx, sy, light).transmission)) {
           row.sees++;
           seen.add(j);
@@ -197,11 +227,24 @@ export function rehearse(
           row.flags[j] = row.flags[j]! | 2;
         }
       }
+      // Count time, not listeners. If one guard still hears the step,
+      // the weather has not covered this interval.
+      if (row.heard) heardMs += dt;
+      else if (row.masked) maskedMs += dt;
       if (row.exposed) exposedMs += dt;
       else if (row.sees) clearMs += dt;
       samples.push(row);
     }
-    return { samples, duration, exposedMs, clearMs, seen: seen.size, observers: observers.size };
+    return {
+      samples,
+      duration,
+      exposedMs,
+      clearMs,
+      heardMs,
+      maskedMs,
+      seen: seen.size,
+      observers: observers.size,
+    };
   }
   const baseline = predict(baselinePoints);
   if (!baseline) return;
