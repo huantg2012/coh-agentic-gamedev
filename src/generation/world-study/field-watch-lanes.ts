@@ -1,6 +1,7 @@
 import type { Vector2 as Point } from '@/types/game-types';
 import type { TileGrid } from '@/systems/tile-grid';
 import type { CorridorAabb, GeneratedRiftLayout } from '../types';
+import type { MasterPollution } from './r100-pollution';
 import { bodyHasSupport, bodyDisplacementFraction } from '@/systems/ai/physical-grid';
 import { GAME_CONSTANTS } from '@/config/constants';
 import { nativeBodySeats } from './native-grid';
@@ -68,7 +69,8 @@ export function supplyRoads(
   const { rows, cols, tileSize: t, surface } = grid;
   const point = (cell: number) => ({ x: ((cell % cols) + 0.5) * t, y: (Math.floor(cell / cols) + 0.5) * t });
   const cellOf = (p: Point) => Math.floor(p.y / t) * cols + Math.floor(p.x / t);
-  const { seats, effort } = watchGroundCosts(grid, margin, pollutionDistance);
+  const { seats, effort: ground } = watchGroundCosts(grid, margin, pollutionDistance);
+  const effort = ground.slice();
   // Compare a direct approach with a cautious detour around a known
   // patrol. Both use terrain and patrol legs available before arrival.
   const detour = effort.slice();
@@ -149,7 +151,9 @@ export function supplyRoads(
   const bypass = trace(from, supply, parents(grid, seats, supply, detour, [from]), detour);
   // On a release, the dangerous side of a channel can extend beyond
   // the host's footprint. Only solve this route if a watch remains free.
+  let last: { volumes: readonly CorridorAabb[]; road: SupplyRoad } | undefined;
   function afterRelease(volumes: readonly CorridorAabb[]) {
+    if (last?.volumes === volumes) return last.road;
     const cost = effort.slice();
     for (const v of volumes) {
       const cx = (v.minCol + v.maxCol + 1) * 16, cy = (v.minRow + v.maxRow + 1) * 16;
@@ -162,7 +166,34 @@ export function supplyRoads(
         }
       }
     }
+    const road = path(trace(from, supply, parents(grid, seats, supply, cost, [from]), cost));
+    last = { volumes, road };
+    return road;
+  }
+
+  // Penalise following the same bank without making the dry crossing
+  // forbidden. A single narrow inlet may have no second viable approach.
+  const roads = [outbound, onward, home, bypass].map(path);
+  function oppositeBank(pollution: Pick<MasterPollution, 'paintCells' | 'volumes'>) {
+    const cost = effort.slice();
+    const add = (p: Point, radius: number, weight: number) => {
+      for (let y = Math.max(0, Math.floor((p.y - radius) / t)); y < Math.min(rows, (p.y + radius) / t); y++) {
+        for (let x = Math.max(0, Math.floor((p.x - radius) / t)); x < Math.min(cols, (p.x + radius) / t); x++) {
+          const i = y * cols + x;
+          if (!seats[i]) continue;
+          const d = dist(point(i), p);
+          if (d < radius) cost[i] = cost[i]! + weight * (1 - d / radius) ** 2;
+        }
+      }
+    };
+    for (const p of pollution.paintCells) add(p, 64, 3);
+    for (const v of pollution.volumes) {
+      const radius = Math.max(v.maxRow - v.minRow + 1, v.maxCol - v.minCol + 1) * 24;
+      add({ x: (v.minCol + v.maxCol + 1) * 16, y: (v.minRow + v.maxRow + 1) * 16 }, radius, 12);
+    }
+    const direct = roads[0]!;
+    for (let s = 48; s < direct.length - 48; s += 40) add(direct.at(s), 156, 1.5);
     return path(trace(from, supply, parents(grid, seats, supply, cost, [from]), cost));
   }
-  return { seats, roads: [outbound, onward, home, bypass].map(path), afterRelease };
+  return { seats, ground, roads, afterRelease, oppositeBank };
 }

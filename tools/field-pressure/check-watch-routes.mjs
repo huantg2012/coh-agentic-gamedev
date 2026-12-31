@@ -32,7 +32,7 @@ const split = expeditionGraph(new TileGrid({ cols, rows, tiles, tileSize: 8 }));
 assert.deepEqual(expeditionRoutes(split, source, Infinity, effort, [other, far]),
   expeditionRoutes(split, source, Infinity, effort), 'A disconnected goal must exhaust the reachable component');
 
-// Exercise all four queries and compare the smoothed road at every pixel.
+// Exercise all five queries and compare the smoothed road at every pixel.
 const from = cell(6, 15), supply = cell(23, 10), target = cell(31, 16), exit = cell(106, 15);
 const point = i => ({ x: i % cols * 8 + 4, y: Math.floor(i / cols) * 8 + 4 });
 const layout = {
@@ -47,12 +47,16 @@ function roads(stop) {
     calls.push([start, targets]);
     return expeditionRoutes(expeditionGraph(walk, seats), start, Infinity, costs, stop ? targets : undefined).parent;
   });
-  const released = plan.afterRelease([{ minCol: 2, minRow: 3, maxCol: 4, maxRow: 4 }]);
-  assert.deepEqual(calls, [[supply, [from, target]], [exit, [target]], [supply, [from]], [supply, [from]]]);
-  return [...plan.roads, released].map(({ length, at }) => {
+  const volumes = [{ minCol: 2, minRow: 3, maxCol: 4, maxRow: 4 }];
+  const released = plan.afterRelease(volumes);
+  assert.equal(released, plan.afterRelease(volumes));
+  const opposite = plan.oppositeBank({ volumes, paintCells: [point(cell(15,14))] });
+  assert(plan.ground.every((v, i) => v === plan.seats[i] || v > 1));
+  assert.deepEqual(calls, [[supply, [from, target]], [exit, [target]], [supply, [from]], [supply, [from]], [supply, [from]]]);
+  return [...plan.roads, released, opposite].map(({ length, at }) => {
     assert(length > 0);
     return { length, points: Array.from({ length: Math.ceil(length) + 1 }, (_, i) => at(i)) };
   });
 }
 assert.deepEqual(roads(true), roads(false));
-console.log('Watch routes preserve exact predecessor chains and all five smoothed roads');
+console.log('Watch routes preserve exact predecessor chains and all six smoothed roads');
