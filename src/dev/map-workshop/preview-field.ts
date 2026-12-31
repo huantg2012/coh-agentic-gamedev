@@ -24,36 +24,58 @@ const horizon = /* glsl */ `
   vec2 axis = viewRay.xz / max(.001, length(viewRay.xz));
   vec3 viewSky = gl_FragColor.rgb;
   float jet = noise2(axis * 7.2 + vec2(2., height * 2.7));
+  vec2 streak = axis * 10. + vec2(8.,-5.)*height;
+  float vapour = noise2(streak+jet) + .44*noise2(streak*3.47+jet);
   float haze = previewAir.y;
   float storm = previewAir.x;
   #ifndef PREVIEW_GROVE
     for (int i=0; i<3; ++i) {
       float band = float(i);
-      vec2 p = axis + 3.78 * band;
+      vec2 p = axis + 3.78 * band + vec2(-axis.y,axis.x) * height * (.041+.063*jet);
       float r = noise2(4.9 * p);
       float fine = noise2(94. * p) * .51 + noise2(208. * p) * .17;
       #ifdef PREVIEW_KILNS
-        // A cold, broken line of iron bluffs above the dust.
-        float pillar = smoothstep(.52,.72,noise2(23. * p));
-        float crest = .08 + .16*r + pillar * (.024 + .17*r) + .085*fine;
-        vec3 shade = vec3(.23,.165,.145) * (.63 + .34*jet);
+        // Iron mesas eroded into terraces. Counter-lit dust drifts
+        // between the remaining chimneys of rock.
+        float mesa = noise2(13. * p);
+        float lip = .036*smoothstep(.39,.47,mesa) + .037*smoothstep(.56,.593,mesa);
+        float pillar = smoothstep(.52,.84,noise2(22. * p) + .063*fine);
+        float crest = .018 + .087*r + lip + pillar * (.044+.088*r) + .029*fine;
+        vec3 shade = vec3(.136,.087,.071) * (.59 + .47*jet);
+        shade += vec3(.128,.052,.024)*pow(vapour*.68,2.)*(.36+.64*storm);
       #else
-        // Low tilted shelves of shell in the tidal vapour.
-        float shell = noise2(11.6 * p + vec2(.13,-.16)*height);
-        float crest = .049 + .122*r + .15*smoothstep(.39,.87,shell) + .042*fine;
-        vec3 shade = vec3(.038,.109,.116) * (.61 + .47*jet);
+        // Low, wave-cut shelves separate the vapour from the sea above.
+        float shell = noise2(7.4 * p);
+        float crest = .025 + .063*r + .161*smoothstep(.21,.92,shell) + .017*fine;
+        vec3 shade = vec3(.024,.083,.089) * (.61 + .47*jet);
       #endif
-      float edge = crest * (1. - .27*band) - .04*band;
-      float veil = smoothstep(edge-.006,edge+.015,height);
-      vec3 stone = mix(previewMist, shade, (.34+.2*band)*(1.-.39*haze));
-      stone += .045 * jet * exp(-abs(edge-height)*24.);
+      float edge = crest * (1. - .24*band) - .019*band;
+      float veil = smoothstep(edge-.004,edge+.008,height);
+      #ifndef PREVIEW_KILNS
+        float undercut = smoothstep(.51,.68,noise2(p*6.24+1.7)) * .126;
+        float opening = edge-.127+.054*shell+.012*fine;
+        veil = max(veil, smoothstep(.0,.024,opening-height+undercut*.47)
+          * smoothstep(.027,.063,height) * smoothstep(.195,.224,crest));
+      #endif
+      float cuts = noise2(p*37. + vec2(4.1,height*7.1));
+      vec3 stone = mix(previewMist, shade, (.53+.19*band)*(1.-.31*haze));
+      stone *= .65 + .24*cuts + .27*vapour;
+      stone += .06 * jet * exp(-abs(edge-height)*41.);
+      #ifdef PREVIEW_KILNS
+        stone *= .89 + .21*noise2(p*2.3 + vec2(height*12.,height*57.));
+      #endif
       viewSky = mix(stone, viewSky, veil);
     }
   #endif
-  float mist = (1.-smoothstep(.0,.21,abs(height-.014))) * (.53+.32*jet);
+  float mist = (1.-smoothstep(.0,.14,abs(height-.01))) * (.33+.34*vapour);
   viewSky = mix(viewSky, previewMist, min(.91, mist + .2*haze + .09*storm));
   viewSky *= 1. - .27*storm*smoothstep(.05,.47,height);
-  viewSky = mix(previewMist*(.07+.12*jet), viewSky, smoothstep(-.46,-.035,height));
+  // A downward inspection of a roof can see the map's cut edge. Leave
+  // that edge explicit against turbulent mist, continuous at the nadir.
+  vec2 hollow = viewRay.xz / (.62 - min(.0,height));
+  float roll = noise2(hollow*6.7);
+  roll += .46*noise2(hollow*22. + roll*1.65);
+  viewSky = mix(previewMist*(.029+.21*roll*roll), viewSky, smoothstep(-.46,-.035,height));
   gl_FragColor = vec4(viewSky*previewAir.z,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -186,8 +208,9 @@ export function createFieldLook(
       fog.density = front.fog * .000058;
       sun.color.set(sunlight);
       sun.intensity = (basin ? 2.73 : kilns ? 2.48 : 2.42) * light;
-      ambient.color.set(basin ? 0xbde6e5 : kilns ? 0xadc3e3 : 0xb3cbcc);
-      ambient.groundColor.set(basin ? 0x956874 : kilns ? 0x83514a : 0x937044);
+      ambient.color.set(basin ? (level === 1 ? 0x9fc0f4 : 0xbde6e5)
+        : kilns ? (level === 1 ? 0x908398 : 0xadc3e3) : (level === 1 ? 0xb1a1e2 : 0xb3cbcc));
+      ambient.groundColor.set(basin ? 0xb6928b : kilns ? 0xb88669 : 0xb4a783);
       ambient.intensity = 1.26 * light;
     },
     dispose() {
