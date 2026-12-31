@@ -138,6 +138,27 @@ function cellBlocksRay(s: RiftSurface, index: number, h: number): boolean {
   return h <= s.cover[index]! || (ceiling > 0 && h >= ceiling && h <= ceiling + lintelThickness);
 }
 
+/** A diagonal segment can enter the end wall of the bridge and leave at
+ * the side of the ramp between consecutive samples. Intersect both faces
+ * analytically. Interpolate in the same order in both directions, leaving
+ * a single exterior corner tangent and an open span unobstructed. */
+function crossesAbutment(s: RiftSurface, d: RiftDeck, a: Vector2, b: Vector2, z0: number, z1: number) {
+  const u = deckLong(d, a.x, a.y), v = deckLong(d, b.x, b.y);
+  const left = Math.min(u, v), right = Math.max(u, v);
+  if (right <= -d.span || left >= d.span || (left >= -d.span && right <= d.span)) return false;
+  const p = u < v ? a : b, q = u < v ? b : a;
+  const start = u < v ? z0 : z1, end = u < v ? z1 : z0;
+  for (let side = -1; side <= 1; side += 2) {
+    const face = side * d.span;
+    if (left >= face || right <= face) continue;
+    const t = (face - left) / (right - left);
+    const x = p.x + (q.x - p.x) * t, y = p.y + (q.y - p.y) * t;
+    if (Math.abs(deckCross(d, x, y)) < d.halfWidth &&
+        start + (end - start) * t <= groundHeight(s, x, y) + d.rise) return true;
+  }
+  return false;
+}
+
 /** Visibility and strikes share the same obstructions, using distinct source
  * and target heights. Thin overhead surfaces require crossing tests even for
  * a nearly vertical ray with no significant horizontal travel. */
@@ -149,6 +170,7 @@ export function surfaceRay(s: RiftSurface, a: Vector2, b: Vector2, fromLayer = 0
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / (s.unit / 2)),
     Math.ceil(Math.abs(z1 - z0) / 2));
   if (!Number.isFinite(steps) || steps > 4096) return false;
+  for (const d of s.decks) if (crossesAbutment(s, d, a, b, z0, z1)) return false;
   let lastCol = -1, lastRow = -1;
   for (let k = 0; k <= steps; k++) {
     const t = k / steps, x = a.x + dx * t, y = a.y + dy * t;
