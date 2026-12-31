@@ -1,7 +1,9 @@
+import { metresText } from '@/config/rift-distance';
 import type { WorldProductionMap } from '@/generation/world-study/production-map';
 import type { R100PatrolWindow } from '@/generation/world-study/r100-patrol-windows';
 import type { Vector2 } from '@/types/game-types';
 import type { Field } from './model';
+import type { SearchArrival } from './search-arrival';
 
 export interface SearchReview {
   id: string;
@@ -52,11 +54,27 @@ export function collectSearchReview(map: WorldProductionMap): readonly SearchRev
   return list.sort((a, b) => Number(changed(b)) - Number(changed(a)));
 }
 
-const period = (w: R100PatrolWindow) =>
-  (w.startMs / 1000).toFixed(1) + '–' + ((w.startMs + w.durationMs) / 1000).toFixed(1) + ' 秒';
+const seconds = (ms: number) => (ms / 1000).toFixed(1);
+const span = (start: number, duration: number) => seconds(start) + '–' + seconds(start + duration) + ' 秒';
+const period = (w: R100PatrolWindow) => span(w.startMs, w.durationMs);
 const xy = (p: Vector2) => '(' + p.x + ', ' + p.y + ')';
 
-export function searchReviewPanel(f: Field, state?: { index?: number }): string {
+export interface SearchSelection {
+  index?: number;
+  arrival?: SearchArrival;
+}
+
+function estimatePanel(r: SearchReview, a: SearchArrival) {
+  const detail = 'reason' in a
+    ? a.reason
+    : `从出生点步行 ${metresText(a.length)}，约 ${seconds(a.arrivalMs)} 秒抵达。<br>
+      <b>${a.startMs === undefined ? '抵达后 60 秒内未找到完整空档。' : '抵达后首个空档 ' + span(a.startMs, 2400)}</b>`;
+  return `<div class="result" id="search-arrival" role="status">
+    <strong>草案估算 · ${r.name}</strong><br>${detail}
+  </div>`;
+}
+
+export function searchReviewPanel(f: Field, state?: SearchSelection): string {
   const list = f.record.searchReview;
   if (!list?.length) return '';
   const toggle = `<button id="toggle-search-review" type="button" aria-expanded="${!!state}"
@@ -67,7 +85,7 @@ export function searchReviewPanel(f: Field, state?: { index?: number }): string 
     const pin = f.pins.find((p) => p.id === r.id && p.kind === r.kind);
     const draft = !pin ? '草案中已移除' : !same(pin, r.position) ? '草案中已移位' : '';
     const detail = after
-      ? `<span>空档 ${period(after)}</span>
+      ? `<span>底图空档 ${period(after)}</span>
          ${r.timeChanged && before ? '<small>原空档 ' + period(before) + '</small>' : ''}
          <small>站位 ${xy(after.seat)}${r.moved && before ? '，原为 ' + xy(before.seat) : ''}</small>`
       : '<small>缺少成图后的复核记录</small>';
@@ -76,9 +94,11 @@ export function searchReviewPanel(f: Field, state?: { index?: number }): string 
       <b>${r.name}</b>${detail}${draft ? '<small class="error">' + draft + '</small>' : ''}
     </button>`;
   });
+  const row = state.index === undefined ? undefined : list[state.index];
   return toggle + `<section id="search-review">
-    <p>生成器按未警戒的巡逻路线，复核安全区外每处物资的 2.4 秒翻找空档。时间从开场算起。</p>
-    <p>点击查看底图物资与站位。这里不验证草案改动，接近物资时仍可能惊动怪物。</p>
+    <p>下列 2.4 秒空档来自底图，时间从开场算起。点击一处物资，按草案中未警戒的巡逻路线估算抵达后的空档。</p>
+    ${row && state.arrival ? estimatePanel(row, state.arrival) : ''}
+    <p>只算地面步行和站位视线，不计战斗、声响或途中警戒。实战中仍可能惊动怪物。</p>
     <div id="search-rows">${rows.join('')}</div>
   </section>`;
 }
@@ -91,6 +111,7 @@ export function drawSearchReview(
   scale: number,
   ox: number,
   oy: number,
+  arrival?: SearchArrival,
 ) {
   if (!r.after) return;
   const p = r.position,
@@ -126,6 +147,10 @@ export function drawSearchReview(
     g.fillText(label, cx, cy + offset);
   }
   mark(x, y, 12, r.kind === 'fuel' ? '#f7c367' : '#c9abf3', '底图 · ' + r.name, -33 * sign);
-  mark(sx, sy, 5, '#77e2d2', '复核站位 · ' + period(r.after), 24 * sign);
+  const label = !arrival ? '复核站位 · ' + period(r.after)
+    : 'reason' in arrival ? '原站位 · 无法估算'
+    : arrival.startMs === undefined ? '抵达后 60 秒内未找到空档'
+    : '草案站位估算 · ' + span(arrival.startMs, 2400);
+  mark(sx, sy, 5, '#77e2d2', label, 24 * sign);
   g.restore();
 }

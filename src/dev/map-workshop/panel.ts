@@ -1,6 +1,6 @@
 import { earlyPreview } from './draft';
 import { changesPanel } from './patrol-changes';
-import { searchReviewPanel } from './search-review';
+import { searchReviewPanel, type SearchSelection } from './search-review';
 import { duration, type generationTiming } from './generation-timing';
 import { generationReport } from './generation-report';
 import { colors, isEnemy, labels, type Field, type Kind } from './model';
@@ -147,7 +147,7 @@ export interface PanelState {
   tick: number;
   watchGroup?: number;
   compareWatches?: boolean;
-  searchReview?: { index?: number };
+  searchReview?: SearchSelection;
   routeChoice: number;
   post: number;
 }

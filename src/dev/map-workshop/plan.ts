@@ -1,14 +1,14 @@
 import type { Vector2 } from '@/types/game-types';
 import { center, colors, colonyArea, distance, duties, isEnemy, labels, limit, type Field, type Pin } from './model';
 import { beforePatrol, drawPatrolChanges } from './patrol-changes';
-import { drawSearchReview, type SearchReview } from './search-review';
+import { drawSearchReview, type SearchReview, type SearchSelection } from './search-review';
 import type { Inspection } from './terrain';
 import { drawPlayback } from './rehearsal-view';
 import { drawVisit } from './walkthrough-view';
 import { drawSurvey, placeNames, tint, type Overlays } from './plan-survey';
 import type { TracePoint } from './survey';
 
-export type PlanOverlays = Overlays & { search?: SearchReview };
+export type PlanOverlays = Overlays & { search?: SearchReview; arrival?: SearchSelection['arrival'] };
 
 export type Layers = {
   blocks: boolean;
@@ -380,7 +380,7 @@ export class Plan {
         text,
       );
     if (overlays.visit) drawVisit(g, overlays.visit, s, ox, oy);
-    if (overlays.search) drawSearchReview(g, overlays.search, s, ox, oy);
+    if (overlays.search) drawSearchReview(g, overlays.search, s, ox, oy, overlays.arrival);
     if (overlays.watch) {
       const w = overlays.watch;
       text('桥心', ox + w.origin.x * s, oy + w.origin.y * s - 15, '#fff7c3');

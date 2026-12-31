@@ -3,6 +3,7 @@ import { isR100DepartureWorld } from '@/generation/world-study/r100-world-select
 import { changeWeather, phaseTime, startAt } from './weather-panel';
 import { phaseName } from './generation-timing';
 import { applyPatrolLine } from './patrol-changes';
+import { searchArrival } from './search-arrival';
 import { readArchivedMap } from './archive';
 import { loadWorkshopMap } from './load';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
@@ -154,6 +155,7 @@ function draw() {
   const enemies = state.stage === 'enemies' && !state.comparing;
   const overlays: PlanOverlays = {
     changes: enemies && state.compareWatches,
+    arrival: state.searchReview?.arrival,
     search:
       enemies && state.searchReview?.index !== undefined
         ? f.record.searchReview?.[state.searchReview.index]
@@ -310,6 +312,11 @@ function refresh() {
           : archived ? '验收底图　/　可编辑' : '正式生成　/　可编辑'
         : (early ? '修订 ' + f.record.revision + ' 早期预览' : '独立草案') + (unsaved() ? '　/　尚未导出' : '　/　已保存');
   el('legend').innerHTML = step() < 2 ? '' : legend(layers(), model);
+  if (state.searchReview && state.stage === 'enemies' && !model && !state.comparing) {
+    const { index } = state.searchReview;
+    const row = index === undefined ? undefined : f.record.searchReview?.[index];
+    state.searchReview.arrival = row ? searchArrival(f, check, row) : undefined;
+  }
   el('panel').innerHTML = panelHTML(f, state, check);
   const locations = document.querySelector<HTMLSelectElement>('#front-location');
   if (locations) {

@@ -1,6 +1,7 @@
 /** node --import tsx tools/map-workshop/check-search-review.mjs
  * No map generation, browser or persistent state. */
 import assert from 'node:assert/strict';
+import { searchArrival } from '../../src/dev/map-workshop/search-arrival.ts';
 import {
   collectSearchReview,
   drawSearchReview,
@@ -50,7 +51,8 @@ assert.doesNotMatch(closed, /data-search-row/);
 const html = searchReviewPanel(f, { index: 0 });
 assert.match(html, /未警戒/);
 assert.match(html, /2.4 秒/);
-assert.match(html, /不验证草案改动/);
+assert.match(html, /来自底图/);
+assert.match(html, /按草案/);
 assert.match(html, /data-search-row="0" aria-pressed="true"/);
 assert.equal(html.match(/data-changed/g)?.length, 2);
 assert.match(html, /空档 8\.2–10\.6 秒/);
@@ -82,4 +84,62 @@ arcs.length = 0;
 drawSearchReview(g, list[2], 0.5, 0, 0);
 assert.deepEqual(arcs, [[50, 50, 12], [50, 50, 5]]);
 assert.equal(JSON.stringify(f), snapshot);
-console.log('翻找复核通过。已检查旧稿、按物资匹配的时间与站位、缺失记录、编辑隔离及平面定位。');
+
+// A real TileGrid, body sweep, unalerted patrol and ray test in a small
+// room. The published station opens at 0.0 s, before our 3.2 s arrival.
+const cols = 48, rows = 28, n = cols * rows;
+const floor = () => ({
+  tiles: { cols, rows, tileSize: 8, tiles: Array.from({ length: rows }, () => Array(cols).fill(1)) },
+  surface: {
+    cols, rows, unit: 8, decks: [],
+    heights: new Float32Array(n), cover: new Float32Array(n), ceiling: new Float32Array(n),
+    ramps: new Uint8Array(n), blocked: new Uint8Array(n),
+  },
+  accessible: () => true, issues: [], invalid: new Set(), floating: 0,
+});
+const spawn = { kind: 'spawn', id: 'spawn', x: 36, y: 100 };
+const item = { kind: 'loot', id: 'c', x: 276, y: 100 };
+const guard = { kind: 'patrol', id: 'extra', name: '巡逻', x: 292, y: 100, end: { x: 300, y: 100 } };
+const scene = {
+  unit: 8, cols, rows,
+  pins: [spawn, item],
+  collision: { supports: () => true, displacementFraction: () => 1 },
+  record: {
+    ...f.record,
+    meta: {}, species: [{ name: guard.name, substrate: 'flesh' }],
+    patrols: [{ type: 'infiltrator', id: 'source', form: {}, spawn: { col: 10, row: 12 },
+      patrol: { mode: 'pingpong', waypoints: [{ col: 10, row: 12 }, { col: 12, row: 12 }] } }],
+  },
+};
+const row = list[1], open = floor();
+const result = searchArrival(scene, open, row);
+assert.equal(searchArrival(scene, open, row), result);
+assert.deepEqual(result, { length: 256, arrivalMs: 3200, startMs: 3200 });
+assert.match(searchReviewPanel(scene, { index: 1, arrival: result }), /抵达后首个空档 3.2–5.6 秒/);
+drawSearchReview(g, row, 1, 0, 0, result);
+assert.match(labels.at(-1), /3.2–5.6 秒/);
+const guarded = searchArrival({ ...scene, pins: [spawn, item, guard] }, floor(), row);
+assert.equal(guarded.arrivalMs, result.arrivalMs);
+assert.equal(guarded.startMs, undefined);
+assert.match(searchReviewPanel(scene, { index: 1, arrival: guarded }), /60 秒内未找到/);
+const wall = floor();
+for (let j = 0; j < 16; j++) wall.surface.blocked[j * cols + 19] = 1;
+const longer = searchArrival(scene, wall, row);
+assert(longer.length > result.length && longer.startMs >= longer.arrivalMs);
+const blocked = floor();
+for (let j = 0; j < rows; j++) blocked.surface.ramps[j * cols + 22] = 1;
+assert.match(searchArrival(scene, blocked, row).reason, /地面路线/);
+const hidden = floor();
+hidden.surface.cover[12 * cols + 35] = 25;
+assert.match(searchArrival(scene, hidden, row).reason, /看不到/);
+const reason = (...pins) => searchArrival({ ...scene, pins: [spawn, ...pins] }, floor(), row).reason;
+assert.match(reason(), /移除/);
+assert.match(reason({ ...item, x: 100 }), /移出/);
+assert.match(reason(item, { kind: 'exit', x: 308, y: 100 }), /撤离/);
+assert.match(reason(item, { ...item, id: 'tie', x: 308 }), /另一份物资/);
+assert.equal(reason(item, { ...item, kind: 'fuel', id: 'tie', x: 308 }), undefined);
+assert.match(searchArrival(scene, { ...floor(), accessible: () => false }, row).reason, /无法抵达/);
+assert.match(searchArrival({
+  ...scene, pins: [spawn, item, guard], record: { ...scene.record, patrols: [] },
+}, floor(), row).reason, /巡逻规则/);
+console.log('翻找复核通过。已检查旧稿、编辑隔离、站位、地面路径、交互优先级和抵达后的巡逻空档。');

@@ -992,6 +992,11 @@ summary {
 #search-rows b {
   font-weight: 600;
 }
+#search-arrival {
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
 .change-key .before,
 .change-key .after {
   display: inline-flex;
