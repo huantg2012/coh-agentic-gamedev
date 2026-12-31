@@ -97,29 +97,29 @@ export function finalizeSearchWindows(
     // Prefer waiting at the same interaction point. A different legal seat
     // needs its own measured travel coverage before it can be accepted.
     let next = inaccessible.has(w) ? undefined : gap(result.layout, (p) => same(p, w.seat));
-    if (!next) {
-      const other = gap(result.layout, connected);
-      if (other) {
-        const amended = [...resolved, other, ...windows.slice(resolved.length + 1)];
-        try {
-          result.searchCoverage = coverage(amended);
-          if (result.searchCoverage) next = other;
-        } catch (error) {
-          // Exhausted work budgets, invalid inputs and programming errors
-          // must propagate through the normal generation failure path.
-          if (
-            !(
-              error instanceof Error && error.message === 'Automatic supply rejected: final-coverage-mismatch'
-            )
-          )
-            throw error;
-        }
+    const moveSeat = (candidate: GeneratedRiftLayout) => {
+      const other = gap(candidate, connected);
+      if (!other) return;
+      const amended = [...resolved, other, ...windows.slice(resolved.length + 1)];
+      try {
+        const receipt = coverage(amended);
+        if (!receipt) return;
+        result.searchCoverage = receipt;
+        return other;
+      } catch (error) {
+        // Exhausted work budgets, invalid inputs and programming errors
+        // must propagate through the normal generation failure path.
+        if (error instanceof Error && error.message === 'Automatic supply rejected: final-coverage-mismatch')
+          return;
+        throw error;
       }
-    }
+    };
+    if (!next) next = moveSeat(result.layout);
     if (!next && !inaccessible.has(w)) {
       // Only a guard closing the gap can move. Require every other station
       // and every already repaired time interval to survive the new walk.
       const others = [...resolved, ...windows.slice(resolved.length + 1)];
+      const candidates: { layout: GeneratedRiftLayout; group: number }[] = [];
       for (const alternate of turnAlternatives(
         result.layout,
         world,
@@ -143,10 +143,26 @@ export function finalizeSearchWindows(
           changed.every((p) => preservesR100PatrolWindows(core, p, [w])) &&
           alternate.enemySpawns.every((p) => preservesR100PatrolWindows(occupied, p, [w]));
         next = originalGap ? w : gap(alternate, (p) => same(p, w.seat));
-        if (!next) continue;
-        (result.searchTurns ??= []).push({ node: w.id, group: changed[0]!.watch!.group });
+        const group = changed[0]!.watch!.group;
+        if (!next) {
+          candidates.push({ layout: alternate, group });
+          continue;
+        }
+        (result.searchTurns ??= []).push({ node: w.id, group });
         result.layout = alternate;
         break;
+      }
+      // Only after every one-turn repair at the original station has
+      // failed, revisit those same validated walks with a different seat.
+      // Recheck coverage with all earlier corrections at the same time.
+      if (!next) {
+        for (const candidate of candidates) {
+          next = moveSeat(candidate.layout);
+          if (!next) continue;
+          (result.searchTurns ??= []).push({ node: w.id, group: candidate.group });
+          result.layout = candidate.layout;
+          break;
+        }
       }
     }
     if (!next) throw Error('No complete 2400ms search window after furnishing: ' + w.id);
