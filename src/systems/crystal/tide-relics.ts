@@ -76,8 +76,8 @@ function exitBeacon(frame: RiftPresentationView, texture: T.Texture, skin: T.Mat
   const reveal = apparition(root, true);
   return {
     root,
-    update(value: number, time: number) {
-      beacon.intensity = 850 * reveal(value, time);
+    update(value: number, time: number, seek = false) {
+      beacon.intensity = 850 * reveal(value, time, seek);
       if (!root.visible) return;
       gate(time);
       tide.rotation.y = 0.107 * time;
@@ -104,7 +104,7 @@ export function landmarks(scene: T.Scene, initial: RiftPresentationView, texture
   return watchLandmarks(scene, piles, exit, () => strandedItem(fibre));
 }
 
-type SearchPile = { root: T.Group; update(state: RiftPresentationView['piles'][number], time: number): void };
+type SearchPile = { root: T.Group; update(state: RiftPresentationView['piles'][number], time: number, seek?: boolean): void };
 
 /** Search piles sit on walkable ground. Only test a lit, in-frame drop
  * awaiting its first notice, never the terrain or the whole scene. */
@@ -160,7 +160,7 @@ function pileOcclusion(piles: readonly SearchPile[]) {
 export function watchLandmarks(
   scene: T.Scene,
   piles: SearchPile[],
-  exit: { update(visibility: number, time: number): void },
+  exit: { update(visibility: number, time: number, seek?: boolean): void },
   createDrop: () => ReturnType<typeof strandedItem>,
 ) {
   type Drop = ReturnType<typeof strandedItem>;
@@ -184,9 +184,10 @@ export function watchLandmarks(
       spare.push(marker);
     }
   }
-  const update = (frame: RiftPresentationView, time: number, visibility: RiftDevRuntimeContext['visibilityAt']) => {
-    for (let i = 0; i < piles.length; i++) piles[i]!.update(frame.piles[i]!, time);
-    exit.update(visibility(frame.exit.position), time);
+  const update = (frame: RiftPresentationView, time: number,
+    visibility: RiftDevRuntimeContext['visibilityAt'], seek = false) => {
+    for (let i = 0; i < piles.length; i++) piles[i]!.update(frame.piles[i]!, time, seek);
+    exit.update(visibility(frame.exit.position), time, seek);
     // The scene compacts and rewrites these records in place. Bind the
     // model lease to the item's stable ID, never the array slot. Removing
     // the first item must not restart the other items' in-flight shaders.

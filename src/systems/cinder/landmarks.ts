@@ -226,8 +226,8 @@ export function nest(pile: Pile, texture: T.Texture) {
   const reveal = apparition(root, true);
   return {
     root,
-    update(status: Pile, time: number) {
-      reveal(status.visibility, time);
+    update(status: Pile, time: number, seek = false) {
+      reveal(status.visibility, time, seek);
       if (!root.visible) return;
       const gone = status.collected;
       heart.visible = !gone;
@@ -354,8 +354,8 @@ export function reentry(frame: Pick<RiftPresentationView, 'exit'>, texture: T.Te
   const reveal = apparition(root, true);
   return {
     root,
-    update(value: number, t: number) {
-      beam.intensity = reveal(value, t) * (428 + 29 * sin(1.2 * t));
+    update(value: number, t: number, seek = false) {
+      beam.intensity = reveal(value, t, seek) * (428 + 29 * sin(1.2 * t));
       if (!root.visible) return;
       crown.rotation.y = 0.058 * t;
       crown.position.y = sin(t * 1.4) * 1.1;

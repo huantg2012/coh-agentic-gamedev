@@ -810,8 +810,8 @@ export function fibreSite(pile: Pile, skin: T.Material, mineral: T.Material) {
   const reveal = apparition(root, true);
   return {
     root,
-    update(status: Pile, time: number) {
-      reveal(status.visibility, time);
+    update(status: Pile, time: number, seek = false) {
+      reveal(status.visibility, time, seek);
       if (!root.visible) return;
       // The same unknown contents remain hidden throughout the channel. Only
       // collection changes the silhouette permanently. Interruptions release

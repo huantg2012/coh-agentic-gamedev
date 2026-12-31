@@ -120,9 +120,9 @@ export function reliquary(pile: Pile, texture: T.Texture) {
   const baseAngle = weathered ? 0.349 : 0.296;
   return {
     root,
-    update(status: Pile, t: number) {
+    update(status: Pile, t: number, seek = false) {
       time.value = t;
-      reveal(status.visibility, t);
+      reveal(status.visibility, t, seek);
       if (!root.visible) return;
       const open = status.collected;
       seed.visible = !open;
@@ -221,8 +221,8 @@ export function lantern(frame: Pick<RiftPresentationView, 'exit'>, texture: T.Te
   const reveal = apparition(root);
   return {
     root,
-    update(value: number, t: number) {
-      sun.intensity = reveal(value, t) * (421 + 31 * sin(t * 1.91));
+    update(value: number, t: number, seek = false) {
+      sun.intensity = reveal(value, t, seek) * (421 + 31 * sin(t * 1.91));
       if (!root.visible) return;
       time.value = t;
       eddy.rotation.y = -t * 0.69;
