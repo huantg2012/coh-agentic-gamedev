@@ -62,15 +62,13 @@ export class AutomaticSupplyNavigation {
   private readonly edges: Uint8Array;
   private readonly offsets: readonly number[];
   private readonly costs: readonly number[];
-  private readonly heap: Int32Array;
-  private readonly heapPositions: Int32Array;
+  private readonly pending: Int32Array;
   constructor(grid: TileGrid, originDistance: Float64Array, private readonly policy: R100AutomaticSupplyPolicy,
     terrain?: ExpeditionGraph) {
     const size = grid.cols * grid.rows;
     if (size > policy.maxBodyCells || originDistance.length !== size) this.fail('body-grid-budget');
     this.edges = new Uint8Array(size);
-    this.heap = new Int32Array(size);
-    this.heapPositions = new Int32Array(size);
+    this.pending = new Int32Array(size);
     this.offsets = directions.map(([dx, dy]) => dy * grid.cols + dx);
     this.costs = directions.map(([dx, dy]) => Math.hypot(dx, dy) * grid.tileSize);
     const cells: number[] = [], distances = new Float64Array(size);
@@ -107,43 +105,41 @@ export class AutomaticSupplyNavigation {
    * again when a new legal interaction seat actually improves their distance. */
   addSources(distance: Float64Array, sources: readonly number[]): void {
     this.work.routeQueries++;
-    this.heapPositions.fill(-1);
-    let length = 0;
-    const push = (cell: number): void => {
-      let index = this.heapPositions[cell]!;
-      if (index < 0) index = length++;
-      while (index > 0) {
-        const above = (index - 1) >> 1, parent = this.heap[above]!;
-        if (distance[parent]! <= distance[cell]!) break;
-        this.heap[index] = parent; this.heapPositions[parent] = index; index = above;
-      }
-      this.heap[index] = cell; this.heapPositions[cell] = index;
+    // The shortest edge spans 4/3 buckets and a diagonal spans < 2.
+    // Therefore every improvement belongs to one of the next two buckets:
+    // no edge can improve a peer in the bucket currently being settled.
+    // This is distance-only Dijkstra. It leaves the expedition's separate
+    // heap (whose tie order fixes the patrol parent chains) untouched.
+    const queues: number[][] = [[], [], []], width = this.costs[0]! * .75;
+    const pending = this.pending;
+    pending.fill(-1);
+    let last = 0;
+    const push = (cell: number, cost: number): void => {
+      distance[cell] = cost;
+      const bucket = Math.floor(cost / width);
+      if (pending[cell] === bucket) return;
+      pending[cell] = bucket;
+      queues[bucket % 3]!.push(cell);
+      if (bucket > last) last = bucket;
     };
     for (const source of sources) {
       if (!Number.isInteger(source) || source < 0 || source >= distance.length) this.fail('invalid-interaction-cell');
-      if (distance[source]! > 0) { distance[source] = 0; push(source); }
+      if (distance[source]! > 0) push(source, 0);
     }
-    while (length) {
-      const cell = this.heap[0]!, last = this.heap[--length]!;
-      this.heapPositions[cell] = -1;
-      if (length) {
-        let index = 0;
-        while (index * 2 + 1 < length) {
-          let child = index * 2 + 1;
-          if (child + 1 < length && distance[this.heap[child + 1]!]! < distance[this.heap[child]!]!) child++;
-          if (distance[this.heap[child]!]! >= distance[last]!) break;
-          this.heap[index] = this.heap[child]!; this.heapPositions[this.heap[index]!] = index; index = child;
+    for (let bucket = 0; bucket <= last; bucket++) {
+      const queue = queues[bucket % 3]!;
+      for (let index = 0; index < queue.length; index++) {
+        const cell = queue[index]!;
+        if (pending[cell] !== bucket) continue; // improved by a nearer bucket
+        const bits = this.edges[cell]!, base = distance[cell]!;
+        for (let dir = 0; dir < directions.length; dir++) {
+          if (!(bits & (1 << dir))) continue;
+          this.work.routeEdgeVisits++; this.checkWork();
+          const next = cell + this.offsets[dir]!, cost = base + this.costs[dir]!;
+          if (cost < distance[next]!) push(next, cost);
         }
-        this.heap[index] = last; this.heapPositions[last] = index;
       }
-      const bits = this.edges[cell]!;
-      for (let dir = 0; dir < directions.length; dir++) {
-        if (!(bits & (1 << dir))) continue;
-        this.work.routeEdgeVisits++; this.checkWork();
-        const next = cell + this.offsets[dir]!, cost = distance[cell]! + this.costs[dir]!;
-        if (cost >= distance[next]!) continue;
-        distance[next] = cost; push(next);
-      }
+      queue.length = 0;
     }
   }
   /** Placement only needs the first farthest cell until its node budget

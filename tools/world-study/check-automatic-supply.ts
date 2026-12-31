@@ -64,9 +64,36 @@ for (const grade of ['low', 'medium', 'severe'] as const) {
 const open = gridOf(60, 44), openStart = 5 * open.cols + 5;
 const { origin, nav } = navigation(open, openStart);
 const detour = gridOf(60, 44, (x, y) => x >= 28 && x <= 30 && y < 34);
-const detourStart = 5 * detour.cols + 5, { nav:detourNav } = navigation(detour, detourStart);
+const detourStart = 5 * detour.cols + 5, { nav:detourNav, origin:detourOrigin } = navigation(detour, detourStart);
 const left = 8 * detour.cols + 24, right = 8 * detour.cols + 34;
 assert.equal(hasLineOfSight(detour, point(detour,left), point(detour,right), 100), false);
+// An independent minimum-first search checks exact (unrounded) distances
+// and the edge budget, including decreased keys and duplicate sources.
+const graph = expeditionGraph(detour);
+const frontier = new Set<number>(), costs = new Float64Array(graph.seats.length).fill(Infinity);
+const fast = new AutomaticSupplyNavigation(detour, detourOrigin, policy, graph);
+const actual = fast.emptyDistances();
+let visits = 0;
+for (const sources of [[left, left], [right], [detourStart, 28 * detour.cols + 49], [detourStart]]) {
+  for (const source of sources) if (costs[source]! > 0) {
+    costs[source] = 0;
+    frontier.add(source);
+  }
+  while (frontier.size) {
+    let cell = -1;
+    for (const next of frontier) if (cell < 0 || costs[next]! < costs[cell]!) cell = next;
+    frontier.delete(cell);
+    for (let dir = 0; dir < graph.offsets.length; dir++) {
+      if (!(graph.edges[cell]! & (1 << dir))) continue;
+      visits++;
+      const next = cell + graph.offsets[dir]!, cost = costs[cell]! + graph.costs[dir]!;
+      if (cost < costs[next]!) { costs[next] = cost; frontier.add(next); }
+    }
+  }
+  fast.addSources(actual, sources);
+  assert.deepEqual(actual, costs);
+  assert.equal(fast.work.routeEdgeVisits, visits);
+}
 const toLeft = detourNav.distancesFrom([left]);
 assert.ok(toLeft[right]! > 350, 'VOID-adjacent seats require a real detour, not Euclidean coverage');
 assert.ok(toLeft[right]! > Math.hypot(point(detour,left).x-point(detour,right).x, point(detour,left).y-point(detour,right).y) * 4);
