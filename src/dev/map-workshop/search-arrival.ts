@@ -13,7 +13,7 @@ import type { Inspection } from './terrain';
 
 export type SearchArrival =
   | { reason: string }
-  | { length: number; arrivalMs: number; startMs?: number };
+  | { length: number; arrivalMs: number; startMs?: number; points: readonly Vector2[] };
 
 // The inspection and its path results expire together after an edit or undo.
 const results = new WeakMap<Inspection, Map<SearchReview, SearchArrival>>();
@@ -90,7 +90,7 @@ function estimate(f: Field, c: Inspection, row: SearchReview): SearchArrival {
     return { reason: '无法还原草案中的巡逻规则。' };
   }
   const startMs = nextR100StationGap({ sight }, guards, seat, arrivalMs);
-  return { length, arrivalMs, startMs };
+  return { length, arrivalMs, startMs, points };
 }
 
 export function searchArrival(f: Field, c: Inspection, row: SearchReview): SearchArrival {

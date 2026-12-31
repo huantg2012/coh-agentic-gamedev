@@ -15,6 +15,7 @@ import {
 } from '@/systems/vision-light-eater';
 import { shortestArc } from '@/utils/math';
 import type { EnemySpawnData } from '@/types/map-types';
+import type { Vector2 } from '@/types/game-types';
 import { draftPatrols } from './draft-patrols';
 import { facilities } from './facilities';
 import { facilityRoutes, type FacilityRoute } from './facility-route';
@@ -107,11 +108,54 @@ export function rehearse(
   const key = route + '/' + facilityId;
   const found = bucket.get(key);
   if (found) return found;
-  const patrol = bySurface.get(c) ?? patrols(f);
-  bySurface.set(c, patrol);
   const links = c.districts.links.filter((l) => l.route === route);
   const stops = links.slice(0, -1).map((l) => c.districts!.places.find((p) => p.id === l.to)!);
   const baselinePoints = links.flatMap((l) => l.points.map((q) => ({ x: q.x, y: q.y, layer: 0 })));
+  const { patrol, predict } = study(f, c, surface, stops);
+  const baseline = predict(baselinePoints);
+  if (!baseline) return;
+  const options: Rehearsal['options'] = [{ way: 'ground', journey: baseline }];
+  const pick = facilities(f).find((p) => p.id === facilityId);
+  if (pick)
+    for (const alternative of facilityRoutes(f, c, pick)) {
+      if (alternative.route !== route) continue;
+      const journey = predict(alternative.points);
+      if (journey) options.push({ way: alternative.way, journey });
+    }
+  const value = { guards: patrol.labels, frames: patrol.frames, baseline, options };
+  bucket.set(key, value);
+  return value;
+}
+
+// Only retain one set of approach samples per draft. Changing station or
+// editing the field replaces it. The guide ends at the measured seat, before
+// any waiting or interaction. No normal itinerary stop is inserted here.
+const approaches = new WeakMap<Inspection, { points: readonly Vector2[]; book: Rehearsal }>();
+export function rehearseApproach(f: Field, c: Inspection, points: readonly Vector2[]): Rehearsal | undefined {
+  if (!c.surface || c.invalid.size || c.issues.length || c.floating) return;
+  const cached = approaches.get(c);
+  if (cached?.points === points) return cached.book;
+  const { patrol, predict } = study(f, c, c.surface, []);
+  const baseline = predict(points.map(({ x, y }) => ({ x, y, layer: 0 })));
+  if (!baseline) return;
+  const book: Rehearsal = {
+    guards: patrol.labels,
+    frames: patrol.frames,
+    baseline,
+    options: [{ way: 'ground', journey: baseline }],
+  };
+  approaches.set(c, { points, book });
+  return book;
+}
+
+function study(
+  f: Field,
+  c: Inspection,
+  surface: NonNullable<Inspection['surface']>,
+  stops: readonly (Vector2 & { name: string })[],
+) {
+  const patrol = bySurface.get(c) ?? patrols(f);
+  bySurface.set(c, patrol);
   const speed = GAME_CONSTANTS.PLAYER.SPEED / 1000;
   const dwell = GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS;
   const lightSample = createLightEaterSample();
@@ -248,17 +292,5 @@ export function rehearse(
       observers: observers.size,
     };
   }
-  const baseline = predict(baselinePoints);
-  if (!baseline) return;
-  const options: Rehearsal['options'] = [{ way: 'ground', journey: baseline }];
-  const pick = facilities(f).find((p) => p.id === facilityId);
-  if (pick)
-    for (const alternative of facilityRoutes(f, c, pick)) {
-      if (alternative.route !== route) continue;
-      const journey = predict(alternative.points);
-      if (journey) options.push({ way: alternative.way, journey });
-    }
-  const value = { guards: patrol.labels, frames: patrol.frames, baseline, options };
-  bucket.set(key, value);
-  return value;
+  return { predict, patrol };
 }

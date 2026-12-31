@@ -6,6 +6,7 @@ import type { VisitSample } from './walkthrough';
 type Mark = TracePoint & { stop: boolean; direction?: number };
 export interface RouteGuide {
   label: string;
+  destination: 'exit' | 'station';
   length: number;
   marks: Mark[];
 }
@@ -13,6 +14,14 @@ export interface RouteGuide {
 // Detach only the player path. The recorder never needs to retain predicted
 // enemy positions, visibility masks, or a copy of the workshop field.
 export function routeGuide(route: RouteKind, way: Travel, journey: Journey): RouteGuide {
+  return guidedPath(routeName[route] + ' · ' + wayName[way], journey, 'exit');
+}
+
+export function stationGuide(name: string, journey: Journey): RouteGuide {
+  return guidedPath('至' + name, journey, 'station');
+}
+
+function guidedPath(label: string, journey: Journey, destination: RouteGuide['destination']): RouteGuide {
   const marks: Mark[] = [];
   let next = 2 * riftUnitsPerMetre;
   for (const { x, y, walked, layer, stop } of journey.samples) {
@@ -29,7 +38,8 @@ export function routeGuide(route: RouteKind, way: Travel, journey: Journey): Rou
     marks.push(mark);
   }
   return {
-    label: routeName[route] + ' · ' + wayName[way],
+    label,
+    destination,
     length: journey.samples[journey.samples.length - 1]!.walked,
     marks,
   };
@@ -120,7 +130,7 @@ function routeStroke(
       g.restore();
     }
   }
-  if (mini) {
+  if (mini || route.destination === 'station') {
     const last = route.marks[route.marks.length - 1]!;
     g.beginPath();
     g.arc(last.x * scale, last.y * scale, 6, 0, 2 * Math.PI);
@@ -161,6 +171,9 @@ export function trialGuide({ guide, paper, unit }: GuidedTrial, focus: () => voi
   const g = canvas.getContext('2d')!;
   let current: VisitSample | undefined;
   panel.querySelector('strong')!.textContent = guide.label;
+  panel.querySelector('span')!.textContent = guide.destination === 'station'
+    ? '○ 翻找站位　灰线在另一层'
+    : '■ 搜索点　○ 撤离点　灰线在另一层';
   panel.hidden = toggle.hidden = false;
   toggle.setAttribute('aria-pressed', 'true');
   function update(p?: VisitSample) {
