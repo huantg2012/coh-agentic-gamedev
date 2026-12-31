@@ -13,6 +13,7 @@ import {
   sampleLightEater,
   resolveLightEaterExtent,
 } from '@/systems/vision-light-eater';
+import { patrolRecognitionScale } from '@/systems/rift-sight';
 import { shortestArc } from '@/utils/math';
 import type { EnemySpawnData } from '@/types/map-types';
 import type { Vector2 } from '@/types/game-types';
@@ -148,6 +149,13 @@ export function rehearseApproach(f: Field, c: Inspection, points: readonly Vecto
   return book;
 }
 
+/** Travel previews use the same unalerted, zero-assimilation recognition
+ * as the field. Keep historical revision-15 reports on their original basis.
+ * Layout admission always tests the more conservative full patrol radius. */
+export function routeRecognition(f: Field) {
+  return f.record.revision === 15 ? 1 : patrolRecognitionScale(f.sightScale, 1);
+}
+
 function study(
   f: Field,
   c: Inspection,
@@ -156,6 +164,7 @@ function study(
 ) {
   const patrol = bySurface.get(c) ?? patrols(f);
   bySurface.set(c, patrol);
+  const recognition = routeRecognition(f);
   const speed = GAME_CONSTANTS.PLAYER.SPEED / 1000;
   const dwell = GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS;
   const lightSample = createLightEaterSample();
@@ -239,10 +248,11 @@ function study(
         const dx = x - sx,
           dy = y - sy;
         const { sight, hearing, profile } = patrol.senses[j]!;
-        // Rehearsal guards are on their beat, unalerted, at normal
-        // recognition range. Stationary searches emit no moving footsteps.
-        const dry = !stop && dt > 0 ? profile.hearingRange : 0;
-        const range = Math.max(radius, sight.rangeCore, sight.rangePeripheral, dry);
+        // Unalerted on their beat, with no carried effects or chase.
+        // Stopping to search emits no moving footsteps.
+        const dry = !stop && dt > 0 ? profile.hearingRange * recognition : 0;
+        const core = sight.rangeCore * recognition, peripheral = sight.rangePeripheral * recognition;
+        const range = Math.max(radius, core, peripheral, dry);
         if (Math.abs(dx) > range || Math.abs(dy) > range) continue;
         const r = Math.hypot(dx, dy);
         if (r > range) continue;
@@ -265,8 +275,8 @@ function study(
         const off = Math.abs(shortestArc(Math.atan2(dy, dx) - angle));
         if (
           r <= GAME_CONSTANTS.AI.ARRIVE_EPSILON ||
-          (r <= sight.rangeCore && off <= sight.halfAngleCore) ||
-          (r <= sight.rangePeripheral && off <= sight.halfAnglePeripheral)
+          (r <= core && off <= sight.halfAngleCore) ||
+          (r <= peripheral && off <= sight.halfAnglePeripheral)
         ) {
           row.exposed++;
           observers.add(j);

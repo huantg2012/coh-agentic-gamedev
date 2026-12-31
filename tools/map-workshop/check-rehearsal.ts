@@ -58,6 +58,9 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
     assert.equal(map.metadata.signature, col('signature'));
     assert.equal(generatedRiftIdentity(map.layout, recipe, map).signature, col('identity'));
     const f = fromProduction(source, recipe, map, 0);
+    // Expected from the frozen grade, independent of the workshop helper.
+    const factor = legacy ? 1 : Math.min(recipe.gradeDefinition.fieldSightPercent ?? 100, 100) / 100;
+    if (!legacy) assert.equal(factor, grade === 'severe' ? 0.76 : 1);
     const c = inspect(f);
     assert.deepEqual(draftPatrols(f), map.layout.enemySpawns);
     const s = c.surface!;
@@ -143,11 +146,17 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
           if (p.stop || dt === 0) assert(!p.heard && !p.masked);
           assert.equal(p.stepRange, footstepScale(s, p.x, p.y, p.layer, p.elapsed));
           if (p.shelter) assert.equal(p.stepRange, 1);
-          const expected: number[] = senses.map(({ profile, hearing }, j): number => {
+          const expected: number[] = senses.map(({ profile, hearing, sight }, j): number => {
             const pos = { x: xy[3 * j]!, y: xy[3 * j + 1]! };
             const r = distance(p, pos);
-            if (p.stop || dt <= 0 || r > profile.hearingRange) return 0;
-            const reach = profile.hearingRange * (surfaceRay(s, pos, p, 0, p.layer) ? 1 : hearing.wallFactor);
+            const bearing = Math.atan2(p.y - pos.y, p.x - pos.x) - xy[3 * j + 2]!;
+            const off = Math.acos(Math.max(-1, Math.min(1, Math.cos(bearing))));
+            const inside = r <= GAME_CONSTANTS.AI.ARRIVE_EPSILON ||
+              (r <= factor * sight.rangeCore && off <= sight.halfAngleCore) ||
+              (r <= factor * sight.rangePeripheral && off <= sight.halfAnglePeripheral);
+            assert.equal(!!(p.flags[j]! & 2), inside && surfaceRay(s, p, pos, p.layer, 0));
+            if (p.stop || dt <= 0 || r > profile.hearingRange * factor) return 0;
+            const reach = profile.hearingRange * factor * (surfaceRay(s, pos, p, 0, p.layer) ? 1 : hearing.wallFactor);
             return r > reach ? 0 : r <= reach * p.stepRange ? 1 : -1;
           });
           assert.deepEqual(Array.from(p.audible), expected);

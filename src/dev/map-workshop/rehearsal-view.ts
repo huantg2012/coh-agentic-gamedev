@@ -8,6 +8,7 @@ import type { PanelState } from './panel';
 import {
   rehearse,
   rehearseApproach,
+  routeRecognition,
   routeName,
   wayName,
   type Reading,
@@ -173,6 +174,10 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
     <button id="next-hearing" ${!path.heardMs ? 'disabled' : ''} title="跳到下一段可能被听见的脚步"><i style="background:${audible}"></i>进入听距 ${seconds(path.heardMs)} 秒</button>
     <button id="next-mask" ${!path.maskedMs ? 'disabled' : ''} title="跳到下一段被风雨遮住的脚步"><i style="background:${hushed}"></i>天气掩声 ${seconds(path.maskedMs)} 秒</button></div>` +
     '<div class="result" id="passage"></div>' +
+    (routeRecognition(f) < 1
+      ? '<small>未警戒守卫的视距和听距为基础值的 ' + Math.round(routeRecognition(f) * 100) +
+        '%。移动脚步再计天气。翻找时段按完整范围检查。</small>'
+      : f.record.revision === 15 ? '<small>沿用第 15 版推演，守卫按完整视距和听距计算。</small>' : '') +
     previewPanel(path, book) +
     (import.meta.env.DEV
       ? '<button id="trial-route" class="row">带路线试玩</button><small>从出生点开始，沿青色箭头试走当前方案。返回后可对照实际轨迹。</small>'
@@ -180,7 +185,7 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
     '<p class="path-key"><b>单向观察</b>　环顾可辨认守卫，没人能看见你。<br><b>暴露</b>　至少一名守卫的视线覆盖当前位置。<br><b>天气掩声</b>　晴天能听到的脚步，现在没有守卫能听到。仍可能被看见。</p>' +
     '<details><summary>试算条件和范围</summary><p>每 0.1 秒取样，按基础步速行走。' +
     (approach ? '途中不翻找。' : '每个指定物资点停 1.2 秒。') +
-    '污染固定为 15，同化为 0。守卫按未警戒的巡逻速度、停步和视锥计算。下方时间带按行程天气、屋檐、桥面、墙体和各守卫的基础听距计算移动脚步。点两个时长可跳到相应路段。停步翻找不算脚步。未模拟感知积累、警戒、装备、战斗和追击，进入听距或视线不代表已经被发现。</p></details>'
+    '污染固定为 15，同化为 0。守卫按未警戒的巡逻速度、停步和视锥计算。下方时间带按行程天气、屋檐、桥面、墙体和各守卫的听距计算移动脚步。点两个时长可跳到相应路段。停步翻找不算脚步。未模拟感知积累、警戒、装备、战斗和追击，进入听距或视线不代表已经被发现。</p></details>'
   );
 }
 
