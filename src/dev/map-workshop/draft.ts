@@ -21,7 +21,7 @@ export function sourceOf(world: unknown, grade: unknown, seed: unknown): Source 
 export const pinLimit = 512;
 export const earlyPreview = (f: Field) =>
   (f.record.revision === 15 && !f.reliefPolicy?.siteRule) ||
-  (f.record.revision === 16 && f.grade === 'severe' && !f.record.watchRule);
+  (f.record.revision === 16 && !f.record.watchRule);
 
 export function serialize(f: Field) {
   const rocks = f.meshes.filter((m) => m.spec.blocking).map(({ spec: { id, x, y } }) => ({ id, x, y }));
@@ -59,7 +59,7 @@ export function readDraft(text: string) {
   requireDraft(revision === 14 || revision === 15 || revision === 16);
   const source = sourceOf(draft.world, draft.grade, draft.seed);
   const { signature, siteRule, watchRule } = draft;
-  if ('watchRule' in draft) requireDraft(watchRule === 1 && revision === 16 && source.grade === 'severe');
+  if ('watchRule' in draft) requireDraft(watchRule === 1 && revision === 16);
   requireDraft(
     revision === 16
       ? siteRule === 2

@@ -26,10 +26,9 @@ for (const [id, grade, seed] of [
   const old = createR100DistrictRecipe(id, seed, grade);
   const generation = createR100EnvironmentRecipe(id, seed, grade);
   assert(validR100ProductionRecipe(generation));
-  assert.equal(generation.watchRule, grade === 'severe' ? 1 : undefined);
+  assert.equal(generation.watchRule, 1);
   assert(!validR100ProductionRecipe({ ...generation, watchRule: 7 }));
   assert(!validR100ProductionRecipe({ ...old, watchRule: 1 }));
-  if (grade !== 'severe') assert(!validR100ProductionRecipe({ ...generation, watchRule: 1 }));
   const weather = generation.weather!;
   assert(!validR100ProductionRecipe({ ...old, weather }));
   for (const bad of [
@@ -58,7 +57,8 @@ for (const [id, grade, seed] of [
   const draft = serialize(base);
   assert(!earlyPreview(base));
   assert.throws(() => readDraft(JSON.stringify({ ...draft, watchRule: 7 })));
-  if (grade === 'severe') {
+  assert(world!.metadata.searchWindows?.length);
+  {
     const { watchRule, ...without } = generation;
     assert.equal(watchRule, 1);
     assert(!validR100ProductionRecipe(without));

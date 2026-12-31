@@ -35,7 +35,7 @@ export async function loadWorkshopMap(
   const revision14 = () => createR100AutomaticRecipe(world, seed, grade, true, true);
   const district = () => createR100DistrictRecipe(world, seed, grade);
   const environment = () => {
-    if (imported && !imported.watchRule && grade === 'severe')
+    if (imported && !imported.watchRule)
       return createR100WeatherPreviewRecipe(world, seed, grade, imported.baseWeather);
     return createR100EnvironmentRecipe(world, seed, grade, imported?.baseWeather ?? archive?.weather);
   };

@@ -157,7 +157,6 @@ export function createR100WeatherPreviewRecipe(worldId: string, seed: number, gr
 
 export function createR100EnvironmentRecipe(worldId: string, seed: number, grade: PollutionGrade, original?: RiftWeather): WorldProductionRecipeV3 {
   const preview = createR100WeatherPreviewRecipe(worldId, seed, grade, original);
-  if (grade !== 'severe') return preview;
   const { package: previous, ...base } = preview;
   const frozen = { ...base, watchRule: 1 as const };
   return { ...frozen, package: { ...previous, dependencyHash: dependencyHash(frozen, previous.materials, 16) } };
@@ -250,7 +249,7 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     if (!value || typeof value !== 'object') return false;
     const recipe = value as WorldProductionRecipeV3, native = recipe.nativeDefinition, pack = recipe.package;
     const hunt = recipe.contentDefinition?.hunt;
-    if ('watchRule' in recipe && (pack?.algorithmRevision !== 16 || native?.grade !== 'severe' || recipe.watchRule !== 1)) return false;
+    if ('watchRule' in recipe && (pack?.algorithmRevision !== 16 || recipe.watchRule !== 1)) return false;
     if (pack?.algorithmRevision === 16) {
       if (!validWeather(recipe.weather, true) || recipe.relief?.siteRule !== 2)
         return false;

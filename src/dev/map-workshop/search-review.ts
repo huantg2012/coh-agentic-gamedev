@@ -20,9 +20,7 @@ const changed = (r: SearchReview) => r.timeChanged || r.moved;
 /** Both sets of windows come from the generator. Never use a moved draft
  * pin as the anchor, and never substitute the earlier test for a missing one. */
 export function collectSearchReview(map: WorldProductionMap): readonly SearchReview[] | undefined {
-  const { searchWindows } = map.metadata as WorldProductionMap['metadata'] & {
-    readonly searchWindows?: readonly R100PatrolWindow[];
-  };
+  const { searchWindows } = map.metadata;
   if (!searchWindows?.length) return;
   const expedition = map.native?.diagnostics.expedition as
     | { patrolWindows?: readonly R100PatrolWindow[] }
