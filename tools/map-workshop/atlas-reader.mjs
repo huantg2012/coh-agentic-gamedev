@@ -4,13 +4,18 @@ const worlds = { 'crystal-fibre': '晶化林床', 'cinder-ridge': '余烬脊', '
 const grades = { low: '低污染', medium: '中污染', severe: '重污染' };
 const cohorts = { fixed: '固定实战', extra: '开发补充', holdout: '未参与调参' };
 for (const [value, label] of Object.entries(worlds)) $('world').add(new Option(label, value));
+const chaseMarks = {
+  unread: (m) => m[4] === null,
+  late: (m) => Number.isFinite(m[4]) && m[4] < 750,
+};
 const checks = {
   failed: (r) => r.compare?.some((t) => !t.home),
   goal: (r) => r.compare?.slice(0, 2).some((t) => !t.both),
   lack: (r) => r.compare && !r.compare[0].enough,
   gained: (r) => r.compare?.[0].prior && r.compare[0].enough && !r.compare[0].prior.enough,
   regressed: (r) => r.compare?.[0].prior && !r.compare[0].enough && r.compare[0].prior.enough,
-  unread: (r) => r.compare?.[0].marks.some((m) => m[4]),
+  unread: (r) => r.compare?.[0].marks.some(chaseMarks.unread),
+  late: (r) => r.compare?.[0].marks.some(chaseMarks.late),
   noDecision: (r) => r.compare && !r.compare[0].decision,
   early: (r) => r.paired && r.compare[2].home && !r.compare[0].home,
   split: (r) => r.compare && r.compare[0].both !== r.compare[1].both,
@@ -97,7 +102,7 @@ function selectPool(index, options = new URLSearchParams()) {
   const exact = rows.find((r) => match(r) && String(r.seed) === options.get('seed'));
   chosen = exact || rows.find(defaultPick) || rows[0];
   const focus = options.get('focus');
-  if (exact?.weather && ['wait', 'overlap', 'brief', 'unread'].includes(focus) && checks[focus](exact))
+  if (exact?.weather && ['wait', 'overlap', 'brief', 'unread', 'late'].includes(focus) && checks[focus](exact))
     $('focus').value = focus;
   if (options.has('seed') && !exact) {
     const group = rows.find((r) => match(r) && r.seed === 156) || rows.find(match);
@@ -282,13 +287,13 @@ function choose(r, manual) {
     path = r.samples.findIndex((sample) => checks[focus]({ samples: [sample] }));
   if (r.compare && ['failed', 'goal', 'inside', 'upper', 'under', 'slow', 'sheltered'].includes(focus)) {
     mode = r.compare.findIndex((t) => checks[focus]({ compare: [t] }));
-  } else if (['lack', 'noDecision', 'gained', 'regressed', 'unread'].includes(focus)) mode = 0;
+  } else if (['lack', 'noDecision', 'gained', 'regressed', 'unread', 'late'].includes(focus)) mode = 0;
   else if (focus === 'early') mode = 2;
   else if (focus === 'split') mode = r.compare[0].both ? 0 : 1;
   terrain = colours(r.plan);
   showPath();
   showTrip();
-  if (focus === 'unread') seek(1 + current().marks.findIndex((m) => m[4]));
+  if (Object.hasOwn(chaseMarks, focus)) seek(1 + current().marks.findIndex(chaseMarks[focus]));
 }
 function showPath() {
   buttons('paths', path);
@@ -336,6 +341,19 @@ function showPath() {
   $('open').href = origin + '/map-workshop.html?' + q;
   $('risks').hidden = !chosen.weather;
   if (chosen.weather) {
+    // Open the comparison itself, including routes without an alert event.
+    for (const [i, way] of ['over', 'under'].entries()) {
+      const target = new URL($('open').href);
+      target.searchParams.set('way', way);
+      const title = $('times').children[i + 1].firstElementChild;
+      const link = cell('a', title.textContent + ' ↗');
+      link.title = '在地图工坊对比' + title.textContent + '和原路线';
+      link.href = target.href;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.dataset.way = way;
+      title.replaceChildren(link);
+    }
     const links = s.map((sample, i) => {
       const name = ['原路线', '经桥上', '经桥下'][i];
       const row = document.createElement('tr');
@@ -434,7 +452,7 @@ function remember() {
   });
   const focus = $('focus').value;
   if (
-    (['wait', 'overlap', 'brief'].includes(focus) || (focus === 'unread' && mode === 0)) &&
+    (['wait', 'overlap', 'brief'].includes(focus) || (Object.hasOwn(chaseMarks, focus) && mode === 0)) &&
     checks[focus](chosen)
   )
     q.set('focus', focus);
@@ -481,6 +499,7 @@ function showTrip() {
             row('追击前已看清', (x) =>
               x.pursuits[0] ? x.pursuits[1] + ' / ' + x.pursuits[0] + ' 组' : '无追击',
             ),
+            row('看清后不足 0.75 秒', (x) => x.pursuits[2] + ' 组'),
           ]
         : []),
       ...(preview || (indexOfPool(chosen) > 0 && mode === 0)
@@ -510,7 +529,7 @@ function showTrip() {
       ' 本版实际走了 ' +
       t.metres.toFixed(1) +
       ' 米。' +
-      (t.pursuits ? ' 每组只计首次追击。守卫开始追击前，玩家须完成对该组的观察。' : '');
+      (t.pursuits ? ' 每组只计首次追击。看清后不足 0.75 秒就被追击的组另列，仍算完整观察。' : '');
     const stay = (v) => (v > 0 && v < 100 ? '不足 0.1 秒' : seconds(v) + ' 秒');
     $('contact').textContent =
       '本版在桥面 ' + stay(t.topMs) + '，桥下 ' + stay(t.belowMs) + '，屋檐内 ' + stay(t.indoorsMs) + '。';

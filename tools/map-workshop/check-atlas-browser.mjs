@@ -31,7 +31,7 @@ for (const r of [...fixed, ...independent, ...replication]) {
     if (preview) assert(Number.isInteger(t.changedTeams) && t.changedTeams >= 0);
   }
 }
-let groupLink;
+let groupLink, deckLink;
 const returnLinks = [],
   risks = [];
 const basin = fixed.find((r) => r.world === 'ruptured-film' && r.grade === 'severe' && r.seed === 156);
@@ -121,7 +121,9 @@ try {
           cells('追击前已看清'),
           trips.map((q) => (q.pursuits[0] ? q.pursuits[1] + ' / ' + q.pursuits[0] + ' 组' : '无追击')),
         );
-        assert.equal(t.marks.filter((m) => m[4]).length, t.pursuits[0] - t.pursuits[1]);
+        assert.equal(t.marks.filter((m) => m[4] === null).length, t.pursuits[0] - t.pursuits[1]);
+        assert.equal(t.marks.filter((m) => m[4] > 0 && m[4] < 750).length, t.pursuits[2]);
+        assert.deepEqual(cells('看清后不足 0.75 秒'), trips.map((q) => q.pursuits[2] + ' 组'));
       }
       if (t.weatherOnly) {
         assert.equal(await page.innerText('#prior'), '修订 15');
@@ -281,7 +283,7 @@ try {
     groupLink = new URL(await page.getAttribute('#sourcePoint a', 'href'));
     const archive = groupLink.searchParams.get('archive');
     const selected = unread.find((r) => 'fixed-' + r.id === archive).compare[0];
-    assert.equal(groupLink.searchParams.get('patrol'), String(selected.marks.find((m) => m[4])[3] + 1));
+    assert.equal(groupLink.searchParams.get('patrol'), String(selected.marks.find((m) => m[4] === null)[3] + 1));
     assert(!groupLink.searchParams.has('way'));
     assert(!groupLink.searchParams.has('contact'));
     assert.equal(new URLSearchParams(new URL(marked).hash.slice(1)).get('focus'), 'unread');
@@ -293,6 +295,19 @@ try {
     await page.locator('#modes button').nth(1).click();
     assert(!new URLSearchParams(new URL(page.url()).hash.slice(1)).has('focus'));
     assert.equal(await page.locator('#sourcePoint a').count(), 0);
+    const late = fixed.filter((r) => r.compare[0].pursuits[2] > 0);
+    assert(await matchCount('late', late));
+    const soon = new URL(await page.getAttribute('#sourcePoint a', 'href'));
+    const attack = late.find(r => 'fixed-' + r.id === soon.searchParams.get('archive')).compare[0];
+    const event = attack.marks.find(m => m[4] > 0 && m[4] < 750);
+    assert.equal(soon.searchParams.get('patrol'), String(event[3] + 1));
+    assert((await moment.textContent()).includes('观察完成后 ' + event[4] + ' 毫秒'));
+    const exact = page.url();
+    await page.reload();
+    await page.locator('#cases button').first().waitFor();
+    assert.equal(page.url(), exact);
+    assert.equal(await page.inputValue('#focus'), 'late');
+    assert.equal(await page.getAttribute('#sourcePoint a', 'href'), soon.href);
     await matchCount(
       'corrected',
       original.filter((r) => r.gaps[1]),
@@ -429,6 +444,13 @@ try {
     assert.equal(stations.searchParams.get('analysis'), 'stations');
     assert.equal(stations.searchParams.get('archive'), 'fixed-' + basin.id);
     assert.equal(stations.origin, launcher.origin);
+    for (const way of ['over', 'under']) {
+      const route = new URL(await page.getAttribute('#times a[data-way=' + way + ']', 'href'));
+      const destination = new URL(launcher);
+      destination.searchParams.set('way', way);
+      assert.equal(route.href, destination.href);
+      if (way === 'over') deckLink = route;
+    }
   }
   await page.selectOption('#port', '3188');
   assert.equal(new URL(await page.locator('#open').getAttribute('href')).port, '3188');
@@ -584,6 +606,44 @@ try {
       assert.equal(await page.locator('[data-search-row][aria-pressed=true]').count(), 0);
       assert.equal(new URL(page.url()).searchParams.has('station'), false);
     }
+    const ridge = new URL(linked);
+    ridge.hash = 'world=cinder-ridge&grade=severe&seed=417';
+    await page.goto(ridge.href);
+    await page.waitForFunction(() => document.querySelector('#title').textContent.includes('#417'));
+    await page.getByRole('button', { name: '深入支路' }).click();
+    await page.goto(await page.getAttribute('#times a[data-way=over]', 'href'));
+    await page.waitForSelector('#patrol-delta', { timeout: 65000 });
+    const readDelta = () => page.locator('#route-delta span b').evaluateAll((items) => items.map((e) => e.textContent));
+    assert.deepEqual(await readDelta(), ['+6.8 米', '−12.1 秒', '−7.8 秒', '3 → 1 组', '0 → 0 组', '0 → 0 组']);
+    await page.click('#jump-facility');
+    assert.match(await page.innerText('#hearing-now'), /^桥面/);
+    assert.equal(await page.innerText('#zoom-value'), '240%');
+    if (process.env.ROUTE_CAPTURE) {
+      await page.locator('#route-delta').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.screenshot({ path: process.env.ROUTE_CAPTURE, type: 'jpeg', quality: 90 });
+    }
+    await page.click('[data-way=under]');
+    assert.equal((await readDelta())[3], '3 → 2 组');
+    await page.click('#jump-facility');
+    assert.match(await page.innerText('#hearing-now'), /^桥下 · 脚步听距 100%/);
+    assert(await page.locator('#undo').isDisabled());
+    const deckURL = new URL(deckLink.pathname + deckLink.search, origin);
+    await page.goto(deckURL.href);
+    await page.waitForSelector('#destination', { timeout: 65000 });
+    assert.equal(await page.inputValue('#destination'), 'detour');
+    assert.equal(await page.getAttribute('[data-way=over]', 'aria-pressed'), 'true');
+    assert.equal(new URL(page.url()).searchParams.get('way'), 'over');
+    assert.equal(await page.inputValue('#clock'), '0');
+    assert.equal(await page.locator('[data-approach][aria-pressed=true]').count(), 0);
+    await page.click('#jump-facility');
+    assert.match(await page.innerText('#hearing-now'), /^桥面/);
+    assert(await page.locator('#undo').isDisabled());
+    deckURL.searchParams.set('way', 'closed');
+    await page.goto(deckURL.href);
+    await page.waitForSelector('#destination', { timeout: 65000 });
+    assert.match(await page.innerText('#notice'), /没有可用的桥梁改道/);
+    assert.equal(new URL(page.url()).searchParams.has('way'), false);
+    assert.equal(await page.getAttribute('[data-way=ground]', 'aria-pressed'), 'true');
     const watchURL = new URL(groupLink.pathname + groupLink.search, origin);
     await page.goto(watchURL.href);
     await page.waitForSelector('#destination', { timeout: 65000 });
