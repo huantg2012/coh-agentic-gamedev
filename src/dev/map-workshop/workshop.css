@@ -389,6 +389,21 @@ summary {
   overflow-wrap: anywhere;
   font-size: 13px;
 }
+#receipt ol {
+  padding-left: 24px;
+}
+#receipt li {
+  padding-block: 8px;
+  border-top: 1px solid var(--line);
+}
+#receipt li:last-child strong {
+  color: var(--sea);
+}
+#receipt li details {
+  margin-block: 4px 0;
+  border: 0;
+  padding: 0;
+}
 #notice {
   position: fixed;
   left: 50%;

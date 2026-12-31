@@ -395,12 +395,19 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
   const ticket = (request = new AbortController());
   el('waiting').hidden = false;
   el('cancel').hidden = false;
-  el('waiting').querySelector('span')!.textContent = '正在生成正式地形、布置物件和巡逻路线…';
+  const waiting = el('waiting').querySelector('span')!;
+  const start = performance.now();
+  waiting.textContent = '正在生成正式地形、布置物件和巡逻路线…';
+  const timer = window.setInterval(() => {
+    if (request === ticket)
+      waiting.textContent =
+        '生成中，已等待 ' + Math.floor((performance.now() - start) / 1000) + ' 秒。可以随时取消。';
+  }, 3000);
   el('notice').hidden = true;
   for (const id of ['panel', 'checks', 'source', 'open', 'save', 'trial']) el(id).inert = true;
   document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = true;
   try {
-    const { wire, next, restored } = await loadWorkshopMap(client, source, ticket.signal, imported);
+    const { wire, next, restored, load } = await loadWorkshopMap(client, source, ticket.signal, imported);
     if (ticket.signal.aborted) return;
     base = next;
     if (import.meta.env.DEV) trialSource = wire;
@@ -420,7 +427,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     if (!restored.surface) Object.assign(state.layers, { main: false, detour: false, route: true });
     state.tool = 'pan';
     plan.fit();
-    receipt(base);
+    receipt(base, load);
     display(restored);
     if (earlyPreview(base))
       notice('已核对签名并恢复修订 15 早期预览草案。用相同种子重新生成会采用当前设施规则。');
@@ -428,6 +435,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
   } catch (error) {
     notice(ticket.signal.aborted ? '生成已取消。' : '无法生成或导入。' + String(error));
   } finally {
+    window.clearInterval(timer);
     if (request === ticket) {
       request = undefined;
       el('waiting').hidden = !!draft;

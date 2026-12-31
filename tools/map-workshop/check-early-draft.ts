@@ -44,6 +44,8 @@ const open = (data?: unknown) => {
   );
 };
 const fresh = await open();
+assert.equal(fresh.load.requests, 1);
+assert(fresh.load.elapsed >= 0);
 assert.deepEqual(attempts, [2]);
 assert.equal(fresh.wire.identity.signature, '8f96f1e3');
 assert.equal(fresh.next.record.meta.signature, '587a8e25');
@@ -51,6 +53,7 @@ assert(!earlyPreview(fresh.next));
 const imported = await open(original);
 assert.deepEqual(attempts, [2, 1]);
 assert(earlyPreview(imported.next));
+assert.equal(imported.load.requests, 2);
 assert.equal(imported.wire, old);
 assert.deepEqual(serialize(imported.restored), serialize(edited));
 const exported = serialize(imported.restored);

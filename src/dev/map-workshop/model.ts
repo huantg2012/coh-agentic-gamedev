@@ -46,6 +46,7 @@ export type Weather = {
 };
 type Rect = [number, number, number, number];
 interface SpatialRecord {
+  attempts?: readonly import('@/generation/world-study/r100-production-map').NativeSpatialReplayAttemptTrace[];
   gates: { geometry: { metrics: { walkAreaPx2: number } } };
   positiveLandRects: Rect[];
   holes: { rects: Rect[] }[];

@@ -17,6 +17,8 @@ export async function loadWorkshopMap(
   signal: AbortSignal,
   imported?: ReturnType<typeof readDraft>,
 ) {
+  const start = performance.now();
+  let requests = 0;
   const { world, seed, grade } = source;
   const revision14 = () => createR100AutomaticRecipe(world, seed, grade, true, true);
   const current = () => createR100ProductionRecipe(world, seed, grade);
@@ -29,13 +31,15 @@ export async function loadWorkshopMap(
   for (const create of candidates) {
     signal.throwIfAborted();
     const generation = create();
+    requests++;
     const wire = await client.generate({ kind: 'departure', generation }, signal);
     signal.throwIfAborted();
     const data = hydrateRiftGeneration(wire);
     if (!data.world) throw new Error('缺少正式关卡数据。');
     if (imported && imported.signature !== data.world.metadata.signature) continue;
     const next = fromProduction(source, generation, data.world, wire.generationMs);
-    return { wire, next, restored: imported ? imported.restore(next) : next };
+    const restored = imported ? imported.restore(next) : next;
+    return { wire, next, restored, load: { requests, elapsed: performance.now() - start } };
   }
   throw new Error('正式生成结果与草案底图不一致，已停止导入。');
 }

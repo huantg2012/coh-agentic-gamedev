@@ -15,6 +15,7 @@ import {
   type Field,
   type Kind,
 } from '@/dev/map-workshop/model';
+import { generationReport } from '@/dev/map-workshop/generation-report';
 import { placeNames } from '@/dev/map-workshop/plan-survey';
 import { editFacility, facilities } from '@/dev/map-workshop/facilities';
 import { riftMetres } from '@/config/rift-distance';
@@ -49,6 +50,22 @@ function rejectMalformed(base: Field) {
 
 function checkDraft(base: Field, body: ReturnType<typeof nativeBodyCollision>) {
   const before = structuredClone(serialize(base));
+  const report = generationReport(base.record);
+  assert(report);
+  assert.equal(report.steps.length, base.record.meta.attempt + 1);
+  assert.equal(report.proposals + report.rerolls, report.steps.length);
+  const last = report.steps.at(-1)!;
+  assert.equal(last.geometry, base.record.spatial.automaticConstruction.geometrySeed);
+  assert.equal(last.content, base.record.spatial.automaticConstruction.contentSeed);
+  assert(!last.reason);
+  if (base.world === 'ruptured-film' && base.grade === 'severe' && base.seed === 156) {
+    assert.equal(report.proposals, 5);
+    assert.equal(report.rerolls, 3);
+    assert.equal(report.steps[0]!.content, undefined);
+    assert.equal(report.steps[3]!.geometry, 864864199);
+    assert.equal(report.steps[3]!.content, 156);
+    assert.equal(report.steps[4]!.content, 3581552226);
+  }
   const check = inspect(base);
   assert.deepEqual([...check.invalid], []);
   assert.equal(check.floating, 0);

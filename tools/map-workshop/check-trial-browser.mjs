@@ -71,6 +71,8 @@ try {
       await page.goto(url.href, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#trial:enabled');
       assert(await page.locator('#last-walk').isHidden());
+      assert((await page.locator('#receipt li').count()) > 0);
+      assert.match(await page.textContent('#receipt'), /本次载入/);
       await capture('workshop');
       await page.locator('#compare').click();
       assert(await page.locator('#trial').isDisabled());

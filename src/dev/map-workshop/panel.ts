@@ -1,4 +1,5 @@
 import { earlyPreview } from './draft';
+import { generationReport } from './generation-report';
 import { colors, isEnemy, labels, skies, type Field, type Kind, type Weather } from './model';
 import type { Layers } from './plan';
 import type { Brush, Inspection } from './terrain';
@@ -335,7 +336,8 @@ function weatherSliders(w: Weather) {
   );
 }
 
-export function receipt(f: Field) {
+export function receipt(f: Field, load: { requests: number; elapsed: number }) {
+  const report = generationReport(f.record);
   const { meta, spatial, revision, ms, area } = f.record;
   const rows = [
     ['算法', 'R100 · 修订 ' + revision + (earlyPreview(f) ? ' 早期预览' : '')],
@@ -346,14 +348,48 @@ export function receipt(f: Field) {
     ['实测通行面积', spatial.gates.geometry.metrics.walkAreaPx2.toLocaleString()],
     ['地块 / 预设孔洞', spatial.positiveLandRects.length + ' / ' + spatial.holes.length],
     ['撤离路程', Math.round(meta.extractionRoutePx) + ' 世界像素'],
-    ['生成耗时', (ms / 1000).toFixed(2) + ' 秒'],
+    ['生成线程', (ms / 1000).toFixed(2) + ' 秒'],
+    ['本次载入', (load.elapsed / 1000).toFixed(2) + ' 秒'],
+    ...(load.requests > 1 ? [['核对配方', load.requests + ' 份']] : []),
     ['重试', meta.attempt + ' 次'],
+    ...(report
+      ? [
+          ['地形提案', report.proposals + ' 张'],
+          ['同图重排', report.rerolls + ' 次'],
+        ]
+      : []),
     ['底图签名', meta.signature],
   ];
   el('receipt').innerHTML =
     '<dl>' +
     rows.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') +
     '</dl><p>面积按外缘扩展前的可通行区域计算，单位为世界像素²。记录保留正式生成时的数值。</p>';
+  const hint = document.createElement('p');
+  hint.textContent =
+    '生成线程只计匹配底图的计算。本次载入还包括启动、传输和草案还原，兼容旧稿时可能核对两份配方。';
+  el('receipt').append(hint);
+  if (report) {
+    const log = document.createElement('ol');
+    for (const step of report.steps) {
+      const row = document.createElement('li');
+      const line = document.createElement('strong');
+      line.textContent = (step.reuse ? '同图重排' : '新地形') + ' · ' + step.message;
+      const seeds = document.createElement('div');
+      seeds.textContent =
+        '地形 ' + step.geometry + (step.content === undefined ? '' : '　内容 ' + step.content);
+      row.append(line, seeds);
+      if (step.reason) {
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = '原始诊断';
+        details.append(summary, step.reason);
+        row.append(details);
+      }
+      log.append(row);
+    }
+    el('receipt').append(log);
+    return;
+  }
   for (const { seed, reason } of meta.rejected) {
     const p = document.createElement('p');
     p.textContent = seed + ' · ' + reason;
