@@ -290,7 +290,13 @@ export function postBranch(ctx: Context): Choice | undefined {
     for (const c of collect(cross, [3])) {
       if (c.baseline < 238 || loses(c)) continue;
       const extra = gain(c);
-      if (!covers(c, 0) && (!independent.length || (anchor.count >= 2 && !extra))) continue;
+      // Do not leave the early stretch empty. A team stationed farther
+      // along the main road cannot substitute for its only first sighting.
+      if (
+        !covers(c, 0) &&
+        (!independent.length || (anchor.count >= 2 && (!extra || !independent.some((v) => v.at < anchor.at))))
+      )
+        continue;
       if (!anchor.count && anchor.distance > 135 && !moved) continue;
       const view = c.views[0]!;
       if (
@@ -358,7 +364,12 @@ export function postBranch(ctx: Context): Choice | undefined {
       }
       continue;
     }
-    const shoulder = (c: Posting) => covers(c, 0) && c.views[0]!.distance >= 55 && c.baseline >= 216;
+    const pursuit = (rules.chaseSight ?? rules.sight) + (rules.guardRange ?? rules.sight);
+    const shoulder = (c: Posting) =>
+      covers(c, 0) &&
+      c.views[0]!.distance >= 55 &&
+      c.baseline >= 216 &&
+      (c.baseline >= pursuit || c.views.every((v) => v.count < 2 || v.distance >= 55));
     const partners = second.filter(shoulder);
     for (const a of first.filter(shoulder))
       for (const b of partners) {
