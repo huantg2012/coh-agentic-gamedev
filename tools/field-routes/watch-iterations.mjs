@@ -9,8 +9,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { GAME_CONSTANTS } from '../../src/config/constants.ts';
-import { checkExposure } from './environment-record.mjs';
+import { checkPairedEntry } from './environment-record.mjs';
 import { compactTrip } from './compact-trip.mjs';
 import { checkTrip } from './check-trip.mjs';
 import { decisions, metGoal, offered, survived, tripKey } from './metrics.mjs';
@@ -59,18 +58,8 @@ if (stations) {
     assert.equal(trip.actual, final.actual, name);
     assert.equal(trip.goal, final.goal, name);
     assert.equal(trip.gradeRules, final.gradeRules, name);
-    assert.deepEqual(trip.space.climate.weather, final.space.climate.weather, name);
     assert.deepEqual(trip.kit, final.kit, name);
-    // The pilot freezes after the first live frame, then steps at 30 Hz.
-    // Its timestamp, the weather and sight at that time cannot be shared.
-    for (const key of ['at','hp','poll','assim','wear','load'])
-      assert.deepEqual(trip.start[key], final.start[key], name);
-    for (const j of [trip, final]) {
-      assert(Number.isInteger(j.start.ms) && j.start.ms >= 0 && j.start.ms <= GAME_CONSTANTS.AI.DT_CLAMP_MS, name);
-      checkExposure(j, final.space.climate.weather);
-    }
-    assert.equal(trip.start.front[2], final.start.front[2], name);
-    assert(Math.abs(trip.start.forwardMetres - final.start.forwardMetres) < .04, name);
+    checkPairedEntry(trip, final, name);
   }
 }
 if (replay) {
@@ -135,9 +124,7 @@ for (let i = 0; i < records.length; i += 30) {
     assert.equal(tripKey(j), name, id);
     assert.deepEqual(j.options, plan, id);
     assert.deepEqual(j.kit, control.kit, id);
-    assert.deepEqual(j.start.at, control.start.at, id);
-    assert.deepEqual(j.space.climate.weather, control.space.climate.weather, id);
-    checkExposure(j, control.space.climate.weather);
+    checkPairedEntry(j, control, id);
     const unfinished = ['timeout', 'stranded', 'missed-exit'].includes(j.reason);
     assert(unfinished || (j.saved && j.returned && ['extract', 'player_died'].includes(j.reason)), id);
     checkTrip(j, id, unfinished);

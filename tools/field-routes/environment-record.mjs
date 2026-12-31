@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { GAME_CONSTANTS } from '../../src/config/constants.ts';
 import { archivedWeather, archivedWatchRule } from '../../src/dev/map-workshop/archive.ts';
 import {
   createR100DistrictRecipe,
@@ -15,6 +16,21 @@ export function archivedRecipe(world, seed, grade, revision, weather, rule = 1) 
 
 export const frozenWatchRule = (row) => archivedWatchRule((key) => row[key], row.grade);
 export const frozenWeather = (row) => archivedWeather((key) => row[key]);
+
+// The field driver starts fixed stepping after one live frame. Compare
+// the recorded state and recalculate each weather front at its own time.
+export function checkPairedEntry(trip, reference, name) {
+  for (const key of ['at', 'hp', 'poll', 'assim', 'wear', 'load']) {
+    assert.deepEqual(trip.start[key], reference.start[key], name);
+  }
+  for (const r of [trip, reference]) {
+    const { ms } = r.start;
+    assert(Number.isInteger(ms) && ms >= 0 && ms <= GAME_CONSTANTS.AI.DT_CLAMP_MS, name + ' first frame');
+    checkExposure(r, reference.space.climate.weather);
+  }
+  assert.equal(trip.start.front[2], reference.start.front[2], name);
+  assert(Math.abs(trip.start.forwardMetres - reference.start.forwardMetres) < 0.04, name);
+}
 
 // The trace is sampled after the game's update and uses rounded milliseconds.
 // Recompute the continuous front instead of inferring hearing from the sky.
