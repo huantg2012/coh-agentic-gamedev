@@ -15,7 +15,13 @@ const qa = 'docs/qa/',
 const check = process.argv.includes('--check');
 const reread = check || process.argv.includes('--refresh-reader');
 const routes = ['attack', 'avoid', 'return'];
-const source = ['fixed', 'extra', 'holdout'];
+const sources = [
+  ['fixed', rev, 90],
+  ['extra', rev + '-extra', 27],
+  ['holdout', rev + '-holdout', 27],
+];
+if (environment) sources.push(['independent', 'r16-independent', 30]);
+const total = sources.reduce((sum, [, , size]) => sum + size, 0);
 const recordKey = (j) => [j.world, j.grade, j.seed ?? j.requested].join('/');
 function csv(suffix, size) {
   const [header, ...lines] = read(qa + 'rift-space-' + suffix + '.csv')
@@ -34,12 +40,12 @@ function index(list, key = recordKey) {
   assert.equal(out.size, list.length, 'Repeated sample');
   return out;
 }
-function ledger(file) {
+function ledger(file, size = 270) {
   const records = read(file)
     .trim()
     .split('\n')
     .map((s) => JSON.parse(s));
-  assert.equal(records.length, 270);
+  assert.equal(records.length, size, file);
   return index(records, (r) => recordKey(r) + '/' + r.options.route);
 }
 function trip(r) {
@@ -91,16 +97,33 @@ function bookmarks(r) {
   return marks.sort((a, b) => a[0] - b[0]);
 }
 const previous = index(csv(environment ? 'r15' : 'r14', 90));
-const preparation = index(csv(rev + '-prepare', 270), (j) => recordKey(j) + '/' + j.route);
-const maps = [rev, rev + '-extra', rev + '-holdout'].flatMap((file, i) =>
-  csv(file, i ? 27 : 90).map((j) => ({ ...j, cohort: source[i] })),
-);
-const sites = index(csv(rev + '-sites', 288), (j) => recordKey(j) + '/' + j.rule);
-const travel = index(csv(rev + '-travel', 864), (j) => [recordKey(j), j.route, j.way].join('/'));
+const maps = sources.flatMap(([cohort, file, size]) => csv(file, size).map((j) => ({ ...j, cohort })));
+const sites = index(csv(rev + '-sites', total * 2), (j) => recordKey(j) + '/' + j.rule);
+const travel = index(csv(rev + '-travel', total * 6), (j) => [recordKey(j), j.route, j.way].join('/'));
+// Keep the two trip ledgers and their preparation timings separate even during
+// validation. The independent cohort has no prior trips or weather-only runs.
+function loadBatch(name, size) {
+  const file = name === 'fixed' ? rev : 'r16-independent';
+  return {
+    preparation: index(csv(file + '-prepare', size), (j) => recordKey(j) + '/' + j.route),
+    actual: ledger(base + file + (name === 'fixed' ? '-runs' : '') + '.jsonl', size),
+  };
+}
+const runs = { fixed: loadBatch('fixed', 270) };
+if (environment) {
+  runs.independent = loadBatch('independent', 90);
+  const existingSeeds = new Set(maps.filter((j) => j.cohort !== 'independent').map((j) => j.seed));
+  const independent = maps.filter((j) => j.cohort === 'independent');
+  assert(independent.every((j) => j.grade === 'severe' && !existingSeeds.has(j.seed)));
+  assert.equal(new Set(independent.map((j) => j.seed)).size, 10);
+  for (const world of ['crystal-fibre', 'cinder-ridge', 'ruptured-film'])
+    assert.equal(independent.filter((j) => j.world === world).length, 10);
+}
+const parity = environment && index(csv('r16-parity', 90));
+const controls = environment && ledger(base + 'r16-weather-only.jsonl', 30);
 const earlier = ledger(
   qa + (environment ? 'artifacts/rift-space/r15-runs.jsonl' : 'artifacts/keeper-field/grade-runs.jsonl'),
 );
-const actual = ledger(base + rev + '-runs.jsonl');
 const existing = reread && read(target);
 const data = reread
   ? JSON.parse(gunzipSync(Buffer.from(existing.match(/id="evidence">([A-Za-z0-9+/=]+)</)[1], 'base64')))
@@ -108,9 +131,9 @@ const data = reread
 const plans = reread
   ? Object.fromEntries(data.map((j) => [j.id, j.plan]))
   : JSON.parse(read(process.argv.slice(2).find((s) => !s.startsWith('--'))));
-assert.equal(Object.keys(plans).length, 144);
-assert.equal(index(maps).size, 144);
-assert.equal(index(maps, (j) => j.identity).size, 144);
+assert.equal(Object.keys(plans).length, total);
+assert.equal(index(maps).size, total);
+assert.equal(index(maps, (j) => j.identity).size, total);
 const rows = maps.map((j) => {
   const k = recordKey(j),
     plan = plans[j.identity];
@@ -180,15 +203,27 @@ const rows = maps.map((j) => {
     space,
     samples,
   };
-  if (j.cohort !== 'fixed') return common;
-  const old = previous.get(k);
+  const batch = runs[j.cohort];
+  if (!batch) return common;
+  const { actual, preparation } = batch;
+  const fixed = j.cohort === 'fixed';
+  const old = fixed && previous.get(k);
+  if (fixed && environment) {
+    const pair = parity.get(k);
+    assert.equal(pair.revision15, old.identity, k);
+    assert.equal(pair.revision16, j.identity, k);
+    assert(/^\d+$/.test(pair.teams) && +pair.teams > 0, k);
+    assert(/^\d+$/.test(pair.changed_teams) && +pair.changed_teams <= +pair.teams, k);
+    if (j.grade !== 'severe') assert.equal(+pair.changed_teams, 0, k);
+  }
   const compare = routes.map((route) => {
-    const r = actual.get(k + '/' + route),
-      p = earlier.get(k + '/' + route);
+    const key = k + '/' + route;
+    const r = actual.get(key);
+    assert(r, key);
     assert.equal(r.hash, j.identity, k);
+    assert.equal(r.space.revision, environment ? 16 : 15, key);
     assert.equal(r.actual, +j.effective_seed, k);
     assert.equal(r.goal, j.cache);
-    assert.deepEqual(p.start.at, [+old.spawn_x, +old.spawn_y]);
     assert.deepEqual(r.start.at, [+j.spawn_x, +j.spawn_y]);
     const trace = [[0, ...r.start.at, r.start.hp, r.start.poll, ...(environment ? r.start.front : [])]];
     for (const [ms, event, point] of r.events)
@@ -214,9 +249,32 @@ const rows = maps.map((j) => {
       k,
     );
     const { topMs, belowMs, indoorsMs, metres } = r.space;
-    const elapsed = preparation.get(k + '/' + route);
+    const elapsed = preparation.get(key);
     assert(+elapsed.elapsedMs >= +elapsed.generationMs && +elapsed.generationMs > 0, k);
     const time = [+elapsed.generationMs, +elapsed.elapsedMs];
+    const comparison = {};
+    if (fixed) {
+      const p = earlier.get(key);
+      assert.deepEqual(p.start.at, [+old.spawn_x, +old.spawn_y]);
+      if (environment) assert.equal(p.hash, old.identity, key);
+      comparison.prior = trip(p);
+      // This was an attack-only experiment. Attach the control to that
+      // single trip, never to the whole map, another route or a trace.
+      if (environment && route === 'attack' && j.grade === 'severe') {
+        const control = controls.get(key);
+        assert(control, key + ' missing weather-only attack');
+        for (const field of ['world', 'grade', 'seed', 'route', 'fixed'])
+          assert.equal(control.options[field], r.options[field], key);
+        assert.equal(control.space.revision, 16, key);
+        assert.deepEqual(control.space.climate.weather, r.space.climate.weather, key);
+        assert.equal(control.actual, r.actual, key);
+        assert.equal(control.goal, r.goal, key);
+        assert.deepEqual(control.start.at, r.start.at, key);
+        assert.deepEqual(control.kit, r.kit, key);
+        comparison.weatherOnly = trip(control);
+        comparison.changedTeams = +parity.get(k).changed_teams;
+      }
+    }
     return {
       ...trip(r),
       time,
@@ -233,11 +291,12 @@ const rows = maps.map((j) => {
             shelteredMs: r.space.climate.shelteredMs,
           }
         : {}),
-      prior: trip(p),
+      ...comparison,
     };
   });
   return { ...common, compare, paired: sameDecision(actual.get(k + '/attack'), actual.get(k + '/return')) };
 });
+if (environment) assert.equal(rows.filter((r) => r.compare?.[0].weatherOnly).length, controls.size);
 let template = read('tools/map-workshop/atlas-template.html').replace('<!--ATLAS_READER-->', () =>
   read('tools/map-workshop/atlas-reader.mjs'),
 );
@@ -270,3 +329,4 @@ if (check) {
   );
 } else writeFileSync(target, output);
 console.log('裂隙图集 · 144 张图、864 次沿线估算、270 趟实战及 270 趟旧版对照已核对。');
+if (environment) console.log('另核对固定重污染 30 趟仅换天气的强攻。独立组另计 30 张图、180 次估算、90 趟实战。');
