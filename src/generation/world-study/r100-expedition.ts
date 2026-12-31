@@ -383,11 +383,16 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   const hunt = definition.hunt;
   // The added perimeter and buildings have different support and sight. Never
   // reuse the pre-furnishing graph for travel through the finished island.
-  let streets: ExpeditionGraph | undefined;
   const placeAtForks = encounterLanes && hunt?.version === 2 && hunt.patrol.grade === 'severe'
-    ? (furnished: GeneratedRiftLayout) => placeSideWatches(furnished, world, hunt.patrol, hunt.encounters,
-        patrolWindows, perimeter?.space.margin, pollutionDistance,
-        (walk, supports, source, effort) => routes(streets ??= expeditionGraph(walk, supports), source, Infinity, effort).parent)
+    ? (furnished: GeneratedRiftLayout) => {
+        let streets: ExpeditionGraph | undefined;
+        return placeSideWatches(furnished, world, hunt.patrol, hunt.encounters,
+          patrolWindows, perimeter?.space.margin, pollutionDistance,
+          (walk, supports, source, effort) => {
+            streets ??= expeditionGraph(walk, supports);
+            return routes(streets, source, Infinity, effort).parent;
+          }, field.distance);
+      }
     : undefined;
   return { layout, ...(placeAtForks ? { placeAtForks } : {}), ...(placements ? { searchSites: placements } : {}), diagnostics: { reachableBodySeats: field.distance.reduce((sum, distance) => sum + Number(Number.isFinite(distance)), 0),
     extractionRoutePx: field.distance[cellOf(grid, base.extractionPoint.position)], maximumExtraTravelPx: maxDistance, directReturnRoutePx: directReturn,

@@ -64,6 +64,7 @@ export function placeSideWatches(
   layout: GeneratedRiftLayout, world: MasterWorld, rules: PatrolRules, e: EncounterRules,
   windows: readonly R100PatrolWindow[], margin: Float32Array | undefined,
   pollutionDistance: (point: Point) => number, parents: RouteParents,
+  coreDistance: Float64Array,
 ): GeneratedRiftLayout {
   const grid = layout.walkableMask;
   if (!(grid instanceof TileGrid) || !grid.surface) return layout;
@@ -83,7 +84,10 @@ export function placeSideWatches(
   }));
   const prizes = [...layout.kindlingNodes, ...layout.contaminantNodes];
   const deep = prizes.filter((p) => p.tier === 'deep');
-  const samples = roads.flatMap((road) => Array.from({ length: Math.ceil(road.length / 32) }, (_, i) => road.at(i * 32)));
+  const samples = roads.slice(0, 3).flatMap((road) =>
+    Array.from({ length: Math.ceil(road.length / 32) }, (_, i) => road.at(i * 32)));
+  // Leave the entry, both prizes, the direct shortcut and the rear
+  // listener untouched. Reassign only singles and parallel pairs.
   const reserve = new Map<number, typeof occupied>();
   for (const l of occupied) {
     const w = l.actor.watch!;
@@ -94,15 +98,12 @@ export function placeSideWatches(
   const remote = Array.from(reserve.values()).map((members) => {
     let away = Infinity;
     for (const leg of members) {
-      if (deep.some((n) => gap(n.position, leg) <= 180 &&
-          !occupied.some((other) => !members.includes(other) &&
-            [other.a, other.b].some((p) => hasLineOfSight(grid, p, n.position, 180))))) away = 0;
       for (const p of samples) away = Math.min(away, gap(p, leg));
     }
     // A displaced crossing may face the dry fork from the far bank. Only
     // move it when multiple stages of its walk are outside the approach.
     const crossing = members[0]!.actor.watch!.group === 3;
-    if (crossing && away > 0) {
+    if (crossing) {
       const { a, b } = members[0]!;
       const road = roads[0]!;
       const phases = [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, b];
@@ -122,10 +123,16 @@ export function placeSideWatches(
   const clear = (leg: Leg) => {
     const { a, b } = leg;
     const dx = b.x - a.x, dy = b.y - a.y;
+    // Keep both feet on the original reachable, dry post lattice. A
+    // change to the perimeter cannot admit a new spawn in the fringe.
     return ground[cell(a)] && ground[cell(b)] &&
+      Number.isFinite(coreDistance[cell(a)]) && Number.isFinite(coreDistance[cell(b)]) &&
+      pollutionDistance(a) >= 12 && pollutionDistance(b) >= 12 &&
       gap(layout.spawnPoint, leg) >= 320 && gap(layout.extractionPoint.position, leg) >= e.exitGap &&
-      prizes.every((n) => gap(n.position, leg) >= (n.tier === 'safe' ? 128 : 62)) &&
+      prizes.every((n) => gap(n.position, leg) >= (n.tier === 'safe' ? 128 : n.tier === 'contested' ? rules.spacing : 62)) &&
       surfaceLayerStep(surface, a, b, 0) === 0 && surfaceLayerStep(surface, b, a, 0) === 0 &&
+      bodyDisplacementFraction(original.sight, a, 10, 10, dx, dy) === 1 &&
+      bodyDisplacementFraction(original.sight, b, 10, 10, -dx, -dy) === 1 &&
       bodyDisplacementFraction(grid, a, 10, 10, dx, dy) === 1 &&
       bodyDisplacementFraction(grid, b, 10, 10, -dx, -dy) === 1 &&
       body.supports(a, 10, 10) && body.supports(b, 10, 10) &&
@@ -149,12 +156,22 @@ export function placeSideWatches(
   };
   const result = new Map<string, EnemySpawnData>();
   let moved = 0;
+  // Only a human infiltrator can relay a sighting. Prefer a full gap
+  // even between two groups that cannot call for help.
+  const canCall = (actor: EnemySpawnData) =>
+    actor.type === 'infiltrator' && actor.form?.substrate === 'human_remnant';
   // Prefer the outside shoulder of a bend. The patrol moves along the
   // bank, leaving the inside open for a player who wants to pass.
   for (const { members, crossing } of remote) {
+    // Recheck after each relocation: two squads cannot both assume the
+    // other one will stay behind to cover the same deep prize.
+    if (deep.some((n) => members.some((l) => gap(n.position, l) <= 180) &&
+        !occupied.some((other) => !members.includes(other) && [other.a, other.b].some((p) =>
+          hasLineOfSight(original.sight, p, n.position, 180) && hasLineOfSight(grid, p, n.position, 180))))) continue;
     let best: { legs: Leg[]; score: number } | undefined;
     for (const [index, road] of roads.entries()) {
       if (crossing && index > 0) break;
+      if (index === 3 && best) break; // Only fall back to the cautious detour.
       for (let s = 180; s < road.length - 160; s += 24) {
         const p = road.at(s), ahead = road.at(s + 80);
         if (dist(p, layout.spawnPoint) < 360 || dist(p, ahead) < 40) continue;
@@ -177,14 +194,21 @@ export function placeSideWatches(
           }
           if (!legs.every(clear)) continue;
           let isolation = 360;
-          for (const leg of legs) for (const other of occupied) {
+          for (const [i, leg] of legs.entries()) for (const other of occupied) {
             if (members.includes(other)) continue;
-            isolation = Math.min(isolation, apart(leg, other));
+            const d = apart(leg, other);
+            const calls = canCall(other.actor) || canCall(members[i]!.actor);
+            // A retreat away from a side post should not immediately
+            // enter the listener's hearing range on the other bank.
+            const min = other.actor.watch!.duty === 'listener' ? rules.hearing + rules.sight :
+              other.actor.watch!.group === 0 ? e.entryGap : calls ? rules.callPx : rules.spacing;
+            isolation = Math.min(isolation, d < min ? 0 : d);
           }
-          if (isolation < rules.callPx || legs.some((l) => apart(l, occupied[0]!) < e.entryGap)) continue;
+          if (!isolation) continue;
           const visibility = preview(grid, road, s, lead);
           if (!visibility) continue;
-          const score = visibility * 8 + (isolation - rules.callPx) / 5 - Math.abs(setback - 64) + (index ? 0 : 18);
+          const score = visibility * 8 - (isolation < rules.callPx ? 200 : 0) +
+            (isolation - rules.callPx) / 5 - Math.abs(setback - 64) + (index ? 0 : 18);
           if ((!best || score > best.score) &&
               members.every((m, i) => keepsStations(m.actor, legs[i]!))) best = { legs, score };
         }

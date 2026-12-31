@@ -50,8 +50,9 @@ export function supplyRoads(
     effort[i] = 1 + exposure * exposure * 1.8 + (exposure === 1 ? 2 : 0) + Math.max(0, 48 - (margin?.[i] ?? 48)) / 8 +
       (bodyHasSupport(grid, p, 16, 16) ? 0 : bodyHasSupport(grid, p, 12, 12) ? 1.6 : 2.5);
   }
-  // A known watch makes a longer route around the same hollow attractive.
-  // Compare terrain and ordinary patrol footprints, never future pursuit.
+  // Compare a direct approach with a cautious detour around a known
+  // patrol. Both use terrain and patrol legs available before arrival.
+  const detour = effort.slice();
   for (const enemy of layout.enemySpawns) {
     if (!enemy.watch || enemy.watch.group === 0) continue;
     const [a, b] = enemy.patrol.waypoints;
@@ -65,7 +66,11 @@ export function supplyRoads(
         const x = i - a.col, y = j - a.row;
         const u = Math.max(0, Math.min(1, (x * dx + y * dy) / (dx * dx + dy * dy || 1)));
         const d = Math.hypot(x - dx * u, y - dy * u);
-        if (d < reach) effort[k] = effort[k]! + 0.46 * (1 - d / reach) ** 2;
+        if (d < reach) {
+          const risk = (1 - d / reach) ** 2;
+          effort[k] = effort[k]! + 0.46 * risk;
+          detour[k] = detour[k]! + 2.5 * risk;
+        }
       }
     }
   }
@@ -82,14 +87,14 @@ export function supplyRoads(
 
   // One search covers both journeys to contested materials.
   const prev = parents(grid, seats, supply, effort);
-  function trace(cell: number, destination: number, field: Int32Array) {
+  function trace(cell: number, destination: number, field: Int32Array, costAt = effort) {
     const line: Point[] = [], cost = [0];
     while (cell !== destination) {
       const next = field[cell]!;
       if (next < 0) return [];
       const p = point(cell);
       line.push(p);
-      cost.push(cost[cost.length - 1]! + effort[cell]! * dist(p, point(next)));
+      cost.push(cost[cost.length - 1]! + costAt[cell]! * dist(p, point(next)));
       cell = next;
     }
     line.push(point(destination));
@@ -104,7 +109,7 @@ export function supplyRoads(
         let price = 0;
         for (let j = 1; j <= steps; j++) {
           const at = { x: a.x + (b.x - a.x) * j / steps, y: a.y + (b.y - a.y) * j / steps };
-          price += effort[cellOf(at)]! * length / steps;
+          price += costAt[cellOf(at)]! * length / steps;
         }
         if (price <= 1.05 * (cost[k]! - cost[i]!) &&
             bodyDisplacementFraction(grid, a, 10, 10, b.x - a.x, b.y - a.y) === 1 &&
@@ -120,5 +125,8 @@ export function supplyRoads(
   const home = seats[exit] && dist(relic.position, layout.extractionPoint.position) > 350
     ? trace(target, exit, parents(grid, seats, exit, effort))
     : [];
-  return { seats, roads: [outbound, onward, home].map(path) };
+  // Offer the bypass last. The first three roads still decide which
+  // existing posts are far enough from frequent traffic to be reassigned.
+  const bypass = trace(from, supply, parents(grid, seats, supply, detour), detour);
+  return { seats, roads: [outbound, onward, home, bypass].map(path) };
 }
