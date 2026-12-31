@@ -10,7 +10,8 @@ import { GAME_CONSTANTS } from '@/config/constants';
 import { INFILTRATOR_FORM, REWRITER_FORM } from '@/generation/contamination-draw';
 import { mix32 } from '@/generation/seed-fork';
 import type { GeneratedRiftLayout } from '@/generation/types';
-import { bodyDisplacementFraction, bodyHasSupport } from '@/systems/ai/physical-grid';
+import { bodyHasSupport } from '@/systems/ai/physical-grid';
+import { expeditionGraph, type ExpeditionGraph } from './automatic-supply-navigation';
 import { TileGrid } from '@/systems/tile-grid';
 import type { Vector2, TileCoord } from '@/types/game-types';
 import type { ContaminantNodeDef, EnemySpawnData, KindlingNodeDef, KindlingTier } from '@/types/map-types';
@@ -41,7 +42,6 @@ export interface R100ExpeditionDefinition {
   readonly contaminant_contested_count: number;
   readonly contaminant_deep_count: number;
 }
-const DIRECTIONS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 const HALF = GAME_CONSTANTS.PLAYER.BODY_SIZE / 2;
 const TIERS = ['safe', 'contested', 'deep'] as const;
 interface RouteField { readonly distance: Float64Array; readonly parent: Int32Array; readonly seats: Uint8Array }
@@ -58,12 +58,12 @@ function center(grid: TileGrid, cell: number): Vector2 {
 function cellOf(grid: TileGrid, point: Readonly<Vector2>): number {
   return Math.floor(point.y / grid.tileSize) * grid.cols + Math.floor(point.x / grid.tileSize);
 }
-function routes(grid: TileGrid, seats: Uint8Array, starts: number | readonly number[], limit = Infinity): RouteField {
-  const size = seats.length;
+function routes(graph: ExpeditionGraph, starts: number | readonly number[], limit = Infinity): RouteField {
+  const { seats, edges, offsets, costs } = graph, size = seats.length;
   const distance = new Float64Array(size).fill(Infinity), parent = new Int32Array(size).fill(-1);
   const heap: { cell: number; distance: number }[] = [];
   const push = (cell: number, cost: number): void => {
-    let index = heap.length; heap.push({ cell, distance: cost });
+    let index = heap.length;
     while (index > 0) { const above = (index - 1) >> 1; if (heap[above]!.distance <= cost) break; heap[index] = heap[above]!; index = above; }
     heap[index] = { cell, distance: cost };
   };
@@ -86,12 +86,11 @@ function routes(grid: TileGrid, seats: Uint8Array, starts: number | readonly num
     // keep their exact parent chains. No later pop can reach a nearer seat.
     if (entry.distance > limit) break;
     if (entry.distance !== distance[cell]) continue;
-    const col = cell % grid.cols, row = Math.floor(cell / grid.cols), position = center(grid, cell);
-    for (const [dx, dy] of DIRECTIONS) {
-      const x = col + dx, y = row + dy, next = y * grid.cols + x;
-      const cost = entry.distance + Math.hypot(dx, dy) * grid.tileSize;
-      if (x < 0 || y < 0 || x >= grid.cols || y >= grid.rows || !seats[next] || cost >= distance[next]!
-        || bodyDisplacementFraction(grid, position, HALF, HALF, dx * grid.tileSize, dy * grid.tileSize) < 1) continue;
+    const mask = edges[cell]!;
+    for (let dir = 0; dir < offsets.length; dir++) {
+      if (!(mask & (1 << dir))) continue;
+      const next = cell + offsets[dir]!, cost = entry.distance + costs[dir]!;
+      if (cost >= distance[next]!) continue;
       distance[next] = cost; parent[next] = cell; push(next, cost);
     }
   }
@@ -113,10 +112,7 @@ export interface ExpeditionRetry {
 }
 function prepareExpeditionOrigin(world: MasterWorld) {
   const base = world.layout, grid = new TileGrid(base.tileMap), start = cellOf(grid, base.spawnPoint);
-  const seats = new Uint8Array(grid.cols * grid.rows);
-  for (let cell = 0; cell < seats.length; cell++)
-    seats[cell] = bodyHasSupport(grid, center(grid, cell), HALF, HALF) ? 1 : 0;
-  const field = routes(grid, seats, start);
+  const graph = expeditionGraph(grid), field = routes(graph, start);
   // An interaction ray between cell centres cannot leave their enclosing
   // rectangle. Empty windows need no per-seat ray casts. Near voids keep
   // the exact original traversal, including corner and endpoint rules.
@@ -133,7 +129,7 @@ function prepareExpeditionOrigin(world: MasterWorld) {
     const t = Math.max(0, y - radius) * stride, b = Math.min(grid.rows, y + radius + 1) * stride;
     return opaque[b + r]! - opaque[b + l]! - opaque[t + r]! + opaque[t + l]! === 0;
   };
-  return { grid, start, seats, field, clearWindow };
+  return { grid, start, graph, field, clearWindow };
 }
 export function deployR100Expedition(world: MasterWorld, definition: R100ExpeditionDefinition, searchSitePolicy?: R100SearchSitePolicy,
   frozenSupplyPolicy?: R100AutomaticSupplyPolicy, retry?: ExpeditionRetry,
@@ -143,7 +139,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
 } {
   const base = world.layout, origin = retry?.origin ?? prepareExpeditionOrigin(world);
   if (retry) retry.origin = origin;
-  const { grid, start, seats, field, clearWindow } = origin;
+  const { grid, start, graph, field, clearWindow } = origin;
   const searchSites = searchSitePolicy ? new SearchSitePlanner(world, searchSitePolicy) : undefined;
   const safePoints = world.pollution.safeRoute;
   const exitSeats: number[] = [];
@@ -151,7 +147,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
     const point = center(grid, cell);
     if (Math.hypot(point.x - base.extractionPoint.position.x, point.y - base.extractionPoint.position.y) <= base.extractionPoint.triggerRadius) exitSeats.push(cell);
   }
-  const toExit = routes(grid, seats, exitSeats), directReturn = toExit.distance[start]!;
+  const toExit = routes(graph, exitSeats), directReturn = toExit.distance[start]!;
   if (!Number.isFinite(directReturn)) throw new Error('Native production cannot reach its extraction area');
   const pollutionDistance = (point: Readonly<Vector2>): number => {
     let distance = Infinity;
@@ -223,7 +219,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
           && (tier !== 'safe' || safePoints.some(point => Math.hypot(point.x - seat.position.x, point.y - seat.position.y) < 30))
           && (!spatial || tier !== 'deep' || seat.pollutionDistance <= 100);
       }) }));
-    automaticSupply = planAutomaticSupply(grid, field.distance, automaticCandidates, definition, frozenSupplyPolicy, base.seed, spatial?.node_spacing_px ?? 52, road, districts);
+    automaticSupply = planAutomaticSupply(grid, field.distance, automaticCandidates, definition, frozenSupplyPolicy, base.seed, spatial?.node_spacing_px ?? 52, road, districts, graph);
     const slots = new Map<string, number>();
     for (const item of automaticSupply.selected) {
       const { seat, tier, kind } = item, key = `${kind}-${tier}`, slot = (slots.get(key) ?? 0) + 1;
@@ -304,7 +300,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
     // Test the ranked spawn candidates before committing an enemy to one of them.
     let seat: Seat | undefined, local: RouteField | undefined, end: Seat | undefined;
     for (const candidate of allowed) {
-      const route = routes(grid, seats, candidate.cell, patrolLimit);
+      const route = routes(graph, candidate.cell, patrolLimit);
       const patrolTargets = endpoints.filter(point => route.distance[point.cell]! >= 88 && route.distance[point.cell]! <= patrolLimit);
       patrolTargets.sort((a, b) => mix32(base.seed, `patrol-${slot}-${a.cell}`) - mix32(base.seed, `patrol-${slot}-${b.cell}`));
       if (!patrolTargets.length) continue;

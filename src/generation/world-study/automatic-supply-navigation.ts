@@ -1,9 +1,39 @@
 import { GAME_CONSTANTS } from '@/config/constants';
-import { bodyDisplacementFraction } from '@/systems/ai/physical-grid';
+import { bodyDisplacementFraction, bodyHasSupport } from '@/systems/ai/physical-grid';
 import type { TileGrid } from '@/systems/tile-grid';
 import type { R100AutomaticSupplyPolicy } from './automatic-supply-policy';
 
 const directions = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+/** All outbound, return and supply searches on an admitted terrain use
+ * this same 20px body and direction order. Never share it across terrain rolls. */
+export function expeditionGraph(grid: TileGrid) {
+  const { cols, rows, tileSize } = grid, half = GAME_CONSTANTS.PLAYER.BODY_SIZE / 2;
+  const seats = new Uint8Array(cols * rows), edges = new Uint8Array(cols * rows);
+  const offsets = directions.map(([dx, dy]) => dy * cols + dx);
+  const costs = directions.map(([dx, dy]) => Math.hypot(dx, dy) * tileSize);
+  for (let cell = 0; cell < seats.length; cell++) {
+    const position = { x: (cell % cols + .5) * tileSize, y: (Math.floor(cell / cols) + .5) * tileSize };
+    seats[cell] = Number(bodyHasSupport(grid, position, half, half));
+  }
+  for (let cell = 0; cell < seats.length; cell++) {
+    if (!seats[cell]) continue;
+    const col = cell % cols, row = Math.floor(cell / cols);
+    const position = { x: (col + .5) * tileSize, y: (row + .5) * tileSize };
+    for (let dir = 0; dir < directions.length; dir++) {
+      const [dx, dy] = directions[dir]!, x = col + dx, y = row + dy;
+      if (x < 0 || y < 0 || x >= cols || y >= rows || !seats[cell + offsets[dir]!]) continue;
+      // For a step shorter than the body width, supported endpoints cover
+      // the entire axial sweep. Four supported corners cover a diagonal.
+      // A missing corner still requires the original exact displacement test.
+      const covered = tileSize <= 2 * half && (!dx || !dy || seats[cell + dx] && seats[cell + dy * cols]);
+      if (covered || bodyDisplacementFraction(grid, position, half, half, dx * tileSize, dy * tileSize) >= 1)
+        edges[cell]! |= 1 << dir;
+    }
+  }
+  return { grid, seats, edges, offsets, costs };
+}
+export type ExpeditionGraph = ReturnType<typeof expeditionGraph>;
+
 export interface AutomaticSupplyCoverage {
   readonly maxPx: number;
   readonly p95Px: number;
@@ -34,7 +64,8 @@ export class AutomaticSupplyNavigation {
   private readonly costs: readonly number[];
   private readonly heap: Int32Array;
   private readonly heapPositions: Int32Array;
-  constructor(grid: TileGrid, originDistance: Float64Array, private readonly policy: R100AutomaticSupplyPolicy) {
+  constructor(grid: TileGrid, originDistance: Float64Array, private readonly policy: R100AutomaticSupplyPolicy,
+    terrain?: ExpeditionGraph) {
     const size = grid.cols * grid.rows;
     if (size > policy.maxBodyCells || originDistance.length !== size) this.fail('body-grid-budget');
     this.edges = new Uint8Array(size);
@@ -42,11 +73,13 @@ export class AutomaticSupplyNavigation {
     this.heapPositions = new Int32Array(size);
     this.offsets = directions.map(([dx, dy]) => dy * grid.cols + dx);
     this.costs = directions.map(([dx, dy]) => Math.hypot(dx, dy) * grid.tileSize);
-    const cells: number[] = [], distances: number[] = [];
+    const cells: number[] = [], distances = new Float64Array(size);
+    const links = terrain?.grid === grid ? terrain.edges : undefined;
     const half = GAME_CONSTANTS.PLAYER.BODY_SIZE / 2;
     for (let cell = 0; cell < size; cell++) {
       if (!Number.isFinite(originDistance[cell])) continue;
-      cells.push(cell); distances.push(originDistance[cell]!);
+      distances[cells.length] = originDistance[cell]!;
+      cells.push(cell);
       const x = cell % grid.cols, y = Math.floor(cell / grid.cols);
       const point = { x: (x + .5) * grid.tileSize, y: (y + .5) * grid.tileSize };
       for (let dir = 0; dir < directions.length; dir++) {
@@ -54,14 +87,17 @@ export class AutomaticSupplyNavigation {
         const [dx, dy] = directions[dir]!, next = cell + this.offsets[dir]!;
         if (x + dx < 0 || y + dy < 0 || x + dx >= grid.cols || y + dy >= grid.rows
           || !Number.isFinite(originDistance[next])) continue;
-        if (bodyDisplacementFraction(grid, point, half, half, dx * grid.tileSize, dy * grid.tileSize) >= 1) this.edges[cell]! |= 1 << dir;
+        // Charge each of the eight checks to this deployment even when
+        // the physical result was already computed by the outbound graph.
+        if (links ? links[cell]! & (1 << dir) :
+          bodyDisplacementFraction(grid, point, half, half, dx * grid.tileSize, dy * grid.tileSize) >= 1) this.edges[cell]! |= 1 << dir;
       }
     }
     if (!cells.length) this.fail('empty-body-domain');
-    distances.sort((a, b) => a - b);
+    distances.subarray(0, cells.length).sort();
     this.cells = cells;
     this.space = { bodyAreaPx2: cells.length * grid.tileSize ** 2,
-      originP95Px: distances[Math.ceil(distances.length * .95) - 1]!, originMaxPx: distances[distances.length - 1]! };
+      originP95Px: distances[Math.ceil(cells.length * .95) - 1]!, originMaxPx: distances[cells.length - 1]! };
   }
   emptyDistances(): Float64Array { return new Float64Array(this.edges.length).fill(Infinity); }
   distancesFrom(sources: readonly number[]): Float64Array {
@@ -121,14 +157,14 @@ export class AutomaticSupplyNavigation {
     return worst;
   }
   coverage(distance: Float64Array): AutomaticSupplyCoverage {
-    const values: number[] = [];
-    let maxPx = -1, worstCell = -1, uncovered = 0;
+    const values = new Float64Array(this.cells.length);
+    let maxPx = -1, worstCell = -1, uncovered = 0, index = 0;
     for (const cell of this.cells) {
-      const value = distance[cell]!; values.push(value);
+      const value = distance[cell]!; values[index++] = value;
       if (value > maxPx) { maxPx = value; worstCell = cell; }
       if (value > this.policy.p95CoveragePx) uncovered++;
     }
-    values.sort((a, b) => a - b);
+    values.sort();
     return { maxPx, p95Px: values[Math.ceil(values.length * .95) - 1]!, uncoveredFraction: uncovered / values.length, worstCell };
   }
   private checkWork(): void {

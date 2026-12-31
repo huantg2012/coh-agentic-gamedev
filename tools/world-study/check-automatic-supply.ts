@@ -3,7 +3,7 @@ import { TileGrid } from '../../src/systems/tile-grid';
 import { TileType } from '../../src/types/game-types';
 import { bodyHasSupport, bodyDisplacementFraction } from '../../src/systems/ai/physical-grid';
 import { createAutomaticSupplyPolicy, validAutomaticSupplyPolicy, automaticSupplyTravelEligible } from '../../src/generation/world-study/automatic-supply-policy';
-import { AutomaticSupplyNavigation, automaticSupplyBudget } from '../../src/generation/world-study/automatic-supply-navigation';
+import { AutomaticSupplyNavigation, automaticSupplyBudget, expeditionGraph } from '../../src/generation/world-study/automatic-supply-navigation';
 import { planAutomaticSupply, type AutomaticSupplyCandidate } from '../../src/generation/world-study/automatic-supply';
 import type { R100ExpeditionDefinition } from '../../src/generation/world-study/r100-expedition';
 import { findR100PatrolWindows } from '../../src/generation/world-study/r100-patrol-windows';
@@ -30,6 +30,24 @@ function navigation(grid: TileGrid, start: number) {
   const possible = Float64Array.from({length:grid.cols*grid.rows}, (_, cell) => bodyHasSupport(grid, point(grid, cell), 10, 10) ? 0 : Infinity);
   const graph = new AutomaticSupplyNavigation(grid, possible, policy);
   const origin = graph.distancesFrom([start]);
+  // The fast graph must match an independent body sweep in both directions
+  // on every edge, including the blocked corners and narrow gaps below.
+  const terrain = expeditionGraph(grid);
+  for (let cell = 0; cell < possible.length; cell++) {
+    assert.equal(terrain.seats[cell], Number(Number.isFinite(possible[cell])));
+    const from = point(grid, cell);
+    for (const [dir, offset] of terrain.offsets.entries()) {
+      const next = cell + offset, to = point(grid, next);
+      const expected = Number.isFinite(possible[cell]) && Number.isFinite(possible[next])
+        && Math.abs(from.x - to.x) <= grid.tileSize
+        && bodyDisplacementFraction(grid, from, 10, 10, to.x - from.x, to.y - from.y) === 1;
+      assert.equal(Boolean(terrain.edges[cell]! & (1 << dir)), expected, 'edge ' + cell + ' to ' + next);
+    }
+  }
+  const fast = new AutomaticSupplyNavigation(grid, possible, policy, terrain);
+  assert.deepEqual(fast.distancesFrom([start]), origin);
+  assert.deepEqual(fast.work, graph.work);
+  assert.deepEqual(fast.space, graph.space);
   return { origin, nav: new AutomaticSupplyNavigation(grid, origin, policy) };
 }
 for (const grade of ['low', 'medium', 'severe'] as const) {

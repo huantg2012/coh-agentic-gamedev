@@ -7,7 +7,7 @@ import type { Vector2 } from '@/types/game-types';
 import type { KindlingTier } from '@/types/map-types';
 import type { R100ExpeditionDefinition } from './r100-expedition';
 import { validAutomaticSupplyPolicy, type R100AutomaticSupplyPolicy } from './automatic-supply-policy';
-import { AutomaticSupplyNavigation, automaticSupplyBudget, type AutomaticSupplyCoverage } from './automatic-supply-navigation';
+import { AutomaticSupplyNavigation, automaticSupplyBudget, type AutomaticSupplyCoverage, type ExpeditionGraph } from './automatic-supply-navigation';
 
 export interface AutomaticSupplyCandidate {
   readonly cell: number;
@@ -56,9 +56,9 @@ function roadMark(road: readonly Vector2[], percent: number): Vector2 {
 
 export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array, candidates: readonly AutomaticSupplyCandidate[],
   definition: R100ExpeditionDefinition, policy: R100AutomaticSupplyPolicy, seed: number, nodeSpacingPx: number,
-  road?: readonly Vector2[], districts?: RiftDistrictPolicy): AutomaticSupplyPlan {
+  road?: readonly Vector2[], districts?: RiftDistrictPolicy, terrain?: ExpeditionGraph): AutomaticSupplyPlan {
   if (!validAutomaticSupplyPolicy(policy) || policy.grade !== definition.grade_id) throw new Error('Invalid frozen automatic supply policy or grade');
-  const navigation = new AutomaticSupplyNavigation(grid, originDistance, policy), coverageDistance = navigation.emptyDistances();
+  const navigation = new AutomaticSupplyNavigation(grid, originDistance, policy, terrain), coverageDistance = navigation.emptyDistances();
   const quotas: Quota[] = (['safe', 'contested', 'deep'] as const).flatMap(tier => (['kindling', 'contaminant'] as const).map(kind => ({
     tier, kind, remaining: kind === 'kindling' && tier === 'safe' ? Math.max(policy.earlyFuelNodes, definition.kindling_safe_count) : definition[`${kind}_${tier}_count`],
   })));
