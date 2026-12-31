@@ -247,11 +247,9 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   // Every original body sample remains an obligation until fixed source/shore
   // or a chosen H/S proves it covered; clipped cell averages cannot drop it.
   const points=bodyField.points,words=Math.ceil(points.length/32),required=new Uint32Array(words);
-  let cols=0,gridRows=0;for(const point of points){cols=Math.max(cols,point.gx+1);gridRows=Math.max(gridRows,point.gy+1);}
-  const lookup=new Int32Array(cols*gridRows).fill(-1);
+  const { cols, rows: gridRows, lookup } = bodyField.grid;
   const coverLimit=spatial.policy.maxEmptyRadiusPx-Math.SQRT2*4;
   points.forEach((point,index)=>{
-    lookup[point.gy*cols+point.gx]=index;
     if(Math.min(point.source,point.margin)>coverLimit)required[index>>>5]=required[index>>>5]!|(1<<(index&31));
   });
   const project = sweeps === 'per-primitive' && sites.every(s => s.x % 8 === 0 && s.y % 8 === 0)

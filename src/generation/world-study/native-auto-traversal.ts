@@ -69,14 +69,29 @@ export function createNativeAutoTraversalTemplate(primitives:readonly NativeSpat
     },
   };
 }
-export function createNativeAutoConnectivity(points:readonly {readonly gx:number;readonly gy:number}[],spawn:Point,spacing=8){
-  const cols=Math.max(...points.map(p=>p.gx))+1,rows=Math.max(...points.map(p=>p.gy))+1,lookup=new Int32Array(cols*rows).fill(-1);
-  points.forEach((point,index)=>{lookup[point.gy*cols+point.gx]=index;});
+/** Point indices are fixed throughout assignment. Only the availability
+ * and swept edge masks change between proposals. Use one row-major lookup
+ * and one neighbour table for connectivity, cover and route measurement. */
+export function createNativeAutoGrid(points: readonly { readonly gx: number; readonly gy: number }[]) {
+  let cols = 0, rows = 0;
+  for (const p of points) { cols = Math.max(cols, p.gx + 1); rows = Math.max(rows, p.gy + 1); }
+  const lookup = new Int32Array(cols * rows).fill(-1);
+  points.forEach((p, i) => { lookup[p.gy * cols + p.gx] = i; });
+  const neighbors = new Int32Array(points.length * 8).fill(-1);
+  for (let index = 0; index < points.length; index++) {
+    const point = points[index]!;
+    for (let direction = 0; direction < 8; direction++) {
+      const [dx, dy] = NATIVE_SPATIAL_DIRECTIONS[direction]!;
+      const x = point.gx + dx, y = point.gy + dy;
+      if (x >= 0 && y >= 0 && x < cols && y < rows) neighbors[index * 8 + direction] = lookup[y * cols + x]!;
+    }
+  }
+  return { cols, rows, lookup, neighbors };
+}
+export function createNativeAutoConnectivity(points:readonly {readonly gx:number;readonly gy:number}[],spawn:Point,spacing=8,
+  grid = createNativeAutoGrid(points)){
+  const { cols, rows, lookup, neighbors } = grid;
   const start=lookup[Math.floor(spawn.y/spacing)*cols+Math.floor(spawn.x/spacing)]??-1;
-  const neighbors=new Int32Array(points.length*8).fill(-1);
-  points.forEach((point,index)=>NATIVE_SPATIAL_DIRECTIONS.forEach(([dx,dy],direction)=>{
-    const x=point.gx+dx,y=point.gy+dy;if(x>=0&&y>=0&&x<cols&&y<rows)neighbors[index*8+direction]=lookup[y*cols+x]!;
-  }));
   const seen=new Uint32Array(points.length),queue=new Int32Array(points.length);let epoch=0;
   const region = new Uint32Array(points.length);
   const reverse = NATIVE_SPATIAL_DIRECTIONS.map(([x,y]) =>
@@ -170,6 +185,7 @@ export function createNativeCoverProjector(points: readonly NativeAutoBodyPoint[
 
 export interface NativeAutoBodyField {
   readonly points:readonly NativeAutoBodyPoint[];
+  readonly grid: ReturnType<typeof createNativeAutoGrid>;
   readonly baseLinks:Uint8Array;
   readonly connected:ReturnType<typeof createNativeAutoConnectivity>;
 }
@@ -179,10 +195,11 @@ export function createNativeAutoBodyField(ground:NativeAutoGroundField,source:Na
   for(let gy=0;gy*8+4<frame[1];gy++)for(let gx=0;gx*8+4<frame[0];gx++){
     const point={x:gx*8+4,y:gy*8+4};
     if(!ground.supportsBody(point)||!template.supported(point.x,point.y))continue;
-    points.push({...point,gx,gy,margin:ground.margin(point),source:nativePrimitiveDistance(source,point.x,point.y)});
+    points.push({x:point.x,y:point.y,gx,gy,margin:ground.margin(point),source:nativePrimitiveDistance(source,point.x,point.y)});
     links.push(ground.links(point)&template.links(point.x,point.y));
   }
-  const baseLinks=Uint8Array.from(links),connected=createNativeAutoConnectivity(points,spawn);
+  const grid = createNativeAutoGrid(points);
+  const baseLinks=Uint8Array.from(links),connected=createNativeAutoConnectivity(points,spawn,8,grid);
   if(!connected(new Uint8Array(points.length).fill(1),baseLinks))throw new Error('Automatic initial source and shore have disconnected body domain');
-  return{points,baseLinks,connected};
+  return { points, grid, baseLinks, connected };
 }

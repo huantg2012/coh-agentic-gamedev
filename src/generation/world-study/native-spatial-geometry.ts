@@ -36,13 +36,16 @@ export function nativeVoidCellBoundary(cells:readonly number[],cols:number,rows:
 }
 
 export function nativePrimitiveTree(items: readonly NativeSpatialPrimitive[]): NativeSpatialBvh {
-  const bounds = {minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity};
-  for (const item of items) {bounds.minX = Math.min(bounds.minX, item.minX); bounds.minY = Math.min(bounds.minY, item.minY); bounds.maxX = Math.max(bounds.maxX, item.maxX); bounds.maxY = Math.max(bounds.maxY, item.maxY);}
-  if (items.length <= 8) return {...bounds, items};
-  const horizontal = bounds.maxX - bounds.minX >= bounds.maxY - bounds.minY;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const item of items) {
+    minX = Math.min(minX, item.minX); minY = Math.min(minY, item.minY);
+    maxX = Math.max(maxX, item.maxX); maxY = Math.max(maxY, item.maxY);
+  }
+  if (items.length <= 8) return { minX, minY, maxX, maxY, items };
+  const horizontal = maxX - minX >= maxY - minY;
   const sorted = [...items].sort((a, b) => horizontal ? a.minX + a.maxX - b.minX - b.maxX : a.minY + a.maxY - b.minY - b.maxY);
   const middle = Math.floor(sorted.length / 2);
-  return {...bounds, left: nativePrimitiveTree(sorted.slice(0, middle)), right: nativePrimitiveTree(sorted.slice(middle))};
+  return { minX, minY, maxX, maxY, left: nativePrimitiveTree(sorted.slice(0, middle)), right: nativePrimitiveTree(sorted.slice(middle)) };
 }
 function segmentDistanceSq(x: number, y: number, ax: number, ay: number, bx: number, by: number): number {
   const dx = bx - ax, dy = by - ay, size = dx * dx + dy * dy;

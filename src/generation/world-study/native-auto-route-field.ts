@@ -7,14 +7,17 @@
 export function createNativeAutoRouteField(
   points: readonly { readonly gx: number; readonly gy: number }[],
   spacing: number,
+  neighbors?: Int32Array,
 ) {
   const count = points.length;
-  const lookup = new Map(points.map((point, index) => [`${point.gx}:${point.gy}`, index]));
-  const directions = [[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]] as const;
-  const links = new Int32Array(count * 8).fill(-1);
-  points.forEach((point, index) => directions.forEach(([dx, dy], direction) => {
-    links[index * 8 + direction] = lookup.get(`${point.gx + dx}:${point.gy + dy}`) ?? -1;
-  }));
+  const links = neighbors ?? new Int32Array(count * 8).fill(-1);
+  if (!neighbors) {
+    const lookup = new Map(points.map((point, index) => [`${point.gx}:${point.gy}`, index]));
+    const directions = [[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]] as const;
+    points.forEach((point, index) => directions.forEach(([dx, dy], direction) => {
+      links[index * 8 + direction] = lookup.get(`${point.gx + dx}:${point.gy + dy}`) ?? -1;
+    }));
+  }
   const corners = [[0,1],[1,2],[2,3],[3,0]] as const;
   const distance = new Int32Array(count);
   const next = new Int32Array(count), previous = new Int32Array(count);

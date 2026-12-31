@@ -1,8 +1,7 @@
 /** Construction targets are concrete missing spatial functions, never an
  * integral score that can trade one long empty band against another region. */
-import {NATIVE_SPATIAL_DIRECTIONS} from './native-spatial-geometry';
 import {createNativeAutoRouteField} from './native-auto-route-field';
-import type {NativeAutoBodyField} from './native-auto-traversal';
+import { createNativeAutoGrid, type NativeAutoBodyField } from './native-auto-traversal';
 import type {NativeSpatialPolicy} from './native-spatial-types';
 import type {NativeAutoCoverageScore} from './native-auto-refinement';
 export interface NativeAutoCoverageMeasure {
@@ -12,15 +11,11 @@ export interface NativeAutoCoverageMeasure {
   readonly deepBounds:readonly[number,number,number,number]|undefined;
 }
 export function createNativeAutoCoverage(body:NativeAutoBodyField,policy:NativeSpatialPolicy,deepSpanDiagnosticOnly=false){
-  const points=body.points,count=points.length,cols=Math.max(...points.map(p=>p.gx))+1,rows=Math.max(...points.map(p=>p.gy))+1;
-  const lookup=new Int32Array(cols*rows).fill(-1);points.forEach((point,index)=>lookup[point.gy*cols+point.gx]=index);
-  const neighbors=new Int32Array(count*8).fill(-1);
-  points.forEach((point,index)=>NATIVE_SPATIAL_DIRECTIONS.forEach(([dx,dy],direction)=>{
-    const x=point.gx+dx,y=point.gy+dy;if(x>=0&&x<cols&&y>=0&&y<rows)neighbors[index*8+direction]=lookup[y*cols+x]!;
-  }));
+  const points = body.points, count = points.length;
+  const { cols, rows, lookup, neighbors } = body.grid ?? createNativeAutoGrid(points);
   const deep=new Uint8Array(count),inner=new Uint8Array(count),wide=new Uint8Array(count),seen=new Uint8Array(count),queue=new Int32Array(count);
   const wideLabels=new Int32Array(count),previous=new Int32Array(count);
-  const route=createNativeAutoRouteField(points,8),targetSources=new Float32Array(count).fill(Infinity);
+  const route=createNativeAutoRouteField(points,8,neighbors),targetSources=new Float32Array(count).fill(Infinity);
   const components=(mask:Uint8Array,links:Uint8Array,labels?:Int32Array)=>{
     seen.fill(0);labels?.fill(-1);let maxSpan=0,largest=0,target=-1,total=0,largestLabel=-1;
     let bounds:readonly[number,number,number,number]|undefined;const sizes:number[]=[];
