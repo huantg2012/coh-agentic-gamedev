@@ -690,7 +690,8 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
       missingStation = station === -1 && args.has('station');
       state.searchReview = missingStation ? {} : { index: Math.max(0, station) };
     }
-    state.itinerary = pace && args.get('itinerary') === 'detour' ? 'detour' : 'main';
+    state.itinerary = pace && args.get('itinerary') === 'exit' && restored.record.revision >= 16
+      ? 'exit' : pace && args.get('itinerary') === 'detour' ? 'detour' : 'main';
     if (pace) {
       params.set('analysis', 'pace');
       params.set('itinerary', state.itinerary);
@@ -1072,23 +1073,23 @@ el('panel').onclick = (e) => {
     b.textContent = report.hidden ? '对比两条路线' : '收起路线对照';
     return;
   }
-  if (b.dataset.watchJump && !state.comparing) {
-    const route = b.dataset.watchRoute;
-    if (route !== 'main' && route !== 'detour') return;
+  if ((b.dataset.watchJump || b.id === 'check-exit') && !state.comparing) {
+    const route = b.id === 'check-exit' ? 'exit' : b.dataset.watchRoute;
+    if (route !== 'main' && route !== 'detour' && route !== 'exit') return;
     selectStage('survey', draft);
     state.tool = 'pan';
     state.searchReview = undefined;
     state.analysis = 'pace';
     state.trace = [];
-    state.watchGroup = Number(b.dataset.watchJump);
+    state.watchGroup = route === 'exit' ? undefined : Number(b.dataset.watchJump);
     state.itinerary = route;
     state.way = 'ground';
-    state.tick = Number(b.dataset.moment);
+    state.tick = route === 'exit' ? 0 : Number(b.dataset.moment);
     state.routeChoice = -1;
     rehearsalLayers();
     plan.fit();
     view(false);
-    el('clock').focus();
+    (document.getElementById('clock') ?? el('destination')).focus();
     return;
   }
   if (b.dataset.watchChange && !state.comparing && (b.dataset.path === 'before' || b.dataset.path === 'after')) {
@@ -1339,6 +1340,8 @@ el('panel').onchange = (e) => {
     el('post').focus({ preventScroll: true });
   } else if (id === 'destination') {
     state.itinerary = value as PanelState['itinerary'];
+    if (state.itinerary === 'exit') state.way = 'ground';
+    state.watchGroup = undefined;
     state.tick = 0;
     view(!!state.routeEye, state.routeEye);
     el(id).focus({ preventScroll: true });

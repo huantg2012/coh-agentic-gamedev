@@ -8,6 +8,7 @@ import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { createServer } from 'vite';
 
+const direct = process.env.TRIAL_DIRECT === '1';
 const eyes = !!process.env.TRIAL_EYES;
 const intervals = !!process.env.TRIAL_INTERVALS;
 const contactCases = { 'crystal-fibre': 2, 'cinder-ridge': 13, 'ruptured-film': 92 };
@@ -84,7 +85,7 @@ try {
         ? examples[world]
         : intervals
           ? [world === 'crystal-fibre' ? 'severe' : 'medium', contactCases[world]]
-          : [eyes || patrols ? 'severe' : 'low', patrols ? 156 : seeds.get(world)];
+          : [direct || eyes || patrols ? 'severe' : 'low', patrols ? 156 : seeds.get(world)];
       url.search = new URLSearchParams({ world, seed: String(seed), grade });
       await page.goto(url.href, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#trial:enabled');
@@ -120,6 +121,14 @@ try {
         const file = JSON.parse(await readFile(path, 'utf8'));
         if (await page.isVisible('#downloaded')) await page.click('#downloaded');
         return { path, file };
+      }
+      if (direct) {
+        const { checkDirect } = await import('./check-direct-browser.mjs');
+        await checkDirect({ page, world, touch, capture, previewImage, difference, saveDraft, ready });
+        assert.deepEqual(errors, []);
+        assert.deepEqual(storage, []);
+        console.log(world, touch ? '320 touch' : 'desktop', 'direct return passed, native storage calls', storage.length);
+        continue;
       }
       if (eyes) {
         const { checkRouteEye } = await import('./check-route-eye.mjs');

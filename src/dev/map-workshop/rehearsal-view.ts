@@ -58,16 +58,55 @@ function comparePatrols(book: Rehearsal, path: Journey) {
     </div>`;
 }
 
+function exitPanel({ result, reference, identified }: NonNullable<Rehearsal['direct']>) {
+  function row(name: string, radius: number, seen: number, gap: typeof reference) {
+    const duration = gap.length * patrolStepMs;
+    const jump = (tick: number, title: string) =>
+      '<button type="button" data-exit-tick="' +
+      tick +
+      '" aria-label="' +
+      name +
+      ' · 定位空段' +
+      title +
+      '">' +
+      seconds(tick * patrolStepMs) +
+      '</button>';
+    return (
+      '<div><span>' +
+      name +
+      '<small>' +
+      metresText(radius) +
+      '</small></span><strong>' +
+      seen +
+      ' 人</strong>' +
+      '<span>' +
+      seconds(duration) +
+      ' 秒</span><div>' +
+      (duration ? jump(gap.first, '起点') + '–' + jump(gap.first + gap.length, '终点') : '全程可见') +
+      '</div></div>'
+    );
+  }
+  const { openingSight } = result;
+  return (
+    '<div id="exit-review"><div><b>前方视距</b><span>见过</span><span>最长空段</span><span>起止（秒）</span></div>' +
+    row('开局', openingSight.radiusPx, openingSight.seen, identified) +
+    row('固定', result.referenceRadiusPx, result.seen, reference) +
+    '</div>' +
+    '<small>先在原地观察两秒，再沿地面撤离，途中不翻找。点击起止时刻可查看最长空段。开局视距由污染档位决定，固定视距用来比较各档。每名守卫只计一次，瞥见也算。</small>'
+  );
+}
+
 export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
   if (s.model && !s.routeEye)
     return '<p>回到平面图后可以拖动时间，查看沿途的巡逻位置和视线。</p><button id="edit">回到平面图</button>';
   const approach = s.stage === 'enemies' && s.searchReview?.approach;
-  const opts = approach ? [] : facilities(f).filter((q) => q.type !== 'supply' && !q.hidden);
+  const direct = !approach && s.itinerary === 'exit';
+  const opts = approach || direct ? [] : facilities(f).filter((q) => q.type !== 'supply' && !q.hidden);
   const controls = approach
     ? '<button type="button" class="row" id="back-station">返回翻找站位</button>' +
       '<p>从出生点步行至翻找站位。只走地面，不计等待、翻找和撤离。</p>'
     : '<div class="path-controls"><select id="destination" aria-label="搜撤目标">' +
-      (['main', 'detour'] as const)
+      (f.record.revision >= 16 ? ['main', 'detour', 'exit'] as const : ['main', 'detour'] as const)
         .map(
           (k) =>
             '<option value="' +
@@ -99,7 +138,8 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
       '</div>';
   const session = playback(f, s, c);
   if (!session)
-    return controls + '<p class="error">所选路线或巡逻无法走通。请检查地图标出的冲突和缺失的目标。</p>';
+    return controls + (direct ? '<p class="error">没有可连续步行的直达地面路线。请检查地图冲突、桥坡和岸边净空。</p>' :
+      '<p class="error">所选路线或巡逻无法走通。请检查地图标出的冲突和缺失的目标。</p>');
   const { book, path, index } = session;
   const site = opts.find(p => p.id === s.facilityId);
   const delta = site && routeChange(book.baseline, path, site, s.way);
@@ -127,7 +167,7 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
             '" aria-pressed="' +
             (j === path) +
             '"><b>' +
-            wayName[way] +
+            (book.direct ? '直达撤离' : wayName[way]) +
             '</b><span>' +
             seconds(j.duration) +
             '</span><span>' +
@@ -149,11 +189,11 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
     return bars.join('');
   }
   return (
-    controls +
+    controls + (book.direct ? exitPanel(book.direct):'') +
     '<div class="routes outcomes"><div><b>单位 · 秒</b><span>全程</span><span>单向观察</span><span>暴露</span></div>' +
     compare +
     '</div>' + comparison +
-    '<small class="route-facts">沿途可辨认 ' +
+    (book.direct ? '<small class="route-facts">沿途环顾可辨认 ' : '<small class="route-facts">沿途可辨认 ') +
     path.seen +
     ' 人，可能被 ' +
     path.observers +
@@ -187,7 +227,7 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
       : '') +
     '<p class="path-key"><b>单向观察</b>　环顾可辨认守卫，没人能看见你。<br><b>暴露</b>　至少一名守卫的视线覆盖当前位置。<br><b>天气掩声</b>　晴天能听到的脚步，现在没有守卫能听到。仍可能被看见。</p>' +
     '<details><summary>试算条件和范围</summary><p>每 0.1 秒取样，按基础步速行走。' +
-    (approach ? '途中不翻找。' : '每个指定物资点停 1.2 秒。') +
+    (direct ? '直达路线按段取整步数，夹角按行进方向测量，守卫连续往返。前方视距两行不统计抵达后的画面。' : approach ? '途中不翻找。' : '每个指定物资点停 1.2 秒。') +
     '污染固定为 15，同化为 0。守卫按未警戒的巡逻速度、停步和视锥计算。下方时间带按行程天气、屋檐、桥面、墙体和各守卫的听距计算移动脚步。点两个时长可跳到相应路段。停步翻找不算脚步。未模拟感知积累、警戒、装备、战斗和追击，进入听距或视线不代表已经被发现。</p></details>'
   );
 }
@@ -234,12 +274,22 @@ export function mountPlayback(
     slider!.value = String(n);
     label.textContent = seconds(row.elapsed) + ' / ' + seconds(path.duration) + ' 秒';
     const observers = book.guards.filter((_, j) => row.flags[j]! & 2).map((p) => p.name);
-    const here = row.stop ? '翻找 · ' + row.stop : row.layer ? '桥面' : '地面';
+    const here = row.waiting ? '出发前观察' : row.stop ? '翻找 · ' + row.stop : row.layer ? '桥面' : '地面';
     detail.replaceChildren(
       document.createTextNode(here + '　已走 ' + metresText(row.walked)),
       document.createElement('br'),
       document.createTextNode('环顾可辨认 ' + row.sees + ' 人　能看见你 ' + row.exposed + ' 人'),
     );
+    if (book.direct) {
+      const frame = book.direct.frames[n]!;
+      const lines = document.createElement('span');
+      lines.id = 'exit-sight';
+      lines.textContent =
+        n === end
+          ? '到达撤离点'
+          : '前方可见 · 开局 ' + frame.identified.length + ' 人　固定 ' + frame.reference.length + ' 人';
+      detail.append(document.createElement('br'), lines);
+    }
     const who = document.createElement('span');
     who.style.color = ink(row);
     who.textContent = observers.length
@@ -265,7 +315,7 @@ export function mountPlayback(
       (recognition < 1
         ? '（重污染 ' + Math.round(100 * recognition) + '% × 天气 ' + Math.round(100 * row.stepRange) + '%）'
         : '') +
-      (row.stop || n === end
+      (row.waiting || row.stop || n === end
         ? ' · 已停步'
         : heard.length
           ? ' · 范围内有' + heard.join('、')
@@ -309,6 +359,15 @@ export function mountPlayback(
           return;
         }
       }
+    };
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-exit-tick]')) {
+    button.onclick = () => {
+      stop();
+      const tick = Number(button.dataset.exitTick);
+      locate(path.samples[tick]!);
+      update(tick);
+      slider.focus({ preventScroll: true });
     };
   }
   const jump = document.getElementById('jump-facility');

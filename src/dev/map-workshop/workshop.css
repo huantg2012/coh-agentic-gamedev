@@ -815,6 +815,43 @@ summary {
 .path-controls select:last-child {
   flex: 1.45;
 }
+#exit-review {
+  margin: 12px 0 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#exit-review > div {
+  display: grid;
+  grid-template-columns: 1fr .75fr 1fr minmax(112px, 1.7fr);
+  align-items: center;
+  gap: 4px;
+  text-align: right;
+  padding: 6px 0;
+  border-bottom: 1px solid #314646;
+}
+#exit-review > div > :first-child {
+  text-align: left;
+}
+#exit-review > div:first-child, #exit-review small {
+  color: var(--muted);
+}
+#exit-review small {
+  display: block;
+  font-size: 11px;
+}
+#exit-review strong {
+  color: var(--sea);
+}
+#exit-review button {
+  min-width: 42px;
+  margin-inline: 2px;
+  padding: 7px 2px;
+  font-size: 12px;
+}
+#check-exit {
+  margin-top: 8px;
+  width: 100%;
+}
 .outcomes > * {
   grid-template-columns: 1.2fr 1fr 1.2fr 1fr;
 }

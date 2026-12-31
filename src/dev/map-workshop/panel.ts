@@ -295,6 +295,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
           n('loot')) +
       '</p>' +
       (enemy && !s.model ? changesPanel(f, !!s.compareWatches) : '') +
+      (enemy && !s.model && f.record.revision >= 16 ? '<button type="button" id="check-exit">查看直达撤离路线</button>' : '') +
       (enemy && !s.model ? searchReviewPanel(f, s.searchReview) : '') +
       '<label class="row">放置<select id="choice">' +
       list

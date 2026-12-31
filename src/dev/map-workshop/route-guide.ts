@@ -14,7 +14,8 @@ export interface RouteGuide {
 // Detach only the player path. The recorder never needs to retain predicted
 // enemy positions, visibility masks, or a copy of the workshop field.
 export function routeGuide(route: RouteKind, way: Travel, journey: Journey): RouteGuide {
-  return guidedPath(routeName[route] + ' · ' + wayName[way], journey, 'exit');
+  const label = route === 'exit' ? routeName.exit : routeName[route] + ' · ' + wayName[way];
+  return guidedPath(label, journey, 'exit');
 }
 
 export function stationGuide(name: string, journey: Journey): RouteGuide {
@@ -186,7 +187,9 @@ export function trialGuide({ guide, paper, unit }: GuidedTrial, focus: () => voi
   panel.querySelector('strong')!.textContent = guide.label;
   panel.querySelector('span')!.textContent = guide.destination === 'station'
     ? '○ 翻找站位　灰线在另一层　到位长按 E'
-    : '■ 搜索点　○ 撤离点　灰线在另一层';
+    : guide.marks.some((m) => m.stop)
+      ? '■ 搜索点　○ 撤离点　灰线在另一层'
+      : '○ 撤离点　沿地面前进，不翻找';
   panel.hidden = toggle.hidden = false;
   toggle.setAttribute('aria-pressed', 'true');
   function update(p?: VisitSample) {
