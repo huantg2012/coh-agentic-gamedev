@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "feature": "COH-F017",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
+  "reviewed": [
+    "src/systems/crystal/colonies.ts"
+  ],
+  "approved": {
+    "src/systems/crystal/colonies.ts": {
+      "sha": "b0533941e7a131bddf15d2ceb32fce7db29684578494a91ae0ff2ff797d88ee9",
+      "shape": "d4139f2eadbff26f06d192933d9fcadcf31ab3aa0bde05628b6fd36ae99d49d2"
+    }
+  }
+}

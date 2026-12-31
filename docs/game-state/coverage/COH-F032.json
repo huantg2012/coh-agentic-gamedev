@@ -2,15 +2,24 @@
   "version": 2,
   "feature": "COH-F032",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
   "reviewed": [
-    "src/ui/dom/rift-hud.ts"
+    "src/systems/crystal/battle-readout.ts",
+    "src/systems/crystal/gear-readout.ts"
   ],
   "approved": {
     "src/ui/dom/rift-hud.ts": {
       "sha": "b001d073823af2dd2a63f9840fcfbe4af95e2daa6105c2a1581486afc9cf7fad",
       "shape": "d0e5c50c11059f55c0e82d6bb42f69e64aa3810d617eeb336daa313b87f3db76",
       "remaining": "de265aca6b129a27ca6cd4ad4c884444a6a41bbf3eef0cd1ca37c3a051eea65c"
+    },
+    "src/systems/crystal/battle-readout.ts": {
+      "sha": "63b1b095cbd4f040c27520c0f19e1248777f20480a710109d1b129f4c83998fc",
+      "shape": "49cfd28aaa5e06904a348b4f865231bbc3668b9d53074a3222513e8fe36889d6"
+    },
+    "src/systems/crystal/gear-readout.ts": {
+      "sha": "2581d0cae4ba79441825cfa24d930f8db1809c9fed98167ffcde1a00c0c19894",
+      "shape": "641f9905634377931a3bb17d87ee697df181b69165c04688f41cd481776576ce"
     }
   }
 }

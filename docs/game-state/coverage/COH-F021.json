@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "feature": "COH-F021",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
+  "reviewed": [
+    "src/systems/catalog-ability-runtime.ts",
+    "src/systems/tool-presentation.ts",
+    "src/systems/tool-system.ts",
+    "src/systems/tool-targeting.ts",
+    "src/types/inventory-types.ts"
+  ],
+  "approved": {
+    "src/systems/catalog-ability-runtime.ts": {
+      "sha": "429aff167506eb2f21b2e5fbb2bdd27afb67c239ff28eb793f1ebf8e5fd0b819",
+      "shape": "40a84140e1aff9e01ac005d7da06597560f8917418fb394eb0d87577cc25fd2d"
+    },
+    "src/systems/tool-presentation.ts": {
+      "sha": "a89df69ef3f3d94520de56c33848568bad8f57a34f7b4c704bffe152dd0470e4",
+      "shape": "d34c1b72c70c6cabe1fbe7d3da4b480f8b052635cb62d5c6d365b982b9b04c8c"
+    },
+    "src/systems/tool-system.ts": {
+      "sha": "1dfb2fea7d5a10db3407f1ce73340698a22cd536036bd9436320483a9d92547e",
+      "shape": "9599d006f88b5f8a32ea3fa858d0d18f7bdc725ab730f1721febbc0e303e26be"
+    },
+    "src/systems/tool-targeting.ts": {
+      "sha": "00031fec0e141d14c6cdfd49de2828253649d9f06b081d8e087173894f72a409",
+      "shape": "6a26457c1dc65ea48191d25d7e1622252021691278c4b2b8a805b4397e30a2ec"
+    },
+    "src/types/inventory-types.ts": {
+      "sha": "a72f27990d79e960b9544f0d5cec0932978f92b36bf25d13eb80db2770fd40ad",
+      "shape": "8260b3b4b3906dc1e7d16d5195e1f9967955b82d0ccdd5fb28c9470eaf678e51"
+    }
+  }
+}

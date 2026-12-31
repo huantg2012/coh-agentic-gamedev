@@ -2,14 +2,14 @@
   "version": 2,
   "feature": "COH-F010",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
   "reviewed": [
     "src/systems/inventory-store.ts"
   ],
   "approved": {
     "src/systems/inventory-store.ts": {
-      "sha": "707b1a7276e0019c8643f86208379537dfccf040d0fbedae3ee339c2cc37461c",
-      "shape": "4d7709f718a0b3238a1d9668084f21df78f12fd312aba6f9909397b4ae23ea1d"
+      "sha": "bd40f82784eb553f2fec7933cf5d9cb5c1225b13f24eed2c53cef8488b008556",
+      "shape": "81e2b20fa8b435b5e110fe883e902edd43c0952cd1edf5466b72ea1538ea68ed"
     }
   }
 }

@@ -2,14 +2,34 @@
   "version": 2,
   "feature": "COH-F009",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "5f293a23569c8bfcc7e21591cc4bb64a6038d5bf",
+  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
   "reviewed": [
-    "docs/specs/system-player-weapons.md"
+    "docs/specs/system-combat.md",
+    "src/dev/spatial-study/stage/bridge.ts",
+    "src/systems/combat-system.ts",
+    "src/systems/crystal/fracture.ts"
   ],
   "approved": {
     "docs/specs/system-player-weapons.md": {
       "sha": "15f148fb3d6ca3aa01348e6e4097c693b768d512d5f91923d6d171a27b995424",
       "shape": null
+    },
+    "docs/specs/system-combat.md": {
+      "sha": "0c84c3028f788d16880c555d936ccbd303aecefc961c81eedf98d0b1318d3de4",
+      "shape": null
+    },
+    "src/dev/spatial-study/stage/bridge.ts": {
+      "sha": "c78fbb9ff92f78f0d781fbf4391655c35e5bdf27b4b92e14e2415e02f6609aff",
+      "shape": "8b2db71c724b195cdbb3fb368fb010842b6ca7f126ff4ae7f78bb710fb24336a"
+    },
+    "src/systems/combat-system.ts": {
+      "sha": "00fbf4a738421d127c4f5cce2cc10d7bb1069d0e6318e4e04972cf064f5da050",
+      "shape": "fcb1edc3ebece1c7e9b87968db6cc42b817c5e8584adefb8d83d8e80b9cba2a3",
+      "remaining": "98d939d99b9161342f7ba78de088f31081511985e054d225be7b927145f84625"
+    },
+    "src/systems/crystal/fracture.ts": {
+      "sha": "4c5b2e50868b5a63cd1c39e0a8c8eaf0eb70ff0b7c82518e467b64cf69f5d3c6",
+      "shape": "03995e44913203d9951396c345ab3bdf68e68e1100b7a8f1648540d10bac3a50"
     }
   }
 }

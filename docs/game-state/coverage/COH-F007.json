@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "feature": "COH-F007",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
+  "reviewed": [
+    "src/generation/world-study/r100-package.ts",
+    "src/systems/crystal/absences.ts",
+    "src/systems/crystal/actors.ts",
+    "src/systems/crystal/field-focus.ts",
+    "src/systems/tile-grid.ts",
+    "src/systems/visibility-system.ts",
+    "src/utils/grid-raycast.ts"
+  ],
+  "approved": {
+    "src/generation/world-study/r100-package.ts": {
+      "sha": "0e98d5d90f901e69f90709f8429e8e01e2e6dfbae96b3a7ba47db83d3c7ac956",
+      "shape": "9e02879f070b5a13debf02c19ded46d2ebfce2a41be231f1c4524079b8d72e01"
+    },
+    "src/systems/crystal/absences.ts": {
+      "sha": "36e2275aad990dae3193a34bc535ed1f3fd6306b94d53c1d8bd801c201e1a0ba",
+      "shape": "28d3bc6ff225dfce877b615901037ac5fc1322c8ae6a3881cbfef27fbf76feed"
+    },
+    "src/systems/crystal/actors.ts": {
+      "sha": "2d594d0284779d0301a28617395fff4428842d825fd67be866613b656a8b512c",
+      "shape": "dfa76f3037e2ee00aa66b143c069442d6b8c2acc81630779e99d6b6f8604004e"
+    },
+    "src/systems/crystal/field-focus.ts": {
+      "sha": "4334f28634253dfde4f8ef3715ae8acd6597a77542594d08277202204a9a34e6",
+      "shape": "f5479bf7467146f07eb52bbe48ca6965fb95cfeddf55de1dd867ca9d24e349bf"
+    },
+    "src/systems/tile-grid.ts": {
+      "sha": "befced2f9cd3163f42b26006a43469462df3649927aa15e9ba250747a2489cf9",
+      "shape": "31639d1537cd86178b9024e3d9dfc65369fe6db80d69f9fb22903d089fff2068"
+    },
+    "src/systems/visibility-system.ts": {
+      "sha": "d9529d82c38645ae227b2bfe74a55651209c69f1e67c74046d76af7c56decb28",
+      "shape": "262b0a6b4cd31c3bee91ec35a9ffbbb20f0bba48bcb33b24edcefb27d2afd296"
+    },
+    "src/utils/grid-raycast.ts": {
+      "sha": "7c4a703d8cb028354fb550800bc1a3a110aca1a450bd3f336c1874596dd0238b",
+      "shape": "7ee8455ed763d1b7b8992d7568fddbf2776d772e81fcfd2b54d1791675d39c31"
+    }
+  }
+}

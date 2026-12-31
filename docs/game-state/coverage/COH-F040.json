@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "feature": "COH-F040",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
+  "reviewed": [
+    "src/systems/crystal/creature-screen.ts"
+  ],
+  "approved": {
+    "src/systems/crystal/creature-screen.ts": {
+      "sha": "9981bbd1702631316f102a4d53705248bbe5345089edab060be274eedb24ddad",
+      "shape": "40a03eb63e0a584924473ea8f9d321de205f558a3b24da2a7262af70262c2931"
+    }
+  }
+}

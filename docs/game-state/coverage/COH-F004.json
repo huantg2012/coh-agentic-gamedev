@@ -2,8 +2,12 @@
   "version": 2,
   "feature": "COH-F004",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
   "reviewed": [
+    "docs/specs/system-chaos-scavenge-extract.md",
+    "src/systems/crystal/keeper-shadow.ts",
+    "src/systems/crystal/runtime.ts",
+    "src/systems/extraction-system.ts",
     "src/ui/dom/rift-result-panel.ts"
   ],
   "approved": {
@@ -13,25 +17,33 @@
       "remaining": "d625e0125c461e46b258765a055fbe8d88515ebff663bd5f269ecf81543a6124"
     },
     "src/ui/dom/rift-result-panel.ts": {
-      "sha": "2a85419e647d4c3588925ed5b4c1ed30a337a561a86601a814ebab820fb78298",
-      "shape": "c78ba396b773d698ee4092946a989ab27389716da51b319660217c5223656c71",
-      "remaining": "80bf23d100b03c8bd7959449559bcc77db1f57273680820baa894e96efdf2086"
+      "sha": "72ce5f475c8d58806ec5d9fab5d161a3e5ba7fae9c158a20a94851aaa7f4e911",
+      "shape": "0a842f93c6ff7ef6d11eb5530af8a9edb65a3b3c31de0b500d424180edbfd204",
+      "remaining": "da94e05223529a7967e9dcd1bbf8f76a24d73862b1a135bbdea6342bfbc6140d"
     },
     "src/systems/crystal/equipment.ts": {
       "sha": "c69b14f9a60acfd50c4284119f11fada8098805aba5481ae885430f4b169d507",
       "shape": "de016fe5e727558b13111c084044434f3342f77fab7a60860c2e6a4a761c746b"
     },
     "src/systems/crystal/keeper-shadow.ts": {
-      "sha": "2ec5bf9ae745aae481e9ebd0576d1c48b76ea894231a3bac4f3bd2070387d920",
-      "shape": "069342f7e9868b3e63d69666ab6c251c35cf122056b8c82c1c3313b77d699274"
+      "sha": "2fb6f4741d5be1fa39b166b76574869ae12dd0a079c2b889b162296c0cbe84e5",
+      "shape": "32105a9561c161a115bbdf54c0034a13304bc89ce4b979fbb235f4ab319c4d28"
     },
     "src/systems/crystal/runtime.ts": {
-      "sha": "0f7335d3a223482526a679926ee15438ace1ce6675c2b9a9d0c84fd0b2f9975e",
-      "shape": "1855103a0b56120d66218a6ca5b660f3b1373b4bf2e4743226c873a613501674"
+      "sha": "56036f5ad55d4e5e9da654c4497cea2db78bf9ef6c926d6bef920dbe72da12da",
+      "shape": "44a1a4010fc6e819f2d08a3e3caf6e638ea92272d848a672b8e73ff09fd08d64"
     },
     "tools/crystal/check-motion.mjs": {
       "sha": "a44a4c576fed7289095f645ba502f8f6782f4b066774f78f4a806512f007f6e8",
       "shape": "48510b0a218559246cea5c0820d5ca0491db6b5584b894fa9f24c0b4c582955d"
+    },
+    "docs/specs/system-chaos-scavenge-extract.md": {
+      "sha": "9858370bc7ef551506046fba14584e8ae712d663ec676d751de6eb7ed9ca8441",
+      "shape": null
+    },
+    "src/systems/extraction-system.ts": {
+      "sha": "b6a4b79b2fdd95caa356df2977bf3a796fc61019699c9fbed8b79be715a8b72f",
+      "shape": "5d3154dc5b66fa837bdcaaa26ff75f1de66dba3ed11f445f450259968d205232"
     }
   }
 }

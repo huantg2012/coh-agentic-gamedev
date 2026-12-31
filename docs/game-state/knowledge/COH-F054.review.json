@@ -1,14 +1,14 @@
 {
   "version": 1,
   "feature": "COH-F054",
-  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "revision": "cc5c89d8878b73736a6fcf17f521d5f4cbf1d88d",
   "groups": {
     "index": "9bc0a6cd1ecf246ac8ebd8bcf695b5ac978c3ed79541576866fd30fc7451129b",
     "rules": "07344bc43cc0c7fd57df8ab43e5f2c70c2ab8c86b8bf4d1c73a7b846c87b7e43",
     "implementation": "d2066798e2ef8f65430b79f692d53debf9e3001fdb2f92b4a08658dde5c69f7f",
     "dependencies": "5dc6be9579906a7fe8e9ea893264011f57bf299093759aefde1619df7111baf0",
     "parameters": "1779f9187dcbca53dc50ba1bf66769f2fbbef5502fb06c95f4a0743c0887edc0",
-    "tests": "64fe496e68819859dadd6def6f3d8d847c09351f94ad0a8d291721cbc86280d1",
+    "tests": "b894e28b561b8ca2f5c34efeea6674c864f02d93bd1438cbc40f856b477270fe",
     "proof": "2a030b3501c3449222a752f2434861b38a7e26ea51d1ba7f92feec2f0ae17e96"
   },
   "indirect": [
@@ -56,21 +56,9 @@
     "src/utils/random.ts"
   ],
   "pending": [
-    "src/managers/save-manager.ts",
-    "src/scenes/purification-scene.ts",
-    "src/scenes/rift-scene.ts",
-    "src/systems/loot-search-system.ts",
-    "src/ui/dom/impact-result-panel.ts",
-    "src/ui/dom/inventory-panel.ts",
-    "src/ui/dom/rift-hud.ts",
-    "src/ui/dom/rift-result-panel.ts",
-    "tools/qa/check-body-presenter.ts",
-    "src/systems/arsenal/catalog.ts",
-    "src/systems/field-loot-inventory.ts",
-    "src/systems/inventory-store.ts",
-    "src/ui/dom/panel-styles.ts"
+    "src/scenes/rift-scene.ts"
   ],
-  "pendingHash": "0259a7b47800282d6413aeadb75aa71d7c79b0dc5be5fb755355bc60fef4abdb",
+  "pendingHash": "26383e445d48f3e6067c40b29cb4f97b40828a16752d4e57e1dbf943de4c0d5a",
   "evidenceChanges": {
     "COH-E371": [
       "data/assimilation.csv",

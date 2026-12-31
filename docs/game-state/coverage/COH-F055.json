@@ -2,9 +2,9 @@
   "version": 2,
   "feature": "COH-F055",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
   "reviewed": [
-    "src/systems/outfit/assets.ts"
+    "src/systems/outfit/field-powers.ts"
   ],
   "approved": {
     "src/systems/outfit/assets.ts": {
@@ -34,6 +34,10 @@
     "src/systems/outfit/glove-bind.ts": {
       "sha": "fcce418faae1e7c574b477fe55a9672e0f3f73e85aae351953b7f9bd12d0031c",
       "shape": "8a932ad1d4be7831877ec9a64fecdb115a09b5ba3f6f5d89604a971bfaecc282"
+    },
+    "src/systems/outfit/field-powers.ts": {
+      "sha": "f056ad8112743a0a4599ec04ab07b22d87f93ef2cb74075b16fa918b3960b47b",
+      "shape": "6848240b97fdf7437fcc5d98e868998b914ecea856fa0b585ee0de81d6bd585e"
     }
   }
 }

@@ -2,14 +2,19 @@
   "version": 2,
   "feature": "COH-F039",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
   "reviewed": [
+    "src/dev/rift-gym-runtime.ts",
     "src/systems/crystal/tide-relics.ts"
   ],
   "approved": {
     "src/systems/crystal/tide-relics.ts": {
-      "sha": "2df1ec00b5f929d5395013021ff2b77162ebd941dd2a6632e5a45206cfa2a0cf",
-      "shape": "f2d8caf51d62e91a032ae14ea2a571b3e2aac29a40b57d44480942c083be96f0"
+      "sha": "0ab61eb62c0c1af4461ac3d3dd02e14af2f523b74924afda303bdf760e7dc18e",
+      "shape": "86dc9a70451d834dadc5386426f35676f25db51656ad66591aacdae28e221c62"
+    },
+    "src/dev/rift-gym-runtime.ts": {
+      "sha": "7c80a2a6b9a23aec3fd5e7eefff9c326a40487be34508e5de32948b29de3aa12",
+      "shape": "cd6054998521aa8aa4bfba9c716ec58d7ffab2ebf1883c74c91811c1b1b61d37"
     }
   }
 }

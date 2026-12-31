@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "feature": "COH-F005",
+  "start": "933342b2e81b9fb1a26707719be3c171a1414296",
+  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
+  "reviewed": [
+    "src/generation/rift-generation-protocol.ts",
+    "src/generation/world-study/r100-production-map.ts"
+  ],
+  "approved": {
+    "src/generation/rift-generation-protocol.ts": {
+      "sha": "c5ece40734169a39ad1ff50c32b429d47dc66afac95a8d89a66945e7dad69855",
+      "shape": "cba3305144626d3ee1e73cee686e3cac9672f34382252a5bd5549b71925eac18"
+    },
+    "src/generation/world-study/r100-production-map.ts": {
+      "sha": "1ccc65af9d9ebdcac71e3179a28387ab41ac026e0ab4eba5d4f59b5ec27503b9",
+      "shape": "546e8ecd842ff5b9258288eb874ca3a3e831e08b50790fbf3fabb1467f98a348"
+    }
+  }
+}
