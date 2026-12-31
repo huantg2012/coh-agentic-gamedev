@@ -294,27 +294,35 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
         covers[index>>>5]=covers[index>>>5]!|(1<<(index&31));
         if(offset.wide&&Math.min(points[index]!.source,points[index]!.margin)>=spatial.policy.wideRadiusPx)wideLoss++;
       }
-      // Cells may extend beyond the coverage box. Use the exact query there
-      // and whenever a site does not share the body's eight-pixel grid.
-      const aligned=Number.isInteger(x)&&Number.isInteger(y);
-      let maximum=0,deepExcess=0;
-      for(const index of cell.points){
-        const point=points[index]!,gx=point.gx-x,gy=point.gy-y;
-        const distance=local&&aligned&&gx>=x0&&gx<=x1&&gy>=y0&&gy<=y1
-          ?local[(gy-y0)*width+gx-x0]!:nativeAutoObjectDistance(object,candidate.site,point);
-        const structureDistance=Math.min(point.source,distance)+Math.SQRT2*4;
-        maximum=Math.max(maximum,Math.min(structureDistance,point.margin+Math.SQRT2*4));
-        deepExcess+=Math.max(0,structureDistance-spatial.policy.deepEmptyThresholdPx);
-      }
-      return {site:candidate.site,index:candidate.index,box:candidate.box,variable,object:objectIndex,covers,wideLoss,maximum,deepExcess,
+      return {site:candidate.site,index:candidate.index,box:candidate.box,variable,object:objectIndex,covers,wideLoss,maximum:-1,deepExcess:0,
         distance:Math.hypot(candidate.site.x-cell.x,candidate.site.y-cell.y)};
-    }).sort((a,b)=>Math.max(0,a.maximum-spatial.policy.maxEmptyRadiusPx)-Math.max(0,b.maximum-spatial.policy.maxEmptyRadiusPx)
-      ||a.deepExcess-b.deepExcess||a.wideLoss-b.wideLoss||a.distance-b.distance||a.site.rank-b.site.rank);
+    });
   });
   const bodyStates=Array.from({length:objectCount+1},()=>new Uint8Array(available.length));
   const linkStates=Array.from({length:objectCount+1},()=>new Uint8Array(links.length));
   bodyStates[0]!.set(available);linkStates[0]!.set(links);
   type AssignmentCandidate=typeof assignmentDomains[number][number];
+  // Distances only rank alternatives for the chosen variable. A rejected
+  // or forced placement needs no such score. Keep the point order, exact
+  // Float64 values and tie breaks of the eager ranking.
+  const measureCandidate = (candidate: AssignmentCandidate) => {
+    if (candidate.maximum >= 0) return;
+    const object = objects[candidate.object]!, cell = cells[candidate.variable]!;
+    const projection = projections.get(candidate.object);
+    const x = candidate.site.x / 8, y = candidate.site.y / 8;
+    let maximum = 0, deepExcess = 0;
+    for (const index of cell.points) {
+      const point = points[index]!, gx = point.gx - x, gy = point.gy - y;
+      const distance = projection && gx >= projection.x0 && gx <= projection.x1 && gy >= projection.y0 && gy <= projection.y1
+        ? projection.local[(gy - projection.y0) * projection.width + gx - projection.x0]!
+        : nativeAutoObjectDistance(object, candidate.site, point);
+      const structureDistance = Math.min(point.source, distance) + Math.SQRT2 * 4;
+      maximum = Math.max(maximum, Math.min(structureDistance, point.margin + Math.SQRT2 * 4));
+      deepExcess += Math.max(0, structureDistance - spatial.policy.deepEmptyThresholdPx);
+    }
+    candidate.maximum = maximum;
+    candidate.deepExcess = deepExcess;
+  };
   const distanceCache=new Map<AssignmentCandidate,Float32Array>();
   const maxCachedFields=Math.max(1,Math.floor((16*1024*1024-projectionBytes)/(Float32Array.BYTES_PER_ELEMENT*points.length)));
   // A distance to a footprint can change by at most the distance travelled.
@@ -375,6 +383,11 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   // obstacle in a layout whose wide walking area has already failed.
   let measuredPlans = 0;
   const assignment=assignNativeAutoCoverage({domains:assignmentDomains,required,maxStates:p.maxPlacementStates,branchLimit:p.placementBranchLimit,checkpoint,
+    compare: (a, b) => {
+      measureCandidate(a); measureCandidate(b);
+      return Math.max(0, a.maximum - spatial.policy.maxEmptyRadiusPx) - Math.max(0, b.maximum - spatial.policy.maxEmptyRadiusPx)
+        || a.deepExcess - b.deepExcess || a.wideLoss - b.wideLoss || a.distance - b.distance || a.site.rank - b.site.rank;
+    },
     compatible:(a,b)=>!overlaps(a.box,b.box,p.objectClearancePx),
     connected:(candidate,depth)=>{
       const trialBody=bodyStates[depth+1]!,trialLinks=linkStates[depth+1]!;

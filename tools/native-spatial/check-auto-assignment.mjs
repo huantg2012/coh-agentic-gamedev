@@ -60,6 +60,20 @@ const alternate = assignNativeAutoCoverage({
 assert.equal(alternate.completeChecks, 2);
 assert.deepEqual(alternate.assignment.map(c => c.name), ['a1', 'b1']);
 
+// Compare only alternatives still eligible at a branch. Respect the branch
+// limit after ranking and keep input order for equal scores, even on retry.
+const reverse = (a, b) => Number(b.name[1]) - Number(a.name[1]);
+const ranked = { ...input, branchLimit: 1, compare: reverse };
+assert.deepEqual(assignNativeAutoCoverage(ranked), assignNativeAutoCoverage({
+  ...input, branchLimit: 1, domains: input.domains.map(domain => [...domain].sort(reverse)),
+}));
+assert.deepEqual(assignNativeAutoCoverage({ ...input, compare: () => 0 }), joint);
+assert.deepEqual(input.domains, [[a0, a1], [b0, b1]], 'Ranking must not reorder parent domains');
+assert.deepEqual(assignNativeAutoCoverage({
+  ...input, domains: [[a1], [b0, b1]], complete: () => true,
+  compare: () => assert.fail('A forced placement needs no ranking'),
+}), forced);
+
 const noNeeds = assignNativeAutoCoverage({ ...sparseInput, required: new Uint32Array(6), connected: () => false });
 assert.equal(noNeeds.accepted, false, 'Even a fully covered map still needs navigable passages');
 const cut=assignNativeAutoCoverage({...input,connected:c=>c!==b1});

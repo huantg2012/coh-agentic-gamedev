@@ -12,6 +12,9 @@ export interface NativeAutoAssignmentOptions<T extends NativeAutoAssignmentCandi
   readonly compatible:(a:T,b:T)=>boolean;
   readonly connected:(candidate:T,depth:number)=>boolean;
   readonly complete:(assignment:readonly T[])=>boolean|{readonly conflicts:readonly number[];readonly reason:string};
+  /** Optional stable branch order. Compatibility and coverage filters must
+   * be independent of candidate order. Default callers retain input order. */
+  readonly compare?:(a:T,b:T)=>number;
   readonly checkpoint:()=>void;
 }
 export function assignNativeAutoCoverage<T extends NativeAutoAssignmentCandidate>(options:NativeAutoAssignmentOptions<T>){
@@ -121,7 +124,11 @@ export function assignNativeAutoCoverage<T extends NativeAutoAssignmentCandidate
     let variable=-1;
     for(let index=0;index<domains.length;index++)if(!assigned[index]&&(variable<0||pending[index]!.length<pending[variable]!.length))variable=index;
     const causes=new Set<number>();
-    for(const candidate of pending[variable]!.slice(0,options.branchLimit)){
+    // Filtering preserves insertion order. Sorting the survivors of this
+    // branch is therefore equivalent to sorting each full domain up front.
+    const choices = pending[variable]!;
+    const ordered = options.compare && choices.length > 1 ? [...choices].sort(options.compare) : choices;
+    for(const candidate of ordered.slice(0,options.branchLimit)){
       checkpoint();if(states>=options.maxStates){exhausted=true;return conflict();}states++;
       if(!options.connected(candidate,selected.length)){passagePrunes++;continue;}
       selected.push(candidate);assigned[variable]=1;
