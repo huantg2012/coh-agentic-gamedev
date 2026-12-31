@@ -53,6 +53,7 @@ export interface NativeVolumeMesh {
 
 type Point = readonly [number, number, number];
 type UV = readonly [number, number];
+type ProjectFace = (xy: readonly [number, number, number, number, number, number]) => void;
 const TAU = Math.PI * 2;
 const clamp = (v: number, low: number, high: number): number => Math.max(low, Math.min(high, v));
 
@@ -107,12 +108,13 @@ class MeshBuilder {
   private readonly bounds: NativeVolumeBounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: 0 };
   private readonly cosine: number;
   private readonly sine: number;
-  constructor(readonly spec: Readonly<NativeVolumeSpec>) {
+  constructor(readonly spec: Readonly<NativeVolumeSpec>, private readonly project?: ProjectFace) {
     this.cosine = Math.cos(spec.rotation); this.sine = Math.sin(spec.rotation);
   }
+  private worldX(p: Point) { return this.spec.x + p[0] * this.cosine - p[1] * this.sine; }
+  private worldY(p: Point) { return this.spec.y + p[0] * this.sine + p[1] * this.cosine; }
   private vertex(p: Point, uv: UV, n: Point): number {
-    const x = this.spec.x + p[0] * this.cosine - p[1] * this.sine;
-    const y = this.spec.y + p[0] * this.sine + p[1] * this.cosine;
+    const x = this.worldX(p), y = this.worldY(p);
     const z = Math.max(0, p[2]);
     this.bounds.minX = Math.min(this.bounds.minX, x); this.bounds.maxX = Math.max(this.bounds.maxX, x);
     this.bounds.minY = Math.min(this.bounds.minY, y); this.bounds.maxY = Math.max(this.bounds.maxY, y);
@@ -127,6 +129,16 @@ class MeshBuilder {
     const triangle=(p:Point,q:Point,r:Point,up:UV,uq:UV,ur:UV):void=>{
       const ux=q[0]-p[0],uy=q[1]-p[1],uz=q[2]-p[2],vx=r[0]-p[0],vy=r[1]-p[1],vz=r[2]-p[2];
       let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const size=Math.hypot(nx,ny,nz);if(size<1e-6)return;
+      // Match the position buffer's rounding, including signed zero.
+      // Height scaling and v4 normal smoothing leave XY and face order intact.
+      if (this.project) {
+        this.project([
+          Math.fround(this.worldX(p)), Math.fround(this.worldY(p)),
+          Math.fround(this.worldX(q)), Math.fround(this.worldY(q)),
+          Math.fround(this.worldX(r)), Math.fround(this.worldY(r)),
+        ]);
+        return;
+      }
       nx/=size;ny/=size;nz/=size;if(wanted&&nx*wanted[0]+ny*wanted[1]+nz*wanted[2]<0){nx=-nx;ny=-ny;nz=-nz;}
       const normal:Point=[nx,ny,nz];
       this.triangles.push(this.vertex(p,up,normal),this.vertex(q,uq,normal),this.vertex(r,ur,normal));
@@ -138,9 +150,7 @@ class MeshBuilder {
   }
 
   joint(p: Point): void {
-    this.joints.push({ index: this.joints.length,
-      x: this.spec.x + p[0] * this.cosine - p[1] * this.sine,
-      y: this.spec.y + p[0] * this.sine + p[1] * this.cosine, z: p[2] });
+    if (!this.project) this.joints.push({ index: this.joints.length, x: this.worldX(p), y: this.worldY(p), z: p[2] });
   }
   beginGroundEdges(): void {
     this.groundEdgeStart = Object.freeze({ vertex: this.points.length / 3, triangle: this.slots.length });
@@ -708,10 +718,10 @@ function surfaceFracture(b:MeshBuilder,rows:readonly (readonly Point[])[],path:r
   const centre=path[Math.floor(path.length/2)]!;b.joint(sample(...centre));
 }
 
-export function buildNativeVolume(spec: Readonly<NativeVolumeSpec>, ground?: NativeGroundEdgeContext): NativeVolumeMesh {
+function constructVolume(spec: Readonly<NativeVolumeSpec>, ground?: NativeGroundEdgeContext, project?: ProjectFace) {
   validateNativeVolumeSpec(spec);
   if (spec.groundEdgeWidth !== undefined && !ground) throw new Error('Native ground edge is missing its authoritative terrain context');
-  const builder = new MeshBuilder(spec);
+  const builder = new MeshBuilder(spec, project);
   if (spec.constructionVersion === 4) buildGroundNativeVolume(builder);
   else if (spec.constructionVersion === 3) buildExpandedNativeVolume(builder);
   else if (spec.constructionVersion === 2) {
@@ -729,7 +739,16 @@ export function buildNativeVolume(spec: Readonly<NativeVolumeSpec>, ground?: Nat
   else if (spec.family === 'membrane-rim') membraneRim(builder);
   else gelFlow(builder);
   if (spec.groundEdgeWidth !== undefined) { builder.beginGroundEdges(); appendNativeGroundEdges(builder, ground!); }
-  const mesh = builder.finish();
+  return builder;
+}
+
+/** Project the source before terrain-dependent ground edges are added. */
+export function projectNativeVolume(spec: Readonly<NativeVolumeSpec>, visit: ProjectFace): void {
+  constructVolume(spec, undefined, visit);
+}
+
+export function buildNativeVolume(spec: Readonly<NativeVolumeSpec>, ground?: NativeGroundEdgeContext): NativeVolumeMesh {
+  const mesh = constructVolume(spec, ground).finish();
   if (spec.constructionVersion === 4 && (spec.shapeProfile === 'compressed-wedge' || spec.shapeProfile === 'porous-break'))
     return smoothOrganizedSurface(mesh);
   return mesh;

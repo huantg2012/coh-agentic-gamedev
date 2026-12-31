@@ -1,10 +1,10 @@
 /** DEV reference macro shore authoring. One pass over the original union only;
  * no terrain compilation, candidate search, or retry occurs in this module. */
 import {mix32} from '@/generation/seed-fork';
-import {buildNativeVolume} from './native-volume-geometry';
+import {projectNativeVolume} from './native-volume-geometry';
 import type {MasterDefinition} from './r100-master-world';
 import {nativeRectUnionArea,nativeSpatialExposedShore,type NativeSpatialLandRect as Rect,type NativeSpatialLandShore as Shore} from './native-spatial-land';
-import {nativeFacePoints,nativePrimitive,nativePrimitiveTree,nativePrimitiveDistance,type NativeSpatialPrimitive,type NativeSpatialBvh} from './native-spatial-geometry';
+import {nativePrimitive,nativePrimitiveTree,nativePrimitiveDistance,type NativeSpatialPrimitive,type NativeSpatialBvh} from './native-spatial-geometry';
 
 /** Presentation-only frame inset; this is not a gameplay clearance gate. */
 export const NATIVE_CONSTRUCTION_FRAME_INSET_PX=32;
@@ -67,16 +67,14 @@ export function nativeConstructionFootprints(instances:MasterDefinition['instanc
   const supportBounds:Rect[]=[],solidPrimitives:NativeSpatialPrimitive[]=[],supportPrimitives:NativeSpatialPrimitive[]=[];
   for(const instance of instances){
     const {role:_role,groundEdgeWidth:_groundEdgeWidth,...source}=instance;
-    const mesh=buildNativeVolume({...source,family:instance.family??family,blocking:instance.role==='solid'?1:0,seed:seed^Math.imul(instance.id,104729)});
-    for(let face=0;face<mesh.triangleCount;face++){
-      const p = nativeFacePoints(mesh, face);
-      if (Math.abs((p[2] - p[0]) * (p[5] - p[1]) - (p[3] - p[1]) * (p[4] - p[0])) <= 1e-7) continue;
+    projectNativeVolume({...source,family:instance.family??family,blocking:instance.role==='solid'?1:0,seed:seed^Math.imul(instance.id,104729)}, p => {
+      if (Math.abs((p[2] - p[0]) * (p[5] - p[1]) - (p[3] - p[1]) * (p[4] - p[0])) <= 1e-7) return;
       const primitive = nativePrimitive(p, instance.id);
       const { minX, minY, maxX, maxY } = primitive;
       supportBounds.push([minX, minY, maxX - minX, maxY - minY]);
       supportPrimitives.push(primitive);
       if(instance.role==='solid')solidPrimitives.push(primitive);
-    }
+    });
   }return{supportBounds,solidPrimitives,supportPrimitives};
 }
 const overlaps=(a:readonly number[],b:readonly number[]):boolean=>a[0]!<b[0]!+b[2]!&&a[0]!+a[2]!>b[0]!&&a[1]!<b[1]!+b[3]!&&a[1]!+a[3]!>b[1]!;
