@@ -130,6 +130,11 @@ export function surfaceLayerStep(s: RiftSurface, from: Vector2, to: Vector2, lay
   return layer;
 }
 
+function cellBlocksRay(s: RiftSurface, index: number, h: number): boolean {
+  const ceiling = s.ceiling[index]!;
+  return h <= s.cover[index]! || (ceiling > 0 && h >= ceiling && h <= ceiling + lintelThickness);
+}
+
 /** Visibility and strikes share the same obstructions, using distinct source
  * and target heights. Thin overhead surfaces require crossing tests even for
  * a nearly vertical ray with no significant horizontal travel. */
@@ -141,18 +146,33 @@ export function surfaceRay(s: RiftSurface, a: Vector2, b: Vector2, fromLayer = 0
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / (s.unit / 2)),
     Math.ceil(Math.abs(z1 - z0) / 2));
   if (!Number.isFinite(steps) || steps > 4096) return false;
+  let lastCol = -1, lastRow = -1;
   for (let k = 0; k <= steps; k++) {
     const t = k / steps, x = a.x + dx * t, y = a.y + dy * t;
     const col = Math.floor(x / s.unit), row = Math.floor(y / s.unit);
     if (col < 0 || row < 0 || col >= s.cols || row >= s.rows) return false;
     const h = z0 + (z1 - z0) * t - groundHeight(s, x, y);
-    if (h <= s.cover[row * s.cols + col]!) return false;
+    if (cellBlocksRay(s, row * s.cols + col, h)) return false;
+    // A half-cell step can cross one boundary on each axis. Between the two
+    // crossings the ray passes through a third cell, even for a very short cut.
+    if (k && col !== lastCol && row !== lastRow) {
+      const xFirst = lastRow * s.cols + col, yFirst = row * s.cols + lastCol;
+      if (s.cover[xFirst] || s.cover[yFirst] || s.ceiling[xFirst] || s.ceiling[yFirst]) {
+        const tx = (Math.max(col, lastCol) * s.unit - a.x) / dx;
+        const ty = (Math.max(row, lastRow) * s.unit - a.y) / dy;
+        const mid = (tx + ty) / 2;
+        const height = z0 + (z1 - z0) * mid - groundHeight(s, a.x + dx * mid, a.y + dy * mid);
+        if (Math.abs(tx - ty) < 1e-12) {
+          // Two diagonal walls meeting at a vertex leave no opening.
+          if (cellBlocksRay(s, xFirst, height) && cellBlocksRay(s, yFirst, height)) return false;
+        } else if (cellBlocksRay(s, tx < ty ? xFirst : yFirst, height)) return false;
+      }
+    }
+    lastCol = col; lastRow = row;
     for (const d of s.decks) {
       const rise = deckRise(d, x, y);
       if (rise && h <= rise && (rise < d.rise || h >= rise - d.thickness)) return false;
     }
-    const ceiling = s.ceiling[row * s.cols + col]!;
-    if (ceiling && h >= ceiling && h <= ceiling + lintelThickness) return false;
   }
   return true;
 }

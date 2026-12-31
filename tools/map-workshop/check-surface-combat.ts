@@ -5,6 +5,7 @@ import { CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
 import { RIFT_TITANS } from '@/generated/rift-field-pressure';
 import type { GeneratedRiftLayout } from '@/generation/types';
 import { deckPoint, packSurface, surfaceRay, type RiftDeck } from '@/generation/world-study/rift-surface';
+import { bodyHasSupport } from '@/systems/ai/physical-grid';
 import { specimen } from '@/systems/arsenal/cases';
 import { FieldArsenal, type FieldBindings } from '@/systems/arsenal/field';
 import { availableItem } from '@/systems/arsenal/melee';
@@ -22,11 +23,13 @@ import { TileType } from '@/types/game-types';
 
 const deck: RiftDeck = { x: 240, y: 240, axis: 'x', halfLength: 144, span: 48, halfWidth: 32, rise: 46, thickness: 5, name: 'bridge' };
 const player = { x: 222, y: 240 }, enemy = { x: 258, y: 240 };
+const defaultPositions = { player, enemy };
 const tileMap = { cols: 60, rows: 60, tileSize: 8, tiles: Array.from({ length: 60 }, () => Array(60).fill(TileType.FLOOR)) };
 
 // Exercise real equipment, strike prediction, durability payments and both
 // attack clocks. Only the scene, view and drawing callbacks are inert.
-function battle(cover = 0, bridge: boolean | 'ramp' = false, weapon = 'crowbar') {
+function battle(cover = 0, bridge: boolean | 'ramp' = false, weapon = 'crowbar', { player, enemy } = defaultPositions) {
+  const aim = Math.atan2(enemy.y - player.y, enemy.x - player.x);
   const heights = new Float32Array(3600);
   const surface = packSurface({ tileMap } as GeneratedRiftLayout,
     { archetype: 'ridge', name: '', links: [], places: [] }, heights, new Float32Array(3600),
@@ -47,16 +50,16 @@ function battle(cover = 0, bridge: boolean | 'ramp' = false, weapon = 'crowbar')
     silenced: () => false, change() {}, noise() {}, changed() {}, message: assert.fail,
   } as FieldBindings);
   const view = {
-    getId: () => 'hunter', getPosition: () => enemy, getFacingAngle: () => Math.PI, engaged: false,
+    getId: () => 'hunter', getPosition: () => enemy, getFacingAngle: () => Math.atan2(player.y - enemy.y, player.x - enemy.x), engaged: false,
     isEngaged: () => view.engaged, getPatrolRules: () => ({ health: 300, windupPercent: 100, cooldownPercent: 100 }),
   };
   Object.assign(combat, {
-    player: { getPosition: () => player, getFacingAngle: () => 0, setSpeedModifier() {}, clearSpeedModifier() {} },
+    player: { getPosition: () => player, getFacingAngle: () => aim, setSpeedModifier() {}, clearSpeedModifier() {} },
     occluders: grid,
     ai: { getEnemies: () => [view], getEnemyById: () => view, getLayer: () => layer.hunter, getPlayerLayer: grid.sightLayer },
     hooks: {
       arsenal: field, firstPersonStrokes: true, externalHitEffects: true, onNoise() {},
-      lockedTarget: () => ({ id: 'hunter', aim: 0 }), onCombatFeedback: (event: CombatFeedback) => events.push(event),
+      lockedTarget: () => ({ id: 'hunter', aim }), onCombatFeedback: (event: CombatFeedback) => events.push(event),
     },
     stepFx() {}, drawVisuals() {}, spawnImpact() {}, spawnFx() {}, clearAllFx() {},
   });
@@ -78,6 +81,33 @@ function battle(cover = 0, bridge: boolean | 'ramp' = false, weapon = 'crowbar')
   }
   return { layer, combat, events, focus, grid, surface, tick, swing, windup,
     preview: () => combat.visibleStrike(() => true)?.firstContact, life: () => field.weapon!.usesRemaining };
+}
+
+// The segment cuts through (232,211)..(235,208) between two height samples.
+// Both bodies fit. A low sill blocks the waist but not the third, high blow.
+{
+  const left = { x: 221, y: 222 }, right = { x: 246, y: 197 };
+  for (const [from, to] of [[left, right], [right, left]] as const) {
+    const positions = { player: from, enemy: to };
+    const high = battle(50, false, 'crowbar', positions);
+    assert(bodyHasSupport(high.grid, from, 10, 10) && bodyHasSupport(high.grid, to, 10, 10));
+    assert(!surfaceRay(high.surface, from, to));
+    assert.equal(high.preview(), undefined);
+    high.swing(1);
+    assert.equal(high.events[0]?.kind, 'miss');
+    const low = battle(22, false, 'crowbar', positions);
+    assert(surfaceRay(low.surface, from, to));
+    assert.equal(low.preview(), undefined);
+    low.swing(3);
+    assert.deepEqual(low.events.map(e => e.kind), ['miss', 'miss', 'hit']);
+    assert.equal(low.windup(), 0);
+    // Move the ray one unit clear of the same corner.
+    assert(surfaceRay(high.surface, { x: from.x, y: from.y - 4 }, { x: to.x, y: to.y - 4 }));
+  }
+  const { surface } = battle(50);
+  surface.cover[25 * surface.cols + 28] = 50; // Opposite corner touches the wall at (232,208).
+  const a = { x: 221, y: 219 }, b = { x: 246, y: 194 };
+  assert(!surfaceRay(surface, a, b) && !surfaceRay(surface, b, a));
 }
 
 // Projectile weapons only exist in pre-combo runs. Exercise their compatibility
