@@ -174,7 +174,22 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
             exposed += dt;
             if (p.stop) searching += dt;
           } else if (p.sees) clear += dt;
-          const xy: Float32Array = study.frames[i]!.xyAngle;
+          const xy = p.xyAngle;
+          const full: Float32Array = study.frames[i]!.xyAngle;
+          if (legacy || p.elapsed === i * patrolStepMs) assert.equal(xy, full);
+          else {
+            assert.equal(p, last);
+            const prior: Float32Array = study.frames[i - 1]!.xyAngle;
+            const weight = (p.elapsed - (i - 1) * patrolStepMs) / patrolStepMs;
+            assert(weight >= 0 && weight < 1);
+            for (let k = 0; k < xy.length; k++) {
+              const offset = full[k]! - prior[k]!;
+              const arc = Math.atan2(Math.sin(offset), Math.cos(offset));
+              const expected: number = prior[k]! + (k % 3 === 2 ? arc : offset) * weight;
+              if (k % 3 === 2) near(Math.cos(expected - xy[k]!), 1);
+              else assert.equal(xy[k], Math.fround(expected));
+            }
+          }
           if (p.stop || dt === 0) assert(!p.heard && !p.masked);
           assert.equal(p.stepRange, footstepScale(s, p.x, p.y, p.layer, p.elapsed));
           if (p.shelter) assert.equal(p.stepRange, 1);

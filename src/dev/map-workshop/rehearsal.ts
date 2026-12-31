@@ -30,6 +30,8 @@ export const wayName = { ground: '原路线', over: '上桥', under: '桥下', t
 export const routeName = { main: '补给短线', detour: '深入支路' };
 export interface Reading extends TracePoint {
   elapsed: number;
+  /** Shared full tick or an independent pose at this journey's end. */
+  xyAngle: Float32Array;
   walked: number;
   stop?: string;
   sees: number;
@@ -66,6 +68,19 @@ export interface Rehearsal {
 
 const cache = new WeakMap<Inspection, Map<string, Rehearsal>>();
 const bySurface = new WeakMap<Inspection, ReturnType<typeof patrols>>();
+
+/** A route ends between two patrol samples. Interpolate the last short
+ * interval, including turns crossing the -π/π boundary. Never change the
+ * full samples cached for longer routes on the same field. */
+export function partialPatrol(a: Float32Array, b: Float32Array, fraction: number) {
+  const out = new Float32Array(a.length);
+  for (let i = 0; i < a.length; i += 3) {
+    out[i] = a[i]! + (b[i]! - a[i]!) * fraction;
+    out[i + 1] = a[i + 1]! + (b[i + 1]! - a[i + 1]!) * fraction;
+    out[i + 2] = shortestArc(a[i + 2]! + shortestArc(b[i + 2]! - a[i + 2]!) * fraction);
+  }
+  return out;
+}
 
 function patrols(f: Field) {
   const guards = draftPatrols(f);
@@ -221,7 +236,12 @@ function study(
           ? from.layer
           : surfaceLayerStep(surface, from, { x, y }, from.layer);
       if (layer < 0) return;
+      const poses = patrol.frame(i).xyAngle;
+      const xyAngle = i * patrolStepMs > elapsed && f.record.revision >= 16
+        ? partialPatrol(patrol.frame(i - 1).xyAngle, poses, (elapsed - (i - 1) * patrolStepMs) / patrolStepMs)
+        : poses;
       const row: Reading = {
+        xyAngle,
         x,
         y,
         layer,
@@ -240,7 +260,6 @@ function study(
       const light = referenceLight(row, f.sightScale);
       light.elapsedMs = elapsed;
       const radius = resolveLightEaterExtent(light);
-      const { xyAngle } = patrol.frame(i);
       for (let j = 0; j < patrol.labels.length; j++) {
         const sx = xyAngle[j * 3]!,
           sy = xyAngle[j * 3 + 1]!,

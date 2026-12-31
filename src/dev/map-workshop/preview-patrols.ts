@@ -44,8 +44,10 @@ export async function createPatrolCast(f: Field, { book }: Playback, signal: Abo
     if (book.frames !== frames) throw new Error('巡逻轨迹已变化，请重新打开沿线视角。');
     const row = path.samples[index]!,
       time = row.elapsed / 1000;
-    const frame = frames[index]!.xyAngle,
-      previous = frames[Math.max(0, index - 1)]!.xyAngle;
+    const frame = row.xyAngle;
+    const before = path.samples[Math.max(0, index - 1)]!;
+    const previous = before.xyAngle;
+    const interval = index ? Math.max(1e-5, row.elapsed - before.elapsed) : patrolStepMs;
     const light = referenceLight(row, f.sightScale);
     light.elapsedMs = row.elapsed;
     for (const [j, member] of members.entries()) {
@@ -78,9 +80,15 @@ export async function createPatrolCast(f: Field, { book }: Playback, signal: Abo
         walked.push(walked[k - 1]! + Math.hypot(b[i]! - a[i]!, b[i + 1]! - a[i + 1]!));
       }
       const velocity = {
-        x: ((x - previous[i]!) * 1000) / patrolStepMs,
-        y: ((y - previous[i + 1]!) * 1000) / patrolStepMs,
+        x: ((x - previous[i]!) * 1000) / interval,
+        y: ((y - previous[i + 1]!) * 1000) / interval,
       };
+      // Only whole patrol ticks go in the shared odometer. The same index
+      // can be a partial last step from the perspective of a shorter route.
+      const distance =
+        frame === frames[index]!.xyAngle
+          ? walked[index]!
+          : walked[index - 1]! + Math.hypot(x - previous[i]!, y - previous[i + 1]!);
       const enemy: RiftPresentationEnemy = {
         id,
         position: { x, y },
@@ -94,7 +102,7 @@ export async function createPatrolCast(f: Field, { book }: Playback, signal: Abo
         attack: { phase: 'idle', progress: 0 },
         activity: { phase: 'active', progress: 1 },
       };
-      actor.pose(enemy, time + offset, false, coverage, walked[index]! / studioPace);
+      actor.pose(enemy, time + offset, false, coverage, distance / studioPace);
       actor.root.position.y += floorHeight(surface, x, y, 0);
     }
   }

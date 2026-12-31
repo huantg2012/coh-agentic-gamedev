@@ -341,7 +341,7 @@ export function drawPlayback(
   const { book, path, index } = p;
   const { samples } = path;
   const r = samples[index]!,
-    xy = book.frames[index]!.xyAngle;
+    xy = r.xyAngle;
   g.save();
   g.translate(ox, oy);
   g.scale(scale, scale);

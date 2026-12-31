@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { previewPatrols, beforeContact, previewLabel, focusTick, recognitionMargin } from '@/dev/map-workshop/patrol-preview';
+import { partialPatrol } from '@/dev/map-workshop/rehearsal';
 import type { Journey, Rehearsal, Reading } from '@/dev/map-workshop/rehearsal';
+
+for (const sign of [-1, 1]) {
+  const a = Float32Array.of(100, 20, sign * (Math.PI - .2));
+  const b = Float32Array.of(180, 60, sign * (-Math.PI + .2));
+  const p = partialPatrol(a, b, .25);
+  assert.deepEqual([...p.slice(0, 2)], [120, 30]);
+  assert(Math.abs(p[2]! - sign * (Math.PI - .1)) < 1e-6);
+  assert(a[0] === 100 && b[0] === 180);
+}
 
 const guards = [0, 0, 1, 2, 3, 4, 5].map((group, i) => ({
   name: 'guard ' + i,
@@ -11,7 +21,8 @@ const frames = Array.from({ length: 9 }, (_, i) => ({
   xyAngle: Float32Array.from(guards.flatMap((_, j) => [i * 8 + (j === 4 ? -109 : 138), 0, 0])),
 }));
 const book: Pick<Rehearsal, 'guards' | 'frames'> = { guards, frames };
-const samples: Reading[] = frames.map((_, i) => ({
+const samples: Reading[] = frames.map(({ xyAngle }, i) => ({
+  xyAngle,
   x: i * 8,
   y: 0,
   layer: 0,

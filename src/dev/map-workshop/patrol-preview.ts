@@ -42,7 +42,7 @@ export function previewPatrols(path: Journey, book: Pick<Rehearsal, 'guards' | '
     const dx = next.x - row.x,
       dy = next.y - row.y;
     const travel = row.stop ? 0 : Math.hypot(dx, dy);
-    const xy = book.frames[i]!.xyAngle;
+    const xy = row.xyAngle;
     visible.clear();
     for (let j = 0; j < members.length; j++) {
       const record = members[j];
