@@ -16,14 +16,52 @@ const browserWorker: RiftGenerationWorkerFactory = () =>
 let requestSequence = 0;
 
 export class RiftGenerationClient {
+  private standby?: { worker: RiftGenerationWorkerPort; release(): void; detach(): void };
+
   constructor(private readonly createWorker: RiftGenerationWorkerFactory = browserWorker,
     private readonly timeoutMs = RIFT_GENERATION_TIMEOUT_MS) {
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > RIFT_GENERATION_TIMEOUT_MS)
       throw new Error('Generation timeout must be positive and at most 60000 ms');
   }
 
+  /** Load only the module graph while the player packs. No request, random
+   * choice, inventory read or simulated trip runs before confirmation. */
+  prewarm(): () => void {
+    if (this.standby) return this.standby.release;
+    let worker: RiftGenerationWorkerPort;
+    try {
+      worker = this.createWorker();
+    } catch {
+      // Optional acceleration. A real request still has its normal error path.
+      return () => {};
+    }
+    const detach = () => {
+      clearTimeout(expiry);
+      worker.onerror = null;
+      worker.onmessageerror = null;
+      this.standby = undefined;
+    };
+    const release = () => {
+      if (this.standby?.worker !== worker) return;
+      detach();
+      worker.terminate();
+    };
+    const expiry = setTimeout(release, 45000);
+    this.standby = { worker, release, detach };
+    worker.onerror = release;
+    worker.onmessageerror = release;
+    return release;
+  }
+
+  private acquire(): RiftGenerationWorkerPort {
+    const idle = this.standby;
+    if (!idle) return this.createWorker();
+    idle.detach();
+    return idle.worker;
+  }
+
   generate(input: RiftGenerationInput, signal?: AbortSignal): Promise<RiftGenerationWire> {
-    return requestWorker(this.createWorker, { id: ++requestSequence, input }, data => {
+    return requestWorker(() => this.acquire(), { id: ++requestSequence, input }, data => {
       if ('error' in data) throw new Error(data.error);
       if (!('result' in data)) throw new Error('Malformed generation response');
       return data.result;

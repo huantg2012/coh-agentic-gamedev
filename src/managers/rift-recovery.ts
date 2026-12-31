@@ -41,6 +41,9 @@ const recipes = new Map<string, ReturnType<typeof createAIRuntimeConfiguration>>
 const signatures = new WeakMap<GeneratedRiftLayout, string>();
 const hostManifests = new WeakMap<GeneratedRiftLayout, RiftHostManifest>();
 const generationClient = new RiftGenerationClient();
+export function prewarmRiftGenerator(): () => void {
+  return generationClient.prewarm();
+}
 let requiredPreparedKey: string | null = null;
 export interface ProceduralPreparationOptions { readonly signal?: AbortSignal; readonly pollutionGrade?: PollutionGrade; readonly worldHistory?: RiftWorldHistory }
 export interface ProceduralPreparationMetrics {

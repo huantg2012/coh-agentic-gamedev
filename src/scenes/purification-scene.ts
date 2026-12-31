@@ -4,7 +4,7 @@ import { restoreProceduralWorld } from '@/managers/rift-recovery';
 import { projectItemForPlayer } from '@/systems/contaminant-catalog';
 import { outfitIcon, outfitModelId } from '@/systems/outfit/catalog';
 import { equipmentLifecycleDefinition } from '@/systems/equipment-lifecycle';
-import { prepareProceduralDeparture, installProceduralRiftRecovery, withPreparedProceduralRecovery } from '@/managers/rift-recovery';
+import { prewarmRiftGenerator, prepareProceduralDeparture, installProceduralRiftRecovery, withPreparedProceduralRecovery } from '@/managers/rift-recovery';
 import { prepareR100Presentation, discardPreparedR100Presentation } from '@/systems/r100-world-presentation';
 import { loadCrystalModels } from '@/systems/crystal/admission';
 import type { ModelBank } from '@/systems/crystal/models';
@@ -213,6 +213,7 @@ export class PurificationScene extends Phaser.Scene {
   private departureGrade: PollutionGrade = 'low';
   private departureLoading: RiftLoading | null = null;
   private departureAbort: AbortController | null = null;
+  private releaseIdleGenerator?: () => void;
   private devDeparture: PurificationDevDeparture | null = null;
   private menuEntry: MenuEntryTransition | null = null;
   private transitionDelay: Phaser.Time.TimerEvent | null = null;
@@ -957,7 +958,12 @@ export class PurificationScene extends Phaser.Scene {
     if (this.resting || this.restGate || this.isAnyPanelOpen() || this.transitioning || this.menuEntry || this.shuttingDown) return;
     this.departureGrade = 'low';
     this.focusWorldInteraction(CHAMBER_DEVICE_BASES.rift, 184);
-    openInventory({ mode: 'prepare', onClose: () => this.restoreInteractionFocus(),
+    if (!this.devSession) this.releaseIdleGenerator = prewarmRiftGenerator();
+    openInventory({ mode: 'prepare', onClose: () => {
+      // Confirmation closes the backpack before requesting generation.
+      if (!this.departureAbort) this.releaseIdleGenerator?.();
+      this.restoreInteractionFocus();
+    },
       preparationNarration: this.preparationNarration ?? undefined,
       getPreparationActorRegion: this.getPreparationActorRegion,
       isPreparationPaused: () => this.scene.isPaused() || this.shuttingDown,
@@ -1114,6 +1120,7 @@ export class PurificationScene extends Phaser.Scene {
         showToastInline('裂隙未能载入，行装和进度已保留。请重试。', {});
       }
     } finally {
+      this.releaseIdleGenerator?.();
       this.events.off(Phaser.Scenes.Events.DESTROY, destroy);
       // A failed persistence write retains the exact prepared world for Retry.
       // All other abandoned preparation paths release their GPU allocation.
@@ -1362,6 +1369,8 @@ export class PurificationScene extends Phaser.Scene {
     if (this.cleanupComplete) return null;
     this.cleanupComplete = true;
     this.shuttingDown = true;
+    this.releaseIdleGenerator?.();
+    this.releaseIdleGenerator = undefined;
     this.departureAbort?.abort(); this.departureAbort = null;
     this.departureLoading?.remove(); this.departureLoading = null;
     const failures: string[] = [];

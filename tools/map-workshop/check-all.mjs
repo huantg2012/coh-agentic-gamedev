@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const steps = [
+  ['check-generation-standby.ts'],
   ['check-body-navigation.ts'],
   ['check-surface-navigation.ts'],
   ['check-surface-combat.ts', 'phaser'],

@@ -96,6 +96,12 @@ const state: PanelState = {
   routeChoice: -1,
 };
 const client = new RiftGenerationClient();
+// Reuse module load time while a designer edits the next seed or picks a world.
+// The very first generation still works on a cold worker.
+let releaseIdle: (() => void) | undefined;
+el('source').addEventListener('input', () => {
+  if (!request) releaseIdle = client.prewarm();
+});
 let trialSource: RiftGenerationWire | undefined;
 let request: AbortController | undefined;
 let base: Field, draft: Field, saved: Field, check: Inspection;
@@ -1040,6 +1046,7 @@ window.addEventListener('beforeunload', (e) => {
   }
 });
 window.addEventListener('pagehide', (e) => {
+  releaseIdle?.();
   if (!e.persisted) {
     request?.abort();
     preview?.dispose();
