@@ -14,6 +14,7 @@ const steps = [
   ['check-structures.ts'],
   ['check.ts'],
   ['check-facility-route.ts'],
+  ['check-rehearsal.ts'],
   ['check-trial.ts'],
 ];
 for (const [file, profile] of steps) {

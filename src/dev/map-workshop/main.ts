@@ -9,6 +9,7 @@ import { facilities, editFacility, type Facility } from './facilities';
 import { grade as localSlope } from './plan-survey';
 import { approachPoint } from './survey';
 import { facilityRoutes } from './facility-route';
+import { mountPlayback, playback } from './rehearsal-view';
 import { bridgeView } from './vantage';
 import type { Overlays } from './plan-survey';
 import { openTrial } from './trial';
@@ -86,6 +87,9 @@ const state: PanelState = {
   trace: [],
   analysis: 'routes',
   post: 0,
+  itinerary: 'main',
+  way: 'ground',
+  tick: 0,
   routeChoice: -1,
 };
 const client = new RiftGenerationClient();
@@ -94,6 +98,7 @@ let request: AbortController | undefined;
 let base: Field, draft: Field, saved: Field, check: Inspection;
 let preview: ReturnType<typeof createPreview> | undefined;
 let loadingPreview = false;
+let stopPlayback: (() => void) | undefined;
 let focus: Facility | undefined;
 const past: Field[] = [],
   future: Field[] = [];
@@ -133,7 +138,9 @@ function draw() {
   const frame = step() < 4 ? { ...f, land: step() === 0 ? f.record.blocks : f.record.core } : f;
   const overlays: Overlays = {};
   const active = !state.comparing && state.stage === 'survey';
-  if (active && state.analysis === 'watch') {
+  if (active && state.analysis === 'pace') {
+    overlays.playback = playback(f, state, check);
+  } else if (active && state.analysis === 'watch') {
     overlays.watch = bridgeView(f, check);
     overlays.post = state.post;
   } else if (active && state.analysis === 'routes' && state.routeChoice >= 0) {
@@ -221,6 +228,8 @@ function clearSelection() {
   pending = hover = drag = undefined;
 }
 function refresh() {
+  stopPlayback?.();
+  stopPlayback = undefined;
   if (!draft) return;
   const f = shown(),
     model = state.model;
@@ -275,6 +284,10 @@ function refresh() {
           : '独立草案　/　已保存';
   el('legend').innerHTML = step() < 2 ? '' : legend(layers(), model);
   el('panel').innerHTML = panelHTML(f, state, check);
+  if (!model && !state.comparing && state.stage === 'survey' && state.analysis === 'pace') {
+    const session = playback(f, state, check);
+    if (session) stopPlayback = mountPlayback(session, state, draw);
+  }
   hint();
   el('checks').hidden = step() < 4;
   const total = check.invalid.size + check.floating + check.issues.length;
@@ -330,6 +343,8 @@ function display(f: Field) {
   issue = 0;
   state.routeChoice = -1;
   state.post = 0;
+  state.tick = 0;
+  state.way = 'ground';
   state.trace = [];
   state.sightLayer = 0;
   draft = f;
@@ -447,6 +462,7 @@ function startTrial(near?: Facility, layer?: number) {
     const towards = observation?.posts[state.post]?.point ?? near;
     facing = quantizeFacing4(Math.atan2(towards.y - p.y, towards.x - p.x), 'right', 0);
   }
+  stopPlayback?.();
   openTrial(trialSource, JSON.stringify(file), facing, layer === 1);
 }
 button('trial').onclick = () => startTrial();
@@ -503,6 +519,9 @@ document.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(
       if (!draft.surface) Object.assign(state.layers, { main: false, detour: false, route: true });
       state.tool = initial[stage];
       state.analysis = 'routes';
+      state.itinerary = 'main';
+      state.way = 'ground';
+      state.tick = 0;
       state.routeChoice = -1;
       state.trace = [];
       if (stage === 'static' || stage === 'enemies') Object.assign(state, choices(stage, draft)[0]);
@@ -530,12 +549,32 @@ el('panel').onclick = (e) => {
     view(false);
     return;
   }
+  if (b.dataset.way) {
+    state.way = b.dataset.way as PanelState['way'];
+    state.tick = 0;
+    view(false);
+    return;
+  }
   if (b.dataset.analysis || b.id === 'centre-watch') {
     const mode = (b.dataset.analysis ?? 'watch') as PanelState['analysis'];
     state.analysis = mode;
     state.trace = [];
     state.sightLayer = 0;
-    if (mode === 'watch') {
+    if (mode === 'pace') {
+      const list = facilities(draft).filter((q) => q.type !== 'supply' && !q.hidden);
+      const site = list.find((q) => q.id === state.facilityId) ?? list[0];
+      const choice =
+        site && state.routeChoice >= 0 ? facilityRoutes(draft, check, site)[state.routeChoice] : undefined;
+      state.facilityId = site?.id ?? '';
+      if (choice) {
+        state.itinerary = choice.route;
+        state.way = choice.way;
+      }
+      state.tick = 0;
+      state.routeChoice = -1;
+      state.layers.structures = state.layers.districts = true;
+      state.layers.main = state.layers.detour = state.layers.enemies = state.layers.route = false;
+    } else if (mode === 'watch') {
       state.facilityId = 'bridge';
       state.layers.structures = true;
       state.layers.main = state.layers.detour = state.layers.districts = false;
@@ -633,7 +672,7 @@ el('panel').onclick = (e) => {
 };
 el('panel').oninput = (e) => {
   const target = e.target as HTMLInputElement;
-  if (target.type !== 'range') return;
+  if (target.type !== 'range' || target.id === 'clock') return;
   const { id, valueAsNumber: n } = target;
   target.nextElementSibling!.textContent = String(n);
   if (id === 'radius' || id === 'strength' || id === 'amplitude' || id === 'count') state[id] = n;
@@ -650,7 +689,14 @@ el('panel').onchange = (e) => {
     state.post = Number(value);
     view(false);
     el('post').focus({ preventScroll: true });
+  } else if (id === 'destination') {
+    state.itinerary = value as PanelState['itinerary'];
+    state.tick = 0;
+    view(false);
+    el(id).focus({ preventScroll: true });
   } else if (id === 'facility') {
+    state.way = 'ground';
+    state.tick = 0;
     state.routeChoice = -1;
     state.facilityId = value;
     state.layers.structures = true;

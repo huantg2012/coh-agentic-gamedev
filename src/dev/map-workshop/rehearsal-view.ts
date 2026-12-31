@@ -1,0 +1,281 @@
+import { metresText } from '@/config/rift-distance';
+import { patrolStepMs } from '@/generation/world-study/r100-patrol-windows';
+import { facilities } from './facilities';
+import type { Field } from './model';
+import type { PanelState } from './panel';
+import { rehearse, routeName, wayName, type Reading, type Rehearsal, type Journey } from './rehearsal';
+import type { Inspection } from './terrain';
+
+export interface Playback {
+  book: Rehearsal;
+  path: Journey;
+  index: number;
+}
+const seconds = (ms: number) => (ms / 1000).toFixed(1);
+const exposed = '#ff9470',
+  advantage = '#74efce',
+  covered = '#b9c9ce';
+const ink = (r: Reading) => (r.exposed ? exposed : r.sees ? advantage : covered);
+
+export function playback(f: Field, s: PanelState, c: Inspection): Playback | undefined {
+  const book = rehearse(f, c, s.itinerary, s.facilityId);
+  if (!book) return;
+  const path = (book.options.find((q) => q.way === s.way) ?? book.options[0]!).journey;
+  const index = Math.max(0, Math.min(path.samples.length - 1, s.tick));
+  return { book, path, index };
+}
+
+export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
+  if (s.model)
+    return '<p>回到平面图后可以拖动时间，查看沿途的巡逻位置和视线。</p><button id="edit">回到平面图</button>';
+  const opts = facilities(f).filter((q) => q.type !== 'supply' && !q.hidden);
+  const controls =
+    '<div class="path-controls"><select id="destination" aria-label="搜撤目标">' +
+    (['main', 'detour'] as const)
+      .map(
+        (k) =>
+          '<option value="' +
+          k +
+          '" ' +
+          (s.itinerary === k ? 'selected' : '') +
+          '>' +
+          routeName[k] +
+          '</option>',
+      )
+      .join('') +
+    '</select>' +
+    (opts.length
+      ? '<select id="facility" aria-label="比较设施">' +
+        opts
+          .map(
+            (q) =>
+              '<option value="' +
+              q.id +
+              '" ' +
+              (q.id === s.facilityId ? 'selected' : '') +
+              '>' +
+              q.name +
+              '</option>',
+          )
+          .join('') +
+        '</select>'
+      : '') +
+    '</div>';
+  const session = playback(f, s, c);
+  if (!session)
+    return controls + '<p class="error">所选路线或巡逻无法走通。请检查地图标出的冲突和缺失的目标。</p>';
+  const { book, path, index } = session;
+  const compare = book.options
+    .map(
+      ({ way, journey: j }) =>
+        '<button data-way="' +
+        way +
+        '" aria-pressed="' +
+        (j === path) +
+        '"><b>' +
+        wayName[way] +
+        '</b><span>' +
+        seconds(j.duration) +
+        '</span><span>' +
+        seconds(j.clearMs) +
+        '</span><span>' +
+        seconds(j.exposedMs) +
+        '</span></button>',
+    )
+    .join('');
+  const samples = path.samples;
+  const bars: string[] = [];
+  for (let i = 0; i < samples.length; ) {
+    const first = i,
+      color = ink(samples[i]!);
+    while (i < samples.length && ink(samples[i]!) === color) i++;
+    bars.push('<i style="flex:' + (i - first) + ';background:' + color + '"></i>');
+  }
+  return (
+    controls +
+    '<div class="routes outcomes"><div><b>单位 · 秒</b><span>全程</span><span>单向观察</span><span>暴露</span></div>' +
+    compare +
+    '</div>' +
+    '<small class="route-facts">沿途可辨认 ' +
+    path.seen +
+    ' 人，可能被 ' +
+    path.observers +
+    ' 人看见</small>' +
+    '<div class="ticker"><button id="run-clock">播放</button><output id="read-clock"></output><button id="next-risk" ' +
+    (!path.exposedMs ? 'disabled' : '') +
+    '>下次暴露</button></div>' +
+    '<div class="sequence">' +
+    bars.join('') +
+    '</div><input type="range" id="clock" aria-label="沿线观察时间" min="0" max="' +
+    (samples.length - 1) +
+    '" step="1" value="' +
+    index +
+    '">' +
+    '<div class="result" id="passage"></div>' +
+    '<p class="path-key"><b>单向观察</b>　环顾可辨认守卫，没人能看见你。<br><b>暴露</b>　至少一名守卫的视线覆盖当前位置。</p>' +
+    '<details><summary>试算条件和范围</summary><p>每 0.1 秒取样，按基础步速行走，每个指定物资点停 1.2 秒。污染固定为 15，同化为 0。守卫按未警戒的巡逻速度、停步和视锥计算。忽略听觉、追击、战斗、负重和天气变化。暴露不等于已被发现。</p></details>'
+  );
+}
+
+/** Keep the slider node and keyboard focus intact while scrubbing. All
+ * playback is cancelled on panel changes, history moves and trial entry. */
+export function mountPlayback(session: Playback, s: PanelState, draw: () => void) {
+  const slider = document.querySelector<HTMLInputElement>('#clock');
+  if (!slider) return;
+  const { book, path } = session;
+  const play = document.querySelector<HTMLButtonElement>('#run-clock')!;
+  const label = document.getElementById('read-clock')!;
+  const detail = document.getElementById('passage')!;
+  const end = path.samples.length - 1;
+  let frame = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    play.textContent = '播放';
+  };
+  function update(n: number) {
+    const row = path.samples[n]!;
+    session.index = s.tick = n;
+    slider!.value = String(n);
+    label.textContent = seconds(row.elapsed) + ' / ' + seconds(path.duration) + ' 秒';
+    const observers = book.guards.filter((_, j) => row.flags[j]! & 2).map((p) => p.name);
+    const here = row.stop ? '翻找 · ' + row.stop : row.layer ? '桥面' : '地面';
+    detail.replaceChildren(
+      document.createTextNode(here + '　已走 ' + metresText(row.walked)),
+      document.createElement('br'),
+      document.createTextNode('可辨认 ' + row.sees + ' 人　能看见你 ' + row.exposed + ' 人'),
+    );
+    const who = document.createElement('span');
+    who.style.color = ink(row);
+    who.textContent = observers.length
+      ? observers.join('、')
+      : row.sees
+        ? '看见 ' +
+          book.guards
+            .filter((_, j) => row.flags[j]! & 1)
+            .map((q) => q.name)
+            .join('、')
+        : '双方暂时看不见彼此';
+    detail.append(document.createElement('br'), who);
+    draw();
+  }
+  slider.oninput = () => {
+    stop();
+    update(slider.valueAsNumber);
+  };
+  play.onclick = () => {
+    if (frame) {
+      stop();
+      return;
+    }
+    if (s.tick >= end) update(0);
+    const start = performance.now() - s.tick * patrolStepMs;
+    const step = (now: number) => {
+      if (!slider.isConnected || document.hidden) {
+        stop();
+        return;
+      }
+      const n = Math.max(0, Math.min(end, Math.floor((now - start) / patrolStepMs)));
+      if (n !== s.tick) update(n);
+      if (n < end) frame = requestAnimationFrame(step);
+      else stop();
+    };
+    play.textContent = '暂停';
+    frame = requestAnimationFrame(step);
+  };
+  document.getElementById('next-risk')!.onclick = () => {
+    stop();
+    for (let i = 1; i <= end + 1; i++) {
+      const n = (i + s.tick) % (end + 1);
+      if (path.samples[n]!.exposed && (!n || !path.samples[n - 1]!.exposed)) {
+        update(n);
+        return;
+      }
+    }
+  };
+  update(session.index);
+  return stop;
+}
+
+export function drawPlayback(
+  g: CanvasRenderingContext2D,
+  p: Playback,
+  scale: number,
+  ox: number,
+  oy: number,
+) {
+  const { book, path, index } = p;
+  const { samples } = path;
+  const r = samples[index]!,
+    xy = book.frames[index]!.xyAngle;
+  g.save();
+  g.translate(ox, oy);
+  g.scale(scale, scale);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  const u = 1 / scale;
+  // Keep the original itinerary underneath. The second stroke shows the
+  // projected exposure by location; the strip preserves repeats over time.
+  g.beginPath();
+  for (const q of samples) g.lineTo(q.x, q.y);
+  g.strokeStyle = '#101e21';
+  g.lineWidth = 6 * u;
+  g.stroke();
+  for (let i = 0; i + 1 < samples.length; ) {
+    const color = ink(samples[i]!);
+    g.beginPath();
+    g.moveTo(samples[i]!.x, samples[i]!.y);
+    do {
+      i++;
+      g.lineTo(samples[i]!.x, samples[i]!.y);
+    } while (i + 1 < samples.length && ink(samples[i]!) === color);
+    g.lineWidth = 3 * u;
+    g.strokeStyle = color;
+    g.stroke();
+  }
+  for (let j = 0; j < r.flags.length; j++) {
+    const x = xy[3 * j]!,
+      y = xy[3 * j + 1]!,
+      status = r.flags[j]!;
+    const color = status & 2 ? exposed : status ? advantage : '#d5aaa1';
+    if (status) {
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(r.x, r.y);
+      g.strokeStyle = color;
+      g.lineWidth = 1.8 * u;
+      g.setLineDash([6 * u, 4 * u]);
+      g.stroke();
+      g.setLineDash([]);
+    }
+    g.save();
+    g.translate(x, y);
+    g.rotate(xy[3 * j + 2]!);
+    g.scale(u, u);
+    g.globalAlpha = status ? 1 : 0.74;
+    g.beginPath();
+    g.moveTo(9, 0);
+    g.lineTo(-6, -5.5);
+    g.lineTo(-3, 0);
+    g.lineTo(-6, 5.5);
+    g.closePath();
+    g.strokeStyle = '#152422';
+    g.lineWidth = 3;
+    g.stroke();
+    g.fillStyle = color;
+    g.fill();
+    g.restore();
+  }
+  g.beginPath();
+  g.arc(r.x, r.y, 10 * u, 0, Math.PI * 2);
+  g.fillStyle = '#122b2a';
+  g.fill();
+  g.strokeStyle = ink(r);
+  g.lineWidth = 2.5 * u;
+  g.stroke();
+  g.beginPath();
+  g.arc(r.x, r.y, 4.8 * u, 0, Math.PI * 2);
+  g.fillStyle = '#fff6ce';
+  g.fill();
+  g.restore();
+}

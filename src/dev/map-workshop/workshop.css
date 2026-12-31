@@ -597,7 +597,7 @@ summary {
 
 .analysis {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
 }
 .analysis button {
@@ -636,4 +636,68 @@ summary {
 }
 #panel .analysis + h4 {
   margin-top: 18px;
+}
+
+.path-controls,
+.ticker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.path-controls select {
+  min-width: 0;
+  flex: 1;
+  font-size: 13px;
+}
+.path-controls select:last-child {
+  flex: 1.45;
+}
+.outcomes > * {
+  grid-template-columns: 1.2fr 1fr 1.2fr 1fr;
+}
+.outcomes > button > :nth-child(3),
+.path-key b:first-child {
+  color: #74efce;
+}
+.outcomes > button > :nth-child(4),
+.path-key b:last-of-type {
+  color: #ff9470;
+}
+.ticker {
+  justify-content: space-between;
+}
+.ticker button {
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.ticker output {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.sequence {
+  display: flex;
+  height: 9px;
+  border-radius: 2px;
+  overflow: hidden;
+  margin: 12px 6px 0;
+}
+#clock {
+  display: block;
+  width: 100%;
+  margin: 2px 0 8px;
+  cursor: pointer;
+}
+#passage {
+  font-variant-numeric: tabular-nums;
+}
+#panel .path-key,
+#panel details {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+#panel summary {
+  cursor: pointer;
+  color: var(--sea);
 }

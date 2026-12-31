@@ -1,0 +1,219 @@
+import { GAME_CONSTANTS } from '@/config/constants';
+import { createEnemyTypeConfig } from '@/entities/enemy-factory';
+import {
+  advancePatrolTrack,
+  createPatrolTrack,
+  patrolStepMs,
+} from '@/generation/world-study/r100-patrol-windows';
+import { surfaceLayerStep, surfaceRay } from '@/generation/world-study/rift-surface';
+import { discernible } from '@/systems/crystal/field-focus';
+import {
+  createLightEaterSample,
+  sampleLightEater,
+  resolveLightEaterExtent,
+} from '@/systems/vision-light-eater';
+import { shortestArc } from '@/utils/math';
+import { draftPatrols } from './draft-patrols';
+import { facilities } from './facilities';
+import { facilityRoutes, type FacilityRoute } from './facility-route';
+import { distance, type Field } from './model';
+import { referenceLight, type TracePoint } from './survey';
+import type { Inspection } from './terrain';
+
+export type RouteKind = 'main' | 'detour';
+export type Travel = 'ground' | FacilityRoute['way'];
+export const wayName = { ground: '原路线', over: '上桥', under: '桥下', through: '穿屋' };
+export const routeName = { main: '补给短线', detour: '深入支路' };
+export interface Reading extends TracePoint {
+  elapsed: number;
+  walked: number;
+  stop?: string;
+  sees: number;
+  exposed: number;
+  // Set bits 1 and 2 for a patrol the keeper can spot and a patrol
+  // whose own view covers the keeper, respectively.
+  flags: Uint8Array;
+}
+export interface Journey {
+  samples: Reading[];
+  duration: number;
+  exposedMs: number;
+  clearMs: number;
+  seen: number;
+  observers: number;
+}
+interface PatrolFrame {
+  xyAngle: Float32Array;
+}
+export interface Rehearsal {
+  guards: { name: string; id: string }[];
+  frames: PatrolFrame[];
+  baseline: Journey;
+  options: { way: Travel; journey: Journey }[];
+}
+
+const cache = new WeakMap<Inspection, Map<string, Rehearsal>>();
+const bySurface = new WeakMap<Inspection, ReturnType<typeof patrols>>();
+
+function patrols(f: Field) {
+  const guards = draftPatrols(f);
+  const tracks = guards.map(createPatrolTrack);
+  const sights = guards.map((g) => createEnemyTypeConfig(g.type, g.form, g.patrolRules).sight);
+  const labels = guards.map((g, i) => ({
+    id: g.id,
+    name: f.pins.find((p) => p.id === g.id)!.name + ' ' + (i + 1),
+  }));
+  const frames: PatrolFrame[] = [];
+  function frame(i: number) {
+    while (frames.length <= i) {
+      const xyAngle = new Float32Array(tracks.length * 3);
+      for (const [j, t] of tracks.entries()) {
+        xyAngle[3 * j] = t.position.x;
+        xyAngle[3 * j + 1] = t.position.y;
+        xyAngle[3 * j + 2] = t.facing;
+        advancePatrolTrack(t, true);
+      }
+      frames.push({ xyAngle });
+    }
+    return frames[i]!;
+  }
+  return { sights, labels, frames, frame };
+}
+
+/** Move at the nominal walking speed and stop once at each intended
+ * resource, in itinerary order. Preserve sub-tick movement across corners.
+ * This is an unalerted sight-line study, not a second combat simulation. */
+export function rehearse(
+  f: Field,
+  c: Inspection,
+  route: RouteKind,
+  facilityId: string,
+): Rehearsal | undefined {
+  if (!c.surface || !c.districts?.[route] || c.invalid.size || c.issues.length || c.floating) return;
+  const surface = c.surface;
+  const bucket = cache.get(c) ?? new Map<string, Rehearsal>();
+  cache.set(c, bucket);
+  const key = route + '/' + facilityId;
+  const found = bucket.get(key);
+  if (found) return found;
+  const patrol = bySurface.get(c) ?? patrols(f);
+  bySurface.set(c, patrol);
+  const links = c.districts.links.filter((l) => l.route === route);
+  const stops = links.slice(0, -1).map((l) => c.districts!.places.find((p) => p.id === l.to)!);
+  const baselinePoints = links.flatMap((l) => l.points.map((q) => ({ x: q.x, y: q.y, layer: 0 })));
+  const speed = GAME_CONSTANTS.PLAYER.SPEED / 1000;
+  const dwell = GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS;
+  const lightSample = createLightEaterSample();
+  function predict(points: TracePoint[]): Journey | undefined {
+    const segments: {
+      from: TracePoint;
+      to: TracePoint;
+      at: number;
+      end: number;
+      walked: number;
+      stop?: string;
+    }[] = [];
+    let length = 0,
+      duration = 0,
+      stopIndex = 0;
+    for (let j = 1; j < points.length; j++) {
+      const from = points[j - 1]!,
+        to = points[j]!,
+        step = distance(from, to);
+      if (!step) continue;
+      if (surfaceLayerStep(surface, from, to, from.layer) !== to.layer) return;
+      const end = duration + step / speed;
+      segments.push({ from, to, at: duration, end, walked: length });
+      length += step;
+      duration = end;
+      const stop = stops[stopIndex];
+      if (stop && !to.layer && distance(to, stop) < 0.01) {
+        segments.push({ from: to, to, at: duration, end: duration + dwell, walked: length, stop: stop.name });
+        duration += dwell;
+        stopIndex++;
+      }
+    }
+    if (!duration || stopIndex !== stops.length) return;
+    let exposedMs = 0,
+      clearMs = 0,
+      index = 0;
+    const seen = new Set<number>(),
+      observers = new Set<number>();
+    const samples: Reading[] = [];
+    // Left-end samples, with a partial final interval. Never count overlapping
+    // patrols twice when measuring time under observation.
+    for (let i = 0; i <= Math.ceil(duration / patrolStepMs); i++) {
+      const elapsed = Math.min(i * patrolStepMs, duration),
+        dt = Math.min(patrolStepMs, duration - elapsed);
+      while (index + 1 < segments.length && segments[index]!.end <= elapsed) index++;
+      const { from, to, at, end, walked, stop } = segments[index]!;
+      const u = (elapsed - at) / (end - at);
+      const x = from.x + u * (to.x - from.x),
+        y = from.y + u * (to.y - from.y);
+      const layer =
+        from.layer === to.layer || u === 0
+          ? from.layer
+          : surfaceLayerStep(surface, from, { x, y }, from.layer);
+      if (layer < 0) return;
+      const row: Reading = {
+        x,
+        y,
+        layer,
+        walked: walked + (stop ? 0 : (elapsed - at) * speed),
+        stop,
+        elapsed,
+        sees: 0,
+        exposed: 0,
+        flags: new Uint8Array(patrol.labels.length),
+      };
+      const light = referenceLight(row, f.sightScale);
+      light.elapsedMs = elapsed;
+      const radius = resolveLightEaterExtent(light);
+      const { xyAngle } = patrol.frame(i);
+      for (let j = 0; j < patrol.labels.length; j++) {
+        const sx = xyAngle[j * 3]!,
+          sy = xyAngle[j * 3 + 1]!,
+          angle = xyAngle[j * 3 + 2]!;
+        const dx = x - sx,
+          dy = y - sy;
+        const sight = patrol.sights[j]!;
+        const range = Math.max(radius, sight.rangeCore, sight.rangePeripheral);
+        if (Math.abs(dx) > range || Math.abs(dy) > range) continue;
+        const r = Math.hypot(dx, dy);
+        if (r > range || !surfaceRay(surface, row, { x: sx, y: sy }, layer, 0)) continue;
+        if (r <= radius && discernible(sampleLightEater(lightSample, sx, sy, light).transmission)) {
+          row.sees++;
+          seen.add(j);
+          row.flags[j] = 1;
+        }
+        const off = Math.abs(shortestArc(Math.atan2(dy, dx) - angle));
+        if (
+          r <= GAME_CONSTANTS.AI.ARRIVE_EPSILON ||
+          (r <= sight.rangeCore && off <= sight.halfAngleCore) ||
+          (r <= sight.rangePeripheral && off <= sight.halfAnglePeripheral)
+        ) {
+          row.exposed++;
+          observers.add(j);
+          row.flags[j] = row.flags[j]! | 2;
+        }
+      }
+      if (row.exposed) exposedMs += dt;
+      else if (row.sees) clearMs += dt;
+      samples.push(row);
+    }
+    return { samples, duration, exposedMs, clearMs, seen: seen.size, observers: observers.size };
+  }
+  const baseline = predict(baselinePoints);
+  if (!baseline) return;
+  const options: Rehearsal['options'] = [{ way: 'ground', journey: baseline }];
+  const pick = facilities(f).find((p) => p.id === facilityId);
+  if (pick)
+    for (const alternative of facilityRoutes(f, c, pick)) {
+      if (alternative.route !== route) continue;
+      const journey = predict(alternative.points);
+      if (journey) options.push({ way: alternative.way, journey });
+    }
+  const value = { guards: patrol.labels, frames: patrol.frames, baseline, options };
+  bucket.set(key, value);
+  return value;
+}

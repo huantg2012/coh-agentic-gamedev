@@ -1,0 +1,164 @@
+// node --import tsx tools/map-workshop/check-rehearsal.ts [--all > /tmp/travel.csv]
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { GAME_CONSTANTS } from '@/config/constants';
+import { riftMetres } from '@/config/rift-distance';
+import { sourceOf } from '@/dev/map-workshop/draft';
+import { draftPatrols } from '@/dev/map-workshop/draft-patrols';
+import { facilities } from '@/dev/map-workshop/facilities';
+import { distance, fromProduction } from '@/dev/map-workshop/model';
+import { rehearse } from '@/dev/map-workshop/rehearsal';
+import { inspect } from '@/dev/map-workshop/terrain';
+import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
+import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
+import { patrolStepMs } from '@/generation/world-study/r100-patrol-windows';
+import { surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
+
+const all = process.argv.includes('--all');
+const near = (x: number, y: number) => assert(Math.abs(x - y) < 1e-4, x + ' ≠ ' + y);
+const results = [
+  'world,grade,seed,route,way,length_m,duration_ms,view_only_ms,exposed_ms,seen,observers,first_exposed_ms,while_searching_ms',
+];
+let maps = 0;
+for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-holdout']) {
+  const lines = readFileSync('docs/qa/' + name + '.csv', 'utf8')
+    .trim()
+    .split(/\r?\n/);
+  const header = lines.shift()!.split(',');
+  for (const row of lines) {
+    const cells = row.split(',');
+    const col = (name: string) => cells[header.indexOf(name)]!;
+    const source = sourceOf(col('world'), col('grade'), Number(col('seed')));
+    const { world, seed, grade } = source;
+    const reference = grade === 'low' && world === 'crystal-fibre' && seed === 156;
+    if (
+      !all &&
+      !reference &&
+      !(grade === 'severe' && world === 'ruptured-film' && seed === 156) &&
+      !(grade === 'medium' && world === 'cinder-ridge' && seed === 92)
+    )
+      continue;
+    const recipe = createR100ProductionRecipe(world, seed, grade);
+    const map = createR100ProductionMap(recipe);
+    assert.equal(map.metadata.signature, col('signature'));
+    assert.equal(generatedRiftIdentity(map.layout, recipe, map).signature, col('identity'));
+    const f = fromProduction(source, recipe, map, 0);
+    const c = inspect(f);
+    assert.deepEqual(draftPatrols(f), map.layout.enemySpawns);
+    const s = c.surface!;
+    const { spawnPoint, extractionPoint, enemySpawns } = map.layout;
+    for (const route of ['main', 'detour'] as const) {
+      const study = rehearse(f, c, route, 'bridge');
+      assert(
+        study && study.options.length === 3,
+        JSON.stringify([source, c.issues, route, study?.options.map((o) => o.way)]),
+      );
+      assert.equal(rehearse(f, c, route, 'bridge'), study);
+      assert.equal(study.guards.length, enemySpawns.length);
+      for (let i = 0; i < enemySpawns.length; i++) {
+        const { spawn } = enemySpawns[i]!;
+        const p = study.frames[0]!.xyAngle;
+        assert.equal(p[i * 3], 8 * spawn.col + 4);
+        assert.equal(p[i * 3 + 1], 8 * spawn.row + 4);
+      }
+      for (const { way, journey: j } of study.options) {
+        const last = j.samples[j.samples.length - 1]!;
+        near(distance(j.samples[0]!, spawnPoint), 0);
+        near(distance(last, extractionPoint.position), 0);
+        near(last.elapsed, j.duration);
+        assert.equal(
+          j.samples.some((p) => p.layer === 1),
+          way === 'over',
+        );
+        const stops = route === 'main' ? 1 : 2;
+        near(
+          j.duration,
+          (1000 * last.walked) / GAME_CONSTANTS.PLAYER.SPEED + stops * GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS,
+        );
+        let exposed = 0,
+          clear = 0,
+          searching = 0;
+        const stopNames = new Set<string>();
+        const watchers = new Set<number>(),
+          seen = new Set<number>();
+        for (const [i, p] of j.samples.entries()) {
+          const dt = (j.samples[i + 1]?.elapsed ?? p.elapsed) - p.elapsed;
+          assert(dt >= 0 && dt <= patrolStepMs);
+          assert(validSurfaceLayer(s, p, p.layer));
+          if (p.stop) stopNames.add(p.stop);
+          if (p.exposed) {
+            exposed += dt;
+            if (p.stop) searching += dt;
+          } else if (p.sees) clear += dt;
+          const xy = study.frames[i]!.xyAngle;
+          let a = 0,
+            b = 0;
+          for (const [index, flag] of p.flags.entries()) {
+            if (!flag) continue;
+            if (flag & 1) {
+              a++;
+              seen.add(index);
+            }
+            if (flag & 2) {
+              b++;
+              watchers.add(index);
+            }
+            assert(surfaceRay(s, p, { x: xy[index * 3]!, y: xy[index * 3 + 1]! }, p.layer, 0));
+          }
+          assert.equal(p.sees, a);
+          assert.equal(p.exposed, b);
+        }
+        assert.equal(stopNames.size, stops);
+        near(exposed, j.exposedMs);
+        near(clear, j.clearMs);
+        assert.equal(j.seen, seen.size);
+        assert.equal(j.observers, watchers.size);
+        if (way === 'ground') near(last.walked, c.districts![route]!.length);
+        results.push(
+          [
+            world,
+            grade,
+            seed,
+            route,
+            way,
+            riftMetres(last.walked).toFixed(2),
+            Math.round(j.duration),
+            Math.round(clear),
+            Math.round(exposed),
+            j.seen,
+            j.observers,
+            j.samples.find((p) => p.exposed)?.elapsed ?? '',
+            Math.round(searching),
+          ].join(','),
+        );
+      }
+    }
+    if (reference) {
+      const room = facilities(f).find((q) => q.type === 'building')!;
+      const indoor = rehearse(f, c, 'main', room.id)!;
+      assert.deepEqual(
+        indoor.options.map((o) => o.way),
+        ['ground', 'through'],
+      );
+      const empty = { ...f, pins: f.pins.filter((p) => p.kind !== 'patrol') };
+      const vacant = rehearse(empty, inspect(empty), 'main', 'bridge')!;
+      assert(
+        !vacant.guards.length &&
+          vacant.options.every((o) => o.journey.exposedMs === 0 && o.journey.clearMs === 0),
+      );
+      const missing = { ...f, pins: f.pins.filter((p) => p.id !== col('cache')) };
+      assert(!rehearse(missing, inspect(missing), 'main', 'bridge'));
+      const invalid = {
+        ...f,
+        pins: f.pins.map((p) => (p.kind === 'patrol' ? { ...p, end: { x: 0, y: 0 } } : p)),
+      };
+      assert(!rehearse(invalid, inspect(invalid), 'detour', 'bridge'));
+    }
+    maps++;
+    if (!all || maps % 9 === 0) console.error('沿线观察通过', maps, world, grade, seed);
+  }
+}
+assert.equal(maps, all ? 144 : 3);
+assert.equal(results.length, 1 + maps * 6);
+if (all) console.log(results.join('\n'));

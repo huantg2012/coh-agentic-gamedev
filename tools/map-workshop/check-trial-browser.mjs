@@ -69,14 +69,18 @@ try {
       url.search = new URLSearchParams({ world, seed: String(seeds.get(world)), grade: 'low' });
       await page.goto(url.href, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#trial:enabled');
-      if (process.env.TRIAL_SCREENSHOTS)
-        await page.screenshot({ path: join(process.env.TRIAL_SCREENSHOTS, world + '-workshop.png') });
+      await capture('workshop');
       await page.locator('#compare').click();
       assert(await page.locator('#trial').isDisabled());
       await page.locator('#compare').click();
       async function capture(tag) {
-        if (process.env.TRIAL_SCREENSHOTS)
-          await page.screenshot({ path: join(process.env.TRIAL_SCREENSHOTS, world + '-' + tag + '.png') });
+        if (!process.env.TRIAL_SCREENSHOTS) return;
+        const file = join(process.env.TRIAL_SCREENSHOTS, world + '-' + tag);
+        await page.screenshot(
+          process.env.TRIAL_JPEG
+            ? { path: file + '.jpg', type: 'jpeg', quality: 88 }
+            : { path: file + '.png' },
+        );
       }
       async function saveDraft() {
         const download = page.waitForEvent('download');
@@ -93,6 +97,40 @@ try {
         await page.locator('[data-itinerary="0"]').click();
         assert.equal(await page.locator('[data-itinerary="0"]').getAttribute('aria-pressed'), 'true');
         await capture('route');
+        await page.locator('[data-analysis=pace]').click();
+        assert.equal(await page.locator('[data-way]').count(), 3);
+        assert.equal(await page.locator('[data-way=over]').getAttribute('aria-pressed'), 'true');
+        await page.locator('#destination').selectOption('detour');
+        await page.locator('#run-clock').click();
+        await page.waitForFunction(() => document.getElementById('clock')?.valueAsNumber >= 3);
+        await page.locator('#run-clock').click();
+        const paused = await page.locator('#clock').inputValue();
+        await page.waitForTimeout(240);
+        assert.equal(await page.locator('#clock').inputValue(), paused);
+        if (await page.locator('#next-risk').isEnabled()) {
+          await page.locator('#next-risk').click();
+          assert.match(await page.locator('#passage').innerText(), /能看见你 [1-9]/);
+        }
+        await page.locator('[data-way=under]').click();
+        assert.equal(await page.locator('#clock').inputValue(), '0');
+        await page.locator('[data-way=over]').click();
+        await page.locator('#clock').evaluate((slider) => {
+          for (let i = 1; i <= +slider.max; i++) {
+            slider.value = String(i);
+            slider.dispatchEvent(new Event('input', { bubbles: true }));
+            if (document.getElementById('passage')?.textContent?.includes('桥面')) return;
+          }
+          throw Error('上桥试算没有桥面');
+        });
+        assert.match(await page.locator('#passage').innerText(), /桥面/);
+        await capture('pace');
+        await page.locator('#clock').press('End');
+        const clocks = (await page.locator('#read-clock').innerText()).match(/[\d.]+/g);
+        assert.equal(clocks[0], clocks[1]);
+        await page.locator('#facility').selectOption({ index: 1 });
+        assert.equal(await page.locator('[data-way=through]').count(), 1);
+        await page.locator('[data-way=through]').click();
+        await page.locator('#facility').selectOption('bridge');
         await page.locator('[data-analysis=watch]').click();
         assert.equal(await page.locator('.swatches span').count(), 3);
         assert.equal(await page.locator('#post option').count(), 5);
@@ -183,8 +221,7 @@ try {
       console.log(world, 'loaded', state.probe.player, state.paused);
       if (state.paused) await frame.locator('#status').click();
       const pos = state.probe.player;
-      if (process.env.TRIAL_SCREENSHOTS)
-        await page.screenshot({ path: join(process.env.TRIAL_SCREENSHOTS, world + '-trial.png') });
+      await capture('trial');
       const box = await frame.locator('#game-container canvas').first().boundingBox();
       assert(box?.width && box?.height);
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

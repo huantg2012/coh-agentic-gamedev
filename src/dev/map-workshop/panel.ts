@@ -134,7 +134,10 @@ export interface PanelState {
   trace: TracePoint[];
   sightLayer: number;
   facilityId: string;
-  analysis: 'routes' | 'ray' | 'watch';
+  analysis: 'routes' | 'ray' | 'watch' | 'pace';
+  itinerary: import('./rehearsal').RouteKind;
+  way: import('./rehearsal').Travel;
+  tick: number;
   routeChoice: number;
   post: number;
 }

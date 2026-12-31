@@ -11,6 +11,7 @@ export interface Overlays {
   watch?: Vantage;
   post?: number;
   via?: FacilityRoute;
+  playback?: import('./rehearsal-view').Playback;
 }
 const images = new WeakMap<Vantage, HTMLCanvasElement>();
 function drawWatch(g: CanvasRenderingContext2D, f: Field, w: Vantage) {

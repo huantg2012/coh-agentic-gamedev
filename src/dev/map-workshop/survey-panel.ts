@@ -1,3 +1,4 @@
+import { rehearsalPanel } from './rehearsal-view';
 import { metresText, riftMetres } from '@/config/rift-distance';
 import { facilityRoutes, type FacilityRoute } from './facility-route';
 import { bridgeView, sightCutoff, vantageColors } from './vantage';
@@ -112,6 +113,7 @@ export function surveyPanel(f: Field, s: PanelState, check: Inspection) {
     (
       [
         ['routes', '路线试算'],
+        ['pace', '沿线观察'],
         ['watch', '桥上视野'],
         ['ray', '两点遮挡'],
       ] as const
@@ -129,6 +131,7 @@ export function surveyPanel(f: Field, s: PanelState, check: Inspection) {
       .join('') +
     '</div>';
   if (s.analysis === 'routes') return tabs + itinerary(check) + facilityPanel(f, s, check);
+  if (s.analysis === 'pace') return tabs + rehearsalPanel(f, s, check);
   if (s.analysis === 'watch') return tabs + observation(f, s, check);
   const [a, b] = s.trace;
   const result = a && b ? traceSight(check.surface, a, b, f.sightScale) : undefined;
