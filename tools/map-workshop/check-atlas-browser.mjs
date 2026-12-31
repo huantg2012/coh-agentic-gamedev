@@ -11,29 +11,33 @@ const environment = process.argv.includes('--environment');
 const path = 'docs/qa/artifacts/' + (environment ? 'rift-environment' : 'rift-space') + '/index.html';
 const data = (await readFile(path, 'utf8')).match(/id="evidence">([a-zA-Z0-9+/=]+)</)[1];
 const evidence = JSON.parse(gunzipSync(Buffer.from(data, 'base64')));
-const original = evidence.filter((r) => r.cohort !== 'independent');
+const originalSample = (r) => !['independent', 'replication'].includes(r.cohort);
+const original = evidence.filter(originalSample);
+const replication = evidence.filter((r) => r.cohort === 'replication');
 const independent = evidence.filter((r) => r.cohort === 'independent');
 const fixed = original.filter((r) => r.compare);
 const severe = fixed.filter((r) => r.grade === 'severe');
 assert.equal(original.length, 144);
 assert.equal(independent.length, environment ? 30 : 0);
+assert.equal(replication.length, environment ? 30 : 0);
 assert.equal(severe.length, 30);
-for (const r of [...fixed, ...independent]) {
+for (const r of [...fixed, ...independent, ...replication]) {
   assert.equal(r.compare.length, 3);
   for (const [i, t] of r.compare.entries()) {
     const preview = environment && r.cohort === 'fixed' && r.grade === 'severe' && i === 0;
-    assert.equal('prior' in t, r.cohort === 'fixed');
+    assert.equal('prior' in t, r.cohort === 'fixed' || (i === 0 && !r.rerolled));
     assert.equal('weatherOnly' in t, preview);
     assert.equal('changedTeams' in t, preview);
     if (preview) assert(Number.isInteger(t.changedTeams) && t.changedTeams >= 0);
   }
 }
-const sample = independent.at(-1);
+const returnLinks = [],
+  risks = [];
 const basin = fixed.find((r) => r.world === 'ruptured-film' && r.grade === 'severe' && r.seed === 156);
 assert.equal(fixed.length, 90);
 const temp = await mkdtemp(resolve('node_modules/.atlas-'));
 const errors = [];
-let server, browser, independentURL;
+let server, browser, waitURL;
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true });
   const page = await browser.newPage({ viewport: { width: 1360, height: 860 } });
@@ -49,7 +53,11 @@ try {
   const ids = () => page.locator('#cases button').evaluateAll((buttons) => buttons.map((b) => b.dataset.id));
   const matchCount = async (key, expected, legacyCount) => {
     await page.selectOption('#focus', key);
-    assert.deepEqual(await ids(), expected.map((r) => r.id), key);
+    assert.deepEqual(
+      await ids(),
+      expected.map((r) => r.id),
+      key,
+    );
     if (!environment) assert.equal(expected.length, legacyCount, key);
     return expected.length;
   };
@@ -64,21 +72,25 @@ try {
       ),
     ];
     const values = await page.locator('#summary > *').allTextContents();
-    assert.deepEqual(values.map((s) => Number(s.replace(/\D/g, ''))), counters);
+    assert.deepEqual(
+      values.map((s) => Number(s.replace(/\D/g, ''))),
+      counters,
+    );
     if (!environment) assert.deepEqual(counters, [144, 864, 270, 263, 26, 4, 10]);
     const observed = rows.filter((r) => r.compare);
     const n = observed.filter((r) => r.compare[0].enough).length;
     assert((await page.innerText('#decisions')).includes('强攻观察达标 ' + n + '/' + observed.length));
-    const attacks = observed.map((r) => r.compare[0]).filter((t) => t.weatherOnly);
+    const separate = observed.length && !originalSample(observed[0]);
+    const attacks = observed.map((r) => r.compare[0]).filter((t) => (separate ? t.prior : t.weatherOnly));
     assert.equal(await page.isVisible('#contrast'), attacks.length > 0);
     if (attacks.length) {
       const values = await page.locator('#contrast span').allTextContents();
       const ratio = (f) => attacks.filter((t) => f(t).enough).length + '/' + attacks.length;
       assert.deepEqual(values, [
         '修订 15　' + ratio((t) => t.prior),
-        '16 预览（只换天气）　' + ratio((t) => t.weatherOnly),
+        ...(separate ? [] : ['16 预览（只换天气）　' + ratio((t) => t.weatherOnly)]),
         '16 正式　' + ratio((t) => t),
-        '合计换岗 ' + attacks.reduce((n, t) => n + t.changedTeams, 0) + ' 组',
+        ...(separate ? [] : ['合计换岗 ' + attacks.reduce((n, t) => n + t.changedTeams, 0) + ' 组']),
       ]);
     }
   }
@@ -95,16 +107,28 @@ try {
         .evaluateAll((rows) => rows.map((tr) => [...tr.cells].map((c) => c.textContent)));
       assert(values.every((cells) => cells.length === trips.length + 1));
       const cells = (label) => values.find((line) => line[0] === label).slice(1);
-      assert.deepEqual(cells('观察机会'), trips.map((q) => q.choices + ' 次'));
-      assert.deepEqual(cells('损失生命'), trips.map((q) => String(q.loss)));
+      assert.deepEqual(
+        cells('观察机会'),
+        trips.map((q) => q.choices + ' 次'),
+      );
+      assert.deepEqual(
+        cells('损失生命'),
+        trips.map((q) => String(q.loss)),
+      );
       if (t.weatherOnly) {
         assert.equal(await page.innerText('#prior'), '修订 15');
         assert((await page.innerText('#weatherNote')).includes('换岗 ' + t.changedTeams + ' 组'));
-        assert.deepEqual(cells('观察达标'), trips.map((q) => (q.enough ? '是' : '否')));
+        assert.deepEqual(
+          cells('观察达标'),
+          trips.map((q) => (q.enough ? '是' : '否')),
+        );
       }
     }
   }
-  assert.deepEqual(await ids(), original.map((r) => r.id));
+  assert.deepEqual(
+    await ids(),
+    original.map((r) => r.id),
+  );
   await checkSummary(original);
   await checkModes(basin);
   assert.equal(await page.isVisible('#scope'), environment);
@@ -117,41 +141,80 @@ try {
     await page.selectOption('#grade', 'severe');
     await checkSummary(severe);
     await page.selectOption('#focus', 'regressed');
-    await page.locator('#pools button').last().click();
-    assert.equal(await page.innerText('#stamp'), '30 张图　/　180 条路线估算　/　90 趟实战');
-    assert.equal(await page.innerText('#count'), '30 / 30');
-    assert.deepEqual(await ids(), independent.map((r) => r.id));
-    assert.equal(await page.inputValue('#cohort'), 'independent');
-    assert.equal(await page.inputValue('#grade'), 'severe');
-    for (const id of ['gained', 'regressed'])
-      assert(await page.locator('#focus option[value=' + id + ']').isDisabled());
-    await checkSummary(independent);
-    await matchCount('failed', independent.filter((r) => r.compare.some((t) => !t.home)));
-    await matchCount('lack', independent.filter((r) => !r.compare[0].enough));
-    await page.selectOption('#focus', '');
-    await page.selectOption('#world', sample.world);
-    await checkSummary(independent.filter((r) => r.world === sample.world));
-    await page.fill('#seed', String(sample.seed));
-    assert.deepEqual(await ids(), [sample.id]);
-    await checkModes(sample);
-    independentURL = new URL(await page.getAttribute('#open', 'href'));
-    assert.equal(independentURL.searchParams.get('archive'), 'independent-' + sample.id);
-    await page.click('[type=reset]');
-    await page.waitForFunction(() => document.querySelectorAll('#cases button').length === 30);
-    await checkSummary(independent);
-    await page.locator('#pools button').first().click();
-    await checkSummary(original);
-    const hash = new URLSearchParams({ world: sample.world, grade: 'severe', seed: String(sample.seed) });
-    await page.goto(pathToFileURL(resolve(path)).href + '#' + hash + '&route=return');
-    await page.waitForFunction((id) => document.querySelector('#sub')?.textContent.includes(id), sample.id);
-    assert.match(await page.innerText('#time'), /^提前回撤/);
-    await page.reload();
-    await page.locator('#cases button').first().waitFor();
-    assert((await page.innerText('#sub')).includes(sample.id));
-    assert.match(await page.innerText('#time'), /^提前回撤/);
-    await checkSummary(independent);
-    await page.locator('#pools button').first().click();
-    await checkSummary(original);
+    for (const [index, rows] of [
+      [1, independent],
+      [2, replication],
+    ]) {
+      const sample = rows.at(-1);
+      const cohort = sample.cohort;
+      await page.locator('#pools button').nth(index).click();
+      assert.equal(await page.innerText('#stamp'), '30 张图　/　180 条路线估算　/　90 趟实战');
+      assert.equal(await page.innerText('#count'), '30 / 30');
+      assert.deepEqual(
+        await ids(),
+        rows.map((r) => r.id),
+      );
+      assert.equal(await page.inputValue('#cohort'), cohort);
+      assert.equal(await page.inputValue('#grade'), 'severe');
+      assert.match(await page.innerText('#scopeNote'), /29 张同图的进攻/);
+      await checkSummary(rows);
+      for (const [id, offered] of [
+        ['gained', true],
+        ['regressed', false],
+      ]) {
+        const paired = rows.filter(
+          ({ compare: [t] }) => t.prior && t.enough === offered && t.prior.enough !== offered,
+        );
+        await matchCount(id, paired);
+      }
+      await matchCount(
+        'failed',
+        rows.filter((r) => r.compare.some((t) => !t.home)),
+      );
+      await matchCount(
+        'lack',
+        rows.filter((r) => !r.compare[0].enough),
+      );
+      await page.selectOption('#focus', '');
+      await page.selectOption('#world', sample.world);
+      await checkSummary(rows.filter((r) => r.world === sample.world));
+      await page.fill('#seed', String(sample.seed));
+      assert.deepEqual(await ids(), [sample.id]);
+      await checkModes(sample);
+      const url = new URL(await page.getAttribute('#open', 'href'));
+      assert.equal(url.searchParams.get('archive'), cohort + '-' + sample.id);
+      returnLinks.push({ url, sample, rows });
+      await page.click('[type=reset]');
+      await page.waitForFunction(() => document.querySelectorAll('#cases button').length === 30);
+      await checkSummary(rows);
+      await page.locator('#pools button').first().click();
+      await checkSummary(original);
+      const hash = new URLSearchParams({ world: sample.world, grade: 'severe', seed: String(sample.seed) });
+      await page.goto(pathToFileURL(resolve(path)).href + '#' + hash + '&route=return');
+      await page.waitForFunction((id) => document.querySelector('#sub')?.textContent.includes(id), sample.id);
+      assert.match(await page.innerText('#time'), /^提前回撤/);
+      await page.reload();
+      await page.locator('#cases button').first().waitFor();
+      assert((await page.innerText('#sub')).includes(sample.id));
+      assert.match(await page.innerText('#time'), /^提前回撤/);
+      await checkSummary(rows);
+      await page.locator('#pools button').first().click();
+      await checkSummary(original);
+      const changed = rows.filter((row) => row.rerolled);
+      assert.equal(changed.length, 1);
+      const { world, grade, seed } = changed[0];
+      assert.equal(seed, index === 1 ? 2435346600 : 616303327);
+      await page.goto(pathToFileURL(resolve(path)).href + '#' + new URLSearchParams({ world, grade, seed }));
+      await page.waitForFunction(() =>
+        document.querySelector('#sub')?.textContent.includes('重试后地形已变化'),
+      );
+      assert.match(
+        await page.innerText('#sub'),
+        index === 1 ? /首组复测.*重试 5 次/ : /第二组留样.*重试 12 次/,
+      );
+      await checkModes(changed[0]);
+      await page.locator('#pools button').first().click();
+    }
   }
   for (const [key, n] of [
     ['fixed', 90],
@@ -170,10 +233,24 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#cases button').length === 144);
   const slow = fixed.filter((r) => r.compare.some((t) => t.time[0] > 5000));
   if (await matchCount('slow', slow, 25)) assert.match(await page.innerText('#preparation'), /生成线程用时/);
-  if (await matchCount('retry', original.filter((r) => r.retry >= 4), 43))
+  if (
+    await matchCount(
+      'retry',
+      original.filter((r) => r.retry >= 4),
+      43,
+    )
+  )
     assert.match(await page.innerText('#sub'), /重试 ([4-9]|\d{2,}) 次/);
-  await matchCount('failed', fixed.filter((r) => r.compare.some((t) => !t.home)), 7);
-  const missing = await matchCount('noDecision', fixed.filter((r) => !r.compare[0].decision), 1);
+  await matchCount(
+    'failed',
+    fixed.filter((r) => r.compare.some((t) => !t.home)),
+    7,
+  );
+  const missing = await matchCount(
+    'noDecision',
+    fixed.filter((r) => !r.compare[0].decision),
+    1,
+  );
   if (missing) assert((await page.innerText('#decisions')).includes('首战后可决定去留 0/' + missing));
   for (const [key, value] of [
     ['gained', true],
@@ -185,9 +262,57 @@ try {
     await matchCount(key, expected, value ? 4 : 5);
   }
   if (environment) {
+    await matchCount(
+      'corrected',
+      original.filter((r) => r.gaps[1]),
+    );
+    if (
+      await matchCount(
+        'wait',
+        original.filter((r) => r.arrival.delayed || r.arrival.noGap),
+      )
+    ) {
+      assert.match(await page.innerText('#gapFacts'), /从出生点步行抵达后/);
+      const link = new URL(await page.getAttribute('#stations', 'href'));
+      const m = original.find((r) => link.searchParams.get('archive') === r.cohort + '-' + r.id);
+      assert.equal(link.searchParams.get('station'), m.arrival.station);
+      waitURL = link;
+      assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('focus'), 'wait');
+      await page.reload();
+      await page.locator('#cases button').first().waitFor();
+      assert.equal(await page.inputValue('#focus'), 'wait');
+      assert.equal(await page.getAttribute('#stations', 'href'), waitURL.href);
+      assert.match(await page.innerText('#gapFacts'), /前往这处站位需/);
+    }
+    for (const [key, stat] of [
+      ['overlap', 'overlaps'],
+      ['brief', 'brief'],
+    ]) {
+      const hits = original.filter((r) => r.samples.flat().some((s) => s[stat] > 0));
+      assert(await matchCount(key, hits));
+      const anchor = page.locator('#riskRows a[data-contact="' + key + '"]').first();
+      const href = new URL(await anchor.getAttribute('href'));
+      const query = href.searchParams;
+      assert.equal(query.get('contact'), key);
+      const row = hits.find((r) => query.get('archive') === r.cohort + '-' + r.id);
+      assert(row);
+      const way = ['ground', 'over', 'under'].indexOf(query.get('way'));
+      assert(way >= 0);
+      const value = row.samples[query.get('itinerary') === 'detour' ? 1 : 0][way][stat];
+      assert(value > 0);
+      assert.equal(await anchor.innerText(), value + ' ↗');
+      await page.reload();
+      await page.locator('#cases button').first().waitFor();
+      assert.equal(await page.inputValue('#focus'), key);
+      assert.equal(await anchor.getAttribute('href'), href.href);
+      risks.push(href);
+    }
     const masked = original.filter((r) => r.samples.flat().some((s) => s.masked > 0));
     if (await matchCount('masked', masked)) assert.match(await page.innerText('#sound'), /天气掩声/);
-    await matchCount('sheltered', fixed.filter((r) => r.compare.some((t) => t.shelteredMs > 0)));
+    await matchCount(
+      'sheltered',
+      fixed.filter((r) => r.compare.some((t) => t.shelteredMs > 0)),
+    );
     await page.selectOption('#focus', '');
     await page.selectOption('#cohort', 'fixed');
     assert.match(await page.innerText('#front'), /脚步听距/);
@@ -199,7 +324,11 @@ try {
     assert.equal(await page.locator('#runs tr').nth(1).locator('td').last().textContent(), '是');
   const early = fixed.filter((r) => r.paired && r.compare[2].home && !r.compare[0].home);
   if (await matchCount('early', early, 6)) assert.match(await page.innerText('#time'), /^提前回撤/);
-  await matchCount('vantage', original.filter((r) => r.space.gain > 0), 29);
+  await matchCount(
+    'vantage',
+    original.filter((r) => r.space.gain > 0),
+    29,
+  );
   await page.selectOption('#focus', '');
   await page.selectOption('#world', 'ruptured-film');
   await page.selectOption('#grade', 'severe');
@@ -262,6 +391,14 @@ try {
     .evaluateAll((rows) => rows.map((tr) => [...tr.cells].slice(2).map((c) => c.textContent)));
   const launcher = new URL(await page.locator('#open').getAttribute('href'));
   assert.equal(launcher.origin, 'http://127.0.0.1:3177');
+  assert.equal(await page.locator('#searchChecks').isVisible(), environment);
+  if (environment) {
+    assert.match(await page.innerText('#gapFacts'), /复核 \d+ 处翻找站位/);
+    const stations = new URL(await page.getAttribute('#stations', 'href'));
+    assert.equal(stations.searchParams.get('analysis'), 'stations');
+    assert.equal(stations.searchParams.get('archive'), 'fixed-' + basin.id);
+    assert.equal(stations.origin, launcher.origin);
+  }
   await page.selectOption('#port', '3188');
   assert.equal(new URL(await page.locator('#open').getAttribute('href')).port, '3188');
   await page.selectOption('#port', '3000');
@@ -312,8 +449,8 @@ try {
   assert(Math.abs(weight - 100) < 0.05);
   assert.match(await steps.first().locator('strong').innerText(), /秒/);
   if (process.env.ATLAS_CAPTURE) {
-    await page.locator('.phase-times').evaluate(node => node.scrollIntoView({block:'center'}));
-    await page.screenshot({path:process.env.ATLAS_CAPTURE});
+    await page.locator('.phase-times').evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    await page.screenshot({ path: process.env.ATLAS_CAPTURE });
   }
   assert.equal(await steps.count(), 8);
   assert.equal(await steps.filter({ hasText: '同图重排' }).count(), 3);
@@ -354,19 +491,87 @@ try {
   assert.match(await title(), /破膜盆地.*重污染.*156/);
   assert(await page.locator('#port').isHidden());
   if (environment) {
-    const independentLocal = new URL(independentURL.pathname + independentURL.search, origin);
-    await page.goto(independentLocal.href);
-    await page.waitForSelector('#destination', { timeout: 65000 });
+    const fault = new URL(linked);
+    fault.hash = 'world=ruptured-film&grade=severe&seed=13';
+    await page.goto(fault.href);
+    await page.waitForFunction(() => document.querySelector('#title').textContent.includes('#13'));
+    assert.match(await page.innerText('#gapFacts'), /复核发现 2 处问题/);
+    await page.goto(await page.getAttribute('#stations', 'href'));
+    await page.waitForSelector('#search-arrival', { timeout: 65000 });
     assert.match(await page.innerText('#stamp'), /验收底图/);
-    assert((await page.textContent('#receipt')).includes(sample.id));
-    const back = new URL(await page.getAttribute('#atlas', 'href'), independentLocal);
-    assert.equal(back.pathname, '/' + path);
-    await page.goto(back.href);
-    await page.locator('#cases button').first().waitFor();
-    assert((await page.innerText('#sub')).includes(sample.id));
-    await checkSummary(independent);
-    const reopen = new URL(await page.getAttribute('#open', 'href'));
-    assert.equal(reopen.searchParams.get('archive'), 'independent-' + sample.id);
+    assert.equal(await page.locator('[data-search-row][data-changed]').count(), 2);
+    assert.match(await page.innerText('#search-rows'), /第 11 组的折返点/);
+    assert.equal(await page.locator('[data-search-row][aria-pressed=true]').count(), 1);
+    if (waitURL) {
+      const at = new URL(waitURL.pathname + waitURL.search, origin);
+      await page.goto(at.href);
+      await page.waitForSelector('#search-arrival', { timeout: 65000 });
+      const current = page.locator('[data-search-row][aria-pressed=true]');
+      assert.equal(new URL(page.url()).searchParams.get('station'), at.searchParams.get('station'));
+      const table = await readFile('docs/qa/rift-space-r16-arrivals.csv', 'utf8');
+      const row = table
+        .trim()
+        .split(/\r?\n/)
+        .slice(1)
+        .map((s) => s.split(','))
+        .find(
+          (r) =>
+            at.searchParams.get('archive').endsWith('-' + r[3]) && r[4] === at.searchParams.get('station'),
+        );
+      assert(row);
+      assert((await current.innerText()).includes('站位 (' + row[8] + ', ' + row[9] + ')'));
+      assert.match(await page.innerText('#search-arrival'), /距空档约 |60 秒内未找到完整空档/);
+      assert(
+        await current.evaluate((item) => {
+          const viewport = item.parentElement.getBoundingClientRect();
+          const rect = item.getBoundingClientRect();
+          return rect.bottom <= viewport.bottom + 1 && rect.top >= viewport.top - 1;
+        }),
+      );
+      assert(await page.locator('#undo').isDisabled());
+      at.searchParams.set('station', 'removed-station');
+      await page.goto(at.href);
+      await page.waitForSelector('#search-rows', { timeout: 65000 });
+      assert.match(await page.innerText('#notice'), /没有链接指定的翻找站位/);
+      assert.equal(await page.locator('[data-search-row][aria-pressed=true]').count(), 0);
+      assert.equal(new URL(page.url()).searchParams.has('station'), false);
+    }
+    assert.equal(risks.length, 2);
+    for (const link of risks) {
+      const risk = new URL(link.pathname + link.search, origin);
+      await page.goto(risk.href);
+      await page.waitForSelector('#destination', { timeout: 65000 });
+      assert.equal(await page.inputValue('#destination'), risk.searchParams.get('itinerary'));
+      assert.equal(
+        await page.getAttribute('[data-way][aria-pressed=true]', 'data-way'),
+        risk.searchParams.get('way'),
+      );
+      assert.equal(
+        await page.getAttribute('[data-approach][aria-pressed=true]', 'data-interval'),
+        risk.searchParams.get('contact') === 'overlap' ? '范围重叠' : '间隔短',
+      );
+      assert.equal(
+        await page.inputValue('#clock'),
+        await page.locator('#guard-times [data-risk-tick]').last().getAttribute('data-risk-tick'),
+      );
+      assert(await page.locator('#undo').isDisabled());
+    }
+    assert.equal(returnLinks.length, 2);
+    for (const { url, sample, rows } of returnLinks) {
+      const independentLocal = new URL(url.pathname + url.search, origin);
+      await page.goto(independentLocal.href);
+      await page.waitForSelector('#destination', { timeout: 65000 });
+      assert.match(await page.innerText('#stamp'), /验收底图/);
+      assert((await page.textContent('#receipt')).includes(sample.id));
+      const back = new URL(await page.getAttribute('#atlas', 'href'), independentLocal);
+      assert.equal(back.pathname, '/' + path);
+      await page.goto(back.href);
+      await page.locator('#cases button').first().waitFor();
+      assert((await page.innerText('#sub')).includes(sample.id));
+      await checkSummary(rows);
+      const reopen = new URL(await page.getAttribute('#open', 'href'));
+      assert.equal(reopen.searchParams.get('archive'), sample.cohort + '-' + sample.id);
+    }
   }
   assert.deepEqual(errors, []);
   console.log('图集离线读取、筛选、轨迹、窄屏与工坊往返通过，三条路线的时长、单向观察和暴露一致。');

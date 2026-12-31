@@ -52,6 +52,10 @@ aside,.card{background:var(--paper);border:1px solid var(--line);border-radius:8
 #contrast b{color:var(--teal);font-weight:500}
 #weatherNote{border-left:2px solid var(--gold);padding-left:10px}
 #live table{white-space:normal}
+#risks a{padding:4px 8px;font-variant-numeric:tabular-nums}
+#risks a:hover,#risks a:focus-visible{background:#ffe2aa}
+#risks p{margin:8px 0 0}
+#risks caption{text-align:left;color:var(--ink);font-weight:600}
 #live th,#live td{font-variant-numeric:tabular-nums}
 #live td:first-child{white-space:nowrap}
 #summary b{color:var(--ink);font-weight:550}
@@ -87,7 +91,7 @@ summary{cursor:pointer;color:var(--soft)}details p{margin-top:8px}
 <header><div class="row"><h1>裂隙图集</h1><small>地图工坊　/　空间验证　·　修订 15</small></div><small id="stamp">正在核对图集…</small></header>
 <main>
 <section id="scope" class="row" hidden>
-<div id="pools" class="controls" role="group" aria-label="选择统计范围"><button type="button">原样本 · 144 张</button><button type="button">独立重污染 · 30 张</button></div>
+<div id="pools" class="controls" role="group" aria-label="选择统计范围"><button type="button">原样本 · 144 张</button><button type="button">首组复测 · 30 张</button><button type="button">第二组留样 · 30 张</button></div>
 <p id="scopeNote"></p>
 </section>
 <form id="filters" autocomplete="off">
@@ -119,6 +123,12 @@ summary{cursor:pointer;color:var(--soft)}details p{margin-top:8px}
 <div class="row"><h3>沿线观察估算</h3><div id="paths" class="controls"><button type="button">补给短线</button><button type="button">深入支路</button></div></div>
 <table><thead><tr><th>同一批目标</th><th>距离 / 米</th><th>总时长</th><th>单向观察</th><th>暴露</th></tr></thead><tbody id="times"></tbody></table>
 <div id="finding"></div><div id="sound" hidden></div>
+<div id="risks" hidden>
+<table><caption>首次接触各组守卫</caption><thead><tr><th>路线</th><th>看清</th><th>先看清</th><th>范围重叠</th><th>间隔短</th></tr></thead><tbody id="riskRows"></tbody></table>
+<p>单位为组。「先看清」指在进入该组视野或听距前已能辨认。「范围重叠」指还有其他组能看见或听见玩家。「间隔短」指两次暴露间的空档不足 0.75 秒。点数字在工坊定位这条路的第一处记录。此处按未警戒的巡逻推演，实战观察机会另计。</p>
+</div>
+<div class="row" id="searchChecks" hidden><small id="gapFacts"></small>
+<a id="stations" target="_blank" rel="noopener">核对翻找站位 ↗</a></div>
 <p>时间以秒计。假定守卫按初始路线巡逻，角色以固定速度行走，环顾四周，每处搜索停留 1.2 秒。余下的时间里，双方都看不到对方。估算不含追击、听觉和战斗。</p>
 </article>
 </div>

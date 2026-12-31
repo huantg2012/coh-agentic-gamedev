@@ -52,6 +52,10 @@ aside,.card{background:var(--paper);border:1px solid var(--line);border-radius:8
 #contrast b{color:var(--teal);font-weight:500}
 #weatherNote{border-left:2px solid var(--gold);padding-left:10px}
 #live table{white-space:normal}
+#risks a{padding:4px 8px;font-variant-numeric:tabular-nums}
+#risks a:hover,#risks a:focus-visible{background:#ffe2aa}
+#risks p{margin:8px 0 0}
+#risks caption{text-align:left;color:var(--ink);font-weight:600}
 #live th,#live td{font-variant-numeric:tabular-nums}
 #live td:first-child{white-space:nowrap}
 #summary b{color:var(--ink);font-weight:550}
@@ -87,7 +91,7 @@ summary{cursor:pointer;color:var(--soft)}details p{margin-top:8px}
 <header><div class="row"><h1>裂隙图集</h1><small>地图工坊　/　空间验证　·　修订 15</small></div><small id="stamp">正在核对图集…</small></header>
 <main>
 <section id="scope" class="row" hidden>
-<div id="pools" class="controls" role="group" aria-label="选择统计范围"><button type="button">原样本 · 144 张</button><button type="button">独立重污染 · 30 张</button></div>
+<div id="pools" class="controls" role="group" aria-label="选择统计范围"><button type="button">原样本 · 144 张</button><button type="button">首组复测 · 30 张</button><button type="button">第二组留样 · 30 张</button></div>
 <p id="scopeNote"></p>
 </section>
 <form id="filters" autocomplete="off">
@@ -119,6 +123,12 @@ summary{cursor:pointer;color:var(--soft)}details p{margin-top:8px}
 <div class="row"><h3>沿线观察估算</h3><div id="paths" class="controls"><button type="button">补给短线</button><button type="button">深入支路</button></div></div>
 <table><thead><tr><th>同一批目标</th><th>距离 / 米</th><th>总时长</th><th>单向观察</th><th>暴露</th></tr></thead><tbody id="times"></tbody></table>
 <div id="finding"></div><div id="sound" hidden></div>
+<div id="risks" hidden>
+<table><caption>首次接触各组守卫</caption><thead><tr><th>路线</th><th>看清</th><th>先看清</th><th>范围重叠</th><th>间隔短</th></tr></thead><tbody id="riskRows"></tbody></table>
+<p>单位为组。「先看清」指在进入该组视野或听距前已能辨认。「范围重叠」指还有其他组能看见或听见玩家。「间隔短」指两次暴露间的空档不足 0.75 秒。点数字在工坊定位这条路的第一处记录。此处按未警戒的巡逻推演，实战观察机会另计。</p>
+</div>
+<div class="row" id="searchChecks" hidden><small id="gapFacts"></small>
+<a id="stations" target="_blank" rel="noopener">核对翻找站位 ↗</a></div>
 <p>时间以秒计。假定守卫按初始路线巡逻，角色以固定速度行走，环顾四周，每处搜索停留 1.2 秒。余下的时间里，双方都看不到对方。估算不含追击、听觉和战斗。</p>
 </article>
 </div>
@@ -168,6 +178,10 @@ const checks = {
   under: (r) => r.compare?.some((t) => t.belowMs > 0),
   retry: (r) => r.retry >= 4,
   slow: (r) => r.compare?.some((t) => t.time[0] > 5000),
+  corrected: (r) => !!r.gaps?.[1],
+  wait: (r) => r.arrival && r.arrival.delayed + r.arrival.noGap > 0,
+  overlap: (r) => r.samples.some((p) => p.some((s) => s.overlaps > 0)),
+  brief: (r) => r.samples.some((p) => p.some((s) => s.brief > 0)),
   masked: (r) => r.samples.some((p) => p.some((s) => s.masked > 0)),
   sheltered: (r) => r.compare?.some((t) => t.shelteredMs > 0),
   vantage: (r) => r.space.gain > 0,
@@ -178,8 +192,9 @@ const cell = (tag, text, cls = '') =>
   Object.assign(document.createElement(tag), { textContent: text, className: cls });
 const seconds = (ms) => (ms / 1000).toFixed(1);
 const nums = (n) => n.toLocaleString('zh-CN');
-const pools = [[], []];
-const isIndependent = (r) => r.cohort === 'independent';
+const pools = [[], [], []];
+const extraSeries = { independent: '首组复测', replication: '第二组留样' };
+const indexOfPool = (r) => (r.cohort === 'replication' ? 2 : r.cohort === 'independent' ? 1 : 0);
 const routes = ['attack', 'avoid', 'return'];
 const sky = { clear: '无降水', snow: '飘雪', ash: '飞灰', rain: '雨幕' };
 const place = { open: '露天', roof: '屋内', bridge: '桥下', deck: '桥面' };
@@ -204,9 +219,10 @@ function table(id, lines) {
 }
 // A pool change replaces the source for every list and counter, including
 // the denominator after a form reset. Never offer a combined sample.
-function selectPool(independent, options = new URLSearchParams()) {
-  rows = pools[Number(independent)];
-  buttons('pools', Number(independent));
+function selectPool(index, options = new URLSearchParams()) {
+  rows = pools[index];
+  const independent = index !== 0;
+  buttons('pools', index);
   $('world').value = $('seed').value = $('focus').value = '';
   for (const [id, labels, label] of [
     ['grade', grades, '全部档位'],
@@ -215,23 +231,33 @@ function selectPool(independent, options = new URLSearchParams()) {
     const field = $(id);
     field.disabled = independent;
     if (independent) {
-      field.replaceChildren(id === 'grade' ? new Option('重污染', 'severe') : new Option('独立实战', 'independent'));
+      field.replaceChildren(
+        id === 'grade'
+          ? new Option('重污染', 'severe')
+          : new Option(extraSeries[rows[0].cohort], rows[0].cohort),
+      );
     } else {
       field.replaceChildren(new Option(label, ''));
       for (const [value, text] of Object.entries(labels)) field.add(new Option(text, value));
     }
   }
-  for (const option of $('focus').options)
-    if (['gained', 'regressed'].includes(option.value)) option.hidden = option.disabled = independent;
+  const count = rows.filter((r) => r.compare?.[0].prior).length;
+  const origin =
+    index === 1 ? '首组已用于调整巡逻，以下为同请求复测。' : '这组留样在巡逻规则冻结后才首次生成。';
   $('scopeNote').textContent = independent
-    ? '只统计独立组的 90 趟正式实战。没有上一版实战或天气预览对照。'
-    : '固定实战 90 张，补充与保留样本各 27 张。独立组另计。';
-  $('sampleNote').textContent = independent ? '独立组每个世界 10 张重污染地图，每张各跑三趟。' : '90 张固定地图每张各跑三趟。';
-  $('extraNote').hidden = $('versions').hidden = independent;
+    ? origin + '共 90 趟实战，' + count + ' 张同图的进攻可与第 15 版配对。'
+    : '固定实战 90 张，补充与保留样本各 27 张。两组重污染复测另计。';
+  $('sampleNote').textContent = independent
+    ? '每个世界 10 张重污染地图，每张各跑三趟。'
+    : '90 张固定地图每张各跑三趟。';
+  $('extraNote').hidden = independent;
   updateStamp();
   const match = (r) => ['world', 'grade'].every((k) => !options.has(k) || r[k] === options.get(k));
   const exact = rows.find((r) => match(r) && String(r.seed) === options.get('seed'));
   chosen = exact || rows.find(defaultPick) || rows[0];
+  const focus = options.get('focus');
+  if (exact?.weather && ['wait', 'overlap', 'brief'].includes(focus) && checks[focus](exact))
+    $('focus').value = focus;
   if (options.has('seed') && !exact) {
     const group = rows.find((r) => match(r) && r.seed === 156) || rows.find(match);
     chosen = group || chosen;
@@ -257,7 +283,8 @@ function restore() {
   path = options.get('itinerary') === 'main' ? 0 : 1;
   // Workshop links carry world, grade and seed only. Independent request
   // seeds are checked for disjointness at build time.
-  selectPool(pools[1].some((r) => String(r.seed) === options.get('seed')), options);
+  const index = pools.findIndex((pool) => pool.some((r) => String(r.seed) === options.get('seed')));
+  selectPool(Math.max(0, index), options);
 }
 function filter() {
   const key = $('focus').value;
@@ -301,17 +328,20 @@ function filter() {
           : '无可配对的早撤',
       ),
     );
-  const attacks = observed.map((r) => r.compare[0]).filter((t) => t.weatherOnly);
+  const separate = rows !== pools[0];
+  const attacks = observed.map((r) => r.compare[0]).filter((t) => (separate ? t.prior : t.weatherOnly));
   $('contrast').hidden = !attacks.length;
   $('contrast').replaceChildren();
   if (attacks.length) {
     const enough = (f) => attacks.filter((t) => f(t).enough).length + '/' + attacks.length;
     $('contrast').append(
-      cell('b', '固定重污染 · 强攻观察达标'),
+      cell('b', separate ? extraSeries[rows[0].cohort] + '同图 · 强攻观察达标' : '固定重污染 · 强攻观察达标'),
       cell('span', '修订 15　' + enough((t) => t.prior)),
-      cell('span', '16 预览（只换天气）　' + enough((t) => t.weatherOnly)),
+      ...(separate ? [] : [cell('span', '16 预览（只换天气）　' + enough((t) => t.weatherOnly))]),
       cell('span', '16 正式　' + enough((t) => t)),
-      cell('span', '合计换岗 ' + attacks.reduce((n, t) => n + t.changedTeams, 0) + ' 组'),
+      ...(separate
+        ? []
+        : [cell('span', '合计换岗 ' + attacks.reduce((n, t) => n + t.changedTeams, 0) + ' 组')]),
     );
   }
   $('count').textContent = found.length + ' / ' + rows.length;
@@ -353,8 +383,15 @@ function choose(r, manual) {
     }
   }
   $('title').textContent = worlds[r.world] + ' · ' + grades[r.grade] + '  #' + r.seed;
-  const sample = isIndependent(r) ? '独立实战' : cohorts[r.cohort];
-  $('sub').textContent = sample + '　底图 ' + r.id + '　重试 ' + r.retry + ' 次';
+  const sample = extraSeries[r.cohort] ?? cohorts[r.cohort];
+  $('sub').textContent =
+    sample +
+    '　底图 ' +
+    r.id +
+    '　重试 ' +
+    r.retry +
+    ' 次' +
+    (r.rerolled ? '　原图未留出翻找空档，重试后地形已变化。' : '');
   $('deck').textContent = r.plan.name;
   const s = r.space;
   const values = [
@@ -397,7 +434,10 @@ function choose(r, manual) {
   $('offline').hidden = !!r.compare;
   for (const id of ['live', 'timeline', 'trail']) $(id).hidden = !r.compare;
   const focus = $('focus').value;
-  if (['ease', 'risk', 'masked'].includes(focus))
+  if (
+    ['ease', 'risk', 'masked', 'overlap', 'brief'].includes(focus) &&
+    !checks[focus]({ samples: [r.samples[path]] })
+  )
     path = r.samples.findIndex((sample) => checks[focus]({ samples: [sample] }));
   if (r.compare && ['failed', 'goal', 'inside', 'upper', 'under', 'slow', 'sheltered'].includes(focus)) {
     mode = r.compare.findIndex((t) => checks[focus]({ compare: [t] }));
@@ -445,17 +485,102 @@ function showPath() {
       s.map((q) => seconds(q.heard)).join(' / ') +
       ' 秒。天气掩声 ' +
       s.map((q) => seconds(q.masked)).join(' / ') +
-      ' 秒。前方可持续看清 ' +
-      s.map((q) => q.forward).join(' / ') +
-      ' 组，其中可在进入该组感知范围前看清 ' +
-      s.map((q) => q.ahead).join(' / ') +
-      ' 组。这里按未警戒巡逻估算，与实战判断机会分开统计。';
+      ' 秒。';
   }
   q.set('revision', chosen.weather ? '16' : '15');
   if (chosen.weather) q.set('archive', chosen.cohort + '-' + chosen.id);
   q.set('analysis', 'pace');
   q.set('itinerary', path ? 'detour' : 'main');
   $('open').href = origin + '/map-workshop.html?' + q;
+  $('risks').hidden = !chosen.weather;
+  if (chosen.weather) {
+    const links = s.map((sample, i) => {
+      const name = ['原路线', '经桥上', '经桥下'][i];
+      const row = document.createElement('tr');
+      row.append(cell('td', name), cell('td', sample.forward), cell('td', sample.ahead));
+      for (const [contact, n, label] of [
+        ['overlap', sample.overlaps, '范围重叠'],
+        ['brief', sample.brief, '间隔短'],
+      ]) {
+        const td = cell('td', '0');
+        if (n > 0) {
+          const target = new URL($('open').href);
+          target.searchParams.set('way', ['ground', 'over', 'under'][i]);
+          target.searchParams.set('contact', contact);
+          const link = cell('a', n + ' ↗');
+          link.title = name + ' · ' + label + '共 ' + n + ' 组，定位首次接触';
+          link.setAttribute('aria-label', link.title);
+          link.href = target.href;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.dataset.contact = contact;
+          td.replaceChildren(link);
+        }
+        row.append(td);
+      }
+      return row;
+    });
+    $('riskRows').replaceChildren(...links);
+  }
+  $('searchChecks').hidden = !chosen.weather;
+  if (chosen.weather) {
+    q.delete('itinerary');
+    q.set('analysis', 'stations');
+    const { noGap, delayed, station, wait } = chosen.arrival;
+    const byWait = $('focus').value === 'wait';
+    if (byWait) q.set('station', station);
+    $('stations').textContent = byWait ? '定位等候最久处 ↗' : '核对翻找站位 ↗';
+    $('stations').href = origin + '/map-workshop.html?' + q;
+    const [total, blocked, retimed, moved, missed, turned, exposed] = chosen.gaps;
+    const repairs = [];
+    if (retimed) repairs.push('改时 ' + retimed + ' 处');
+    if (moved) repairs.push('换站位 ' + moved + ' 处');
+    if (turned) repairs.push('调整 ' + turned + ' 组的折返点');
+    $('gapFacts').textContent =
+      '复核 ' +
+      total +
+      ' 处翻找站位。' +
+      (blocked
+        ? '复核发现 ' +
+          blocked +
+          ' 处问题。' +
+          (exposed ? '原时段被看见 ' + exposed + ' 处。' : '') +
+          (missed ? '无法选中目标 ' + missed + ' 处。' : '') +
+          (repairs.length ? repairs.join('，') + '。' : '')
+        : '原有空档均可用。');
+    $('gapFacts').textContent +=
+      ' 从出生点步行抵达后，' +
+      (noGap ? '有 ' + noGap + ' 处在 60 秒内未找到空档。' : '最长还要等约 ' + seconds(wait) + ' 秒。') +
+      (delayed ? (noGap ? '另有 ' : '有 ') + delayed + ' 处要等至少 2.4 秒。' : '') +
+      '按未警戒巡逻估算。';
+    if (byWait) {
+      const a = chosen.arrival;
+      $('gapFacts').textContent +=
+        ' 前往这处站位需 ' +
+        seconds(a.arrival) +
+        ' 秒，途中暴露 ' +
+        seconds(a.exposed) +
+        ' 秒，脚步进入听距 ' +
+        seconds(a.heard) +
+        ' 秒。可看清 ' +
+        a.forward +
+        ' 组，其中 ' +
+        a.ahead +
+        ' 组能在对方感知前看清。';
+      const n = a.nearby;
+      $('gapFacts').textContent += n
+        ? ' 附近站位 (' +
+          n.x +
+          ', ' +
+          n.y +
+          ') 可于 ' +
+          seconds(n.arrival) +
+          ' 秒抵达，' +
+          seconds(n.start) +
+          ' 秒开始翻找。在工坊点「找更早能翻找的附近站位」可比较来路。'
+        : ' 附近未找到能更早开始翻找的站位。';
+    }
+  }
   draw();
 }
 function remember() {
@@ -465,6 +590,8 @@ function remember() {
     seed: String(chosen.seed),
     itinerary: path ? 'detour' : 'main',
   });
+  const focus = $('focus').value;
+  if (['wait', 'overlap', 'brief'].includes(focus) && checks[focus](chosen)) q.set('focus', focus);
   if (current()) {
     q.set('route', routes[mode]);
     if ($('moment').value) q.set('mark', $('moment').value);
@@ -503,7 +630,9 @@ function showTrip() {
       row('结果', status),
       ...(mode === 2 ? [] : [row('两处物资带回', (x) => (x.both ? '是' : '否'))]),
       row('观察机会', (x) => x.choices + ' 次'),
-      ...(preview ? [row('观察达标', (x) => (x.enough ? '是' : '否'))] : []),
+      ...(preview || (indexOfPool(chosen) > 0 && mode === 0)
+        ? [row('观察达标', (x) => (x.enough ? '是' : '否'))]
+        : []),
       row('命中轮次 / 击杀', (x) => x.fights + ' / ' + x.kills),
       row('损失生命', (x) => x.loss),
       row('终点污染', (x) => x.poll.toFixed(1)),
@@ -714,14 +843,14 @@ async function init() {
   const bytes = Uint8Array.from(atob($('evidence').textContent.trim()), (c) => c.charCodeAt(0));
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   const data = await new Response(stream).json();
-  for (const r of data) pools[Number(isIndependent(r))].push(r);
+  for (const r of data) pools[indexOfPool(r)].push(r);
   if (pools[1].length) {
     cohorts.holdout = '上版保留组';
     $('scope').hidden = false;
     $('current').textContent = '16 正式';
     [...$('pools').children].forEach((button, i) => {
       button.onclick = () => {
-        if (rows !== pools[i]) selectPool(Boolean(i));
+        if (rows !== pools[i]) selectPool(i);
       };
     });
   }
