@@ -141,7 +141,7 @@ function populateMasterWorld(terrain: ReturnType<typeof compileNativeTerrain>, r
   const { wallCount, hash } = physical, physicalLand = physical.land.slice(), physicalWalls = physical.walls.slice();
   const fragmentTypeId='frag-outdoor';
   const grade = frozen?.grade ?? POLLUTION_GRADE_DEFINITIONS.find(item => item.id === definition.grade)!;
-  const pollution = createMasterPollution(grade, seed, grid, reachable, start, [exitPoint, searchPoint], frozen?.spatialDeployment, frozen?.enemyDeployment?.paint);
+  const pollution = createMasterPollution(grade, seed, grid, reachable, start, [exitPoint, searchPoint], frozen?.spatialDeployment, frozen?.enemyDeployment?.paint, terrain.safePaths);
   const outline={seed,attempt:0,cols,rows,tileSize:SUPPORT,land:physicalLand,tileMap,metrics:structuredClone(physical.metrics)};
   const enemyCell={col:Math.floor(enemyPoint.x/SUPPORT),row:Math.floor(enemyPoint.y/SUPPORT)};
   const layout:GeneratedRiftLayout={seed,paintGeometryVersion:2,fragmentTypeId,recipeId:`r100-art-lab:${definition.id}`,contaminationAge:'new',ruinSeverity:'broken',tileMap,

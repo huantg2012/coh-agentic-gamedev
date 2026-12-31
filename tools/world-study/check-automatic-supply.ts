@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { TileGrid } from '../../src/systems/tile-grid';
+import { nativeCardinalRoutes } from '../../src/generation/world-study/native-grid';
 import { TileType } from '../../src/types/game-types';
 import { bodyHasSupport, bodyDisplacementFraction } from '../../src/systems/ai/physical-grid';
 import { createAutomaticSupplyPolicy, validAutomaticSupplyPolicy, automaticSupplyTravelEligible } from '../../src/generation/world-study/automatic-supply-policy';
@@ -44,6 +45,9 @@ function navigation(grid: TileGrid, start: number) {
       assert.equal(Boolean(terrain.edges[cell]! & (1 << dir)), expected, 'edge ' + cell + ' to ' + next);
     }
   }
+  const traced = nativeCardinalRoutes(grid, terrain.seats, start, 'supported');
+  assert.deepEqual(traced, nativeCardinalRoutes(grid, terrain.seats, start, 'sweep'));
+  assert.deepEqual(traced, nativeCardinalRoutes(grid, traced.reachable, start, 'legacy'));
   const fast = new AutomaticSupplyNavigation(grid, possible, policy, terrain);
   assert.deepEqual(fast.distancesFrom([start]), origin);
   assert.deepEqual(fast.work, graph.work);

@@ -7,7 +7,7 @@ import { mix32 } from '@/generation/seed-fork';
 import type { ContaminationPins, CorridorAabb } from '@/generation/types';
 import type { PollutionGradeDefinition } from '@/generation/world-study/pollution-grade';
 import type { TileGrid } from '@/systems/tile-grid';
-import { bodyDisplacementFraction } from '@/systems/ai/physical-grid';
+import { nativeCardinalRoutes, type NativeSafePaths } from './native-grid';
 import { GAME_CONSTANTS } from '@/config/constants';
 import {colonyNucleusSeatsInFloors,resolveStopLoss} from '@/systems/contamination-host-live';
 import type { R100SpatialDeploymentPolicy } from './r100-spatial-deployment';
@@ -26,7 +26,8 @@ export interface MasterPollution {
 }
 const TILE = 32;
 export function createMasterPollution(grade: PollutionGradeDefinition, seed: number, grid: TileGrid,
-  reachable: Uint8Array, start: number, targets: readonly Readonly<Vector2>[], spatial?: R100SpatialDeploymentPolicy, frozenPaintForm?: ContaminationForm): MasterPollution {
+  reachable: Uint8Array, start: number, targets: readonly Readonly<Vector2>[], spatial?: R100SpatialDeploymentPolicy, frozenPaintForm?: ContaminationForm,
+  terrainPaths?: NativeSafePaths): MasterPollution {
   const cols = grid.cols * grid.tileSize / TILE, rows = grid.rows * grid.tileSize / TILE;
   const scale = TILE / grid.tileSize;
   const tiles = Array.from({ length: rows }, (_, row) => Array.from({ length: cols }, (_, col) => {
@@ -40,18 +41,7 @@ export function createMasterPollution(grade: PollutionGradeDefinition, seed: num
   const fineCenter = (cell: number): Vector2 => ({ x: (cell % grid.cols + .5) * grid.tileSize, y: (Math.floor(cell / grid.cols) + .5) * grid.tileSize });
   // Protect one honest walking route to the loot and extraction. Other routes
   // can cross pollution; none is a compulsory toll on entering or retreating.
-  const parents = new Int32Array(reachable.length).fill(-1), approach = new Float64Array(reachable.length).fill(Infinity), queue = [start]; parents[start] = start; approach[start] = 0;
-  for (let at = 0; at < queue.length; at++) {
-    const cell = queue[at]!;
-    for (const next of [cell - 1, cell + 1, cell - grid.cols, cell + grid.cols]) {
-      if (!reachable[next] || parents[next] !== -1 || (Math.abs(next - cell) === 1 && Math.floor(next / grid.cols) !== Math.floor(cell / grid.cols))) continue;
-      if (spatial) {
-        const point = fineCenter(cell), to = fineCenter(next), half = GAME_CONSTANTS.PLAYER.BODY_SIZE / 2;
-        if (bodyDisplacementFraction(grid, point, half, half, to.x - point.x, to.y - point.y) < 1) continue;
-      }
-      parents[next] = cell; approach[next] = approach[cell]! + grid.tileSize; queue.push(next);
-    }
-  }
+  const { parents, approach } = terrainPaths ?? nativeCardinalRoutes(grid, reachable, start, spatial ? 'sweep' : 'legacy').paths!;
   const protectedCells = new Set<number>();
   for (const target of targets) {
     let cell = fineCell(target);

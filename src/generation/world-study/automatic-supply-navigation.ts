@@ -1,5 +1,6 @@
 import { GAME_CONSTANTS } from '@/config/constants';
-import { bodyDisplacementFraction, bodyHasSupport } from '@/systems/ai/physical-grid';
+import { bodyDisplacementFraction } from '@/systems/ai/physical-grid';
+import { nativeBodySeats } from './native-grid';
 import type { TileGrid } from '@/systems/tile-grid';
 import type { R100AutomaticSupplyPolicy } from './automatic-supply-policy';
 
@@ -8,13 +9,9 @@ const directions = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], 
  * this same 20px body and direction order. Never share it across terrain rolls. */
 export function expeditionGraph(grid: TileGrid) {
   const { cols, rows, tileSize } = grid, half = GAME_CONSTANTS.PLAYER.BODY_SIZE / 2;
-  const seats = new Uint8Array(cols * rows), edges = new Uint8Array(cols * rows);
+  const seats = nativeBodySeats(grid), edges = new Uint8Array(cols * rows);
   const offsets = directions.map(([dx, dy]) => dy * cols + dx);
   const costs = directions.map(([dx, dy]) => Math.hypot(dx, dy) * tileSize);
-  for (let cell = 0; cell < seats.length; cell++) {
-    const position = { x: (cell % cols + .5) * tileSize, y: (Math.floor(cell / cols) + .5) * tileSize };
-    seats[cell] = Number(bodyHasSupport(grid, position, half, half));
-  }
   for (let cell = 0; cell < seats.length; cell++) {
     if (!seats[cell]) continue;
     const col = cell % cols, row = Math.floor(cell / cols);
