@@ -2,8 +2,8 @@
 status: ACTIVE
 created-by: design agent
 created-date: 2026-07-26
-last-modified-by: Codex（雾中察觉与巡逻）
-last-modified-date: 2026-12-28
+last-modified-by: Codex（地形、分层追击与巡逻）
+last-modified-date: 2026-12-31
 interface-changed: true
 slice: 8
 interfaces-with:
@@ -31,6 +31,14 @@ exposes:
 ---
 
 # 系统设计：敌人 AI（五态 FSM · 两种感知剖面）
+
+## 地形、桥面和追击路径
+
+[第 15 版地图](system-map-generation.md)的常规巡逻从地面开始。感知系统按敌人与目标各自的楼层检测遮挡。敌人看见目标后记录位置和楼层。上桥目标可能在俯视图上只隔一步，实际追击需要绕到桥端。攻击判定还要重新核对双方所在层。丢失视线后，敌人向最近的有效记录调查。
+
+[寻路器](../../src/systems/ai/surface-navigation.ts)分别检查地面、桥腹和坡道，沿轴线接近桥端，保留楼层转换的先后顺序。直接追击、绕行和平滑路径均检查完整身体。保守网格无法容纳岩角处的目标中心时，[追击逻辑](../../src/systems/ai/ai-system.ts)只在目标附近选取可站、保持观察和攻击线的位置作为寻路终点。玩家坐标、伤害范围和封闭墙体不变。确实没有可行路线时仍会放弃追击。
+
+巡逻预计算参与储存的地图身份。第 14 版及更早配方保留原部署分支。开场的可见巡逻组、实际进入追击的组与被击杀个体需分开统计。
 
 ## 三档第一人称遭遇（2026-12-25）
 

@@ -2,8 +2,8 @@
 status: ACTIVE
 created-by: design agent
 created-date: 2026-07-26
-last-modified-by: Codex（视距与异常分级）
-last-modified-date: 2026-12-28
+last-modified-by: Codex（分层通行与视距）
+last-modified-date: 2026-12-31
 interface-changed: true
 slice: 1
 interfaces-with:
@@ -32,6 +32,14 @@ exposes:
   - OccluderGrid 接口契约（由地图侧实现）
   - 新增事件：无（本系统对外为同步查询 API + setter，不进事件总线）
 ---
+
+## 第 15 版地表、楼层与视线
+
+[地图生成器](system-map-generation.md)交给场景一份 `RiftSurface`。游戏平面坐标 x、y 对应三维场景的 x、z。地表高度和楼层高度共同决定角色落脚点。角色沿地面行走时不随坡度自动转动镜头。眼睛比脚底高 31.375 世界单位。地形网格和[脚下查询](../../src/generation/world-study/rift-surface.ts)使用相同的三角插值。
+
+- **上桥和下穿。** 第 0 层表示地面，第 1 层表示桥面及两端坡道。当前桥长 288、宽 64、相对抬高 46、板厚 5，中间 96 单位有下穿空间。身体中心与桥侧至少留出 10 单位。沿端部上坡才能换到桥层，横穿桥腹保持地面层。桥侧不能直接滑落。移动、冲刺和存档恢复都必须携带正确楼层。
+- **身体与视线。** [身体碰撞](../../src/generation/world-study/native-body-collision.ts)检查整段位移经过的地面、阻挡三角形和构件。[视线查询](../../src/generation/world-study/rift-surface.ts)在起终点各自的脚底高度上增加观察高度，沿途检查地形、岩体、墙、屋顶与桥板，竖直观察也会采样。低墙挡路时可能仍可对望。视线穿过虚空依然受阻。几何通视之后还要满足吞光、视距和观察角度等各自的条件。
+- **恢复。** 物理步结束后以实际身体中心提交坐标和所在层。恢复时重新生成原地图，再校验支撑、位置和楼层是否匹配。旧版单层地图保持原有规则。工坊的同坐标上下层比较以未移动的初始目标为参照，不代替实战。
 
 ## 第一人称裂隙的基础视野和异常分布
 

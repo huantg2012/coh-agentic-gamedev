@@ -2,8 +2,8 @@
 status: ACTIVE
 created-by: design agent
 created-date: 2026-07-26
-last-modified-by: Codex（破膜盆地第一人称）
-last-modified-date: 2026-12-24
+last-modified-by: Codex（裂隙搜取与撤离楼层）
+last-modified-date: 2026-12-31
 slice: 1 (extended in 5.5, 6, 7, 迭代 10)
 interface-changed: true
 interfaces-with:
@@ -34,6 +34,12 @@ exposes:
 > **当前规则（2026-12-28）**　正式新出击以 `primary-v2` 进入[同化与疗愈](system-assimilation-healing.md)。首次深入按完成的搜集地点计数。异源的新增污染倍率同时影响持续渗透与离散支付。达到 100 后只按实际满污时间积累同化。旧 `persistent-v1` 与无标记的 150 污染局各自结清。
 
 <a id="field-pace"></a>
+
+## 第 15 版裂隙的搜撤位置
+
+[地图生成器](system-map-generation.md)仍在地面放置翻找点、群落核心和唯一撤离点。桥上与桥下可以拥有相同的平面坐标。[裂隙场景](../../src/scenes/rift-scene.ts)要求玩家在地面层操作这些目标。敌人倒下和玩家丢弃时，地面物件保留实际所在层，拾取者需要站在对应层。桥板不能把桥下的物资投递到玩家背包。
+
+可进入的设施围绕既有资源安放，保留操作位置、巡逻路线和可达性。工坊所示的短线与支路描述不同取物顺序。玩家仍可自行绕过建筑、桥面和敌人撤离。待在掩体后面时污染照常增长。
 
 ## 当前第一人称搜撤节奏（2026-12-25）
 
