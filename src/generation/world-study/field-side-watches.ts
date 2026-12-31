@@ -59,6 +59,48 @@ function preview(grid: TileGrid, road: SupplyRoad, s: number, { a, b }: Leg) {
   return score;
 }
 
+/** Long legs follow the bank. In a bottleneck a pair can patrol a short
+ * alcove outside the travel line, with either member on its inner edge. */
+function* shapes(road: SupplyRoad, home: Point, tile: number, offset: number, short: boolean) {
+  const snap = (v: number) => (Math.round((v / tile - 0.5) / 2) * 2 + 0.5) * tile;
+  for (let s = short ? 144 : 180; s < road.length - 160; s += short ? 16 : 24) {
+    const p = road.at(s), ahead = road.at(s + 80), length = dist(p, ahead);
+    if (dist(p, home) < (short ? 232 : 360) || length < 40) continue;
+    const ux = (ahead.x - p.x) / length, uy = (ahead.y - p.y) / length;
+    const at = (x: number, y: number) => ({ x: snap(p.x + x * ux - y * uy), y: snap(p.y + x * uy + y * ux) });
+    for (const side of [-1, 1]) {
+      if (!short) {
+        for (const setback of [96, 80, 64, 48]) {
+          const lead = { a: at(-24, side * setback), b: at(48, side * setback) };
+          const x = Math.round(-uy * side * offset / 16) * 16;
+          const y = Math.round(ux * side * offset / 16) * 16;
+          yield { lead, x, y, p, s, setback };
+        }
+        continue;
+      }
+      const stride = Math.round(offset / 16) * 16;
+      for (const setback of [16, 32, 48, 64, 80, 96]) for (const forward of [-16, 0, 16, 32]) {
+        const a = at(forward, side * setback);
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+          const lead = { a, b: { x: a.x + dx * 48, y: a.y + dy * 48 } };
+          for (const sign of offset ? [1, -1] : [1]) {
+            yield { lead, x: -dy * sign * stride, y: dx * sign * stride, p, s, setback };
+          }
+        }
+      }
+    }
+  }
+}
+
+function shoulderWidth(road: SupplyRoad, s: number, legs: Leg[]) {
+  let width = 80;
+  for (let step = s - 112; step <= s + 112; step += 8) {
+    const p = road.at(step);
+    for (const leg of legs) width = Math.min(width, gap(p, leg));
+  }
+  return width;
+}
+
 /** Select up to two remote patrols after all searches, exits, floors and
  * structures are final. Leave the admitted roster intact at a tight fork. */
 export function placeSideWatches(
@@ -115,12 +157,21 @@ export function placeSideWatches(
     phases(l).some((p) => [1, 3].every((group) =>
       occupied.some((q) => q.actor.watch!.group === group &&
         phases(q).some((target) => hasLineOfSight(grid, p, target, rules.callPx))))));
+  const outbound = approach(roads[0]!);
+  const missing = (group: number) =>
+    occupied.filter((l) => l.actor.watch!.group === group).every((l) => visits(l, outbound) < 2);
+  // Two hidden posts on the same side of a choke give no warning at
+  // the fork. Space them out only when the rear one crowds the cache.
+  const hidden = !shortcutCallsBothWays && missing(3) && missing(4) &&
+    occupied.some((a) => a.actor.watch!.group === 4 && a.actor.watch!.duty === 'crossing' &&
+      occupied.some((b) => b.actor.watch!.group === 1 && apart(a, b) < rules.callPx));
+  const moveShortcut = hidden || shortcutCallsBothWays;
   // Leave the entry, both prizes and rear listener untouched. Only
   // singles and pairs with room to walk abreast can change their post.
   const reserve = new Map<number, typeof occupied>();
   for (const l of occupied) {
     const w = l.actor.watch!;
-    if ((w.group < 5 && w.group !== 3 && !(shortcutCallsBothWays && w.group === 4)) ||
+    if ((w.group < 5 && w.group !== 3 && !(moveShortcut && w.group === 4)) ||
         w.duty === 'listener' || (w.formation !== 'single' && w.formation !== 'abreast')) continue;
     if (!reserve.has(w.group)) reserve.set(w.group, []);
     reserve.get(w.group)!.push(l);
@@ -134,7 +185,7 @@ export function placeSideWatches(
     // move it when multiple stages of its walk are outside the approach.
     const crossing = members[0]!.actor.watch!.group === 3;
     if (members[0]!.actor.watch!.group === 4) away = Infinity;
-    if (crossing) away = visits(members[0]!, approach(roads[0]!)) < 2 ? Infinity : 0;
+    if (crossing) away = visits(members[0]!, outbound) < 2 ? Infinity : 0;
     return { members, away, crossing };
   }).filter((team) => team.away > rules.spacing)
     .sort((a, b) => a.members.length - b.members.length || b.away - a.away);
@@ -143,7 +194,7 @@ export function placeSideWatches(
     for (const team of remote) {
       // Relieve the cluster first. Never replace the departing pair
       // with another squad on the same crowded approach.
-      if (shortcutCallsBothWays && team.members[0]!.actor.watch!.group > 4) continue;
+      if (moveShortcut && team.members[0]!.actor.watch!.group > 4) continue;
       yield { ...team, paths: roads };
     }
     // A release may force a traveller onto a different bank. A crossing
@@ -212,23 +263,17 @@ export function placeSideWatches(
           hasLineOfSight(original.sight, p, n.position, 180) && hasLineOfSight(grid, p, n.position, 180))))) continue;
     let best: { legs: Leg[]; score: number } | undefined;
     for (const [index, road] of paths.entries()) {
-      if (crossing && index > 0) break;
-      if (index === 3 && best) break; // Only fall back to the cautious detour.
-      for (let s = 180; s < road.length - 160; s += 24) {
-        const p = road.at(s), ahead = road.at(s + 80);
-        if (dist(p, layout.spawnPoint) < 360 || dist(p, ahead) < 40) continue;
-        const length = dist(p, ahead);
-        const ux = (ahead.x - p.x) / length, uy = (ahead.y - p.y) / length;
-        const snap = (value: number) => (Math.round((value / t - 0.5) / 2) * 2 + 0.5) * t;
-        const at = (x: number, y: number) => ({ x: snap(p.x + x * ux - y * uy), y: snap(p.y + x * uy + y * ux) });
-        for (const side of [-1, 1]) for (const setback of [96, 80, 64, 48]) {
-          const lead = { a: at(-24, side * setback), b: at(48, side * setback) };
+      if ((crossing || hidden) && index > 0) break;
+      if (index === 3 && best) break;
+      const nearBank = crossing && !visits(members[0]!, outbound) && !hidden;
+      for (const short of nearBank ? [false, true] : [hidden]) {
+        if (short && best) break;
+        const offset = members.length === 2 ? e.laneOffset : 0;
+        for (const { lead, x, y, p, s, setback } of shapes(road, layout.spawnPoint, t, offset, short)) {
           if (bodyDisplacementFraction(grid, p, 10, 10, lead.a.x - p.x, lead.a.y - p.y) < 1 ||
               surfaceLayerStep(surface, p, lead.a, 0) !== 0) continue;
           const legs = [lead];
           if (members.length === 2) {
-            const x = Math.round(-uy * side * e.laneOffset / 16) * 16;
-            const y = Math.round(ux * side * e.laneOffset / 16) * 16;
             const shift = (q: Point) => ({ x: q.x + x, y: q.y + y });
             const pair = { a: shift(lead.a), b: shift(lead.b) };
             if (apart(lead, pair) < 24 || !hasLineOfSight(grid, lead.a, pair.a, 88) || !hasLineOfSight(grid, lead.b, pair.b, 88)) continue;
@@ -255,7 +300,12 @@ export function placeSideWatches(
           if (!isolation) continue;
           const visibility = preview(grid, road, s, lead);
           if (!visibility) continue;
-          const score = visibility * 8 - (isolation < rules.callPx ? 200 : 0) +
+          const width = short ? shoulderWidth(road, s, legs) : 0;
+          if (short && width < 24) continue;
+          // Favour an early first post to leave room for the second
+          // and let the traveller step around either patrol.
+          const stagger = hidden && crossing ? s * 0.32 : 0;
+          const score = visibility * 8 + width * 0.9 - stagger - (isolation < rules.callPx ? 200 : 0) +
             (isolation - rules.callPx) / 5 - Math.abs(setback - 64) + (index ? 0 : 18);
           if ((!best || score > best.score) &&
               members.every((m, i) => keepsStations(m.actor, legs[i]!))) best = { legs, score };
