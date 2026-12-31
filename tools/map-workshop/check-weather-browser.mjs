@@ -37,8 +37,11 @@ try {
     page.on('pageerror', (e) => errors.push(e.message));
     page.setDefaultTimeout(95000);
     const shot = async (label) => {
-      if (shots)
-        await page.screenshot({ path: join(shots, world + '-' + label + '.jpg'), quality: 88, type: 'jpeg' });
+      if (!shots) return;
+      // The draft entry fades to the secondary button when a local start
+      // becomes available. Capture both actions in their steady state.
+      await page.locator('#trial').evaluate((b) => Promise.all(b.getAnimations().map(a => a.finished)));
+      await page.screenshot({ path: join(shots, world + '-' + label + '.jpg'), quality: 88, type: 'jpeg' });
     };
     const save = async () => {
       const waiting = page.waitForEvent('download');
@@ -134,7 +137,8 @@ try {
       assert.equal(await page.innerText('#front-exposure'), message);
     }
     async function trialHere(place, tag = '') {
-      assert(await page.locator('#trial-weather').isVisible());
+      assert(await page.locator('#trial-weather.primary').isVisible());
+      assert.equal(await page.textContent('#trial'), '从草案出生点试玩');
       if (!process.argv.includes('--placements')) return;
       const location = await locations.inputValue();
       const clock = await page.inputValue('#front-clock');
@@ -271,6 +275,16 @@ try {
     await page.waitForFunction(() => document.querySelector('#preview canvas')?.width > 100);
     await shot('preview');
     if (!process.env.PANEL_ONLY) {
+      if (process.argv.includes('--placements')) {
+        // Make both the location and the preview phase disagree with the draft.
+        // The secondary entry must use neither of them.
+        await locations.selectOption('over');
+        await page.click('[data-front="0"]');
+        await until(base.weather.intensity - base.weather.cycle.swing);
+        await page.waitForSelector('#trial-weather.primary:enabled');
+        assert.equal(await page.textContent('#trial'), '从草案出生点试玩');
+        await shot('two-entries');
+      }
       await page.click('#trial');
       const handle = await page.waitForSelector('#trial-window iframe');
       const frame = await handle.contentFrame();

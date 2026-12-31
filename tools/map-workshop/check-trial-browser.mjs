@@ -290,6 +290,10 @@ try {
           return bounds.top >= -1 && bounds.bottom <= innerHeight + 1;
         }));
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert.equal(await page.textContent('#trial'), '从草案出生点试玩');
+        const local = await page.locator('#trial-weather').boundingBox();
+        assert(local.y + local.height <= (await page.locator('#trial').boundingBox()).y);
+        assert(local.y + local.height <= await page.evaluate(() => innerHeight + 1));
         await capture('touch-room-weather');
         assert.deepEqual((await saveDraft()).file, original);
         await touchInput.detach();
@@ -764,7 +768,9 @@ try {
           assert.equal(await page.evaluate(() => document.activeElement.id), 'front-location');
           await page.waitForSelector('#front-exposure:visible');
           assert.match(await page.textContent('#front-exposure'), pattern);
-          assert.equal(await page.isVisible('#trial-weather'), playable);
+          assert.equal(await page.textContent('#trial'), '从草案出生点试玩');
+          assert.equal(await page.isVisible('#trial.primary'), !playable);
+          assert.equal(await page.isVisible('#trial-weather.primary'), playable);
           if (playable) await page.waitForSelector('#trial-weather:enabled');
           else assert.equal(await page.isVisible('#front-start'), false);
           await page.click('[data-stage=survey]');

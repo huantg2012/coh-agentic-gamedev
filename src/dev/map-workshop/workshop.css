@@ -306,6 +306,10 @@ h3 {
   letter-spacing: 0.06em;
   margin: 0 0 12px;
 }
+#trial-weather {
+  width: 100%;
+  margin-bottom: 5px;
+}
 #panel,
 #checks,
 details {

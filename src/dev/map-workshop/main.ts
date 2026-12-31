@@ -357,8 +357,20 @@ function refresh() {
       locations.disabled = !available.length;
     }
   } else weatherSpot = undefined;
-  const weatherStart = document.getElementById('front-start');
-  if (weatherStart) weatherStart.hidden = weatherSpot?.layer === undefined;
+  // On a phone the summary is directly below the canvas. Put the action
+  // for the visible viewpoint before the generic trial at the draft spawn.
+  const localTrial = import.meta.env.DEV && !!locations && weatherSpot?.layer !== undefined;
+  button('trial').classList.toggle('primary', !localTrial);
+  if (weatherSpot && locations && import.meta.env.DEV) button('trial').textContent = '从草案出生点试玩';
+  if (localTrial) {
+    el('summary').insertAdjacentHTML('beforeend',
+      '<div id="front-start"><button id="trial-weather" class="primary row" disabled>从这里按当前天气试玩</button>' +
+      '<small>临时换起点，开场进度取最近的整百分比。巡逻从头开始，草案不变。</small></div>',
+    );
+    button('trial-weather').onclick = () => {
+      if (weatherSpot) startTrial({ spot: weatherSpot });
+    };
+  }
   el('legend').hidden = !!weatherSpot || state.siteStyle === 'field';
   const walk = !state.comparing && walkthroughs.get(f);
   const reviewing = state.stage === 'survey' && state.analysis === 'walk';
@@ -510,7 +522,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
   showProgress();
   const timer = window.setInterval(showProgress, 1000);
   el('notice').hidden = true;
-  for (const id of ['panel', 'checks', 'source', 'open', 'save', 'downloaded', 'trial']) el(id).inert = true;
+  for (const id of ['summary', 'panel', 'checks', 'source', 'open', 'save', 'downloaded', 'trial']) el(id).inert = true;
   document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = true;
   try {
     const revision = draft
@@ -618,7 +630,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
       el('waiting').hidden = !!draft;
       el('cancel').hidden = true;
       el('waiting').querySelector('span')!.textContent = '调整参数后点击「生成底图」，或导入已保存的草案。';
-      for (const id of ['panel', 'checks', 'source', 'open', 'save', 'downloaded', 'trial']) el(id).inert = false;
+      for (const id of ['summary', 'panel', 'checks', 'source', 'open', 'save', 'downloaded', 'trial']) el(id).inert = false;
       document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = false;
       button('save').disabled = !draft;
     }
@@ -990,7 +1002,6 @@ el('panel').onclick = (e) => {
     if (aside.scrollHeight <= aside.clientHeight) el('preview').scrollIntoView({ block: 'center' });
     return;
   }
-  if (b.id === 'trial-weather' && weatherSpot) return startTrial({ spot: weatherSpot });
   if (b.id === 'front-toggle' && preview) {
     const { clock, playing } = preview.forecast();
     preview.seek(clock, !playing);
