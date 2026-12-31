@@ -3,15 +3,13 @@ const $ = (id) => document.getElementById(id);
 const worlds = { 'crystal-fibre': '晶化林床', 'cinder-ridge': '余烬脊', 'ruptured-film': '破膜盆地' };
 const grades = { low: '低污染', medium: '中污染', severe: '重污染' };
 const cohorts = { fixed: '固定实战', extra: '开发补充', holdout: '未参与调参' };
-for (const [id, labels] of Object.entries({ world: worlds, grade: grades, cohort: cohorts })) {
-  for (const [value, label] of Object.entries(labels)) $(id).add(new Option(label, value));
-}
+for (const [value, label] of Object.entries(worlds)) $('world').add(new Option(label, value));
 const checks = {
   failed: (r) => r.compare?.some((t) => !t.home),
   goal: (r) => r.compare?.slice(0, 2).some((t) => !t.both),
   lack: (r) => r.compare && !r.compare[0].enough,
-  gained: (r) => r.compare && r.compare[0].enough && !r.compare[0].prior.enough,
-  regressed: (r) => r.compare && !r.compare[0].enough && r.compare[0].prior.enough,
+  gained: (r) => r.compare?.[0].prior && r.compare[0].enough && !r.compare[0].prior.enough,
+  regressed: (r) => r.compare?.[0].prior && !r.compare[0].enough && r.compare[0].prior.enough,
   noDecision: (r) => r.compare && !r.compare[0].decision,
   early: (r) => r.paired && r.compare[2].home && !r.compare[0].home,
   split: (r) => r.compare && r.compare[0].both !== r.compare[1].both,
@@ -30,14 +28,15 @@ const cell = (tag, text, cls = '') =>
   Object.assign(document.createElement(tag), { textContent: text, className: cls });
 const seconds = (ms) => (ms / 1000).toFixed(1);
 const nums = (n) => n.toLocaleString('zh-CN');
-const options = new URLSearchParams(location.hash.slice(1) || location.search);
+const pools = [[], []];
+const isIndependent = (r) => r.cohort === 'independent';
 const routes = ['attack', 'avoid', 'return'];
 const sky = { clear: '无降水', snow: '飘雪', ash: '飞灰', rain: '雨幕' };
 const place = { open: '露天', roof: '屋内', bridge: '桥下', deck: '桥面' };
 let rows = [],
   chosen,
-  mode = Math.max(0, routes.indexOf(options.get('route'))),
-  path = options.get('itinerary') === 'main' ? 0 : 1,
+  mode = 0,
+  path = 1,
   terrain;
 const defaultPick = (r) => r.world === 'ruptured-film' && r.grade === 'severe' && r.seed === 156;
 const current = () => chosen.compare?.[mode];
@@ -52,6 +51,57 @@ function table(id, lines) {
       return tr;
     }),
   );
+}
+// A pool change replaces the source for every list and counter, including
+// the denominator after a form reset. Never offer a combined sample.
+function selectPool(independent, options = new URLSearchParams()) {
+  rows = pools[Number(independent)];
+  buttons('pools', Number(independent));
+  $('world').value = $('seed').value = $('focus').value = '';
+  for (const [id, labels, label] of [
+    ['grade', grades, '全部档位'],
+    ['cohort', cohorts, '全部样本'],
+  ]) {
+    const field = $(id);
+    field.disabled = independent;
+    if (independent) {
+      field.replaceChildren(id === 'grade' ? new Option('重污染', 'severe') : new Option('独立实战', 'independent'));
+    } else {
+      field.replaceChildren(new Option(label, ''));
+      for (const [value, text] of Object.entries(labels)) field.add(new Option(text, value));
+    }
+  }
+  for (const option of $('focus').options)
+    if (['gained', 'regressed'].includes(option.value)) option.hidden = option.disabled = independent;
+  $('scopeNote').textContent = independent
+    ? '只统计独立组的 90 趟正式实战。没有上一版实战或天气预览对照。'
+    : '固定实战 90 张，补充与保留样本各 27 张。独立组另计。';
+  $('sampleNote').textContent = independent ? '独立组每个世界 10 张重污染地图，每张各跑三趟。' : '90 张固定地图每张各跑三趟。';
+  $('extraNote').hidden = $('versions').hidden = independent;
+  $('stamp').className = '';
+  const n = rows.flatMap((r) => r.compare ?? []).length;
+  $('stamp').textContent = rows.length + ' 张图　/　' + rows.length * 6 + ' 条路线估算　/　' + n + ' 趟实战';
+  const match = (r) => ['world', 'grade'].every((k) => !options.has(k) || r[k] === options.get(k));
+  const exact = rows.find((r) => match(r) && String(r.seed) === options.get('seed'));
+  chosen = exact || rows.find(defaultPick) || rows[0];
+  if (options.has('seed') && !exact) {
+    const group = rows.find((r) => match(r) && r.seed === 156) || rows.find(match);
+    chosen = group || chosen;
+    $('stamp').className = 'warn';
+    $('stamp').textContent = group
+      ? '未收录请求的种子。以下为本组符合其余条件的示例。'
+      : '未收录请求的地图。以下为示例地图。';
+  }
+  filter();
+  if (exact?.compare && options.get('mark')) seek(Number(options.get('mark')));
+}
+function restore() {
+  const options = new URLSearchParams(location.hash.slice(1) || location.search);
+  mode = Math.max(0, routes.indexOf(options.get('route')));
+  path = options.get('itinerary') === 'main' ? 0 : 1;
+  // Workshop links carry world, grade and seed only. Independent request
+  // seeds are checked for disjointness at build time.
+  selectPool(pools[1].some((r) => String(r.seed) === options.get('seed')), options);
 }
 function filter() {
   const key = $('focus').value;
@@ -95,6 +145,19 @@ function filter() {
           : '无可配对的早撤',
       ),
     );
+  const attacks = observed.map((r) => r.compare[0]).filter((t) => t.weatherOnly);
+  $('contrast').hidden = !attacks.length;
+  $('contrast').replaceChildren();
+  if (attacks.length) {
+    const enough = (f) => attacks.filter((t) => f(t).enough).length + '/' + attacks.length;
+    $('contrast').append(
+      cell('b', '固定重污染 · 强攻观察达标'),
+      cell('span', '修订 15　' + enough((t) => t.prior)),
+      cell('span', '16 预览（只换天气）　' + enough((t) => t.weatherOnly)),
+      cell('span', '16 正式　' + enough((t) => t)),
+      cell('span', '合计换岗 ' + attacks.reduce((n, t) => n + t.changedTeams, 0) + ' 组'),
+    );
+  }
   $('count').textContent = found.length + ' / ' + rows.length;
   $('empty').hidden = !!found.length;
   $('empty').textContent = '没有符合条件的地图。可以重置筛选，再选择其他样本。';
@@ -133,7 +196,8 @@ function choose(r, manual) {
     }
   }
   $('title').textContent = worlds[r.world] + ' · ' + grades[r.grade] + '  #' + r.seed;
-  $('sub').textContent = cohorts[r.cohort] + '　底图 ' + r.id + '　重试 ' + r.retry + ' 次';
+  const sample = isIndependent(r) ? '独立实战' : cohorts[r.cohort];
+  $('sub').textContent = sample + '　底图 ' + r.id + '　重试 ' + r.retry + ' 次';
   $('deck').textContent = r.plan.name;
   const s = r.space;
   const values = [
@@ -266,12 +330,23 @@ function showTrip() {
   const t = current();
   if (t) {
     buttons('modes', mode);
-    const row = (key, f) => [key, f(t.prior), f(t)];
+    const preview = t.weatherOnly;
+    $('runLabel').textContent = t.prior ? '同一请求种子' : '本次实战';
+    $('prior').hidden = !t.prior;
+    $('preview').hidden = $('weatherNote').hidden = !preview;
+    $('weatherNote').textContent = preview
+      ? '16 预览只换天气，保留修订 15 的巡逻岗。16 正式在同一天气下换岗 ' +
+        t.changedTeams +
+        ' 组。轨迹、事件和用时明细仅对应正式版。'
+      : '';
+    const columns = [t.prior, preview, t].filter(Boolean);
+    const row = (key, f) => [key, ...columns.map(f)];
     const status = (x) => (x.home ? '已撤离' : x.outcome === 'player_died' ? '阵亡' : '未完成');
     table('runs', [
       row('结果', status),
       ...(mode === 2 ? [] : [row('两处物资带回', (x) => (x.both ? '是' : '否'))]),
       row('观察机会', (x) => x.choices + ' 次'),
+      ...(preview ? [row('观察达标', (x) => (x.enough ? '是' : '否'))] : []),
       row('命中轮次 / 击杀', (x) => x.fights + ' / ' + x.kills),
       row('损失生命', (x) => x.loss),
       row('终点污染', (x) => x.poll.toFixed(1)),
@@ -480,23 +555,18 @@ function draw() {
 }
 async function init() {
   const bytes = Uint8Array.from(atob($('evidence').textContent.trim()), (c) => c.charCodeAt(0));
-  rows = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
-  const n = rows.flatMap((r) => r.compare ?? []).length;
-  $('stamp').textContent = rows.length + ' 张图　/　' + rows.length * 6 + ' 条路线估算　/　' + n + ' 趟实战';
-  chosen = rows.find(defaultPick) || rows[0];
-  if (options.has('seed')) {
-    const exact = rows.find((r) => ['world', 'grade', 'seed'].every((k) => String(r[k]) === options.get(k)));
-    if (exact) chosen = exact;
-    else {
-      const group = rows.find(
-        (r) => r.world === options.get('world') && r.grade === options.get('grade') && r.seed === 156,
-      );
-      if (group) chosen = group;
-      $('stamp').className = 'warn';
-      $('stamp').textContent = group
-        ? '未收录请求的种子。以下为同一世界和污染档的示例。'
-        : '未收录请求的地图。以下为示例地图。';
-    }
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const data = await new Response(stream).json();
+  for (const r of data) pools[Number(isIndependent(r))].push(r);
+  if (pools[1].length) {
+    cohorts.holdout = '上版保留组';
+    $('scope').hidden = false;
+    $('current').textContent = '16 正式';
+    [...$('pools').children].forEach((button, i) => {
+      button.onclick = () => {
+        if (rows !== pools[i]) selectPool(Boolean(i));
+      };
+    });
   }
   $('port').hidden = location.protocol !== 'file:';
   $('port').onchange = showPath;
@@ -526,15 +596,8 @@ async function init() {
       }),
   );
   new ResizeObserver(draw).observe($('map'));
-  filter();
-  if (
-    options.get('mark') &&
-    chosen &&
-    String(chosen.seed) === options.get('seed') &&
-    chosen.world === options.get('world') &&
-    chosen.grade === options.get('grade')
-  )
-    seek(Number(options.get('mark')));
+  window.addEventListener('hashchange', restore);
+  restore();
 }
 init().catch((e) => {
   $('stamp').textContent = '读取失败';

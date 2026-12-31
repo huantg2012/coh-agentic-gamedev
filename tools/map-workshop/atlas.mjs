@@ -125,9 +125,8 @@ const earlier = ledger(
   qa + (environment ? 'artifacts/rift-space/r15-runs.jsonl' : 'artifacts/keeper-field/grade-runs.jsonl'),
 );
 const existing = reread && read(target);
-const data = reread
-  ? JSON.parse(gunzipSync(Buffer.from(existing.match(/id="evidence">([A-Za-z0-9+/=]+)</)[1], 'base64')))
-  : null;
+const original = reread && existing.match(/id="evidence">([A-Za-z0-9+/=]+)</)[1];
+const data = reread ? JSON.parse(gunzipSync(Buffer.from(original, 'base64'))) : null;
 const plans = reread
   ? Object.fromEntries(data.map((j) => [j.id, j.plan]))
   : JSON.parse(read(process.argv.slice(2).find((s) => !s.startsWith('--'))));
@@ -297,14 +296,11 @@ const rows = maps.map((j) => {
   return { ...common, compare, paired: sameDecision(actual.get(k + '/attack'), actual.get(k + '/return')) };
 });
 if (environment) assert.equal(rows.filter((r) => r.compare?.[0].weatherOnly).length, controls.size);
-let template = read('tools/map-workshop/atlas-template.html').replace('<!--ATLAS_READER-->', () =>
-  read('tools/map-workshop/atlas-reader.mjs'),
-);
+let template = read('tools/map-workshop/atlas-template.html');
 if (environment)
   template = template
     .replaceAll('修订 15', '修订 16')
     .replaceAll('修订 14', '修订 15')
-    .replace('未参与调参', '上版保留组')
     .replace(
       '<option value="vantage">',
       '<option value="masked">沿线天气能掩盖脚步</option><option value="sheltered">实战经过遮蔽处</option><option value="vantage">',
@@ -318,7 +314,9 @@ if (environment)
       '同一个请求种子和装备，地图、出发时间和其他系统可能不同，不能把全部变化归因于地形。',
       '同一个请求种子和装备，巡逻、天气和有效种子可能不同。天气下的听距按该位置和行程时钟计算，只影响移动脚步。',
     );
-const blob = gzipSync(JSON.stringify(rows), { level: 9 }).toString('base64');
+// Revision substitutions above must never relabel the reader's r15 control.
+template = template.replace('<!--ATLAS_READER-->', () => read('tools/map-workshop/atlas-reader.mjs'));
+const blob = original || gzipSync(JSON.stringify(rows), { level: 9 }).toString('base64');
 const output = template.replace('<!--ATLAS_DATA-->', blob);
 assert(output.includes(blob));
 if (reread) assert.deepEqual(rows, data);
