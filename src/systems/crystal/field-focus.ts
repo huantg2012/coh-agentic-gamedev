@@ -1,8 +1,9 @@
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import type { CombatFeedback } from '../combat-system';
+import type { Vector2 } from '@/types/game-types';
 import { TargetLock, type LockAction, type LockTarget } from './target-lock';
 
-type Subject = LockTarget & { name: string; maxHp: number };
+type Subject = LockTarget & { name: string; maxHp: number; aim: LockTarget };
 export type FieldFeedback = CombatFeedback | { kind: 'incoming'; damage: number };
 
 // Light transmission tails off continuously. Below this, fewer than 7% of
@@ -16,20 +17,23 @@ export class FieldFocus {
   readonly lock = new TargetLock();
   readonly subjects = new Map<string, Subject>();
   readonly feedback: FieldFeedback[] = [];
-  private readonly candidates: Subject[] = [];
+  private readonly candidates: LockTarget[] = [];
   private readonly actions: LockAction[] = [];
   private message = '';
   private remaining = 0;
 
   constructor(private readonly frame: RiftPresentationView,
-    private readonly maxHealth: (id: string) => number | undefined) {}
+    private readonly maxHealth: (id: string) => number | undefined,
+    private readonly aimElevation?: (id: string) => number | undefined,
+    readonly floorAt?: (point: Readonly<Vector2>, id?: string) => number) {}
 
   register(id: string, name: string, modelHeight: number, animal: boolean) {
     const maxHp = this.maxHealth(id);
     if (!maxHp) return;
     // Keep a close hound's shoulders above the lower edge of the screen.
     const height = animal ? Math.max(15, modelHeight * .58) : modelHeight * .61;
-    this.subjects.set(id, { id, name, height, maxHp, position: { x: 0, y: 0 }, visible: false });
+    const aim = { id, height, position: { x: 0, y: 0 }, visible: false };
+    this.subjects.set(id, { ...aim, name, maxHp, aim });
   }
 
   get notice() { return this.remaining > 0 ? this.message : undefined; }
@@ -53,9 +57,15 @@ export class FieldFocus {
     for (const e of this.frame.enemies) {
       const target = this.subjects.get(e.id);
       if (!target || e.hp <= 0) continue;
-      target.position = e.position;
-      target.visible = discernible(e.visibility);
-      list.push(target);
+      const visible = discernible(e.visibility);
+      const elevation = this.aimElevation && (visible || this.lock.id === e.id) ? this.aimElevation(e.id) : 0;
+      target.position = target.aim.position = e.position;
+      target.visible = target.aim.visible = visible && elevation !== undefined;
+      if (elevation === undefined) continue;
+      // The HUD uses the original height above the actor's feet. Only the lock
+      // calculation needs the relative change in ground level from the player.
+      target.aim.height = target.height + elevation;
+      list.push(target.aim);
     }
     const before = this.lock.id;
     const action = this.actions.shift();

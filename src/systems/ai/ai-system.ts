@@ -50,12 +50,12 @@ import { clamp, lerp, shortestArc } from '@/utils/math';
 import { separateContacts, type ContactBody } from '@/systems/ai/contact-separation';
 import { bodyDisplacementFraction, bodyHasSupport, createMovementOccluders } from '@/systems/ai/physical-grid';
 import { physicalGrid, surfaceBodyStep } from './surface-navigation';
-import { surfaceRay } from '@/generation/world-study/rift-surface';
+import { surfaceLayerStep, surfaceRay } from '@/generation/world-study/rift-surface';
 import { collectToolRevealSnapshot } from '@/systems/tool-targeting';
 import type { EnemyControlEffect, EnemyControlSnapshot } from '@/systems/enemy-control-state';
 
 /** How the player's field of view rates a world position: 0 means "not drawn" (rule R4). */
-export type VisibilityProvider = (point: Readonly<Vector2>) => number;
+export type VisibilityProvider = (point: Readonly<Vector2>, layer?: number) => number;
 
 /** Audio hook (rule R7). The AI names the moment; the scene decides what it sounds like. */
 export type CueListener = (enemyId: string, cue: AICueId) => void;
@@ -207,8 +207,8 @@ export interface AISystemAPI {
   forceEnemyReturn(enemyId: string): void;
   /** mirror's decoy position, or null while no decoy is active. */
   setDecoyPosition(pos: Readonly<Vector2> | null): void;
-  setVisualDecoy(sourceId: string, pos: Readonly<Vector2> | null): void;
-  reportSoundLure(pos: Readonly<Vector2>, radius: number, pathBounded?: boolean): void;
+  setVisualDecoy(sourceId: string, pos: Readonly<Vector2> | null, layer?: number): void;
+  reportSoundLure(pos: Readonly<Vector2>, radius: number, pathBounded?: boolean, layer?: number): void;
   /** Tool displacement, swept against physical support so walls and chasms stop it. */
   knockbackEnemy(enemyId: string, dx: number, dy: number): void;
 
@@ -240,7 +240,7 @@ export interface AISystemAPI {
 }
 
 export class AISystem implements AISystemAPI {
-  private readonly visualDecoys = new Map<string, Vector2>();
+  private readonly visualDecoys = new Map<string, Vector2 & { layer?: number }>();
   private recoveryOptions: AIRuntimeRecoveryOptions | null = null;
   private recoveryRandom: AIRuntimeRandom | null = null;
   private recoveryRosterSignature = '';
@@ -564,7 +564,7 @@ export class AISystem implements AISystemAPI {
       this.updateStuckWatchdog(enemy, dtMs);
       enemy.syncPositionFromBody();
       const visibility = this.visibilityProvider
-        ? this.visibilityProvider(enemy.ai.position)
+        ? this.visibilityProvider(enemy.ai.position, enemy.ai.layer)
         : 1;
       enemy.syncVisuals(dtMs, visibility);
     }
@@ -832,14 +832,15 @@ export class AISystem implements AISystemAPI {
     this.setVisualDecoy('legacy:mirror', pos);
   }
 
-  setVisualDecoy(sourceId: string, pos: Readonly<Vector2> | null): void {
+  setVisualDecoy(sourceId: string, pos: Readonly<Vector2> | null, layer = 0): void {
     if (!pos) {
       this.visualDecoys.delete(sourceId);
       return;
     }
-    const existing = this.visualDecoys.get(sourceId);
-    if (existing) { existing.x = pos.x; existing.y = pos.y; }
-    else this.visualDecoys.set(sourceId, { x: pos.x, y: pos.y });
+    const point = this.visualDecoys.get(sourceId) ?? { x: pos.x, y: pos.y };
+    point.x = pos.x; point.y = pos.y;
+    if (this.walk?.surface) point.layer = layer;
+    this.visualDecoys.set(sourceId, point);
   }
 
   private visibleDecoyFor(enemy: Enemy): Vector2 | null {
@@ -849,12 +850,13 @@ export class AISystem implements AISystemAPI {
     let nearestSq = (enemy.config.sight.rangeCore * ai.perceptionRangeMult) ** 2;
     if (nearestSq <= 0) return null;
     for (const pos of this.visualDecoys.values()) {
+      if ((pos.layer ?? 0) !== (ai.layer ?? 0)) continue;
       const dx = pos.x - ai.position.x;
       const dy = pos.y - ai.position.y;
       const distanceSq = dx * dx + dy * dy;
       if (distanceSq > nearestSq) continue;
       if (Math.abs(shortestArc(Math.atan2(dy, dx) - ai.facingAngle)) > enemy.config.sight.halfAngleCore) continue;
-      if (!this.visibleFrom(enemy, pos, 0, Math.sqrt(nearestSq))) continue;
+      if (!this.visibleFrom(enemy, pos, pos.layer ?? 0, Math.sqrt(nearestSq))) continue;
       nearest = pos;
       nearestSq = distanceSq;
     }
@@ -862,18 +864,20 @@ export class AISystem implements AISystemAPI {
   }
 
   /** A physical sound source: hearing range and wall attenuation apply, not player coordinates. */
-  reportSoundLure(pos: Readonly<Vector2>, radius: number, pathBounded = false): void {
+  reportSoundLure(pos: Readonly<Vector2>, radius: number, pathBounded = false, layer = 0): void {
     for (const enemy of this.enemies) {
       const ai = enemy.ai;
       // A lure never erases a confirmed chase, damage, or a higher-priority combat sound.
-      if (ai.state === AIState.CHASE || ai.pendingDamage || ai.pendingNoiseLevel === 'alert') continue;
+      if ((ai.layer ?? 0) !== layer || ai.state === AIState.CHASE || ai.pendingDamage || ai.pendingNoiseLevel === 'alert') continue;
       const range = Math.min(radius, enemy.config.hearing.range * ai.perceptionRangeMult);
       if (range <= 0) continue;
       const distance = Math.hypot(pos.x - ai.position.x, pos.y - ai.position.y);
       if (distance > range) continue;
-      const audibleRange = range * (this.visibleFrom(enemy, pos, 0, range) ? 1 : enemy.config.hearing.wallFactor);
+      const audibleRange = range * (this.visibleFrom(enemy, pos, layer, range) ? 1 : enemy.config.hearing.wallFactor);
       if (distance > audibleRange) continue;
-      if (pathBounded && (!this.walk || !collectToolRevealSnapshot(pos, audibleRange, this.walk, [ai.position], []).enemyPositions.length)) continue;
+      if (pathBounded && (this.walk?.surface && layer
+        ? surfaceLayerStep(this.walk.surface, pos, ai.position, layer) !== layer
+        : !this.walk || !collectToolRevealSnapshot(pos, audibleRange, this.walk, [ai.position], []).enemyPositions.length)) continue;
       ai.pendingNoiseLevel = 'suspicious';
       ai.pendingNoiseIsLure = true;
       ai.pendingNoisePos.x = pos.x;

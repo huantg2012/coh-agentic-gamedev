@@ -39,7 +39,7 @@ export interface AIRuntimeState {
   readonly hearingSuppressed: boolean;
   readonly playerActionSilenced?: boolean;
   readonly enemies: readonly AIRuntimeEnemy[];
-  readonly visualDecoys?: readonly (readonly [string, Vector2])[];
+  readonly visualDecoys?: readonly (readonly [string, Vector2 & { layer?: number }])[];
 }
 
 const numberFields = [
@@ -93,7 +93,10 @@ export function validateAIRuntimeState(value: unknown): value is AIRuntimeState 
     || !runtimeNumber(value.physicsElapsedMs, 0) || !runtimeNumber(value.hearingRangeMult, 0)
     || typeof value.hearingSuppressed !== 'boolean'
     || (value.playerActionSilenced !== undefined && typeof value.playerActionSilenced !== 'boolean') || !Array.isArray(value.enemies) || value.enemies.length > 4096) return false;
-  if (value.visualDecoys !== undefined && (!Array.isArray(value.visualDecoys) || value.visualDecoys.length > 1024 || !value.visualDecoys.every(row => Array.isArray(row) && row.length === 2 && typeof row[0] === 'string' && runtimeVector(row[1])) || new Set(value.visualDecoys.map(row => row[0])).size !== value.visualDecoys.length)) return false;
+  if (value.visualDecoys !== undefined && (!Array.isArray(value.visualDecoys) || value.visualDecoys.length > 1024 ||
+    !value.visualDecoys.every(row => Array.isArray(row) && row.length === 2 && typeof row[0] === 'string' &&
+      runtimeVector(row[1]) && (!('layer' in row[1]) || runtimeInteger(row[1].layer, 0, 1))) ||
+    new Set(value.visualDecoys.map(row => row[0])).size !== value.visualDecoys.length)) return false;
   const ids = new Set<string>();
   for (const enemy of value.enemies) {
     if (!runtimeRecord(enemy) || typeof enemy.id !== 'string' || !enemy.id || ids.has(enemy.id)

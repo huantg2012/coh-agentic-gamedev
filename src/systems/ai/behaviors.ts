@@ -24,6 +24,7 @@ import type { AIContext } from '@/systems/ai/context';
 import { hasClearPath, hasLineOfSight } from '@/utils/grid-raycast';
 import { degToRad, quantizeFacing4, stepAngleToward } from '@/utils/math';
 import { guideSurfaceMove } from './surface-navigation';
+import { surfaceRay } from '@/generation/world-study/rift-surface';
 
 /** Reused every enemy, every frame. Never escapes this module. */
 const intent = {
@@ -348,7 +349,7 @@ function updateChase(enemy: Enemy, ctx: AIContext): void {
     ai.pounce = undefined;
     ai.engaged = false;
     if (sees && distance <= config.STANDOFF_DISTANCE) lookAt(ai, decoy.x, decoy.y);
-    else navigateTo(enemy, ctx, target.x, target.y, enemy.config.speeds[AIState.CHASE]);
+    else navigateTo(enemy, ctx, target.x, target.y, enemy.config.speeds[AIState.CHASE], ai.layer);
     return;
   }
 
@@ -382,7 +383,7 @@ function updateChase(enemy: Enemy, ctx: AIContext): void {
 
   const speed = enemy.config.speeds[AIState.CHASE] * effort;
   if (!ai.layer && rules && sees && distance > 43 && distance < 174 &&
-      (rules.interceptMs || rules.flankPx) && hasLineOfSight(ctx.occluders, ai.position, target)) {
+      (rules.interceptMs || rules.flankPx) && seesPlayer(ctx, ai)) {
     const kind = enemy.getForm().substrate;
     const dx = target.x - ai.position.x, dy = target.y - ai.position.y;
     const lead = Math.min(1, (distance - 43) / 56);
@@ -406,6 +407,12 @@ function updateChase(enemy: Enemy, ctx: AIContext): void {
     }
   }
   navigateTo(enemy, ctx, target.x, target.y, speed, layer);
+}
+
+function seesPlayer(ctx: AIContext, ai: EnemyAIState): boolean {
+  return ctx.surface
+    ? (ai.layer ?? 0) === (ctx.playerLayer ?? 0) && surfaceRay(ctx.surface, ai.position, ctx.playerPos, ai.layer, ctx.playerLayer)
+    : hasLineOfSight(ctx.occluders, ai.position, ctx.playerPos);
 }
 
 /** A guard's speed and attention taper together away from its patrol.
@@ -433,7 +440,7 @@ function updatePounce(enemy: Enemy, ctx: AIContext, rules: NonNullable<Enemy['sp
   }
   if (!ai.layer && !ai.pounce && canLaunch && sees && distance >= 57 && distance <= 96 &&
       !ai.movementDirLocked && ai.externalSpeedMult > 0 && !ai.engaged &&
-      hasLineOfSight(ctx.occluders, ai.position, ctx.playerPos)) {
+      seesPlayer(ctx, ai)) {
     const lead = rules.interceptMs / 1000 * Math.min(1, 80 / Math.max(1, Math.hypot(ctx.playerVel.x, ctx.playerVel.y)));
     const angle = Math.atan2(ctx.playerPos.y + ctx.playerVel.y * lead - ai.position.y,
       ctx.playerPos.x + ctx.playerVel.x * lead - ai.position.x);
@@ -451,7 +458,7 @@ function updatePounce(enemy: Enemy, ctx: AIContext, rules: NonNullable<Enemy['sp
   const x = ai.position.x + Math.cos(p.angle), y = ai.position.y + Math.sin(p.angle);
   if (p.landedMs === undefined && p.elapsedMs < stop && (ai.movementDirLocked || ai.externalSpeedMult <= 0 ||
       distance <= GAME_CONSTANTS.AI.STANDOFF_DISTANCE ||
-      (p.elapsedMs < start && (!sees || !hasLineOfSight(ctx.occluders, ai.position, ctx.playerPos))))) {
+      (p.elapsedMs < start && (!sees || !seesPlayer(ctx, ai))))) {
     // A premature landing starts the recovery pose, but cannot shorten
     // the interval between consecutive launches.
     p.landedMs = p.elapsedMs;

@@ -24,8 +24,9 @@ export class BattleReadout {
     const subject = lock.id && subjects.get(lock.id);
     if (subject && !hidden) {
       const actor = frame.enemies.find(e => e.id === subject.id);
-      if (actor && actor.hp > 0 && discernible(actor.visibility)) {
-        const screen = this.screen(camera, actor.position, subject.height);
+      if (actor && actor.hp > 0 && subject.visible && discernible(actor.visibility)) {
+        const base = this.focus.floorAt?.(actor.position, actor.id) ?? 0;
+        const screen = this.screen(camera, actor.position, base + subject.height);
         if (screen) locked = { ...screen, id: subject.id, name: subject.name, maxHp: subject.maxHp, hp: actor.hp };
       }
     }
@@ -37,7 +38,8 @@ export class BattleReadout {
       if (event.kind !== 'hit') this.hud.show(event);
       else if (discernible(visible(event.position))) {
         const height = event.core ? 6 : subjects.get(event.enemyId)?.height ?? 24;
-        const point = this.screen(camera, event.position, height);
+        const base = event.floor ?? this.focus.floorAt?.(event.position, event.core ? undefined : event.enemyId) ?? 0;
+        const point = this.screen(camera, event.position, base + height);
         if (point) this.hud.show({ ...event, ...point });
       }
     }

@@ -386,9 +386,9 @@ export interface ToolCreateOptions extends CatalogAbilityPorts {
       forceEnemyReturn?: (enemyId: string) => void;
       knockbackEnemy?: (enemyId: string, dx: number, dy: number) => void;
       setDecoyPosition?: (pos: Vector2 | null) => void;
-      setVisualDecoy?: (source: string, pos: Vector2 | null) => void;
+      setVisualDecoy?: (source: string, pos: Vector2 | null, layer?: number) => void;
       getSoundLureDestination?: (maxDistance: number) => Vector2 | null;
-      reportSoundLure?: (position: Vector2, radius: number, pathBounded?: boolean) => void;
+      reportSoundLure?: (position: Vector2, radius: number, pathBounded?: boolean, layer?: number) => void;
       getEnvironmentTargets?: () => readonly HostToolTarget[];
       getStitchPlacement?: (length: number, distance: number) => ToolLine | null;
       getRevealSnapshot?: (range: number) => ToolRevealSnapshot;

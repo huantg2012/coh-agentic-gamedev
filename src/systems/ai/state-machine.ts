@@ -85,7 +85,7 @@ export function stepFsm(enemy: Enemy, p: Perception, tickDtMs: number, ctx: AICo
   // Damage (priority 1) remains authoritative even while escalation is suppressed.
   if (ai.detection >= 1 && p.visible && !ai.escalationSuppressed) {
     const target = sightTargetPos(enemy, ctx);
-    setLastSeen(enemy, target.x, target.y, target === ctx.playerPos ? ctx.playerVel : null, ai.targetingDecoy ? 0 : ctx.playerLayer);
+    setLastSeen(enemy, target.x, target.y, target === ctx.playerPos ? ctx.playerVel : null, ai.targetingDecoy ? ai.layer : ctx.playerLayer);
     ai.losGraceMs = 0;
     if (ai.state !== AIState.CHASE) transitionTo(enemy, AIState.CHASE, ctx);
     return;
@@ -99,7 +99,7 @@ export function stepFsm(enemy: Enemy, p: Perception, tickDtMs: number, ctx: AICo
     !ai.escalationSuppressed
   ) {
     const target = sightTargetPos(enemy, ctx);
-    setLastSeen(enemy, target.x, target.y, target === ctx.playerPos ? ctx.playerVel : null, ai.targetingDecoy ? 0 : ctx.playerLayer);
+    setLastSeen(enemy, target.x, target.y, target === ctx.playerPos ? ctx.playerVel : null, ai.targetingDecoy ? ai.layer : ctx.playerLayer);
     transitionTo(enemy, AIState.CHASE, ctx);
     return;
   }
@@ -197,7 +197,7 @@ function applyDowngrades(enemy: Enemy, p: Perception, tickDtMs: number, ctx: AIC
       if (p.visible) {
         ai.losGraceMs = 0;
         const target = sightTargetPos(enemy, ctx);
-        setLastSeen(enemy, target.x, target.y, target === ctx.playerPos ? ctx.playerVel : null, ai.targetingDecoy ? 0 : ctx.playerLayer);
+        setLastSeen(enemy, target.x, target.y, target === ctx.playerPos ? ctx.playerVel : null, ai.targetingDecoy ? ai.layer : ctx.playerLayer);
         return;
       }
       ai.losGraceMs += tickDtMs;
@@ -450,7 +450,8 @@ function sightTargetPos(enemy: Enemy, ctx: AIContext): Readonly<Vector2> {
     const dy = decoy.y - enemy.ai.position.y;
     const insideCone = Math.abs(shortestArc(Math.atan2(dy, dx) - enemy.ai.facingAngle)) <= enemy.config.sight.halfAngleCore;
     if (dx * dx + dy * dy <= range * range && insideCone &&
-      (ctx.surface ? surfaceRay(ctx.surface, enemy.ai.position, decoy, enemy.ai.layer) : hasLineOfSight(ctx.occluders, enemy.ai.position, decoy))) {
+      (ctx.surface ? surfaceRay(ctx.surface, enemy.ai.position, decoy, enemy.ai.layer, enemy.ai.layer)
+        : hasLineOfSight(ctx.occluders, enemy.ai.position, decoy))) {
       enemy.ai.targetingDecoy = true;
       enemy.ai.investigatingLure = true;
       return decoy;
@@ -484,7 +485,7 @@ function setInvestigatePos(enemy: Enemy, ctx: AIContext, x: number, y: number, j
     ai.investigatePos.x = targetX;
     ai.investigatePos.y = targetY;
   }
-  if (ctx.surface) ai.lastSeenPlayerLayer = !ai.investigatingLure && ctx.playerLayer &&
+  if (ctx.surface) ai.lastSeenPlayerLayer = (ai.investigatingLure ? ai.layer : ctx.playerLayer) &&
     validSurfaceLayer(ctx.surface, ai.investigatePos, 1) ? 1 : 0;
 }
 

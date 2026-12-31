@@ -25,6 +25,9 @@ export interface TileMapData {
 
 /** Which tiles block line of sight. Out-of-bounds always counts as opaque. */
 export interface OccluderGrid {
+  /** Only a 3D expedition opts into endpoint-dependent optics. */
+  readonly surface?: import('@/generation/world-study/rift-surface').RiftSurface;
+  readonly sightLayer?: () => number;
   readonly cols: number;
   readonly rows: number;
   readonly tileSize: number;

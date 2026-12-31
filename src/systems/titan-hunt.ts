@@ -2,10 +2,12 @@ import type { TitanRules } from '@/generation/world-study/field-pressure';
 import type { Vector2 } from '@/types/game-types';
 import type { OccluderGrid } from '@/types/map-types';
 import { hasLineOfSight } from '@/utils/grid-raycast';
+import { surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
 
 /** Fixed ground coordinates. The scene owns the clock and the single hit
  * ledger. Repainting the telegraph (including on resume) never deals damage. */
 export interface TitanStrike extends Vector2 {
+  layer?: number;
   yaw: number;
   dueMs: number;
 }
@@ -28,7 +30,7 @@ export function validTitanState(
   value: unknown,
   rules: TitanRules | undefined,
   ms: number,
-  grid: Pick<OccluderGrid, 'rows' | 'cols' | 'tileSize'>,
+  grid: Pick<OccluderGrid, 'rows' | 'cols' | 'tileSize' | 'surface'>,
 ): boolean {
   if (!rules) return value === undefined;
   const s = value as TitanState | undefined;
@@ -54,6 +56,7 @@ export function validTitanState(
       mark.y < 0 ||
       mark.x >= grid.cols * grid.tileSize ||
       mark.y >= grid.rows * grid.tileSize ||
+      (grid.surface ? mark.layer === undefined || !validSurfaceLayer(grid.surface, mark, mark.layer) : mark.layer !== undefined) ||
       mark.dueMs !== impact(rules, s.cycle, i)
     )
       return false;
@@ -103,6 +106,10 @@ export class TitanHunt {
     return this.cycle < 0 ? Infinity : begin(this.rules, this.cycle);
   }
   exposed(m: TitanStrike, p: Vector2) {
+    if (this.grid.surface) {
+      const layer = this.grid.sightLayer?.() ?? 0;
+      return m.layer === layer && surfaceRay(this.grid.surface, m, p, layer, layer, 14, 14);
+    }
     return hasLineOfSight(this.grid, m, p);
   }
   threatens(m: TitanStrike, p: Vector2) {
@@ -111,14 +118,17 @@ export class TitanHunt {
   /** A whale leaves a navigable eye in front. A kiln throws a line of
    * staggered impacts. Redirect subsequent marks around solid cover. */
   private place(p: Vector2, yaw: number, distance: number, dueMs: number): TitanStrike {
+    const floor = this.grid.surface ? { layer: this.grid.sightLayer?.() ?? 0 } : {};
     if (distance) {
       for (let i = 0; i < 24; i++) {
         const a = yaw + ((i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 12;
-        const m = { x: p.x + Math.cos(a) * distance, y: p.y + Math.sin(a) * distance, yaw: a, dueMs };
-        if (hasLineOfSight(this.grid, p, m) && hasLineOfSight(this.grid, m, p)) return m;
+        const m = { x: p.x + Math.cos(a) * distance, y: p.y + Math.sin(a) * distance, yaw: a, dueMs, ...floor };
+        if (this.grid.surface) {
+          if (validSurfaceLayer(this.grid.surface, m, floor.layer!) && this.exposed(m, p)) return m;
+        } else if (hasLineOfSight(this.grid, p, m) && hasLineOfSight(this.grid, m, p)) return m;
       }
     }
-    return { x: p.x, y: p.y, yaw, dueMs };
+    return { x: p.x, y: p.y, yaw, dueMs, ...floor };
   }
   advance(ms: number, p: Vector2, yaw: number, hit: (source: string, damage: number) => void) {
     const r = this.rules,

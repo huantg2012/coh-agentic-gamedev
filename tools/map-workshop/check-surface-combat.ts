@@ -1,0 +1,215 @@
+// TSX_TSCONFIG_PATH=tools/contam-preview/tsconfig.json node --import tsx tools/map-workshop/check-surface-combat.ts
+import assert from 'node:assert/strict';
+import { keeperEyeHeight } from '@/config/rift-distance';
+import { CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
+import { RIFT_TITANS } from '@/generated/rift-field-pressure';
+import type { GeneratedRiftLayout } from '@/generation/types';
+import { packSurface, type RiftDeck } from '@/generation/world-study/rift-surface';
+import { specimen } from '@/systems/arsenal/cases';
+import { FieldArsenal, type FieldBindings } from '@/systems/arsenal/field';
+import { resolvePrimaryAssimilation } from '@/systems/assimilation-system';
+import { CatalogAbilityRuntime, validateCatalogAbilityRuntimeState } from '@/systems/catalog-ability-runtime';
+import { CombatSystem, type CombatFeedback } from '@/systems/combat-system';
+import { getCatalogAbilityByDefinition } from '@/systems/contaminant-catalog';
+import { FieldFocus } from '@/systems/crystal/field-focus';
+import { InventoryStore } from '@/systems/inventory-store';
+import { TileGrid } from '@/systems/tile-grid';
+import type { FieldPower } from '@/systems/tool-presentation';
+import { TitanHunt, validTitanState } from '@/systems/titan-hunt';
+import { TileType } from '@/types/game-types';
+
+const deck: RiftDeck = { x: 240, y: 240, axis: 'x', halfLength: 144, span: 48, halfWidth: 32, rise: 46, thickness: 5, name: 'bridge' };
+const player = { x: 222, y: 240 }, enemy = { x: 258, y: 240 };
+const tileMap = { cols: 60, rows: 60, tileSize: 8, tiles: Array.from({ length: 60 }, () => Array(60).fill(TileType.FLOOR)) };
+
+// Exercise real equipment, strike prediction, durability payments and both
+// attack clocks. Only the scene, view and drawing callbacks are inert.
+function battle(cover = 0, bridge = false, weapon = 'crowbar') {
+  const heights = new Float32Array(3600);
+  const surface = packSurface({ tileMap } as GeneratedRiftLayout,
+    { archetype: 'ridge', name: '', links: [], places: [] }, heights, new Float32Array(3600),
+    cover ? [{ x: 240, y: 240, sizeX: 16, sizeY: 64, height: cover, bottom: 0, kind: 'cover', place: '' }] : [],
+    bridge ? [deck] : []);
+  const layer = { player: 0, hunter: 0 }, grid = new TileGrid(tileMap, surface);
+  grid.sightLayer = () => layer.player;
+  const combat = new CombatSystem(), store = new InventoryStore(), events: CombatFeedback[] = [];
+  const state = store.getState(), item = specimen(weapon);
+  state.items.push(item);
+  state.equipment.weaponId = item.id;
+  assert(store.loadState(state));
+  assert(store.beginRun('arena', { catalogVersion: 'contaminant-v1', lootAlgorithmVersion: 1,
+    combatRulesVersion: 2, arsenalVersion: 8, meleeVersion: 2 }).ok);
+  const field = new FieldArsenal(store, {
+    position: () => player, p: () => 0, chasing: () => false, growth: () => 1, wardBonus: () => 0,
+    shotBlocked: () => false, silenced: () => false, change() {}, noise() {}, changed() {}, message: assert.fail,
+  } as FieldBindings);
+  const view = {
+    getId: () => 'hunter', getPosition: () => enemy, getFacingAngle: () => Math.PI, engaged: false,
+    isEngaged: () => view.engaged, getPatrolRules: () => ({ health: 300, windupPercent: 100, cooldownPercent: 100 }),
+  };
+  Object.assign(combat, {
+    player: { getPosition: () => player, getFacingAngle: () => 0, setSpeedModifier() {}, clearSpeedModifier() {} },
+    occluders: grid,
+    ai: { getEnemies: () => [view], getEnemyById: () => view, getLayer: () => layer.hunter, getPlayerLayer: grid.sightLayer },
+    hooks: {
+      arsenal: field, firstPersonStrokes: true, externalHitEffects: true, onNoise() {},
+      lockedTarget: () => ({ id: 'hunter', aim: 0 }), onCombatFeedback: (event: CombatFeedback) => events.push(event),
+    },
+    stepFx() {}, drawVisuals() {}, spawnImpact() {}, spawnFx() {}, clearAllFx() {},
+  });
+  combat.noteRosterChanged();
+  combat.configureWeapon(field.weapon!.definitionId, 7);
+  const actor = { id: 'hunter', hp: 300, visibility: 1, position: enemy };
+  const focus = new FieldFocus({ player: { position: player }, enemies: [actor] } as never, () => 300, id => combat.aimElevation(id));
+  focus.register(actor.id, actor.id, keeperEyeHeight / .61, false);
+  const tick = () => { field.tick(16, player); combat.update(16); };
+  function swing(taps: number) {
+    for (let i = 0; i < taps; i++) combat.requestPlayerAttack();
+    for (let i = 0; i < 500 && combat.getAttackState().phase !== 'idle'; i++) tick();
+    assert.equal(combat.getAttackState().phase, 'idle');
+  }
+  function windup() {
+    view.engaged = true;
+    for (let i = 0; i < 90 && !combat.getStats().attackTokensInUse; i++) tick();
+    return combat.getStats().attackTokensInUse;
+  }
+  return { layer, combat, events, focus, grid, surface, tick, swing, windup,
+    preview: () => combat.visibleStrike(() => true)?.firstContact, life: () => field.weapon!.usesRemaining };
+}
+
+for (const height of [16, 22]) {
+  const f = battle(height), before = f.life();
+  f.focus.request('toggle');
+  assert.equal(f.focus.follow(0, 0, 16)?.id, 'hunter', 'the low sill leaves the target visible');
+  assert.equal(f.preview(), undefined);
+  f.swing(3);
+  assert.deepEqual(f.events.map(e => [e.kind, e.beat]), [['miss', 0], ['miss', 1], ['hit', 2]]);
+  assert.equal(f.life(), before - 1);
+  assert.equal(f.windup(), 0);
+  const hammer = battle(height, false, 'iron_hammer');
+  assert.equal(hammer.preview(), 'body:hunter');
+  hammer.swing(1);
+  assert.equal(hammer.events[0]?.kind, 'hit');
+}
+{
+  const f = battle(50);
+  f.focus.request('toggle');
+  assert.equal(f.focus.follow(0, 0, 16), undefined);
+  f.swing(3);
+  assert.deepEqual(f.events.map(e => e.kind), ['miss', 'miss', 'miss']);
+  assert.equal(f.windup(), 0);
+}
+{
+  const f = battle();
+  f.surface.heights.forEach((_, i, h) => { h[i] = (i % 60) * 2; });
+  f.focus.request('toggle');
+  assert(f.focus.follow(0, 0, 80)!.pitch > 0, 'lock must look uphill');
+}
+
+for (const floor of [0, 1]) {
+  const f = battle(0, true);
+  f.layer.player = f.layer.hunter = floor;
+  assert.equal(f.preview(), 'body:hunter');
+  f.focus.request('toggle');
+  assert.equal(f.focus.follow(0, 0, 16)?.id, 'hunter');
+  const before = f.life();
+  f.combat.requestPlayerAttack();
+  f.layer.hunter = 1 - floor;
+  assert.equal(f.focus.follow(0, 0, 16), undefined);
+  assert.equal(f.focus.lock.id, undefined);
+  assert.equal(f.preview(), undefined);
+  f.swing(0);
+  assert.equal(f.events[0]?.kind, 'miss');
+  assert.equal(f.life(), before);
+  assert(!f.combat.applyToolDamage('hunter', 5));
+  assert.equal(f.windup(), 0);
+  f.layer.hunter = floor;
+  assert.equal(f.windup(), 1);
+  const health = f.combat.getHealth();
+  f.layer.player = 1 - floor;
+  for (let i = 0; i < 90; i++) f.tick();
+  assert.equal(f.combat.getStats().attackTokensInUse, 0);
+  assert.equal(f.combat.getHealth(), health, 'changing floors during windup must avoid the blow');
+  f.layer.player = floor;
+  assert.equal(f.windup(), 1);
+  for (let i = 0; i < 90; i++) f.tick();
+  assert(f.combat.getHealth() < health);
+}
+
+{
+  const f = battle(0, true);
+  f.layer.player = f.layer.hunter = 1;
+  assert(!f.combat.applyHazardHit('underpass', 10, true));
+  assert.equal(f.windup(), 1);
+  f.combat.setPrimaryAssimilation(resolvePrimaryAssimilation({
+    version: 1, worlds: { 'crystal-fibre': 100 }, unattributed: 0,
+  }, 'crystal-fibre', 'crystal-fibre'));
+  assert.equal(f.combat.getStats().attackTokensInUse, 0);
+  assert(!f.combat.applyTitanHit('titan', 10));
+  assert(f.combat.applyToolDamage('hunter', 5));
+  for (const rules of RIFT_TITANS) {
+    const hunt = new TitanHunt(rules, f.grid);
+    f.layer.player = 1;
+    hunt.advance(rules.firstMs, player, 0, assert.fail);
+    const saved = hunt.exportState();
+    assert(saved.strikes.every(m => m.layer === 1));
+    assert(validTitanState(saved, rules, rules.firstMs, f.grid));
+    const bad = structuredClone(saved);
+    bad.strikes[0]!.layer = 2;
+    assert(!validTitanState(bad, rules, rules.firstMs, f.grid));
+    const restored = new TitanHunt(rules, f.grid);
+    restored.restore(saved, rules.firstMs);
+    f.layer.player = 0;
+    assert(restored.marks.every(m => !restored.exposed(m, player)));
+    restored.advance(rules.firstMs + rules.windupMs + 2 * rules.spacingMs, player, 0, assert.fail);
+  }
+}
+
+// Area sources survive their caster walking off the bridge, including a save.
+{
+  let floor = 1, hunter = 0;
+  const position = { ...enemy }, pulses: number[] = [], decoys: number[] = [], controls = new Set<string>();
+  const graphics: object = new Proxy({}, { get: () => () => graphics });
+  const make = () => new CatalogAbilityRuntime({ add: { graphics: () => graphics } } as never,
+    () => player, () => [{ getId: () => 'hunter', getPosition: () => position }] as never, {
+      getPlayerLayer: () => floor, getEnemyLayer: () => hunter,
+      setEnemyControl: (_, source) => controls.add(source), clearEnemyControl: (_, source) => controls.delete(source),
+      isGroundConnected: (_a, _b, _range, layer) => layer === 1,
+      getSoundLureDestination: () => enemy, reportSoundLure: (_p, _r, _bounded, layer) => pulses.push(layer!),
+      setVisualDecoy: (_id, p, layer) => { if (p) decoys.push(layer!); },
+      getStitchPlacement: () => ({ pointA: { x: 240, y: 208 }, pointB: { x: 240, y: 272 } }),
+    });
+  const ability = (family: string) => getCatalogAbilityByDefinition(Object.values(CATALOG_ITEMS)
+    .find(item => item.familyId === family && item.slot === 'active')!.id, 'contaminant-v1')!;
+  const active = make();
+  assert(!active.getTargetPreview(ability('solidify')));
+  for (const family of ['slow_zone', 'tripwire', 'sound_lure', 'image_lure']) assert(active.use(ability(family), family, () => true));
+  position.x = 230;
+  active.update(16);
+  assert.equal(controls.size, 0);
+  const state = active.exportRuntimeState();
+  assert(validateCatalogAbilityRuntimeState(state));
+  assert(state.effects.every(e => e.layer === 1));
+  const bad = structuredClone(state);
+  bad.effects[0]!.layer = 2;
+  assert(!validateCatalogAbilityRuntimeState(bad));
+  floor = 0;
+  const resumed = make();
+  resumed.restoreRuntimeState(state);
+  const projected: FieldPower[] = [];
+  resumed.projectField(projected);
+  assert.equal(projected.length, 4);
+  assert(projected.every(p => p.layer === 1));
+  assert.deepEqual(decoys, [1, 1]);
+  hunter = 1;
+  resumed.update(16);
+  assert.equal(controls.size, 1);
+  position.x = 252;
+  resumed.update(16);
+  assert.equal(controls.size, 2);
+  hunter = 0;
+  resumed.update(1000);
+  assert.equal(controls.size, 0);
+  assert.deepEqual(pulses, [1, 1]);
+}
+console.log('Surface combat passed: cover, lock, combo, enemy counterattack, layer changes, friendly fire, titans and tools');

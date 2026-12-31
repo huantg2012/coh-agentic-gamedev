@@ -11,6 +11,7 @@
  * game loop must not allocate.
  */
 
+import { surfaceRay } from '@/generation/world-study/rift-surface';
 import { bodyDisplacementFraction, bodyHasSupport } from '@/systems/ai/physical-grid';
 import type { OccluderGrid, WalkGrid } from '@/types/map-types';
 import type { Vector2 } from '@/types/game-types';
@@ -162,6 +163,8 @@ export function hasLineOfSight(
   const deltaX = to.x - from.x;
   const deltaY = to.y - from.y;
   const length = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+  if (grid.surface) return (maxDist === undefined || length <= maxDist) &&
+    surfaceRay(grid.surface, from, to, grid.sightLayer?.() ?? 0);
 
   if (length < 1e-6) {
     return !grid.isOpaque(Math.floor(from.x / grid.tileSize), Math.floor(from.y / grid.tileSize));

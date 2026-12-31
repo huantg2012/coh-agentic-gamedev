@@ -597,7 +597,7 @@ export class VisibilitySystem {
    * so what the player sees and what the game considers visible never disagree.
    */
   getVisibilityAt(point: Vector2): number {
-    if (this.presentation === 'light-eater' && this.lightEaterTransmission &&
+    if (!this.occluders.surface && this.presentation === 'light-eater' && this.lightEaterTransmission &&
         this.lightEaterPaintRevision === this.lightEaterStateRevision &&
         this.lightEaterPaintFrame === Math.floor(this.elapsedMs / LIGHT_EATER_FRAME_MS) &&
         this.lightEaterGeometry.x === this.origin.x && this.lightEaterGeometry.y === this.origin.y &&

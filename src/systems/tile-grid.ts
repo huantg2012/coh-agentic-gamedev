@@ -10,6 +10,7 @@
  * Pure data + math, no Phaser dependency, so it can be reused and unit-tested.
  */
 
+import { keeperEyeHeight } from '@/config/rift-distance';
 import { TileType, type TileCoord, type Vector2 } from '@/types/game-types';
 import type { OccluderGrid, TileMapData, WalkGrid } from '@/types/map-types';
 
@@ -22,6 +23,7 @@ export class TileGrid implements OccluderGrid, WalkGrid {
 
   private readonly data: Uint8Array;
   private _version = 0;
+  sightLayer?: () => number;
 
   constructor(map: TileMapData, readonly surface?: import('@/generation/world-study/rift-surface').RiftSurface) {
     if (surface && (surface.cols !== map.cols || surface.rows !== map.rows || surface.unit !== map.tileSize))
@@ -59,6 +61,8 @@ export class TileGrid implements OccluderGrid, WalkGrid {
 
   isOpaque(col: number, row: number): boolean {
     const tile = this.getTile(col, row);
+    if (this.surface && col >= 0 && col < this.cols && row >= 0 && row < this.rows)
+      return this.surface.cover[row * this.cols + col]! >= keeperEyeHeight;
     return tile === TileType.WALL || tile === TileType.VOID;
   }
 

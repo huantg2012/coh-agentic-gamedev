@@ -17,13 +17,15 @@ export interface CatalogAbilityPorts {
   readonly hasEquivalentLegacyEffect?: (family: CatalogAbilityFamily) => boolean;
   readonly combatRulesVersion?: 1 | 2;
   readonly getFacingAngle?: () => number;
+  readonly getPlayerLayer?: () => number;
+  readonly getEnemyLayer?: (id: string) => number;
   readonly canApplyHardControl?: (id: string) => boolean;
   readonly setPlayerActionSilenced?: (active: boolean) => void;
   readonly getBasePollutionResistance?: () => number;
   readonly getDashDestination?: (distance: number) => Vector2 | null;
   /** Must sweep bodies and execute contact, hazard and sound at each traversed substep. */
   readonly advanceGroundDash?: (target: Readonly<Vector2>, dtMs: number) => boolean;
-  readonly isGroundConnected?: (from: Readonly<Vector2>, to: Readonly<Vector2>, range: number) => boolean;
+  readonly isGroundConnected?: (from: Readonly<Vector2>, to: Readonly<Vector2>, range: number, layer?: number) => boolean;
   readonly isTargetAlive?: (id: string) => boolean;
   readonly isTargetVisible?: (position: Readonly<Vector2>) => boolean;
   readonly hasTargetLineOfSight?: (from: Readonly<Vector2>, to: Readonly<Vector2>) => boolean;
@@ -31,14 +33,14 @@ export interface CatalogAbilityPorts {
   readonly clearEnemyControl?: (id: string, source: string) => void;
   readonly hasEnemyControl?: (id: string, source: string) => boolean;
   readonly getSoundLureDestination?: (distance: number) => Vector2 | null;
-  readonly reportSoundLure?: (position: Vector2, radius: number, pathBounded?: boolean) => void;
+  readonly reportSoundLure?: (position: Vector2, radius: number, pathBounded?: boolean, layer?: number) => void;
   readonly getStitchPlacement?: (length: number, distance: number) => ToolLine | null;
   readonly getEnvironmentTargets?: () => readonly HostToolTarget[];
   readonly suppressEnvironmentHazard?: (id: string, source: string, durationMs: number, includeWall?: boolean) => boolean;
   readonly clearEnvironmentControl?: (id: string, source: string) => void;
   readonly getRevealSnapshot?: (range: number) => ToolRevealSnapshot;
   readonly showAbyssReveal?: (enemies: readonly Vector2[], nodes: readonly Vector2[], durationMs: number, cores?: readonly Vector2[]) => void;
-  readonly setVisualDecoy?: (source: string, position: Vector2 | null) => void;
+  readonly setVisualDecoy?: (source: string, position: Vector2 | null, layer?: number) => void;
   readonly setPlayerInput?: (enabled: boolean) => void;
   readonly getPlayerSprite?: () => Phaser.GameObjects.Image | undefined;
   readonly captureEnemyVisual?: (id: string) => BodyEchoSource | undefined;
@@ -56,6 +58,8 @@ export interface CatalogTargetPreview {
 }
 
 export interface CatalogEffectState {
+  /** Floor occupied by the effect when cast, independent of later player motion. */
+  layer?: number;
   effectId: string;
   actionId: string;
   sourceInstanceId: string;
@@ -100,6 +104,7 @@ export function validateCatalogAbilityRuntimeState(value: unknown): value is Cat
   const ids = new Set<string>(), families = new Set<CatalogAbilityFamily>();
   for (const effect of value.effects) {
     if (!runtimeRecord(effect) || !validateResolvedCatalogAbility(effect.resolvedParams)) return false;
+    if (effect.layer !== undefined && !runtimeInteger(effect.layer, 0, 1)) return false;
     const params = effect.resolvedParams;
     if (params.slot !== 'active' || families.has(params.familyId) || !textId(effect.effectId)
       || !/^ability:[1-9][0-9]*$/.test(effect.effectId) || Number(effect.effectId.slice(8)) > value.serial
@@ -150,6 +155,10 @@ export class CatalogAbilityRuntime {
   constructor(private readonly scene: Phaser.Scene, private readonly player: () => Vector2,
     private readonly enemies: () => readonly EnemyView[], private readonly ports: CatalogAbilityPorts) {}
 
+  private onLayer(id: string, layer = 0): boolean {
+    return (this.ports.getEnemyLayer?.(id) ?? 0) === layer;
+  }
+
   getLastFailure(): string | null { return this.failure; }
   showControlRejection(enemyId: string): void {
     const enemy = this.enemies().find(row => row.getId() === enemyId);
@@ -158,6 +167,7 @@ export class CatalogAbilityRuntime {
   }
   showNearestControlRejection(range = Infinity): void {
     const enemy = this.pick(this.enemies(), range, row => row.getPosition(), row =>
+      this.onLayer(row.getId(), this.ports.getPlayerLayer?.()) &&
       (this.ports.isTargetAlive?.(row.getId()) ?? true) && !(this.ports.canApplyHardControl?.(row.getId()) ?? true));
     if (enemy) this.showControlRejection(enemy.getId());
   }
@@ -179,6 +189,8 @@ export class CatalogAbilityRuntime {
           durationMs: p.durationMs, remainingMs: e.remainingTime, pulseMs: e.pulseElapsedMs };
       }
       effect.point = e.position;
+      if (e.layer !== undefined) effect.layer = e.layer;
+      else delete effect.layer;
       effect.line = e.line;
       effect.remainingMs = e.remainingTime;
       effect.pulseMs = e.pulseElapsedMs;
@@ -201,12 +213,15 @@ export class CatalogAbilityRuntime {
   getTargetPreview(ability: CatalogRuntimeAbility): CatalogTargetPreview | null {
     if (ability.slot !== 'active' || this.isFamilyActive(ability.familyId) || this.ports.hasEquivalentLegacyEffect?.(ability.familyId)) return null;
     const origin = this.player(), family = ability.familyId;
+    const layer = this.ports.getPlayerLayer?.();
     if (family === 'solidify') {
       const enemy = this.pick(this.enemies(), ability.rangePx, row => row.getPosition(), row =>
-        (this.ports.isTargetAlive?.(row.getId()) ?? true) && (this.ports.canApplyHardControl?.(row.getId()) ?? true));
+        this.onLayer(row.getId(), layer) && (this.ports.isTargetAlive?.(row.getId()) ?? true) &&
+        (this.ports.canApplyHardControl?.(row.getId()) ?? true));
       return enemy && this.ports.setEnemyControl ? { kind: 'target', origin, position: enemy.getPosition(), targetId: enemy.getId() } : null;
     }
     if (family === 'suppress') {
+      if (layer) return null;
       const target = this.pick(this.ports.getEnvironmentTargets?.() ?? [], ability.rangePx, row => row.position, row => row.canSuppressCatalogHazard ?? row.canSuppressHazard);
       return target && this.ports.suppressEnvironmentHazard ? { kind: 'target', origin, position: target.position, targetId: target.id } : null;
     }
@@ -226,7 +241,7 @@ export class CatalogAbilityRuntime {
       return line && this.ports.setEnemyControl ? { kind: 'line', origin, line,
         position: { x: (line.pointA.x+line.pointB.x)/2, y: (line.pointA.y+line.pointB.y)/2 } } : null;
     }
-    if (family === 'slow_zone' && this.ports.setEnemyControl && this.ports.isGroundConnected?.(origin, origin, ability.rangePx)) {
+    if (family === 'slow_zone' && this.ports.setEnemyControl && this.ports.isGroundConnected?.(origin, origin, ability.rangePx, layer)) {
       return { kind: 'area', origin, position: origin, radius: ability.rangePx };
     }
     return null;
@@ -271,15 +286,18 @@ export class CatalogAbilityRuntime {
       if (!this.ports.getRevealSnapshot || !this.ports.showAbyssReveal) return false;
       snapshot = this.ports.getRevealSnapshot(ability.rangePx); // Empty is still a paid, useful answer.
     }
+    const layer = this.ports.getPlayerLayer?.();
     if (!commit(actionId)) return false;
     this.serial++;
     this.completedActions.push(actionId);
     const effect: CatalogEffectState = { effectId: `ability:${this.serial}`, actionId, sourceInstanceId,
+      ...(layer === undefined ? {} : { layer }),
       definitionId: ability.definitionId, catalogVersion: ability.catalogVersion, resolvedParams: { ...ability },
       startTime: this.elapsedMs, remainingTime: ability.durationMs, origin, position, targetId,
       controlActive: family === 'solidify', pulseElapsedMs: 0, line, snapshot, echo: null,
       affectedEnemyIds: [], stops: [], previousPositions: family === 'tripwire'
-        ? this.enemies().map(enemy => ({ enemyId: enemy.getId(), position: { ...enemy.getPosition() } })) : [] };
+        ? this.enemies().filter(enemy => this.onLayer(enemy.getId(), layer))
+          .map(enemy => ({ enemyId: enemy.getId(), position: { ...enemy.getPosition() } })) : [] };
     this.effects.push(effect);
     if (family === 'solidify') {
       this.ports.setEnemyControl!(targetId!, effect.effectId, { movementMultiplier: 0, perceptionMultiplier: 0, suppressAttack: true, breakOnDamage: true });
@@ -287,9 +305,9 @@ export class CatalogAbilityRuntime {
       if (visual) this.rememberEcho(effect, captureBodyEcho(this.scene, visual, 'freeze'));
     } else if (family === 'suppress') {
       if (!this.ports.suppressEnvironmentHazard!(targetId!, effect.effectId, ability.durationMs, true)) throw new Error('Suppression target changed during atomic use');
-    } else if (family === 'sound_lure') this.ports.reportSoundLure!(position, ability.rangePx, true);
+    } else if (family === 'sound_lure') this.ports.reportSoundLure!(position, ability.rangePx, true, layer);
     else if (family === 'image_lure') {
-      this.ports.setVisualDecoy!(effect.effectId, position);
+      this.ports.setVisualDecoy!(effect.effectId, position, layer);
       const sprite = this.ports.getPlayerSprite?.();
       if (sprite?.texture) this.rememberEcho(effect, captureBodyEcho(this.scene, { textureKey: sprite.texture.key, frame: sprite.frame.name,
         originX: sprite.originX, originY: sprite.originY, scaleX: sprite.scaleX, scaleY: sprite.scaleY }, 'mirror'));
@@ -314,7 +332,9 @@ export class CatalogAbilityRuntime {
       effect.remainingTime = Math.max(0, effect.remainingTime - deltaMs);
       for (let j = effect.stops.length - 1; j >= 0; j--) {
         const stop = effect.stops[j]!; stop.remainingMs -= deltaMs;
-        if (stop.remainingMs <= 0) { this.ports.clearEnemyControl?.(stop.enemyId, effect.effectId); effect.stops.splice(j, 1); }
+        if (stop.remainingMs <= 0 || !this.onLayer(stop.enemyId, effect.layer)) {
+          this.ports.clearEnemyControl?.(stop.enemyId, effect.effectId); effect.stops.splice(j, 1);
+        }
       }
       if (family === 'solidify') {
         const enemy = this.enemies().find(row => row.getId() === effect.targetId);
@@ -329,7 +349,10 @@ export class CatalogAbilityRuntime {
         if (effect.remainingTime === 0) this.dashCooldownMs = Math.max(0, 400 - Math.max(0, deltaMs - activeDt));
       } else if (family === 'sound_lure' && effect.remainingTime > 0) {
         effect.pulseElapsedMs += activeDt;
-        while (effect.pulseElapsedMs >= 1000) { effect.pulseElapsedMs -= 1000; this.ports.reportSoundLure?.(effect.position, params.rangePx, true); }
+        while (effect.pulseElapsedMs >= 1000) {
+          effect.pulseElapsedMs -= 1000;
+          this.ports.reportSoundLure?.(effect.position, params.rangePx, true, effect.layer);
+        }
       } else if (family === 'tripwire' && effect.remainingTime > 0) this.updateTripwire(effect);
       else if (family === 'slow_zone') this.updateSlowZone(effect);
       if (effect.remainingTime <= 0 && effect.stops.length === 0) { this.remove(effect); this.effects.splice(i, 1); }
@@ -362,10 +385,12 @@ export class CatalogAbilityRuntime {
       const family = effect.resolvedParams.familyId;
       if (family === 'solidify' && effect.controlActive) this.ports.setEnemyControl?.(effect.targetId!, effect.effectId,
         { movementMultiplier: 0, perceptionMultiplier: 0, suppressAttack: true, breakOnDamage: true });
-      for (const stop of effect.stops) this.ports.setEnemyControl?.(stop.enemyId, effect.effectId, { movementMultiplier: 0 });
-      if (family === 'slow_zone') for (const id of effect.affectedEnemyIds) this.ports.setEnemyControl?.(id, effect.effectId,
+      for (const stop of effect.stops) if (this.onLayer(stop.enemyId, effect.layer))
+        this.ports.setEnemyControl?.(stop.enemyId, effect.effectId, { movementMultiplier: 0 });
+      if (family === 'slow_zone') for (const id of effect.affectedEnemyIds) if (this.onLayer(id, effect.layer))
+        this.ports.setEnemyControl?.(id, effect.effectId,
         { movementMultiplier: effect.resolvedParams.paramValue, movementGroup: 'heavy-zone' });
-      if (family === 'image_lure') this.ports.setVisualDecoy?.(effect.effectId, effect.position);
+      if (family === 'image_lure') this.ports.setVisualDecoy?.(effect.effectId, effect.position, effect.layer);
       if (family === 'dash') this.ports.setPlayerInput?.(false);
       if (family === 'survey') this.publishSnapshot(effect);
       const echo = restoreBodyEcho(this.scene, effect.echo); if (echo) this.echoes.set(effect.effectId, echo);
@@ -382,6 +407,12 @@ export class CatalogAbilityRuntime {
     for (const enemy of this.enemies()) {
       const id = enemy.getId(), position = enemy.getPosition();
       const previous = effect.previousPositions.find(row => row.enemyId === id);
+      if (!this.onLayer(id, effect.layer)) {
+        // Re-entry starts a fresh segment. Never infer a crossing from a
+        // previous position on the opposite side of the bridge.
+        if (previous) effect.previousPositions.splice(effect.previousPositions.indexOf(previous), 1);
+        continue;
+      }
       if (previous && !effect.affectedEnemyIds.includes(id) && (this.ports.isTargetAlive?.(id) ?? true)
         && crossesToolLine(previous.position, position, effect.line!)) {
         effect.affectedEnemyIds.push(id); // Immune crossings still spend this line's one opportunity.
@@ -398,15 +429,16 @@ export class CatalogAbilityRuntime {
     const params = effect.resolvedParams;
     for (let i = effect.affectedEnemyIds.length - 1; i >= 0; i--) {
       const id = effect.affectedEnemyIds[i]!, enemy = this.enemies().find(row => row.getId() === id);
-      if (!enemy || effect.remainingTime <= 0 || !this.ports.isGroundConnected?.(effect.position, enemy.getPosition(), params.rangePx)) {
+      if (!enemy || effect.remainingTime <= 0 || !this.onLayer(id, effect.layer) ||
+        !this.ports.isGroundConnected?.(effect.position, enemy.getPosition(), params.rangePx, effect.layer)) {
         this.ports.clearEnemyControl?.(id, effect.effectId); effect.affectedEnemyIds.splice(i, 1);
       }
     }
     if (effect.remainingTime <= 0) return;
     for (const enemy of this.enemies()) {
       const id = enemy.getId();
-      if (!effect.affectedEnemyIds.includes(id) && (this.ports.isTargetAlive?.(id) ?? true)
-        && this.ports.isGroundConnected?.(effect.position, enemy.getPosition(), params.rangePx)) {
+      if (!effect.affectedEnemyIds.includes(id) && this.onLayer(id, effect.layer) && (this.ports.isTargetAlive?.(id) ?? true)
+        && this.ports.isGroundConnected?.(effect.position, enemy.getPosition(), params.rangePx, effect.layer)) {
         this.ports.setEnemyControl?.(id, effect.effectId, { movementMultiplier: params.paramValue, movementGroup: 'heavy-zone' });
         effect.affectedEnemyIds.push(id);
       }

@@ -1,4 +1,5 @@
 import { following, strikeTiming, type Beat, type Passage } from './arsenal/melee';
+import { motions } from './arsenal/motion';
 import { actionTiming, contacts, validPlan, type AttackPlan } from './arsenal/projection';
 import { catalog, isWeapon, gearName } from './arsenal/catalog';
 import { round2, validFieldState, type FieldState } from './arsenal/events';
@@ -35,6 +36,7 @@ import { GameEvent } from '@/types/events';
 import { AIState, type Vector2 } from '@/types/game-types';
 import type { OccluderGrid } from '@/types/map-types';
 import { hasLineOfSight } from '@/utils/grid-raycast';
+import { floorHeight, surfaceRay } from '@/generation/world-study/rift-surface';
 import { clamp, degToRad, lerp, shortestArc } from '@/utils/math';
 import type { EnemyControlSnapshot } from '@/systems/enemy-control-state';
 
@@ -67,6 +69,8 @@ export type CombatFeedback =
       source: 'weapon' | 'tool';
       enemyId: string;
       position: Readonly<Vector2>;
+      /** Absolute ground elevation at impact, before a fatal hit despawns the body. */
+      floor?: number;
       damage: number;
       killed: boolean;
       core: boolean;
@@ -118,6 +122,8 @@ export interface CombatHooks {
 export interface AISystemReadView {
   getEnemies(): readonly EnemyView[];
   getEnemyById(id: string): EnemyView | undefined;
+  getLayer?(id: string): number;
+  getPlayerLayer?(): number;
   getEnemyControlState?(enemyId: string): EnemyControlSnapshot | undefined;
   breakEnemyControlsOnDamage?(enemyId: string): void;
 }
@@ -166,6 +172,7 @@ export interface CombatSystemAPI extends PlayerCombatAPI {
   requestPlayerAttack(): void;
   getEnemyHealth(enemyId: string): number | undefined;
   getEnemyMaxHealth(enemyId: string): number | undefined;
+  aimElevation(id: string): number | undefined;
   getEnemyAttackVisualState(enemyId: string): FormAttackPose;
   isEnemyAlive(enemyId: string): boolean;
   setEnabled(enabled: boolean): void;
@@ -230,6 +237,11 @@ interface EnemyCombatState {
   /** Last interruption already consumed; does not reset when a freeze is broken. */
   controlInterruptRevision: number;
 }
+
+// Local heights in game units. A waist-level swing meets a low sill, while an
+// overhead blow can clear it. Both remain below the eye used for target acquisition.
+const WAIST = 14;
+const SHOULDER = 27;
 
 const LEGACY_BODY_PROFILE: ContaminationBodyProfile = {
   moveScale: 1,
@@ -868,7 +880,7 @@ export class CombatSystem implements CombatSystemAPI {
     this.stroke = undefined;
     this.weaponUseAttempted = this.weaponUseCommitted = false;
     this.swingWeaponId = this.weaponId;
-    this.attackAngle = this.hooks.lockedTarget?.()?.aim ?? this.player.getFacingAngle();
+    this.attackAngle = this.currentLock()?.aim ?? this.player.getFacingAngle();
     this.damageThisSwing = swingDamage(this.runSeed, ++this.attackSequence, a.low, a.high);
     this.swingElapsedMs = this.contactElapsedMs = this.contactRemainingMs = this.bufferedMs = 0;
     this.phase = 'windup';
@@ -938,7 +950,7 @@ export class CombatSystem implements CombatSystemAPI {
     this.swingElapsedMs = exactEnd ?? prev + dt;
     this.contactRemainingMs = Math.max(0, this.contactRemainingMs - dt);
     if (prev < a.contact) {
-      const lock = this.hooks.lockedTarget?.();
+      const lock = this.currentLock();
       this.attackAngle = lock?.aim ?? this.player.getFacingAngle();
       if (this.swingElapsedMs >= a.contact) this.resolveGear(a, this.hooks.arsenal!, lock?.id);
     }
@@ -950,6 +962,52 @@ export class CombatSystem implements CombatSystemAPI {
           : 'recovery';
     if (this.swingElapsedMs >= 0.8 * a.interval) this.player.clearSpeedModifier(SLOW_SOURCE);
     if (exactEnd === undefined && this.swingElapsedMs + STROKE_EPSILON_MS >= a.interval) this.cancelSwing();
+  }
+
+  private get playerLayer(): number {
+    return this.occluders?.surface ? (this.ai.getPlayerLayer?.() ?? 0) : 0;
+  }
+
+  private sameFloor(enemyId: string): boolean {
+    return !this.occluders?.surface || (this.ai.getLayer?.(enemyId) ?? 0) === this.playerLayer;
+  }
+
+  /** Relative floor height for the camera. Losing the floor invalidates a lock
+   * immediately, even during the brief optical grace period of the reticle. */
+  aimElevation(id: string): number | undefined {
+    const surface = this.occluders?.surface;
+    if (!surface) return 0;
+    const state = this.enemies.get(id);
+    if (!state?.alive || !this.sameFloor(id)) return;
+    const p = this.player.getPosition(), q = state.view.getPosition(), layer = this.playerLayer;
+    if (!surfaceRay(surface, p, q, layer, layer)) return;
+    return floorHeight(surface, q.x, q.y, layer) - floorHeight(surface, p.x, p.y, layer);
+  }
+
+  private currentLock() {
+    const lock = this.hooks.lockedTarget?.();
+    return lock && this.aimElevation(lock.id) !== undefined ? lock : undefined;
+  }
+
+  /** Prediction and contact use the same sweep height. Ground-bound host cores
+   * do not follow a player onto the deck or acquire an enemy's body layer. */
+  private playerStrikeClear(origin: Vector2, pos: Vector2, target: MeleeTarget, plan?: AttackPlan): boolean {
+    const surface = this.occluders.surface;
+    if (!surface) return hasLineOfSight(this.occluders, origin, pos);
+    const body = target.id.startsWith('body:');
+    const layer = this.playerLayer;
+    if (body ? !this.sameFloor(target.id.slice(5)) : layer !== 0) return false;
+    const high = plan ? plan.combo?.index === 2 || plan.mode === 'shot' || motions[plan.base]?.track === 'drop'
+      : this.stroke?.id === 'drop';
+    const height = high ? SHOULDER : WAIST;
+    return surfaceRay(surface, origin, pos, layer, layer, height, body ? height : 6);
+  }
+
+  private enemyStrikeClear(state: EnemyCombatState, playerPos: Readonly<Vector2>): boolean {
+    const surface = this.occluders.surface, from = state.view.getPosition();
+    if (!surface) return hasLineOfSight(this.occluders, from, playerPos);
+    const layer = this.playerLayer;
+    return this.sameFloor(state.id) && surfaceRay(surface, from, playerPos, layer, layer, WAIST, WAIST);
   }
 
   private gearContacts(
@@ -969,7 +1027,7 @@ export class CombatSystem implements CombatSystemAPI {
         dx = pos.x - origin.x,
         dy = pos.y - origin.y,
         distance = Math.hypot(dx, dy);
-      if (distance > a.reach || !hasLineOfSight(this.occluders, origin, pos) || (visible && !visible(pos)))
+      if (distance > a.reach || !this.playerStrikeClear(origin, pos, t, a) || (visible && !visible(pos)))
         return [];
       const delta = Math.atan2(dy, dx) - facing;
       return [
@@ -1014,7 +1072,7 @@ export class CombatSystem implements CombatSystemAPI {
     if (!field || field.busy || this.dead || this.phase === 'recovery' || this.phase === 'active') return;
     const plan = this.plan ?? field.plan();
     if (!plan) return;
-    const lock = this.hooks.lockedTarget?.();
+    const lock = this.currentLock();
     const { victims, targets, intercept } = this.gearContacts(plan, field, lock?.aim ?? this.player.getFacingAngle(), lock?.id, visible);
     return { victims, plan, firstContact: targets[0]?.id, intercept };
   }
@@ -1069,6 +1127,7 @@ export class CombatSystem implements CombatSystemAPI {
       this.spawnImpact(pos.x - (host ? 0 : (5 * dx) / len), pos.y - (host ? 0 : 7 + (5 * dy) / len), dx, dy, !!host);
       const blow = outcome.blows.find((v) => id === 'body:' + v.id);
       const damage = blow?.damage ?? this.damageThisSwing;
+      const floor = this.occluders.surface && floorHeight(this.occluders.surface, pos.x, pos.y, this.playerLayer);
       this.resolvingProgress = 0.5;
       try {
         t.applyHit(damage);
@@ -1084,6 +1143,7 @@ export class CombatSystem implements CombatSystemAPI {
       this.hooks.onCombatFeedback?.({
         kind: 'hit', source: 'weapon', sequence: this.attackSequence, beat: a.combo?.index, base: a.base,
         enemyId: blow?.id ?? host ?? id, position: pos, damage, core: !!host,
+        ...(floor !== undefined ? { floor } : {}),
         killed: destroyed && (!host || !this.meleeTargets.some(other => other.hostId === host && other.isAlive())),
         bonus: blow?.bonus ?? 0, wound: !!blow?.wound, mark: !!blow?.mark, held: !!blow?.held,
         sacrificed: primary && outcome.sacrificed,
@@ -1243,7 +1303,8 @@ export class CombatSystem implements CombatSystemAPI {
   /** A giant's strike uses the shared hit clock, not a normal attack token.
    * Ground/air contact never passes through the hostile damage multiplier. */
   applyTitanHit(sourceId: string, amount: number): boolean {
-    if (!this.primary) return this.applyHazardHit(sourceId, amount);
+    // TitanHunt has already matched the recorded telegraph's layer at impact.
+    if (!this.primary) return this.applyHazardHit(sourceId, amount, false, this.playerLayer);
     if (this.primary.friendly || !this.enabled || this.dead || amount <= 0 || this.isInvulnerable()) return false;
     const raw = round2(amount * this.primary.damageFactor);
     const loss = this.afterGuard(raw);
@@ -1263,8 +1324,8 @@ export class CombatSystem implements CombatSystemAPI {
     if (delta > 0) this.emitHealth();
     return delta;
   }
-  applyHazardHit(sourceId: string, amount: number, ground=false): boolean {
-    if (!this.enabled || this.dead || amount <= 0) return false;
+  applyHazardHit(sourceId: string, amount: number, ground=false, sourceLayer = 0): boolean {
+    if (!this.enabled || this.dead || amount <= 0 || sourceLayer !== this.playerLayer) return false;
     if (this.isInvulnerable()) return false;
     const raw = amount;
     if (ground && this.hooks.arsenal) {
@@ -1277,7 +1338,7 @@ export class CombatSystem implements CombatSystemAPI {
   }
 
   applyToolDamage(enemyId: string, amount: number): boolean {
-    if (!this.enabled || !Number.isFinite(amount) || amount <= 0) return false;
+    if (!this.enabled || !Number.isFinite(amount) || amount <= 0 || !this.sameFloor(enemyId)) return false;
     const state = this.enemies.get(enemyId);
     if (!state || !state.alive) return false;
 
@@ -1447,7 +1508,7 @@ export class CombatSystem implements CombatSystemAPI {
       if (sector === null) continue;
       const progress = this.stroke ? strokeContactProgress(this.stroke.id, (sector - 0.5) * arc) : sector;
       if (progress === null || progress + 1e-9 < fromProgress || progress - 1e-9 > toProgress) continue;
-      if (!hasLineOfSight(this.occluders, origin, pos)) continue;
+      if (!this.playerStrikeClear(origin, pos, target)) continue;
       const index = this.candidateCount++;
       const candidate = this.candidates[index] ?? (this.candidates[index] = { target, progress: 0, distance: 0 });
       candidate.target = target; candidate.progress = progress; candidate.distance = dx * dx + dy * dy;
@@ -1615,7 +1676,7 @@ export class CombatSystem implements CombatSystemAPI {
       // Queried every frame rather than driven by an event: whether an enemy may swing is
       // a continuous condition, and routing it through the bus would be pure traffic.
       if (this.primary?.friendly) continue;
-      const engaged = state.view.isEngaged();
+      const engaged = state.view.isEngaged() && this.sameFloor(state.id);
       state.engagedSinceMs = engaged ? state.engagedSinceMs + dtMs : 0;
 
       if (state.attackPhase === 'windup') {
@@ -1655,7 +1716,7 @@ export class CombatSystem implements CombatSystemAPI {
     const facingOffset = Math.abs(shortestArc(bearing - state.view.getFacingAngle()));
     if (facingOffset > degToRad(profile.halfAngleDeg)) return false;
 
-    return hasLineOfSight(this.occluders, enemyPos, playerPos);
+    return this.enemyStrikeClear(state, playerPos);
   }
 
   private interruptEnemyAttack(state: EnemyCombatState): void {
@@ -1705,7 +1766,7 @@ export class CombatSystem implements CombatSystemAPI {
     if (Math.abs(shortestArc(bearing - state.attackAngle)) > degToRad(profile.halfAngleDeg)) {
       return;
     }
-    if (!hasLineOfSight(this.occluders, enemyPos, playerPos)) return;
+    if (!this.enemyStrikeClear(state, playerPos)) return;
     // Whiffing on invulnerability is silent by design: no damage, no event, and the
     // remaining invulnerability is not refreshed.
     if (this.isInvulnerable()) return;
@@ -1719,7 +1780,7 @@ export class CombatSystem implements CombatSystemAPI {
   }
 
   private applyEnemyHit(enemyId: string): void {
-    if (this.primary?.friendly) return;
+    if (this.primary?.friendly || !this.sameFloor(enemyId)) return;
     const base = this.enemies.get(enemyId)?.view.getPatrolRules?.()?.damage ?? GAME_CONSTANTS.COMBAT.ENEMY_DAMAGE_BASE;
     const raw = this.primary ? round2(base * this.primary.damageFactor) : base;
     const field = this.hooks.arsenal;

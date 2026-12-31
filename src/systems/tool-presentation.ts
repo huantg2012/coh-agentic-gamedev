@@ -6,6 +6,7 @@ import type { ContaminantType, Vector2 } from '@/types/game-types';
  * histories, inventory instance keys or hidden results into the renderer. */
 export interface FieldPower {
   id: string;
+  layer?: number;
   model: string;
   family: CatalogAbilityFamily;
   point: Readonly<Vector2>;
