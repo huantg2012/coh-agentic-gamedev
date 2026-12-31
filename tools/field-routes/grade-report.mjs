@@ -92,7 +92,9 @@ function keep(row) {
   result.events = row.events.filter(([, e]) =>
     ['取到', '重新靠近出口', '追击', '脱身', '追上', '受伤'].includes(e)
     || (districts && ['绕开', '无通路', '阶段'].includes(e))
-    || (e === '位置' && row.pace.firstFullMs));
+    // One-second waypoints power the player trace in the district atlas.
+    // Older archives retain their original cap-only sampling policy.
+    || (e === '位置' && (districts || row.pace.firstFullMs)));
   return result;
 }
 
