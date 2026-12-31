@@ -1011,7 +1011,8 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     models,
     canopy,
     sights,
-    update(x: number, z: number, time: number, walkingCamera = false) {
+    update(x: number, z: number, time: number, walkingCamera = false,
+      preview?: Pick<RiftWeather, 'sky' | 'intensity'>) {
       // Only ankle-height dressing already behind the far-field filter.
       // Keep tall silhouettes, actors, shadows and gameplay visibility independent.
       if (walkingCamera)
@@ -1024,7 +1025,7 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
       pulse(time * (1 - .84 * crust));
       branches?.(time);
       tide.value = time;
-      rain?.update(time);
+      rain?.update(time, preview);
       dome.material.uniforms.seconds!.value = time;
       const edge = forestPressure(space, x, z);
       drift.update(x, z, time*(1-.96*crust), edge);
