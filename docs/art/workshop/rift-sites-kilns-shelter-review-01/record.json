@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/cinder-ridge/shelter",
+  "stage": "review",
+  "title": "装料棚 · 整体验收",
+  "note": "整关巡览按正式规则生成低污染种子 92，在 1.2 秒处观察。工坊候选构件与实际地形同场渲染。从入口、穿行方向和背面看窗台与实墙。室外使用临时机位。",
+  "files": [
+    {
+      "file": "exterior.webp",
+      "name": "装料棚 · 入口"
+    },
+    {
+      "file": "shelter.webp",
+      "name": "装料棚 · 屋内"
+    },
+    {
+      "file": "back.webp",
+      "name": "装料棚 · 实墙与后口"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:13:35.476Z"
+}

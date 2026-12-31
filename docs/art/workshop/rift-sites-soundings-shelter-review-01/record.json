@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/ruptured-film/shelter",
+  "stage": "review",
+  "title": "残存货舱 · 整体验收",
+  "note": "整关巡览按正式规则生成低污染种子 156，在 1.2 秒处观察。工坊候选构件与实际地形同场渲染。从入口、穿行方向和背面看窗台与实墙。室外使用临时机位。",
+  "files": [
+    {
+      "file": "exterior.webp",
+      "name": "残存货舱 · 入口"
+    },
+    {
+      "file": "shelter.webp",
+      "name": "残存货舱 · 屋内"
+    },
+    {
+      "file": "back.webp",
+      "name": "残存货舱 · 实墙与后口"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:13:35.498Z"
+}

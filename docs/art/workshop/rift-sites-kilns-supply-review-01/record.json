@@ -1,0 +1,18 @@
+{
+  "model": "rift-sites/cinder-ridge/supply",
+  "stage": "review",
+  "title": "窑砖炭槽 · 整体验收",
+  "note": "整关巡览按正式规则生成低污染种子 92，在 1.2 秒处观察。工坊候选构件与实际地形同场渲染。临时机位设在守灯人视线高度，观察掩体与周围地形的关系。",
+  "files": [
+    {
+      "file": "stock.webp",
+      "name": "窑砖炭槽 · 提灯高度"
+    },
+    {
+      "file": "load.webp",
+      "name": "窑砖炭槽 · 另一侧"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:13:35.479Z"
+}

@@ -1,0 +1,26 @@
+{
+  "model": "rift-sites/crystal-fibre/crossing",
+  "stage": "review",
+  "title": "盘根桥 · 整体验收",
+  "note": "整关巡览按正式规则生成低污染种子 156，在 1.2 秒处观察。工坊候选构件与实际地形同场渲染。从桥侧核对坡面和支撑，再从上、下两层看同一座桥。侧拍使用临时机位。",
+  "files": [
+    {
+      "file": "horizon.webp",
+      "name": "盘根桥 · 桥侧远景"
+    },
+    {
+      "file": "bridge.webp",
+      "name": "盘根桥 · 桥上"
+    },
+    {
+      "file": "underpass.webp",
+      "name": "盘根桥 · 桥下"
+    },
+    {
+      "file": "under.webp",
+      "name": "盘根桥 · 桥底斜视"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:13:35.464Z"
+}
