@@ -1,0 +1,30 @@
+{
+  "model": "rift-sites/crystal-fibre/shelter",
+  "stage": "review",
+  "title": "结晶根窟 · 整体验收 02",
+  "note": "整关巡览以正式配方生成低污染种子 156，画面固定在 1.2 秒。从两个开口核对通道，再从窗外和侧上方看承重点与屋面轮廓。室外使用临时机位。 保留前版记录供比较。",
+  "files": [
+    {
+      "file": "exterior.webp",
+      "name": "结晶根窟 · 入口"
+    },
+    {
+      "file": "shelter.webp",
+      "name": "结晶根窟 · 屋内"
+    },
+    {
+      "file": "face.webp",
+      "name": "结晶根窟 · 窗台"
+    },
+    {
+      "file": "eave.webp",
+      "name": "结晶根窟 · 檐口与屋面"
+    },
+    {
+      "file": "back.webp",
+      "name": "结晶根窟 · 背侧"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:31:11.946Z"
+}

@@ -1,0 +1,26 @@
+{
+  "model": "rift-sites/crystal-fibre/crossing",
+  "stage": "review",
+  "title": "盘根桥 · 整体验收 02",
+  "note": "整关巡览以正式配方生成低污染种子 156，画面固定在 1.2 秒。从桥上、桥下及两处临时侧面机位对照藤栏、桥台和远景。 保留前版记录供比较。",
+  "files": [
+    {
+      "file": "root.webp",
+      "name": "盘根桥 · 藤栏近景"
+    },
+    {
+      "file": "bridge.webp",
+      "name": "盘根桥 · 桥面"
+    },
+    {
+      "file": "underpass.webp",
+      "name": "盘根桥 · 桥下"
+    },
+    {
+      "file": "horizon.webp",
+      "name": "盘根桥 · 远景"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:31:11.943Z"
+}
