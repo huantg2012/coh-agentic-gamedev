@@ -18,10 +18,20 @@ const key = (r) => [r.world, r.grade, r.seed].join('/');
 const manifest = (v) => new Map(csv(new URL('rift-space-r' + v + '.csv', base)).map((r) => [key(r), r]));
 const prior = manifest(15);
 const current = manifest(16);
+const crossing = process.argv.includes('--exit');
+if (crossing) {
+  const severe = manifest('16-exit-fixed');
+  assert.equal(severe.size, 30);
+  for (const [k, map] of severe) {
+    assert.equal(map.rule2_identity, current.get(k).identity);
+    assert.equal(map.watch_rule, '3');
+    current.set(k, map);
+  }
+}
 const check = process.argv.includes('--check');
-const rows = csv(
-  check || !process.argv[2] ? new URL('rift-generation-r16-browser.csv', base) : process.argv[2],
-);
+const source = process.argv.slice(2).find((s) => !s.startsWith('--'));
+const name = 'rift-generation-r16' + (crossing ? '-exit' : '') + '-browser';
+const rows = csv(check || !source ? new URL(name + '.csv', base) : source);
 const sum = (values) => values.reduce((a, b) => a + b, 0);
 const stages = ['terrainMs', 'masterMs', 'deploymentMs', 'routesMs', 'surfaceMs', 'identityMs'];
 const count = (list, p) => list.filter(p).length;
@@ -166,7 +176,7 @@ report.longest = [...maps]
     seconds(r.finalLandMs),
     seconds(r.lastRollMs),
   ]);
-const doc = check ? readFileSync(new URL('rift-generation-r16-browser.md', base), 'utf8') : '';
+const doc = check ? readFileSync(new URL(name + '.md', base), 'utf8') : '';
 for (const [section, lines] of Object.entries(report)) {
   const body = lines.map((r) => '| ' + r.join(' | ') + ' |').join('\n');
   if (check) assert(doc.includes('\n' + body + '\n'), section);
