@@ -4,12 +4,18 @@ import { readFileSync } from 'node:fs';
 import { createContaminantSourceRegions } from '@/generation/contaminant-source-regions';
 import { executeRiftGeneration } from '@/generation/rift-generation-execute';
 import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
-import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { archivedWeather } from '@/dev/map-workshop/archive';
+import {
+  createR100DistrictRecipe,
+  createR100EnvironmentRecipe,
+  createR100ProductionRecipe,
+} from '@/generation/world-study/r100-package';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
 import { createRiftHostManifest } from '@/systems/rift-host-manifest';
 import { selectMasterSourceCells } from '@/systems/r100-world/source-cells';
 import { TileGrid } from '@/systems/tile-grid';
 import { TileType, type Vector2 } from '@/types/game-types';
+import { workshopCohort } from './cohort';
 import { serialize, sourceOf } from '@/dev/map-workshop/draft';
 import {
   cell,
@@ -26,6 +32,8 @@ import { compileTrial } from '@/dev/map-workshop/trial-map';
 import { compareSites } from './compare-sites';
 
 const paired = process.argv.includes('--sites');
+const historical = process.argv.includes('--r15');
+const cohort = workshopCohort(historical);
 const rowsForSites: string[] = [];
 if (paired) assert(process.argv.includes('--cohort'), 'Use --cohort --sites');
 
@@ -42,8 +50,12 @@ function admit({ map }: ReturnType<typeof compileTrial>) {
   return createRiftHostManifest(layout, native.hostTileMap, undefined, true);
 }
 
-function check(source: Source, edits: boolean, signature?: string) {
-  const generation = createR100ProductionRecipe(source.world, source.seed, source.grade);
+function check(source: Source, edits: boolean, signature?: string, col?: (name: string) => string) {
+  const generation = historical
+    ? createR100DistrictRecipe(source.world, source.seed, source.grade)
+    : col
+      ? createR100EnvironmentRecipe(source.world, source.seed, source.grade, archivedWeather(col))
+      : createR100ProductionRecipe(source.world, source.seed, source.grade);
   const wire = structuredClone(executeRiftGeneration({ kind: 'departure', generation }));
   const { world, layout } = hydrateRiftGeneration(wire);
   assert(world?.native?.surface);
@@ -186,7 +198,7 @@ function check(source: Source, edits: boolean, signature?: string) {
 if (process.argv.includes('--cohort')) {
   let failed = 0,
     count = 0;
-  for (const file of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-holdout']) {
+  for (const file of cohort.files) {
     const rows = readFileSync('docs/qa/' + file + '.csv', 'utf8')
       .trim()
       .split(/\r?\n/);
@@ -197,14 +209,14 @@ if (process.argv.includes('--cohort')) {
       const source = sourceOf(col('world'), col('grade'), Number(col('seed')));
       count++;
       try {
-        check(source, false, col('identity'));
+        check(source, false, col('identity'), col);
       } catch (error) {
         failed++;
         console.error('未通过', source, error);
       }
     }
   }
-  assert.equal(count, 144);
+  assert.equal(count, cohort.count);
   assert.equal(failed, 0);
   if (paired) console.log(rowsForSites.join('\n'));
 } else {

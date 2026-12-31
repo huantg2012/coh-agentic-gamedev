@@ -3,27 +3,35 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GAME_CONSTANTS } from '@/config/constants';
 import { riftMetres } from '@/config/rift-distance';
+import { workshopCohort } from './cohort';
 import { sourceOf } from '@/dev/map-workshop/draft';
 import { draftPatrols } from '@/dev/map-workshop/draft-patrols';
 import { facilities } from '@/dev/map-workshop/facilities';
 import { distance, fromProduction } from '@/dev/map-workshop/model';
+import { previewPatrols, beforeContact } from '@/dev/map-workshop/patrol-preview';
 import { rehearse } from '@/dev/map-workshop/rehearsal';
 import { routeGuide, guideOffset, offsetText } from '@/dev/map-workshop/route-guide';
 import { appendVisit, newVisit, reviewVisit, walkthroughs } from '@/dev/map-workshop/walkthrough';
 import { inspect } from '@/dev/map-workshop/terrain';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
-import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { archivedWeather } from '@/dev/map-workshop/archive';
+import { createR100DistrictRecipe, createR100EnvironmentRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { patrolStepMs } from '@/generation/world-study/r100-patrol-windows';
+import { footstepScale } from '@/generation/world-study/rift-weather';
+import { createEnemyTypeConfig } from '@/entities/enemy-factory';
 import { surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
 
 const all = process.argv.includes('--all');
+const legacy = process.argv.includes('--r15');
+const cohort = workshopCohort(legacy);
 const near = (x: number, y: number) => assert(Math.abs(x - y) < 1e-4, x + ' ≠ ' + y);
 const results = [
-  'world,grade,seed,route,way,length_m,duration_ms,view_only_ms,exposed_ms,seen,observers,first_exposed_ms,while_searching_ms',
+  'world,grade,seed,route,way,length_m,duration_ms,view_only_ms,exposed_ms,seen,observers,first_exposed_ms,while_searching_ms' +
+    (legacy ? '' : ',heard_ms,masked_ms,forward_groups,ahead_groups'),
 ];
 let maps = 0;
-for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-holdout']) {
+for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
   const lines = readFileSync('docs/qa/' + name + '.csv', 'utf8')
     .trim()
     .split(/\r?\n/);
@@ -41,7 +49,9 @@ for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
       !(grade === 'medium' && world === 'cinder-ridge' && seed === 92)
     )
       continue;
-    const recipe = createR100ProductionRecipe(world, seed, grade);
+    const recipe = legacy
+      ? createR100DistrictRecipe(world, seed, grade)
+      : createR100EnvironmentRecipe(world, seed, grade, archivedWeather(col));
     const map = createR100ProductionMap(recipe);
     assert.equal(map.metadata.signature, col('signature'));
     assert.equal(generatedRiftIdentity(map.layout, recipe, map).signature, col('identity'));
@@ -50,6 +60,7 @@ for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
     assert.deepEqual(draftPatrols(f), map.layout.enemySpawns);
     const s = c.surface!;
     const { spawnPoint, extractionPoint, enemySpawns } = map.layout;
+    const senses = enemySpawns.map((g) => createEnemyTypeConfig(g.type, g.form, g.patrolRules));
     for (const route of ['main', 'detour'] as const) {
       const study = rehearse(f, c, route, 'bridge');
       assert(
@@ -91,6 +102,8 @@ for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
           j.duration,
           (1000 * last.walked) / GAME_CONSTANTS.PLAYER.SPEED + stops * GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS,
         );
+        let heard = 0,
+          masked = 0;
         let exposed = 0,
           clear = 0,
           searching = 0;
@@ -107,6 +120,21 @@ for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
             if (p.stop) searching += dt;
           } else if (p.sees) clear += dt;
           const xy = study.frames[i]!.xyAngle;
+          if (p.stop || dt === 0) assert(!p.heard && !p.masked);
+          assert.equal(p.stepRange, footstepScale(s, p.x, p.y, p.layer, p.elapsed));
+          if (p.shelter) assert.equal(p.stepRange, 1);
+          const expected = senses.map(({ profile, hearing }, j) => {
+            const pos = { x: xy[3 * j]!, y: xy[3 * j + 1]! };
+            const r = distance(p, pos);
+            if (p.stop || dt <= 0 || r > profile.hearingRange) return 0;
+            const reach = profile.hearingRange * (surfaceRay(s, pos, p, 0, p.layer) ? 1 : hearing.wallFactor);
+            return r > reach ? 0 : r <= reach * p.stepRange ? 1 : -1;
+          });
+          assert.deepEqual(Array.from(p.audible), expected);
+          assert.equal(p.heard, expected.filter((v) => v === 1).length);
+          assert.equal(p.masked, expected.filter((v) => v === -1).length);
+          if (p.heard) heard += dt;
+          else if (p.masked) masked += dt;
           let a = 0,
             b = 0;
           for (const [index, flag] of p.flags.entries()) {
@@ -125,11 +153,24 @@ for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
           assert.equal(p.exposed, b);
         }
         assert.equal(stopNames.size, stops);
+        near(heard, j.heardMs);
+        near(masked, j.maskedMs);
+        if (legacy) assert.equal(masked, 0);
         near(exposed, j.exposedMs);
         near(clear, j.clearMs);
         assert.equal(j.seen, seen.size);
         assert.equal(j.observers, watchers.size);
         if (way === 'ground') near(last.walked, c.districts![route]!.length);
+        const approaches = previewPatrols(j, study);
+        assert.equal(approaches.length, new Set(enemySpawns.map((e) => e.watch?.group)).size);
+        const looked = approaches.filter((r) => r.ready !== undefined);
+        const ahead = looked.filter(beforeContact);
+        for (const row of looked) {
+          const at = row.ready!;
+          assert(j.samples[at]!.elapsed - j.samples[row.forward!]!.elapsed >= 400);
+          assert(study.guards.some((g, i) => g.watch?.group === row.group && j.samples[at]!.flags[i]! & 1));
+          if (beforeContact(row)) assert(Math.min(row.hearing ?? Infinity, row.sight ?? Infinity) > at);
+        }
         results.push(
           [
             world,
@@ -145,6 +186,7 @@ for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
             j.observers,
             j.samples.find((p) => p.exposed)?.elapsed ?? '',
             Math.round(searching),
+            ...(legacy ? [] : [Math.round(heard), Math.round(masked), looked.length, ahead.length]),
           ].join(','),
         );
       }
@@ -190,6 +232,13 @@ for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
         walk.frames.map((p) => p.area),
         ['桥面', '桥下', '屋内', '屋内'],
       );
+      if (!legacy) {
+        assert(walk.frames[0]!.climate!.range < 100);
+        assert.deepEqual(
+          walk.frames.slice(1).map((p) => p.climate?.range),
+          [100, 100, 100],
+        );
+      }
       assert.deepEqual(walk.events, [1, 2]);
       assert(walk.frames[1]!.hurt && walk.frames[2]!.searched);
       assert.equal(walk.frames[0]!.height - walk.frames[1]!.height, d.rise);
@@ -222,6 +271,6 @@ for (const name of ['rift-space-r15', 'rift-space-r15-extra', 'rift-space-r15-ho
     if (!all || maps % 9 === 0) console.error('沿线观察通过', maps, world, grade, seed);
   }
 }
-assert.equal(maps, all ? 144 : 3);
+assert.equal(maps, all ? cohort.count : 3);
 assert.equal(results.length, 1 + maps * 6);
 if (all) console.log(results.join('\n'));

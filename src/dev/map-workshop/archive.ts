@@ -45,7 +45,7 @@ export function findArchivedMap(csv: string, source: Source, identity: string): 
 export async function readArchivedMap(key: string, source: Source, signal: AbortSignal) {
   const [cohort, identity, extra] = key.split('-');
   if (
-    (cohort !== 'fixed' && cohort !== 'extra' && cohort !== 'holdout') ||
+    (cohort !== 'fixed' && cohort !== 'extra' && cohort !== 'holdout' && cohort !== 'independent') ||
     !identity ||
     !/^[a-f0-9]{8}$/.test(identity) ||
     extra !== undefined

@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { archivedWeather } from '@/dev/map-workshop/archive';
+import { workshopCohort } from './cohort';
 import { sourceOf } from '@/dev/map-workshop/draft';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
 import { createR100DistrictRecipe, createR100EnvironmentRecipe } from '@/generation/world-study/r100-package';
@@ -11,10 +12,10 @@ import { createR100ProductionMap } from '@/generation/world-study/r100-productio
 import { TileType, type Vector2 } from '@/types/game-types';
 
 const environment = process.argv.includes('--environment');
-const dataset = environment ? 'rift-space-r16' : 'rift-space-r15';
+const cohort = workshopCohort(!environment);
 const maps = new Map();
 const xy = (p: Vector2) => [p.x, p.y];
-for (const file of [dataset, dataset + '-extra', dataset + '-holdout']) {
+for (const file of cohort.files) {
   const rows = readFileSync('docs/qa/' + file + '.csv', 'utf8')
     .trim()
     .split(/\r?\n/);
@@ -65,5 +66,5 @@ for (const file of [dataset, dataset + '-extra', dataset + '-holdout']) {
     if (maps.size % 9 === 0) console.error('地图缩略图已核对', maps.size);
   }
 }
-assert.equal(maps.size, 144);
+assert.equal(maps.size, cohort.count);
 console.log(JSON.stringify(Object.fromEntries(maps)));
