@@ -210,6 +210,8 @@ export interface EnemyAIState {
   readonly pendingDamagePos: Vector2;
   pendingNoiseLevel: 'suspicious' | 'alert' | null;
   pendingNoiseIsLure?: boolean;
+  /** A patrol call carries the witness's floor until the listener investigates. */
+  pendingRallyLayer?: number;
   investigatingLure?: boolean;
   readonly pendingNoisePos: Vector2;
 

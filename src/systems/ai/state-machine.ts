@@ -111,8 +111,10 @@ export function stepFsm(enemy: Enemy, p: Perception, tickDtMs: number, ctx: AICo
     ai.pendingNoiseLevel = null;
     // A noise says "something happened over there", not "the player is moving that way":
     // no velocity to extrapolate from.
+    const sourceLayer = ai.pendingRallyLayer ?? ctx.playerLayer;
+    ai.pendingRallyLayer = undefined;
     setLastSeen(enemy, ai.pendingNoisePos.x, ai.pendingNoisePos.y, null,
-      !ai.investigatingLure && ctx.playerLayer && ctx.surface && validSurfaceLayer(ctx.surface, ai.pendingNoisePos, 1) ? 1 : 0);
+      !ai.investigatingLure && sourceLayer && ctx.surface && validSurfaceLayer(ctx.surface, ai.pendingNoisePos, 1) ? 1 : 0);
     if (ai.state === AIState.CHASE) {
       ai.losGraceMs = 0;
     } else if (ai.state === AIState.ALERT) {

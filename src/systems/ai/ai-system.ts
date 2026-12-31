@@ -1034,6 +1034,7 @@ export class AISystem implements AISystemAPI {
       )
         continue;
       ai.pendingNoiseLevel = level;
+      ai.pendingRallyLayer = undefined;
       ai.pendingNoiseIsLure = false;
       ai.pendingNoisePos.x = pos.x;
       ai.pendingNoisePos.y = pos.y;
@@ -1080,6 +1081,7 @@ export class AISystem implements AISystemAPI {
       const ai = enemy.ai;
       ai.pendingDamage = false;
       ai.pendingNoiseLevel = null;
+      ai.pendingRallyLayer = undefined;
       ai.detection = 0;
       ai.engaged = false;
 
@@ -1579,6 +1581,7 @@ export class AISystem implements AISystemAPI {
       for (const ally of eligible) {
         const other = ally.ai;
         other.pendingNoiseLevel = 'alert';
+        other.pendingRallyLayer = ai.layer;
         other.pendingNoiseIsLure = false;
         other.pendingNoisePos.x = ai.position.x;
         other.pendingNoisePos.y = ai.position.y;

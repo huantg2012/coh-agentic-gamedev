@@ -62,6 +62,8 @@ function validEnemyAIState(value: unknown): value is EnemyAIRuntimeState {
     || (value.pendingNoiseLevel !== null && value.pendingNoiseLevel !== 'suspicious' && value.pendingNoiseLevel !== 'alert')) return false;
   if ((value.layer !== undefined && !runtimeInteger(value.layer, 0, 1)) ||
       (value.lastSeenPlayerLayer !== undefined && !runtimeInteger(value.lastSeenPlayerLayer, 0, 1))) return false;
+  if (value.pendingRallyLayer !== undefined && (value.pendingNoiseLevel !== 'alert' || value.pendingNoiseIsLure ||
+      !runtimeInteger(value.pendingRallyLayer, 0, 1))) return false;
   if (value.pounce !== undefined && (value.state !== AIState.CHASE || !runtimeRecord(value.pounce)
     || !runtimeNumber(value.pounce.angle, -Math.PI, Math.PI) || !runtimeNumber(value.pounce.elapsedMs, 0, 6000)
     || (value.pounce.landedMs !== undefined && !runtimeNumber(value.pounce.landedMs, 0, value.pounce.elapsedMs)))) return false;
@@ -112,6 +114,8 @@ export function validateAIRuntimeState(value: unknown): value is AIRuntimeState 
  * the recorded floor and physical footprint against the reconstructed map. */
 export function validAISurfacePose(walk: WalkGrid, entry: AIRuntimeEnemy): boolean {
   const { entity, state } = entry;
+  if (state.pendingRallyLayer !== undefined &&
+      (!walk.surface || !validSurfaceLayer(walk.surface, state.pendingNoisePos, state.pendingRallyLayer))) return false;
   if (!walk.surface) return !state.layer && !state.lastSeenPlayerLayer;
   const half = GAME_CONSTANTS.AI.BODY_SIZE / 2;
   return state.layer !== undefined && validSurfaceLayer(walk.surface, entity.position, state.layer) &&
@@ -126,6 +130,7 @@ export function exportEnemyAIState(enemy: Enemy): EnemyAIRuntimeState {
   const values: Record<string, unknown> = {};
   if (ai.layer !== undefined) {
     values.layer = ai.layer;
+    if (ai.pendingRallyLayer !== undefined) values.pendingRallyLayer = ai.pendingRallyLayer;
     values.lastSeenPlayerLayer = ai.lastSeenPlayerLayer ?? 0;
   }
   if (ai.pounce) values.pounce = { ...ai.pounce };
@@ -169,6 +174,7 @@ export function validateEnemyAIBindings(ai: EnemyAIRuntimeBindings, state: Enemy
 export function restoreEnemyAIState(enemy: Enemy, state: EnemyAIRuntimeState): void {
   const ai = enemy.ai;
   ai.layer = state.layer;
+  ai.pendingRallyLayer = state.pendingRallyLayer;
   ai.lastSeenPlayerLayer = state.lastSeenPlayerLayer;
   ai.pounce = state.pounce ? { ...state.pounce } : undefined;
   for (const key of numberFields) ai[key] = state[key];

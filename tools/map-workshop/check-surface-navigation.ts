@@ -1,6 +1,7 @@
 // node --import tsx tools/map-workshop/check-surface-navigation.ts
 import assert from 'node:assert/strict';
 import { INFILTRATOR_FORM } from '@/generation/contamination-draw';
+import { createHunt } from '@/generation/world-study/field-pressure';
 import type { GeneratedRiftLayout } from '@/generation/types';
 import { deckPoint, packSurface, surfaceRay, validSurfaceLayer, type RiftDeck } from '@/generation/world-study/rift-surface';
 import { AISystem } from '@/systems/ai/ai-system';
@@ -46,7 +47,7 @@ function image(x: number, y: number) {
   return sprite;
 }
 
-function simulation(grid: TileGrid, start: Vector2) {
+function simulation(grid: TileGrid, start: Vector2, witness?: EnemySpawnData) {
   const ai = new AISystem();
   const spawn = grid.worldToTile(start.x, start.y, { col: 0, row: 0 });
   const actor: EnemySpawnData = {
@@ -54,7 +55,7 @@ function simulation(grid: TileGrid, start: Vector2) {
     patrol: { mode: 'static', waypoints: [spawn] },
   };
   const scene = { physics: { world: { on() {}, off() {} }, add: { image } } };
-  ai.create(scene as unknown as Parameters<AISystem['create']>[0], [actor], grid, grid, {
+  ai.create(scene as unknown as Parameters<AISystem['create']>[0], witness ? [actor, witness] : [actor], grid, grid, {
     bodyOnly: true, requireExactlyOneRewriter: false, recovery: { signature: 'bridge', runSeed: 42 },
   });
   const enemy = ai.getEnemyById(actor.id)!;
@@ -90,6 +91,51 @@ for (const axis of ['x', 'y'] as const) {
     id: String(layer), layer, position: center, remaining: 0, immovable: false, size: 20,
     moveTo() { assert.fail('actors on distinct floors must not separate'); },
   })), grid, 16);
+
+  // The caller acts after the listener. Save between the call and the next
+  // perception tick, with the same XY valid on both floors.
+  const spawn = grid.worldToTile(center.x, center.y, { col: 0, row: 0 });
+  const witness: EnemySpawnData = {
+    id: 'witness', type: 'infiltrator', spawn, facing: 0,
+    form: { ...INFILTRATOR_FORM, substrate: 'human_remnant' },
+    patrol: { mode: 'static', waypoints: [spawn] },
+    patrolRules: createHunt('crystal-fibre', 'severe').patrol,
+  };
+  const pair = () => simulation(grid, deckPoint(deck, -24), witness).ai;
+  for (const layer of [1, 0]) {
+    const ai = pair(), initial = ai.exportRuntimeState();
+    const caller = initial.enemies[1]!.state, player = deckPoint(deck, 4, 96);
+    caller.layer = initial.enemies[0]!.state.layer = layer;
+    caller.facingAngle = axis === 'x' ? Math.PI / 2 : 0;
+    caller.detection = 1;
+    caller.perceptionAccumMs = 300;
+    ai.restoreRuntimeState(initial);
+    ai.finishRuntimeRestore();
+    ai.update(16, player, false);
+    const saved = JSON.parse(JSON.stringify(ai.exportRuntimeState()));
+    const listener = saved.enemies[0].state;
+    assert.equal(listener.pendingNoiseLevel, 'alert');
+    assert.deepEqual(listener.pendingNoisePos, caller.position);
+    const resumed = pair();
+    resumed.restoreRuntimeState(saved);
+    resumed.finishRuntimeRestore();
+    resumed.setPlayerLayer(1 - layer);
+    resumed.update(16, layer ? player : center, false);
+    const state = resumed.exportRuntimeState().enemies[0]!.state;
+    assert.equal(state.state, AIState.ALERT);
+    assert.equal(state.lastSeenPlayerLayer, layer, 'rally search must stay on the caller’s floor');
+    assert.deepEqual(state.searchPoints[0], caller.position);
+    assert.equal(state.pendingRallyLayer, undefined);
+
+    ai.reportNoise(listener.position, 32, 'alert');
+    const closer = ai.exportRuntimeState().enemies[0]!.state;
+    assert.deepEqual(closer.pendingNoisePos, listener.position);
+    assert.equal(closer.pendingRallyLayer, undefined, 'a closer alert replaces the entire call');
+    listener.pendingRallyLayer = 2;
+    assert(!ai.validateRuntimeState(saved));
+    delete listener.pendingRallyLayer;
+    assert(ai.validateRuntimeState(saved), 'older checkpoints have no caller layer');
+  }
 
   // A player directly overhead cannot be detected through the deck.
   const under = simulation(grid, center);
