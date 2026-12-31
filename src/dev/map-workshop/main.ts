@@ -210,7 +210,7 @@ async function showModel() {
       if (!state.model) return;
       preview = createPreview(el('preview'));
     }
-    preview.update(shown(), weatherSpot);
+    preview.update(shown(), weatherSpot, state.siteStyle === 'field');
     if (focus) {
       preview.focus(focus);
       focus = undefined;
@@ -272,6 +272,10 @@ function refresh() {
   if (!draft) return;
   const f = shown(),
     model = state.model;
+  if (!model || !f.weather.cycle || (state.stage !== 'static' && state.stage !== 'survey')) {
+    state.siteStyle = undefined;
+    focus = undefined;
+  }
   canvas.hidden = model;
   el('preview').hidden = !model;
   button('eye').hidden = !model;
@@ -343,7 +347,7 @@ function refresh() {
     locations.value = weatherSpot?.id ?? '';
     locations.disabled = !available.length;
   } else weatherSpot = undefined;
-  el('legend').hidden = !!weatherSpot;
+  el('legend').hidden = !!weatherSpot || state.siteStyle === 'field';
   const walk = !state.comparing && walkthroughs.get(f);
   const reviewing = state.stage === 'survey' && state.analysis === 'walk';
   const lastWalk = button('last-walk');
@@ -413,6 +417,8 @@ function refresh() {
     const gestures = state.tool === 'pan' || state.comparing ? '拖动平移　− / + 缩放' : '点按使用工具';
     el('help').textContent = model ? '拖动旋转　双指缩放' : gestures;
   } else el('help').textContent = model ? '左键旋转　右键平移　滚轮缩放' : '右键平移　滚轮缩放　Esc 取消';
+  if (state.siteStyle) el('readout').textContent = state.siteStyle === 'field'
+    ? '设施近景 · 场景光照' : '设施近景 · 测绘标记';
   if (weatherSpot) {
     el('readout').textContent = weatherSpot.name;
     el('help').textContent = '拖动转头　看全图退出定点观察';
@@ -688,13 +694,15 @@ function view(model: boolean) {
 }
 button('plan').onclick = () => view(false);
 button('model').onclick = () => view(true);
-function releaseWeatherSpot() {
-  if (!weatherSpot) return;
+function clearInspection() {
+  if (!weatherSpot && !state.siteStyle) return;
+  state.siteStyle = undefined;
+  focus = undefined;
   weatherSpot = undefined;
   refresh();
 }
 button('eye').onclick = () => {
-  releaseWeatherSpot();
+  clearInspection();
   preview?.eye();
 };
 function zoomPlan(factor: number, cursor?: WheelEvent) {
@@ -712,7 +720,7 @@ function clearPlanReading() {
 }
 button('fit').onclick = () => {
   if (state.model) {
-    releaseWeatherSpot();
+    clearInspection();
     preview?.reset();
   } else {
     plan.fit();
@@ -1002,6 +1010,12 @@ el('panel').onclick = (e) => {
     if (pick) startTrial(pick, Number(b.dataset.observe));
     return;
   }
+  if (b.dataset.siteStyle && state.model && state.siteStyle) {
+    state.siteStyle = b.dataset.siteStyle === 'field' ? 'field' : 'plan';
+    refresh();
+    document.querySelector<HTMLButtonElement>('[data-site-style][aria-pressed=true]')?.focus({ preventScroll: true });
+    return;
+  }
   if (b.dataset.facility) {
     commit(editFacility(draft, state.facilityId, b.dataset.facility as 'turn' | 'toggle' | 'reset'));
     return;
@@ -1013,6 +1027,7 @@ el('panel').onclick = (e) => {
     state.layers.structures = true;
     if (b.id === 'look-facility') {
       focus = pick;
+      state.siteStyle = draft.weather.cycle ? 'field' : undefined;
       view(true);
     } else {
       placeTool('pan');
@@ -1108,6 +1123,7 @@ el('panel').onchange = (e) => {
     state.tick = 0;
     state.routeChoice = -1;
     state.facilityId = value;
+    if (state.siteStyle) focus = facilities(draft).find((p) => p.id === value && !p.hidden);
     state.layers.structures = true;
     clearSelection();
     refresh();

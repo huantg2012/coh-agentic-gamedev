@@ -110,6 +110,10 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
           : '<button id="edit-facility">编辑设施</button><button id="fit-route">查看全图</button>'
       }
     </div>
+    ${s.siteStyle && s.model ? `<div class="tools" role="group" aria-label="设施近景">
+      <button data-site-style="field" aria-pressed="${s.siteStyle === 'field'}">场景光照</button>
+      <button data-site-style="plan" aria-pressed="${s.siteStyle === 'plan'}">测绘标记</button>
+    </div>` : ''}
     ${import.meta.env.DEV && !pick.hidden ? '<button class="near" id="trial-near">从设施旁试玩</button>' : ''}
   </section>`
   );

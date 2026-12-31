@@ -208,6 +208,7 @@ export function createPreview(host: HTMLElement) {
     symbols = new T.Group();
   let span = 1,
     inside = false,
+    inspecting = false,
     frame = 0,
     fit = true;
 
@@ -236,7 +237,7 @@ export function createPreview(host: HTMLElement) {
       ms = w.cycle ? clock % (w.cycle.period * 1000) : clock;
     const front = weatherAt(w, clock);
     finish?.(front);
-    if (inside && look) {
+    if ((inside || inspecting) && look) {
       look.update(camera.position, reduced.matches ? 0 : clock / 1000, front, fog, sun, ambient);
     } else {
       const range = inside ? 360 : Math.max(150, orbit.getDistance());
@@ -251,7 +252,7 @@ export function createPreview(host: HTMLElement) {
       spot && spot.layer === undefined ? roofOrigin : inside ? camera.position : orbit.target,
       clock / 1000,
       construction,
-      inside ? 535 : span * 1.12,
+      inside || inspecting ? 535 : span * 1.12,
       reduced.matches,
     );
     if (w.cycle && (time - sampleTime >= 80 || sampleTime < 0 || !playing)) {
@@ -273,19 +274,20 @@ export function createPreview(host: HTMLElement) {
   function refreshPins() {
     scene.remove(symbols);
     clear(symbols);
-    symbols = spot ? new T.Group() : markers(field!, inside);
+    symbols = spot || inspecting ? new T.Group() : markers(field!, inside);
     scene.add(symbols);
     const f = field!;
-    if (inside && construction && f.weather.cycle)
+    const sceneLight = inside || inspecting;
+    if (sceneLight && construction && f.weather.cycle)
       look ??= createFieldLook(scene, f, construction, land);
-    look?.setVisible(inside);
-    const close = inside && !!look;
+    look?.setVisible(sceneLight);
+    const close = sceneLight && !!look;
     renderer.toneMapping = close ? T.ACESFilmicToneMapping : T.NoToneMapping;
     renderer.toneMappingExposure = close ? 1.18 : 1;
     // A fixed local shadow volume resolves doorways and bridge posts without
     // regenerating the depth map for every turn of the inspection camera.
     if (close) {
-      sun.target.position.copy(camera.position);
+      sun.target.position.copy(inspecting ? orbit.target : camera.position);
       if (spot && spot.layer === undefined)
         sun.target.position.set(spot.x + spot.dx, spot.altitude + spot.dz, spot.y + spot.dy);
       if (f.world === 'ruptured-film') sun.position.set(130, 211, 37);
@@ -365,10 +367,13 @@ export function createPreview(host: HTMLElement) {
     const offset = new T.Vector3(horizontal ? -0.65 : 0.63, 0.67, horizontal ? 0.65 : 1.1).normalize();
     camera.position.copy(offset).multiplyScalar(distance).add(orbit.target);
     orbit.update();
+    if (inspecting) refreshPins();
     schedule();
   }
 
-  function update(next: Field, place?: WeatherSpot) {
+  function update(next: Field, place?: WeatherSpot, detail = false) {
+    const modeChanged = inspecting !== detail;
+    inspecting = detail;
     const changed = next.record !== field?.record;
     const rebuild =
       changed ||
@@ -397,7 +402,7 @@ export function createPreview(host: HTMLElement) {
     }
     if (changed || place?.id !== spot?.id || (place && rebuild)) {
       view(false, place);
-    } else if (rebuild || pinsChanged) {
+    } else if (rebuild || pinsChanged || modeChanged) {
       if (inside) {
         const spawn = next.pins.find((pin) => pin.kind === 'spawn');
         if (spawn) {
@@ -423,6 +428,15 @@ export function createPreview(host: HTMLElement) {
   function moved() {
     fit = false;
   }
+  // Moving the inspection target past the lit area only requires a shadow
+  // update at the end of the drag. Turning in place reuses the same map.
+  function recenter() {
+    if (inspecting && orbit.target.distanceTo(sun.target.position) > 80) {
+      refreshPins();
+      schedule();
+    }
+  }
+  orbit.addEventListener('end', recenter);
   orbit.addEventListener('start', moved);
   orbit.addEventListener('change', schedule);
   const observer = new ResizeObserver(resize);
@@ -448,6 +462,9 @@ export function createPreview(host: HTMLElement) {
       document.removeEventListener('visibilitychange', schedule);
       reduced.removeEventListener('change', schedule);
       cancelAnimationFrame(frame);
+      orbit.removeEventListener('end', recenter);
+      orbit.removeEventListener('start', moved);
+      orbit.removeEventListener('change', schedule);
       orbit.dispose();
       look?.dispose();
       look = undefined;

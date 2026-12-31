@@ -644,6 +644,21 @@ try {
         await page.locator('#look-facility').click();
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         await capture('room-model');
+        const style = (kind) => page.locator('[data-site-style=' + kind + ']');
+        const checkStyle = async (kind) => {
+          assert.equal(await style(kind).getAttribute('aria-pressed'), 'true');
+          assert.equal(await page.locator('#legend').isHidden(), kind === 'field');
+          await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        };
+        await checkStyle('field');
+        await style('plan').click();
+        await checkStyle('plan');
+        await capture('room-plan');
+        await style('field').click();
+        await checkStyle('field');
+        await page.click('#fit');
+        assert.equal(await style('field').count(),0);
+        assert(await page.locator('#legend').isVisible());
         await page.locator('#plan').click();
         await page.locator('[data-stage=static]').click();
         const stock = await page.locator('#facility option[value^="cover-"]').first().getAttribute('value');
