@@ -893,9 +893,9 @@ export class RiftScene extends Phaser.Scene {
           return this.sweepPlayerDash({ x: pos.x + Math.cos(angle) * distance, y: pos.y + Math.sin(angle) * distance });
         },
         advanceGroundDash: (target, dtMs) => this.advancePlayerDash(target, dtMs),
-        isGroundConnected: (from, to, range, layer = 0) => layer && surface
-          ? Math.hypot(to.x - from.x, to.y - from.y) <= range && surfaceLayerStep(surface, from, to, layer) === layer
-          : collectToolRevealSnapshot(from, range, grid, [to], [], undefined, this.nativeBody ?? undefined).enemyPositions.length > 0,
+        isGroundConnected: (from, to, range, layer = 0) => collectToolRevealSnapshot(
+          surface ? {...from, layer} : from, range, grid, [surface ? {...to, layer} : to],
+          [], undefined, this.nativeBody ?? undefined).enemyPositions.length > 0,
         getPlayerSprite: () => this.player.getSprite(),
         getPlayerGroundY: () => this.player.getGroundY(),
         getGroundVisualDepth: groundY => this.groundDepthSorter?.depthAt(groundY) ?? 29,
@@ -935,8 +935,10 @@ export class RiftScene extends Phaser.Scene {
             || surfaceLayerStep(surface, line.pointA, line.pointB, layer) !== layer)) return null;
           return line;
         },
-        getRevealSnapshot: range => collectToolRevealSnapshot(this.player.getPosition(), range, grid,
-          this.ai.getEnemies().filter(enemy => this.combat.isEnemyAlive(enemy.getId())).map(enemy => enemy.getPosition()),
+        getRevealSnapshot: range => collectToolRevealSnapshot(surface
+          ? {...this.player.getPosition(), layer:this.ai.getPlayerLayer()} : this.player.getPosition(), range, grid,
+          this.ai.getEnemies().filter(enemy => this.combat.isEnemyAlive(enemy.getId())).map(enemy =>
+            surface ? {...enemy.getPosition(), layer:this.ai.getLayer(enemy.getId())} : enemy.getPosition()),
           this.search.getUncollectedSearchPositions(), this.hosts.getToolTargets().map(host => host.position), this.nativeBody ?? undefined),
         delayEnvironmentHazard: (id, source, duration) => this.hosts.delayNextHazard(id, source, duration),
         getEnvironmentTargets: () => this.hosts.getToolTargets(),
@@ -2058,7 +2060,7 @@ export class RiftScene extends Phaser.Scene {
   private sweepPlayerDash(target: Readonly<Vector2>): Vector2 {
     const sprite = this.player.getSprite(), body = sprite.body as Phaser.Physics.Arcade.Body;
     const grid = this.formFloorGrid!;
-    const offset = { x: body.center.x - sprite.x, y: body.center.y - sprite.y };
+    const offset = grid.surface ? {x:0, y:0} : { x: body.center.x - sprite.x, y: body.center.y - sprite.y };
     const landing = sweepGroundDash({ origin: body.center, destination: { x: target.x + offset.x, y: target.y + offset.y },
       grid, bodyHalfWidth: body.halfWidth, bodyHalfHeight: body.halfHeight, bodyQueries: this.nativeBody ?? undefined,
       isVisible: point => {

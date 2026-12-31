@@ -4,7 +4,7 @@ import { keeperEyeHeight } from '@/config/rift-distance';
 import { CATALOG_ITEMS } from '@/generated/contaminant-catalog-data';
 import { RIFT_TITANS } from '@/generated/rift-field-pressure';
 import type { GeneratedRiftLayout } from '@/generation/types';
-import { packSurface, surfaceRay, type RiftDeck } from '@/generation/world-study/rift-surface';
+import { deckPoint, packSurface, surfaceRay, type RiftDeck } from '@/generation/world-study/rift-surface';
 import { specimen } from '@/systems/arsenal/cases';
 import { FieldArsenal, type FieldBindings } from '@/systems/arsenal/field';
 import { availableItem } from '@/systems/arsenal/melee';
@@ -16,6 +16,7 @@ import { FieldFocus } from '@/systems/crystal/field-focus';
 import { InventoryStore } from '@/systems/inventory-store';
 import { TileGrid } from '@/systems/tile-grid';
 import type { FieldPower } from '@/systems/tool-presentation';
+import { collectToolRevealSnapshot } from '@/systems/tool-targeting';
 import { TitanHunt, validTitanState } from '@/systems/titan-hunt';
 import { TileType } from '@/types/game-types';
 
@@ -198,6 +199,24 @@ for (const floor of [0, 1]) {
   }
 }
 
+// The compass can reach the ground via a ramp, never by switching layers
+// over identical XY. Slow zones use the same bounded walk for each candidate.
+{
+  const { grid } = battle(0, true);
+  const below = deckPoint(deck, 0), above = { ...below, layer: 1 };
+  for (const sign of [-1, 1]) {
+    const ramp = deckPoint(deck, sign * 80), foot = deckPoint(deck, sign * 160);
+    assert.deepEqual(collectToolRevealSnapshot(above, 128, grid, [below, { ...ramp, layer: 1 }], [foot], [below]),
+      { enemyPositions: [ramp], nodePositions: [], corePositions: [] });
+    assert.deepEqual(collectToolRevealSnapshot(above, 160, grid, [], [foot]).nodePositions, [foot]);
+    assert.deepEqual(collectToolRevealSnapshot(foot, 160, grid, [above], []).enemyPositions, [below]);
+    assert.deepEqual(collectToolRevealSnapshot(below, 128, grid, [above], []).enemyPositions, []);
+    const a = deckPoint(deck, sign * 96, -56), b = deckPoint(deck, sign * 96, 56);
+    assert.deepEqual(collectToolRevealSnapshot(a, 192, grid, [b], []).enemyPositions, [], 'solid ramp requires a detour');
+    assert.deepEqual(collectToolRevealSnapshot(a, 256, grid, [b], []).enemyPositions, [b]);
+  }
+}
+
 // Area sources survive their caster walking off the bridge, including a save.
 {
   let floor = 1, hunter = 0;
@@ -245,4 +264,4 @@ for (const floor of [0, 1]) {
   assert.equal(controls.size, 0);
   assert.deepEqual(pulses, [1, 1]);
 }
-console.log('Surface combat passed: cover, lock, combo, enemy counterattack, layer changes, friendly fire, titans and tools');
+console.log('Surface combat passed: cover, lock, combo, counters, layer changes, feedback, titans, survey and tools');

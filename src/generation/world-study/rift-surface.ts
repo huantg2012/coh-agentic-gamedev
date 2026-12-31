@@ -52,6 +52,7 @@ export interface RiftSurface {
   readonly weather?: TrialWeather;
 }
 
+export const strikeHeight = {waist:14, shoulder:27} as const;
 export const maxSlope = 5 / 8;
 export const rockVerticalScale = 1.4;
 export const deckSideClearance = 10;
@@ -165,7 +166,7 @@ export function surfaceBlockCells(s: {cols:number;rows:number;unit:number}, p: R
 
 /** Projection already computed by the native volume rasterizer, including
  * low rocks. A wall's footprint and its optical height are independent. */
-export function packSurface(layout: GeneratedRiftLayout, districts: DistrictPlan, heights: Float32Array,
+export function packSurface(layout: Pick<GeneratedRiftLayout,'tileMap'>, districts: DistrictPlan, heights: Float32Array,
   rockHeights: Float32Array, structures: readonly RiftBlock[], decks: readonly RiftDeck[], weather?: TrialWeather): RiftSurface {
   const { cols, rows, tileSize:unit, tiles } = layout.tileMap, n = cols * rows;
   if (heights.length !== n || rockHeights.length !== n || unit !== 8) throw Error('地表尺寸与地块不一致。');
@@ -192,7 +193,7 @@ export function packSurface(layout: GeneratedRiftLayout, districts: DistrictPlan
   return s;
 }
 
-export function rebaseTrialSurface(source: RiftSurface, layout: GeneratedRiftLayout, heights: Float32Array,
+export function rebaseTrialSurface(source: RiftSurface, layout: Pick<GeneratedRiftLayout,'tileMap'>, heights: Float32Array,
   meshes: readonly NativeVolumeMesh[], covers: readonly Vector2[], weather: TrialWeather | undefined,
   rockHeights: Float32Array): RiftSurface {
   if (meshes.some(mesh => !Number.isFinite(mesh.spec.x) || !Number.isFinite(mesh.spec.y))) throw Error('岩体坐标无效。');

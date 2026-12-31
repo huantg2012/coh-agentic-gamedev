@@ -36,7 +36,7 @@ import { GameEvent } from '@/types/events';
 import { AIState, type Vector2 } from '@/types/game-types';
 import type { OccluderGrid } from '@/types/map-types';
 import { hasLineOfSight } from '@/utils/grid-raycast';
-import { floorHeight, surfaceRay } from '@/generation/world-study/rift-surface';
+import { floorHeight, strikeHeight, surfaceRay } from '@/generation/world-study/rift-surface';
 import { clamp, degToRad, lerp, shortestArc } from '@/utils/math';
 import type { EnemyControlSnapshot } from '@/systems/enemy-control-state';
 
@@ -240,8 +240,7 @@ interface EnemyCombatState {
 
 // Local heights in game units. A waist-level swing meets a low sill, while an
 // overhead blow can clear it. Both remain below the eye used for target acquisition.
-const WAIST = 14;
-const SHOULDER = 27;
+const {waist:WAIST, shoulder:SHOULDER} = strikeHeight;
 
 const LEGACY_BODY_PROFILE: ContaminationBodyProfile = {
   moveScale: 1,

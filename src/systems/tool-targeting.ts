@@ -1,6 +1,7 @@
 import type { Vector2 } from '@/types/game-types';
 import type { WalkGrid } from '@/types/map-types';
 import type { PhysicalBodyQueries } from '@/systems/ai/physical-grid';
+import { surfaceLayerStep, validSurfaceLayer } from '@/generation/world-study/rift-surface';
 
 export interface VisibleTargetPolicy<T> {
   readonly getPosition: (target: T) => Readonly<Vector2>;
@@ -36,7 +37,7 @@ export function selectNearestVisibleTarget<T>(
   return selected;
 }
 
-export type ToolWalkGrid = Pick<WalkGrid, 'cols' | 'rows' | 'tileSize' | 'isWalkable'>;
+export type ToolWalkGrid = Pick<WalkGrid, 'cols' | 'rows' | 'tileSize' | 'isWalkable' | 'surface'>;
 
 export interface SingleWallLandingInput {
   /** Physics body centre, not the visual sprite's feet or texture origin. */
@@ -310,42 +311,65 @@ export function crossesToolLine(previous: Readonly<Vector2>, current: Readonly<V
   return t >= 0 && t <= 1 && u >= 0 && u <= 1;
 }
 
-/** Snapshot admission follows local connected floor, with a bounded four-neighbour path budget. */
+type ProbePoint = Readonly<Vector2 & { layer?: number }>;
+
+/** Survey and area effects share a four-neighbour walking budget. The same
+ * XY may have two costs. Only a physical step through an end can change floors. */
 export function collectToolRevealSnapshot(
-  origin: Readonly<Vector2>, range: number, grid: ToolWalkGrid,
-  enemyPositions: readonly Readonly<Vector2>[], nodePositions: readonly Readonly<Vector2>[],
-  corePositions?: readonly Readonly<Vector2>[], bodyQueries?: PhysicalBodyQueries,
+  origin: ProbePoint, range: number, grid: ToolWalkGrid,
+  enemyPositions: readonly ProbePoint[], nodePositions: readonly ProbePoint[],
+  corePositions?: readonly ProbePoint[], bodyQueries?: PhysicalBodyQueries,
 ): ToolRevealSnapshot {
   const empty: ToolRevealSnapshot = { enemyPositions: [], nodePositions: [] };
   if (!finitePoint(origin) || !Number.isFinite(range) || range <= 0 || grid.tileSize <= 0) return empty;
   const col = Math.floor(origin.x / grid.tileSize), row = Math.floor(origin.y / grid.tileSize);
   if (col < 0 || row < 0 || col >= grid.cols || row >= grid.rows) return empty;
+  const { surface, cols, rows, tileSize } = grid, size = cols * rows;
+  const startLayer = surface ? origin.layer ?? 0 : 0;
+  if (surface && !validSurfaceLayer(surface, origin, startLayer)) return empty;
+  // A slow zone checks each live actor. Avoid a flood for distant candidates.
+  const inRange = (p: ProbePoint) => finitePoint(p) && Math.hypot(p.x - origin.x, p.y - origin.y) <= range;
+  if (surface && !enemyPositions.some(inRange) && !nodePositions.some(inRange) && !corePositions?.some(inRange))
+    return corePositions ? { ...empty, corePositions: [] } : empty;
+  const id = (x: number, y: number, layer: number) => layer * size + y * cols + x;
+  const centre = (x: number, y: number) => ({ x: (x + .5) * tileSize, y: (y + .5) * tileSize });
+  const floor = (x: number, y: number) => grid.isWalkable(x, y)
+    || (surface && surface.ramps[y * cols + x] && !surface.blocked[y * cols + x]);
   const costs = new Map<number, number>();
   const queue: number[] = [];
-  if (grid.isWalkable(col, row)) { queue.push(row * grid.cols + col); costs.set(queue[0]!, 0); }
+  const first = id(col, row, startLayer);
+  if (floor(col, row)) { queue.push(first); costs.set(first, 0); }
   else if (bodyQueries?.supports(origin, 10, 10)) {
     // A legal corner of a conservative wall cell connects only to nearby floor
     // through an unobstructed physical segment. The remaining range/BFS is unchanged.
     for (let y = Math.max(0, row - 1); y <= Math.min(grid.rows - 1, row + 1); y++) for (let x = Math.max(0, col - 1); x <= Math.min(grid.cols - 1, col + 1); x++) {
-      if (!grid.isWalkable(x, y)) continue;
+      if (!floor(x, y)) continue;
       const dx = (x + .5) * grid.tileSize - origin.x, dy = (y + .5) * grid.tileSize - origin.y, cost = Math.hypot(dx, dy);
-      if (cost <= range && bodyQueries.displacementFraction(origin, .001, .001, dx, dy) === 1) { const id = y * grid.cols + x; costs.set(id, cost); queue.push(id); }
+      if (cost > range || bodyQueries.displacementFraction(origin, .001, .001, dx, dy) !== 1) continue;
+      const layer = surface ? surfaceLayerStep(surface, origin, centre(x, y), startLayer) : 0;
+      if (layer < 0) continue;
+      const next = id(x, y, layer);
+      costs.set(next, cost);
+      queue.push(next);
     }
   } else return empty;
   for (let i = 0; i < queue.length; i++) {
     const cell = queue[i]!, cost = costs.get(cell)!;
     if (cost + grid.tileSize > range) continue;
-    const x = cell % grid.cols, y = Math.floor(cell / grid.cols);
+    const x = cell % cols, y = Math.floor((cell % size) / cols), layer = cell >= size ? 1 : 0;
+    const from = surface && cell !== first ? centre(x, y) : origin;
     for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
-      if (nx! < 0 || ny! < 0 || nx! >= grid.cols || ny! >= grid.rows || !grid.isWalkable(nx!, ny!)) continue;
-      const next = ny! * grid.cols + nx!;
+      if (nx! < 0 || ny! < 0 || nx! >= cols || ny! >= rows || !floor(nx!, ny!)) continue;
+      const nextLayer = surface ? surfaceLayerStep(surface, from, centre(nx!, ny!), layer) : 0;
+      if (nextLayer < 0) continue;
+      const next = id(nx!, ny!, nextLayer);
       if (!costs.has(next)) { costs.set(next, cost + grid.tileSize); queue.push(next); }
     }
   }
-  const filter = (positions: readonly Readonly<Vector2>[]): Vector2[] => positions.filter(p => {
-    if (!finitePoint(p) || Math.hypot(p.x - origin.x, p.y - origin.y) > range) return false;
+  const filter = (positions: readonly ProbePoint[]): Vector2[] => positions.filter(p => {
+    if (!inRange(p) || (surface && !validSurfaceLayer(surface, p, p.layer ?? 0))) return false;
     const x = Math.floor(p.x / grid.tileSize), y = Math.floor(p.y / grid.tileSize);
-    return x >= 0 && y >= 0 && x < grid.cols && y < grid.rows && costs.has(y * grid.cols + x);
+    return x >= 0 && y >= 0 && x < cols && y < rows && costs.has(id(x, y, surface ? p.layer ?? 0 : 0));
   }).map(p => ({ x: p.x, y: p.y }));
   return { enemyPositions: filter(enemyPositions), nodePositions: filter(nodePositions),
     ...(corePositions ? { corePositions: filter(corePositions) } : {}) };
