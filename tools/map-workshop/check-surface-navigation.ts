@@ -143,6 +143,22 @@ for (const axis of ['x', 'y'] as const) {
   for (let frame = 0; frame < 150; frame++) under.tick(center);
   assert.equal(under.enemy.getState(), AIState.PATROL);
 
+  // The audible point is on the deck, but seed 8 pushes its hearing error
+  // beyond the rail. A listener must still approach the lure on this floor.
+  const listener = simulation(grid, deckPoint(deck, 28, 4));
+  const save = { ...listener.ai.exportRuntimeState(), randomState: 8, playerLayer: 1 };
+  save.enemies[0]!.state.layer = 1;
+  listener.ai.restoreRuntimeState(save);
+  listener.ai.finishRuntimeRestore();
+  const lure = deckPoint(deck, 12, 20);
+  listener.ai.reportSoundLure(lure, 96, true, 1);
+  listener.tick(deckPoint(deck, -84, 20));
+  const heard = listener.ai.exportRuntimeState().enemies[0]!.state;
+  assert(heard.investigatingLure && heard.investigatePos);
+  assert.equal(heard.lastSeenPlayerLayer, 1);
+  assert(validSurfaceLayer(surface, heard.investigatePos, 1));
+  assert.notDeepEqual(heard.investigatePos, lure, 'hearing keeps its position error');
+
   for (const side of [-1, 1]) {
     const start = deckPoint(deck, side * 204, 12), target = deckPoint(deck, side * 28, 4);
     const flank = simulation(grid, deckPoint(deck, side * 84, 84));

@@ -20,7 +20,7 @@ import type { AIContext } from '@/systems/ai/context';
 import { clearPath, nearestWaypointIndex } from '@/systems/ai/behaviors';
 import { clamp, degToRad, lerp, shortestArc } from '@/utils/math';
 import { hasLineOfSight } from '@/utils/grid-raycast';
-import { surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
+import { deckCross, deckLong, deckPoint, deckSideClearance, surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
 
 /** How escalated a state reads to the outside world (contract E1). */
 export function alertLevelOf(state: AIState): AlertLevel {
@@ -487,8 +487,19 @@ function setInvestigatePos(enemy: Enemy, ctx: AIContext, x: number, y: number, j
     ai.investigatePos.x = targetX;
     ai.investigatePos.y = targetY;
   }
-  if (ctx.surface) ai.lastSeenPlayerLayer = (ai.investigatingLure ? ai.layer : ctx.playerLayer) &&
-    validSurfaceLayer(ctx.surface, ai.investigatePos, 1) ? 1 : 0;
+  if (!ctx.surface) return;
+  const layer = ai.investigatingLure ? ai.layer : ctx.playerLayer;
+  // Hearing may misjudge the position, but an error beyond the rail must
+  // not send the listener downstairs. Keep both random draws unchanged.
+  const deck = ctx.surface.decks[0];
+  if (deck && layer && jitter > 0 && !validSurfaceLayer(ctx.surface, ai.investigatePos, 1)
+      && validSurfaceLayer(ctx.surface, { x, y }, 1)) {
+    const side = deck.halfWidth - deckSideClearance, end = deck.halfLength - 1;
+    Object.assign(ai.investigatePos, deckPoint(deck,
+      clamp(deckLong(deck, targetX, targetY), -end, end),
+      clamp(deckCross(deck, targetX, targetY), -side, side)));
+  }
+  ai.lastSeenPlayerLayer = layer && validSurfaceLayer(ctx.surface, ai.investigatePos, 1) ? 1 : 0;
 }
 
 /**
