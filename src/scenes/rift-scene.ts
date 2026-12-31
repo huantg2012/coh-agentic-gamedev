@@ -14,6 +14,7 @@ import { AssimilationPresentation } from '@/art/assimilation-presentation';
 import { RIFT_PLAYER_PRESENTATIONS } from '@/generated/rift-player-presentations';
 import { nativeRiftPlayerForRestore, NATIVE_BODY_GEOMETRY_VERSION } from '@/systems/native-rift-body-recovery';
 import { floorHeight, surfaceLayerStep, surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
+import { footstepScale } from '@/generation/world-study/rift-weather';
 import { resolveDeckMotion } from '@/systems/native-surface-motion';
 import { nativeBodyCollision, type NativeBodyCollision, type NativeBodyMotion } from '@/generation/world-study/native-body-collision';
 import { crystalPresentation } from '@/systems/crystal/admission';
@@ -803,7 +804,7 @@ export class RiftScene extends Phaser.Scene {
         else this.player.setSpeedModifier('crystal_contact', scale);
       }, () => this.ai.getPlayerLayer() === 0) : undefined,
       hearingPolicy: {
-        getRangeMultiplier: () => this.ai.getHearingRangeMultiplier(),
+        getRangeMultiplier: () => this.ai.getHearingRangeMultiplier() * this.weatherFootsteps(),
         suppressDiscovery: (id) => this.ai.trySuppressHearingDiscovery(id),
       },
     });
@@ -1202,8 +1203,15 @@ export class RiftScene extends Phaser.Scene {
 
   private readonly pursuers: string[] = [];
 
+  private weatherFootsteps(): number {
+    const surface = this.formFloorGrid?.surface;
+    if (!surface?.weather?.cycle) return 1;
+    const p = this.player.getPosition();
+    return footstepScale(surface, p.x, p.y, this.ai.getPlayerLayer(), this.devElapsedMs);
+  }
+
   private updateEnemies(ms: number, moving: boolean) {
-    this.ai.update(ms, this.player.getPosition(), moving);
+    this.ai.update(ms, this.player.getPosition(), moving, moving ? this.weatherFootsteps() : 1);
     if (!this.arsenal) return;
     this.pursuers.length = 0;
     for (const enemy of this.ai.getEnemies()) {

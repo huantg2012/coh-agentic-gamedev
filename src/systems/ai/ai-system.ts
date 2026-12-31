@@ -173,7 +173,7 @@ export interface AISystemAPI {
     walk: WalkGrid,
     options?: { bodyOnly?: boolean; requireExactlyOneRewriter?: boolean; recovery?: AIRuntimeRecoveryOptions },
   ): void;
-  update(deltaMs: number, playerPos: Readonly<Vector2>, playerIsMoving: boolean): void;
+  update(deltaMs: number, playerPos: Readonly<Vector2>, playerIsMoving: boolean, stepScale?: number): void;
   exportRuntimeState(): AIRuntimeState;
   validateRuntimeState(value: unknown): value is AIRuntimeState;
   restoreRuntimeState(value: unknown): void;
@@ -283,6 +283,8 @@ export class AISystem implements AISystemAPI {
   private readonly previousPlayerPos: Vector2 = { x: 0, y: 0 };
   private readonly playerVel: Vector2 = { x: 0, y: 0 };
   private playerIsMoving = false;
+  // Derived from this frame's position and weather. Never fold it into persisted equipment effects.
+  private stepScale = 1;
   private hasPreviousPlayerPos = false;
 
   /** Reused perception result; recomputed per enemy per tick, never retained. */
@@ -468,7 +470,7 @@ export class AISystem implements AISystemAPI {
 
   // ------------------------------------------------------------------ update
 
-  update(deltaMs: number, playerPos: Readonly<Vector2>, playerIsMoving: boolean): void {
+  update(deltaMs: number, playerPos: Readonly<Vector2>, playerIsMoving: boolean, stepScale = 1): void {
     if (this.pendingRuntimeRestore) throw new Error('AI restore requires ToolSystem source hydration and finishRuntimeRestore');
     if (this.enemies.length === 0) return;
 
@@ -478,6 +480,7 @@ export class AISystem implements AISystemAPI {
     // would teleport through walls on the first frame back.
     const dtMs = Math.min(deltaMs, config.DT_CLAMP_MS);
 
+    this.stepScale = playerIsMoving ? stepScale : 1;
     this.updatePlayerMotion(playerPos, playerIsMoving, dtMs);
     this.context.dtMs = dtMs;
     this.context.playerIsMoving = playerIsMoving;
@@ -523,7 +526,7 @@ export class AISystem implements AISystemAPI {
       enemy.activityHearingAccumMs = 0;
       // Explicit noise and damage are already authoritative stimuli, never muffle charges.
       if (!this.friendly && this.playerIsMoving && !ai.pendingDamage && ai.pendingNoiseLevel === null) {
-        const range = enemy.config.profile.hearingRange * this.passiveRange(enemy) * this.context.hearingRangeMult;
+        const range = enemy.config.profile.hearingRange * this.passiveRange(enemy) * this.context.hearingRangeMult * this.stepScale;
         const distance = Math.hypot(this.playerPos.x - ai.position.x, this.playerPos.y - ai.position.y);
         if (distance <= range) {
           const clear = this.visibleFrom(enemy, this.playerPos, this.getPlayerLayer(), range);
@@ -1173,7 +1176,7 @@ export class AISystem implements AISystemAPI {
 
     const chasing = ai.state === AIState.CHASE;
     const rangeMult = this.passiveRange(enemy);
-    const hearingMult = rangeMult * this.context.hearingRangeMult;
+    const hearingMult = rangeMult * this.context.hearingRangeMult * this.stepScale;
     const sightRange = (chasing ? sight.chaseRange : sight.rangeCore) * rangeMult;
     const hearingBase = (this.playerIsMoving ? profile.hearingRange : profile.hearingStillRange) * hearingMult;
     const rayRange = Math.max(sightRange, hearingBase);

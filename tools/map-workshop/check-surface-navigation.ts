@@ -92,6 +92,30 @@ for (const axis of ['x', 'y'] as const) {
     moveTo() { assert.fail('actors on distinct floors must not separate'); },
   })), grid, 16);
 
+  // Read the real perception tick from a motionless guard. Weather may hide
+  // movement, but must not alter vision, standing noise or saved gear bonuses.
+  const hear = (moving: boolean, factor: number, offset: number) => {
+    const {ai, enemy} = simulation(grid, point(244, 100));
+    ai.setHearingRangeMultiplier(1.05);
+    const pos = enemy.getPosition();
+    const target = point(pos.x + offset, pos.y);
+    for (let tick=0; tick<9; tick++) ai.update(16, target, moving, factor);
+    assert.equal(ai.exportRuntimeState().hearingRangeMult, 1.05);
+    const {hearingRadius, hearingHit, visible} = (ai as unknown as {
+      perception: {hearingRadius:number;hearingHit:boolean;visible:boolean};
+    }).perception;
+    return {hearingRadius, hearingHit, visible};
+  };
+  const dry = hear(true, 1, -20);
+  assert(dry.hearingRadius > 0);
+  const behind = -dry.hearingRadius * .92;
+  const sheltered = hear(true, 1, behind), outside = hear(true, .82, behind);
+  assert(sheltered.hearingHit && !outside.hearingHit);
+  assert(!sheltered.visible && !outside.visible);
+  assert(Math.abs(outside.hearingRadius - .82 * sheltered.hearingRadius) < 1e-6);
+  assert.deepEqual(hear(false, 1, -28), hear(false, .82, -28));
+  assert(hear(true, 1, 40).visible && hear(true, .82, 40).visible);
+
   // The caller acts after the listener. Save between the call and the next
   // perception tick, with the same XY valid on both floors.
   const spawn = grid.worldToTile(center.x, center.y, { col: 0, row: 0 });
