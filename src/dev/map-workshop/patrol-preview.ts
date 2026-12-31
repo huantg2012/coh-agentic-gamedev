@@ -107,6 +107,21 @@ function intervalDetail(row: PatrolPreview) {
     <button type="button" data-risk-tick="${first}">看本组首次感知</button></div></div>`;
 }
 
+/** Recompute the first contact from this map. Archive links can select
+ * a kind of incident, never an arbitrary time, group or position. */
+export function firstContact(path: Journey, book: Rehearsal, kind: string | null) {
+  const label = kind === 'overlap' ? '范围重叠' : kind === 'brief' ? '间隔短' : undefined;
+  if (!label) return;
+  let selected: { group: number; tick: number } | undefined;
+  for (const { group, interval } of previewPatrols(path, book)) {
+    if (!interval || intervalHint(interval) !== label) continue;
+    const tick = interval.first;
+    if (!selected || tick < selected.tick || (tick === selected.tick && group < selected.group))
+      selected = { group, tick };
+  }
+  return selected;
+}
+
 export function previewPanel(path: Journey, book: Rehearsal) {
   const rows = previewPatrols(path, book);
   if (!rows.length) return '';
@@ -158,7 +173,18 @@ export function mountPatrolPreview(
       step.onclick = () => seek(Number(step.dataset.riskTick));
     return record;
   }
-  select(state.watchGroup);
+  if (select(state.watchGroup)) {
+    // Both a watch comparison and a route in the atlas can start on a
+    // guard below the fold. Open the record and scroll its own list only.
+    const details = document.querySelector<HTMLDetailsElement>('#approaches');
+    const chosen = document.querySelector<HTMLElement>('[data-approach][aria-pressed=true]');
+    const list = chosen?.parentElement;
+    if (details && chosen && list) {
+      details.open = true;
+      const top = chosen.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      list.scrollTop += top - (list.clientHeight - chosen.offsetHeight) / 2;
+    }
+  }
   for (const button of choices) {
     button.onclick = () => {
       const group = Number(button.dataset.approach);

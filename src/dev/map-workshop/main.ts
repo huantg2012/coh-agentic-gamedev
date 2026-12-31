@@ -17,6 +17,7 @@ import { grade as localSlope } from './plan-survey';
 import { approachPoint } from './survey';
 import { facilityRoutes } from './facility-route';
 import { mountPlayback, playback } from './rehearsal-view';
+import { firstContact } from './patrol-preview';
 import { bridgeView } from './vantage';
 import { openTrial } from './trial';
 import { reviewVisit, walkthroughs } from './walkthrough';
@@ -430,7 +431,7 @@ function rehearsalLayers() {
   state.layers.structures = state.layers.districts = true;
   state.layers.main = state.layers.detour = state.layers.enemies = state.layers.route = false;
 }
-function display(f: Field) {
+function display(f: Field, incident?: URLSearchParams) {
   clearSelection();
   if (state.layers.access) plan.invalidate();
   issue = 0;
@@ -444,6 +445,17 @@ function display(f: Field) {
   draft = f;
   if (state.analysis === 'walk' && !walkthroughs.has(f)) state.analysis = 'routes';
   check = inspect(shown());
+  if (incident) {
+    const way = incident.get('way');
+    const book = playback(f, state, check)?.book;
+    const route = book?.options.find((o) => o.way === way);
+    const found = book && route && firstContact(route.journey, book, incident.get('contact'));
+    if (found && route) {
+      state.way = route.way;
+      state.watchGroup = found.group;
+      state.tick = found.tick;
+    }
+  }
   refresh();
 }
 function commit(f: Field) {
@@ -545,7 +557,6 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
       params.set('analysis', 'pace');
       params.set('itinerary', state.itinerary);
     }
-    window.history.replaceState(null, '', '?' + params);
     state.comparing = false;
     state.model = false;
     selectStage(pace ? 'survey' : stations ? 'enemies' : 'plan', restored);
@@ -556,9 +567,18 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     state.tool = 'pan';
     plan.fit();
     receipt(base, load);
-    display(restored);
+    const contact = pace && args.has('contact');
+    display(restored, contact ? args : undefined);
+    const located = contact && state.watchGroup !== undefined;
+    if (located) {
+      params.set('contact', args.get('contact')!);
+      params.set('way', state.way);
+      el('guard-times').scrollIntoView({ block: 'nearest' });
+    }
+    window.history.replaceState(null, '', '?' + params);
     if (stations && !missingStation) selectStation(state.searchReview?.index ?? 0);
-    if (missingStation) notice('这张图上没有链接指定的翻找站位，请从列表中重新选择。');
+    if (contact && !located) notice('这条路上没有链接指定的接触记录，已回到原路线起点。');
+    else if (missingStation) notice('这张图上没有链接指定的翻找站位，请从列表中重新选择。');
     else if (earlyPreview(base) && base.record.revision === 16)
       notice('本稿来自巡逻复核上线前的天气预览，已恢复当时的巡逻。重新生成将采用现行规则。');
     else if (earlyPreview(base))

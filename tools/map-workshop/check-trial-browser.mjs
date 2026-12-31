@@ -149,6 +149,41 @@ try {
           }
         }
         assert(observed.has('范围重叠') && observed.has('间隔短'), world + ' missing either kind of interval');
+        // The link describes the route and the type of incident.
+        // Actual group and sample are derived from the loaded map.
+        const [itinerary, way, contact] = {
+          'crystal-fibre': ['detour', 'over', 'overlap'],
+          'cinder-ridge': ['main', 'over', 'brief'],
+          'ruptured-film': ['main', 'under', 'overlap'],
+        }[world];
+        for (const [key, value] of Object.entries({ analysis: 'pace', itinerary, way, contact }))
+          url.searchParams.set(key, value);
+        await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#destination');
+        assert.equal(await page.inputValue('#destination'), itinerary);
+        assert.equal(await page.getAttribute('[data-way][aria-pressed=true]', 'data-way'), way);
+        assert.equal(await page.getAttribute('[data-approach][aria-pressed=true]', 'data-interval'),
+          contact === 'brief' ? '间隔短' : '范围重叠');
+        const here = await page.locator('#guard-times [data-risk-tick]').last().getAttribute('data-risk-tick');
+        assert.equal(await page.inputValue('#clock'), here);
+        assert(await page.locator('#guard-times').isVisible());
+        assert(await page.locator('#undo').isDisabled());
+        assert.equal(new URL(page.url()).searchParams.get('contact'), contact);
+        assert(await page.locator('[data-approach][aria-pressed=true]').evaluate((button) => {
+          const rect = button.getBoundingClientRect();
+          const list = button.parentElement.getBoundingClientRect();
+          return rect.top >= list.top - 1 && rect.bottom <= list.bottom + 1;
+        }));
+        await capture('linked-' + contact);
+        if (world === 'crystal-fibre') {
+          url.searchParams.set('way', 'under');
+          await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('#destination');
+          assert.match(await page.innerText('#notice'), /没有链接指定的接触记录/);
+          assert.equal(await page.inputValue('#clock'), '0');
+          assert.equal(await page.locator('[data-approach][aria-pressed=true]').count(), 0);
+          assert.equal(new URL(page.url()).searchParams.has('contact'), false);
+        }
         assert.deepEqual(errors, []);
         assert.deepEqual(storage, []);
         console.log('PASS', world, grade, seed, 'contact gaps', [...observed]);
