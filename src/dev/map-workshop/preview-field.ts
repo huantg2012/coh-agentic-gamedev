@@ -6,7 +6,8 @@ import { oversea } from '@/systems/basin/tide';
 import { stormDeck } from '@/systems/cinder/ash-sky';
 import { fired } from '@/systems/cinder/fired';
 import { cloudBreak } from '@/systems/crystal/cloud-break';
-import { tintFieldFog } from '@/systems/crystal/field-fog';
+import { baseFieldFog, tintFieldFog } from '@/systems/crystal/field-fog';
+import { applyWeatherFog, setFieldLights, weatherLight, weatherTint } from '@/systems/crystal/field-light';
 import { groundMaterial, groundRain } from '@/systems/crystal/forest';
 import type { Field } from './model';
 
@@ -163,14 +164,12 @@ function attach(mesh: T.Mesh, surface: RiftSurface, face: keyof LandMeshes) {
 /** Created lazily for close inspection only. The measuring pass owns all
  * geometry and its original materials. Restore those before clearing it. */
 export function createFieldLook(
-  scene: T.Scene, site: Site, surface: RiftSurface, land: LandMeshes,
+  scene: T.Scene, site: Site, surface: RiftSurface, land: LandMeshes, reach: number,
 ) {
   const { world, grade } = site;
   const level = grade === 'low' ? 0 : grade === 'medium' ? .5 : 1;
   const basin = world === 'ruptured-film', kilns = world === 'cinder-ridge';
   const time = new T.Uniform(0);
-  const sunlight = (basin ? [0xfff6da, 0xa3e9ed, 0x74b7ff]
-    : kilns ? [0xd4ddec, 0xffb475, 0xff7742] : [0xffe8b9, 0x8ce6d7, 0xc0abff])[level * 2]!;
   const { dome, air, mist } = skyFor(site, level, time);
   const exposure = new T.Vector3();
   const rain = basin || kilns ? undefined : groundRain(surface);
@@ -193,27 +192,23 @@ export function createFieldLook(
   return {
     setVisible,
     update(eye: T.Vector3, seconds: number, front: Front,
-      fog: T.FogExp2, sun: T.DirectionalLight, ambient: T.HemisphereLight) {
+      fog: T.FogExp2, sun: T.DirectionalLight, ambient: T.HemisphereLight, inspectionDistance = 0) {
       const strength = front.intensity / 100;
       time.value = seconds;
       rain?.update(seconds, front);
       exposure.set(front.sky === 'rain' ? strength : 0, front.sky === 'snow' ? strength : 0,
         front.sky === 'ash' ? strength : 0);
       dome.position.copy(eye);
-      const light = .22 + front.light * .012;
+      const light = weatherLight(front.light);
       air.set(strength, front.fog * .01, light);
-      fog.color.set(basin ? 0x60817e : kilns ? 0x645657 : 0x304752);
+      setFieldLights(sun, ambient, world, grade, light);
+      // Match the workshop's fresh-run sight reference at standing height.
+      // An orbit or roof camera can be several sight radii from the subject.
+      // Do not charge the extra camera pullback against the subject's range.
+      baseFieldFog(fog, world, Math.max(reach, inspectionDistance), 0);
       tintFieldFog(fog, grade, basin, kilns, 0);
-      skyTint.set(front.sky === 'rain' ? 0x4c7792 : front.sky === 'ash' ? 0x91513c : 0x669995);
-      mist.copy(fog.color).lerp(skyTint, strength * .16);
-      fog.color.copy(mist).multiplyScalar(light);
-      fog.density = front.fog * .000058;
-      sun.color.set(sunlight);
-      sun.intensity = (basin ? 2.73 : kilns ? 2.48 : 2.42) * light;
-      ambient.color.set(basin ? (level === 1 ? 0x9fc0f4 : 0xbde6e5)
-        : kilns ? (level === 1 ? 0x908398 : 0xadc3e3) : (level === 1 ? 0xb1a1e2 : 0xb3cbcc));
-      ambient.groundColor.set(basin ? 0xb6928b : kilns ? 0xb88669 : 0xb4a783);
-      ambient.intensity = 1.26 * light;
+      applyWeatherFog(fog, front, skyTint.set(weatherTint(front.sky)));
+      mist.copy(fog.color);
     },
     dispose() {
       setVisible(false);

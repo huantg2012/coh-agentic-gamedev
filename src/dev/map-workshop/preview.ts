@@ -10,6 +10,7 @@ import { localWeather, roofWeatherOrigin, type WeatherSpot } from './weather-spo
 import { draftSurface, type Facility } from './facilities';
 import { forestRock } from '@/systems/crystal/forest';
 import { createFieldLook, type LandMeshes } from './preview-field';
+import { sightRadius } from './survey';
 import { colors, type Field } from './model';
 
 // This cutaway is a measuring aid. All three axes use the same world units.
@@ -238,7 +239,9 @@ export function createPreview(host: HTMLElement) {
     const front = weatherAt(w, clock);
     finish?.(front);
     if ((inside || inspecting) && look) {
-      look.update(camera.position, reduced.matches ? 0 : clock / 1000, front, fog, sun, ambient);
+      const distance = inspecting ? orbit.getDistance()
+        : spot && spot.layer === undefined ? Math.hypot(spot.dx, spot.dy, spot.dz) : 0;
+      look.update(camera.position, reduced.matches ? 0 : clock / 1000, front, fog, sun, ambient, distance);
     } else {
       const range = inside ? 360 : Math.max(150, orbit.getDistance());
       fog.density = ((front.fog / 100) * (inside ? 1.8 : 1.12)) / range;
@@ -279,7 +282,7 @@ export function createPreview(host: HTMLElement) {
     const f = field!;
     const sceneLight = inside || inspecting;
     if (sceneLight && construction && f.weather.cycle)
-      look ??= createFieldLook(scene, f, construction, land);
+      look ??= createFieldLook(scene, f, construction, land, sightRadius({ x: 0, y: 0 }, f));
     look?.setVisible(sceneLight);
     const close = sceneLight && !!look;
     renderer.toneMapping = close ? T.ACESFilmicToneMapping : T.NoToneMapping;

@@ -4,7 +4,12 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createFieldLook } from '../../src/dev/map-workshop/preview-field.ts';
+import { sightRadius } from '../../src/dev/map-workshop/survey.ts';
 import { groundRain } from '../../src/systems/crystal/forest.ts';
+import { baseFieldFog, tintFieldFog } from '../../src/systems/crystal/field-fog.ts';
+import { setFieldLights } from '../../src/systems/crystal/field-light.ts';
+import { fieldWeather } from '../../src/systems/crystal/field-weather.ts';
+import { weatherAt } from '../../src/generation/world-study/rift-weather.ts';
 
 const climate = {
   sky: 'rain', intensity: 60, light: 72, fog: 28, wind: 12,
@@ -45,6 +50,7 @@ for (const world of worlds) {
   const surface = {
     cols: 2, rows: 2, unit: 8,
     heights: Float32Array.of(44, 44, 44, 44),
+    cover: new Float32Array(4),
     ceiling: Float32Array.of(0, 42, 0, 0),
     structures: [{ kind: 'roof', x: 12, y: 4, sizeX: 8, sizeY: 8 }],
     weather: { ...climate, sky: 'snow' },
@@ -54,7 +60,8 @@ for (const world of worlds) {
   let surveyDisposals = 0;
   for (const item of [...initial, ...pieces.map((m) => m.geometry)])
     item.addEventListener('dispose', () => surveyDisposals++);
-  const look = createFieldLook(scene, { world, grade: 'low' }, surface, land);
+  const reference = sightRadius({ x: 0, y: 0 }, { sightScale: 1 });
+  const look = createFieldLook(scene, { world, grade: 'low' }, surface, land, reference);
   const dome = scene.children.at(-1);
   assert.equal(dome.visible, false);
   assert.equal(dome.material.depthWrite, false);
@@ -114,7 +121,7 @@ for (const world of worlds) {
   for (let i = 0; i < pieces.length; i++) assert.equal(pieces[i].material, initial[i]);
   surface.ceiling.fill(0);
   surface.structures = [];
-  const rebuilt = createFieldLook(scene, { world, grade: 'severe' }, surface, land);
+  const rebuilt = createFieldLook(scene, { world, grade: 'severe' }, surface, land, reference);
   rebuilt.setVisible(true);
   assert.deepEqual([...land.bed.geometry.getAttribute('openSky').array], [1, 1, 1]);
   assert.notEqual(land.bed.material, close[0]);
@@ -125,6 +132,41 @@ for (const world of worlds) {
     assert.notEqual(shader.uniforms.fordRain, rain);
   }
   rebuilt.dispose();
+  // Run the actual field weather and the preview through identical fronts.
+  // A zero fog setting still retains the horizon set by physical sight.
+  for (const [index, grade] of ['low', 'medium', 'severe'].entries()) {
+    const reach = sightRadius({ x: 0, y: 0 }, { sightScale: 1.1 - index * 0.15 });
+    const close = createFieldLook(scene, { world, grade }, surface, land, reach);
+    close.setVisible(true);
+    for (const sky of ['clear', 'rain', 'snow', 'ash']) {
+      const weather = { ...climate, sky, fog: sky === 'clear' ? 0 : 36 };
+      const field = new T.Scene();
+      const key = new T.DirectionalLight(), fill = new T.HemisphereLight();
+      setFieldLights(key, fill, world, grade);
+      field.add(key, fill);
+      const view = fieldWeather(field, { ...surface, weather });
+      const mist = new T.FogExp2();
+      for (const ms of [0, 10000]) {
+        const front = weatherAt(weather, ms);
+        baseFieldFog(mist, world, reach, 0);
+        tintFieldFog(mist, grade, world === 'ruptured-film', world === 'cinder-ridge', 0);
+        view.update(camera, ms, mist, false);
+        close.update(camera, ms / 1000, front, fog, sun, ambient);
+        assert.deepEqual(sun.color, key.color);
+        assert.deepEqual(ambient.color, fill.color);
+        assert.deepEqual(ambient.groundColor, fill.groundColor);
+        assert.equal(sun.intensity, key.intensity);
+        assert.equal(ambient.intensity, fill.intensity);
+        assert.deepEqual(fog.color, mist.color);
+        assert.equal(fog.density, mist.density);
+        assert(fog.density > 0);
+        close.update(camera, ms / 1000, front, fog, sun, ambient, 3 * reach);
+        assert(Math.abs(fog.density * 3 - mist.density) < 1e-12);
+      }
+      view.dispose();
+    }
+    close.dispose();
+  }
   for (const m of pieces) {
     m.material.dispose();
     m.geometry.dispose();
@@ -132,3 +174,4 @@ for (const world of worlds) {
 }
 assert.equal(signatures.size, 3);
 console.log('已核对三地材质、地形高度、遮蔽变化、天气切换、量测视图还原与资源释放。');
+console.log('三地九档、四种天气的强弱两端均与实战的主光、环境光、反照与基础雾一致。俯视取景单独补偿拉远距离。');
