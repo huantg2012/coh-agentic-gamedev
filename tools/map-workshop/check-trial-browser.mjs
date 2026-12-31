@@ -151,6 +151,17 @@ try {
         await page.setViewportSize({ width: 1360, height: 840 });
         await toggle.click();
         assert(await page.locator('#search-review').isHidden());
+        if (world === 'ruptured-film') {
+          url.searchParams.set('analysis', 'stations');
+          url.searchParams.set('station', 'r100-kindling-contested-5');
+          await page.goto(url.href);
+          await page.waitForSelector('#trial:enabled');
+          assert.equal(await changed.getAttribute('aria-pressed'), 'true');
+          assert.equal(await arrival.innerText(), information);
+          assert(await page.locator('#undo').isDisabled());
+          assert.deepEqual((await saveDraft()).file, start.file);
+          assert.equal(new URL(page.url()).searchParams.get('station'), 'r100-kindling-contested-5');
+        }
         if (world === 'cinder-ridge') {
           url.searchParams.set('revision', '15');
           await page.goto(url.href);

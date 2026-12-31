@@ -500,10 +500,13 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     // An archive link only selects the initial view. No uploaded geometry,
     // state or edits come back through the URL.
     const pace = !draft && !imported && !!restored.surface && args.get('analysis') === 'pace';
-    const stations = !draft && !imported && !!restored.record.searchReview?.length && args.get('analysis') === 'stations';
+    const review = restored.record.searchReview;
+    const stations = !draft && !imported && !!review?.length && args.get('analysis') === 'stations';
     if (stations) {
       params.set('analysis', 'stations');
-      state.searchReview = { index: 0 };
+      const station = review.findIndex((row) => row.after && row.id === args.get('station'));
+      if (station !== -1) params.set('station', review[station]!.id);
+      state.searchReview = { index: Math.max(0, station) };
     }
     state.itinerary = pace && args.get('itinerary') === 'detour' ? 'detour' : 'main';
     if (pace) {
@@ -523,7 +526,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     plan.fit();
     receipt(base, load);
     display(restored);
-    if (stations) selectStation(0);
+    if (stations) selectStation(state.searchReview?.index ?? 0);
     if (earlyPreview(base) && base.record.revision === 16)
       notice('本稿来自巡逻复核上线前的天气预览，已恢复当时的巡逻。重新生成将采用现行规则。');
     else if (earlyPreview(base))
@@ -707,8 +710,16 @@ function selectStation(index: number) {
     seat = row.after.seat;
   plan.locate({ x: (p.x + seat.x) / 2, y: (p.y + seat.y) / 2 }, draft, 5);
   view(false);
-  el('search-rows').scrollTop = top;
-  el('search-rows').querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({ preventScroll: true });
+  const list = el('search-rows');
+  list.scrollTop = top;
+  const current = list.querySelector<HTMLButtonElement>('[aria-pressed=true]');
+  if (current) {
+    const bounds = list.getBoundingClientRect();
+    const selected = current.getBoundingClientRect();
+    if (selected.bottom > bounds.bottom) list.scrollTop += selected.bottom - bounds.bottom;
+    if (selected.top < bounds.top) list.scrollTop += selected.top - bounds.top;
+    current.focus({ preventScroll: true });
+  }
   canvas.scrollIntoView({ block: 'nearest' });
 }
 el('panel').onclick = (e) => {
