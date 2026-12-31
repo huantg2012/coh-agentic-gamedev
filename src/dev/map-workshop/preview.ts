@@ -6,7 +6,7 @@ import { bindStructureWeather, buildRiftStructures } from '@/systems/crystal/rif
 import { precipitation } from '@/systems/crystal/precipitation';
 import { weatherAt } from '@/generation/world-study/rift-weather';
 import { updateForecast } from './weather-panel';
-import { localWeather, type WeatherSpot } from './weather-spots';
+import { localWeather, roofWeatherOrigin, type WeatherSpot } from './weather-spots';
 import { draftSurface, type Facility } from './facilities';
 import { forestRock } from '@/systems/crystal/forest';
 import { colors, type Field } from './model';
@@ -209,6 +209,7 @@ export function createPreview(host: HTMLElement) {
     fit = true;
 
   let spot: WeatherSpot | undefined;
+  const roofOrigin = new T.Vector3();
   let construction: ReturnType<typeof draftSurface>;
   let finish: ReturnType<typeof bindStructureWeather> | undefined;
   const weather = precipitation(scene, true);
@@ -222,6 +223,8 @@ export function createPreview(host: HTMLElement) {
       last = 0;
       return;
     }
+    // Older drafts have animated particles but no time controls.
+    if (!field.weather.cycle) playing = !reduced.matches;
     if (playing && last) clock += Math.max(0, Math.min(200, time - last));
     last = time;
     const w = field.weather,
@@ -237,7 +240,7 @@ export function createPreview(host: HTMLElement) {
     ambient.intensity = 0.19 + 0.015 * front.light;
     weather.update(
       front,
-      inside ? camera.position : orbit.target,
+      spot && spot.layer === undefined ? roofOrigin : inside ? camera.position : orbit.target,
       clock / 1000,
       construction,
       inside ? 535 : span * 1.12,
@@ -269,6 +272,7 @@ export function createPreview(host: HTMLElement) {
   function view(eye: boolean, place?: WeatherSpot) {
     if (!field) return;
     spot = place;
+    if (place && place.layer === undefined) roofOrigin.set(...roofWeatherOrigin(place));
     const spawn = field.pins.find((p) => p.kind === 'spawn');
     inside = !!place || (!!spawn && eye);
     camera.fov = place && place.layer === undefined ? 49 : inside ? 69 : 36;

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createWeather, weatherAt, weatherFloor } from '@/generation/world-study/rift-weather';
 import { type RiftSurface } from '@/generation/world-study/rift-surface';
+import { roofWeatherOrigin } from '@/dev/map-workshop/weather-spots';
+import { precipitation } from '@/systems/crystal/precipitation';
 import { fieldWeather } from '@/systems/crystal/field-weather';
 
 const scene = new T.Scene();
@@ -75,5 +77,38 @@ for (const world of ['crystal-fibre', 'cinder-ridge', 'ruptured-film']) {
   assert.equal(scene.children.length, 3);
   assert.equal(sun.intensity, 2.5);
   assert.equal(sky.intensity, 0.97);
+
+  // At the backup high angle even the lowest visible particles would float
+  // above the roof if the preview volume was centred on the eye.
+  const roof = { x: 240, y: 256 };
+  const height = weatherFloor(s, roof.x, roof.y);
+  const spot = {
+    id: 'roof-sample',
+    name: '高位屋顶',
+    x: 248,
+    y: 288,
+    dx: -8,
+    dy: -32,
+    dz: -227,
+    altitude: height + 227,
+  };
+  const origin = new T.Vector3(...roofWeatherOrigin(spot));
+  const model = precipitation(scene, true);
+  const sample = (scene.getObjectByName('rift/precipitation') as T.LineSegments).geometry;
+  const vertices = sample.getAttribute('position');
+  let gap = Infinity;
+  for (let i = 0; i < 8; i++) {
+    const t = peak + i * 117;
+    model.update(weatherAt(weather, t), origin, t / 1000, s);
+    for (let j = 0; j < sample.drawRange.count; j++) {
+      const x = vertices.getX(j),
+        z = vertices.getZ(j);
+      if (Math.abs(roof.x - x) < 74 && Math.abs(roof.y - z) < 74) {
+        gap = Math.min(gap, vertices.getY(j) - height);
+      }
+    }
+  }
+  assert(gap >= 0 && gap < (weather.sky === 'rain' ? 0.06 : 4), world + ': roof gap ' + gap);
+  model.dispose();
 }
 console.log('雨、灰、晶雪在桥面与屋顶上方截断，光雾可复现，减弱动态和释放资源通过。');

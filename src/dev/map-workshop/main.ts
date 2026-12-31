@@ -726,7 +726,7 @@ el('panel').onclick = (e) => {
     return;
   }
   if (b.id === 'front-reset') {
-    preview?.seek(0);
+    if (base.weather.cycle) preview?.seek(0);
     commit({ ...draft, weather: structuredClone(base.weather) });
     return;
   }

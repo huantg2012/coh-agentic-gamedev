@@ -111,6 +111,13 @@ export function weatherSpots(f: Field, check: Inspection): WeatherSpot[] {
   return list;
 }
 
+/** A roof camera can be over 200 map units above the surface. A near
+ * precipitation volume only extends 85 units below its centre. Anchor
+ * it to the inspected roof so drops still land on the visible material. */
+export function roofWeatherOrigin(spot: WeatherSpot): [number, number, number] {
+  return [spot.x + spot.dx * 0.5, spot.altitude + spot.dz + 40, spot.y + spot.dy * 0.5];
+}
+
 export function localWeather(spot: WeatherSpot, front: ReturnType<typeof weatherAt>) {
   if (spot.layer === undefined) return '屋顶俯视 · 仅观察材质与降水';
   const place = spot.shelter === 'bridge' ? '桥下遮蔽' : spot.shelter === 'roof' ? '屋内遮蔽' : '露天';
