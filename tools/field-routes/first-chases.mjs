@@ -17,3 +17,10 @@ export function firstChases(j) {
   }
   return [...starts.values()];
 }
+
+// A guard who never pursues still cannot grant warning after the end of
+// a trip. Do not turn an observation completed during a chase into lead time.
+export function timeAfterObservation(trip) {
+  const first = new Map(firstChases(trip).map((c) => [c.group, c.ms]));
+  return (c) => Math.min(first.get(c.g) ?? Infinity, trip.end.ms) - c.last;
+}
