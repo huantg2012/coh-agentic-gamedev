@@ -99,7 +99,7 @@ export function changesPanel(f: Field, open: boolean): string {
       <div class="tools">${buttons.join('')}</div>
       ${missing ? '<small>有成员已移除，无法整组换岗。</small>' :
         `<button type="button" data-watch-probe="${team.group}" aria-expanded="false"
-          aria-controls="watch-probe-${team.group}">对比两条路线</button>
+          aria-controls="watch-probe-${team.group}">对比沿途观察</button>
         <div hidden class="watch-probe" id="watch-probe-${team.group}"></div>`}
     </div>`;
   });

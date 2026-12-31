@@ -629,13 +629,25 @@ try {
         const summary = page.locator('#watch-probe-' + group);
         await probe.click();
         assert.equal(await probe.getAttribute('aria-expanded'), 'true');
-        assert.equal(await summary.locator('li').count(), 4);
+        assert.equal(await summary.locator('li').count(), 6);
+        assert.match(await summary.innerText(), /直达撤离[\s\S]*全程前方可见[\s\S]*最长空段/);
         assert.match(await summary.innerText(), /补给短线[\s\S]*原岗[\s\S]*新岗[\s\S]*深入支路/);
         const report = await summary.locator('li').allTextContents();
         assert(report.some(line => line.includes('感知')), world + ' lacks a measured route');
         await capture('watch-approach');
         assert.deepEqual((await saveDraft()).file, start.file);
-        const jump = summary.locator('button[data-watch-jump]').first();
+        const exit = summary.locator('button[data-watch-route="exit"]');
+        if (await exit.count()) {
+          const tick = await exit.getAttribute('data-moment');
+          await exit.click();
+          assert.equal(await page.inputValue('#destination'), 'exit');
+          assert.equal(await page.inputValue('#clock'), tick);
+          assert.equal(await page.locator('[data-approach="' + group + '"]').getAttribute('aria-pressed'), 'true');
+          await page.locator('[data-stage=enemies]').click();
+          if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+          if (await probe.getAttribute('aria-expanded') === 'false') await probe.click();
+        }
+        const jump = summary.locator('button[data-watch-jump]:not([data-watch-route="exit"])').first();
         if (await jump.count()) {
           const tick = await jump.getAttribute('data-moment');
           await jump.click();

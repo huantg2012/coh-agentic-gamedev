@@ -1071,7 +1071,7 @@ el('panel').onclick = (e) => {
     if (report.hidden) report.innerHTML = compareWatches(draft, check, group);
     report.hidden = !report.hidden;
     b.setAttribute('aria-expanded', String(!report.hidden));
-    b.textContent = report.hidden ? '对比两条路线' : '收起路线对照';
+    b.textContent = report.hidden ? '对比沿途观察' : '收起路线对照';
     return;
   }
   if ((b.dataset.watchJump || b.id === 'check-exit') && !state.comparing) {
@@ -1082,10 +1082,10 @@ el('panel').onclick = (e) => {
     state.searchReview = undefined;
     state.analysis = 'pace';
     state.trace = [];
-    state.watchGroup = route === 'exit' ? undefined : Number(b.dataset.watchJump);
+    state.watchGroup = b.id === 'check-exit' ? undefined : Number(b.dataset.watchJump);
     state.itinerary = route;
     state.way = 'ground';
-    state.tick = route === 'exit' ? 0 : Number(b.dataset.moment);
+    state.tick = b.id === 'check-exit' ? 0 : Number(b.dataset.moment);
     state.routeChoice = -1;
     rehearsalLayers();
     plan.fit();

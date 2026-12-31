@@ -27,6 +27,8 @@ export function compareWatches(f: Field, checked: Inspection, group: number) {
       const time = (n?: number) => (n === undefined ? '未发生' : seconds(book.baseline.samples[n]!.elapsed));
       const first = Math.min(record.sight ?? Infinity, record.hearing ?? Infinity);
       const interval = record.interval;
+      const fog = book.direct?.result.openingSight;
+      const whole = fog ? '<br>全程前方可见 ' + fog.seen + ' 人，最长空段 ' + seconds(fog.gapMs) : '';
       if (field === f) tick = focusTick(record);
       const gap = interval
         ? intervalHint(interval) === '范围重叠'
@@ -42,7 +44,7 @@ export function compareWatches(f: Field, checked: Inspection, group: number) {
         time(record.ready) +
         '　感知 ' +
         time(Number.isFinite(first) ? first : undefined) +
-        (gap ? '<br>' + gap : '') +
+        (gap ? '<br>' + gap : '') + whole +
         '</li>'
       );
     });
@@ -62,6 +64,9 @@ export function compareWatches(f: Field, checked: Inspection, group: number) {
   return (
     '<p>只切换这一组，其他守卫和天气沿用当前草案。下方按未警戒状态测算，自出发起计时。</p>' +
     row('main') +
-    row('detour')
+    row('detour') +
+    (f.record.revision >= 16
+      ? row('exit') + '<small>直达时先在原地观察两秒。全程统计使用开局雾中视距，包含其他组，瞥见也计入。</small>'
+      : '')
   );
 }
