@@ -1,0 +1,144 @@
+// node --import tsx tools/map-workshop/check-surface-navigation.ts
+import assert from 'node:assert/strict';
+import { INFILTRATOR_FORM } from '@/generation/contamination-draw';
+import type { GeneratedRiftLayout } from '@/generation/types';
+import { deckPoint, packSurface, surfaceRay, validSurfaceLayer, type RiftDeck } from '@/generation/world-study/rift-surface';
+import { AISystem } from '@/systems/ai/ai-system';
+import { separateContacts } from '@/systems/ai/contact-separation';
+import { surfaceBodyStep } from '@/systems/ai/surface-navigation';
+import { TileGrid } from '@/systems/tile-grid';
+import { AIState, TileType, type Vector2 } from '@/types/game-types';
+import type { EnemySpawnData } from '@/types/map-types';
+
+// Inert Arcade adapter. The real AISystem, Enemy, perception, movement, contact
+// correction and JSON rehydration all run against a fixed 16 ms timestep.
+function point(x = 0, y = 0) {
+  return {
+    x, y,
+    set(a: number, b: number) { this.x = a; this.y = b; },
+    copy(p: Vector2) { this.set(p.x, p.y); },
+  };
+}
+
+function image(x: number, y: number) {
+  const sprite = {
+    x, y,
+    setVisible() { return this; },
+    setPosition(px: number, py: number) { this.x = px; this.y = py; },
+    body: {
+      halfWidth: 10, halfHeight: 10, position: point(x - 2, y - 2), center: point(x, y),
+      prev: point(), prevFrame: point(), velocity: point(),
+      setSize() {}, setCollideWorldBounds() {}, setImmovable() {},
+      reset(px: number, py: number) {
+        sprite.setPosition(px, py);
+        this.position.set(px - 2, py - 2);
+        this.updateCenter();
+        this.velocity.set(0, 0);
+      },
+      updateFromGameObject() {
+        this.position.set(sprite.x - 10, sprite.y - 10);
+        this.updateCenter();
+      },
+      updateCenter() { this.center.set(this.position.x + 10, this.position.y + 10); },
+    },
+  };
+  return sprite;
+}
+
+function simulation(grid: TileGrid, start: Vector2) {
+  const ai = new AISystem();
+  const spawn = grid.worldToTile(start.x, start.y, { col: 0, row: 0 });
+  const actor: EnemySpawnData = {
+    id: 'hunter', type: 'infiltrator', spawn, facing: 0, form: INFILTRATOR_FORM,
+    patrol: { mode: 'static', waypoints: [spawn] },
+  };
+  const scene = { physics: { world: { on() {}, off() {} }, add: { image } } };
+  ai.create(scene as unknown as Parameters<AISystem['create']>[0], [actor], grid, grid, {
+    bodyOnly: true, requireExactlyOneRewriter: false, recovery: { signature: 'bridge', runSeed: 42 },
+  });
+  const enemy = ai.getEnemyById(actor.id)!;
+  const sprite = ai.getSprites()[0]! as unknown as ReturnType<typeof image>;
+  assert(ai.validateRuntimeState(ai.exportRuntimeState()));
+  function tick(target: Vector2) {
+    ai.update(16, target, false);
+    const { body } = sprite;
+    body.position.x += body.velocity.x * .016;
+    body.position.y += body.velocity.y * .016;
+    body.updateCenter();
+    sprite.setPosition(body.center.x, body.center.y);
+    ai.postUpdate(16);
+    assert(validSurfaceLayer(grid.surface!, enemy.getPosition(), ai.getLayer(actor.id)));
+    if (ai.getLayer(actor.id) !== ai.getPlayerLayer()) assert(!enemy.isEngaged());
+  }
+  return { ai, tick, enemy };
+}
+
+for (const axis of ['x', 'y'] as const) {
+  const deck: RiftDeck = { x: 320, y: 320, axis, halfLength: 144, span: 48, halfWidth: 32, rise: 46, thickness: 6, name: 'bridge' };
+  const tileMap = { cols: 80, rows: 80, tileSize: 8, tiles: Array.from({ length: 80 }, () => Array(80).fill(TileType.FLOOR)) };
+  const surface = packSurface({ tileMap } as GeneratedRiftLayout, { archetype: 'ridge', name: '', links: [], places: [] },
+    new Float32Array(6400), new Float32Array(6400), [], [deck]);
+  const grid = new TileGrid(tileMap, surface);
+  const center = deckPoint(deck, 0);
+  assert(!surfaceRay(surface, center, center, 0, 1));
+  assert(!surfaceRay(surface, center, center, 1, 0));
+  assert.equal(surfaceBodyStep(grid, deckPoint(deck, 0, -76), deckPoint(deck, 0, 76), 0, 10), 0);
+  assert.equal(surfaceBodyStep(grid, center, deckPoint(deck, 0, 30), 1, 10), -1);
+  assert.equal(surfaceBodyStep(grid, deckPoint(deck, 80, 80), deckPoint(deck, 80), 0, 10), -1);
+  separateContacts([0, 1].map(layer => ({
+    id: String(layer), layer, position: center, remaining: 0, immovable: false, size: 20,
+    moveTo() { assert.fail('actors on distinct floors must not separate'); },
+  })), grid, 16);
+
+  // A player directly overhead cannot be detected through the deck.
+  const under = simulation(grid, center);
+  under.ai.setPlayerLayer(1);
+  for (let frame = 0; frame < 150; frame++) under.tick(center);
+  assert.equal(under.enemy.getState(), AIState.PATROL);
+
+  for (const side of [-1, 1]) {
+    const start = deckPoint(deck, side * 204, 12), target = deckPoint(deck, side * 28, 4);
+    const flank = simulation(grid, deckPoint(deck, side * 84, 84));
+    flank.ai.setPlayerLayer(1);
+    flank.ai.reportDamage('hunter', target);
+    for (let frame = 0; frame < 420 && !flank.enemy.isEngaged(); frame++) flank.tick(target);
+    assert(flank.ai.getStats().pathCalls > 0, 'side approach must route around the ramp');
+    assert.equal(flank.ai.getStats().pathFailures, 0);
+    assert.equal(flank.ai.getStats().unstickEvents, 0);
+    assert.equal(flank.ai.getLayer('hunter'), 1);
+    assert(flank.enemy.isEngaged());
+
+    const { ai, enemy, tick } = simulation(grid, start);
+    ai.setPlayerLayer(1);
+    ai.reportDamage('hunter', target);
+    for (let frame = 0; frame < 240 && !enemy.isEngaged(); frame++) tick(target);
+    assert.equal(ai.getLayer('hunter'), 1, 'failed to climb the ramp');
+    assert(enemy.isEngaged());
+    const saved = JSON.parse(JSON.stringify(ai.exportRuntimeState()));
+    assert.equal(saved.enemies[0].state.layer, 1);
+    assert.equal(saved.playerLayer, 1);
+    const restored = simulation(grid, start);
+    restored.ai.restoreRuntimeState(saved);
+    restored.ai.finishRuntimeRestore();
+    assert.deepEqual(restored.ai.exportRuntimeState(), saved);
+    for (const bad of [-1, 2, undefined]) {
+      const invalid = structuredClone(saved);
+      invalid.enemies[0].state.layer = bad;
+      assert(!restored.ai.validateRuntimeState(invalid));
+    }
+    const outside = structuredClone(saved);
+    const entry = outside.enemies[0];
+    entry.entity.position = entry.state.position = start;
+    entry.entity.bodyPosition = { x: start.x - 10, y: start.y - 10 };
+    assert(!restored.ai.validateRuntimeState(outside));
+
+    restored.ai.setPlayerLayer(0);
+    restored.ai.forceEnemyReturn('hunter');
+    for (let frame = 0; frame < 420 && restored.enemy.getState() !== AIState.PATROL; frame++)
+      restored.tick({ x: 20, y: 20 });
+    assert.equal(restored.ai.getLayer('hunter'), 0);
+    assert.equal(restored.enemy.getState(), AIState.PATROL);
+    assert.equal(restored.ai.getStats().unstickEvents, 0);
+  }
+  console.log(axis, 'both ramps, rail, underpass, perception, contact, pursuit, recovery and return passed');
+}

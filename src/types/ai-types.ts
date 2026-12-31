@@ -109,6 +109,9 @@ export interface Perception {
  */
 export interface EnemyAIState {
   state: AIState;
+  /** Ground (0) or bridge (1). Older maps do not have an overlapping floor. */
+  layer?: number;
+  lastSeenPlayerLayer?: number;
   /** World position, mirrored from the physics body each frame. */
   readonly position: Vector2;
   readonly velocity: Vector2;

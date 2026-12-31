@@ -12,6 +12,7 @@ import type { OccluderGrid } from '@/types/map-types';
 import type { AICueId, AlertLevel } from '@/types/ai-types';
 import type { Enemy } from '@/entities/enemy-factory';
 import type { GridPathfinder } from '@/systems/pathfinding';
+import type { RiftSurface } from '@/generation/world-study/rift-surface';
 
 /**
  * Path request priority (rule N3). A chase must never queue behind an enemy strolling
@@ -39,6 +40,8 @@ export interface AIContext {
   readonly enemies: readonly Enemy[];
 
   readonly playerPos: Readonly<Vector2>;
+  readonly surface?: RiftSurface;
+  playerLayer?: number;
   /** Estimated from position deltas; used only to extrapolate a search point (rule B3). */
   readonly playerVel: Readonly<Vector2>;
   playerIsMoving: boolean;

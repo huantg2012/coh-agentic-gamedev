@@ -4,7 +4,7 @@
  *
  * Three structural commitments worth knowing before changing anything here:
  *
- * 1. Line of sight always goes through `utils/grid-raycast.hasLineOfSight()`. The AI has
+ * 1. Line of sight uses the same grid or surface ray as the player. The AI has
  *    no occlusion code of its own and must never grow any (rule P3). The player reasons
  *    about stealth by inferring "it cannot see me" from "I cannot see it"; a second
  *    implementation would turn that inference into a lie.
@@ -20,7 +20,7 @@
 
 import Phaser from 'phaser';
 import { AIRuntimeRandom, copyRuntimeVector, runtimeEnemyForm, runtimeInteger } from '@/systems/ai/runtime-validation';
-import { exportEnemyAIState, restoreEnemyAIState, validateAIRuntimeState, validateEnemyAIBindings, type AIRuntimeState, type AIRuntimeRecoveryOptions } from '@/systems/ai/runtime-state';
+import { exportEnemyAIState, restoreEnemyAIState, validateAIRuntimeState, validateEnemyAIBindings, validAISurfacePose, type AIRuntimeState, type AIRuntimeRecoveryOptions } from '@/systems/ai/runtime-state';
 export { validateAIRuntimeState } from '@/systems/ai/runtime-state';
 export type { AIRuntimeState, AIRuntimeRecoveryOptions } from '@/systems/ai/runtime-state';
 import { floorMotionFor, INFILTRATOR_FORM, REWRITER_FORM } from '@/generation/contamination-draw';
@@ -48,7 +48,9 @@ import { closeAlertEpisode, stepFsm, transitionTo } from '@/systems/ai/state-mac
 import { hasLineOfSight } from '@/utils/grid-raycast';
 import { clamp, lerp, shortestArc } from '@/utils/math';
 import { separateContacts, type ContactBody } from '@/systems/ai/contact-separation';
-import { bodyDisplacementFraction, createMovementOccluders } from '@/systems/ai/physical-grid';
+import { bodyDisplacementFraction, bodyHasSupport, createMovementOccluders } from '@/systems/ai/physical-grid';
+import { physicalGrid, surfaceBodyStep } from './surface-navigation';
+import { surfaceRay } from '@/generation/world-study/rift-surface';
 import { collectToolRevealSnapshot } from '@/systems/tool-targeting';
 import type { EnemyControlEffect, EnemyControlSnapshot } from '@/systems/enemy-control-state';
 
@@ -119,6 +121,11 @@ function runtimeRosterSignature(spawns: readonly EnemySpawnData[], walk: WalkGri
       waypoints: enemy.patrolWaypoints, paths: enemy.patrolPaths })) });
 }
 
+function floorAtSpawn(walk: WalkGrid, spawn: EnemySpawnData, point: Vector2): boolean {
+  const half = GAME_CONSTANTS.AI.BODY_SIZE / 2;
+  return walk.surface ? bodyHasSupport(walk, point, half, half) : walk.isWalkable(spawn.spawn.col, spawn.spawn.row);
+}
+
 /** Pure current-content recipe. No entities, state transitions, events or random draws. */
 export function createAIRuntimeConfiguration(spawns: readonly EnemySpawnData[], walk: WalkGrid): AIRuntimeConfiguration {
   if (spawns.length > 4096 || new Set(spawns.map(spawn => spawn.id)).size !== spawns.length
@@ -129,7 +136,7 @@ export function createAIRuntimeConfiguration(spawns: readonly EnemySpawnData[], 
   const pathfinder = new GridPathfinder(walk, createMovementOccluders(walk), GAME_CONSTANTS.AI.BODY_SIZE);
   const enemies = spawns.map(spawn => {
     const position = { x: (spawn.spawn.col + .5) * walk.tileSize, y: (spawn.spawn.row + .5) * walk.tileSize };
-    if (!walk.isWalkable(spawn.spawn.col, spawn.spawn.row)) pathfinder.findNearestWalkable(position.x, position.y, position);
+    if (!floorAtSpawn(walk, spawn, position)) pathfinder.findNearestWalkable(position.x, position.y, position);
     return { id: spawn.id, config: createEnemyTypeConfig(spawn.type, spawn.form, spawn.patrolRules),
       ...createPatrolConfiguration(spawn, position, walk.tileSize, pathfinder, () => {}) };
   });
@@ -173,6 +180,9 @@ export interface AISystemAPI {
   finishRuntimeRestore(): void;
   getEnemies(): readonly EnemyView[];
   getEnemyById(id: string): EnemyView | undefined;
+  getLayer(id: string): number;
+  getPlayerLayer(): number;
+  setPlayerLayer(layer: number): void;
   reportNoise(pos: Readonly<Vector2>, radius: number, level: 'suspicious' | 'alert'): void;
   reportDamage(enemyId: string, sourcePos: Readonly<Vector2>): void;
   despawn(enemyId: string): void;
@@ -409,7 +419,11 @@ export class AISystem implements AISystemAPI {
   addStaticPlayerCollider(player: Phaser.Physics.Arcade.Image): void {
     if (this.staticPlayerCollider?.world) this.staticPlayerCollider.destroy();
     this.staticPlayerCollider = this.scene.physics.add.collider(player, this.sprites, undefined,
-      (_player, candidate) => this.findEnemy((candidate as Phaser.GameObjects.GameObject).name)?.isStaticObstacle() === true);
+      (_player, candidate) => {
+        if (!this.walk.surface) return this.findEnemy((candidate as Phaser.GameObjects.GameObject).name)?.isStaticObstacle() === true;
+        const enemy = this.enemies.find(item => item.getSprite() === candidate);
+        return !!enemy && (enemy.ai.layer ?? 0) === this.getPlayerLayer() && enemy.isStaticObstacle();
+      });
   }
 
   /**
@@ -512,7 +526,7 @@ export class AISystem implements AISystemAPI {
         const range = enemy.config.profile.hearingRange * this.passiveRange(enemy) * this.context.hearingRangeMult;
         const distance = Math.hypot(this.playerPos.x - ai.position.x, this.playerPos.y - ai.position.y);
         if (distance <= range) {
-          const clear = hasLineOfSight(this.occluders, ai.position, this.playerPos);
+          const clear = this.visibleFrom(enemy, this.playerPos, this.getPlayerLayer(), range);
           this.raysThisFrame++;
           if (distance <= range * (clear ? 1 : enemy.config.hearing.wallFactor) &&
               !this.trySuppressHearingDiscovery(enemy.id)) {
@@ -537,6 +551,7 @@ export class AISystem implements AISystemAPI {
   postUpdate(deltaMs: number): void {
     if (this.pendingRuntimeRestore) throw new Error('AI restore is not finished');
     const dtMs = Math.min(deltaMs, GAME_CONSTANTS.AI.DT_CLAMP_MS);
+    if (this.walk.surface) for (const enemy of this.enemies) this.resolveSurfaceMotion(enemy);
     // WORLD_STEP runs at Arcade's fixed cadence, often half the display rate. Sprite
     // positions have now been resolved by Arcade POST_UPDATE. Frames with no physics
     // step retain the last resolved speed instead of alternating walk/idle at 120Hz.
@@ -555,18 +570,56 @@ export class AISystem implements AISystemAPI {
     }
   }
 
+  /** Arcade resolves flat walls. Before measuring motion or separating contacts,
+   * keep the resolved displacement on a legal floor and slide against deck rails. */
+  private resolveSurfaceMotion(enemy: Enemy): void {
+    const ai = enemy.ai, from = ai.position, sprite = enemy.getSprite();
+    if (sprite.x === from.x && sprite.y === from.y) return;
+    const layer = ai.layer ?? 0, half = enemy.config.bodySize / 2;
+    const next = surfaceBodyStep(this.walk, from, sprite, layer, half);
+    if (next >= 0) {
+      ai.layer = next;
+      return;
+    }
+    const preferX = Math.abs(sprite.x - from.x) >= Math.abs(sprite.y - from.y);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const xOnly = attempt === 0 ? preferX : !preferX;
+      this.scratch.x = xOnly ? sprite.x : from.x;
+      this.scratch.y = xOnly ? from.y : sprite.y;
+      if (this.scratch.x === from.x && this.scratch.y === from.y) continue;
+      const slide = surfaceBodyStep(this.walk, from, this.scratch, layer, half);
+      if (slide < 0) continue;
+      ai.layer = slide;
+      this.resetSprite(sprite, this.scratch.x, this.scratch.y);
+      return;
+    }
+    this.resetSprite(sprite, from.x, from.y);
+  }
+
+  private resetSprite(sprite: Phaser.Physics.Arcade.Image, x: number, y: number): void {
+    const body = sprite.body as Phaser.Physics.Arcade.Body;
+    const vx = body.velocity.x, vy = body.velocity.y;
+    body.reset(x, y);
+    if (this.walk.surface) this.syncSurfaceBody(sprite);
+    body.velocity.set(vx, vy);
+  }
+
+  /** Arcade reset() uses the image's top-left, ignoring the collider offset of
+   * invisible proxies until the next physics step. Checkpoints can precede it. */
+  private syncSurfaceBody(sprite: Phaser.Physics.Arcade.Image): void {
+    const body = sprite.body as Phaser.Physics.Arcade.Body;
+    body.updateFromGameObject();
+    body.prev.copy(body.position);
+    body.prevFrame.copy(body.position);
+  }
+
   private registerContact(enemy: Enemy): void {
     const sprite = enemy.getSprite();
     this.contacts.push({
       id: enemy.id, position: sprite, size: enemy.config.bodySize,
+      get layer() { return enemy.ai.layer; },
       immovable: floorMotionFor(enemy.getForm()) !== 'motion_patrol', remaining: 0,
-      moveTo(x, y) {
-        const body = sprite.body as Phaser.Physics.Arcade.Body;
-        const vx = body.velocity.x;
-        const vy = body.velocity.y;
-        body.reset(x, y);
-        body.velocity.set(vx, vy);
-      },
+      moveTo: (x, y) => this.resetSprite(sprite, x, y),
     });
   }
 
@@ -579,6 +632,7 @@ export class AISystem implements AISystemAPI {
     const value: AIRuntimeState = { version: 1, signature: this.recoveryOptions.signature,
       rosterSignature: this.recoveryRosterSignature, runSeed: this.recoveryOptions.runSeed,
       randomState: this.recoveryRandom.exportState(), playerPos: copyRuntimeVector(this.playerPos),
+      ...(this.walk.surface ? { playerLayer: this.getPlayerLayer() } : {}),
       previousPlayerPos: copyRuntimeVector(this.previousPlayerPos), playerVel: copyRuntimeVector(this.playerVel),
       playerIsMoving: this.playerIsMoving, hasPreviousPlayerPos: this.hasPreviousPlayerPos,
       physicsElapsedMs: this.physicsElapsedMs, hearingRangeMult: this.context.hearingRangeMult,
@@ -594,10 +648,12 @@ export class AISystem implements AISystemAPI {
   validateRuntimeState(value: unknown): value is AIRuntimeState {
     if (!validateAIRuntimeState(value) || !this.recoveryOptions || !this.recoveryRandom
       || value.signature !== this.recoveryOptions.signature || value.runSeed !== this.recoveryOptions.runSeed
+      || (this.walk.surface ? value.playerLayer === undefined : !!value.playerLayer)
       || value.rosterSignature !== this.recoveryRosterSignature) return false;
     return value.enemies.every(entry => {
       const enemy = this.findEnemy(entry.id);
-      return !!enemy && enemy.supportsRuntimeRecovery() && validateEnemyAIBindings(enemy.ai, entry.state);
+      return !!enemy && enemy.supportsRuntimeRecovery() && validateEnemyAIBindings(enemy.ai, entry.state)
+        && validAISurfacePose(this.walk, entry);
     });
   }
 
@@ -632,6 +688,7 @@ export class AISystem implements AISystemAPI {
       enemy.ai.perceptionRangeMult = 1;
     }
     Object.assign(this.playerPos, state.playerPos);
+    this.setPlayerLayer(state.playerLayer ?? 0);
     Object.assign(this.previousPlayerPos, state.previousPlayerPos);
     Object.assign(this.playerVel, state.playerVel);
     this.playerIsMoving = state.playerIsMoving;
@@ -662,6 +719,12 @@ export class AISystem implements AISystemAPI {
   }
 
   // ------------------------------------------------------------------ queries
+
+  getLayer(id: string): number { return this.findEnemy(id)?.ai.layer ?? 0; }
+  getPlayerLayer(): number { return this.context?.playerLayer ?? 0; }
+  setPlayerLayer(layer: number): void {
+    if (this.context) this.context.playerLayer = this.walk.surface && layer === 1 ? 1 : 0;
+  }
 
   getEnemies(): readonly EnemyView[] {
     return this.enemies;
@@ -791,7 +854,7 @@ export class AISystem implements AISystemAPI {
       const distanceSq = dx * dx + dy * dy;
       if (distanceSq > nearestSq) continue;
       if (Math.abs(shortestArc(Math.atan2(dy, dx) - ai.facingAngle)) > enemy.config.sight.halfAngleCore) continue;
-      if (!hasLineOfSight(this.occluders, ai.position, pos)) continue;
+      if (!this.visibleFrom(enemy, pos, 0, Math.sqrt(nearestSq))) continue;
       nearest = pos;
       nearestSq = distanceSq;
     }
@@ -808,7 +871,7 @@ export class AISystem implements AISystemAPI {
       if (range <= 0) continue;
       const distance = Math.hypot(pos.x - ai.position.x, pos.y - ai.position.y);
       if (distance > range) continue;
-      const audibleRange = range * (hasLineOfSight(this.occluders, ai.position, pos) ? 1 : enemy.config.hearing.wallFactor);
+      const audibleRange = range * (this.visibleFrom(enemy, pos, 0, range) ? 1 : enemy.config.hearing.wallFactor);
       if (distance > audibleRange) continue;
       if (pathBounded && (!this.walk || !collectToolRevealSnapshot(pos, audibleRange, this.walk, [ai.position], []).enemyPositions.length)) continue;
       ai.pendingNoiseLevel = 'suspicious';
@@ -825,14 +888,21 @@ export class AISystem implements AISystemAPI {
     const ai = enemy.ai;
     const sprite = enemy.getSprite();
     const body = sprite.body as Phaser.Physics.Arcade.Body;
-    const fraction = bodyDisplacementFraction(this.walk, body.center, body.halfWidth, body.halfHeight, dx, dy);
+    const fraction = bodyDisplacementFraction(physicalGrid(this.walk), body.center, body.halfWidth, body.halfHeight, dx, dy);
     const newX = sprite.x + (fraction > 0 ? dx * fraction : 0);
     const newY = sprite.y + (fraction > 0 ? dy * fraction : 0);
+    if (this.walk.surface) {
+      this.scratch.x = newX; this.scratch.y = newY;
+      const layer = surfaceBodyStep(this.walk, sprite, this.scratch, ai.layer ?? 0, body.halfWidth);
+      if (layer < 0) return;
+      ai.layer = layer;
+    }
 
     // `Body.reset()` moves both the physics body and its Game Object in one call and
     // zeroes velocity - a plain `sprite.setPosition()` would leave the Arcade body where
     // it was, and the two would fight on the next physics step.
     body.reset(newX, newY);
+    if (this.walk.surface) this.syncSurfaceBody(sprite);
     ai.position.x = newX;
     ai.position.y = newY;
   }
@@ -1066,6 +1136,13 @@ export class AISystem implements AISystemAPI {
     return enemy.ai.perceptionRangeMult * (recognition > 1 ? recognition * effort : Math.min(recognition, effort));
   }
 
+  private visibleFrom(enemy: Enemy, target: Vector2, targetLayer: number, range: number): boolean {
+    const from = enemy.ai.position;
+    if (!this.walk?.surface) return hasLineOfSight(this.occluders, from, target, range);
+    return Math.hypot(target.x - from.x, target.y - from.y) <= range &&
+      surfaceRay(this.walk.surface, from, target, enemy.ai.layer, targetLayer);
+  }
+
   /**
    * Fills `this.perception` for one enemy. Exactly one raycast, and only when the player
    * is close enough for either sense to possibly reach (rule P2).
@@ -1097,7 +1174,7 @@ export class AISystem implements AISystemAPI {
 
     out.rayCast = rangeMult > 0 && distance <= rayRange;
     out.hasLineOfSight = out.rayCast
-      ? hasLineOfSight(this.occluders, ai.position, this.playerPos, rayRange)
+      ? this.visibleFrom(enemy, this.playerPos, this.getPlayerLayer(), rayRange)
       : false;
     if (out.rayCast) this.raysThisFrame++;
 
@@ -1248,7 +1325,7 @@ export class AISystem implements AISystemAPI {
     const ai = enemy.ai;
     clearPath(enemy);
 
-    if (import.meta.env.DEV && ai.pathFailCount === 1) {
+    if (import.meta.env?.DEV && ai.pathFailCount === 1) {
       console.warn(
         `[AISystem] ${enemy.id} (${ai.state}) found no path to ` +
           `${Math.round(ai.pathRequestTarget.x)},${Math.round(ai.pathRequestTarget.y)}`
@@ -1281,6 +1358,8 @@ export class AISystem implements AISystemAPI {
     return {
       random: this.recoveryRandom ? () => this.recoveryRandom!.next() : undefined,
       occluders: this.occluders,
+      surface: this.walk.surface,
+      playerLayer: 0,
       movementOccluders: this.movementOccluders,
       pathfinder: this.pathfinder,
       enemies: this.enemies,
@@ -1298,7 +1377,7 @@ export class AISystem implements AISystemAPI {
       emitLost: (enemy) => this.emitLost(enemy),
       cue: (enemy, id) => this.emitCue(enemy, id),
       warn: (message) => {
-        if (import.meta.env.DEV) console.warn(`[AISystem] ${message}`);
+        if (import.meta.env?.DEV) console.warn(`[AISystem] ${message}`);
       },
     };
   }
@@ -1309,7 +1388,7 @@ export class AISystem implements AISystemAPI {
     this.scratch.x = (spawn.spawn.col + 0.5) * tileSize;
     this.scratch.y = (spawn.spawn.row + 0.5) * tileSize;
 
-    if (!this.walk.isWalkable(spawn.spawn.col, spawn.spawn.row)) {
+    if (!floorAtSpawn(this.walk, spawn, this.scratch)) {
       const recovered = this.pathfinder.findNearestWalkable(
         this.scratch.x,
         this.scratch.y,
@@ -1324,6 +1403,10 @@ export class AISystem implements AISystemAPI {
     const enemy = createEnemy(this.scene, spawn, createEnemyTypeConfig(spawn.type, spawn.form, spawn.patrolRules), this.scratch, {
       depth: ENEMY_DEPTH, bodyOnly: this.bodyOnly,
     });
+    if (this.walk.surface) {
+      enemy.ai.layer = 0;
+      this.syncSurfaceBody(enemy.getSprite());
+    }
 
     // Stagger the perception phase so several enemies never raycast on the same frame.
     enemy.ai.perceptionAccumMs = total > 0 ? (index * GAME_CONSTANTS.AI.PERCEPTION_TICK_MS) / total : 0;
@@ -1446,7 +1529,7 @@ export class AISystem implements AISystemAPI {
         const other = ally.ai;
         if (ally === enemy || other.pendingDamage || other.pendingNoiseLevel || other.investigatingLure ||
           (other.state !== AIState.PATROL && other.state !== AIState.RETURN)) continue;
-        if (!hasLineOfSight(this.occluders, ai.position, other.position, call)) continue;
+        if (!this.visibleFrom(enemy, other.position, other.layer ?? 0, call)) continue;
         eligible.push(ally);
       }
       const limit = enemy.spawnData.patrolRules?.callLimit;

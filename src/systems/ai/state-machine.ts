@@ -20,6 +20,7 @@ import type { AIContext } from '@/systems/ai/context';
 import { clearPath, nearestWaypointIndex } from '@/systems/ai/behaviors';
 import { clamp, degToRad, lerp, shortestArc } from '@/utils/math';
 import { hasLineOfSight } from '@/utils/grid-raycast';
+import { surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
 
 /** How escalated a state reads to the outside world (contract E1). */
 export function alertLevelOf(state: AIState): AlertLevel {
@@ -72,7 +73,7 @@ export function stepFsm(enemy: Enemy, p: Perception, tickDtMs: number, ctx: AICo
     ai.targetingDecoy = false;
     ai.investigatingLure = false;
     ai.detection = 1;
-    setLastSeen(enemy, ai.pendingDamagePos.x, ai.pendingDamagePos.y, ctx.playerVel);
+    setLastSeen(enemy, ai.pendingDamagePos.x, ai.pendingDamagePos.y, ctx.playerVel, ctx.playerLayer);
     ai.losGraceMs = 0;
     if (ai.state !== AIState.CHASE) transitionTo(enemy, AIState.CHASE, ctx);
     else if (wasLure) emitRealChaseTarget(enemy, ctx);
@@ -84,7 +85,7 @@ export function stepFsm(enemy: Enemy, p: Perception, tickDtMs: number, ctx: AICo
   // Damage (priority 1) remains authoritative even while escalation is suppressed.
   if (ai.detection >= 1 && p.visible && !ai.escalationSuppressed) {
     const target = sightTargetPos(enemy, ctx);
-    setLastSeen(enemy, target.x, target.y, target === ctx.playerPos ? ctx.playerVel : null);
+    setLastSeen(enemy, target.x, target.y, target === ctx.playerPos ? ctx.playerVel : null, ai.targetingDecoy ? 0 : ctx.playerLayer);
     ai.losGraceMs = 0;
     if (ai.state !== AIState.CHASE) transitionTo(enemy, AIState.CHASE, ctx);
     return;
@@ -98,7 +99,7 @@ export function stepFsm(enemy: Enemy, p: Perception, tickDtMs: number, ctx: AICo
     !ai.escalationSuppressed
   ) {
     const target = sightTargetPos(enemy, ctx);
-    setLastSeen(enemy, target.x, target.y, target === ctx.playerPos ? ctx.playerVel : null);
+    setLastSeen(enemy, target.x, target.y, target === ctx.playerPos ? ctx.playerVel : null, ai.targetingDecoy ? 0 : ctx.playerLayer);
     transitionTo(enemy, AIState.CHASE, ctx);
     return;
   }
@@ -110,7 +111,8 @@ export function stepFsm(enemy: Enemy, p: Perception, tickDtMs: number, ctx: AICo
     ai.pendingNoiseLevel = null;
     // A noise says "something happened over there", not "the player is moving that way":
     // no velocity to extrapolate from.
-    setLastSeen(enemy, ai.pendingNoisePos.x, ai.pendingNoisePos.y, null);
+    setLastSeen(enemy, ai.pendingNoisePos.x, ai.pendingNoisePos.y, null,
+      !ai.investigatingLure && ctx.playerLayer && ctx.surface && validSurfaceLayer(ctx.surface, ai.pendingNoisePos, 1) ? 1 : 0);
     if (ai.state === AIState.CHASE) {
       ai.losGraceMs = 0;
     } else if (ai.state === AIState.ALERT) {
@@ -195,7 +197,7 @@ function applyDowngrades(enemy: Enemy, p: Perception, tickDtMs: number, ctx: AIC
       if (p.visible) {
         ai.losGraceMs = 0;
         const target = sightTargetPos(enemy, ctx);
-        setLastSeen(enemy, target.x, target.y, target === ctx.playerPos ? ctx.playerVel : null);
+        setLastSeen(enemy, target.x, target.y, target === ctx.playerPos ? ctx.playerVel : null, ai.targetingDecoy ? 0 : ctx.playerLayer);
         return;
       }
       ai.losGraceMs += tickDtMs;
@@ -323,7 +325,7 @@ function applyHearingAlertPush(enemy: Enemy, p: Perception, ctx: AIContext): boo
 
   setHearingInvestigatePos(enemy, ctx);
   if (ai.investigatePos) {
-    setLastSeen(enemy, ai.investigatePos.x, ai.investigatePos.y, null);
+    setLastSeen(enemy, ai.investigatePos.x, ai.investigatePos.y, null, ai.lastSeenPlayerLayer);
   }
   transitionTo(enemy, AIState.ALERT, ctx);
   return true;
@@ -369,13 +371,22 @@ export function buildSearchPoints(
   }
   let count = 0;
 
-  if (ctx.pathfinder.findNearestWalkable(originX, originY, points[count]!)) count++;
+  // A ground projection of a sighting on the deck can land directly underneath it.
+  // Keep the search on the observed floor even after losing sight of the player.
+  const searchPoint = (x: number, y: number, out: Vector2) => {
+    if (ctx.surface && ai.lastSeenPlayerLayer) {
+      out.x = x; out.y = y;
+      return validSurfaceLayer(ctx.surface, out, 1);
+    }
+    return ctx.pathfinder.findNearestWalkable(x, y, out);
+  };
+  if (searchPoint(originX, originY, points[count]!)) count++;
 
   const velocity = ai.lastSeenPlayerVel;
   if (velocity && (velocity.x !== 0 || velocity.y !== 0)) {
     const aheadX = originX + velocity.x * config.EXTRAPOLATE_SEC;
     const aheadY = originY + velocity.y * config.EXTRAPOLATE_SEC;
-    if (ctx.pathfinder.findNearestWalkable(aheadX, aheadY, points[count]!)) {
+    if (searchPoint(aheadX, aheadY, points[count]!)) {
       const first = points[0]!;
       const spread = Math.hypot(points[count]!.x - first.x, points[count]!.y - first.y);
       if (count === 0 || spread > config.ARRIVE_EPSILON) count++;
@@ -386,7 +397,7 @@ export function buildSearchPoints(
   const radius = config.SEARCH_SPREAD * (0.5 + (ctx.random ?? Math.random)() * 0.5);
   if (
     count < points.length &&
-    ctx.pathfinder.findNearestWalkable(
+    searchPoint(
       originX + Math.cos(angle) * radius,
       originY + Math.sin(angle) * radius,
       points[count]!
@@ -407,8 +418,9 @@ export function buildSearchPoints(
  * Allocates on the very first sighting only - these two vectors then live for the
  * lifetime of the enemy.
  */
-function setLastSeen(enemy: Enemy, x: number, y: number, velocity: Readonly<Vector2> | null): void {
+function setLastSeen(enemy: Enemy, x: number, y: number, velocity: Readonly<Vector2> | null, layer = 0): void {
   const ai = enemy.ai;
+  if (ai.layer !== undefined) ai.lastSeenPlayerLayer = layer;
   if (!ai.lastSeenPlayerPos) ai.lastSeenPlayerPos = { x, y };
   else {
     ai.lastSeenPlayerPos.x = x;
@@ -437,7 +449,8 @@ function sightTargetPos(enemy: Enemy, ctx: AIContext): Readonly<Vector2> {
     const dx = decoy.x - enemy.ai.position.x;
     const dy = decoy.y - enemy.ai.position.y;
     const insideCone = Math.abs(shortestArc(Math.atan2(dy, dx) - enemy.ai.facingAngle)) <= enemy.config.sight.halfAngleCore;
-    if (dx * dx + dy * dy <= range * range && insideCone && hasLineOfSight(ctx.occluders, enemy.ai.position, decoy)) {
+    if (dx * dx + dy * dy <= range * range && insideCone &&
+      (ctx.surface ? surfaceRay(ctx.surface, enemy.ai.position, decoy, enemy.ai.layer) : hasLineOfSight(ctx.occluders, enemy.ai.position, decoy))) {
       enemy.ai.targetingDecoy = true;
       enemy.ai.investigatingLure = true;
       return decoy;
@@ -471,6 +484,8 @@ function setInvestigatePos(enemy: Enemy, ctx: AIContext, x: number, y: number, j
     ai.investigatePos.x = targetX;
     ai.investigatePos.y = targetY;
   }
+  if (ctx.surface) ai.lastSeenPlayerLayer = !ai.investigatingLure && ctx.playerLayer &&
+    validSurfaceLayer(ctx.surface, ai.investigatePos, 1) ? 1 : 0;
 }
 
 /**

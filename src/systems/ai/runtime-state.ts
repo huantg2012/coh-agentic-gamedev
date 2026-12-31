@@ -3,6 +3,10 @@ import { validateEnemyRuntimeState, type Enemy, type EnemyRuntimeState } from '@
 import type { EnemyAIState, EnemyAIRuntimeState } from '@/types/ai-types';
 import { AIState, type Vector2 } from '@/types/game-types';
 import { copyRuntimeVector, runtimeFacing, runtimeInteger, runtimeNumber, runtimeRecord, runtimeVector } from '@/systems/ai/runtime-validation';
+import { validSurfaceLayer } from '@/generation/world-study/rift-surface';
+import type { WalkGrid } from '@/types/map-types';
+import { bodyHasSupport } from './physical-grid';
+import { physicalGrid } from './surface-navigation';
 
 export interface AIRuntimeRecoveryOptions {
   readonly runSeed: number;
@@ -25,6 +29,7 @@ export interface AIRuntimeState {
   readonly runSeed: number;
   readonly randomState: number;
   readonly playerPos: Vector2;
+  readonly playerLayer?: number;
   readonly previousPlayerPos: Vector2;
   readonly playerVel: Vector2;
   readonly playerIsMoving: boolean;
@@ -55,6 +60,8 @@ function validEnemyAIState(value: unknown): value is EnemyAIRuntimeState {
     || (value.patrolDir !== 1 && value.patrolDir !== -1)
     || !['none', 'suspicious', 'alert', 'chase'].includes(value.lastEmittedLevel as string)
     || (value.pendingNoiseLevel !== null && value.pendingNoiseLevel !== 'suspicious' && value.pendingNoiseLevel !== 'alert')) return false;
+  if ((value.layer !== undefined && !runtimeInteger(value.layer, 0, 1)) ||
+      (value.lastSeenPlayerLayer !== undefined && !runtimeInteger(value.lastSeenPlayerLayer, 0, 1))) return false;
   if (value.pounce !== undefined && (value.state !== AIState.CHASE || !runtimeRecord(value.pounce)
     || !runtimeNumber(value.pounce.angle, -Math.PI, Math.PI) || !runtimeNumber(value.pounce.elapsedMs, 0, 6000)
     || (value.pounce.landedMs !== undefined && !runtimeNumber(value.pounce.landedMs, 0, value.pounce.elapsedMs)))) return false;
@@ -80,6 +87,7 @@ export function validateAIRuntimeState(value: unknown): value is AIRuntimeState 
   if (!runtimeRecord(value) || value.version !== 1 || typeof value.signature !== 'string' || !value.signature
     || typeof value.rosterSignature !== 'string' || !value.rosterSignature || !runtimeInteger(value.runSeed, 0, 0xffffffff)
     || !runtimeInteger(value.randomState, 0, 0xffffffff) || !runtimeVector(value.playerPos)
+    || (value.playerLayer !== undefined && !runtimeInteger(value.playerLayer, 0, 1))
     || !runtimeVector(value.previousPlayerPos) || !runtimeVector(value.playerVel)
     || typeof value.playerIsMoving !== 'boolean' || typeof value.hasPreviousPlayerPos !== 'boolean'
     || !runtimeNumber(value.physicsElapsedMs, 0) || !runtimeNumber(value.hearingRangeMult, 0)
@@ -97,9 +105,26 @@ export function validateAIRuntimeState(value: unknown): value is AIRuntimeState 
   return true;
 }
 
+/** The position shared by AI and Arcade is ambiguous under a bridge. Validate
+ * the recorded floor and physical footprint against the reconstructed map. */
+export function validAISurfacePose(walk: WalkGrid, entry: AIRuntimeEnemy): boolean {
+  const { entity, state } = entry;
+  if (!walk.surface) return !state.layer && !state.lastSeenPlayerLayer;
+  const half = GAME_CONSTANTS.AI.BODY_SIZE / 2;
+  return state.layer !== undefined && validSurfaceLayer(walk.surface, entity.position, state.layer) &&
+    state.position.x === entity.position.x && state.position.y === entity.position.y &&
+    Math.abs(entity.bodyPosition.x + half - entity.position.x) < .001 &&
+    Math.abs(entity.bodyPosition.y + half - entity.position.y) < .001 &&
+    bodyHasSupport(physicalGrid(walk), entity.position, half, half);
+}
+
 export function exportEnemyAIState(enemy: Enemy): EnemyAIRuntimeState {
   const ai = enemy.ai;
   const values: Record<string, unknown> = {};
+  if (ai.layer !== undefined) {
+    values.layer = ai.layer;
+    values.lastSeenPlayerLayer = ai.lastSeenPlayerLayer ?? 0;
+  }
   if (ai.pounce) values.pounce = { ...ai.pounce };
   for (const key of numberFields) values[key] = ai[key];
   for (const key of integerFields) values[key] = ai[key];
@@ -140,6 +165,8 @@ export function validateEnemyAIBindings(ai: EnemyAIRuntimeBindings, state: Enemy
 /** No transitionTo, path generation, random draws, perception ticks, or event publication. */
 export function restoreEnemyAIState(enemy: Enemy, state: EnemyAIRuntimeState): void {
   const ai = enemy.ai;
+  ai.layer = state.layer;
+  ai.lastSeenPlayerLayer = state.lastSeenPlayerLayer;
   ai.pounce = state.pounce ? { ...state.pounce } : undefined;
   for (const key of numberFields) ai[key] = state[key];
   for (const key of integerFields) ai[key] = state[key];

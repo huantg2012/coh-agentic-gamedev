@@ -23,6 +23,7 @@ import type { Enemy } from '@/entities/enemy-factory';
 import type { AIContext } from '@/systems/ai/context';
 import { hasClearPath, hasLineOfSight } from '@/utils/grid-raycast';
 import { degToRad, quantizeFacing4, stepAngleToward } from '@/utils/math';
+import { guideSurfaceMove } from './surface-navigation';
 
 /** Reused every enemy, every frame. Never escapes this module. */
 const intent = {
@@ -202,7 +203,7 @@ function updateStationary(enemy: Enemy, ctx: AIContext): void {
       const decoy = ai.targetingDecoy ? ctx.decoyPos : null;
       const target = ai.losGraceMs === 0 ? (decoy ?? ctx.playerPos) : ai.lastSeenPlayerPos;
       if (target) lookAt(ai, target.x, target.y);
-      ai.engaged = !decoy && ai.losGraceMs === 0 &&
+      ai.engaged = !decoy && ai.losGraceMs === 0 && (ai.layer ?? 0) === (ctx.playerLayer ?? 0) &&
         distanceTo(ai, ctx.playerPos) <= GAME_CONSTANTS.AI.STANDOFF_DISTANCE;
       break;
     }
@@ -239,6 +240,10 @@ function updatePatrol(enemy: Enemy, ctx: AIContext): void {
   }
 
   const target = waypoints[ai.patrolIndex]!;
+  if (ai.layer) {
+    navigateTo(enemy, ctx, target.x, target.y, enemy.config.speeds[AIState.PATROL]);
+    return;
+  }
   if (distanceTo(ai, target) <= config.ARRIVE_EPSILON) {
     ai.waypointPauseMs = route.pauseMs ?? config.WAYPOINT_PAUSE_MS;
     ai.scanIndex = 0;
@@ -253,7 +258,7 @@ function updatePatrol(enemy: Enemy, ctx: AIContext): void {
   // aims through a wall.
   const speed = enemy.config.speeds[AIState.PATROL];
   if (!hasUsablePath(ai) && ai.currentPatrolLeg) resumePatrolLeg(enemy);
-  if (hasUsablePath(ai) && followPath(enemy, speed)) return;
+  if (hasUsablePath(ai) && followPath(enemy, speed, ctx)) return;
   steerTo(enemy, target.x, target.y, speed);
 }
 
@@ -280,8 +285,9 @@ function updateSuspicious(enemy: Enemy, ctx: AIContext): void {
     return;
   }
 
-  if (distanceTo(ai, target) > config.ARRIVE_EPSILON) {
-    navigateTo(enemy, ctx, target.x, target.y, enemy.config.speeds[AIState.SUSPICIOUS]);
+  const layer = ai.lastSeenPlayerLayer ?? 0;
+  if ((ai.layer ?? 0) !== layer || distanceTo(ai, target) > config.ARRIVE_EPSILON) {
+    navigateTo(enemy, ctx, target.x, target.y, enemy.config.speeds[AIState.SUSPICIOUS], layer);
     return;
   }
 
@@ -308,13 +314,14 @@ function updateAlert(enemy: Enemy, ctx: AIContext): void {
 
   if (ai.searchIndex < ai.searchPointCount) {
     const target = ai.searchPoints[ai.searchIndex]!;
-    if (distanceTo(ai, target) <= config.ARRIVE_EPSILON) {
+    const layer = ai.lastSeenPlayerLayer ?? 0;
+    if ((ai.layer ?? 0) === layer && distanceTo(ai, target) <= config.ARRIVE_EPSILON) {
       ai.searchHoldMs = config.SEARCH_HOLD_MS;
       ai.scanPhaseMs = 0;
       clearPath(enemy);
       return;
     }
-    navigateTo(enemy, ctx, target.x, target.y, enemy.config.speeds[AIState.ALERT]);
+    navigateTo(enemy, ctx, target.x, target.y, enemy.config.speeds[AIState.ALERT], layer);
     return;
   }
 
@@ -347,6 +354,13 @@ function updateChase(enemy: Enemy, ctx: AIContext): void {
 
   const rules = enemy.spawnData.patrolRules;
   const effort = pursuitEffort(enemy);
+  const layer = (sees ? ctx.playerLayer : ai.lastSeenPlayerLayer) ?? 0;
+  if ((ai.layer ?? 0) !== layer) {
+    ai.pounce = undefined;
+    ai.engaged = false;
+    navigateTo(enemy, ctx, target.x, target.y, enemy.config.speeds[AIState.CHASE] * effort, layer);
+    return;
+  }
   if (rules?.pounceSpeed && enemy.getForm().substrate === 'mammal_remnant' &&
       updatePounce(enemy, ctx, rules, distance, sees, effort === 1)) return;
 
@@ -367,7 +381,7 @@ function updateChase(enemy: Enemy, ctx: AIContext): void {
   }
 
   const speed = enemy.config.speeds[AIState.CHASE] * effort;
-  if (rules && sees && distance > 43 && distance < 174 &&
+  if (!ai.layer && rules && sees && distance > 43 && distance < 174 &&
       (rules.interceptMs || rules.flankPx) && hasLineOfSight(ctx.occluders, ai.position, target)) {
     const kind = enemy.getForm().substrate;
     const dx = target.x - ai.position.x, dy = target.y - ai.position.y;
@@ -391,7 +405,7 @@ function updateChase(enemy: Enemy, ctx: AIContext): void {
       }
     }
   }
-  navigateTo(enemy, ctx, target.x, target.y, speed);
+  navigateTo(enemy, ctx, target.x, target.y, speed, layer);
 }
 
 /** A guard's speed and attention taper together away from its patrol.
@@ -417,7 +431,7 @@ function updatePounce(enemy: Enemy, ctx: AIContext, rules: NonNullable<Enemy['sp
     ai.pounce.elapsedMs += ctx.dtMs;
     if (ai.pounce.elapsedMs >= rules.cycleMs) ai.pounce = undefined;
   }
-  if (!ai.pounce && canLaunch && sees && distance >= 57 && distance <= 96 &&
+  if (!ai.layer && !ai.pounce && canLaunch && sees && distance >= 57 && distance <= 96 &&
       !ai.movementDirLocked && ai.externalSpeedMult > 0 && !ai.engaged &&
       hasLineOfSight(ctx.occluders, ai.position, ctx.playerPos)) {
     const lead = rules.interceptMs / 1000 * Math.min(1, 80 / Math.max(1, Math.hypot(ctx.playerVel.x, ctx.playerVel.y)));
@@ -460,7 +474,7 @@ function updateReturn(enemy: Enemy, ctx: AIContext): void {
   }
 
   const target = waypoints[ai.patrolIndex]!;
-  if (distanceTo(ai, target) <= config.ARRIVE_EPSILON) {
+  if (!ai.layer && distanceTo(ai, target) <= config.ARRIVE_EPSILON) {
     ctx.requestState(enemy, AIState.PATROL);
     return;
   }
@@ -489,11 +503,23 @@ function navigateTo(
   ctx: AIContext,
   targetX: number,
   targetY: number,
-  speed: number
+  speed: number,
+  targetLayer = 0
 ): void {
   const ai = enemy.ai;
   scratchTarget.x = targetX;
   scratchTarget.y = targetY;
+
+  if (ctx.surface) {
+    if (guideSurfaceMove(ctx.surface, ai.position, ai.layer ?? 0, scratchTarget, targetLayer)) {
+      clearPath(enemy);
+      ai.pathRequestPending = false;
+      steerTo(enemy, scratchTarget.x, scratchTarget.y, speed);
+      return;
+    }
+    targetX = scratchTarget.x;
+    targetY = scratchTarget.y;
+  }
 
   const clearance = GAME_CONSTANTS.AI.BODY_SIZE;
   if (
@@ -515,7 +541,7 @@ function navigateTo(
     requestPath(enemy, targetX, targetY);
   }
 
-  if (following && followPath(enemy, speed)) return;
+  if (following && followPath(enemy, speed, ctx)) return;
   steerTo(enemy, targetX, targetY, speed);
 }
 
@@ -530,7 +556,7 @@ function requestPath(enemy: Enemy, targetX: number, targetY: number): void {
 }
 
 /** Advances along the current path. Returns false once it has been walked out. */
-function followPath(enemy: Enemy, speed: number): boolean {
+function followPath(enemy: Enemy, speed: number, ctx: AIContext): boolean {
   const ai = enemy.ai;
   const points = ai.pathPoints;
   if (!points) return false;
@@ -538,7 +564,10 @@ function followPath(enemy: Enemy, speed: number): boolean {
   const epsilon = GAME_CONSTANTS.AI.ARRIVE_EPSILON;
   while (ai.pathCursor < ai.pathLength) {
     const point = points[ai.pathCursor]!;
-    if (distanceTo(ai, point) > epsilon) {
+    const distance = distanceTo(ai, point);
+    // A turn within the arrival radius can still be the only way around a corner.
+    if (distance > epsilon || (ctx.surface && distance > 1 && ai.pathCursor + 1 < ai.pathLength &&
+      !hasClearPath(ctx.movementOccluders, ai.position, points[ai.pathCursor + 1]!, GAME_CONSTANTS.AI.BODY_SIZE))) {
       steerTo(enemy, point.x, point.y, speed);
       return true;
     }
@@ -625,7 +654,7 @@ function applySeparation(enemy: Enemy, ctx: AIContext): void {
   let pushY = 0;
 
   for (const other of ctx.enemies) {
-    if (other === enemy) continue;
+    if (other === enemy || (other.ai.layer ?? 0) !== (ai.layer ?? 0)) continue;
     const deltaX = ai.position.x - other.ai.position.x;
     const deltaY = ai.position.y - other.ai.position.y;
     const distance = Math.hypot(deltaX, deltaY);

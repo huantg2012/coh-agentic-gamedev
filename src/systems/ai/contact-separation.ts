@@ -1,6 +1,7 @@
 import { GAME_CONSTANTS } from '@/config/constants';
 import type { Vector2 } from '@/types/game-types';
 import type { WalkGrid } from '@/types/map-types';
+import { surfaceBodyStep } from './surface-navigation';
 
 /** Allocated at spawn. Position is the engine's live position, not a copied AI snapshot. */
 export interface ContactBody {
@@ -8,12 +9,21 @@ export interface ContactBody {
   readonly position: Readonly<Vector2>;
   readonly size: number;
   readonly immovable: boolean;
+  readonly layer?: number;
   remaining: number;
   moveTo(x: number, y: number): void;
 }
 
+const target: Vector2 = { x: 0, y: 0 };
+
 /** Check the swept square footprint, including void and out-of-bounds tiles. */
 function clearMove(body: ContactBody, grid: WalkGrid, x: number, y: number): boolean {
+  if (grid.surface) {
+    target.x = x;
+    target.y = y;
+    const layer = body.layer ?? 0;
+    return surfaceBodyStep(grid, body.position, target, layer, body.size / 2) === layer;
+  }
   const dx = x - body.position.x;
   const dy = y - body.position.y;
   const samples = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
@@ -66,6 +76,7 @@ export function separateContacts(bodies: readonly ContactBody[], grid: WalkGrid,
       const a = bodies[i]!;
       for (let j = i + 1; j < bodies.length; j++) {
         const b = bodies[j]!;
+        if ((a.layer ?? 0) !== (b.layer ?? 0)) continue;
         if (a.immovable && b.immovable) continue;
         const dx = a.position.x - b.position.x;
         const dy = a.position.y - b.position.y;
