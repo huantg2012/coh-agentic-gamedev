@@ -86,7 +86,7 @@ function dependencyHash(recipe: Omit<WorldProductionRecipeV3, 'package'>, materi
     ...(revision >= 12 ? { searchSitePolicy: recipe.searchSitePolicy, nativeSpatial: recipe.nativeSpatial } : {}),
     ...(revision === 13 ? {nativeConstruction:recipe.nativeConstruction,surfacePixelBudget:recipe.surfacePixelBudget,enemyMaterialVersion:recipe.enemyMaterialVersion,enemyMaterial:recipe.enemyMaterial,enemyDeployment:recipe.enemyDeployment} : {}),
     ...(revision >= 15 ? { districts: recipe.districts, relief: recipe.relief } : {}),
-    ...(revision === 16 ? { weather: recipe.weather } : {}),
+    ...(revision === 16 ? { weather: recipe.weather, watchRule: recipe.watchRule } : {}),
     ...(revision >= 14 ? {...(recipe.crystalView ? {crystalView:recipe.crystalView,...(recipe.crystalFamily?{crystalFamily:recipe.crystalFamily}:{})} : {}),nativeAuto:recipe.nativeAuto,automaticSupplyPolicy:recipe.automaticSupplyPolicy,surfacePixelBudget:recipe.surfacePixelBudget,enemyMaterialVersion:recipe.enemyMaterialVersion,enemyMaterial:recipe.enemyMaterial,enemyDeployment:recipe.enemyDeployment} : {}) });
 }
 /** Shared automatic route used by enabled worlds.
@@ -147,12 +147,20 @@ export function createR100DistrictRecipe(worldId: string, seed: number, grade: P
     dependencyHash: dependencyHash(frozen, previous.materials, 15) } };
 }
 
-/** Revision 16 is explicit so the two revision-15 site rules remain replayable. */
-export function createR100EnvironmentRecipe(worldId: string, seed: number, grade: PollutionGrade, original?: RiftWeather): WorldProductionRecipeV3 {
+/** Preserve the first weather-only previews, including their patrols, hash and draft base. */
+export function createR100WeatherPreviewRecipe(worldId: string, seed: number, grade: PollutionGrade, original?: RiftWeather): WorldProductionRecipeV3 {
   const { package: previous, ...base } = createR100DistrictRecipe(worldId, seed, grade);
   const frozen = { ...base, weather: original ? structuredClone(original) : createWeather(worldId, grade, seed) };
   return { ...frozen, package: { ...previous, algorithmRevision: 16,
     dependencyHash: dependencyHash(frozen, previous.materials, 16) } };
+}
+
+export function createR100EnvironmentRecipe(worldId: string, seed: number, grade: PollutionGrade, original?: RiftWeather): WorldProductionRecipeV3 {
+  const preview = createR100WeatherPreviewRecipe(worldId, seed, grade, original);
+  if (grade !== 'severe') return preview;
+  const { package: previous, ...base } = preview;
+  const frozen = { ...base, watchRule: 1 as const };
+  return { ...frozen, package: { ...previous, dependencyHash: dependencyHash(frozen, previous.materials, 16) } };
 }
 
 /** Only the workshop can request this pre-siteRule revision-15 preview.
@@ -242,6 +250,7 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     if (!value || typeof value !== 'object') return false;
     const recipe = value as WorldProductionRecipeV3, native = recipe.nativeDefinition, pack = recipe.package;
     const hunt = recipe.contentDefinition?.hunt;
+    if ('watchRule' in recipe && (pack?.algorithmRevision !== 16 || native?.grade !== 'severe' || recipe.watchRule !== 1)) return false;
     if (pack?.algorithmRevision === 16) {
       if (!validWeather(recipe.weather, true) || recipe.relief?.siteRule !== 2)
         return false;

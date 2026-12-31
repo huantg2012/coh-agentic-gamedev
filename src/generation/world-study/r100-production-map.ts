@@ -261,7 +261,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
     // Replaying an older departure still needs its original admission rule.
     const stableReversal = recipe.gradeDefinition.fieldSightPercent !== undefined;
     const deployed=deployR100Expedition(master,recipe.contentDefinition,recipe.searchSitePolicy,
-      recipe.automaticSupplyPolicy,context.retry,perimeter,stableReversal,recipe.districts),layout=deployed.layout;
+      recipe.automaticSupplyPolicy,context.retry,perimeter,stableReversal,recipe.districts,recipe.watchRule === 1),layout=deployed.layout;
     checkpoint();
     stageDiagnostics.deployment=deployed.diagnostics;stage='routes';
     context.observe?.('routes',attempt);
@@ -290,7 +290,11 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
     const surface = recipe.districts && recipe.relief
       ? compileRiftSurface(populated, recipe.districts, recipe.relief, geometrySeed, master.raster.cellHeight, crystal!.space.margin, deployed.diagnostics.patrolWindows, recipe.gradeDefinition.fieldSightPercent, recipe.weather)
       : undefined;
-    const finalLayout = surface ? {...populated, walkableMask:new TileGrid(populated.tileMap, surface)} : populated;
+    const furnished = surface ? {...populated, walkableMask:new TileGrid(populated.tileMap, surface)} : populated;
+    const finalLayout = deployed.placeAtForks?.(furnished) ?? furnished;
+    const replacedPatrols = finalLayout !== furnished
+      ? furnished.enemySpawns.filter((post, i) => post !== finalLayout.enemySpawns[i])
+      : undefined;
     if (surface) checkpoint();
     const native=serializeR100MasterWorld({...master,...(surface ? {surface} : {}),algorithmRevision:recipe.package.algorithmRevision,searchSites:deployed.searchSites,
       appearance:recipe.appearance,layout:finalLayout,diagnostics,...(crystal?{crystalSpace:crystal.space}:{}),
@@ -298,6 +302,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
     return{accepted:true,map:{sample:master.sample,layout:finalLayout,hostTileMap:master.hostTileMap,native,
       metadata:{world:recipe.package.id,space:recipe.nativeDefinition.id,contentFragmentTypeId:recipe.contentFragmentTypeId,
         requestedSeed:recipe.requestedSeed,effectiveSeed:layout.seed,attempt,rejected,
+        ...(replacedPatrols?.length ? {replacedPatrols} : {}),
         signature:checkpointChecksum({recipe,geometry:master.diagnostics.geometryFingerprint,content:deployed.diagnostics,nativeSpatial:diagnostics.nativeSpatial,...(surface ? {surface:surfaceReceipt(surface)} : {})}),
         bodySize:20,supportTileSize:8,hostTileSize:32,reachableBodySeats:Number(deployed.diagnostics.reachableBodySeats),extractionRoutePx:extraction.pathDistancePx}}};
   }catch(error){

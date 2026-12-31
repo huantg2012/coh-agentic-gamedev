@@ -65,6 +65,8 @@ export interface WorldProductionMap {
     readonly hostTileSize: number;
     readonly reachableBodySeats: number;
     readonly extractionRoutePx: number;
+    /** Only the original patrols moved after furnishing, for authoring comparisons. */
+    readonly replacedPatrols?: readonly import('@/types/map-types').EnemySpawnData[];
     readonly conditions?: ResolvedWorldConditions;
     readonly semantic?: ReturnType<typeof applySemanticDeployment>['diagnostics'];
     readonly fallbackUsed?: boolean;

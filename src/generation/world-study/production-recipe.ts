@@ -45,6 +45,8 @@ export interface WorldProductionRecipeV3 extends Omit<WorldProductionRecipeV1, '
   readonly districts?: import('./rift-districts').RiftDistrictPolicy;
   /** Revision 16 freezes both the visible front and its maximum outdoor sound masking. */
   readonly weather?: import('./rift-weather').RiftWeather;
+  /** Absent in early weather previews. Only heavy departures reposition patrols. */
+  readonly watchRule?: 1;
   readonly nativeAuto?: import('./native-auto-types').NativeAutoRuntimeInput;
   readonly automaticSupplyPolicy?: import('./automatic-supply-policy').R100AutomaticSupplyPolicy;
   readonly surfacePixelBudget?: 8388608;
