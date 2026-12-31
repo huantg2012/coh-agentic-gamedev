@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createWeather, weatherAt, weatherFloor } from '@/generation/world-study/rift-weather';
-import { type RiftSurface } from '@/generation/world-study/rift-surface';
+import { surfaceBlockCells, type RiftSurface } from '@/generation/world-study/rift-surface';
+import { facilityParts } from '@/generation/world-study/rift-facilities';
+import { createRiftRelief } from '@/generation/world-study/rift-relief';
+import { RIFT_DISTRICTS } from '@/generated/rift-districts';
 import { roofWeatherOrigin } from '@/dev/map-workshop/weather-spots';
 import { precipitation } from '@/systems/crystal/precipitation';
 import { fieldWeather } from '@/systems/crystal/field-weather';
+import { rainContact } from '@/systems/crystal/rift-roof';
+import { buildRiftStructures } from '@/systems/crystal/rift-structures';
 
 const scene = new T.Scene();
 const sun = new T.DirectionalLight(0xffffff, 2.5);
@@ -19,6 +24,7 @@ const s = {
   heights: new Float32Array(width ** 2).fill(12),
   cover: new Float32Array(width ** 2),
   ceiling: new Float32Array(width ** 2),
+  structures: [],
   decks: [
     {
       x: 463,
@@ -112,3 +118,75 @@ for (const world of ['crystal-fibre', 'cinder-ridge', 'ruptured-film']) {
   model.dispose();
 }
 console.log('雨、灰、晶雪在桥面与屋顶上方截断，光雾可复现，减弱动态和释放资源通过。');
+
+// Verify both diagonals against the actual sloping mesh. Only this test
+// casts rays. The field reads a single cell of the roof at an impact.
+for (const { worldId, archetype } of RIFT_DISTRICTS) {
+  const kit = facilityParts(createRiftRelief(worldId), archetype);
+  for (const axis of ['x', 'y'] as const) {
+    const roof = kit.roof({ x: 240, y: 272 }, axis, 'test', 96, 112);
+    const field: RiftSurface = {
+      ...s,
+      structures: [roof],
+      districts: { archetype, name: '', places: [], links: [] },
+      heights: s.heights.map((h, i) => h + Math.sin(i * 0.41) + 0.42 * Math.cos(i * 1.37)),
+      ceiling: new Float32Array(s.ceiling.length),
+      weather: { ...createWeather(worldId, 'severe', 156), sky: 'rain' },
+    };
+    surfaceBlockCells(field, roof, (i) => { field.ceiling[i] = roof.bottom; });
+    const meshes = buildRiftStructures(field);
+    const down = new T.Vector3(0, -1, 0);
+    for (const [dx, dz] of [[0, 4], [-18.3, -12.2], [17.2, 9.6], [23.4, 14.8]] as const) {
+      const x = roof.x + dx, z = roof.y + dz;
+      const proxy = weatherFloor(field, x, z);
+      const contact = rainContact(field, x, x, z, proxy, proxy);
+      assert(contact !== undefined && contact < proxy);
+      const ray = new T.Raycaster(new T.Vector3(x, contact + 0.2, z), down, 0, 0.21);
+      assert(
+        ray.intersectObjects(meshes, false).some(h => Math.abs(h.distance - 0.2) < 0.001),
+        worldId + ' impact did not land on the roof sheet',
+      );
+    }
+    const edge = roof.x + roof.sizeX / 2;
+    const inside = weatherFloor(field, edge - 2, roof.y);
+    const outside = weatherFloor(field, edge + 2, roof.y);
+    assert.equal(rainContact(field, edge - 2, edge + 2, roof.y, inside, outside), undefined);
+    assert.equal(rainContact(field, edge + 2, edge - 2, roof.y, outside, inside), undefined);
+    for (const m of meshes) {
+      m.geometry.dispose();
+      (m.material as T.Material).dispose();
+    }
+
+    // Production rain, both wind directions. Inspect the actual split
+    // between each descending streak and its short upward splash.
+    const rain = precipitation(scene);
+    const g = (scene.getObjectByName('rift/precipitation') as T.LineSegments).geometry;
+    const p = g.getAttribute('position');
+    let roofs = 0, crossings = 0, ground = 0;
+    for (let i = 0; i < 12; i++) {
+      const front = { ...weatherAt(field.weather!, i * 137), intensity: 100, wind: i % 2 ? 145 : -145 };
+      rain.update(front, camera, i * 0.137, field, 384);
+      for (let k = 0; k < g.drawRange.count; k += 2) {
+        const drop = p.getY(k) - p.getY(k + 1);
+        if (drop > 0.05) {
+          // At this wind speed even the slowest drop travels less than
+          // 0.8 units sideways for each unit of descent.
+          assert(Math.abs(p.getX(k + 1) - p.getX(k)) < drop * 0.81, 'streak stretched along a lip');
+        }
+        if (drop > -0.6) continue;
+        const x = p.getX(k), z = p.getZ(k);
+        const first = weatherFloor(field, p.getX(k - 2), z);
+        const end = weatherFloor(field, x, z);
+        assert(Math.abs(first - end) <= 5.001, 'splash projected beyond a lip');
+        const contact = rainContact(field, p.getX(k - 2), x, z, first, end);
+        assert(contact !== undefined && Math.abs(p.getY(k) - contact - 0.05) < 0.001, 'detached splash');
+        if (field.ceiling[Math.floor(z / field.unit) * width + Math.floor(x / field.unit)]) roofs++;
+        else if (end > 15) crossings++;
+        else ground++;
+      }
+    }
+    assert(roofs && crossings && ground, worldId + ' missing splash samples');
+    rain.dispose();
+  }
+}
+console.log('三地屋面与两种朝向已逐点核对。强横风下的屋面、桥面与地面水花均有支撑。');

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { RiftSurface } from '@/generation/world-study/rift-surface';
 import { weatherAt, weatherFloor } from '@/generation/world-study/rift-weather';
+import { rainContact } from './rift-roof';
 
 type Front = ReturnType<typeof weatherAt>;
 const wrap = (v: number, width: number) => v - Math.floor(v / width) * width;
@@ -74,11 +75,28 @@ export function precipitation(scene: T.Scene, model = false) {
         const tailFloor = surface ? weatherFloor(surface, tailX, z) : -Infinity;
         // Never stretch a segment through the lip of a deck, a cliff or a lintel.
         if (y <= tailFloor) continue;
-        const hit = Math.max(floor, tailFloor);
-        const tailY = Math.max(hit + 0.05, y + dt * v);
-        points.setXYZ(used++, x, y, z);
+        const falling = y + dt * v;
+        let hit = Math.max(floor, tailFloor);
+        const clipped = rain && !far && falling < hit;
+        const settle = clipped && surface !== undefined && !!surface.weather?.cycle;
+        let splash = clipped;
+        if (settle) {
+          const contact = rainContact(surface, x, tailX, z, floor, tailFloor);
+          if (contact === undefined) splash = false;
+          else {
+            if (y <= contact) continue;
+            hit = contact;
+            splash = falling < contact;
+          }
+        }
+        const tailY = Math.max(hit + 0.05, falling);
+        // Keep the wind angle even on the last fraction of the streak.
+        // Sliding the free end leaves the tested contact point in place.
+        if (settle && tailY >= y) continue;
+        const head = settle ? tailX + (x - tailX) * (y - tailY) / (y - falling) : x;
+        points.setXYZ(used++, head, y, z);
         points.setXYZ(used++, tailX, tailY, z);
-        if (rain && !far && y + dt * v < hit && q < 0.68) {
+        if (splash && q < 0.68) {
           // Brief crown at the impact, attached to this very drop.
           points.setXYZ(used++, tailX, tailY, z);
           points.setXYZ(used++, tailX + Math.sin(tau) * 1.15, tailY + 0.7 + q, z + Math.cos(tau) * 1.15);

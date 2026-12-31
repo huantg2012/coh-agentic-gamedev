@@ -8,6 +8,7 @@ import {
   type RiftDeck,
 } from '@/generation/world-study/rift-surface';
 import { finishes, Parts, type Point, type Vertex } from './rift-site-parts';
+import { roofDivisions, roofLift } from './rift-roof';
 export { bindStructureWeather } from './rift-site-parts';
 
 /** The workshop and the field build the same three batches. All dimensions
@@ -45,17 +46,11 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
    * salvaged hull at both ends. The six-unit lintel includes every fitting.
    * Its bearing face always stays above the keeper's passage and window. */
   function roof(p: Point, l: number, w: number, base: number) {
-    const columns = Math.ceil(l / 8),
-      rows = Math.ceil(w / 8);
+    const columns = roofDivisions(l),
+      rows = roofDivisions(w);
     const rx = l / 2,
       rz = w / 2;
-    const height = (u: number, v: number) => {
-      const t = Math.abs(v) / rz,
-        end = Math.abs(u) / rx;
-      if (grove) return 1.32 + 3.06 * (1 - t * t);
-      if (kiln) return 1.42 + 1.59 * (1 - t);
-      return 1.14 + 1.63 * (1 - t * t) + 1.69 * end ** 3;
-    };
+    const height = (u: number, v: number) => roofLift(profile, u, v, rx, rz);
     const rim: Point = (x, z, h) => {
       // Recede into the plan at the corners. The front and rear edges are
       // within the eave, beyond the two actual rows of uprights.
