@@ -76,6 +76,13 @@ if (!flags.length) {
   const command = fileURLToPath(new URL('generation-triplets.mjs', import.meta.url));
   const tables = execFileSync(process.execPath, [command, resolve(path + '.csv')], { encoding: 'utf8' });
   assert(read(path + '.md').includes(tables.trim()), 'Recompute the final paired timing tables');
+  const sweep = 'rift-generation-r16-sweep';
+  const outputs = (name) => rows(name).map((r) =>
+    [key(r), r.revision, r.effectiveSeed, r.retries, r.identity, r.wireSha256]);
+  assert.deepEqual(outputs(sweep), outputs(path), 'Changed worker output during the patrol sweep comparison');
+  const sweepReport = fileURLToPath(new URL('generation-cost-report.mjs', import.meta.url));
+  const pairs = execFileSync(process.execPath, [sweepReport, resolve(sweep + '.csv')], { encoding: 'utf8' });
+  assert(read(path + '.md').includes(pairs.trim()), 'Recompute the patrol sweep comparison');
 }
 console.log(
   'Checked',
