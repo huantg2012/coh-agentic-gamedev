@@ -1,6 +1,7 @@
 import { BASIN_FAUNA } from '@/generated/basin-fauna';
 import { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
+import { createRiftRelief, validRiftRelief } from './rift-relief';
 import { createRiftDistrictPolicy, validRiftDistrictPolicy } from './rift-districts';
 import { createHunt, validHunt } from './field-pressure';
 import { FIELD_CURVES } from '@/generated/rift-field-pressure';
@@ -83,7 +84,7 @@ function dependencyHash(recipe: Omit<WorldProductionRecipeV3, 'package'>, materi
     ...(revision === 11 ? { searchSitePolicy: recipe.searchSitePolicy, augmentationPolicy: recipe.augmentationPolicy } : {}),
     ...(revision >= 12 ? { searchSitePolicy: recipe.searchSitePolicy, nativeSpatial: recipe.nativeSpatial } : {}),
     ...(revision === 13 ? {nativeConstruction:recipe.nativeConstruction,surfacePixelBudget:recipe.surfacePixelBudget,enemyMaterialVersion:recipe.enemyMaterialVersion,enemyMaterial:recipe.enemyMaterial,enemyDeployment:recipe.enemyDeployment} : {}),
-    ...(revision === 15 ? { districts: recipe.districts } : {}),
+    ...(revision === 15 ? { districts: recipe.districts, relief: recipe.relief } : {}),
     ...(revision >= 14 ? {...(recipe.crystalView ? {crystalView:recipe.crystalView,...(recipe.crystalFamily?{crystalFamily:recipe.crystalFamily}:{})} : {}),nativeAuto:recipe.nativeAuto,automaticSupplyPolicy:recipe.automaticSupplyPolicy,surfacePixelBudget:recipe.surfacePixelBudget,enemyMaterialVersion:recipe.enemyMaterialVersion,enemyMaterial:recipe.enemyMaterial,enemyDeployment:recipe.enemyDeployment} : {}) });
 }
 /** Shared automatic route used by enabled worlds.
@@ -139,7 +140,7 @@ export function createR100AutomaticRecipe(worldId:string,seed:number,grade:Pollu
 /** Explicit revision boundary. Revision 14, including its early graded variants, remains reproducible. */
 export function createR100DistrictRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
   const { package: previous, ...original } = createR100AutomaticRecipe(worldId, seed, grade, true, true);
-  const frozen = { ...original, districts: createRiftDistrictPolicy(worldId) };
+  const frozen = { ...original, districts: createRiftDistrictPolicy(worldId), relief: createRiftRelief(worldId) };
   return { ...frozen, package: { ...previous, algorithmRevision: 15,
     dependencyHash: dependencyHash(frozen, previous.materials, 15) } };
 }
@@ -223,8 +224,8 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     const hunt = recipe.contentDefinition?.hunt;
     if (pack?.algorithmRevision === 15) {
       if (hunt?.version !== 2 || !supportsFirstPerson(native?.profile) || recipe.crystalView !== currentView[native.profile] ||
-          !validRiftDistrictPolicy(recipe.districts, native.profile)) return false;
-    } else if ('districts' in recipe) return false;
+          !validRiftDistrictPolicy(recipe.districts, native.profile) || !validRiftRelief(recipe.relief, native.profile)) return false;
+    } else if ('districts' in recipe || 'relief' in recipe) return false;
     if (hunt !== undefined && (!recipe.crystalFamily || !supportsFirstPerson(native?.profile)
         || !validHunt(hunt, native.profile, native.grade, recipe.contentDefinition.enemy_count)
         || recipe.nativeAuto?.policy.targetWalkAreaPx2 !== hunt.patrol.area

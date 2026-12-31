@@ -23,7 +23,9 @@ export class TileGrid implements OccluderGrid, WalkGrid {
   private readonly data: Uint8Array;
   private _version = 0;
 
-  constructor(map: TileMapData) {
+  constructor(map: TileMapData, readonly surface?: import('@/generation/world-study/rift-surface').RiftSurface) {
+    if (surface && (surface.cols !== map.cols || surface.rows !== map.rows || surface.unit !== map.tileSize))
+      throw new Error('Surface dimensions differ from the walking grid');
     this.cols = map.cols;
     this.rows = map.rows;
     this.tileSize = map.tileSize;
@@ -62,7 +64,9 @@ export class TileGrid implements OccluderGrid, WalkGrid {
 
   isWalkable(col: number, row: number): boolean {
     const tile = this.getTile(col, row);
-    return tile === TileType.FLOOR || tile === TileType.FRACTURE;
+    if (tile !== TileType.FLOOR && tile !== TileType.FRACTURE) return false;
+    const i = row * this.cols + col;
+    return !this.surface || (!this.surface.blocked[i] && !this.surface.ramps[i]);
   }
 
   /** True when the world position falls inside a walkable tile. */

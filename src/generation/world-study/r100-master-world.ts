@@ -39,6 +39,7 @@ export interface MasterDefinition {
   readonly authoredErosion?: true;
 }
 export interface MasterWorld {
+  readonly surface?: import('./rift-surface').RiftSurface;
   readonly crystalPopulation?: import('./crystal-fauna').CrystalPopulation;
   readonly crystalSpace?: import('./crystal-space').CrystalSpace;
   /** New packages opt into current presentation; absence preserves frozen r4. */

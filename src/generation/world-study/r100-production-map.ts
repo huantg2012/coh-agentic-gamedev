@@ -15,6 +15,7 @@ import { prepareNativeSpatialExtraction } from './native-spatial-extraction';
 import { evaluateNativeSpatialRoutes } from './native-spatial-routes';
 import type {NativeSpatialRouteFeedback} from './native-spatial-route-feedback';
 import { populateCrystal } from './crystal-fauna';
+import { compileRiftSurface, surfaceReceipt } from './compile-rift-surface';
 import { growCrystalSpace } from './crystal-space';
 import { prepareMasterWorld } from './r100-master-world';
 import type { NativeSpatialCandidateTrace, NativeSpatialGateResult } from './native-spatial-types';
@@ -272,13 +273,16 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
       : recipe.crystalView ? growCrystalSpace(layout,recipe.crystalView!=='first-person-v1') : null;
     const fauna=recipe.crystalFamily ? populateCrystal(crystal!.layout,recipe.crystalFamily) : null;
     const finalLayout=fauna?.layout ?? crystal?.layout ?? layout;
-    const native=serializeR100MasterWorld({...master,algorithmRevision:recipe.package.algorithmRevision,searchSites:deployed.searchSites,
+    const surface = recipe.districts && recipe.relief
+      ? compileRiftSurface(finalLayout, recipe.districts, recipe.relief, geometrySeed, master.raster.cellHeight)
+      : undefined;
+    const native=serializeR100MasterWorld({...master,...(surface ? {surface} : {}),algorithmRevision:recipe.package.algorithmRevision,searchSites:deployed.searchSites,
       appearance:recipe.appearance,layout:finalLayout,diagnostics,...(crystal?{crystalSpace:crystal.space}:{}),
       ...(fauna?{crystalPopulation:fauna.population,pollution:{...master.pollution,forms:fauna.fields}}:{})},recipe.gradeDefinition,recipe.package.dependencyHash);
     return{accepted:true,map:{sample:master.sample,layout:finalLayout,hostTileMap:master.hostTileMap,native,
       metadata:{world:recipe.package.id,space:recipe.nativeDefinition.id,contentFragmentTypeId:recipe.contentFragmentTypeId,
         requestedSeed:recipe.requestedSeed,effectiveSeed:layout.seed,attempt,rejected,
-        signature:checkpointChecksum({recipe,geometry:master.diagnostics.geometryFingerprint,content:deployed.diagnostics,nativeSpatial:diagnostics.nativeSpatial}),
+        signature:checkpointChecksum({recipe,geometry:master.diagnostics.geometryFingerprint,content:deployed.diagnostics,nativeSpatial:diagnostics.nativeSpatial,...(surface ? {surface:surfaceReceipt(surface)} : {})}),
         bodySize:20,supportTileSize:8,hostTileSize:32,reachableBodySeats:Number(deployed.diagnostics.reachableBodySeats),extractionRoutePx:extraction.pathDistancePx}}};
   }catch(error){
     const reason=error instanceof Error?error.message:String(error);

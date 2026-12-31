@@ -35,6 +35,7 @@ export interface OccluderGrid {
 
 /** Which tiles can be walked on. Out-of-bounds always counts as unwalkable. */
 export interface WalkGrid {
+  readonly surface?: import('@/generation/world-study/rift-surface').RiftSurface;
   readonly cols: number;
   readonly rows: number;
   readonly tileSize: number;
