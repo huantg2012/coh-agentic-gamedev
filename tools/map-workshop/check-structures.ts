@@ -1,4 +1,4 @@
-/** TSX_DISABLE_CACHE=1 node --import tsx tools/map-workshop/check-structures.ts */
+/** TSX_DISABLE_CACHE=1 node --import tsx tools/map-workshop/check-structures.ts [--benchmark] */
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { keeperEyeHeight } from '@/config/rift-distance';
@@ -133,6 +133,11 @@ riftSites({
   add(entry) {
     assert(!exhibits.has(entry.id) && entry.roots.length > 0);
     const bounds = new T.Box3();
+    const labels = entry.roots.map(root=>root.name);
+    if(entry.id.endsWith('/supply')) assert.deepEqual(labels,['围挡','载物与绑缚']);
+    if(entry.id.endsWith('/shelter')) {
+      for(const part of ['实墙','屋面','端柱 1','端柱 2','低窗台']) assert(labels.includes(part));
+    }
     for (const mesh of entry.roots) {
       assert(mesh instanceof T.Mesh && mesh.geometry.index?.count);
       bounds.expandByObject(mesh);
@@ -156,6 +161,23 @@ for(const [world,seed] of [['crystal-fibre',156],['cinder-ridge',92],['ruptured-
   assert(Math.abs(dimensions('supply').y - supply.height) < 1);
   const meshes=buildRiftStructures(s);
   assert.equal(meshes.length,3);
+  if(process.argv.includes('--benchmark')) {
+    // Time assembly alone. These are static batches, never rebuilt per frame.
+    const times:number[]=[];
+    for(let pass=0;pass<6;pass++) {
+      const start=performance.now();
+      const copy=buildRiftStructures(s);
+      times.push(performance.now()-start);
+      for(const mesh of copy) {
+        mesh.geometry.dispose();
+        (mesh.material as T.Material).dispose();
+      }
+    }
+    const ms=times.slice(1).sort((a,b)=>a-b)[2]!;
+    const bytes=meshes.reduce((sum,m)=>sum+m.geometry.index!.array.byteLength+
+      Object.values(m.geometry.attributes).reduce((n,a)=>n+a.array.byteLength,0),0);
+    console.log(world,{medianAssemblyMs:ms.toFixed(1),bufferMiB:(bytes/1048576).toFixed(2)});
+  }
   let triangles=0;
   for(const mesh of meshes) {
     for(const a of Object.values(mesh.geometry.attributes)) assert(a.array.every(Number.isFinite));
