@@ -10,6 +10,7 @@ import { checkTrip } from './check-trip.mjs';
 import { archivedRecipe, checkExposure } from './environment-record.mjs';
 import { offered, survived, metGoal, tripKey } from './metrics.mjs';
 
+const prefix = process.argv.includes('--first-independent') ? 'r16-first-independent' : 'r16-independent';
 const plans = independentPlans().filter((p) => p.route === 'attack');
 if (process.argv.includes('--jobs')) {
   console.log(JSON.stringify(plans));
@@ -34,8 +35,8 @@ const rows = capture
   ? plans.map((p) => compactTrip(JSON.parse(raw(join(dir, key(p) + '.json'))), true))
   : read('r15-independent-attacks');
 const prior = index(rows);
-const current = index(read('r16-independent').filter((j) => j.options.route === 'attack'));
-const [columns, ...data] = raw('docs/qa/rift-space-r16-independent-parity.csv').split(/\r?\n/);
+const current = index(read(prefix).filter((j) => j.options.route === 'attack'));
+const [columns, ...data] = raw('docs/qa/rift-space-' + prefix + '-parity.csv').split(/\r?\n/);
 const pairs = new Map(
   data.map((line) => {
     const cells = line.split(',');

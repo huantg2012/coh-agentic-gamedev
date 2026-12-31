@@ -1,5 +1,6 @@
-/** A second cohort kept out of patrol tuning. Always include all three
- * journeys, even if the attack ends before the first search. */
+/** Held out through the first station and weather release. Once evaluated,
+ * these requests became a development set. Keep the first result separately
+ * and include all three journeys, even when the first search fails. */
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { seeds, worlds } from './jobs.mjs';

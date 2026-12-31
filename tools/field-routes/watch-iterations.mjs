@@ -27,8 +27,23 @@ const stations = process.argv[2] === '--stations';
 const records = capture ? [] :
   read(join(root, replay ? 'patrol-replay.jsonl' : stations ? 'patrol-stations.jsonl' : 'patrol-iterations.jsonl'));
 if (stations) {
-  // This is an entirely separate playthrough, after the station pass.
-  // Only identities, loadouts and initial conditions should be identical.
+  // The station pass used the first deployed watch rule. Check both games
+  // against their own frozen map and compare their actual starting conditions.
+  function identities(path) {
+    const [header, ...rows] = readFileSync('docs/qa/' + path + '.csv', 'utf8').trim().split(/\r?\n/);
+    const cols = header.split(',');
+    const ids = new Map();
+    for (const row of rows) {
+      const fields = row.split(',');
+      assert.equal(fields.length, cols.length);
+      const map = Object.fromEntries(cols.map((col,i) => [col, fields[i]]));
+      if (map.grade === 'severe') ids.set(key({...map,route:'attack'}), map.identity);
+    }
+    assert.equal(ids.size, 30);
+    return ids;
+  }
+  const earlier = identities('rift-space-r16-first');
+  const current = identities('rift-space-r16');
   const attacks = read(join(root, 'r16-runs.jsonl')).filter(
     (j) => j.grade === 'severe' && j.options.route === 'attack',
   );
@@ -38,7 +53,12 @@ if (stations) {
   for (const { candidate, hash, name, trip } of records) {
     const final = byName.get(name);
     assert(final && candidate === 'release', name);
-    assert.equal(hash, final.hash, name);
+    assert.equal(hash, earlier.get(name), name);
+    assert.equal(final.hash, current.get(name), name);
+    assert.equal(trip.actual, final.actual, name);
+    assert.equal(trip.goal, final.goal, name);
+    assert.equal(trip.gradeRules, final.gradeRules, name);
+    assert.deepEqual(trip.space.climate.weather, final.space.climate.weather, name);
     assert.deepEqual(trip.kit, final.kit, name);
     assert.deepEqual(trip.start, final.start, name);
   }
