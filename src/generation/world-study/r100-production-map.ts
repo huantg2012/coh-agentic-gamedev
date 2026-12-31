@@ -213,10 +213,10 @@ export function nativeSpatialReplayAttempts(attempts:readonly NativeSpatialAttem
 export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,candidate:NativeSpatialGeometryCandidate,
   context:NativeSpatialCompleteCandidateContext):NativeSpatialCompleteCandidateResult {
   const input=recipe.nativeSpatial,{attempt,trace,attempts,rejected,checkpoint}=context;
-  if((recipe.package.algorithmRevision!==12&&recipe.package.algorithmRevision!==13&&recipe.package.algorithmRevision!==14&&recipe.package.algorithmRevision!==15)||!input)throw new Error('Complete native candidate requires a revision 12–15 recipe');
+  if((recipe.package.algorithmRevision!==12&&recipe.package.algorithmRevision!==13&&recipe.package.algorithmRevision!==14&&recipe.package.algorithmRevision!==15&&recipe.package.algorithmRevision!==16)||!input)throw new Error('Complete native candidate requires a revision 12–15 recipe');
   if(!candidate.trace.accepted||!candidate.trace.gates.geometry?.accepted||!candidate.trace.gates.visibility?.accepted)
     throw new Error('Complete native candidate requires measured G1/G2/G3 admission');
-  if(context.contentSeed!==undefined&&(![13,14,15].includes(recipe.package.algorithmRevision)||!Number.isSafeInteger(context.contentSeed)||context.contentSeed<0||context.contentSeed>0xffffffff))throw new Error('Invalid explicit construction content seed');
+  if(context.contentSeed!==undefined&&(![13,14,15,16].includes(recipe.package.algorithmRevision)||!Number.isSafeInteger(context.contentSeed)||context.contentSeed<0||context.contentSeed>0xffffffff))throw new Error('Invalid explicit construction content seed');
   const geometrySeed=trace.geometrySeed,seed=recipe.package.algorithmRevision>=13
     ?context.contentSeed??(attempt===0?recipe.requestedSeed:mix32(recipe.requestedSeed,`r100-direct-content-v1-${attempt}`))
     :geometrySeed,selected=candidate.layout.candidate;
@@ -280,7 +280,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
     const fauna=recipe.crystalFamily ? populateCrystal(crystal!.layout,recipe.crystalFamily) : null;
     const populated=fauna?.layout ?? crystal?.layout ?? layout;
     const surface = recipe.districts && recipe.relief
-      ? compileRiftSurface(populated, recipe.districts, recipe.relief, geometrySeed, master.raster.cellHeight, crystal!.space.margin, deployed.diagnostics.patrolWindows, recipe.gradeDefinition.fieldSightPercent)
+      ? compileRiftSurface(populated, recipe.districts, recipe.relief, geometrySeed, master.raster.cellHeight, crystal!.space.margin, deployed.diagnostics.patrolWindows, recipe.gradeDefinition.fieldSightPercent, recipe.weather)
       : undefined;
     const finalLayout = surface ? {...populated, walkableMask:new TileGrid(populated.tileMap, surface)} : populated;
     if (surface) checkpoint();

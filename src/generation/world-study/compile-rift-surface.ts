@@ -14,6 +14,7 @@ export function compileRiftSurface(
   margin: Float32Array,
   stations: readonly R100PatrolWindow[],
   sightPercent = 100,
+  weather?: RiftSurface['weather'],
 ): RiftSurface {
   const plan = buildDistrictPlan(districts, layout, seed);
   const { structures, decks } = planFacilities(layout, plan, relief, margin, stations, sightPercent);
@@ -21,7 +22,7 @@ export function compileRiftSurface(
   if (!structures.some((p) => p.kind === 'roof'))
     throw Error(`地形 ${seed} 的${plan.name}无法安放双开口${relief.building}。`);
   const heights = makeRelief(layout.tileMap, plan, relief, seed, decks);
-  return packSurface(layout, plan, heights, rockHeights, structures, decks);
+  return packSurface(layout, plan, heights, rockHeights, structures, decks, weather);
 }
 
 /** Hash the quantized terrain without converting the typed arrays to
@@ -29,5 +30,5 @@ export function compileRiftSurface(
 export function surfaceReceipt(s: RiftSurface) {
   let heights = 2166136261;
   for (const h of s.heights) heights = Math.imul(heights ^ Math.round(h * 1024), 16777619);
-  return { heights: heights >>> 0, districts: s.districts, structures: s.structures, decks: s.decks };
+  return { heights: heights >>> 0, districts: s.districts, structures: s.structures, decks: s.decks, ...(s.weather ? { weather: s.weather } : {}) };
 }

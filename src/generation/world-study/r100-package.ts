@@ -1,6 +1,7 @@
 import { BASIN_FAUNA } from '@/generated/basin-fauna';
 import { CINDER_FAUNA } from '@/generated/cinder-fauna';
 import { CRYSTAL_FAUNA } from '@/generated/crystal-fauna';
+import { createWeather, validWeather } from './rift-weather';
 import { createRiftRelief, validRiftRelief } from './rift-relief';
 import { createRiftDistrictPolicy, validRiftDistrictPolicy } from './rift-districts';
 import { createHunt, validHunt } from './field-pressure';
@@ -53,7 +54,7 @@ export interface R100PackageIdentity {
   readonly algorithm: 'r100-native';
   readonly version: 3;
   /** Increment/freeze the executor before changing existing algorithm semantics. */
-  readonly algorithmRevision: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
+  readonly algorithmRevision: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
   readonly dependencyHash: string;
   readonly materials: Readonly<Record<string, { readonly definition: string; readonly surface: string; readonly solid: string }>>;
   readonly grade: PollutionGrade;
@@ -77,14 +78,15 @@ function materialDependencies(definition: MasterDefinition, appearance: R100Worl
     return [name, dependency];
   }));
 }
-function dependencyHash(recipe: Omit<WorldProductionRecipeV3, 'package'>, materials: R100PackageIdentity['materials'], revision: 8 | 11 | 12 | 13 | 14 | 15): string {
+function dependencyHash(recipe: Omit<WorldProductionRecipeV3, 'package'>, materials: R100PackageIdentity['materials'], revision: 8 | 11 | 12 | 13 | 14 | 15 | 16): string {
   // Public copy is frozen for display, but does not redefine the map/loot algorithm.
   return fingerprint({ algorithm: `r100-native@3.${revision}`, native: recipe.nativeDefinition, profile: recipe.profile, space: recipe.space,
     contentFragmentTypeId: recipe.contentFragmentTypeId, grade: recipe.gradeDefinition, contents: recipe.contentDefinition, spatialPolicy: recipe.spatialPolicy, appearance: recipe.appearance, materials,
     ...(revision === 11 ? { searchSitePolicy: recipe.searchSitePolicy, augmentationPolicy: recipe.augmentationPolicy } : {}),
     ...(revision >= 12 ? { searchSitePolicy: recipe.searchSitePolicy, nativeSpatial: recipe.nativeSpatial } : {}),
     ...(revision === 13 ? {nativeConstruction:recipe.nativeConstruction,surfacePixelBudget:recipe.surfacePixelBudget,enemyMaterialVersion:recipe.enemyMaterialVersion,enemyMaterial:recipe.enemyMaterial,enemyDeployment:recipe.enemyDeployment} : {}),
-    ...(revision === 15 ? { districts: recipe.districts, relief: recipe.relief } : {}),
+    ...(revision >= 15 ? { districts: recipe.districts, relief: recipe.relief } : {}),
+    ...(revision === 16 ? { weather: recipe.weather } : {}),
     ...(revision >= 14 ? {...(recipe.crystalView ? {crystalView:recipe.crystalView,...(recipe.crystalFamily?{crystalFamily:recipe.crystalFamily}:{})} : {}),nativeAuto:recipe.nativeAuto,automaticSupplyPolicy:recipe.automaticSupplyPolicy,surfacePixelBudget:recipe.surfacePixelBudget,enemyMaterialVersion:recipe.enemyMaterialVersion,enemyMaterial:recipe.enemyMaterial,enemyDeployment:recipe.enemyDeployment} : {}) });
 }
 /** Shared automatic route used by enabled worlds.
@@ -143,6 +145,14 @@ export function createR100DistrictRecipe(worldId: string, seed: number, grade: P
   const frozen = { ...original, districts: createRiftDistrictPolicy(worldId), relief: createRiftRelief(worldId) };
   return { ...frozen, package: { ...previous, algorithmRevision: 15,
     dependencyHash: dependencyHash(frozen, previous.materials, 15) } };
+}
+
+/** Revision 16 is explicit so the two revision-15 site rules remain replayable. */
+export function createR100EnvironmentRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
+  const { package: previous, ...base } = createR100DistrictRecipe(worldId, seed, grade);
+  const frozen = { ...base, weather: createWeather(worldId, grade, seed) };
+  return { ...frozen, package: { ...previous, algorithmRevision: 16,
+    dependencyHash: dependencyHash(frozen, previous.materials, 16) } };
 }
 
 /** Only the workshop can request this pre-siteRule revision-15 preview.
@@ -232,7 +242,11 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     if (!value || typeof value !== 'object') return false;
     const recipe = value as WorldProductionRecipeV3, native = recipe.nativeDefinition, pack = recipe.package;
     const hunt = recipe.contentDefinition?.hunt;
-    if (pack?.algorithmRevision === 15) {
+    if (pack?.algorithmRevision === 16) {
+      if (!validWeather(recipe.weather, true) || recipe.weather.sky === 'clear' || recipe.relief?.siteRule !== 2)
+        return false;
+    } else if ('weather' in recipe) return false;
+    if (pack?.algorithmRevision === 15 || pack?.algorithmRevision === 16) {
       if (hunt?.version !== 2 || !supportsFirstPerson(native?.profile) || recipe.crystalView !== currentView[native.profile] ||
           !validRiftDistrictPolicy(recipe.districts, native.profile) || !validRiftRelief(recipe.relief, native.profile)) return false;
     } else if ('districts' in recipe || 'relief' in recipe) return false;
@@ -246,7 +260,7 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     if ('crystalFamily' in recipe && (!recipe.crystalView || recipe.crystalView === 'first-person-v1' ||
         !validFamily(recipe.crystalFamily, recipe.appearance?.worldId))) return false;
     if ('crystalView' in recipe) {
-      if ((pack?.algorithmRevision !== 14 && pack?.algorithmRevision !== 15) || 'enemyAppearance' in recipe ||
+      if ((pack?.algorithmRevision !== 14 && pack?.algorithmRevision !== 15 && pack?.algorithmRevision !== 16) || 'enemyAppearance' in recipe ||
           'enemyMaterial' in recipe || 'enemyMaterialVersion' in recipe) return false;
       if (recipe.crystalView === 'first-person-v4') {
         if (pack.id !== 'r100-ruptured-film' || !recipe.crystalFamily) return false;
@@ -274,7 +288,7 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     if (recipe.version !== 3 || recipe.paintGeometryVersion !== 2 || !Number.isSafeInteger(recipe.requestedSeed)
       || recipe.requestedSeed < 0 || recipe.requestedSeed > 0xffffffff || !native || !isPollutionGrade(native.grade)
       || recipe.contentFragmentTypeId !== 'frag-outdoor' || !pack || pack.algorithm !== 'r100-native' || pack.version !== 3
-      || (pack.algorithmRevision !== 12&&pack.algorithmRevision !== 13&&pack.algorithmRevision!==14&&pack.algorithmRevision!==15) || pack.grade !== native.grade || !/^r100-[a-z][a-z0-9-]+$/.test(pack.id)
+      || (pack.algorithmRevision !== 12&&pack.algorithmRevision !== 13&&pack.algorithmRevision!==14&&pack.algorithmRevision!==15&&pack.algorithmRevision!==16) || pack.grade !== native.grade || !/^r100-[a-z][a-z0-9-]+$/.test(pack.id)
       || !R100_NATIVE_WORLDS.some(world => `r100-${world.id}` === pack.id)
       || !Array.isArray(native.instances) || native.instances.length < 1 || native.instances.length > 32
       // The source-sized mother form cannot own a second world-sized outline.
