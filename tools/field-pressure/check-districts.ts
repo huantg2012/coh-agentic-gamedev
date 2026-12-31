@@ -250,7 +250,7 @@ function measure(world: string, grade: typeof grades[number], seed: number) {
     fog_initial_count: probe.openingSight.initialCount, fog_first_ms: probe.openingSight.firstMs,
     fog_seen: probe.openingSight.seen, fog_gap_ms: probe.openingSight.gapMs,
     ...(weather?.cycle ? {sky:weather.sky,light:weather.light,fog:weather.fog,intensity:weather.intensity,wind:weather.wind,
-      period:weather.cycle.period,phase:weather.cycle.phase,swing:weather.cycle.swing,mask:weather.cycle.mask} : {}) };
+      period:weather.cycle.period,phase:weather.cycle.phase,swing:weather.cycle.swing,mask:weather.cycle.mask,watch_rule:recipe.watchRule} : {}) };
 }
 
 const results: Record<string, unknown>[] = [];

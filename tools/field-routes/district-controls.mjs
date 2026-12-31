@@ -66,7 +66,7 @@ if (mode === '--cases') {
     if(environment) checkExposure(r,r.space.climate.weather);
     assert.equal(
       r.space.recipe,
-      checkpointChecksum(archivedRecipe(r.world,r.requested,r.grade,revision,r.space.climate?.weather)),
+      checkpointChecksum(archivedRecipe(r.world,r.requested,r.grade,revision,r.space.climate?.weather,r.space.climate?.watchRule)),
       name,
     );
     assert.equal(r.gradeRules, 2, name);

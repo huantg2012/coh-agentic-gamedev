@@ -15,7 +15,7 @@ import { routeGuide, guideOffset, offsetText } from '@/dev/map-workshop/route-gu
 import { appendVisit, newVisit, reviewVisit, walkthroughs } from '@/dev/map-workshop/walkthrough';
 import { inspect } from '@/dev/map-workshop/terrain';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
-import { archivedWeather } from '@/dev/map-workshop/archive';
+import { archivedWeather, archivedWatchRule } from '@/dev/map-workshop/archive';
 import { createR100DistrictRecipe, createR100EnvironmentRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { patrolStepMs } from '@/generation/world-study/r100-patrol-windows';
@@ -52,7 +52,7 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
       continue;
     const recipe = legacy
       ? createR100DistrictRecipe(world, seed, grade)
-      : createR100EnvironmentRecipe(world, seed, grade, archivedWeather(col));
+      : createR100EnvironmentRecipe(world, seed, grade, archivedWeather(col), archivedWatchRule(col, grade));
     const map = createR100ProductionMap(recipe);
     assert.equal(map.metadata.signature, col('signature'));
     assert.equal(generatedRiftIdentity(map.layout, recipe, map).signature, col('identity'));

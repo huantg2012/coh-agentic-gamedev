@@ -3,7 +3,7 @@
  * from the reduced colour bands. Run at the root and redirect stdout to a file. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { archivedWeather } from '@/dev/map-workshop/archive';
+import { archivedWeather, archivedWatchRule } from '@/dev/map-workshop/archive';
 import { workshopCohort } from './cohort';
 import { sourceOf } from '@/dev/map-workshop/draft';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
@@ -25,7 +25,7 @@ for (const file of cohort.files) {
     const col = (id: string) => fields[header.indexOf(id)]!;
     const { world, grade, seed } = sourceOf(col('world'), col('grade'), Number(col('seed')));
     const recipe = environment
-      ? createR100EnvironmentRecipe(world, seed, grade, archivedWeather(col))
+      ? createR100EnvironmentRecipe(world, seed, grade, archivedWeather(col), archivedWatchRule(col, grade))
       : createR100DistrictRecipe(world, seed, grade);
     const map = createR100ProductionMap(recipe);
     const { layout, native } = map;

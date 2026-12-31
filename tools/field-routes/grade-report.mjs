@@ -10,7 +10,7 @@ import { discernible } from '../../src/systems/crystal/field-focus.ts';
 import { riftMetres } from '../../src/config/rift-distance.ts';
 import { forecastSight } from '../../src/systems/rift-sight.ts';
 import { FIELD_CURVES } from '../../src/generated/rift-field-pressure.ts';
-import { archivedRecipe, frozenWeather, checkExposure } from './environment-record.mjs';
+import { archivedRecipe, frozenWatchRule, frozenWeather, checkExposure } from './environment-record.mjs';
 import { checkTrip } from './check-trip.mjs';
 import { compactTrip } from './compact-trip.mjs';
 import { validateResume } from './reload.mjs';
@@ -59,11 +59,11 @@ function districtMaps(path) {
     assert(worlds.includes(id) && grades.includes(grade) && seeds.includes(seed));
     assert(Number(row.rooms) > 0 && Number(row.decks) > 0);
     const weather=environment ? frozenWeather(row):undefined;
-    const r = archivedRecipe(id,seed,grade,revision,weather);
+    const r = archivedRecipe(id,seed,grade,revision,weather,environment ? frozenWatchRule(row) : undefined);
     assert.equal(r.package.algorithmRevision, revision);
     if(write)assert.deepEqual(createR100ProductionRecipe(id,seed,grade),r);
     assert.equal(r.districts.archetype, row.archetype);
-    return {id, grade, seed, hash, weather, cache: row.cache, archetype: row.archetype,
+    return {id, grade, seed, hash, weather, watchRule:r.watchRule, cache: row.cache, archetype: row.archetype,
       recipe: checkpointChecksum(r), actual:Number(row.effective_seed),
       forwardMetres: riftMetres(forecastSight(grade, 15, 0)), rooms:Number(row.rooms), decks:Number(row.decks)};
   });
@@ -105,7 +105,10 @@ for (const plan of plans) {
     assert(layout && layout.hash === j.hash && layout.actual === j.actual, 'Map or frozen rules changed: ' + id);
     if (districts) {
       assert.equal(j.space.revision, revision, id);
-      if (environment) checkExposure(j,layout.weather);
+      if (environment) {
+        assert.equal(j.space.climate.watchRule ?? 1, layout.watchRule, id);
+        checkExposure(j,layout.weather);
+      }
       assert.equal(j.space.recipe, layout.recipe, id);
       assert.equal(j.space.archetype, layout.archetype, id);
       assert.equal(j.goal, layout.cache, id);

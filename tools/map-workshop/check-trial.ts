@@ -10,7 +10,7 @@ import { nextR100StationGap } from '@/generation/world-study/r100-patrol-windows
 import { GAME_CONSTANTS } from '@/config/constants';
 import { rehearseApproach } from '@/dev/map-workshop/rehearsal';
 import { beforeContact, previewPatrols } from '@/dev/map-workshop/patrol-preview';
-import { archivedWeather } from '@/dev/map-workshop/archive';
+import { archivedWeather, archivedWatchRule } from '@/dev/map-workshop/archive';
 import {
   createR100DistrictRecipe,
   createR100EnvironmentRecipe,
@@ -120,7 +120,7 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   const generation = historical
     ? createR100DistrictRecipe(source.world, source.seed, source.grade)
     : col
-      ? createR100EnvironmentRecipe(source.world, source.seed, source.grade, archivedWeather(col))
+      ? createR100EnvironmentRecipe(source.world, source.seed, source.grade, archivedWeather(col), archivedWatchRule(col, source.grade))
       : createR100ProductionRecipe(source.world, source.seed, source.grade);
   const wire = structuredClone(executeRiftGeneration({ kind: 'departure', generation }));
   const { world, layout } = hydrateRiftGeneration(wire);

@@ -1,18 +1,19 @@
 import assert from 'node:assert/strict';
-import { archivedWeather } from '../../src/dev/map-workshop/archive.ts';
+import { archivedWeather, archivedWatchRule } from '../../src/dev/map-workshop/archive.ts';
 import {
   createR100DistrictRecipe,
   createR100EnvironmentRecipe,
 } from '../../src/generation/world-study/r100-package.ts';
 import { validWeather, weatherAt } from '../../src/generation/world-study/rift-weather.ts';
 
-export function archivedRecipe(world, seed, grade, revision, weather) {
+export function archivedRecipe(world, seed, grade, revision, weather, rule = 1) {
   if (revision === 15) return createR100DistrictRecipe(world, seed, grade);
   assert.equal(revision, 16);
   assert(validWeather(weather, true), 'Archived map has no valid frozen weather');
-  return createR100EnvironmentRecipe(world, seed, grade, weather);
+  return createR100EnvironmentRecipe(world, seed, grade, weather, rule);
 }
 
+export const frozenWatchRule = (row) => archivedWatchRule((key) => row[key], row.grade);
 export const frozenWeather = (row) => archivedWeather((key) => row[key]);
 
 // The trace is sampled after the game's update and uses rounded milliseconds.

@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { keeperEyeHeight, searchTargetHeight } from '@/config/rift-distance';
 import { GAME_CONSTANTS } from '@/config/constants';
-import { archivedWeather } from '@/dev/map-workshop/archive';
+import { archivedWeather, archivedWatchRule } from '@/dev/map-workshop/archive';
 import { sourceOf } from '@/dev/map-workshop/draft';
 import { generationTiming } from '@/dev/map-workshop/generation-timing';
 import { executeRiftGeneration } from '@/generation/rift-generation-execute';
@@ -82,7 +82,8 @@ for (const col of list) {
     assert(isDeepStrictEqual(a, b), id + ' changed ' + label);
   const oldRecipe = createR100DistrictRecipe(world, seed, grade);
   const prior = executeRiftGeneration({ kind: 'departure', generation: oldRecipe });
-  const recipe = createR100EnvironmentRecipe(world, seed, grade, all ? archivedWeather(col) : undefined);
+  const rule = all ? archivedWatchRule(col, grade) : grade === 'severe' ? 2 : 1;
+  const recipe = createR100EnvironmentRecipe(world, seed, grade, all ? archivedWeather(col) : undefined, rule);
   const steps: RiftGenerationStep[] = [];
   const now = executeRiftGeneration({ kind: 'departure', generation: recipe }, (step) => steps.push(step));
   assert(prior.world?.native?.surface && now.world?.native?.surface);
@@ -125,7 +126,7 @@ for (const col of list) {
   const windows = (nativeB.diagnostics.expedition as { patrolWindows: R100PatrolWindow[] }).patrolWindows;
   const finished = new TileGrid(now.layout.tileMap, current);
   const originalGrid = compileNativeTerrain(nativeB.definition, nativeB.geometrySeed ?? now.layout.seed).grid;
-  assert.equal(recipe.watchRule, 1, id);
+  assert.equal(recipe.watchRule, rule, id);
   assert(searchWindows && windows.length === searchWindows.length);
   const blockedBefore = windows.filter((w) =>
     then.some((p) => !preservesR100PatrolWindows({ sight: finished }, p, [w])),

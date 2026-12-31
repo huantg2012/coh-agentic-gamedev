@@ -62,7 +62,7 @@ for (const p of plans) {
     assert.equal(j.hash, pair['revision' + revision], id);
     assert.equal(j.space.revision, revision, id);
     const sky = j.space.climate?.weather;
-    const recipe = archivedRecipe(j.world, j.requested, j.grade, revision, sky);
+    const recipe = archivedRecipe(j.world, j.requested, j.grade, revision, sky, j.space.climate?.watchRule);
     assert.equal(checkpointChecksum(recipe), j.space.recipe, id);
     if (revision === 16) checkExposure(j, sky);
     else assert.equal(sky, undefined, id);

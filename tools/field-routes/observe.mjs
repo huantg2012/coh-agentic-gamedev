@@ -79,7 +79,8 @@ export function observer(s, nav, options) {
   };
   // Passive observations only. None of these data are inputs to the pilot.
   if (surface?.weather?.cycle) record.space.climate = {
-    weather:copy(surface.weather), shelteredMs:0, movingMs:0, maskedMs:0, minHearing:100,
+    weather:copy(surface.weather), ...(identity.generation.watchRule ? {watchRule:identity.generation.watchRule} : {}),
+    shelteredMs:0, movingMs:0, maskedMs:0, minHearing:100,
   };
   function exposure() {
     const {x,y}=p(), layer=s.ai.getPlayerLayer();
