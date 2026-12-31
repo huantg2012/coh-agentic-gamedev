@@ -11,12 +11,29 @@ const environment = process.argv.includes('--environment');
 const path = 'docs/qa/artifacts/' + (environment ? 'rift-environment' : 'rift-space') + '/index.html';
 const data = (await readFile(path, 'utf8')).match(/id="evidence">([a-zA-Z0-9+/=]+)</)[1];
 const evidence = JSON.parse(gunzipSync(Buffer.from(data, 'base64')));
-const fixed = evidence.filter((row) => row.compare);
+const original = evidence.filter((r) => r.cohort !== 'independent');
+const independent = evidence.filter((r) => r.cohort === 'independent');
+const fixed = original.filter((r) => r.compare);
+const severe = fixed.filter((r) => r.grade === 'severe');
+assert.equal(original.length, 144);
+assert.equal(independent.length, environment ? 30 : 0);
+assert.equal(severe.length, 30);
+for (const r of [...fixed, ...independent]) {
+  assert.equal(r.compare.length, 3);
+  for (const [i, t] of r.compare.entries()) {
+    const preview = environment && r.cohort === 'fixed' && r.grade === 'severe' && i === 0;
+    assert.equal('prior' in t, r.cohort === 'fixed');
+    assert.equal('weatherOnly' in t, preview);
+    assert.equal('changedTeams' in t, preview);
+    if (preview) assert(Number.isInteger(t.changedTeams) && t.changedTeams >= 0);
+  }
+}
+const sample = independent.at(-1);
 const basin = fixed.find((r) => r.world === 'ruptured-film' && r.grade === 'severe' && r.seed === 156);
 assert.equal(fixed.length, 90);
 const temp = await mkdtemp(resolve('node_modules/.atlas-'));
 const errors = [];
-let server, browser;
+let server, browser, independentURL;
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true });
   const page = await browser.newPage({ viewport: { width: 1360, height: 860 } });
@@ -29,7 +46,113 @@ try {
   await page.locator('#cases button').first().waitFor();
   assert.equal(await page.locator('#stamp').innerText(), '144 张图　/　864 条路线估算　/　270 趟实战');
   const title = () => page.locator('#title').textContent();
+  const ids = () => page.locator('#cases button').evaluateAll((buttons) => buttons.map((b) => b.dataset.id));
+  const matchCount = async (key, expected, legacyCount) => {
+    await page.selectOption('#focus', key);
+    assert.deepEqual(await ids(), expected.map((r) => r.id), key);
+    if (!environment) assert.equal(expected.length, legacyCount, key);
+    return expected.length;
+  };
+  async function checkSummary(rows) {
+    const trips = rows.flatMap((r) => r.compare ?? []);
+    const counters = [
+      rows.length,
+      rows.length * 6,
+      trips.length,
+      ...[(t) => t.home, (t) => t.indoorsMs > 0, (t) => t.topMs > 0, (t) => t.belowMs > 0].map(
+        (f) => trips.filter(f).length,
+      ),
+    ];
+    const values = await page.locator('#summary > *').allTextContents();
+    assert.deepEqual(values.map((s) => Number(s.replace(/\D/g, ''))), counters);
+    if (!environment) assert.deepEqual(counters, [144, 864, 270, 263, 26, 4, 10]);
+    const observed = rows.filter((r) => r.compare);
+    const n = observed.filter((r) => r.compare[0].enough).length;
+    assert((await page.innerText('#decisions')).includes('强攻观察达标 ' + n + '/' + observed.length));
+    const attacks = observed.map((r) => r.compare[0]).filter((t) => t.weatherOnly);
+    assert.equal(await page.isVisible('#contrast'), attacks.length > 0);
+    if (attacks.length) {
+      const values = await page.locator('#contrast span').allTextContents();
+      const ratio = (f) => attacks.filter((t) => f(t).enough).length + '/' + attacks.length;
+      assert.deepEqual(values, [
+        '修订 15　' + ratio((t) => t.prior),
+        '16 预览（只换天气）　' + ratio((t) => t.weatherOnly),
+        '16 正式　' + ratio((t) => t),
+        '合计换岗 ' + attacks.reduce((n, t) => n + t.changedTeams, 0) + ' 组',
+      ]);
+    }
+  }
+  async function checkModes(r) {
+    for (const i of [1, 2, 0]) {
+      await page.locator('#modes button').nth(i).click();
+      const t = r.compare[i];
+      const trips = [t.prior, t.weatherOnly, t].filter(Boolean);
+      assert.equal(await page.isVisible('#prior'), !!t.prior);
+      assert.equal(await page.isVisible('#preview'), !!t.weatherOnly);
+      assert.equal(await page.isVisible('#weatherNote'), !!t.weatherOnly);
+      const values = await page
+        .locator('#runs tr')
+        .evaluateAll((rows) => rows.map((tr) => [...tr.cells].map((c) => c.textContent)));
+      assert(values.every((cells) => cells.length === trips.length + 1));
+      const cells = (label) => values.find((line) => line[0] === label).slice(1);
+      assert.deepEqual(cells('观察机会'), trips.map((q) => q.choices + ' 次'));
+      assert.deepEqual(cells('损失生命'), trips.map((q) => String(q.loss)));
+      if (t.weatherOnly) {
+        assert.equal(await page.innerText('#prior'), '修订 15');
+        assert((await page.innerText('#weatherNote')).includes('换岗 ' + t.changedTeams + ' 组'));
+        assert.deepEqual(cells('观察达标'), trips.map((q) => (q.enough ? '是' : '否')));
+      }
+    }
+  }
+  assert.deepEqual(await ids(), original.map((r) => r.id));
+  await checkSummary(original);
+  await checkModes(basin);
+  assert.equal(await page.isVisible('#scope'), environment);
   assert.match(await title(), /破膜盆地.*重污染.*156/);
+  if (environment) {
+    await page.selectOption('#cohort', 'fixed');
+    await page.selectOption('#grade', 'low');
+    await checkModes(fixed.find((r) => r.grade === 'low'));
+    assert(await page.isHidden('#contrast'));
+    await page.selectOption('#grade', 'severe');
+    await checkSummary(severe);
+    await page.selectOption('#focus', 'regressed');
+    await page.locator('#pools button').last().click();
+    assert.equal(await page.innerText('#stamp'), '30 张图　/　180 条路线估算　/　90 趟实战');
+    assert.equal(await page.innerText('#count'), '30 / 30');
+    assert.deepEqual(await ids(), independent.map((r) => r.id));
+    assert.equal(await page.inputValue('#cohort'), 'independent');
+    assert.equal(await page.inputValue('#grade'), 'severe');
+    for (const id of ['gained', 'regressed'])
+      assert(await page.locator('#focus option[value=' + id + ']').isDisabled());
+    await checkSummary(independent);
+    await matchCount('failed', independent.filter((r) => r.compare.some((t) => !t.home)));
+    await matchCount('lack', independent.filter((r) => !r.compare[0].enough));
+    await page.selectOption('#focus', '');
+    await page.selectOption('#world', sample.world);
+    await checkSummary(independent.filter((r) => r.world === sample.world));
+    await page.fill('#seed', String(sample.seed));
+    assert.deepEqual(await ids(), [sample.id]);
+    await checkModes(sample);
+    independentURL = new URL(await page.getAttribute('#open', 'href'));
+    assert.equal(independentURL.searchParams.get('archive'), 'independent-' + sample.id);
+    await page.click('[type=reset]');
+    await page.waitForFunction(() => document.querySelectorAll('#cases button').length === 30);
+    await checkSummary(independent);
+    await page.locator('#pools button').first().click();
+    await checkSummary(original);
+    const hash = new URLSearchParams({ world: sample.world, grade: 'severe', seed: String(sample.seed) });
+    await page.goto(pathToFileURL(resolve(path)).href + '#' + hash + '&route=return');
+    await page.waitForFunction((id) => document.querySelector('#sub')?.textContent.includes(id), sample.id);
+    assert.match(await page.innerText('#time'), /^提前回撤/);
+    await page.reload();
+    await page.locator('#cases button').first().waitFor();
+    assert((await page.innerText('#sub')).includes(sample.id));
+    assert.match(await page.innerText('#time'), /^提前回撤/);
+    await checkSummary(independent);
+    await page.locator('#pools button').first().click();
+    await checkSummary(original);
+  }
   for (const [key, n] of [
     ['fixed', 90],
     ['extra', 27],
@@ -45,55 +168,38 @@ try {
   assert.equal(await page.locator('#cases button').count(), 0);
   await page.click('[type=reset]');
   await page.waitForFunction(() => document.querySelectorAll('#cases button').length === 144);
-  await page.selectOption('#focus', 'slow');
-  assert((await page.locator('#cases button').count()) > 0);
-  assert.match(await page.innerText('#preparation'), /生成线程用时/);
-  await page.selectOption('#focus', 'retry');
-  assert.match(await page.innerText('#sub'), /重试 ([4-9]|\d{2,}) 次/);
-  await page.selectOption('#focus', 'noDecision');
-  const missing = await page.locator('#cases button').count();
-  assert.equal(missing, fixed.filter((r) => !r.compare[0].decision).length);
-  if (!environment) assert(missing > 0);
+  const slow = fixed.filter((r) => r.compare.some((t) => t.time[0] > 5000));
+  if (await matchCount('slow', slow, 25)) assert.match(await page.innerText('#preparation'), /生成线程用时/);
+  if (await matchCount('retry', original.filter((r) => r.retry >= 4), 43))
+    assert.match(await page.innerText('#sub'), /重试 ([4-9]|\d{2,}) 次/);
+  await matchCount('failed', fixed.filter((r) => r.compare.some((t) => !t.home)), 7);
+  const missing = await matchCount('noDecision', fixed.filter((r) => !r.compare[0].decision), 1);
   if (missing) assert((await page.innerText('#decisions')).includes('首战后可决定去留 0/' + missing));
   for (const [key, value] of [
     ['gained', true],
     ['regressed', false],
   ]) {
-    await page.selectOption('#focus', key);
     const expected = fixed.filter(
       (r) => r.compare[0].enough === value && r.compare[0].prior.enough !== value,
     );
-    assert.deepEqual(
-      await page.locator('#cases button').evaluateAll((rows) => rows.map((r) => r.dataset.id)),
-      expected.map((r) => r.id),
-    );
+    await matchCount(key, expected, value ? 4 : 5);
   }
   if (environment) {
-    await page.selectOption('#focus', 'masked');
-    assert.equal(
-      await page.locator('#cases button').count(),
-      evidence.filter((r) => r.samples.flat().some((s) => s.masked > 0)).length,
-    );
-    assert.match(await page.innerText('#sound'), /天气掩声/);
-    await page.selectOption('#focus', 'sheltered');
-    assert.equal(
-      await page.locator('#cases button').count(),
-      fixed.filter((r) => r.compare.some((s) => s.shelteredMs > 0)).length,
-    );
+    const masked = original.filter((r) => r.samples.flat().some((s) => s.masked > 0));
+    if (await matchCount('masked', masked)) assert.match(await page.innerText('#sound'), /天气掩声/);
+    await matchCount('sheltered', fixed.filter((r) => r.compare.some((t) => t.shelteredMs > 0)));
+    await page.selectOption('#focus', '');
+    await page.selectOption('#cohort', 'fixed');
     assert.match(await page.innerText('#front'), /脚步听距/);
     assert.match(await page.innerText('#climate'), /每轮/);
+    await page.selectOption('#cohort', '');
   }
-  await page.selectOption('#focus', 'split');
-  assert((await page.locator('#cases button').count()) > 0);
-  assert.equal(await page.locator('#runs tr').nth(1).locator('td').last().textContent(), '是');
-  await page.selectOption('#focus', 'early');
-  assert((await page.locator('#cases button').count()) > 0);
-  assert.match(await page.innerText('#time'), /^提前回撤/);
-  await page.selectOption('#focus', 'vantage');
-  assert.equal(
-    await page.locator('#cases button').count(),
-    environment ? evidence.filter((r) => r.space.gain > 0).length : 29,
-  );
+  const split = fixed.filter((r) => r.compare[0].both !== r.compare[1].both);
+  if (await matchCount('split', split, 16))
+    assert.equal(await page.locator('#runs tr').nth(1).locator('td').last().textContent(), '是');
+  const early = fixed.filter((r) => r.paired && r.compare[2].home && !r.compare[0].home);
+  if (await matchCount('early', early, 6)) assert.match(await page.innerText('#time'), /^提前回撤/);
+  await matchCount('vantage', original.filter((r) => r.space.gain > 0), 29);
   await page.selectOption('#focus', '');
   await page.selectOption('#world', 'ruptured-film');
   await page.selectOption('#grade', 'severe');
@@ -106,25 +212,40 @@ try {
     await page.locator('#cursor').press('End');
   }
   const marks = page.locator('#moment');
-  const hit = await marks.locator('option').filter({ hasText: '受伤' }).first().getAttribute('value');
-  assert(Number(hit) > 0);
-  await marks.selectOption(hit);
-  assert.match(await page.innerText('#sourcePoint'), /白圈/);
-  assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('mark'), hit);
+  // A successful, injury-free run is valid. Use any recorded position on
+  // r16, or a time-only event if that is all this trip contains.
+  const events = basin.compare[0].marks;
+  const position = events.findIndex(
+    ([, label, point], i) => i > 0 && (environment ? point : label.includes('受伤')),
+  );
+  if (!environment) assert.equal(position, 3);
+  const selected = position >= 0 ? position : Math.min(1, events.length - 1);
+  const key = selected >= 0 ? String(selected + 1) : '';
+  if (key) {
+    await marks.selectOption(key);
+    assert.match(await page.innerText('#sourcePoint'), events[selected][2] ? /白圈/ : /时间/);
+    assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('mark'), key);
+  }
   await page.getByRole('button', { name: '补给短线' }).click();
   await page.reload();
   await page.locator('#cases button').first().waitFor();
-  assert.equal(await marks.inputValue(), hit);
+  assert.equal(await marks.inputValue(), key);
   assert.equal(await page.locator('#paths button').first().getAttribute('aria-pressed'), 'true');
-  await page.locator('#earlier').click();
-  assert.equal(Number(await marks.inputValue()), Number(hit) - 1);
-  await page.locator('#later').click();
-  assert.equal(await marks.inputValue(), hit);
+  if (selected > 0) {
+    await page.locator('#earlier').click();
+    assert.equal(Number(await marks.inputValue()), selected);
+    await page.locator('#later').click();
+    assert.equal(await marks.inputValue(), key);
+  }
+  await page.locator('#cursor').press('End');
   await page.locator('#cursor').press('Home');
   assert.equal(await marks.inputValue(), '');
-  await page.locator('#later').click();
-  assert.equal(await marks.inputValue(), '1');
-  assert(await page.locator('#earlier').isDisabled());
+  const next = events.findIndex(([ms]) => ms > 0);
+  if (next >= 0) {
+    await page.locator('#later').click();
+    assert.equal(await marks.inputValue(), String(next + 1));
+    assert.equal(await page.locator('#earlier').isDisabled(), next === 0);
+  }
   await page.getByRole('button', { name: '绕行', exact: true }).click();
   await page.reload();
   await page.locator('#cases button').first().waitFor();
@@ -153,6 +274,7 @@ try {
   const unlisted = pathToFileURL(resolve(path));
   unlisted.hash = 'world=cinder-ridge&grade=low&seed=123123123';
   await page.goto(unlisted.href);
+  await page.waitForFunction(() => document.querySelector('#stamp')?.textContent.includes('未收录'));
   await page.reload();
   await page.locator('#cases button').first().waitFor();
   assert.match(await page.locator('#stamp').innerText(), /未收录/);
@@ -231,6 +353,21 @@ try {
   await page.locator('#cases button').first().waitFor();
   assert.match(await title(), /破膜盆地.*重污染.*156/);
   assert(await page.locator('#port').isHidden());
+  if (environment) {
+    const independentLocal = new URL(independentURL.pathname + independentURL.search, origin);
+    await page.goto(independentLocal.href);
+    await page.waitForSelector('#destination', { timeout: 65000 });
+    assert.match(await page.innerText('#stamp'), /验收底图/);
+    assert((await page.textContent('#receipt')).includes(sample.id));
+    const back = new URL(await page.getAttribute('#atlas', 'href'), independentLocal);
+    assert.equal(back.pathname, '/' + path);
+    await page.goto(back.href);
+    await page.locator('#cases button').first().waitFor();
+    assert((await page.innerText('#sub')).includes(sample.id));
+    await checkSummary(independent);
+    const reopen = new URL(await page.getAttribute('#open', 'href'));
+    assert.equal(reopen.searchParams.get('archive'), 'independent-' + sample.id);
+  }
   assert.deepEqual(errors, []);
   console.log('图集离线读取、筛选、轨迹、窄屏与工坊往返通过，三条路线的时长、单向观察和暴露一致。');
 } finally {

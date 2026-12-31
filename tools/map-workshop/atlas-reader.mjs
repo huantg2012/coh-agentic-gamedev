@@ -78,9 +78,7 @@ function selectPool(independent, options = new URLSearchParams()) {
     : '固定实战 90 张，补充与保留样本各 27 张。独立组另计。';
   $('sampleNote').textContent = independent ? '独立组每个世界 10 张重污染地图，每张各跑三趟。' : '90 张固定地图每张各跑三趟。';
   $('extraNote').hidden = $('versions').hidden = independent;
-  $('stamp').className = '';
-  const n = rows.flatMap((r) => r.compare ?? []).length;
-  $('stamp').textContent = rows.length + ' 张图　/　' + rows.length * 6 + ' 条路线估算　/　' + n + ' 趟实战';
+  updateStamp();
   const match = (r) => ['world', 'grade'].every((k) => !options.has(k) || r[k] === options.get(k));
   const exact = rows.find((r) => match(r) && String(r.seed) === options.get('seed'));
   chosen = exact || rows.find(defaultPick) || rows[0];
@@ -93,7 +91,15 @@ function selectPool(independent, options = new URLSearchParams()) {
       : '未收录请求的地图。以下为示例地图。';
   }
   filter();
+  // Preserve an unlisted request across a refresh. The fallback map must
+  // not silently become the requested sample just by opening this link.
+  if (options.has('seed') && !exact) history.replaceState(null, '', '#' + options);
   if (exact?.compare && options.get('mark')) seek(Number(options.get('mark')));
+}
+function updateStamp() {
+  $('stamp').className = '';
+  const n = rows.flatMap((r) => r.compare ?? []).length;
+  $('stamp').textContent = rows.length + ' 张图　/　' + rows.length * 6 + ' 条路线估算　/　' + n + ' 趟实战';
 }
 function restore() {
   const options = new URLSearchParams(location.hash.slice(1) || location.search);
@@ -183,6 +189,7 @@ function filter() {
   choose(found.includes(chosen) ? chosen : found[0], false);
 }
 function choose(r, manual) {
+  if (manual && $('stamp').className) updateStamp();
   chosen = r;
   for (const b of $('cases').children) {
     const active = b.dataset.id === r.id;
