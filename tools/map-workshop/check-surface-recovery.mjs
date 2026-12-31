@@ -1,4 +1,4 @@
-// CAPTURE_DIR=/tmp/screens node tools/map-workshop/check-surface-recovery.mjs crystal-fibre [--shelter]
+// CAPTURE_DIR=/tmp/screens node tools/map-workshop/check-surface-recovery.mjs crystal-fibre [--shelter] [--hearing]
 // Clean profile, normal departure and reloads. Only the DEV URL pins the recipe.
 // The pilot reads routes and dispatches movement input. No pose, time or save writes.
 import assert from 'node:assert/strict';
@@ -64,6 +64,69 @@ assert(worlds.includes(world));
 process.env.PLAYWRIGHT_MODULE ??= 'playwright-core';
 if (process.platform === 'darwin')
   process.env.CHROME_PATH ??= '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+// Observe the actual consumer on each side of reload. Substitute neither
+// game inputs nor results. Compute the expected curve from the checkpoint,
+// independently of weatherAt, weatherFootsteps and the post-step trace.
+function traceHearing() {
+  const s = window.__game.scene.getScene('RiftScene');
+  const { ai } = s;
+  const { weather } = s.recovery.identity.generation;
+  const { period, phase, swing, mask } = weather.cycle;
+  const surface = s.devRuntime.world.surface;
+  const rows = {};
+  let step, issue;
+  const update = ai.update, perceive = ai.perceive;
+  const check = (what, actual, expected) => {
+    if (!Number.isFinite(actual) || !Number.isFinite(expected) || Math.abs(actual - expected) > 1e-7)
+      issue ??= { what, actual, expected, at: s.devElapsedMs, step };
+  };
+  ai.update = function (...args) {
+    const [, { x, y }, moving, factor] = args;
+    const deck = this.getPlayerLayer() === 1;
+    const inside = surface.ceiling[Math.floor(y / surface.unit) * surface.cols + Math.floor(x / surface.unit)];
+    const under = surface.decks.some((d) => {
+      const dx = Math.abs(x - d.x), dy = Math.abs(y - d.y);
+      return (d.axis === 'x' ? dx : dy) < d.halfLength && (d.axis === 'x' ? dy : dx) <= d.halfWidth;
+    });
+    const zone = !moving ? 'still' : deck ? 'deck' : inside ? 'roof' : under ? 'underpass' : 'open';
+    const angle = 2 * Math.PI * (s.devElapsedMs / 1000 / period + phase / 100);
+    const intensity = Math.max(0, Math.min(100, weather.intensity - swing * Math.cos(angle)));
+    const exposed = zone === 'open' || zone === 'deck';
+    const scale = exposed && weather.sky !== 'clear' ? 1 - mask * intensity / 10000 : 1;
+    step = { zone, scale, moving };
+    check('moving', Number(moving), Number(s.player.isMoving()));
+    check('AI input', factor, scale);
+    const row = rows[zone] ??= { updates: 0, perceptions: 0, min: 1 };
+    row.updates++;
+    const result = update.apply(this, args);
+    check('active multiplier', this.stepScale, scale);
+    return result;
+  };
+  ai.perceive = function (...args) {
+    const result = perceive.apply(this, args);
+    const [enemy] = args;
+    const { profile, hearing } = enemy.config;
+    const { hearingRadius, hearingStill, hasLineOfSight } = this.perception;
+    const base = step.moving ? profile.hearingRange : profile.hearingStillRange;
+    const dry = base * this.passiveRange(enemy) * this.getHearingRangeMultiplier() *
+      (hasLineOfSight ? 1 : hearing.wallFactor);
+    check('stationary hearing', Number(hearingStill), Number(!step.moving));
+    check('perceived radius', hearingRadius, dry * step.scale);
+    if (dry > 0 || !step.moving) {
+      const row = rows[step.zone];
+      row.perceptions++;
+      if (dry > 0) row.min = Math.min(row.min, hearingRadius / dry);
+    }
+    return result;
+  };
+  window.__stopHearing = () => {
+    delete ai.update;
+    delete ai.perceive;
+    delete window.__stopHearing;
+    return { rows, issue };
+  };
+}
 
 async function walk(leg) {
   const game = window.__game, s = game.scene.getScene('RiftScene');
@@ -282,18 +345,31 @@ try {
     const capture = async tag => {
       if (process.env.CAPTURE_DIR) await page.screenshot({ path: join(process.env.CAPTURE_DIR, world + '-' + tag + '.png') });
     };
+    const hearing = process.argv.includes('--hearing');
+    const logs = [];
+    async function move(leg) {
+      if (!hearing) return page.evaluate(walk, leg);
+      await page.evaluate(traceHearing);
+      try {
+        return await page.evaluate(walk, leg);
+      } finally {
+        const { rows, issue } = await page.evaluate(() => window.__stopHearing());
+        assert(!issue, leg + ' ' + JSON.stringify(issue));
+        logs.push(rows);
+      }
+    }
     await capture('entry');
-    assert.deepEqual(await page.evaluate(walk, 'approach'), [0]);
+    assert.deepEqual(await move('approach'), [0]);
     await capture('approach');
-    assert.deepEqual(await page.evaluate(walk, 'ascend'), [0, 1]);
+    assert.deepEqual(await move('ascend'), [0, 1]);
     const run = await resume(page, 1);
-    assert.deepEqual(await page.evaluate(walk, 'descend'), [1, 0]);
-    assert.deepEqual(await page.evaluate(walk, 'under'), [0]);
+    assert.deepEqual(await move('descend'), [1, 0]);
+    assert.deepEqual(await move('under'), [0]);
     assert.equal(await resume(page, 0), run);
-    assert.deepEqual(await page.evaluate(walk, 'exit'), [0]);
+    assert.deepEqual(await move('exit'), [0]);
     console.log('PASS crossed the bridge and left the underpass on foot');
     if (process.argv.includes('--shelter')) for (const leg of ['shelter', 'inside', 'outside']) {
-      assert.deepEqual(await page.evaluate(walk, leg), [0]);
+      assert.deepEqual(await move(leg), [0]);
       const pose = await page.evaluate(() => {
         const s = window.__game.scene.getScene('RiftScene'), surface = s.devRuntime.world.surface;
         const p = s.player.getPosition();
@@ -304,6 +380,18 @@ try {
       if(leg==='inside') assert.equal(await resume(page,0,true),run);
       await capture(leg);
       console.log('PASS', leg, pose);
+    }
+    if (hearing) {
+      const zones = ['open', 'deck', 'underpass', 'still'];
+      if (process.argv.includes('--shelter')) zones.push('roof');
+      for (const zone of zones) {
+        const rows = logs.map((log) => log[zone]).filter(Boolean);
+        const total = (key) => rows.reduce((n, row) => n + row[key], 0);
+        const min = Math.min(...rows.map((row) => row.min));
+        assert(total('updates') > 0 && total('perceptions') > 0, 'No AI samples at ' + zone);
+        assert(zone === 'open' || zone === 'deck' ? min < 1 : Math.abs(min - 1) < 1e-7);
+        console.log('PASS live hearing', zone, total('updates'), 'updates', total('perceptions'), 'perceptions, min', min);
+      }
     }
   }, { walkToGate: true, world, seed, duringDeparture: freeze });
 } finally {
