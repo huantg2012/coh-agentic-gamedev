@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/crystal-fibre/shelter",
+  "stage": "body",
+  "title": "结晶根窟 · 形体素模",
+  "note": "支撑和压顶全部收进原有墙柱与檐口，入口、对面窗台和背墙保持原有净空。 工坊保存无贴图的中性素模与两张转台照片。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "结晶根窟 · 正侧面"
+    },
+    {
+      "file": "back.webp",
+      "name": "结晶根窟 · 背侧面"
+    },
+    {
+      "file": "body.glb",
+      "name": "结晶根窟 · 可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:09:47.381Z"
+}

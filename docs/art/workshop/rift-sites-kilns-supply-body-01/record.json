@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/cinder-ridge/supply",
+  "stage": "body",
+  "title": "窑砖炭槽 · 形体素模",
+  "note": "端头做收口，高度随本地窗台。载物和结扣不伸到通行面。 工坊保存无贴图的中性素模与两张转台照片。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "窑砖炭槽 · 正侧面"
+    },
+    {
+      "file": "back.webp",
+      "name": "窑砖炭槽 · 背侧面"
+    },
+    {
+      "file": "body.glb",
+      "name": "窑砖炭槽 · 可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:09:47.387Z"
+}

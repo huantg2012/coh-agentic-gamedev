@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/crystal-fibre/crossing",
+  "stage": "body",
+  "title": "盘根桥 · 形体素模",
+  "note": "两端用不同的承重构造承接斜坡，桥板与地形按同一方向剖分。桥下与桥面行走区内不添支撑。 工坊保存无贴图的中性素模与两张转台照片。",
+  "files": [
+    {
+      "file": "front.webp",
+      "name": "盘根桥 · 正侧面"
+    },
+    {
+      "file": "back.webp",
+      "name": "盘根桥 · 背侧面"
+    },
+    {
+      "file": "body.glb",
+      "name": "盘根桥 · 可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2026-12-31T14:09:47.379Z"
+}
