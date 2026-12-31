@@ -1,6 +1,8 @@
 /** Compare complete v15/v16 records, except the explicitly versioned fields.
  * Generate both without a browser. The costs below are diagnostic, not a
- * benchmark. A change to a different seat never authorizes a reroll. */
+ * benchmark. If the furnished map has no valid station, the bounded
+ * generation can reject a proposal. Only explicitly recorded rejections
+ * may be replayed separately from the same-layout checks. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
@@ -25,9 +27,11 @@ import { bodyDisplacementFraction } from '@/systems/ai/physical-grid';
 import { surfaceLayerStep, surfaceRay } from '@/generation/world-study/rift-surface';
 import type { RiftGenerationStep } from '@/generation/rift-generation-protocol';
 import type { EnemySpawnData } from '@/types/map-types';
+import { differentLayout, lastAttemptOnly, replayAcceptedProposal } from './replay-rejected-layout';
 
 const extensions = process.argv.includes('--extensions');
-const independent = process.argv.includes('--independent');
+const retryOnly = process.argv.includes('--rerolled');
+const independent = process.argv.includes('--independent') || retryOnly;
 const all = process.argv.includes('--all') || independent || extensions;
 assert(!(extensions && independent));
 const csv = (file: string) => {
@@ -59,11 +63,11 @@ const repairs: Record<string, [string, number, number, number][]> = {
 };
 assert(!issues || !(all || independent));
 const list = extensions ? extras('r16') : all
-  ? csv('rift-space-r16' + (independent ? '-independent' : ''))
+  ? csv('rift-space-r16' + (independent ? '-independent' : '')).filter((r) => !retryOnly || key(r) === differentLayout)
   : csv('rift-space-r15').filter((r) => issues ? !!repairs[key(r)] : r('seed') === '156');
 if (issues) assert.equal(list.length, Object.keys(repairs).length);
 const output = [
-  'world,grade,seed,revision15,weather_only,revision16,teams,patrols,changed_teams,changed_members,old_posts,new_posts,windows,blocked_before,changed_time,changed_seat,missed_target,patrol_before,patrol_after_reposting,turned_groups',
+  'world,grade,seed,revision15,weather_only,revision16,teams,patrols,changed_teams,changed_members,old_posts,new_posts,windows,blocked_before,changed_time,changed_seat,missed_target,patrol_before,patrol_after_reposting,turned_groups' + (independent ? ',same_layout' : ''),
 ];
 function stable({ spawn, facing, patrol, watch, ...rest }: EnemySpawnData) {
   const { waypoints, ...movement } = patrol;
@@ -76,10 +80,8 @@ for (const col of list) {
   const id = key(col);
   const equal = (a: unknown, b: unknown, label: string) =>
     assert(isDeepStrictEqual(a, b), id + ' changed ' + label);
-  const prior = executeRiftGeneration({
-    kind: 'departure',
-    generation: createR100DistrictRecipe(world, seed, grade),
-  });
+  const oldRecipe = createR100DistrictRecipe(world, seed, grade);
+  const prior = executeRiftGeneration({ kind: 'departure', generation: oldRecipe });
   const recipe = createR100EnvironmentRecipe(world, seed, grade, all ? archivedWeather(col) : undefined);
   const steps: RiftGenerationStep[] = [];
   const now = executeRiftGeneration({ kind: 'departure', generation: recipe }, (step) => steps.push(step));
@@ -89,19 +91,26 @@ for (const col of list) {
   const timeline = generationTiming(steps, now.generationMs);
   assert(timeline && timeline.attempts.length === now.world.metadata.attempt + 1, id);
   assert(Math.abs(timeline.phases.reduce((sum, p) => sum + p.ms, 0) - now.generationMs) < 0.001);
-  const { enemySpawns: then, ...layoutA } = prior.layout;
+  const rerolled = independent && id === differentLayout;
+  const beforePosts = rerolled ? replayAcceptedProposal(prior, now, oldRecipe) : prior.world;
+  assert(beforePosts.native?.surface);
+  const { enemySpawns: then, ...layoutA } = { ...beforePosts.layout, walkableMask: null };
   const { enemySpawns: after, ...layoutB } = now.layout;
   equal(layoutA, layoutB, 'world layout and pickups');
-  const { signature: a, ...metaA } = prior.world.metadata;
+  const { signature: a, ...metaA } = beforePosts.metadata;
   const { signature: b, replacedPatrols, searchWindows, searchCoverage, searchTurns, ...metaB } = now.world.metadata;
   equal(
     replacedPatrols ?? [],
     then.filter((g, i) => !isDeepStrictEqual(g, after[i])),
     'before/after ledger',
   );
-  equal(metaA, metaB, 'accepted/rejected seeds and extraction');
-  equal(prior.world.hostTileMap, now.world.hostTileMap, 'host tile map');
-  const { algorithmRevision: oldRev, packageHash: oldHash, surface: before, ...nativeA } = prior.world.native;
+  if (rerolled) {
+    const { attempt: ai, rejected: ar, ...candidateA } = metaA;
+    const { attempt: bi, rejected: br, ...candidateB } = metaB;
+    equal(candidateA, candidateB, 'accepted candidate and extraction');
+  } else equal(metaA, metaB, 'accepted/rejected seeds and extraction');
+  equal(beforePosts.hostTileMap, now.world.hostTileMap, 'host tile map');
+  const { algorithmRevision: oldRev, packageHash: oldHash, surface: before, ...nativeA } = beforePosts.native;
   const { algorithmRevision: rev, packageHash: hash, surface: current, ...nativeB } = now.world.native;
   assert.equal(oldRev, 15);
   assert.equal(rev, 16);
@@ -111,7 +120,8 @@ for (const col of list) {
   assert(!oldWeather);
   assert.deepEqual(weather, recipe.weather);
   equal(modelA, modelB, 'surface and facilities');
-  equal(nativeA, nativeB, 'physical field, pollution, patrol windows, supply and route checks');
+  equal(rerolled ? lastAttemptOnly(nativeA, 1) : nativeA,
+    rerolled ? lastAttemptOnly(nativeB, 6) : nativeB, 'physical field, pollution, patrol windows, supply and route checks');
   const windows = (nativeB.diagnostics.expedition as { patrolWindows: R100PatrolWindow[] }).patrolWindows;
   const finished = new TileGrid(now.layout.tileMap, current);
   const originalGrid = compileNativeTerrain(nativeB.definition, nativeB.geometrySeed ?? now.layout.seed).grid;
@@ -134,8 +144,8 @@ for (const col of list) {
     atForks.some((p) => !preservesR100PatrolWindows({ sight: finished }, p, [w])),
   );
   assert(afterPost.every((w) => blockedBefore.includes(w)), id + ' new post obstructs a station');
-  const piles = [...prior.layout.kindlingNodes, ...prior.layout.contaminantNodes];
-  const exit = prior.layout.extractionPoint;
+  const piles = [...layoutA.kindlingNodes, ...layoutA.contaminantNodes];
+  const exit = layoutA.extractionPoint;
   const missed = windows.filter((w) => {
     const dist = (p: typeof w.seat) => Math.hypot(p.x - w.seat.x, p.y - w.seat.y);
     const nearest = piles.reduce((a, b) => dist(b.position) <= dist(a.position) ? b : a);
@@ -268,8 +278,9 @@ for (const col of list) {
       blockedBefore.length,
       afterPost.length,
       turned.size,
+      ...(independent ? [Number(!rerolled)] : []),
     ].join(','),
   );
 }
-assert.equal(list.length, extensions ? 54 : all ? (independent ? 30 : 90) : issues ? Object.keys(repairs).length : 9);
+assert.equal(list.length, retryOnly ? 1 : extensions ? 54 : all ? (independent ? 30 : 90) : issues ? Object.keys(repairs).length : 9);
 console.log(output.join('\n'));
