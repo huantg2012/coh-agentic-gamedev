@@ -55,15 +55,30 @@ export function part(parent: T.Object3D, name: string) {
   return node;
 }
 
-export async function loadRemnants(
+export function loadRemnants(
   signal?: AbortSignal,
   world = 'crystal-fibre',
   onProgress?: (fraction: number) => void,
   titan?: TitanRules['kind'],
 ): Promise<ModelBank> {
+  return loadBank(modelFiles, world, signal, onProgress, titan);
+}
+
+/** A route inspection needs the patrols, without a keeper or a titan. */
+export function loadPatrolModels(world: string, signal: AbortSignal): Promise<ModelBank> {
+  return loadBank(['remnants', 'bearer', 'choir'], world, signal);
+}
+
+async function loadBank(
+  files: readonly FileId[],
+  world: string,
+  signal?: AbortSignal,
+  onProgress?: (fraction: number) => void,
+  titan?: TitanRules['kind'],
+): Promise<ModelBank> {
   const loader = new GLTFLoader();
   const models = new Map<string, ForestModel>();
-  const paths = modelFiles.map((id) => fieldFile(id, world));
+  const paths = files.map((id) => fieldFile(id, world));
   // Old expeditions and the two lighter grades carry no giant in their recipe.
   if (titan) paths.push(titanFile(titan));
   await Promise.all(
@@ -91,9 +106,11 @@ export async function loadRemnants(
     for (const joint of ['Mask', ...(id === 'Hound' ? ['Tail', 'Jaw', 'EarL', 'EarR'] : ['Spinner'])])
       part(rig, id + joint);
   }
-  for (const node of ['ArmL', 'ArmR', 'GloveL', 'GloveR', 'SleeveL', 'SleeveR'])
-    part(source(models, 'arms').root, node);
-  for (const node of ['Bail', 'Cage', 'Grip', 'Glass', 'Wick']) part(source(models, 'lantern').root, node);
+  if (files.includes('arms')) {
+    for (const node of ['ArmL', 'ArmR', 'GloveL', 'GloveR', 'SleeveL', 'SleeveR'])
+      part(source(models, 'arms').root, node);
+    for (const node of ['Bail', 'Cage', 'Grip', 'Glass', 'Wick']) part(source(models, 'lantern').root, node);
+  }
   for (const file of ['bearer', 'choir'] as const) {
     const { root, clips } = source(models, file);
     for (const node of ['Eye', 'Mask', 'FootL', 'FootR', 'CrystalLow', 'CrystalMedium', 'CrystalSevere'])
