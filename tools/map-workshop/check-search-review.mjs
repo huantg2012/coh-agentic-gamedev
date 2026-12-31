@@ -2,7 +2,7 @@
  * No map generation, browser or persistent state. */
 import assert from 'node:assert/strict';
 import { rehearseApproach } from '../../src/dev/map-workshop/rehearsal.ts';
-import { stationGuide } from '../../src/dev/map-workshop/route-guide.ts';
+import { guideOffset, offsetText, routeGuide, stationGuide } from '../../src/dev/map-workshop/route-guide.ts';
 import { searchArrival } from '../../src/dev/map-workshop/search-arrival.ts';
 import {
   collectSearchReview,
@@ -134,6 +134,23 @@ assert.equal(guide.label, '至' + row.name);
 assert.equal(guide.marks[0].x, spawn.x);
 assert.equal(guide.marks.at(-1).x, row.after.seat.x);
 assert.equal(guide.length, result.length);
+// Both the live overlay and the replay use offsetText. On the route at
+// departure, the station is still 256 units away, beyond the loot pin.
+const here = { x: spawn.x, y: spawn.y, layer: 0 };
+const seat = { ...row.after.seat, layer: 0 };
+const reading = offsetText(guide, here, guideOffset(guide, here));
+assert.equal(reading, '距同层参照线 0.0 米\n站位 · 水平直线 13.2 米');
+assert.equal(offsetText(guide, here), reading);
+assert.equal(
+  offsetText(guide, { ...seat, x: seat.x - 80, y: seat.y + 60 }),
+  '距同层参照线 3.1 米\n站位 · 水平直线 5.2 米',
+);
+assert.match(offsetText(guide, { ...item, layer: 0 }), /站位 · 水平直线 0\.8 米/);
+assert.equal(offsetText(guide, seat), '距同层参照线 0.0 米\n站位 · 水平直线 0.0 米');
+assert.match(offsetText(guide, { ...seat, x: seat.x + 0.1 }), /水平直线 不足 0\.1 米/);
+assert.equal(offsetText(guide, { ...seat, layer: 1 }), '参照线在下层\n下层站位 · 水平直线 0.0 米');
+const exitGuide = routeGuide('main', 'ground', approach.baseline);
+assert.equal(offsetText(exitGuide, here), '距同层参照线 0.0 米');
 assert.match(searchReviewPanel(scene, { index: 1, arrival: result }), /预演到这里的路线/);
 assert.match(searchReviewPanel(scene, { index: 1, arrival: result }), /抵达后首个空档 3.2–5.6 秒/);
 assert.match(searchReviewPanel(scene, { index: 1, arrival: result }), /抵达时已有空档/);
@@ -152,6 +169,7 @@ const around = rehearseApproach(scene, wall, longer.points);
 assert(Math.abs(around.baseline.duration - longer.arrivalMs) < 1e-6);
 assert.notEqual(around, approach);
 assert(around.baseline.samples.some((p) => p.y > 128));
+assert.equal(offsetText(stationGuide(row.name, around.baseline), here), reading);
 const blocked = floor();
 for (let j = 0; j < rows; j++) blocked.surface.ramps[j * cols + 22] = 1;
 assert.match(searchArrival(scene, blocked, row).reason, /地面路线/);

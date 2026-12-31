@@ -79,10 +79,22 @@ export function guideOffset(guide: RouteGuide, at: TracePoint) {
   return { x, y, distance: Math.sqrt(nearest), differentLevel: other <= 100 && nearest > 100 };
 }
 
-export function offsetText(guide: RouteGuide, at: TracePoint, offset = guideOffset(guide, at)) {
+function lineText(at: TracePoint, offset: ReturnType<typeof guideOffset>) {
   if (offset.differentLevel) return at.layer ? '参照线在下层' : '参照线在桥面';
   if (!Number.isFinite(offset.distance)) return '参照线不经过这一层';
   return '距同层参照线 ' + metresText(offset.distance);
+}
+
+export function offsetText(guide: RouteGuide, at: TracePoint, offset = guideOffset(guide, at)) {
+  const side = lineText(at, offset);
+  if (guide.destination !== 'station') return side;
+  // The last mark is the interaction position, not the item. Even a zero
+  // horizontal distance cannot prove arrival on this layer or a completed search.
+  const seat = guide.marks[guide.marks.length - 1]!;
+  const layer = seat.layer === at.layer ? '' : seat.layer ? '桥面' : '下层';
+  const range = Math.hypot(seat.x - at.x, seat.y - at.y);
+  const distance = range > 0 && range < 0.05 * riftUnitsPerMetre ? '不足 0.1 米' : metresText(range);
+  return side + '\n' + layer + '站位 · 水平直线 ' + distance;
 }
 
 const mint = '#82ead8';
@@ -168,11 +180,12 @@ export function trialGuide({ guide, paper, unit }: GuidedTrial, focus: () => voi
   const toggle = document.querySelector<HTMLButtonElement>('#toggle-guide')!;
   const canvas = panel.querySelector('canvas')!;
   const status = panel.querySelector('output')!;
+  status.style.whiteSpace = 'pre-line';
   const g = canvas.getContext('2d')!;
   let current: VisitSample | undefined;
   panel.querySelector('strong')!.textContent = guide.label;
   panel.querySelector('span')!.textContent = guide.destination === 'station'
-    ? '○ 翻找站位　灰线在另一层'
+    ? '○ 翻找站位　灰线在另一层　到位长按 E'
     : '■ 搜索点　○ 撤离点　灰线在另一层';
   panel.hidden = toggle.hidden = false;
   toggle.setAttribute('aria-pressed', 'true');
