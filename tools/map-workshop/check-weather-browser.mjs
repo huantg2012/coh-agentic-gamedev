@@ -9,7 +9,9 @@ const tmp = await mkdtemp(resolve('node_modules/.climate-'));
 const shots = process.env.WEATHER_SHOTS;
 if (shots) await mkdir(shots, { recursive: true });
 const sky = { 'ruptured-film': 'rain', 'crystal-fibre': 'snow', 'cinder-ridge': 'ash' };
-const targets = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(sky);
+const worlds = process.argv.slice(2).filter((v) => !v.startsWith('--'));
+const targets = worlds.length ? worlds : Object.keys(sky);
+const grade = process.argv.includes('--severe') ? 'severe' : 'low';
 let server, browser;
 try {
   server = await createServer({
@@ -48,7 +50,7 @@ try {
       return { path, draft };
     };
     await page.goto(
-      server.resolvedUrls.local[0] + 'map-workshop.html?revision=16&world=' + world + '&grade=low&seed=156',
+      server.resolvedUrls.local[0] + 'map-workshop.html?revision=16&world=' + world + '&grade=' + grade + '&seed=156',
     );
     await page.locator('#trial:enabled').waitFor();
     const base = (await save()).draft;
@@ -239,7 +241,7 @@ try {
       await old.close();
     }
     assert.deepEqual(errors, []);
-    console.log(world, sky[world], draft.weather.cycle, '通过');
+    console.log(world, grade, sky[world], draft.weather.cycle, '通过');
     await context.close();
   }
 } finally {
