@@ -42,7 +42,7 @@ import { Affliction } from './affliction';
 import { Actors, glowTexture } from './actors';
 import { Hands, landmarks, keeperEyeHeight, groveFieldOfView, groveAspect } from './equipment';
 import { keeperShadow } from './keeper-shadow';
-import { trialWeather } from './trial-weather';
+import { fieldWeather } from './field-weather';
 import { buildRiftStructures } from './rift-structures';
 
 export { loadRemnants } from './models';
@@ -64,7 +64,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   private readonly kilns: boolean;
   private readonly basin: boolean;
   private forest;
-  private weather?: ReturnType<typeof trialWeather>;
+  private weather?: ReturnType<typeof fieldWeather>;
   private hands;
   private bodyShadow?: ReturnType<typeof keeperShadow>;
   private actors;
@@ -189,7 +189,7 @@ export class CrystalRuntime implements RiftDevRuntime {
       }
       if (world.surface) {
         for (const mesh of buildRiftStructures(world.surface)) scene.add(mesh);
-        this.weather = trialWeather(scene,world.surface);
+        this.weather = fieldWeather(scene,world.surface);
       }
       // A missing or incompatible keeper skin must never block a saved trip.
       try {
@@ -353,7 +353,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     sun.position.y += elevation;
     sun.target.position.y += elevation;
     tintFieldFog(this.mist, this.world.definition.grade, this.basin, this.kilns, edge);
-    this.weather?.update(camera.position, this.reduceMotion.matches ? 0 : t, this.mist);
+    this.weather?.update(camera.position, this.time, this.mist, this.reduceMotion.matches);
     this.lamp.position.set(x + 8 * Math.sin(a) + Math.cos(a) * 6, elevation + 21, z - 8 * Math.cos(a) + Math.sin(a) * 6);
     this.lamp.intensity = (405 + 20 * Math.sin(t * 8) + 40 * pulse) * (1 - 0.007 * pressure);
     this.creatureView.begin(camera);

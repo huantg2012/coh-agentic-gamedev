@@ -11,6 +11,7 @@ const steps = [
   ['check-surface-recovery-step.ts', 'css'],
   ['check-drape.ts'],
   ['check-climate.ts'],
+  ['check-weather-view.ts'],
   ['check-effects.mjs'],
   ['check-structures.ts'],
   ['check.ts'],
