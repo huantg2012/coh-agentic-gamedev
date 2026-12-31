@@ -10,6 +10,43 @@ export function roofLift(profile: RiftSurface['districts']['archetype'], u: numb
   return 1.14 + 1.63 * (1 - t * t) + 1.69 * (Math.abs(u) / rx) ** 3;
 }
 
+// These are the actual panels built by rift-structures. The cover grid
+// records the maximum height, including posts, straps and loose cargo.
+export const crateLids = { centres: [-12, -2], width: 9.8, depth: 9.6, drop: 0.43 } as const;
+export const cargoPlanks = { centres: [-4, 0, 4], trim: 3.77, depth: 3.88, drop: 0.95 } as const;
+
+function cargoContact(s: RiftSurface, x: number, z: number, fallback: number) {
+  for (const b of s.structures) {
+    if (b.kind !== 'supply' || Math.abs(x - b.x) > b.sizeX / 2 || Math.abs(z - b.y) > b.sizeY / 2) continue;
+    const profile = s.districts.archetype;
+    if (profile === 'ridge') return; // Loose coal has no continuous top.
+    const wide = b.sizeX >= b.sizeY;
+    const sign = 'reversed' in b && b.reversed ? -1 : 1;
+    const u = sign * (wide ? x - b.x : z - b.y);
+    const v = sign * (wide ? z - b.y : b.x - x);
+    const crate = profile === 'grove';
+    const panel = crate ? crateLids : cargoPlanks;
+    const w = crate ? crateLids.width : Math.max(b.sizeX, b.sizeY) - cargoPlanks.trim;
+    const d = panel.depth;
+    for (const centre of panel.centres) {
+      const u0 = (crate ? centre : 0) - w / 2, v0 = (crate ? 0 : centre) - d / 2;
+      const fu = (u - u0) / w, fv = (v - v0) / d;
+      if (fu < 0 || fu > 1 || fv < 0 || fv > 1) continue;
+      // Parts.panel drapes the four corners, not the centre. Sample only
+      // the triangle that supports the hit, including after a half turn.
+      const h = (i: number, j: number) =>
+        groundHeight(s, b.x + sign * (wide ? i : -j), b.y + sign * (wide ? j : i));
+      const left = h(u0, v0 + d), right = h(u0 + w, v0);
+      const rise = fu + fv <= 1
+        ? h(u0, v0) * (1 - fu - fv) + right * fu + left * fv
+        : h(u0 + w, v0 + d) * (fu + fv - 1) + left * (1 - fu) + right * (1 - fv);
+      return b.height - panel.drop + rise;
+    }
+    return; // Gaps, sacks and the narrow frame have no flat cargo panel.
+  }
+  return fallback;
+}
+
 /** A streak can be clipped conservatively at a height discontinuity. A
  * rebound needs a surface at its endpoint. Never move it out past a lip. */
 export function rainContact(
@@ -24,7 +61,7 @@ export function rainContact(
   if (s.cover[last] === Infinity && tailFloor <= groundHeight(s, tailX, z)) return;
   const overhead = s.ceiling[last];
   if (overhead !== s.ceiling[first]) return;
-  if (!overhead) return tailFloor;
+  if (!overhead) return s.cover[last]! > 0 ? cargoContact(s, tailX, z, tailFloor) : tailFloor;
 
   for (const b of s.structures) {
     if (b.kind !== 'roof') continue;

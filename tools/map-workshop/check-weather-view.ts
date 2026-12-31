@@ -223,3 +223,51 @@ console.log('三地屋面与两种朝向已逐点核对。强横风下的屋面�
   rain.dispose();
 }
 console.log('空洞保留飞行雨线，取消无支撑的反弹。桥面和旧天气回放保持原状。');
+
+// A half turn of the terrain around its centre reverses the row-major
+// height buffer. The same point on the turned cargo must then have the
+// same elevation as on the original mesh, even on uneven ground.
+for (const { worldId, archetype } of RIFT_DISTRICTS) {
+  const kit = facilityParts(createRiftRelief(worldId), archetype);
+  for (const wide of [true, false]) {
+    const mid = width * s.unit / 2;
+    const rack = kit.supply({ x: mid, y: mid, sizeX: wide ? 48 : 16, sizeY: wide ? 16 : 48 }, 'stock');
+    const flat: RiftSurface = {
+      ...s, decks: [], structures: [rack], districts: { archetype, name: '', places: [], links: [] },
+      cover: new Float32Array(s.cover.length), ceiling: new Float32Array(s.ceiling.length),
+    };
+    surfaceBlockCells(flat, rack, (i) => { flat.cover[i] = rack.height; });
+    const point = (u: number, v: number) => [mid + (wide ? u : -v), mid + (wide ? v : u)] as const;
+    function hit(field: RiftSurface, x: number, z: number) {
+      const top = weatherFloor(field, x, z);
+      return rainContact(field, x, x, z, top, top);
+    }
+    if (archetype === 'ridge') {
+      assert.equal(hit(flat, mid, mid), undefined);
+      continue;
+    }
+    const grove = archetype === 'grove';
+    const u = grove ? -12 : 10;
+    const level = hit(flat, ...point(u, 0));
+    assert(level !== undefined && Math.abs(level - (12 + rack.height - (grove ? 0.43 : 0.95))) < 1e-10);
+    assert.equal(hit(flat, ...point(10, 2)), undefined, 'sacks and plank gaps have no continuous support');
+    const field = { ...flat, heights: s.heights.map((h, i) => h + Math.sin(i * 0.18)) };
+    const reversed = { ...rack, reversed: true as const };
+    const turned = { ...field, structures: [reversed], heights: field.heights.slice().reverse() };
+    const meshes = buildRiftStructures(field);
+    for (const [a, b] of [[u, 0.9], [u - 1.3, -0.8], [grove ? -2 : -9, 3.7]] as const) {
+      const [x, z] = point(a, b);
+      const y = hit(field, x, z);
+      assert(y !== undefined);
+      const rotatedY = hit(turned, ...point(-a, -b));
+      assert(rotatedY !== undefined && Math.abs(rotatedY - y) < 1e-10);
+      const ray = new T.Raycaster(new T.Vector3(x, y + 0.2, z), new T.Vector3(0, -1, 0), 0, 0.21);
+      assert(ray.intersectObjects(meshes, false).some(h => Math.abs(h.distance - 0.2) < 0.001));
+    }
+    for (const m of meshes) {
+      m.geometry.dispose();
+      (m.material as T.Material).dispose();
+    }
+  }
+}
+console.log('补给箱盖和舱板按实际顶面反弹，正反方向与横纵摆放一致。炭块、袋口和板缝不画悬空水花。');

@@ -8,7 +8,7 @@ import {
   type RiftDeck,
 } from '@/generation/world-study/rift-surface';
 import { finishes, Parts, type Point, type Vertex } from './rift-site-parts';
-import { roofDivisions, roofLift } from './rift-roof';
+import { cargoPlanks, crateLids, roofDivisions, roofLift } from './rift-roof';
 export { bindStructureWeather } from './rift-site-parts';
 
 /** The workshop and the field build the same three batches. All dimensions
@@ -516,8 +516,8 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
             );
           }
       } else if (grove) {
-        for (const x of [-12, -2]) {
-          cargo.panel(p, x, 0, 9.8, 9.6, top - 0.3, h - 0.43, c.cap);
+        for (const x of crateLids.centres) {
+          cargo.panel(p, x, 0, crateLids.width, crateLids.depth, top - 0.3, h - crateLids.drop, c.cap);
           for (const t of [-3.3, 3.3]) cargo.panel(p, x + t, 0, 1.06, 10, h - 0.86, h - 0.06, c.ore);
         }
         for (const x of [7, 14]) {
@@ -525,7 +525,8 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
           cargo.load(p, x + 0.24, 0, h - 1.23, h, 1.3, c.pitch, x);
         }
       } else {
-        for (const v of [-4, 0, 4]) cargo.panel(p, 0, v, l - 3.77, 3.88, top - 0.4, h - 0.95, v ? c.face : c.cap);
+        for (const v of cargoPlanks.centres)
+          cargo.panel(p, 0, v, l - cargoPlanks.trim, cargoPlanks.depth, top - 0.4, h - cargoPlanks.drop, v ? c.face : c.cap);
         for (const x of [-17, 0, 17])
           for (const dx of [-0.88, 0, 0.88]) {
             const over: Point = (u, v, y) => p(x + dx + v, u, y);
