@@ -110,7 +110,7 @@ function pathTo(grid: TileGrid, parent: Int32Array, cell: number): TileCoord[] {
 export interface ExpeditionRetry {
   origin?: ReturnType<typeof prepareExpeditionOrigin>;
 }
-function prepareExpeditionOrigin(world: MasterWorld) {
+function prepareExpeditionOrigin(world: MasterWorld, reuse: boolean) {
   const base = world.layout, grid = new TileGrid(base.tileMap), start = cellOf(grid, base.spawnPoint);
   const graph = expeditionGraph(grid), field = routes(graph, start);
   // An interaction ray between cell centres cannot leave their enclosing
@@ -129,7 +129,29 @@ function prepareExpeditionOrigin(world: MasterWorld) {
     const t = Math.max(0, y - radius) * stride, b = Math.min(grid.rows, y + radius + 1) * stride;
     return opaque[b + r]! - opaque[b + l]! - opaque[t + r]! + opaque[t + l]! === 0;
   };
-  return { grid, start, graph, field, clearWindow };
+  // Within one terrain the reachable domain, physical sight and 48px search
+  // disc are fixed. Only the travel price to the rolled exit may change.
+  const sight = world.sight;
+  const visibleByCell: (readonly number[] | undefined)[] | undefined = reuse ? new Array(field.distance.length) : undefined;
+  const radius = GAME_CONSTANTS.LOOT.SEARCH_RADIUS, steps = Math.ceil(radius / grid.tileSize);
+  const offsets: { dx: number; dy: number }[] = [];
+  for (let dy = -steps; dy <= steps; dy++) for (let dx = -steps; dx <= steps; dx++)
+    if (Math.hypot(dx, dy) * grid.tileSize <= radius) offsets.push({ dx, dy });
+  function visibleFrom(cell: number, position: Vector2): readonly number[] {
+    const prior = visibleByCell?.[cell];
+    if (prior) return prior;
+    const col = cell % grid.cols, row = Math.floor(cell / grid.cols), visible: number[] = [];
+    const clear = clearWindow(col, row, steps);
+    for (const { dx, dy } of offsets) {
+      if (col + dx < 0 || row + dy < 0 || col + dx >= grid.cols || row + dy >= grid.rows) continue;
+      const seat = (row + dy) * grid.cols + col + dx;
+      if (Number.isFinite(field.distance[seat]) &&
+        (clear || hasLineOfSight(sight, center(grid, seat), position, radius + .001))) visible.push(seat);
+    }
+    if (visibleByCell) visibleByCell[cell] = visible;
+    return visible;
+  }
+  return { grid, start, graph, field, visibleFrom };
 }
 export function deployR100Expedition(world: MasterWorld, definition: R100ExpeditionDefinition, searchSitePolicy?: R100SearchSitePolicy,
   frozenSupplyPolicy?: R100AutomaticSupplyPolicy, retry?: ExpeditionRetry,
@@ -137,9 +159,9 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>> & { readonly patrolWindows: ReturnType<typeof findR100PatrolWindows> };
   readonly searchSites?: readonly R100SearchSitePlacement[];
 } {
-  const base = world.layout, origin = retry?.origin ?? prepareExpeditionOrigin(world);
+  const base = world.layout, origin = retry?.origin ?? prepareExpeditionOrigin(world, !!retry);
   if (retry) retry.origin = origin;
-  const { grid, start, graph, field, clearWindow } = origin;
+  const { grid, start, graph, field, visibleFrom } = origin;
   const searchSites = searchSitePolicy ? new SearchSitePlanner(world, searchSitePolicy) : undefined;
   const safePoints = world.pollution.safeRoute;
   const exitSeats: number[] = [];
@@ -151,7 +173,11 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   if (!Number.isFinite(directReturn)) throw new Error('Native production cannot reach its extraction area');
   const pollutionDistance = (point: Readonly<Vector2>): number => {
     let distance = Infinity;
-    for (const painted of world.pollution.paintCells) distance = Math.min(distance, Math.max(0, Math.hypot(point.x - painted.x, point.y - painted.y) - 24));
+    for (const painted of world.pollution.paintCells) {
+      const dx = point.x - painted.x, dy = point.y - painted.y;
+      if (Math.abs(dx) > distance + 24 || Math.abs(dy) > distance + 24) continue;
+      distance = Math.min(distance, Math.max(0, Math.hypot(dx, dy) - 24));
+    }
     for (const box of world.pollution.volumes) {
       const dx = Math.max(box.minCol * 32 - point.x, 0, point.x - (box.maxCol + 1) * 32);
       const dy = Math.max(box.minRow * 32 - point.y, 0, point.y - (box.maxRow + 1) * 32);
@@ -164,10 +190,11 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   // resource lattice. Keep extra sentry seats on the native 8-unit grid
   // without changing which locations are eligible for rewards.
   const entrySeats: Pick<Seat,'cell'|'position'|'pollutionDistance'>[] | undefined = districts ? [] : undefined;
-  const radius = GAME_CONSTANTS.LOOT.SEARCH_RADIUS, steps = Math.ceil(radius / grid.tileSize);
-  const offsets: { dx: number; dy: number }[] = [];
-  for (let dy = -steps; dy <= steps; dy++) for (let dx = -steps; dx <= steps; dx++)
-    if (Math.hypot(dx, dy) * grid.tileSize <= radius) offsets.push({ dx, dy });
+  // Every seat reached from the entrance is also reached from an exit,
+  // via the entrance (directReturn is finite). Price each such seat once.
+  const travel = new Float64Array(field.distance.length);
+  for (let cell = 0; cell < travel.length; cell++)
+    travel[cell] = r100ExtraTravelPx(field.distance[cell]!, toExit.distance[cell]!, directReturn);
   for (let cell = 0; cell < field.distance.length; cell++) {
     if (!Number.isFinite(field.distance[cell])) continue;
     const position = center(grid, cell);
@@ -180,21 +207,14 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
     }
     if (Math.hypot(position.x - base.spawnPoint.x, position.y - base.spawnPoint.y) < 64
       || Math.hypot(position.x - base.extractionPoint.position.x, position.y - base.extractionPoint.position.y) < 48) continue;
-    let interactionDistance = Infinity, approachDistance = Infinity, interactionSeats = 0;
-    const interactionCells: number[] | undefined = frozenSupplyPolicy ? [] : undefined;
-    const col = cell % grid.cols, row = Math.floor(cell / grid.cols);
-    const clear = clearWindow(col, row, steps);
-    for (const { dx, dy } of offsets) {
-      if (col + dx < 0 || row + dy < 0 || col + dx >= grid.cols || row + dy >= grid.rows) continue;
-      const seat = (row + dy) * grid.cols + col + dx;
-      if (!Number.isFinite(field.distance[seat]) || !Number.isFinite(toExit.distance[seat])
-        || (!clear && !hasLineOfSight(world.sight, center(grid, seat), position, radius + .001))) continue;
-      interactionSeats++;
-      interactionCells?.push(seat);
-      interactionDistance = Math.min(interactionDistance, r100ExtraTravelPx(field.distance[seat]!,toExit.distance[seat]!,directReturn));
+    let interactionDistance = Infinity, approachDistance = Infinity;
+    const interactionCells = visibleFrom(cell, position);
+    for (const seat of interactionCells) {
+      interactionDistance = Math.min(interactionDistance, travel[seat]!);
       approachDistance = Math.min(approachDistance, field.distance[seat]!);
     }
-    candidates.push({ cell, position, distance: interactionDistance, approachDistance, interactionSeats, pollutionDistance: pollutionDistance(position), ...(interactionCells ? { interactionCells } : {}) });
+    candidates.push({ cell, position, distance: interactionDistance, approachDistance, interactionSeats: interactionCells.length,
+      pollutionDistance: pollutionDistance(position), ...(frozenSupplyPolicy ? { interactionCells } : {}) });
   }
   const maxDistance = Math.max(...candidates.map(seat => seat.distance));
   const spatial = world.spatialDeployment;
@@ -204,9 +224,12 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   let automaticSupply: AutomaticSupplyPlan | undefined;
   const road = definition.hunt?.encounters ? expeditionRoad(grid, base, perimeter) : undefined;
   if (frozenSupplyPolicy) {
-    const automaticCandidates = candidates.map(seat => ({ ...seat, interactionCells: seat.interactionCells!,
-      // Only candidates within the score tie interval need an exact mesh query.
-      get environmentScore() { return searchSites?.score(seat.position) ?? 0; },
+    // Keep a uniform record shape while deferring mesh queries to contenders.
+    const scoreSite = (position: Vector2) => searchSites?.score(position) ?? 0;
+    const automaticCandidates = candidates.map(seat => ({
+      cell: seat.cell, position: seat.position, distance: seat.distance, approachDistance: seat.approachDistance,
+      interactionSeats: seat.interactionSeats, pollutionDistance: seat.pollutionDistance, interactionCells: seat.interactionCells!,
+      environmentScore: scoreSite,
       tiers: TIERS.filter(tier => {
         const minimum = spatial ? tier === 'safe' ? 0 : spatial[`${tier}_min_extra_travel_px`] : maxDistance * (tier === 'safe' ? 0 : tier === 'contested' ? .32 : .65);
         const maximum = spatial ? spatial[`${tier}_max_extra_travel_px`] : maxDistance * (tier === 'safe' ? .4 : tier === 'contested' ? .8 : 1);
@@ -216,7 +239,8 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
         return travelEligible
           && (!spatial || seat.approachDistance <= (tier === 'safe' ? spatial.safe_max_approach_px : spatial.max_search_approach_px))
           && seat.pollutionDistance >= (tier === 'safe' ? 34 : 16)
-          && (tier !== 'safe' || safePoints.some(point => Math.hypot(point.x - seat.position.x, point.y - seat.position.y) < 30))
+          && (tier !== 'safe' || safePoints.some(point => Math.abs(point.x - seat.position.x) < 30 &&
+            Math.abs(point.y - seat.position.y) < 30 && Math.hypot(point.x - seat.position.x, point.y - seat.position.y) < 30))
           && (!spatial || tier !== 'deep' || seat.pollutionDistance <= 100);
       }) }));
     automaticSupply = planAutomaticSupply(grid, field.distance, automaticCandidates, definition, frozenSupplyPolicy, base.seed, spatial?.node_spacing_px ?? 52, road, districts, graph);

@@ -97,12 +97,30 @@ export function prepareMasterWorld(definition: MasterDefinition, seed: number, f
     x: 0, y: 0, width, height, pixelSize: 1, supportCellSize: SUPPORT, opticalHeight: 24,
     ...(frozen?.surfacePixelBudget ? { maxPixels: frozen.surfacePixelBudget } : {}),
   }, frozen?.projectionOnly === true);
+  const physical = measurePhysicalTerrain(terrain);
   return (contentSeed: number, exit?: Readonly<Vector2>) =>
-    populateMasterWorld(terrain, raster, frozen, contentSeed, exit);
+    populateMasterWorld(terrain, raster, physical, frozen, contentSeed, exit);
+}
+
+/** Content rolls share a terrain. Keep separate output masks, but compute
+ * their outline and the geometric fingerprint only once for the proposal. */
+function measurePhysicalTerrain({ cols, rows, tileMap, meshes, matter }: ReturnType<typeof compileNativeTerrain>) {
+  const land = new Uint8Array(cols * rows), walls = new Uint8Array(cols * rows);
+  let wallCount = 0, cell = 0;
+  for (const row of tileMap.tiles) for (const tile of row) {
+    land[cell] = Number(tile !== TileType.VOID);
+    walls[cell] = Number(tile === TileType.WALL);
+    wallCount += walls[cell++]!;
+  }
+  let hash = 2166136261;
+  for (const mesh of meshes) for (const v of mesh.positions) hash = Math.imul(hash ^ Math.round(v * 100), 16777619);
+  for (const v of walls) hash = Math.imul(hash ^ v, 16777619);
+  for (const v of matter) hash = Math.imul(hash ^ v, 16777619);
+  return { land, walls, wallCount, hash, metrics: measureOutline(land, cols, rows) };
 }
 
 function populateMasterWorld(terrain: ReturnType<typeof compileNativeTerrain>, raster: NativeVolumeProjection,
-  frozen: MasterOptions | undefined, seed: number, exit?: Readonly<Vector2>): MasterWorld {
+  physical: ReturnType<typeof measurePhysicalTerrain>, frozen: MasterOptions | undefined, seed: number, exit?: Readonly<Vector2>): MasterWorld {
   const { cols, rows, land, walls, flowAngle, deposition, matter, erosion, roles, meshes,
     tileMap, grid, reachable, start, reachableBodySeats, spawnPoint, searchPoint, enemyPoint, matterAt } = terrain;
   const definition = exit ? { ...terrain.definition, exit_x: exit.x, exit_y: exit.y } : terrain.definition;
@@ -120,14 +138,14 @@ function populateMasterWorld(terrain: ReturnType<typeof compileNativeTerrain>, r
   };
   const source=BUILD_LAB_PLACEMENTS.find(row=>row.scene==='watched'&&row.kind==='enemy'&&row.sense==='sense_hear')!;
   const form:ContaminationForm={substrate:source.substrate,coverage:source.coverage as ContaminationForm['coverage'],continuity:'monolith',portfolio:'jia',occupancy:'floor',lexemes:{motion:source.motion,sense:source.sense,rhythm:source.rhythm,contact:source.contact}};
-  const physicalLand=Uint8Array.from(tileMap.tiles.flat(),v=>v===TileType.VOID?0:1), physicalWalls=Uint8Array.from(tileMap.tiles.flat(),v=>v===TileType.WALL?1:0);
+  const { wallCount, hash } = physical, physicalLand = physical.land.slice(), physicalWalls = physical.walls.slice();
   const fragmentTypeId='frag-outdoor';
   const grade = frozen?.grade ?? POLLUTION_GRADE_DEFINITIONS.find(item => item.id === definition.grade)!;
   const pollution = createMasterPollution(grade, seed, grid, reachable, start, [exitPoint, searchPoint], frozen?.spatialDeployment, frozen?.enemyDeployment?.paint);
-  const outline={seed,attempt:0,cols,rows,tileSize:SUPPORT,land:physicalLand,tileMap,metrics:measureOutline(physicalLand,cols,rows)};
+  const outline={seed,attempt:0,cols,rows,tileSize:SUPPORT,land:physicalLand,tileMap,metrics:structuredClone(physical.metrics)};
   const enemyCell={col:Math.floor(enemyPoint.x/SUPPORT),row:Math.floor(enemyPoint.y/SUPPORT)};
   const layout:GeneratedRiftLayout={seed,paintGeometryVersion:2,fragmentTypeId,recipeId:`r100-art-lab:${definition.id}`,contaminationAge:'new',ruinSeverity:'broken',tileMap,
-    ruins:{seed,attempt:0,fragmentTypeId,outline,walls:physicalWalls,features:[],tileMap,metrics:{wallCount:physicalWalls.reduce((a,b)=>a+b,0),wallRatio:physicalWalls.reduce((a,b)=>a+b,0)/physicalLand.length,featureCount:meshes.length,leftoverConnected:true}},
+    ruins:{seed,attempt:0,fragmentTypeId,outline,walls:physicalWalls,features:[],tileMap,metrics:{wallCount,wallRatio:wallCount/physicalLand.length,featureCount:meshes.length,leftoverConnected:true}},
     walkableMask:grid,spawnPoint,extractionPoint:{id:'master-exit',position:exitPoint,triggerRadius:GAME_CONSTANTS.EXTRACTION.TRIGGER_RADIUS},
     kindlingNodes:[{id:'master-search',position:searchPoint,tier:'safe',allowWeapon:false}],contaminantNodes:[],
     enemySpawns:[{id:'master-listener',type:'rewriter',spawn:enemyCell,facing:source.facing,patrol:{mode:'static',waypoints:[enemyCell]},form}],
@@ -135,7 +153,6 @@ function populateMasterWorld(terrain: ReturnType<typeof compileNativeTerrain>, r
   const baseProfile=frozen?.profile ?? worldProfileById(definition.profile);
   const sample:WorldSample={profile:{...baseProfile,surface:{...baseProfile.surface,quietness:definition.ground_quietness,contrast:definition.ground_contrast,coverage:definition.ground_coverage}},topologyId:'loops',seed,cols:definition.cols,rows:definition.rows,tileSize:TILE,land,walls,spawn:spawnPoint,exit:exitPoint,formations:[],flowAngle,deposition};
   const sight:OccluderGrid={cols,rows,tileSize:SUPPORT,version:0,isOpaque:(col,row)=>col<0||row<0||col>=cols||row>=rows||!matter[row*cols+col]};
-  let hash=2166136261;for(const mesh of meshes)for(const v of mesh.positions){hash=Math.imul(hash^Math.round(v*100),16777619);}for(const v of physicalWalls)hash=Math.imul(hash^v,16777619);for(const v of matter)hash=Math.imul(hash^v,16777619);
   return{...(frozen?.enemyDeployment?{enemyDeployment:frozen.enemyDeployment}:{}),...(frozen?.geometrySeed !== undefined ? {geometrySeed:frozen.geometrySeed} : {}),...(frozen?.surfacePixelBudget ? {surfacePixelBudget:frozen.surfacePixelBudget} : {}),...(frozen?.spatialDeployment ? { spatialDeployment: frozen.spatialDeployment } : {}),definition,meshes,raster,sample,layout,hostTileMap:pollution.hostTileMap,pollution,sight,combat:grid,matterAt,roleAt,diagnostics:{identity:definition.id,family:definition.family,grade:definition.grade,seed,
     sourceHash:MASTER_SCENES_SOURCE_HASH,geometryFingerprint:(hash>>>0).toString(16).padStart(8,'0'),qualification:'author-local-art-lab; not a production-world admission',projection:'native XY topdown; height projection 0',
     nativeCanvas:[960,640],cameraZoom:1.5,actorBody:HALF_BODY*2,movementPxPerSecond:80,supportCell:SUPPORT,

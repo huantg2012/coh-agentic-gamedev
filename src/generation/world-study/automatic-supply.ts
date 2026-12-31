@@ -18,7 +18,7 @@ export interface AutomaticSupplyCandidate {
   readonly pollutionDistance: number;
   readonly interactionCells: readonly number[];
   readonly tiers: readonly KindlingTier[];
-  readonly environmentScore: number;
+  readonly environmentScore: number | ((position: Vector2) => number);
 }
 export interface AutomaticSupplySelection {
   readonly seat: AutomaticSupplyCandidate;
@@ -89,9 +89,15 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
   if (!admissible.length) fail(policy.earlyFuelNodes ? 'early-fuel-infeasible' : 'legal-coverage-infeasible');
   // Even unlimited nodes cannot improve on all legal interaction seats. Detect
   // a risk-tier coverage hole once before spending the finite placement budget.
-  const legalSources = new Set<number>();
-  for (const candidate of admissible) for (const cell of candidate.interactionCells) legalSources.add(cell);
-  legalCoverage = navigation.coverage(navigation.distancesFrom([...legalSources]));
+  // Dense cell identifiers let us retain first-seen source order without
+  // repeatedly hashing each overlapping interaction disc.
+  const legalSources: number[] = [], seen = new Uint8Array(originDistance.length);
+  for (const candidate of admissible) for (const cell of candidate.interactionCells) {
+    if (seen[cell]) continue;
+    seen[cell] = 1;
+    legalSources.push(cell);
+  }
+  legalCoverage = navigation.coverage(navigation.distancesFrom(legalSources));
   if(quotas.some(quota=>quota.remaining>0&&!admissible.some(candidate=>candidate.tiers.includes(quota.tier))))fail('risk-tier-infeasible',legalCoverage);
   if (!passes(legalCoverage)) fail('legal-tier-coverage-infeasible', legalCoverage);
   let spaced = admissible;
@@ -105,6 +111,7 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
     // Placement only removes seats. Prior slots have already excluded theirs.
     const previous = selected[slot - 1]?.seat.position;
     if (previous) spaced = spaced.filter(({ position }) =>
+      Math.abs(previous.x - position.x) >= nodeSpacingPx || Math.abs(previous.y - position.y) >= nodeSpacingPx ||
       Math.hypot(previous.x - position.x, previous.y - position.y) >= nodeSpacingPx);
     const tierRemaining=new Map((['safe','contested','deep'] as const).map(tier=>[tier,quotas.filter(quota=>quota.tier===tier).reduce((sum,quota)=>sum+quota.remaining,0)]));
     const tierAvailable=new Map((['safe','contested','deep'] as const).map(tier=>[tier,spaced.filter(candidate=>candidate.tiers.includes(tier)).length]));
@@ -195,8 +202,10 @@ export function planAutomaticSupply(grid: TileGrid, originDistance: Float64Array
     }
     for (const { candidate, quota, route } of contenders) {
       if (route > shortest + tieWindow) continue;
-      const bonus = useSource ? Math.min(16, Math.max(0, candidate.environmentScore))
-        : Math.min(100, Math.max(-100, candidate.environmentScore)) * .000001;
+      const source = candidate.environmentScore;
+      const environmentScore = typeof source === 'number' ? source : source(candidate.position);
+      const bonus = useSource ? Math.min(16, Math.max(0, environmentScore))
+        : Math.min(100, Math.max(-100, environmentScore)) * .000001;
       const score = route - bonus
         + mix32(seed, `automatic-supply-${slot}-${candidate.cell}`) / 0x100000000 * .0000001;
       if (score < bestScore || score === bestScore && candidate.cell < (best?.cell ?? Infinity)) { best = candidate; bestQuota = quota; bestScore = score; }
