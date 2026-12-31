@@ -112,10 +112,18 @@ try {
         const [, , count, expected] = examples[world];
         assert.equal(await rows.count(), count);
         if (expected) {
-          assert.equal(await page.locator('[data-search-row][data-changed]').count(), 1);
-          assert.match(await rows.first().innerText(), expected);
+          const count = world === 'ruptured-film' ? 2 : 1;
+          assert.equal(await page.locator('[data-search-row][data-changed]').count(), count);
+          if (world === 'ruptured-film') {
+            assert.match(await rows.first().innerText(), /原站位会先触发撤离/);
+            assert.match(await rows.first().innerText(), /站位 \(1212, 1492\)，原为 \(1196, 1484\)/);
+            await rows.first().click();
+            assert.match(await page.locator('#search-arrival').innerText(), /从出生点步行 .* 秒抵达/);
+          }
+          assert.match(await rows.nth(count - 1).innerText(), expected);
+          assert.match(await rows.nth(count - 1).innerText(), /守卫能在原时段看到这里/);
         }
-        const changed = rows.first();
+        const changed = rows.nth(world === 'ruptured-film' ? 1 : 0);
         await changed.click();
         assert.equal(await changed.getAttribute('aria-pressed'), 'true');
         const arrival = page.locator('#search-arrival');

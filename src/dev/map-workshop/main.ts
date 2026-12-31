@@ -292,13 +292,13 @@ function refresh() {
     title +
     '</h2><small>种子 ' +
     f.seed +
-    '　·　' +
+    ' · <span>' +
     f.cols +
     ' × ' +
     f.rows +
-    ' 格　·　每格 ' +
+    ' 格</span> · <span>每格 ' +
     f.unit +
-    ' 像素</small>';
+    ' 像素</span></small>';
   const early = earlyPreview(f);
   el('stamp').textContent = !f.surface
     ? '历史底图　/　修订 14'

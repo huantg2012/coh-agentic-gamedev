@@ -1,4 +1,5 @@
-import { metresText } from '@/config/rift-distance';
+import { keeperEyeHeight, metresText, searchTargetHeight } from '@/config/rift-distance';
+import { surfaceRay } from '@/generation/world-study/rift-surface';
 import type { WorldProductionMap } from '@/generation/world-study/production-map';
 import type { R100PatrolWindow } from '@/generation/world-study/r100-patrol-windows';
 import type { Vector2 } from '@/types/game-types';
@@ -15,10 +16,26 @@ export interface SearchReview {
   timeChanged: boolean;
   moved: boolean;
   turnGroup?: number;
+  correction?: string;
 }
 
 const same = (a: Vector2, b: Vector2) => a.x === b.x && a.y === b.y;
 const changed = (r: SearchReview) => r.timeChanged || r.moved || r.turnGroup !== undefined;
+
+/** Explain the original interaction, independently of subsequent edits. */
+function correction(map: WorldProductionMap, before: R100PatrolWindow, position: Vector2) {
+  const { extractionPoint: exit, kindlingNodes, contaminantNodes } = map.layout;
+  const distance = (p: Vector2) => Math.hypot(p.x - before.seat.x, p.y - before.seat.y);
+  if (exit && distance(exit.position) <= Math.min(exit.triggerRadius, distance(position)))
+    return '原站位会先触发撤离。';
+  const ordered = [...kindlingNodes, ...contaminantNodes];
+  const closest = ordered.reduce((a, b) => distance(a.position) < distance(b.position) ? a : b);
+  if (closest.id !== before.id) return '原站位会先翻找另一份物资。';
+  const surface = map.native?.surface;
+  if (surface && !surfaceRay(surface, before.seat, position, 0, 0, keeperEyeHeight, searchTargetHeight))
+    return '成图后从原站位看不到这份物资。';
+  return '成图后守卫能在原时段看到这里。';
+}
 
 /** Both sets of windows come from the generator. Never use a moved draft
  * pin as the anchor, and never substitute the earlier test for a missing one. */
@@ -39,7 +56,7 @@ export function collectSearchReview(map: WorldProductionMap): readonly SearchRev
       const zone = tier === 'contested' ? '争夺区' : tier === 'deep' ? '深处' : '其他区域';
       const number = (numbered.get(zone) ?? 0) + 1;
       numbered.set(zone, number);
-      list.push({
+      const item: SearchReview = {
         id,
         kind,
         name: zone + ' · ' + (kind === 'fuel' ? '薪柴' : '污染物') + ' ' + number,
@@ -52,7 +69,9 @@ export function collectSearchReview(map: WorldProductionMap): readonly SearchRev
           (before.startMs !== after.startMs || before.durationMs !== after.durationMs),
         turnGroup: map.metadata.searchTurns?.find((t) => t.node === id)?.group,
         moved: !!before && !!after && !same(before.seat, after.seat),
-      });
+      };
+      if (before && changed(item)) item.correction = correction(map, before, position);
+      list.push(item);
     }
   }
   return list.sort((a, b) => Number(changed(b)) - Number(changed(a)));
@@ -94,6 +113,7 @@ export function searchReviewPanel(f: Field, state?: SearchSelection): string {
     const detail = after
       ? `<span>底图空档 ${period(after)}</span>
          ${r.timeChanged && before ? '<small>原空档 ' + period(before) + '</small>' : ''}
+         ${r.correction ? '<small>' + r.correction + '</small>' : ''}
          ${r.turnGroup !== undefined ? '<small>已调整第 ' + (r.turnGroup + 1) + ' 组的折返点</small>' : ''}
          <small>站位 ${xy(after.seat)}${r.moved && before ? '，原为 ' + xy(before.seat) : ''}</small>`
       : '<small>缺少成图后的复核记录</small>';
