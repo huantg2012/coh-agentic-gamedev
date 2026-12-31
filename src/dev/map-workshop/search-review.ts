@@ -14,10 +14,11 @@ export interface SearchReview {
   after?: R100PatrolWindow;
   timeChanged: boolean;
   moved: boolean;
+  turnGroup?: number;
 }
 
 const same = (a: Vector2, b: Vector2) => a.x === b.x && a.y === b.y;
-const changed = (r: SearchReview) => r.timeChanged || r.moved;
+const changed = (r: SearchReview) => r.timeChanged || r.moved || r.turnGroup !== undefined;
 
 /** Both sets of windows come from the generator. Never use a moved draft
  * pin as the anchor, and never substitute the earlier test for a missing one. */
@@ -30,16 +31,18 @@ export function collectSearchReview(map: WorldProductionMap): readonly SearchRev
   const list: SearchReview[] = [];
   for (const kind of ['fuel', 'loot'] as const) {
     const nodes = kind === 'fuel' ? map.layout.kindlingNodes : map.layout.contaminantNodes;
-    let number = 0;
+    const numbered = new Map<string, number>();
     for (const { id, tier, position } of nodes) {
       if (tier === 'safe') continue;
       const before = expedition?.patrolWindows?.find((w) => w.id === id);
       const after = searchWindows.find((w) => w.id === id);
       const zone = tier === 'contested' ? '争夺区' : tier === 'deep' ? '深处' : '其他区域';
+      const number = (numbered.get(zone) ?? 0) + 1;
+      numbered.set(zone, number);
       list.push({
         id,
         kind,
-        name: zone + ' · ' + (kind === 'fuel' ? '薪柴' : '污染物') + ' ' + ++number,
+        name: zone + ' · ' + (kind === 'fuel' ? '薪柴' : '污染物') + ' ' + number,
         position: { ...position },
         before,
         after,
@@ -47,6 +50,7 @@ export function collectSearchReview(map: WorldProductionMap): readonly SearchRev
           !!before &&
           !!after &&
           (before.startMs !== after.startMs || before.durationMs !== after.durationMs),
+        turnGroup: map.metadata.searchTurns?.find((t) => t.node === id)?.group,
         moved: !!before && !!after && !same(before.seat, after.seat),
       });
     }
@@ -65,10 +69,13 @@ export interface SearchSelection {
 }
 
 function estimatePanel(r: SearchReview, a: SearchArrival) {
+  const delay = 'reason' in a || a.startMs === undefined ? '' : a.startMs - a.arrivalMs < 100
+    ? '抵达时已有空档。'
+    : '距空档约 ' + seconds(a.startMs - a.arrivalMs) + ' 秒，等候处仍可能暴露。';
   const detail = 'reason' in a
     ? a.reason
     : `从出生点步行 ${metresText(a.length)}，约 ${seconds(a.arrivalMs)} 秒抵达。<br>
-      <b>${a.startMs === undefined ? '抵达后 60 秒内未找到完整空档。' : '抵达后首个空档 ' + span(a.startMs, 2400)}</b>`;
+      <b>${a.startMs === undefined ? '抵达后 60 秒内未找到完整空档。' : '抵达后首个空档 ' + span(a.startMs, 2400)}</b>${delay ? '<br>' + delay : ''}`;
   return `<div class="result" id="search-arrival" role="status">
     <strong>草案估算 · ${r.name}</strong><br>${detail}
   </div>`;
@@ -87,6 +94,7 @@ export function searchReviewPanel(f: Field, state?: SearchSelection): string {
     const detail = after
       ? `<span>底图空档 ${period(after)}</span>
          ${r.timeChanged && before ? '<small>原空档 ' + period(before) + '</small>' : ''}
+         ${r.turnGroup !== undefined ? '<small>已调整第 ' + (r.turnGroup + 1) + ' 组的折返点</small>' : ''}
          <small>站位 ${xy(after.seat)}${r.moved && before ? '，原为 ' + xy(before.seat) : ''}</small>`
       : '<small>缺少成图后的复核记录</small>';
     return `<button type="button" data-search-row="${i}" aria-pressed="${state.index === i}"

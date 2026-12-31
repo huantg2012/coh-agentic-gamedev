@@ -69,6 +69,8 @@ export interface WorldProductionMap {
     readonly searchWindows?: readonly import('./r100-patrol-windows').R100PatrolWindow[];
     /** Recomputed only if furnishing required another physical search station. */
     readonly searchCoverage?: Readonly<Record<string, unknown>>;
+    /** Last-resort endpoint adjustments, indexed by the station they recovered. */
+    readonly searchTurns?: readonly { node: string; group: number }[];
     /** Only the original patrols moved after furnishing, for authoring comparisons. */
     readonly replacedPatrols?: readonly import('@/types/map-types').EnemySpawnData[];
     readonly conditions?: ResolvedWorldConditions;

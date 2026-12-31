@@ -309,6 +309,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
         requestedSeed:recipe.requestedSeed,effectiveSeed:layout.seed,attempt,rejected,
         ...(replacedPatrols?.length ? {replacedPatrols} : {}),
         ...(searchWindows ? {searchWindows} : {}), ...(searchCoverage ? {searchCoverage} : {}),
+        ...(resolved?.searchTurns ? {searchTurns:resolved.searchTurns} : {}),
         signature:checkpointChecksum({recipe,geometry:master.diagnostics.geometryFingerprint,content:deployed.diagnostics,nativeSpatial:diagnostics.nativeSpatial,...(surface ? {surface:surfaceReceipt(surface)} : {}), ...(reviewed ? {reviewed} : {})}),
         bodySize:20,supportTileSize:8,hostTileSize:32,reachableBodySeats:Number(deployed.diagnostics.reachableBodySeats),extractionRoutePx:extraction.pathDistancePx}}};
   }catch(error){

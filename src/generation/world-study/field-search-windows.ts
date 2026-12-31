@@ -19,6 +19,7 @@ export interface FurnishedDeployment {
   layout: GeneratedRiftLayout;
   searchWindows: readonly R100PatrolWindow[];
   searchCoverage?: Readonly<Record<string, unknown>>;
+  searchTurns?: { node: string; group: number }[];
 }
 
 const radius = GAME_CONSTANTS.LOOT.SEARCH_RADIUS;
@@ -143,6 +144,7 @@ export function finalizeSearchWindows(
           alternate.enemySpawns.every((p) => preservesR100PatrolWindows(occupied, p, [w]));
         next = originalGap ? w : gap(alternate, (p) => same(p, w.seat));
         if (!next) continue;
+        (result.searchTurns ??= []).push({ node: w.id, group: changed[0]!.watch!.group });
         result.layout = alternate;
         break;
       }

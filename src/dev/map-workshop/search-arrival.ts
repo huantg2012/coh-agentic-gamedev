@@ -1,5 +1,5 @@
 import { GAME_CONSTANTS } from '@/config/constants';
-import { keeperEyeHeight } from '@/config/rift-distance';
+import { keeperEyeHeight, searchTargetHeight } from '@/config/rift-distance';
 import { broadRoute } from '@/generation/world-study/field-patrols';
 import { nextR100StationGap } from '@/generation/world-study/r100-patrol-windows';
 import { surfaceLayerStep, surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
@@ -54,9 +54,7 @@ function estimate(f: Field, c: Inspection, row: SearchReview): SearchArrival {
   const target = targetAt(f.pins, seat);
   if (target !== node)
     return { reason: target?.kind === 'exit' ? '此处会优先触发撤离。' : '此处会先翻找另一份物资。' };
-  // RiftScene uses a 12-unit target for searchable piles, distinct from
-  // the ground marker of a loose dropped item.
-  if (!surfaceRay(s, seat, node, 0, 0, keeperEyeHeight, 12))
+  if (!surfaceRay(s, seat, node, 0, 0, keeperEyeHeight, searchTargetHeight))
     return { reason: '从这个站位看不到草案中的物资。' };
   if (c.invalid.size || c.floating || c.issues.length)
     return { reason: '请先修复草案里标出的问题，再估算空档。' };
