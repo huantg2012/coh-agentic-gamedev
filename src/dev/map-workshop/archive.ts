@@ -53,17 +53,26 @@ export function findArchivedMap(csv: string, source: Source, identity: string): 
   throw Error('图集与本地验收表不一致。请从本地验收图集重新打开。');
 }
 
-export async function readArchivedMap(key: string, source: Source, signal: AbortSignal) {
-  const [cohort, identity, extra] = key.split('-');
-  if (
-    (cohort !== 'fixed' && cohort !== 'extra' && cohort !== 'holdout' && cohort !== 'independent' && cohort !== 'replication') ||
-    !identity ||
-    !/^[a-f0-9]{8}$/.test(identity) ||
-    extra !== undefined
-  )
+const samples = ['fixed', 'extra', 'holdout', 'independent', 'replication'];
+export const exitSamples: readonly string[] = [...samples, 'egress'];
+
+export function archiveLocation(key: string, grade: Source['grade']) {
+  const [name, identity, extra] = key.split('-');
+  if (!name || !identity || !/^[a-f0-9]{8}$/.test(identity) || extra !== undefined)
     throw Error('图集链接不完整。');
-  const suffix = cohort === 'fixed' ? '' : '-' + cohort;
-  const response = await fetch('/docs/qa/rift-space-r16' + suffix + '.csv', { signal });
+  const crossing = name.startsWith('exit');
+  const cohort = crossing ? name.slice(4) : name;
+  if (crossing ? grade !== 'severe' || !exitSamples.includes(cohort) : !samples.includes(cohort))
+    throw Error('图集样本与污染档位不符。');
+  const suffix = crossing ? '-exit-' + cohort : cohort === 'fixed' ? '' : '-' + cohort;
+  return { path: '/docs/qa/rift-space-r16' + suffix + '.csv', identity, crossing };
+}
+
+export async function readArchivedMap(key: string, source: Source, signal: AbortSignal) {
+  const { path, identity, crossing } = archiveLocation(key, source.grade);
+  const response = await fetch(path, { signal });
   if (!response.ok) throw Error('无法读取本地验收记录。');
-  return findArchivedMap(await response.text(), source, identity);
+  const archive = findArchivedMap(await response.text(), source, identity);
+  if (crossing !== (archive.watchRule === 3)) throw Error('图集与本地巡逻规则不符。');
+  return archive;
 }

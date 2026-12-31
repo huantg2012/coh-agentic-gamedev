@@ -590,6 +590,11 @@ function display(f: Field, incident?: URLSearchParams) {
       state.way = route.way;
       state.watchGroup = found.group;
       state.tick = found.tick;
+    } else if (place && book?.direct && incident.has('frame')) {
+      // A plate can select a sample, but only from our regenerated route.
+      const frame = incident.get('frame')!;
+      if (/^(0|[1-9]\d{0,4})$/.test(frame) && Number(frame) < book.direct.frames.length)
+        state.tick = Number(frame);
     }
   }
   refresh();
@@ -674,7 +679,8 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
       if (next.record.revision >= 15) params.set('revision', String(next.record.revision));
       atlas.hidden = next.record.revision < 15 || earlyPreview(next);
       const group = next.record.revision === 16 ? 'rift-environment' : 'rift-space';
-      atlas.href = './docs/qa/artifacts/' + group + '/index.html#' + params;
+      const reader = next.record.watchRule === 3 ? 'exit.html' : 'index.html';
+      atlas.href = './docs/qa/artifacts/' + group + '/' + reader + '#' + params;
       if (key) params.set('archive', key);
     }
     // An archive link only selects the initial view. No uploaded geometry,
@@ -709,7 +715,10 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     const contact = pace && args.has('contact');
     const byWatch = pace && archive && !contact && args.has('patrol');
     const byRoute = pace && archive && !contact && !byWatch && args.has('way');
-    display(restored, contact || byWatch || byRoute ? args : undefined);
+    const byFrame = pace && archive && !contact && !byWatch && !byRoute &&
+      state.itinerary === 'exit' && args.has('frame');
+    display(restored, contact || byWatch || byRoute || byFrame ? args : undefined);
+    if (byFrame && args.get('frame') === String(state.tick)) params.set('frame', String(state.tick));
     if (byRoute && state.way !== 'ground') params.set('way', state.way);
     const located = state.watchGroup !== undefined;
     if (located) {
@@ -727,6 +736,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
       ? '已核对底图并选中这组守卫。时间轴按未警戒巡逻推演，原路未遇见时从起点显示。'
       : '这张图上没有链接指定的守卫组，已回到原路线起点。');
     else if (byRoute && state.way === 'ground') notice('没有可用的桥梁改道，已回到原路线起点。');
+    else if (byFrame && !params.has('frame')) notice('指定时刻不在直达路线内，已回到起点。');
     else if (missingStation) notice('这张图上没有链接指定的翻找站位，请从列表中重新选择。');
     else if (earlyPreview(base) && base.record.revision === 16)
       notice('本稿来自巡逻复核上线前的天气预览，已恢复当时的巡逻。重新生成将采用现行规则。');

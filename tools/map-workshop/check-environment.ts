@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { archivedWatchRule, findArchivedMap } from '@/dev/map-workshop/archive';
+import { archiveLocation, archivedWatchRule, findArchivedMap } from '@/dev/map-workshop/archive';
 import { fromProduction } from '@/dev/map-workshop/model';
 import { earlyPreview, serialize, readDraft } from '@/dev/map-workshop/draft';
 import { loadWorkshopMap } from '@/dev/map-workshop/load';
@@ -18,6 +18,12 @@ import {
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
 import { currentClimate, footstepScale, weatherAt } from '@/generation/world-study/rift-weather';
 import { sampleClimate } from '@/generation/world-study/rift-climate';
+
+assert.equal(archiveLocation('fixed-c01dab1e', 'low').path, '/docs/qa/rift-space-r16.csv');
+assert.equal(archiveLocation('exitfixed-c01dab1e', 'severe').path, '/docs/qa/rift-space-r16-exit-fixed.csv');
+for (const bad of ['exit-c01dab1e', 'exit../x-c01dab1e', 'exitfixed-01234567-more', 'egress-c01dab1e'])
+  assert.throws(() => archiveLocation(bad, 'severe'));
+assert.throws(() => archiveLocation('exitfixed-c01dab1e', 'medium'));
 
 const lines = readFileSync('docs/qa/rift-space-r15.csv', 'utf8').trim().split('\n');
 const header = lines.shift()!.split(',');
