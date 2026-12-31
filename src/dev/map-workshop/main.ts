@@ -49,7 +49,7 @@ import {
   type Inspection,
 } from './terrain';
 import { publishWeather } from './weather-publish';
-import { weatherSpots, type WeatherSpot } from './weather-spots';
+import { weatherEntry, weatherSpots, type WeatherSpot } from './weather-spots';
 import { nearby, Plan, visible, type Layers, type PlanOverlays } from './plan';
 import {
   brushes,
@@ -352,6 +352,8 @@ function refresh() {
       locations.disabled = !available.length;
     }
   } else weatherSpot = undefined;
+  const weatherStart = document.getElementById('front-start');
+  if (weatherStart) weatherStart.hidden = weatherSpot?.layer === undefined;
   el('legend').hidden = !!weatherSpot || state.siteStyle === 'field';
   const walk = !state.comparing && walkthroughs.get(f);
   const reviewing = state.stage === 'survey' && state.analysis === 'walk';
@@ -630,12 +632,27 @@ button('compare').onclick = () => {
     display(draft);
   }
 };
-function startTrial(near?: Facility, layer?: number, guide?: RouteGuide) {
+function startTrial({ near, layer, guide, spot }: {
+  near?: Facility;
+  layer?: number;
+  guide?: RouteGuide;
+  spot?: WeatherSpot;
+} = {}) {
   if (!import.meta.env.DEV) return notice('试玩仅在开发服务器开放。请用 npm run dev 启动并打开地图工坊。');
   if (!trialSource || !draft || request || state.comparing) return;
   const file = serialize(draft);
   let facing;
-  if (near) {
+  if (spot) {
+    if (!preview) return;
+    const { clock } = preview.forecast();
+    const entry = weatherEntry(draft, spot, clock);
+    if (!entry) return;
+    preview.seek(clock);
+    file.weather = entry.weather;
+    file.pins = entry.pins;
+    layer = entry.layer;
+    facing = entry.facing;
+  } else if (near) {
     const observation = layer !== undefined ? bridgeView(draft, check) : undefined;
     if (layer !== undefined && !observation) return notice('请先恢复桥上和桥下的通行。');
     const p = observation?.origin ?? approachPoint(draft, check, near);
@@ -652,7 +669,9 @@ function startTrial(near?: Facility, layer?: number, guide?: RouteGuide) {
     JSON.stringify(file),
     (visit) => {
       if (draft !== tried || !surface) return;
-      walkthroughs.set(tried, reviewVisit(surface, visit, guide));
+      const start = spot && file.weather.cycle ? { name: spot.name, phase: file.weather.cycle.phase } : undefined;
+      const terrain = start ? { ...surface, weather: file.weather } : surface;
+      walkthroughs.set(tried, reviewVisit(terrain, visit, guide, start));
       refresh();
       if (state.analysis !== 'walk') notice('试走记录已就绪。点击「上次试走」可查看受伤、翻找和换层位置。');
     },
@@ -932,6 +951,7 @@ el('panel').onclick = (e) => {
     void publishWeather(draft,refresh,notice);
     return;
   }
+  if (b.id === 'trial-weather' && weatherSpot) return startTrial({ spot: weatherSpot });
   if (b.id === 'front-toggle' && preview) {
     const { clock, playing } = preview.forecast();
     preview.seek(clock, !playing);
@@ -960,12 +980,12 @@ el('panel').onclick = (e) => {
       const station = index === undefined ? undefined : draft.record.searchReview?.[index];
       if (station) {
         const nearby = state.searchReview?.compare?.chosen === 'nearby';
-        startTrial(undefined, undefined, stationGuide(station.name + (nearby ? ' · 附近站位' : ''), selectedRoute.path));
+        startTrial({ guide: stationGuide(station.name + (nearby ? ' · 附近站位' : ''), selectedRoute.path) });
       }
       return;
     }
     const option = selectedRoute?.book.options.find((o) => o.journey === selectedRoute.path);
-    if (option) startTrial(undefined, undefined, routeGuide(state.itinerary, option.way, option.journey));
+    if (option) startTrial({ guide: routeGuide(state.itinerary, option.way, option.journey) });
     return;
   }
   if (b.id === 'edit-facility') {
@@ -1031,7 +1051,7 @@ el('panel').onclick = (e) => {
   }
   if (b.dataset.observe !== undefined) {
     const pick = facilities(draft).find((p) => p.deck);
-    if (pick) startTrial(pick, Number(b.dataset.observe));
+    if (pick) startTrial({ near: pick, layer: Number(b.dataset.observe) });
     return;
   }
   if (b.dataset.siteStyle && state.model && state.siteStyle) {
@@ -1047,7 +1067,7 @@ el('panel').onclick = (e) => {
   if (['locate-facility', 'look-facility', 'trial-near'].includes(b.id)) {
     const pick = facilities(draft).find((p) => p.id === state.facilityId);
     if (!pick) return;
-    if (b.id === 'trial-near') return startTrial(pick);
+    if (b.id === 'trial-near') return startTrial({ near: pick });
     state.layers.structures = true;
     if (b.id === 'look-facility') {
       focus = pick;

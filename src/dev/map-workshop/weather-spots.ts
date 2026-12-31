@@ -1,3 +1,5 @@
+import { quantizeFacing4 } from '@/utils/math';
+import { startAt } from './weather-panel';
 import { keeperEyeHeight } from '@/config/rift-distance';
 import { deckPoint, floorHeight, surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
 import { weatherShelter, type weatherAt } from '@/generation/world-study/rift-weather';
@@ -15,6 +17,18 @@ export interface WeatherSpot extends Vector2 {
   dz: number;
   layer?: 0 | 1;
   shelter?: ReturnType<typeof weatherShelter>;
+}
+
+/** An inspection changes the local trial's opening conditions only. Weather
+ * advances to the chosen phase, while patrols and pollution start anew. */
+export function weatherEntry(f: Field, spot: WeatherSpot, clock: number) {
+  if (spot.layer === undefined || !f.weather.cycle) return;
+  return {
+    weather: startAt(f.weather, clock),
+    layer: spot.layer,
+    facing: quantizeFacing4(Math.atan2(spot.dy, spot.dx), 'right', 0),
+    pins: f.pins.map((pin) => pin.kind === 'spawn' ? { ...pin, x: spot.x, y: spot.y } : pin),
+  };
 }
 
 /** Coordinates stay in map space (x, y) with height stored separately.

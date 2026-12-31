@@ -47,6 +47,10 @@ export function weatherControls(w: Weather, slider: Slider, view: boolean) {
     (c && view
       ? '<label class="row">观察位置<select id="front-location"><option value="">自由查看</option></select></label><p id="front-exposure" hidden></p>'
       : '') +
+    (c && view && import.meta.env.DEV
+      ? '<div id="front-start" hidden><button id="trial-weather" class="row" disabled>从这里按当前天气试玩</button>' +
+        '<small>本次试玩临时换起点，开场进度取最近的整百分比。巡逻从头开始，草案不变。</small></div>'
+      : '') +
     forecast +
     (animated
       ? '<h4>一轮天气</h4>' +
@@ -93,6 +97,8 @@ export function updateForecast(w: Weather, ms: number, playing: boolean) {
   const c = w.cycle,
     slider = document.querySelector<HTMLInputElement>('#front-clock');
   if (!c) return;
+  const test = document.querySelector<HTMLButtonElement>('#trial-weather');
+  if (test?.disabled) test.disabled = false;
   if (!slider) {
     const base = document.getElementById('front-base');
     if (base) {

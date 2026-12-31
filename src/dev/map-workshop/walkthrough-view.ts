@@ -16,6 +16,7 @@ export function visitPanel(w: Walkthrough, model: boolean) {
     '　' +
     time(last.ms - first.ms) +
     ' 秒</h4>' +
+    (w.weatherStart ? '<p id="walk-weather-start"></p>' : '') +
     (w.guide
       ? '<p class="path-key" id="planned-route"><b>━ ' +
         w.guide.label +
@@ -54,6 +55,9 @@ export function visitPanel(w: Walkthrough, model: boolean) {
 }
 
 export function mountVisit(w: Walkthrough, draw: () => void, centre: (p: Vector2) => void) {
+  const start = document.getElementById('walk-weather-start');
+  if (start && w.weatherStart)
+    start.textContent = '定点试玩 · ' + w.weatherStart.name + ' · 天气开场进度 ' + w.weatherStart.phase + '%';
   const clock = document.querySelector<HTMLInputElement>('#walk-clock')!;
   const prev = document.querySelector<HTMLButtonElement>('#walk-prev')!;
   const next = document.querySelector<HTMLButtonElement>('#walk-next')!;

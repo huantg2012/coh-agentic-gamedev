@@ -64,7 +64,12 @@ function where(s: RiftSurface, p: VisitSample) {
   return '地面';
 }
 
-export function reviewVisit(s: RiftSurface, visit: Visit, guide?: RouteGuide) {
+export function reviewVisit(
+  s: RiftSurface,
+  visit: Visit,
+  guide?: RouteGuide,
+  weatherStart?: { name: string; phase: number },
+) {
   let length = 0,
     upstairs = 0,
     sheltered = 0,
@@ -107,6 +112,7 @@ export function reviewVisit(s: RiftSurface, visit: Visit, guide?: RouteGuide) {
     sheltered,
     underneath,
     guide,
+    weatherStart,
     cropped: visit.cropped,
     index: frames.length - 1,
   };
