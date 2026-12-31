@@ -16,7 +16,9 @@ import { selectMasterSourceCells } from '@/systems/r100-world/source-cells';
 import { TileGrid } from '@/systems/tile-grid';
 import { TileType, type Vector2 } from '@/types/game-types';
 import { workshopCohort } from './cohort';
-import { serialize, sourceOf } from '@/dev/map-workshop/draft';
+import { readDraft, serialize, sourceOf } from '@/dev/map-workshop/draft';
+import { applyPatrolLine, changesPanel } from '@/dev/map-workshop/patrol-changes';
+import { draftPatrols } from '@/dev/map-workshop/draft-patrols';
 import {
   cell,
   center,
@@ -71,6 +73,31 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   assert.equal(trial.recipe, wire.identity.generation);
   assert.deepEqual(trial.map.layout.tileMap, layout.tileMap);
   assert.deepEqual(trial.map.layout.enemySpawns, layout.enemySpawns);
+  // Draft pins store the route but not the duty or facing. Verify the
+  // original formation after a JSON round trip, including in the real trial.
+  const ledger = world.metadata.replacedPatrols ?? [];
+  const groups = new Set(ledger.map((p) => p.watch!.group));
+  assert.equal(!!changesPanel(base, false), !!groups.size);
+  if (groups.size) {
+    let updated = base;
+    for (const group of groups) {
+      const prior = updated;
+      updated = applyPatrolLine(prior, group, 'before');
+      assert.notEqual(updated, prior);
+      assert.deepEqual(applyPatrolLine(updated, group, 'after').pins, prior.pins);
+    }
+    const file = JSON.stringify(serialize(updated));
+    const restored = readDraft(file).restore(base);
+    const expected = layout.enemySpawns.map((p) => ledger.find((old) => old.id === p.id) ?? p);
+    assert.deepEqual(draftPatrols(restored), expected);
+    const old = compileTrial(wire, file);
+    assert.deepEqual(old.map.layout.enemySpawns, expected);
+    assert.deepEqual(old.map.native.surface.weather, base.weather);
+    assert.deepEqual(old.map.layout.kindlingNodes, layout.kindlingNodes);
+    assert.deepEqual(old.map.layout.contaminantNodes, layout.contaminantNodes);
+    for (const group of groups) updated = applyPatrolLine(updated, group, 'after');
+    assert.equal(JSON.stringify(serialize(updated)), untouched);
+  }
   assert.deepEqual(trial.map.layout.contaminationPins, layout.contaminationPins);
   assert.deepEqual(trial.map.layout.contaminationDraw.forms, layout.contaminationDraw.forms);
   assert.deepEqual(trial.map.layout.kindlingNodes, layout.kindlingNodes);

@@ -952,3 +952,48 @@ summary {
 #guard-times:empty {
   display: none;
 }
+
+#toggle-changes {
+  width: 100%;
+  margin-top: 14px;
+}
+#patrol-changes {
+  margin-block: 8px 18px;
+  font-size: 13px;
+}
+.change-key .before,
+.change-key .after {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.change-key .before {
+  color: #f7cb83;
+}
+.change-key .after {
+  color: #77e2d2;
+}
+.change-key span::before {
+  content: '';
+  width: 20px;
+  border-top: 2px solid;
+}
+.change-key .before::before {
+  border-top-style: dashed;
+}
+.change-group {
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--line);
+}
+.change-group .row,
+.change-group .tools {
+  margin-block: 8px;
+}
+.change-group .row small {
+  text-align: right;
+}
+.change-group button[data-path='before'][aria-pressed='true'] {
+  color: #f7cb83;
+  background: #372c1e;
+  border-color: #ad8957;
+}

@@ -8,6 +8,7 @@ import type { Inspection } from './terrain';
 import type { FacilityRoute } from './facility-route';
 import { type Vantage, vantageColors } from './vantage';
 export interface Overlays {
+  changes?: boolean;
   watch?: Vantage;
   post?: number;
   via?: FacilityRoute;

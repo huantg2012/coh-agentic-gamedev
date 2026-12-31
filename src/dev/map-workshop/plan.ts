@@ -1,5 +1,6 @@
 import type { Vector2 } from '@/types/game-types';
-import { center, colors, colonyArea, distance, isEnemy, labels, limit, type Field, type Pin } from './model';
+import { center, colors, colonyArea, distance, duties, isEnemy, labels, limit, type Field, type Pin } from './model';
+import { beforePatrol, drawPatrolChanges } from './patrol-changes';
 import type { Inspection } from './terrain';
 import { drawPlayback } from './rehearsal-view';
 import { drawVisit } from './walkthrough-view';
@@ -317,6 +318,7 @@ export class Plan {
       g.fill();
       g.stroke();
     }
+    if (overlays.changes && l.enemies) drawPatrolChanges(g, f, s);
     g.restore();
     g.font = '600 13px "PingFang SC",sans-serif';
     const text = (name: string, x: number, y: number, color: string) => {
@@ -382,7 +384,10 @@ export class Plan {
       if (target) text(target.name, ox + target.point.x * s, oy + target.point.y * s - 17, '#ffb29b');
     }
     if (over && !['spawn', 'exit'].includes(over.kind)) {
-      const note = f.record.notes.get(over.id);
+      const previous = over.kind === 'patrol' ? beforePatrol(f, over)?.watch : undefined;
+      const note = previous
+        ? '第 ' + (previous.group + 1) + ' 组 · ' + duties[previous.duty] + '（原岗）'
+        : f.record.notes.get(over.id);
       const name = over.name + (note ? ' · ' + note : '');
       const margin = Math.min(w / 2, 12 + name.length * 7);
       text(

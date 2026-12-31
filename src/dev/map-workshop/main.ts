@@ -2,6 +2,7 @@ import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
 import { changeWeather, phaseTime, startAt } from './weather-panel';
 import { phaseName } from './generation-timing';
+import { applyPatrolLine } from './patrol-changes';
 import { readArchivedMap } from './archive';
 import { loadWorkshopMap } from './load';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
@@ -149,7 +150,9 @@ function draw() {
   const f = drag?.drawing ?? shown();
   const guide = pending ?? (state.tool === 'end' ? f.pins.find((p) => p.id === selected) : undefined);
   const frame = step() < 4 ? { ...f, land: step() === 0 ? f.record.blocks : f.record.core } : f;
-  const overlays: Overlays = {};
+  const overlays: Overlays = {
+    changes: state.stage === 'enemies' && !state.comparing && state.compareWatches,
+  };
   const active = !state.comparing && state.stage === 'survey';
   if (active && state.analysis === 'walk') {
     overlays.visit = walkthroughs.get(f);
@@ -293,13 +296,13 @@ function refresh() {
     ? '历史底图　/　修订 14'
     : state.comparing
       ? early
-        ? '修订 15 早期预览　/　只读'
+        ? '修订 ' + f.record.revision + ' 早期预览　/　只读'
         : '正式底图　/　只读'
       : draft === base
         ? f.record.revision === 15
           ? '修订 15 底图　/　可编辑'
           : archived ? '验收底图　/　可编辑' : '正式生成　/　可编辑'
-        : (early ? '修订 15 早期预览' : '独立草案') + (unsaved() ? '　/　尚未导出' : '　/　已保存');
+        : (early ? '修订 ' + f.record.revision + ' 早期预览' : '独立草案') + (unsaved() ? '　/　尚未导出' : '　/　已保存');
   el('legend').innerHTML = step() < 2 ? '' : legend(layers(), model);
   el('panel').innerHTML = panelHTML(f, state, check);
   const walk = !state.comparing && walkthroughs.get(f);
@@ -451,6 +454,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     if (ticket.signal.aborted) return;
     archived = !!archive;
     base = next;
+    state.compareWatches = false;
     if (import.meta.env.DEV) trialSource = wire;
     saved = restored;
     past.length = future.length = 0;
@@ -487,7 +491,9 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     plan.fit();
     receipt(base, load);
     display(restored);
-    if (earlyPreview(base))
+    if (earlyPreview(base) && base.record.revision === 16)
+      notice('本稿来自换岗前的天气预览，已恢复当时的巡逻。重新生成将采用现行巡逻规则。');
+    else if (earlyPreview(base))
       notice('已核对签名并恢复修订 15 早期预览草案。用相同种子重新生成会采用当前设施规则。');
     else if (archived) notice('已还原验收天气并核对地图签名。点击「生成」会使用当前配置。');
     else if (imported) notice('已核对底图签名并恢复草案。');
@@ -650,6 +656,30 @@ function placeTool(tool: Tool) {
 el('panel').onclick = (e) => {
   const b = (e.target as HTMLElement).closest('button');
   if (!b) return;
+  if (b.id === 'toggle-changes' && !state.comparing) {
+    state.compareWatches = !state.compareWatches;
+    if (state.compareWatches) {
+      state.layers.enemies = true;
+      state.tool = 'pan';
+      plan.fit();
+    }
+    view(false);
+    button('toggle-changes').focus({ preventScroll: true });
+    return;
+  }
+  if (b.dataset.watchChange && !state.comparing && (b.dataset.path === 'before' || b.dataset.path === 'after')) {
+    const group = Number(b.dataset.watchChange);
+    const next = applyPatrolLine(draft, group, b.dataset.path);
+    // Keep exactly the same framing when comparing either formation.
+    state.layers.enemies = true;
+    state.tool = 'pan';
+    if (draft !== next) commit(next);
+    else view(false);
+    el('panel').querySelector<HTMLButtonElement>(
+      '[data-watch-change="' + group + '"][data-path="' + b.dataset.path + '"]',
+    )?.focus({ preventScroll: true });
+    return;
+  }
   if (import.meta.env.DEV && b.id === 'publish-weather' && !state.comparing) {
     void publishWeather(draft,refresh,notice);
     return;

@@ -1,4 +1,5 @@
 import { earlyPreview } from './draft';
+import { changesPanel } from './patrol-changes';
 import { duration, type generationTiming } from './generation-timing';
 import { generationReport } from './generation-report';
 import { colors, isEnemy, labels, type Field, type Kind } from './model';
@@ -144,6 +145,7 @@ export interface PanelState {
   way: import('./rehearsal').Travel;
   tick: number;
   watchGroup?: number;
+  compareWatches?: boolean;
   routeChoice: number;
   post: number;
 }
@@ -173,7 +175,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
       ],
     ];
     const link =
-      f.record.revision === 16 && import.meta.env.DEV && f.surface
+      f.record.revision === 16 && !earlyPreview(f) && import.meta.env.DEV && f.surface
         ? '<p><a class="play" href="./r100-gym.html?world=' +
           f.world +
           '&amp;grade=' +
@@ -272,6 +274,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
           ' · 污染物 ' +
           n('loot')) +
       '</p>' +
+      (enemy && !s.model ? changesPanel(f, !!s.compareWatches) : '') +
       '<label class="row">放置<select id="choice">' +
       list
         .map(
