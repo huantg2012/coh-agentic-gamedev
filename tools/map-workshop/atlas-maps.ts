@@ -3,16 +3,23 @@
  * from the reduced colour bands. Run at the root and redirect stdout to a file. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { archivedWeather, archivedWatchRule } from '@/dev/map-workshop/archive';
+import { archivedWeather, archivedWatchRule, exitSamples } from '@/dev/map-workshop/archive';
 import { workshopCohort } from './cohort';
+import { exitPlate } from './exit-plate';
 import { sourceOf } from '@/dev/map-workshop/draft';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
 import { createR100DistrictRecipe, createR100EnvironmentRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { TileType, type Vector2 } from '@/types/game-types';
 
-const environment = process.argv.includes('--environment');
-const cohort = workshopCohort(!environment);
+const exits = process.argv.includes('--exit');
+const environment = exits || process.argv.includes('--environment');
+const cohort = exits
+  ? {
+      files: exitSamples.map((group) => 'rift-space-r16-exit-' + group),
+      count: 138,
+    }
+  : workshopCohort(!environment);
 const maps = new Map();
 const xy = (p: Vector2) => [p.x, p.y];
 for (const file of cohort.files) {
@@ -46,6 +53,7 @@ for (const file of cohort.files) {
     const route = (kind: 'main' | 'detour') =>
       s.districts.links.filter((l) => l.route === kind).flatMap((l) => l.points.map(xy));
     maps.set(id, {
+      ...(exits ? exitPlate({ world, grade, seed }, recipe, map, col) : {}),
       cols: s.cols,
       rows: s.rows,
       unit: s.unit,
