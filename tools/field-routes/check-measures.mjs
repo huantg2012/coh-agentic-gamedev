@@ -10,6 +10,7 @@ import {
   withdraw,
 } from './metrics.mjs';
 
+import { firstChases } from './first-chases.mjs';
 import { severeSeries } from './severe-series.mjs';
 
 assert.equal(severeSeries(['--environment']), undefined);
@@ -17,6 +18,38 @@ assert.equal(severeSeries(['--first-independent']).archived, true);
 assert.equal(severeSeries(['--environment', '--independent']).prefix, 'r16-independent');
 assert.equal(severeSeries(['--replication']).replication, true);
 assert.throws(() => severeSeries(['--replication', '--independent']));
+
+// Do not count a partner, a later chase, or an observation completed at
+// the exact moment a guard switches into pursuit as extra advance warning.
+const pursuit = {
+  choices: [
+    { g: 0, last: 1000 },
+    { g: 3, last: 2000 },
+    { g: 4, last: 2200 },
+    { g: 6, last: 2300 },
+  ],
+  events: [
+    [1100, '追击', ['a']],
+    [1100, '追上', ['a', 0]],
+    [1100, '追上', ['b', 0]],
+    [1300, '追上', ['c', 2]],
+    [1600, '脱身', []],
+    [2000, '追上', ['d', 3]],
+    [2100, '追上', ['e', 4]],
+    [2600, '追上', ['a', 0]],
+  ],
+};
+assert.deepEqual(firstChases(pursuit), [
+  { group: 0, ms: 1100, warningMs: 100 },
+  { group: 2, ms: 1300, warningMs: null },
+  { group: 3, ms: 2000, warningMs: null },
+  { group: 4, ms: 2100, warningMs: null },
+]);
+assert.deepEqual(firstChases({ choices: [], events: [] }), []);
+assert.throws(
+  () => firstChases({ choices: [], events: [[1200, '追上', ['f', -1]]], options: {} }),
+  /Invalid group/,
+);
 
 // An unobserved cap or a lost trip is not an instantaneous cap or return.
 assert.deepEqual(stats([null, NaN, undefined]), { count: 0, mid: null, p90: null });
