@@ -2,16 +2,16 @@ import { measureOutline } from '@/generation/outline-mask';
 import { hydrateRiftGeneration, type RiftGenerationWire } from '@/generation/rift-generation-protocol';
 import type { GeneratedRiftLayout } from '@/generation/types';
 import { growCrystalSpace } from '@/generation/world-study/crystal-space';
+import { NativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { solidCoverage } from '@/generation/world-study/native-terrain';
 import { compileNativeVolumeRaster } from '@/generation/world-study/native-volume-raster';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
-import { rebaseTrialSurface } from '@/generation/world-study/rift-surface';
+import { rebaseTrialSurface, validSurfaceLayer } from '@/generation/world-study/rift-surface';
 import { SearchSitePlanner } from '@/generation/world-study/search-site-placement';
 import { TileGrid } from '@/systems/tile-grid';
 import { TileType, type Vector2 } from '@/types/game-types';
 import { readDraft } from './draft';
 import { cell, fromProduction, type Field } from './model';
-import { inspect } from './terrain';
 import { trialPopulation } from './trial-population';
 
 const point = ({x, y}: Vector2) => ({x, y});
@@ -54,19 +54,16 @@ export function compileTrial(wire: RiftGenerationWire, text: string) {
   const base = fromProduction(source, recipe, world, wire.generationMs);
   const field = draft.restore(base);
   const {pins, land} = field;
-  const check = inspect(field);
   const spawnPoint = point(pins.find(p => p.kind === 'spawn')!);
   const exit = point(pins.find(p => p.kind === 'exit')!);
-  if (!check.walk[cell(field, spawnPoint)]) throw new Error('出生点没有足够的落脚空间，请移到开阔地面。');
-  if (!check.walk[cell(field, exit)]) throw new Error('撤离点没有足够的落脚空间，请移到开阔地面。');
   const invalid = pins.find(p => !land[cell(field,p)] || p.end && !land[cell(field,p.end)]);
   if (invalid) throw new Error(invalid.name + '（' + invalid.id + '）悬空，请移回地面。');
-  if (check.floating) throw new Error('岩体悬空，请补齐地面或移动岩体。');
+  if (field.meshes.some(m => m.spec.blocking && !land[cell(field,m.spec)])) throw new Error('岩体悬空，请补齐地面或移动岩体。');
 
   const {changedLand, moved, meshes, tileMap, ruins} = geometry(base, field, original);
   const grid = new TileGrid(tileMap);
   const {enemySpawns, population, pollution} = trialPopulation(field, recipe, original, native, grid, moved || changedLand);
-  const layout: GeneratedRiftLayout = {
+  const plan: GeneratedRiftLayout = {
     ...original, tileMap, walkableMask: grid, ruins, spawnPoint,
     extractionPoint:{...original.extractionPoint, position: exit},
     kindlingNodes: pins.filter(p => p.kind === 'fuel').map(p => ({
@@ -83,7 +80,7 @@ export function compileTrial(wire: RiftGenerationWire, text: string) {
   };
   // Land already includes the game's outer trail. Never grow it a second time.
   const crystalSpace = changedLand ?
-    {...growCrystalSpace(layout, false).space, expanded:native.crystalSpace.expanded} : native.crystalSpace;
+    {...growCrystalSpace(plan, false).space, expanded:native.crystalSpace.expanded} : native.crystalSpace;
   if (crystalSpace.margin.some(v => !Number.isFinite(v))) throw new Error('请在地图边缘保留与外界连通的空白。');
   const sample = {...native.sample, spawn:spawnPoint, exit};
   if (changedLand) {
@@ -98,7 +95,14 @@ export function compileTrial(wire: RiftGenerationWire, text: string) {
   const definition = {...native.definition, instances, spawn_x:spawnPoint.x, spawn_y:spawnPoint.y, exit_x:exit.x, exit_y:exit.y};
   const raster = moved ? compileNativeVolumeRaster(meshes, native.raster.config, true) : native.raster;
   const covers = pins.filter(p => p.kind === 'cover').map(point);
-  const surface = rebaseTrialSurface(native.surface, layout, field.heights, meshes, covers, field.weather, raster.cellHeight);
+  const surface = rebaseTrialSurface(native.surface, plan, field.heights, meshes, covers, field.weather, raster.cellHeight);
+  const layout = { ...plan, walkableMask:new TileGrid(tileMap, surface) };
+  const body = new NativeBodyCollision({definition, meshes, surface}, tileMap);
+  for (const p of pins) {
+    if (p.kind !== 'spawn' && p.kind !== 'exit') continue;
+    if (!body.supports(p, 10, 10) || !validSurfaceLayer(surface,p,0))
+      throw new Error(p.name + '没有足够的落脚空间，请移到开阔地面。');
+  }
   const {hostTileMap} = pollution;
   const trial = {
     ...native, definition, meshes, raster, sample, surface, crystalSpace, crystalPopulation:population,

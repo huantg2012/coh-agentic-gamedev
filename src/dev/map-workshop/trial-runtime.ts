@@ -59,6 +59,14 @@ async function play({ wire, draft }: TrialInput) {
     onReturn: () => window.parent.postMessage('workshop-exit', location.origin),
     onError: fail,
   });
+  // Like the other development gyms, expose a read-only probe. No controls,
+  // storage handles, scene objects or references to the draft cross out.
+  Object.assign(window, {
+    __mapTrial() {
+      const { running, paused, probe } = runtime.getState();
+      return { running, paused, probe, weather: { ...map.native.surface.weather } };
+    },
+  });
   status.onclick = () => {
     if (runtime.getState().paused) runtime.togglePause();
   };

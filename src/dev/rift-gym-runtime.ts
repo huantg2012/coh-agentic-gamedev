@@ -78,7 +78,7 @@ export function createRiftGymRuntime(options: RiftGymRuntimeOptions): RiftGymRun
   saveManager.setStorage(new BuildLabMemoryStorage());
   let ready = false, running = false, starting = false, created = false, disposed = false;
   const frameProbe = new RiftGymPerformance(options.performance);
-  let epoch = 0;
+  let epoch = 0, workshop = false;
   let detachCreate: (() => void) | null = null;
 
   class RiftGymBoot extends BootScene {
@@ -191,14 +191,21 @@ export function createRiftGymRuntime(options: RiftGymRuntimeOptions): RiftGymRun
   }
   function togglePause(): void {
     if (disposed || !running || !created) return;
-    if (game.scene.isPaused('RiftScene')) {
+    if (!game.scene.isPaused('RiftScene')) return pause();
+    const runEpoch = epoch;
+    const resume = () => {
+      if (disposed || epoch !== runEpoch || !game.scene.isPaused('RiftScene')) return;
       scene().input.keyboard?.resetKeys();
       if (game.input.keyboard) game.input.keyboard.enabled = true;
       game.scene.resume('RiftScene');
       audioManager.resumeAll();
       document.querySelector<HTMLElement>('#game-container')?.focus({ preventScroll: true });
       publish();
-    } else pause();
+    };
+    // The Phaser keyboard queue retains the first Escape until POST_STEP.
+    // A fast second press in a slow 3D frame must not replay it on resume.
+    if (workshop) game.events.once(Phaser.Core.Events.POST_STEP, resume);
+    else resume();
   }
 
   function start(map: WorldProductionMap | GeneratedRiftLayout, loadoutId: string, fixtureOverrides?: RiftGymFixtureOverrides): void {
@@ -209,6 +216,7 @@ export function createRiftGymRuntime(options: RiftGymRuntimeOptions): RiftGymRun
     if (!loadout) { options.onError(new Error(`Unknown gym loadout: ${loadoutId}`)); return; }
     stop();
     const runEpoch = epoch;
+    workshop = !!fixtureOverrides?.workshop;
     try {
       prepareBuildLabRun(loadout.id, {
         catalogVersion: 'contaminant-v1', lootAlgorithmVersion: 1, combatRulesVersion: 2,
