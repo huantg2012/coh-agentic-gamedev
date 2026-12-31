@@ -21,10 +21,11 @@ const config = {
 const rounded = (n) => Math.round(n * 10) / 10;
 const rows = [];
 const quick = process.argv.includes('--quick');
+const packingMs = process.argv.includes('--immediate') ? 0 : 1000;
 const worlds = ['crystal-fibre', 'cinder-ridge', 'ruptured-film'];
 async function measure(world, grade, seed, standby, page) {
   const value = await page.evaluate(
-    async ({ world, grade, seed, standby }) => {
+    async ({ world, grade, seed, standby, packingMs }) => {
       const { RiftGenerationClient, createR100EnvironmentRecipe, hydrateRiftGeneration } = window.api;
       const native = window.Worker;
       let requests = 0,
@@ -50,10 +51,10 @@ async function measure(world, grade, seed, standby, page) {
       };
       try {
         const client = new RiftGenerationClient();
-        // One second already in the equipment screen. No seed selection or
+        // Either confirm immediately or spend one second packing. No seed selection or
         // generation request may be sent before the player presses Depart.
         if (standby) client.prewarm();
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        if (packingMs) await new Promise((resolve) => setTimeout(resolve, packingMs));
         if (requests || workers !== Number(standby)) throw Error('Unexpected generation before confirmation');
         const click = performance.now();
         const generation = createR100EnvironmentRecipe(world, seed, grade);
@@ -66,7 +67,7 @@ async function measure(world, grade, seed, standby, page) {
         if (!map.world || started < requested || closed !== 1 || workers !== 1 || requests !== 1)
           throw Error('Worker did not complete one generation and exit');
         return {
-          identity: map.world.metadata.signature,
+          identity: wire.identity.signature,
           recipe: requested - click,
           worker: started - requested,
           compute: wire.generationMs,
@@ -78,7 +79,7 @@ async function measure(world, grade, seed, standby, page) {
         window.Worker = native;
       }
     },
-    { world, grade, seed, standby },
+    { world, grade, seed, standby, packingMs },
   );
   const { identity, ...durations } = value;
   return {
@@ -86,6 +87,7 @@ async function measure(world, grade, seed, standby, page) {
     grade,
     seed,
     identity,
+    packingMs,
     standby,
     ...Object.fromEntries(Object.entries(durations).map(([k, v]) => [k, rounded(v)])),
   };
