@@ -1,5 +1,5 @@
 import type { ContaminationForm } from '@/generation/contamination-draw';
-import type { GeneratedRiftLayout } from '@/generation/types';
+import { draftPatrols } from './draft-patrols';
 import type { Species } from '@/generation/world-study/crystal-fauna';
 import type { WorldProductionRecipeV3 } from '@/generation/world-study/production-recipe';
 import type { R100NativeWorldData } from '@/generation/world-study/r100-native-data';
@@ -7,7 +7,7 @@ import type { MasterPollution } from '@/generation/world-study/r100-pollution';
 import { crystalFloors } from '@/systems/rift-host-manifest';
 import { TileGrid } from '@/systems/tile-grid';
 import { TileType, type Vector2 } from '@/types/game-types';
-import type { EnemySpawnData, TileMapData } from '@/types/map-types';
+import type { TileMapData } from '@/types/map-types';
 import { colonyArea, isEnemy, type Field, type Pin } from './model';
 
 // The host grid is coarser than the walking grid. The whole tile has to rest
@@ -28,7 +28,6 @@ function hostFloor(grid: TileGrid, template: TileMapData): TileMapData {
 export function trialPopulation(
   field: Field,
   recipe: WorldProductionRecipeV3,
-  layout: GeneratedRiftLayout,
   native: R100NativeWorldData,
   grid: TileGrid,
   floorChanged: boolean,
@@ -40,41 +39,8 @@ export function trialPopulation(
     if (!species || population[id]) throw new Error('群落名称或编号冲突，请检查 ' + pin.id);
     return (population[id] = species);
   }
-  const tile = (point: Vector2) => ({
-    col: Math.floor(point.x / field.unit),
-    row: Math.floor(point.y / field.unit),
-  });
-  const original = layout.enemySpawns;
-  let nextGroup = Math.max(-1, ...original.map((e) => e.watch?.group ?? -1)) + 1;
   const enemies = field.pins.filter((pin) => isEnemy(pin.kind));
-  const enemySpawns = enemies
-    .filter((pin) => pin.kind === 'patrol')
-    .map((pin): EnemySpawnData => {
-      const existing = original.find((e) => e.id === pin.id);
-      const base = existing ?? original.find((e) => e.type === 'infiltrator');
-      if (!base?.form) throw new Error('该底图缺少巡逻规则。');
-      const species = assign(pin, pin.id);
-      const spawn = tile(pin),
-        end = tile(pin.end!);
-      const b = base.patrol.waypoints[1]!;
-      const changed =
-        !existing ||
-        spawn.col !== base.spawn.col ||
-        spawn.row !== base.spawn.row ||
-        b.col !== end.col ||
-        b.row !== end.row;
-      return {
-        ...base,
-        id: pin.id,
-        spawn,
-        form: { ...base.form, substrate: species.substrate },
-        watch: existing ? existing.watch : { group: nextGroup++, duty: 'outpost', formation: 'single' },
-        facing: changed
-          ? (360 + (Math.atan2(end.row - spawn.row, end.col - spawn.col) * 180) / Math.PI) % 360
-          : base.facing,
-        patrol: changed ? { ...base.patrol, waypoints: [spawn, end] } : base.patrol,
-      };
-    });
+  const enemySpawns = draftPatrols(field, assign);
   const hostTileMap = floorChanged ? hostFloor(grid, native.hostTileMap) : native.hostTileMap;
   const host = new TileGrid(hostTileMap);
   const size = host.tileSize,

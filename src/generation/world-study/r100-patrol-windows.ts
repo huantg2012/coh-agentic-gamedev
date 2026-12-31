@@ -45,6 +45,16 @@ function advance(track: Track, stableReversal: boolean): void {
   const move = Math.min(distance, track.speed * STEP_MS / 1000);
   track.position.x += dx / distance * move; track.position.y += dy / distance * move;
 }
+// The workshop previews unalerted patrols at the same cadence as the
+// admission test. The caller owns each mutable track, never the live scene.
+export { STEP_MS as patrolStepMs, advance as advancePatrolTrack };
+export function createPatrolTrack(spawn: EnemySpawnData): Track {
+  return { spawn, position: { x: (spawn.spawn.col + .5) * 8, y: (spawn.spawn.row + .5) * 8 },
+    facing: degToRad(spawn.facing), index: 1, direction: 1, pause: 0,
+    points: spawn.patrol.waypoints.map(cell => ({ x: (cell.col + .5) * 8, y: (cell.row + .5) * 8 })),
+    speed: (spawn.patrolRules?.patrolSpeed ?? ENEMY_DATA[spawn.type].patrolSpeed) * (BODY_PROFILE_DATA[spawn.form!.substrate]?.moveScale ?? 1) };
+}
+
 function sees(world: MasterWorld, track: Track, point: Readonly<Vector2>): boolean {
   const data = ENEMY_DATA[track.spawn.type], dx = point.x - track.position.x, dy = point.y - track.position.y, distance = Math.hypot(dx, dy);
   // Allow a body's positional/turning error; never admit a point at a mathematical cone edge.
@@ -59,10 +69,7 @@ export function findR100PatrolWindows(world: MasterWorld, enemies: readonly Enem
   nodes: readonly { readonly id: string; readonly position: Readonly<Vector2> }[],
   canReach?: (position: Readonly<Vector2>) => boolean, stableReversal = false): readonly R100PatrolWindow[] {
   if (enemies.some(enemy => enemy.patrol.mode === 'static' || enemy.patrol.waypoints.length < 2)) return [];
-  const tracks: Track[] = enemies.map(spawn => ({ spawn, position: { x: (spawn.spawn.col + .5) * 8, y: (spawn.spawn.row + .5) * 8 },
-    facing: degToRad(spawn.facing), index: 1, direction: 1, pause: 0,
-    points: spawn.patrol.waypoints.map(cell => ({ x: (cell.col + .5) * 8, y: (cell.row + .5) * 8 })),
-    speed: (spawn.patrolRules?.patrolSpeed ?? ENEMY_DATA[spawn.type].patrolSpeed) * (BODY_PROFILE_DATA[spawn.form!.substrate]?.moveScale ?? 1) }));
+  const tracks: Track[] = enemies.map(createPatrolTrack);
   const radius = GAME_CONSTANTS.LOOT.SEARCH_RADIUS, grid = new TileGrid(world.layout.tileMap);
   const paint = new Set(world.pollution.paintCells.map(p => `${Math.floor(p.x / 32)},${Math.floor(p.y / 32)}`));
   const pending = nodes.map(node => {

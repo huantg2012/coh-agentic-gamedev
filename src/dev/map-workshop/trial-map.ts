@@ -95,7 +95,6 @@ export function compileTrial(wire: RiftGenerationWire, text: string) {
   const { enemySpawns, population, pollution } = trialPopulation(
     field,
     recipe,
-    original,
     native,
     new TileGrid(tileMap),
     moved || changedLand,
