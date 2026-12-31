@@ -15,7 +15,6 @@ import { approachPoint } from './survey';
 import { facilityRoutes } from './facility-route';
 import { mountPlayback, playback } from './rehearsal-view';
 import { bridgeView } from './vantage';
-import type { Overlays } from './plan-survey';
 import { openTrial } from './trial';
 import { reviewVisit, walkthroughs } from './walkthrough';
 import { mountVisit } from './walkthrough-view';
@@ -47,7 +46,7 @@ import {
 } from './terrain';
 import { publishWeather } from './weather-publish';
 import { weatherSpots, type WeatherSpot } from './weather-spots';
-import { nearby, Plan, visible, type Layers } from './plan';
+import { nearby, Plan, visible, type Layers, type PlanOverlays } from './plan';
 import {
   brushes,
   choices,
@@ -152,8 +151,13 @@ function draw() {
   const f = drag?.drawing ?? shown();
   const guide = pending ?? (state.tool === 'end' ? f.pins.find((p) => p.id === selected) : undefined);
   const frame = step() < 4 ? { ...f, land: step() === 0 ? f.record.blocks : f.record.core } : f;
-  const overlays: Overlays = {
-    changes: state.stage === 'enemies' && !state.comparing && state.compareWatches,
+  const enemies = state.stage === 'enemies' && !state.comparing;
+  const overlays: PlanOverlays = {
+    changes: enemies && state.compareWatches,
+    search:
+      enemies && state.searchReview?.index !== undefined
+        ? f.record.searchReview?.[state.searchReview.index]
+        : undefined,
   };
   const active = !state.comparing && state.stage === 'survey';
   if (active && state.analysis === 'walk') {
@@ -470,6 +474,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     archived = !!archive;
     base = next;
     state.compareWatches = false;
+    state.searchReview = undefined;
     if (import.meta.env.DEV) trialSource = wire;
     saved = restored;
     past.length = future.length = 0;
@@ -657,6 +662,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(
         check = inspect(draft);
       }
       const stage = (state.stage = tab.dataset.stage as Stage);
+      if (stage !== 'enemies') state.searchReview = undefined;
       state.layers = initialLayers(stage);
       if (!draft.surface) Object.assign(state.layers, { main: false, detour: false, route: true });
       state.tool = initial[stage];
@@ -681,6 +687,28 @@ function placeTool(tool: Tool) {
 el('panel').onclick = (e) => {
   const b = (e.target as HTMLElement).closest('button');
   if (!b) return;
+  if (b.id === 'toggle-search-review' && !state.comparing) {
+    state.searchReview = state.searchReview ? undefined : {};
+    refresh();
+    button('toggle-search-review').focus({ preventScroll: true });
+    return;
+  }
+  if (b.dataset.searchRow !== undefined && state.searchReview && !state.comparing) {
+    const index = Number(b.dataset.searchRow);
+    const row = draft.record.searchReview?.[index];
+    if (!row?.after) return;
+    const top = el('search-rows').scrollTop;
+    state.searchReview.index = index;
+    state.tool = 'pan';
+    const p = row.position,
+      seat = row.after.seat;
+    plan.locate({ x: (p.x + seat.x) / 2, y: (p.y + seat.y) / 2 }, draft, 5);
+    view(false);
+    el('search-rows').scrollTop = top;
+    el('search-rows').querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({ preventScroll: true });
+    canvas.scrollIntoView({ block: 'nearest' });
+    return;
+  }
   if (b.id === 'toggle-changes' && !state.comparing) {
     state.compareWatches = !state.compareWatches;
     if (state.compareWatches) {

@@ -1,5 +1,6 @@
 import { earlyPreview } from './draft';
 import { changesPanel } from './patrol-changes';
+import { searchReviewPanel } from './search-review';
 import { duration, type generationTiming } from './generation-timing';
 import { generationReport } from './generation-report';
 import { colors, isEnemy, labels, type Field, type Kind } from './model';
@@ -146,6 +147,7 @@ export interface PanelState {
   tick: number;
   watchGroup?: number;
   compareWatches?: boolean;
+  searchReview?: { index?: number };
   routeChoice: number;
   post: number;
 }
@@ -275,6 +277,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
           n('loot')) +
       '</p>' +
       (enemy && !s.model ? changesPanel(f, !!s.compareWatches) : '') +
+      (enemy && !s.model ? searchReviewPanel(f, s.searchReview) : '') +
       '<label class="row">放置<select id="choice">' +
       list
         .map(

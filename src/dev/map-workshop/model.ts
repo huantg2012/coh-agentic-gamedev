@@ -4,6 +4,7 @@ import {
   type NativeVolumeRasterConfig,
 } from '@/generation/world-study/native-volume-raster';
 import type { FacilityEdit } from './facilities';
+import { collectSearchReview, type SearchReview } from './search-review';
 import { fillNativePolygon, solidCoverage } from '@/generation/world-study/native-terrain';
 import { NativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import type { NativeVolumeMesh } from '@/generation/world-study/native-volume-geometry';
@@ -73,6 +74,7 @@ export interface Field extends Source {
   choices: { kind: Kind; name: string }[];
   record: {
     patrols: readonly import('@/types/map-types').EnemySpawnData[];
+    searchReview?: readonly SearchReview[];
     species: readonly import('@/generation/world-study/crystal-fauna').Species[];
     core: Uint8Array;
     blocks: Uint8Array;
@@ -209,6 +211,7 @@ export function fromProduction(
     })),
     record: {
       patrols: layout.enemySpawns,
+      searchReview: collectSearchReview(map),
       species: recipe.crystalFamily,
       meta,
       spatial,

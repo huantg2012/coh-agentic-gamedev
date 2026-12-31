@@ -954,13 +954,43 @@ summary {
   display: none;
 }
 
-#toggle-changes {
+#toggle-changes,
+#toggle-search-review {
   width: 100%;
   margin-top: 14px;
+  white-space: normal;
 }
+#search-review,
 #patrol-changes {
   margin-block: 8px 18px;
   font-size: 13px;
+}
+#search-rows {
+  max-height: min(31vh, 225px);
+  overflow-y: auto;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+#search-rows button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  width: 100%;
+  gap: 2px 8px;
+  padding: 7px 9px;
+  margin-bottom: 5px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.5;
+}
+#search-rows small {
+  width: 100%;
+}
+#search-rows [data-changed] {
+  border-inline-start: 3px solid #f7cb83;
+}
+#search-rows b {
+  font-weight: 600;
 }
 .change-key .before,
 .change-key .after {
