@@ -8,6 +8,7 @@ import { sourceOf } from '@/dev/map-workshop/draft';
 import { draftPatrols } from '@/dev/map-workshop/draft-patrols';
 import { facilities } from '@/dev/map-workshop/facilities';
 import { distance, fromProduction } from '@/dev/map-workshop/model';
+import { intervalHint } from '@/dev/map-workshop/patrol-intervals';
 import { previewPatrols, beforeContact } from '@/dev/map-workshop/patrol-preview';
 import { rehearse } from '@/dev/map-workshop/rehearsal';
 import { routeGuide, guideOffset, offsetText } from '@/dev/map-workshop/route-guide';
@@ -28,7 +29,7 @@ const cohort = workshopCohort(legacy);
 const near = (x: number, y: number) => assert(Math.abs(x - y) < 1e-4, x + ' ≠ ' + y);
 const results = [
   'world,grade,seed,route,way,length_m,duration_ms,view_only_ms,exposed_ms,seen,observers,first_exposed_ms,while_searching_ms' +
-    (legacy ? '' : ',heard_ms,masked_ms,forward_groups,ahead_groups'),
+    (legacy ? '' : ',heard_ms,masked_ms,forward_groups,ahead_groups,overlap_groups,short_gap_groups'),
 ];
 let maps = 0;
 for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
@@ -164,6 +165,30 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
         if (way === 'ground') near(last.walked, c.districts![route]!.length);
         const approaches = previewPatrols(j, study);
         assert.equal(approaches.length, new Set(enemySpawns.map((e) => e.watch?.group)).size);
+        // Recompute the nearest earlier group by looking backwards through
+        // individual frames. Include the first instant for simultaneous risk.
+        for (const row of approaches) {
+          const first = Math.min(row.sight ?? Infinity, row.hearing ?? Infinity);
+          let expected;
+          if (Number.isFinite(first)) {
+            for (let previous = first; previous >= 0; previous--) {
+              const seen = new Set<number>();
+              const frame = j.samples[previous]!;
+              for (const [i, enemy] of study.guards.entries()) {
+                const other = enemy.watch?.group;
+                if (other !== undefined && other !== row.group && (frame.flags[i]! & 2 || frame.audible[i] === 1))
+                  seen.add(other);
+              }
+              if (!seen.size) continue;
+              const quietMs = first === previous ? 0 : j.samples[first]!.elapsed - j.samples[previous + 1]!.elapsed;
+              expected = { first, previous, others: [...seen].sort((a,b) => a-b), quietMs };
+              break;
+            }
+          }
+          assert.deepEqual(row.interval, expected);
+        }
+        const overlaps = approaches.filter(r => intervalHint(r.interval) === '范围重叠').length;
+        const close = approaches.filter(r => intervalHint(r.interval) === '间隔短').length;
         const looked = approaches.filter((r) => r.ready !== undefined);
         const ahead = looked.filter(beforeContact);
         for (const row of looked) {
@@ -187,7 +212,7 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
             j.observers,
             j.samples.find((p) => p.exposed)?.elapsed ?? '',
             Math.round(searching),
-            ...(legacy ? [] : [Math.round(heard), Math.round(masked), looked.length, ahead.length]),
+            ...(legacy ? [] : [Math.round(heard), Math.round(masked), looked.length, ahead.length, overlaps, close]),
           ].join(','),
         );
       }
