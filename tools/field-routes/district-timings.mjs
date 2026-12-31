@@ -8,9 +8,12 @@ import { stats } from './metrics.mjs';
 const root = new URL('../../docs/qa/', import.meta.url);
 const keys = ['generationMs', 'elapsedMs', 'hydrateMs', 'verifyMs', 'cacheMs'];
 const runs = new Map();
-const environment=process.argv.includes('--environment');
-const args = process.argv.slice(2).filter(a=>a!=='--environment');
-const prefix=environment?'r16':'r15';
+const environment = process.argv.includes('--environment');
+const independent = process.argv.includes('--independent');
+assert(!independent || environment);
+const args = process.argv.slice(2).filter((a) => a !== '--environment' && a !== '--independent');
+const prefix = independent ? 'r16-independent' : environment ? 'r16' : 'r15';
+const raw = independent ? 'r16-independent.jsonl' : prefix + '-runs.jsonl';
 const header = ['world', 'grade', 'seed', 'route', ...keys].join(',');
 const read = (path) => readFileSync(path, 'utf8').trim().split(/\r?\n/);
 function record(key, numbers) {
@@ -47,7 +50,7 @@ if (args.length) {
     assert(!key, 'Incomplete log for ' + key);
   }
 } else {
-  const [labels, ...records] = read(new URL('rift-space-'+prefix+'-prepare.csv', root));
+  const [labels, ...records] = read(new URL('rift-space-' + prefix + '-prepare.csv', root));
   assert.equal(labels, header);
   for (const line of records) {
     const cells = line.split(',');
@@ -56,10 +59,14 @@ if (args.length) {
 }
 const source =
   args.length && process.env.CAPTURE_DIR
-    ? join(process.env.CAPTURE_DIR, prefix+'-runs.jsonl')
-    : new URL(environment?'artifacts/rift-environment/r16-runs.jsonl':'artifacts/rift-space/r15-runs.jsonl', root);
+    ? join(process.env.CAPTURE_DIR, raw)
+    : new URL((environment ? 'artifacts/rift-environment/' : 'artifacts/rift-space/') + raw, root);
 const trips = read(source).map((s) => JSON.parse(s));
-assert.equal(trips.length, 270);
+assert.equal(trips.length, independent ? 90 : 270);
+assert.equal(
+  new Set(trips.map((t) => [t.world, t.grade, t.requested, t.options.route].join('-'))).size,
+  trips.length,
+);
 assert.equal(runs.size, trips.length);
 if (args.length) console.log(header);
 for (const trip of trips) {
