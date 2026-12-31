@@ -50,8 +50,15 @@ export function assignNativeAutoCoverage<T extends NativeAutoAssignmentCandidate
     const last = selected[selected.length - 1];
     const compatible = last ? previous.map((domain, index) => {
       if (assigned[index]) return [];
-      const remaining = domain.filter(candidate => options.compatible(candidate, last));
-      return remaining.length === domain.length ? domain : remaining;
+      // Most domains lie wholly outside the new footprint. Allocate a new
+      // list only at the first exclusion. Keep pair checks in original order.
+      let remaining: T[] | undefined;
+      for (let i = 0; i < domain.length; i++) {
+        const candidate = domain[i]!;
+        if (!options.compatible(candidate, last)) remaining ??= domain.slice(0, i);
+        else remaining?.push(candidate);
+      }
+      return remaining ?? domain;
     }) : previous;
     // Forced coverage is local to this search node. Pass only pairwise
     // exclusions to the next level so prune reasons and order stay identical.
@@ -71,15 +78,23 @@ export function assignNativeAutoCoverage<T extends NativeAutoAssignmentCandidate
         unions[variable] = union;
         for(const word of active){multiple[word]=multiple[word]!|(once[word]!&union[word]!);once[word]=once[word]!|union[word]!;}
       }
-      for(const word of active)if(((once[word]!&need[word]!)>>>0)!==need[word]!){
-        const missing=(need[word]!&~once[word]!)>>>0;
-        uncoveredBit=word*32+31-Math.clz32(missing&-missing);coveragePrunes++;return conflict();
+      // If all needed bits in a word have multiple possible owners, it
+      // cannot force a choice in any domain this pass. Recompute after
+      // each reduction, since unique ownership may then have changed.
+      const uniqueWords: number[] = [];
+      for (const word of active) {
+        const missing = (need[word]! & ~once[word]!) >>> 0;
+        if (missing) {
+          uncoveredBit=word*32+31-Math.clz32(missing&-missing);coveragePrunes++;return conflict();
+        }
+        if (need[word]! & ~multiple[word]!) uniqueWords.push(word);
       }
+      if (!uniqueWords.length) break;
       let reduced=false;
       const forced = new Uint32Array(words), forcedWords: number[] = [];
       for(let variable=0;variable<domains.length;variable++)if(!assigned[variable]){
         forcedWords.length = 0;
-        for (const word of active) {
+        for (const word of uniqueWords) {
           forced[word] = need[word]! & unions[variable]![word]! & ~multiple[word]!;
           if (forced[word]) forcedWords.push(word);
         }

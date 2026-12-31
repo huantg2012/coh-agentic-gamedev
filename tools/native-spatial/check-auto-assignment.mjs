@@ -21,6 +21,15 @@ const forced=assignNativeAutoCoverage({...input,complete:()=>true,domains:[[a1],
 assert(forced.accepted);
 assert.equal(forced.states,2,'Unique responsibility removes an insufficient candidate before search');
 assert(forced.assignment.includes(b1));
+// First only A can cover 0. Choosing it leaves bit 31 solely to B,
+// then bit 32 solely to C. Preserve both reductions across the word boundary.
+const cascade = assignNativeAutoCoverage({
+  ...input, complete: () => true, required: mask(0, 31, 32, 33),
+  domains: [[a1, candidate(0, 'a2', [31])], [b0, candidate(1, 'b2', [31])],
+    [candidate(2, 'c0', [33]), candidate(2, 'c1', [32, 33])]],
+});
+assert.deepEqual(cascade.assignment.map(c => c.name), ['a1', 'b2', 'c1']);
+assert.equal(cascade.states, 3);
 // Missing words can occur between obligations and after earlier choices
 // have satisfied an entire region. Those gaps must not shift diagnostic IDs.
 const sparse = bits => Uint32Array.of(0, bits[0], 0, 0, bits[1], 0);
