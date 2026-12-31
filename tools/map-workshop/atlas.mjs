@@ -313,7 +313,8 @@ if (environment) assert.equal(rows.filter((r) => r.compare?.[0].weatherOnly).len
 let template = read('tools/map-workshop/atlas-template.html');
 if (environment)
   template = template
-    .replaceAll('修订 15', '修订 16')
+    .replaceAll('修订 15', '修订 16 · 重污染第二套巡逻')
+    .replace('<small id="stamp">', '<a id="crossing" href="exit.html">重污染 · 直达与搜撤 ↗</a><small id="stamp">')
     .replaceAll('修订 14', '修订 15')
     .replace(
       '<option value="vantage">',

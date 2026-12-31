@@ -344,7 +344,7 @@ function filter() {
       cell('b', separate ? extraSeries[rows[0].cohort] + '同图 · 强攻观察达标' : '固定重污染 · 强攻观察达标'),
       cell('span', '修订 15　' + enough((t) => t.prior)),
       ...(separate ? [] : [cell('span', '16 预览（只换天气）　' + enough((t) => t.weatherOnly))]),
-      cell('span', '16 正式　' + enough((t) => t)),
+      cell('span', '16 原测　' + enough((t) => t)),
       ...(separate
         ? []
         : [cell('span', '合计换岗 ' + attacks.reduce((n, t) => n + t.changedTeams, 0) + ' 组')]),
@@ -495,7 +495,13 @@ function showPath() {
       ' 秒。';
   }
   q.set('revision', chosen.weather ? '16' : '15');
-  if (chosen.weather) q.set('archive', chosen.cohort + '-' + chosen.id);
+  if (chosen.weather) {
+    const crossing = $('crossing');
+    const heavy = chosen.grade === 'severe';
+    crossing.href = 'exit.html' + (heavy ? '#' + q : '');
+    crossing.textContent = (heavy ? '本图' : '重污染') + ' · 直达与搜撤 ↗';
+    q.set('archive', chosen.cohort + '-' + chosen.id);
+  }
   q.set('analysis', 'pace');
   q.set('itinerary', path ? 'detour' : 'main');
   $('open').href = origin + '/map-workshop.html?' + q;
@@ -643,9 +649,9 @@ function showTrip() {
     $('prior').hidden = !t.prior;
     $('preview').hidden = $('weatherNote').hidden = !preview;
     $('weatherNote').textContent = preview
-      ? '16 预览只换天气，保留修订 15 的巡逻岗。16 正式在同一天气下换岗 ' +
+      ? '16 预览只换天气，保留修订 15 的巡逻岗。16 原测在同一天气下换岗 ' +
         t.changedTeams +
-        ' 组。轨迹、事件和用时明细仅对应正式版。'
+        ' 组。这里的轨迹、事件和用时来自第二套巡逻，点击「直达与搜撤」查阅后续实测。'
       : '';
     const columns = [t.prior, preview, t].filter(Boolean);
     const row = (key, f) => [key, ...columns.map(f)];
@@ -896,7 +902,7 @@ async function init() {
   if (pools[1].length) {
     cohorts.holdout = '上版保留组';
     $('scope').hidden = false;
-    $('current').textContent = '16 正式';
+    $('current').textContent = '16 原测';
     [...$('pools').children].forEach((button, i) => {
       button.onclick = () => {
         if (rows !== pools[i]) selectPool(i);

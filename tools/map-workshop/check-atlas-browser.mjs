@@ -90,7 +90,7 @@ try {
       assert.deepEqual(values, [
         '修订 15　' + ratio((t) => t.prior),
         ...(separate ? [] : ['16 预览（只换天气）　' + ratio((t) => t.weatherOnly)]),
-        '16 正式　' + ratio((t) => t),
+        '16 原测　' + ratio((t) => t),
         ...(separate ? [] : ['合计换岗 ' + attacks.reduce((n, t) => n + t.changedTeams, 0) + ' 组']),
       ]);
     }
