@@ -216,6 +216,8 @@ try {
     await site('over', '露天');
     await page.setViewportSize({width: 320, height: 844});
     await checkFrame(true);
+    assert(await page.locator('#trial-weather').evaluate(b => b.getBoundingClientRect().bottom <= innerHeight),
+      'Narrow screens should fit the current view and its trial button');
     await shot('narrow-weather');
     await page.setViewportSize({width: 1450, height: 970});
     await checkFrame(true);

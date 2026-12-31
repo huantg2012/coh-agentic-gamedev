@@ -1299,10 +1299,10 @@ summary {
 /* In the stacked layout the time controls must remain in the same screen
    as the guard. Keep a single slider, including keyboard focus and state. */
 @media (max-width: 920px), (max-height: 550px) {
-  main:has(.route-tools) .workspace {
+  main:has(.route-tools, #front-lamp) .workspace {
     height: auto;
   }
-  main:has(.route-tools) #viewport {
+  main:has(.route-tools, #front-lamp) #viewport {
     width: 100%;
     flex: none;
     aspect-ratio: 3 / 2;
