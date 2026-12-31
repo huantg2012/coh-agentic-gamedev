@@ -16,6 +16,7 @@ import { createFieldLook, type LandMeshes } from './preview-field';
 import { referenceLight, sightRadius } from './survey';
 import { createKeeperLamp, setKeeperLamp } from '@/systems/crystal/field-light';
 import { colors, type Field } from './model';
+import type { Scenery } from './scenery';
 
 // This cutaway is a measuring aid. All three axes use the same world units.
 const palettes = {
@@ -208,6 +209,7 @@ export function createPreview(host: HTMLElement) {
   let lampOn = true;
   scene.add(sun, sun.target, ambient, lamp);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const trial = document.querySelector<HTMLDialogElement>('#trial-window');
   let field: Field | undefined,
     ground = new T.Group(),
     symbols = new T.Group();
@@ -219,6 +221,16 @@ export function createPreview(host: HTMLElement) {
 
   let spot: WeatherSpot | undefined;
   let framed: Facility | undefined;
+  let scenery: Scenery | undefined;
+  function setScenery(next?: Scenery) {
+    if (next === scenery) return;
+    scenery?.dispose();
+    scenery = next;
+    ground.visible = !next;
+    if (next) scene.add(next.root);
+    renderer.shadowMap.needsUpdate = true;
+    schedule();
+  }
   const roofOrigin = new T.Vector3();
   const buildings = new T.Group();
   scene.add(buildings);
@@ -234,7 +246,7 @@ export function createPreview(host: HTMLElement) {
     sampleTime = -1;
   function draw(time: number) {
     frame = 0;
-    if (!field || !host.clientWidth || !host.clientHeight || document.hidden) {
+    if (!field || !host.clientWidth || !host.clientHeight || document.hidden || trial?.open) {
       last = 0;
       return;
     }
@@ -249,7 +261,10 @@ export function createPreview(host: HTMLElement) {
     if ((inside || inspecting) && look) {
       const distance = inspecting ? orbit.getDistance()
         : spot && spot.layer === undefined ? Math.hypot(spot.dx, spot.dy, spot.dz) : 0;
-      look.update(camera.position, reduced.matches ? 0 : clock / 1000, front, fog, sun, ambient, distance);
+      const seconds = reduced.matches ? 0 : clock / 1000;
+      const gaze = inspecting ? orbit.target : spot && spot.layer === undefined ? roofOrigin : camera.position;
+      const edge = scenery?.update(gaze, seconds, front) ?? 0;
+      look.update(camera.position, seconds, front, fog, sun, ambient, distance, distance ? 0 : edge);
     } else {
       const range = inside ? 360 : Math.max(150, orbit.getDistance());
       fog.density = ((front.fog / 100) * (inside ? 1.8 : 1.12)) / range;
@@ -285,7 +300,7 @@ export function createPreview(host: HTMLElement) {
       }
       sampleTime = time;
     }
-    if (playing && w.sky !== 'clear' && (w.cycle || !reduced.matches)) schedule();
+    if (playing && ((w.sky !== 'clear' && (w.cycle || !reduced.matches)) || (scenery && !reduced.matches))) schedule();
     renderer.render(scene, camera);
   }
   function schedule() {
@@ -411,6 +426,7 @@ export function createPreview(host: HTMLElement) {
     field = next;
     sampleTime = -1;
     if (rebuild) {
+      setScenery();
       // Follow an inspected structure through moves and undo. Orbit input
       // clears framed, so normal rebuilds respect a manually placed camera.
       const id = framed?.id;
@@ -488,10 +504,13 @@ export function createPreview(host: HTMLElement) {
   observer.observe(host);
   document.addEventListener('visibilitychange', schedule);
   reduced.addEventListener('change', schedule);
+  trial?.addEventListener('close', schedule);
   resize();
   return {
     update,
     focus,
+    setScenery,
+    hasScenery: () => !!scenery,
     showLamp(on: boolean) {
       lampOn = on;
       schedule();
@@ -507,9 +526,11 @@ export function createPreview(host: HTMLElement) {
     reset: () => view(false),
     eye: () => view(true),
     dispose() {
+      setScenery();
       observer.disconnect();
       document.removeEventListener('visibilitychange', schedule);
       reduced.removeEventListener('change', schedule);
+      trial?.removeEventListener('close', schedule);
       cancelAnimationFrame(frame);
       orbit.removeEventListener('end', recenter);
       orbit.removeEventListener('start', moved);

@@ -203,6 +203,44 @@ function draw() {
   );
 }
 
+const sceneryButton = button('scenery');
+let loadingScenery = false;
+function sceneryState() {
+  const available = import.meta.env.DEV && state.model && draft && trialSource &&
+    (weatherSpot || state.siteStyle === 'field');
+  if (!available) preview?.setScenery();
+  sceneryButton.hidden = !available;
+  sceneryButton.disabled = loadingScenery || !preview;
+  sceneryButton.textContent = loadingScenery ? '正在布景…' : '实景布置';
+  sceneryButton.setAttribute('aria-pressed', String(!!preview?.hasScenery()));
+}
+
+sceneryButton.onclick = async () => {
+  if (!import.meta.env.DEV || !trialSource || !preview || request || loadingScenery || sceneryButton.hidden) return;
+  if (preview.hasScenery()) {
+    preview.setScenery();
+    sceneryState();
+    return;
+  }
+  loadingScenery = true;
+  sceneryState();
+  const target = preview, field = shown(), source = trialSource;
+  try {
+    const [module] = await Promise.all([
+      import('./scenery'),
+      new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    ]);
+    if (request || sceneryButton.hidden || preview !== target || shown() !== field || source !== trialSource) return;
+    target.setScenery(module.buildScenery(source, JSON.stringify(serialize(field))));
+    notice('已加载试玩地貌和地标。切回全图后可检查通行边界。');
+  } catch (error) {
+    notice('未能加载试玩布景，仍可使用原沙盘。' + (error instanceof Error ? error.message : String(error)));
+  } finally {
+    loadingScenery = false;
+    sceneryState();
+  }
+};
+
 async function showModel() {
   if (!draft || !state.model || loadingPreview) return;
   loadingPreview = true;
@@ -215,6 +253,7 @@ async function showModel() {
     const cutaway = state.siteStyle === 'cut' ? state.facilityId : undefined;
     preview.showLamp(weatherLamp);
     preview.update(shown(), weatherSpot, state.siteStyle === 'field', cutaway);
+    sceneryState();
     if (focus) {
       preview.focus(focus);
       focus = undefined;
@@ -475,6 +514,7 @@ function refresh() {
     el('readout').textContent = weatherSpot.name;
     el('help').textContent = '拖动转头　看全图退出定点观察';
   }
+  sceneryState();
   if (model) void showModel();
   else draw();
 }

@@ -192,21 +192,23 @@ export function createFieldLook(
   return {
     setVisible,
     update(eye: T.Vector3, seconds: number, front: Front,
-      fog: T.FogExp2, sun: T.DirectionalLight, ambient: T.HemisphereLight, inspectionDistance = 0) {
+      fog: T.FogExp2, sun: T.DirectionalLight, ambient: T.HemisphereLight, inspectionDistance = 0, edge = 0) {
       const strength = front.intensity / 100;
       time.value = seconds;
       rain?.update(seconds, front);
       exposure.set(front.sky === 'rain' ? strength : 0, front.sky === 'snow' ? strength : 0,
         front.sky === 'ash' ? strength : 0);
       dome.position.copy(eye);
+      const fringe = dome.material.uniforms.fringe;
+      if (fringe) fringe.value = edge;
       const light = weatherLight(front.light);
       air.set(strength, front.fog * .01, light);
       setFieldLights(sun, ambient, world, grade, light);
       // Match the workshop's fresh-run sight reference at standing height.
       // An orbit or roof camera can be several sight radii from the subject.
       // Do not charge the extra camera pullback against the subject's range.
-      baseFieldFog(fog, world, Math.max(reach, inspectionDistance), 0);
-      tintFieldFog(fog, grade, basin, kilns, 0);
+      baseFieldFog(fog, world, Math.max(reach, inspectionDistance), edge);
+      tintFieldFog(fog, grade, basin, kilns, edge);
       applyWeatherFog(fog, front, skyTint.set(weatherTint(front.sky)));
       mist.copy(fog.color);
     },
