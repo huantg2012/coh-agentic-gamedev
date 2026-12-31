@@ -23,7 +23,26 @@ const controls = new Map(read(join(root, 'r16-weather-only.jsonl')).map((j) => [
 const capture = process.argv[2] === '--capture';
 const input = process.env.CAPTURE_DIR;
 const replay = process.argv[2] === '--replay';
-const records = capture ? [] : read(join(root, replay ? 'patrol-replay.jsonl' : 'patrol-iterations.jsonl'));
+const stations = process.argv[2] === '--stations';
+const records = capture ? [] :
+  read(join(root, replay ? 'patrol-replay.jsonl' : stations ? 'patrol-stations.jsonl' : 'patrol-iterations.jsonl'));
+if (stations) {
+  // This is an entirely separate playthrough, after the station pass.
+  // Only identities, loadouts and initial conditions should be identical.
+  const attacks = read(join(root, 'r16-runs.jsonl')).filter(
+    (j) => j.grade === 'severe' && j.options.route === 'attack',
+  );
+  const byName = new Map(attacks.map((j) => [tripKey(j), j]));
+  assert.equal(byName.size, 30);
+  assert.equal(records.length, byName.size);
+  for (const { candidate, hash, name, trip } of records) {
+    const final = byName.get(name);
+    assert(final && candidate === 'release', name);
+    assert.equal(hash, final.hash, name);
+    assert.deepEqual(trip.kit, final.kit, name);
+    assert.deepEqual(trip.start, final.start, name);
+  }
+}
 if (replay) {
   assert.equal(records.length, 30);
   assert(records.every((entry) => entry.candidate === 'campaign'));
