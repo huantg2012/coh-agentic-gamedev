@@ -256,6 +256,10 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   });
   const project = sweeps === 'per-primitive' && sites.every(s => s.x % 8 === 0 && s.y % 8 === 0)
     ? createNativeCoverProjector(points, lookup, cols, spatial.policy.wideRadiusPx) : undefined;
+  // Keep a bounded portion of the exact, object-local projection for the
+  // final coverage checks. Charge it against the existing 16 MiB field cache.
+  const projections = new Map<number, { local: Float64Array; x0: number; x1: number; y0: number; y1: number; width: number }>();
+  let projectionBytes = 0;
   const assignmentDomains=objectByCell.map((objectIndex,variable)=>{
     checkpoint();const object=objects[objectIndex]!,cellIndex=cellByObject.get(objectIndex)!,cell=cells[cellIndex]!;
     const offsets:{x:number;y:number;wide:boolean}[]=[],box=object.bounds;
@@ -279,6 +283,10 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
         else spans.push({ left: gx, right: gx + 1, y: gy, wide });
       }
     }
+    if (local && project && projectionBytes + local.byteLength <= 8 * 1024 * 1024) {
+      projections.set(objectIndex, { local, x0, x1, y0, y1, width });
+      projectionBytes += local.byteLength;
+    }
     return projectedDomains.get(objectIndex)!.map(candidate=>{
       const covers=new Uint32Array(words),x=candidate.site.x/8,y=candidate.site.y/8;
       let wideLoss = project ? project(spans, x, y, covers) : 0;
@@ -300,7 +308,7 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
         maximum=Math.max(maximum,Math.min(structureDistance,point.margin+Math.SQRT2*4));
         deepExcess+=Math.max(0,structureDistance-spatial.policy.deepEmptyThresholdPx);
       }
-      return {...candidate,variable,object:objectIndex,covers,wideLoss,maximum,deepExcess,
+      return {site:candidate.site,index:candidate.index,box:candidate.box,variable,object:objectIndex,covers,wideLoss,maximum,deepExcess,
         distance:Math.hypot(candidate.site.x-cell.x,candidate.site.y-cell.y)};
     }).sort((a,b)=>Math.max(0,a.maximum-spatial.policy.maxEmptyRadiusPx)-Math.max(0,b.maximum-spatial.policy.maxEmptyRadiusPx)
       ||a.deepExcess-b.deepExcess||a.wideLoss-b.wideLoss||a.distance-b.distance||a.site.rank-b.site.rank);
@@ -310,7 +318,7 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
   bodyStates[0]!.set(available);linkStates[0]!.set(links);
   type AssignmentCandidate=typeof assignmentDomains[number][number];
   const distanceCache=new Map<AssignmentCandidate,Float32Array>();
-  const maxCachedFields=Math.max(1,Math.floor(16*1024*1024/(Float32Array.BYTES_PER_ELEMENT*points.length)));
+  const maxCachedFields=Math.max(1,Math.floor((16*1024*1024-projectionBytes)/(Float32Array.BYTES_PER_ELEMENT*points.length)));
   // A distance to a footprint can change by at most the distance travelled.
   // Group nearby samples. A footprint farther from the group centre than the
   // nearest one plus the diagonal cannot win at any sample in the group.
@@ -337,7 +345,7 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
         if (distanceCache.size >= maxCachedFields) distanceCache.delete(distanceCache.keys().next().value!);
         distanceCache.set(candidate, field);
       }
-      return { object: objects[candidate.object]!, site: candidate.site, field, center: 0 };
+      return { object: objects[candidate.object]!, site: candidate.site, field, center: 0, projection: projections.get(candidate.object) };
     });
     for (const block of blocks.values()) {
       let nearestHole = Infinity, nearestRock = Infinity;
@@ -346,11 +354,16 @@ export function createNativeAutoPlan(native:MasterDefinition,input:NativeAutoRun
         if (entry.object.kind === 'hole') nearestHole = Math.min(nearestHole, entry.center);
         else nearestRock = Math.min(nearestRock, entry.center);
       }
-      for (const { object, site, field, center } of fields) {
+      for (const { object, site, field, center, projection } of fields) {
         const hole = object.kind === 'hole';
         if (center > (hole ? nearestHole : nearestRock) + diameter) continue;
         for (const index of block.indices) {
-          if (field[index]! < 0) field[index] = nativeAutoObjectDistance(object, site, points[index]!);
+          if (field[index]! < 0) {
+            const point = points[index]!, gx = point.gx - site.x / 8, gy = point.gy - site.y / 8;
+            field[index] = projection && gx >= projection.x0 && gx <= projection.x1 && gy >= projection.y0 && gy <= projection.y1
+              ? projection.local[(gy - projection.y0) * projection.width + gx - projection.x0]!
+              : nativeAutoObjectDistance(object, site, point);
+          }
           const distance = field[index]!;
           if (distance < structure[index]!) structure[index] = distance;
           if (hole && distance < holeDistances[index]!) holeDistances[index] = distance;
