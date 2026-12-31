@@ -7,22 +7,24 @@ import { join } from 'node:path';
 import { createR100ProductionRecipe } from '../../src/generation/world-study/r100-package.ts';
 import { checkpointChecksum } from '../../src/types/rift-checkpoint.ts';
 import { arenas, jobs } from './jobs.mjs';
+import { independentPlans } from './independent.mjs';
 
 const { CAPTURE_DIR: out } = process.env;
 assert(out, 'Set CAPTURE_DIR to a fresh directory for this campaign');
 const flags = process.argv.slice(2);
-assert(flags.length === 1 && ['--smoke', '--all'].includes(flags[0]), 'Specify --smoke or --all');
+assert(flags.length === 1 && ['--smoke', '--all', '--independent'].includes(flags[0]), 'Specify --smoke, --all or --independent');
 const smoke = flags[0] === '--smoke';
+const independent = flags[0] === '--independent';
 const attacks = jobs('attack');
 const first = attacks.filter(j => j.seed === arenas[j.world]);
 const remaining = attacks.filter(j => j.seed !== arenas[j.world]);
 // Put all nine smoke tests first. A full campaign in the same directory
 // reuses those trips. All remaining cases run in matched triples.
-const plans = smoke ? first : [
+const plans = independent ? independentPlans() : smoke ? first : [
   ...first, ...first.flatMap(j => ['avoid', 'return'].map(route => ({ ...j, route }))),
   ...remaining.flatMap(j => ['attack', 'avoid', 'return'].map(route => ({ ...j, route }))),
 ];
-assert.equal(plans.length, smoke ? 9 : 270);
+assert.equal(plans.length, independent ? 90 : smoke ? 9 : 270);
 const identities = new Map();
 for (const job of plans) {
   const { world, seed, grade, route } = job;
@@ -40,6 +42,6 @@ for (const job of plans) {
   }
 }
 mkdirSync(out, { recursive: true });
-process.env.JOBS = join(out, smoke ? 'r16-smoke.json' : 'r16-jobs.json');
+process.env.JOBS = join(out, independent ? 'r16-independent.json' : smoke ? 'r16-smoke.json' : 'r16-jobs.json');
 writeFileSync(process.env.JOBS, JSON.stringify(plans));
 await import('./browser.mjs');
