@@ -55,7 +55,7 @@ export function createPatrolTrack(spawn: EnemySpawnData): Track {
     speed: (spawn.patrolRules?.patrolSpeed ?? ENEMY_DATA[spawn.type].patrolSpeed) * (BODY_PROFILE_DATA[spawn.form!.substrate]?.moveScale ?? 1) };
 }
 
-function sees(world: MasterWorld, track: Track, point: Readonly<Vector2>): boolean {
+function sees(world: Pick<MasterWorld, 'sight'>, track: Track, point: Readonly<Vector2>): boolean {
   const data = ENEMY_DATA[track.spawn.type], dx = point.x - track.position.x, dy = point.y - track.position.y, distance = Math.hypot(dx, dy);
   // Allow a body's positional/turning error; never admit a point at a mathematical cone edge.
   if (distance < GAME_CONSTANTS.AI.STANDOFF_DISTANCE + 8) return true;
@@ -116,4 +116,22 @@ export function findR100PatrolWindows(world: MasterWorld, enemies: readonly Enem
     }
   }
   return windows;
+}
+
+/** A later change to a patrol must leave the original station and time
+ * usable. These are the sampled instants of the admitted window, including
+ * the final step. This check is for the stable reversal model only. */
+export function preservesR100PatrolWindows(
+  world: Pick<MasterWorld, 'sight'>, spawn: EnemySpawnData, windows: readonly R100PatrolWindow[],
+): boolean {
+  if (!windows.length) return true;
+  const track = createPatrolTrack(spawn);
+  const until = Math.max(...windows.map((w) => w.startMs + w.durationMs));
+  for (let elapsed = STEP_MS; elapsed <= until; elapsed += STEP_MS) {
+    advance(track, true);
+    for (const w of windows) {
+      if (elapsed > w.startMs && elapsed <= w.startMs + w.durationMs && sees(world, track, w.seat)) return false;
+    }
+  }
+  return true;
 }
