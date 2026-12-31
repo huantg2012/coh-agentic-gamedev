@@ -60,7 +60,7 @@ function localQueries(geometry:NativeSpatialGeometry,paths:Paths,existing:Set<nu
  * failures; this narrowly certifies the body-to-proved-q coverage condition. */
 export function certifyNativeAutoVisibility(geometry:NativeSpatialGeometry,structures:readonly NativeSpatialStructure[],
   policy:NativeSpatialPolicy,coarse:NativeSpatialGateResult,checkpoint:()=>void=()=>{},
-  budget:NativeAutoVisibilityBudget=DEFAULT_BUDGET):NativeSpatialGateResult {
+  budget:NativeAutoVisibilityBudget=DEFAULT_BUDGET,initialCoverage?:ReturnType<typeof createNativeRouteSearch>):NativeSpatialGateResult {
   if(coarse.accepted||!coarse.reasons.includes('body-route-to-cover-exceeds-limit'))return coarse;
   for(const key of Object.keys(DEFAULT_BUDGET) as (keyof NativeAutoVisibilityBudget)[])
     if(!Number.isInteger(budget[key])||budget[key]<1||budget[key]>DEFAULT_BUDGET[key])throw new Error('Invalid automatic visibility certificate budget');
@@ -73,7 +73,9 @@ export function certifyNativeAutoVisibility(geometry:NativeSpatialGeometry,struc
   checkpoint();
   // Coverage parents are still needed while evaluating each reveal. Give
   // the bounded local probes a separate workspace, reused for up to 512 starts.
-  const coverSearch = createNativeRouteSearch(geometry, 'extend-coverage');
+  // Re-offering the identical, sorted coarse sources is a no-op on the
+  // proposal's search. Standalone diagnostics still start with a fresh heap.
+  const coverSearch = initialCoverage ?? createNativeRouteSearch(geometry, 'extend-coverage');
   const revealSearch = createNativeRouteSearch(geometry);
   let coveragePaths = coverSearch([...qUnion], Infinity);
   const coarseCoverage=measureCoverage(geometry,coveragePaths,policy.maxCoverRoutePx);

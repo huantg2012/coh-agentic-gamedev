@@ -4,7 +4,7 @@ import {validNativeAutoRuntimeInput} from './native-auto-recipe';
 import {constructNativeSpatialReference} from './native-spatial-construction-reference';
 import {buildNativeSpatialGeometry} from './native-spatial-geometry';
 import {identifyNativeSpatialStructures,evaluateNativeSpatialGeometry} from './native-spatial-measure';
-import {evaluateNativeSpatialVisibility} from './native-spatial-visibility';
+import {createNativeRouteSearch,evaluateNativeSpatialVisibility} from './native-spatial-visibility';
 import {measureNativeConstructionBoundary} from './native-spatial-construction-shore';
 import {nativeSpatialGeometryFingerprint,type NativeSpatialAttemptTrace,type NativeSpatialGeometryCandidate} from './native-spatial-generation';
 import type {WorldProductionRecipeV3} from './production-recipe';
@@ -47,10 +47,11 @@ export function createNativeAutoCandidate(recipe:WorldProductionRecipeV3,input:N
   checkpoint();
   // Evaluate G2 even when G1/G3 rejects, so one candidate reports the complete
   // contradiction. A rejected map is never sent to deployment.
-  const coarseVisibility=evaluateNativeSpatialVisibility(geometry,groups.structures,spatial.policy);
+  const coverage = createNativeRouteSearch(geometry, 'extend-coverage');
+  const coarseVisibility=evaluateNativeSpatialVisibility(geometry,groups.structures,spatial.policy,coverage);
   const coarseAdmission=admitNativeAutoVisibility(coarseVisibility,p);
   const visibility=coarseAdmission.accepted?coarseAdmission:admitNativeAutoVisibility(ground.accepted
-    ?certifyNativeAutoVisibility(geometry,groups.structures,spatial.policy,coarseVisibility,checkpoint)
+    ?certifyNativeAutoVisibility(geometry,groups.structures,spatial.policy,coarseVisibility,checkpoint,undefined,coverage)
     :coarseVisibility,p);
   checkpoint();
   const boundary=measureNativeConstructionBoundary(layout.definition.terrainOutline!,p.maxCleanRunPx);

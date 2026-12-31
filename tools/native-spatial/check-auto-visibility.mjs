@@ -73,6 +73,25 @@ function check(name,verify){
   catch(error){throw new Error(name,{cause:error});}
 }
 
+check('Extending the original coverage preserves witnesses, budgets and unresolved gaps', () => {
+  for (const settings of [policy, strictPolicy]) {
+    // The heap reads one adjacency mask per expansion. A fresh certificate
+    // repeats exactly one complete traversal of this connected body domain.
+    let reads = 0;
+    const field = { ...geometry, get links8() { reads++; return geometry.links8; } };
+    const search = createNativeRouteSearch(field, 'extend-coverage');
+    const first = evaluateNativeSpatialVisibility(field, [hole], settings, search);
+    assert.deepEqual(first, evaluateNativeSpatialVisibility(geometry, [hole], settings));
+    reads = 0;
+    const reference = refine(first, settings, budget, field);
+    const independent = reads;
+    reads = 0;
+    const continued = certifyNativeAutoVisibility(field, [hole], settings, first, () => {}, budget, search);
+    assert.deepEqual(continued, reference);
+    assert.equal(independent - reads, geometry.reachableCount);
+  }
+});
+
 check('The coarse rejection is a genuine sampling gap on the same physical graph',()=>{
   assert.equal(geometry.reachableCount,492);
   assert.deepEqual(coarse.reasons,['body-route-to-cover-exceeds-limit']);

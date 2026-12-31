@@ -143,7 +143,10 @@ export function nativeSpatialShortestPaths(geometry: NativeSpatialGeometry, star
   return createNativeRouteSearch(geometry)(starts, limitPx);
 }
 interface Witness {readonly q:number;readonly v:number;readonly t:number;readonly routePx:number;readonly sightPx:number}
-export function evaluateNativeSpatialVisibility(geometry:NativeSpatialGeometry,structures:readonly NativeSpatialStructure[],policy:NativeSpatialPolicy):NativeSpatialGateResult {
+/** A supplied coverage search must be fresh for this proposal. Its caller
+ * can extend the same distances when proving additional local witnesses. */
+export function evaluateNativeSpatialVisibility(geometry:NativeSpatialGeometry,structures:readonly NativeSpatialStructure[],policy:NativeSpatialPolicy,
+  coverageSearch?: ReturnType<typeof createNativeRouteSearch>):NativeSpatialGateResult {
   const {cols,rows}=geometry.terrain,stride=policy.probeStepPx/8;
   if(!Number.isInteger(stride)||stride<1)throw new Error('Native spatial probe step must align with support cells');
   const probes:number[]=[];
@@ -227,7 +230,9 @@ export function evaluateNativeSpatialVisibility(geometry:NativeSpatialGeometry,s
     if (!report.witnesses.length) reasons.push(`hole:${report.id}:no-witness-in-frozen-probes`);
     holeReports.push(report);
   }
-  const qCells=[...qUnion].sort((a,b)=>a-b),coverage=nativeSpatialShortestPaths(geometry,qCells);let maxPx=0,overLimit=0,unreachable=0,worstCell=-1;
+  const qCells=[...qUnion].sort((a,b)=>a-b);
+  const coverage=coverageSearch ? coverageSearch(qCells,Infinity) : nativeSpatialShortestPaths(geometry,qCells);
+  let maxPx=0,overLimit=0,unreachable=0,worstCell=-1;
   for(let cell=0;cell<geometry.reachable.length;cell++)if(geometry.reachable[cell]){const d=coverage.distance[cell]!/1000;if(!Number.isFinite(d))unreachable++;if(d>maxPx){maxPx=d;worstCell=cell;}if(d>policy.maxCoverRoutePx)overLimit++;}
   if(!qCells.length)reasons.push('no-attributed-cover-positions');
   if(overLimit)reasons.push('body-route-to-cover-exceeds-limit');
