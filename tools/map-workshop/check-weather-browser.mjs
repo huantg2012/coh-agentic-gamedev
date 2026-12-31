@@ -189,7 +189,41 @@ try {
       await page.waitForSelector('#front-exposure:visible');
       return state.probe;
     }
+    const scenery = page.locator('#scenery');
+    const landscape = process.argv.includes('--scenery');
+    async function loadScenery() {
+      await scenery.click();
+      await page.waitForSelector('#scenery:enabled');
+      assert.equal(await scenery.getAttribute('aria-pressed'), 'true', await page.innerText('#notice'));
+      await page.waitForSelector('#notice', { state: 'hidden' });
+    }
+    async function sampledColours() {
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      return sharp(await page.locator('#preview canvas').screenshot()).resize(128, 96).removeAlpha().raw().toBuffer();
+    }
     await site('over', '露天');
+    if (landscape) {
+      const before = await sampledColours();
+      const change = (other) => other.reduce((sum, value, i) => sum + Math.abs(value - before[i]), 0) / before.length;
+      await loadScenery();
+      const horizon = change(await sampledColours());
+      await shot('real-over');
+      assert(horizon > 2, world + ' missed foreground or banks ' + horizon);
+      await site('under', '桥下遮蔽');
+      assert.equal(await scenery.getAttribute('aria-pressed'), 'true');
+      await shot('real-under');
+      await site('inside', '屋内遮蔽');
+      await shot('real-inside');
+      await site('roof', '屋顶俯视');
+      await shot('real-roof');
+      await site('over', '露天');
+      await scenery.click();
+      assert.equal(await scenery.getAttribute('aria-pressed'), 'false');
+      assert(change(await sampledColours()) < 1.2, 'Survey terrain was not restored');
+      assert.deepEqual((await save()).draft, base);
+      assert(await page.locator('#undo').isDisabled());
+      console.log(world, 'scenery change', horizon.toFixed(2));
+    }
     await trialHere('桥面');
     await compareAtSite();
     const hearing = (mask) =>
@@ -280,6 +314,7 @@ try {
     await page.click('#undo');
     assert.equal(await page.inputValue('#phase'), String(base.weather.cycle.phase));
     await page.click('#redo');
+    if (landscape) await loadScenery();
     await page.fill('#period', '52');
     await page.fill('#mask', '18');
     assert.equal(await locations.inputValue(), 'over');
@@ -287,6 +322,10 @@ try {
       (n) => document.querySelector('#front-exposure')?.textContent.includes(n + '%'),
       hearing(18),
     );
+    if (landscape) {
+      assert.equal(await scenery.getAttribute('aria-pressed'), 'true');
+      await shot('real-front');
+    }
     await compareAtSite(true);
     await page.fill('#front-clock', '26');
     await until(base.weather.intensity - base.weather.cycle.swing);

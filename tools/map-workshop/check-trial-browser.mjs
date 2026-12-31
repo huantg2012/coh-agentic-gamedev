@@ -279,6 +279,12 @@ try {
         await page.tap('[data-stage=static]');
         await page.tap('#look-facility');
         await page.waitForSelector('#preview canvas');
+        await page.tap('#scenery');
+        await page.waitForSelector('#scenery:enabled');
+        assert.equal(await page.getAttribute('#scenery', 'aria-pressed'), 'true', await page.innerText('#notice'));
+        await page.waitForSelector('#notice', {state: 'hidden'});
+        await capture('touch-outlook');
+        await page.tap('#scenery');
         for (const style of ['field', 'plan', 'cut']) {
           if (style === 'cut') await page.selectOption('#facility', { index: 1 });
           if (style !== 'field') await page.tap('[data-site-style=' + style + ']');
@@ -780,6 +786,13 @@ try {
         await page.locator('#preview canvas').waitFor();
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         await capture('bridge-model');
+        const bridgeBefore = await previewImage();
+        await page.click('#scenery');
+        await page.waitForSelector('#scenery:enabled');
+        assert.equal(await page.getAttribute('#scenery', 'aria-pressed'), 'true', await page.innerText('#notice'));
+        await page.waitForSelector('#notice', { state: 'hidden' });
+        assert(difference(bridgeBefore, await previewImage()) > 2);
+        await capture('bridge-outlook');
         await page.locator('#facility').selectOption({ index: 1 });
         assert.equal(await page.locator('[data-itinerary]').count(), 2);
         await page.locator('#look-facility').click();
@@ -790,6 +803,10 @@ try {
             document.querySelector('#trial-near').getBoundingClientRect().bottom <= bounds.bottom + 1;
         });
         assert(await visible(), 'Facility selector and preview controls need to stay visible together');
+        assert.equal(await page.getAttribute('#scenery', 'aria-pressed'), 'true');
+        await capture('room-outlook');
+        await page.click('#scenery');
+        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
         await capture('room-model');
         const style = (kind) => page.locator('[data-site-style=' + kind + ']');
         const checkStyle = async (kind) => {
@@ -801,6 +818,7 @@ try {
         await style('plan').click();
         await checkStyle('plan');
         assert(await visible());
+        assert(await page.locator('#scenery').isHidden());
         await capture('room-plan');
         const beforeCut = (await saveDraft()).file;
         const undoWasDisabled = await page.isDisabled('#undo');
