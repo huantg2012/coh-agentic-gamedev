@@ -31,7 +31,9 @@ import { differentLayout, lastAttemptOnly, replayAcceptedProposal } from './repl
 
 const extensions = process.argv.includes('--extensions');
 const retryOnly = process.argv.includes('--rerolled');
-const independent = process.argv.includes('--independent') || retryOnly;
+const replication = process.argv.includes('--replication');
+assert(!replication || !process.argv.includes('--independent'));
+const independent = process.argv.includes('--independent') || retryOnly || replication;
 const all = process.argv.includes('--all') || independent || extensions;
 assert(!(extensions && independent));
 const csv = (file: string) => {
@@ -63,7 +65,7 @@ const repairs: Record<string, [string, number, number, number][]> = {
 };
 assert(!issues || !(all || independent));
 const list = extensions ? extras('r16') : all
-  ? csv('rift-space-r16' + (independent ? '-independent' : '')).filter((r) => !retryOnly || key(r) === differentLayout)
+  ? csv('rift-space-r16' + (replication ? '-replication' : independent ? '-independent' : '')).filter((r) => !retryOnly || key(r) === differentLayout(replication))
   : csv('rift-space-r15').filter((r) => issues ? !!repairs[key(r)] : r('seed') === '156');
 if (issues) assert.equal(list.length, Object.keys(repairs).length);
 const output = [
@@ -92,7 +94,7 @@ for (const col of list) {
   const timeline = generationTiming(steps, now.generationMs);
   assert(timeline && timeline.attempts.length === now.world.metadata.attempt + 1, id);
   assert(Math.abs(timeline.phases.reduce((sum, p) => sum + p.ms, 0) - now.generationMs) < 0.001);
-  const rerolled = independent && id === differentLayout;
+  const rerolled = independent && id === differentLayout(replication);
   const beforePosts = rerolled ? replayAcceptedProposal(prior, now, oldRecipe) : prior.world;
   assert(beforePosts.native?.surface);
   const { enemySpawns: then, ...layoutA } = { ...beforePosts.layout, walkableMask: null };
@@ -122,7 +124,7 @@ for (const col of list) {
   assert.deepEqual(weather, recipe.weather);
   equal(modelA, modelB, 'surface and facilities');
   equal(rerolled ? lastAttemptOnly(nativeA, 1) : nativeA,
-    rerolled ? lastAttemptOnly(nativeB, 6) : nativeB, 'physical field, pollution, patrol windows, supply and route checks');
+    rerolled ? lastAttemptOnly(nativeB, now.world.metadata.attempt + 1) : nativeB, 'physical field, pollution, patrol windows, supply and route checks');
   const windows = (nativeB.diagnostics.expedition as { patrolWindows: R100PatrolWindow[] }).patrolWindows;
   const finished = new TileGrid(now.layout.tileMap, current);
   const originalGrid = compileNativeTerrain(nativeB.definition, nativeB.geometrySeed ?? now.layout.seed).grid;
@@ -194,8 +196,10 @@ for (const col of list) {
     }
     if (id === 'ruptured-film/severe/13') {
       assert.deepEqual(searchTurns, [{ node: 'r100-contaminant-deep-2', group: 10 }]);
-      assert.equal(replacedPatrols?.length, 2);
-      for (const old of replacedPatrols!) {
+      // The shortcut pair also moves in rule 2, independently from the
+      // two outpost turns that rescue the original search window.
+      assert.deepEqual(replacedPatrols?.map(p => p.watch?.group), rule === 2 ? [4,4,10,10] : [10,10]);
+      for (const old of replacedPatrols!.filter(p => p.watch!.group === 10)) {
         const current = after.find((p) => p.id === old.id)!;
         const last = old.patrol.waypoints[1]!;
         assert.equal(old.watch?.group, 10);

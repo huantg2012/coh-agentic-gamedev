@@ -5,13 +5,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkpointChecksum } from '../../src/types/rift-checkpoint.ts';
 import { independentPlans } from './independent.mjs';
+import { replicationPlans } from './replication.mjs';
+import { severeSeries } from './severe-series.mjs';
 import { compactTrip } from './compact-trip.mjs';
 import { checkTrip } from './check-trip.mjs';
 import { archivedRecipe, checkExposure } from './environment-record.mjs';
 import { offered, survived, metGoal, tripKey } from './metrics.mjs';
 
-const prefix = process.argv.includes('--first-independent') ? 'r16-first-independent' : 'r16-independent';
-const plans = independentPlans().filter((p) => p.route === 'attack');
+const { prefix, replication } = severeSeries(process.argv) ?? { prefix: 'r16-independent' };
+const plans = (replication ? replicationPlans() : independentPlans()).filter((p) => p.route === 'attack');
 if (process.argv.includes('--jobs')) {
   console.log(JSON.stringify(plans));
   process.exit(0);
@@ -33,7 +35,7 @@ const index = (trips) => {
 };
 const rows = capture
   ? plans.map((p) => compactTrip(JSON.parse(raw(join(dir, key(p) + '.json'))), true))
-  : read('r15-independent-attacks');
+  : read(replication ? 'r15-replication-attacks' : 'r15-independent-attacks');
 const prior = index(rows);
 const current = index(read(prefix).filter((j) => j.options.route === 'attack'));
 const [columns, ...data] = raw('docs/qa/rift-space-' + prefix + '-parity.csv').split(/\r?\n/);
@@ -82,7 +84,10 @@ for (const p of plans) {
   for (const k of ['archetype', 'rooms', 'decks']) assert.equal(before.space[k], now.space[k], id);
   comparable.push(id);
 }
-assert.deepEqual(skipped, ['crystal-fibre-severe-2435346600-attack']);
+assert.deepEqual(skipped, [
+  replication ? 'cinder-ridge-severe-616303327-attack' : 'crystal-fibre-severe-2435346600-attack',
+]);
+assert.equal(comparable.length + skipped.length, 30);
 if (capture) console.log(rows.map((j) => JSON.stringify(j)).join('\n'));
 else {
   const total = (ledger) =>
@@ -90,11 +95,11 @@ else {
       .map((test) => comparable.filter((id) => test(ledger.get(id))).length)
       .join('/');
   console.log(
-    '保留独立重污染组全部 30 趟旧版进攻。29 组同图的观察达标/撤离/带回两处目标',
+    replication ? '第二组留样' : '第一组请求',
+    '保留全部 30 趟旧版进攻。' + comparable.length + ' 组同图的观察达标/撤离/带回两处目标',
     total(prior),
     '→',
     total(current),
-    '。另列',
-    skipped[0],
+    skipped.length ? '另列 ' + skipped.join('、') : '全部同图',
   );
 }
