@@ -1,13 +1,19 @@
-// node tools/field-pressure/generation-cost-report.mjs docs/qa/rift-generation-r15-cost.csv
+// node tools/field-pressure/generation-cost-report.mjs docs/qa/rift-generation-r15-cost.csv [middle]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const [header, ...lines] = readFileSync(process.argv[2], 'utf8').trim().split(/\r?\n/);
 const columns = header.split(',');
+const reference = process.argv[3] ?? 'base';
+assert(reference === 'base' || reference === 'middle');
 const records = lines.map(line => {
   const fields = line.split(',');
   assert.equal(fields.length, columns.length);
   const row = Object.fromEntries(columns.map((k, i) => [k, fields[i]]));
+  if (reference === 'middle') {
+    row.baseMs = row.middleMs;
+    row.baseCpuMs = row.middleCpuMs;
+  }
   for (const key of ['baseMs', 'baseCpuMs', 'currentMs', 'currentCpuMs']) assert(Number(row[key]) > 0);
   return row;
 });

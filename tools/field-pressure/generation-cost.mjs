@@ -1,7 +1,8 @@
 // node tools/field-pressure/generation-cost.mjs /path/to/baseline [fixed | world:grade:seed ...] > results.csv
 // Optional RIFT_REVISION=14 or 15 for a frozen first-person recipe. The default is the live departure.
 // Set RIFT_PROFILES to an absolute directory only for a separate CPU profile run.
-// A single coordinator alternates two persistent, independent Node processes.
+// Optional RIFT_MIDPOINT supplies a third source tree for a separate intermediate version.
+// A single coordinator alternates persistent, independent Node processes.
 // The clock ends at the production worker's return. Hashing, GC and IPC are outside it.
 import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
@@ -79,8 +80,21 @@ if (process.send) {
   const start = (cwd, tag) => fork(fileURLToPath(import.meta.url), [tag], {
     cwd, execArgv: ['--expose-gc', '--import', 'tsx'], stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
   });
-  assert.notEqual(resolve(baseline), process.cwd(), 'Use separate baseline and current sources');
-  const old = start(resolve(baseline), 'base'), current = start(process.cwd(), 'current');
+  const middle = process.env.RIFT_MIDPOINT;
+  const sources = { base: resolve(baseline), ...(middle ? { middle: resolve(middle) } : {}), current: process.cwd() };
+  const tags = Object.keys(sources);
+  assert.equal(new Set(Object.values(sources)).size, tags.length, 'Use distinct source directories');
+  const children = Object.fromEntries(tags.map(tag => [tag, start(sources[tag], tag)]));
+  // Rotate which version runs in the middle across the three worlds.
+  // Reverse each triplet on the next seed. Across the fixed set each of
+  // the six possible orders occurs 15 times, all pairwise orders are 5:5
+  // in every group, and never more than one process measures at a time.
+  function order(i) {
+    if (!middle) return i % 2 ? [...tags].reverse() : tags;
+    const seedIndex = Math.floor(i / 3), offset = (i % 3 + Math.floor(seedIndex / 2)) % 3;
+    const rotated = tags.slice(offset).concat(tags.slice(0, offset));
+    return seedIndex % 2 ? rotated.reverse() : rotated;
+  }
   async function measure(child, job) {
     const data = await new Promise((resolve, reject) => {
       const fail = () => reject(new Error('No response from ' + child.spawnargs.join(' ')));
@@ -94,22 +108,32 @@ if (process.send) {
     if (data.error) throw new Error(data.error);
     return data;
   }
-  try {
-    console.log('world,grade,seed,revision,effectiveSeed,retries,identity,wireSha256,first,baseMs,baseCpuMs,currentMs,currentCpuMs,load1m');
-    for (const job of [['crystal-fibre', 'low', 156], ['cinder-ridge', 'medium', 92]]) {
-      assert.deepEqual((await measure(old, job)).map, (await measure(current, job)).map);
+  async function compare(job, sequence) {
+    const rows = {};
+    for (const tag of sequence) {
+      const result = await measure(children[tag], job);
+      if (tag !== sequence[0]) {
+        const reference = rows[sequence[0]].map;
+        assert.deepEqual(result.map, reference,
+          'Changed generation result: ' + job.join(':') + ' ' + tag + ' vs ' + sequence[0] + '\n' + JSON.stringify([reference, result.map]));
+      }
+      rows[tag] = result;
     }
+    return rows;
+  }
+  try {
+    console.log(['world,grade,seed,revision,effectiveSeed,retries,identity,wireSha256', middle ? 'order' : 'first',
+      ...tags.flatMap(tag => [tag + 'Ms', tag + 'CpuMs']), 'load1m'].join(','));
+    await compare(['crystal-fibre', 'low', 156], tags);
+    await compare(['cinder-ridge', 'medium', 92], middle ? [...tags].reverse() : tags);
     for (const [i, key] of cases.entries()) {
       const [world, grade, requested] = key.split(':');
-      const job = [world, grade, Number(requested)];
-      const rows = [];
-      for (const child of i % 2 ? [current, old] : [old, current]) rows.push(await measure(child, job));
-      const [a, b] = i % 2 ? rows.reverse() : rows;
-      assert.deepEqual(a.map, b.map, 'Changed generation result: ' + key + '\n' + JSON.stringify([a.map, b.map]));
-      console.log([...job, ...a.map, i % 2 ? 'current' : 'base', ...a.time, ...b.time, loadavg()[0].toFixed(2)].join(','));
+      const job = [world, grade, Number(requested)], sequence = order(i);
+      const rows = await compare(job, sequence);
+      console.log([...job, ...rows.base.map, middle ? sequence.join('>') : sequence[0],
+        ...tags.flatMap(tag => rows[tag].time), loadavg()[0].toFixed(2)].join(','));
     }
   } finally {
-    if (old.connected) old.disconnect();
-    if (current.connected) current.disconnect();
+    for (const child of Object.values(children)) if (child.connected) child.disconnect();
   }
 }
