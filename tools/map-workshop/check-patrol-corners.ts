@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { editFacility, facilities } from '@/dev/map-workshop/facilities';
 import type { Field, Pin } from '@/dev/map-workshop/model';
+import { roomContents } from '@/dev/map-workshop/room-shelter';
+import { weatherShelter } from '@/generation/world-study/rift-weather';
 import { inspect } from '@/dev/map-workshop/terrain';
 import { NativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { facilityParts } from '@/generation/world-study/rift-facilities';
@@ -85,6 +87,25 @@ for (const site of facilities(initial))
       assert.equal(surfaceLayerStep(s, d, b, 1), 0);
       assert(!check.leg(a, b));
       continue;
+    }
+    if (part.type === 'building') {
+      const inside: Pin = { id: 'a', kind: 'loot', x: part.x, y: part.y, name: '污染物' };
+      const at = (offset: number): Pin => ({
+        id: 'b',
+        kind: 'fuel',
+        name: '薪柴',
+        x: part.x + (part.spanX > part.spanY ? part.spanX / 2 + offset : 0),
+        y: part.y + (part.spanX > part.spanY ? 0 : part.spanY / 2 + offset),
+      });
+      const edge = at(-4),
+        outside = at(4);
+      assert.equal(weatherShelter(s, edge.x, edge.y, 0), 'roof');
+      assert.equal(weatherShelter(s, outside.x, outside.y, 0), undefined);
+      assert.equal(roomContents(s, part.id, [edge]), '檐口有薪柴');
+      assert.equal(roomContents(s, part.id, [outside]), '屋内无物资');
+      assert.equal(roomContents(s, part.id, [inside, edge]), '屋内有污染物，檐口有薪柴');
+      const edited = editFacility(field, part.id, 'toggle');
+      assert.equal(roomContents(inspect(edited).surface, part.id, [inside]), '');
     }
     const block = part.blocks.find((b) => b.kind === 'supply' || b.kind === 'post')!;
     const x = block.x - block.sizeX / 2,

@@ -1,20 +1,15 @@
 import * as T from 'three';
-import { groundHeight, surfaceBlockCells, type RiftSurface } from '@/generation/world-study/rift-surface';
-import { weatherShelter } from '@/generation/world-study/rift-weather';
+import { groundHeight, type RiftSurface } from '@/generation/world-study/rift-surface';
+import { roomShelter } from './room-shelter';
 
 /** Only the renderer sees the open roof. Its projected shelter is a set of
  * whole weather cells. Draping the patch over the same half-cell triangles
  * as the terrain keeps steep thresholds and the ends of the doorways legible. */
 export function roomCutaway(s: RiftSurface, id: string) {
-  const roof = s.structures.find((b) => b.kind === 'roof' && 'room-' + b.place === id);
-  if (!roof) return;
-  const cells = new Set<number>();
+  const room = roomShelter(s, id);
+  if (!room) return;
+  const { roof, cells } = room;
   const { cols, unit } = s;
-  surfaceBlockCells(s, roof, (i) => {
-    const x = ((i % cols) + 0.5) * unit,
-      y = (Math.floor(i / cols) + 0.5) * unit;
-    if (Number.isFinite(s.cover[i]) && weatherShelter(s, x, y, 0) === 'roof') cells.add(i);
-  });
   const step = unit * 0.5;
   const point = (x: number, y: number) => new T.Vector3(x, groundHeight(s, x, y) + 0.24, y);
   const floor: T.Vector3[] = [],

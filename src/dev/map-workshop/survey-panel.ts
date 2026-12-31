@@ -5,6 +5,7 @@ import { metresText, riftMetres } from '@/config/rift-distance';
 import { facilityRoutes, type FacilityRoute } from './facility-route';
 import { bridgeView, sightCutoff, vantageColors } from './vantage';
 import { facilities } from './facilities';
+import { roomContents } from './room-shelter';
 import { weatherSpots } from './weather-spots';
 import type { Field } from './model';
 import type { PanelState } from './panel';
@@ -78,23 +79,14 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
   const showroom = './model-showroom.html?model=' + subject;
   const inspectRoutes = s.stage === 'survey' && !pick.hidden && pick.type !== 'supply';
   const lines = inspectRoutes ? facilityRoutes(f, check, pick) : [];
-  const stocked = f.pins.filter(
-    (q) =>
-      pick.type === 'building' &&
-      !pick.hidden &&
-      (q.kind === 'fuel' || q.kind === 'loot') &&
-      Math.abs(q.x - pick.x) + 10 <= pick.spanX / 2 &&
-      Math.abs(q.y - pick.y) + 10 <= pick.spanY / 2,
-  );
+  const stocked = pick.type === 'building' && !pick.hidden
+    ? roomContents(check.surface, pick.id, f.pins) : '';
   const weather = s.siteStyle && s.model && !pick.hidden && pick.type !== 'supply'
     ? weatherSpots(f, check, pick.id).map(spot =>
         `<button data-site-weather="${spot.id}">${spot.name.split(' · ')[0]}天气</button>`,
       ).join('')
     : '';
-  const goods =
-    pick.type === 'building' && !pick.hidden
-      ? ' · ' + (stocked.length ? '屋内有' + stocked.map((q) => q.name).join('、') : '屋内无物资')
-      : '';
+  const goods = stocked ? ' · ' + stocked : '';
   return (
     `<section class="facilities">` +
     (s.stage === 'survey' ? '<h4>经过所选设施</h4>' : '') +
