@@ -1,7 +1,13 @@
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
-import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100AutomaticRecipe, createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { RiftGenerationClient } from '@/generation/rift-generation-client';
+import { quantizeFacing4 } from '@/utils/math';
+import { metresText } from '@/config/rift-distance';
+import { deckRise, groundHeight } from '@/generation/world-study/rift-surface';
+import { facilities, editFacility, type Facility } from './facilities';
+import { grade as localSlope } from './plan-survey';
+import { approachPoint } from './survey';
 import { openTrial } from './trial';
 import { hydrateRiftGeneration, type RiftGenerationWire } from '@/generation/rift-generation-protocol';
 import type { Vector2 } from '@/types/game-types';
@@ -18,7 +24,16 @@ import {
   type Source,
 } from './model';
 import { pinLimit, readDraft, serialize, sourceOf } from './draft';
-import { inspect, newId, relief, scatter, stamp, type Brush, type Inspection } from './terrain';
+import {
+  inspect,
+  newId,
+  regenerateRelief,
+  relief,
+  scatter,
+  stamp,
+  type Brush,
+  type Inspection,
+} from './terrain';
 import { nearby, Plan, visible, type Layers } from './plan';
 import {
   brushes,
@@ -62,6 +77,9 @@ const state: PanelState = {
   replay: 4,
   model: false,
   comparing: false,
+  facilityId: 'bridge',
+  sightLayer: 0,
+  trace: [],
 };
 const client = new RiftGenerationClient();
 let trialSource: RiftGenerationWire | undefined;
@@ -69,6 +87,7 @@ let request: AbortController | undefined;
 let base: Field, draft: Field, saved: Field, check: Inspection;
 let preview: ReturnType<typeof createPreview> | undefined;
 let loadingPreview = false;
+let focus: Facility | undefined;
 const past: Field[] = [],
   future: Field[] = [];
 let selected = '',
@@ -89,7 +108,16 @@ const unsaved = () => draft && saved !== draft;
 const step = () => (state.comparing && !state.model ? state.replay : 4);
 const layers = (): Layers =>
   state.comparing
-    ? { objects: step() >= 3, enemies: step() === 4, blocks: step() === 0, access: false, route: true }
+    ? {
+        ...initialLayers('plan'),
+        objects: step() >= 3,
+        enemies: step() === 4,
+        blocks: step() === 0,
+        access: false,
+        route: true,
+        main: step() === 4 && !!base.surface,
+        detour: step() === 4 && !!base.surface,
+      }
     : state.layers;
 function draw() {
   if (!draft || state.model) return;
@@ -105,6 +133,8 @@ function draw() {
     selected,
     guide,
     step(),
+    !state.comparing && (state.stage === 'survey' || state.stage === 'static') ? state.facilityId : '',
+    !state.comparing && state.stage === 'survey' ? state.trace : [],
   );
 }
 
@@ -118,6 +148,10 @@ async function showModel() {
       preview = createPreview(el('preview'));
     }
     preview.update(shown());
+    if (focus) {
+      preview.focus(focus);
+      focus = undefined;
+    }
   } catch (error) {
     preview?.dispose();
     preview = undefined;
@@ -136,6 +170,14 @@ function hint() {
   let msg = '';
   if (model) msg = '拖动查看不同角度，点「看全图」复位。';
   else if (stage === 'weather') msg = '切到三维沙盘预览天气。';
+  else if (tool === 'sight')
+    msg =
+      '点击' +
+      (state.sightLayer ? '桥面' : '地面') +
+      '选取' +
+      (state.trace.length === 1 ? '目标 B' : '观察点 A') +
+      '，按 Esc 清除。';
+  else if (tool === 'facility') msg = '点击地图移动所选设施。点击「平面定位」结束移动。';
   else if (tool === 'pan') msg = '左键拖动平移，悬停查看点位。';
   else if (tool === 'add')
     msg =
@@ -178,7 +220,12 @@ function refresh() {
   button('undo').disabled = !past.length || state.comparing;
   button('redo').disabled = !future.length || state.comparing;
   button('save').disabled = !!request;
-  button('trial').disabled = state.comparing;
+  button('trial').disabled = state.comparing || !f.surface;
+  button('trial').textContent = !f.surface
+    ? '历史底图 · 仅支持编辑'
+    : import.meta.env.DEV
+      ? '第一人称试玩'
+      : '第一人称试玩（仅开发版）';
   for (const tab of document.querySelectorAll<HTMLElement>('[data-stage]')) {
     if (tab.dataset.stage === state.stage) tab.setAttribute('aria-current', 'step');
     else tab.removeAttribute('aria-current');
@@ -200,18 +247,20 @@ function refresh() {
     ' 格　·　每格 ' +
     f.unit +
     ' 像素</small>';
-  el('stamp').textContent = state.comparing
-    ? '正式底图　/　只读'
-    : draft === base
-      ? '正式生成　/　可编辑'
-      : unsaved()
-        ? '独立草案　/　尚未导出'
-        : '独立草案　/　已保存';
+  el('stamp').textContent = !f.surface
+    ? '历史底图　/　修订 14'
+    : state.comparing
+      ? '正式底图　/　只读'
+      : draft === base
+        ? '正式生成　/　可编辑'
+        : unsaved()
+          ? '独立草案　/　尚未导出'
+          : '独立草案　/　已保存';
   el('legend').innerHTML = step() < 2 ? '' : legend(layers(), model);
-  el('panel').innerHTML = panelHTML(f, state);
+  el('panel').innerHTML = panelHTML(f, state, check);
   hint();
   el('checks').hidden = step() < 4;
-  const total = check.invalid.size + check.floating;
+  const total = check.invalid.size + check.floating + check.issues.length;
   const status = check.route.length ? '出生点可达撤离点' : '撤离路线中断';
   el('checks').innerHTML =
     '<strong class="' +
@@ -225,26 +274,29 @@ function refresh() {
     ' 至 ' +
     check.max.toFixed(0) +
     ' 世界像素' +
+    (check.upper ? ' · 桥面可达 ' + check.upper + ' 格' : '') +
     (total
-      ? '。平面图用红圈标出异常点位。' + (check.floating ? '另有 ' + check.floating + ' 个岩体中心悬空。' : '')
+      ? '。平面图用红圈标出异常点位。' +
+        (check.floating ? '另有 ' + check.floating + ' 个岩体中心悬空。' : '')
       : '') +
     '</p>' +
-    '<p class="note">工坊用 20 × 20 的身体沿四个方向试走，每格高差上限为 5。这里只检查路径与点位，不模拟战斗。</p>';
+    '<p class="note">工坊按 20 × 20 的身体检查路径和站位。相邻地格高差超过 5 时无法通行。群落占地和翻找位置在试玩时复核。</p>';
   if (total) {
     const locate = document.createElement('button');
     locate.textContent = '定位问题';
     locate.className = 'row';
     locate.onclick = () => {
       const points = [
+        ...check.issues,
         ...f.pins.filter((p) => check.invalid.has(p.id)),
         ...f.meshes
           .filter((m) => m.spec.blocking && !f.land[cell(f, m.spec)])
           .map((m) => ({ ...m.spec, name: '岩体 ' + m.spec.id })),
       ];
       const p = points[issue++ % points.length]!;
-      state.layers.enemies = state.layers.objects = state.layers.access = true;
+      state.layers.structures = state.layers.enemies = state.layers.objects = state.layers.access = true;
       view(false);
-      plan.locate(p, f);
+      plan.locate(p, f, 2.2);
       draw();
       notice(p.name + '　X ' + p.x + '　Y ' + p.y);
     };
@@ -259,6 +311,8 @@ function display(f: Field) {
   clearSelection();
   if (state.layers.access) plan.invalidate();
   issue = 0;
+  state.trace = [];
+  state.sightLayer = 0;
   draft = f;
   check = inspect(shown());
   refresh();
@@ -280,7 +334,7 @@ function restoreStep(redo: boolean) {
   }
 }
 
-async function generate(source: Source, restore?: (base: Field) => Field) {
+async function generate(source: Source, restore?: (base: Field) => Field, revision = 15) {
   if (unsaved() && !confirm('当前草案尚未导出。继续会替换草案和撤销记录，确定继续吗？')) return;
   request?.abort();
   const ticket = (request = new AbortController());
@@ -291,7 +345,10 @@ async function generate(source: Source, restore?: (base: Field) => Field) {
   for (const id of ['panel', 'checks', 'source', 'open', 'save', 'trial']) el(id).inert = true;
   document.querySelector('nav')!.inert = document.querySelector<HTMLElement>('.toolbar')!.inert = true;
   try {
-    const generation = createR100ProductionRecipe(source.world, source.seed, source.grade);
+    const generation =
+      revision === 14
+        ? createR100AutomaticRecipe(source.world, source.seed, source.grade, true, true)
+        : createR100ProductionRecipe(source.world, source.seed, source.grade);
     const wire = await client.generate({ kind: 'departure', generation }, ticket.signal);
     if (ticket.signal.aborted) return;
     const data = hydrateRiftGeneration(wire);
@@ -311,6 +368,8 @@ async function generate(source: Source, restore?: (base: Field) => Field) {
     state.model = false;
     state.stage = 'plan';
     state.layers = initialLayers('plan');
+    state.facilityId = facilities(restored)[0]?.id ?? '';
+    if (!restored.surface) Object.assign(state.layers, { main: false, detour: false, route: true });
     state.tool = 'pan';
     plan.fit();
     receipt(base);
@@ -354,12 +413,20 @@ button('compare').onclick = () => {
     display(draft);
   }
 };
-if (!import.meta.env.DEV) button('trial').textContent = '第一人称试玩（仅开发版）';
-button('trial').onclick = () => {
+function startTrial(near?: Facility) {
   if (!import.meta.env.DEV) return notice('试玩仅在开发服务器开放。请用 npm run dev 启动并打开地图工坊。');
   if (!trialSource || !draft || request || state.comparing) return;
-  openTrial(trialSource, JSON.stringify(serialize(draft)));
-};
+  const file = serialize(draft);
+  let facing;
+  if (near) {
+    const p = approachPoint(draft, check, near);
+    if (!p) return notice('设施附近没有可通行的位置。请先检查开口和附近障碍。');
+    file.pins = file.pins.map((pin) => (pin.kind === 'spawn' ? { ...pin, ...p } : pin));
+    facing = quantizeFacing4(Math.atan2(near.y - p.y, near.x - p.x), 'right', 0);
+  }
+  openTrial(trialSource, JSON.stringify(file), facing);
+}
+button('trial').onclick = () => startTrial();
 button('save').onclick = () => {
   const blob = new Blob([JSON.stringify(serialize(draft))], { type: 'application/json' });
   const a = document.createElement('a');
@@ -378,8 +445,8 @@ file.onchange = async () => {
   if (!item) return;
   try {
     if (item.size > 8000000) throw new Error('草案过大。');
-    const { source, restore } = readDraft(await item.text());
-    await generate(source, restore);
+    const { source, restore, revision } = readDraft(await item.text());
+    await generate(source, restore, revision);
   } catch (error) {
     notice('导入失败。' + String(error));
   }
@@ -387,6 +454,7 @@ file.onchange = async () => {
 function view(model: boolean) {
   clearSelection();
   state.model = model;
+  if (!model) focus = undefined;
   refresh();
 }
 button('plan').onclick = () => view(false);
@@ -409,6 +477,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(
       }
       const stage = (state.stage = tab.dataset.stage as Stage);
       state.layers = initialLayers(stage);
+      if (!draft.surface) Object.assign(state.layers, { main: false, detour: false, route: true });
       state.tool = initial[stage];
       if (stage === 'static' || stage === 'enemies') Object.assign(state, choices(stage, draft)[0]);
       view(stage === 'weather');
@@ -425,11 +494,60 @@ function placeTool(tool: Tool) {
 el('panel').onclick = (e) => {
   const b = (e.target as HTMLElement).closest('button');
   if (!b) return;
+  if (b.dataset.facility) {
+    commit(editFacility(draft, state.facilityId, b.dataset.facility as 'turn' | 'toggle' | 'reset'));
+    return;
+  }
+  if (['locate-facility', 'look-facility', 'trial-near'].includes(b.id)) {
+    const pick = facilities(draft).find((p) => p.id === state.facilityId);
+    if (!pick) return;
+    if (b.id === 'trial-near') return startTrial(pick);
+    state.layers.structures = true;
+    if (b.id === 'look-facility') {
+      focus = pick;
+      view(true);
+    } else {
+      placeTool('pan');
+      plan.locate(pick, draft, 2.4);
+      draw();
+    }
+    return;
+  }
+  if (b.dataset.plane !== undefined) {
+    state.sightLayer = Number(b.dataset.plane);
+    placeTool('sight');
+    return;
+  }
+  if (b.id === 'clear-probe') {
+    state.trace = [];
+    placeTool('sight');
+    return;
+  }
+  if (b.id === 'probe-bridge') {
+    const bridge = check.surface?.decks[0];
+    if (!bridge || !check.accessible(bridge, 0) || !check.accessible(bridge, 1))
+      return notice('这座桥的双层通道尚未连通。');
+    state.layers.structures = true;
+    state.facilityId = 'bridge';
+    state.trace = [1, 0].map((layer) => ({ x: bridge.x, y: bridge.y, layer }));
+    placeTool('sight');
+    plan.locate(bridge, draft, 2.75);
+    draw();
+    return;
+  }
   if (b.dataset.replay) {
     state.replay = Number(b.dataset.replay);
     refresh();
   }
   if (b.dataset.tool) placeTool(b.dataset.tool as Tool);
+  if (b.id === 'regenerate-relief') {
+    try {
+      commit(regenerateRelief(draft, check));
+    } catch (error) {
+      notice(error instanceof Error ? error.message : String(error));
+    }
+    return;
+  }
   if (b.dataset.shape) commit(relief(draft, b.dataset.shape as 'ridge' | 'bowl' | 'flat', state.amplitude));
   if (b.id === 'back') button('compare').click();
   if (b.id === 'edit') view(false);
@@ -455,10 +573,14 @@ el('panel').onchange = (e) => {
   const { id, value, dataset } = target;
   if (dataset.layer) {
     state.layers[dataset.layer as keyof Layers] = target.checked;
-    el('legend').innerHTML = legend(state.layers, state.model);
     clearSelection();
-    hint();
-    draw();
+    refresh();
+  } else if (id === 'facility') {
+    state.facilityId = value;
+    state.layers.structures = true;
+    clearSelection();
+    refresh();
+    el(id).focus({ preventScroll: true });
   } else if (id === 'choice') {
     Object.assign(state, choices(state.stage, draft)[Number(value)]);
     placeTool('add');
@@ -472,6 +594,21 @@ function clickAt(p: Vector2) {
   const { tool, stage, kind, name, layers } = state;
   const q = center(draft, cell(draft, p));
   const pins = draft.pins;
+  if (tool === 'facility') {
+    state.layers.structures = true;
+    commit(editFacility(draft, state.facilityId, p));
+    return;
+  }
+  if (tool === 'sight') {
+    const layer = state.sightLayer;
+    if (!check.surface) return notice('历史底图不含高度和桥面。');
+    if (!check.accessible(q, layer))
+      return notice(layer ? '请在可达的桥面上取点。' : '此处地面无法站立，请另选一点。');
+    if (state.trace.length >= 2) state.trace = [];
+    state.trace.push({ ...q, layer });
+    refresh();
+    return;
+  }
   if (tool === 'remove' || (!selected && (tool === 'move' || tool === 'end'))) {
     const pin = nearby(
       p,
@@ -556,7 +693,12 @@ canvas.onpointerdown = (e) => {
   }
   if (!inside(draft, p)) return;
   if (brushes.includes(state.tool as Brush)) {
-    const drawing = { ...draft, land: draft.land.slice(), heights: draft.heights.slice() };
+    const drawing = {
+      ...draft,
+      land: draft.land.slice(),
+      heights: draft.heights.slice(),
+      locks: draft.locks.slice(),
+    };
     drag = { x: e.clientX, y: e.clientY, last: p, drawing };
     stamp(drawing, state.tool as Brush, p, state.radius, state.strength);
     draw();
@@ -586,13 +728,24 @@ canvas.onpointermove = (e) => {
   if (hover) {
     const i = cell(f, p);
     const ground = step() < 4 ? (step() === 0 ? f.record.blocks : f.record.core) : f.land;
+    const bridge = check.surface?.decks[0];
+    const rise = bridge && step() === 4 ? deckRise(bridge, p.x, p.y) : 0;
+    const elevation = groundHeight(f, p.x, p.y);
     el('readout').textContent =
       'X ' +
       Math.round(p.x) +
       '　Y ' +
       Math.round(p.y) +
       '　' +
-      (ground[i] ? '高程 ' + f.heights[i]!.toFixed(1) : '虚空');
+      (ground[i]
+        ? '地面 ' +
+          metresText(elevation) +
+          '　坡度 ' +
+          ((Math.atan(localSlope(f, i)) * 180) / Math.PI).toFixed(1) +
+          '°' +
+          (rise ? '　桥面 ' + metresText(elevation + rise) : '')
+        : '虚空') +
+      (f.locks[i] ? '　已锁定' : '');
   }
   draw();
 };
@@ -619,8 +772,9 @@ window.addEventListener('keydown', (e) => {
       else if (state.model) view(false);
       else {
         clearSelection();
-        hint();
-        draw();
+        state.trace = [];
+        if (state.tool === 'facility') state.tool = 'pan';
+        refresh();
       }
     }
   }

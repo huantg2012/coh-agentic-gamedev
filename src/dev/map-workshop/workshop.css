@@ -511,3 +511,86 @@ summary {
 .play {
   color: var(--sea);
 }
+
+#panel h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gold);
+  margin: 14px 0 8px;
+}
+#panel h3 + h4 {
+  margin-top: 0;
+}
+#panel .facilities,
+#panel .probe {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#panel .error {
+  color: var(--danger);
+}
+.near {
+  width: 100%;
+  color: var(--sea);
+}
+.main {
+  color: #ffd48a;
+}
+.detour {
+  color: #92d9ff;
+}
+.itinerary {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.itinerary b::before {
+  content: '';
+  display: inline-block;
+  width: 13px;
+  margin: 0 6px 4px 0;
+  border-top: 2px solid currentColor;
+}
+.itinerary.detour b::before {
+  border-top-style: dashed;
+}
+.profiles {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px;
+  border-radius: 4px;
+  background: #0a1516;
+  fill: var(--muted);
+  font-size: 11px;
+}
+.profiles path {
+  stroke: #405958;
+  fill: none;
+}
+.profiles polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.profiles .detour {
+  stroke-dasharray: 5 2;
+}
+.result {
+  font-size: 13px;
+  color: var(--text);
+  background: #1b302f;
+  margin: 8px 0;
+  padding: 7px 10px;
+  border-radius: 4px;
+}
+.result b {
+  color: var(--sea);
+}
+#legend .main,
+#legend .detour {
+  font-weight: 600;
+}

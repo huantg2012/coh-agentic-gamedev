@@ -1,8 +1,22 @@
 import type { Vector2 } from '@/types/game-types';
-import { center, colors, distance, isEnemy, labels, limit, type Field, type Pin } from './model';
+import { center, colors, colonyArea, distance, isEnemy, labels, limit, type Field, type Pin } from './model';
 import type { Inspection } from './terrain';
+import { drawSurvey, placeNames, tint } from './plan-survey';
+import type { TracePoint } from './survey';
 
-export type Layers = { blocks: boolean; route: boolean; objects: boolean; enemies: boolean; access: boolean };
+export type Layers = {
+  blocks: boolean;
+  route: boolean;
+  objects: boolean;
+  enemies: boolean;
+  access: boolean;
+  districts: boolean;
+  main: boolean;
+  detour: boolean;
+  slope: boolean;
+  locks: boolean;
+  structures: boolean;
+};
 export const visible = (p: Pin, l: Layers) =>
   p.kind === 'spawn' || p.kind === 'exit' || (isEnemy(p.kind) ? l.enemies : l.objects);
 export function nearby(p: Vector2, pins: Pin[], tolerance: number) {
@@ -22,7 +36,8 @@ const paper = {
   'cinder-ridge': [131, 80, 59],
   'ruptured-film': [60, 91, 125],
 } as const;
-function ground(f: Field, check: Inspection, access: boolean) {
+function ground(f: Field, check: Inspection, layers: Layers) {
+  const { access } = layers;
   const { cols, rows, land, heights } = f;
   const tile = document.createElement('canvas');
   tile.width = cols;
@@ -31,7 +46,10 @@ function ground(f: Field, check: Inspection, access: boolean) {
     image = ctx.createImageData(cols, rows);
   const rgb = paper[f.world];
   for (let i = 0; i < land.length; i++) {
-    if (!land[i]) continue;
+    if (!land[i]) {
+      tint(image, f, i, layers);
+      continue;
+    }
     const h = heights[i]!;
     const slope = (land[i - 1] ? h - heights[i - 1]! : 0) + (land[i - cols] ? h - heights[i - cols]! : 0);
     const contour =
@@ -44,12 +62,14 @@ function ground(f: Field, check: Inspection, access: boolean) {
       !land[i + cols] ||
       i % cols === 0 ||
       i % cols === cols - 1;
-    const shade = limit(slope * 5, -36, 44) + (contour ? 28 : 0) + (coast ? 50 : 0) + Math.sin(i * 443.71) * 2;
+    const shade =
+      limit(slope * 5, -36, 44) + (contour ? 28 : 0) + (coast ? 50 : 0) + Math.sin(i * 443.71) * 2;
     const blocked = access && check.prev[i] === -1;
     image.data[i * 4] = blocked ? 112 : rgb[0] + shade + h * 0.75;
     image.data[i * 4 + 1] = blocked ? 62 : rgb[1] + shade + h * 0.49;
     image.data[i * 4 + 2] = blocked ? 58 : rgb[2] + shade + h * 0.24;
     image.data[i * 4 + 3] = 255;
+    if (!blocked) tint(image, f, i, layers);
   }
   ctx.putImageData(image, 0, 0);
   return tile;
@@ -93,6 +113,8 @@ export class Plan {
   private forms?: HTMLCanvasElement;
   private last?: Field;
   private access = false;
+  private slope = false;
+  private locks = true;
   scale = 1;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -102,7 +124,11 @@ export class Plan {
   invalidate() {
     this.tile = undefined;
   }
-  locate(p: Vector2, f: Field) {
+  locate(p: Vector2, f: Field, zoom = 0) {
+    if (zoom && this.zoom < zoom) {
+      this.scale *= zoom / this.zoom;
+      this.zoom = zoom;
+    }
     this.x = ((f.cols * f.unit) / 2 - p.x) * this.scale;
     this.y = ((f.rows * f.unit) / 2 - p.y) * this.scale;
   }
@@ -141,6 +167,8 @@ export class Plan {
     selected: string,
     guide?: Vector2,
     stepIndex = 4,
+    facilityId = '',
+    trace: TracePoint[] = [],
   ) {
     const { canvas, ctx: g } = this;
     const { clientWidth: w, clientHeight: h } = canvas,
@@ -162,9 +190,14 @@ export class Plan {
       this.last?.land !== f.land ||
       this.last?.heights !== f.heights ||
       this.access !== l.access ||
+      this.slope !== l.slope ||
+      this.locks !== l.locks ||
+      this.last?.locks !== f.locks ||
       (l.access && this.last !== f)
     )
-      this.tile = ground(f, check, l.access);
+      this.tile = ground(f, check, l);
+    this.slope = l.slope;
+    this.locks = l.locks;
     if (this.last?.meshes !== f.meshes) this.forms = rocks(f);
     this.access = l.access;
     this.last = f;
@@ -198,9 +231,11 @@ export class Plan {
       g.strokeStyle = '#f2daba98';
       for (const r of f.record.spatial.positiveLandRects) g.strokeRect(...r);
       g.strokeStyle = '#cfe9d766';
-      if (stepIndex > 0) for (const hole of f.record.spatial.holes) for (const r of hole.rects) g.strokeRect(...r);
+      if (stepIndex > 0)
+        for (const hole of f.record.spatial.holes) for (const r of hole.rects) g.strokeRect(...r);
       g.setLineDash([]);
     }
+    if (stepIndex === 4) drawSurvey(g, f, check, l, s, facilityId, trace);
     if (l.route && stepIndex === 4 && check.route.length) {
       g.beginPath();
       g.lineJoin = 'round';
@@ -217,6 +252,17 @@ export class Plan {
     }
     const pins = stepIndex < 2 ? [] : f.pins.filter((p) => visible(p, l));
     for (const p of pins) {
+      if (p.kind === 'paint' || p.kind === 'mist') {
+        const { x, y, w, h, core } = colonyArea(f, p);
+        g.strokeStyle = check.invalid.has(p.id) ? '#ff7653' : colors[p.kind];
+        g.lineWidth = 1 / s;
+        g.setLineDash([4 / s, 3 / s]);
+        g.strokeRect(x, y, w, h);
+        g.setLineDash([]);
+        g.beginPath();
+        g.arc(core.x, core.y, 3 / s, 0, Math.PI * 2);
+        g.stroke();
+      }
       if (!p.end) continue;
       g.strokeStyle = colors.patrol;
       g.lineWidth = 1.8 / s;
@@ -288,8 +334,10 @@ export class Plan {
       g.fillStyle = colors[p.kind];
       g.fill();
       g.restore();
-      if (main) text(labels[p.kind], x, y - 15, colors[p.kind]);
+      if (main && !(l.districts && check.districts && stepIndex === 4))
+        text(labels[p.kind], x, y - 15, colors[p.kind]);
     }
+    if (stepIndex === 4) placeNames(check, l, trace, s, ox, oy, text);
     if (over && !['spawn', 'exit'].includes(over.kind)) {
       const note = f.record.notes.get(over.id);
       const name = over.name + (note ? ' · ' + note : '');

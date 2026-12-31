@@ -6,7 +6,11 @@ import { resolve, join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
-const seeds = new Map([['crystal-fibre',156],['cinder-ridge',92],['ruptured-film',156]]);
+const seeds = new Map([
+  ['crystal-fibre', 156],
+  ['cinder-ridge', 92],
+  ['ruptured-film', 156],
+]);
 const worlds = process.argv.length > 2 ? process.argv.slice(2) : [...seeds.keys()];
 for (const id of worlds) assert(seeds.has(id));
 const tmp = await mkdtemp(resolve('node_modules/.trial-'));
@@ -14,46 +18,122 @@ process.env.TMPDIR = tmp;
 let server, context;
 try {
   server = await createServer({
-    cacheDir: join(tmp, 'vite'), logLevel:'error',
-    server: { host:'127.0.0.1', port:Number(process.env.TRIAL_PORT ?? 5284), strictPort:true, open:false, watch:null, hmr:false },
-    optimizeDeps:{ entries:['map-workshop.html','map-trial.html'] },
+    cacheDir: join(tmp, 'vite'),
+    logLevel: 'error',
+    server: {
+      host: '127.0.0.1',
+      port: Number(process.env.TRIAL_PORT ?? 5284),
+      strictPort: true,
+      open: false,
+      watch: null,
+      hmr: false,
+    },
+    optimizeDeps: { entries: ['map-workshop.html', 'map-trial.html'] },
   });
   await server.listen();
-  context = await chromium.launchPersistentContext(join(tmp,'profile'), {
-    channel:'chrome', headless:true, viewport:{width:1360,height:840}, deviceScaleFactor:1,
-    args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-dev-shm-usage'],
-    acceptDownloads:true, downloadsPath:join(tmp,'downloads'),
+  context = await chromium.launchPersistentContext(join(tmp, 'profile'), {
+    channel: 'chrome',
+    headless: true,
+    viewport: { width: 1360, height: 840 },
+    deviceScaleFactor: 1,
+    args: ['--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-dev-shm-usage'],
+    acceptDownloads: true,
+    downloadsPath: join(tmp, 'downloads'),
   });
   await context.addInitScript(() => {
     // Watch the native Storage methods in each document. The game's memory
     // stores never invoke them, including during module evaluation and exit.
     for (const key of ['getItem', 'setItem', 'removeItem', 'clear']) {
       const fn = Storage.prototype[key];
-      Storage.prototype[key] = function(...args) {
+      Storage.prototype[key] = function (...args) {
         console.log('native-storage', location.pathname, key, args[0] ?? '');
-        return Reflect.apply(fn,this,args);
+        return Reflect.apply(fn, this, args);
       };
     }
   });
   for (const world of worlds) {
     const page = await context.newPage();
-    const errors = [], storage = [];
+    const errors = [],
+      storage = [];
     page.setDefaultTimeout(120000);
-    page.on('pageerror', e => errors.push(e.stack));
-    page.on('console', m => {
+    page.on('pageerror', (e) => errors.push(e.stack));
+    page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text() + ' ' + m.location().url);
       if (m.text().startsWith('native-storage')) storage.push(m.text());
     });
-    page.on('response', r => { if (r.status() >= 400) errors.push([r.status(),r.url()]); });
+    page.on('response', (r) => {
+      if (r.status() >= 400) errors.push([r.status(), r.url()]);
+    });
     try {
-      const url = new URL('map-workshop.html',server.resolvedUrls.local[0]);
-      url.search = new URLSearchParams({world,seed:String(seeds.get(world)),grade:'low'});
-      await page.goto(url.href, {waitUntil:'domcontentloaded'});
+      const url = new URL('map-workshop.html', server.resolvedUrls.local[0]);
+      url.search = new URLSearchParams({ world, seed: String(seeds.get(world)), grade: 'low' });
+      await page.goto(url.href, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#trial:enabled');
-      if (process.env.TRIAL_SCREENSHOTS) await page.screenshot({path:join(process.env.TRIAL_SCREENSHOTS,world+'-workshop.png')});
+      if (process.env.TRIAL_SCREENSHOTS)
+        await page.screenshot({ path: join(process.env.TRIAL_SCREENSHOTS, world + '-workshop.png') });
       await page.locator('#compare').click();
       assert(await page.locator('#trial').isDisabled());
       await page.locator('#compare').click();
+      async function capture(tag) {
+        if (process.env.TRIAL_SCREENSHOTS)
+          await page.screenshot({ path: join(process.env.TRIAL_SCREENSHOTS, world + '-' + tag + '.png') });
+      }
+      async function saveDraft() {
+        const download = page.waitForEvent('download');
+        await page.locator('#save').click();
+        const path = await (await download).path();
+        return { path, file: JSON.parse(await readFile(path, 'utf8')) };
+      }
+      if (process.env.TRIAL_DESIGN) {
+        await page.locator('[data-stage=survey]').click();
+        assert.equal(await page.locator('.profiles polyline').count(), 2);
+        assert.equal(await page.locator('#facility').inputValue(), 'bridge');
+        await capture('survey');
+        await page.locator('#probe-bridge').click();
+        const sight = await page.locator('.result').innerText();
+        assert(sight.includes('视线被挡') && sight.includes('0.0 米') && sight.includes('阻'), sight);
+        await capture('probe');
+        await page.locator('#look-facility').click();
+        await page.locator('#preview canvas').waitFor();
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        await capture('bridge-model');
+        await page.locator('#facility').selectOption({ index: 1 });
+        await page.locator('#look-facility').click();
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        await capture('room-model');
+        await page.locator('#plan').click();
+        await page.locator('[data-stage=static]').click();
+        await page.locator('#facility').selectOption('bridge');
+        await page.locator('[data-facility=turn]').click();
+        await page.locator('[data-facility=toggle]').click();
+        assert((await page.locator('#trial-near').count()) === 0);
+        await page.locator('#undo').click();
+        assert((await page.locator('#trial-near').count()) === 1);
+        await page.locator('#redo').click();
+        await page.locator('[data-stage=terrain]').click();
+        await page.locator('#fit').click();
+        await page.locator('[data-tool=lock]').click();
+        const clicked = await page.locator('#map').boundingBox();
+        await page.mouse.click(clicked.x + clicked.width / 2, clicked.y + clicked.height / 2);
+        await page.locator('[data-layer=slope]').check();
+        await capture('terrain');
+        const from = await saveDraft();
+        assert.equal(from.file.format, 'coh-map-draft-v2');
+        assert.equal(from.file.revision, 15);
+        assert(from.file.locks.includes('1'));
+        assert.equal(from.file.edits.length, 1);
+        assert(from.file.edits[0].hidden && from.file.edits[0].turns === 1);
+        await page.locator('#file').setInputFiles(from.path);
+        await page.waitForFunction(() =>
+          document.querySelector('#notice')?.textContent.includes('已核对底图签名'),
+        );
+        const to = await saveDraft();
+        assert.deepEqual(to.file, from.file);
+        await page.locator('[data-stage=static]').click();
+        await page.locator('[data-facility=reset]').click();
+        assert.equal((await saveDraft()).file.edits.length, 0);
+        console.log(world, 'probe, dual profiles, facility, lock, undo, import', sight);
+      }
       await page.locator('[data-stage=weather]').click();
       const previous = await page.locator('#sky').inputValue();
       const sky = previous === 'rain' ? 'snow' : 'rain';
@@ -63,76 +143,114 @@ try {
       async function ready() {
         await page.waitForSelector('#trial-window iframe');
         const frame = await (await page.locator('#trial-window iframe').elementHandle()).contentFrame();
-        await frame.waitForFunction(() => {
-          const status = document.querySelector('#status');
-          return status?.textContent.startsWith('无法开始') || window.__mapTrial?.().running;
-        }, undefined, {polling:300});
+        await frame.waitForFunction(
+          () => {
+            const status = document.querySelector('#status');
+            return status?.textContent.startsWith('无法开始') || window.__mapTrial?.().running;
+          },
+          undefined,
+          { polling: 300 },
+        );
         const state = await frame.evaluate(() => {
           const data = window.__mapTrial?.();
-          return data?.running ? data : {error:document.querySelector('#status').textContent};
+          return data?.running ? data : { error: document.querySelector('#status').textContent };
         });
         assert(state.running && state.probe, state.error);
-        assert.equal(state.weather.sky,sky);
-        assert.equal(state.probe.pollutionGrade,'low');
+        assert.equal(state.weather.sky, sky);
+        assert.equal(state.probe.pollutionGrade, 'low');
         assert(state.probe.enemies.length);
-        assert(await frame.evaluate(() => !(localStorage instanceof Storage) && !(sessionStorage instanceof Storage)));
-        return {frame, state};
+        assert(
+          await frame.evaluate(
+            () => !(localStorage instanceof Storage) && !(sessionStorage instanceof Storage),
+          ),
+        );
+        return { frame, state };
       }
 
-      const {frame,state} = await ready();
-      console.log(world,'loaded',state.probe.player,state.paused);
+      const { frame, state } = await ready();
+      console.log(world, 'loaded', state.probe.player, state.paused);
       if (state.paused) await frame.locator('#status').click();
       const pos = state.probe.player;
-      if (process.env.TRIAL_SCREENSHOTS) await page.screenshot({path:join(process.env.TRIAL_SCREENSHOTS,world+'-trial.png')});
+      if (process.env.TRIAL_SCREENSHOTS)
+        await page.screenshot({ path: join(process.env.TRIAL_SCREENSHOTS, world + '-trial.png') });
       const box = await frame.locator('#game-container canvas').first().boundingBox();
       assert(box?.width && box?.height);
-      await page.mouse.move(box.x + box.width / 2,box.y + box.height / 2);
-      await page.mouse.down({button:'right'});
-      await page.mouse.move(box.x + box.width * 0.64,box.y + box.height / 2,{steps:5});
-      await page.mouse.up({button:'right'});
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.move(box.x + box.width * 0.64, box.y + box.height / 2, { steps: 5 });
+      await page.mouse.up({ button: 'right' });
       await page.keyboard.down('w');
-      await frame.waitForFunction(start => {
-        const p = window.__mapTrial().probe.player;
-        return Math.hypot(p.x-start.x,p.y-start.y) > 1;
-      }, pos, {polling:150, timeout:30000});
+      await frame.waitForFunction(
+        (start) => {
+          const p = window.__mapTrial().probe.player;
+          return Math.hypot(p.x - start.x, p.y - start.y) > 1;
+        },
+        pos,
+        { polling: 150, timeout: 30000 },
+      );
       await page.keyboard.up('w');
-      console.log(world,'moved',await frame.evaluate(() => window.__mapTrial().probe.player));
+      console.log(world, 'moved', await frame.evaluate(() => window.__mapTrial().probe.player));
       for (let i = 0; i < 3; i++) {
         await page.keyboard.press('Escape');
-        await frame.waitForFunction(() => window.__mapTrial().paused,undefined,{timeout:15000});
+        await frame.waitForFunction(() => window.__mapTrial().paused, undefined, { timeout: 15000 });
         await page.keyboard.press('Escape');
-        await frame.waitForFunction(() => !window.__mapTrial().paused,undefined,{timeout:15000});
+        await frame.waitForFunction(() => !window.__mapTrial().paused, undefined, { timeout: 15000 });
       }
 
       if (world === worlds[0]) {
         await page.locator('#trial-reset').click();
         const again = await ready();
         assert(frame.isDetached());
-        assert.deepEqual(again.state.probe.player,pos);
+        assert.deepEqual(again.state.probe.player, pos);
       }
       await page.locator('#trial-exit').click();
-      await page.locator('#trial-window iframe').waitFor({state:'detached'});
-      assert.equal(await page.locator('#sky').inputValue(),sky);
+      await page.locator('#trial-window iframe').waitFor({ state: 'detached' });
+      assert.equal(await page.locator('#sky').inputValue(), sky);
       await page.locator('#undo').click();
-      assert.equal(await page.locator('#sky').inputValue(),previous);
+      assert.equal(await page.locator('#sky').inputValue(), previous);
       await page.locator('#redo').click();
       const download = page.waitForEvent('download');
       await page.locator('#save').click();
-      const exported = JSON.parse(await readFile(await (await download).path(),'utf8'));
-      assert.equal(exported.weather.sky,sky);
-      assert.equal(exported.world,world);
-      assert.deepEqual(errors,[]);
-      assert.deepEqual(storage,[]);
-      console.log(world, {sky, spawn:pos, patrol:state.probe.enemies.length, nativeStorage:storage.length});
+      const exported = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+      assert.equal(exported.weather.sky, sky);
+      assert.equal(exported.world, world);
+      if (process.env.TRIAL_DESIGN) {
+        await page.locator('[data-stage=survey]').click();
+        await page.locator('#trial-near').click();
+        const atBridge = await ready();
+        const here = atBridge.state.probe.player;
+        assert(Math.hypot(here.x - pos.x, here.y - pos.y) > 10);
+        await capture('near');
+        await page.locator('#trial-exit').click();
+        await page.locator('#trial-window iframe').waitFor({ state: 'detached' });
+        assert.deepEqual((await saveDraft()).file, exported);
+        console.log(world, 'local trial, original spawn preserved', here);
+      }
+      assert.deepEqual(errors, []);
+      assert.deepEqual(storage, []);
+      console.log(world, {
+        sky,
+        spawn: pos,
+        patrol: state.probe.enemies.length,
+        nativeStorage: storage.length,
+      });
     } catch (e) {
-      console.error(world,errors,storage);
+      console.error(world, errors, storage);
       for (const frame of page.frames())
-        console.error(frame.url(), await frame.locator('#notice,#status,#waiting').allTextContents().catch(() => []));
+        console.error(
+          frame.url(),
+          await frame
+            .locator('#notice,#status,#waiting')
+            .allTextContents()
+            .catch(() => []),
+        );
       throw e;
-    } finally { await page.close(); }
+    } finally {
+      await page.close();
+    }
   }
 } finally {
   await context?.close();
   await server?.close();
-  await rm(tmp,{recursive:true,force:true});
+  await rm(tmp, { recursive: true, force: true });
 }

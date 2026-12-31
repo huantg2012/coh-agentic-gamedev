@@ -1,6 +1,9 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { keeperEyeHeight } from '@/config/rift-distance';
+import { groundHeight as heightAt } from '@/generation/world-study/rift-surface';
+import { buildRiftStructures } from '@/systems/crystal/rift-structures';
+import { draftSurface, type Facility } from './facilities';
 import { forestRock } from '@/systems/crystal/forest';
 import { colors, type Field } from './model';
 
@@ -11,40 +14,23 @@ const palettes = {
   'ruptured-film': { bed: 0x446d8b, rock: 0xc3c0ad, sky: 0x243a58, sun: 0xe6edff },
 };
 
-function heightAt({ cols, rows, unit, heights }: Field, x: number, z: number) {
-  const u = T.MathUtils.clamp(x / unit - 0.5, 0, cols - 1),
-    v = T.MathUtils.clamp(z / unit - 0.5, 0, rows - 1);
-  const i = Math.floor(v) * cols + Math.floor(u);
-  const row = (a: number) => T.MathUtils.lerp(heights[a]!, heights[a + 1] ?? heights[a]!, u % 1);
-  return T.MathUtils.lerp(row(i), row(Math.min(i + cols, heights.length - 1)), v % 1);
-}
-
 function terrain(field: Field) {
-  const { cols, rows, land, heights, unit, world } = field;
+  const { cols, rows, land, unit, world } = field;
   const palette = palettes[world];
   const points: number[] = [],
     faces: number[] = [],
     sides: number[] = [];
-  const corners = new Int32Array((cols + 1) * (rows + 1)).fill(-1);
+  const corners = new Int32Array((2 * cols + 1) * (2 * rows + 1)).fill(-1);
   function exists(x: number, y: number) {
     return x >= 0 && y >= 0 && x < cols && y < rows && land[y * cols + x];
   }
-  // Share shore vertices, averaging only neighbours that have a surface.
-  // Keep the sampled height at the centre of every cell, including the rim.
+  // Terrain samples live at cell centres. Subdivide each cell at its
+  // midpoints, sharing vertices and the same NW/SE triangles as groundHeight.
   function corner(x: number, z: number) {
-    const k = z * (cols + 1) + x;
+    const k = z * 2 * (cols * 2 + 1) + x * 2;
     if (corners[k]! >= 0) return corners[k]!;
-    let sum = 0,
-      count = 0;
-    for (let j = z - 1; j <= z; j++)
-      for (let i = x - 1; i <= x; i++) {
-        if (exists(i, j)) {
-          sum += heights[j * cols + i]!;
-          count++;
-        }
-      }
     corners[k] = points.length / 3;
-    points.push(x * unit, sum / count, z * unit);
+    points.push(x * unit, heightAt(field, x * unit, z * unit), z * unit);
     return corners[k]!;
   }
   function wall(a: number, b: number) {
@@ -59,17 +45,18 @@ function terrain(field: Field) {
   for (let z = 0; z < rows; z++)
     for (let x = 0; x < cols; x++) {
       if (!exists(x, z)) continue;
-      const p = points.length / 3;
-      points.push((x + 0.5) * unit, heights[z * cols + x]!, (z + 0.5) * unit);
-      const a = corner(x, z),
-        b = corner(x + 1, z),
-        c = corner(x + 1, z + 1),
-        d = corner(x, z + 1);
-      faces.push(p, b, a, p, c, b, p, d, c, p, a, d);
-      if (!exists(x, z - 1)) wall(a, b);
-      if (!exists(x + 1, z)) wall(b, c);
-      if (!exists(x, z + 1)) wall(c, d);
-      if (!exists(x - 1, z)) wall(d, a);
+      for (const dx of [0, 0.5])
+        for (const dz of [0, 0.5]) {
+          const a = corner(x + dx, z + dz),
+            b = corner(x + dx + 0.5, z + dz);
+          const c = corner(x + dx + 0.5, z + dz + 0.5),
+            d = corner(x + dx, z + dz + 0.5);
+          faces.push(a, d, b, b, d, c);
+          if (!dz && !exists(x, z - 1)) wall(a, b);
+          if (dx && !exists(x + 1, z)) wall(b, c);
+          if (dz && !exists(x, z + 1)) wall(c, d);
+          if (!dx && !exists(x - 1, z)) wall(d, a);
+        }
     }
 
   const bed = new T.MeshLambertMaterial({ color: palette.bed });
@@ -121,6 +108,8 @@ function terrain(field: Field) {
     if (!source.spec.blocking) color.lerp(new T.Color(palette.bed), 0.65);
     add(rock, new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
   }
+  const construction = draftSurface(field);
+  if (construction) for (const mesh of buildRiftStructures(construction)) group.add(mesh);
   return group;
 }
 
@@ -128,6 +117,7 @@ function markers(field: Field, fromSpawn: boolean) {
   const group = new T.Group();
   const routes: T.Vector3[] = [];
   for (const { x, y, kind, end } of field.pins) {
+    if (field.surface && kind === 'cover') continue;
     if (fromSpawn && kind === 'spawn') continue;
     const beacon = kind === 'spawn' || kind === 'exit';
     const tall = kind === 'patrol' || kind === 'mist';
@@ -313,10 +303,29 @@ export function createPreview(host: HTMLElement) {
     schedule();
   }
 
+  function focus(p: Facility) {
+    if (!field) return;
+    if (inside) view(false);
+    fit = false;
+    const horizontal = p.spanX >= p.spanY;
+    const elevation = heightAt(field, p.x, p.y) + (p.deck?.rise ?? 28) * 0.5;
+    orbit.target.set(p.x, elevation, p.y);
+    const distance = Math.max(230, Math.max(p.spanX, p.spanY) * 1.85);
+    const offset = new T.Vector3(horizontal ? -0.65 : 0.63, 0.67, horizontal ? 0.65 : 1.1).normalize();
+    camera.position.copy(offset).multiplyScalar(distance).add(orbit.target);
+    orbit.update();
+    schedule();
+  }
+
   function update(next: Field) {
     const changed = next.record !== field?.record;
     const rebuild =
-      changed || next.meshes !== field?.meshes || next.heights !== field?.heights || next.land !== field?.land;
+      changed ||
+      next.edits !== field?.edits ||
+      next.pins !== field?.pins ||
+      next.meshes !== field?.meshes ||
+      next.heights !== field?.heights ||
+      next.land !== field?.land;
     const pinsChanged = next.pins !== field?.pins;
     field = next;
     const palette = palettes[next.world];
@@ -371,6 +380,7 @@ export function createPreview(host: HTMLElement) {
   resize();
   return {
     update,
+    focus,
     reset: () => view(false),
     eye: () => view(true),
     dispose() {

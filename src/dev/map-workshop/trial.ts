@@ -1,14 +1,17 @@
 import type { RiftGenerationWire } from '@/generation/rift-generation-protocol';
 
+import type { Facing4 } from '@/types/game-types';
+
 export interface TrialInput {
   kind: 'workshop-start';
   wire: RiftGenerationWire;
   draft: string;
+  facing?: Facing4;
 }
 
 // Keep game singletons (including audio, inventory and input) in a disposable
 // document. The parent always owns the exit control, even on a broken load.
-export function openTrial(wire: RiftGenerationWire, draft: string) {
+export function openTrial(wire: RiftGenerationWire, draft: string, facing?: Facing4) {
   const dialog = document.querySelector<HTMLDialogElement>('#trial-window')!;
   if (dialog.open || !import.meta.env.DEV) return;
   const exit = document.querySelector<HTMLButtonElement>('#trial-exit')!;
@@ -27,13 +30,13 @@ export function openTrial(wire: RiftGenerationWire, draft: string) {
     if (event.data === 'workshop-ready') {
       // postMessage makes one structured clone. Never transfer buffers from
       // the editor: undo, comparison and the next trial still need them.
-      const input: TrialInput = {kind: 'workshop-start', wire, draft};
+      const input: TrialInput = { kind: 'workshop-start', wire, draft, facing };
       frame.contentWindow?.postMessage(input, location.origin);
       frame.focus();
     }
   }
   window.addEventListener('message', receive);
-  dialog.oncancel = e => e.preventDefault();
+  dialog.oncancel = (e) => e.preventDefault();
   exit.onclick = () => dialog.close();
   reset.onclick = start;
   dialog.onclose = () => {

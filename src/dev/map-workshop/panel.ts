@@ -1,11 +1,28 @@
 import { colors, isEnemy, labels, skies, type Field, type Kind, type Weather } from './model';
 import type { Layers } from './plan';
-import type { Brush } from './terrain';
+import type { Brush, Inspection } from './terrain';
+import type { TracePoint } from './survey';
+import { facilityPanel, surveyPanel } from './survey-panel';
 
-export type Stage = 'plan' | 'terrain' | 'static' | 'enemies' | 'weather';
-export type Tool = Brush | 'pan' | 'move' | 'remove' | 'rock' | 'spawn' | 'exit' | 'add' | 'end';
+export type Stage = 'plan' | 'terrain' | 'static' | 'enemies' | 'weather' | 'survey';
+export type Tool =
+  | Brush
+  | 'pan'
+  | 'move'
+  | 'remove'
+  | 'rock'
+  | 'spawn'
+  | 'exit'
+  | 'add'
+  | 'end'
+  | 'sight'
+  | 'facility';
 export const tools: Record<Tool, string> = {
   pan: '查看 / 平移',
+  lock: '锁定地形',
+  unlock: '解除锁定',
+  sight: '量测视线',
+  facility: '移动设施',
   fill: '补地',
   cut: '挖空',
   spawn: '设出生点',
@@ -19,36 +36,69 @@ export const tools: Record<Tool, string> = {
   rock: '移动岩体',
   end: '改巡逻终点',
 };
-export const brushes: Brush[] = ['fill', 'cut', 'raise', 'lower', 'level'];
+export const brushes: Brush[] = ['fill', 'cut', 'raise', 'lower', 'level', 'lock', 'unlock'];
 export const initial: Record<Stage, Tool> = {
   plan: 'pan',
   terrain: 'raise',
   static: 'add',
   enemies: 'add',
   weather: 'pan',
+  survey: 'sight',
 };
-const layerLabels = { blocks: '原始地块', route: '撤离路线', objects: '静物', enemies: '怪物', access: '禁行区' };
+const layerLabels: Record<keyof Layers, string> = {
+  districts: '地点',
+  main: '补给短线',
+  detour: '深入支路',
+  structures: '设施',
+  route: '直达撤离',
+  objects: '静物',
+  enemies: '怪物',
+  access: '地面禁行',
+  slope: '坡度',
+  locks: '锁定区',
+  blocks: '原始地块',
+};
 export const stages: Record<Stage, string> = {
   plan: '地块与出入口',
   terrain: '地形高度',
   static: '地面物件',
   enemies: '怪物与巡逻线',
   weather: '天气与光照',
+  survey: '空间验证',
 };
 export const initialLayers = (stage: Stage): Layers => ({
-  blocks: stage === 'plan',
-  route: stage !== 'weather',
+  blocks: false,
+  route: stage === 'terrain' || stage === 'enemies',
+  districts: stage === 'plan' || stage === 'survey',
+  main: stage === 'plan' || stage === 'survey',
+  detour: stage === 'plan' || stage === 'survey',
+  structures: true,
+  locks: true,
+  slope: false,
   objects: stage !== 'terrain',
-  enemies: stage !== 'terrain' && stage !== 'static',
+  enemies: stage === 'enemies' || stage === 'weather',
   access: false,
 });
 export const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 export function legend(l: Layers, model: boolean) {
-  const glyphs = { spawn: '▲', exit: '◆', fuel: '■', loot: '◆', cover: '■', patrol: '▲', paint: '●', mist: '●' };
-  return (Object.keys(labels) as Kind[])
-    .filter((k) => model || k === 'spawn' || k === 'exit' || (isEnemy(k) ? l.enemies : l.objects))
-    .map((k) => '<span><b style="color:' + colors[k] + '">' + glyphs[k] + '</b>' + labels[k] + '</span>')
-    .join('');
+  const glyphs = {
+    spawn: '▲',
+    exit: '◆',
+    fuel: '■',
+    loot: '◆',
+    cover: '■',
+    patrol: '▲',
+    paint: '●',
+    mist: '●',
+  };
+  return (
+    (!model && l.main ? '<span class="main">━ 补给短线</span>' : '') +
+    (!model && l.detour ? '<span class="detour">┅ 深入支路</span>' : '') +
+    (Object.keys(labels) as Kind[])
+      .filter((k) => model || k === 'spawn' || k === 'exit' || (isEnemy(k) ? l.enemies : l.objects))
+      .map((k) => '<span><b style="color:' + colors[k] + '">' + glyphs[k] + '</b>' + labels[k] + '</span>')
+      .join('')
+  );
 }
 
 export const slider = (label: string, key: string, value: number, min = 0, max = 100, step = 1) =>
@@ -81,6 +131,9 @@ export interface PanelState {
   layers: Layers;
   model: boolean;
   comparing: boolean;
+  trace: TracePoint[];
+  sightLayer: number;
+  facilityId: string;
 }
 export function choices(stage: Stage, f: Field) {
   return stage === 'enemies'
@@ -88,26 +141,37 @@ export function choices(stage: Stage, f: Field) {
     : (['cover', 'fuel', 'loot'] as const).map((kind) => ({ kind, name: labels[kind] }));
 }
 
-export function panelHTML(f: Field, s: PanelState) {
+export function panelHTML(f: Field, s: PanelState, check: Inspection) {
   if (s.comparing) {
     const steps = [
-      ['拼接地块', '生成器把两翼接到中央地块，出生点在左翼。种子决定两翼向哪侧偏移。'],
+      [
+        '拼接地块',
+        f.surface
+          ? '生成器按世界选择陆块的比例和侧枝。虚线标出本次实际采用的地块。'
+          : '旧版生成器把两翼接到中央地块，出生点在左翼。',
+      ],
       ['切出岸线和孔洞', '生成器保留连接处和出生空间，再切出岸线和内部孔洞。这一步显示扩展外围之前的地形。'],
       ['放置岩体与出入口', '生成器检查容身空间、通道宽度和视线，再从可用位置中选出撤离点。'],
       ['布置翻找点', '生成器沿路线安排薪柴和污染物，同时考虑绕行距离与周围材料。'],
-      ['查看完整部署', '最终布局包含外围通道、巡逻线和两类群落。工坊用浅绿线标出一条可走的撤离路线。'],
+      [
+        '查看完整部署',
+        f.surface
+          ? '地形、桥梁与建筑已经就位。金线经过补给点，蓝线深入腹地，浅绿线标出直接撤离路径。'
+          : '最终布局包含外围通道、巡逻线和两类群落。浅绿线标出直接撤离路径。',
+      ],
     ];
-    const link = import.meta.env.DEV
-      ? '<p><a class="play" href="./r100-gym.html?world=' +
-        f.world +
-        '&amp;grade=' +
-        f.grade +
-        '&amp;seed=' +
-        f.seed +
-        '" target="_blank" rel="noopener">在练习场试玩这张底图 ↗</a></p>'
-      : '';
+    const link =
+      import.meta.env.DEV && f.surface
+        ? '<p><a class="play" href="./r100-gym.html?world=' +
+          f.world +
+          '&amp;grade=' +
+          f.grade +
+          '&amp;seed=' +
+          f.seed +
+          '" target="_blank" rel="noopener">在练习场试玩这张底图 ↗</a></p>'
+        : '';
     const replay = s.model
-      ? '<p>沙盘按正式通行平面显示完整底图。切回平面图可分步查看生成过程。</p>'
+      ? '<p>沙盘显示完整的生成地形。切回平面图可分步查看生成过程。</p>'
       : '<div class="steps">' +
         steps
           .map(
@@ -126,33 +190,54 @@ export function panelHTML(f: Field, s: PanelState) {
         '</div><p>' +
         steps[s.replay]![1] +
         '</p>';
-    return '<h3>正式底图 · 只读</h3>' + replay + link + '<button class="row" id="back">返回草案</button>';
+    return (
+      '<h3>' +
+      (f.surface ? '正式' : '历史') +
+      '底图 · 只读</h3>' +
+      replay +
+      link +
+      '<button class="row" id="back">返回草案</button>'
+    );
   }
   const toolGroup = (items: Tool[]) =>
     '<div class="tools">' +
     items
-      .map((k) => '<button data-tool="' + k + '" aria-pressed="' + (s.tool === k) + '">' + tools[k] + '</button>')
+      .map(
+        (k) =>
+          '<button data-tool="' + k + '" aria-pressed="' + (s.tool === k) + '">' + tools[k] + '</button>',
+      )
       .join('') +
     '</div>';
   const brush = slider('笔刷半径', 'radius', s.radius, 16, 200, 8);
   let html = '<h3>' + stages[s.stage] + '</h3>';
   if (s.stage === 'plan') {
     html +=
-      '<p>虚线标出最初的三块陆地和孔洞。点「对照底图」可分步查看正式生成过程。</p>' +
-      toolGroup(['fill', 'cut', 'spawn', 'exit', 'pan']) +
+      (f.surface
+        ? '<p>' +
+          f.surface.districts.name +
+          '。金线经过补给点，蓝线通往深区。切换到「空间验证」可比较两条路线。</p>'
+        : '<p>旧版底图仍可编辑、导出。生成新版底图后可分层试玩。</p>') +
+      toolGroup(['fill', 'cut', 'spawn', 'exit', 'lock', 'unlock', 'pan']) +
       brush;
   } else if (s.stage === 'terrain') {
     html +=
+      (f.surface
+        ? '<button id="regenerate-relief" class="near">按当前地点重算' +
+          f.surface.districts.name +
+          '地形</button><p>沿用正式地貌算法，重新对齐地标、深区和坡道。</p>'
+        : '') +
       slider('起伏幅度', 'amplitude', s.amplitude, 10, 150, 5) +
-      '<div class="tools"><button data-shape="ridge">生成山脊</button><button data-shape="bowl">生成盆地</button></div><p>生成会覆盖全图高度，可撤销。等高线间隔为 20 世界像素。</p>' +
-      toolGroup(['raise', 'lower', 'level', 'pan']) +
+      '<div class="tools"><button data-shape="ridge">生成山脊</button><button data-shape="bowl">生成盆地</button></div><p>笔刷和整图生成都会保留锁定区。等高线每 20 单位一条，约 1 米。</p>' +
+      toolGroup(['raise', 'lower', 'level', 'pan', 'lock', 'unlock']) +
       brush +
       slider('笔刷强度', 'strength', s.strength, 1, 40) +
       '<button data-shape="flat">恢复平地</button>';
+  } else if (s.stage === 'survey') {
+    html += surveyPanel(f, s, check);
   } else if (s.stage === 'weather') {
     const w = f.weather;
     html +=
-      '<p>这里的参数只影响三维沙盘。正式游戏根据世界、污染档和视距决定环境表现。</p>' +
+      '<p>天气应用于沙盘和新版草案试玩。正式出击仍使用各世界的环境设置。</p>' +
       '<label class="row">天气<select id="sky">' +
       Object.entries(skies)
         .map(
@@ -205,13 +290,16 @@ export function panelHTML(f: Field, s: PanelState) {
       '<button id="scatter">在可达区域布置</button>' +
       (enemy
         ? '<p>巡逻用线段表示，群落只标中心。巨兽按时间袭击，没有固定出生点。</p>'
-        : '<p>岩体沿用正式模型的阻挡轮廓。掩体半径为 16 世界像素。零碎装饰不计入静物。</p>');
+        : '<p>手放掩体的底面为 24 × 24，高 23 个单位。岩体沿用正式模型的阻挡轮廓。</p>');
+    if (!enemy) html += facilityPanel(f, s, check);
   }
-  if (s.model && s.stage !== 'weather') html += '<button id="edit" class="row primary">返回平面图编辑</button>';
+  if (s.model && s.stage !== 'weather')
+    html += '<button id="edit" class="row primary">返回平面图编辑</button>';
   if (!s.model) {
     html +=
-      '<div class="toggles">' +
+      '<h4>平面图层</h4><div class="toggles">' +
       (Object.keys(layerLabels) as (keyof Layers)[])
+        .filter((k) => f.surface || !['main', 'detour', 'districts', 'structures'].includes(k))
         .map(
           (k) =>
             '<label><input type="checkbox" data-layer="' +
@@ -223,7 +311,11 @@ export function panelHTML(f: Field, s: PanelState) {
             '</label>',
         )
         .join('') +
-      '</div>';
+      '</div>' +
+      (s.layers.slope ? '<small>坡度从青到黄逐渐增大，红色代表超过通行上限。</small>' : '') +
+      (s.layers.locks && f.locks.some(Boolean)
+        ? '<p class="note">紫色网纹标出 ' + f.locks.reduce((n, v) => n + v, 0) + ' 格锁定区。</p>'
+        : '');
   }
   return html + '<p class="hint" id="hint"></p>';
 }

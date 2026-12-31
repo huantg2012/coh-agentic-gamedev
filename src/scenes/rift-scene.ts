@@ -94,6 +94,7 @@ import { LIGHT_EATER_CLEAR_RADIUS, lightEaterReceivedLight } from '@/systems/vis
 export interface RiftDevFixture {
   /** A workshop whitebox can intentionally have no floor patrols. */
   readonly workshop?: true;
+  readonly workshopFacing?: import('@/types/game-types').Facing4;
   /** Isolated optical study: projected P/A, not save, economy or combat values. */
   readVisionPreview?: () => Readonly<{ pollution: number; assimilation: number; presentation: 'legacy' | 'perceptual' | 'light-eater' }>;
   /** Explicit optical art sample: retain motion/AI poses, suppress player damage only. */
@@ -594,7 +595,9 @@ export class RiftScene extends Phaser.Scene {
     const playerAssets = this.crystal ? undefined : explicitPlayerA ? this.devFixture?.playerModelAssets
       : formalPlayerA ? getPreparedLastLightPlayerAssets() : undefined;
     if (!this.crystal && (explicitPlayerA || formalPlayerA) && !playerAssets) throw new Error('Player A assets must be prepared before entry');
-    this.player.create(this, { spawn: layout.spawnPoint, depth: DEPTH.player, facing: 'right', readMovementInput: this.devFixture?.readMovementInput, externalPresentation: !!playerAssets || !!this.crystal, relativeLook: this.crystal?.move });
+    this.player.create(this, { spawn: layout.spawnPoint, depth: DEPTH.player,
+      facing: import.meta.env.DEV && this.devFixture?.workshop ? this.devFixture.workshopFacing ?? 'right' : 'right',
+      readMovementInput: this.devFixture?.readMovementInput, externalPresentation: !!playerAssets || !!this.crystal, relativeLook: this.crystal?.move });
     if (playerAssets) {
       const scene = this, emptyLights: WorldMaterialLighting['lights'] = [];
       const lighting: WorldMaterialLighting = {

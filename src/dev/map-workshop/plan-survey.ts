@@ -1,0 +1,181 @@
+import { deckPoint, maxSlope } from '@/generation/world-study/rift-surface';
+import type { Vector2 } from '@/types/game-types';
+import { facilities } from './facilities';
+import type { Field } from './model';
+import type { Layers } from './plan';
+import { sightRadius, traceSight, type TracePoint } from './survey';
+import type { Inspection } from './terrain';
+
+const colors = { main: '#ffd48a', detour: '#92d9ff' };
+export function grade(f: Field, i: number) {
+  let ratio = 0;
+  for (const j of [i - 1, i + 1, i - f.cols, i + f.cols]) {
+    if (f.land[j] && Math.abs((j % f.cols) - (i % f.cols)) <= 1)
+      ratio = Math.max(ratio, Math.abs(f.heights[i]! - f.heights[j]!) / f.unit);
+  }
+  return ratio;
+}
+
+export function tint(g: ImageData, f: Field, i: number, l: Layers) {
+  if (l.slope && f.land[i]) {
+    const ratio = grade(f, i) / maxSlope;
+    g.data.set(
+      ratio > 1 ? [239, 93, 67, 255] : [47 + 191 * ratio, 116 + 55 * ratio, 121 - 59 * ratio, 255],
+      i * 4,
+    );
+  }
+  if (l.locks && f.locks[i]) {
+    const stripe = ((i % f.cols) + Math.floor(i / f.cols)) % 4 === 0;
+    g.data.set(stripe ? [230, 206, 255, 255] : [117, 91, 160, 230], i * 4);
+  }
+}
+
+export function drawSurvey(
+  g: CanvasRenderingContext2D,
+  f: Field,
+  c: Inspection,
+  l: Layers,
+  s: number,
+  selected: string,
+  trace: TracePoint[],
+) {
+  if (!c.surface) return;
+  g.save();
+  g.lineJoin = 'round';
+  const line = (points: Vector2[], color: string, width: number, dashed = false) => {
+    if (!points.length) return;
+    g.beginPath();
+    for (const p of points) g.lineTo(p.x, p.y);
+    g.strokeStyle = '#0b1a22bb';
+    g.lineWidth = (width + 2.7) / s;
+    g.stroke();
+    if (dashed) g.setLineDash([6 / s, 4 / s]);
+    g.strokeStyle = color;
+    g.lineWidth = width / s;
+    g.stroke();
+    g.setLineDash([]);
+  };
+  if (l.structures)
+    for (const p of facilities(f)) {
+      if (!p.hidden) {
+        for (const part of p.blocks) {
+          const roof = part.kind === 'roof';
+          g.fillStyle = roof ? '#dddcc11f' : part.height < 30 ? '#dab07c' : '#142727';
+          g.strokeStyle = roof ? '#f4dfae99' : '#eed7a7';
+          g.lineWidth = 1 / s;
+          const x = part.x - part.sizeX / 2,
+            y = part.y - part.sizeY / 2;
+          g.fillRect(x, y, part.sizeX, part.sizeY);
+          g.strokeRect(x, y, part.sizeX, part.sizeY);
+        }
+        if (p.deck) {
+          const d = p.deck,
+            h = d.halfLength,
+            w = d.halfWidth;
+          g.fillStyle = '#162829ae';
+          g.fillRect(d.x - p.spanX / 2, d.y - p.spanY / 2, p.spanX, p.spanY);
+          for (const sign of [-1, 1]) {
+            line([deckPoint(d, -h, w * sign), deckPoint(d, h, w * sign)], '#ffe2af', 1.8);
+            for (let a = 0; a < h - d.span; a += 22) {
+              const start = (h - a) * sign;
+              line(
+                [
+                  deckPoint(d, start, -w * 0.7),
+                  deckPoint(d, start - sign * 10),
+                  deckPoint(d, start, w * 0.7),
+                ],
+                '#ffe2afa6',
+                1.2,
+              );
+            }
+          }
+          line([deckPoint(d, 0, -w - 16), deckPoint(d, 0, w + 16)], '#e3fff4', 1.8, true);
+        }
+      }
+      const warning = c.issues.some((q) => q.id === p.id);
+      if (selected === p.id || warning) {
+        g.lineWidth = 2 / s;
+        g.strokeStyle = warning ? '#ff775a' : '#fcf0c6';
+        g.setLineDash([6 / s, 3 / s]);
+        g.strokeRect(
+          p.x - p.spanX / 2 - 5 / s,
+          p.y - p.spanY / 2 - 5 / s,
+          p.spanX + 10 / s,
+          p.spanY + 10 / s,
+        );
+        g.setLineDash([]);
+      }
+    }
+  for (const { points, route } of c.districts?.links ?? [])
+    if (l[route]) line(points, colors[route], 2.4, route === 'detour');
+  if (l.districts)
+    for (const p of c.districts?.places ?? []) {
+      g.beginPath();
+      g.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      g.fillStyle = '#efdeb90e';
+      g.fill();
+      g.lineWidth = 1.2 / s;
+      g.strokeStyle = '#f8e6bf85';
+      g.stroke();
+    }
+  const [a, b] = trace;
+  if (a) {
+    g.beginPath();
+    g.arc(a.x, a.y, sightRadius(a, f), 0, Math.PI * 2);
+    g.fillStyle = '#89f7dc14';
+    g.fill();
+    g.lineWidth = 1.3 / s;
+    g.strokeStyle = '#97e8d8';
+    g.stroke();
+    if (b) line([a, b], traceSight(c.surface, a, b, f.sightScale).sight ? '#afffe0' : '#ff7653', 3);
+    for (const p of trace) {
+      g.beginPath();
+      g.arc(p.x, p.y, (p.layer ? 10 : 7) / s, 0, Math.PI * 2);
+      g.strokeStyle = '#091317';
+      g.lineWidth = 4 / s;
+      g.stroke();
+      g.lineWidth = 2 / s;
+      g.strokeStyle = p.layer ? '#ffe1a5' : '#b0e6ff';
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+
+export function placeNames(
+  c: Inspection,
+  l: Layers,
+  trace: TracePoint[],
+  s: number,
+  ox: number,
+  oy: number,
+  text: (name: string, x: number, y: number, color: string) => void,
+) {
+  const used: Vector2[] = [];
+  if (l.districts)
+    for (const p of c.districts?.places ?? []) {
+      const x = p.x * s + ox,
+        y = p.y * s + oy;
+      const role = p.role;
+      const name = role === 'arrival' ? '出生 · ' + p.name : role === 'exit' ? '撤离 · ' + p.name : p.name;
+      const py =
+        [-17, 27, -36, 46, -55]
+          .map((v) => v + y)
+          .find((y) => used.every((q) => Math.abs(q.x - x) > 106 || Math.abs(q.y - y) > 17)) ?? y - 17;
+      used.push({ x, y: py });
+      text(
+        name,
+        x,
+        py,
+        role === 'depth' || role === 'landmark' ? colors.detour : role === 'exit' ? '#94ecdc' : colors.main,
+      );
+    }
+  trace.forEach((p, i) =>
+    text(
+      (i ? 'B' : 'A') + (p.layer ? ' · 桥面' : ' · 地面'),
+      p.x * s + ox,
+      p.y * s + oy + (i ? 30 : -18),
+      i ? '#b0e6ff' : '#ffe1a5',
+    ),
+  );
+}

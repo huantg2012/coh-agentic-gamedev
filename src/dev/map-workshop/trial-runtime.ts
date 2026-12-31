@@ -4,12 +4,24 @@ import type { TrialInput } from './trial';
 // save manager, but initializers for settings and narration also use Storage.
 class TrialStorage implements Storage {
   private readonly data = new Map<string, string>();
-  get length() { return this.data.size; }
-  clear() { this.data.clear(); }
-  getItem(key: string) { return this.data.get(key) ?? null; }
-  key(index: number) { return Array.from(this.data.keys())[index] ?? null; }
-  removeItem(key: string) { this.data.delete(key); }
-  setItem(key: string, value: string) { this.data.set(key, String(value)); }
+  get length() {
+    return this.data.size;
+  }
+  clear() {
+    this.data.clear();
+  }
+  getItem(key: string) {
+    return this.data.get(key) ?? null;
+  }
+  key(index: number) {
+    return Array.from(this.data.keys())[index] ?? null;
+  }
+  removeItem(key: string) {
+    this.data.delete(key);
+  }
+  setItem(key: string, value: string) {
+    this.data.set(key, String(value));
+  }
 }
 
 const status = document.querySelector<HTMLElement>('#status')!;
@@ -24,9 +36,9 @@ function message(text: string) {
 function fail(error: unknown) {
   if (!signal.aborted) message('无法开始试玩。' + (error instanceof Error ? error.message : String(error)));
 }
-async function play({ wire, draft }: TrialInput) {
+async function play({ wire, draft, facing }: TrialInput) {
   for (const name of ['localStorage', 'sessionStorage'])
-    Object.defineProperty(window, name, {value: new TrialStorage()});
+    Object.defineProperty(window, name, { value: new TrialStorage() });
 
   message('正在校验地形与群落…');
   const { compileTrial } = await import('./trial-map');
@@ -41,13 +53,16 @@ async function play({ wire, draft }: TrialInput) {
     ]);
   if (signal.aborted) return;
   setArtStudyNarrationStorage(null);
-  await prepareR100Presentation(recipe, {signal, world:map});
+  await prepareR100Presentation(recipe, { signal, world: map });
   if (signal.aborted) return;
   const runtime = createRiftGymRuntime({
     onReady() {
       runtime.start(map, 'bare', {
-        productionRecipe: recipe, pollutionGrade: recipe.nativeDefinition.grade,
-        assimilationMode: 'primary-v2', workshop: true,
+        productionRecipe: recipe,
+        pollutionGrade: recipe.nativeDefinition.grade,
+        assimilationMode: 'primary-v2',
+        workshop: true,
+        workshopFacing: facing,
       });
     },
     onState(state) {
@@ -73,7 +88,12 @@ async function play({ wire, draft }: TrialInput) {
 }
 
 function receive(event: MessageEvent<TrialInput>) {
-  if (event.origin !== location.origin || event.source !== window.parent || event.data?.kind !== 'workshop-start') return;
+  if (
+    event.origin !== location.origin ||
+    event.source !== window.parent ||
+    event.data?.kind !== 'workshop-start'
+  )
+    return;
   window.removeEventListener('message', receive);
   play(event.data).catch(fail);
 }
