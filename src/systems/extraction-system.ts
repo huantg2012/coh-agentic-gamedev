@@ -21,6 +21,7 @@ import type { Vector2 } from '@/types/game-types';
 // ---------------------------------------------------------------------------
 
 export interface ExtractionSystemConfig {
+  onExitFloor?: () => boolean;
   /** Register a glow source with the visibility system (optional). */
   registerGlowSource?: (id: string, position: Vector2, radius: number) => void;
   createVisual?: (scene: Phaser.Scene, position: Readonly<Vector2>) => ExtractionVisual;
@@ -49,6 +50,7 @@ export class ExtractionSystem {
   private getPlayerPosition!: () => Readonly<Vector2>;
   private isRunEnded!: () => boolean;
   private elapsed = 0;
+  private onExitFloor?: () => boolean;
 
   create(
     scene: Phaser.Scene,
@@ -60,6 +62,7 @@ export class ExtractionSystem {
     this.extractionPoint = extractionPoint;
     this.getPlayerPosition = getPlayerPosition;
     this.isRunEnded = isRunEnded;
+    this.onExitFloor = config?.onExitFloor;
     this.elapsed = 0;
 
     if (config?.createVisual) this.visual = config.createVisual(scene, extractionPoint.position);
@@ -95,6 +98,7 @@ export class ExtractionSystem {
   }
 
   canExtract(): boolean {
+    if (this.onExitFloor && !this.onExitFloor()) return false;
     const pos = this.getPlayerPosition();
     const ext = this.extractionPoint.position;
     const dx = pos.x - ext.x;

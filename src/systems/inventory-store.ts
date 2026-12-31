@@ -336,7 +336,7 @@ export class InventoryStore {
         if (!validContaminant(c) || c.id !== item.id) return false;
         item.contaminant = migrateContaminant(c);
       } else return false;
-      if (item.location.kind === 'ground' && (!item.location.position || !Number.isFinite(item.location.position.x) || !Number.isFinite(item.location.position.y) || item.location.runId !== state.run?.id)) return false;
+      if (item.location.kind === 'ground' && (!item.location.position || !Number.isFinite(item.location.position.x) || !Number.isFinite(item.location.position.y) || (item.location.position.layer !== undefined && item.location.position.layer !== 1) || item.location.runId !== state.run?.id)) return false;
       if (item.location.kind === 'defense' && (!Number.isInteger(item.location.slot) || item.location.slot < 0)) return false;
       ids.add(item.id);
     }

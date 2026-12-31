@@ -13,6 +13,9 @@ import { LastLightPlayerPresentation, getPreparedLastLightPlayerAssets, type Las
 import { AssimilationPresentation } from '@/art/assimilation-presentation';
 import { RIFT_PLAYER_PRESENTATIONS } from '@/generated/rift-player-presentations';
 import { nativeRiftPlayerForRestore, NATIVE_BODY_GEOMETRY_VERSION } from '@/systems/native-rift-body-recovery';
+import { floorHeight, surfaceLayerStep, surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
+import { resolveDeckMotion } from '@/systems/native-surface-motion';
+import { physicalGrid } from '@/systems/ai/surface-navigation';
 import { nativeBodyCollision, type NativeBodyCollision, type NativeBodyMotion } from '@/generation/world-study/native-body-collision';
 import { crystalPresentation } from '@/systems/crystal/admission';
 import { TitanHunt } from '@/systems/titan-hunt';
@@ -180,6 +183,8 @@ export interface RiftDevRuntimeContext {
   /** Additional inputs for the first-person renderer. */
   readonly crystal?: {
     controls: CrystalControls;
+    layer?(id: string): number;
+    floorAt?(x: number, y: number, layer?: number): number;
     titan?: TitanHunt;
     hosts: ContaminationHostSystem;
     /** Only a shader hint. The tool system restores actual effects later. */
@@ -537,15 +542,18 @@ export class RiftScene extends Phaser.Scene {
     atmosphereSchedules.set(narrationRunId, this.atmosphereSchedule);
     const suppressVoidNoise = !!productionWorld || !!this.devFixture?.suppressVoidNoise;
     const tileMap = generated.tileMap;
-    const grid = new TileGrid(tileMap);
+    const surface = nativePresentation?.world.surface;
+    const grid = new TileGrid(tileMap, surface);
+    if (surface) grid.sightLayer = () => this.ai.getPlayerLayer();
     const sightGrid = this.crystal ? grid : nativePresentation?.world.sight ?? this.devFixture?.createSightGrid?.(generated, grid) ?? grid;
-    const combatGrid = nativePresentation?.world.combat ?? this.devFixture?.createCombatGrid?.(generated, grid, sightGrid) ?? sightGrid;
+    const combatGrid = surface ? grid : nativePresentation?.world.combat ?? this.devFixture?.createCombatGrid?.(generated, grid, sightGrid) ?? sightGrid;
     this.formFloorGrid = grid;
     const hostTileMap = productionWorld?.hostTileMap ?? this.devFixture?.hostTileMap;
     this.hostFloorGrid = hostTileMap ? new TileGrid(hostTileMap) : grid;
     const layout = generated;
     if (this.devPresentation) {
       Object.assign(this.devPresentation.exit.position, layout.extractionPoint.position);
+      this.placeOnSurface(this.devPresentation.exit.position);
       this.devPresentation.exit.radius = layout.extractionPoint.triggerRadius;
     }
     this.layoutDebug = {
@@ -637,7 +645,7 @@ export class RiftScene extends Phaser.Scene {
         priority: 'game', volume: cue === 'call' ? 0.84 : 0.86,
       });
     }) : undefined;
-    this.ai.setVisibilityProvider(this.visibilityAt);
+    this.ai.setVisibilityProvider(this.visibilityOnLayer);
     this.ai.addWallCollider(layer);
     this.ai.addStaticPlayerCollider(this.player.getSprite());
 
@@ -678,7 +686,9 @@ export class RiftScene extends Phaser.Scene {
           })
         : undefined;
     const focus = this.crystal && this.arsenal && this.devPresentation
-      ? new FieldFocus(this.devPresentation, id => this.combat.getEnemyMaxHealth(id))
+      ? new FieldFocus(this.devPresentation, id => this.combat.getEnemyMaxHealth(id),
+        id => this.combat.aimElevation(id),
+        (p, id) => floorHeight(surface, p.x, p.y, id ? this.ai.getLayer(id) : 0))
       : undefined;
     if (this.crystal) this.crystal.focus = focus;
     this.combat.create(this, combatGrid, this.player, this.ai, {
@@ -688,7 +698,7 @@ export class RiftScene extends Phaser.Scene {
         const id = focus.lock.id;
         if (!id || !this.combat.isEnemyAlive(id)) return;
         const pos = this.ai.getEnemyById(id)?.getPosition();
-        if (!pos || !discernible(this.visibilityAt(pos))) return;
+        if (!pos || !discernible(this.visibilityOnLayer(pos, this.ai.getLayer(id)))) return;
         const origin = this.player.getPosition();
         return { id, aim: Math.atan2(pos.y - origin.y, pos.x - origin.x) };
       } : undefined,
@@ -783,7 +793,7 @@ export class RiftScene extends Phaser.Scene {
             }
         if (scale === 1) this.player.clearSpeedModifier('crystal_contact');
         else this.player.setSpeedModifier('crystal_contact', scale);
-      }) : undefined,
+      }, () => this.ai.getPlayerLayer() === 0) : undefined,
       hearingPolicy: {
         getRangeMultiplier: () => this.ai.getHearingRangeMultiplier(),
         suppressDiscovery: (id) => this.ai.trySuppressHearingDiscovery(id),
@@ -830,7 +840,7 @@ export class RiftScene extends Phaser.Scene {
       } : undefined,
       onMessage: message => afterStateCommit(() => showToastInline(message, { channel: 'field-loot' })),
       overlayRoot: getDomUiRoot(),
-      getVisibilityAt: this.visibilityAt,
+      getVisibilityAt: point => this.ai.getPlayerLayer() === 0 ? this.visibilityOnLayer(point, 0, 12) : 0,
       fragmentTypeId: generated.fragmentTypeId,
       // Visual source is the restored world profile, not the gameplay loot-table fragment.
       createVisual: this.crystal ? (_, position) => ({ ...position, setVisibility() {}, setRummaging() {},
@@ -851,8 +861,13 @@ export class RiftScene extends Phaser.Scene {
     });
 
     if (stagedNative) yield;
-    this.fieldInventory.create(this, () => this.player.getPosition(), this.visibilityAt,
-      position => grid.isWalkableAt(position.x, position.y), () => this.openBag(),
+    this.fieldInventory.create(this, () => this.player.getPosition(), this.groundVisibility,
+      (position: Vector2 & {layer?: number}) => {
+        const layer = position.layer ?? 0;
+        return layer === this.ai.getPlayerLayer() && (layer
+          ? !!surface && validSurfaceLayer(surface, position, layer)
+          : grid.isWalkableAt(position.x, position.y));
+      }, () => this.openBag(),
       message => afterStateCommit(() => showToastInline(message, { channel: 'field-loot' })));
 
     // Tool system (Slice 4/5): sortie loadout with expanded options. The Slice 5 (T1/T2)
@@ -866,6 +881,7 @@ export class RiftScene extends Phaser.Scene {
       () => this.player.getPosition(),
       () => this.ai.getEnemies(),
       {
+        ...(surface ? { getPlayerLayer: () => this.ai.getPlayerLayer(), getEnemyLayer: (id: string) => this.ai.getLayer(id) } : {}),
         runId: run?.id ?? 'legacy-practice', combatRulesVersion: run?.combatRulesVersion ?? 1,
         getFacingAngle: () => this.player.getFacingAngle(),
         getBasePollutionResistance: () => getSurvivalAttributes(this.arsenal?.total()).resistancePercent,
@@ -876,30 +892,47 @@ export class RiftScene extends Phaser.Scene {
           return this.sweepPlayerDash({ x: pos.x + Math.cos(angle) * distance, y: pos.y + Math.sin(angle) * distance });
         },
         advanceGroundDash: (target, dtMs) => this.advancePlayerDash(target, dtMs),
-        isGroundConnected: (from, to, range) => collectToolRevealSnapshot(from, range, grid, [to], [], undefined, this.nativeBody ?? undefined).enemyPositions.length > 0,
+        isGroundConnected: (from, to, range, layer = 0) => layer && surface
+          ? Math.hypot(to.x - from.x, to.y - from.y) <= range && surfaceLayerStep(surface, from, to, layer) === layer
+          : collectToolRevealSnapshot(from, range, grid, [to], [], undefined, this.nativeBody ?? undefined).enemyPositions.length > 0,
         getPlayerSprite: () => this.player.getSprite(),
         getPlayerGroundY: () => this.player.getGroundY(),
         getGroundVisualDepth: groundY => this.groundDepthSorter?.depthAt(groundY) ?? 29,
         captureEnemyVisual: id => this.formVisuals.get(id)?.getFlashSource?.(),
         isTargetAlive: id => this.combat.isEnemyAlive(id),
-        isTargetVisible: position => this.visibilityAt(position) > 0,
-        hasTargetLineOfSight: (from, to) => hasLineOfSight(sightGrid, from, to),
+        isTargetVisible: position => this.visibilityOnLayer(position, this.ai.getPlayerLayer()) > 0,
+        hasTargetLineOfSight: (from, to) => surface
+          ? surfaceRay(surface, from, to, this.ai.getPlayerLayer(), this.ai.getPlayerLayer())
+          : hasLineOfSight(sightGrid, from, to),
         setEnemyControl: (id, source, effect) => this.ai.setEnemyControl(id, source, effect),
         clearEnemyControl: (id, source) => this.ai.clearEnemyControl(id, source),
         hasEnemyControl: (id, source) => this.ai.hasEnemyControl(id, source),
-        setVisualDecoy: (source, position) => this.ai.setVisualDecoy(source, position),
-        reportSoundLure: (position, radius, pathBounded) => this.ai.reportSoundLure(position, radius, pathBounded),
+        setVisualDecoy: (source, position, layer) => this.ai.setVisualDecoy(source, position, layer),
+        reportSoundLure: (position, radius, pathBounded, layer) => this.ai.reportSoundLure(position, radius, pathBounded, layer),
         getSoundLureDestination: maxDistance => {
           const body = this.player.getSprite().body as Phaser.Physics.Arcade.Body | null;
           if (!body) return null;
           const angle = this.player.getFacingAngle();
-          return findSoundLureLanding(body.center, { x: Math.cos(angle), y: Math.sin(angle) }, maxDistance,
-            grid, Math.max(body.halfWidth, body.halfHeight) * 2, this.nativeBody ?? undefined);
+          const minimum = Math.max(body.halfWidth, body.halfHeight) * 2;
+          const landing = findSoundLureLanding(body.center, { x: Math.cos(angle), y: Math.sin(angle) }, maxDistance,
+            grid, minimum, this.nativeBody ?? undefined);
+          if (!surface || !landing) return landing;
+          const layer = this.ai.getPlayerLayer();
+          for (let distance = Math.hypot(landing.x - body.center.x, landing.y - body.center.y); distance >= minimum; distance -= 2) {
+            const point = {x: body.center.x + Math.cos(angle) * distance, y: body.center.y + Math.sin(angle) * distance};
+            if (surfaceLayerStep(surface, body.center, point, layer) === layer) return point;
+          }
+          return null;
         },
         getStitchPlacement: (length, distance) => {
           const angle = this.player.getFacingAngle();
-          return findStitchPlacement(this.player.getPosition(), { x: Math.cos(angle), y: Math.sin(angle) }, distance, length,
-            grid, (from, to) => hasLineOfSight(sightGrid, from, to));
+          const layer = this.ai.getPlayerLayer();
+          const line = findStitchPlacement(this.player.getPosition(), { x: Math.cos(angle), y: Math.sin(angle) }, distance, length,
+            layer ? physicalGrid(grid) : grid, (from, to) => surface
+              ? surfaceRay(surface, from, to, layer, layer) : hasLineOfSight(sightGrid, from, to));
+          if (surface && line && (!validSurfaceLayer(surface, line.pointA, layer)
+            || surfaceLayerStep(surface, line.pointA, line.pointB, layer) !== layer)) return null;
+          return line;
         },
         getRevealSnapshot: range => collectToolRevealSnapshot(this.player.getPosition(), range, grid,
           this.ai.getEnemies().filter(enemy => this.combat.isEnemyAlive(enemy.getId())).map(enemy => enemy.getPosition()),
@@ -919,6 +952,7 @@ export class RiftScene extends Phaser.Scene {
             bodyHalfWidth: body.halfWidth, bodyHalfHeight: body.halfHeight,
             bodyQueries: this.nativeBody ?? undefined, grid, isPhaseableWall: (col, row) => grid.getTile(col, row) === TileType.WALL,
           });
+          if (surface && landing && surfaceLayerStep(surface, body.center, landing, this.ai.getPlayerLayer()) !== this.ai.getPlayerLayer()) return null;
           return landing ? { x: sprite.x + landing.x - body.center.x, y: sprite.y + landing.y - body.center.y } : null;
         },
         movePlayerTo: position => {
@@ -966,6 +1000,7 @@ export class RiftScene extends Phaser.Scene {
       () => this.player.getPosition(),
       () => this.runController.isRunEnded(),
       {
+        onExitFloor: () => this.ai.getPlayerLayer() === 0,
         // Native return wounds are revealed by the same sight and map memory as
         // their surroundings. The legacy through-fog disk would cover the art.
         ...(!nativePresentation ? { registerGlowSource: (id: string, pos: Vector2, r: number) =>
@@ -1011,7 +1046,7 @@ export class RiftScene extends Phaser.Scene {
         isRunEnded: () => this.runController.isRunEnded(),
         registerMeleeTargets: this.registerDevMeleeTargets,
         readEntryView: () => this.entryView,
-        visibilityAt: this.visibilityAt,
+        visibilityAt: (point: Vector2 & { layer?: number }) => this.visibilityOnLayer(point, point.layer),
         unoccludedVisibilityAt: point => this.visibility.getUnoccludedVisibilityAt(point),
         getVisibilityRevision: () => this.visibility.getQueryRevision(),
         readPollutionSources: () => this.hosts.getSubjects().flatMap(host => {
@@ -1027,6 +1062,8 @@ export class RiftScene extends Phaser.Scene {
         getGroundVisualDepth: groundY => this.groundDepthSorter?.depthAt(groundY) ?? 29,
         revealProjectedTerrain: (image, visibility) => this.visibility.revealProjectedTerrain(image, visibility),
         crystal: this.crystal ? { controls: this.crystal, hosts: this.hosts, titan: this.titan,
+          layer: id => id === 'player' ? this.ai.getPlayerLayer() : this.ai.getLayer(id),
+          floorAt: (x, y, layer) => floorHeight(surface, x, y, layer),
           resumingWeapon: returningWeapon && gearModelId(returningWeapon),
           resumingEffect: !returningEffects?.length ? undefined
             : returningEffects.some(e => e.resolvedParams.familyId === 'image_lure') ? 'image_lure' : 'other',
@@ -1363,6 +1400,9 @@ export class RiftScene extends Phaser.Scene {
     const motion = this.nativeBodyMotion;
     collision.resolveMotion(origin, body.halfWidth, body.halfHeight,
       body.position.x - body.prev.x, body.position.y - body.prev.y, body.velocity, motion);
+    const surface = this.formFloorGrid?.surface;
+    if (surface) this.ai.setPlayerLayer(resolveDeckMotion(surface, origin, motion,
+      this.ai.getPlayerLayer(), collision, body.halfWidth, body.halfHeight));
     if (!motion.collided) return;
     body.position.set(motion.x - body.halfWidth, motion.y - body.halfHeight);
     body.updateCenter();
@@ -1750,6 +1790,7 @@ export class RiftScene extends Phaser.Scene {
     if (focus?.lock.id === enemyId) afterStateCommit(() => focus.release());
     this.recordDevPresentationEvent('enemy-death', enemyId, 'player', 0, position, this.player.getPosition());
     this.destroySchemeDVisual(enemyId);
+    const drop = this.ai.getLayer(enemyId) ? { ...position, layer: 1 as const } : position;
     this.ai.despawn(enemyId);
     this.sortieKillCount++;
     const run = inventoryStore.getRun();
@@ -1757,11 +1798,11 @@ export class RiftScene extends Phaser.Scene {
     const key = killKey(this.salvageTier, this.sortieKillCount, enemyId);
     const item = killDrop(run, key);
     if (!item) return;
-    const result = inventoryStore.revealBatch(key, [item], position);
+    const result = inventoryStore.revealBatch(key, [item], drop);
     if (!result.ok) afterStateCommit(() => showToastInline('未能保存掉落物。', { channel: 'field-loot' }));
     else if (item.kind === 'contaminant' || run.arsenalVersion !== 8) {
       afterStateCommit(() => {
-        if (discernible(this.visibilityAt(position)))
+        if (discernible(this.groundVisibility(drop)))
           showToastInline(`落下了${publicItemName(item)} · 靠近后按 E 拾取`, { channel: 'field-loot' });
       });
     }
@@ -1772,7 +1813,7 @@ export class RiftScene extends Phaser.Scene {
   private readonly groundGearVisible = (item: InventoryItem, firstLook = true): boolean => {
     if (item.location.kind !== 'ground') return false;
     const { position } = item.location;
-    if (!discernible(this.visibilityAt(position))) return false;
+    if (!discernible(this.groundVisibility(position))) return false;
     if (this.fieldInventory.canTake(item)) return true;
     if (inventoryPanel.isOpen()) return false;
     if (!this.crystal) return true;
@@ -1783,7 +1824,10 @@ export class RiftScene extends Phaser.Scene {
     const cos = Math.cos(yaw), sin = Math.sin(yaw);
     const ahead = dx * cos + dy * sin, right = dy * cos - dx * sin;
     const level = Math.cos(this.crystal.pitch), rise = Math.sin(this.crystal.pitch);
-    const height = GROUND_MARKER_HEIGHT - keeperEyeHeight;
+    const surface = this.formFloorGrid?.surface;
+    const height = GROUND_MARKER_HEIGHT - keeperEyeHeight
+      + floorHeight(surface, position.x, position.y, position.layer)
+      - floorHeight(surface, eye.x, eye.y, this.ai.getPlayerLayer());
     const depth = ahead * level + height * rise, up = height * level - ahead * rise;
     const edge = depth * HALF_VIEW_HEIGHT;
     if (depth <= .55 || Math.abs(right) > edge * groveAspect || Math.abs(up) > edge) return false;
@@ -1963,7 +2007,7 @@ export class RiftScene extends Phaser.Scene {
     const col = Math.floor(player.x / tileSize), row = Math.floor(player.y / tileSize);
     const enemies = this.ai.getEnemies();
     const subjects: EncounterSubject[] = [
-      ...enemies.map(enemy => ({ id: enemy.getId(), form: enemy.getForm(), identifiable: discernible(this.visibilityAt(enemy.getPosition())) })),
+      ...enemies.map(enemy => ({ id: enemy.getId(), form: enemy.getForm(), identifiable: discernible(this.visibilityOnLayer(enemy.getPosition(), this.ai.getLayer(enemy.getId()))) })),
       ...this.hosts.getSubjects().map(subject => ({ id: subject.id, form: subject.form, identifiable: this.hosts.isIdentifiable(subject.id, col, row) })),
     ];
     const identified = this.encounter.tick(subjects, panelBusy || thresholdActive);
@@ -1993,6 +2037,12 @@ export class RiftScene extends Phaser.Scene {
    * offset until the next preUpdate. Native relocation must be valid this frame,
    * including intermediate dash contacts and the immediate saved snapshot. */
   private resetPlayerBody(body: Phaser.Physics.Arcade.Body, x: number, y: number): void {
+    const surface = this.formFloorGrid?.surface;
+    if (surface) {
+      const next = surfaceLayerStep(surface, body.center, {x, y}, this.ai.getPlayerLayer());
+      if (next < 0) throw new Error('技能落点越过了高架侧面或没有支撑。');
+      this.ai.setPlayerLayer(next);
+    }
     body.reset(x, y);
     if (!this.nativeBody) return;
     body.updateFromGameObject();
@@ -2007,9 +2057,13 @@ export class RiftScene extends Phaser.Scene {
     const offset = { x: body.center.x - sprite.x, y: body.center.y - sprite.y };
     const landing = sweepGroundDash({ origin: body.center, destination: { x: target.x + offset.x, y: target.y + offset.y },
       grid, bodyHalfWidth: body.halfWidth, bodyHalfHeight: body.halfHeight, bodyQueries: this.nativeBody ?? undefined,
-      isVisible: point => this.visibilityAt(point) > 0,
+      isVisible: point => {
+        const next = grid.surface ? surfaceLayerStep(grid.surface, body.center, point, this.ai.getPlayerLayer()) : 0;
+        return next >= 0 && this.visibilityOnLayer(point, next) > 0;
+      },
       bodies: this.ai.getEnemies().flatMap(enemy => {
         if (!(enemy instanceof Enemy) || !this.combat.isEnemyAlive(enemy.getId())) return [];
+        if (grid.surface && surfaceLayerStep(grid.surface, body.center, enemy.getPosition(), this.ai.getPlayerLayer()) !== this.ai.getLayer(enemy.getId())) return [];
         const enemyBody = enemy.getSprite().body as Phaser.Physics.Arcade.Body | null;
         return enemyBody?.enable ? [{ position: enemyBody.center, halfWidth: enemyBody.halfWidth, halfHeight: enemyBody.halfHeight }] : [];
       }),
@@ -2199,6 +2253,17 @@ export class RiftScene extends Phaser.Scene {
   };
 
   /** Bound once so injecting it into the AI system allocates nothing per frame. */
+  private readonly visibilityOnLayer = (point: Readonly<Vector2>, layer = 0, targetHeight = keeperEyeHeight): number => {
+    const surface = this.formFloorGrid?.surface;
+    if (!surface) return this.visibilityAt(point);
+    const light = this.visibility.getUnoccludedVisibilityAt(point);
+    return light > 0 && surfaceRay(surface, this.player.getPosition(), point,
+      this.ai.getPlayerLayer(), layer, keeperEyeHeight, targetHeight) ? light : 0;
+  };
+
+  private readonly groundVisibility = (point: Readonly<Vector2> & {layer?: number}): number =>
+    this.visibilityOnLayer(point, point.layer ?? 0, GROUND_MARKER_HEIGHT);
+
   private readonly visibilityAt = (point: Readonly<Vector2>): number =>
     this.visibility.getVisibilityAt(point);
 
@@ -2645,7 +2710,7 @@ export class RiftScene extends Phaser.Scene {
       this.inventoryClosedAt = this.time.now;
       this.syncPlayerInput();
     }, getNearby: () => this.fieldInventory.getNearby(),
-      getDropPosition: () => ({ ...this.player.getPosition() }),
+      getDropPosition: () => ({ ...this.player.getPosition(), ...(this.ai.getPlayerLayer() ? { layer: 1 } : {}) }),
       canTake: this.fieldInventory.canTake, canDrop: this.fieldInventory.canDrop,
       onTaken: ids => {
         const [best] = notifyFieldAcquisition(ids).sort((a, b) =>
@@ -3321,6 +3386,15 @@ export class RiftScene extends Phaser.Scene {
   }
 
   /** Scene events for presentation, including the crystal hit and death effects. */
+  private placeOnSurface(p: Vector2 & {elevation?: number; layer?: number}, layer = 0) {
+    const surface = this.formFloorGrid?.surface;
+    if (surface) {
+      p.layer = layer;
+      p.elevation = floorHeight(surface, p.x, p.y, layer);
+    }
+    return p;
+  }
+
   private recordDevPresentationEvent(kind: RiftPresentationEvent['kind'], id: string, source: string, amount: number,
     position: Readonly<Vector2>, from?: Readonly<Vector2>): void {
     const frame = this.devPresentation;
@@ -3333,7 +3407,9 @@ export class RiftScene extends Phaser.Scene {
       : stroke && strokeImpact(stroke, dx, dy, this.crystal!.pitch);
     frame.events.push({ sequence: ++this.devEventSequence, elapsedMs: this.devElapsedMs, kind, id, source, amount,
       ...(impact && { impact, contactModel: plan?.base ?? frame.player.weaponDefinitionId ?? undefined }),
-      position: { x: position.x, y: position.y }, direction: { x: dx / length, y: dy / length } });
+      position: this.placeOnSurface({x: position.x, y: position.y},
+        kind === 'player-hit' ? this.ai.getPlayerLayer() : this.ai.getLayer(id)),
+      direction: { x: dx / length, y: dy / length } });
     if (frame.events.length > 32) frame.events.shift();
   }
 
@@ -3345,6 +3421,7 @@ export class RiftScene extends Phaser.Scene {
     frame.elapsedMs = this.devElapsedMs; frame.ended = this.runController.isRunEnded();
     const player = frame.player, body = this.player.getSprite().body as Phaser.Physics.Arcade.Body;
     Object.assign(player.position, this.player.getPosition()); Object.assign(player.velocity, body.velocity);
+    this.placeOnSurface(player.position, this.ai.getPlayerLayer());
     player.body.x = body.x; player.body.y = body.y; player.body.width = body.width; player.body.height = body.height;
     player.facing = this.player.getFacingAngle(); player.moving = this.player.isMoving();
     player.hp = this.combat.getHealth(); player.maxHp = this.combat.getMaxHealth(); player.invulnerable = this.combat.isInvulnerable();
@@ -3362,6 +3439,7 @@ export class RiftScene extends Phaser.Scene {
         frame.enemies.push(target); }
       target.id = enemy.getId(); target.substrate = enemy.getForm().substrate; target.coverage = enemy.getForm().coverage;
       Object.assign(target.position, enemy.getPosition());
+      this.placeOnSurface(target.position, this.ai.getLayer(target.id));
       if (enemy instanceof Enemy) {
         Object.assign(target.velocity, enemy.getActualVelocity()); Object.assign(target.activity, enemy.getActivityVisualState());
       } else { target.velocity.x = 0; target.velocity.y = 0; }
@@ -3376,7 +3454,7 @@ export class RiftScene extends Phaser.Scene {
         else if (t < rules.pounceMs + rules.restMs) target.pounce = 2 + (t - rules.pounceMs) / rules.restMs;
       }
       target.facing = enemy.getFacingAngle(); target.hp = this.combat.getEnemyHealth(target.id) ?? 0;
-      target.visibility = this.visibilityAt(target.position); target.state = enemy.getState();
+      target.visibility = this.visibilityOnLayer(target.position, this.ai.getLayer(target.id)); target.state = enemy.getState();
       const status = this.arsenal?.target(target.id);
       target.wound=!!status?.wound;target.gearSlow=status?.left?status.slow:0;
       target.restraint ??= { pressure: false, snared: false };
@@ -3395,7 +3473,7 @@ export class RiftScene extends Phaser.Scene {
       const ready = this.combat.visibleStrike((pos) => {
         const dx = pos.x - eye.x,
           dy = pos.y - eye.y;
-        return dx * cos + dy * sin >= Math.abs(dy * cos - dx * sin) * 0.98 && discernible(this.visibilityAt(pos));
+        return dx * cos + dy * sin >= Math.abs(dy * cos - dx * sin) * 0.98 && discernible(this.visibilityOnLayer(pos, this.ai.getPlayerLayer()));
       });
       frame.equipment = instruments(field, this.search.getPrompt() === 'search', ready);
     } else frame.equipment = undefined;
@@ -3408,7 +3486,8 @@ export class RiftScene extends Phaser.Scene {
       let target = frame.piles[index];
       if (!target) { target = { id: '', position: { x: 0, y: 0 }, collected: false, visibility: 0, searching: false, targeted: false, progress: 0 }; frame.piles.push(target); }
       target.id = node.id; target.position.x = node.x; target.position.y = node.y; target.collected = node.collected;
-      target.visibility = this.visibilityAt(target.position); target.searching = node.id === search.channelId;
+      this.placeOnSurface(target.position);
+      target.visibility = this.visibilityOnLayer(target.position, 0, 12); target.searching = node.id === search.channelId;
       target.targeted = node.id === search.targetId; target.progress = target.searching ? frame.search.progress ?? 0 : 0; index++;
     }
     frame.piles.length = index;
@@ -3422,7 +3501,8 @@ export class RiftScene extends Phaser.Scene {
       target.definitionId = item.kind === 'weapon' ? item.weapon.definitionId :
         item.kind === 'apparel' ? item.apparel.definitionId : item.contaminant.type;
       Object.assign(target.position, item.location.position);
-      const light = this.visibilityAt(target.position);
+      this.placeOnSurface(target.position, item.location.position.layer);
+      const light = this.groundVisibility(item.location.position);
       // This array is reused across frames. A hidden object must never reuse
       // another item's graded model, or a contaminant's rarity for its rank.
       target.quality = item.kind === 'contaminant' ? getContaminantQuality(item.contaminant) : undefined;
@@ -3506,7 +3586,7 @@ export class RiftScene extends Phaser.Scene {
       search: { prompt: this.search.getPrompt(), progress: this.search.getChannelProgress01(), remaining: this.search.getRemainingCount() },
       enemies: this.ai.getEnemies().map(enemy => ({ id: enemy.getId(), state: enemy.getState(),
         position: { ...enemy.getPosition() }, hp: this.combat.getEnemyHealth(enemy.getId()),
-        detection: enemy.getDetection(), engaged: enemy.isEngaged(), visible: this.visibilityAt(enemy.getPosition()) > 0 })),
+        detection: enemy.getDetection(), engaged: enemy.isEngaged(), visible: this.visibilityOnLayer(enemy.getPosition(), this.ai.getLayer(enemy.getId())) > 0 })),
       hosts: this.hosts.getToolTargets().map(host => ({ id: host.id, substrate: host.form.substrate,
         position: { ...host.position }, hazardReleased: host.hazardReleased,
         suppressionRemainingMs: host.suppressionRemainingMs, delayRemainingMs: host.delayRemainingMs,

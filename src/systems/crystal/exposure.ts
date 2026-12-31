@@ -30,6 +30,7 @@ export class CrystalExposure {
   constructor(
     readonly population: CrystalPopulation,
     private speed: (scale: number) => void,
+    private readonly touchesGround: () => boolean = () => true,
   ) {}
   get active(): Species | undefined {
     return this.state.host ? this.population[this.state.host] : undefined;
@@ -38,6 +39,7 @@ export class CrystalExposure {
     return this.state.remainingMs;
   }
   contact(id: string) {
+    if (!this.touchesGround()) return;
     const row = this.population[id]!;
     if (!this.next || row.slow > this.population[this.next]!.slow) this.next = id;
   }

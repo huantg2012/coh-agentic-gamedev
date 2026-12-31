@@ -1,4 +1,6 @@
 import { supportsFirstPerson } from '@/generation/world-study/first-person';
+import { validAISurfacePose } from '@/systems/ai/runtime-state';
+import { validSurfaceLayer } from '@/generation/world-study/rift-surface';
 import { nativeRiftPlayerForRestore } from '@/systems/native-rift-body-recovery';
 import { nativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import { createRiftHostManifest, type RiftHostManifest } from '@/systems/rift-host-manifest';
@@ -212,7 +214,12 @@ export function validateProceduralRiftAdmission(checkpoint: unknown, inventory: 
       || !validateRiftRecoveryState(checkpoint.state, inventory, checkpoint.elapsedMs) || inventory.run?.id !== checkpoint.runId) return false;
     const layout = restoreProceduralLayout(checkpoint.identity), state = checkpoint.state;
     if (state.phase === 'settled') return true;
-    const grid = new TileGrid(layout.tileMap);
+    const grid = new TileGrid(layout.tileMap, worlds.get(layout)?.native?.surface);
+    for (const {location} of inventory.items) {
+      if (location.kind !== 'ground') continue;
+      const p = location.position;
+      if (grid.surface ? !validSurfaceLayer(grid.surface, p, p.layer ?? 0) : p.layer !== undefined) return false;
+    }
     const ledger = inventory.run!;
     if (ledger.catalogVersion === 'contaminant-v1') {
       if (checkpoint.identity.catalogVersion !== ledger.catalogVersion || checkpoint.identity.combatRulesVersion !== ledger.combatRulesVersion
@@ -275,13 +282,16 @@ export function validateProceduralRiftAdmission(checkpoint: unknown, inventory: 
     })) return false;
     const validPosition = (p: { x: number; y: number }): boolean => runtimeNumber(p.x, 0, grid.widthPx) && runtimeNumber(p.y, 0, grid.heightPx);
     if (!validPosition(state.player.position)) return false;
+    if (grid.surface
+      ? state.ai.playerLayer === undefined || !validSurfaceLayer(grid.surface, state.player.position, state.ai.playerLayer)
+      : !!state.ai.playerLayer) return false;
     if (generation?.version === 3) {
       const native = worlds.get(layout)?.native;
       if (!native || !nativeRiftPlayerForRestore(state, nativeBodyCollision(native, layout))) return false;
     } else if (!grid.isWalkableAt(state.player.position.x, state.player.position.y)) return false;
     return state.ai.enemies.every(enemy => {
       const authored = recipe!.enemies.find(candidate => candidate.id === enemy.id);
-      return !!authored && validPosition(enemy.entity.position) && validateEnemyAIBindings({ ...authored, role: authored.config.role }, enemy.state);
+      return !!authored && validPosition(enemy.entity.position) && validAISurfacePose(grid, enemy) && validateEnemyAIBindings({ ...authored, role: authored.config.role }, enemy.state);
     });
   } catch { return false; }
 }

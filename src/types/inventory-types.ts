@@ -4,7 +4,7 @@ export type ItemLocation =
   | { kind: 'stash' }
   | { kind: 'carried' }
   | { kind: 'defense'; slot: number }
-  | { kind: 'ground'; runId: string; position: Vector2 };
+  | { kind: 'ground'; runId: string; position: Vector2 & { layer?: 1 } };
 export interface ItemSource { nodeId?: string; runId?: string; fragmentId?: string }
 export interface EquipmentLifecycle { stage: 'defense' | 'tool' | 'broken' | 'inert'; impactCharges: number; usesRemaining: number }
 export type GearRank = 0 | 1 | 2 | 3;

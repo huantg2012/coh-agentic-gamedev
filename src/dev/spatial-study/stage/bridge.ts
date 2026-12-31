@@ -9,7 +9,8 @@ import type { ContaminantQuality } from '@/types/game-types';
 /** Borrowed until the next simulation tick. No renderer receives mutable game objects. */
 export type DeepReadonly<T> = T extends readonly (infer E)[] ? readonly DeepReadonly<E>[]
   : T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
-export interface PresentationPoint { x: number; y: number }
+/** The floor under this position, in Three's vertical game units. Directions and legacy points omit it. */
+export interface PresentationPoint { x: number; y: number; elevation?: number; layer?: number }
 export interface PresentationBody { x: number; y: number; width: number; height: number }
 export interface RiftPresentationEnemy {
   id: string; substrate: string; coverage: string; position: PresentationPoint;
