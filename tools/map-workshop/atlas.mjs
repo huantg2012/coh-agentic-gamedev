@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { needsAlternative, stationEvidence } from './arrival-evidence.mjs';
+import { firstChases } from '../field-routes/first-chases.mjs';
 import { decisions, loss, metGoal, offered, sameDecision, survived } from '../field-routes/metrics.mjs';
 
 const read = (path) => readFileSync(path, 'utf8');
@@ -51,7 +52,9 @@ function ledger(file, size = 270) {
   return index(records, (r) => recordKey(r) + '/' + r.options.route);
 }
 function trip(r) {
+  const chases = environment ? firstChases(r) : [];
   return {
+    ...(environment ? { pursuits: [chases.length, chases.filter((c) => c.warningMs !== null).length] } : {}),
     outcome: r.reason,
     home: survived(r),
     both: metGoal(r) && survived(r),
@@ -71,14 +74,25 @@ function trip(r) {
 // by its resource id and has no exact player coordinates.
 function bookmarks(r) {
   const marks = [];
-  function add(at, label, position) {
+  const starts = environment ? firstChases(r) : [];
+  function add(at, label, position, group, unread = false) {
     assert(Number.isFinite(at) && at >= r.start.ms && at <= r.end.ms);
     if (position) assert(position.length === 2 && position.every(Number.isFinite));
-    marks.push([at - r.start.ms, label, position ?? null]);
+    marks.push([
+      at - r.start.ms,
+      label,
+      position ?? null,
+      ...(environment && group !== undefined ? [group, unread] : []),
+    ]);
   }
   for (const [i, c] of r.choices.entries()) {
     const more = environment ? ' · 第 ' + (c.g + 1) + ' 组 · ' + (c.lead / 1000).toFixed(1) + ' 秒' : '';
-    add(c.last, '观察机会 ' + (i + 1) + more, c.atDecision);
+    add(c.last, '观察机会 ' + (i + 1) + more, c.atDecision, c.g);
+  }
+  for (const { group, ms, warningMs } of starts) {
+    const reason =
+      warningMs === null ? '此前无完整观察' : '观察完成后 ' + (warningMs / 1000).toFixed(2) + ' 秒';
+    add(ms, '第 ' + (group + 1) + ' 组首次追击 · ' + reason, undefined, group, warningMs === null);
   }
   for (const f of r.fights) add(f.ms, '本轮首次命中');
   if (decisions(r)) add(r.decision.ms, '首战后可决定去留', r.decision.at);
@@ -94,6 +108,7 @@ function bookmarks(r) {
             ? '取到安全补给'
             : '取到额外物资',
       );
+    if (e === '追击' && starts.some((start) => start.ms === ms)) continue;
     if (['追击', '脱身', '无通路'].includes(e)) add(ms, e === '追击' ? '遭到追击' : e);
   }
   return marks.sort((a, b) => a[0] - b[0]);
@@ -385,7 +400,7 @@ if (environment)
     .replaceAll('修订 14', '修订 15')
     .replace(
       '<option value="vantage">',
-      '<option value="corrected">成图后修正过翻找点</option><option value="wait">抵达后仍要等至少 2.4 秒</option><option value="overlap">同时进入多组感知范围</option><option value="brief">两次暴露间隔不足 0.75 秒</option><option value="masked">沿线天气能掩盖脚步</option><option value="sheltered">实战经过遮蔽处</option><option value="vantage">',
+      '<option value="unread">强攻中玩家未看清就被追击</option><option value="corrected">成图后修正过翻找点</option><option value="wait">抵达后仍要等至少 2.4 秒</option><option value="overlap">同时进入多组感知范围</option><option value="brief">两次暴露间隔不足 0.75 秒</option><option value="masked">沿线天气能掩盖脚步</option><option value="sheltered">实战经过遮蔽处</option><option value="vantage">',
     )
     .replace(
       '估算不含追击、听觉和战斗。',

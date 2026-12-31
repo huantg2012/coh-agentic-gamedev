@@ -10,6 +10,7 @@ const checks = {
   lack: (r) => r.compare && !r.compare[0].enough,
   gained: (r) => r.compare?.[0].prior && r.compare[0].enough && !r.compare[0].prior.enough,
   regressed: (r) => r.compare?.[0].prior && !r.compare[0].enough && r.compare[0].prior.enough,
+  unread: (r) => r.compare?.[0].marks.some((m) => m[4]),
   noDecision: (r) => r.compare && !r.compare[0].decision,
   early: (r) => r.paired && r.compare[2].home && !r.compare[0].home,
   split: (r) => r.compare && r.compare[0].both !== r.compare[1].both,
@@ -96,7 +97,7 @@ function selectPool(index, options = new URLSearchParams()) {
   const exact = rows.find((r) => match(r) && String(r.seed) === options.get('seed'));
   chosen = exact || rows.find(defaultPick) || rows[0];
   const focus = options.get('focus');
-  if (exact?.weather && ['wait', 'overlap', 'brief'].includes(focus) && checks[focus](exact))
+  if (exact?.weather && ['wait', 'overlap', 'brief', 'unread'].includes(focus) && checks[focus](exact))
     $('focus').value = focus;
   if (options.has('seed') && !exact) {
     const group = rows.find((r) => match(r) && r.seed === 156) || rows.find(match);
@@ -281,12 +282,13 @@ function choose(r, manual) {
     path = r.samples.findIndex((sample) => checks[focus]({ samples: [sample] }));
   if (r.compare && ['failed', 'goal', 'inside', 'upper', 'under', 'slow', 'sheltered'].includes(focus)) {
     mode = r.compare.findIndex((t) => checks[focus]({ compare: [t] }));
-  } else if (['lack', 'noDecision', 'gained', 'regressed'].includes(focus)) mode = 0;
+  } else if (['lack', 'noDecision', 'gained', 'regressed', 'unread'].includes(focus)) mode = 0;
   else if (focus === 'early') mode = 2;
   else if (focus === 'split') mode = r.compare[0].both ? 0 : 1;
   terrain = colours(r.plan);
   showPath();
   showTrip();
+  if (focus === 'unread') seek(1 + current().marks.findIndex((m) => m[4]));
 }
 function showPath() {
   buttons('paths', path);
@@ -431,7 +433,11 @@ function remember() {
     itinerary: path ? 'detour' : 'main',
   });
   const focus = $('focus').value;
-  if (['wait', 'overlap', 'brief'].includes(focus) && checks[focus](chosen)) q.set('focus', focus);
+  if (
+    (['wait', 'overlap', 'brief'].includes(focus) || (focus === 'unread' && mode === 0)) &&
+    checks[focus](chosen)
+  )
+    q.set('focus', focus);
   if (current()) {
     q.set('route', routes[mode]);
     if ($('moment').value) q.set('mark', $('moment').value);
@@ -470,6 +476,13 @@ function showTrip() {
       row('结果', status),
       ...(mode === 2 ? [] : [row('两处物资带回', (x) => (x.both ? '是' : '否'))]),
       row('观察机会', (x) => x.choices + ' 次'),
+      ...(t.pursuits
+        ? [
+            row('追击前已看清', (x) =>
+              x.pursuits[0] ? x.pursuits[1] + ' / ' + x.pursuits[0] + ' 组' : '无追击',
+            ),
+          ]
+        : []),
       ...(preview || (indexOfPool(chosen) > 0 && mode === 0)
         ? [row('观察达标', (x) => (x.enough ? '是' : '否'))]
         : []),
@@ -492,7 +505,12 @@ function showTrip() {
           : chosen.paired
             ? '这趟与强攻首战后的状态足够接近，可以配对。'
             : '这趟与强攻没有可配对的相同回撤起点。';
-    $('runNote').textContent = msg + ' 本版实际走了 ' + t.metres.toFixed(1) + ' 米。';
+    $('runNote').textContent =
+      msg +
+      ' 本版实际走了 ' +
+      t.metres.toFixed(1) +
+      ' 米。' +
+      (t.pursuits ? ' 每组只计首次追击。守卫开始追击前，玩家须完成对该组的观察。' : '');
     const stay = (v) => (v > 0 && v < 100 ? '不足 0.1 秒' : seconds(v) + ' 秒');
     $('contact').textContent =
       '本版在桥面 ' + stay(t.topMs) + '，桥下 ' + stay(t.belowMs) + '，屋檐内 ' + stay(t.indoorsMs) + '。';

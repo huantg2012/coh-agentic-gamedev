@@ -115,6 +115,13 @@ try {
         cells('损失生命'),
         trips.map((q) => String(q.loss)),
       );
+      if (environment) {
+        assert.deepEqual(
+          cells('追击前已看清'),
+          trips.map((q) => (q.pursuits[0] ? q.pursuits[1] + ' / ' + q.pursuits[0] + ' 组' : '无追击')),
+        );
+        assert.equal(t.marks.filter((m) => m[4]).length, t.pursuits[0] - t.pursuits[1]);
+      }
       if (t.weatherOnly) {
         assert.equal(await page.innerText('#prior'), '修订 15');
         assert((await page.innerText('#weatherNote')).includes('换岗 ' + t.changedTeams + ' 组'));
@@ -262,6 +269,21 @@ try {
     await matchCount(key, expected, value ? 4 : 5);
   }
   if (environment) {
+    const unread = fixed.filter((r) => {
+      const [total, read] = r.compare[0].pursuits;
+      return read < total;
+    });
+    assert(await matchCount('unread', unread));
+    const moment = page.locator('#moment option:checked');
+    assert.match(await moment.textContent(), /组首次追击 · 此前无完整观察/);
+    const marked = page.url();
+    assert.equal(new URLSearchParams(new URL(marked).hash.slice(1)).get('focus'), 'unread');
+    await page.reload();
+    await page.locator('#cases button').first().waitFor();
+    assert.equal(page.url(), marked);
+    assert.match(await moment.textContent(), /组首次追击 · 此前无完整观察/);
+    await page.locator('#modes button').nth(1).click();
+    assert(!new URLSearchParams(new URL(page.url()).hash.slice(1)).has('focus'));
     await matchCount(
       'corrected',
       original.filter((r) => r.gaps[1]),
