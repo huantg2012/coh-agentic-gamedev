@@ -2,6 +2,7 @@ import type { RiftDistrictPolicy } from './rift-districts';
 import { planAutomaticSupply, type AutomaticSupplyPlan, type AutomaticSupplyAdmittedSeats } from './automatic-supply';
 import { automaticSupplyTravelEligible, type R100AutomaticSupplyPolicy } from './automatic-supply-policy';
 import { expeditionRoad, fieldPatrols } from './field-patrols';
+import { placeSideWatches } from './field-side-watches';
 import { assignPatrolSpecies } from './crystal-fauna';
 import { findR100PatrolWindows } from './r100-patrol-windows';
 import { hasLineOfSight } from '@/utils/grid-raycast';
@@ -58,7 +59,7 @@ function center(grid: TileGrid, cell: number): Vector2 {
 function cellOf(grid: TileGrid, point: Readonly<Vector2>): number {
   return Math.floor(point.y / grid.tileSize) * grid.cols + Math.floor(point.x / grid.tileSize);
 }
-function routes(graph: ExpeditionGraph, starts: number | readonly number[], limit = Infinity): RouteField {
+function routes(graph: ExpeditionGraph, starts: number | readonly number[], limit = Infinity, effort?: Float32Array): RouteField {
   const { seats, edges, offsets, costs } = graph, size = seats.length;
   const distance = new Float64Array(size).fill(Infinity), parent = new Int32Array(size).fill(-1);
   const heap: { cell: number; distance: number }[] = [];
@@ -89,7 +90,8 @@ function routes(graph: ExpeditionGraph, starts: number | readonly number[], limi
     const mask = edges[cell]!;
     for (let dir = 0; dir < offsets.length; dir++) {
       if (!(mask & (1 << dir))) continue;
-      const next = cell + offsets[dir]!, cost = entry.distance + costs[dir]!;
+      const next = cell + offsets[dir]!, step = costs[dir]!;
+      const cost = entry.distance + (effort ? step * effort[next]! : step);
       if (cost >= distance[next]!) continue;
       distance[next] = cost; parent[next] = cell; push(next, cost);
     }
@@ -155,9 +157,11 @@ function prepareExpeditionOrigin(world: MasterWorld, reuse: boolean) {
 }
 export function deployR100Expedition(world: MasterWorld, definition: R100ExpeditionDefinition, searchSitePolicy?: R100SearchSitePolicy,
   frozenSupplyPolicy?: R100AutomaticSupplyPolicy, retry?: ExpeditionRetry,
-  perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>, stableReversal = false, districts?: RiftDistrictPolicy): {
+  perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>, stableReversal = false, districts?: RiftDistrictPolicy,
+  encounterLanes = false): {
   readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>> & { readonly patrolWindows: ReturnType<typeof findR100PatrolWindows> };
   readonly searchSites?: readonly R100SearchSitePlacement[];
+  readonly placeAtForks?: (layout: GeneratedRiftLayout) => GeneratedRiftLayout;
 } {
   const base = world.layout, origin = retry?.origin ?? prepareExpeditionOrigin(world, !!retry);
   if (retry) retry.origin = origin;
@@ -376,7 +380,16 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
     kindlingNodes, contaminantNodes, enemySpawns: enemies,
     contaminationDraw: { forms: [...enemies.map(enemy => enemy.form!), ...world.pollution.forms], warnings: [] } };
   const placements = searchSites ? [...kindlingNodes, ...contaminantNodes].map(node => searchSites.placement(node.id, node.position)) : undefined;
-  return { layout, ...(placements ? { searchSites: placements } : {}), diagnostics: { reachableBodySeats: field.distance.reduce((sum, distance) => sum + Number(Number.isFinite(distance)), 0),
+  const hunt = definition.hunt;
+  // The added perimeter and buildings have different support and sight. Never
+  // reuse the pre-furnishing graph for travel through the finished island.
+  let streets: ExpeditionGraph | undefined;
+  const placeAtForks = encounterLanes && hunt?.version === 2 && hunt.patrol.grade === 'severe'
+    ? (furnished: GeneratedRiftLayout) => placeSideWatches(furnished, world, hunt.patrol, hunt.encounters,
+        patrolWindows, perimeter?.space.margin, pollutionDistance,
+        (walk, supports, source, effort) => routes(streets ??= expeditionGraph(walk, supports), source, Infinity, effort).parent)
+    : undefined;
+  return { layout, ...(placeAtForks ? { placeAtForks } : {}), ...(placements ? { searchSites: placements } : {}), diagnostics: { reachableBodySeats: field.distance.reduce((sum, distance) => sum + Number(Number.isFinite(distance)), 0),
     extractionRoutePx: field.distance[cellOf(grid, base.extractionPoint.position)], maximumExtraTravelPx: maxDistance, directReturnRoutePx: directReturn,
     nodes: chosen.map(item => ({ id: `${item.kind}/${item.tier}`, minimumExtraTravelPx: item.seat.distance, approachRoutePx: item.seat.approachDistance, interactionSeats: item.seat.interactionSeats, pollutionDistancePx: item.seat.pollutionDistance })),
     patrolWindows, patrolWindowContract: '2400ms unalerted-route model, dry full-body station; live approach/pursuit verified separately',

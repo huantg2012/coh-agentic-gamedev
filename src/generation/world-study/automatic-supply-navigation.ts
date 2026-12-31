@@ -7,9 +7,9 @@ import type { R100AutomaticSupplyPolicy } from './automatic-supply-policy';
 const directions = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 /** All outbound, return and supply searches on an admitted terrain use
  * this same 20px body and direction order. Never share it across terrain rolls. */
-export function expeditionGraph(grid: TileGrid) {
+export function expeditionGraph(grid: TileGrid, seats: Uint8Array = nativeBodySeats(grid)) {
   const { cols, rows, tileSize } = grid, half = GAME_CONSTANTS.PLAYER.BODY_SIZE / 2;
-  const seats = nativeBodySeats(grid), edges = new Uint8Array(cols * rows);
+  const edges = new Uint8Array(cols * rows);
   const offsets = directions.map(([dx, dy]) => dy * cols + dx);
   const costs = directions.map(([dx, dy]) => Math.hypot(dx, dy) * tileSize);
   for (let cell = 0; cell < seats.length; cell++) {
@@ -22,7 +22,7 @@ export function expeditionGraph(grid: TileGrid) {
       // For a step shorter than the body width, supported endpoints cover
       // the entire axial sweep. Four supported corners cover a diagonal.
       // A missing corner still requires the original exact displacement test.
-      const covered = tileSize <= 2 * half && (!dx || !dy || seats[cell + dx] && seats[cell + dy * cols]);
+      const covered = !grid.surface && tileSize <= 2 * half && (!dx || !dy || seats[cell + dx] && seats[cell + dy * cols]);
       if (covered || bodyDisplacementFraction(grid, position, half, half, dx * tileSize, dy * tileSize) >= 1)
         edges[cell]! |= 1 << dir;
     }
