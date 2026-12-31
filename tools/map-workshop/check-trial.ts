@@ -19,6 +19,10 @@ import { workshopCohort } from './cohort';
 import { readDraft, serialize, sourceOf } from '@/dev/map-workshop/draft';
 import { applyPatrolLine, changesPanel } from '@/dev/map-workshop/patrol-changes';
 import { draftPatrols } from '@/dev/map-workshop/draft-patrols';
+import { weatherSpots } from '@/dev/map-workshop/weather-spots';
+import { footstepScale, weatherAt } from '@/generation/world-study/rift-weather';
+import { keeperEyeHeight } from '@/config/rift-distance';
+import { floorHeight } from '@/generation/world-study/rift-surface';
 import {
   cell,
   center,
@@ -66,6 +70,26 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   const check = inspect(base);
   assert.deepEqual(Array.from(check.invalid), []);
   assert.deepEqual(check.issues, []);
+  const spots = weatherSpots(base, check);
+  if (generation.weather?.cycle) {
+    const rooms = facilities(base).filter((p) => p.type === 'building');
+    assert.equal(spots.length, 2 + rooms.length * 2);
+    assert.equal(spots.find((p) => p.id === 'over')!.layer, 1);
+    assert.equal(spots.find((p) => p.id === 'under')!.shelter, 'bridge');
+    assert.equal(spots.filter((p) => p.shelter === 'roof').length, rooms.length);
+    for (const p of spots) {
+      if (p.layer === undefined) {
+        assert(p.id.startsWith('roof-') && p.dz < 0 && !p.shelter);
+        continue;
+      }
+      assert(check.accessible(p, p.layer));
+      assert.equal(p.altitude, floorHeight(check.surface, p.x, p.y, p.layer) + keeperEyeHeight);
+      assert.equal(
+        footstepScale(check.surface, p.x, p.y, p.layer, 23100),
+        p.shelter ? 1 : weatherAt(base.weather, 23100).footstep,
+      );
+    }
+  } else assert.equal(spots.length, 0);
   assert(check.route.length && check.upper && check.districts?.main && check.districts.detour);
   assert.deepEqual(regenerateRelief(base, check).heights, base.heights);
   const untouched = JSON.stringify(serialize(base));
@@ -130,6 +154,7 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   const removed = editFacility(base, bridge.id, 'toggle');
   const noBridge = compileTrial(wire, JSON.stringify(serialize(removed)));
   assert.equal(noBridge.map.native.surface.decks.length, 0);
+  assert(!weatherSpots(removed, inspect(removed)).some((p) => p.id === 'over' || p.id === 'under'));
   assert.equal(trial.map.native.surface.decks.length, 1);
   const missing = editFacility(base, bridge.id, { x: 0, y: 0 });
   assert.throws(() => compileTrial(wire, JSON.stringify(serialize(missing))), /超出地图边界.*X 0/);

@@ -6,6 +6,7 @@ import { bindStructureWeather, buildRiftStructures } from '@/systems/crystal/rif
 import { precipitation } from '@/systems/crystal/precipitation';
 import { weatherAt } from '@/generation/world-study/rift-weather';
 import { updateForecast } from './weather-panel';
+import { localWeather, type WeatherSpot } from './weather-spots';
 import { draftSurface, type Facility } from './facilities';
 import { forestRock } from '@/systems/crystal/forest';
 import { colors, type Field } from './model';
@@ -207,6 +208,7 @@ export function createPreview(host: HTMLElement) {
     frame = 0,
     fit = true;
 
+  let spot: WeatherSpot | undefined;
   let construction: ReturnType<typeof draftSurface>;
   let finish: ReturnType<typeof bindStructureWeather> | undefined;
   const weather = precipitation(scene, true);
@@ -243,6 +245,12 @@ export function createPreview(host: HTMLElement) {
     );
     if (w.cycle && (time - sampleTime >= 80 || sampleTime < 0 || !playing)) {
       updateForecast(w, ms, playing);
+      const exposure = document.getElementById('front-exposure');
+      if (exposure && spot) {
+        exposure.hidden = false;
+        const line = localWeather(spot, front);
+        if (exposure.textContent !== line) exposure.textContent = line;
+      }
       sampleTime = time;
     }
     if (playing && w.sky !== 'clear' && (w.cycle || !reduced.matches)) schedule();
@@ -254,22 +262,27 @@ export function createPreview(host: HTMLElement) {
   function refreshPins() {
     scene.remove(symbols);
     clear(symbols);
-    symbols = markers(field!, inside);
+    symbols = spot ? new T.Group() : markers(field!, inside);
     scene.add(symbols);
     renderer.shadowMap.needsUpdate = true;
   }
-  function view(eye: boolean) {
+  function view(eye: boolean, place?: WeatherSpot) {
     if (!field) return;
+    spot = place;
     const spawn = field.pins.find((p) => p.kind === 'spawn');
-    inside = !!spawn && eye;
-    fit = !inside;
-    camera.fov = inside ? 69 : 36;
+    inside = !!place || (!!spawn && eye);
+    camera.fov = place && place.layer === undefined ? 49 : inside ? 69 : 36;
     camera.updateProjectionMatrix();
     orbit.enablePan = orbit.enableZoom = !inside;
     orbit.maxPolarAngle = inside ? Math.PI - 0.05 : Math.PI / 2 - 0.04;
     orbit.minDistance = inside ? 0.01 : 36;
     orbit.maxDistance = span * 15;
-    if (inside && spawn) {
+    if (place) {
+      // Rotate around a point immediately in front of the eye. A long
+      // orbit arm would take the viewer through the doorway or rail.
+      camera.position.set(place.x, place.altitude, place.y);
+      orbit.target.copy(camera.position).add(new T.Vector3(place.dx, place.dz, place.dy).setLength(0.1));
+    } else if (inside && spawn) {
       const { x, y } = spawn;
       camera.position.set(x, heightAt(field, x, y) + keeperEyeHeight, y);
       orbit.target.copy(camera.position).add(new T.Vector3(0.1, -0.012, 0));
@@ -296,6 +309,7 @@ export function createPreview(host: HTMLElement) {
       camera.position.copy(back).multiplyScalar(d).add(orbit.target);
     }
     orbit.update();
+    fit = !inside;
     refreshPins();
     schedule();
   }
@@ -314,7 +328,7 @@ export function createPreview(host: HTMLElement) {
     schedule();
   }
 
-  function update(next: Field) {
+  function update(next: Field, place?: WeatherSpot) {
     const changed = next.record !== field?.record;
     const rebuild =
       changed ||
@@ -345,7 +359,9 @@ export function createPreview(host: HTMLElement) {
       clock = 0;
       last = 0;
       playing = !reduced.matches;
-      view(false);
+    }
+    if (changed || place?.id !== spot?.id || (place && rebuild)) {
+      view(false, place);
     } else if (rebuild || pinsChanged) {
       if (inside) {
         const spawn = next.pins.find((pin) => pin.kind === 'spawn');

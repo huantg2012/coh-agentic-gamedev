@@ -66,6 +66,36 @@ try {
     await until(base.weather.intensity + base.weather.cycle.swing);
     assert.equal(await page.textContent('#front-toggle'), '播放');
     await shot('panel');
+    const locations = page.locator('#front-location');
+    const options = await locations.locator('option').evaluateAll((list) => list.map((el) => el.value));
+    const site = async (id, message) => {
+      const value = options.find((v) => v.startsWith(id));
+      assert(value, id);
+      await locations.selectOption(value);
+      await page.waitForFunction(
+        (s) => document.querySelector('#front-exposure')?.textContent.includes(s),
+        message,
+      );
+      assert(await page.locator('#legend').isHidden());
+      assert.equal(await page.textContent('#front-toggle'), '播放');
+      await shot(id);
+    };
+    await site('over', '露天');
+    const hearing = (mask) =>
+      Math.round(100 - ((base.weather.intensity + base.weather.cycle.swing) * mask) / 100);
+    assert((await page.textContent('#front-exposure')).includes(hearing(base.weather.cycle.mask) + '%'));
+    await site('under', '桥下遮蔽');
+    assert((await page.textContent('#front-exposure')).includes('100%'));
+    await site('inside', '屋内遮蔽');
+    assert((await page.textContent('#front-exposure')).includes('100%'));
+    await site('roof', '屋顶俯视');
+    assert(!(await page.textContent('#front-exposure')).includes('听距'));
+    assert.deepEqual((await save()).draft, base);
+    assert(await page.locator('#undo').isDisabled());
+    await page.click('#fit');
+    assert.equal(await locations.inputValue(), '');
+    assert(await page.locator('#legend').isVisible());
+    await locations.selectOption('over');
     await page.click('#front-use');
     await page.waitForSelector('#phase');
     assert.equal(await page.inputValue('#phase'), '50');
@@ -74,6 +104,11 @@ try {
     await page.click('#redo');
     await page.fill('#period', '52');
     await page.fill('#mask', '18');
+    assert.equal(await locations.inputValue(), 'over');
+    await page.waitForFunction(
+      (n) => document.querySelector('#front-exposure')?.textContent.includes(n + '%'),
+      hearing(18),
+    );
     await page.fill('#front-clock', '26');
     await until(base.weather.intensity - base.weather.cycle.swing);
     await page.click('[data-front=start]');
@@ -125,9 +160,11 @@ try {
       assert.equal(await page.inputValue('#phase'), '50');
       await page.click('#last-walk');
       await page.locator('#walk-clock').press('Home');
-      await page.waitForFunction(() => document.getElementById('walk-reading')?.textContent.includes('脚步听距'));
+      await page.waitForFunction(() =>
+        document.getElementById('walk-reading')?.textContent.includes('脚步听距'),
+      );
       const reading = await page.locator('#walk-reading').innerText();
-      assert.match(reading,/露天 · 脚步听距 \d{1,2}%/);
+      assert.match(reading, /露天 · 脚步听距 \d{1,2}%/);
       await shot('record');
     }
     assert.deepEqual(errors, []);

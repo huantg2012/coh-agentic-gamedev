@@ -997,3 +997,12 @@ summary {
   background: #372c1e;
   border-color: #ad8957;
 }
+
+#front-exposure {
+  margin: -4px 0 12px;
+  color: var(--sea);
+  font-size: 13px;
+}
+#front-location {
+  text-overflow: ellipsis;
+}

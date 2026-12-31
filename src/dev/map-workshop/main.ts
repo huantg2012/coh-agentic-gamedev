@@ -46,6 +46,7 @@ import {
   type Inspection,
 } from './terrain';
 import { publishWeather } from './weather-publish';
+import { weatherSpots, type WeatherSpot } from './weather-spots';
 import { nearby, Plan, visible, type Layers } from './plan';
 import {
   brushes,
@@ -114,6 +115,7 @@ let preview: ReturnType<typeof createPreview> | undefined;
 let loadingPreview = false;
 let stopPlayback: (() => void) | undefined;
 let focus: Facility | undefined;
+let weatherSpot: WeatherSpot | undefined;
 const past: Field[] = [],
   future: Field[] = [];
 let selected = '',
@@ -189,7 +191,7 @@ async function showModel() {
       if (!state.model) return;
       preview = createPreview(el('preview'));
     }
-    preview.update(shown());
+    preview.update(shown(), weatherSpot);
     if (focus) {
       preview.focus(focus);
       focus = undefined;
@@ -305,6 +307,15 @@ function refresh() {
         : (early ? '修订 ' + f.record.revision + ' 早期预览' : '独立草案') + (unsaved() ? '　/　尚未导出' : '　/　已保存');
   el('legend').innerHTML = step() < 2 ? '' : legend(layers(), model);
   el('panel').innerHTML = panelHTML(f, state, check);
+  const locations = document.querySelector<HTMLSelectElement>('#front-location');
+  if (locations) {
+    const available = weatherSpots(f, check);
+    for (const place of available) locations.add(new Option(place.name, place.id));
+    weatherSpot = available.find((place) => place.id === weatherSpot?.id);
+    locations.value = weatherSpot?.id ?? '';
+    locations.disabled = !available.length;
+  } else weatherSpot = undefined;
+  el('legend').hidden = !!weatherSpot;
   const walk = !state.comparing && walkthroughs.get(f);
   const reviewing = state.stage === 'survey' && state.analysis === 'walk';
   const lastWalk = button('last-walk');
@@ -370,6 +381,10 @@ function refresh() {
   }
   el('readout').textContent = model ? '三维示意 · 等比例高度' : '俯视 · 世界像素';
   el('help').textContent = model ? '左键旋转　右键平移　滚轮缩放' : '右键平移　滚轮缩放　Esc 取消';
+  if (weatherSpot) {
+    el('readout').textContent = weatherSpot.name;
+    el('help').textContent = '拖动转头　看全图退出定点观察';
+  }
   if (model) void showModel();
   else draw();
 }
@@ -615,10 +630,20 @@ function view(model: boolean) {
 }
 button('plan').onclick = () => view(false);
 button('model').onclick = () => view(true);
-button('eye').onclick = () => preview?.eye();
+function releaseWeatherSpot() {
+  if (!weatherSpot) return;
+  weatherSpot = undefined;
+  refresh();
+}
+button('eye').onclick = () => {
+  releaseWeatherSpot();
+  preview?.eye();
+};
 button('fit').onclick = () => {
-  if (state.model) preview?.reset();
-  else {
+  if (state.model) {
+    releaseWeatherSpot();
+    preview?.reset();
+  } else {
     plan.fit();
     draw();
   }
@@ -855,7 +880,7 @@ el('panel').oninput = (e) => {
   if (id === 'radius' || id === 'strength' || id === 'amplitude' || id === 'count') state[id] = n;
   else if (state.model && state.stage === 'weather') {
     if (id === 'phase') preview?.seek(0);
-    preview?.update({ ...draft, weather: changeWeather(draft.weather, id, n) });
+    preview?.update({ ...draft, weather: changeWeather(draft.weather, id, n) }, weatherSpot);
   }
 };
 el('panel').onchange = (e) => {
@@ -865,6 +890,10 @@ el('panel').onchange = (e) => {
     state.layers[dataset.layer as keyof Layers] = target.checked;
     clearSelection();
     refresh();
+  } else if (id === 'front-location') {
+    weatherSpot = weatherSpots(draft, check).find((place) => place.id === value);
+    refresh();
+    select(id).focus({ preventScroll: true });
   } else if (id === 'post') {
     state.post = Number(value);
     view(false);

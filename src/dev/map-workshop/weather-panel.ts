@@ -44,6 +44,9 @@ export function weatherControls(w: Weather, slider: Slider, view: boolean) {
     heading +
     '</p>' +
     picker +
+    (c && view
+      ? '<label class="row">观察位置<select id="front-location"><option value="">自由查看</option></select></label><p id="front-exposure" hidden></p>'
+      : '') +
     forecast +
     (animated
       ? '<h4>一轮天气</h4>' +
