@@ -654,8 +654,8 @@ function startTrial({ near, layer, guide, spot }: {
   let entry: import('./trial').TrialStart | undefined;
   if (spot) {
     if (!preview) return;
-    const { clock } = preview.forecast();
-    const opening = weatherEntry(draft, spot, clock);
+    const { clock, look } = preview.forecast();
+    const opening = weatherEntry(draft, spot, clock, look);
     if (!opening) return;
     preview.seek(clock);
     file.weather = opening.weather;

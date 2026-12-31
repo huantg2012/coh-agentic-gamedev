@@ -25,7 +25,7 @@ import { workshopCohort } from './cohort';
 import { readDraft, serialize, sourceOf } from '@/dev/map-workshop/draft';
 import { applyPatrolLine, changesPanel } from '@/dev/map-workshop/patrol-changes';
 import { draftPatrols } from '@/dev/map-workshop/draft-patrols';
-import { weatherEntry, weatherSpots } from '@/dev/map-workshop/weather-spots';
+import { weatherEntry, weatherLook, weatherSpots } from '@/dev/map-workshop/weather-spots';
 import { phaseTime } from '@/dev/map-workshop/weather-panel';
 import { footstepScale, weatherAt } from '@/generation/world-study/rift-weather';
 import { keeperEyeHeight } from '@/config/rift-distance';
@@ -151,12 +151,26 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
     if (col) assert.equal(inspectable.length, 2 + 2 * Number(col('rooms')));
     for (const spot of inspectable) {
       const entry = weatherEntry(base, spot, phaseTime(base.weather, '50'));
+      const eye = { x: spot.x, z: spot.y };
       if (spot.layer === undefined) {
         assert(!entry && spot.id.startsWith('roof-'));
+        assert.equal(weatherLook(spot, eye, { x: spot.x + 1, z: spot.y }), undefined);
         starts.roof++;
         continue;
       }
       assert(entry);
+      const turn = (dx: number, dz: number) => weatherLook(spot, eye, { x: eye.x + dx, z: eye.z + dz });
+      const facing = (look: ReturnType<typeof weatherLook>) => weatherEntry(base, spot, 0, look)!.start.facing;
+      const initial = entry.start.facing;
+      assert.equal(facing(turn(spot.dx, spot.dy)), initial);
+      assert.equal(facing(turn(-spot.dx, -spot.dy)), { up: 'down', down: 'up', left: 'right', right: 'left' }[initial]);
+      assert.equal(facing(turn(-0.1, 1e-6)), 'left');
+      assert.equal(facing(turn(-0.1, -1e-6)), 'left');
+      assert.equal(facing(turn(0, -0.1)), 'up');
+      assert.equal(facing(turn(0, 0.1)), 'down');
+      assert.equal(facing(turn(0, 0)), initial);
+      assert.equal(facing({ id: 'previous', yaw: turn(-spot.dx, -spot.dy)!.yaw }), initial);
+      assert.equal(weatherLook(undefined, eye, { x: eye.x + 1, z: eye.z }), undefined);
       assert.equal(entry.start.layer, spot.layer);
       assert.equal(entry.weather.cycle?.phase, 50);
       const input = { ...serialize(base), weather: entry.weather };

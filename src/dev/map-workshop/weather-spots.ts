@@ -19,17 +19,31 @@ export interface WeatherSpot extends Vector2 {
   shelter?: ReturnType<typeof weatherShelter>;
 }
 
+/** OrbitControls aims from the eye at its target. World Z is map Y.
+ * Read the live turn only for a playable viewpoint, never an orbit or roof. */
+export function weatherLook(
+  spot: WeatherSpot | undefined,
+  eye: { x: number; z: number },
+  target: { x: number; z: number },
+) {
+  if (spot?.layer === undefined) return;
+  const dx = target.x - eye.x, dy = target.z - eye.z;
+  if (!(Math.hypot(dx, dy) > 1e-8)) return;
+  return { id: spot.id, yaw: Math.atan2(dy, dx) };
+}
+
 /** An inspection changes the local trial's opening conditions only. Weather
  * advances to the chosen phase, while patrols and pollution start anew. */
-export function weatherEntry(f: Field, spot: WeatherSpot, clock: number) {
+export function weatherEntry(f: Field, spot: WeatherSpot, clock: number, look?: ReturnType<typeof weatherLook>) {
   if (spot.layer === undefined || !f.weather.cycle) return;
+  const yaw = look?.id === spot.id ? look.yaw : Math.atan2(spot.dy, spot.dx);
   return {
     weather: startAt(f.weather, clock),
     start: {
       x: spot.x,
       y: spot.y,
       layer: spot.layer,
-      facing: quantizeFacing4(Math.atan2(spot.dy, spot.dx), 'right', 0),
+      facing: quantizeFacing4(yaw, 'right', 0),
     },
   };
 }

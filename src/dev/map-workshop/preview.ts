@@ -6,7 +6,7 @@ import { bindStructureWeather, buildRiftStructures } from '@/systems/crystal/rif
 import { precipitation } from '@/systems/crystal/precipitation';
 import { weatherAt } from '@/generation/world-study/rift-weather';
 import { updateForecast } from './weather-panel';
-import { localWeather, roofWeatherOrigin, type WeatherSpot } from './weather-spots';
+import { localWeather, roofWeatherOrigin, weatherLook, type WeatherSpot } from './weather-spots';
 import { draftSurface, type Facility } from './facilities';
 import { forestRock } from '@/systems/crystal/forest';
 import { createFieldLook, type LandMeshes } from './preview-field';
@@ -450,7 +450,7 @@ export function createPreview(host: HTMLElement) {
   return {
     update,
     focus,
-    forecast: () => ({ clock, playing }),
+    forecast: () => ({ clock, playing, look: weatherLook(spot, camera.position, orbit.target) }),
     seek(ms: number, play = false) {
       clock = ms;
       playing = play;
