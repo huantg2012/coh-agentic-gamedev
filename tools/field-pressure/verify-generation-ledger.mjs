@@ -52,6 +52,7 @@ function check(rows, expected, revision, count) {
     assert(map && !seen.has(revision + '/' + id), id);
     seen.add(revision + '/' + id);
     assert.equal(r.revision, String(revision));
+    if (revision === 16) assert.equal(map.watch_rule, r.grade === 'severe' ? '2' : '1', id + ' patrol rule');
     assert.deepEqual(
       [r.effectiveSeed, r.retries, r.identity],
       [map.effective_seed, map.attempt, map.identity],

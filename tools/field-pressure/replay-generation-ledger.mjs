@@ -15,14 +15,28 @@ const rows = ['final', 'compat'].flatMap((part) =>
     .map((line) => line.split(',').slice(0, 8)),
 );
 assert.equal(rows.length, 216);
+// Send the exact archive row to the R16 worker. The workshop reader also
+// checks world, grade, seed and identity before accepting the frozen weather.
+const archive = new Map();
+for (const suffix of ['', '-extra', '-holdout', '-independent', '-replication']) {
+  const table = new URL('../../docs/qa/rift-space-r16' + suffix + '.csv', import.meta.url);
+  const [header, ...lines] = readFileSync(table, 'utf8').trim().split(/\r?\n/);
+  const index = header.split(',').indexOf('identity');
+  for (const line of lines) {
+    const identity = line.split(',')[index];
+    assert(identity && !archive.has(identity), 'Missing or duplicate map identity ' + identity);
+    archive.set(identity, { identity, csv: header + '\n' + line });
+  }
+}
+assert.equal(archive.size, rows.filter(row => row[3] === '16').length);
 const revisions = [16, 15, 14];
 const keys = new Set();
 let failed = 0;
 for (const version of revisions) {
   const env = { ...process.env };
   delete env.RIFT_PROFILES;
-  if (version === 16) delete env.RIFT_REVISION;
-  else env.RIFT_REVISION = String(version);
+  // The R16 ledger also predates later changes to the live departure.
+  env.RIFT_REVISION = String(version);
   const child = fork(new URL('./generation-cost.mjs', import.meta.url), ['replay'], {
     cwd: root,
     execArgv: ['--expose-gc', '--import', 'tsx'],
@@ -37,8 +51,14 @@ for (const version of revisions) {
       const key = [world, grade, seed, rev].join('/');
       assert(!keys.has(key), 'Duplicate ' + key);
       keys.add(key);
+      const job = [world, grade, Number(seed)];
+      if (version === 16) {
+        const identity = expected[2];
+        assert(archive.has(identity), 'Missing archived weather for ' + key);
+        job.push(archive.get(identity));
+      }
       const next = once(child, 'message');
-      child.send([world, grade, Number(seed)]);
+      child.send(job);
       const [{ map, error }] = await Promise.race([next, ended]);
       if (error) throw Error(error);
       if ([rev, ...expected].join() !== map.join()) {

@@ -1,5 +1,9 @@
 // node tools/field-pressure/generation-cost.mjs /path/to/baseline [fixed | world:grade:seed ...] > results.csv
-// Optional RIFT_REVISION=14 or 15 for a frozen first-person recipe. The default is the live departure.
+// Without RIFT_REVISION, use each source tree's live departure.
+// RIFT_REVISION=14 or 15 selects the corresponding frozen first-person recipe.
+// RIFT_REVISION=16 selects the R16 ledger's patrols (severe rule 2, otherwise 1).
+// Direct timing uses each source tree's climate table. For the ledger's original
+// weather as well, run node tools/field-pressure/replay-generation-ledger.mjs.
 // Set RIFT_PROFILES to an absolute directory only for a separate CPU profile run.
 // Optional RIFT_MIDPOINT supplies a third source tree for a separate intermediate version.
 // A single coordinator alternates persistent, independent Node processes.
@@ -31,16 +35,32 @@ function resultHash(result) {
 
 // Optional CPU sampling, in a separate run from the comparison used for timing.
 const profileDir = process.env.RIFT_PROFILES;
+const revision = process.env.RIFT_REVISION;
+if (revision) assert(['14', '15', '16'].includes(revision), 'Expected RIFT_REVISION=14, 15 or 16');
 if (process.send) {
   const load = name => import(pathToFileURL(resolve('src/generation/' + name + '.ts')).href);
-  const { createR100ProductionRecipe, createR100AutomaticRecipe, createR100DistrictRecipe } = await load('world-study/r100-package');
+  const recipes = await load('world-study/r100-package');
   const { executeRiftGeneration } = await load('rift-generation-execute');
-  process.on('message', async ([world, grade, seed]) => {
+  // Old timing checkouts need neither the R16 factory nor the workshop.
+  const archive = revision === '16' && process.argv[2] === 'replay'
+    ? await import('../../src/dev/map-workshop/archive.ts') : undefined;
+  function recipeFor(world, grade, seed, record) {
+    if (!revision) return recipes.createR100ProductionRecipe(world, seed, grade);
+    if (revision === '14') return recipes.createR100AutomaticRecipe(world, seed, grade, true, true);
+    if (revision === '15') return recipes.createR100DistrictRecipe(world, seed, grade);
+    const rule = grade === 'severe' ? 2 : 1;
+    assert.equal(typeof recipes.createR100EnvironmentRecipe, 'function', 'Missing R16 environment factory');
+    const frozen = archive?.findArchivedMap(record.csv, { world, grade, seed }, record.identity);
+    if (frozen) assert.equal(frozen.watchRule, rule, record.identity);
+    const recipe = recipes.createR100EnvironmentRecipe(world, seed, grade, frozen?.weather, rule);
+    assert.equal(recipe.package.algorithmRevision, 16);
+    assert.equal(recipe.watchRule, rule);
+    return recipe;
+  }
+  process.on('message', async ([world, grade, seed, record]) => {
     try {
       global.gc();
-      const generation = process.env.RIFT_REVISION === '14' ? createR100AutomaticRecipe(world, seed, grade, true, true)
-        : process.env.RIFT_REVISION === '15' ? createR100DistrictRecipe(world, seed, grade)
-        : createR100ProductionRecipe(world, seed, grade);
+      const generation = recipeFor(world, grade, seed, record);
       const session = profileDir && new Session();
       if (session) {
         session.connect();
@@ -69,7 +89,6 @@ if (process.send) {
   const [baseline, ...selection] = process.argv.slice(2);
   assert(baseline, 'Supply the baseline directory with its own src, tsconfig.json, package.json and node_modules');
   if (profileDir) assert(profileDir === resolve(profileDir), 'Use an existing absolute directory for RIFT_PROFILES');
-  if (process.env.RIFT_REVISION) assert(['14', '15'].includes(process.env.RIFT_REVISION));
   const examples = ['crystal-fibre:low:156', 'cinder-ridge:medium:92', 'ruptured-film:medium:417',
     'cinder-ridge:severe:2', 'ruptured-film:severe:77', 'ruptured-film:severe:156'];
   const cases = selection[0] === 'fixed'
