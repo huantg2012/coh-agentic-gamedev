@@ -32,14 +32,22 @@ async function walk(leg) {
   else if (leg === 'under') points = [...route(deckPoint(d, 0, -side)), deckPoint(d, 0)];
   else if (leg === 'exit') points = [deckPoint(d, 0, side)];
   else {
-    const roof = surface.structures.find(b => b.kind === 'roof' && b.place === 'cache');
+    // The nearest stocked room to the same bridge exit is stable across all
+    // three legs even when the actual search node changes between worlds.
+    const {kindlingNodes,contaminantNodes}=s.devRuntime.world.layout;
+    const nodes=[...kindlingNodes,...contaminantNodes];
+    const rest=deckPoint(d,0,side);
+    const roof=surface.structures.filter(b=>b.kind==='roof' && nodes.some(({position:q})=>
+        Math.abs(q.x-b.x)<b.sizeX/2 && Math.abs(q.y-b.y)<b.sizeY/2))
+      .sort((a,b)=>dist(a,rest)-dist(b,rest))[0];
+    if(!roof)throw Error('No sheltered supply');
     const alongX = roof.sizeX > roof.sizeY;
     const at = n => ({ x: roof.x + (alongX ? n : 0), y: roof.y + (alongX ? 0 : n) });
     const half = Math.max(roof.sizeX, roof.sizeY) / 2;
     if (leg === 'shelter') {
-      points = route(at(-half - 72));
+      points = route(at(-half - 16));
       face = roof;
-    } else points = [at(leg === 'inside' ? 0 : half + 18)];
+    } else points = [at(leg === 'inside' ? 0 : half + 16)];
   }
   const layers = [layer()];
   let held = false, stopped = 0;

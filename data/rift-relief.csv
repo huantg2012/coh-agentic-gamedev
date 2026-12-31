@@ -1,4 +1,4 @@
-worldId,rise,scale,basinDepth,deckName,building,wallHeight,coverHeight
-crystal-fibre,48,205,35,盘根桥,结晶根窟,57,18
-cinder-ridge,75,168,42,运炭高架,装料棚,64,22
-ruptured-film,43,235,56,断舷栈桥,残存货舱,50,16
+worldId,rise,scale,basinDepth,deckName,building,wallHeight,coverHeight,siteRule
+crystal-fibre,48,205,35,盘根桥,结晶根窟,57,18,2
+cinder-ridge,75,168,42,运炭高架,装料棚,64,22,2
+ruptured-film,43,235,56,断舷栈桥,残存货舱,50,16,2

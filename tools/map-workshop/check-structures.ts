@@ -118,7 +118,7 @@ function rooms(s:RiftSurface) {
       }
     }
     const side=Math.sign(wide ? window.y-roof.y : window.x-roof.x);
-    const sight=(h:number,sign:number) => hit(meshes,at(0,28*sign,h),at(0,53*sign,h));
+    const sight=(h:number,sign:number) => hit(meshes,at(0,28*sign,h),at(0,(Math.min(roof.sizeX,roof.sizeY)/2+5)*sign,h));
     assert(sight(window.height-6,side),'missing sill');
     assert(!sight(keeperEyeHeight,side),'window obstructed');
     assert(sight(keeperEyeHeight,-side),'missing backing wall');

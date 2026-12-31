@@ -280,7 +280,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
     const fauna=recipe.crystalFamily ? populateCrystal(crystal!.layout,recipe.crystalFamily) : null;
     const populated=fauna?.layout ?? crystal?.layout ?? layout;
     const surface = recipe.districts && recipe.relief
-      ? compileRiftSurface(populated, recipe.districts, recipe.relief, geometrySeed, master.raster.cellHeight, crystal!.space.margin, deployed.diagnostics.patrolWindows)
+      ? compileRiftSurface(populated, recipe.districts, recipe.relief, geometrySeed, master.raster.cellHeight, crystal!.space.margin, deployed.diagnostics.patrolWindows, recipe.gradeDefinition.fieldSightPercent)
       : undefined;
     const finalLayout = surface ? {...populated, walkableMask:new TileGrid(populated.tileMap, surface)} : populated;
     if (surface) checkpoint();

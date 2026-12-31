@@ -141,10 +141,15 @@ function measureRoutes(map: ProductionMap, surface: RiftSurface) {
     if (key === 'depth') assert.equal(node.tier, 'deep');
     if (key === 'cache') assert.equal(node.tier, 'contested');
   }
+  const contains=(room:typeof rooms[number], p:Vector2,pad=0)=>
+    Math.abs(p.x-room.x)+pad<=room.sizeX/2 && Math.abs(p.y-room.y)+pad<=room.sizeY/2;
+  const indoors=nodes.filter(n=>n.tier!=='safe' && rooms.some(r=>contains(r,n.position,10)));
+  const anchored=indoors.filter(n=>plan.places.some(p=>p.nodeId===n.id));
   const main = plan.links.filter(l => l.route === 'main').flatMap(l => l.points);
   function walk(route: 'main' | 'detour') {
     let point: Vector2 = layout.spawnPoint, layer = 0, length = 0, shared = 0, separation = 0;
     const heights = [floorHeight(surface, point.x, point.y)];
+    let inside=false, under=false;
     const stops = new Set<string>();
     for (const link of plan.links.filter(l => l.route === route)) {
       assert(link.points.length >= 2 && gap(point, place(link.from)) === 0 && gap(point, link.points[0]!) === 0);
@@ -160,6 +165,9 @@ function measureRoutes(map: ProductionMap, surface: RiftSurface) {
           layer = surfaceLayerStep(surface, from, next, layer);
           assert(layer >= 0, 'Layer sweep ' + route + ' ' + JSON.stringify({ from, next }));
           heights.push(floorHeight(surface, next.x, next.y, layer));
+          if(rooms.some(r=>contains(r,next)))inside=true;
+          if(!layer && surface.decks.some(d=>Math.abs(d.x-next.x)<(d.axis==='x'?d.span:d.halfWidth) &&
+              Math.abs(d.y-next.y)<(d.axis==='x'?d.halfWidth:d.span)))under=true;
           const distance = distanceFromRoad(next, main);
           if (distance <= 20) shared += span / steps;
           separation = Math.max(separation, distance);
@@ -175,7 +183,7 @@ function measureRoutes(map: ProductionMap, surface: RiftSurface) {
     assert.equal(gap(point, layout.extractionPoint.position), 0);
     assert(route === 'main' ? stops.has('cache') : stops.has('landmark') && stops.has('depth'));
     const relief = Math.max(...heights) - Math.min(...heights);
-    return { length, separation, shared, relief };
+    return { length, separation, shared, relief,inside,under };
   }
   const short = walk('main'), deep = walk('detour');
   return {
@@ -184,7 +192,9 @@ function measureRoutes(map: ProductionMap, surface: RiftSurface) {
     separation_m: metres(deep.separation), depth_from_main_m: metres(distanceFromRoad(place('depth'), main)),
     main_relief_m: metres(short.relief), branch_relief_m: metres(deep.relief),
     decks: surface.decks.length, structures: surface.structures.length,
-    rooms: rooms.length, supply_cover: surface.structures.filter(p => p.kind === 'supply').length,
+    rooms: rooms.length, sheltered:indoors.length, sheltered_stops:anchored.length,
+    main_indoors:short.inside, branch_indoors:deep.inside, main_under:short.under, branch_under:deep.under,
+    supply_cover: surface.structures.filter(p => p.kind === 'supply').length,
     patrols: layout.enemySpawns.length, nodes: nodes.length, stations: patrolWindows.length,
     reachable_ground_m2: groundArea,
     cache: place('cache').nodeId, landmark: place('landmark').nodeId, depth: place('depth').nodeId,

@@ -5,15 +5,23 @@ import { buildDistrictPlan, type RiftDistrictPolicy } from './rift-districts';
 import { makeRelief, type RiftReliefPolicy } from './rift-relief';
 import { packSurface, type RiftSurface } from './rift-surface';
 
-export function compileRiftSurface(layout: GeneratedRiftLayout, districts: RiftDistrictPolicy, relief: RiftReliefPolicy,
-  seed: number, rockHeights: Float32Array, margin: Float32Array, stations:readonly R100PatrolWindow[]): RiftSurface {
+export function compileRiftSurface(
+  layout: GeneratedRiftLayout,
+  districts: RiftDistrictPolicy,
+  relief: RiftReliefPolicy,
+  seed: number,
+  rockHeights: Float32Array,
+  margin: Float32Array,
+  stations: readonly R100PatrolWindow[],
+  sightPercent = 100,
+): RiftSurface {
   const plan = buildDistrictPlan(districts, layout, seed);
-  const {structures,decks} = planFacilities(layout, plan, relief, margin, stations);
+  const { structures, decks } = planFacilities(layout, plan, relief, margin, stations, sightPercent);
   if (!decks.length) throw Error(`地形 ${seed} 的${plan.name}缺少两端都可上桥的${relief.deckName}。`);
-  if (!structures.some(p => p.kind === 'roof'))
+  if (!structures.some((p) => p.kind === 'roof'))
     throw Error(`地形 ${seed} 的${plan.name}无法安放双开口${relief.building}。`);
   const heights = makeRelief(layout.tileMap, plan, relief, seed, decks);
-  return packSurface(layout,plan,heights,rockHeights,structures,decks);
+  return packSurface(layout, plan, heights, rockHeights, structures, decks);
 }
 
 /** Hash the quantized terrain without converting the typed arrays to
@@ -21,5 +29,5 @@ export function compileRiftSurface(layout: GeneratedRiftLayout, districts: RiftD
 export function surfaceReceipt(s: RiftSurface) {
   let heights = 2166136261;
   for (const h of s.heights) heights = Math.imul(heights ^ Math.round(h * 1024), 16777619);
-  return { heights:heights >>> 0, districts:s.districts, structures:s.structures, decks:s.decks };
+  return { heights: heights >>> 0, districts: s.districts, structures: s.structures, decks: s.decks };
 }

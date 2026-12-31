@@ -83,14 +83,18 @@ export function facilities(f: Field): Facility[] {
   for (const p of f.surface.structures) {
     if (p.kind === 'roof') {
       const district = f.surface.districts.places.find((q) => q.id === p.place);
+      const cargo = f.pins.find((q) => q.id === p.place);
+      const number = list.filter((q) => q.type === 'building').length + 1;
       add(
         'room-' + p.place,
-        (district?.name ?? p.place) + ' · ' + (f.reliefPolicy?.building ?? '设施'),
+        (district?.name ?? (cargo?.name ?? '库房') + ' ' + number) +
+          ' · ' +
+          (f.reliefPolicy?.building ?? '设施'),
         'building',
         p,
         p.sizeX,
         p.sizeY,
-        f.surface.structures.filter((q) => q.place === p.place),
+        f.surface.structures.filter((q) => q.place === p.place && q.kind !== 'supply'),
       );
     }
     if (p.kind === 'supply') {
