@@ -405,6 +405,11 @@ summary {
   margin: 14px 0;
   font-variant-numeric: tabular-nums;
 }
+.phase-times select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
 .phase-times > div {
   display: flex;
   justify-content: space-between;
@@ -422,6 +427,11 @@ summary {
 #receipt li {
   padding-block: 8px;
   border-top: 1px solid var(--line);
+}
+#receipt li strong span {
+  margin-left: 0.7em;
+  white-space: nowrap;
+  font-weight: 400;
 }
 #receipt li:last-child strong {
   color: var(--sea);

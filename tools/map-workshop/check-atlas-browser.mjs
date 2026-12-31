@@ -448,6 +448,23 @@ try {
   );
   assert(Math.abs(weight - 100) < 0.05);
   assert.match(await steps.first().locator('strong').innerText(), /秒/);
+  const cost = page.locator('#cost-scope');
+  const note = page.locator('#receipt .phase-times [role="status"]');
+  assert.equal(await cost.locator('option').count(), 11);
+  await cost.selectOption({ label: '此前放弃的地形' });
+  assert.match(await note.innerText(), /前 4 张地形/);
+  assert.equal(await parts.filter({ hasText: '地图签名' }).count(), 0);
+  await cost.selectOption({ label: '最终地形' });
+  assert.match(await parts.first().innerText(), /地形与视线/);
+  assert.match(await parts.last().innerText(), /地图签名/);
+  await cost.selectOption({ index: 3 });
+  assert.match(await note.innerText(), /通往掩体的可行走路线过长/);
+  assert.equal(await parts.count(), 1);
+  await cost.selectOption({ index: 10 });
+  assert.match(await note.innerText(), /采用本方案/);
+  await cost.selectOption({ index: 0 });
+  assert.match(await note.innerText(), /100\.0%/);
+  assert.equal(await parts.count(), 7);
   if (process.env.ATLAS_CAPTURE) {
     await page.locator('.phase-times').evaluate((node) => node.scrollIntoView({ block: 'center' }));
     await page.screenshot({ path: process.env.ATLAS_CAPTURE });

@@ -1,7 +1,7 @@
 import { earlyPreview } from './draft';
 import { changesPanel } from './patrol-changes';
 import { searchReviewPanel, type SearchSelection } from './search-review';
-import { duration, type generationTiming } from './generation-timing';
+import { duration, generationScopes, type generationTiming } from './generation-timing';
 import { generationReport } from './generation-report';
 import { colors, isEnemy, labels, type Field, type Kind } from './model';
 import { publishPanel } from './weather-publish';
@@ -386,17 +386,36 @@ export function receipt(
   if (timing && ms > 0) {
     const chart = document.createElement('div');
     chart.className = 'phase-times';
+    const scopes = generationScopes(timing, report?.steps ?? []);
     const head = document.createElement('b');
-    head.textContent = '生成线程分项 · 含未采用的方案';
+    head.textContent = '生成线程分项';
     chart.append(head);
-    for (const { title, ms: elapsed } of timing.phases) {
-      const bar = document.createElement('div');
-      const value = document.createElement('span');
-      value.textContent = duration(elapsed);
-      bar.style.setProperty('--share', ((elapsed / ms) * 100).toFixed(2) + '%');
-      bar.append(title, value);
-      chart.append(bar);
+    const note = document.createElement('p');
+    note.setAttribute('role', 'status');
+    if (scopes.length > 1) {
+      const picker = document.createElement('select');
+      picker.id = 'cost-scope';
+      picker.setAttribute('aria-label', '统计哪些生成尝试');
+      scopes.forEach(({ label }, i) => picker.add(new Option(label, String(i))));
+      picker.onchange = () => showScope(picker.selectedIndex);
+      chart.append(picker);
     }
+    chart.append(note);
+    function showScope(index: number) {
+      const { phases, note: detail } = scopes[index]!;
+      const total = phases.reduce((n, part) => n + part.ms, 0);
+      note.textContent = duration(total) + ' · 占生成时间 ' + ((total / ms) * 100).toFixed(1) + '%。' + detail;
+      chart.querySelectorAll('div').forEach((bar) => bar.remove());
+      for (const { title, ms: elapsed } of phases) {
+        const bar = document.createElement('div');
+        const value = document.createElement('span');
+        value.textContent = duration(elapsed);
+        bar.style.setProperty('--share', (total ? (elapsed / total) * 100 : 0).toFixed(2) + '%');
+        bar.append(title, value);
+        chart.append(bar);
+      }
+    }
+    showScope(0);
     el('receipt').append(chart);
   }
   if (report) {
@@ -409,7 +428,9 @@ export function receipt(
       seeds.textContent =
         '地形 ' + step.geometry + (step.content === undefined ? '' : '　内容 ' + step.content);
       if (timing?.attempts.length === report.steps.length) {
-        line.append('　' + duration(timing.attempts[index]!));
+        const elapsed = document.createElement('span');
+        elapsed.textContent = duration(timing.attempts[index]!);
+        line.append(elapsed);
       }
       row.append(line, seeds);
       if (step.reason) {
