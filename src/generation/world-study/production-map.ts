@@ -65,6 +65,10 @@ export interface WorldProductionMap {
     readonly hostTileSize: number;
     readonly reachableBodySeats: number;
     readonly extractionRoutePx: number;
+    /** Dry, reachable 2.4s search intervals rechecked against the furnished terrain. */
+    readonly searchWindows?: readonly import('./r100-patrol-windows').R100PatrolWindow[];
+    /** Recomputed only if furnishing required another physical search station. */
+    readonly searchCoverage?: Readonly<Record<string, unknown>>;
     /** Only the original patrols moved after furnishing, for authoring comparisons. */
     readonly replacedPatrols?: readonly import('@/types/map-types').EnemySpawnData[];
     readonly conditions?: ResolvedWorldConditions;

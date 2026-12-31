@@ -291,7 +291,12 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
       ? compileRiftSurface(populated, recipe.districts, recipe.relief, geometrySeed, master.raster.cellHeight, crystal!.space.margin, deployed.diagnostics.patrolWindows, recipe.gradeDefinition.fieldSightPercent, recipe.weather)
       : undefined;
     const furnished = surface ? {...populated, walkableMask:new TileGrid(populated.tileMap, surface)} : populated;
-    const finalLayout = deployed.placeAtForks?.(furnished) ?? furnished;
+    const resolved = deployed.finishDeployment?.(furnished);
+    const finalLayout = resolved?.layout ?? furnished;
+    const searchWindows = resolved?.searchWindows;
+    const searchCoverage = resolved?.searchCoverage;
+    const reviewed = searchWindows && searchWindows !== deployed.diagnostics.patrolWindows
+      ? { searchWindows, ...(searchCoverage ? { searchCoverage } : {}) } : undefined;
     const replacedPatrols = finalLayout !== furnished
       ? furnished.enemySpawns.filter((post, i) => post !== finalLayout.enemySpawns[i])
       : undefined;
@@ -303,7 +308,8 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
       metadata:{world:recipe.package.id,space:recipe.nativeDefinition.id,contentFragmentTypeId:recipe.contentFragmentTypeId,
         requestedSeed:recipe.requestedSeed,effectiveSeed:layout.seed,attempt,rejected,
         ...(replacedPatrols?.length ? {replacedPatrols} : {}),
-        signature:checkpointChecksum({recipe,geometry:master.diagnostics.geometryFingerprint,content:deployed.diagnostics,nativeSpatial:diagnostics.nativeSpatial,...(surface ? {surface:surfaceReceipt(surface)} : {})}),
+        ...(searchWindows ? {searchWindows} : {}), ...(searchCoverage ? {searchCoverage} : {}),
+        signature:checkpointChecksum({recipe,geometry:master.diagnostics.geometryFingerprint,content:deployed.diagnostics,nativeSpatial:diagnostics.nativeSpatial,...(surface ? {surface:surfaceReceipt(surface)} : {}), ...(reviewed ? {reviewed} : {})}),
         bodySize:20,supportTileSize:8,hostTileSize:32,reachableBodySeats:Number(deployed.diagnostics.reachableBodySeats),extractionRoutePx:extraction.pathDistancePx}}};
   }catch(error){
     const reason=error instanceof Error?error.message:String(error);

@@ -67,7 +67,8 @@ function sees(world: Pick<MasterWorld, 'sight'>, track: Track, point: Readonly<V
 
 export function findR100PatrolWindows(world: MasterWorld, enemies: readonly EnemySpawnData[],
   nodes: readonly { readonly id: string; readonly position: Readonly<Vector2> }[],
-  canReach?: (position: Readonly<Vector2>) => boolean, stableReversal = false): readonly R100PatrolWindow[] {
+  canReach?: (position: Readonly<Vector2>) => boolean, stableReversal = false,
+  finished?: Pick<MasterWorld, 'sight'>): readonly R100PatrolWindow[] {
   if (enemies.some(enemy => enemy.patrol.mode === 'static' || enemy.patrol.waypoints.length < 2)) return [];
   const tracks = enemies.map(spawn => ({
     track: createPatrolTrack(spawn),
@@ -108,7 +109,10 @@ export function findR100PatrolWindows(world: MasterWorld, enemies: readonly Enem
         nearby.push(track);
       }
       for (const seat of item.seats) {
-        seat.elapsed = nearby.some(track => sees(world, track, seat.position)) ? 0 : seat.elapsed + STEP_MS;
+        // When rechecking after construction a single continuous interval
+        // must survive both ray tests. Two disjoint gaps are not usable.
+        seat.elapsed = nearby.some(track => sees(world, track, seat.position)
+          || (finished && sees(finished, track, seat.position))) ? 0 : seat.elapsed + STEP_MS;
         if (seat.elapsed < WINDOW_MS) continue;
         windows.push({ id: item.node.id, seat: seat.position, startMs: elapsed - seat.elapsed, durationMs: seat.elapsed });
         item.done = true; break;

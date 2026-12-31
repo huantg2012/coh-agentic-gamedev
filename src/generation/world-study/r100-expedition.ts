@@ -3,6 +3,7 @@ import { planAutomaticSupply, type AutomaticSupplyPlan, type AutomaticSupplyAdmi
 import { automaticSupplyTravelEligible, type R100AutomaticSupplyPolicy } from './automatic-supply-policy';
 import { expeditionRoad, fieldPatrols } from './field-patrols';
 import { placeSideWatches } from './field-side-watches';
+import { finalizeSearchWindows, type FurnishedDeployment } from './field-search-windows';
 import { assignPatrolSpecies } from './crystal-fauna';
 import { findR100PatrolWindows } from './r100-patrol-windows';
 import { hasLineOfSight } from '@/utils/grid-raycast';
@@ -161,7 +162,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   encounterLanes = false): {
   readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>> & { readonly patrolWindows: ReturnType<typeof findR100PatrolWindows> };
   readonly searchSites?: readonly R100SearchSitePlacement[];
-  readonly placeAtForks?: (layout: GeneratedRiftLayout) => GeneratedRiftLayout;
+  readonly finishDeployment?: (layout: GeneratedRiftLayout) => FurnishedDeployment;
 } {
   const base = world.layout, origin = retry?.origin ?? prepareExpeditionOrigin(world, !!retry);
   if (retry) retry.origin = origin;
@@ -354,8 +355,8 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   const patrolWindows = findR100PatrolWindows(definition.hunt ? { ...world, sight: grid } : world, enemies, searchable,
     spatial ? point => Number.isFinite(field.distance[cellOf(grid, point)]) : undefined, stableReversal);
   if (patrolWindows.length !== searchable.length) throw new Error(`No complete search window: ${searchable.filter(node => !patrolWindows.some(window => window.id === node.id)).map(node => node.id).join(',')}`);
-  let automaticSupplyReceipt: Readonly<Record<string, unknown>> | undefined;
-  if (automaticSupply) {
+  function verifySupply(stations: typeof patrolWindows) {
+    if (!automaticSupply) return undefined;
     const paint = new Set(world.pollution.paintCells.map(point => `${Math.floor(point.x / 32)},${Math.floor(point.y / 32)}`));
     const admittedSeats: AutomaticSupplyAdmittedSeats[] = [...kindlingNodes, ...contaminantNodes].map(node => {
       const selected = automaticSupply!.selected.find(item => item.seat.position.x === node.position.x && item.seat.position.y === node.position.y)!;
@@ -363,7 +364,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
       // non-safe node. Using that real station is deliberately conservative;
       // other visible positions must not impersonate completable searches.
       const points = node.tier === 'safe' ? selected.seat.interactionCells.map(cell => center(grid, cell))
-        : patrolWindows.filter(window => window.id === node.id).map(window => window.seat);
+        : stations.filter(window => window.id === node.id).map(window => window.seat);
       const cells = points.filter(point => {
         const cell = cellOf(grid, point), col = Math.floor(point.x / 32), row = Math.floor(point.y / 32);
         return Number.isFinite(field.distance[cell]) && bodyHasSupport(grid, point, HALF, HALF)
@@ -374,8 +375,9 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
       }).map(point => cellOf(grid, point));
       return { nodeId: node.id, position: node.position, cells };
     });
-    automaticSupplyReceipt = automaticSupply.verify(kindlingNodes, contaminantNodes, admittedSeats);
+    return automaticSupply.verify(kindlingNodes, contaminantNodes, admittedSeats);
   }
+  const automaticSupplyReceipt = verifySupply(patrolWindows);
   const layout: GeneratedRiftLayout = { ...base, recipeId: `r100-native-v3:${world.definition.id}`,
     kindlingNodes, contaminantNodes, enemySpawns: enemies,
     contaminationDraw: { forms: [...enemies.map(enemy => enemy.form!), ...world.pollution.forms], warnings: [] } };
@@ -383,18 +385,20 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   const hunt = definition.hunt;
   // The added perimeter and buildings have different support and sight. Never
   // reuse the pre-furnishing graph for travel through the finished island.
-  const placeAtForks = encounterLanes && hunt?.version === 2 && hunt.patrol.grade === 'severe'
+  const finishDeployment = encounterLanes && hunt?.version === 2
     ? (furnished: GeneratedRiftLayout) => {
         let streets: ExpeditionGraph | undefined;
-        return placeSideWatches(furnished, world, hunt.patrol, hunt.encounters,
+        const posted = hunt.patrol.grade !== 'severe' ? furnished : placeSideWatches(furnished, world, hunt.patrol, hunt.encounters,
           patrolWindows, perimeter?.space.margin, pollutionDistance,
           (walk, supports, source, effort) => {
             streets ??= expeditionGraph(walk, supports);
             return routes(streets, source, Infinity, effort).parent;
           }, field.distance);
+        return finalizeSearchWindows(posted, world, grid, patrolWindows, field.distance, pollutionDistance,
+          hunt.patrol, hunt.encounters, verifySupply);
       }
     : undefined;
-  return { layout, ...(placeAtForks ? { placeAtForks } : {}), ...(placements ? { searchSites: placements } : {}), diagnostics: { reachableBodySeats: field.distance.reduce((sum, distance) => sum + Number(Number.isFinite(distance)), 0),
+  return { layout, ...(finishDeployment ? { finishDeployment } : {}), ...(placements ? { searchSites: placements } : {}), diagnostics: { reachableBodySeats: field.distance.reduce((sum, distance) => sum + Number(Number.isFinite(distance)), 0),
     extractionRoutePx: field.distance[cellOf(grid, base.extractionPoint.position)], maximumExtraTravelPx: maxDistance, directReturnRoutePx: directReturn,
     nodes: chosen.map(item => ({ id: `${item.kind}/${item.tier}`, minimumExtraTravelPx: item.seat.distance, approachRoutePx: item.seat.approachDistance, interactionSeats: item.seat.interactionSeats, pollutionDistancePx: item.seat.pollutionDistance })),
     patrolWindows, patrolWindowContract: '2400ms unalerted-route model, dry full-body station; live approach/pursuit verified separately',
