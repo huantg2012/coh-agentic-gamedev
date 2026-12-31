@@ -8,6 +8,7 @@ import { weatherAt } from '@/generation/world-study/rift-weather';
 import { updateForecast } from './weather-panel';
 import { localWeather, roofWeatherOrigin, weatherLook, type WeatherSpot } from './weather-spots';
 import { facilityCamera } from './facility-camera';
+import { roomCutaway } from './room-cutaway';
 import { draftSurface, type Facility } from './facilities';
 import { forestRock } from '@/systems/crystal/forest';
 import { createFieldLook, type LandMeshes } from './preview-field';
@@ -406,10 +407,9 @@ export function createPreview(host: HTMLElement) {
       clear(buildings);
       // Keep the complete surface for precipitation, navigation and trials.
       // Change only the structure meshes, preserving the terrain and camera.
-      const model = construction && openRoom ? {
-        ...construction,
-        structures: construction.structures.filter(b => b.kind !== 'roof' || 'room-' + b.place !== openRoom),
-      } : construction;
+      const section = construction && openRoom ? roomCutaway(construction, openRoom) : undefined;
+      if (section) buildings.add(section.patch, section.edge);
+      const model = section?.model ?? construction;
       const parts = model ? buildRiftStructures(model) : [];
       for (const part of parts) buildings.add(part);
       finish = next.weather.cycle ? bindStructureWeather(parts) : undefined;

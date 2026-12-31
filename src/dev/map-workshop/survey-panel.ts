@@ -114,7 +114,7 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
       <button data-site-style="field" aria-pressed="${s.siteStyle === 'field'}">场景光照</button>
       <button data-site-style="plan" aria-pressed="${s.siteStyle === 'plan'}">测绘标记</button>
       ${pick.type === 'building' && !pick.hidden
-        ? `<button data-site-style="cut" title="只隐藏选中建筑的屋顶，屋内仍可避雨" aria-pressed="${s.siteStyle === 'cut'}">屋内剖视</button>`
+        ? `<button data-site-style="cut" title="只隐藏选中建筑的屋顶，青色标出实际遮雨范围，通行仍受墙体限制" aria-pressed="${s.siteStyle === 'cut'}">屋内剖视</button>`
         : ''}
     </div>` : ''}
     ${import.meta.env.DEV && !pick.hidden ? '<button class="near" id="trial-near">从设施旁试玩</button>' : ''}

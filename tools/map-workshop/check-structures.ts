@@ -14,6 +14,8 @@ import {
 import { buildRiftStructures } from '@/systems/crystal/rift-structures';
 import { editFacility, facilities, type Facility } from '@/dev/map-workshop/facilities';
 import { facilityCamera } from '@/dev/map-workshop/facility-camera';
+import { roomCutaway } from '@/dev/map-workshop/room-cutaway';
+import { weatherShelter } from '@/generation/world-study/rift-weather';
 import { fromProduction, type Field } from '@/dev/map-workshop/model';
 import riftSites from '@/dev/showroom/rift-sites.models';
 
@@ -143,6 +145,41 @@ function rooms(s:RiftSurface) {
     assert(sight(keeperEyeHeight,-side),'missing backing wall');
   }
   return roofs.length;
+}
+
+// A cutaway must preserve other roofs, walls and gameplay data. Compare
+// every shaded triangle against a real roof cell, including the perimeter.
+function checkCutaways(s: RiftSurface) {
+  const original = s.structures.slice();
+  const ceiling = s.ceiling.slice();
+  assert.equal(roomCutaway(s, 'bridge'),undefined);
+  for (const roof of original.filter(b => b.kind === 'roof')) {
+    const open = roomCutaway(s,'room-' + roof.place)!;
+    assert.deepEqual(open.model.structures, original.filter(b => b !== roof));
+    const points = open.patch.geometry.getAttribute('position');
+    const cells = new Map<number,number>();
+    for (let i=0; i<points.count; i+=3) {
+      const centre = new T.Vector3();
+      for (let j=i; j<i+3; j++) centre.add(new T.Vector3().fromBufferAttribute(points,j));
+      const {x,y,z} = centre.multiplyScalar(1/3);
+      assert.equal(weatherShelter(s,x,z,0),'roof');
+      near(y,groundHeight(s,x,z)+.24,'roof shelter height');
+      const slot = Math.floor(z/s.unit)*s.cols + Math.floor(x/s.unit);
+      cells.set(slot,1+(cells.get(slot) ?? 0));
+    }
+    assert(cells.size && open.edge.geometry.getAttribute('position').count > 0);
+    const bounds = (n: number,w: number) => [Math.floor((n-w/2)/s.unit),Math.ceil((n+w/2)/s.unit)] as const;
+    const [left,right] = bounds(roof.x,roof.sizeX), [top,bottom] = bounds(roof.y,roof.sizeY);
+    for (let z=top;z<bottom;z++) for(let x=left;x<right;x++) {
+      const slot = z*s.cols+x;
+      if (Number.isFinite(s.cover[slot])) assert.equal(cells.get(slot),8);
+      cells.delete(slot);
+    }
+    assert.equal(cells.size,0);
+    for(const part of [open.edge,open.patch]) {part.geometry.dispose();part.material.dispose();}
+  }
+  assert.deepEqual(s.structures, original);
+  assert.deepEqual(s.ceiling, ceiling);
 }
 
 // Archived standard variants are centred for the turntable. A split in the
@@ -288,6 +325,7 @@ for(const [world,seed] of [['crystal-fibre',156],['cinder-ridge',92],['ruptured-
   checkQuarterTurns(fromProduction({world,seed,grade:'low'},recipe,map,0));
   const s=map.native!.surface!;
   assert(s.decks.length);
+  checkCutaways(s);
   const dimensions = (kind: string) => exhibits.get('rift-sites/' + world + '/' + kind)!.getSize(new T.Vector3());
   near(dimensions('crossing').x, s.decks[0]!.halfLength * 2, world + ' span');
   near(dimensions('crossing').z, s.decks[0]!.halfWidth * 2, world + ' width');

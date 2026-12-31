@@ -431,7 +431,7 @@ function refresh() {
   } else el('help').textContent = model ? '左键旋转　右键平移　滚轮缩放' : '右键平移　滚轮缩放　Esc 取消';
   if (state.siteStyle) el('readout').textContent = state.siteStyle === 'field'
     ? '设施近景 · 场景光照' : '设施近景 · 测绘标记';
-  if (state.siteStyle === 'cut') el('readout').textContent = '屋内剖视 · 屋顶仍可遮雨';
+  if (state.siteStyle === 'cut') el('readout').textContent = '屋内剖视 · 青色区可遮雨';
   if (weatherSpot) {
     el('readout').textContent = weatherSpot.name;
     el('help').textContent = '拖动转头　看全图退出定点观察';
