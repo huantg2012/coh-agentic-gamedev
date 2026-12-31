@@ -37,7 +37,7 @@ export class EquipmentReadout {
   private trace = document.createElement('canvas');
   private ctx = this.trace.getContext('2d')!;
   private flags: HTMLDivElement[] = [];
-  constructor() {
+  constructor(private floorAt?: (x: number, y: number) => number) {
     this.trace.width = 1920;
     this.trace.height = 1280;
     this.ctx.scale(2, 2);
@@ -102,14 +102,14 @@ export class EquipmentReadout {
       if (!enemy.wound && !enemy.gearSlow && !aim) continue;
       const pos = enemy.position,
         height = CREATURE_BOUNDS['crystal-fibre/' + enemy.substrate + '/' + enemy.coverage]?.[0][4] ?? 27;
-      point.set(pos.x, Math.min(18, height * 0.7), pos.y).project(camera);
+      point.set(pos.x, (pos.elevation ?? 0) + Math.min(18, height * 0.7), pos.y).project(camera);
       if (point.z <= -1 || point.z >= 1 || Math.abs(point.x) > 0.994 || Math.abs(point.y) > 0.99) continue;
       if (enemy.id === aim?.intercept?.enemy) displaced = true;
       if (hit?.alertRadius) noises.push({ x: pos.x, y: pos.y, radius: hit.alertRadius });
       if (aim && !hit && enemy.state !== 'chase' && enemy.state !== 'alert') listeners.push(pos);
       if (!enemy.wound && !enemy.gearSlow && !hit) continue;
       const x = Math.max(115, Math.min(845, (1 + point.x) * 480));
-      point.set(pos.x, height + 2, pos.y).project(camera);
+      point.set(pos.x, (pos.elevation ?? 0) + height + 2, pos.y).project(camera);
       // Leave room for the face and telegraph as a biped bends forward.
       const ceiling = frame.player.melee && Math.abs(x - 480) < 146 ? 211 : 432;
       let y = Math.min(ceiling, Math.max(104, (1 - point.y) * 320 - (frame.player.melee ? 18 : 0)));
@@ -135,7 +135,7 @@ export class EquipmentReadout {
     for (let i = count; i < this.flags.length; i++) show(this.flags[i]!, false);
     const core = aim?.intercept;
     if (core && displaced) {
-      point.set(core.position.x, 6, core.position.y).project(camera);
+      point.set(core.position.x, 6 + (this.floorAt?.(core.position.x, core.position.y) ?? 0), core.position.y).project(camera);
       displaced = point.z > -1 && point.z < 1 && Math.abs(point.x) <= 0.994 && Math.abs(point.y) <= 0.99 &&
         discernible(visible(core.position));
       if (displaced && core.alertRadius) noises.push({ ...core.position, radius: core.alertRadius });
@@ -245,7 +245,7 @@ export class EquipmentReadout {
         end = false;
         continue;
       }
-      point.set(p.x, 1.75, p.y).project(camera);
+      point.set(p.x, 1.75 + (this.floorAt?.(p.x, p.y) ?? 0), p.y).project(camera);
       if (point.z < -1 || point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1) {
         end = false;
         continue;

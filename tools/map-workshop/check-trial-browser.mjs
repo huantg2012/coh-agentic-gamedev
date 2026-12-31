@@ -50,6 +50,7 @@ try {
       url.search = new URLSearchParams({world,seed:String(seeds.get(world)),grade:'low'});
       await page.goto(url.href, {waitUntil:'domcontentloaded'});
       await page.waitForSelector('#trial:enabled');
+      if (process.env.TRIAL_SCREENSHOTS) await page.screenshot({path:join(process.env.TRIAL_SCREENSHOTS,world+'-workshop.png')});
       await page.locator('#compare').click();
       assert(await page.locator('#trial').isDisabled());
       await page.locator('#compare').click();
@@ -82,6 +83,7 @@ try {
       console.log(world,'loaded',state.probe.player,state.paused);
       if (state.paused) await frame.locator('#status').click();
       const pos = state.probe.player;
+      if (process.env.TRIAL_SCREENSHOTS) await page.screenshot({path:join(process.env.TRIAL_SCREENSHOTS,world+'-trial.png')});
       const box = await frame.locator('#game-container canvas').first().boundingBox();
       assert(box?.width && box?.height);
       await page.mouse.move(box.x + box.width / 2,box.y + box.height / 2);

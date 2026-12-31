@@ -113,7 +113,7 @@ export function nest(pile: Pile, texture: T.Texture) {
     plates = new T.Group(),
     heart = new T.Group();
   root.name = pile.id;
-  root.position.set(pile.position.x, 0, pile.position.y);
+  root.position.set(pile.position.x, pile.position.elevation ?? 0, pile.position.y);
   const rand = randomStream(pile.position.x * 3571 + pile.position.y);
   root.rotation.y = -1.82 + rand() * 0.81;
   const roll = (Math.floor(pile.position.x / 43) + Math.floor(pile.position.y / 37)) % 3;
@@ -255,7 +255,7 @@ export function reentry(frame: Pick<RiftPresentationView, 'exit'>, texture: T.Te
   const root = new T.Group(),
     crown = new T.Group(),
     draft = new T.Group();
-  root.position.set(frame.exit.position.x, 0, frame.exit.position.y);
+  root.position.set(frame.exit.position.x, frame.exit.position.elevation ?? 0, frame.exit.position.y);
   root.name = 'exit';
   root.add(crown, draft);
   const rand = randomStream(3571);

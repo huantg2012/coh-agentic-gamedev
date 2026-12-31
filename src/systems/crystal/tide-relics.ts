@@ -16,7 +16,7 @@ function exitBeacon(frame: RiftPresentationView, texture: T.Texture, skin: T.Mat
     tide = new T.Group(),
     wisps = new T.Group();
   root.name = 'exit';
-  root.position.set(frame.exit.position.x, 0, frame.exit.position.y);
+  root.position.set(frame.exit.position.x, frame.exit.position.elevation ?? 0, frame.exit.position.y);
   root.add(tide, wisps);
   const current = new Fittings(),
     flecks = new Fittings();
@@ -130,12 +130,12 @@ function pileOcclusion(piles: readonly SearchPile[]) {
       : cast.ray.intersectTriangle(a, b, c, side === T.FrontSide, point);
     return !!hit && cast.ray.origin.distanceToSquared(hit) <= cast.far ** 2;
   }
-  return (eye: Readonly<Vector2>, position: Readonly<Vector2>) => {
+  return (eye: Readonly<Vector2> & {elevation?: number}, position: Readonly<Vector2> & {elevation?: number}) => {
     const { ray } = cast;
-    ray.origin.set(eye.x, keeperEyeHeight, eye.y);
+    ray.origin.set(eye.x, keeperEyeHeight + (eye.elevation ?? 0), eye.y);
     // Aim through the displayed item, above the bare marker. A ray at
     // floor level can slip under an arched pile hiding the whole weapon.
-    ray.direction.set(position.x, 3.5, position.y).sub(ray.origin);
+    ray.direction.set(position.x, 3.5 + (position.elevation ?? 0), position.y).sub(ray.origin);
     cast.far = ray.direction.length();
     ray.direction.normalize();
     // A batch can leave several objects at the same position.
@@ -211,7 +211,7 @@ export function watchLandmarks(
       let offset = 0;
       for (let j = i - 1; j >= 0; --j) {
         const p = items[j]!.position;
-        if (p.x === item.position.x && p.y === item.position.y) offset++;
+        if (p.x === item.position.x && p.y === item.position.y && p.layer === item.position.layer) offset++;
       }
       drop.place(item, time, offset);
     }

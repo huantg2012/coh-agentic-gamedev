@@ -42,6 +42,8 @@ import { Affliction } from './affliction';
 import { Actors, glowTexture } from './actors';
 import { Hands, landmarks, keeperEyeHeight, groveFieldOfView, groveAspect } from './equipment';
 import { keeperShadow } from './keeper-shadow';
+import { trialWeather } from './trial-weather';
+import { buildRiftStructures } from './rift-structures';
 
 export { loadRemnants } from './models';
 export { prepareKeeper } from '../haven/keeper-model';
@@ -62,6 +64,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   private readonly kilns: boolean;
   private readonly basin: boolean;
   private forest;
+  private weather?: ReturnType<typeof trialWeather>;
   private hands;
   private bodyShadow?: ReturnType<typeof keeperShadow>;
   private actors;
@@ -71,7 +74,7 @@ export class CrystalRuntime implements RiftDevRuntime {
   private lens: FieldLens;
   private glass = document.createElement('div');
   private affliction;
-  private gearUI = new EquipmentReadout();
+  private gearUI: EquipmentReadout;
   private battle?: BattleReadout;
   private reticleLayer = document.createElement('div');
   private titan?: ReturnType<typeof titanView>;
@@ -102,6 +105,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     models: ModelBank,
   ) {
     const { scene, renderer, sun, glass, hint } = this;
+    this.gearUI = new EquipmentReadout(context.crystal?.floorAt);
     this.basin = world.definition.profile === 'ruptured-film';
     this.kilns = world.definition.profile === 'cinder-ridge';
     this.identity = r100PresentationIdentity(world.definition.id, world.sample.seed, world.packageHash);
@@ -183,13 +187,17 @@ export class CrystalRuntime implements RiftDevRuntime {
         );
         this.forest = growForest(scene, world);
       }
+      if (world.surface) {
+        for (const mesh of buildRiftStructures(world.surface)) scene.add(mesh);
+        this.weather = trialWeather(scene,world.surface);
+      }
       // A missing or incompatible keeper skin must never block a saved trip.
       try {
         this.bodyShadow = keeperShadow(scene, this.hands, sun.shadow.getFrustum());
       } catch (error) {
         console.warn('守灯人投影未能绑定，保留第一人称双臂', error);
       }
-      this.powers = new FieldPowers(scene, context.visibilityAt);
+      this.powers = new FieldPowers(scene, context.visibilityAt, undefined, world.surface);
       this.lens = new FieldLens(this.hands.scene);
       this.haze = new Haze(renderer, this.camera, this.hands, world.definition.profile);
       this.actors = new Actors(
@@ -221,7 +229,7 @@ export class CrystalRuntime implements RiftDevRuntime {
         glass.append(this.battle.hud.root);
       }
       if (context.crystal?.titan)
-        this.titan = titanView(scene, context.crystal.titan, world.layout.spawnPoint, models, glass);
+        this.titan = titanView(scene, context.crystal.titan, world.layout.spawnPoint, models, glass, world.surface);
       this.lights = encounterLights(scene);
       if (initial.enemies.length) {
         this.layout.prepareDrops(model => this.haze.prepareDrop(renderer, scene, this.camera, model));
@@ -245,7 +253,11 @@ export class CrystalRuntime implements RiftDevRuntime {
     }
   }
   dropObscured(eye: Readonly<Vector2>, position: Readonly<Vector2>) {
-    return this.layout.dropObscured(eye, position);
+    const crystal = this.context.crystal;
+    if (!this.world.surface || !crystal?.floorAt) return this.layout.dropObscured(eye, position);
+    return this.layout.dropObscured(
+      {...eye, elevation: crystal.floorAt(eye.x, eye.y, crystal.layer?.('player'))},
+      {...position, elevation: crystal.floorAt(position.x, position.y, (position as {layer?: number}).layer)});
   }
   update(elapsedMs: number, ended: boolean) {
     const dt = Math.max(0, elapsedMs - this.last);
@@ -316,7 +328,8 @@ export class CrystalRuntime implements RiftDevRuntime {
     const weight = this.reduceMotion.matches || p.attack.plan?.combo ? undefined : swingView(p.attack);
     const pulse = r100MaterialPressure(this.time, this.world.definition.motion_period);
     this.audio.update(this.time, pulse, p.position, this.sources, true);
-    camera.position.set(x, keeperEyeHeight + 0.48 * walking * Math.sin(step * 2) + 0.1 * Math.sin(t * 2), z);
+    const elevation = p.position.elevation ?? 0;
+    camera.position.set(x, elevation + keeperEyeHeight + 0.48 * walking * Math.sin(step * 2) + 0.1 * Math.sin(t * 2), z);
     camera.rotation.set(
       controls.pitch + recoil * 0.052 + (weight?.pitch ?? 0),
       -Math.PI / 2 - a,
@@ -337,8 +350,11 @@ export class CrystalRuntime implements RiftDevRuntime {
       this.mist.density = fieldFogDensity(range, edge);
       this.mist.color.setRGB(0.029 + edge * 0.019, 0.063 + edge * 0.042, 0.077 + edge * 0.027);
     }
+    sun.position.y += elevation;
+    sun.target.position.y += elevation;
     tintFieldFog(this.mist, this.world.definition.grade, this.basin, this.kilns, edge);
-    this.lamp.position.set(x + 8 * Math.sin(a) + Math.cos(a) * 6, 21, z - 8 * Math.cos(a) + Math.sin(a) * 6);
+    this.weather?.update(camera.position, this.reduceMotion.matches ? 0 : t, this.mist);
+    this.lamp.position.set(x + 8 * Math.sin(a) + Math.cos(a) * 6, elevation + 21, z - 8 * Math.cos(a) + Math.sin(a) * 6);
     this.lamp.intensity = (405 + 20 * Math.sin(t * 8) + 40 * pulse) * (1 - 0.007 * pressure);
     this.creatureView.begin(camera);
     this.actors.update(frame, t, this.creatureView);
@@ -412,6 +428,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.glass.remove();
     this.audio.destroy();
     this.bodyShadow?.dispose();
+    this.weather?.dispose();
     this.lights?.dispose();
     this.haze?.dispose();
     this.hands?.disposeKit();

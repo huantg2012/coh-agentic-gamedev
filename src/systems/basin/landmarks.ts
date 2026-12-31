@@ -48,7 +48,7 @@ export function reliquary(pile: Pile, texture: T.Texture) {
     lid = new T.Group(),
     seed = new T.Group();
   root.name = pile.id;
-  root.position.set(pile.position.x, 0, pile.position.y);
+  root.position.set(pile.position.x, pile.position.elevation ?? 0, pile.position.y);
   const rand = randomStream(pile.position.x * 1973 + pile.position.y * 51);
   const weathered = rand() < 0.52;
   root.userData.basinForm = weathered ? 'fan' : 'cupped';
@@ -165,7 +165,7 @@ export function lantern(frame: Pick<RiftPresentationView, 'exit'>, texture: T.Te
     head = new T.Group(),
     eddy = new T.Group();
   root.name = 'exit';
-  root.position.set(frame.exit.position.x, 0, frame.exit.position.y);
+  root.position.set(frame.exit.position.x, frame.exit.position.elevation ?? 0, frame.exit.position.y);
   root.add(head, eddy);
   const time = new T.Uniform(0);
   const rand = randomStream(17539);

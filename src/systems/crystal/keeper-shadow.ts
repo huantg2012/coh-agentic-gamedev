@@ -76,7 +76,7 @@ export function keeperShadow(scene: T.Scene, hands: Hands, sunlight: T.Frustum, 
     const dt = previousMs === undefined ? 0 : T.MathUtils.clamp((frame.elapsedMs - previousMs) / 1000, 0, 0.1);
     previousMs = frame.elapsedMs;
     const distance = dt > 0 && !death ? Math.hypot(position.x - root.position.x, position.y - root.position.z) / scale : 0;
-    root.position.set(position.x, 0, position.y);
+    root.position.set(position.x, position.elevation ?? 0, position.y);
     root.rotation.y = Math.PI / 2 - facing;
 
     rig.restore();

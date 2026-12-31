@@ -788,7 +788,7 @@ export function fibreSite(pile: Pile, skin: T.Material, mineral: T.Material) {
     rind = new T.Group(),
     bed = new T.Group();
   root.name = pile.id;
-  root.position.set(pile.position.x, 0, pile.position.y);
+  root.position.set(pile.position.x, pile.position.elevation ?? 0, pile.position.y);
   // Only the surface determines the silhouette. Loot, grade and interaction
   // state never enter this choice, including after a save is reloaded.
   const cell = Math.round(pile.position.x / 32) + Math.round(pile.position.y / 32);
@@ -972,7 +972,7 @@ export function displayDrop(root: T.Group, yaw: number) {
     place(item: RiftPresentationView['groundItems'][number], time: number, offset = 0) {
       const a = offset * 2.4;
       const r = offset ? Math.min(8, 5 + offset) : 0;
-      root.position.set(item.position.x + Math.sin(a) * r, 0, item.position.y + Math.cos(a) * r);
+      root.position.set(item.position.x + Math.sin(a) * r, item.position.elevation ?? 0, item.position.y + Math.cos(a) * r);
       root.rotation.y = yaw + a;
       reveal(item.visibility, time);
       let ready: Promise<void> | undefined;
