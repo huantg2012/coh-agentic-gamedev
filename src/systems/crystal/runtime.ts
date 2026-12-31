@@ -189,7 +189,7 @@ export class CrystalRuntime implements RiftDevRuntime {
       }
       if (world.surface) {
         for (const mesh of buildRiftStructures(world.surface)) scene.add(mesh);
-        this.weather = fieldWeather(scene,world.surface);
+        this.weather = fieldWeather(scene,world.surface,audioManager);
       }
       // A missing or incompatible keeper skin must never block a saved trip.
       try {
@@ -264,6 +264,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     this.last = elapsedMs;
     if (ended) {
       this.audio.destroy();
+      this.weather?.stopSound();
       return;
     }
     this.time += dt;
@@ -276,6 +277,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     const frame = this.context.readPresentationFrame();
     if (this.disposed) return;
     if (frame.ended) {
+      this.weather?.stopSound();
       this.gearUI.root.hidden = true;
       if (this.battle) this.battle.hud.root.hidden = true;
       this.hint.hidden = true;
@@ -353,7 +355,7 @@ export class CrystalRuntime implements RiftDevRuntime {
     sun.position.y += elevation;
     sun.target.position.y += elevation;
     tintFieldFog(this.mist, this.world.definition.grade, this.basin, this.kilns, edge);
-    this.weather?.update(camera.position, this.time, this.mist, this.reduceMotion.matches);
+    this.weather?.update(camera.position, this.time, this.mist, this.reduceMotion.matches, crystal.layer?.('player'));
     this.lamp.position.set(x + 8 * Math.sin(a) + Math.cos(a) * 6, elevation + 21, z - 8 * Math.cos(a) + Math.sin(a) * 6);
     this.lamp.intensity = (405 + 20 * Math.sin(t * 8) + 40 * pulse) * (1 - 0.007 * pressure);
     this.creatureView.begin(camera);

@@ -28,6 +28,9 @@ export const AUDIO_ASSETS: readonly AudioAssetDef[] = [
   { key: 'bgm-rift-threat', dir: 'bgm', group: 'BGM', loop: true, spatial: 'none' },
   { key: 'amb-rift-proximity', dir: 'ambient', group: 'Ambient', loop: true, spatial: 'none' },
   { key: 'amb-pp-mechanical-hum', dir: 'ambient', group: 'Ambient', loop: true, spatial: 'none' },
+  { key: 'amb-rift-rain', dir: 'ambient', group: 'Ambient', loop: true, spatial: 'none' },
+  { key: 'amb-rift-snow', dir: 'ambient', group: 'Ambient', loop: true, spatial: 'none' },
+  { key: 'amb-rift-ash', dir: 'ambient', group: 'Ambient', loop: true, spatial: 'none' },
   { key: 'amb-rift-alien-atmosphere', dir: 'ambient', group: 'Ambient', loop: true, spatial: 'none' },
 
   { key: 'sfx-ui-click', dir: 'sfx/ui', group: 'SFX', loop: false, spatial: 'none' },
@@ -93,7 +96,7 @@ export const AUDIO_ASSETS: readonly AudioAssetDef[] = [
   { key: 'sfx-suspended-sea-shell-hit', dir: 'sfx/system', group: 'SFX', loop: false, spatial: 'point' },
 ] as const;
 
-const expectedCount = 75;
+const expectedCount = 78;
 if (AUDIO_ASSETS.length !== expectedCount || new Set(AUDIO_ASSETS.map(asset => asset.key)).size !== AUDIO_ASSETS.length) {
   throw new Error(`Expected ${expectedCount} unique audio assets, got ${AUDIO_ASSETS.length}`);
 }

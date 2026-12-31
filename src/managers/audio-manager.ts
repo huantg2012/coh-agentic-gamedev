@@ -271,7 +271,9 @@ export class AudioManager {
       instanceId,
       group,
       priority,
-      kickable: priority !== 'ui' && !this.isBedKey(key),
+      // An explicitly low-priority ambient loop (e.g. weather) yields
+      // its slot before any gameplay voice. Regular beds stay protected.
+      kickable: priority !== 'ui' && ((priority === 'low' && group === 'Ambient') || !this.isBedKey(key)),
       duckable: group === 'Ambient',
       loop,
       extraVolume: extra,
