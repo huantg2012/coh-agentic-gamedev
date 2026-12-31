@@ -634,6 +634,25 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     }
   }
   const verge = randomStream(world.layout.seed ^ 0x3df27);
+  // Follow the long axis through both open ends. Keep the plants in the
+  // shelter of the posts, tapering back to full growth outside each door.
+  const aisles = (terrain?.structures ?? [])
+    .filter((b) => b.kind === 'roof')
+    .map((b) => ({
+      x: b.x,
+      z: b.y,
+      halfX: b.sizeX >= b.sizeY ? b.sizeX / 2 + 8 : 16,
+      halfZ: b.sizeX >= b.sizeY ? 16 : b.sizeY / 2 + 8,
+    }));
+  const scatterScale = (x: number, z: number) => {
+    for (const aisle of aisles) {
+      const dx = Math.abs(x - aisle.x) - aisle.halfX;
+      if (dx >= 12) continue;
+      const dz = Math.abs(z - aisle.z) - aisle.halfZ;
+      if (dz < 12) return 0.18 + 0.82 * T.MathUtils.smoothstep(Math.max(dx, dz), 0, 12);
+    }
+    return 1;
+  };
   // Islands of sedge, seed heads and calved shale. Keep exposed stretches
   // between islands so the strata and the route underfoot stay legible.
   for (let j = -8; j < map.rows + 8; j++)
@@ -648,12 +667,15 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
         0.63 * Math.cos(z * 0.051 - x * 0.032) +
         0.46 * Math.sin(x * 0.27 + z * 0.16);
       const tuft = shoal + T.MathUtils.smoothstep(74 - edge, 0, 120);
+      // Scale whole clumps at their roots. Do not skip a random draw and
+      // shift the rest of the seed's vegetation or the shoreline accents.
+      const growth = scatterScale(x, z);
       if (tuft > 1.34 && detail() < 0.19)
-        place(models.fern, x, y - 0.27, z, detail() * 6.28, 0.48 + detail() * 0.89);
+        place(models.fern, x, y - 0.27, z, detail() * 6.28, (0.48 + detail() * 0.89) * growth);
       if (shoal < -0.88 && detail() < 0.049 * density)
-        place(models.shelf, x, y - 0.43, z, fibreYaw + (detail() - 0.5) * 0.35, 0.71 + 0.54 * detail());
+        place(models.shelf, x, y - 0.43, z, fibreYaw + (detail() - 0.5) * 0.35, (0.71 + 0.54 * detail()) * growth);
       if (tuft > 1.28 || verge() < 0.019) {
-        const h = (3.5 + verge() * 8) * (edge < 0 ? 1.44 : 1);
+        const h = (3.5 + verge() * 8) * (edge < 0 ? 1.44 : 1) * growth;
         const spin = verge() * 6.28;
         for (let k = 0; k < 7; k++) {
           const height = h * (0.48 + verge() * 0.6),
@@ -673,7 +695,7 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
         }
       }
       if (shoal < -0.88 || verge() < 0.14) {
-        const size = 1 + verge() ** 2 * 3.4;
+        const size = (1 + verge() ** 2 * 3.4) * Math.max(0.45, growth);
         const vein = verge() < 0.055 * density;
         for (let k = 0; k < 3; k++) {
           const h = size * (1 - 0.22 * k);

@@ -65,11 +65,13 @@ function check(worldId: 'crystal-fibre' | 'cinder-ridge' | 'ruptured-film', seed
   const after = collect(scene), old = collect(legacy);
   assert.equal(after.length, old.length);
   const a = new Matrix4(), b = new Matrix4();
-  let instances = 0, rocks = 0, holes = 0;
+  const roofs = s.structures.filter(b => b.kind === 'roof');
+  const height = (m:Matrix4) => Math.hypot(m.elements[4],m.elements[5],m.elements[6]);
+  let instances = 0, rocks = 0, holes = 0, trodden = 0;
   for (const [i,m] of after.entries()) {
     const previous = old[i]!;
     assert.equal(m.name, previous.name);
-    if (m instanceof InstancedMesh && ['grass','stone','kilns/talus','basin/midden','absence-drift'].includes(m.name)) {
+    if (m instanceof InstancedMesh && ['grass','stone','ford/fern','ford/shelf','kilns/talus','basin/midden','absence-drift'].includes(m.name)) {
       assert(previous instanceof InstancedMesh);
       assert.equal(m.count, previous.count);
       for (let j = 0; j < m.count; j++) {
@@ -77,6 +79,26 @@ function check(worldId: 'crystal-fibre' | 'cinder-ridge' | 'ruptured-film', seed
         previous.getMatrixAt(j,b);
         const v = b.elements;
         close(a.elements[13], v[13] + terrainLift(s,v[12],v[14]), m.name);
+        if (worldId === 'crystal-fibre' && m.name !== 'absence-drift') {
+          // A missed random draw in an aisle would also move instances far outside it.
+          close(a.elements[12], v[12], m.name+' x');
+          close(a.elements[14], v[14], m.name+' z');
+          let core = false, untouched = true;
+          for (const roof of roofs) {
+            const dx = Math.abs(v[12]-roof.x), dz = Math.abs(v[14]-roof.y);
+            const wide = roof.sizeX >= roof.sizeY;
+            const side = wide ? dz : dx;
+            const end = (wide ? dx : dz) - Math.max(roof.sizeX,roof.sizeY)/2;
+            // Allow for individual blades and chips scattered around their clump's root.
+            if (side < 12 && end < 4) core = true;
+            if (side < 32 && end < 24) untouched = false;
+          }
+          if (untouched) close(height(a),height(b),m.name+' outside');
+          if (core) {
+            assert(height(a) <= height(b) * (m.name === 'stone' ? .94 : .25), m.name+' in aisle');
+            trodden++;
+          }
+        }
         instances++;
       }
       continue;
@@ -94,9 +116,10 @@ function check(worldId: 'crystal-fibre' | 'cinder-ridge' | 'ruptured-film', seed
     }
   }
   assert(instances > 100);
+  if (worldId === 'crystal-fibre') assert(trodden > 0);
   assert.equal(rocks, world.meshes.length);
   assert.equal(holes, world.crystalSpace!.hollows.length);
-  console.log(worldId, {triangles, instances, rocks, holes});
+  console.log(worldId, {triangles, instances, rocks, holes, trodden});
 }
 check('crystal-fibre',156);
 check('cinder-ridge',92);
