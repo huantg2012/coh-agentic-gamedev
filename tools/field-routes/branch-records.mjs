@@ -53,6 +53,7 @@ const all = batch ? capture(process.argv.slice(3)) : records('patrol-branches');
 assert(all.length);
 assert.equal(new Set(all.map((r) => r.name)).size, all.length);
 const known = new Map();
+const departures = new Set();
 for (const { name, rows } of all) {
   assert.equal(rows.length, original.size, name);
   assert.equal(new Set(rows.map((r) => r.key)).size, rows.length, name);
@@ -73,9 +74,16 @@ for (const { name, rows } of all) {
       continue;
     }
     if (!trip) {
-      assert(known.has(ref), id + ' missing a changed attack');
+      assert.deepEqual(known.get(ref), changed, id + ' missing or inconsistent reused deployment');
       continue;
     }
+    // The experimental recipe id stays fixed, but moving a guard always
+    // changes the generated identity. Reused layouts aren't new evidence.
+    const run = key + ' ' + trip.hash;
+    assert.match(trip.hash, /^[a-f0-9]{8}$/, id);
+    assert.notEqual(trip.hash, control.hash, id + ' unchanged map');
+    assert(!departures.has(run) && !known.has(ref), id + ' repeated attack');
+    departures.add(run);
     assert.equal(tripKey(trip), key, id);
     assert.deepEqual(trip.options, control.options, id);
     assert.equal(trip.actual, control.actual, id);
@@ -95,7 +103,7 @@ for (const { name, rows } of all) {
       id,
     );
     checkTrip(trip, id, unfinished);
-    known.set(ref, trip);
+    known.set(ref, changed);
     comparison.push([control, trip]);
   }
   const summary = (i) =>
@@ -104,4 +112,5 @@ for (const { name, rows } of all) {
       .join('/');
   console.error(name, 'fresh attacks', comparison.length, summary(0), '→', summary(1));
 }
+if (!batch) assert.equal(departures.size, 61);
 if (batch) for (const row of all) console.log(JSON.stringify(row));
