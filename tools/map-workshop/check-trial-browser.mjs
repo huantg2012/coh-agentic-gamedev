@@ -96,17 +96,19 @@ try {
         await page.locator('[data-stage=survey]').click();
         assert.equal(await page.locator('.profiles polyline').count(), 2);
         assert.equal(await page.locator('#facility').inputValue(), 'bridge');
-        for (const option of await page.locator('#facility option').evaluateAll(rows=>rows.map(r=>r.value))) {
-          await page.selectOption('#facility',option);
-          const part=option==='bridge'?'crossing':option.startsWith('room-')?'shelter':'supply';
-          for(const id of ['#site-model','#site-art']){
-            const target=new URL(await page.getAttribute(id,'href'),page.url());
-            assert.equal(target.pathname,'/model-showroom.html');
-            assert.equal(target.searchParams.get('model'),'rift-sites/'+world+'/'+part);
-            assert.equal(target.searchParams.get('stage'),id==='#site-art'?'surface':null);
+        for (const option of await page
+          .locator('#facility option')
+          .evaluateAll((rows) => rows.map((r) => r.value))) {
+          await page.selectOption('#facility', option);
+          const part = option === 'bridge' ? 'crossing' : option.startsWith('room-') ? 'shelter' : 'supply';
+          for (const id of ['#site-model', '#site-art']) {
+            const target = new URL(await page.getAttribute(id, 'href'), page.url());
+            assert.equal(target.pathname, '/model-showroom.html');
+            assert.equal(target.searchParams.get('model'), 'rift-sites/' + world + '/' + part);
+            assert.equal(target.searchParams.get('stage'), id === '#site-art' ? 'surface' : null);
           }
         }
-        await page.selectOption('#facility','bridge');
+        await page.selectOption('#facility', 'bridge');
         assert.equal(await page.locator('[data-itinerary]').count(), 4);
         await capture('survey');
         await page.locator('[data-itinerary="0"]').click();
@@ -126,6 +128,32 @@ try {
           await page.locator('#next-risk').click();
           assert.match(await page.locator('#passage').innerText(), /能看见你 [1-9]/);
         }
+        assert.match(await page.locator('#hearing-now').innerText(), /脚步听距/);
+        if (await page.locator('#next-hearing').isEnabled()) {
+          await page.locator('#next-hearing').click();
+          assert.match(await page.locator('#hearing-now').innerText(), /范围内有/);
+        }
+        if (await page.locator('#next-mask').isEnabled()) {
+          await page.locator('#next-mask').click();
+          assert.match(await page.locator('#hearing-now').innerText(), /天气遮住脚步/);
+        }
+        await capture('guard-sound');
+        await page.locator('#approaches summary').click();
+        const early = page.locator('[data-approach].early');
+        const firstGroup = (await early.count())
+          ? early.first()
+          : page.locator('[data-approach]:not([data-tick=""])').first();
+        const moment = await firstGroup.getAttribute('data-tick');
+        await firstGroup.click();
+        assert.equal(await page.inputValue('#clock'), moment);
+        assert.equal(await firstGroup.getAttribute('aria-pressed'), 'true');
+        assert.match(await page.innerText('#guard-times'), /脚步传到/);
+        assert.equal(await page.locator('#guard-times span b').count(), 3);
+        await page.locator('#guard-times').scrollIntoViewIfNeeded();
+        await capture('first-sight');
+        await firstGroup.click();
+        assert.equal(await firstGroup.getAttribute('aria-pressed'), 'false');
+        await page.locator('#approaches summary').click();
         await page.locator('[data-way=under]').click();
         assert.equal(await page.locator('#clock').inputValue(), '0');
         await page.locator('[data-way=over]').click();
@@ -184,7 +212,8 @@ try {
         await capture('terrain');
         const from = await saveDraft();
         assert.equal(from.file.format, 'coh-map-draft-v2');
-        assert.equal(from.file.revision, 15);
+        assert.equal(from.file.revision, 16);
+        assert(from.file.baseWeather?.cycle && from.file.weather?.cycle);
         assert(from.file.locks.includes('1'));
         assert.equal(from.file.edits.length, 1);
         assert(from.file.edits[0].hidden && from.file.edits[0].turns === 1);
@@ -351,6 +380,10 @@ try {
           assert(Number(await dial.getAttribute('max')) > 0);
           await dial.press('Home');
           assert.match(await page.locator('#walk-reading').innerText(), layer ? /^桥面/ : /^桥下/);
+          assert.match(
+            await page.locator('#walk-reading').innerText(),
+            layer ? /露天 · 脚步听距 \d+%/ : /有遮蔽 · 脚步听距 100%/,
+          );
           await page.locator('#walk-next').click();
           assert(Number(await dial.inputValue()) > 0);
           await dial.press('End');

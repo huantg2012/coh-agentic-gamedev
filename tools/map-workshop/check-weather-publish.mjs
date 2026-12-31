@@ -1,10 +1,13 @@
 /** Local dev server, real workshop and live HMR. All write paths are
  * underneath a throwaway checkout, never the running project or a save. */
 import { strict as assert } from 'node:assert';
-import { copyFile, cp, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { executeRiftGeneration } from '../../src/generation/rift-generation-execute.ts';
+import { createR100ProductionRecipe } from '../../src/generation/world-study/r100-package.ts';
+import { sampleClimate } from '../../src/generation/world-study/rift-climate.ts';
 import { weatherPublish } from './weather-publish.ts';
 import { climateRows, climateSource, tablePath, sourcePath } from '../field-pressure/climate-table.ts';
 
@@ -18,6 +21,17 @@ try {
   await copyFile(tablePath, join(root, tablePath));
   await copyFile('map-workshop.html', join(root, 'map-workshop.html'));
   await cp('src', join(root, 'src'), { recursive: true });
+  // The real reader selects a locally frozen record by identity. Reproduce
+  // one in this throwaway project so the live table can change underneath it.
+  const original = createR100ProductionRecipe('crystal-fibre', 156, 'low');
+  const identity = executeRiftGeneration({ kind: 'departure', generation: original }).identity.signature;
+  const { cycle, ...weather } = original.weather;
+  const row = { world: 'crystal-fibre', grade: 'low', seed: 156, identity, ...weather, ...cycle };
+  await mkdir(join(root, 'docs/qa'), { recursive: true });
+  await writeFile(
+    join(root, 'docs/qa/rift-space-r16.csv'),
+    Object.keys(row).join(',') + '\n' + Object.values(row).join(',') + '\n',
+  );
   server = await createServer({
     configFile: false,
     root,
@@ -60,7 +74,7 @@ try {
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   p.setDefaultTimeout(95000);
-  await p.goto(url + 'map-workshop.html?world=crystal-fibre&seed=156&grade=low&revision=16');
+  await p.goto(url + 'map-workshop.html?world=crystal-fibre&seed=156&grade=low');
   await p.waitForSelector('#trial:enabled');
   const save = async () => {
     const downloading = p.waitForEvent('download');
@@ -68,6 +82,11 @@ try {
     const file = await (await downloading).path();
     return { file, data: JSON.parse(await readFile(file, 'utf8')) };
   };
+  // Keep the same imported module instance that was present at departure.
+  await p.evaluate(async () => {
+    const m = await import('/src/generation/world-study/r100-package.ts');
+    window.testWeather = (seed, grade) => m.createR100ProductionRecipe('crystal-fibre', seed, grade).weather;
+  });
   const first = await save();
   assert.equal(first.data.revision, 16);
   await p.click('[data-stage=weather]');
@@ -100,10 +119,24 @@ try {
   assert.deepEqual(actual.slice(1), climateRows(initial).slice(1));
   assert.equal(await source(), climateSource(actual));
   assert.equal((await send({ before, after: before })).status, 409);
-  await p.waitForFunction(async (n) => {
+  await p.waitForFunction((n) => window.testWeather(156, 'low').cycle.period === n, period, {
+    timeout: 10000,
+  });
+  // A publish changes the world and grade, preserving seed-specific phase and wind polarity.
+  const check = await p.evaluate(async () => {
     const m = await import('/src/generation/world-study/r100-package.ts');
-    return m.createR100EnvironmentRecipe('crystal-fibre', 156, 'low').weather?.cycle?.period === n;
-  }, period);
+    return [156, 0, 314159, 4294967295].map((seed) => [
+      window.testWeather(seed, 'low'),
+      window.testWeather(seed, 'medium'),
+      m.createR100DistrictRecipe('crystal-fibre', seed, 'low').weather,
+    ]);
+  });
+  const medium = actual.find((v) => v.worldId === 'crystal-fibre' && v.grade === 'medium');
+  for (const [i, seed] of [156, 0, 314159, 4294967295].entries()) {
+    assert.deepEqual(check[i][0], sampleClimate(actual[0], seed));
+    assert.deepEqual(check[i][1], sampleClimate(medium, seed));
+    assert(!check[i][2]);
+  }
   // Hot replacement must leave the editor's undo history and draft in place.
   assert.equal(await p.inputValue('#period'), String(period));
   assert(await p.locator('#undo').isEnabled());
@@ -124,11 +157,25 @@ try {
   assert((await p.textContent('#weather-changes')).includes(period + ' → 76'));
   assert.equal(await p.inputValue('#period'), '76');
   assert.equal(await source(), climateSource(actual));
+  const archived = new URL('map-workshop.html?world=crystal-fibre&grade=low&seed=156&revision=16', url);
+  archived.searchParams.set('archive', 'fixed-' + identity);
+  await p.goto(archived.href);
+  await p.waitForSelector('#trial:enabled');
+  assert.match(await p.innerText('#stamp'), /验收底图/);
+  assert.deepEqual((await save()).data, first.data);
+  await p.click('#generate');
+  await p.waitForFunction(() => document.getElementById('stamp')?.textContent.includes('正式生成'));
+  assert.deepEqual((await save()).data, updated.data);
+  assert(!new URL(p.url()).searchParams.has('archive'));
+  archived.searchParams.set('seed', '157');
+  await p.goto(archived.href);
+  await p.waitForSelector('#notice:visible');
+  assert.match(await p.innerText('#notice'), /图集与本地验收表不一致/);
   assert.equal((await send({ before: actual[0], after: before })).status, 200);
   assert.equal(await table(), initial);
   assert.equal(await source(), climateSource(climateRows(initial)));
   assert.deepEqual(errors, []);
-  console.log('已在项目副本验证写入、取消、过期拒写、跨种子规则、热更新、原底图重导和还原。');
+  console.log('已在项目副本验证写入、取消、过期拒写、跨种子规则、热更新、原底图重导、图集重放及还原。');
 } finally {
   await browser?.close();
   await server?.close();
