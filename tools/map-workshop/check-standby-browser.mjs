@@ -26,7 +26,7 @@ const worlds = ['crystal-fibre', 'cinder-ridge', 'ruptured-film'];
 async function measure(world, grade, seed, standby, page) {
   const value = await page.evaluate(
     async ({ world, grade, seed, standby, packingMs }) => {
-      const { RiftGenerationClient, createR100EnvironmentRecipe, hydrateRiftGeneration } = window.api;
+      const { RiftGenerationClient, createR100ProductionRecipe, hydrateRiftGeneration } = window.api;
       const native = window.Worker;
       let requests = 0,
         workers = 0,
@@ -37,7 +37,7 @@ async function measure(world, grade, seed, standby, page) {
           super(...args);
           workers++;
           this.addEventListener('message', (e) => {
-            if (e.data.started) started = performance.now();
+            if (e.data.started && !started) started = performance.now();
           });
         }
         postMessage(...args) {
@@ -57,13 +57,22 @@ async function measure(world, grade, seed, standby, page) {
         if (packingMs) await new Promise((resolve) => setTimeout(resolve, packingMs));
         if (requests || workers !== Number(standby)) throw Error('Unexpected generation before confirmation');
         const click = performance.now();
-        const generation = createR100EnvironmentRecipe(world, seed, grade);
+        const generation = createR100ProductionRecipe(world, seed, grade);
+        if (
+          generation.package.algorithmRevision !== 16 ||
+          generation.watchRule !== (grade === 'severe' ? 2 : 1)
+        )
+          throw Error('Unexpected map revision or patrol deployment');
         const input = { kind: 'departure', generation };
         const requested = performance.now();
-        const wire = await client.generate(input);
+        let lastPhase;
+        const wire = await client.generate(input, undefined, (step) => {
+          lastPhase = step.phase;
+        });
         const result = performance.now();
         const map = hydrateRiftGeneration(wire);
         const ready = performance.now();
+        if (lastPhase !== 'identity') throw Error('Missing production generation progress');
         if (!map.world || started < requested || closed !== 1 || workers !== 1 || requests !== 1)
           throw Error('Worker did not complete one generation and exit');
         return {
@@ -102,9 +111,9 @@ try {
     join(tmp, 'index.html'),
     `<!doctype html><script type="module">
   import { RiftGenerationClient } from '@/generation/rift-generation-client';
-  import { createR100EnvironmentRecipe } from '@/generation/world-study/r100-package';
+  import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
   import { hydrateRiftGeneration } from '@/generation/rift-generation-protocol';
-  window.api = { RiftGenerationClient,createR100EnvironmentRecipe,hydrateRiftGeneration };
+  window.api = { RiftGenerationClient,createR100ProductionRecipe,hydrateRiftGeneration };
   </script>`,
   );
   for (const bundle of ['release', 'dev']) {
