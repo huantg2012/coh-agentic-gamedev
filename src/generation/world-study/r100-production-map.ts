@@ -261,7 +261,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
     // Replaying an older departure still needs its original admission rule.
     const stableReversal = recipe.gradeDefinition.fieldSightPercent !== undefined;
     const deployed=deployR100Expedition(master,recipe.contentDefinition,recipe.searchSitePolicy,
-      recipe.automaticSupplyPolicy,context.retry,perimeter,stableReversal,recipe.districts,recipe.watchRule === 1),layout=deployed.layout;
+      recipe.automaticSupplyPolicy,context.retry,perimeter,stableReversal,recipe.districts,recipe.watchRule),layout=deployed.layout;
     checkpoint();
     stageDiagnostics.deployment=deployed.diagnostics;stage='routes';
     context.observe?.('routes',attempt);

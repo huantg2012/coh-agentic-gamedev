@@ -166,7 +166,7 @@ function prepareExpeditionOrigin(world: MasterWorld, reuse: boolean) {
 export function deployR100Expedition(world: MasterWorld, definition: R100ExpeditionDefinition, searchSitePolicy?: R100SearchSitePolicy,
   frozenSupplyPolicy?: R100AutomaticSupplyPolicy, retry?: ExpeditionRetry,
   perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>, stableReversal = false, districts?: RiftDistrictPolicy,
-  encounterLanes = false): {
+  watchRule?: 1 | 2): {
   readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>> & { readonly patrolWindows: ReturnType<typeof findR100PatrolWindows> };
   readonly searchSites?: readonly R100SearchSitePlacement[];
   readonly finishDeployment?: (layout: GeneratedRiftLayout) => FurnishedDeployment;
@@ -392,7 +392,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   const hunt = definition.hunt;
   // The added perimeter and buildings have different support and sight. Never
   // reuse the pre-furnishing graph for travel through the finished island.
-  const finishDeployment = encounterLanes && hunt?.version === 2
+  const finishDeployment = watchRule && hunt?.version === 2
     ? (furnished: GeneratedRiftLayout) => {
         let streets: ExpeditionGraph | undefined;
         const posted = hunt.patrol.grade !== 'severe' ? furnished : placeSideWatches(furnished, world, hunt.patrol, hunt.encounters,
@@ -400,7 +400,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
           (walk, supports, source, effort, targets) => {
             streets ??= expeditionGraph(walk, supports);
             return routes(streets, source, Infinity, effort, targets).parent;
-          }, field.distance);
+          }, field.distance, watchRule);
         return finalizeSearchWindows(posted, world, grid, patrolWindows, field.distance, pollutionDistance,
           hunt.patrol, hunt.encounters, verifySupply);
       }

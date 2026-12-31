@@ -155,10 +155,14 @@ export function createR100WeatherPreviewRecipe(worldId: string, seed: number, gr
     dependencyHash: dependencyHash(frozen, previous.materials, 16) } };
 }
 
-export function createR100EnvironmentRecipe(worldId: string, seed: number, grade: PollutionGrade, original?: RiftWeather): WorldProductionRecipeV3 {
+/** Old atlas rows predate the rule column. Explicit production calls pick
+ * the current rule, while those earlier rows continue to replay rule 1. */
+export function createR100EnvironmentRecipe(worldId: string, seed: number, grade: PollutionGrade,
+  original?: RiftWeather, watchRule: 1 | 2 = 1): WorldProductionRecipeV3 {
+  if (watchRule !== 1 && !(watchRule === 2 && grade === 'severe')) throw Error('Invalid watch rule for grade');
   const preview = createR100WeatherPreviewRecipe(worldId, seed, grade, original);
   const { package: previous, ...base } = preview;
-  const frozen = { ...base, watchRule: 1 as const };
+  const frozen = { ...base, watchRule };
   return { ...frozen, package: { ...previous, dependencyHash: dependencyHash(frozen, previous.materials, 16) } };
 }
 
@@ -175,7 +179,7 @@ export function createEarlyWorkshopRecipe(worldId: string, seed: number, grade: 
  * that also have an experimental native-spatial authoring definition. */
 export function createR100ProductionRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
   return R100_NATIVE_WORLDS.some(world=>world.id===worldId&&world.enabled)
-    ? supportsFirstPerson(worldId) ? createR100EnvironmentRecipe(worldId, seed, grade)
+    ? supportsFirstPerson(worldId) ? createR100EnvironmentRecipe(worldId, seed, grade, undefined, grade === 'severe' ? 2 : 1)
       : createR100AutomaticRecipe(worldId, seed, grade, false, true)
     : withEnemyAppearance(createR100Recipe(worldId, seed, grade, false));
 }
@@ -249,7 +253,8 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     if (!value || typeof value !== 'object') return false;
     const recipe = value as WorldProductionRecipeV3, native = recipe.nativeDefinition, pack = recipe.package;
     const hunt = recipe.contentDefinition?.hunt;
-    if ('watchRule' in recipe && (pack?.algorithmRevision !== 16 || recipe.watchRule !== 1)) return false;
+    if ('watchRule' in recipe && (pack?.algorithmRevision !== 16 ||
+        (recipe.watchRule !== 1 && !(recipe.watchRule === 2 && recipe.gradeDefinition?.id === 'severe')))) return false;
     if (pack?.algorithmRevision === 16) {
       if (!validWeather(recipe.weather, true) || recipe.relief?.siteRule !== 2)
         return false;
