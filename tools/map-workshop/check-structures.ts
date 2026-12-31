@@ -1,6 +1,10 @@
-/** TSX_DISABLE_CACHE=1 node --import tsx tools/map-workshop/check-structures.ts [--benchmark] */
+/** TSX_DISABLE_CACHE=1 node --import tsx tools/map-workshop/check-structures.ts [--archive] [--variants] [--benchmark] */
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import { readFileSync, readdirSync } from 'node:fs';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { facilityParts } from '@/generation/world-study/rift-facilities';
+import { createRiftRelief } from '@/generation/world-study/rift-relief';
 import { keeperEyeHeight } from '@/config/rift-distance';
 import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
@@ -127,7 +131,57 @@ function rooms(s:RiftSurface) {
   return roofs.length;
 }
 
-// The scene, editor and model inspection all use the same batching code.
+// Archived standard variants are centred for the turntable. A split in the
+// parts list can change draw order but must not change individual triangles.
+function triangles(roots: readonly T.Object3D[]) {
+  const geometry: string[] = [];
+  for (const root of roots) root.traverse((object) => {
+    if (!(object instanceof T.Mesh)) return;
+    const p = object.geometry.getAttribute('position');
+    const index = object.geometry.index;
+    const points = Array.from({ length:p.count }, (_,i) => p.getX(i)+','+p.getY(i)+','+p.getZ(i));
+    const at = (i:number) => points[index ? index.getX(i) : i];
+    for(let i=0; i<(index?.count ?? p.count);i+=3) geometry.push([at(i),at(i+1),at(i+2)].join('/'));
+  });
+  return geometry.sort();
+}
+
+async function checkArchives(entries: Map<string, T.Object3D[]>) {
+  const base = 'docs/art/workshop/';
+  const loader = new GLTFLoader();
+  for (const dir of readdirSync(base).sort().reverse()) {
+    if (!/^rift-sites-.*-body-v\d+$/.test(dir)) continue;
+    const path = base + dir + '/';
+    const row = JSON.parse(readFileSync(path + 'record.json', 'utf8'));
+    const roots = entries.get(row.model);
+    if (!roots) continue;
+    const raw = readFileSync(path + 'body.glb');
+    const model = await loader.parseAsync(Uint8Array.from(raw).buffer, '');
+    const saved = triangles([model.scene]), current = triangles(roots);
+    assert.equal(saved.length, current.length, dir);
+    for (let i=0;i<saved.length;i++) assert.equal(saved[i],current[i],dir+' · '+i);
+    entries.delete(row.model);
+  }
+  assert.equal(entries.size, 0, 'missing archived shapes '+[...entries.keys()].join(', '));
+  console.log('九件设施的标准件与各自最新归档素模逐面一致。');
+}
+
+function variants(s: RiftSurface, world: Parameters<typeof createRiftRelief>[0]) {
+  const kit = facilityParts(createRiftRelief(world), s.districts.archetype);
+  const heights = new Float32Array(s.heights.length);
+  for (const axis of ['x','y'] as const) for (const gap of [40,48,56]) for (const extra of [16,32]) {
+    const centre = {x:192, y:192};
+    const length = Math.max(kit.wallLength, gap*2+16);
+    const structures = [
+      ...kit.walls(centre,axis,'check',gap,length),
+      kit.roof(centre,axis,'check',gap*2+16,length+extra),
+    ];
+    assert.equal(rooms({...s, heights, structures, decks:[]}),1);
+  }
+  console.log(world,'两种朝向、三种门宽与两种屋长的净空检查通过。');
+}
+
+const shapes = new Map<string,T.Object3D[]>();
 const exhibits = new Map<string, T.Box3>();
 riftSites({
   add(entry) {
@@ -144,8 +198,12 @@ riftSites({
     }
     assert(!bounds.isEmpty());
     exhibits.set(entry.id, bounds);
+    shapes.set(entry.id,[...entry.roots]);
   },
 });
+
+assert.equal(shapes.size,9);
+if (process.argv.includes('--archive')) await checkArchives(shapes);
 
 const families=new Set<number>();
 for(const [world,seed] of [['crystal-fibre',156],['cinder-ridge',92],['ruptured-film',156]] as const) {
@@ -194,5 +252,6 @@ for(const [world,seed] of [['crystal-fibre',156],['cinder-ridge',92],['ruptured-
     families.add(count);
   }
   console.log(world,{draws:meshes.length,triangles,rooms:rooms(s)});
+  if (process.argv.includes('--variants')) variants(s,world);
 }
 assert.equal(families.size,3,'each bridge needs a distinct structural silhouette');

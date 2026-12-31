@@ -40,7 +40,7 @@ async function catalog() {
   const card = (id) => page.locator('[data-model="' + id + '"]');
   await card('rift-sites/cinder-ridge/crossing').and(page.locator('[aria-pressed=true]')).waitFor();
   assert.equal(await page.textContent('#title'), '运炭高架');
-  await page.locator('input[type=search]').fill('设施白模');
+  await page.locator('input[type=search]').fill('裂隙设施');
   assert.equal(await page.locator('[data-model]:visible').count(), worlds.length * 3);
   for (const [world] of worlds) {
     for (const key of ['crossing', 'shelter', 'supply']) {
@@ -57,6 +57,43 @@ async function catalog() {
   }
   await page.close();
   console.log('三地九组桥梁、建筑和掩体均可检索、渲染和分件查看。');
+}
+
+async function workshop() {
+  const page = await open('study=workshop&model=rift-sites/crystal-fibre/crossing&stage=review');
+  const subject = page.locator('#subject');
+  await subject.waitFor();
+  const steps = ['concept', 'views', 'body', 'surface', 'review'];
+  for (const [world] of worlds) {
+    for (const key of ['crossing', 'shelter', 'supply']) {
+      const id = 'rift-sites/' + world + '/' + key;
+      await subject.selectOption(id);
+      assert.equal(new URL(page.url()).searchParams.get('model'), id);
+      assert.equal(await page.textContent('#progress'), '5 / 5 已留档');
+      for (const stage of steps) {
+        await page.locator('[data-stage="' + stage + '"]').click();
+        await page.waitForFunction(() => {
+          const image = document.getElementById('art');
+          return image.complete && image.naturalWidth > 0 && !document.getElementById('picture').hidden;
+        });
+        const src = await page.getAttribute('#art', 'src');
+        assert(src.includes('rift-sites-') && src.includes('-' + key + '-' + stage + '-'));
+        assert.equal(await page.locator('#missing').isVisible(), false);
+        if (stage === 'body') {
+          await page.locator('#assets button').filter({ hasText: '3D' }).first().click();
+          await page.waitForSelector('#reset:enabled');
+          assert.match(await page.getAttribute('#file3d', 'href'), /body\.glb/);
+        }
+      }
+      await shot(page, world + '-' + key + '-archive');
+      await page.click('#live');
+      await page.waitForSelector('#reset:enabled');
+      assert.equal(await page.textContent('#notice'), '');
+      await page.click('#archive');
+    }
+  }
+  await page.close();
+  console.log('三地九件设施的五阶段记录、可旋转素模和当前模型均可打开。');
 }
 
 async function tour(study, grade) {
@@ -130,7 +167,10 @@ try {
   });
   await server.listen();
   browser = await chromium.launch({ channel: 'chrome', headless: true });
-  if (!process.argv.includes('--tours')) await catalog();
+  if (!process.argv.includes('--tours')) {
+    await catalog();
+    await workshop();
+  }
   if (!process.argv.includes('--catalog')) for (const [, study, grade] of worlds) await tour(study, grade);
   assert.deepEqual(errors, []);
 } catch (error) {

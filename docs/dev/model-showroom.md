@@ -24,9 +24,21 @@
 
 ### 在裂隙中观察桥面、桥下与屋内
 
-在陈列室搜索「设施白模」，可以单独查看三地各一座高架、一间建筑和一件补给掩体。例如[盘根桥](../../model-showroom.html?model=rift-sites/crystal-fibre/crossing)、[装料棚](../../model-showroom.html?model=rift-sites/cinder-ridge/shelter)和[盆地补给掩体](../../model-showroom.html?model=rift-sites/ruptured-film/supply)。转台使用平地上的标准构件，尺寸取自[正式布置规则](../../src/generation/world-study/rift-facilities.ts)。这里只检查通行空间和视觉轮廓，未做成品美术验收。
+在陈列室搜索「裂隙设施」，可以分别查看三地的桥、双开口建筑和补给掩体。例如[盘根桥](../../model-showroom.html?model=rift-sites/crystal-fibre/crossing)、[装料棚](../../model-showroom.html?model=rift-sites/cinder-ridge/shelter)和[系缆补给架](../../model-showroom.html?model=rift-sites/ruptured-film/supply)。可在部件列表里单独看桥面、窗台、屋面或载物。转台使用平地上的标准构件，尺寸取自[正式布置规则](../../src/generation/world-study/rift-facilities.ts)。
+
+下表链接到建模工坊的整体验收记录。每地的三件设施共用一幅场景原画，随后分别绘制正、侧、背结构图。选「形体素模」的 3D 文件可旋转查看未上色的构件。选「材质与纹理」可在相同布光下看接缝和磨损。「整体验收」保留整关巡览在低污染下的定点画面，部分侧面和远景使用临时机位。留档与制作人评审独立记录。
+
+| 世界 | 桥 | 室内 | 补给掩体 |
+| --- | --- | --- | --- |
+| 晶化林床 | [盘根桥](../../model-showroom.html?study=workshop&model=rift-sites/crystal-fibre/crossing&stage=review) | [结晶根窟](../../model-showroom.html?study=workshop&model=rift-sites/crystal-fibre/shelter&stage=review) | [编根补给筐](../../model-showroom.html?study=workshop&model=rift-sites/crystal-fibre/supply&stage=review) |
+| 余烬脊 | [运炭高架](../../model-showroom.html?study=workshop&model=rift-sites/cinder-ridge/crossing&stage=review) | [装料棚](../../model-showroom.html?study=workshop&model=rift-sites/cinder-ridge/shelter&stage=review) | [窑砖炭槽](../../model-showroom.html?study=workshop&model=rift-sites/cinder-ridge/supply&stage=review) |
+| 破膜盆地 | [断舷栈桥](../../model-showroom.html?study=workshop&model=rift-sites/ruptured-film/crossing&stage=review) | [残存货舱](../../model-showroom.html?study=workshop&model=rift-sites/ruptured-film/shelter&stage=review) | [系缆补给架](../../model-showroom.html?study=workshop&model=rift-sites/ruptured-film/supply&stage=review) |
+
+盘根桥和三地建筑保留两轮制作记录。在「版本记录」切换初稿和 02 稿，可以比较缠藤桥栏、分叉柱根、窑顶风帽和弧形船肋。工坊保存的素模可分辨支撑位置，程序材质和不同种子下的实际尺寸请分别看「当前模型」与整关巡览。
 
 整关巡览按正式配方生成起伏地形和实际设施。机位菜单中的桥面、桥下和屋内分别从局部落脚高度向上取守灯人眼高。可以在[晶林桥面](../../model-showroom.html?study=grove&grade=low&view=bridge)、[同一座桥下](../../model-showroom.html?study=grove&grade=low&view=underpass)、[装料棚内](../../model-showroom.html?study=kilns&grade=medium&view=shelter)或[船墓栈桥](../../model-showroom.html?study=soundings&grade=severe&view=bridge)切换分层和机位。「从出生点步行」从正式出生点出发，沿坡上桥，横穿桥下。巡览没有交战和翻找。要编辑、试走和复盘，请从启动页进入[地图工坊](../../map-workshop.html)。
+
+开发验证时，在项目根目录运行 `node --import tsx tools/map-workshop/check-structures.ts --archive --variants --benchmark`。脚本逐面比较归档素模与转台标准件，检查两种朝向、三种门宽与两种屋长，并报告正式样本的静态组装时间、几何缓冲大小和三角面数。组装时间不含整图生成与每帧渲染。运行 `node tools/map-workshop/check-showroom-browser.mjs --catalog` 可在独立浏览器里逐一打开九件设施的工坊记录和陈列室分件。
 
 ### 在陈列室和工坊切换模型细节
 
