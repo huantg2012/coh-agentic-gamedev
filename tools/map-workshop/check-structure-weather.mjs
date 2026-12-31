@@ -1,0 +1,158 @@
+// node tools/map-workshop/check-structure-weather.mjs
+// Fixed light and identical camera samples isolate the material response.
+// No world generation, runtime, saves, or pre-existing development server.
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { join, relative, resolve } from 'node:path';
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+
+await mkdir('.vite', { recursive: true });
+const tmp = await mkdtemp(resolve('.vite/site-weather-'));
+const file = join(tmp, 'index.html');
+process.env.TMPDIR = tmp;
+let server, browser;
+try {
+  await writeFile(file, `<!doctype html><link rel="icon" href="data:,">
+    <script type="module">
+      import * as T from 'three';
+      import { RIFT_DISTRICTS } from '/src/generated/rift-districts';
+      import { createRiftRelief } from '/src/generation/world-study/rift-relief';
+      import { facilityParts } from '/src/generation/world-study/rift-facilities';
+      import { buildRiftStructures, bindStructureWeather } from '/src/systems/crystal/rift-structures';
+      window.fixture = { T, RIFT_DISTRICTS, createRiftRelief, facilityParts, buildRiftStructures, bindStructureWeather };
+    </script>`);
+  const entry = relative(process.cwd(), file);
+  server = await createServer({
+    configFile: false,
+    resolve: { alias: { '@': resolve('src') } },
+    cacheDir: join(tmp, 'vite'),
+    logLevel: 'error',
+    server: { host: '127.0.0.1', port: Number(process.env.SITE_PORT ?? 5429), strictPort: true, hmr: false, watch: null },
+    optimizeDeps: { entries: [entry] },
+  });
+  await server.listen();
+  browser = await chromium.launchPersistentContext(join(tmp, 'profile'), {
+    channel: 'chrome', headless: true, args: ['--enable-unsafe-swiftshader'],
+  });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(new URL(entry, server.resolvedUrls.local[0]).href);
+  assert.deepEqual(errors, []);
+  const readings = await page.evaluate(() => {
+    const { T, RIFT_DISTRICTS, createRiftRelief, facilityParts, buildRiftStructures, bindStructureWeather } = window.fixture;
+    const renderer = new T.WebGLRenderer({ antialias: false });
+    const gl = renderer.getContext();
+    renderer.setSize(128, 56);
+    const camera = new T.OrthographicCamera(-12, 12, 5.25, -5.25, .1, 90);
+    camera.up.set(0, 0, -1);
+    const scene = new T.Scene();
+    const sun = new T.DirectionalLight(0xffe1bd, 2.3);
+    sun.position.set(-.8, 1, .43);
+    scene.add(sun, new T.HemisphereLight(0xf5ffff, 0xeed7c9, 1.15));
+    function sample(x, z, y, target, offset = 0) {
+      camera.position.set(x, y, z + offset);
+      camera.lookAt(x, target, z);
+      renderer.render(scene, camera);
+      if (renderer.info.render.calls !== 3) throw Error('Unexpected structure batches');
+      const data = new Uint8Array(128 * 56 * 4);
+      gl.readPixels(0, 0, 128, 56, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      return data;
+    }
+    function compare(a, b) {
+      let sum = 0, signed = 0, min = 255, max = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        const delta = (b[i]+b[i+1]+b[i+2]-a[i]-a[i+1]-a[i+2]) / 3;
+        const value = Math.abs(delta);
+        sum += value;
+        signed += delta;
+        min = Math.min(min, value);
+        max = Math.max(max, value);
+      }
+      return { mean: sum * 4 / a.length, signed: signed * 4 / a.length, spread: max - min };
+    }
+    const rows = [];
+    for (const { worldId, archetype } of RIFT_DISTRICTS) {
+      const policy = createRiftRelief(worldId);
+      const parts = facilityParts(policy, archetype);
+      const hall = { x: 192, y: 290 };
+      const meshes = buildRiftStructures({
+        unit: 8, cols: 72, rows: 48, heights: new Float32Array(72 * 48),
+        districts: { archetype },
+        decks: [parts.crossing(192, 96, 'x')],
+        structures: [
+          ...parts.walls(hall, 'x', 'hall', 40, parts.wallLength),
+          parts.roof(hall, 'x', 'hall', 96, parts.wallLength + 16),
+          parts.supply({ x: 428, y: 290, sizeX: 48, sizeY: 16 }, 'open'),
+          // Two trial covers use exactly the same material as the outdoor sample.
+          ...[hall.y, 96].map(y => ({ x: hall.x, y, kind: 'cover', place: 'trial', height: 23, bottom: 0, sizeX: 32, sizeY: 24 })),
+        ],
+      });
+      // Force all three batches into the pass, even for the close cargo view.
+      for (const m of meshes) m.frustumCulled = false;
+      scene.add(...meshes);
+      const views = {
+        tread: [192, 96, 78, 46],
+        roof: [192, 290, 92, policy.wallHeight + 3],
+        supply: [428, 290, 56, policy.coverHeight],
+        inside: [192, 290, 36, 23],
+        below: [192, 96, 36, 23],
+        ceiling: [192, 290, 35, policy.wallHeight],
+        underside: [192, 96, 35, 41],
+      };
+      const dry = Object.values(views).map(v => sample(...v));
+      const update = bindStructureWeather(meshes);
+      const read = () => Object.values(views).map(v => sample(...v));
+      const compareToDry = () => Object.fromEntries(read().map((pixels, i) =>
+        [Object.keys(views)[i], compare(dry[i], pixels)]));
+      update({ sky: 'snow', intensity: 85, wind: -15 });
+      update();
+      const reset = compareToDry();
+      const n = renderer.info.programs.length;
+      const modes = {};
+      for (const sky of ['rain', 'snow', 'ash']) {
+        update({ sky, intensity: 25, wind: 30 });
+        const low = compareToDry();
+        update({ sky, intensity: 85, wind: 30 });
+        modes[sky] = { low, high: compareToDry() };
+      }
+      const glint = wind => {
+        update({ sky: 'rain', intensity: 85, wind });
+        return sample(192, 96, 75, 46, 40);
+      };
+      const wind = compare(glint(-87), glint(87));
+      update({ sky: 'clear', intensity: 90, wind: 30 });
+      const clear = compareToDry();
+      if (renderer.info.programs.length !== n) throw Error('Weather recompiled a shader');
+      rows.push({ worldId, reset, modes, wind, clear });
+      for (const m of meshes) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+    }
+    renderer.dispose();
+    return rows;
+  });
+  assert.deepEqual(errors, []);
+  for (const { worldId, modes, wind, reset, clear } of readings) {
+    console.log(worldId, 'wind Δ', wind.mean.toFixed(2));
+    for (const sample of [...Object.values(reset), ...Object.values(clear)]) assert(sample.mean < .05);
+    assert(wind.mean > .1, worldId + ' reflection did not follow the wind');
+    for (const [kind, { low, high }] of Object.entries(modes)) {
+      console.log(kind, ...['tread', 'roof', 'supply'].map(k => high[k].signed.toFixed(2)));
+      // The first snow pass raised the centre of the crystal deck by 78
+      // levels, hiding veins. Preserve the scuffed centre on all three.
+      if (kind === 'snow') assert(high.tread.signed < 48, worldId + ' obscured tread');
+      for (const k of ['inside', 'below', 'ceiling', 'underside']) assert(high[k].mean < .05, worldId + ' leaking ' + k);
+      for (const k of ['tread', 'roof', 'supply']) {
+        const name = [worldId, kind, k].join('/');
+        assert(high[k].mean > .6 && high[k].mean > low[k].mean, name + ' missing front');
+        assert(high[k].spread > 2, name + ' flat film');
+        assert(kind === 'rain' ? high[k].signed < 0 : high[k].signed > 0, name + ' brightness');
+      }
+    }
+  }
+} finally {
+  await browser?.close();
+  await server?.close();
+  await rm(tmp, { recursive: true, force: true });
+}

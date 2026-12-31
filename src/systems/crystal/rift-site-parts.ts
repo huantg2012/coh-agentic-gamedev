@@ -211,7 +211,7 @@ const shelterMask = /* glsl */ `
 // use abs(normal.y) here: a ceiling viewed from below must stay dry.
 const deposition = /* glsl */ `
   float waterFilm = 0.;
-  if (dot(siteWeather.xyz, vec3(1.)) > 0.) {
+  if (skyAccess > 0. && dot(siteWeather.xyz, vec3(1.)) > 0.) {
     vec3 outward = normal * mat3(viewMatrix);
     float openTop = skyAccess * smoothstep(.23, .94, outward.y);
     // Pigment and pooling follow fixed seams. Gusts bias the lee side;
@@ -219,17 +219,31 @@ const deposition = /* glsl */ `
     float furrow = clamp(.45 - tooth * 2.5 + .21 * grainlet, 0., 1.);
     float bank = stain * .66 + furrow * .34 + pore * .38 + .17 * siteWeather.w * outward.x;
     float drift = smoothstep(.30, .75, bank);
-    waterFilm = openTop * siteWeather.x * (.64 + .36 * drift);
-    diffuseColor.rgb *= vec3(1.) - vec3(.33, .39, .42) * waterFilm;
-    roughnessFactor = mix(roughnessFactor, .21 + .19 * (1. - drift), waterFilm);
-    float powder = siteWeather.y + siteWeather.z;
-    float packedDust = powder * openTop * (.12 + .81 * smoothstep(.43 - .18 * powder, .79, bank));
-    vec3 frost = vec3(.52, .65, .71) + diffuseColor.rgb * .39;
-    vec3 cinders = vec3(.25, .213, .166) + diffuseColor.rgb * .54;
-    vec3 dust = siteWeather.z > 0. ? cinders : frost;
-    diffuseColor.rgb = mix(diffuseColor.rgb, dust * (.81 + .29 * drift + .15 * grainlet), packedDust);
-    roughnessFactor = mix(roughnessFactor, .94, packedDust);
-    metalnessFactor *= 1. - packedDust;
+    if (siteWeather.x > 0.) {
+      waterFilm = openTop * siteWeather.x * (.64 + .36 * drift);
+      diffuseColor.rgb *= vec3(1.) - vec3(.33, .39, .42) * waterFilm;
+      roughnessFactor = mix(roughnessFactor, .21 + .19 * (1. - drift), waterFilm);
+    } else {
+      float powder = siteWeather.y + siteWeather.z;
+      float packedDust = powder * openTop * (.12 + .81 * smoothstep(.43 - .18 * powder, .79, bank));
+      #ifdef CROSSING
+        // Powder is scuffed through on the walking line. The crystal vein
+        // and the steel wheel tracks shed more powder than the seams.
+        float verge = smoothstep(6., 25., rim + (stain - .5) * 11.);
+        packedDust *= mix(.37, .94, verge);
+        #ifdef ROOT
+          packedDust *= 1. - .65 * max(vein, .7 * stone);
+        #elif defined(FOUNDRY)
+          packedDust *= 1. - .62 * steel;
+        #endif
+      #endif
+      vec3 frost = vec3(.42, .53, .59) + diffuseColor.rgb * .49;
+      vec3 cinders = vec3(.25, .213, .166) + diffuseColor.rgb * .54;
+      vec3 dust = siteWeather.z > 0. ? cinders : frost;
+      diffuseColor.rgb = mix(diffuseColor.rgb, dust * (.81 + .29 * drift + .15 * grainlet), packedDust);
+      roughnessFactor = mix(roughnessFactor, .94, packedDust);
+      metalnessFactor *= 1. - packedDust;
+    }
   }
 `;
 
