@@ -10,7 +10,9 @@ export interface RequestWorker<Request, Response> {
 }
 
 export const WORKER_STARTUP_RETRY_DELAY_MS = 120;
-export interface WorkerRequestOptions {
+export interface WorkerRequestOptions<Response = unknown> {
+  /** Optional start or progress messages share this request's cancellation boundary. */
+  readonly onUpdate?: (message: Response) => void;
   readonly timeoutMs: number;
   readonly signal?: AbortSignal;
   readonly label: string;
@@ -18,7 +20,7 @@ export interface WorkerRequestOptions {
 
 export function requestWorker<Request extends { readonly id: number }, Response extends { readonly id: number }, Result>(
   createWorker: () => RequestWorker<Request, Response>, request: Request,
-  decode: (response: Response) => Result, options: WorkerRequestOptions,
+  decode: (response: Response) => Result, options: WorkerRequestOptions<Response>,
 ): Promise<Result> {
   const { signal, timeoutMs, label } = options;
   if (signal?.aborted) return Promise.reject(new DOMException(`${label} cancelled`, 'AbortError'));
@@ -61,7 +63,10 @@ export function requestWorker<Request extends { readonly id: number }, Response 
       worker.onmessage = ({ data }) => {
         if (!active() || !data || data.id !== request.id) return;
         acknowledged = true;
-        if ('started' in data && data.started === true && !('result' in data) && !('error' in data)) return;
+        if ('started' in data && data.started === true && !('result' in data) && !('error' in data)) {
+          try { options.onUpdate?.(data); } catch (error) { fail(error); }
+          return;
+        }
         let result: Result;
         try { result = decode(data); } catch (error) { fail(error); return; }
         finished = true; cleanup(); resolve(result);

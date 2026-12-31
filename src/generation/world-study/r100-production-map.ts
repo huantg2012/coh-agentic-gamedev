@@ -16,6 +16,7 @@ import { prepareNativeSpatialExtraction } from './native-spatial-extraction';
 import { evaluateNativeSpatialRoutes } from './native-spatial-routes';
 import type {NativeSpatialRouteFeedback} from './native-spatial-route-feedback';
 import { populateCrystal } from './crystal-fauna';
+import type { RiftGenerationPhase } from '../rift-generation-protocol';
 import { compileRiftSurface, surfaceReceipt } from './compile-rift-surface';
 import { growCrystalSpace } from './crystal-space';
 import { prepareMasterWorld } from './r100-master-world';
@@ -30,13 +31,14 @@ import {createNativeConstructionCandidate} from './native-construction-generatio
 import {createNativeAutoCandidate} from './native-auto-generation';
 import {nativeAutoInputForGeometrySeed} from './native-auto-recipe';
 
-export function createR100ProductionMap(recipe: WorldProductionRecipeV3): WorldProductionMap {
+type ObservePhase = (phase: RiftGenerationPhase, attempt: number) => void;
+export function createR100ProductionMap(recipe: WorldProductionRecipeV3, observe?: ObservePhase): WorldProductionMap {
   // Visual receipts are validated here, then withheld from immutable geometry
   // executors. Their presence must never change map signatures or deployment.
   if (Object.prototype.hasOwnProperty.call(recipe, 'enemyAppearance')) {
     if (!validR100ProductionRecipe(recipe)) throw new Error('Invalid enemy appearance receipt');
     const { enemyAppearance: _appearance, ...geometryRecipe } = recipe;
-    return createR100ProductionMap(geometryRecipe);
+    return createR100ProductionMap(geometryRecipe, observe);
   }
   if (recipe.package?.algorithmRevision === 1 || recipe.package?.algorithmRevision === 2) return createFrozenR100ProductionMap(recipe);
   if (recipe.package?.algorithmRevision === 3) return createRevision3Map(recipe);
@@ -49,7 +51,7 @@ export function createR100ProductionMap(recipe: WorldProductionRecipeV3): WorldP
   if (recipe.package?.algorithmRevision === 10) return createRevision10Map(recipe);
   if (recipe.package?.algorithmRevision === 11) return createRevision11Map(recipe);
   if (!validR100ProductionRecipe(recipe)) throw new Error('Invalid or unavailable native world package');
-  if(recipe.package.algorithmRevision>=14)return createAutomaticConstructionMap(recipe);
+  if(recipe.package.algorithmRevision>=14)return createAutomaticConstructionMap(recipe,observe);
   if(recipe.package.algorithmRevision===13)return createDirectConstructionMap(recipe);
   const input=recipe.nativeSpatial!,rejected:{seed:number;reason:string}[]=[],attempts:NativeSpatialAttemptTrace[]=[];
   // Deadline only terminates a request. It never ranks/selects a different layout.
@@ -79,7 +81,7 @@ export function createR100ProductionMap(recipe: WorldProductionRecipeV3): WorldP
 
 /** Small deterministic search over whole proposals; no reviewed seed bank,
  * per-world rescue layout or repair of a finished raster. */
-function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3):WorldProductionMap {
+function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3,observe?:ObservePhase):WorldProductionMap {
   const started=performance.now(),attempts:NativeSpatialAttemptTrace[]=[],rejected:{seed:number;reason:string}[]=[];
   const failure=(message:string)=>Object.assign(new Error(message),{diagnostics:{algorithm:'native-auto-construction-v1',attempts,rejected}});
   // In dense crystal forests the clearance solver may discard several entire
@@ -95,6 +97,7 @@ function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3):WorldPro
     attempts.push(trace);
     const checkpoint=()=>{if(performance.now()-started>=60000){trace.stopReason='deadline';throw failure('Automatic construction exceeded its 60 second deadline');}};
     let candidate:NativeSpatialGeometryCandidate;
+    observe?.('terrain', attempts.length - 1);
     try {
       // Districts vary the shoreline more often but retain the same source
       // scale schedule, total assignment budget and wall-clock deadline.
@@ -123,7 +126,7 @@ function createAutomaticConstructionMap(recipe:WorldProductionRecipeV3):WorldPro
       if(contentAttempt>0)attempts.push(current);
       const attempt=attempts.length-1;
       const attemptCheckpoint=()=>{if(performance.now()-started>=60000){current.stopReason='deadline';throw failure('Automatic construction exceeded its 60 second deadline');}};
-      const result=completeNativeSpatialCandidate(recipe,candidate,{attempt,trace:current,attempts,rejected,checkpoint:attemptCheckpoint,retry,
+      const result=completeNativeSpatialCandidate(recipe,candidate,{attempt,trace:current,attempts,rejected,checkpoint:attemptCheckpoint,retry,observe,
         contentSeed:contentAttempt===0?recipe.requestedSeed:mix32(recipe.requestedSeed,`native-auto-content-v1:${geometryAttempt}:${contentAttempt}`)});
       if(result.accepted)return result.map;
       current.stopReason='full-candidate-budget';
@@ -167,6 +170,7 @@ function createDirectConstructionMap(recipe:WorldProductionRecipeV3):WorldProduc
 /** Internal execution context shared by normal search and fixed-layout diagnostics.
  * The caller owns the original request deadline and the same attempt ledger. */
 export interface NativeSpatialCompleteCandidateContext {
+  readonly observe?: ObservePhase;
   readonly attempt:number;
   readonly trace:NativeSpatialAttemptTrace;
   readonly attempts:NativeSpatialAttemptTrace[];
@@ -226,6 +230,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
   trace.fullCandidates++;
   let stage:'extraction'|'master'|'deployment'|'routes'='extraction';
   const stageDiagnostics:Record<string,unknown>={geometry:candidate.trace.gates};
+  context.observe?.('master',attempt);
   try {
     checkpoint();
     const selector = context.retry?.extraction ?? prepareNativeSpatialExtraction(candidate.geometry, input.extraction);
@@ -248,6 +253,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
       throw new Error('Native full raster changed its admitted physical geometry');
     checkpoint();
     stageDiagnostics.master=master.diagnostics;stage='deployment';
+    context.observe?.('deployment',attempt);
     // Allow the patrol planner to see the same outer walkways the player
     // sees. All seats, leg clearance and route gates still use the core.
     const perimeter=recipe.contentDefinition.hunt ? growCrystalSpace(master.layout,true) : undefined;
@@ -258,6 +264,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
       recipe.automaticSupplyPolicy,context.retry,perimeter,stableReversal,recipe.districts),layout=deployed.layout;
     checkpoint();
     stageDiagnostics.deployment=deployed.diagnostics;stage='routes';
+    context.observe?.('routes',attempt);
     const routes=evaluateNativeSpatialRoutes(candidate.geometry,candidate.groups.structures,input.policy,layout,
       recipe.package.algorithmRevision>=14?{spawnPaths:selector.paths,transverseMode:'per-leg',encounterShareQualityOnly:recipe.nativeAuto?.policy.emptyRegionMetric==='radius-and-cover-route-v1'}:undefined);
     if(!routes.accepted){
@@ -267,6 +274,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
       checkpoint();return{accepted:false,feedback:routes};
     }
     checkpoint();trace.stopReason='selected';
+    context.observe?.('surface',attempt);
     const diagnostics={...master.diagnostics,qualification:'v3-production-candidate',expedition:deployed.diagnostics,
       nativeSpatial:{algorithm:input.policy.algorithm,version:input.policy.version,sourceHash:input.policy.sourceHash,selectedCandidate:selected,
         ...(recipe.nativeConstruction?{construction:{algorithm:recipe.nativeConstruction.algorithm,version:recipe.nativeConstruction.version,sourceHash:recipe.nativeConstruction.sourceHash,geometrySeed,seedMode:recipe.nativeConstruction.seedMode,contentAttempt:attempt,contentSeed:seed,contentSeedSource:context.contentSeedSource??'requested'}}:{}),

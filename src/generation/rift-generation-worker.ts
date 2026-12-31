@@ -9,7 +9,9 @@ const worker = self as unknown as {
 };
 worker.onmessage = ({ data }) => {
   try { worker.postMessage({ id: data.id, started: true });
-    const result = executeRiftGeneration(data.input);
+    const result = executeRiftGeneration(data.input, data.measure
+      ? step => worker.postMessage({ id: data.id, started: true, step })
+      : undefined);
     worker.postMessage({ id: data.id, result }, riftGenerationTransferables(result)); }
   catch (error) { worker.postMessage({ id: data.id, error: error instanceof Error ? error.message : String(error) }); }
 };

@@ -8,7 +8,19 @@ import { TileGrid } from '@/systems/tile-grid';
 export type RiftGenerationInput =
   | { readonly kind: 'departure'; readonly generation: WorldProductionRecipe }
   | { readonly kind: 'recovery'; readonly identity: RiftCheckpoint['identity'] };
-export interface RiftGenerationRequest { readonly id: number; readonly input: RiftGenerationInput }
+/** Worker-local timestamps never enter a recipe, save, signature or geometry trace. */
+export type RiftGenerationPhase = 'terrain' | 'master' | 'deployment' | 'routes' | 'surface' | 'identity';
+export interface RiftGenerationStep {
+  readonly phase: RiftGenerationPhase;
+  readonly attempt: number;
+  readonly atMs: number;
+}
+export type ReportGenerationStep = (step: RiftGenerationStep) => void;
+export interface RiftGenerationRequest {
+  readonly id: number;
+  readonly input: RiftGenerationInput;
+  readonly measure?: boolean;
+}
 export type RiftLayoutWire = Omit<GeneratedRiftLayout, 'walkableMask'> & { readonly walkableMask: null };
 export interface RiftGenerationWire {
   readonly layout: RiftLayoutWire;
@@ -17,7 +29,7 @@ export interface RiftGenerationWire {
   readonly generationMs: number;
 }
 export type RiftGenerationResponse =
-  | { readonly id: number; readonly started: true }
+  | { readonly id: number; readonly started: true; readonly step?: RiftGenerationStep }
   | { readonly id: number; readonly result: RiftGenerationWire }
   | { readonly id: number; readonly error: string };
 

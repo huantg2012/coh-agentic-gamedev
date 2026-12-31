@@ -1,4 +1,4 @@
-import type { RiftGenerationInput, RiftGenerationRequest, RiftGenerationResponse, RiftGenerationWire } from './rift-generation-protocol';
+import type { ReportGenerationStep, RiftGenerationInput, RiftGenerationRequest, RiftGenerationResponse, RiftGenerationWire } from './rift-generation-protocol';
 import { requestWorker } from '@/utils/worker-request';
 
 export const RIFT_GENERATION_TIMEOUT_MS = 60000;
@@ -60,11 +60,16 @@ export class RiftGenerationClient {
     return idle.worker;
   }
 
-  generate(input: RiftGenerationInput, signal?: AbortSignal): Promise<RiftGenerationWire> {
-    return requestWorker(() => this.acquire(), { id: ++requestSequence, input }, data => {
+  generate(input: RiftGenerationInput, signal?: AbortSignal, report?: ReportGenerationStep): Promise<RiftGenerationWire> {
+    const request = { id: ++requestSequence, input, ...(report ? { measure: true } : {}) };
+    return requestWorker(() => this.acquire(), request, data => {
       if ('error' in data) throw new Error(data.error);
       if (!('result' in data)) throw new Error('Malformed generation response');
       return data.result;
-    }, { signal, timeoutMs: this.timeoutMs, label: 'Generation' });
+    }, { signal, timeoutMs: this.timeoutMs, label: 'Generation',
+      onUpdate(message) {
+        if ('step' in message && message.step) report?.(message.step);
+      },
+    });
   }
 }
