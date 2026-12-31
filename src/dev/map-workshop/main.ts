@@ -357,6 +357,10 @@ function refresh() {
   if (model) void showModel();
   else draw();
 }
+function rehearsalLayers() {
+  state.layers.structures = state.layers.districts = true;
+  state.layers.main = state.layers.detour = state.layers.enemies = state.layers.route = false;
+}
 function display(f: Field) {
   clearSelection();
   if (state.layers.access) plan.invalidate();
@@ -417,13 +421,27 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     grade.value = source.grade;
     seed.value = String(source.seed);
     const params = new URLSearchParams({ world: source.world, grade: source.grade, seed: seed.value });
+    if (import.meta.env.DEV) {
+      const atlas = el<HTMLAnchorElement>('atlas');
+      atlas.hidden = next.record.revision !== 15 || earlyPreview(next);
+      atlas.href = './docs/qa/artifacts/rift-space/index.html#' + params;
+    }
+    // An archive link only selects the initial view. No uploaded geometry,
+    // state or edits come back through the URL.
+    const pace = !draft && !imported && !!restored.surface && args.get('analysis') === 'pace';
+    state.itinerary = pace && args.get('itinerary') === 'detour' ? 'detour' : 'main';
+    if (pace) {
+      params.set('analysis', 'pace');
+      params.set('itinerary', state.itinerary);
+    }
     window.history.replaceState(null, '', '?' + params);
     state.comparing = false;
     state.model = false;
-    state.stage = 'plan';
-    state.layers = initialLayers('plan');
+    state.stage = pace ? 'survey' : 'plan';
+    state.layers = initialLayers(state.stage);
     state.facilityId = facilities(restored)[0]?.id ?? '';
-    state.analysis = 'routes';
+    state.analysis = pace ? 'pace' : 'routes';
+    if (pace) rehearsalLayers();
     if (!restored.surface) Object.assign(state.layers, { main: false, detour: false, route: true });
     state.tool = 'pan';
     plan.fit();
@@ -632,8 +650,7 @@ el('panel').onclick = (e) => {
       }
       state.tick = 0;
       state.routeChoice = -1;
-      state.layers.structures = state.layers.districts = true;
-      state.layers.main = state.layers.detour = state.layers.enemies = state.layers.route = false;
+      rehearsalLayers();
     } else if (mode === 'watch') {
       state.facilityId = 'bridge';
       state.layers.structures = true;

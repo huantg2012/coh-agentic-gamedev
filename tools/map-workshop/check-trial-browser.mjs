@@ -408,6 +408,7 @@ try {
           const restored = (await saveDraft()).file;
           assert.equal(restored.signature, 'a9d9aa24');
           assert.equal(restored.siteRule, 1);
+          assert(await page.locator('#atlas').isHidden());
           assert(await page.locator('#last-walk').isHidden());
           assert(restored.edits.some((v) => v.id === 'bridge' && v.hidden));
           await page.locator('#compare').click();
