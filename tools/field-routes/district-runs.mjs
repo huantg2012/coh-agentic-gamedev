@@ -8,23 +8,34 @@ import { createR100ProductionRecipe } from '../../src/generation/world-study/r10
 import { checkpointChecksum } from '../../src/types/rift-checkpoint.ts';
 import { arenas, jobs } from './jobs.mjs';
 import { independentPlans } from './independent.mjs';
+import { replicationPlans } from './replication.mjs';
+import { severeSeries } from './severe-series.mjs';
 
 const { CAPTURE_DIR: out } = process.env;
 assert(out, 'Set CAPTURE_DIR to a fresh directory for this campaign');
 const flags = process.argv.slice(2);
-assert(flags.length === 1 && ['--smoke', '--all', '--independent'].includes(flags[0]), 'Specify --smoke, --all or --independent');
+const independent = severeSeries(flags);
+assert(flags.length === 1 && !independent?.archived && (independent || ['--smoke', '--all'].includes(flags[0])),
+  'Specify --smoke, --all, --independent or --replication');
 const smoke = flags[0] === '--smoke';
-const independent = flags[0] === '--independent';
 const attacks = jobs('attack');
 const first = attacks.filter(j => j.seed === arenas[j.world]);
 const remaining = attacks.filter(j => j.seed !== arenas[j.world]);
 // Put all nine smoke tests first. A full campaign in the same directory
 // reuses those trips. All remaining cases run in matched triples.
-const plans = independent ? independentPlans() : smoke ? first : [
+const plans = independent?.replication ? replicationPlans() : independent ? independentPlans() : smoke ? first : [
   ...first, ...first.flatMap(j => ['avoid', 'return'].map(route => ({ ...j, route }))),
   ...remaining.flatMap(j => ['attack', 'avoid', 'return'].map(route => ({ ...j, route }))),
 ];
 assert.equal(plans.length, independent ? 90 : smoke ? 9 : 270);
+// An empty directory or a resume of this exact manifest is safe. A mixed
+// directory makes it easy to associate the wrong log with a valid saved trip.
+const manifest = independent ? independent.prefix + '.json' : smoke ? 'r16-smoke.json' : 'r16-jobs.json';
+for (const name of ['r16-jobs.json','r16-smoke.json','r16-independent.json','r16-replication.json']) {
+  if (existsSync(join(out, name)) && (independent || name.includes('independent') || name.includes('replication')))
+    assert.equal(name, manifest, 'Use a separate directory per campaign');
+}
+if (existsSync(join(out, manifest))) assert.deepEqual(JSON.parse(readFileSync(join(out, manifest), 'utf8')), plans);
 const identities = new Map();
 for (const job of plans) {
   const { world, seed, grade, route } = job;
@@ -42,6 +53,6 @@ for (const job of plans) {
   }
 }
 mkdirSync(out, { recursive: true });
-process.env.JOBS = join(out, independent ? 'r16-independent.json' : smoke ? 'r16-smoke.json' : 'r16-jobs.json');
+process.env.JOBS = join(out, manifest);
 writeFileSync(process.env.JOBS, JSON.stringify(plans));
 await import('./browser.mjs');

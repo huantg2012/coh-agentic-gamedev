@@ -16,6 +16,8 @@ import { compactTrip } from './compact-trip.mjs';
 import { validateResume } from './reload.mjs';
 import { worlds, grades as allGrades, jobs, seeds as fixedSeeds } from './jobs.mjs';
 import { independentSeeds, independentPlans } from './independent.mjs';
+import { replicationSeeds, replicationPlans } from './replication.mjs';
+import { severeSeries } from './severe-series.mjs';
 import { groupReport, survived, metGoal, offered, decisions, loss, percentile, round, sameDecision, tripKey } from './metrics.mjs';
 
 const artifact = new URL('../../docs/qa/artifacts/keeper-field/grade-runs.jsonl', import.meta.url);
@@ -24,10 +26,11 @@ const controls = new URL('grade-controls.json', artifact);
 const folder = process.env.CAPTURE_DIR;
 const write = process.argv.includes('--write');
 const environment = process.argv.includes('--environment');
-const independent = process.argv.includes('--independent');
+const independent = severeSeries(process.argv.slice(2));
+assert(!independent?.archived || (!write && !folder), 'The original independent series is read-only');
 assert(!independent || environment);
 const grades = independent ? ['severe'] : allGrades;
-const seeds = independent ? independentSeeds : fixedSeeds;
+const seeds = independent?.replication ? replicationSeeds : independent ? independentSeeds : fixedSeeds;
 const revision = environment ? 16 : 15;
 const districts = environment || process.argv.includes('--districts');
 const districtFolder = process.env.DISTRICT_DIR ?? folder;
@@ -40,7 +43,7 @@ if (districts) {
 }
 const selected = process.env.GRADE ? [process.env.GRADE] : grades;
 assert(selected.every(g => grades.includes(g)) && (!write || selected.length === grades.length));
-const plans = independent ? independentPlans() : ['attack', 'avoid', 'return'].flatMap(jobs).filter(j => selected.includes(j.grade));
+const plans = independent?.replication ? replicationPlans() : independent ? independentPlans() : ['attack', 'avoid', 'return'].flatMap(jobs).filter(j => selected.includes(j.grade));
 const name = (j) => [j.world, j.grade, j.seed, j.route].join('-');
 const load = (j) => JSON.parse(readFileSync(join(folder, name(j) + '.json'), 'utf8'));
 const lines = path => readFileSync(path, 'utf8').trim().split('\n').map(s => JSON.parse(s));
@@ -84,7 +87,7 @@ if (!folder && !districts) {
   }
 }
 
-const output = districts ? join(districtFolder, independent ? 'r16-independent.jsonl' : 'r'+revision+'-runs.jsonl') : artifact;
+const output = districts ? join(districtFolder, independent ? independent.prefix+'.jsonl' : 'r'+revision+'-runs.jsonl') : artifact;
 const rows = folder ? plans.map(plan => compactTrip(load(plan), districts)) : lines(output).filter(j => selected.includes(j.grade));
 const index = new Map(rows.map(r => [tripKey(r), r]));
 assert.equal(rows.length, plans.length);

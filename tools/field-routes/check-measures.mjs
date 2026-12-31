@@ -10,6 +10,14 @@ import {
   withdraw,
 } from './metrics.mjs';
 
+import { severeSeries } from './severe-series.mjs';
+
+assert.equal(severeSeries(['--environment']), undefined);
+assert.equal(severeSeries(['--first-independent']).archived, true);
+assert.equal(severeSeries(['--environment', '--independent']).prefix, 'r16-independent');
+assert.equal(severeSeries(['--replication']).replication, true);
+assert.throws(() => severeSeries(['--replication', '--independent']));
+
 // An unobserved cap or a lost trip is not an instantaneous cap or return.
 assert.deepEqual(stats([null, NaN, undefined]), { count: 0, mid: null, p90: null });
 assert.deepEqual(stats([1, 7, undefined, 6, null, 4]), { count: 4, mid: 5, p90: 7 });
