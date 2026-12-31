@@ -23,6 +23,11 @@ import {
 import { editFacility, facilities } from '@/dev/map-workshop/facilities';
 import { inspect, regenerateRelief } from '@/dev/map-workshop/terrain';
 import { compileTrial } from '@/dev/map-workshop/trial-map';
+import { compareSites } from './compare-sites';
+
+const paired = process.argv.includes('--sites');
+const rowsForSites: string[] = [];
+if (paired) assert(process.argv.includes('--cohort'), 'Use --cohort --sites');
 
 function admit({ map }: ReturnType<typeof compileTrial>) {
   const { layout, native } = map;
@@ -62,7 +67,20 @@ function check(source: Source, edits: boolean, signature?: string) {
   assert(trial.map.native.surface.heights.every((height, i) => height === world.native!.surface!.heights[i]));
   assert.deepEqual({ ...trial.map.native.crystalPopulation }, world.native.crystalPopulation);
   assert.deepEqual(admit(trial), createRiftHostManifest(layout, world.native.hostTileMap, undefined, true));
-  console.log('底图通过第一人称准入检查', source.world, source.grade, source.seed);
+  if (paired) {
+    const variants = compareSites(
+      base,
+      check,
+      layout,
+      world.native.crystalSpace!.margin,
+      world.native.diagnostics.expedition,
+    );
+    if (!rowsForSites.length)
+      rowsForSites.push(['world', 'grade', 'seed', 'rule', ...Object.keys(variants[0]!)].join(','));
+    for (const [i, r] of variants.entries())
+      rowsForSites.push([source.world, source.grade, source.seed, i + 1, ...Object.values(r)].join(','));
+  }
+  (paired ? console.error : console.log)('底图通过第一人称准入检查', source.world, source.grade, source.seed);
   if (!edits) return;
 
   const d = serialize(base);
@@ -188,6 +206,7 @@ if (process.argv.includes('--cohort')) {
   }
   assert.equal(count, 144);
   assert.equal(failed, 0);
+  if (paired) console.log(rowsForSites.join('\n'));
 } else {
   check({ world: 'crystal-fibre', grade: 'low', seed: 156 }, true);
   check({ world: 'cinder-ridge', grade: 'medium', seed: 92 }, false);
