@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/crystal-fibre/shelter",
+  "stage": "body",
+  "title": "结晶根窟 · 形体素模与分件",
+  "note": "看前侧水尺、管嘴及右柱断晶，再从端口看木梁怎样托住瓦面。束根绕过水尺伸向后脊，板岩分层压住纤维。背面保留旧渠的回水口。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧及端头"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模 · 标准尺寸"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:22:07.000Z"
+}

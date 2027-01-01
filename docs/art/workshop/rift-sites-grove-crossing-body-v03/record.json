@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/crystal-fibre/crossing",
+  "stage": "body",
+  "title": "盘根桥 · 形体素模与分件",
+  "note": "前侧两道管口在背面汇流。沿岸的粗根穿过捆绑岩层的束带，在中跨绞合成栏。桥下横梁底面和桥面标高分别为 41 和 46。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧及端头"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模 · 标准尺寸"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:22:07.000Z"
+}
