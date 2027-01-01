@@ -83,7 +83,7 @@ function sourceManifest(): Record<string, string> {
 async function worker(input: WorkerInput): Promise<WorkerResult> {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => null } });
   Object.defineProperty(globalThis, 'crypto', { configurable: true, value: {
-    getRandomValues(values: Uint32Array): Uint32Array { values[0] = input.entry.seed; return values; },
+    getRandomValues(values: Uint32Array): Uint32Array { return values.fill(input.entry.seed); },
   } });
   const { createProceduralDeparture, restoreProceduralWorld, proceduralRiftIdentity } = await import('../../src/managers/rift-recovery');
   const { checkpointChecksum } = await import('../../src/types/rift-checkpoint');

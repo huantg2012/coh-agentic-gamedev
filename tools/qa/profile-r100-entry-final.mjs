@@ -39,7 +39,7 @@ try{
   const {selectR100ProductionRecipe}=await import('/src/generation/world-study/r100-package.ts');let seed=0;
   while(seed<20000&&selectR100ProductionRecipe(seed,grade).package.id!==`r100-${world}`)seed++;
   if(seed===20000)throw Error('world disabled');
-  const original=crypto.getRandomValues;crypto.getRandomValues=function(v){if(v instanceof Uint32Array&&v.length===1){crypto.getRandomValues=original;v[0]=seed;return v;}return original.call(this,v)};return seed;
+  const original=crypto.getRandomValues;crypto.getRandomValues=function(v){if(v instanceof Uint32Array&&[1,2].includes(v.length)){crypto.getRandomValues=original;return v.fill(seed);}return original.call(this,v)};return seed;
  },{world,grade});
  await profile('entry',async()=>{
   await page.keyboard.press('Shift+Enter',{delay:100});await page.waitForFunction(()=>{const s=window.__game?.scene.getScene('RiftScene');return s?.scene.isActive()&&s.player&&s.nativeWorldPresentation&&s.devRuntime},null,{timeout:30000});await page.waitForTimeout(500);

@@ -173,8 +173,8 @@ async function enter(page, world) {
     if (seed === 20281020) throw new Error(`World not enabled: ${world}`);
     const original = crypto.getRandomValues;
     crypto.getRandomValues = function(values) {
-      if (values instanceof Uint32Array && values.length === 1) {
-        crypto.getRandomValues = original; values[0] = seed; return values;
+      if (values instanceof Uint32Array && [1, 2].includes(values.length)) {
+        crypto.getRandomValues = original; return values.fill(seed);
       }
       return original.call(this, values);
     };
