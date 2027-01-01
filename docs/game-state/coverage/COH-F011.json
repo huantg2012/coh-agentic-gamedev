@@ -2,9 +2,18 @@
   "version": 2,
   "feature": "COH-F011",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "0621a27f7fbf2e78c7534f483ef94cd290d43834",
+  "revision": "2be6fd7f944f4f64f19ae3c5bafb8a6e5d0c36a0",
   "reviewed": [
-    "docs/specs/system-map-generation.md"
+    "data/rift-relief.csv",
+    "docs/specs/system-map-generation.md",
+    "src/generated/rift-relief.ts",
+    "src/generation/world-study/compile-rift-surface.ts",
+    "src/generation/world-study/r100-expedition.ts",
+    "src/generation/world-study/r100-patrol-windows.ts",
+    "src/generation/world-study/rift-facilities.ts",
+    "src/generation/world-study/rift-habitat-siting.ts",
+    "src/generation/world-study/rift-habitats.ts",
+    "src/generation/world-study/rift-relief.ts"
   ],
   "approved": {
     "data/rift-districts.csv": {
@@ -12,11 +21,11 @@
       "shape": "062336975be7befc3f6b53cf32e5aaf7a6b1bd496e2bdc709a9d6dd54badab0c"
     },
     "data/rift-relief.csv": {
-      "sha": "68b2cc38ce366e8f35a6e04b8cd373e90a66cadc8f2bc6116f87215cf2acb99e",
-      "shape": "c8a4ec3462208386e874b7e4c2732a32b77b892293117dd240b10be787f39579"
+      "sha": "06d2e5de5b0d663ea93c8cf2b847b1c1d0cd8ffbf56cab689e93c3417bc22622",
+      "shape": "a74d23571a2a105b1e3313fa9d3f117ebc5ee8a969094a4d20f36754d9ef4021"
     },
     "docs/specs/system-map-generation.md": {
-      "sha": "1c19b3b87ecd636e399262159e2ad90f013a7e5fdb01e630a6b2002b6e945204",
+      "sha": "20d8004768a714ff8b6f0c0fdd8a0f671bdde6c06ab72aece2b69a98e2384d6a",
       "shape": null
     },
     "src/generated/rift-districts.ts": {
@@ -24,16 +33,16 @@
       "shape": "be44d2e0540d25ac04de3c0329a834ba5807700a3c7b06a113f84bc081538ec8"
     },
     "src/generated/rift-relief.ts": {
-      "sha": "84363911bb0c295b009a50967a87ffe978b1210e879ff73b49a27dd2ffbf5e0b",
-      "shape": "a6cf7298a06f432d09acb053c60a4ad963373f30e751739321180d51859cf1c6"
+      "sha": "7d553a99145c8386b207f22d0e34baa2d118e3e512f8b776df3b5b12033bc424",
+      "shape": "4024ae5604f11be9d01610c5ee9d2f0fac0fa4e31d857e7315c9ec63ccf522f7"
     },
     "src/generation/world-study/automatic-supply.ts": {
       "sha": "453e62a595d77ac50796c483571cc8bcb8ad9a3e956f2cbb565150ea590647d0",
       "shape": "c1f577400db44c2d313dce4643bc7e508f311c56b167750a9b63e3d8e614a51a"
     },
     "src/generation/world-study/compile-rift-surface.ts": {
-      "sha": "b68802ec22793c970c481f42ceb8ec30e7711906673a7eb1c7cf077eae98a9e6",
-      "shape": "b10a69a71b13ec19405b65de76dcbdb63ad9f398841a680f718a4a84469048fd"
+      "sha": "0c3d46558c15b9303906ed16c4fc7fb91fd3c0e1acf5f89a81c0aa57f17e6285",
+      "shape": "68480af1acf847fac032cc1c1b87236e5bcc7f86286b3a7fef0b7eb182df3f48"
     },
     "src/generation/world-study/district-land.ts": {
       "sha": "c68ea76d0915e7983a3890e5a7a073c5d4bd709ac307be54a937bfee24108440",
@@ -56,8 +65,8 @@
       "shape": "ccfbc50082909d9b7505c174932ad7008388fe36e2e3d8105052fbf60c2c0383"
     },
     "src/generation/world-study/r100-expedition.ts": {
-      "sha": "b0ada95bb8b3174dc2ed943da601cb841a6c9811876624daf7502aa6bb79e5cf",
-      "shape": "789457bb5775d1b8335277ec8c2f3d11f00c14fcdf8a25e9f2a528355b05fcf1"
+      "sha": "d5efb429da3e5ca50d3bd69507f112286c7e0637a6710acff2099e867c59c530",
+      "shape": "dbd473e63f01d6a739d3dda53522534dd7e5b7ee01a1af1db0f20289612c7d71"
     },
     "src/generation/world-study/r100-master-world.ts": {
       "sha": "9e4d8e9d51469d996e244f88c937530bbeb3688014b6219827eba5e1a131a33b",
@@ -68,20 +77,20 @@
       "shape": "d7054726418693587d2f7ed510d170c17faabb5db466a5b140dc8dcc260bd6ab"
     },
     "src/generation/world-study/r100-patrol-windows.ts": {
-      "sha": "56481eeaffdacd8980b3fa5333161317b8f982758dac0f8977d180b6dacc296b",
-      "shape": "6167228e3d2e45176b0fd2f49891ea0c9a8b25abd36bdf3ea73a3060d52d474e"
+      "sha": "fbb90046c6fd000f1c001cec3625ed8d80f6a6ee1a3f1abadde7722d23db50a0",
+      "shape": "21267e6fbee96d482f68f87d494d00d41a2fe2301876a02c9158828566c510a9"
     },
     "src/generation/world-study/rift-districts.ts": {
       "sha": "a3900e0e2e391793413877938a69015735373367e702128c873d2d526e6f27ce",
       "shape": "a0053705e2b02351205bee1ac2d00d0747f7764f8c94cc85bccf3cc725d1de8e"
     },
     "src/generation/world-study/rift-facilities.ts": {
-      "sha": "f112090867d097e825b2659410334f23a24448a099aca236a0b8101b455e9ac1",
-      "shape": "19679591f380c71ce8fe0afeb10f3299cf90a8e3c3fb77007396dde76ec1d289"
+      "sha": "3bc56d29a245374edaa2d72417eea6ff76af0c985f4d3f3a7039ed949b7363ec",
+      "shape": "69b1335423f58e739b07dcfee6294d22aa48d748b304318cec799fe0b5fa0f31"
     },
     "src/generation/world-study/rift-relief.ts": {
-      "sha": "15b1afcdb70f385619023a03ae34e21b1b68a3260ed35744abd9ad41337a50b8",
-      "shape": "d9651d21328ad162080c6d60279f19e19b23fea4c498327c05ffc2fc1127e3bd"
+      "sha": "e1dfe560fb2bf1e93800cd9763ae0b7fe0cdf8145c27a94e1f14f37bc3d0a805",
+      "shape": "6f50b9c7f4616541147a331263699a3830c59eefec7748f8fd3a77587067bbd6"
     },
     "src/managers/rift-recovery.ts": {
       "sha": "5e0484e48ffe40d2020275525d672854787ceab3f624bf07472be7aa1b119645",
@@ -186,6 +195,14 @@
     "tools/field-pressure/climate-table.ts": {
       "sha": "0b43c50efc6c9185b8d4f5671f54f12d4cac62bb5525df8605378cd15ff0a0a1",
       "shape": "a3006bfe11aff69233ca62c782fac97e8d86100c5aec9bf99c834789ed7160d2"
+    },
+    "src/generation/world-study/rift-habitat-siting.ts": {
+      "sha": "91dc6dc9c27b476dd783cad4c8812c3bed00c751fe355fd1ab5716be822eeaa2",
+      "shape": "a5495a282134cebea95c96ad0249c194b933917c80278ea5b3cd97bf4e26436d"
+    },
+    "src/generation/world-study/rift-habitats.ts": {
+      "sha": "cbb47584851910ae8612658d64be2201daf582808e54a75e4cf6961191d21391",
+      "shape": "d7bfbfb672f2be5294e62aa973642db18a51d0f99530b75ed2a7054db1a3049d"
     }
   }
 }

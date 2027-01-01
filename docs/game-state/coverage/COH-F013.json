@@ -2,22 +2,11 @@
   "version": 2,
   "feature": "COH-F013",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
+  "revision": "2be6fd7f944f4f64f19ae3c5bafb8a6e5d0c36a0",
   "reviewed": [
-    "src/generation/world-study/automatic-supply-navigation.ts",
-    "src/generation/world-study/field-branch-watch.ts",
     "src/generation/world-study/field-exit-watch.ts",
     "src/generation/world-study/field-patrols.ts",
-    "src/generation/world-study/field-search-windows.ts",
-    "src/generation/world-study/field-shortcut-watches.ts",
-    "src/generation/world-study/field-side-watches.ts",
-    "src/generation/world-study/field-watch-clearance.ts",
-    "src/generation/world-study/field-watch-lanes.ts",
-    "src/generation/world-study/field-watch-rule.ts",
-    "src/generation/world-study/field-watch-view.ts",
-    "src/generation/world-study/field-watches.ts",
-    "src/generation/world-study/search-site-placement.ts",
-    "src/systems/crystal/gear-fibres.ts"
+    "src/generation/world-study/field-side-watches.ts"
   ],
   "approved": {
     "src/systems/crystal/gear-fibres.ts": {
@@ -25,8 +14,8 @@
       "shape": "908785d19dd5a9becd37c8b3a345457e62bc06a269ac3f5e78f4d6bd8994591a"
     },
     "src/generation/world-study/field-patrols.ts": {
-      "sha": "7edd1d1412c0ebca13275797bc7041c145bf85f7d22107875471800fd06dff85",
-      "shape": "8cd1bf8ebfe2f095f6e493d11e9c6f2f4d149fc77284bae1ea482277cc977450"
+      "sha": "746e38a00306b8b5b1e070e3ea12c34707db9707c52445729fbf0acd3aaa581c",
+      "shape": "a4e3ee0341b99714d2cd0a967ccafaf2b56409d144495eebca45fbcd7d9a07ff"
     },
     "src/generation/world-study/search-site-placement.ts": {
       "sha": "150150ade34c13d7208fff6a4e1f9d9823fef68b5f7835884510a3425261847e",
@@ -57,8 +46,8 @@
       "shape": "30c5ddadb06d033ac4ad329ab5e75cb70359fef932596c5bae90eeab1aa368f0"
     },
     "src/generation/world-study/field-exit-watch.ts": {
-      "sha": "58d3fe8b1769d0f669de697110481a1f126c8c916c71807528f8427d4269e91a",
-      "shape": "74893c1c96ef128399043ff2397d81c5bbbf934645f623bbd717842660ef99aa"
+      "sha": "8be76152248935d0652b7eec31f722040548e53031e1d32ddd9305ad2d3ae4d4",
+      "shape": "f19305363d74ebba06f23831701df4ab154f6f9f539ee6a70356693630a24fda"
     },
     "src/generation/world-study/field-search-windows.ts": {
       "sha": "b39463873d050c40e7e91eaef5f97ce631762ec68aec6f44cc5fffd7f925ea58",
@@ -69,8 +58,8 @@
       "shape": "6d9b44512f80a22606169a558cda3d49cf5b3b74b9e53006b2aae23e464e9aa4"
     },
     "src/generation/world-study/field-side-watches.ts": {
-      "sha": "12cfa94a8e9b297e31b215df1eaa30bec8691a8af73f6a07345fa7ace74630e1",
-      "shape": "1514f2fe62777b560331310469ed622d024a4cd87d2168e065e8e8d23af6b815"
+      "sha": "8ea500165a7846380479fe45ffe7ef233639261c35830ecb8a08b0f07826425f",
+      "shape": "8b6c2971c6491c42ee352e21a85265eff2d876b9f0c4f94f7907926fbb7497b2"
     },
     "src/generation/world-study/field-watch-clearance.ts": {
       "sha": "98c624e287e8af25b10bd99ebc9e000f1ad3dc3f8c5431b1d357cf9a02d50be0",

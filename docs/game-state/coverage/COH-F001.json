@@ -2,10 +2,8 @@
   "version": 2,
   "feature": "COH-F001",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "9ae18be4b50a779bd6c8181d1e4c073b56691120",
+  "revision": "2be6fd7f944f4f64f19ae3c5bafb8a6e5d0c36a0",
   "reviewed": [
-    "src/managers/session.ts",
-    "src/scenes/purification-scene.ts",
     "src/scenes/rift-scene.ts"
   ],
   "approved": {
@@ -15,9 +13,9 @@
       "remaining": "fb9dbe633a57090c55ed85258dc3f601197fb27f394fa45f99b86e6c8a0e29a5"
     },
     "src/scenes/rift-scene.ts": {
-      "sha": "ce9327bfd4f54356cbda930db17261fa674bff667ba854092c51e93b000f2ddd",
-      "shape": "eebd59c640793501f5b1a05066f24398a9d1c6f1fd5769d5f2d78c33f5de27f6",
-      "remaining": "07255f561e2b141b15ad8573be35607b5e659f0ba33e676d1956f1819450994e"
+      "sha": "759dfa76f29e05450c12a8b2d8ea685a99f27a1b5b2e7d76ac2b42ed12960fb6",
+      "shape": "33b5d0444174154c5fca2e6a03d71f3b76595a6bf87548a5f5238b308fc27365",
+      "remaining": "a60863767f1a165e9e4a9ec0a1ef63b13b3f662454912eb059bde71ec9f33f03"
     },
     "src/managers/session.ts": {
       "sha": "ba2338f7bca942bb9d220303a73abc7daa90b5c8410fc84436223b96c25d0220",

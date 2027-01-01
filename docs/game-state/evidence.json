@@ -17743,5 +17743,51 @@
         "note": "在光照不变时对照降雨、雪和灰对设施各表面的影响。"
       }
     ]
+  },
+  {
+    "id": "COH-E-HABITATS",
+    "kind": "runtime",
+    "result": "partial",
+    "date": "2027-01-01",
+    "revision": "2be6fd7f944f4f64f19ae3c5bafb8a6e5d0c36a0",
+    "scope": "三地正式新行程使用分汊水道、环形窑廊和交错船舱。九张常规样图通过巡逻与路径检查。工坊打开六种走法，分别从三座建筑旁启动试玩、移动并返回。九份素模与标准件逐面比对，整关巡览能切到室内。旧配方按原来的房型恢复。",
+    "limitations": "实景与手动移动仅覆盖三地各一张低污染样图。路线通行由工坊按角色身体逐段检查。尚未取得制作人美术签认。独立的旧桥台擦边射线检查在改动前后均失败。",
+    "sources": [
+      {
+        "path": "docs/qa/rift-environment.md",
+        "role": "doc",
+        "note": "新旧布局分别记录，列出三处入口、取样种子、观察结果和桥台问题。"
+      },
+      {
+        "path": "docs/qa/artifacts/rift-environment/sites.html",
+        "role": "doc",
+        "note": "三地建筑的形体和室内对照，附工坊路线与评审入口。"
+      },
+      {
+        "path": "tools/map-workshop/check-structures.ts",
+        "role": "test",
+        "note": "比对素模和游戏构件，检查分汊、炉心和舱板对视线与通路的影响。"
+      },
+      {
+        "path": "tools/map-workshop/check-facility-route.ts",
+        "role": "test",
+        "note": "路线试算经过建筑内部并保留搜撤目标。"
+      },
+      {
+        "path": "tools/map-workshop/check-trial.ts",
+        "role": "test",
+        "note": "编辑后的底图经过第一人称准入，保留草案修改。"
+      },
+      {
+        "path": "tools/recovery/check-native-generation-revision.ts",
+        "role": "test",
+        "note": "历史记录恢复和新出发设施规则。"
+      },
+      {
+        "path": "tools/map-workshop/check-bridge-sight.ts",
+        "role": "test",
+        "note": "旧桥台可见边缘与碰撞范围的差异仍存在。"
+      }
+    ]
   }
 ]

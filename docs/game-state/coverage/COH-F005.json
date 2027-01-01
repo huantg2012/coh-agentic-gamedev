@@ -2,9 +2,9 @@
   "version": 2,
   "feature": "COH-F005",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "fd5c1174b1af79ad9cb8896e98fab2a1926d4ba6",
+  "revision": "2be6fd7f944f4f64f19ae3c5bafb8a6e5d0c36a0",
   "reviewed": [
-    "src/ui/dom/rift-loading.ts"
+    "src/generation/world-study/r100-production-map.ts"
   ],
   "approved": {
     "src/generation/rift-generation-protocol.ts": {
@@ -12,8 +12,8 @@
       "shape": "bdc43ebfa8db69d7f124a1d5a7fc4f471889904a7836a40f6ecde4546eb12f93"
     },
     "src/generation/world-study/r100-production-map.ts": {
-      "sha": "2b4120d2439d2a880207881afc1f257b633994d07c99afa5f84dc528e89d85f8",
-      "shape": "b49ec256ab58995ce5adf343d3acbf982cf43cfbcb9aa1afe80361859d29b462"
+      "sha": "20b614d683850922b274186181181aa030b9f71e7e210ae25a115f21ce3230e6",
+      "shape": "5b8e19ba4c81c531f0ec819e6af4ad25064e2664b897c4faf43bec9236422eff"
     },
     "src/generation/rift-generation-execute.ts": {
       "sha": "20bc2eb2b8a3b47e70310517cbeeca60d175cb2ad20d6c2b9309413783a2de08",

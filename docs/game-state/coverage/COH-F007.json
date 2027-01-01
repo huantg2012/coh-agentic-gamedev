@@ -2,14 +2,14 @@
   "version": 2,
   "feature": "COH-F007",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "2fb9675b97d471967836ac0756993120fb5a6e4b",
+  "revision": "2be6fd7f944f4f64f19ae3c5bafb8a6e5d0c36a0",
   "reviewed": [
-    "src/systems/crystal/precipitation.ts"
+    "src/generation/world-study/r100-package.ts"
   ],
   "approved": {
     "src/generation/world-study/r100-package.ts": {
-      "sha": "5dfa4c0a172e8841ffd56503fcccabba13113e5671fc61784fc19d05afec1e8e",
-      "shape": "665cc263d095d7d1aac06dbfa16f6c472312475811e3349b31a254f4d169eecb"
+      "sha": "2aff7c92c4c05b20433dfe2201349ac47c777626dc18b246c33b3b8e17a519d0",
+      "shape": "00c85e7ac1f02ec67d8db1f7a78bdc3ac100ea07285964a51370b54c26ea9191"
     },
     "src/systems/crystal/absences.ts": {
       "sha": "36e2275aad990dae3193a34bc535ed1f3fd6306b94d53c1d8bd801c201e1a0ba",

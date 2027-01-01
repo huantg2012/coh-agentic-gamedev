@@ -52,14 +52,14 @@
       "id": "rift-district-generation",
       "primary": "COH-F011",
       "related": ["COH-F012", "COH-F013", "COH-F052"],
-      "include": ["data/rift-districts.csv", "data/rift-relief.csv", "src/generated/rift-districts.ts", "src/generated/rift-relief.ts", "src/generation/world-study/native-grid.ts", "src/generation/world-study/native-boundary-distance.ts", "tools/native-spatial/check-boundary-distance.mjs", "src/generation/world-study/district-land.ts", "src/generation/world-study/rift-districts.ts", "src/generation/world-study/rift-facilities.ts", "src/generation/world-study/rift-relief.ts", "src/generation/world-study/compile-rift-surface.ts"],
+      "include": ["data/rift-districts.csv", "data/rift-relief.csv", "src/generated/rift-districts.ts", "src/generated/rift-relief.ts", "src/generation/world-study/native-grid.ts", "src/generation/world-study/native-boundary-distance.ts", "tools/native-spatial/check-boundary-distance.mjs", "src/generation/world-study/district-land.ts", "src/generation/world-study/rift-districts.ts", "src/generation/world-study/rift-facilities.ts", "src/generation/world-study/rift-habitats.ts", "src/generation/world-study/rift-habitat-siting.ts", "src/generation/world-study/rift-relief.ts", "src/generation/world-study/compile-rift-surface.ts"],
       "reason": "正式地图用冻结的分区和地貌配方生成区域、搜索路线、建筑、桥梁及地形。"
     },
     {
       "id": "rift-surface",
       "primary": "COH-F012",
       "related": ["COH-F006", "COH-F007", "COH-F009", "COH-F015"],
-      "include": ["src/generation/world-study/rift-surface.ts", "src/systems/crystal/rift-structures.ts", "src/generation/world-study/rift-canopy.ts", "src/systems/crystal/sites/**/*.ts", "src/systems/crystal/rift-site-parts.ts", "src/systems/crystal/rift-roof.ts", "src/systems/crystal/bed-map.ts", "src/systems/crystal/site-wear.ts", "src/systems/crystal/site-wear-finish.ts", "src/systems/crystal/terrain-drape.ts"],
+      "include": ["src/generation/world-study/rift-surface.ts", "src/systems/crystal/rift-structures.ts", "src/generation/world-study/rift-canopy.ts", "src/systems/crystal/sites/**/*.ts", "src/systems/crystal/rift-site-parts.ts", "src/systems/crystal/rift-roof.ts", "src/systems/crystal/bed-map.ts", "src/systems/crystal/site-wear.ts", "src/systems/crystal/habitat-ground.ts", "src/systems/crystal/site-wear-finish.ts", "src/systems/crystal/terrain-drape.ts"],
       "reason": "地表查询和场景构件共同确定落脚高度、遮挡、跨层通路与地面表现。保留旧构件路径以跟踪它在此轮的移除。"
     },
     {

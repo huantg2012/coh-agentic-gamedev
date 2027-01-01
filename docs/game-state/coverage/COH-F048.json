@@ -2,9 +2,32 @@
   "version": 2,
   "feature": "COH-F048",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "0621a27f7fbf2e78c7534f483ef94cd290d43834",
+  "revision": "2be6fd7f944f4f64f19ae3c5bafb8a6e5d0c36a0",
   "reviewed": [
-    "src/dev/map-workshop/terrain.ts"
+    "src/dev/map-workshop/draft.ts",
+    "src/dev/map-workshop/facilities.ts",
+    "src/dev/map-workshop/facility-camera.ts",
+    "src/dev/map-workshop/facility-route.ts",
+    "src/dev/map-workshop/habitat-section.ts",
+    "src/dev/map-workshop/load.ts",
+    "src/dev/map-workshop/main.ts",
+    "src/dev/map-workshop/plan-survey.ts",
+    "src/dev/map-workshop/plan.ts",
+    "src/dev/map-workshop/preview.ts",
+    "src/dev/map-workshop/rehearsal-view.ts",
+    "src/dev/map-workshop/rehearsal.ts",
+    "src/dev/map-workshop/room-cutaway.ts",
+    "src/dev/map-workshop/room-shelter.ts",
+    "src/dev/map-workshop/route-camera.ts",
+    "src/dev/map-workshop/route-change.ts",
+    "src/dev/map-workshop/route-guide.ts",
+    "src/dev/map-workshop/survey-panel.ts",
+    "src/dev/map-workshop/survey.ts",
+    "src/dev/map-workshop/terrain.ts",
+    "src/dev/map-workshop/weather-spots.ts",
+    "src/dev/map-workshop/workshop.css",
+    "src/dev/showroom/grove-study.ts",
+    "src/dev/showroom/rift-sites.models.ts"
   ],
   "approved": {
     "package.json": {
@@ -256,28 +279,28 @@
       "shape": "9c21bd4e615adad36221bd62c33702ebd4ebb3ea6d6e399de9423e71b0bff187"
     },
     "src/dev/map-workshop/draft.ts": {
-      "sha": "e024cd217c8c7f510d769b4c57f0e08e52da3441f11668534d92b435a430206d",
-      "shape": "0c286c2dfcbf240283d026ff54039a8536e160c919c21183b8fbdfee8ea7df15"
+      "sha": "73f962aeeed84440394064256d6f525e6d8eec59dcd6d8b088d623edcd92b3ee",
+      "shape": "b9fb38e6f05beacea8488db86cfa50544ef5a5b9ffa4f39189acda7e955bb2c0"
     },
     "src/dev/map-workshop/facilities.ts": {
-      "sha": "872cc1cd6477be69800f114310470af77da2b36762362236898a7a061013dd90",
-      "shape": "dc7d424072e5d171305fe0ac6a1f65174be194004aac68db91fbd145bdf366b4"
+      "sha": "69308d131684f668950ac203f8964ccd15c4e5eb14a23b5ea5be2af9979a8f02",
+      "shape": "ace7cef7493e7567ed79a35ce2f8a1cafd193a115c4ab357af2252d882e065e4"
     },
     "src/dev/map-workshop/facility-route.ts": {
-      "sha": "c4f454026db99d3d2711753ce17562e67ccb6ad9f3be3eaf99911c49bb2ef20b",
-      "shape": "07a5cfc416f3c9a45559f69ec499ddba971c085e163f21e855cfe6066f2dc862"
+      "sha": "fc38fa94be5adb3bfbbf388e50a32c5d6ad4159db66e297d316f51d649a1291b",
+      "shape": "4c6d7b5c69b6ea049c65c02789e3beba77892baecd18ae99647d09a097e03ea1"
     },
     "src/dev/map-workshop/generation-report.ts": {
       "sha": "fbc792f17b39ea46efa49a4fb3cb5394d7a06f738fa9d2cbbc7bbab35ccb5f8f",
       "shape": "6eaa3ca62763d47a94c52bce7ea6d13586a7545b436f223db074899518391f3a"
     },
     "src/dev/map-workshop/load.ts": {
-      "sha": "0ba3f50e7f654af1b84c1b56e1e6ad8e22c9e2323f2c19b99b508a286492ab5d",
-      "shape": "4702e34dd0750f1ad68de8daf43e4317b6b1d29474059ce066ae203b355d6e6a"
+      "sha": "7e0b77c92870f0c90d6ebe1a92706db019b34fc5b15e5d31cfb84804cfb28782",
+      "shape": "2acc0093d3d67fa89843d885101d8177d5863c82e2d6853342908ea97fc2ce78"
     },
     "src/dev/map-workshop/main.ts": {
-      "sha": "214c52e199067aff407d18fb17ddc1a1d96253387864bee48b1db51f93d2eaa1",
-      "shape": "e110b7614df61294460c7edb9d6b6e721845a9e6a53c730d8b1d73b4d428fc23"
+      "sha": "d9030c906549f9bb2bb0762f5a11b876bdf349ef4f0e18d2e4c139f8bc34cfcc",
+      "shape": "f12e251bd362023152f6c62dd212dc9ba7e2478ef11c572a20d46dc88ae99316"
     },
     "src/dev/map-workshop/model.ts": {
       "sha": "32747c3a1b66c722f67a7f1f38f1685c77480036e28dadf85cd33414657044e8",
@@ -288,40 +311,40 @@
       "shape": "d318e283020ce3589cd7cc0c48411d37a323eb35e99b9c1e5f72be4ca216240d"
     },
     "src/dev/map-workshop/plan-survey.ts": {
-      "sha": "42c5c88ceb58c8407c4fc472a5aad9066035ce8c8bc29757afd28bc80ec9a04d",
-      "shape": "e399ccfb6412fa0db267c70732fb2fb3986bbeb869c498fa6077caaaeaae342d"
+      "sha": "77904ea39925360300d58b2f1c14766f4f9fdd87f8d2a60d152d1c20a115bd97",
+      "shape": "72968b6d42dbca563158a2490e8e0a4aab78b94d201d1eba710a4c0ea46b5d00"
     },
     "src/dev/map-workshop/plan.ts": {
-      "sha": "799c4f18cde260c91240f483048a21dacc6842c864b4b81b9f4e9963bac7839e",
-      "shape": "6dbf2628def7f7ca61a037141152e73ea053cceb99ca4824da37bc964658e16c"
+      "sha": "33fe6a7ac049e8f1d753bd9dcc55641d393c6d36e3bf226d091c119e2d94fb0f",
+      "shape": "57abd3fd72543b363736e86c543c4bef48bc9ef5b57f9cf22db0ae4b9369e3b6"
     },
     "src/dev/map-workshop/preview.ts": {
-      "sha": "88599b973bcacdb3e6359ea68f84b591ce64e66addac0c71874e7ae83bf6a3fb",
-      "shape": "ee679b5592cc5fbca2a2c77bba872e865ee9f888c6266a95faf354833fb79c06"
+      "sha": "e0cab043187a2d2c564751a83ce67d6d1db57e6a82d399dd6f244685533995cd",
+      "shape": "ecf410bd0921e57f8e3261b0d14530aeacf4cac65e03d2b72b6c799dfbe50108"
     },
     "src/dev/map-workshop/rehearsal-view.ts": {
-      "sha": "a14fe2d9fa48e31377ab2e2ee2d7e93696f951a7db403bdd2479a206059fc735",
-      "shape": "7e8662adf3b2559fb064cabb799ad0429293204adf6a51257fd9b47763388fd1"
+      "sha": "dfdc85bac0e7b3765cc04ffce3acc3eb2b811932de38db3cb6d47079bf7332e3",
+      "shape": "a793e6ddbcea9b52c5ef1b46daba00f7af3cb39b1d729bb09cbe3135a14ab4d4"
     },
     "src/dev/map-workshop/rehearsal.ts": {
-      "sha": "8831c9fe770cb29b1c80bfb31b8567c4389a043a94c7d5a4ee581f15957fc700",
-      "shape": "bc1214d25e7ea5996f07185513353286010eb61cdfd665f88f35cae3a04141fc"
+      "sha": "8a530652cb53596a33883e967a76674022851f0337a8189140159763e566cdac",
+      "shape": "3a1944dde66249af545110f37ada8916b98a3ca113013776c016dec28f7e48fb"
     },
     "src/dev/map-workshop/route-guide.ts": {
-      "sha": "8685cd7d3b1b9a87341bd5b1ac4158846ff7b1b4e42906c6d789170343339dae",
-      "shape": "1a06244c7e96f4972b1caf2ec1f0ae53ac28c8a1b3eff194fed62f3834dafa64"
+      "sha": "b7eef1b411025790bdf9fa1090cb35a22fdf13560048fff2ffe5f65269f06df0",
+      "shape": "70e466f84f15940d310c69fd650449a5d6e5ac58c0e01e90e465c5f61260736c"
     },
     "src/dev/map-workshop/survey-panel.ts": {
-      "sha": "dbeb3345d1409563ee45493f349c974a8894c4ceaee951e0b917021617227d6b",
-      "shape": "64aecedf34e18c00c05234c75a7ae9832b0a35ab8b5b353c0ad09f5fc5021c5b"
+      "sha": "a7d4f7de27ee03033a0a38061b79ac4b887bd43630b68b09b057f3986f261d08",
+      "shape": "7658b5bc1f7948e3405f1b0437e3f24db69df1c5563b6dccf31a2e7ea764ae70"
     },
     "src/dev/map-workshop/survey.ts": {
-      "sha": "77ec5fc05024e6e17c42f4545b74726bcaa38afc971cc78e49045f4e6f72fcd8",
-      "shape": "932064cbbad16b9d0b60e5d86d11e1ef13f1ea33b43c2dd9acf58e16284d7d0c"
+      "sha": "dc4824971745bcb478c85144e925e61e9a7df2543d55334dd37a075138deff6d",
+      "shape": "a0f62139046122562aa699c917d63dfe47114556d4568d81f3a1896f03a13629"
     },
     "src/dev/map-workshop/terrain.ts": {
-      "sha": "935647b6b8db2e4acf37dea651ba4630bd26ddddaf5055842fa12e63c6944fa8",
-      "shape": "6d963937e09ba72292ab95d68c1870d126f49d25ab3739b4f87036bccf743a97"
+      "sha": "3e309124c66c6f0acbf7b1ee13208381670beff55fe9c3af785670b4a03e6412",
+      "shape": "3829b92431792492da548a970a59512de5eb927d2e24c3bb9d11ad6a28f3bf84"
     },
     "src/dev/map-workshop/trial-map.ts": {
       "sha": "9eaae4d5cec0fe5821e7e90daf24158c2ae72c6db53ead051facd9119ea4a746",
@@ -352,7 +375,7 @@
       "shape": "de5177e4e5314a3bbdb0b5e7c1cd70779a66c131bac7b44cc748730e4f8312da"
     },
     "src/dev/map-workshop/workshop.css": {
-      "sha": "58cbc33ebf984e98fc8d1488b9facf85084208a2ec5610357faa458983739d85",
+      "sha": "5d97a851c5a83b0a4f04b1a07fee3691c8df117bd55274265098ac5a9dad41af",
       "shape": null
     },
     "src/dev/showroom/grove-blockout.ts": {
@@ -360,12 +383,12 @@
       "shape": "5566973f836c1fbf4eedfdc70255e047a1837344b1c19d6268442ecab2133d0d"
     },
     "src/dev/showroom/grove-study.ts": {
-      "sha": "e3e44b874eb10095ee53efc050229e13e518989df663862140c458687fb4e8bb",
-      "shape": "1cd4f8d286ee4159f1857131872c96b0367e334e937d18e90b2b26024a46159a"
+      "sha": "e5727078d75f697e2b68ab6fa380b21c8b0bd08ebc283d5b97aeaf5ba111e6a3",
+      "shape": "531d70bb217e2de130b0394e2d9927ac78f9fd0ef6d8baa9252d2a4c43d84ce4"
     },
     "src/dev/showroom/rift-sites.models.ts": {
-      "sha": "60580d133f8d6707c8033fd68ada28d1391fff4df28a352147ea62b757ed9d49",
-      "shape": "d2a8e718d9306674b0c157eb271cbe952ef8da3a034159a58180e7a1e6298eaf"
+      "sha": "d41c56aa8a8a09d328f9689d2fb53a989a9d6299eefe7901893f579ecbf39f7b",
+      "shape": "3c388bdf5f79c1f9b0c12860040c08f7b5c4c64ce122880c0dadc1cc1806b6c9"
     },
     "src/systems/crystal/trial-weather.ts": {
       "sha": "f61505ff8ee385658a68fb2cbde8c7ad9241ae43444c2e1917d33927d79543fc",
@@ -400,8 +423,8 @@
       "shape": "e98b818fc8c08e57cd08296d5c253a97ee0e5d229a69447cad71a74fe410740e"
     },
     "src/dev/map-workshop/facility-camera.ts": {
-      "sha": "363db5b1e09b854f2cb07333ded930367fab8cdad5edf2bedfae90a203e4c711",
-      "shape": "8dd885fa373237f0d7590e9d6b11ffecb4b59d900ebe91414a2f65965edfb0a4"
+      "sha": "6f56d780547279638465a5fc7a9eafea9189aa16d987d272186678c12d06be0c",
+      "shape": "e8ace0fa622ae28562071bb0c7b09d89bc77eb3367357e6fd467404894c6c802"
     },
     "src/dev/map-workshop/footstep-reading.ts": {
       "sha": "765f85cd621fe59ef99225f2ec40d33ed1abde3234c31b924033d365ad971131",
@@ -440,20 +463,20 @@
       "shape": "f4dfd1e4a49b7f8b421d452600d84578ddf6daea16abb0fd75d222f868e1f456"
     },
     "src/dev/map-workshop/room-cutaway.ts": {
-      "sha": "a1c5948a317162d4cb4c38cbd512e3b5606eef319ee93f474264fd25c7eda350",
-      "shape": "23569a654bfe5ef5723e731866477014f43524a028cc8583542877d5db305c87"
+      "sha": "6ef2a9506bf241446d2455ebc83a731303446987c2d2afe318f3b6e0979ebd53",
+      "shape": "5d480e742c0683ef4d7b5a7c941fb67adf5dbca73c03e474a740a3de468d9dc6"
     },
     "src/dev/map-workshop/room-shelter.ts": {
-      "sha": "f386bdffc8b657ea1858c7bc9c3e36f26ee686800e721cd8e870cb1fc9e41dad",
-      "shape": "73343010b6dd631dab580dcae9d1492dfdffe6155687565c2dd74fb220af824a"
+      "sha": "e2181df3fa0ad6c2ffec3ccd8c73b677c5cce4c463c8d35e41f8686e5590d8eb",
+      "shape": "35ebd551c50e171aac2e12b25cffaeffbdede33b80ab9b199e4ce6d8a9a69c2c"
     },
     "src/dev/map-workshop/route-camera.ts": {
-      "sha": "9ec5b8980733d0193fb7ba76ebc81b0b0859d117687af0c671cf1fce13484e3e",
-      "shape": "9da8e9ee7b113c77723688bdd63abccae3f885a046d6af7c7952b1ab828549de"
+      "sha": "4fe3d828c31dd3421946009a066b2abf441873969dc3d2c0088714bf08dc0bb6",
+      "shape": "708c3df8df42ee963e728510e9ebc9ea133791fb2951b325d4aaa710c32c3764"
     },
     "src/dev/map-workshop/route-change.ts": {
-      "sha": "9c779e4dbad6cf0eb35dd09949698d37304b00eb85aff8762a24b22bc7f27cc9",
-      "shape": "547faea216f6638cf566fcc8c5b1bb24b00ba4fdd74c7d61c5c2a90f344b05bf"
+      "sha": "7c7d7c3adebd79de754ee1919b47d87e2ece0f20fa755a99a9059b9eee308f39",
+      "shape": "6d7f48f1c9ad8c29f9915e3a7e182cfe4f29ec7e0d2208ef880b1062836bed7d"
     },
     "src/dev/map-workshop/route-screen.ts": {
       "sha": "9c0eaf4027fa9eef112ccb1f9de8c50dde550660c72119c1736acea7317c9e23",
@@ -488,8 +511,12 @@
       "shape": null
     },
     "src/dev/map-workshop/weather-spots.ts": {
-      "sha": "b3b780e0d01c1e36f50c44fd0f02da2eb7bc3d654bc33fb572e86e03f7191db2",
-      "shape": "4e869808529658ec618cca1772e46c61b1cec703b91d9d9a815ef329f7da13e5"
+      "sha": "b098714e9999677d25c9efedccff31ba99acc89f19539d1a28a89c8de71db470",
+      "shape": "0675ddca0bd356ae1cb095d14f1cfa7144d1b70a93e0c0aed3e29cfaeabdb090"
+    },
+    "src/dev/map-workshop/habitat-section.ts": {
+      "sha": "afd4de9c130e65d6f4c221489621a1ac3ec2398e2e7ae7cc43b23520028757f6",
+      "shape": "551a950271da9297e0b5ff7c0d82de855d9b2dc6e502fe7dfacc2ce638bd4578"
     }
   }
 }

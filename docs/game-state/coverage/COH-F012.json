@@ -2,25 +2,58 @@
   "version": 2,
   "feature": "COH-F012",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "0621a27f7fbf2e78c7534f483ef94cd290d43834",
+  "revision": "2be6fd7f944f4f64f19ae3c5bafb8a6e5d0c36a0",
   "reviewed": [
+    "src/generation/world-study/rift-canopy.ts",
     "src/generation/world-study/rift-surface.ts",
+    "src/systems/basin/basin.ts",
+    "src/systems/basin/beach.ts",
+    "src/systems/cinder/ridge.ts",
+    "src/systems/crystal/forest.ts",
+    "src/systems/crystal/habitat-ground.ts",
+    "src/systems/crystal/site-wear.ts",
+    "src/systems/crystal/sites/design.ts",
     "src/systems/crystal/sites/fit.ts",
+    "src/systems/crystal/sites/grove/index.ts",
+    "src/systems/crystal/sites/habitat-tools.ts",
+    "src/systems/crystal/sites/habitats/grove.ts",
+    "src/systems/crystal/sites/habitats/grove/channel.ts",
+    "src/systems/crystal/sites/habitats/grove/crown.ts",
+    "src/systems/crystal/sites/habitats/grove/sluice.ts",
+    "src/systems/crystal/sites/habitats/grove/vault.ts",
+    "src/systems/crystal/sites/habitats/kilns.ts",
+    "src/systems/crystal/sites/habitats/kilns/floor.ts",
+    "src/systems/crystal/sites/habitats/kilns/forge.ts",
+    "src/systems/crystal/sites/habitats/kilns/hearth.ts",
+    "src/systems/crystal/sites/habitats/kilns/hoops.ts",
+    "src/systems/crystal/sites/habitats/kilns/vault.ts",
+    "src/systems/crystal/sites/habitats/kilns/wall.ts",
+    "src/systems/crystal/sites/habitats/kilns/work.ts",
+    "src/systems/crystal/sites/habitats/soundings.ts",
+    "src/systems/crystal/sites/habitats/soundings/awning.ts",
+    "src/systems/crystal/sites/habitats/soundings/hold.ts",
+    "src/systems/crystal/sites/habitats/soundings/hull.ts",
+    "src/systems/crystal/sites/habitats/soundings/reefs.ts",
+    "src/systems/crystal/sites/habitats/soundings/ribs.ts",
+    "src/systems/crystal/sites/habitats/soundings/yard.ts",
+    "src/systems/crystal/sites/install.ts",
+    "src/systems/crystal/sites/kilns/index.ts",
     "src/systems/crystal/sites/model.ts",
-    "src/systems/crystal/sites/placement.ts"
+    "src/systems/crystal/sites/placement.ts",
+    "src/systems/crystal/sites/soundings/index.ts"
   ],
   "approved": {
     "src/generation/world-study/rift-surface.ts": {
-      "sha": "3d41fec04aa1d151c194e87befa573082d64ec291ff187678bceaf4367877e7e",
-      "shape": "442cfa8dee11d8780d0c79e030be4a6846e5be183b054598676b886caf092c8d"
+      "sha": "61015a75f5b8a35b5f755ecfc46d0e905aa1ed7fd3b0afbb636213d29b10f723",
+      "shape": "294c2731d78d8b4f1d5a306b147bf1263c5b2cc74e71094decc34a6eb399e558"
     },
     "src/systems/basin/basin.ts": {
-      "sha": "0487839d2e23c3ad59104d8fef5308fc711cb0acc08fe955bebb3366501b8873",
-      "shape": "eb58fecdf009385cc4047fd5db2b503b0a5153c43bbbf97cd144e8eb68f7e459"
+      "sha": "208b445222966e361470ace42c9c61d8092310b2c9e01949cd4059914b15ea99",
+      "shape": "76d8d683cfcf4687e3f042e5f5b80491cb55106bc2f9c659c97174d712f71175"
     },
     "src/systems/basin/beach.ts": {
-      "sha": "06365e1906293ea451fa052d5e5ba27db31570ab213aed8b253ce06d2a7c0d6b",
-      "shape": "8ad30c2b386269f56a43f7d6dc83a328845a6774f639cb6abf72bfd84b05c207"
+      "sha": "de9511c0a4c8121898090054065ee695f5186729defdf8d8c3b78dbce8943667",
+      "shape": "0edcebba0831138238c08574f7c06c63725af0ba0baf3ed2ecd7eb6abde9376c"
     },
     "src/systems/basin/lamina.ts": {
       "sha": "8947d4a7fbf0e319616c2bec68d3aa7521572dbbafc093b3f79b72a279cbc7a6",
@@ -47,8 +80,8 @@
       "shape": "259b1c0f61f5ad412a0f69a671b5a6823422e25e577761e0a781e8e40924854b"
     },
     "src/systems/cinder/ridge.ts": {
-      "sha": "83f90a7493d2eb578b9e9314635a30b88be08aaf33390d267b0b2166354b15cb",
-      "shape": "42ee9837cce455bd573c846eadc968d559de9f65522254c87ff6d0fefe79116e"
+      "sha": "6889a69c246d56a76b2b678ed50c95e33c317004be419584ad86c9ced44d4ee7",
+      "shape": "6f5c6bd0c29e0fb39ec60ec087d46801beb33487f0a6dce243316a514413adc7"
     },
     "src/systems/cinder/updraft.ts": {
       "sha": "63838fb8f93428de9e775729ecf07e9a02147ea8bc7727b1bfb97b0b2be7ac4c",
@@ -63,8 +96,8 @@
       "shape": "e74d58b2e0756123de3d6a93b0a1dceb753b186941c84ef44a019703e221f485"
     },
     "src/systems/crystal/forest.ts": {
-      "sha": "9c62d975560cf2ac8d8873d1caabfde935b88ec3d451ac44c302722f1e1f7a31",
-      "shape": "fb1299e5ffb3c2ebdf65ddef4f0deae125110bf1a16caefc63135ad8a4e687ec"
+      "sha": "55a4db3c40997d19f80aa959505010b4d03dc81fa10e0071352c98801bf1d294",
+      "shape": "483b73738ddd325c9de257eb427e32d4c1f48323d4aaaa3ce9d51c5fd95cbbc7"
     },
     "src/systems/crystal/rift-structures.ts": {
       "sha": "8de7a389def457a300f5e32cd2d510cc8c34214e70cf23ff73c0e708b7b02e05",
@@ -107,28 +140,28 @@
       "shape": "23d80f374dd18eda4b5ca59b3fe8ba7cf0d620c776504d1da1214b6495af26b7"
     },
     "src/systems/crystal/site-wear.ts": {
-      "sha": "5c3cb68def5d1c44e506ce76c7b220f51e06fdf362430aa608045b7139c3952b",
-      "shape": "f44c6e7d2344b94f6b7beeaf5d8813b05efa27cca81dcb1a939c4a3acde52713"
+      "sha": "864242ef5889d092b3b9caa33c2e1715ac66d099c48271575980f38c09de18e7",
+      "shape": "f25496f83585539bf9aa93751198ab270fae631d7f2b7697fbeb659b14ad6075"
     },
     "src/systems/r100-world/surface-bake.ts": {
       "sha": "5fc8ec0fdeeafa32764369913a55f30975c6ee32bfe402a677d184c3960670b7",
       "shape": "46faa095f17dd575d35f4d864b0354ea03f1d489b6552d28df6bb63591889dcc"
     },
     "src/generation/world-study/rift-canopy.ts": {
-      "sha": "d3431bab19c537eb0e37943818cbf2f803fff2d0fa51e772e86bbbf48791a980",
-      "shape": "fe185b59222b25ff011df03c9586df67986190fa5a51478cf387325f582cf358"
+      "sha": "71dc6311b04a143c16d1885b5dc77bcf86fe185d27c1092a9a7e49e76e4f030b",
+      "shape": "488c16a39cd733ebe0a59b3127fe4b4a6dbdaea0f266ae4e4a77b105923468cd"
     },
     "src/systems/crystal/sites/coating.ts": {
       "sha": "33730d43254886ea77af8d871468c8e86736f661ddf544c9bbb0a5762258f781",
       "shape": "1143c0a73cc9707a61b439d3cf4fedb7d3c83d83f1f640384aa1fbbe3685ead9"
     },
     "src/systems/crystal/sites/design.ts": {
-      "sha": "feedd1f3381aa2e97600d3e2f046d1629dfd9dcfabe4052cde77524fd1f9aeb1",
-      "shape": "f1e25770c46f5b07c37e98f1697b1f59ba13fca34221989b8ffa7d01de38c7f0"
+      "sha": "0ac60472996027c2c0dba26fa6ca776ec534e9ccb63c14c7a40288725538d815",
+      "shape": "0ae4d0787905847a6bb17fb3c81a4238f1fab481af39410c9dcb61a19a2aa5df"
     },
     "src/systems/crystal/sites/fit.ts": {
-      "sha": "7e8fee2859b4188a0b2eaa7e943cd1935e7d051eca41ec78538c86f2d5423de6",
-      "shape": "5d2991e8599e9baa9ed90be135eaab72de80947a1daa903a07cf6781c1613463"
+      "sha": "9f35d9609cc18514ba12218195498c8d4a59a93d64db0905a6591c13fae83f9e",
+      "shape": "2df211f9b7898a16008df8140358f1a2312fad26cb462cbfa201c544178931aa"
     },
     "src/systems/crystal/sites/grove/bridge.ts": {
       "sha": "f0ab3009c1f75e6990bb12797c20f2dcaee52a34ac1b59d5fab8a23db3b8671e",
@@ -143,8 +176,8 @@
       "shape": "a5a8124127a9fcb7e4ed610c813280a72220e80b212af92ad84e2b70253ea05d"
     },
     "src/systems/crystal/sites/grove/index.ts": {
-      "sha": "abb4cf218b61754a04e2c9ff407bfadc8559c106fbcecb44c2fcdbba17f7e512",
-      "shape": "a80daf13d6b431673b0f754ebf6d197724f280d31a6553706693421a5a3a547f"
+      "sha": "616dfd1e929f31b4fbfb8fa87fe72794c3e03b17065ee97c54978685ec016e9a",
+      "shape": "2cccc920d859582f2b399217e41a00985b5b38903665685cbb9d41f8e962b83c"
     },
     "src/systems/crystal/sites/grove/supply.ts": {
       "sha": "f4cead2592f3e38d0569d1be085b4ab7e6e38c6e2457560bb78fafe7a28e34a5",
@@ -159,8 +192,8 @@
       "shape": "ea08a6beca73976bfe7d0f5d5509b9b49d6fe928dd2370049626199cdbd7f647"
     },
     "src/systems/crystal/sites/install.ts": {
-      "sha": "e0e4476a8242f8e0532ecfb8fc026a206cacba32b7b71d35e00f388657cad137",
-      "shape": "5e9bb060f48e6b6d49045d4f395c5d8f4588537c003512168b66b3eac6d2d4c7"
+      "sha": "f879a2d3985b72e868d0598ff6e7f36ff757e13e1fce53dcd6a429d1c0ac7c51",
+      "shape": "bb28c52c581e7176e7fe7fd46cfc609aea6e1f70a71efbd6c9555e2f8ea6e5c3"
     },
     "src/systems/crystal/sites/kilns/bridge.ts": {
       "sha": "50e8e2661703dcba806018cf1434d24193fcbe09acbcc9d807348c2ef0fe5907",
@@ -175,8 +208,8 @@
       "shape": "06ea3d661d7f5a3dc55d617f5775f4a7369cab625d5eac5295f336c8561b9100"
     },
     "src/systems/crystal/sites/kilns/index.ts": {
-      "sha": "38a522dfc7a73fbe5c2793844d2c5b7801d4f66bfa8a49fb6e3eb0a0018f41f9",
-      "shape": "3221c770c50330b2531858e423af07682dd7a100c1c98628bd97eb158a31d40a"
+      "sha": "9fcec76c33046163e3e4bd1a5b0a4a62b355109eedaf636ea2c930e6bd9aa196",
+      "shape": "0af83c946dd96628fff59b1c14ae0ecddf7f00b50f4ebf6be7740da5f997ee1d"
     },
     "src/systems/crystal/sites/kilns/ironwork.ts": {
       "sha": "035aaf450cac606dfd313efa1de5478a925b97d1ddde305c10c759be15944883",
@@ -191,12 +224,12 @@
       "shape": "537b760db266ec90f98173c512d4365ad1694a964308fd2691b10979f9b3e2a7"
     },
     "src/systems/crystal/sites/model.ts": {
-      "sha": "13ac7c37e181f01436805f8300f46e94bb27bfa418f3f25560836a8f7fe6130a",
-      "shape": "9b05a146a5e627d177a2d93569019957f28f13d23cc1b1c5a73963ac98f138e3"
+      "sha": "d7dee28a522eee4277ba8ae1ba220f9b1beb7a9e1b12e30fae0b52c9a12d3aed",
+      "shape": "023cd6d0b0ecafeeb493444cfc112dfbf1efb105dc6d026d04f594213e08dc78"
     },
     "src/systems/crystal/sites/placement.ts": {
-      "sha": "51c246ca6098dc5477e997afb44627af0b4f110b1d03c052145d6e0a50081648",
-      "shape": "7c2c03f89e660940a1f9408641975374410da16adf30dd691d8d5ed0dec570f9"
+      "sha": "e6f056b7d16ba450cf0f55875009de5f1093ae670f96badf2a78a6e92894b8cb",
+      "shape": "f899fd69a34607511aa0a4a7a66f36e5af082300cedf185c5031017366ac875b"
     },
     "src/systems/crystal/sites/relief.ts": {
       "sha": "5944e0b894f59f760d8383d8b53faebb49da3477b37930df6365eafb483a7e50",
@@ -215,8 +248,8 @@
       "shape": "64b462d55db869989e2c503836e1dc58f3b002c4b6e72bb93431edd42bc946df"
     },
     "src/systems/crystal/sites/soundings/index.ts": {
-      "sha": "0a984cf81e397adfee0939f1e46b569400c2ed871e158430dc7f31e7537ecc58",
-      "shape": "fe7836592b7691564cadb344698a3c484c0b4993df684ceeda309c1141f47284"
+      "sha": "c22375886e4f3b5faea4a4b999c8f503f5406949ae19cbd50cba62d737701b3c",
+      "shape": "73de969bb25e2e6ea14ee18d77d343892f3347976167686be80f91a8027e2545"
     },
     "src/systems/crystal/sites/soundings/roof.ts": {
       "sha": "f8ea8f2ee4105298dd4c2d393e90f7206357e6600a6866cfb0d6f3390c0e9e8c",
@@ -237,6 +270,94 @@
     "src/systems/crystal/sites/stock.ts": {
       "sha": "bfe4fd68d961f93450bef29c0d36d699e6504961590d462cfda4de739689c036",
       "shape": "a9ea76752099cf606c1bc80858502a072dc14541c1d964bb65b0a165af856e5e"
+    },
+    "src/systems/crystal/habitat-ground.ts": {
+      "sha": "81d323c09a52ba7404cac5bd9c5f09789e2d6abf5f035a3aa8539d8c191ccf70",
+      "shape": "4212ad69672acc3e6e7e2eab95a587eb32f72f3b2d241b8de25e43f8ffe0093f"
+    },
+    "src/systems/crystal/sites/habitat-tools.ts": {
+      "sha": "50dc2416d75d1a9dcab1a39eb32c741178ea92e0c1978a70f893c3312fc4b29f",
+      "shape": "8d1b8ccc67813e21ec7cbb119c7b43a389726415d9ba3fa157d4b5953e44b990"
+    },
+    "src/systems/crystal/sites/habitats/grove.ts": {
+      "sha": "3ab6f5f98b04206b4c5bf5338538c4633f5439b3bac9e4609ec3ff3461ff16c9",
+      "shape": "ec1d25903d5bdf58937eace5ff655113623dfa20e76c8a1d04dc3fbdb5afb827"
+    },
+    "src/systems/crystal/sites/habitats/grove/channel.ts": {
+      "sha": "6b91422bf0a8e1f8bd6e05ec397c85599df1b1efa65a4ae86739818ffc10cb62",
+      "shape": "c13f2a9bb5d4f344a60d264d3426070de882d66d3a305c9aaf336326951d28e4"
+    },
+    "src/systems/crystal/sites/habitats/grove/crown.ts": {
+      "sha": "d0050fde266aefeddb63359a362fa4fe6b61e55f8deb8ecc607579dfd39d8dde",
+      "shape": "9cec62f147123ed54823b3360d91f6834ed47815496a27116455349d28cd3877"
+    },
+    "src/systems/crystal/sites/habitats/grove/sluice.ts": {
+      "sha": "da0a7d9c2430062de3fb73730fea2ac52537d5053c772924e27e86948ac8ab0f",
+      "shape": "134214662721266e30317d2ba1f6f927ea10543dba4aca10e6d45e1159d7769e"
+    },
+    "src/systems/crystal/sites/habitats/grove/vault.ts": {
+      "sha": "8792f384f5440d36e0e22782c4e5a066542c0e85ec70c807ee39e5a3a054b714",
+      "shape": "41902767ec31b55e719a12db3b396eb7ee8589d6290d8051bc6ccb0dffb5b969"
+    },
+    "src/systems/crystal/sites/habitats/kilns.ts": {
+      "sha": "58ff1d73376108ea4d8537a242726e0743200eab89a339d40a22b076a40e7829",
+      "shape": "41758a2d9675c616ce849c7b804051ad59414a982196033dbc9f0da0ee69981d"
+    },
+    "src/systems/crystal/sites/habitats/kilns/floor.ts": {
+      "sha": "481ece18d62e192edc31f8484633949dd1b6adcf73b8dbd21a7484b456d68df8",
+      "shape": "886cf888b1a22c5b1f7900ebdc91b6d6569686ab8e4604ae7bbc666b65c000f3"
+    },
+    "src/systems/crystal/sites/habitats/kilns/forge.ts": {
+      "sha": "d4db2a6ea9acdb42fdb449ab8aa2b2abdf02b859ea86ec2107b06f5ded72eaff",
+      "shape": "52f78d10271a2d28ff45e27c428d96f5a94998911fd7dade2d1adbf3c2de7832"
+    },
+    "src/systems/crystal/sites/habitats/kilns/hearth.ts": {
+      "sha": "0c8c70f4122c53f417560850a6b2436a08ade2f8aefd5cc4d64bf11fd4d7edef",
+      "shape": "8270ba3214ff5b65e82d94d49b7f106500d29b4376d9efc53bc48b65cb988f82"
+    },
+    "src/systems/crystal/sites/habitats/kilns/hoops.ts": {
+      "sha": "87f1326a1509834e2c188e46cbc396e831b259e52ca87326e1f3e57d6ff2f5e6",
+      "shape": "0faf18d643ee7103ac5a61e5f55ce497e4ffacc03d0f92dcd3a4df76acdff424"
+    },
+    "src/systems/crystal/sites/habitats/kilns/vault.ts": {
+      "sha": "5fbfa68206d1850ec2df2b31cca4cfa737480c0aaa502134902fd71c1875490e",
+      "shape": "7bbe88c9df6e030e254788b454e22fcd0819c7f4f35ef199ced443943a117780"
+    },
+    "src/systems/crystal/sites/habitats/kilns/wall.ts": {
+      "sha": "4cf7815f3812b395a9ce1b0c9a4436b9e49abc88cbe8d79c1ac2136127a610c9",
+      "shape": "56dca4bfa70f7959827614ab5d7db6f9cf83465ee9f42a8b62a6c4dd6bda4dc0"
+    },
+    "src/systems/crystal/sites/habitats/kilns/work.ts": {
+      "sha": "6153b0dda5d3f5a5faccb2b13377341f4745251468c9591ddc0a4889964d9bce",
+      "shape": "309c8f2a2f53e08c00b2756f3c3078ea15c2bbd9185d0135503303a03b4a16b6"
+    },
+    "src/systems/crystal/sites/habitats/soundings.ts": {
+      "sha": "09aa949162a63b023044e083468a408c1e51022db19b424f8dc7e084b52b10f1",
+      "shape": "bb173e67d7938513a06c2ba4fdff3f0181f8e8221943ac37fe20edacc7ea5c05"
+    },
+    "src/systems/crystal/sites/habitats/soundings/awning.ts": {
+      "sha": "b3cc59072b1f696590584a321db23896da8d8a8cb74f4589a33f78e7f417e493",
+      "shape": "9b80d68d3f6c8ab064e0ae9cf48a8c9431c53ec424828276b1a9675e17c3d1d4"
+    },
+    "src/systems/crystal/sites/habitats/soundings/hold.ts": {
+      "sha": "cd27234c173f5084aa658a8eda080b73a65079880bff968d3d7985809b46e22e",
+      "shape": "19e433e896b7e7d387a0990d35d1a137383c767096a9c963d3621854e98b6343"
+    },
+    "src/systems/crystal/sites/habitats/soundings/hull.ts": {
+      "sha": "1266e430dd3e12bf6664acec9ae6c8bc956f61136d6025c20fc917013ba68fbd",
+      "shape": "2e4e6bda3151dea3a380428c2044b59e950dd1662466daa65f251ec20df76271"
+    },
+    "src/systems/crystal/sites/habitats/soundings/reefs.ts": {
+      "sha": "b07ff05f6d564c193cd4e0b3fc108b90dc642856f96d891a94a1be7bef2bc1f0",
+      "shape": "d48acbd3c182229f1792931d0411dba1bdad9d047f3b1d52da05c40569795306"
+    },
+    "src/systems/crystal/sites/habitats/soundings/ribs.ts": {
+      "sha": "9de4ca4d9ddf82a047664702486f55f76b78aaa1ee65984247e731f46c57687d",
+      "shape": "3f683d2228d55d72807f49975b31a995d9ac78a8b7659f0783b6a9289b8974ad"
+    },
+    "src/systems/crystal/sites/habitats/soundings/yard.ts": {
+      "sha": "af9932eef1efdd15e04656aa9e82c03b113cd8ee3d70a00884f3d57933be060f",
+      "shape": "e01497e73f3bf1db15051224d1f9e33797745770beab1f1bec656a54b52d86dd"
     }
   }
 }

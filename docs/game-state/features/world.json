@@ -3,7 +3,7 @@
     "id": "COH-F011",
     "title": "裂隙去向与随机地图",
     "domain": "world",
-    "summary": "正式新行程使用第 16 版配方生成晶化林床、余烬脊和破膜盆地。世界、污染档和地图种子共同决定地貌、设施、遭遇与物资。每次出发前，生成器再用独立的随机数按地域和污染档抽取天气。补给短线和深入支路都通向同一个撤离点。读档时按出发配方和已行进时间复原。",
+    "summary": "正式新行程使用第 16 版配方。每次出发前，生成器按地域和污染档独立抽取天气。供给程序先确定物资，选址程序再用当地的建筑平面比较位置和朝向。道路与巡逻会避开实墙，补给短线和深入支路都通向撤离点。读档按原配方恢复建筑、天气与已行进时间。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
@@ -24,6 +24,16 @@
       "三档生成配方 → populateCrystal → 地面敌人与宿主。"
     ],
     "sources": [
+      {
+        "path": "src/generation/world-study/rift-habitats.ts",
+        "role": "code",
+        "note": "三处建筑的平面、开口、覆顶、路线和观察点。"
+      },
+      {
+        "path": "src/generation/world-study/rift-habitat-siting.ts",
+        "role": "code",
+        "note": "利用已放置的物资选址，检查入口与目标可达后接回道路。"
+      },
       {
         "path": "src/generation/world-study/native-boundary-distance.ts",
         "role": "code"
@@ -2199,7 +2209,8 @@
       "COH-E351",
       "COH-E353",
       "COH-E-RIFT16",
-      "COH-E-WEATHER"
+      "COH-E-WEATHER",
+      "COH-E-HABITATS"
     ],
     "unknowns": [
       "最终真实交互站位版本的恢复20组、生产生成专项、94例离线资格与正式浏览器一趟搜撤/刷新通过；30组合使用代表/上下界与4个已知正式选池种子，不是未筛选随机总体。有限检查不证明所有连续参数、全种子拒绝率、重试尾部或长期加载/重玩质量。",
@@ -2233,10 +2244,11 @@
     "id": "COH-F012",
     "title": "共享多层地表与材料表现",
     "domain": "world",
-    "summary": "晶化林床、余烬脊和破膜盆地各有一座桥、一间双开口建筑和一件补给掩体。守灯人和敌人能上桥、穿行桥下，或从低窗观察屋外。各地的坡顶、窑喉和船舱拱顶约束高处视线。降水碰到屋面和物资后停止，积雪、落灰和雨水反光随天气强度改变。",
+    "summary": "晶化林床的分水闸把暗渠与露天泄洪道分开。余烬脊的环窑可以从火膛两侧绕到塌口。破膜盆地的船骸可从断艉退出，也能绕过两道隔板穿舱。每地另有桥和补给掩体。降水遇到屋面或物资后停止，积雪、落灰和雨水反光随天气变化。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
+      "从新行程进入三地，沿分水闸水尺、环窑运炭轨或船舷豁口进入建筑。",
       "三档晶化林床 → 观察地表、空洞、鲸肋根系与林外水渠。",
       "正式三档出发 → 晶化林床 → growForest 和空洞回流。",
       "正式新世界 Rift 地表；研究页可定向查看",
@@ -2249,6 +2261,31 @@
       "CrystalRuntime 绘制世界后调用 Haze，最后绘制手持物。"
     ],
     "sources": [
+      {
+        "path": "src/systems/crystal/habitat-ground.ts",
+        "role": "code",
+        "note": "按实际通路留出行走空间，生成弯道、炉前和船舱的地面磨痕。"
+      },
+      {
+        "path": "src/systems/crystal/sites/habitats/grove.ts",
+        "role": "code",
+        "note": "分水闸的测潮墩、拱渠和断岸。"
+      },
+      {
+        "path": "src/systems/crystal/sites/habitats/kilns.ts",
+        "role": "code",
+        "note": "环窑的外墙、拱门和火膛。"
+      },
+      {
+        "path": "src/systems/crystal/sites/habitats/soundings.ts",
+        "role": "code",
+        "note": "船骸的破舷、水密隔板与中舱覆膜。"
+      },
+      {
+        "path": "tools/art/rift-habitats/README.md",
+        "role": "doc",
+        "note": "三地原用途、结构制作与发布记录。"
+      },
       {
         "path": "src/systems/crystal/rift-roof.ts",
         "role": "code"
@@ -3290,7 +3327,8 @@
       "COH-E347",
       "COH-E349",
       "COH-E-RIFT16",
-      "COH-E-SITES"
+      "COH-E-SITES",
+      "COH-E-HABITATS"
     ],
     "unknowns": [
       "当前支持地面与独立桥面，尚未实现任意层数的楼房、自由攀爬或可破坏的承重结构。",
