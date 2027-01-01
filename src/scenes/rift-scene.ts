@@ -13,7 +13,7 @@ import { LastLightPlayerPresentation, getPreparedLastLightPlayerAssets, type Las
 import { AssimilationPresentation } from '@/art/assimilation-presentation';
 import { RIFT_PLAYER_PRESENTATIONS } from '@/generated/rift-player-presentations';
 import { nativeRiftPlayerForRestore, NATIVE_BODY_GEOMETRY_VERSION } from '@/systems/native-rift-body-recovery';
-import { floorHeight, surfaceLayerStep, surfaceRay, validSurfaceLayer } from '@/generation/world-study/rift-surface';
+import { floorHeight, surfaceBlockCells, surfaceLayerStep, surfaceRay, validSurfaceLayer, type RiftSurface } from '@/generation/world-study/rift-surface';
 import { searchTargetHeight } from '@/config/rift-distance';
 import { footstepScale } from '@/generation/world-study/rift-weather';
 import { resolveDeckMotion } from '@/systems/native-surface-motion';
@@ -287,6 +287,24 @@ const RIFT_SURFACE_KEY = 'rift-surface';
 // The three ground markers center their highlights just above the floor.
 const GROUND_MARKER_HEIGHT = 1.5;
 const HALF_VIEW_HEIGHT = Math.tan(groveFieldOfView * Math.PI / 360);
+
+/** Only floor-level masonry stops a walker. Keep the collision tiles intact
+ * and leave every cell's discovery to the existing visibility scan. */
+function minimapTiles(tiles: readonly number[][], surface?: RiftSurface): readonly number[][] {
+  if (!surface?.structures.some(part => part.habitat)) return tiles;
+  const chart = tiles.slice();
+  for (const part of surface.structures) {
+    if (!part.habitat || part.bottom !== 0) continue;
+    surfaceBlockCells(surface, part, index => {
+      const y = Math.floor(index / surface.cols), x = index % surface.cols;
+      const row = chart[y]!;
+      if (row[x] !== TileType.FLOOR) return;
+      if (row === tiles[y]) chart[y] = row.slice();
+      chart[y]![x] = TileType.WALL;
+    });
+  }
+  return chart;
+}
 
 export class RiftScene extends Phaser.Scene {
   private frameCommit: RiftFrameCommit | null = null;
@@ -1129,7 +1147,7 @@ export class RiftScene extends Phaser.Scene {
     if (!restoring) this.applyPendingSideEffects();
 
     this.minimap.create(
-      tileMap.tiles,
+      minimapTiles(tileMap.tiles, surface),
       tileMap.cols,
       tileMap.rows,
       tileMap.tileSize,

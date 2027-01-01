@@ -281,14 +281,18 @@ export function placeSideWatches(
     if (watchRule === 3) {
       const lost = vacatedExit(grid, layout, margin, result, rules.spacing);
       if (lost) {
-        // The proposed team positions depend on one another. Restore the whole
-        // roster before checking a compromise against the original neighbours.
         const target = lost.single && result.get(lost.single.id);
-        result.clear();
-        for (const watch of occupied) {
-          watch.a = foot(watch.actor.spawn);
-          watch.b = foot(watch.actor.patrol.waypoints[1]!);
-        }
+        // Joint moves depend on each other. For a lone crossing, keep
+        // the reserves on their new roads and check against those posts.
+        const restore = (only?: EnemySpawnData) => {
+          for (const watch of occupied) {
+            if (only && watch.actor.id !== only.id) continue;
+            result.delete(watch.actor.id);
+            watch.a = foot(watch.actor.spawn);
+            watch.b = foot(watch.actor.patrol.waypoints[1]!);
+          }
+        };
+        restore(lost.independent ? lost.single : undefined);
         const members = occupied.filter((o) => o.actor.watch!.group === target?.watch?.group);
         if (target && members.length === 1 && safeToLeave(members)) {
           const alternate = [afterRelease(world.pollution.volumes), roads[3]!, plan.oppositeBank(world.pollution)];
@@ -296,6 +300,9 @@ export function placeSideWatches(
             (l) => clear(l) && separation([l], members) > 0 && keepsStations(members[0]!.actor, l));
           if (leg) post({ members, legs: [leg] });
         }
+        // A reserve may have occupied the vacated beat. If there is no
+        // shared shoulder and the old beat is crowded, undo the joint move.
+        if (lost.independent && target && !result.has(target.id) && !separation(members, members)) restore();
       }
     }
   }

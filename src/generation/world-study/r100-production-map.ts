@@ -261,7 +261,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
     // Replaying an older departure still needs its original admission rule.
     const stableReversal = recipe.gradeDefinition.fieldSightPercent !== undefined;
     const deployed=deployR100Expedition(master,recipe.contentDefinition,recipe.searchSitePolicy,
-      recipe.automaticSupplyPolicy,context.retry,perimeter,stableReversal,recipe.districts,recipe.watchRule),layout=deployed.layout;
+      recipe.automaticSupplyPolicy,context.retry,perimeter,stableReversal,recipe.districts,recipe.watchRule,recipe.relief?.siteRule===3 ? geometrySeed : undefined),layout=deployed.layout;
     checkpoint();
     stageDiagnostics.deployment=deployed.diagnostics;stage='routes';
     context.observe?.('routes',attempt);
@@ -288,7 +288,7 @@ export function completeNativeSpatialCandidate(recipe:WorldProductionRecipeV3,ca
     const fauna=recipe.crystalFamily ? populateCrystal(crystal!.layout,recipe.crystalFamily) : null;
     const populated=fauna?.layout ?? crystal?.layout ?? layout;
     const surface = recipe.districts && recipe.relief
-      ? compileRiftSurface(populated, recipe.districts, recipe.relief, geometrySeed, master.raster.cellHeight, crystal!.space.margin, deployed.diagnostics.patrolWindows, recipe.gradeDefinition.fieldSightPercent, recipe.weather)
+      ? compileRiftSurface(populated, recipe.districts, recipe.relief, geometrySeed, master.raster.cellHeight, crystal!.space.margin, deployed.diagnostics.patrolWindows, recipe.gradeDefinition.fieldSightPercent, recipe.weather, deployed.landmarkSite)
       : undefined;
     const furnished = surface ? {...populated, walkableMask:new TileGrid(populated.tileMap, surface)} : populated;
     const resolved = deployed.finishDeployment?.(furnished);

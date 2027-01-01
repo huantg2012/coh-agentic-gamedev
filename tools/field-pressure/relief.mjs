@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const root = new URL('../../', import.meta.url);
 const [header, ...lines] = readFileSync(new URL('data/rift-relief.csv', root), 'utf8').trim().split(/\r?\n/);
 assert.equal(header, 'worldId,rise,scale,basinDepth,deckName,building,wallHeight,coverHeight,siteRule');
-const limits = [null, [20,90], [128,320], [10,70], null, null, [48,90], [8,30], [2,2]];
+const limits = [null, [20,90], [128,320], [10,70], null, null, [48,90], [8,30], [3,3]];
 const keys = header.split(',');
 const rules = lines.map(line => {
   const cells = line.split(',');

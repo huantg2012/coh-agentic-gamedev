@@ -85,7 +85,7 @@ export function broadRoute(
 /** Share a body-supported reference road between the resource solver and
  * the patrol solver. This never restricts where a player may actually walk. */
 export function expeditionRoad(grid: TileGrid, layout: MasterWorld['layout'],
-  perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>) {
+  perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>, landmarkGrid?: TileGrid) {
   const { spawnPoint: from, extractionPoint: { position: to } } = layout;
   const point = (cell: number) => ({
     x: ((cell % grid.cols) + .5) * grid.tileSize,
@@ -93,13 +93,15 @@ export function expeditionRoad(grid: TileGrid, layout: MasterWorld['layout'],
   });
   const end = Math.floor(to.y / grid.tileSize) * grid.cols + Math.floor(to.x / grid.tileSize);
   if (perimeter) {
-    const walk = new TileGrid(perimeter.layout.tileMap);
+    // Once a landmark is sited, keep its walls on both the broad approach
+    // and the single-body fallback. Earlier recipes use the bare perimeter.
+    const walk = landmarkGrid ?? new TileGrid(perimeter.layout.tileMap);
     for (const half of [22, 17, 13]) {
       const path = broadRoute(walk, from, end, point, perimeter.space.margin, half, 42);
       if (path.length > 1) return path;
     }
   }
-  return broadRoute(grid, from, end, point, undefined, 10);
+  return broadRoute(landmarkGrid ?? grid, from, end, point, undefined, 10);
 }
 
 /** The first beat belongs to the player. After that cover a walked route,

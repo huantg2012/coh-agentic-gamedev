@@ -2,6 +2,7 @@ import { mix32 } from '@/generation/seed-fork';
 import { RIFT_RELIEF } from '@/generated/rift-relief';
 import type { TileMapData } from '@/types/map-types';
 import type { DistrictPlan } from './rift-districts';
+import { habitatPlan, type HabitatPose } from './rift-habitats';
 import type { RiftDeck } from './rift-surface';
 
 export interface RiftReliefPolicy {
@@ -14,7 +15,7 @@ export interface RiftReliefPolicy {
   readonly wallHeight: number;
   readonly coverHeight: number;
   /** Omitted in the first revision-15 previews. Their signatures remain replayable. */
-  readonly siteRule?: 2;
+  readonly siteRule?: 2 | 3;
 }
 
 export function validRiftRelief(value: unknown, worldId: string): value is RiftReliefPolicy {
@@ -23,7 +24,7 @@ export function validRiftRelief(value: unknown, worldId: string): value is RiftR
   const between = (v: number, lo: number, hi: number) => Number.isInteger(v) && v >= lo && v <= hi;
   return (
     ((Object.keys(value).length === 8 && !('siteRule' in p)) ||
-      (Object.keys(value).length === 9 && p.siteRule === 2)) &&
+      (Object.keys(value).length === 9 && (p.siteRule === 2 || p.siteRule === 3))) &&
     p.worldId === worldId &&
     between(p.rise, 20, 90) &&
     between(p.scale, 128, 320) &&
@@ -33,9 +34,16 @@ export function validRiftRelief(value: unknown, worldId: string): value is RiftR
     [p.deckName, p.building].every((name) => typeof name === 'string' && name.trim() && name.length <= 24)
   );
 }
-export function createRiftRelief(worldId: string): RiftReliefPolicy {
+// The names are part of the hashed recipe used by old links and drafts.
+const oldTitles: Record<string, string> = {
+  'crystal-fibre': '结晶根窟',
+  'cinder-ridge': '装料棚',
+  'ruptured-film': '残存货舱',
+};
+export function createRiftRelief(worldId: string, rule?: 2 | 3): RiftReliefPolicy {
   const policy = RIFT_RELIEF.find((r) => r.worldId === worldId);
   if (!validRiftRelief(policy, worldId)) throw Error('Unknown relief: ' + worldId);
+  if (rule === 2) return { ...policy, building: oldTitles[worldId]!, siteRule: 2 };
   return { ...policy };
 }
 
@@ -50,6 +58,7 @@ export function makeRelief(
   p: RiftReliefPolicy,
   seed: number,
   decks: readonly RiftDeck[],
+  building?: HabitatPose,
 ): Float32Array {
   const { cols, rows, tileSize: u } = map;
   const heights = new Float32Array(cols * rows);
@@ -89,6 +98,17 @@ export function makeRelief(
       }
     }
   };
+  // Blend the approach to a single foundation before clipping the grade.
+  // Real arch rings, water lines and bulkheads must not buckle on a steep bank.
+  const planSize = building && habitatPlan(building.site);
+  const pad = building &&
+    planSize && {
+      x: building.x,
+      y: building.y,
+      h: raw(building.x, building.y),
+      w: (building.turn % 2 ? planSize.depth : planSize.width) / 2 + 8,
+      d: (building.turn % 2 ? planSize.width : planSize.depth) / 2 + 8,
+    };
   const datum = raw(a.x, a.y);
   let lowest = Infinity;
   for (let row = 0; row < rows; row++)
@@ -104,6 +124,22 @@ export function makeRelief(
         );
         const base = raw(d.x, d.y);
         value = base + (value - base) * t * t * (3 - 2 * t);
+      }
+      if (pad) {
+        const gap = Math.hypot(
+          Math.max(0, Math.abs(x - pad.x) - pad.w),
+          Math.max(0, Math.abs(y - pad.y) - pad.d),
+        );
+        if (gap < 120) {
+          let fade = 120;
+          for (const d of decks) {
+            const dx = Math.max(0, Math.abs(x - d.x) - (d.axis === 'x' ? d.halfLength : d.halfWidth) - 8);
+            const dy = Math.max(0, Math.abs(y - d.y) - (d.axis === 'y' ? d.halfLength : d.halfWidth) - 8);
+            fade = Math.min(fade, Math.hypot(dx, dy));
+          }
+          const t = clamp(gap / Math.max(1, fade + gap * (1 - fade / 120)));
+          value = pad.h + (value - pad.h) * t * t * (3 - 2 * t);
+        }
       }
       const h = Math.round((value - datum) * 16) / 16;
       lowest = Math.min(lowest, h);

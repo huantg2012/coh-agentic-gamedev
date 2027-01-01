@@ -143,7 +143,7 @@ export function createR100AutomaticRecipe(worldId:string,seed:number,grade:Pollu
 /** Explicit revision boundary. Revision 14, including its early graded variants, remains reproducible. */
 export function createR100DistrictRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
   const { package: previous, ...original } = createR100AutomaticRecipe(worldId, seed, grade, true, true);
-  const frozen = { ...original, districts: createRiftDistrictPolicy(worldId), relief: createRiftRelief(worldId) };
+  const frozen = { ...original, districts: createRiftDistrictPolicy(worldId), relief: createRiftRelief(worldId, 2) };
   return { ...frozen, package: { ...previous, algorithmRevision: 15,
     dependencyHash: dependencyHash(frozen, previous.materials, 15) } };
 }
@@ -159,11 +159,11 @@ export function createR100WeatherPreviewRecipe(worldId: string, seed: number, gr
 /** Old atlas rows predate the rule column. Explicit production calls pick
  * the current rule, while those earlier rows continue to replay rule 1. */
 export function createR100EnvironmentRecipe(worldId: string, seed: number, grade: PollutionGrade,
-  original?: RiftWeather, watchRule: WatchRule = 1): WorldProductionRecipeV3 {
+  original?: RiftWeather, watchRule: WatchRule = 1, siteRule: 2 | 3 = 2): WorldProductionRecipeV3 {
   if (!validWatchRule(watchRule, grade)) throw Error('Invalid watch rule for grade');
   const preview = createR100WeatherPreviewRecipe(worldId, seed, grade, original);
   const { package: previous, ...base } = preview;
-  const frozen = { ...base, watchRule };
+  const frozen = { ...base, ...(siteRule===3 ? {relief:createRiftRelief(worldId)} : {}), watchRule };
   return { ...frozen, package: { ...previous, dependencyHash: dependencyHash(frozen, previous.materials, 16) } };
 }
 
@@ -181,7 +181,7 @@ export function createEarlyWorkshopRecipe(worldId: string, seed: number, grade: 
 export function createR100ProductionRecipe(worldId: string, seed: number, grade: PollutionGrade,
   weatherSeed = seed): WorldProductionRecipeV3 {
   return R100_NATIVE_WORLDS.some(world=>world.id===worldId&&world.enabled)
-    ? supportsFirstPerson(worldId) ? createR100EnvironmentRecipe(worldId, seed, grade, createWeather(worldId, grade, weatherSeed), grade === 'severe' ? 3 : 1)
+    ? supportsFirstPerson(worldId) ? createR100EnvironmentRecipe(worldId, seed, grade, createWeather(worldId, grade, weatherSeed), grade === 'severe' ? 3 : 1, 3)
       : createR100AutomaticRecipe(worldId, seed, grade, false, true)
     : withEnemyAppearance(createR100Recipe(worldId, seed, grade, false));
 }
@@ -259,9 +259,10 @@ export function validR100ProductionRecipe(value: unknown): value is WorldProduct
     if ('watchRule' in recipe && (pack?.algorithmRevision !== 16 ||
         !validWatchRule(recipe.watchRule, recipe.gradeDefinition?.id))) return false;
     if (pack?.algorithmRevision === 16) {
-      if (!validWeather(recipe.weather, true) || recipe.relief?.siteRule !== 2)
+      if (!validWeather(recipe.weather, true) || (recipe.relief?.siteRule !== 2 && recipe.relief?.siteRule !== 3))
         return false;
     } else if ('weather' in recipe) return false;
+    if (recipe.relief?.siteRule === 3 && (pack?.algorithmRevision !== 16 || !recipe.watchRule)) return false;
     if (pack?.algorithmRevision === 15 || pack?.algorithmRevision === 16) {
       if (hunt?.version !== 2 || !supportsFirstPerson(native?.profile) || recipe.crystalView !== currentView[native.profile] ||
           !validRiftDistrictPolicy(recipe.districts, native.profile) || !validRiftRelief(recipe.relief, native.profile)) return false;

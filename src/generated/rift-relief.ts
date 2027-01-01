@@ -6,10 +6,10 @@ export const RIFT_RELIEF = [
     "scale": 205,
     "basinDepth": 35,
     "deckName": "盘根桥",
-    "building": "结晶根窟",
+    "building": "鲸根分水闸",
     "wallHeight": 57,
     "coverHeight": 18,
-    "siteRule": 2
+    "siteRule": 3
   },
   {
     "worldId": "cinder-ridge",
@@ -17,10 +17,10 @@ export const RIFT_RELIEF = [
     "scale": 168,
     "basinDepth": 42,
     "deckName": "运炭高架",
-    "building": "装料棚",
+    "building": "回火环窑",
     "wallHeight": 64,
     "coverHeight": 22,
-    "siteRule": 2
+    "siteRule": 3
   },
   {
     "worldId": "ruptured-film",
@@ -28,9 +28,9 @@ export const RIFT_RELIEF = [
     "scale": 235,
     "basinDepth": 56,
     "deckName": "断舷栈桥",
-    "building": "残存货舱",
+    "building": "裂舷捕鲸船",
     "wallHeight": 50,
     "coverHeight": 16,
-    "siteRule": 2
+    "siteRule": 3
   }
 ] as const;

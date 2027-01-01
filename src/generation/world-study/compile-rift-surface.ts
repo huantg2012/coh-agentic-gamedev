@@ -1,5 +1,5 @@
 import type { R100PatrolWindow } from './r100-patrol-windows';
-import { planFacilities } from './rift-facilities';
+import { planFacilities, type Landmark } from './rift-facilities';
 import type { GeneratedRiftLayout } from '@/generation/types';
 import { buildDistrictPlan, type RiftDistrictPolicy } from './rift-districts';
 import { makeRelief, type RiftReliefPolicy } from './rift-relief';
@@ -15,13 +15,14 @@ export function compileRiftSurface(
   stations: readonly R100PatrolWindow[],
   sightPercent = 100,
   weather?: RiftSurface['weather'],
+  site?: Landmark,
 ): RiftSurface {
-  const plan = buildDistrictPlan(districts, layout, seed);
-  const { structures, decks } = planFacilities(layout, plan, relief, margin, stations, sightPercent);
+  const plan = site?.plan ?? buildDistrictPlan(districts, layout, seed);
+  const { structures, decks } = planFacilities(layout, plan, relief, margin, stations, sightPercent, site);
   if (!decks.length) throw Error(`地形 ${seed} 的${plan.name}缺少两端都可上桥的${relief.deckName}。`);
   if (!structures.some((p) => p.kind === 'roof'))
-    throw Error(`地形 ${seed} 的${plan.name}无法安放双开口${relief.building}。`);
-  const heights = makeRelief(layout.tileMap, plan, relief, seed, decks);
+    throw Error(`地形 ${seed} 的${plan.name}无法安放${relief.building}。`);
+  const heights = makeRelief(layout.tileMap, plan, relief, seed, decks, structures.find(p=>p.habitat)?.habitat);
   return packSurface(layout, plan, heights, rockHeights, structures, decks, weather);
 }
 

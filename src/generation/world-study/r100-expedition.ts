@@ -1,3 +1,6 @@
+import { reserveLandmark, type Landmark } from './rift-facilities';
+import { surfaceBlockCells } from './rift-surface';
+import { TileType } from '@/types/game-types';
 import type { RiftDistrictPolicy } from './rift-districts';
 import { planAutomaticSupply, type AutomaticSupplyPlan, type AutomaticSupplyAdmittedSeats } from './automatic-supply';
 import { automaticSupplyTravelEligible, type R100AutomaticSupplyPolicy } from './automatic-supply-policy';
@@ -172,7 +175,8 @@ function prepareExpeditionOrigin(world: MasterWorld, reuse: boolean) {
 export function deployR100Expedition(world: MasterWorld, definition: R100ExpeditionDefinition, searchSitePolicy?: R100SearchSitePolicy,
   frozenSupplyPolicy?: R100AutomaticSupplyPolicy, retry?: ExpeditionRetry,
   perimeter?: ReturnType<typeof import('./crystal-space').growCrystalSpace>, stableReversal = false, districts?: RiftDistrictPolicy,
-  watchRule?: WatchRule): {
+  watchRule?: WatchRule, landmarkSeed?: number): {
+  readonly landmarkSite?: Landmark;
   readonly layout: GeneratedRiftLayout; readonly diagnostics: Readonly<Record<string, unknown>> & { readonly patrolWindows: ReturnType<typeof findR100PatrolWindows> };
   readonly searchSites?: readonly R100SearchSitePlacement[];
   readonly finishDeployment?: (layout: GeneratedRiftLayout) => FurnishedDeployment;
@@ -324,9 +328,26 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
     }
   }
   }
+  // Supply qualification uses the admitted bare island. From here onward
+  // local guard paths see the load-bearing walls. Do not mutate the cached
+  // support graph shared by other rolls on this terrain.
+  const landmarkSite = landmarkSeed !== undefined && districts && perimeter
+    ? reserveLandmark({ ...base, tileMap: perimeter.layout.tileMap, kindlingNodes, contaminantNodes }, districts, landmarkSeed)
+    : undefined;
+  let patrolGrid = grid;
+  if (landmarkSite) {
+    patrolGrid = new TileGrid(base.tileMap);
+    const {cols, rows, tileSize:unit} = patrolGrid;
+    for (const part of landmarkSite.blocks) if (!part.bottom)
+      surfaceBlockCells({cols,rows,unit}, part, i => patrolGrid.setTile(i % cols, Math.floor(i / cols), TileType.WALL));
+  }
   const enemies: EnemySpawnData[] = [];
   if (definition.hunt) {
-    const patrols = fieldPatrols(world, grid, candidates, chosen, field.parent, cellOf(grid, base.extractionPoint.position), definition.hunt.patrol, perimeter, definition.hunt.encounters, road, entrySeats);
+    const onLand = (p: {position: Vector2}) => bodyHasSupport(patrolGrid,p.position,HALF,HALF);
+    const path = landmarkSite ? expeditionRoad(grid, base, perimeter, landmarkSite.grid) : road;
+    const patrols = fieldPatrols(world, patrolGrid, landmarkSite ? candidates.filter(onLand) : candidates,
+      chosen, field.parent, cellOf(grid, base.extractionPoint.position), definition.hunt.patrol, perimeter,
+      definition.hunt.encounters, path, landmarkSite ? entrySeats?.filter(onLand) : entrySeats);
     enemies.push(...assignPatrolSpecies(patrols, base.seed));
   } else {
   const threats = chosen.filter(item => item.tier !== 'safe').sort((a, b) => b.seat.distance - a.seat.distance);
@@ -374,7 +395,9 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
   }
   const searchable = [...kindlingNodes, ...contaminantNodes].filter(node => node.tier !== 'safe');
   const patrolWindows = findR100PatrolWindows(definition.hunt ? { ...world, sight: grid } : world, enemies, searchable,
-    spatial ? point => Number.isFinite(field.distance[cellOf(grid, point)]) : undefined, stableReversal);
+    spatial ? (point, target) => Number.isFinite(field.distance[cellOf(grid, point)]) && (!landmarkSite ||
+      (bodyHasSupport(patrolGrid, point, HALF, HALF) &&
+       hasLineOfSight(patrolGrid, point, target, GAME_CONSTANTS.LOOT.SEARCH_RADIUS + .001))) : undefined, stableReversal);
   if (patrolWindows.length !== searchable.length) throw new Error(`No complete search window: ${searchable.filter(node => !patrolWindows.some(window => window.id === node.id)).map(node => node.id).join(',')}`);
   function verifySupply(stations: typeof patrolWindows) {
     if (!automaticSupply) return undefined;
@@ -419,7 +442,7 @@ export function deployR100Expedition(world: MasterWorld, definition: R100Expedit
           hunt.patrol, hunt.encounters, verifySupply);
       }
     : undefined;
-  return { layout, ...(finishDeployment ? { finishDeployment } : {}), ...(placements ? { searchSites: placements } : {}), diagnostics: { reachableBodySeats: field.distance.reduce((sum, distance) => sum + Number(Number.isFinite(distance)), 0),
+  return { layout, ...(landmarkSite ? {landmarkSite} : {}), ...(finishDeployment ? { finishDeployment } : {}), ...(placements ? { searchSites: placements } : {}), diagnostics: { reachableBodySeats: field.distance.reduce((sum, distance) => sum + Number(Number.isFinite(distance)), 0),
     extractionRoutePx: field.distance[cellOf(grid, base.extractionPoint.position)], maximumExtraTravelPx: maxDistance, directReturnRoutePx: directReturn,
     nodes: chosen.map(item => ({ id: `${item.kind}/${item.tier}`, minimumExtraTravelPx: item.seat.distance, approachRoutePx: item.seat.approachDistance, interactionSeats: item.seat.interactionSeats, pollutionDistancePx: item.seat.pollutionDistance })),
     patrolWindows, patrolWindowContract: '2400ms unalerted-route model, dry full-body station; live approach/pursuit verified separately',

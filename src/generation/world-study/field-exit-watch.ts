@@ -40,9 +40,9 @@ function sight(grid: TileGrid, lane: readonly Point[], q: Point, radius: number)
   return { near, longest };
 }
 
-/** A cache detour can take both crossing teams away from the same road.
- * Rebuild that road only on a joint move. Buildings may have changed
- * the way to the exit since the original assignment. */
+/** A cache detour can draw both teams away from the exit. At a landmark,
+ * one team can also leave a stretch of the road empty while its partner
+ * stays at the far end. Rebuild the route against the finished walls. */
 export function vacatedExit(
   grid: TileGrid,
   layout: Pick<GeneratedRiftLayout, 'spawnPoint' | 'extractionPoint' | 'enemySpawns'>,
@@ -52,7 +52,9 @@ export function vacatedExit(
 ) {
   const moving = layout.enemySpawns.filter((a) => a.watch?.duty === 'crossing' && proposed.has(a.id));
   const groups = (actors: EnemySpawnData[]) => new Set(actors.map((a) => a.watch!.group)).size;
-  if (groups(moving) < 2) return;
+  const solo = moving.length === 1 && moving[0]!.watch!.formation === 'single' &&
+    grid.surface?.structures.some((block) => block.habitat) ? moving[0] : undefined;
+  if (!solo && groups(moving) < 2) return;
   const { cols, tileSize: t } = grid;
   const exit = layout.extractionPoint.position;
   const target = Math.floor(exit.y / t) * cols + Math.floor(exit.x / t);
@@ -67,6 +69,10 @@ export function vacatedExit(
       const leg = { a: point(from.row * cols + from.col), b: point(to.row * cols + to.col) };
       return phases(leg).filter((p) => sight(grid, lane, p, radius).longest > 0).length >= 2;
     };
+    if (solo) {
+      if (!faces(solo) || faces(proposed.get(solo.id)!)) return;
+      return { lane, single: solo, independent: true };
+    }
     const visible = moving.filter(faces);
     if (groups(visible) < 2) return;
     if (
@@ -76,7 +82,7 @@ export function vacatedExit(
       })
     )
       return;
-    return { lane, single: visible.find((p) => p.watch!.formation === 'single') };
+    return { lane, single: visible.find((p) => p.watch!.formation === 'single'), independent: false };
   }
 }
 

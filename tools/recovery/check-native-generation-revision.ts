@@ -38,7 +38,7 @@ for (const record of records) {
   assert(current.weather?.cycle);
   assert.equal(current.districts?.worldId, id);
   assert.equal(current.relief?.worldId, id);
-  assert.equal(current.relief?.siteRule, 2);
+  assert.equal(current.relief?.siteRule, 3);
   assert(validR100ProductionRecipe(JSON.parse(JSON.stringify(current))));
   assert.notEqual(previous.package.dependencyHash, current.package.dependencyHash);
   for (const field of ['districts', 'relief', 'weather'] as const) {
