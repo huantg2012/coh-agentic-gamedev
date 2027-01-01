@@ -1,0 +1,18 @@
+{
+  "model": "rift-sites/cinder-ridge/crossing",
+  "stage": "views",
+  "title": "运炭高架 · 桥台、轮轴与风道",
+  "note": "近岸左侧卷轮埋入灰床，下沿不另悬挂。背面露轴承，另一岸四瓣瓷叶背后接风道。桥横剖给出双轨和栏杆的位置。 第一张看造型与材料，尺寸、朝向和净空按第二张同尺度制图。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正面、侧面与背面设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "同尺度正投影与尺寸详图"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:02:18.000Z"
+}
