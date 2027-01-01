@@ -12,7 +12,8 @@ const direct = process.env.TRIAL_DIRECT === '1';
 const eyes = !!process.env.TRIAL_EYES;
 const intervals = !!process.env.TRIAL_INTERVALS;
 const contactCases = { 'crystal-fibre': 2, 'cinder-ridge': 13, 'ruptured-film': 92 };
-const units = !!process.env.TRIAL_UNITS;
+const contact = !!process.env.TRIAL_CONTACT;
+const units = !!process.env.TRIAL_UNITS || contact;
 const patrols = !!process.env.TRIAL_PATROLS;
 const stations = !!process.env.TRIAL_STATIONS;
 const touch = !!process.env.TRIAL_TOUCH;
@@ -122,6 +123,13 @@ try {
         const file = JSON.parse(await readFile(path, 'utf8'));
         if (await page.isVisible('#downloaded')) await page.click('#downloaded');
         return { path, file };
+      }
+      if (contact) {
+        const { checkContact } = await import('./check-contact-browser.mjs');
+        await checkContact({ page, world, touch, capture, saveDraft, ready });
+        assert.deepEqual(errors, []);
+        assert.deepEqual(storage, []);
+        continue;
       }
       if (units) {
         const { checkUnit } = await import('./check-unit-browser.mjs');

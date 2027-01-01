@@ -27,6 +27,7 @@ const steps = [
   ['check-facility-route.ts'],
   ['check-patrol-preview.ts'],
   ['check-patrol-changes.ts'],
+  ['check-trial-contacts.ts'],
   ['check-search-review.mjs'],
   ['check-alternate-arrival.ts'],
   ['check-patrol-intervals.ts'],

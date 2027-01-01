@@ -163,6 +163,7 @@
     "check:map-workshop:direct": "TRIAL_DIRECT=1 node tools/map-workshop/check-trial-browser.mjs",
     "check:map-workshop:eyes": "TRIAL_EYES=1 node tools/map-workshop/check-trial-browser.mjs",
     "check:map-workshop:intervals": "TRIAL_INTERVALS=1 node tools/map-workshop/check-trial-browser.mjs",
+    "check:map-workshop:contact": "TRIAL_CONTACT=1 node tools/map-workshop/check-trial-browser.mjs",
     "check:map-workshop:units": "TRIAL_UNITS=1 node tools/map-workshop/check-trial-browser.mjs",
     "check:map-workshop:patrols": "TRIAL_PATROLS=1 node tools/map-workshop/check-trial-browser.mjs",
     "check:map-workshop:browser": "TRIAL_DESIGN=1 node tools/map-workshop/check-trial-browser.mjs",
