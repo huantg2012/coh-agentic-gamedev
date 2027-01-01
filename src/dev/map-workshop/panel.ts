@@ -1,4 +1,5 @@
 import { earlyPreview } from './draft';
+import { unitPanel } from './watch-editor';
 import { changesPanel } from './patrol-changes';
 import { searchReviewPanel, type SearchSelection } from './search-review';
 import { duration, generationScopes, type generationTiming } from './generation-timing';
@@ -150,6 +151,7 @@ export interface PanelState {
   tick: number;
   watchGroup?: number;
   compareWatches?: boolean;
+  editGroup?: number;
   searchReview?: SearchSelection;
   routeChoice: number;
   post: number;
@@ -294,6 +296,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
           ' · 污染物 ' +
           n('loot')) +
       '</p>' +
+      (enemy && !s.model && !s.comparing ? unitPanel(f, s.editGroup) : '') +
       (enemy && !s.model ? changesPanel(f, !!s.compareWatches) : '') +
       (enemy && !s.model && f.record.revision >= 16 ? '<button type="button" id="check-exit">查看直达撤离路线</button>' : '') +
       (enemy && !s.model ? searchReviewPanel(f, s.searchReview) : '') +

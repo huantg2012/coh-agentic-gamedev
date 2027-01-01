@@ -1327,3 +1327,36 @@ summary {
     margin-bottom: 12px;
   }
 }
+
+#unit-controls {
+  border-inline-start: 2px solid var(--line);
+  padding-inline-start: 10px;
+  margin-block: 8px 14px;
+}
+#unit-controls .row,
+#unit-controls .tools,
+#unit-controls .unit-shift {
+  margin-block: 8px;
+}
+#unit-controls #find-unit {
+  flex: 0 0 auto;
+}
+#unit-controls .row select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+#unit-controls .unit-shift {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+#unit-controls .unit-shift button {
+  font: 18px/1 system-ui;
+  min-height: 38px;
+}
+#unit-controls > button {
+  margin-block: 2px;
+}
+#unit-controls button[data-unit-probe] {
+  color: var(--sea);
+}

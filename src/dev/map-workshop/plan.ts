@@ -1,5 +1,6 @@
 import type { Vector2 } from '@/types/game-types';
 import { center, colors, colonyArea, distance, duties, isEnemy, labels, limit, type Field, type Pin } from './model';
+import { drawUnit } from './watch-editor';
 import { beforePatrol, drawPatrolChanges } from './patrol-changes';
 import { drawSearchReview, type SearchReview, type SearchSelection } from './search-review';
 import type { Inspection } from './terrain';
@@ -8,7 +9,7 @@ import { drawVisit } from './walkthrough-view';
 import { drawSurvey, placeNames, tint, type Overlays } from './plan-survey';
 import type { TracePoint } from './survey';
 
-export type PlanOverlays = Overlays & { search?: SearchReview; arrival?: SearchSelection['arrival'] };
+export type PlanOverlays = Overlays & { editGroup?: number; search?: SearchReview; arrival?: SearchSelection['arrival'] };
 
 export type Layers = {
   blocks: boolean;
@@ -329,6 +330,7 @@ export class Plan {
       g.stroke();
     }
     if (overlays.changes && l.enemies) drawPatrolChanges(g, f, s);
+    if (overlays.editGroup !== undefined && l.enemies) drawUnit(g, f, overlays.editGroup, s);
     g.restore();
     g.font = '600 13px "PingFang SC",sans-serif';
     const text = (name: string, x: number, y: number, color: string) => {

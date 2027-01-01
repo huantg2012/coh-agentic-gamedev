@@ -2,6 +2,7 @@ import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
 import { changeWeather, phaseTime, startAt } from './weather-panel';
 import { phaseName } from './generation-timing';
+import { adjustWatch, patrolUnits, unitCentre } from './watch-editor';
 import { compareWatches } from './compare-watches';
 import { applyPatrolLine } from './patrol-changes';
 import { alternateArrival, searchArrival } from './search-arrival';
@@ -169,6 +170,7 @@ function draw() {
   const frame = step() < 4 ? { ...f, land: step() === 0 ? f.record.blocks : f.record.core } : f;
   const enemies = state.stage === 'enemies' && !state.comparing;
   const overlays: PlanOverlays = {
+    editGroup: enemies && !approaching() ? state.editGroup : undefined,
     changes: enemies && !approaching() && state.compareWatches,
     arrival: state.searchReview?.arrival,
     search:
@@ -666,6 +668,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     archived = !!archive;
     base = next;
     state.compareWatches = false;
+    state.editGroup = undefined;
     state.searchReview = undefined;
     if (import.meta.env.DEV) trialSource = wire;
     saved.add(restored);
@@ -943,6 +946,7 @@ button('fit').onclick = () => {
 // A link from the atlas can enter a placement stage without clicking a tab.
 // The tool must place the first item the author sees in the selector.
 function selectStage(stage: Stage, field: Field) {
+  if (stage !== 'enemies') state.editGroup = undefined;
   state.stage = stage;
   state.layers = initialLayers(stage);
   if (stage === 'static' || stage === 'enemies') Object.assign(state, choices(stage, field)[0]);
@@ -1009,6 +1013,20 @@ function selectStation(index: number) {
   }
   canvas.scrollIntoView({ block: 'nearest' });
 }
+function chooseUnit(group: number | undefined, focusId: string) {
+  state.editGroup = group;
+  if (group !== undefined) {
+    state.compareWatches = false;
+    state.searchReview = undefined;
+    state.tool = 'pan';
+    state.layers.enemies = true;
+    const team = patrolUnits(draft).find((t) => t.group === group);
+    const p = team && unitCentre(team);
+    if (p) plan.locate(p, draft, 2.5);
+  }
+  view(false);
+  el(focusId).focus({ preventScroll: true });
+}
 el('panel').onclick = (e) => {
   const b = (e.target as HTMLElement).closest('button');
   if (!b) return;
@@ -1054,7 +1072,40 @@ el('panel').onclick = (e) => {
     }
     return;
   }
+  if (b.id === 'edit-group' && !state.comparing) {
+    const units = patrolUnits(draft);
+    const initial = units.find((t) => t.complete && t.members.length > 1) ?? units[0];
+    chooseUnit(state.editGroup === undefined ? initial?.group : undefined, b.id);
+    return;
+  }
+  if (state.editGroup !== undefined && !state.comparing) {
+    if (b.id === 'find-unit') {
+      chooseUnit(state.editGroup, b.id);
+      return;
+    }
+    if (b.dataset.unit) {
+      const team = patrolUnits(draft).find((t) => t.group === state.editGroup);
+      if (!team) return;
+      const { field, error } = adjustWatch(draft, team, b.dataset.unit, check);
+      if (error) return notice(error);
+      state.layers.enemies = true;
+      state.tool = 'pan';
+      commit(field);
+      el('unit-controls').querySelector<HTMLButtonElement>('[data-unit="' + b.dataset.unit + '"]')
+        ?.focus({ preventScroll: true });
+      return;
+    }
+    if (b.dataset.unitProbe !== undefined) {
+      const report = el('unit-probe');
+      if (report.hidden) report.innerHTML = compareWatches(draft, check, state.editGroup, true);
+      report.hidden = !report.hidden;
+      b.setAttribute('aria-expanded', String(!report.hidden));
+      b.textContent = report.hidden ? '比较第 ' + (state.editGroup + 1) + ' 组沿途观察' : '收起沿途观察';
+      return;
+    }
+  }
   if (b.id === 'toggle-search-review' && !state.comparing) {
+    state.editGroup = undefined;
     state.searchReview = state.searchReview ? undefined : {};
     refresh();
     button('toggle-search-review').focus({ preventScroll: true });
@@ -1065,6 +1116,7 @@ el('panel').onclick = (e) => {
     return;
   }
   if (b.id === 'toggle-changes' && !state.comparing) {
+    state.editGroup = undefined;
     state.compareWatches = !state.compareWatches;
     if (state.compareWatches) {
       state.layers.enemies = true;
@@ -1092,6 +1144,7 @@ el('panel').onclick = (e) => {
     state.searchReview = undefined;
     state.analysis = 'pace';
     state.trace = [];
+    state.facilityId = rehearsalSite(draft)?.id ?? state.facilityId;
     state.watchGroup = b.id === 'check-exit' ? undefined : Number(b.dataset.watchJump);
     state.itinerary = route;
     state.way = 'ground';
@@ -1337,7 +1390,9 @@ el('panel').oninput = (e) => {
 el('panel').onchange = (e) => {
   const target = e.target as HTMLInputElement;
   const { id, value, dataset } = target;
-  if (dataset.layer) {
+  if (id === 'unit-id' && !state.comparing) {
+    chooseUnit(Number(value), id);
+  } else if (dataset.layer) {
     state.layers[dataset.layer as keyof Layers] = target.checked;
     clearSelection();
     refresh();

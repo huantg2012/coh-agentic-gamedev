@@ -1,4 +1,5 @@
 import type { Field } from './model';
+import { adjustWatch, patrolUnits } from './watch-editor';
 import { applyPatrolLine } from './patrol-changes';
 import { inspect, type Inspection } from './terrain';
 import { rehearse, routeName, type RouteKind } from './rehearsal';
@@ -7,16 +8,21 @@ import { intervalHint } from './patrol-intervals';
 
 // Run on demand. Each changed formation needs its own inspection. Rehearsal
 // caches the tracks by inspection, so sharing one would compare a line with itself.
-export function compareWatches(f: Field, checked: Inspection, group: number) {
-  const variations = (['before', 'after'] as const).map((side) => {
-    const field = applyPatrolLine(f, group, side);
-    return {
-      name: side === 'before' ? '原岗' : '新岗',
-      field,
-      check: field === f ? checked : inspect(field),
-    };
+export function compareWatches(f: Field, checked: Inspection, group: number, edited = false) {
+  const variation = (name: string, field: Field) => ({
+    name,
+    field,
+    check: field === f ? checked : inspect(field),
   });
-  if (variations.every((v) => v.field !== f)) variations.push({ name: '手动', field: f, check: checked });
+  const unit = edited && patrolUnits(f).find((t) => t.group === group);
+  const initial = unit ? adjustWatch(f, unit, 'restore', checked) : undefined;
+  if (initial?.error) return '<p>无法对照生成时的路线。' + initial.error + '</p>';
+  const variations = initial
+    ? [variation('生成时', initial.field)]
+    : (['before', 'after'] as const).map((side) =>
+        variation(side === 'before' ? '原岗' : '新岗', applyPatrolLine(f, group, side)),
+      );
+  if (variations.every((v) => v.field !== f)) variations.push({ name: '当前草案', field: f, check: checked });
   const seconds = (ms: number) => (ms / 1000).toFixed(2) + ' 秒';
   function row(route: RouteKind) {
     let tick: number | undefined;
@@ -44,7 +50,8 @@ export function compareWatches(f: Field, checked: Inspection, group: number) {
         time(record.ready) +
         '　感知 ' +
         time(Number.isFinite(first) ? first : undefined) +
-        (gap ? '<br>' + gap : '') + whole +
+        (gap ? '<br>' + gap : '') +
+        whole +
         '</li>'
       );
     });
@@ -66,7 +73,8 @@ export function compareWatches(f: Field, checked: Inspection, group: number) {
     row('main') +
     row('detour') +
     (f.record.revision >= 16
-      ? row('exit') + '<small>直达时先在原地观察两秒。全程统计使用开局雾中视距，包含其他组，瞥见也计入。</small>'
+      ? row('exit') +
+        '<small>直达时先在原地观察两秒。全程统计使用开局雾中视距，包含其他组，瞥见也计入。</small>'
       : '')
   );
 }
