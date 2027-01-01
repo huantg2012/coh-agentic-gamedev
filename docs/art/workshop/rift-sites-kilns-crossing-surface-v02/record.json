@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/cinder-ridge/crossing",
+  "stage": "surface",
+  "basedOn": "rift-sites-kilns-crossing-body-v02",
+  "title": "运炭高架 · 材质与近景",
+  "note": "轨面露出被车轮抛亮的金属。轮毂留旧锈，迎灰的翻片有龟裂的釉层。瓷罩和砖台都不发光。 三维文件内含颜色、表面凹凸、金属度与粗糙度贴图。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景 · 中性光"
+    },
+    {
+      "file": "detail.png",
+      "name": "近景 · 材质交界"
+    },
+    {
+      "file": "surface.glb",
+      "name": "带贴图的可旋转标准件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:31:51.000Z"
+}

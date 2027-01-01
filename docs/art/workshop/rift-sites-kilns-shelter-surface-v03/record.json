@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/cinder-ridge/shelter",
+  "stage": "surface",
+  "basedOn": "rift-sites-kilns-shelter-body-v03",
+  "title": "装料棚 · 材质与近景",
+  "note": "分开处理锻铁、红白耐火砖和风幡。热渍向窑喉收拢，磨过的刹车边带金属反光，灰斑更多贴在下沿。 三维文件内含颜色、表面凹凸、金属度与粗糙度贴图。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景 · 中性光"
+    },
+    {
+      "file": "detail.png",
+      "name": "近景 · 材质交界"
+    },
+    {
+      "file": "surface.glb",
+      "name": "带贴图的可旋转标准件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:31:51.000Z"
+}
