@@ -2,13 +2,9 @@
   "version": 2,
   "feature": "COH-F004",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
+  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
   "reviewed": [
-    "docs/specs/system-chaos-scavenge-extract.md",
-    "src/systems/crystal/keeper-shadow.ts",
-    "src/systems/crystal/runtime.ts",
-    "src/systems/extraction-system.ts",
-    "src/ui/dom/rift-result-panel.ts"
+    "src/systems/crystal/runtime.ts"
   ],
   "approved": {
     "src/ui/dom/impact-result-panel.ts": {
@@ -30,8 +26,8 @@
       "shape": "32105a9561c161a115bbdf54c0034a13304bc89ce4b979fbb235f4ab319c4d28"
     },
     "src/systems/crystal/runtime.ts": {
-      "sha": "56036f5ad55d4e5e9da654c4497cea2db78bf9ef6c926d6bef920dbe72da12da",
-      "shape": "44a1a4010fc6e819f2d08a3e3caf6e638ea92272d848a672b8e73ff09fd08d64"
+      "sha": "df6b9c2670b64d882e9c2f9c7d253088de99ac46985730f9368d952177d24a06",
+      "shape": "cb10ae205bcf70ec47748d8d1768042d34072ba8bd6f5024173652197ee78be0"
     },
     "tools/crystal/check-motion.mjs": {
       "sha": "a44a4c576fed7289095f645ba502f8f6782f4b066774f78f4a806512f007f6e8",

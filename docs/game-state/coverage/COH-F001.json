@@ -2,24 +2,26 @@
   "version": 2,
   "feature": "COH-F001",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
+  "revision": "9ae18be4b50a779bd6c8181d1e4c073b56691120",
   "reviewed": [
+    "src/managers/session.ts",
+    "src/scenes/purification-scene.ts",
     "src/scenes/rift-scene.ts"
   ],
   "approved": {
     "src/scenes/purification-scene.ts": {
-      "sha": "e2ac40eed7b00bd1d5151d007089441da69612b9993b573dfb4ecc42dedb8e13",
-      "shape": "be60c94e06a36a01707cc720f6c9e4893b90c6b862a661b1b26faa109f085558",
-      "remaining": "b102aedada9d233a0a08ccff7682d108114d959710ac41af6d8b21a3bc408b5f"
+      "sha": "a58278a1fe277b0f588e23604f6571fddf9321338e71d5bc98b6c30b29581534",
+      "shape": "5c429a7426e54d5bbe4f367ba493a95d6776e2088990ca6faa77856e976a02a3",
+      "remaining": "fb9dbe633a57090c55ed85258dc3f601197fb27f394fa45f99b86e6c8a0e29a5"
     },
     "src/scenes/rift-scene.ts": {
-      "sha": "d1e7b19665f643f17c361fd6dda269c6cc9579e2acfd99088a26cb11da2a5f1b",
-      "shape": "1360083396013e9507aa9efe657751f2aa18149df44d1d1b0e672e6d8ff23bd3",
-      "remaining": "4ba78c6016f1bacd4609d0b0533504f129fea459ea9d4bdeed21b229b73539c6"
+      "sha": "ce9327bfd4f54356cbda930db17261fa674bff667ba854092c51e93b000f2ddd",
+      "shape": "eebd59c640793501f5b1a05066f24398a9d1c6f1fd5769d5f2d78c33f5de27f6",
+      "remaining": "07255f561e2b141b15ad8573be35607b5e659f0ba33e676d1956f1819450994e"
     },
     "src/managers/session.ts": {
-      "sha": "244f3ed7bd8ceac8085fbefee25e81c54a4e10a8fa979684b7c979bf306d374f",
-      "shape": "b44fe456115ec9dd6b5e5fe4a8fdedf7feb8340ef64d8c3e51de3ec39bbbcbaf"
+      "sha": "ba2338f7bca942bb9d220303a73abc7daa90b5c8410fc84436223b96c25d0220",
+      "shape": "5358c7f66470f6863794b313e94d9f00ec037a4d867cadc02f8016776c898fdc"
     }
   }
 }

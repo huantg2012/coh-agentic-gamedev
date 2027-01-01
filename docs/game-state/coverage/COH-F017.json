@@ -2,14 +2,14 @@
   "version": 2,
   "feature": "COH-F017",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
+  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
   "reviewed": [
     "src/systems/crystal/colonies.ts"
   ],
   "approved": {
     "src/systems/crystal/colonies.ts": {
-      "sha": "b0533941e7a131bddf15d2ceb32fce7db29684578494a91ae0ff2ff797d88ee9",
-      "shape": "d4139f2eadbff26f06d192933d9fcadcf31ab3aa0bde05628b6fd36ae99d49d2"
+      "sha": "cfd19d3cdae0310b2aa66ff1bad82ec9138cc316375074839f52ea01dfd21fb4",
+      "shape": "cc36f95713feec85eb1f9ab7c420ce43fbd0a7c8eb57261eb2e98281bee0f849"
     }
   }
 }

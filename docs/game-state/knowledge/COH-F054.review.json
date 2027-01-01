@@ -1,12 +1,12 @@
 {
   "version": 1,
   "feature": "COH-F054",
-  "revision": "cc5c89d8878b73736a6fcf17f521d5f4cbf1d88d",
+  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
   "groups": {
     "index": "9bc0a6cd1ecf246ac8ebd8bcf695b5ac978c3ed79541576866fd30fc7451129b",
     "rules": "07344bc43cc0c7fd57df8ab43e5f2c70c2ab8c86b8bf4d1c73a7b846c87b7e43",
-    "implementation": "d2066798e2ef8f65430b79f692d53debf9e3001fdb2f92b4a08658dde5c69f7f",
-    "dependencies": "5dc6be9579906a7fe8e9ea893264011f57bf299093759aefde1619df7111baf0",
+    "implementation": "7bc854c32b045e9dd6e291fb178a8f96e19399901f48149d4d1079cc71a1159f",
+    "dependencies": "3c01cc3e9b567c98449c5561bb8332f13b63e35b21ea3c7b17d11bdb7aa2a21a",
     "parameters": "1779f9187dcbca53dc50ba1bf66769f2fbbef5502fb06c95f4a0743c0887edc0",
     "tests": "b894e28b561b8ca2f5c34efeea6674c864f02d93bd1438cbc40f856b477270fe",
     "proof": "2a030b3501c3449222a752f2434861b38a7e26ea51d1ba7f92feec2f0ae17e96"
@@ -55,10 +55,8 @@
     "src/ui/dom/rift-pressure-readout.ts",
     "src/utils/random.ts"
   ],
-  "pending": [
-    "src/scenes/rift-scene.ts"
-  ],
-  "pendingHash": "26383e445d48f3e6067c40b29cb4f97b40828a16752d4e57e1dbf943de4c0d5a",
+  "pending": [],
+  "pendingHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "evidenceChanges": {
     "COH-E371": [
       "data/assimilation.csv",
@@ -66,6 +64,7 @@
       "src/managers/game-state.ts",
       "src/managers/healing-cycle.ts",
       "src/managers/save-manager.ts",
+      "src/scenes/purification-scene.ts",
       "src/systems/loot-search-system.ts",
       "src/ui/assimilation-readout.ts",
       "src/ui/dom/body-report.ts",
@@ -75,15 +74,18 @@
       "src/ui/dom/rift-hud.ts",
       "src/ui/dom/rift-result-panel.ts",
       "src/systems/arsenal/catalog.ts",
-      "src/systems/field-loot-inventory.ts"
+      "src/systems/field-loot-inventory.ts",
+      "src/ui/dom/rift-loading.ts"
     ],
     "COH-E372": [
       "src/managers/save-manager.ts",
+      "src/scenes/purification-scene.ts",
       "src/systems/loot-search-system.ts",
       "src/ui/dom/impact-result-panel.ts",
       "src/ui/dom/inventory-panel.ts",
       "src/systems/arsenal/catalog.ts",
-      "src/systems/field-loot-inventory.ts"
+      "src/systems/field-loot-inventory.ts",
+      "src/ui/dom/rift-loading.ts"
     ]
   }
 }

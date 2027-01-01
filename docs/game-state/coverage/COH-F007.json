@@ -2,20 +2,22 @@
   "version": 2,
   "feature": "COH-F007",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
+  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
   "reviewed": [
+    "src/config/rift-distance.ts",
+    "src/generation/world-study/native-spatial-construction-shore.ts",
+    "src/generation/world-study/native-volume-geometry.ts",
     "src/generation/world-study/r100-package.ts",
-    "src/systems/crystal/absences.ts",
-    "src/systems/crystal/actors.ts",
-    "src/systems/crystal/field-focus.ts",
-    "src/systems/tile-grid.ts",
-    "src/systems/visibility-system.ts",
-    "src/utils/grid-raycast.ts"
+    "src/systems/crystal/field-fog.ts",
+    "src/systems/crystal/field-light.ts",
+    "src/systems/crystal/field-weather.ts",
+    "src/systems/crystal/haze.ts",
+    "src/systems/crystal/precipitation.ts"
   ],
   "approved": {
     "src/generation/world-study/r100-package.ts": {
-      "sha": "0e98d5d90f901e69f90709f8429e8e01e2e6dfbae96b3a7ba47db83d3c7ac956",
-      "shape": "9e02879f070b5a13debf02c19ded46d2ebfce2a41be231f1c4524079b8d72e01"
+      "sha": "d1a74671b097d5b13650c84aa0e8ac78130efd090c5421be9d99eeee3381af1b",
+      "shape": "a72d00095e1db825008fd60da3a73cbcc192049b49880170aba165f1e0f48126"
     },
     "src/systems/crystal/absences.ts": {
       "sha": "36e2275aad990dae3193a34bc535ed1f3fd6306b94d53c1d8bd801c201e1a0ba",
@@ -40,6 +42,38 @@
     "src/utils/grid-raycast.ts": {
       "sha": "7c4a703d8cb028354fb550800bc1a3a110aca1a450bd3f336c1874596dd0238b",
       "shape": "7ee8455ed763d1b7b8992d7568fddbf2776d772e81fcfd2b54d1791675d39c31"
+    },
+    "src/config/rift-distance.ts": {
+      "sha": "2772a57ac0ac7bcabee32bbd13e7c3f28478170a272264d7b8fc1a9bfc1c713f",
+      "shape": "f5282757f0e2d30eb881901d2b2b1be88c9805527b4a76ccec1e15e8fd093346"
+    },
+    "src/generation/world-study/native-spatial-construction-shore.ts": {
+      "sha": "756cb0b9833476562b061ed2051e343970a249bd2ccde78b08ede46a53ad5558",
+      "shape": "1a92cb992bc3e165dc9b0ec9b63ef53abcd4ef62bc8f6f9234cfcfc1d1131aad"
+    },
+    "src/generation/world-study/native-volume-geometry.ts": {
+      "sha": "eaf1478de55cfe3f733d7a92f1c89e9c6715b74f2b764151d91b5371c41ae1bf",
+      "shape": "90303b353552116b87aba5919a9b574aab8d1689863e8efc35fa2347bbc6f57b"
+    },
+    "src/systems/crystal/field-fog.ts": {
+      "sha": "13db93eb86dfee8fe27a8b09545b180685298036a1c79e1c124cc029935df1ac",
+      "shape": "5e592fac43f8d258d8cc1b3b7397399863c53ec60c510192b2d529522ca9954d"
+    },
+    "src/systems/crystal/field-light.ts": {
+      "sha": "a7bf7e4d1e98556d68c7b70329a831916ef325c39d74d3a07fe9a80eb102c432",
+      "shape": "3e8f2ed78b6e1575a11373770eb32dd54a7e7fce5198557c7adcde087e78bea0"
+    },
+    "src/systems/crystal/field-weather.ts": {
+      "sha": "b5a6d765f124a51855e9ac3fa72b6418e1f2d8636858cd9e93094ee16666d0cf",
+      "shape": "91822227bf048b3fcf92e97a7ba737dfa51b0a20a16c635171a2a44be4a2681e"
+    },
+    "src/systems/crystal/haze.ts": {
+      "sha": "b1284c28f388be8aa8382f5d6714c8ab97e1d12671b01099956f269a6be14068",
+      "shape": "b4417db085c514fbef6f09f68edcbc7f615219aff1725a3c4d4577894edb7dd6"
+    },
+    "src/systems/crystal/precipitation.ts": {
+      "sha": "9aa6153bee5209057f2264c9523b4ac35537ee2cbfbecfd2a775a785f31ae097",
+      "shape": "f70996b30e60fca5c5ddeee5a24f56da09f6339b0649c7ddc5e3802784375dc3"
     }
   }
 }

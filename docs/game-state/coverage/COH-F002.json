@@ -2,12 +2,9 @@
   "version": 2,
   "feature": "COH-F002",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
   "reviewed": [
-    "src/managers/save-manager.ts",
-    "src/ui/dom/field-styles.ts",
-    "src/ui/dom/pack-styles.ts",
-    "src/ui/dom/panel-styles.ts"
+    "src/systems/render/display-settings.ts"
   ],
   "approved": {
     "src/ui/dom/field-styles.ts": {
@@ -26,6 +23,10 @@
     "src/ui/dom/panel-styles.ts": {
       "sha": "a7b9703b7fc816bb4af2da357279cfd571808596cd78ac05f9657f35d1029734",
       "shape": "eaed1ae4d93d4d8cc5ee3540e08ac0060e83d2e86feeae8d5a2b346df3ab8952"
+    },
+    "src/systems/render/display-settings.ts": {
+      "sha": "fc73e4f049d8f353d8d8c940f2e46450c944a660f3b9a5a7071ba89bca328221",
+      "shape": "75aad1ad70e7be55bf0e19f98082404ba76aa37aad91c940188160835e3fefd5"
     }
   }
 }

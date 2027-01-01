@@ -2,27 +2,20 @@
   "version": 2,
   "feature": "COH-F015",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "cc5c89d8878b73736a6fcf17f521d5f4cbf1d88d",
+  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
   "reviewed": [
     "docs/specs/system-enemy-ai.md",
     "src/systems/ai/ai-system.ts",
-    "src/systems/ai/behaviors.ts",
-    "src/systems/ai/contact-separation.ts",
-    "src/systems/ai/context.ts",
-    "src/systems/ai/runtime-state.ts",
-    "src/systems/ai/state-machine.ts",
-    "src/systems/ai/surface-navigation.ts",
-    "src/systems/pathfinding.ts",
-    "src/types/ai-types.ts"
+    "src/systems/ai/physical-grid.ts"
   ],
   "approved": {
     "docs/specs/system-enemy-ai.md": {
-      "sha": "c7f0e7877aff6f443ea0a30e476fcd5b789bba52adc1c7b733d078f0706a3862",
+      "sha": "14ea03894e9282b9394403ef04a6386cdb3680e37ee459fd65a74c69fd12c55d",
       "shape": null
     },
     "src/systems/ai/ai-system.ts": {
-      "sha": "b4ff0b8dab1365eb3997c0629b4c7b800e04c5281f54ac6f92f6ae2db4e6c035",
-      "shape": "cd2d3eda1ceffac17313c8ac381505738c9dfba306516e049dc8f3c554501755"
+      "sha": "c3be753b3c904433c65bb198ef1b53f5b738f80b3850a81fe6676fa83c7735a0",
+      "shape": "84b8010f3368209796e50fe7bdd79cd64b8d59536236ffe5773178176ef144a2"
     },
     "src/systems/ai/behaviors.ts": {
       "sha": "0fdfc10ae2b1ebeb37f47a6f5abc6b7b5e0951d48c0b9275c4e2a110d61ba3b0",
@@ -55,6 +48,10 @@
     "src/types/ai-types.ts": {
       "sha": "d0e8ffea86516a6a21f71385c8fde11457d7b11ac673be90825efe63fa202163",
       "shape": "7aea5868cbd47292170459567d0c4c96a9460b266a4296a430fc749092eba7ff"
+    },
+    "src/systems/ai/physical-grid.ts": {
+      "sha": "8430cc967d7b705639883b85f0d89e20768391bb7331c84ac930618c71d12d0f",
+      "shape": "3beb249624f62000709c43ffbc51ec58194321354f17784b71adbe1abcb3c01e"
     }
   }
 }

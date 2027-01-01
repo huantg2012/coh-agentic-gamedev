@@ -2,12 +2,9 @@
   "version": 2,
   "feature": "COH-F009",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
+  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
   "reviewed": [
-    "docs/specs/system-combat.md",
-    "src/dev/spatial-study/stage/bridge.ts",
-    "src/systems/combat-system.ts",
-    "src/systems/crystal/fracture.ts"
+    "src/systems/crystal/contact-effects.ts"
   ],
   "approved": {
     "docs/specs/system-player-weapons.md": {
@@ -30,6 +27,10 @@
     "src/systems/crystal/fracture.ts": {
       "sha": "4c5b2e50868b5a63cd1c39e0a8c8eaf0eb70ff0b7c82518e467b64cf69f5d3c6",
       "shape": "03995e44913203d9951396c345ab3bdf68e68e1100b7a8f1648540d10bac3a50"
+    },
+    "src/systems/crystal/contact-effects.ts": {
+      "sha": "96ea1ec024de964f33957a14f8b0f827981d9d1b25956ca8c4abdc3f7b564db5",
+      "shape": "fe36e7bba5425aa5cb42f493d30ffebfec2f4b0ef14aeada0aff68577352b1f5"
     }
   }
 }

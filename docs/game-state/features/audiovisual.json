@@ -1769,7 +1769,7 @@
     "id": "COH-F041",
     "title": "场景音乐、环境声与动作音效",
     "domain": "presentation",
-    "summary": "2026-12-12 进入晶化占漆或占空时分别播放排水声和下坠声，持续接触时跟随伤害节拍。 正式声音源最多8个，关键提示优先，暂停/结束清理；历史六材料×三档18份受控真实混音与98格式资源已绑定当前候选。I14新增前三自然出击的真实混音/画面审阅入口，当前自然片段只覆盖厚壳/膜两主材；实际听感与疲劳仍归R100-R10，未签发布。",
+    "summary": "场景同时最多播放八个声音。战斗与受伤提示优先。晶化占漆和占空的接触声跟随伤害节拍。三地的雨、雪和飞灰随强度变化，进入屋内或桥下后减弱。暂停和退出会清理声音。历史混音只适用于各自版本，长期听觉疲劳待实听。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -1778,6 +1778,14 @@
       "踏上活核覆盖格或走入雾体浓区，观察声音随状态变化。"
     ],
     "sources": [
+      {
+        "path": "src/systems/crystal/weather-audio.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/map-workshop/check-weather-audio.ts",
+        "role": "test"
+      },
       {
         "path": "src/managers/audio-manager.ts",
         "role": "code"
@@ -1896,7 +1904,8 @@
       "COH-E186",
       "COH-E198",
       "COH-E199",
-      "COH-E316"
+      "COH-E316",
+      "COH-E-RIFT16"
     ],
     "unknowns": [
       "历史与当前工程记录仅有解码、非静音、峰值、生命周期及录音，未实际审听；不宣称声音成品质感通过。I02历史人审及I03–I06内部结案不代签声音，R100-R10现明确归I14，requiredBeforeRelease仍为true。",

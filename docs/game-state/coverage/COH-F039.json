@@ -2,19 +2,29 @@
   "version": 2,
   "feature": "COH-F039",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
+  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
   "reviewed": [
     "src/dev/rift-gym-runtime.ts",
-    "src/systems/crystal/tide-relics.ts"
+    "src/systems/crystal/models.ts",
+    "src/systems/crystal/tide-relics.ts",
+    "src/systems/render/pixel-film.ts"
   ],
   "approved": {
     "src/systems/crystal/tide-relics.ts": {
-      "sha": "0ab61eb62c0c1af4461ac3d3dd02e14af2f523b74924afda303bdf760e7dc18e",
-      "shape": "86dc9a70451d834dadc5386426f35676f25db51656ad66591aacdae28e221c62"
+      "sha": "16492c8741763a004aa93190cad67de23369dc89f858c6502e9405db8de15ac2",
+      "shape": "0bfda8f0b6aefba6e2ba4e9c88a7c02142d58dcf19e32a1c5a46ee95e7a96583"
     },
     "src/dev/rift-gym-runtime.ts": {
-      "sha": "7c80a2a6b9a23aec3fd5e7eefff9c326a40487be34508e5de32948b29de3aa12",
-      "shape": "cd6054998521aa8aa4bfba9c716ec58d7ffab2ebf1883c74c91811c1b1b61d37"
+      "sha": "95442d0b27191a98c29da90a77548567ae25200b46f699f81048137eb852dc53",
+      "shape": "efe7157bdf3bd7fb3106a2ed4d2fed4ee146d6e9d4140ff7f8ac156b0c338ea0"
+    },
+    "src/systems/crystal/models.ts": {
+      "sha": "c764018804f7559fd6092d79599c08f047ad9e2f58c98b17c70a3a99ca30f5f5",
+      "shape": "11d8f68e5317096d1e02b64b601933475bf005a77d14c1d24d79e1fc5669dfe0"
+    },
+    "src/systems/render/pixel-film.ts": {
+      "sha": "8dda4c8eda89b999bf522316378b0223fc9434d270cadb723ed8e7e4022fdefb",
+      "shape": "dc8ddfba1a82a083c1c1398e95223ceb85ee6fe0e66a35c746667751c782a27c"
     }
   }
 }

@@ -3,11 +3,14 @@
     "id": "COH-F048",
     "title": "开发练习场、敌人检视、战斗场与模型陈列室",
     "domain": "development",
-    "summary": "启动页提供地图工坊、模型陈列室、建模工坊、武器动作工坊和装备系统。地图工坊能编辑正式底图的副本，比较路线与遮挡，再用独立内存存档试玩草案。开发入口还能检视敌人、试装或演练战斗。",
+    "summary": "启动页的地图工坊可以编辑正式底图的副本、切换巡逻组站位、检查建筑与天气、比较路线并用独立内存存档试玩。本机开发服可以单独应用一档世界天气。开发入口也可检视模型、动作、敌人和装备。",
     "delivery": "dev",
     "work": "settled",
     "entryPoints": [
       "启动页 → 地图工坊 → 生成底图 → 调整平面、地形、对象、怪物与天气 → 空间验证 → 第一人称试玩 → 返回原草案回看上次试走。",
+      "地图工坊 → 怪物分布 → 换岗对照 → 按组切换原岗和新岗，导出或试玩。",
+      "地图工坊 → 怪物分布 → 成图后翻找复核 → 选一处物资，复核底图时段和草案步行抵达后的首个空档，预演沿线路段，带参照线试玩。",
+      "地图工坊 → 天气光照 → 观察位置 → 选择桥面、桥下、屋内或屋顶，拖动天气曲线。确认写入后，同世界同档位的新行程采用调整值。",
       "model-showroom.html?study=workshop&model=hands&stage=animation&view=live&clip=14 → 第一人称双臂连续命中。",
       "模型陈列室 → 建模工坊 → 动作制作 → 选择片段，暂停后复制当前帧链接。",
       "启动最后的守灯人.command 或 npm start → /launcher.html → 正式游戏、地图工坊、模型陈列室、建模工坊、武器动作工坊和装备系统。npm run dev 默认打开启动页。",
@@ -33,9 +36,59 @@
       "model-showroom.html?study=workshop&model=keeper&stage=rig → 第 4 步可回放 52 骨骼关节检查",
       "model-showroom.html?study=workshop&model=keeper&stage=animation → 第 8 步可切换七段动作",
       "model-showroom.html?study=workshop&model=keeper&stage=review → 守灯人 V3 成品及泵站截图",
-      "model-showroom.html?model=keeper → 泵站正式版，keeper-legacy 保留旧版对照"
+      "model-showroom.html?model=keeper → 泵站正式版，keeper-legacy 保留旧版对照",
+      "地图工坊 → 05 天气光照 → 选桥面、桥下或屋内 → 从这里按当前天气试玩 → 上次试走。",
+      "地图工坊 → 正式生成记录 → 按最终地形、此前放弃的地形或某次重排检查计算耗时。"
     ],
     "sources": [
+      {
+        "path": "src/dev/map-workshop/preview-field.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/map-workshop/check-preview-field.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/map-workshop/check-alternate-arrival.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/map-workshop/arrival-evidence.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/dev/map-workshop/weather-spots.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/map-workshop/weather-publish.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/map-workshop/search-review.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/map-workshop/search-arrival.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/dev/map-workshop/patrol-changes.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/map-workshop/check-weather-browser.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/map-workshop/check-climate-lock.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/map-workshop/check-weather-publish.mjs",
+        "role": "test"
+      },
       {
         "path": "docs/qa/rift-space-p01.md",
         "role": "doc"
@@ -9609,7 +9662,8 @@
       "COH-E360",
       "COH-E367",
       "COH-E368",
-      "COH-E370"
+      "COH-E370",
+      "COH-E-RIFT16"
     ],
     "unknowns": [
       "失声潮林的三档形体、动态和实际视觉效果待制作人评审。",
@@ -9617,7 +9671,7 @@
       "DEV #rift/#purif 深链与正式存档路径不是同等证据；旧 #rift=0 持久首帧限制仍见漆面专项报告。",
       "陈列室的独立摄影棚与固定生成样本用于观察模型，无法替代正式游戏中的光照、战斗和关卡验证。",
       "守灯人第 03～10 步待制作人评审。指定组合与采样帧的穿插检查不覆盖任意动作混合。",
-      "地图工坊的天气预览只影响沙盘与试玩。试走轨迹只随当前页面中的草案保留。"
+      "未确认写入的天气调整仅作用于草案与试玩。其他手工编辑与试走未自动发布，试走轨迹只随当前页面中的草案保留。"
     ]
   },
   {

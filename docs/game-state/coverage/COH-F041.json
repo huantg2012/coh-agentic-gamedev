@@ -2,19 +2,29 @@
   "version": 2,
   "feature": "COH-F041",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "85ceee4e3beac503533bf5fb633ab0e726c0d812",
+  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
   "reviewed": [
     "docs/specs/system-audio.md",
-    "src/managers/audio-catalog.ts"
+    "src/managers/audio-catalog.ts",
+    "src/managers/audio-manager.ts",
+    "src/systems/crystal/weather-audio.ts"
   ],
   "approved": {
     "docs/specs/system-audio.md": {
-      "sha": "aa46038b3096e031d3596b22ac59a14d6827f13b784b8461a83600cb82030669",
+      "sha": "e900d8c0608357b2eb04ae42a310f7f31875153dc628fb3c5c27de9d38ee5534",
       "shape": null
     },
     "src/managers/audio-catalog.ts": {
-      "sha": "79a4bc706b3264bdf79226d2b53c031988ba53dec2598c9cd656241b981807d1",
-      "shape": "99d5df91bcc6bb16de29bf11d8b4df5b050d8b1d0b76020ff3645da87ea50568"
+      "sha": "40ba9a082fd8cbd4b5923f3a8a93af78bd95fb05075bc63b41e28366b674d92b",
+      "shape": "0a7eda6e6dce536b20b004617c1c62bf322d0c8889c2c1cdda0fd7689ba6f9d9"
+    },
+    "src/managers/audio-manager.ts": {
+      "sha": "473968141fa9a07a307eb9794f31d834c1c22fbbbbf073c041503ae74f94f1ec",
+      "shape": "9f42e292394dceada883936e9bd389135fe3f4b8f1951a0c839153ae7acfb891"
+    },
+    "src/systems/crystal/weather-audio.ts": {
+      "sha": "33e22e805f071b8268e94f624408d046cdcfa2fd8176af410de1d3d4dfa41797",
+      "shape": "f1766fa127519a43aabdedb12b1cf681be875b64178f408fadc137f08f7aed28"
     }
   }
 }

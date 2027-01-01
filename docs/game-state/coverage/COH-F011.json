@@ -2,28 +2,43 @@
   "version": 2,
   "feature": "COH-F011",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "76731f500db3f544ace776c1684119fcfcd0fc63",
+  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
   "reviewed": [
-    "data/rift-districts.csv",
-    "data/rift-relief.csv",
+    "data/rift-weather.csv",
     "docs/specs/system-map-generation.md",
-    "src/generated/rift-districts.ts",
-    "src/generated/rift-relief.ts",
+    "src/generated/rift-weather.ts",
+    "src/generation/rift-generation-client.ts",
     "src/generation/world-study/automatic-supply.ts",
     "src/generation/world-study/compile-rift-surface.ts",
-    "src/generation/world-study/district-land.ts",
+    "src/generation/world-study/native-auto-assignment.ts",
+    "src/generation/world-study/native-auto-coverage.ts",
     "src/generation/world-study/native-auto-generation.ts",
     "src/generation/world-study/native-auto-layout.ts",
+    "src/generation/world-study/native-auto-refinement.ts",
+    "src/generation/world-study/native-auto-route-field.ts",
+    "src/generation/world-study/native-auto-shape.ts",
+    "src/generation/world-study/native-auto-solid-area.ts",
+    "src/generation/world-study/native-auto-source.ts",
+    "src/generation/world-study/native-auto-traversal.ts",
+    "src/generation/world-study/native-auto-visibility.ts",
+    "src/generation/world-study/native-boundary-distance.ts",
+    "src/generation/world-study/native-grid.ts",
+    "src/generation/world-study/native-spatial-geometry.ts",
+    "src/generation/world-study/native-spatial-measure.ts",
+    "src/generation/world-study/native-spatial-routes.ts",
+    "src/generation/world-study/native-spatial-visibility.ts",
     "src/generation/world-study/native-terrain.ts",
+    "src/generation/world-study/production-map.ts",
     "src/generation/world-study/production-recipe.ts",
     "src/generation/world-study/r100-expedition.ts",
     "src/generation/world-study/r100-master-world.ts",
     "src/generation/world-study/r100-native-data.ts",
     "src/generation/world-study/r100-patrol-windows.ts",
-    "src/generation/world-study/rift-districts.ts",
-    "src/generation/world-study/rift-facilities.ts",
-    "src/generation/world-study/rift-relief.ts",
-    "src/managers/rift-recovery.ts"
+    "src/generation/world-study/r100-pollution.ts",
+    "src/generation/world-study/rift-climate.ts",
+    "src/generation/world-study/rift-weather.ts",
+    "src/managers/rift-recovery.ts",
+    "src/utils/worker-request.ts"
   ],
   "approved": {
     "data/rift-districts.csv": {
@@ -35,7 +50,7 @@
       "shape": "c8a4ec3462208386e874b7e4c2732a32b77b892293117dd240b10be787f39579"
     },
     "docs/specs/system-map-generation.md": {
-      "sha": "894b62334e8b5ae7243e7c8a77929b61c2ca00bb893f6c97782440b0309b010f",
+      "sha": "0639712af2d0783707ebc18f63346a6b98338970df9a81e438cbed51e5f90b0d",
       "shape": null
     },
     "src/generated/rift-districts.ts": {
@@ -47,48 +62,48 @@
       "shape": "a6cf7298a06f432d09acb053c60a4ad963373f30e751739321180d51859cf1c6"
     },
     "src/generation/world-study/automatic-supply.ts": {
-      "sha": "68fe6c2f9a72ccf1fb06468e8dd6999b33ff00921c4b6e38894b11f69c4c70d3",
-      "shape": "4465f2ce8e0746ea02f89aa9f1a1dbc15f386be72f4e2090d247b86cdcff2562"
+      "sha": "453e62a595d77ac50796c483571cc8bcb8ad9a3e956f2cbb565150ea590647d0",
+      "shape": "c1f577400db44c2d313dce4643bc7e508f311c56b167750a9b63e3d8e614a51a"
     },
     "src/generation/world-study/compile-rift-surface.ts": {
-      "sha": "2d63a48f4f6d848486957a629eb9443f5d1bbb7675b8c112b080064f6feba4bb",
-      "shape": "78421b797430c3e946e7de7429bb1b2374e6c7bc97ab7162c77195751d639947"
+      "sha": "b68802ec22793c970c481f42ceb8ec30e7711906673a7eb1c7cf077eae98a9e6",
+      "shape": "b10a69a71b13ec19405b65de76dcbdb63ad9f398841a680f718a4a84469048fd"
     },
     "src/generation/world-study/district-land.ts": {
       "sha": "c68ea76d0915e7983a3890e5a7a073c5d4bd709ac307be54a937bfee24108440",
       "shape": "b5c7d13f91817c34bf3353d5981d689d064ea5de78fd435b5ab9415a0e6537dc"
     },
     "src/generation/world-study/native-auto-generation.ts": {
-      "sha": "c0afb1a220d9ec99c5c44b02d83a8d2ec83c2f14fdbdd4b3dad749097b7227dd",
-      "shape": "86a5caff205a5f7c1ea06dbdeedf1a84968aa70ad1b22b1e6f7765117ca26cec"
+      "sha": "251b02cec3b677110f28e55f03d2a272ee28235e9b721b1b9a9d6686a80e102c",
+      "shape": "4fb04ccf28c2a82a66f05f76d9698c598bf9cc64d8d34b38461756f30cdad7ad"
     },
     "src/generation/world-study/native-auto-layout.ts": {
-      "sha": "4668d29df4c0e35eb81c5db448c1df70cfd606848f9ff23ebf2c2552055de26a",
-      "shape": "d81c81dc4880e9b3fde45338b4e7b624c6bbbe5561198b3ba5db0ab421eef2c8"
+      "sha": "bf274e5f148e6adde1024f8c3006f14ba7143e12200b1c059bf7c0ebaf3ad6b0",
+      "shape": "70d3f19a1fd24a1acbb1bf2e7ca166e6e45c12c3935f0f5581362051f61d596d"
     },
     "src/generation/world-study/native-terrain.ts": {
-      "sha": "8992e70bf96aafa59e94213c42468f59a3d5c29b24674bbc847ffcf40c08e811",
-      "shape": "17ba6267756f97d7093013e9cf360abbe1d8e84f2143a76cdeb3bdaf09224971"
+      "sha": "882112bd1e000c1e65115d101f29c22fa01c2543b1a4a999742762908fb89f92",
+      "shape": "59ee14a81aefa9026009c1421c68b79f26510bfcc7265a0fd37c18f1cbe14fe7"
     },
     "src/generation/world-study/production-recipe.ts": {
-      "sha": "3e84caa6c8fd9d2a998bee7d5a2149ddcc06e8fcf79c31e5038972b887e7f56f",
-      "shape": "7d9293e470536c7dc35f5a89d53c9858d1f58a3eeeca31836665ae2c34430df5"
+      "sha": "ea1e53afac5d630b3bc99f5ba163357ae128807f02f6652457ba6f0efdd49988",
+      "shape": "ccfbc50082909d9b7505c174932ad7008388fe36e2e3d8105052fbf60c2c0383"
     },
     "src/generation/world-study/r100-expedition.ts": {
-      "sha": "571ec65f50a4e78d4f8a67205a717cbe2d2ff01fac89e0ee0e4c599ae187cf96",
-      "shape": "f4f5c50f03c2d8ccaac0950d4bc9f941733226b976df013146ad91dfe69d928a"
+      "sha": "b0ada95bb8b3174dc2ed943da601cb841a6c9811876624daf7502aa6bb79e5cf",
+      "shape": "789457bb5775d1b8335277ec8c2f3d11f00c14fcdf8a25e9f2a528355b05fcf1"
     },
     "src/generation/world-study/r100-master-world.ts": {
-      "sha": "69e47e22727f1ce8783fab2e97a7b3c834e06e5a325b32b5a9f175bd480abe4e",
-      "shape": "601b4d8f561339544e1342a2f8c7aad6378d5bffe9b843cf140b6cc62c7d039c"
+      "sha": "9e4d8e9d51469d996e244f88c937530bbeb3688014b6219827eba5e1a131a33b",
+      "shape": "c479da74638b38b87aabc4a16614df4e97740a235aa2c17c61d358bd62c3e1b1"
     },
     "src/generation/world-study/r100-native-data.ts": {
-      "sha": "b88f55ab54526ba590d2760f506494c13ffd92e0fd2842844e7df8adb6013ba8",
-      "shape": "5fa35e93214595421fa0cc6a833872207ad5980f4e76f0145a41bdaeb37ee884"
+      "sha": "48cb03218c969e87260deaae3ad265fc01cb4a712bcafa9057009c0f2f329526",
+      "shape": "d7054726418693587d2f7ed510d170c17faabb5db466a5b140dc8dcc260bd6ab"
     },
     "src/generation/world-study/r100-patrol-windows.ts": {
-      "sha": "837d142f0f16abe33f102f302575ee144ab5f1d3216693ff956ff6cc2a031269",
-      "shape": "798bd20debb0e653cb39bc27150dc5fefa3ff50a122dbcbf2791c347e0af5ea0"
+      "sha": "56481eeaffdacd8980b3fa5333161317b8f982758dac0f8977d180b6dacc296b",
+      "shape": "6167228e3d2e45176b0fd2f49891ea0c9a8b25abd36bdf3ea73a3060d52d474e"
     },
     "src/generation/world-study/rift-districts.ts": {
       "sha": "a3900e0e2e391793413877938a69015735373367e702128c873d2d526e6f27ce",
@@ -103,8 +118,100 @@
       "shape": "d9651d21328ad162080c6d60279f19e19b23fea4c498327c05ffc2fc1127e3bd"
     },
     "src/managers/rift-recovery.ts": {
-      "sha": "ad5600c43f05142cafebe960b592c50e42834320120faf58230621919c9620b3",
-      "shape": "494378f48d672b51b89093265f94f05102894184f14a10a8c595ef978aeb174a"
+      "sha": "89bfeac9406b8ec0bbc749c32d40282aae7a009e324f8bb59935f58dabfe395a",
+      "shape": "3d9b81bdcb537048cdca9b3d3ce0ca4c66baba60e8813a418853337b67f53989"
+    },
+    "data/rift-weather.csv": {
+      "sha": "52ad62a39e608e005d1c7e3bc637fa5dc37ce2223ead7440a3ace2e8b5ffd6b4",
+      "shape": "82ec3e8dfeb618c631591e41aa6e46868cf77a26cf0bd7ca8f67f44c8717ac0e"
+    },
+    "src/generated/rift-weather.ts": {
+      "sha": "0c13daa3f2670ed3eac92b769004a52c2f66da848d53c600f2b16824126e08a5",
+      "shape": "a5363fafdbb7fbf027b0d6539827b4df31cb676bbc9e5e7efc831be3749eb525"
+    },
+    "src/generation/rift-generation-client.ts": {
+      "sha": "5ce5224c0fd1e834ca0c7bd7c6001c7b6e5a0dba64b185b549b84ef9c17a72bf",
+      "shape": "87d8588bfdb7b56e7d93f3c34560f0f3ca0c2ed8a58343b36a3e8fa5aa0dd88f"
+    },
+    "src/generation/world-study/native-auto-assignment.ts": {
+      "sha": "5fb0c1080fbb59bd72cda9d007688e47bea505729485991440440271aa0e6bd6",
+      "shape": "c1888e7c9cfc9bbdb535a4818d1a5f5a5e450d377c5e293192586dd60b3d5ea9"
+    },
+    "src/generation/world-study/native-auto-coverage.ts": {
+      "sha": "a4a739f520e74573a87b795bc05e437d1443272360f51faf0cbe810688deeaef",
+      "shape": "3cf7986f6de52cbcc5f7bf4c5e4c86dcc3c14e9fc1757d6b296a9d13f668e82c"
+    },
+    "src/generation/world-study/native-auto-refinement.ts": {
+      "sha": "5593cc37345abf2f00ba8584ca2efacc23edb948e5f0804ded1c0ae41ff6b818",
+      "shape": "5b64821e709c29d1e1c6438834e345b6ece30cbdfb09e79a039cd0b544b2cfca"
+    },
+    "src/generation/world-study/native-auto-route-field.ts": {
+      "sha": "04491f745c30f15e4a7cf0563d3ebba5bbd3758e7b508b444b9341e4ddc1cdab",
+      "shape": "c42f956f7db4769254a14c9ecdbabd0bbb8c97a550ab3f3f437404226c951f5b"
+    },
+    "src/generation/world-study/native-auto-shape.ts": {
+      "sha": "e1fcd4b50443bab8255895f746995ed1dc78c3d388a9cc748254056e9ba33add",
+      "shape": "fb5ac079326c073081288277a05c065de88d58c1ac7133d9ce81605bc1d9c2c7"
+    },
+    "src/generation/world-study/native-auto-solid-area.ts": {
+      "sha": "760f103e0a814cfaaa8aa135d236fc3a3475db86179a345021159b304c49c58c",
+      "shape": "65e7ab44f76c232360440a462312a9fcc12197f28f3080cdaab4004280b059a0"
+    },
+    "src/generation/world-study/native-auto-source.ts": {
+      "sha": "f7ab4ea14a8358730f706c39eb5cda0d377eb8600a422be9dc036add4bda78d4",
+      "shape": "73ca694bf9613ae6c97419c5bfb62b6e62bd48922a58b2d36b24998dd5baa0ee"
+    },
+    "src/generation/world-study/native-auto-traversal.ts": {
+      "sha": "f457c4545d8f2a0a283b562a462f9b0731593985421a36abed3a05d5b3dd3224",
+      "shape": "6d0ef53b7516d0ca3ca2c77665895bc0bf3f8500e50c45c5041242eac422d3e2"
+    },
+    "src/generation/world-study/native-auto-visibility.ts": {
+      "sha": "7a1e15e5d634c21d7c88785f15b40fff59324ec158f44e933f46fc68730b5cb2",
+      "shape": "c982cc01da4a0bd4892d175702c087f4818559d6fa28c0fa6a64a48a291c4ddb"
+    },
+    "src/generation/world-study/native-boundary-distance.ts": {
+      "sha": "2c0f221b4ecfe24f28e196c4a2800593f5b74c0e9ac8ddd373264437a41ea258",
+      "shape": "76d5023238ef48202f84b7233890b487deeb7338f27ce1c7a37086333c10a248"
+    },
+    "src/generation/world-study/native-grid.ts": {
+      "sha": "61c11efcc1505e448d4014ca1bc48e50e3ffb2e72a30505693023a21bf80c742",
+      "shape": "64896a325e9a73e7bfb51f2501521fb8e3c455a694df2312c32608195b6ddfcf"
+    },
+    "src/generation/world-study/native-spatial-geometry.ts": {
+      "sha": "ebcb2e1d339776380e550feaba5ff4a2ed3fb94e99271f4e6a154d6d76dcedc0",
+      "shape": "b750320a64c7d072bf1654d8b61894854a3bd80405d89406206a3909fc392caf"
+    },
+    "src/generation/world-study/native-spatial-measure.ts": {
+      "sha": "1a461fd5f0d7dd6f32b0c57eb6796892dd93deff71f35801c71f3be9df886994",
+      "shape": "12132797b55fee6cc730ec03e897afcd02229fc4d9ca06c2372d1ab84a717cc3"
+    },
+    "src/generation/world-study/native-spatial-routes.ts": {
+      "sha": "7c0fe2970e35076d0fb3ae92e6fe397c920bad8d4f7fce00eb539906815cc08b",
+      "shape": "eb1800604f7dc0b984b93d4963bbcfbb8a4546a1ad04c4243abb4533ec45bae1"
+    },
+    "src/generation/world-study/native-spatial-visibility.ts": {
+      "sha": "2328092aae0abcc3f2f7f806540a1dd9d6fb020ef569f5672195658566990363",
+      "shape": "d15a3c4de0aed52e84cb1abd4ad6884d77dd517e8667ce8f5c55670a08fbf236"
+    },
+    "src/generation/world-study/production-map.ts": {
+      "sha": "9db2fb16ef1b25ed89924bb8c0750db3d82cf7293db55eb01aae1bac554293c1",
+      "shape": "8bbe5c9e4e20efbe5ae7e6ad0caf4f1b7ae1c8a1fba8b4637c5912c88074ee52"
+    },
+    "src/generation/world-study/r100-pollution.ts": {
+      "sha": "488f9cc1520f1d6faba2e6e231a5e372a4cc73c2baf2e88e829eea772540a9fb",
+      "shape": "e89d0787b02f57c42e0a950256eb7776294883af147f6c47e1fac5a553220e07"
+    },
+    "src/generation/world-study/rift-climate.ts": {
+      "sha": "02f8438c74e0433d648893338b1a3bf44a9364dfd0a68eeb31caa275c73d9870",
+      "shape": "85f6db0afdb91a0912664bcfb9fa964e9b2dbae1a033ccdc313856b4db283190"
+    },
+    "src/generation/world-study/rift-weather.ts": {
+      "sha": "2f028cd762905ff4c38e0af760c253b17bd91b859e21a4818307a87ab2240125",
+      "shape": "5ded3399ec0fc891a39d2c0287c7d583ad307844d14aff4c26db33daf131e751"
+    },
+    "src/utils/worker-request.ts": {
+      "sha": "8a558077c3ff7608935cacb174ee627e383a1d46007994923dc0a03457d548c1",
+      "shape": "b728301f2e45307f05b4f9d47eba3b9889591fbde02ea4dca3321ebbdf059842"
     }
   }
 }

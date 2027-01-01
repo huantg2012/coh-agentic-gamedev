@@ -2,19 +2,39 @@
   "version": 2,
   "feature": "COH-F005",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "4a3dd660a852c738b0a77e7470cd07330d31e021",
+  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
   "reviewed": [
+    "src/generation/rift-generation-execute.ts",
     "src/generation/rift-generation-protocol.ts",
-    "src/generation/world-study/r100-production-map.ts"
+    "src/generation/rift-generation-worker.ts",
+    "src/generation/world-study/r100-production-map.ts",
+    "src/ui/dom/rift-loading.css",
+    "src/ui/dom/rift-loading.ts"
   ],
   "approved": {
     "src/generation/rift-generation-protocol.ts": {
-      "sha": "c5ece40734169a39ad1ff50c32b429d47dc66afac95a8d89a66945e7dad69855",
-      "shape": "cba3305144626d3ee1e73cee686e3cac9672f34382252a5bd5549b71925eac18"
+      "sha": "521c41ecac6a2206ca5d506dfbf571c8fe9662098901127106327b33066fdb2e",
+      "shape": "bdc43ebfa8db69d7f124a1d5a7fc4f471889904a7836a40f6ecde4546eb12f93"
     },
     "src/generation/world-study/r100-production-map.ts": {
-      "sha": "1ccc65af9d9ebdcac71e3179a28387ab41ac026e0ab4eba5d4f59b5ec27503b9",
-      "shape": "546e8ecd842ff5b9258288eb874ca3a3e831e08b50790fbf3fabb1467f98a348"
+      "sha": "2b4120d2439d2a880207881afc1f257b633994d07c99afa5f84dc528e89d85f8",
+      "shape": "b49ec256ab58995ce5adf343d3acbf982cf43cfbcb9aa1afe80361859d29b462"
+    },
+    "src/generation/rift-generation-execute.ts": {
+      "sha": "20bc2eb2b8a3b47e70310517cbeeca60d175cb2ad20d6c2b9309413783a2de08",
+      "shape": "4d5e4fb457ea3e26f3afd742ecd2f9f1f37029139a82c196c82dd16bef8be1ae"
+    },
+    "src/generation/rift-generation-worker.ts": {
+      "sha": "3d9161839e735a73354b58c15417ae368c9ffff91462ee75c77dfc638044712a",
+      "shape": "8ee8fef8e203366eb637e64a40779e82eb162f1d24085accb40f024077ea37d6"
+    },
+    "src/ui/dom/rift-loading.css": {
+      "sha": "7ce11eb8fe14d1d1fde92000cf4a2cdb3e6d4c8ff4dddbab26b86755d90d8581",
+      "shape": null
+    },
+    "src/ui/dom/rift-loading.ts": {
+      "sha": "3fa922096cdf2da219d80c9ffaa1dd8b85f11674be08c7951d303a428c0493dd",
+      "shape": "c89b08e3214defd50366213b5a2adaa2b95a3153746cc0ad72fe0d32270bf379"
     }
   }
 }

@@ -17641,5 +17641,48 @@
         "note": "新的最高并列尚待抽签"
       }
     ]
+  },
+  {
+    "id": "COH-E-RIFT16",
+    "kind": "runtime",
+    "result": "partial",
+    "date": "2027-01-01",
+    "revision": "88029e88b79e12f0beb25eeb2e2414f8d717c57f",
+    "scope": "第 16 版三地设施、天气写入和图面编辑。按出发配方回看第二套巡逻的三档实战，当前重污染固定组 30 张图各走进攻、避战与早撤。进攻有 27 张达到原有观察要求，26 趟成功撤离。",
+    "limitations": "仅固定组覆盖第三套巡逻的实战，其他直达路线来自测量。脚本知道出口位置。设施造型待制作人确认。生成时间不含模型、场景初帧和交回控制。",
+    "sources": [
+      {
+        "path": "docs/qa/rift-exit-coverage.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/rift-environment.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/qa/rift-generation-r16-exit-browser.md",
+        "role": "doc"
+      },
+      {
+        "path": "docs/specs/system-map-generation.md",
+        "role": "spec"
+      },
+      {
+        "path": "tools/map-workshop/check-weather-publish.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/map-workshop/check-structures.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/field-routes/exit-ledger.mjs",
+        "role": "test"
+      },
+      {
+        "path": "src/generation/world-study/field-exit-watch.ts",
+        "role": "code"
+      }
+    ]
   }
 ]

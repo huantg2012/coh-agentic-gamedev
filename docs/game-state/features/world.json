@@ -3,7 +3,7 @@
     "id": "COH-F011",
     "title": "裂隙去向与随机地图",
     "domain": "world",
-    "summary": "正式新行程使用第 15 版配方生成晶化林床、余烬脊和破膜盆地。世界、污染档位和种子共同决定陆地、地貌、设施、遭遇、搜索点与退路。补给短线和深入支路都通向同一个撤离点。继续行程时使用存档中的冻结配方。",
+    "summary": "正式新行程使用第 16 版配方生成晶化林床、余烬脊和破膜盆地。世界、污染档和种子共同决定地貌、设施、遭遇、物资与天气。补给短线和深入支路都通向同一个撤离点。读档时按出发配方和已行进时间复原。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
@@ -24,6 +24,50 @@
       "三档生成配方 → populateCrystal → 地面敌人与宿主。"
     ],
     "sources": [
+      {
+        "path": "src/generation/world-study/native-boundary-distance.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/native-spatial/check-boundary-distance.mjs",
+        "role": "test"
+      },
+      {
+        "path": "docs/design-notes/rift-environment.md",
+        "role": "doc"
+      },
+      {
+        "path": "data/rift-weather.csv",
+        "role": "data"
+      },
+      {
+        "path": "src/generation/world-study/rift-climate.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/generation/world-study/rift-weather.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/native-spatial/check-source-projection.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/field-pressure/check-furnished-navigation.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/field-pressure/replay-rejected-layout.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/native-spatial/check-structure-distance.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/field-pressure/check-environment-parity.ts",
+        "role": "test"
+      },
       {
         "path": "docs/design-notes/rift-space-review.md",
         "role": "doc"
@@ -2145,7 +2189,8 @@
       "COH-E315",
       "COH-E316",
       "COH-E351",
-      "COH-E353"
+      "COH-E353",
+      "COH-E-RIFT16"
     ],
     "unknowns": [
       "最终真实交互站位版本的恢复20组、生产生成专项、94例离线资格与正式浏览器一趟搜撤/刷新通过；30组合使用代表/上下界与4个已知正式选池种子，不是未筛选随机总体。有限检查不证明所有连续参数、全种子拒绝率、重试尾部或长期加载/重玩质量。",
@@ -2172,14 +2217,14 @@
       "历史版本范围：E286为49964ff2有限续作：固定低档请求仍拒绝，尚未正式切换；前轮重档成功不能自动证明新版本或整批。没有实机、最终构建或全seed成功率结论。",
       "历史版本范围：E287：初排已改联合赋值，但固定低档仍拒绝；下一步须处理覆盖分区／形体安排与连续深空白要求，不能继承旧局部修补版本的准入。49.45%宽域已获用户明确接受，48%共享底线是本轮工程容差；其余空间门未放宽。",
       "E288只证明固定九例完整离线与有限恢复，不证明全seed成功率、全库、自然探索、画面和性能。宏观构型／侧臂出生多样性与长期收益仍待独立工作；没有实机授权。",
-      "第 15 版仍以从左到右的两岸布局为主。自动脚本知道目标、守卫与出口，不能判断初次出击的辨路体验。"
+      "第 16 版仍以从左到右的两岸布局为主。自动脚本知道目标、守卫与出口，不能判断初次出击的辨路体验。"
     ]
   },
   {
     "id": "COH-F012",
     "title": "共享多层地表与材料表现",
     "domain": "world",
-    "summary": "三地各有地貌、建筑和材料。守灯人和敌人可从高架两端走上桥面，也能从下方穿行。地表高度、墙体和楼板同时约束视线、攻击和现场表现。",
+    "summary": "晶化林床的活根、余烬脊的砖窑和破膜盆地的旧船材各有桥、屋舍和补给掩体。守灯人和敌人能从两端走上桥面或从下方穿行。地表、墙体与楼板共同约束移动、视线、攻击和降水。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -2195,6 +2240,26 @@
       "CrystalRuntime 绘制世界后调用 Haze，最后绘制手持物。"
     ],
     "sources": [
+      {
+        "path": "src/systems/crystal/rift-roof.ts",
+        "role": "code"
+      },
+      {
+        "path": "docs/qa/rift-site-weather/README.md",
+        "role": "doc"
+      },
+      {
+        "path": "src/systems/crystal/rift-site-parts.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/map-workshop/check-structures.ts",
+        "role": "test"
+      },
+      {
+        "path": "tools/map-workshop/check-structure-weather.mjs",
+        "role": "test"
+      },
       {
         "path": "src/systems/world-space-surface.ts",
         "role": "code"
@@ -3202,10 +3267,11 @@
       "COH-E319",
       "COH-E328",
       "COH-E347",
-      "COH-E349"
+      "COH-E349",
+      "COH-E-RIFT16"
     ],
     "unknowns": [
-      "历史配方按各自冻结的规则恢复。第 15 版支持地面与独立桥面，尚未实现任意层数的楼房、自由攀爬或可破坏的承重结构。",
+      "当前支持地面与独立桥面，尚未实现任意层数的楼房、自由攀爬或可破坏的承重结构。",
       "历史地表动效、支撑与暂停/清理检查保留原版本；新世界身份的正常帧、定点补图与边界操作只证明各自可见/实际采样范围，不能代签整图可记忆性或完整自然绕行。",
       "修订3的120正常视野与20近邻深走为历史记录，不自动覆盖修订4新构造；本批修订4视觉人审另列E159，实际声音听感与较弱设备预算仍未通过本批代验。",
       "本批视觉的人审“pass”不把有限作者配方和实图证据扩张成全种子、全边界、连续动效或完整自然旅程；低光、污染绿和可走/阻挡语义继续保持既有合同。",
@@ -3222,14 +3288,15 @@
       "E247仅覆盖固定三图共享扩展与最终浏览器复看：新增宽臂1/2/1，孔对重复；凝胶441.58px/折板463.56px长直岸失败，凝胶新增宽域面积失败、折板新增面积失败，双脊G2仍失败。最终G2仅保留结果/原因，coverage标量未留存，不沿用round2数字。没有完整部署、自然探索、动态潜行或人审通过。",
       "E248只验证新四张固定medium/20261012 DEV样本及图册。四材质视觉差异已实际复看，机器检查不代签审美；各图G1/G3及余烬/破膜G2仍拒绝，未证明自然探索、动态潜行、随机种子或全库准入。18次浏览器样本构造包含失败/修正轮次，不以最终每图1次当作总数。",
       "本轮四认可图已接线启用，最终bank与真实enemyDeployment源上四图中档功能browser通过，不代表108图推广。仅预选seed的受控备行/入场/移动/冷续；破膜怪物为边缘/部分可见。50ms预算实测未过（长任务50–404ms），自然未知搜撤、完整战斗、长期经营、任意seed/设备性能和用户终验仍未据此通过。",
-      "E271/E272保留历史DEV证据；E273仅为连续样片的人审认可和接入授权。E274覆盖三图中档受控P/A、真实移动/暂停/冷续与限定机器检查；自然搜撤、完整战斗、全seed、其他浏览器及长期性能未验。异质辐射材质通道与第三阶段角色混合同化未实施。"
+      "E271/E272保留历史DEV证据；E273仅为连续样片的人审认可和接入授权。E274覆盖三图中档受控P/A、真实移动/暂停/冷续与限定机器检查；自然搜撤、完整战斗、全seed、其他浏览器及长期性能未验。异质辐射材质通道与第三阶段角色混合同化未实施。",
+      "九件设施的结构和材质已接入。制作人美术签认另计。表面变化随天气强度更新，不保存跨场景的泥泞、积雪或积水。"
     ]
   },
   {
     "id": "COH-F013",
     "title": "遭遇、搜索点与撤离点",
     "domain": "world",
-    "summary": "三地按低、中、重污染安排巡兵、资源与地面和空中危险。第 15 版的设施内可找到物资，短线和支路的目标不同。首战后玩家可以带货早撤，或继续争取下一份收获。重污染还有各地的巨兽。唯一的撤离点需要自行发现。",
+    "summary": "三地按低、中、重污染安排巡兵、资源与地面和空中危险。三档地图都在桥屋成形后复核翻找站位和时段。重污染还会调整岔口岗哨，并有各地的巨兽。首战后玩家可以带货早撤，或继续争取下一份收获。唯一的撤离点需要自行发现。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
@@ -3241,6 +3308,34 @@
       "历史入口（新出发已由E288替代）：DEC-224显式离线入口：r100-package.ts:createR100AutomaticRecipe(worldId, seed, grade) → r14 createR100ProductionMap；tools/native-spatial/check-automatic-package.ts无参数只核324配方输入，指定world/grade/seed/report才执行一份完整生成与JSON重放。不是普通玩家入口。"
     ],
     "sources": [
+      {
+        "path": "src/generation/world-study/field-search-windows.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/generation/world-study/field-watch-clearance.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/generation/world-study/field-side-watches.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/generation/world-study/field-watch-lanes.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/field-routes/environment-tables.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/field-routes/independent-control.mjs",
+        "role": "test"
+      },
+      {
+        "path": "tools/field-routes/weather-control.mjs",
+        "role": "test"
+      },
       {
         "path": "docs/qa/keeper-field.md",
         "role": "doc"
@@ -4070,7 +4165,8 @@
       "COH-E288",
       "COH-E349",
       "COH-E351",
-      "COH-E353"
+      "COH-E353",
+      "COH-E-RIFT16"
     ],
     "unknowns": [
       "内容继续沿用正式旧图书馆方言；FLOOR/VOID宿主图没有占墙落点，本轮不代表全部污染形态或新敌人技能已接入。",
@@ -4096,7 +4192,8 @@
       "历史版本范围：E286为49964ff2有限续作：固定低档请求仍拒绝，尚未正式切换；前轮重档成功不能自动证明新版本或整批。没有实机、最终构建或全seed成功率结论。",
       "历史版本范围：E287：初排已改联合赋值，但固定低档仍拒绝；下一步须处理覆盖分区／形体安排与连续深空白要求，不能继承旧局部修补版本的准入。49.45%宽域已获用户明确接受，48%共享底线是本轮工程容差；其余空间门未放宽。",
       "E288只证明固定九例完整离线与有限恢复，不证明全seed成功率、全库、自然探索、画面和性能。宏观构型／侧臂出生多样性与长期收益仍待独立工作；没有实机授权。",
-      "地图上的通路和巡逻推演不能直接证明玩家愿意走上高架或进屋收集。需要结合真实路线、命中、追击与结算判断。"
+      "地图上的通路和巡逻推演不能直接证明玩家愿意走上高架或进屋收集。需要结合真实路线、命中、追击与结算判断。",
+      "生成器复核的是某个可站位置至少有连续 2.4 秒避开未警戒巡逻者视线。实际抵达时间、脚步声、追击和受击会改变翻找机会。"
     ]
   },
   {
