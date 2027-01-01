@@ -95,7 +95,28 @@ try {
   const first = await save();
   assert.equal(first.data.revision, 16);
   await p.click('[data-stage=weather]');
-  await p.waitForSelector('#front-clock');
+  await p.waitForSelector('#front-clock:enabled');
+  // The two endpoints have the same weather, but distinct paused positions.
+  await p.click('[data-front="start"]');
+  const at = async (seconds) => {
+    await p.waitForFunction((s) => document.getElementById('front-time')?.textContent === s &&
+      document.getElementById('front-toggle')?.textContent === '播放', seconds.toFixed(1) + ' 秒');
+    assert.equal(await p.inputValue('#front-clock'), String(seconds));
+  };
+  await at(0);
+  const opening = await p.textContent('#front-label');
+  await p.press('#front-clock', 'End');
+  await at(before.period);
+  assert.equal(await p.textContent('#front-label'), opening);
+  await p.click('#front-toggle');
+  await p.waitForFunction(() => {
+    const slider = document.getElementById('front-clock');
+    return slider.valueAsNumber > 0 && slider.valueAsNumber < Number(slider.max) / 2;
+  });
+  await p.press('#front-clock', 'Home');
+  await at(0);
+  assert.equal(await p.inputValue('#phase'), String(first.data.weather.cycle.phase));
+  assert(await p.locator('#undo').isDisabled());
   assert(await p.locator('#publish-weather').isDisabled());
   const period = before.period === 54 ? 47 : 54;
   await p.fill('#period', String(period));
@@ -248,6 +269,7 @@ try {
   await p.fill('#period', '76');
   assert.equal((await write(true)).status(), 409);
   await p.waitForSelector('.publish-weather .error');
+  assert.match(await p.textContent('.publish-weather .error'), /上次冲突时的表格/);
   assert((await p.textContent('#weather-changes')).includes(period + ' → 76'));
   assert.equal(await p.inputValue('#period'), '76');
   // Undo the last draft edit. Someone else has already applied exactly

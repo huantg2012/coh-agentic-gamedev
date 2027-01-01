@@ -264,8 +264,7 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
     if (tick === undefined && playing && last) forecastMs += Math.max(0, Math.min(200, time - last));
     const clock = tick ?? forecastMs;
     last = tick === undefined ? time : 0;
-    const w = field.weather,
-      ms = w.cycle ? clock % (w.cycle.period * 1000) : clock;
+    const w = field.weather;
     const front = weatherAt(w, clock);
     finish?.(front);
     const seconds = reduced.matches ? 0 : clock / 1000;
@@ -315,7 +314,7 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
       if (conditions) conditions.textContent = front.sky === 'clear'
         ? skies[front.sky] : skies[front.sky] + ' · 强度 ' + Math.round(front.intensity);
     } else if (w.cycle && (time - sampleTime >= 80 || sampleTime < 0 || !playing)) {
-      updateForecast(w, ms, playing);
+      updateForecast(w, clock, playing);
       const exposure = document.getElementById('front-exposure');
       if (exposure && spot) {
         exposure.hidden = false;

@@ -96,7 +96,7 @@ function render(value: Comparison) {
     <h4>新行程 · ${title}</h4>
     <p>只写入这一档天气。其他种子沿用各自的风向和开场差异，已出发的行程不变。</p>
     ${restore ? '<p>当前表格与本页天气不同。箭头左侧是表中现值，右侧是确认后将写入的天气。</p>' : ''}
-    ${!restore && stale && changes.length ? '<p class="error">另一处已改过天气。未写入，以下差异按最新表格计算。</p>' : ''}
+    ${!restore && stale && changes.length ? '<p class="error">另一处已改过天气，本次未写入。下方对照的是上次冲突时的表格，确认写入时会再次核对。</p>' : ''}
     <div class="result ${error ? 'error' : ''}" id="weather-changes">${status}</div>
     <button id="publish-weather" class="near" ${error || !changes.length || writing ? 'disabled' : ''}>${writing ? '写入中…' : '写入新行程天气'}</button>
     <p>写入后，撤销只影响草案。若要改回原值，恢复底图天气后再次写入。</p>

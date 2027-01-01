@@ -89,16 +89,20 @@ export function startAt(w: Weather, ms: number) {
 
 /** The scrubber is an inspection tool. It edits the opening phase only when
  * the user asks. Painting or exporting must not sample a moving clock. */
-export function updateForecast(w: Weather, ms: number, playing: boolean) {
+export function updateForecast(w: Weather, clock: number, playing: boolean) {
   const c = w.cycle,
     slider = document.querySelector<HTMLInputElement>('#front-clock');
   if (!c) return;
+  // Paused scrubbing can select either end of the same cycle. Only the
+  // readout wraps during playback, preserving the continuous weather clock.
+  const periodMs = c.period * 1000;
+  const ms = !playing && clock === periodMs ? periodMs : clock % periodMs;
   const test = document.querySelector<HTMLButtonElement>('#trial-weather');
   if (test?.disabled) test.disabled = false;
   if (!slider) {
     const base = document.getElementById('front-base');
     if (base) {
-      const frame = weatherAt(w, ms);
+      const frame = weatherAt(w, clock);
       const summary = skies[w.sky] + ' · 周期内 ' + seconds(ms / 1000) + ' · 强度 ' +
         Math.round(frame.intensity) + ' · 室外脚步听距 ' + percent(frame.footstep * 100);
       if (base.textContent !== summary) base.textContent = summary;
@@ -108,7 +112,7 @@ export function updateForecast(w: Weather, ms: number, playing: boolean) {
   // Don't accept time controls until the first WebGL frame can respond.
   const controls = slider.closest('fieldset');
   if (controls?.disabled) controls.disabled = false;
-  const frame = weatherAt(w, ms);
+  const frame = weatherAt(w, clock);
   slider.max = String(c.period);
   slider.value = String(ms / 1000);
   const set = (id: string, txt: string) => {
