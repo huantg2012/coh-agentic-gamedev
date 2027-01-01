@@ -8,11 +8,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ChangedClimate,
-  climateCsv,
   climateRows,
   climateSource,
   generateClimate,
-  replaceClimate,
   sourcePath,
   tablePath,
 } from '../field-pressure/climate-table.ts';
@@ -52,11 +50,8 @@ try {
     fs.copyFileSync(join(project, file), join(root, file));
   }
   const initial = read(csv);
-  const [before, ...rest] = climateRows(initial);
-  const after = { ...before, period: before.period === 60 ? 59 : 60 };
-  const changed = climateCsv([after, ...rest]);
-  const publish = () => replaceClimate(root, before, after);
-  const conflict = (error) => error instanceof ChangedClimate && error.current === undefined;
+  const generate = () => generateClimate(root);
+  const conflict = (error) => error instanceof ChangedClimate;
   const pair = (text) => {
     assert.equal(read(csv), text);
     assert.equal(read(source), climateSource(climateRows(text)));
@@ -64,53 +59,28 @@ try {
   };
   pair(initial);
 
-  // No marker means an owner may still be starting. Neither writer may
+  // No marker means an owner may still be starting. No generator may
   // read even a malformed CSV until it owns the lock.
   fs.mkdirSync(lock);
   fs.writeFileSync(csv, 'partial');
-  assert.throws(publish, (error) => conflict(error) && /天气表正在写入/.test(error.message));
+  assert.throws(generate, (error) => conflict(error) && /天气表正在写入/.test(error.message));
   assert.match(child(generator).stderr, /天气表正在写入/);
   assert.deepEqual(fs.readdirSync(lock), []);
   fs.rmdirSync(lock);
 
-  // A changed CSV with stale generated code must not supply a live row.
-  fs.writeFileSync(csv, changed);
-  assert.throws(publish, conflict);
-  assert(!fs.existsSync(lock));
+  // The CLI must preserve edits, even if another editor ignores the lock.
   fs.writeFileSync(csv, initial);
-
-  // Simulate a non-cooperating edit between the two renames. Roll back
-  // only our CSV, preserve the edited source and release our own lock.
-  const original = read(source);
-  intercept('renameSync', (_, target) => {
-    if (target === csv && read(csv) === initial) fs.writeFileSync(source, '// external');
-  }, () => assert.throws(publish, conflict));
-  assert.equal(read(csv), initial);
-  assert.equal(read(source), '// external');
-  assert(!fs.existsSync(lock));
-  const generated = child(generator);
-  assert.equal(generated.status, 0, generated.stderr);
-  pair(initial);
-
-  // An editor may change the CSV before or during the source rename.
-  // In neither case may we acknowledge a mismatched pair or undo the edit.
-  const external = climateCsv([{ ...before, period: before.period === 61 ? 62 : 61 }, ...rest]);
+  fs.writeFileSync(source, '// stale');
+  const external = initial + '\n';
   intercept('writeFileSync', (file) => {
     if (file.startsWith(source + '.')) fs.writeFileSync(csv, external);
-  }, () => assert.throws(publish, conflict));
+  }, () => assert.throws(generate, conflict));
   assert.equal(read(csv), external);
-  assert.equal(read(source), original);
+  assert.equal(read(source), '// stale');
   fs.writeFileSync(csv, initial);
-  pair(initial);
-  const editDuringRename = (_, target) => {
+  intercept('renameSync', (_, target) => {
     if (target === source) fs.writeFileSync(csv, external);
-  };
-  intercept('renameSync', editDuringRename, () => assert.throws(publish, conflict));
-  assert.equal(read(csv), external);
-  assert.equal(read(source), climateSource(climateRows(changed)));
-  assert(!fs.existsSync(lock));
-  fs.writeFileSync(csv, initial);
-  intercept('renameSync', editDuringRename, () => assert.throws(() => generateClimate(root), conflict));
+  }, () => assert.throws(generate, conflict));
   assert.equal(read(csv), external);
   fs.writeFileSync(csv, initial);
   pair(initial);
@@ -141,38 +111,24 @@ try {
   fs.unlinkSync(source);
   fs.symlinkSync(otherFile, source);
   assert.match(child(generator).stderr, /天气文件必须在项目内/);
-  assert.throws(publish, /天气文件必须在项目内/);
   fs.unlinkSync(source);
   fs.linkSync(otherFile, source);
   assert.equal(child(generator).status, 0);
   assert.equal(read(otherFile), '// another checkout');
   pair(initial);
 
-  // Both a second workshop and the CLI reach the same files while the
-  // first writer has checked the old CSV but has not yet renamed it.
+  // A concurrent generator cannot overwrite or release the first one's lock.
+  fs.writeFileSync(source, '// stale');
   let collisions = 0;
   intercept('renameSync', (_, target) => {
-    if (target !== csv) return;
+    if (target !== source) return;
     collisions++;
     const owners = fs.readdirSync(lock);
-    const server = child('--import', 'tsx', '--input-type=module', '-e', `
-      import { replaceClimate } from './tools/field-pressure/climate-table.ts';
-      replaceClimate('.', ${JSON.stringify(before)}, ${JSON.stringify({ ...after, period: 57 })});
-    `);
-    for (const result of [server, child(generator)]) {
-      assert.equal(result.status, 1, result.stderr);
-      assert.match(result.stderr, /天气表正在写入/);
-    }
-    const check = child(generator, '--check');
-    assert.equal(check.status, 0, check.stderr);
+    assert.match(child(generator).stderr, /天气表正在写入/);
     assert.deepEqual(fs.readdirSync(lock), owners);
-    assert.equal(read(csv), initial);
-    assert.equal(read(source), original);
-  }, publish);
+  }, generate);
   assert.equal(collisions, 1);
-  pair(changed);
-  assert.throws(publish, (error) => error instanceof ChangedClimate && error.current?.period === after.period);
-  pair(changed);
+  pair(initial);
 
   // A process exits without finally. Another writer wins recovery after
   // we checked the dead PID, before we remove its unique owner marker.
@@ -183,16 +139,15 @@ try {
   assert.equal(crash.status, 23, crash.stderr);
   const [dead] = fs.readdirSync(lock);
   const next = dead.replace(/^\d+/, String(process.pid));
-  const restore = () => replaceClimate(root, after, before);
   intercept('rmdirSync', (dir) => {
     if (dir === join(lock, dead)) fs.renameSync(dir, join(lock, next));
-  }, () => assert.throws(restore, conflict));
+  }, () => assert.throws(generate, conflict));
   assert.deepEqual(fs.readdirSync(lock), [next]);
-  assert.equal(read(csv), changed);
+  assert.equal(read(csv), initial);
   fs.renameSync(join(lock, next), join(lock, dead));
-  restore();
+  generate();
   pair(initial);
-  console.log('天气表副本通过未同步拒写、异常回滚、跨进程互斥、外部冲突、链接保护、首次生成、只读核对及失效锁回收。');
+  console.log('天气生成通过跨进程互斥、外部冲突、链接保护、首次生成、只读核对及失效锁回收。');
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
 }

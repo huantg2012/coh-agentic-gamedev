@@ -5,7 +5,6 @@ import { searchReviewPanel, type SearchSelection } from './search-review';
 import { duration, generationScopes, type generationTiming } from './generation-timing';
 import { generationReport } from './generation-report';
 import { colors, isEnemy, labels, type Field, type Kind } from './model';
-import { publishPanel } from './weather-publish';
 import { weatherControls } from './weather-panel';
 import type { Layers } from './plan';
 import type { Brush, Inspection } from './terrain';
@@ -272,7 +271,6 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
     html += surveyPanel(f, s, check);
   } else if (s.stage === 'weather') {
     html += weatherControls(f.weather, slider, s.model);
-    if (import.meta.env.DEV && !s.comparing) html += publishPanel(f);
   } else {
     const enemy = s.stage === 'enemies';
     const list = choices(s.stage, f);

@@ -910,11 +910,6 @@ summary {
   margin-top: 7px;
   font-size: 13px;
 }
-.publish-weather {
-  border-top: 1px solid var(--line);
-  margin-top: 12px;
-}
-#weather-changes,
 #walk-reading {
   white-space: pre-line;
   font-variant-numeric: tabular-nums;

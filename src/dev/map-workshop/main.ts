@@ -50,7 +50,6 @@ import {
   type Brush,
   type Inspection,
 } from './terrain';
-import { publishWeather } from './weather-publish';
 import { weatherEntry, weatherSpots, type WeatherSpot } from './weather-spots';
 import { nearby, Plan, visible, type Layers, type PlanOverlays } from './plan';
 import {
@@ -1204,10 +1203,6 @@ el('panel').onclick = (e) => {
     el('panel').querySelector<HTMLButtonElement>(
       '[data-watch-change="' + group + '"][data-path="' + b.dataset.path + '"]',
     )?.focus({ preventScroll: true });
-    return;
-  }
-  if (import.meta.env.DEV && b.id === 'publish-weather' && !state.comparing) {
-    void publishWeather(draft,refresh,notice);
     return;
   }
   if (b.dataset.siteWeather && state.siteStyle && !state.comparing) {

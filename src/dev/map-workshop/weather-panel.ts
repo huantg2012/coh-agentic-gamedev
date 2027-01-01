@@ -8,9 +8,7 @@ const percent = (n: number) => Math.round(n) + '%';
 export function weatherControls(w: Weather, slider: Slider, view: boolean) {
   const c = w.cycle;
   const heading = c
-    ? import.meta.env.DEV
-      ? '调参可立即预览和试玩。要用于正式生成，请在下方写入新行程天气。'
-      : '正式底图带有天气。当前修改仅用于草案。'
+    ? '天气调整只用于当前草案的预览与试玩。'
     : '旧版底图只有静态预览。重新生成可使用当前版本的天气。';
   const picker =
     '<label class="row">天气<select id="sky">' +

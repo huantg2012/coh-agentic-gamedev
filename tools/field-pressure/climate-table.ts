@@ -1,7 +1,6 @@
 import {
   climateError,
   columns,
-  sameClimate,
   type RiftClimate,
 } from '../../src/generation/world-study/rift-climate.ts';
 import {
@@ -17,9 +16,6 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-
-export const climateCsv = (rules: RiftClimate[]) =>
-  [columns.join(','), ...rules.map((row) => columns.map((k) => row[k]).join(','))].join('\n') + '\n';
 
 export function climateRows(text: string) {
   const [head, ...lines] = text.trimEnd().split(/\r?\n/);
@@ -57,13 +53,7 @@ export function climateSource(rows: RiftClimate[]) {
 export const tablePath = 'data/rift-weather.csv';
 export const sourcePath = 'src/generated/rift-weather.ts';
 
-export class ChangedClimate extends Error {
-  readonly current?: RiftClimate;
-  constructor(message: string, current?: RiftClimate) {
-    super(message);
-    this.current = current;
-  }
-}
+export class ChangedClimate extends Error {}
 
 // Every writer uses the same local directory, including CLI code generation.
 // Remove the unique child first. If another process has already reclaimed
@@ -104,7 +94,7 @@ export function withClimateLock(csv: string, write: () => void) {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     if (!reclaim(lock))
       throw new ChangedClimate(
-        '天气表正在写入，请稍后重试。如果持续占用，请确认所有发布与生成进程均已停止，再移走残留的 data/rift-weather.csv.lock 并重试。',
+        '天气表正在写入，请稍后重试。如果持续占用，请确认所有天气生成进程均已停止，再移走残留的 data/rift-weather.csv.lock 并重试。',
       );
   }
   try {
@@ -173,46 +163,4 @@ export function generateClimate(root: string) {
     checkFile(csv, text);
     checkFile(source, content);
   });
-}
-
-// Only replace a perfectly reproducible pair. Never reformat a hand-edited table.
-export function replaceClimate(root: string, before: RiftClimate, after: RiftClimate) {
-  for (const row of [before, after]) {
-    const error = climateError(row);
-    if (error) throw Error(error);
-  }
-  if (before.worldId !== after.worldId || before.grade !== after.grade)
-    throw Error('只能修改原世界和污染档。');
-  const csv = localFile(root, tablePath),
-    source = localFile(root, sourcePath);
-  withClimateLock(csv, () => updatePair(csv, source, before, after));
-}
-
-function updatePair(csv: string, source: string, before: RiftClimate, after: RiftClimate) {
-  const text = readFileSync(csv, 'utf8'),
-    built = readFileSync(source, 'utf8');
-  const rules = climateRows(text);
-  // A stale reply can update the editor's live weather. Never send an
-  // unpublished row from a hand-edited or partially written CSV.
-  if (climateCsv(rules) !== text || climateSource(rules) !== built)
-    throw new ChangedClimate('天气表和生成文件不同步。请先核对本地改动。');
-  const index = rules.findIndex((r) => r.worldId === before.worldId && r.grade === before.grade);
-  const current = rules[index];
-  if (!current || !sameClimate(before, current))
-    throw new ChangedClimate('这档天气有新版本。本次未写入，请先核对更新后的差异。', current);
-  if (sameClimate(before, after)) return;
-  rules[index] = after;
-  const next = climateCsv(rules);
-  const content = climateSource(climateRows(next));
-  replace(csv, text, next);
-  try {
-    writeSource(csv, next, source, built, content);
-  } catch (error) {
-    replace(csv, next, text);
-    throw error;
-  }
-  // A text editor need not honour our lock. Never acknowledge a mismatched
-  // pair or roll back another writer's edits after the second rename.
-  checkFile(csv, next);
-  checkFile(source, content);
 }
