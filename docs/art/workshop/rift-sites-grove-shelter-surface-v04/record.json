@@ -1,0 +1,31 @@
+{
+  "model": "rift-sites/crystal-fibre/shelter",
+  "stage": "surface",
+  "basedOn": "rift-sites-grove-shelter-body-v04",
+  "title": "鲸根分水闸 · 材料分区与内部磨损",
+  "note": "银灰根皮沿受力方向托起晶刃，页岩叠在暗渠拱背。迎水面标有陶瓷红白测潮尺、挂污的滤篮与铜绿短管。干枯岸坡、冲洗过的渠底和内侧磨亮的沟槽分别调材质，侧向出口仍能看出转弯。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "整体用料"
+    },
+    {
+      "file": "detail.png",
+      "name": "近看构件与磨损"
+    },
+    {
+      "file": "open.png",
+      "name": "拆顶与地面导向"
+    },
+    {
+      "file": "room.png",
+      "name": "室内材质和遮光"
+    },
+    {
+      "file": "surface.glb",
+      "name": "分件材质模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T18:45:37.000Z"
+}

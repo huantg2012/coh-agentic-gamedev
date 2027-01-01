@@ -1,0 +1,31 @@
+{
+  "model": "rift-sites/ruptured-film/shelter",
+  "stage": "surface",
+  "basedOn": "rift-sites-soundings-shelter-body-v04",
+  "title": "裂舷捕鲸船 · 材料分区与内部磨损",
+  "note": "船底按泡水深浅留下青黑水线、盐壳和露木，铆带与残缆在船首舷眼汇合。暗红筋膜只有中舱一片，下缘保留垂囊。近处用舱门压轮和测深锤分辨左右隔板，排水格栅标记需要折回的舱段。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "整体用料"
+    },
+    {
+      "file": "detail.png",
+      "name": "近看构件与磨损"
+    },
+    {
+      "file": "open.png",
+      "name": "拆顶与地面导向"
+    },
+    {
+      "file": "room.png",
+      "name": "室内材质和遮光"
+    },
+    {
+      "file": "surface.glb",
+      "name": "分件材质模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T18:41:22.000Z"
+}

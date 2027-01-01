@@ -1,0 +1,31 @@
+{
+  "model": "rift-sites/cinder-ridge/shelter",
+  "stage": "surface",
+  "basedOn": "rift-sites-kilns-shelter-body-v04",
+  "title": "回火环窑 · 材料分区与内部磨损",
+  "note": "回火砖、烧结层与补炉耐火砖分区制作。绞盘和箍带的铜锈集中在轴心和螺栓。沿装料轨可以辨认两个方向的环轨，炉后沾煤的工作门和断墙保留焦块与落渣。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "整体用料"
+    },
+    {
+      "file": "detail.png",
+      "name": "近看构件与磨损"
+    },
+    {
+      "file": "open.png",
+      "name": "拆顶与地面导向"
+    },
+    {
+      "file": "room.png",
+      "name": "室内材质和遮光"
+    },
+    {
+      "file": "surface.glb",
+      "name": "分件材质模型"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T18:41:22.000Z"
+}
