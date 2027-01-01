@@ -649,6 +649,11 @@ summary {
   margin: 7px 0;
   font-size: 12px;
 }
+.facility-art:has(#site-compare) {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  column-gap: 1em;
+}
 .facility-art a {
   color: var(--sea);
   padding-block: 4px;

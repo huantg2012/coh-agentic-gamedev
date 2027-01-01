@@ -105,6 +105,7 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
       <a id="site-views" target="_blank" rel="noopener" href="${workshop}views">三视图 ↗</a>
       <a id="site-art" target="_blank" rel="noopener" href="${workshop}surface">材质 ↗</a>
       <a id="site-review" target="_blank" rel="noopener" href="${workshop}review">模型评审 ↗</a>
+      ${plan && import.meta.env.DEV ? '<a id="site-compare" target="_blank" rel="noopener" href="./docs/qa/artifacts/rift-environment/sites.html#buildings">三地对照 ↗</a>' : ''}
     </div>
     ${inspectRoutes ? alternates(lines, s.routeChoice) : ''}
     ${problem ? '<p class="error">' + problem.name + '</p>' : ''}

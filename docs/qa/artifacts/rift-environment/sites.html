@@ -218,6 +218,65 @@
         margin-top: 0.45rem;
         font-size: 0.88rem;
       }
+      #buildings {
+        padding-bottom: 2.15rem;
+        border-block: 1px solid var(--line);
+      }
+      #buildings nav {
+        padding: 0.15rem 0;
+        position: static;
+        border: 0;
+      }
+      .pair {
+        display: grid;
+        gap: 3px;
+      }
+      .pair .plate img {
+        aspect-ratio: 1.72;
+      }
+      .pair .plate {
+        position: relative;
+      }
+      .pair .plate::after {
+        content: attr(data-label);
+        pointer-events: none;
+        position: absolute;
+        bottom: 0.32rem;
+        right: 0.34rem;
+        padding: 0.1rem 0.42rem;
+        background: #0d1518cc;
+        font-size: 0.78rem;
+        color: #e6e0d5;
+        letter-spacing: 0.05em;
+      }
+      #triptych p {
+        font-size: 0.92rem;
+        margin: 0.4rem 0 0.78rem;
+        line-height: 1.75;
+      }
+      .map {
+        display: flex;
+        gap: 0.55rem 1rem;
+        flex-wrap: wrap;
+        font-size: 0.85rem;
+      }
+      #buildings .title {
+        gap: 0.85rem;
+        margin: 1.05rem 0;
+      }
+      .tag {
+        color: var(--brass);
+        font-size: 0.81rem;
+        margin-right: 0.48rem;
+      }
+      #details {
+        font-size: 0.86rem;
+        gap: 0.35rem;
+      }
+      #details button {
+        padding: 0.35rem 0.5rem;
+        font-size: inherit;
+      }
       @media (max-width: 860px) {
         .grid {
           grid-template-columns: 1fr;
@@ -250,17 +309,27 @@
         <div>
           <div class="folio">最后的守灯人　 /　环境设计　 01 — 09</div>
           <h1>裂隙设施图册</h1>
-          <p>切换阶段，横向比较同一地域的三件设施。点图放大，按左右键换阶段。</p>
+          <p>上图看建筑和入口，下图看内部走法。点图放大，按左右键切换制作阶段。</p>
         </div>
         <a href="../../../dev/model-showroom.md">建模工坊说明 ↗</a>
       </header>
+      <section id="buildings" aria-labelledby="compare">
+        <div class="title">
+          <h2 id="compare">三地建筑　<small>青色实线与橙色虚线为两条走法</small></h2>
+          <nav id="compare-controls" aria-label="比较三座建筑"></nav>
+        </div>
+        <div class="grid" id="triptych"></div>
+      </section>
+      <div class="title">
+        <h2>全部九件设施　<small>按地域查看建筑、桥梁和补给掩体</small></h2>
+      </div>
       <nav id="stages" aria-label="切换九件设施的展示内容"></nav>
       <div id="shelf"></div>
       <footer>
         <small
           >图册可以离线查看。运行项目根目录的「启动最后的守灯人.command」或 npm start 后，就能打开工坊。<br />在建模工坊点击「写评审」即可记录意见。图册只展示存档，不会提交评审。</small
         >
-        <a href="../../../../tools/art/rift-sites/briefs.md">查看设计依据 ↗</a>
+        <a href="../../../../tools/art/rift-habitats/README.md">查看设计依据 ↗</a>
       </footer>
     </main>
     <dialog aria-labelledby="piece">
@@ -293,7 +362,10 @@
           20,
           '阵雪',
           [
-            ['结晶根窟', '水尺、铜管与向一侧抬升的晶脊'],
+            [
+              '鲸根分水闸',
+              '潮林的测潮闸被晶化树根撑开。水尺前左转进入有遮蔽的弯渠，从侧面出去。沿露天泄洪道可越过低岸观察外侧',
+            ],
             ['盘根桥', '根系缠绕断渠，两端留下水闸构件'],
             ['编根补给筐', '根条、铜滤网与残存压力表'],
           ],
@@ -307,7 +379,10 @@
           28,
           '薄灰',
           [
-            ['装料棚', '耐火砖围出窑喉，制动轮挂在前柱'],
+            [
+              '回火环窑',
+              '窑工沿环轨给火膛添炭。进门向右转就能从塌口脱身，也可以沿轨道绕到炉后，利用炉心挡住正门视线',
+            ],
             ['运炭高架', '坡轨、铆板与嵌在拱脚的轮轴'],
             ['窑砖炭槽', '炉衬、翻门与断裂的焦炭'],
           ],
@@ -321,7 +396,10 @@
           20,
           '阵雨',
           [
-            ['残存货舱', '曲肋托起悬膜，舷窗与门柱留下盐壳'],
+            [
+              '裂舷捕鲸船',
+              '断桅上的筋膜只盖住中舱。从破舷进船后可以从断艉撤走，或绕过两道错开的水密隔板搜中舱，再从船首另一侧离开',
+            ],
             ['断舷栈桥', '沿船肋排布的舷板、排水孔与缆绳'],
             ['系缆补给架', '系缆桩、旧绳卷与氧化的铜轮'],
           ],
@@ -337,11 +415,31 @@
         ['细部', 'surface', 'detail.png'],
         ['地图实景', 'review', 'field.jpg'],
       ];
+      const buildingPages = [
+        ...pages,
+        ['通道剖视', 'review', 'cut.jpg'],
+        ['内部站位', 'review', 'interior.jpg'],
+        ['从入口试玩', 'review', 'trial.jpg'],
+        ['分岔口', 'review', 'junction.jpg'],
+        ['另一侧', 'review', 'outlet.jpg'],
+        ['拆顶素模', 'body', 'section.png'],
+        ['室内素模', 'body', 'inside.png'],
+        ['拆顶材质', 'surface', 'open.png'],
+        ['室内材质', 'surface', 'room.png'],
+      ];
       const keys = ['shelter', 'crossing', 'supply'];
       function path(item, stage, file) {
         const { region, key } = item;
         const version =
-          stage === 'concept' ? 2 : key === 'shelter' || (region === 'grove' && key === 'crossing') ? 3 : 2;
+          key === 'shelter'
+            ? stage === 'concept'
+              ? 3
+              : region === 'grove' && stage === 'views'
+                ? 5
+                : 4
+            : stage !== 'concept' && region === 'grove' && key === 'crossing'
+              ? 3
+              : 2;
         return (
           '../../../art/workshop/rift-sites-' +
           region +
@@ -398,8 +496,10 @@
       function inspect(item, index) {
         single = item;
         options = [...pages];
-        if (item.key === 'shelter')
-          options.push(['屋内剖视', 'review', 'cut.jpg'], ['屋内视角', 'review', 'interior.jpg']);
+        if (item.key === 'shelter') {
+          options = [...buildingPages];
+          if (item.region === 'grove') options.push(['暗渠试玩', 'review', 'canal.jpg']);
+        }
         if (item.key === 'crossing')
           options.push(['桥面视角', 'review', 'top.jpg'], ['桥下视角', 'review', 'under.jpg']);
         show(index);
@@ -437,7 +537,7 @@
           '　打开地图工坊 ↗</a></div><div class="grid"></div>';
         $('shelf').append(section);
         items.forEach(([name, caption], i) => {
-          const item = { region, world, key: keys[i], name, caption, info };
+          const item = { region, world, key: keys[i], name, caption, info, href, title, place };
           const card = document.createElement('article');
           card.innerHTML =
             '<button class="plate"><img loading="lazy" decoding="async"></button><div class="caption"><h3>' +
@@ -461,6 +561,58 @@
           card.querySelector('button').onclick = () => inspect(item, index);
         }
       }
+      const studies = [
+        ['外形与走法', 5, 8],
+        ['入口与室内', 10, 9],
+        ['原画与三视图', 0, 1],
+        ['拆顶与占地', 15, 2],
+      ];
+      function compare(n) {
+        tabs($('compare-controls'), studies, n, compare);
+        $('triptych').replaceChildren();
+        for (const { item } of cards.filter(({ item }) => item.key === 'shelter')) {
+          const card = document.createElement('article');
+          const target = item.href + '&analysis=building&facility=room-habitat&view=';
+          const route = item.href + '&analysis=pace&facility=room-habitat&way=';
+          card.innerHTML =
+            '<div class="pair"></div><div class="caption"><h3><span class="tag">' +
+            item.place +
+            '</span>' +
+            item.name +
+            '</h3><a href="' +
+            url(item, 'review') +
+            '" target="_blank" rel="noopener">模型评审 ↗</a></div>' +
+            '<p>' +
+            item.caption +
+            '。</p><div class="map">' +
+            '<a target="_blank" rel="noopener" href="' +
+            target +
+            'cut">工坊剖视 ↗</a>' +
+            '<a target="_blank" rel="noopener" href="' +
+            target +
+            'field">看实景 ↗</a>' +
+            '<a target="_blank" rel="noopener" href="' +
+            route +
+            'through">走实线 ↗</a>' +
+            '<a target="_blank" rel="noopener" href="' +
+            route +
+            'alternate">走虚线 ↗</a></div>';
+          for (const i of studies[n].slice(1)) {
+            const [label, stage, file] = buildingPages[i];
+            const button = document.createElement('button');
+            button.className = 'plate';
+            button.dataset.label = label;
+            const img = new Image();
+            img.alt = item.name + ' · ' + label;
+            img.src = path(item, stage, file);
+            button.append(img);
+            button.onclick = () => inspect(item, i);
+            card.firstChild.append(button);
+          }
+          $('triptych').append(card);
+        }
+      }
+      compare(0);
       display(5);
     </script>
   </body>
