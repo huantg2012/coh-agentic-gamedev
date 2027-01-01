@@ -1,0 +1,27 @@
+{
+  "model": "rift-sites/ruptured-film/shelter",
+  "stage": "review",
+  "basedOn": "rift-sites-soundings-shelter-surface-v03",
+  "title": "残存货舱 · 整体验收 · 破膜盆地",
+  "note": "船肋穿过弧形货舱，悬膜两端抬起。透过低窗能看见舷窗、水线和门柱上的盐壳。 实景取自地图工坊的破膜盆地低污染底图，地图种子 156，天气种子 20（阵雨），设施 room-depth。三维文件是平地标准件，实景按生成结果适配地形与朝向。",
+  "files": [
+    {
+      "file": "field.jpg",
+      "name": "地图工坊 · 实景布置"
+    },
+    {
+      "file": "interior.jpg",
+      "name": "屋内 · 玩家视角"
+    },
+    {
+      "file": "cut.jpg",
+      "name": "屋内剖视 · 仅隐藏屋顶"
+    },
+    {
+      "file": "finished.glb",
+      "name": "可旋转成品 · 含材质的标准件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:45:42.000Z"
+}
