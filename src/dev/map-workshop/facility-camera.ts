@@ -1,5 +1,6 @@
 import { MathUtils, Mesh, Raycaster, Vector3, type Object3D } from 'three';
 import { groundHeight } from '@/generation/world-study/rift-surface';
+import { habitatPlan, habitatPoint } from '@/generation/world-study/rift-habitats';
 import { roofCrown } from '@/generation/world-study/rift-canopy';
 import type { Facility } from './facilities';
 import type { Field } from './model';
@@ -7,13 +8,22 @@ import type { Field } from './model';
 /** A full-height phone canvas has a narrower horizontal field of view.
  * Fit the loaded footprint at its actual depth. Use the slope ends and
  * the raised span separately so a long ramp doesn't become a tall box. */
-function frame(field: Field, p: Facility, aspect: number, fov: number, yaw: number, tilt: number) {
+function frame(
+  field: Field,
+  p: Facility,
+  aspect: number,
+  fov: number,
+  yaw: number,
+  tilt: number,
+  slice?: number,
+) {
   const back = new Vector3(Math.sin(yaw), Math.tan(tilt), Math.cos(yaw)).normalize();
   const right = new Vector3().crossVectors(new Vector3(0, 1, 0), back).normalize();
   const up = new Vector3().crossVectors(back, right);
   const tangent = Math.tan(MathUtils.degToRad(fov / 2));
   const roof = p.blocks.find((b) => b.kind === 'roof');
   const height =
+    slice ??
     p.deck?.rise ??
     (roof
       ? roofCrown(field.surface!.districts.archetype, roof)
@@ -39,17 +49,42 @@ function frame(field: Field, p: Facility, aspect: number, fov: number, yaw: numb
         ramp(span, rise + 22);
       } else section(p.x + (a * p.spanX) / 2, p.y + (b * p.spanY) / 2, height);
     }
+  // Both paths start outside the foundation. Leave the whole apron and
+  // both exits in frame, even when the toolbar covers the lower corners.
+  if (slice && p.habitat) {
+    for (const walk of habitatPlan(p.habitat.site).paths) {
+      for (const uv of walk.points) {
+        const q = habitatPoint(p.habitat, uv);
+        section(q.x, q.y, 3);
+      }
+    }
+    distance *= 1.065;
+  }
   return { target, position: back.multiplyScalar(distance).add(target) };
 }
 
 /** Check the centre and both ends against the actual nearby scenery once,
  * when framing the site. A landmark may hang over an otherwise clear path.
  * Never move, hide or recolour a tree to improve the inspection. */
-export function facilityCamera(field: Field, p: Facility, aspect: number, fov: number, scenery?: Object3D) {
-  const sill = p.blocks.find((b) => b.kind === 'cover');
+export function facilityCamera(
+  field: Field,
+  p: Facility,
+  aspect: number,
+  fov: number,
+  scenery?: Object3D,
+  cut = false,
+) {
+  const sill = !p.habitat && p.blocks.find((b) => b.kind === 'cover');
   const front = sill ? Math.atan2(sill.x - p.x, sill.y - p.y) : (-p.heading * Math.PI) / 2;
-  const yaw = sill ? 0.62 : p.deck ? 0.39 : -0.49;
-  const tilt = p.deck ? 0.34 : 0.37;
+  if (cut && p.habitat) return frame(field, p, aspect, fov, front, 1.31, 34);
+  const yaw = p.habitat
+    ? { grove: 0.61, ridge: 0.48, inlet: -0.42 }[p.habitat.site]
+    : sill
+      ? 0.62
+      : p.deck
+        ? 0.39
+        : -0.49;
+  const tilt = p.habitat ? { grove: 0.51, ridge: 0.24, inlet: 0.4 }[p.habitat.site] : p.deck ? 0.34 : 0.37;
   let best = frame(field, p, aspect, fov, front + yaw, tilt);
   if (!scenery) return best;
 
@@ -68,6 +103,13 @@ export function facilityCamera(field: Field, p: Facility, aspect: number, fov: n
   let least = Infinity;
   for (const [angle, elevation] of [
     [yaw, tilt],
+    ...(p.habitat
+      ? ([
+          [yaw, 0.5],
+          [yaw * 0.71, 0.39],
+          [yaw * 1.18, 0.53],
+        ] as const)
+      : []),
     [-yaw, tilt],
     [yaw, 0.63],
     [-yaw, 0.63],

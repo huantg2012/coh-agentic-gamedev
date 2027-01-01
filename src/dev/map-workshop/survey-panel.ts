@@ -1,3 +1,5 @@
+import { habitatPlan } from '@/generation/world-study/rift-habitats';
+import { wayName } from './rehearsal';
 import { rehearsalPanel } from './rehearsal-view';
 import { walkthroughs } from './walkthrough';
 import { visitPanel } from './walkthrough-view';
@@ -88,12 +90,15 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
       ).join('')
     : '';
   const goods = stocked ? ' · ' + stocked : '';
+  const plan = pick.habitat && habitatPlan(pick.habitat.site);
   return (
     `<section class="facilities">` +
     (s.stage === 'survey' ? '<h4>经过所选设施</h4>' : '') +
     `
     <label class="row">设施<select id="facility">${options}</select></label>
     <small>${description}　旋转 ${pick.turns * 90}°${pick.hidden ? '' : ' · 参考端 ' + '→↓←↑'[pick.heading]}${goods}</small>
+    ${plan ? `<details><summary>${plan.paths[0].name}与${plan.paths[1].name}</summary>
+      <p>${plan.use}</p><p>${plan.junction}</p></details>` : ''}
     <div class="facility-art">
       <a id="site-model" target="_blank" rel="noopener" href="${showroom}">陈列室 ↗</a>
       <a id="site-concept" target="_blank" rel="noopener" href="${workshop}concept">原画 ↗</a>
@@ -105,6 +110,7 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
     ${problem ? '<p class="error">' + problem.name + '</p>' : ''}
     <div class="tools">
       <button id="locate-facility">平面定位</button><button id="look-facility" ${pick.hidden ? 'disabled' : ''}>沙盘近看</button>
+      ${plan && !pick.hidden && !s.siteStyle && f.weather.cycle ? '<button id="section-facility">剖视通道</button>' : ''}
       ${
         s.stage === 'static'
           ? `<button data-tool="facility" aria-pressed="${s.tool === 'facility'}">移动设施</button><button data-facility="turn">转动 90°</button>
@@ -116,9 +122,10 @@ export function facilityPanel(f: Field, s: PanelState, check: Inspection) {
       <button data-site-style="field" aria-pressed="${s.siteStyle === 'field'}">场景光照</button>
       <button data-site-style="plan" aria-pressed="${s.siteStyle === 'plan'}">测绘标记</button>
       ${pick.type === 'building' && !pick.hidden
-        ? `<button data-site-style="cut" title="只隐藏选中建筑的屋顶，青色标出实际遮雨范围，通行仍受墙体限制" aria-pressed="${s.siteStyle === 'cut'}">屋内剖视</button>`
+        ? `<button data-site-style="cut" title="${plan ? '沿人物眼高剖开建筑，显示两条路线。青色底表示可避雨的区域' : '隐藏屋顶，青色标出实际遮雨范围'}" aria-pressed="${s.siteStyle === 'cut'}">屋内剖视</button>`
         : ''}
     </div>` : ''}
+    ${plan && s.siteStyle === 'cut' ? `<small>青色实线 · ${plan.paths[0].name}　橙色虚线 · ${plan.paths[1].name}</small><p>${plan.junction}</p>` : ''}
     ${weather || (import.meta.env.DEV && !pick.hidden) ? `<div class="site-actions">
       ${weather}
       ${import.meta.env.DEV && !pick.hidden ? '<button class="near" id="trial-near">从设施旁试玩</button>' : ''}
@@ -195,10 +202,7 @@ export function surveyPanel(f: Field, s: PanelState, check: Inspection) {
 function alternates(lines: FacilityRoute[], selected: number) {
   if (!lines.length) return '<p>未找到穿过设施又能完成搜撤的路线。</p>';
   const options = lines.map((l, i) => {
-    const name =
-      (l.route === 'main' ? '短线' : '支路') +
-      ' · ' +
-      { over: '上桥', under: '桥下', through: '穿屋' }[l.way];
+    const name = (l.route === 'main' ? '短线' : '支路') + ' · ' + (l.passage?.name ?? wayName[l.way]);
     const cost = l.length - l.baseline;
     return (
       '<button data-itinerary="' +

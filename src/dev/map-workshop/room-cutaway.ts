@@ -40,5 +40,10 @@ export function roomCutaway(s: RiftSurface, id: string) {
     new T.BufferGeometry().setFromPoints(border),
     new T.LineBasicMaterial({ color: 0xbaffec }),
   );
-  return { model: { ...s, structures: s.structures.filter((b) => b !== roof) }, patch, edge };
+  return {
+    habitat: roof.habitat,
+    model: { ...s, structures: s.structures.filter((b) => b.place !== roof.place || b.kind !== 'roof') },
+    patch,
+    edge,
+  };
 }

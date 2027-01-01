@@ -3,7 +3,8 @@ import * as T from 'three';
 import { siteWear, wearAttribute } from '@/systems/crystal/site-wear';
 import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
-import { deckPoint, type RiftSurface } from '@/generation/world-study/rift-surface';
+import { habitatPlan, habitatPoint } from '@/generation/world-study/rift-habitats';
+import { deckPoint, surfaceBlockCells, type RiftSurface } from '@/generation/world-study/rift-surface';
 import { fromProduction } from '@/dev/map-workshop/model';
 import { draftSurface, editFacility, facilities } from '@/dev/map-workshop/facilities';
 
@@ -49,28 +50,44 @@ for (const [world, seed] of [
     let direction: number | undefined;
     for (let k = 0; k < 4; k++) {
       const item = facilities(shifted).find((p) => p.id === id)!;
-      const q = { ...flat, decks: item.deck ? [item.deck] : [], structures: item.blocks };
+      const q = { ...flat, decks: item.deck ? [item.deck] : [], structures: item.blocks, blocked: flat.blocked.slice() };
+      const pose = item.habitat;
+      if (pose) {
+        for (const b of item.blocks) if (!b.bottom) surfaceBlockCells(q, b, (i) => { q.blocked[i] = 1; });
+      }
       const mask = siteWear(q);
-      const centre = read(q, mask, at.x, at.y);
+      let probe = at;
+      if (pose) {
+        const { paths } = habitatPlan(pose.site);
+        for (const path of paths) for (const uv of path.points) {
+          const p = habitatPoint(pose, uv);
+          const values = read(q, mask, p.x, p.y);
+          assert(Math.max(values[0]!, values[1]!) > 60, path.name);
+        }
+        // The kiln centre is solid. Measure orientation on the shared approach.
+        const [a, b] = paths[0].points;
+        probe = habitatPoint(pose, [(a![0] + b![0]) / 2, (a![1] + b![1]) / 2]);
+      }
+      const centre = read(q, mask, probe.x, probe.y);
       const now = centre[0] ? 0 : 1;
       if (direction !== undefined) assert.notEqual(direction, now);
       direction = now;
       assert(centre[direction]! > 60 && !centre[1 - direction]);
-      if (!item.deck) {
+      if (!item.deck && !pose) {
         const sill = item.blocks.find((p) => p.kind === 'cover')!;
         const underWindow = read(q, mask, sill.x, sill.y);
         assert(underWindow[2]! > 90 && !underWindow[0] && !underWindow[1], 'window is not an aisle');
         assert.equal(now, item.blocks.some((p) => p.kind === 'wall' && p.sizeX > p.sizeY) ? 0 : 1);
       }
       const blocked = q.blocked.slice();
-      blocked[40 * q.cols + 40] = 1;
-      const centreBlock = read(q, siteWear({ ...q, blocked }), at.x, at.y);
+      blocked[Math.floor(probe.y / q.unit) * q.cols + Math.floor(probe.x / q.unit)] = 1;
+      const centreBlock = read(q, siteWear({ ...q, blocked }), probe.x, probe.y);
       assert(!centreBlock[0] && !centreBlock[1]);
       const moved = editFacility(shifted, id, { x: 768, y: 768 });
       const second = facilities(moved).find((p) => p.id === id)!;
       const after = siteWear({ ...flat, decks: second.deck ? [second.deck] : [], structures: second.blocks });
-      assert.deepEqual(read(flat, after, 320, 320), [0, 0, 0, 0]);
-      assert.deepEqual(read(flat, after, 768, 768), centre);
+      assert.deepEqual(read(flat, after, probe.x, probe.y), [0, 0, 0, 0]);
+      assert.deepEqual(read(flat, after, probe.x + second.x - at.x, probe.y + second.y - at.y), centre);
       shifted = editFacility(shifted, id, 'turn');
     }
   }
@@ -96,5 +113,5 @@ for (const [world, seed] of [
     if (s.blocked[i] || s.ramps[i] || s.cover[i]! > 0) assert(!baseline[i * 4] && !baseline[i * 4 + 1]);
   }
   assert.deepEqual(siteWear(s), baseline);
-  console.log(world, '桥上、桥下、门、窗与转向后的地面磨损正确');
+  console.log(world, '桥面、桥下和建筑通路的磨痕随位置与朝向更新');
 }

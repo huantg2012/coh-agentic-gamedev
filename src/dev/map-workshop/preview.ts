@@ -10,6 +10,7 @@ import { weatherAt } from '@/generation/world-study/rift-weather';
 import { updateForecast } from './weather-panel';
 import { localWeather, roofWeatherOrigin, weatherLook, type WeatherSpot } from './weather-spots';
 import { facilityCamera } from './facility-camera';
+import { habitatSection } from './habitat-section';
 import { roomCutaway } from './room-cutaway';
 import { draftSurface, facilities, type Facility } from './facilities';
 import { forestRock } from '@/systems/crystal/forest';
@@ -455,7 +456,7 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
     if (inside) view(false);
     fit = false;
     framed = p;
-    const pose = facilityCamera(field, p, camera.aspect, camera.fov, scenery?.root);
+    const pose = facilityCamera(field, p, camera.aspect, camera.fov, scenery?.root, cutaway === p.id);
     orbit.target.copy(pose.target);
     camera.position.copy(pose.position);
     orbit.update();
@@ -502,6 +503,12 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
       if (section) buildings.add(section.patch, section.edge);
       const model = section?.model ?? construction;
       const parts = model ? buildRiftStructures(model) : [];
+      renderer.localClippingEnabled = !!section?.habitat;
+      if (construction && section?.habitat) {
+        // Draw the rain mask above the raised rails and grates.
+        section.patch.position.y = section.edge.position.y = 1.25;
+        buildings.add(...habitatSection(construction, section.habitat, parts));
+      }
       for (const part of parts) buildings.add(part);
       finish = next.weather.cycle ? bindStructureWeather(parts) : undefined;
       renderer.shadowMap.needsUpdate = true;

@@ -32,6 +32,7 @@ import { phaseTime } from '@/dev/map-workshop/weather-panel';
 import { footstepScale, weatherAt } from '@/generation/world-study/rift-weather';
 import { keeperEyeHeight } from '@/config/rift-distance';
 import { floorHeight } from '@/generation/world-study/rift-surface';
+import { habitatPlan, habitatPoint } from '@/generation/world-study/rift-habitats';
 import {
   cell,
   center,
@@ -251,10 +252,30 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   const spots = weatherSpots(base, check);
   if (generation.weather?.cycle) {
     const rooms = facilities(base).filter((p) => p.type === 'building');
-    assert.equal(spots.length, 2 + rooms.length * 2);
-    assert.equal(spots.find((p) => p.id === 'over')!.layer, 1);
-    assert.equal(spots.find((p) => p.id === 'under')!.shelter, 'bridge');
-    assert.equal(spots.filter((p) => p.shelter === 'roof').length, rooms.length);
+    const byId = new Map(spots.map((p) => [p.id, p]));
+    assert.equal(byId.size, spots.length);
+    assert.equal(byId.get('over')!.layer, 1);
+    assert.equal(byId.get('under')!.shelter, 'bridge');
+    let expected = 2, sheltered = 0;
+    for (const room of rooms) {
+      const roof = byId.get('roof-' + room.id);
+      assert(roof && roof.layer === undefined);
+      const pose = room.habitat;
+      const stations = pose ? habitatPlan(pose.site).stations : undefined;
+      expected += 1 + (stations?.length ?? 1);
+      for (let i = 0; i < (stations?.length ?? 1); i++) {
+        const spot = byId.get((i === 0 ? 'inside-' : 'station-' + i + '-') + room.id);
+        assert(spot && spot.layer === 0);
+        if (pose && stations) assert.deepEqual({ x: spot.x, y: spot.y }, habitatPoint(pose, stations[i]!.at));
+        // The kiln gallery is covered throughout. The two extra views at
+        // the sluice and the wreck face the open channels and broken hull.
+        const covered = i === 0 || pose?.site === 'ridge';
+        assert.equal(spot.shelter, covered ? 'roof' : undefined);
+        if (covered) sheltered++;
+      }
+    }
+    assert.equal(spots.length, expected);
+    assert.equal(spots.filter((p) => p.shelter === 'roof').length, sheltered);
     for (const p of spots) {
       if (p.layer === undefined) {
         assert(p.id.startsWith('roof-') && p.dz < 0 && !p.shelter);

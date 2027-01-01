@@ -7,13 +7,16 @@ import { facilityParts } from '@/generation/world-study/rift-facilities';
 import { createRiftRelief } from '@/generation/world-study/rift-relief';
 import { keeperEyeHeight } from '@/config/rift-distance';
 import { TileType } from '@/types/game-types';
-import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
+import { createR100EnvironmentRecipe, createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import {
   deckCross, deckLong, deckPoint, floorHeight, groundHeight, type RiftSurface, type RiftDeck,
   packSurface, surfaceLayerStep, surfaceRay,
 } from '@/generation/world-study/rift-surface';
 import { buildRiftStructures } from '@/systems/crystal/rift-structures';
+import { habitatPoint, type HabitatPose, type UV } from '@/generation/world-study/rift-habitats';
+import { memberLabels } from '@/systems/crystal/sites/habitat-tools';
+import { RIFT_DISTRICTS } from '@/generated/rift-districts';
 import { editFacility, facilities, type Facility } from '@/dev/map-workshop/facilities';
 import { facilityCamera } from '@/dev/map-workshop/facility-camera';
 import { roomCutaway } from '@/dev/map-workshop/room-cutaway';
@@ -107,13 +110,40 @@ function inspectFinish(meshes:T.Mesh[]) {
   assert.equal(released,materials.size+geometry.size);
 }
 
+// The same sightlines must agree in the renderer and in the grid used by
+// the guards. These are the choices made at the three working entrances.
+function checkSight(s: RiftSurface, at: HabitatPose, meshes: T.Mesh[]) {
+  const ray = (from: UV, to: UV, open: boolean) => {
+    const a = habitatPoint(at, from);
+    const b = habitatPoint(at, to);
+    const eye = (p: typeof a) => new T.Vector3(p.x, groundHeight(s,p.x,p.y) + keeperEyeHeight, p.y);
+    const label = at.site + ' ' + from + ' → ' + to;
+    assert.equal(surfaceRay(s,a,b),open,'巡逻视线 ' + label);
+    assert.equal(!hit(meshes,eye(a),eye(b)),open,'场景视线 ' + label);
+  };
+  if (at.site === 'grove') {
+    ray([-84,-14],[56,-36],false); // Divider hides the opposite branch.
+    ray([56,-36],[109,-36],true); // Flood bank stops feet, not sight.
+    ray([-84,-14],[-32,20],true);
+  } else if (at.site === 'ridge') {
+    ray([0,66],[0,-56],false); // Solid hearth.
+    ray([56,0],[103,0],true);
+    ray([0,66],[45,35],true);
+  } else {
+    ray([-72,0],[8,0],false); // First bulkhead.
+    ray([8,0],[80,0],false); // Second bulkhead.
+    ray([-72,-32],[8,-32],true);
+    ray([8,32],[80,32],true);
+  }
+}
+
 function rooms(s:RiftSurface) {
   for(const b of s.structures.filter(b=>b.kind==='supply')) {
     const pieces=buildRiftStructures({...s,structures:[b],decks:[]},true);
     for(const mesh of pieces) checkBlock(mesh,b);
     inspectFinish(pieces);
   }
-  const roofs=s.structures.filter(b=>b.kind==='roof');
+  const roofs=[...new Map(s.structures.filter(b=>b.kind==='roof').map(b=>[b.place,b])).values()];
   assert(roofs.length);
   function checkBlock(mesh:T.Mesh,b:RiftSurface['structures'][number],aisle?:{wide:boolean;clear:number}) {
     const attr=mesh.geometry.getAttribute('position');
@@ -130,10 +160,27 @@ function rooms(s:RiftSurface) {
   }
   for (const roof of roofs) {
     const parts=s.structures.filter(b=>b.place===roof.place && b.kind!=='supply');
+    const meshes=buildRiftStructures({...s,structures:parts,decks:[]},true);
+    if (roof.habitat) {
+      checkSight(s,roof.habitat,meshes);
+      const labels = memberLabels[roof.habitat.site];
+      assert.deepEqual(meshes.map(m => m.name).sort(), Object.values(labels).sort());
+      const cutaway = buildRiftStructures({...s, structures:parts.filter(b=>b.kind!=='roof'), decks:[]}, true);
+      const retained = meshes.filter(m => m.name !== labels.roof);
+      assert.deepEqual(cutaway.map(m => m.name), retained.map(m => m.name));
+      for (const [i, part] of cutaway.entries()) {
+        const original = retained[i]!.geometry;
+        assert.deepEqual(part.geometry.index!.array, original.index!.array);
+        assert.deepEqual(part.geometry.getAttribute('position').array, original.getAttribute('position').array);
+      }
+      inspectFinish(meshes);
+      inspectFinish(cutaway);
+      continue;
+    }
     const window=parts.find(b=>b.kind==='cover')!;
     const wall=parts.find(b=>b.kind==='wall')!;
     assert(window && wall);
-    const meshes=buildRiftStructures({...s,structures:parts,decks:[]},true);
+    for(const part of ['实墙','屋面','端柱 1','端柱 2','低窗台']) assert(meshes.some(m=>m.name===part));
     const wide=window.y!==wall.y, l=wide?roof.sizeX:roof.sizeY;
     const clear=Math.abs(wide ? window.y-roof.y : window.x-roof.x)-(wide?window.sizeY:window.sizeX)/2;
     for(const mesh of meshes) {
@@ -217,9 +264,10 @@ function checkCutaways(s: RiftSurface) {
   const original = s.structures.slice();
   const ceiling = s.ceiling.slice();
   assert.equal(roomCutaway(s, 'bridge'),undefined);
-  for (const roof of original.filter(b => b.kind === 'roof')) {
-    const open = roomCutaway(s,'room-' + roof.place)!;
-    assert.deepEqual(open.model.structures, original.filter(b => b !== roof));
+  for (const place of new Set(original.filter(b => b.kind === 'roof').map(b => b.place))) {
+    const roofs = original.filter(b => b.kind === 'roof' && b.place === place);
+    const open = roomCutaway(s,'room-' + place)!;
+    assert.deepEqual(open.model.structures, original.filter(b => !roofs.includes(b)));
     const points = open.patch.geometry.getAttribute('position');
     const cells = new Map<number,number>();
     for (let i=0; i<points.count; i+=3) {
@@ -233,13 +281,16 @@ function checkCutaways(s: RiftSurface) {
     }
     assert(cells.size && open.edge.geometry.getAttribute('position').count > 0);
     const bounds = (n: number,w: number) => [Math.floor((n-w/2)/s.unit),Math.ceil((n+w/2)/s.unit)] as const;
-    const [left,right] = bounds(roof.x,roof.sizeX), [top,bottom] = bounds(roof.y,roof.sizeY);
-    for (let z=top;z<bottom;z++) for(let x=left;x<right;x++) {
-      const slot = z*s.cols+x;
-      if (Number.isFinite(s.cover[slot])) assert.equal(cells.get(slot),8);
-      cells.delete(slot);
+    const expected = new Set<number>();
+    for (const roof of roofs) {
+      const [left,right] = bounds(roof.x,roof.sizeX), [top,bottom] = bounds(roof.y,roof.sizeY);
+      for (let z=top;z<bottom;z++) for(let x=left;x<right;x++) {
+        const slot = z*s.cols+x;
+        if (Number.isFinite(s.cover[slot]) && (!roof.habitat || !s.blocked[slot])) expected.add(slot);
+      }
     }
-    assert.equal(cells.size,0);
+    assert.equal(cells.size,expected.size);
+    for (const slot of expected) assert.equal(cells.get(slot),8);
     for(const part of [open.edge,open.patch]) {part.geometry.dispose();part.material.dispose();}
   }
   assert.deepEqual(s.structures, original);
@@ -371,7 +422,9 @@ riftSites({
     const labels = entry.roots.map(root=>root.name);
     if(entry.id.endsWith('/supply')) assert.deepEqual(labels,['围挡','载物与绑缚']);
     if(entry.id.endsWith('/shelter')) {
-      for(const part of ['实墙','屋面','端柱 1','端柱 2','低窗台']) assert(labels.includes(part));
+      const district = RIFT_DISTRICTS.find(row => entry.id === 'rift-sites/' + row.worldId + '/shelter');
+      assert(district);
+      assert.deepEqual(labels.sort(), Object.values(memberLabels[district.archetype]).sort());
     }
     for (const mesh of entry.roots) {
       assert(mesh instanceof T.Mesh && mesh.geometry.index?.count);
@@ -389,9 +442,19 @@ checkCurvedSill();
 
 for(const [world,seed] of [['crystal-fibre',156],['cinder-ridge',92],['ruptured-film',156]] as const) {
   const recipe = createR100ProductionRecipe(world,seed,'low');
+  // The straight aisle, two piers and sill belong to saved rule-2 halls.
+  // Keep the original mesh, headroom and sight checks on those actual maps.
+  const legacy = createR100EnvironmentRecipe(world,seed,'low',recipe.weather,1,2);
+  const oldMap = createR100ProductionMap(legacy);
+  const old = oldMap.native!.surface!;
+  assert(old.structures.every(b => !b.habitat));
+  checkQuarterTurns(fromProduction({world,seed,grade:'low'},legacy,oldMap,0));
+  checkCutaways(old);
+  rooms(old);
   const map = createR100ProductionMap(recipe);
   checkQuarterTurns(fromProduction({world,seed,grade:'low'},recipe,map,0));
   const s=map.native!.surface!;
+  assert(s.structures.some(b => b.habitat && b.kind === 'roof'));
   assert(s.decks.length);
   checkCutaways(s);
   const dimensions = (kind: string) => exhibits.get('rift-sites/' + world + '/' + kind)!.getSize(new T.Vector3());

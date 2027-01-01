@@ -18,7 +18,7 @@ import { metresText } from '@/config/rift-distance';
 import { deckRise, groundHeight } from '@/generation/world-study/rift-surface';
 import { facilities, editFacility, type Facility } from './facilities';
 import { grade as localSlope } from './plan-survey';
-import { approachPoint } from './survey';
+import { approachPoint, habitatAim } from './survey';
 import { facilityRoutes } from './facility-route';
 import { mountPlayback, playback, type Playback } from './rehearsal-view';
 import { firstContact, watchFromEvent } from './patrol-preview';
@@ -611,7 +611,7 @@ function display(f: Field, incident?: URLSearchParams) {
     const book = playback(f, state, check)?.book;
     const route = book?.options.find((o) => o.way === way);
     const place = !byWatch && !incident.has('contact');
-    if (place && route && (way === 'over' || way === 'under')) state.way = way;
+    if (place && route) state.way = route.way;
     const found = !place && book && route && (byWatch
       ? watchFromEvent(route.journey, book, incident.get('patrol'))
       : firstContact(route.journey, book, incident.get('contact')));
@@ -741,8 +741,27 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     }
     state.comparing = false;
     state.model = false;
-    selectStage(pace ? 'survey' : stations ? 'enemies' : 'plan', restored);
-    state.facilityId = facilities(restored)[0]?.id ?? '';
+    const available = facilities(restored);
+    // A shared building view always resolves the regenerated site's actual
+    // id and orientation. Never take coordinates or edits from a URL.
+    const inspection = !draft && !imported && restored.weather.cycle && args.get('analysis') === 'building'
+      ? available.find(p => p.habitat && !p.hidden && (!args.has('facility') || args.get('facility') === p.id))
+      : undefined;
+    selectStage(inspection ? 'static' : pace ? 'survey' : stations ? 'enemies' : 'plan', restored);
+    const buildingWay = args.get('way') === 'through' || args.get('way') === 'alternate';
+    const site = pace && buildingWay && state.itinerary !== 'exit'
+      ? available.find(q => q.type === 'building' && !q.hidden && (!args.has('facility') || q.id === args.get('facility')))
+      : undefined;
+    state.facilityId = inspection?.id ?? site?.id ?? available[0]?.id ?? '';
+    if (inspection) {
+      state.layers.structures = true;
+      state.model = true;
+      state.siteStyle = args.get('view') === 'cut' ? 'cut' : 'field';
+      focus = inspection;
+      params.set('analysis','building');
+      params.set('view',state.siteStyle);
+      params.set('facility',inspection.id);
+    }
     state.analysis = pace ? 'pace' : 'routes';
     if (pace) rehearsalLayers();
     if (!restored.surface) Object.assign(state.layers, { main: false, detour: false, route: true });
@@ -751,12 +770,14 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     receipt(base, load);
     const contact = pace && args.has('contact');
     const byWatch = pace && archive && !contact && args.has('patrol');
-    const byRoute = pace && archive && !contact && !byWatch && args.has('way');
+    const byRoute = pace && (archive || site) && !contact && !byWatch && args.has('way');
     const byFrame = pace && archive && !contact && !byWatch && !byRoute &&
       state.itinerary === 'exit' && args.has('frame');
     display(restored, contact || byWatch || byRoute || byFrame ? args : undefined);
+    if (inspection) revealFacility();
     if (byFrame && args.get('frame') === String(state.tick)) params.set('frame', String(state.tick));
     if (byRoute && state.way !== 'ground') params.set('way', state.way);
+    if (site && (state.way === 'through' || state.way === 'alternate')) params.set('facility', site.id);
     const located = state.watchGroup !== undefined;
     if (located) {
       if (byWatch) params.set('patrol', String(state.watchGroup! + 1));
@@ -772,7 +793,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     else if (byWatch) notice(located
       ? '已核对底图并选中这组守卫。时间轴按未警戒巡逻推演，原路未遇见时从起点显示。'
       : '这张图上没有链接指定的守卫组，已回到原路线起点。');
-    else if (byRoute && state.way === 'ground') notice('没有可用的桥梁改道，已回到原路线起点。');
+    else if (byRoute && state.way === 'ground') notice('没有可用的设施改道，已回到原路线起点。');
     else if (byFrame && !params.has('frame')) notice('指定时刻不在直达路线内，已回到起点。');
     else if (missingStation) notice('这张图上没有链接指定的翻找站位，请从列表中重新选择。');
     else if (earlyPreview(base) && base.record.revision === 16)
@@ -850,12 +871,14 @@ function startTrial({ near, layer, guide, spot }: {
     if (layer !== undefined && !observation) return notice('请先恢复桥上和桥下的通行。');
     const p = observation?.origin ?? approachPoint(draft, check, near);
     if (!p) return notice('设施附近没有可通行的位置。请先检查开口和附近障碍。');
-    const towards = observation?.posts[state.post]?.point ?? near;
+    const towards = observation?.posts[state.post]?.point ?? (near.habitat ? habitatAim(near.habitat,p) : near);
+    const yaw = Math.atan2(towards.y - p.y, towards.x - p.x);
     entry = {
       x: p.x,
       y: p.y,
       layer: layer === 1 ? 1 : 0,
-      facing: quantizeFacing4(Math.atan2(towards.y - p.y, towards.x - p.x), 'right', 0),
+      facing: quantizeFacing4(yaw, 'right', 0),
+      ...(near.habitat ? {look:{yaw,pitch:0}} : {}),
     };
   }
   stopPlayback?.();
@@ -1346,6 +1369,9 @@ el('panel').onclick = (e) => {
   }
   if (b.dataset.siteStyle && state.model && state.siteStyle) {
     const style = b.dataset.siteStyle;
+    if ((style === 'cut') !== (state.siteStyle === 'cut')) {
+      focus = facilities(draft).find(p => p.id === state.facilityId && !p.hidden && p.habitat);
+    }
     state.siteStyle = style === 'field' || style === 'cut' ? style : 'plan';
     refresh();
     document.querySelector<HTMLButtonElement>('[data-site-style][aria-pressed=true]')?.focus({ preventScroll: true });
@@ -1356,16 +1382,16 @@ el('panel').onclick = (e) => {
     commit(editFacility(draft, state.facilityId, b.dataset.facility as 'turn' | 'toggle' | 'reset'));
     return;
   }
-  if (['locate-facility', 'look-facility', 'trial-near'].includes(b.id)) {
+  if (['locate-facility', 'look-facility', 'section-facility', 'trial-near'].includes(b.id)) {
     const pick = facilities(draft).find((p) => p.id === state.facilityId);
     if (!pick) return;
     if (b.id === 'trial-near') return startTrial({ near: pick });
     state.layers.structures = true;
-    if (b.id === 'look-facility') {
+    if (b.id === 'look-facility' || b.id === 'section-facility') {
       focus = pick;
-      state.siteStyle = draft.weather.cycle ? 'field' : undefined;
+      state.siteStyle = draft.weather.cycle ? b.id === 'section-facility' ? 'cut' : 'field' : undefined;
       view(true);
-      button('look-facility').focus({ preventScroll: true });
+      (b.id === 'section-facility' ? document.querySelector<HTMLButtonElement>('[data-site-style=cut]') : button('look-facility'))?.focus({ preventScroll: true });
       revealFacility();
     } else {
       placeTool('pan');
