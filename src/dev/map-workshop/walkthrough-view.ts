@@ -1,12 +1,13 @@
 import { metresText } from '@/config/rift-distance';
-import { skies } from './model';
+import { skies, type Field } from './model';
+import { contactsPanel, contactColour } from './contact-view';
 import type { Walkthrough } from './walkthrough';
 import { drawReference, offsetText } from './route-guide';
 import type { Vector2 } from '@/types/game-types';
 
 const time = (ms: number) => (ms / 1000).toFixed(1);
 const marker = { injury: '#ff9470', search: '#74efce', other: '#d6c1ff', trail: '#ffcd79' };
-export function visitPanel(w: Walkthrough, model: boolean) {
+export function visitPanel(w: Walkthrough, model: boolean, field: Field) {
   if (model) return '<p>试走记录在平面图上显示。</p><button id="edit">回到平面图</button>';
   const first = w.frames[0]!,
     last = w.frames[w.frames.length - 1]!;
@@ -50,7 +51,8 @@ export function visitPanel(w: Walkthrough, model: boolean) {
     '">● 翻找</span><br>' +
     '紫点表示换区或接敌，时间按试玩时钟计算。' +
     (w.cropped ? '仅保留最近一段。' : '') +
-    '约每 0.15 秒取样，距离和停留时间为估算值。记录跟随本页的这份草案，不写入导出文件。</p>'
+    '约每 0.15 秒取样，遇见巡逻时另记关键帧。距离和停留时间为估算值。记录跟随本页的这份草案，不写入导出文件。</p>' +
+    contactsPanel(w, field)
   );
 }
 
@@ -62,10 +64,33 @@ export function mountVisit(w: Walkthrough, draw: () => void, centre: (p: Vector2
   const prev = document.querySelector<HTMLButtonElement>('#walk-prev')!;
   const next = document.querySelector<HTMLButtonElement>('#walk-next')!;
   const last = w.frames.length - 1;
-  function show(i: number) {
+  const back = document.querySelector<HTMLButtonElement>('#walk-inspect')!;
+  function show(i: number, ordinal?: number) {
     const p = w.frames[i]!;
     w.index = i;
+    w.selected = ordinal;
+    const contact = ordinal === undefined ? undefined : p.contacts?.[ordinal];
+    back.hidden = !contact;
+    if (contact) {
+      const what = { read: '看清', pursuit: '追击', near: '靠近' }[contact.kind];
+      back.textContent =
+        (p.ms / 1000).toFixed(2) +
+        ' 秒 · 第 ' +
+        (contact.group + 1) +
+        ' 组 ' +
+        (contact.seat + 1) +
+        ' 号 · ' +
+        what +
+        '　↩ 记录';
+      back.style.color = contactColour[contact.kind];
+    }
     clock.value = String(i);
+    document.querySelectorAll<HTMLButtonElement>('[data-walk-moment]').forEach((b) => {
+      b.setAttribute(
+        'aria-pressed',
+        String(Number(b.dataset.walkMoment) === i && Number(b.dataset.walkContact) === ordinal),
+      );
+    });
     prev.disabled = i === 0;
     next.disabled = i === last;
     document.getElementById('walk-time')!.textContent = time(p.ms) + ' / ' + time(w.frames[last]!.ms) + ' 秒';
@@ -101,7 +126,26 @@ export function mountVisit(w: Walkthrough, draw: () => void, centre: (p: Vector2
   prev.onclick = () => jump([...w.events].reverse().find((i) => i < w.index) ?? 0);
   next.onclick = () => jump(w.events.find((i) => i > w.index) ?? last);
   document.getElementById('walk-centre')!.onclick = () => centre(w.frames[w.index]!);
-  show(w.index);
+  document.querySelectorAll<HTMLButtonElement>('[data-walk-moment]').forEach((b) => {
+    b.onclick = () => {
+      const index = Number(b.dataset.walkMoment);
+      const ordinal = Number(b.dataset.walkContact);
+      show(index, ordinal);
+      const p = w.frames[index]!,
+        subject = p.contacts![ordinal]!;
+      centre({ x: (p.x + subject.x) / 2, y: (p.y + subject.y) / 2 });
+      if (matchMedia('(max-width: 920px), (max-height: 550px)').matches) {
+        back.focus({ preventScroll: true });
+        document.getElementById('viewport')!.scrollIntoView({ block: 'center' });
+      }
+    };
+  });
+  back.onclick = () => {
+    const active = document.querySelector<HTMLButtonElement>('[data-walk-moment][aria-pressed="true"]');
+    active?.focus({ preventScroll: true });
+    active?.scrollIntoView({ block: 'center' });
+  };
+  show(w.index, w.selected);
 }
 
 export function drawVisit(g: CanvasRenderingContext2D, w: Walkthrough, scale: number, x: number, y: number) {
@@ -140,6 +184,25 @@ export function drawVisit(g: CanvasRenderingContext2D, w: Walkthrough, scale: nu
     );
   }
   const at = w.frames[w.index]!;
+  for (const [ordinal, c] of (at.contacts ?? []).entries()) {
+    if (w.selected !== undefined && ordinal !== w.selected) continue;
+    g.save();
+    g.strokeStyle = contactColour[c.kind];
+    g.lineWidth = 2;
+    g.setLineDash([4, 4]);
+    g.beginPath();
+    g.moveTo(at.x * scale, at.y * scale);
+    g.lineTo(c.x * scale, c.y * scale);
+    g.stroke();
+    g.setLineDash([]);
+    g.translate(c.x * scale, c.y * scale);
+    g.fillStyle = contactColour[c.kind];
+    g.rotate(Math.PI / 4);
+    g.fillRect(-5, -5, 10, 10);
+    g.strokeStyle = '#0c1819';
+    g.strokeRect(-5, -5, 10, 10);
+    g.restore();
+  }
   dot(at, 8, '#162628');
   dot(at, 5, at.hurt ? marker.injury : at.searched ? marker.search : marker.trail);
   g.restore();

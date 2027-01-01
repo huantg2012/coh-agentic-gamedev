@@ -452,6 +452,9 @@ function refresh() {
   el('legend').hidden = !!weatherSpot || !!routeView || state.siteStyle === 'field';
   const walk = !state.comparing && walkthroughs.get(f);
   const reviewing = state.stage === 'survey' && state.analysis === 'walk';
+  const backToWalk = button('walk-inspect');
+  backToWalk.hidden = true;
+  backToWalk.onclick = null;
   const lastWalk = button('last-walk');
   lastWalk.hidden = !walk;
   if (walk) {
@@ -460,7 +463,8 @@ function refresh() {
     lastWalk.setAttribute('aria-pressed', String(reviewing));
     if (reviewing && !model) {
       mountVisit(walk, draw, (p) => {
-        plan.locate(p, f, 2.2);
+        if (walk.selected !== undefined) plan.fit();
+        plan.locate(p, f, walk.selected === undefined ? 2.2 : 4);
         draw();
       });
     }
@@ -1134,6 +1138,13 @@ el('panel').onclick = (e) => {
     report.hidden = !report.hidden;
     b.setAttribute('aria-expanded', String(!report.hidden));
     b.textContent = report.hidden ? '对比沿途观察' : '收起路线对照';
+    return;
+  }
+  if (b.dataset.contactUnit !== undefined && !state.comparing) {
+    const group = Number(b.dataset.contactUnit);
+    selectStage('enemies',draft);
+    chooseUnit(group, 'unit-id');
+    el('unit-id').scrollIntoView({block: 'nearest'});
     return;
   }
   if ((b.dataset.watchJump || b.id === 'check-exit') && !state.comparing) {

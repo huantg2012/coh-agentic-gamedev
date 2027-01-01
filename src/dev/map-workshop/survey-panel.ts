@@ -149,7 +149,7 @@ export function surveyPanel(f: Field, s: PanelState, check: Inspection) {
     '</div>';
   if (s.analysis === 'walk') {
     const record = walkthroughs.get(f);
-    if (record) return tabs + visitPanel(record, s.model);
+    if (record) return tabs + visitPanel(record, s.model, f);
   }
   if (s.analysis === 'routes') return tabs + itinerary(check) + facilityPanel(f, s, check);
   if (s.analysis === 'pace') return tabs + rehearsalPanel(f, s, check);
