@@ -1,12 +1,13 @@
 import { RIFT_DISTRICTS } from '@/generated/rift-districts';
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { facilityParts } from '@/generation/world-study/rift-facilities';
+import { habitatBlocks } from '@/generation/world-study/rift-habitats';
 import { createRiftRelief } from '@/generation/world-study/rift-relief';
 import { buildRiftStructures, type Construction } from '@/systems/crystal/rift-structures';
 import type { Registry } from './catalog';
 
-// Inspect the standard, two-ended variant. Full tours and the map workshop
-// generate the actual floor, extended porches and rotated sites per seed.
+// Present the survey orientation on a level base. The map workshop also
+// applies the chosen placement, weather and route for a real departure.
 export default function riftSites({ add }: Pick<Registry, 'add'>) {
   for (const { worldId, name, archetype } of RIFT_DISTRICTS) {
     const policy = createRiftRelief(worldId);
@@ -29,8 +30,7 @@ export default function riftSites({ add }: Pick<Registry, 'add'>) {
       sample: Pick<Construction, 'decks' | 'structures'>,
       pitch: number,
     ) => {
-      // Keep both piers, the window and the wall in the same assembly.
-      // This preserves their handedness, occlusion and full-length UVs.
+      // Preserve the plan's five parts for inspection, including the removable canopy.
       const roots = buildRiftStructures({ ...terrain, ...sample }, true);
       add({
         id: 'rift-sites/' + worldId + '/' + key,
@@ -39,7 +39,12 @@ export default function riftSites({ add }: Pick<Registry, 'add'>) {
         source: 'src/systems/crystal/rift-structures.ts',
         context: world + ' · 地图工坊 · 裂隙设施',
         roots,
-        yaw: key === 'crossing' ? 0.39 : key === 'supply' ? -0.49 : 0.62,
+        yaw:
+          key === 'crossing'
+            ? 0.39
+            : key === 'supply'
+              ? -0.49
+              : { grove: 0.24, ridge: 0.51, inlet: -0.34 }[archetype],
         pitch,
       });
     };
@@ -58,12 +63,9 @@ export default function riftSites({ add }: Pick<Registry, 'add'>) {
       policy.building,
       {
         decks: [],
-        structures: [
-          ...parts.walls(centre, 'x', id, 40, parts.wallLength),
-          parts.roof(centre, 'x', id, 96, parts.wallLength + 16),
-        ],
+        structures: habitatBlocks({ ...centre, site: archetype, turn: 0 }, id),
       },
-      0.18,
+      { grove: 0.35, ridge: 0.28, inlet: 0.4 }[archetype],
     );
     show(
       'supply',
