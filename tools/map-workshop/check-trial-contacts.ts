@@ -79,6 +79,23 @@ assert.deepEqual(
     [2, 0],
   ],
 );
+// Match the 125 ms tolerance between qualifying samples in field-routes/observe.mjs.
+// A single invisible frame at high refresh need not end the observation.
+for (const gap of [100, 125, 126]) {
+  const follow = visitedContacts(posts);
+  const sample = (elapsedMs: number, visibility = 0.02) =>
+    follow({ elapsedMs, player, ended: false, enemies: [{ ...guard('a', -120), visibility }] });
+  for (const t of [0, 50, 100, 150]) assert.equal(sample(t), undefined);
+  assert.equal(sample(200, 0.019), undefined);
+  for (const t of [150 + gap, 300, 350]) assert.equal(sample(t), undefined);
+  const at400 = sample(400);
+  if (gap <= 125) assert.equal(at400?.[0]?.kind, 'read');
+  else {
+    assert.equal(at400, undefined);
+    for (const t of [500, 600, 675]) assert.equal(sample(t), undefined);
+    assert.equal(sample(676)?.[0]?.kind, 'read');
+  }
+}
 const disconnected = visitedContacts(posts);
 for (let t = 0; t <= 1000; t += 100) {
   const actor = guard('a', -120);
