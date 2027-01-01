@@ -1,9 +1,11 @@
+import { habitatPlan, habitatLocal, rootCanal } from './rift-habitats';
 import type { RiftBlock, RiftSurface } from './rift-surface';
 type Site = RiftSurface['districts']['archetype'];
 
 /** A framing bound, including the vane, calcified spine or suspended sail.
  * These appendages are not continuous barriers to an elevated sightline. */
 export function roofCrown(site: Site, roof: RiftBlock) {
+  if (roof.habitat) return habitatPlan(roof.habitat.site).crown;
   return roof.bottom + (site === 'grove' ? 39 : site === 'ridge' ? 46 : 30);
 }
 
@@ -38,6 +40,19 @@ export function shellBlocksRay(s: RiftSurface, x: number, z: number, h: number) 
       h > roofCrown(site, roof)
     )
       continue;
+    if (roof.habitat) {
+      const [u, v] = habitatLocal(roof.habitat, x, z);
+      // Strips above walkable space already delimit the gallery. The crest,
+      // broken mast, vane and single ribs are silhouettes, not solid walls.
+      if (site === 'ridge') {
+        const r = Math.hypot(u, v);
+        if (r <= 27 ? h <= 138 : h <= Math.min(134, 68 + 0.94 * (88 - r))) return true;
+      } else if (site === 'grove') {
+        const lateral = Math.abs(v - rootCanal(u));
+        if (h <= 54 + 25 * Math.sqrt(Math.max(0, 1 - (lateral / 43) ** 2))) return true;
+      } else if (h <= 53 + 23 * Math.max(0, 1 - Math.hypot(u + 32, v - 48) / 108)) return true;
+      continue;
+    }
     const R = Math.max(roof.sizeX, roof.sizeY) / 2,
       F = Math.min(roof.sizeX, roof.sizeY) / 2;
     if (site === 'ridge') {

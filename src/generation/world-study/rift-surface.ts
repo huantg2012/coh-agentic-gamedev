@@ -1,6 +1,7 @@
 /** Space shared by the worker, first-person scene and map workshop.
  * Horizontal coordinates are game x/y (Three x/z). All elevations use game
  * units, not renderer metres. The packed arrays have no scene ownership. */
+import type { HabitatPose } from './rift-habitats';
 import { shellBlocksRay } from './rift-canopy';
 import { TileType } from '@/types/game-types';
 import type { GeneratedRiftLayout } from '@/generation/types';
@@ -26,6 +27,8 @@ export interface RiftDeck extends OrientedPart {
   readonly name: string;
 }
 export interface RiftBlock extends OrientedPart {
+  /** Shared origin of every wall, low bank and roof strip of a drawn site. */
+  readonly habitat?: HabitatPose;
   /** A square footprint cannot encode which way the model faces. */
   readonly sideways?: true;
   /** Moving a draft wall must not regenerate its asymmetric root pattern. */
