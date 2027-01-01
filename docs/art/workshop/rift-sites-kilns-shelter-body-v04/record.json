@@ -1,0 +1,31 @@
+{
+  "model": "rift-sites/cinder-ridge/shelter",
+  "stage": "body",
+  "basedOn": "rift-sites-kilns-shelter-views-v04",
+  "title": "回火环窑 · 素模、拆顶与内部空间",
+  "note": "南面装料券内净宽 64，侧墙破口宽 48。检查运炭轨在封闭火膛前终止，环轨带人绕行。拆除叠涩窑肩保留炉盖和箅门。炉背视线可沿长弧看见破口和偏置的二次添火口，门外的人看不穿炉心。侧口的断砖和炉渣退在两肩。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "入场面与体量"
+    },
+    {
+      "file": "back.png",
+      "name": "背面构造"
+    },
+    {
+      "file": "section.png",
+      "name": "拆顶俯视"
+    },
+    {
+      "file": "inside.png",
+      "name": "站立视高"
+    },
+    {
+      "file": "body.glb",
+      "name": "不带材质的五分件素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T18:35:05.000Z"
+}

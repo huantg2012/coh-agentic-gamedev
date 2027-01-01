@@ -1,0 +1,31 @@
+{
+  "model": "rift-sites/crystal-fibre/shelter",
+  "stage": "body",
+  "basedOn": "rift-sites-grove-shelter-views-v05",
+  "title": "鲸根分水闸 · 素模、拆顶与内部空间",
+  "note": "鲸根顺弯道跨在护岸之间，根拱脚落在靠水一侧。入水面核对测潮尺、回收滤篮和分水墩，背面核对内收的旧泄水管。拆去根拱后检查两汊分离，左汊出水口在侧方，右汊沿低岸向后。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "入场面与体量"
+    },
+    {
+      "file": "back.png",
+      "name": "背面构造"
+    },
+    {
+      "file": "section.png",
+      "name": "拆顶俯视"
+    },
+    {
+      "file": "inside.png",
+      "name": "站立视高"
+    },
+    {
+      "file": "body.glb",
+      "name": "不带材质的五分件素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T18:43:03.000Z"
+}

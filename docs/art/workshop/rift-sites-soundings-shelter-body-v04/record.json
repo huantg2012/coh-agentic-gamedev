@@ -1,0 +1,31 @@
+{
+  "model": "rift-sites/ruptured-film/shelter",
+  "stage": "body",
+  "basedOn": "rift-sites-soundings-shelter-views-v04",
+  "title": "裂舷捕鲸船 · 素模、拆顶与内部空间",
+  "note": "宽破舷落在艉舱，断艉只留一人宽的缺口。卸下兜水膜可同时看见两道水密隔板、裸露甲板和三段舱底。进深路线在第一扇隔板后向前折返，再从船首背舷出去。水密轮、测深铅锤、船首滑缆和生长贝壳不占用通道。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "入场面与体量"
+    },
+    {
+      "file": "back.png",
+      "name": "背面构造"
+    },
+    {
+      "file": "section.png",
+      "name": "拆顶俯视"
+    },
+    {
+      "file": "inside.png",
+      "name": "站立视高"
+    },
+    {
+      "file": "body.glb",
+      "name": "不带材质的五分件素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T18:37:46.000Z"
+}
