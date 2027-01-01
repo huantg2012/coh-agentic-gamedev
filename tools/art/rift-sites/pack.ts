@@ -3,7 +3,7 @@
  * per map and preserves each glTF JPEG byte for byte. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { stocks } from './studio/design';
+import { stocks } from '../../../src/systems/crystal/sites/design';
 
 const [, , dest, stage = 'review'] = process.argv;
 if (!dest) throw Error('Pass the path for the material library');

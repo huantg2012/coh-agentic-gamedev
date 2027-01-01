@@ -1,3 +1,4 @@
+import { flueHeight } from '@/generation/world-study/rift-canopy';
 import type { P, Room, SiteTool, V } from '../design';
 import {
   black,
@@ -88,7 +89,7 @@ function slope(w: number, d: number, side: number, h: number) {
     const x = side % 2 === 0 ? (2 * u - 1) * w * a : w * a;
     const v = side % 2 === 0 ? d * a : (1 - 2 * u) * d * a;
     const k = t + ((1 - t) * 17) / Math.hypot(x, v);
-    return [x * k, v * k, h + 26.25 - 22.8 * Math.pow(t, 0.78) + y];
+    return [x * k, v * k, flueHeight(t, h) + y];
   };
   return { length, point };
 }

@@ -22,11 +22,18 @@ export async function loadCrystalModels(
   titan?: TitanRules['kind'],
 ): Promise<ModelBank> {
   signal?.throwIfAborted();
-  const { loadRemnants, prepareKeeper } = await import('./runtime');
+  const [{ loadRemnants, prepareKeeper }, { prepareSiteTextures }] = await Promise.all([
+    import('./runtime'),
+    import('./rift-structures'),
+  ]);
   signal?.throwIfAborted();
   // Normally this reuses the boot promise. If boot fell back to the older
   // figure after a timeout, recover the full skeleton alongside the hands.
-  const [models] = await Promise.all([loadRemnants(signal, world, onProgress, titan), prepareKeeper()]);
+  const [models] = await Promise.all([
+    loadRemnants(signal, world, onProgress, titan),
+    prepareKeeper(),
+    prepareSiteTextures(),
+  ]);
   signal?.throwIfAborted();
   return models;
 }

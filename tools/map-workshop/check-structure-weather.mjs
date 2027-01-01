@@ -19,9 +19,9 @@ try {
       import { RIFT_DISTRICTS } from '/src/generated/rift-districts';
       import { createRiftRelief } from '/src/generation/world-study/rift-relief';
       import { facilityParts } from '/src/generation/world-study/rift-facilities';
-      import { buildRiftStructures, bindStructureWeather } from '/src/systems/crystal/rift-structures';
+      import { buildRiftStructures, bindStructureWeather, prepareSiteTextures } from '/src/systems/crystal/rift-structures';
       import { groundMaterial, groundRain } from '/src/systems/crystal/forest';
-      window.fixture = { T, RIFT_DISTRICTS, createRiftRelief, facilityParts, buildRiftStructures, bindStructureWeather, groundMaterial, groundRain };
+      window.fixture = { T, RIFT_DISTRICTS, createRiftRelief, facilityParts, buildRiftStructures, bindStructureWeather, prepareSiteTextures, groundMaterial, groundRain };
     </script>`);
   const entry = relative(process.cwd(), file);
   server = await createServer({
@@ -42,7 +42,8 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(new URL(entry, server.resolvedUrls.local[0]).href);
   assert.deepEqual(errors, []);
-  const readings = await page.evaluate(() => {
+  const readings = await page.evaluate(async () => {
+    await window.fixture.prepareSiteTextures();
     const { T, RIFT_DISTRICTS, createRiftRelief, facilityParts, buildRiftStructures, bindStructureWeather } = window.fixture;
     const renderer = new T.WebGLRenderer({ antialias: false });
     const gl = renderer.getContext();
@@ -53,7 +54,7 @@ try {
     const sun = new T.DirectionalLight(0xffe1bd, 2.3);
     sun.position.set(-.8, 1, .43);
     scene.add(sun, new T.HemisphereLight(0xf5ffff, 0xeed7c9, 1.15));
-    function sample(x, z, y, target, offset = 0, calls = 3) {
+    function sample(x, z, y, target, offset = 0, calls = scene.children.filter(child => child.isMesh).length) {
       camera.position.set(x, y, z + offset);
       camera.lookAt(x, target, z);
       renderer.render(scene, camera);
@@ -87,23 +88,33 @@ try {
           ...parts.walls(hall, 'x', 'hall', 40, parts.wallLength),
           parts.roof(hall, 'x', 'hall', 96, parts.wallLength + 16),
           parts.supply({ x: 428, y: 290, sizeX: 48, sizeY: 16 }, 'open'),
-          // Two trial covers use exactly the same material as the outdoor sample.
-          ...[hall.y, 96].map(y => ({ x: hall.x, y, kind: 'cover', place: 'trial', height: 23, bottom: 0, sizeX: 32, sizeY: 24 })),
         ],
       });
-      // Force all three batches into the pass, even for the close cargo view.
-      for (const m of meshes) m.frustumCulled = false;
+      // The building, load and bridge have independent culling bounds.
+      // Position the overhead view above even the tallest roof ornament.
+      const bounds = new T.Box3();
+      for (const m of meshes) {
+        m.frustumCulled = false;
+        bounds.expandByObject(m);
+      }
       scene.add(...meshes);
       const views = {
         tread: [192, 96, 78, 46],
-        roof: [192, 290, 92, policy.wallHeight + 3],
+        // A 24×10.5 patch at the exact centre looks straight down
+        // the open kiln flue. Place the sample on the front roof pitch.
+        roof: [192, 321, bounds.max.y + 10, policy.wallHeight + 3],
         supply: [428, 290, 56, policy.coverHeight],
-        inside: [192, 290, 36, 23],
-        below: [192, 96, 36, 23],
+        // Inspect the actual sheltered sill and the deck near its pier.
+        inside: [192, 330, 36, policy.coverHeight],
+        below: [224, 96, 14, 41],
         ceiling: [192, 290, 35, policy.wallHeight],
         underside: [192, 96, 35, 41],
       };
-      const dry = Object.values(views).map(v => sample(...v));
+      const dry = Object.entries(views).map(([name, view]) => {
+        const pixels = sample(...view);
+        if (!pixels.some((v, i) => i % 4 !== 3 && v)) throw Error(worldId + ' empty view ' + name);
+        return pixels;
+      });
       const update = bindStructureWeather(meshes);
       const read = () => Object.values(views).map(v => sample(...v));
       const compareToDry = () => Object.fromEntries(read().map((pixels, i) =>

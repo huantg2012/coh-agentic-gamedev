@@ -4,9 +4,9 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { carve, type Fit, type Cast } from './studio/model';
-import { stocks, type SiteDesign } from './studio/design';
-import { colour, surfaces } from './studio/stock';
+import { carve, type Fit, type Cast } from '../../../src/systems/crystal/sites/model';
+import { stocks, type SiteDesign } from '../../../src/systems/crystal/sites/design';
+import { colour, surfaces } from '../../../src/systems/crystal/sites/stock';
 
 export const sites = {
   grove: { length: 96, roofLength: 112, depth: 96, height: 57, sill: 18 },
@@ -182,7 +182,7 @@ function study(g: Glb, c: Cast, world: Shape) {
   return [{ attributes, indices: g.field(ix, 1), material: 0 }];
 }
 async function save(world: Shape, key: ObjectName, folder: string) {
-  const design: SiteDesign = (await import('./studio/' + world + '/index.ts')).default;
+  const design: SiteDesign = (await import('../../../src/systems/crystal/sites/' + world + '/index.ts')).default;
   const now = performance.now();
   const parts = carve(design, key === 'shelter' ? sites[world] : key);
   const ms = Math.round(performance.now() - now);

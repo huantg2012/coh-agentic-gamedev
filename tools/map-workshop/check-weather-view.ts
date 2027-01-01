@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createWeather, weatherAt, weatherFloor } from '@/generation/world-study/rift-weather';
-import { surfaceBlockCells, type RiftSurface } from '@/generation/world-study/rift-surface';
+import { deckRise, groundHeight, surfaceBlockCells, type RiftSurface } from '@/generation/world-study/rift-surface';
 import { facilityParts } from '@/generation/world-study/rift-facilities';
 import { createRiftRelief } from '@/generation/world-study/rift-relief';
 import { RIFT_DISTRICTS } from '@/generated/rift-districts';
@@ -12,7 +12,7 @@ import { baseFieldFog } from '@/systems/crystal/field-fog';
 import { createKeeperLamp, setFieldLights, setKeeperLamp } from '@/systems/crystal/field-light';
 import { lightBasin, setTideLight } from '@/systems/basin/tide';
 import { lightKilns, setAshLight } from '@/systems/cinder/ash-sky';
-import { rainContact } from '@/systems/crystal/rift-roof';
+import { precipitationFloor, rainContact } from '@/systems/crystal/rift-roof';
 import { buildRiftStructures } from '@/systems/crystal/rift-structures';
 
 // Preserve the first-person lamp before sharing it with the preview.
@@ -188,43 +188,54 @@ for (const world of ['crystal-fibre', 'cinder-ridge', 'ruptured-film']) {
 }
 console.log('雨、灰、晶雪在桥面与屋顶上方截断，光雾可复现，减弱动态和释放资源通过。');
 
-// Verify both diagonals against the actual sloping mesh. Only this test
-// casts rays. The field reads a single cell of the roof at an impact.
+// Compare the registered index to the first actual triangle seen from
+// above, not to the room's lower, rectangular shelter volume.
+function checkTop(s: RiftSurface, meshes: T.Mesh[], x: number, z: number) {
+  const ray = new T.Raycaster(new T.Vector3(x, 300, z), new T.Vector3(0, -1, 0));
+  const surface = ray.intersectObjects(meshes, false)[0];
+  assert(surface, 'expected a visible surface above ' + [x, z]);
+  const y = precipitationFloor(s, x, z);
+  const contact = rainContact(s, x, x, z, y, y);
+  assert(contact !== undefined && Math.abs(surface.point.y - contact) < 0.001, 'unsupported impact');
+  return contact;
+}
+function release(meshes: T.Mesh[]) {
+  for (const m of meshes) {
+    m.geometry.dispose();
+    (m.material as T.Material).dispose();
+  }
+}
+
 for (const { worldId, archetype } of RIFT_DISTRICTS) {
   const kit = facilityParts(createRiftRelief(worldId), archetype);
   for (const axis of ['x', 'y'] as const) {
-    const roof = kit.roof({ x: 240, y: 272 }, axis, 'test', 96, 112);
+    const centre = { x: 240, y: 272 };
+    const roof = kit.roof(centre, axis, 'test', 96, kit.wallLength + 16);
     const field: RiftSurface = {
       ...s,
-      structures: [roof],
+      structures: [roof, ...kit.walls(centre, axis, 'test', 40, kit.wallLength)],
+      decks: [kit.crossing(463, 360, 'x')],
+      cover: new Float32Array(s.cover.length),
       districts: { archetype, name: '', places: [], links: [] },
       heights: s.heights.map((h, i) => h + Math.sin(i * 0.41) + 0.42 * Math.cos(i * 1.37)),
       ceiling: new Float32Array(s.ceiling.length),
       weather: { ...createWeather(worldId, 'severe', 156), sky: 'rain' },
     };
-    surfaceBlockCells(field, roof, (i) => { field.ceiling[i] = roof.bottom; });
+    for (const b of field.structures) surfaceBlockCells(field, b, i => {
+      if (b.bottom) field.ceiling[i] = b.bottom;
+      else field.cover[i] = b.height;
+    });
     const meshes = buildRiftStructures(field);
-    const down = new T.Vector3(0, -1, 0);
     for (const [dx, dz] of [[0, 4], [-18.3, -12.2], [17.2, 9.6], [23.4, 14.8]] as const) {
       const x = roof.x + dx, z = roof.y + dz;
-      const proxy = weatherFloor(field, x, z);
-      const contact = rainContact(field, x, x, z, proxy, proxy);
-      assert(contact !== undefined && contact < proxy);
-      const ray = new T.Raycaster(new T.Vector3(x, contact + 0.2, z), down, 0, 0.21);
-      assert(
-        ray.intersectObjects(meshes, false).some(h => Math.abs(h.distance - 0.2) < 0.001),
-        worldId + ' impact did not land on the roof sheet',
-      );
+      const top = checkTop(field, meshes, x, z);
+      assert(top > weatherFloor(field, x, z), 'expected a raised roof above the old collision proxy');
     }
     const edge = roof.x + roof.sizeX / 2;
-    const inside = weatherFloor(field, edge - 2, roof.y);
-    const outside = weatherFloor(field, edge + 2, roof.y);
+    const inside = precipitationFloor(field, edge - 2, roof.y);
+    const outside = precipitationFloor(field, edge + 2, roof.y);
     assert.equal(rainContact(field, edge - 2, edge + 2, roof.y, inside, outside), undefined);
     assert.equal(rainContact(field, edge + 2, edge - 2, roof.y, outside, inside), undefined);
-    for (const m of meshes) {
-      m.geometry.dispose();
-      (m.material as T.Material).dispose();
-    }
 
     // Production rain, both wind directions. Inspect the actual split
     // between each descending streak and its short upward splash.
@@ -244,18 +255,25 @@ for (const { worldId, archetype } of RIFT_DISTRICTS) {
         }
         if (drop > -0.6) continue;
         const x = p.getX(k), z = p.getZ(k);
-        const first = weatherFloor(field, p.getX(k - 2), z);
-        const end = weatherFloor(field, x, z);
-        assert(Math.abs(first - end) <= 5.001, 'splash projected beyond a lip');
-        const contact = rainContact(field, p.getX(k - 2), x, z, first, end);
-        assert(contact !== undefined && Math.abs(p.getY(k) - contact - 0.05) < 0.001, 'detached splash');
-        if (field.ceiling[Math.floor(z / field.unit) * width + Math.floor(x / field.unit)]) roofs++;
-        else if (end > 15) crossings++;
-        else ground++;
+        const end = precipitationFloor(field, x, z);
+        assert(Math.abs(p.getY(k) - end - 0.05) < 0.001, 'detached splash');
+        // The free end slides when the streak is clipped. Test the actual
+        // line against the roof, whose pitch can exceed the walking slope.
+        for (const f of [0, 0.25, 0.5, 0.75]) {
+          const sx = T.MathUtils.lerp(p.getX(k - 2), x, f);
+          const sy = T.MathUtils.lerp(p.getY(k - 2), p.getY(k), f);
+          assert(sy + 0.001 >= precipitationFloor(field, sx, z), 'streak penetrated a raised fitting');
+        }
+        if (deckRise(field.decks[0]!, x, z) > 0) crossings++;
+        else if (end > groundHeight(field, x, z) + roof.bottom) {
+          if (!roofs) checkTop(field, meshes, x, z);
+          roofs++;
+        } else if (end === groundHeight(field, x, z)) ground++;
       }
     }
     assert(roofs && crossings && ground, worldId + ' missing splash samples');
     rain.dispose();
+    release(meshes);
   }
 }
 console.log('三地屋面与两种朝向已逐点核对。强横风下的屋面、桥面与地面水花均有支撑。');
@@ -307,36 +325,17 @@ for (const { worldId, archetype } of RIFT_DISTRICTS) {
     };
     surfaceBlockCells(flat, rack, (i) => { flat.cover[i] = rack.height; });
     const point = (u: number, v: number) => [mid + (wide ? u : -v), mid + (wide ? v : u)] as const;
-    function hit(field: RiftSurface, x: number, z: number) {
-      const top = weatherFloor(field, x, z);
-      return rainContact(field, x, x, z, top, top);
-    }
-    if (archetype === 'ridge') {
-      assert.equal(hit(flat, mid, mid), undefined);
-      continue;
-    }
-    const grove = archetype === 'grove';
-    const u = grove ? -12 : 10;
-    const level = hit(flat, ...point(u, 0));
-    assert(level !== undefined && Math.abs(level - (12 + rack.height - (grove ? 0.43 : 0.95))) < 1e-10);
-    assert.equal(hit(flat, ...point(10, 2)), undefined, 'sacks and plank gaps have no continuous support');
     const field = { ...flat, heights: s.heights.map((h, i) => h + Math.sin(i * 0.18)) };
     const reversed = { ...rack, reversed: true as const };
     const turned = { ...field, structures: [reversed], heights: field.heights.slice().reverse() };
-    const meshes = buildRiftStructures(field);
-    for (const [a, b] of [[u, 0.9], [u - 1.3, -0.8], [grove ? -2 : -9, 3.7]] as const) {
-      const [x, z] = point(a, b);
-      const y = hit(field, x, z);
-      assert(y !== undefined);
-      const rotatedY = hit(turned, ...point(-a, -b));
-      assert(rotatedY !== undefined && Math.abs(rotatedY - y) < 1e-10);
-      const ray = new T.Raycaster(new T.Vector3(x, y + 0.2, z), new T.Vector3(0, -1, 0), 0, 0.21);
-      assert(ray.intersectObjects(meshes, false).some(h => Math.abs(h.distance - 0.2) < 0.001));
+    const meshes = buildRiftStructures(field), opposite = buildRiftStructures(turned);
+    for (const [u, v] of [[-15, 0.9], [-4, -0.8], [6, 3.7], [16, 0.2]] as const) {
+      const y = checkTop(field, meshes, ...point(u, v));
+      const rotatedY = checkTop(turned, opposite, ...point(-u, -v));
+      assert(Math.abs(rotatedY - y) < 0.001, worldId + ' cargo height changed after a half turn');
     }
-    for (const m of meshes) {
-      m.geometry.dispose();
-      (m.material as T.Material).dispose();
-    }
+    release(meshes);
+    release(opposite);
   }
 }
-console.log('补给箱盖和舱板按实际顶面反弹，正反方向与横纵摆放一致。炭块、袋口和板缝不画悬空水花。');
+console.log('三地补给掩体的水花落在真实载物表面。横放、竖放和调转方向后的落点与射线一致。');

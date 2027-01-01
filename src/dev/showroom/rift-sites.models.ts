@@ -23,39 +23,15 @@ export default function riftSites({ add }: Pick<Registry, 'add'>) {
     };
     const world = R100_NATIVE_WORLDS.find((w) => w.id === worldId)!.label;
     const supplyNames = { grove: '编根补给筐', ridge: '窑砖炭槽', inlet: '系缆补给架' };
-    const labels: Record<string, string> = {
-      wall: '实墙',
-      post: '端柱',
-      cover: '低窗台',
-      roof: '屋面',
-      supply: '围挡',
-      'rift/thresholds': '发光嵌件',
-      'rift/crossing': '桥面',
-      'rift/cargo': '载物与绑缚',
-    };
     const show = (
       key: string,
       title: string,
       sample: Pick<Construction, 'decks' | 'structures'>,
       pitch: number,
     ) => {
-      // Reuse the field builder, keeping each assembly selectable in the
-      // parts list without adding draw calls to the entire level.
-      const roots = sample.decks.length
-        ? buildRiftStructures({ ...terrain, ...sample })
-        : sample.structures.flatMap((part, i) => {
-            const pieces = buildRiftStructures(
-              { ...terrain, decks: [], structures: [part] },
-              part.kind === 'supply',
-            );
-            for (const mesh of pieces) {
-              if (mesh.name === 'rift/facilities')
-                mesh.name = labels[part.kind] + (part.kind === 'post' ? ' ' + (i - 1) : '');
-            }
-            return pieces;
-          });
-      for (const mesh of roots)
-        mesh.name = labels[mesh.name] ?? (mesh.name === 'rift/facilities' ? '桥台与栏杆' : mesh.name);
+      // Keep both piers, the window and the wall in the same assembly.
+      // This preserves their handedness, occlusion and full-length UVs.
+      const roots = buildRiftStructures({ ...terrain, ...sample }, true);
       add({
         id: 'rift-sites/' + worldId + '/' + key,
         name: title,
@@ -63,7 +39,7 @@ export default function riftSites({ add }: Pick<Registry, 'add'>) {
         source: 'src/systems/crystal/rift-structures.ts',
         context: world + ' · 地图工坊 · 裂隙设施',
         roots,
-        yaw: 0.68,
+        yaw: key === 'crossing' ? 0.39 : key === 'supply' ? -0.49 : 0.62,
         pitch,
       });
     };

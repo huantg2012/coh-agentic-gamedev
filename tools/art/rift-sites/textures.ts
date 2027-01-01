@@ -3,8 +3,8 @@
 import sharp from 'sharp';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { stocks, type Stock } from './studio/design';
-import { surfaces } from './studio/stock';
+import { stocks, type Stock } from '../../../src/systems/crystal/sites/design';
+import { surfaces } from '../../../src/systems/crystal/sites/stock';
 
 const size = 512;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));

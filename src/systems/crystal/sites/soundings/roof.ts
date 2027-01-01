@@ -1,3 +1,4 @@
+import { hullHeight as roofHeight } from '@/generation/world-study/rift-canopy';
 import type { P, Room, SiteTool, V } from '../design';
 import { crust, tooth } from './calcification';
 import {
@@ -27,11 +28,6 @@ import {
 
 /** Water is stopped by a continuous half-elliptic vault beneath the
  * overlapping boards. A short level eave closes both outer edges. */
-export function roofHeight(v: number, depth: number, height = 50) {
-  const radius = depth / 2 - 3.2;
-  return height + 3.1 + 11.6 * Math.sqrt(Math.max(0, 1 - (v / radius) ** 2));
-}
-
 function vault(s: SiteTool, { height: h, roofLength, depth, length }: Room) {
   const r = roofLength / 2,
     d = depth / 2,

@@ -1,3 +1,4 @@
+import { slateHeight } from '@/generation/world-study/rift-canopy';
 import type { P, Room, SiteTool, V } from '../design';
 import { add, blade, heart, noise, rosette, split, vein, vine, wet } from './fibres';
 import { black, iron, oak, rust, tar, timber } from './waterworks';
@@ -17,12 +18,7 @@ export function canopy(s: SiteTool, room: Room) {
     F = room.depth / 2,
     H = room.height;
   const ridge = -0.31 * F;
-  const eave = (u: number) => 3.52 + 0.47 * Math.sin(u * 0.12) + 0.00134 * Math.max(0, u) ** 2;
-  const profile = (u: number) => 14.9 + 19.76 * ((u + R) / (2 * R)) ** 5 - 4.95 * Math.min(0, u / R) ** 2;
-  const height = (u: number, v: number) => {
-    const k = 1 - (v < ridge ? (ridge - v) / (F + ridge) : (v - ridge) / (F - ridge));
-    return H + eave(u) + (profile(u) - eave(u)) * (k * 0.82 + 0.18 * k * k);
-  };
+  const height = (u: number, v: number) => slateHeight(u, v, R, F, H);
   const at = (u: number, v: number, bias = 0): V => [u, v, height(u, v) + bias];
   // The bearing and the upper shingled shell are distinct. Cross members
   // and the underside of the planking remain readable from eye height.
