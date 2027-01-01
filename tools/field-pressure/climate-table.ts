@@ -1,8 +1,4 @@
-import {
-  climateError,
-  columns,
-  type RiftClimate,
-} from '../../src/generation/world-study/rift-climate.ts';
+import type { RiftClimate } from '../../src/generation/world-study/rift-climate.ts';
 import {
   lstatSync,
   mkdirSync,
@@ -17,35 +13,72 @@ import {
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-export function climateRows(text: string) {
+const header = 'worldId,name,sky,low,medium,severe,light,fog,intensity,wind,period,swing,mask';
+const localSky = new Map<string, RiftClimate['sky']>([
+  ['crystal-fibre', 'snow'],
+  ['cinder-ridge', 'ash'],
+  ['ruptured-film', 'rain'],
+]);
+
+function integer(cell: string, min: number, max: number) {
+  if (!/^\d+$/.test(cell) || +cell < min || +cell > max) throw Error('天气数值超出范围 ' + cell);
+  return +cell;
+}
+function range(cell: string, min = 0, max = 100): [number, number] {
+  const [a, b = a, ...extra] = cell.split('..');
+  if (extra.length) throw Error('天气范围格式有误 ' + cell);
+  const start = integer(a!, min, max);
+  return [start, integer(b!, start, max)];
+}
+
+export function climateRows(text: string): RiftClimate[] {
   const [head, ...lines] = text.trimEnd().split(/\r?\n/);
-  if (head !== columns.join(',') || lines.length !== 9) throw Error('天气表需要三地九档。');
+  if (head !== header) throw Error('天气表字段有误。');
   const seen = new Set<string>();
-  return lines.map((line) => {
+  const rows = lines.map((line): RiftClimate => {
     const cells = line.split(',');
-    if (cells.length !== columns.length) throw Error('天气表列数不符。');
-    const row = Object.fromEntries(
-      columns.map((key, i) => {
-        const value = cells[i]!;
-        if (i < 3) return [key, value];
-        if (!/^-?\d+$/.test(value)) throw Error('天气数值须为整数。');
-        return [key, +value];
-      }),
-    ) as unknown as RiftClimate;
-    const error = climateError(row);
-    if (error) throw Error(error);
-    const id = row.worldId + '/' + row.grade;
-    if (seen.has(id)) throw Error('天气重复 ' + id);
+    if (cells.length !== header.split(',').length) throw Error('天气表列数不符。');
+    const [worldId, name, sky] = cells;
+    const effect = localSky.get(worldId!);
+    if (!effect || (sky !== 'clear' && sky !== effect)) throw Error('天气与地区不符 ' + line);
+    const id = worldId + '/' + name;
+    if (!name || !/^[\u4e00-\u9fff]{1,8}$/u.test(name) || seen.has(id)) throw Error('天气名有误或重复 ' + id);
     seen.add(id);
+    const row: RiftClimate = {
+      worldId: worldId!, name, sky,
+      low: integer(cells[3]!, 0, 100),
+      medium: integer(cells[4]!, 0, 100),
+      severe: integer(cells[5]!, 0, 100),
+      light: range(cells[6]!),
+      fog: range(cells[7]!),
+      intensity: range(cells[8]!),
+      wind: range(cells[9]!),
+      period: range(cells[10]!, 12, 120),
+      swing: range(cells[11]!, 0, 50),
+      mask: integer(cells[12]!, 0, 25),
+    };
+    if (row.intensity[0] < row.swing[1] || row.intensity[1] + row.swing[1] > 100)
+      throw Error(id + ' 的强度起伏超出 0 到 100。');
+    if (sky === 'clear' ? row.intensity[1] > 0 || row.mask > 0 : row.intensity[0] === 0)
+      throw Error(id + ' 的降水与脚步掩蔽不符。');
     return row;
   });
+  for (const world of localSky.keys()) {
+    const group = rows.filter((row) => row.worldId === world);
+    for (const grade of ['low', 'medium', 'severe'] as const) {
+      const candidates = group.filter((row) => row[grade] > 0);
+      if (candidates.length < 2 || candidates.reduce((n, row) => n + row[grade], 0) !== 100)
+        throw Error(world + ' ' + grade + ' 至少需要两种天气，概率之和须为 100%。');
+    }
+  }
+  return rows;
 }
 
 export function climateSource(rows: RiftClimate[]) {
   return (
     '// GENERATED from data/rift-weather.csv by tools/field-pressure/weather.mjs.\n' +
     'export const RIFT_WEATHER = ' +
-    JSON.stringify(rows, null, 2) +
+    '[\n' + rows.map((row) => '  ' + JSON.stringify(row) + ',').join('\n') + '\n]' +
     ' as const;\n'
   );
 }

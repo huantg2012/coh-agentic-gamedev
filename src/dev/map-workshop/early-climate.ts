@@ -1,5 +1,5 @@
 import type { PollutionGrade } from '@/generation/world-study/pollution-grade';
-import type { RiftClimate } from '@/generation/world-study/rift-climate';
+import type { RiftWeather } from '@/generation/world-study/rift-weather';
 
 // Frozen from 25f51f269:data/rift-weather.csv. The first revision-16 editor
 // saved the edited weather only. Phase had no table offset until 452cf0e79
@@ -17,9 +17,15 @@ const rows = [
   ['ruptured-film', 'severe', 'rain', 65, 23, 55, 36, 32, 33, 20],
 ] as const;
 
-export function earlyDraftClimate(worldId: string, grade: PollutionGrade): RiftClimate | undefined {
+export function earlyDraftWeather(worldId: string, grade: PollutionGrade, seed: number): RiftWeather {
   const row = rows.find(([id, level]) => id === worldId && level === grade);
-  if (!row) return;
+  if (!row) throw Error('无法恢复旧版草案的天气。');
   const [, , sky, light, fog, intensity, wind, period, swing, mask] = row;
-  return { worldId, grade, sky, light, fog, intensity, wind, period, swing, mask, offset: 0 };
+  let k = Math.imul(seed ^ (seed >>> 16), 0x7feb352d);
+  k = Math.imul(k ^ (k >>> 15), 0x846ca68b);
+  const phase = ((k ^ (k >>> 16)) >>> 0) % 100;
+  return {
+    sky, light, fog, intensity, wind: k < 0 ? -wind : wind,
+    cycle: { period, phase, swing, mask },
+  };
 }

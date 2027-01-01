@@ -176,11 +176,12 @@ export function createEarlyWorkshopRecipe(worldId: string, seed: number, grade: 
   return { ...frozen, package: { ...pack, dependencyHash: dependencyHash(frozen, pack.materials, 15) } };
 }
 
-/** Normal departures use the validated production revision, including worlds
- * that also have an experimental native-spatial authoring definition. */
-export function createR100ProductionRecipe(worldId: string, seed: number, grade: PollutionGrade): WorldProductionRecipeV3 {
+/** Live departures provide a second draw for the weather. Seed-only map
+ * tools can still reconstruct the same example without consuming entropy. */
+export function createR100ProductionRecipe(worldId: string, seed: number, grade: PollutionGrade,
+  weatherSeed = seed): WorldProductionRecipeV3 {
   return R100_NATIVE_WORLDS.some(world=>world.id===worldId&&world.enabled)
-    ? supportsFirstPerson(worldId) ? createR100EnvironmentRecipe(worldId, seed, grade, undefined, grade === 'severe' ? 3 : 1)
+    ? supportsFirstPerson(worldId) ? createR100EnvironmentRecipe(worldId, seed, grade, createWeather(worldId, grade, weatherSeed), grade === 'severe' ? 3 : 1)
       : createR100AutomaticRecipe(worldId, seed, grade, false, true)
     : withEnemyAppearance(createR100Recipe(worldId, seed, grade, false));
 }
@@ -244,8 +245,9 @@ function createR100Recipe(worldId: string, seed: number, grade: PollutionGrade, 
   return structuredClone({ ...frozen, package: { id: `r100-${worldId}`, algorithm: 'r100-native', version: 3, algorithmRevision,
     materials, dependencyHash: dependencyHash(frozen, materials, algorithmRevision), grade } });
 }
-export function selectR100ProductionRecipe(seed: number, grade: PollutionGrade, history?: RiftWorldHistory): WorldProductionRecipeV3 {
-  return createR100ProductionRecipe(selectR100WorldId(seed, history), seed, grade);
+export function selectR100ProductionRecipe(seed: number, grade: PollutionGrade, history?: RiftWorldHistory,
+  weatherSeed = seed): WorldProductionRecipeV3 {
+  return createR100ProductionRecipe(selectR100WorldId(seed, history), seed, grade, weatherSeed);
 }
 /** Validate the saved data, not today's whole catalog. This is the key distinction
  * between frozen v3 recovery and a silently recompiled current-world recipe. */

@@ -22,16 +22,14 @@ export interface RiftWeather {
 
 let climates: readonly RiftClimate[] = RIFT_WEATHER;
 
-/** A development table update affects only new requests. Neither a live
- * expedition nor the editable draft may be reset by hot replacement. */
-export function currentClimate(world: string, grade: PollutionGrade) {
-  const row = climates.find((v) => v.worldId === world && v.grade === grade);
-  if (!row) throw Error('没有对应的裂隙天气配置。');
-  return row;
+/** Only authoring tools and new requests consult the catalog. Do not read
+ * this on recovery or from the per-frame weather effects. */
+export function weatherOptions(world: string) {
+  return climates.filter((row) => row.worldId === world);
 }
 
-export function createWeather(world: string, grade: PollutionGrade, seed: number): RiftWeather {
-  return sampleClimate(currentClimate(world, grade), seed);
+export function createWeather(world: string, grade: PollutionGrade, weatherSeed: number): RiftWeather {
+  return sampleClimate(weatherOptions(world), grade, weatherSeed);
 }
 
 if (import.meta.hot) {

@@ -1,3 +1,4 @@
+import { linkedWeatherSeed } from '@/generation/world-study/rift-climate';
 import { supportsFirstPerson } from '@/generation/world-study/first-person';
 import { validAISurfacePose } from '@/systems/ai/runtime-state';
 import { validSurfaceLayer } from '@/generation/world-study/rift-surface';
@@ -132,20 +133,22 @@ async function prepareGeneratedLayout(input: RiftGenerationInput, options: Proce
   return actual;
 }
 
-/** Freeze the chosen world and one random layout before the cancellable wait. */
+/** Draw the map and an independent weather seed once, before the worker,
+ * assets or any generation retries can consume the frozen request. */
 export async function prepareProceduralDeparture(options: ProceduralPreparationOptions & {
   readonly worldId?: string;
   readonly onLayoutReady?: () => void;
   readonly prepareAssets?: (recipe: WorldProductionRecipeV3) => Promise<void>;
 } = {}): Promise<RiftCheckpoint['identity']> {
   throwIfCancelled(options.signal);
-  const values = new Uint32Array(1); crypto.getRandomValues(values);
+  const values = crypto.getRandomValues(new Uint32Array(2));
   const query = import.meta.env?.DEV && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const preview = query?.get('rift');
+  const weatherSeed = linkedWeatherSeed(query) ?? values[1]!;
   const destination = options.worldId ?? (supportsFirstPerson(preview) ? preview : undefined);
   const generation = destination
-    ? createR100ProductionRecipe(destination, Number(query?.get('seed') ?? values[0]), options.pollutionGrade ?? 'low')
-    : selectR100ProductionRecipe(values[0]!, options.pollutionGrade ?? 'low', options.worldHistory);
+    ? createR100ProductionRecipe(destination, Number(query?.get('seed') ?? values[0]), options.pollutionGrade ?? 'low', weatherSeed)
+    : selectR100ProductionRecipe(values[0]!, options.pollutionGrade ?? 'low', options.worldHistory, weatherSeed);
   // Asset selection only needs the frozen recipe. Geometry validation and
   // fetching can overlap, but neither alone admits a departure.
   const [identity] = await Promise.all([
@@ -191,8 +194,8 @@ export function withPreparedProceduralRecovery<T>(identity: RiftCheckpoint['iden
   try { return action(); } finally { requiredPreparedKey = previous; }
 }
 export function createProceduralDeparture(pollutionGrade: PollutionGrade = 'low', worldHistory?: RiftWorldHistory): RiftCheckpoint['identity'] {
-  const values = new Uint32Array(1); crypto.getRandomValues(values);
-  const layout = rememberWorld(selectR100ProductionRecipe(values[0]!, pollutionGrade, worldHistory));
+  const values = crypto.getRandomValues(new Uint32Array(2));
+  const layout = rememberWorld(selectR100ProductionRecipe(values[0]!, pollutionGrade, worldHistory, values[1]!));
   const identity = proceduralRiftIdentity(layout);
   layouts.clear(); layouts.set(layoutKey(identity), layout);
   return { ...identity, catalogVersion: 'contaminant-v1', lootAlgorithmVersion: 1, combatRulesVersion: 2 };

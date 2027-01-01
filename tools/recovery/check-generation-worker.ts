@@ -135,7 +135,12 @@ parentPort.on('message', data => globalThis.self.onmessage({ data }));`, resolve
   assert(!recovery.hasPreparedProceduralLayout(cold));
   let randomCalls = 0;
   Object.defineProperty(globalThis, 'crypto', { configurable: true, value: {
-    getRandomValues(values: Uint32Array) { randomCalls++; values[0] = 0; return values; },
+    getRandomValues(values: Uint32Array) {
+      assert.equal(values.length, 2);
+      values[0] = 0; // Replay the exact same terrain.
+      values[1] = randomCalls++ === 0 ? 0 : 156;
+      return values;
+    },
   } });
   const departure = await recovery.prepareProceduralDeparture();
   assert.equal(randomCalls, 1); assert.equal(departure.generation?.version, 3);
@@ -145,6 +150,22 @@ parentPort.on('message', data => globalThis.self.onmessage({ data }));`, resolve
   assert(recovery.hasPreparedProceduralLayout(departure));
   assert.equal(departure.catalogVersion, 'contaminant-v1');
   assert.equal(departure.lootAlgorithmVersion, 1); assert.equal(departure.combatRulesVersion, 2);
+  // The second trip explicitly chooses the same destination. Only the
+  // weather draw changes. Recovering the first must never draw again.
+  const dry = recovery.restoreProceduralLayout(departure);
+  assert.equal(departure.generation.weather?.sky, 'clear');
+  const wet = await recovery.prepareProceduralDeparture({ worldId: departure.generation.profile.id });
+  assert(wet.generation?.version === 3 && wet.generation.weather?.cycle);
+  assert.equal(randomCalls, 2);
+  assert.notEqual(wet.generation.weather.sky, 'clear');
+  assert.notEqual(wet.signature, departure.signature);
+  const next = recovery.restoreProceduralLayout(wet);
+  assert.equal(next.seed, dry.seed);
+  assert.deepEqual(next.tileMap, dry.tileMap);
+  assert.deepEqual(next.enemySpawns, dry.enemySpawns);
+  await recovery.prepareProceduralRecovery(JSON.parse(JSON.stringify(departure)));
+  assert.equal(randomCalls, 2);
+  assert.deepEqual(recovery.restoreProceduralWorld(departure)?.native?.surface?.weather, departure.generation.weather);
   assert.equal(spawned, terminated, 'Every generated/failed/cancelled worker must be terminated');
   console.log(`PASS async generation: ${v1.records.length} v1 + ${fixture.records.length} gold cases; frozen new departure; ${spawned}/${terminated} workers disposed; no Phaser/storage dependencies`);
 } finally {

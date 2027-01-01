@@ -3,7 +3,7 @@ import { archiveLocation, archivedWatchRule, findArchivedMap } from '@/dev/map-w
 import { fromProduction } from '@/dev/map-workshop/model';
 import { earlyPreview, serialize, readDraft } from '@/dev/map-workshop/draft';
 import { loadWorkshopMap } from '@/dev/map-workshop/load';
-import { earlyDraftClimate } from '@/dev/map-workshop/early-climate';
+import { earlyDraftWeather } from '@/dev/map-workshop/early-climate';
 import { compileTrial } from '@/dev/map-workshop/trial-map';
 import { readFileSync } from 'node:fs';
 import { executeRiftGeneration } from '@/generation/rift-generation-execute';
@@ -16,8 +16,7 @@ import {
   validR100ProductionRecipe,
 } from '@/generation/world-study/r100-package';
 import { hydrateR100MasterWorld } from '@/generation/world-study/r100-native-data';
-import { currentClimate, footstepScale, weatherAt } from '@/generation/world-study/rift-weather';
-import { sampleClimate } from '@/generation/world-study/rift-climate';
+import { footstepScale, weatherAt } from '@/generation/world-study/rift-weather';
 
 assert.equal(archiveLocation('fixed-c01dab1e', 'low').path, '/docs/qa/rift-space-r16.csv');
 assert.equal(archiveLocation('exitfixed-c01dab1e', 'severe').path, '/docs/qa/rift-space-r16-exit-fixed.csv');
@@ -35,7 +34,10 @@ for (const [id, grade, seed] of [
 ] as const) {
   if (process.argv.includes('--early-draft') && grade !== 'low') continue;
   const old = createR100DistrictRecipe(id, seed, grade);
-  const generation = createR100EnvironmentRecipe(id, seed, grade);
+  const originalWeather = earlyDraftWeather(id, grade, seed);
+  // Historical atlases record the old weather. Replaying their identity
+  // must never use an unrelated new draw at the same map seed.
+  const generation = createR100EnvironmentRecipe(id, seed, grade, grade === 'severe' ? originalWeather : undefined);
   assert(validR100ProductionRecipe(generation));
   assert.equal(generation.watchRule, 1);
   for (const bad of [null, 0, 4, 7, '2', '3', undefined]) {
@@ -91,7 +93,7 @@ for (const [id, grade, seed] of [
     const third = createR100EnvironmentRecipe(id, seed, grade, undefined, 3);
     assert.deepEqual(current, third);
     const fresh = executeRiftGeneration({ kind: 'departure', generation: current });
-    const prior = createR100EnvironmentRecipe(id, seed, grade, undefined, 2);
+    const prior = createR100EnvironmentRecipe(id, seed, grade, originalWeather, 2);
     const secondRun = executeRiftGeneration({ kind: 'departure', generation: prior });
     const second = findArchivedMap(readFileSync('docs/qa/rift-space-r16.csv', 'utf8'), source, secondRun.identity.signature);
     assert.equal(second.watchRule, 2);
@@ -155,8 +157,7 @@ for (const [id, grade, seed] of [
     const { watchRule, ...without } = generation;
     assert.equal(watchRule, 1);
     assert(!validR100ProductionRecipe(without));
-    const firstTable = earlyDraftClimate(id, grade)!;
-    const preview = createR100WeatherPreviewRecipe(id, seed, grade, sampleClimate(firstTable, seed));
+    const preview = createR100WeatherPreviewRecipe(id, seed, grade, originalWeather);
     assert(validR100ProductionRecipe(preview));
     assert(!validR100ProductionRecipe({ ...preview, watchRule: 1 }));
     const source = { world: id, seed, grade };
@@ -165,14 +166,12 @@ for (const [id, grade, seed] of [
     assert.notEqual(input.identity.signature, wire.identity.signature);
     const early = fromProduction(source, preview, hydrateRiftGeneration(input).world!, 0);
     const text = JSON.stringify(serialize(early));
-    const open = (data: string, first?: { recipe: typeof preview; result: typeof input }) =>
+    const open = (data: string) =>
       loadWorkshopMap(
         {
           async generate(job) {
-            const next = first;
-            first = undefined;
-            assert.deepEqual(job, { kind: 'departure', generation: next?.recipe ?? preview });
-            return next?.result ?? input;
+            assert.deepEqual(job, { kind: 'departure', generation: preview });
+            return input;
           },
         },
         source,
@@ -189,53 +188,34 @@ for (const [id, grade, seed] of [
     await assert.rejects(open(JSON.stringify(wrongRule)), /不一致/);
     if (grade === 'low') {
       // 2a9ce7283 saved the hand-edited weather but no original weather or watch rule.
-      // Change the in-process table only, never the CSV or generated file.
-      const live = currentClimate(id, grade);
-      const saved = { ...live };
       const weather = { ...early.weather, light: 31 };
       const legacy = { ...serialize(early), baseWeather: undefined, weather };
       const oldText = JSON.stringify(legacy);
-      try {
-        Object.assign(live, firstTable);
-        assert.equal((await open(oldText)).load.requests, 1);
-        live.period++;
-        const recipe = createR100WeatherPreviewRecipe(id, seed, grade);
-        const result = executeRiftGeneration({ kind: 'departure', generation: recipe });
-        const matched = { ...legacy, signature: result.world!.metadata.signature };
-        assert.notEqual(matched.signature, legacy.signature);
-        assert.equal((await open(JSON.stringify(matched), { recipe, result })).load.requests, 1);
-        await assert.rejects(open(JSON.stringify({ ...matched, pins: [] }), { recipe, result }), /文件格式/);
-        const recovered = await open(oldText, { recipe, result });
-        assert.equal(recovered.load.requests, 2);
-        assert.deepEqual(serialize(recovered.restored), { ...serialize(early), weather });
-        assert.equal((await open(text)).load.requests, 1);
-        const wrong = JSON.stringify({ ...legacy, signature: 'mismatch' });
-        await assert.rejects(open(wrong, { recipe, result }), /不一致/);
-        await assert.rejects(open(JSON.stringify({ ...legacy, pins: [] }), { recipe, result }), /文件格式/);
-
-        for (const abort of [false, true]) {
-          const controller = new AbortController();
-          let calls = 0;
-          await assert.rejects(
-            loadWorkshopMap(
-              {
-                async generate() {
-                  calls++;
-                  if (!abort) throw Error('Generation timeout');
-                  controller.abort();
-                  return result;
-                },
+      const recovered = await open(oldText);
+      assert.equal(recovered.load.requests, 1);
+      assert.deepEqual(serialize(recovered.restored), { ...serialize(early), weather });
+      await assert.rejects(open(JSON.stringify({ ...legacy, signature: 'mismatch' })), /不一致/);
+      await assert.rejects(open(JSON.stringify({ ...legacy, pins: [] })), /文件格式/);
+      for (const abort of [false, true]) {
+        const controller = new AbortController();
+        let calls = 0;
+        await assert.rejects(
+          loadWorkshopMap(
+            {
+              async generate() {
+                calls++;
+                if (!abort) throw Error('Generation timeout');
+                controller.abort();
+                return input;
               },
-              source,
-              controller.signal,
-              readDraft(oldText),
-            ),
-            abort ? { name: 'AbortError' } : /Generation timeout/,
-          );
-          assert.equal(calls, 1);
-        }
-      } finally {
-        Object.assign(live, saved);
+            },
+            source,
+            controller.signal,
+            readDraft(oldText),
+          ),
+          abort ? { name: 'AbortError' } : /Generation timeout/,
+        );
+        assert.equal(calls, 1);
       }
     }
   }
