@@ -281,8 +281,12 @@ function triangles(roots: readonly T.Object3D[]) {
 async function checkArchives(entries: Map<string, T.Object3D[]>) {
   const base = 'docs/art/workshop/';
   const loader = new GLTFLoader();
-  for (const dir of readdirSync(base).sort().reverse()) {
+  const records = new Set(readdirSync(base));
+  for (const dir of [...records].sort().reverse()) {
     if (!/^rift-sites-.*-body-v\d+$/.test(dir)) continue;
+    // In-progress sculptures are visible in the workshop. Compare the
+    // field model only with a set that has reached whole-scene review.
+    if (!records.has(dir.replace('-body-', '-review-'))) continue;
     const path = base + dir + '/';
     const row = JSON.parse(readFileSync(path + 'record.json', 'utf8'));
     const roots = entries.get(row.model);
@@ -295,7 +299,7 @@ async function checkArchives(entries: Map<string, T.Object3D[]>) {
     entries.delete(row.model);
   }
   assert.equal(entries.size, 0, 'missing archived shapes '+[...entries.keys()].join(', '));
-  console.log('九件设施的标准件与各自最新归档素模逐面一致。');
+  console.log('九件设施的标准件与已完整留档版本的素模逐面一致。');
 }
 
 // A width/length swap can pass footprint tests while boxes, hanging roots
