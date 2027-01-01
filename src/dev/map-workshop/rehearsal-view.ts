@@ -1,3 +1,4 @@
+import { footstepReading } from './footstep-reading';
 import { metresText } from '@/config/rift-distance';
 import { patrolStepMs } from '@/generation/world-study/r100-patrol-windows';
 import { mountPatrolPreview, patrolCounts, previewPanel, previewPatrols } from './patrol-preview';
@@ -310,11 +311,8 @@ export function mountPlayback(
     if (row.heard || row.masked) note.style.color = soundInk(row);
     note.textContent =
       area +
-      ' · 脚步听距 ' +
-      Math.round(100 * recognition * row.stepRange) + '%' +
-      (recognition < 1
-        ? '（重污染 ' + Math.round(100 * recognition) + '% × 天气 ' + Math.round(100 * row.stepRange) + '%）'
-        : '') +
+      ' · ' +
+      footstepReading(recognition, row.stepRange) +
       (row.waiting || row.stop || n === end
         ? ' · 已停步'
         : heard.length

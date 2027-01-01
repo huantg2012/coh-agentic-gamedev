@@ -83,6 +83,8 @@ export function compileTrial(wire: RiftGenerationWire, text: string, entry?: Tri
   const issue = check.issues[0];
   const at = (p: Vector2) => '（X ' + Math.round(p.x) + '，Y ' + Math.round(p.y) + '）';
   if (issue) throw new Error(issue.name + at(issue) + '。请移动设施或调整地面。');
+  const conflict = pins.find((p) => check.patrolConflicts.has(p.id));
+  if (conflict) throw new Error('多名巡逻守卫在同一格出发' + at(conflict) + '。请移开重叠的起点。');
   const bad = pins.find((p) => check.invalid.has(p.id));
   if (bad)
     throw new Error(

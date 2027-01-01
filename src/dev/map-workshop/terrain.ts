@@ -3,6 +3,7 @@ import { surfaceLayerStep } from '@/generation/world-study/rift-surface';
 import { bodyPathClear } from '@/systems/ai/physical-grid';
 import { TileGrid } from '@/systems/tile-grid';
 import { accessibleSpace, facilityIssues, districtSurvey } from './survey';
+import { patrolStartConflicts } from './patrol-starts';
 import { mix32 } from '@/generation/seed-fork';
 import type { Vector2 } from '@/types/game-types';
 import {
@@ -161,7 +162,8 @@ export function inspect(f: Field) {
     }
     return true;
   };
-  const invalid = new Set<string>();
+  const patrolConflicts = patrolStartConflicts(f);
+  const invalid = new Set(patrolConflicts);
   for (const p of pins) {
     if (p.kind === 'paint' || p.kind === 'mist') {
       if (!colonyFits(f, space, p)) invalid.add(p.id);
@@ -174,6 +176,7 @@ export function inspect(f: Field) {
   return {
     ...space,
     invalid,
+    patrolConflicts,
     leg,
     floating,
     issues: facilityIssues(f, space),

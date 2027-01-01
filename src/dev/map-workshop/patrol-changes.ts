@@ -1,6 +1,7 @@
 import type { TileCoord, Vector2 } from '@/types/game-types';
 import type { EnemySpawnData } from '@/types/map-types';
 import { duties, type Field, type Pin } from './model';
+import { patrolStartConflicts } from './patrol-starts';
 
 type Side = 'before' | 'after';
 type Team = { group: number; before: EnemySpawnData[]; after: EnemySpawnData[] };
@@ -57,7 +58,9 @@ function status(f: Field, team: Team): { state: keyof typeof names; count: numbe
 
 const centre = (t: TileCoord, unit: number) => ({ x: (t.col + 0.5) * unit, y: (t.row + 0.5) * unit });
 
-export function applyPatrolLine(f: Field, group: number, source: Side): Field {
+/** Keep a blocked variant distinct from an unchanged one. A comparison
+ * must never label the current formation as a rejected alternative. */
+export function patrolLineOption(f: Field, group: number, source: Side): Field | undefined {
   const team = teams(f).find((t) => t.group === group);
   if (!team || !sides.includes(source)) return f;
   const current = status(f, team).state;
@@ -67,7 +70,13 @@ export function applyPatrolLine(f: Field, group: number, source: Side): Field {
     if (!post || p.kind !== 'patrol' || follows(f, p, post)) return p;
     return { ...p, ...centre(post.spawn, f.unit), end: centre(post.patrol.waypoints[1]!, f.unit) };
   });
+  const conflicts = patrolStartConflicts(f, pins);
+  if (team[source].some((p) => conflicts.has(p.id))) return;
   return { ...f, pins };
+}
+
+export function applyPatrolLine(f: Field, group: number, source: Side): Field {
+  return patrolLineOption(f, group, source) ?? f;
 }
 
 export function changesPanel(f: Field, open: boolean): string {
@@ -88,15 +97,19 @@ export function changesPanel(f: Field, open: boolean): string {
     const { state, count } = status(f, team);
     const missing = state === 'missing';
     const size = missing ? count + '/' + team.after.length : String(count);
+    const blocked: string[] = [];
     const buttons = sides.map((side) => {
       const duty = duties[team[side][0]!.watch!.duty];
       const label = names[side] + ' · ' + duty;
+      const occupied = !missing && side !== state && !patrolLineOption(f, team.group, side);
+      if (occupied) blocked.push(names[side]);
       return `<button type="button" data-watch-change="${team.group}" data-path="${side}"
-        aria-label="第 ${n} 组 · ${label}" aria-pressed="${side === state}"${missing ? ' disabled' : ''}>${label}</button>`;
+        aria-label="第 ${n} 组 · ${label}" aria-pressed="${side === state}"${missing || occupied ? ' disabled' : ''}>${label}</button>`;
     });
     return `<div class="change-group">
       <div class="row"><strong>第 ${n} 组</strong><small>${size} 人 · ${names[state]}</small></div>
       <div class="tools">${buttons.join('')}</div>
+      ${blocked.length ? '<small class="warning">' + blocked.join('、') + '的起点已被其他守卫占用，请先错开起点。</small>' : ''}
       ${missing ? '<small>有成员已移除，无法整组换岗。</small>' :
         `<button type="button" data-watch-probe="${team.group}" aria-expanded="false"
           aria-controls="watch-probe-${team.group}">对比沿途观察</button>

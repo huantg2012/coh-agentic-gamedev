@@ -1,3 +1,5 @@
+import { footstepReading } from './footstep-reading';
+import { routeRecognition } from './rehearsal';
 import { metresText } from '@/config/rift-distance';
 import { skies, type Field } from './model';
 import { contactsPanel, contactColour } from './contact-view';
@@ -50,13 +52,17 @@ export function visitPanel(w: Walkthrough, model: boolean, field: Field) {
     marker.search +
     '">● 翻找</span><br>' +
     '紫点表示换区或接敌，时间按试玩时钟计算。' +
+    (first.climate
+      ? '脚步听距按行走时未警戒的守卫估算，计入污染和天气。隔墙、同化和战斗状态会改变实际听距。'
+      : '') +
     (w.cropped ? '仅保留最近一段。' : '') +
     '约每 0.15 秒取样，遇见巡逻时另记关键帧。距离和停留时间为估算值。记录跟随本页的这份草案，不写入导出文件。</p>' +
     contactsPanel(w, field)
   );
 }
 
-export function mountVisit(w: Walkthrough, draw: () => void, centre: (p: Vector2) => void) {
+export function mountVisit(w: Walkthrough, field: Field, draw: () => void, centre: (p: Vector2) => void) {
+  const recognition = routeRecognition(field);
   const start = document.getElementById('walk-weather-start');
   if (start && w.weatherStart)
     start.textContent = '定点试玩 · ' + w.weatherStart.name + ' · 天气开场进度 ' + w.weatherStart.phase + '%';
@@ -102,9 +108,8 @@ export function mountVisit(w: Walkthrough, draw: () => void, centre: (p: Vector2
           p.climate.intensity +
           ' · ' +
           (p.climate.overhead ? '有遮蔽' : '露天') +
-          ' · 脚步听距 ' +
-          p.climate.range +
-          '%'
+          ' · ' +
+          footstepReading(recognition, p.climate.stepRange)
         : '',
       '生命 ' + p.hp + '　污染 ' + p.pollution.toFixed(1) + '　薪柴 ' + p.fuel,
       '近身接敌 ' + p.engaged + ' 人　翻找 ' + (w.frames[0]!.remaining - p.remaining) + ' 处',

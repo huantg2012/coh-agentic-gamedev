@@ -2,6 +2,7 @@ import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
 import { changeWeather, phaseTime, startAt } from './weather-panel';
 import { phaseName } from './generation-timing';
+import { conflictPicker } from './patrol-starts';
 import { adjustWatch, patrolUnits, unitCentre } from './watch-editor';
 import { compareWatches } from './compare-watches';
 import { applyPatrolLine } from './patrol-changes';
@@ -363,7 +364,9 @@ function refresh() {
   button('undo').disabled = !past.length || state.comparing;
   button('redo').disabled = !future.length || state.comparing;
   button('save').disabled = !!request;
-  button('trial').disabled = state.comparing || !f.surface;
+  const overlapping = !state.comparing && check.patrolConflicts.size > 0;
+  button('trial').disabled = state.comparing || !f.surface || overlapping;
+  button('trial').title = overlapping ? '请在检查面板错开巡逻起点后再试玩。' : '';
   button('trial').textContent = !f.surface
     ? '历史底图 · 仅支持编辑'
     : import.meta.env.DEV
@@ -462,7 +465,7 @@ function refresh() {
       '上次试走　' + metresText(walk.length) + (reviewing ? '　·　回看中' : '　·　查看轨迹');
     lastWalk.setAttribute('aria-pressed', String(reviewing));
     if (reviewing && !model) {
-      mountVisit(walk, draw, (p) => {
+      mountVisit(walk, f, draw, (p) => {
         if (walk.selected !== undefined) plan.fit();
         plan.locate(p, f, walk.selected === undefined ? 2.2 : 4);
         draw();
@@ -509,10 +512,29 @@ function refresh() {
     (check.upper ? ' · 桥面可达 ' + check.upper + ' 格' : '') +
     (total
       ? '。平面图用红圈标出异常点位。' +
+        (check.patrolConflicts.size
+          ? '有 ' + check.patrolConflicts.size + ' 名巡逻守卫与其他守卫在同一格出发，请错开起点。'
+          : '') +
         (check.floating ? '另有 ' + check.floating + ' 个岩体中心悬空。' : '')
       : '') +
     '</p>' +
     '<p class="note">工坊按 20 × 20 的身体检查路径和站位。相邻地格高差超过 5 时无法通行。群落按 32 × 32 的网格对齐。试玩时还会复核翻找位置。</p>';
+  if (overlapping) {
+    el('checks').append(conflictPicker(f, check.patrolConflicts, (p) => {
+      selectStage('enemies', draft);
+      state.editGroup = undefined;
+      state.searchReview = undefined;
+      state.compareWatches = false;
+      state.tool = 'move';
+      state.layers.enemies = true;
+      view(false);
+      selected = p.id;
+      plan.locate(p, draft, 3);
+      hint();
+      draw();
+      canvas.scrollIntoView({ block: 'nearest' });
+    }));
+  }
   if (total) {
     const locate = document.createElement('button');
     locate.textContent = '定位问题';
@@ -801,6 +823,10 @@ function startTrial({ near, layer, guide, spot }: {
 } = {}) {
   if (!import.meta.env.DEV) return notice('试玩仅在开发服务器开放。请用 npm run dev 启动并打开地图工坊。');
   if (!trialSource || !draft || request || state.comparing) return;
+  if (check.patrolConflicts.size) {
+    el('checks').scrollIntoView({ block: 'nearest' });
+    return notice('请先错开同一格出发的巡逻守卫。');
+  }
   const file = serialize(draft);
   let entry: import('./trial').TrialStart | undefined;
   if (spot) {
@@ -836,7 +862,7 @@ function startTrial({ near, layer, guide, spot }: {
       const terrain = start ? { ...surface, weather: file.weather } : surface;
       walkthroughs.set(tried, reviewVisit(terrain, visit, guide, start));
       refresh();
-      if (state.analysis !== 'walk') notice('试走记录已就绪。点击「上次试走」可查看受伤、翻找和换层位置。');
+      if (state.analysis !== 'walk') notice('试走记录已就绪。点击「上次试走」可定位巡逻接触、受伤、翻找和换层。');
     },
     entry,
     guide ? { guide, ...plan.guideMap(tried, check, state.layers) } : undefined,

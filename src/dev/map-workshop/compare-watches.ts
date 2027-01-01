@@ -1,6 +1,6 @@
 import type { Field } from './model';
 import { adjustWatch, patrolUnits } from './watch-editor';
-import { applyPatrolLine } from './patrol-changes';
+import { patrolLineOption } from './patrol-changes';
 import { inspect, type Inspection } from './terrain';
 import { rehearse, routeName, type RouteKind } from './rehearsal';
 import { focusTick, previewLabel, previewPatrols } from './patrol-preview';
@@ -9,10 +9,10 @@ import { intervalHint } from './patrol-intervals';
 // Run on demand. Each changed formation needs its own inspection. Rehearsal
 // caches the tracks by inspection, so sharing one would compare a line with itself.
 export function compareWatches(f: Field, checked: Inspection, group: number, edited = false) {
-  const variation = (name: string, field: Field) => ({
+  const variation = (name: string, field: Field | undefined) => ({
     name,
     field,
-    check: field === f ? checked : inspect(field),
+    check: field === f ? checked : field && inspect(field),
   });
   const unit = edited && patrolUnits(f).find((t) => t.group === group);
   const initial = unit ? adjustWatch(f, unit, 'restore', checked) : undefined;
@@ -20,13 +20,15 @@ export function compareWatches(f: Field, checked: Inspection, group: number, edi
   const variations = initial
     ? [variation('生成时', initial.field)]
     : (['before', 'after'] as const).map((side) =>
-        variation(side === 'before' ? '原岗' : '新岗', applyPatrolLine(f, group, side)),
+        variation(side === 'before' ? '原岗' : '新岗', patrolLineOption(f, group, side)),
       );
   if (variations.every((v) => v.field !== f)) variations.push({ name: '当前草案', field: f, check: checked });
   const seconds = (ms: number) => (ms / 1000).toFixed(2) + ' 秒';
   function row(route: RouteKind) {
     let tick: number | undefined;
     const lines = variations.map(({ name, field, check }) => {
+      if (!field || !check || check.patrolConflicts.size)
+        return '<li>' + name + ' · 有守卫在同一格出发，无法推演</li>';
       const book = rehearse(field, check, route, '');
       const record = book && previewPatrols(book.baseline, book).find((v) => v.group === group);
       if (!book || !record) return '<li>' + name + ' · 无法通行或站位无效</li>';

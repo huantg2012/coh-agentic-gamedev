@@ -110,7 +110,7 @@ export function reviewVisit(
     const climate = front && {
       sky: front.sky,
       intensity: Math.round(front.intensity),
-      range: Math.round(100 * (overhead ? 1 : front.footstep)),
+      stepRange: overhead ? 1 : front.footstep,
       overhead,
     };
     return { ...p, hurt, searched, tags, area, length, climate, height: floorHeight(s, p.x, p.y, p.layer) };

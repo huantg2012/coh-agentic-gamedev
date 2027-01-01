@@ -343,10 +343,10 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
         ['桥面', '桥下', '屋内', '屋内'],
       );
       if (!legacy) {
-        assert(walk.frames[0]!.climate!.range < 100);
+        assert(walk.frames[0]!.climate!.stepRange < 1);
         assert.deepEqual(
-          walk.frames.slice(1).map((p) => p.climate?.range),
-          [100, 100, 100],
+          walk.frames.slice(1).map((p) => p.climate?.stepRange),
+          [1, 1, 1],
         );
       }
       assert.deepEqual(walk.events, [1, 2]);

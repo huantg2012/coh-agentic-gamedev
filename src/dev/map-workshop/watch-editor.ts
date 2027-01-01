@@ -2,6 +2,7 @@ import type { Vector2 } from '@/types/game-types';
 import type { EnemySpawnData } from '@/types/map-types';
 import { center, cell, duties, inside, type Field, type Pin } from './model';
 import { beforePatrol } from './patrol-changes';
+import { patrolStartConflicts } from './patrol-starts';
 import type { Inspection } from './terrain';
 
 const shifts = { north: [0, -1], west: [-1, 0], east: [1, 0], south: [0, 1] } as const;
@@ -83,13 +84,8 @@ export function adjustWatch(
     updates.set(p.id, { ...p, x: a.x, y: a.y, end: { ...b } });
   }
   const pins = f.pins.map((p) => updates.get(p.id) ?? p);
-  if (
-    check &&
-    pins.some(
-      (p) =>
-        updates.has(p.id) && pins.some((q) => q !== p && q.kind === 'patrol' && cell(f, q) === cell(f, p)),
-    )
-  )
+  const conflicts = patrolStartConflicts(f, pins);
+  if (team.members.some((p) => conflicts.has(p.id)))
     return reject('有成员会与其他守卫在同一格出发，整组保留原位。');
   return { field: { ...f, pins } };
 }

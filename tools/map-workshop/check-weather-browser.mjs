@@ -36,6 +36,9 @@ try {
     const page = await context.newPage(),
       errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (e) => {
+      if (e.type() === 'error' && /shader error|VALIDATE_STATUS|shader failed/i.test(e.text())) errors.push(e.text());
+    });
     page.setDefaultTimeout(95000);
     const shot = async (label) => {
       if (!shots) return;
@@ -190,8 +193,11 @@ try {
       assert(reading.startsWith(place), reading);
       const peak = base.weather.intensity + base.weather.cycle.swing;
       assert(reading.includes(' ' + peak + ' · '), reading);
-      const range = place === '桥面' ? Math.round(100 - (peak * base.weather.cycle.mask) / 100) : 100;
-      assert(reading.includes('脚步听距 ' + range + '%'), reading);
+      const step = place === '桥面' ? 1 - (peak * base.weather.cycle.mask) / 10000 : 1;
+      const ratio = grade === 'severe' ? 0.76 : 1;
+      assert(reading.includes('脚步听距 ' + Math.round(100 * ratio * step) + '%'), reading);
+      if (grade === 'severe')
+        assert(reading.includes('重污染 76% × 天气 ' + Math.round(100 * step) + '%'), reading);
       await shot('check-' + location + tag);
       await page.click('[data-stage=weather]');
       await page.waitForSelector('#front-clock:enabled');

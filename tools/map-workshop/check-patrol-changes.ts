@@ -2,6 +2,11 @@
  * Isolated editor fixtures. No map generation, browser or save data. */
 import assert from 'node:assert/strict';
 import { adjustWatch, patrolUnits, unitCentre, unitPanel } from '@/dev/map-workshop/watch-editor';
+import { compareWatches } from '@/dev/map-workshop/compare-watches';
+import { tilePlan } from '@/dev/map-workshop/facilities';
+import { patrolStartConflicts } from '@/dev/map-workshop/patrol-starts';
+import { inspect } from '@/dev/map-workshop/terrain';
+import { NativeBodyCollision } from '@/generation/world-study/native-body-collision';
 import type { EnemySpawnData } from '@/types/map-types';
 import type { Field, Pin } from '@/dev/map-workshop/model';
 import {
@@ -41,6 +46,8 @@ const pins: Pin[] = [
 const field = (replacedPatrols?: EnemySpawnData[]) =>
   ({
     unit,
+    cols: 48,
+    rows: 40,
     pins,
     heights: Float32Array.of(4, 7),
     weather: { sky: 'ash' },
@@ -182,11 +189,64 @@ for (const scale of [0.5, 2]) {
   assert.equal(move(overlap, 'east'), overlap);
   const occupied = { ...west, pins: [...west.pins, pin(patrol(9, 'new', 13, 13))] };
   assert.equal(move(occupied, 'restore'), occupied);
+  assert.equal(applyPatrolLine(occupied, 2, 'after'), occupied);
+  assert.match(changesPanel(occupied, true), /data-watch-change="2" data-path="after"[^>]* disabled/);
+  assert.match(changesPanel(occupied, true), /新岗的起点已被其他守卫占用/);
+  const taken = { ...field, pins: [...field.pins, pin(patrol(9, 'new', 7, 8))] };
+  assert.equal(applyPatrolLine(taken, 2, 'before'), taken);
+  assert.match(changesPanel(taken, true), /原岗的起点已被其他守卫占用/);
+  // A waypoint can be another guard's start. Turning it into a start
+  // through a reversal must fail without changing either team.
+  const endpoint = { ...field, pins: [...field.pins, pin(patrol(9, 'new', 17, 13))] };
+  assert.equal(patrolStartConflicts(endpoint).size, 0);
+  assert.equal(move(endpoint, 'reverse'), endpoint);
   assert.equal(adjustWatch(west, pick(field), 'north', open).field, west);
   assert.equal(adjustWatch(field, pick(field), 'east', { leg: (p) => p.y < 90 }).field, field);
   assert.equal(move(field, 'toString'), field);
   const off = { ...field, pins: field.pins.map(p => p.id === 'a' ? { ...p, x:p.x+2.25, y:p.y-.25 } : p) };
   assert.deepEqual(members(move(off, 'turn')), members(move(field, 'turn')));
   assert.deepEqual(f, snapshot);
+}
+
+// A hand-drawn or imported line must also be checked before rehearsal
+// and trial. Build a small empty floor so only the duplicate can fail.
+{
+  const size = f.cols * f.rows;
+  const floor: Field = {
+    ...f,
+    land: new Uint8Array(size).fill(1),
+    walls: new Uint8Array(size),
+    solids: new Uint8Array(size),
+    heights: new Float32Array(size),
+    meshes: [],
+    pins: [
+      { id: 'spawn', kind: 'spawn', x: 20, y: 20, name: '入口' },
+      { id: 'exit', kind: 'exit', x: 300, y: 220, name: '出口' },
+      ...f.pins.filter(p => p.kind === 'patrol'),
+    ],
+  };
+  floor.collision = new NativeBodyCollision({ definition: { instances: [] }, meshes: [] }, tilePlan(floor));
+  const added = patrol(9, 'extra', 13, 13);
+  const stacked = { ...floor, pins: [...floor.pins, pin(added)] };
+  const check = inspect(stacked);
+  assert.deepEqual(check.patrolConflicts, new Set(['b', 'extra']));
+  assert.deepEqual(check.invalid, check.patrolConflicts);
+  const resolved = applyPatrolLine(stacked, 2, 'before');
+  const clear = inspect(resolved);
+  assert.equal(clear.invalid.size, 0);
+  assert.equal(applyPatrolLine(resolved, 2, 'after'), resolved);
+  const comparison = compareWatches(resolved, clear, 2);
+  assert.match(comparison, /新岗 · 有守卫在同一格出发，无法推演/);
+  assert.doesNotMatch(comparison, /原岗 · 有守卫在同一格出发/);
+  assert.notEqual(applyPatrolLine(stacked, 5, 'before'), stacked);
+  // Preserve the exact original co-location, even after reordering.
+  const legacy = {
+    ...stacked,
+    record: { ...stacked.record, patrols: [added, ...after] },
+    pins: [...stacked.pins].reverse(),
+  };
+  assert.equal(inspect(legacy).invalid.size, 0);
+  const third = pin(patrol(10, 'third', 13, 13));
+  assert.deepEqual(patrolStartConflicts(legacy, [...legacy.pins, third]), new Set(['b', 'extra', 'third']));
 }
 console.log('换岗工具已核对多组、手动改线、缺员、往返复原、标注与草案隔离。');
