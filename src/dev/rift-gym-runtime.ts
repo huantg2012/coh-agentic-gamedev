@@ -54,6 +54,8 @@ export interface RiftGymRuntimeOptions {
   readonly performance?: { readonly sampleMs?: number };
   readonly onReady: () => void;
   readonly onState: (state: RiftGymRuntimeState) => void;
+  /** Read synchronously. Only a workshop trial needs sub-150ms contact timing. */
+  readonly onWorkshopFrame?: (frame: NonNullable<ReturnType<RiftScene['probePresentationFrame']>>) => void;
   /** A native result/return action; explicit stop() does not recursively call this. */
   readonly onReturn: () => void;
   readonly onError: (reason: unknown) => void;
@@ -100,7 +102,12 @@ export function createRiftGymRuntime(options: RiftGymRuntimeOptions): RiftGymRun
   const game = new Phaser.Game(gameConfigWithScenes([RiftGymBoot, RiftScene]));
   bindDomUiRootToGame(game);
   game.events.on(Phaser.Core.Events.PRE_STEP, () => frameProbe.before(running && created && !game.scene.isPaused('RiftScene')));
-  game.events.on(Phaser.Core.Events.POST_RENDER, () => frameProbe.after());
+  game.events.on(Phaser.Core.Events.POST_RENDER, () => {
+    frameProbe.after();
+    if (!options.onWorkshopFrame || !workshop || !running || !created || game.scene.isPaused('RiftScene')) return;
+    const frame = scene().probePresentationFrame();
+    if (frame) options.onWorkshopFrame(frame);
+  });
   const scene = (): RiftScene => game.scene.getScene('RiftScene') as RiftScene;
   function snapshotResources(): RiftGymResourceSnapshot | null {
     if (disposed || !game.isBooted) return null;

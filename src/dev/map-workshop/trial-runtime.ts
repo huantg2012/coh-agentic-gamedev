@@ -43,6 +43,7 @@ async function play({ wire, draft, entry: requested }: TrialInput) {
   message('正在校验地形与群落…');
   const { compileTrial } = await import('./trial-map');
   const { sampleVisit } = await import('./walkthrough');
+  const { visitedContacts } = await import('./trial-contacts');
   if (signal.aborted) return;
   const { recipe, map, entry } = compileTrial(wire, draft, requested);
   message('正在准备第一人称场景…');
@@ -56,7 +57,18 @@ async function play({ wire, draft, entry: requested }: TrialInput) {
   setArtStudyNarrationStorage(null);
   await prepareR100Presentation(recipe, { signal, world: map });
   if (signal.aborted) return;
+  const observe = visitedContacts(map.layout.enemySpawns);
   const runtime = createRiftGymRuntime({
+    onWorkshopFrame(frame) {
+      const contacts = observe(frame);
+      if (!contacts) return;
+      const { probe } = runtime.getState();
+      if (!probe || probe.elapsedMs !== frame.elapsedMs) return;
+      window.parent.postMessage(
+        { kind: 'workshop-sample', point: { ...sampleVisit(probe), contacts } },
+        location.origin,
+      );
+    },
     onReady() {
       runtime.start(map, 'bare', {
         productionRecipe: recipe,

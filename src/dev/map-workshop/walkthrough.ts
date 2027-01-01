@@ -3,6 +3,7 @@ import { weatherAt, weatherShelter } from '@/generation/world-study/rift-weather
 import type { RiftGymRuntimeState } from '../rift-gym-runtime';
 import type { Field } from './model';
 import type { RouteGuide } from './route-guide';
+import { validContact, type Contact } from './trial-contacts';
 
 /** A detached, numeric sample. Neither the actor nor a handle to the gym
  * crosses the document boundary. Never copy a whole gameplay snapshot. */
@@ -21,7 +22,7 @@ export function sampleVisit(p: Probe) {
     engaged: p.enemies.filter((enemy) => enemy.engaged).length,
   };
 }
-export type VisitSample = Omit<ReturnType<typeof sampleVisit>, 'facing'> & { facing?: number };
+export type VisitSample = Omit<ReturnType<typeof sampleVisit>, 'facing'> & { facing?: number; contacts?: Contact[] };
 
 export interface Visit {
   samples: VisitSample[];
@@ -36,12 +37,17 @@ export function appendVisit(visit: Visit, p: VisitSample) {
     !p ||
     ![p.x, p.y, p.ms, p.hp, p.pollution, p.fuel, p.remaining, p.engaged].every(Number.isFinite) ||
     (p.facing !== undefined && !Number.isFinite(p.facing)) ||
+    (p.contacts !== undefined && (!Array.isArray(p.contacts) || !p.contacts.every(validContact))) ||
     p.ms < 0 ||
     (p.layer !== 0 && p.layer !== 1)
   )
     return;
   const last = visit.samples[visit.samples.length - 1];
-  if (last && last.ms >= p.ms) return; // paused frames and duplicate scene notifications
+  if (last && last.ms >= p.ms) {
+    // The ordinary sample can arrive in the same frame before the event.
+    if (last.ms === p.ms && p.contacts?.length && !last.contacts?.length) last.contacts = p.contacts;
+    return;
+  }
   // The gym normally emits a sample at 150 ms intervals. Keep at most
   // 6000 at once and make any truncation visible to the designer.
   if (visit.samples.length >= 6000) {
@@ -91,6 +97,11 @@ export function reviewVisit(
     if (searched) tags.push('完成翻找');
     if (p.engaged && !prev.engaged) tags.push('进入交战距离');
     if (area !== before) tags.push('进入' + area);
+    for (const hit of p.contacts ?? []) {
+      const name = '第 ' + (hit.group + 1) + ' 组 · ' + (hit.seat + 1) + ' 号';
+      const layer = hit.layer === p.layer ? '' : hit.layer ? '（桥面）' : '（地面）';
+      tags.push((hit.kind === 'read' ? '看清' + name : name + (hit.kind === 'near' ? '靠近' : '开始追击')) + layer);
+    }
     if (tags.length) events.push(i);
     // Freeze the actual trial sample. Changing the editor clock or a
     // later climate table must not alter the recorded hearing conditions.
@@ -114,6 +125,7 @@ export function reviewVisit(
     guide,
     weatherStart,
     cropped: visit.cropped,
+    selected: undefined as number | undefined,
     index: frames.length - 1,
   };
 }
