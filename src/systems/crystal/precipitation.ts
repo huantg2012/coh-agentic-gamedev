@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { RiftSurface } from '@/generation/world-study/rift-surface';
-import { weatherAt, weatherFloor } from '@/generation/world-study/rift-weather';
-import { rainContact } from './rift-roof';
+import { weatherAt } from '@/generation/world-study/rift-weather';
+import { crossesCanopy, precipitationFloor, rainContact } from './rift-roof';
 
 type Front = ReturnType<typeof weatherAt>;
 const wrap = (v: number, width: number) => v - Math.floor(v / width) * width;
@@ -74,11 +74,11 @@ export function precipitation(scene: T.Scene, model = false) {
           width * 0.5;
         const z = origin.z + wrap(seeds[off + 1]! * width - origin.z + sway * 0.65, width) - width * 0.5;
         const y = origin.y + wrap(seeds[off + 2]! * depth + v * t - origin.y, depth) - depth * 0.4;
-        const floor = surface ? weatherFloor(surface, x, z) : -Infinity;
+        const floor = surface ? precipitationFloor(surface, x, z) : -Infinity;
         if (y <= floor) continue;
         const dt = (far ? 1.55 : 1) * (rain ? 0.052 : ash ? 0.085 : 0.045);
         const tailX = x + wind * dt * (0.78 + 0.4 * q);
-        const tailFloor = surface ? weatherFloor(surface, tailX, z) : -Infinity;
+        const tailFloor = surface ? precipitationFloor(surface, tailX, z) : -Infinity;
         // Never stretch a segment through the lip of a deck, a cliff or a lintel.
         if (y <= tailFloor) continue;
         const falling = y + dt * v;
@@ -100,15 +100,19 @@ export function precipitation(scene: T.Scene, model = false) {
         // Sliding the free end leaves the tested contact point in place.
         if (settle && tailY >= y) continue;
         const head = settle ? tailX + (x - tailX) * (y - tailY) / (y - falling) : x;
+        if (surface && crossesCanopy(surface, head, y, z, tailX, tailY, z)) continue;
         points.setXYZ(used++, head, y, z);
         points.setXYZ(used++, tailX, tailY, z);
         if (splash && q < 0.68) {
           // Brief crown at the impact, attached to this very drop.
+          const bx = tailX + Math.sin(tau) * 1.15, by = tailY + 0.7 + q, bz = z + Math.cos(tau) * 1.15;
+          if (surface && crossesCanopy(surface, tailX, tailY, z, bx, by, bz)) continue;
           points.setXYZ(used++, tailX, tailY, z);
-          points.setXYZ(used++, tailX + Math.sin(tau) * 1.15, tailY + 0.7 + q, z + Math.cos(tau) * 1.15);
+          points.setXYZ(used++, bx, by, bz);
         } else if (!rain && !ash && q < 0.48) {
           // Two glints on a turning crystal flake.
           const r = Math.cos(t * 1.8 + tau) * 0.83;
+          if (surface && crossesCanopy(surface, x - r, y, z, x + r, y, z)) continue;
           points.setXYZ(used++, x - r, y, z);
           points.setXYZ(used++, x + r, y, z);
         }
