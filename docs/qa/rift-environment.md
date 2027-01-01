@@ -1,6 +1,6 @@
 # 裂隙地图第 16 版 · 建筑、天气、遭遇与出发耗时
 
-2027-01-01。[从地图工坊开始](../../map-workshop.html) · [逐趟离线图集](artifacts/rift-environment/index.html) · [设计依据和留样](../design-notes/rift-environment.md) · [地图规格](../specs/system-map-generation.md) · [第 15 版结果](rift-space-p01.md)
+2027-01-01。[从地图工坊开始](../../map-workshop.html) · [九件设施图册](artifacts/rift-environment/sites.html) · [逐趟离线图集](artifacts/rift-environment/index.html) · [设计依据和留样](../design-notes/rift-environment.md) · [地图规格](../specs/system-map-generation.md) · [第 15 版结果](rift-space-p01.md)
 
 **这一页保留第二套巡逻正式出发时的成绩。** 新出发已经采用第三套重污染巡逻，低、中污染仍用第一套。要复核新旧差异，请看[直达撤离复测](rift-exit-coverage.md)。两份图集都固定了当时的天气与配方，工坊导入后可以回到同图。
 
@@ -20,7 +20,9 @@
 
 ## 建筑从哪些方向验收
 
-[三地九件设施](../dev/model-showroom.md)按地域各做了一座桥、一间双开口建筑与一个补给掩体。建模工坊保留概念图、各向设计、立体主体、表面和整体验收。整关与陈列室使用同一套构造函数。关卡生成器决定建筑的长度和朝向，模型随尺寸调整。门洞、桥底与低窗由通行和遮挡规则给出边界，装饰不能侵占必需的净空。
+打开[九件设施图册](artifacts/rift-environment/sites.html)，可以并排查看三处地域的建筑、桥与补给掩体。点图放大后可以直接切换原画、三视、同尺度正投影、素模、材质和实景。原画、艺术设计图和施工尺寸各自留档。三维成品是在完成这些设计后制作的。要给出意见，从图册点「模型评审」，或在地图工坊的「03 静态对象」选中设施再点「模型评审」。在本机运行的[建模工坊](../dev/model-showroom.md)右栏找到「评审记录」，点击「写评审」。
+
+整关与陈列室使用同一套构造函数。关卡生成器决定建筑的长度和朝向，模型随尺寸调整。门洞、桥底与低窗由通行和遮挡规则给出边界，装饰不能侵占必需的净空。
 
 | 区域 | 过河 | 进屋 | 搜取 |
 |---|---|---|---|
@@ -28,7 +30,21 @@
 | 余烬脊 | 运炭高架 | 装料棚 | 窑砖炭槽 |
 | 破膜盆地 | 断舷栈桥 | 残存货舱 | 系缆补给架 |
 
-[整关模型检查](../../tools/map-workshop/check-structures.ts)对照归档模型和游戏输出，分别测试两个朝向、三种门宽与两种屋长，共 36 个变化。低污染晶化林床 156、余烬脊 92 和破膜盆地 156 的三组设施分别为 58,788、51,194 和 64,296 个三角形。三地各合并为三次绘制。这里按坡面细分后的门槛与底板计数。此处只统计这些建筑、桥梁和掩体，未统计整帧渲染量。
+[本轮实景](../../tools/art/rift-sites/scenes.mjs)来自地图工坊的「沙盘近看 → 实景布置」和「天气光照 → 观察位置」。以下链接用同一套生成器重新打开拍摄时的低污染底图。链接同时带有地图种子与天气种子，便于找回当时的光照。正常出发和再次生成仍会抽新天气。
+
+| 地域与复现链接 | 天气 | 进屋 | 上桥 | 桥下 |
+|---|---|---|---|---|
+| [晶化林床 156](../../map-workshop.html?world=crystal-fibre&grade=low&seed=156&weatherSeed=20) | 阵雪 20 | [梁底与门外](../art/workshop/rift-sites-grove-shelter-review-v03/interior.jpg) | [石板与活根](../art/workshop/rift-sites-grove-crossing-review-v03/top.jpg) | [水渠](../art/workshop/rift-sites-grove-crossing-review-v03/under.jpg) |
+| [余烬脊 92](../../map-workshop.html?world=cinder-ridge&grade=low&seed=92&weatherSeed=28) | 薄灰 28 | [砖柱与门外](../art/workshop/rift-sites-kilns-shelter-review-v03/interior.jpg) | [钢轨](../art/workshop/rift-sites-kilns-crossing-review-v02/top.jpg) | [梁与拱脚](../art/workshop/rift-sites-kilns-crossing-review-v02/under.jpg) |
+| [破膜盆地 156](../../map-workshop.html?world=ruptured-film&grade=low&seed=156&weatherSeed=20) | 阵雨 20 | [舷窗与货物](../art/workshop/rift-sites-soundings-shelter-review-v03/interior.jpg) | [缆桩](../art/workshop/rift-sites-soundings-crossing-review-v02/top.jpg) | [舷板底面](../art/workshop/rift-sites-soundings-crossing-review-v02/under.jpg) |
+
+[整关模型检查](../../tools/map-workshop/check-structures.ts)逐面比对九件归档素模与标准件，检查两种朝向、三种开间和两种屋长。桥面随编辑后的地形贴合，低窗不会挡住正常眼高的视线。站在桥上时，高处射线能被主屋面挡住。工坊初次近看设施时会尝试避开前景树木和岩壁，手动转动镜头后停止自动取景。
+
+本轮把每间房和每件掩体独立装配，保留桥面和桥台的分件。上表三张底图上的设施依次为 636,282、812,642、603,992 个三角面，分成 8、10、10 个绘制对象。此处只统计设施网格，未统计整帧绘制或性能。变化幅度较大，旧版地图准备耗时不包含这批模型的装配、纹理解码与首帧渲染。
+
+### 旧版设施的操作记录
+
+下方保留早期走查、测绘与剖视的操作说明。模型外观以本轮图册为准。
 
 | 余烬脊，走近运炭高架 | 晶化林床，站在根窟内翻找 | 破膜盆地，桥下读档后望向降雨处 |
 |---|---|---|
@@ -54,7 +70,7 @@
 
 [窄屏操作](artifacts/rift-environment/crystal-fibre-touch-outlook.jpg)也可以用同一开关。离开实景时工坊释放这套布景的实例、几何体、材质和贴图，原沙盘仍可操作。[释放检查](../../tools/map-workshop/check-scenery.ts)没有计入显卡驱动缓存或操作系统的内存回收。
 
-[固定光照下的九组前后对照](rift-site-weather/README.md)去掉了空中的粒子，专门看屋面、踏板和掩体的雪斑、浮灰与雨水反光。材质按当前强度变化，风雨停下后不会留下能跨场景保存的积水、积雪或泥泞。这里的验收表示代码检查、实机走查和画面复核完成。制作人的美术签认另计。
+[旧模型在固定光照下的九组前后对照](rift-site-weather/README.md)去掉了空中的粒子，专门看屋面、踏板和掩体的雪斑、浮灰与雨水反光。材质按当前强度变化，风雨停下后不会留下能跨场景保存的积水、积雪或泥泞。新版的审核意见记录在每件设施自己的建模工坊版本中。
 
 桥台还有一处会影响判断的细节。站在桥下向岸边斜看，视线可能穿过桥台尽头几厘米的实墙。只按半格间隔检查时，前一次采样在桥洞中，下一次已经在桥外，守卫和攻击都可能穿墙。现在[通视和攻击检查](../../src/generation/world-study/rift-surface.ts)会单独计算射线与两端立面的交点。[三套实体模型的 3,240 条射线](../../tools/map-workshop/check-bridge-sight.ts)覆盖了两个方向与五种地形。原先漏过的 960 条穿墙线现在全被挡住。只接触外角、越过桥面和从桥下横穿的射线仍可通过。细栏杆按可透视的构件处理，余烬脊的横杆在个别斜角处仍会挡住一小段画面。
 
