@@ -81,7 +81,7 @@ export function regenerateRelief(f: Field, check: Inspection): Field {
       const place = surface.districts.places.find((p) => p.role === role)!;
       throw Error('请先恢复「' + place.name + '」的点位，再按地点重算地貌。');
     }
-  const heights = makeRelief(tiles, districts, f.reliefPolicy, f.geometrySeed, surface.decks);
+  const heights = makeRelief(tiles, districts, f.reliefPolicy, f.geometrySeed, surface.decks, surface.structures.find(p=>p.habitat)?.habitat);
   for (let i = 0; i < heights.length; i++) if (f.locks[i]) heights[i] = f.heights[i]!;
   return { ...f, heights };
 }

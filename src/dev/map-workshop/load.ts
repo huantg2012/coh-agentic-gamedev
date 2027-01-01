@@ -43,6 +43,7 @@ export async function loadWorkshopMap(
     if (!imported && !archive) return current();
     return createR100EnvironmentRecipe(
       world, seed, grade, imported?.baseWeather ?? archive?.weather, imported?.watchRule ?? archive?.watchRule,
+      imported?.siteRule === 3 ? 3 : 2,
     );
   };
   const preview = () => createEarlyWorkshopRecipe(world, seed, grade);

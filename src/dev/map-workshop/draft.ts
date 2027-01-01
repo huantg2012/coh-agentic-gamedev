@@ -63,7 +63,7 @@ export function readDraft(text: string) {
   if ('watchRule' in draft) requireDraft(revision === 16 && validWatchRule(watchRule, source.grade));
   requireDraft(
     revision === 16
-      ? siteRule === 2
+      ? siteRule === 2 || (siteRule === 3 && !!watchRule)
       : siteRule === undefined || (revision === 15 && (siteRule === 1 || siteRule === 2)),
   );
   if ('baseWeather' in draft) requireDraft(revision === 16 && validWeather(draft.baseWeather, true));

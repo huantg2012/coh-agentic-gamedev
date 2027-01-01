@@ -6,6 +6,7 @@ import {
   type RiftDeck,
   type RiftSurface,
 } from '@/generation/world-study/rift-surface';
+import { habitatBlocks, habitatPlan, type HabitatPose } from '@/generation/world-study/rift-habitats';
 import type { Field } from './model';
 
 /** Keep the generator's integer dimensions. Draft files specify a transform
@@ -24,6 +25,7 @@ export interface Facility extends FacilityEdit {
   spanY: number;
   blocks: RiftBlock[];
   deck?: RiftDeck;
+  habitat?: HabitatPose;
 }
 
 export function facilities(f: Field): Facility[] {
@@ -38,6 +40,7 @@ export function facilities(f: Field): Facility[] {
     sizeY: number,
     parts: readonly RiftBlock[],
     bridge?: RiftDeck,
+    origin?: HabitatPose,
   ) {
     const change = f.edits.find((p) => p.id === id) ?? {
       id,
@@ -48,6 +51,21 @@ export function facilities(f: Field): Facility[] {
     };
     const { x, y, turns } = change,
       turn = turns % 2;
+    if (origin) {
+      const habitat = { site: origin.site, x, y, turn: (turns + origin.turn) % 4 };
+      const swap = habitat.turn % 2;
+      list.push({
+        ...change,
+        type,
+        name,
+        habitat,
+        heading: habitat.turn,
+        spanX: swap ? sizeY : sizeX,
+        spanY: swap ? sizeX : sizeY,
+        blocks: habitatBlocks(habitat, parts[0]!.place),
+      });
+      return;
+    }
     // The frame for an unedited long Y axis is a clockwise quarter turn.
     // Crossing 180 degrees reverses both local axes, including on a Y-first part.
     const facing = (alongY: boolean) =>
@@ -92,7 +110,25 @@ export function facilities(f: Field): Facility[] {
       [],
       d,
     );
+  const seen = new Set<string>();
   for (const p of f.surface.structures) {
+    if (p.habitat) {
+      if (seen.has(p.place)) continue;
+      seen.add(p.place);
+      const plan = habitatPlan(p.habitat.site);
+      add(
+        'room-' + p.place,
+        f.reliefPolicy?.building ?? '地域建筑',
+        'building',
+        p.habitat,
+        plan.width,
+        plan.depth,
+        [p],
+        undefined,
+        p.habitat,
+      );
+      continue;
+    }
     if (p.kind === 'roof') {
       const district = f.surface.districts.places.find((q) => q.id === p.place);
       const cargo = f.pins.find((q) => q.id === p.place);

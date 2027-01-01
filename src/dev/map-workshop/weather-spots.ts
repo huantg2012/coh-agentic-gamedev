@@ -1,3 +1,4 @@
+import { habitatPlan, habitatPoint } from '@/generation/world-study/rift-habitats';
 import { roofCrown } from '@/generation/world-study/rift-canopy';
 import { quantizeFacing4 } from '@/utils/math';
 import { startAt } from './weather-panel';
@@ -28,7 +29,8 @@ export function weatherLook(
   target: { x: number; y?: number; z: number },
 ): { id: string; yaw: number; pitch?: number } | undefined {
   if (spot?.layer === undefined) return;
-  const dx = target.x - eye.x, dy = target.z - eye.z;
+  const dx = target.x - eye.x,
+    dy = target.z - eye.z;
   const horizontal = Math.hypot(dx, dy);
   if (!(horizontal > 1e-8)) return;
   const yaw = Math.atan2(dy, dx);
@@ -38,7 +40,12 @@ export function weatherLook(
 
 /** An inspection changes the local trial's opening conditions only. Weather
  * advances to the chosen phase, while patrols and pollution start anew. */
-export function weatherEntry(f: Field, spot: WeatherSpot, clock: number, look?: ReturnType<typeof weatherLook>) {
+export function weatherEntry(
+  f: Field,
+  spot: WeatherSpot,
+  clock: number,
+  look?: ReturnType<typeof weatherLook>,
+) {
   if (spot.layer === undefined || !f.weather.cycle) return;
   const view = look?.id === spot.id ? look : undefined;
   const yaw = view?.yaw ?? Math.atan2(spot.dy, spot.dx);
@@ -101,25 +108,39 @@ export function weatherSpots(f: Field, check: Inspection, facilityId?: string): 
     } else if (part.type === 'building') {
       const roof = part.blocks.find((b) => b.kind === 'roof');
       if (!roof) continue;
-      const alongX = part.spanX > part.spanY;
-      const sill = part.blocks.find((b) => b.kind === 'cover');
-      const side = sill && (alongX ? sill.y < part.y : sill.x < part.x) ? -1 : 1;
-      const point = (a: number, w: number) => ({
-        x: part.x + (alongX ? a : side * w),
-        y: part.y + (alongX ? side * w : a),
-      });
-      const inside = point(-12, -10);
-      eye(
-        'inside-' + part.id,
-        '屋内 · ' + part.name,
-        canStand(inside, 0) ? inside : part,
-        0,
-        point(64, 22),
-        5,
-      );
+      if (part.habitat) {
+        const origin = part.habitat;
+        for (const [i, point] of habitatPlan(origin.site).stations.entries()) {
+          eye(
+            (i === 0 ? 'inside-' : 'station-' + i + '-') + part.id,
+            point.name + ' · ' + part.name,
+            habitatPoint(origin, point.at),
+            0,
+            habitatPoint(origin, point.look),
+            i === 0 ? 2 : 5,
+          );
+        }
+      } else {
+        const alongX = part.spanX > part.spanY;
+        const sill = part.blocks.find((b) => b.kind === 'cover');
+        const side = sill && (alongX ? sill.y < part.y : sill.x < part.x) ? -1 : 1;
+        const point = (a: number, w: number) => ({
+          x: part.x + (alongX ? a : side * w),
+          y: part.y + (alongX ? side * w : a),
+        });
+        const inside = point(-12, -10);
+        eye(
+          'inside-' + part.id,
+          '屋内 · ' + part.name,
+          canStand(inside, 0) ? inside : part,
+          0,
+          point(64, 22),
+          5,
+        );
+      }
       const span = Math.max(part.spanX, part.spanY);
       const crown = roofCrown(s.districts.archetype, roof);
-      const z = floorHeight(s, part.x, part.y) + (roof.bottom+crown)*.5;
+      const z = floorHeight(s, part.x, part.y) + (roof.bottom + crown) * 0.5;
       // Prefer the reflection angle. A nearby cliff or a neighbouring roof
       // can spoil that view. Only offer a view with a clear line to the roof.
       for (const [u, v, h] of [

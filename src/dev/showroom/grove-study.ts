@@ -1,3 +1,4 @@
+import { habitatPlan, habitatPoint } from '@/generation/world-study/rift-habitats';
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { loadRemnants } from '@/systems/crystal/models';
@@ -167,7 +168,10 @@ function surfaceCameras(
     views.underpass = [bridge.name + ' · 桥下', shot(deckPoint(bridge, 0, -bridge.halfWidth + 8), keeperEyeHeight), shot(deckPoint(bridge, 0, bridge.halfWidth), 19)];
   }
   const room = surface.structures.find((p) => p.kind === 'roof');
-  if (room) {
+  if (room?.habitat) {
+    const point = habitatPlan(room.habitat.site).stations[0];
+    views.shelter = [point.name,shot(habitatPoint(room.habitat,point.at),keeperEyeHeight),shot(habitatPoint(room.habitat,point.look),28)];
+  } else if (room) {
     const dx = room.sizeX > room.sizeY ? room.sizeX / 2 - 12 : 0;
     const dy = dx ? 0 : room.sizeY / 2 - 12;
     views.shelter = ['屋内', shot({ x: room.x - dx, y: room.y - dy }, keeperEyeHeight), shot(room, 21)];
