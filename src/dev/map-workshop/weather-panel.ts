@@ -1,17 +1,26 @@
-import { weatherAt } from '@/generation/world-study/rift-weather';
-import { skies, type Weather } from './model';
+import { weatherAt, weatherName, weatherOptions } from '@/generation/world-study/rift-weather';
+import { skies, type Field, type Weather } from './model';
 
 type Slider = (label: string, key: string, value: number, min?: number, max?: number) => string;
 const seconds = (n: number) => n.toFixed(1) + ' 秒';
 const percent = (n: number) => Math.round(n) + '%';
 
-export function weatherControls(w: Weather, slider: Slider, view: boolean) {
+function weatherRoll({ weather: w, world, grade }: Field) {
+  const options = weatherOptions(world).filter(row => row[grade] > 0);
+  const odds = options.map(row => row.name + ' ' + row[grade] + '%').join('　');
+  return `
+    <div class="row"><strong id="weather-kind">${weatherName(world, w) ?? skies[w.sky]}</strong>
+      <button id="roll-weather">重抽天气</button></div>
+    <details><summary>本地区当前污染档的天气概率</summary><p>${odds}</p></details>
+    <p>正式出发前会随机生成天气。这里的调整只用于草案预览和试玩。</p>`;
+}
+
+export function weatherControls(f: Field, slider: Slider, view: boolean) {
+  const w = f.weather;
   const c = w.cycle;
   const heading = c
-    ? import.meta.env.DEV
-      ? '调参可立即预览和试玩。要用于正式生成，请在下方写入新行程天气。'
-      : '正式底图带有天气。当前修改仅用于草案。'
-    : '旧版底图只有静态预览。重新生成可使用当前版本的天气。';
+    ? weatherRoll(f)
+    : '<p>旧版底图只有静态预览。重新生成可使用当前版本的天气。</p>';
   const picker =
     '<label class="row">天气<select id="sky">' +
     Object.entries(skies)
@@ -40,9 +49,7 @@ export function weatherControls(w: Weather, slider: Slider, view: boolean) {
     </fieldset>`
       : '';
   return (
-    '<p>' +
     heading +
-    '</p>' +
     picker +
     (c && view
       ? '<label class="row">观察位置<select id="front-location"><option value="">自由查看</option></select></label><p id="front-exposure" hidden></p>'
@@ -66,9 +73,13 @@ export function weatherControls(w: Weather, slider: Slider, view: boolean) {
 
 export function changeWeather(w: Weather, id: string, value: string | number): Weather {
   if (id === 'sky') {
-    if (typeof value === 'string' && Object.prototype.hasOwnProperty.call(skies, value))
-      return { ...w, sky: value as Weather['sky'] };
-    return w;
+    if (typeof value !== 'string' || !Object.prototype.hasOwnProperty.call(skies, value)) return w;
+    const sky = value as Weather['sky'];
+    // A dry roll has no precipitation to bring back when the designer
+    // explicitly enables it. Keep any existing authored values otherwise.
+    if (w.cycle && w.sky === 'clear' && sky !== 'clear' && !w.intensity && !w.cycle.swing)
+      return { ...w, sky, intensity: 35, cycle: { ...w.cycle, swing: 20 } };
+    return { ...w, sky };
   }
   if (w.cycle && ['period', 'phase', 'swing', 'mask'].includes(id))
     return { ...w, cycle: { ...w.cycle, [id]: Number(value) } };

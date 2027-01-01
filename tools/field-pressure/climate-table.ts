@@ -1,9 +1,4 @@
-import {
-  climateError,
-  columns,
-  sameClimate,
-  type RiftClimate,
-} from '../../src/generation/world-study/rift-climate.ts';
+import type { RiftClimate } from '../../src/generation/world-study/rift-climate.ts';
 import {
   lstatSync,
   mkdirSync,
@@ -18,38 +13,72 @@ import {
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-export const climateCsv = (rules: RiftClimate[]) =>
-  [columns.join(','), ...rules.map((row) => columns.map((k) => row[k]).join(','))].join('\n') + '\n';
+const header = 'worldId,name,sky,low,medium,severe,light,fog,intensity,wind,period,swing,mask';
+const localSky = new Map<string, RiftClimate['sky']>([
+  ['crystal-fibre', 'snow'],
+  ['cinder-ridge', 'ash'],
+  ['ruptured-film', 'rain'],
+]);
 
-export function climateRows(text: string) {
+function integer(cell: string, min: number, max: number) {
+  if (!/^\d+$/.test(cell) || +cell < min || +cell > max) throw Error('天气数值超出范围 ' + cell);
+  return +cell;
+}
+function range(cell: string, min = 0, max = 100): [number, number] {
+  const [a, b = a, ...extra] = cell.split('..');
+  if (extra.length) throw Error('天气范围格式有误 ' + cell);
+  const start = integer(a!, min, max);
+  return [start, integer(b!, start, max)];
+}
+
+export function climateRows(text: string): RiftClimate[] {
   const [head, ...lines] = text.trimEnd().split(/\r?\n/);
-  if (head !== columns.join(',') || lines.length !== 9) throw Error('天气表需要三地九档。');
+  if (head !== header) throw Error('天气表字段有误。');
   const seen = new Set<string>();
-  return lines.map((line) => {
+  const rows = lines.map((line): RiftClimate => {
     const cells = line.split(',');
-    if (cells.length !== columns.length) throw Error('天气表列数不符。');
-    const row = Object.fromEntries(
-      columns.map((key, i) => {
-        const value = cells[i]!;
-        if (i < 3) return [key, value];
-        if (!/^-?\d+$/.test(value)) throw Error('天气数值须为整数。');
-        return [key, +value];
-      }),
-    ) as unknown as RiftClimate;
-    const error = climateError(row);
-    if (error) throw Error(error);
-    const id = row.worldId + '/' + row.grade;
-    if (seen.has(id)) throw Error('天气重复 ' + id);
+    if (cells.length !== header.split(',').length) throw Error('天气表列数不符。');
+    const [worldId, name, sky] = cells;
+    const effect = localSky.get(worldId!);
+    if (!effect || (sky !== 'clear' && sky !== effect)) throw Error('天气与地区不符 ' + line);
+    const id = worldId + '/' + name;
+    if (!name || !/^[\u4e00-\u9fff]{1,8}$/u.test(name) || seen.has(id)) throw Error('天气名有误或重复 ' + id);
     seen.add(id);
+    const row: RiftClimate = {
+      worldId: worldId!, name, sky,
+      low: integer(cells[3]!, 0, 100),
+      medium: integer(cells[4]!, 0, 100),
+      severe: integer(cells[5]!, 0, 100),
+      light: range(cells[6]!),
+      fog: range(cells[7]!),
+      intensity: range(cells[8]!),
+      wind: range(cells[9]!),
+      period: range(cells[10]!, 12, 120),
+      swing: range(cells[11]!, 0, 50),
+      mask: integer(cells[12]!, 0, 25),
+    };
+    if (row.intensity[0] < row.swing[1] || row.intensity[1] + row.swing[1] > 100)
+      throw Error(id + ' 的强度起伏超出 0 到 100。');
+    if (sky === 'clear' ? row.intensity[1] > 0 || row.mask > 0 : row.intensity[0] === 0)
+      throw Error(id + ' 的降水与脚步掩蔽不符。');
     return row;
   });
+  for (const world of localSky.keys()) {
+    const group = rows.filter((row) => row.worldId === world);
+    for (const grade of ['low', 'medium', 'severe'] as const) {
+      const candidates = group.filter((row) => row[grade] > 0);
+      if (candidates.length < 2 || candidates.reduce((n, row) => n + row[grade], 0) !== 100)
+        throw Error(world + ' ' + grade + ' 至少需要两种天气，概率之和须为 100%。');
+    }
+  }
+  return rows;
 }
 
 export function climateSource(rows: RiftClimate[]) {
   return (
     '// GENERATED from data/rift-weather.csv by tools/field-pressure/weather.mjs.\n' +
     'export const RIFT_WEATHER = ' +
-    JSON.stringify(rows, null, 2) +
+    '[\n' + rows.map((row) => '  ' + JSON.stringify(row) + ',').join('\n') + '\n]' +
     ' as const;\n'
   );
 }
@@ -57,13 +86,7 @@ export function climateSource(rows: RiftClimate[]) {
 export const tablePath = 'data/rift-weather.csv';
 export const sourcePath = 'src/generated/rift-weather.ts';
 
-export class ChangedClimate extends Error {
-  readonly current?: RiftClimate;
-  constructor(message: string, current?: RiftClimate) {
-    super(message);
-    this.current = current;
-  }
-}
+export class ChangedClimate extends Error {}
 
 // Every writer uses the same local directory, including CLI code generation.
 // Remove the unique child first. If another process has already reclaimed
@@ -104,7 +127,7 @@ export function withClimateLock(csv: string, write: () => void) {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     if (!reclaim(lock))
       throw new ChangedClimate(
-        '天气表正在写入，请稍后重试。如果持续占用，请确认所有发布与生成进程均已停止，再移走残留的 data/rift-weather.csv.lock 并重试。',
+        '天气表正在写入，请稍后重试。如果持续占用，请确认所有天气生成进程均已停止，再移走残留的 data/rift-weather.csv.lock 并重试。',
       );
   }
   try {
@@ -173,46 +196,4 @@ export function generateClimate(root: string) {
     checkFile(csv, text);
     checkFile(source, content);
   });
-}
-
-// Only replace a perfectly reproducible pair. Never reformat a hand-edited table.
-export function replaceClimate(root: string, before: RiftClimate, after: RiftClimate) {
-  for (const row of [before, after]) {
-    const error = climateError(row);
-    if (error) throw Error(error);
-  }
-  if (before.worldId !== after.worldId || before.grade !== after.grade)
-    throw Error('只能修改原世界和污染档。');
-  const csv = localFile(root, tablePath),
-    source = localFile(root, sourcePath);
-  withClimateLock(csv, () => updatePair(csv, source, before, after));
-}
-
-function updatePair(csv: string, source: string, before: RiftClimate, after: RiftClimate) {
-  const text = readFileSync(csv, 'utf8'),
-    built = readFileSync(source, 'utf8');
-  const rules = climateRows(text);
-  // A stale reply can update the editor's live weather. Never send an
-  // unpublished row from a hand-edited or partially written CSV.
-  if (climateCsv(rules) !== text || climateSource(rules) !== built)
-    throw new ChangedClimate('天气表和生成文件不同步。请先核对本地改动。');
-  const index = rules.findIndex((r) => r.worldId === before.worldId && r.grade === before.grade);
-  const current = rules[index];
-  if (!current || !sameClimate(before, current))
-    throw new ChangedClimate('这档天气有新版本。本次未写入，请先核对更新后的差异。', current);
-  if (sameClimate(before, after)) return;
-  rules[index] = after;
-  const next = climateCsv(rules);
-  const content = climateSource(climateRows(next));
-  replace(csv, text, next);
-  try {
-    writeSource(csv, next, source, built, content);
-  } catch (error) {
-    replace(csv, next, text);
-    throw error;
-  }
-  // A text editor need not honour our lock. Never acknowledge a mismatched
-  // pair or roll back another writer's edits after the second rename.
-  checkFile(csv, next);
-  checkFile(source, content);
 }

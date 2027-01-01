@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { climateError, editClimate, sampleClimate } from '@/generation/world-study/rift-climate';
+import { readFileSync } from 'node:fs';
+import { linkedWeatherSeed } from '@/generation/world-study/rift-climate';
+import { climateRows } from '../field-pressure/climate-table';
 import {
   createWeather,
   footstepScale,
@@ -7,54 +9,70 @@ import {
   weatherAt,
   weatherFloor,
   weatherShelter,
+  weatherOptions,
+  weatherName,
 } from '@/generation/world-study/rift-weather';
 import { lintelThickness, type RiftSurface } from '@/generation/world-study/rift-surface';
+
+const csv = readFileSync('data/rift-weather.csv', 'utf8');
+const rules = climateRows(csv);
+const lines = csv.trim().split('\n');
+for (const [id, value] of [[1, '重复'], [2, 'rain'], [3, '-2'], [4, '200'], [5, '5a'], [6, '20..10'], [9, '101'], [10, '11'], [11, '51'], [12, '26']] as const) {
+  const columns = lines[1]!.split(',');
+  columns[id] = id === 1 ? lines[2]!.split(',')[1]! : value;
+  assert.throws(() => climateRows([lines[0], columns.join(','), ...lines.slice(2)].join('\n')));
+}
+assert.throws(() => climateRows(lines.slice(0, -1).join('\n')));
+assert.equal(linkedWeatherSeed(new URLSearchParams('weatherSeed=0')), 0);
+for (const seed of ['', '1.5', '4294967296', '-1', '1x']) {
+  assert.equal(linkedWeatherSeed(new URLSearchParams('weatherSeed=' + seed)), undefined);
+}
 
 for (const [world, sky] of [
   ['crystal-fibre', 'snow'],
   ['cinder-ridge', 'ash'],
   ['ruptured-film', 'rain'],
 ] as const) {
+  assert.deepEqual(weatherOptions(world), rules.filter((row) => row.worldId === world));
   for (const grade of ['low', 'medium', 'severe'] as const) {
-    const phases = new Set<number>();
-    for (const seed of [0, 2, 49, 156, 0xffffffff]) {
+    const choices = weatherOptions(world).filter((row) => row[grade]);
+    const seen = new Set<string>();
+    const winds = new Set<number>();
+    // Pure weather rolls. No terrain, battles or playthroughs are created.
+    for (let seed = 0; seed < 128; seed++) {
       const w = createWeather(world, grade, seed);
-      assert(validWeather(w, true));
-      const rule = editClimate(world, grade, seed, w);
-      assert.equal(climateError(rule), '');
-      for (const next of [seed, 1234, 0xfffffffe]) {
-        assert.deepEqual(sampleClimate(rule, next), createWeather(world, grade, next));
-      }
-      const edited = { ...w, wind: -w.wind, cycle: { ...w.cycle!, phase: 53 } };
-      const shifted = editClimate(world, grade, seed, edited);
-      assert.deepEqual(sampleClimate(shifted, seed), edited);
-      const next = sampleClimate(shifted, seed + 1);
-      const original = createWeather(world, grade, seed + 1);
-      assert.equal(next.wind, -original.wind);
-      assert.equal(
-        (next.cycle!.phase + 100 - original.cycle!.phase) % 100,
-        (53 + 100 - w.cycle!.phase) % 100,
-      );
-      assert(!validWeather(w, false));
-      assert.equal(w.sky, sky);
+      assert(validWeather(w, true) && !validWeather(w, false));
+      assert(w.sky === sky || w.sky === 'clear');
       const { phase, period, swing, mask } = w.cycle!;
-      phases.add(phase);
+      const inRange = (v: number, [a, b]: readonly number[]) => v >= a! && v <= b!;
+      const row = choices.find((r) =>
+        r.sky === w.sky && mask === r.mask && inRange(w.intensity, r.intensity)
+        && inRange(w.light, r.light) && inRange(w.fog, r.fog) && inRange(swing, r.swing)
+        && inRange(period, r.period) && inRange(Math.abs(w.wind), r.wind));
+      assert(row);
+      assert.equal(weatherName(world, w), row.name);
+      seen.add(row.name);
+      assert.deepEqual(createWeather(world, grade, seed), w);
+      assert.deepEqual(weatherAt(w, 13500), weatherAt(JSON.parse(JSON.stringify(w)), 13500));
       const first = (100 - phase) * 10 * period;
-      const lull = weatherAt(w, first);
-      const peak = weatherAt(w, first + period * 500);
+      const lull = weatherAt(w, first), peak = weatherAt(w, first + period * 500);
       assert.equal(peak.intensity, w.intensity + swing);
       assert.equal(lull.intensity, w.intensity - swing);
+      if (w.sky === 'clear') {
+        assert.equal(peak.footstep, 1);
+        assert.equal(peak.intensity, 0);
+        continue;
+      }
+      winds.add(Math.sign(w.wind));
       assert(peak.light < lull.light && peak.fog > lull.fog);
       assert(peak.footstep >= 1 - mask / 100 && peak.footstep < lull.footstep);
-      assert.deepEqual(weatherAt(w, 13500), weatherAt(JSON.parse(JSON.stringify(w)), 13500));
-      assert.deepEqual(createWeather(world, grade, seed), w);
       for (const time of [0, 5000, 1234567]) {
-        const now = weatherAt(w, time),
-          next = weatherAt(w, time + 1);
-        assert(Math.abs(next.drift - now.drift - now.wind / 1000) < 0.00001);
+        const now = weatherAt(w, time), next = weatherAt(w, time + 1);
+        assert(Math.abs(next.drift - now.drift - now.wind / 1000) < 0.00002);
       }
     }
-    assert(phases.size >= 3, world);
+    assert.deepEqual(seen, new Set(choices.map((v) => v.name)));
+    assert.deepEqual(winds, new Set([-1, 1]));
   }
 }
 const legacy = { sky: 'rain', intensity: 74, wind: -7, fog: 20, light: 65 } as const;

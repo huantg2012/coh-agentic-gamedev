@@ -31,8 +31,8 @@ try{
    let selected=seed;while(selected<seed+2000&&selectR100WorldId(selected)!==world)selected++;
    if(selected>=seed+2000)throw Error('No bounded selection seed for this world');
    const original=crypto.getRandomValues;
-   crypto.getRandomValues=function(array){if(array instanceof Uint32Array&&array.length===1){crypto.getRandomValues=original;array[0]=selected;return array;}return Reflect.apply(original,this,[array]);};
-   return {seed:selected,world,method:'One departure entropy value supplied before normal Shift+Enter; no gameplay position, clock, save or reward edits'};
+   crypto.getRandomValues=function(array){if(array instanceof Uint32Array&&[1,2].includes(array.length)){crypto.getRandomValues=original;return array.fill(selected);}return Reflect.apply(original,this,[array]);};
+   return {seed:selected,world,method:'Fixed map and weather seeds supplied before normal Shift+Enter; no gameplay position, clock, save or reward edits'};
   },{world,seed});
   await page.keyboard.press('Shift+Enter',{delay:100});
   await page.waitForFunction(()=>{const s=window.__game?.scene.getScene('RiftScene');return s?.scene.isActive()&&s.nativeWorldPresentation&&s.devRuntime&&!s.stagedEntry?.isActive()&&!s.nativeEntryFence?.isActive();},null,{timeout:120000});

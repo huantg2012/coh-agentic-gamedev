@@ -2,6 +2,8 @@ import { prepareLastLightPlayerAssets } from '@/entities/player-last-light-prese
 /** Catalog inspection uses the formal v3 worker and RiftScene in memory storage. */
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
+import { weatherName } from '@/generation/world-study/rift-weather';
+import { linkedWeatherSeed } from '@/generation/world-study/rift-climate';
 import { BUILD_LAB_LOADOUTS } from '@/generated/build-lab-data';
 import { createR100ProductionRecipe, createR100NativeSpatialDevelopmentRecipe } from '@/generation/world-study/r100-package';
 import { NATIVE_SPATIAL_WORLDS } from '@/generated/r100-native-spatial';
@@ -26,6 +28,8 @@ function initialize(): void {
   const worlds = nativeDevelopment ? R100_NATIVE_WORLDS.filter(world => NATIVE_SPATIAL_WORLDS.some(intent => intent.worldId === world.id && intent.enabled && intent.annotationStatus === 'reviewed')) : R100_NATIVE_WORLDS;
   const world = el<HTMLSelectElement>('world'), grade = el<HTMLSelectElement>('grade');
   const seed = el<HTMLInputElement>('seed'), loadout = el<HTMLSelectElement>('loadout');
+  const copy = el<HTMLButtonElement>('copy');
+  copy.disabled = true;
   const client = new RiftGenerationClient();
   let map: WorldProductionMap | null = null, recipe: WorldProductionRecipeV3 | null = null;
   let request: AbortController | null = null, revision = 0, scan = false, overview = false;
@@ -36,6 +40,7 @@ function initialize(): void {
   if (isPollutionGrade(params.get('grade'))) grade.value = params.get('grade')!;
   if (/^\d+$/.test(params.get('seed') ?? '')) seed.value = params.get('seed')!;
   if (BUILD_LAB_LOADOUTS.some(entry => entry.id === params.get('loadout'))) loadout.value = params.get('loadout')!;
+  let weatherSeed = linkedWeatherSeed(params);
   const catalog = el('catalog');
   const catalogButtons = worlds.map((entry, index) => {
     const button = document.createElement('button'); button.textContent = `${String(index + 1).padStart(2, '0')}　${entry.label}`;
@@ -49,11 +54,19 @@ function initialize(): void {
     if (state.running) el('status').textContent = state.paused ? '暂停 · Esc 继续' : state.probe?.ended ? '本趟结束 · 可重开或查看其他世界' : '正常视野 · 当前世界内存试玩';
     el('diagnostics').textContent = JSON.stringify({ recipe, metadata: map?.metadata, runtime: state }, null, 2);
   }
-  const runtime = createRiftGymRuntime({ onReady: () => { ready = true; void build(); }, onState: publish, onReturn: () => { overview = true; syncView(); }, onError: error });
-  function query(): string { return new URLSearchParams({ world: world.value, grade: grade.value, seed: seed.value, loadout: loadout.value, ...(nativeDevelopment ? { nativeSpatial: '1' } : {}), ...(playerModelA ? { playerModel: 'a' } : {}) }).toString(); }
+  const runtime = createRiftGymRuntime({ onReady: () => { ready = true; void build(true); }, onState: publish, onReturn: () => { overview = true; syncView(); }, onError: error });
+  function query(frozen: WorldProductionRecipeV3): string {
+    const link = new URLSearchParams({
+      world: world.value, grade: grade.value, seed: seed.value, loadout: loadout.value,
+    });
+    if (nativeDevelopment) link.set('nativeSpatial', '1');
+    if (playerModelA) link.set('playerModel', 'a');
+    if (frozen.weather && weatherSeed !== undefined) link.set('weatherSeed', String(weatherSeed));
+    return link.toString();
+  }
   function readRecipe(): WorldProductionRecipeV3 {
     if (!/^\d+$/.test(seed.value) || Number(seed.value) > 0xffffffff || !isPollutionGrade(grade.value)) throw new Error('种子或污染等级不合法。');
-    return createRecipe(world.value, Number(seed.value), grade.value);
+    return createRecipe(world.value, Number(seed.value), grade.value, weatherSeed);
   }
   function stopScan(): void { scan = false; el('scan').textContent = '巡检全部世界 × 三级'; }
   function syncView(): void {
@@ -122,15 +135,17 @@ function initialize(): void {
     pins.corridorAabbs.forEach((p, i) => label(`ENM_DING_${String(i + 1).padStart(2, '0')}`,
       (p.minCol + p.maxCol + 1) * unit / 2, (p.minRow + p.maxRow + 1) * unit / 2));
   }
-  async function build(): Promise<void> {
+  async function build(keepWeather = false): Promise<void> {
     if (!ready) return; // Boot owns initial assets; the latest selected controls are read on ready.
     stopScan(); request?.abort(); request = new AbortController(); const current = ++revision, signal = request.signal;
     runtime.stop(); map = null; recipe = null; overview = false;
     el('waiting').hidden = false; el('waiting').textContent = '生成正式投放并准备材质…'; el('error').hidden = true;
-    el<HTMLButtonElement>('export').disabled = true;
+    copy.disabled = el<HTMLButtonElement>('export').disabled = true;
     try {
+      if (!nativeDevelopment && (!keepWeather || weatherSeed === undefined))
+        weatherSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
       const frozen = readRecipe(), start = performance.now();
-      history.replaceState(null, '', `?${query()}`);
+      history.replaceState(null, '', `?${query(frozen)}`);
       const wire = await client.generate({ kind: 'departure', generation: frozen }, signal);
       if (current !== revision || signal.aborted) return;
       const result = hydrateRiftGeneration(wire);
@@ -140,7 +155,9 @@ function initialize(): void {
       if(current!==revision||signal.aborted)return;
       map = result.world; recipe = frozen; generatedMs = performance.now() - start;
       const entry = R100_NATIVE_WORLDS.find(row => row.id === world.value)!;
-      el('map-title').textContent = `${entry.label} · ${frozen.gradeDefinition.label}`;
+      const kind = frozen.weather && weatherName(entry.id, frozen.weather);
+      el('map-title').textContent = [entry.label, frozen.gradeDefinition.label, kind].filter(Boolean).join(' · ');
+      el('generate').textContent = kind ? '重新生成并重抽天气' : '重新生成 / 重开';
       el('qualification').textContent = playerModelA ? 'DEV · A 角色空手模型审阅 · 独立内存存档' : nativeDevelopment ? 'DEV r12 · 未准入正常游戏' : isR100DepartureWorld(entry) ? '正式出发' : entry.enabled ? '仅供练习和旧局继续' : '候选 · 尚未进入随机池';
       for (const button of catalogButtons) button.setAttribute('aria-current', String(button.dataset.world === world.value));
       const fauna = Object.values(map.native?.crystalPopulation ?? {});
@@ -148,19 +165,23 @@ function initialize(): void {
       el('metrics').textContent = `请求 ${frozen.requestedSeed} → 实际 ${map.layout.seed} · ${map.layout.kindlingNodes.length} 薪柴 / ${map.layout.contaminantNodes.length} 污染物 / ${count} · ${(generatedMs / 1000).toFixed(2)} 秒`;
       runtime.start(map, loadout.value, { productionRecipe: frozen, pollutionGrade: frozen.nativeDefinition.grade,
         ...(playerModelAssets ? { playerModel: 'last-light-a', playerModelAssets } : {}) });
-      el('waiting').hidden = true; el<HTMLButtonElement>('export').disabled = false; syncView();
+      el('waiting').hidden = true; copy.disabled = el<HTMLButtonElement>('export').disabled = false; syncView();
     } catch (reason) { if (!signal.aborted && current === revision) error(reason); }
   }
   function adjacent(delta: number): void {
     const index = worlds.findIndex(row => row.id === world.value);
     world.value = worlds[(index + delta + worlds.length) % worlds.length]!.id; void build();
   }
-  for (const control of [world, grade, loadout]) control.onchange = () => { void build(); };
+  for (const control of [world, grade, loadout]) control.onchange = () => { void build(control === loadout); };
   el('generate').onclick = () => { void build(); };
   seed.onkeydown = event => { if (event.key === 'Enter') void build(); };
   el('previous').onclick = () => adjacent(-1); el('next').onclick = () => adjacent(1);
   el('pause').onclick = () => runtime.togglePause(); el('overview').onclick = () => { overview = !overview; syncView(); };
-  el('copy').onclick = () => { void navigator.clipboard.writeText(`${location.origin}${location.pathname}?${query()}`).then(() => { el('status').textContent = '同图链接已复制'; }, error); };
+  copy.onclick = () => {
+    void navigator.clipboard.writeText(location.href).then(() => {
+      el('status').textContent = '已复制本次练习链接';
+    }, error);
+  };
   el('export').onclick = () => {
     if (!recipe || !map) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify({ recipe, metadata: map.metadata, runtime: runtime.getState(), generatedMs }, null, 2)], { type: 'application/json' }));

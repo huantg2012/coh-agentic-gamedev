@@ -5,13 +5,15 @@ import { resolve, join } from 'node:path';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { createServer } from 'vite';
+import { checkWeatherRoll } from './check-weather-roll.mjs';
 
 const tmp = await mkdtemp(resolve('node_modules/.climate-'));
 const shots = process.env.WEATHER_SHOTS;
 if (shots) await mkdir(shots, { recursive: true });
 const sky = { 'ruptured-film': 'rain', 'crystal-fibre': 'snow', 'cinder-ridge': 'ash' };
 const worlds = process.argv.slice(2).filter((v) => !v.startsWith('--'));
-const targets = worlds.length ? worlds : Object.keys(sky);
+const rolling = process.argv.includes('--roll');
+const targets = rolling ? ['ruptured-film'] : worlds.length ? worlds : Object.keys(sky);
 const grade = process.argv.includes('--severe') ? 'severe' : 'low';
 let server, browser;
 try {
@@ -19,7 +21,7 @@ try {
     cacheDir: join(tmp, 'vite'),
     logLevel: 'error',
     server: { host: '127.0.0.1', port: 0, open: false, hmr: false, watch: null },
-    optimizeDeps: { entries: ['map-workshop.html', 'map-trial.html'] },
+    optimizeDeps: { entries: ['map-workshop.html', 'map-trial.html', ...(rolling ? ['index.html'] : [])] },
   });
   await server.listen();
   browser = await chromium.launch({
@@ -62,7 +64,7 @@ try {
         world +
         '&grade=' +
         grade +
-        '&seed=156',
+        '&seed=156&weatherSeed=156',
     );
     await page.locator('#trial:enabled').waitFor();
     const base = (await save()).draft;
@@ -70,6 +72,12 @@ try {
     const anchor = { x, y };
     assert.equal(base.revision, 16);
     assert.equal(base.weather.sky, sky[world]);
+    if (rolling) {
+      await checkWeatherRoll(page, base, save, server.resolvedUrls.local[0]);
+      assert.deepEqual(errors, []);
+      await context.close();
+      continue;
+    }
     let permitPreview;
     const ready = new Promise((resolve) => {
       permitPreview = resolve;
@@ -442,7 +450,7 @@ try {
       assert.equal(await old.inputValue('#sky'), 'clear');
       await old.click('#undo');
       assert.equal(await old.inputValue('#sky'), 'rain');
-      assert.equal(await old.locator('#front-toggle, #publish-weather').count(), 0);
+      assert.equal(await old.locator('#front-toggle, #roll-weather').count(), 0);
       const canvas = old.locator('#preview canvas');
       const initial = await canvas.screenshot();
       assert(!initial.equals(await canvas.screenshot()), 'legacy rain remained frozen');

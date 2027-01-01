@@ -22,22 +22,28 @@ export interface RiftWeather {
 
 let climates: readonly RiftClimate[] = RIFT_WEATHER;
 
-/** A development table update affects only new requests. Neither a live
- * expedition nor the editable draft may be reset by hot replacement. */
-export function currentClimate(world: string, grade: PollutionGrade) {
-  const row = climates.find((v) => v.worldId === world && v.grade === grade);
-  if (!row) throw Error('没有对应的裂隙天气配置。');
-  return row;
-}
-/** Make a confirmed editor write available to a same-tab generation even
- * before hot replacement arrives. Never supersede a newer module update. */
-export function acceptClimateWrite(previous: RiftClimate, confirmed: RiftClimate) {
-  if (import.meta.env?.DEV && previous.worldId === confirmed.worldId && previous.grade === confirmed.grade)
-    climates = climates.map((row) => (row === previous ? confirmed : row));
+/** Only authoring tools and new requests consult the catalog. Do not read
+ * this on recovery or from the per-frame weather effects. */
+export function weatherOptions(world: string) {
+  return climates.filter((row) => row.worldId === world);
 }
 
-export function createWeather(world: string, grade: PollutionGrade, seed: number): RiftWeather {
-  return sampleClimate(currentClimate(world, grade), seed);
+/** Display names are hints for the current catalog. A hand edit or an
+ * older roll outside today's ranges can still play from its own values. */
+export function weatherName(world: string, weather: RiftWeather) {
+  const c = weather.cycle;
+  if (!c) return;
+  const matches = (value: number, [min, max]: readonly [number, number]) => value >= min && value <= max;
+  return weatherOptions(world).find(row =>
+    row.sky === weather.sky && row.mask === c.mask &&
+    matches(weather.intensity, row.intensity) && matches(weather.fog, row.fog) &&
+    matches(weather.light, row.light) && matches(Math.abs(weather.wind), row.wind) &&
+    matches(c.period, row.period) && matches(c.swing, row.swing),
+  )?.name;
+}
+
+export function createWeather(world: string, grade: PollutionGrade, weatherSeed: number): RiftWeather {
+  return sampleClimate(weatherOptions(world), grade, weatherSeed);
 }
 
 if (import.meta.hot) {

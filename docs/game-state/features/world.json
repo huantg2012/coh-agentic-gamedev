@@ -3,11 +3,11 @@
     "id": "COH-F011",
     "title": "裂隙去向与随机地图",
     "domain": "world",
-    "summary": "正式新行程使用第 16 版配方生成晶化林床、余烬脊和破膜盆地。世界、污染档和种子共同决定地貌、设施、遭遇、物资与天气。补给短线和深入支路都通向同一个撤离点。读档时按出发配方和已行进时间复原。",
+    "summary": "正式新行程使用第 16 版配方生成晶化林床、余烬脊和破膜盆地。世界、污染档和地图种子共同决定地貌、设施、遭遇与物资。每次出发前，生成器再用独立的随机数按地域和污染档抽取天气。补给短线和深入支路都通向同一个撤离点。读档时按出发配方和已行进时间复原。",
     "delivery": "production",
     "work": "settled",
     "entryPoints": [
-      "净化点 → 裂隙备行 → 确认去向、污染程度与行装 → 按本趟种子生成地图。",
+      "净化点 → 裂隙备行 → 确认去向、污染程度与行装 → 生成地图并抽取天气 → 查看入场天气提示。",
       "历史入口（新出发已由E288替代）：净化点 → 两阶段裂隙备行 → 普通随机池：仅三开放世界，正常createR100ProductionRecipe仍为r13；另一个注册r13世界吸光釉原锁定，其余104世界保留r11",
       "标题继续 → 原存档的v1/v2/v3执行器和冻结数据",
       "DEV rift-spatial-prototype.html → 余烬脊去雾地形、路线地点与实体占地",
@@ -47,6 +47,14 @@
       {
         "path": "src/generation/world-study/rift-weather.ts",
         "role": "code"
+      },
+      {
+        "path": "tools/field-pressure/climate-table.ts",
+        "role": "code"
+      },
+      {
+        "path": "tools/map-workshop/check-climate.ts",
+        "role": "test"
       },
       {
         "path": "tools/native-spatial/check-source-projection.mjs",
@@ -2190,7 +2198,8 @@
       "COH-E316",
       "COH-E351",
       "COH-E353",
-      "COH-E-RIFT16"
+      "COH-E-RIFT16",
+      "COH-E-WEATHER"
     ],
     "unknowns": [
       "最终真实交互站位版本的恢复20组、生产生成专项、94例离线资格与正式浏览器一趟搜撤/刷新通过；30组合使用代表/上下界与4个已知正式选池种子，不是未筛选随机总体。有限检查不证明所有连续参数、全种子拒绝率、重试尾部或长期加载/重玩质量。",

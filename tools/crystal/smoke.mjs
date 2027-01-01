@@ -82,10 +82,9 @@ try {
     await page.evaluate((fixedSeed) => {
       const random = crypto.getRandomValues.bind(crypto);
       crypto.getRandomValues = (array) => {
-        if (!(array instanceof Uint32Array) || array.length !== 1) return random(array);
+        if (!(array instanceof Uint32Array) || ![1, 2].includes(array.length)) return random(array);
         delete crypto.getRandomValues;
-        array[0] = fixedSeed;
-        return array;
+        return array.fill(fixedSeed); // Map and weather, or just the map for earlier builds.
       };
     }, seed);
   const started = Date.now();

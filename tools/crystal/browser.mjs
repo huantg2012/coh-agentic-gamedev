@@ -13,7 +13,7 @@ export async function launchRiftBrowser() {
 export async function withRift(
   grade,
   run,
-  { walkToGate = false, beforeDeparture, inspectGrade, inspectFit, duringDeparture, world = 'crystal-fibre', seed = 156, natural = false, browser: shared } = {},
+  { walkToGate = false, beforeDeparture, inspectGrade, inspectFit, duringDeparture, world = 'crystal-fibre', seed = 156, weatherSeed = seed, natural = false, browser: shared } = {},
 ) {
   const browser = shared ?? await launchRiftBrowser();
   // Only the OS process may be shared. Each trip owns a clean storage context.
@@ -41,8 +41,12 @@ export async function withRift(
           console.log('asset', r.url().split('/').at(-1), Math.round(r.timing().responseEnd));
       });
     }
+    // Fixed comparisons hold both draws still. Natural trips and an explicit
+    // weatherSeed: null exercise the same weather draw as the player.
+    const url = new URL(natural ? '/' : `/?rift=${world}&seed=${seed}`, process.env.DEV_URL ?? 'http://127.0.0.1:3177');
+    if (!natural && weatherSeed !== null) url.searchParams.set('weatherSeed', String(weatherSeed));
     await page.goto(
-      new URL(natural ? '/' : `/?rift=${world}&seed=${seed}`, process.env.DEV_URL ?? 'http://127.0.0.1:3177').href,
+      url.href,
       { timeout: 90000 },
     );
     await page.locator('.joint-action:enabled').first().waitFor();
