@@ -19,7 +19,6 @@ const filters = {
   fog: ['开局雾中可见少于 4 人', (r) => r.now[0].seen < 4],
   untested: ['仅有直达测量', (r) => !r.trips],
   observe: ['进攻观察未达标', (r) => r.trips && !r.trips[0].enough],
-  brief: ['观察达标但反应余量不足', (r) => r.trips?.[0].enough && !r.trips[0].ready],
   lost: ['进攻失陷', (r) => r.trips && !r.trips[0].home],
   laden: ['进攻带回两种争夺物资', (r) => r.trips?.[0].carried],
   abandon: ['拿到争夺薪柴却错过污染物', (r) => r.trips?.[0].cache && !r.trips[0].relic],
@@ -314,7 +313,7 @@ function expedition() {
   stat('累计失血', t.loss + ' 点');
   stat('离场生命', t.hp + ' 点', t.home);
   stat('离场污染', t.poll.toFixed(1));
-  const [chases, observed, short] = t.pursuits;
+  const [chases, observed] = t.pursuits;
   fill(
     'facts',
     (goods(t) === '无' ? '未取到标记物资' : '取到' + goods(t)) +
@@ -324,9 +323,7 @@ function expedition() {
       chases +
       ' 组发起追击，其中 ' +
       observed +
-      ' 组被提前看清，' +
-      short +
-      ' 组在看清后不到 0.75 秒就开始追击。',
+      ' 组在追击前被看清。',
   );
   fill(
     'compare',
@@ -353,8 +350,6 @@ function expedition() {
     'guide',
     '重污染要求至少 4 次观察，且敌情有变化。' +
       (t.enough ? '本趟达标。' : '本趟未达标。') +
-      '只算看清后还剩 0.75 秒的观察，' +
-      (t.ready ? '仍达标。' : '未达标。') +
       (chosen.paired ? '进攻和早撤在首战后有相同的去留条件。' : '进攻和早撤没有复现相同的去留条件。'),
   );
   return t.marks;

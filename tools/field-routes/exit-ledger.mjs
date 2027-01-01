@@ -7,7 +7,6 @@ import { exitPlans } from './egress.mjs';
 import { key, readPlateRows, recordedRequest, verifyExitTrip } from './exit-record.mjs';
 import { checkPairedEntry, frozenWeather } from './environment-record.mjs';
 import { tripKey, survived, offered, metGoal, sameDecision } from './metrics.mjs';
-import { timeAfterObservation } from './first-chases.mjs';
 
 export const labels = {
   fixed: '固定组',
@@ -23,11 +22,6 @@ export const relicId = 'r100-contaminant-contested-1';
 export const recovered = (r) => r.collected.includes(r.goal) && r.collected.includes(relicId);
 export const carried = (r) => survived(r) && recovered(r);
 export const fulfilled = (r) => carried(r) && offered(r);
-export const ready = (r, threshold = 750) => {
-  const left = timeAfterObservation(r);
-  const choices = r.choices.filter((c) => left(c) >= threshold);
-  return offered({ ...r, choices });
-};
 export function goods(r) {
   return {
     safe: r.collected.includes('r100-kindling-safe-1'),
@@ -36,7 +30,6 @@ export function goods(r) {
     fuel: metGoal(r) && survived(r),
     carried: carried(r),
     fulfilled: fulfilled(r),
-    ready: ready(r),
   };
 }
 
@@ -130,9 +123,10 @@ export function plateGroup(group, play = true) {
   });
 }
 export function exitLedger(play = true) {
-  const rows = stages.flatMap((group) => plateGroup(group, play));
+  // Only the fixed cohort has recorded expeditions. The others are route surveys.
+  const rows = stages.flatMap((group) => plateGroup(group, play && group === 'fixed'));
   for (const select of [(r) => r.id, (r) => r.map.identity, (r) => r.map.rule2_identity])
     assert.equal(new Set(rows.map(select)).size, 138);
-  assert.equal(rows.filter((r) => r.runs).length, play ? 120 : 0);
+  assert.equal(rows.filter((r) => r.runs).length, play ? 30 : 0);
   return rows;
 }

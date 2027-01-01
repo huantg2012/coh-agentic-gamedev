@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
-import { carried, fulfilled, ready, recovered, relicId } from './exit-ledger.mjs';
+import { carried, fulfilled, recovered, relicId } from './exit-ledger.mjs';
 import { tripKey, phaseAt, survived, metGoal, offered, decisions } from './metrics.mjs';
 import { compactTrip } from './compact-trip.mjs';
 import { checkTrip } from './check-trip.mjs';
@@ -26,7 +26,6 @@ const fmt = (rows) =>
   [
     rows.length,
     filter(rows, offered),
-    filter(rows, (r) => ready(r)),
     filter(rows, decisions),
     filter(rows, survived),
     filter(rows, (r) => metGoal(r) && survived(r)),
@@ -38,7 +37,7 @@ const fmt = (rows) =>
   ].join(' | ');
 const header = () =>
   console.log(
-    '| 行程 | 趟数 | 观察达标 | 余 0.75 秒 | 去留 | 撤出 | 带回两处薪柴 | 取争夺薪柴 | 取争夺污染物 | 两处争夺都取得 | 都带回 | 兼得观察 |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+    '| 行程 | 趟数 | 观察达标 | 去留 | 撤出 | 带回两处薪柴 | 取争夺薪柴 | 取争夺污染物 | 两处争夺都取得 | 都带回 | 兼得观察 |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
   );
 const row = (label, items) => console.log('| ' + label + ' | ' + fmt(items) + ' |');
 const classify = (r) => {

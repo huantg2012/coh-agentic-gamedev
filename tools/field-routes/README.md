@@ -14,6 +14,39 @@
 
 对照已归档的结果时，`npm run check:map-workshop:environment` 核对固定 90 图的 270 趟实战、两组重污染的三轮实战、准备耗时、补测和图集。单独核对首组初测、首组复测、第二组留样各 90 趟时，依次用 `npm run check:map-workshop:first-independent`、`npm run check:map-workshop:independent` 和 `npm run check:map-workshop:replication`。这些检查采用行程创建时的天气。第 15 版保留 `npm run check:map-workshop:report`、`check-districts.ts --candidate` 和两项工坊脚本的 `--r15` 选项。第 14 版地图使用 `check-districts.ts --legacy`。新出发只写当前版本的记录。
 
+### 直达与搜撤的第三套巡逻
+
+[直达复测](../../docs/qa/rift-exit-coverage.md)使用独立的[重污染图集](../../docs/qa/artifacts/rift-environment/exit.html)。其中固定组 30 张图有 90 趟实战，其余地图只展示直达路线。`node --import tsx tools/map-workshop/exit-atlas.mjs --check` 直接读取归档，核对底图和既有行程，不启动游戏。
+
+以下是第三套部署冻结后的实测步骤。原始出发与地图生成来自 `f1d2e833a`。如果天气表或现行巡逻规则已经变了，复现实战要用该版本的独立工作树。数据检查和图集生成在现行工作树运行。不要用新出发直接覆盖同名历史文件。
+
+```sh
+set -e
+export RIFT_TEMP="$(mktemp -d)"
+for group in fixed; do
+  export CAPTURE_DIR="$RIFT_TEMP/$group"
+  mkdir -p "$CAPTURE_DIR"
+  export JOBS="$CAPTURE_DIR/jobs.json"
+  export DISTRICT_MAPS="$CAPTURE_DIR/maps.csv"
+  node --import tsx tools/field-routes/exit-campaign.mjs --jobs "$group" > "$JOBS"
+  seeds=$(node -e 'console.log([...new Set(require(process.env.JOBS).map(p=>p.seed))].join(","))')
+  node --import tsx tools/field-pressure/check-districts.ts --csv --exit --grade=severe --seeds="$seeds" > "$DISTRICT_MAPS"
+  node --import tsx tools/field-routes/browser.mjs
+  node --import tsx tools/field-routes/exit-campaign.mjs --capture "$group" > "$CAPTURE_DIR/trips.jsonl"
+done
+```
+
+同一冻结版本运行中断后，保持 `JOBS`、`CAPTURE_DIR` 和 `DISTRICT_MAPS` 不变并重复最后两条命令。已写完的行程会保留。正式验收单独归档了跨主机待机的七次补测。用 `node --import tsx tools/field-routes/interruption.mjs --jobs 2` 或 `--jobs 3` 取得对应的出发参数，使用对应历史版本分别保存到 `$RIFT_TEMP/interruption-2` 和 `$RIFT_TEMP/interruption-3`，再运行 `node --import tsx tools/field-routes/interruption.mjs --capture "$RIFT_TEMP"`。重跑不能覆盖第一份成绩。
+
+保持当前仓库内的清单和实战不变，可以重新生成直达路线的地形与守卫采样。以下命令只输出到临时目录。要重建正式图集，把 `--survey` 和随后的临时输出路径一并去掉。只改页面代码时可用 `exit-atlas.mjs --refresh-reader` 复用已经核验的图面。
+
+```sh
+export RIFT_TEMP="$(mktemp -d)"
+node --import tsx tools/map-workshop/atlas-maps.ts --exit > "$RIFT_TEMP/plans.json"
+node --import tsx tools/map-workshop/exit-atlas.mjs "$RIFT_TEMP/plans.json" --survey "$RIFT_TEMP/preview.html"
+node tools/map-workshop/check-exit-reader.mjs "$RIFT_TEMP/preview.html"
+```
+
 ### 从净化点出发
 
 先用正式的新行程配方生成 90 张地图，再让浏览器从空白存档进入泵堂，步行到裂隙入口。每张图用相同起始行装分别主动交战、尝试避战和首战后早撤。九组初测覆盖每个世界的三档污染。全量运行会保留同目录已有行程，补齐另外 261 趟。改过生成或战斗逻辑后须换新目录。运行器依次启动独立的浏览器上下文，操作键盘和鼠标，按固定时步推进游戏。它知道地图和未发现的出口，不代表新玩家能看懂路线。
@@ -78,6 +111,8 @@ node --import tsx tools/field-routes/sighting-repeat.mjs --check
 前三个程序产生复测记录，最后一个核对仓库中的原始十趟与表格。真实首帧经过的时间取决于渲染，固定步进从交控后开始。
 
 ### 用同时期的代码再跑三组进攻
+
+这组复跑使用第二套巡逻和桥台修正后的 `bc8b3247e`。如果本机的新出发已改用后续规则，应在保留相同规则的历史代码中采集。
 
 2027-01-01 登记。已知固定组与首组复测的结果，第二组第一轮仍在采集。桥台遮挡修正后，另外对三组所有重污染地图各再进攻一次，共 90 趟。清单只由三份预先登记的请求值生成，装备和操作不变，不按首轮结果选图。每组分别报告观察达标数、两次都达标数、决策、撤离、带回两处目标和改变结论的请求值。初始状态、地图签名、天气、操作和结算不一致时应先核对记录，不能用后来成绩替代原始成绩。
 
@@ -171,7 +206,7 @@ node tools/map-workshop/browser-cost-report.mjs --check
 
 ### 比较立即出发与整理行装后出发
 
-[待命计时](../map-workshop/check-standby-browser.mjs)会用独立目录构建一次最小出发页，启动临时浏览器并顺序测试打包与开发两种环境。计时前应先等其他重负载结束。每对请求使用相同的固定种子，按正式入口生成并接收进度。重污染必须采用第二套巡逻规则。只取第一条开始消息作为线程启动时刻。以前的 `rift-space-r16-standby.csv` 是首轮未启用进度通知的对照，不能将两批合并。确认之前只准加载脚本，不能发送地图请求。两次计时分别运行，每次完成后清理自己的临时服务。
+[待命计时](../map-workshop/check-standby-browser.mjs)会用独立目录构建一次最小出发页，启动临时浏览器并顺序测试打包与开发两种环境。计时前应先等其他重负载结束。每对请求使用相同的固定种子，按正式入口生成并接收进度。保存下来的计时使用第二套重污染巡逻。复测当前程序时，脚本对照现行部署。只取第一条开始消息作为线程启动时刻。以前的 `rift-space-r16-standby.csv` 是首轮未启用进度通知的对照，不能将两批合并。确认之前只准加载脚本，不能发送地图请求。两次计时分别运行，每次完成后清理自己的临时服务。
 
 ```sh
 STANDBY_CSV="$RIFT_TEMP/standby.csv" node tools/map-workshop/check-standby-browser.mjs

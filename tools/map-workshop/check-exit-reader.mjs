@@ -18,7 +18,7 @@ const { rows, labels, routes } = JSON.parse(
 assert.equal(rows.length, 138);
 const basin = rows.find((r) => r.world === 'ruptured-film' && r.seed === 156);
 assert.deepEqual(basin.moved, [4, 5]);
-assert.equal(rows.filter((r) => r.trips).length, preview ? 0 : 120);
+assert.equal(rows.filter((r) => r.trips).length, preview ? 0 : 30);
 const temp = await mkdtemp(resolve('node_modules/.exit-reader-'));
 const errors = [];
 let browser, server;
@@ -125,7 +125,6 @@ try {
   if (!preview) {
     await page.selectOption('#group', '');
     for (const [q, f] of [
-      ['brief', (t) => t.enough && !t.ready],
       ['lost', (t) => !t.home],
       ['laden', (t) => t.carried],
       ['observe', (t) => !t.enough],
