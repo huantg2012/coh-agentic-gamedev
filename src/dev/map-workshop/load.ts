@@ -29,21 +29,22 @@ export async function loadWorkshopMap(
   version?: 15 | 16,
   archive?: ArchiveRef,
   progress?: ReportGenerationStep,
+  weatherSeed?: number,
 ) {
   const start = performance.now();
   let requests = 0;
   const { world, seed, grade } = source;
   const revision14 = () => createR100AutomaticRecipe(world, seed, grade, true, true);
   const district = () => createR100DistrictRecipe(world, seed, grade);
+  const current = () => createR100ProductionRecipe(world, seed, grade, weatherSeed);
   const environment = () => {
     if (imported && !imported.watchRule)
       return createR100WeatherPreviewRecipe(world, seed, grade, imported.baseWeather ?? earlyDraftWeather(world, grade, seed));
-    if (!imported && !archive) return createR100ProductionRecipe(world, seed, grade);
+    if (!imported && !archive) return current();
     return createR100EnvironmentRecipe(
       world, seed, grade, imported?.baseWeather ?? archive?.weather, imported?.watchRule ?? archive?.watchRule,
     );
   };
-  const current = () => createR100ProductionRecipe(world, seed, grade);
   const preview = () => createEarlyWorkshopRecipe(world, seed, grade);
   const revision = imported?.revision ?? version;
   let candidates = [current];

@@ -10,6 +10,7 @@ import {
   weatherFloor,
   weatherShelter,
   weatherOptions,
+  weatherName,
 } from '@/generation/world-study/rift-weather';
 import { lintelThickness, type RiftSurface } from '@/generation/world-study/rift-surface';
 
@@ -49,6 +50,7 @@ for (const [world, sky] of [
         && inRange(w.light, r.light) && inRange(w.fog, r.fog) && inRange(swing, r.swing)
         && inRange(period, r.period) && inRange(Math.abs(w.wind), r.wind));
       assert(row);
+      assert.equal(weatherName(world, w), row.name);
       seen.add(row.name);
       assert.deepEqual(createWeather(world, grade, seed), w);
       assert.deepEqual(weatherAt(w, 13500), weatherAt(JSON.parse(JSON.stringify(w)), 13500));

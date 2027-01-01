@@ -188,7 +188,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
           f.grade +
           '&amp;seed=' +
           f.seed +
-          '" target="_blank" rel="noopener">在练习场按当前配置重新生成 ↗</a></p><p>练习场沿用世界、污染档和种子。要保留归档天气或手工修改，请返回草案试玩。</p>'
+          '" target="_blank" rel="noopener">在练习场重新生成 ↗</a></p><p>练习场沿用世界、污染档和地图种子，天气重新抽取。要保留当前天气和修改，请返回草案试玩。</p>'
         : '';
     const replay = s.model
       ? '<p>沙盘显示完整的生成地形。切回平面图可分步查看生成过程。</p>'
@@ -270,7 +270,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
   } else if (s.stage === 'survey') {
     html += surveyPanel(f, s, check);
   } else if (s.stage === 'weather') {
-    html += weatherControls(f.weather, slider, s.model);
+    html += weatherControls(f, slider, s.model);
   } else {
     const enemy = s.stage === 'enemies';
     const list = choices(s.stage, f);

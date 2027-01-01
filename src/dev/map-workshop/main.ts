@@ -1,5 +1,7 @@
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
+import { linkedWeatherSeed } from '@/generation/world-study/rift-climate';
+import { createWeather } from '@/generation/world-study/rift-weather';
 import { changeWeather, phaseTime, startAt } from './weather-panel';
 import { phaseName } from './generation-timing';
 import { conflictPicker } from './patrol-starts';
@@ -677,6 +679,11 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
           : undefined;
     const key = import.meta.env.DEV && revision === 16 && !imported ? args.get('archive') : null;
     const archive = key ? await readArchivedMap(key, source, ticket.signal) : undefined;
+    // A link can replay its base. Generating again draws new weather even
+    // when the designer keeps the same terrain seed.
+    const weatherSeed = imported || archive || revision === 15
+      ? undefined
+      : linkedWeatherSeed(draft ? null : args) ?? crypto.getRandomValues(new Uint32Array(1))[0]!;
     const { wire, next, restored, load } = await loadWorkshopMap(
       client,
       source,
@@ -688,6 +695,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
         current = '方案 ' + (attempt + 1) + '　·　' + phaseName[phase];
         showProgress();
       },
+      weatherSeed,
     );
     if (ticket.signal.aborted) return;
     archived = !!archive;
@@ -711,6 +719,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
       atlas.href = './docs/qa/artifacts/' + group + '/' + reader + '#' + params;
       if (key) params.set('archive', key);
     }
+    if (weatherSeed !== undefined) params.set('weatherSeed', String(weatherSeed));
     // An archive link only selects the initial view. No uploaded geometry,
     // state or edits come back through the URL.
     const pace = !draft && !imported && !!restored.surface && args.get('analysis') === 'pace';
@@ -773,7 +782,7 @@ async function generate(source: Source, imported?: ReturnType<typeof readDraft>)
     else if ((imported || archived) && base.grade === 'severe' &&
         (base.record.watchRule === 1 || base.record.watchRule === 2))
       notice('已核对底图签名并恢复第' + base.record.watchRule + '套巡逻。重新生成时会复核两岸来路和直达撤离。');
-    else if (archived) notice('已还原验收天气并核对地图签名。点击「生成」会使用当前配置。');
+    else if (archived) notice('已还原归档天气并核对地图签名。点击「生成底图」会重新抽取天气。');
     else if (imported) notice('已核对底图签名并恢复草案。');
   } catch (error) {
     notice(ticket.signal.aborted ? '生成已取消。' : '无法生成或导入。' + String(error));
@@ -1215,6 +1224,14 @@ el('panel').onclick = (e) => {
     if (aside.scrollHeight <= aside.clientHeight) el('preview').scrollIntoView({ block: 'center' });
     return;
   }
+  if (b.id === 'roll-weather' && !state.comparing && draft.weather.cycle) {
+    const weather = createWeather(draft.world, draft.grade, crypto.getRandomValues(new Uint32Array(1))[0]!);
+    preview?.seek(0, preview.forecast().playing);
+    commit({ ...draft, weather });
+    button('roll-weather').focus({ preventScroll: true });
+    notice('已重抽本次草案的天气，地图和守卫保持不变。可撤销或恢复底图天气。');
+    return;
+  }
   if (b.id === 'front-toggle' && preview) {
     const { clock, playing } = preview.forecast();
     preview.seek(clock, !playing);
@@ -1228,7 +1245,7 @@ el('panel').onclick = (e) => {
     const weather = startAt(draft.weather, preview.forecast().clock);
     preview.seek(0);
     commit({ ...draft, weather });
-    notice('已设为入场天气。试玩从这个时刻开始。');
+    notice('草案试玩将从这个时刻开始。');
     return;
   }
   if (b.id === 'front-reset') {

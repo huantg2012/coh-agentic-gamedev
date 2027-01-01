@@ -28,6 +28,20 @@ export function weatherOptions(world: string) {
   return climates.filter((row) => row.worldId === world);
 }
 
+/** Display names are hints for the current catalog. A hand edit or an
+ * older roll outside today's ranges can still play from its own values. */
+export function weatherName(world: string, weather: RiftWeather) {
+  const c = weather.cycle;
+  if (!c) return;
+  const matches = (value: number, [min, max]: readonly [number, number]) => value >= min && value <= max;
+  return weatherOptions(world).find(row =>
+    row.sky === weather.sky && row.mask === c.mask &&
+    matches(weather.intensity, row.intensity) && matches(weather.fog, row.fog) &&
+    matches(weather.light, row.light) && matches(Math.abs(weather.wind), row.wind) &&
+    matches(c.period, row.period) && matches(c.swing, row.swing),
+  )?.name;
+}
+
 export function createWeather(world: string, grade: PollutionGrade, weatherSeed: number): RiftWeather {
   return sampleClimate(weatherOptions(world), grade, weatherSeed);
 }

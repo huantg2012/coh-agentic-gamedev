@@ -1,4 +1,4 @@
-import type { RiftWeather } from '@/generation/world-study/rift-weather';
+import { weatherName, type RiftWeather } from '@/generation/world-study/rift-weather';
 import type { RiftGenerationPhase } from '@/generation/rift-generation-protocol';
 
 // These are completed preparation milestones, not a prediction of seconds.
@@ -12,13 +12,13 @@ export const crossingSteps: Record<RiftGenerationPhase, [number, string]> = {
   identity: [28, '记下沿途地标'],
 };
 
-export function crossingForecast(weather?: RiftWeather) {
+export function crossingForecast(weather?: RiftWeather, world = '') {
   if (!weather?.cycle) return '';
   const { sky, intensity, cycle } = weather;
-  if (sky === 'clear' || intensity + cycle.swing <= 0) return '天气平静，脚步声照常传开。';
-  const noise = { rain: '雨声', snow: '风雪', ash: '卷灰的风声' }[sky];
-  if (!cycle.mask) return noise + '掩不住你的脚步。';
-  return noise + '能掩住部分脚步声，屋内和桥下除外。';
+  const name = weatherName(world, weather) ?? { rain: '雨声', snow: '风雪', ash: '卷灰的风声', clear: '天气平静' }[sky];
+  if (sky === 'clear' || intensity + cycle.swing <= 0) return name + '，脚步声照常传开。';
+  if (!cycle.mask) return name + '掩不住你的脚步。';
+  return name + '能掩住部分脚步声，屋内和桥下除外。';
 }
 
 // The same cover stays mounted while Phaser replaces the chamber with the rift.
@@ -65,7 +65,7 @@ export class RiftLoading {
   destination(id: string, label: string, weather?: RiftWeather): void {
     this.root.dataset.world = id;
     this.root.querySelector('h1')!.textContent = label;
-    this.root.querySelector('.crossing-forecast')!.textContent = crossingForecast(weather);
+    this.root.querySelector('.crossing-forecast')!.textContent = crossingForecast(weather, id);
   }
 
   progress(value: number, message?: string): void {
