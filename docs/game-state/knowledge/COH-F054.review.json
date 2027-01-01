@@ -1,12 +1,12 @@
 {
   "version": 1,
   "feature": "COH-F054",
-  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
+  "revision": "fd5c1174b1af79ad9cb8896e98fab2a1926d4ba6",
   "groups": {
     "index": "9bc0a6cd1ecf246ac8ebd8bcf695b5ac978c3ed79541576866fd30fc7451129b",
     "rules": "07344bc43cc0c7fd57df8ab43e5f2c70c2ab8c86b8bf4d1c73a7b846c87b7e43",
     "implementation": "7bc854c32b045e9dd6e291fb178a8f96e19399901f48149d4d1079cc71a1159f",
-    "dependencies": "3c01cc3e9b567c98449c5561bb8332f13b63e35b21ea3c7b17d11bdb7aa2a21a",
+    "dependencies": "4351b4d2206daadb8af9bbd7d1cd0d448b005da076a71d8fddc93bb0aae760c1",
     "parameters": "1779f9187dcbca53dc50ba1bf66769f2fbbef5502fb06c95f4a0743c0887edc0",
     "tests": "b894e28b561b8ca2f5c34efeea6674c864f02d93bd1438cbc40f856b477270fe",
     "proof": "2a030b3501c3449222a752f2434861b38a7e26ea51d1ba7f92feec2f0ae17e96"
@@ -73,6 +73,7 @@
       "src/ui/dom/inventory-panel.ts",
       "src/ui/dom/rift-hud.ts",
       "src/ui/dom/rift-result-panel.ts",
+      "src/managers/rift-recovery.ts",
       "src/systems/arsenal/catalog.ts",
       "src/systems/field-loot-inventory.ts",
       "src/ui/dom/rift-loading.ts"
@@ -83,6 +84,7 @@
       "src/systems/loot-search-system.ts",
       "src/ui/dom/impact-result-panel.ts",
       "src/ui/dom/inventory-panel.ts",
+      "src/managers/rift-recovery.ts",
       "src/systems/arsenal/catalog.ts",
       "src/systems/field-loot-inventory.ts",
       "src/ui/dom/rift-loading.ts"

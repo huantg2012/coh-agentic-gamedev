@@ -2,13 +2,8 @@
   "version": 2,
   "feature": "COH-F005",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
+  "revision": "fd5c1174b1af79ad9cb8896e98fab2a1926d4ba6",
   "reviewed": [
-    "src/generation/rift-generation-execute.ts",
-    "src/generation/rift-generation-protocol.ts",
-    "src/generation/rift-generation-worker.ts",
-    "src/generation/world-study/r100-production-map.ts",
-    "src/ui/dom/rift-loading.css",
     "src/ui/dom/rift-loading.ts"
   ],
   "approved": {
@@ -33,8 +28,8 @@
       "shape": null
     },
     "src/ui/dom/rift-loading.ts": {
-      "sha": "3fa922096cdf2da219d80c9ffaa1dd8b85f11674be08c7951d303a428c0493dd",
-      "shape": "c89b08e3214defd50366213b5a2adaa2b95a3153746cc0ad72fe0d32270bf379"
+      "sha": "8f714023f2bf043782228d37501275753b8cf5858d6aa485927a759ebb5c6e73",
+      "shape": "5afadc76287500852554e2d49b442760ed40f0d31f894e90f366d11026fdf3b4"
     }
   }
 }

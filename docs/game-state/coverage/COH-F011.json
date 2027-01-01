@@ -2,43 +2,16 @@
   "version": 2,
   "feature": "COH-F011",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
+  "revision": "fd5c1174b1af79ad9cb8896e98fab2a1926d4ba6",
   "reviewed": [
     "data/rift-weather.csv",
     "docs/specs/system-map-generation.md",
+    "src/dev/r100-gym.ts",
     "src/generated/rift-weather.ts",
-    "src/generation/rift-generation-client.ts",
-    "src/generation/world-study/automatic-supply.ts",
-    "src/generation/world-study/compile-rift-surface.ts",
-    "src/generation/world-study/native-auto-assignment.ts",
-    "src/generation/world-study/native-auto-coverage.ts",
-    "src/generation/world-study/native-auto-generation.ts",
-    "src/generation/world-study/native-auto-layout.ts",
-    "src/generation/world-study/native-auto-refinement.ts",
-    "src/generation/world-study/native-auto-route-field.ts",
-    "src/generation/world-study/native-auto-shape.ts",
-    "src/generation/world-study/native-auto-solid-area.ts",
-    "src/generation/world-study/native-auto-source.ts",
-    "src/generation/world-study/native-auto-traversal.ts",
-    "src/generation/world-study/native-auto-visibility.ts",
-    "src/generation/world-study/native-boundary-distance.ts",
-    "src/generation/world-study/native-grid.ts",
-    "src/generation/world-study/native-spatial-geometry.ts",
-    "src/generation/world-study/native-spatial-measure.ts",
-    "src/generation/world-study/native-spatial-routes.ts",
-    "src/generation/world-study/native-spatial-visibility.ts",
-    "src/generation/world-study/native-terrain.ts",
-    "src/generation/world-study/production-map.ts",
-    "src/generation/world-study/production-recipe.ts",
-    "src/generation/world-study/r100-expedition.ts",
-    "src/generation/world-study/r100-master-world.ts",
-    "src/generation/world-study/r100-native-data.ts",
-    "src/generation/world-study/r100-patrol-windows.ts",
-    "src/generation/world-study/r100-pollution.ts",
     "src/generation/world-study/rift-climate.ts",
     "src/generation/world-study/rift-weather.ts",
     "src/managers/rift-recovery.ts",
-    "src/utils/worker-request.ts"
+    "tools/field-pressure/climate-table.ts"
   ],
   "approved": {
     "data/rift-districts.csv": {
@@ -50,7 +23,7 @@
       "shape": "c8a4ec3462208386e874b7e4c2732a32b77b892293117dd240b10be787f39579"
     },
     "docs/specs/system-map-generation.md": {
-      "sha": "0639712af2d0783707ebc18f63346a6b98338970df9a81e438cbed51e5f90b0d",
+      "sha": "60939a3b5f069ec0528981faebd94fb39919ee95849448eba654057287e6b2fc",
       "shape": null
     },
     "src/generated/rift-districts.ts": {
@@ -118,16 +91,16 @@
       "shape": "d9651d21328ad162080c6d60279f19e19b23fea4c498327c05ffc2fc1127e3bd"
     },
     "src/managers/rift-recovery.ts": {
-      "sha": "89bfeac9406b8ec0bbc749c32d40282aae7a009e324f8bb59935f58dabfe395a",
-      "shape": "3d9b81bdcb537048cdca9b3d3ce0ca4c66baba60e8813a418853337b67f53989"
+      "sha": "5e0484e48ffe40d2020275525d672854787ceab3f624bf07472be7aa1b119645",
+      "shape": "cbac6d3b3586a93cac36be404615d148d656c23fdc5f03933cc1ae39b05c9b9c"
     },
     "data/rift-weather.csv": {
-      "sha": "52ad62a39e608e005d1c7e3bc637fa5dc37ce2223ead7440a3ace2e8b5ffd6b4",
-      "shape": "82ec3e8dfeb618c631591e41aa6e46868cf77a26cf0bd7ca8f67f44c8717ac0e"
+      "sha": "5bb214238a786f2a0ed2866409cdb3fdc00e262ca40ad027a8b1d768c1cfc334",
+      "shape": "a0b58e1e29b2e61d3c3b3f2390453637dcc27f17b48bf6b9bdee120cb49c09c2"
     },
     "src/generated/rift-weather.ts": {
-      "sha": "0c13daa3f2670ed3eac92b769004a52c2f66da848d53c600f2b16824126e08a5",
-      "shape": "a5363fafdbb7fbf027b0d6539827b4df31cb676bbc9e5e7efc831be3749eb525"
+      "sha": "bd17eb2ff54161209dd3f141bc014d88d82793151d1543cbb0d6bbaca474c901",
+      "shape": "25189e0137506467c1e11f778832153602fc64fc3cf31f19f002ea5fbbc4ff69"
     },
     "src/generation/rift-generation-client.ts": {
       "sha": "5ce5224c0fd1e834ca0c7bd7c6001c7b6e5a0dba64b185b549b84ef9c17a72bf",
@@ -202,16 +175,24 @@
       "shape": "e89d0787b02f57c42e0a950256eb7776294883af147f6c47e1fac5a553220e07"
     },
     "src/generation/world-study/rift-climate.ts": {
-      "sha": "02f8438c74e0433d648893338b1a3bf44a9364dfd0a68eeb31caa275c73d9870",
-      "shape": "85f6db0afdb91a0912664bcfb9fa964e9b2dbae1a033ccdc313856b4db283190"
+      "sha": "677074c20d9f2b5de6f79154c3d05321c5ac909db6067923ad16b7378037a625",
+      "shape": "3b2870a6191fff69952fe14a954b0447cd86a1970a3ef8e32186861e05f8082f"
     },
     "src/generation/world-study/rift-weather.ts": {
-      "sha": "2f028cd762905ff4c38e0af760c253b17bd91b859e21a4818307a87ab2240125",
-      "shape": "5ded3399ec0fc891a39d2c0287c7d583ad307844d14aff4c26db33daf131e751"
+      "sha": "1d147178c26399af62be3eb1062397c99095180c3c133461900b95642e31da47",
+      "shape": "0be7fc42e0b66851f2bc28f5e8ca390b00ec492566aedaacc6414814e9843b55"
     },
     "src/utils/worker-request.ts": {
       "sha": "8a558077c3ff7608935cacb174ee627e383a1d46007994923dc0a03457d548c1",
       "shape": "b728301f2e45307f05b4f9d47eba3b9889591fbde02ea4dca3321ebbdf059842"
+    },
+    "src/dev/r100-gym.ts": {
+      "sha": "d4e6499fe1c9080e7f5eeb3a6d2ff5b52f4d97cdc264f049cdb6db32cc8acce5",
+      "shape": "0b886a04fdfecc0674c1c1dd92d7da197e5211a092eee0260bc36ba829ff3cc8"
+    },
+    "tools/field-pressure/climate-table.ts": {
+      "sha": "0b43c50efc6c9185b8d4f5671f54f12d4cac62bb5525df8605378cd15ff0a0a1",
+      "shape": "a3006bfe11aff69233ca62c782fac97e8d86100c5aec9bf99c834789ed7160d2"
     }
   }
 }

@@ -1174,6 +1174,10 @@
     ],
     "sources": [
       {
+        "path": "tools/qa/profile-r100-entry-final.mjs",
+        "role": "test"
+      },
+      {
         "path": "tools/map-workshop/generation-browser-cost.mjs",
         "role": "test"
       },

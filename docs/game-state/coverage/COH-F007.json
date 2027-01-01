@@ -2,22 +2,14 @@
   "version": 2,
   "feature": "COH-F007",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
+  "revision": "fd5c1174b1af79ad9cb8896e98fab2a1926d4ba6",
   "reviewed": [
-    "src/config/rift-distance.ts",
-    "src/generation/world-study/native-spatial-construction-shore.ts",
-    "src/generation/world-study/native-volume-geometry.ts",
-    "src/generation/world-study/r100-package.ts",
-    "src/systems/crystal/field-fog.ts",
-    "src/systems/crystal/field-light.ts",
-    "src/systems/crystal/field-weather.ts",
-    "src/systems/crystal/haze.ts",
-    "src/systems/crystal/precipitation.ts"
+    "src/generation/world-study/r100-package.ts"
   ],
   "approved": {
     "src/generation/world-study/r100-package.ts": {
-      "sha": "d1a74671b097d5b13650c84aa0e8ac78130efd090c5421be9d99eeee3381af1b",
-      "shape": "a72d00095e1db825008fd60da3a73cbcc192049b49880170aba165f1e0f48126"
+      "sha": "5dfa4c0a172e8841ffd56503fcccabba13113e5671fc61784fc19d05afec1e8e",
+      "shape": "665cc263d095d7d1aac06dbfa16f6c472312475811e3349b31a254f4d169eecb"
     },
     "src/systems/crystal/absences.ts": {
       "sha": "36e2275aad990dae3193a34bc535ed1f3fd6306b94d53c1d8bd801c201e1a0ba",
