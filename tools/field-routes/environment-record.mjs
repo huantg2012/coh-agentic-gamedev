@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { forecastSight } from '../../src/systems/rift-sight.ts';
+import { riftMetres } from '../../src/config/rift-distance.ts';
+import { FIELD_CURVES } from '../../src/generated/rift-field-pressure.ts';
 import { GAME_CONSTANTS } from '../../src/config/constants.ts';
 import { archivedWeather, archivedWatchRule } from '../../src/dev/map-workshop/archive.ts';
 import {
@@ -17,15 +20,30 @@ export function archivedRecipe(world, seed, grade, revision, weather, rule = 1) 
 export const frozenWatchRule = (row) => archivedWatchRule((key) => row[key], row.grade);
 export const frozenWeather = (row) => archivedWeather((key) => row[key]);
 
-// The field driver starts fixed stepping after one live frame. Compare
-// the recorded state and recalculate each weather front at its own time.
+// One live frame precedes fixed stepping. The severe fixture departs at
+// 15 pollution, with 21% resistance and no sight gear. Intersect the
+// recorded millisecond and pollution rounding intervals. The unrounded
+// forward range has to agree with BOTH; an arbitrary 0.01 drift fails.
+export function checkSevereOpening(r, name) {
+  assert.equal(r.grade, 'severe', name);
+  const { ms, poll, forwardMetres } = r.start;
+  const max = GAME_CONSTANTS.AI.DT_CLAMP_MS;
+  assert(Number.isInteger(ms) && ms >= 0 && ms <= max, name + ' first frame');
+  assert.equal(r.start.assim, 0, name);
+  assert.equal(poll, Math.round(poll * 100) / 100, name);
+  const pollution = (t) => 15 + (FIELD_CURVES.severe.chaosStartRate * 0.79 * t) / 1000;
+  const min = Math.max(poll - 0.005, pollution(Math.max(0, ms - 0.5)));
+  const high = Math.min(poll + 0.005, pollution(Math.min(max, ms + 0.5)));
+  assert(min <= high, name + ' entry pollution');
+  const sight = (p) => riftMetres(forecastSight('severe', p, 0));
+  assert(forwardMetres >= sight(high) - 1e-9 && forwardMetres <= sight(min) + 1e-9, name + ' entry sight');
+}
 export function checkPairedEntry(trip, reference, name) {
-  for (const key of ['at', 'hp', 'poll', 'assim', 'wear', 'load']) {
+  for (const key of ['at', 'hp', 'assim', 'wear', 'load']) {
     assert.deepEqual(trip.start[key], reference.start[key], name);
   }
   for (const r of [trip, reference]) {
-    const { ms } = r.start;
-    assert(Number.isInteger(ms) && ms >= 0 && ms <= GAME_CONSTANTS.AI.DT_CLAMP_MS, name + ' first frame');
+    checkSevereOpening(r, name);
     checkExposure(r, reference.space.climate.weather);
   }
   assert.equal(trip.start.front[2], reference.start.front[2], name);

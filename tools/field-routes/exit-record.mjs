@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { riftMetres } from '../../src/config/rift-distance.ts';
 import { forecastSight } from '../../src/systems/rift-sight.ts';
 import { checkpointChecksum } from '../../src/types/rift-checkpoint.ts';
-import { checkExposure, frozenWeather } from './environment-record.mjs';
+import { checkExposure, checkSevereOpening, frozenWeather } from './environment-record.mjs';
 import { checkTrip } from './check-trip.mjs';
 import { tripKey } from './metrics.mjs';
 import { createR100EnvironmentRecipe } from '../../src/generation/world-study/r100-package.ts';
@@ -66,6 +66,7 @@ export function verifyExitTrip(r, plan, map, request = recordedRequest(map)) {
   const unfinished = ['timeout', 'missed-exit', 'stranded'].includes(r.reason);
   assert(unfinished || (r.saved && r.returned && ['extract', 'player_died'].includes(r.reason)), id);
   checkTrip(r, id, unfinished);
+  checkSevereOpening(r, id);
   checkExposure(r, map.weather);
   assert.deepEqual(
     r.events.filter(([, event]) => event === '取到').map(([, , value]) => value),
