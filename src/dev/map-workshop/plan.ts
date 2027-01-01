@@ -113,6 +113,8 @@ function rocks(f: Field) {
 
 export class Plan {
   private ctx: CanvasRenderingContext2D;
+  // Pan in world coordinates. A fit → locate pair may run before the next
+  // paint and the observer can resize the canvas between selected events.
   private x = 0;
   private y = 0;
   private zoom = 1;
@@ -158,24 +160,25 @@ export class Plan {
       this.scale *= zoom / this.zoom;
       this.zoom = zoom;
     }
-    this.x = ((f.cols * f.unit) / 2 - p.x) * this.scale;
-    this.y = ((f.rows * f.unit) / 2 - p.y) * this.scale;
+    this.x = (f.cols * f.unit) / 2 - p.x;
+    this.y = (f.rows * f.unit) / 2 - p.y;
   }
   fit() {
+    this.scale /= this.zoom;
     this.zoom = 1;
     this.x = 0;
     this.y = 0;
   }
   pan(dx: number, dy: number) {
-    this.x += dx;
-    this.y += dy;
+    this.x += dx / this.scale;
+    this.y += dy / this.scale;
   }
   at(e: MouseEvent): Vector2 {
     const b = this.canvas.getBoundingClientRect(),
       f = this.last!;
     return {
-      x: (e.clientX - b.left - b.width / 2 - this.x) / this.scale + (f.cols * f.unit) / 2,
-      y: (e.clientY - b.top - b.height / 2 - this.y) / this.scale + (f.rows * f.unit) / 2,
+      x: (e.clientX - b.left - b.width / 2) / this.scale - this.x + (f.cols * f.unit) / 2,
+      y: (e.clientY - b.top - b.height / 2) / this.scale - this.y + (f.rows * f.unit) / 2,
     };
   }
   get zoomPercent() {
@@ -192,7 +195,8 @@ export class Plan {
       y = cursor.clientY - b.top - b.height / 2;
     }
     this.zoom = limit(before * factor, 0.6, 8);
-    this.pan((x - this.x) * (1 - this.zoom / before), (y - this.y) * (1 - this.zoom / before));
+    this.pan(x * (before / this.zoom - 1), y * (before / this.zoom - 1));
+    this.scale *= this.zoom / before;
   }
   draw(
     f: Field,
@@ -218,8 +222,8 @@ export class Plan {
     const W = f.cols * f.unit,
       H = f.rows * f.unit;
     const s = (this.scale = Math.min((w - 26) / W, Math.max(80, h - (w < 600 ? 112 : 80)) / H) * this.zoom);
-    const ox = (w - W * s) / 2 + this.x,
-      oy = (h - H * s) / 2 + this.y;
+    const ox = (w - W * s) / 2 + this.x * s,
+      oy = (h - H * s) / 2 + this.y * s;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
     if (
