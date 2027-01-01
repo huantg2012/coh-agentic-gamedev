@@ -44,7 +44,8 @@ const fork: HabitatPlan = {
       points: [
         [0, 108],
         [0, 66],
-        [-13, 37],
+        [-18, 46],
+        [-30, 32],
         [-40, 14],
         [-76, -10],
         [-112, -27],
@@ -212,7 +213,8 @@ export function habitatMass(site: Site, u: number, v: number): number {
   switch (site) {
     case 'grove': {
       if (u > spillway(v) && u < spillway(v) + 28) return 18;
-      if (u < -32 && v >= rootCanal(u) + 36 && v < rootCanal(u) + 64) return u < -72 ? 48 : u < -56 ? 36 : 18;
+      if (u < -32 && v >= rootCanal(u) + 36 && v < rootCanal(u) + 64) return v < rootCanal(u) + 52 || u < -72 ? 48 : u < -56 ? 36 : 18;
+      if (u >= -12 && u <= 4 && v >= 8 && v < 24) return 50;
       if (u <= cutwater(v) && v < 20 && v < rootCanal(u) - 36) return 52;
       return 0;
     }

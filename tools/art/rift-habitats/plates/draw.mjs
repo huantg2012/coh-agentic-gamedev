@@ -91,7 +91,7 @@ function format(o, i, floor) {
   ${label(2324, 118, 'COH    /    RIFT     0' + (i + 1) + '         ' + (floor ? '02     PLAN' : '01     ELEVATIONS'), 24, soft, 'end', 'bold')}
   ${line(76, 160, 2324, 160, soft, 2)}
   ${line(76, 1564, 2324, 1564, ink, 2)}
-  ${label(76, 1623, o.dims, 25, ink)}${label(2324, 1623, '尺寸用地图单位   ·   1 米 ≈ 19.37 单位   /   04', 23, soft, 'end')}`;
+  ${label(76, 1623, o.dims, 25, ink)}${label(2324, 1623, '尺寸用地图单位   ·   1 米 ≈ 19.37 单位   /   ' + (o.alias === 'grove' ? '05' : '04'), 23, soft, 'end')}`;
 }
 function cut(site, cx, cy, s, large) {
   const plan = habitatPlan(site);

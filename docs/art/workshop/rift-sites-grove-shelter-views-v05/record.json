@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/crystal-fibre/shelter",
+  "stage": "views",
+  "basedOn": "rift-sites-grove-shelter-concept-v03",
+  "title": "鲸根分水闸 · 测潮墩收口与暗渠剖面修订",
+  "note": "正、左、背三面沿用原比例。为保护进水处分汊，水尺和检修篮收进墩尖，背面排水管退入检修槽，左岸根拱的承重脚延伸至低墙内侧。通行图按完整身体宽度把转折点向来水方向移开。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、左、背立面和支承剖面"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "进水口转身空间与分流路径"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T18:41:02.000Z"
+}
