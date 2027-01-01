@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/supply",
+  "stage": "body",
+  "basedOn": "rift-sites-soundings-supply-views-v02",
+  "title": "系缆补给架 · 形体素模与分件",
+  "note": "缆绳从左端铜眼穿入，分成两盘有独立绞股的绳圈。右端劈开的桩头扯住破膜，扇蛎从正面咬到端头。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧及端头"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模 · 标准尺寸"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:28:12.000Z"
+}
