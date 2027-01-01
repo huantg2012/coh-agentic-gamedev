@@ -1,4 +1,5 @@
 import { bindSiteWear } from './site-wear';
+import { dressingRadius, habitatClearance } from './habitat-ground';
 import { drapeGeometry, drapeInstance, terrainBed, terrainLift } from './terrain-drape';
 import { rockVerticalScale, type RiftSurface } from '@/generation/world-study/rift-surface';
 import { weatherAt, type RiftWeather } from '@/generation/world-study/rift-weather';
@@ -49,6 +50,7 @@ class Field {
     color: number,
     thickness = width,
   ) {
+    if (!width) return;
     const key = Math.floor(x / fieldCellSize) + '/' + Math.floor(z / fieldCellSize);
     let cell = this.cells.get(key);
     if (!cell) this.cells.set(key, (cell = { matrices: [], colors: [] }));
@@ -515,6 +517,14 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
   const quartz = inlayGeometry(3),
     surface = inlayMaterial();
   const models = fordModels(tide);
+  const clearance = habitatClearance(terrain);
+  const radii = new Map<FordModel, number>();
+  if (clearance) {
+    for (const model of [models.fern, models.shelf, models.seam, models.steps]) {
+      const radius = Math.max(...model.parts.map((part) => dressingRadius(part.geometry)));
+      radii.set(model, radius + (model === models.fern ? 1.21 : 0));
+    }
+  }
   const accents = new Map<FordModel, Field[]>();
   const sights = new Map<
     string,
@@ -530,6 +540,9 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     tint = 0xffffff,
     vertical = size,
   ) {
+    if (!size) return;
+    const radius = radii.get(model);
+    if (radius && clearance && clearance(x, z) < size * radius) return;
     if (!accents.has(model))
       accents.set(
         model,
@@ -696,10 +709,10 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     }
   }
   const verge = randomStream(world.layout.seed ^ 0x3df27);
-  // Follow the long axis through both open ends. Keep the plants in the
+  // Legacy rooms have a single straight aisle. Keep the plants in the
   // shelter of the posts, tapering back to full growth outside each door.
   const aisles = (terrain?.structures ?? [])
-    .filter((b) => b.kind === 'roof')
+    .filter((b) => b.kind === 'roof' && !b.habitat)
     .map((b) => ({
       x: b.x,
       z: b.y,
@@ -731,7 +744,10 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
       const tuft = shoal + T.MathUtils.smoothstep(74 - edge, 0, 120);
       // Scale whole clumps at their roots. Do not skip a random draw and
       // shift the rest of the seed's vegetation or the shoreline accents.
-      const growth = scatterScale(x, z);
+      // Leave room for the displaced chips (up to 4 by 3 units) as
+      // well as the tips of the sedge. Keep all the seed draws below.
+      const room = clearance ? T.MathUtils.smoothstep(clearance(x, z), 5, 24) : 1;
+      const growth = Math.min(room, scatterScale(x, z));
       if (tuft > 1.34 && detail() < 0.19)
         place(models.fern, x, y - 0.27, z, detail() * 6.28, (0.48 + detail() * 0.89) * growth);
       if (shoal < -0.88 && detail() < 0.049 * density)
@@ -757,7 +773,7 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
         }
       }
       if (shoal < -0.88 || verge() < 0.14) {
-        const size = (1 + verge() ** 2 * 3.4) * Math.max(0.45, growth);
+        const size = (1 + verge() ** 2 * 3.4) * Math.min(room, Math.max(0.45, growth));
         const vein = verge() < 0.055 * density;
         for (let k = 0; k < 3; k++) {
           const h = size * (1 - 0.22 * k);
@@ -842,7 +858,7 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     floor.setIndex(faces);
     floor.computeVertexNormals();
   }
-  bindSiteWear(terrain, floor, ground);
+  const weathering = bindSiteWear(terrain, floor, ground, true);
   const bed = new T.Mesh(floor, ground);
   bed.name = 'continuous-forest';
   bed.receiveShadow = true;
@@ -1028,6 +1044,7 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
       branches?.(time);
       tide.value = time;
       rain?.update(time, preview);
+      weathering?.(time, preview);
       dome.material.uniforms.seconds!.value = time;
       const edge = forestPressure(space, x, z);
       drift.update(x, z, time*(1-.96*crust), edge);

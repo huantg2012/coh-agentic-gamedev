@@ -1,3 +1,4 @@
+import type { RiftWeather } from '@/generation/world-study/rift-weather';
 import { bindSiteWear } from '../crystal/site-wear';
 import { drapeCrest, drapeGeometry, terrainBed, terrainLift } from '../crystal/terrain-drape';
 import * as T from 'three';
@@ -71,7 +72,7 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
     drift = spindrift(seed, time, flood);
   scene.add(dome, drift.cloud);
   const bed = berth(scene, floodplain(w, h, margin, surface), nacre('bed', time, flood, !!surface), 'bed', [0, 0, 0], 1, 0, false);
-  bindSiteWear(surface, bed.geometry, bed.material);
+  const weathering = bindSiteWear(surface, bed.geometry, bed.material, true);
   const bank = nacre('bank', time, undefined, !!surface);
   const sights = new Map<string, Sounding>();
   const rng = randomStream(seed ^ 0x6653a4);
@@ -247,7 +248,11 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
     bed,
     sights,
     hollowParts,
-    update(x: number, z: number, t: number, walk = false) {
+    update(
+      x: number, z: number, t: number, walk = false,
+      preview?: Pick<RiftWeather, 'sky' | 'intensity'>,
+    ) {
+      weathering?.(t, preview);
       time.value = t;
       litter(x, z, walk);
       wreck.tick(t);

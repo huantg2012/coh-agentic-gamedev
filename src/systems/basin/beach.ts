@@ -1,3 +1,4 @@
+import { dressingRadius, habitatClearance } from '../crystal/habitat-ground';
 import { drapeInstance } from '../crystal/terrain-drape';
 import * as T from 'three';
 import { TileType } from '@/types/game-types';
@@ -235,6 +236,8 @@ export function tideline(scene: T.Scene, world: MasterWorld, mat: T.Material) {
   }
   sediment(world, rand, add);
   const parts = Array.from({ length: 4 }, (_, k) => beachCluster(k));
+  const clearance = habitatClearance(world.surface);
+  const radii = clearance && parts.map(dressingRadius);
   const line = new T.Group();
   line.name = 'basin/strandline';
   line.matrixAutoUpdate = false;
@@ -245,22 +248,33 @@ export function tideline(scene: T.Scene, world: MasterWorld, mat: T.Material) {
   for (const [key, items] of entries) {
     const part = ((key % 4) + 4) % 4;
     const cell = Math.floor(key / 4);
-    const m = new FieldBatch(parts[part]!, mat, items.length);
+    const blocked = clearance && radii &&
+      items.map((q) => clearance(q[0]!, q[2]!) < 1.01 * q[3]! * radii[part]!);
+    const count = items.length - (blocked?.filter(Boolean).length ?? 0);
+    if (!count) {
+      // Consume the same height, colour and brightness draws as a visible batch.
+      for (let i = 0; i < items.length * 3; i++) rand();
+      continue;
+    }
+    const m = new FieldBatch(parts[part]!, mat, count);
     m.name = 'basin/midden';
     m.matrixAutoUpdate = false;
     m.receiveShadow = true;
     m.enableTiles();
     const box = fieldBounds(m.name, m.geometry)!;
+    let slot = 0;
     items.forEach((q, i) => {
       const unit = q[3]!;
       matrix
         .makeRotationY(q[4]!)
         .scale(s.set(unit, unit * (0.79 + rand() * 0.22), unit))
         .setPosition(q[0]!, q[1]!, q[2]!);
+      const color = paint(rand() > 0.63 ? 0x947275 : 0xc1bdb9, 0.44 + 0.49 * rand());
+      if (blocked?.[i]) return;
       if (world.surface) drapeInstance(matrix, world.surface, true);
-      m.setMatrixAt(i, matrix);
-      m.setColorAt(i, paint(rand() > 0.63 ? 0x947275 : 0xc1bdb9, 0.44 + 0.49 * rand()));
-      m.include(i, box.clone().applyMatrix4(matrix), matrix);
+      m.setMatrixAt(slot, matrix);
+      m.setColorAt(slot, color);
+      m.include(slot++, box.clone().applyMatrix4(matrix), matrix);
     });
     batches.push({ m, x: ((cell % 64) + 0.5) * size, z: (Math.floor(cell / 64) + 0.5) * size });
     line.add(m);

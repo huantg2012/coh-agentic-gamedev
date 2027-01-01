@@ -1,4 +1,6 @@
 import { bindSiteWear } from '../crystal/site-wear';
+import { dressingRadius, habitatClearance } from '../crystal/habitat-ground';
+import type { RiftWeather } from '@/generation/world-study/rift-weather';
 import { drapeCrest, drapeGeometry, drapeInstance, terrainBed, terrainLift } from '../crystal/terrain-drape';
 import * as T from 'three';
 import { TileType } from '@/types/game-types';
@@ -197,12 +199,19 @@ function shore(w: number, h: number, margin: (x: number, z: number) => number, t
   return g;
 }
 
-function gritField(scene: T.Scene, world: MasterWorld, seed: number, bed: T.MeshStandardMaterial) {
+function gritField(
+  scene: T.Scene,
+  world: MasterWorld,
+  seed: number,
+  bed: T.MeshStandardMaterial,
+  clearance: ReturnType<typeof habitatClearance>,
+) {
   const random = randomStream(seed);
-  const blocks = new Map<number, T.Matrix4[]>(),
+  const blocks = new Map<number, (T.Matrix4 | null)[]>(),
     size = fieldCellSize / 2;
   const surface = fired('kiln');
   const models = [chips(random), chips(random), chips(random)];
+  const radii = clearance && models.map(dressingRadius);
   const { tileMap: map } = world.layout;
   const pitch = map.tileSize;
   const tile = new T.Object3D();
@@ -237,6 +246,11 @@ function gritField(scene: T.Scene, world: MasterWorld, seed: number, bed: T.Mesh
     tile.rotation.set((random() - 0.5) * 0.22, -0.1 + random() * 0.94, (random() - 0.5) * 0.132);
     tile.position.set(x, -0.068, z);
     tile.scale.set(u, u * (0.76 + random() * 0.72), u);
+    if (clearance && radii && clearance(x, z) < radii[cell % models.length]! * Math.max(u, tile.scale.y)) {
+      // Preserve the second pass's tint draw without leaving a ghost stain.
+      blocks.get(cell)!.push(null);
+      continue;
+    }
     tile.updateMatrix();
     if (world.surface) drapeInstance(tile.matrix, world.surface, true);
     darken(x - u * 0.81, z + u * 0.5, u * 8.36);
@@ -270,15 +284,23 @@ function gritField(scene: T.Scene, world: MasterWorld, seed: number, bed: T.Mesh
   for (const [key, matrices] of blocks) {
     const geometry = models[key % models.length]!;
     if (!geometry.boundingBox) geometry.computeBoundingBox();
-    const batch = new FieldBatch(geometry, surface, matrices.length);
+    const count = clearance ? matrices.reduce((n, m) => n + Number(!!m), 0) : matrices.length;
+    if (!count) {
+      for (let i = 0; i < matrices.length; i++) random();
+      continue;
+    }
+    const batch = new FieldBatch(geometry, surface, count);
     batch.name = 'kilns/talus';
     batch.enableTiles();
     batch.receiveShadow = true;
     batch.matrixAutoUpdate = false;
+    let slot = 0;
     matrices.forEach((m, i) => {
-      batch.setMatrixAt(i, m);
-      batch.setColorAt(i, paint(i % 6 ? 0xf0e4df : 0xc9d6ec, 0.58 + random() * 0.63));
-      batch.include(i, box.copy(geometry.boundingBox!).applyMatrix4(m), m);
+      const light = 0.58 + random() * 0.63;
+      if (!m) return;
+      batch.setMatrixAt(slot, m);
+      batch.setColorAt(slot, paint(i % 6 ? 0xf0e4df : 0xc9d6ec, light));
+      batch.include(slot++, box.copy(geometry.boundingBox!).applyMatrix4(m), m);
     });
     scene.add(batch);
     batches.push({ batch, x: ((key % 64) + 0.5) * size, z: (Math.floor(key / 64) + 0.5) * size });
@@ -311,8 +333,9 @@ export function raiseKilns(scene: T.Scene, world: MasterWorld) {
   const rock = fired('sediment', false, lift, !!surface),
     cut = fired('kiln');
   const bed = seat(scene, shore(w, h, margin, surface), rock, 'bed', 0, 0, 0, 1, 0, false);
-  const talus = gritField(scene, world, seed ^ 0x1da, rock);
-  bindSiteWear(surface, bed.geometry, rock);
+  const clearance = habitatClearance(surface);
+  const talus = gritField(scene, world, seed ^ 0x1da, rock, clearance);
+  const weathering = bindSiteWear(surface, bed.geometry, rock, true);
   const works = buildWorks(scene, w, h, layout.spawnPoint, margin, seed, time, lift, surface);
   const flues = breath(scene, space.hollows, time, layout.spawnPoint,lift,surface);
   const strata = [scarp(91), scarp(283), scarp(1831), scarp(1912)];
@@ -394,13 +417,13 @@ export function raiseKilns(scene: T.Scene, world: MasterWorld) {
     )
       continue;
     const id = Math.floor(x / 384) + Math.floor(z / 384) * 64;
-    let dst = keys.get(id);
-    if (!dst) {
-      dst = new Clay();
-      keys.set(id, dst);
-    }
     const a = -0.41 + rand() * 0.91;
     const u = 0.41 + rand() ** 1.58 * 0.82;
+    // A fan scatters centres 16 by 5 units from its root. Draw rejected
+    // fans into a temporary buffer so the rest of the vein stays in place.
+    const hidden = !high && clearance && clearance(x, z) < 17 + 12 * u;
+    const dst = hidden ? new Clay() : (keys.get(id) ?? new Clay());
+    if (!hidden) keys.set(id, dst);
     if (high) {
       ledge(dst, rand, [x, 0, z], a, 36 * u, 21 * u, 19 * u, 7, 11);
     } else {
@@ -428,7 +451,11 @@ export function raiseKilns(scene: T.Scene, world: MasterWorld) {
     bed,
     sights: works.sights,
     hollowParts: flues.pieces,
-    update(x: number, z: number, t: number, walkingCamera = false) {
+    update(
+      x: number, z: number, t: number, walkingCamera = false,
+      preview?: Pick<RiftWeather, 'sky' | 'intensity'>,
+    ) {
+      weathering?.(t, preview);
       const edge = forestPressure(space, x, z);
       time.value = t;
       dome.material.uniforms.seconds!.value = t;
