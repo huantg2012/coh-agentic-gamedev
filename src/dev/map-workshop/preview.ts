@@ -2,7 +2,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { keeperEyeHeight } from '@/config/rift-distance';
 import { groundHeight as heightAt } from '@/generation/world-study/rift-surface';
-import { bindStructureWeather, buildRiftStructures } from '@/systems/crystal/rift-structures';
+import { bindStructureWeather, buildRiftStructures, prepareSiteTextures } from '@/systems/crystal/rift-structures';
 import { crystalPitch } from '@/systems/crystal/controls';
 import { groveAspect, groveClip, groveFieldOfView } from '@/systems/crystal/contact-effects';
 import { precipitation } from '@/systems/crystal/precipitation';
@@ -225,13 +225,19 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
 
   let spot: WeatherSpot | undefined;
   let framed: Facility | undefined;
+  let disposed = false;
+  // Reduced motion can leave the panel idle while the JPEG layers decode.
+  void prepareSiteTextures().then(() => { if (!disposed && field) schedule(); });
   let scenery: Scenery | undefined;
   function setScenery(next?: Scenery) {
     if (next === scenery) return;
     scenery?.dispose();
     scenery = next;
     ground.visible = !next;
-    if (next) scene.add(next.root);
+    if (next) {
+      scene.add(next.root);
+      if (framed && inspecting) focus(framed);
+    }
     renderer.shadowMap.needsUpdate = true;
     schedule();
   }
@@ -449,7 +455,7 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
     if (inside) view(false);
     fit = false;
     framed = p;
-    const pose = facilityCamera(field, p, camera.aspect, camera.fov);
+    const pose = facilityCamera(field, p, camera.aspect, camera.fov, scenery?.root);
     orbit.target.copy(pose.target);
     camera.position.copy(pose.position);
     orbit.update();
@@ -601,6 +607,7 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
     reset: () => view(false),
     eye: () => view(true),
     dispose() {
+      disposed = true;
       route.clear();
       setScenery();
       observer.disconnect();
