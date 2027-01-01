@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { carve, type Fit, type Cast } from '../../../src/systems/crystal/sites/model';
+import { memberLabels, type Member } from '../../../src/systems/crystal/sites/habitat-tools';
 import { stocks, type SiteDesign } from '../../../src/systems/crystal/sites/design';
 import { colour, surfaces } from '../../../src/systems/crystal/sites/stock';
 
@@ -182,9 +183,15 @@ function study(g: Glb, c: Cast, world: Shape) {
   return [{ attributes, indices: g.field(ix, 1), material: 0 }];
 }
 async function save(world: Shape, key: ObjectName, folder: string) {
-  const design: SiteDesign = (await import('../../../src/systems/crystal/sites/' + world + '/index.ts')).default;
+  const design: SiteDesign = (await import('../../../src/systems/crystal/sites/' + world + '/index.ts'))
+    .default;
+  const useHabitat = key === 'shelter' && !process.env.SITE_LEGACY;
+  const staging = useHabitat && process.env.SITE_STUDIO;
+  const studio = staging
+    ? { ...design, habitat: (await import(resolve(staging, world + '.ts'))).default }
+    : design;
   const now = performance.now();
-  const parts = carve(design, key === 'shelter' ? sites[world] : key);
+  const parts = carve(studio, useHabitat ? 'habitat' : key === 'shelter' ? sites[world] : key);
   const ms = Math.round(performance.now() - now);
   const glb = new Glb(),
     doc = glb.json;
@@ -198,7 +205,11 @@ async function save(world: Shape, key: ObjectName, folder: string) {
   for (const part of parts) {
     if (!part.index.length) throw Error(key + ' empty ' + part.section);
     triangles += part.index.length / 3;
-    const name = labels[part.section];
+    const name = useHabitat
+      ? memberLabels[world === 'kilns' ? 'ridge' : world === 'grove' ? 'grove' : 'inlet'][
+          part.section as Member
+        ]
+      : labels[part.section as keyof typeof labels];
     const mesh = doc.meshes.push({ name, primitives: study(glb, part, world) }) - 1;
     doc.scenes[0]!.nodes.push(doc.nodes.push({ mesh, name, translation: [-192, 0, -128] }) - 1);
   }

@@ -25,6 +25,7 @@ def softbox(target, xyz, energy, colour, radius):
     light.data.size = radius
     light.data.color = colour
     aim(light, target)
+    return light
 
 
 for glb in args:
@@ -106,7 +107,42 @@ for glb in args:
         u, v, h, crop, yaw, pitch = close[name]
         views = [('surface', views[0][1], views[0][2]), ('detail', yaw, pitch)]
         sc.view_settings.exposure = .11
+    # The production sites have a partial ceiling and offset paths. Remove
+    # only the roof member for the plan, then inspect the intact building
+    # from an actual standing position. '+' V becomes '-' Y in Blender.
+    separate = hall and len(roots) == 5 and any(o.name in {'鲸肋根拱','叠涩窑肩与烟颈','兜水筋膜'} for o in roots)
+    if separate:
+        poses = {
+            'grove-shelter': ((36, 19), (-123, 26), (-3, 16, 28, 54, -14, 7), ((-91,-17,31.375),(-36,20,31))),
+            'kilns-shelter': ((29, 16), (-139, 27), (-61, 74, 30, 70, -39, 13), ((-41,-40,31.375),(12,-36,25))),
+            'soundings-shelter': ((-20, 24), (148, 18), (90, 64, 46, 86, 30, 11), ((-62,-34,31.375),(-14,4,31))),
+        }
+        front, rear, detail, indoor = poses[name]
+        def to_blender(local):
+            return Vector((local[0], -local[1], local[2])) * (5.6/size)
+        # Bounce from a hearth, water or the lee end of the hold. The
+        # source is just inside the opening, never inside the masonry.
+        bounce = {
+            'grove-shelter': ((-42,22,38),(-85,-12,21),12,(.68,.87,.96)),
+            'kilns-shelter': ((0,81,42),(0,23,24),23,(1,.76,.49)),
+            'soundings-shelter': ((-22,-37,38),(11,13,22),13,(.76,.87,1)),
+        }
+        origin, target, power, hue = bounce[name]
+        # Heat-darkened brick reflects less into the port than fresh clay.
+        if finished and name == 'kilns-shelter':
+            power *= 2.1
+        fill = softbox(to_blender(target), to_blender(origin), power, hue, .95)
+        if finished:
+            u, v, h, crop, yaw, pitch = detail
+            views = [('surface', *front), ('detail', yaw, pitch), ('room', 0, 0), ('open', -12, 72)]
+        else:
+            views = [('body', *front), ('reverse', *rear), ('section', -14, 70), ('inside', 0, 0)]
     for mark, azimuth, elevation in views:
+        if separate:
+            fill.hide_render = mark in {'section', 'open'}
+        for component in roots:
+            component.hide_render = mark in {'section','open'} and component.name in {'鲸肋根拱','叠涩窑肩与烟颈','兜水筋膜'}
+        cam.data.type = 'ORTHO'
         a, b = radians(azimuth), radians(elevation)
         cam.location = focus + 24 * Vector((sin(a)*cos(b), -cos(a)*cos(b), sin(b)))
         aim(cam, focus)
@@ -120,5 +156,13 @@ for glb in args:
         if mark == 'detail':
             cam.location += Vector((u, -v, h))*(5.6/size) - focus - cam.rotation_euler.to_matrix() @ Vector(((x1+x0)*.5, (y1+y0)*.5, 0))
             cam.data.ortho_scale = crop*5.6/size
+        if mark in {'inside','room'}:
+            cam.data.type = 'PERSP'
+            cam.data.lens = 21
+            cam.location = to_blender(indoor[0])
+            aim(cam, to_blender(indoor[1]))
+            reflected = softbox(to_blender(indoor[1]), cam.location + Vector((0,0,.29)), (12 if finished else 6) if name == 'soundings-shelter' else (24 if finished and name == 'kilns-shelter' else 14 if finished else 7), (1,.93,.85), 1.1)
         sc.render.filepath = str(source.with_name(name+'-'+mark+'.png'))
         bpy.ops.render.render(write_still=True)
+        if mark in {'inside','room'}:
+            bpy.data.objects.remove(reflected, do_unlink=True)

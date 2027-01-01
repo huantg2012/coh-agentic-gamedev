@@ -55,6 +55,7 @@ export interface Room {
   sill: number;
 }
 export interface SiteDesign {
+  habitat?: import('./habitat-tools').HabitatDrawing;
   /** The whole room has its origin at ground level under the roof centre.
    * Back wall spans [-depth/2,-depth/2+16]. Posts and sill occupy the
    * opposite strip. Build each part in the same common coordinate system. */

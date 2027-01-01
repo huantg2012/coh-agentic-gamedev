@@ -1,4 +1,5 @@
 import type { RiftSurface, RiftBlock } from '@/generation/world-study/rift-surface';
+import { members, type Member } from './habitat-tools';
 import type { Fit, Shape } from './model';
 import type { WallPart } from './design';
 import type { Place } from './stock';
@@ -9,7 +10,7 @@ export type Construction = Pick<
 > &
   Partial<Pick<RiftSurface, 'ceiling'>>;
 export type Placement = { x: number; y: number; a: number; b: number };
-export type Assembly = Placement & { shape: Shape; pieces?: Set<WallPart> };
+export type Assembly = Placement & { shape: Shape; pieces?: ReadonlySet<WallPart | Member> };
 
 const standard: Record<Place, [number, number, number]> = {
   grove: [96, 57, 18],
@@ -25,6 +26,19 @@ function bearing(sideways: boolean, reversed?: true) {
  * square footprints and Y-first rooms whose right pier faces negative Y.
  * A roof cutaway still has the wall and sill, so their handedness survives. */
 export function roomPose(parts: readonly RiftBlock[], place: Place): Assembly {
+  const pose = parts[0]?.habitat;
+  if (pose) {
+    // A cutaway removes all roof strips, not the shared building origin.
+    const pieces = new Set<Member>(members);
+    if (!parts.some((p) => p.kind === 'roof')) pieces.delete('roof');
+    return {
+      x: pose.x,
+      y: pose.y,
+      ...bearing(!!(pose.turn % 2), pose.turn >= 2 ? true : undefined),
+      shape: 'habitat',
+      pieces,
+    };
+  }
   const rear = parts.find((p) => p.kind === 'wall');
   const window = parts.find((p) => p.kind === 'cover');
   const roof = parts.find((p) => p.kind === 'roof');

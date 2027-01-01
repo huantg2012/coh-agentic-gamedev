@@ -1,9 +1,10 @@
 import { trialCover } from '@/generation/world-study/rift-surface';
 import type { Room, SiteDesign, WallPart } from './design';
+import { members, type Member } from './habitat-tools';
 import { Sculpt } from './sculpt';
 import { illuminate } from './relief';
 
-export type Section = WallPart | 'frame' | 'deck' | 'supply' | 'load';
+export type Section = Member | WallPart | 'frame' | 'deck' | 'supply' | 'load';
 export type Fit = Omit<Room, 'part'>;
 export interface Cast {
   section: Section;
@@ -77,7 +78,7 @@ function looseCover(design: SiteDesign) {
   return finish(['cover'], [s], 68);
 }
 
-export type Shape = 'supply' | 'crossing' | 'looseCover' | Fit;
+export type Shape = 'habitat' | 'supply' | 'crossing' | 'looseCover' | Fit;
 const library = new WeakMap<SiteDesign, Map<string, Cast[]>>();
 export function carve(design: SiteDesign, style: Shape): Cast[] {
   let copies = library.get(design);
@@ -92,7 +93,22 @@ export function carve(design: SiteDesign, style: Shape): Cast[] {
   const saved = copies.get(key);
   if (saved) return saved;
   let parts: Cast[];
-  if (style === 'looseCover') {
+  if (style === 'habitat') {
+    if (!design.habitat) throw Error('Missing archived site');
+    const groups = {
+      shell: new Sculpt(),
+      heart: new Sculpt(),
+      fittings: new Sculpt(),
+      bed: new Sculpt(),
+      roof: new Sculpt(),
+    };
+    design.habitat(groups);
+    parts = finish(
+      [...members],
+      members.map((k) => groups[k]),
+      412,
+    );
+  } else if (style === 'looseCover') {
     parts = looseCover(design);
   } else if (typeof style === 'object') {
     const spans: WallPart[] = ['wall', 'cover', 'left', 'right', 'roof'];

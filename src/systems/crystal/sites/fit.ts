@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { habitatPlan } from '@/generation/world-study/rift-habitats';
 import { groundHeight, trialCover } from '@/generation/world-study/rift-surface';
 import { colour, type Pigment, type Place } from './stock';
 import type { Cast } from './model';
@@ -56,8 +57,10 @@ function bisect(points: Point[], plane: Plane, unit: number): Point[][] {
 function isFlat(surface: Construction, assembly: Assembly) {
   const { unit, cols, rows, heights } = surface,
     { x, y, a, shape } = assembly;
-  const [w, d] =
-    typeof shape === 'object'
+  const layout = shape === 'habitat' && habitatPlan(surface.districts.archetype);
+  const [w, d] = layout
+    ? [layout.width, layout.depth]
+    : typeof shape === 'object'
       ? [shape.roofLength, shape.depth]
       : shape === 'looseCover'
         ? [trialCover.sizeX, trialCover.sizeY]
