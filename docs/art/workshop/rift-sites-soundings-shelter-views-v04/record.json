@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/ruptured-film/shelter",
+  "stage": "views",
+  "basedOn": "rift-sites-soundings-shelter-concept-v03",
+  "title": "裂舷捕鲸船 · 三面正投影与通行剖面",
+  "note": "把断艉放在正面左侧，高船首在右。右视图正对船首。背面逃口在画面左侧，和艉部豁口错开。两道水密板分别从相反的舷边长入半个船腹，把中舱隔成不能一眼看穿的转折。只有中舱兜着一层膜。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "等比例正、侧、背立面和水平剖面"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "格网定尺、室内动线与覆顶范围"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T18:21:54.000Z"
+}

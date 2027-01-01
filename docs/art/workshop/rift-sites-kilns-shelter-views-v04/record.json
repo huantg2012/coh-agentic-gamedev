@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/cinder-ridge/shelter",
+  "stage": "views",
+  "basedOn": "rift-sites-kilns-shelter-concept-v03",
+  "title": "回火环窑 · 三面正投影与通行剖面",
+  "note": "从正面看运炭轨尽头的火膛，从右侧看崩口，背面画出收紧的箍带和沉积的烟灰。窑身外径 208，窑工原本绕着直径 48 的火膛添料。正拱与侧口相隔四分之一圈，沿内廊可走长、短两条弧。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "等比例正、侧、背立面和水平剖面"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "格网定尺、室内动线与覆顶范围"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T18:17:45.000Z"
+}
