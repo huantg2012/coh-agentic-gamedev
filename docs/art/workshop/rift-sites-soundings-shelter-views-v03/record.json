@@ -1,6 +1,7 @@
 {
   "model": "rift-sites/ruptured-film/shelter",
   "stage": "views",
+  "basedOn": "rift-sites-soundings-shelter-concept-v02",
   "title": "残存货舱 · 舷窗与双峰膜",
   "note": "以左舷窗和右侧扇蛎定正面，核对背面完整封墙及端口净高。弧肋和搭板构成硬顶，筋膜在两处向悬海拉起。 第一张看造型与材料，尺寸、朝向和净空按第二张同尺度制图。",
   "files": [

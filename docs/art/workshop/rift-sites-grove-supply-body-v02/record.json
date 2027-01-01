@@ -1,6 +1,7 @@
 {
   "model": "rift-sites/crystal-fibre/supply",
   "stage": "body",
+  "basedOn": "rift-sites-grove-supply-views-v02",
   "title": "编根补给筐 · 形体素模与分件",
   "note": "旧滤筒由带开槽的铜罩、压力表和编织拱条组成。逆向穿插的根系缠住滤网，右端伸出有裂肩的晶刃。可在三维文件中单独检查载物。",
   "files": [

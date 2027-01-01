@@ -1,6 +1,7 @@
 {
   "model": "rift-sites/cinder-ridge/shelter",
   "stage": "views",
+  "basedOn": "rift-sites-kilns-shelter-concept-v02",
   "title": "装料棚 · 窑喉与卷扬机",
   "note": "正面右墩收卷，后墙开百叶。过梁以上先收成四坡铁裙，再向上张开一道外径 42 的窑口。端面和墙身分开画，保证两端都能走通。 第一张看造型与材料，尺寸、朝向和净空按第二张同尺度制图。",
   "files": [

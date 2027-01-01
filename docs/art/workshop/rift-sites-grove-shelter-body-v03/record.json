@@ -1,6 +1,7 @@
 {
   "model": "rift-sites/crystal-fibre/shelter",
   "stage": "body",
+  "basedOn": "rift-sites-grove-shelter-views-v03",
   "title": "结晶根窟 · 形体素模与分件",
   "note": "看前侧水尺、管嘴及右柱断晶，再从端口看木梁怎样托住瓦面。束根绕过水尺伸向后脊，板岩分层压住纤维。背面保留旧渠的回水口。",
   "files": [

@@ -1,6 +1,7 @@
 {
   "model": "rift-sites/cinder-ridge/supply",
   "stage": "views",
+  "basedOn": "rift-sites-kilns-supply-concept-v02",
   "title": "窑砖炭槽 · 翻门与炉衬",
   "note": "正面四道拱肋压住红白衬砖，背面斜撑。翻门的止逆轮只装在左端，右端封死。碎炭从右半槽逆着重力翘起。 第一张看造型与材料，尺寸、朝向和净空按第二张同尺度制图。",
   "files": [

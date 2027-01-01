@@ -1,6 +1,7 @@
 {
   "model": "rift-sites/crystal-fibre/supply",
   "stage": "views",
+  "basedOn": "rift-sites-grove-supply-concept-v02",
   "title": "编根补给筐 · 编筐两端的收口",
   "note": "左端压住滤床，正面保留小表盘，弯管从背面接入。看右端图确定晶叶朝向，成对湿根绕过筛篾。 第一张看造型与材料，尺寸、朝向和净空按第二张同尺度制图。",
   "files": [

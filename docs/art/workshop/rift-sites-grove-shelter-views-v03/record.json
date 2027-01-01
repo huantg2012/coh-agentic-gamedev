@@ -1,6 +1,7 @@
 {
   "model": "rift-sites/crystal-fibre/shelter",
   "stage": "views",
+  "basedOn": "rift-sites-grove-shelter-concept-v02",
   "title": "结晶根窟 · 从水尺到刃脊",
   "note": "正面左柱保留红白水尺和弯头，右柱向上晶化。背面能追到出水管。沿右端剖面定位偏向后墙的高脊，根系由左向右爬过檐梁。 第一张看造型与材料，尺寸、朝向和净空按第二张同尺度制图。",
   "files": [

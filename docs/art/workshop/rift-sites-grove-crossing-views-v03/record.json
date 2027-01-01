@@ -1,6 +1,7 @@
 {
   "model": "rift-sites/crystal-fibre/crossing",
   "stage": "views",
+  "basedOn": "rift-sites-grove-crossing-concept-v02",
   "title": "盘根桥 · 断渠桥的受力面",
   "note": "左岸有上下两个带铜圈的管口，背面接同一段汇流管。右岸的石层受树根捆扎。桥面以编根为栏，保留平整步道。 第一张看造型与材料，尺寸、朝向和净空按第二张同尺度制图。",
   "files": [
