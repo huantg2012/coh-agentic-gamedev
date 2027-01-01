@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/cinder-ridge/shelter",
+  "stage": "body",
+  "title": "装料棚 · 形体素模与分件",
+  "note": "装料窗外的卷筒与制动爪共用轴座。屋檐上方用重叠铁片收成圆喉，沿上沿留有向内翻折的衬砖。端部三角托架、窗上吊环和上扬的信号布均为实体。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧及端头"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模 · 标准尺寸"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:20:58.000Z"
+}

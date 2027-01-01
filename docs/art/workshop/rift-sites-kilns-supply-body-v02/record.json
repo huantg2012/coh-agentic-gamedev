@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/cinder-ridge/supply",
+  "stage": "body",
+  "title": "窑砖炭槽 · 形体素模与分件",
+  "note": "槽端翻板有独立的棘轮、卡爪和销轴。四段拱肋内的砖被炉压挤裂。槽中放入粗碎炭、玻化断芯和几块逆升的灰片。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧及端头"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模 · 标准尺寸"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:20:58.000Z"
+}

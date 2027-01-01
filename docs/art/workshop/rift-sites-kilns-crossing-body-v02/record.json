@@ -1,0 +1,22 @@
+{
+  "model": "rift-sites/cinder-ridge/crossing",
+  "stage": "body",
+  "title": "运炭高架 · 形体素模与分件",
+  "note": "左边的大轮沉入灰床，轴头从另一面穿出。右侧的瓷质风口靠抱箍与斜撑固定。桥面两段斜坡在跨中接平，双轨与踏板齐平。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧及端头"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模 · 标准尺寸"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:20:58.000Z"
+}
