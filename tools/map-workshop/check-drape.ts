@@ -56,6 +56,12 @@ function check(worldId: 'crystal-fibre' | 'cinder-ridge' | 'ruptured-film', seed
   const environment = build(scene, world);
   const before = build(legacy, {...world, surface: undefined});
   assert(!before.bed.geometry.hasAttribute('reliefHeight'));
+  assert(!before.bed.geometry.hasAttribute('siteWear'));
+  const wear = environment.bed.geometry.getAttribute('siteWear');
+  assert.equal(wear.count, environment.bed.geometry.getAttribute('position').count);
+  assert(wear.normalized && wear.array instanceof Int8Array && wear.array.some(Boolean));
+  for (const mesh of scene.children)
+    if (mesh instanceof Mesh && mesh !== environment.bed) assert(!mesh.geometry.hasAttribute('siteWear'));
   const triangles = checkBed(environment.bed.geometry, s, layout.tileMap.tiles);
   const collect = (scene: Scene) => {
     const meshes: Mesh[] = [];

@@ -1,3 +1,4 @@
+import { bindSiteWear } from '../crystal/site-wear';
 import { drapeCrest, drapeGeometry, terrainBed, terrainLift } from '../crystal/terrain-drape';
 import * as T from 'three';
 import type { MasterWorld } from '@/generation/world-study/r100-master-world';
@@ -70,6 +71,7 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
     drift = spindrift(seed, time, flood);
   scene.add(dome, drift.cloud);
   const bed = berth(scene, floodplain(w, h, margin, surface), nacre('bed', time, flood, !!surface), 'bed', [0, 0, 0], 1, 0, false);
+  bindSiteWear(surface, bed.geometry, bed.material);
   const bank = nacre('bank', time, undefined, !!surface);
   const sights = new Map<string, Sounding>();
   const rng = randomStream(seed ^ 0x6653a4);

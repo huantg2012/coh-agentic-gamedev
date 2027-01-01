@@ -1,3 +1,4 @@
+import { bindSiteWear } from '../crystal/site-wear';
 import { drapeCrest, drapeGeometry, drapeInstance, terrainBed, terrainLift } from '../crystal/terrain-drape';
 import * as T from 'three';
 import { TileType } from '@/types/game-types';
@@ -311,6 +312,7 @@ export function raiseKilns(scene: T.Scene, world: MasterWorld) {
     cut = fired('kiln');
   const bed = seat(scene, shore(w, h, margin, surface), rock, 'bed', 0, 0, 0, 1, 0, false);
   const talus = gritField(scene, world, seed ^ 0x1da, rock);
+  bindSiteWear(surface, bed.geometry, rock);
   const works = buildWorks(scene, w, h, layout.spawnPoint, margin, seed, time, lift, surface);
   const flues = breath(scene, space.hollows, time, layout.spawnPoint,lift,surface);
   const strata = [scarp(91), scarp(283), scarp(1831), scarp(1912)];

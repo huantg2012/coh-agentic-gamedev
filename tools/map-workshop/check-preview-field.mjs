@@ -49,6 +49,8 @@ for (const world of worlds) {
   const initial = pieces.map((m) => m.material);
   const surface = {
     cols: 2, rows: 2, unit: 8,
+    districts: { archetype: ['grove', 'ridge', 'inlet'][worlds.indexOf(world)] },
+    blocked: new Uint8Array(4), ramps: new Uint8Array(4),
     heights: Float32Array.of(44, 44, 44, 44),
     cover: new Float32Array(4),
     ceiling: Float32Array.of(0, 42, 0, 0),
@@ -74,10 +76,17 @@ for (const world of worlds) {
   assert.deepEqual([...land.bed.geometry.getAttribute('openSky').array], [1, 0, 1]);
   assert.deepEqual([...land.bed.geometry.getAttribute('reliefHeight').array], [0, 0, 0]);
   assert.deepEqual([...land.rocks[0].geometry.getAttribute('reliefHeight').array], [7, 7, 7]);
+  assert.equal(land.bed.geometry.getAttribute('siteWear').count, original.count);
+  for (const other of pieces.slice(1)) assert(!other.geometry.hasAttribute('siteWear'));
   const close = pieces.map((m) => m.material);
   const compiled = [...new Set(close)].map((material) => {
     const shader = { ...T.ShaderLib.standard, uniforms: {} };
     material.onBeforeCompile(shader, null);
+    if (material === close[0]) {
+      assert.match(shader.vertexShader, /attribute vec4 siteWear/);
+      assert.match(shader.fragmentShader, /treadXZ/);
+      assert.deepEqual(material.defaultAttributeValues.siteWear, [0, 0, 0, 0]);
+    }
     assert.match(shader.fragmentShader, /gl_FragColor.a=1\.;/);
     assert.match(shader.fragmentShader, /uniform vec3 exposureCoat/);
     assert.match(shader.vertexShader, /attribute float reliefHeight/);

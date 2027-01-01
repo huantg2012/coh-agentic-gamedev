@@ -17,6 +17,7 @@ const steps = [
   ['../field-pressure/check-exit-watch.ts'],
   ['check-surface-recovery-step.ts', 'css'],
   ['check-drape.ts'],
+  ['check-site-wear.ts'],
   ['check-climate.ts'],
   ['check-weather-view.ts'],
   ['check-preview-field.mjs'],

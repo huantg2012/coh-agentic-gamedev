@@ -8,6 +8,7 @@ import { fired } from '@/systems/cinder/fired';
 import { cloudBreak } from '@/systems/crystal/cloud-break';
 import { baseFieldFog, tintFieldFog } from '@/systems/crystal/field-fog';
 import { applyWeatherFog, setFieldLights, weatherLight, weatherTint } from '@/systems/crystal/field-light';
+import { bindSiteWear } from '@/systems/crystal/site-wear';
 import { groundMaterial, groundRain } from '@/systems/crystal/forest';
 import type { Field } from './model';
 
@@ -175,6 +176,7 @@ export function createFieldLook(
   const rain = basin || kilns ? undefined : groundRain(surface);
   const bed = weathered(basin ? nacre('bed', time, level, true)
     : kilns ? fired('sediment', false, level, true) : groundMaterial(time, level, true, rain), exposure);
+  bindSiteWear(surface, land.bed.geometry, bed);
   const bank = basin ? weathered(nacre('bank', time, level, true), exposure) : bed;
   const pieces = [land.bed, land.edges, ...land.rocks];
   const materials = pieces.map((m) => m.material);

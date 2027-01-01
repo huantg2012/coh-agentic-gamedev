@@ -1,3 +1,4 @@
+import { bindSiteWear } from './site-wear';
 import { drapeGeometry, drapeInstance, terrainBed, terrainLift } from './terrain-drape';
 import { rockVerticalScale, type RiftSurface } from '@/generation/world-study/rift-surface';
 import { weatherAt, type RiftWeather } from '@/generation/world-study/rift-weather';
@@ -841,6 +842,7 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     floor.setIndex(faces);
     floor.computeVertexNormals();
   }
+  bindSiteWear(terrain, floor, ground);
   const bed = new T.Mesh(floor, ground);
   bed.name = 'continuous-forest';
   bed.receiveShadow = true;
