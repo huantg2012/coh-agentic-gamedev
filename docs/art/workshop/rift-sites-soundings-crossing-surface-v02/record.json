@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/crossing",
+  "stage": "surface",
+  "basedOn": "rift-sites-soundings-crossing-body-v02",
+  "title": "断舷栈桥 · 材质与近景",
+  "note": "光滑的铜孔、起壳的木肋与湿膜在低角度下呈现三种反光。桥面有顺着每块舷板的磨纹。 三维文件内含颜色、表面凹凸、金属度与粗糙度贴图。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景 · 中性光"
+    },
+    {
+      "file": "detail.png",
+      "name": "近景 · 材质交界"
+    },
+    {
+      "file": "surface.glb",
+      "name": "带贴图的可旋转标准件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:31:11.000Z"
+}

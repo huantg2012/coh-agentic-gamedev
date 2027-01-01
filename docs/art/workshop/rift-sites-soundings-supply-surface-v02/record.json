@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/supply",
+  "stage": "surface",
+  "basedOn": "rift-sites-soundings-supply-body-v02",
+  "title": "系缆补给架 · 材质与近景",
+  "note": "盐水沿断木向上浸润。粗绳每一股都有细捻纹，铜眼周围留磨损，受力点之间的破膜露出细血管。 三维文件内含颜色、表面凹凸、金属度与粗糙度贴图。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景 · 中性光"
+    },
+    {
+      "file": "detail.png",
+      "name": "近景 · 材质交界"
+    },
+    {
+      "file": "surface.glb",
+      "name": "带贴图的可旋转标准件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:31:11.000Z"
+}

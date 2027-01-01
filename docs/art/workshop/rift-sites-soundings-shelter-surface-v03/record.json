@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/shelter",
+  "stage": "surface",
+  "basedOn": "rift-sites-soundings-shelter-body-v03",
+  "title": "残存货舱 · 材质与近景",
+  "note": "弯曲的船肋长出象牙色硬壳。湿舷板保留暗青漆和退潮水线，铜窗沿结绿，向悬海绷起的薄膜有酒红色细脉。 三维文件内含颜色、表面凹凸、金属度与粗糙度贴图。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景 · 中性光"
+    },
+    {
+      "file": "detail.png",
+      "name": "近景 · 材质交界"
+    },
+    {
+      "file": "surface.glb",
+      "name": "带贴图的可旋转标准件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:31:11.000Z"
+}
