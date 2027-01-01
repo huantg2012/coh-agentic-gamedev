@@ -8,6 +8,7 @@ import { getAssimilationModulators } from '@/systems/assimilation-system';
 import { discernible } from '@/systems/crystal/field-focus';
 import { metresText } from '@/config/rift-distance';
 import type { DistrictLink, DistrictPlace } from '@/generation/world-study/rift-districts';
+import { habitatPlan, habitatPoint, type HabitatPose } from '@/generation/world-study/rift-habitats';
 import { broadRoute } from '@/generation/world-study/field-patrols';
 import {
   deckLong,
@@ -21,7 +22,7 @@ import {
   validSurfaceLayer,
   type RiftSurface,
 } from '@/generation/world-study/rift-surface';
-import { bodyDisplacementFraction } from '@/systems/ai/physical-grid';
+import { bodyDisplacementFraction, bodyHasSupport } from '@/systems/ai/physical-grid';
 import { TileGrid } from '@/systems/tile-grid';
 import type { Vector2 } from '@/types/game-types';
 import { cell, center, distance, inside, type Field } from './model';
@@ -128,7 +129,39 @@ export function accessibleSpace(f: Field) {
 }
 
 type Survey = ReturnType<typeof accessibleSpace>;
-export function facilityIssues(f: Field, { surface, accessible, tiles }: Survey): Issue[] {
+/** The first and last points are on the ground outside the openings.
+ * Keep the local bends when the workshop translates or turns a building. */
+export function habitatPassages(pose: HabitatPose) {
+  return habitatPlan(pose.site).paths.map(({ name, points }, i) => ({
+    name,
+    way: i ? ('alternate' as const) : ('through' as const),
+    points: points.map((p) => habitatPoint(pose, p)),
+  }));
+}
+
+/** From the broken stern, pointing at the footprint's centre would look
+ * straight into a bulkhead. Enter along the first leg of the actual path. */
+export function habitatAim(pose: HabitatPose, p: Vector2) {
+  const at = (q: Vector2) => q.x === p.x && q.y === p.y;
+  for(const { points } of habitatPassages(pose)) {
+    if(at(points[0]!)) return points[1]!;
+    if(at(points[points.length-1]!)) return points[points.length-2]!;
+  }
+  const seat=habitatPlan(pose.site).stations.find(s=>at(habitatPoint(pose,s.at)));
+  return seat ? habitatPoint(pose,seat.look) : pose;
+}
+
+function standingRoom(f: Field, check: Survey, ground: TileGrid, q: Vector2) {
+  return (
+    check.accessible(q) &&
+    bodyHasSupport(ground, q, 10, 10) &&
+    f.collision.supports(q, 10, 10) &&
+    (!check.surface || validSurfaceLayer(check.surface, q, 0))
+  );
+}
+
+export function facilityIssues(f: Field, check: Survey): Issue[] {
+  const { surface, accessible, tiles } = check;
   if (!surface) return [];
   const list = facilities(f).filter((p) => !p.hidden);
   // Does a full keeper fit, including the approach outside each doorway?
@@ -144,31 +177,40 @@ export function facilityIssues(f: Field, { surface, accessible, tiles }: Survey)
     );
   };
   const issues: Issue[] = [];
-  const conflict = (p: Facility, reason: string) =>
-    issues.push({ x: p.x, y: p.y, id: p.id, name: p.name + ' · ' + reason });
-  for (const p of list) {
-    if (
-      list.some(
-        (q) =>
-          q !== p &&
-          Math.abs(p.x - q.x) * 2 < p.spanX + q.spanX &&
-          Math.abs(p.y - q.y) * 2 < p.spanY + q.spanY,
-      )
-    ) {
+  const conflict = (p: Facility, reason: string, at: Vector2 = p) =>
+    issues.push({ x: at.x, y: at.y, id: p.id, name: p.name + ' · ' + reason });
+  // The empty corners of a ring and the open bank of a fork are not walls.
+  // Keep the original rectangular test for legacy rooms and bridges.
+  const footprints = list.map((p) => ({
+    p,
+    parts: p.habitat ? p.blocks : [{ x: p.x, y: p.y, sizeX: p.spanX, sizeY: p.spanY }],
+  }));
+  for (const { p, parts } of footprints) {
+    const overlap = footprints.some((q) => q.p !== p && q.parts.some((b) =>
+      parts.some((a) =>
+        Math.abs(a.x - b.x) * 2 < a.sizeX + b.sizeX && Math.abs(a.y - b.y) * 2 < a.sizeY + b.sizeY,
+      ),
+    ));
+    if (overlap) {
       conflict(p, '与另一处设施重叠');
       continue;
     }
-    const corners = [p.x - p.spanX / 2, p.y - p.spanY / 2, p.x + p.spanX / 2, p.y + p.spanY / 2] as const;
-    if (corners[0] < 0 || corners[1] < 0 || corners[2] > f.cols * f.unit || corners[3] > f.rows * f.unit) {
+    const outside = parts.some((b) =>
+      b.x - b.sizeX / 2 < 0 || b.y - b.sizeY / 2 < 0 ||
+      b.x + b.sizeX / 2 > f.cols * f.unit || b.y + b.sizeY / 2 > f.rows * f.unit,
+    );
+    if (outside) {
       conflict(p, '超出地图边界');
       continue;
     }
-    let missing = false;
-    for (let x = corners[0] + f.unit / 2; x < corners[2]; x += f.unit)
-      for (let y = corners[1] + f.unit / 2; y < corners[3]; y += f.unit) {
-        const i = cell(f, { x, y });
-        if (!f.land[i] || f.walls[i]) missing = true;
-      }
+    const missing = parts.some((b) => {
+      for (let x = b.x - b.sizeX / 2 + f.unit / 2; x < b.x + b.sizeX / 2; x += f.unit)
+        for (let y = b.y - b.sizeY / 2 + f.unit / 2; y < b.y + b.sizeY / 2; y += f.unit) {
+          const i = cell(f, { x, y });
+          if (!f.land[i] || f.walls[i]) return true;
+        }
+      return false;
+    });
     if (missing) {
       conflict(p, '底部悬空或与岩体重叠');
       continue;
@@ -193,6 +235,20 @@ export function facilityIssues(f: Field, { surface, accessible, tiles }: Survey)
         surfaceLayerStep(surface, left, right, 0) !== 0
       )
         conflict(p, '坡道或横穿通道受阻');
+    } else if (p.habitat) {
+      const pose = p.habitat;
+      const stands = (q: Vector2) => standingRoom(f, check, ground, q);
+      for (const path of habitatPassages(pose)) {
+        const obstruction = path.points.find((b, i, points) => {
+          const a = points[i - 1];
+          return !stands(b) || (a && (!clear(a, b) || surfaceLayerStep(surface, a, b, 0) !== 0));
+        });
+        if (obstruction) conflict(p, path.name + '有一段无法通行', obstruction);
+      }
+      for (const station of habitatPlan(pose.site).stations) {
+        const q = habitatPoint(pose, station.at);
+        if (!stands(q)) conflict(p, station.name + '的站位无法到达', q);
+      }
     } else if (p.type === 'building') {
       const k = Math.max(p.spanX, p.spanY) / 2 + 12;
       const a = p.spanX > p.spanY ? { x: p.x - k, y: p.y } : { x: p.x, y: p.y - k };
@@ -323,6 +379,17 @@ export function traceSight(surface: RiftSurface, a: TracePoint, b: TracePoint, s
 /** Try each entrance in the same order for every visit. Do not overwrite
  * the designer's spawn pin when launching a local test. */
 export function approachPoint(f: Field, check: Survey, p: Facility) {
+  if (p.habitat) {
+    const pose = p.habitat;
+    const ground = new TileGrid(check.tiles, check.surface);
+    const paths = habitatPassages(pose);
+    const candidates = [
+      ...paths.map(({ points }) => points[0]!),
+      ...paths.map(({ points }) => points[points.length - 1]!),
+      ...habitatPlan(pose.site).stations.map((station) => habitatPoint(pose, station.at)),
+    ];
+    return candidates.find((q) => standingRoom(f, check, ground, q));
+  }
   const alongX = p.spanX >= p.spanY;
   const d = Math.max(p.spanX, p.spanY) / 2;
   const candidates: Vector2[] = [];

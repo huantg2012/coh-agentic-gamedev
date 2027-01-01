@@ -7,11 +7,21 @@ import type { Journey, Travel } from './rehearsal';
 export function routeChange(base: Journey, path: Journey, site: Facility, way: Travel) {
   if (way === 'ground' || path === base) return;
   const crossing = way === 'over';
-  const inside = way === 'through';
+  const inside = way === 'through' || way === 'alternate';
   if (site.hidden || (inside ? site.type !== 'building' : !site.deck)) return;
   let tick = -1,
     closest = Infinity;
   path.samples.forEach((p, i) => {
+    if (inside && path.passage) {
+      // The branch of interest can be open to the sky. Its arc length
+      // identifies the intended visit even if a supply stop revisits it.
+      const gap = Math.abs(p.walked - path.passage.walked);
+      if (gap < closest) {
+        closest = gap;
+        tick = i;
+      }
+      return;
+    }
     const dx = Math.abs(p.x - site.x),
       dy = Math.abs(p.y - site.y);
     if (dx > site.spanX / 2 || dy > site.spanY / 2) return;
@@ -25,7 +35,7 @@ export function routeChange(base: Journey, path: Journey, site: Facility, way: T
   const total = (j: Journey) => j.samples[j.samples.length - 1]!.walked;
   return {
     tick,
-    place: crossing ? '桥面' : inside ? '屋内' : '桥下',
+    place: path.passage?.name ?? (crossing ? '桥面' : inside ? '屋内' : '桥下'),
     metres: riftMetres(total(path) - total(base)),
     exposed: (path.exposedMs - base.exposedMs) / 1000,
     heard: (path.heardMs - base.heardMs) / 1000,

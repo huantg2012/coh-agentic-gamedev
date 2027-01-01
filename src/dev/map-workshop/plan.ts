@@ -137,8 +137,9 @@ export class Plan {
     const g = paper.getContext('2d')!;
     if (this.forms && this.last?.meshes === f.meshes) g.drawImage(this.forms, 0, 0, f.cols, f.rows);
     g.scale(1 / f.unit, 1 / f.unit);
-    for (const part of check.surface?.structures ?? []) {
-      g.fillStyle = part.kind === 'roof' ? '#24323488' : '#d6c098';
+    const parts=check.surface?.structures ?? [];
+    for (const part of parts.some(p=>p.habitat)?[...parts].sort((a,b)=>b.bottom-a.bottom):parts) {
+      g.fillStyle = part.kind === 'roof' ? '#24323488' : part.habitat && part.kind==='cover' ? '#c58f58':'#d6c098';
       g.fillRect(part.x - part.sizeX / 2, part.y - part.sizeY / 2, part.sizeX, part.sizeY);
     }
     for (const deck of check.surface?.decks ?? []) {

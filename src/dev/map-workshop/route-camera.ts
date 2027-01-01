@@ -15,12 +15,16 @@ export function routeCamera(
   if (row.layer !== 0 && row.layer !== 1) throw new Error('沿线观察点不在可通行的楼层。');
   const { x, y, elapsed, layer } = row;
   const altitude = floorHeight(surface, x, y, layer) + keeperEyeHeight;
-  const next = path.samples[index + 1];
+  // Look down the current segment until the keeper reaches the bend.
+  // The following 100 ms sample can already be past the kiln core or a bulkhead.
+  const ahead = path.samples[index + 1];
+  const next = ahead?.bends?.[0] ?? ahead;
   const moving = !row.stop && next && (x !== next.x || y !== next.y);
   let yaw = moving ? Math.atan2(next.y - y, next.x - x) : 0;
   if (!moving) {
     for (let i = index - 1; i >= 0; i--) {
-      const prev = path.samples[i]!;
+      const bends = path.samples[i + 1]!.bends;
+      const prev = bends?.[bends.length - 1] ?? path.samples[i]!;
       if (prev.x !== x || prev.y !== y) {
         yaw = Math.atan2(y - prev.y, x - prev.x);
         break;

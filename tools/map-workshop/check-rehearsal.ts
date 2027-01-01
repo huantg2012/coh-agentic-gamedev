@@ -19,7 +19,14 @@ import { appendVisit, newVisit, reviewVisit, walkthroughs } from '@/dev/map-work
 import { inspect } from '@/dev/map-workshop/terrain';
 import { generatedRiftIdentity } from '@/generation/rift-generation-identity';
 import { archivedWeather, archivedWatchRule } from '@/dev/map-workshop/archive';
-import { createR100DistrictRecipe, createR100EnvironmentRecipe } from '@/generation/world-study/r100-package';
+import {
+  createR100DistrictRecipe,
+  createR100EnvironmentRecipe,
+  createR100ProductionRecipe,
+} from '@/generation/world-study/r100-package';
+import { habitatPlan } from '@/generation/world-study/rift-habitats';
+import { bodyPathClear } from '@/systems/ai/physical-grid';
+import { TileGrid } from '@/systems/tile-grid';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { patrolStepMs } from '@/generation/world-study/r100-patrol-windows';
 import { footstepScale } from '@/generation/world-study/rift-weather';
@@ -390,6 +397,38 @@ for (const name of all ? cohort.files : cohort.files.slice(0, 1)) {
     }
     maps++;
     if (!all || maps % 9 === 0) console.error('沿线观察通过', maps, world, grade, seed);
+  }
+}
+// Keep the archived route comparison above on its signed recipe. The live
+// fork adds a covered and an exposed passage, with turns between ticks.
+if (!legacy) {
+  const source = sourceOf('crystal-fibre', 'low', 156);
+  const recipe = createR100ProductionRecipe(source.world, source.seed, source.grade);
+  const f = fromProduction(source, recipe, createR100ProductionMap(recipe), 0);
+  const c = inspect(f),
+    room = facilities(f).find((p) => p.habitat)!;
+  const grid = new TileGrid(c.tiles, c.surface);
+  const book = rehearse(f, c, 'main', room.id)!;
+  assert.deepEqual(book.options.map((o) => o.way), ['ground', 'through', 'alternate']);
+  for (const { way, journey: path } of book.options.slice(1)) {
+    const target = habitatPlan(room.habitat!.site).paths[way === 'through' ? 0 : 1];
+    const jump = routeChange(book.baseline, path, room, way)!;
+    assert.equal(jump.place, target.name);
+    assert.equal(path.samples[jump.tick]!.shelter, way === 'through' ? 'roof' : undefined);
+    const guide = routeGuide('main', way, path);
+    assert(guide.label.includes(target.name));
+    for (let i = 1; i < guide.marks.length; i++) {
+      const a = guide.marks[i - 1]!,
+        b = guide.marks[i]!;
+      assert(bodyPathClear(grid, a, 10, 10, b.x - a.x, b.y - a.y));
+    }
+    const turn = path.samples.findIndex((q) => q.bends?.length);
+    assert(turn > 0);
+    const bend = path.samples[turn]!.bends![0]!;
+    const { spot } = routeCamera({ book, path, index: turn - 1 }, c.surface!, false);
+    const span = distance(spot, bend);
+    near(spot.dx, (bend.x - spot.x) / span);
+    near(spot.dy, (bend.y - spot.y) / span);
   }
 }
 assert.equal(maps, all ? cohort.count : 3);

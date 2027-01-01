@@ -27,13 +27,16 @@ import type { Inspection } from './terrain';
 
 export type RouteKind = 'main' | 'detour' | 'exit';
 export type Travel = 'ground' | FacilityRoute['way'];
-export const wayName = { ground: '原路线', over: '上桥', under: '桥下', through: '穿屋' };
+export const wayName = { ground: '原路线', over: '上桥', under: '桥下', through: '穿屋', alternate: '另一条通道' };
 export const routeName = { main: '补给短线', detour: '深入支路', exit: '直达撤离' };
 export interface Reading extends TracePoint {
   elapsed: number;
   /** Shared full tick or an independent pose at this journey's end. */
   xyAngle: Float32Array;
   walked: number;
+  /** Actual bends crossed since the previous sample, for the drawn guide.
+   * The patrol clock and exposure totals stay at their original cadence. */
+  bends?: (TracePoint & { walked: number })[];
   stop?: string;
   waiting?: boolean;
   sees: number;
@@ -49,6 +52,7 @@ export interface Reading extends TracePoint {
   shelter: ReturnType<typeof weatherShelter>;
 }
 export interface Journey {
+  passage?: FacilityRoute['passage'];
   samples: Reading[];
   duration: number;
   exposedMs: number;
@@ -173,7 +177,7 @@ export function rehearse(
   const options = ground.options.slice();
   for (const alternative of facilityRoutes(f, c, pick)) {
     if (alternative.route !== route) continue;
-    const journey = predict(alternative.points);
+    const journey = predict(alternative.points, alternative.passage);
     if (journey) options.push({ way: alternative.way, journey });
   }
   const value = { ...ground, options };
@@ -221,7 +225,7 @@ function study(
   const speed = GAME_CONSTANTS.PLAYER.SPEED / 1000;
   const dwell = GAME_CONSTANTS.LOOT.SEARCH_CHANNEL_MS;
   const lightSample = createLightEaterSample();
-  function predict(points: TracePoint[]): Journey | undefined {
+  function predict(points: TracePoint[], passage?: FacilityRoute['passage']): Journey | undefined {
     const segments: {
       from: TracePoint;
       to: TracePoint;
@@ -252,8 +256,24 @@ function study(
     }
     if (!duration || stopIndex !== stops.length) return;
     let index = 0;
-    return assess(duration, (i, elapsed) => {
-      while (index + 1 < segments.length && segments[index]!.end <= elapsed) index++;
+    const journey = assess(duration, (i, elapsed) => {
+      let bends: Reading['bends'];
+      while (index + 1 < segments.length && segments[index]!.end <= elapsed) {
+        const prior = segments[index++]!;
+        if (!passage || prior.stop || prior.end === elapsed) continue;
+        const after = segments[index]!;
+        const a = prior.from,
+          b = prior.to,
+          c = after.to;
+        const u = b.x - a.x,
+          v = b.y - a.y,
+          dx = c.x - b.x,
+          dy = c.y - b.y;
+        // Preserve turns and reversals. A chord between 100 ms samples
+        // can otherwise cut through a bulkhead even on a swept route.
+        if (Math.abs(u * dy - v * dx) > 1e-5 || u * dx + v * dy < 0)
+          (bends ??= []).push({ ...b, walked: after.walked });
+      }
       const { from, to, at, end, walked, stop } = segments[index]!;
       const u = (elapsed - at) / (end - at);
       const x = from.x + u * (to.x - from.x),
@@ -272,10 +292,12 @@ function study(
               (elapsed - (i - 1) * patrolStepMs) / patrolStepMs,
             )
           : poses;
-      return { x, y, layer, xyAngle, walked: walked + (stop ? 0 : (elapsed - at) * speed), stop };
+      return { x, y, layer, xyAngle, walked: walked + (stop ? 0 : (elapsed - at) * speed), stop, bends };
     });
+    if (journey && passage) journey.passage = passage;
+    return journey;
   }
-  type Pose = Pick<Reading, 'x' | 'y' | 'layer' | 'xyAngle' | 'walked' | 'stop' | 'waiting'>;
+  type Pose = Pick<Reading, 'x' | 'y' | 'layer' | 'xyAngle' | 'walked' | 'stop' | 'waiting' | 'bends'>;
   function assess(
     duration: number,
     poseAt: (i: number, elapsed: number) => Pose | undefined,

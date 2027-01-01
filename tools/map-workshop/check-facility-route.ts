@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import { NativeBodyCollision } from '@/generation/world-study/native-body-collision';
+import { habitatPlan, habitatPoint } from '@/generation/world-study/rift-habitats';
 import { deckPoint, floorHeight, surfaceLayerStep } from '@/generation/world-study/rift-surface';
 import { editFacility, facilities, type Facility } from '@/dev/map-workshop/facilities';
 import { facilityRoutes, type FacilityRoute } from '@/dev/map-workshop/facility-route';
@@ -34,23 +35,35 @@ function verify(f: Field, c: Inspection, p: Facility, line: FacilityRoute) {
     points.some((q) => q.layer === 1),
     way === 'over',
   );
-  const d = p.deck;
-  const portal = (sign: number) =>
-    d
-      ? way === 'over'
-        ? deckPoint(d, sign * (d.halfLength + 16))
-        : deckPoint(d, 0, sign * (d.halfWidth + 16))
-      : p.spanX > p.spanY
-        ? { x: p.x + sign * (p.spanX / 2 + 12), y: p.y }
-        : { x: p.x, y: p.y + sign * (p.spanY / 2 + 12) };
-  assert(
-    [-1, 1].some((sign) => {
-      const a = at(portal(sign)),
-        mid = at(p, a, Number(way === 'over'));
-      return a >= 0 && mid > a && at(portal(-sign), mid) > mid;
-    }),
-    'Route must traverse both portals',
-  );
+  if (p.habitat) {
+    const pose = p.habitat;
+    const path = habitatPlan(pose.site).paths[way === 'through' ? 0 : 1];
+    assert.equal(line.passage?.name, path.name);
+    const bends = path.points.map((uv) => habitatPoint(pose, uv));
+    const follows = (ordered: Vector2[]) => {
+      let i = -1;
+      return ordered.every((q) => (i = at(q, i + 1)) >= 0);
+    };
+    assert(follows(bends) || follows(bends.reverse()), path.name + ' 缺少入口或转角');
+  } else {
+    const d = p.deck;
+    const portal = (sign: number) =>
+      d
+        ? way === 'over'
+          ? deckPoint(d, sign * (d.halfLength + 16))
+          : deckPoint(d, 0, sign * (d.halfWidth + 16))
+        : p.spanX > p.spanY
+          ? { x: p.x + sign * (p.spanX / 2 + 12), y: p.y }
+          : { x: p.x, y: p.y + sign * (p.spanY / 2 + 12) };
+    assert(
+      [-1, 1].some((sign) => {
+        const a = at(portal(sign)),
+          mid = at(p, a, Number(way === 'over'));
+        return a >= 0 && mid > a && at(portal(-sign), mid) > mid;
+      }),
+      'Route must traverse both portals',
+    );
+  }
   let length = 0,
     climb = 0;
   for (let i = 1; i < points.length; i++) {
@@ -74,6 +87,7 @@ function check(source: Source, edits = false) {
     list = facilities(f);
   const bridge = list.find((p) => p.deck)!;
   assert(bridge && list.some((p) => p.type === 'building'));
+  if (f.reliefPolicy?.siteRule === 3) assert(list.some((p) => p.habitat));
   const timings: string[] = [];
   for (const p of list) {
     const start = performance.now();
@@ -85,7 +99,7 @@ function check(source: Source, edits = false) {
     }
     timings.push(p.id + ' ' + ms.toFixed(1) + 'ms');
     assert.equal(facilityRoutes(f, c, p), lines, 'cached lines');
-    const expected = p.deck ? ['over', 'under'] : ['through'];
+    const expected = p.deck ? ['over', 'under'] : p.habitat ? ['through', 'alternate'] : ['through'];
     for (const label of ['main', 'detour']) {
       assert.deepEqual(
         lines.filter((l) => l.route === label).map((l) => l.way),

@@ -1,3 +1,4 @@
+import { habitatPlan, habitatPoint } from '@/generation/world-study/rift-habitats';
 import { deckPoint, maxSlope } from '@/generation/world-study/rift-surface';
 import type { Vector2 } from '@/types/game-types';
 import { facilities } from './facilities';
@@ -91,7 +92,9 @@ export function drawSurvey(
   if (l.structures)
     for (const p of facilities(f)) {
       if (!p.hidden) {
-        for (const part of p.blocks) {
+        // Do not paint a seam along every grid strip of a curved structure.
+        const sequence = p.habitat ? [...p.blocks].sort((a,b)=>b.bottom-a.bottom) : p.blocks;
+        for (const part of sequence) {
           const roof = part.kind === 'roof';
           g.fillStyle = roof ? '#dddcc11f' : part.height < 30 ? '#dab07c' : '#142727';
           g.strokeStyle = roof ? '#f4dfae99' : '#eed7a7';
@@ -99,7 +102,20 @@ export function drawSurvey(
           const x = part.x - part.sizeX / 2,
             y = part.y - part.sizeY / 2;
           g.fillRect(x, y, part.sizeX, part.sizeY);
-          g.strokeRect(x, y, part.sizeX, part.sizeY);
+          if(!p.habitat)g.strokeRect(x, y, part.sizeX, part.sizeY);
+        }
+        if(p.habitat && p.id===selected){
+          const pose=p.habitat;
+          for (const [i,walk] of habitatPlan(pose.site).paths.entries()) {
+            const pts=walk.points.map(uv=>habitatPoint(pose,uv));
+            line(pts,i?'#ffb875':'#87ebd0',1.85,i===1);
+            for(const tip of [pts[0]!,pts[pts.length-1]!]){
+              g.fillStyle='#e6e2c5';
+              g.beginPath();
+              g.arc(tip.x,tip.y,2.8/s,0,2*Math.PI);
+              g.fill();
+            }
+          }
         }
         if (p.deck) {
           const d = p.deck,

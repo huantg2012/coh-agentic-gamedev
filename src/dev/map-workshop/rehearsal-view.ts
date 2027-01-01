@@ -168,7 +168,7 @@ export function rehearsalPanel(f: Field, s: PanelState, c: Inspection) {
             '" aria-pressed="' +
             (j === path) +
             '"><b>' +
-            (book.direct ? '直达撤离' : wayName[way]) +
+            (book.direct ? '直达撤离' : (j.passage?.name ?? wayName[way])) +
             '</b><span>' +
             seconds(j.duration) +
             '</span><span>' +
@@ -408,7 +408,11 @@ export function drawPlayback(
   // Keep the original itinerary underneath. The second stroke shows the
   // projected exposure by location; the strip preserves repeats over time.
   g.beginPath();
-  for (const q of samples) g.lineTo(q.x, q.y);
+  const follow = (q: Reading) => {
+    if (q.bends) for (const bend of q.bends) g.lineTo(bend.x, bend.y);
+    g.lineTo(q.x, q.y);
+  };
+  for (const q of samples) follow(q);
   g.strokeStyle = '#101e21';
   g.lineWidth = 6 * u;
   g.stroke();
@@ -418,7 +422,7 @@ export function drawPlayback(
     g.moveTo(samples[i]!.x, samples[i]!.y);
     do {
       i++;
-      g.lineTo(samples[i]!.x, samples[i]!.y);
+      follow(samples[i]!);
     } while (i + 1 < samples.length && ink(samples[i]!) === color);
     g.lineWidth = 3 * u;
     g.strokeStyle = color;

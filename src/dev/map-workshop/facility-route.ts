@@ -4,12 +4,15 @@ import { TileGrid } from '@/systems/tile-grid';
 import type { Vector2 } from '@/types/game-types';
 import { cell, center, distance, inside, type Field } from './model';
 import { facilities, type Facility } from './facilities';
-import type { TracePoint } from './survey';
+import { habitatPassages, type TracePoint } from './survey';
 import type { Inspection } from './terrain';
 
 export interface FacilityRoute {
   route: 'main' | 'detour';
-  way: 'over' | 'under' | 'through';
+  way: 'over' | 'under' | 'through' | 'alternate';
+  /** Arc length from the start to a bend unique to the chosen branch.
+   * Another leg can revisit the same XY much earlier or later. */
+  passage?: { name: string; walked: number };
   baseline: number;
   length: number;
   climb: number;
@@ -68,8 +71,14 @@ function solve(f: Field, c: Inspection, p: Facility) {
     );
   };
   const ground = (a: Vector2, b: Vector2) => clear(a, b) && surfaceLayerStep(s, a, b, 0) === 0;
+  const trees = new Map<string, Map<string, Vector2[]>>();
   function approaches(portal: Vector2) {
+    // Branches can share an entrance or even both portals, as in the kiln.
+    const key = portal.x + '/' + portal.y;
+    const cached = trees.get(key);
+    if (cached) return cached;
     const paths = new Map<string, Vector2[]>();
+    trees.set(key, paths);
     const root = cell(f, portal);
     if (!inside(f, portal) || !usable[root]) return paths;
     // One four-neighbour flood from an entrance supplies every itinerary.
@@ -143,13 +152,13 @@ function solve(f: Field, c: Inspection, p: Facility) {
   }
 
   const results: FacilityRoute[] = [];
-  function compare(way: Way, portal: (sign: number) => Vector2) {
-    const a = portal(-1),
-      b = portal(1);
+  function compare(way: Way, passage: Vector2[], name?: string) {
     const crossingLayer = Number(way === 'over');
-    if (!c.accessible(a) || !c.accessible(b) || !c.accessible(p, crossingLayer)) return;
-    const first = approaches(a),
-      last = approaches(b);
+    if (!passage.every((q) => c.accessible(q, q === p ? crossingLayer : 0))) return;
+    const first = approaches(passage[0]!),
+      last = approaches(passage[passage.length - 1]!);
+    const bends = passage.slice(1, -1);
+    const focus = passage[Math.floor(passage.length / 2)]!;
     for (const route of ['main', 'detour'] as const) {
       const base = plan[route];
       if (!base) continue;
@@ -174,34 +183,42 @@ function solve(f: Field, c: Inspection, p: Facility) {
       if (legs.length !== links.length) continue;
       let best: FacilityRoute | undefined;
       for (const [i, l] of links.entries()) {
-        for (const [start, end] of [
-          [first, last],
-          [last, first],
+        for (const [start, end, middle] of [
+          [first, last, bends],
+          [last, first, bends.slice().reverse()],
         ] as const) {
           const enter = start.get(l.from),
             leave = end.get(l.to);
           if (!enter || !leave) continue;
-          const through = [...enter, p, ...leave.slice().reverse()];
+          const through = [...enter, ...middle, ...leave.slice().reverse()];
           const path = legs.flatMap((leg, k) => (k === i ? through : leg));
-          let length = 0;
-          for (let j = 1; j < path.length; j++) length += distance(path[j - 1]!, path[j]!);
+          let length = 0,
+            walked = 0;
+          for (let j = 1; j < path.length; j++) {
+            length += distance(path[j - 1]!, path[j]!);
+            if (path[j] === focus) walked = length;
+          }
           if (best && length >= best.length) continue;
           const value = trace(path, way);
-          if (value) best = { route, way, baseline: base.length, ...value };
+          if (!value) continue;
+          best = { route, way, baseline: base.length, ...value };
+          if (name) best.passage = { name, walked };
         }
       }
       if (best) results.push(best);
     }
   }
   if (d) {
-    compare('over', (sign) => deckPoint(d, sign * (d.halfLength + 16)));
-    compare('under', (sign) => deckPoint(d, 0, sign * (d.halfWidth + 16)));
+    compare('over', [deckPoint(d, -d.halfLength - 16), p, deckPoint(d, d.halfLength + 16)]);
+    compare('under', [deckPoint(d, 0, -d.halfWidth - 16), p, deckPoint(d, 0, d.halfWidth + 16)]);
+  } else if (p.habitat) {
+    for (const path of habitatPassages(p.habitat)) compare(path.way, path.points, path.name);
   } else {
-    compare('through', (sign) =>
+    const portal = (sign: number) =>
       p.spanX > p.spanY
         ? { x: p.x + sign * (p.spanX / 2 + 12), y: p.y }
-        : { x: p.x, y: p.y + sign * (p.spanY / 2 + 12) },
-    );
+        : { x: p.x, y: p.y + sign * (p.spanY / 2 + 12) };
+    compare('through', [portal(-1), p, portal(1)]);
   }
   return results;
 }

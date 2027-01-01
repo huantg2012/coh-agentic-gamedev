@@ -14,7 +14,7 @@ export interface RouteGuide {
 // Detach only the player path. The recorder never needs to retain predicted
 // enemy positions, visibility masks, or a copy of the workshop field.
 export function routeGuide(route: RouteKind, way: Travel, journey: Journey): RouteGuide {
-  const label = route === 'exit' ? routeName.exit : routeName[route] + ' · ' + wayName[way];
+  const label = route === 'exit' ? routeName.exit : routeName[route] + ' · ' + (journey.passage?.name ?? wayName[way]);
   return guidedPath(label, journey, 'exit');
 }
 
@@ -25,7 +25,10 @@ export function stationGuide(name: string, journey: Journey): RouteGuide {
 function guidedPath(label: string, journey: Journey, destination: RouteGuide['destination']): RouteGuide {
   const marks: Mark[] = [];
   let next = 2 * riftUnitsPerMetre;
-  for (const { x, y, walked, layer, stop } of journey.samples) {
+  const points: (TracePoint & { walked: number; stop?: string })[] = journey.passage
+    ? journey.samples.flatMap((q) => q.bends ? [...q.bends, q] : [q])
+    : journey.samples;
+  for (const { x, y, walked, layer, stop } of points) {
     const last = marks[marks.length - 1];
     if (last && last.x === x && last.y === y && last.layer === layer) {
       if (stop) last.stop = true;
