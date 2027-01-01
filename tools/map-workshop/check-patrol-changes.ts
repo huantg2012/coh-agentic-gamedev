@@ -1,6 +1,7 @@
 /** TSX_DISABLE_CACHE=1 node --import tsx tools/map-workshop/check-patrol-changes.ts
  * Isolated editor fixtures. No map generation, browser or save data. */
 import assert from 'node:assert/strict';
+import { adjustWatch, patrolUnits, unitCentre, unitPanel } from '@/dev/map-workshop/watch-editor';
 import type { EnemySpawnData } from '@/types/map-types';
 import type { Field, Pin } from '@/dev/map-workshop/model';
 import {
@@ -142,5 +143,50 @@ for (const scale of [0.5, 2]) {
   assert.deepEqual(labels.sort(), ['原3组', '原6组', '新3组', '新6组'].sort());
   assert(ctx.font.includes(12 / scale + 'px'));
   assert(dash.some(([n]) => n === 5 / scale));
+}
+// Group edits use the original member order, even if the draft stores
+// pins in another order. A failed action is atomic and needs no undo.
+{
+  const field: Field = { ...f, cols: 48, rows: 40 };
+  const pick = (x: Field) => patrolUnits(x).find((t) => t.group === 2)!;
+  const open = { leg: () => true };
+  const move = (x: Field, what: string) => adjustWatch(x, pick(x), what, open).field;
+  const members = (x: Field) => pick(x).members.map(p => [p.x, p.y, p.end.x, p.end.y]);
+  assert.deepEqual(patrolUnits(field).map((t) => t.group), [0, 2, 5]);
+  assert.equal(pick(field).duty, '路口');
+  assert.doesNotMatch(unitPanel(field, 2), /data-unit-probe/);
+  assert.match(unitPanel({ ...field, surface: {} as Field['surface'] }, 2), /data-unit-probe/);
+  assert.equal(pick(applyPatrolLine(field, 2, 'before')).duty, '争夺点');
+  assert.deepEqual(unitCentre(pick(field)), { x: 124, y: 92 });
+  assert.deepEqual(members(move(field, 'north')), [[108, 68, 140, 68], [108, 100, 140, 100]]);
+  assert.deepEqual(members(move(field, 'turn')), [[108, 76, 108, 108], [76, 76, 76, 108]]);
+  assert.deepEqual(members(move(field, 'reverse')), [[140, 76, 108, 76], [140, 108, 108, 108]]);
+  const west = move(field, 'west');
+  assert(pick(west).changed);
+  assert.deepEqual(move(west, 'east'), field);
+  assert.deepEqual(move(move(west, 'reverse'), 'restore'), field);
+  assert.deepEqual(move(move(move(move(field, 'turn'), 'turn'), 'turn'), 'turn'), field);
+  for (const p of west.pins) {
+    const prior = field.pins.find((a) => a.id === p.id)!;
+    assert.equal(p.name, prior.name);
+    if (!['a','b'].includes(p.id)) assert.equal(p, prior);
+  }
+  assert.equal(west.weather, field.weather);
+  assert.equal(west.record, field.record);
+  const missing = { ...field, pins: field.pins.filter((p) => p.id !== 'a') };
+  assert.equal(move(missing, 'turn'), missing);
+  assert.match(unitPanel(missing, 2), /成员已移除/);
+  const outside = { ...field, cols: 18 };
+  assert.equal(move(outside, 'east'), outside);
+  const overlap = { ...field, pins: [...field.pins, pin(patrol(9, 'extra', 14, 13))] };
+  assert.equal(move(overlap, 'east'), overlap);
+  const occupied = { ...west, pins: [...west.pins, pin(patrol(9, 'new', 13, 13))] };
+  assert.equal(move(occupied, 'restore'), occupied);
+  assert.equal(adjustWatch(west, pick(field), 'north', open).field, west);
+  assert.equal(adjustWatch(field, pick(field), 'east', { leg: (p) => p.y < 90 }).field, field);
+  assert.equal(move(field, 'toString'), field);
+  const off = { ...field, pins: field.pins.map(p => p.id === 'a' ? { ...p, x:p.x+2.25, y:p.y-.25 } : p) };
+  assert.deepEqual(members(move(off, 'turn')), members(move(field, 'turn')));
+  assert.deepEqual(f, snapshot);
 }
 console.log('换岗工具已核对多组、手动改线、缺员、往返复原、标注与草案隔离。');
