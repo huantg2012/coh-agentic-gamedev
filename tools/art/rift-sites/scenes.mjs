@@ -109,7 +109,7 @@ try {
         await page.click('[data-site-style=field]');
       }
     }
-    if (process.env.SITE_PART) {
+    if (process.env.SITE_PART && process.env.SITE_PART !== 'shelter') {
       await page.close();
       continue;
     }
@@ -117,9 +117,12 @@ try {
     await page.click('[data-stage=weather]');
     for (const [seat, key] of [
       ['inside-' + room, 'shelter-interior'],
+      ['station-1-' + room, 'shelter-junction'],
+      ['station-2-' + room, 'shelter-outlet'],
       ['over', 'crossing-top'],
       ['under', 'crossing-under'],
     ]) {
+      if (process.env.SITE_PART === 'shelter' && !key.startsWith('shelter-')) continue;
       await page.selectOption('#front-location', seat);
       await page.waitForSelector('#front-exposure:visible');
       if ((await page.getAttribute('#scenery', 'aria-pressed')) !== 'true') await page.click('#scenery');

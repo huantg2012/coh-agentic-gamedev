@@ -1,0 +1,39 @@
+{
+  "model": "rift-sites/cinder-ridge/shelter",
+  "stage": "review",
+  "basedOn": "rift-sites-kilns-shelter-surface-v04",
+  "title": "回火环窑 · 整体验收 · 倒灰窑场",
+  "note": "装料轨止于火膛，不可穿心。炉前转右能从破口快速离开，沿环轨绕向炉背能避开门外直视。 地图工坊截取余烬脊低污染实景，地图种子 92，天气种子 28。剖视的实线与虚线为可折返的两条路线。试玩使用隔离存储。",
+  "files": [
+    {
+      "file": "field.jpg",
+      "name": "地图工坊 · 场景全貌"
+    },
+    {
+      "file": "cut.jpg",
+      "name": "眼高剖视 · 两条通道"
+    },
+    {
+      "file": "interior.jpg",
+      "name": "添火环廊"
+    },
+    {
+      "file": "junction.jpg",
+      "name": "炉箅前"
+    },
+    {
+      "file": "outlet.jpg",
+      "name": "炉背"
+    },
+    {
+      "file": "trial.jpg",
+      "name": "从入口试玩"
+    },
+    {
+      "file": "finished.glb",
+      "name": "可旋转成品 · 五个部件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T18:46:31.000Z"
+}

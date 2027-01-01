@@ -1,0 +1,39 @@
+{
+  "model": "rift-sites/ruptured-film/shelter",
+  "stage": "review",
+  "basedOn": "rift-sites-soundings-shelter-surface-v04",
+  "title": "裂舷捕鲸船 · 整体验收 · 悬潮船墓",
+  "note": "破舷进入艉舱，断艉可以立即撤走。中舱被兜水膜罩住，穿船需要绕过两道反向隔板。 地图工坊截取破膜盆地低污染实景，地图种子 156，天气种子 20。剖视的实线与虚线为可折返的两条路线。试玩使用隔离存储。",
+  "files": [
+    {
+      "file": "field.jpg",
+      "name": "地图工坊 · 场景全貌"
+    },
+    {
+      "file": "cut.jpg",
+      "name": "眼高剖视 · 两条通道"
+    },
+    {
+      "file": "interior.jpg",
+      "name": "积水中舱"
+    },
+    {
+      "file": "junction.jpg",
+      "name": "破舷入口"
+    },
+    {
+      "file": "outlet.jpg",
+      "name": "船首隔板"
+    },
+    {
+      "file": "trial.jpg",
+      "name": "从入口试玩"
+    },
+    {
+      "file": "finished.glb",
+      "name": "可旋转成品 · 五个部件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T18:46:31.000Z"
+}

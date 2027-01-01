@@ -1,0 +1,43 @@
+{
+  "model": "rift-sites/crystal-fibre/shelter",
+  "stage": "review",
+  "basedOn": "rift-sites-grove-shelter-surface-v04",
+  "title": "鲸根分水闸 · 整体验收 · 失声潮林",
+  "note": "测潮墩前能看见两条水道，选左汊会被活根和弯道挡住外侧视线。右汊沿低岸绕到露天。 地图工坊截取晶化林床低污染实景，地图种子 156，天气种子 20。剖视的实线与虚线为可折返的两条路线。试玩使用隔离存储。",
+  "files": [
+    {
+      "file": "field.jpg",
+      "name": "地图工坊 · 场景全貌"
+    },
+    {
+      "file": "cut.jpg",
+      "name": "眼高剖视 · 两条通道"
+    },
+    {
+      "file": "interior.jpg",
+      "name": "暗渠弯道"
+    },
+    {
+      "file": "junction.jpg",
+      "name": "测潮墩前"
+    },
+    {
+      "file": "outlet.jpg",
+      "name": "泄洪道"
+    },
+    {
+      "file": "trial.jpg",
+      "name": "从入口试玩"
+    },
+    {
+      "file": "canal.jpg",
+      "name": "暗渠内试玩"
+    },
+    {
+      "file": "finished.glb",
+      "name": "可旋转成品 · 五个部件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T18:46:31.000Z"
+}

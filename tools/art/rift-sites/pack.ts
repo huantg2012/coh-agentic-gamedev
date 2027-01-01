@@ -10,7 +10,7 @@ if (!dest) throw Error('Pass the path for the material library');
 const sources = new Map<string, Buffer>();
 for (const world of ['grove', 'kilns', 'soundings'])
   for (const object of ['shelter', 'crossing', 'supply']) {
-    const version = object === 'shelter' || (world === 'grove' && object === 'crossing') ? '03' : '02';
+    const version = object === 'shelter' ? '04' : world === 'grove' && object === 'crossing' ? '03' : '02';
     const root = join(
       'docs/art/workshop',
       'rift-sites-' + world + '-' + object + '-' + stage + '-v' + version,
