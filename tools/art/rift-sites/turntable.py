@@ -85,8 +85,28 @@ for glb in args:
     aspect = 1.48 if hall else 2.17 if crossing else 1.81
     sc.render.resolution_x = width
     sc.render.resolution_y = round(width/aspect)
-    for mark, azimuth, elevation in [('body', 32 if hall else 17 if crossing else -25, 16 if hall else 20),
-                                      ('reverse', -126 if hall else -154 if crossing else 140, 27 if hall else 34)]:
+    finished = source.stem.endswith('-surface')
+    name = source.stem.removesuffix('-body').removesuffix('-surface')
+    views = [('body', 32 if hall else 17 if crossing else -25, 16 if hall else 20),
+             ('reverse', -126 if hall else -154 if crossing else 140, 27 if hall else 34)]
+    # U, V, H, crop width, yaw and pitch. Aim at the plumbing, bearings,
+    # salt or wear under review, instead of enlarging the full image.
+    close = {
+        'grove-shelter': (-35, 43, 24, 50, -24, 11),
+        'grove-crossing': (-67, 26, 16, 68, -16, 7),
+        'grove-supply': (-14, 4, 8.6, 24, -42, 19),
+        'kilns-shelter': (43, 44, 30, 55, 32, 11),
+        'kilns-crossing': (-76, 26, 15, 74, 24, 13),
+        'kilns-supply': (-16, 2, 9.2, 25, -51, 22),
+        'soundings-shelter': (-43, 44, 31, 51, -21, 7),
+        'soundings-crossing': (-74, 27, 17, 64, 21, 6),
+        'soundings-supply': (-11, 3, 7.5, 26, -29, 25),
+    }
+    if finished:
+        u, v, h, crop, yaw, pitch = close[name]
+        views = [('surface', views[0][1], views[0][2]), ('detail', yaw, pitch)]
+        sc.view_settings.exposure = .11
+    for mark, azimuth, elevation in views:
         a, b = radians(azimuth), radians(elevation)
         cam.location = focus + 24 * Vector((sin(a)*cos(b), -cos(a)*cos(b), sin(b)))
         aim(cam, focus)
@@ -97,5 +117,8 @@ for glb in args:
         y0, y1 = min(p.y for p in corners), max(p.y for p in corners)
         cam.location += cam.rotation_euler.to_matrix() @ Vector(((x1+x0)*.5, (y1+y0)*.5, 0))
         cam.data.ortho_scale = max(x1-x0, (y1-y0)*aspect)*1.125
-        sc.render.filepath = str(source.with_name(source.stem.removesuffix('-body')+'-'+mark+'.png'))
+        if mark == 'detail':
+            cam.location += Vector((u, -v, h))*(5.6/size) - focus - cam.rotation_euler.to_matrix() @ Vector(((x1+x0)*.5, (y1+y0)*.5, 0))
+            cam.data.ortho_scale = crop*5.6/size
+        sc.render.filepath = str(source.with_name(name+'-'+mark+'.png'))
         bpy.ops.render.render(write_still=True)

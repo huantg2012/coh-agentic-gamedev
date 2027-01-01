@@ -2,9 +2,11 @@
  * study. Originals are staged outside the archive. Never export a drawing
  * from here. The orthographic drawings predate the sculptures. */
 import { mkdir, writeFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { carve, type Fit, type Cast } from './studio/model';
-import type { SiteDesign } from './studio/design';
+import { stocks, type SiteDesign } from './studio/design';
+import { colour, surfaces } from './studio/stock';
 
 export const sites = {
   grove: { length: 96, roofLength: 112, depth: 96, height: 57, sill: 18 },
@@ -38,7 +40,34 @@ class Glb {
     bufferViews: [] as object[],
     buffers: [{ byteLength: 0 }],
     materials: [] as object[],
+    ...(process.env.SITE_TILES ? { textures: [] as object[], images: [] as object[] } : {}),
   };
+  palette = new Map<number, number>();
+  pigment(n: number) {
+    const old = this.palette.get(n);
+    if (old !== undefined) return old;
+    const key = stocks[n]!,
+      title = surfaces[key][2];
+    const texture = (kind: string) => {
+      const name = key + '-' + kind + '.jpg';
+      const bufferView = this.append(readFileSync(resolve(process.env.SITE_TILES!, name)));
+      const source = this.json.images!.push({ bufferView, name, mimeType: 'image/jpeg' }) - 1;
+      const index = this.json.textures!.push({ source }) - 1;
+      return { index };
+    };
+    const index =
+      this.json.materials.push({
+        name: title,
+        doubleSided: true,
+        pbrMetallicRoughness: {
+          baseColorTexture: texture('base'),
+          metallicRoughnessTexture: texture('spec'),
+        },
+        normalTexture: texture('normal'),
+      }) - 1;
+    this.palette.set(n, index);
+    return index;
+  }
   append(data: Uint8Array) {
     const count = data.byteLength;
     const bytes = Buffer.alloc(Math.ceil(count / 4) * 4);
@@ -90,7 +119,7 @@ class Glb {
   }
 }
 
-function clay(g: Glb, c: Cast) {
+function study(g: Glb, c: Cast, world: Shape) {
   const pos = new Float32Array(c.pos.length),
     norm = new Float32Array(c.pos.length);
   const col = new Float32Array(c.pos.length);
@@ -109,6 +138,46 @@ function clay(g: Glb, c: Cast) {
     ix[j + 1] = c.index[j + 2]!;
     ix[j + 2] = c.index[j + 1]!;
   }
+  if (process.env.SITE_TILES) {
+    // Portable glTF has one primitive per material. Restrict each accessor
+    // to its real vertices so an inspector does not multiply vertex counts.
+    const { color, uv } = colour(c, world === 'soundings' ? 'inlet' : world === 'kilns' ? 'ridge' : 'grove');
+    const groups = new Map<number, number[]>();
+    for (let j = 0; j < ix.length; j += 3) {
+      const slot = c.stock[ix[j]!]!;
+      let refs = groups.get(slot);
+      if (!refs) {
+        refs = [];
+        groups.set(slot, refs);
+      }
+      refs.push(ix[j]!, ix[j + 1]!, ix[j + 2]!);
+    }
+    return Array.from(groups, ([slot, refs]) => {
+      const remap = new Map<number, number>();
+      const ids: number[] = [];
+      const indices = Uint32Array.from(refs, (old) => {
+        let cur = remap.get(old);
+        if (cur === undefined) {
+          cur = ids.push(old) - 1;
+          remap.set(old, cur);
+        }
+        return cur;
+      });
+      const field = (data: Float32Array, n: number, bounds = false) => {
+        const few = new Float32Array(n * ids.length);
+        for (let i = 0; i < ids.length; i++)
+          for (let j = 0; j < n; j++) few[i * n + j] = data[ids[i]! * n + j]!;
+        return g.field(few, n, bounds);
+      };
+      const attributes = {
+        POSITION: field(pos, 3, true),
+        NORMAL: field(norm, 3),
+        COLOR_0: field(color, 3),
+        TEXCOORD_0: field(uv, 2),
+      };
+      return { attributes, indices: g.field(indices, 1), material: g.pigment(slot) };
+    });
+  }
   const attributes = { POSITION: g.field(pos, 3, true), NORMAL: g.field(norm, 3), COLOR_0: g.field(col, 3) };
   return [{ attributes, indices: g.field(ix, 1), material: 0 }];
 }
@@ -119,20 +188,21 @@ async function save(world: Shape, key: ObjectName, folder: string) {
   const ms = Math.round(performance.now() - now);
   const glb = new Glb(),
     doc = glb.json;
-  doc.materials.push({
-    name: '无色陶泥',
-    doubleSided: true,
-    pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.77 },
-  });
+  if (!process.env.SITE_TILES)
+    doc.materials.push({
+      name: '无色陶泥',
+      doubleSided: true,
+      pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.77 },
+    });
   let triangles = 0;
   for (const part of parts) {
     if (!part.index.length) throw Error(key + ' empty ' + part.section);
     triangles += part.index.length / 3;
     const name = labels[part.section];
-    const mesh = doc.meshes.push({ name, primitives: clay(glb, part) }) - 1;
+    const mesh = doc.meshes.push({ name, primitives: study(glb, part, world) }) - 1;
     doc.scenes[0]!.nodes.push(doc.nodes.push({ mesh, name, translation: [-192, 0, -128] }) - 1);
   }
-  const file = resolve(folder, world + '-' + key + '-body.glb');
+  const file = resolve(folder, world + '-' + key + (process.env.SITE_TILES ? '-surface.glb' : '-body.glb'));
   await writeFile(file, glb.encode());
   console.log(file, triangles + ' tris', ms + ' ms');
 }
