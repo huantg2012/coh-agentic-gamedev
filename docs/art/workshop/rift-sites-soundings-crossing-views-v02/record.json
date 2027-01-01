@@ -1,0 +1,18 @@
+{
+  "model": "rift-sites/ruptured-film/crossing",
+  "stage": "views",
+  "title": "断舷栈桥 · 双孔与三肋",
+  "note": "正面左坡两道铜孔、两只铁环错开，背面接排水管尾。右坡的三道肋间结膜。按横剖把护缆和帆角固定在边带内。 第一张看造型与材料，尺寸、朝向和净空按第二张同尺度制图。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正面、侧面与背面设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "同尺度正投影与尺寸详图"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:02:18.000Z"
+}
