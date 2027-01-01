@@ -1,3 +1,4 @@
+import { roofCrown } from '@/generation/world-study/rift-canopy';
 import { quantizeFacing4 } from '@/utils/math';
 import { startAt } from './weather-panel';
 import { keeperEyeHeight } from '@/config/rift-distance';
@@ -117,7 +118,8 @@ export function weatherSpots(f: Field, check: Inspection, facilityId?: string): 
         5,
       );
       const span = Math.max(part.spanX, part.spanY);
-      const z = floorHeight(s, part.x, part.y) + roof.bottom + 2;
+      const crown = roofCrown(s.districts.archetype, roof);
+      const z = floorHeight(s, part.x, part.y) + (roof.bottom+crown)*.5;
       // Prefer the reflection angle. A nearby cliff or a neighbouring roof
       // can spoil that view. Only offer a view with a clear line to the roof.
       for (const [u, v, h] of [
@@ -130,7 +132,7 @@ export function weatherSpots(f: Field, check: Inspection, facilityId?: string): 
         const x = part.x + u * span,
           y = part.y + v * span;
         const altitude = z + h * span;
-        if (!surfaceRay(s, { x, y }, part, 0, 0, altitude - floorHeight(s, x, y), roof.bottom + 9)) continue;
+        if (!surfaceRay(s, { x, y }, part, 0, 0, altitude - floorHeight(s, x, y), crown + 3)) continue;
         list.push({
           id: 'roof-' + part.id,
           name: '屋顶 · ' + part.name,

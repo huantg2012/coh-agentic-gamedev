@@ -1,6 +1,7 @@
 /** Space shared by the worker, first-person scene and map workshop.
  * Horizontal coordinates are game x/y (Three x/z). All elevations use game
  * units, not renderer metres. The packed arrays have no scene ownership. */
+import { shellBlocksRay } from './rift-canopy';
 import { TileType } from '@/types/game-types';
 import type { GeneratedRiftLayout } from '@/generation/types';
 import type { NativeVolumeMesh } from './native-volume-geometry';
@@ -133,9 +134,10 @@ export function surfaceLayerStep(s: RiftSurface, from: Vector2, to: Vector2, lay
   return layer;
 }
 
-function cellBlocksRay(s: RiftSurface, index: number, h: number): boolean {
+function cellBlocksRay(s: RiftSurface, index: number, h: number, x: number, y: number): boolean {
   const ceiling = s.ceiling[index]!;
-  return h <= s.cover[index]! || (ceiling > 0 && h >= ceiling && h <= ceiling + lintelThickness);
+  return h <= s.cover[index]! || (ceiling > 0 && h >= ceiling &&
+    (h <= ceiling + lintelThickness || shellBlocksRay(s, x, y, h)));
 }
 
 /** A diagonal segment can enter the end wall of the bridge and leave at
@@ -177,7 +179,7 @@ export function surfaceRay(s: RiftSurface, a: Vector2, b: Vector2, fromLayer = 0
     const col = Math.floor(x / s.unit), row = Math.floor(y / s.unit);
     if (col < 0 || row < 0 || col >= s.cols || row >= s.rows) return false;
     const h = z0 + (z1 - z0) * t - groundHeight(s, x, y);
-    if (cellBlocksRay(s, row * s.cols + col, h)) return false;
+    if (cellBlocksRay(s, row * s.cols + col, h, x, y)) return false;
     // A half-cell step can cross one boundary on each axis. Between the two
     // crossings the ray passes through a third cell, even for a very short cut.
     if (k && col !== lastCol && row !== lastRow) {
@@ -186,11 +188,12 @@ export function surfaceRay(s: RiftSurface, a: Vector2, b: Vector2, fromLayer = 0
         const tx = (Math.max(col, lastCol) * s.unit - a.x) / dx;
         const ty = (Math.max(row, lastRow) * s.unit - a.y) / dy;
         const mid = (tx + ty) / 2;
-        const height = z0 + (z1 - z0) * mid - groundHeight(s, a.x + dx * mid, a.y + dy * mid);
+        const mx = a.x + dx * mid, my = a.y + dy * mid;
+        const height = z0 + (z1 - z0) * mid - groundHeight(s, mx, my);
         if (Math.abs(tx - ty) < 1e-12) {
           // Two diagonal walls meeting at a vertex leave no opening.
-          if (cellBlocksRay(s, xFirst, height) && cellBlocksRay(s, yFirst, height)) return false;
-        } else if (cellBlocksRay(s, tx < ty ? xFirst : yFirst, height)) return false;
+          if (cellBlocksRay(s, xFirst, height, mx, my) && cellBlocksRay(s, yFirst, height, mx, my)) return false;
+        } else if (cellBlocksRay(s, tx < ty ? xFirst : yFirst, height, mx, my)) return false;
       }
     }
     lastCol = col; lastRow = row;
