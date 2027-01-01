@@ -746,11 +746,16 @@ try {
           .evaluateAll((rows) => rows.map((r) => r.value))) {
           await page.selectOption('#facility', option);
           const part = option === 'bridge' ? 'crossing' : option.startsWith('room-') ? 'shelter' : 'supply';
-          for (const id of ['#site-model', '#site-art']) {
+          for (const [id, stage] of [
+            ['#site-model', null], ['#site-concept', 'concept'], ['#site-views', 'views'],
+            ['#site-art', 'surface'], ['#site-review', 'review'],
+          ]) {
             const target = new URL(await page.getAttribute(id, 'href'), page.url());
             assert.equal(target.pathname, '/model-showroom.html');
             assert.equal(target.searchParams.get('model'), 'rift-sites/' + world + '/' + part);
-            assert.equal(target.searchParams.get('stage'), id === '#site-art' ? 'surface' : null);
+            assert.equal(target.searchParams.get('study'), stage ? 'workshop' : null);
+            assert.equal(target.searchParams.get('stage'), stage);
+            assert.equal(target.searchParams.has('revision'), false);
           }
         }
         await page.selectOption('#facility', 'bridge');

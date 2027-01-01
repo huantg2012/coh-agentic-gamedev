@@ -645,12 +645,14 @@ summary {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: 4px 9px;
   margin: 7px 0;
   font-size: 12px;
 }
 .facility-art a {
   color: var(--sea);
+  padding-block: 4px;
+  white-space: nowrap;
 }
 .facility-art a:hover {
   text-decoration: underline;
