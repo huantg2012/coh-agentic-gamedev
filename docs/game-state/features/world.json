@@ -2233,7 +2233,7 @@
     "id": "COH-F012",
     "title": "共享多层地表与材料表现",
     "domain": "world",
-    "summary": "晶化林床的活根、余烬脊的砖窑和破膜盆地的旧船材各有桥、屋舍和补给掩体。守灯人和敌人能从两端走上桥面或从下方穿行。地表、墙体与楼板共同约束移动、视线、攻击和降水。",
+    "summary": "晶化林床、余烬脊和破膜盆地各有一座桥、一间双开口建筑和一件补给掩体。守灯人和敌人能上桥、穿行桥下，或从低窗观察屋外。各地的坡顶、窑喉和船舱拱顶约束高处视线。降水碰到屋面和物资后停止，积雪、落灰和雨水反光随天气强度改变。",
     "delivery": "production",
     "work": "active",
     "entryPoints": [
@@ -2256,10 +2256,6 @@
       {
         "path": "docs/qa/rift-site-weather/README.md",
         "role": "doc"
-      },
-      {
-        "path": "src/systems/crystal/rift-site-parts.ts",
-        "role": "code"
       },
       {
         "path": "tools/map-workshop/check-structures.ts",
@@ -3195,6 +3191,22 @@
       {
         "path": "tools/crystal/smoke.mjs",
         "role": "test"
+      },
+      {
+        "path": "src/generation/world-study/rift-canopy.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/sites/install.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/sites/fit.ts",
+        "role": "code"
+      },
+      {
+        "path": "src/systems/crystal/sites/coating.ts",
+        "role": "code"
       }
     ],
     "dependsOn": [
@@ -3277,7 +3289,8 @@
       "COH-E328",
       "COH-E347",
       "COH-E349",
-      "COH-E-RIFT16"
+      "COH-E-RIFT16",
+      "COH-E-SITES"
     ],
     "unknowns": [
       "当前支持地面与独立桥面，尚未实现任意层数的楼房、自由攀爬或可破坏的承重结构。",
@@ -3298,7 +3311,7 @@
       "E248只验证新四张固定medium/20261012 DEV样本及图册。四材质视觉差异已实际复看，机器检查不代签审美；各图G1/G3及余烬/破膜G2仍拒绝，未证明自然探索、动态潜行、随机种子或全库准入。18次浏览器样本构造包含失败/修正轮次，不以最终每图1次当作总数。",
       "本轮四认可图已接线启用，最终bank与真实enemyDeployment源上四图中档功能browser通过，不代表108图推广。仅预选seed的受控备行/入场/移动/冷续；破膜怪物为边缘/部分可见。50ms预算实测未过（长任务50–404ms），自然未知搜撤、完整战斗、长期经营、任意seed/设备性能和用户终验仍未据此通过。",
       "E271/E272保留历史DEV证据；E273仅为连续样片的人审认可和接入授权。E274覆盖三图中档受控P/A、真实移动/暂停/冷续与限定机器检查；自然搜撤、完整战斗、全seed、其他浏览器及长期性能未验。异质辐射材质通道与第三阶段角色混合同化未实施。",
-      "九件设施的结构和材质已接入。制作人美术签认另计。表面变化随天气强度更新，不保存跨场景的泥泞、积雪或积水。"
+      "九件设施各有五个制作阶段和可旋转的成品。制作人在建模工坊逐件填写的评审结论另行保留。表面反应随当前天气变化，不保存跨场景的积雪或积水。"
     ]
   },
   {

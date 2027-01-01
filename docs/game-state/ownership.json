@@ -32,7 +32,7 @@
       "primary": "COH-F011",
       "related": ["COH-F007", "COH-F012", "COH-F015", "COH-F041", "COH-F048"],
       "include": ["data/rift-weather.csv", "src/generated/rift-weather.ts", "src/generation/world-study/rift-climate.ts", "src/generation/world-study/rift-weather.ts"],
-      "reason": "世界、污染档和请求种子决定出发时的天气。行程时钟驱动光雾、露天脚步听距和遮蔽。"
+      "reason": "每次出发时，生成器用独立于地图的随机数，按世界与污染档抽取天气。行程时钟驱动光雾、露天脚步听距和遮蔽。"
     },
     {
       "id": "rift-precipitation",
@@ -59,8 +59,8 @@
       "id": "rift-surface",
       "primary": "COH-F012",
       "related": ["COH-F006", "COH-F007", "COH-F009", "COH-F015"],
-      "include": ["src/generation/world-study/rift-surface.ts", "src/systems/crystal/rift-structures.ts", "src/systems/crystal/rift-site-parts.ts", "src/systems/crystal/rift-roof.ts", "src/systems/crystal/bed-map.ts", "src/systems/crystal/site-wear.ts", "src/systems/crystal/site-wear-finish.ts", "src/systems/crystal/terrain-drape.ts"],
-      "reason": "地表查询和场景构件共同确定落脚高度、遮挡、跨层通路与地面表现。"
+      "include": ["src/generation/world-study/rift-surface.ts", "src/systems/crystal/rift-structures.ts", "src/generation/world-study/rift-canopy.ts", "src/systems/crystal/sites/**/*.ts", "src/systems/crystal/rift-site-parts.ts", "src/systems/crystal/rift-roof.ts", "src/systems/crystal/bed-map.ts", "src/systems/crystal/site-wear.ts", "src/systems/crystal/site-wear-finish.ts", "src/systems/crystal/terrain-drape.ts"],
+      "reason": "地表查询和场景构件共同确定落脚高度、遮挡、跨层通路与地面表现。保留旧构件路径以跟踪它在此轮的移除。"
     },
     {
       "id": "rift-surface-motion",

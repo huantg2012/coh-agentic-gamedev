@@ -2,9 +2,9 @@
   "version": 2,
   "feature": "COH-F004",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "6945e65f588941b3bc97c2e3659bab1200a694f3",
+  "revision": "2fb9675b97d471967836ac0756993120fb5a6e4b",
   "reviewed": [
-    "src/systems/crystal/runtime.ts"
+    "src/systems/crystal/admission.ts"
   ],
   "approved": {
     "src/ui/dom/impact-result-panel.ts": {
@@ -40,6 +40,10 @@
     "src/systems/extraction-system.ts": {
       "sha": "b6a4b79b2fdd95caa356df2977bf3a796fc61019699c9fbed8b79be715a8b72f",
       "shape": "5d3154dc5b66fa837bdcaaa26ff75f1de66dba3ed11f445f450259968d205232"
+    },
+    "src/systems/crystal/admission.ts": {
+      "sha": "eaccd8de83267554c0e896885327a55031955f45a3824fce4bed0c03c96823e8",
+      "shape": "238a0bab038787d57fbf43d193784310df7c19ff0ff30ff9b03f7ff548798919"
     }
   }
 }

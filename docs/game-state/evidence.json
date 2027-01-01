@@ -17707,5 +17707,41 @@
         "note": "同图重新出发可抽取不同天气，地形和守卫保持一致，读档不再抽取。"
       }
     ]
+  },
+  {
+    "id": "COH-E-SITES",
+    "kind": "runtime",
+    "result": "pass",
+    "date": "2027-01-01",
+    "revision": "2fb9675b97d471967836ac0756993120fb5a6e4b",
+    "scope": "九件设施的归档素模与陈列室标准件逐面一致。建模工坊可打开每件的独立原画、三视设计、定尺图、素模、材质和整体验收。地图工坊按三个地域的低污染底图查看建筑、补给与桥梁，并保留室内、桥面和桥下的玩家视角。通过受遮蔽表面与露天表面的降水检查。",
+    "limitations": "静态图取自地图工坊的实景布置与玩家眼高预览。每个地域只拍一张底图。画面不代表所有光照、地形和天气组合，制作人评审仍由本人填写。",
+    "sources": [
+      {
+        "path": "docs/qa/artifacts/rift-environment/sites.html",
+        "role": "doc",
+        "note": "按制作阶段查看九件设施，可点开单件的近景与地图取样。"
+      },
+      {
+        "path": "tools/map-workshop/check-structures.ts",
+        "role": "test",
+        "note": "以 --archive --variants 检查标准件、桥面接地、门窗和方向。"
+      },
+      {
+        "path": "tools/map-workshop/check-showroom-browser.mjs",
+        "role": "test",
+        "note": "以 --catalog 打开陈列室、各阶段归档和评审按钮。"
+      },
+      {
+        "path": "tools/map-workshop/check-canopy.ts",
+        "role": "test",
+        "note": "用独立的斜面、细窄接缝和货台核对横风与落点。"
+      },
+      {
+        "path": "tools/map-workshop/check-structure-weather.mjs",
+        "role": "test",
+        "note": "在光照不变时对照降雨、雪和灰对设施各表面的影响。"
+      }
+    ]
   }
 ]

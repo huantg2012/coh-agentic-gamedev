@@ -2,17 +2,9 @@
   "version": 2,
   "feature": "COH-F048",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "fd5c1174b1af79ad9cb8896e98fab2a1926d4ba6",
+  "revision": "0621a27f7fbf2e78c7534f483ef94cd290d43834",
   "reviewed": [
-    "package.json",
-    "src/dev/map-workshop/early-climate.ts",
-    "src/dev/map-workshop/load.ts",
-    "src/dev/map-workshop/main.ts",
-    "src/dev/map-workshop/panel.ts",
-    "src/dev/map-workshop/weather-panel.ts",
-    "src/dev/map-workshop/weather-publish.ts",
-    "src/dev/map-workshop/workshop.css",
-    "vite.config.ts"
+    "src/dev/map-workshop/terrain.ts"
   ],
   "approved": {
     "package.json": {
@@ -304,8 +296,8 @@
       "shape": "6dbf2628def7f7ca61a037141152e73ea053cceb99ca4824da37bc964658e16c"
     },
     "src/dev/map-workshop/preview.ts": {
-      "sha": "42dfb1f48694a4e093e459e18e443c49cdf9d2ee96fc7aacccf6650e15d168ec",
-      "shape": "55f7add28d93e91ac906f11741ed31e03135132e8d2f66a0ff15856d4160d965"
+      "sha": "88599b973bcacdb3e6359ea68f84b591ce64e66addac0c71874e7ae83bf6a3fb",
+      "shape": "ee679b5592cc5fbca2a2c77bba872e865ee9f888c6266a95faf354833fb79c06"
     },
     "src/dev/map-workshop/rehearsal-view.ts": {
       "sha": "a14fe2d9fa48e31377ab2e2ee2d7e93696f951a7db403bdd2479a206059fc735",
@@ -320,16 +312,16 @@
       "shape": "1a06244c7e96f4972b1caf2ec1f0ae53ac28c8a1b3eff194fed62f3834dafa64"
     },
     "src/dev/map-workshop/survey-panel.ts": {
-      "sha": "d1ddf731930c0c6dfd3f1da317f7a3a7a4c72d9fe8dfbb939926d58da774a1a1",
-      "shape": "1c3a3b76f2b7a530a8b9d8f825717623c77902a519c0a17f94b893432811848e"
+      "sha": "dbeb3345d1409563ee45493f349c974a8894c4ceaee951e0b917021617227d6b",
+      "shape": "64aecedf34e18c00c05234c75a7ae9832b0a35ab8b5b353c0ad09f5fc5021c5b"
     },
     "src/dev/map-workshop/survey.ts": {
       "sha": "77ec5fc05024e6e17c42f4545b74726bcaa38afc971cc78e49045f4e6f72fcd8",
       "shape": "932064cbbad16b9d0b60e5d86d11e1ef13f1ea33b43c2dd9acf58e16284d7d0c"
     },
     "src/dev/map-workshop/terrain.ts": {
-      "sha": "7fa10eed8c1c6816332e52dfc475d1b6a8695a4b70ba890e5600eeaa903a52ce",
-      "shape": "b2bed874c7c67d03959ca754696015c181abbfeb98af9f2ab55b468796fbf012"
+      "sha": "935647b6b8db2e4acf37dea651ba4630bd26ddddaf5055842fa12e63c6944fa8",
+      "shape": "6d963937e09ba72292ab95d68c1870d126f49d25ab3739b4f87036bccf743a97"
     },
     "src/dev/map-workshop/trial-map.ts": {
       "sha": "9eaae4d5cec0fe5821e7e90daf24158c2ae72c6db53ead051facd9119ea4a746",
@@ -360,7 +352,7 @@
       "shape": "de5177e4e5314a3bbdb0b5e7c1cd70779a66c131bac7b44cc748730e4f8312da"
     },
     "src/dev/map-workshop/workshop.css": {
-      "sha": "e4d3e907a6b12acd0a2554fc5bc0dda489609ef050dced88ed66ab777a18c353",
+      "sha": "58cbc33ebf984e98fc8d1488b9facf85084208a2ec5610357faa458983739d85",
       "shape": null
     },
     "src/dev/showroom/grove-blockout.ts": {
@@ -372,8 +364,8 @@
       "shape": "1cd4f8d286ee4159f1857131872c96b0367e334e937d18e90b2b26024a46159a"
     },
     "src/dev/showroom/rift-sites.models.ts": {
-      "sha": "1c437a684238ef1867c5e2a327f96965557145253d1b4eb014755aec3cc6be25",
-      "shape": "9365053ea5a7278751089ad035d297de0531f0ac2deff62dfe5ddd7031ba7bae"
+      "sha": "60580d133f8d6707c8033fd68ada28d1391fff4df28a352147ea62b757ed9d49",
+      "shape": "d2a8e718d9306674b0c157eb271cbe952ef8da3a034159a58180e7a1e6298eaf"
     },
     "src/systems/crystal/trial-weather.ts": {
       "sha": "f61505ff8ee385658a68fb2cbde8c7ad9241ae43444c2e1917d33927d79543fc",
@@ -408,8 +400,8 @@
       "shape": "e98b818fc8c08e57cd08296d5c253a97ee0e5d229a69447cad71a74fe410740e"
     },
     "src/dev/map-workshop/facility-camera.ts": {
-      "sha": "30a5fc4756c99bd929f3ccb53f59f2c1ad70240192c1d2fc2e070fb46a44afb1",
-      "shape": "ed1172bdb47a5ada0447af6a54b0d68bb6627aee7bd60ffd2f783beeb7b7fa27"
+      "sha": "363db5b1e09b854f2cb07333ded930367fab8cdad5edf2bedfae90a203e4c711",
+      "shape": "8dd885fa373237f0d7590e9d6b11ffecb4b59d900ebe91414a2f65965edfb0a4"
     },
     "src/dev/map-workshop/footstep-reading.ts": {
       "sha": "765f85cd621fe59ef99225f2ec40d33ed1abde3234c31b924033d365ad971131",
@@ -496,8 +488,8 @@
       "shape": null
     },
     "src/dev/map-workshop/weather-spots.ts": {
-      "sha": "37d7c98fdcb4735d7566efd8f42bf763f46339940bf6e1fa6d364b4f8999adb6",
-      "shape": "9a75a58c259259b13fac7ade1993d8002bc71d324d1cdedc9d5e745567f99b3d"
+      "sha": "b3b780e0d01c1e36f50c44fd0f02da2eb7bc3d654bc33fb572e86e03f7191db2",
+      "shape": "4e869808529658ec618cca1772e46c61b1cec703b91d9d9a815ef329f7da13e5"
     }
   }
 }

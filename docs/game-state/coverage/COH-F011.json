@@ -2,16 +2,9 @@
   "version": 2,
   "feature": "COH-F011",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "fd5c1174b1af79ad9cb8896e98fab2a1926d4ba6",
+  "revision": "0621a27f7fbf2e78c7534f483ef94cd290d43834",
   "reviewed": [
-    "data/rift-weather.csv",
-    "docs/specs/system-map-generation.md",
-    "src/dev/r100-gym.ts",
-    "src/generated/rift-weather.ts",
-    "src/generation/world-study/rift-climate.ts",
-    "src/generation/world-study/rift-weather.ts",
-    "src/managers/rift-recovery.ts",
-    "tools/field-pressure/climate-table.ts"
+    "docs/specs/system-map-generation.md"
   ],
   "approved": {
     "data/rift-districts.csv": {
@@ -23,7 +16,7 @@
       "shape": "c8a4ec3462208386e874b7e4c2732a32b77b892293117dd240b10be787f39579"
     },
     "docs/specs/system-map-generation.md": {
-      "sha": "60939a3b5f069ec0528981faebd94fb39919ee95849448eba654057287e6b2fc",
+      "sha": "1c19b3b87ecd636e399262159e2ad90f013a7e5fdb01e630a6b2002b6e945204",
       "shape": null
     },
     "src/generated/rift-districts.ts": {
