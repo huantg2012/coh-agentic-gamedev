@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>裂隙设施图册 · 最后的守灯人</title>
+    <style>
+      :root {
+        --ink: #eee9de;
+        --paper: #111717;
+        --line: #354341;
+        --weak: #a8b9b4;
+        --aqua: #9ed9c9;
+        --brass: #e1bf87;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--paper);
+        font:
+          15px/1.6 system-ui,
+          'PingFang SC',
+          sans-serif;
+      }
+      main {
+        width: min(94%, 1640px);
+        margin: 0 auto 4rem;
+      }
+      header,
+      footer,
+      .title,
+      nav,
+      .links {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem 1.15rem;
+        flex-wrap: wrap;
+      }
+      header,
+      footer,
+      .title {
+        justify-content: space-between;
+      }
+      header {
+        padding: 2.3rem 0 1.4rem;
+        align-items: flex-end;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font:
+          500 clamp(2rem, 4vw, 3.5rem) / 1.3 Georgia,
+          'Songti SC',
+          serif;
+        letter-spacing: 0.12em;
+        margin: 0.4rem 0;
+      }
+      h2 {
+        font:
+          500 1.35rem Georgia,
+          'Songti SC',
+          serif;
+        letter-spacing: 0.1em;
+      }
+      h3 {
+        font-size: 1.05rem;
+        font-weight: 550;
+      }
+      p,
+      small {
+        color: var(--weak);
+      }
+      small {
+        font-size: 0.82rem;
+      }
+      .folio {
+        font:
+          12px/1.5 ui-monospace,
+          monospace;
+        letter-spacing: 0.17em;
+        color: var(--brass);
+      }
+      a {
+        color: var(--aqua);
+        text-decoration: underline;
+        text-decoration-color: #4c6862;
+        text-underline-offset: 4px;
+      }
+      a:hover {
+        color: white;
+      }
+      :focus-visible {
+        outline: 2px solid var(--brass);
+        outline-offset: 3px;
+      }
+      button {
+        background: transparent;
+        border: none;
+        color: inherit;
+        padding: 0.55rem 0.8rem;
+        font: inherit;
+        cursor: pointer;
+        border-radius: 2px;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        padding: 0.55rem 0;
+        border-block: 1px solid var(--line);
+        background: var(--paper);
+        z-index: 1;
+        gap: 0.3rem;
+      }
+      nav button {
+        color: var(--weak);
+        font-size: 0.93rem;
+      }
+      button:hover {
+        color: white;
+        background: #243233;
+      }
+      [aria-pressed='true'] {
+        background: #d6e1d8;
+        color: #152220;
+      }
+      .title {
+        margin: 1.8rem 0 0.85rem;
+      }
+      .title a {
+        font-size: 0.84rem;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(0.7rem, 1.5vw, 1.5rem);
+      }
+      article {
+        min-width: 0;
+      }
+      .plate {
+        padding: 0;
+        width: 100%;
+        display: block;
+        cursor: zoom-in;
+      }
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .plate img {
+        aspect-ratio: 1.61;
+        height: auto;
+        background: #0b1010;
+      }
+      .plate:hover img {
+        outline: 1px solid var(--aqua);
+      }
+      .caption {
+        display: flex;
+        align-items: baseline;
+        gap: 0.25rem 0.85rem;
+        flex-wrap: wrap;
+        margin: 0.65rem 0 0;
+      }
+      .caption a {
+        margin-left: auto;
+        font-size: 0.87rem;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding-top: 1rem;
+        margin-top: 2rem;
+      }
+      dialog {
+        width: min(97vw, 1850px);
+        max-width: 99vw;
+        max-height: 98dvh;
+        background: #101515;
+        color: var(--ink);
+        border: 1px solid var(--line);
+        padding: 0.8rem;
+      }
+      dialog::backdrop {
+        background: #040808e6;
+      }
+      dialog .title {
+        margin: 0 0 0.5rem;
+      }
+      #close {
+        border: 1px solid var(--line);
+      }
+      #image {
+        height: min(70dvh, 960px);
+        background: #0a0e0e;
+      }
+      dialog .links {
+        padding: 0.7rem 0.25rem 0;
+        justify-content: space-between;
+        font-size: 0.9rem;
+      }
+      dialog nav {
+        position: static;
+        border: 0;
+        background: transparent;
+        padding-bottom: 0;
+      }
+      #note {
+        margin-top: 0.45rem;
+        font-size: 0.88rem;
+      }
+      @media (max-width: 860px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          gap: 0.1rem;
+        }
+        nav button {
+          font-size: 0.87rem;
+          padding: 0.4rem 0.55rem;
+        }
+        header {
+          padding-top: 1.3rem;
+        }
+        .title {
+          gap: 0.65rem;
+        }
+        #image {
+          height: 48dvh;
+        }
+        .caption {
+          margin: 0.4rem 0 0.9rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <div class="folio">最后的守灯人　 /　环境设计　 01 — 09</div>
+          <h1>裂隙设施图册</h1>
+          <p>切换阶段，横向比较同一地域的三件设施。点图放大，按左右键换阶段。</p>
+        </div>
+        <a href="../../../dev/model-showroom.md">建模工坊说明 ↗</a>
+      </header>
+      <nav id="stages" aria-label="切换九件设施的展示内容"></nav>
+      <div id="shelf"></div>
+      <footer>
+        <small
+          >图册可以离线查看。运行项目根目录的「启动最后的守灯人.command」或 npm start 后，就能打开工坊。<br />在建模工坊点击「写评审」即可记录意见。图册只展示存档，不会提交评审。</small
+        >
+        <a href="../../../../tools/art/rift-sites/briefs.md">查看设计依据 ↗</a>
+      </footer>
+    </main>
+    <dialog aria-labelledby="piece">
+      <div class="title">
+        <h2 id="piece"></h2>
+        <button id="close">关闭　×</button>
+      </div>
+      <a id="full" target="_blank" rel="noopener" title="新标签页查看原图"><img id="image" alt="" /></a>
+      <nav id="details" aria-label="切换单件设施的展示内容"></nav>
+      <p id="note"></p>
+      <div class="links">
+        <a id="original" target="_blank" rel="noopener">打开原图 ↗</a> <a id="glb">下载三维成品</a
+        ><a id="work" target="_blank" rel="noopener">在建模工坊查看本阶段 ↗</a>
+        <a id="review" target="_blank" rel="noopener">整体验收与评审 ↗</a>
+      </div>
+    </dialog>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const base =
+        location.protocol === 'file:'
+          ? 'http://127.0.0.1:3177/'
+          : new URL('../../../../', location.href).href;
+      const scenes = [
+        [
+          'grove',
+          'crystal-fibre',
+          '晶化林床',
+          '失声潮林',
+          156,
+          20,
+          '阵雪',
+          [
+            ['结晶根窟', '水尺、铜管与向一侧抬升的晶脊'],
+            ['盘根桥', '根系缠绕断渠，两端留下水闸构件'],
+            ['编根补给筐', '根条、铜滤网与残存压力表'],
+          ],
+        ],
+        [
+          'kilns',
+          'cinder-ridge',
+          '余烬脊',
+          '倒灰窑场',
+          92,
+          28,
+          '薄灰',
+          [
+            ['装料棚', '耐火砖围出窑喉，制动轮挂在前柱'],
+            ['运炭高架', '坡轨、铆板与嵌在拱脚的轮轴'],
+            ['窑砖炭槽', '炉衬、翻门与断裂的焦炭'],
+          ],
+        ],
+        [
+          'soundings',
+          'ruptured-film',
+          '破膜盆地',
+          '悬潮船墓',
+          156,
+          20,
+          '阵雨',
+          [
+            ['残存货舱', '曲肋托起悬膜，舷窗与门柱留下盐壳'],
+            ['断舷栈桥', '沿船肋排布的舷板、排水孔与缆绳'],
+            ['系缆补给架', '系缆桩、旧绳卷与氧化的铜轮'],
+          ],
+        ],
+      ];
+      const pages = [
+        ['造型原画', 'concept', 'concept.png'],
+        ['三视图', 'views', 'views.png'],
+        ['尺寸与剖面', 'views', 'dimensions.png'],
+        ['素模前侧', 'body', 'front.png'],
+        ['素模后侧', 'body', 'back.png'],
+        ['材质全景', 'surface', 'surface.png'],
+        ['细部', 'surface', 'detail.png'],
+        ['地图实景', 'review', 'field.jpg'],
+      ];
+      const keys = ['shelter', 'crossing', 'supply'];
+      function path(item, stage, file) {
+        const { region, key } = item;
+        const version =
+          stage === 'concept' ? 2 : key === 'shelter' || (region === 'grove' && key === 'crossing') ? 3 : 2;
+        return (
+          '../../../art/workshop/rift-sites-' +
+          region +
+          '-' +
+          key +
+          '-' +
+          stage +
+          '-v0' +
+          version +
+          '/' +
+          file
+        );
+      }
+      function url(item, stage) {
+        return (
+          base +
+          'model-showroom.html?study=workshop&model=rift-sites/' +
+          item.world +
+          '/' +
+          item.key +
+          '&stage=' +
+          stage
+        );
+      }
+      function tabs(node, list, index, click) {
+        node.replaceChildren();
+        list.forEach(([label], i) => {
+          const b = document.createElement('button');
+          b.textContent = label;
+          b.setAttribute('aria-pressed', String(i === index));
+          b.onclick = () => {
+            click(i);
+            node.children[i].focus({ preventScroll: true });
+          };
+          node.append(b);
+        });
+      }
+      let single, selection, options;
+      function show(n) {
+        selection = n;
+        const [label, stage, file] = options[n];
+        const src = path(single, stage, file);
+        $('image').src = $('full').href = $('original').href = src;
+        $('image').alt = single.name + ' · ' + label;
+        $('piece').textContent = single.name + '　/　' + label;
+        $('work').href = url(single, stage);
+        $('review').href = url(single, 'review');
+        $('glb').href = path(single, 'review', 'finished.glb');
+        $('glb').download = single.name + '.glb';
+        $('note').textContent =
+          single.caption + '。' + (stage === 'review' ? single.info + '。画面来自地图工坊。' : '');
+        tabs($('details'), options, n, show);
+      }
+      function inspect(item, index) {
+        single = item;
+        options = [...pages];
+        if (item.key === 'shelter')
+          options.push(['屋内剖视', 'review', 'cut.jpg'], ['屋内视角', 'review', 'interior.jpg']);
+        if (item.key === 'crossing')
+          options.push(['桥面视角', 'review', 'top.jpg'], ['桥下视角', 'review', 'under.jpg']);
+        show(index);
+        modal.showModal();
+        $('close').focus();
+      }
+      const modal = document.querySelector('dialog');
+      $('close').onclick = () => modal.close();
+      document.addEventListener('keydown', (event) => {
+        if (!modal.open || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        show((selection + (event.key === 'ArrowLeft' ? -1 : 1) + options.length) % options.length);
+      });
+      const cards = [];
+      for (const [region, world, title, place, seed, weatherSeed, weather, items] of scenes) {
+        const section = document.createElement('section');
+        const info = '低污染 · 地图 ' + seed + ' · ' + weather + ' · 天气 ' + weatherSeed;
+        const href =
+          base +
+          'map-workshop.html?world=' +
+          world +
+          '&grade=low&seed=' +
+          seed +
+          '&weatherSeed=' +
+          weatherSeed;
+        section.innerHTML =
+          '<div class="title"><h2>' +
+          title +
+          '　<small>' +
+          place +
+          '</small></h2><a target="_blank" rel="noopener" href="' +
+          href +
+          '">' +
+          info +
+          '　打开地图工坊 ↗</a></div><div class="grid"></div>';
+        $('shelf').append(section);
+        items.forEach(([name, caption], i) => {
+          const item = { region, world, key: keys[i], name, caption, info };
+          const card = document.createElement('article');
+          card.innerHTML =
+            '<button class="plate"><img loading="lazy" decoding="async"></button><div class="caption"><h3>' +
+            name +
+            '</h3><a href="' +
+            url(item, 'review') +
+            '" target="_blank" rel="noopener">模型评审 ↗</a></div><small>' +
+            caption +
+            '</small>';
+          section.lastChild.append(card);
+          cards.push({ item, card });
+        });
+      }
+      function display(index) {
+        tabs($('stages'), pages, index, display);
+        const [label, stage, file] = pages[index];
+        for (const { item, card } of cards) {
+          const img = card.querySelector('img');
+          img.alt = item.name + ' · ' + label;
+          img.src = path(item, stage, file);
+          card.querySelector('button').onclick = () => inspect(item, index);
+        }
+      }
+      display(5);
+    </script>
+  </body>
+</html>

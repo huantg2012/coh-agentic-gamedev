@@ -79,6 +79,19 @@ async function workshop() {
         const src = await page.getAttribute('#art', 'src');
         assert(src.includes('rift-sites-') && src.includes('-' + key + '-' + stage + '-'));
         assert.equal(await page.locator('#missing').isVisible(), false);
+        if (stage === 'views') {
+          assert.match(src, /\/views\.png$/);
+          await page.locator('#assets button').filter({ hasText: '尺寸详图' }).click();
+          await page.waitForFunction(() => {
+            const img = document.getElementById('art');
+            return img.src.endsWith('/dimensions.png') && img.complete && img.naturalWidth > 0;
+          });
+        }
+        if (stage === 'review') {
+          assert.match(src, /\/field\.jpg$/);
+          assert(await page.isVisible('#review'), '本机建模工坊应能填写评审意见');
+          assert.equal(await page.locator('#assets button').filter({ hasText: '3D' }).count(), 1);
+        }
         if (stage === 'body') {
           await page.locator('#assets button').filter({ hasText: '3D' }).first().click();
           await page.waitForSelector('#reset:enabled');
@@ -86,6 +99,12 @@ async function workshop() {
         }
       }
       await shot(page, world + '-' + key + '-archive');
+      if (key === 'shelter') {
+        await page.locator('#assets button').filter({ hasText: '3D' }).click();
+        await page.waitForSelector('#reset:enabled');
+        assert.match(await page.getAttribute('#file3d', 'href'), /finished\.glb/);
+        assert.equal(await page.textContent('#notice'), '');
+      }
       await page.click('#live');
       await page.waitForSelector('#reset:enabled');
       assert.equal(await page.textContent('#notice'), '');
