@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/supply",
+  "stage": "surface",
+  "basedOn": "rift-sites-grove-supply-body-v02",
+  "title": "编根补给筐 · 材质与近景",
+  "note": "让湿根的纹理顺着每一股缠绕，锈铜、刻度瓷面和晶片用不同的反光与凹凸。载物上的光泽不承担交互提示。 三维文件内含颜色、表面凹凸、金属度与粗糙度贴图。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景 · 中性光"
+    },
+    {
+      "file": "detail.png",
+      "name": "近景 · 材质交界"
+    },
+    {
+      "file": "surface.glb",
+      "name": "带贴图的可旋转标准件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:31:11.000Z"
+}

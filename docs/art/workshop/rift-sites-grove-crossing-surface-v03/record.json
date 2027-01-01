@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/crossing",
+  "stage": "surface",
+  "basedOn": "rift-sites-grove-crossing-body-v03",
+  "title": "盘根桥 · 材质与近景",
+  "note": "断渠的受力面分为压变的板岩、树皮、青铜和绿色断晶。管口保留明亮铜边，水尺刻度退色，扎根处被水汽染深。 三维文件内含颜色、表面凹凸、金属度与粗糙度贴图。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景 · 中性光"
+    },
+    {
+      "file": "detail.png",
+      "name": "近景 · 材质交界"
+    },
+    {
+      "file": "surface.glb",
+      "name": "带贴图的可旋转标准件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:31:11.000Z"
+}

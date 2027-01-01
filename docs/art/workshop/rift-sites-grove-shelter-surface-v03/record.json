@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/shelter",
+  "stage": "surface",
+  "basedOn": "rift-sites-grove-shelter-body-v03",
+  "title": "结晶根窟 · 材质与近景",
+  "note": "断面晶化从右柱延伸至屋脊。湿木沿梁长出纹理，板岩瓦与苔藓保留不同的粗糙度。红白水尺是旧水文站的识别物，刻线和铜接头有独立表面。 三维文件内含颜色、表面凹凸、金属度与粗糙度贴图。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景 · 中性光"
+    },
+    {
+      "file": "detail.png",
+      "name": "近景 · 材质交界"
+    },
+    {
+      "file": "surface.glb",
+      "name": "带贴图的可旋转标准件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:31:11.000Z"
+}
