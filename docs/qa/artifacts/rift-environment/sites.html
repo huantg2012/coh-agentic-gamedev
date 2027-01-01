@@ -416,7 +416,7 @@
       const cards = [];
       for (const [region, world, title, place, seed, weatherSeed, weather, items] of scenes) {
         const section = document.createElement('section');
-        const info = '低污染 · 地图 ' + seed + ' · ' + weather + ' · 天气 ' + weatherSeed;
+        const info = '低污染 · ' + weather + ' · 地图种子 ' + seed + ' · 天气种子 ' + weatherSeed;
         const href =
           base +
           'map-workshop.html?world=' +
