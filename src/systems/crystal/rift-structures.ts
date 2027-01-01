@@ -538,6 +538,11 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
       // Work in the outward-facing frame on both sides of a wall.
       const face: Point = (x, v, y) => p(x, side * v, Math.min(h, y));
       const end: Point = (x, v, y) => p(side * v, x, Math.min(h, y));
+      const course = (v: number, length: number, depth: number, lo: number, hi: number, shade: number) => {
+        if (b.kind === 'cover' && b.place !== 'trial')
+          frame.sill(face, v, length, depth, lo, hi, shade, s.unit);
+        else frame.panel(face, 0, v, length, depth, lo, hi, shade);
+      };
       const sections = high ? (wall ? 4 : 1) : kiln ? 3 : 2;
       const step = (l - 5.8) / sections;
       if (grove) {
@@ -567,7 +572,7 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
         const planks = Math.ceil(top / 5.2);
         for (let j = 0; j < planks; j++) {
           const y = (j * top) / planks;
-          frame.panel(face, 0, z + 0.3, 2 * edge, 0.89, y, y + top / planks - 0.24, j % 3 ? c.face : c.cap);
+          course(z + 0.3, 2 * edge, 0.89, y, y + top / planks - 0.24, j % 3 ? c.face : c.cap);
         }
         if (wall)
           for (let i = 0; i < sections; i++) {
@@ -652,8 +657,8 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
           frame.panel(face, x, z + 0.41, 1.54, 1.56, 1, top - 0.47, c.ore);
       }
       const band = high ? 3.07 : 1.88;
-      frame.panel(face, 0, z + 0.46, l - 0.18, 1.98, top - band, top - 0.05, kiln ? c.ore : c.cap);
-      frame.panel(face, 0, z + 0.47, l - 0.18, 1.94, 0, 1.7, c.pitch);
+      course(z + 0.46, l - 0.18, 1.98, top - band, top - 0.05, kiln ? c.ore : c.cap);
+      course(z + 0.47, l - 0.18, 1.94, 0, 1.7, c.pitch);
       if (!high && !supply) {
         if (grove) {
           frame.bow(
@@ -675,7 +680,7 @@ export function buildRiftStructures(s: Construction, separateLoad = false) {
             c.face,
             0.82,
           );
-        } else frame.panel(face, 0, z + 0.8, l - 0.05, 3.91, h - 1.54, h, c.edge);
+        } else course(z + 0.8, l - 0.05, 3.91, h - 1.54, h, c.edge);
       }
       if (high || supply) {
         frame.panel(end, 0, edge + 0.48, w - 1.68, 1.1, -0.3, top, kiln ? c.face : c.cap);

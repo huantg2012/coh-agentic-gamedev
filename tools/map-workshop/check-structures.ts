@@ -6,12 +6,15 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { facilityParts } from '@/generation/world-study/rift-facilities';
 import { createRiftRelief } from '@/generation/world-study/rift-relief';
 import { keeperEyeHeight } from '@/config/rift-distance';
+import { TileType } from '@/types/game-types';
 import { createR100ProductionRecipe } from '@/generation/world-study/r100-package';
 import { createR100ProductionMap } from '@/generation/world-study/r100-production-map';
 import {
   deckCross, deckLong, deckPoint, floorHeight, groundHeight, type RiftSurface, type RiftDeck,
+  packSurface, surfaceLayerStep, surfaceRay,
 } from '@/generation/world-study/rift-surface';
 import { buildRiftStructures } from '@/systems/crystal/rift-structures';
+import { Parts, finishes, type Point } from '@/systems/crystal/rift-site-parts';
 import { editFacility, facilities, type Facility } from '@/dev/map-workshop/facilities';
 import { facilityCamera } from '@/dev/map-workshop/facility-camera';
 import { roomCutaway } from '@/dev/map-workshop/room-cutaway';
@@ -145,6 +148,84 @@ function rooms(s:RiftSurface) {
     assert(sight(keeperEyeHeight,-side),'missing backing wall');
   }
   return roofs.length;
+}
+
+// A smooth dip under the window leaves its two ends high. The original
+// single board crossed the eye band even though no vertex exceeded the sill.
+function checkCurvedSill() {
+  const cols=32, rows=32, tileSize=8, centre={x:128,y:128};
+  const tiles=Array.from({length:rows},()=>Array<number>(cols).fill(TileType.FLOOR));
+  const kit=facilityParts(createRiftRelief('cinder-ridge'),'ridge');
+  for (const axis of ['x','y'] as const) {
+    const structures=kit.walls(centre,axis,'hall',40,112);
+    structures.push(kit.roof(centre,axis,'hall',96,128));
+    const sill=structures.find(b=>b.kind==='cover')!;
+    assert.equal(sill.height,22);
+    const heights=Float32Array.from({length:cols*rows},(_,i)=>{
+      const col=i%cols, row=Math.floor(i/cols);
+      const along=Math.abs((axis==='x' ? col : row)*8+4-128);
+      // Also exercise the grid diagonals in the turned assembly.
+      return Math.min(0,(along-36)*3/8)+(axis==='y' ? (col+row)%2 : 0);
+    });
+    const s=packSurface({tileMap:{cols,rows,tileSize,tiles}},
+      {archetype:'ridge',name:'',places:[],links:[]},heights,new Float32Array(heights.length),structures,[]);
+    const at=(u:number,v:number)=>({x:sill.x+(axis==='x'?u:v),y:sill.y+(axis==='x'?v:u)});
+    const p:Point=(u,v,h)=>{
+      const {x,y}=at(u,v);
+      return [x,groundHeight(s,x,y)+h,y];
+    };
+    const view=(v:number,h:number)=>new T.Vector3(...p(0,v,h));
+    const a=at(0,-24), b=at(0,24);
+    assert.equal(surfaceLayerStep(s,a,b,0),-1,'a window is not a door');
+    assert.equal(surfaceLayerStep(s,at(-80,-40),at(80,-40),0),0,'aisle blocked');
+    const room=buildRiftStructures(s);
+    for (const h of [keeperEyeHeight,sill.height-6]) {
+      const visible=surfaceRay(s,a,b,0,0,h,h);
+      assert.equal(visible,h===keeperEyeHeight);
+      assert.equal(surfaceRay(s,b,a,0,0,h,h),visible);
+      assert.equal(!hit(room,view(-24,h),view(24,h)),visible,'window / '+axis);
+      assert.equal(!hit(room,view(24,h),view(-24,h)),visible,'window back / '+axis);
+    }
+    const regular=new Parts(), fitted=new Parts();
+    regular.panel(p,0,5.8,63.95,3.91,20.46,22,finishes.ridge.edge);
+    fitted.sill(p,5.8,63.95,3.91,20.46,22,finishes.ridge.edge,tileSize);
+    const board=regular.mesh('reference','ridge'), bent=fitted.mesh('fitted','ridge');
+    if (axis==='x') assert(hit([board],view(-24,keeperEyeHeight),view(24,keeperEyeHeight)));
+    const pos=bent.geometry.getAttribute('position'), uv=bent.geometry.getAttribute('uv'), idx=bent.geometry.index!;
+    // At most two rows of nine cells. Each yields four triangles per cap
+    // and two triangles for each piece of its exposed perimeter.
+    assert(idx.count/3<=2*9*8+2*(9+2)*4);
+    let area=0;
+    for(let i=0;i<idx.count;i+=3) {
+      const tri=[0,1,2].map(k=>idx.getX(i+k));
+      const points=tri.map(j=>new T.Vector3().fromBufferAttribute(pos,j));
+      const [q,r,t]=points as [T.Vector3,T.Vector3,T.Vector3];
+      const footprint=Math.abs((r.x-q.x)*(t.z-q.z)-(r.z-q.z)*(t.x-q.x))/2;
+      if (!footprint) continue;
+      const mid=q.clone().add(r).add(t).multiplyScalar(1/3);
+      const top=q.y-groundHeight(s,q.x,q.z)>21;
+      near(mid.y-groundHeight(s,mid.x,mid.z),top?22:20.46,'board triangle');
+      if (!top) continue;
+      area+=footprint;
+      for(const j of tri) {
+        const along=axis==='x'?pos.getX(j)-sill.x:pos.getZ(j)-sill.y;
+        near(uv.getX(j),along/63.95+.5,'continuous sill UV');
+      }
+    }
+    assert(Math.abs(area-63.95*3.91)<.01,'incomplete sill cap');
+    inspectFinish([...room,board,bent]);
+  }
+  for (const slope of [0,.25]) {
+    const plane:Point=(x,z,h)=>[x+128,12+slope*(x-z)+h,z+168];
+    const regular=new Parts(), fitted=new Parts();
+    regular.panel(plane,0,5.8,63.95,3.91,20.46,22,finishes.ridge.edge);
+    fitted.sill(plane,5.8,63.95,3.91,20.46,22,finishes.ridge.edge,tileSize);
+    const a=regular.mesh('plain','ridge'), b=fitted.mesh('fitted','ridge');
+    for (const key of ['position','normal','color','uv'])
+      assert.deepEqual(a.geometry.getAttribute(key).array,b.geometry.getAttribute(key).array);
+    assert.deepEqual(a.geometry.index!.array,b.geometry.index!.array);
+    inspectFinish([a,b]);
+  }
 }
 
 // A cutaway must preserve other roofs, walls and gameplay data. Compare
@@ -317,6 +398,7 @@ riftSites({
 
 assert.equal(shapes.size,9);
 if (process.argv.includes('--archive')) await checkArchives(shapes);
+checkCurvedSill();
 
 const families=new Set<number>();
 for(const [world,seed] of [['crystal-fibre',156],['cinder-ridge',92],['ruptured-film',156]] as const) {

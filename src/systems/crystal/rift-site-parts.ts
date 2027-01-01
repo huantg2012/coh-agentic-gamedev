@@ -336,6 +336,46 @@ function finish(profile: Profile, crossing: boolean, shelters: readonly Shelter[
 const sheetUV = (i: number, count: number) =>
   i === 0 ? 0 : i === count ? 1 : 0.25 + (0.5 * i) / count;
 
+/** In the original board's UV space cut at terrain sample centres, then at
+ * x + z = n * unit inside each bent cell. Project each new corner through
+ * the same local frame as the original board, including rotated windows. */
+function sillFaces(point: (u: number, v: number) => Vertex, unit: number) {
+  const at = (u: number, v: number) => ({ u, v, p: point(u, v) });
+  type Face = ReturnType<typeof at>[];
+  function split(face: Face, project: (p: Vertex) => number) {
+    const parts: Face[] = [];
+    const coords = face.map(a => project(a.p));
+    const start = Math.floor(Math.min(...coords) / unit) + 1, end = Math.max(...coords);
+    for (let edge = start * unit; edge < end - 1e-8; edge += unit) {
+      const left: Face = [], right: Face = [];
+      let a = face[face.length - 1]!;
+      for (const b of face) {
+        const x = project(a.p) - edge, y = project(b.p) - edge;
+        if (x * y < 0 && Math.min(Math.abs(x), Math.abs(y)) > 1e-8) {
+          const t = x / (x - y);
+          const q = at(a.u + t * (b.u - a.u), a.v + t * (b.v - a.v));
+          left.push(q);
+          right.push(q);
+        }
+        if (y <= 1e-8) left.push(b);
+        if (y >= -1e-8) right.push(b);
+        a = b;
+      }
+      if (left.length >= 3) parts.push(left);
+      face = right;
+    }
+    parts.push(face);
+    return parts;
+  }
+  const a = at(0, 0), b = at(0, 1), c = at(1, 1), d = at(1, 0);
+  const cells = split([a, b, c, d], p => p[0] - unit / 2)
+    .flatMap(row => split(row, p => p[2] - unit / 2));
+  const y = a.p[1], du = d.p[1] - y, dv = b.p[1] - y;
+  if (cells.every(f => f.every(q => Math.abs(q.p[1] - y - q.u * du - q.v * dv) < 1e-7))) return;
+  return cells.flatMap(f => Math.abs(f[0]!.p[1] + f[2]!.p[1] - f[1]!.p[1] - f[3]!.p[1]) < 1e-7
+    ? [f] : split(f, p => p[0] + p[2]));
+}
+
 export class Parts {
   positions: number[] = [];
   private colors: number[] = [];
@@ -430,6 +470,44 @@ export class Parts {
     this.quad(c, C, E, e, shade, 0.93);
     this.quad(e, E, A, a, shade, 0.8);
     this.quad(b, B, C, c, shade);
+  }
+  /** Only the long courses of a low sill. Preserve the six original faces
+   * on a plane and never close a cut inside a board with an extra end cap. */
+  sill(p: Point, z: number, width: number, depth: number, base: number, top: number, shade: number, unit: number) {
+    const faces = sillFaces((u, v) => p((u - 0.5) * width, z + (v - 0.5) * depth, base), unit);
+    if (!faces) return this.panel(p, 0, z, width, depth, base, top, shade);
+    const height = top - base;
+    const upper = ([x, y, z]: Vertex): Vertex => [x, y + height, z];
+    for (const face of faces) {
+      for (const cap of [true, false]) {
+        const first = this.positions.length / 3;
+        const { r, g, b } = this.color.set(shade).multiplyScalar(cap ? 1.13 : 0.6);
+        for (const q of face) {
+          this.positions.push(...(cap ? upper(q.p) : q.p));
+          this.colors.push(r, g, b);
+          this.uv.push(q.u, cap ? q.v : 1 - q.v);
+        }
+        for (let j = 2; j < face.length; j++) {
+          if (cap) this.index.push(first, first + j - 1, first + j);
+          else this.index.push(first, first + j, first + j - 1);
+        }
+      }
+      let end = face[face.length - 1]!;
+      for (const start of face) {
+        const a = start.p, b = end.p;
+        if (start.v === end.v && (start.v === 0 || start.v === 1)) {
+          this.quad(a, upper(a), upper(b), b, shade, start.v ? 0.93 : 0.86,
+            start.v ? 1 - start.u : start.u, 0, Math.abs(start.u - end.u), false, 1);
+        } else if (start.u === end.u && (start.u === 0 || start.u === 1)) {
+          const w = Math.abs(start.v - end.v);
+          // quad assigns the upright timber UV tile itself on an uncut end.
+          const tile = w < 1 && height > depth ? 4 : 0;
+          this.quad(a, upper(a), upper(b), b, shade, start.u ? 1 : 0.8,
+            tile + (start.u ? start.v : 1 - start.v), 0, w, false, 1);
+        }
+        end = start;
+      }
+    }
   }
   /** Sweep a low-sided shaft between sockets. Local coordinates stay in
    * plan space until the final projection so curved roots can hug a ramp. */
