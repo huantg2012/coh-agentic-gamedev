@@ -24,23 +24,23 @@
 
 ### 在裂隙中观察桥面、桥下与屋内
 
-在陈列室搜索「裂隙设施」，可以分别查看三地的桥、双开口建筑和补给掩体。例如[盘根桥](../../model-showroom.html?model=rift-sites/crystal-fibre/crossing)、[装料棚](../../model-showroom.html?model=rift-sites/cinder-ridge/shelter)和[系缆补给架](../../model-showroom.html?model=rift-sites/ruptured-film/supply)。可在部件列表里单独看桥面、窗台、屋面或载物。转台使用平地上的标准构件，尺寸取自[正式布置规则](../../src/generation/world-study/rift-facilities.ts)。
+在陈列室搜索「裂隙设施」，可以分别查看三地的桥、可进入建筑和补给掩体。例如[盘根桥](../../model-showroom.html?model=rift-sites/crystal-fibre/crossing)、[回火环窑](../../model-showroom.html?model=rift-sites/cinder-ridge/shelter)和[系缆补给架](../../model-showroom.html?model=rift-sites/ruptured-film/supply)。可在部件列表里单独看桥面、炉心、舱板或载物。转台使用平地上的标准构件，建筑尺寸取自[各自的平面](../../src/generation/world-study/rift-habitats.ts)，桥和补给掩体取自[正式布置规则](../../src/generation/world-study/rift-facilities.ts)。
 
-先用[九件设施图册](../qa/artifacts/rift-environment/sites.html)对照同一阶段的九件作品。图册可在仓库里离线打开。点击单件可放大，按左右键换阶段，点击大图可看原始尺寸。图册里的「打开地图工坊」会重现拍摄用的地形与天气，正常生成下一张图时仍会重抽天气。
+先从新建筑的「三地对照」进入[九件设施图册](../qa/artifacts/rift-environment/sites.html)，从外形与走法、入口与室内、原画与三视图、拆顶与占地四组对照开始。向下滚动可以比较同一阶段的九件作品。图册可在仓库里离线打开。点击单件可放大，按左右键换阶段，点击大图可看原始尺寸。图册里的「打开地图工坊」会重现拍摄用的地形与天气，正常生成下一张图时仍会重抽天气。
 
-在本机启动页进入「地图工坊 → 03 静态对象」，或打开「06 空间验证 → 路线试算」，在「设施」下拉菜单选中建筑、桥或补给掩体。点击「原画」「三视图」「材质」可直达对应阶段。点击「模型评审」会打开建模工坊的「整体验收」。右栏「版本记录」可切换实景、屋内或桥上桥下的视角和三维成品。在「评审记录」点「写评审」可为当前版本留意见。五步已留档只表示文件齐备，制作人决定是否通过。
+在本机启动页进入「地图工坊 → 03 静态对象」，或打开「06 空间验证 → 路线试算」，在「设施」下拉菜单选中建筑、桥或补给掩体。选中第三套规则的建筑后，「剖视通道」会沿眼高剖开建筑。「沙盘近看 → 屋内剖视」也能切到相同视角。点击「原画」「三视图」「材质」可直达对应阶段。点击「模型评审」会打开建模工坊的「整体验收」。右栏「版本记录」可切换实景、屋内或桥上桥下的视角和三维成品。在「评审记录」点「写评审」可为当前版本留意见。五步已留档只表示文件齐备，制作人决定是否通过。
 
-下表链接到建模工坊的整体验收记录。本轮九件设施分别绘制[造型原画与三视设计稿](../../tools/art/rift-sites/briefs.md)。选择「三视图」后，第一张展示造型和材料，文件列表中的「同尺度正投影与尺寸详图」标示正面、背面和端面。建筑另外画出视线高度的平面剖切，桥标出横向通道和桥下净高。原有的共用场景原画与旧模型仍可从版本记录查看。选「形体素模」的 3D 文件可旋转查看未上色的构件。选「材质与纹理」可在相同布光下看接缝和磨损。「整体验收」保留地图工坊低污染底图里的实景和可旋转的标准件。旧版整关巡览画面仍在历史版本中。[制作说明](../../tools/art/rift-sites/README.md)记录了使用的尺寸、分件、导出和发布方法。
+下表链接到建模工坊的整体验收记录。[三座建筑](../../tools/art/rift-habitats/README.md)的「三视图」展示独立绘制的正、侧、背立面和室内剖面。第二张尺寸图标出开口宽度、地面通道和覆顶区域。[桥与补给掩体](../../tools/art/rift-sites/briefs.md)先展示造型，再展示同尺度正投影和尺寸详图。原有场景原画和旧模型仍可从版本记录查看。选「形体素模」的 3D 文件可旋转查看未上色的构件。选「材质与纹理」可在相同布光下看接缝和磨损。建筑的「整体验收」还提供从入口、转折点和出口观察的预览、第一人称试玩截图与可旋转成品。[制作说明](../../tools/art/rift-sites/README.md)记录了尺寸、分件、导出和发布方法。
 
 | 世界 | 桥 | 室内 | 补给掩体 |
 | --- | --- | --- | --- |
-| 晶化林床 | [盘根桥](../../model-showroom.html?study=workshop&model=rift-sites/crystal-fibre/crossing&stage=review) | [结晶根窟](../../model-showroom.html?study=workshop&model=rift-sites/crystal-fibre/shelter&stage=review) | [编根补给筐](../../model-showroom.html?study=workshop&model=rift-sites/crystal-fibre/supply&stage=review) |
-| 余烬脊 | [运炭高架](../../model-showroom.html?study=workshop&model=rift-sites/cinder-ridge/crossing&stage=review) | [装料棚](../../model-showroom.html?study=workshop&model=rift-sites/cinder-ridge/shelter&stage=review) | [窑砖炭槽](../../model-showroom.html?study=workshop&model=rift-sites/cinder-ridge/supply&stage=review) |
-| 破膜盆地 | [断舷栈桥](../../model-showroom.html?study=workshop&model=rift-sites/ruptured-film/crossing&stage=review) | [残存货舱](../../model-showroom.html?study=workshop&model=rift-sites/ruptured-film/shelter&stage=review) | [系缆补给架](../../model-showroom.html?study=workshop&model=rift-sites/ruptured-film/supply&stage=review) |
+| 晶化林床 | [盘根桥](../../model-showroom.html?study=workshop&model=rift-sites/crystal-fibre/crossing&stage=review) | [鲸根分水闸](../../model-showroom.html?study=workshop&model=rift-sites/crystal-fibre/shelter&stage=review) | [编根补给筐](../../model-showroom.html?study=workshop&model=rift-sites/crystal-fibre/supply&stage=review) |
+| 余烬脊 | [运炭高架](../../model-showroom.html?study=workshop&model=rift-sites/cinder-ridge/crossing&stage=review) | [回火环窑](../../model-showroom.html?study=workshop&model=rift-sites/cinder-ridge/shelter&stage=review) | [窑砖炭槽](../../model-showroom.html?study=workshop&model=rift-sites/cinder-ridge/supply&stage=review) |
+| 破膜盆地 | [断舷栈桥](../../model-showroom.html?study=workshop&model=rift-sites/ruptured-film/crossing&stage=review) | [裂舷捕鲸船](../../model-showroom.html?study=workshop&model=rift-sites/ruptured-film/shelter&stage=review) | [系缆补给架](../../model-showroom.html?study=workshop&model=rift-sites/ruptured-film/supply&stage=review) |
 
 在「版本记录」可以回看早期缠藤桥栏、分叉柱根、窑顶风帽和弧形船肋。「写评审」由制作人对选中的具体版本填写。工坊保存的素模可分辨支撑位置，程序材质和不同种子下的实际尺寸请分别看「当前模型」与整关巡览。
 
-整关巡览按正式配方生成起伏地形和实际设施。机位菜单中的桥面、桥下和屋内分别从局部落脚高度向上取守灯人眼高。可以在[晶林桥面](../../model-showroom.html?study=grove&grade=low&view=bridge)、[同一座桥下](../../model-showroom.html?study=grove&grade=low&view=underpass)、[装料棚内](../../model-showroom.html?study=kilns&grade=medium&view=shelter)或[船墓栈桥](../../model-showroom.html?study=soundings&grade=severe&view=bridge)切换分层和机位。「从出生点步行」从正式出生点出发，沿坡上桥，横穿桥下。巡览没有交战和翻找。要编辑、试走和复盘，请从启动页进入[地图工坊](../../map-workshop.html)。
+整关巡览按正式配方生成起伏地形和实际设施。机位菜单中的桥面、桥下和屋内分别从局部落脚高度向上取守灯人眼高。可以在[晶林桥面](../../model-showroom.html?study=grove&grade=low&view=bridge)、[同一座桥下](../../model-showroom.html?study=grove&grade=low&view=underpass)、[回火环窑内](../../model-showroom.html?study=kilns&grade=medium&view=shelter)或[船墓栈桥](../../model-showroom.html?study=soundings&grade=severe&view=bridge)切换分层和机位。「从出生点步行」从正式出生点出发，沿坡上桥，横穿桥下。巡览没有交战和翻找。要编辑、试走和复盘，请从启动页进入[地图工坊](../../map-workshop.html)。
 
 开发验证时，在项目根目录运行 `node --import tsx tools/map-workshop/check-structures.ts --archive --variants --benchmark`。脚本逐面比较归档素模与转台标准件，检查两种朝向、三种门宽与两种屋长，并报告正式样本的静态组装时间、几何缓冲大小和三角面数。组装时间不含整图生成与每帧渲染。运行 `node tools/map-workshop/check-showroom-browser.mjs --catalog` 可在独立浏览器里逐一打开九件设施的工坊记录和陈列室分件。
 

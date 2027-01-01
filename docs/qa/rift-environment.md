@@ -2,14 +2,14 @@
 
 2027-01-01。[从地图工坊开始](../../map-workshop.html) · [九件设施图册](artifacts/rift-environment/sites.html) · [逐趟离线图集](artifacts/rift-environment/index.html) · [设计依据和留样](../design-notes/rift-environment.md) · [地图规格](../specs/system-map-generation.md) · [第 15 版结果](rift-space-p01.md)
 
-**这一页保留第二套巡逻正式出发时的成绩。** 新出发已经采用第三套重污染巡逻，低、中污染仍用第一套。要复核新旧差异，请看[直达撤离复测](rift-exit-coverage.md)。两份图集都固定了当时的天气与配方，工坊导入后可以回到同图。
+**新行程已经使用第三套建筑规则。** 请先看[三地建筑、通路与试玩](#建筑从哪些方向验收)。本页原有的巡逻成绩、出发计时和点位记录来自上一种建筑布局。[直达撤离复测](rift-exit-coverage.md)采用第三套重污染巡逻，但仍是当时的旧建筑。固定配方与新行程分开回放。
 
-- [九种设施](rift-site-weather/README.md)已经有按世界区分的结构和材料。玩家可以在桥上、桥下、室内和门口实际穿行。结构、尺度、阻挡和遮雨均有检查，造型与材质仍待美术验收。
+- [建筑对照图册](artifacts/rift-environment/sites.html)首屏可切换外形与走法、入口与室内、原画与三视图、拆顶与占地。制作人可在「模型评审」记录意见。
 - 正式游戏在每次新出发前独立抽取天气。工坊可单独重抽草案天气。读档、已付费的出发和从图集恢复的地图都保留原天气。
 - 固定组重污染进攻的观察从 **17/30 提高到 26/30**，首组复测 24/30，未参与调试的第二组为 20/30。第二组的余烬脊和破膜盆地各只有 6/10 达标。达到完整观察的要求，也可能来不及应对追击。
 - 这次单独计时的 90 张正式出发图，打包浏览器从请求到地图准备好的中位数为 **1.278 秒**，九成在 2.947 秒以内。这里不含模型、首帧和交回控制权的时间。
 
-## 在工坊里复查的四张图
+## 旧建筑布局的四张复查图
 
 1. 破膜盆地，低污染，种子 156。打开「05 天气光照」，点「最强」。将镜头从桥面切到桥下，再进入货舱。在同一时刻观察雨线落点，把鼠标移回桥面，核对脚步声能传多远。屋顶机位能看清表面变化，玩家不能在屋顶出生。
 2. 晶化林床，重污染，种子 156。在「04 怪物分布」打开换岗对照。选定一组，先看两条巡逻线是否分别被屋墙挡住，再看从来路到路口时能否从侧面绕开。选择原岗，导出、重导并试玩，检查整组位置和朝向。切换巡逻不复原手工调整的敌人种类。
@@ -20,7 +20,27 @@
 
 ## 建筑从哪些方向验收
 
-打开[九件设施图册](artifacts/rift-environment/sites.html)，可以并排查看三处地域的建筑、桥与补给掩体。点图放大后可以直接切换原画、三视、同尺度正投影、素模、材质和实景。原画、艺术设计图和施工尺寸各自留档。三维成品是在完成这些设计后制作的。要给出意见，从图册点「模型评审」，或在地图工坊的「03 静态对象」选中设施再点「模型评审」。在本机运行的[建模工坊](../dev/model-showroom.md)右栏找到「评审记录」，点击「写评审」。
+新行程在布置巡逻之前预留整座建筑。图册展示三张新行程的低污染样图，天气种子只用于复拍。玩家每次出发仍会抽取本次天气。点建筑名进入剖视，点通路名可在「沿线观察」查看这次改道。
+
+![三种建筑与通路的工坊对照](artifacts/rift-environment/three-buildings.jpg)
+
+| 直达工坊 | 地图 / 天气种子 | 两种走法 | 现场画面 |
+| --- | --- | --- | --- |
+| [鲸根分水闸](../../map-workshop.html?world=crystal-fibre&grade=low&seed=156&weatherSeed=20&analysis=building&view=cut) | 156 / 20 | [鲸根暗渠](../../map-workshop.html?world=crystal-fibre&grade=low&seed=156&weatherSeed=20&analysis=pace&facility=room-habitat&way=through)、[露天泄洪道](../../map-workshop.html?world=crystal-fibre&grade=low&seed=156&weatherSeed=20&analysis=pace&facility=room-habitat&way=alternate) | [暗渠弯道](../art/workshop/rift-sites-grove-shelter-review-v04/interior.jpg) · [入口试玩](../art/workshop/rift-sites-grove-shelter-review-v04/trial.jpg) · [现场剖视](../art/workshop/rift-sites-grove-shelter-review-v04/cut.jpg) |
+| [回火环窑](../../map-workshop.html?world=cinder-ridge&grade=low&seed=92&weatherSeed=28&analysis=building&view=cut) | 92 / 28 | [炉背长廊](../../map-workshop.html?world=cinder-ridge&grade=low&seed=92&weatherSeed=28&analysis=pace&facility=room-habitat&way=through)、[炉前近路](../../map-workshop.html?world=cinder-ridge&grade=low&seed=92&weatherSeed=28&analysis=pace&facility=room-habitat&way=alternate) | [添火环廊](../art/workshop/rift-sites-kilns-shelter-review-v04/interior.jpg) · [入口试玩](../art/workshop/rift-sites-kilns-shelter-review-v04/trial.jpg) · [现场剖视](../art/workshop/rift-sites-kilns-shelter-review-v04/cut.jpg) |
+| [裂舷捕鲸船](../../map-workshop.html?world=ruptured-film&grade=low&seed=156&weatherSeed=20&analysis=building&view=cut) | 156 / 20 | [穿舱到船首](../../map-workshop.html?world=ruptured-film&grade=low&seed=156&weatherSeed=20&analysis=pace&facility=room-habitat&way=through)、[断艉短退](../../map-workshop.html?world=ruptured-film&grade=low&seed=156&weatherSeed=20&analysis=pace&facility=room-habitat&way=alternate) | [积水中舱](../art/workshop/rift-sites-soundings-shelter-review-v04/interior.jpg) · [入口试玩](../art/workshop/rift-sites-soundings-shelter-review-v04/trial.jpg) · [现场剖视](../art/workshop/rift-sites-soundings-shelter-review-v04/cut.jpg) |
+
+这三张图都完成了从建筑入口启动、移动、返回工坊的试玩。另从[暗渠内启动](../art/workshop/rift-sites-grove-shelter-review-v04/canal.jpg)，核实可在弯道直接翻找。入口试玩只检查进入和朝向。完整的两条通路由工坊使用角色身体和地表逐段试走。三地九张常规样图复跑了原有的巡逻、路径检查，结果不代表全部种子。
+
+- [模型与遮挡](../../tools/map-workshop/check-structures.ts)逐面比较陈列室、现场与归档素模。分水墩挡住对汊，低岸上方视线畅通。环窑炉心挡住正门，侧口可视。两道舱板分别挡住直视，但留出的两侧通道都能看穿。
+- [通路检查](../../tools/map-workshop/check-facility-route.ts)保留分岔和拐角，核对完整身体的移动。地图工坊的剖视切到眼高，青色底标注遮雨格，正式遮挡和降水仍用完整建筑。
+- [桥台擦边检查](../../tools/map-workshop/check-bridge-sight.ts)在改动前的 `dcb5a7f14` 和本次工作树均会失败。桥台模型边缘比战斗遮挡面略窄。两版相同的擦边射线都会被逻辑挡住却碰不到三角面。本轮保留桥梁和原断言。此项与上面的室内检查分开记录。
+
+### 第二套建筑规则的图册记录
+
+以下低窗直廊、截图与三角面数用于追溯原版本。复看原模型请在建模工坊切换到第 3 版整体验收。
+
+当前的[九件设施图册](artifacts/rift-environment/sites.html)可进入各地域的桥、建筑与补给掩体。旧房型保留在版本记录里。
 
 整关与陈列室使用同一套构造函数。关卡生成器决定建筑的长度和朝向，模型随尺寸调整。门洞、桥底与低窗由通行和遮挡规则给出边界，装饰不能侵占必需的净空。
 
@@ -30,7 +50,7 @@
 | 余烬脊 | 运炭高架 | 装料棚 | 窑砖炭槽 |
 | 破膜盆地 | 断舷栈桥 | 残存货舱 | 系缆补给架 |
 
-[本轮实景](../../tools/art/rift-sites/scenes.mjs)来自地图工坊的「沙盘近看 → 实景布置」和「天气光照 → 观察位置」。以下链接用同一套生成器重新打开拍摄时的低污染底图。链接同时带有地图种子与天气种子，便于找回当时的光照。正常出发和再次生成仍会抽新天气。
+下表照片固定在旧构件的[地图工坊实景](../../tools/art/rift-sites/scenes.mjs)。地图链接重新生成时将载入当前建筑，可通过各照片链接直接查看旧版。
 
 | 地域与复现链接 | 天气 | 进屋 | 上桥 | 桥下 |
 |---|---|---|---|---|
