@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { surfaceBlockCells, type RiftSurface } from '@/generation/world-study/rift-surface';
+import { surfaceBlockCells, trialCover, type RiftSurface } from '@/generation/world-study/rift-surface';
 import { weatherAt, weatherFloor } from '@/generation/world-study/rift-weather';
 import { crossesCanopy, precipitationFloor, registerCanopy } from '@/systems/crystal/rift-roof';
+import { buildRiftStructures } from '@/systems/crystal/rift-structures';
 import { precipitation } from '@/systems/crystal/precipitation';
 
 const n = 24 * 24;
@@ -109,5 +110,28 @@ assert.equal(precipitationFloor(field, 136, 58), weatherFloor(field, 136, 58));
 for (const mesh of meshes) {
   mesh.geometry.dispose();
   mesh.material.dispose();
+}
+// Each hand-placed block has the same draft tag. One sits under the roof,
+// the other stands outdoors. Both must remain visible in a cutaway.
+for (const archetype of ['grove', 'ridge', 'inlet'] as const) {
+  const blocks = [56, 128].map((x) => ({ ...trialCover, x, y: 56, kind: 'cover' as const, place: 'trial' }));
+  const sample = { ...prior, districts: { ...prior.districts, archetype }, structures: blocks };
+  const built = buildRiftStructures(sample);
+  assert.equal(built.length, blocks.length);
+  for (const [i, mesh] of built.entries()) {
+    const box = new T.Box3().setFromObject(mesh);
+    const size = box.getSize(new T.Vector3());
+    assert.equal(size.x, trialCover.sizeX);
+    assert.equal(size.z, trialCover.sizeY);
+    // Bevels can finish just below the top of the nominal collision volume.
+    assert.equal(Math.ceil(size.y), trialCover.height);
+    assert.equal(box.getCenter(new T.Vector3()).x, blocks[i]!.x);
+    const wear = mesh.geometry.getAttribute('treatment');
+    let exposed = 0;
+    for (let v = 0; v < wear.count; v++) exposed = Math.max(exposed, wear.getZ(v));
+    assert.equal(exposed, i === 0 ? 0 : 1);
+    mesh.geometry.dispose();
+    for (const material of [mesh.material].flat()) material.dispose();
+  }
 }
 console.log('斜屋顶、窄缝凸边与不同高度的货物均按模型截住雨、雪和灰。移动旋转后落点与射线一致。');

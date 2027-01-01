@@ -1,5 +1,5 @@
 import { makeRelief } from '@/generation/world-study/rift-relief';
-import { surfaceLayerStep } from '@/generation/world-study/rift-surface';
+import { surfaceLayerStep, trialCover } from '@/generation/world-study/rift-surface';
 import { bodyPathClear } from '@/systems/ai/physical-grid';
 import { TileGrid } from '@/systems/tile-grid';
 import { accessibleSpace, facilityIssues, districtSurvey } from './survey';
@@ -105,7 +105,7 @@ function colonyFits(f: Field, c: Space, pin: Pin) {
 function coverFits(f: Field, c: Space, p: Vector2, pins: Pin[]) {
   const { x, y } = p,
     { unit, rows, cols } = f;
-  const radius = 12;
+  const radius = trialCover.sizeX / 2;
   if (
     x < radius ||
     y < radius ||

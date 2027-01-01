@@ -1,14 +1,15 @@
 import type { RiftSurface, RiftBlock } from '@/generation/world-study/rift-surface';
-import type { Fit } from './model';
+import type { Fit, Shape } from './model';
 import type { WallPart } from './design';
 import type { Place } from './stock';
 
 export type Construction = Pick<
   RiftSurface,
   'cols' | 'rows' | 'unit' | 'heights' | 'decks' | 'structures' | 'districts'
->;
+> &
+  Partial<Pick<RiftSurface, 'ceiling'>>;
 export type Placement = { x: number; y: number; a: number; b: number };
-export type Assembly = Placement & { shape: Fit | 'crossing' | 'supply'; pieces?: Set<WallPart> };
+export type Assembly = Placement & { shape: Shape; pieces?: Set<WallPart> };
 
 const standard: Record<Place, [number, number, number]> = {
   grove: [96, 57, 18],
@@ -72,6 +73,10 @@ export function assemblies(s: Construction) {
   for (const p of s.structures) {
     if (p.kind === 'supply') {
       out.push({ x: p.x, y: p.y, ...bearing(p.sizeY > p.sizeX, p.reversed), shape: 'supply' });
+      continue;
+    }
+    if (p.kind === 'cover' && p.place === 'trial') {
+      out.push({ x: p.x, y: p.y, a: 1, b: 0, shape: 'looseCover' });
       continue;
     }
     let room = rooms.get(p.place);

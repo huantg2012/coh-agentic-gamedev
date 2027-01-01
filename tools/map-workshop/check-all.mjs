@@ -20,6 +20,7 @@ const steps = [
   ['check-site-wear.ts'],
   ['check-climate.ts'],
   ['check-weather-view.ts'],
+  ['check-canopy.ts'],
   ['check-preview-field.mjs'],
   ['check-weather-audio.ts', 'phaser'],
   ['check-effects.mjs'],

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { groundHeight } from '@/generation/world-study/rift-surface';
+import { groundHeight, trialCover } from '@/generation/world-study/rift-surface';
 import { colour, type Pigment, type Place } from './stock';
 import type { Cast } from './model';
 import type { Assembly, Construction } from './placement';
@@ -57,7 +57,13 @@ function isFlat(surface: Construction, assembly: Assembly) {
   const { unit, cols, rows, heights } = surface,
     { x, y, a, shape } = assembly;
   const [w, d] =
-    typeof shape === 'object' ? [shape.roofLength, shape.depth] : shape === 'supply' ? [48, 16] : [288, 64];
+    typeof shape === 'object'
+      ? [shape.roofLength, shape.depth]
+      : shape === 'looseCover'
+        ? [trialCover.sizeX, trialCover.sizeY]
+        : shape === 'supply'
+          ? [48, 16]
+          : [288, 64];
   const halfX = (a ? w : d) * 0.5,
     halfY = (a ? d : w) * 0.5;
   const i0 = Math.max(0, Math.floor((x - halfX) / unit - 0.5)),
@@ -99,6 +105,9 @@ export function fitTerrain(s: Construction, base: Assembly, parts: Cast[]) {
     floor = groundHeight(s, base.x, base.y);
   const { a, b } = base,
     place: Place = s.districts.archetype;
+  // Hand-placed blocks can straddle an eave. The full roof still shelters
+  // them even if the user is looking at a cutaway of the same room.
+  const shelter = base.shape === 'looseCover' ? s.ceiling : undefined;
   let first = 0;
   for (const c of parts) {
     const pigment = pigments.get(c) ?? colour(c, place);
@@ -131,7 +140,8 @@ export function fitTerrain(s: Construction, base: Assembly, parts: Cast[]) {
       normals[k + 2] = nz * f;
       treatment[off] = c.stock[i]!;
       treatment[off + 1] = c.edge[i]!;
-      treatment[off + 2] = c.open[i]!;
+      const covered = shelter?.[Math.floor(z / s.unit) * s.cols + Math.floor(x / s.unit)];
+      treatment[off + 2] = covered ? 0 : c.open[i]!;
       treatment[off + 3] = bed ? Math.round(255 * Math.max(0, Math.min(1, (23 - Math.abs(v)) / 16))) : 0;
     }
     function drape(i: number, j: number, k: number) {

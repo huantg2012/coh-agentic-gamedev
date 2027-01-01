@@ -241,11 +241,14 @@ export function packSurface(layout: Pick<GeneratedRiftLayout,'tileMap'>, distric
   return s;
 }
 
+/** Manually placed low blocks share a draft tag, never a room identity. */
+export const trialCover = { sizeX: 24, sizeY: 24, bottom: 0, height: 23 } as const;
+
 export function rebaseTrialSurface(source: RiftSurface, layout: Pick<GeneratedRiftLayout,'tileMap'>, heights: Float32Array,
   meshes: readonly NativeVolumeMesh[], covers: readonly Vector2[], weather: RiftWeather | undefined,
   rockHeights: Float32Array): RiftSurface {
   if (meshes.some(mesh => !Number.isFinite(mesh.spec.x) || !Number.isFinite(mesh.spec.y))) throw Error('岩体坐标无效。');
   const structures = source.structures.filter(p => p.place !== 'trial');
-  for (const p of covers) structures.push({x:p.x,y:p.y,place:'trial',kind:'cover',sizeX:24,sizeY:24,bottom:0,height:23});
+  for (const p of covers) structures.push({x:p.x,y:p.y,place:'trial',kind:'cover',...trialCover});
   return packSurface(layout,source.districts,heights,rockHeights,structures,source.decks,weather);
 }
