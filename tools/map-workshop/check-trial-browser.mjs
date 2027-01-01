@@ -12,6 +12,7 @@ const direct = process.env.TRIAL_DIRECT === '1';
 const eyes = !!process.env.TRIAL_EYES;
 const intervals = !!process.env.TRIAL_INTERVALS;
 const contactCases = { 'crystal-fibre': 2, 'cinder-ridge': 13, 'ruptured-film': 92 };
+const units = !!process.env.TRIAL_UNITS;
 const patrols = !!process.env.TRIAL_PATROLS;
 const stations = !!process.env.TRIAL_STATIONS;
 const touch = !!process.env.TRIAL_TOUCH;
@@ -85,7 +86,7 @@ try {
         ? examples[world]
         : intervals
           ? [world === 'crystal-fibre' ? 'severe' : 'medium', contactCases[world]]
-          : [direct || eyes || patrols ? 'severe' : 'low', patrols ? 156 : seeds.get(world)];
+          : [direct || eyes || patrols || units ? 'severe' : 'low', patrols || units ? 156 : seeds.get(world)];
       url.search = new URLSearchParams({ world, seed: String(seed), grade });
       await page.goto(url.href, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#trial:enabled');
@@ -121,6 +122,13 @@ try {
         const file = JSON.parse(await readFile(path, 'utf8'));
         if (await page.isVisible('#downloaded')) await page.click('#downloaded');
         return { path, file };
+      }
+      if (units) {
+        const { checkUnit } = await import('./check-unit-browser.mjs');
+        await checkUnit({ page, world, touch, capture, saveDraft, ready });
+        assert.deepEqual(errors, []);
+        assert.deepEqual(storage, []);
+        continue;
       }
       if (direct) {
         const { checkDirect } = await import('./check-direct-browser.mjs');

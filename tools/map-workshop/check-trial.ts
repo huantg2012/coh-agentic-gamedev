@@ -25,6 +25,7 @@ import { TileType, type Vector2 } from '@/types/game-types';
 import { workshopCohort } from './cohort';
 import { readDraft, serialize, sourceOf } from '@/dev/map-workshop/draft';
 import { applyPatrolLine, changesPanel } from '@/dev/map-workshop/patrol-changes';
+import { adjustWatch, patrolUnits } from '@/dev/map-workshop/watch-editor';
 import { draftPatrols } from '@/dev/map-workshop/draft-patrols';
 import { weatherEntry, weatherLook, weatherSpots } from '@/dev/map-workshop/weather-spots';
 import { phaseTime } from '@/dev/map-workshop/weather-panel';
@@ -277,6 +278,25 @@ function check(source: Source, edits: boolean, signature?: string, col?: (name: 
   assert.equal(trial.recipe, wire.identity.generation);
   assert.deepEqual(trial.map.layout.tileMap, layout.tileMap);
   assert.deepEqual(trial.map.layout.enemySpawns, layout.enemySpawns);
+  if (!col && !historical) {
+    const unit = patrolUnits(base).find((u) => u.members.length > 1 && u.complete);
+    assert(unit);
+    const turn = adjustWatch(base, unit, 'reverse', check);
+    assert.equal(turn.error, undefined);
+    const file = JSON.stringify(serialize(turn.field));
+    const formation = draftPatrols(readDraft(file).restore(base));
+    assert.deepEqual(compileTrial(wire, file).map.layout.enemySpawns, formation);
+    for (const post of layout.enemySpawns) {
+      const guard = formation.find((e) => e.id === post.id)!;
+      if (post.watch?.group !== unit.group) {
+        assert.deepEqual(guard, post);
+        continue;
+      }
+      assert.deepEqual(guard.watch, post.watch);
+      assert.deepEqual(guard.spawn, post.patrol.waypoints[1]);
+      assert.deepEqual(guard.patrol.waypoints, [post.patrol.waypoints[1], post.spawn]);
+    }
+  }
   // Draft pins store the route but not the duty or facing. Verify the
   // original formation after a JSON round trip, including in the real trial.
   const ledger = world.metadata.replacedPatrols ?? [];
