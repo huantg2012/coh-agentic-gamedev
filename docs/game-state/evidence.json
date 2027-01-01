@@ -17648,7 +17648,7 @@
     "result": "partial",
     "date": "2027-01-01",
     "revision": "88029e88b79e12f0beb25eeb2e2414f8d717c57f",
-    "scope": "第 16 版三地设施、天气写入和图面编辑。按出发配方回看第二套巡逻的三档实战，当前重污染固定组 30 张图各走进攻、避战与早撤。进攻有 27 张达到原有观察要求，26 趟成功撤离。",
+    "scope": "第 16 版三地设施、当时的本机天气写入和图面编辑。按出发配方回看第二套巡逻的三档实战，当前重污染固定组 30 张图各走进攻、避战与早撤。进攻有 27 张达到原有观察要求，26 趟成功撤离。",
     "limitations": "仅固定组覆盖第三套巡逻的实战，其他直达路线来自测量。脚本知道出口位置。设施造型待制作人确认。生成时间不含模型、场景初帧和交回控制。",
     "sources": [
       {
@@ -17657,7 +17657,8 @@
       },
       {
         "path": "docs/qa/rift-environment.md",
-        "role": "doc"
+        "role": "doc",
+        "note": "旧版写入与双页检查见修订 88029e88b 的同名报告。当前工坊已移除写入入口。"
       },
       {
         "path": "docs/qa/rift-generation-r16-exit-browser.md",
@@ -17666,10 +17667,6 @@
       {
         "path": "docs/specs/system-map-generation.md",
         "role": "spec"
-      },
-      {
-        "path": "tools/map-workshop/check-weather-publish.mjs",
-        "role": "test"
       },
       {
         "path": "tools/map-workshop/check-structures.ts",
@@ -17682,6 +17679,32 @@
       {
         "path": "src/generation/world-study/field-exit-watch.ts",
         "role": "code"
+      }
+    ]
+  },
+  {
+    "id": "COH-E-WEATHER",
+    "kind": "runtime",
+    "result": "pass",
+    "date": "2027-01-01",
+    "revision": "59b4b1c3c097532c2b5f5c8c375efdf852ba29e9",
+    "scope": "地图工坊在同一张底图上从细雨重抽到海雾，导出后只有天气改变，试玩也为海雾。经净化点正式出发后，从标题页继续仍保留海雾和原地图签名。",
+    "limitations": "浏览器使用隔离存档，固定破膜盆地低污染的地图种子 156，并指定抽取所用的随机数以便复查。此次观察不衡量各类天气的实际出现频率。",
+    "sources": [
+      {
+        "path": "docs/qa/rift-environment.md",
+        "role": "doc",
+        "note": "见“一场雨怎样跟着玩家进出建筑”中的当前天气抽取复查。"
+      },
+      {
+        "path": "tools/map-workshop/check-weather-roll.mjs",
+        "role": "test",
+        "note": "运行 npm run check:map-workshop:roll。"
+      },
+      {
+        "path": "tools/recovery/check-generation-worker.ts",
+        "role": "test",
+        "note": "同图重新出发可抽取不同天气，地形和守卫保持一致，读档不再抽取。"
       }
     ]
   }
