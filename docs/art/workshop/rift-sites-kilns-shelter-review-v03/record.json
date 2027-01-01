@@ -1,0 +1,27 @@
+{
+  "model": "rift-sites/cinder-ridge/shelter",
+  "stage": "review",
+  "basedOn": "rift-sites-kilns-shelter-surface-v03",
+  "title": "装料棚 · 整体验收 · 余烬脊",
+  "note": "窑口向外翻，风幡在前角。制动器靠柱侧安装，门内保留横向穿行空间。 实景取自地图工坊的余烬脊低污染底图，地图种子 92，天气种子 28（薄灰），设施 room-landmark。三维文件是平地标准件，实景按生成结果适配地形与朝向。",
+  "files": [
+    {
+      "file": "field.jpg",
+      "name": "地图工坊 · 实景布置"
+    },
+    {
+      "file": "interior.jpg",
+      "name": "屋内 · 玩家视角"
+    },
+    {
+      "file": "cut.jpg",
+      "name": "屋内剖视 · 仅隐藏屋顶"
+    },
+    {
+      "file": "finished.glb",
+      "name": "可旋转成品 · 含材质的标准件"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-01T16:45:42.000Z"
+}
