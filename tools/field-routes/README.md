@@ -10,6 +10,12 @@
 - `npm run check:field-routes:legacy` 用改版前的配置与依赖摘要重建旧局，逐张核对 90 个实际种子和存档签名。`before.json` 与 `previous-policy.json` 是实施前记录，不随新表更新。
 - `npm run check:field-routes:identity -- --all` 在 Node 和浏览器分别执行同一份地图配方，对齐 90 张地图的签名。也用真实战斗投影和准线组件核对旁敌、核心、追击和视野边界。它不启动一次行程。
 
+## 复现一趟天气
+
+正式游戏每次确认新出发都会抽取天气。开发服只传 `?rift=ruptured-film&seed=156` 时固定地图，天气仍随机。要在当前天气表下固定两者，可以追加 `&weatherSeed=0`。地图工坊和 R100 练习场也接受 `weatherSeed`。正式构建忽略开发服的指定值，存档和图集直接恢复已记录的具体天气。
+
+[实机工具](../crystal/browser.mjs)的 `withRift` 默认在固定地图比较时把两个种子设为同一个数，与离线配方工厂的默认值对应。传 `weatherSeed: null` 只固定地图，传 `natural: true` 让两者都随机。只需核对工坊重抽、试玩、正式出发与继续时，运行 `npm run check:map-workshop:roll`。
+
 ## 第 16 版的天气、巡逻与三条搜撤路线
 
 对照已归档的结果时，`npm run check:map-workshop:environment` 核对固定 90 图的 270 趟实战、两组重污染的三轮实战、准备耗时、补测和图集。单独核对首组初测、首组复测、第二组留样各 90 趟时，依次用 `npm run check:map-workshop:first-independent`、`npm run check:map-workshop:independent` 和 `npm run check:map-workshop:replication`。这些检查采用行程创建时的天气。第 15 版保留 `npm run check:map-workshop:report`、`check-districts.ts --candidate` 和两项工坊脚本的 `--r15` 选项。第 14 版地图使用 `check-districts.ts --legacy`。新出发只写当前版本的记录。
