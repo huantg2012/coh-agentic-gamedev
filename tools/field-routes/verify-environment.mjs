@@ -40,6 +40,7 @@ else {
   verify('watch-iterations', '--stations');
   verify('branch-records');
   verify('check-entry');
+  verify('cache-contact', '--check');
   verify('sighting-repeat', '--check');
   verify('sighting-repeat', '--all', '--check');
   verify('map-workshop/check-surface-recovery', '--archive');
