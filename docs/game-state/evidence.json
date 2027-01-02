@@ -17789,5 +17789,31 @@
         "note": "旧桥台可见边缘与碰撞范围的差异仍存在。"
       }
     ]
+  },
+  {
+    "id": "COH-E-MODEL-CRAFT",
+    "kind": "runtime",
+    "result": "pass",
+    "date": "2027-01-02",
+    "revision": "7950bf938871595e3aae8723884553362273f44d",
+    "scope": "建模精研显示三地建筑五个阶段的采用稿。分水闸素模回溯到三视图第 5 版。关闭精研保留原模型和阶段。空档案仍能打开提纲。临时项目为绑定稿选择了准确的素模版本，保存后可查看制作依据。",
+    "limitations": "浏览器检查只覆盖工坊交互、复制和版本关联，不评价设计质量，不代填制作人评审。写入测试使用临时归档。",
+    "sources": [
+      {
+        "path": "tools/qa/check-workshop.mjs",
+        "role": "test",
+        "note": "隔离写入和回看依据，检查提纲、模型阶段与评审。"
+      },
+      {
+        "path": "tools/map-workshop/check-showroom-browser.mjs",
+        "role": "test",
+        "note": "用 --catalog 核对三地五阶段图片、分水闸修订稿和键盘返回。"
+      },
+      {
+        "path": "docs/dev/model-showroom.md",
+        "role": "doc",
+        "note": "三地案例与制作说明。"
+      }
+    ]
   }
 ]

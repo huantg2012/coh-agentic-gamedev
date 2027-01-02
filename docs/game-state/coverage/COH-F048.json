@@ -2,32 +2,15 @@
   "version": 2,
   "feature": "COH-F048",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "2be6fd7f944f4f64f19ae3c5bafb8a6e5d0c36a0",
+  "revision": "d0514b6dd4a67d26cbfa6c5dce6ad628928333af",
   "reviewed": [
-    "src/dev/map-workshop/draft.ts",
-    "src/dev/map-workshop/facilities.ts",
-    "src/dev/map-workshop/facility-camera.ts",
-    "src/dev/map-workshop/facility-route.ts",
-    "src/dev/map-workshop/habitat-section.ts",
-    "src/dev/map-workshop/load.ts",
-    "src/dev/map-workshop/main.ts",
-    "src/dev/map-workshop/plan-survey.ts",
-    "src/dev/map-workshop/plan.ts",
-    "src/dev/map-workshop/preview.ts",
-    "src/dev/map-workshop/rehearsal-view.ts",
-    "src/dev/map-workshop/rehearsal.ts",
-    "src/dev/map-workshop/room-cutaway.ts",
-    "src/dev/map-workshop/room-shelter.ts",
-    "src/dev/map-workshop/route-camera.ts",
-    "src/dev/map-workshop/route-change.ts",
-    "src/dev/map-workshop/route-guide.ts",
-    "src/dev/map-workshop/survey-panel.ts",
-    "src/dev/map-workshop/survey.ts",
-    "src/dev/map-workshop/terrain.ts",
-    "src/dev/map-workshop/weather-spots.ts",
-    "src/dev/map-workshop/workshop.css",
-    "src/dev/showroom/grove-study.ts",
-    "src/dev/showroom/rift-sites.models.ts"
+    "src/dev/showroom/craft.css",
+    "src/dev/showroom/craft.ts",
+    "src/dev/showroom/workflow.ts",
+    "src/dev/showroom/workshop.css",
+    "src/dev/showroom/workshop.html",
+    "src/dev/showroom/workshop.ts",
+    "tools/showroom/workshop.ts"
   ],
   "approved": {
     "package.json": {
@@ -43,8 +26,8 @@
       "shape": "1c3316de3abd71a24735668896c5b9b3be6a37dc854f1d04eabdbd8461856bc2"
     },
     "src/dev/showroom/workshop.ts": {
-      "sha": "f09e1c08f2144c945db4d09bb30090b734479fead278b207fd8e910d5ab469de",
-      "shape": "3be08b87ea252bb77eaef91d385af85f08a54043e4b0885a00db090e4624c675"
+      "sha": "d11c409211d32a6ec80cd6431c0cf59255b30846c8972e861c9b8d48693acf79",
+      "shape": "66ee24602cf905c81edb328be0840f1e615ce6a73c126de21315f166e97e8685"
     },
     "src/ui/debug/commands.ts": {
       "sha": "f48005929d0219cc64eea2d4740c600d09b393d35d76f5c6675ae38c0cd1c4f3",
@@ -63,8 +46,8 @@
       "shape": "19a91362c8a71137e8c900089ec0477443cfa753aaa4f9e7dfd0fe0df22c8547"
     },
     "tools/showroom/workshop.ts": {
-      "sha": "c953c08e068d29676917d79dd5b102ae623db654aea1222c9d5d9989a7f6a849",
-      "shape": "2cfca598f90da87f2625b592ead7e4861bb0a87e195be05d2b2274a6b900aac8"
+      "sha": "aab64b51a45f18841525dda6773d8ac22f6c6fd0b1349a2c63c8f6a4c09b9a66",
+      "shape": "1eebaf369d387ef1a6a2dbd5b166ce7c073891b66764f0b1b816fc92e25b7c9f"
     },
     "tools/outfit/dye/angles.ts": {
       "sha": "73233b41732f55887f26c589f0ebf493907dabecfd8d49c655ecf0bb87e2ad3a",
@@ -195,11 +178,11 @@
       "shape": "7299d770d52f373ebe7894643d89a42011593e3c832147c747344be969542140"
     },
     "src/dev/showroom/workshop.css": {
-      "sha": "1851c7534c99e15552a617601750e789c86170e90a2749fee358284de293f8c4",
+      "sha": "acd79ccc7d843c4bfa93620f09fcffbde874e515beab79bf2ba9b7dea371595c",
       "shape": null
     },
     "src/dev/showroom/workshop.html": {
-      "sha": "e549454f4b3c1ab4410c7d6a983c1b9564cb39832c343b2fd12bf897d010add1",
+      "sha": "d1cc9a3c50bd8ce7a160e694da37d334701876ac9897e1be325cf904343f943a",
       "shape": null
     },
     "tools/outfit/dye/anchor-hammer.mjs": {
@@ -517,6 +500,18 @@
     "src/dev/map-workshop/habitat-section.ts": {
       "sha": "afd4de9c130e65d6f4c221489621a1ac3ec2398e2e7ae7cc43b23520028757f6",
       "shape": "551a950271da9297e0b5ff7c0d82de855d9b2dc6e502fe7dfacc2ce638bd4578"
+    },
+    "src/dev/showroom/craft.css": {
+      "sha": "eb67952eb432b50230ac201774000a631689180a5ead1650a568393a38cd7f70",
+      "shape": null
+    },
+    "src/dev/showroom/craft.ts": {
+      "sha": "a0496df79e3ab4ef04a9ac1363bf4cdd5ba7830047a7d7eb792ab35ab1cd5515",
+      "shape": "3d48630581797abe349b19bdfe28775ce3c7ce093dd733a17c17dacf5f41544d"
+    },
+    "src/dev/showroom/workflow.ts": {
+      "sha": "a74dd40694af3d2382a349441cc77ca3dc7f63c482f4aeeac328bad7546ee74c",
+      "shape": "c8b2aebfa6b6c282ce4c08834da05aee0daedc4126ef7f643894cdbfc1543087"
     }
   }
 }
