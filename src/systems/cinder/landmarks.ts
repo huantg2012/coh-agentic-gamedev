@@ -1,3 +1,4 @@
+import { fieldProp } from '@/systems/crystal/sites/install';
 import * as T from 'three';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import { flare } from '../crystal/actors';
@@ -223,6 +224,7 @@ export function nest(pile: Pile, texture: T.Texture) {
   const embers = seat(heart, flecks.geometry(), glowing(), 'pores', 0, 0, 0, 1, 0, false);
   embers.matrixAutoUpdate = true;
   const spark = flare(heart, texture, 0x5af9ea, 20, 3.91, 1.76);
+  root.add(fieldProp('ridge', 'cradle'));
   const reveal = apparition(root, true);
   return {
     root,
@@ -351,6 +353,7 @@ export function reentry(frame: Pick<RiftPresentationView, 'exit'>, texture: T.Te
   const beam = new T.PointLight(0x76e7d7, 440, 82, 1.45);
   beam.position.y = 11;
   root.add(beam);
+  root.add(fieldProp('ridge', 'apron'));
   const reveal = apparition(root, true);
   return {
     root,

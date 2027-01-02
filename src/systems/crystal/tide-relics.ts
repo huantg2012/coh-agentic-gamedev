@@ -1,3 +1,4 @@
+import { fieldProp } from '@/systems/crystal/sites/install';
 import * as T from 'three';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import type { RiftDevRuntimeContext } from '@/scenes/rift-scene';
@@ -73,6 +74,7 @@ function exitBeacon(frame: RiftPresentationView, texture: T.Texture, skin: T.Mat
   const beacon = new T.PointLight(0x58ffd8, 850, 83, 1.45);
   beacon.position.y = 12;
   root.add(beacon);
+  root.add(fieldProp('grove', 'apron'));
   const reveal = apparition(root, true);
   return {
     root,

@@ -17,7 +17,7 @@ export function fieldWeather(
 ) {
   const weather = surface.weather;
   if (!weather) return;
-  const finish = structures && weather.cycle ? bindStructureWeather(structures) : undefined;
+  const finish = structures && weather.cycle ? bindStructureWeather(structures, scene) : undefined;
   const sound = audio && weatherAudio(weather, audio);
   const lights = scene.children
     .filter(

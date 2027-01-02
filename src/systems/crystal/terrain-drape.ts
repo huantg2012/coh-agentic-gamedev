@@ -93,8 +93,8 @@ export function drapeInstance(m: T.Matrix4, surface: RiftSurface, followSlope: b
 /** Wide overhangs grow out of the solid crests. A root-only translation
  * would leave their far edge in the eye band as the floor climbs. Applies
  * to a uniquely owned geometry after setting yaw and vertical stretch. */
-export function drapeCrest(mesh: T.Mesh, surface: RiftSurface, rootLift: number) {
-  const g = mesh.geometry, p = g.getAttribute('position'), m = mesh.matrix.elements;
+export function drapeCrest(mesh: T.Mesh, surface: RiftSurface, rootLift: number, transform = mesh.matrix) {
+  const g = mesh.geometry, p = g.getAttribute('position'), m = transform.elements;
   for (let i = 0; i < p.count; i++) {
     const x = m[12] + m[0] * p.getX(i) + m[8] * p.getZ(i);
     const z = m[14] + m[2] * p.getX(i) + m[10] * p.getZ(i);

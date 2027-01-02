@@ -1,378 +1,328 @@
 import type { P, SiteTool, V } from '../design';
-import { add, blade, heart, moss, noise, rosette, sap, split, tau, vein, vine, wet } from './fibres';
-import { black, bronze, iron, patina, rust, oak, worn, instrument } from './waterworks';
+import { blade, noise, spline, tau } from './fibres';
+import {
+  bronze,
+  ivory,
+  oak,
+  oxide,
+  timber,
+  worn,
+} from './waterworks';
 
-const net: P = ['iron', 0x434d50],
-  oxide: P = ['bronze', 0x41776a];
+const seal: P = ['cloth', 0x613a2b],
+  wax: P = ['cloth', 0x45271d],
+  cord: P = ['rope', 0xab895e];
+const willow: P[] = [
+  ['bark', 0x96633f],
+  ['bark', 0x74482d],
+  ['bark', 0xb68a5c],
+  ['bark', 0x845535],
+];
+const hoop: P = ['bronze', 0xad7b45];
+const dark: P = ['bark', 0x41281e];
 
-/** The old strainer slits are openings between individual ribs. A second
- * shell of dark lined mesh sits behind the rolled brass lip. */
-function inlet(s: SiteTool) {
-  const p = (i: number, f: number, x = -22.96): V => {
-    const a = (i * Math.PI) / 28,
-      r = 4.15 + f * 3.12;
-    return [x - 0.49 * Math.sin(a) - 0.23 * (1 - f), r * Math.cos(a), 5.01 + r * Math.sin(a)];
-  };
-  const arc = (f: number, x: number) => Array.from({ length: 29 }, (_, i) => p(i, f, x));
-  for (let i = 0; i < 28; i++) {
-    const a = i,
-      b = i + 1;
-    s.quad(p(a, 1), p(b, 1), p(b, 1, -17.9), p(a, 1, -17.9), i % 7 === 0 ? rust : oxide);
-    s.quad(p(a, 0, -22.16), p(b, 0, -22.16), p(b, 1, -22.16), p(a, 1, -22.16), black);
-    s.quad(p(a, 0, -17.85), p(b, 0, -17.85), p(b, 1, -17.85), p(a, 1, -17.85), net);
-    s.quad(p(a, 0), p(b, 0), p(b, 0, -17.8), p(a, 0, -17.8), black);
-    if (i % 3 === 1) {
-      for (const f of [0, 1]) {
-        const d = f === 0 ? 0.135 : -0.135;
-        const mid = p(i + 0.5, f + d * 0.53);
-        s.tri(p(a, f), p(a, f + d), mid, rust);
-        s.tri(p(b, f), p(b, f + d), mid, bronze);
-        s.tri(p(a, f), mid, p(b, f), patina);
-      }
-      for (const q of [a, b])
-        s.quad(p(q, 0.1), p(q, 0.9), p(q, 0.9, -22.14), p(q, 0.1, -22.14), q === b ? iron : bronze);
-    } else {
-      s.quad(p(a, 0), p(a, 1), p(b, 1), p(b, 0), i % 4 ? oxide : patina);
-      if (i % 3 === 2) s.tube([p(a, 0.07), p(a, 0.93)], 0.081, worn, 4);
-    }
+// Two straight runs, joined by bent end hoops. The same distance parameter
+// places uprights, weft and ferrules so that the plait really changes sides.
+const knots = 56;
+function outline(j: number, r: number, h: number): V {
+  const k = ((j % knots) + knots) % knots;
+  if (k < 16) return [-16 + 2 * k, r, h];
+  if (k < 28) {
+    const a = ((k - 16) * tau) / 24;
+    return [16 + r * Math.sin(a), r * Math.cos(a), h];
   }
-  for (const x of [-22.85, -18.32]) {
-    s.tube(arc(1, x), 0.44, rust, 8);
-    s.tube(arc(0.93, x - 0.13), 0.095, worn, 5);
-    for (let j = 0; j <= 28; j += 4) {
-      const a = p(j, 1, x);
-      s.tube([add(a, [0.17, 0, 0]), add(a, [-0.4, 0, 0])], 0.176, bronze, 6);
-    }
-  }
-  s.tube(arc(0.02, -22.97), 0.186, bronze, 6);
-  for (const sign of [-1, 1]) {
-    const u = 4.1 * sign;
-    s.box([-20.65, 5.6 * sign, 2.5], [4.71, 3.04, 5], patina, 0.35);
-    s.beam([-22.82, u, 0.21], [-22.91, u, 5.26], 0.42, 0.41, rust, 0.07);
-    s.box([-20.76, 6.58 * sign, 5.23], [5.27, 1.55, 1.03], bronze, 0.12);
-    for (const x of [-22, -20.6, -19.2])
-      s.tube(
-        [
-          [x, sign * 7, 5.28],
-          [x, sign * 7.65, 5.28],
-        ],
-        0.26,
-        iron,
-        6,
-      );
-    for (let j = 0; j < 4; j++)
-      s.tube(
-        [
-          [-22.44 + j * 1.09, 7.21 * sign, 5.77],
-          [-22.4 + j * 1.11, 6.79 * sign, 7.78],
-        ],
-        0.29,
-        black,
-        6,
-      );
-  }
-  // Pipe elbow leading back into the basket, pressure dial on its yoke.
-  s.tube(
-    [
-      [-19.3, -6.1, 3.57],
-      [-18.92, -6.72, 3.57],
-      [-17.99, -7, 3.57],
-      [-15.62, -7, 3.57],
-      [-14.78, -6.61, 3.53],
-      [-14.1, -5.44, 3.49],
-    ],
-    0.78,
-    rust,
-    9,
-  );
-  s.ring([-17.02, -7, 3.57], 'u', 0.78, 0.164, bronze, 12, 5);
-  s.beam([-15.95, 6.24, 5.58], [-16.58, 6.15, 12.17], 0.76, 0.96, bronze, 0.15);
-  s.box([-16.51, 6.38, 9], [3.82, 1.5, 0.84], patina, 0.1);
-  instrument(s, [-16.53, 6.86, 12.77], 2.71);
-  s.tube(
-    [
-      [-18.68, 6.16, 11.82],
-      [-18.22, 6.65, 14.28],
-      [-16.95, 6.08, 15.74],
-      [-14.59, 5.2, 15.24],
-    ],
-    0.42,
-    wet,
-    6,
-  );
+  if (k < 44) return [16 - 2 * (k - 28), -r, h];
+  const a = ((k - 44) * tau) / 24;
+  return [-16 - r * Math.sin(a), -r * Math.cos(a), h];
 }
 
-export function supply(s: SiteTool, cargo: SiteTool) {
-  inlet(s);
-  // Warped strips of sieve and a dark open filter bed.
+function bed(s: SiteTool) {
+  // Wattle turns in at the foot under the weight of the sample pots.
+  const flare = (h: number) => 7.03 - 1.27 * Math.exp(-h * 0.57) + h * 0.023;
   for (let i = 0; i < 5; i++) {
-    const v = (i - 2) * 2.36;
-    s.box([-0.07, v, 0.84], [39.7, 2.29, 1.68], i % 2 ? oak : split, 0.18);
+    const v = (i - 2) * 2.2;
+    s.box([0, v, 0.57], [44.26 - 0.29 * v * v, 2.22, 1.07], i % 2 ? timber : oak, 0.153);
   }
-  for (const sign of [-1, 1]) {
-    s.box([-0.3, sign * 5.51, 5.51], [36.2, 1.14, 7.96], split, 0.36);
-    for (let i = 0; i < 10; i++) {
-      const h = 2 + i * 0.81;
-      const path: V[] = Array.from({ length: 9 }, (_, j) => [
-        -18.42 + j * 4.65,
-        sign * (5.87 + 0.18 * Math.sin(i + j * 0.5)),
-        h + 0.18 * Math.sin(j * 1.43 + i * 0.14) + Math.pow(j - 4, 2) * 0.061,
-      ]);
-      s.tube(path, 0.124, i % 3 === 1 ? bronze : net, 5);
+  for (let j = 0; j < knots; j++) {
+    const p = (n: number, k: number): V => outline(n, flare(k) - 0.37, k);
+    for (const [h, t] of [
+      [0.41, 2.65],
+      [2.65, 10.32],
+    ] as const) {
+      s.quad(p(j, h), p(j + 1, h), p(j + 1, t), p(j, t), dark);
     }
   }
-  s.box([-0.57, 0, 7.64], [35, 10.04, 4.12], black, 0.54);
-  for (let i = -9; i <= 9; i++) {
-    const z = i * 0.541,
-      x = i * 0.08,
-      h = 10.05 + 0.048 * Math.sin(i * 9);
-    const pts: V[] = Array.from({ length: 11 }, (_, j) => [
-      -18.4 + j * 3.73 + x,
-      z + 0.047 * Math.sin(j + 0.3 * i),
-      h + 0.62 * (1 - (z * z) / 27) + 0.085 * (j - 4.2) ** 2,
-    ]);
-    s.tube(pts, 0.194, i % 4 ? net : iron, 5);
+  for (let i = 0; i < 14; i++) {
+    const path: V[] = [];
+    for (let k = 0; k <= knots; k++) {
+      const j = k % knots;
+      const h = 0.63 + i * 0.694 + 0.064 * Math.sin(j * 1.3 + i);
+      path.push(outline(j, flare(h) + 0.21 * Math.cos((j * tau) / 4 + i * Math.PI), h));
+    }
+    s.tube(path, 0.368, willow[((i % 3) + Number(i % 4 === 1)) % 4]!, 6, false);
   }
-  for (const x of [-15, -10, -5, 0, 5, 10, 15]) {
-    const h = 11 + 0.0055 * x * x;
+  for (let j = 0; j < knots; j += 2) {
+    const rib: V[] = [];
+    for (let i = 0; i < 15; i++) {
+      const h = 0.64 + i * 0.69;
+      rib.push(outline(j, flare(h) - 0.23 * Math.cos((j * tau) / 4 + i * Math.PI), h));
+    }
+    s.tube(rib, 0.249, willow[j % 3]!, 5);
+    const path = [
+      outline(j, 6.41, 0.21),
+      outline(j, 7.29, 1.91),
+      outline(j, 7.61, 4.23),
+      outline(j, 7.69, 8),
+      outline(j, 7.73, 10.68),
+    ];
+    s.tube(path, 0.266, j % 6 ? dark : seal, 6);
+    for (const h of [1.91, 9.47]) {
+      const r = h < 3 ? 7.1 : 7.56;
+      s.tube([outline(j, r, h), outline(j, r + 0.44, h)], 0.141, worn, 6);
+    }
+  }
+  for (const u of [-6.5, 6.5]) {
+    s.box([u, 0, 5.08], [0.48, 13.56, 8.71], timber, 0.12);
     s.tube(
       [
-        [x, -6, 9],
-        [x, -5, h - 0.54],
-        [x, 0, h],
-        [x, 5, h - 0.54],
-        [x, 6, 9],
+        [u, -6.9, 9.42],
+        [u, 6.9, 9.42],
       ],
-      0.108,
-      rust,
-      5,
+      0.26,
+      willow[1]!,
+      8,
     );
   }
-  // Arc of each hoop falls into a different gap of the long braid.
-  for (let i = 0; i < 6; i++) {
-    const x = -15 + i * 5.61,
-      arch: V[] = [];
-    for (let j = 0; j <= 12; j++) {
-      const a = (tau * j) / 24,
-        u = x + (j / 12 - 0.5) * 4.37;
-      arch.push([u, 6.29 * Math.cos(a), 6.86 + Math.sin(a) * 6.42 + 0.008 * u * u]);
+}
+
+function rim(s: SiteTool) {
+  // A folded strip on the mouth. Front lip, turned top, return and fixings.
+  const section: [[number, number], ...[number, number][]] = [
+    [6.51, 9.83],
+    [6.51, 10.7],
+    [6.66, 10.86],
+    [7.75, 10.86],
+    [7.92, 10.68],
+    [7.92, 10.08],
+    [7.78, 9.93],
+  ];
+  for (let j = 0; j < knots; j++) {
+    for (let i = 0; i < section.length; i++) {
+      const k = (i + 1) % section.length;
+      const p = (j: number, i: number) => outline(j, ...section[i]!);
+      const finish = i === 1 || i === 3 ? worn : i === 0 ? bronze : hoop;
+      s.quad(p(j, i), p(j + 1, i), p(j + 1, k), p(j, k), finish);
     }
-    s.tube(arch, 0.55, heart, 7);
+    if (j % 2 === 0) s.tube([outline(j, 7.87, 10.38), outline(j, 8, 10.38)], 0.149, worn, 6);
+  }
+}
+
+function straps(s: SiteTool, f: number) {
+  // A broad strap carries the bottom of the basket. Its lifting loop bends
+  // in the U,H plane with both legs bedded into the outer binding.
+  const arc = (a: number, d: number, v: number): V => [
+    f * (21.8 + d * Math.cos(a)),
+    v,
+    14.86 + (d + 0.57) * Math.sin(a),
+  ];
+  const strap = (a: number, b: number, v: number, w: number): V[] => [
+    arc(a, 1.94, v),
+    arc(b, 1.94, w),
+    arc(b, 1.41, w),
+    arc(a, 1.41, v),
+  ];
+  for (let j = 0; j < 16; j++) {
+    const a = (j * tau) / 32,
+      b = ((j + 1) * tau) / 32;
+    for (const v of [-0.96, 0.96]) {
+      const [p, q, r, t] = strap(a, b, v, v) as [V, V, V, V];
+      s.quad(p, q, r, t, timber);
+    }
+    for (const d of [1.41, 1.94]) {
+      s.quad(arc(a, d, -0.96), arc(b, d, -0.96), arc(b, d, 0.96), arc(a, d, 0.96), d > 1.6 ? seal : wax);
+      if (j % 2 === 0) for (const v of [-0.74, 0.74]) s.tube([arc(a, d, v), arc(b, d, v)], 0.053, cord, 4);
+    }
+  }
+  s.box([20.12 * f, 0, 12.56], [0.55, 1.93, 4.69], wax, 0.072);
+  s.box([23.47 * f, 0, 12.59], [0.55, 1.93, 4.65], seal, 0.071);
+  // A saddle below the folded lip joins the inner leg to the outer strap.
+  // Four through-pins carry the lifting force into the rim and the keel.
+  s.box([21.55 * f, 0, 9.72], [3.72, 2.45, 1.42], timber, 0.16);
+  s.box([21.43 * f, 0, 10.56], [3.65, 2.69, 0.64], hoop, 0.085);
+  s.beam([20.14 * f, 0, 9.77], [21.54 * f, 0, 0.51], 1.8, 0.52, wax, 0.06);
+  s.box([23.62 * f, 0, 7.16], [0.49, 1.86, 6.97], seal, 0.078);
+  for (const h of [4.17, 7.63, 9.83, 11.37]) {
     s.tube(
-      arch.map(([a, b, h]) => [a + 0.53, b, h + 0.31]),
-      0.22,
-      vein,
-      5,
+      [
+        [23.62 * f, 0, h],
+        [24 * f, 0, h],
+      ],
+      0.237,
+      worn,
+      8,
     );
-    for (const y of [-1, 1]) {
-      const u = x - 2.19 * y;
-      if (Math.abs(u) > 16) continue;
-      for (let k = -1; k <= 1; k++) {
-        const p: V[] = [];
-        for (let j = 0; j <= 8; j++) {
-          const a = (tau * j) / 8;
-          p.push([
-            u + 0.29 * k + 0.16 * Math.cos(a),
-            y * (6.28 + 0.64 * Math.cos(a)),
-            6.87 + 0.77 * Math.sin(a) + k * 0.2,
-          ]);
-        }
-        s.tube(p, 0.128, ['rope', 0x9b7a50], 4, false);
-      }
-    }
   }
-  for (const sign of [-1, 1])
-    for (const t of [-1, 1]) {
-      const path: V[] = [];
-      for (let j = 0; j <= 40; j++) {
-        const x = -17 + j * 0.93;
-        const a = (tau * j) / 12,
-          k = (j - 20) / 20;
-        path.push([
-          x,
-          (6.02 + 0.55 * t * Math.sin(a)) * sign,
-          5.91 + (2.38 + 0.48 * k + 0.27 * Math.cos(j * 0.67)) * t * Math.cos(a) + 2.72 * k * k + 2.52 * k,
-        ]);
-      }
-      s.tube(path, 0.66, heart, 7);
-      for (let n = 0; n < 3; n++) {
-        s.tube(
-          path.map(([x, v, h], j) => {
-            const a = j * 0.72 + (n * tau) / 3;
-            return [x + 0.18 * Math.sin(a), v + sign * (0.64 * Math.cos(a) + 0.061), h + 0.69 * Math.sin(a)];
-          }),
-          n === 0 ? 0.235 : 0.177,
-          n === 2 ? vein : wet,
-          5,
-        );
-      }
-    }
-  for (const sign of [-1, 1]) {
-    // Contain the shards with a crossed pair of stems, running up the end.
-    vine(
-      s,
+  for (const d of [-1, 1]) {
+    s.tube(
       [
-        [5, sign * 6.24, 1.19],
-        [13, sign * 6.38, 2.71],
-        [19, sign * 5.96, 5.96],
-        [22.4, sign * 4.81, 10.37],
-        [22.18, sign * 2.7, 12.63],
-        [20.39, sign * 1.87, 12.63],
+        [20.11 * f, 1.17 * d, 9.89],
+        [20.11 * f, 1.44 * d, 9.89],
       ],
-      0.72,
-      0.48,
-      0.84,
-      1.13,
-      2,
+      0.223,
+      bronze,
+      6,
     );
-    vine(
-      s,
-      [
-        [8, sign * 6.51, 2.23],
-        [15, sign * 5.38, 2.71],
-        [20.92, sign * 3.31, 4.28],
-        [22.83, -sign * 2.6, 6.11],
-        [22.64, -sign * 5, 10.31],
-      ],
-      0.52,
-      0.36,
-      -0.7,
-      1,
-      1,
-      wet,
-    );
-    vine(
-      s,
-      [
-        [-22.75, sign * 6.76, 0.65],
-        [-19.73, sign * 6.85, 1.33],
-        [-14.63, sign * 6.51, 1.68],
-        [-11.43, sign * 6.89, 3.21],
-        [-5.5, sign * 6.73, 6.17],
-        [1.61, sign * 6.8, 7.21],
-        [13.47, sign * 6.46, 10.24],
-        [19.13, sign * 5.82, 10.94],
-        [22.45, sign * 3.71, 11.71],
-      ],
-      0.51,
-      0.52,
-      1.38,
-      sign * 2.11,
-      4,
-      wet,
-    );
-    vine(
-      s,
-      [
-        [-21.73, sign * 6.91, 0.26],
-        [-16.6, sign * 6.99, 0.41],
-        [-12, sign * 6.9, 0.52],
-        [-6.84, sign * 6.57, 2.39],
-        [-2.72, sign * 6.37, 2.65],
-        [5.29, sign * 6.61, 1.38],
-        [11.29, sign * 6.29, 1.73],
-        [17.09, sign * 5.88, 4.76],
-      ],
-      0.19,
-      0.49,
-      1.27,
-      1.03,
-      3,
-      wet,
-    );
-    for (let i = 0; i < 6; i++) {
-      const v = sign * (6.72 - 0.14 * Math.sin(i * 2)),
-        x = -14.26 + i * 5.55;
-      const h = 6.98 + 0.24 * x + 0.005 * x * x;
-      if (i === 0 && sign < 0) continue;
-      for (let j = -1; j < 2; j++) s.ring([x + 0.26 * j, v, h], 'u', 0.713, 0.125, ['rope', 0xc69e66], 9, 4);
-      if (i % 2) rosette(s, [x + 1.1, v, h + 0.41], 0.57, x * 2, sign, 1.86);
-    }
-    for (let i = 0; i < 3; i++)
-      s.beam(
-        [17 + 1.26 * i, sign * 4.8, 0.158],
-        [19.71 + i, sign * (4.39 - 0.55 * i), 5],
-        0.65,
-        0.58,
-        wet,
-        0.105,
-      );
   }
-  for (let i = 0; i < 3; i++) {
-    const v = (i - 1) * 2.31;
-    vine(
-      s,
+  s.beam([21.6 * f, 0, 0.28], [23.69 * f, 0, 3.86], 1.86, 0.49, seal, 0.073);
+  for (const d of [-1, 1]) {
+    const v = d * 4.32;
+    s.box([21.88 * f, v, 6.84], [0.96, 1.38, 8.49], seal, 0.159);
+    s.box([22.14 * f, v, 8.93], [0.61, 1.95, 1.81], hoop, 0.116);
+    s.box([22.49 * f, v, 8.94], [0.16, 1.35, 0.94], wax, 0.05);
+    s.tube(
       [
-        [-22.58, v, 12.39 - Math.abs(v) * 0.26],
-        [-20, v + 0.64, 12.4],
-        [-17.57, v, 14.7],
-        [-12.47, v - 1.02, 13.16],
-        [-10, v + 0.01, 12.3],
+        [22.55 * f, v - 0.55, 8.94],
+        [22.55 * f, v + 0.12, 8.94],
       ],
-      0.54,
-      0.13,
-      0.66,
-      5 + i,
-      2,
-      wet,
+      0.11,
+      worn,
+      6,
     );
-    rosette(s, [-21.96, v + 0.51, 12.5 - 0.082 * v * v], 1.16, i * 2.14, 1, 1.76);
-  }
-  for (let i = -2; i <= 2; i++) {
-    const d = i * 2.13,
-      k = Math.abs(i);
-    blade(
-      cargo,
-      [8, d, 5.82],
-      [22.91 - 0.33 * k + noise(i) * 0.66, d, 17.97 - 1.72 * k],
-      2.64 - k * 0.34,
-      1.21,
-      i * 2.55,
-    );
-    blade(cargo, [14, d, 3], [23.24 - 0.37 * k, d + 0.39, 12.67 - k], 1.61, 1.21, 7 + i);
-    if (k < 2)
+    for (const h of [4.59, 7.16, 10.29])
       s.tube(
         [
-          [6, d, 11],
-          [11, d + 0.32, 11],
-          [15.41, d + 0.61, 12],
-          [21, d, 15.91 - k * 1.41],
+          [22.26 * f, v, h],
+          [22.55 * f, v, h],
         ],
-        [0.7, 0.68, 0.45, 0.01],
-        sap,
-        5,
+        0.22,
+        worn,
+        6,
       );
+    s.beam([21.81 * f, v, 2.69], [20.21 * f, v, 0.39], 1.26, 0.52, seal, 0.071);
+    s.beam([20.28 * f, v, 0.29], [15 * f, v, 0.29], 1.24, 0.56, wax, 0.076);
   }
-  vine(
-    cargo,
-    [
-      [-22.68, 4.83, 10.15],
-      [-21.21, 0.6, 12.61],
-      [-18, -3, 13.95],
-      [-9, -4.23, 12.45],
-      [-4.1, -5.65, 10.42],
-      [4.5, -4.96, 11.73],
-      [15, -4.59, 12.54],
-      [20.5, -2.38, 14.7],
-    ],
-    0.761,
-    0.21,
-    1.28,
-    2.46,
-    2,
-    wet,
-  );
-  for (const [x, y, h] of [
-    [-21.52, 2.5, 12],
-    [-20.3, -2, 12.6],
-    [-18.45, -4.6, 11.8],
-    [-11, 5, 11.87],
-    [2, -4.7, 11.87],
-    [18, 5, 3.2],
-  ] as const) {
-    const sign = Math.sign(y);
-    rosette(s, [x, y, h], 1.26, x, sign, Math.min(h - 1.2, 3.4));
-    rosette(s, [x + 0.56, y + 0.61 * sign, h - 0.24], 0.91, x * 2.3, sign, 1.64);
-    s.oval([x + 0.77, y, h - 0.12], [0.81, 0.49, 0.57], moss, 5, 3);
+}
+
+function sample(s: SiteTool, x: number) {
+  const phase = x * 0.041;
+  const point = (a: number, r: number, h: number): V => [x + r * Math.cos(a), r * Math.sin(a), h];
+  const form: Array<[number, number, P]> = [
+    [3.88, 1.09, ivory],
+    [4.8, 1.36, ivory],
+    [5.62, 2.61, ivory],
+    [6.16, 5.7, ivory],
+    [6.29, 8.92, ivory],
+    [6.08, 10.98, oxide],
+    [5.56, 12.43, ivory],
+    [4.75, 13.54, ivory],
+    [3.19, 14.62, ivory],
+    [2.68, 14.81, ivory],
+    [2.63, 15.29, ivory],
+  ];
+  // Revolve a single smooth shoulder. Keeping the glaze boundary on a
+  // profile ring avoids a red decal floating off the curved pot.
+  for (let j = 0; j < form.length - 1; j++) {
+    const [a, y, p] = form[j]!,
+      [b, z] = form[j + 1]!;
+    s.tube(
+      [
+        [x, 0, y],
+        [x, 0, z],
+      ],
+      [a, b],
+      p,
+      28,
+      false,
+    );
   }
+  for (let i = 0; i < 21; i++) {
+    const a = i * 0.95 + phase;
+    const d = 0.41 + noise(10 * x + i) * 0.56;
+    const lower = point(a, 6.089, 11.01);
+    s.tri(lower, point(a + 0.069 * d, 6.102, 11.1), point(a + 0.021, 6.136 - 0.26 * d, 11 + d * 0.91), ivory);
+    if (i % 4 === 1) {
+      s.tube(
+        [point(a, 5.605, 12.45), point(a + 0.043, 5.205, 12.99), point(a - 0.014, 4.763, 13.56)],
+        0.029,
+        oak,
+        4,
+      );
+    }
+  }
+  // The gathered hide has a pinched skirt, raised folds and a stitched cross.
+  const cap: V[] = [
+    [x, 0, 14.93],
+    [x, 0, 15.32],
+    [x, 0, 16.58],
+    [x, 0, 17.41],
+    [x, 0, 17.88],
+  ];
+  s.tube(cap, [3.02, 2.61, 2.91, 2.83, 2.48], seal, 20);
+  for (let j = 0; j < 12; j++) {
+    const a = (j * tau) / 12 + phase;
+    s.tube(
+      [
+        point(a, 3.05, 14.9),
+        point(a + 0.05, 2.66, 15.33),
+        point(a - 0.04, 2.92, 16.66),
+        point(a, 2.76, 17.52),
+        point(a + 0.04, 2.28, 17.84),
+      ],
+      [0.137, 0.109, 0.167, 0.136, 0.067],
+      j % 3 ? wax : timber,
+      5,
+    );
+  }
+  for (const a of [phase, phase + tau / 4]) {
+    s.tube(
+      [
+        point(a, 2.93, 16.45),
+        point(a, 2.82, 17.48),
+        point(a, 2.36, 17.89),
+        point(a + Math.PI, 2.36, 17.89),
+        point(a + Math.PI, 2.82, 17.48),
+        point(a + Math.PI, 2.92, 16.43),
+      ],
+      0.109,
+      wax,
+      6,
+    );
+  }
+  for (const h of [14.93, 15.34]) s.ring([x, 0, h], 'h', 2.965, 0.226, cord, 22, 6);
+  const a = tau / 4 + phase;
+  for (const f of [-1, 1]) {
+    const path: V[] = [
+      point(a, 3.06, 15),
+      point(a + 0.14 * f, 3.85, 14.56),
+      point(a + 0.22 * f, 4.83, 13.62),
+      point(a + 0.27 * f, 5.86, 12.21),
+      point(a + 0.26 * f, 6.25, 10.79),
+      point(a + 0.27 * f, 6.21, 8.6),
+    ];
+    if (f === 1)
+      path.splice(
+        1,
+        0,
+        point(a + 0.37, 3.67, 15.03),
+        point(a + 0.42, 4.29, 14.46),
+        point(a + 0.25, 4.31, 14.29),
+      );
+    s.tube(spline(path, 2), 0.181, cord, 6);
+  }
+  s.oval(point(a, 3.23, 15.07), [0.46, 0.38, 0.45], cord, 8, 5);
+}
+export function supply(frame: SiteTool, load: SiteTool) {
+  bed(frame);
+  rim(frame);
+  for (const f of [-1, 1]) straps(frame, f);
+  for (let i = 0; i < 3; i++)
+    blade(
+      frame,
+      [-18.54 + i * 0.38, 6.81, 3.81],
+      [-16.86 + i * 1.22, 7.86, 8.15 + 0.65 * i],
+      0.39,
+      0.24,
+      2.43 * i,
+    );
+  for (const u of [-13, 0, 13]) sample(load, u);
 }

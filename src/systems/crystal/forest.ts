@@ -1,3 +1,4 @@
+import { crownRock } from '@/systems/crystal/sites/install';
 import { bindSiteWear } from './site-wear';
 import { dressingRadius, habitatClearance } from './habitat-ground';
 import { drapeGeometry, drapeInstance, terrainBed, terrainLift } from './terrain-drape';
@@ -874,6 +875,7 @@ export function growForest(scene: T.Scene, world: MasterWorld) {
     drapeGeometry(geometry, terrain, 0, 0, true);
     if (!vein) continue;
     const { x, z, summit } = vein;
+    crownRock(scene, 'grove', terrain, mesh.spec, x, z, summit);
     if (summit > 75) {
       const size = 137 + sprout() * 69;
       spire(x, z, size, sprout() * 6.28, Math.max(33 + 0.16 * size, summit - 12), 1);

@@ -45,7 +45,7 @@ import { Hands, landmarks } from './equipment';
 import { keeperEyeHeight, groveFieldOfView, groveAspect, groveClip } from './contact-effects';
 import { keeperShadow } from './keeper-shadow';
 import { fieldWeather } from './field-weather';
-import { buildRiftStructures } from './rift-structures';
+import { buildRiftStructures, seatFieldProps } from './rift-structures';
 
 export { loadRemnants } from './models';
 export { prepareKeeper } from '../haven/keeper-model';
@@ -160,11 +160,8 @@ export class CrystalRuntime implements RiftDevRuntime {
         scene.add(ambient);
         this.forest = growForest(scene, world);
       }
-      if (world.surface) {
-        const structures = buildRiftStructures(world.surface);
-        for (const mesh of structures) scene.add(mesh);
-        this.weather = fieldWeather(scene, world.surface, audioManager, structures);
-      }
+      const structures = world.surface ? buildRiftStructures(world.surface) : [];
+      for (const mesh of structures) scene.add(mesh);
       // A missing or incompatible keeper skin must never block a saved trip.
       try {
         this.bodyShadow = keeperShadow(scene, this.hands, sun.shadow.getFrustum());
@@ -185,6 +182,8 @@ export class CrystalRuntime implements RiftDevRuntime {
       const assemble = this.basin ? basinLandmarks : this.kilns ? kilnLandmarks : landmarks;
       const initial = context.readPresentationFrame();
       this.layout = assemble(scene, initial, this.tex);
+      seatFieldProps(scene, world.surface);
+      if (world.surface) this.weather = fieldWeather(scene, world.surface, audioManager, structures);
       useLocalLights(scene);
       glass.dataset.crystal = 'first-person';
       glass.dataset.rift = world.definition.profile;

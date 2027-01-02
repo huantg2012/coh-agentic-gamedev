@@ -147,11 +147,21 @@ const reflection = /* glsl */ `
 `;
 type Front = Pick<NonNullable<RiftSurface['weather']>, 'sky' | 'intensity' | 'wind'>;
 const weather = new WeakMap<T.Material, T.Vector4>();
-export function bindStructureWeather(meshes: readonly T.Mesh[]) {
+// Capture the material uniform on the mesh before apparition wraps its
+// shader. Other meshes in the same reveal group need no site uniforms.
+const props = new WeakMap<T.Object3D, T.Vector4>();
+export function trackProp(mesh: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>) {
+  props.set(mesh, weather.get(mesh.material)!);
+}
+export function bindStructureWeather(meshes: readonly T.Mesh[], root?: T.Object3D) {
   const values = meshes
     .flatMap((mesh) => [mesh.material].flat())
     .map((mat) => weather.get(mat))
     .filter((v): v is T.Vector4 => !!v);
+  root?.traverse((node) => {
+    const water = props.get(node);
+    if (water) values.push(water);
+  });
   return (front?: Front) => {
     const amount = front ? T.MathUtils.clamp(front.intensity * 0.01, 0, 1) : 0;
     for (const v of values)

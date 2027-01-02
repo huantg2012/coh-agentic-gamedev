@@ -1,3 +1,4 @@
+import { fieldProp } from '@/systems/crystal/sites/install';
 import * as T from 'three';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
 import { grain } from './patina';
@@ -807,6 +808,7 @@ export function fibreSite(pile: Pile, skin: T.Material, mineral: T.Material) {
   bedrock(bed, skin, mineral, rand);
   const { upper, lower, highCut, lowCut } = shell(rind, skin, mineral, rand, form);
   const fragments = residue(seam, rand);
+  root.add(fieldProp('grove', 'cradle'));
   const reveal = apparition(root, true);
   return {
     root,

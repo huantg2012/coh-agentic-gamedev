@@ -1,5 +1,5 @@
-import type { P, SiteTool, V } from '../../../../../src/systems/crystal/sites/design';
-import { join, turns, variation } from '../../../../../src/systems/crystal/sites/kilns/ironwork';
+import type { P, SiteTool, V } from '../design';
+import { join, turns, variation } from './ironwork';
 
 export const signs = [-1, 1] as const;
 export const rolled: P = ['iron', 0x493c35];

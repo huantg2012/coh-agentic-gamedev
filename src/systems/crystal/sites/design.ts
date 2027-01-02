@@ -54,7 +54,16 @@ export interface Room {
   height: number;
   sill: number;
 }
-export interface SiteDesign {
+export type FieldPart = 'outcrop' | 'cradle' | 'apron';
+export type Fixture = (base: SiteTool, top: SiteTool) => void;
+export const partLabels = {
+  looseCover: ['承重座', '制动件'],
+  outcrop: ['原岩', '附生物'],
+  cradle: ['托架', '收口'],
+  apron: ['基座', '接头'],
+};
+export interface SiteDesign extends Record<FieldPart, Fixture> {
+  cover: Fixture;
   habitat?: import('./habitat-tools').HabitatDrawing;
   /** The whole room has its origin at ground level under the roof centre.
    * Back wall spans [-depth/2,-depth/2+16]. Posts and sill occupy the

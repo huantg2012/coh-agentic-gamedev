@@ -1,4 +1,4 @@
-import type { SiteTool, V, P } from '../../../../../src/systems/crystal/sites/design';
+import type { SiteTool, V, P } from '../design';
 import {
   barnacle,
   brass,
@@ -18,7 +18,7 @@ import {
   tau,
   wale,
   web,
-} from '../../../../../src/systems/crystal/sites/soundings/shipyard';
+} from './shipyard';
 
 const axis = (h: number): V => [-0.75, -0.65, h];
 const polar = (r: number, a: number, h: number): V => [-0.75 + r * Math.cos(a), -0.65 + r * Math.sin(a), h];

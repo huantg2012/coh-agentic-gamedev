@@ -1,3 +1,4 @@
+import { crownRock } from '@/systems/crystal/sites/install';
 import type { RiftWeather } from '@/generation/world-study/rift-weather';
 import { bindSiteWear } from '../crystal/site-wear';
 import { drapeCrest, drapeGeometry, terrainBed, terrainLift } from '../crystal/terrain-drape';
@@ -216,6 +217,13 @@ export function raiseBasin(scene: T.Scene, world: MasterWorld) {
       }
     }
     drapeGeometry(g, surface, 0, 0, true);
+    const crest = crownRock(scene, 'inlet', surface, mesh.spec, x, z, top);
+    if (crest) {
+      const perch = { x, y: crest.position.y, z, size: crest.scale.x * .65, angle: crest.rotation.y };
+      if (!sights.has('breaker')) sights.set('breaker',perch);
+      seats.push(perch);
+      continue;
+    }
     if (top < 38) continue;
     // Root the tallest lip in the measured summit of its own source mesh.
     const near = x - sx < 480 && x > sx,

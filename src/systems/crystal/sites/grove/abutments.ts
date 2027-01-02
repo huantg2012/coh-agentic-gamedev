@@ -1,6 +1,6 @@
-import { rise, type SiteTool, type V, type P } from '../../../../../src/systems/crystal/sites/design';
-import { noise } from '../../../../../src/systems/crystal/sites/grove/fibres';
-import { black, iron, oak, timber, tar } from '../../../../../src/systems/crystal/sites/grove/waterworks';
+import { rise, type SiteTool, type V, type P } from '../design';
+import { noise } from './fibres';
+import { black, iron, oak, timber, tar } from './waterworks';
 
 const slate: P[] = [
   ['slate', 0x4d5656],

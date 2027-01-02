@@ -1,4 +1,4 @@
-import type { SiteTool, V } from '../../../../../src/systems/crystal/sites/design';
+import type { SiteTool, V } from '../design';
 import {
   bolt,
   brass,
@@ -9,7 +9,7 @@ import {
   steel,
   turns,
   variation,
-} from '../../../../../src/systems/crystal/sites/kilns/ironwork';
+} from './ironwork';
 import { bright, carbon, coal, glaze, hard, oxide, patina, rolled, rubbed, signs, worn } from './foundry';
 
 function plinth(s: SiteTool) {

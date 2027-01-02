@@ -1,3 +1,4 @@
+import { fieldProp } from '@/systems/crystal/sites/install';
 import { anchorBed, pennon, casting } from './beacon';
 import * as T from 'three';
 import type { RiftPresentationView } from '@/dev/spatial-study/stage/bridge';
@@ -115,6 +116,7 @@ export function reliquary(pile: Pile, texture: T.Texture) {
   spray.matrixAutoUpdate = heart.matrixAutoUpdate = true;
   const glint = flare(seed, texture, 0x5bffe3, 27, 8.11, 5.13);
   const crown = flare(seed, texture, 0x83ffe3, 15, 13.1, 1.1);
+  root.add(fieldProp('inlet', 'cradle'));
   const reveal = apparition(root);
   const surface = cover.material as T.MeshStandardMaterial;
   const baseAngle = weathered ? 0.349 : 0.296;
@@ -218,6 +220,7 @@ export function lantern(frame: Pick<RiftPresentationView, 'exit'>, texture: T.Te
   const sun = new T.PointLight(0x80ffe6, 447, 86, 1.57);
   sun.position.set(0, 12, 0);
   root.add(sun);
+  root.add(fieldProp('inlet', 'apron'));
   const reveal = apparition(root);
   return {
     root,

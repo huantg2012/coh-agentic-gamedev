@@ -1,4 +1,4 @@
-import type { SiteTool as Tool, V, P } from '@/systems/crystal/sites/design';
+import type { SiteTool as Tool, V, P } from '../design';
 export type { Tool, V, P };
 export const { sin, cos, PI } = Math;
 export const tau = 2 * PI;

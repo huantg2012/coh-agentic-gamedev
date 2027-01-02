@@ -1,3 +1,4 @@
+import { crownRock } from '@/systems/crystal/sites/install';
 import { bindSiteWear } from '../crystal/site-wear';
 import { dressingRadius, habitatClearance } from '../crystal/habitat-ground';
 import type { RiftWeather } from '@/generation/world-study/rift-weather';
@@ -378,11 +379,18 @@ export function raiseKilns(scene: T.Scene, world: MasterWorld) {
       z = pos.getZ(i);
     }
     drapeGeometry(g, surface, 0, 0, true);
+    const crest = crownRock(scene, 'ridge', surface, mesh.spec, x, z, summit);
     if (summit > 36) {
       const cross = 0.91 + rand() * 0.3;
       const size = Math.min(1.27, mesh.spec.width / 108) * cross;
       const foot = Math.max(32.5 + size * 6.5, summit - 16);
-      fin(x, foot, z, size, -0.76 + rand() * 0.54, 0.68 + rand() * 0.63);
+      const yaw = -0.76 + rand() * 0.54, stretch = 0.68 + rand() * 0.63;
+      if (crest) {
+        heels.push({ x, z, size });
+        if (!works.sights.has('scarp')) works.sights.set('scarp', {
+          x, z, y: crest.position.y, size: crest.scale.x * .61, angle: crest.rotation.y,
+        });
+      } else fin(x, foot, z, size, yaw, stretch);
       works.vane(x + 3, summit - 6 + terrainLift(surface, x, z), z - 5, 0.89 + rand() * 0.28);
     }
   }

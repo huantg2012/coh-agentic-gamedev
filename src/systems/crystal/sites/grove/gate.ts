@@ -1,4 +1,4 @@
-import type { P, SiteTool, V } from '../../../../../src/systems/crystal/sites/design';
+import type { P, SiteTool, V } from '../design';
 import {
   add,
   blade,
@@ -7,7 +7,7 @@ import {
   rosette,
   spline,
   tau,
-} from '../../../../../src/systems/crystal/sites/grove/fibres';
+} from './fibres';
 import {
   bronze,
   floodScale,
@@ -18,7 +18,7 @@ import {
   tar,
   timber,
   worn,
-} from '../../../../../src/systems/crystal/sites/grove/waterworks';
+} from './waterworks';
 
 const grey: P = ['slate', 0x58564a],
   pale: P = ['stone', 0x726959];
